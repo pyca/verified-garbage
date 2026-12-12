@@ -417,7 +417,11 @@ call {vg_sha384_init_core}
 call {vg_sha512_update_core}
 .base64 "YoXuhWaG"
 call {vg_sha384_finalize_core}
-.base64 "AUMjMGwAIzRsACM4bAAjPGwAIzBsAiM0bAIjOGwCIzxsAiMwbAQjNGwEIzhsBCM8bAQjMGwGIzRsBiM4bAYjPGwGIzBsCCM0bAgjOGwIIzxsCCMwbAojNGwKIzhsCiM8bAqDMAwMgzuMDIM8jA0DPQwOgz2MDgM8DA1tYYFCIXEKgyMwUwAjNFMAIzhTACM8UwAjMFMCIzRTAiM4UwIjPFMCIzBTBCM0UwQjOFMEIzxTBCMwUwYjNFMGIzhTBiM8UwYjMFMIIzRTCCM4UwgjPFMIIzBTCiM0UwojOFMKIzxTCiMwUwwjNFMMIzhTGCM8UxgjMFMaIzRTGiM4UxojPFMaOWGBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPAUWCgA=="
+.base64 "AUMjMGwAIzRsACM4bAAjPGwAIzBsAiM0bAIjOGwCIzxsAiMwbAQjNGwEIzhsBCM8bAQjMGwGIzRsBiM4bAYjPGwGIzBsCCM0bAgjOGwIIzxsCCMwbAojNGwKIzhsCiM8bAqDMAwMgzuMDIM8jA0DPQwOgz2MDgM8DA1tYYFCIXEKgwqDjUM="
+20:
+.base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
+bnez t2, 20b
+.base64 "IzBTACM0UwAKgyM4UxgjPFMYIzBTGiM0UxojOFMaIzxTGjlhgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BTwFFgoA="
 .option pop"#,
         vg_sha384_init_core = sym super::ecdsa_brainpoolp224r1::vg_sha384_init_core::vg_sha384_init_core,
         vg_sha512_update_core = sym super::sha512::vg_sha512_update_core::vg_sha512_update_core,
@@ -448,7 +452,11 @@ call {vg_sha512_init_core}
 call {vg_sha512_update_core}
 .base64 "YoXuhWaG"
 call {vg_sha512_finalize_core}
-.base64 "AUMjMGwAIzRsACM4bAAjPGwAIzBsAiM0bAIjOGwCIzxsAiMwbAQjNGwEIzhsBCM8bAQjMGwGIzRsBiM4bAYjPGwGIzBsCCM0bAgjOGwIIzxsCCMwbAojNGwKIzhsCiM8bAqDMAwMgzuMDIM8jA0DPQwOgz2MDgM8DA1tYYFCIXEKgyMwUwAjNFMAIzhTACM8UwAjMFMCIzRTAiM4UwIjPFMCIzBTBCM0UwQjOFMEIzxTBCMwUwYjNFMGIzhTBiM8UwYjMFMIIzRTCCM4UwgjPFMIIzBTCiM0UwojOFMKIzxTCiMwUwwjNFMMIzhTGCM8UxgjMFMaIzRTGiM4UxojPFMaOWGBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPAUWCgA=="
+.base64 "AUMjMGwAIzRsACM4bAAjPGwAIzBsAiM0bAIjOGwCIzxsAiMwbAQjNGwEIzhsBCM8bAQjMGwGIzRsBiM4bAYjPGwGIzBsCCM0bAgjOGwIIzxsCCMwbAojNGwKIzhsCiM8bAqDMAwMgzuMDIM8jA0DPQwOgz2MDgM8DA1tYYFCIXEKgwqDjUM="
+20:
+.base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
+bnez t2, 20b
+.base64 "IzBTACM0UwAKgyM4UxgjPFMYIzBTGiM0UxojOFMaIzxTGjlhgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BTwFFgoA="
 .option pop"#,
         vg_sha512_init_core = sym super::sha512::vg_sha512_init_core::vg_sha512_init_core,
         vg_sha512_update_core = sym super::sha512::vg_sha512_update_core::vg_sha512_update_core,
@@ -479,7 +487,11 @@ call {vg_sha512_224_init_core}
 call {vg_sha512_update_core}
 .base64 "YoXuhWaG"
 call {vg_sha512_224_finalize_core}
-.base64 "AUMjMGwAIzRsACM4bAAjPGwAIzBsAiM0bAIjOGwCIzxsAiMwbAQjNGwEIzhsBCM8bAQjMGwGIzRsBiM4bAYjPGwGIzBsCCM0bAgjOGwIIzxsCCMwbAojNGwKIzhsCiM8bAqDMAwMgzuMDIM8jA0DPQwOgz2MDgM8DA1tYYFCIXEKgyMwUwAjNFMAIzhTACM8UwAjMFMCIzRTAiM4UwIjPFMCIzBTBCM0UwQjOFMEIzxTBCMwUwYjNFMGIzhTBiM8UwYjMFMIIzRTCCM4UwgjPFMIIzBTCiM0UwojOFMKIzxTCiMwUwwjNFMMIzhTGCM8UxgjMFMaIzRTGiM4UxojPFMaOWGBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPAUWCgA=="
+.base64 "AUMjMGwAIzRsACM4bAAjPGwAIzBsAiM0bAIjOGwCIzxsAiMwbAQjNGwEIzhsBCM8bAQjMGwGIzRsBiM4bAYjPGwGIzBsCCM0bAgjOGwIIzxsCCMwbAojNGwKIzhsCiM8bAqDMAwMgzuMDIM8jA0DPQwOgz2MDgM8DA1tYYFCIXEKgwqDjUM="
+20:
+.base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
+bnez t2, 20b
+.base64 "IzBTACM0UwAKgyM4UxgjPFMYIzBTGiM0UxojOFMaIzxTGjlhgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BTwFFgoA="
 .option pop"#,
         vg_sha512_224_init_core = sym super::sha512::vg_sha512_224_init_core::vg_sha512_224_init_core,
         vg_sha512_update_core = sym super::sha512::vg_sha512_update_core::vg_sha512_update_core,
@@ -510,7 +522,11 @@ call {vg_sha512_256_init_core}
 call {vg_sha512_update_core}
 .base64 "YoXuhWaG"
 call {vg_sha512_256_finalize_core}
-.base64 "AUMjMGwAIzRsACM4bAAjPGwAIzBsAiM0bAIjOGwCIzxsAiMwbAQjNGwEIzhsBCM8bAQjMGwGIzRsBiM4bAYjPGwGIzBsCCM0bAgjOGwIIzxsCCMwbAojNGwKIzhsCiM8bAqDMAwMgzuMDIM8jA0DPQwOgz2MDgM8DA1tYYFCIXEKgyMwUwAjNFMAIzhTACM8UwAjMFMCIzRTAiM4UwIjPFMCIzBTBCM0UwQjOFMEIzxTBCMwUwYjNFMGIzhTBiM8UwYjMFMIIzRTCCM4UwgjPFMIIzBTCiM0UwojOFMKIzxTCiMwUwwjNFMMIzhTGCM8UxgjMFMaIzRTGiM4UxojPFMaOWGBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPAUWCgA=="
+.base64 "AUMjMGwAIzRsACM4bAAjPGwAIzBsAiM0bAIjOGwCIzxsAiMwbAQjNGwEIzhsBCM8bAQjMGwGIzRsBiM4bAYjPGwGIzBsCCM0bAgjOGwIIzxsCCMwbAojNGwKIzhsCiM8bAqDMAwMgzuMDIM8jA0DPQwOgz2MDgM8DA1tYYFCIXEKgwqDjUM="
+20:
+.base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
+bnez t2, 20b
+.base64 "IzBTACM0UwAKgyM4UxgjPFMYIzBTGiM0UxojOFMaIzxTGjlhgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BTwFFgoA="
 .option pop"#,
         vg_sha512_256_init_core = sym super::sha512::vg_sha512_256_init_core::vg_sha512_256_init_core,
         vg_sha512_update_core = sym super::sha512::vg_sha512_update_core::vg_sha512_update_core,

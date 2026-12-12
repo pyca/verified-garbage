@@ -63,7 +63,11 @@ bnez t3, 28b
 27:
 .base64 "ZoWBRROGCwKTBgAE"
 call {vg_sha256_update_core}
-.base64 "AUMjMGwAIzRsACM4bAAjPGwAIzBsAiM0bAIjOGwCIzxsAiMwbAQjNGwEIzhsBCM8bAQjMGwGIzRsBiM4bAYjPGwGgzAMCIM7jAiDPIwJAz0MCoM9jAoDPAwJTWGBQilxCoMjMFMAIzRTACM4UwAjPFMAIzBTAiM0UwIjOFMCIzxTAiMwUwQjNFMEIzhTBCM8UwQjMFMGIzRTBiM4UwYjPFMGIzBTCCM0UwgjOFMQIzxTECMwUxIjNFMSIzhTEiM8UxIxYYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU8BRYKA"
+.base64 "AUMjMGwAIzRsACM4bAAjPGwAIzBsAiM0bAIjOGwCIzxsAiMwbAQjNGwEIzhsBCM8bAQjMGwGIzRsBiM4bAYjPGwGgzAMCIM7jAiDPIwJAz0MCoM9jAoDPAwJTWGBQilxCoMKg4lD"
+29:
+.base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
+bnez t2, 29b
+.base64 "IzBTACM0UwAKgyM4UxAjPFMQIzBTEiM0UxIjOFMSIzxTEjFhgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BTwFFgoA="
 .option pop"#,
         vg_sha224_init_core = sym super::ecdsa_brainpoolp224r1::vg_sha224_init_core::vg_sha224_init_core,
         vg_sha256_update_core = sym super::sha256::vg_sha256_update_core::vg_sha256_update_core,

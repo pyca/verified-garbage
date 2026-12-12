@@ -74,6 +74,97 @@ theorem zeroRuns_out (q : Addr) {b : Nat} : ∀ (rs : List (Nat × Nat)) (m : Me
     · next hc => exfalso; simp only at this; omega_using [hc, hx, this]
     · rfl
 
+/-- The trace of `runL k n` from `t1 = q`. -/
+def runTrL (q : Addr) (k n : Nat) : List Leak :=
+  if 16 ≤ n then loopTr (q + BitVec.ofNat 64 (8 * k)) (n / 8) ++
+    storesTr (q + BitVec.ofNat 64 (8 * k + 64 * (n / 8))) 0 (n % 8)
+  else storesTr q k n
+
+/-- The trace of `runsL rs` from `t1 = q`. -/
+def runsTrL (q : Addr) : List (Nat × Nat) → List Leak
+  | [] => []
+  | (k, n) :: rs => runTrL q k n ++ runsTrL q rs
+
+/-- `runL k n`, in a writable frame `⟨q, b⟩` at `sp` from `t1 = q`, zeroes what `stores k n`
+does, and changes no register but `t2`. -/
+theorem runL_run (q : Addr) (b k n : Nat) (hq : q.toNat % 8 = 0) (hb : b ≤ 2048)
+    (hqb : q.toNat + b < 2 ^ 64) (hkn : 8 * (k + n) ≤ b) (u : State) (h0 : u.gpr .t0 = 0)
+    (h1 : u.gpr .t1 = q) (hsp : u.sp = q) (hw : ⟨q, b⟩ ∈ u.wr) :
+    ∃ g : Reg → BitVec 64, Exec isa (runL k n) u (runTrL q k n)
+        { u with gpr := g, mem := zeroOn q (8 * k) (8 * (k + n)) u.mem } ∧ g .t1 = q ∧
+      ∀ r, r ≠ .t1 → r ≠ .t2 → g r = u.gpr r := by
+  unfold runL runTrL
+  by_cases h16 : 16 ≤ n
+  · simp only [h16, ↓reduceIte]
+    have hset : execBlock isa [.addSp .t1 (8 * k), .li .t2 ((n / 8 : Nat) : Int)] u =
+        some ((u.write .t1 (u.sp + BitVec.ofNat 64 (8 * k))).write .t2 (BitVec.ofNat 64 (n / 8)), []) := by
+      simp only [execBlock, isa, exec_addSp (show 8 * k < 2048 by omega_using [hkn, hb, h16]),
+        exec_li (show imm12 ((n / 8 : Nat) : Int) by unfold imm12; omega_using [hkn, hb]),
+        BitVec.ofInt_natCast, Option.map_some, addrs, List.map_nil, List.append_nil]
+    generalize hs₁ : (u.write .t1 (u.sp + BitVec.ofNat 64 (8 * k))).write .t2 (BitVec.ofNat 64 (n / 8)) = s₁
+      at hset
+    have s₁g : ∀ r, r ≠ .t1 → r ≠ .t2 → s₁.gpr r = u.gpr r := fun r h₁ h₂ => by
+      rw [← hs₁, RegUpd.gpr_write_of_ne _ _ h₂, RegUpd.gpr_write_of_ne _ _ h₁]
+    have s₁sp : s₁.sp = u.sp := by rw [← hs₁]; rfl
+    have s₁mem : s₁.mem = u.mem := by rw [← hs₁]; rfl
+    have s₁wr : s₁.wr = u.wr := by rw [← hs₁]; rfl
+    obtain ⟨g, hl, g1, gr⟩ := loop_run q b hq hqb (n / 8) (8 * k) s₁ (by omega_using [h16])
+      (by omega_using [hkn]) (by omega_using []) ((s₁g .t0 (by decide) (by decide)).trans h0)
+      (by rw [← hs₁, RegUpd.gpr_write_of_ne _ _ (by decide), RegUpd.gpr_write_self, hsp])
+      (by rw [← hs₁, RegUpd.gpr_write_self]) (s₁wr ▸ hw)
+    rw [s₁mem] at hl
+    have hp := toNat_add_of_lt q (8 * k + 64 * (n / 8)) (by omega_using [hqb, hkn])
+    have hst := stores_run' (q + BitVec.ofNat 64 (8 * k + 64 * (n / 8))) ⟨q, b⟩
+      (by rw [hp]; omega_using [hq]) (n % 8) 0
+      { s₁ with gpr := g, mem := zeroOn q (8 * k) (8 * k + 64 * (n / 8)) u.mem } (by omega_using [])
+      (by rw [hp]; omega_using [hqb, hkn])
+      ((gr .t0 (by decide) (by decide)).trans ((s₁g .t0 (by decide) (by decide)).trans h0))
+      g1 (s₁wr ▸ hw) fun o _ ho => by
+        rw [BitVec.add_assoc, BitVec.ofNat_add_ofNat]
+        exact contains_off q b (8 * k + 64 * (n / 8) + o) (Nat.le_of_lt hqb) (by omega_using [ho, hkn])
+    rw [show 8 * 0 = 0 from rfl, Nat.zero_add, zeroOn_shift q _ _ _ (by omega_using [hqb, hkn]),
+      zeroOn_trans _ _ _ _ _ (by omega_using []) (by omega_using []),
+      show 8 * k + 64 * (n / 8) + 8 * (n % 8) = 8 * (k + n) by omega_using []] at hst
+    have htail : execBlock isa (stores 0 (n % 8) ++ [.addSp .t1 0])
+        { s₁ with gpr := g, mem := zeroOn q (8 * k) (8 * k + 64 * (n / 8)) u.mem } =
+        some ((({ s₁ with gpr := g, mem := zeroOn q (8 * k) (8 * (k + n)) u.mem } : State).write .t1
+          (s₁.sp + BitVec.ofNat 64 0)), storesTr (q + BitVec.ofNat 64 (8 * k + 64 * (n / 8))) 0 (n % 8)) := by
+      rw [execBlock_append, hst, Option.bind_some]
+      simp only [execBlock, isa, exec_addSp (show 0 < 2048 by decide), Option.map_some, addrs, List.map_nil,
+        List.append_nil]
+    refine ⟨((({ s₁ with gpr := g, mem := zeroOn q (8 * k) (8 * (k + n)) u.mem } : State).write .t1
+      (s₁.sp + BitVec.ofNat 64 0))).gpr, ?_, ?_, fun r h₁ h₂ => ?_⟩
+    · have e := Exec.seq (.block hset) (.seq hl (.block htail))
+      rw [List.nil_append] at e
+      subst hs₁
+      exact e
+    · rw [RegUpd.gpr_write_self, s₁sp, hsp, BitVec.add_zero]
+    · rw [RegUpd.gpr_write_of_ne _ _ h₁]; exact (gr r h₁ h₂).trans (s₁g r h₁ h₂)
+  · simp only [h16, ↓reduceIte]
+    exact ⟨u.gpr, .block (stores_run q b hq hb (Nat.le_of_lt hqb) n k u hkn h0 h1 hw), h1, fun _ _ _ => rfl⟩
+
+/-- `runsL rs`, in a writable frame `⟨q, b⟩` at `sp` from `t1 = q`, zeroes what
+`storesRuns rs` does, and changes no register but `t2`. -/
+theorem runsL_run (q : Addr) (b : Nat) (hq : q.toNat % 8 = 0) (hb : b ≤ 2048)
+    (hqb : q.toNat + b < 2 ^ 64) :
+    ∀ (rs : List (Nat × Nat)) (u : State), (∀ p ∈ rs, 8 * (p.1 + p.2) ≤ b) → u.gpr .t0 = 0 →
+      u.gpr .t1 = q → u.sp = q → ⟨q, b⟩ ∈ u.wr →
+      ∃ g : Reg → BitVec 64, Exec isa (runsL rs) u (runsTrL q rs)
+          { u with gpr := g, mem := zeroRuns q rs u.mem } ∧ g .t1 = q ∧
+        ∀ r, r ≠ .t1 → r ≠ .t2 → g r = u.gpr r
+  | [], u, _, _, h1, _, _ => ⟨u.gpr, .block rfl, h1, fun _ _ _ => rfl⟩
+  | (k, n) :: rs, u, h, h0, h1, hsp, hw => by
+    obtain ⟨g, e, g1, gr⟩ := runL_run q b k n hq hb hqb (h _ List.mem_cons_self) u h0 h1 hsp hw
+    obtain ⟨g', e', g1', gr'⟩ := runsL_run q b hq hb hqb rs
+      { u with gpr := g, mem := zeroOn q (8 * k) (8 * (k + n)) u.mem }
+      (fun p hp => h p (List.mem_cons_of_mem _ hp)) ((gr .t0 (by decide) (by decide)).trans h0) g1 hsp hw
+    exact ⟨g', .seq e e', g1', fun r h₁ h₂ => (gr' r h₁ h₂).trans (gr r h₁ h₂)⟩
+
+/-- The trace of `wipeSelL fs` from `sp = p`. -/
+def wipeSelTrL : List (Nat × List (Nat × Nat)) → Addr → List Leak
+  | [], _ => []
+  | (b, rs) :: bs, p => runsTrL (p - BitVec.ofNat 64 b) rs ++ wipeSelTrL bs (p - BitVec.ofNat 64 b)
+
 /-- The trace of `wipeSel fs` from `sp = p`. -/
 def wipeSelTr : List (Nat × List (Nat × Nat)) → Addr → List Leak
   | [], _ => []
@@ -87,17 +178,23 @@ def FramesOk (fs : List (Nat × List (Nat × Nat))) : Prop :=
 def sizeOf (fs : List (Nat × List (Nat × Nat))) : Nat := (fs.map (·.1)).sum
 
 /-- `wipeSel fs` leaves the memory as it was outside its frames' `sizeOf fs` bytes below
-`sp`, and changes no register but `t1`. -/
-theorem wipeSel_run : ∀ (fs : List (Nat × List (Nat × Nat))) (u : State), FramesOk fs →
-    sizeOf fs ≤ u.sp.toNat → u.sp.toNat % 16 = 0 → u.gpr .t0 = 0 →
-    ∃ g m U, (∀ r, r ≠ .t1 → g r = u.gpr r) ∧
+`sp`, and changes no register but `t1`; `wipeSelL fs`, from the same state but its
+registers `G`, leaves the same memory and unknowns, and changes no register but `t1` and
+`t2`. -/
+theorem wipeSel_run : ∀ (fs : List (Nat × List (Nat × Nat))) (u : State) (G : Reg → BitVec 64),
+    FramesOk fs → sizeOf fs ≤ u.sp.toNat → u.sp.toNat % 16 = 0 → u.gpr .t0 = 0 → G .t0 = 0 →
+    ∃ g g' m U, (∀ r, r ≠ .t1 → g r = u.gpr r) ∧ (∀ r, r ≠ .t1 → r ≠ .t2 → g' r = G r) ∧
       (∀ x, ¬ (x - (u.sp - BitVec.ofNat 64 (sizeOf fs))).toNat < sizeOf fs → m x = u.mem x) ∧
-      Exec isa (wipeSel fs) u (wipeSelTr fs u.sp) { u with gpr := g, mem := m, unknowns := U }
-  | [], u, _, _, _, _ => by
-    refine ⟨u.gpr, u.mem, u.unknowns, fun _ _ => rfl, fun _ _ => rfl, ?_⟩
-    simp only [wipeSel, wipeSelTr]
-    exact .block rfl
-  | (b, rs) :: bs, u, hv, hs, h16, h0 => by
+      Exec isa (wipeSel fs) u (wipeSelTr fs u.sp) { u with gpr := g, mem := m, unknowns := U } ∧
+      Exec isa (wipeSelL fs) { u with gpr := G } (wipeSelTrL fs u.sp)
+        { u with gpr := g', mem := m, unknowns := U }
+  | [], u, G, _, _, _, _, _ => by
+    refine ⟨u.gpr, G, u.mem, u.unknowns, fun _ _ => rfl, fun _ _ _ => rfl, fun _ _ => rfl, ?_, ?_⟩
+    · simp only [wipeSel, wipeSelTr]
+      exact .block rfl
+    · simp only [wipeSelL, wipeSelTrL]
+      exact .block rfl
+  | (b, rs) :: bs, u, G, hv, hs, h16, h0, hG0 => by
     obtain ⟨hb0, hb, hb16, hrs⟩ := hv _ List.mem_cons_self
     have hbs : FramesOk bs := fun f h => hv f (List.mem_cons_of_mem _ h)
     simp only [sizeOf, List.map_cons, List.sum_cons] at hs
@@ -131,8 +228,33 @@ theorem wipeSel_run : ∀ (fs : List (Nat × List (Nat × Nat))) (u : State), Fr
     have hs₂sp : s₂.sp = u.sp - BitVec.ofNat 64 b := by rw [← hs₂]; exact hs₁sp
     have hs₂g0 : s₂.gpr .t0 = 0 := by rw [← hs₂]; simp [State.write, hs₁g, h0]
     have hs₂m : s₂.mem = zeroRuns (u.sp - BitVec.ofNat 64 b) rs u.mem := by rw [← hs₂, hs₁m]
-    obtain ⟨g, m, U, hg, hm, he⟩ := wipeSel_run bs s₂ hbs (by rw [hs₂sp, hq]; omega_using [hs, hS])
+    -- The looped frame, from the registers `G`.
+    have hpushG : isa.push (.alloc b) { u with gpr := G } = some { s₁ with gpr := G } := by
+      have h1 : b ≤ 4064 := by omega_using [hb]
+      have h2 : b ≤ u.sp.toNat := by omega_using [hs]
+      rw [← hs₁]
+      simp only [isa, push, hb0, h1, hb16, h2, and_self, ite_true]
+    have hsetG : execBlock isa [.addSp .t1 0] { s₁ with gpr := G } =
+        some (({ s₁ with gpr := G } : State).write .t1 (s₁.sp + BitVec.ofNat 64 0), []) := by
+      simp only [execBlock, isa, exec_addSp (show 0 < 2048 by decide), Option.map_some, addrs,
+        List.map_nil, List.append_nil]
+    generalize hX : ({ s₁ with gpr := G } : State).write .t1 (s₁.sp + BitVec.ofNat 64 0) = X at hsetG
+    obtain ⟨gG, eG, -, grG⟩ := runsL_run (u.sp - BitVec.ofNat 64 b) b
+      (by omega_using [hq, h16, hb16, hs]) hb (by omega_using [hq, hs, hp]) rs X hrs
+      (by rw [← hX, RegUpd.gpr_write_of_ne _ _ (by decide)]; exact hG0)
+      (by rw [← hX, RegUpd.gpr_write_self, hs₁sp]; simp)
+      (by rw [← hX, RegUpd.sp_write]; exact hs₁sp)
+      (by rw [← hX, RegUpd.wr_write]; show _ ∈ s₁.wr; rw [hs₁wr]; exact List.mem_cons_self)
+    have grG' : ∀ r, r ≠ .t1 → r ≠ .t2 → gG r = G r := fun r h₁ h₂ => by
+      rw [grG r h₁ h₂, ← hX, RegUpd.gpr_write_of_ne _ _ h₁]
+    have hs₂G : ({ X with gpr := gG, mem := zeroRuns (u.sp - BitVec.ofNat 64 b) rs X.mem } : State) =
+        { s₂ with gpr := gG } := by
+      rw [← hs₂, ← hX, ← hs₁]; rfl
+    rw [hs₂G] at eG
+    obtain ⟨g, g', m, U, hg, hg', hm, he, heG⟩ := wipeSel_run bs s₂ gG hbs
+      (by rw [hs₂sp, hq]; omega_using [hs, hS])
       (by rw [hs₂sp, hq]; omega_using [h16, hb16, hs]) hs₂g0
+      ((grG' .t0 (by decide) (by decide)).trans hG0)
     generalize hs₃ : ({ s₂ with gpr := g, mem := m, unknowns := U } : State) = s₃ at he
     have hpop : isa.pop (.free b) s₁ s₃ = some { s₃ with
         sp := s₃.sp + BitVec.ofNat 64 b, wr := s₃.wr.tail,
@@ -141,11 +263,22 @@ theorem wipeSel_run : ∀ (fs : List (Nat × List (Nat × Nat))) (u : State), Fr
       have hw : s₃.wr = s₁.wr := by rw [← hs₃, ← hs₂]; rfl
       have hsp : s₃.sp = s₁.sp := by rw [← hs₃]; exact hs₂sp.trans hs₁sp.symm
       simp only [isa, pop, hb0, h1, hb16, hsp, hw, hs₁wr, hs₁sp, List.head?_cons, and_self, ite_true]
+    have hpopG : isa.pop (.free b) { s₁ with gpr := G } { s₂ with gpr := g', mem := m, unknowns := U } =
+        some { s₂ with
+          gpr := g', sp := s₂.sp + BitVec.ofNat 64 b, wr := s₂.wr.tail,
+          mem := lose m s₂.sp b U, unknowns := fun n => U (n + b / 4) } := by
+      have h1 : b ≤ 4064 := by omega_using [hb]
+      have hw : s₂.wr = s₁.wr := by rw [← hs₂]; rfl
+      simp only [isa, pop, hb0, h1, hb16, hs₂sp, hw, hs₁wr, hs₁sp, List.head?_cons, and_self, ite_true]
+    have efG := Exec.frame (M := isa) (i := Instr.alloc b) (j := Instr.free b) hpushG
+      (.seq (.block hsetG) (.seq eG heG)) hpopG
     have ef := Exec.frame (M := isa) (i := Instr.alloc b) (j := Instr.free b) hpush (.seq (.block hblk) he) hpop
     have hs₃sp : s₃.sp = u.sp - BitVec.ofNat 64 b := by rw [← hs₃]; exact hs₂sp
-    refine ⟨g, lose m (u.sp - BitVec.ofNat 64 b) b U, fun n => U (n + b / 4), fun r hr => ?_, fun x hx => ?_, ?_⟩
+    refine ⟨g, g', lose m (u.sp - BitVec.ofNat 64 b) b U, fun n => U (n + b / 4), fun r hr => ?_,
+      fun r hr hr' => ?_, fun x hx => ?_, ?_, ?_⟩
     · rw [hg r hr, ← hs₂]
       exact (RegUpd.gpr_write_of_ne _ _ hr).trans (by rw [hs₁g])
+    · rw [hg' r hr hr', grG' r hr hr']
     · have hx' : ¬ (x - (u.sp - BitVec.ofNat 64 (b + sizeOf bs))).toNat < b + sizeOf bs := hx
       have e1 : u.sp - BitVec.ofNat 64 b - BitVec.ofNat 64 (sizeOf bs) =
           u.sp - BitVec.ofNat 64 (b + sizeOf bs) := by
@@ -175,16 +308,37 @@ theorem wipeSel_run : ∀ (fs : List (Nat × List (Nat × Nat))) (u : State), Fr
         simp only [State.write, List.tail_cons, BitVec.sub_add_cancel]
       rw [es] at ef
       exact ef
+    · have et : (List.map Leak.addr (isa.addrs (.alloc b) { u with gpr := G }) ++
+          ([] ++ (runsTrL (u.sp - BitVec.ofNat 64 b) rs ++ wipeSelTrL bs s₂.sp)) ++
+          List.map Leak.addr (isa.addrs (.free b) { s₂ with gpr := g', mem := m, unknowns := U })) =
+          wipeSelTrL ((b, rs) :: bs) u.sp := by
+        simp only [addrs, List.map_nil, List.nil_append, List.append_nil, wipeSelTrL, hs₂sp]
+      rw [et] at efG
+      have es : ({ s₂ with
+          gpr := g', sp := s₂.sp + BitVec.ofNat 64 b, wr := s₂.wr.tail,
+          mem := lose m s₂.sp b U, unknowns := fun n => U (n + b / 4) } : State) =
+          { u with gpr := g', mem := lose m (u.sp - BitVec.ofNat 64 b) b U, unknowns := fun n => U (n + b / 4) } := by
+        subst hs₃ hs₂ hs₁
+        cases u
+        simp only [State.write, List.tail_cons, BitVec.sub_add_cancel]
+      rw [es] at efG
+      exact efG
 
 /-- The trace of `scrubTailSel rb fs` from `sp = p`: a function of `p`. -/
 def tailSelTr (fs : List (Nat × List (Nat × Nat))) (p : Addr) : List Leak := [] ++ (wipeSelTr fs p ++ [])
 
+/-- The trace of `scrubTailSelL rb fs` from `sp = p`: a function of `p`. -/
+def tailSelTrL (fs : List (Nat × List (Nat × Nat))) (p : Addr) : List Leak := [] ++ (wipeSelTrL fs p ++ [])
+
 /-- The clearing's run: it leaves the registers as `scrubAll`'s does (`finG`), and the memory
-as it was outside its frames. -/
+as it was outside its frames; the looped clearing (`scrubTailSelL`) ends in the same
+state. -/
 theorem tailSel_run {fs : List (Nat × List (Nat × Nat))} (hv : FramesOk fs)
     (u : State) (hs : sizeOf fs ≤ u.sp.toNat) (h16 : u.sp.toNat % 16 = 0) :
     ∃ m U, (∀ x, ¬ (x - (u.sp - BitVec.ofNat 64 (sizeOf fs))).toNat < sizeOf fs → m x = u.mem x) ∧
       Exec isa (scrubTailSel fs) u (tailSelTr fs u.sp)
+        { u with gpr := finG 64 u.gpr, mem := m, unknowns := U } ∧
+      Exec isa (scrubTailSelL fs) u (tailSelTrL fs u.sp)
         { u with gpr := finG 64 u.gpr, mem := m, unknowns := U } := by
   have h₀ : execBlock isa [zeroR .t0] u =
       some ({ u with gpr := fun r => if r ∈ [Reg.t0] then 0 else u.gpr r }, []) := zeroRs_run [.t0] u
@@ -192,9 +346,12 @@ theorem tailSel_run {fs : List (Nat × List (Nat × Nat))} (hv : FramesOk fs)
   have hsp : u₁.sp = u.sp := by rw [← hu₁]
   have hmem : u₁.mem = u.mem := by rw [← hu₁]
   have hg₁ : ∀ r, r ≠ .t0 → u₁.gpr r = u.gpr r := fun r hr => by rw [← hu₁]; simp [hr]
-  obtain ⟨g, m, U, hg, hm, hw⟩ := wipeSel_run fs u₁ hv (hsp ▸ hs) (hsp ▸ h16) (by rw [← hu₁]; simp)
+  have ht0 : u₁.gpr .t0 = 0 := by rw [← hu₁]; simp
+  obtain ⟨g, g', m, U, hg, hg', hm, hw, hwL⟩ := wipeSel_run fs u₁ u₁.gpr hv (hsp ▸ hs) (hsp ▸ h16) ht0 ht0
   have hc := zeroRs_run scratchRegs { u₁ with gpr := g, mem := m, unknowns := U }
+  have hcL := zeroRs_run scratchRegs { u₁ with gpr := g', mem := m, unknowns := U }
   have e := Exec.seq (.block h₀) (.seq hw (.block hc))
+  have eL := Exec.seq (.block h₀) (.seq hwL (.block hcL))
   have eg : (fun r => if r ∈ scratchRegs then 0 else g r) = finG 64 u.gpr := by
     funext r
     simp only [finG, fixA, show (64 : Nat) ≠ 0 by decide, show (64 : Nat) ≠ 32 by decide,
@@ -207,13 +364,27 @@ theorem tailSel_run {fs : List (Nat × List (Nat × Nat))} (hv : FramesOk fs)
       by_cases ha : r = .a0
       · subst ha; simp
       · simp [ha]
+  have egL : (fun r => if r ∈ scratchRegs then 0 else g' r) = finG 64 u.gpr := by
+    rw [← eg]
+    funext r
+    by_cases h : r ∈ scratchRegs
+    · simp [h]
+    · have h1 : r ≠ .t1 := fun e => h (e ▸ by decide)
+      have h2 : r ≠ .t2 := fun e => h (e ▸ by decide)
+      simp only [h, ite_false, hg r h1, hg' r h1 h2]
   have et : ([] ++ (wipeSelTr fs u₁.sp ++ [])) = tailSelTr fs u.sp := by
     simp only [hsp, tailSelTr, List.nil_append]
-  refine ⟨m, U, fun x hx => by rw [hm x (by rw [hsp]; exact hx), hmem], ?_⟩
-  simp only at e
-  rw [eg, et] at e
-  subst hu₁
-  exact e
+  have etL : ([] ++ (wipeSelTrL fs u₁.sp ++ [])) = tailSelTrL fs u.sp := by
+    simp only [hsp, tailSelTrL, List.nil_append]
+  refine ⟨m, U, fun x hx => by rw [hm x (by rw [hsp]; exact hx), hmem], ?_, ?_⟩
+  · simp only at e
+    rw [eg, et] at e
+    subst hu₁
+    exact e
+  · simp only at eL
+    rw [egL, etL] at eL
+    subst hu₁
+    exact eL
 
 /-! ## Verified -/
 
@@ -244,14 +415,17 @@ theorem finG_64_a0 (g : Reg → BitVec 64) : finG 64 g .a0 = g .a0 := by
   simp only [finG, fixA, show Reg.a0 ∉ scratchRegs by decide, show (64 : Nat) ≠ 0 by decide,
     show (64 : Nat) ≠ 32 by decide, show ¬ (64 : Nat) < 64 by decide, ite_false, ite_true]
 
-/-- `c` followed by `scrubSel`'s clearing but the result's (`scrubSelBody`) is verified
+/-- `c` followed by a clearing `T` that leaves the registers as `scrubAll`'s does and the
+memory as it was outside the `sizeOf fs` bytes below `sp`, with a trace `trf sp`, is verified
 against `c`'s contract. -/
-theorem Verified.scrubSelBody {c : Prog isa} {fs : List (Nat × List (Nat × Nat))}
+theorem Verified.selTail {c T : Prog isa} {fs : List (Nat × List (Nat × Nat))} {trf : Addr → List Leak}
     (hA : ScrubAbi A) (h : Verified target c (sig.contract A pre post wa stack leak))
-    (hfs : FramesOk fs) (hsz : sizeOf fs ≤ stack)
+    (htail : ∀ u : State, sizeOf fs ≤ u.sp.toNat → u.sp.toNat % 16 = 0 →
+      ∃ m U, (∀ x, ¬ (x - (u.sp - BitVec.ofNat 64 (sizeOf fs))).toNat < sizeOf fs → m x = u.mem x) ∧
+        Exec isa T u (trf u.sp) { u with gpr := finG 64 u.gpr, mem := m, unknowns := U })
+    (hsz : sizeOf fs ≤ stack)
     (hpost : PostOut (sig.contract A pre post wa stack leak) (sig.retBits A.ptrBits)) :
-    Verified target (Impl.Scrub.RISCV64.scrubSelBody fs c)
-      (sig.contract A pre post wa stack leak) := by
+    Verified target (.seq c T) (sig.contract A pre post wa stack leak) := by
   obtain ⟨hcor, hct, hsat⟩ := h
   have run : ∀ s t u, (sig.contract A pre post wa stack leak).pre s → Exec isa c s t u →
       abiPreserved s u ∧ (sig.contract A pre post wa stack leak).post s u ∧ u.sp = s.sp := by
@@ -261,12 +435,12 @@ theorem Verified.scrubSelBody {c : Prog isa} {fs : List (Nat × List (Nat × Nat
     exact ⟨ha, hp, ha.2.1⟩
   have tail : ∀ s t u, (sig.contract A pre post wa stack leak).pre s → Exec isa c s t u →
       ∃ m U, (∀ x, ¬ (x - (s.sp - BitVec.ofNat 64 (sizeOf fs))).toNat < sizeOf fs → m x = u.mem x) ∧
-        Exec isa (scrubTailSel fs) u (tailSelTr fs s.sp)
+        Exec isa T u (trf s.sp)
           { u with gpr := finG 64 u.gpr, mem := m, unknowns := U } := by
     intro s t u hs he
     obtain ⟨h16s, hsts, -⟩ := contract_pre_scrub hA hs
     obtain ⟨-, -, hsp⟩ := run s t u hs he
-    obtain ⟨m, U, hm, e⟩ := tailSel_run hfs u
+    obtain ⟨m, U, hm, e⟩ := htail u
       (by rw [hsp]; rcases hsts with h0 | h0 <;> omega_using [h0, hsz]) (by rw [hsp]; exact h16s)
     refine ⟨m, U, fun x hx => hm x (by rw [hsp]; exact hx), ?_⟩
     rw [← hsp]; exact e
@@ -296,6 +470,46 @@ theorem Verified.scrubSelBody {c : Prog isa} {fs : List (Nat × List (Nat × Nat
     obtain ⟨rfl, -⟩ := Exec.det b₁ et₁
     obtain ⟨rfl, -⟩ := Exec.det b₂ et₂
     rw [hct _ _ _ _ _ _ h₁ h₂ hp a₁ a₂, contract_pub_sp hA hp]
+
+/-- `c` followed by `scrubSel`'s clearing but the result's (`scrubSelBody`) is verified
+against `c`'s contract. -/
+theorem Verified.scrubSelBody {c : Prog isa} {fs : List (Nat × List (Nat × Nat))}
+    (hA : ScrubAbi A) (h : Verified target c (sig.contract A pre post wa stack leak))
+    (hfs : FramesOk fs) (hsz : sizeOf fs ≤ stack)
+    (hpost : PostOut (sig.contract A pre post wa stack leak) (sig.retBits A.ptrBits)) :
+    Verified target (Impl.Scrub.RISCV64.scrubSelBody fs c)
+      (sig.contract A pre post wa stack leak) :=
+  Verified.selTail (T := scrubTailSel fs) (trf := tailSelTr fs) hA h
+    (fun u hs h16 => let ⟨m, U, hm, e, _⟩ := tailSel_run hfs u hs h16; ⟨m, U, hm, e⟩) hsz hpost
+
+/-- The same, of the looped clearing (`scrubSelBodyL`). -/
+theorem Verified.scrubSelBodyL {c : Prog isa} {fs : List (Nat × List (Nat × Nat))}
+    (hA : ScrubAbi A) (h : Verified target c (sig.contract A pre post wa stack leak))
+    (hfs : FramesOk fs) (hsz : sizeOf fs ≤ stack)
+    (hpost : PostOut (sig.contract A pre post wa stack leak) (sig.retBits A.ptrBits)) :
+    Verified target (Impl.Scrub.RISCV64.scrubSelBodyL fs c)
+      (sig.contract A pre post wa stack leak) :=
+  Verified.selTail (T := scrubTailSelL fs) (trf := tailSelTrL fs) hA h
+    (fun u hs h16 => let ⟨m, U, hm, _, e⟩ := tailSel_run hfs u hs h16; ⟨m, U, hm, e⟩) hsz hpost
+
+/-- A run of `c` then the looped clearing, from where `c`'s contract starts, ends where `c`
+then the unrolled clearing that the residue analysis sees ends. -/
+theorem selL_to_sel {c : Prog isa} {fs : List (Nat × List (Nat × Nat))}
+    (hA : ScrubAbi A) (h : Verified target c (sig.contract A pre post wa stack leak))
+    (hfs : FramesOk fs) (hsz : sizeOf fs ≤ stack) {s X : State} {t : List Leak}
+    (hs : (sig.contract A pre post wa stack leak).pre s)
+    (e : Exec isa (Impl.Scrub.RISCV64.scrubSelBodyL fs c) s t X) :
+    ∃ t', Exec isa (Impl.Scrub.RISCV64.scrubSelBody fs c) s t' X := by
+  obtain ⟨hcor, -, -⟩ := h
+  cases e with | seq a b =>
+  obtain ⟨t₀, u₀, he', ha, -⟩ := hcor s hs
+  obtain ⟨-, rfl⟩ := Exec.det he' a
+  have hsp : u₀.sp = s.sp := ha.2.1
+  obtain ⟨h16s, hsts, -⟩ := contract_pre_scrub hA hs
+  obtain ⟨m, U, -, eU, eL⟩ := tailSel_run hfs u₀
+    (by rw [hsp]; rcases hsts with h0 | h0 <;> omega_using [h0, hsz]) (by rw [hsp]; exact h16s)
+  obtain ⟨-, rfl⟩ := Exec.det b eL
+  exact ⟨_, .seq a eU⟩
 
 /-- The state after `retFix rb` from `u`. -/
 def fixState (rb : Nat) (u : State) : State :=
@@ -360,11 +574,31 @@ theorem scrubSelBody_verified {api : Api} (r : Unscrubbed api target) (fs : List
   rw [e] at hv hp ⊢
   exact Verified.scrubSelBody (ScrubAbi.of r.consts api.sig r.tables) hv hfs hsz hp
 
+theorem scrubSelBodyL_verified {api : Api} (r : Unscrubbed api target) (fs : List (Nat × List (Nat × Nat)))
+    (hfs : FramesOk fs) (hsz : sizeOf fs ≤ r.stack) (hpost : PostOut r.contract (retBitsOf r)) :
+    Verified target (scrubSelBodyL fs r.code) r.contract := by
+  obtain ⟨pre, post, leak, e⟩ := r.ofSig
+  have hv := r.verified
+  have hp := hpost
+  unfold retBitsOf at hp
+  rw [e] at hv hp ⊢
+  exact Verified.scrubSelBodyL (ScrubAbi.of r.consts api.sig r.tables) hv hfs hsz hp
+
+/-- `selL_to_sel` of `r`'s code. -/
+theorem scrubSelL_to_sel {api : Api} (r : Unscrubbed api target) {fs : List (Nat × List (Nat × Nat))}
+    (hfs : FramesOk fs) (hsz : sizeOf fs ≤ r.stack) {s X : State} {t : List Leak}
+    (hs : r.contract.pre s) (e : Exec isa (scrubSelBodyL fs r.code) s t X) :
+    ∃ t', Exec isa (scrubSelBody fs r.code) s t' X := by
+  obtain ⟨pre, post, leak, er⟩ := r.ofSig
+  have hv := r.verified
+  rw [er] at hv hs
+  exact selL_to_sel (ScrubAbi.of r.consts api.sig r.tables) hv hfs hsz hs e
+
 theorem scrubSelCode_verified {api : Api} (r : Unscrubbed api target) (fs : List (Nat × List (Nat × Nat)))
     (hfs : FramesOk fs) (hsz : sizeOf fs ≤ r.stack) (hrb : retBitsOf r ≤ 64)
     (hpost : PostOut r.contract (retBitsOf r)) :
     Verified target (scrubSel (retBitsOf r) fs r.code) r.contract := by
-  have hb := scrubSelBody_verified r fs hfs hsz hpost
+  have hb := scrubSelBodyL_verified r fs hfs hsz hpost
   obtain ⟨pre, post, leak, e⟩ := r.ofSig
   have hp := hpost
   unfold retBitsOf at hrb hp ⊢
@@ -414,7 +648,9 @@ theorem scrubSel_noResidue {api : Api} (r : Unscrubbed api target) (fs : List (N
   cases e₂ with | seq a₂ b₂ =>
   obtain ⟨-, rfl⟩ := Exec.det b₁ (.block (retFix_run hrb _))
   obtain ⟨-, rfl⟩ := Exec.det b₂ (.block (retFix_run hrb _))
-  have O : Outside 64 _ _ := (hb _ _ _ _ _ _ h₁ h₂ hp ho hu a₁ a₂).elim id (·.1)
+  obtain ⟨_, a₁'⟩ := scrubSelL_to_sel r hfs hsz h₁ a₁
+  obtain ⟨_, a₂'⟩ := scrubSelL_to_sel r hfs hsz h₂ a₂
+  have O : Outside 64 _ _ := (hb _ _ _ _ _ _ h₁ h₂ hp ho hu a₁' a₂').elim id (·.1)
   obtain ⟨pre, post, leak, e⟩ := r.ofSig
   rw [e]
   exact retFix_outside (ScrubAbi.of r.consts api.sig r.tables) hrb rfl O
