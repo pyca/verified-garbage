@@ -11,8 +11,12 @@ What is generated and what is written by hand are told apart by directory:
   (`lean/VerifiedGarbage/Artifacts/Go/X86_64Go.lean` and `AArch64Go.lean`),
   and CI fails if one is out of date, or is not the emitter's. Never edit
   them, or add a file there. `lean/VerifiedGarbage/TCB/Go.lean` says what
-  they hold. Each directory is a package (`internal/generated/nistec`), which
-  exports each function's dispatcher (`ECDHP384Auto`).
+  they hold. Each algorithm's functions are a package of their own, as in
+  Go's `crypto/internal/fips140/`: the NIST curves' are
+  `internal/generated/nistec`. A package exports each function's
+  dispatcher (`ECDHP384Auto`). Which package an algorithm's functions are in is
+  `packages` in `TCB/Go.lean`: a function of an algorithm it does not name
+  is refused, so a new algorithm adds its package there.
 * Everywhere else, every file is written by hand: `internal/deps`, which the
   generated packages import, and the tests, `tests/`.
 
