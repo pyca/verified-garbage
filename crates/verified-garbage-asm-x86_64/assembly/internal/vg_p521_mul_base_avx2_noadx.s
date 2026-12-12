@@ -25,7 +25,7 @@ vg_p521_mul_base_avx2_noadx:
 	mov QWORD PTR [rdi+3064], rax
 	mov QWORD PTR [rdi+3072], rax
 	mov QWORD PTR [rdi+3080], rax
-	mov eax, 32512
+	mov eax, 130816
 	mov QWORD PTR [rdi+3088], rax
 	xor eax, eax
 	mov QWORD PTR [rdi+3096], rax
@@ -92,7 +92,7 @@ vg_p521_mul_base_avx2_noadx:
 	mov r10, rdi
 	add r10, 2560
 	xor ebx, ebx
-	add rbx, 43
+	add rbx, 44
 	call {vg_p521_hcomb_point_avx2}
 	vmovdqu ymm10, YMMWORD PTR [rdi+3328]
 	vmovdqu YMMWORD PTR [rdi+5888], ymm10
@@ -112,7 +112,7 @@ vg_p521_mul_base_avx2_noadx:
 	vmovdqu YMMWORD PTR [rdi+6112], ymm10
 	vmovdqu ymm10, YMMWORD PTR [rdi+3584]
 	vmovdqu YMMWORD PTR [rdi+6144], ymm10
-	add rbx, 44
+	add rbx, 45
 	call {vg_p521_hcomb_point_avx2}
 	xor eax, eax
 	mov QWORD PTR [rdi+3384], rax
@@ -416,9 +416,9 @@ vg_p521_mul_base_avx2_noadx:
 	vpermq ymm13, ymm10, 191
 	vpsubq ymm12, ymm12, ymm13
 	vmovdqu YMMWORD PTR [rdi+4448], ymm12
-	sub rbx, 44
+	sub rbx, 45
 	call {vg_p521_hcomb_point_avx2}
-	add rbx, 44
+	add rbx, 45
 	vpxor ymm15, ymm15, ymm15
 	vmovdqu ymm0, YMMWORD PTR [rdi+3904]
 	vmovdqu ymm10, YMMWORD PTR [rdi+4192]
@@ -886,7 +886,7 @@ vg_p521_mul_base_avx2_noadx:
 	vpblendd ymm9, ymm9, ymm12, 192
 	vmovdqu YMMWORD PTR [rdi+5312], ymm9
 	sub rbx, 1
-	cmp rbx, 43
+	cmp rbx, 44
 	je 21f
 	call {vg_p521_hcomb_point_avx2}
 21:
@@ -1173,7 +1173,7 @@ vg_p521_mul_base_avx2_noadx:
 	vmovdqa ymm8, ymm10
 	vmovdqu YMMWORD PTR [rdi+5312], ymm9
 	call {vg_p521_mul4_avx2}
-	cmp rbx, 43
+	cmp rbx, 44
 	jne 20b
 	vpxor ymm15, ymm15, ymm15
 	vmovdqu ymm10, YMMWORD PTR [rdi+3616]

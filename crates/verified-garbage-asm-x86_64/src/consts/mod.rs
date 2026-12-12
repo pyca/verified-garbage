@@ -163,6 +163,10 @@ mod vg_p521_gtab;
 pub use vg_p521_gtab::VG_P521_GTAB;
 
 #[rustfmt::skip]
+mod vg_p521_hcomb5;
+pub use vg_p521_hcomb5::VG_P521_HCOMB5;
+
+#[rustfmt::skip]
 mod vg_p521_hcomb6;
 pub use vg_p521_hcomb6::VG_P521_HCOMB6;
 
