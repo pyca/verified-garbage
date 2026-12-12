@@ -75,14 +75,14 @@ def keyGenAddrs (c : Impl.Sha3.AArch64.Callee) (p : Params) : List String :=
 /-- `vg_mldsa<n>_keygen`: its code is the same for every implementation of the
 permutation. -/
 def keyGen (c : Impl.Sha3.AArch64.Callee) (p : Params) : Prog isa :=
-  scrubAllC 80 32 Clear.all
+  scrubAllC 112 32 Clear.all
     (entryS (keyGenAddrs c p) [] s!"vg_mldsa{10 * p.k + p.ℓ}_keygen_core"
       (KeyGen.Optimized.keyGenWith c p (via := true)))
 
 /-- `vg_<module>_sign`, or `vg_<module>_sign_prepared`: signing a message
 representative, with the key's bytes or a prepared key. -/
 def sign (c : Impl.Sha3.AArch64.Callee) (p : Params) (module : String) (prepared : Bool) : Prog isa :=
-  scrubAllC 64 32 Clear.all
+  scrubAllC 96 32 Clear.all
     (PreparedKey.Sign.entry (s!"vg_{module}_sign_with_cache" ++ c.fnSuffix)
       (PreparedKey.Sign.withCache c (signPrims c) p) p prepared)
 
@@ -104,7 +104,7 @@ def verifyName (c : Impl.Sha3.AArch64.Callee) (module : String) (prepared : Bool
 their code is the same for every implementation of the permutation, and for
 prepared keys. -/
 def signMessage (c : Impl.Sha3.AArch64.Callee) (p : Params) (module : String) (prepared : Bool) : Prog isa :=
-  scrubAllC 112 32 Clear.all
+  scrubAllC 144 32 Clear.all
     (entryS (messageAddrs c (signName c module prepared)) [] s!"vg_{module}_sign_message_core"
       (Message.signMessage c (signName c module prepared) (sign c p module prepared) p (via := true)))
 
@@ -124,7 +124,7 @@ key. The functions it calls, `vg_<module>_verify_core` (or
 `vg_<module>_verify_with_cache`, are the same code for every implementation
 of the permutation. -/
 def verify (c : Impl.Sha3.AArch64.Callee) (p : Params) (module : String) (prepared : Bool) : Prog isa :=
-  scrubAllC 128 32 Clear.all
+  scrubAllC 160 32 Clear.all
     (entryS (verifyAddrs c p) []
       (if prepared then s!"vg_{module}_verify_prepared_core" else s!"vg_{module}_verify_core")
       (PreparedKey.Verify.entry s!"vg_{module}_verify_with_cache"
@@ -141,7 +141,7 @@ def verifyMessageAddrs (c : Impl.Sha3.AArch64.Callee) (f : String) (p : Params) 
 /-- The stack `verifyMessage` uses: `verify`'s 128 bytes, below a frame that
 holds `verifyMessageAddrs`. -/
 def verifyMessageStack (p : Params) : Nat :=
-  if p.k * p.ℓ % 3 = 0 then 192 else 208
+  if p.k * p.ℓ % 3 = 0 then 224 else 240
 
 /-- `vg_<module>_verify_message_cached`, or
 `vg_<module>_verify_message_prepared`: as `signMessage`. -/
