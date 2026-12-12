@@ -6196,7 +6196,7 @@ vg_camellia_ctr_final_aesni:
 	push edx
 	push ecx
 	push eax
-	call {vg_camellia_ctr_core_aesni}
+	call {vg_camellia_ctr_aesni}
 	pop eax
 	pop eax
 	pop eax
@@ -6223,7 +6223,7 @@ vg_camellia_ctr_final_aesni:
 	push edx
 	push ecx
 	push eax
-	call {vg_camellia_ctr_core_aesni}
+	call {vg_camellia_ctr_aesni}
 	pop eax
 	pop eax
 	pop eax
