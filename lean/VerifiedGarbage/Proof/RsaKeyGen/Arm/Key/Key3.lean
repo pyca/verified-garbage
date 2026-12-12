@@ -1,21 +1,433 @@
 module
 
-public import VerifiedGarbage.Proof.RsaKeyGen.Arm.Key.Key2
-import VerifiedGarbage.Proof.RsaKeyGen.Arm.Key.Taint3
-import VerifiedGarbage.Proof.RsaKeyGen.Arm.Key.Mul
-import VerifiedGarbage.Proof.Bignum.Arm.WideMul
-import VerifiedGarbage.Proof.Rsa.Arm.Stage.Stores
-import VerifiedGarbage.Proof.Rsa.Arm.RdTwos
-import VerifiedGarbage.Proof.Rsa.TwosMath
+public import VerifiedGarbage.Proof.RsaKeyGen.Arm.Key.Mid1
+public import VerifiedGarbage.Proof.RsaKeyGen.Arm.Key.Taint3
 import VerifiedGarbage.Proof.Bignum.Arm.PrecomputeState
-import VerifiedGarbage.Proof.Rsa.Arm.Stage.Mont
-import VerifiedGarbage.Proof.Rsa.Arm.Stage.Tools
-import VerifiedGarbage.Proof.Rsa.Arm.Stage.MM
+import VerifiedGarbage.Proof.Bignum.Arm.WideMul
+import VerifiedGarbage.Proof.Rsa.Arm.RdTwos
 import VerifiedGarbage.Proof.Rsa.Arm.Stage.KS
+import VerifiedGarbage.Proof.Rsa.Arm.Stage.MM
+import VerifiedGarbage.Proof.Rsa.Arm.Stage.Mont
+import VerifiedGarbage.Proof.Rsa.Arm.Stage.Stores
 import VerifiedGarbage.Proof.Rsa.Arm.Stage.Taint2
+import VerifiedGarbage.Proof.Rsa.Arm.Stage.Tools
 import VerifiedGarbage.Proof.Rsa.Arm.Stage.VP
 import VerifiedGarbage.Proof.Rsa.BoolNat
 import VerifiedGarbage.Proof.Rsa.Sub32
+import VerifiedGarbage.Proof.Rsa.TwosMath
+import VerifiedGarbage.Proof.RsaKeyGen.Arm.Key.Div
+import VerifiedGarbage.Proof.RsaKeyGen.Arm.Key.Half
+import VerifiedGarbage.Proof.RsaKeyGen.Arm.Key.Mul
+import VerifiedGarbage.Proof.RsaKeyGen.Arm.Key.Taint2
+
+/-! # An RSA key on ARMv7: `d` for `e = 0` and `e = 1` -/
+
+@[expose] public section
+
+namespace VG.Proof.RsaKeyGen.Arm.Key
+open VG VG.Arm VG.Proof.Mont VG.Impl.Rsa.Arm.Keys VG.Impl.RsaKeyGen.Arm.Key VG.Proof.Rsa.Arm.Keys
+open VG.Proof.X25519.Arm VG.Proof.Bignum.Arm
+open VG.Proof.Rsa.Arm.Recover (VP sub32 VP.of_imp)
+open VG.Proof.Rsa (b2n)
+
+section
+variable {P : KP}
+
+theorem dZero_vp {E : State → Prop} :
+    VP (SE P (fun σ => E σ ∧ P.e = 0)) (.block dZero) (G4 P (fun σ => E σ ∧ P.e = 0)) := by
+  refine St.pdZero.mono (fun _ _ h => h) fun σ s h => h.mono
+    (fun j hj => ⟨by mem_sub, ?_⟩) (fun d hd => ⟨hd, ?_⟩)
+  · have e0 := h.1.2
+    have : dv P σ = 0 := by unfold dv; rw [ite_eq_left e0]
+    rw [this]
+    mem_cases <;> simp (config := {decide := true}) only [upd, ↓reduceIte, AH_D]
+  · have e0 := h.1.2
+    have : okv P σ = false := by unfold okv; rw [ite_eq_left e0]
+    rw [this]
+
+theorem dOne_vp {E : State → Prop} :
+    VP (SE P (fun σ => E σ ∧ P.e = 1)) dOne (G4 P (fun σ => E σ ∧ P.e = 1)) := by
+  simp only [dOne, seqs]
+  refine VP.seq (St.peqS eqG1_taint (by simp) (by simp) (by decide) (by decide) (by decide) (by decide)) ?_
+  refine VP.seq (St.pnotS (X := fun σ => decide (lv P σ = 1)) notOk_taint (by simp) (by decide) fun σ _ => by
+    simp only [upd_self, AS3_one]) ?_
+  refine (St.pcopy dOne_taint (by decide) (by simp) (by decide)).mono (fun _ _ h => h) fun σ s h => h.mono
+    (fun j hj => ⟨by mem_sub, ?_⟩) (fun j hj => ⟨by mem_sub, ?_⟩)
+  · have e1 := h.1.2
+    have : dv P σ = 1 := by unfold dv; rw [ite_eq_right (by omega_using [e1]), ite_eq_left e1]
+    rw [this]
+    mem_cases <;> simp (config := {decide := true}) only [upd, ↓reduceIte, AH_one]
+  · have e1 := h.1.2
+    have : okv P σ = !decide (lv P σ = 1) := by unfold okv; rw [ite_eq_right (by omega_using [e1]), ite_eq_left e1]
+    rw [this]
+    mem_cases <;> simp (config := {decide := true}) only [upd, ↓reduceIte]
+
+end
+
+end VG.Proof.RsaKeyGen.Arm.Key
+
+end
+
+/-! # An RSA key on ARMv7: `d` for an odd `e ≥ 3` (`dOdd_vp`) -/
+
+@[expose] public section
+
+namespace VG.Proof.RsaKeyGen.Arm.Key
+open VG VG.Arm VG.Proof.Mont VG.Impl.Rsa.Arm.Keys VG.Impl.RsaKeyGen.Arm.Key VG.Proof.Rsa.Arm.Keys
+open VG.Proof.X25519.Arm VG.Proof.Bignum.Arm
+open VG.Proof.Rsa.Arm.Recover (VP sub32 VP.of_imp)
+open VG.Proof.Rsa (b2n)
+
+section
+variable {P : KP}
+
+/-- `e` odd, at least 3. -/
+abbrev EOdd (P : KP) (E : State → Prop) (σ : State) : Prop := E σ ∧ P.e ≠ 0 ∧ P.e ≠ 1 ∧ P.e % 2 = 1
+
+theorem dOdd_vp [VG.Proof.Rsa.Arm.Keys.InvLaw] {E : State → Prop} : VP (SE P (EOdd P E)) dOdd (G4 P (EOdd P E)) := by
+  simp only [dOdd, seqs, List.cons_append, List.nil_append]
+  refine VP.seq (St.pinv mE_taint l0_taint (by simp) (by simp) (by simp) (by simp) (by intro j hj; mem_cases <;> decide)
+    (by decide) fun σ ⟨_, e0, e1, eo⟩ => ⟨AS3_zero, AS3_one, by rw [AS3_e]; exact eo, by rw [AS3_e]; omega_using [e0, e1]⟩) ?_
+  refine VP.seq (St.peqS eqG_taint (by simp) (by simp) (by decide) (by decide) (by decide) (by decide)) ?_
+  refine VP.assoc (VP.seq (St.pltS ltL2_taint (by simp) (by simp) (by decide) (by decide) (by decide)) ?_)
+  refine VP.seq (St.pandNotS (X := fun σ => decide (lv P σ < 2))
+    (Y := fun σ => decide ((ivr P.W (lv P σ) P.e).2.1 = 1)) okOdd_taint (by simp) (by simp) (by decide)
+    (fun σ _ => by simp (config := {decide := true}) only [upd, ↓reduceIte, AH_two, AS3_L])
+    (fun σ _ => by simp (config := {decide := true}) only [upd, ↓reduceIte, AH_one, AH_e])) ?_
+  refine VP.seq (St.psub3 tt_taint (by decide) (by simp) (by simp) (by decide) (by decide)) ?_
+  refine VP.seq (St.pmulFrom myT_taint mxL_taint maOne_taint qdMa_taint St.pmov64 (n := 64)
+    (fun _ _ => ⟨by decide, by decide⟩) (by simp) (by simp) (by simp) (by simp) (by simp) (by decide) (by decide)
+    (by intro j hj; mem_cases <;> decide) (by intro d hj; mem_cases <;> decide) fun σ _ => ?_) ?_
+  · have wge : 4 ≤ P.W := by simp only [KP.W]; omega_using []
+    simp (config := {decide := true}) only [upd, ↓reduceIte, AH_zero, AH_one, AH_mod, AS3_L]
+    refine ⟨trivial, Nat.one_lt_two_pow (by omega_using [wge]), ?_, ?_⟩
+    · have := lv_lt P σ
+      exact Nat.lt_of_lt_of_le this (Nat.pow_le_pow_right (by decide) (by simp only [KP.W]; omega_using []))
+    · rw [Nat.mul_comm, ← Nat.pow_succ]; exact Nat.pow_le_pow_right (by decide) (by omega_using [wge])
+  refine VP.seq (St.pdivBy dvE_taint hdrQd_taint (by decide) (by simp) (by simp) (by intro j hj; mem_cases <;> decide)
+    fun σ ⟨_, e0, _, _⟩ => by simp (config := {decide := true}) only [upd, ↓reduceIte, AH_e]; omega_using [e0]) ?_
+  refine (St.pcopy dQd_taint (by decide) (by simp) (by decide)).mono (fun _ _ h => h) fun σ s h => h.mono
+    (fun j hj => ⟨by mem_sub, ?_⟩) (fun j hj => ⟨by mem_sub, ?_⟩)
+  · obtain ⟨_, e0, e1, eo⟩ := h.1
+    have : dv P σ = ((1 + sub32 P.W P.e (ivr P.W (lv P σ) P.e).2.2.2 % 2 ^ 64 * lv P σ) % 2 ^ (32 * P.W - 1)) / P.e := by
+      unfold dv; rw [ite_eq_right e0, ite_eq_right e1, ite_eq_left eo]
+    rw [this]
+    mem_cases <;> simp (config := {decide := true}) only [upd, ↓reduceIte, AH_e, AH_one, AH_mod, AS3_L]
+  · obtain ⟨_, e0, e1, eo⟩ := h.1
+    have : okv P σ = (!decide (lv P σ < 2) && decide ((ivr P.W (lv P σ) P.e).2.1 = 1)) := by
+      unfold okv; rw [ite_eq_right e0, ite_eq_right e1, ite_eq_left eo]
+    rw [this]
+    mem_cases <;> simp (config := {decide := true}) only [upd, ↓reduceIte]
+
+end
+
+end VG.Proof.RsaKeyGen.Arm.Key
+
+end
+
+/-! # An RSA key on ARMv7: `d` for an even `e` (`dEven_vp`) -/
+
+@[expose] public section
+
+namespace VG.Proof.RsaKeyGen.Arm.Key
+open VG VG.Arm VG.Proof.Mont VG.Impl.Rsa.Arm.Keys VG.Impl.RsaKeyGen.Arm.Key VG.Proof.Rsa.Arm.Keys
+open VG.Proof.X25519.Arm VG.Proof.Bignum.Arm
+open VG.Proof.Rsa.Arm.Recover (VP sub32 VP.of_imp)
+open VG.Proof.Rsa (b2n)
+
+section
+variable {P : KP}
+
+/-- `e` even and not 0. -/
+abbrev EEven (P : KP) (E : State → Prop) (σ : State) : Prop := E σ ∧ P.e ≠ 0 ∧ P.e ≠ 1 ∧ ¬ P.e % 2 = 1
+
+theorem mE_odd (P : KP) (σ : State) : mE P σ % 2 = 1 ∧ 1 < mE P σ := by
+  unfold mE; split
+  · rename_i h; exact ⟨h.1, by omega_using [h]⟩
+  · exact ⟨rfl, by decide⟩
+
+theorem mE_eq (P : KP) (σ : State) :
+    (if b2n (!decide (lv P σ < 3) && decide (lv P σ % 2 = 1)) = 0 then 3 else lv P σ) = mE P σ := by
+  unfold mE
+  by_cases h3 : lv P σ < 3 <;> by_cases ho : lv P σ % 2 = 1 <;> simp [h3, ho, b2n]
+
+theorem dEven_vp [VG.Proof.Rsa.Arm.Keys.InvLaw] {E : State → Prop} : VP (SE P (EEven P E)) dEven (G4 P (EEven P E)) := by
+  simp only [dEven, List.cons_append, List.nil_append]
+  refine VP.seq (St.pbitOf bitLo_taint (by simp) (by decide)) ?_
+  refine VP.assoc (VP.seq (St.pltS ltL3_taint (by simp) (by simp) (by decide) (by decide) (by decide)) ?_)
+  refine VP.seq (St.pandNotS (X := fun σ => decide (lv P σ < 3)) (Y := fun σ => decide (lv P σ % 2 = 1))
+    good_taint (by simp) (by simp) (by decide)
+    (fun σ _ => by simp (config := {decide := true}) only [upd, ↓reduceIte, AH_three])
+    (fun σ _ => by simp (config := {decide := true}) only [upd, ↓reduceIte])) ?_
+  refine VP.seq (St.psel selME_taint (by decide) (by simp) (by simp) (by decide) (by decide) (by simp)
+    fun _ _ => by rw [upd_self]; exact b2n_le' _) ?_
+  refine VP.seq (G := St P (EEven P E) _ (1 :: 3 :: aTmp2 :: L3) _ _) ((St.pinv mT2_taint e0_taint (by simp) (by simp) (by simp) (by simp)
+    (by intro j hj; mem_cases <;> decide) (by decide) fun σ _ => ?_).mono (fun _ _ h => h)
+      fun σ s h => h.sub (L' := 1 :: 3 :: aTmp2 :: L3) (by intro j hj; mem_sub)
+        (fun d hd => hd)) ?_
+  · simp (config := {decide := true}) only [upd, ↓reduceIte, AH_zero, AH_one, AH_three, mE_eq]
+    exact ⟨trivial, trivial, (mE_odd P σ).1, (mE_odd P σ).2⟩
+  refine VP.seq (St.peqS (d := sG) (a := 1) (b := aOne) eqG_taint (by simp) (by simp) (by decide) (by decide)
+    (by decide) (by decide)) ?_
+  refine VP.seq (St.pandS (d := sOk) (a := sGood) (b := sG) (X := fun σ => !decide (lv P σ < 3) && decide (lv P σ % 2 = 1))
+    (Y := fun σ => decide ((ivr P.W P.e (mE P σ)).2.1 = 1)) okEven_taint (by simp) (by simp) (by decide)
+    (fun σ _ => by simp (config := {decide := true}) only [upd, ↓reduceIte])
+    (fun σ _ => by simp (config := {decide := true}) only [upd, ↓reduceIte, AH_one, AH_e, AH_three, mE_eq])) ?_
+  refine (St.pcopy d3_taint (by decide) (by simp) (by decide)).mono (fun _ _ h => h) fun σ s h => h.mono
+    (fun j hj => ⟨by mem_sub, ?_⟩) (fun j hj => ⟨by mem_sub, ?_⟩)
+  · obtain ⟨_, e0, e1, eo⟩ := h.1
+    have : dv P σ = (ivr P.W P.e (mE P σ)).2.2.2 := by
+      unfold dv; rw [ite_eq_right e0, ite_eq_right e1, ite_eq_right eo]
+    rw [this]
+    mem_cases <;> simp (config := {decide := true}) only [upd, ↓reduceIte, AH_e, AH_three, mE_eq]
+  · obtain ⟨_, e0, e1, eo⟩ := h.1
+    have : okv P σ = ((!decide (lv P σ < 3) && decide (lv P σ % 2 = 1)) &&
+        decide ((ivr P.W P.e (mE P σ)).2.1 = 1)) := by
+      unfold okv; rw [ite_eq_right e0, ite_eq_right e1, ite_eq_right eo]
+    rw [this]
+    mem_cases <;> simp (config := {decide := true}) only [upd, ↓reduceIte]
+
+end
+
+end VG.Proof.RsaKeyGen.Arm.Key
+
+end
+
+/-! # An RSA key on ARMv7: `d` by `e`'s case (`dPart_vp`), and whether it is too small (`small_vp`) -/
+
+@[expose] public section
+
+namespace VG.Proof.RsaKeyGen.Arm.Key
+open VG VG.Arm VG.Proof.Mont VG.Impl.Rsa.Arm.Keys VG.Impl.RsaKeyGen.Arm.Key VG.Proof.Rsa.Arm.Keys
+open VG.Proof.X25519.Arm VG.Proof.Bignum.Arm
+open VG.Proof.Rsa.Arm.Recover (VP sub32 VP.of_imp)
+open VG.Proof.Rsa (b2n)
+
+section
+variable {P : KP}
+
+theorem St.weaken {E E' : State → Prop} {A : State → Nat → Nat} {L : List Nat} {V : State → Nat → Nat}
+    {LS : List Nat} {σ s : State} (h : St P E A L V LS σ s) (he : E σ → E' σ) : St P E' A L V LS σ s :=
+  ⟨he h.1, h.2⟩
+
+theorem isa_eq (s : State) : isa.eval .eq s = some s.z := rfl
+
+/-- The branch on a flag of `e`, `d := 1` if it holds. -/
+theorem b2n_one {p : Prop} [Decidable p] {z : Bool} (hz : z = decide (b2n (decide p) = 1)) (ht : some z = some true) :
+    p := by
+  cases z <;> simp_all [b2n]
+
+theorem b2n_zero {p : Prop} [Decidable p] {z : Bool} (hz : z = decide (b2n (decide p) = 1)) (ht : some z = some false) :
+    ¬ p := by
+  cases z <;> simp_all [b2n]
+
+/-- `d` and its flag, by `e`'s case. -/
+theorem dPart_vp [VG.Proof.Rsa.Arm.Keys.InvLaw] {E : State → Prop} : VP (SE P E) dPart (G4 P E) := by
+  unfold dPart
+  refine VP.seq (St.pisOne isE0_taint (by simp) fun _ _ => by rw [VE_0]; exact b2n_le' _) ?_
+  refine VP.ite (fun σ₁ σ₂ s₁ s₂ h₁ h₂ => by rw [isa_eq, isa_eq, h₁.2, h₂.2]) ?_ ?_
+  · refine (dZero_vp (E := E)).mono (fun σ s ⟨⟨h, z⟩, t⟩ => h.weaken fun e => ⟨e, ?_⟩) fun σ s h => h.weaken (·.1)
+    rw [VE_0, isa_eq] at *; exact b2n_one z t
+  refine VP.mono (F := SE P (fun σ => E σ ∧ P.e ≠ 0)) ?_
+    (fun σ s ⟨⟨h, z⟩, t⟩ => h.weaken fun e => ⟨e, by rw [VE_0, isa_eq] at *; exact b2n_zero z t⟩)
+    (fun _ _ h => h)
+  refine VP.seq (St.pisOne isE1_taint (by simp) fun _ _ => by rw [VE_1]; exact b2n_le' _) ?_
+  refine VP.ite (fun σ₁ σ₂ s₁ s₂ h₁ h₂ => by rw [isa_eq, isa_eq, h₁.2, h₂.2]) ?_ ?_
+  · refine (dOne_vp (E := fun σ => E σ ∧ P.e ≠ 0)).mono (fun σ s ⟨⟨h, z⟩, t⟩ => h.weaken fun e => ⟨e, ?_⟩)
+      fun σ s h => h.weaken (·.1.1)
+    rw [VE_1, isa_eq] at *; exact b2n_one z t
+  refine VP.mono (F := SE P (fun σ => (E σ ∧ P.e ≠ 0) ∧ P.e ≠ 1)) ?_
+    (fun σ s ⟨⟨h, z⟩, t⟩ => h.weaken fun e => ⟨e, by rw [VE_1, isa_eq] at *; exact b2n_zero z t⟩)
+    (fun _ _ h => h)
+  refine VP.seq (St.pisOne isEo_taint (by simp) fun _ _ => by rw [VE_o]; exact b2n_le' _) ?_
+  refine VP.ite (fun σ₁ σ₂ s₁ s₂ h₁ h₂ => by rw [isa_eq, isa_eq, h₁.2, h₂.2]) ?_ ?_
+  · refine (dOdd_vp (E := E)).mono (fun σ s ⟨⟨h, z⟩, t⟩ => h.weaken fun e => ⟨e.1.1, e.1.2, e.2, ?_⟩)
+      fun σ s h => h.weaken (·.1)
+    rw [VE_o, isa_eq] at *; exact b2n_one z t
+  · refine (dEven_vp (E := E)).mono (fun σ s ⟨⟨h, z⟩, t⟩ => h.weaken fun e => ⟨e.1.1, e.1.2, e.2, ?_⟩)
+      fun σ s h => h.weaken (·.1)
+    rw [VE_o, isa_eq] at *; exact b2n_zero z t
+
+/-- Whether `d` exists and is too small. -/
+def smv (P : KP) (σ : State) : Bool := okv P σ && decide (dv P σ ≤ 2 ^ (8 * P.K))
+
+/-- The flags after `d`. -/
+def V5 (P : KP) (σ : State) : Nat → Nat := upd (upd (VE P) sOk (b2n (okv P σ))) sFl (b2n (smv P σ))
+
+/-- After the check of `d`. -/
+abbrev G5 (P : KP) (E : State → Prop) : State → State → Prop :=
+  St P E (fun σ => upd (upd (AS3 P σ) aD (dv P σ)) aC (1 + 2 ^ (8 * P.K))) (aC :: aD :: L3) (V5 P)
+    [sFl, sOk, sEo, sE1, sE0]
+
+/-- Whether `d` is too small: Z iff it exists and `d ≤ 2^(8 p_len)`. -/
+theorem small_vp {E : State → Prop} (hE : ∀ σ, E σ → In P σ) :
+    VP (G4 P E) smallPart (fun σ s => G5 P E σ s ∧ s.z = decide (b2n (smv P σ) = 1)) := by
+  simp only [smallPart, seqs, List.cons_append, List.nil_append]
+  refine VP.seq (St.pcopy cOne_taint (by decide) (by simp) (by decide)) ?_
+  refine VP.seq (St.psetHi (i := fun P => P.K / 4) cHi_taint (by simp) (by decide) (by decide) (by decide)
+    (fun σ _ pre => by have := pre.k8; have := pre.k1; simp only [KP.W]; omega_arith)
+    fun σ _ pre => ?_) ?_
+  · simp (config := {decide := true}) only [upd, ↓reduceIte, AH_one]
+    exact Nat.one_lt_two_pow (by have := pre.k1; omega_using [this])
+  refine VP.assoc (VP.seq (St.pltS ltSm_taint (by simp) (by simp) (by decide) (by decide) (by decide)) ?_)
+  refine (VP.block_append (St.pandS (d := sFl) (a := sSm) (b := sOk)
+    (X := fun σ => decide (dv P σ < 1 + 2 ^ (8 * P.K))) (Y := fun σ => okv P σ) fl_taint (by simp) (by simp)
+    (by decide) (fun σ _ => ?_) (fun σ _ => ?_)) (St.pisOne isFl_taint (by simp) fun σ _ => by
+      rw [upd_self]; exact b2n_le' _)).mono (fun _ _ h => h) fun σ s ⟨h, z⟩ => ⟨?_, ?_⟩
+  · have k := (hE σ ‹_›).k8
+    have e8 : 32 * (P.K / 4) = 8 * P.K := by omega_using [k]
+    have o1 : (1 : Nat) % 2 ^ 32 = 1 := by decide
+    simp (config := {decide := true}) only [upd, ↓reduceIte, AH_one, e8, o1, Nat.mul_one]
+  · simp (config := {decide := true}) only [upd, ↓reduceIte]
+  · have k := h.2.1.pre.k8
+    have e8 : 32 * (P.K / 4) = 8 * P.K := by omega_using [k]
+    refine h.mono (fun j hj => ⟨by mem_sub, ?_⟩) (fun j hj => ⟨by mem_sub, ?_⟩)
+    · have o1 : (1 : Nat) % 2 ^ 32 = 1 := by decide
+      mem_cases <;> simp (config := {decide := true}) only [upd, ↓reduceIte, AH_one, e8, o1, Nat.mul_one]
+    · have : (decide (dv P σ < 1 + 2 ^ (8 * P.K)) && okv P σ) = smv P σ := by
+        unfold smv; rw [Bool.and_comm]; congr 2; exact propext ⟨fun h => by omega_using [h], fun h => by omega_using [h]⟩
+      mem_cases <;> simp (config := {decide := true}) only [V5, upd, ↓reduceIte, this]
+  · have : (decide (dv P σ < 1 + 2 ^ (8 * P.K)) && okv P σ) = smv P σ := by
+      unfold smv; rw [Bool.and_comm]; congr 2; exact propext ⟨fun h => by omega_using [h], fun h => by omega_using [h]⟩
+    rw [z]; simp only [upd_self, this]
+
+end
+
+end VG.Proof.RsaKeyGen.Arm.Key
+
+end
+
+/-! # An RSA key on ARMv7: `qInv` (`qinv_vp`) -/
+
+@[expose] public section
+
+namespace VG.Proof.RsaKeyGen.Arm.Key
+open VG VG.Arm VG.Proof.Mont VG.Impl.Rsa.Arm.Keys VG.Impl.RsaKeyGen.Arm.Key VG.Proof.Rsa.Arm.Keys
+open VG.Proof.X25519.Arm VG.Proof.Bignum.Arm
+open VG.Proof.Rsa.Arm.Recover (VP sub32 VP.of_imp)
+open VG.Proof.Rsa (b2n)
+
+/-- The arrays after the check of `d`. -/
+abbrev A5 (P : KP) (σ : State) : Nat → Nat := upd (upd (AS3 P σ) aD (dv P σ)) aC (1 + 2 ^ (8 * P.K))
+abbrev L5 : List Nat := aC :: aD :: L3
+
+/-- The flags after `qInv`. -/
+def VQ (P : KP) (σ : State) : Nat → Nat :=
+  upd (upd (V5 P σ) sPo (b2n (decide (pv P σ % 2 = 1)))) sGq (b2n (decide (qg P σ = 1)))
+
+abbrev KQ (P : KP) (E : State → Prop) : State → State → Prop :=
+  St P E (fun σ => upd (A5 P σ) aQi (qx P σ)) (aQi :: L5) (VQ P) [sGq, sPo, sFl, sOk, sEo, sE1, sE0]
+
+section
+variable {P : KP}
+
+theorem qM_eq (P : KP) (σ : State) :
+    (if b2n (!decide (pv P σ < 3) && decide (pv P σ % 2 = 1)) = 0 then 3 else pv P σ) = qM P σ := by
+  unfold qM VG.Proof.RsaKeyGen.qModP
+  by_cases h3 : pv P σ < 3 <;> by_cases ho : pv P σ % 2 = 1 <;> simp [h3, ho, b2n]
+
+theorem qinv_vp [VG.Proof.Rsa.Arm.Keys.InvLaw] {E : State → Prop} : VP (G5 P E) qinvPart (KQ P E) := by
+  simp only [qinvPart, List.cons_append, List.nil_append]
+  refine VP.seq (St.pbitOf bitPo_taint (by simp) (by decide)) ?_
+  refine VP.assoc (VP.seq (St.pltS ltP3_taint (by simp) (by simp) (by decide) (by decide) (by decide)) ?_)
+  refine VP.seq (St.pandNotS (X := fun σ => decide (pv P σ < 3)) (Y := fun σ => decide (pv P σ % 2 = 1))
+    qg_taint (by simp) (by simp) (by decide)
+    (fun σ _ => by simp (config := {decide := true}) only [upd, ↓reduceIte, AH_three, AH_P])
+    (fun σ _ => by simp (config := {decide := true}) only [upd, ↓reduceIte, AH_P])) ?_
+  refine VP.seq (St.psel selQM_taint (by decide) (by simp) (by simp) (by decide) (by decide) (by simp)
+    fun _ _ => by rw [upd_self]; exact b2n_le' _) ?_
+  refine VP.seq (G := St P E _ (1 :: 3 :: aTmp2 :: L5) _ _) ((St.pinv mT2_taint q0_taint (by simp) (by simp)
+    (by simp) (by simp) (by intro j hj; mem_cases <;> decide) (by decide) fun σ _ => ?_).mono (fun _ _ h => h)
+      fun σ s h => h.sub (by intro j hj; mem_sub) (fun d hd => hd)) ?_
+  · simp (config := {decide := true}) only [upd, ↓reduceIte, AH_zero, AH_one, AH_three, AH_P, qM_eq]
+    exact ⟨trivial, trivial, (qM_odd P σ).1, (qM_odd P σ).2.1⟩
+  refine VP.seq (St.peqS (d := sGq) (a := 1) (b := aOne) eqGq_taint (by simp) (by simp) (by decide) (by decide)
+    (by decide) (by decide)) ?_
+  refine (St.pcopy qi_taint (by decide) (by simp) (by decide)).mono (fun _ _ h => h) fun σ s h => h.mono
+    (fun j hj => ⟨by mem_sub, ?_⟩) (fun j hj => ⟨by mem_sub, ?_⟩)
+  · mem_cases <;> simp (config := {decide := true}) only [upd, ↓reduceIte, AH_Q, AH_three, AH_P, qM_eq]
+    rfl
+  · mem_cases <;> simp (config := {decide := true}) only [VQ, V5, upd, ↓reduceIte, AH_Q, AH_P, AH_three, AH_one, qM_eq]
+    all_goals rfl
+
+end
+
+end VG.Proof.RsaKeyGen.Arm.Key
+
+end
+
+/-! # An RSA key on ARMv7: `dP`, `dQ` (`crt_vp`), `n` and the mask (`final_vp`) -/
+
+@[expose] public section
+
+namespace VG.Proof.RsaKeyGen.Arm.Key
+open VG VG.Arm VG.Proof.Mont VG.Impl.Rsa.Arm.Keys VG.Impl.RsaKeyGen.Arm.Key VG.Proof.Rsa.Arm.Keys
+open VG.Proof.X25519.Arm VG.Proof.Bignum.Arm
+open VG.Proof.Rsa.Arm.Recover (VP sub32 VP.of_imp)
+open VG.Proof.Rsa (b2n)
+
+section
+variable {P : KP} {E : State → Prop} {A : State → Nat → Nat} {L : List Nat} {V : State → Nat → Nat}
+  {LS : List Nat}
+
+/-- `divisorOf j`: `[aTmp2] := [j]`, or 1 for 0. -/
+theorem St.pdivisorOf {j : Nat} (c1 : Cert (eqS sZ j aZero aTmp)) (c2 : Cert (sel aTmp2 j aOne sZ)) (hj : j ∈ L)
+    (hZ : aZero ∈ L) (hO : aOne ∈ L) (hT : aTmp ∉ L) (hT2 : j ≠ aTmp2) (hls : sT ∉ LS)
+    (hv : ∀ σ, E σ → A σ aZero = 0 ∧ A σ aOne = 1) :
+    VP (St P E A L V LS) (divisorOf j)
+      (St P E (fun σ => upd (A σ) aTmp2 (if A σ j = 0 then 1 else A σ j)) (aTmp2 :: L)
+        (fun σ => upd (V σ) sZ (b2n (decide (A σ j = A σ aZero)))) (sZ :: LS)) := by
+  simp only [divisorOf, seqs]
+  refine VP.seq (St.peqS c1 hj hZ (by decide) hT hls (by decide)) ?_
+  refine (St.psel c2 (by decide) hj hO (Ne.symm hT2) (by decide) (by simp) fun _ _ => by
+    rw [upd_self]; exact b2n_le' _).mono (fun _ _ h => h) fun σ s h => h.mono (fun i hi => ⟨hi, ?_⟩)
+      (fun d hd => ⟨hd, rfl⟩)
+  obtain ⟨z, o⟩ := hv σ h.1
+  have e : (if b2n (decide (A σ j = A σ aZero)) = 0 then A σ j else A σ aOne) = (if A σ j = 0 then 1 else A σ j) := by
+    rw [z, o]; by_cases h0 : A σ j = 0 <;> simp [h0, b2n]
+  rw [upd_self, e]
+
+end
+
+abbrev LQ : List Nat := aQi :: L5
+
+/-- After `dP` and `dQ`. -/
+abbrev KC (P : KP) (E : State → Prop) : State → State → Prop :=
+  St P E (fun σ => upd (upd (upd (A5 P σ) aQi (qx P σ)) aDP (dPv P σ)) aDQ (dQv P σ)) (aDQ :: aDP :: LQ) (VQ P)
+    [sGq, sPo, sFl, sOk, sEo, sE1, sE0]
+
+section
+variable {P : KP}
+
+theorem crt_vp {E : State → Prop} : VP (KQ P E) crtPart (KC P E) := by
+  simp only [crtPart, seqs]
+  refine VP.seq (St.pdivisorOf zPm_taint selPm1_taint (by simp) (by simp) (by simp) (by decide) (by decide)
+    (by decide) fun σ _ => ?_) ?_
+  · simp (config := {decide := true}) only [upd, ↓reduceIte, AH_zero, AH_one]
+  refine VP.seq (St.pcopy qdD_taint (by decide) (by simp) (by decide)) ?_
+  refine VP.seq (St.pdivBy dvT2_taint hdrQd_taint (by decide) (by simp) (by simp)
+    (by intro j hj; mem_cases <;> decide) fun σ _ => ?_) ?_
+  · simp (config := {decide := true}) only [upd, ↓reduceIte]; split <;> omega_arith
+  refine VP.seq (G := St P E _ (aDP :: aQd :: aTmp2 :: LQ) _ _) ((St.pcopy dpDr_taint (by decide) (by simp)
+    (by decide)).mono (fun _ _ h => h) fun σ s h => h.sub (by intro j hj; mem_sub) (fun d hd => hd)) ?_
+  refine VP.seq (St.pdivisorOf zQm_taint selQm1_taint (by simp) (by simp) (by simp) (by decide) (by decide)
+    (by decide) fun σ _ => ?_) ?_
+  · simp (config := {decide := true}) only [upd, ↓reduceIte, AH_zero, AH_one]
+  refine VP.seq (St.pcopy qdD_taint (by decide) (by simp) (by decide)) ?_
+  refine VP.seq (St.pdivBy dvT2_taint hdrQd_taint (by decide) (by simp) (by simp)
+    (by intro j hj; mem_cases <;> decide) fun σ _ => ?_) ?_
+  · simp (config := {decide := true}) only [upd, ↓reduceIte]; split <;> omega_arith
+  refine (St.pcopy dqDr_taint (by decide) (by simp) (by decide)).mono (fun _ _ h => h) fun σ s h => h.mono
+    (fun j hj => ⟨by mem_sub, ?_⟩) (fun j hj => ⟨by mem_sub, ?_⟩)
+  · mem_cases <;> simp (config := {decide := true}) only [upd, ↓reduceIte, AH_zero, AH_Pm, AH_Qm]
+    all_goals rfl
+  · mem_cases <;> simp (config := {decide := true}) only [upd, ↓reduceIte]
+
+end
+
+end VG.Proof.RsaKeyGen.Arm.Key
+
+end
 
 /-! # An RSA key on ARMv7: `n = p q` (`n_vp`) and the mask of the checks (`mask_vp`) -/
 
