@@ -201,7 +201,7 @@ theorem pkRV_implies : pkRV.Implies (Spec.EcKey.Secp256k1.inst.publicKeyContract
 def pkSatC : State :=
   { pkSat with
     mem := VG.Proof.Ecdsa.RISCV64.Secp256k1.Comb.combSatMem
-    rd := pkSat.rd ++ [⟨0x100000, 77824⟩]
+    rd := pkSat.rd ++ [⟨0x100000, 43136⟩]
     syms := fun _ => 0x100000 }
 
 theorem pk_sat : (Spec.EcKey.Secp256k1.inst.publicKeyContract

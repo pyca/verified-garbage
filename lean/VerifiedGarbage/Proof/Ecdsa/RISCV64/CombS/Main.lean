@@ -1282,4 +1282,52 @@ theorem bodyS_ok {C : Curve} {F : Field} {P : Point C} {tbl : List (List (Nat ×
 
 end
 
+/-! ## For the curves -/
+
+section
+open VG.Proof.Weierstrass
+
+/-- The table's words: 8 for each entry. -/
+theorem sWords_length {p J : Nat} {tbl : List (List (Nat × Nat))} (hl : tbl.length = J + 1)
+    (hr : ∀ j < J, (tbl.getD j []).length = 32) : (sWords p tbl).length = sNw tbl J := by
+  have ht : (tbl.take J).length = J := by simp only [List.length_take]; omega_using [hl]
+  have tk : ∀ j' < J, (tbl.take J).getD j' [] = tbl.getD j' [] := fun j' hj' => by
+    simp only [List.getD_eq_getElem?_getD, List.getElem?_take, hj', ↓reduceIte]
+  have hW : sWords p tbl = Impl.Weierstrass.tcombWords 4 (2 ^ 256) p (tbl.take J) ++
+      Impl.Weierstrass.tcombWords 4 (2 ^ 256) p [tbl.getD J []] := by
+    conv => lhs; rw [take_getD_eqS (d := ([] : List (Nat × Nat))) hl]
+    unfold sWords Impl.Weierstrass.tcombWords
+    rw [List.flatMap_append]
+  rw [hW, List.length_append]
+  unfold Impl.Weierstrass.tcombWords
+  rw [length_flatMap_uniform _ (32 * (2 * 4)) _ fun t ht' => by
+      obtain ⟨j', hj', rfl⟩ := List.getElem_of_mem ht'
+      rw [ht] at hj'
+      have := hr j' hj'
+      rw [← tk j' hj', List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by omega_using [hj', ht]),
+        Option.getD_some] at this
+      rw [length_flatMap_uniform _ (2 * 4) _ fun xy _ => tcombWords_entry_len 4 _ p xy, this],
+    length_flatMap_uniform _ ((tbl.getD J []).length * (2 * 4)) _ fun t ht' => by
+      rw [List.mem_singleton] at ht'
+      subst ht'
+      rw [length_flatMap_uniform _ (2 * 4) _ fun xy _ => tcombWords_entry_len 4 _ p xy], ht]
+  simp only [List.length_singleton]
+  unfold sNw
+  omega_using []
+
+/-- `c₀ + 2²⁵⁶ ≤ 2³²⁰`: `B` fits the five words at `KC`. -/
+theorem sC0_fits (n : Nat) {w J w' : Nat} (hN : 2 * (w * J + w') ≤ 256) :
+    Impl.Ecdsa.RISCV64.CombS.sC0 n w J w' + 2 ^ (64 * 4) ≤ 2 ^ (64 * 5) := by
+  generalize hE : (319 : Nat) = E
+  rw [show 64 * 4 = 256 from rfl, show 64 * 5 = E + 1 by omega_using [hE], Nat.pow_succ' (n := E)]
+  obtain h1 : Impl.Ecdsa.RISCV64.CombS.sC0 n w J w' ≤ 2 ^ E := by
+    unfold Impl.Ecdsa.RISCV64.CombS.sC0
+    have := Nat.pow_le_pow_right (n := 2) (show 0 < 2 by decide) (show 2 * (w * J + w') ≤ E by omega_using [hN, hE])
+    exact Nat.le_trans (Nat.div_le_self _ _) (Nat.le_trans (Nat.sub_le _ _) (Nat.le_trans (Nat.sub_le _ _) this))
+  obtain h2 : 2 ^ 256 ≤ 2 ^ E := Nat.pow_le_pow_right (n := 2) (show 0 < 2 by decide) (by omega_using [hE])
+  generalize 2 ^ E = X at h1 h2 ⊢
+  omega_using [h1, h2]
+
+end
+
 end VG.Proof.Ecdsa.RISCV64.CombS

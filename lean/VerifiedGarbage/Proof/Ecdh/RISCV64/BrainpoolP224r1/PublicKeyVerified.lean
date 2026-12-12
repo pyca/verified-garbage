@@ -200,7 +200,7 @@ theorem pkRV_implies : pkRV.Implies (Spec.EcKey.BrainpoolP224r1.inst.publicKeyCo
 def pkSatC : State :=
   { pkSat with
     mem := VG.Proof.Ecdsa.RISCV64.BrainpoolP224r1.Comb.combSatMem
-    rd := pkSat.rd ++ [⟨0x100000, 65536⟩]
+    rd := pkSat.rd ++ [⟨0x100000, 37376⟩]
     syms := fun _ => 0x100000 }
 
 theorem pk_sat : (Spec.EcKey.BrainpoolP224r1.inst.publicKeyContract
