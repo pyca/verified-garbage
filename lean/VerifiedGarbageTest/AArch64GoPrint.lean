@@ -49,7 +49,7 @@ def go (i : Instr) : List String := (i.goCode).map AArch64Go.arch.goLine
 -- Go saved around the call, and the result after the arguments.
 #guard AArch64Go.arch.stubAsm "vg_f" "out *[48]byte, n uint32, p []byte"
     [⟨"out", 8, true⟩, ⟨"n", 4, true⟩, ⟨"p_base", 8, true⟩, ⟨"p_len", 8, true⟩, ⟨"p_cap", 8, false⟩]
-    ["avx2", "sse4.1"] none =
+    true ["avx2", "sse4.1"] none =
   "\n// func vgF(out *[48]byte, n uint32, p []byte) (ret uint32)\n\
    // Requires: AVX2, SSE41\n\
    TEXT ·vgF(SB), NOSPLIT, $16-44\n\
@@ -61,6 +61,19 @@ def go (i : Instr) : List String := (i.goCode).map AArch64Go.arch.goLine
    \tBL vg_f<>(SB)\n\
    \tADD $16, RSP\n\
    \tMOVW R0, ret+40(FP)\n\
+   \tRET\n"
+
+-- A function with no result: no result in the frame, whose size is the end of
+-- the last argument, unaligned, as `go vet` computes it.
+#guard AArch64Go.arch.stubAsm "vg_g" "a *[66]byte, n uint32" [⟨"a", 8, true⟩, ⟨"n", 4, true⟩]
+    false [] none =
+  "\n// func vgG(a *[66]byte, n uint32)\n\
+   TEXT ·vgG(SB), NOSPLIT, $16-12\n\
+   \tMOVD a+0(FP), R0\n\
+   \tMOVWU n+8(FP), R1\n\
+   \tSUB $16, RSP\n\
+   \tBL vg_g<>(SB)\n\
+   \tADD $16, RSP\n\
    \tRET\n"
 
 end VG.Test.AArch64Go
