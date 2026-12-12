@@ -214,6 +214,10 @@ def lookup : Prog isa :=
 
 /-! ## The modes' core -/
 
+/-- The names of the core's block functions. -/
+def blockName (up : Bool) : String :=
+  if up then "vg_cast5_modes_encrypt_ssse3" else "vg_cast5_modes_decrypt_ssse3"
+
 /-- The core's slots: the baseline's working space and block (slots 0 to
 65), and the look-ups' index vectors and entries (bytes 272 to 591). -/
 def coreSlots : Nat := 148
@@ -221,7 +225,7 @@ def coreSlots : Nat := 148
 /-- CAST5's core for the modes (`Modes.coreWith`) with the rounds' look-ups
 the call of `lookup`: the baseline's rounds, blocks and core
 (`Impl/Cast5/X86.lean`, `Impl/Cast5/X86/Modes.lean`) over it. -/
-def core (up : Bool) : Core := Modes.coreWith (.call fnName lookup) coreSlots 8 up
+def core (up : Bool) : Core := Modes.coreWith blockName (.call fnName lookup) coreSlots 12 up
 
 /-- CBC encryption that updates the chaining value, with its scratch buffer as the sixth argument. -/
 def cbcEncryptChained : Prog isa := (core true).seq (Mode.cbcEncChained 2)
@@ -253,35 +257,35 @@ page, or line of the cache. -/
 
 namespace Fn
 
-/-- The doublewords of the 672 bytes of stack below `esp` that the residue
+/-- The doublewords of the 676 bytes of stack below `esp` that the residue
 analysis finds a function may leave different in two runs: the look-ups'
 call and its table's address, the frame's header, and the four bytes at the
 frame's top that the working space does not reach. -/
-def words : List Nat := [1, 2, 3, 4, 5, 6, 7, 8, 167]
+def words : List Nat := [1, 2, 3, 4, 5, 6, 7, 8, 9, 168]
 
 /-- `Spec.Cast5.cbcEncryptChainedApi`'s function as emitted. -/
 def cbcEncryptChained : Prog isa :=
-  Impl.Scrub.X86.scrubSel 0 672 words (Impl.StackScratch.X86.withStackScratchWiped 664 5 158 Ssse3.cbcEncryptChained)
+  Impl.Scrub.X86.scrubSel 0 676 words (Impl.StackScratch.X86.withStackScratchWiped 664 5 158 Ssse3.cbcEncryptChained)
 
 /-- `Spec.Cast5.ofbApi`'s function as emitted. -/
 def ofb : Prog isa :=
-  Impl.Scrub.X86.scrubSel 0 672 words (Impl.StackScratch.X86.withStackScratchWiped 664 5 158 Ssse3.ofb)
+  Impl.Scrub.X86.scrubSel 0 676 words (Impl.StackScratch.X86.withStackScratchWiped 664 5 158 Ssse3.ofb)
 
 /-- `Spec.Cast5.cfbEncryptApi`'s function as emitted. -/
 def cfbEncrypt : Prog isa :=
-  Impl.Scrub.X86.scrubSel 0 672 words (Impl.StackScratch.X86.withStackScratchWiped 664 5 158 Ssse3.cfbEncrypt)
+  Impl.Scrub.X86.scrubSel 0 676 words (Impl.StackScratch.X86.withStackScratchWiped 664 5 158 Ssse3.cfbEncrypt)
 
 /-- `Spec.Cast5.cfbEncryptFinalApi`'s function as emitted. -/
 def cfbEncryptFinal : Prog isa :=
-  Impl.Scrub.X86.scrubSel 0 672 words (Impl.StackScratch.X86.withStackScratchWiped 664 5 158 Ssse3.cfbEncryptFinal)
+  Impl.Scrub.X86.scrubSel 0 676 words (Impl.StackScratch.X86.withStackScratchWiped 664 5 158 Ssse3.cfbEncryptFinal)
 
 /-- `Spec.Cast5.cfbDecryptFinalApi`'s function as emitted. -/
 def cfbDecryptFinal : Prog isa :=
-  Impl.Scrub.X86.scrubSel 0 672 words (Impl.StackScratch.X86.withStackScratchWiped 664 5 158 Ssse3.cfbDecryptFinal)
+  Impl.Scrub.X86.scrubSel 0 676 words (Impl.StackScratch.X86.withStackScratchWiped 664 5 158 Ssse3.cfbDecryptFinal)
 
 /-- `Spec.Cast5.ofbFinalApi`'s function as emitted. -/
 def ofbFinal : Prog isa :=
-  Impl.Scrub.X86.scrubSel 0 672 words (Impl.StackScratch.X86.withStackScratchWiped 664 5 158 Ssse3.ofbFinal)
+  Impl.Scrub.X86.scrubSel 0 676 words (Impl.StackScratch.X86.withStackScratchWiped 664 5 158 Ssse3.ofbFinal)
 
 end Fn
 

@@ -63,12 +63,13 @@ rounds whose look-ups are the function by `pshufb`
 (`Impl.Cast5.X86.Ssse3.core`, `Ssse3Lookup.lean`): the look-ups as the
 modes' core takes them (`lookupCore`), the core's `CoreSpec` (`coreSpec`)
 and that it fits the lemmas for any core (`fits`: no table in memory, 632
-bytes of working space, eight bytes of stack).
+bytes of working space, twelve bytes of stack).
 
 Each function meets the contract of its `Api` over the calling convention
 with no table of constants (the planes are in the instructions that load
-them, `movdquTbl`), with 672 bytes of stack: 664 of the frame of its working
-space and the eight of the call of the look-ups' function and its own.
+them, `movdquTbl`), with 676 bytes of stack: 664 of the frame of its working
+space and the twelve of the calls of the block's function and the look-ups'
+function, and the look-ups' own.
 -/
 
 @[expose] public section
@@ -88,16 +89,16 @@ theorem lookupCore : LkCore lookupLk false 148 where
   ok := lookupLk_ok
   cs66 := by decide
   xin _ _ hx := ⟨272, 320, List.mem_singleton.mp hx, by decide, by decide⟩
-  pre hb hw hfit hsd :=
-    ⟨hb.sp, by omega, fun _ _ _ _ => ⟨_, hw, Offset.contains_base _ (by omega) (by omega)⟩,
+  pre hsp _ hw hfit hsd :=
+    ⟨hsp, by omega, fun _ _ _ _ => ⟨_, hw, Offset.contains_base _ (by omega) (by omega)⟩,
       (hsd.sub_right (Offset.sub_base _ (by decide))).symm⟩
 
 /-- CAST5's core over the look-ups by `pshufb`, encrypting (`up`) or
 decrypting, meets what the modes need. -/
-def coreSpec (up : Bool) : CoreSpec (core up) := coreSpecWith lookupCore up
+def coreSpec (up : Bool) : CoreSpec (core up) := coreSpecWith lookupCore blockName up
 
-/-- The core fits: no table in memory, 632 bytes and eight of stack. -/
-def fits (up : Bool) : Fits (coreSpec up) false 632 8 where
+/-- The core fits: no table in memory, 632 bytes and twelve of stack. -/
+def fits (up : Bool) : Fits (coreSpec up) false 632 12 where
   toKey := id
   keyArgs h := h
   bw := rfl
@@ -108,13 +109,13 @@ def fits (up : Bool) : Fits (coreSpec up) false 632 8 where
 /-- A mode on x86 over this core, with the working space as a sixth argument
 and the postcondition `post`. -/
 def modeP (post : State → State → Prop) : Contract isa where
-  pre := GPre false 632 8 true
+  pre := GPre false 632 12 true
   post := post
   pub s₁ s₂ := s₁.gpr .esp = s₂.gpr .esp ∧ ∀ i < 6, arg s₁ i = arg s₂ i
 
 /-- A function for a message's last piece over this core. -/
 def finalP (post : State → State → Prop) : Contract isa where
-  pre := GFPre false 632 8
+  pre := GFPre false 632 12
   post := post
   pub s₁ s₂ := s₁.gpr .esp = s₂.gpr .esp ∧ ∀ i < 6, arg s₁ i = arg s₂ i
 
@@ -146,30 +147,30 @@ theorem ofbFinal_wp {s₀ : State} (hp : (finalP FbFinal.ofbPost).pre s₀) :
 
 theorem cbcEncryptChained_ct :
     ConstantTime isa (modeP ModeFns.cbcEncPost).pre (modeP ModeFns.cbcEncPost).pub cbcEncryptChained :=
-  VG.Taint.constantTime (A := VG.X86.sseTaint) (τG 632 8)
+  VG.Taint.constantTime (A := VG.X86.sseTaint) (τG 632 12)
     (fun _ _ h₁ h₂ hp => ModeFns.τG_agree h₁ h₂ hp.1 hp.2) (by native_taint_decide)
 
 theorem ofb_ct : ConstantTime isa (modeP ModeFns.ofbPost).pre (modeP ModeFns.ofbPost).pub ofb :=
-  VG.Taint.constantTime (A := VG.X86.sseTaint) (τG 632 8)
+  VG.Taint.constantTime (A := VG.X86.sseTaint) (τG 632 12)
     (fun _ _ h₁ h₂ hp => ModeFns.τG_agree h₁ h₂ hp.1 hp.2) (by native_taint_decide)
 
 theorem cfbEncrypt_ct : ConstantTime isa (modeP ModeFns.cfbEncPost).pre (modeP ModeFns.cfbEncPost).pub cfbEncrypt :=
-  VG.Taint.constantTime (A := VG.X86.sseTaint) (τG 632 8)
+  VG.Taint.constantTime (A := VG.X86.sseTaint) (τG 632 12)
     (fun _ _ h₁ h₂ hp => ModeFns.τG_agree h₁ h₂ hp.1 hp.2) (by native_taint_decide)
 
 theorem cfbEncryptFinal_ct :
     ConstantTime isa (finalP FbFinal.encPost).pre (finalP FbFinal.encPost).pub cfbEncryptFinal :=
-  VG.Taint.constantTime (A := VG.X86.sseTaint) (τG 632 8)
+  VG.Taint.constantTime (A := VG.X86.sseTaint) (τG 632 12)
     (fun _ _ h₁ h₂ hp => FbFinal.τG_agree h₁ h₂ hp.1 hp.2) (by native_taint_decide)
 
 theorem cfbDecryptFinal_ct :
     ConstantTime isa (finalP FbFinal.decPost).pre (finalP FbFinal.decPost).pub cfbDecryptFinal :=
-  VG.Taint.constantTime (A := VG.X86.sseTaint) (τG 632 8)
+  VG.Taint.constantTime (A := VG.X86.sseTaint) (τG 632 12)
     (fun _ _ h₁ h₂ hp => FbFinal.τG_agree h₁ h₂ hp.1 hp.2) (by native_taint_decide)
 
 theorem ofbFinal_ct :
     ConstantTime isa (finalP FbFinal.ofbPost).pre (finalP FbFinal.ofbPost).pub ofbFinal :=
-  VG.Taint.constantTime (A := VG.X86.sseTaint) (τG 632 8)
+  VG.Taint.constantTime (A := VG.X86.sseTaint) (τG 632 12)
     (fun _ _ h₁ h₂ hp => FbFinal.τG_agree h₁ h₂ hp.1 hp.2) (by native_taint_decide)
 
 /-! ## The contracts -/
@@ -178,7 +179,7 @@ theorem ofbFinal_ct :
 argument, under the calling convention with no table. -/
 abbrev pK (sig : Sig) (pre : Curry (sig.words X86.abi.ptrBits) (Mem → Prop)) (post : sig.Post X86.abi.ptrBits) :
     Contract isa :=
-  Sig.scratchContract X86.abi sig "scratch" .u64 79 pre post true 8
+  Sig.scratchContract X86.abi sig "scratch" .u64 79 pre post true 12
 
 /-! ## States that satisfy the contracts -/
 
@@ -196,7 +197,7 @@ def satP : State where
   wr := [⟨0x2000, 8⟩, ⟨0x3000, 0⟩, ⟨0x4000, 632⟩, ⟨0x8004, 24⟩]
   syms _ := 0
 
-/-- A state satisfying the functions' precondition, with 672 bytes of stack. -/
+/-- A state satisfying the functions' precondition, with 676 bytes of stack. -/
 def frameSatP : State where
   gpr r := match r with | .esp => 0x8000 | _ => 0
   cf := none
@@ -212,20 +213,24 @@ def frameSatP : State where
 theorem below8 {sp : BitVec 32} (h : 8 ≤ sp.toNat) : below sp 8 = ⟨sp.setWidth 64 - BitVec.ofNat 64 8, 8⟩ := by
   simp only [below, VG.X86.Taint.sub_setWidth h]
 
+/-- The twelve bytes below `sp`, as the contracts state them. -/
+theorem below12 {sp : BitVec 32} (h : 12 ≤ sp.toNat) : below sp 12 = ⟨sp.setWidth 64 - BitVec.ofNat 64 12, 12⟩ := by
+  simp only [below, VG.X86.Taint.sub_setWidth h]
+
 theorem ofb_pre {post : Spec.Cast5.ofbSig.Post X86.abi.ptrBits} (s : State)
     (h : (pK Spec.Cast5.ofbSig (Spec.Cast5.ofbPre X86.abi.ptrBits) post).pre s) :
-    GPre false 632 8 true (s.withRegions (rdG false true s) (wrG 632 true s)) ∧ s.rd = [keyA s] ∧
+    GPre false 632 12 true (s.withRegions (rdG false true s) (wrG 632 true s)) ∧ s.rd = [keyA s] ∧
       s.wr = [ivA s, ⟨(arg s 3).setWidth 64, (arg s 4).toNat * 8⟩, scrG 632 s, argsA s] := by
   sig_pre [Sig.scratchContract, Sig.withScratch, Spec.Cast5.ofbSig, Spec.Cast5.ofbPre, X86.abi, X86.argSlots,
     X86.argVal, X86.argBytes, stackBelow, Curry.withScratch] at h
   obtain ⟨h8, hsp, hrd, hwr, dKV, dKD, dKS, -, dVD, dVS, dVA, dDS, dDA, dSA, -, dRV, dRD, dRS, -, dBK, dBV, dBD,
     dBS, -, fK, fV, fD, fS, nv⟩ := h
-  have be := below8 h8
+  have be := below12 h8
   have e8 : (arg s 4).toNat * 8 = 8 * (arg s 4).toNat := Nat.mul_comm _ _
   rw [e8] at hwr dKD dVD dDS dDA dRD dBD fD
   refine ⟨⟨rfl, rfl, h8, (by show (s.gpr .esp).toNat + 28 ≤ 2 ^ 32; omega_using [hsp]), nv, fK, fV, fD, fS,
     (fun h => nomatch h), dDS, dVS, (fun _ => dVD), (fun r hr => ?_), (fun r hr => ?_), (fun r hr => ?_), (fun r hr => ?_),
-    (by show Region.Disjoint _ (below (s.gpr .esp) 8); rw [be]; exact dBK.symm)⟩, hrd, (by rw [← e8] at hwr; exact hwr)⟩
+    (by show Region.Disjoint _ (below (s.gpr .esp) 12); rw [be]; exact dBK.symm)⟩, hrd, (by rw [← e8] at hwr; exact hwr)⟩
   all_goals
     simp only [State.withRegions_wr, wrG, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl
@@ -238,9 +243,9 @@ theorem ofb_pre {post : Spec.Cast5.ofbSig.Post X86.abi.ptrBits} (s : State)
   · exact dRD
   · exact dRV
   · exact dRS
-  · show Region.Disjoint (below (s.gpr .esp) 8) _; rw [be]; exact dBD
-  · show Region.Disjoint (below (s.gpr .esp) 8) _; rw [be]; exact dBV
-  · show Region.Disjoint (below (s.gpr .esp) 8) _; rw [be]; exact dBS
+  · show Region.Disjoint (below (s.gpr .esp) 12) _; rw [be]; exact dBD
+  · show Region.Disjoint (below (s.gpr .esp) 12) _; rw [be]; exact dBV
+  · show Region.Disjoint (below (s.gpr .esp) 12) _; rw [be]; exact dBS
 
 theorem ofb_pub {post : Spec.Cast5.ofbSig.Post X86.abi.ptrBits} {postX : State → State → Prop} (s₁ s₂ : State)
     (_ : (pK Spec.Cast5.ofbSig (Spec.Cast5.ofbPre X86.abi.ptrBits) post).pre s₁) (_ : (pK Spec.Cast5.ofbSig (Spec.Cast5.ofbPre X86.abi.ptrBits) post).pre s₂)
@@ -293,7 +298,7 @@ theorem ofb_sat {post : Spec.Cast5.ofbSig.Post X86.abi.ptrBits} :
   all_goals first | rfl | decide | exact Region.disjoint_of_sep (by decide) | exact Or.inr rfl
 
 theorem ofb_frameSat (post : Spec.Cast5.ofbSig.Post X86.abi.ptrBits) :
-    ∃ s, (Spec.Cast5.ofbSig.contract X86.abi (Spec.Cast5.ofbPre X86.abi.ptrBits) post true 672).pre s := by
+    ∃ s, (Spec.Cast5.ofbSig.contract X86.abi (Spec.Cast5.ofbPre X86.abi.ptrBits) post true 676).pre s := by
   refine ⟨frameSatP, ?_⟩
   sig_pre [Spec.Cast5.ofbSig, Spec.Cast5.ofbPre, X86.abi, X86.argSlots, X86.argVal, X86.argBytes, frameSatP, ModeFns.satArgs, X86.arg,
     X86.argAddr, Mem.readW, Mem.read]
@@ -302,18 +307,18 @@ theorem ofb_frameSat (post : Spec.Cast5.ofbSig.Post X86.abi.ptrBits) :
 
 theorem cfb_pre {post : Spec.Cast5.cfbSig.Post X86.abi.ptrBits} (s : State)
     (h : (pK Spec.Cast5.cfbSig (Spec.Cast5.cfbPre X86.abi.ptrBits) post).pre s) :
-    GPre false 632 8 true (s.withRegions (rdG false true s) (wrG 632 true s)) ∧ s.rd = [keyA s] ∧
+    GPre false 632 12 true (s.withRegions (rdG false true s) (wrG 632 true s)) ∧ s.rd = [keyA s] ∧
       s.wr = [ivA s, ⟨(arg s 3).setWidth 64, (arg s 4).toNat * 8⟩, scrG 632 s, argsA s] := by
   sig_pre [Sig.scratchContract, Sig.withScratch, Spec.Cast5.cfbSig, Spec.Cast5.cfbPre, X86.abi, X86.argSlots,
     X86.argVal, X86.argBytes, stackBelow, Curry.withScratch] at h
   obtain ⟨h8, hsp, hrd, hwr, dKV, dKD, dKS, -, dVD, dVS, dVA, dDS, dDA, dSA, -, dRV, dRD, dRS, -, dBK, dBV, dBD,
     dBS, -, fK, fV, fD, fS, nv⟩ := h
-  have be := below8 h8
+  have be := below12 h8
   have e8 : (arg s 4).toNat * 8 = 8 * (arg s 4).toNat := Nat.mul_comm _ _
   rw [e8] at hwr dKD dVD dDS dDA dRD dBD fD
   refine ⟨⟨rfl, rfl, h8, (by show (s.gpr .esp).toNat + 28 ≤ 2 ^ 32; omega_using [hsp]), nv, fK, fV, fD, fS,
     (fun h => nomatch h), dDS, dVS, (fun _ => dVD), (fun r hr => ?_), (fun r hr => ?_), (fun r hr => ?_), (fun r hr => ?_),
-    (by show Region.Disjoint _ (below (s.gpr .esp) 8); rw [be]; exact dBK.symm)⟩, hrd, (by rw [← e8] at hwr; exact hwr)⟩
+    (by show Region.Disjoint _ (below (s.gpr .esp) 12); rw [be]; exact dBK.symm)⟩, hrd, (by rw [← e8] at hwr; exact hwr)⟩
   all_goals
     simp only [State.withRegions_wr, wrG, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl
@@ -326,9 +331,9 @@ theorem cfb_pre {post : Spec.Cast5.cfbSig.Post X86.abi.ptrBits} (s : State)
   · exact dRD
   · exact dRV
   · exact dRS
-  · show Region.Disjoint (below (s.gpr .esp) 8) _; rw [be]; exact dBD
-  · show Region.Disjoint (below (s.gpr .esp) 8) _; rw [be]; exact dBV
-  · show Region.Disjoint (below (s.gpr .esp) 8) _; rw [be]; exact dBS
+  · show Region.Disjoint (below (s.gpr .esp) 12) _; rw [be]; exact dBD
+  · show Region.Disjoint (below (s.gpr .esp) 12) _; rw [be]; exact dBV
+  · show Region.Disjoint (below (s.gpr .esp) 12) _; rw [be]; exact dBS
 
 theorem cfb_pub {post : Spec.Cast5.cfbSig.Post X86.abi.ptrBits} {postX : State → State → Prop} (s₁ s₂ : State)
     (_ : (pK Spec.Cast5.cfbSig (Spec.Cast5.cfbPre X86.abi.ptrBits) post).pre s₁) (_ : (pK Spec.Cast5.cfbSig (Spec.Cast5.cfbPre X86.abi.ptrBits) post).pre s₂)
@@ -381,7 +386,7 @@ theorem cfb_sat {post : Spec.Cast5.cfbSig.Post X86.abi.ptrBits} :
   all_goals first | rfl | decide | exact Region.disjoint_of_sep (by decide) | exact Or.inr rfl
 
 theorem cfb_frameSat (post : Spec.Cast5.cfbSig.Post X86.abi.ptrBits) :
-    ∃ s, (Spec.Cast5.cfbSig.contract X86.abi (Spec.Cast5.cfbPre X86.abi.ptrBits) post true 672).pre s := by
+    ∃ s, (Spec.Cast5.cfbSig.contract X86.abi (Spec.Cast5.cfbPre X86.abi.ptrBits) post true 676).pre s := by
   refine ⟨frameSatP, ?_⟩
   sig_pre [Spec.Cast5.cfbSig, Spec.Cast5.cfbPre, X86.abi, X86.argSlots, X86.argVal, X86.argBytes, frameSatP, ModeFns.satArgs, X86.arg,
     X86.argAddr, Mem.readW, Mem.read]
@@ -390,18 +395,18 @@ theorem cfb_frameSat (post : Spec.Cast5.cfbSig.Post X86.abi.ptrBits) :
 
 theorem cbcC_pre {post : Spec.Cast5.cbcChainedSig.Post X86.abi.ptrBits} (s : State)
     (h : (pK Spec.Cast5.cbcChainedSig (Proof.Cast5.cbcChainedPre X86.abi.ptrBits) post).pre s) :
-    GPre false 632 8 true (s.withRegions (rdG false true s) (wrG 632 true s)) ∧ s.rd = [keyA s] ∧
+    GPre false 632 12 true (s.withRegions (rdG false true s) (wrG 632 true s)) ∧ s.rd = [keyA s] ∧
       s.wr = [ivA s, ⟨(arg s 3).setWidth 64, (arg s 4).toNat * 8⟩, scrG 632 s, argsA s] := by
   sig_pre [Sig.scratchContract, Sig.withScratch, Spec.Cast5.cbcChainedSig, Proof.Cast5.cbcChainedPre, X86.abi, X86.argSlots,
     X86.argVal, X86.argBytes, stackBelow, Curry.withScratch] at h
   obtain ⟨h8, hsp, hrd, hwr, dKV, dKD, dKS, -, dVD, dVS, dVA, dDS, dDA, dSA, -, dRV, dRD, dRS, -, dBK, dBV, dBD,
     dBS, -, fK, fV, fD, fS, nv⟩ := h
-  have be := below8 h8
+  have be := below12 h8
   have e8 : (arg s 4).toNat * 8 = 8 * (arg s 4).toNat := Nat.mul_comm _ _
   rw [e8] at hwr dKD dVD dDS dDA dRD dBD fD
   refine ⟨⟨rfl, rfl, h8, (by show (s.gpr .esp).toNat + 28 ≤ 2 ^ 32; omega_using [hsp]), nv, fK, fV, fD, fS,
     (fun h => nomatch h), dDS, dVS, (fun _ => dVD), (fun r hr => ?_), (fun r hr => ?_), (fun r hr => ?_), (fun r hr => ?_),
-    (by show Region.Disjoint _ (below (s.gpr .esp) 8); rw [be]; exact dBK.symm)⟩, hrd, (by rw [← e8] at hwr; exact hwr)⟩
+    (by show Region.Disjoint _ (below (s.gpr .esp) 12); rw [be]; exact dBK.symm)⟩, hrd, (by rw [← e8] at hwr; exact hwr)⟩
   all_goals
     simp only [State.withRegions_wr, wrG, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl
@@ -414,9 +419,9 @@ theorem cbcC_pre {post : Spec.Cast5.cbcChainedSig.Post X86.abi.ptrBits} (s : Sta
   · exact dRD
   · exact dRV
   · exact dRS
-  · show Region.Disjoint (below (s.gpr .esp) 8) _; rw [be]; exact dBD
-  · show Region.Disjoint (below (s.gpr .esp) 8) _; rw [be]; exact dBV
-  · show Region.Disjoint (below (s.gpr .esp) 8) _; rw [be]; exact dBS
+  · show Region.Disjoint (below (s.gpr .esp) 12) _; rw [be]; exact dBD
+  · show Region.Disjoint (below (s.gpr .esp) 12) _; rw [be]; exact dBV
+  · show Region.Disjoint (below (s.gpr .esp) 12) _; rw [be]; exact dBS
 
 theorem cbcC_pub {post : Spec.Cast5.cbcChainedSig.Post X86.abi.ptrBits} {postX : State → State → Prop} (s₁ s₂ : State)
     (_ : (pK Spec.Cast5.cbcChainedSig (Proof.Cast5.cbcChainedPre X86.abi.ptrBits) post).pre s₁) (_ : (pK Spec.Cast5.cbcChainedSig (Proof.Cast5.cbcChainedPre X86.abi.ptrBits) post).pre s₂)
@@ -469,7 +474,7 @@ theorem cbcC_sat {post : Spec.Cast5.cbcChainedSig.Post X86.abi.ptrBits} :
   all_goals first | rfl | decide | exact Region.disjoint_of_sep (by decide) | exact Or.inr rfl
 
 theorem cbcC_frameSat (post : Spec.Cast5.cbcChainedSig.Post X86.abi.ptrBits) :
-    ∃ s, (Spec.Cast5.cbcChainedSig.contract X86.abi (Proof.Cast5.cbcChainedPre X86.abi.ptrBits) post true 672).pre s := by
+    ∃ s, (Spec.Cast5.cbcChainedSig.contract X86.abi (Proof.Cast5.cbcChainedPre X86.abi.ptrBits) post true 676).pre s := by
   refine ⟨frameSatP, ?_⟩
   sig_pre [Spec.Cast5.cbcChainedSig, Proof.Cast5.cbcChainedPre, X86.abi, X86.argSlots, X86.argVal, X86.argBytes, frameSatP, ModeFns.satArgs, X86.arg,
     X86.argAddr, Mem.readW, Mem.read]
@@ -478,16 +483,16 @@ theorem cbcC_frameSat (post : Spec.Cast5.cbcChainedSig.Post X86.abi.ptrBits) :
 
 theorem final_pre {post : Spec.Cast5.cfbFinalSig.Post X86.abi.ptrBits} (s : State)
     (h : (pK Spec.Cast5.cfbFinalSig (Spec.Cast5.cfbFinalPre X86.abi.ptrBits) post).pre s) :
-    GFPre false 632 8 (s.withRegions (rdGF false s) (wrGF 632 s)) ∧ s.rd = [keyA s] ∧
+    GFPre false 632 12 (s.withRegions (rdGF false s) (wrGF 632 s)) ∧ s.rd = [keyA s] ∧
       s.wr = [ivA s, dataF s, scrG 632 s, argsA s] := by
   sig_pre [Sig.scratchContract, Sig.withScratch, Spec.Cast5.cfbFinalSig, Spec.Cast5.cfbFinalPre, X86.abi, X86.argSlots,
     X86.argVal, X86.argBytes, stackBelow, Curry.withScratch] at h
   obtain ⟨h8, hsp, hrd, hwr, dKV, dKD, dKS, -, dVD, dVS, dVA, dDS, dDA, dSA, -, dRV, dRD, dRS, -, dBK, dBV, dBD,
     dBS, -, fK, fV, fD, fS, nv⟩ := h
-  have be := below8 h8
+  have be := below12 h8
   refine ⟨⟨rfl, rfl, h8, (by show (s.gpr .esp).toNat + 28 ≤ 2 ^ 32; omega_using [hsp]), nv, fK, fV, fD, fS,
     (fun h => nomatch h), dDS, dVS, dVD, (fun r hr => ?_), (fun r hr => ?_), (fun r hr => ?_), (fun r hr => ?_),
-    (by show Region.Disjoint _ (below (s.gpr .esp) 8); rw [be]; exact dBK.symm)⟩, hrd, hwr⟩
+    (by show Region.Disjoint _ (below (s.gpr .esp) 12); rw [be]; exact dBK.symm)⟩, hrd, hwr⟩
   all_goals
     simp only [State.withRegions_wr, wrGF, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl
@@ -500,9 +505,9 @@ theorem final_pre {post : Spec.Cast5.cfbFinalSig.Post X86.abi.ptrBits} (s : Stat
   · exact dRD
   · exact dRV
   · exact dRS
-  · show Region.Disjoint (below (s.gpr .esp) 8) _; rw [be]; exact dBD
-  · show Region.Disjoint (below (s.gpr .esp) 8) _; rw [be]; exact dBV
-  · show Region.Disjoint (below (s.gpr .esp) 8) _; rw [be]; exact dBS
+  · show Region.Disjoint (below (s.gpr .esp) 12) _; rw [be]; exact dBD
+  · show Region.Disjoint (below (s.gpr .esp) 12) _; rw [be]; exact dBV
+  · show Region.Disjoint (below (s.gpr .esp) 12) _; rw [be]; exact dBS
 
 theorem final_pub {post : Spec.Cast5.cfbFinalSig.Post X86.abi.ptrBits} {postX : State → State → Prop} (s₁ s₂ : State)
     (_ : (pK Spec.Cast5.cfbFinalSig (Spec.Cast5.cfbFinalPre X86.abi.ptrBits) post).pre s₁) (_ : (pK Spec.Cast5.cfbFinalSig (Spec.Cast5.cfbFinalPre X86.abi.ptrBits) post).pre s₂)
@@ -553,7 +558,7 @@ theorem final_sat {post : Spec.Cast5.cfbFinalSig.Post X86.abi.ptrBits} :
   all_goals first | rfl | decide | exact Region.disjoint_of_sep (by decide) | exact Or.inr rfl
 
 theorem final_frameSat (post : Spec.Cast5.cfbFinalSig.Post X86.abi.ptrBits) :
-    ∃ s, (Spec.Cast5.cfbFinalSig.contract X86.abi (Spec.Cast5.cfbFinalPre X86.abi.ptrBits) post true 672).pre s := by
+    ∃ s, (Spec.Cast5.cfbFinalSig.contract X86.abi (Spec.Cast5.cfbFinalPre X86.abi.ptrBits) post true 676).pre s := by
   refine ⟨frameSatP, ?_⟩
   sig_pre [Spec.Cast5.cfbFinalSig, Spec.Cast5.cfbFinalPre, X86.abi, X86.argSlots, X86.argVal, X86.argBytes, frameSatP, ModeFns.satArgs, X86.arg,
     X86.argAddr, Mem.readW, Mem.read]
@@ -576,7 +581,7 @@ theorem len1P (x : BitVec 64) : ((ArgWord.int X86.abi.ptrBits).ofRaw x).toNat �
 
 /-- The final OFB function's frame is satisfiable. -/
 theorem ofbFinalX_frameSat (post : Spec.Cast5.ofbFinalSig.Post X86.abi.ptrBits) :
-    ∃ s, (Spec.Cast5.ofbFinalSig.contract X86.abi (Spec.Cast5.ofbFinalPre X86.abi.ptrBits) post true 672).pre s := by
+    ∃ s, (Spec.Cast5.ofbFinalSig.contract X86.abi (Spec.Cast5.ofbFinalPre X86.abi.ptrBits) post true 676).pre s := by
   refine ⟨frameSatP, ?_⟩
   sig_pre [Spec.Cast5.ofbFinalSig, Spec.Cast5.ofbFinalPre, X86.abi, X86.argSlots, X86.argVal, X86.argBytes,
     frameSatP, ModeFns.satArgs, X86.arg, X86.argAddr, Mem.readW, Mem.read]
@@ -595,9 +600,9 @@ theorem cbcEncryptChained_verified :
 /-- `cbcEncryptChained` with its working space on the stack. -/
 theorem cbcEncryptChained_framed :
     Verified X86.target (Impl.StackScratch.X86.withStackScratchWiped 664 5 158 cbcEncryptChained)
-      (Proof.Cast5.cbcEncryptChainedRoundsContract X86.abi 672) :=
+      (Proof.Cast5.cbcEncryptChainedRoundsContract X86.abi 676) :=
   X86.Verified.stackScratchWiped (sig := Spec.Cast5.cbcChainedSig) (nm := "scratch") (e := .u64) (n := 79)
-    (pre := Proof.Cast5.cbcChainedPre X86.abi.ptrBits) (post := Proof.Cast5.cbcEncChainedPost X86.abi.ptrBits) (wa := true) (stack := 8) (bytes := 664)
+    (pre := Proof.Cast5.cbcChainedPre X86.abi.ptrBits) (post := Proof.Cast5.cbcEncChainedPost X86.abi.ptrBits) (wa := true) (stack := 12) (bytes := 664)
     cbcEncryptChained_verified (by decide) (by lit_decide) (by lit_decide) (by decide)
     (fun vs m₁ m₂ hl _ h => Proof.Cast5.modePre_local _ vs m₁ m₂ hl h)
     (Proof.Cast5.cbcEncChainedPost_local _) (Proof.Cast5.cbcEncChainedPostOut_local _) (cbcC_frameSat _)
@@ -618,19 +623,19 @@ theorem cbcEncryptChainedOut (stack : Nat) :
 /-- The residue analyses of the functions' code, in one kernel evaluation
 (`taint_decide_ct_all`), which analyses the code they share once. -/
 theorem residue :
-    rtaint.Ends (RTaint.init 672 0) Fn.cbcEncryptChained (RTaint.done 0) ∧
-    rtaint.Ends (RTaint.init 672 0) Fn.ofb (RTaint.done 0) ∧
-    rtaint.Ends (RTaint.init 672 0) Fn.cfbEncrypt (RTaint.done 0) ∧
-    rtaint.Ends (RTaint.init 672 0) Fn.cfbEncryptFinal (RTaint.done 0) ∧
-    rtaint.Ends (RTaint.init 672 0) Fn.cfbDecryptFinal (RTaint.done 0) ∧
-    rtaint.Ends (RTaint.init 672 0) Fn.ofbFinal (RTaint.done 0) := by
+    rtaint.Ends (RTaint.init 676 0) Fn.cbcEncryptChained (RTaint.done 0) ∧
+    rtaint.Ends (RTaint.init 676 0) Fn.ofb (RTaint.done 0) ∧
+    rtaint.Ends (RTaint.init 676 0) Fn.cfbEncrypt (RTaint.done 0) ∧
+    rtaint.Ends (RTaint.init 676 0) Fn.cfbEncryptFinal (RTaint.done 0) ∧
+    rtaint.Ends (RTaint.init 676 0) Fn.cfbDecryptFinal (RTaint.done 0) ∧
+    rtaint.Ends (RTaint.init 676 0) Fn.ofbFinal (RTaint.done 0) := by
   taint_decide_ct_all
 
 /-- `Spec.Cast5.cbcEncryptChainedApi` as emitted (`Impl.Cast5.X86.Ssse3.Fn.cbcEncryptChained`) meets its contract in
 constant time and returns without secret residue. -/
 theorem cbcEncryptChained_scrubbed :
-    VerifiedScrubbed X86.target Fn.cbcEncryptChained (Spec.Cast5.cbcEncryptChainedContract X86.abi 672) 0 :=
-  verifiedScrubbedSel (api := Spec.Cast5.cbcEncryptChainedApi) (W := 672)
+    VerifiedScrubbed X86.target Fn.cbcEncryptChained (Spec.Cast5.cbcEncryptChainedContract X86.abi 676) 0 :=
+  verifiedScrubbedSel (api := Spec.Cast5.cbcEncryptChainedApi) (W := 676)
     { code := Impl.StackScratch.X86.withStackScratchWiped 664 5 158 cbcEncryptChained
       verified := Proof.Cast5.cbcEncryptChained_keyed cbcEncryptChained_framed }
     Fn.words (cbcEncryptChainedOut _) (by decide) residue.1
@@ -647,9 +652,9 @@ theorem ofb_verified :
 /-- `ofb` with its working space on the stack. -/
 theorem ofb_framed :
     Verified X86.target (Impl.StackScratch.X86.withStackScratchWiped 664 5 158 ofb)
-      (Proof.Cast5.ofbRoundsContract X86.abi 672) :=
+      (Proof.Cast5.ofbRoundsContract X86.abi 676) :=
   X86.Verified.stackScratchWiped (sig := Spec.Cast5.ofbSig) (nm := "scratch") (e := .u64) (n := 79)
-    (pre := Spec.Cast5.ofbPre X86.abi.ptrBits) (post := Proof.Cast5.ofbPost X86.abi.ptrBits) (wa := true) (stack := 8) (bytes := 664)
+    (pre := Spec.Cast5.ofbPre X86.abi.ptrBits) (post := Proof.Cast5.ofbPost X86.abi.ptrBits) (wa := true) (stack := 12) (bytes := 664)
     ofb_verified (by decide) (by lit_decide) (by lit_decide) (by decide)
     (fun vs m₁ m₂ hl _ h => Proof.Cast5.modePre_local _ vs m₁ m₂ hl h)
     (Proof.Cast5.ofbPost_local _) (Proof.Cast5.ofbPostOut_local _) (ofb_frameSat _)
@@ -670,8 +675,8 @@ theorem ofbOut (stack : Nat) :
 /-- `Spec.Cast5.ofbApi` as emitted (`Impl.Cast5.X86.Ssse3.Fn.ofb`) meets its contract in
 constant time and returns without secret residue. -/
 theorem ofb_scrubbed :
-    VerifiedScrubbed X86.target Fn.ofb (Spec.Cast5.ofbContract X86.abi 672) 0 :=
-  verifiedScrubbedSel (api := Spec.Cast5.ofbApi) (W := 672)
+    VerifiedScrubbed X86.target Fn.ofb (Spec.Cast5.ofbContract X86.abi 676) 0 :=
+  verifiedScrubbedSel (api := Spec.Cast5.ofbApi) (W := 676)
     { code := Impl.StackScratch.X86.withStackScratchWiped 664 5 158 ofb
       verified := Proof.Cast5.ofb_keyed ofb_framed }
     Fn.words (ofbOut _) (by decide) residue.2.1
@@ -688,9 +693,9 @@ theorem cfbEncrypt_verified :
 /-- `cfbEncrypt` with its working space on the stack. -/
 theorem cfbEncrypt_framed :
     Verified X86.target (Impl.StackScratch.X86.withStackScratchWiped 664 5 158 cfbEncrypt)
-      (Proof.Cast5.cfbEncryptRoundsContract X86.abi 672) :=
+      (Proof.Cast5.cfbEncryptRoundsContract X86.abi 676) :=
   X86.Verified.stackScratchWiped (sig := Spec.Cast5.cfbSig) (nm := "scratch") (e := .u64) (n := 79)
-    (pre := Spec.Cast5.cfbPre X86.abi.ptrBits) (post := Proof.Cast5.cfbEncPost X86.abi.ptrBits) (wa := true) (stack := 8) (bytes := 664)
+    (pre := Spec.Cast5.cfbPre X86.abi.ptrBits) (post := Proof.Cast5.cfbEncPost X86.abi.ptrBits) (wa := true) (stack := 12) (bytes := 664)
     cfbEncrypt_verified (by decide) (by lit_decide) (by lit_decide) (by decide)
     (fun vs m₁ m₂ hl _ h => Proof.Cast5.modePre_local _ vs m₁ m₂ hl h)
     (Proof.Cast5.cfbEncPost_local _) (Proof.Cast5.cfbEncPostOut_local _) (cfb_frameSat _)
@@ -711,8 +716,8 @@ theorem cfbEncryptOut (stack : Nat) :
 /-- `Spec.Cast5.cfbEncryptApi` as emitted (`Impl.Cast5.X86.Ssse3.Fn.cfbEncrypt`) meets its contract in
 constant time and returns without secret residue. -/
 theorem cfbEncrypt_scrubbed :
-    VerifiedScrubbed X86.target Fn.cfbEncrypt (Spec.Cast5.cfbEncryptContract X86.abi 672) 0 :=
-  verifiedScrubbedSel (api := Spec.Cast5.cfbEncryptApi) (W := 672)
+    VerifiedScrubbed X86.target Fn.cfbEncrypt (Spec.Cast5.cfbEncryptContract X86.abi 676) 0 :=
+  verifiedScrubbedSel (api := Spec.Cast5.cfbEncryptApi) (W := 676)
     { code := Impl.StackScratch.X86.withStackScratchWiped 664 5 158 cfbEncrypt
       verified := Proof.Cast5.cfbEncrypt_keyed cfbEncrypt_framed }
     Fn.words (cfbEncryptOut _) (by decide) residue.2.2.1
@@ -729,9 +734,9 @@ theorem cfbEncryptFinal_verified :
 /-- `cfbEncryptFinal` with its working space on the stack. -/
 theorem cfbEncryptFinal_framed :
     Verified X86.target (Impl.StackScratch.X86.withStackScratchWiped 664 5 158 cfbEncryptFinal)
-      (Proof.Cast5.cfbEncryptFinalRoundsContract X86.abi 672) :=
+      (Proof.Cast5.cfbEncryptFinalRoundsContract X86.abi 676) :=
   X86.Verified.stackScratchWiped (sig := Spec.Cast5.cfbFinalSig) (nm := "scratch") (e := .u64) (n := 79)
-    (pre := Spec.Cast5.cfbFinalPre X86.abi.ptrBits) (post := Proof.Cast5.cfbEncFinalPost X86.abi.ptrBits) (wa := true) (stack := 8) (bytes := 664)
+    (pre := Spec.Cast5.cfbFinalPre X86.abi.ptrBits) (post := Proof.Cast5.cfbEncFinalPost X86.abi.ptrBits) (wa := true) (stack := 12) (bytes := 664)
     cfbEncryptFinal_verified (by decide) (by lit_decide) (by lit_decide) (by decide)
     (fun vs m₁ m₂ hl _ h => Proof.Cast5.cfbFinalPre_local _ vs m₁ m₂ hl h)
     (Proof.Cast5.cfbEncFinalPost_local _) (Proof.Cast5.cfbEncFinalPostOut_local _) (final_frameSat _)
@@ -752,8 +757,8 @@ theorem cfbEncryptFinalOut (stack : Nat) :
 /-- `Spec.Cast5.cfbEncryptFinalApi` as emitted (`Impl.Cast5.X86.Ssse3.Fn.cfbEncryptFinal`) meets its contract in
 constant time and returns without secret residue. -/
 theorem cfbEncryptFinal_scrubbed :
-    VerifiedScrubbed X86.target Fn.cfbEncryptFinal (Spec.Cast5.cfbEncryptFinalContract X86.abi 672) 0 :=
-  verifiedScrubbedSel (api := Spec.Cast5.cfbEncryptFinalApi) (W := 672)
+    VerifiedScrubbed X86.target Fn.cfbEncryptFinal (Spec.Cast5.cfbEncryptFinalContract X86.abi 676) 0 :=
+  verifiedScrubbedSel (api := Spec.Cast5.cfbEncryptFinalApi) (W := 676)
     { code := Impl.StackScratch.X86.withStackScratchWiped 664 5 158 cfbEncryptFinal
       verified := Proof.Cast5.cfbEncryptFinal_keyed cfbEncryptFinal_framed }
     Fn.words (cfbEncryptFinalOut _) (by decide) residue.2.2.2.1
@@ -770,9 +775,9 @@ theorem cfbDecryptFinal_verified :
 /-- `cfbDecryptFinal` with its working space on the stack. -/
 theorem cfbDecryptFinal_framed :
     Verified X86.target (Impl.StackScratch.X86.withStackScratchWiped 664 5 158 cfbDecryptFinal)
-      (Proof.Cast5.cfbDecryptFinalRoundsContract X86.abi 672) :=
+      (Proof.Cast5.cfbDecryptFinalRoundsContract X86.abi 676) :=
   X86.Verified.stackScratchWiped (sig := Spec.Cast5.cfbFinalSig) (nm := "scratch") (e := .u64) (n := 79)
-    (pre := Spec.Cast5.cfbFinalPre X86.abi.ptrBits) (post := Proof.Cast5.cfbDecFinalPost X86.abi.ptrBits) (wa := true) (stack := 8) (bytes := 664)
+    (pre := Spec.Cast5.cfbFinalPre X86.abi.ptrBits) (post := Proof.Cast5.cfbDecFinalPost X86.abi.ptrBits) (wa := true) (stack := 12) (bytes := 664)
     cfbDecryptFinal_verified (by decide) (by lit_decide) (by lit_decide) (by decide)
     (fun vs m₁ m₂ hl _ h => Proof.Cast5.cfbFinalPre_local _ vs m₁ m₂ hl h)
     (Proof.Cast5.cfbDecFinalPost_local _) (Proof.Cast5.cfbDecFinalPostOut_local _) (final_frameSat _)
@@ -793,8 +798,8 @@ theorem cfbDecryptFinalOut (stack : Nat) :
 /-- `Spec.Cast5.cfbDecryptFinalApi` as emitted (`Impl.Cast5.X86.Ssse3.Fn.cfbDecryptFinal`) meets its contract in
 constant time and returns without secret residue. -/
 theorem cfbDecryptFinal_scrubbed :
-    VerifiedScrubbed X86.target Fn.cfbDecryptFinal (Spec.Cast5.cfbDecryptFinalContract X86.abi 672) 0 :=
-  verifiedScrubbedSel (api := Spec.Cast5.cfbDecryptFinalApi) (W := 672)
+    VerifiedScrubbed X86.target Fn.cfbDecryptFinal (Spec.Cast5.cfbDecryptFinalContract X86.abi 676) 0 :=
+  verifiedScrubbedSel (api := Spec.Cast5.cfbDecryptFinalApi) (W := 676)
     { code := Impl.StackScratch.X86.withStackScratchWiped 664 5 158 cfbDecryptFinal
       verified := Proof.Cast5.cfbDecryptFinal_keyed cfbDecryptFinal_framed }
     Fn.words (cfbDecryptFinalOut _) (by decide) residue.2.2.2.2.1
@@ -811,9 +816,9 @@ theorem ofbFinal_verified :
 /-- `ofbFinal` with its working space on the stack. -/
 theorem ofbFinal_framed :
     Verified X86.target (Impl.StackScratch.X86.withStackScratchWiped 664 5 158 ofbFinal)
-      (Proof.Cast5.ofbFinalRoundsContract X86.abi 672) :=
+      (Proof.Cast5.ofbFinalRoundsContract X86.abi 676) :=
   X86.Verified.stackScratchWiped (sig := Spec.Cast5.ofbFinalSig) (nm := "scratch") (e := .u64) (n := 79)
-    (pre := Spec.Cast5.ofbFinalPre X86.abi.ptrBits) (post := Proof.Cast5.ofbFinalPost X86.abi.ptrBits) (wa := true) (stack := 8) (bytes := 664)
+    (pre := Spec.Cast5.ofbFinalPre X86.abi.ptrBits) (post := Proof.Cast5.ofbFinalPost X86.abi.ptrBits) (wa := true) (stack := 12) (bytes := 664)
     ofbFinal_verified (by decide) (by lit_decide) (by lit_decide) (by decide)
     (fun vs m₁ m₂ hl _ h => Proof.Cast5.ofbFinalPre_local _ vs m₁ m₂ hl h)
     (Proof.Cast5.ofbFinalPost_local _) (Proof.Cast5.ofbFinalPostOut_local _) (ofbFinalX_frameSat _)
@@ -834,8 +839,8 @@ theorem ofbFinalOut (stack : Nat) :
 /-- `Spec.Cast5.ofbFinalApi` as emitted (`Impl.Cast5.X86.Ssse3.Fn.ofbFinal`) meets its contract in
 constant time and returns without secret residue. -/
 theorem ofbFinal_scrubbed :
-    VerifiedScrubbed X86.target Fn.ofbFinal (Spec.Cast5.ofbFinalContract X86.abi 672) 0 :=
-  verifiedScrubbedSel (api := Spec.Cast5.ofbFinalApi) (W := 672)
+    VerifiedScrubbed X86.target Fn.ofbFinal (Spec.Cast5.ofbFinalContract X86.abi 676) 0 :=
+  verifiedScrubbedSel (api := Spec.Cast5.ofbFinalApi) (W := 676)
     { code := Impl.StackScratch.X86.withStackScratchWiped 664 5 158 ofbFinal
       verified := Proof.Cast5.ofbFinal_keyed ofbFinal_framed }
     Fn.words (ofbFinalOut _) (by decide) residue.2.2.2.2.2
