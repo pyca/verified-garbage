@@ -116,6 +116,7 @@ def brainpoolp256r1CombCurveWith (hL : Weierstrass.Law Spec.BrainpoolP256r1.curv
     exact post
   coreCT := brainpoolp256r1_comb_core_ctWith u (by cases u; exacts [combSign_ct, combSignU_ct])
   coreStack := by cases u <;> lit_decide
+  bodyN := "vg_ecdsa_brainpoolp256r1_sign_rfc6979"
   blk := by rfcT_decide
 
 /-- brainpoolP256r1 with the generator comb, with the group law `hL`. -/
@@ -126,16 +127,18 @@ def brainpoolp256r1CombCurveU (hL : Weierstrass.Law Spec.BrainpoolP256r1.curve) 
 
 /-! ## With the tables of every hash function with HMAC -/
 
-theorem brainpoolp256r1T_verified (hL : Weierstrass.Law Spec.BrainpoolP256r1.curve) :
+theorem brainpoolp256r1T_verified (hL : Weierstrass.Law Spec.BrainpoolP256r1.curve)
+    (hst : VG.Arm.FrameStack.armStack (innerCodeT (brainpoolp256r1CombCurve hL) Spec.Ecdsa.Rfc6979.Curves.brainpoolp256r1.tries HmacTable.Arm.vars) ≤ 544) :
     Verified Arm.target (signCodeT (brainpoolp256r1CombCurve hL) Spec.Ecdsa.Rfc6979.Curves.brainpoolp256r1.tries HmacTable.Arm.vars)
-      (specK Spec.Ecdsa.Rfc6979.Curves.brainpoolp256r1 (brainpoolp256r1CombCurve hL).coreConsts HmacTable.Arm.vars) :=
-  twoT_verified ⟨rfl, by decide, by decide⟩ rfl (by decide) rfl (by decide) (by decide) (by decide)
+      (specK Spec.Ecdsa.Rfc6979.Curves.brainpoolp256r1 (brainpoolp256r1CombCurve hL).coreConsts HmacTable.Arm.vars (brainpoolp256r1CombCurve hL).coreN) :=
+  twoT_verified ⟨rfl, by decide, by decide⟩ hst rfl (by decide) rfl (by decide) (by decide) (by decide)
     (by rw [Proof.BrainpoolP256r1.Arm.comb_words_length]; decide) (by rw [constTbl_length]; decide)
 
-theorem brainpoolp256r1UT_verified (hL : Weierstrass.Law Spec.BrainpoolP256r1.curve) :
+theorem brainpoolp256r1UT_verified (hL : Weierstrass.Law Spec.BrainpoolP256r1.curve)
+    (hst : VG.Arm.FrameStack.armStack (innerCodeT (brainpoolp256r1CombCurveU hL) Spec.Ecdsa.Rfc6979.Curves.brainpoolp256r1.tries HmacTable.Arm.vars) ≤ 544) :
     Verified Arm.target (signCodeT (brainpoolp256r1CombCurveU hL) Spec.Ecdsa.Rfc6979.Curves.brainpoolp256r1.tries HmacTable.Arm.vars)
-      (specK Spec.Ecdsa.Rfc6979.Curves.brainpoolp256r1 (brainpoolp256r1CombCurveU hL).coreConsts HmacTable.Arm.vars) :=
-  twoT_verified ⟨rfl, by decide, by decide⟩ rfl (by decide) rfl (by decide) (by decide) (by decide)
+      (specK Spec.Ecdsa.Rfc6979.Curves.brainpoolp256r1 (brainpoolp256r1CombCurveU hL).coreConsts HmacTable.Arm.vars (brainpoolp256r1CombCurveU hL).coreN) :=
+  twoT_verified ⟨rfl, by decide, by decide⟩ hst rfl (by decide) rfl (by decide) (by decide) (by decide)
     (by rw [Proof.BrainpoolP256r1.Arm.comb_words_length]; decide) (by rw [constTbl_length]; decide)
 
 end VG.Proof.Ecdsa.Rfc6979.Arm

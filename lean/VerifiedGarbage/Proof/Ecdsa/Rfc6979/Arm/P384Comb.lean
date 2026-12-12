@@ -114,6 +114,7 @@ def p384CombCurveWith (hL : Weierstrass.Law Spec.P384.curve) (u : Bool) : RfcCur
     exact post
   coreCT := p384_comb_core_ctWith u (by cases u; exacts [combSign_ct, combSignU_ct])
   coreStack := by cases u <;> lit_decide
+  bodyN := "vg_ecdsa_p384_sign_rfc6979"
   blk := by rfcT_decide
 
 /-- P-384 with the generator comb, with the group law `hL`. -/
@@ -124,16 +125,18 @@ def p384CombCurveU (hL : Weierstrass.Law Spec.P384.curve) : RfcCurve := p384Comb
 
 /-! ## With the tables of every hash function with HMAC -/
 
-theorem p384T_verified (hL : Weierstrass.Law Spec.P384.curve) :
+theorem p384T_verified (hL : Weierstrass.Law Spec.P384.curve)
+    (hst : VG.Arm.FrameStack.armStack (innerCodeT (p384CombCurve hL) Spec.Ecdsa.Rfc6979.Curves.p384.tries HmacTable.Arm.vars) ≤ 544) :
     Verified Arm.target (signCodeT (p384CombCurve hL) Spec.Ecdsa.Rfc6979.Curves.p384.tries HmacTable.Arm.vars)
-      (specK Spec.Ecdsa.Rfc6979.Curves.p384 (p384CombCurve hL).coreConsts HmacTable.Arm.vars) :=
-  twoT_verified ⟨rfl, by decide, by decide⟩ rfl (by decide) rfl (by decide) (by decide) (by decide)
+      (specK Spec.Ecdsa.Rfc6979.Curves.p384 (p384CombCurve hL).coreConsts HmacTable.Arm.vars (p384CombCurve hL).coreN) :=
+  twoT_verified ⟨rfl, by decide, by decide⟩ hst rfl (by decide) rfl (by decide) (by decide) (by decide)
     (by rw [Proof.P384.Arm.comb_words_length]; decide) (by rw [constTbl_length]; decide)
 
-theorem p384UT_verified (hL : Weierstrass.Law Spec.P384.curve) :
+theorem p384UT_verified (hL : Weierstrass.Law Spec.P384.curve)
+    (hst : VG.Arm.FrameStack.armStack (innerCodeT (p384CombCurveU hL) Spec.Ecdsa.Rfc6979.Curves.p384.tries HmacTable.Arm.vars) ≤ 544) :
     Verified Arm.target (signCodeT (p384CombCurveU hL) Spec.Ecdsa.Rfc6979.Curves.p384.tries HmacTable.Arm.vars)
-      (specK Spec.Ecdsa.Rfc6979.Curves.p384 (p384CombCurveU hL).coreConsts HmacTable.Arm.vars) :=
-  twoT_verified ⟨rfl, by decide, by decide⟩ rfl (by decide) rfl (by decide) (by decide) (by decide)
+      (specK Spec.Ecdsa.Rfc6979.Curves.p384 (p384CombCurveU hL).coreConsts HmacTable.Arm.vars (p384CombCurveU hL).coreN) :=
+  twoT_verified ⟨rfl, by decide, by decide⟩ hst rfl (by decide) rfl (by decide) (by decide) (by decide)
     (by rw [Proof.P384.Arm.comb_words_length]; decide) (by rw [constTbl_length]; decide)
 
 end VG.Proof.Ecdsa.Rfc6979.Arm

@@ -43,7 +43,7 @@ change, but the result, and the flags to constants.
 namespace VG.Proof.Ecdsa.Arm.P224.Scrub
 
 open VG VG.Arm VG.Arm.Scrub VG.Arm.FrameStack
-open VG.Proof.Ecdsa.Rfc6979.Arm (signCodeT p224CombCurve p224T_verified
+open VG.Proof.Ecdsa.Rfc6979.Arm (signCodeT innerCodeT p224CombCurve p224T_verified
   p224CombCurveU p224UT_verified stackT)
 open VG.Proof.HmacTable.Arm (tables vars)
 
@@ -76,9 +76,17 @@ theorem signCode_eq (hC : Weierstrass.Law Spec.P224.curve) :
     signCodeT (p224CombCurve hC) Spec.Ecdsa.Rfc6979.Curves.p224.tries vars =
       (Impl.Ecdsa.Arm.Fn.signCfgP224 (Proof.HmacTable.Arm.fnsOf vars) false).sign := rfl
 
+theorem innerCode_eq (hC : Weierstrass.Law Spec.P224.curve) :
+    innerCodeT (p224CombCurve hC) Spec.Ecdsa.Rfc6979.Curves.p224.tries vars =
+      (Impl.Ecdsa.Arm.Fn.signCfgP224 (Proof.HmacTable.Arm.fnsOf vars) false).inner := rfl
+
 theorem signCodeU_eq (hC : Weierstrass.Law Spec.P224.curve) :
     signCodeT (p224CombCurveU hC) Spec.Ecdsa.Rfc6979.Curves.p224.tries vars =
       (Impl.Ecdsa.Arm.Fn.signCfgP224 (Proof.HmacTable.Arm.fnsOf vars) true).sign := rfl
+
+theorem innerCodeU_eq (hC : Weierstrass.Law Spec.P224.curve) :
+    innerCodeT (p224CombCurveU hC) Spec.Ecdsa.Rfc6979.Curves.p224.tries vars =
+      (Impl.Ecdsa.Arm.Fn.signCfgP224 (Proof.HmacTable.Arm.fnsOf vars) true).inner := rfl
 
 end VG.Proof.Ecdsa.Arm.P224.Scrub
 
@@ -115,26 +123,30 @@ theorem verifyP224U (hC : Weierstrass.Law Spec.P224.curve) :
 theorem signP224 (hC : Weierstrass.Law Spec.P224.curve) :
     VerifiedScrubbed target (Impl.Ecdsa.Arm.Fn.signP224 (HmacTable.Arm.fnsOf HmacTable.Arm.vars))
       (Ecdsa.Rfc6979.Arm.specK Spec.Ecdsa.Rfc6979.Curves.p224
-        (Ecdsa.Rfc6979.Arm.p224CombCurve hC).coreConsts HmacTable.Arm.vars) 32 :=
-  verifiedScrubbedAll (api := Spec.Ecdsa.Rfc6979.Curves.p224SignApi)
-    { tables := [("hmac", HmacTable.Arm.tables HmacTable.Arm.vars)]
-      code := Ecdsa.Rfc6979.Arm.signCodeT (Ecdsa.Rfc6979.Arm.p224CombCurve hC) Spec.Ecdsa.Rfc6979.Curves.p224.tries HmacTable.Arm.vars
-      verified := Ecdsa.Rfc6979.Arm.p224T_verified hC }
+        (Ecdsa.Rfc6979.Arm.p224CombCurve hC).coreConsts HmacTable.Arm.vars
+        (Ecdsa.Rfc6979.Arm.p224CombCurve hC).coreN) 32 :=
+  verifiedScrubbedAllFns (A := abi.withConsts _) (ScrubAbi.consts _)
+    (Ecdsa.Rfc6979.Arm.p224T_verified hC
+      (Ecdsa.Rfc6979.Arm.Scrub.inner_stack_of (P224.Scrub.innerCode_eq hC) rfl P224.Scrub.signCore_ok))
     (Ecdsa.Rfc6979.Arm.Scrub.signOut Spec.Ecdsa.Rfc6979.Curves.p224
-      (Ecdsa.Rfc6979.Arm.p224CombCurve hC).coreConsts HmacTable.Arm.vars)
-    (Ecdsa.Rfc6979.Arm.Scrub.sign_side_of (P224.Scrub.signCode_eq hC) rfl P224.Scrub.signCore_ok)
+      (Ecdsa.Rfc6979.Arm.p224CombCurve hC).coreConsts HmacTable.Arm.vars (Ecdsa.Rfc6979.Arm.p224CombCurve hC).coreN)
+    (Ecdsa.Rfc6979.Arm.Scrub.sign_fns_of (P224.Scrub.signCode_eq hC) rfl P224.Scrub.signCore_ok).1
+    Ecdsa.Rfc6979.Arm.Scrub.frameOk_560
+    (Ecdsa.Rfc6979.Arm.Scrub.sign_fns_of (P224.Scrub.signCode_eq hC) rfl P224.Scrub.signCore_ok).2 rfl
 
 /-- `vg_ecdsa_p224_sign_umaal`, given the group law. -/
 theorem signP224U (hC : Weierstrass.Law Spec.P224.curve) :
     VerifiedScrubbed target (Impl.Ecdsa.Arm.Fn.signP224U (HmacTable.Arm.fnsOf HmacTable.Arm.vars))
       (Ecdsa.Rfc6979.Arm.specK Spec.Ecdsa.Rfc6979.Curves.p224
-        (Ecdsa.Rfc6979.Arm.p224CombCurveU hC).coreConsts HmacTable.Arm.vars) 32 :=
-  verifiedScrubbedAll (api := Spec.Ecdsa.Rfc6979.Curves.p224SignApi)
-    { tables := [("hmac", HmacTable.Arm.tables HmacTable.Arm.vars)]
-      code := Ecdsa.Rfc6979.Arm.signCodeT (Ecdsa.Rfc6979.Arm.p224CombCurveU hC) Spec.Ecdsa.Rfc6979.Curves.p224.tries HmacTable.Arm.vars
-      verified := Ecdsa.Rfc6979.Arm.p224UT_verified hC }
+        (Ecdsa.Rfc6979.Arm.p224CombCurveU hC).coreConsts HmacTable.Arm.vars
+        (Ecdsa.Rfc6979.Arm.p224CombCurveU hC).coreN) 32 :=
+  verifiedScrubbedAllFns (A := abi.withConsts _) (ScrubAbi.consts _)
+    (Ecdsa.Rfc6979.Arm.p224UT_verified hC
+      (Ecdsa.Rfc6979.Arm.Scrub.inner_stack_of (P224.Scrub.innerCodeU_eq hC) rfl P224.Scrub.signCoreU_ok))
     (Ecdsa.Rfc6979.Arm.Scrub.signOut Spec.Ecdsa.Rfc6979.Curves.p224
-      (Ecdsa.Rfc6979.Arm.p224CombCurveU hC).coreConsts HmacTable.Arm.vars)
-    (Ecdsa.Rfc6979.Arm.Scrub.sign_side_of (P224.Scrub.signCodeU_eq hC) rfl P224.Scrub.signCoreU_ok)
+      (Ecdsa.Rfc6979.Arm.p224CombCurveU hC).coreConsts HmacTable.Arm.vars (Ecdsa.Rfc6979.Arm.p224CombCurveU hC).coreN)
+    (Ecdsa.Rfc6979.Arm.Scrub.sign_fns_of (P224.Scrub.signCodeU_eq hC) rfl P224.Scrub.signCoreU_ok).1
+    Ecdsa.Rfc6979.Arm.Scrub.frameOk_560
+    (Ecdsa.Rfc6979.Arm.Scrub.sign_fns_of (P224.Scrub.signCodeU_eq hC) rfl P224.Scrub.signCoreU_ok).2 rfl
 
 end VG.Proof.Ecdsa.Arm.Fn

@@ -4,6 +4,7 @@ public import VerifiedGarbage.Proof.Ecdsa.Rfc6979.Arm.TableSat
 public import VerifiedGarbage.Proof.Framework.Arm.Scrub
 public import VerifiedGarbage.Proof.Rsa.Arm.ScrubTab
 import VerifiedGarbage.Proof.Framework.Arm.CallF
+public import VerifiedGarbage.Proof.Framework.Arm.ScrubFns
 public meta import Lean
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.Omega
@@ -20,11 +21,13 @@ the HMAC implementations its table holds, which it calls indirectly, is
 emitted followed by a wipe of the stack its contract reserves and
 instructions that set the registers a callee may change, but the result, and
 the flags to constants (`Impl.Ecdsa.Arm.Fn`), and proven so by
-`Arm.Scrub.verifiedScrubbedAll` (`Proof.Ecdsa.Arm.Fn`).
+`Arm.Scrub.verifiedScrubbedAllFns` (`Proof.Ecdsa.Arm.Fn`), as its contract
+also makes the core's address public (`Abi.withFns`).
 
-What that cleanup needs of the code (`Arm.Scrub.scrubSideF`: its frames
-within the 544 bytes the contract reserves, and indirect calls only of
-functions of its table) is proven once, for any curve's configuration
+What that cleanup needs of the code (its frames within the 560 bytes the
+contract reserves, and indirect calls only of the core and of functions of
+its table: `sign_fns_of`), and the body's 544 bytes the proof of the function
+needs (`inner_stack_of`), are proven once, for any curve's configuration
 (`sign_okT`): from the code's own shape (`CodeOkT`,
 `Proof/Rsa/Arm/ScrubTab.lean`), from what the curve's core states of its own
 code (`CodeOk`, by `lit_decide` where the curve is proven), and from what each
@@ -57,9 +60,9 @@ theorem bytesAt_of {m₁ m₂ : Mem} {q : Addr} {N n : Nat} (hn : n ≤ N)
 
 /-- The postcondition reads the memory on return only within `out`. -/
 theorem signOut (T : Spec.Ecdsa.Rfc6979.TableInstance) (cs : List (String × List (BitVec 64)))
-    (vs : List HVar) :
-    PostOut (specK T cs vs) (T.signSig.retBits 32) :=
-  postOut_of_local ((ScrubAbi.consts cs).tables _ _) fun vs m m₁ m₂ r hlen hb h => by
+    (vs : List HVar) (coN : String) :
+    PostOut (specK T cs vs coN) (T.signSig.retBits 32) :=
+  postOut_of_local (((ScrubAbi.consts cs).withFns [coN]).tables _ _) fun vs m m₁ m₂ r hlen hb h => by
     match vs, hlen with
     | [out, d, dg, dl, sc, hm], _ =>
       simp only [Spec.Ecdsa.Rfc6979.TableInstance.signSig, Sig.bufs, List.mem_cons,
@@ -135,25 +138,65 @@ elab "sign_okT_tac" : tactic => do
     if gs == [g] then rest := rest ++ [g] else todo := gs ++ todo
   Lean.Elab.Tactic.setGoals rest
 
-/-- What the cleanup needs of signing's code, for any curve's configuration
-`c`: its frames use at most the 544 bytes its contract reserves, and it calls
-indirectly only functions named in `T`, given that of the functions of the
-table (`hi`, `hu`, `hf`) and of the core's code (`hc`). -/
-theorem sign_okT (c : Cfg) {T : List String}
+/-- What the cleanup needs of signing's body, for any curve's configuration
+`c`: its frames use at most the 544 bytes below the function's two frames,
+and it calls indirectly only functions named in `T`, given that of the
+functions of the table (`hi`, `hu`, `hf`) and of the core (`hc`), which it
+calls by its address. -/
+theorem inner_okT (c : Cfg) {T : List String}
     (hi : ∀ p ∈ c.f.init, CodeOk p.2 16 ∧ p.1 ∈ T) (hu : ∀ p ∈ c.f.upd, CodeOk p.2 16 ∧ p.1 ∈ T)
-    (hf : ∀ p ∈ c.f.fin, CodeOk p.2 16 ∧ p.1 ∈ T) (hc : CodeOk c.coreC 16) : CodeOkT c.sign 544 T := by
+    (hf : ∀ p ∈ c.f.fin, CodeOk p.2 16 ∧ p.1 ∈ T) (hc : ∀ p ∈ [(c.coreN, c.coreC)], CodeOk p.2 16 ∧ p.1 ∈ T) :
+    CodeOkT c.inner 544 T := by
   sign_okT_tac
 
-/-- `scrubSideF` of signing's code, for any curve's configuration with the
-functions of `tables vs`, from what its core states of its own code. -/
-theorem sign_side {c : Cfg} {vs : List HVar} (hfs : c.f = HmacTable.Arm.fnsOf vs) (hc : CodeOk c.coreC 16) :
-    scrubSideF c.sign 544 [("hmac", tables vs)] = true :=
-  scrubSideF_ofT (sign_okT c (hfs ▸ fnsOf_init vs) (hfs ▸ fnsOf_upd vs) (hfs ▸ fnsOf_fin vs) hc) (by decide)
+/-- And of the function: its two frames and the body's 544 bytes. -/
+theorem sign_okT (c : Cfg) {T : List String}
+    (hi : ∀ p ∈ c.f.init, CodeOk p.2 16 ∧ p.1 ∈ T) (hu : ∀ p ∈ c.f.upd, CodeOk p.2 16 ∧ p.1 ∈ T)
+    (hf : ∀ p ∈ c.f.fin, CodeOk p.2 16 ∧ p.1 ∈ T) (hc : ∀ p ∈ [(c.coreN, c.coreC)], CodeOk p.2 16 ∧ p.1 ∈ T) :
+    CodeOkT c.sign 560 T :=
+  CodeOkT.push (by decide) (CodeOkT.seq CodeOkT.block (CodeOkT.seq
+    (CodeOkT.push (by decide) (CodeOkT.call (inner_okT c hi hu hf hc))) CodeOkT.block))
 
-/-- `sign_side` of code `c` that is signing's code for `cfg`. -/
-theorem sign_side_of {c : Prog isa} {cfg : Cfg} {vs : List HVar} (e : c = cfg.sign)
+theorem frameOk_560 : FrameOk 560 := by decide
+
+section
+variable {cfg : Cfg} {vs : List HVar} (hfs : cfg.f = HmacTable.Arm.fnsOf vs) (hc : CodeOk cfg.coreC 16)
+include hfs hc
+
+/-- The functions of `tables vs` and the core, named in `T`. -/
+theorem okT_args :
+    (∀ p ∈ cfg.f.init, CodeOk p.2 16 ∧ p.1 ∈ cfg.coreN :: tableFns [("hmac", tables vs)]) ∧
+    (∀ p ∈ cfg.f.upd, CodeOk p.2 16 ∧ p.1 ∈ cfg.coreN :: tableFns [("hmac", tables vs)]) ∧
+    (∀ p ∈ cfg.f.fin, CodeOk p.2 16 ∧ p.1 ∈ cfg.coreN :: tableFns [("hmac", tables vs)]) ∧
+    (∀ p ∈ [(cfg.coreN, cfg.coreC)], CodeOk p.2 16 ∧ p.1 ∈ cfg.coreN :: tableFns [("hmac", tables vs)]) := by
+  refine ⟨fun p hp => ?_, fun p hp => ?_, fun p hp => ?_, fun p hp => ?_⟩
+  · obtain ⟨h₁, h₂⟩ := (hfs ▸ fnsOf_init vs) p hp; exact ⟨h₁, List.mem_cons_of_mem _ h₂⟩
+  · obtain ⟨h₁, h₂⟩ := (hfs ▸ fnsOf_upd vs) p hp; exact ⟨h₁, List.mem_cons_of_mem _ h₂⟩
+  · obtain ⟨h₁, h₂⟩ := (hfs ▸ fnsOf_fin vs) p hp; exact ⟨h₁, List.mem_cons_of_mem _ h₂⟩
+  · rw [List.mem_singleton] at hp; subst hp; exact ⟨hc, List.mem_cons_self⟩
+
+end
+
+/-- The body's stack, as the proof of the function needs it. -/
+theorem inner_stack_of {cfg : Cfg} {vs : List HVar} {c : Prog isa} (e : c = cfg.inner)
     (hfs : cfg.f = HmacTable.Arm.fnsOf vs) (hc : CodeOk cfg.coreC 16) :
-    scrubSideF c 544 [("hmac", tables vs)] = true :=
-  e ▸ sign_side hfs hc
+    VG.Arm.FrameStack.armStack c ≤ 544 := by
+  obtain ⟨hi, hu, hf, hk⟩ := okT_args hfs hc
+  exact e ▸ (inner_okT cfg hi hu hf hk).1
+
+/-- What the cleanup needs of the function: its stack, and that it calls
+indirectly only the core, whose address is public, and the table's functions. -/
+theorem sign_fns_of {cfg : Cfg} {vs : List HVar} {c : Prog isa} (e : c = cfg.sign)
+    (hfs : cfg.f = HmacTable.Arm.fnsOf vs) (hc : CodeOk cfg.coreC 16) :
+    VG.Arm.FrameStack.armStack c ≤ 560 ∧ fnsCall c [cfg.coreN] [("hmac", tables vs)] = true := by
+  obtain ⟨hi, hu, hf, hk⟩ := okT_args hfs hc
+  obtain ⟨h₁, h₂⟩ := sign_okT cfg hi hu hf hk
+  subst e
+  refine ⟨h₁, ?_⟩
+  simp only [fnsCall, List.all_eq_true, decide_eq_true_eq] at h₂ ⊢
+  intro f hf'
+  rcases List.mem_cons.mp (h₂ f hf') with e | e
+  · exact .inl (List.mem_singleton.mpr e)
+  · exact .inr e
 
 end VG.Proof.Ecdsa.Rfc6979.Arm.Scrub
