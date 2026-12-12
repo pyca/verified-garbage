@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.RsaPss.Arm
 public import VerifiedGarbage.Impl.ICall
+public import VerifiedGarbage.Impl.ICall.Arm
 
 /-!
 # RSAES-OAEP (RFC 8017 §7.1) on ARMv7
@@ -504,9 +505,19 @@ def privArgsP : List Instr := privArgs ++ [sp0, ld .r4 (arg 25), st .r4 64, ld .
 result in `r0`). -/
 def fixScr : List Instr := [sp0, ld .r4 (arg 21), st .r4 sS]
 
-/-- `decBody`, calling `vg_rsa_private_checked_precomputed` with `pre`. -/
+/-- The saved `r10`, the private operation's address, from the inner frame's
+base. -/
+def oPriv : Nat := frameBytes + 40
+
+/-- Decryption's body, the same for every private operation. -/
+def decBodyName : String := "vg_rsa_oaep_decrypt_precomputed_body"
+
+/-- `decBody`, calling `vg_rsa_private_checked_precomputed` with `pre`, by its
+address, which the caller leaves in `r10` and the push saves at `oPriv`
+(`Impl.Arm.callSlot`), so that the body is the same code for every private
+operation (`decBodyName`), which `Fn` wraps for each. -/
 def decBodyP : Prog isa :=
-  seqs [.block decStart, .block privArgsP, .call privN privC, .block fixScr, .block (lenLoad 23),
+  seqs [.block decStart, .block privArgsP, Impl.Arm.callSlot privN oPriv privC, .block fixScr, .block (lenLoad 23),
     byLen (fun d => decTail (ofLen d) f) lens]
 
 /-- `vg_rsa_oaep_decrypt_precomputed`: `decrypt`, with the key's precomputed

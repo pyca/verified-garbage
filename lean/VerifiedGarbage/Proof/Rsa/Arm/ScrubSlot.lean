@@ -86,4 +86,9 @@ theorem verifiedScrubbedAll2Fns {A : Abi isa} (hA : ScrubAbi A) {fns : List Stri
     (fnsCall_pub hc) ha hb e hpost
   exact ⟨h₁, h₂, fun ty _ h => by cases ty <;> cases h⟩
 
+/-- Membership in the functions of the tables, among those of `fns` too. -/
+theorem fns_right {α : Type} {P : α → Prop} {fns T : List String} {l : List α} {nm : α → String}
+    (h : ∀ p ∈ l, P p ∧ nm p ∈ T) : ∀ p ∈ l, P p ∧ nm p ∈ fns ++ T :=
+  fun p hp => ⟨(h p hp).1, List.mem_append_right _ (h p hp).2⟩
+
 end VG.Proof.Rsa.Arm.Scrub

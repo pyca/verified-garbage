@@ -198,8 +198,9 @@ structure WrapAbi (A : Abi isa) (sig : Sig) (n : String) : Prop where
   base : ∀ ws k s, A.wf ws k s → abi.wf ws k s
   pubSp : ∀ s₁ s₂, A.pub s₁ s₂ → s₁.sp = s₂.sp
   core : ∀ s₁ s₂, A.pub s₁ s₂ → s₁.syms n = s₂.syms n
-  wf : ∀ ws (stack d : Nat) (s b : State), Moved d (total ws) s b → ListsApart A.ptrBits sig d s →
-    A.wf ws (stack + d) s → A.wf ws stack b
+  wf : ∀ (stack d : Nat) (s b : State), Moved d (total (widthsOf A.ptrBits sig)) s b →
+    ListsApart A.ptrBits sig d s → A.wf (widthsOf A.ptrBits sig) (stack + d) s →
+      A.wf (widthsOf A.ptrBits sig) stack b
   pub : ∀ (d : Nat) (s₁ s₂ b₁ b₂ : State), Moved d (total (widthsOf A.ptrBits sig)) s₁ b₁ →
     Moved d (total (widthsOf A.ptrBits sig)) s₂ b₂ → ListsApart A.ptrBits sig d s₁ →
     ListsApart A.ptrBits sig d s₂ → A.pub s₁ s₂ → A.pub b₁ b₂
@@ -235,7 +236,7 @@ theorem WrapAbi.withFns {fns : List String} {n : String} (hn : n ∈ fns) (sig :
   | nil => exact absurd hn List.not_mem_nil
   | cons f fs =>
     refine ⟨rfl, rfl, rfl, rfl, fun _ => rfl, fun _ => rfl, fun _ => rfl, fun _ => rfl, rfl, fun _ _ _ h => h, fun _ _ h => h.1,
-      fun s₁ s₂ h => syms_of_fnAddr (h.2 n hn), fun ws stack d s b hm _ h =>
+      fun s₁ s₂ h => syms_of_fnAddr (h.2 n hn), fun stack d s b hm _ h =>
       abi_wf_moved hm h, fun d s₁ s₂ b₁ b₂ m₁ m₂ _ _ h => ⟨?_, fun g hg => ?_⟩⟩
     · show b₁.sp = b₂.sp
       rw [m₁.sp, m₂.sp, show s₁.sp = s₂.sp from h.1]
@@ -396,7 +397,7 @@ theorem pre_moved (hA : WrapAbi A sig n) (hl : SigLocal A.ptrBits sig pre post l
   have hres := fun a (ha : a ∈ bufsAll A.ptrBits sig s) => h.res a (List.mem_append_left _ ha)
   have hapart : ∀ a ∈ bufsAll A.ptrBits sig s, (belowA s.sp d).Disjoint a.1 :=
     fun a ha => (hres a ha).sub_left hbelow
-  refine ⟨hA.wf _ stack d s b hm (fun r hr => (hapart (r, false)
+  refine ⟨hA.wf stack d s b hm (fun r hr => (hapart (r, false)
       (List.mem_append_right _ (List.mem_map.mpr ⟨r, hr, rfl⟩))).symm) h.wf, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · rw [hrd, allOf, hbufs, rdOf_snoc]; rfl
   · rw [hwr, allOf, hbufs, wrOf_snoc]; rfl
@@ -1063,6 +1064,25 @@ theorem pub_withFns {sig : Sig} {n : String} {pre : Curry (sig.words abi.ptrBits
     · exact h.elim
     · exact ⟨⟨⟨h.1.1.1, h.1.2⟩, h.2⟩, syms_of_fnAddr (h.1.1.2 n (List.mem_singleton_self _))⟩
 
+/-- The public data of a contract with tables that also makes `n`'s address
+public. -/
+theorem pub_withFnsT {sig : Sig} {n : String} {t : String × List FnTable} {ts : List (String × List FnTable)}
+    {pre : Curry (sig.words abi.ptrBits) (Mem → Prop)} {post : sig.Post abi.ptrBits} {wa : Bool} {stack : Nat}
+    {leak : Option (Curry (sig.words abi.ptrBits) (Mem → List Nat))} {s₁ s₂ : State}
+    (h : (sig.contract ((abi.withFns [n]).withTables sig (t :: ts)) pre post wa stack leak).pub s₁ s₂) :
+    (sig.contract (abi.withTables sig (t :: ts)) pre post wa stack leak).pub s₁ s₂ ∧ s₁.syms n = s₂.syms n := by
+  cases leak with
+  | none =>
+    simp only [Sig.contract, Abi.withFns, Abi.withTables] at h ⊢
+    split at h
+    · exact h.elim
+    · exact ⟨⟨⟨h.1.1.1, h.1.2⟩, h.2⟩, syms_of_fnAddr (h.1.1.2 n (List.mem_singleton_self _))⟩
+  | some f =>
+    simp only [Sig.contract, Abi.withFns, Abi.withTables] at h ⊢
+    split at h
+    · exact h.elim
+    · exact ⟨⟨⟨⟨h.1.1.1.1, h.1.1.2⟩, h.1.2⟩, h.2⟩, syms_of_fnAddr (h.1.1.1.2 n (List.mem_singleton_self _))⟩
+
 /-- Parameters without lists of slices or tables, whose arguments name no
 region but their buffers. -/
 def noLists : List (String × Param) → Bool
@@ -1126,5 +1146,255 @@ theorem Agree.buf {pb : Nat} {sig : Sig} {m m' : Mem} {vs : List (BitVec 64)}
     (h : Agree (regionsOf pb sig m vs) m m') {b : Region × Bool} (hb : b ∈ Sig.bufs sig.params vs) :
     ∀ a, b.1.Contains a 1 → m a = m' a :=
   h b.1 (List.mem_append_left _ (List.mem_map_of_mem hb))
+
+/-! ## Tables of functions
+
+A table parameter's region is among `Sig.lists` whatever the memory, so a
+wrapper whose stack is apart from the lists leaves every table its caller
+holds where it was (`held_moved`): `WrapAbi.withTables`. -/
+
+theorem table_mem_lists {pb : Nat} {m : Mem} {x : String} {I : TableIface} :
+    ∀ (ps : List (String × Param)) (vs : List (BitVec 64)) (k : Nat),
+      ps.lookup x = some (.table I) → Sig.wordIndex ps x = some k →
+      (ps.flatMap fun p => p.2.words 64).length ≤ vs.length →
+      Sig.tableRegion pb (vs.getD k 0) I.words ∈ Sig.lists pb m ps vs
+  | [], _, _, h, _, _ => by simp at h
+  | (y, p) :: ps, vs, k, hl, hk, hlen => by
+    by_cases hy : y = x
+    · subst hy
+      simp only [List.lookup, beq_self_eq_true, Option.some.injEq] at hl
+      subst hl
+      simp only [Sig.wordIndex, ↓reduceIte, Option.some.injEq] at hk
+      subst hk
+      match vs, hlen with
+      | v :: vs, _ => simp [Sig.lists]
+    · have hxy : (x == y) = false := by simpa using Ne.symm hy
+      simp only [List.lookup, hxy] at hl
+      simp only [Sig.wordIndex, hy, ↓reduceIte, Option.map_eq_some_iff] at hk
+      obtain ⟨k', hk', rfl⟩ := hk
+      simp only [List.flatMap_cons, List.length_append] at hlen
+      cases p with
+      | int ty b =>
+        have e : (Param.words 64 (.int ty b)).length = 1 := rfl
+        rw [e] at hlen ⊢
+        rcases vs with _ | ⟨_, vs⟩
+        · simp at hlen <;> omega
+        · simp only [List.length_cons] at hlen
+          simp only [Sig.lists]
+          exact table_mem_lists ps vs k' hl hk' (by omega)
+      | array w e n =>
+        have e : (Param.words 64 (.array w e n)).length = 1 := rfl
+        rw [e] at hlen ⊢
+        rcases vs with _ | ⟨_, vs⟩
+        · simp at hlen <;> omega
+        · simp only [List.length_cons] at hlen
+          simp only [Sig.lists]
+          exact table_mem_lists ps vs k' hl hk' (by omega)
+      | slice w e l =>
+        have e : (Param.words 64 (.slice w e l)).length = 2 := rfl
+        rw [e] at hlen ⊢
+        rcases vs with _ | ⟨_, _ | ⟨_, vs⟩⟩
+        · simp at hlen <;> omega
+        · simp at hlen <;> omega
+        · simp only [List.length_cons] at hlen
+          simp only [Sig.lists]
+          exact table_mem_lists ps vs k' hl hk' (by omega)
+      | slices e c =>
+        have e : (Param.words 64 (.slices e c)).length = 2 := rfl
+        rw [e] at hlen ⊢
+        rcases vs with _ | ⟨_, _ | ⟨_, vs⟩⟩
+        · simp at hlen <;> omega
+        · simp at hlen <;> omega
+        · simp only [List.length_cons] at hlen
+          simp only [Sig.lists]
+          exact List.mem_cons_of_mem _ (List.mem_append_right _ (table_mem_lists ps vs k' hl hk' (by omega)))
+      | table J =>
+        have e : (Param.words 64 (.table J)).length = 1 := rfl
+        rw [e] at hlen ⊢
+        rcases vs with _ | ⟨_, vs⟩
+        · simp at hlen <;> omega
+        · simp only [List.length_cons] at hlen
+          simp only [Sig.lists]
+          exact List.mem_cons_of_mem _ (table_mem_lists ps vs k' hl hk' (by omega))
+      | inOutSlice e d l =>
+        have e : (Param.words 64 (.inOutSlice e d l)).length = 3 := rfl
+        rw [e] at hlen ⊢
+        rcases vs with _ | ⟨_, _ | ⟨_, _ | ⟨_, vs⟩⟩⟩
+        · simp at hlen <;> omega
+        · simp at hlen <;> omega
+        · simp at hlen <;> omega
+        · simp only [List.length_cons] at hlen
+          simp only [Sig.lists]
+          exact table_mem_lists ps vs k' hl hk' (by omega)
+
+theorem param_words_length (p : Param) (w w' : Nat) : (p.words w).length = (p.words w').length := by
+  cases p <;> rfl
+
+theorem flatMap_words_length (ps : List (String × Param)) (w w' : Nat) :
+    (ps.flatMap fun q => q.2.words w).length = (ps.flatMap fun q => q.2.words w').length := by
+  induction ps with
+  | nil => rfl
+  | cons q ps ih => simp only [List.flatMap_cons, List.length_append, ih, param_words_length q.2 w w']
+
+/-- Each table of `ts` is a parameter of `sig` of an interface whose words
+hold all of the table's. -/
+def TablesFit (sig : Sig) (ts : List (String × List FnTable)) : Prop :=
+  ∀ t ∈ ts, ∃ I, sig.params.lookup t.1 = some (.table I) ∧ ∀ T ∈ t.2, T.fns.length + T.data.length ≤ I.words
+
+theorem fnAddr_moved {d T : Nat} {s b : State} (hm : Moved d T s b) (f : String) :
+    isa.fnAddr b f = isa.fnAddr s f := by
+  show (b.syms f).setWidth 64 = (s.syms f).setWidth 64
+  rw [hm.syms]
+
+theorem words_moved {d T : Nat} {s b : State} (hm : Moved d T s b) (F : FnTable) :
+    F.words isa b = F.words isa s := by
+  show F.fns.map (isa.fnAddr b) ++ F.data = F.fns.map (isa.fnAddr s) ++ F.data
+  rw [funext (fnAddr_moved hm)]
+
+/-- `s` holds a table of `ts` iff `b` does, if `b` is `s` moved down the
+stack and `sig`'s lists are apart from where it moved. -/
+theorem held_moved {sig : Sig} {ts : List (String × List FnTable)} (hT : TablesFit sig ts) {d : Nat}
+    {s b : State} (hm : Moved d (total (widthsOf 32 sig)) s b) (hl : ListsApart 32 sig d s)
+    {vals : State → List (BitVec 64)} (hv : abi.args (widthsOf 32 sig) = some vals)
+    {t : String × List FnTable} (ht : t ∈ ts) {p : Addr}
+    (hp : (Sig.wordIndex sig.params t.1).map (fun k => (vals s).getD k 0) = some p)
+    {F : FnTable} (hF : F ∈ t.2) :
+    Abi.tableHeld 32 s.mem p (F.words isa s) ↔ Abi.tableHeld 32 b.mem p (F.words isa b) := by
+  obtain ⟨I, hI, hw⟩ := hT t ht
+  obtain ⟨k, hk, rfl⟩ := Option.map_eq_some_iff.mp hp
+  have hall : (widthsOf 32 sig).all (fun w => w = 32 ∨ w = 64) = true := by
+    simp only [abi] at hv; split at hv
+    · next h => exact h
+    · cases hv
+  have hlen : (sig.params.flatMap fun q => q.2.words 64).length ≤ (vals s).length := by
+    rw [← argsOf_eq hv, argsOf_len hall, flatMap_words_length _ 64 32]; exact Nat.le_refl _
+  have hr := table_mem_lists (pb := 32) (m := s.mem) sig.params (vals s) k hI hk hlen
+  have hag : Agree [Sig.tableRegion 32 ((vals s).getD k 0) I.words] s.mem b.mem :=
+    agree_of_frame hm.mem fun r hr' q hq => by
+      rw [List.mem_singleton] at hr' hq; subst hr' hq
+      exact hl _ (by rw [argsOf_eq hv]; exact hr)
+  rw [words_moved hm]
+  refine forall_congr' fun i => forall_congr' fun hi => ?_
+  rw [Mem.readW_congr (m' := b.mem) fun j hj => ?_]
+  refine hag _ List.mem_cons_self _ ?_
+  have hi' : i < F.fns.length + F.data.length := by
+    simpa only [FnTable.words, List.length_append, List.length_map] using hi
+  have hj' : j < 4 := hj
+  show ((_ : Addr) - (vals s).getD k 0).toNat + 1 ≤ I.words * (32 / 8)
+  rw [show ((vals s).getD k 0 + BitVec.ofNat 64 (32 / 8 * i) + BitVec.ofNat 64 j) - (vals s).getD k 0 =
+    BitVec.ofNat 64 (32 / 8 * i) + BitVec.ofNat 64 j by bv_omega]
+  have := hw F hF
+  rw [BitVec.toNat_add, BitVec.toNat_ofNat, BitVec.toNat_ofNat]
+  have e1 := Nat.mod_le (32 / 8 * i) (2 ^ 64)
+  have e2 := Nat.mod_le j (2 ^ 64)
+  have e3 := Nat.mod_le ((32 / 8 * i) % 2 ^ 64 + j % 2 ^ 64) (2 ^ 64)
+  omega
+
+theorem WrapAbi.withTables {A : Abi isa} {sig : Sig} {n : String} (hA : WrapAbi A sig n)
+    {ts : List (String × List FnTable)} (hT : TablesFit sig ts) : WrapAbi (A.withTables sig ts) sig n := by
+  match ts, hT with
+  | [], _ => exact hA
+  | t :: ts, hT =>
+  have hp : A.ptrBits = 32 := hA.ptrBits
+  have hargs := hA.args
+  have hmem := hA.mem
+  refine ⟨hA.ptrBits, hA.args, hA.argArea, hA.reserved, hA.mem, hA.rd, hA.wr, hA.ret, hA.aligns,
+    fun ws k s h => hA.base ws k s h.1, fun s₁ s₂ h => hA.pubSp s₁ s₂ h.1, fun s₁ s₂ h => hA.core s₁ s₂ h.1,
+    fun stack d s b hm hl h => ?_, fun d s₁ s₂ b₁ b₂ m₁ m₂ l₁ l₂ h => ?_⟩
+  · obtain ⟨h0, h1, h2⟩ := h
+    refine ⟨hA.wf stack d s b hm hl h0, ?_, ?_⟩
+    · revert h1 hm hl
+      show ∀ _ : Moved d (total (widthsOf A.ptrBits sig)) s b, ListsApart A.ptrBits sig d s → _ → _
+      rw [hp, hargs]
+      intro hm hl h1
+      split at h1
+      · exact h1.elim
+      · next vals hv =>
+        rw [show (A.withTables sig (t :: ts)).ptrBits = 32 from hp] at hv
+        intro u hu
+        obtain ⟨q, hq, F, hF, hh⟩ := h1 u hu
+        have e := args_eq hv hm.regs hm.args
+        refine ⟨q, by rw [e]; exact hq, F, hF, ?_⟩
+        rw [hmem, ← held_moved hT hm hl hv hu hq hF, ← hmem]; exact hh
+    · simpa only [hm.syms] using h2
+  · obtain ⟨h0, h1, h2⟩ := h
+    refine ⟨hA.pub d s₁ s₂ b₁ b₂ m₁ m₂ l₁ l₂ h0, fun f hf => ?_, ?_⟩
+    · rw [fnAddr_moved m₁, fnAddr_moved m₂]; exact h1 f hf
+    · revert h2 m₁ m₂ l₁ l₂
+      show ∀ _ : Moved d (total (widthsOf A.ptrBits sig)) s₁ b₁, ∀ _ : Moved d (total (widthsOf A.ptrBits sig)) s₂ b₂,
+        ListsApart A.ptrBits sig d s₁ → ListsApart A.ptrBits sig d s₂ → _ → _
+      rw [hp, hargs]
+      intro m₁ m₂ l₁ l₂ h2
+      split at h2
+      · exact h2.elim
+      · next vals hv =>
+        intro u hu p₁ p₂ hp₁ hp₂ F hF
+        have e₁ := args_eq hv m₁.regs m₁.args
+        have e₂ := args_eq hv m₂.regs m₂.args
+        rw [e₁] at hp₁; rw [e₂] at hp₂
+        rw [hmem, hmem, ← held_moved hT m₁ l₁ hv hu hp₁ hF, ← held_moved hT m₂ l₂ hv hu hp₂ hF, ← hmem, ← hmem]
+        exact h2 u hu p₁ p₂ hp₁ hp₂ F hF
+
+/-- Whether no parameter is a list of slices (tables may be). -/
+def noSlices : List (String × Param) → Bool
+  | [] => true
+  | (_, .slices ..) :: _ => false
+  | _ :: ps => noSlices ps
+
+theorem lists_indep (pb : Nat) (m m' : Mem) : ∀ (ps : List (String × Param)) (vs : List (BitVec 64)),
+    noSlices ps = true → Sig.lists pb m ps vs = Sig.lists pb m' ps vs
+  | [], _, _ => rfl
+  | (_, .int ..) :: ps, vs, h => by
+    cases vs with
+    | nil => rfl
+    | cons _ vs => exact lists_indep pb m m' ps vs h
+  | (_, .array ..) :: ps, vs, h => by
+    cases vs with
+    | nil => rfl
+    | cons _ vs => exact lists_indep pb m m' ps vs h
+  | (_, .table _) :: ps, vs, h => by
+    cases vs with
+    | nil => rfl
+    | cons _ vs => simp only [Sig.lists, lists_indep pb m m' ps vs h]
+  | (_, .slice ..) :: ps, vs, h => by
+    rcases vs with _ | ⟨_, _ | ⟨_, vs⟩⟩
+    · rfl
+    · rfl
+    · exact lists_indep pb m m' ps vs h
+  | (_, .inOutSlice ..) :: ps, vs, h => by
+    rcases vs with _ | ⟨_, _ | ⟨_, _ | ⟨_, vs⟩⟩⟩
+    · rfl
+    · rfl
+    · rfl
+    · exact lists_indep pb m m' ps vs h
+  | (_, .slices ..) :: _, _, h => by simp only [noSlices, Bool.false_eq_true] at h
+
+theorem descs_nil' (pb : Nat) : ∀ (ps : List (String × Param)) (vs : List (BitVec 64)),
+    noSlices ps = true → Sig.descs pb ps vs = []
+  | [], _, _ => rfl
+  | (_, .int ..) :: ps, vs, h => by
+    cases vs with
+    | nil => rfl
+    | cons _ vs => exact descs_nil' pb ps vs h
+  | (_, .array ..) :: ps, vs, h => by
+    cases vs with
+    | nil => rfl
+    | cons _ vs => exact descs_nil' pb ps vs h
+  | (_, .table _) :: ps, vs, h => by
+    cases vs with
+    | nil => rfl
+    | cons _ vs => exact descs_nil' pb ps vs h
+  | (_, .slice ..) :: ps, vs, h => by
+    rcases vs with _ | ⟨_, _ | ⟨_, vs⟩⟩
+    · rfl
+    · rfl
+    · exact descs_nil' pb ps vs h
+  | (_, .inOutSlice ..) :: ps, vs, h => by
+    rcases vs with _ | ⟨_, _ | ⟨_, _ | ⟨_, vs⟩⟩⟩
+    · rfl
+    · rfl
+    · rfl
+    · exact descs_nil' pb ps vs h
+  | (_, .slices ..) :: _, _, h => by simp only [noSlices, Bool.false_eq_true] at h
 
 end VG.Proof.Arm.SigWrap

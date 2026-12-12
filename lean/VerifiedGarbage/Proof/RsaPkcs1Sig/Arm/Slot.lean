@@ -8,6 +8,7 @@ import VerifiedGarbage.Proof.Framework.Mem
 import VerifiedGarbage.Proof.Framework.Arm.CallF
 import VerifiedGarbage.Proof.Rsa.Arm.ScrubOut
 public import VerifiedGarbage.Spec.Rsa.Contract
+public import VerifiedGarbage.Spec.MdHashTable
 
 /-! # The slot of `r10` in the push of the RSA bodies on ARMv7
 
@@ -17,7 +18,8 @@ address in `r10` saves it with every register in its push
 writes overlaps: at every stage of the body (`Lay.St`), that slot still
 holds what the push wrote (`St.slot`), the start's `r10`
 (`entered_slot`), so that the body calls the function by it
-(`Impl.Arm.callSlot`).
+(`Impl.Arm.callSlot`). What the bodies' contracts read of memory, in the
+buffers (`agree_bytes`, `agree_words`) and the tables (`hashAt_agree`).
 -/
 
 @[expose] public section
@@ -73,5 +75,21 @@ theorem agree_words {m m' : Mem} {o : Addr} {x : BitVec 64}
     (h : ∀ a, Region.Contains ⟨o, x.toNat * 8⟩ a 1 → m a = m' a) :
     Spec.Rsa.wordsAt m' o (x.setWidth 32).toNat = Spec.Rsa.wordsAt m o (x.setWidth 32).toNat :=
   Proof.Rsa.Arm.Scrub.wordsAt_of h (by rw [BitVec.toNat_setWidth]; exact Nat.mul_le_mul_right _ (Nat.mod_le _ _))
+
+/-- The hash function a table names, where two memories agree on the table. -/
+theorem hashAt_agree {m m' : Mem} {p : Addr}
+    (h : ∀ a, (Sig.tableRegion 32 p Spec.MdHashTable.wordCount).Contains a 1 → m a = m' a) :
+    Spec.MdHashTable.hashAt 32 m' p = Spec.MdHashTable.hashAt 32 m p := by
+  have cont : ∀ j < 32 / 8, (Sig.tableRegion 32 p Spec.MdHashTable.wordCount).Contains
+      (p + BitVec.ofNat 64 (32 / 8 * Spec.MdHashTable.fns) + BitVec.ofNat 64 j) 1 := fun j hj => by
+    have hj' : j < 4 := hj
+    show ((_ : Addr) - p).toNat + 1 ≤ 11 * (32 / 8)
+    rw [show p + BitVec.ofNat 64 (32 / 8 * Spec.MdHashTable.fns) + BitVec.ofNat 64 j - p =
+      BitVec.ofNat 64 (20 + j) by
+        rw [show BitVec.ofNat 64 (32 / 8 * Spec.MdHashTable.fns) = 20 from rfl]; bv_omega,
+      BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
+    omega
+  unfold Spec.MdHashTable.hashAt
+  rw [Mem.readW_congr (m := m') (m' := m) fun j hj => (h _ (cont j hj)).symm]
 
 end VG.Proof.RsaPkcs1Sig.Arm

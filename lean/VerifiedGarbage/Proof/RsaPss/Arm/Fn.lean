@@ -5,6 +5,7 @@ public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
 public import VerifiedGarbage.Proof.Rsa.Arm.ScrubOut
 public import VerifiedGarbage.Proof.Rsa.Arm.ScrubCode
 public import VerifiedGarbage.Proof.Rsa.Arm.ScrubTab
+public import VerifiedGarbage.Proof.Rsa.Arm.ScrubSlot
 public import VerifiedGarbage.Proof.Rsa.Arm.PublicOfCrt
 public import VerifiedGarbage.Proof.RsaPss.Arm.Inst
 import all Init.Data.Nat.Bitwise.Basic
@@ -20,7 +21,10 @@ theorem of each, for any implementation of the private CRT's interface and
 the hash functions of any tables (`mvs`, the hash function's, and `vs`,
 MGF1's) of which `OK` holds: it meets its contract in constant time and
 returns without secret residue (`VerifiedScrubbed`), which is what its
-registration binds (`Arm.Scrub.verifiedScrubbedAll`).
+registration binds (`Arm.Scrub.verifiedScrubbedAll`). Verification is a
+wrapper around a body shared by every public operation, which it calls by
+its address (`CodeOkT.sigWrap`, the call by `CodeOkT.callSlot`), so its
+contract makes that address public (`Arm.Scrub.verifiedScrubbedAllFns`).
 
 As RSA-OAEP's (`Proof/RsaOaep/Arm/Fn.lean`): what the cleanup needs of the
 code (`CodeOkT`) is proven once, for code whose hash functions and RSA
@@ -71,11 +75,11 @@ theorem signOut (tsH tsG : List FnTable) (stack : Nat) :
       obtain ⟨H, G, hH, hG, outcome⟩ := h
       exact ⟨H, G, hH, hG, writtenOutcome_of e' outcome⟩
 
-theorem verifyOut (tsH tsG : List FnTable) (stack : Nat) :
+theorem verifyOut (n : String) (tsH tsG : List FnTable) (stack : Nat) :
     PostOut (Spec.RsaPss.verifyPrecomputedMdTableContract
-        (abi.withTables Spec.RsaPss.verifyPrecomputedMdTableSig [("hash", tsH), ("mgf1", tsG)]) stack)
+        ((abi.withFns [n]).withTables Spec.RsaPss.verifyPrecomputedMdTableSig [("hash", tsH), ("mgf1", tsG)]) stack)
       (Spec.RsaPss.verifyPrecomputedMdTableSig.retBits 32) :=
-  postOut_of_local (leak := some _) (ScrubAbi.plain.tables _ _) fun vs _ _ _ _ hl => by
+  postOut_of_local (leak := some _) ((ScrubAbi.plain.withFns [n]).tables _ _) fun vs _ _ _ _ hl => by
       revert vs; refine forall_length (n := 16) ?_
       intro _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ h; exact h
 
@@ -224,19 +228,20 @@ theorem sign_okT {f : Impl.RsaPss.Arm.MdFns} {g : Impl.RsaOaep.Arm.Fns} {T : Lis
     CodeOkT (Impl.RsaPss.Arm.signP f g N C) 3680 T := by
   code_okT
 
-/-- Verification's code, for any functions of the tables and public operation. -/
+/-- Verification's body, for any functions of the tables and public
+operation, which it calls by its address. -/
 theorem verify_okT {f : Impl.RsaPss.Arm.MdFns} {g : Impl.RsaOaep.Arm.Fns} {T : List String} {N : String}
     {C : Prog isa}
     (h1 : ∀ p ∈ f.init, CodeOk p.2 0 ∧ p.1 ∈ T) (h2 : ∀ p ∈ f.comp, CodeOk p.2 0 ∧ p.1 ∈ T)
     (h3 : ∀ p ∈ f.dig, CodeOk p.2 0 ∧ p.1 ∈ T)
     (hi : ∀ p ∈ g.init, CodeOk p.2 0 ∧ p.1 ∈ T) (hu : ∀ p ∈ g.upd, CodeOk p.2 0 ∧ p.1 ∈ T)
-    (hf : ∀ p ∈ g.fin, CodeOk p.2 0 ∧ p.1 ∈ T) (hc : CodeOk C 104) :
+    (hf : ∀ p ∈ g.fin, CodeOk p.2 0 ∧ p.1 ∈ T) (hc : CodeOk C 104) (hn : N ∈ T) :
     CodeOkT (Impl.RsaPss.Arm.verifyPrecomputed f g N C) 288 T := by
   code_okT
 
 theorem frameOk_3680 : FrameOk 3680 := by decide
 
-theorem frameOk_288 : FrameOk 288 := by decide
+theorem frameOk_344 : FrameOk 344 := by decide
 
 end VG.Proof.RsaPss.Arm.Scrub
 
@@ -267,21 +272,25 @@ theorem signPrecomputed {mvs : List MVar} {vs : List TVar} (hok : OK mvs vs) (v 
     (scrubSideF_ofT (sign_okT hm.1 hm.2.1 hm.2.2 hg.1 hg.2.1 hg.2.2 (privCodeP_ok v)) frameOk_3680)
 
 /-- `vg_rsa_pss_verify_precomputed`, with the hash function any of the
-tables of `mvs` and MGF1's any of `vs`, calling `v`'s public operation. -/
+tables of `mvs` and MGF1's any of `vs`, calling `v`'s public operation: the
+body shared by every `v`, called with its address. -/
 theorem verifyPrecomputed {mvs : List MVar} {vs : List TVar} (hok : OK mvs vs) (v : CrtImpl) :
     VerifiedScrubbed target
       (Impl.RsaPss.Arm.Fn.verifyPrecomputed (MdHashTable.Arm.fnsOf mvs) (HashTable.Arm.fnsOf vs)
         (pdOfCrt v).name (pdOfCrt v).code)
       (Spec.RsaPss.verifyPrecomputedMdTableContract
-        (abi.withTables Spec.RsaPss.verifyPrecomputedMdTableSig
-          [("hash", MdHashTable.Arm.tables mvs), ("mgf1", HashTable.Arm.tables vs)]) 288) 32 :=
+        ((abi.withFns [(pdOfCrt v).name]).withTables Spec.RsaPss.verifyPrecomputedMdTableSig
+          [("hash", MdHashTable.Arm.tables mvs), ("mgf1", HashTable.Arm.tables vs)]) 344) 32 :=
   have hm := MdHashTable.Arm.fnsOf_scrub (names_tableFns mvs vs).1
   have hg := HashTable.Arm.fnsOf_scrub (names_tableFns mvs vs).2
-  verifiedScrubbedAll (api := Spec.RsaPss.verifyPrecomputedMdTableApi)
-    { tables := [("hash", MdHashTable.Arm.tables mvs), ("mgf1", HashTable.Arm.tables vs)]
-      code := Proof.RsaPss.Arm.Vf.verifyCode mvs vs (pdOfCrt v)
-      verified := verify_ok hok (pdOfCrt v) }
-    (verifyOut _ _ _)
-    (scrubSideF_ofT (verify_okT hm.1 hm.2.1 hm.2.2 hg.1 hg.2.1 hg.2.2 v.pdOk) frameOk_288)
+  have hb := verify_okT (T := [(pdOfCrt v).name] ++
+      tableFns [("hash", MdHashTable.Arm.tables mvs), ("mgf1", HashTable.Arm.tables vs)])
+    (fns_right hm.1) (fns_right hm.2.1) (fns_right hm.2.2) (fns_right hg.1) (fns_right hg.2.1) (fns_right hg.2.2)
+    v.pdOk (List.mem_append_left _ (List.mem_singleton_self _))
+  verifiedScrubbedAllFns (A := abi) (fns := [(pdOfCrt v).name])
+    (ts := [("hash", MdHashTable.Arm.tables mvs), ("mgf1", HashTable.Arm.tables vs)])
+    (sig := Spec.RsaPss.verifyPrecomputedMdTableSig) ScrubAbi.plain
+    (Proof.RsaPss.Arm.Vf.wrapped_verified hok (pdOfCrt v) hb.1)
+    (verifyOut _ _ _ _) (CodeOkT.sigWrap (k := 12) hb).1 frameOk_344 (fnsCall_of (CodeOkT.sigWrap hb)) rfl
 
 end VG.Proof.RsaPss.Arm.Fn

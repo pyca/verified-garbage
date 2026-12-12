@@ -5,6 +5,7 @@ public import VerifiedGarbage.Impl.Md5.Arm.Stream
 public import VerifiedGarbage.Impl.Sha1.Arm.Stream
 public import VerifiedGarbage.Impl.Sha256.Arm.Stream
 public import VerifiedGarbage.Impl.Sha512.Arm.Stream
+public import VerifiedGarbage.Impl.ICall.Arm
 
 /-!
 # RSASSA-PSS on ARMv7, with its hash functions as tables
@@ -197,11 +198,21 @@ def anyPath : Prog isa :=
   seqs [yDigV 4, .block cpDb, .block cpDbD, copyBytes, shift,
     byClass (fun H => seqs [.block anyLen, .block anyLenD, .block (anyLenE H), ctHash f H 14]), cmpH]
 
+/-- The saved `r10`, the public operation's address, from the inner frame's
+base. -/
+def oPub : Nat := frameBytes + 40
+
+/-- Verification's body, the same for every public operation. -/
+def verifyBodyName : String := "vg_rsa_pss_verify_precomputed_body"
+
 variable (pubN : String) (pubC : Prog isa)
 
-/-- After the public checks. -/
+/-- After the public checks: the public operation is called by its address,
+which the caller leaves in `r10` and the push saves at `oPub`
+(`Impl.Arm.callSlot`), so that the body is the same code for every public
+operation (`verifyBodyName`), which `Fn` wraps for each. -/
 def verifyMain : Prog isa :=
-  seqs [.block pubArgs, .call pubN pubC, .block accSet, .block acc0, mgfPartV g 15, .block topSet, .block topAnd,
+  seqs [.block pubArgs, Impl.Arm.callSlot pubN oPub pubC, .block accSet, .block acc0, mgfPartV g 15, .block topSet, .block topAnd,
     .block scanSet, countLoop scanBody, .block posSet, .block posChk, .block anySet,
     .ite .eq (fixedPath f) (anyPath f)]
 

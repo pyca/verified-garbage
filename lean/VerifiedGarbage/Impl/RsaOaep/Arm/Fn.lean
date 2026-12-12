@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.RsaOaep.Arm
 public import VerifiedGarbage.Impl.Scrub.Arm
+public import VerifiedGarbage.Impl.ICall.ArmWrap
 
 /-!
 # RSAES-OAEP on ARMv7, as emitted
@@ -13,9 +14,11 @@ of its tables) kept the key's values, the encoded message and the hash
 functions' states, then the registers a callee may change set to constants,
 but the 32 bits of the result, and the flags. Each takes the functions it
 calls: those of every table (`f`) and the RSA operation, as its
-registration maps over their implementations. Decryption's frames use 3624
-bytes, which is no frame size of the model, so its contract reserves, and
-its cleanup zeroes, the next one, 3680.
+registration maps over their implementations. Decryption is a wrapper
+(`Impl.Arm.sigWrap`) around a body that is the same code for every private
+operation, which it calls by the address the wrapper leaves it: its frames
+and the wrapper's use 3776 bytes, which its contract reserves and its
+cleanup zeroes.
 -/
 
 @[expose] public section
@@ -25,9 +28,10 @@ namespace VG.Impl.RsaOaep.Arm.Fn
 open VG.Arm VG.Impl.Scrub.Arm
 
 /-- `vg_rsa_oaep_decrypt_precomputed`, calling `vg_rsa_private_checked_precomputed`
-(`privC`, by its name `privN`). -/
+(`privC`, by its name `privN`): the body shared by every `privC`, called with
+`privC`'s address and its 23 stack arguments again. -/
 def decryptPrecomputed (f : Fns) (privN : String) (privC : Prog isa) : Prog isa :=
-  scrubAll 32 3680 (decryptP f privN privC)
+  scrubAll 32 3776 (Impl.Arm.sigWrap 23 privN decBodyName (decryptP f privN privC))
 
 /-- `vg_rsa_oaep_encrypt_precomputed`, calling a precomputed public
 operation (`pubC`, by its name `pubN`). -/

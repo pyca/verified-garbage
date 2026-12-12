@@ -17,6 +17,9 @@ import VerifiedGarbage.Proof.RsaPss.Arm.Step
 import VerifiedGarbage.Proof.RsaOaep.Arm.DecOut
 import VerifiedGarbage.Proof.RsaOaep.Arm.LabelT
 import VerifiedGarbage.Proof.RsaOaep.Arm.Calls
+import VerifiedGarbage.Proof.Rsa.Arm.Stage.VPSlot
+public import VerifiedGarbage.Proof.RsaPkcs1Sig.Arm.Slot
+public import VerifiedGarbage.Proof.Framework.Arm.SigWrap
 
 /-!
 # `vg_rsa_oaep_decrypt_precomputed` on ARMv7
@@ -315,13 +318,22 @@ theorem fix_vp (P : EP) : VP (R2P P) (.block fixScr) (R2 P) := by
 
 variable (h : OHash)
 
-/-- The body, calling `vg_rsa_private_checked_precomputed` with `pre`. -/
+/-- The start's slot of `r10`, in its push, holds `a`. -/
+abbrev KA (P : EP) (a : BitVec 32) (σ : State) : Prop := σ.mem.readW (P.lay.fr (P.lay.F + 40)) 32 = a
+
+/-- The body, calling `vg_rsa_private_checked_precomputed` with `pre`, by the
+address its push saved. -/
 theorem body_vpP (P : EP) (g : OHash) {f : Fns} (hT : ∀ σ, P.T σ → TabFacts g.H f P.tab P.ai P.au P.af σ)
     (hTL : ∀ σ, P.TL σ → TabFacts h.H f P.tabL P.aiL P.auL P.afL σ)
-    (fne : f.init ≠ [] ∧ f.upd ≠ [] ∧ f.fin ≠ []) (hP : PreP P) (v : Proof.Rsa.Arm.CrtImpl) :
-    VP (Sy (S P)) (decBodyP f (Proof.Rsa.Arm.privNameP v) (Proof.Rsa.Arm.privCodeP v)) (Sy (Fin h.G g.G P)) := by
+    (fne : f.init ≠ [] ∧ f.upd ≠ [] ∧ f.fin ≠ []) (hP : PreP P) (v : Proof.Rsa.Arm.CrtImpl) (a : BitVec 32) :
+    VP (fun σ s => Sy (S P) σ s ∧ KA P a σ ∧ s.syms (Proof.Rsa.Arm.privNameP v) = a)
+      (decBodyP f (Proof.Rsa.Arm.privNameP v) (Proof.Rsa.Arm.privCodeP v)) (Sy (Fin h.G g.G P)) := by
   obtain paP : VP (C0 P) (.block privArgsP) (R1P P) := VP.block_append (pa_vp P) (pa2_vp P hP)
-  refine VP.cont5 (VP.syms ((start_vp P).seq (paP.seq ((call_vpP P hP v).seq ((fix_vp P).seq (len_vp h P hTL))))))
+  refine VP.cont5 ((((VP.syms (start_vp P)).withK (KA P a) _ a).seq (((VP.syms paP).withK (KA P a) _ a).seq
+    ((VP.callSlot (by decide) ((VP.syms (call_vpP P hP v)).withK (KA P a) _ a)
+      (fun σ s hs => by rw [hs.2.2, ← hs.2.1]; exact hs.1.1.1.slot)
+      (fun _ _ _ _ h₁ h₂ => ⟨h₁.1.1.1.sp.trans h₂.1.1.1.sp.symm, h₁.2.2.trans h₂.2.2.symm⟩)).seq
+    ((VP.syms ((fix_vp P).seq (len_vp h P hTL))).withK (KA P a) _ a)))).mono (fun _ _ h => h) fun _ _ h => h.1)
     (byLen_vp (D := h.H.D) (by have := h.D_le; omega_using [this]) (fun _ _ hs => hs.1.2)
       (fun σ s v ⟨⟨⟨hc, hi, he, r0, hk⟩, r1⟩, sy⟩ => ⟨⟨⟨hc.regs rfl rfl rfl rfl, hi, he, r0, hk⟩, r1⟩, sy⟩) ?_
       h.lens lens_certs)
@@ -560,8 +572,23 @@ theorem entered_stateP (hc : Coh vs) {s s' : State} (hs : (dspecP vs).pre s) {w 
     (aiL := s'.syms w₁.g.H.initN) (auL := s'.syms w₁.g.H.updN) (afL := s'.syms w₁.g.H.finN) hs tf tfL
   exact ⟨⟨⟨hi, ⟨hi.ok, hi.ok.sp, rfl, rfl, Frame.refl _ _⟩⟩, rfl⟩, hP⟩
 
-theorem code_okP (hc : Coh vs) (v : Proof.Rsa.Arm.CrtImpl) {s : State} (hs : (dspecP vs).pre s) :
-    WP isa (decCodeP vs v) s fun t => abiPreserved s t ∧ (dspecP vs).post s t := by
+/-- The body's contract: the shared one, with the private operation's
+address in `r10`, and public. -/
+abbrev bodySpec (n : String) : Contract isa :=
+  Proof.Arm.Contract.reg n .r10 (Spec.RsaOaep.decryptPrecomputedMdTablesContract
+    ((abi.withFns [n]).withTables Spec.RsaOaep.decryptPrecomputedMdTablesSig
+      [("hash", tables vs), ("mgf1", tables vs)]) stackBytes)
+
+/-- The body's start holds its caller's `r10` in the push's slot. -/
+theorem entered_ka {s s' : State} {w w₁ : TVar} (hsp : 56 + frameBytes ≤ s.sp.toNat) :
+    KA (epwP (vs := vs) s s' w w₁) (s.gpr .r10) (entered frameBytes s) := by
+  simp only [KA, epP_lay]
+  exact entered_slot hsp
+
+theorem code_okP (hc : Coh vs) (v : Proof.Rsa.Arm.CrtImpl) {s : State}
+    (h' : (bodySpec (vs := vs) (Proof.Rsa.Arm.privNameP v)).pre s) :
+    WP isa (decCodeP vs v) s fun t => abiPreserved s t ∧ (bodySpec (vs := vs) (Proof.Rsa.Arm.privNameP v)).post s t := by
+  have hs : (dspecP vs).pre s := h'.1
   obtain ⟨⟨T₁, hT₁, hhL⟩, ⟨T, hT, hh⟩, -, hfitL, hfit⟩ := spec_tabP hs
   obtain ⟨w₁, hw₁, rfl⟩ := List.mem_map.mp hT₁
   obtain ⟨w, hw, rfl⟩ := List.mem_map.mp hT
@@ -573,7 +600,8 @@ theorem code_okP (hc : Coh vs) (v : Proof.Rsa.Arm.CrtImpl) {s : State} (hs : (ds
   obtain hsp' : 56 + frameBytes ≤ s.sp.toNat := Nat.le_trans (Nat.le_add_right _ _) hsp
   obtain hF : FrameOk frameBytes := by decide
   let P := epwP (vs := vs) s s w w₁
-  obtain hb := (body_vpP w₁.g P w.g (fun _ x => x) (fun _ x => x) (fne_of hw) hP v).wp _ _ st
+  obtain hb := (body_vpP w₁.g P w.g (fun _ x => x) (fun _ x => x) (fne_of hw) hP v
+    (s.syms (Proof.Rsa.Arm.privNameP v))).wp _ _ ⟨st, (entered_ka hsp').trans h'.2, rfl⟩
   refine WP.mono (wrap_ok hF (by rw [Nat.add_comm]; exact hsp') (W := P.lay.W)
     (Q := fun r m => Res w₁.g.G w.g.G P (entered frameBytes s) m r) (fun r hr => ?_)
     (WP.mono hb fun u hu => ⟨hu.1.1.2.frame, hu.1.2⟩)
@@ -583,7 +611,8 @@ theorem code_okP (hc : Coh vs) (v : Proof.Rsa.Arm.CrtImpl) {s : State} (hs : (ds
         released_apart (F := frameBytes) (A := 92) (C := 3488) (argv := P.lay.argv) (ro := P.lay.ro)
           (rw := P.lay.rw) hin.ok hsp' (R := R) (Or.inr hR)
       exact writtenDecrypt_frame hf (rel (R := P.OUT) (by simp)) (rel (R := P.ML) (by simp))
-        (by change P.OUT.len < 2 ^ 64; omega_using [fit]) hres)) fun t ⟨abi, res⟩ => ⟨abi, ?_⟩
+        (by change P.OUT.len < 2 ^ 64; omega_using [fit]) hres)) fun t ⟨abi, res⟩ =>
+      ⟨abi, (?_ : (dspecP vs).post s t)⟩
   · rw [pushRegion_eq (F := frameBytes) (A := 92) (C := 3488) (argv := P.lay.argv) (ro := P.lay.ro)
       (rw := P.lay.rw) hsp']
     exact hin.ok.push_apart r hr
@@ -618,8 +647,14 @@ theorem code_okP (hc : Coh vs) (v : Proof.Rsa.Arm.CrtImpl) {s : State} (hs : (ds
     exact res
 
 theorem code_ctP (hc : Coh vs) (v : Proof.Rsa.Arm.CrtImpl) :
-    ConstantTime isa (dspecP vs).pre (dspecP vs).pub (decCodeP vs v) := by
-  intro s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hp e₁ e₂
+    ConstantTime isa (bodySpec (vs := vs) (Proof.Rsa.Arm.privNameP v)).pre
+      (bodySpec (vs := vs) (Proof.Rsa.Arm.privNameP v)).pub (decCodeP vs v) := by
+  intro s₁ s₂ t₁ t₂ s₁' s₂' h₁' h₂' hp' e₁ e₂
+  have h₁ : (dspecP vs).pre s₁ := h₁'.1
+  have h₂ : (dspecP vs).pre s₂ := h₂'.1
+  have hp : (dspecP vs).pub s₁ s₂ := (Proof.Arm.SigWrap.pub_withFnsT hp'.1).1
+  have hs₁ : 56 + frameBytes ≤ s₁.sp.toNat := Nat.le_trans (Nat.le_add_right _ _) (spec_spP h₁)
+  have hs₂ : 56 + frameBytes ≤ s₂.sp.toNat := Nat.le_trans (Nat.le_add_right _ _) (spec_spP h₂)
   obtain ⟨⟨T₁, hT₁, hhL₁⟩, ⟨T, hT, hh₁⟩, -, -, -⟩ := spec_tabP h₁
   obtain ⟨w₁, hw₁, rfl⟩ := List.mem_map.mp hT₁
   obtain ⟨w, hw, rfl⟩ := List.mem_map.mp hT
@@ -650,17 +685,13 @@ theorem code_ctP (hc : Coh vs) (v : Proof.Rsa.Arm.CrtImpl) :
     (fun a b hh => by rw [hh.1]; exact Nat.le_trans (Nat.le_add_right _ _) (spec_spP h₁)) ?_
     s₁ s₂ t₁ t₂ s₁' s₂' ⟨rfl, rfl⟩ e₁ e₂).1
   obtain ⟨st₁, hP⟩ := entered_stateP hc h₁ hw hw₁ hh₁ hhL₁ (s' := s₁) (fun _ _ => rfl)
-  refine (body_vpP w₁.g (epwP (vs := vs) s₁ s₁ w w₁) w.g (fun _ x => x) (fun _ x => x) (fne_of hw) hP v).ct.mono ?_
-    fun _ _ _ => trivial
+  refine (body_vpP w₁.g (epwP (vs := vs) s₁ s₁ w w₁) w.g (fun _ x => x) (fun _ x => x) (fne_of hw) hP v
+    (s₁.syms (Proof.Rsa.Arm.privNameP v))).ct.mono ?_ fun _ _ _ => trivial
   rintro a b ⟨x, y, ⟨hx, hy⟩, ha, hb⟩
   rw [ha, hb, hx, hy]
-  exact ⟨_, _, st₁, by rw [hep]; exact (entered_stateP hc h₂ hw hw₁ hh₂ hhL₂ (s' := s₁) hsy').1⟩
-
-/-- `vg_rsa_oaep_decrypt_precomputed`, calling
-`vg_rsa_private_checked_precomputed` over `v`, with both hash functions any
-of the tables of `vs`, meets its contract (satisfiable, `DecSat.lean`). -/
-theorem dec_verifiedP (hc : Coh vs) (hsat : ∃ s, (dspecP vs).pre s) (v : Proof.Rsa.Arm.CrtImpl) :
-    Verified target (decCodeP vs v) (dspecP vs) :=
-  ⟨fun _ hs => let ⟨t, s', he, hq⟩ := code_okP hc v hs; ⟨t, s', he, hq.1, hq.2⟩, code_ctP hc v, hsat⟩
+  exact ⟨_, _, ⟨st₁, (entered_ka hs₁).trans h₁'.2, rfl⟩, by
+    rw [hep]
+    exact ⟨(entered_stateP hc h₂ hw hw₁ hh₂ hhL₂ (s' := s₁) hsy').1,
+      (entered_ka hs₂).trans (h₂'.2.trans hp'.2.symm), hp'.2.symm⟩⟩
 
 end VG.Proof.RsaOaep.Arm.Dec

@@ -305,36 +305,6 @@ theorem satP_key (vs : List TVar) (w : TVar) :
     show (bif _ then _ else _) = _
     rw [h2, Bool.cond_false, ha, Bool.cond_true]
 
-theorem dec_satP {vs : List TVar} {w : TVar} (hw : w ∈ vs) (hl : (names vs).length < 2 ^ 24) :
-    ∃ s, (specP (tables vs)).pre s := by
-  refine ⟨withTable satStateP vs w, ?_⟩
-  obtain hA : ∀ j < 23, (stackArgAddr satStateP j).toNat + 4 ≤ 0x300000 := by decide
-  obtain hb : ∀ j < 23, stackArg (withTable satStateP vs w) j = BitVec.ofNat 32 (satArgsP.getD j 0) :=
-    fun j hj => (withTable_below _ _ _ (hA j hj)).trans (satP_args j hj)
-  obtain e : stackArgAddr (withTable satStateP vs w) 0 = 0x8000 := show stackArgAddr satStateP 0 = _ by decide
-  sig_pre [Spec.RsaOaep.decryptPrecomputedMdTablesContract, Spec.RsaOaep.decryptPrecomputedMdTablesSig,
-    Spec.RsaOaep.decryptSig, Spec.MdHashTable.param, Spec.MdHashTable.wordCount, Spec.MdHashTable.fns,
-    Abi.withTables, Sig.wordIndex, abi, argRegs, reduceClassify, Loc.val]
-  simp only [hb 0 (by decide), hb 1 (by decide), hb 2 (by decide), hb 3 (by decide), hb 4 (by decide),
-    hb 5 (by decide), hb 6 (by decide), hb 7 (by decide), hb 8 (by decide), hb 9 (by decide), hb 10 (by decide),
-    hb 11 (by decide), hb 12 (by decide), hb 13 (by decide), hb 14 (by decide), hb 15 (by decide),
-    hb 16 (by decide), hb 17 (by decide), hb 18 (by decide), hb 19 (by decide), hb 20 (by decide),
-    hb 21 (by decide), hb 22 (by decide), e, satArgsP]
-  simp only [String.reduceEq, ↓reduceIte, Option.map_some, Nat.reduceAdd, List.getD_cons_succ,
-    List.getD_cons_zero, Option.some.injEq, exists_eq_left']
-  sig_pre [Spec.RsaOaep.decryptPrecomputedMdTablesContract, Spec.RsaOaep.decryptPrecomputedMdTablesSig,
-    Spec.RsaOaep.decryptSig, Spec.MdHashTable.param, Spec.MdHashTable.wordCount, Spec.MdHashTable.fns,
-    Abi.withTables, Sig.wordIndex, abi, argRegs, reduceClassify, Loc.val]
-  sig_and_intros
-  all_goals first
-    | (show Spec.Rsa.privatePrecompute _ _ _ = _; exact satP_key vs w)
-    | exact ⟨tableOf w, List.mem_map_of_mem hw, held_twL _ _ _ rfl⟩
-    | rfl
-    | decide
-    | exact Region.disjoint_of_sep (by decide)
-    | (rw [List.append_eq, List.append_eq, List.append_nil]; exact symsOf32_distinct2 hl)
-    | (simp only [Spec.Rsa.lenValid]; decide)
-
 end VG.Proof.RsaOaep.Arm.Dec
 
 end
@@ -668,8 +638,8 @@ end
 What the registrations check of the hash functions whose tables a function
 takes (`OK`), and the instances' proofs against the contracts the
 registrations state, with both hash functions any of the tables: decryption
-(`dec_ok`), decryption with the key's precomputed values (`decP_ok`) and
-encryption (`enc_ok`).
+(`dec_ok`) and encryption (`enc_ok`); decryption with the key's precomputed
+values is a wrapper, whose theorem is in `Fn.lean`.
 -/
 
 @[expose] public section
@@ -694,12 +664,6 @@ operation over `c`. -/
 theorem dec_ok (vs : List TVar) (hok : OK vs) (c : Proof.Rsa.Arm.CrtImpl) :
     Verified target (Dec.decCode vs c) (Dec.dspec vs) :=
   Dec.dec_verified hok.1 (let ⟨_, hw⟩ := hok.mem; Dec.dec_sat hw hok.2.1) c
-
-/-- `vg_rsa_oaep_decrypt_precomputed`, with the tables of `vs` and
-`vg_rsa_private_checked_precomputed` over `c`. -/
-theorem decP_ok (vs : List TVar) (hok : OK vs) (c : Proof.Rsa.Arm.CrtImpl) :
-    Verified target (Dec.decCodeP vs c) (Dec.dspecP vs) :=
-  Dec.dec_verifiedP hok.1 (let ⟨_, hw⟩ := hok.mem; Dec.dec_satP hw hok.2.1) c
 
 /-- `vg_rsa_oaep_encrypt_precomputed`, with the tables of `vs`, calling `c`. -/
 theorem enc_ok (vs : List TVar) (hok : OK vs) (c : RsaPkcs1Sig.Arm.PdImpl) :
