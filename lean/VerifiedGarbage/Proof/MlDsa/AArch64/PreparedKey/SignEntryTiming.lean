@@ -324,12 +324,12 @@ theorem rows_bytes {S : Nat} {p : Params} {σ : State} {h : List (Vector Bool Sp
   rw [show p.k * w1Len p = w1Len p * p.k from Nat.mul_comm _ _, Proof.MlDsa.KeyGen.bytesAt_pieces]
   exact flatMap_congr' fun r hr => hs.rows r (List.mem_range.mp hr)
 
-theorem hash_vpiece {S : Nat} (h16 : 16 ≤ S) (hSl : S < 2 ^ 64) {p : Params} (hF : VFacts p) :
+theorem hash_vpiece {S : Nat} (h48 : 48 ≤ S) (hSl : S < 2 ^ 64) {p : Params} (hF : VFacts p) :
     VPiece p S (SCx p S p.ℓ true p.k) (SCH p S) ((shake256With keccak.callee) (hIns p) [⟨.x26, oCT, p.ctildeLen⟩]) := by
   refine ⟨fun σ s hp ⟨h, A', c0, q, hs⟩ => ?_, vrel_of (Q := VTwo p S) (hash_taint hF.mem fun x y h => h.bases)
     fun _ _ _ _ p₁ p₂ pub ⟨_, _, _, _, h₁⟩ ⟨_, _, _, _, h₂⟩ => vc_two hF p₁ p₂ pub h₁.vc h₂.vc⟩
   obtain L := hs.vc.lay hF hp
-  refine WP.mono_syms (shake_ok h16 hSl L (by simp) (hash_chk hF)) fun s' ⟨hP', x', ho⟩ hy => ⟨h, A', c0, q, ?_, ?_⟩
+  refine WP.mono_syms (shake_ok h48 hSl L (by simp) (hash_chk hF)) fun s' ⟨hP', x', ho⟩ hy => ⟨h, A', c0, q, ?_, ?_⟩
   · exact hs.keep hF hp hP' (by scchks hF (Nat.le_refl _)) hy (by
       intro w hw
       simp only [List.mem_cons,List.not_mem_nil,or_false] at hw
@@ -387,11 +387,11 @@ theorem cmp_vpiece {S : Nat} {p : Params} (hF : VFacts p) :
 
 
 /-- Final hashing and comparison use no transformed z/c representation. -/
-theorem finish_vpiece {S : Nat} (h16 : 16≤S) (hS : S<2^64) {p : Params} (hF : VFacts p) :
+theorem finish_vpiece {S : Nat} (h48 : 48 ≤ S) (hS : S<2^64) {p : Params} (hF : VFacts p) :
     VPiece p S (SCx p S p.ℓ true p.k) (VFin p)
       (.seq (shake256With keccak.callee (hIns p) [⟨.x26,oCT,p.ctildeLen⟩])
         (cmpAnd (sc oCT) (.x27,0) p.ctildeLen)) :=
-  (hash_vpiece h16 hS hF).seq (cmp_vpiece hF)
+  (hash_vpiece h48 hS hF).seq (cmp_vpiece hF)
 
 end VG.Proof.MlDsa.AArch64.Verify.Optimized
 
@@ -411,12 +411,12 @@ open VG.Spec.MlDsa (Params)
 
 /-- The final phase preserves public table addresses even though its semantic
 postcondition no longer needs table contents. -/
-theorem finish_rootPair {S : Nat} (h16 : 16≤S) (hS : S<2^64) {p : Params} (hF : VFacts p) :
+theorem finish_rootPair {S : Nat} (h48 : 48 ≤ S) (hS : S<2^64) {p : Params} (hF : VFacts p) :
     RelCT isa (RootPair p S (SCx p S p.ℓ true p.k))
       (.seq (shake256With keccak.callee (hIns p) [⟨.x26,oCT,p.ctildeLen⟩])
         (cmpAnd (sc oCT) (.x27,0) p.ctildeLen))
       (RootPair p S (VFin p)) := by
-  obtain h := finish_vpiece (keccak:=keccak) h16 hS hF
+  obtain h := finish_vpiece (keccak:=keccak) h48 hS hF
   exact rootPair_progress h.ok (RelCT.mono h.tr (fun _ _ h=>h.1) (fun _ _ _=>trivial))
 
 end VG.Proof.MlDsa.AArch64.Verify.Optimized
@@ -1927,7 +1927,7 @@ def CachedIM (p : Params) (S : Nat) (σ s : State) : Prop :=
 def CachedInitRel (p : Params) (S : Nat) (E : State → State → Prop) (x y : State) : Prop :=
   RootRS p S E (CachedIM p S) x y ∧ SameIn [.x21, .x22] x y
 
-theorem cachedTables_tr {S : Nat} {p : Params} (hp : Ok3 p) (h16 : 16 ≤ S) {E : State → State → Prop} :
+theorem cachedTables_tr {S : Nat} {p : Params} (hp : Ok3 p) (h48 : 48 ≤ S) {E : State → State → Prop} :
     RelCT isa (CachedInitRel p S E) (secretTables p) fun x y =>
       RootRS p S E (CachedID p S) x y ∧ SameIn [.x21, .x22] x y := by
   intro x y tx ty x' y' h ex ey
@@ -1935,8 +1935,8 @@ theorem cachedTables_tr {S : Nat} {p : Params} (hp : Ok3 p) (h16 : 16 ≤ S) {E 
     ⟨h.1.1.mono (fun _ _ h => h) (fun _ _ h => ⟨h.1, h.2.1, by intro j hj; omega, by intro j hj; omega,
       by intro j hj; omega⟩), h.1.2⟩ ex ey
   obtain ⟨σ, τ, hs, ht', hpub, he, hx, hy⟩ := h.1.1
-  obtain ⟨_, u, eu, hu⟩ := cachedTables_ok hp h16 hx.1 hx.2.1 hx.2.2
-  obtain ⟨_, v, ev, hv⟩ := cachedTables_ok hp h16 hy.1 hy.2.1 hy.2.2
+  obtain ⟨_, u, eu, hu⟩ := cachedTables_ok hp h48 hx.1 hx.2.1 hx.2.2
+  obtain ⟨_, v, ev, hv⟩ := cachedTables_ok hp h48 hy.1 hy.2.1 hy.2.2
   obtain ⟨_, rfl⟩ := Exec.det ex eu
   obtain ⟨_, rfl⟩ := Exec.det ey ev
   refine ⟨ht.1, ⟨⟨σ, τ, hs, ht', hpub, he, hu, hv⟩, ht.2.2⟩, fun r hr => ?_, (lrel_of hpub hu.1.im.st hv.1.im.st).sp⟩
@@ -1945,12 +1945,12 @@ theorem cachedTables_tr {S : Nat} {p : Params} (hp : Ok3 p) (h16 : 16 ≤ S) {E 
   exact h.2.1 r hr
 
 theorem initialization_tr {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params}
-    (hp : Ok3 p) (h16 : 16 ≤ S) {E : State → State → Prop} :
+    (hp : Ok3 p) (h48 : 48 ≤ S) {E : State → State → Prop} :
     RelCT isa (CachedInitRel p S E)
       (Impl.MlDsa.AArch64.PreparedKey.Sign.initialization keccak.callee P p)
       (RootRS p S E (PositiveIK p S)) := by
   unfold Impl.MlDsa.AArch64.PreparedKey.Sign.initialization
-  refine RelCT.seq (cachedTables_tr hp h16) (RelCT.seq (R := RootRS p S E (PositiveID p S · p.ℓ p.k p.k))
+  refine RelCT.seq (cachedTables_tr hp h48) (RelCT.seq (R := RootRS p S E (PositiveID p S · p.ℓ p.k p.k))
     (RelCT.ite ?_ ?_ ?_) (positiveSeed_tr hP hp))
   · intro x y h
     change some (x.gpr .x22 != 0) = some (y.gpr .x22 != 0)

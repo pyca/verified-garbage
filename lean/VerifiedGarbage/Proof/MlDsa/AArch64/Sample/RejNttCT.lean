@@ -60,16 +60,16 @@ open VG.Spec.MlDsa (Zq q G)
 open VG.Proof.MlDsa (PolyIs coeffAt)
 open VG.Spec.Sha3 (bytesAt shakeSuffix)
 
-/-- `vg_mldsa_rej_ntt_poly(seed = x0, a = x1, scratch = x2) -> w0`, with 16
+/-- `vg_mldsa_rej_ntt_poly(seed = x0, a = x1, scratch = x2) -> w0`, with 48
 bytes of stack below `sp`: the contract the proof is written against. -/
 def rnK : Contract isa where
   pre s :=
     let seed : Region := ⟨s.gpr .x0, 34⟩
     let a : Region := ⟨s.gpr .x1, 1024⟩
     let scratch : Region := ⟨s.gpr .x2, 2048⟩
-    let stack : Region := ⟨s.sp - 16, 16⟩
+    let stack : Region := ⟨s.sp - 48, 48⟩
     s.rd = [seed] ∧ s.wr = [a, scratch] ∧ seed.Disjoint a ∧ seed.Disjoint scratch ∧
-    a.Disjoint scratch ∧ 16 ≤ s.sp.toNat ∧ stack.Disjoint seed ∧ stack.Disjoint a ∧
+    a.Disjoint scratch ∧ 48 ≤ s.sp.toNat ∧ stack.Disjoint seed ∧ stack.Disjoint a ∧
     stack.Disjoint scratch
   post s s' :=
     (s'.gpr .x0).setWidth 32 =
@@ -284,7 +284,7 @@ def rnSat : State where
   wr := [⟨0x2000, 1024⟩, ⟨0x3000, 2048⟩]
 
 theorem rejNTT_verifiedWith (v : Proof.Sha3.AArch64.Permutation) :
-    Verified AArch64.target (Impl.MlDsa.AArch64.Sample.rejNTTWith v.callee) (Proof.MlDsa.rejNTTContract AArch64.abi 16) :=
+    Verified AArch64.target (Impl.MlDsa.AArch64.Sample.rejNTTWith v.callee) (Proof.MlDsa.rejNTTContract AArch64.abi 48) :=
   Verified.of_correct (RejNtt.correctWith v) (RejNtt.ctWith v)
     { pre := by sig_implies_pre [Proof.MlDsa.rejNTTContract, Proof.MlDsa.rejNTTSig, rnK, AArch64.abi,
         AArch64.argRegs]

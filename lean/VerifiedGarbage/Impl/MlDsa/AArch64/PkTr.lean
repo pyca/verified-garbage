@@ -58,6 +58,6 @@ def pkTrOwn : Impl.Scrub.AArch64.Clear :=
 
 /-- `vg_mldsa*_pk_tr` for the parameter set `p`, with the permutation `c`. -/
 def pkTr (c : Impl.Sha3.AArch64.Callee) (p : Params) : Prog AArch64.isa :=
-  Impl.Scrub.AArch64.scrubAllC 16 0 (pkTrOwn.union c.clear) (PkTr.pkTrWith c p)
+  Impl.Scrub.AArch64.scrubAllC 48 0 (pkTrOwn.union c.clear) (PkTr.pkTrWith c p)
 
 end VG.Impl.MlDsa.AArch64.Fn

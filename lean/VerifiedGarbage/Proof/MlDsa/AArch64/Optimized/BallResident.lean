@@ -260,7 +260,7 @@ open VG.Spec.MlDsa (H)
 open VG.Spec.Sha3 (bytesAt)
 
 theorem sampleInBall_verifiedWith (v : Proof.Sha3.AArch64.Permutation) : Verified AArch64.target (Impl.MlDsa.AArch64.Optimized.Ball.codeWith v.callee)
-    (Proof.MlDsa.sampleInBallContract AArch64.abi 16) :=
+    (Proof.MlDsa.sampleInBallContract AArch64.abi 48) :=
   Verified.of_correct (correctWith v) (ctWith v)
     { pre := by sig_implies_pre [Proof.MlDsa.sampleInBallContract, Proof.MlDsa.sampleInBallSig, sbK,
         AArch64.abi, AArch64.argRegs]
@@ -292,9 +292,9 @@ theorem sampleInBall_verifiedWith (v : Proof.Sha3.AArch64.Permutation) : Verifie
 
 open VG.Impl.MlDsa.AArch64.Optimized.Ball
 
-theorem codeWith_depth (v : Proof.Sha3.AArch64.Permutation) : (codeWith v.callee).aarch64Depth=1 := by
+theorem codeWith_depth (v : Proof.Sha3.AArch64.Permutation) : (codeWith v.callee).aarch64Depth≤3 := by
   simp only [codeWith,zeroWide,first,second,next,loop,earlyBody,Impl.MlDsa.AArch64.Sample.bTry,
-    Code.aarch64Depth,sponge_depth v,v.squeeze_depth,Nat.max_self,Nat.max_zero,Nat.zero_max]
+    Code.aarch64Depth,Nat.max_le,sponge_depth v,v.squeeze_depth,Nat.zero_le,and_self]
 
 theorem codeWith_noDit (v : Proof.Sha3.AArch64.Permutation) :
     (codeWith v.callee).all (fun i => !i.touchesDit) = true := by

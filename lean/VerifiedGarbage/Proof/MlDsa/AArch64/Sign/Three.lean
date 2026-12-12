@@ -392,7 +392,7 @@ theorem hashPermute_ok {S : Nat} {p : Params} (hp : Ok3 p) {σ s : State} {t : N
   · rw [← h.msg,VG.Proof.MlKem.bytesAt_take _ _ hl]
   · rw [← h.msg,VG.Proof.MlKem.bytesAt_drop _ _ hl,hd,pa_sc_add]; rfl
 
-theorem rest_ok {S : Nat} (h16 : 16≤S) {p : Params} (hp : Ok3 p) {σ s : State} {t : Nat} (h : Absorbed p S σ t s) :
+theorem rest_ok {S : Nat} (h48 : 48 ≤ S) {p : Params} (hp : Ok3 p) {σ s : State} {t : Nat} (h : Absorbed p S σ t s) :
     WP isa (rest keccak.callee p) s fun u => PositiveIC p S σ t u ∧ Raw p (rppOf p σ) (p.ℓ*t+p.ℓ) 2 u := by
   have hc := threeHashChk_ok hp
   simp only [threeHashChk,Bool.and_eq_true,and_assoc] at hc
@@ -405,7 +405,7 @@ theorem rest_ok {S : Nat} (h16 : 16≤S) {p : Params} (hp : Ok3 p) {σ s : State
       have : 152≤p.k*w1Len p-616 := by rcases hp with rfl|rfl|rfl <;> decide
       omega_using [e, this]
     rw [List.length_take,Nat.min_eq_left hl]
-  refine WP.mono_syms (shakeFrom_ok h16 L.s64 L (by decide) (by decide) (by simp) c8 h.state hm)
+  refine WP.mono_syms (shakeFrom_ok h48 L.s64 L (by decide) (by decide) (by simp) c8 h.state hm)
     fun u ⟨hu,_,hb⟩ hy => ⟨⟨h.c.step hu hy c9 (List.all_eq_true.mp c10),?_⟩,h.raw.keep L hu c11⟩
   rw [hu.pa (by simp [keptRegs]),hb]
   simp only [List.map_cons,List.map_nil,List.flatten_cons,List.flatten_nil,List.append_nil]
@@ -413,12 +413,12 @@ theorem rest_ok {S : Nat} (h16 : 16≤S) {p : Params} (hp : Ok3 p) {σ s : State
   rw [h.rest,List.take_append_drop]
   simp only [CTv,ctF,w1Encode,List.flatMap_map]
 
-theorem hash_ok {S : Nat} (h16 : 16≤S) {p : Params} (hp : Ok3 p) {σ s : State} {t : Nat} (h : PositiveICh p S σ t p.k s) :
+theorem hash_ok {S : Nat} (h48 : 48 ≤ S) {p : Params} (hp : Ok3 p) {σ s : State} {t : Nat} (h : PositiveICh p S σ t p.k s) :
     WP isa (Three.hash keccak.callee p) s fun u => PositiveIC p S σ t u ∧ Raw p (rppOf p σ) (p.ℓ*t+p.ℓ) 2 u := by
   unfold Three.hash
   refine WP.seq (WP.mono (muCopy_ok hp h) fun a ⟨ha,ma⟩ => ?_)
   exact WP.seq (WP.mono (hashSeeds_ok hp ha ma) fun b hb =>
-    WP.seq (WP.mono (hashPermute_ok hp hb) fun c hc => rest_ok h16 hp hc))
+    WP.seq (WP.mono (hashPermute_ok hp hb) fun c hc => rest_ok h48 hp hc))
 
 /-- The first masks of an attempt, which the one before leaves: their bytes. -/
 def carry {p : Params} (hp : Ok3 p) : Cached.Carry p where
@@ -437,7 +437,7 @@ theorem commit_ok {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hp : Ok
   refine WP.seq (WP.mono (masks_ok hP hp h held) fun a ha => ?_)
   refine WP.seq (WP.mono (positiveRows_ok hp ha) fun b hb => ?_)
   refine WP.seq (WP.mono (positivePackRows_ok hP hp hb) fun c hc => ?_)
-  refine WP.mono (hash_ok hP.s16 hp hc) fun u ⟨hu,hr⟩ => ⟨hu,fun j hj => ?_⟩
+  refine WP.mono (hash_ok hP.s48 hp hc) fun u ⟨hu,hr⟩ => ⟨hu,fun j hj => ?_⟩
   rw [Nat.mul_succ]
   exact hr j (by omega_using [hj, hn])
 
@@ -542,7 +542,7 @@ theorem masks_tr {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hp : Ok3
     rw [Nat.zero_add,hl] at this
     exact this
 
-theorem hash_tr {S : Nat} (h16 : 16≤S) {p : Params} (hp : Ok3 p) {E : State → State → Prop} {t : Nat} :
+theorem hash_tr {S : Nat} (h48 : 48 ≤ S) {p : Params} (hp : Ok3 p) {E : State → State → Prop} {t : Nat} :
     RelCT isa (RootRS p S E (PositiveICh p S · t p.k)) (Three.hash keccak.callee p) (RootRS p S E (PositiveIC p S · t)) := by
   have hl : p.ℓ≤7 := by rcases hp with rfl|rfl|rfl <;> decide
   unfold Three.hash
@@ -550,14 +550,14 @@ theorem hash_tr {S : Nat} (h16 : 16≤S) {p : Params} (hp : Ok3 p) {E : State �
   refine RelCT.seq (lift_tr (fun _ _ h => h.1.masks.l.st) (fun _ _ h => hashSeeds_ok hp h.1 h.2) (seeds_tr (by omega_using [hl]))) ?_
   refine RelCT.seq (lift_tr (fun _ _ h => h.c.masks.l.st) (fun _ _ h => hashPermute_ok hp h) (permute_tr hp)) ?_
   obtain ⟨_,hh⟩ := rest_taint keccak.callee keccak.callerSums p hp
-  exact lift_tr (fun _ _ h => h.c.masks.l.st) (fun _ _ h => WP.mono (rest_ok h16 hp h) fun _ h => h.1)
+  exact lift_tr (fun _ _ h => h.c.masks.l.st) (fun _ _ h => WP.mono (rest_ok h48 hp h) fun _ h => h.1)
     (vector_lrel_tr (fun _ _ h => h) hh)
 
 theorem commit_tr {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hp : Ok3 p) {E : State → State → Prop} {t : Nat} :
     RelCT isa (RootRS p S E fun σ s => PositiveIL p S σ t s ∧ (carry hp).held σ t s) (commit keccak.callee P p)
       (RootRS p S E (PositiveIC p S · t)) := by
   unfold commit
-  exact RelCT.seq (masks_tr hP hp) (RelCT.seq (positiveRows_tr hp) (RelCT.seq (positivePackRows_tr hP hp) (hash_tr hP.s16 hp)))
+  exact RelCT.seq (masks_tr hP hp) (RelCT.seq (positiveRows_tr hp) (RelCT.seq (positivePackRows_tr hP hp) (hash_tr hP.s48 hp)))
 
 end VG.Proof.MlDsa.AArch64.Sign.Three
 
@@ -595,7 +595,7 @@ theorem entry_dle (p : Params) (r : Nat) : DLe 1 (.seq (seeds r) (permute p)) :=
   have h := DLe.of_fd (MaskThree.callee 16 true).fd (MaskThree.callee 16 true).nd
   exact DLe.seq (by unfold seeds maskSeedAt; dle_tac) (by unfold permute; dle_tac)
 
-theorem entry_depth {S : Nat} (h : 16≤S) (p : Params) : 16*(Code.seq (seeds 0) (permute p)).aarch64Depth≤S := by
+theorem entry_depth {S : Nat} (h : 48≤S) (p : Params) : 16*(Code.seq (seeds 0) (permute p)).aarch64Depth≤S := by
   have := (entry_dle p 0).le
   omega_using [this, h]
 
@@ -605,18 +605,18 @@ theorem signLoop_ok {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hp : 
       fun u => PositiveXS p S σ u ∧ PairedRoots S u := by
   unfold Three.signLoop
   refine WP.seq (WP.mono (WP.pairedRoots (positiveLoopInit_ok (lChk_ok hp) h) roots (Nat.zero_le _) hP.s64) fun a ⟨ha,ra⟩ => ?_)
-  refine WP.seq (WP.mono (WP.pairedRoots (WP.seq (WP.mono (first_ok hp ha) fun _ h => held_ok hp h)) ra (entry_depth hP.s16 p) hP.s64)
+  refine WP.seq (WP.mono (WP.pairedRoots (WP.seq (WP.mono (first_ok hp ha) fun _ h => held_ok hp h)) ra (entry_depth hP.s48 p) hP.s64)
     fun b ⟨hb,rb⟩ => ?_)
   exact Cached.loop_ok hP hp (commit_correct hP hp hd) hb.1 rb hb.2
 
-theorem signLoop_tr {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hp : Ok3 p) (h16 : 16≤S)
+theorem signLoop_tr {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hp : Ok3 p) (h48 : 48 ≤ S)
     (hcommit : 16*(commit keccak.callee P p).aarch64Depth≤S) (hball : 16*(ballAt P (cLen p) p.τ cP).aarch64Depth≤S) :
     RelCT isa (PairedRS p S (LeakEq p 0) (PositiveIK p S))
       (Three.signLoop keccak.callee P p (Impl.MlDsa.AArch64.Sign.Optimized.pairedChecks p)) (PositiveOX p S) := by
   unfold Three.signLoop
   refine RelCT.seq (Cached.loopInit_tr hP hp) (RelCT.seq ?_
-    (Cached.loop_tr hP hp h16 hcommit hball (commit_correct hP hp hcommit) fun t => commit_tr hP hp))
-  refine liftPairedR (fun _ _ _ h roots => WP.pairedRoots (WP.seq (WP.mono (first_ok hp h) fun _ h => held_ok hp h)) roots (entry_depth hP.s16 p) hP.s64) ?_
+    (Cached.loop_tr hP hp h48 hcommit hball (commit_correct hP hp hcommit) fun t => commit_tr hP hp))
+  refine liftPairedR (fun _ _ _ h roots => WP.pairedRoots (WP.seq (WP.mono (first_ok hp h) fun _ h => held_ok hp h)) roots (entry_depth hP.s48 p) hP.s64) ?_
   refine RelCT.mono (RelCT.seq (lift_tr (fun _ _ h => h.st) (fun _ _ h => first_ok hp h) (seeds_tr (by decide)))
     (lift_tr (J := fun _ _ => True) (fun _ _ h => h.1.st) (fun _ _ h => WP.mono (held_ok hp h) fun _ _ => trivial) (permute_tr hp)))
     (fun _ _ h => h.root) (fun _ _ _ => trivial)

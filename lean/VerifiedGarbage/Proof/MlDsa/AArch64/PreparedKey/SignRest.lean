@@ -115,23 +115,23 @@ variable {keccak : VG.Proof.Sha3.AArch64.Permutation}
 def CachedID (p : Params) (S : Nat) (σ s : State) : Prop :=
   PositiveID p S σ p.ℓ p.k 0 s ∧ (s.gpr .x22 ≠ 0 → SecretCache p S σ s)
 
-theorem cachedTables_ok {S : Nat} {p : Params} (hp : Ok3 p) (h16 : 16 ≤ S) {σ s : State} (h : IM p S σ s)
+theorem cachedTables_ok {S : Nat} {p : Params} (hp : Ok3 p) (h48 : 48 ≤ S) {σ s : State} (h : IM p S σ s)
     (roots : StaticRoots S s) (hcache : s.gpr .x22 ≠ 0 → SecretCache p S σ s) :
     WP isa (secretTables p) s (CachedID p S σ) := by
   have hd := (Message.secretTables_dle hp).le
   exact WP.optionalCache (secretTables_ok (dChk_ok hp)
     ⟨h, roots, by intro j hj; omega, by intro j hj; omega, by intro j hj; omega⟩) hcache
-    (by omega_using [hd, h16]) h.st.lay.s64
+    (by omega_using [hd, h48]) h.st.lay.s64
     (fun t ht => (ht.im.st.top.cs .x21 (by decide)).trans (h.st.top.cs .x21 (by decide)).symm)
     (fun t ht => (ht.im.st.top.cs .x22 (by decide)).trans (h.st.top.cs .x22 (by decide)).symm)
 
 theorem initialization_ok {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params}
-    (hp : Ok3 p) (h16 : 16 ≤ S) {σ s : State} (h : IM p S σ s) (roots : StaticRoots S s)
+    (hp : Ok3 p) (h48 : 48 ≤ S) {σ s : State} (h : IM p S σ s) (roots : StaticRoots S s)
     (hcache : s.gpr .x22 ≠ 0 → SecretCache p S σ s) :
     WP isa (Impl.MlDsa.AArch64.PreparedKey.Sign.initialization keccak.callee P p) s
       (PositiveIK p S σ) := by
   unfold Impl.MlDsa.AArch64.PreparedKey.Sign.initialization
-  refine WP.seq (WP.mono (cachedTables_ok hp h16 h roots hcache) fun a ha => ?_)
+  refine WP.seq (WP.mono (cachedTables_ok hp h48 h roots hcache) fun a ha => ?_)
   refine WP.seq (WP.mono ?_ fun t ht => positiveSeed_ok hP hp ht)
   exact WP.ite (M := isa) (a.gpr .x22 != 0) rfl
     (fun hne => restoreT0_ok (dChk_ok hp) ha.1 (ha.2 (bne_iff_ne.mp hne)))

@@ -70,7 +70,7 @@ variable {keccak : VG.Proof.Sha3.AArch64.Permutation}
 open VG VG.AArch64 VG.Impl.MlDsa.AArch64.KeyGen
 
 theorem prims_okWith : PrimsOk (primsWith keccak.callee) 16 where
-  s16 := Nat.le_refl _
+  s48 := Nat.le_refl _
   sl := by decide
   ntt := by
     have h := Arith.Neon.ntt_verified

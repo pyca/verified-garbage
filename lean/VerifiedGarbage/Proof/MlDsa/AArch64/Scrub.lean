@@ -389,15 +389,16 @@ private theorem pkTr_own (p : Params) :
   kernel_rfl
 
 theorem pkTr_side (v : Proof.Sha3.AArch64.Permutation) (p : Params) :
-    scrubSide (Impl.MlDsa.AArch64.PkTr.pkTrWith v.callee p) 16 0
+    scrubSide (Impl.MlDsa.AArch64.PkTr.pkTrWith v.callee p) 48 0
       (Impl.MlDsa.AArch64.Fn.pkTrOwn.union v.callee.clear) [] = true := by
   refine scrubSide_union (by decide) ?_ (by decide)
     (pkTr_all v.callee p (sideAll_union_left (pkTr_own p)) (absorbWith_side v (by decide))
       (padWith_side v (by decide)) (squeezeWith_side v (by decide))) (by decide)
   simp only [Impl.MlDsa.AArch64.PkTr.pkTrWith, Impl.MlDsa.AArch64.KeyGen.shake256With,
     Impl.MlKem.AArch64.hashWith, Impl.MlKem.AArch64.hashFromWith, Impl.MlKem.AArch64.absorbsWith, Impl.MlKem.AArch64.squeezesWith, Impl.Sha3.AArch64.callAs,
-    Code.aarch64Depth, v.absorb_depth, v.pad_depth, v.squeeze_depth]
-  decide
+    Code.aarch64Depth]
+  have := v.absorb_depth; have := v.pad_depth; have := v.squeeze_depth
+  omega
 
 end VG.Proof.MlDsa.AArch64.Scrub
 
@@ -450,25 +451,25 @@ theorem prepareSecret87 :
   prepareSecret (.inr (.inr rfl))
 
 theorem pkTr44 (v : Proof.Sha3.AArch64.Permutation) :
-    VerifiedScrubbed target (Impl.MlDsa.AArch64.Fn.pkTr v.callee mlDsa44) (pkTrContract mlDsa44 abi 16) 0 :=
+    VerifiedScrubbed target (Impl.MlDsa.AArch64.Fn.pkTr v.callee mlDsa44) (pkTrContract mlDsa44 abi 48) 0 :=
   verifiedScrubbedAllC (api := pkTr44Api)
     { code := Impl.MlDsa.AArch64.PkTr.pkTrWith v.callee mlDsa44,
       verified := Proof.MlDsa.AArch64.PkTr.pkTr_verified v _ (.inl rfl) }
-    _ (Scrub.pkTrOk _ 16) (Scrub.pkTr_side v _)
+    _ (Scrub.pkTrOk _ 48) (Scrub.pkTr_side v _)
 
 theorem pkTr65 (v : Proof.Sha3.AArch64.Permutation) :
-    VerifiedScrubbed target (Impl.MlDsa.AArch64.Fn.pkTr v.callee mlDsa65) (pkTrContract mlDsa65 abi 16) 0 :=
+    VerifiedScrubbed target (Impl.MlDsa.AArch64.Fn.pkTr v.callee mlDsa65) (pkTrContract mlDsa65 abi 48) 0 :=
   verifiedScrubbedAllC (api := pkTr65Api)
     { code := Impl.MlDsa.AArch64.PkTr.pkTrWith v.callee mlDsa65,
       verified := Proof.MlDsa.AArch64.PkTr.pkTr_verified v _ (.inr (.inl rfl)) }
-    _ (Scrub.pkTrOk _ 16) (Scrub.pkTr_side v _)
+    _ (Scrub.pkTrOk _ 48) (Scrub.pkTr_side v _)
 
 theorem pkTr87 (v : Proof.Sha3.AArch64.Permutation) :
-    VerifiedScrubbed target (Impl.MlDsa.AArch64.Fn.pkTr v.callee mlDsa87) (pkTrContract mlDsa87 abi 16) 0 :=
+    VerifiedScrubbed target (Impl.MlDsa.AArch64.Fn.pkTr v.callee mlDsa87) (pkTrContract mlDsa87 abi 48) 0 :=
   verifiedScrubbedAllC (api := pkTr87Api)
     { code := Impl.MlDsa.AArch64.PkTr.pkTrWith v.callee mlDsa87,
       verified := Proof.MlDsa.AArch64.PkTr.pkTr_verified v _ (.inr (.inr rfl)) }
-    _ (Scrub.pkTrOk _ 16) (Scrub.pkTr_side v _)
+    _ (Scrub.pkTrOk _ 48) (Scrub.pkTr_side v _)
 
 /-! ### Key generation, signing and verification, with any implementation of the permutation
 
