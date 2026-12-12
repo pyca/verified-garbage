@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.Weierstrass.X86_64.TComb
+public import VerifiedGarbage.Proof.Weierstrass.HambTop
 public import VerifiedGarbage.Proof.Weierstrass.Hamburg
 public import VerifiedGarbage.Impl.Weierstrass.X86_64.TCombGeneral
 import VerifiedGarbage.Proof.Weierstrass.X86_64.Loop
@@ -397,26 +398,6 @@ structure HEntryPost (K : TCombCfg) (C : Curve) (base : Addr) (size : Nat) (Q : 
   lt : ∀ x ∈ [K.E.x, K.E.y, K.E.z], wordsVal s'.mem base x K.M.n < C.p
   rep : Rep C (tmv C K.M.n base s' K.E.x) (tmv C K.M.n base s' K.E.y) (tmv C K.M.n base s' K.E.z) Q
   z : tmv C K.M.n base s' K.E.z = 1
-
-/-- A table's rows of `2^(t - 1)` entries `[hVal t s c m]P`: what the selection
-and the digit need of `HambOk` (not `P`'s order, nor `2 P = G`), so that a
-comb's rows may be over another point (a top comb's, `[2^q]P`). -/
-structure HRows (C : Curve) (P : Point C) (nc t s : Nat) (tbl : List (List (Nat × Nat))) : Prop where
-  len : tbl.length = nc
-  lenH : ∀ c < nc, (tbl.getD c []).length = 2 ^ (t - 1)
-  entry : ∀ c < nc, ∀ m < 2 ^ (t - 1), zmul (hVal t s c m) P = ptN C (combAt tbl c m)
-
-theorem hRows_of_hamb {C : Curve} {P : Point C} {nc t s : Nat} {tbl : List (List (Nat × Nat))}
-    (h : HambOk C P nc t s tbl) : HRows C P nc t s tbl := ⟨h.len, h.lenH, h.entry⟩
-
-theorem hDig_ptR {C : Curve} {P : Point C} {nc t s : Nat} {tbl : List (List (Nat × Nat))} (hT : HRows C P nc t s tbl)
-    (ht : 1 ≤ t) {c : Nat} (hc : c < nc) (B i : Nat) :
-    zmul (hDig B t s c i) P = if hTop B t s c i then ptN C (combAt tbl c (hIdx B t s c i))
-      else negPt (ptN C (combAt tbl c (hIdx B t s c i))) := by
-  rw [hDig_eq ht, ← hT.entry c hc _ (hIdx_lt B t s c i)]
-  cases hTop B t s c i
-  · simp only [Bool.false_eq_true, ↓reduceIte, Int.neg_one_mul]; exact zmul_neg P _
-  · simp only [↓reduceIte, Int.one_mul]
 
 /-- `HVals` with only the rows (`HRows`) of the tables. -/
 structure HValsR (K : TCombCfg) (C : Curve) (P : Point C) (nc st : Nat) (tbl : List (List (Nat × Nat))) : Prop where

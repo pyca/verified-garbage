@@ -2,6 +2,8 @@ module
 
 public import VerifiedGarbage.Proof.Weierstrass.HambShort
 public import VerifiedGarbage.Proof.Weierstrass.Booth
+public import VerifiedGarbage.Proof.Weierstrass.Hamburg
+public import VerifiedGarbage.Proof.Weierstrass.HambCheckS
 
 /-!
 # A signed comb of full combs and a narrower top comb
@@ -77,5 +79,69 @@ theorem Law.zmul_mul (hC : Law C) {P : Point C} (hP : onCurve C P = true) (a b :
   apply hf.inj (hC.onCurve_zmul (hC.onCurve_zmul hP b) a) (hC.onCurve_zmul hP _)
   rw [hC.group_zmul hf (hC.onCurve_zmul hP b), hC.group_zmul hf hP, hC.group_zmul hf hP,
     Lean.Grind.IntModule.mul_zsmul]
+
+/-- A table's rows of `2^(t - 1)` entries `[hVal t s c m]P`: what the selection
+and the digit need of `HambOk` (not `P`'s order, nor `2 P = G`), so that a
+comb's rows may be over another point (a top comb's, `[2^q]P`). -/
+structure HRows (C : Curve) (P : Point C) (nc t s : Nat) (tbl : List (List (Nat × Nat))) : Prop where
+  len : tbl.length = nc
+  lenH : ∀ c < nc, (tbl.getD c []).length = 2 ^ (t - 1)
+  entry : ∀ c < nc, ∀ m < 2 ^ (t - 1), zmul (hVal t s c m) P = ptN C (combAt tbl c m)
+
+theorem hRows_of_hamb {P : Point C} {nc t s : Nat} {tbl : List (List (Nat × Nat))}
+    (h : HambOk C P nc t s tbl) : HRows C P nc t s tbl := ⟨h.len, h.lenH, h.entry⟩
+
+theorem hDig_ptR {P : Point C} {nc t s : Nat} {tbl : List (List (Nat × Nat))} (hT : HRows C P nc t s tbl)
+    (ht : 1 ≤ t) {c : Nat} (hc : c < nc) (B i : Nat) :
+    zmul (hDig B t s c i) P = if hTop B t s c i then ptN C (combAt tbl c (hIdx B t s c i))
+      else negPt (ptN C (combAt tbl c (hIdx B t s c i))) := by
+  rw [hDig_eq ht, ← hT.entry c hc _ (hIdx_lt B t s c i)]
+  cases hTop B t s c i
+  · simp only [Bool.false_eq_true, ↓reduceIte, Int.neg_one_mul]; exact zmul_neg P _
+  · simp only [↓reduceIte, Int.one_mul]
+
+
+/-- The full rows of `GRows` for `tsTop`'s combs (`spec` row `c < nf` at `(c w, w)`): the
+uniform comb's tables (`HambOk`) of their `nf` rows. -/
+theorem hambOk_of_gRows {P : Point C} {spec : List (Nat × Nat)} {rows : List (List (Nat × Nat))}
+    (hR : GRows C P spec rows) {nf w : Nat} (hnf : nf < spec.length)
+    (hspec : ∀ c < nf, spec.getD c (0, 0) = (c * w, w)) :
+    HambOk C P nf w 2 (rows.take nf) := by
+  have hcomb : ∀ c < nf, ∀ m, combAt (rows.take nf) c m = combAt rows c m := fun c hc m => by
+    simp only [combAt, List.getD_eq_getElem?_getD, List.getElem?_take, hc, ↓reduceIte]
+  refine ⟨?_, fun c hc => ?_, fun c hc m hm => ?_, fun c hc m hm => ?_, hR.onP, hR.dbl, hR.ord⟩
+  · rw [List.length_take, hR.len, Nat.min_eq_left (Nat.le_of_lt hnf)]
+  · have := hR.lenR c (Nat.lt_trans hc hnf)
+    rw [hspec c hc] at this
+    simpa [List.getD_eq_getElem?_getD, List.getElem?_take, hc] using this
+  · have := hR.lt c (Nat.lt_trans hc hnf)
+    rw [hspec c hc] at this
+    rw [hcomb c hc]; exact this m hm
+  · have := hR.entry c (Nat.lt_trans hc hnf)
+    rw [hspec c hc] at this
+    rw [hcomb c hc, ← this m hm]
+    rfl
+
+/-- The top row of `GRows` (`spec` row `nf` at `(b, t)`), alone: rows of a uniform comb
+over `[2^(2b)]P` (`HRows`). -/
+theorem hRows_top (hC : Law C) {P : Point C} {spec : List (Nat × Nat)} {rows : List (List (Nat × Nat))}
+    (hR : GRows C P spec rows) {nf b t : Nat} (hnf : nf < spec.length)
+    (hspec : spec.getD nf (0, 0) = (b, t)) :
+    HRows C (zmul (2 ^ (2 * b)) P) 1 t 2 [rows.getD nf []] := by
+  refine ⟨rfl, fun c hc => ?_, fun c hc m hm => ?_⟩
+  · obtain rfl : c = 0 := by omega
+    have := hR.lenR nf hnf
+    rw [hspec] at this
+    exact this
+  · obtain rfl : c = 0 := by omega
+    have := hR.entry nf hnf
+    rw [hspec] at this
+    rw [hC.zmul_mul hR.onP]
+    change zmul _ P = ptN C (combAt rows nf m)
+    rw [← this m hm]
+    unfold hVal hValQ
+    congr 1
+    simp only [Nat.zero_mul, Int.pow_zero, Int.one_mul]
+    rw [Int.mul_comm, show b * 2 = 2 * b by omega]
 
 end VG.Proof.Weierstrass
