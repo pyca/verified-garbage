@@ -1268,495 +1268,6 @@ vg_p384_mul_g_umaal:
 	str r4, [r12, #872]
 	ldr r4, [r12, #3116]
 	str r4, [r12, #876]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #880]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #884]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #888]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #892]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #896]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #900]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #904]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #908]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #912]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #916]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #920]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #924]
-	mov r6, #0
-	ldr r4, [r12, #1552]
-	adds r4, r4, r6
-	mov r6, #0
-	adc r6, r6, #0
-	ldr r5, [r12, #880]
-	adds r4, r4, r5
-	adc r6, r6, #0
-	str r4, [r12, #1024]
-	ldr r4, [r12, #1556]
-	adds r4, r4, r6
-	mov r6, #0
-	adc r6, r6, #0
-	ldr r5, [r12, #884]
-	adds r4, r4, r5
-	adc r6, r6, #0
-	str r4, [r12, #1028]
-	ldr r4, [r12, #1560]
-	adds r4, r4, r6
-	mov r6, #0
-	adc r6, r6, #0
-	ldr r5, [r12, #888]
-	adds r4, r4, r5
-	adc r6, r6, #0
-	str r4, [r12, #1032]
-	ldr r4, [r12, #1564]
-	adds r4, r4, r6
-	mov r6, #0
-	adc r6, r6, #0
-	ldr r5, [r12, #892]
-	adds r4, r4, r5
-	adc r6, r6, #0
-	str r4, [r12, #1036]
-	ldr r4, [r12, #1568]
-	adds r4, r4, r6
-	mov r6, #0
-	adc r6, r6, #0
-	ldr r5, [r12, #896]
-	adds r4, r4, r5
-	adc r6, r6, #0
-	str r4, [r12, #1040]
-	ldr r4, [r12, #1572]
-	adds r4, r4, r6
-	mov r6, #0
-	adc r6, r6, #0
-	ldr r5, [r12, #900]
-	adds r4, r4, r5
-	adc r6, r6, #0
-	str r4, [r12, #1044]
-	ldr r4, [r12, #1576]
-	adds r4, r4, r6
-	mov r6, #0
-	adc r6, r6, #0
-	ldr r5, [r12, #904]
-	adds r4, r4, r5
-	adc r6, r6, #0
-	str r4, [r12, #1048]
-	ldr r4, [r12, #1580]
-	adds r4, r4, r6
-	mov r6, #0
-	adc r6, r6, #0
-	ldr r5, [r12, #908]
-	adds r4, r4, r5
-	adc r6, r6, #0
-	str r4, [r12, #1052]
-	ldr r4, [r12, #1584]
-	adds r4, r4, r6
-	mov r6, #0
-	adc r6, r6, #0
-	ldr r5, [r12, #912]
-	adds r4, r4, r5
-	adc r6, r6, #0
-	str r4, [r12, #1056]
-	ldr r4, [r12, #1588]
-	adds r4, r4, r6
-	mov r6, #0
-	adc r6, r6, #0
-	ldr r5, [r12, #916]
-	adds r4, r4, r5
-	adc r6, r6, #0
-	str r4, [r12, #1060]
-	ldr r4, [r12, #1592]
-	adds r4, r4, r6
-	mov r6, #0
-	adc r6, r6, #0
-	ldr r5, [r12, #920]
-	adds r4, r4, r5
-	adc r6, r6, #0
-	str r4, [r12, #1064]
-	ldr r4, [r12, #1596]
-	adds r4, r4, r6
-	mov r6, #0
-	adc r6, r6, #0
-	ldr r5, [r12, #924]
-	adds r4, r4, r5
-	adc r6, r6, #0
-	str r4, [r12, #1068]
-	ldr r5, [r12, #1024]
-	ldr r4, [r12, #1028]
-	orr r5, r5, r4
-	ldr r4, [r12, #1032]
-	orr r5, r5, r4
-	ldr r4, [r12, #1036]
-	orr r5, r5, r4
-	ldr r4, [r12, #1040]
-	orr r5, r5, r4
-	ldr r4, [r12, #1044]
-	orr r5, r5, r4
-	ldr r4, [r12, #1048]
-	orr r5, r5, r4
-	ldr r4, [r12, #1052]
-	orr r5, r5, r4
-	ldr r4, [r12, #1056]
-	orr r5, r5, r4
-	ldr r4, [r12, #1060]
-	orr r5, r5, r4
-	ldr r4, [r12, #1064]
-	orr r5, r5, r4
-	ldr r4, [r12, #1068]
-	orr r5, r5, r4
-	mov r4, #0
-	sub r4, r4, r5
-	orr r4, r4, r5
-	lsr r4, r4, #31
-	mov r5, #0
-	sub r5, r5, r4
-	mov r4, #0
-	sub r10, r4, r5
-	sub r10, r10, #1
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #1024]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #1028]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #1032]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #1036]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #1040]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #1044]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #1048]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #1052]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #1056]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #1060]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #1064]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #1068]
-	movw r4, #1
-	movt r4, #0
-	str r4, [r12, #1072]
-	movw r4, #65535
-	movt r4, #65535
-	str r4, [r12, #1076]
-	movw r4, #65535
-	movt r4, #65535
-	str r4, [r12, #1080]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #1084]
-	movw r4, #1
-	movt r4, #0
-	str r4, [r12, #1088]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #1092]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #1096]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #1100]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #1104]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #1108]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #1112]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #1116]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #1120]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #1124]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #1128]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #1132]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #1136]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #1140]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #1144]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #1148]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #1152]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #1156]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #1160]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #1164]
-	ldr r4, [r12, #736]
-	ldr r5, [r12, #1024]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #736]
-	ldr r4, [r12, #740]
-	ldr r5, [r12, #1028]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #740]
-	ldr r4, [r12, #744]
-	ldr r5, [r12, #1032]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #744]
-	ldr r4, [r12, #748]
-	ldr r5, [r12, #1036]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #748]
-	ldr r4, [r12, #752]
-	ldr r5, [r12, #1040]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #752]
-	ldr r4, [r12, #756]
-	ldr r5, [r12, #1044]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #756]
-	ldr r4, [r12, #760]
-	ldr r5, [r12, #1048]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #760]
-	ldr r4, [r12, #764]
-	ldr r5, [r12, #1052]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #764]
-	ldr r4, [r12, #768]
-	ldr r5, [r12, #1056]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #768]
-	ldr r4, [r12, #772]
-	ldr r5, [r12, #1060]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #772]
-	ldr r4, [r12, #776]
-	ldr r5, [r12, #1064]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #776]
-	ldr r4, [r12, #780]
-	ldr r5, [r12, #1068]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #780]
-	ldr r4, [r12, #784]
-	ldr r5, [r12, #1072]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #784]
-	ldr r4, [r12, #788]
-	ldr r5, [r12, #1076]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #788]
-	ldr r4, [r12, #792]
-	ldr r5, [r12, #1080]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #792]
-	ldr r4, [r12, #796]
-	ldr r5, [r12, #1084]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #796]
-	ldr r4, [r12, #800]
-	ldr r5, [r12, #1088]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #800]
-	ldr r4, [r12, #804]
-	ldr r5, [r12, #1092]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #804]
-	ldr r4, [r12, #808]
-	ldr r5, [r12, #1096]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #808]
-	ldr r4, [r12, #812]
-	ldr r5, [r12, #1100]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #812]
-	ldr r4, [r12, #816]
-	ldr r5, [r12, #1104]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #816]
-	ldr r4, [r12, #820]
-	ldr r5, [r12, #1108]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #820]
-	ldr r4, [r12, #824]
-	ldr r5, [r12, #1112]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #824]
-	ldr r4, [r12, #828]
-	ldr r5, [r12, #1116]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #828]
-	ldr r4, [r12, #832]
-	ldr r5, [r12, #1120]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #832]
-	ldr r4, [r12, #836]
-	ldr r5, [r12, #1124]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #836]
-	ldr r4, [r12, #840]
-	ldr r5, [r12, #1128]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #840]
-	ldr r4, [r12, #844]
-	ldr r5, [r12, #1132]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #844]
-	ldr r4, [r12, #848]
-	ldr r5, [r12, #1136]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #848]
-	ldr r4, [r12, #852]
-	ldr r5, [r12, #1140]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #852]
-	ldr r4, [r12, #856]
-	ldr r5, [r12, #1144]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #856]
-	ldr r4, [r12, #860]
-	ldr r5, [r12, #1148]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #860]
-	ldr r4, [r12, #864]
-	ldr r5, [r12, #1152]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #864]
-	ldr r4, [r12, #868]
-	ldr r5, [r12, #1156]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #868]
-	ldr r4, [r12, #872]
-	ldr r5, [r12, #1160]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #872]
-	ldr r4, [r12, #876]
-	ldr r5, [r12, #1164]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #876]
 	movw r4, #64819
 	movt r4, #65535
 	str r4, [r12, #880]
@@ -1919,1311 +1430,7 @@ vg_p384_mul_g_umaal:
 	lsr r4, r4, #31
 	mov r5, #0
 	sub r5, r5, r4
-	mov r4, #0
-	sub r10, r4, r5
-	sub r10, r10, #1
-	movw r4, #17073
-	movt r4, #14358
-	str r4, [r12, #1024]
-	movw r4, #44084
-	movt r4, #41809
-	str r4, [r12, #1028]
-	movw r4, #45753
-	movt r4, #17728
-	str r4, [r12, #1032]
-	movw r4, #26058
-	movt r4, #33651
-	str r4, [r12, #1036]
-	movw r4, #19985
-	movt r4, #50068
-	str r4, [r12, #1040]
-	movw r4, #65513
-	movt r4, #30576
-	str r4, [r12, #1044]
-	movw r4, #37100
-	movt r4, #56799
-	str r4, [r12, #1048]
-	movw r4, #8762
-	movt r4, #46674
-	str r4, [r12, #1052]
-	movw r4, #14905
-	movt r4, #64789
-	str r4, [r12, #1056]
-	movw r4, #53062
-	movt r4, #52179
-	str r4, [r12, #1060]
-	movw r4, #22990
-	movt r4, #27493
-	str r4, [r12, #1064]
-	movw r4, #25063
-	movt r4, #56772
-	str r4, [r12, #1068]
-	movw r4, #20143
-	movt r4, #61893
-	str r4, [r12, #1072]
-	movw r4, #19386
-	movt r4, #60051
-	str r4, [r12, #1076]
-	movw r4, #61396
-	movt r4, #22439
-	str r4, [r12, #1080]
-	movw r4, #58625
-	movt r4, #62031
-	str r4, [r12, #1084]
-	movw r4, #15937
-	movt r4, #33347
-	str r4, [r12, #1088]
-	movw r4, #26519
-	movt r4, #4569
-	str r4, [r12, #1092]
-	movw r4, #662
-	movt r4, #16635
-	str r4, [r12, #1096]
-	movw r4, #10930
-	movt r4, #16803
-	str r4, [r12, #1100]
-	movw r4, #19076
-	movt r4, #32801
-	str r4, [r12, #1104]
-	movw r4, #62402
-	movt r4, #16540
-	str r4, [r12, #1108]
-	movw r4, #38859
-	movt r4, #21136
-	str r4, [r12, #1112]
-	movw r4, #38576
-	movt r4, #602
-	str r4, [r12, #1116]
-	movw r4, #1
-	movt r4, #0
-	str r4, [r12, #1120]
-	movw r4, #65535
-	movt r4, #65535
-	str r4, [r12, #1124]
-	movw r4, #65535
-	movt r4, #65535
-	str r4, [r12, #1128]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #1132]
-	movw r4, #1
-	movt r4, #0
-	str r4, [r12, #1136]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #1140]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #1144]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #1148]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #1152]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #1156]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #1160]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #1164]
-	ldr r4, [r12, #736]
-	ldr r5, [r12, #1024]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #736]
-	ldr r4, [r12, #740]
-	ldr r5, [r12, #1028]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #740]
-	ldr r4, [r12, #744]
-	ldr r5, [r12, #1032]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #744]
-	ldr r4, [r12, #748]
-	ldr r5, [r12, #1036]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #748]
-	ldr r4, [r12, #752]
-	ldr r5, [r12, #1040]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #752]
-	ldr r4, [r12, #756]
-	ldr r5, [r12, #1044]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #756]
-	ldr r4, [r12, #760]
-	ldr r5, [r12, #1048]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #760]
-	ldr r4, [r12, #764]
-	ldr r5, [r12, #1052]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #764]
-	ldr r4, [r12, #768]
-	ldr r5, [r12, #1056]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #768]
-	ldr r4, [r12, #772]
-	ldr r5, [r12, #1060]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #772]
-	ldr r4, [r12, #776]
-	ldr r5, [r12, #1064]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #776]
-	ldr r4, [r12, #780]
-	ldr r5, [r12, #1068]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #780]
-	ldr r4, [r12, #784]
-	ldr r5, [r12, #1072]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #784]
-	ldr r4, [r12, #788]
-	ldr r5, [r12, #1076]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #788]
-	ldr r4, [r12, #792]
-	ldr r5, [r12, #1080]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #792]
-	ldr r4, [r12, #796]
-	ldr r5, [r12, #1084]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #796]
-	ldr r4, [r12, #800]
-	ldr r5, [r12, #1088]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #800]
-	ldr r4, [r12, #804]
-	ldr r5, [r12, #1092]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #804]
-	ldr r4, [r12, #808]
-	ldr r5, [r12, #1096]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #808]
-	ldr r4, [r12, #812]
-	ldr r5, [r12, #1100]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #812]
-	ldr r4, [r12, #816]
-	ldr r5, [r12, #1104]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #816]
-	ldr r4, [r12, #820]
-	ldr r5, [r12, #1108]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #820]
-	ldr r4, [r12, #824]
-	ldr r5, [r12, #1112]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #824]
-	ldr r4, [r12, #828]
-	ldr r5, [r12, #1116]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #828]
-	ldr r4, [r12, #832]
-	ldr r5, [r12, #1120]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #832]
-	ldr r4, [r12, #836]
-	ldr r5, [r12, #1124]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #836]
-	ldr r4, [r12, #840]
-	ldr r5, [r12, #1128]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #840]
-	ldr r4, [r12, #844]
-	ldr r5, [r12, #1132]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #844]
-	ldr r4, [r12, #848]
-	ldr r5, [r12, #1136]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #848]
-	ldr r4, [r12, #852]
-	ldr r5, [r12, #1140]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #852]
-	ldr r4, [r12, #856]
-	ldr r5, [r12, #1144]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #856]
-	ldr r4, [r12, #860]
-	ldr r5, [r12, #1148]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #860]
-	ldr r4, [r12, #864]
-	ldr r5, [r12, #1152]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #864]
-	ldr r4, [r12, #868]
-	ldr r5, [r12, #1156]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #868]
-	ldr r4, [r12, #872]
-	ldr r5, [r12, #1160]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #872]
-	ldr r4, [r12, #876]
-	ldr r5, [r12, #1164]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #876]
-	movw r4, #55642
-	movt r4, #13114
-	str r4, [r12, #880]
-	movw r4, #59029
-	movt r4, #4883
-	str r4, [r12, #884]
-	movw r4, #22661
-	movt r4, #46927
-	str r4, [r12, #888]
-	movw r4, #62029
-	movt r4, #42981
-	str r4, [r12, #892]
-	movw r4, #53792
-	movt r4, #3016
-	str r4, [r12, #896]
-	movw r4, #45694
-	movt r4, #14492
-	str r4, [r12, #900]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #904]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #908]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #912]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #916]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #920]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #924]
-	mov r6, #0
-	ldr r4, [r12, #1552]
-	adds r4, r4, r6
-	mov r6, #0
-	adc r6, r6, #0
-	ldr r5, [r12, #880]
-	adds r4, r4, r5
-	adc r6, r6, #0
-	str r4, [r12, #1024]
-	ldr r4, [r12, #1556]
-	adds r4, r4, r6
-	mov r6, #0
-	adc r6, r6, #0
-	ldr r5, [r12, #884]
-	adds r4, r4, r5
-	adc r6, r6, #0
-	str r4, [r12, #1028]
-	ldr r4, [r12, #1560]
-	adds r4, r4, r6
-	mov r6, #0
-	adc r6, r6, #0
-	ldr r5, [r12, #888]
-	adds r4, r4, r5
-	adc r6, r6, #0
-	str r4, [r12, #1032]
-	ldr r4, [r12, #1564]
-	adds r4, r4, r6
-	mov r6, #0
-	adc r6, r6, #0
-	ldr r5, [r12, #892]
-	adds r4, r4, r5
-	adc r6, r6, #0
-	str r4, [r12, #1036]
-	ldr r4, [r12, #1568]
-	adds r4, r4, r6
-	mov r6, #0
-	adc r6, r6, #0
-	ldr r5, [r12, #896]
-	adds r4, r4, r5
-	adc r6, r6, #0
-	str r4, [r12, #1040]
-	ldr r4, [r12, #1572]
-	adds r4, r4, r6
-	mov r6, #0
-	adc r6, r6, #0
-	ldr r5, [r12, #900]
-	adds r4, r4, r5
-	adc r6, r6, #0
-	str r4, [r12, #1044]
-	ldr r4, [r12, #1576]
-	adds r4, r4, r6
-	mov r6, #0
-	adc r6, r6, #0
-	ldr r5, [r12, #904]
-	adds r4, r4, r5
-	adc r6, r6, #0
-	str r4, [r12, #1048]
-	ldr r4, [r12, #1580]
-	adds r4, r4, r6
-	mov r6, #0
-	adc r6, r6, #0
-	ldr r5, [r12, #908]
-	adds r4, r4, r5
-	adc r6, r6, #0
-	str r4, [r12, #1052]
-	ldr r4, [r12, #1584]
-	adds r4, r4, r6
-	mov r6, #0
-	adc r6, r6, #0
-	ldr r5, [r12, #912]
-	adds r4, r4, r5
-	adc r6, r6, #0
-	str r4, [r12, #1056]
-	ldr r4, [r12, #1588]
-	adds r4, r4, r6
-	mov r6, #0
-	adc r6, r6, #0
-	ldr r5, [r12, #916]
-	adds r4, r4, r5
-	adc r6, r6, #0
-	str r4, [r12, #1060]
-	ldr r4, [r12, #1592]
-	adds r4, r4, r6
-	mov r6, #0
-	adc r6, r6, #0
-	ldr r5, [r12, #920]
-	adds r4, r4, r5
-	adc r6, r6, #0
-	str r4, [r12, #1064]
-	ldr r4, [r12, #1596]
-	adds r4, r4, r6
-	mov r6, #0
-	adc r6, r6, #0
-	ldr r5, [r12, #924]
-	adds r4, r4, r5
-	adc r6, r6, #0
-	str r4, [r12, #1068]
-	ldr r5, [r12, #1024]
-	ldr r4, [r12, #1028]
-	orr r5, r5, r4
-	ldr r4, [r12, #1032]
-	orr r5, r5, r4
-	ldr r4, [r12, #1036]
-	orr r5, r5, r4
-	ldr r4, [r12, #1040]
-	orr r5, r5, r4
-	ldr r4, [r12, #1044]
-	orr r5, r5, r4
-	ldr r4, [r12, #1048]
-	orr r5, r5, r4
-	ldr r4, [r12, #1052]
-	orr r5, r5, r4
-	ldr r4, [r12, #1056]
-	orr r5, r5, r4
-	ldr r4, [r12, #1060]
-	orr r5, r5, r4
-	ldr r4, [r12, #1064]
-	orr r5, r5, r4
-	ldr r4, [r12, #1068]
-	orr r5, r5, r4
-	mov r4, #0
-	sub r4, r4, r5
-	orr r4, r4, r5
-	lsr r4, r4, #31
-	mov r5, #0
-	sub r5, r5, r4
-	mov r4, #0
-	sub r10, r4, r5
-	sub r10, r10, #1
-	movw r4, #17073
-	movt r4, #14358
-	str r4, [r12, #1024]
-	movw r4, #44084
-	movt r4, #41809
-	str r4, [r12, #1028]
-	movw r4, #45753
-	movt r4, #17728
-	str r4, [r12, #1032]
-	movw r4, #26058
-	movt r4, #33651
-	str r4, [r12, #1036]
-	movw r4, #19985
-	movt r4, #50068
-	str r4, [r12, #1040]
-	movw r4, #65513
-	movt r4, #30576
-	str r4, [r12, #1044]
-	movw r4, #37100
-	movt r4, #56799
-	str r4, [r12, #1048]
-	movw r4, #8762
-	movt r4, #46674
-	str r4, [r12, #1052]
-	movw r4, #14905
-	movt r4, #64789
-	str r4, [r12, #1056]
-	movw r4, #53062
-	movt r4, #52179
-	str r4, [r12, #1060]
-	movw r4, #22990
-	movt r4, #27493
-	str r4, [r12, #1064]
-	movw r4, #25063
-	movt r4, #56772
-	str r4, [r12, #1068]
-	movw r4, #45392
-	movt r4, #3642
-	str r4, [r12, #1072]
-	movw r4, #46150
-	movt r4, #5484
-	str r4, [r12, #1076]
-	movw r4, #4139
-	movt r4, #43096
-	str r4, [r12, #1080]
-	movw r4, #6909
-	movt r4, #3504
-	str r4, [r12, #1084]
-	movw r4, #49597
-	movt r4, #32188
-	str r4, [r12, #1088]
-	movw r4, #39016
-	movt r4, #60966
-	str r4, [r12, #1092]
-	movw r4, #64873
-	movt r4, #48900
-	str r4, [r12, #1096]
-	movw r4, #54605
-	movt r4, #48732
-	str r4, [r12, #1100]
-	movw r4, #46459
-	movt r4, #32734
-	str r4, [r12, #1104]
-	movw r4, #3133
-	movt r4, #48995
-	str r4, [r12, #1108]
-	movw r4, #26676
-	movt r4, #44399
-	str r4, [r12, #1112]
-	movw r4, #26959
-	movt r4, #64933
-	str r4, [r12, #1116]
-	movw r4, #1
-	movt r4, #0
-	str r4, [r12, #1120]
-	movw r4, #65535
-	movt r4, #65535
-	str r4, [r12, #1124]
-	movw r4, #65535
-	movt r4, #65535
-	str r4, [r12, #1128]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #1132]
-	movw r4, #1
-	movt r4, #0
-	str r4, [r12, #1136]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #1140]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #1144]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #1148]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #1152]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #1156]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #1160]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #1164]
-	ldr r4, [r12, #736]
-	ldr r5, [r12, #1024]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #736]
-	ldr r4, [r12, #740]
-	ldr r5, [r12, #1028]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #740]
-	ldr r4, [r12, #744]
-	ldr r5, [r12, #1032]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #744]
-	ldr r4, [r12, #748]
-	ldr r5, [r12, #1036]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #748]
-	ldr r4, [r12, #752]
-	ldr r5, [r12, #1040]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #752]
-	ldr r4, [r12, #756]
-	ldr r5, [r12, #1044]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #756]
-	ldr r4, [r12, #760]
-	ldr r5, [r12, #1048]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #760]
-	ldr r4, [r12, #764]
-	ldr r5, [r12, #1052]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #764]
-	ldr r4, [r12, #768]
-	ldr r5, [r12, #1056]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #768]
-	ldr r4, [r12, #772]
-	ldr r5, [r12, #1060]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #772]
-	ldr r4, [r12, #776]
-	ldr r5, [r12, #1064]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #776]
-	ldr r4, [r12, #780]
-	ldr r5, [r12, #1068]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #780]
-	ldr r4, [r12, #784]
-	ldr r5, [r12, #1072]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #784]
-	ldr r4, [r12, #788]
-	ldr r5, [r12, #1076]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #788]
-	ldr r4, [r12, #792]
-	ldr r5, [r12, #1080]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #792]
-	ldr r4, [r12, #796]
-	ldr r5, [r12, #1084]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #796]
-	ldr r4, [r12, #800]
-	ldr r5, [r12, #1088]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #800]
-	ldr r4, [r12, #804]
-	ldr r5, [r12, #1092]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #804]
-	ldr r4, [r12, #808]
-	ldr r5, [r12, #1096]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #808]
-	ldr r4, [r12, #812]
-	ldr r5, [r12, #1100]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #812]
-	ldr r4, [r12, #816]
-	ldr r5, [r12, #1104]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #816]
-	ldr r4, [r12, #820]
-	ldr r5, [r12, #1108]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #820]
-	ldr r4, [r12, #824]
-	ldr r5, [r12, #1112]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #824]
-	ldr r4, [r12, #828]
-	ldr r5, [r12, #1116]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #828]
-	ldr r4, [r12, #832]
-	ldr r5, [r12, #1120]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #832]
-	ldr r4, [r12, #836]
-	ldr r5, [r12, #1124]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #836]
-	ldr r4, [r12, #840]
-	ldr r5, [r12, #1128]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #840]
-	ldr r4, [r12, #844]
-	ldr r5, [r12, #1132]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #844]
-	ldr r4, [r12, #848]
-	ldr r5, [r12, #1136]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #848]
-	ldr r4, [r12, #852]
-	ldr r5, [r12, #1140]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #852]
-	ldr r4, [r12, #856]
-	ldr r5, [r12, #1144]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #856]
-	ldr r4, [r12, #860]
-	ldr r5, [r12, #1148]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #860]
-	ldr r4, [r12, #864]
-	ldr r5, [r12, #1152]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #864]
-	ldr r4, [r12, #868]
-	ldr r5, [r12, #1156]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #868]
-	ldr r4, [r12, #872]
-	ldr r5, [r12, #1160]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #872]
-	ldr r4, [r12, #876]
-	ldr r5, [r12, #1164]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #876]
-	movw r4, #54925
-	movt r4, #13114
-	str r4, [r12, #880]
-	movw r4, #59029
-	movt r4, #4883
-	str r4, [r12, #884]
-	movw r4, #22661
-	movt r4, #46927
-	str r4, [r12, #888]
-	movw r4, #62029
-	movt r4, #42981
-	str r4, [r12, #892]
-	movw r4, #53792
-	movt r4, #3016
-	str r4, [r12, #896]
-	movw r4, #45694
-	movt r4, #14492
-	str r4, [r12, #900]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #904]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #908]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #912]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #916]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #920]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #924]
-	mov r6, #0
-	ldr r4, [r12, #1552]
-	adds r4, r4, r6
-	mov r6, #0
-	adc r6, r6, #0
-	ldr r5, [r12, #880]
-	adds r4, r4, r5
-	adc r6, r6, #0
-	str r4, [r12, #1024]
-	ldr r4, [r12, #1556]
-	adds r4, r4, r6
-	mov r6, #0
-	adc r6, r6, #0
-	ldr r5, [r12, #884]
-	adds r4, r4, r5
-	adc r6, r6, #0
-	str r4, [r12, #1028]
-	ldr r4, [r12, #1560]
-	adds r4, r4, r6
-	mov r6, #0
-	adc r6, r6, #0
-	ldr r5, [r12, #888]
-	adds r4, r4, r5
-	adc r6, r6, #0
-	str r4, [r12, #1032]
-	ldr r4, [r12, #1564]
-	adds r4, r4, r6
-	mov r6, #0
-	adc r6, r6, #0
-	ldr r5, [r12, #892]
-	adds r4, r4, r5
-	adc r6, r6, #0
-	str r4, [r12, #1036]
-	ldr r4, [r12, #1568]
-	adds r4, r4, r6
-	mov r6, #0
-	adc r6, r6, #0
-	ldr r5, [r12, #896]
-	adds r4, r4, r5
-	adc r6, r6, #0
-	str r4, [r12, #1040]
-	ldr r4, [r12, #1572]
-	adds r4, r4, r6
-	mov r6, #0
-	adc r6, r6, #0
-	ldr r5, [r12, #900]
-	adds r4, r4, r5
-	adc r6, r6, #0
-	str r4, [r12, #1044]
-	ldr r4, [r12, #1576]
-	adds r4, r4, r6
-	mov r6, #0
-	adc r6, r6, #0
-	ldr r5, [r12, #904]
-	adds r4, r4, r5
-	adc r6, r6, #0
-	str r4, [r12, #1048]
-	ldr r4, [r12, #1580]
-	adds r4, r4, r6
-	mov r6, #0
-	adc r6, r6, #0
-	ldr r5, [r12, #908]
-	adds r4, r4, r5
-	adc r6, r6, #0
-	str r4, [r12, #1052]
-	ldr r4, [r12, #1584]
-	adds r4, r4, r6
-	mov r6, #0
-	adc r6, r6, #0
-	ldr r5, [r12, #912]
-	adds r4, r4, r5
-	adc r6, r6, #0
-	str r4, [r12, #1056]
-	ldr r4, [r12, #1588]
-	adds r4, r4, r6
-	mov r6, #0
-	adc r6, r6, #0
-	ldr r5, [r12, #916]
-	adds r4, r4, r5
-	adc r6, r6, #0
-	str r4, [r12, #1060]
-	ldr r4, [r12, #1592]
-	adds r4, r4, r6
-	mov r6, #0
-	adc r6, r6, #0
-	ldr r5, [r12, #920]
-	adds r4, r4, r5
-	adc r6, r6, #0
-	str r4, [r12, #1064]
-	ldr r4, [r12, #1596]
-	adds r4, r4, r6
-	mov r6, #0
-	adc r6, r6, #0
-	ldr r5, [r12, #924]
-	adds r4, r4, r5
-	adc r6, r6, #0
-	str r4, [r12, #1068]
-	ldr r5, [r12, #1024]
-	ldr r4, [r12, #1028]
-	orr r5, r5, r4
-	ldr r4, [r12, #1032]
-	orr r5, r5, r4
-	ldr r4, [r12, #1036]
-	orr r5, r5, r4
-	ldr r4, [r12, #1040]
-	orr r5, r5, r4
-	ldr r4, [r12, #1044]
-	orr r5, r5, r4
-	ldr r4, [r12, #1048]
-	orr r5, r5, r4
-	ldr r4, [r12, #1052]
-	orr r5, r5, r4
-	ldr r4, [r12, #1056]
-	orr r5, r5, r4
-	ldr r4, [r12, #1060]
-	orr r5, r5, r4
-	ldr r4, [r12, #1064]
-	orr r5, r5, r4
-	ldr r4, [r12, #1068]
-	orr r5, r5, r4
-	mov r4, #0
-	sub r4, r4, r5
-	orr r4, r4, r5
-	lsr r4, r4, #31
-	mov r5, #0
-	sub r5, r5, r4
-	mov r4, #0
-	sub r10, r4, r5
-	sub r10, r10, #1
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #1024]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #1028]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #1032]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #1036]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #1040]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #1044]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #1048]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #1052]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #1056]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #1060]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #1064]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #1068]
-	movw r4, #1
-	movt r4, #0
-	str r4, [r12, #1072]
-	movw r4, #65535
-	movt r4, #65535
-	str r4, [r12, #1076]
-	movw r4, #65535
-	movt r4, #65535
-	str r4, [r12, #1080]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #1084]
-	movw r4, #1
-	movt r4, #0
-	str r4, [r12, #1088]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #1092]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #1096]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #1100]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #1104]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #1108]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #1112]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #1116]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #1120]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #1124]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #1128]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #1132]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #1136]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #1140]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #1144]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #1148]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #1152]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #1156]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #1160]
-	movw r4, #0
-	movt r4, #0
-	str r4, [r12, #1164]
-	ldr r4, [r12, #736]
-	ldr r5, [r12, #1024]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #736]
-	ldr r4, [r12, #740]
-	ldr r5, [r12, #1028]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #740]
-	ldr r4, [r12, #744]
-	ldr r5, [r12, #1032]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #744]
-	ldr r4, [r12, #748]
-	ldr r5, [r12, #1036]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #748]
-	ldr r4, [r12, #752]
-	ldr r5, [r12, #1040]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #752]
-	ldr r4, [r12, #756]
-	ldr r5, [r12, #1044]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #756]
-	ldr r4, [r12, #760]
-	ldr r5, [r12, #1048]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #760]
-	ldr r4, [r12, #764]
-	ldr r5, [r12, #1052]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #764]
-	ldr r4, [r12, #768]
-	ldr r5, [r12, #1056]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #768]
-	ldr r4, [r12, #772]
-	ldr r5, [r12, #1060]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #772]
-	ldr r4, [r12, #776]
-	ldr r5, [r12, #1064]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #776]
-	ldr r4, [r12, #780]
-	ldr r5, [r12, #1068]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #780]
-	ldr r4, [r12, #784]
-	ldr r5, [r12, #1072]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #784]
-	ldr r4, [r12, #788]
-	ldr r5, [r12, #1076]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #788]
-	ldr r4, [r12, #792]
-	ldr r5, [r12, #1080]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #792]
-	ldr r4, [r12, #796]
-	ldr r5, [r12, #1084]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #796]
-	ldr r4, [r12, #800]
-	ldr r5, [r12, #1088]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #800]
-	ldr r4, [r12, #804]
-	ldr r5, [r12, #1092]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #804]
-	ldr r4, [r12, #808]
-	ldr r5, [r12, #1096]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #808]
-	ldr r4, [r12, #812]
-	ldr r5, [r12, #1100]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #812]
-	ldr r4, [r12, #816]
-	ldr r5, [r12, #1104]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #816]
-	ldr r4, [r12, #820]
-	ldr r5, [r12, #1108]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #820]
-	ldr r4, [r12, #824]
-	ldr r5, [r12, #1112]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #824]
-	ldr r4, [r12, #828]
-	ldr r5, [r12, #1116]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #828]
-	ldr r4, [r12, #832]
-	ldr r5, [r12, #1120]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #832]
-	ldr r4, [r12, #836]
-	ldr r5, [r12, #1124]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #836]
-	ldr r4, [r12, #840]
-	ldr r5, [r12, #1128]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #840]
-	ldr r4, [r12, #844]
-	ldr r5, [r12, #1132]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #844]
-	ldr r4, [r12, #848]
-	ldr r5, [r12, #1136]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #848]
-	ldr r4, [r12, #852]
-	ldr r5, [r12, #1140]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #852]
-	ldr r4, [r12, #856]
-	ldr r5, [r12, #1144]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #856]
-	ldr r4, [r12, #860]
-	ldr r5, [r12, #1148]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #860]
-	ldr r4, [r12, #864]
-	ldr r5, [r12, #1152]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #864]
-	ldr r4, [r12, #868]
-	ldr r5, [r12, #1156]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #868]
-	ldr r4, [r12, #872]
-	ldr r5, [r12, #1160]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #872]
-	ldr r4, [r12, #876]
-	ldr r5, [r12, #1164]
-	eor r5, r5, r4
-	and r5, r5, r10
-	eor r4, r4, r5
-	str r4, [r12, #876]
+	mov r7, r5
 	movw r4, #54208
 	movt r4, #13114
 	str r4, [r12, #880]
@@ -3386,45 +1593,170 @@ vg_p384_mul_g_umaal:
 	lsr r4, r4, #31
 	mov r5, #0
 	sub r5, r5, r4
-	mov r4, #0
-	sub r10, r4, r5
-	sub r10, r10, #1
-	movw r4, #17073
-	movt r4, #14358
+	and r7, r7, r5
+	movw r4, #55642
+	movt r4, #13114
+	str r4, [r12, #880]
+	movw r4, #59029
+	movt r4, #4883
+	str r4, [r12, #884]
+	movw r4, #22661
+	movt r4, #46927
+	str r4, [r12, #888]
+	movw r4, #62029
+	movt r4, #42981
+	str r4, [r12, #892]
+	movw r4, #53792
+	movt r4, #3016
+	str r4, [r12, #896]
+	movw r4, #45694
+	movt r4, #14492
+	str r4, [r12, #900]
+	movw r4, #0
+	movt r4, #0
+	str r4, [r12, #904]
+	movw r4, #0
+	movt r4, #0
+	str r4, [r12, #908]
+	movw r4, #0
+	movt r4, #0
+	str r4, [r12, #912]
+	movw r4, #0
+	movt r4, #0
+	str r4, [r12, #916]
+	movw r4, #0
+	movt r4, #0
+	str r4, [r12, #920]
+	movw r4, #0
+	movt r4, #0
+	str r4, [r12, #924]
+	mov r6, #0
+	ldr r4, [r12, #1552]
+	adds r4, r4, r6
+	mov r6, #0
+	adc r6, r6, #0
+	ldr r5, [r12, #880]
+	adds r4, r4, r5
+	adc r6, r6, #0
 	str r4, [r12, #1024]
-	movw r4, #44084
-	movt r4, #41809
+	ldr r4, [r12, #1556]
+	adds r4, r4, r6
+	mov r6, #0
+	adc r6, r6, #0
+	ldr r5, [r12, #884]
+	adds r4, r4, r5
+	adc r6, r6, #0
 	str r4, [r12, #1028]
-	movw r4, #45753
-	movt r4, #17728
+	ldr r4, [r12, #1560]
+	adds r4, r4, r6
+	mov r6, #0
+	adc r6, r6, #0
+	ldr r5, [r12, #888]
+	adds r4, r4, r5
+	adc r6, r6, #0
 	str r4, [r12, #1032]
-	movw r4, #26058
-	movt r4, #33651
+	ldr r4, [r12, #1564]
+	adds r4, r4, r6
+	mov r6, #0
+	adc r6, r6, #0
+	ldr r5, [r12, #892]
+	adds r4, r4, r5
+	adc r6, r6, #0
 	str r4, [r12, #1036]
-	movw r4, #19985
-	movt r4, #50068
+	ldr r4, [r12, #1568]
+	adds r4, r4, r6
+	mov r6, #0
+	adc r6, r6, #0
+	ldr r5, [r12, #896]
+	adds r4, r4, r5
+	adc r6, r6, #0
 	str r4, [r12, #1040]
-	movw r4, #65513
-	movt r4, #30576
+	ldr r4, [r12, #1572]
+	adds r4, r4, r6
+	mov r6, #0
+	adc r6, r6, #0
+	ldr r5, [r12, #900]
+	adds r4, r4, r5
+	adc r6, r6, #0
 	str r4, [r12, #1044]
-	movw r4, #37100
-	movt r4, #56799
+	ldr r4, [r12, #1576]
+	adds r4, r4, r6
+	mov r6, #0
+	adc r6, r6, #0
+	ldr r5, [r12, #904]
+	adds r4, r4, r5
+	adc r6, r6, #0
 	str r4, [r12, #1048]
-	movw r4, #8762
-	movt r4, #46674
+	ldr r4, [r12, #1580]
+	adds r4, r4, r6
+	mov r6, #0
+	adc r6, r6, #0
+	ldr r5, [r12, #908]
+	adds r4, r4, r5
+	adc r6, r6, #0
 	str r4, [r12, #1052]
-	movw r4, #14905
-	movt r4, #64789
+	ldr r4, [r12, #1584]
+	adds r4, r4, r6
+	mov r6, #0
+	adc r6, r6, #0
+	ldr r5, [r12, #912]
+	adds r4, r4, r5
+	adc r6, r6, #0
 	str r4, [r12, #1056]
-	movw r4, #53062
-	movt r4, #52179
+	ldr r4, [r12, #1588]
+	adds r4, r4, r6
+	mov r6, #0
+	adc r6, r6, #0
+	ldr r5, [r12, #916]
+	adds r4, r4, r5
+	adc r6, r6, #0
 	str r4, [r12, #1060]
-	movw r4, #22990
-	movt r4, #27493
+	ldr r4, [r12, #1592]
+	adds r4, r4, r6
+	mov r6, #0
+	adc r6, r6, #0
+	ldr r5, [r12, #920]
+	adds r4, r4, r5
+	adc r6, r6, #0
 	str r4, [r12, #1064]
-	movw r4, #25063
-	movt r4, #56772
+	ldr r4, [r12, #1596]
+	adds r4, r4, r6
+	mov r6, #0
+	adc r6, r6, #0
+	ldr r5, [r12, #924]
+	adds r4, r4, r5
+	adc r6, r6, #0
 	str r4, [r12, #1068]
+	ldr r5, [r12, #1024]
+	ldr r4, [r12, #1028]
+	orr r5, r5, r4
+	ldr r4, [r12, #1032]
+	orr r5, r5, r4
+	ldr r4, [r12, #1036]
+	orr r5, r5, r4
+	ldr r4, [r12, #1040]
+	orr r5, r5, r4
+	ldr r4, [r12, #1044]
+	orr r5, r5, r4
+	ldr r4, [r12, #1048]
+	orr r5, r5, r4
+	ldr r4, [r12, #1052]
+	orr r5, r5, r4
+	ldr r4, [r12, #1056]
+	orr r5, r5, r4
+	ldr r4, [r12, #1060]
+	orr r5, r5, r4
+	ldr r4, [r12, #1064]
+	orr r5, r5, r4
+	ldr r4, [r12, #1068]
+	orr r5, r5, r4
+	mov r4, #0
+	sub r4, r4, r5
+	orr r4, r4, r5
+	lsr r4, r4, #31
+	mov r5, #0
+	sub r5, r5, r4
+	mov r8, r5
 	movw r4, #20143
 	movt r4, #61893
 	str r4, [r12, #1072]
@@ -3461,6 +1793,153 @@ vg_p384_mul_g_umaal:
 	movw r4, #38576
 	movt r4, #602
 	str r4, [r12, #1116]
+	movw r4, #45392
+	movt r4, #3642
+	str r4, [r12, #1120]
+	movw r4, #46150
+	movt r4, #5484
+	str r4, [r12, #1124]
+	movw r4, #4139
+	movt r4, #43096
+	str r4, [r12, #1128]
+	movw r4, #6909
+	movt r4, #3504
+	str r4, [r12, #1132]
+	movw r4, #49597
+	movt r4, #32188
+	str r4, [r12, #1136]
+	movw r4, #39016
+	movt r4, #60966
+	str r4, [r12, #1140]
+	movw r4, #64873
+	movt r4, #48900
+	str r4, [r12, #1144]
+	movw r4, #54605
+	movt r4, #48732
+	str r4, [r12, #1148]
+	movw r4, #46459
+	movt r4, #32734
+	str r4, [r12, #1152]
+	movw r4, #3133
+	movt r4, #48995
+	str r4, [r12, #1156]
+	movw r4, #26676
+	movt r4, #44399
+	str r4, [r12, #1160]
+	movw r4, #26959
+	movt r4, #64933
+	str r4, [r12, #1164]
+	mov r4, #0
+	sub r10, r4, r8
+	sub r10, r10, #1
+	ldr r4, [r12, #1072]
+	ldr r5, [r12, #1120]
+	eor r5, r5, r4
+	and r5, r5, r10
+	eor r4, r4, r5
+	str r4, [r12, #1072]
+	ldr r4, [r12, #1076]
+	ldr r5, [r12, #1124]
+	eor r5, r5, r4
+	and r5, r5, r10
+	eor r4, r4, r5
+	str r4, [r12, #1076]
+	ldr r4, [r12, #1080]
+	ldr r5, [r12, #1128]
+	eor r5, r5, r4
+	and r5, r5, r10
+	eor r4, r4, r5
+	str r4, [r12, #1080]
+	ldr r4, [r12, #1084]
+	ldr r5, [r12, #1132]
+	eor r5, r5, r4
+	and r5, r5, r10
+	eor r4, r4, r5
+	str r4, [r12, #1084]
+	ldr r4, [r12, #1088]
+	ldr r5, [r12, #1136]
+	eor r5, r5, r4
+	and r5, r5, r10
+	eor r4, r4, r5
+	str r4, [r12, #1088]
+	ldr r4, [r12, #1092]
+	ldr r5, [r12, #1140]
+	eor r5, r5, r4
+	and r5, r5, r10
+	eor r4, r4, r5
+	str r4, [r12, #1092]
+	ldr r4, [r12, #1096]
+	ldr r5, [r12, #1144]
+	eor r5, r5, r4
+	and r5, r5, r10
+	eor r4, r4, r5
+	str r4, [r12, #1096]
+	ldr r4, [r12, #1100]
+	ldr r5, [r12, #1148]
+	eor r5, r5, r4
+	and r5, r5, r10
+	eor r4, r4, r5
+	str r4, [r12, #1100]
+	ldr r4, [r12, #1104]
+	ldr r5, [r12, #1152]
+	eor r5, r5, r4
+	and r5, r5, r10
+	eor r4, r4, r5
+	str r4, [r12, #1104]
+	ldr r4, [r12, #1108]
+	ldr r5, [r12, #1156]
+	eor r5, r5, r4
+	and r5, r5, r10
+	eor r4, r4, r5
+	str r4, [r12, #1108]
+	ldr r4, [r12, #1112]
+	ldr r5, [r12, #1160]
+	eor r5, r5, r4
+	and r5, r5, r10
+	eor r4, r4, r5
+	str r4, [r12, #1112]
+	ldr r4, [r12, #1116]
+	ldr r5, [r12, #1164]
+	eor r5, r5, r4
+	and r5, r5, r10
+	eor r4, r4, r5
+	str r4, [r12, #1116]
+	movw r4, #17073
+	movt r4, #14358
+	str r4, [r12, #1024]
+	movw r4, #44084
+	movt r4, #41809
+	str r4, [r12, #1028]
+	movw r4, #45753
+	movt r4, #17728
+	str r4, [r12, #1032]
+	movw r4, #26058
+	movt r4, #33651
+	str r4, [r12, #1036]
+	movw r4, #19985
+	movt r4, #50068
+	str r4, [r12, #1040]
+	movw r4, #65513
+	movt r4, #30576
+	str r4, [r12, #1044]
+	movw r4, #37100
+	movt r4, #56799
+	str r4, [r12, #1048]
+	movw r4, #8762
+	movt r4, #46674
+	str r4, [r12, #1052]
+	movw r4, #14905
+	movt r4, #64789
+	str r4, [r12, #1056]
+	movw r4, #53062
+	movt r4, #52179
+	str r4, [r12, #1060]
+	movw r4, #22990
+	movt r4, #27493
+	str r4, [r12, #1064]
+	movw r4, #25063
+	movt r4, #56772
+	str r4, [r12, #1068]
 	movw r4, #1
 	movt r4, #0
 	str r4, [r12, #1120]
@@ -3497,6 +1976,10 @@ vg_p384_mul_g_umaal:
 	movw r4, #0
 	movt r4, #0
 	str r4, [r12, #1164]
+	and r5, r7, r8
+	mov r4, #0
+	sub r10, r4, r5
+	sub r10, r10, #1
 	ldr r4, [r12, #736]
 	ldr r5, [r12, #1024]
 	eor r5, r5, r4
@@ -3713,6 +2196,110 @@ vg_p384_mul_g_umaal:
 	and r5, r5, r10
 	eor r4, r4, r5
 	str r4, [r12, #876]
+	ldr r5, [r12, #832]
+	ldr r4, [r12, #836]
+	orr r5, r5, r4
+	ldr r4, [r12, #840]
+	orr r5, r5, r4
+	ldr r4, [r12, #844]
+	orr r5, r5, r4
+	ldr r4, [r12, #848]
+	orr r5, r5, r4
+	ldr r4, [r12, #852]
+	orr r5, r5, r4
+	ldr r4, [r12, #856]
+	orr r5, r5, r4
+	ldr r4, [r12, #860]
+	orr r5, r5, r4
+	ldr r4, [r12, #864]
+	orr r5, r5, r4
+	ldr r4, [r12, #868]
+	orr r5, r5, r4
+	ldr r4, [r12, #872]
+	orr r5, r5, r4
+	ldr r4, [r12, #876]
+	orr r5, r5, r4
+	mov r4, #0
+	sub r4, r4, r5
+	orr r4, r4, r5
+	lsr r4, r4, #31
+	mov r5, #0
+	sub r5, r5, r4
+	mov r4, #0
+	sub r10, r4, r5
+	sub r10, r10, #1
+	ldr r4, [r12, #784]
+	ldr r5, [r12, #1120]
+	eor r5, r5, r4
+	and r5, r5, r10
+	eor r4, r4, r5
+	str r4, [r12, #784]
+	ldr r4, [r12, #788]
+	ldr r5, [r12, #1124]
+	eor r5, r5, r4
+	and r5, r5, r10
+	eor r4, r4, r5
+	str r4, [r12, #788]
+	ldr r4, [r12, #792]
+	ldr r5, [r12, #1128]
+	eor r5, r5, r4
+	and r5, r5, r10
+	eor r4, r4, r5
+	str r4, [r12, #792]
+	ldr r4, [r12, #796]
+	ldr r5, [r12, #1132]
+	eor r5, r5, r4
+	and r5, r5, r10
+	eor r4, r4, r5
+	str r4, [r12, #796]
+	ldr r4, [r12, #800]
+	ldr r5, [r12, #1136]
+	eor r5, r5, r4
+	and r5, r5, r10
+	eor r4, r4, r5
+	str r4, [r12, #800]
+	ldr r4, [r12, #804]
+	ldr r5, [r12, #1140]
+	eor r5, r5, r4
+	and r5, r5, r10
+	eor r4, r4, r5
+	str r4, [r12, #804]
+	ldr r4, [r12, #808]
+	ldr r5, [r12, #1144]
+	eor r5, r5, r4
+	and r5, r5, r10
+	eor r4, r4, r5
+	str r4, [r12, #808]
+	ldr r4, [r12, #812]
+	ldr r5, [r12, #1148]
+	eor r5, r5, r4
+	and r5, r5, r10
+	eor r4, r4, r5
+	str r4, [r12, #812]
+	ldr r4, [r12, #816]
+	ldr r5, [r12, #1152]
+	eor r5, r5, r4
+	and r5, r5, r10
+	eor r4, r4, r5
+	str r4, [r12, #816]
+	ldr r4, [r12, #820]
+	ldr r5, [r12, #1156]
+	eor r5, r5, r4
+	and r5, r5, r10
+	eor r4, r4, r5
+	str r4, [r12, #820]
+	ldr r4, [r12, #824]
+	ldr r5, [r12, #1160]
+	eor r5, r5, r4
+	and r5, r5, r10
+	eor r4, r4, r5
+	str r4, [r12, #824]
+	ldr r4, [r12, #828]
+	ldr r5, [r12, #1164]
+	eor r5, r5, r4
+	and r5, r5, r10
+	eor r4, r4, r5
+	str r4, [r12, #828]
 	mov r10, lr
 	ldr r4, [r12, #2224]
 	ldr r5, [r12, #2228]
