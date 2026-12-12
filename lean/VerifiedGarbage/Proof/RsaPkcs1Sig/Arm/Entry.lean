@@ -272,6 +272,13 @@ theorem layOf_PUSH (hsp : 56 + F ≤ s.sp.toNat) :
   rw [show 56 + F - 56 = F by omega_arith] at this
   rw [this, FrameStack.addr_sub' (by omega_arith)]
 
+/-- Stack arguments follow the four register arguments in the entry layout. -/
+theorem stackArgs_eq {α : Type} (f : Nat → α) (d : α) {argv : List α} {n : Nat}
+    (h : argv.drop 4 = (List.range n).map f) {i : Nat} (hi : i < n) : f i = argv.getD (i + 4) d := by
+  rw [Nat.add_comm, List.getD_eq_getElem?_getD, ← List.getElem?_drop, h,
+    List.getElem?_map, List.getElem?_range hi]
+  rfl
+
 /-- The layout of the state the body starts from. -/
 theorem ok_entered (hF : 8 ≤ F) (hA : A % 4 = 0) (hn : argv.length = 4 + A / 4)
     (hsp : 56 + F + C ≤ s.sp.toNat) (hsa : s.sp.toNat + A ≤ 2 ^ 32)

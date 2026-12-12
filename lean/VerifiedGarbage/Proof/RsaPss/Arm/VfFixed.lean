@@ -349,10 +349,8 @@ theorem in_of_pre {hs ts : List FnTable} {s : State} (h : (spec hs ts).pre s) {D
     · rfl
     · simp [regArg, ep]
   · intro i hi
-    have : i < 12 := hi
-    rcases (by omega_arith : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 ∨ i = 7 ∨ i = 8 ∨ i = 9 ∨
-        i = 10 ∨ i = 11) with
-      rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp [ep, a1]
+    refine VG.Proof.RsaPkcs1Sig.Arm.stackArgs_eq (stackArg s) 0 ?_ (show i < 12 from hi)
+    simp [ep, a1, List.range, List.range.loop]
 
 /-- What the proofs need of the tables, for the hash function `h`, whose
 digest is named `dn`, and MGF1's `g`: an indirect call of `f`'s and `fg`'s

@@ -316,12 +316,8 @@ theorem in_of_pre {ts : List FnTable} {s : State} (h : (spec ts).pre s)
     · rfl
     · simp [regArg, ep]
   · intro i hi
-    have : i < 21 := hi
-    rcases (by omega_arith : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 ∨ i = 7 ∨ i = 8 ∨ i = 9 ∨
-        i = 10 ∨ i = 11 ∨ i = 12 ∨ i = 13 ∨ i = 14 ∨ i = 15 ∨ i = 16 ∨ i = 17 ∨ i = 18 ∨ i = 19 ∨ i = 20) with
-      rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-        rfl | rfl <;>
-      simp [ep, a8, a10, a12, a16]
+    refine VG.Proof.RsaPkcs1Sig.Arm.stackArgs_eq (stackArg s) 0 ?_ (show i < 21 from hi)
+    simp [ep, a8, a10, a12, a16, List.range, List.range.loop]
 
 end VG.Proof.RsaOaep.Arm.Dec
 

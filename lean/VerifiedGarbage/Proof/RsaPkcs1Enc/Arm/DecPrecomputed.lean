@@ -89,12 +89,6 @@ theorem satisfiablePre : ∃ s, (Proof.RsaPkcs1Enc.decryptPrecomputedBodyContrac
 
 abbrev specP : Contract isa := Proof.RsaPkcs1Enc.decryptPrecomputedBodyContract abi stackBytes
 
-/-- The elements of a list that is a function's values at `0 … n - 1`. -/
-private theorem getD_of_eq_map_range {α : Type} (f : Nat → α) (d : α) {l : List α} {n : Nat}
-    (h : l = (List.range n).map f) {i : Nat} (hi : i < n) : f i = l.getD i d := by
-  subst h
-  rw [List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range hi]; rfl
-
 theorem in_of_preP {s : State} (h : specP.pre s) : In (ep s true) (entered frameBytes s) := by
   sig_pre [Proof.RsaPkcs1Enc.decryptPrecomputedBodyContract, Proof.RsaPkcs1Enc.decryptPrecomputedBodySig,
     Proof.RsaPkcs1Enc.decryptSig, abi, argRegs, reduceClassify, Loc.val] at h
@@ -207,12 +201,8 @@ theorem in_of_preP {s : State} (h : specP.pre s) : In (ep s true) (entered frame
     · rfl
     · rfl
   · intro i hi
-    -- The stack arguments are the list's elements from the fifth: one equation between lists, not a case each.
-    simp only [ep, EP.argv, BitVec.ofNat_eq_ofNat, BitVec.ofNat_toNat, BitVec.setWidth_eq, List.cons_append,
-      List.nil_append, List.getD_cons_succ]
-    refine getD_of_eq_map_range (stackArg s) 0 ?_ (show i < 21 from hi)
-    simp only [List.range, List.range.loop, List.map_cons, List.map_nil, a6, a12, a14, a16, ↓reduceIte,
-      BitVec.ofNat_toNat, BitVec.setWidth_eq]
+    refine VG.Proof.RsaPkcs1Sig.Arm.stackArgs_eq (stackArg s) 0 ?_ (show i < 21 from hi)
+    simp [ep, EP.argv, a6, a12, a14, a16, List.range, List.range.loop]
 
 /-! ## The code -/
 

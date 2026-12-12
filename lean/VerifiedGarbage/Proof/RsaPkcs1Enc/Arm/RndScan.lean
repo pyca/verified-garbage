@@ -286,8 +286,8 @@ theorem in_of_pre {s : State} (h : spec.pre s) : In (ep s) (entered frameBytes s
       · rfl
       · rfl
     · intro i hi
-      rcases (by omega_arith : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 ∨ i = 7 ∨ i = 8 ∨ i = 9 ∨
-        i = 10) with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp [ep]
+      refine VG.Proof.RsaPkcs1Sig.Arm.stackArgs_eq (stackArg s) 0 ?_ (show i < 11 from hi)
+      simp [ep, List.range, List.range.loop]
   obtain ro := fun {R : Region} (hR : R ∈ [(ep s).N, (ep s).E, (ep s).MSG, (ep s).RAND, (ep s).PRE]) =>
     entered_ro (F := frameBytes) (A := 44) (C := callStack) (argv := (ep s).argv)
       (rw := [(ep s).OUT, (ep s).TAPE, (ep s).SCR]) hok (show 56 + 1088 ≤ s.sp.toNat by omega_arith) hR
