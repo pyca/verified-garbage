@@ -84,7 +84,7 @@ def cfb8DecF (ciph : Cipher) : StepFn := fun c x =>
 theorem encrypt_run (ciph : Cipher) : ∀ (iv : List Byte) (xs : List (List Byte)),
     Spec.Cbc.encrypt ciph iv xs = (run (cbcEncF ciph) iv xs).1
   | _, [] => rfl
-  | iv, x :: xs => by rw [Spec.Cbc.encrypt, encrypt_run ciph _ xs]; rfl
+  | iv, x :: xs => by rw [Spec.Cbc.encrypt]; dsimp only; rw [encrypt_run ciph _ xs]; rfl
 
 theorem decrypt_run (ciph : Cipher) : ∀ (iv : List Byte) (xs : List (List Byte)),
     Spec.Cbc.decrypt ciph iv xs = (run (cbcDecF ciph) iv xs).1
@@ -109,8 +109,8 @@ theorem cfbEnc_run (ciph : Cipher) : ∀ (iv : List Byte) (xs : List (List Byte)
   | _, [] => ⟨rfl, rfl⟩
   | iv, x :: xs => by
     obtain ⟨h1, h2⟩ := cfbEnc_run ciph (xor x (ciph iv)) xs
-    refine ⟨by rw [Spec.Cfb.encrypt, h1]; rfl, ?_⟩
-    rw [Spec.Cfb.encrypt, Spec.Cbc.next, List.getLastD_cons, ← Spec.Cbc.next, h2]; rfl
+    refine ⟨by rw [Spec.Cfb.encrypt]; dsimp only; rw [h1]; rfl, ?_⟩
+    rw [Spec.Cfb.encrypt]; dsimp only; rw [Spec.Cbc.next, List.getLastD_cons, ← Spec.Cbc.next, h2]; rfl
 
 theorem cfbDec_run (ciph : Cipher) : ∀ (iv : List Byte) (xs : List (List Byte)),
     Spec.Cfb.decrypt ciph iv xs = (run (cfbDecF ciph) iv xs).1 ∧
@@ -142,8 +142,8 @@ theorem cfb8Enc_run (ciph : Cipher) : ∀ (iv : List Byte) (bs : List Byte), iv 
   | iv, b :: bs, hiv => by
     have hne : iv.tail ++ [b ^^^ (ciph iv).headD 0] ≠ [] := by simp
     obtain ⟨h1, h2⟩ := cfb8Enc_run ciph _ bs hne
-    refine ⟨by rw [Spec.Cfb8.encrypt, h1]; rfl, ?_⟩
-    rw [Spec.Cfb8.encrypt, ← cfb8_drop iv _ _ hiv, h2]; rfl
+    refine ⟨by rw [Spec.Cfb8.encrypt]; dsimp only; rw [h1]; rfl, ?_⟩
+    rw [Spec.Cfb8.encrypt]; dsimp only; rw [← cfb8_drop iv _ _ hiv, h2]; rfl
 
 theorem cfb8Dec_run (ciph : Cipher) : ∀ (iv : List Byte) (bs : List Byte), iv ≠ [] →
     Spec.Cfb8.decrypt ciph iv bs = (run (cfb8DecF ciph) iv (bytesSteps bs)).1.flatten ∧

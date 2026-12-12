@@ -117,7 +117,7 @@ theorem kGo_lt {p : Nat} [NeZero p] (T : Nat → Nat → Fin p) (s : Nat → Fin
     ∀ j, kGo T s n j < 16 ^ j
   | 0 => by rw [kGo]; decide
   | j + 1 => by
-    rw [kGo]
+    rw [kGo]; dsimp only
     have h := kGo_lt T s n j
     have hd : digAcc (T (n - 1)) (tacc T (n - 1 - j) (kGo T s n j) (s (n - 1 - j)) j) 16 % 16 ≤ 15 := by omega_using []
     have := Nat.mul_le_mul_right (16 ^ j) hd

@@ -79,6 +79,7 @@ theorem ksFold (c₀ d₀ : BitVec 28) {n : Nat} (hn : n ≤ 16) :
       · subst hjn
         rw [Vector.getElem_set!_self (by omega_using [hn]), getLsbD_permute _ _ (by decide) hq, BitVec.getLsbD_append,
           keyBit]
+        dsimp only
         have hu := pc2_u q hq
         rw [show 48 - 1 - q = 47 - q by omega_using []]
         split
@@ -105,21 +106,18 @@ theorem getLsbD_expandDesKey (key : BitVec 64) {j q : Nat} (hj : j < 16) (hq : q
     simp only [expandDesKey, Id.run, List.forIn_pure_yield_eq_foldl, pure_bind]
     rfl
   rw [h, (ksFold _ _ (Nat.le_refl 16)).2.2 j hj q hq, keyBit, ← keyBit_eq j hj q hq]
+  dsimp only
   have hu := pc2_u q hq
   split
   · rename_i hu'
     have hc := cIdx_lt (j + 1) hu'
     rw [BitVec.getLsbD_setWidth, decide_eq_true hc, Bool.true_and,
       getLsbD_permute _ _ (by decide) (by omega_using [hc])]
-    dsimp only
-    rw [ite_eq_left hu']
     rfl
   · rename_i hu'
     have hc := cIdx_lt (j + 1) (show 56 - pc2.getD (47 - q) 1 - 28 < 28 by omega_using [hu])
     rw [BitVec.getLsbD_setWidth, decide_eq_true hc, Bool.true_and, BitVec.getLsbD_ushiftRight,
       getLsbD_permute _ _ (by decide) (by omega_using [hc])]
-    dsimp only
-    rw [ite_eq_right hu']
     rfl
 
 end VG.Proof.CmacTripleDes
