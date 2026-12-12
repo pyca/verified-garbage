@@ -52,6 +52,24 @@ theorem mul_of_ladRep (hC : Law C) {P : Point C} (hP : onCurve C P = true) {Px P
 /-- Power `q` of the rows of `L` powers. -/
 def hPw (pw : List (List (Nat × Nat))) (L q : Nat) : Nat × Nat := (pw.getD (q / L) []).getD (q % L) (0, 0)
 
+/-- Suffixes of the table in blocks of eight. The kernel shares
+the reduction of each suffix across the lookups in the certificate. -/
+def combSuffix (pw : List (Nat × Nat)) : Nat → List (Nat × Nat)
+  | 0 => pw
+  | k + 1 => (combSuffix pw k).drop 8
+
+def combLookup (pw : List (Nat × Nat)) (q : Nat) : Nat × Nat :=
+  (combSuffix pw (q / 8)).getD (q % 8) (0, 0)
+
+theorem combLookup_eq (pw : List (Nat × Nat)) (q : Nat) :
+    combLookup pw q = pw.getD q (0, 0) := by
+  have h (k : Nat) : combSuffix pw k = pw.drop (8 * k) := by
+    induction k with
+    | zero => simp [combSuffix]
+    | succ k ih => rw [combSuffix, ih, List.drop_drop, Nat.mul_succ]
+  rw [combLookup, h, List.getD_eq_getElem?_getD, List.getElem?_drop, Nat.div_add_mod,
+    List.getD_eq_getElem?_getD]
+
 /-- The checks of the comb's tables `tbl` of `nc` combs of `t` teeth, `s`
 rounds, for `P = gh`, with the powers `pw` (rows of `t s`), the partial sums
 `zs` and `n < 2^nb`. -/
@@ -78,9 +96,9 @@ def hambChecks (C : Curve) (nc t s nb : Nat) (gh : Nat × Nat) (pw zs tbl : List
       (z.getD (j + 1) (0, 0)).1 (z.getD (j + 1) (0, 0)).2) &&
     z.getD (t - 1) (0, 0) == row.getD 0 (0, 0) &&
     (List.range (2 ^ (t - 1) - 1)).all fun m' =>
-      chordOk C.p (row.getD (m' + 1 - 2 ^ (m' + 1).log2) (0, 0)).1 (row.getD (m' + 1 - 2 ^ (m' + 1).log2) (0, 0)).2
+      chordOk C.p (combLookup row (m' + 1 - 2 ^ (m' + 1).log2)).1 (combLookup row (m' + 1 - 2 ^ (m' + 1).log2)).2
         (hPw pw L (q0 + (m' + 1).log2 * s + 1)).1 (hPw pw L (q0 + (m' + 1).log2 * s + 1)).2
-        (row.getD (m' + 1) (0, 0)).1 (row.getD (m' + 1) (0, 0)).2
+        (combLookup row (m' + 1)).1 (combLookup row (m' + 1)).2
 
 /-! ## The values -/
 
@@ -137,7 +155,7 @@ theorem zmul_one (P : Point C) : zmul 1 P = P := by
 theorem hamb_shape_of_check {nc t s nb : Nat} {gh : Nat × Nat} {pw zs tbl : List (List (Nat × Nat))}
     (h : hambChecks C nc t s nb gh pw zs tbl = true) :
     tbl.length = nc ∧ ∀ c < nc, (tbl.getD c []).length = 2 ^ (t - 1) := by
-  simp only [hambChecks, Bool.and_eq_true, beq_iff_eq, List.all_eq_true, List.mem_range,
+  simp only [hambChecks, combLookup_eq, Bool.and_eq_true, beq_iff_eq, List.all_eq_true, List.mem_range,
     decide_eq_true_eq, and_assoc] at h
   obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, hlen, hcombs⟩ := h
   exact ⟨hlen, fun c hc => (hcombs c hc).1⟩
@@ -145,7 +163,7 @@ theorem hamb_shape_of_check {nc t s nb : Nat} {gh : Nat × Nat} {pw zs tbl : Lis
 /-- The checks give the facts the signed comb needs of its tables. -/
 theorem hambOk_of_check (hC : Law C) {nc t s nb : Nat} {gh : Nat × Nat} {pw zs tbl : List (List (Nat × Nat))}
     (h : hambChecks C nc t s nb gh pw zs tbl = true) : HambOk C (ptN C gh) nc t s tbl := by
-  simp only [hambChecks, Bool.and_eq_true, beq_iff_eq, List.all_eq_true, List.mem_range,
+  simp only [hambChecks, combLookup_eq, Bool.and_eq_true, beq_iff_eq, List.all_eq_true, List.mem_range,
     decide_eq_true_eq, and_assoc] at h
   obtain ⟨hg1, hg2, hon, hnb, hlad, ht, hs, hnc, hp0, hp1, hplt, htan, hlen, hcombs⟩ := h
   have hN : 2 ≤ nc * (t * s) := by

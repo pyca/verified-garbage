@@ -404,29 +404,11 @@ theorem gamb_last (h : 1 ≤ ts0.length) :
 
 open Spec.Weierstrass
 
-/-- Suffixes of the powers table in blocks of sixteen. The kernel shares
-the reduction of each suffix across the lookups in the certificate. -/
-def powerSuffix (pw : List (Nat × Nat)) : Nat → List (Nat × Nat)
-  | 0 => pw
-  | k + 1 => (powerSuffix pw k).drop 16
-
-def powerAt (pw : List (Nat × Nat)) (q : Nat) : Nat × Nat :=
-  (powerSuffix pw (q / 16)).getD (q % 16) (0, 0)
-
-private theorem powerAt_eq (pw : List (Nat × Nat)) (q : Nat) :
-    powerAt pw q = pw.getD q (0, 0) := by
-  have h (k : Nat) : powerSuffix pw k = pw.drop (16 * k) := by
-    induction k with
-    | zero => simp [powerSuffix]
-    | succ k ih => rw [powerSuffix, ih, List.drop_drop, Nat.mul_succ]
-  rw [powerAt, h, List.getD_eq_getElem?_getD, List.getElem?_drop, Nat.div_add_mod,
-    List.getD_eq_getElem?_getD]
-
 /-- The checks of a row of `t` teeth whose lowest is `[2^q0]P`, through the
 partial sums `z` of its entry `0`, with the powers `pw` (power `q` at index
 `q`) below `N`; a row of one tooth is the power itself. -/
 def gRowChecks (C : Curve) (t N : Nat) (pw : List (Nat × Nat)) (q0 : Nat) (row z : List (Nat × Nat)) : Bool :=
-  let P := powerAt pw
+  let P := combLookup pw
   let lt := fun (q : Nat × Nat) => decide (q.1 < C.p) && decide (q.2 < C.p)
   decide (1 ≤ t) && decide (q0 + (t - 1) * 2 < N) &&
   row.length == 2 ^ (t - 1) && row.all lt && z.length == t && z.all lt &&
@@ -436,16 +418,16 @@ def gRowChecks (C : Curve) (t N : Nat) (pw : List (Nat × Nat)) (q0 : Nat) (row 
     (z.getD (j + 1) (0, 0)).1 (z.getD (j + 1) (0, 0)).2) &&
   z.getD (t - 1) (0, 0) == row.getD 0 (0, 0) &&
   (List.range (2 ^ (t - 1) - 1)).all fun m' =>
-    chordOk C.p (row.getD (m' + 1 - 2 ^ (m' + 1).log2) (0, 0)).1 (row.getD (m' + 1 - 2 ^ (m' + 1).log2) (0, 0)).2
+    chordOk C.p (combLookup row (m' + 1 - 2 ^ (m' + 1).log2)).1 (combLookup row (m' + 1 - 2 ^ (m' + 1).log2)).2
       (P (q0 + (m' + 1).log2 * 2 + 1)).1 (P (q0 + (m' + 1).log2 * 2 + 1)).2
-      (row.getD (m' + 1) (0, 0)).1 (row.getD (m' + 1) (0, 0)).2
+      (combLookup row (m' + 1)).1 (combLookup row (m' + 1)).2
 
 /-- The checks of `P = gh`, of its powers `pw` below `N`, and of the rows
 `rows` of the starts and widths `spec`, through their partial sums `zs`, for
 `n < 2^nb`. -/
 def gChecks (C : Curve) (N nb : Nat) (gh : Nat × Nat) (pw : List (Nat × Nat)) (spec : List (Nat × Nat))
     (zs rows : List (List (Nat × Nat))) : Bool :=
-  let P := powerAt pw
+  let P := combLookup pw
   let lt := fun (q : Nat × Nat) => decide (q.1 < C.p) && decide (q.2 < C.p)
   lt gh && onCurve C (ptN C gh) && decide (C.n < 2 ^ nb) &&
   ladZero C (Fin.ofNat C.p gh.1) (Fin.ofNat C.p gh.2) 1 C.n nb &&
@@ -482,7 +464,7 @@ theorem g_row_of_check (hC : Law C) {P : Point C} (hon : onCurve C P = true) {t 
     1 ≤ t ∧ row.length = 2 ^ (t - 1) ∧
     (∀ m < 2 ^ (t - 1), (row.getD m (0, 0)).1 < C.p ∧ (row.getD m (0, 0)).2 < C.p) ∧
     ∀ m < 2 ^ (t - 1), zmul (hValQ t 2 q0 m) P = ptN C (row.getD m (0, 0)) := by
-  simp only [gRowChecks, powerAt_eq, Bool.and_eq_true, beq_iff_eq, List.all_eq_true, List.mem_range,
+  simp only [gRowChecks, combLookup_eq, Bool.and_eq_true, beq_iff_eq, List.all_eq_true, List.mem_range,
     decide_eq_true_eq, and_assoc] at h
   obtain ⟨ht, hN, hrl, hrlt, hzl, hzlt, hz0, hzc, hzt, hent⟩ := h
   have hq : ∀ j < t, q0 + j * 2 < N := fun j hj => by
@@ -540,7 +522,7 @@ theorem g_row_of_check (hC : Law C) {P : Point C} (hon : onCurve C P = true) {t 
 theorem gRows_of_check (hC : Law C) {N nb : Nat} {gh : Nat × Nat} {pw : List (Nat × Nat)}
     {spec : List (Nat × Nat)} {zs rows : List (List (Nat × Nat))}
     (h : gChecks C N nb gh pw spec zs rows = true) : GRows C (ptN C gh) spec rows := by
-  simp only [gChecks, powerAt_eq, Bool.and_eq_true, beq_iff_eq, List.all_eq_true, List.mem_range,
+  simp only [gChecks, combLookup_eq, Bool.and_eq_true, beq_iff_eq, List.all_eq_true, List.mem_range,
     decide_eq_true_eq, and_assoc] at h
   obtain ⟨hg1, hg2, hon, hnb, hlad, hN, hp0, hp1, hplt, htan, hlen, hrows⟩ := h
   have hpow : ∀ q < N, zmul ((2 : Int) ^ q) (ptN C gh) = ptN C (pw.getD q (0, 0)) := by
