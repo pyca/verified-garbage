@@ -155,7 +155,7 @@ theorem sign_sat_of3680 {mvs : List MVar} {vs : List TVar} {w : MVar} {wg : TVar
       have hheld := withTabs_heldH (satStateP D) (mvs := mvs) (vs := vs) (w := w) (wg := wg)
       rw [← e3] at hheld
       have hA := MdHashTable.Arm.hashAt_tableOf (p := 0x300000) (by decide)
-        (MdHashTable.Arm.held_tableOf (by decide) hheld).2.2.2
+        (MdHashTable.Arm.held_tableOf (by decide) hheld).2.2.2.1
       rw [e3] at hA
       rw [hA, Option.some.injEq] at hH
       subst hH
