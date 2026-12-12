@@ -90,6 +90,21 @@ structure Sel where
   v : VReg
   cands : List (String × Prog isa)
 
+/-- `c` with calls made calls through selectors: at depth `d` (the bytes the
+code's frames have pushed so far, `push` each), the call of `m`, whose code
+is `b`, made `c'` where `site d m b = some c'`. -/
+def Code.viaSel (site : Nat → String → Prog isa → Option (Prog isa)) (push : Instr → Nat) :
+    Nat → Prog isa → Prog isa
+  | _, .block is => .block is
+  | d, .seq a b => .seq (viaSel site push d a) (viaSel site push d b)
+  | d, .ite cd a b => .ite cd (viaSel site push d a) (viaSel site push d b)
+  | d, .loop b cd => .loop (viaSel site push d b) cd
+  | d, .call m b => match site d m b with
+    | some c' => c'
+    | none => .call m (viaSel site push d b)
+  | d, .frame i b j => .frame i (viaSel site push (d + push i) b) j
+  | _, .icall i m b nx => .icall i m b nx
+
 /-- `c` with each call of a function `L` names made a call of its selector,
 by the address in the register the selector reads (as `Code.viaDAt` makes
 it an indirect call): code that is the same for every implementation of
