@@ -45,3 +45,7 @@ call {vg_brainpoolp224r1_mul_mod_p}
 #[rustfmt::skip]
 #[path = "internal/vg_brainpoolp224r1_mul.rs"]
 pub(crate) mod vg_brainpoolp224r1_mul;
+
+#[rustfmt::skip]
+#[path = "internal/vg_brainpoolp224r1_window_add.rs"]
+pub(crate) mod vg_brainpoolp224r1_window_add;

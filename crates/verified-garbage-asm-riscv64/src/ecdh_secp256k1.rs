@@ -45,3 +45,7 @@ call {vg_secp256k1_mul_mod_p}
 #[rustfmt::skip]
 #[path = "internal/vg_secp256k1_mul.rs"]
 pub(crate) mod vg_secp256k1_mul;
+
+#[rustfmt::skip]
+#[path = "internal/vg_secp256k1_window_add.rs"]
+pub(crate) mod vg_secp256k1_window_add;

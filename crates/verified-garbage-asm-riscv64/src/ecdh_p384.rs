@@ -45,3 +45,7 @@ call {vg_p384_mul_mod_p}
 #[rustfmt::skip]
 #[path = "internal/vg_p384_mul.rs"]
 pub(crate) mod vg_p384_mul;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p384_window_add.rs"]
+pub(crate) mod vg_p384_window_add;

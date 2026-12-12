@@ -61,3 +61,7 @@ pub(crate) mod vg_brainpoolp320r1_mul_mod_p;
 #[rustfmt::skip]
 #[path = "internal/vg_brainpoolp320r1_sub_mod_p.rs"]
 pub(crate) mod vg_brainpoolp320r1_sub_mod_p;
+
+#[rustfmt::skip]
+#[path = "internal/vg_brainpoolp320r1_window_add.rs"]
+pub(crate) mod vg_brainpoolp320r1_window_add;
