@@ -620,4 +620,104 @@ theorem top_entry {C : Curve} {P : Point C} {w J w' : Nat} {tbl : List (List (Na
   rw [sSpec_top] at this
   rw [this, hTop_shift, hIdx_shift, topTbl_top _ _ _ _ hl]
 
+/-! ## A round -/
+
+section
+variable {K : TCombCfg} {C : Curve} {P : Point C} {tbl : List (List (Nat × Nat))} {hb w' : Nat}
+
+/-- What the round's top comb needs, but the scalar's bits and the state. -/
+structure STop (K : TCombCfg) (C : Curve) (P : Point C) (tbl : List (List (Nat × Nat))) (hb w' : Nat) : Prop where
+  cfg : HConfig K C P (tbl.take K.J) 2 hb
+  top : TConfig (K.topK w') C 2 (hb + 2 * K.w * K.J)
+  lw : loopWrites (K.topK w') = loopWrites K
+  rows : GRows C P (sSpec K.w K.J w') tbl
+  w1 : 1 ≤ w'
+  ww : w' ≤ K.w
+  row15 : K.J * 2 ^ (K.w - w') + 1 < 2 ^ 15
+
+/-- The top comb's inputs: the bits from comb `J`'s, the whole table. -/
+abbrev TInputs (K : TCombCfg) (C : Curve) (tbl : List (List (Nat × Nat))) (base T : Addr) (B hb w' : Nat)
+    (s : State) : Prop :=
+  HInputs (K.topK w') base T (tableWords K C tbl) (B >>> (2 * (K.J * K.w))) (hb + 2 * K.w * K.J)
+    ((K.topK w').w * 2 * (K.topK w').J) (C.a * 2 ^ (64 * K.L.M.n) % C.p)
+    ((CombForm.ofA C.p C.a).b3 C.b * 2 ^ (64 * K.L.M.n) % C.p) s
+
+/-- `SInv` of a round of the top comb `w'`. -/
+abbrev SInvT (K : TCombCfg) (C : Curve) (P : Point C) (tbl : List (List (Nat × Nat))) (base T : Addr)
+    (B hb w' : Nat) (s₀ : State) (z : Int) (j : Nat) (s : State) : Prop :=
+  SInv K C P (tbl.take K.J) (K.topK w') (tableWords K C tbl) base T B (B >>> (2 * (K.J * K.w))) hb
+    (hb + 2 * K.w * K.J) s₀ z j s
+
+/-- Round `i`'s top comb: its entry to `Q`, then loaded into `P` (`fst`) or
+added to it. -/
+theorem topS_ok (h : STop K C P tbl hb w') (hC : Law C) {base T : Addr} {B i : Nat} {fst : Bool}
+    (hd : Region.Disjoint ⟨T, 8 * (tableWords K C (tbl.take K.J)).length⟩ ⟨base, 8192⟩)
+    (hdw : Region.Disjoint ⟨T, 8 * (tableWords K C tbl).length⟩ ⟨base, 8192⟩) (hi : i < 2)
+    {s₀ s : State} (ab : ABase K C (tbl.take K.J) base T B hb 2 s₀ s) (top : TInputs K C tbl base T B hb w' s)
+    {z : Int} (hacc : fst = false → JAt K C base s K.P (zmul z P) ∧ zmul z P ≠ .infinity ∧
+      zmul z P ≠ zmul (gDig B (K.J * K.w) w' i) P) :
+    WP isa (K.topS hb w' i fst) s fun t =>
+      SInvT K C P tbl base T B hb w' s₀ ((if fst then 0 else z) + gDig B (K.J * K.w) w' i) 0 t := by
+  apply WP.of_syms
+  unfold TCombCfg.topS
+  have hl : tbl.length = K.J + 1 := by rw [h.rows.len, sSpec_length]
+  have hrow := h.row15
+  obtain hkM : 2 ^ (w' - 1) * 2 ^ (K.w - w') = 2 ^ (K.w - 1) := by
+    rw [← Nat.pow_add]; congr 1; have a1 := h.w1; have a2 := h.ww; omega_using [a1, a2]
+  obtain hfr : ∀ j < K.J, (tbl.getD j []).length = 2 ^ (w' - 1) * 2 ^ (K.w - w') := fun j hj => by
+    rw [hkM]
+    have := h.rows.lenR j (by rw [sSpec_length]; omega_using [hj])
+    rwa [sSpec_lo hj] at this
+  obtain htop : (tbl.getD K.J []).length = 2 ^ (w' - 1) := by
+    have := h.rows.lenR K.J (by rw [sSpec_length]; omega_using [])
+    rwa [sSpec_top] at this
+  obtain hw : tableWords (K.topK w') C (topTbl (2 ^ (w' - 1)) (2 ^ (K.w - w')) K.J tbl) = tableWords K C tbl :=
+    topTbl_words _ _ _ _ _ _ tbl hl hfr
+  refine WP.seq (wp_step (exec_li (show (0 : Nat) < 2 ^ 15 by decide)) (wp_step (exec_li (show K.topRow w' < 2 ^ 15 by
+    unfold TCombCfg.topRow; omega_using [hrow])) (WP.block_nil ?_)))
+  generalize hu : (s.write .r31 (BitVec.ofNat 64 0)).write .r12 (BitVec.ofNat 64 (K.topRow w')) = u
+  obtain ku : Kp [.r31, .r12] s u := by
+    rw [← hu]; exact (Kp.write _ _ (by decide)).trans (Kp.write _ _ (by decide))
+  obtain gu : u.gpr .r31 = BitVec.ofNat 64 0 := by rw [← hu]; simp only [write_gpr]; rfl
+  obtain gu12 : u.gpr .r12 = BitVec.ofNat 64 (K.J * 2 ^ (K.w - w')) := by
+    rw [← hu]; simp only [write_gpr, ite_true]; rfl
+  obtain mu : u.mem = s.mem := by rw [← hu]; rfl
+  obtain syu : u.syms = s.syms := by rw [← hu]; rfl
+  obtain abu := ab.next h.cfg hd (ku.rk (by decide)) (by rw [mu]; exact Unch.refl _ _ _) syu
+  obtain topu : TInputs K C tbl base T B hb w' u :=
+    h.top.keep top hdw (ku.rk (rs' := [.r31, .r12])) (by decide) (by rw [h.lw, mu]; exact Unch.refl _ _ _) syu
+  obtain hP := h.rows.onP
+  refine WP.seq (WP.mono_syms (hentryT_ok (K.topK w') h.top hC (F := topTbl (2 ^ (w' - 1)) (2 ^ (K.w - w')) K.J tbl)
+    (J' := K.J * 2 ^ (K.w - w') + 1) (j := K.J * 2 ^ (K.w - w')) (c := 0) topu hi Nat.one_pos gu hdw
+    (by rw [hw]; exact topu.table) (topTbl_length _ _ _ _ hl)
+    (topTbl_rows _ _ _ _ hl hfr htop) (by omega_using []) (by omega_using [hrow]) (by rw [hw]; exact hdw) gu12
+    (top_entry h.rows (2 ^ (K.w - w')) B i)) fun v ⟨kv, ov, _, lv, pv, zv, pk⟩ syv => ?_)
+  obtain abv := abu.next h.cfg hd (kv.mono (by decide)) (by rw [← h.lw]; exact ov) syv
+  obtain topv : TInputs K C tbl base T B hb w' v := h.top.keep topu hdw kv (by decide) ov syv
+  obtain gv : v.gpr .r31 = BitVec.ofNat 64 0 := by rw [kv.g, gu]
+  obtain epv : PV K v.mem base K.P = PV K u.mem base K.P := PV.of_words fun x hx => pk x (by
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+    rcases hx with rfl | rfl | rfl
+    · exact List.mem_cons_self ..
+    · exact List.mem_cons_of_mem _ (List.mem_cons_self ..)
+    · exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..)))
+  obtain qv : QAt K C base v (zmul (gDig B (K.J * K.w) w' i) P) := ⟨⟨lv, zv⟩, ⟨lv, pv⟩⟩
+  cases fst with
+  | true =>
+    simp only [↓reduceIte, Int.zero_add]
+    refine WP.mono_syms (copy4_ok h.cfg.layout abv.inp.wsr .p .q) fun t ⟨kt, ut, ct⟩ syt _ => ?_
+    exact ⟨abv.next h.cfg hd (kt.rk (by decide)) ut syt,
+      h.top.keep topv hdw (kt.rk (rs' := [.r4])) (by decide) (by rw [h.lw]; exact ut) syt,
+      by rw [kt.g, gv], qv.jat.congr (ct .p), qv.1.congr (ct .q)⟩
+  | false =>
+    simp only [Bool.false_eq_true, ↓reduceIte]
+    obtain ⟨ja, h0, hne⟩ := hacc rfl
+    refine WP.mono_syms (jmaddPA_ok h.cfg hC abv.inp (hC.onCurve_zmul hP _) (hC.onCurve_zmul hP _)
+      (ja.congr (epv.trans (by rw [mu]))) qv h0 hne) fun t ⟨kt, ut, _, qt, _, pt⟩ syt _ => ?_
+    refine ⟨abv.next h.cfg hd (kt.mono (by decide)) ut syt,
+      h.top.keep topv hdw kt (by decide) (by rw [h.lw]; exact ut) syt, by rw [kt.g, gv], ?_, qv.1.congr qt⟩
+    rw [← hC.add_zmul hP]; exact pt
+
+end
+
 end VG.Proof.Weierstrass.PPC64LE.TCombS
