@@ -41,7 +41,7 @@ def keepMat (L : KemLay) : Prog isa :=
 /-- `keyGen`, keeping `Â` after the key (`keepMat`) before the epilogue. -/
 def keyGenM (sha3 : Bool) (hash : FixedHashCallers.HashFn) (c : Impl.Sha3.AArch64.Callee) (L : KemLay)
     (via : Bool := false) : Prog isa :=
-  .seq (keyGenWith sha3 hash L (Kem16.kgTailWith c L [.block (Kem16.kgFin L)]) via)
+  .seq (keyGenWith sha3 hash L (Kem16.kgTailWith c L [Kem16.dkTo10 L, .block (Kem16.kgFin L)]) via)
     (.seq (keepMat L) (.block (Kem16.kgEpi L)))
 
 /-! ## Decapsulation with `Â` from `dk` -/

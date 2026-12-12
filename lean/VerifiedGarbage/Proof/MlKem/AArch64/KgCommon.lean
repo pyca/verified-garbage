@@ -264,6 +264,19 @@ theorem hsetup {s₀ s : State} (hp : Pre P s₀) (h : KB P s₀ s) {rate : Nat}
   · rw [e]; exact stk_R hp h (by decide) (f (by decide))
   · rw [e, e]; exact covers_cons (cov_w hp h (by decide) (f (by decide))) (cov_w hp h (by decide) (f (by decide)))
 
+/-- `dk`, kept in `scratch` (`DK`), loaded into `t`. -/
+theorem ldDK_ok {s₀ s : State} (hp : Pre P s₀) (h : KB P s₀ s) {t : Reg} (ht : t ∉ kept) {is : List Instr}
+    {Q : State → Prop} (k : ∀ s', KB P s₀ s' → Only [t] s s' → s'.gpr t = kA s₀ 2 → WP isa (.block is) s' Q) :
+    WP isa (.block (.ldr .x t .x27 (DK P) :: is)) s Q := by
+  have hw := hp.wf
+  have hsv : SV P % 8 = 0 ∧ SV P + 48 ≤ 32768 := by lom
+  have cv := cov_r hp h (b := 3) (o := SV P) (l := 48) (by decide) hp.sv
+  refine wp_ldrx (a := kA s₀ 3 + BitVec.ofNat 64 (SV P + 40)) (by simp only [DK]; omega) (by rw [h.x27]; rfl)
+    (in_R cv (k := 40) (n := 8) (by decide) (by decide)) fun s' ho e => k s' (h.block ho.keep ho.mem
+      (fun r hr h' => ht (by rw [List.mem_singleton.mp h'] at hr; exact hr))) ho ?_
+  rw [e, show kA s₀ 3 + BitVec.ofNat 64 (SV P + 40) = s.gpr .x27 + BitVec.ofNat 64 (DK P) by rw [h.x27]; rfl]
+  exact h.dk
+
 /-- A piece at bytes `[o, o + l)` of argument `b`, apart from the Keccak
 state and working space. -/
 theorem pieceOk {s₀ s : State} (hp : Pre P s₀) (h : KB P s₀ s) {w : Bool} {b o l : Nat} (hb : b < 4) (h2 : b ≠ 2)

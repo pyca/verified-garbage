@@ -27,8 +27,11 @@ def deSelWord (k : Nat) : List Instr :=
   [.ldr .x .x12 .x27 (KP + 8 * k), .ldr .x .x13 .x27 (JB + 8 * k), .logic .eor .x .x12 .x12 .x13,
     .logic .and .x .x12 .x12 .x10, .logic .eor .x .x12 .x12 .x13, .str .x .x12 .x14 (8 * k)]
 
-/-- `K'` or `K̄` into `key`, whose pointer is in `scratch` (`A2`). -/
-def deSel (L : KemLay) : List Instr := .ldr .x .x14 .x27 (A2 L) :: (List.range 4).flatMap deSelWord
+/-- `key`'s pointer, kept in `scratch` (`A2`), into `x14`. -/
+def keyTo14 (L : KemLay) : Prog isa := .block [.ldr .x .x14 .x27 (A2 L)]
+
+/-- `K'` or `K̄` into `key`, at `x14`. -/
+def deSel : List Instr := (List.range 4).flatMap deSelWord
 
 namespace KemLay
 

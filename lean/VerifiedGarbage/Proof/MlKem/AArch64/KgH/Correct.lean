@@ -112,7 +112,7 @@ theorem prf_inputK {s₀ s : State} (hp : Pre P s₀) (hk : Stk128K P s₀) {e N
     cov_w hp h (b := 3) (by decide) fB, by rw [stR_scratch]; exact sdisjK hp fS fB (.inl (by omega_using [cst, x1])),
     sdisjK hp fP fB (.inl x0), by rw [h.sp]; exact hk.R (by decide) fB,
     sdisjK hp fR fB (.inl x1)⟩,
-    h.x28, by rw [stR_scratch]; exact mt.apart.sub_right (R.sub fS), tk.shuffle,
+    h.x27, by rw [stR_scratch]; exact mt.apart.sub_right (R.sub fS), tk.shuffle,
     by rw [stR_scratch]; exact sdisjK hp f1 fS (.inr (by omega_using [cst])),
     by rw [stR_scratch]; exact sdisjK hp f2 fS (.inr (by omega_using [cst])),
     sdisjK hp f1 fB (.inl (by omega_using [x2])), sdisjK hp f2 fB (.inl x2),
@@ -344,12 +344,12 @@ open VG.Spec.Sha3 (bytesAt)
 
 def outCodeWith (nttAt : Nat→Nat→Prog isa) (off ns buf : Nat) (tr : Bool) :
     Prog isa :=
- seqs [.block (([.addImm .x .x0 .x19 buf] : List Instr)++ptrTo .x1 .x28 off),
+ seqs [.block (([.addImm .x .x0 .x19 buf] : List Instr)++ptrTo .x1 .x27 off),
    Impl.MlKem.AArch64.Noise.cbdCall,if tr then nttAt off ns else .block []]
 
 theorem out_okWith {s : State} {off ns buf : Nat} {b f w : Addr} (transform : Bool)
  (nttAt : Nat→Nat→Prog isa) (hoff : off<65536) (hbuf : buf<4096)
- (hb : s.gpr .x19+BitVec.ofNat 64 buf=b) (hf : s.gpr .x28+BitVec.ofNat 64 off=f)
+ (hb : s.gpr .x19+BitVec.ofNat 64 buf=b) (hf : s.gpr .x27+BitVec.ofNat 64 off=f)
  (hbf : (Region.mk b 128).Disjoint ⟨f,1024⟩)
  (hc : Covers [⟨b,128⟩,⟨f,1024⟩] (s.rd++s.wr))
  (hcw : Covers [⟨f,1024⟩,⟨w,1024⟩] s.wr)
@@ -361,14 +361,14 @@ theorem out_okWith {s : State} {off ns buf : Nat} {b f w : Addr} (transform : Bo
    Kept [⟨f,1024⟩,⟨w,1024⟩] s t ∧
    PolyIsW (cw true) t.mem f (if transform then ntt (samplePolyCBD 2 (bytesAt s.mem b 128))
      else samplePolyCBD 2 (bytesAt s.mem b 128)) := by
- obtain sample : WP isa (.seq (.block (([.addImm .x .x0 .x19 buf] : List Instr)++ptrTo .x1 .x28 off))
+ obtain sample : WP isa (.seq (.block (([.addImm .x .x0 .x19 buf] : List Instr)++ptrTo .x1 .x27 off))
      (Impl.MlKem.AArch64.Noise.cbdCall)) s fun v=>Kept [⟨f,1024⟩,⟨w,1024⟩] s v ∧
        PolyIsW (cw true) v.mem f (samplePolyCBD 2 (bytesAt s.mem b 128)) := by
   refine WP.seq (wp_addImm hbuf fun a ha ea=>wp_ptrTo' (by decide) hoff fun u hu eu=>?_)
   obtain ou : Only [.x0,.x1] s u := (ha.trans hu).mono (by simp)
   obtain ku : Kept [⟨f,1024⟩,⟨w,1024⟩] s u := Kept.of_keep ou.keep ou.mem (by decide)
   exact cbdW_call (by rw [hu.get .x0 (by decide),ea]; exact hb)
-    (by rw [eu,ha.get .x28 (by decide)]; exact hf) hbf
+    (by rw [eu,ha.get .x27 (by decide)]; exact hf) hbf
     (by rw [ou.rd,ou.wr]; exact hc)
     (by rw [ou.wr]; intro a n ⟨r,hr,ha⟩; exact hcw a n ⟨r,by simp at hr; simp [hr],ha⟩)
     (fun v kv pv=>⟨ku.trans (kv.mono (by simp)),by simpa only [ou.mem] using pv⟩)
@@ -397,7 +397,7 @@ open VG.Spec.Sha3 (bytesAt)
 /-- One noise output with 16-bit coefficients, transformed (`nttAtWithW`) if `transform`. -/
 theorem readonly_out_okW {s : State} {off ns buf : Nat} {b f w : Addr} (transform : Bool)
  (hoff : off<65536) (hbuf : buf<4096)
- (hb : s.gpr .x19+BitVec.ofNat 64 buf=b) (hf : s.gpr .x28+BitVec.ofNat 64 off=f)
+ (hb : s.gpr .x19+BitVec.ofNat 64 buf=b) (hf : s.gpr .x27+BitVec.ofNat 64 off=f)
  (hbf : (Region.mk b 128).Disjoint ⟨f,1024⟩)
  (hc : Covers [⟨b,128⟩,⟨f,1024⟩] (s.rd++s.wr))
  (hcw : Covers [⟨f,1024⟩,⟨w,1024⟩] s.wr)
@@ -418,7 +418,7 @@ theorem readonly_out_okW {s : State} {off ns buf : Nat} {b f w : Addr} (transfor
    rw [List.mem_singleton.1 hx]
    exact ⟨_, List.mem_cons_self .., Region.sub_prefix (by decide : 512 ≤ 1024)⟩
  refine WP.mono (Ntt16.nttAtWithW_ok hoff
-   (by rw [kv.cs .x28 (by decide) (by decide)]; exact hf)
+   (by rw [kv.cs .x27 (by decide) (by decide)]; exact hf)
    pv (by
      rw [kv.wr]
      exact covers_prefix (by decide : 512 ≤ 1024) (Covers.head hcw))
@@ -440,8 +440,8 @@ theorem readonly_pair_tail_ok {initial s : State} {p a f g w : Addr} {off0 off1 
     (tr0 tr1 : Bool) (hn : n+1<256) (h0 : off0<65536) (h1 : off1<65536)
     (hk : Partial (pairWrites p f g w) initial s) (sv : Saved p initial s.mem)
     (hp : s.gpr .x19=p) (ha : s.gpr .x20=p+400) (hb : s.gpr .x21=p+528)
-    (hf : s.gpr .x28+BitVec.ofNat 64 off0=f)
-    (hg : s.gpr .x28+BitVec.ofNat 64 off1=g)
+    (hf : s.gpr .x27+BitVec.ofNat 64 off0=f)
+    (hg : s.gpr .x27+BitVec.ofNat 64 off1=g)
     (hs : TailSetup s p f g w)
     (hpair : PairAt s.mem p (seedState initial.mem a n) (seedState initial.mem a (n+1)))
     (ht0 : Ntt16.FwdReady s f w)
@@ -477,7 +477,7 @@ theorem readonly_pair_tail_ok {initial s : State} {p a f g w : Addr} {off0 off1 
   obtain r1 := output_prf hn rb
   refine WP.seq (WP.mono_syms (readonly_out_okW tr0 h0 (by decide)
     (by rw [ku.gpr .x19 (by decide),hp]; rfl)
-    (by rw [ku.gpr .x28 (by decide)]; exact hf)
+    (by rw [ku.gpr .x27 (by decide)]; exact hf)
     hs.bufA (by rw [ku.rd,ku.wr]; exact hs.cbdA)
     (by rw [ku.wr]; exact hs.nttA) tab0) fun v ⟨kv,pv⟩ vuSym => ?_)
   obtain pvv : PolyIsW (cw true) v.mem f (sampled initial.mem a n tr0) := by simpa only [r0,sampled] using pv
@@ -496,7 +496,7 @@ theorem readonly_pair_tail_ok {initial s : State} {p a f g w : Addr} {off0 off1 
     exact hfar r (by simp only [pairWrites,List.mem_cons,List.not_mem_nil,or_false] at hr ⊢; grind))
   refine WP.seq (WP.mono (readonly_out_okW tr1 h1 (by decide)
     (by rw [kv.cs .x19 (by decide) (by decide),ku.gpr .x19 (by decide),hp]; rfl)
-    (by rw [kv.cs .x28 (by decide) (by decide),ku.gpr .x28 (by decide)]; exact hg)
+    (by rw [kv.cs .x27 (by decide) (by decide),ku.gpr .x27 (by decide)]; exact hg)
     hs.bufB (by rw [kv.rd,kv.wr,ku.rd,ku.wr]; exact hs.cbdB)
     (by rw [kv.wr,ku.wr]; exact hs.nttB) tab1v) fun z ⟨kz,pz⟩ => ?_)
   obtain pzz : PolyIsW (cw true) z.mem g (sampled initial.mem a (n+1) tr1) := by simpa only [r1v,sampled] using pz
@@ -533,11 +533,11 @@ open VG.Proof.MlKem (cw)
 theorem readonly_noisePair_ok {s : State} {L : KemLay} (kg : Bool) {n : Nat} {p a f g w : Addr}
     (hn : n+1<256)
     (h0 : outOff L kg n <65536) (h1 : outOff L kg (n+1)<65536)
-    (hp : s.gpr .x28+BitVec.ofNat 64 (if kg then KG.SS else KEM.SS)=p)
-    (ha : s.gpr .x28+BitVec.ofNat 64 (if kg then KG.SG else KEM.RB)=a)
-    (hf : s.gpr .x28+BitVec.ofNat 64 (outOff L kg n)=f)
-    (hg : s.gpr .x28+BitVec.ofNat 64 (outOff L kg (n+1))=g)
-    (hw : s.gpr .x28+BitVec.ofNat 64 (if kg then KG.NS else KEM.NS)=w)
+    (hp : s.gpr .x27+BitVec.ofNat 64 (if kg then KG.SS else KEM.SS)=p)
+    (ha : s.gpr .x27+BitVec.ofNat 64 (if kg then KG.SG else KEM.RB)=a)
+    (hf : s.gpr .x27+BitVec.ofNat 64 (outOff L kg n)=f)
+    (hg : s.gpr .x27+BitVec.ofNat 64 (outOff L kg (n+1))=g)
+    (hw : s.gpr .x27+BitVec.ofNat 64 (if kg then KG.NS else KEM.NS)=w)
     (hin : ∀j<4, InRegions (s.rd++s.wr) (a+BitVec.ofNat 64 (8*j)) 8)
     (hwr : ∀j<25, InRegions s.wr (wordAddr p j) 16)
     (hsv : ∀j<6, InRegions s.wr (p+BitVec.ofNat 64 (1800+8*j)) 8)
@@ -568,8 +568,8 @@ theorem readonly_noisePair_ok {s : State} {L : KemLay} (kg : Bool) {n : Nat} {p 
     intro r hr; exact hfar r (by simp only [pairWrites,List.mem_cons,List.not_mem_nil,or_false] at hr ⊢; grind))
   exact readonly_pair_tail_ok (transformed L kg n) (transformed L kg (n+1)) hn h0 h1
     pu sv h19 h20 h21
-    (by rw [ku.gpr .x28 (by decide)]; exact hf)
-    (by rw [ku.gpr .x28 (by decide)]; exact hg)
+    (by rw [ku.gpr .x27 (by decide)]; exact hf)
+    (by rw [ku.gpr .x27 (by decide)]; exact hg)
     (hs.regions ku.rd ku.wr) pair t0 t1 (by simpa only [Ntt16.fwdRegion, us] using hfar)
 
 end VG.Proof.MlKem.AArch64.Noise
@@ -587,7 +587,7 @@ open VG.Proof.Sha3.AArch64.Neon
 
 
 theorem readonly_noisePair_layout {s : State} {L : KemLay} (wf : L.Wf) (room : Room L) (kg : Bool)
-    {B : Addr} {n : Nat} (hn : n+1<2*L.k) (hB : s.gpr .x28=B)
+    {B : Addr} {n : Nat} (hn : n+1<2*L.k) (hB : s.gpr .x27=B)
     (hc : Covers [⟨B,L.scl⟩] s.wr)
     (ht0 : Ntt16.FwdReady s
       (B+BitVec.ofNat 64 (outOff L kg n)) (B+BitVec.ofNat 64 (nttOff kg)))
@@ -774,16 +774,16 @@ theorem kgOut_ok {s₀ s : State} (hp : Pre P s₀) (hr : Noise.Room P) (h : KB 
   unfold Impl.MlKem.AArch64.Kem16P.kgOut
   rw [kgTarget_eq, ht]
   simp only [seqs, Impl.MlKem.AArch64.Kem16P.bufOff]
-  obtain sample : WP isa (.seq (.block (Impl.MlKem.AArch64.ptrTo .x0 .x28 (TP P + 168 * N) ++
-      Impl.MlKem.AArch64.ptrTo .x1 .x28 T)) Impl.MlKem.AArch64.Noise.cbdCall) s fun v =>
+  obtain sample : WP isa (.seq (.block (Impl.MlKem.AArch64.ptrTo .x0 .x27 (TP P + 168 * N) ++
+      Impl.MlKem.AArch64.ptrTo .x1 .x27 T)) Impl.MlKem.AArch64.Noise.cbdCall) s fun v =>
       Kept [R (kA s₀) 3 T 1024] s v ∧
       PolyIsW (cw true) v.mem (kA s₀ 3 + BitVec.ofNat 64 T)
         (samplePolyCBD 2 (bytesAt s.mem (kA s₀ 3 + BitVec.ofNat 64 (TP P + 168 * N)) 128)) := by
     refine WP.seq (wp_ptrTo (by decide) hbo fun a ha ea => wp_ptrTo' (by decide) t64 fun u hu eu => ?_)
     obtain ou : Only [.x0, .x1] s u := (ha.trans hu).mono (by simp)
     obtain ku : Kept [R (kA s₀) 3 T 1024] s u := Kept.of_keep ou.keep ou.mem (by decide)
-    exact cbdW_call (by rw [hu.get .x0 (by decide), ea, h.x28])
-      (by rw [eu, ha.get .x28 (by decide), h.x28]) dBT
+    exact cbdW_call (by rw [hu.get .x0 (by decide), ea, h.x27])
+      (by rw [eu, ha.get .x27 (by decide), h.x27]) dBT
       (by rw [ou.rd, ou.wr]; exact Covers.cons (Covers.head cB) (Covers.right cT))
       (by rw [ou.wr]; exact cT)
       (fun v kv pv => ⟨ku.trans kv, by simpa only [ou.mem] using pv⟩)
@@ -793,7 +793,7 @@ theorem kgOut_ok {s₀ s : State} (hp : Pre P s₀) (hr : Noise.Room P) (h : KB 
   obtain tv := htr.frame sv' kv.rd kv.wr kv.sp kv.frame cT
   obtain cv : Covers [polyRegion (kA s₀ 3 + BitVec.ofNat 64 T), polyRegion (kA s₀ 3 + BitVec.ofNat 64 KG.NS)] v.wr := by
     rw [kv.wr]; exact Covers.cons (Covers.head cT) (Covers.cons (Covers.head cN) Covers.nil)
-  refine WP.mono_syms (Ntt16.nttAtWithW_ok t64 (by rw [kbv.x28]) pv (covers_prefix (by decide : 512 ≤ 1024) (Covers.head cv))
+  refine WP.mono_syms (Ntt16.nttAtWithW_ok t64 (by rw [kbv.x27]) pv (covers_prefix (by decide : 512 ≤ 1024) (Covers.head cv))
     (tv.forward.ready cv)) fun t ⟨kt, pt⟩ st => ?_
   obtain kt' : Kept [R (kA s₀) 3 T 1024, R (kA s₀) 3 KG.NS 1024] v t := kt.sub fun x hx => by
     rw [List.mem_singleton.1 hx]
@@ -945,7 +945,7 @@ theorem pairK_step {s₀ s t : State} (hp : Pre P s₀) (hr : Noise.Room P) {n :
       ∀ q ∈ Noise.writes P true (kA s₀ 3) n, (R (kA s₀) 3 o l).Disjoint q :=
     away (sdisjK hp hf fS (.inr (by omega_using [h1, lim]))) (sdisjK hp hf fN (.inr h1))
       (sdisjK hp hf fO h2) (sdisjK hp hf fO' h3)
-  refine WP.mono_syms (Noise.readonly_noisePair_layout (sha3 := sha3) (B := kA s₀ 3) hw hr true hn kb.x28 hc
+  refine WP.mono_syms (Noise.readonly_noisePair_layout (sha3 := sha3) (B := kA s₀ 3) hw hr true hn kb.x27 hc
     (rdy n (by omega_arith)) (rdy (n + 1) hn) ffar) fun u ⟨ku, pu, qu⟩ sy => ?_
   have sv : SV P = TP P + 2048 := rfl
   have tp : TP P = SH P + 1024 * P.k + 1024 := rfl
@@ -1039,15 +1039,15 @@ theorem st_far {s₀ : State} (hp : Pre P s₀) {b o l : Nat} (hb : b < 4) (f : 
 /-- The all-zero third state. -/
 theorem zero_ok {s₀ s : State} (hp : Pre P s₀) (hr : Noise.Room P) {mB mN : Mem} {v : BitVec 64} {n : Nat}
     (h : EncodeInvW P s₀ mB mN v n P.k s) :
-    WP isa (.block (zeroState .x28 KG.ST)) s fun t =>
+    WP isa (.block (zeroState .x27 KG.ST)) s fun t =>
       EncodeInvW P s₀ mB t.mem v n P.k t ∧ stateAt t.mem (kA s₀ 3) = Spec.Sha3.zero := by
   have hw := hp.wf
   have kb := h.c.kb
   refine WP.mono (zeroState_ok (hsetup hp kb (rate := 136) (by decide)) ⟨rfl, rfl, rfl, fun _ _ _ => rfl⟩)
     fun t ⟨kt, zt⟩ => ?_
-  obtain e : STr .x28 KG.ST s = R (kA s₀) 3 0 200 := by simp only [STr, R, kb.x28, KG.ST]
+  obtain e : STr .x27 KG.ST s = R (kA s₀) 3 0 200 := by simp only [STr, R, kb.x27, KG.ST]
   rw [e] at kt
-  rw [kb.x28, show KG.ST = 0 from rfl, ptr_zero] at zt
+  rw [kb.x27, show KG.ST = 0 from rfl, ptr_zero] at zt
   obtain kbt := kb.call kt fun r hr => by
     rw [List.mem_singleton.mp hr]
     exact ⟨(st_far hp (b := 3) (o := SV P) (l := 48) (by decide) hp.sv (.inr (by lom))),
@@ -1294,6 +1294,11 @@ structure TT (P : KemLay) (s₀ : State) (mB : Mem) (v : BitVec 64) (b : Nat) (s
   e : EndInvW P s₀ mB v (P.k * P.k) s
   hash : stateAt s.mem (kA s₀ 3) = hstate (ekK P s₀ mB) b (Hybrid.dB (Kem16.kgSrc P))
 
+/-- A step that writes only registers but `x24` keeps it. -/
+theorem TT.reg {s₀ s s' : State} {mB : Mem} {v : BitVec 64} {b : Nat} (hp : Pre P s₀) (h : TT P s₀ mB v b s)
+    (hk : KB P s₀ s') (hm : s'.mem = s.mem) (hx : s'.gpr .x24 = s.gpr .x24) : TT P s₀ mB v b s' :=
+  ⟨hk, h.e.frame hp hk hx (W := []) (by rw [hm]; exact Frame.refl _ _) (fun _ h => by cases h), by rw [hm]; exact h.hash⟩
+
 theorem TT.ek {s₀ s : State} {mB : Mem} {v : BitVec 64} {b : Nat} (h : TT P s₀ mB v b s) :
     bytesAt s.mem (kA s₀ 1) P.ekLen = ekK P s₀ mB :=
   ek_at (T := tVW P s₀ mB) (ρ := rhoK P s₀) (fun i hi => (h.e.tl.ek i hi).1) h.e.rek
@@ -1318,7 +1323,7 @@ theorem block_step (v : Proof.Sha3.AArch64.Permutation) {s₀ s : State} (hp : P
     show 0 + 200 ≤ P.scl; omega_using [hw.facts.2.2.2.2.2.2.2.2.1]
   obtain fE : 0 + kL P 1 ≤ kL P 1 := by omega_using []
   refine WP.seq (WP.mono_syms (Hybrid.absorbBlock_ok (Kem16.kgSrc P) (srcOkK hw)
-    (by show s.gpr .x26 + BitVec.ofNat 64 0 = kA s₀ 1; rw [kb.x26, ptr_zero]) kb.x28 hb H.ek H.hash
+    (by show s.gpr .x26 + BitVec.ofNat 64 0 = kA s₀ 1; rw [kb.x26, ptr_zero]) kb.x27 hb H.ek H.hash
     (by rw [ek]; exact cov_r hp kb (b := 1) (o := 0) (l := kL P 1) (by decide) fE)
     (by rw [stR_scratch]; exact cov_w hp kb (b := 3) (o := 0) (l := 200) (by decide) fS)
     (by rw [stR_scratch, ek]
@@ -1334,9 +1339,9 @@ theorem block_step (v : Proof.Sha3.AArch64.Permutation) {s₀ s : State} (hp : P
     rw [List.mem_singleton.mp hr]; exact st_wk_far hp (by decide)
   refine WP.mono_syms (FixedHash.permute_ok v (hsetup hp kbt (rate := 136) (by decide))
     ⟨rfl, rfl, rfl, fun _ _ _ => rfl⟩ dt) fun w ⟨kw, sw⟩ wy => ?_
-  obtain e3 : STr .x28 KG.ST t = R (kA s₀) 3 0 200 := by simp only [STr, R, kbt.x28, KG.ST]
-  obtain e4 : (⟨t.gpr .x28 + BitVec.ofNat 64 KG.WK, 512⟩ : Region) = R (kA s₀) 3 KG.WK 512 := by
-    simp only [R, kbt.x28]
+  obtain e3 : STr .x27 KG.ST t = R (kA s₀) 3 0 200 := by simp only [STr, R, kbt.x27, KG.ST]
+  obtain e4 : (⟨t.gpr .x27 + BitVec.ofNat 64 KG.WK, 512⟩ : Region) = R (kA s₀) 3 KG.WK 512 := by
+    simp only [R, kbt.x27]
   rw [e3, e4] at kw
   obtain far : ∀ r ∈ [R (kA s₀) 3 0 200, R (kA s₀) 3 KG.WK 512], Far P s₀ r := by
     intro r hr; simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -1351,7 +1356,7 @@ theorem block_step (v : Proof.Sha3.AArch64.Permutation) {s₀ s : State} (hp : P
     · exact ⟨hp.args.rdisj (by decide) (by decide) (by kl) (by kl) (.inr (.inr (by lom))),
         hp.args.rdisj (by decide) (by decide) (by kl) (by kl) (.inl (by decide))⟩
   refine ⟨⟨kbw, et.frame hp kbw (kw.cs .x24 (by decide) (by decide)) kw.frame far, ?_⟩, dt.of kw.vcs wy⟩
-  rw [kbt.x28, show KG.ST = 0 from rfl, ptr_zero] at sw
+  rw [kbt.x27, show KG.ST = 0 from rfl, ptr_zero] at sw
   rw [sw, ← st]
 
 /-- Blocks `b` to `b + d - 1` of `ek`. -/
@@ -1385,7 +1390,7 @@ structure Copied (P : KemLay) (s₀ : State) (mB : Mem) (v : BitVec 64) (s : Sta
 
 /-- `H(ek)` and `z` into `dk`. -/
 theorem fin_ok {s₀ s : State} (hp : Pre P s₀) {mB : Mem} {vv : BitVec 64}
-    (HT : TT P s₀ mB vv (Hybrid.blocks (Kem16.kgSrc P)) s) :
+    (HT : TT P s₀ mB vv (Hybrid.blocks (Kem16.kgSrc P)) s) (h10 : s.gpr .x10 = kA s₀ 2) :
     WP isa (.block (Kem16.kgFin P)) s (Copied P s₀ mB vv) := by
   have hw := hp.wf
   have kb := HT.kb
@@ -1399,7 +1404,7 @@ theorem fin_ok {s₀ s : State} (hp : Pre P s₀) {mB : Mem} {vv : BitVec 64}
   rw [WP.block_append_iff]
   refine WP.mono (copy_ok (S := kA s₀ 3) (D := kA s₀ 2) (so := KG.ST) (dO := 768 * P.k + 32) (by decide) (by decide)
     (by decide) (by lom) (hp.args.rdisj (by decide) (by decide) (by kl) (by kl) (by kl))
-    kb.x28 kb.x27 (cov_r hp kb (b := 3) (by decide) (by kl))
+    kb.x27 h10 (cov_r hp kb (b := 3) (by decide) (by kl))
     (cov_w hp kb (b := 2) (by decide) (by kl))) fun s₂ ⟨k₂, f₂, b₂⟩ => ?_
   obtain kb₂ := kb.frame k₂ f₂ (by decide) fun r hr => by
     rw [List.mem_singleton.mp hr]
@@ -1411,7 +1416,7 @@ theorem fin_ok {s₀ s : State} (hp : Pre P s₀) {mB : Mem} {vv : BitVec 64}
     rw [b₂, show KG.ST = 0 from rfl, ptr_zero, H_eq, Hybrid.bytesAt_squeeze, hfull]; rfl
   refine WP.mono (copy_ok (S := kA s₀ 0) (D := kA s₀ 2) (so := 32) (dO := 768 * P.k + 64) (by decide) (by decide)
     (by decide) (by lom) (hp.args.rdisj (by decide) (by decide) (by kl) (by kl) (by kl))
-    kb₂.x25 kb₂.x27 (cov_r hp kb₂ (b := 0) (by decide) (by kl))
+    kb₂.x25 (by rw [k₂.get .x10 (by decide), h10]) (cov_r hp kb₂ (b := 0) (by decide) (by kl))
     (cov_w hp kb₂ (b := 2) (by decide) (by kl))) fun s₃ ⟨k₃, f₃, b₃⟩ => ?_
   obtain kb₃ := kb₂.frame k₃ f₃ (by decide) fun r hr => by
     rw [List.mem_singleton.mp hr]
@@ -1441,12 +1446,15 @@ theorem epi_ok {s₀ s : State} (hp : Pre P s₀) {mB : Mem} {vv : BitVec 64} (H
   WP.mono (restore_ok hp H.kb) fun s' ⟨abi, x0, hm⟩ =>
     ⟨abi, by rw [x0, H.tl.c.x24], by rw [hm]; exact H.ek, by rw [hm]; exact H.dk⟩
 
-/-- `H(ek)` and `z` into `dk`, and the epilogue. -/
+/-- `dk` into `x10`, `H(ek)` and `z` into `dk`, and the epilogue. -/
 theorem final_ok {s₀ s : State} (hp : Pre P s₀) {mB : Mem} {vv : BitVec 64}
     (HT : TT P s₀ mB vv (Hybrid.blocks (Kem16.kgSrc P)) s) :
-    WP isa (.block (Kem16.kgFin P ++ Kem16.kgEpi P)) s (DoneW P s₀ mB vv) := by
+    WPs [Kem16.dkTo10 P, .block (Kem16.kgFin P ++ Kem16.kgEpi P)] s (DoneW P s₀ mB vv) := by
+  simp only [WPs]
+  unfold Kem16.dkTo10
+  refine ldDK_ok hp HT.kb (t := .x10) (by decide) (is := []) fun s' kb' o' e' => wp_nil ?_
   rw [WP.block_append_iff]
-  exact WP.mono (fin_ok hp HT) fun _ h => epi_ok hp h
+  exact WP.mono (fin_ok hp (HT.reg hp kb' o'.mem (o'.get .x24 (by decide))) e') fun _ h => epi_ok hp h
 
 /-- **The tail** up to `fin`, once every row is encoded and the matrix has
 absorbed its blocks of `ek`: `fin` runs once `ek` is hashed. -/
@@ -1465,7 +1473,10 @@ theorem tail_okWith (v : Proof.Sha3.AArch64.Permutation) {s₀ s : State} (hp : 
     ⟨⟨kb, H.b.rho, H.b.sig, rfl, Nat.le_refl _, fun e he => ⟨H.b.red e he, rfl⟩⟩, H.sp, H.dk, H.rows⟩
   unfold Kem16.kgTailWith
   refine WPs.seqs (by simp) (WPs.append (WPs.append ?_))
-  refine WPs.cons (WP.mono_syms (rho_okW hp tl) fun s₁ ⟨kb₁, e₁, f₁⟩ y₁ => ?_)
+  refine WP.mono_syms (rho_okW hp tl) fun _ ha ya => WP.mono_syms ha fun _ hb yb =>
+    WP.mono_syms hb fun s₁ hc yc => ?_
+  obtain ⟨kb₁, e₁, f₁⟩ := hc
+  obtain y₁ := yc.trans (yb.trans ya)
   simp only [WPs]
   obtain ek₁ : bytesAt s₁.mem (kA s₀ 1) P.ekLen = ekK P s₀ s.mem :=
     ek_at (T := tVW P s₀ s.mem) (ρ := rhoK P s₀) (fun i hi => (e₁.tl.ek i hi).1) e₁.rek
@@ -1501,7 +1512,7 @@ theorem tail_okWith (v : Proof.Sha3.AArch64.Permutation) {s₀ s : State} (hp : 
 theorem tail_ok (v : Proof.Sha3.AArch64.Permutation) {s₀ s : State} (hp : Pre P s₀)
     (H : IL P s₀ (P.k * P.k) P.k (Kem16.hashedBy P (P.k * P.k / 2)) s) (hd : Proof.Sha3.AArch64.D8 v.callee.name s) :
     WP isa (Kem16.kgTail v.callee P) s (DoneW P s₀ s.mem (s.gpr .x24)) :=
-  tail_okWith v hp H hd fun _ hu => WPs.single (final_ok hp hu)
+  tail_okWith v hp H hd fun _ hu => final_ok hp hu
 
 end VG.Proof.MlKem.AArch64.KeyGen
 
@@ -1540,8 +1551,8 @@ theorem matrixRows_ne_nil (P : KemLay) (hk3 : 3 ≤ P.k) : Impl.MlKem.AArch64.Ke
 /-- **The key generation up to its tail**, which runs once every row is
 encoded and the matrix has absorbed its blocks of `ek`. -/
 theorem using_correctWith (v : Proof.Sha3.AArch64.Permutation) (hash : FixedHash.HashFn)
-    (hG : FixedHash.HashCorrect hash v.callee.name .x28 ST WK 72 6
-      [⟨.x25,0,32⟩,⟨.x28,BK,1⟩] [⟨.x28,SB,32⟩,⟨.x28,SG,32⟩])
+    (hG : FixedHash.HashCorrect hash v.callee.name .x27 ST WK 72 6
+      [⟨.x25,0,32⟩,⟨.x27,BK,1⟩] [⟨.x27,SB,32⟩,⟨.x27,SG,32⟩])
     {s₀ : State} (hp : Pre P s₀) (hk : Stk128K P s₀) (hr : Noise.Room P) (hk3 : 3 ≤ P.k) (tables : Tables s₀)
     (ts : TStk s₀) (depthA : (FixedHashCallers.kgAUsing hash P).aarch64Depth ≤ 1)
     (depthP : (Impl.MlKem.AArch64.Kem16P.kgPre sha3 P).aarch64Depth ≤ 1) (hd : Proof.Sha3.AArch64.D8 v.callee.name s₀)
@@ -1562,8 +1573,8 @@ theorem using_correctWith (v : Proof.Sha3.AArch64.Permutation) (hash : FixedHash
 
 /-- **The key generation computing the first PRF outputs in the matrix is correct.** -/
 theorem using_correctP (v : Proof.Sha3.AArch64.Permutation) (hash : FixedHash.HashFn)
-    (hG : FixedHash.HashCorrect hash v.callee.name .x28 ST WK 72 6
-      [⟨.x25,0,32⟩,⟨.x28,BK,1⟩] [⟨.x28,SB,32⟩,⟨.x28,SG,32⟩])
+    (hG : FixedHash.HashCorrect hash v.callee.name .x27 ST WK 72 6
+      [⟨.x25,0,32⟩,⟨.x27,BK,1⟩] [⟨.x27,SB,32⟩,⟨.x27,SG,32⟩])
     {s₀ : State} (hp : Pre P s₀) (hk : Stk128K P s₀) (hr : Noise.Room P) (hk3 : 3 ≤ P.k) (tables : Tables s₀)
     (ts : TStk s₀) (depthA : (FixedHashCallers.kgAUsing hash P).aarch64Depth ≤ 1)
     (depthP : (Impl.MlKem.AArch64.Kem16P.kgPre sha3 P).aarch64Depth ≤ 1) (hd : Proof.Sha3.AArch64.D8 v.callee.name s₀) :

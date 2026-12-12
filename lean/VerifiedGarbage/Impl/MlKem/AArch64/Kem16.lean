@@ -111,7 +111,10 @@ def kgPerm (c : Impl.Sha3.AArch64.Callee) : Prog isa :=
 
 /-- `H(ek)` and `z` into `dk`. -/
 def kgFin (L : KemLay) : List Instr :=
-  .ldr .x .x10 .x27 (KG.DK L) :: (copy32 .x27 KG.ST .x10 (768 * L.k + 32) ++ copy32 .x25 32 .x10 (768 * L.k + 64))
+  copy32 .x27 KG.ST .x10 (768 * L.k + 32) ++ copy32 .x25 32 .x10 (768 * L.k + 64)
+
+/-- `dk`, kept in `scratch` (`DK`), into `x10`. -/
+def dkTo10 (L : KemLay) : Prog isa := .block [.ldr .x .x10 .x27 (KG.DK L)]
 
 /-- The epilogue: the result from `x24`, and our caller's registers back. -/
 def kgEpi (L : KemLay) : List Instr :=
@@ -122,13 +125,13 @@ def kgEpi (L : KemLay) : List Instr :=
 /-- `ρ` into both keys, the blocks of `pad(ek)` the matrix did not absorb, each
 followed by the permutation `c`, then `fin`. -/
 def kgTailWith (c : Impl.Sha3.AArch64.Callee) (L : KemLay) (fin : List (Prog isa)) : Prog isa :=
-  seqs ([.block (copy32 .x27 KG.SB .x26 (384 * L.k) ++ .ldr .x .x10 .x27 (KG.DK L) :: copy32 .x27 KG.SB .x10 (768 * L.k))] ++
+  seqs ([.block (copy32 .x27 KG.SB .x26 (384 * L.k)), dkTo10 L, .block (copy32 .x27 KG.SB .x10 (768 * L.k))] ++
     ((List.range' (hashedBy L (L.k * L.k / 2)) (Hybrid.blocks (kgSrc L) - hashedBy L (L.k * L.k / 2))).map
       fun b => .seq (.block (Hybrid.absorbBlock (kgSrc L) b)) (kgPerm c)) ++ fin)
 
 /-- `ρ` into both keys, the blocks of `pad(ek)` the matrix did not absorb, each
 followed by the permutation `c`, `H(ek)` and `z` into `dk`, and the epilogue. -/
 def kgTail (c : Impl.Sha3.AArch64.Callee) (L : KemLay) : Prog isa :=
-  kgTailWith c L [.block (kgFin L ++ kgEpi L)]
+  kgTailWith c L [dkTo10 L, .block (kgFin L ++ kgEpi L)]
 
 end VG.Impl.MlKem.AArch64.Kem16

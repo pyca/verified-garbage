@@ -285,7 +285,10 @@ shared function, as it calls a Keccak backend's permutation), then one function 
 encapsulation and the decapsulation, whose name includes every parameter that determines its code. -/
 def encryptRestCall (prf : Nat → Nat → Prog isa) (L : KemLay) (n : Nat) (ek : Reg) (eo : Nat) (ct : Reg)
     (co : Nat) (M : MatAt := .scratch) (ctLd : Bool := false) : Prog isa :=
-  .seq (e2P prf L n) (.seq (.block (ptrTo .x0 ek eo ++ if ctLd then [.ldr .x .x1 ct co] else ptrTo .x1 ct co))
+  .seq (e2P prf L n) (if ctLd then
+    .seq (.block [.ldr .x .x1 ct co]) (.seq (.block (ptrTo .x0 ek eo))
+      (.call (s!"vg_mlkem{256 * L.k}_enc_rest{M.tag}_{n}") (encryptRestBody L n M)))
+  else .seq (.block (ptrTo .x0 ek eo ++ ptrTo .x1 ct co))
     (.call (s!"vg_mlkem{256 * L.k}_enc_rest{M.tag}_{n}") (encryptRestBody L n M)))
 
 /-! ## Encapsulation and decapsulation -/
@@ -320,7 +323,7 @@ def encapsHG (sha3 : Bool) (prf : Nat → Nat → Prog isa) (L : KemLay) (via : 
 /-- Decapsulation after the matrix: re-encryption from the first `n` PRF
 outputs in their buffers, and the selection (`Kem16.deRest`). -/
 def deRestP (prf : Nat → Nat → Prog isa) (L : KemLay) (n : Nat) (M : MatAt := .scratch) : Prog isa :=
-  seqs [encryptRestCall prf L n .x25 (384 * L.k) .x27 (CB L) M, L.deCmp, .block (deSel L ++ L.kemEpilogue)]
+  seqs [encryptRestCall prf L n .x25 (384 * L.k) .x27 (CB L) M, L.deCmp, keyTo14 L, .block (deSel ++ L.kemEpilogue)]
 
 /-- The decapsulation: `m'`, `G` and `z ‖ c` to `scratch`, the pairs hashing
 `z ‖ c`, `J(z ‖ c)` to `JB` (`Kem16.tailJ`), the pairs and singleton computing

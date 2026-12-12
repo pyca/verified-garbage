@@ -20,18 +20,18 @@ theorem g_using_ok (hash : FixedHash.HashFn) {n : String}
   refine WP.mono (hG (hsetup hp h.kb (by decide : 72 ∈ Spec.Sha3.rates)) hd (by decide) (by simp)
     (fun p hp' => ?_) (fun p hp' => ?_) ?_) fun s' ⟨k', o'⟩ => ?_
   · rcases mem2' hp' with rfl | rfl
-    · exact pieceOk (b := 0) hp h.kb (by decide) (by kl) (by decide) (by decide) (by decide)
-    · exact pieceOk (b := 3) hp h.kb (by decide) (f (by decide)) (by decide) (by decide) (by decide)
+    · exact pieceOk (b := 0) hp h.kb (by decide) (by decide) (by kl) (by decide) (by decide) (by decide)
+    · exact pieceOk (b := 3) hp h.kb (by decide) (by decide) (f (by decide)) (by decide) (by decide) (by decide)
   · rcases mem2' hp' with rfl | rfl
-    · exact pieceOk (b := 3) hp h.kb (by decide) (f (by decide)) (by decide) (by decide) (by decide)
-    · exact pieceOk (b := 3) hp h.kb (by decide) (f (by decide)) (by decide) (by decide) (by decide)
+    · exact pieceOk (b := 3) hp h.kb (by decide) (by decide) (f (by decide)) (by decide) (by decide) (by decide)
+    · exact pieceOk (b := 3) hp h.kb (by decide) (by decide) (f (by decide)) (by decide) (by decide) (by decide)
   · refine List.pairwise_pair.mpr ?_
     simp only [preg, e]
     exact hp.args.rdisj (by decide) (by decide) (f (by decide)) (f (by decide)) (by decide)
   have kb' := h.kb.hash hp k' fun p hp' => by
     rcases mem2' hp' with rfl | rfl
-    · exact ⟨3, SB, 32, rfl, by decide, by decide, f (by decide), .inr (.inr (by lom))⟩
-    · exact ⟨3, SG, 32, rfl, by decide, by decide, f (by decide), .inr (.inr (by lom))⟩
+    · exact ⟨3, SB, 32, rfl, by decide, by decide, by decide, f (by decide), .inr (.inr (by lom))⟩
+    · exact ⟨3, SG, 32, rfl, by decide, by decide, by decide, f (by decide), .inr (.inr (by lom))⟩
   have msg : (List.map (pbytes s) [⟨.x25, 0, 32⟩, ⟨.x27, BK, 1⟩]).flatten =
       dB s₀ ++ [BitVec.ofNat 8 P.k] := by
     simp only [List.map_cons, List.map_nil, List.flatten_cons, List.flatten_nil, List.append_nil, pbytes,

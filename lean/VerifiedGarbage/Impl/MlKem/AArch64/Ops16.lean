@@ -36,7 +36,7 @@ def enc12WAt (off : Nat) (b : Reg) (o : Nat) : Prog isa :=
 
 /-- `enc12WAt off`, into `o` bytes past the pointer kept at `slot` of `scratch`. -/
 def enc12WArg (off slot o : Nat) : Prog isa :=
-  .seq (.block (ptrTo .x0 .x27 off ++ .ldr .x .x1 .x27 slot :: ptrTo .x1 .x1 o)) Codec12W.encW
+  .seq (.block [.ldr .x .x1 .x27 slot]) (.seq (.block (ptrTo .x0 .x27 off ++ ptrTo .x1 .x1 o)) Codec12W.encW)
 
 /-- The polynomial at `f`, stored with 32 bits, at `g` with 16. -/
 def narrowAt (f g : Nat) : Prog isa :=

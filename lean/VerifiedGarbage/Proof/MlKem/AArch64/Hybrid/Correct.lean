@@ -96,12 +96,12 @@ theorem tailHN_ok {w16 : Bool} (hash : FixedHash.HashFn) {nm : String}
   refine WP.mono (hG (hsetup hp kb₃ (by decide : 72 ∈ Spec.Sha3.rates)) (hd.of k₁.vcs sy₃) (by decide) (by simp)
     (fun p hp' => by
       rcases mem2' hp' with rfl | rfl
-      · exact pieceOk (k := 3) hp kb₃ (by decide) (by enk) (.inr (by decide)) (by decide) (by enk)
-      · exact pieceOk (k := 3) hp kb₃ (by decide) (by enk) (.inr (by decide)) (by decide) (by enk))
+      · exact pieceOk (k := 3) hp kb₃ (by decide) (by decide) (by enk) (.inr (by decide)) (by decide) (by enk)
+      · exact pieceOk (k := 3) hp kb₃ (by decide) (by decide) (by enk) (.inr (by decide)) (by decide) (by enk))
     (fun p hp' => by
       rcases mem2' hp' with rfl | rfl
-      · exact pieceOk (k := 1) hp kb₃ (by decide) (by enk) (.inl (by enk)) (by decide) (by enk)
-      · exact pieceOk (k := 3) hp kb₃ (by decide) (by enk) (.inr (by decide)) (by decide) (by enk))
+      · exact pieceOk (k := 1) hp kb₃ (by decide) (by decide) (by enk) (.inl (by enk)) (by decide) (by enk)
+      · exact pieceOk (k := 3) hp kb₃ (by decide) (by decide) (by enk) (.inr (by decide)) (by decide) (by enk))
     (by
       refine List.pairwise_pair.mpr ?_
       simp only [preg, kb₃.x26, e28 kb₃]
@@ -109,8 +109,8 @@ theorem tailHN_ok {w16 : Bool} (hash : FixedHash.HashFn) {nm : String}
     fun s₄ ⟨k₄, o₄⟩ => ?_
   obtain kb₄ := kb₃.hash hp k₄ fun p hp' => by
     rcases mem2' hp' with rfl | rfl
-    · exact ⟨1, 0, 32, rfl, by decide, by enk, by enk, .inl (by enk)⟩
-    · exact ⟨3, RB, 32, rfl, by decide, by enk, by enk, .inr (.inr (by enk))⟩
+    · exact ⟨1, 0, 32, rfl, by decide, by decide, by enk, by enk, .inl (by enk)⟩
+    · exact ⟨3, RB, 32, rfl, by decide, by decide, by enk, by enk, .inr (.inr (by enk))⟩
   obtain msg : (List.map (pbytes s₃) [⟨.x27, MB, 32⟩, ⟨.x27, HB, 32⟩]).flatten = mE s₀ ++ H (ekE P s₀) := by
     simp only [List.map_cons, List.map_nil, List.flatten_cons, List.flatten_nil, List.append_nil, pbytes,
       e28 kb₃]

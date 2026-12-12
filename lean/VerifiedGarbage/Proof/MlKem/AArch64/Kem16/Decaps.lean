@@ -73,12 +73,12 @@ theorem a_tail_using (hash : FixedHash.HashFn) {n : String}
   refine WP.seq (WP.mono (hash_ok (hsetup hp kb₂ (by decide : 72 ∈ Spec.Sha3.rates)) hd (by decide) (by simp)
     (fun p hp' => by
       rcases mem2' hp' with rfl | rfl
-      · exact pieceOk (k := 3) hp kb₂ (by decide) (by dek) (.inr (by decide)) (by decide) (by dek)
-      · exact pieceOk (k := 0) hp kb₂ (by decide) (by dek) (.inl (by dek)) (by decide) (by dek))
+      · exact pieceOk (k := 3) hp kb₂ (by decide) (by decide) (by dek) (.inr (by decide)) (by decide) (by dek)
+      · exact pieceOk (k := 0) hp kb₂ (by decide) (by decide) (by dek) (.inl (by dek)) (by decide) (by dek))
     (fun p hp' => by
       rcases mem2' hp' with rfl | rfl
-      · exact pieceOk (k := 3) hp kb₂ (by decide) (by dek) (.inr (by decide)) (by decide) (by dek)
-      · exact pieceOk (k := 3) hp kb₂ (by decide) (by dek) (.inr (by decide)) (by decide) (by dek))
+      · exact pieceOk (k := 3) hp kb₂ (by decide) (by decide) (by dek) (.inr (by decide)) (by decide) (by dek)
+      · exact pieceOk (k := 3) hp kb₂ (by decide) (by decide) (by dek) (.inr (by decide)) (by decide) (by dek))
     (by
       refine List.pairwise_pair.mpr ?_
       simp only [preg, e28 kb₂]
@@ -86,8 +86,8 @@ theorem a_tail_using (hash : FixedHash.HashFn) {n : String}
     fun s₃ ⟨k₃, o₃⟩ => ?_)
   obtain kb₃ := kb₂.hash hp k₃ fun p hp' => by
     rcases mem2' hp' with rfl | rfl
-    · exact ⟨3, KP, 32, rfl, by decide, by dek, by dek, .inr (.inr (by kom))⟩
-    · exact ⟨3, RB, 32, rfl, by decide, by dek, by dek, .inr (.inr (by kom))⟩
+    · exact ⟨3, KP, 32, rfl, by decide, by decide, by dek, by dek, .inr (.inr (by kom))⟩
+    · exact ⟨3, RB, 32, rfl, by decide, by decide, by dek, by dek, .inr (.inr (by kom))⟩
   obtain msg : (List.map (pbytes s₂) [⟨.x27, MB, 32⟩, ⟨.x25, 768 * P.k + 32, 32⟩]).flatten =
       mD P s₀ ++ KPke.dkH P.params (dkD P s₀) := by
     simp only [List.map_cons, List.map_nil, List.flatten_cons, List.flatten_nil, List.append_nil, pbytes,

@@ -58,15 +58,15 @@ theorem prfCbd_using_ok (hash : Prog isa) {n : String} (valid : PrfHashValid has
     (hd.of (fun r hr => (kb₂.vcs r hr).trans (hk.vcs r hr).symm) y₂)
     (fun p hp' => by
       rw [List.mem_singleton.mp hp']
-      exact pieceOk (k := 3) hp kb₂ (by decide) (hsl (by kom)) (.inr (by decide)) (by decide)
+      exact pieceOk (k := 3) hp kb₂ (by decide) (by decide) (hsl (by kom)) (.inr (by decide)) (by decide)
         (fun _ => hp.scw))
     (fun p hp' => by
       rw [List.mem_singleton.mp hp']
-      exact pieceOk (k := 3) hp kb₂ (by decide) (hsl (by kom)) (.inr (by decide)) (by decide)
+      exact pieceOk (k := 3) hp kb₂ (by decide) (by decide) (hsl (by kom)) (.inr (by decide)) (by decide)
         (fun _ => hp.scw)) ) fun s₃ ⟨k₃, o₃⟩ => ?_)
   have kb₃ : KB P L s₀ s₃ := kb₂.hash (outs := [⟨.x27,PB,128⟩]) hp k₃ fun p hp' => by
     rw [List.mem_singleton.mp hp']
-    exact ⟨3, PB, 128, rfl, by decide, hp.scw, hsl (by kom), .inr (.inr (by kom))⟩
+    exact ⟨3, PB, 128, rfl, by decide, by decide, hp.scw, hsl (by kom), .inr (.inr (by kom))⟩
   have prf₃ : bytesAt s₃.mem (sA L s₀ PB) 128 = prf 2 rv (BitVec.ofNat 8 N) := by
     obtain ⟨o, -⟩ := o₃
     simp only [e28 kb₂] at o

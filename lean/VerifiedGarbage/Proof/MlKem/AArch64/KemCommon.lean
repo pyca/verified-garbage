@@ -693,6 +693,19 @@ theorem pieceOk {s₀ s : State} (hp : Pre P L s₀) (h : KB P L s₀ s) {w : Bo
     · exact cov_r hp h hb f
     · exact cov_w hp h ⟨hw rfl, hb⟩ f
 
+/-- Pointer 2, kept in `scratch` (`A2`), loaded into `t`. -/
+theorem ldA2_ok {s₀ s : State} (hp : Pre P L s₀) (h : KB P L s₀ s) {t : Reg} (ht : t ∉ keptK) {is : List Instr}
+    {Q : State → Prop} (k : ∀ s', KB P L s₀ s' → Only [t] s s' → s'.gpr t = kA s₀ (L.slot 2) → WP isa (.block is) s' Q) :
+    WP isa (.block (.ldr .x t .x27 (A2 P) :: is)) s Q := by
+  have hw := hp.wf
+  have hsv : SV P % 8 = 0 ∧ SV P + 48 ≤ 32768 := by lom
+  have cv := cov_sr hp h (o := SV P) (l := 48) (Nat.le_refl _)
+  refine wp_ldrx (a := kA s₀ L.sc + BitVec.ofNat 64 (SV P + 40)) (by simp only [A2]; omega) (by rw [h.x27]; rfl)
+    (in_R cv (k := 40) (n := 8) (by decide) (by decide)) fun s' ho e => k s' (h.block ho.keep ho.mem
+      (fun r hr h' => ht (by rw [List.mem_singleton.mp h'] at hr; exact hr))) ho ?_
+  rw [e, show kA s₀ L.sc + BitVec.ofNat 64 (SV P + 40) = s.gpr .x27 + BitVec.ofNat 64 (A2 P) by rw [h.x27]; rfl]
+  exact h.a2
+
 /-- An output of a hash: bytes `[o, o + l)` of a written buffer, apart from
 the saved registers. -/
 def OutOk (P : KemLay) (L : Layout) (p : Piece) : Prop :=
