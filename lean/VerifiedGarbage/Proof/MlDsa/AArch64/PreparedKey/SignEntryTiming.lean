@@ -3113,8 +3113,8 @@ theorem sign_prepared_pre {p : Params} (hp : Sign.Ok3 p) {σ s : State}
     nkey, n2, n3, n4, n5, nsuffix, Or.inr ⟨?_, cache⟩⟩
   rw [hn]
 
-def rawVerifyK (p : Params) (prepared : Bool) (A : Abi isa) : Contract isa :=
-  if prepared then preparedVerifyContract p A 64 else verifyContract p A 64
+def rawVerifyK (p : Params) (prepared : Bool) (A : Abi isa) (W : Nat := 64) : Contract isa :=
+  if prepared then preparedVerifyContract p A W else verifyContract p A W
 
 def rawVerifyBytes (p : Params) (prepared : Bool) : Nat :=
   if prepared then preparedPublicKeyBytes p else p.pkLen
@@ -3292,11 +3292,11 @@ def rawVerifySat (p : Params) (prepared : Bool) (m : Mem) : State where
   rd := [⟨0x10000, rawVerifyBytes p prepared⟩, ⟨0x20000, 64⟩, ⟨0x30000, p.sigLen⟩]
   wr := [⟨0x40000, scratchWords p * 8⟩]
 
-theorem raw_verify_sat_pre {p : Params} (hp : Sign.Ok3 p) {m : Mem}
+theorem raw_verify_sat_pre {p : Params} (hp : Sign.Ok3 p) {m : Mem} {W : Nat} (hW : W = 64 ∨ W = 128)
     (prepared : Bool) (cache : prepared = true → PreparedPublicKey p m 0x10000) :
-    (rawVerifyK p prepared abi).pre (rawVerifySat p prepared m) := by
+    (rawVerifyK p prepared abi W).pre (rawVerifySat p prepared m) := by
   cases prepared
-  · rcases hp with rfl | rfl | rfl
+  · rcases hp with rfl | rfl | rfl <;> rcases hW with rfl | rfl
     all_goals
       simp only [rawVerifyK, Bool.false_eq_true, ↓reduceIte]
       sig_pre [verifyContract, verifySig, abi, VG.AArch64.argRegs]
@@ -3304,7 +3304,7 @@ theorem raw_verify_sat_pre {p : Params} (hp : Sign.Ok3 p) {m : Mem}
       sig_and_intros
       all_goals first | rfl | exact Region.disjoint_of_sep (by decide) | decide +kernel
   · have cached := cache rfl
-    rcases hp with rfl | rfl | rfl
+    rcases hp with rfl | rfl | rfl <;> rcases hW with rfl | rfl
     all_goals
       simp only [rawVerifyK, ↓reduceIte]
       sig_pre [preparedVerifyContract, preparedVerifySig, abi, VG.AArch64.argRegs]
@@ -3781,11 +3781,11 @@ theorem public_preparation_preserves_roots {p : Params} (hp : Ok3 p) {m : Mem} {
     apply Region.Disjoint.sub_right _ hs
     rcases hb with rfl | rfl
     all_goals exact Region.disjoint_of_sep (by decide)
-theorem raw_verify_pre_extend {p : Params} {prepared : Bool} {s : State}
-    (h : (rawVerifyK p prepared abi).pre (s.withRegions (rawVerifyRd p prepared s) s.wr))
-    (hr : StaticRoots 64 s) (hd : s.rd = rawVerifyRd p prepared s ++ verifyRootRd s) :
-    (rawVerifyK p prepared (abi.withConsts signRootConsts)).pre s := by
-  cases prepared
+theorem raw_verify_pre_extend {p : Params} {prepared : Bool} {W : Nat} (hW : W = 64 ∨ W = 128) {s : State}
+    (h : (rawVerifyK p prepared abi W).pre (s.withRegions (rawVerifyRd p prepared s) s.wr))
+    (hr : StaticRoots W s) (hd : s.rd = rawVerifyRd p prepared s ++ verifyRootRd s) :
+    (rawVerifyK p prepared (abi.withConsts signRootConsts) W).pre s := by
+  rcases hW with rfl | rfl <;> cases prepared
   all_goals
     simp only [rawVerifyK, Bool.false_eq_true, ↓reduceIte] at h ⊢
     sig_pre [verifyContract, verifySig, preparedVerifyContract, preparedVerifySig,
@@ -3806,16 +3806,19 @@ def rawVerifyConstSat (p : Params) (prepared : Bool) (m : Mem) : State :=
     rd := (rawVerifySat p prepared m).rd ++ [⟨1048576,3904⟩,⟨1052480,3904⟩] }
 
 theorem rawVerifyConstSat_roots (p : Params) (hp : Ok3 p) (prepared : Bool) (m : Mem)
+    {W : Nat} (hW : W = 64 ∨ W = 128)
     (hf : ∀ i < 488, m.readW (1048576 + BitVec.ofNat 64 (8 * i)) 64 =
       Impl.MlDsa.AArch64.Optimized.Ntt.staticNttWords.getD i 0)
     (hi : ∀ i < 488, m.readW (1052480 + BitVec.ofNat 64 (8 * i)) 64 =
       Impl.MlDsa.AArch64.Optimized.Inverse.expandedWords.getD i 0) :
-    StaticRoots 64 (rawVerifyConstSat p prepared m) := by
+    StaticRoots W (rawVerifyConstSat p prepared m) := by
   refine ⟨⟨hf, by dsimp [rawVerifyConstSat]; decide, ?_, ?_,
-      by apply Region.disjoint_of_sep; dsimp [rawVerifyConstSat, rawVerifySat]; decide,
+      by rcases hW with rfl | rfl <;>
+        (apply Region.disjoint_of_sep; dsimp [rawVerifyConstSat, rawVerifySat]; decide),
       by rw [show (rawVerifyConstSat p prepared m).syms "VG_MLDSA_NTT_EXPANDED" = 1048576 from rfl]; decide⟩,
     ⟨hi, by dsimp [rawVerifyConstSat]; decide, ?_, ?_,
-      by apply Region.disjoint_of_sep; dsimp [rawVerifyConstSat, rawVerifySat]; decide,
+      by rcases hW with rfl | rfl <;>
+        (apply Region.disjoint_of_sep; dsimp [rawVerifyConstSat, rawVerifySat]; decide),
       by rw [show (rawVerifyConstSat p prepared m).syms "VG_MLDSA_INV_FOLDED" = 1052480 from rfl]; decide⟩⟩
   · apply Covers.one
     exact ⟨⟨1048576,3904⟩, by simp [rawVerifyConstSat], Region.contains_self _ _⟩
@@ -3833,15 +3836,16 @@ theorem rawVerifyConstSat_roots (p : Params) (hp : Ok3 p) (prepared : Bool) (m :
       exact Region.disjoint_of_sep (by decide)
 
 theorem rawVerifyConstSat_pre {p : Params} (hp : Ok3 p) (prepared : Bool) (m : Mem)
+    {W : Nat} (hW : W = 64 ∨ W = 128)
     (hf : ∀ i < 488, m.readW (1048576 + BitVec.ofNat 64 (8 * i)) 64 =
       Impl.MlDsa.AArch64.Optimized.Ntt.staticNttWords.getD i 0)
     (hi : ∀ i < 488, m.readW (1052480 + BitVec.ofNat 64 (8 * i)) 64 =
       Impl.MlDsa.AArch64.Optimized.Inverse.expandedWords.getD i 0)
     (cache : prepared = true → PreparedPublicKey p m 0x10000) :
-    (rawVerifyK p prepared (abi.withConsts signRootConsts)).pre
+    (rawVerifyK p prepared (abi.withConsts signRootConsts) W).pre
       (rawVerifyConstSat p prepared m) := by
-  apply raw_verify_pre_extend ?_ (rawVerifyConstSat_roots p hp prepared m hf hi) rfl
-  obtain base := raw_verify_sat_pre hp prepared cache
+  apply raw_verify_pre_extend hW ?_ (rawVerifyConstSat_roots p hp prepared m hW hf hi) rfl
+  obtain base := raw_verify_sat_pre hp hW prepared cache
   cases prepared
   all_goals
     simp only [rawVerifyK, Bool.false_eq_true, ↓reduceIte] at base ⊢
@@ -3849,8 +3853,8 @@ theorem rawVerifyConstSat_pre {p : Params} (hp : Ok3 p) (prepared : Bool) (m : M
       abi, VG.AArch64.argRegs] at base ⊢
     exact base
 
-theorem raw_verify_constants_sat {p : Params} (hp : Ok3 p) (prepared : Bool) :
-    ∃ s, (rawVerifyK p prepared (abi.withConsts signRootConsts)).pre s := by
+theorem raw_verify_constants_sat {p : Params} (hp : Ok3 p) (prepared : Bool) {W : Nat} (hW : W = 64 ∨ W = 128) :
+    ∃ s, (rawVerifyK p prepared (abi.withConsts signRootConsts) W).pre s := by
   obtain roots := (pairedRoots_entry (by decide) (pairedSign_sat hp)).2.1
   let m := (pairedSignSat p).mem
   have hf : ∀ i < 488, m.readW (1048576 + BitVec.ofNat 64 (8 * i)) 64 =
@@ -3859,14 +3863,14 @@ theorem raw_verify_constants_sat {p : Params} (hp : Ok3 p) (prepared : Bool) :
       Impl.MlDsa.AArch64.Optimized.Inverse.expandedWords.getD i 0 := roots.inverse.held
   cases prepared
   · exact ⟨rawVerifyConstSat p false m,
-      rawVerifyConstSat_pre hp false m hf hi (by intro h; cases h)⟩
+      rawVerifyConstSat_pre hp false m hW hf hi (by intro h; cases h)⟩
   · obtain ⟨_, t, he, _, post⟩ := public_correct hp (prepWithTables p m) (prepWithTables_pre hp m)
     sig_post [preparePublicKeyContract, preparePublicKeySig, abi, VG.AArch64.argRegs] at post
     have cache : PreparedPublicKey p t.mem 0x10000 := post.2
     obtain forward := public_preparation_preserves_roots hp he (base := 1048576) (.inl rfl)
     obtain inverse := public_preparation_preserves_roots hp he (base := 1052480) (.inr rfl)
     exact ⟨rawVerifyConstSat p true t.mem,
-      rawVerifyConstSat_pre hp true t.mem (fun i hi' => (forward i hi').trans (hf i hi'))
+      rawVerifyConstSat_pre hp true t.mem hW (fun i hi' => (forward i hi').trans (hf i hi'))
         (fun i hi' => (inverse i hi').trans (hi i hi')) (fun _ => cache)⟩
 
 theorem constants_verify_entry_verified {p : Params} (hp : Ok3 p) {name : String} {code : Prog isa}
@@ -3875,7 +3879,7 @@ theorem constants_verify_entry_verified {p : Params} (hp : Ok3 p) {name : String
     Verified target (Impl.MlDsa.AArch64.PreparedKey.Verify.entry name code p prepared)
       (rawVerifyK p prepared (abi.withConsts signRootConsts)) :=
   ⟨verify_entry_constants_correct hp hv.1 hd prepared,
-    verify_entry_constants_ct hp hv.1 hv.2.1 prepared, raw_verify_constants_sat hp prepared⟩
+    verify_entry_constants_ct hp hv.1 hv.2.1 prepared, raw_verify_constants_sat hp prepared (.inl rfl)⟩
 end VG.Proof.MlDsa.AArch64.PreparedKey
 
 namespace VG.Proof.MlDsa.AArch64.PreparedKey

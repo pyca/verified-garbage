@@ -956,20 +956,40 @@ pub const VG_MLDSA65_VERIFY_SHA3_FEATURES: verified_garbage_cpu::Features = veri
 /// * `scratch` must be valid for reads and writes of 103424 bytes.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` must not overlap `pk`, `mu` or `sig` (distinct Rust objects never do).
-/// * None of `pk`, `mu`, `sig` and `scratch` may overlap the 64 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `pk`, `mu`, `sig` and `scratch` may overlap the 128 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa65_verify_sha3(pk: *const [u8; 1952], mu: *const [u8; 64], sig: *const [u8; 3309], scratch: *mut [u64; 12928]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xf81f0ffe,0x91000004,0xd2800005
-bl {vg_mldsa65_verify_with_cache_sha3}
-.inst 0xf84107fe,0x910003c9
+        r".inst 0xd10103ff,0xf9001bfe",
+        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa_sample_in_ball_sha3}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa_sample_in_ball_sha3}")),
+        r".inst 0xf90003f0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa_rej_ntt_poly3_sha3}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa_rej_ntt_poly3_sha3}")),
+        r".inst 0xf90007f0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_absorb_scratch_sha3}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_absorb_scratch_sha3}")),
+        r".inst 0xf9000bf0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_pad_scratch_sha3}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_pad_scratch_sha3}")),
+        r".inst 0xf9000ff0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_squeeze_scratch_sha3}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_squeeze_scratch_sha3}")),
+        r".inst 0xf90013f0
+bl {vg_mldsa65_verify_core}
+.inst 0xf9401bfe,0x910103ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd10103ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0x910103ff
-.inst 0xd65f03c0
+.inst 0x9100013e,0x11000000,0xd10203ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f
+.inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x910203ff,0xd65f03c0
 .p2align 6",
-        vg_mldsa65_verify_with_cache_sha3 = sym super::mldsa65::vg_mldsa65_verify_with_cache_sha3::vg_mldsa65_verify_with_cache_sha3,
+        vg_mldsa65_verify_core = sym super::mldsa65::vg_mldsa65_verify_core::vg_mldsa65_verify_core,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
+        vg_mldsa_sample_in_ball_sha3 = sym super::mldsa44::vg_mldsa_sample_in_ball_sha3::vg_mldsa_sample_in_ball_sha3,
+        vg_mldsa_rej_ntt_poly3_sha3 = sym super::mldsa44::vg_mldsa_rej_ntt_poly3_sha3::vg_mldsa_rej_ntt_poly3_sha3,
+        vg_keccak_absorb_scratch_sha3 = sym super::ed448::vg_keccak_absorb_scratch_sha3::vg_keccak_absorb_scratch_sha3,
+        vg_keccak_pad_scratch_sha3 = sym super::ed448::vg_keccak_pad_scratch_sha3::vg_keccak_pad_scratch_sha3,
+        vg_keccak_squeeze_scratch_sha3 = sym super::ed448::vg_keccak_squeeze_scratch_sha3::vg_keccak_squeeze_scratch_sha3,
     )
 }
 
@@ -991,20 +1011,40 @@ pub const VG_MLDSA65_VERIFY_PREPARED_SHA3_FEATURES: verified_garbage_cpu::Featur
 /// * `pk` must have been written by `vg_mldsa65_prepare_verifying_key`, and not changed since.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` must not overlap `pk`, `mu` or `sig` (distinct Rust objects never do).
-/// * None of `pk`, `mu`, `sig` and `scratch` may overlap the 64 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `pk`, `mu`, `sig` and `scratch` may overlap the 128 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa65_verify_prepared_sha3(pk: *const [u8; 8096], mu: *const [u8; 64], sig: *const [u8; 3309], scratch: *mut [u64; 12928]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xf81f0ffe,0x911e8004,0xd2830005
-bl {vg_mldsa65_verify_with_cache_sha3}
-.inst 0xf84107fe,0x910003c9
+        r".inst 0xd10103ff,0xf9001bfe",
+        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa_sample_in_ball_sha3}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa_sample_in_ball_sha3}")),
+        r".inst 0xf90003f0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa_rej_ntt_poly3_sha3}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa_rej_ntt_poly3_sha3}")),
+        r".inst 0xf90007f0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_absorb_scratch_sha3}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_absorb_scratch_sha3}")),
+        r".inst 0xf9000bf0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_pad_scratch_sha3}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_pad_scratch_sha3}")),
+        r".inst 0xf9000ff0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_squeeze_scratch_sha3}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_squeeze_scratch_sha3}")),
+        r".inst 0xf90013f0
+bl {vg_mldsa65_verify_prepared_core}
+.inst 0xf9401bfe,0x910103ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd10103ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0x910103ff
-.inst 0xd65f03c0
+.inst 0x9100013e,0x11000000,0xd10203ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f
+.inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x910203ff,0xd65f03c0
 .p2align 6",
-        vg_mldsa65_verify_with_cache_sha3 = sym super::mldsa65::vg_mldsa65_verify_with_cache_sha3::vg_mldsa65_verify_with_cache_sha3,
+        vg_mldsa65_verify_prepared_core = sym super::mldsa65::vg_mldsa65_verify_prepared_core::vg_mldsa65_verify_prepared_core,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
+        vg_mldsa_sample_in_ball_sha3 = sym super::mldsa44::vg_mldsa_sample_in_ball_sha3::vg_mldsa_sample_in_ball_sha3,
+        vg_mldsa_rej_ntt_poly3_sha3 = sym super::mldsa44::vg_mldsa_rej_ntt_poly3_sha3::vg_mldsa_rej_ntt_poly3_sha3,
+        vg_keccak_absorb_scratch_sha3 = sym super::ed448::vg_keccak_absorb_scratch_sha3::vg_keccak_absorb_scratch_sha3,
+        vg_keccak_pad_scratch_sha3 = sym super::ed448::vg_keccak_pad_scratch_sha3::vg_keccak_pad_scratch_sha3,
+        vg_keccak_squeeze_scratch_sha3 = sym super::ed448::vg_keccak_squeeze_scratch_sha3::vg_keccak_squeeze_scratch_sha3,
     )
 }
 
@@ -1025,20 +1065,40 @@ pub const VG_MLDSA65_VERIFY_X2_SHA3_FEATURES: verified_garbage_cpu::Features = v
 /// * `scratch` must be valid for reads and writes of 103424 bytes.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` must not overlap `pk`, `mu` or `sig` (distinct Rust objects never do).
-/// * None of `pk`, `mu`, `sig` and `scratch` may overlap the 64 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `pk`, `mu`, `sig` and `scratch` may overlap the 128 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa65_verify_x2_sha3(pk: *const [u8; 1952], mu: *const [u8; 64], sig: *const [u8; 3309], scratch: *mut [u64; 12928]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xf81f0ffe,0x91000004,0xd2800005
-bl {vg_mldsa65_verify_with_cache_x2_sha3}
-.inst 0xf84107fe,0x910003c9
+        r".inst 0xd10103ff,0xf9001bfe",
+        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa_sample_in_ball}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa_sample_in_ball}")),
+        r".inst 0xf90003f0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa_rej_ntt_poly3_sha3}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa_rej_ntt_poly3_sha3}")),
+        r".inst 0xf90007f0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_absorb_scratch}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_absorb_scratch}")),
+        r".inst 0xf9000bf0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_pad_scratch}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_pad_scratch}")),
+        r".inst 0xf9000ff0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_squeeze_scratch}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_squeeze_scratch}")),
+        r".inst 0xf90013f0
+bl {vg_mldsa65_verify_core}
+.inst 0xf9401bfe,0x910103ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd10103ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0x910103ff
-.inst 0xd65f03c0
+.inst 0x9100013e,0x11000000,0xd10203ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f
+.inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x910203ff,0xd65f03c0
 .p2align 6",
-        vg_mldsa65_verify_with_cache_x2_sha3 = sym super::mldsa65::vg_mldsa65_verify_with_cache_x2_sha3::vg_mldsa65_verify_with_cache_x2_sha3,
+        vg_mldsa65_verify_core = sym super::mldsa65::vg_mldsa65_verify_core::vg_mldsa65_verify_core,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
+        vg_mldsa_sample_in_ball = sym super::mldsa44::vg_mldsa_sample_in_ball::vg_mldsa_sample_in_ball,
+        vg_mldsa_rej_ntt_poly3_sha3 = sym super::mldsa44::vg_mldsa_rej_ntt_poly3_sha3::vg_mldsa_rej_ntt_poly3_sha3,
+        vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
+        vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
+        vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
     )
 }
 
@@ -1060,20 +1120,40 @@ pub const VG_MLDSA65_VERIFY_PREPARED_X2_SHA3_FEATURES: verified_garbage_cpu::Fea
 /// * `pk` must have been written by `vg_mldsa65_prepare_verifying_key`, and not changed since.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` must not overlap `pk`, `mu` or `sig` (distinct Rust objects never do).
-/// * None of `pk`, `mu`, `sig` and `scratch` may overlap the 64 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `pk`, `mu`, `sig` and `scratch` may overlap the 128 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa65_verify_prepared_x2_sha3(pk: *const [u8; 8096], mu: *const [u8; 64], sig: *const [u8; 3309], scratch: *mut [u64; 12928]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xf81f0ffe,0x911e8004,0xd2830005
-bl {vg_mldsa65_verify_with_cache_x2_sha3}
-.inst 0xf84107fe,0x910003c9
+        r".inst 0xd10103ff,0xf9001bfe",
+        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa_sample_in_ball}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa_sample_in_ball}")),
+        r".inst 0xf90003f0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa_rej_ntt_poly3_sha3}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa_rej_ntt_poly3_sha3}")),
+        r".inst 0xf90007f0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_absorb_scratch}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_absorb_scratch}")),
+        r".inst 0xf9000bf0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_pad_scratch}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_pad_scratch}")),
+        r".inst 0xf9000ff0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_squeeze_scratch}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_squeeze_scratch}")),
+        r".inst 0xf90013f0
+bl {vg_mldsa65_verify_prepared_core}
+.inst 0xf9401bfe,0x910103ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd10103ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0x910103ff
-.inst 0xd65f03c0
+.inst 0x9100013e,0x11000000,0xd10203ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f
+.inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x910203ff,0xd65f03c0
 .p2align 6",
-        vg_mldsa65_verify_with_cache_x2_sha3 = sym super::mldsa65::vg_mldsa65_verify_with_cache_x2_sha3::vg_mldsa65_verify_with_cache_x2_sha3,
+        vg_mldsa65_verify_prepared_core = sym super::mldsa65::vg_mldsa65_verify_prepared_core::vg_mldsa65_verify_prepared_core,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
+        vg_mldsa_sample_in_ball = sym super::mldsa44::vg_mldsa_sample_in_ball::vg_mldsa_sample_in_ball,
+        vg_mldsa_rej_ntt_poly3_sha3 = sym super::mldsa44::vg_mldsa_rej_ntt_poly3_sha3::vg_mldsa_rej_ntt_poly3_sha3,
+        vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
+        vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
+        vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
     )
 }
 
@@ -1091,19 +1171,39 @@ bl {vg_clear_regs_hi}
 /// * `scratch` must be valid for reads and writes of 103424 bytes.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` must not overlap `pk`, `mu` or `sig` (distinct Rust objects never do).
-/// * None of `pk`, `mu`, `sig` and `scratch` may overlap the 64 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `pk`, `mu`, `sig` and `scratch` may overlap the 128 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa65_verify(pk: *const [u8; 1952], mu: *const [u8; 64], sig: *const [u8; 3309], scratch: *mut [u64; 12928]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xf81f0ffe,0x91000004,0xd2800005
-bl {vg_mldsa65_verify_with_cache}
-.inst 0xf84107fe,0x910003c9
+        r".inst 0xd10103ff,0xf9001bfe",
+        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa_sample_in_ball}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa_sample_in_ball}")),
+        r".inst 0xf90003f0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa_rej_ntt_poly3}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa_rej_ntt_poly3}")),
+        r".inst 0xf90007f0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_absorb_scratch}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_absorb_scratch}")),
+        r".inst 0xf9000bf0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_pad_scratch}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_pad_scratch}")),
+        r".inst 0xf9000ff0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_squeeze_scratch}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_squeeze_scratch}")),
+        r".inst 0xf90013f0
+bl {vg_mldsa65_verify_core}
+.inst 0xf9401bfe,0x910103ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd10103ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0x910103ff
-.inst 0xd65f03c0
+.inst 0x9100013e,0x11000000,0xd10203ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f
+.inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x910203ff,0xd65f03c0
 .p2align 6",
-        vg_mldsa65_verify_with_cache = sym super::mldsa65::vg_mldsa65_verify_with_cache::vg_mldsa65_verify_with_cache,
+        vg_mldsa65_verify_core = sym super::mldsa65::vg_mldsa65_verify_core::vg_mldsa65_verify_core,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
+        vg_mldsa_sample_in_ball = sym super::mldsa44::vg_mldsa_sample_in_ball::vg_mldsa_sample_in_ball,
+        vg_mldsa_rej_ntt_poly3 = sym super::mldsa44::vg_mldsa_rej_ntt_poly3::vg_mldsa_rej_ntt_poly3,
+        vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
+        vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
+        vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
     )
 }
 
@@ -1122,19 +1222,39 @@ bl {vg_clear_regs_hi}
 /// * `pk` must have been written by `vg_mldsa65_prepare_verifying_key`, and not changed since.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` must not overlap `pk`, `mu` or `sig` (distinct Rust objects never do).
-/// * None of `pk`, `mu`, `sig` and `scratch` may overlap the 64 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `pk`, `mu`, `sig` and `scratch` may overlap the 128 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa65_verify_prepared(pk: *const [u8; 8096], mu: *const [u8; 64], sig: *const [u8; 3309], scratch: *mut [u64; 12928]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xf81f0ffe,0x911e8004,0xd2830005
-bl {vg_mldsa65_verify_with_cache}
-.inst 0xf84107fe,0x910003c9
+        r".inst 0xd10103ff,0xf9001bfe",
+        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa_sample_in_ball}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa_sample_in_ball}")),
+        r".inst 0xf90003f0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa_rej_ntt_poly3}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa_rej_ntt_poly3}")),
+        r".inst 0xf90007f0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_absorb_scratch}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_absorb_scratch}")),
+        r".inst 0xf9000bf0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_pad_scratch}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_pad_scratch}")),
+        r".inst 0xf9000ff0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_squeeze_scratch}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_squeeze_scratch}")),
+        r".inst 0xf90013f0
+bl {vg_mldsa65_verify_prepared_core}
+.inst 0xf9401bfe,0x910103ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd10103ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0x910103ff
-.inst 0xd65f03c0
+.inst 0x9100013e,0x11000000,0xd10203ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f
+.inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x910203ff,0xd65f03c0
 .p2align 6",
-        vg_mldsa65_verify_with_cache = sym super::mldsa65::vg_mldsa65_verify_with_cache::vg_mldsa65_verify_with_cache,
+        vg_mldsa65_verify_prepared_core = sym super::mldsa65::vg_mldsa65_verify_prepared_core::vg_mldsa65_verify_prepared_core,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
+        vg_mldsa_sample_in_ball = sym super::mldsa44::vg_mldsa_sample_in_ball::vg_mldsa_sample_in_ball,
+        vg_mldsa_rej_ntt_poly3 = sym super::mldsa44::vg_mldsa_rej_ntt_poly3::vg_mldsa_rej_ntt_poly3,
+        vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
+        vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
+        vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
     )
 }
 
@@ -1158,12 +1278,12 @@ pub const VG_MLDSA65_VERIFY_MESSAGE_CACHED_SHA3_FEATURES: verified_garbage_cpu::
 /// * `*tr` must equal SHAKE256(`*pk`, 64 bytes).
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` must not overlap `pk`, `msg`, `ctx`, `sig` or `tr` (distinct Rust objects never do).
-/// * None of `pk`, `msg`, `ctx`, `sig`, `scratch` and `tr` may overlap the 112 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `pk`, `msg`, `ctx`, `sig`, `scratch` and `tr` may overlap the 192 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa65_verify_message_cached_sha3(pk: *const [u8; 1952], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const [u8; 3309], scratch: *mut [u64; 13056], tr: *const [u8; 64]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd100c3ff,0xf90013fe",
+        r".inst 0xd10103ff,0xf9001bfe",
         concat!("adrp x16, ", vg_sym_page!("{vg_keccak_absorb_scratch_sha3}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_absorb_scratch_sha3}")),
         r".inst 0xf90003f0",
@@ -1175,12 +1295,19 @@ pub(crate) unsafe extern "C" fn vg_mldsa65_verify_message_cached_sha3(pk: *const
         r".inst 0xf9000bf0",
         concat!("adrp x16, ", vg_sym_page!("{vg_mldsa65_verify_sha3}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa65_verify_sha3}")),
-        r".inst 0xf9000ff0
+        r".inst 0xf9000ff0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa_sample_in_ball_sha3}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa_sample_in_ball_sha3}")),
+        r".inst 0xf90013f0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa_rej_ntt_poly3_sha3}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa_rej_ntt_poly3_sha3}")),
+        r".inst 0xf90017f0
 bl {vg_mldsa65_verify_message_core}
-.inst 0xf94013fe,0x9100c3ff,0x910003c9
+.inst 0xf9401bfe,0x910103ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd101c3ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0xad027d3f
-.inst 0x3d80193f,0x9101c3ff,0xd65f03c0
+.inst 0x9100013e,0x11000000,0xd10303ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f
+.inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f,0x3d80293f
+.inst 0x3d802d3f,0x910303ff,0xd65f03c0
 .p2align 6",
         vg_mldsa65_verify_message_core = sym super::mldsa65::vg_mldsa65_verify_message_core::vg_mldsa65_verify_message_core,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
@@ -1188,6 +1315,8 @@ bl {vg_clear_regs_hi}
         vg_keccak_pad_scratch_sha3 = sym super::ed448::vg_keccak_pad_scratch_sha3::vg_keccak_pad_scratch_sha3,
         vg_keccak_squeeze_scratch_sha3 = sym super::ed448::vg_keccak_squeeze_scratch_sha3::vg_keccak_squeeze_scratch_sha3,
         vg_mldsa65_verify_sha3 = sym super::mldsa65::vg_mldsa65_verify_sha3,
+        vg_mldsa_sample_in_ball_sha3 = sym super::mldsa44::vg_mldsa_sample_in_ball_sha3::vg_mldsa_sample_in_ball_sha3,
+        vg_mldsa_rej_ntt_poly3_sha3 = sym super::mldsa44::vg_mldsa_rej_ntt_poly3_sha3::vg_mldsa_rej_ntt_poly3_sha3,
     )
 }
 
@@ -1212,12 +1341,12 @@ pub const VG_MLDSA65_VERIFY_MESSAGE_PREPARED_SHA3_FEATURES: verified_garbage_cpu
 /// * `*tr` must equal SHAKE256 of the public key that `*pk` begins with, 64 bytes.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` must not overlap `pk`, `msg`, `ctx`, `sig` or `tr` (distinct Rust objects never do).
-/// * None of `pk`, `msg`, `ctx`, `sig`, `scratch` and `tr` may overlap the 112 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `pk`, `msg`, `ctx`, `sig`, `scratch` and `tr` may overlap the 192 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa65_verify_message_prepared_sha3(pk: *const [u8; 8096], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const [u8; 3309], scratch: *mut [u64; 13056], tr: *const [u8; 64]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd100c3ff,0xf90013fe",
+        r".inst 0xd10103ff,0xf9001bfe",
         concat!("adrp x16, ", vg_sym_page!("{vg_keccak_absorb_scratch_sha3}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_absorb_scratch_sha3}")),
         r".inst 0xf90003f0",
@@ -1229,12 +1358,19 @@ pub(crate) unsafe extern "C" fn vg_mldsa65_verify_message_prepared_sha3(pk: *con
         r".inst 0xf9000bf0",
         concat!("adrp x16, ", vg_sym_page!("{vg_mldsa65_verify_prepared_sha3}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa65_verify_prepared_sha3}")),
-        r".inst 0xf9000ff0
+        r".inst 0xf9000ff0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa_sample_in_ball_sha3}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa_sample_in_ball_sha3}")),
+        r".inst 0xf90013f0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa_rej_ntt_poly3_sha3}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa_rej_ntt_poly3_sha3}")),
+        r".inst 0xf90017f0
 bl {vg_mldsa65_verify_message_core}
-.inst 0xf94013fe,0x9100c3ff,0x910003c9
+.inst 0xf9401bfe,0x910103ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd101c3ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0xad027d3f
-.inst 0x3d80193f,0x9101c3ff,0xd65f03c0
+.inst 0x9100013e,0x11000000,0xd10303ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f
+.inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f,0x3d80293f
+.inst 0x3d802d3f,0x910303ff,0xd65f03c0
 .p2align 6",
         vg_mldsa65_verify_message_core = sym super::mldsa65::vg_mldsa65_verify_message_core::vg_mldsa65_verify_message_core,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
@@ -1242,6 +1378,8 @@ bl {vg_clear_regs_hi}
         vg_keccak_pad_scratch_sha3 = sym super::ed448::vg_keccak_pad_scratch_sha3::vg_keccak_pad_scratch_sha3,
         vg_keccak_squeeze_scratch_sha3 = sym super::ed448::vg_keccak_squeeze_scratch_sha3::vg_keccak_squeeze_scratch_sha3,
         vg_mldsa65_verify_prepared_sha3 = sym super::mldsa65::vg_mldsa65_verify_prepared_sha3,
+        vg_mldsa_sample_in_ball_sha3 = sym super::mldsa44::vg_mldsa_sample_in_ball_sha3::vg_mldsa_sample_in_ball_sha3,
+        vg_mldsa_rej_ntt_poly3_sha3 = sym super::mldsa44::vg_mldsa_rej_ntt_poly3_sha3::vg_mldsa_rej_ntt_poly3_sha3,
     )
 }
 
@@ -1265,12 +1403,12 @@ pub const VG_MLDSA65_VERIFY_MESSAGE_CACHED_X2_SHA3_FEATURES: verified_garbage_cp
 /// * `*tr` must equal SHAKE256(`*pk`, 64 bytes).
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` must not overlap `pk`, `msg`, `ctx`, `sig` or `tr` (distinct Rust objects never do).
-/// * None of `pk`, `msg`, `ctx`, `sig`, `scratch` and `tr` may overlap the 112 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `pk`, `msg`, `ctx`, `sig`, `scratch` and `tr` may overlap the 192 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa65_verify_message_cached_x2_sha3(pk: *const [u8; 1952], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const [u8; 3309], scratch: *mut [u64; 13056], tr: *const [u8; 64]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd100c3ff,0xf90013fe",
+        r".inst 0xd10103ff,0xf9001bfe",
         concat!("adrp x16, ", vg_sym_page!("{vg_keccak_absorb_scratch}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_absorb_scratch}")),
         r".inst 0xf90003f0",
@@ -1282,12 +1420,19 @@ pub(crate) unsafe extern "C" fn vg_mldsa65_verify_message_cached_x2_sha3(pk: *co
         r".inst 0xf9000bf0",
         concat!("adrp x16, ", vg_sym_page!("{vg_mldsa65_verify_x2_sha3}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa65_verify_x2_sha3}")),
-        r".inst 0xf9000ff0
+        r".inst 0xf9000ff0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa_sample_in_ball}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa_sample_in_ball}")),
+        r".inst 0xf90013f0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa_rej_ntt_poly3_sha3}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa_rej_ntt_poly3_sha3}")),
+        r".inst 0xf90017f0
 bl {vg_mldsa65_verify_message_core}
-.inst 0xf94013fe,0x9100c3ff,0x910003c9
+.inst 0xf9401bfe,0x910103ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd101c3ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0xad027d3f
-.inst 0x3d80193f,0x9101c3ff,0xd65f03c0
+.inst 0x9100013e,0x11000000,0xd10303ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f
+.inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f,0x3d80293f
+.inst 0x3d802d3f,0x910303ff,0xd65f03c0
 .p2align 6",
         vg_mldsa65_verify_message_core = sym super::mldsa65::vg_mldsa65_verify_message_core::vg_mldsa65_verify_message_core,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
@@ -1295,6 +1440,8 @@ bl {vg_clear_regs_hi}
         vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
         vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
         vg_mldsa65_verify_x2_sha3 = sym super::mldsa65::vg_mldsa65_verify_x2_sha3,
+        vg_mldsa_sample_in_ball = sym super::mldsa44::vg_mldsa_sample_in_ball::vg_mldsa_sample_in_ball,
+        vg_mldsa_rej_ntt_poly3_sha3 = sym super::mldsa44::vg_mldsa_rej_ntt_poly3_sha3::vg_mldsa_rej_ntt_poly3_sha3,
     )
 }
 
@@ -1319,12 +1466,12 @@ pub const VG_MLDSA65_VERIFY_MESSAGE_PREPARED_X2_SHA3_FEATURES: verified_garbage_
 /// * `*tr` must equal SHAKE256 of the public key that `*pk` begins with, 64 bytes.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` must not overlap `pk`, `msg`, `ctx`, `sig` or `tr` (distinct Rust objects never do).
-/// * None of `pk`, `msg`, `ctx`, `sig`, `scratch` and `tr` may overlap the 112 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `pk`, `msg`, `ctx`, `sig`, `scratch` and `tr` may overlap the 192 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa65_verify_message_prepared_x2_sha3(pk: *const [u8; 8096], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const [u8; 3309], scratch: *mut [u64; 13056], tr: *const [u8; 64]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd100c3ff,0xf90013fe",
+        r".inst 0xd10103ff,0xf9001bfe",
         concat!("adrp x16, ", vg_sym_page!("{vg_keccak_absorb_scratch}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_absorb_scratch}")),
         r".inst 0xf90003f0",
@@ -1336,12 +1483,19 @@ pub(crate) unsafe extern "C" fn vg_mldsa65_verify_message_prepared_x2_sha3(pk: *
         r".inst 0xf9000bf0",
         concat!("adrp x16, ", vg_sym_page!("{vg_mldsa65_verify_prepared_x2_sha3}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa65_verify_prepared_x2_sha3}")),
-        r".inst 0xf9000ff0
+        r".inst 0xf9000ff0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa_sample_in_ball}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa_sample_in_ball}")),
+        r".inst 0xf90013f0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa_rej_ntt_poly3_sha3}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa_rej_ntt_poly3_sha3}")),
+        r".inst 0xf90017f0
 bl {vg_mldsa65_verify_message_core}
-.inst 0xf94013fe,0x9100c3ff,0x910003c9
+.inst 0xf9401bfe,0x910103ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd101c3ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0xad027d3f
-.inst 0x3d80193f,0x9101c3ff,0xd65f03c0
+.inst 0x9100013e,0x11000000,0xd10303ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f
+.inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f,0x3d80293f
+.inst 0x3d802d3f,0x910303ff,0xd65f03c0
 .p2align 6",
         vg_mldsa65_verify_message_core = sym super::mldsa65::vg_mldsa65_verify_message_core::vg_mldsa65_verify_message_core,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
@@ -1349,6 +1503,8 @@ bl {vg_clear_regs_hi}
         vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
         vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
         vg_mldsa65_verify_prepared_x2_sha3 = sym super::mldsa65::vg_mldsa65_verify_prepared_x2_sha3,
+        vg_mldsa_sample_in_ball = sym super::mldsa44::vg_mldsa_sample_in_ball::vg_mldsa_sample_in_ball,
+        vg_mldsa_rej_ntt_poly3_sha3 = sym super::mldsa44::vg_mldsa_rej_ntt_poly3_sha3::vg_mldsa_rej_ntt_poly3_sha3,
     )
 }
 
@@ -1369,11 +1525,11 @@ bl {vg_clear_regs_hi}
 /// * `*tr` must equal SHAKE256(`*pk`, 64 bytes).
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` must not overlap `pk`, `msg`, `ctx`, `sig` or `tr` (distinct Rust objects never do).
-/// * None of `pk`, `msg`, `ctx`, `sig`, `scratch` and `tr` may overlap the 112 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `pk`, `msg`, `ctx`, `sig`, `scratch` and `tr` may overlap the 192 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa65_verify_message_cached(pk: *const [u8; 1952], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const [u8; 3309], scratch: *mut [u64; 13056], tr: *const [u8; 64]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd100c3ff,0xf90013fe",
+        r".inst 0xd10103ff,0xf9001bfe",
         concat!("adrp x16, ", vg_sym_page!("{vg_keccak_absorb_scratch}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_absorb_scratch}")),
         r".inst 0xf90003f0",
@@ -1385,12 +1541,19 @@ pub(crate) unsafe extern "C" fn vg_mldsa65_verify_message_cached(pk: *const [u8;
         r".inst 0xf9000bf0",
         concat!("adrp x16, ", vg_sym_page!("{vg_mldsa65_verify}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa65_verify}")),
-        r".inst 0xf9000ff0
+        r".inst 0xf9000ff0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa_sample_in_ball}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa_sample_in_ball}")),
+        r".inst 0xf90013f0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa_rej_ntt_poly3}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa_rej_ntt_poly3}")),
+        r".inst 0xf90017f0
 bl {vg_mldsa65_verify_message_core}
-.inst 0xf94013fe,0x9100c3ff,0x910003c9
+.inst 0xf9401bfe,0x910103ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd101c3ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0xad027d3f
-.inst 0x3d80193f,0x9101c3ff,0xd65f03c0
+.inst 0x9100013e,0x11000000,0xd10303ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f
+.inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f,0x3d80293f
+.inst 0x3d802d3f,0x910303ff,0xd65f03c0
 .p2align 6",
         vg_mldsa65_verify_message_core = sym super::mldsa65::vg_mldsa65_verify_message_core::vg_mldsa65_verify_message_core,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
@@ -1398,6 +1561,8 @@ bl {vg_clear_regs_hi}
         vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
         vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
         vg_mldsa65_verify = sym super::mldsa65::vg_mldsa65_verify,
+        vg_mldsa_sample_in_ball = sym super::mldsa44::vg_mldsa_sample_in_ball::vg_mldsa_sample_in_ball,
+        vg_mldsa_rej_ntt_poly3 = sym super::mldsa44::vg_mldsa_rej_ntt_poly3::vg_mldsa_rej_ntt_poly3,
     )
 }
 
@@ -1419,11 +1584,11 @@ bl {vg_clear_regs_hi}
 /// * `*tr` must equal SHAKE256 of the public key that `*pk` begins with, 64 bytes.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` must not overlap `pk`, `msg`, `ctx`, `sig` or `tr` (distinct Rust objects never do).
-/// * None of `pk`, `msg`, `ctx`, `sig`, `scratch` and `tr` may overlap the 112 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `pk`, `msg`, `ctx`, `sig`, `scratch` and `tr` may overlap the 192 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa65_verify_message_prepared(pk: *const [u8; 8096], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const [u8; 3309], scratch: *mut [u64; 13056], tr: *const [u8; 64]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd100c3ff,0xf90013fe",
+        r".inst 0xd10103ff,0xf9001bfe",
         concat!("adrp x16, ", vg_sym_page!("{vg_keccak_absorb_scratch}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_absorb_scratch}")),
         r".inst 0xf90003f0",
@@ -1435,12 +1600,19 @@ pub(crate) unsafe extern "C" fn vg_mldsa65_verify_message_prepared(pk: *const [u
         r".inst 0xf9000bf0",
         concat!("adrp x16, ", vg_sym_page!("{vg_mldsa65_verify_prepared}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa65_verify_prepared}")),
-        r".inst 0xf9000ff0
+        r".inst 0xf9000ff0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa_sample_in_ball}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa_sample_in_ball}")),
+        r".inst 0xf90013f0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa_rej_ntt_poly3}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa_rej_ntt_poly3}")),
+        r".inst 0xf90017f0
 bl {vg_mldsa65_verify_message_core}
-.inst 0xf94013fe,0x9100c3ff,0x910003c9
+.inst 0xf9401bfe,0x910103ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd101c3ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0xad027d3f
-.inst 0x3d80193f,0x9101c3ff,0xd65f03c0
+.inst 0x9100013e,0x11000000,0xd10303ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f
+.inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f,0x3d80293f
+.inst 0x3d802d3f,0x910303ff,0xd65f03c0
 .p2align 6",
         vg_mldsa65_verify_message_core = sym super::mldsa65::vg_mldsa65_verify_message_core::vg_mldsa65_verify_message_core,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
@@ -1448,6 +1620,8 @@ bl {vg_clear_regs_hi}
         vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
         vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
         vg_mldsa65_verify_prepared = sym super::mldsa65::vg_mldsa65_verify_prepared,
+        vg_mldsa_sample_in_ball = sym super::mldsa44::vg_mldsa_sample_in_ball::vg_mldsa_sample_in_ball,
+        vg_mldsa_rej_ntt_poly3 = sym super::mldsa44::vg_mldsa_rej_ntt_poly3::vg_mldsa_rej_ntt_poly3,
     )
 }
 
@@ -1472,20 +1646,20 @@ pub(crate) mod vg_mldsa65_sign_with_cache_sha3;
 pub(crate) mod vg_mldsa65_sign_with_cache_x2_sha3;
 
 #[rustfmt::skip]
+#[path = "internal/vg_mldsa65_verify_core.rs"]
+pub(crate) mod vg_mldsa65_verify_core;
+
+#[rustfmt::skip]
 #[path = "internal/vg_mldsa65_verify_message_core.rs"]
 pub(crate) mod vg_mldsa65_verify_message_core;
 
 #[rustfmt::skip]
+#[path = "internal/vg_mldsa65_verify_prepared_core.rs"]
+pub(crate) mod vg_mldsa65_verify_prepared_core;
+
+#[rustfmt::skip]
 #[path = "internal/vg_mldsa65_verify_with_cache.rs"]
 pub(crate) mod vg_mldsa65_verify_with_cache;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mldsa65_verify_with_cache_sha3.rs"]
-pub(crate) mod vg_mldsa65_verify_with_cache_sha3;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mldsa65_verify_with_cache_x2_sha3.rs"]
-pub(crate) mod vg_mldsa65_verify_with_cache_x2_sha3;
 
 #[rustfmt::skip]
 #[path = "internal/vg_mldsa_commit_tail.rs"]
