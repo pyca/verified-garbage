@@ -53,6 +53,10 @@ theorem brainpoolp512r1_nBits : Spec.Ecdsa.nBits Spec.BrainpoolP512r1.curve = 51
 /-- The taint checks and instruction facts of the curve's blocks. -/
 theorem brainpoolp512r1_blk : RfcT (cfgC Impl.Ecdsa.X86.brainpoolp512r1Comb false 0) := by rfcT_decide
 
+/-- A comb and its short scalars leave `sh` as the curve's. -/
+theorem sh_withCombShort (c : Impl.Ecdsa.X86.Cfg) (d : Impl.Ecdsa.X86.CombData) (o : Option (Nat × Nat)) :
+    Impl.Ecdsa.X86.Cfg.sh { c with comb := some d, short := o } = c.sh := rfl
+
 /-- brainpoolP512r1, with the group law `hL`. -/
 def brainpoolp512r1 (hL : Weierstrass.Law Spec.BrainpoolP512r1.curve) : RfcCurve where
   E := Impl.Ecdsa.X86.brainpoolp512r1Comb
@@ -62,7 +66,7 @@ def brainpoolp512r1 (hL : Weierstrass.Law Spec.BrainpoolP512r1.curve) : RfcCurve
   sizes := ⟨.inr (.inr (.inr (.inr rfl))), .inl rfl, brainpoolp512r1_nBits, by decide +kernel⟩
   n_lt := by decide +kernel
   sh := 0
-  sh_eq := (Proof.Ecdsa.X86.Cfg.sh_withComb Impl.Ecdsa.X86.brainpoolp512r1 Impl.Ecdsa.X86.brainpoolp512r1d).trans
+  sh_eq := (sh_withCombShort Impl.Ecdsa.X86.brainpoolp512r1 Impl.Ecdsa.X86.brainpoolp512r1d (some (42, 4))).trans
     Proof.Ecdsa.X86.BrainpoolP512r1.brainpoolp512r1_sh
   coreN := "vg_ecdsa_brainpoolp512r1_sign_k"
   coreC := Impl.Ecdsa.X86.signBrainpoolP512r1Comb
