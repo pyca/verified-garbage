@@ -1640,6 +1640,7 @@ vg_camellia_cbc_decrypt_chained_aesni:
 	lea esp, [esp+888]
 	lea esp, [esp-892]
 	mov ecx, 0
+	mov DWORD PTR [esp], ecx
 	mov DWORD PTR [esp+4], ecx
 	mov DWORD PTR [esp+8], ecx
 	mov DWORD PTR [esp+12], ecx

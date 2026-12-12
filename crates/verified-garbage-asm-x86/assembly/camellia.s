@@ -6451,6 +6451,7 @@ vg_camellia_ecb_encrypt_aesni:
 	lea esp, [esp+884]
 	lea esp, [esp-888]
 	mov ecx, 0
+	mov DWORD PTR [esp], ecx
 	mov DWORD PTR [esp+4], ecx
 	mov DWORD PTR [esp+8], ecx
 	mov DWORD PTR [esp+12], ecx
@@ -7777,6 +7778,7 @@ vg_camellia_ecb_decrypt_aesni:
 	lea esp, [esp+884]
 	lea esp, [esp-888]
 	mov ecx, 0
+	mov DWORD PTR [esp], ecx
 	mov DWORD PTR [esp+4], ecx
 	mov DWORD PTR [esp+8], ecx
 	mov DWORD PTR [esp+12], ecx
