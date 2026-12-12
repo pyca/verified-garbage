@@ -242,12 +242,13 @@ structure JPLay (p st R e D : Addr) (s : State) : Prop where
   fP : (Hybrid.frame s.sp).Disjoint (jpR p)
   fS : (Hybrid.frame s.sp).Disjoint (stR st)
   fD : (Hybrid.frame s.sp).Disjoint (jdR D)
+  sp : 128 ≤ s.sp.toNat
 
 theorem JPLay.frame {p st R e D : Addr} {s t : State} (h : JPLay p st R e D s) (hr : t.rd = s.rd)
     (hw : t.wr = s.wr) (hsp : t.sp = s.sp) : JPLay p st R e D t := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, h.dPS, h.dPD, h.dPR, h.dPE, h.dSD, h.dSE, ?_, ?_, ?_⟩ <;>
+  refine ⟨?_, ?_, ?_, ?_, ?_, h.dPS, h.dPD, h.dPR, h.dPE, h.dSD, h.dSE, ?_, ?_, ?_, ?_⟩ <;>
     simp only [hr, hw, hsp]
-  exacts [h.cP, h.cS, h.cD, h.rR, h.rE, h.fP, h.fS, h.fD]
+  exacts [h.cP, h.cS, h.cD, h.rR, h.rE, h.fP, h.fS, h.fD, h.sp]
 
 /-- The registers `jPrfBody` keeps in the pair's working space. -/
 def JSaves (p : Addr) (s : State) (m : Mem) : Prop :=
@@ -448,7 +449,9 @@ theorem jPrfBody_ok {sha3 : Bool} {s : State} {p st R e D : Addr} {N : Nat}
     (S := VG.Proof.Sha3.xorAt (stateAt s.mem st) 0 (bytesAt s.mem e 136))
     ((kv.get .x19).trans u19) rfl (by rw [kuv.get .x27, h28]) pv sv dPS (jpair_call p) dSC
     (by rw [kuv.sp]; exact hl.fP.sub_right (jsub_call p))
-    (by rw [kuv.wr]; exact Covers.cons cPr (Covers.cons hl.cS (Covers.cons cC Covers.nil))))
+    (by rw [kuv.wr]; exact Covers.cons cPr (Covers.cons hl.cS (Covers.cons cC Covers.nil)))
+    (by rw [kuv.sp]; exact hl.sp) (by rw [kuv.sp]; exact hl.fP.sub_right (Region.sub_prefix (by decide)))
+    (by rw [kuv.sp]; exact hl.fS))
     fun w ⟨kw, fw, pw', sw⟩ => ?_)
   rw [kuv.sp] at fw
   obtain kuw := kuv.trans kw
@@ -619,8 +622,10 @@ theorem jPrfBody_relCT {sha3 : Bool} {σ₁ σ₂ : State} {p st R e D : Addr} {
   obtain v28₁ : v₁.gpr .x27 = st := by rw [kuv₁.get .x27, h28₁]
   obtain v28₂ : v₂.gpr .x27 = st := by rw [kuv₂.get .x27, h28₂]
   refine rel_seq (Hybrid.x3call_relCT (sha3 := sha3) c₁ c₂ v19₁ v19₂ v28₁ v28₂ (by rw [kuv₁.sp, kuv₂.sp, sp]))
-    (Hybrid.x3call_ok (sha3 := sha3) (S := stateAt v₁.mem st) v19₁ rfl v28₁ pv₁ rfl c₁.d01 c₁.d02 c₁.d12 c₁.f2 c₁.cov)
-    (Hybrid.x3call_ok (sha3 := sha3) (S := stateAt v₂.mem st) v19₂ rfl v28₂ pv₂ rfl c₂.d01 c₂.d02 c₂.d12 c₂.f2 c₂.cov)
+    (Hybrid.x3call_ok (sha3 := sha3) (S := stateAt v₁.mem st) v19₁ rfl v28₁ pv₁ rfl c₁.d01 c₁.d02 c₁.d12 c₁.f2 c₁.cov
+      c₁.sp c₁.f0 c₁.f1)
+    (Hybrid.x3call_ok (sha3 := sha3) (S := stateAt v₂.mem st) v19₂ rfl v28₂ pv₂ rfl c₂.d01 c₂.d02 c₂.d12 c₂.f2 c₂.cov
+      c₂.sp c₂.f0 c₂.f1)
     fun w₁ w₂ ⟨kw₁, _⟩ ⟨kw₂, _⟩ => ?_
   exact rel_taint [.x19, .x20, .x21] (by rw [kw₁.sp, kw₂.sp, kuv₁.sp, kuv₂.sp, sp]) (by
       intro r hr; simp only [List.mem_cons, List.not_mem_nil, or_false] at hr

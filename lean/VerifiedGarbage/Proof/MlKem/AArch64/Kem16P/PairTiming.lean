@@ -144,8 +144,10 @@ theorem slotPrf_relCT (sd bt : Nat) {N : Nat} (hN : N < 256)
   have u28₁ : u₁.gpr .x27 = st := by rw [ku₁.get .x27, h28₁]
   have u28₂ : u₂.gpr .x27 = st := by rw [ku₂.get .x27, h28₂]
   refine rel_seq (x3call_relCT (sha3 := sha3) c₁ c₂ u19₁ u19₂ u28₁ u28₂ (by rw [ku₁.sp, ku₂.sp, sp]))
-    (Hybrid.x3call_ok (sha3 := sha3) (S := stateAt u₁.mem st) u19₁ c₁.hq u28₁ pu₁ rfl c₁.d01 c₁.d02 c₁.d12 c₁.f2 c₁.cov)
-    (Hybrid.x3call_ok (sha3 := sha3) (S := stateAt u₂.mem st) u19₂ c₂.hq u28₂ pu₂ rfl c₂.d01 c₂.d02 c₂.d12 c₂.f2 c₂.cov)
+    (Hybrid.x3call_ok (sha3 := sha3) (S := stateAt u₁.mem st) u19₁ c₁.hq u28₁ pu₁ rfl c₁.d01 c₁.d02 c₁.d12 c₁.f2 c₁.cov
+      c₁.sp c₁.f0 c₁.f1)
+    (Hybrid.x3call_ok (sha3 := sha3) (S := stateAt u₂.mem st) u19₂ c₂.hq u28₂ pu₂ rfl c₂.d01 c₂.d02 c₂.d12 c₂.f2 c₂.cov
+      c₂.sp c₂.f0 c₂.f1)
     fun v₁ v₂ ⟨kv₁, _, pv₁, _⟩ ⟨kv₂, _, pv₂, _⟩ => ?_
   have k₁ := ku₁.trans kv₁
   have k₂ := ku₂.trans kv₂

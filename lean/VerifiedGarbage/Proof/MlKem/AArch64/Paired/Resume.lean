@@ -179,7 +179,7 @@ variable {sha3 : Bool}
 open VG VG.AArch64 VG.Spec.MlKem VG.Proof.MlKem VG.Proof.Sha3
 open VG.Proof.Sha3.AArch64.Neon
 
-def resumeWrites (p a b : Addr) : List Region := [⟨p,1712⟩,polyRegion a,polyRegion b]
+def resumeWrites (p a b sp : Addr) : List Region := [⟨p,1712⟩,polyRegion a,polyRegion b,⟨sp - 32, 32⟩]
 
 def resumeRegs : List Reg := [.x0,.x1,.x2,.x3,.x4,.x5,.x6,.x7,.x8,.x9,.x10,.x11,.x12,.x13,.x14,.x15,.x16,.x17,.x20,.x21,.x22,.x23]
 
@@ -194,13 +194,13 @@ structure ProgressW (w16 : Bool) (A B : Spec.Sha3.State) (n : Nat) (p a b c : Ad
 
 structure AdvancedW (w16 : Bool) (A B : Spec.Sha3.State) (n : Nat) (p a b c : Addr) (s u : State) : Prop where
   keep : Keep resumeRegs s u
-  frame : Frame (resumeWrites p a b) s.mem u.mem
+  frame : Frame (resumeWrites p a b s.sp) s.mem u.mem
   progress : ProgressW w16 A B n p a b c u
   flag : (u.gpr .x6).toNat=if (accepted A n).length=256 ∧ (accepted B n).length=256 then 1 else 0
 
 structure BoundedW (w16 : Bool) (A B : Spec.Sha3.State) (p a b c : Addr) (s u : State) : Prop where
   keep : Keep resumeRegs s u
-  frame : Frame (resumeWrites p a b) s.mem u.mem
+  frame : Frame (resumeWrites p a b s.sp) s.mem u.mem
   context : Context p a b c u
   ptr : u.gpr .x19=p
   left : Rej8.Scalar.CoeffsW w16 u.mem a (accepted A 5)
@@ -210,13 +210,13 @@ structure BoundedW (w16 : Bool) (A B : Spec.Sha3.State) (p a b c : Addr) (s u : 
   flag : (u.gpr .x6).toNat=if (accepted A 5).length=256 ∧ (accepted B 5).length=256 then 1 else 0
 
 theorem bounded_of_five {w16 : Bool} {A B : Spec.Sha3.State} {p a b c : Addr} {s u : State}
-    (k : Keep resumeRegs s u) (f : Frame (resumeWrites p a b) s.mem u.mem) (h : ProgressW w16 A B 5 p a b c u)
+    (k : Keep resumeRegs s u) (f : Frame (resumeWrites p a b s.sp) s.mem u.mem) (h : ProgressW w16 A B 5 p a b c u)
     (hf : (u.gpr .x6).toNat=if (accepted A 5).length=256 ∧ (accepted B 5).length=256 then 1 else 0) :
     BoundedW w16 A B p a b c s u :=
   ⟨k,f,h.context,h.ptr,h.left,h.right,h.saveLeft,h.saveRight,hf⟩
 
 theorem bounded_of_full_four {w16 : Bool} {A B : Spec.Sha3.State} {p a b c : Addr} {s u : State}
-    (k : Keep resumeRegs s u) (f : Frame (resumeWrites p a b) s.mem u.mem) (h : ProgressW w16 A B 4 p a b c u)
+    (k : Keep resumeRegs s u) (f : Frame (resumeWrites p a b s.sp) s.mem u.mem) (h : ProgressW w16 A B 4 p a b c u)
     (hf : (u.gpr .x6).toNat=if (accepted A 4).length=256 ∧ (accepted B 4).length=256 then 1 else 0)
     (full : (accepted A 4).length=256 ∧ (accepted B 4).length=256) : BoundedW w16 A B p a b c s u := by
   have ha := accepted_full full.1 (by decide : 4≤5)
@@ -249,7 +249,8 @@ theorem bounded_ok {w16 : Bool} {A B : Spec.Sha3.State} {p a b c : Addr} {s : St
   refine WP.seq (WP.mono_syms (step (.inl rfl) h hs) fun t ht ts => ?_)
   refine WP.ite (t.gpr .x6 == 0) (eval_zero _ _) (fun _ => ?_) (fun hz => WP.block_nil ?_)
   · exact WP.mono (step (.inr rfl) ht.progress (by rw [ts]; exact hs)) fun u hu =>
-      bounded_of_five (ht.keep.trans hu.keep |>.mono (by decide)) (ht.frame.trans hu.frame) hu.progress hu.flag
+      bounded_of_five (ht.keep.trans hu.keep |>.mono (by decide))
+        (ht.frame.trans (by rw [← ht.keep.sp]; exact hu.frame)) hu.progress hu.flag
   · refine bounded_of_full_four ht.keep ht.frame ht.progress ht.flag ?_
     by_contra hh
     have he : t.gpr .x6=0 := BitVec.eq_of_toNat_eq (by rw [ht.flag,ite_eq_right hh]; rfl)
@@ -258,7 +259,7 @@ theorem bounded_ok {w16 : Bool} {A B : Spec.Sha3.State} {p a b c : Addr} {s : St
 
 structure ResumePostW (w16 : Bool) (A B : Spec.Sha3.State) (p a b : Addr) (s u : State) : Prop where
   keep : Keep (.x24::resumeRegs) s u
-  frame : Frame (resumeWrites p a b) s.mem u.mem
+  frame : Frame (resumeWrites p a b s.sp) s.mem u.mem
   left : CoeffsUpToW w16 u.mem a (accepted A 5).length (Sample.cvW w16 (accepted A 5)) (fun _=>0)
   reducedLeft : ReducedW (cw w16) u.mem a
   right : CoeffsUpToW w16 u.mem b (accepted B 5).length (Sample.cvW w16 (accepted B 5)) (fun _=>0)
@@ -282,7 +283,7 @@ theorem resume_ok {w16 : Bool} {A B : Spec.Sha3.State} {p a b c : Addr} {s : Sta
     (by rw [kv.mem]; exact ht.left) (by rw [kv.mem]; exact ht.right)
     (by rw [kv.mem]; exact ht.saveLeft) (by rw [kv.mem]; exact ht.saveRight)) fun u ⟨ku,fu,ca,ra,cb,rb⟩ => ?_
   refine ⟨((ht.keep.trans kv.keep).trans ku).mono (by decide),?_,ca,ra,cb,rb,?_⟩
-  · have ff : Frame (resumeWrites p a b) t.mem u.mem := by
+  · have ff : Frame (resumeWrites p a b s.sp) t.mem u.mem := by
       rw [←kv.mem]
       exact fu.mono (by intro r hr; simp only [List.mem_cons,List.not_mem_nil,or_false] at hr; rcases hr with rfl|rfl <;> simp [resumeWrites])
     exact ht.frame.trans ff

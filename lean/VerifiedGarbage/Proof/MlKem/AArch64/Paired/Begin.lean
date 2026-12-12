@@ -434,7 +434,7 @@ theorem loop_ok {w16 : Bool} {A B : Spec.Sha3.State} {p outA outB table : Addr} 
     · exact ⟨⟨p,2048⟩,by simp [stepWrites],Offset.sub_base p (by decide)⟩
     · exact ⟨⟨p,2048⟩,by simp [stepWrites],Offset.sub_base p (by decide)⟩)
   exact ⟨ht.keep,⟨ht.keep.mono (by decide),fBig,saved.frame ft (dis (by decide) (by decide)),
-    ⟨ctv.frame ht.keep.rd ht.keep.wr fBig,(ht.keep.get .x19).trans hv.pre.ptr,pt,ht.first,ht.second,
+    ⟨ctv.frame ht.keep.rd ht.keep.wr ht.keep.sp fBig,(ht.keep.get .x19).trans hv.pre.ptr,pt,ht.first,ht.second,
       ht.savedA,ht.savedB⟩,ht.both⟩,
     ft.readW (r := ⟨p+BitVec.ofNat 64 1664,8⟩) (Region.contains_self _ _) (dis (by decide) (by decide)) (by decide)⟩
 
@@ -484,9 +484,10 @@ theorem parse_ok {w16 : Bool} {A B : Spec.Sha3.State} {oa ob : Nat} {p outA outB
   have slot := fv.readW (r := ⟨p+BitVec.ofNat 64 1664,8⟩) (a := p+BitVec.ofNat 64 1664) (w := 64) (Region.contains_self _ _) (by
       intro r hr; rw [List.mem_singleton.mp hr]
       exact Offset.disjoint p (by decide) (by decide) (by decide)) (by decide)
+  have vsp : v.sp = u.sp := kv.sp.trans (ke.sp.trans kt.sp)
   refine WP.mono (loop_ok ctv hv pv svv) fun t ⟨kt,ht,hs⟩ => ?_
   exact ⟨(kv.trans kt).mono (by decide),
-    hs.trans slot,fpBig.trans ht.frame,ht.saved,ht.progress,ht.flag⟩
+    hs.trans slot,fpBig.trans (by rw [← vsp]; exact ht.frame),ht.saved,ht.progress,ht.flag⟩
 
 def beginCode (sha3 : Bool) (sb ss a b k oa ob : Nat) (w16 : Bool := false) : Prog isa :=
  .seq (.block (Impl.MlKem.AArch64.Paired.init sb ss a b k))
@@ -512,14 +513,14 @@ theorem begin_ok {w16 : Bool} {s : State} {p seed outA outB table : Addr} {sb ss
     (ctx : Context p outA outB table s) (ht : s.syms "VG_MLKEM_REJ_SHUFFLE"=table) :
     WP isa (beginCode sha3 sb ss a b k oa ob w16) s
       (BeginPostW w16 (seedState s.mem seed a k) (seedState s.mem seed b k) p outA outB table s) := by
-  have combined := WP.mono_syms (start_ok (sha3 := sha3) (a := a) (b := b) (k := k) hss hsb h8 hp hseed hin ctx.scratch hsep)
+  have combined := WP.mono_syms (start_ok (sha3 := sha3) (a := a) (b := b) (k := k) hss hsb h8 hp hseed hin ctx.scratch hsep ctx.sp32 ctx.stkP)
     (R := fun u => WP isa (Paired.rejectBoth oa ob w16) u
       (BeginPostW w16 (seedState s.mem seed a k) (seedState s.mem seed b k) p outA outB table s))
     fun u ⟨ku,fu,svu,u19,_,pu,buA,buB⟩ sy => WP.mono (parse_ok hoa hob
       ⟨ctx.frame ku.rd ku.wr ku.sp (fu.mono (by simp [stepWrites])),u19,by rw [ku.get .x27]; exact houtA,
         by rw [ku.get .x27]; exact houtB,by rw [sy]; exact ht,fun i hi => buA.byte hi,fun i hi => buB.byte hi⟩ pu svu)
       fun t h => ⟨(ku.trans h.keep).mono (by simp [beginRegs]),
-        (fu.mono (by simp [stepWrites])).trans h.frame,h.saved,h.progress,h.flag⟩
+        (fu.mono (by simp [stepWrites])).trans (by rw [← ku.sp]; exact h.frame),h.saved,h.progress,h.flag⟩
   exact WP.seq (WP.mono (WP.seq_iff.mp combined) fun u hu => WP.seq hu)
 
 end VG.Proof.MlKem.AArch64.Paired
