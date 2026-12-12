@@ -253,6 +253,29 @@ def selX : Prog isa :=
 #guard Rust.callNames (.seq (.call "k" (.call "g" (.block [.mov .rax (.imm 2)])))
   (Code.tail (.jmpSym "f" false) (.block [])) : Prog isa) == ["k", "g", "f"]
 
+/-- A selector naming `vg_f` both as the address it forms and as the function
+it jumps to, on x86-64 and on AArch64. -/
+def selOpsX : Prog isa :=
+  .seq (.block [.leaSym .r10 "vg_f", .alu .cmp .r11 (.reg .r10)])
+    (.ite .e (Code.tail (.jmpSym "vg_f" true) (.block [])) (Code.tail (.jmpSym "vg_g" false) (.block [])))
+
+def selOpsA : Prog AArch64.isa :=
+  .seq (.block [.adrSym .x16 "vg_f", .sub .x .x16 .x9 .x16])
+    (.ite (.zero .x .x16) (Code.tail (.bSym "vg_f" true) (.block [])) (Code.tail (.bSym "vg_g" false) (.block [])))
+
+-- Each name is one operand of `naked_asm!`, which takes none twice: `vg_f`, the
+-- symbol of the `lea` (`adrp`, `add`) and of the jump, once.
+#guard Rust.asmOf (.of X86_64.target X86_64.emitter) (printer.function selOpsX) (fun _ => "m") "super" ==
+  "    core::arch::naked_asm!(\n" ++
+  "        r#\"lea r10, [rip + {vg_f}]\n.base64 \"TTnT\"\nje 20f\njmp {vg_g}\n20:\njmp {vg_f}\"#,\n" ++
+  "        vg_g = sym super::m::vg_g,\n        vg_f = sym super::m::vg_f,\n    )\n"
+#guard Rust.asmOf (.of AArch64.target AArch64.emitter) (AArch64.printer.function selOpsA) (fun _ => "m") "super" ==
+  "    core::arch::naked_asm!(\n" ++
+  "        concat!(\"adrp x16, \", vg_sym_page!(\"{vg_f}\")),\n" ++
+  "        concat!(\"add x16, x16, \", vg_sym_pageoff!(\"{vg_f}\")),\n" ++
+  "        r\".inst 0xcb100130\ncbz x16, 20f\nb {vg_g}\n20:\nb {vg_f}\",\n" ++
+  "        vg_g = sym super::m::vg_g,\n        vg_f = sym super::m::vg_f,\n    )\n"
+
 /-! `Rust.newCalls`: the functions called, through every code of each. -/
 
 #guard Rust.callNames (callsFG [("k", .call "g" (.block [])), ("f", .block []), ("g", .block [])]) == ["k", "g", "f"]

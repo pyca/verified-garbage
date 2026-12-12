@@ -731,9 +731,9 @@ def bodyOf (a : EmitArtifact) (lines : List Line) : List Line :=
   bodyLines a.target lines
 
 /-- The `naked_asm!` of a function of the target `T` whose lines are `body`:
-its template, then the `sym` operand of each function it calls, at the path
-`<root>::<module>::<name>` (`moduleOf` gives the module), and of each symbol
-it names (`Line.sym`): a function of the target (one `moduleOf` knows, with a
+its template, then the `sym` operand of each function it calls or jumps to, at the path
+`<root>::<module>::<name>` (`moduleOf` gives the module), and of each other
+symbol it names (`Line.sym`): a function of the target (one `moduleOf` knows, with a
 module other than `""`) at the same path as a call of it, and a table of
 constants at `<root>::consts::<name>`; `root` is the path of the crate's
 root from the function's file. Which of the two a name is decides only how
@@ -744,7 +744,11 @@ checks. -/
 def asmOf (T : EmitTarget) (body : List Line) (moduleOf : String → String) (root : String) :
     String :=
   let callees := dedup (body.filterMap fun | .call n | .jump _ n => some n | _ => none)
-  let syms := dedup (body.filterMap fun | .sym _ _ n => some n | _ => none)
+  -- A symbol that is also a callee (a selector forms the address of each
+  -- function it jumps to) is its operand already, at the same path (it is a
+  -- function, `checkConsts`): `naked_asm!` takes no operand named twice.
+  let syms := dedup (body.filterMap fun | .sym _ _ n => some n | _ => none) |>.filter
+    (!callees.contains ·)
   let symPath (n : String) : String :=
     match moduleOf n with
     | "" => s!"{root}::consts::{n}"
