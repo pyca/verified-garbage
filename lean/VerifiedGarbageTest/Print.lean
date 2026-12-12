@@ -419,6 +419,23 @@ def sampleA64 : Prog AArch64.isa :=
 example (s : AArch64.State) : AArch64.exec (.align 5) s = some s := rfl
 example (s : AArch64.State) : AArch64.addrs (.align 5) s = [] := rfl
 
+-- ARMv7 alignment padding: `.p2align k`, as a function's first line (which
+-- aligns the function's start: no padding comes before it) or ahead of a
+-- loop's label, and refused for any `k` but 4, 5 and 6; a NOP in the model.
+#guard text (Arm.printer.function
+    (.seq (.block [.align 5]) (.loop (.block [.subs .r2 .r2 (.imm 1)]) .ne) : Prog Arm.isa)) ==
+  [".p2align 5", "20:", "subs r2, r2, #1", "bne 20b", "bx lr"]
+#guard Arm.Instr.asm (.align 4) == [".p2align 4"]
+#guard Arm.Instr.asm (.align 6) == [".p2align 6"]
+#guard [4, 5, 6].all fun k => Arm.printer.unencodable (.align k) == none
+#guard Arm.printer.unencodable (.align 3) == some "`.p2align 3`: only 4, 5 and 6 are allowed"
+#guard Arm.printer.unencodable (.align 7) == some "`.p2align 7`: only 4, 5 and 6 are allowed"
+#guard (Arm.printer.unencodable (.align 0)).isSome
+#guard Arm.printer.unencodable (.mov .r0 (.reg .r1)) == none
+#guard Arm.isa.requires (.align 5) == []
+example (s : Arm.State) : Arm.exec (.align 5) s = some s := rfl
+example (s : Arm.State) : Arm.addrs (.align 5) s = [] := rfl
+
 /-- Every x86 (32-bit) instruction form, every operand form, and both conditions. -/
 def sampleX86 : Prog X86.isa :=
   .seq (.block [.mov .eax (.mem { base := .esp, disp := 16 }), .alu .test .ebp (.reg .ebp)])
