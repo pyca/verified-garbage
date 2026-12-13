@@ -342,11 +342,11 @@ bl {vg_p224_mul_mod_n_umaal}
 mov lr, r10
 mov r10, lr
 mov r0, r12
-bl {vg_p224_check_range_d}
+bl {vg_ec256_check_range_d}
 mov lr, r10
 mov r10, lr
 mov r0, r12
-bl {vg_p224_check_range_k}
+bl {vg_ec256_check_range_k}
 mov lr, r10
 ldr r5, [r12, #1216]
 ldr r4, [r12, #1220]
@@ -606,8 +606,8 @@ bx lr
         vg_p224_mul_mod_p_umaal = sym crate::ec_p224::vg_p224_mul_mod_p_umaal::vg_p224_mul_mod_p_umaal,
         vg_p224_add_mod_n_umaal = sym crate::ecdsa_p224::vg_p224_add_mod_n_umaal::vg_p224_add_mod_n_umaal,
         vg_p224_mul_mod_n_umaal = sym crate::ecdsa_p224::vg_p224_mul_mod_n_umaal::vg_p224_mul_mod_n_umaal,
-        vg_p224_check_range_d = sym crate::ec_p224::vg_p224_check_range_d::vg_p224_check_range_d,
-        vg_p224_check_range_k = sym crate::ecdsa_p224::vg_p224_check_range_k::vg_p224_check_range_k,
+        vg_ec256_check_range_d = sym crate::ec_brainpoolp224r1::vg_ec256_check_range_d::vg_ec256_check_range_d,
+        vg_ec256_check_range_k = sym crate::ecdsa_brainpoolp224r1::vg_ec256_check_range_k::vg_ec256_check_range_k,
         VG_P224_FRAME_CONSTS = sym crate::consts::VG_P224_FRAME_CONSTS,
     )
 }

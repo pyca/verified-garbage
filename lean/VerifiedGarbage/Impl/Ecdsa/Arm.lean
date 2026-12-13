@@ -292,9 +292,17 @@ def chkCall (nm : String) (is : List Instr) : Prog isa :=
   .seq (.block [.mov .r10 (.reg .lr), .mov .r0 (.reg wb)])
     (.seq (.call nm (.block (.mov wb (.reg .r0) :: is))) (.block [.mov .lr (.reg .r10)]))
 
-/-- `checkRange a`, as the function `vg_<curve>_check_range_<tag>`, `tag` naming the slot `a`. -/
+/-- `64 n` in decimal, for the names of functions shared by the curves of `n` words (by cases, which
+the kernel evaluates where it would not evaluate `toString`). -/
+def bitsTag : Nat → String
+  | 3 => "192" | 4 => "256" | 5 => "320" | 6 => "384" | 8 => "512" | 9 => "576"
+  | _ => "w"
+
+/-- `checkRange a`, as the function `vg_ec<64 n>_check_range_<tag>`, `tag` naming the slot `a`:
+its code depends only on `n` and the slots, so the curves of `n` words share it (the emitter checks
+that every call of a name is of the same code). -/
 def checkRangeC (tag : String) (a : Nat) : Prog isa :=
-  chkCall ("vg_" ++ c.SN.curve ++ "_check_range_" ++ tag) (c.checkRange a)
+  chkCall ("vg_ec" ++ bitsTag c.n ++ "_check_range_" ++ tag) (c.checkRange a)
 
 /-- `[a] ≠ 0`: the flag `&=` its mask. -/
 def checkNonzero (a : Nat) : List Instr := c.nonzero a ++ c.andFlag

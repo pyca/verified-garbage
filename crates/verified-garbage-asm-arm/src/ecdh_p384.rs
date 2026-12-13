@@ -1210,7 +1210,7 @@ bl {vg_p384_mul_mod_p}
 mov lr, r10
 mov r10, lr
 mov r0, r12
-bl {vg_p384_check_range_d}
+bl {vg_ec384_check_range_d}
 mov lr, r10
 ldr r5, [r12, #832]
 ldr r4, [r12, #836]
@@ -1314,7 +1314,7 @@ bx lr
         vg_p384_add_mod_p = sym super::ec_p384::vg_p384_add_mod_p::vg_p384_add_mod_p,
         vg_p384_sub_mod_p = sym super::ec_p384::vg_p384_sub_mod_p::vg_p384_sub_mod_p,
         vg_p384_mul = sym super::ecdh_p384::vg_p384_mul::vg_p384_mul,
-        vg_p384_check_range_d = sym super::ec_p384::vg_p384_check_range_d::vg_p384_check_range_d,
+        vg_ec384_check_range_d = sym super::ec_brainpoolp384r1::vg_ec384_check_range_d::vg_ec384_check_range_d,
         VG_P384_FRAME_CONSTS = sym super::consts::VG_P384_FRAME_CONSTS,
     )
 }
@@ -2532,7 +2532,7 @@ bl {vg_p384_mul_mod_p_umaal}
 mov lr, r10
 mov r10, lr
 mov r0, r12
-bl {vg_p384_check_range_d}
+bl {vg_ec384_check_range_d}
 mov lr, r10
 ldr r5, [r12, #832]
 ldr r4, [r12, #836]
@@ -2636,7 +2636,7 @@ bx lr
         vg_p384_add_mod_p_umaal = sym super::ec_p384::vg_p384_add_mod_p_umaal::vg_p384_add_mod_p_umaal,
         vg_p384_sub_mod_p_umaal = sym super::ec_p384::vg_p384_sub_mod_p_umaal::vg_p384_sub_mod_p_umaal,
         vg_p384_mul_umaal = sym super::ecdh_p384::vg_p384_mul_umaal::vg_p384_mul_umaal,
-        vg_p384_check_range_d = sym super::ec_p384::vg_p384_check_range_d::vg_p384_check_range_d,
+        vg_ec384_check_range_d = sym super::ec_brainpoolp384r1::vg_ec384_check_range_d::vg_ec384_check_range_d,
         VG_P384_FRAME_CONSTS = sym super::consts::VG_P384_FRAME_CONSTS,
     )
 }

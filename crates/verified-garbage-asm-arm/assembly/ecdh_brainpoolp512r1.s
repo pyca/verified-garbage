@@ -1502,7 +1502,7 @@ vg_ecdh_brainpoolp512r1:
 	mov lr, r10
 	mov r10, lr
 	mov r0, r12
-	bl {vg_brainpoolp512r1_check_range_d}
+	bl {vg_ec512_check_range_d}
 	mov lr, r10
 	ldr r5, [r12, #1088]
 	ldr r4, [r12, #1092]
@@ -3125,7 +3125,7 @@ vg_ecdh_brainpoolp512r1_umaal:
 	mov lr, r10
 	mov r10, lr
 	mov r0, r12
-	bl {vg_brainpoolp512r1_check_range_d}
+	bl {vg_ec512_check_range_d}
 	mov lr, r10
 	ldr r5, [r12, #1088]
 	ldr r4, [r12, #1092]

@@ -881,7 +881,7 @@ vg_ecdh_brainpoolp224r1:
 	mov lr, r10
 	mov r10, lr
 	mov r0, r12
-	bl {vg_brainpoolp224r1_check_range_d}
+	bl {vg_ec256_check_range_d}
 	mov lr, r10
 	ldr r5, [r12, #576]
 	ldr r4, [r12, #580]
@@ -1831,7 +1831,7 @@ vg_ecdh_brainpoolp224r1_umaal:
 	mov lr, r10
 	mov r10, lr
 	mov r0, r12
-	bl {vg_brainpoolp224r1_check_range_d}
+	bl {vg_ec256_check_range_d}
 	mov lr, r10
 	ldr r5, [r12, #576]
 	ldr r4, [r12, #580]

@@ -421,11 +421,11 @@ bl {vg_p384_mul_mod_n_umaal}
 mov lr, r10
 mov r10, lr
 mov r0, r12
-bl {vg_p384_check_range_d}
+bl {vg_ec384_check_range_d}
 mov lr, r10
 mov r10, lr
 mov r0, r12
-bl {vg_p384_check_range_k}
+bl {vg_ec384_check_range_k}
 mov lr, r10
 ldr r5, [r12, #1792]
 ldr r4, [r12, #1796]
@@ -773,8 +773,8 @@ bx lr
         vg_p384_mul_mod_p_umaal = sym crate::ec_p384::vg_p384_mul_mod_p_umaal::vg_p384_mul_mod_p_umaal,
         vg_p384_add_mod_n_umaal = sym crate::ecdsa_p384::vg_p384_add_mod_n_umaal::vg_p384_add_mod_n_umaal,
         vg_p384_mul_mod_n_umaal = sym crate::ecdsa_p384::vg_p384_mul_mod_n_umaal::vg_p384_mul_mod_n_umaal,
-        vg_p384_check_range_d = sym crate::ec_p384::vg_p384_check_range_d::vg_p384_check_range_d,
-        vg_p384_check_range_k = sym crate::ecdsa_p384::vg_p384_check_range_k::vg_p384_check_range_k,
+        vg_ec384_check_range_d = sym crate::ec_brainpoolp384r1::vg_ec384_check_range_d::vg_ec384_check_range_d,
+        vg_ec384_check_range_k = sym crate::ecdsa_brainpoolp384r1::vg_ec384_check_range_k::vg_ec384_check_range_k,
         VG_P384_FRAME_CONSTS = sym crate::consts::VG_P384_FRAME_CONSTS,
     )
 }

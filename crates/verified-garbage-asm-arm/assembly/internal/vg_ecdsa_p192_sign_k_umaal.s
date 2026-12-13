@@ -300,11 +300,11 @@ vg_ecdsa_p192_sign_k_umaal:
 	mov lr, r10
 	mov r10, lr
 	mov r0, r12
-	bl {vg_p192_check_range_d}
+	bl {vg_ec192_check_range_d}
 	mov lr, r10
 	mov r10, lr
 	mov r0, r12
-	bl {vg_p192_check_range_k}
+	bl {vg_ec192_check_range_k}
 	mov lr, r10
 	ldr r5, [r12, #928]
 	ldr r4, [r12, #932]

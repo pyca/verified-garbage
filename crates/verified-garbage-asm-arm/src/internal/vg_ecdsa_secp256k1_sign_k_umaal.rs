@@ -345,11 +345,11 @@ bl {vg_secp256k1_mul_mod_n_umaal}
 mov lr, r10
 mov r10, lr
 mov r0, r12
-bl {vg_secp256k1_check_range_d}
+bl {vg_ec256_check_range_d}
 mov lr, r10
 mov r10, lr
 mov r0, r12
-bl {vg_secp256k1_check_range_k}
+bl {vg_ec256_check_range_k}
 mov lr, r10
 ldr r5, [r12, #1216]
 ldr r4, [r12, #1220]
@@ -617,8 +617,8 @@ bx lr
         vg_secp256k1_mul_mod_p_umaal = sym crate::ec_secp256k1::vg_secp256k1_mul_mod_p_umaal::vg_secp256k1_mul_mod_p_umaal,
         vg_secp256k1_add_mod_n_umaal = sym crate::ecdsa_secp256k1::vg_secp256k1_add_mod_n_umaal::vg_secp256k1_add_mod_n_umaal,
         vg_secp256k1_mul_mod_n_umaal = sym crate::ecdsa_secp256k1::vg_secp256k1_mul_mod_n_umaal::vg_secp256k1_mul_mod_n_umaal,
-        vg_secp256k1_check_range_d = sym crate::ec_secp256k1::vg_secp256k1_check_range_d::vg_secp256k1_check_range_d,
-        vg_secp256k1_check_range_k = sym crate::ecdsa_secp256k1::vg_secp256k1_check_range_k::vg_secp256k1_check_range_k,
+        vg_ec256_check_range_d = sym crate::ec_brainpoolp224r1::vg_ec256_check_range_d::vg_ec256_check_range_d,
+        vg_ec256_check_range_k = sym crate::ecdsa_brainpoolp224r1::vg_ec256_check_range_k::vg_ec256_check_range_k,
         VG_SECP256K1_FRAME_CONSTS = sym crate::consts::VG_SECP256K1_FRAME_CONSTS,
     )
 }

@@ -1248,11 +1248,11 @@ vg_ecdsa_brainpoolp384r1_verify:
 	str r4, [r12, #2172]
 	mov r10, lr
 	mov r0, r12
-	bl {vg_brainpoolp384r1_check_range_k}
+	bl {vg_ec384_check_range_k}
 	mov lr, r10
 	mov r10, lr
 	mov r0, r12
-	bl {vg_brainpoolp384r1_check_range_pt}
+	bl {vg_ec384_check_range_pt}
 	mov lr, r10
 	mov r10, lr
 	mov r0, r12
@@ -3555,11 +3555,11 @@ vg_ecdsa_brainpoolp384r1_verify_umaal:
 	str r4, [r12, #2172]
 	mov r10, lr
 	mov r0, r12
-	bl {vg_brainpoolp384r1_check_range_k}
+	bl {vg_ec384_check_range_k}
 	mov lr, r10
 	mov r10, lr
 	mov r0, r12
-	bl {vg_brainpoolp384r1_check_range_pt}
+	bl {vg_ec384_check_range_pt}
 	mov lr, r10
 	mov r10, lr
 	mov r0, r12

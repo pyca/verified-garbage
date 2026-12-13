@@ -1264,11 +1264,11 @@ eor r4, r4, r5
 str r4, [r12, #2172]
 mov r10, lr
 mov r0, r12
-bl {vg_p384_check_range_k}
+bl {vg_ec384_check_range_k}
 mov lr, r10
 mov r10, lr
 mov r0, r12
-bl {vg_p384_check_range_pt}
+bl {vg_ec384_check_range_pt}
 mov lr, r10
 mov r10, lr
 mov r0, r12
@@ -2329,8 +2329,8 @@ bx lr
         vg_p384_mul_mod_p = sym super::ec_p384::vg_p384_mul_mod_p::vg_p384_mul_mod_p,
         vg_p384_add_mod_p = sym super::ec_p384::vg_p384_add_mod_p::vg_p384_add_mod_p,
         vg_p384_sub_mod_p = sym super::ec_p384::vg_p384_sub_mod_p::vg_p384_sub_mod_p,
-        vg_p384_check_range_k = sym super::ecdsa_p384::vg_p384_check_range_k::vg_p384_check_range_k,
-        vg_p384_check_range_pt = sym super::ecdsa_p384::vg_p384_check_range_pt::vg_p384_check_range_pt,
+        vg_ec384_check_range_k = sym super::ecdsa_brainpoolp384r1::vg_ec384_check_range_k::vg_ec384_check_range_k,
+        vg_ec384_check_range_pt = sym super::ecdsa_brainpoolp384r1::vg_ec384_check_range_pt::vg_ec384_check_range_pt,
         vg_p384_mul_mod_n = sym super::ecdsa_p384::vg_p384_mul_mod_n::vg_p384_mul_mod_n,
         vg_p384_mul_g = sym super::ec_p384::vg_p384_mul_g::vg_p384_mul_g,
         vg_p384_mul_public = sym super::ecdsa_p384::vg_p384_mul_public::vg_p384_mul_public,
@@ -3606,11 +3606,11 @@ eor r4, r4, r5
 str r4, [r12, #2172]
 mov r10, lr
 mov r0, r12
-bl {vg_p384_check_range_k}
+bl {vg_ec384_check_range_k}
 mov lr, r10
 mov r10, lr
 mov r0, r12
-bl {vg_p384_check_range_pt}
+bl {vg_ec384_check_range_pt}
 mov lr, r10
 mov r10, lr
 mov r0, r12
@@ -4671,8 +4671,8 @@ bx lr
         vg_p384_mul_mod_p_umaal = sym super::ec_p384::vg_p384_mul_mod_p_umaal::vg_p384_mul_mod_p_umaal,
         vg_p384_add_mod_p_umaal = sym super::ec_p384::vg_p384_add_mod_p_umaal::vg_p384_add_mod_p_umaal,
         vg_p384_sub_mod_p_umaal = sym super::ec_p384::vg_p384_sub_mod_p_umaal::vg_p384_sub_mod_p_umaal,
-        vg_p384_check_range_k = sym super::ecdsa_p384::vg_p384_check_range_k::vg_p384_check_range_k,
-        vg_p384_check_range_pt = sym super::ecdsa_p384::vg_p384_check_range_pt::vg_p384_check_range_pt,
+        vg_ec384_check_range_k = sym super::ecdsa_brainpoolp384r1::vg_ec384_check_range_k::vg_ec384_check_range_k,
+        vg_ec384_check_range_pt = sym super::ecdsa_brainpoolp384r1::vg_ec384_check_range_pt::vg_ec384_check_range_pt,
         vg_p384_mul_mod_n_umaal = sym super::ecdsa_p384::vg_p384_mul_mod_n_umaal::vg_p384_mul_mod_n_umaal,
         vg_p384_mul_g_umaal = sym super::ec_p384::vg_p384_mul_g_umaal::vg_p384_mul_g_umaal,
         vg_p384_mul_public_umaal = sym super::ecdsa_p384::vg_p384_mul_public_umaal::vg_p384_mul_public_umaal,
@@ -4842,14 +4842,6 @@ pub(crate) mod vg_p384_add_mod_n;
 #[rustfmt::skip]
 #[path = "internal/vg_p384_add_mod_n_umaal.rs"]
 pub(crate) mod vg_p384_add_mod_n_umaal;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p384_check_range_k.rs"]
-pub(crate) mod vg_p384_check_range_k;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p384_check_range_pt.rs"]
-pub(crate) mod vg_p384_check_range_pt;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p384_mul_mod_n.rs"]

@@ -748,7 +748,7 @@ bl {vg_p192_mul_mod_p}
 mov lr, r10
 mov r10, lr
 mov r0, r12
-bl {vg_p192_check_range_d}
+bl {vg_ec192_check_range_d}
 mov lr, r10
 ldr r5, [r12, #448]
 ldr r4, [r12, #452]
@@ -816,7 +816,7 @@ bx lr
         vg_p192_add_mod_p = sym super::ec_p192::vg_p192_add_mod_p::vg_p192_add_mod_p,
         vg_p192_sub_mod_p = sym super::ec_p192::vg_p192_sub_mod_p::vg_p192_sub_mod_p,
         vg_p192_mul = sym super::ecdh_p192::vg_p192_mul::vg_p192_mul,
-        vg_p192_check_range_d = sym super::ec_p192::vg_p192_check_range_d::vg_p192_check_range_d,
+        vg_ec192_check_range_d = sym super::ec_p192::vg_ec192_check_range_d::vg_ec192_check_range_d,
         VG_P192_FRAME_CONSTS = sym super::consts::VG_P192_FRAME_CONSTS,
     )
 }
@@ -1572,7 +1572,7 @@ bl {vg_p192_mul_mod_p_umaal}
 mov lr, r10
 mov r10, lr
 mov r0, r12
-bl {vg_p192_check_range_d}
+bl {vg_ec192_check_range_d}
 mov lr, r10
 ldr r5, [r12, #448]
 ldr r4, [r12, #452]
@@ -1640,7 +1640,7 @@ bx lr
         vg_p192_add_mod_p_umaal = sym super::ec_p192::vg_p192_add_mod_p_umaal::vg_p192_add_mod_p_umaal,
         vg_p192_sub_mod_p_umaal = sym super::ec_p192::vg_p192_sub_mod_p_umaal::vg_p192_sub_mod_p_umaal,
         vg_p192_mul_umaal = sym super::ecdh_p192::vg_p192_mul_umaal::vg_p192_mul_umaal,
-        vg_p192_check_range_d = sym super::ec_p192::vg_p192_check_range_d::vg_p192_check_range_d,
+        vg_ec192_check_range_d = sym super::ec_p192::vg_ec192_check_range_d::vg_ec192_check_range_d,
         VG_P192_FRAME_CONSTS = sym super::consts::VG_P192_FRAME_CONSTS,
     )
 }

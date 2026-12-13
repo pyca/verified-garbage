@@ -420,11 +420,11 @@ bl {vg_brainpoolp384r1_mul_mod_n}
 mov lr, r10
 mov r10, lr
 mov r0, r12
-bl {vg_brainpoolp384r1_check_range_d}
+bl {vg_ec384_check_range_d}
 mov lr, r10
 mov r10, lr
 mov r0, r12
-bl {vg_brainpoolp384r1_check_range_k}
+bl {vg_ec384_check_range_k}
 mov lr, r10
 ldr r5, [r12, #1792]
 ldr r4, [r12, #1796]
@@ -772,8 +772,8 @@ bx lr
         vg_brainpoolp384r1_mul_mod_p = sym crate::ec_brainpoolp384r1::vg_brainpoolp384r1_mul_mod_p::vg_brainpoolp384r1_mul_mod_p,
         vg_brainpoolp384r1_add_mod_n = sym crate::ecdsa_brainpoolp384r1::vg_brainpoolp384r1_add_mod_n::vg_brainpoolp384r1_add_mod_n,
         vg_brainpoolp384r1_mul_mod_n = sym crate::ecdsa_brainpoolp384r1::vg_brainpoolp384r1_mul_mod_n::vg_brainpoolp384r1_mul_mod_n,
-        vg_brainpoolp384r1_check_range_d = sym crate::ec_brainpoolp384r1::vg_brainpoolp384r1_check_range_d::vg_brainpoolp384r1_check_range_d,
-        vg_brainpoolp384r1_check_range_k = sym crate::ecdsa_brainpoolp384r1::vg_brainpoolp384r1_check_range_k::vg_brainpoolp384r1_check_range_k,
+        vg_ec384_check_range_d = sym crate::ec_brainpoolp384r1::vg_ec384_check_range_d::vg_ec384_check_range_d,
+        vg_ec384_check_range_k = sym crate::ecdsa_brainpoolp384r1::vg_ec384_check_range_k::vg_ec384_check_range_k,
         VG_BRAINPOOLP384R1_FRAME_CONSTS = sym crate::consts::VG_BRAINPOOLP384R1_FRAME_CONSTS,
     )
 }

@@ -732,7 +732,7 @@ vg_ecdh_p192:
 	mov lr, r10
 	mov r10, lr
 	mov r0, r12
-	bl {vg_p192_check_range_d}
+	bl {vg_ec192_check_range_d}
 	mov lr, r10
 	ldr r5, [r12, #448]
 	ldr r4, [r12, #452]
@@ -1525,7 +1525,7 @@ vg_ecdh_p192_umaal:
 	mov lr, r10
 	mov r10, lr
 	mov r0, r12
-	bl {vg_p192_check_range_d}
+	bl {vg_ec192_check_range_d}
 	mov lr, r10
 	ldr r5, [r12, #448]
 	ldr r4, [r12, #452]

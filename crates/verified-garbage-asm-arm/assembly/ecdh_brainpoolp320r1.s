@@ -1040,7 +1040,7 @@ vg_ecdh_brainpoolp320r1:
 	mov lr, r10
 	mov r10, lr
 	mov r0, r12
-	bl {vg_brainpoolp320r1_check_range_d}
+	bl {vg_ec320_check_range_d}
 	mov lr, r10
 	ldr r5, [r12, #704]
 	ldr r4, [r12, #708]
@@ -2165,7 +2165,7 @@ vg_ecdh_brainpoolp320r1_umaal:
 	mov lr, r10
 	mov r10, lr
 	mov r0, r12
-	bl {vg_brainpoolp320r1_check_range_d}
+	bl {vg_ec320_check_range_d}
 	mov lr, r10
 	ldr r5, [r12, #704]
 	ldr r4, [r12, #708]

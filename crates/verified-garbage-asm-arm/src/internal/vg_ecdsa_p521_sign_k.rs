@@ -622,11 +622,11 @@ bl {vg_p521_mul_mod_n}
 mov lr, r10
 mov r10, lr
 mov r0, r12
-bl {vg_p521_check_range_d}
+bl {vg_ec576_check_range_d}
 mov lr, r10
 mov r10, lr
 mov r0, r12
-bl {vg_p521_check_range_k}
+bl {vg_ec576_check_range_k}
 mov lr, r10
 ldr r5, [r12, #2656]
 ldr r4, [r12, #2660]
@@ -1088,8 +1088,8 @@ bx lr
         vg_p521_mul_mod_p = sym crate::ec_p521::vg_p521_mul_mod_p::vg_p521_mul_mod_p,
         vg_p521_add_mod_n = sym crate::ecdsa_p521::vg_p521_add_mod_n::vg_p521_add_mod_n,
         vg_p521_mul_mod_n = sym crate::ec_p521::vg_p521_mul_mod_n::vg_p521_mul_mod_n,
-        vg_p521_check_range_d = sym crate::ec_p521::vg_p521_check_range_d::vg_p521_check_range_d,
-        vg_p521_check_range_k = sym crate::ecdsa_p521::vg_p521_check_range_k::vg_p521_check_range_k,
+        vg_ec576_check_range_d = sym crate::ec_p521::vg_ec576_check_range_d::vg_ec576_check_range_d,
+        vg_ec576_check_range_k = sym crate::ecdsa_p521::vg_ec576_check_range_k::vg_ec576_check_range_k,
         VG_P521_FRAME_CONSTS = sym crate::consts::VG_P521_FRAME_CONSTS,
     )
 }

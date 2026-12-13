@@ -497,11 +497,11 @@ bl {vg_brainpoolp512r1_mul_mod_n_umaal}
 mov lr, r10
 mov r10, lr
 mov r0, r12
-bl {vg_brainpoolp512r1_check_range_d}
+bl {vg_ec512_check_range_d}
 mov lr, r10
 mov r10, lr
 mov r0, r12
-bl {vg_brainpoolp512r1_check_range_k}
+bl {vg_ec512_check_range_k}
 mov lr, r10
 ldr r5, [r12, #2368]
 ldr r4, [r12, #2372]
@@ -929,8 +929,8 @@ bx lr
         vg_brainpoolp512r1_mul_mod_p_umaal = sym crate::ec_brainpoolp512r1::vg_brainpoolp512r1_mul_mod_p_umaal::vg_brainpoolp512r1_mul_mod_p_umaal,
         vg_brainpoolp512r1_add_mod_n_umaal = sym crate::ecdsa_brainpoolp512r1::vg_brainpoolp512r1_add_mod_n_umaal::vg_brainpoolp512r1_add_mod_n_umaal,
         vg_brainpoolp512r1_mul_mod_n_umaal = sym crate::ecdsa_brainpoolp512r1::vg_brainpoolp512r1_mul_mod_n_umaal::vg_brainpoolp512r1_mul_mod_n_umaal,
-        vg_brainpoolp512r1_check_range_d = sym crate::ec_brainpoolp512r1::vg_brainpoolp512r1_check_range_d::vg_brainpoolp512r1_check_range_d,
-        vg_brainpoolp512r1_check_range_k = sym crate::ecdsa_brainpoolp512r1::vg_brainpoolp512r1_check_range_k::vg_brainpoolp512r1_check_range_k,
+        vg_ec512_check_range_d = sym crate::ec_brainpoolp512r1::vg_ec512_check_range_d::vg_ec512_check_range_d,
+        vg_ec512_check_range_k = sym crate::ecdsa_brainpoolp512r1::vg_ec512_check_range_k::vg_ec512_check_range_k,
         VG_BRAINPOOLP512R1_FRAME_CONSTS = sym crate::consts::VG_BRAINPOOLP512R1_FRAME_CONSTS,
     )
 }

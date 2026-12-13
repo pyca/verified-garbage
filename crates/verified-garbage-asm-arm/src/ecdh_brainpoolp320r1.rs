@@ -1056,7 +1056,7 @@ bl {vg_brainpoolp320r1_mul_mod_p}
 mov lr, r10
 mov r10, lr
 mov r0, r12
-bl {vg_brainpoolp320r1_check_range_d}
+bl {vg_ec320_check_range_d}
 mov lr, r10
 ldr r5, [r12, #704]
 ldr r4, [r12, #708]
@@ -1148,7 +1148,7 @@ bx lr
         vg_brainpoolp320r1_add_mod_p = sym super::ec_brainpoolp320r1::vg_brainpoolp320r1_add_mod_p::vg_brainpoolp320r1_add_mod_p,
         vg_brainpoolp320r1_sub_mod_p = sym super::ec_brainpoolp320r1::vg_brainpoolp320r1_sub_mod_p::vg_brainpoolp320r1_sub_mod_p,
         vg_brainpoolp320r1_mul = sym super::ecdh_brainpoolp320r1::vg_brainpoolp320r1_mul::vg_brainpoolp320r1_mul,
-        vg_brainpoolp320r1_check_range_d = sym super::ec_brainpoolp320r1::vg_brainpoolp320r1_check_range_d::vg_brainpoolp320r1_check_range_d,
+        vg_ec320_check_range_d = sym super::ec_brainpoolp320r1::vg_ec320_check_range_d::vg_ec320_check_range_d,
         VG_BRAINPOOLP320R1_FRAME_CONSTS = sym super::consts::VG_BRAINPOOLP320R1_FRAME_CONSTS,
     )
 }
@@ -2212,7 +2212,7 @@ bl {vg_brainpoolp320r1_mul_mod_p_umaal}
 mov lr, r10
 mov r10, lr
 mov r0, r12
-bl {vg_brainpoolp320r1_check_range_d}
+bl {vg_ec320_check_range_d}
 mov lr, r10
 ldr r5, [r12, #704]
 ldr r4, [r12, #708]
@@ -2304,7 +2304,7 @@ bx lr
         vg_brainpoolp320r1_add_mod_p_umaal = sym super::ec_brainpoolp320r1::vg_brainpoolp320r1_add_mod_p_umaal::vg_brainpoolp320r1_add_mod_p_umaal,
         vg_brainpoolp320r1_sub_mod_p_umaal = sym super::ec_brainpoolp320r1::vg_brainpoolp320r1_sub_mod_p_umaal::vg_brainpoolp320r1_sub_mod_p_umaal,
         vg_brainpoolp320r1_mul_umaal = sym super::ecdh_brainpoolp320r1::vg_brainpoolp320r1_mul_umaal::vg_brainpoolp320r1_mul_umaal,
-        vg_brainpoolp320r1_check_range_d = sym super::ec_brainpoolp320r1::vg_brainpoolp320r1_check_range_d::vg_brainpoolp320r1_check_range_d,
+        vg_ec320_check_range_d = sym super::ec_brainpoolp320r1::vg_ec320_check_range_d::vg_ec320_check_range_d,
         VG_BRAINPOOLP320R1_FRAME_CONSTS = sym super::consts::VG_BRAINPOOLP320R1_FRAME_CONSTS,
     )
 }

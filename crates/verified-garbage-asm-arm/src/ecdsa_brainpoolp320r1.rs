@@ -1112,11 +1112,11 @@ eor r4, r4, r5
 str r4, [r12, #1820]
 mov r10, lr
 mov r0, r12
-bl {vg_brainpoolp320r1_check_range_k}
+bl {vg_ec320_check_range_k}
 mov lr, r10
 mov r10, lr
 mov r0, r12
-bl {vg_brainpoolp320r1_check_range_pt}
+bl {vg_ec320_check_range_pt}
 mov lr, r10
 mov r10, lr
 mov r0, r12
@@ -2079,8 +2079,8 @@ bx lr
         vg_brainpoolp320r1_mul_mod_p = sym super::ec_brainpoolp320r1::vg_brainpoolp320r1_mul_mod_p::vg_brainpoolp320r1_mul_mod_p,
         vg_brainpoolp320r1_add_mod_p = sym super::ec_brainpoolp320r1::vg_brainpoolp320r1_add_mod_p::vg_brainpoolp320r1_add_mod_p,
         vg_brainpoolp320r1_sub_mod_p = sym super::ec_brainpoolp320r1::vg_brainpoolp320r1_sub_mod_p::vg_brainpoolp320r1_sub_mod_p,
-        vg_brainpoolp320r1_check_range_k = sym super::ecdsa_brainpoolp320r1::vg_brainpoolp320r1_check_range_k::vg_brainpoolp320r1_check_range_k,
-        vg_brainpoolp320r1_check_range_pt = sym super::ecdsa_brainpoolp320r1::vg_brainpoolp320r1_check_range_pt::vg_brainpoolp320r1_check_range_pt,
+        vg_ec320_check_range_k = sym super::ecdsa_brainpoolp320r1::vg_ec320_check_range_k::vg_ec320_check_range_k,
+        vg_ec320_check_range_pt = sym super::ecdsa_brainpoolp320r1::vg_ec320_check_range_pt::vg_ec320_check_range_pt,
         vg_brainpoolp320r1_mul_mod_n = sym super::ecdsa_brainpoolp320r1::vg_brainpoolp320r1_mul_mod_n::vg_brainpoolp320r1_mul_mod_n,
         vg_brainpoolp320r1_mul_g = sym super::ec_brainpoolp320r1::vg_brainpoolp320r1_mul_g::vg_brainpoolp320r1_mul_g,
         vg_brainpoolp320r1_mul_public = sym super::ecdsa_brainpoolp320r1::vg_brainpoolp320r1_mul_public::vg_brainpoolp320r1_mul_public,
@@ -3204,11 +3204,11 @@ eor r4, r4, r5
 str r4, [r12, #1820]
 mov r10, lr
 mov r0, r12
-bl {vg_brainpoolp320r1_check_range_k}
+bl {vg_ec320_check_range_k}
 mov lr, r10
 mov r10, lr
 mov r0, r12
-bl {vg_brainpoolp320r1_check_range_pt}
+bl {vg_ec320_check_range_pt}
 mov lr, r10
 mov r10, lr
 mov r0, r12
@@ -4171,8 +4171,8 @@ bx lr
         vg_brainpoolp320r1_mul_mod_p_umaal = sym super::ec_brainpoolp320r1::vg_brainpoolp320r1_mul_mod_p_umaal::vg_brainpoolp320r1_mul_mod_p_umaal,
         vg_brainpoolp320r1_add_mod_p_umaal = sym super::ec_brainpoolp320r1::vg_brainpoolp320r1_add_mod_p_umaal::vg_brainpoolp320r1_add_mod_p_umaal,
         vg_brainpoolp320r1_sub_mod_p_umaal = sym super::ec_brainpoolp320r1::vg_brainpoolp320r1_sub_mod_p_umaal::vg_brainpoolp320r1_sub_mod_p_umaal,
-        vg_brainpoolp320r1_check_range_k = sym super::ecdsa_brainpoolp320r1::vg_brainpoolp320r1_check_range_k::vg_brainpoolp320r1_check_range_k,
-        vg_brainpoolp320r1_check_range_pt = sym super::ecdsa_brainpoolp320r1::vg_brainpoolp320r1_check_range_pt::vg_brainpoolp320r1_check_range_pt,
+        vg_ec320_check_range_k = sym super::ecdsa_brainpoolp320r1::vg_ec320_check_range_k::vg_ec320_check_range_k,
+        vg_ec320_check_range_pt = sym super::ecdsa_brainpoolp320r1::vg_ec320_check_range_pt::vg_ec320_check_range_pt,
         vg_brainpoolp320r1_mul_mod_n_umaal = sym super::ecdsa_brainpoolp320r1::vg_brainpoolp320r1_mul_mod_n_umaal::vg_brainpoolp320r1_mul_mod_n_umaal,
         vg_brainpoolp320r1_mul_g_umaal = sym super::ec_brainpoolp320r1::vg_brainpoolp320r1_mul_g_umaal::vg_brainpoolp320r1_mul_g_umaal,
         vg_brainpoolp320r1_mul_public_umaal = sym super::ecdsa_brainpoolp320r1::vg_brainpoolp320r1_mul_public_umaal::vg_brainpoolp320r1_mul_public_umaal,
@@ -4332,14 +4332,6 @@ pub(crate) mod vg_brainpoolp320r1_add_mod_n;
 pub(crate) mod vg_brainpoolp320r1_add_mod_n_umaal;
 
 #[rustfmt::skip]
-#[path = "internal/vg_brainpoolp320r1_check_range_k.rs"]
-pub(crate) mod vg_brainpoolp320r1_check_range_k;
-
-#[rustfmt::skip]
-#[path = "internal/vg_brainpoolp320r1_check_range_pt.rs"]
-pub(crate) mod vg_brainpoolp320r1_check_range_pt;
-
-#[rustfmt::skip]
 #[path = "internal/vg_brainpoolp320r1_mul_mod_n.rs"]
 pub(crate) mod vg_brainpoolp320r1_mul_mod_n;
 
@@ -4362,6 +4354,14 @@ pub(crate) mod vg_brainpoolp320r1_sub_mod_n;
 #[rustfmt::skip]
 #[path = "internal/vg_brainpoolp320r1_sub_mod_n_umaal.rs"]
 pub(crate) mod vg_brainpoolp320r1_sub_mod_n_umaal;
+
+#[rustfmt::skip]
+#[path = "internal/vg_ec320_check_range_k.rs"]
+pub(crate) mod vg_ec320_check_range_k;
+
+#[rustfmt::skip]
+#[path = "internal/vg_ec320_check_range_pt.rs"]
+pub(crate) mod vg_ec320_check_range_pt;
 
 #[rustfmt::skip]
 #[path = "internal/vg_ecdsa_brainpoolp320r1_sign_k.rs"]

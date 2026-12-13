@@ -376,11 +376,11 @@ vg_ecdsa_brainpoolp320r1_sign_k:
 	mov lr, r10
 	mov r10, lr
 	mov r0, r12
-	bl {vg_brainpoolp320r1_check_range_d}
+	bl {vg_ec320_check_range_d}
 	mov lr, r10
 	mov r10, lr
 	mov r0, r12
-	bl {vg_brainpoolp320r1_check_range_k}
+	bl {vg_ec320_check_range_k}
 	mov lr, r10
 	ldr r5, [r12, #1504]
 	ldr r4, [r12, #1508]
