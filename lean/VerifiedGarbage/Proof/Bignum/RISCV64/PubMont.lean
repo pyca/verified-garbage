@@ -2,10 +2,10 @@ module
 
 public import VerifiedGarbage.Proof.Bignum.RISCV64.PubLoad
 public import VerifiedGarbage.Proof.Bignum.RISCV64.MontCore
-public import VerifiedGarbage.Proof.Framework.RISCV64.Call
 public meta import VerifiedGarbage.Proof.Bignum.RISCV64.Run
 import VerifiedGarbage.Proof.Bignum.RISCV64.MontSqr
 import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.RISCV64.Call
 import VerifiedGarbage.Proof.Framework.Omega
 
 /-!
@@ -95,7 +95,7 @@ theorem montOp_ok {s : State} {B : Addr} {Z w : Nat} (hs : Scr s B Z)
 
 /-- A call's code run from the call's entry state, which leaves `ra` as it
 found it, returns. -/
-theorem wp_callBody {name : String} {body : Prog isa} {s : State} {Q : State → Prop}
+private theorem wp_callBody {name : String} {body : Prog isa} {s : State} {Q : State → Prop}
     (h : WP isa body s.callEntry fun u => u.gpr .ra = s.callEntry.gpr .ra ∧ Q u) :
     WP isa (.call name body) s Q := by
   obtain ⟨t, u, he, hra, hq⟩ := h
