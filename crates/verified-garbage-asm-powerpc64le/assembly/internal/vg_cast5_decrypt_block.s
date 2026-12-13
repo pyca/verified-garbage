@@ -15,6 +15,7 @@ vg_cast5_decrypt_block:
 	or %r11, %r4, %r4
 	rldicl %r24, %r4, 62, 2
 	addi %r12, %r24, -3
+	.p2align 6
 20:
 	cmpldi %cr0, %r12, 0
 	beq %cr0, 21f

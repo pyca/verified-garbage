@@ -12,6 +12,7 @@ vg_cast5_encrypt_block:
 	or %r10, %r3, %r3
 	or %r11, %r4, %r4
 	li %r12, 1
+	.p2align 6
 20:
 	cmpldi %cr0, %r12, 0
 	beq %cr0, 21f
