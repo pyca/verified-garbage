@@ -509,6 +509,27 @@ def fmt_time(ns):
     return f"{ns:.0f} ns"
 
 
+
+def map_main(args, base, head):
+    """Bench branch only: builds base and head as a comparison does and
+    prints every `vg_` function's address and size in each binary."""
+    out = []
+    for side, checkout, bench in (("base", base, head / "bench"), ("head", head, None)):
+        binary = build(checkout, bench)
+        nm = subprocess.run(["nm", "-S", "--defined-only", binary], capture_output=True, text=True).stdout
+        out.append(f"### {side}\n```")
+        for line in nm.splitlines():
+            f = line.split()
+            if len(f) == 4 and f[2] in "Tt" and (m := re.search(r"(vg_\w+?)$", f[3])):
+                out.append(f"{f[0]} {f[1]} {m[1]}")
+        out.append("```")
+    report = "## Map\n\n" + "\n".join(out) + "\n"
+    print(report)
+    if args.summary:
+        with args.summary.open("a") as f:
+            f.write(report)
+    return 0
+
 def main():
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("base", type=pathlib.Path)
@@ -546,6 +567,8 @@ def main():
         p.error("--shard must be i/n with 1 <= i <= n")
 
     base, head = args.base.resolve(), args.head.resolve()
+    if (head / "ci/bench_map").exists():
+        return map_main(args, base, head)
     modules = {"head": selected_modules(head, args.modules), "base": selected_modules(base, args.modules)}
     if modules["head"] is None or (args.modules and set(modules["head"].split()) != set(args.modules.split())):
         p.error("head's benchmark registry does not use the selected modules")
