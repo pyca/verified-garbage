@@ -72,8 +72,9 @@ theorem combW_saves (lo n : Nat) (h1 : 1024 ≤ lo) (h2 : lo + n ≤ 1152) :
   have hS : SCAL = 1152 := rfl
   have hG : SGN = 56 := rfl
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl | rfl
+  rcases hr with rfl | rfl | rfl | rfl
   · exact Offset.disjoint _ (.inl (by omega_using [h2, hS])) (by omega_using [h2]) (by omega_using [hS])
+  · exact Offset.disjoint _ (.inl (by simp only [LRC]; omega_using [h2])) (by omega_using [h2]) (by decide)
   · exact Offset.disjoint _ (.inr (by omega_using [h1, hG])) (by omega_using [h2]) (by omega_using [hG])
   · exact Offset.disjoint _ (.inr (by omega_using [h1])) (by omega_using [h2]) (by omega_using [])
 
@@ -170,7 +171,7 @@ theorem baseWrap_ok {e : Prog isa} {R : List Byte → List Byte} (he : EngineOk 
     exact in_base (List.mem_append_left _ List.mem_cons_self) (by omega_arith) (by omega_arith)
   obtain hT6 : TblAt s6 (s.syms combSym) :=
     ⟨hp.tfit, ⟨TBL (s.syms combSym), by rw [hR6.rd, hp.rd]; simp, by
-      simpa only [BitVec.add_zero] using Offset.contains_base (s.syms combSym) (d := 0) (n := 49152) (k := 49152)
+      simpa only [BitVec.add_zero] using Offset.contains_base (s.syms combSym) (d := 0) (n := 24576) (k := 24576)
         (by omega_using []) (by omega_using [])⟩,
       fun q hq => by
         obtain tw : (TBL (s.syms combSym)).Disjoint ⟨b, 8192⟩ := hb ▸ hp.tbl_ws

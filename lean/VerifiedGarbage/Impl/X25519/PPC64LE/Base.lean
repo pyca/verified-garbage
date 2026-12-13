@@ -34,8 +34,7 @@ def clampCopy : List Instr :=
     .stb .r7 .r6 (SCAL + 63)]
 
 /-- `[k]B` into slots 0–3 for the clamped scalar at `r14`. -/
-def combClamped : Prog isa :=
-  .seq (.block combCopy) (.seq (.block clampCopy) (.seq combInit (.loop combStep (.nonzero .d .r7))))
+def combClamped : Prog isa := .seq (.block combCopy) (.seq (.block clampCopy) combFn)
 
 /-- `X := Z + Y`, `Z := Z - Y` (the point is `X, Y, Z, T` in slots 0–3). -/
 def uOps : List FieldOp := [.add 0 2 1, .sub 2 2 1]
