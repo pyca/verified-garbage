@@ -419,6 +419,7 @@ theorem p384s_hfacts (hL : Law Spec.P384.curve) (hO : PrimeOrder Spec.P384.curve
   w := by decide
   nc := by rw [p384s_nc]; decide
   N := by decide +kernel
+  N8 := by unfold Cfg.hcombN; rw [p384s_nc]; decide
   nlt := by decide +kernel
   am3 := fun _ => by unfold AM3; decide +kernel
   ord := hO

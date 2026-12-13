@@ -394,12 +394,12 @@ def hfixOne (f : Nat × Nat × Nat) : List Instr :=
     setConst c.n (c.sl TZ) (c.mont 1) ++ selPt c.n (c.pt RX RY RZ) (c.pt TX TY TZ) (c.pt RX RY RZ)
 
 /-- `vg_<curve>_mul_base`'s body with the signed comb of `h`: `k + c₀` into
-`DX` (`n + 1` words), the table of its low `n` words' bits, `b R mod p` (`a R mod p` for
+`DX` (`n + 1` words), the planes of its low `N` bits (`bitsPl`), `b R mod p` (`a R mod p` for
 `h.dblA`, which the doubling reads) in `EM`, the comb, and the results for the scalars its last addition fails for
 (`hfixOne`). -/
 def mulBaseH (h : HCombData) : Prog isa :=
   .seq (.block (WinCfg.addConst c.n (c.sl K) (c.sl DX) (c.hcombC0 h.d h.s))) <|
-  .seq (bits (c.sl DX) (bitsAt c.n 0) (8 * c.n)) <|
+  .seq (bitsPl h.s (c.hcombN h.d h.s) (c.sl DX) (bitsAt c.n 0)) <|
   .seq (.block (setConst c.n (c.sl EM) (c.mont (if h.dblA then c.C.a else c.C.b)))) <|
   .seq ((c.combCfgHJ h).combHJ h.s) <|
   .block (h.fix.flatMap c.hfixOne)
