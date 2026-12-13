@@ -173,7 +173,7 @@ theorem cfbEncryptFinal_correct (s : State) (hs : (finalPC encFinalPost).pre s) 
     (dirCoreSpec true _ (roundsF_of hs)) (seqPreF_of hs h₁ true) (keyArgsF_of hs h₁ true))
     fun s' ⟨h1, h2, _⟩ => ⟨h₁.abi h1, ?_⟩
   obtain ⟨e1, e2, e3⟩ := argsF_eq h₁
-  simp only [dirCore, dirCoreSpec, Proof.Cast5.dirCipher, ↓reduceIte] at h2
+  simp only [dirCore, dirCoreSpec, inlineCore, Proof.Cast5.dirCipher, ↓reduceIte] at h2
   rw [e1, e2, e3, h₁.mem] at h2
   exact h2
 
@@ -183,7 +183,7 @@ theorem cfbDecryptFinal_correct (s : State) (hs : (finalPC decFinalPost).pre s) 
     (dirCoreSpec true _ (roundsF_of hs)) (seqPreF_of hs h₁ true) (keyArgsF_of hs h₁ true))
     fun s' ⟨h1, h2, _⟩ => ⟨h₁.abi h1, ?_⟩
   obtain ⟨e1, e2, e3⟩ := argsF_eq h₁
-  simp only [dirCore, dirCoreSpec, Proof.Cast5.dirCipher, ↓reduceIte] at h2
+  simp only [dirCore, dirCoreSpec, inlineCore, Proof.Cast5.dirCipher, ↓reduceIte] at h2
   rw [e1, e2, e3, h₁.mem] at h2
   exact h2
 
@@ -193,7 +193,7 @@ theorem ofbFinal_correct (s : State) (hs : (finalPC ofbFinalPost).pre s) :
     (dirCoreSpec true _ (roundsF_of hs)) (seqPreF_of hs h₁ true) (keyArgsF_of hs h₁ true))
     fun s' ⟨h1, h2, _⟩ => ⟨h₁.abi h1, ?_⟩
   obtain ⟨e1, e2, e3⟩ := argsF_eq h₁
-  simp only [dirCore, dirCoreSpec, Proof.Cast5.dirCipher, ↓reduceIte] at h2
+  simp only [dirCore, dirCoreSpec, inlineCore, Proof.Cast5.dirCipher, ↓reduceIte] at h2
   rw [e1, e2, e3, h₁.mem] at h2
   exact h2
 
@@ -311,7 +311,7 @@ end
 The eleven CAST5 functions, each followed by `Impl.Scrub.RISCV64.scrubTail`
 (`Impl.Cast5.RISCV64.Fn`, the functions as emitted), which clears the
 caller-saved registers and the stack its frames used: none for key expansion and ECB, whose working space
-is their caller's `scratch`, and the 128-byte frame of the modes, which holds
+is their caller's `scratch`, and the 144-byte frame of the modes, which holds
 the chaining block. Their postconditions read the memory on return only
 within the buffers (`RISCV64.Scrub.PostOut`): the schedule, the data and the
 chaining block, as on x86-64 (`Proof/Cast5/X86_64/Scrub.lean`).
@@ -514,7 +514,7 @@ in constant time and returns without secret residue. -/
 theorem cbcEncryptChained_scrubbed :
     VerifiedScrubbed RISCV64.target Impl.Cast5.RISCV64.Fn.cbcEncryptChained
       (Spec.Cast5.cbcEncryptChainedContract (RISCV64.abi.withConsts Impl.Cast5.ecbConsts) Proof.Cast5.RISCV64.Modes.frameBytes) 0 :=
-  verifiedScrubbedAll (api := Spec.Cast5.cbcEncryptChainedApi) (W := 128) (rb := 0)
+  verifiedScrubbedAll (api := Spec.Cast5.cbcEncryptChainedApi) (W := 144) (rb := 0)
     { code := Impl.Cast5.RISCV64.cbcEncryptChained
       verified := Proof.Cast5.cbcEncryptChained_keyed Proof.Cast5.RISCV64.Modes.cbcEncryptChained_verified }
     (cbcEncryptOut _) (by dsimp only; lit_decide)
@@ -524,7 +524,7 @@ in constant time and returns without secret residue. -/
 theorem cbcDecryptChained_scrubbed :
     VerifiedScrubbed RISCV64.target Impl.Cast5.RISCV64.Fn.cbcDecryptChained
       (Spec.Cast5.cbcDecryptChainedContract (RISCV64.abi.withConsts Impl.Cast5.ecbConsts) Proof.Cast5.RISCV64.Modes.frameBytes) 0 :=
-  verifiedScrubbedAll (api := Spec.Cast5.cbcDecryptChainedApi) (W := 128) (rb := 0)
+  verifiedScrubbedAll (api := Spec.Cast5.cbcDecryptChainedApi) (W := 144) (rb := 0)
     { code := Impl.Cast5.RISCV64.cbcDecryptChained
       verified := Proof.Cast5.cbcDecryptChained_keyed Proof.Cast5.RISCV64.Modes.cbcDecryptChained_verified }
     (cbcDecryptOut _) (by dsimp only; lit_decide)
@@ -534,7 +534,7 @@ in constant time and returns without secret residue. -/
 theorem cfbEncrypt_scrubbed :
     VerifiedScrubbed RISCV64.target Impl.Cast5.RISCV64.Fn.cfbEncrypt
       (Spec.Cast5.cfbEncryptContract (RISCV64.abi.withConsts Impl.Cast5.ecbConsts) Proof.Cast5.RISCV64.Modes.frameBytes) 0 :=
-  verifiedScrubbedAll (api := Spec.Cast5.cfbEncryptApi) (W := 128) (rb := 0)
+  verifiedScrubbedAll (api := Spec.Cast5.cfbEncryptApi) (W := 144) (rb := 0)
     { code := Impl.Cast5.RISCV64.cfbEncrypt
       verified := Proof.Cast5.cfbEncrypt_keyed Proof.Cast5.RISCV64.Modes.cfbEncrypt_verified }
     (cfbEncryptOut _) (by dsimp only; lit_decide)
@@ -544,7 +544,7 @@ in constant time and returns without secret residue. -/
 theorem cfbDecrypt_scrubbed :
     VerifiedScrubbed RISCV64.target Impl.Cast5.RISCV64.Fn.cfbDecrypt
       (Spec.Cast5.cfbDecryptContract (RISCV64.abi.withConsts Impl.Cast5.ecbConsts) Proof.Cast5.RISCV64.Modes.frameBytes) 0 :=
-  verifiedScrubbedAll (api := Spec.Cast5.cfbDecryptApi) (W := 128) (rb := 0)
+  verifiedScrubbedAll (api := Spec.Cast5.cfbDecryptApi) (W := 144) (rb := 0)
     { code := Impl.Cast5.RISCV64.cfbDecrypt
       verified := Proof.Cast5.cfbDecrypt_keyed Proof.Cast5.RISCV64.Modes.cfbDecrypt_verified }
     (cfbDecryptOut _) (by dsimp only; lit_decide)
@@ -554,7 +554,7 @@ in constant time and returns without secret residue. -/
 theorem cfbEncryptFinal_scrubbed :
     VerifiedScrubbed RISCV64.target Impl.Cast5.RISCV64.Fn.cfbEncryptFinal
       (Spec.Cast5.cfbEncryptFinalContract (RISCV64.abi.withConsts Impl.Cast5.ecbConsts) Proof.Cast5.RISCV64.Modes.frameBytes) 0 :=
-  verifiedScrubbedAll (api := Spec.Cast5.cfbEncryptFinalApi) (W := 128) (rb := 0)
+  verifiedScrubbedAll (api := Spec.Cast5.cfbEncryptFinalApi) (W := 144) (rb := 0)
     { code := Impl.Cast5.RISCV64.cfbEncryptFinal
       verified := Proof.Cast5.cfbEncryptFinal_keyed Proof.Cast5.RISCV64.Modes.cfbEncryptFinal_verified }
     (cfbEncryptFinalOut _) (by dsimp only; lit_decide)
@@ -564,7 +564,7 @@ in constant time and returns without secret residue. -/
 theorem cfbDecryptFinal_scrubbed :
     VerifiedScrubbed RISCV64.target Impl.Cast5.RISCV64.Fn.cfbDecryptFinal
       (Spec.Cast5.cfbDecryptFinalContract (RISCV64.abi.withConsts Impl.Cast5.ecbConsts) Proof.Cast5.RISCV64.Modes.frameBytes) 0 :=
-  verifiedScrubbedAll (api := Spec.Cast5.cfbDecryptFinalApi) (W := 128) (rb := 0)
+  verifiedScrubbedAll (api := Spec.Cast5.cfbDecryptFinalApi) (W := 144) (rb := 0)
     { code := Impl.Cast5.RISCV64.cfbDecryptFinal
       verified := Proof.Cast5.cfbDecryptFinal_keyed Proof.Cast5.RISCV64.Modes.cfbDecryptFinal_verified }
     (cfbDecryptFinalOut _) (by dsimp only; lit_decide)
@@ -574,7 +574,7 @@ in constant time and returns without secret residue. -/
 theorem ofb_scrubbed :
     VerifiedScrubbed RISCV64.target Impl.Cast5.RISCV64.Fn.ofb
       (Spec.Cast5.ofbContract (RISCV64.abi.withConsts Impl.Cast5.ecbConsts) Proof.Cast5.RISCV64.Modes.frameBytes) 0 :=
-  verifiedScrubbedAll (api := Spec.Cast5.ofbApi) (W := 128) (rb := 0)
+  verifiedScrubbedAll (api := Spec.Cast5.ofbApi) (W := 144) (rb := 0)
     { code := Impl.Cast5.RISCV64.ofb
       verified := Proof.Cast5.ofb_keyed Proof.Cast5.RISCV64.Modes.ofb_verified }
     (ofbOut _) (by dsimp only; lit_decide)
@@ -584,7 +584,7 @@ in constant time and returns without secret residue. -/
 theorem ofbFinal_scrubbed :
     VerifiedScrubbed RISCV64.target Impl.Cast5.RISCV64.Fn.ofbFinal
       (Spec.Cast5.ofbFinalContract (RISCV64.abi.withConsts Impl.Cast5.ecbConsts) Proof.Cast5.RISCV64.Modes.frameBytes) 0 :=
-  verifiedScrubbedAll (api := Spec.Cast5.ofbFinalApi) (W := 128) (rb := 0)
+  verifiedScrubbedAll (api := Spec.Cast5.ofbFinalApi) (W := 144) (rb := 0)
     { code := Impl.Cast5.RISCV64.ofbFinal
       verified := Proof.Cast5.ofbFinal_keyed Proof.Cast5.RISCV64.Modes.ofbFinal_verified }
     (ofbFinalOut _) (by dsimp only; lit_decide)

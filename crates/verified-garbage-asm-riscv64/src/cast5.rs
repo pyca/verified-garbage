@@ -687,3 +687,11 @@ bnez a3, 21b
         VG_CAST5_S1234 = sym super::consts::VG_CAST5_S1234,
     )
 }
+
+#[rustfmt::skip]
+#[path = "internal/vg_cast5_modes_crypt_decrypt.rs"]
+pub(crate) mod vg_cast5_modes_crypt_decrypt;
+
+#[rustfmt::skip]
+#[path = "internal/vg_cast5_modes_crypt_encrypt.rs"]
+pub(crate) mod vg_cast5_modes_crypt_encrypt;

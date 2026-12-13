@@ -5,6 +5,7 @@ public import VerifiedGarbage.Proof.Modes.RISCV64.Core
 public import VerifiedGarbage.Proof.Framework.RISCV64.Call
 public import VerifiedGarbage.Proof.Framework.RISCV64.Steps
 import VerifiedGarbage.Proof.Framework.RISCV64.Spill
+import VerifiedGarbage.Proof.Framework.RISCV64.Syms
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.Offset
 public import VerifiedGarbage.Proof.Framework.Covers
@@ -60,9 +61,11 @@ theorem returnAddr_wp {s : State} {B : Addr} {n : Nat} (hB : s.gpr sb = B) (hn :
 /-- What remains of the caller on entry to the shared core. -/
 structure SharedInput (s t : State) (B : Addr) (n : Nat) : Prop where
   regs : ∀ r ∈ kept, r ≠ .ra → t.gpr r = s.gpr r
+  args : ∀ r, r ∉ linkRegs → t.gpr r = s.gpr r
   mem : t.mem = s.mem.writeW (slotA B n) (s.gpr .ra)
   rd : t.rd = s.rd
   wr : t.wr = s.wr
+  syms : t.syms = s.syms
 
 /-- The callee's result after the caller's return address is restored. -/
 structure SharedOutput (s u v : State) : Prop where
@@ -71,6 +74,7 @@ structure SharedOutput (s u v : State) : Prop where
   mem : v.mem = u.mem
   rd : v.rd = s.rd
   wr : v.wr = s.wr
+  syms : v.syms = u.syms
 
 /-- Running an unchanged core body through a call. The body's frame
 keeps the saved return address outside the original core's slots. -/
@@ -94,14 +98,14 @@ theorem sharedCall_wp {c : Core} (hc : Layout c) (hn : c.total ≤ 761)
   have hdis : Region.Disjoint ⟨slotA B c.total, 8⟩ (coreRegion c B) :=
     (Offset.disjoint_base B (by omega_using []) (by omega_using [hn])).sub_right hcore
   unfold sharedCall
-  refine WP.seq ?_
+  refine WP.seq (WP.of_syms ?_)
   rw [WP.block_append_iff]
   refine WP.mono (returnAddr_wp hB hn) fun a ha => ?_
   refine wp_sd (a := slotA B c.total) (by decide) (by rw [ha.gpr, BitVec.add_zero]) hal
-    (by rw [ha.wr]; exact hin) fun b hb => WP.block_nil ?_
+    (by rw [ha.wr]; exact hin) fun b hb => WP.block_nil fun syb => ?_
   let t := b.callEntry
   have hi : SharedInput s t B c.total := by
-    refine ⟨fun r hr hra => ?_, ?_, hb.rd.trans ha.rd, hb.wr.trans ha.wr⟩
+    refine ⟨fun r hr hra => ?_, fun r hr => ?_, ?_, hb.rd.trans ha.rd, hb.wr.trans ha.wr, syb⟩
     · rw [State.callEntry_gpr _ (by
         simp only [kept, List.mem_cons] at hr
         rcases hr with rfl | rfl | hr
@@ -109,6 +113,7 @@ theorem sharedCall_wp {c : Core} (hc : Layout c) (hn : c.total ≤ 761)
         · exact absurd rfl hra
         · exact preserved_not_link r hr), hb.gpr, ha.other r (by
           intro e; subst e; exact absurd hr (by decide))]
+    · rw [State.callEntry_gpr _ hr, hb.gpr, ha.other r (by intro e; subst e; exact hr (by decide))]
     · change b.mem = _
       rw [hb.mem, ha.mem, ha.other .ra (by decide)]
   have hw := hbody t hi
@@ -122,13 +127,14 @@ theorem sharedCall_wp {c : Core} (hc : Layout c) (hn : c.total ≤ 761)
       simp only [List.mem_singleton] at hr; subst hr; exact hdis) (by decide), hi.mem,
       Mem.readW_writeW_self64]
   change WP isa (.block (returnAddr c.total ++ [.load .d .ra .t6 0])) u _
+  refine WP.of_syms ?_
   rw [WP.block_append_iff]
   refine WP.mono (returnAddr_wp huB hn) fun d hd => ?_
   refine wp_ld (a := slotA B c.total) (by decide) (by rw [hd.gpr, BitVec.add_zero]) hal
     (by rw [hd.rd, hd.wr, rdu, wru, hi.rd, hi.wr]
-        obtain ⟨r, hr, hc⟩ := hin; exact ⟨r, List.mem_append_right _ hr, hc⟩) fun v hv => WP.block_nil ?_
+        obtain ⟨r, hr, hc⟩ := hin; exact ⟨r, List.mem_append_right _ hr, hc⟩) fun v hv => WP.block_nil fun syv => ?_
   refine ⟨t, u, hi, ku, fu, rdu, wru, pu, ⟨fun r hra ht6 => by rw [hv.other r hra, hd.other r ht6],
-    ?_, hv.mem.trans hd.mem, by rw [hv.rd, hd.rd, rdu, hi.rd], by rw [hv.wr, hd.wr, wru, hi.wr]⟩⟩
+    ?_, hv.mem.trans hd.mem, by rw [hv.rd, hd.rd, rdu, hi.rd], by rw [hv.wr, hd.wr, wru, hi.wr], syv⟩⟩
   rw [hv.gpr, hd.mem, hum]
 
 /-- The original core gets a single region for its frame when it needs one.
