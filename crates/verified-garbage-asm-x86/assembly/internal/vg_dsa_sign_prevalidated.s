@@ -478,10 +478,10 @@ vg_dsa_sign_prevalidated:
 	add edx, 236
 	cmp ebp, edx
 	jne 245b
-	mov eax, 593
+	mov eax, 20
 	push eax
 	push edi
-	call {vg_dsa_pow_32_5}
+	call {vg_dsa_pow_32}
 	pop eax
 	pop eax
 	mov esi, edi
@@ -1699,10 +1699,10 @@ vg_dsa_sign_prevalidated:
 	add edx, 352
 	cmp ebp, edx
 	jne 2120b
-	mov eax, 881
+	mov eax, 32
 	push eax
 	push edi
-	call {vg_dsa_pow_48_8}
+	call {vg_dsa_pow_48}
 	pop eax
 	pop eax
 	mov esi, edi
@@ -2831,10 +2831,10 @@ vg_dsa_sign_prevalidated:
 	add edx, 224
 	cmp ebp, edx
 	jne 2191b
-	mov eax, 593
+	mov eax, 32
 	push eax
 	push edi
-	call {vg_dsa_pow_32_8}
+	call {vg_dsa_pow_32}
 	pop eax
 	pop eax
 	mov esi, edi
@@ -3971,10 +3971,10 @@ vg_dsa_sign_prevalidated:
 	add edx, 228
 	cmp ebp, edx
 	jne 2262b
-	mov eax, 593
+	mov eax, 28
 	push eax
 	push edi
-	call {vg_dsa_pow_32_7}
+	call {vg_dsa_pow_32}
 	pop eax
 	pop eax
 	mov esi, edi
@@ -5014,10 +5014,10 @@ vg_dsa_sign_prevalidated:
 	add edx, 108
 	cmp ebp, edx
 	jne 2323b
-	mov eax, 305
+	mov eax, 20
 	push eax
 	push edi
-	call {vg_dsa_pow_16_5}
+	call {vg_dsa_pow_16}
 	pop eax
 	pop eax
 	mov esi, edi
