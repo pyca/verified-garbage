@@ -31,6 +31,9 @@ mod vg_brainpoolp512r1_comb;
 pub use vg_brainpoolp512r1_comb::VG_BRAINPOOLP512R1_COMB;
 
 #[rustfmt::skip]
+mod vg_blowfish_init;
+pub use vg_blowfish_init::VG_BLOWFISH_INIT;
+
 mod vg_camellia_aesni;
 pub use vg_camellia_aesni::VG_CAMELLIA_AESNI;
 
