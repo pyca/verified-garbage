@@ -26,7 +26,7 @@ open VG.Impl.Scrub.PPC64LE (scrubAll)
 /-- `vg_blowfish_expand_key`, as emitted. -/
 def expandKey : Prog isa :=
   scrubAll 0 0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17], []⟩
-    (Impl.StackScratch.PPC64LE.withStackScratchWiped 64 .r6 4 Impl.Blowfish.PPC64LE.expandKey)
+    (Impl.StackScratch.PPC64LE.withStackScratchWiped 80 .r6 6 Impl.Blowfish.PPC64LE.expandKey)
 
 /-- `vg_blowfish_ecb_encrypt`, as emitted. -/
 def ecbEncrypt : Prog isa :=
