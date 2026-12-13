@@ -60,7 +60,8 @@ vg_mlkem768_decaps_body:
 	add rdx, 4096
 	mov rcx, rbx
 	add rcx, 10240
-	call {vg_mlkem768_decrypt_mul}
+	mov r8d, 3
+	call {vg_mlkem_decrypt_mul}
 	mov rdi, r14
 	add rdi, 960
 	mov esi, 128

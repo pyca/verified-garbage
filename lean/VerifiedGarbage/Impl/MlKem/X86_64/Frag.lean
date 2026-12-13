@@ -229,7 +229,7 @@ def Arith.sse : Arith where
   bodies := .sse
   sfx := ""
   encMul := encryptMul .sse
-  decMul := decryptMul .sse
+  decMul := fun _ => decryptMul .sse
 
 /-- The baseline, but for `vg_mlkem16_cbd2_avx2`: what the implementations
 with AVX2 call, whose top-level functions run with 16-bit polynomials. -/

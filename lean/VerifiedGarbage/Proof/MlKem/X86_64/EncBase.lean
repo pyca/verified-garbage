@@ -129,6 +129,25 @@ theorem dmGlue_ok (w s u z : Ptr) (ho : w.2 < 2 ^ 31 ∧ s.2 < 2 ^ 31 ∧ u.2 < 
   xrun [sx_ofNat ho.1, sx_ofNat ho.2.1, sx_ofNat ho.2.2.1, sx_ofNat ho.2.2.2, s1, u1, u2, z1, z2, z3,
     List.cons_append, List.nil_append]
 
+theorem k_small {k : Nat} (hk : k = 3 ∨ k = 4) : k < 2 ^ 32 := by rcases hk with rfl | rfl <;> decide
+
+/-- `dmGlue_ok`, and `k` to `r8`: the arguments of `vg_mlkem_decrypt_mul`. -/
+theorem dmGlueK_ok (w s u z : Ptr) {k : Nat} (hk : k < 2 ^ 32) (ho : w.2 < 2 ^ 31 ∧ s.2 < 2 ^ 31 ∧ u.2 < 2 ^ 31 ∧ z.2 < 2 ^ 31)
+    (hs : NA s) (hu : NA u) (hz : NA z) (st : State) :
+    WP isa (.block (lea .rdi w ++ lea .rsi s ++ lea .rdx u ++ lea .rcx z ++ ([.mov32 .r8 (.imm (BitVec.ofNat 32 k))] : List Instr))) st
+      fun s1 => ((s1.gpr .rdi = pa st w ∧ s1.gpr .rsi = pa st s ∧ s1.gpr .rdx = pa st u ∧ s1.gpr .rcx = pa st z ∧
+        s1.gpr .r8 = BitVec.ofNat 64 k) ∧ s1.mem = st.mem) ∧ Keep argRegs st s1 := by
+  have s1 : s.1 ≠ .rdi := fun e => hs (by rw [e]; decide)
+  have u1 : u.1 ≠ .rdi := fun e => hu (by rw [e]; decide)
+  have u2 : u.1 ≠ .rsi := fun e => hu (by rw [e]; decide)
+  have z1 : z.1 ≠ .rdi := fun e => hz (by rw [e]; decide)
+  have z2 : z.1 ≠ .rsi := fun e => hz (by rw [e]; decide)
+  have z3 : z.1 ≠ .rdx := fun e => hz (by rw [e]; decide)
+  refine WP.keep _ ?_ (by rfl)
+  unfold lea
+  xrun [sx_ofNat ho.1, sx_ofNat ho.2.1, sx_ofNat ho.2.2.1, sx_ofNat ho.2.2.2, s1, u1, u2, z1, z2, z3,
+    sw_ofNat hk, List.cons_append, List.nil_append]
+
 /-- The vector at `p` reads the same on entry to a callee. -/
 theorem ce_vecAt (st : State) {p : Addr} {k : Nat} (h : (below (st.gpr .rsp) 32).Disjoint (vR p k)) :
     vecAt st.callEntry.mem p k = vecAt st.mem p k := by
@@ -136,16 +155,18 @@ theorem ce_vecAt (st : State) {p : Addr} {k : Nat} (h : (below (st.gpr .rsp) 32)
   exact List.map_congr_left fun i hi => ce_polyAt st (h.sub_right (DecMul.sub_v p (List.mem_range.mp hi)))
 
 theorem dmPre {k : Nat} {w s u z : Ptr} {st s1 : State} (H : DecMulH k w s u z st)
-    (hv : s1.gpr .rdi = pa st w ∧ s1.gpr .rsi = pa st s ∧ s1.gpr .rdx = pa st u ∧ s1.gpr .rcx = pa st z)
+    (hv : s1.gpr .rdi = pa st w ∧ s1.gpr .rsi = pa st s ∧ s1.gpr .rdx = pa st u ∧ s1.gpr .rcx = pa st z ∧
+      s1.gpr .r8 = BitVec.ofNat 64 k)
     (hm : s1.mem = st.mem) (k1 : Keep argRegs st s1) :
-    (decMulK k).pre (s1.callEntry.withRegions [vR (pa st s) k, vR (pa st u) k] [pR (pa st w), cR (pa st z)]) := by
+    (decMulRK k).pre (s1.callEntry.withRegions [vR (pa st s) k, vR (pa st u) k] [pR (pa st w), cR (pa st z)]) := by
   have hsp : s1.gpr .rsp = st.gpr .rsp := k1.gpr (by decide)
-  simp only [decMulK, State.withRegions_gpr, State.withRegions_rd, State.withRegions_wr, State.withRegions_mem,
+  simp only [decMulRK, decMulK, State.withRegions_gpr, State.withRegions_rd, State.withRegions_wr, State.withRegions_mem,
     ce_gpr' s1 (by decide : Reg.rdi ≠ .rsp), ce_gpr' s1 (by decide : Reg.rsi ≠ .rsp),
-    ce_gpr' s1 (by decide : Reg.rdx ≠ .rsp), ce_gpr' s1 (by decide : Reg.rcx ≠ .rsp), hv.1, hv.2.1, hv.2.2.1, hv.2.2.2]
-  refine ⟨trivial, trivial, H.ws, H.wu, H.wz, H.sz, H.uz, ret_disj s1 (by rw [hsp]; exact H.kW),
+    ce_gpr' s1 (by decide : Reg.rdx ≠ .rsp), ce_gpr' s1 (by decide : Reg.rcx ≠ .rsp),
+    ce_gpr' s1 (by decide : Reg.r8 ≠ .rsp), hv.1, hv.2.1, hv.2.2.1, hv.2.2.2.1, hv.2.2.2.2]
+  refine ⟨⟨trivial, trivial, H.ws, H.wu, H.wz, H.sz, H.uz, ret_disj s1 (by rw [hsp]; exact H.kW),
     ret_disj s1 (by rw [hsp]; exact H.kS), ret_disj s1 (by rw [hsp]; exact H.kU),
-    ret_disj s1 (by rw [hsp]; exact H.kZ), fun i hi => ?_, fun i hi => ?_⟩
+    ret_disj s1 (by rw [hsp]; exact H.kZ), fun i hi => ?_, fun i hi => ?_⟩, trivial⟩
   · rw [ce_reduced s1 (by rw [hsp]; exact H.kS.sub_right (DecMul.sub_v _ hi)), hm]; exact H.redS i hi
   · rw [ce_reduced s1 (by rw [hsp]; exact H.kU.sub_right (DecMul.sub_v _ hi)), hm]; exact H.redU i hi
 
@@ -157,10 +178,10 @@ theorem decMulAt_ok {w s u z : Ptr} (hs : NA s) (hu : NA u) (hz : NA z) {st : St
     WP isa (L.decMulAt A w s u z) st fun s' => Post st s' [pR (pa st w), cR (pa st z)] ∧
       PolyIs s'.mem (pa st w) (nttInv (dot (vecAt st.mem (pa st s) L.k) ((vecAt st.mem (pa st u) L.k).map ntt))) := by
   have hC := hA.dm L.k hk
-  refine WP.mono (glueCall_ok hC.ok hC.nosp (by rw [hC.depth]; decide) (dmGlue_ok w s u z H.off hs hu hz st)
+  refine WP.mono (glueCall_ok hC.ok hC.nosp (by rw [hC.depth]; decide) (dmGlueK_ok w s u z (k_small hk) H.off hs hu hz st)
     (fun s1 hv hm k => dmPre H hv hm k) H.c H.wc) fun s' ⟨hpost, s1, hV, hm, k, s₂, hm₂, _, hq⟩ => ⟨hpost, ?_⟩
   have hsp : s1.gpr .rsp = st.gpr .rsp := k.gpr (by decide)
-  simp only [decMulK, State.withRegions_gpr, State.withRegions_mem, ce_gpr' s1 (by decide : Reg.rdi ≠ .rsp),
+  simp only [decMulRK, decMulK, State.withRegions_gpr, State.withRegions_mem, ce_gpr' s1 (by decide : Reg.rdi ≠ .rsp),
     ce_gpr' s1 (by decide : Reg.rsi ≠ .rsp), ce_gpr' s1 (by decide : Reg.rdx ≠ .rsp), hV.1, hV.2.1, hV.2.2.1, hm₂,
     ce_vecAt s1 (by rw [hsp]; exact H.kS), ce_vecAt s1 (by rw [hsp]; exact H.kU), hm] at hq
   exact hq
@@ -170,18 +191,20 @@ theorem decMulAt_tr {w s u z : Ptr} (hs : NA s) (hu : NA u) (hz : NA z) :
       x.gpr s.1 = y.gpr s.1 ∧ x.gpr u.1 = y.gpr u.1 ∧ x.gpr z.1 = y.gpr z.1 ∧ x.gpr .rsp = y.gpr .rsp)
       (L.decMulAt A w s u z) fun _ _ => True :=
   glueCall_tr (hA.dm L.k hk).ok (hA.dm L.k hk).ct (V := fun x x1 => ((x1.gpr .rdi = pa x w ∧ x1.gpr .rsi = pa x s ∧
-      x1.gpr .rdx = pa x u ∧ x1.gpr .rcx = pa x z) ∧ x1.mem = x.mem) ∧ Keep argRegs x x1)
-    (block_nomem_tr (nomem_append (nomem_append (nomem_append (lea_nomem _ _) (lea_nomem _ _)) (lea_nomem _ _))
-      (lea_nomem _ _)))
-    (fun x y ⟨hx, hy, _⟩ => ⟨dmGlue_ok w s u z hx.off hs hu hz x, dmGlue_ok w s u z hy.off hs hu hz y⟩)
+      x1.gpr .rdx = pa x u ∧ x1.gpr .rcx = pa x z ∧ x1.gpr .r8 = BitVec.ofNat 64 L.k) ∧ x1.mem = x.mem) ∧
+      Keep argRegs x x1)
+    (block_nomem_tr (nomem_append (lea_nomem _ _) (nomem_append (lea_nomem _ _) (nomem_append (lea_nomem _ _)
+      (nomem_append (lea_nomem _ _) fun i hi _ => by simp only [List.mem_singleton] at hi; subst hi; rfl)))))
+    (fun x y ⟨hx, hy, _⟩ => ⟨dmGlueK_ok w s u z (k_small hk) hx.off hs hu hz x,
+      dmGlueK_ok w s u z (k_small hk) hy.off hs hu hz y⟩)
     fun x y x1 y1 ⟨hx, hy, e1, e2, e3, e4, e5⟩ ⟨⟨hv1, hm1⟩, k1⟩ ⟨⟨hv2, hm2⟩, k2⟩ => by
       refine ⟨_, _, _, _, dmPre hx hv1 hm1 k1, dmPre hy hv2 hm2 k2, ?_, by rw [k1.2.1, k1.2.2]; exact hx.c,
         by rw [k1.2.2]; exact hx.wc, by rw [k2.2.1, k2.2.2]; exact hy.c, by rw [k2.2.2]; exact hy.wc,
         by rw [k1.gpr (by decide), k2.gpr (by decide), e5]⟩
-      simp only [decMulK, State.withRegions_gpr, State.callEntry_rsp, ce_gpr' _ (by decide : Reg.rdi ≠ .rsp),
+      simp only [decMulRK, decMulK, State.withRegions_gpr, State.callEntry_rsp, ce_gpr' _ (by decide : Reg.rdi ≠ .rsp),
         ce_gpr' _ (by decide : Reg.rsi ≠ .rsp), ce_gpr' _ (by decide : Reg.rdx ≠ .rsp),
-        ce_gpr' _ (by decide : Reg.rcx ≠ .rsp), hv1.1, hv1.2.1, hv1.2.2.1, hv1.2.2.2, hv2.1, hv2.2.1, hv2.2.2.1,
-        hv2.2.2.2, pa, e1, e2, e3, e4, k1.gpr (r := .rsp) (by decide), k2.gpr (r := .rsp) (by decide), e5, and_self]
+        ce_gpr' _ (by decide : Reg.rcx ≠ .rsp), hv1.1, hv1.2.1, hv1.2.2.1, hv1.2.2.2.1, hv2.1, hv2.2.1, hv2.2.2.1,
+        hv2.2.2.2.1, pa, e1, e2, e3, e4, k1.gpr (r := .rsp) (by decide), k2.gpr (r := .rsp) (by decide), e5, and_self]
 
 end
 

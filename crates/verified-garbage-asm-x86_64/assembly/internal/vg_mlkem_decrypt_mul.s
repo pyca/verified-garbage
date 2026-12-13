@@ -1,10 +1,10 @@
-// The functions of `src/internal/vg_mlkem1024_decrypt_mul.rs` of `verified-garbage-asm-x86_64`, as text: generated from
+// The functions of `src/internal/vg_mlkem_decrypt_mul.rs` of `verified-garbage-asm-x86_64`, as text: generated from
 // Lean (`lean/VerifiedGarbage/TCB/Rust.lean`) with them, and not compiled.
 // Each instruction the printer encodes is here as its text, and in
 // `src/` as its machine code, which `lean/VerifiedGarbage/TCB/<ISA>/Encode.lean`
 // gives.
 
-vg_mlkem1024_decrypt_mul:
+vg_mlkem_decrypt_mul:
 	mov QWORD PTR [rcx+3072], rbp
 	mov QWORD PTR [rcx+3080], r12
 	mov QWORD PTR [rcx+3088], r13
@@ -15,7 +15,7 @@ vg_mlkem1024_decrypt_mul:
 	mov rbp, rdi
 	mov r12, rsi
 	mov r13, rdx
-	mov r14d, 4
+	mov r14d, r8d
 	mov rcx, rbx
 	mov rdi, rbp
 	pxor xmm0, xmm0

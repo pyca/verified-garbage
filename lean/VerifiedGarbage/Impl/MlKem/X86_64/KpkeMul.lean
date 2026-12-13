@@ -331,10 +331,11 @@ and `e` as `k` (`nttK16`). -/
 def keygenMul16Y (k : Nat) : Prog isa := keygenMulg nttK16 (rowKRs rowY16 k 512) Bodies.avx2 k
 
 open KpkeMul in
-/-- `vg_mlkem*_decrypt_mul` of rank `k`, with the code of `B`. -/
-def decryptMul (B : Bodies) (k : Nat) : Prog isa :=
+/-- `vg_mlkem_decrypt_mul`, with the code of `B`: of every rank, which it
+reads from `r8`. -/
+def decryptMul (B : Bodies) : Prog isa :=
   .seq (.block (save ++ [.mov .rbx (.reg .rcx), .mov .rbp (.reg .rdi), .mov .r12 (.reg .rsi), .mov .r13 (.reg .rdx),
-      .mov32 .r14 (.imm (BitVec.ofNat 32 k))]))
+      .mov32 .r14 (.reg .r8)]))
     (.seq (.seq (start B) (.seq (.loop (term B) .ne)
       (.seq (.block [.mov .rdi (.reg .rbp), .mov .rsi (.reg .rbx)]) B.inv)))
     (.block restore))
