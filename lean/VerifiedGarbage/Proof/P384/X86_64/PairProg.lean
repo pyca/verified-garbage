@@ -386,9 +386,6 @@ end
 def pAll (S : PSl) : List Nat :=
   [S.x, S.y, S.zz, S.zzz, S.xs, S.ys, S.t0, S.t1, S.t2, S.t3, S.t4, S.t5, S.t6, S.one, S.zero]
 
-/-- The slots the formulas write: all but `one` and `zero`. -/
-def pWr (S : PSl) : List Nat := (pAll S).take 13
-
 /-- Slot `i` (`zero` past the last). -/
 def pσ (S : PSl) (i : Nat) : Nat := (pAll S).getD i S.zero
 
