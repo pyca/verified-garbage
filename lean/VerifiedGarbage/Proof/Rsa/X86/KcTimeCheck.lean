@@ -26,7 +26,8 @@ open VG.Impl.Rsa.X86.KeyCheck VG.Impl.Rsa.X86.KeyCheckRt
 def argSpan (full : Bool) : Nat := 4 * (VG.Impl.Rsa.X86.KeyCheck.scratchArg full + 3)
 
 /-- The arguments, `edi` and `esp`. -/
-def τV (full : Bool) : VG.X86.Taint.T := { regs := .ofList [.edi, .esp], flags := false, argLen := argSpan full }
+def τV (full : Bool) : VG.X86.Taint.T :=
+  { regs := .ofList [.edi, .esp], flags := false, argLen := argSpan full, room := 4 }
 
 /-- The taint checks of `mulRows` for `o`, `a`, `b`. -/
 structure RowsCk (full : Bool) (o a b : Nat) (rows : Option Nat) : Prop where

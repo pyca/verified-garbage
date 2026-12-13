@@ -728,18 +728,19 @@ open VG.Proof.Rsa.X86.WordRt (MLen wq mw Bal Top top_iff val32_low sub0_beq exec
 
 /-- The return address and the arguments lie apart from every writable region. -/
 def ArgsOk (full : Bool) (s : State) : Prop :=
-  (s.gpr .esp).toNat + argSpan full ≤ 2 ^ 32 ∧
-    ∀ r ∈ s.wr, Region.Disjoint ⟨(s.gpr .esp).setWidth 64, argSpan full⟩ r
+  ((s.gpr .esp).toNat + argSpan full ≤ 2 ^ 32 ∧
+    ∀ r ∈ s.wr, Region.Disjoint ⟨(s.gpr .esp).setWidth 64, argSpan full⟩ r) ∧
+    4 ≤ (s.gpr .esp).toNat ∧ ∀ r ∈ s.wr, Region.Disjoint ⟨(s.gpr .esp).setWidth 64 - BitVec.ofNat 64 4, 4⟩ r
 
 theorem τV_wf {full : Bool} {s : State} (A : ArgsOk full s) : VG.X86.Taint.Wf (τV full) s :=
-  VG.X86.Taint.Wf.entry rfl rfl ⟨fun h => absurd rfl h, fun _ h => (List.not_mem_nil h).elim,
-    fun _ h => (List.not_mem_nil h).elim, fun _ => A, fun _ h => (List.not_mem_nil h).elim⟩
+  VG.X86.Taint.Wf.entryRoom rfl ⟨fun h => absurd rfl h, fun _ h => (List.not_mem_nil h).elim,
+    fun _ h => (List.not_mem_nil h).elim, fun _ => A.1, fun _ h => (List.not_mem_nil h).elim⟩ fun _ => A.2
 
 theorem agreeV {g : CallGeometry} {s₁ s₂ : State} (h₁ : Inputs g s₁) (h₂ : Inputs g s₂)
     (A₁ : ArgsOk g.full s₁) (A₂ : ArgsOk g.full s₂) (sp : s₁.gpr .esp = s₂.gpr .esp) :
     VG.X86.Taint.Agree (τV g.full) s₁ s₂ := by
-  have f₁ := A₁.1
-  have f₂ := A₂.1
+  have f₁ := A₁.1.1
+  have f₂ := A₂.1.1
   refine ⟨⟨fun r hr => ?_, fun h => nomatch h⟩, fun h => absurd rfl h, τV_wf A₁, τV_wf A₂,
     VG.X86.Taint.slotsOk_empty, VG.X86.Taint.slotsAgree_empty, fun _ => sp, fun k h4 hk => ?_⟩
   · simp only [τV, RegSet.mem_ofList, List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -761,8 +762,8 @@ def Run (g : CallGeometry) (sp : BitVec 32) (s : State) : Prop :=
 theorem Run.frame {g : CallGeometry} {sp : BitVec 32} {u t : State} (h : Run g sp u) {rs : List Reg}
     (K : Keeps rs u t) (di : .edi ∉ rs) (spn : .esp ∉ rs) (O : Outside g.base 0 g.size u.mem t.mem) :
     Run g sp t :=
-  ⟨h.1.after K di spn (h.1.scratchFrame O), ⟨by rw [K.1 _ spn]; exact h.2.1.1, by rw [K.2.2, K.1 _ spn]; exact h.2.1.2⟩,
-    (K.1 _ spn).trans h.2.2⟩
+  ⟨h.1.after K di spn (h.1.scratchFrame O), ⟨⟨by rw [K.1 _ spn]; exact h.2.1.1.1, by rw [K.2.2, K.1 _ spn]; exact h.2.1.1.2⟩,
+    by rw [K.1 _ spn]; exact h.2.1.2.1, by rw [K.2.2, K.1 _ spn]; exact h.2.1.2.2⟩, (K.1 _ spn).trans h.2.2⟩
 
 theorem Run.agree {g : CallGeometry} {sp : BitVec 32} {t₁ t₂ : State} (h₁ : Run g sp t₁) (h₂ : Run g sp t₂) :
     VG.X86.Taint.Agree (τV g.full) t₁ t₂ :=
@@ -1339,9 +1340,12 @@ theorem narrow_inputs {g : CallGeometry} {s : State} (h : Inputs g s) :
 theorem narrow_run {g : CallGeometry} {sp : BitVec 32} {s : State} (S : SizedAt g sp s) :
     Run g sp (s.withRegions (s.rd ++ s.wr) g.writes) := by
   obtain ⟨h, esp, fit, apart⟩ := S
-  refine ⟨narrow_inputs h, ⟨?_, fun r hr => ?_⟩, esp⟩
+  obtain ⟨low4, room4⟩ := VG.Proof.Rsa.X86.KeyRt.Scr.room4 h.ws.workspace
+  refine ⟨narrow_inputs h, ⟨⟨?_, fun r hr => ?_⟩, low4, fun r hr => ?_⟩, esp⟩
   · show (s.gpr .esp).toNat + argSpan g.full ≤ _; rw [esp]; exact fit
   · show Region.Disjoint ⟨(s.gpr .esp).setWidth 64, argSpan g.full⟩ r; rw [esp]; exact apart r hr
+  · change r ∈ [(⟨g.base, g.size⟩ : Region)] at hr
+    rw [List.mem_singleton.mp hr]; exact room4
 
 theorem sizedNarrow_relCT (g : CallGeometry) (len : Lengths g) (sp : BitVec 32) :
     RelCT isa (fun s₁ s₂ => Both (SizedAt g sp) s₁ s₂ ∧ inputBytes g s₁.mem 0 = inputBytes g s₂.mem 0)

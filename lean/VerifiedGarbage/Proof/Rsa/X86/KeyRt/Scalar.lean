@@ -177,21 +177,22 @@ namespace VG.Proof.Rsa.X86.KeyRt
 
 open VG VG.X86 VG.X86.Wp VG.Impl.Mont.X86 VG.Impl.Rsa.X86.KeyRt VG.Proof.Mont VG.Proof.Mont.X86
 open VG.Proof.Mont.X86.Rt VG.Proof.Bignum.X86
-open VG.Proof.Rsa.X86.Keys (Ws Keep arr num S arr_mono arr_end arr_disj)
+open VG.Proof.Rsa.X86.Keys (Ws Keep KeepR arr num S arr_mono arr_end arr_disj)
 
 variable {L : Lay} {B : Addr} {Z len N : Nat}
 
 theorem kk_false (len : Nat) : kk len false = kw len := rfl
 
 /-- `[o] = [a] - [b]`, `w` words, and `ebx` the borrow. -/
-theorem sub3_ok {s : State} (h : RtWs L s B Z len N) {o a b : Nat} (ho : o < N) (ha : a < N) (hb : b < N) :
+theorem sub3_ok {s : State} (h : RtWs L s B Z len N) {o a b : Nat} (ho : o < N) (ha : a < N) (hb : b < N)
+    (top : RtTop L s) :
     WP isa (VG.Impl.Rsa.X86.KeyRt.sub3 L o a b) s fun t =>
-      RtWs L t B Z len N ∧ Keep B (kw len) [o] [] s.mem t.mem ∧
+      RtWs L t B Z len N ∧ KeepR B (kw len) [o] [] (s.gpr .esp) s.mem t.mem ∧
       num t.mem B (kw len) o + num s.mem B (kw len) b =
         num s.mem B (kw len) a + 2 ^ (32 * kw len) * (t.gpr .ebx).toNat ∧
       (t.gpr .ebx).toNat ≤ 1 ∧ Keeps [.eax, .ebx, .ecx, .edx, .ebp] s t := by
   unfold VG.Impl.Rsa.X86.KeyRt.sub3
-  refine WP.seq (WP.mono (chainSub_ok h ho ha hb false) fun u ⟨F, Kp, ⟨c, carry, value⟩, Ku⟩ => ?_)
+  refine WP.seq (WP.mono (chainSub_ok h ho ha hb false top) fun u ⟨F, Kp, ⟨c, carry, value⟩, Ku⟩ => ?_)
   refine wp_movS rfl fun v V _ => ?_
   refine wp_logicS (.inl rfl) rfl fun t T => WP.block_nil ?_
   obtain r : Keeps [.ebx] u t := V.keeps.trans T.keeps
@@ -448,7 +449,7 @@ namespace VG.Proof.Rsa.X86.KeyRt
 
 open VG VG.X86 VG.X86.Wp VG.Impl.Mont.X86 VG.Impl.Rsa.X86.KeyRt VG.Proof.Mont VG.Proof.Mont.X86
 open VG.Proof.Mont.X86.Rt VG.Proof.Bignum.X86
-open VG.Proof.Rsa.X86.Keys (Ws Keep arr num S slot)
+open VG.Proof.Rsa.X86.Keys (Ws Keep KeepR arr num S slot)
 open VG.Proof.Rsa.KeyBits32
 
 variable {L : Lay} {B : Addr} {Z len N : Nat}
@@ -489,16 +490,19 @@ theorem andS_ok {s : State} (h : RtWs L s B Z len N) {d a b : Nat} (hd : d + 4 �
   h.lift (by decide) (by simp) (by simpa using hd) (VG.Proof.Rsa.X86.Keys.andS_ok h.ws hd ha hb ba bb)
 
 theorem eqS_ok {s : State} (h : RtWs L s B Z len N) {d a b t : Nat}
-    (ht : t < N) (ha : a < N) (hb : b < N) (hta : t ≠ a) (htb : t ≠ b) (hd : d + 4 ≤ VG.Impl.Rsa.X86.Keys.hdr) :
+    (ht : t < N) (ha : a < N) (hb : b < N) (hta : t ≠ a) (htb : t ≠ b) (hd : d + 4 ≤ VG.Impl.Rsa.X86.Keys.hdr)
+    (top : RtTop L s) :
     WP isa (VG.Impl.Rsa.X86.KeyRt.eqS L d a b t) s fun u => RtWs L u B Z len N ∧
-      Keep B (kw len) [t] [VG.Impl.Rsa.X86.Keys.sT, d] s.mem u.mem ∧
+      KeepR B (kw len) [t] [VG.Impl.Rsa.X86.Keys.sT, d] (s.gpr .esp) s.mem u.mem ∧
       slot u.mem B d = (if num s.mem B (kw len) a = num s.mem B (kw len) b then 1 else 0) ∧
       Keeps [.eax, .ecx, .edx, .ebp, .ebx] s u := by
   have hT : VG.Impl.Rsa.X86.Keys.sT + 4 ≤ VG.Impl.Rsa.X86.Keys.hdr := by decide
   unfold VG.Impl.Rsa.X86.KeyRt.eqS
-  refine WP.seq (WP.mono (sub3_ok h ht ha hb) fun u1 ⟨h1, k1, v1, b1, r1⟩ => ?_)
+  refine WP.seq (WP.mono (sub3_ok h ht ha hb top) fun u1 ⟨h1, k1, v1, b1, r1⟩ => ?_)
   refine WP.seq (WP.mono (storeSlot_ok h1 hT .ebx) fun u2 ⟨h2, k2, s2, r2⟩ => ?_)
-  refine WP.seq (WP.mono (sub3_ok h2 ht hb ha) fun u3 ⟨h3, k3, v3, b3, r3⟩ => ?_)
+  have sp2 : u2.gpr .esp = s.gpr .esp := (r2.1 _ (by decide)).trans (r1.1 _ (by decide))
+  refine WP.seq (WP.mono (sub3_ok h2 ht hb ha (top.of_esp sp2)) fun u3 ⟨h3, k3, v3, b3, r3⟩ => ?_)
+  rw [sp2] at k3
   have head := h3.ws.hdr_le
   refine wp_orS (readSrc_sc h3.ws.workspace (by unfold VG.Impl.Rsa.X86.Keys.sT VG.Impl.Rsa.X86.Keys.hdr at *; omega_using [head]))
     fun s5 u5 => ?_
@@ -510,14 +514,18 @@ theorem eqS_ok {s : State} (h : RtWs L s B Z len N) {d a b t : Nat}
   rw [mem] at k7
   have fa := h.ws.fit64 ha
   have fb := h.ws.fit64 hb
+  have fa' := h.ws.arr_fit ha
+  have fb' := h.ws.arr_fit hb
+  have far := h.retFar
   have na2 : num u2.mem B (kw len) a = num s.mem B (kw len) a := by
-    rw [k2.num (by simp) (by simp; decide) fa, k1.num (by simpa using hta) (by simp) fa]
+    rw [k2.num (by simp) (by simp; decide) fa, k1.num far (by simpa using hta) (by simp) fa']
   have nb2 : num u2.mem B (kw len) b = num s.mem B (kw len) b := by
-    rw [k2.num (by simp) (by simp; decide) fb, k1.num (by simpa using htb) (by simp) fb]
+    rw [k2.num (by simp) (by simp; decide) fb, k1.num far (by simpa using htb) (by simp) fb']
   rw [na2, nb2] at v3
-  have sT3 : slot u3.mem B VG.Impl.Rsa.X86.Keys.sT = (u1.gpr .ebx).toNat := by rw [k3.slot hT (by simp), s2]
-  refine ⟨h7, (k1.join k2 (js := [t]) (ds := [VG.Impl.Rsa.X86.Keys.sT, d])).join
-    (k3.join k7 (js := [t]) (ds := [VG.Impl.Rsa.X86.Keys.sT, d])) (js := [t]) (ds := [VG.Impl.Rsa.X86.Keys.sT, d]),
+  have sT3 : slot u3.mem B VG.Impl.Rsa.X86.Keys.sT = (u1.gpr .ebx).toNat := by
+    rw [k3.slot far hT h.ws.hdr_le (by simp), s2]
+  refine ⟨h7, (k1.join k2.keepR (js := [t]) (ds := [VG.Impl.Rsa.X86.Keys.sT, d])).join
+    (k3.join k7.keepR (js := [t]) (ds := [VG.Impl.Rsa.X86.Keys.sT, d])) (js := [t]) (ds := [VG.Impl.Rsa.X86.Keys.sT, d]),
     ?_, ?_⟩
   · rw [e7, u6.gpr, ite_eq_right (by decide), u5.gpr]
     have e : (u3.mem.readW (off B VG.Impl.Rsa.X86.Keys.sT) 32).toNat = (u1.gpr .ebx).toNat := sT3

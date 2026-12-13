@@ -20,7 +20,7 @@ namespace VG.Proof.Rsa.X86.CrtValuesRt
 open VG VG.X86
 
 /-- The arguments, `edi` and `esp`. -/
-def τV : VG.X86.Taint.T := { regs := .ofList [.edi, .esp], flags := false, argLen := 68 }
+def τV : VG.X86.Taint.T := { regs := .ofList [.edi, .esp], flags := false, argLen := 68, room := 4 }
 
 open VG.Impl.Rsa.X86.CrtValuesRt
 open VG.Impl.Rsa.X86.CrtValues (sPodd sE1 sE3 sMask aOne aQ aP aDQ aDR aDD aDT aDR2 aDR3 aD nArr)

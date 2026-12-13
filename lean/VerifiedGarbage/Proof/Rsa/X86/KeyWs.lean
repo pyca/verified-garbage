@@ -118,4 +118,104 @@ theorem Keep.slot {B : Addr} {w : Nat} {js ds : List Nat} {m m' : Mem}
     slot m' B e = slot m B e :=
   VG.Proof.Rsa.KeyWorkspace.Keep.slot h he hd
 
+/-! ## Frames with a call's return address
+
+A call stores its return address in the 4 bytes below `esp` (`sp`), outside the working space:
+`KeepR` is `Keep` but for those bytes too. -/
+
+/-- The 4 bytes below `sp`, as a range of offsets from `B`. -/
+abbrev retR (B : Addr) (sp : BitVec 32) : Nat × Nat := (ofs B ((sp - 4).setWidth 64), 4)
+
+/-- `m'` is `m` but on the arrays `js`, the header words `ds` and the 4 bytes below `sp`. -/
+def KeepR (B : Addr) (w : Nat) (js ds : List Nat) (sp : BitVec 32) (m m' : Mem) : Prop :=
+  Outs B (ranges w js ds ++ [retR B sp]) m m'
+
+section
+variable {B : Addr} {w : Nat} {js ds : List Nat} {sp : BitVec 32}
+
+theorem KeepR.refl (m : Mem) : KeepR B w js ds sp m m := Outs.refl _ _ _
+
+theorem KeepR.trans {m₁ m₂ m₃ : Mem} (h₁ : KeepR B w js ds sp m₁ m₂) (h₂ : KeepR B w js ds sp m₂ m₃) :
+    KeepR B w js ds sp m₁ m₃ :=
+  Outs.trans h₁ h₂
+
+theorem Keep.keepR {m m' : Mem} (h : Keep B w js ds m m') : KeepR B w js ds sp m m' :=
+  Outs.mono h fun _ hr => List.mem_append_left _ hr
+
+theorem KeepR.mono {js' ds' : List Nat} {m m' : Mem} (h : KeepR B w js ds sp m m')
+    (hj : ∀ j ∈ js, j ∈ js' := by simp) (hd : ∀ d ∈ ds, d ∈ ds' := by simp) : KeepR B w js' ds' sp m m' := by
+  refine Outs.mono h fun r hr => ?_
+  rcases List.mem_append.mp hr with hr | hr
+  · refine List.mem_append_left _ ?_
+    simp only [ranges, List.mem_append, List.mem_map] at hr ⊢
+    rcases hr with ⟨j, hj', rfl⟩ | ⟨d, hd', rfl⟩
+    · exact .inl ⟨j, hj j hj', rfl⟩
+    · exact .inr ⟨d, hd d hd', rfl⟩
+  · exact List.mem_append_right _ hr
+
+/-- Two frames, each widened to the union. -/
+theorem KeepR.join {js₁ ds₁ js₂ ds₂ : List Nat} {m₁ m₂ m₃ : Mem}
+    (h₁ : KeepR B w js₁ ds₁ sp m₁ m₂) (h₂ : KeepR B w js₂ ds₂ sp m₂ m₃)
+    (hj₁ : ∀ j ∈ js₁, j ∈ js := by simp) (hd₁ : ∀ d ∈ ds₁, d ∈ ds := by simp)
+    (hj₂ : ∀ j ∈ js₂, j ∈ js := by simp) (hd₂ : ∀ d ∈ ds₂, d ∈ ds := by simp) :
+    KeepR B w js ds sp m₁ m₃ :=
+  (h₁.mono hj₁ hd₁).trans (h₂.mono hj₂ hd₂)
+
+/-- The return address's bytes lie past `Z`, below `2⁶⁴`. -/
+def RetFar (B : Addr) (sp : BitVec 32) (Z : Nat) : Prop :=
+  Z ≤ ofs B ((sp - 4).setWidth 64) ∧ ofs B ((sp - 4).setWidth 64) + 4 ≤ 2 ^ 64
+
+/-- `KeepR` as `Keep` for what lies before `Z`. -/
+theorem KeepR.vals {m m' : Mem} {Z : Nat} (h : KeepR B w js ds sp m m') (far : RetFar B sp Z) {d k : Nat}
+    (hd : ∀ r ∈ ranges w js ds, d + 4 * k ≤ r.1 ∨ r.1 + r.2 ≤ d) (hZ : d + 4 * k ≤ Z) :
+    val32 m' B d k = val32 m B d k := by
+  refine Outs.val32 h (fun r hr => ?_) (by obtain ⟨f1, f2⟩ := far; omega_using [hZ, f1, f2])
+  rcases List.mem_append.mp hr with hr | hr
+  · exact hd r hr
+  · rw [List.mem_singleton.mp hr]; exact .inl (by have := far.1; dsimp only; omega_using [hZ, this])
+
+/-- An array outside the frame. -/
+theorem KeepR.num {m m' : Mem} {Z : Nat} (h : KeepR B w js ds sp m m') (far : RetFar B sp Z) {j : Nat}
+    (hj : ∀ k ∈ js, k ≠ j) (hd : ∀ d ∈ ds, d + 4 ≤ hdr) (fit : arr w j + S w ≤ Z) :
+    num m' B w j = num m B w j := by
+  have hS : 4 * w ≤ S w := by simp only [S]; omega_using []
+  refine h.vals far (fun r hr => ?_) (by omega_using [fit, hS])
+  simp only [ranges, List.mem_append, List.mem_map] at hr
+  rcases hr with ⟨k, hk, rfl⟩ | ⟨d, hd', rfl⟩
+  · have := arr_disj (w := w) (hj k hk); dsimp only; omega_using [hS, this]
+  · have := hd d hd'; have : hdr ≤ arr w j := Nat.le_add_right _ _; dsimp only; omega_arith
+
+/-- All the words of an array outside the frame. -/
+theorem KeepR.full {m m' : Mem} {Z : Nat} (h : KeepR B w js ds sp m m') (far : RetFar B sp Z) {j : Nat}
+    (hj : ∀ k ∈ js, k ≠ j) (hd : ∀ d ∈ ds, d + 4 ≤ hdr) (fit : arr w j + S w ≤ Z) :
+    val32 m' B (arr w j) (w + 2) = val32 m B (arr w j) (w + 2) := by
+  refine h.vals far (fun r hr => ?_) (by simp only [S] at fit; omega_using [fit])
+  simp only [ranges, List.mem_append, List.mem_map] at hr
+  rcases hr with ⟨k, hk, rfl⟩ | ⟨d, hd', rfl⟩
+  · have := arr_disj (w := w) (hj k hk); dsimp only; simp only [S] at *; omega_using [this]
+  · have := hd d hd'; have : hdr ≤ arr w j := Nat.le_add_right _ _; dsimp only; omega_arith
+
+/-- A word of an array outside the frame. -/
+theorem KeepR.word {m m' : Mem} {Z : Nat} (h : KeepR B w js ds sp m m') (far : RetFar B sp Z) {j i : Nat}
+    (hi : 4 * i + 4 ≤ S w) (hj : ∀ k ∈ js, k ≠ j) (hd : ∀ d ∈ ds, d + 4 ≤ hdr) (fit : arr w j + S w ≤ Z) :
+    w32 m' B (arr w j + 4 * i) = w32 m B (arr w j + 4 * i) := by
+  have := h.vals (k := 1) (d := arr w j + 4 * i) far (fun r hr => ?_) (by omega_using [hi, fit])
+  · simpa only [val32, Nat.mul_zero, Nat.add_zero] using this
+  simp only [ranges, List.mem_append, List.mem_map] at hr
+  rcases hr with ⟨k, hk, rfl⟩ | ⟨d, hd', rfl⟩
+  · have := arr_disj (w := w) (hj k hk); dsimp only; omega_using [hi, this]
+  · have := hd d hd'; have : hdr ≤ arr w j := Nat.le_add_right _ _; dsimp only; omega_arith
+
+/-- A header word outside the frame. -/
+theorem KeepR.slot {m m' : Mem} {Z : Nat} (h : KeepR B w js ds sp m m') (far : RetFar B sp Z) {e : Nat}
+    (he : e + 4 ≤ hdr) (hZ : hdr ≤ Z) (hd : ∀ d ∈ ds, e + 4 ≤ d ∨ d + 4 ≤ e) : slot m' B e = slot m B e := by
+  have := h.vals (k := 1) (d := e) far (fun r hr => ?_) (by omega_using [he, hZ])
+  · simpa only [val32, Nat.mul_zero, Nat.add_zero] using this
+  simp only [ranges, List.mem_append, List.mem_map] at hr
+  rcases hr with ⟨k, hk, rfl⟩ | ⟨d, hd', rfl⟩
+  · have : hdr ≤ arr w k := Nat.le_add_right _ _; dsimp only; omega_using [he, this]
+  · exact hd d hd'
+
+end
+
 end VG.Proof.Rsa.X86.Keys

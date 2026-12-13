@@ -1,6 +1,6 @@
 module
 
-import VerifiedGarbage.Proof.Rsa.X86.KeyRt.Chain
+public import VerifiedGarbage.Proof.Rsa.X86.KeyRt.Chain
 import VerifiedGarbage.Proof.Rsa.X86.KeyRt.Scalar
 public import VerifiedGarbage.Proof.Rsa.KeyMath
 import VerifiedGarbage.Proof.Rsa.X86.DivCount
@@ -33,7 +33,7 @@ namespace VG.Proof.Rsa.X86.KeyRt
 
 open VG VG.X86 VG.X86.Wp VG.Impl.Mont.X86 VG.Impl.Rsa.X86.KeyRt VG.Proof.Mont VG.Proof.Mont.X86
 open VG.Proof.Mont.X86.Rt VG.Proof.Bignum.X86
-open VG.Proof.Rsa.X86.Keys (Ws Keep arr num S slot arr_disj)
+open VG.Proof.Rsa.X86.Keys (Ws Keep KeepR arr num S slot arr_disj)
 
 variable {L : Lay} {B : Addr} {Z len N : Nat}
 
@@ -54,11 +54,24 @@ theorem keep_slot {w : Nat} {js : List Nat} {m m' : Mem} (F : Keep B w js [] m m
     (he : e + 4 ≤ VG.Impl.Rsa.X86.Keys.hdr) : slot m' B e = slot m B e :=
   F.slot he (by simp)
 
+/-- An array outside a `KeepR` frame keeps its `w + 1` words. -/
+theorem keepR_wide {s : State} (h : RtWs L s B Z len N) {js ds : List Nat} {m' : Mem}
+    (F : KeepR B (kw len) js ds (s.gpr .esp) s.mem m') {j : Nat} (hj : ∀ k ∈ js, k ≠ j)
+    (hd : ∀ d ∈ ds, d + 4 ≤ VG.Impl.Rsa.X86.Keys.hdr) (hjN : j < N) :
+    wide m' B (kw len) j = wide s.mem B (kw len) j := by
+  rw [wide_eq, wide_eq, F.numW h hj hd hjN, F.wordW h (i := kw len) (by simp only [S]; omega_using []) hj hd hjN]
+
+/-- A header word outside a `KeepR` frame of arrays. -/
+theorem keepR_slot {s : State} (h : RtWs L s B Z len N) {js : List Nat} {m' : Mem}
+    (F : KeepR B (kw len) js [] (s.gpr .esp) s.mem m') {e : Nat} (he : e + 4 ≤ VG.Impl.Rsa.X86.Keys.hdr) :
+    slot m' B e = slot s.mem B e :=
+  F.slotW h he (by simp)
+
 theorem divStep_ok {s : State} (h : RtWs L s B Z len N) {q r d t : Nat} (hq : q < N) (hr : r < N) (hd : d < N)
     (ht : t < N) (hqr : q ≠ r) (hqd : q ≠ d) (hqt : q ≠ t) (hrd : r ≠ d) (hrt : r ≠ t)
-    (top : w32 s.mem B (arr (kw len) d + 4 * kw len) = 0) :
+    (top : w32 s.mem B (arr (kw len) d + 4 * kw len) = 0) (tp : RtTop L s) :
     WP isa (VG.Impl.Rsa.X86.KeyRt.divStep L q r d t) s fun u => RtWs L u B Z len N ∧
-      Keep B (kw len) [q, r, t] [sCy, sQb] s.mem u.mem ∧
+      KeepR B (kw len) [q, r, t] [sCy, sQb] (s.gpr .esp) s.mem u.mem ∧
       u.gpr .esi = s.gpr .esi - 1 ∧ u.zf = some (s.gpr .esi - 1 == 0) ∧
       Keeps [.eax, .ebx, .ecx, .edx, .ebp, .esi] s u ∧
       (wide s.mem B (kw len) r < num s.mem B (kw len) d → (wide u.mem B (kw len) r, num u.mem B (kw len) q) =
@@ -89,7 +102,7 @@ theorem divStep_ok {s : State} (h : RtWs L s B Z len N) {q r d t : Nat} (hq : q 
     rw [wide_eq, top, Nat.mul_zero, Nat.add_zero]
   unfold VG.Impl.Rsa.X86.KeyRt.divStep
   -- The quotient shifted up, its top bit `c`.
-  refine WP.seq (WP.mono (chainAdd_ok h hq hq hq false) fun u1 ⟨h1, k1, ⟨c, ec, v1⟩, r1⟩ => ?_)
+  refine WP.seq (WP.mono (chainAdd_ok h hq hq hq false tp) fun u1 ⟨h1, k1, ⟨c, ec, v1⟩, r1⟩ => ?_)
   have v1' : num u1.mem B (kw len) q + 2 ^ (32 * kw len) * c.toNat =
       num s.mem B (kw len) q + num s.mem B (kw len) q := v1
   refine WP.seq (wp_movS rfl fun u2a U2a _ => wp_logicS (.inl rfl) rfl fun u2b U2b => ?_)
@@ -101,18 +114,21 @@ theorem divStep_ok {s : State} (h : RtWs L s B Z len N) {q r d t : Nat} (hq : q 
     rw [s2, U2b.gpr, ite_eq_left rfl, U2a.gpr, ec]; cases c <;> rfl
   -- The remainder shifted up.
   obtain wr2 : wide u2.mem B (kw len) r = wide s.mem B (kw len) r := by
-    rw [keep_wide k2 (by simp) (by simpa using hCy) fr, (keep_wide k1 (by simpa using hqr) hdr0 fr)]
-  refine WP.seq (WP.mono (chainAdd_ok h2 hr hr hr true) fun u3 ⟨h3, k3, ⟨c', _, v3⟩, r3⟩ => ?_)
+    rw [keep_wide k2 (by simp) (by simpa using hCy) fr, (keepR_wide h k1 (by simpa using hqr) hdr0 hr)]
+  obtain sp2 : u2.gpr .esp = s.gpr .esp :=
+    (r2.1 _ (by decide)).trans (((U2a.keeps.trans U2b.keeps).1 _ (by decide)).trans (r1.1 _ (by decide)))
+  refine WP.seq (WP.mono (chainAdd_ok h2 hr hr hr true (tp.of_esp sp2)) fun u3 ⟨h3, k3, ⟨c', _, v3⟩, r3⟩ => ?_)
   have v3' : wide u3.mem B (kw len) r + 2 ^ (32 * (kw len + 1)) * c'.toNat =
       wide u2.mem B (kw len) r + wide u2.mem B (kw len) r := v3
   rw [wr2] at v3'
-  obtain cy3 : slot u3.mem B sCy = c.toNat := by rw [keep_slot k3 hCy, cy2]
+  obtain cy3 : slot u3.mem B sCy = c.toNat := by rw [keepR_slot h2 k3 hCy, cy2]
   refine WP.seq (WP.mono (addLow_ok h3 hr hCy) fun u4 ⟨h4, k4, v4, r4, top4⟩ => ?_)
   -- The difference with the divisor, its borrow `b`.
   obtain wd4 : wide u4.mem B (kw len) d = num s.mem B (kw len) d := by
-    rw [keep_wide k4 (by simpa using hrd) hdr0 fd, keep_wide k3 (by simpa using hrd) hdr0 fd,
-      keep_wide k2 (by simp) (by simpa using hCy) fd, keep_wide k1 (by simpa using hqd) hdr0 fd, wd]
-  refine WP.seq (WP.mono (chainSub_ok h4 ht hr hd true) fun u5 ⟨h5, k5, ⟨b, eb, v5⟩, r5⟩ => ?_)
+    rw [keep_wide k4 (by simpa using hrd) hdr0 fd, keepR_wide h2 k3 (by simpa using hrd) hdr0 hd,
+      keep_wide k2 (by simp) (by simpa using hCy) fd, keepR_wide h k1 (by simpa using hqd) hdr0 hd, wd]
+  obtain sp4 : u4.gpr .esp = s.gpr .esp := (r4.1 _ (by decide)).trans ((r3.1 _ (by decide)).trans sp2)
+  refine WP.seq (WP.mono (chainSub_ok h4 ht hr hd true (tp.of_esp sp4)) fun u5 ⟨h5, k5, ⟨b, eb, v5⟩, r5⟩ => ?_)
   have v5' : wide u5.mem B (kw len) t + wide u4.mem B (kw len) d =
       wide u4.mem B (kw len) r + 2 ^ (32 * (kw len + 1)) * b.toNat := v5
   rw [wd4] at v5'
@@ -141,12 +157,12 @@ theorem divStep_ok {s : State} (h : RtWs L s B Z len N) {q r d t : Nat} (hq : q 
   obtain wt6 : wide u6.mem B (kw len) t = wide u5.mem B (kw len) t := by
     rw [keep_wide k6 (by simp) (by simpa using hQb) ft, me]
   obtain wr6 : wide u6.mem B (kw len) r = wide u4.mem B (kw len) r := by
-    rw [keep_wide k6 (by simp) (by simpa using hQb) fr, me, keep_wide k5 (by simpa using hrt.symm) hdr0 fr]
+    rw [keep_wide k6 (by simp) (by simpa using hQb) fr, me, keepR_wide h4 k5 (by simpa using hrt.symm) hdr0 hr]
   rw [wt6, wr6] at v7'
   -- The quotient's new bit.
   obtain nq6 : num u6.mem B (kw len) q = num u1.mem B (kw len) q := by
-    rw [k6.num (by simp) (by simpa using hQb) fq, me, k5.num (by simpa using hqt.symm) hdr0 fq,
-      k4.num (by simpa using hqr.symm) hdr0 fq, k3.num (by simpa using hqr.symm) hdr0 fq,
+    rw [k6.num (by simp) (by simpa using hQb) fq, me, k5.numW h4 (by simpa using hqt.symm) hdr0 hq,
+      k4.num (by simpa using hqr.symm) hdr0 fq, k3.numW h2 (by simpa using hqr.symm) hdr0 hq,
       k2.num (by simp) (by simpa using hCy) fq]
   obtain nq7 : num u7.mem B (kw len) q = num u1.mem B (kw len) q := by
     rw [← nq6]; exact O7.val32 (by simp only [kk, Bool.toNat_true]; omega_arith) (by simp only [S] at fq; omega_arith)
@@ -179,8 +195,8 @@ theorem divStep_ok {s : State} (h : RtWs L s B Z len N) {q r d t : Nat} (hq : q 
   refine ⟨h8.keep ku (by decide) (by decide) (by rw [mu]; exact Outside.refl _ _ _ _), ?_, by rw [esi, esi8],
     by rw [zf, esi8], Kall, ?_⟩
   · rw [mu]
-    exact ((((((((k1.mono).trans k2.mono).trans k3.mono).trans k4.mono).trans k5.mono).trans
-      (by rw [← me]; exact k6.mono)).trans K7.mono).trans k8.mono)
+    exact ((((((((k1.mono).trans k2.keepR.mono).trans (k3.sp sp2).mono).trans k4.keepR.mono).trans
+      (k5.sp sp4).mono).trans (by rw [← me]; exact k6.keepR.mono)).trans K7.keepR.mono).trans k8.keepR.mono)
   · intro less
     obtain Rlt : wide s.mem B (kw len) r < 2 ^ (32 * kw len) := by omega_arith
     obtain c'0 : c'.toNat = 0 := by
@@ -252,7 +268,7 @@ namespace VG.Proof.Rsa.X86.KeyRt
 
 open VG VG.X86 VG.X86.Wp VG.Impl.Mont.X86 VG.Impl.Rsa.X86.KeyRt VG.Proof.Mont VG.Proof.Mont.X86
 open VG.Proof.Mont.X86.Rt VG.Proof.Bignum.X86
-open VG.Proof.Rsa.X86.Keys (Ws Keep arr num S)
+open VG.Proof.Rsa.X86.Keys (Ws Keep KeepR arr num S)
 
 variable {L : Lay} {B : Addr} {Z len N : Nat}
 
@@ -272,8 +288,9 @@ structure DivInv (L : Lay) (B : Addr) (Z len N : Nat) (q r d t : Nat) (s₀ : St
   ws : RtWs L s B Z len N
   index : i ≤ 32 * kw len
   count : s.gpr .esi = BitVec.ofNat 32 (32 * kw len - i)
-  frame : Keep B (kw len) [q, r, t] [sCy, sQb] s₀.mem s.mem
+  frame : KeepR B (kw len) [q, r, t] [sCy, sQb] (s₀.gpr .esp) s₀.mem s.mem
   rest : Keeps [.eax, .ebx, .ecx, .edx, .ebp, .esi] s₀ s
+  tp : RtTop L s₀
   divisor : num s.mem B (kw len) d = D
   top : w32 s.mem B (arr (kw len) d + 4 * kw len) = 0
   value : 0 < D → (wide s.mem B (kw len) r, num s.mem B (kw len) q) =
@@ -290,8 +307,10 @@ theorem divLoop_ok {s₀ s : State} {q r d t D Q : Nat} (hq : q < N) (hr : r < N
   refine WP.loop (M := isa) I ?_ (32 * kw len) s ⟨0, by omega_using [], by omega_using [positive], h⟩
   intro k u pre
   obtain ⟨i, sum, hk, inv⟩ := pre
-  refine WP.mono (divStep_ok inv.ws hq hr hd ht hqr hqd hqt hrd hrt inv.top) ?_
+  obtain spU : u.gpr .esp = s₀.gpr .esp := inv.rest.1 _ (by decide)
+  refine WP.mono (divStep_ok inv.ws hq hr hd ht hqr hqd hqt hrd hrt inv.top (inv.tp.of_esp spU)) ?_
   rintro v ⟨hv, frameV, count, zero, restV, valueV⟩
+  rw [spU] at frameV
   obtain countV : v.gpr .esi = BitVec.ofNat 32 (32 * kw len - (i + 1)) := by
     rw [count, inv.count]
     change BitVec.ofNat 32 (32 * kw len - i) - BitVec.ofNat 32 1 = _
@@ -304,9 +323,12 @@ theorem divLoop_ok {s₀ s : State} {q r d t D Q : Nat} (hq : q < N) (hr : r < N
     simp only [show 32 * kw len - i - 1 = 0 ↔ i + 1 = 32 * kw len by omega_using [sum, hk]]
   obtain hdr0 : ∀ e ∈ [sCy, sQb], e + 4 ≤ VG.Impl.Rsa.X86.Keys.hdr := by simp; decide
   obtain next : DivInv L B Z len N q r d t s₀ D Q (i + 1) v := by
-    refine ⟨hv, by omega_using [sum, hk], countV, inv.frame.trans frameV, inv.rest.trans restV, ?_, ?_, ?_⟩
-    · rw [frameV.num (by simp; omega_using [hqd, hrd, hdt]) hdr0 fd, inv.divisor]
-    · rw [frameV.word (i := kw len) (by simp only [S]; omega_using []) (by simp; omega_using [hqd, hrd, hdt]) hdr0 fd, inv.top]
+    refine ⟨hv, by omega_using [sum, hk], countV, inv.frame.trans frameV, inv.rest.trans restV, inv.tp, ?_, ?_, ?_⟩
+    · rw [← spU] at frameV
+      rw [frameV.numW inv.ws (by simp; omega_using [hqd, hrd, hdt]) hdr0 hd, inv.divisor]
+    · rw [← spU] at frameV
+      rw [frameV.wordW inv.ws (i := kw len) (by simp only [S]; omega_using []) (by simp; omega_using [hqd, hrd, hdt]) hdr0 hd,
+        inv.top]
     · intro dPos
       obtain previous := inv.value dPos
       obtain ⟨_, less, _, _, _⟩ := VG.Proof.Rsa.divIter_inv dPos boundQ i (by omega_using [sum])
@@ -325,9 +347,9 @@ theorem divLoop_ok {s₀ s : State} {q r d t D Q : Nat} (hq : q < N) (hr : r < N
 
 theorem div_ok {s : State} (h : RtWs L s B Z len N) {q r d t : Nat} (hq : q < N) (hr : r < N) (hd : d < N)
     (ht : t < N) (hqr : q ≠ r) (hqd : q ≠ d) (hqt : q ≠ t) (hrd : r ≠ d) (hrt : r ≠ t) (hdt : d ≠ t)
-    (top : w32 s.mem B (arr (kw len) d + 4 * kw len) = 0) :
+    (top : w32 s.mem B (arr (kw len) d + 4 * kw len) = 0) (tp : RtTop L s) :
     WP isa (VG.Impl.Rsa.X86.KeyRt.div L q r d t) s fun u => RtWs L u B Z len N ∧
-      Keep B (kw len) [q, r, t] [sCy, sQb] s.mem u.mem ∧ Keeps [.eax, .ebx, .ecx, .edx, .ebp, .esi] s u ∧
+      KeepR B (kw len) [q, r, t] [sCy, sQb] (s.gpr .esp) s.mem u.mem ∧ Keeps [.eax, .ebx, .ecx, .edx, .ebp, .esi] s u ∧
       (0 < num s.mem B (kw len) d →
         num u.mem B (kw len) q = num s.mem B (kw len) q / num s.mem B (kw len) d ∧
         num u.mem B (kw len) r = num s.mem B (kw len) q % num s.mem B (kw len) d) := by
@@ -340,7 +362,7 @@ theorem div_ok {s : State} (h : RtWs L s B Z len N) {q r d t : Nat} (hq : q < N)
   refine bits_ok hu fun v K m e => WP.block_nil ?_
   obtain inv : DivInv L B Z len N q r d t s (num s.mem B (kw len) d) (num s.mem B (kw len) q) 0 v :=
     ⟨hu.keep K (by decide) (by decide) (by rw [m]; exact Outside.refl _ _ _ _), by omega_using [],
-      by rw [e]; rfl, by rw [m]; exact ku.mono, (ru.mono (by decide)).trans (K.mono (by decide)),
+      by rw [e]; rfl, by rw [m]; exact ku.keepR.mono, (ru.mono (by decide)).trans (K.mono (by decide)), tp,
       by rw [m, ku.num (by simpa using hrd) (by simp) fd],
       by rw [m, ku.word (i := kw len) (by simp only [S]; omega_using []) (by simpa using hrd) (by simp) fd, top],
       fun _ => by

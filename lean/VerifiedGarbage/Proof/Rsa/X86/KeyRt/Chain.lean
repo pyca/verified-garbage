@@ -28,7 +28,7 @@ namespace VG.Proof.Rsa.X86.KeyRt
 
 open VG VG.X86 VG.X86.Wp VG.Impl.Mont.X86 VG.Impl.Rsa.X86.KeyRt VG.Proof.Mont VG.Proof.Mont.X86
 open VG.Proof.Mont.X86.Rt VG.Proof.Bignum.X86
-open VG.Proof.Rsa.X86.Keys (Ws Keep arr num S arr_mono arr_end)
+open VG.Proof.Rsa.X86.Keys (Ws Keep KeepR RetFar arr num S arr_mono arr_end)
 
 variable {L : Lay} {B : Addr} {Z len N : Nat}
 
@@ -99,9 +99,9 @@ theorem chain_frame {s t : State} (h : RtWs L s B Z len N) {o : Nat} (ho : o < N
     Keep.of_arr (d := 0) (by simpa using O) (by simp only [S]; omega_arith) (by simp), K'⟩
 
 /-- `[o] = [a] - [b]`, `K` words, the borrow as a mask in `ecx`. -/
-theorem chainSub_ok {s : State} (h : RtWs L s B Z len N) {o a b : Nat} (ho : o < N) (ha : a < N) (hb : b < N)
+theorem chainSubLoop_ok {s : State} (h : RtWs L s B Z len N) {o a b : Nat} (ho : o < N) (ha : a < N) (hb : b < N)
     (extra : Bool) :
-    WP isa (chain L .sbb o a b extra) s fun t =>
+    WP isa (chain L .sbb o a b extra (VG.Impl.Rsa.X86.Chain.loop .sbb)) s fun t =>
       RtWs L t B Z len N ∧ Keep B (kw len) [o] [] s.mem t.mem ∧
       (∃ c : Bool, t.gpr .ecx = cmask c ∧
         val32 t.mem B (arr (kw len) o) (kk len extra) + val32 s.mem B (arr (kw len) b) (kk len extra) =
@@ -128,9 +128,9 @@ theorem chainSub_ok {s : State} (h : RtWs L s B Z len N) {o a b : Nat} (ho : o <
   exact ⟨F, Kp, ⟨c, by rw [U.other _ (by decide)]; exact ec, by rw [U.mem]; exact V⟩, Kr⟩
 
 /-- `[o] = [a] + [b]`, `K` words, the carry as a mask in `ecx`. -/
-theorem chainAdd_ok {s : State} (h : RtWs L s B Z len N) {o a b : Nat} (ho : o < N) (ha : a < N) (hb : b < N)
+theorem chainAddLoop_ok {s : State} (h : RtWs L s B Z len N) {o a b : Nat} (ho : o < N) (ha : a < N) (hb : b < N)
     (extra : Bool) :
-    WP isa (chain L .adc o a b extra) s fun t =>
+    WP isa (chain L .adc o a b extra (VG.Impl.Rsa.X86.Chain.loop .adc)) s fun t =>
       RtWs L t B Z len N ∧ Keep B (kw len) [o] [] s.mem t.mem ∧
       (∃ c : Bool, t.gpr .ecx = cmask c ∧
         val32 t.mem B (arr (kw len) o) (kk len extra) + 2 ^ (32 * kk len extra) * c.toNat =
@@ -194,6 +194,20 @@ theorem Scr.ret_far {s : State} {B : Addr} {Z : Nat} (h : Scr s B Z) :
   have hB := B.isLt
   omega
 
+/-- The 4 bytes below `esp` lie apart from the working space. -/
+theorem Scr.room4 {s : State} {B : Addr} {Z : Nat} (h : Scr s B Z) :
+    4 ≤ (s.gpr .esp).toNat ∧
+      Region.Disjoint ⟨(s.gpr .esp).setWidth 64 - BitVec.ofNat 64 4, 4⟩ ⟨B, Z⟩ := by
+  obtain ⟨sp20, apart⟩ := h.stk
+  have nw := h.nowrap
+  have esp := (s.gpr .esp).isLt
+  refine ⟨by omega, fun x h₁ h₂ => ?_⟩
+  have ea : ((s.gpr .esp).setWidth 64 - BitVec.ofNat 64 4).toNat = (s.gpr .esp).toNat - 4 := by bv_omega
+  simp only [Region.Contains, BitVec.toNat_sub, ea] at h₁ h₂
+  have hx := x.isLt
+  have hB := B.isLt
+  omega
+
 /-- The working space's words, through a write below `esp`. -/
 theorem val32_withRet {s : State} {B : Addr} {Z : Nat} (h : Scr s B Z) (v : BitVec 32) {d k : Nat}
     (hd : d + 4 * k ≤ Z) : val32 (withRet s v).mem B d k = val32 s.mem B d k := by
@@ -231,7 +245,49 @@ theorem RtWs.withRet {s : State} (h : RtWs L s B Z len N)
     h.lenArg.imp fun _ ⟨a, l, c⟩ => ⟨a, l, CallArgument.withRet c sp4 top.1 x⟩,
     CallArgument.withRet h.wsArg sp4 top.2 x, h.lenLe, h.layLen⟩
 
-/-- `[o] = [a] - [b]` by a call of the chain's loop (`chainSub_ok`): the memory is the
+/-- The stack arguments `n_len` and `scratch` that a call's return address stays below. -/
+def RtTop (L : Lay) (s : State) : Prop :=
+  (s.gpr .esp).toNat + 4 + 4 * L.len + 4 ≤ 2 ^ 32 ∧ (s.gpr .esp).toNat + 4 + 4 * L.ws + 4 ≤ 2 ^ 32
+
+theorem RtTop.of_esp {s t : State} (h : RtTop L s) (e : t.gpr .esp = s.gpr .esp) : RtTop L t := by
+  unfold RtTop; rw [e]; exact h
+
+/-- The return address's bytes past the working space. -/
+theorem Scr.retFar {s : State} {B : Addr} {Z : Nat} (h : Scr s B Z) : RetFar B (s.gpr .esp) Z :=
+  Scr.ret_far h
+
+theorem RtWs.retFar {s : State} (h : RtWs L s B Z len N) : RetFar B (s.gpr .esp) Z := Scr.retFar h.ws.workspace
+
+/-- A write below `esp` is within `KeepR`'s frame. -/
+theorem _root_.VG.Proof.Rsa.X86.Keys.KeepR.ofRet {s : State} (far : RetFar B (s.gpr .esp) Z) (v : BitVec 32) {w : Nat} {js ds : List Nat} :
+    KeepR B w js ds (s.gpr .esp) s.mem (withRet s v).mem :=
+  Outs.mono (outs_writeW32 s.mem B _ v far.2) fun _ hr => List.mem_append_right _ hr
+
+/-- An array outside a `KeepR` frame from a workspace state. -/
+theorem _root_.VG.Proof.Rsa.X86.Keys.KeepR.numW {s : State} (h : RtWs L s B Z len N) {js ds : List Nat} {m' : Mem}
+    (k : KeepR B (kw len) js ds (s.gpr .esp) s.mem m') {j : Nat} (hj : ∀ x ∈ js, x ≠ j)
+    (hd : ∀ d ∈ ds, d + 4 ≤ VG.Impl.Rsa.X86.Keys.hdr) (hjN : j < N) :
+    num m' B (kw len) j = num s.mem B (kw len) j :=
+  k.num h.retFar hj hd (h.ws.arr_fit hjN)
+
+/-- A word of an array outside a `KeepR` frame from a workspace state. -/
+theorem _root_.VG.Proof.Rsa.X86.Keys.KeepR.wordW {s : State} (h : RtWs L s B Z len N) {js ds : List Nat} {m' : Mem}
+    (k : KeepR B (kw len) js ds (s.gpr .esp) s.mem m') {j i : Nat} (hi : 4 * i + 4 ≤ S (kw len))
+    (hj : ∀ x ∈ js, x ≠ j) (hd : ∀ d ∈ ds, d + 4 ≤ VG.Impl.Rsa.X86.Keys.hdr) (hjN : j < N) :
+    w32 m' B (arr (kw len) j + 4 * i) = w32 s.mem B (arr (kw len) j + 4 * i) :=
+  k.word h.retFar hi hj hd (h.ws.arr_fit hjN)
+
+/-- A header word outside a `KeepR` frame from a workspace state. -/
+theorem _root_.VG.Proof.Rsa.X86.Keys.KeepR.slotW {s : State} (h : RtWs L s B Z len N) {js ds : List Nat} {m' : Mem}
+    (k : KeepR B (kw len) js ds (s.gpr .esp) s.mem m') {e : Nat} (he : e + 4 ≤ VG.Impl.Rsa.X86.Keys.hdr)
+    (hd : ∀ d ∈ ds, e + 4 ≤ d ∨ d + 4 ≤ e) :
+    VG.Proof.Rsa.X86.Keys.slot m' B e = VG.Proof.Rsa.X86.Keys.slot s.mem B e :=
+  k.slot h.retFar he h.ws.hdr_le hd
+
+theorem _root_.VG.Proof.Rsa.X86.Keys.KeepR.sp {w : Nat} {js ds : List Nat} {sp sp' : BitVec 32} {m m' : Mem}
+    (k : KeepR B w js ds sp m m') (e : sp = sp') : KeepR B w js ds sp' m m' := e ▸ k
+
+/-- `[o] = [a] - [b]` by a call of the chain's loop (`chainSubLoop_ok`): the memory is the
 inline chain's from `s` with a word `v` stored below `esp`. -/
 theorem chainSubCall_ok {s : State} (h : RtWs L s B Z len N) {o a b : Nat} (ho : o < N) (ha : a < N)
     (hb : b < N) (extra : Bool)
@@ -308,7 +364,7 @@ theorem chainSubCall_ok {s : State} (h : RtWs L s B Z len N) {o a b : Nat} (ho :
     · rw [U.other _ (by decide), VG.X86.RegUpd.gpr_setReg_of_ne _ _ (by decide)]; exact ec
     · rw [U.mem, VG.X86.RegUpd.mem_setReg, ← keepV a ha, ← keepV b hb]; exact V
 
-/-- `[o] = [a] + [b]` by a call of the chain's loop (`chainAdd_ok`): the memory is the
+/-- `[o] = [a] + [b]` by a call of the chain's loop (`chainAddLoop_ok`): the memory is the
 inline chain's from `s` with a word `v` stored below `esp`. -/
 theorem chainAddCall_ok {s : State} (h : RtWs L s B Z len N) {o a b : Nat} (ho : o < N) (ha : a < N)
     (hb : b < N) (extra : Bool)
@@ -384,5 +440,31 @@ theorem chainAddCall_ok {s : State} (h : RtWs L s B Z len N) {o a b : Nat} (ho :
     refine ⟨F, ⟨_, Kp⟩, ⟨cv, ?_, ?_⟩, Kr⟩
     · rw [U.other _ (by decide), VG.X86.RegUpd.gpr_setReg_of_ne _ _ (by decide)]; exact ec
     · rw [U.mem, VG.X86.RegUpd.mem_setReg, ← keepV a ha, ← keepV b hb]; exact V
+
+/-- `[o] = [a] - [b]`, `K` words, the borrow as a mask in `ecx`, by a call of the chain's loop:
+`chainSubCall_ok`, its frame `KeepR`. -/
+theorem chainSub_ok {s : State} (h : RtWs L s B Z len N) {o a b : Nat} (ho : o < N) (ha : a < N) (hb : b < N)
+    (extra : Bool) (top : RtTop L s) :
+    WP isa (chain L .sbb o a b extra) s fun t =>
+      RtWs L t B Z len N ∧ KeepR B (kw len) [o] [] (s.gpr .esp) s.mem t.mem ∧
+      (∃ c : Bool, t.gpr .ecx = cmask c ∧
+        val32 t.mem B (arr (kw len) o) (kk len extra) + val32 s.mem B (arr (kw len) b) (kk len extra) =
+          val32 s.mem B (arr (kw len) a) (kk len extra) + 2 ^ (32 * kk len extra) * c.toNat) ∧
+      Keeps [.eax, .ebx, .ecx, .edx, .ebp] s t :=
+  WP.mono (chainSubCall_ok h ho ha hb extra top) fun _ ⟨W, ⟨v, K⟩, V, R⟩ =>
+    ⟨W, (KeepR.ofRet h.retFar v).trans K.keepR, V, R⟩
+
+/-- `[o] = [a] + [b]`, `K` words, the carry as a mask in `ecx`, by a call of the chain's loop:
+`chainAddCall_ok`, its frame `KeepR`. -/
+theorem chainAdd_ok {s : State} (h : RtWs L s B Z len N) {o a b : Nat} (ho : o < N) (ha : a < N) (hb : b < N)
+    (extra : Bool) (top : RtTop L s) :
+    WP isa (chain L .adc o a b extra) s fun t =>
+      RtWs L t B Z len N ∧ KeepR B (kw len) [o] [] (s.gpr .esp) s.mem t.mem ∧
+      (∃ c : Bool, t.gpr .ecx = cmask c ∧
+        val32 t.mem B (arr (kw len) o) (kk len extra) + 2 ^ (32 * kk len extra) * c.toNat =
+          val32 s.mem B (arr (kw len) a) (kk len extra) + val32 s.mem B (arr (kw len) b) (kk len extra)) ∧
+      Keeps [.eax, .ebx, .ecx, .edx, .ebp] s t :=
+  WP.mono (chainAddCall_ok h ho ha hb extra top) fun _ ⟨W, ⟨v, K⟩, V, R⟩ =>
+    ⟨W, (KeepR.ofRet h.retFar v).trans K.keepR, V, R⟩
 
 end VG.Proof.Rsa.X86.KeyRt

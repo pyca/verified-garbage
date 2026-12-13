@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.Rsa.X86.KeyRt.Base
+public import VerifiedGarbage.Proof.Rsa.X86.KeyRt.Chain
 import VerifiedGarbage.Proof.Rsa.X86.KeyRt.Half
 import VerifiedGarbage.Proof.Rsa.X86.KeyRt.Scalar
 import VerifiedGarbage.Proof.Rsa.X86.DivCount
@@ -22,7 +23,7 @@ modulo `[m]`, and halving `[y]`. From `[a], [x] < [m]` with
 namespace VG.Proof.Rsa.X86.KeyRt
 
 open VG VG.X86 VG.X86.Wp VG.Impl.Mont.X86 VG.Impl.Rsa.X86.KeyRt VG.Proof.Mont VG.Proof.Mont.X86
-open VG.Proof.Rsa.X86.Keys (Ws Keep arr num S slot wp_seqs_cons)
+open VG.Proof.Rsa.X86.Keys (Ws Keep KeepR RetFar arr num S slot wp_seqs_cons)
 open VG.Impl.Rsa.X86.Keys (sB sC hdr seqs)
 
 variable {L : Lay} {B : Addr} {Z len N : Nat}
@@ -49,37 +50,38 @@ theorem nm4 {a b c d j : Nat} (ha : j ≠ a) (hb : j ≠ b) (hc : j ≠ c) (hd :
 
 theorem addMod_ok {s : State} (h : RtWs L s B Z len N) {o a b m z t : Nat}
     (ho : o < N) (ha : a < N) (hb : b < N) (hm : m < N) (hz : z < N) (ht : t + 2 < N)
-    (hat : a ≠ t) (hmt : m ≠ t) (hmt1 : m ≠ t + 1) (hot : o ≠ t + 2) :
+    (hat : a ≠ t) (hmt : m ≠ t) (hmt1 : m ≠ t + 1) (hot : o ≠ t + 2) (tp : RtTop L s) :
     WP isa (seqs (addMod L o a b m z t)) s fun u => RtWs L u B Z len N ∧
-      Keep B (kw len) [t, t + 1, t + 2, o] [sC] s.mem u.mem ∧ Keeps [.eax, .ebx, .ecx, .edx, .ebp] s u ∧
+      KeepR B (kw len) [t, t + 1, t + 2, o] [sC] (s.gpr .esp) s.mem u.mem ∧ Keeps [.eax, .ebx, .ecx, .edx, .ebp] s u ∧
       (num s.mem B (kw len) z = 0 → num s.mem B (kw len) a < num s.mem B (kw len) m →
         num s.mem B (kw len) b < num s.mem B (kw len) m → 2 * num s.mem B (kw len) m ≤ 2 ^ (32 * kw len) →
         num u.mem B (kw len) o = (num s.mem B (kw len) a + num s.mem B (kw len) b) % num s.mem B (kw len) m) := by
   obtain hsC : sC + 4 ≤ hdr := by decide
   unfold addMod
   rw [wp_seqs_cons (List.cons_ne_nil _ _)]
-  refine WP.mono (sub3_ok h (o := t) (a := z) (b := b) (by omega_arith) hz hb) fun t1 ⟨h1, k1, v1, b1, r1⟩ => ?_
+  refine WP.mono (sub3_ok h (o := t) (a := z) (b := b) (by omega_arith) hz hb tp) fun t1 ⟨h1, k1, v1, b1, r1⟩ => ?_
+  obtain sp1 : t1.gpr .esp = s.gpr .esp := r1.1 _ (by decide)
   rw [wp_seqs_cons (List.cons_ne_nil _ _)]
-  refine WP.mono (sub3_ok h1 (o := t + 1) (a := a) (b := t) (by omega_arith) ha (by omega_arith))
+  refine WP.mono (sub3_ok h1 (o := t + 1) (a := a) (b := t) (by omega_arith) ha (by omega_arith) (tp.of_esp sp1))
     fun t2 ⟨h2, k2, v2, b2, r2⟩ => ?_
+  obtain sp2 : t2.gpr .esp = s.gpr .esp := (r2.1 _ (by decide)).trans sp1
   rw [wp_seqs_cons (List.cons_ne_nil _ _)]
-  refine WP.mono (sub3_ok h2 (o := t + 2) (a := t + 1) (b := m) ht (by omega_arith) hm)
+  refine WP.mono (sub3_ok h2 (o := t + 2) (a := t + 1) (b := m) ht (by omega_arith) hm (tp.of_esp sp2))
     fun t3 ⟨h3, k3, v3, b3, r3⟩ => ?_
   rw [wp_seqs_cons (List.cons_ne_nil _ _)]
   refine WP.mono (storeSlot_ok h3 hsC .ebx) fun t4 ⟨h4, k4, s4, r4⟩ => ?_
   refine WP.mono (sel_ok h4 (o := o) (a := t + 2) (b := t + 1) (sl := sC) ho ht (by omega_arith) hsC
     (by rw [s4]; exact b3) (.inl hot)) fun u ⟨hu, k5, v5, r5⟩ => ?_
-  refine ⟨hu, ((k1.mono.trans k2.mono).trans k3.mono).trans (k4.mono.trans k5.mono),
+  refine ⟨hu, ((k1.mono.trans (k2.sp sp1).mono).trans (k3.sp sp2).mono).trans (k4.keepR.mono.trans k5.keepR.mono),
     r1.trans (r2.trans (r3.trans ((r4.mono (by simp)).trans r5))), fun hZ hA hB hM => ?_⟩
-  obtain fa := h.ws.fit64 ha
-  obtain fm := h.ws.fit64 hm
   obtain ft1 := h.ws.fit64 (j := t + 1) (by omega_arith)
   obtain ft2 := h.ws.fit64 (j := t + 2) (by omega_arith)
   -- The values the later steps read.
-  obtain a1 : num t1.mem B (kw len) a = num s.mem B (kw len) a := k1.num (by simp; omega_arith) (by simp) fa
+  obtain a1 : num t1.mem B (kw len) a = num s.mem B (kw len) a := k1.numW h (by simp; omega_arith) (by simp) ha
   obtain m2 : num t2.mem B (kw len) m = num s.mem B (kw len) m := by
-    rw [k2.num (by simp; omega_arith) (by simp) fm, k1.num (by simp; omega_arith) (by simp) fm]
-  obtain T3 : num t3.mem B (kw len) (t + 1) = num t2.mem B (kw len) (t + 1) := k3.num (by simp) (by simp) ft1
+    rw [k2.numW h1 (by simp; omega_arith) (by simp) hm, k1.numW h (by simp; omega_arith) (by simp) hm]
+  obtain T3 : num t3.mem B (kw len) (t + 1) = num t2.mem B (kw len) (t + 1) :=
+    k3.numW h2 (by simp) (by simp) (by omega_arith)
   obtain T4 : num t4.mem B (kw len) (t + 1) = num t2.mem B (kw len) (t + 1) := by
     rw [k4.num (by simp) (by simp; decide) ft1, T3]
   obtain U4 : num t4.mem B (kw len) (t + 2) = num t3.mem B (kw len) (t + 2) := k4.num (by simp) (by simp; decide) ft2
@@ -127,9 +129,10 @@ theorem mulTail_ok {s : State} (h : RtWs L s B Z len N) {y : Nat} (hy : y < N) :
 
 /-- One step. -/
 theorem mulModStep_ok {s : State} (h : RtWs L s B Z len N) {z y x a m t : Nat}
-    (hi : MulIdx N z y x a m t) :
+    (hi : MulIdx N z y x a m t) (tp : RtTop L s) :
     WP isa (mulModStep L z y x a m t) s fun u => RtWs L u B Z len N ∧
-      Keep B (kw len) (mulArrs y x a t) [sB, sC] s.mem u.mem ∧ Keeps [.eax, .ecx, .edx, .ebp, .ebx, .esi] s u ∧
+      KeepR B (kw len) (mulArrs y x a t) [sB, sC] (s.gpr .esp) s.mem u.mem ∧
+      Keeps [.eax, .ecx, .edx, .ebp, .ebx, .esi] s u ∧
       u.gpr .esi = s.gpr .esi - 1 ∧ u.zf = some (s.gpr .esi - 1 == 0) ∧
       num u.mem B (kw len) y = num s.mem B (kw len) y / 2 ∧
       (num s.mem B (kw len) z = 0 → num s.mem B (kw len) a < num s.mem B (kw len) m →
@@ -174,18 +177,20 @@ theorem mulModStep_ok {s : State} (h : RtWs L s B Z len N) {z y x a m t : Nat}
   rw [mulModStep, wp_seqs_cons (List.cons_ne_nil _ _)]
   refine WP.mono (mulHead_ok h tN zN yN xN zt0.symm) fun t2 ⟨h2, k2, r2, e2⟩ => ?_
   rw [wp_seqs_cons (List.cons_ne_nil _ _)]
+  obtain sp2 : t2.gpr .esp = s.gpr .esp := r2.1 _ (by decide)
   refine WP.mono (addMod_ok h2 (o := a) (a := a) (b := t) (m := m) (z := z) (t := t + 1) aN aN tN mN zN t1N
-    at1 mt1 mt2 at3) fun t3 ⟨h3, k3, r3, e3⟩ => ?_
+    at1 mt1 mt2 at3 (tp.of_esp sp2)) fun t3 ⟨h3, k3, r3, e3⟩ => ?_
+  obtain sp3 : t3.gpr .esp = s.gpr .esp := (r3.1 _ (by decide)).trans sp2
   rw [wp_seqs_cons (List.cons_ne_nil _ _)]
   refine WP.mono (addMod_ok h3 (o := x) (a := x) (b := x) (m := m) (z := z) (t := t + 1) xN xN xN mN zN t1N
-    xt1 mt1 mt2 xt3) fun t4 ⟨h4, k4, r4, e4⟩ => ?_
+    xt1 mt1 mt2 xt3 (tp.of_esp sp3)) fun t4 ⟨h4, k4, r4, e4⟩ => ?_
   refine WP.mono (mulTail_ok h4 yN) fun u ⟨hu, k6, esi, c6, z6, e6⟩ => ?_
   obtain esieq : t4.gpr .esi = s.gpr .esi := by
     rw [r4.1 _ (by decide), r3.1 _ (by decide), r2.1 _ (by decide)]
-  refine ⟨hu, ((k2.mono.trans k3.mono).trans k4.mono).trans k6.mono,
+  refine ⟨hu, ((k2.keepR.mono.trans (k3.sp sp2).mono).trans (k4.sp sp3).mono).trans k6.keepR.mono,
     (r2.mono (by simp)).trans ((r3.mono (by simp)).trans ((r4.mono (by simp)).trans esi)),
     by rw [c6, esieq], by rw [z6, esieq], ?_, fun hZ hA hX hM => ?_⟩
-  · rw [e6, k4.num (nm4 yt1 yt2 yt3 hyx) (by decide) fy, k3.num (nm4 yt1 yt2 yt3 hya) (by decide) fy,
+  · rw [e6, k4.numW h3 (nm4 yt1 yt2 yt3 hyx) (by decide) yN, k3.numW h2 (nm4 yt1 yt2 yt3 hya) (by decide) yN,
       k2.num (nm1 yt0) (by decide) fy]
   · -- The values each step reads.
     obtain z2 : num t2.mem B (kw len) z = 0 := by rw [k2.num (nm1 zt0) (by decide) fz, hZ]
@@ -199,22 +204,23 @@ theorem mulModStep_ok {s : State} (h : RtWs L s B Z len N) {z y x a m t : Nat}
       rw [d2]; rcases Nat.mod_two_eq_zero_or_one (num s.mem B (kw len) y) with e | e <;> simp [e] <;> omega_arith
     obtain A3 := e3 z2 (by rw [a2, mm2]; exact hA) (by rw [mm2]; exact dlt) (by rw [mm2]; exact hM)
     rw [a2, mm2, d2] at A3
-    obtain z3 : num t3.mem B (kw len) z = 0 := by rw [k3.num (nm4 zt1 zt2 zt3 hza) (by decide) fz, z2]
+    obtain z3 : num t3.mem B (kw len) z = 0 := by rw [k3.numW h2 (nm4 zt1 zt2 zt3 hza) (by decide) zN, z2]
     obtain mm3 : num t3.mem B (kw len) m = num s.mem B (kw len) m := by
-      rw [k3.num (nm4 mt1 mt2 mt3 ham.symm) (by decide) fm, mm2]
+      rw [k3.numW h2 (nm4 mt1 mt2 mt3 ham.symm) (by decide) mN, mm2]
     obtain x3 : num t3.mem B (kw len) x = num s.mem B (kw len) x := by
-      rw [k3.num (nm4 xt1 xt2 xt3 hxa) (by decide) fx, x2]
+      rw [k3.numW h2 (nm4 xt1 xt2 xt3 hxa) (by decide) xN, x2]
     obtain X4 := e4 z3 (by rw [x3, mm3]; exact hX) (by rw [x3, mm3]; exact hX) (by rw [mm3]; exact hM)
     rw [x3, mm3] at X4
     refine ⟨?_, ?_⟩
-    · rw [k6.num (nm1 hya.symm) (by decide) fa, k4.num (nm4 at1 at2 at3 hxa.symm) (by decide) fa, A3]
+    · rw [k6.num (nm1 hya.symm) (by decide) fa, k4.numW h3 (nm4 at1 at2 at3 hxa.symm) (by decide) aN, A3]
     · rw [k6.num (nm1 hyx.symm) (by decide) fx, X4]
 
 /-- The state after `i` of the `k` steps. -/
 structure MulI (L : Lay) (s0 : State) (B : Addr) (Z len N z y x a m t k i : Nat) (u : State) : Prop where
   ws : RtWs L u B Z len N
-  keep : Keep B (kw len) (mulArrs y x a t) [sB, sC] s0.mem u.mem
+  keep : KeepR B (kw len) (mulArrs y x a t) [sB, sC] (s0.gpr .esp) s0.mem u.mem
   rest : Keeps [.eax, .ecx, .edx, .ebp, .ebx, .esi] s0 u
+  tp : RtTop L s0
   count : u.gpr .esi = BitVec.ofNat 32 (k - i)
   yv : num u.mem B (kw len) y = num s0.mem B (kw len) y / 2 ^ i
   value : num s0.mem B (kw len) z = 0 → num s0.mem B (kw len) a < num s0.mem B (kw len) m →
@@ -230,17 +236,19 @@ theorem mulModBody_ok {s0 u : State} {z y x a m t k i : Nat}
   have h := inv.ws
   have hi' := hi
   obtain ⟨ht, hz, hy, hx, ha, hm, hzy, hzx, hza, hzm, hyx, hya, hym, hxa, hxm, ham⟩ := hi'
-  obtain fz := h.ws.fit64 (j := z) (by omega_arith)
-  obtain fm := h.ws.fit64 (j := m) (by omega_arith)
-  obtain zk : num u.mem B (kw len) z = num s0.mem B (kw len) z := inv.keep.num (by simp; omega_arith) (by decide) fz
-  obtain mk : num u.mem B (kw len) m = num s0.mem B (kw len) m := inv.keep.num (by simp; omega_arith) (by decide) fm
-  refine WP.mono (mulModStep_ok h hi) fun u' ⟨h', k', r', c', z', y', v'⟩ => ?_
+  obtain spU : u.gpr .esp = s0.gpr .esp := inv.rest.1 _ (by decide)
+  obtain far0 : RetFar B (s0.gpr .esp) Z := by rw [← spU]; exact h.retFar
+  obtain zk : num u.mem B (kw len) z = num s0.mem B (kw len) z :=
+    inv.keep.num far0 (by simp; omega_arith) (by decide) (h.ws.arr_fit (j := z) (by omega_arith))
+  obtain mk : num u.mem B (kw len) m = num s0.mem B (kw len) m :=
+    inv.keep.num far0 (by simp; omega_arith) (by decide) (h.ws.arr_fit (j := m) (by omega_arith))
+  refine WP.mono (mulModStep_ok h hi (inv.tp.of_esp spU)) fun u' ⟨h', k', r', c', z', y', v'⟩ => ?_
   obtain cnt : u.gpr .esi - 1 = BitVec.ofNat 32 (k - (i + 1)) := by
     rw [inv.count]
     change BitVec.ofNat 32 (k - i) - BitVec.ofNat 32 1 = _
     rw [BitVec.ofNat_sub_ofNat_of_le _ _ (by decide) (by omega_arith)]
     congr 1
-  refine ⟨⟨h', inv.keep.trans k', inv.rest.trans r', by rw [c', cnt], ?_, fun hZ hA hX hM => ?_⟩, ?_⟩
+  refine ⟨⟨h', inv.keep.trans (k'.sp spU), inv.rest.trans r', inv.tp, by rw [c', cnt], ?_, fun hZ hA hX hM => ?_⟩, ?_⟩
   · rw [y', inv.yv, Nat.div_div_eq_div_mul, Nat.pow_succ]
   · obtain ⟨va, vx⟩ := inv.value hZ hA hX hM
     obtain M0 : 0 < num s0.mem B (kw len) m := by omega_arith
@@ -255,16 +263,17 @@ theorem mulModBody_ok {s0 u : State} {z y x a m t k i : Nat}
 /-- `mulMod z y x a m t` with `esi = k > 0`. -/
 theorem mulMod_ok {s : State} (h : RtWs L s B Z len N) {z y x a m t k : Nat}
     (hi : MulIdx N z y x a m t) (hk : 0 < k) (hk' : k < 2 ^ 32)
-    (c : s.gpr .esi = BitVec.ofNat 32 k) :
+    (c : s.gpr .esi = BitVec.ofNat 32 k) (tp : RtTop L s) :
     WP isa (mulMod L z y x a m t) s fun u => RtWs L u B Z len N ∧
-      Keep B (kw len) (mulArrs y x a t) [sB, sC] s.mem u.mem ∧ Keeps [.eax, .ecx, .edx, .ebp, .ebx, .esi] s u ∧
+      KeepR B (kw len) (mulArrs y x a t) [sB, sC] (s.gpr .esp) s.mem u.mem ∧
+      Keeps [.eax, .ecx, .edx, .ebp, .ebx, .esi] s u ∧
       (num s.mem B (kw len) z = 0 → num s.mem B (kw len) a < num s.mem B (kw len) m →
         num s.mem B (kw len) x < num s.mem B (kw len) m → 2 * num s.mem B (kw len) m ≤ 2 ^ (32 * kw len) →
         num u.mem B (kw len) a =
           (num s.mem B (kw len) a + num s.mem B (kw len) y % 2 ^ k * num s.mem B (kw len) x) %
             num s.mem B (kw len) m) := by
   obtain start : MulI L s B Z len N z y x a m t k 0 s :=
-    ⟨h, Keep.refl _ _ _ _ _, Keeps.refl _ _, by rw [c, Nat.sub_zero], by rw [Nat.pow_zero, Nat.div_one],
+    ⟨h, KeepR.refl _, Keeps.refl _ _, tp, by rw [c, Nat.sub_zero], by rw [Nat.pow_zero, Nat.div_one],
       fun _ hA hX _ => ⟨by rw [Nat.pow_zero, Nat.mod_one, Nat.zero_mul, Nat.add_zero, Nat.mod_eq_of_lt hA],
         by rw [Nat.pow_zero, Nat.one_mul, Nat.mod_eq_of_lt hX]⟩⟩
   refine WP.loop (M := isa) (fun j u => ∃ i, i + j = k ∧ 0 < j ∧ MulI L s B Z len N z y x a m t k i u) ?_ k s
