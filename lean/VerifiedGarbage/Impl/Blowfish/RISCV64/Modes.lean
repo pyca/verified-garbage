@@ -9,23 +9,26 @@ public import VerifiedGarbage.Impl.Blowfish.RISCV64
 /-!
 # Blowfish's modes on RISC-V
 
-`inlineCore up`: ECB's block function, inlined, as a core for the modes
+`inlineCore up`: a call of ECB's block function (`cipherCall`), as a core
+for the modes
 (`Impl/Modes/RISCV64/Seq.lean`), encrypting (`up`) or decrypting the block
 in its buffer in place. Its slots: the buffer's one block (slot 6), and a
 copy of the schedule after it (from slot 7), which `prepare` makes a byte
 at a time, since the contracts state no alignment for the schedule and the
 block function reads it a word at a time. 528 slots in all, with the
 modes', which the mode zeroes before it frees them. The block function
-writes only temporaries and argument registers but `a0`, so it keeps the
-modes' state in `s1`–`s4` and the schedule's argument.
+writes only temporaries and argument registers but `a0`–`a2`, so it keeps
+the modes' state in `s1`–`s4` and the schedule's argument; the core's
+return address waits in `a2` during the call.
 
-`inlineCore2 up`: the same with ECB's block function of two blocks
-(`cipher2`), on the buffer's two blocks (slots 6 and 7), the schedule's copy
+`inlineCore2 up`: the same with a call of ECB's block function of two
+blocks (`cipher2Call`), on the buffer's two blocks (slots 6 and 7), the schedule's copy
 after them (from slot 8). That function writes `s1`–`s10`, among them the
 modes' state. Memory is secret to the analysis of constant time, so the
 modes' state, which addresses and counts, waits in registers the function
-does not write: `s1`–`s3` in `s0`, `s11` and `ra` (`park2`), and `s4`, the
-frame's base, is the copy's address in `sch` less its offset (`unpark2`).
+does not write: `s1`–`s3` in `s0`, `s11` and `a2` (`park2`; `s3` comes back
+before the blocks are stored, which write `a2`), and `s4`, the frame's
+base, is the copy's address in `sch` less its offset (`unpark2`).
 The caller's `s0`, `s5`–`s11` and `ra` are saved in nine slots after the
 copy (from slot 529, `saved2`), through `t0`, which the core sets from the
 copy's address (`slotBase`), and restored after: 540 slots in all.
@@ -70,8 +73,8 @@ def modePrepare : Prog isa :=
 /-- The buffer's block encrypted (`up`) or decrypted in place under the
 schedule's copy. -/
 def modeCrypt (up : Bool) : Prog isa :=
-  .seq (.block [.addi sch sb schOff, .addi ptr sb bufOff])
-    (.seq (.block loadBlock) (.seq (cipher up) (.block storeBlock)))
+  .seq (.block [.addi sch sb schOff, .addi ptr sb bufOff, mov .a2 .ra])
+    (.seq (.block loadBlock) (.seq (cipherCall up) (.block (mov .ra .a2 :: storeBlock))))
 
 /-- Blowfish's core for the modes, encrypting (`up`) or decrypting. -/
 def inlineCore (up : Bool) : Modes.RISCV64.Core where
@@ -95,11 +98,12 @@ def modePrepare2 : Prog isa :=
 def saved2 : List (Reg × Nat) :=
   [(.s0, 0), (.s5, 8), (.s6, 16), (.s7, 24), (.s8, 32), (.s9, 40), (.s10, 48), (.s11, 56), (.ra, 64)]
 
-/-- The modes' `s1`–`s3` to `s0`, `s11` and `ra`. -/
-def park2 : List Instr := [mov .s0 .s1, mov .s11 .s2, mov .ra .s3]
+/-- The modes' `s1`–`s3` to `s0`, `s11` and `a2`. -/
+def park2 : List Instr := [mov .s0 .s1, mov .s11 .s2, mov .a2 .s3]
 
-/-- The modes' `s1`–`s3` back, and the frame's base from the copy's address. -/
-def unpark2 : List Instr := [mov .s1 .s0, mov .s2 .s11, mov .s3 .ra, .addi sb sch (-(schOff2 : Int))]
+/-- The modes' `s1` and `s2` back, and the frame's base from the copy's
+address (`s3` comes back before the blocks are stored, which write `a2`). -/
+def unpark2 : List Instr := [mov .s1 .s0, mov .s2 .s11, .addi sb sch (-(schOff2 : Int))]
 
 /-- `t0` at the saved registers' slots, from the copy's address in `sch`. -/
 def slotBase : List Instr := [.addi rowPtr sch 2047, .addi rowPtr rowPtr 2047, .addi rowPtr rowPtr 74]
@@ -109,8 +113,8 @@ schedule's copy, the registers saved and the modes' state parked around it. -/
 def modeCrypt2 (up : Bool) : Prog isa :=
   .seq (.block ([.addi sch sb schOff2, .addi ptr sb bufOff] ++ slotBase ++
       saved2.map (fun (r, d) => .store .d r rowPtr d) ++ park2))
-    (.seq (.block loadBlock2) (.seq (cipher2 up)
-      (.block (storeBlock2 ++ unpark2 ++ slotBase ++ saved2.map fun (r, d) => .load .d r rowPtr d))))
+    (.seq (.block loadBlock2) (.seq (cipher2Call up)
+      (.block (mov .s3 .a2 :: storeBlock2 ++ unpark2 ++ slotBase ++ saved2.map fun (r, d) => .load .d r rowPtr d))))
 
 /-- Blowfish's core for the modes, two blocks at a time. -/
 def inlineCore2 (up : Bool) : Modes.RISCV64.Core where
