@@ -29,7 +29,7 @@ call {vg_inv4}
 .p2align 6"#,
         vg_p256_setup = sym super::ec_p256::vg_p256_setup::vg_p256_setup,
         vg_p256_mul_base = sym super::ec_p256::vg_p256_mul_base::vg_p256_mul_base,
-        vg_inv4 = sym super::ec_p192::vg_inv4::vg_inv4,
+        vg_inv4 = sym super::ec_brainpoolp224r1::vg_inv4::vg_inv4,
     )
 }
 
@@ -63,7 +63,7 @@ call {vg_inv4}
 .p2align 6"#,
         vg_p256_setup = sym super::ec_p256::vg_p256_setup::vg_p256_setup,
         vg_p256_mul_base_adx = sym super::ec_p256::vg_p256_mul_base_adx::vg_p256_mul_base_adx,
-        vg_inv4 = sym super::ec_p192::vg_inv4::vg_inv4,
+        vg_inv4 = sym super::ec_brainpoolp224r1::vg_inv4::vg_inv4,
     )
 }
 

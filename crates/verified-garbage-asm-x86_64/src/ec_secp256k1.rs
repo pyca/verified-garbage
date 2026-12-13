@@ -31,7 +31,7 @@ call {vg_secp256k1_affine_x}
 .p2align 6"#,
         vg_secp256k1_setup = sym super::ec_secp256k1::vg_secp256k1_setup::vg_secp256k1_setup,
         vg_secp256k1_mul = sym super::ec_secp256k1::vg_secp256k1_mul::vg_secp256k1_mul,
-        vg_inv4 = sym super::ec_p192::vg_inv4::vg_inv4,
+        vg_inv4 = sym super::ec_brainpoolp224r1::vg_inv4::vg_inv4,
         vg_secp256k1_affine_x = sym super::ec_secp256k1::vg_secp256k1_affine_x::vg_secp256k1_affine_x,
     )
 }

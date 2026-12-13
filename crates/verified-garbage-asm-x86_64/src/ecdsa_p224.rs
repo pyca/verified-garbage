@@ -142,7 +142,7 @@ jne 216b
         vg_p224_peer = sym super::ec_p224_compressed::vg_p224_peer::vg_p224_peer,
         vg_p224_check_point = sym super::ec_p224_compressed::vg_p224_check_point::vg_p224_check_point,
         vg_p224_mul_n = sym super::ecdsa_p224::vg_p224_mul_n::vg_p224_mul_n,
-        vg_inv4 = sym super::ec_p192::vg_inv4::vg_inv4,
+        vg_inv4 = sym super::ec_brainpoolp224r1::vg_inv4::vg_inv4,
         vg_p224_jac_double = sym super::ecdsa_p224::vg_p224_jac_double::vg_p224_jac_double,
         vg_p224_jac_add_cached = sym super::ecdsa_p224::vg_p224_jac_add_cached::vg_p224_jac_add_cached,
         vg_p224_jac_add_affine = sym super::ecdsa_p224::vg_p224_jac_add_affine::vg_p224_jac_add_affine,

@@ -30,7 +30,7 @@ call {vg_p224_affine_x}
 .p2align 6"#,
         vg_p224_setup = sym super::ec_p224::vg_p224_setup::vg_p224_setup,
         vg_p224_mul_base = sym super::ec_p224::vg_p224_mul_base::vg_p224_mul_base,
-        vg_inv4 = sym super::ec_p192::vg_inv4::vg_inv4,
+        vg_inv4 = sym super::ec_brainpoolp224r1::vg_inv4::vg_inv4,
         vg_p224_affine_x = sym super::ec_p224::vg_p224_affine_x::vg_p224_affine_x,
     )
 }

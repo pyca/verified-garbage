@@ -9,7 +9,9 @@ ECDH and the public key multiply by `vg_brainpoolp256r1_mul`, the ladder of comp
 additions (`Cfg.mulFn`). The signature, the public key and verification compute `[k]G` by
 the signed comb of 21 combs of 6 teeth and a top comb of 2, 2 bits apart, from the tables of
 `Impl/BrainpoolP256r1/HComb2Table.lean` (`Proof/BrainpoolP256r1/HComb2.lean` checks them),
-its additions XYZZ mixed ones and its doubling the one for any `a` (`Cfg.gMulGT`). -/
+its additions XYZZ mixed ones and its doubling the one for any `a` (`Cfg.gMulGT`).
+The inversions modulo `p` and `n` are calls of `vg_inv4`, which every curve of four
+words shares (`invShared`). -/
 
 @[expose] public section
 
@@ -24,6 +26,7 @@ def brainpoolp256r1 : Cfg where
   mul := some Impl.Weierstrass.Mul.brainpoolp256r1
   mulAdd := true
   inverse := some Impl.Weierstrass.Inverse.brainpoolp256r1
+  invShared := true
   affine := true
   checkPoint := some Impl.Weierstrass.CheckPoint.brainpoolp256r1
 
@@ -40,8 +43,8 @@ def brainpoolp256r1Top : String × List (Nat × Nat) :=
 declared (`gtab` and `gtop`, which `Cfg.combConsts` lists). -/
 def brainpoolp256r1S : Cfg := { brainpoolp256r1 with gtab := some brainpoolp256r1Comb, gtop := some brainpoolp256r1Top }
 
-/-- `brainpoolp256r1` and `brainpoolp256r1S` as emitted, with the products and the
-parts that the inversions share in functions. -/
+/-- `brainpoolp256r1` and `brainpoolp256r1S` as emitted, with the products in
+functions. -/
 def brainpoolp256r1F : Cfg := { brainpoolp256r1 with fns := some "brainpoolp256r1" }
 def brainpoolp256r1SF : Cfg := { brainpoolp256r1S with fns := some "brainpoolp256r1" }
 

@@ -77,7 +77,7 @@ call {vg_p192_mul_n}
         vg_p192_peer = sym super::ec_p192_compressed::vg_p192_peer::vg_p192_peer,
         vg_p192_check_point = sym super::ec_p192_compressed::vg_p192_check_point::vg_p192_check_point,
         vg_p192_mul_n = sym super::ecdsa_p192::vg_p192_mul_n::vg_p192_mul_n,
-        vg_inv4 = sym super::ec_p192::vg_inv4::vg_inv4,
+        vg_inv4 = sym super::ec_brainpoolp224r1::vg_inv4::vg_inv4,
         vg_p192_mul = sym super::ec_p192::vg_p192_mul::vg_p192_mul,
         vg_p192_add3 = sym super::ec_p192::vg_p192_add3::vg_p192_add3,
     )

@@ -31,14 +31,10 @@ call {vg_p192_affine_x}
 .p2align 6"#,
         vg_p192_setup = sym super::ec_p192::vg_p192_setup::vg_p192_setup,
         vg_p192_mul = sym super::ec_p192::vg_p192_mul::vg_p192_mul,
-        vg_inv4 = sym super::ec_p192::vg_inv4::vg_inv4,
+        vg_inv4 = sym super::ec_brainpoolp224r1::vg_inv4::vg_inv4,
         vg_p192_affine_x = sym super::ec_p192::vg_p192_affine_x::vg_p192_affine_x,
     )
 }
-
-#[rustfmt::skip]
-#[path = "internal/vg_inv4.rs"]
-pub(crate) mod vg_inv4;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p192_add3.rs"]
