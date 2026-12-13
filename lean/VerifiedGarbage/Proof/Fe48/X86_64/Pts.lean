@@ -66,6 +66,43 @@ def seqC : List Blk → Prog isa
 
 end
 
+section
+variable (sqP mlP : Prog isa)
+
+/-- A block's code, with the squares and the products as programs (which may call others). -/
+def Blk.prog : Blk → Prog isa
+  | .sqr => sqP
+  | .mul => mlP
+  | .lin _ is => .block is
+
+/-- `seqC` with the squares and the products as programs. -/
+def seqCP : List Blk → Prog isa
+  | [] => .block []
+  | [b] => b.prog sqP mlP
+  | b :: l => .seq (b.prog sqP mlP) (seqCP l)
+
+end
+
+/-- `seqCP` does what `seqC` does, for programs that do what the blocks do. -/
+theorem seqCP_of {sq ml : List Instr} {sqP mlP : Prog isa} (hs : ∀ s Q, WP isa (.block sq) s Q → WP isa sqP s Q)
+    (hm : ∀ s Q, WP isa (.block ml) s Q → WP isa mlP s Q) :
+    ∀ (l : List Blk) (s : State) (Q : State → Prop), WP isa (seqC sq ml l) s Q → WP isa (seqCP sqP mlP l) s Q
+  | [], _, _, h => h
+  | [b], s, Q, h => by
+    cases b with
+    | sqr => exact hs s Q h
+    | mul => exact hm s Q h
+    | lin o is => exact h
+  | b :: b' :: l, s, Q, h => by
+    have h' : WP isa (.seq (.block (b.code sq ml)) (seqC sq ml (b' :: l))) s Q := h
+    show WP isa (.seq (b.prog sqP mlP) (seqCP sqP mlP (b' :: l))) s Q
+    rw [WP.seq_iff] at h' ⊢
+    have k : ∀ s', WP isa (seqC sq ml (b' :: l)) s' Q → WP isa (seqCP sqP mlP (b' :: l)) s' Q := fun s' => seqCP_of hs hm (b' :: l) s' Q
+    cases b with
+    | sqr => exact hs s _ (WP.mono h' k)
+    | mul => exact hm s _ (WP.mono h' k)
+    | lin o is => exact WP.mono h' k
+
 /-- The elements known after a block. -/
 def Blk.ents (n : Nat) (K : List Ent) : Blk → List Ent
   | .sqr => one4 ++ K.drop 4

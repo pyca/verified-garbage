@@ -96,7 +96,7 @@ theorem tcall_okP {j : Nat} {ts : List (String × Prog isa)} (h : FnsOk ts) : Ok
 
 /-- The code's blocks of the curve, with the functions it calls and the
 bound on candidates of `cfgC`'s, which each curve's `RfcT` is of. -/
-abbrev strip (c : Cfg) : Cfg := { c with f := ⟨[], [], []⟩, tries := 8, coreN := "", coreC := .block [] }
+abbrev strip (c : Cfg) : Cfg := { c with f := ⟨[], [], []⟩, tries := 8, coreN := "", coreC := .block [], stack := 640 }
 
 theorem cpLoop_okP : OkP Cfg.cpLoop := rfl
 
@@ -209,22 +209,22 @@ abbrev coreWr (P : RfcHash) {dn : Nat} (L : Lay dn) : List Region := [⟨L.out, 
 /-- What `core`'s arguments need of the layout: the scalars' bytes, the
 comb's tables, and the table of `P`. -/
 def CoreOk (P : RfcHash) {dn : Nat} (L : Lay dn) : Prop :=
-  L.q = P.Q ∧ L.cs = P.R.E.combConsts ∧ L.H = P.H ∧ L.f = P.f
+  L.q = P.Q ∧ L.cs = P.R.E.combConsts ∧ L.H = P.H ∧ L.f = P.f ∧ L.xs = P.R.xs
 
 /-- `core`'s digest and `k`: in the frame above its pointers, apart from
 `out`, `scratch` and the return address of a call from the frame. -/
 theorem coreArg_ok (hL : L.Ok) {x : Addr} (hx : x = dgArg P L ∨ x = kArg P L) :
     (∃ R ∈ [L.D, L.DG, L.FR, L.OUT, L.SCR], Within ⟨x, P.Q⟩ R) ∧ Region.Disjoint ⟨x, P.Q⟩ L.OUT ∧
-      Region.Disjoint ⟨x, P.Q⟩ L.SCR ∧ Region.Disjoint ⟨x, P.Q⟩ ⟨L.B - BitVec.ofNat 64 8, 32⟩ := by
+      Region.Disjoint ⟨x, P.Q⟩ L.SCR ∧ Region.Disjoint ⟨x, P.Q⟩ L.LO := by
   have hQ : P.Q ≤ 66 := P.sizes.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
   have he := L.he
   have key : ∀ o, 240 ≤ o → o + 66 ≤ 624 → (∃ R ∈ [L.D, L.DG, L.FR, L.OUT, L.SCR],
       Within ⟨L.B + BitVec.ofNat 64 o, P.Q⟩ R) ∧ Region.Disjoint ⟨L.B + BitVec.ofNat 64 o, P.Q⟩ L.OUT ∧
       Region.Disjoint ⟨L.B + BitVec.ofNat 64 o, P.Q⟩ L.SCR ∧
-      Region.Disjoint ⟨L.B + BitVec.ofNat 64 o, P.Q⟩ ⟨L.B - BitVec.ofNat 64 8, 32⟩ := fun o h₁ h₂ =>
+      Region.Disjoint ⟨L.B + BitVec.ofNat 64 o, P.Q⟩ L.LO := fun o h₁ h₂ =>
     ⟨⟨L.FR, by simp, within_fr _ (by omega_using [h₁]) (by omega_using [hQ, he, h₂])⟩,
       (hL.stk_OUT (by omega_using [hQ, he, h₂])), hL.stk_SCR (by omega_using [hQ, he, h₂]),
-      low32_disj _ (by omega_using [h₁]) (by omega_using [hQ, h₂])⟩
+      lo_disj _ (by have := L.hx; omega_using [this]) (by omega_using [h₁]) (by omega_using [hQ, h₂])⟩
   simp only [dgArg, kArg] at hx
   rcases hx with h | rfl
   · split at h <;> subst h
@@ -285,12 +285,12 @@ theorem tbl_held (hL : L.Ok) (hk : CoreOk P L) {t : State} (hc : Ctx L g m₀ t)
   exact hc.held c hcs i hi
 
 /-- What `core` changes: `out`, `scratch` and the return addresses of it and its calls. -/
-abbrev CoreW {dn : Nat} (L : Lay dn) : List Region := [L.OUT, L.SCR, ⟨L.B - BitVec.ofNat 64 8, 32⟩]
+abbrev CoreW {dn : Nat} (L : Lay dn) : List Region := [L.OUT, L.SCR, L.LO]
 
-/-- A region of the 24 bytes below the frame is within the 32 at `B - 8`. -/
-theorem sub32_of (B : Addr) {d n : Nat} (h : d + n ≤ 24) :
-    Region.Sub ⟨B + BitVec.ofNat 64 d, n⟩ ⟨B - BitVec.ofNat 64 8, 32⟩ := by
-  rw [add_eq_sub8]; exact Offset.sub_base _ (by omega_arith)
+/-- A region of the 24 bytes below the frame is within the stack below it that `core`'s calls use. -/
+theorem sub32_of {dn : Nat} (L : Lay dn) {d n : Nat} (h : d + n ≤ 24) :
+    Region.Sub ⟨L.B + BitVec.ofNat 64 d, n⟩ L.LO := by
+  rw [add_eq_subX _ _ L.xs]; exact Offset.sub_base _ (by omega_arith)
 
 theorem core_pre (hL : L.Ok) (hk : CoreOk P L) {t : State} (hc : Ctx L g m₀ t)
     (hdi : t.gpr .rdi = L.out) (hsi : t.gpr .rsi = L.d) (hdx : t.gpr .rdx = dgArg P L) (hcx : t.gpr .rcx = kArg P L)
@@ -325,17 +325,18 @@ theorem core_pre (hL : L.Ok) (hk : CoreOk P L) {t : State} (hc : Ctx L g m₀ t)
 
 /-- Nothing `core` reads or writes is in the 24 bytes below its `rsp`,
 where its own calls, nested three deep, store their return addresses. -/
-theorem core_clear (hL : L.Ok) (hk : CoreOk P L) {t : State} (hc : Ctx L g m₀ t) :
-    Clear (holeN ((t.callEntry.withRegions (coreRd P L) (coreWr P L)).gpr .rsp) 3)
+theorem core_clear (hL : L.Ok) (hk : CoreOk P L) (hxs : L.xs = P.R.xs) {t : State} (hc : Ctx L g m₀ t) :
+    Clear (holeN ((t.callEntry.withRegions (coreRd P L) (coreWr P L)).gpr .rsp) (3 + P.R.xs / 8))
       (t.callEntry.withRegions (coreRd P L) (coreWr P L)) := by
   have hq : L.q = P.Q := hk.1
-  have hh : holeN ((t.callEntry.withRegions (coreRd P L) (coreWr P L)).gpr .rsp) 3 =
-      ⟨L.B - BitVec.ofNat 64 8, 24⟩ := by
-    rw [State.withRegions_gpr, State.callEntry_rsp, hc.rsp]
-    show (⟨L.B + BitVec.ofNat 64 24 - 8 - BitVec.ofNat 64 (8 * 3), 8 * 3⟩ : Region) = _
-    congr 1; bv_omega
-  have hs : Region.Sub ⟨L.B - BitVec.ofNat 64 8, 24⟩ ⟨L.B - BitVec.ofNat 64 8, 32⟩ := Region.sub_prefix (by omega_using [])
-  have hX : Region.Sub ⟨L.B - BitVec.ofNat 64 8, 24⟩ L.STKX := Region.sub_prefix (by have := L.he; omega_using [this])
+  have hh : holeN ((t.callEntry.withRegions (coreRd P L) (coreWr P L)).gpr .rsp) (3 + P.R.xs / 8) =
+      ⟨L.B - BitVec.ofNat 64 (8 + L.xs), 24 + L.xs⟩ := by
+    rw [State.withRegions_gpr, State.callEntry_rsp, hc.rsp, ← hxs]
+    show (⟨L.B + BitVec.ofNat 64 24 - 8 - BitVec.ofNat 64 (8 * (3 + L.xs / 8)), 8 * (3 + L.xs / 8)⟩ : Region) = _
+    rcases L.hx with h | h <;> rw [h] <;> (congr 1; bv_omega)
+  have hs : Region.Sub ⟨L.B - BitVec.ofNat 64 (8 + L.xs), 24 + L.xs⟩ L.LO := Region.sub_prefix (by omega_using [])
+  have hX : Region.Sub ⟨L.B - BitVec.ofNat 64 (8 + L.xs), 24 + L.xs⟩ L.STKX :=
+    Region.sub_prefix (by have := L.he; omega_using [this])
   rw [hh]
   intro r hr
   simp only [State.withRegions_rd, State.withRegions_wr, coreRd, coreWr, List.cons_append, List.nil_append,
@@ -384,12 +385,12 @@ theorem core_ok (hL : L.Ok) (hk : CoreOk P L) {t : State} (hc : Ctx L g m₀ t)
           Spec.Sha256.bytesAt t'.mem L.out (2 * P.Q) = List.replicate (2 * P.Q) 0 := by
   have hq : L.q = P.Q := hk.1
   have hD := P.R.coreD
-  have hsp : Region.Sub (below (t.gpr .rsp) (8 * (P.R.coreC.depth + 1))) ⟨L.B - BitVec.ofNat 64 8, 32⟩ :=
-    hc.below_subX (by omega_using [hD])
+  have hsp : Region.Sub (below (t.gpr .rsp) (8 * (P.R.coreC.depth + 1))) L.LO :=
+    hc.below_subX (by have := P.R.hxs; rw [hk.2.2.2.2]; omega_using [hD, this])
   have eW : coreWr P L = [L.OUT, L.SCR] := by
     simp only [coreWr, Lay.OUT, hq]
-  refine WP.of_syms (WP.call (k := (coreK P.R.E).clearN 3) (fun s h => P.R.coreX s h.1 h.2) (core_nosp P)
-    (by omega_using [hD]) ⟨core_pre hL hk hc hdi hsi hdx hcx h8, core_clear hL hk hc⟩
+  refine WP.of_syms (WP.call (k := (coreK P.R.E).clearN (3 + P.R.xs / 8)) (fun s h => P.R.coreX s h.1 h.2) (core_nosp P)
+    (by have := P.R.hxs; omega_using [hD, this]) ⟨core_pre hL hk hc hdi hsi hdx hcx h8, core_clear hL hk hk.2.2.2.2 hc⟩
     (core_covers hk hL hc) (core_coversW hq hc) fun t' hrd hwr hcs hf _ ⟨s₂, hm, hg₂, hpost⟩ hsy => ?_)
   rw [eW] at hf
   replace hf : Frame (CoreW L) t.mem t'.mem := hf.sub fun r hr => by
@@ -413,8 +414,8 @@ theorem core_ok (hL : L.Ok) (hk : CoreOk P L) {t : State} (hc : Ctx L g m₀ t)
       simp only [coreSigOf, coreSig, ecdsa_bytesAt]
       rw [ce_bytesAt hc ((hL.stk_D (d := 16) (n := 8) (by omega_using [])).symm.sub_left
           (Region.sub_prefix (by rw [hq]))) (by omega_using [hQl]),
-        ce_bytesAt hc (gR.sub_right (sub32_of _ (by omega_using []))) (by omega_using [hQl']),
-        ce_bytesAt hc (kR.sub_right (sub32_of _ (by omega_using []))) (by omega_using [hQl'])]
+        ce_bytesAt hc (gR.sub_right (sub32_of L (by omega_using []))) (by omega_using [hQl']),
+        ce_bytesAt hc (kR.sub_right (sub32_of L (by omega_using []))) (by omega_using [hQl'])]
     have hp : (coreK P.R.E).post (t.callEntry.withRegions (coreRd P L) (coreWr P L)) s₂ := hpost
     simp only [coreK, ce_gpr _ _ _ (by decide : Reg.rdi ≠ .rsp),
       ce_gpr _ _ _ (by decide : Reg.rsi ≠ .rsp), ce_gpr _ _ _ (by decide : Reg.rdx ≠ .rsp),
@@ -511,7 +512,7 @@ theorem Ctx.dgBytes (hL : L.Ok) {t : State} (hc : Ctx L g m₀ t) {n : Nat} (hn 
   simp only [Spec.Sha256.bytesAt]
   exact List.map_congr_left fun i hi => hc.dg_byte hL (by have := List.mem_range.mp hi; omega_arith)
 
-theorem hok_of (hk : CoreOk P L) : HOk P L := ⟨hk.1, hk.2.2.1, hk.2.2.2⟩
+theorem hok_of (hk : CoreOk P L) : HOk P L := ⟨hk.1, hk.2.2.1, hk.2.2.2.1⟩
 
 /-- The count, kept by memory that changed elsewhere. -/
 theorem cnt_frame {ws : List Region} {m m' : Mem} (hf : Frame ws m m')
@@ -540,13 +541,13 @@ theorem corew_disj (hL : L.Ok) {d n : Nat} (h₁ : 24 ≤ d) (h₂ : d + n ≤ 2
   rintro r (rfl | rfl | rfl)
   · exact hL.stk_OUT h₂
   · exact hL.stk_SCR h₂
-  · exact low32_disj _ h₁ (by nums)
+  · exact lo_disj _ (by have := L.hx; omega_using [this]) h₁ (by nums)
 
 /-- The regions the loop writes, which are apart from `core`'s digest. -/
 def DgApart {dn : Nat} (L : Lay dn) (r : Region) : Prop :=
   r = L.SCR ∨ r = L.OUT ∨ r = ⟨L.B, 152⟩ ∨ r = ⟨L.B, 160⟩ ∨ r = ⟨L.B + BitVec.ofNat 64 16, 8⟩ ∨
     r = ⟨L.B + BitVec.ofNat 64 200, 8⟩ ∨ r = ⟨L.B + BitVec.ofNat 64 (24 + fT), 136⟩ ∨
-    r = ⟨L.B, 24⟩ ∨ r = ⟨L.B + BitVec.ofNat 64 24, 128⟩ ∨ r = ⟨L.B - BitVec.ofNat 64 8, 32⟩
+    r = ⟨L.B, 24⟩ ∨ r = ⟨L.B + BitVec.ofNat 64 24, 128⟩ ∨ r = ⟨L.B - BitVec.ofNat 64 8, 32⟩ ∨ r = L.LO
 
 theorem dg_apart (hL : L.Ok) {r : Region} (h : DgApart L r) : Region.Disjoint ⟨dgArg P L, P.Q⟩ r := by
   obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, hQ66, -, -⟩ := P.sizes
@@ -554,7 +555,7 @@ theorem dg_apart (hL : L.Ok) {r : Region} (h : DgApart L r) : Region.Disjoint �
   have key : ∀ o, 256 ≤ o → o + P.Q ≤ 24 + fT → Region.Disjoint ⟨L.B + BitVec.ofNat 64 o, P.Q⟩ r := by
     intro o h₁ h₂
     simp only [fT] at h₂
-    rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact hL.stk_SCR (by omega_arith)
     · exact hL.stk_OUT (by omega_arith)
     · exact Offset.disjoint_base _ (by omega_arith) (by omega_arith)
@@ -565,6 +566,7 @@ theorem dg_apart (hL : L.Ok) {r : Region} (h : DgApart L r) : Region.Disjoint �
     · exact Offset.disjoint_base _ (by omega_arith) (by omega_arith)
     · exact Offset.disjoint _ (.inr (by omega_arith)) (by omega_arith) (by omega_arith)
     · exact low32_disj _ (by omega_arith) (by omega_arith)
+    · exact lo_disj _ (by have := L.hx; omega_arith) (by omega_arith) (by omega_arith)
   simp only [dgArg]
   split
   · exact key _ (by simp only [fXc]; omega_arith) (by simp only [fXc, fT]; omega_arith)
@@ -1122,20 +1124,20 @@ theorem sign_eq (P : RfcHash) :
 /-- The contract the code for `P`'s hash function is proven against, after
 the entry, with `P`'s table and the functions `ns`' addresses public. -/
 abbrev rfcP (P : RfcHash) (ns : List String) : Contract isa :=
-  rfcX86_64 P.R.E.combConsts P.I (256 + 8 * 48) (tabFacts P.H P.f) ns
+  rfcX86_64 P.R.E.combConsts P.I (256 + 8 * 48 + P.R.xs) (tabFacts P.H P.f) ns
 
 /-- The layout of a call from `s`. -/
 abbrev layOf (P : RfcHash) (s : State) : Lay P.I.hashLen :=
-  lay P.I.hashLen P.I.ecdsa.curve.len 48 rfl P.R.E.combConsts P.H P.f s
+  lay P.I.hashLen P.I.ecdsa.curve.len 48 rfl P.R.xs P.R.hxs P.R.E.combConsts P.H P.f s
 
-theorem coreOk_lay (P : RfcHash) (s : State) : CoreOk P (layOf P s) := ⟨P.curveLen, rfl, rfl, rfl⟩
+theorem coreOk_lay (P : RfcHash) (s : State) : CoreOk P (layOf P s) := ⟨P.curveLen, rfl, rfl, rfl, rfl⟩
 
 /-- `sign` for `P`'s hash function meets `rfcP P` and keeps the callee-saved
 registers and its return address. -/
 theorem sign_ok {ns : List String} {s : State} (h : (rfcP P ns).pre s) :
     WP isa (cfgOf P).sign s fun s' => gprPreserved s s' ∧ (rfcP P ns).post s s' := by
-  have hL := lay_ok rfl h
-  have hc := push_ctx rfl h
+  have hL := lay_ok rfl P.R.hxs h
+  have hc := push_ctx rfl P.R.hxs h
   rw [sign_eq]
   refine WP.frame (rs := pushRs 48) (by simp [pushRs]) (by simp [pushRs]) (by decide)
     (by rw [pushRs_length (by decide)]; have := h.1; omega_using [this])
@@ -1151,7 +1153,7 @@ theorem sign_ok {ns : List String} {s : State} (h : (rfcP P ns).pre s) :
   refine ⟨?_, ?_⟩
   · have hrsp : X.gpr .rsp = s.gpr .rsp := by
       rw [hXg, popped_rsp, hu.rsp, pushRs_length (by decide), pop_rsp]
-      exact lay_ret _ _ _ rfl _ _ _ _
+      exact lay_ret _ _ _ rfl _ _ _ _ _ _
     refine ⟨fun r hr => ?_, ?_⟩
     · by_cases hr' : r = .rsp
       · subst hr'; exact hrsp
@@ -1169,11 +1171,10 @@ theorem sign_ok {ns : List String} {s : State} (h : (rfcP P ns).pre s) :
         rcases hr with rfl | rfl | rfl
         · exact hL.ro
         · exact hL.rc
-        · have h₁ : (lay P.I.hashLen P.I.ecdsa.curve.len 48 rfl P.R.E.combConsts P.H P.f s).e = 48 := rfl
-          have h₂ : (layOf P s).e = 48 := rfl
-          show Region.Disjoint ⟨_ + BitVec.ofNat 64 (248 + 8 * 48), 8⟩ ⟨_ - BitVec.ofNat 64 8, 256 + 8 * 48⟩
-          rw [add_eq_sub8]
-          exact Offset.disjoint_base _ (by omega_arith) (by omega_arith)
+        · show Region.Disjoint ⟨_ + BitVec.ofNat 64 (248 + 8 * 48), 8⟩
+            ⟨_ - BitVec.ofNat 64 (8 + P.R.xs), 256 + 8 * 48 + P.R.xs⟩
+          rw [add_eq_subX _ _ P.R.xs]
+          exact Offset.disjoint_base _ (by omega_arith) (by have := P.R.hxs; omega_arith)
   · have hko : (⟨(layOf P s).out, 2 * P.I.ecdsa.curve.len⟩ : Region).Disjoint
         ⟨s.gpr .rsp - BitVec.ofNat 64 (8 * (28 + 48)), 8 * (28 + 48)⟩ :=
       fun x h₁ h₂ => hL.ko x (hsub x h₂) h₁
@@ -1343,7 +1344,7 @@ theorem taintOk_erase {rs : List Reg} {is is₀ : List Instr} (h : TaintOk rs is
   exact hs
 
 /-- The layout's table is `P`'s. -/
-theorem CoreOk.tabL {L : Lay P.I.hashLen} (hk : CoreOk P L) : TabL P L := ⟨hk.2.2.1, hk.2.2.2⟩
+theorem CoreOk.tabL {L : Lay P.I.hashLen} (hk : CoreOk P L) : TabL P L := ⟨hk.2.2.1, hk.2.2.2.1⟩
 
 /-- The blocks of the curve. -/
 theorem rT (P : RfcHash) : RfcT (cfgC P.R.E P.R.big P.R.sh) := P.R.blk
@@ -1360,17 +1361,17 @@ def TabFn (P : RfcHash) (j : Nat) (n : String) (c : Prog isa) (ts : List (String
 
 theorem tfn_init : TabFn P 0 P.H.hmacInitAnyN P.H.hmacInitAny P.f.init := fun L _ _ _ _ hk hc => by
   have hok := hc.tabOk; have htm := hc.tabMem; have hf := hc.fsy
-  rw [hk.2.2.1, hk.2.2.2] at hok; rw [hk.2.2.1] at htm hf
+  rw [hk.2.2.1, hk.2.2.2.1] at hok; rw [hk.2.2.1] at htm hf
   exact ⟨htm.1, hok.i, hf _ (by simp)⟩
 
 theorem tfn_upd : TabFn P 1 P.H.updN P.H.updC P.f.upd := fun L _ _ _ _ hk hc => by
   have hok := hc.tabOk; have htm := hc.tabMem; have hf := hc.fsy
-  rw [hk.2.2.1, hk.2.2.2] at hok; rw [hk.2.2.1] at htm hf
+  rw [hk.2.2.1, hk.2.2.2.1] at hok; rw [hk.2.2.1] at htm hf
   exact ⟨htm.2.1, hok.u, hf _ (by simp)⟩
 
 theorem tfn_fin : TabFn P 2 P.H.hmacFinN P.H.hmacFin P.f.fin := fun L _ _ _ _ hk hc => by
   have hok := hc.tabOk; have htm := hc.tabMem; have hf := hc.fsy
-  rw [hk.2.2.1, hk.2.2.2] at hok; rw [hk.2.2.1] at htm hf
+  rw [hk.2.2.1, hk.2.2.2.1] at hok; rw [hk.2.2.1] at htm hf
   exact ⟨htm.2.2, hok.f, hf _ (by simp)⟩
 
 /-- What only `r11` changing keeps. -/
@@ -1814,12 +1815,12 @@ theorem ce_two {t₁ t₂ : State} {r : Reg} (hr : r ≠ .rsp) {x : BitVec 64} (
 theorem core_ct {i : Nat} :
     RelCT isa (Two P fun L m₀ u => P₁ P L m₀ i u ∧ Args P L u) (.call (cfgOf P).coreN (cfgOf P).coreC)
       fun _ _ => True :=
-  RelCT.callEx (k := (coreK P.R.E).clearN 3) (fun s h => P.R.coreX s h.1 h.2)
+  RelCT.callEx (k := (coreK P.R.E).clearN (3 + P.R.xs / 8)) (fun s h => P.R.coreX s h.1 h.2)
     P.R.coreCT
     fun _ _ ⟨⟨L, _, _, _, _⟩, hL, hk, _, c₁, c₂, ⟨_, a₁⟩, ⟨_, a₂⟩⟩ =>
     ⟨coreRd P L, coreWr P L, coreRd P L, coreWr P L,
-      ⟨core_pre hL hk c₁ a₁.rdi a₁.rsi a₁.rdx a₁.rcx a₁.r8, core_clear hL hk c₁⟩,
-      ⟨core_pre hL hk c₂ a₂.rdi a₂.rsi a₂.rdx a₂.rcx a₂.r8, core_clear hL hk c₂⟩,
+      ⟨core_pre hL hk c₁ a₁.rdi a₁.rsi a₁.rdx a₁.rcx a₁.r8, core_clear hL hk hk.2.2.2.2 c₁⟩,
+      ⟨core_pre hL hk c₂ a₂.rdi a₂.rsi a₂.rdx a₂.rcx a₂.r8, core_clear hL hk hk.2.2.2.2 c₂⟩,
       ⟨ce_rsp_two c₁ c₂ _ _ _ _, ce_two (by decide) a₁.rdi a₂.rdi _ _ _ _, ce_two (by decide) a₁.rsi a₂.rsi _ _ _ _,
         ce_two (by decide) a₁.rdx a₂.rdx _ _ _ _, ce_two (by decide) a₁.rcx a₂.rcx _ _ _ _,
         ce_two (by decide) a₁.r8 a₂.r8 _ _ _ _, fun c hc => by
@@ -1967,9 +1968,9 @@ theorem sign_ct {ns : List String} (hns : ∀ n ∈ [P.H.hmacInitAnyN, P.H.updN,
     unfold layOf lay; rw [hsp, hdi, hsi, hdx, hcx, h9, hsy', hfa]
   have hr : (result P.I s₁.mem (s₁.gpr .rsi) (s₁.gpr .rdx)).2 = (result P.I s₂.mem (s₁.gpr .rsi) (s₁.gpr .rdx)).2 := by
     rw [hres, hsi, hdx]
-  refine ⟨⟨layOf P s₁, s₁.gpr, s₂.gpr, s₁.mem, s₂.mem⟩, lay_ok rfl p₁, coreOk_lay P s₁,
+  refine ⟨⟨layOf P s₁, s₁.gpr, s₂.gpr, s₁.mem, s₂.mem⟩, lay_ok rfl P.R.hxs p₁, coreOk_lay P s₁,
     congrArg (fun x => if x = 0 then P.I.tries - 1 else x - 1) hr,
-    push_ctx rfl p₁, by rw [hl]; exact push_ctx rfl p₂, trivial, trivial⟩
+    push_ctx rfl P.R.hxs p₁, by rw [hl]; exact push_ctx rfl P.R.hxs p₂, trivial, trivial⟩
 
 end VG.Proof.Ecdsa.Rfc6979.X86_64
 
@@ -2015,12 +2016,13 @@ def cfgT (R : RfcCurve) (tries : Nat) (vs : List MdHash) : Cfg where
   tries := tries
   coreN := R.coreN
   coreC := R.coreC
+  stack := 256 + 8 * 48 + R.xs
 
 /-- `vg_ecdsa_<curve>_sign`. -/
 def signCodeT (R : RfcCurve) (tries : Nat) (vs : List MdHash) : Prog isa := signCode (cfgT R tries vs)
 
-/-- The stack it uses. -/
-def stackT : Nat := 256 + 8 * 48
+/-- The stack it uses, with `xs` more bytes below for `core`'s calls (`RfcCurve.xs`). -/
+def stackT (xs : Nat := 0) : Nat := 256 + 8 * 48 + xs
 
 /-! ## The variants -/
 
@@ -2126,7 +2128,7 @@ def entryOf (w : MdHash) (s : State) : State :=
 proof is written against, of the state `entry` leaves, and the table's data. -/
 def PreW (R : RfcCurve) (T : Spec.Ecdsa.Rfc6979.TableInstance) (vs : List MdHash) (w : MdHash) (s : State) :
     Prop :=
-  (rfcX86_64 R.E.combConsts (instOf T w) stackT (tabFacts w.H (fnsOf vs)) (names vs)).pre (entryOf w s) ∧
+  (rfcX86_64 R.E.combConsts (instOf T w) (stackT R.xs) (tabFacts w.H (fnsOf vs)) (names vs)).pre (entryOf w s) ∧
     s.mem.readW (s.gpr .r9 + BitVec.ofNat 64 24) 64 = BitVec.ofNat 64 (Spec.HashTable.index w.mgf.G) ∧
     s.mem.readW (s.gpr .r9 + BitVec.ofNat 64 32) 64 = BitVec.ofNat 64 w.H.D ∧
     s.mem.readW (s.gpr .r9 + BitVec.ofNat 64 40) 64 = BitVec.ofNat 64 w.H.P.B
@@ -2142,7 +2144,7 @@ def tabK (R : RfcCurve) (T : Spec.Ecdsa.Rfc6979.TableInstance) (vs : List MdHash
     | none => (s'.gpr .rax).setWidth 32 = 0 ∧
         bytesAt s'.mem (s.gpr .rdi) (2 * T.ecdsa.curve.len) = List.replicate (2 * T.ecdsa.curve.len) 0
   pub s₁ s₂ := ∃ w ∈ vs, WOk w ∧ PreW R T vs w s₁ ∧ PreW R T vs w s₂ ∧
-    (rfcX86_64 R.E.combConsts (instOf T w) stackT (tabFacts w.H (fnsOf vs)) (names vs)).pub
+    (rfcX86_64 R.E.combConsts (instOf T w) (stackT R.xs) (tabFacts w.H (fnsOf vs)) (names vs)).pub
       (entryOf w s₁) (entryOf w s₂)
 
 /-! ## From the entry to the frame -/
@@ -2333,8 +2335,8 @@ theorem signT_ct (hC : CurveT R T) :
     · exact f.1 _ (by decide) (by decide) (by decide)
     · exact f.1 _ (by decide) (by decide) (by decide)
   have pu : (rfcP (hashOf hC vs w hw) (names vs)).pub u₁ u₂ :=
-    pub_trans (a := entryOf w σ₁) (S := stackT) (F := tabFacts w.H (fnsOf vs))
-      (pub_congr (pub_refl (S := stackT) (F := tabFacts w.H (fnsOf vs)) _) (reg f₁) f₁.2.2.2.2.1
+    pub_trans (a := entryOf w σ₁) (S := stackT R.xs) (F := tabFacts w.H (fnsOf vs))
+      (pub_congr (pub_refl (S := stackT R.xs) (F := tabFacts w.H (fnsOf vs)) _) (reg f₁) f₁.2.2.2.2.1
         f₁.2.2.2.2.2.2.2)
       (pub_congr hpub (reg f₂) f₂.2.2.2.2.1 f₂.2.2.2.2.2.2.2)
   exact ⟨sign_ct hns u₁ u₂ t₁ t₂ u₁' u₂' (pre_at hC hw p₁ f₁) (pre_at hC hw p₂ f₂) pu e₁ e₂, trivial⟩
