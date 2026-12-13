@@ -118,7 +118,7 @@ def hsignMaskR (hb s : Nat) : List Instr :=
   K.hwinR s ++ [.lbz .r4 .r4 (hb - 1 + (K.w - 1) * s), .subi .r10 .r4 1]
 
 /-- `hentry` of round `r30 - 1`. -/
-def hentryR (hb s : Nat) : Prog isa :=
+def hentry30 (hb s : Nat) : Prog isa :=
   .seq (.block (K.hdigitR hb s)) <| .seq K.select <|
   .seq (subCall K.F K.neg K.zero K.Q.y) <|
   .seq (.block (K.hsignMaskR hb s)) (.block (sel K.L.M.n K.Q.y K.Q.y K.neg))

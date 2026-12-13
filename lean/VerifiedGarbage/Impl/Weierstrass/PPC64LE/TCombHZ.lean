@@ -59,12 +59,12 @@ def dblZP : Prog isa := .seq (fprog K.F (dblZ K.SZ K.L.R K.AZ K.L.D)) (.block K.
 def outOpsZ : List FOp :=
   [.mul K.L.R.x K.L.R.x K.L.S.t5, .mul K.L.R.y K.L.R.y K.L.R.z, .mul K.L.R.z K.L.R.z K.L.S.t5]
 
-/-- Comb `r31 - 1` of round `r30 - 1`: `r31 -= 1`, its signed entry (`hentryR`) loaded to
+/-- Comb `r31 - 1` of round `r30 - 1`: `r31 -= 1`, its signed entry (`hentry30`) loaded to
 `R` (and `ZZZ = Q.z`) if it is the first, comb `J - 1` of round `s - 1` (`r30 = s`, `r31 = J`
 before the decrement), else added to `R` by the mixed addition into `D` (and `Q.z`), then
 `R = D` (and `ZZZ = Q.z`). -/
 def stepZ (hb s : Nat) : Prog isa :=
-  .seq (.block [decCounter]) <| .seq (K.hentryR hb s) <|
+  .seq (.block [decCounter]) <| .seq (K.hentry30 hb s) <|
   .seq (.block [.subi .r6 .r30 s, .subi .r7 .r31 (K.J - 1), .logic .or .r6 .r6 .r7]) <|
   .ite (.zero .d .r6) (.block (copyPt K.L.M.n K.L.R K.Q ++ copy K.L.M.n K.L.S.t5 K.Q.z))
     (.seq (fprog K.F (maddZ K.SZ K.L.R K.EZ K.L.D)) (.block K.copyZ))

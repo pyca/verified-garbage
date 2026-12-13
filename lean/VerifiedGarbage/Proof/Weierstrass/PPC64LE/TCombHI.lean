@@ -395,21 +395,21 @@ theorem hentryE_ok (K : TCombCfg) {C : Curve} {P : Point C} {tbl : List (List (N
     simp only [entryW, List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hw ⊢
     rcases hw with (h | h | h) | (h | h) | h <;> simp only [h, true_or, or_true]
 
-/-- `hentryE_ok` for round `i` from `r30 = i + 1` (`hentryR`, `hb ≥ 1`): the entry of comb `c = r31` in round `i`, signed, in the ladder's `T`:
-`[hDig B w st c i]P`. -/
+/-- `hentryE_ok` for round `i` from `r30 = i + 1` (`hentry30`, `hb ≥ 1`): the entry of comb
+`c = r31` in round `i`, signed, in the ladder's `T`: `[hDig B w st c i]P`. -/
 theorem hentryER_ok (K : TCombCfg) {C : Curve} {P : Point C} {tbl : List (List (Nat × Nat))} {st hb : Nat}
     (h : HConfigE K C P tbl st hb) (hC : Law C) {s : State} {base T : Addr} {B i c : Nat}
     (inp : HCurveInputsE K C tbl base T B hb st s) (hi : i < st) (hc : c < K.J)
     (gc : s.gpr .r31 = BitVec.ofNat 64 c) (g30 : s.gpr .r30 = BitVec.ofNat 64 (i + 1)) (hb1 : 1 ≤ hb)
     (hd : Region.Disjoint ⟨T, 8 * (tableWords K C tbl).length⟩ ⟨base, 8192⟩) :
-    WP isa (K.hentryR hb st) s fun t =>
+    WP isa (K.hentry30 hb st) s fun t =>
       Rk fnClob s t ∧ Unch base (ladWx K.L) s.mem t.mem ∧
       (∀ x ∈ [K.L.R.x, K.L.R.y, K.L.R.z], wordsVal t.mem base x K.L.M.n = wordsVal s.mem base x K.L.M.n) ∧
       (∀ x ∈ [K.Q.x, K.Q.y, K.Q.z], wordsVal t.mem base x K.L.M.n < C.p) ∧
       Rep C (tmv C K.L.M.n base t K.Q.x) (tmv C K.L.M.n base t K.Q.y) (tmv C K.L.M.n base t K.Q.z)
         (zmul (hDig B K.w st c i) P) ∧ tmv C K.L.M.n base t K.Q.z = 1 ∧
       Unch base (entryW K) s.mem t.mem := by
-  unfold TCombCfg.hentryR
+  unfold TCombCfg.hentry30
   obtain hp : 0 < C.p := Nat.pos_of_ne_zero (NeZero.ne C.p)
   obtain hfit : C.p ≤ 2 ^ (64 * K.L.M.n) := Nat.le_of_lt h.modulus.m_lt
   obtain hn1 : 1 ≤ K.L.M.n := by
