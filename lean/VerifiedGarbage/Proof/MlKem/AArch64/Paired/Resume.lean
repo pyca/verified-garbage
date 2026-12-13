@@ -27,7 +27,8 @@ section
 namespace VG.Proof.MlKem.AArch64.Paired
 open VG VG.AArch64 VG.Proof.MlKem.AArch64 VG.Spec.MlKem VG.Proof.MlKem
 
-def stepWrites (p a b : Addr) : List Region := [⟨p,2048⟩,polyRegion a,polyRegion b]
+/-- What a step writes, with the stack pointer at `sp`: the permutation's frame too. -/
+def stepWrites (p a b sp : Addr) : List Region := [⟨p,2048⟩,polyRegion a,polyRegion b,⟨sp - 32, 32⟩]
 
 structure Context (p a b c : Addr) (s : State) : Prop where
   scratch : Covers [⟨p,2048⟩] s.wr
@@ -41,19 +42,28 @@ structure Context (p a b c : Addr) (s : State) : Prop where
   tableScratch : (Region.mk c 4096).Disjoint ⟨p,2048⟩
   tableA : (Region.mk c 4096).Disjoint (polyRegion a)
   tableB : (Region.mk c 4096).Disjoint (polyRegion b)
+  /-- The permutation's frame, below the stack pointer, apart from the rest. -/
+  sp32 : 32 ≤ s.sp.toNat
+  stkP : (Region.mk p 2048).Disjoint ⟨s.sp - 32, 32⟩
+  stkA : (polyRegion a).Disjoint ⟨s.sp - 32, 32⟩
+  stkB : (polyRegion b).Disjoint ⟨s.sp - 32, 32⟩
+  stkT : (Region.mk c 4096).Disjoint ⟨s.sp - 32, 32⟩
 
 theorem Context.frame {s t : State} {p a b c : Addr} (h : Context p a b c s)
-    (hr : t.rd=s.rd) (hw : t.wr=s.wr) (hf : Frame (stepWrites p a b) s.mem t.mem) : Context p a b c t := by
+    (hr : t.rd=s.rd) (hw : t.wr=s.wr) (hs : t.sp=s.sp) (hf : Frame (stepWrites p a b s.sp) s.mem t.mem) :
+    Context p a b c t := by
   refine ⟨by simpa only [hw] using h.scratch,by simpa only [hw] using h.outA,
     by simpa only [hw] using h.outB,h.farA,h.farB,h.apart,?_,by simpa only [hr,hw] using h.readable,
-    h.tableScratch,h.tableA,h.tableB⟩
+    h.tableScratch,h.tableA,h.tableB,by rw [hs]; exact h.sp32,by rw [hs]; exact h.stkP,by rw [hs]; exact h.stkA,
+    by rw [hs]; exact h.stkB,by rw [hs]; exact h.stkT⟩
   exact h.artifact.frame hf (by
     intro r hh
     simp only [stepWrites,List.mem_cons,List.not_mem_nil,or_false] at hh
-    rcases hh with rfl|rfl|rfl
+    rcases hh with rfl|rfl|rfl|rfl
     · exact h.tableScratch
     · exact h.tableA
-    · exact h.tableB)
+    · exact h.tableB
+    · exact h.stkT)
 
 theorem Context.envW {w16 : Bool} {s : State} {p a b c out : Addr} {N off : Nat} {B : Nat→Byte}
     (h : Context p a b c s) (hx : s.gpr .x16=c) (hn : N≤280) (ho : off+3*N+4≤2048)
@@ -169,7 +179,7 @@ variable {sha3 : Bool}
 open VG VG.AArch64 VG.Spec.MlKem VG.Proof.MlKem VG.Proof.Sha3
 open VG.Proof.Sha3.AArch64.Neon
 
-def resumeWrites (p a b : Addr) : List Region := [⟨p,1712⟩,polyRegion a,polyRegion b]
+def resumeWrites (p a b sp : Addr) : List Region := [⟨p,1712⟩,polyRegion a,polyRegion b,⟨sp - 32, 32⟩]
 
 def resumeRegs : List Reg := [.x0,.x1,.x2,.x3,.x4,.x5,.x6,.x7,.x8,.x9,.x10,.x11,.x12,.x13,.x14,.x15,.x16,.x17,.x20,.x21,.x22,.x23]
 
@@ -184,13 +194,13 @@ structure ProgressW (w16 : Bool) (A B : Spec.Sha3.State) (n : Nat) (p a b c : Ad
 
 structure AdvancedW (w16 : Bool) (A B : Spec.Sha3.State) (n : Nat) (p a b c : Addr) (s u : State) : Prop where
   keep : Keep resumeRegs s u
-  frame : Frame (resumeWrites p a b) s.mem u.mem
+  frame : Frame (resumeWrites p a b s.sp) s.mem u.mem
   progress : ProgressW w16 A B n p a b c u
   flag : (u.gpr .x6).toNat=if (accepted A n).length=256 ∧ (accepted B n).length=256 then 1 else 0
 
 structure BoundedW (w16 : Bool) (A B : Spec.Sha3.State) (p a b c : Addr) (s u : State) : Prop where
   keep : Keep resumeRegs s u
-  frame : Frame (resumeWrites p a b) s.mem u.mem
+  frame : Frame (resumeWrites p a b s.sp) s.mem u.mem
   context : Context p a b c u
   ptr : u.gpr .x19=p
   left : Rej8.Scalar.CoeffsW w16 u.mem a (accepted A 5)
@@ -200,13 +210,13 @@ structure BoundedW (w16 : Bool) (A B : Spec.Sha3.State) (p a b c : Addr) (s u : 
   flag : (u.gpr .x6).toNat=if (accepted A 5).length=256 ∧ (accepted B 5).length=256 then 1 else 0
 
 theorem bounded_of_five {w16 : Bool} {A B : Spec.Sha3.State} {p a b c : Addr} {s u : State}
-    (k : Keep resumeRegs s u) (f : Frame (resumeWrites p a b) s.mem u.mem) (h : ProgressW w16 A B 5 p a b c u)
+    (k : Keep resumeRegs s u) (f : Frame (resumeWrites p a b s.sp) s.mem u.mem) (h : ProgressW w16 A B 5 p a b c u)
     (hf : (u.gpr .x6).toNat=if (accepted A 5).length=256 ∧ (accepted B 5).length=256 then 1 else 0) :
     BoundedW w16 A B p a b c s u :=
   ⟨k,f,h.context,h.ptr,h.left,h.right,h.saveLeft,h.saveRight,hf⟩
 
 theorem bounded_of_full_four {w16 : Bool} {A B : Spec.Sha3.State} {p a b c : Addr} {s u : State}
-    (k : Keep resumeRegs s u) (f : Frame (resumeWrites p a b) s.mem u.mem) (h : ProgressW w16 A B 4 p a b c u)
+    (k : Keep resumeRegs s u) (f : Frame (resumeWrites p a b s.sp) s.mem u.mem) (h : ProgressW w16 A B 4 p a b c u)
     (hf : (u.gpr .x6).toNat=if (accepted A 4).length=256 ∧ (accepted B 4).length=256 then 1 else 0)
     (full : (accepted A 4).length=256 ∧ (accepted B 4).length=256) : BoundedW w16 A B p a b c s u := by
   have ha := accepted_full full.1 (by decide : 4≤5)
@@ -221,7 +231,7 @@ theorem bounded_of_full_four {w16 : Bool} {A B : Spec.Sha3.State} {p a b c : Add
 theorem ProgressW.only {w16 : Bool} {A B : Spec.Sha3.State} {n : Nat} {p a b c : Addr} {s u : State}
     (h : ProgressW w16 A B n p a b c s) {rs : List Reg} (k : Only rs s u) (hr : .x19 ∉ rs := by decide) :
     ProgressW w16 A B n p a b c u := by
-  refine ⟨h.context.frame k.rd k.wr (by rw [k.mem]; exact Frame.refl _ _),?_,?_,?_,?_,?_,?_⟩
+  refine ⟨h.context.frame k.rd k.wr k.sp (by rw [k.mem]; exact Frame.refl _ _),?_,?_,?_,?_,?_,?_⟩
   · rw [k.get .x19 hr]; exact h.ptr
   all_goals rw [k.mem]
   · exact h.pair
@@ -239,7 +249,8 @@ theorem bounded_ok {w16 : Bool} {A B : Spec.Sha3.State} {p a b c : Addr} {s : St
   refine WP.seq (WP.mono_syms (step (.inl rfl) h hs) fun t ht ts => ?_)
   refine WP.ite (t.gpr .x6 == 0) (eval_zero _ _) (fun _ => ?_) (fun hz => WP.block_nil ?_)
   · exact WP.mono (step (.inr rfl) ht.progress (by rw [ts]; exact hs)) fun u hu =>
-      bounded_of_five (ht.keep.trans hu.keep |>.mono (by decide)) (ht.frame.trans hu.frame) hu.progress hu.flag
+      bounded_of_five (ht.keep.trans hu.keep |>.mono (by decide))
+        (ht.frame.trans (by rw [← ht.keep.sp]; exact hu.frame)) hu.progress hu.flag
   · refine bounded_of_full_four ht.keep ht.frame ht.progress ht.flag ?_
     by_contra hh
     have he : t.gpr .x6=0 := BitVec.eq_of_toNat_eq (by rw [ht.flag,ite_eq_right hh]; rfl)
@@ -248,7 +259,7 @@ theorem bounded_ok {w16 : Bool} {A B : Spec.Sha3.State} {p a b c : Addr} {s : St
 
 structure ResumePostW (w16 : Bool) (A B : Spec.Sha3.State) (p a b : Addr) (s u : State) : Prop where
   keep : Keep (.x24::resumeRegs) s u
-  frame : Frame (resumeWrites p a b) s.mem u.mem
+  frame : Frame (resumeWrites p a b s.sp) s.mem u.mem
   left : CoeffsUpToW w16 u.mem a (accepted A 5).length (Sample.cvW w16 (accepted A 5)) (fun _=>0)
   reducedLeft : ReducedW (cw w16) u.mem a
   right : CoeffsUpToW w16 u.mem b (accepted B 5).length (Sample.cvW w16 (accepted B 5)) (fun _=>0)
@@ -266,13 +277,13 @@ theorem resume_ok {w16 : Bool} {A B : Spec.Sha3.State} {p a b c : Addr} {s : Sta
       Only [.x24] t v ∧ v.gpr .x24=t.gpr .x24 &&& t.gpr .x6 :=
     wp_and fun v kv ev=>wp_nil ⟨kv,ev⟩
   refine WP.seq (WP.mono hand fun v ⟨kv,ev⟩ => ?_)
-  have cv : Context p a b c v := ht.context.frame kv.rd kv.wr (by rw [kv.mem]; exact Frame.refl _ _)
+  have cv : Context p a b c v := ht.context.frame kv.rd kv.wr kv.sp (by rw [kv.mem]; exact Frame.refl _ _)
   refine WP.mono (zeroBoth_ok cv (by rw [kv.get .x19]; exact ht.ptr)
     (accepted_length A 5) (accepted_length B 5)
     (by rw [kv.mem]; exact ht.left) (by rw [kv.mem]; exact ht.right)
     (by rw [kv.mem]; exact ht.saveLeft) (by rw [kv.mem]; exact ht.saveRight)) fun u ⟨ku,fu,ca,ra,cb,rb⟩ => ?_
   refine ⟨((ht.keep.trans kv.keep).trans ku).mono (by decide),?_,ca,ra,cb,rb,?_⟩
-  · have ff : Frame (resumeWrites p a b) t.mem u.mem := by
+  · have ff : Frame (resumeWrites p a b s.sp) t.mem u.mem := by
       rw [←kv.mem]
       exact fu.mono (by intro r hr; simp only [List.mem_cons,List.not_mem_nil,or_false] at hr; rcases hr with rfl|rfl <;> simp [resumeWrites])
     exact ht.frame.trans ff

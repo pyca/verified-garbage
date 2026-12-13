@@ -34,7 +34,6 @@ public import VerifiedGarbage.Proof.Mont.X86.DynamicTiming
 import VerifiedGarbage.Proof.Rsa.X86.InvParts
 import VerifiedGarbage.Proof.Framework.KernelRfl
 import VerifiedGarbage.Spec.RsaKeyGen
-import VerifiedGarbage.Proof.RsaKeyGen.X86.KeyExponentBranch
 public import VerifiedGarbage.Proof.Framework.X86.RelCT
 import VerifiedGarbage.Proof.Mont.X86.Instr
 import VerifiedGarbage.Proof.RsaKeyGen.X86.KeyRetry

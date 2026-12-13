@@ -14,7 +14,6 @@ import VerifiedGarbage.Proof.MlKem.PPC64LE.NttInv
 import VerifiedGarbage.Proof.MlKem.PPC64LE.Mul
 import VerifiedGarbage.Proof.MlKem.PPC64LE.Cbd2
 import VerifiedGarbage.Proof.MlKem.PPC64LE.Encode12
-import VerifiedGarbage.Proof.MlKem.PPC64LE.Decode12
 import VerifiedGarbage.Proof.MlKem.PPC64LE.CheckEk
 import VerifiedGarbage.Proof.MlKem.PPC64LE.CompressEncode
 import VerifiedGarbage.Proof.MlKem.PPC64LE.DecodeDecompress

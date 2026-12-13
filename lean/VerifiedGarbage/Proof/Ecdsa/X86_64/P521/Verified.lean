@@ -385,6 +385,7 @@ theorem p521s_hfacts (hL : Law Spec.P521.curve) (hO : PrimeOrder Spec.P521.curve
   w := by decide
   nc := by rw [p521s_nc]; decide
   N := by decide +kernel
+  N8 := by rw [p521s_N]; decide
   nlt := by decide +kernel
   am3 := fun _ => by unfold AM3; decide +kernel
   ord := hO
@@ -458,7 +459,7 @@ public, as the return addresses they store are. -/
 theorem sign_ct : ConstantTime isa signX86_64S.pre signX86_64S.pub signP521 := by
   obtain ⟨_, hc⟩ : ∃ h, ((taintSym ["VG_P521_HCOMB6"]).check
       (Taint.ofRegs [.rdi, .rsi, .rdx, .rcx, .r8, .rsp]) signP521 h).isSome = true := by
-    taint_decide_sum [Proof.P521.X86_64.combH1Sum, Proof.P521.X86_64.combH0Sum, Proof.P521.X86_64.invPSumS]
+    taint_decide_sum [Proof.P521.X86_64.combHLSum, Proof.P521.X86_64.invPSumS]
   refine VG.Taint.constantTime (A := taintSym ["VG_P521_HCOMB6"])
     (Taint.ofRegs [.rdi, .rsi, .rdx, .rcx, .r8, .rsp]) ?_ hc
   exact fun _ _ _ _ ⟨h0, h1, h2, h3, h4, h5, hsy⟩ => ⟨Taint.agree_ofRegs fun r hr => by

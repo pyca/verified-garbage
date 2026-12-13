@@ -42,9 +42,10 @@ theorem seed_eq {v : Nat} {σ s : State} (hp : Pre v σ) (he : Env v σ s)
   refine Proof.MlKem.bytesAt_frame he.frame ?_ (by decide)
   intro r hr
   simp only [List.mem_cons,List.not_mem_nil,or_false] at hr
-  rcases hr with rfl | rfl
+  rcases hr with rfl | rfl | rfl
   · exact hp.seed_a.sub_left (seed_sub hk)
   · exact hp.seed_scr.sub_left (seed_sub hk)
+  · exact hp.stk_seed.sub_left (seed_sub hk)
 
 theorem zeroAll_ok {v : Nat} {σ s : State} (hp : Pre v σ) (he : Env v σ s) :
     WP isa (.block Impl.MlDsa.AArch64.Sample.Rej4.zeroStates) s fun t => Env v σ t ∧

@@ -70,6 +70,18 @@ structure TaintCT (M : ISA) where
   pop_sound : ∀ {τ τ' j a₁ a₂ b₁ b₂ c₁ c₂}, Agree τ b₁ b₂ → pop τ j = some τ' →
     M.pop j a₁ b₁ = some c₁ → M.pop j a₂ b₂ = some c₂ → M.addrs j b₁ = M.addrs j b₂ →
     Agree τ' c₁ c₂
+  /-- What the analysis knows after a loop it analyses whole, if it does
+  (`none`: it does not), rather than from an invariant: a loop whose runs
+  it knows from the taint before it, such as one through a counter the
+  analysis follows (see the module's documentation). -/
+  loop : T → Prog M → M.Cond → Option T := fun _ _ _ => none
+  /-- Two runs of a loop that `loop` analyses, from agreeing states, whose
+  traces agree with what follows them, have the same trace and end in
+  states that agree. -/
+  loop_sound : ∀ {τ τ' body c s₁ s₂ s₁' s₂' t₁ t₂ r₁ r₂}, Agree τ s₁ s₂ → loop τ body c = some τ' →
+    Exec M (.loop body c) s₁ t₁ s₁' → Exec M (.loop body c) s₂ t₂ s₂' → t₁ ++ r₁ = t₂ ++ r₂ →
+    t₁ = t₂ ∧ Agree τ' s₁' s₂' := by
+    intro _ _ _ _ _ _ _ _ _ _ _ _ _ h; simp at h
 
 namespace TaintCT
 
@@ -96,17 +108,23 @@ def checkChunks (chunkSize : Nat) : A.T → List M.Instr → List A.T → Option
     if A.le m τ' then checkChunks chunkSize m (KList.drop chunkSize is) ms else none
 
 /-- The analysis of structured code, given a hint: `Taint.check`, but that
-the conditions need not be public. -/
+the conditions need not be public, and that a loop whose body's hint is
+`.block [] 0` (which no analysis of a block computes: it would check it in
+chunks of no instructions) is analysed whole (`loop`), rather than from its
+invariant. -/
 def check : A.T → Prog M → Hint A.T → Option A.T
   | τ, .block is, .block ms chunkSize => checkChunks A chunkSize τ is ms
   | τ, .seq c₁ c₂, .seq mid h₁ h₂ =>
     (check τ c₁ h₁).bind fun τ' => if A.le mid τ' then check mid c₂ h₂ else none
   | τ, .ite _ t e, .ite h₁ h₂ =>
     (check τ t h₁).bind fun τ₁ => (check τ e h₂).map fun τ₂ => A.meet τ₁ τ₂
-  | τ, .loop body _, .loop σ h =>
-    if A.le σ τ then
-      (check σ body h).bind fun σ' => if A.le σ σ' then some σ' else none
-    else none
+  | τ, .loop body c, .loop σ h =>
+    match h with
+    | .block [] 0 => A.loop τ body c
+    | h =>
+      if A.le σ τ then
+        (check σ body h).bind fun σ' => if A.le σ σ' then some σ' else none
+      else none
   | τ, .call _ body, .call h => (A.call τ).bind fun τ₁ => (check τ₁ body h).bind A.ret
   | τ, .frame i body j, .frame h =>
     (A.push τ i).bind fun τ₁ => (check τ₁ body h).bind fun τ₂ => A.pop τ₂ j
@@ -134,8 +152,10 @@ def hintFrom (chunkSize : Nat) : Option (Hint A.T) → A.T → Prog M → Option
   | g, τ, .ite _ t e =>
     (hintFrom chunkSize (Hint.kid₁ g) τ t).bind fun (τ₁, h₁) =>
       (hintFrom chunkSize (Hint.kid₂ g) τ e).map fun (τ₂, h₂) => (A.meet τ₁ τ₂, .ite h₁ h₂)
-  | g, τ, .loop body _ =>
-    go (hintFrom chunkSize · · body) Taint.loopFuel (Hint.kid₁ g) (Hint.start A.meet τ g)
+  | g, τ, .loop body c =>
+    match A.loop τ body c with
+    | some τ' => some (τ', .loop τ (.block [] 0))
+    | none => go (hintFrom chunkSize · · body) Taint.loopFuel (Hint.kid₁ g) (Hint.start A.meet τ g)
   | g, τ, .call _ body =>
     (A.call τ).bind fun τ₁ => (hintFrom chunkSize (Hint.kid₁ g) τ₁ body).bind fun (τ₂, h) =>
       (A.ret τ₂).map (·, .call h)
@@ -309,57 +329,70 @@ theorem check_sound {c : Prog M} {τ τ' : A.T} {hc : Hint A.T} {s₁ s₂ s₁'
         obtain ⟨rfl, hq⟩ := ih h₂ ha b ht
         exact ⟨rfl, A.meet_right hq⟩
     | _ => have h' : (none : Option A.T) = some τ' := h; cases h'
-  | @loopExit body c _ _ _ _ _ ih =>
+  | @loopExit body c _ _ _ eb ec ih =>
     cases hc with
     | loop σ hb =>
-      have h : (if A.le σ τ then
-          (A.check σ body hb).bind fun σ' => if A.le σ σ' then some σ' else none
-        else none) = some τ' := h
-      split at h <;> [rename_i hστ; cases h]
-      simp only [Option.bind_eq_some_iff] at h
-      obtain ⟨σ', hb', h'⟩ := h
-      split at h' <;> [skip; cases h']
-      cases h'
-      have hσ := A.le_sound hστ ha
-      cases e₂ with
-      | loopExit a _ =>
-        rw [List.append_assoc, List.append_assoc] at ht
-        obtain ⟨rfl, hq⟩ := ih hb' hσ a ht
-        exact ⟨rfl, hq⟩
-      | loopNext a _ _ =>
-        rw [List.append_assoc, List.append_assoc] at ht
-        obtain ⟨rfl, _⟩ := ih hb' hσ a ht
-        simp at ht
+      have h : (match (generalizing := false) hb with
+          | .block [] 0 => A.loop τ body c
+          | hb => if A.le σ τ then
+              (A.check σ body hb).bind fun σ' => if A.le σ σ' then some σ' else none
+            else none) = some τ' := h
+      split at h
+      · exact A.loop_sound ha h (.loopExit eb ec) e₂ ht
+      · split at h <;> [rename_i hστ; cases h]
+        simp only [Option.bind_eq_some_iff] at h
+        obtain ⟨σ', hb', h'⟩ := h
+        split at h' <;> [skip; cases h']
+        cases h'
+        have hσ := A.le_sound hστ ha
+        cases e₂ with
+        | loopExit a _ =>
+          rw [List.append_assoc, List.append_assoc] at ht
+          obtain ⟨rfl, hq⟩ := ih hb' hσ a ht
+          exact ⟨rfl, hq⟩
+        | loopNext a _ _ =>
+          rw [List.append_assoc, List.append_assoc] at ht
+          obtain ⟨rfl, _⟩ := ih hb' hσ a ht
+          simp at ht
     | _ => have h' : (none : Option A.T) = some τ' := h; cases h'
-  | @loopNext body c _ _ _ _ _ _ _ _ ih₁ ih₂ =>
+  | @loopNext body c _ _ _ _ _ eb ec er ih₁ ih₂ =>
     cases hc with
     | loop σ hb =>
-      have h : (if A.le σ τ then
-          (A.check σ body hb).bind fun σ' => if A.le σ σ' then some σ' else none
-        else none) = some τ' := h
-      split at h <;> [rename_i hστ; cases h]
-      simp only [Option.bind_eq_some_iff] at h
-      obtain ⟨σ', hb', h'⟩ := h
-      split at h' <;> [rename_i hl; cases h']
-      cases h'
-      have hσ := A.le_sound hστ ha
-      cases e₂ with
-      | loopExit a _ =>
-        rw [List.append_assoc, List.append_assoc] at ht
-        obtain ⟨rfl, _⟩ := ih₁ hb' hσ a ht
-        simp at ht
-      | loopNext a _ b =>
-        rw [List.append_assoc, List.append_assoc] at ht
-        obtain ⟨rfl, ha₁⟩ := ih₁ hb' hσ a ht
-        have ht' := List.append_cancel_left ht
-        simp only [List.cons_append, List.cons.injEq, true_and] at ht'
-        have hloop : A.check τ' (.loop body c) (.loop σ hb) = some τ' := by
-          show (if A.le σ τ' then
-            (A.check σ body hb).bind fun σ' => if A.le σ σ' then some σ' else none
-            else none) = some τ'
-          simp only [hl, hb', Option.bind_some, ite_true]
-        obtain ⟨rfl, ha₂⟩ := ih₂ hloop ha₁ b ht'
-        exact ⟨rfl, ha₂⟩
+      have h : (match (generalizing := false) hb with
+          | .block [] 0 => A.loop τ body c
+          | hb => if A.le σ τ then
+              (A.check σ body hb).bind fun σ' => if A.le σ σ' then some σ' else none
+            else none) = some τ' := h
+      split at h
+      · exact A.loop_sound ha h (.loopNext eb ec er) e₂ ht
+      · rename_i hns
+        split at h <;> [rename_i hστ; cases h]
+        simp only [Option.bind_eq_some_iff] at h
+        obtain ⟨σ', hb', h'⟩ := h
+        split at h' <;> [rename_i hl; cases h']
+        cases h'
+        have hσ := A.le_sound hστ ha
+        cases e₂ with
+        | loopExit a _ =>
+          rw [List.append_assoc, List.append_assoc] at ht
+          obtain ⟨rfl, _⟩ := ih₁ hb' hσ a ht
+          simp at ht
+        | loopNext a _ b =>
+          rw [List.append_assoc, List.append_assoc] at ht
+          obtain ⟨rfl, ha₁⟩ := ih₁ hb' hσ a ht
+          have ht' := List.append_cancel_left ht
+          simp only [List.cons_append, List.cons.injEq, true_and] at ht'
+          have hloop : A.check τ' (.loop body c) (.loop σ hb) = some τ' := by
+            show (match (generalizing := false) hb with
+              | .block [] 0 => A.loop τ' body c
+              | hb => if A.le σ τ' then
+                  (A.check σ body hb).bind fun σ' => if A.le σ σ' then some σ' else none
+                else none) = some τ'
+            split
+            · exact absurd rfl hns
+            · simp only [hl, hb', Option.bind_some, ite_true]
+          obtain ⟨rfl, ha₂⟩ := ih₂ hloop ha₁ b ht'
+          exact ⟨rfl, ha₂⟩
     | _ => have h' : (none : Option A.T) = some τ' := h; cases h'
   | @call _ body _ _ _ _ _ hc₁ _ hr ih =>
     cases hc with

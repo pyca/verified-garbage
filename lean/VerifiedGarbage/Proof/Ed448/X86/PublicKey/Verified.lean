@@ -470,7 +470,7 @@ def pkSatState : State where
   sf := none
   of := none
   mem := satMemWith pkSatMem
-  rd := [⟨0x2000, 57⟩, ⟨0x100000, 51072⟩]
+  rd := [⟨0x2000, 57⟩, ⟨0x100000, 5376⟩]
   wr := [⟨0x1000, 57⟩, ⟨0x4000, 8192⟩, ⟨0x8004, 12⟩]
   syms _ := 0x100000
 
@@ -480,7 +480,7 @@ theorem pkSat_arg (j : Nat) (hj : j < 3) : arg pkSatState j = pkSatMem.readW (ar
   intro b hb
   change satMemWith pkSatMem _ = _
   rw [satMemWith_out]
-  have : ∀ j < 3, ∀ b < 4, 8 * 57 * 112 ≤ (argAddr pkSatState j + BitVec.ofNat 64 b - 0x100000).toNat := by
+  have : ∀ j < 3, ∀ b < 4, 8 * 3 * 224 ≤ (argAddr pkSatState j + BitVec.ofNat 64 b - 0x100000).toNat := by
     decide
   exact this j hj b (by omega_using [hb])
 

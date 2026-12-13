@@ -16,6 +16,7 @@ theorem matrix_table_of_kb {L : Layout} {s t : State} (hp : Pre P L s) (kb : KB 
   have scratch : Covers [⟨kA s L.sc,P.scl⟩] t.wr := by
     have hh := cov_w hp kb (b:=L.sc) (o:=0) (l:=P.scl) ⟨hp.scw,hp.scb⟩ (by rw [hp.scl]; omega_using [])
     simpa only [R,ptr_zero] using hh
-  exact ⟨tb.shuffle,tb.shuffleRead,apart_of_covers tb.shuffleApart scratch⟩
+  exact ⟨tb.shuffle,tb.shuffleRead,apart_of_covers tb.shuffleApart scratch,
+    by rw [← kb.sp]; exact tb.shuffleStack.sub_right (below_sub (sp := t.sp) (a := 32) (b := 48) (by decide) (by decide))⟩
 
 end VG.Proof.MlKem.AArch64.Optimized

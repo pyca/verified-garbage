@@ -356,8 +356,8 @@ open VG VG.AArch64 VG.Proof.MlKem VG.Spec.MlKem VG.Proof.Sha3.AArch64.Neon
 def stepRegs : List Reg := nextRegs++bothRegs
 structure StepPostW (w16 : Bool) (A B : Spec.Sha3.State) (L M : List Zq) (p a b c : Addr) (s t : State) : Prop where
  keep : Keep stepRegs s t
- frame : Frame (stepWrites p a b) s.mem t.mem
- frameFine : Frame [⟨p,1712⟩,polyRegion a,polyRegion b] s.mem t.mem
+ frame : Frame (stepWrites p a b s.sp) s.mem t.mem
+ frameFine : Frame (resumeWrites p a b s.sp) s.mem t.mem
  context : Context p a b c t
  pointer : t.gpr .x19=p
  pair : PairAt t.mem p (Spec.Sha3.keccakF A) (Spec.Sha3.keccakF B)
@@ -379,25 +379,30 @@ theorem extraStep_ok {w16 : Bool} {s : State} {p a b c : Addr} {A B : Spec.Sha3.
  have grouped : WP isa (.seq (nextBlock sha3) (Impl.MlKem.AArch64.Paired.extraBoth w16)) s
      (StepPostW w16 A B (sampleAfter L (Proof.Sha3.byteOf (Spec.Sha3.keccakF A)) 56)
        (sampleAfter M (Proof.Sha3.byteOf (Spec.Sha3.keccakF B)) 56) p a b c s) := by
-  refine WP.seq (WP.mono_syms (nextBlock_ok (sha3 := sha3) hp ctx.scratch pair) fun u h hsym => ?_)
+  refine WP.seq (WP.mono_syms (nextBlock_ok (sha3 := sha3) hp ctx.scratch pair ctx.sp32 ctx.stkP) fun u h hsym => ?_)
   rcases h with ⟨ku,fu,precise,up,pu,ra,rb,cs,ut⟩
-  have fu' : Frame (stepWrites p a b) s.mem u.mem := fu.mono (by simp [stepWrites])
-  have cu := ctx.frame ku.rd ku.wr fu'
+  have fu' : Frame (stepWrites p a b s.sp) s.mem u.mem := fu.mono (by simp [stepWrites])
+  have cu := ctx.frame ku.rd ku.wr ku.sp fu'
   have ux : u.gpr .x16=c := by rw [ut,hsym,sym]
-  have ua := coeffs_frame ca hl fu (by intro r hr; rw [List.mem_singleton.mp hr]; exact ctx.farA.symm)
-  have ub := coeffs_frame cb hm fu (by intro r hr; rw [List.mem_singleton.mp hr]; exact ctx.farB.symm)
+  have ua := coeffs_frame ca hl fu (by
+    intro r hr; simp only [List.mem_cons,List.not_mem_nil,or_false] at hr
+    rcases hr with rfl|rfl; exact ctx.farA.symm; exact ctx.stkA)
+  have ub := coeffs_frame cb hm fu (by
+    intro r hr; simp only [List.mem_cons,List.not_mem_nil,or_false] at hr
+    rcases hr with rfl|rfl; exact ctx.farB.symm; exact ctx.stkB)
   have checkpoints {off : Nat} (ho : off=1680 ∨ off=1696) :
-      ∀r∈nextWrites p,(Region.mk (p+BitVec.ofNat 64 off) 16).Disjoint r := by
+      ∀r∈nextWrites p s.sp,(Region.mk (p+BitVec.ofNat 64 off) 16).Disjoint r := by
    have hlo : 1680≤off := by omega_using [ho]
    have hhi : off≤1696 := by omega_using [ho]
    intro r hr
    simp only [nextWrites,List.mem_cons,List.not_mem_nil,or_false] at hr
-   rcases hr with rfl|rfl|rfl|rfl|rfl
+   rcases hr with rfl|rfl|rfl|rfl|rfl|rfl
    · exact Offset.disjoint_base p (d:=off) (n:=16) (k:=400) (by omega_using [ho]) (by omega_using [ho])
    · exact Offset.disjoint p (d:=off) (n:=16) (e:=400) (k:=168) (by omega_using [ho]) (by omega_using [ho]) (by decide)
    · exact Offset.disjoint p (d:=off) (n:=16) (e:=904) (k:=168) (by omega_using [ho]) (by omega_using [ho]) (by decide)
    · exact Offset.disjoint p (d:=off) (n:=16) (e:=1536) (k:=136) (by omega_using [ho]) (by omega_using [ho]) (by decide)
    · exact Offset.disjoint p (d:=off) (n:=16) (e:=1408) (k:=8) (by omega_using [ho]) (by omega_using [ho]) (by decide)
+   · exact ctx.stkP.sub_left (Offset.sub_base p (by omega_using [ho]))
   have usa := checkpoint_frame sa precise (checkpoints (Or.inl rfl))
   have usb := checkpoint_frame sb precise (checkpoints (Or.inr rfl))
   have ea := cu.envW (w16 := w16) ux (N:=56) (off:=400) (by decide) (by decide) (Or.inl rfl) (fun i hi=>ra.byte hi)
@@ -412,7 +417,7 @@ theorem extraStep_ok {w16 : Bool} {s : State} {p a b c : Addr} {A B : Spec.Sha3.
         cu.farB.symm.sub_right (Offset.sub_base p (by decide))⟩,
       by intro mask hmask; rw [ux]; exact cu.tableScratch.sub_left (Rej8.table_sub c hmask),cs⟩
   refine WP.mono (extraBoth_ok ready) fun t ht => ?_
-  have ft : Frame (stepWrites p a b) u.mem t.mem := ht.frame.sub (by
+  have ft : Frame (stepWrites p a b u.sp) u.mem t.mem := ht.frame.sub (by
    intro r hr
    simp only [bothWrites,List.mem_cons,List.not_mem_nil,or_false] at hr
    rcases hr with rfl|rfl|rfl|rfl
@@ -420,20 +425,24 @@ theorem extraStep_ok {w16 : Bool} {s : State} {p a b c : Addr} {A B : Spec.Sha3.
    · exact ⟨polyRegion b,by simp [stepWrites],fun _ h=>h⟩
    · exact ⟨⟨p,2048⟩,by simp [stepWrites],Offset.sub_base p (by decide)⟩
    · exact ⟨⟨p,2048⟩,by simp [stepWrites],Offset.sub_base p (by decide)⟩)
-  have fine : Frame [⟨p,1712⟩,polyRegion a,polyRegion b] s.mem t.mem := by
+  have fine : Frame (resumeWrites p a b s.sp) s.mem t.mem := by
    apply (precise.sub ?_).trans (ht.frame.sub ?_)
    · intro r hr
      simp only [nextWrites,List.mem_cons,List.not_mem_nil,or_false] at hr
-     rcases hr with rfl|rfl|rfl|rfl|rfl
-     · exact ⟨⟨p,1712⟩,by simp,Region.sub_prefix (by decide)⟩
-     all_goals exact ⟨⟨p,1712⟩,by simp,Offset.sub_base p (by decide)⟩
+     rcases hr with rfl|rfl|rfl|rfl|rfl|rfl
+     · exact ⟨⟨p,1712⟩,by simp [resumeWrites],Region.sub_prefix (by decide)⟩
+     · exact ⟨⟨p,1712⟩,by simp [resumeWrites],Offset.sub_base p (by decide)⟩
+     · exact ⟨⟨p,1712⟩,by simp [resumeWrites],Offset.sub_base p (by decide)⟩
+     · exact ⟨⟨p,1712⟩,by simp [resumeWrites],Offset.sub_base p (by decide)⟩
+     · exact ⟨⟨p,1712⟩,by simp [resumeWrites],Offset.sub_base p (by decide)⟩
+     · exact ⟨_,by simp [resumeWrites],fun _ h=>h⟩
    · intro r hr
      simp only [bothWrites,List.mem_cons,List.not_mem_nil,or_false] at hr
      rcases hr with rfl|rfl|rfl|rfl
-     · exact ⟨polyRegion a,by simp,fun _ h=>h⟩
-     · exact ⟨polyRegion b,by simp,fun _ h=>h⟩
-     all_goals exact ⟨⟨p,1712⟩,by simp,Offset.sub_base p (by decide)⟩
-  refine ⟨(ku.trans ht.keep).mono (by decide),fu'.trans ft,fine,cu.frame ht.keep.rd ht.keep.wr ft,
+     · exact ⟨polyRegion a,by simp [resumeWrites],fun _ h=>h⟩
+     · exact ⟨polyRegion b,by simp [resumeWrites],fun _ h=>h⟩
+     all_goals exact ⟨⟨p,1712⟩,by simp [resumeWrites],Offset.sub_base p (by decide)⟩
+  refine ⟨(ku.trans ht.keep).mono (by decide),(fu'.trans (by rw [← ku.sp]; exact ft)),fine,cu.frame ht.keep.rd ht.keep.wr ht.keep.sp ft,
     (ht.keep.get .x19).trans up,?_,ht.left,ht.right,ht.saveLeft,ht.saveRight,
     ht.flagBoth,ht.constants⟩
   exact pair_frame pu ht.frame (by
@@ -495,7 +504,7 @@ def finishCode (sha3 : Bool) (w16 : Bool := false) : Prog isa := .seq
 
 structure PairPostW (w16 : Bool) (A B : Spec.Sha3.State) (p a b : Addr) (s t : State) : Prop where
   keep : Keep pairRegs s t
-  frame : Frame (stepWrites p a b) s.mem t.mem
+  frame : Frame (stepWrites p a b s.sp) s.mem t.mem
   left : CoeffsUpToW w16 t.mem a (accepted A 5).length (Sample.cvW w16 (accepted A 5)) (fun _=>0)
   reducedLeft : ReducedW (cw w16) t.mem a
   right : CoeffsUpToW w16 t.mem b (accepted B 5).length (Sample.cvW w16 (accepted B 5)) (fun _=>0)
@@ -504,7 +513,7 @@ structure PairPostW (w16 : Bool) (A B : Spec.Sha3.State) (p a b : Addr) (s t : S
     (if (accepted A 5).length=256 ∧ (accepted B 5).length=256 then 1 else 0)
 
 theorem finish_ok {w16 : Bool} {A B : Spec.Sha3.State} {p a b c : Addr} {initial s : State}
-    (hk : Keep pairWorkingRegs initial s) (hm : Frame (stepWrites p a b) initial.mem s.mem)
+    (hk : Keep pairWorkingRegs initial s) (hm : Frame (stepWrites p a b initial.sp) initial.mem s.mem)
     (sv : Noise.Saved p initial s.mem) (h : ProgressW w16 A B 3 p a b c s)
     (sy : s.syms "VG_MLKEM_REJ_SHUFFLE"=c)
     (hf : (s.gpr .x6).toNat=if (accepted A 3).length=256 ∧ (accepted B 3).length=256 then 1 else 0)
@@ -513,14 +522,15 @@ theorem finish_ok {w16 : Bool} {A B : Spec.Sha3.State} {p a b c : Addr} {initial
   refine WP.seq (WP.mono (finish_branch (sha3 := sha3) (fun _ ht st=>advance_ok (sha3 := sha3) ht st) h sy hf (by rw [hs]; exact hb))
     fun t ht=>?_)
   have kt : Keep pairWorkingRegs initial t := (hk.trans ht.keep).mono (by decide)
-  have fine : Frame (stepWrites p a b) s.mem t.mem := ht.frame.sub (by
+  have fine : Frame (stepWrites p a b s.sp) s.mem t.mem := ht.frame.sub (by
     intro r hr
     simp only [resumeWrites,List.mem_cons,List.not_mem_nil,or_false] at hr
-    rcases hr with rfl|rfl|rfl
+    rcases hr with rfl|rfl|rfl|rfl
     · exact ⟨⟨p,2048⟩,by simp [stepWrites],Region.sub_prefix (by decide : 1712≤2048)⟩
     · exact ⟨polyRegion a,by simp [stepWrites],fun _ h=>h⟩
-    · exact ⟨polyRegion b,by simp [stepWrites],fun _ h=>h⟩)
-  have ft := hm.trans fine
+    · exact ⟨polyRegion b,by simp [stepWrites],fun _ h=>h⟩
+    · exact ⟨_,by simp [stepWrites],fun _ h=>h⟩)
+  have ft := hm.trans (by rw [← hk.sp]; exact fine)
   refine WP.mono (restore_ok kt (by rw [ht.keep.get .x19]; exact h.ptr)
     (ht.saved h.context sv) (by rw [ht.keep.wr]; exact h.context.scratch)) fun u ⟨ku,mu,u24⟩=>?_
   refine ⟨ku,?_,?_,?_,?_,?_,?_⟩

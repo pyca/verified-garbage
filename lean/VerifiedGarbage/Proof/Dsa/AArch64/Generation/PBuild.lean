@@ -19,7 +19,6 @@ public import VerifiedGarbage.Proof.Dsa.AArch64.Generation.Memory
 public import VerifiedGarbage.Proof.RsaOaep.AArch64.Label
 public import VerifiedGarbage.Spec.Dsa
 import VerifiedGarbage.Proof.Dsa.AArch64.RandomCopy
-import VerifiedGarbage.Proof.Dsa.AArch64.Generation.PHashArgs
 import VerifiedGarbage.Proof.Bignum.Octets
 public import Aesop.BuiltinRules
 import VerifiedGarbage.Proof.Dsa.Generation.Memory

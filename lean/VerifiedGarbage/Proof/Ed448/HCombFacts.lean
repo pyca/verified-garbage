@@ -48,6 +48,13 @@ open VG.Proof.Ed448 (Rep baseAff dZ double double_rep identity_rep pointMul_rep
 open VG.Proof.X448 (negAff addPt addPt_rep basePt basePt_neg)
 open Finset
 
+/-- The affine addition is `addPt` with `Z = 1`. -/
+theorem affAdd_basePt (p : Point) (q : Fe × Fe) :
+    VG.Proof.Ed448.affAdd p q = addPt p (basePt q) := by
+  simp only [VG.Proof.Ed448.affAdd, addPt, basePt, Point.mk.injEq]
+  refine ⟨Ed448.toZ_inj.1 ?_, Ed448.toZ_inj.1 ?_, Ed448.toZ_inj.1 ?_⟩ <;>
+    simp only [toZ_add, toZ_sub, toZ_mul, toZ_zero, toZ_one] <;> ring
+
 /-! ## The order of `B` -/
 
 private def orderCheck (p : Point) : Bool := p.X == 0 && p.Y == p.Z && p.Z != 0

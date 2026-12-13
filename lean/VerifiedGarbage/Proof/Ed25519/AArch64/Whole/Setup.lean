@@ -119,13 +119,13 @@ theorem setup_ok {s : State} {E : Addr} {args : List (Reg × Value)}
     · exact (ht.regs r hn.1).trans hval
     · rw [hvals p hp, hu.mem]
 
-theorem Ctx.setup {E : Addr} {g : Reg → BitVec 64} {v : VReg → BitVec 128}
-    {m₀ : Mem} {rd wr : List Region} {s : State} (hc : Ctx E g v m₀ rd wr s)
+theorem CtxK.setup {k : Nat} {E : Addr} {g : Reg → BitVec 64} {v : VReg → BitVec 128}
+    {m₀ : Mem} {rd wr : List Region} {s : State} (hc : CtxK k E g v m₀ rd wr s)
     {args : List (Reg × Value)} (hn : (args.map Prod.fst).Nodup)
     (hv : ∀ p ∈ args, valid p.2)
     (hr : ARGS E ∈ rd)
     (hregs : ∀ p ∈ args, p.1 ∉ preserved) :
-    WP isa (.block (setup args)) s fun t => Ctx E g v m₀ rd wr t ∧
+    WP isa (.block (setup args)) s fun t => CtxK k E g v m₀ rd wr t ∧
       t.mem = s.mem ∧ ∀ p ∈ args, t.gpr p.1 = value E s.mem p.2 := by
   refine WP.mono (setup_ok hc.sp hn hv ?_) fun t ⟨ht, hvals⟩ => ?_
   · intro j hj

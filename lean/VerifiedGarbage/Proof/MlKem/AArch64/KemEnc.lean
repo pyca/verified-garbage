@@ -50,7 +50,7 @@ structure EncPtr (L : Layout) (s₀ : State) (kE eo kC co : Nat) (v : BitVec 64)
 `N`, `scratch` past `r ‖ N` and `K'` and `K̄`, the stack below the stack
 pointer, and the ciphertext. -/
 abbrev encW (P : KemLay) (L : Layout) (s₀ : State) (kC co : Nat) : List Region :=
-  [R (kA s₀) L.sc 0 840, R (kA s₀) L.sc (RB + 32) 1, R (kA s₀) L.sc PB (SV P - PB), below s₀.sp 16,
+  [R (kA s₀) L.sc 0 840, R (kA s₀) L.sc (RB + 32) 1, R (kA s₀) L.sc PB (SV P - PB), below s₀.sp 48,
     R (kA s₀) (L.slot kC) co P.ctLen]
 
 /-- Where `Â` is: entry `(i, j)` at `pos i j`, every entry within `reg`. -/
@@ -169,7 +169,7 @@ theorem far_s {s₀ : State} (hp : Pre P L s₀) {kE eo kC co : Nat} (A : EncArg
         R.sub2 h6 (by simp only [PB] at h6 ⊢; omega_using [f])⟩
 
 theorem far_below {s₀ : State} (hp : Pre P L s₀) {kE eo kC co : Nat} (A : EncArgs P L kE eo kC co)
-    {nY nU : Nat} (hnY : nY ≤ P.k) (hnU : nU ≤ P.k) : Far P L s₀ kC co nY nU (below s₀.sp 16) := by
+    {nY nU : Nat} (hnY : nY ≤ P.k) (hnU : nU ≤ P.k) : Far P L s₀ kC co nY nU (below s₀.sp 48) := by
   have hw := hp.wf
   have hu := Nat.mul_le_mul_left (32 * P.du) hnU
   exact ⟨below_R hp hp.scb (hp.fs (by lom)), below_R hp hp.scb (hp.fs (by lom)),

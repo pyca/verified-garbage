@@ -317,7 +317,7 @@ open VG.Spec.Sha3 (bytesAt)
 /-- What the proofs need of the implementations `P` of the primitives, with
 `S` bytes of stack for each call. -/
 structure PrimsOk (P : Prims) (S : Nat) : Prop where
-  s16 : 16 ≤ S
+  s48 : 48 ≤ S
   sl : S < 2 ^ 16
   ntt : CalleeOk S P.ntt (nttContract AArch64.abi S)
   rej3 : CalleeOk S P.rej3 (rejNTT3Contract AArch64.abi S)

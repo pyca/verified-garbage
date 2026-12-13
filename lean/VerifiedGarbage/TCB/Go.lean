@@ -83,11 +83,29 @@ features each artifact declares are those its code requires, every
 instruction is one the printer can print, the calls and frames take no more
 stack than the contract is for, the implementations of a function have its
 signature and a dispatcher that may choose each, …), and refuses what a
-stub cannot call (`checkStub`): tables of functions, functions of public
-address, a parameter that is not an integer, an array or a slice (a Go
+stub cannot call (`checkStub`): tables of functions (not `Artifact.fns`,
+which the code takes the addresses of itself), a parameter that is not an integer, an array or a slice (a Go
 slice, `paramOf`), a result other than a `u32`, an
-implementation chosen by vendor, `extra` features or microarchitecture, and
-what the architecture refuses (`Arch.refuse`, `Arch.refuseLine`).
+implementation chosen by vendor, `extra` features or microarchitecture, a
+stack over the budget ("The callers of the stubs"), and what the
+architecture refuses (`Arch.refuse`, `Arch.refuseLine`).
+
+## The callers of the stubs
+
+Go's linker checks the stack of every chain of `NOSPLIT` functions, but takes
+an indirect call's target to check its own stack and does not count it
+(`cmd/link/internal/ld/stackcheck.go`, `stackCheckEdges`). So the emitter
+checks it instead, on every architecture (`Arch.checkStackBudget`): a
+function's stack (`Artifact.stack`, which covers each candidate of each
+indirect call: `Rust.stackSeen`), with its stub's (`Arch.stubStack`), must be
+at most `Arch.nosplitLimit`. That counts from the stub, so the stub's caller
+must check its own stack:
+
+* the stubs are unexported (`goName`: `vg…`), in a package whose every file
+  is the emitter's (`Emit.syncGo`), so only its dispatchers call them;
+* that package has no `//go:nosplit` function (`Arch.files` refuses one);
+* each dispatcher is `//go:noinline`, so that it is never inlined into a
+  `//go:nosplit` caller in another package.
 
 ## Who sets the mode
 
@@ -322,12 +340,26 @@ structure Arch where
   /-- What `Arch.dispatchers`' `modeCheck` says the mode is, in a panic and
   in documentation, where a stub sets it (`ModeOwner.stub`). -/
   modeDoc : String := ""
-  /-- Why Go cannot call `a` on this architecture, or `none`. -/
+  /-- The stack a stub with `n` arguments on the stack adds to its function's. -/
+  stubStack : (n : Nat) → Nat
+  /-- The most stack a `NOSPLIT` chain from a stub may use. -/
+  nosplitLimit : Nat
+  /-- Why Go cannot call `a` on this architecture (beyond its stack), or `none`. -/
   refuse : EmitArtifact → Option String := fun _ => none
   /-- Why a line of a function's Go text cannot be in it, or `none`. -/
   refuseLine : String → Option String := fun _ => none
 
 variable (A : Arch)
+
+/-- The number of `a`'s arguments passed on the stack. -/
+def Arch.stackArgs (a : EmitArtifact) : Nat := (a.sig.words 64).length - A.argRegs
+
+/-- Why `a`'s stack and its stub's are over the budget ("The callers of the stubs"), or `none`. -/
+def Arch.checkStackBudget (a : EmitArtifact) : Option String :=
+  let n := A.stackArgs a
+  if a.stack + A.stubStack n ≤ A.nosplitLimit then none else
+    some s!"uses {a.stack} bytes of stack, which with its stub's {A.stubStack n} is over the \
+      {A.nosplitLimit} bytes the Go linker allows a NOSPLIT chain"
 
 /-- The variable of `deps` that says whether the CPU has the feature `f`
 (`ISA.requires`'s names; see the module docs): `deps.X86HasAVX512IFMA`, as
@@ -380,7 +412,7 @@ def Stub.hasRet (s : Stub) : Bool := s.art.sig.ret.isSome
 /-- `a` has a stub: why it has none, if not. -/
 def Arch.checkStub (a : EmitArtifact) : Except String Unit := do
   let t := a.target.name
-  unless a.tables.isEmpty && a.fns.isEmpty do
+  unless a.tables.isEmpty do
     throw s!"{t}: {a.name} takes tables of functions, which a Go stub cannot pass"
   unless a.vendor.isNone && a.extra.isEmpty && a.notWith.isEmpty do
     throw s!"{t}: {a.name} is chosen by vendor, extra features or microarchitecture, which the \
@@ -394,6 +426,8 @@ def Arch.checkStub (a : EmitArtifact) : Except String Unit := do
   for p in ps do
     unless goIdent p.name do
       throw s!"{t}: {a.name}'s parameter {p.name} is not a Go identifier the stub may use"
+  if let some why := A.checkStackBudget a then
+    throw s!"{t}: {a.name} {why}"
   if let some why := A.refuse a then
     throw s!"{t}: {a.name} {why}"
 
@@ -561,6 +595,7 @@ def Arch.useVars (pkg : String) (dispatched : List (Stub × List Stub)) : String
   "}\n"
 
 /-- The dispatcher of a function whose implementations are `ss`, in order,
+`//go:noinline` (see "The callers of the stubs"),
 and then `base`, which needs no feature, documented as the Rust emitter
 documents its dispatcher: the base's documentation, for the largest stack of
 its implementations and without CPU features. -/
@@ -596,7 +631,7 @@ def Arch.dispatcher (base : Stub) (ss : List Stub) : String :=
       String.join (ss.map fun s =>
         s!"\tif {useVar base.art s.art} \{\n\t\t{goName s.art.name}({args})\n\t\treturn\n\t}\n") ++
       s!"\t{goName b.name}({args})\n"
-  s!"\n{goDoc (autoName b) doc}" ++
+  s!"\n{goDoc (autoName b) doc}//\n//go:noinline\n" ++
   s!"func {autoName b}({base.decl}) {if ret then "uint32 " else ""}\{\n" ++ body ++ "}\n"
 
 /-! ## A package's files -/
@@ -666,6 +701,8 @@ def Arch.files (pkg : String) (as : List (Artifact A.target.toTarget)) :
     (if useVars.isEmpty then "" else s!"\nimport \"{depsImport}\"\n") ++ useVars ++
     String.join (stubs.map A.stubDecl) ++ String.join dispatchers ++
     (if A.hasOk && !dispatchers.isEmpty then "\n" ++ A.modeCheck pkg else "")
+  if (go.splitOn "go:nosplit").length > 1 then
+    throw s!"{t}: the Go code of the package {pkg} has a //go:nosplit function"
   return [(s!"{packageDir pkg}/vg_{A.goarch}.s", asm),
     (s!"{packageDir pkg}/vg_{A.goarch}.go", go)]
 

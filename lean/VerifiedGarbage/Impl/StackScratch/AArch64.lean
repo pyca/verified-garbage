@@ -37,6 +37,13 @@ on the stack, at `sp`. -/
 def withStackScratch (bytes : Nat) (r : Reg) (c : Prog isa) : Prog isa :=
   .frame (.alloc bytes) (.seq (.block [.addSp r 0]) c) (.free bytes)
 
+/-- `c`, saving `r` in a frame of 16 bytes: `sub sp, sp, #16`, `str r, [sp]`,
+`c`, `ldr r, [sp]`, `add sp, sp, #16`. The same frame as
+`.frame (.push r) c (.pop r)`, with no write-back to the stack pointer but
+`alloc` and `free`, which Go's arm64 assembler accounts for. -/
+def saving (r : Reg) (c : Prog isa) : Prog isa :=
+  .frame (.alloc 16) (.seq (.block [.strSp r 0]) (.seq c (.block [.ldrSp r 0]))) (.free 16)
+
 /-- `stp x17, x17, [x16, #16k]` for each `k < pairs`. -/
 def wipePairStores (pairs : Nat) : List Instr :=
   (List.range pairs).map fun k => .stp .x17 .x17 .x16 (16 * k)

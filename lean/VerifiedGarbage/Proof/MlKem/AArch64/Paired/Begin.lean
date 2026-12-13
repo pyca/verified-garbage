@@ -361,13 +361,13 @@ theorem loopReady_ok {w16 : Bool} {A B : Spec.Sha3.State} {oa ob : Nat} {p outA 
   have fv : Frame [⟨p+1408,8⟩] e.mem v.mem := by
     rw [mv,e19]; exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Region.contains_self _ 8)
   have fp : Frame (parsePrep p) u.mem v.mem := (fe.mono (by simp [parsePrep])).trans (fv.mono (by simp [parsePrep]))
-  have fBig : Frame (stepWrites p outA outB) u.mem v.mem := fp.sub (by
+  have fBig : Frame (stepWrites p outA outB u.sp) u.mem v.mem := fp.sub (by
     intro r hr; simp only [parsePrep,List.mem_cons,List.not_mem_nil,or_false] at hr
     rcases hr with rfl|rfl
     · exact ⟨⟨p,2048⟩,by simp [stepWrites],Offset.sub_base p (by decide)⟩
     · exact ⟨⟨p,2048⟩,by simp [stepWrites],Offset.sub_base p (by decide)⟩)
   have kuv := (kt.keep.trans ke).trans kv
-  have ctv := h.context.frame kuv.rd kuv.wr fBig
+  have ctv := h.context.frame kuv.rd kuv.wr kuv.sp fBig
   have v19 : v.gpr .x19=p := (kv.get .x19).trans e19
   have v16 : v.gpr .x16=table := by rw [tv,syv,se,h.symbol]
   have dis : ∀ {o : Nat}, o=400 ∨ o=904 → ∀ r∈parsePrep p,(Region.mk (p+BitVec.ofNat 64 o) 504).Disjoint r := by
@@ -397,7 +397,7 @@ def parseRegs : List Reg := initialRegs++[.x16,.x17]
 
 structure ParsePostW (w16 : Bool) (A B : Spec.Sha3.State) (p a b c : Addr) (s₀ s t : State) : Prop where
   keep : Keep parseRegs s t
-  frame : Frame (stepWrites p a b) s.mem t.mem
+  frame : Frame (stepWrites p a b s.sp) s.mem t.mem
   saved : Noise.Saved p s₀ t.mem
   progress : ProgressW w16 A B 3 p a b c t
   flag : (t.gpr .x6).toNat=if (accepted A 3).length=256 ∧ (accepted B 3).length=256 then 1 else 0
@@ -426,7 +426,7 @@ theorem loop_ok {w16 : Bool} {A B : Spec.Sha3.State} {p outA outB table : Addr} 
     · exact ctv.farB.sub_left (Offset.sub_base p hn)
     · exact Offset.disjoint p (by omega_using [ho]) (by omega_using [hn]) (by decide)
     · exact Offset.disjoint p (by omega_using [ho]) (by omega_using [hn]) (by decide)
-  have fBig : Frame (stepWrites p outA outB) v.mem t.mem := ft.sub (by
+  have fBig : Frame (stepWrites p outA outB v.sp) v.mem t.mem := ft.sub (by
     intro r hr; simp only [initialRegions,List.mem_cons,List.not_mem_nil,or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl
     · exact ⟨_,by simp [stepWrites],fun _ h => h⟩
@@ -434,20 +434,20 @@ theorem loop_ok {w16 : Bool} {A B : Spec.Sha3.State} {p outA outB table : Addr} 
     · exact ⟨⟨p,2048⟩,by simp [stepWrites],Offset.sub_base p (by decide)⟩
     · exact ⟨⟨p,2048⟩,by simp [stepWrites],Offset.sub_base p (by decide)⟩)
   exact ⟨ht.keep,⟨ht.keep.mono (by decide),fBig,saved.frame ft (dis (by decide) (by decide)),
-    ⟨ctv.frame ht.keep.rd ht.keep.wr fBig,(ht.keep.get .x19).trans hv.pre.ptr,pt,ht.first,ht.second,
+    ⟨ctv.frame ht.keep.rd ht.keep.wr ht.keep.sp fBig,(ht.keep.get .x19).trans hv.pre.ptr,pt,ht.first,ht.second,
       ht.savedA,ht.savedB⟩,ht.both⟩,
     ft.readW (r := ⟨p+BitVec.ofNat 64 1664,8⟩) (Region.contains_self _ _) (dis (by decide) (by decide)) (by decide)⟩
 
 /-- What the restored link register leaves. -/
 theorem ParsePostW.link {w16 : Bool} {A B : Spec.Sha3.State} {p a b c : Addr} {s₀ s v w : State}
-    (h : Frame (stepWrites p a b) s.mem v.mem ∧ Noise.Saved p s₀ v.mem ∧ ProgressW w16 A B 3 p a b c v ∧
+    (h : Frame (stepWrites p a b s.sp) s.mem v.mem ∧ Noise.Saved p s₀ v.mem ∧ ProgressW w16 A B 3 p a b c v ∧
       (v.gpr .x6).toNat=if (accepted A 3).length=256 ∧ (accepted B 3).length=256 then 1 else 0)
     (kw : Keep [.x30] v w) (mw : w.mem=v.mem) :
-    Frame (stepWrites p a b) s.mem w.mem ∧ Noise.Saved p s₀ w.mem ∧ ProgressW w16 A B 3 p a b c w ∧
+    Frame (stepWrites p a b s.sp) s.mem w.mem ∧ Noise.Saved p s₀ w.mem ∧ ProgressW w16 A B 3 p a b c w ∧
       (w.gpr .x6).toNat=if (accepted A 3).length=256 ∧ (accepted B 3).length=256 then 1 else 0 := by
   obtain ⟨f,sv,pr,fl⟩ := h
   refine ⟨by rw [mw]; exact f,by rw [mw]; exact sv,
-    ⟨pr.context.frame kw.rd kw.wr (by rw [mw]; exact Frame.refl _ _),(kw.get .x19).trans pr.ptr,?_,?_,?_,?_,?_⟩,
+    ⟨pr.context.frame kw.rd kw.wr kw.sp (by rw [mw]; exact Frame.refl _ _),(kw.get .x19).trans pr.ptr,?_,?_,?_,?_,?_⟩,
     by rw [kw.get .x6]; exact fl⟩ <;> rw [mw]
   exacts [pr.pair,pr.left,pr.right,pr.saveLeft,pr.saveRight]
 
@@ -458,7 +458,7 @@ theorem parse_ok {w16 : Bool} {A B : Spec.Sha3.State} {oa ob : Nat} {p outA outB
     WP isa (Paired.rejectBoth oa ob w16) u (ParsePostW w16 A B p outA outB table s₀ u) := by
   refine WP.seq (WP.mono_syms (rejectStart_ok hoa hob) fun t ⟨kt,t20,t21,t23,t1,t22⟩ sy => ?_)
   refine WP.mono (linked_ok (rs := initialRegs++[.x16]) (P := fun v =>
-      Frame (stepWrites p outA outB) u.mem v.mem ∧ Noise.Saved p s₀ v.mem ∧
+      Frame (stepWrites p outA outB u.sp) u.mem v.mem ∧ Noise.Saved p s₀ v.mem ∧
       ProgressW w16 A B 3 p outA outB table v ∧
       (v.gpr .x6).toNat=if (accepted A 3).length=256 ∧ (accepted B 3).length=256 then 1 else 0)
     ((kt.get .x19).trans h.ptr) (by rw [kt.wr]; exact h.slot) (by decide) (by decide)
@@ -466,7 +466,7 @@ theorem parse_ok {w16 : Bool} {A B : Spec.Sha3.State} {oa ob : Nat} {p outA outB
     fun e ke me se => ?_) fun v ⟨kv,f,sv,pr,fl⟩ => ⟨(kt.keep.trans kv).mono (by decide),f,sv,pr,fl⟩
   refine WP.seq (WP.mono (loopReady_ok (w16 := w16) h kt t20 t21 t23 t1 t22 ke me (se.trans sy))
     fun v ⟨kv,fv,fp,ctv,hv⟩ => ?_)
-  have fpBig : Frame (stepWrites p outA outB) u.mem v.mem := fp.sub (by
+  have fpBig : Frame (stepWrites p outA outB u.sp) u.mem v.mem := fp.sub (by
     intro r hr; simp only [parsePrep,List.mem_cons,List.not_mem_nil,or_false] at hr
     rcases hr with rfl|rfl
     · exact ⟨⟨p,2048⟩,by simp [stepWrites],Offset.sub_base p (by decide)⟩
@@ -484,9 +484,10 @@ theorem parse_ok {w16 : Bool} {A B : Spec.Sha3.State} {oa ob : Nat} {p outA outB
   have slot := fv.readW (r := ⟨p+BitVec.ofNat 64 1664,8⟩) (a := p+BitVec.ofNat 64 1664) (w := 64) (Region.contains_self _ _) (by
       intro r hr; rw [List.mem_singleton.mp hr]
       exact Offset.disjoint p (by decide) (by decide) (by decide)) (by decide)
+  have vsp : v.sp = u.sp := kv.sp.trans (ke.sp.trans kt.sp)
   refine WP.mono (loop_ok ctv hv pv svv) fun t ⟨kt,ht,hs⟩ => ?_
   exact ⟨(kv.trans kt).mono (by decide),
-    hs.trans slot,fpBig.trans ht.frame,ht.saved,ht.progress,ht.flag⟩
+    hs.trans slot,fpBig.trans (by rw [← vsp]; exact ht.frame),ht.saved,ht.progress,ht.flag⟩
 
 def beginCode (sha3 : Bool) (sb ss a b k oa ob : Nat) (w16 : Bool := false) : Prog isa :=
  .seq (.block (Impl.MlKem.AArch64.Paired.init sb ss a b k))
@@ -497,7 +498,7 @@ def beginRegs : List Reg := startRegs++parseRegs
 
 structure BeginPostW (w16 : Bool) (A B : Spec.Sha3.State) (p a b c : Addr) (s t : State) : Prop where
  keep : Keep beginRegs s t
- frame : Frame (stepWrites p a b) s.mem t.mem
+ frame : Frame (stepWrites p a b s.sp) s.mem t.mem
  saved : Noise.Saved p s t.mem
  progress : ProgressW w16 A B 3 p a b c t
  flag : (t.gpr .x6).toNat=if (accepted A 3).length=256 ∧ (accepted B 3).length=256 then 1 else 0
@@ -512,14 +513,14 @@ theorem begin_ok {w16 : Bool} {s : State} {p seed outA outB table : Addr} {sb ss
     (ctx : Context p outA outB table s) (ht : s.syms "VG_MLKEM_REJ_SHUFFLE"=table) :
     WP isa (beginCode sha3 sb ss a b k oa ob w16) s
       (BeginPostW w16 (seedState s.mem seed a k) (seedState s.mem seed b k) p outA outB table s) := by
-  have combined := WP.mono_syms (start_ok (sha3 := sha3) (a := a) (b := b) (k := k) hss hsb h8 hp hseed hin ctx.scratch hsep)
+  have combined := WP.mono_syms (start_ok (sha3 := sha3) (a := a) (b := b) (k := k) hss hsb h8 hp hseed hin ctx.scratch hsep ctx.sp32 ctx.stkP)
     (R := fun u => WP isa (Paired.rejectBoth oa ob w16) u
       (BeginPostW w16 (seedState s.mem seed a k) (seedState s.mem seed b k) p outA outB table s))
     fun u ⟨ku,fu,svu,u19,_,pu,buA,buB⟩ sy => WP.mono (parse_ok hoa hob
-      ⟨ctx.frame ku.rd ku.wr (fu.mono (by simp [stepWrites])),u19,by rw [ku.get .x27]; exact houtA,
+      ⟨ctx.frame ku.rd ku.wr ku.sp (fu.mono (by simp [stepWrites])),u19,by rw [ku.get .x27]; exact houtA,
         by rw [ku.get .x27]; exact houtB,by rw [sy]; exact ht,fun i hi => buA.byte hi,fun i hi => buB.byte hi⟩ pu svu)
       fun t h => ⟨(ku.trans h.keep).mono (by simp [beginRegs]),
-        (fu.mono (by simp [stepWrites])).trans h.frame,h.saved,h.progress,h.flag⟩
+        (fu.mono (by simp [stepWrites])).trans (by rw [← ku.sp]; exact h.frame),h.saved,h.progress,h.flag⟩
   exact WP.seq (WP.mono (WP.seq_iff.mp combined) fun u hu => WP.seq hu)
 
 end VG.Proof.MlKem.AArch64.Paired

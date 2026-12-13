@@ -127,7 +127,7 @@ theorem resume_call_ok (v : Proof.Sha3.AArch64.Permutation) {P : Sp} {σ s : Sta
     (by rw [← at_zero (P := P)]; exact disj_scr (.inl (by omega_using [])) (by omega_using []) (by omega_using []))
     (by rw [← at_zero (P := P)]; exact disj_scr (.inl (by omega_using [])) (by omega_using []) (by omega_using []))
     (disj_scr (.inr (by omega_using [])) (by omega_using []) (by omega_using []))
-    (by rw [he.sp]; exact hp.sp16) (by rw [stk,he.sp]; exact hp.stk_scr.sub_right (sub_scr0 (by omega_using [])))
+    (by rw [he.sp]; exact hp.sp48) (by rw [stk,he.sp]; exact hp.stk_scr.sub_right (sub_scr0 (by omega_using [])))
     (by rw [stk,he.sp]; exact stk_scr' hp (by omega_using [])) (by rw [stk,he.sp]; exact stk_scr' hp (by omega_using []))
     (cov_rd cw) cw fun u hk hout _ _ => ?_
   refine ⟨he.call hp hk ?_,hs.keep hk.frame ?_,stored_frame hc hk.frame ?_,hout.trans hn⟩

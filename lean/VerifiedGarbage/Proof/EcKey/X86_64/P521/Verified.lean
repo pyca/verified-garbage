@@ -370,7 +370,7 @@ theorem pk_x86 (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstrass.PrimeOrd
 theorem pk_ct : ConstantTime isa pkX86_64S.pre pkX86_64S.pub publicKeyP521 := by
   obtain ⟨_, hc⟩ : ∃ h, ((taintSym ["VG_P521_HCOMB6"]).check
       (Taint.ofRegs [.rdi, .rsi, .rdx, .rsp]) publicKeyP521 h).isSome = true := by
-    taint_decide_sum [Proof.P521.X86_64.combH1Sum, Proof.P521.X86_64.combH0Sum, Proof.P521.X86_64.invPSumS]
+    taint_decide_sum [Proof.P521.X86_64.combHLSum, Proof.P521.X86_64.invPSumS]
   refine VG.Taint.constantTime (A := taintSym ["VG_P521_HCOMB6"]) (Taint.ofRegs [.rdi, .rsi, .rdx, .rsp]) ?_ hc
   exact fun _ _ _ _ ⟨h0, h1, h2, h3, hsy⟩ => ⟨Taint.agree_ofRegs fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr

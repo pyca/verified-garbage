@@ -267,18 +267,19 @@ variable {sha3 : Bool}
 open VG VG.AArch64 VG.Impl.MlKem.AArch64
 open VG.Proof.Sha3.AArch64.Neon
 
-def writes (L : KemLay) (kg : Bool) (B : Addr) (n : Nat) : List Region :=
+def writes (L : KemLay) (kg : Bool) (B : Addr) (n : Nat) (sp : Addr) : List Region :=
  pairWrites (B+BitVec.ofNat 64 (scratchOff kg))
    (B+BitVec.ofNat 64 (outOff L kg n)) (B+BitVec.ofNat 64 (outOff L kg (n+1)))
-   (B+BitVec.ofNat 64 (nttOff kg))
+   (B+BitVec.ofNat 64 (nttOff kg)) sp
 
 theorem writes_apart {L : KemLay} (wf : L.Wf) (room : Room L) (kg : Bool) (B : Addr)
     {n off len : Nat} (hn : n+1<2*L.k) (hfit : off+len≤L.scl)
     (hss : off+len≤scratchOff kg ∨ scratchOff kg+2048≤off)
     (hns : off+len≤nttOff kg ∨ nttOff kg+1024≤off)
     (hf : off+len≤outOff L kg n ∨ outOff L kg n+1024≤off)
-    (hg : off+len≤outOff L kg (n+1) ∨ outOff L kg (n+1)+1024≤off) :
-    ∀r∈writes L kg B n, (Region.mk (B+BitVec.ofNat 64 off) len).Disjoint r := by
+    (hg : off+len≤outOff L kg (n+1) ∨ outOff L kg (n+1)+1024≤off) {sp : Addr}
+    (hk : (Region.mk (B+BitVec.ofNat 64 off) len).Disjoint ⟨sp - 32, 32⟩) :
+    ∀r∈writes L kg B n sp, (Region.mk (B+BitVec.ofNat 64 off) len).Disjoint r := by
   obtain lim := layout_limits wf kg
   obtain f0 := outOff_fits wf room kg (by omega_using [hn] : n<2*L.k)
   obtain f1 := outOff_fits wf room kg hn
@@ -286,7 +287,7 @@ theorem writes_apart {L : KemLay} (wf : L.Wf) (room : Room L) (kg : Bool) (B : A
     Offset.disjoint B h (by omega_using [hfit, lim] : off+len≤2^64) (by omega_using [lim, fit] : o+k≤2^64)
   intro r hr
   simp only [writes,pairWrites,List.mem_cons,List.not_mem_nil,or_false] at hr
-  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
   · change (Region.mk (B+BitVec.ofNat 64 off) len).Disjoint
       ⟨B+BitVec.ofNat 64 (scratchOff kg)+BitVec.ofNat 64 1800,48⟩
     rw [BitVec.add_assoc,← BitVec.ofNat_add]
@@ -307,16 +308,18 @@ theorem writes_apart {L : KemLay} (wf : L.Wf) (room : Room L) (kg : Bool) (B : A
   · exact sep hf f0
   · exact sep hg f1
   · exact sep hns lim.2.2.1
+  · exact hk
 
 theorem writes_old_far {L : KemLay} (wf : L.Wf) (room : Room L) (kg : Bool) (B : Addr)
-    {n j : Nat} (hn : n+1<2*L.k) (hj : j<n) :
-    ∀r∈writes L kg B n, (polyRegion (B+BitVec.ofNat 64 (outOff L kg j))).Disjoint r := by
+    {n j : Nat} (hn : n+1<2*L.k) (hj : j<n) {sp : Addr}
+    (hk : (polyRegion (B+BitVec.ofNat 64 (outOff L kg j))).Disjoint ⟨sp - 32, 32⟩) :
+    ∀r∈writes L kg B n sp, (polyRegion (B+BitVec.ofNat 64 (outOff L kg j))).Disjoint r := by
   obtain lim := layout_limits wf kg
   obtain lo := outOff_low wf room kg j
   change nttOff kg+1024≤_ at lo
   obtain f := outOff_fits wf room kg (by omega_using [hn, hj] : j<2*L.k)
   exact writes_apart wf room kg B hn f (Or.inr (by omega_using [lim, lo])) (Or.inr lo)
-    (Or.inl (outOff_order wf room kg hj)) (Or.inl (outOff_order wf room kg (by omega_using [hj])))
+    (Or.inl (outOff_order wf room kg hj)) (Or.inl (outOff_order wf room kg (by omega_using [hj]))) hk
 
 end VG.Proof.MlKem.AArch64.Noise
 
@@ -438,7 +441,7 @@ open VG.Spec.Sha3 (bytesAt)
 
 theorem readonly_pair_tail_ok {initial s : State} {p a f g w : Addr} {off0 off1 ns n : Nat}
     (tr0 tr1 : Bool) (hn : n+1<256) (h0 : off0<65536) (h1 : off1<65536)
-    (hk : Partial (pairWrites p f g w) initial s) (sv : Saved p initial s.mem)
+    (hk : Partial (pairWrites p f g w initial.sp) initial s) (sv : Saved p initial s.mem)
     (hp : s.gpr .x19=p) (ha : s.gpr .x20=p+400) (hb : s.gpr .x21=p+528)
     (hf : s.gpr .x27+BitVec.ofNat 64 off0=f)
     (hg : s.gpr .x27+BitVec.ofNat 64 off1=g)
@@ -446,10 +449,10 @@ theorem readonly_pair_tail_ok {initial s : State} {p a f g w : Addr} {off0 off1 
     (hpair : PairAt s.mem p (seedState initial.mem a n) (seedState initial.mem a (n+1)))
     (ht0 : Ntt16.FwdReady s f w)
     (ht1 : Ntt16.FwdReady s g w)
-    (hfar : ∀r∈pairWrites p f g w,(Ntt16.fwdRegion s).Disjoint r) :
+    (hfar : ∀r∈pairWrites p f g w initial.sp,(Ntt16.fwdRegion s).Disjoint r) :
     WP isa (seqs [Impl.MlKem.AArch64.Noise.squeezePair sha3,outCodeWith Ntt16.Readonly.nttAtWithW off0 ns 400 tr0,outCodeWith Ntt16.Readonly.nttAtWithW off1 ns 528 tr1,
       .block (Paired.saved.zipIdx.reverse.map fun (r,i) => .ldr .x r .x19 (1800+8*i))]) s fun t =>
-      Kept (pairWrites p f g w) initial t ∧
+      Kept (pairWrites p f g w initial.sp) initial t ∧
       PolyIsW (cw true) t.mem f (sampled initial.mem a n tr0) ∧
       PolyIsW (cw true) t.mem g (sampled initial.mem a (n+1) tr1) := by
   simp only [seqs]
@@ -459,16 +462,19 @@ theorem readonly_pair_tail_ok {initial s : State} {p a f g w : Addr} {off0 off1 
     (Offset.disjoint p (by decide) (by decide) (by decide))
     (Offset.base_disjoint p (by decide) (by decide))
     (Offset.base_disjoint p (by decide) (by decide))
-    (Offset.base_disjoint p (by decide) (by decide)) hs.call) fun u ⟨ku,_,ra,rb,fu,vu⟩ su => ?_)
-  have pu : Partial (pairWrites p f g w) initial u := hk.trans
-    ⟨fun r hr hn => ku.gpr r (by revert r hr hn; decide),ku.rd,ku.wr,ku.sp,vu,fu.mono (by simp [pairWrites])⟩
+    (Offset.base_disjoint p (by decide) (by decide)) hs.call hs.sp32 hs.stkP hs.stkC)
+    fun u ⟨ku,_,ra,rb,fu,vu⟩ su => ?_)
   obtain svu : Saved p initial u.mem := sv.frame fu (by
     intro r hr; simp only [List.mem_cons,List.not_mem_nil,or_false] at hr
-    rcases hr with rfl | rfl | rfl | rfl
+    rcases hr with rfl | rfl | rfl | rfl | rfl
     · exact Offset.disjoint_base p (by decide) (by decide)
     · exact Offset.disjoint p (by decide) (by decide) (by decide)
     · exact Offset.disjoint p (by decide) (by decide) (by decide)
-    · exact Offset.disjoint p (by decide) (by decide) (by decide))
+    · exact Offset.disjoint p (by decide) (by decide) (by decide)
+    · exact hs.stkS)
+  rw [hk.sp] at fu
+  have pu : Partial (pairWrites p f g w initial.sp) initial u := hk.trans
+    ⟨fun r hr hn => ku.gpr r (by revert r hr hn; decide),ku.rd,ku.wr,ku.sp,vu,fu.mono (by simp [pairWrites])⟩
   obtain tab0 := ht0.frame su ku.rd ku.wr fu (by
     intro r hr; exact hfar r (by simp only [pairWrites,List.mem_cons,List.not_mem_nil,or_false] at hr ⊢; grind))
   obtain tab1 := ht1.frame su ku.rd ku.wr fu (by
@@ -481,7 +487,7 @@ theorem readonly_pair_tail_ok {initial s : State} {p a f g w : Addr} {off0 off1 
     hs.bufA (by rw [ku.rd,ku.wr]; exact hs.cbdA)
     (by rw [ku.wr]; exact hs.nttA) tab0) fun v ⟨kv,pv⟩ vuSym => ?_)
   obtain pvv : PolyIsW (cw true) v.mem f (sampled initial.mem a n tr0) := by simpa only [r0,sampled] using pv
-  obtain pkeep : Partial (pairWrites p f g w) initial v := pu.trans ((Partial.of_kept kv).mono (by simp [pairWrites]))
+  obtain pkeep : Partial (pairWrites p f g w initial.sp) initial v := pu.trans ((Partial.of_kept kv).mono (by simp [pairWrites]))
   obtain svv : Saved p initial v.mem := svu.frame kv.frame (by
     intro r hr; apply hs.savedFar r
     simp only [List.mem_cons,List.not_mem_nil,or_false] at hr ⊢
@@ -546,9 +552,9 @@ theorem readonly_noisePair_ok {s : State} {L : KemLay} (kg : Bool) {n : Nat} {p 
     (hs : TailSetup s p f g w)
     (ht0 : Ntt16.FwdReady s f w)
     (ht1 : Ntt16.FwdReady s g w)
-    (hfar : ∀r∈pairWrites p f g w,(Ntt16.fwdRegion s).Disjoint r) :
+    (hfar : ∀r∈pairWrites p f g w s.sp,(Ntt16.fwdRegion s).Disjoint r) :
     WP isa (Impl.MlKem.AArch64.Noise.noisePairWith sha3 Ntt16.Readonly.nttAtWithW L kg n) s fun t =>
-      Kept (pairWrites p f g w) s t ∧
+      Kept (pairWrites p f g w s.sp) s t ∧
       PolyIsW (cw true) t.mem f (sampled s.mem a n (transformed L kg n)) ∧
       PolyIsW (cw true) t.mem g (sampled s.mem a (n+1) (transformed L kg (n+1))) := by
   change WP isa (.seq (.block (Impl.MlKem.AArch64.Noise.noiseInit L kg n))
@@ -559,7 +565,7 @@ theorem readonly_noisePair_ok {s : State} {L : KemLay} (kg : Bool) {n : Nat} {p 
   refine WP.seq (WP.mono_syms (init_ok (by cases kg <;> decide) hn
     (by cases kg <;> decide) (by cases kg <;> decide) hp ha hin hwr hsv has hap
     (Offset.disjoint_base p (by decide) (by decide))) fun u ⟨ku,fu,sv,h19,h20,h21,pair⟩ us => ?_)
-  obtain pu : Partial (pairWrites p f g w) s u :=
+  obtain pu : Partial (pairWrites p f g w s.sp) s u :=
     ⟨fun r hr hn => ku.gpr r (by revert r hr hn; decide),ku.rd,ku.wr,ku.sp,ku.vcs,
       fu.mono (by simp [pairWrites])⟩
   obtain t0 := ht0.frame us ku.rd ku.wr fu (by
@@ -570,7 +576,7 @@ theorem readonly_noisePair_ok {s : State} {L : KemLay} (kg : Bool) {n : Nat} {p 
     pu sv h19 h20 h21
     (by rw [ku.gpr .x27 (by decide)]; exact hf)
     (by rw [ku.gpr .x27 (by decide)]; exact hg)
-    (hs.regions ku.rd ku.wr) pair t0 t1 (by simpa only [Ntt16.fwdRegion, us] using hfar)
+    (hs.regions ku.rd ku.wr ku.sp) pair t0 t1 (by simpa only [Ntt16.fwdRegion, us] using hfar)
 
 end VG.Proof.MlKem.AArch64.Noise
 end
@@ -593,13 +599,15 @@ theorem readonly_noisePair_layout {s : State} {L : KemLay} (wf : L.Wf) (room : R
       (B+BitVec.ofNat 64 (outOff L kg n)) (B+BitVec.ofNat 64 (nttOff kg)))
     (ht1 : Ntt16.FwdReady s
       (B+BitVec.ofNat 64 (outOff L kg (n+1))) (B+BitVec.ofNat 64 (nttOff kg)))
+    (hsp : 32 ≤ s.sp.toNat)
+    (hk : (Region.mk (B+BitVec.ofNat 64 (scratchOff kg)) 2048).Disjoint ⟨s.sp - 32, 32⟩)
     (hfar : ∀r∈pairWrites (B+BitVec.ofNat 64 (scratchOff kg))
       (B+BitVec.ofNat 64 (outOff L kg n)) (B+BitVec.ofNat 64 (outOff L kg (n+1)))
-      (B+BitVec.ofNat 64 (nttOff kg)), (Ntt16.fwdRegion s).Disjoint r) :
+      (B+BitVec.ofNat 64 (nttOff kg)) s.sp, (Ntt16.fwdRegion s).Disjoint r) :
     WP isa (Impl.MlKem.AArch64.Noise.noisePairWith sha3 Ntt16.Readonly.nttAtWithW L kg n) s fun t =>
       Kept (pairWrites (B+BitVec.ofNat 64 (scratchOff kg))
         (B+BitVec.ofNat 64 (outOff L kg n)) (B+BitVec.ofNat 64 (outOff L kg (n+1)))
-        (B+BitVec.ofNat 64 (nttOff kg))) s t ∧
+        (B+BitVec.ofNat 64 (nttOff kg)) s.sp) s t ∧
       PolyIsW (cw true) t.mem (B+BitVec.ofNat 64 (outOff L kg n))
         (sampled s.mem (B+BitVec.ofNat 64 (seedOff kg)) n (transformed L kg n)) ∧
       PolyIsW (cw true) t.mem (B+BitVec.ofNat 64 (outOff L kg (n+1)))
@@ -675,6 +683,12 @@ theorem readonly_noisePair_layout {s : State} {L : KemLay} (wf : L.Wf) (room : R
       · exact sep (Or.inl (by omega_using [lim, low0])) (by omega_using [lim]) fit0
       · exact sep (Or.inl (by omega_using [lim, low1])) (by omega_using [lim]) fit1
       · exact sep (Or.inl (by omega_using [lim])) (by omega_using [lim]) lim.2.2.1
+    · exact hsp
+    · exact hk.sub_left (Region.sub_prefix (by decide : 400 ≤ 2048))
+    · change (Region.mk (B+BitVec.ofNat 64 (scratchOff kg)+BitVec.ofNat 64 1536) 136).Disjoint _
+      exact hk.sub_left (Offset.sub_base _ (d := 1536) (n := 136) (k := 2048) (by decide))
+    · change (Region.mk (B+BitVec.ofNat 64 (scratchOff kg)+BitVec.ofNat 64 1800) 48).Disjoint _
+      exact hk.sub_left (Offset.sub_base _ (d := 1800) (n := 48) (k := 2048) (by decide))
 
 end VG.Proof.MlKem.AArch64.Noise
 
@@ -889,11 +903,12 @@ theorem writes_apartK {B : Addr} {n : Nat} {r : Region}
     (hs : r.Disjoint ⟨B + BitVec.ofNat 64 (Noise.scratchOff true), 2048⟩)
     (hn : r.Disjoint ⟨B + BitVec.ofNat 64 (Noise.nttOff true), 1024⟩)
     (ho : r.Disjoint ⟨B + BitVec.ofNat 64 (Noise.outOff P true n), 1024⟩)
-    (ho' : r.Disjoint ⟨B + BitVec.ofNat 64 (Noise.outOff P true (n + 1)), 1024⟩) :
-    ∀ q ∈ Noise.writes P true B n, r.Disjoint q := by
+    (ho' : r.Disjoint ⟨B + BitVec.ofNat 64 (Noise.outOff P true (n + 1)), 1024⟩) {sp : Addr}
+    (hk : r.Disjoint ⟨sp - 32, 32⟩) :
+    ∀ q ∈ Noise.writes P true B n sp, r.Disjoint q := by
   intro q hq
   simp only [Noise.writes, Noise.pairWrites, List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
   · exact hs.sub_right (Offset.sub_base _ (d := 1800) (n := 48) (k := 2048) (by decide))
   · exact hs.sub_right (Region.sub_prefix (by decide : 400 ≤ 2048))
   · exact hs.sub_right (Offset.sub_base _ (d := 400) (n := 128) (k := 2048) (by decide))
@@ -902,6 +917,7 @@ theorem writes_apartK {B : Addr} {n : Nat} {r : Region}
   · exact ho
   · exact ho'
   · exact hn
+  · exact hk
 
 /-- A noise pair (`Noise.noisePairWith`) for outputs `n` and `n + 1` keeps `NK`. -/
 theorem pairK_step {s₀ s t : State} (hp : Pre P s₀) (hr : Noise.Room P) {n : Nat} (hn : n + 1 < 2 * P.k)
@@ -926,35 +942,43 @@ theorem pairK_step {s₀ s t : State} (hp : Pre P s₀) (hr : Noise.Room P) {n :
   -- Every region apart from the pair's working space, `NS` and both outputs misses its writes.
   have away {r : Region} (h1 : r.Disjoint (R (kA s₀) 3 KG.SS 2048)) (h2 : r.Disjoint (R (kA s₀) 3 KG.NS 1024))
       (h3 : r.Disjoint (R (kA s₀) 3 (Noise.outOff P true n) 1024))
-      (h4 : r.Disjoint (R (kA s₀) 3 (Noise.outOff P true (n + 1)) 1024)) :
-      ∀ q ∈ Noise.writes P true (kA s₀ 3) n, r.Disjoint q :=
-    writes_apartK (P := P) h1 h2 h3 h4
-  obtain ffar : ∀ q ∈ Noise.writes P true (kA s₀ 3) n, (Ntt16.fwdRegion t).Disjoint q :=
+      (h4 : r.Disjoint (R (kA s₀) 3 (Noise.outOff P true (n + 1)) 1024)) (h5 : r.Disjoint ⟨t.sp - 32, 32⟩) :
+      ∀ q ∈ Noise.writes P true (kA s₀ 3) n t.sp, r.Disjoint q :=
+    writes_apartK (P := P) h1 h2 h3 h4 h5
+  have stk {b o l : Nat} (hb : b < 4) (f : o + l ≤ kL P b) : (R (kA s₀) b o l).Disjoint ⟨t.sp - 32, 32⟩ := by
+    rw [kb.sp]; exact (below_R hp hb f).sub_right (stk_sub s₀)
+  have tstk : Region.Sub ⟨t.sp - 32, 32⟩ (below t.sp 48) := below_sub (sp := t.sp) (a := 32) (b := 48) (by decide) (by decide)
+  obtain ffar : ∀ q ∈ Noise.writes P true (kA s₀ 3) n t.sp, (Ntt16.fwdRegion t).Disjoint q :=
     away (H.tt.forward.apart (cov_w hp kb (b := 3) (by decide) fS)) (H.tt.forward.apart (cov_w hp kb (b := 3) (by decide) fN))
       (H.tt.forward.apart (cov_w hp kb (b := 3) (by decide) fO)) (H.tt.forward.apart (cov_w hp kb (b := 3) (by decide) fO'))
-  obtain ifar : ∀ q ∈ Noise.writes P true (kA s₀ 3) n, (Ntt16.invRegion t).Disjoint q :=
+      (H.tt.forwardStack.sub_right tstk)
+  obtain ifar : ∀ q ∈ Noise.writes P true (kA s₀ 3) n t.sp, (Ntt16.invRegion t).Disjoint q :=
     away (H.tt.inverse.apart (cov_w hp kb (b := 3) (by decide) fS)) (H.tt.inverse.apart (cov_w hp kb (b := 3) (by decide) fN))
       (H.tt.inverse.apart (cov_w hp kb (b := 3) (by decide) fO)) (H.tt.inverse.apart (cov_w hp kb (b := 3) (by decide) fO'))
+      (H.tt.inverseStack.sub_right tstk)
   have sc (o l : Nat) (hf : o + l ≤ kL P 3) (hs : o + l ≤ KG.SS) :
-      ∀ q ∈ Noise.writes P true (kA s₀ 3) n, (R (kA s₀) 3 o l).Disjoint q :=
+      ∀ q ∈ Noise.writes P true (kA s₀ 3) n t.sp, (R (kA s₀) 3 o l).Disjoint q :=
     away (sdisjK hp hf fS (.inl hs)) (sdisjK hp hf fN (.inl (by omega_using [hs, lim])))
       (sdisjK hp hf fO (.inl (by omega_using [hs, lim, oN]))) (sdisjK hp hf fO' (.inl (by omega_using [hs, lim, oN'])))
+      (stk (by decide) hf)
   have hi (o l : Nat) (hf : o + l ≤ kL P 3) (h1 : KG.NS + 1024 ≤ o)
       (h2 : o + l ≤ Noise.outOff P true n ∨ Noise.outOff P true n + 1024 ≤ o)
       (h3 : o + l ≤ Noise.outOff P true (n + 1) ∨ Noise.outOff P true (n + 1) + 1024 ≤ o) :
-      ∀ q ∈ Noise.writes P true (kA s₀ 3) n, (R (kA s₀) 3 o l).Disjoint q :=
+      ∀ q ∈ Noise.writes P true (kA s₀ 3) n t.sp, (R (kA s₀) 3 o l).Disjoint q :=
     away (sdisjK hp hf fS (.inr (by omega_using [h1, lim]))) (sdisjK hp hf fN (.inr h1))
-      (sdisjK hp hf fO h2) (sdisjK hp hf fO' h3)
+      (sdisjK hp hf fO h2) (sdisjK hp hf fO' h3) (stk (by decide) hf)
   refine WP.mono_syms (Noise.readonly_noisePair_layout (sha3 := sha3) (B := kA s₀ 3) hw hr true hn kb.x27 hc
-    (rdy n (by omega_arith)) (rdy (n + 1) hn) ffar) fun u ⟨ku, pu, qu⟩ sy => ?_
+    (rdy n (by omega_arith)) (rdy (n + 1) hn) (by rw [kb.sp]; exact Nat.le_trans (by decide) hp.sp48)
+    (stk (b := 3) (o := KG.SS) (l := 2048) (by decide) fS) ffar) fun u ⟨ku, pu, qu⟩ sy => ?_
   have sv : SV P = TP P + 2048 := rfl
   have tp : TP P = SH P + 1024 * P.k + 1024 := rfl
   have sh : SH P = AH + 1024 * (P.k * P.k) := rfl
   have hsv := hp.sv
   obtain cst : KG.SB + 32 ≤ KG.SG ∧ KG.SG + 32 ≤ KG.SS ∧ KG.NS + 1024 ≤ AH := by decide
-  obtain seed0 : ∀ q ∈ Noise.writes P true (kA s₀ 3) n, (R (kA s₀) 0 0 64).Disjoint q :=
+  obtain seed0 : ∀ q ∈ Noise.writes P true (kA s₀ 3) n t.sp, (R (kA s₀) 0 0 64).Disjoint q :=
     away (seed_disj hp (b := 3) (by decide) fS (by decide)) (seed_disj hp (b := 3) (by decide) fN (by decide))
       (seed_disj hp (b := 3) (by decide) fO (by decide)) (seed_disj hp (b := 3) (by decide) fO' (by decide))
+      (stk (by decide) (by kl))
   obtain kbu : KB P s₀ u := kb.call ku fun r hr' =>
     ⟨hi (SV P) 48 hsv (by omega_using [sv, tp, sh, cst]) (by omega_using [oB, oH, sv, tp])
         (by omega_using [oB', oH', sv, tp]) r hr', seed0 r hr'⟩
@@ -975,7 +999,9 @@ theorem pairK_step {s₀ s t : State} (hp : Pre P s₀) (hr : Noise.Room P) {n :
       (by omega_using [oB, oH, sv, tp, hN]) (by omega_using [oB', oH', sv, tp, hN])) (by decide)]
     exact H.buf N hN
   · rcases (by omega_arith : N < n ∨ N = n ∨ N = n + 1) with hN' | rfl | rfl
-    · exact polyIsW_frame_poly (w16 := true) ku.frame (Noise.writes_old_far hw hr true (kA s₀ 3) hn hN') (H.done N hN')
+    · obtain ⟨-, tS', -, -⟩ := out_far hw hr (N := N) (by omega_arith)
+      exact polyIsW_frame_poly (w16 := true) ku.frame (Noise.writes_old_far hw hr true (kA s₀ 3) hn hN'
+        (stk (b := 3) (o := Noise.outOff P true N) (l := 1024) (by decide) (by omega_using [tS', kl3]))) (H.done N hN')
     · exact samp (by omega_arith) pu
     · exact samp hn qu
 
@@ -1067,7 +1093,7 @@ theorem zero_ok {s₀ s : State} (hp : Pre P s₀) (hr : Noise.Room P) {mB mN : 
 /-- **The noise, `ŝ` into `dk` and the all-zero third state**, after `G` and the first two
 pairs of the matrix (`Kem16P.kgPre`). -/
 theorem pre_ok {s₀ s : State} (hp : Pre P s₀) (hr : Noise.Room P) (hk3 : 3 ≤ P.k) (H : FInv P s₀ 4 6 s)
-    (depth : (Impl.MlKem.AArch64.Kem16P.kgPre sha3 P).aarch64Depth ≤ 1) :
+    (depth : (Impl.MlKem.AArch64.Kem16P.kgPre sha3 P).aarch64Depth ≤ 3) :
     WP isa (Impl.MlKem.AArch64.Kem16P.kgPre sha3 P) s (IL P s₀ 4 0 0) := by
   have hw := hp.wf
   obtain body : WP isa (Impl.MlKem.AArch64.Kem16P.kgPre sha3 P) s fun v => ∃ mN,
@@ -1309,6 +1335,13 @@ theorem st_wk_far {s₀ : State} (hp : Pre P s₀) {o l : Nat} (f : o + l ≤ 84
   have hw := hp.wf
   exact far_R hp (by decide) (by simp only [kL]; lom) (fun _ => .inl f) (by decide) (fun h => absurd h (by decide))
 
+/-- The stack below `sp` the permutation uses is `Far`. -/
+theorem far_stk {s₀ : State} (hp : Pre P s₀) : Far P s₀ (below s₀.sp 48) := by
+  have hw := hp.wf
+  exact ⟨⟨below_R hp (by decide) (by kl), below_R hp (by decide) (by kl), below_R hp (by decide) (by kl),
+    below_R hp (by decide) (by kl), below_R hp (by decide) (by kl)⟩,
+    below_R hp (by decide) (by kl), below_R hp (by decide) (by kl)⟩
+
 /-- **One more block of `ek`**, absorbed and permuted. -/
 theorem block_step (v : Proof.Sha3.AArch64.Permutation) {s₀ s : State} (hp : Pre P s₀)
     {mB : Mem} {vv : BitVec 64} {b : Nat} (hb : 136 * b < P.ekLen) (H : TT P s₀ mB vv b s)
@@ -1343,18 +1376,20 @@ theorem block_step (v : Proof.Sha3.AArch64.Permutation) {s₀ s : State} (hp : P
   obtain e4 : (⟨t.gpr .x27 + BitVec.ofNat 64 KG.WK, 512⟩ : Region) = R (kA s₀) 3 KG.WK 512 := by
     simp only [R, kbt.x27]
   rw [e3, e4] at kw
-  obtain far : ∀ r ∈ [R (kA s₀) 3 0 200, R (kA s₀) 3 KG.WK 512], Far P s₀ r := by
+  obtain far : ∀ r ∈ [R (kA s₀) 3 0 200, R (kA s₀) 3 KG.WK 512, below t.sp 48], Far P s₀ r := by
     intro r hr; simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl
+    rcases hr with rfl | rfl | rfl
     · exact st_wk_far hp (by decide)
     · exact st_wk_far hp (by decide)
+    · rw [kbt.sp]; exact far_stk hp
   obtain kbw := kbt.call kw fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl
+    rcases hr with rfl | rfl | rfl
     · exact ⟨(st_far hp (b := 3) (o := SV P) (l := 48) (by decide) hp.sv (.inr hsv)),
         (st_far hp (by decide) (by kl) (.inl (by decide)))⟩
     · exact ⟨hp.args.rdisj (by decide) (by decide) (by kl) (by kl) (.inr (.inr (by lom))),
         hp.args.rdisj (by decide) (by decide) (by kl) (by kl) (.inl (by decide))⟩
+    · rw [kbt.sp]; exact kb_below hp
   refine ⟨⟨kbw, et.frame hp kbw (kw.cs .x24 (by decide) (by decide)) kw.frame far, ?_⟩, dt.of kw.vcs wy⟩
   rw [kbt.x27, show KG.ST = 0 from rfl, ptr_zero] at sw
   rw [sw, ← st]
@@ -1553,8 +1588,8 @@ theorem using_correctWith (v : Proof.Sha3.AArch64.Permutation) (hash : FixedHash
     (hG : FixedHash.HashCorrect hash v.callee.name .x27 ST WK 72 6
       [⟨.x25,0,32⟩,⟨.x27,BK,1⟩] [⟨.x27,SB,32⟩,⟨.x27,SG,32⟩])
     {s₀ : State} (hp : Pre P s₀) (hk : Stk128K P s₀) (hr : Noise.Room P) (hk3 : 3 ≤ P.k) (tables : Tables s₀)
-    (ts : TStk s₀) (depthA : (FixedHashCallers.kgAUsing hash P).aarch64Depth ≤ 1)
-    (depthP : (Impl.MlKem.AArch64.Kem16P.kgPre sha3 P).aarch64Depth ≤ 1) (hd : Proof.Sha3.AArch64.D8 v.callee.name s₀)
+    (ts : TStk s₀) (depthA : (FixedHashCallers.kgAUsing hash P).aarch64Depth ≤ 3)
+    (depthP : (Impl.MlKem.AArch64.Kem16P.kgPre sha3 P).aarch64Depth ≤ 3) (hd : Proof.Sha3.AArch64.D8 v.callee.name s₀)
     {tl : Prog isa} {Q : State → Prop}
     (htl : ∀ s, IL P s₀ (P.k * P.k) P.k (Kem16.hashedBy P (P.k * P.k / 2)) s →
       Proof.Sha3.AArch64.D8 v.callee.name s → WP isa tl s Q) :
@@ -1575,8 +1610,8 @@ theorem using_correctP (v : Proof.Sha3.AArch64.Permutation) (hash : FixedHash.Ha
     (hG : FixedHash.HashCorrect hash v.callee.name .x27 ST WK 72 6
       [⟨.x25,0,32⟩,⟨.x27,BK,1⟩] [⟨.x27,SB,32⟩,⟨.x27,SG,32⟩])
     {s₀ : State} (hp : Pre P s₀) (hk : Stk128K P s₀) (hr : Noise.Room P) (hk3 : 3 ≤ P.k) (tables : Tables s₀)
-    (ts : TStk s₀) (depthA : (FixedHashCallers.kgAUsing hash P).aarch64Depth ≤ 1)
-    (depthP : (Impl.MlKem.AArch64.Kem16P.kgPre sha3 P).aarch64Depth ≤ 1) (hd : Proof.Sha3.AArch64.D8 v.callee.name s₀) :
+    (ts : TStk s₀) (depthA : (FixedHashCallers.kgAUsing hash P).aarch64Depth ≤ 3)
+    (depthP : (Impl.MlKem.AArch64.Kem16P.kgPre sha3 P).aarch64Depth ≤ 3) (hd : Proof.Sha3.AArch64.D8 v.callee.name s₀) :
     WP isa (Impl.MlKem.AArch64.Kem16P.keyGen sha3 hash v.callee P) s₀ fun t =>
       abiPreserved s₀ t ∧ (keyGenAArch64 P).post s₀ t :=
   using_correctWith v hash hG hp hk hr hk3 tables ts depthA depthP hd fun _ h₄ d =>

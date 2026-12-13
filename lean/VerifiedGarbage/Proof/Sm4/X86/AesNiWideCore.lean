@@ -9,6 +9,8 @@ import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.X86.Sse
 import VerifiedGarbage.Proof.Framework.X86.SseDword
 import VerifiedGarbage.Proof.Framework.X86.SseRegUpd
+import VerifiedGarbage.Proof.Framework.X86.CallBody
+import VerifiedGarbage.Proof.Framework.X86.Align
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Sm4.CtrCipher
@@ -661,24 +663,27 @@ theorem cryptTail_wp {n : Nat} (hs : ScrIn s₀ B 182) (h : At s₀ B n s) (hm :
 abbrev blkAt (m : Mem) (B : BitVec 32) (l : Nat) : Spec.Sm4.Block :=
   Spec.Sm4.blockAt m (B.setWidth 64 + BitVec.ofNat 64 (624 + 16 * l))
 
-/-- `crypt` enciphers the four blocks at byte 624 of the scratch buffer,
-under the round keys in their places, and changes nothing else but the
-ring. -/
-theorem crypt_wp (hB : s.gpr Impl.Modes.X86.sb = B) (hs : ScrIn s B 182)
+/-- The block function enciphers the four blocks at byte 624 of the scratch
+buffer, under the round keys in their places, and changes nothing else but
+the ring, with `L` (the loop, or the loop after `align`) between the head and
+the tail. -/
+theorem cryptMid_wp {L : Prog isa}
+    (hL : ∀ {s : State} {Q : State → Prop}, WP isa (.loop (.block turn) .ne) s Q → WP isa L s Q)
+    (hB : s.gpr Impl.Modes.X86.sb = B) (hs : ScrIn s B 182)
     (htab : s.mem.readW (B.setWidth 64) 32 = s.syms tableName) (hk : ∀ i < 32, KeyAt s.mem B i (rk i)) :
-    WP isa crypt s fun s' => s'.gpr Impl.Modes.X86.sb = B ∧ s'.gpr .esp = s.gpr .esp ∧ s'.rd = s.rd ∧
+    WP isa (.seq (.block cryptHead) (.seq L (.block cryptTail))) s fun s' =>
+      s'.gpr Impl.Modes.X86.sb = B ∧ s'.gpr .esp = s.gpr .esp ∧ s'.rd = s.rd ∧
       s'.wr = s.wr ∧ s'.syms = s.syms ∧
       Frame [⟨B.setWidth 64 + BitVec.ofNat 64 624, 64⟩, ⟨B.setWidth 64 + BitVec.ofNat 64 32, 64⟩] s.mem s'.mem ∧
       (∀ i < 32, KeyAt s'.mem B i (rk i)) ∧
       ∀ l < 4, Spec.Aes.bytesAt s'.mem (B.setWidth 64 + BitVec.ofNat 64 (624 + 16 * l)) 16 =
         (Spec.Sm4.crypt rk (blkAt s.mem B l)).toList := by
-  show WP isa (.seq (.block cryptHead) (.seq (.loop (.block turn) .ne) (.block cryptTail))) s _
   refine WP.seq (WP.mono (cryptHead_wp hB hs htab hk) fun s₁ ⟨a₁, m₁, c₁, f₁, k₁, w₁, x₁, y₁⟩ => ?_)
   have hI : Inv s B rk (blkAt s.mem B) 8 s₁ :=
     ⟨Nat.le_refl _, a₁, m₁, c₁, f₁, k₁, bwd s.mem B 0, bwd s.mem B 1, bwd s.mem B 2, bwd s.mem B 3, fun _ => rfl,
       w₁ 0 (by decide), w₁ 1 (by decide), w₁ 2 (by decide), w₁ 3 (by decide), x₁, fun _ => y₁⟩
-  refine WP.seq (WP.mono (loop_wp hs (by decide) hI)
-    fun s₂ ⟨_, a₂, m₂, _, f₂, k₂, x0, x1, x2, x3, h32, v0, v1, v2, v3, _, _⟩ => ?_)
+  refine WP.seq (hL (WP.mono (loop_wp hs (by decide) hI)
+    fun s₂ ⟨_, a₂, m₂, _, f₂, k₂, x0, x1, x2, x3, h32, v0, v1, v2, v3, _, _⟩ => ?_))
   have hw : ∀ w < 4, WordAt s₂.mem B w (fun l => [x0 l, x1 l, x2 l, x3 l].getD w 0) := fun w hw4 => by
     rcases (show w = 0 ∨ w = 1 ∨ w = 2 ∨ w = 3 by omega_using [hw4]) with rfl | rfl | rfl | rfl
     · exact v0
@@ -714,6 +719,90 @@ theorem crypt_wp (hB : s.gpr Impl.Modes.X86.sb = B) (hs : ScrIn s B 182)
     rw [this]
     rcases (show q / 4 = 0 ∨ q / 4 = 1 ∨ q / 4 = 2 ∨ q / 4 = 3 by omega_using [hq]) with h | h | h | h <;> rw [h] <;> rfl
 
+/-- The block function's body, inlined. -/
+theorem cryptFn_wp (hB : s.gpr Impl.Modes.X86.sb = B) (hs : ScrIn s B 182)
+    (htab : s.mem.readW (B.setWidth 64) 32 = s.syms tableName) (hk : ∀ i < 32, KeyAt s.mem B i (rk i)) :
+    WP isa cryptFn s fun s' => s'.gpr Impl.Modes.X86.sb = B ∧ s'.gpr .esp = s.gpr .esp ∧ s'.rd = s.rd ∧
+      s'.wr = s.wr ∧ s'.syms = s.syms ∧
+      Frame [⟨B.setWidth 64 + BitVec.ofNat 64 624, 64⟩, ⟨B.setWidth 64 + BitVec.ofNat 64 32, 64⟩] s.mem s'.mem ∧
+      (∀ i < 32, KeyAt s'.mem B i (rk i)) ∧
+      ∀ l < 4, Spec.Aes.bytesAt s'.mem (B.setWidth 64 + BitVec.ofNat 64 (624 + 16 * l)) 16 =
+        (Spec.Sm4.crypt rk (blkAt s.mem B l)).toList :=
+  cryptMid_wp id hB hs htab hk
+
+/-- The block function as called: `cryptFn` with `align 6` before the loop. -/
+theorem cryptFnA_wp (hB : s.gpr Impl.Modes.X86.sb = B) (hs : ScrIn s B 182)
+    (htab : s.mem.readW (B.setWidth 64) 32 = s.syms tableName) (hk : ∀ i < 32, KeyAt s.mem B i (rk i)) :
+    WP isa cryptFnA s fun s' => s'.gpr Impl.Modes.X86.sb = B ∧ s'.gpr .esp = s.gpr .esp ∧ s'.rd = s.rd ∧
+      s'.wr = s.wr ∧ s'.syms = s.syms ∧
+      Frame [⟨B.setWidth 64 + BitVec.ofNat 64 624, 64⟩, ⟨B.setWidth 64 + BitVec.ofNat 64 32, 64⟩] s.mem s'.mem ∧
+      (∀ i < 32, KeyAt s'.mem B i (rk i)) ∧
+      ∀ l < 4, Spec.Aes.bytesAt s'.mem (B.setWidth 64 + BitVec.ofNat 64 (624 + 16 * l)) 16 =
+        (Spec.Sm4.crypt rk (blkAt s.mem B l)).toList :=
+  cryptMid_wp (fun h => wp_align.mpr h) hB hs htab hk
+
+
+
+/-- `crypt`, a call of the block function, enciphers the four blocks at
+byte 624 of the scratch buffer and changes nothing else but the ring and,
+where the call stores its return address, the four bytes below `esp`. -/
+theorem crypt_wp (hB : s.gpr Impl.Modes.X86.sb = B) (hs : ScrIn s B 182)
+    (htab : s.mem.readW (B.setWidth 64) 32 = s.syms tableName) (hk : ∀ i < 32, KeyAt s.mem B i (rk i))
+    (hst : Region.Disjoint (below (s.gpr .esp) 4) ⟨B.setWidth 64, 728⟩) :
+    WP isa crypt s fun s' => s'.gpr Impl.Modes.X86.sb = B ∧ s'.gpr .esp = s.gpr .esp ∧ s'.rd = s.rd ∧
+      s'.wr = s.wr ∧ s'.syms = s.syms ∧
+      Frame [⟨B.setWidth 64 + BitVec.ofNat 64 624, 64⟩, ⟨B.setWidth 64 + BitVec.ofNat 64 32, 64⟩,
+        below (s.gpr .esp) 4] s.mem s'.mem ∧
+      (∀ i < 32, KeyAt s'.mem B i (rk i)) ∧
+      ∀ l < 4, Spec.Aes.bytesAt s'.mem (B.setWidth 64 + BitVec.ofNat 64 (624 + 16 * l)) 16 =
+        (Spec.Sm4.crypt rk (blkAt s.mem B l)).toList := by
+  have hf := hs.fit
+  have hce : Frame [below (s.gpr .esp) 4] s.mem s.callEntry.mem := by
+    rw [State.callEntry_mem]
+    exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Region.contains_self _ 4)
+  have hcs : ∀ {a n : Nat}, a + n ≤ 728 →
+      ∀ r ∈ [below (s.gpr .esp) 4], Region.Disjoint ⟨B.setWidth 64 + BitVec.ofNat 64 a, n⟩ r :=
+    fun h r hr => by
+      rw [List.mem_singleton] at hr; subst hr
+      exact (hst.sub_right (Offset.sub_base _ h)).symm
+  have hkc : ∀ i < 32, KeyAt s.callEntry.mem B i (rk i) := fun i hi q hq => by
+    have := hce.bytes (R := ⟨B.setWidth 64 + BitVec.ofNat 64 (96 + 16 * i + q), 1⟩) (hcs (by omega_using [hi, hq]))
+      (show (1 : Nat) ≤ 2 ^ 64 by decide) (i := 0) (show (0 : Nat) < 1 by decide)
+    rw [BitVec.add_zero] at this
+    rw [sAt, this]
+    exact hk i hi q hq
+  have htc : s.callEntry.mem.readW (B.setWidth 64) 32 = s.callEntry.syms tableName := by
+    have e := hce.readW (r := ⟨B.setWidth 64 + BitVec.ofNat 64 0, 4⟩) (a := B.setWidth 64 + BitVec.ofNat 64 0)
+      (w := 32) (Region.contains_self _ 4) (hcs (by decide)) (by decide)
+    rw [BitVec.add_zero] at e
+    rw [e]; exact htab
+  have kb : ∀ l < 4, blkAt s.callEntry.mem B l = blkAt s.mem B l := fun l hl => by
+    simp only [blkAt, Spec.Sm4.blockAt]
+    congr 1
+    funext i
+    have hi := i.isLt
+    exact hce.bytes (R := ⟨B.setWidth 64 + BitVec.ofNat 64 (624 + 16 * l), 16⟩) (hcs (by omega_using [hl]))
+      (by show (16 : Nat) ≤ 2 ^ 64; decide) hi
+  refine WP.callBody (WP.mono (cryptFnA_wp (rk := rk) (by rw [State.callEntry_gpr _ (by decide)]; exact hB)
+    ⟨by rw [State.callEntry_wr]; exact hs.wr, hf⟩ htc hkc) fun u ⟨ub, ue, urd, uwr, usy, uf, uk, v⟩ =>
+      ⟨by rw [ue, State.callEntry_esp], ?_, ?_⟩)
+  · have e := uf.readW (r := ⟨(s.gpr .esp - 4).setWidth 64, 4⟩) (a := (s.gpr .esp - 4).setWidth 64) (w := 32)
+      (Region.contains_self _ 4) (fun r hr => by
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+        rcases hr with rfl | rfl
+        · exact hst.sub_right (Offset.sub_base _ (by decide))
+        · exact hst.sub_right (Offset.sub_base _ (by decide))) (by decide)
+    rw [e, State.callEntry_mem, Mem.readW_writeW_self32]
+  · refine ⟨ub, by simp [State.setReg], urd, uwr, usy, ?_, uk, fun l hl => ?_⟩
+    · exact (hce.mono fun r hr => by
+        rw [List.mem_singleton] at hr; subst hr
+        exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)).trans
+        (uf.mono fun r hr => by
+          simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+          rcases hr with rfl | rfl
+          · exact List.mem_cons_self
+          · exact List.mem_cons_of_mem _ List.mem_cons_self)
+    · rw [← kb l hl]; exact v l hl
 end
 
 /-! ## The round keys `prepare` leaves -/
@@ -1098,7 +1187,16 @@ section
 
 open VG.Impl.Modes.X86 (at_ argOp)
 open VG.Proof.Modes.X86 (coreRegion blkRegion blkAddr stkRegion slotA CoreSpec Layout)
-open VG.Proof.Sm4.X86.AesNi (KeyArgs keyArgs_congr)
+/-- The key's arguments, as of the core of one block, the four bytes below
+`esp`, where `crypt` calls the block function, apart from the mode's
+regions too. -/
+def KeyArgs (s : State) (rs : List Region) (k : Spec.Sm4.Schedule) : Prop :=
+  AesNi.KeyArgs s rs k ∧ ∀ r ∈ rs, Region.Disjoint (stkRegion (s.gpr .esp) 4) r
+
+theorem keyArgs_congr {s s' : State} {rs : List Region} {k : Spec.Sm4.Schedule} (h : KeyArgs s rs k)
+    (hesp : s'.gpr .esp = s.gpr .esp) (hrd : s'.rd = s.rd) (hwr : s'.wr = s.wr) (hf : Frame rs s.mem s'.mem) :
+    KeyArgs s' rs k :=
+  ⟨AesNi.keyArgs_congr h.1 hesp hrd hwr hf, by rw [hesp]; exact h.2⟩
 
 /-- The cipher of the direction `d`. -/
 def dirCipher : Dir → Spec.Sm4.Schedule → Spec.Cbc.Cipher
@@ -1107,20 +1205,21 @@ def dirCipher : Dir → Spec.Sm4.Schedule → Spec.Cbc.Cipher
 
 /-- The key `k` is ready in the scratch buffer at `B`, for the direction
 `d`: its round keys in their places, in `d`'s order, and the table's
-address in the first slot. -/
+address in the first slot; and the four bytes below `esp` apart from the
+scratch buffer. -/
 def Ready (d : Dir) (s : State) (B : BitVec 32) (k : Spec.Sm4.Schedule) : Prop :=
   (∀ i < 32, KeyAt s.mem B i (k.getD (pos d i) 0)) ∧ s.mem.readW (B.setWidth 64) 32 = s.syms tableName ∧
-    B.toNat + 728 ≤ 2 ^ 32
+    B.toNat + 728 ≤ 2 ^ 32 ∧ Region.Disjoint (stkRegion (s.gpr .esp) 4) ⟨B.setWidth 64, 728⟩
 
 theorem core_slots (d : Dir) : (core d).slots = 172 := rfl
 
 /-- The key stays ready through what a mode writes outside the core's slots
 or within its four blocks. -/
 theorem ready_frame {d : Dir} {s s' : State} {B : BitVec 32} {k : Spec.Sm4.Schedule} {rs : List Region}
-    (h : Ready d s B k) (hsy : s'.syms = s.syms) (hf : Frame rs s.mem s'.mem)
+    (h : Ready d s B k) (hesp : s'.gpr .esp = s.gpr .esp) (hsy : s'.syms = s.syms) (hf : Frame rs s.mem s'.mem)
     (hd : ∀ r ∈ rs, Region.Disjoint (coreRegion (core d) B) r ∨ Region.Sub r (blkRegion (core d) B)) :
     Ready d s' B k := by
-  obtain ⟨hk, ht, hfit⟩ := h
+  obtain ⟨hk, ht, hfit, hst⟩ := h
   have keep : ∀ {a n : Nat}, a + n ≤ 624 → ∀ r ∈ rs,
       Region.Disjoint ⟨B.setWidth 64 + BitVec.ofNat 64 a, n⟩ r := fun {a n} h₁ r hr => by
     rcases hd r hr with h | h
@@ -1128,7 +1227,7 @@ theorem ready_frame {d : Dir} {s s' : State} {B : BitVec 32} {k : Spec.Sm4.Sched
     · exact (Offset.disjoint (B.setWidth 64) (d := a) (n := n) (e := 4 * (core d).buf)
         (k := 4 * (core d).bw * (core d).G) (by show a + n ≤ 624 ∨ 624 + 64 ≤ a; omega_arith) (by omega_arith)
         (by show 4 * 156 + 4 * 4 * 4 ≤ 2 ^ 64; decide)).sub_right h
-  refine ⟨fun i hi q hq => ?_, ?_, hfit⟩
+  refine ⟨fun i hi q hq => ?_, ?_, hfit, by rw [hesp]; exact hst⟩
   · have := hf.bytes (R := ⟨B.setWidth 64 + BitVec.ofNat 64 (96 + 16 * i + q), 1⟩)
       (keep (by omega_arith)) (by show (1 : Nat) ≤ 2 ^ 64; decide) (i := 0) (show (0 : Nat) < 1 by decide)
     rw [BitVec.add_zero] at this
@@ -1147,10 +1246,12 @@ theorem prepare_ok {d : Dir} {s : State} {B : BitVec 32} {rs : List Region} {k :
       s'.gpr .esp = s.gpr .esp ∧
       Frame [coreRegion (core d) B, stkRegion (s.gpr .esp) (core d).stack] s.mem s'.mem ∧ s'.rd = s.rd ∧
       s'.wr = s.wr := by
-  obtain ⟨p, hin0, hp, hk, hsch, hfit, hdis, hd0, hkS, h0S⟩ := hk
+  obtain ⟨⟨p, hin0, hp, hk, hsch, hfit, hdis, hd0, hkS, h0S⟩, hst⟩ := hk
   have he : PEnv s B p := ⟨hs, hsch, hfit, hdis _ hR⟩
   refine WP.mono (prepare_wp d hB he hsp hin0 hp (hd0 _ hR) hkS h0S) fun s' ⟨K, t, b, e, rd, wr, sy, f⟩ => ?_
-  refine ⟨⟨fun i hi => ?_, by rw [t, sy], hs.fit⟩, b, e, f.sub fun r hr => ?_, rd, wr⟩
+  refine ⟨⟨fun i hi => ?_, by rw [t, sy], hs.fit,
+    by rw [e]; exact (hst _ hR).sub_right (Region.sub_prefix (by show 728 ≤ 4 * 182; decide))⟩,
+    b, e, f.sub fun r hr => ?_, rd, wr⟩
   · have := K (pos d i) (pos_lt d hi)
     rw [pos_pos d hi] at this
     rw [hk]
@@ -1176,12 +1277,41 @@ theorem crypt_ok {d : Dir} {s : State} {B : BitVec 32} {k : Spec.Sm4.Schedule}
       (∀ j < (core d).G, Spec.Aes.bytesAt s'.mem (blkAddr (core d) B j) (4 * (core d).bw) =
         dirCipher d k (Spec.Aes.bytesAt s.mem (blkAddr (core d) B j) (4 * (core d).bw))) ∧
       s'.rd = s.rd ∧ s'.wr = s.wr := by
-  obtain ⟨hk, ht, hfit⟩ := hr
-  refine WP.mono (crypt_wp hB hs ht hk) fun s' ⟨b, e, rd, wr, sy, f, k', v⟩ => ?_
+  obtain ⟨hk, ht, hfit, hst⟩ := hr
+  refine WP.mono (crypt_wp hB hs ht hk hst) fun s' ⟨b, e, rd, wr, sy, f, k', v⟩ => ?_
   have hblk : ∀ j, blkAddr (core d) B j = B.setWidth 64 + BitVec.ofNat 64 (624 + 16 * j) := fun j => by
     show B.setWidth 64 + BitVec.ofNat 64 (4 * 156) + BitVec.ofNat 64 (4 * 4 * j) = _
     rw [Offset.add_ofNat_add_ofNat]
-  refine ⟨b, e, ⟨k', ?_, hfit⟩, f.sub fun r hr => ?_, fun j hj => ?_, rd, wr⟩
+  refine ⟨b, e, ⟨k', ?_, hfit, by rw [e]; exact hst⟩, f.sub fun r hr => ?_, fun j hj => ?_, rd, wr⟩
+  · rw [f.readW (r := ⟨B.setWidth 64, 4⟩) (Region.contains_self _ 4) (fun r hr => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl | rfl
+      · exact Offset.base_disjoint _ (by decide) (by decide)
+      · exact Offset.base_disjoint _ (by decide) (by decide)
+      · exact (hst.sub_right (Region.sub_prefix (by decide))).symm) (by decide), sy]
+    exact ht
+  · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl | rfl
+    · exact ⟨_, List.mem_cons_self, Offset.sub_base _ (by show 624 + 64 ≤ 4 * 172; decide)⟩
+    · exact ⟨_, List.mem_cons_self, Offset.sub_base _ (by show 32 + 64 ≤ 4 * 172; decide)⟩
+    · exact ⟨_, List.mem_cons_of_mem _ List.mem_cons_self, fun _ h => h⟩
+  · rw [hblk, show 4 * (core d).bw = 16 from rfl, dirCipher_bytes]
+    exact v j hj
+
+theorem cryptInline_ok {d : Dir} {s : State} {B : BitVec 32} {k : Spec.Sm4.Schedule}
+    (hB : s.gpr Impl.Modes.X86.sb = B) (hs : ScrIn s B (coreInline d).total) (hr : Ready d s B k) :
+    WP isa (coreInline d).crypt s fun s' => s'.gpr Impl.Modes.X86.sb = B ∧ s'.gpr .esp = s.gpr .esp ∧
+      Ready d s' B k ∧
+      Frame [coreRegion (coreInline d) B, stkRegion (s.gpr .esp) (coreInline d).stack] s.mem s'.mem ∧
+      (∀ j < (coreInline d).G, Spec.Aes.bytesAt s'.mem (blkAddr (coreInline d) B j) (4 * (coreInline d).bw) =
+        dirCipher d k (Spec.Aes.bytesAt s.mem (blkAddr (coreInline d) B j) (4 * (coreInline d).bw))) ∧
+      s'.rd = s.rd ∧ s'.wr = s.wr := by
+  obtain ⟨hk, ht, hfit, hst⟩ := hr
+  refine WP.mono (cryptFn_wp hB hs ht hk) fun s' ⟨b, e, rd, wr, sy, f, k', v⟩ => ?_
+  have hblk : ∀ j, blkAddr (coreInline d) B j = B.setWidth 64 + BitVec.ofNat 64 (624 + 16 * j) := fun j => by
+    show B.setWidth 64 + BitVec.ofNat 64 (4 * 156) + BitVec.ofNat 64 (4 * 4 * j) = _
+    rw [Offset.add_ofNat_add_ofNat]
+  refine ⟨b, e, ⟨k', ?_, hfit, by rw [e]; exact hst⟩, f.sub fun r hr => ?_, fun j hj => ?_, rd, wr⟩
   · rw [f.readW (r := ⟨B.setWidth 64, 4⟩) (Region.contains_self _ 4) (fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl
@@ -1192,7 +1322,7 @@ theorem crypt_ok {d : Dir} {s : State} {B : BitVec 32} {k : Spec.Sm4.Schedule}
     rcases hr with rfl | rfl
     · exact ⟨_, List.mem_cons_self, Offset.sub_base _ (by show 624 + 64 ≤ 4 * 172; decide)⟩
     · exact ⟨_, List.mem_cons_self, Offset.sub_base _ (by show 32 + 64 ≤ 4 * 172; decide)⟩
-  · rw [hblk, show 4 * (core d).bw = 16 from rfl, dirCipher_bytes]
+  · rw [hblk, show 4 * (coreInline d).bw = 16 from rfl, dirCipher_bytes]
     exact v j hj
 
 /-- SM4's core by the AES S-box for four blocks, in the direction `d`,
@@ -1206,9 +1336,25 @@ def coreSpec (d : Dir) : CoreSpec (core d) where
   layout := ⟨by show 0 < 4; decide, .inr rfl, by show 156 + 4 * 4 ≤ 172; decide,
     by show 172 + 10 ≤ 172 + 10; decide⟩
   keyArgs_congr h e r w _ f := keyArgs_congr h e r w f
-  ready_frame h _ _ _ sy f _ hd := ready_frame h sy f hd
+  ready_frame h e _ _ sy f _ hd := ready_frame h e sy f hd
   prepare_wp hB hs hR hk hsp := prepare_ok hB hs hR hk hsp
   crypt_wp hB hs hr _ := crypt_ok hB hs hr
+
+
+/-- The same core with the block function inlined (`coreInline d`), which
+SM4-GCM's counter mode keeps. -/
+def coreSpecInline (d : Dir) : CoreSpec (coreInline d) where
+  Key := Spec.Sm4.Schedule
+  cipher k := dirCipher d k
+  KeyArgs := KeyArgs
+  Ready := Ready d
+  cipher_len _ _ := by cases d <;> simp [dirCipher, Spec.Sm4.cipher, Spec.Sm4.invCipher, coreInline, core]
+  layout := ⟨by show 0 < 4; decide, .inr rfl, by show 156 + 4 * 4 ≤ 172; decide,
+    by show 172 + 10 ≤ 172 + 10; decide⟩
+  keyArgs_congr h e r w _ f := keyArgs_congr h e r w f
+  ready_frame h e _ _ sy f _ hd := ready_frame h e sy f hd
+  prepare_wp hB hs hR hk hsp := prepare_ok hB hs hR hk hsp
+  crypt_wp hB hs hr _ := cryptInline_ok hB hs hr
 
 end
 

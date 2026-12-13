@@ -39,10 +39,10 @@ def encapsAArch64 (P : KemLay) : Contract AArch64.isa where
     let key : Region := ⟨s.gpr .x2, 32⟩
     let ct : Region := ⟨s.gpr .x3, P.ctLen⟩
     let scratch : Region := ⟨s.gpr .x4, P.scl⟩
-    let stack : Region := ⟨s.sp - 16, 16⟩
+    let stack : Region := ⟨s.sp - 48, 48⟩
     ek ∈ s.rd ∧ msg ∈ s.rd ∧ s.wr = [key, ct, scratch] ∧ ek.Disjoint key ∧ ek.Disjoint ct ∧
     ek.Disjoint scratch ∧ msg.Disjoint key ∧ msg.Disjoint ct ∧ msg.Disjoint scratch ∧ key.Disjoint ct ∧
-    key.Disjoint scratch ∧ ct.Disjoint scratch ∧ 16 ≤ s.sp.toNat ∧ stack.Disjoint ek ∧ stack.Disjoint msg ∧
+    key.Disjoint scratch ∧ ct.Disjoint scratch ∧ 48 ≤ s.sp.toNat ∧ stack.Disjoint ek ∧ stack.Disjoint msg ∧
     stack.Disjoint key ∧ stack.Disjoint ct ∧ stack.Disjoint scratch
   post s s' :=
     Outcome (fun iters => encapsInternal P.params iters (bytesAt s.mem (s.gpr .x0) P.ekLen)
@@ -88,13 +88,13 @@ tactic_template "enk" : tactic => `(tactic| (
   first | decide | omega_using [offs (‹Pre _ _ _›).wf] | kom))
 
 theorem pre_of (hP : P.Wf) {s₀ : State} (h : (encapsAArch64 P).pre s₀) : Pre P (enL P) s₀ := by
-  obtain ⟨rd0, rd1, wr, d02, d03, d04, d12, d13, d14, d23, d24, d34, sp16, k0, k1, k2, k3, k4⟩ := h
+  obtain ⟨rd0, rd1, wr, d02, d03, d04, d12, d13, d14, d23, d24, d34, sp48, k0, k1, k2, k3, k4⟩ := h
   refine ⟨by
     intro b hb
     have hb' : b = 0 ∨ b = 1 := by change b < 2 at hb; omega_using [hb]
     rcases hb' with rfl | rfl
     · exact rd0
-    · exact rd1, by rw [wr]; rfl, ⟨fun b hb c hc hbc hw => ?_, fun b hb => ?_, fun b hb => ?_⟩, sp16,
+    · exact rd1, by rw [wr]; rfl, ⟨fun b hb c hc hbc hw => ?_, fun b hb => ?_, fun b hb => ?_⟩, sp48,
     by enk, by enk, rfl, hP⟩
   · have e : ∀ {x y : Region}, x.Disjoint y → y.Disjoint x := fun h => h.symm
     simp only [enL] at hb hc hw
@@ -136,8 +136,8 @@ theorem key_far {s₀ : State} (hp : Pre P (enL P) s₀) {r : Region}
   have hs : ∀ {b o l : Nat}, b < 5 → b ≠ 2 → 2 ≤ b → o + l ≤ (enL P).len b →
       Region.Disjoint ⟨kA s₀ 2, 32⟩ (R (kA s₀) b o l) := fun hb hb2 hw f =>
     (hp.args.disj 2 (by enk) _ hb (Ne.symm hb2) (.inl (by enk))).sub_right (R.sub f)
-  have hb : Region.Disjoint ⟨kA s₀ 2, 32⟩ (below s₀.sp 16) := by
-    rw [below16]; exact (hp.args.stk 2 (by enk)).symm
+  have hb : Region.Disjoint ⟨kA s₀ 2, 32⟩ (below s₀.sp 48) := by
+    rw [below48]; exact (hp.args.stk 2 (by enk)).symm
   rcases h with h | h
   · rcases mem4 h with rfl | rfl | rfl | rfl
     · exact hs (b := 4) (by decide) (by decide) (by decide) (hp.fs (by lom))

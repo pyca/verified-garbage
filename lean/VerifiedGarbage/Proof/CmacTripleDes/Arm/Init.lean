@@ -631,7 +631,8 @@ abbrev kw (j : Nat) : BitVec 64 :=
 
 /-- What the function changes after saving the registers. -/
 abbrev ichg : List Region :=
-  [⟨State.addr (Sc s₀), 52⟩, ⟨State.addr (Sc s₀) + BitVec.ofNat 64 88, 28⟩, outR s₀]
+  [⟨State.addr (Sc s₀), 52⟩, ⟨State.addr (Sc s₀) + BitVec.ofNat 64 88, 28⟩, outR s₀,
+    ⟨State.addr (Sc s₀) + BitVec.ofNat 64 132, 28⟩]
 
 end
 
@@ -1081,17 +1082,19 @@ theorem init_wp {s₀ : State} (h0 : initArm.pre s₀) :
   obtain hsch₆ : sch s₆ = Spec.TripleDes.expandKey (keyB s₀) := by
     show Spec.TripleDes.scheduleAt s₆.mem (State.addr (s₆.gpr .r9)) = _
     rw [r9₆, scheduleAt_frame F₆ outScr, hsch₂]
-  obtain bp : BlockPre s₆ :=
+  obtain bp : CallPre s₆ :=
     { sched := ⟨400, by rw [r9₆, rd₆, wr₆, hp.rd, hp.wr]; simp, by decide, by rw [r9₆]; exact of⟩
       scr := ⟨640, by rw [r10₆, wr₆, hp.wr]; simp, by decide, by rw [r10₆]; exact sf⟩
       disj := by
         rw [r9₆, r10₆]
         exact (hp.out_scr.symm.sub_left (Region.sub_prefix (by decide))).sub_right (Region.sub_prefix (by decide)) }
-  refine WP.seq (WP.mono (block_ok bp) fun s₇ ⟨same₇, r9₇, ax₇⟩ => ?_)
+  refine WP.seq (WP.mono (blockCall_ok bp) fun s₇ ⟨same₇, r9₇, ax₇⟩ => ?_)
   rw [ax₆, hsch₆] at ax₇
   obtain r10₇ : s₇.gpr .r10 = Sc s₀ := by rw [same₇.r10, r10₆]
   obtain xR₆ : xR s₆ = ⟨State.addr (Sc s₀), 52⟩ := by rw [xR, r10₆]
-  obtain f₇ : Frame [⟨State.addr (Sc s₀), 52⟩] s₆.mem s₇.mem := by rw [← xR₆]; exact same₇.frame
+  obtain xS₆ : xS s₆ = ⟨State.addr (Sc s₀) + BitVec.ofNat 64 132, 28⟩ := by rw [xS, r10₆]
+  obtain f₇ : Frame [⟨State.addr (Sc s₀), 52⟩, ⟨State.addr (Sc s₀) + BitVec.ofNat 64 132, 28⟩] s₆.mem s₇.mem := by
+    rw [← xR₆, ← xS₆]; exact same₇.frame
   obtain wr₇ : s₇.wr = s₀.wr := by rw [same₇.wr, wr₆]
   obtain rd₇ : s₇.rd = s₀.rd := by rw [same₇.rd, rd₆]
   show WP isa (.block (.ldr .r2 .r10 112 :: (dbl 0 ++ (dbl 8 ++ restore)))) s₇ _
@@ -1101,8 +1104,11 @@ theorem init_wp {s₀ : State} (h0 : initArm.pre s₀) :
   obtain r2₈ : s₈.gpr .r2 = O s₀ + BitVec.ofNat 32 384 := by
     rw [u₈.gpr, f₇.readW (r := ⟨State.addr (Sc s₀) + BitVec.ofNat 64 112, 4⟩) (Region.contains_self _ _)
       (fun r hr => by
-        simp only [List.mem_singleton] at hr; subst hr
-        exact Offset.disjoint_base _ (by decide) (by omega_arith)) (by decide), m₆, Mem.readW_writeW_self32]
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+        rcases hr with rfl | rfl
+        · exact Offset.disjoint_base _ (by decide) (by omega_arith)
+        · exact Offset.disjoint _ (d := 112) (e := 132) (by decide) (by omega_arith) (by omega_arith))
+      (by decide), m₆, Mem.readW_writeW_self32]
   obtain oA : ∀ d, d < 16 → State.addr (O s₀ + BitVec.ofNat 32 384 + BitVec.ofNat 32 d) =
       State.addr (O s₀) + BitVec.ofNat 64 (384 + d) := fun d hd => by
     rw [Straight.add_ofNat_ofNat, addr_add (by omega_arith)]
@@ -1137,7 +1143,8 @@ theorem init_wp {s₀ : State} (h0 : initArm.pre s₀) :
         BitVec.ofNat 64 (112 - 88) from (Offset.add_add_eq _ (by omega_arith)).symm]
       exact Offset.contains_base _ (by decide) (by decide)
     obtain F₇ : Frame (ichg s₀) (savedMem s₀ (Sc s₀)) s₇.mem :=
-      F₆'.trans (f₇.mono fun r hr => by simp at hr; simp [hr])
+      F₆'.trans (f₇.mono fun r hr => by
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hr ⊢; rcases hr with rfl | rfl <;> simp)
     rw [m₁₀, m₉, u₈.mem, a4, a4]
     exact (((F₇.writeW (by simp) _ (oC 0 (by decide))).writeW (by simp) _ (oC 4 (by decide))).writeW (by simp) _
       (oC 8 (by decide))).writeW (by simp) _ (oC 12 (by decide))
@@ -1147,10 +1154,11 @@ theorem init_wp {s₀ : State} (h0 : initArm.pre s₀) :
   · refine F₁₀.readW (r := ⟨State.addr (Sc s₀) + BitVec.ofNat 64 d, 4⟩) (Region.contains_self _ _)
       (fun r hr => ?_) (by decide)
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl
+    rcases hr with rfl | rfl | rfl | rfl
     · exact Offset.disjoint_base _ (by omega_arith) (by omega_arith)
     · exact Offset.disjoint _ (by omega_arith) (by omega_arith) (by omega_arith)
     · exact (hp.out_scr.sub_right (Offset.sub_base _ (by omega_arith))).symm
+    · exact Offset.disjoint _ (by omega_arith) (by omega_arith) (by omega_arith)
   · rw [sp', sp₁₀, sp₉, u₈.sp, same₇.sp, u₆.sp, u₅.sp, u₄.sp, w₃.sp, h₂.sp]
   -- The key schedule.
   · show Spec.TripleDes.scheduleAt s'.mem (State.addr (O s₀)) = Spec.TripleDes.expandKey (keyB s₀)
@@ -1161,8 +1169,10 @@ theorem init_wp {s₀ : State} (h0 : initArm.pre s₀) :
         rw [← Offset.add_add]; exact Offset.contains_base _ (by omega_arith) (by omega_arith)
       rw [m₁₀, m₉, u₈.mem, a4, a4]
       exact ((((F₆.mono (by simp)).trans (f₇.sub fun r hr => by
-        simp only [List.mem_singleton] at hr; subst hr
-        exact ⟨iscrR s₀, by simp, Region.sub_prefix (by decide)⟩)).writeW (by simp) _ (c 0 (by decide))).writeW
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+        rcases hr with rfl | rfl
+        · exact ⟨iscrR s₀, by simp, Region.sub_prefix (by decide)⟩
+        · exact ⟨iscrR s₀, by simp, Offset.sub_base _ (by decide)⟩)).writeW (by simp) _ (c 0 (by decide))).writeW
         (by simp) _ (c 4 (by decide))).writeW (by simp) _ (c 8 (by decide)) |>.writeW (by simp) _ (c 12 (by decide))
     · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl

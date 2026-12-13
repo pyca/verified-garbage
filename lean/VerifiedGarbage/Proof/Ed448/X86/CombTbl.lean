@@ -23,9 +23,9 @@ namespace VG.Proof.Ed448.X86
 
 open VG VG.X86 VG.Impl.Ed448.X86
 
-theorem combWords_length : combWords.length = 57 * 112 := by simp [combWords]
+theorem combWords_length : combWords.length = 3 * 224 := by simp [combWords]
 
-theorem combWords_getD {i : Nat} (hi : i < 57 * 112) : combWords.getD i 0 = combWord i := by
+theorem combWords_getD {i : Nat} (hi : i < 3 * 224) : combWords.getD i 0 = combWord i := by
   simp [combWords, List.getD_eq_getElem?_getD, hi]
 
 /-! ## A static -/
@@ -96,7 +96,7 @@ theorem satMemWith_held (m : Mem) : TblWords 0x100000 (satMemWith m) :=
   satWith_held _ (by rw [combWords_length]; decide) m
 
 /-- Outside the tables, the witness's memory is `m`. -/
-theorem satMemWith_out (m : Mem) {a : Addr} (ha : 8 * 57 * 112 ≤ (a - 0x100000).toNat) :
+theorem satMemWith_out (m : Mem) {a : Addr} (ha : 8 * 3 * 224 ≤ (a - 0x100000).toNat) :
     satMemWith m a = m a :=
   satWith_out _ m (by rw [combWords_length]; omega_using [ha])
 

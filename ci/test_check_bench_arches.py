@@ -1189,10 +1189,11 @@ class FreshCopies(unittest.TestCase):
                       'ecdsa_p384_sha384_verify', 'ecdsa_secp256k1_sha256_verify',
                       'ecdsa_brainpoolp256r1_sha256_verify', 'ecdsa_p192_sha256_verify',
                       'ecdsa_p256_sha256_verify_prehashed', 'x25519_public_key', 'x25519_generate',
-                      'ed25519_keygen', 'ed25519_sign', 'x448_public_key', 'x448_generate',
+                      'ed25519_keygen', 'ed25519_sign', 'ec_secp256k1_public_key', 'ecdsa_secp256k1_sha256_sign',
+                      'ecdsa_secp256k1_sha256_sign_prehashed', 'x448_public_key', 'x448_generate',
                       'ed448_keygen', 'ed448_sign']:
             self.assertTrue(bench_compare.FRESH_COPIES.match(group), group)
-        for group in ['ecdh_p521', 'x25519', 'ed25519_verify', 'x448', 'ed448_verify', 'ecdh_p384', 'ec_p256_public_key',
+        for group in ['ecdh_p521', 'ecdh_secp256k1', 'x25519', 'ed25519_verify', 'x448', 'ed448_verify', 'ecdh_p384', 'ec_p256_public_key',
                       'chacha20', 'poly1305', 'xchacha20poly1305',
                       'aes-128-gcm-siv-encrypt', 'aes-128-gcm-siv-decrypt', 'aes-128-ctr', 'gcm-ghash',
                       'sha512-256-hash', 'sha512-verify', 'mldsa65_sign', 'sha1', 'hmac-sha1',

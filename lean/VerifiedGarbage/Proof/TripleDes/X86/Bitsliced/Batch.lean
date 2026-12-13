@@ -14,6 +14,7 @@ import VerifiedGarbage.Proof.TripleDes.Permutation
 import VerifiedGarbage.Proof.TripleDes.Schedule
 import VerifiedGarbage.Proof.Framework.X86.Exec
 import VerifiedGarbage.Proof.Framework.X86.RegUpd
+import VerifiedGarbage.Proof.Framework.X86.CallBody
 import VerifiedGarbage.Proof.Framework.Block
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.AddrArith
@@ -444,6 +445,51 @@ theorem wordAddr_succ {A : BitVec 32} {k : Nat} (h : A.toNat + 4 * (k + 1) < 2 ^
   rw [wordAddr, wordAddr, addr_eq (by omega_using [h]), addr_eq (by omega_using [h]), VG.Offset.add_add,
     Nat.mul_succ]
 
+/-- A call of the transposition transposes each half of the state words, and
+changes nothing else but the return address it stores below `esp`. -/
+theorem transposeCall_ok {s : State} (h : Room s) (hst : (below (s.gpr .esp) 4).Disjoint (frameR s)) :
+    WP isa transposeCall s fun s' =>
+      (∀ j < 64, words s' j = transposeW (words s) j) ∧ KeptS (spills + 64) s s' := by
+  have hce : Frame [below (s.gpr .esp) 4] s.mem s.callEntry.mem := by
+    rw [State.callEntry_mem]
+    exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Region.contains_self _ 4)
+  have ebp₀ : s.callEntry.gpr .ebp = s.gpr .ebp := State.callEntry_gpr _ (by decide)
+  have hc : Room s.callEntry := h.congr ebp₀ (State.callEntry_wr s)
+  have wc : ∀ j < 64, words s.callEntry j = words s j := fun j hj => by
+    have hk : spills + j < wsWords := by unfold spills wsWords; omega_using [hj]
+    rw [words, words, fw, fw, ebp₀]
+    refine hce.readW (Region.contains_self _ 4) (fun r hr => ?_) (by decide)
+    rw [List.mem_singleton] at hr; subst hr
+    exact (hst.sub_right (word_sub h hk)).symm
+  obtain ⟨u, run, w, b, sp, rd, wr, f⟩ := transpose_ok hc
+  have hst' : ∀ r ∈ [stR s.callEntry], Region.Disjoint (below (s.gpr .esp) 4) r := fun r hr => by
+    rw [List.mem_singleton] at hr; subst hr
+    rw [stR, headR_congr ebp₀]
+    exact hst.sub_right (Region.sub_prefix (by unfold spills wsWords; omega_using []))
+  refine WP.callBody (WP.of_runBlock ⟨u, run, by rw [sp, State.callEntry_esp], ?_, fun j hj => ?_,
+    ⟨?_, ?_, ?_, ?_, ?_⟩⟩)
+  · have e := f.readW (r := ⟨(s.gpr .esp - 4).setWidth 64, 4⟩) (a := (s.gpr .esp - 4).setWidth 64) (w := 32)
+      (Region.contains_self _ 4) (fun r hr => hst' r hr) (by decide)
+    rw [e, State.callEntry_mem, Mem.readW_writeW_self32]
+  · have e : words (u.setReg .esp (s.gpr .esp)) j = words u j := by
+      rw [words, words, fw, fw, RegUpd.gpr_setReg_of_ne _ _ (by decide), RegUpd.mem_setReg]
+    rw [e, w j hj]
+    apply BitVec.eq_of_getLsbD_eq
+    intro b hb
+    simp only [transposeW, VG.Bitslice.getLsbD_ofBits, hb, decide_true, Bool.true_and]
+    rw [wc _ (by omega_using [hj, hb])]
+  · rw [RegUpd.gpr_setReg_of_ne _ _ (by decide), b, ebp₀]
+  · rw [RegUpd.gpr_setReg_self]
+  · rw [RegUpd.rd_setReg, rd, State.callEntry_rd]
+  · rw [RegUpd.wr_setReg, wr, State.callEntry_wr]
+  · rw [RegUpd.mem_setReg]
+    exact (hce.mono fun r hr => by
+      rw [List.mem_singleton] at hr; subst hr; exact List.mem_cons_of_mem _ (List.mem_singleton_self _)).trans
+      (f.mono fun r hr => by
+        rw [List.mem_singleton] at hr; subst hr
+        show headR s.callEntry (spills + 64) ∈ _
+        rw [headR_congr ebp₀]; exact List.mem_cons_self)
+
 theorem batch_wp (d : Direction) {s : State} {A Sb : BitVec 32} (hp : BatchPre s A Sb) :
     WP isa (batch d) s (BatchPost d s A Sb) := by
   unfold batch
@@ -453,26 +499,28 @@ theorem batch_wp (d : Direction) {s : State} {A Sb : BitVec 32} (hp : BatchPre s
     fun s₁ ⟨h₁, b₁, sp₁, rd₁, wr₁, sc₁, x83, x84, x85, x86, o₁, fr₁⟩ => ?_
   refine WP.mono (loadN_ok (Nat.le_refl 64) h₁) fun s₂ ⟨w₂, o₂, k₂⟩ => ?_
   have h₂ : Room s₂ := k₂.room h₁
+  have hst₁ : (below (s₁.gpr .esp) 4).Disjoint (frameR s₁) := by rw [sp₁, frameR, b₁]; exact hp.stk
+  have hst₂ : (below (s₂.gpr .esp) 4).Disjoint (frameR s₂) := by
+    rw [k₂.esp, show frameR s₂ = frameR s₁ by rw [frameR, frameR, k₂.ebp]]; exact hst₁
   apply WP.seq
-  obtain ⟨s₃, run₃, w₃, b₃, sp₃, rd₃, wr₃, f₃⟩ := transpose_ok h₂
-  refine WP.of_runBlock ⟨s₃, run₃, ?_⟩
-  have k₃ : Kept (spills + 64) s₂ s₃ := ⟨b₃, sp₃, rd₃, wr₃, f₃⟩
+  refine WP.mono (transposeCall_ok h₂ hst₂) fun s₃ ⟨w₃, k₃⟩ => ?_
   have h₃ : Room s₃ := k₃.room h₂
-  have k₁₃ : Kept (spills + 64) s₁ s₃ := k₂.trans k₃
+  have k₁₃ : KeptS (spills + 64) s₁ s₃ := k₂.toS.trans k₃
   have hs₁ : Sched s₁ Sb :=
     ⟨by rw [rd₁]; exact hp.key, hp.keyFit, by rw [frameR, b₁]; exact hp.apart⟩
+  have hsk₁ : (below (s₁.gpr .esp) 4).Disjoint ⟨Sb.setWidth 64, 384⟩ := by rw [sp₁]; exact hp.stkKey
   apply WP.seq
   have esp₃ : s₃.gpr .esp = s.gpr .esp := k₁₃.esp.trans sp₁
   have ebp₃ : s₃.gpr .ebp = A := k₁₃.ebp.trans b₁
   have hst₃ : (below (s₃.gpr .esp) 4).Disjoint (frameR s₃) := by rw [esp₃, frameR, ebp₃]; exact hp.stk
-  refine WP.mono (passes_ok d h₃ (k₁₃.sched hs₁) ((k₁₃.fw h₁ (by decide) (by decide)).trans sc₁) hst₃
+  refine WP.mono (passes_ok d h₃ (k₁₃.sched hs₁) ((k₁₃.fw h₁ hst₁ (by decide) (by decide)).trans sc₁) hst₃
       (by rw [esp₃]; exact hp.stkKey) (by rw [esp₃]; exact hp.sp4))
     fun s₄ ⟨w₄, k₄⟩ => ?_
   have h₄ : Room s₄ := k₄.room h₃
+  have hst₄ : (below (s₄.gpr .esp) 4).Disjoint (frameR s₄) := by
+    rw [k₄.esp, show frameR s₄ = frameR s₃ by rw [frameR, frameR, k₄.ebp]]; exact hst₃
   apply WP.seq
-  obtain ⟨s₅, run₅, w₅, b₅, sp₅, rd₅, wr₅, f₅⟩ := transpose_ok h₄
-  refine WP.of_runBlock ⟨s₅, run₅, ?_⟩
-  have k₅ : Kept (spills + 64) s₄ s₅ := ⟨b₅, sp₅, rd₅, wr₅, f₅⟩
+  refine WP.mono (transposeCall_ok h₄ hst₄) fun s₅ ⟨w₅, k₅⟩ => ?_
   have h₅ : Room s₅ := k₅.room h₄
   rw [WP.block_append_iff]
   refine WP.mono (storeN_ok (Nat.le_refl 64) h₅) fun s₆ ⟨w₆, o₆, k₆⟩ => ?_
@@ -480,14 +528,14 @@ theorem batch_wp (d : Direction) {s : State} {A Sb : BitVec 32} (hp : BatchPre s
   refine WP.mono (leave_ok h₆) fun s₇ ⟨ebx₇, esi₇, edi₇, ebp₇, esp₇, m₇, rd₇, wr₇⟩ => ?_
   -- the whole run, from the entry's working space on
   have k₁₆ : KeptS wsWords s₁ s₆ :=
-    (k₁₃.mono (by decide)).toS.trans ((k₄.mono (by decide)).trans ((k₅.mono (by decide)).toS.trans k₆.toS))
+    (k₁₃.mono (by decide)).trans ((k₄.mono (by decide)).trans ((k₅.mono (by decide)).trans k₆.toS))
   -- the words from `schedSlot` up to the blocks are kept from `s₁` on
   have mid : ∀ k, schedSlot ≤ k → k < bufSlot → fw s₆ k = fw s₁ k := by
     intro k hlo hhi
     have hk : k < wsWords := by unfold wsWords; unfold bufSlot at hhi; omega_using [hhi]
     unfold schedSlot at hlo
-    rw [o₆ k hhi, k₅.fw h₄ (by unfold spills; omega_using [hlo]) hk, k₄.fw h₃ hst₃ hlo hk,
-      k₁₃.fw h₁ (by unfold spills; omega_using [hlo]) hk]
+    rw [o₆ k hhi, k₅.fw h₄ hst₄ (by unfold spills; omega_using [hlo]) hk, k₄.fw h₃ hst₃ hlo hk,
+      k₁₃.fw h₁ hst₁ (by unfold spills; omega_using [hlo]) hk]
   have fr : Frame [⟨A.setWidth 64, 4 * wsWords⟩, below (s.gpr .esp) 4] s.mem s₇.mem := by
     rw [m₇]
     refine (fr₁.sub fun r hr => ?_).trans (by have := k₁₆.frame; rwa [headR, b₁, sp₁] at this)
@@ -495,7 +543,7 @@ theorem batch_wp (d : Direction) {s : State} {A Sb : BitVec 32} (hp : BatchPre s
     exact ⟨_, List.mem_cons_self, Region.sub_prefix (by decide)⟩
   have fwA : ∀ k, s₇.mem.readW (wordAddr A k) 32 = fw s₆ k := fun k => by rw [m₇, fw, k₁₆.ebp, b₁]
   have sched : scheduleAt s₃.mem (Sb.setWidth 64) = scheduleAt s.mem (Sb.setWidth 64) := by
-    rw [scheduleAt_frame hs₁ (by decide) k₁₃.frame]
+    rw [scheduleAt_frameS hs₁ hsk₁ (by decide) k₁₃.frame]
     exact VG.Proof.TripleDes.scheduleAt_eq_of_frame _ fr₁ fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr
       exact hp.apart.sub_right (Region.sub_prefix (by decide))

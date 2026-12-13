@@ -45,7 +45,6 @@ import VerifiedGarbage.Proof.Framework.TaintBatch
 import VerifiedGarbage.TCB.Registration
 public import VerifiedGarbage.Proof.RsaOaep.X86_64.Label
 import VerifiedGarbage.Proof.Dsa.X86_64.Generation.CopyDigest
-import VerifiedGarbage.Proof.Dsa.X86_64.Generation.PHashArgs
 import VerifiedGarbage.Proof.RsaOaep.X86_64.Mgf
 public import VerifiedGarbage.Proof.Dsa.X86_64.Generation.Hash
 

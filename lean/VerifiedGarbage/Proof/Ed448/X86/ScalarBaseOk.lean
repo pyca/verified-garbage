@@ -8,7 +8,8 @@ public import VerifiedGarbage.Proof.Ed448.X86.ScalarLit
 public import VerifiedGarbage.Proof.Framework.X86.Inline
 import VerifiedGarbage.Proof.Ed448.X86.BaseCT
 public import VerifiedGarbage.Spec.Ed448.Contract
-import VerifiedGarbage.Proof.Ed448.SignedCombFacts
+import VerifiedGarbage.Proof.Ed448.HComb53Table
+public import VerifiedGarbage.Proof.Ed448.HComb
 public import VerifiedGarbage.Proof.Ed448.X86.BaseLit
 public import VerifiedGarbage.Proof.Sha3.X86.Lit
 import Mathlib.FieldTheory.Finite.Basic
@@ -29,8 +30,8 @@ section
 Correctness (`BaseMain.lean`), constant time (`BaseCT.lean`),
 satisfiability, and the shared contract of `Spec/` with the 20 bytes of stack
 below the return address that the calls of the field functions use, given that the comb the
-code computes encodes as `[k]B` (`Proof.Ed448.SignedBaseOk`, proven with the
-group law in `Proof/Ed448/SignedCombFacts.lean`, which only the registration file
+code computes encodes as `[k]B` (`HCombOk` for the comb's tables, proven with the
+group law in `Proof/Ed448/HComb53Table.lean`, which only the registration file
 imports). The local contract only reads the arguments; the shared one lets
 the code write them too (`writeArgs`), which it does not
 (`Verified.narrowTo`).
@@ -41,10 +42,11 @@ the code write them too (`writeArgs`), which it does not
 namespace VG.Proof.Ed448.X86
 
 open VG VG.X86 VG.Proof.X448.X86
-open VG.Proof.Ed448 (SignedBaseOk decodeLE_below)
+open VG.Proof.Ed448 (decodeLE_below)
+open VG.Proof.Ed448.HComb (HCombOk)
 open VG.Impl.Ed448.X86 (scalarBase)
 
-theorem scalarBase_ok (hl : SignedBaseOk) (s : State) (h : scalarBaseLocal.pre s) :
+theorem scalarBase_ok (hl : HCombOk Impl.Ed448.HComb53.table 5 3 31 Impl.Ed448.HComb53.start) (s : State) (h : scalarBaseLocal.pre s) :
     ∃ tr t, Exec isa scalarBase s tr t ∧ abiPreserved s t ∧ scalarBaseLocal.post s t := by
   obtain ⟨tr, t, he, h1, h2⟩ := scalarBase_comb (BasePre.of h)
   refine ⟨tr, t, he, h1, ?_⟩
@@ -63,7 +65,7 @@ end
 # Ed448 on x86: `vg_ed448_scalar_base` for its callers
 
 What a caller's proof takes of `vg_ed448_scalar_base`: its correctness, from the
-reference comb's agreement with the specification (`Proof/Ed448/SignedCombFacts.lean`),
+comb's agreement with the specification (`Proof/Ed448/HComb53Table.lean`),
 its constant time, and that it keeps the stack pointer and uses no stack, for
 `Artifacts/Ed448PublicKey/X86.lean` and `Artifacts/Ed448SignCached/X86.lean`.
 Like `Facts.lean`, only registration files import this module.
@@ -77,7 +79,7 @@ open VG.X86
 
 /-- `vg_ed448_scalar_base` meets what its callers take of it. -/
 theorem scalarBase_calleeOk : CalleeOk scalarBaseLocal Impl.Ed448.X86.scalarBase :=
-  ⟨scalarBase_ok Proof.Ed448.signedBase_ok, scalarBase_ct,
+  ⟨scalarBase_ok Proof.Ed448.HComb53.hcomb53Ok, scalarBase_ct,
     NoSp.of_all (by lit_decide), by lit_decide⟩
 
 end VG.Proof.Ed448.X86

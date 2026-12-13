@@ -12,6 +12,7 @@ public import VerifiedGarbage.Proof.Ecdsa.Contract
 import VerifiedGarbage.Proof.Ecdsa.PPC64LE.P192.Lit
 import VerifiedGarbage.Proof.Ecdsa.PPC64LE.P192
 import VerifiedGarbage.Proof.Framework.Contract
+import VerifiedGarbage.Proof.Ecdsa.PPC64LE.WindowP
 meta import VerifiedGarbage.Proof.Ecdsa.PPC64LE.Main
 meta import VerifiedGarbage.Impl.Ecdsa.P192.PPC64LE
 meta import VerifiedGarbage.Proof.Framework.PPC64LE.Taint
@@ -83,7 +84,7 @@ end
 /-!
 # ECDSA signatures over P-192 on PPC64LE: `Verified`
 
-`sign_ppc`: from `sign_ok`, for P-192's configuration; `sign_ct`: the time
+`sign_ppc`: from `signWith_ok` with the shared windows (`WinP`), for P-192's configuration; `sign_ct`: the time
 depends only on the pointers (`taint_decide` on the code's literal).
 -/
 
@@ -121,7 +122,8 @@ theorem post_of {s s' : State} (h : SignPost p192 s s') : signPPC.post s s' := b
 theorem sign_ppc (hL : Weierstrass.Law Spec.P192.curve) (s : State) (hs : signPC.pre s) :
     ∃ t s', Exec isa signP192 s t s' ∧ abiPreserved s s' ∧ signPC.post s s' := by
   obtain ⟨hp, hk⟩ := hs
-  obtain ⟨t, s', he, K, hpost⟩ := sign_ok p192_ok (by decide) hL (pre_of hp hk)
+  obtain ⟨t, s', he, K, hpost⟩ := signWith_ok p192_ok (by decide) hL (pre_of hp hk)
+    (fun _ S _ => VG.Proof.Ecdsa.PPC64LE.WinP.gen_ok hL S)
   exact ⟨t, s', he, ⟨K.saved, K.sp, K.lr⟩, post_of hpost⟩
 
 theorem sign_ct : ConstantTime isa signPC.pre signPC.pub signP192 :=

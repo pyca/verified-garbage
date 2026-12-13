@@ -181,7 +181,7 @@ bl {vg_secp256k1_sub_mod_n}
         vg_secp256k1_mul_mod_n = sym super::ecdsa_secp256k1::vg_secp256k1_mul_mod_n::vg_secp256k1_mul_mod_n,
         vg_secp256k1_inv_mod_n = sym super::ecdsa_secp256k1::vg_secp256k1_inv_mod_n::vg_secp256k1_inv_mod_n,
         vg_secp256k1_mul_g = sym super::ec_secp256k1::vg_secp256k1_mul_g::vg_secp256k1_mul_g,
-        vg_secp256k1_windows = sym super::ecdsa_secp256k1::vg_secp256k1_windows::vg_secp256k1_windows,
+        vg_secp256k1_windows = sym super::ecdh_secp256k1::vg_secp256k1_windows::vg_secp256k1_windows,
         vg_secp256k1_mul_mod_p = sym super::ec_secp256k1::vg_secp256k1_mul_mod_p::vg_secp256k1_mul_mod_p,
         vg_secp256k1_add_mod_p = sym super::ec_secp256k1::vg_secp256k1_add_mod_p::vg_secp256k1_add_mod_p,
         vg_secp256k1_sub_mod_p = sym super::ec_secp256k1::vg_secp256k1_sub_mod_p::vg_secp256k1_sub_mod_p,
@@ -298,7 +298,3 @@ pub(crate) mod vg_secp256k1_mul_mod_n;
 #[rustfmt::skip]
 #[path = "internal/vg_secp256k1_sub_mod_n.rs"]
 pub(crate) mod vg_secp256k1_sub_mod_n;
-
-#[rustfmt::skip]
-#[path = "internal/vg_secp256k1_windows.rs"]
-pub(crate) mod vg_secp256k1_windows;

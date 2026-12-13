@@ -627,7 +627,7 @@ def satState : State where
   lr := 0
   sp := 0x9000
   mem := Proof.Ed25519.PPC64LE.Whole.satMemTE
-  rd := [⟨0x3000, 32⟩, ⟨0x100000, 49152⟩]
+  rd := [⟨0x3000, 32⟩, ⟨0x100000, 24576⟩]
   wr := [⟨0x1000, 32⟩, ⟨0x2000, 64⟩, ⟨0x4000, 8192⟩]
   syms _ := 0x100000
 

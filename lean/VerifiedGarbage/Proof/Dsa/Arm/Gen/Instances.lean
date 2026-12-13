@@ -75,6 +75,8 @@ def sha1Ok : HashOk sha1 where
   cert3 L dst := ⟨VG.Taint.hintOfSize VG.Arm.taint 256 (Taint.ofRegs [.r0, .r8])
     (.block (scr 128 .r6 192 ++ VG.Impl.MdStream.Arm.out32 5 true ++ [.mov .r9 (.imm (BitVec.ofNat 32 (128 / 4)))])),
     by kernel_rfl⟩
+  cert3At L := ⟨VG.Taint.hintOfSize VG.Arm.taint 256 (Taint.ofRegs [.r0, .r6])
+    (.block (VG.Impl.MdStream.Arm.out32 5 true ++ [.mov .r9 (.imm (BitVec.ofNat 32 (128 / 4)))])), by kernel_rfl⟩
 
 def sha256Ok : HashOk sha256 where
   P := Impl.Sha256.Arm.Stream.params
@@ -103,6 +105,8 @@ def sha256Ok : HashOk sha256 where
   cert3 L dst := ⟨VG.Taint.hintOfSize VG.Arm.taint 256 (Taint.ofRegs [.r0, .r8])
     (.block (scr 128 .r6 192 ++ VG.Impl.MdStream.Arm.out32 8 true ++ [.mov .r9 (.imm (BitVec.ofNat 32 (128 / 4)))])),
     by kernel_rfl⟩
+  cert3At L := ⟨VG.Taint.hintOfSize VG.Arm.taint 256 (Taint.ofRegs [.r0, .r6])
+    (.block (VG.Impl.MdStream.Arm.out32 8 true ++ [.mov .r9 (.imm (BitVec.ofNat 32 (128 / 4)))])), by kernel_rfl⟩
 
 end VG.Proof.Dsa.Arm.Gen
 

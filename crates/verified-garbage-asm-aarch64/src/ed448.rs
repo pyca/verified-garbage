@@ -18,7 +18,7 @@ pub const VG_ED448_PUBLIC_KEY_SHA3_FEATURES: verified_garbage_cpu::Features = ve
 /// * `seed` must originate from a cryptographically secure random generator.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `out` and `scratch` must not overlap each other or `seed` (distinct Rust objects never do).
-/// * None of `out`, `seed` and `scratch` may overlap the 400 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `seed` and `scratch` may overlap the 432 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ed448_public_key_sha3(out: *mut [u8; 57], seed: *const [u8; 57], scratch: *mut [u64; 1024]) {
@@ -36,11 +36,11 @@ pub(crate) unsafe extern "C" fn vg_ed448_public_key_sha3(out: *mut [u8; 57], see
 bl {vg_ed448_public_key_core}
 .inst 0xf94013fe,0x9100c3ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0xd2800000,0xd10643ff,0x6f00e41f,0x910003e9,0xd28000ca
+.inst 0x9100013e,0xd2800000,0xd106c3ff,0x6f00e41f,0x910003e9,0xd28000ca
 20:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 20b
-.inst 0x3d80013f,0x910643ff,0xd65f03c0
+.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x9106c3ff,0xd65f03c0
 .p2align 6",
         vg_ed448_public_key_core = sym super::ed448::vg_ed448_public_key_core::vg_ed448_public_key_core,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
@@ -62,7 +62,7 @@ cbnz x10, 20b
 /// * `seed` must originate from a cryptographically secure random generator.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `out` and `scratch` must not overlap each other or `seed` (distinct Rust objects never do).
-/// * None of `out`, `seed` and `scratch` may overlap the 400 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `seed` and `scratch` may overlap the 432 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ed448_public_key(out: *mut [u8; 57], seed: *const [u8; 57], scratch: *mut [u64; 1024]) {
     core::arch::naked_asm!(
@@ -79,11 +79,11 @@ pub(crate) unsafe extern "C" fn vg_ed448_public_key(out: *mut [u8; 57], seed: *c
 bl {vg_ed448_public_key_core}
 .inst 0xf94013fe,0x9100c3ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0xd2800000,0xd10643ff,0x6f00e41f,0x910003e9,0xd28000ca
+.inst 0x9100013e,0xd2800000,0xd106c3ff,0x6f00e41f,0x910003e9,0xd28000ca
 20:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 20b
-.inst 0x3d80013f,0x910643ff,0xd65f03c0
+.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x9106c3ff,0xd65f03c0
 .p2align 6",
         vg_ed448_public_key_core = sym super::ed448::vg_ed448_public_key_core::vg_ed448_public_key_core,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
@@ -113,7 +113,7 @@ pub const VG_ED448_SIGN_CACHED_SHA3_FEATURES: verified_garbage_cpu::Features = v
 /// * `seed` must originate from a cryptographically secure random generator.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `out` and `scratch` must not overlap each other, `seed`, `pk`, `context` or `message` (distinct Rust objects never do).
-/// * None of `out`, `seed`, `pk`, `context`, `message` and `scratch` may overlap the 400 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `seed`, `pk`, `context`, `message` and `scratch` may overlap the 432 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ed448_sign_cached_sha3(out: *mut [u8; 114], seed: *const [u8; 57], pk: *const [u8; 57], context: *const u8, ctxlen: usize, message: *const u8, len: usize, scratch: *mut [u64; 1024]) {
@@ -131,11 +131,11 @@ pub(crate) unsafe extern "C" fn vg_ed448_sign_cached_sha3(out: *mut [u8; 114], s
 bl {vg_ed448_sign_cached_core}
 .inst 0xf94013fe,0x9100c3ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0xd2800000,0xd10643ff,0x6f00e41f,0x910003e9,0xd28000ca
+.inst 0x9100013e,0xd2800000,0xd106c3ff,0x6f00e41f,0x910003e9,0xd28000ca
 20:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 20b
-.inst 0x3d80013f,0x910643ff,0xd65f03c0
+.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x9106c3ff,0xd65f03c0
 .p2align 6",
         vg_ed448_sign_cached_core = sym super::ed448::vg_ed448_sign_cached_core::vg_ed448_sign_cached_core,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
@@ -162,7 +162,7 @@ cbnz x10, 20b
 /// * `seed` must originate from a cryptographically secure random generator.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `out` and `scratch` must not overlap each other, `seed`, `pk`, `context` or `message` (distinct Rust objects never do).
-/// * None of `out`, `seed`, `pk`, `context`, `message` and `scratch` may overlap the 400 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `seed`, `pk`, `context`, `message` and `scratch` may overlap the 432 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ed448_sign_cached(out: *mut [u8; 114], seed: *const [u8; 57], pk: *const [u8; 57], context: *const u8, ctxlen: usize, message: *const u8, len: usize, scratch: *mut [u64; 1024]) {
     core::arch::naked_asm!(
@@ -179,11 +179,11 @@ pub(crate) unsafe extern "C" fn vg_ed448_sign_cached(out: *mut [u8; 114], seed: 
 bl {vg_ed448_sign_cached_core}
 .inst 0xf94013fe,0x9100c3ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0xd2800000,0xd10643ff,0x6f00e41f,0x910003e9,0xd28000ca
+.inst 0x9100013e,0xd2800000,0xd106c3ff,0x6f00e41f,0x910003e9,0xd28000ca
 20:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 20b
-.inst 0x3d80013f,0x910643ff,0xd65f03c0
+.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x9106c3ff,0xd65f03c0
 .p2align 6",
         vg_ed448_sign_cached_core = sym super::ed448::vg_ed448_sign_cached_core::vg_ed448_sign_cached_core,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
@@ -209,7 +209,7 @@ pub const VG_ED448_VERIFY_SHA3_FEATURES: verified_garbage_cpu::Features = verifi
 /// * `scratch` must be valid for reads and writes of 8192 bytes.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `scratch` must not overlap `pk`, `context`, `message` or `signature` (distinct Rust objects never do).
-/// * None of `pk`, `context`, `message`, `signature` and `scratch` may overlap the 400 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `pk`, `context`, `message`, `signature` and `scratch` may overlap the 432 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ed448_verify_sha3(pk: *const [u8; 57], context: *const u8, ctxlen: usize, message: *const u8, len: usize, signature: *const [u8; 114], scratch: *mut [u64; 1024]) -> u32 {
@@ -227,11 +227,11 @@ pub(crate) unsafe extern "C" fn vg_ed448_verify_sha3(pk: *const [u8; 57], contex
 bl {vg_ed448_verify_core}
 .inst 0xf94013fe,0x9100c3ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd10643ff,0x6f00e41f,0x910003e9,0xd28000ca
+.inst 0x9100013e,0x11000000,0xd106c3ff,0x6f00e41f,0x910003e9,0xd28000ca
 20:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 20b
-.inst 0x3d80013f,0x910643ff,0xd65f03c0
+.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x9106c3ff,0xd65f03c0
 .p2align 6",
         vg_ed448_verify_core = sym super::ed448::vg_ed448_verify_core::vg_ed448_verify_core,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
@@ -254,7 +254,7 @@ cbnz x10, 20b
 /// * `scratch` must be valid for reads and writes of 8192 bytes.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `scratch` must not overlap `pk`, `context`, `message` or `signature` (distinct Rust objects never do).
-/// * None of `pk`, `context`, `message`, `signature` and `scratch` may overlap the 400 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `pk`, `context`, `message`, `signature` and `scratch` may overlap the 432 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ed448_verify(pk: *const [u8; 57], context: *const u8, ctxlen: usize, message: *const u8, len: usize, signature: *const [u8; 114], scratch: *mut [u64; 1024]) -> u32 {
     core::arch::naked_asm!(
@@ -271,11 +271,11 @@ pub(crate) unsafe extern "C" fn vg_ed448_verify(pk: *const [u8; 57], context: *c
 bl {vg_ed448_verify_core}
 .inst 0xf94013fe,0x9100c3ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd10643ff,0x6f00e41f,0x910003e9,0xd28000ca
+.inst 0x9100013e,0x11000000,0xd106c3ff,0x6f00e41f,0x910003e9,0xd28000ca
 20:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 20b
-.inst 0x3d80013f,0x910643ff,0xd65f03c0
+.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x9106c3ff,0xd65f03c0
 .p2align 6",
         vg_ed448_verify_core = sym super::ed448::vg_ed448_verify_core::vg_ed448_verify_core,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,

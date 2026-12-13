@@ -58,7 +58,7 @@ structure AfterTN (w16 : Bool) (P : KemLay) (s₀ : State) (ρ : List Byte) (n :
 abbrev tailW (P : KemLay) (s₀ : State) : List Region :=
   [Region.mk (kA s₀ 4 + BitVec.ofNat 64 HB) 32] ++
     [Region.mk (kA s₀ (enL P).sc + BitVec.ofNat 64 KEM.ST) 200,
-      ⟨kA s₀ (enL P).sc + BitVec.ofNat 64 WK, 640⟩, below s₀.sp 16,
+      ⟨kA s₀ (enL P).sc + BitVec.ofNat 64 WK, 640⟩, below s₀.sp 48,
       ⟨kA s₀ ((enL P).slot 1) + BitVec.ofNat 64 0, 32⟩, ⟨kA s₀ (enL P).sc + BitVec.ofNat 64 RB, 32⟩]
 
 /-- The tail, after the first `n` entries of `Â`, with what it writes. -/
@@ -128,7 +128,7 @@ theorem tailHN_ok {w16 : Bool} (hash : FixedHash.HashFn) {nm : String}
     kb₃.x27, kb₃.x26, kb₃.sp] at k₄'
   obtain far₄ : ∀ {o l : Nat}, o + l ≤ SV P + 48 → 840 ≤ o → (o + l ≤ RB ∨ RB + 32 ≤ o) →
       ∀ r ∈ [Region.mk (kA s₀ (enL P).sc + BitVec.ofNat 64 KEM.ST) 200,
-        ⟨kA s₀ (enL P).sc + BitVec.ofNat 64 WK, 640⟩, below s₀.sp 16,
+        ⟨kA s₀ (enL P).sc + BitVec.ofNat 64 WK, 640⟩, below s₀.sp 48,
         ⟨kA s₀ ((enL P).slot 1) + BitVec.ofNat 64 0, 32⟩, ⟨kA s₀ (enL P).sc + BitVec.ofNat 64 RB, 32⟩],
       (R (kA s₀) (enL P).sc o l).Disjoint r := fun f h8 hr r hm => by
     rcases mem5 hm with rfl | rfl | rfl | rfl | rfl
@@ -143,7 +143,7 @@ theorem tailHN_ok {w16 : Bool} (hash : FixedHash.HashFn) {nm : String}
     rw [bytesAt_frame k₄'.frame (far₄ f h8 hr) (by lom), bytesAt_frame f₁ (far₁ f hh) (by lom)]
   obtain farA : ∀ (e : Nat), e < P.k * P.k → ∀ r ∈ [Region.mk (kA s₀ 4 + BitVec.ofNat 64 HB) 32] ++
       [Region.mk (kA s₀ (enL P).sc + BitVec.ofNat 64 KEM.ST) 200,
-        ⟨kA s₀ (enL P).sc + BitVec.ofNat 64 WK, 640⟩, below s₀.sp 16,
+        ⟨kA s₀ (enL P).sc + BitVec.ofNat 64 WK, 640⟩, below s₀.sp 48,
         ⟨kA s₀ ((enL P).slot 1) + BitVec.ofNat 64 0, 32⟩, ⟨kA s₀ (enL P).sc + BitVec.ofNat 64 RB, 32⟩],
       (polyRegion (aP (enL P) s₀ e)).Disjoint r := fun e he r hr => by
     rcases List.mem_append.mp hr with hr | hr

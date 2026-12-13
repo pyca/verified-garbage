@@ -172,13 +172,13 @@ def CombCTPre (b p T : BitVec 32) (s : State) : Prop :=
     CombInputOk b p ∧ TblAt s T ∧ s.syms combSym = T ∧
     (TBL T).Disjoint ⟨State.addr b, 8192⟩) ∧ AllLim s.mem b
 
-/-- Each run's loop state, from its own start. -/
-def CombRun (b T : BitVec 32) (j : Nat) (s : State) : Prop :=
-  ∃ s₀ p S, CombEnv s₀ b p T ∧ CombInv s₀ b p T S j s
+/-- Each run's step state, from its own start. -/
+def CombRun (b T : BitVec 32) (i : Nat) (s : State) : Prop :=
+  ∃ s₀ S v, CombEnv s₀ b T ∧ StepInv s₀ b T S i v s
 
 /-- A step's result, in each run. -/
-def StepPost (b T : BitVec 32) (j : Nat) (t : State) : Prop :=
-  isa.eval .ne t = some (decide (j + 1 ≠ 64)) ∧ CombRun b T (j + 1) t
+def StepPost (b T : BitVec 32) (i : Nat) (t : State) : Prop :=
+  isa.eval .ne t = some (stepMore i) ∧ CombRun b T (i + 2) t
 
 def initFieldsCT : Prog isa := .block initFields
 
@@ -186,10 +186,12 @@ materialize_code initFieldsCT
 materialize_code combPrepare
 materialize_code combStepPlain := combStep false
 materialize_code combStepUmaal := combStep true
+materialize_code passEndPlain := passEnd false
+materialize_code passEndUmaal := passEnd true
 
 /-- A step from public `r0`, counter `r11` and table address: the digits only reach masks. -/
-theorem combStep_ct (b T : BitVec 32) (j : Nat) :
-    CT (fun x y => CombRun b T j x ∧ CombRun b T j y) (combStep umaal) (fun _ _ => True) := by
+theorem combStep_ct (b T : BitVec 32) (i : Nat) :
+    CT (fun x y => CombRun b T i x ∧ CombRun b T i y) (combStep umaal) (fun _ _ => True) := by
   cases umaal <;>
     [apply RelCT.taint (A := taintSym [combSym]) (Taint.ofRegs [.r0, .r11]) _ (by native_taint_decide);
       apply RelCT.taint (A := taintSymU [combSym]) (Taint.ofRegs [.r0, .r11]) _ (by taint_decide)]
@@ -202,35 +204,90 @@ theorem combStep_ct (b T : BitVec 32) (j : Nat) :
       · exact hx.r11.trans hy.r11.symm
     · rw [List.mem_singleton.mp hn, hx.syms, hy.syms]
 
-theorem combLoop_ct (b T : BitVec 32) :
-    CT (fun x y => CombRun b T 0 x ∧ CombRun b T 0 y) (.loop (combStep umaal) .ne)
-      (fun x y => Ctx b x ∧ Ctx b y) := by
-  refine (RelCT.loop (M := isa) (Q := fun x y => Ctx b x ∧ Ctx b y)
-    (fun n x y => 0 < n ∧ n ≤ 64 ∧ CombRun b T (64 - n) x ∧ CombRun b T (64 - n) y)
-    (fun n => ?_) 64).mono (fun x y h => ⟨by decide, le_rfl, by simpa using h⟩) fun _ _ h => h
-  by_cases hn : 0 < n ∧ n ≤ 64
-  · have step : ∀ x, CombRun b T (64 - n) x → WP isa (combStep umaal) x (StepPost b T (64 - n)) :=
-      fun x ⟨s₀, p, S, E, h⟩ => WP.mono (combStep_ok E h (by omega_using [hn])) fun t ⟨e, h'⟩ => ⟨e, s₀, p, S, E, h'⟩
-    refine ((combStep_ct b T (64 - n)).wp (F₁ := StepPost b T (64 - n)) (F₂ := StepPost b T (64 - n))
+/-- A pass's end from public `r0` and counter `r11`: the doublings and the counter. -/
+theorem passEnd_ct (b T : BitVec 32) :
+    CT (fun x y => ∃ i, CombRun b T i x ∧ CombRun b T i y) (passEnd umaal) (fun _ _ => True) := by
+  cases umaal <;>
+    [apply ctRegsS [.r0, .r11] _ (by taint_decide_sum [doubleSum]); apply ctRegsU [.r0, .r11] _ (by taint_decide)]
+  all_goals
+    rintro x y ⟨_, ⟨_, _, _, _, hx⟩, ⟨_, _, _, _, hy⟩⟩ r hr
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl
+    · exact hx.ctx.r0.trans hy.ctx.r0.symm
+    · exact hx.r11.trans hy.r11.symm
+
+private theorem stepMore_fact : ∀ i < 51, (stepMore i = false → i + 2 = 52 - i % 2) ∧
+    (stepMore i = true → i + 2 < 51 ∧ (52 - (i + 2)) / 2 < (52 - i) / 2) := by decide
+
+/-- A pass of the steps of the chunks of parity `r`, to its last. -/
+theorem combPass_ct (b T : BitVec 32) (r : Nat) :
+    CT (fun x y => ∃ i, i < 51 ∧ i % 2 = r ∧ CombRun b T i x ∧ CombRun b T i y) (.loop (combStep umaal) .ne)
+      (fun x y => CombRun b T (52 - r) x ∧ CombRun b T (52 - r) y) := by
+  refine RelCT.exists_ fun i₀ => ?_
+  refine (RelCT.loop (M := isa) (Q := fun x y => CombRun b T (52 - r) x ∧ CombRun b T (52 - r) y)
+    (fun n x y => ∃ i, i < 51 ∧ i % 2 = r ∧ (52 - i) / 2 = n ∧ CombRun b T i x ∧ CombRun b T i y)
+    (fun n => ?_) ((52 - i₀) / 2)).mono (fun x y ⟨h1, h2, h3, h4⟩ => ⟨i₀, h1, h2, rfl, h3, h4⟩) fun _ _ h => h
+  refine RelCT.exists_ fun i => ?_
+  by_cases hi : i < 51 ∧ i % 2 = r ∧ (52 - i) / 2 = n
+  · obtain ⟨hf, ht⟩ := stepMore_fact i hi.1
+    have step : ∀ x, CombRun b T i x → WP isa (combStep umaal) x (StepPost b T i) :=
+      fun x ⟨s₀, S, v, E, h⟩ => WP.mono (combStep_ok E h hi.1) fun t ⟨e, h'⟩ => ⟨e, s₀, S, _, E, h'⟩
+    refine ((combStep_ct b T i).wp (F₁ := StepPost b T i) (F₂ := StepPost b T i)
       (fun x y h => ⟨step x h.1, step y h.2⟩)).mono
-      (fun x y h => ⟨h.2.2.1, h.2.2.2⟩) fun u v h => ?_
+      (fun x y h => ⟨h.2.2.2.1, h.2.2.2.2⟩) fun u v h => ?_
     obtain ⟨-, ⟨eu, ru⟩, ⟨ev, rv⟩⟩ := h
-    refine ⟨by rw [eu, ev], fun _ => ?_, fun ht => ?_⟩
-    · obtain ⟨_, _, _, _, hu⟩ := ru
-      obtain ⟨_, _, _, _, hv⟩ := rv
-      exact ⟨hu.ctx, hv.ctx⟩
-    · rw [eu] at ht
-      have hn1 : 64 - n + 1 ≠ 64 := by simpa using ht
-      refine ⟨n - 1, by omega_using [hn], by omega_using [hn, hn1], by omega_using [hn], ?_, ?_⟩
-      · rw [show 64 - (n - 1) = 64 - n + 1 by omega_using [hn]]; exact ru
-      · rw [show 64 - (n - 1) = 64 - n + 1 by omega_using [hn]]; exact rv
-  · exact RelCT.of_false fun x y h => hn ⟨h.1, h.2.1⟩
+    refine ⟨by rw [eu, ev], fun e => ?_, fun e => ?_⟩
+    · rw [eu] at e
+      obtain e2 := hf (Option.some.inj e)
+      rw [e2, hi.2.1] at ru rv
+      exact ⟨ru, rv⟩
+    · rw [eu] at e
+      obtain ⟨h1, h2⟩ := ht (Option.some.inj e)
+      exact ⟨_, by rw [← hi.2.2]; exact h2, i + 2, h1, by omega_using [hi], rfl, ru, rv⟩
+  · exact RelCT.of_false fun x y h => hi ⟨h.1, h.2.1, h.2.2.1⟩
+
+/-- The two passes, from the odd chunks' first step. -/
+theorem combPasses_ct (b T : BitVec 32) :
+    CT (fun x y => CombRun b T 1 x ∧ CombRun b T 1 y) (combPasses umaal) (fun x y => Ctx b x ∧ Ctx b y) := by
+  rw [combPasses]
+  refine (RelCT.loop (M := isa) (Q := fun x y => Ctx b x ∧ Ctx b y)
+    (fun n x y => (n = 2 ∧ CombRun b T 1 x ∧ CombRun b T 1 y) ∨ (n = 1 ∧ CombRun b T 0 x ∧ CombRun b T 0 y))
+    (fun n => ?_) 2).mono (fun x y h => .inl ⟨rfl, h⟩) fun _ _ h => h
+  refine RelCT.or ?_ ?_
+  · by_cases hn : n = 2
+    · subst hn
+      have inner := (combPass_ct (umaal := umaal) b T 1).mono (P' := fun x y => 2 = 2 ∧ CombRun b T 1 x ∧
+        CombRun b T 1 y) (fun x y h => ⟨1, by decide, rfl, h.2⟩) fun _ _ h => h
+      have fin : ∀ x, CombRun b T 51 x → WP isa (passEnd umaal) x fun t =>
+          isa.eval .ne t = some true ∧ CombRun b T 0 t := fun x ⟨s₀, S, v, E, h⟩ => by
+        refine WP.mono (passEndOdd_ok (v₀ := v - Comb26.oddSumZ S 25) (by
+          show StepInv s₀ b T S 51 (v - Comb26.oddSumZ S 25 + Comb26.oddSumZ S 25) x
+          rw [sub_add_cancel]; exact h)) fun t ⟨e, h'⟩ => ⟨e, s₀, S, _, E, h'⟩
+      refine RelCT.seq inner (((passEnd_ct b T).mono (P' := fun x y => CombRun b T 51 x ∧ CombRun b T 51 y)
+        (fun x y h => ⟨51, h⟩) fun _ _ h => h).wp (fun x y h => ⟨fin x h.1, fin y h.2⟩) |>.mono
+        (fun _ _ h => h) fun u v ⟨_, ⟨eu, ru⟩, ⟨ev, rv⟩⟩ => ⟨by rw [eu, ev], (fun e => by rw [eu] at e; cases e),
+          fun _ => ⟨1, by decide, .inr ⟨rfl, ru, rv⟩⟩⟩)
+    · exact RelCT.of_false fun x y h => hn h.1
+  · by_cases hn : n = 1
+    · subst hn
+      have inner := (combPass_ct (umaal := umaal) b T 0).mono (P' := fun x y => 1 = 1 ∧ CombRun b T 0 x ∧
+        CombRun b T 0 y) (fun x y h => ⟨0, by decide, rfl, h.2⟩) fun _ _ h => h
+      have fin : ∀ x, CombRun b T 52 x → WP isa (passEnd umaal) x fun t =>
+          isa.eval .ne t = some false ∧ Ctx b t := fun x ⟨s₀, S, v, E, h⟩ =>
+        WP.mono (passEndEven_ok (s₀ := s₀) (T := T) (S := S) (w := v - Comb26.evenSumZ S 26) (by
+          show StepInv s₀ b T S 52 (v - Comb26.evenSumZ S 26 + Comb26.evenSumZ S 26) x
+          rw [sub_add_cancel]; exact h)) fun t ⟨e, h'⟩ => ⟨e, h'.ctx⟩
+      refine RelCT.seq inner (((passEnd_ct b T).mono (P' := fun x y => CombRun b T 52 x ∧ CombRun b T 52 y)
+        (fun x y h => ⟨52, h⟩) fun _ _ h => h).wp (fun x y h => ⟨fin x h.1, fin y h.2⟩) |>.mono
+        (fun _ _ h => h) fun u v ⟨_, ⟨eu, cu⟩, ⟨ev, cv⟩⟩ => ⟨by rw [eu, ev], fun _ => ⟨cu, cv⟩,
+          (fun e => by rw [eu] at e; cases e)⟩)
+    · exact RelCT.of_false fun x y h => hn h.1
 
 theorem combMultiplyInline_ct (b p T : BitVec 32) :
     CT (fun x y => CombCTPre b p T x ∧ CombCTPre b p T y) (combMultiplyInline umaal)
       (fun x y => Ctx b x ∧ Ctx b y) := by
   have hp : CT (fun x y => CombCTPre b p T x ∧ CombCTPre b p T y) combPrepare
-      (fun x y => CombRun b T 0 x ∧ CombRun b T 0 y) := by
+      (fun x y => CombRun b T 1 x ∧ CombRun b T 1 y) := by
     apply ctBoth
     · apply ctRegs [.r0, .r12] _ (by native_taint_decide)
       intro x y h r hr
@@ -242,7 +299,7 @@ theorem combMultiplyInline_ct (b p T : BitVec 32) :
       exact WP.mono (combPrepare_ok hc hl hp hf hr hsep hT hsym apart) fun w ⟨_, E, I⟩ =>
         ⟨w, _, _, E, I⟩
   rw [combMultiplyInline]
-  exact RelCT.seq hp (combLoop_ct b T)
+  exact RelCT.seq hp (combPasses_ct b T)
 
 /-- Public inputs while the call's veneer has replaced `r12`. -/
 def CombFnCTPre (b p T : BitVec 32) (s : State) : Prop :=
@@ -367,8 +424,8 @@ def scalarBaseLocal : Contract Arm.isa where
     s.rd = [scalar, TBL (s.syms combSym)] ∧ s.wr = [out, ws] ∧ out.Disjoint scalar ∧ out.Disjoint ws ∧
       scalar.Disjoint ws ∧ (s.gpr .r0).toNat + 32 ≤ 2 ^ 32 ∧
       (s.gpr .r1).toNat + 32 ≤ 2 ^ 32 ∧ (s.gpr .r2).toNat + 8192 ≤ 2 ^ 32 ∧
-      (s.syms combSym).toNat + 49152 ≤ 2 ^ 32 ∧
-      (∀ j < 64 * 96, s.mem.readW (State.addr (s.syms combSym) + BitVec.ofNat 64 (8 * j)) 64 = combWord j) ∧
+      (s.syms combSym).toNat + 39936 ≤ 2 ^ 32 ∧
+      (∀ j < 26 * 192, s.mem.readW (State.addr (s.syms combSym) + BitVec.ofNat 64 (8 * j)) 64 = combWord j) ∧
       (TBL (s.syms combSym)).Disjoint out ∧ (TBL (s.syms combSym)).Disjoint ws
   post s t := Spec.Ed25519.bytesAt t.mem (State.addr (s.gpr .r0)) 32 =
     Spec.Ed25519.scalarBase (Spec.Ed25519.bytesAt s.mem (State.addr (s.gpr .r1)) 32)
@@ -384,8 +441,8 @@ structure ScalarBasePre (s : State) : Prop where
   f0 : (s.gpr .r0).toNat + 32 ≤ 2 ^ 32
   f1 : (s.gpr .r1).toNat + 32 ≤ 2 ^ 32
   f2 : (s.gpr .r2).toNat + 8192 ≤ 2 ^ 32
-  tfit : (s.syms combSym).toNat + 49152 ≤ 2 ^ 32
-  words : ∀ j < 64 * 96, s.mem.readW (State.addr (s.syms combSym) + BitVec.ofNat 64 (8 * j)) 64 = combWord j
+  tfit : (s.syms combSym).toNat + 39936 ≤ 2 ^ 32
+  words : ∀ j < 26 * 192, s.mem.readW (State.addr (s.syms combSym) + BitVec.ofNat 64 (8 * j)) 64 = combWord j
   tbl_out : (TBL (s.syms combSym)).Disjoint ⟨State.addr (s.gpr .r0), 32⟩
   tbl_ws : (TBL (s.syms combSym)).Disjoint ⟨State.addr (s.gpr .r2), 8192⟩
 
@@ -651,9 +708,9 @@ open VG VG.Arm VG.Impl.Ed25519.Arm
 
 variable {umaal : Bool}
 
-theorem combWords_length : combWords.length = 64 * 96 := by simp [combWords]
+theorem combWords_length : combWords.length = 26 * 192 := by simp [combWords]
 
-theorem combWords_getD {j : Nat} (hj : j < 64 * 96) : combWords.getD j 0 = combWord j := by
+theorem combWords_getD {j : Nat} (hj : j < 26 * 192) : combWords.getD j 0 = combWord j := by
   simp [combWords, List.getD_eq_getElem?_getD, hj]
 
 theorem combConsts_eq : combConsts = [(combSym, combWords)] := rfl
@@ -680,7 +737,7 @@ def baseSatState : State where
   c := false
   v := false
   mem := baseSatMem
-  rd := [⟨0x2000, 32⟩, ⟨0x100000, 49152⟩]
+  rd := [⟨0x2000, 32⟩, ⟨0x100000, 39936⟩]
   wr := [⟨0x1000, 32⟩, ⟨0x3000, 8192⟩]
   syms _ := 0x100000
 

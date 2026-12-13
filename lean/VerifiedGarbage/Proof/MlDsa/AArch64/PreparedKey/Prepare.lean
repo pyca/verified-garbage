@@ -78,9 +78,9 @@ theorem publicPoly_ok {rbs wbs : List (Reg × Nat)} {s : State}
           t1Max).map fun c => ofInt (c * 2 ^ d : Nat))) := by
   unfold publicPoly
   refine WP.seq (WP.mono (KeyGen.t1At_ok (P := (Impl.MlDsa.AArch64.KeyGen.primsWith .scalar))
-    (by decide) (KeyGen.prims_okWith (keccak := .scalar)).unpackT1 L hc) fun u ⟨hu, h24, hp⟩ => ?_)
+    (by decide) (KeyGen.unpackT1_16 (keccak := .scalar)) L hc) fun u ⟨hu, h24, hp⟩ => ?_)
   rw [← hu.pa (p := (.x26, p.pkLen + 1024 * i)) (show Reg.x26 ∈ keptRegs by decide)] at hp
-  refine WP.mono (transform_ok (by decide) (KeyGen.prims_okWith (keccak := .scalar)).ntt (L.post hu) hi hp)
+  refine WP.mono (transform_ok (by decide) (KeyGen.ntt_16 (keccak := .scalar)) (L.post hu) hi hp)
     fun t ⟨ht, ht24, htp⟩ => ?_
   refine ⟨hu.trans ht (by
       intro w hw

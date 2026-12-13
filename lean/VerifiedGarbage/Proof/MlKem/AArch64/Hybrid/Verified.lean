@@ -322,13 +322,21 @@ theorem symSums (v : Proof.Sha3.AArch64.Permutation) :
   VectorSymbols.allOk_of_vector restSymbols v.callerSums
 
 theorem kgA768_depth (v : Proof.Sha3.AArch64.Permutation) :
-    (FixedHashCallers.kgAUsing (fixedHash v.callee) lay768).aarch64Depth≤1 :=
-  Code.aarch64Depth_le_of_fillHoles (n := v.callee.name) (e := FixedHashCallers.kgAUsing (fixedHash hole) lay768)
-    (by kernel_rfl) (Proof.Sha3.AArch64.fdepth_of_noFrames v.noFrames) (by decide +kernel)
+    (FixedHashCallers.kgAUsing (fixedHash v.callee) lay768).aarch64Depth≤3 := by
+  rw [show FixedHashCallers.kgAUsing (fixedHash v.callee) lay768 =
+    Code.fillHoles v.callee.name v.callee.code (FixedHashCallers.kgAUsing (fixedHash hole) lay768) by kernel_rfl]
+  have := Code.aarch64Depth_fillHoles_le v.callee.name v.callee.code (FixedHashCallers.kgAUsing (fixedHash hole) lay768)
+  have : (FixedHashCallers.kgAUsing (fixedHash hole) lay768).aarch64Depth ≤ 1 := by decide +kernel
+  have := v.depth
+  omega
 theorem kgA1024_depth (v : Proof.Sha3.AArch64.Permutation) :
-    (FixedHashCallers.kgAUsing (fixedHash v.callee) Impl.MlKem1024.AArch64.lay1024).aarch64Depth≤1 :=
-  Code.aarch64Depth_le_of_fillHoles (n := v.callee.name) (e := FixedHashCallers.kgAUsing (fixedHash hole) Impl.MlKem1024.AArch64.lay1024)
-    (by kernel_rfl) (Proof.Sha3.AArch64.fdepth_of_noFrames v.noFrames) (by decide +kernel)
+    (FixedHashCallers.kgAUsing (fixedHash v.callee) Impl.MlKem1024.AArch64.lay1024).aarch64Depth≤3 := by
+  rw [show FixedHashCallers.kgAUsing (fixedHash v.callee) Impl.MlKem1024.AArch64.lay1024 =
+    Code.fillHoles v.callee.name v.callee.code (FixedHashCallers.kgAUsing (fixedHash hole) Impl.MlKem1024.AArch64.lay1024) by kernel_rfl]
+  have := Code.aarch64Depth_fillHoles_le v.callee.name v.callee.code (FixedHashCallers.kgAUsing (fixedHash hole) Impl.MlKem1024.AArch64.lay1024)
+  have : (FixedHashCallers.kgAUsing (fixedHash hole) Impl.MlKem1024.AArch64.lay1024).aarch64Depth ≤ 1 := by decide +kernel
+  have := v.depth
+  omega
 
 theorem kgA768_icalls (c : Impl.Sha3.AArch64.Callee) :
     Code.IcallsP (· = c.name) (FixedHashCallers.kgAUsing (fixedHash c) lay768) := by

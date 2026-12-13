@@ -1,28 +1,409 @@
 module
 
-public import VerifiedGarbage.Proof.Ffdh.PPC64LE.KeyGeneration.Init
-public import VerifiedGarbage.Proof.Ffdh.PPC64LE.Generation.Init
 public import VerifiedGarbage.Impl.Ffdh.PPC64LE.Fn
-public import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubProved
-public import VerifiedGarbage.Spec.Ffdh.Contract
-public import VerifiedGarbage.Spec.Ffdh.DerivePublicContract
-public import VerifiedGarbage.Spec.Ffdh.CachedKeyGenerationContract
-public import VerifiedGarbage.Proof.Ffdh.ParameterPublic
-public import VerifiedGarbage.Proof.Rsa.PPC64LE.Scrub
-public import VerifiedGarbage.Proof.Framework.Registration
-public import VerifiedGarbage.Proof.Ffdh.PPC64LE.Domain.CheckPublicVerified
-public import VerifiedGarbage.Proof.Ffdh.PPC64LE.VettedValidation.Verified
-public import VerifiedGarbage.Proof.Ffdh.PPC64LE.Domain.ExchangeVerified
-public import VerifiedGarbage.Proof.Ffdh.PPC64LE.Derive.Verified
-public import VerifiedGarbage.Proof.Ffdh.PPC64LE.CheckPrivate.Verified
+public import VerifiedGarbage.Impl.Ffdh.PPC64LE.KeyGeneration.Init
 public import VerifiedGarbage.Proof.Ffdh.PPC64LE.Cached.PcCT
 public import VerifiedGarbage.Proof.Ffdh.PPC64LE.Cached.SearchProof.Verified
+public import VerifiedGarbage.Proof.Ffdh.PPC64LE.CheckPrivate.Verified
+public import VerifiedGarbage.Proof.Ffdh.PPC64LE.Derive.Front
+public import VerifiedGarbage.Proof.Ffdh.PPC64LE.Domain.CheckPublicCT
+public import VerifiedGarbage.Proof.Ffdh.PPC64LE.Domain.ExchangeCorrect
+public import VerifiedGarbage.Proof.Ffdh.PPC64LE.Generation.Init
 public import VerifiedGarbage.Proof.Ffdh.PPC64LE.Generation.Search.Verified
+public import VerifiedGarbage.Proof.Ffdh.PPC64LE.InitCommon
+public import VerifiedGarbage.Proof.Ffdh.PPC64LE.VettedValidation.Verified
+public import VerifiedGarbage.Proof.Ffdh.ParameterPublic
+public import VerifiedGarbage.Proof.Framework.Contract
+public import VerifiedGarbage.Proof.Framework.PPC64LE.Keep
+public import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubProved
+public import VerifiedGarbage.Proof.Framework.PPC64LE.Taint
+public import VerifiedGarbage.Proof.Framework.Registration
+public import VerifiedGarbage.Proof.Rsa.PPC64LE.Scrub
 public import VerifiedGarbage.Proof.Variants.MillerRabin.PPC64LE
-import VerifiedGarbage.Proof.Framework.Offset
-import VerifiedGarbage.Proof.Framework.Mem
+public import VerifiedGarbage.Spec.Ffdh.CachedKeyGenerationContract
+public import VerifiedGarbage.Spec.Ffdh.Contract
+public import VerifiedGarbage.Spec.Ffdh.DerivePublicContract
+public import VerifiedGarbage.Spec.Ffdh.KeyGenerationContract
+public import VerifiedGarbage.TCB.PPC64LE.Target
+import Mathlib.Tactic.SplitIfs
+import VerifiedGarbage.Proof.Ffdh.PPC64LE.Derive.CT
+import VerifiedGarbage.Proof.Ffdh.PPC64LE.Derive.Correct
+import VerifiedGarbage.Proof.Ffdh.PPC64LE.Domain.ExchangeCT
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.Lit
+import VerifiedGarbage.Proof.Framework.Mem
+import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.PPC64LE.Residue
+import VerifiedGarbage.Proof.Framework.PPC64LE.RunR
+meta import VerifiedGarbage.Impl.Ffdh.PPC64LE.KeyGeneration.Init
+meta import VerifiedGarbage.Proof.Ffdh.PPC64LE.InitCommon
+meta import VerifiedGarbage.Proof.Framework.Contract
+meta import VerifiedGarbage.Proof.Framework.PPC64LE.Keep
+meta import VerifiedGarbage.Proof.Framework.PPC64LE.Residue
+meta import VerifiedGarbage.Proof.Framework.PPC64LE.RunR
+meta import VerifiedGarbage.Proof.Framework.PPC64LE.Taint
+meta import VerifiedGarbage.TCB.PPC64LE.Target
+
+/-! ### `Ffdh.PPC64LE.Derive.Implies`, which only this module used -/
+
+section
+
+/-!
+# `vg_ffdh_derive_public` on PPC64LE: the shared contract
+
+`dpContract` states the shared contract on the registers and the stack
+(`dp_implies`).
+-/
+
+@[expose] public section
+
+namespace VG.Proof.Ffdh.PPC64LE.Derive
+
+open VG VG.PPC64LE
+
+theorem dpStackArgs_one (s : State) : List.map (stackArg s) (List.range 1) = [stackArg s 0] := rfl
+
+/-- A state meeting `dpContract.pre`: a 512-bit p without q, `y` at `0x1000`,
+the domain at `0x2000`, x at `0x3000`, the working space at `0x4000`, and
+the stack argument at `0x9060`. -/
+def dpSatState : State where
+  gpr r := match r with
+    | .r3 => 0x1000 | .r4 => 64 | .r5 => 0x2000 | .r6 => 128 | .r7 => 64 | .r8 => 0x3000 | .r9 => 1
+    | .r10 => 0x4000 | _ => 0
+  lr := 0
+  sp := 0x9000
+  mem a := bif Nat.beq a.toNat 0x9060 then 0x20 else bif Nat.beq a.toNat 0x9061 then 0x04 else 0
+  rd := [⟨0x2000, 128⟩, ⟨0x3000, 1⟩, ⟨0x9060, 8⟩]
+  wr := [⟨0x1000, 64⟩, ⟨0x4000, 8448⟩]
+
+theorem dp_implies : dpContract.Implies (Spec.Ffdh.derivePublicContract abi) where
+  pre := by
+    intro s h
+    sig_pre [Spec.Ffdh.derivePublicContract, Spec.Ffdh.derivePublicSig, abi, argRegs, dpContract,
+      dpStackArgs_one, List.getD_cons_succ, List.getD_cons_zero, Spec.Ffdh.pLenValid, Spec.Ffdh.domainLenValid,
+      List.append_eq, List.filter_cons, List.filter_nil, List.map_cons, List.map_nil, List.filterMap_cons,
+      List.filterMap_nil, Sig.pairFacts, Sig.conj_cons, Sig.conj_append, List.cons_append, List.nil_append,
+      List.append_nil, Bool.not_true, Bool.not_false, Bool.cond_true, Bool.cond_false, Bool.or_true, Bool.or_false] at h
+    sig_split h
+    sig_reduce [Spec.Ffdh.derivePublicContract, Spec.Ffdh.derivePublicSig, abi, argRegs, dpContract,
+      dpStackArgs_one, List.getD_cons_succ, List.getD_cons_zero, Spec.Ffdh.pLenValid, Spec.Ffdh.domainLenValid,
+      List.append_eq, List.filter_cons, List.filter_nil, List.map_cons, List.map_nil, List.filterMap_cons,
+      List.filterMap_nil, Sig.pairFacts, Sig.conj_cons, Sig.conj_append, List.cons_append, List.nil_append,
+      List.append_nil, Bool.not_true, Bool.not_false, Bool.cond_true, Bool.cond_false, Bool.or_true, Bool.or_false]
+    sig_simp [Spec.Ffdh.derivePublicContract, Spec.Ffdh.derivePublicSig, abi, argRegs, dpContract,
+      dpStackArgs_one, List.getD_cons_succ, List.getD_cons_zero, Spec.Ffdh.pLenValid, Spec.Ffdh.domainLenValid,
+      List.append_eq, List.filter_cons, List.filter_nil, List.map_cons, List.map_nil, List.filterMap_cons,
+      List.filterMap_nil, Sig.pairFacts, Sig.conj_cons, Sig.conj_append, List.cons_append, List.nil_append,
+      List.append_nil, Bool.not_true, Bool.not_false, Bool.cond_true, Bool.cond_false, Bool.or_true, Bool.or_false] []
+    sig_and_intros
+    sig_close
+    all_goals first
+      | with_reducible assumption
+      | sig_disjoint_symm
+      | omega
+      | (sig_simp_only [Nat.mul_comm] at *
+         first | with_reducible assumption | sig_disjoint_symm)
+      | (simp only [Sig.pairFacts, List.filterMap_cons, List.filterMap_nil, Bool.or_false, Bool.cond_true,
+          Sig.conj_cons, List.nil_append, List.cons_append] at *
+         simp_all only [dpStack])
+  post := by
+    sig_implies_post [Spec.Ffdh.derivePublicContract, Spec.Ffdh.derivePublicSig, abi, argRegs, dpContract,
+      dpStackArgs_one, List.getD_cons_succ, List.getD_cons_zero]
+  pub := by
+    sig_implies_pub [Spec.Ffdh.derivePublicContract, Spec.Ffdh.derivePublicSig, abi, argRegs, dpContract,
+      dpStackArgs_one, dpLeak, List.getD_cons_succ, List.getD_cons_zero]
+  sat := by
+    sig_implies_sat [Spec.Ffdh.derivePublicContract, Spec.Ffdh.derivePublicSig, abi, argRegs, dpContract,
+      dpStackArgs_one, List.append_eq, List.getD_cons_succ, List.getD_cons_zero, Sig.pairFacts,
+      List.filterMap_cons, List.filterMap_nil, Bool.cond_true, Bool.cond_false, Bool.or_true, Bool.or_false,
+      List.cons_append, List.nil_append, List.append_nil, Sig.conj_cons, Sig.conj_append, Spec.Ffdh.pLenValid,
+      Spec.Ffdh.domainLenValid] [dpSatState, stackArg, stackArgAddr, Mem.readW, Mem.read] using dpSatState
+
+end VG.Proof.Ffdh.PPC64LE.Derive
+
+end
+
+end
+
+/-!
+# `vg_ffdh_derive_public` on PPC64LE: verified against the shared contract
+
+With correctness (`dp_correct`), constant time (`dp_ct`) and the shared
+contract (`dp_implies`), `derivePublic` is verified (`dp_verified`).
+-/
+
+@[expose] public section
+
+namespace VG.Proof.Ffdh.PPC64LE.Derive
+
+open VG VG.PPC64LE VG.Impl.Ffdh.PPC64LE.Derive
+
+/-- `vg_ffdh_derive_public`. -/
+theorem dp_verified : Verified target derivePublic (Spec.Ffdh.derivePublicContract abi) :=
+  Verified.of_correct dp_correct dp_ct dp_implies
+
+end VG.Proof.Ffdh.PPC64LE.Derive
+
+end
+
+/-!
+# `vg_ffdh_check_public` on PPC64LE: verified against the shared contract
+
+`cpContract` states the shared contract on the registers (`cp_implies`);
+with correctness (`cp_correct`) and constant time (`cp_ct`), `checkPublic`
+is verified (`cp_verified`).
+-/
+
+@[expose] public section
+
+namespace VG.Proof.Ffdh.PPC64LE.Domain
+
+open VG VG.PPC64LE VG.Impl.Ffdh.PPC64LE.Domain
+
+/-- A state meeting `cpContract.pre`: a 512-bit p without q, the domain at
+`0x1000`, y at `0x2000` and the working space at `0x4000`. -/
+def satState : State where
+  gpr r := match r with
+    | .r3 => 0x1000 | .r4 => 128 | .r5 => 64 | .r6 => 0x2000 | .r7 => 64 | .r8 => 0x4000 | .r9 => 1056
+    | _ => 0
+  lr := 0
+  sp := 0x8000
+  mem _ := 0
+  rd := [⟨0x1000, 128⟩, ⟨0x2000, 64⟩]
+  wr := [⟨0x4000, 8448⟩]
+
+theorem cp_implies : cpContract.Implies (Spec.Ffdh.checkPublicContract abi) := by
+  sig_implies [Spec.Ffdh.checkPublicContract, Spec.Ffdh.checkPublicSig, abi, argRegs, cpContract,
+    Spec.Ffdh.pLenValid, Spec.Ffdh.domainLenValid] [satState] using satState
+
+/-- `vg_ffdh_check_public`. -/
+theorem cp_verified : Verified target checkPublic (Spec.Ffdh.checkPublicContract abi) :=
+  Verified.of_correct cp_correct cp_ct cp_implies
+
+end VG.Proof.Ffdh.PPC64LE.Domain
+
+end
+
+/-!
+# `vg_ffdh_exchange` on PPC64LE: verified against the shared contract
+
+`exContract` states the shared contract on the registers and the stack
+(`ex_implies`); with correctness (`ex_correct`) and constant time
+(`ex_ct`), `exchange` is verified (`ex_verified`).
+-/
+
+@[expose] public section
+
+namespace VG.Proof.Ffdh.PPC64LE.Domain
+
+open VG VG.PPC64LE VG.Impl.Ffdh.PPC64LE.Domain
+
+theorem exStackArgs_three (s : State) :
+    List.map (stackArg s) (List.range 3) = [stackArg s 0, stackArg s 1, stackArg s 2] := rfl
+
+/-- A state meeting `exContract.pre`: a 512-bit p without q, `out` at
+`0x1000`, the domain at `0x2000`, x at `0x3000`, the peer at `0x3100`, the
+working space at `0x4000`, and the stack arguments at `0x9060`. -/
+def exSatState : State where
+  gpr r := match r with
+    | .r3 => 0x1000 | .r4 => 64 | .r5 => 0x2000 | .r6 => 128 | .r7 => 64 | .r8 => 0x3000 | .r9 => 1
+    | .r10 => 0x3100 | _ => 0
+  lr := 0
+  sp := 0x9000
+  mem a := bif Nat.beq a.toNat 0x9060 then 64 else bif Nat.beq a.toNat 0x9069 then 0x40 else
+    bif Nat.beq a.toNat 0x9070 then 0x20 else bif Nat.beq a.toNat 0x9071 then 0x04 else 0
+  rd := [⟨0x2000, 128⟩, ⟨0x3000, 1⟩, ⟨0x3100, 64⟩, ⟨0x9060, 24⟩]
+  wr := [⟨0x1000, 64⟩, ⟨0x4000, 8448⟩]
+
+theorem ex_implies : exContract.Implies (Spec.Ffdh.exchangeContract abi) where
+  pre := by
+    intro s h
+    sig_pre [Spec.Ffdh.exchangeContract, Spec.Ffdh.exchangeSig, abi, argRegs, exContract,
+      exStackArgs_three, List.getD_cons_succ, List.getD_cons_zero, Spec.Ffdh.pLenValid, Spec.Ffdh.domainLenValid,
+      List.append_eq, List.filter_cons, List.filter_nil, List.map_cons, List.map_nil, List.filterMap_cons,
+      List.filterMap_nil, Sig.pairFacts, Sig.conj_cons, Sig.conj_append, List.cons_append, List.nil_append,
+      List.append_nil, Bool.not_true, Bool.not_false, Bool.cond_true, Bool.cond_false, Bool.or_true, Bool.or_false] at h
+    sig_split h
+    sig_reduce [Spec.Ffdh.exchangeContract, Spec.Ffdh.exchangeSig, abi, argRegs, exContract,
+      exStackArgs_three, List.getD_cons_succ, List.getD_cons_zero, Spec.Ffdh.pLenValid, Spec.Ffdh.domainLenValid,
+      List.append_eq, List.filter_cons, List.filter_nil, List.map_cons, List.map_nil, List.filterMap_cons,
+      List.filterMap_nil, Sig.pairFacts, Sig.conj_cons, Sig.conj_append, List.cons_append, List.nil_append,
+      List.append_nil, Bool.not_true, Bool.not_false, Bool.cond_true, Bool.cond_false, Bool.or_true, Bool.or_false]
+    sig_simp [Spec.Ffdh.exchangeContract, Spec.Ffdh.exchangeSig, abi, argRegs, exContract,
+      exStackArgs_three, List.getD_cons_succ, List.getD_cons_zero, Spec.Ffdh.pLenValid, Spec.Ffdh.domainLenValid,
+      List.append_eq, List.filter_cons, List.filter_nil, List.map_cons, List.map_nil, List.filterMap_cons,
+      List.filterMap_nil, Sig.pairFacts, Sig.conj_cons, Sig.conj_append, List.cons_append, List.nil_append,
+      List.append_nil, Bool.not_true, Bool.not_false, Bool.cond_true, Bool.cond_false, Bool.or_true, Bool.or_false] []
+    sig_and_intros
+    sig_close
+    all_goals first
+      | with_reducible assumption
+      | sig_disjoint_symm
+      | omega
+      | (sig_simp_only [Nat.mul_comm] at *
+         first | with_reducible assumption | sig_disjoint_symm)
+      | (simp only [Sig.pairFacts, List.filterMap_cons, List.filterMap_nil, Bool.or_true, Bool.or_false,
+          Bool.cond_true, Bool.cond_false, Sig.conj_cons, List.nil_append, List.cons_append] at *
+         simp_all only [exStack])
+  post := by
+    sig_implies_post [Spec.Ffdh.exchangeContract, Spec.Ffdh.exchangeSig, abi, argRegs, exContract,
+      exStackArgs_three, List.getD_cons_succ, List.getD_cons_zero]
+  pub := by
+    sig_implies_pub [Spec.Ffdh.exchangeContract, Spec.Ffdh.exchangeSig, abi, argRegs, exContract,
+      exStackArgs_three, exLeak, List.getD_cons_succ, List.getD_cons_zero]
+  sat := by
+    sig_implies_sat [Spec.Ffdh.exchangeContract, Spec.Ffdh.exchangeSig, abi, argRegs, exContract,
+      exStackArgs_three, List.append_eq, List.getD_cons_succ, List.getD_cons_zero, Sig.pairFacts,
+      List.filterMap_cons, List.filterMap_nil, Bool.cond_true, Bool.cond_false, Bool.or_true, Bool.or_false,
+      List.cons_append, List.nil_append, List.append_nil, Sig.conj_cons, Sig.conj_append, Spec.Ffdh.pLenValid,
+      Spec.Ffdh.domainLenValid] [exSatState, stackArg, stackArgAddr, Mem.readW, Mem.read] using exSatState
+
+/-- `vg_ffdh_exchange`. -/
+theorem ex_verified : Verified target exchange (Spec.Ffdh.exchangeContract abi) :=
+  Verified.of_correct ex_correct ex_ct ex_implies
+
+end VG.Proof.Ffdh.PPC64LE.Domain
+
+end
+
+/-! # Native FFDH key-generation initialization on PPC64LE: correctness, constant time -/
+
+@[expose] public section
+
+namespace VG.Proof.Ffdh.PPC64LE.KeyGeneration
+
+open VG VG.PPC64LE VG.Proof.Ffdh.PPC64LE VG.Impl.Ffdh.PPC64LE.KeyGeneration
+open VG.Impl.Ffdh.PPC64LE.Generation (lt clear)
+
+theorem high_ok (s : State) :
+    WP isa (.block high) s fun t => t.gpr .r12 = s.gpr .r4 >>> 11 ∧ t.mem = s.mem := by
+  unfold high
+  crunr
+
+/-- `validate`: with `p_len < 2^11`, `r12` is 1 exactly for a width in `64..=1024`. -/
+theorem validate_ok (s : State) {n : Nat} (hx : s.gpr .r4 = BitVec.ofNat 64 n) (hn : n < 2 ^ 11) :
+    WP isa (.block validate) s fun t =>
+      t.gpr .r12 = BitVec.ofNat 64 (if 64 ≤ n ∧ n ≤ 1024 then 1 else 0) ∧ t.mem = s.mem := by
+  unfold validate lt
+  crunr [hx, List.cons_append, List.nil_append]
+  rw [lt_bit (by omega_using [hn]) (by decide), lt_bit (by omega_using [hn]) (by decide)]
+  split_ifs <;> first | rfl | (exfalso; omega_arith)
+
+theorem clear_ok {s : State} (h : StateWr s) :
+    WP isa (.block clear) s fun t => t.gpr .r3 = 0 ∧ t.mem = initWritten s.mem (s.gpr .r3) 0 0 0 0 := by
+  unfold clear initWritten
+  crunr [st0 h, st h 8 (by decide), st h 16 (by decide), st h 24 (by decide)]
+  rfl
+
+theorem initialize_ok {s : State} (h : StateWr s) :
+    WP isa (.block initializeState) s fun t => t.gpr .r3 = 1 ∧
+      t.mem = initWritten s.mem (s.gpr .r3) 128 128 (s.gpr .r4) (s.gpr .r4) := by
+  unfold initializeState initWritten
+  crunr [st0 h, st h 8 (by decide), st h 16 (by decide), st h 24 (by decide)]
+  rfl
+
+def initPre (s : State) : Prop := s.rd = [] ∧ StateWr s
+
+def initPost (s t : State) : Prop :=
+  match Spec.Ffdh.keyInit (s.gpr .r4).toNat with
+  | none => ((t.gpr .r3).setWidth 32).toNat = 0 ∧
+      Spec.Rsa.wordsAt t.mem (s.gpr .r3) 4 = List.replicate 4 0
+  | some values => ((t.gpr .r3).setWidth 32).toNat = 1 ∧
+      Spec.Rsa.wordsAt t.mem (s.gpr .r3) 4 = values.map (BitVec.ofNat 64)
+
+def initPub (s t : State) : Prop := s.sp = t.sp ∧ s.gpr .r3 = t.gpr .r3 ∧ s.gpr .r4 = t.gpr .r4
+
+def initContract : Contract isa where
+  pre := initPre
+  post := initPost
+  pub := initPub
+
+theorem keyInit_none {n : Nat} (h : ¬(64 ≤ n ∧ n ≤ 1024)) : Spec.Ffdh.keyInit n = none := by
+  simp only [Spec.Ffdh.keyInit]
+  exact ite_eq_right (by simpa only [Bool.and_eq_true, decide_eq_true_eq] using h)
+
+theorem clear_post {s u : State} {rs : List Reg} (h : StateWr s) (k : Keep rs s u) (hr : .r3 ∉ rs) (hn : ¬(64 ≤ (s.gpr .r4).toNat ∧
+    (s.gpr .r4).toNat ≤ 1024)) (hm : u.mem = s.mem) :
+    WP isa (.block clear) u (initPost s) := by
+  have h3 : u.gpr .r3 = s.gpr .r3 := k.gpr hr
+  have hu : StateWr u := by rw [StateWr, k.2.2, h3]; exact h
+  refine WP.mono (clear_ok hu) fun t ⟨ht, hmt⟩ => ?_
+  simp only [initPost, keyInit_none hn]
+  refine ⟨by rw [ht]; rfl, ?_⟩
+  rw [hmt, hm, h3, initWritten_words]
+  rfl
+
+theorem init_ok {s : State} (h : StateWr s) : WP isa init s (initPost s) := by
+  obtain ⟨n, hl, hx⟩ : ∃ n, n < 2 ^ 64 ∧ s.gpr .r4 = BitVec.ofNat 64 n :=
+    ⟨_, (s.gpr .r4).isLt, by rw [BitVec.ofNat_toNat, BitVec.setWidth_eq]⟩
+  have hxn : (s.gpr .r4).toNat = n := by rw [hx, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hl]
+  unfold init
+  refine WP.seq (WP.mono (WP.keep [.r12] (high_ok s) (by decide +kernel)) fun u ⟨⟨h12, hm⟩, k⟩ => ?_)
+  by_cases hb : n < 2 ^ 11
+  · refine WP.ite true (by simp only [VG.PPC64LE.eval, State.read, BitVec.setWidth_eq, h12, hx,
+        shr_zero hl, decide_eq_true hb]) (fun _ => ?_) (by simp)
+    have h4 : u.gpr .r4 = BitVec.ofNat 64 n := (k.gpr (by decide)).trans hx
+    refine WP.seq (WP.mono (WP.keep [.r9, .r10, .r11, .r12] (validate_ok u h4 hb) (by decide +kernel))
+      fun v ⟨⟨h12', hm'⟩, k'⟩ => ?_)
+    have kv := k.trans k'
+    by_cases hv : 64 ≤ n ∧ n ≤ 1024
+    · rw [ite_eq_left hv] at h12'
+      refine WP.ite false (by simp only [VG.PPC64LE.eval, State.read, BitVec.setWidth_eq, h12']; rfl)
+        (by simp) (fun _ => ?_)
+      have h3 : v.gpr .r3 = s.gpr .r3 := kv.gpr (by decide)
+      have hv4 : v.gpr .r4 = s.gpr .r4 := kv.gpr (by decide)
+      have hvw : StateWr v := by rw [StateWr, kv.2.2, h3]; exact h
+      refine WP.mono (initialize_ok hvw) fun t ⟨ht, hmt⟩ => ?_
+      have he : Spec.Ffdh.keyInit (s.gpr .r4).toNat = some [128, 128, n, n] := by
+        simp [Spec.Ffdh.keyInit, hxn, hv.1, hv.2]
+      simp only [initPost, he]
+      refine ⟨by rw [ht]; rfl, ?_⟩
+      rw [hmt, hm', hm, h3, hv4, initWritten_words, hx]
+      rfl
+    · rw [ite_eq_right hv] at h12'
+      refine WP.ite true (by simp only [VG.PPC64LE.eval, State.read, BitVec.setWidth_eq, h12']; rfl)
+        (fun _ => ?_) (by simp)
+      exact clear_post h kv (by decide) (by rw [hxn]; exact hv) (hm'.trans hm)
+  · refine WP.ite false (by simp only [VG.PPC64LE.eval, State.read, BitVec.setWidth_eq, h12, hx,
+        shr_zero hl, decide_eq_false hb]) (by simp) (fun _ => ?_)
+    exact clear_post h k (by decide) (by rw [hxn]; omega_using [hb]) hm
+
+theorem init_correct (s : State) (h : initPre s) :
+    ∃ tr t, Exec isa init s tr t ∧ abiPreserved s t ∧ initPost s t := by
+  obtain ⟨tr, t, he, hp, k⟩ := WP.keep [.r3, .r9, .r10, .r11, .r12] (init_ok h.2) (by decide +kernel)
+  exact ⟨tr, t, he, abiPreserved_of_keep he k (by decide) (by decide +kernel)
+    (by rw [← Code.allInstrs_eq]; decide +kernel), hp⟩
+
+private def initSat : State where
+  gpr r := match r with
+    | .r3 => 0x1000 | .r4 => 64 | _ => 0
+  lr := 0
+  sp := 0x3000
+  mem _ := 0
+  rd := []
+  wr := [⟨0x1000, 128⟩]
+
+theorem init_verified : Verified target init (Spec.Ffdh.keyInitContract abi) := by
+  refine Verified.of_correct (k := initContract) init_correct ?_ ?_
+  · refine VG.Taint.constantTime (A := taint) (Taint.ofRegs [.r3, .r4]) ?_ (by taint_decide)
+    intro s t _ _ h
+    refine ⟨h.1, ?_⟩
+    intro r hr
+    simp only [Taint.mem_ofRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl
+    · exact h.2.1
+    · exact h.2.2
+  · sig_implies [Spec.Ffdh.keyInitContract, Spec.Ffdh.keyInitSig,
+      initContract, initPre, initPost, initPub, StateWr, abi, argRegs] [initSat] using initSat
+
+/-- `vg_ffdh_key_generation_init` returns without secret residue: it
+reads no memory, so what it leaves is a function of its arguments (`Residue.noResidue_of_blind`). -/
+theorem init_noResidue (k : Contract isa) (r : Nat) : NoResidue init k r :=
+  Residue.noResidue_of_blind (by decide) k r
+
+end VG.Proof.Ffdh.PPC64LE.KeyGeneration
+
+end
 
 /-!
 # FFDH on PPC64LE, without secret residue

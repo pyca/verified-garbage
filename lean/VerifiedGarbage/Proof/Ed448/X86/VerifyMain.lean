@@ -1081,7 +1081,7 @@ def entEnv (p : Spec.Ed448.Point) : Bool → Env → Env
 
 /-- The slots after the affine point `q` is put in slots 8 and 9 and added, made if `nz`. -/
 def baseEnv (q : Spec.X448.Fe × Spec.X448.Fe) : Bool → Env → Env
-  | true, e => applyOps (affFields 0 1 2) (selEnvT q e)
+  | true, e => applyOps affFields (selEnvT q e)
   | false, e => e
 
 /-- The slots after an iteration: for the point `q` of a digit of `S` that is not zero (`bz`), and
@@ -1371,7 +1371,7 @@ theorem vdigit_ok {s : State} {base : Addr} (hs : Scr s base) {B n d : Nat} (hB 
     by rw [fu.mem, v3.mem, v2.mem, v1.mem]⟩
   exact (v1.rest (by decide)).trans ((v2.rest (by decide)).trans ((v3.rest (by decide)).trans (fu.rest _)))
 
-theorem addBase_impl : addAff 0 1 2 = (affFields 0 1 2).map FieldOp.impl := by decide +kernel
+theorem addBase_impl : addAff 0 1 2 = affFields.map FieldOp.impl := affFields_impl
 
 /-- The static's entry of digit `n` of `S`, `d`, added, if the digit is not zero. -/
 theorem vbaseIf_ok {s : State} {base : Addr} {P : BitVec 32} (hs : Scr s base) (hc : CallCtx s base)
@@ -1392,7 +1392,7 @@ theorem vbaseIf_ok {s : State} {base : Addr} {P : BitVec 32} (hs : Scr s base) (
     refine WP.seq (WP.mono (vbaseLoad_ok (ku.scr hs) hBu hd128 hodd u3) fun v ⟨kv, ev⟩ => ?_)
     obtain kv' := ku.trans kv
     rw [addBase_impl]
-    refine WP.mono (ops_ok (kv'.scr hs) (kv'.ctx hc) (affFields 0 1 2)) fun w ⟨kw, ew⟩ =>
+    refine WP.mono (ops_ok (kv'.scr hs) (kv'.ctx hc) affFields) fun w ⟨kw, ew⟩ =>
       ⟨kv'.trans kw, ?_⟩
     rw [ew, ev, um, hset]; rfl
   · refine WP.block_nil ⟨ku, ?_⟩

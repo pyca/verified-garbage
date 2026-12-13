@@ -2,7 +2,6 @@ module
 public import VerifiedGarbage.Proof.Rsa.X86.PrivContractGeometry
 public import VerifiedGarbage.Proof.Rsa.X86.PrivFnInput
 public import VerifiedGarbage.Proof.Rsa.X86.PrivABI
-public import VerifiedGarbage.Proof.Rsa.X86.PrivEntryReady
 import VerifiedGarbage.Proof.Rsa.X86.PrivRegions
 import VerifiedGarbage.Proof.Bignum.X86.ReverseRegion
 import VerifiedGarbage.Proof.Framework.Offset

@@ -89,6 +89,7 @@ theorem exec_xmm {i : Instr} {s s' : State} (hi : scalarI i = true) (h : exec i 
     simp [scalarI] at hi
   | symPush | push | pop | alloc | free | callr | mmxEnter | mcdtEnter | mcdtLeave | emms =>
     simp [exec] at h
+  | align k => cases h; rfl
 
 theorem execBlock_xmm : ∀ {is : List Instr} {s s' : State} {t : List Leak},
     is.all scalarI = true → execBlock isa is s = some (s', t) → s'.xmm = s.xmm

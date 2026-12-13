@@ -62,13 +62,14 @@ structure PrfInput (p outA outB table st R B₀ : Addr) (s : State) : Prop where
   tB : (Region.mk table 4096).Disjoint (bufR B₀)
 
 theorem Context.frameP {s t : State} {p a b c st sp B₀ : Addr} (h : Context p a b c s)
-    (hr : t.rd = s.rd) (hw : t.wr = s.wr) (hf : Frame (startWritesP p st sp B₀) s.mem t.mem)
+    (hr : t.rd = s.rd) (hw : t.wr = s.wr) (hs : t.sp = s.sp) (hf : Frame (startWritesP p st sp B₀) s.mem t.mem)
     (tS : (Region.mk c 4096).Disjoint (stR st)) (tF : (Region.mk c 4096).Disjoint (frame sp))
     (tB : (Region.mk c 4096).Disjoint (bufR B₀)) :
     Context p a b c t := by
   refine ⟨by simpa only [hw] using h.scratch, by simpa only [hw] using h.outA,
     by simpa only [hw] using h.outB, h.farA, h.farB, h.apart, ?_, by simpa only [hr, hw] using h.readable,
-    h.tableScratch, h.tableA, h.tableB⟩
+    h.tableScratch, h.tableA, h.tableB, by rw [hs]; exact h.sp32, by rw [hs]; exact h.stkP,
+    by rw [hs]; exact h.stkA, by rw [hs]; exact h.stkB, by rw [hs]; exact h.stkT⟩
   exact h.artifact.frame hf (by
     intro r hh
     simp only [startWritesP, startWrites, List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hh
@@ -106,19 +107,22 @@ theorem beginP_ok {w16 : Bool} (L : KemLay) (sd bt : Nat) {s : State}
       (BeginPPostW w16 (seedState s.mem seed a L.k) (seedState s.mem seed b L.k) p outA outB table st R B₀ N₀ m s))
     (fun u ⟨ku, fu, svu, u19, pu, buA, buB, pfu⟩ sy => by
       refine WP.mono (Paired.parse_ok hoa hob
-        ⟨Context.frameP ctx ku.rd ku.wr fu hh.tS hh.tF hh.tB, u19, by rw [ku.get .x27 (by decide)]; exact h.outLeft,
+        ⟨Context.frameP ctx ku.rd ku.wr ku.sp fu hh.tS hh.tF hh.tB, u19, by rw [ku.get .x27 (by decide)]; exact h.outLeft,
           by rw [ku.get .x27 (by decide)]; exact h.outRight, by rw [sy]; exact h.symbol, fun i hi => buA.byte hi,
           fun i hi => buB.byte hi⟩ pu svu) fun t ht' => ?_
-      obtain fut : Frame (stepWrites p outA outB) u.mem t.mem := ht'.frame
+      obtain fut : Frame (stepWrites p outA outB s.sp) u.mem t.mem := by rw [← ku.sp]; exact ht'.frame
+      have kk : Region.Sub ⟨s.sp - 32, 32⟩ (frame s.sp) :=
+        below_sub (sp := s.sp) (a := 32) (b := 128) (by decide) (by decide)
       refine ⟨(ku.trans ht'.keep).mono (by simp [beginRegs3]),
         ((fu.mono (by simp [startWritesP, startWrites, pairWritesP, pairWrites3, stepWrites])).trans
           (fut.mono (fun r hr => List.mem_append_left _ (List.mem_append_left _ hr)))),ht'.saved,ht'.progress,ht'.flag,?_⟩
       exact pfu.frame (by omega_using []) fut (fun r hr => by
           simp only [stepWrites, List.mem_cons, List.not_mem_nil, or_false] at hr
-          rcases hr with rfl | rfl | rfl
+          rcases hr with rfl | rfl | rfl | rfl
           · exact hh.lay.dPF.symm
           · exact hh.aF.symm
-          · exact hh.bF.symm))
+          · exact hh.bF.symm
+          · exact (hh.lay.fF.sub_left kk).symm))
   exact WP.seq (WP.mono (WP.seq_iff.mp combined) fun u hu => WP.seq hu)
 
 structure PairPPostW (w16 : Bool) (A B : Spec.Sha3.State) (p a b st R B₀ : Addr) (N₀ m : Nat)
@@ -150,16 +154,19 @@ theorem pairPCode_ok {w16 : Bool} (L : KemLay) (sd bt : Nat) {s : State}
     ⟨k.gpr, k.rd, k.wr, k.sp, k.vcs⟩
   refine WP.mono (finish_ok (sha3 := sha3) (initial := initial) hk (Frame.refl _ _) hu.saved hu.progress
     (by rw [sy]; exact h.symbol) hu.flag (hu.keep.get .x24) h24) fun t ht => ?_
-  have fut : Frame (stepWrites p outA outB) u.mem t.mem := ht.frame
+  have fut : Frame (stepWrites p outA outB s.sp) u.mem t.mem := ht.frame
+  have kk : Region.Sub ⟨s.sp - 32, 32⟩ (frame s.sp) :=
+    below_sub (sp := s.sp) (a := 32) (b := 128) (by decide) (by decide)
   refine ⟨⟨ht.keep.gpr, ht.keep.rd, ht.keep.wr, ht.keep.sp, ht.keep.vcs⟩,
     hu.frame.trans (fut.mono fun r hr => List.mem_append_left _ (List.mem_append_left _ hr)), ht.left,
     ht.reducedLeft, ht.right, ht.reducedRight, ht.status, ?_⟩
   exact hu.prf.frame (by omega_using []) fut (fun r hr => by
     simp only [stepWrites, List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl
+    rcases hr with rfl | rfl | rfl | rfl
     · exact hh.lay.dPF.symm
     · exact hh.aF.symm
-    · exact hh.bF.symm)
+    · exact hh.bF.symm
+    · exact (hh.lay.fF.sub_left kk).symm)
 
 structure PairPOutcomeW (w16 : Bool) (A B : List Byte) (p a b st R B₀ : Addr) (N₀ m : Nat)
     (s t : State) : Prop where

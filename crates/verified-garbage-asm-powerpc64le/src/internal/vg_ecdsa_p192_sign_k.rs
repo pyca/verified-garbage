@@ -33,14 +33,8 @@ bne %cr0, 22b
 23:
 .base64 "////OxT6g3x4AYSIJB/lexQqo3wBAOA4ODiGfIARxZhC+IZ4ODjGfIERxZiC8IZ4ODjGfIIRxZjC6IZ4ODjGfIMRxZgC4YZ4ODjGfIQRxZhC2YZ4ODjGfIURxZiC0YZ4ODjGfIYRxZjCyYZ4ODjGfIcRxZgAAD8o"
 bne %cr0, 23b
-.base64 "AAGD6PgNg/gIAYPoAA6D+BABg+gIDoP4GAGD6BAOg/ggAYPoGA6D+CgBg+ggDoP4uACD6CgOg/jAAIPoMA6D+MgAg+g4DoP40ACD6EAOg/jYAIPoSA6D+OAAg+hQDoP46ACD6FgOg/jwAIPoYA6D+PgAg+hoDoP4wADgOw=="
-24:
-.base64 "////O5ABg+iwDYP4mAGD6LgNg/igAYPowA2D+KgBg+jIDYP4sAGD6NANg/i4AYPo2A2D+MABg+jgDYP4yAGD6OgNg/jQAYPo8A2D+A=="
-bl {vg_p192_point_double}
-.base64 "aA2D6LANg/hwDYPouA2D+HgNg+jADYP4gA2D6MgNg/iIDYPo0A2D+JANg+jYDYP4mA2D6OANg/igDYPo6A2D+KgNg+jwDYP4"
-bl {vg_p192_point_add}
-.base64 "FPqDfAAQhIgAAKA4UChEfbANg+hoDaPoeCKlfDhQpXx4KoR8kAGD+LgNg+hwDaPoeCKlfDhQpXx4KoR8mAGD+MANg+h4DaPoeCKlfDhQpXx4KoR8oAGD+MgNg+iADaPoeCKlfDhQpXx4KoR8qAGD+NANg+iIDaPoeCKlfDhQpXx4KoR8sAGD+NgNg+iQDaPoeCKlfDhQpXx4KoR8uAGD+OANg+iYDaPoeCKlfDhQpXx4KoR8wAGD+OgNg+igDaPoeCKlfDhQpXx4KoR8yAGD+PANg+ioDaPoeCKlfDhQpXx4KoR80AGD+AAAPyg="
-bne %cr0, 24b
+.base64 "AAGD6PgNg/gIAYPoAA6D+BABg+gIDoP4GAGD6BAOg/ggAYPoGA6D+CgBg+ggDoP4uACD6CgOg/jAAIPoMA6D+MgAg+g4DoP4"
+bl {vg_p192_windows}
 bl {vg_p192_inv_mod_p}
 .base64 "cAOAOJABoDj4AsA4"
 bl {vg_p192_mul_mod_p}
@@ -67,8 +61,7 @@ bl {vg_p192_mul_mod_n}
 .base64 "SASAODAEoDigAMA4"
 bl {vg_p192_mul_mod_n}
 .base64 "SASj6FAEg+h4I6V8WASD6HgjpXwAAIA4UCCFfHgrhHzgD4R4AACgOFAopHxgBIPoOCiEfGAEg/hgBEPpoAOD6DhQhHwQAMA4KDWOfKgDg+g4UIR8CADAOCg1jnywA4PoOFCEfAAAwDgoNY58SASD6DhQhHwoAMA4KDWOfFAEg+g4UIR8IADAOCg1jnxYBIPoOFCEfBgAwDgoNY58AQCAODggRH0QAAPopgMIfAAAw+kIAOPreCODfCAAgE4=""#,
-        vg_p192_point_double = sym crate::ec_p192::vg_p192_point_double::vg_p192_point_double,
-        vg_p192_point_add = sym crate::ec_p192::vg_p192_point_add::vg_p192_point_add,
+        vg_p192_windows = sym crate::ec_p192::vg_p192_windows::vg_p192_windows,
         vg_p192_inv_mod_p = sym crate::ec_p192::vg_p192_inv_mod_p::vg_p192_inv_mod_p,
         vg_p192_mul_mod_p = sym crate::ec_p192::vg_p192_mul_mod_p::vg_p192_mul_mod_p,
         vg_p192_add_mod_n = sym crate::ecdsa_p192::vg_p192_add_mod_n::vg_p192_add_mod_n,

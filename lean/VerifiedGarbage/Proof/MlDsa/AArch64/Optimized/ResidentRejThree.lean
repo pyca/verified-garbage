@@ -897,33 +897,51 @@ theorem callAt {σ s : State} (hp : Pre 3 σ) (he : Env 3 σ s) :
     · exact ⟨400 * 0, rfl, by change 400 * 0 + 400 ≤ 8192; decide⟩
     · exact ⟨400 * 1, rfl, by change 400 * 1 + 200 ≤ 8192; decide⟩
     · exact ⟨3872, rfl, by change 3872 + 136 ≤ 8192; decide⟩
+  sp32 := by rw [he.sp]; exact hp.sp32
+  d0k := by
+    rw [he.sp]
+    exact hp.stk_scr.sub_left (Offset.sub_base (scr σ) (d := 400 * 0) (n := 400) (by decide))
+  d1k := by
+    rw [he.sp]
+    exact hp.stk_scr.sub_left (Offset.sub_base (scr σ) (d := 400 * 1) (n := 200) (by decide))
+  dqk := by rw [he.sp]; exact hp.stk_scr.sub_left (Offset.sub_base (scr σ) (d := 3872) (n := 136) (by decide))
 
 /-- What a permutation and the blocks it gives write. -/
 def stepWrites (σ : State) (b : Nat) : List Region :=
-  [pairR (stateP σ 0), stR (stateP σ 1), X2.callR (scr σ + BitVec.ofNat 64 3872), blkR σ b 0, blkR σ b 1, blkR σ b 2]
+  [pairR (stateP σ 0), stR (stateP σ 1), X2.callR (scr σ + BitVec.ofNat 64 3872), blkR σ b 0, blkR σ b 1, blkR σ b 2,
+    ⟨σ.sp - 32, 32⟩]
 
 theorem stepWrites_out {σ : State} {b d n : Nat} (hb : b < 6) (h : 600 ≤ d ∧ d + n ≤ 8192)
     (hc : d + n ≤ 3872 ∨ 4008 ≤ d)
-    (hk : ∀ k < 3, d + n ≤ 840 + 1008 * k + 168 * b ∨ 840 + 1008 * k + 168 * b + 168 ≤ d) :
+    (hk : ∀ k < 3, d + n ≤ 840 + 1008 * k + 168 * b ∨ 840 + 1008 * k + 168 * b + 168 ≤ d)
+    (hkk : (Region.mk (scr σ + BitVec.ofNat 64 d) n).Disjoint ⟨σ.sp - 32, 32⟩) :
     ∀ r ∈ stepWrites σ b, (Region.mk (scr σ + BitVec.ofNat 64 d) n).Disjoint r := by
   intro r hr
   simp only [stepWrites, List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl
+  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
   · exact Offset.disjoint (scr σ) (e := 400 * 0) (k := 400) (by omega) (by omega) (by omega)
   · exact Offset.disjoint (scr σ) (e := 400 * 1) (k := 200) (by omega) (by omega) (by omega)
   · exact Offset.disjoint (scr σ) (e := 3872) (k := 136) (by omega) (by omega) (by omega)
   · exact Offset.disjoint (scr σ) (k := 168) (by have := hk 0; omega) (by omega) (by omega)
   · exact Offset.disjoint (scr σ) (k := 168) (by have := hk 1; omega) (by omega) (by omega)
   · exact Offset.disjoint (scr σ) (k := 168) (by have := hk 2; omega) (by omega) (by omega)
+  · exact hkk
 
-theorem stepWrites_low {σ : State} {b : Nat} (hb : b < 6) : ∀ r ∈ stepWrites σ b, Region.Sub r (lowR σ) := by
+theorem stepWrites_low {σ : State} {b : Nat} (hb : b < 6) :
+    ∀ r ∈ stepWrites σ b, Region.Sub r (lowR σ) ∨ r = ⟨σ.sp - 32, 32⟩ := by
   intro r hr
   simp only [stepWrites, List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl
-  · exact Offset.sub_base (scr σ) (by decide)
-  · exact Offset.sub_base (scr σ) (by decide)
-  · exact Offset.sub_base (scr σ) (by decide)
-  all_goals exact blk_low σ hb (by decide)
+  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  · exact .inl (Offset.sub_base (scr σ) (by decide))
+  · exact .inl (Offset.sub_base (scr σ) (by decide))
+  · exact .inl (Offset.sub_base (scr σ) (by decide))
+  · exact .inl (blk_low σ hb (by decide))
+  · exact .inl (blk_low σ hb (by decide))
+  · exact .inl (blk_low σ hb (by decide))
+  · exact .inr rfl
+
+theorem save_stk {σ : State} (hp : Pre 3 σ) : (saveR σ).Disjoint ⟨σ.sp - 32, 32⟩ :=
+  hp.stk_scr.sub_left (Offset.sub_base (scr σ) (d := Impl.MlDsa.AArch64.Sample.Rej4.oSave) (n := 144) (by decide))
 
 theorem step_ok {sha3 : Bool} {σ s : State} {b : Nat} {L : Nat → List Zq} (hp : Pre 3 σ) (h : Rows 3 b σ L s) (hb : b < 6)
     (h24 : s.gpr .x24 = blk σ b 0) :
@@ -931,9 +949,17 @@ theorem step_ok {sha3 : Bool} {σ s : State} {b : Nat} {L : Nat → List Zq} (hp
   have hP := h.pairs 0 (by decide)
   refine WP.seq (WP.mono (Sha3.AArch64.Hybrid.X3.call_ok (callAt hp h.env) (by decide) (by decide) (by decide) (by decide)
     (by decide) hP) fun a ⟨ha, hfa, hPa, hta⟩ => ?_)
-  have hea : Env 3 σ a := h.env.lowStep hfa (fun r hr => stepWrites_low hb r (by
+  rw [h.env.sp] at hfa
+  have inSW : ∀ r ∈ [pairR (stateP σ 0), stR (stateP σ 1), X2.callR (scr σ + BitVec.ofNat 64 3872),
+      ⟨σ.sp - 32, 32⟩], r ∈ stepWrites σ b := fun r hr => by
     simp only [stepWrites, List.mem_cons, List.not_mem_nil, or_false] at hr ⊢
-    rcases hr with rfl | rfl | rfl <;> simp)) ha.rd ha.wr ha.sp (fun r hr => ha.gpr r (by
+    rcases hr with rfl | rfl | rfl | rfl <;> simp
+  have hea : Env 3 σ a := h.env.frameStepK hfa (fun r hr => (stepWrites_low hb r (inSW r hr)).elim
+      (fun hs => ⟨scrR σ, by simp, fun x hx => (Region.sub_prefix (by decide : Impl.MlDsa.AArch64.Sample.Rej4.oSave≤8192)) x (hs x hx)⟩)
+      (fun he => by subst he; exact ⟨_, by simp, fun _ h => h⟩))
+    (fun r hr => (stepWrites_low hb r (inSW r hr)).elim
+      (fun hs => (VG.Proof.MlDsa.AArch64.Sample.Rej4.low_save σ).sub_right hs)
+      (fun he => by subst he; exact save_stk hp)) ha.rd ha.wr ha.sp (fun r hr => ha.gpr r (by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl | rfl <;> decide))
   refine WP.mono (serialize_ok hp hea hb ((ha.gpr _ (by decide)).trans h24) hPa) fun t ⟨he, hr, hft, e24, e28⟩ => ?_
@@ -956,7 +982,8 @@ theorem step_ok {sha3 : Bool} {σ s : State} {b : Nat} {L : Nat → List Zq} (hp
     · rw [← h.bytes k hk j hj']
       apply hf
       intro r hr
-      have := stepWrites_out (σ := σ) (b := b) (d := 840 + 1008 * k) (n := 168 * b) hb (by omega) (by omega) (by omega) r hr
+      have := stepWrites_out (σ := σ) (b := b) (d := 840 + 1008 * k) (n := 168 * b) hb (by omega) (by omega) (by omega)
+        (hp.stk_scr.sub_left (Offset.sub_base (scr σ) (by omega))) r hr
       exact this _ (Offset.contains_base (bufP σ k) (by omega) (by omega))
     · have hrk : RateBlock t.mem (blk σ b k) 10 (permuted (A0 σ k) (b + 1)) := by
         rcases (by omega : k = 0 ∨ k = 1 ∨ k = 2) with rfl | rfl | rfl
@@ -972,10 +999,13 @@ theorem step_ok {sha3 : Bool} {σ s : State} {b : Nat} {L : Nat → List Zq} (hp
       change t.mem (scr σ + BitVec.ofNat 64 (840 + 1008 * k) + _) = _
       rw [Offset.add_add, show 840 + 1008 * k + 168 * b + (j - 168 * b) = 840 + 1008 * k + j by omega]
   · rw [← h.counts k hk, hf.readW (Region.contains_self _ _)
-      (stepWrites_out (d := 7904 + 8 * k) (n := 8) hb (by omega) (by omega) (by omega)) (by decide)]
+      (stepWrites_out (d := 7904 + 8 * k) (n := 8) hb (by omega) (by omega) (by omega)
+        (hp.stk_scr.sub_left (Offset.sub_base (scr σ) (by omega)))) (by decide)]
   · refine Proof.MlDsa.Sample.stored_frame hf (fun r hr => ?_) (h.stored k hk) (h.length k hk)
-    exact (hp.a_scr.sub_left (poly_sub hk)).sub_right fun x hx =>
-      (Region.sub_prefix (by decide : 7968 ≤ 8192)) x (stepWrites_low hb r hr x hx)
+    rcases stepWrites_low hb r hr with hs | rfl
+    · exact (hp.a_scr.sub_left (poly_sub hk)).sub_right fun x hx =>
+        (Region.sub_prefix (by decide : 7968 ≤ 8192)) x (hs x hx)
+    · exact hp.stk_a.sub_left (poly_sub hk)
 
 theorem squeezeInit_ok {σ s : State} {b n : Nat} {L : Nat → List Zq} (h : Rows 3 b σ L s) (hn : 0 < n) (hb : b + n ≤ 6) :
     WP isa (.block [.addImm .x .x24 .x19 (840 + 168 * b), .movz .x .x22 (BitVec.ofNat 16 n) 0]) s fun t =>
@@ -1029,7 +1059,7 @@ theorem sixth_ok {sha3 : Bool} {σ s : State} (hp : Pre 3 σ) (h : Rows 3 5 σ (
 
 structure Result (v : Nat) (σ t : State) : Prop where
   abi : abiPreserved σ t
-  frame : Frame [aR v σ,scrR σ] σ.mem t.mem
+  frame : Frame [aR v σ,scrR σ,⟨σ.sp - 32, 32⟩] σ.mem t.mem
   rd : t.rd=σ.rd
   wr : t.wr=σ.wr
   stored : ∀k<v,Stored t.mem (polyP σ k) (prefixRow σ k 1008)

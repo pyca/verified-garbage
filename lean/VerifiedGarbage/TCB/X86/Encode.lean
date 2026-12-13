@@ -11,7 +11,8 @@ as bytes (`Line.code`), in place of the instruction's text, so that what runs is
 these bytes, not the assembler's reading of a mnemonic. The branches (`jcc`,
 `jmp`), the call and the address of a static (`symPush`), whose bytes
 depend on where their target is, are still printed as text for the
-assembler and linker to lay out.
+assembler and linker to lay out, as is the alignment (`align`, `.p2align`),
+whose padding depends on where it is.
 
 The encodings are those of the Intel 64 and IA-32 Architectures Software
 Developer's Manual, Volume 2: the instruction format of chapter 2 (prefixes,
@@ -177,7 +178,7 @@ def MOp.encode : MOp → Option (List Nat)
 open Enc in
 /-- The bytes of each instruction `Instr.asm` (`Print.lean`) names, in
 order; `none` if an operand does not fit its field (see the module docs),
-or for `symPush`, which is text. -/
+or for `symPush` and `align`, which are text. -/
 def Instr.encode : Instr → Option (List (List Nat))
   -- "MOV": `89 /r` (between registers), `B8+rd id`, `8B /r` (a load), `89 /r`
   -- (a store).
@@ -254,7 +255,7 @@ def Instr.encode : Instr → Option (List (List Nat))
     let ld ← memSigned 2 .esp 4
     let lea ← memSigned (reg .esp) .esp 12
     return [[0x0F, 0xAE, 0xE8], [0x0F, 0xAE] ++ ld, [0x8D] ++ lea]
-  | .symPush .. => none
+  | .symPush .. | .align _ => none
 
 /-- `ret` ("RET", `C3`). -/
 def retBytes : List Nat := [0xC3]

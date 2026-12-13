@@ -38,7 +38,6 @@ import VerifiedGarbage.Proof.TripleDes.Bytes
 import VerifiedGarbage.Proof.TripleDes.Permutation
 import VerifiedGarbage.Proof.TripleDes.X86_64.Box
 import VerifiedGarbage.Proof.TripleDes.X86_64.Key.Component
-import VerifiedGarbage.Proof.TripleDes.X86_64.Key.Copy
 import VerifiedGarbage.Proof.TripleDes.X86_64.Key.Correct
 import VerifiedGarbage.Proof.TripleDes.X86_64.Key.Loop
 import VerifiedGarbage.Proof.TripleDes.X86_64.Key.Rotation

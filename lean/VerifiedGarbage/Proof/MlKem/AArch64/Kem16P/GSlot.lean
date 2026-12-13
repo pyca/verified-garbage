@@ -403,6 +403,8 @@ structure GLay (p a b st K : Addr) (s : State) : Prop where
   dKR : (Region.mk K 32).Disjoint ⟨st + BitVec.ofNat 64 Impl.MlKem.AArch64.KEM.RB, 32⟩
   dRA : (Region.mk (st + BitVec.ofNat 64 Impl.MlKem.AArch64.KEM.RB) 32).Disjoint (rateR21 a)
   dRB : (Region.mk (st + BitVec.ofNat 64 Impl.MlKem.AArch64.KEM.RB) 32).Disjoint (rateR21 b)
+  sp : 128 ≤ s.sp.toNat
+  fP : (frame s.sp).Disjoint (pairR p)
 
 /-- What the main squeeze computing `G` writes. -/
 def gWrites (p a b st K sp : Addr) : List Region :=
@@ -448,8 +450,11 @@ theorem stepG_ok {sha3 : Bool} {s : State} {p a b st K : Addr} {A B : Spec.Sha3.
     (by rw [ku.get .x20 (by decide), h20]) (by rw [ku.get .x21 (by decide), h21]) pu
     (fun i hi => by rw [ku.rd, ku.wr]; exact hl.hin i hi)
     (fun i hi => by rw [ku.wr]; exact hl.hwa i hi) (fun i hi => by rw [ku.wr]; exact hl.hwb i hi)
-    hl.dAB hl.dPA hl.dPB hl.dPC hl.dCA hl.dCB (by rw [ku.wr]; exact cPC))
+    hl.dAB hl.dPA hl.dPB hl.dPC hl.dCA hl.dCB (by rw [ku.wr]; exact cPC) (by rw [ku.sp]; omega_using [hl.sp])
+    (by rw [ku.sp]; exact (hl.fP.sub_left (below_sub (sp := s.sp) (a := 32) (b := 128) (by decide) (by decide))).symm)
+    (by rw [ku.sp]; exact (hl.fC.sub_left (below_sub (sp := s.sp) (a := 32) (b := 128) (by decide) (by decide))).symm))
     fun v ⟨kv, pv, av, bv, fv, v20, v21⟩ => ?_)
+  rw [ku.sp] at fv
   have kuv := ku.trans kv
   refine WP.mono (gOut_ok (p := p) (S := keccakF (GSeed.A0 (bytesAt s.mem (st + BitVec.ofNat 64 Impl.MlKem.AArch64.KEM.MB) 32 ++
       bytesAt s.mem st 32))) (by rw [kuv.get .x19 (by decide), h19]) (by rw [kuv.get .x27 (by decide), h28])
@@ -461,7 +466,14 @@ theorem stepG_ok {sha3 : Bool} {s : State} {p a b st K : Addr} {A B : Spec.Sha3.
     bytesAt s.mem st 32) (by simp [Proof.Sha3.bytesAt_length]))
   refine ⟨(kuv.trans kt).mono (by simp [stepRegs, clobbered, Paired.blockRegs, VG.Proof.Sha3.AArch64.Neon.X2.volatile]), ?_, ?_, ?_,
     by rw [kt.get .x20 (by decide), v20], by rw [kt.get .x21 (by decide), v21], by rw [kk, g1], by rw [kr, g2]⟩
-  · exact ((fu.mono (by simp [gWrites])).trans (fv.mono (by simp [gWrites]))).trans (ft.mono (by simp [gWrites]))
+  · refine ((fu.mono (by simp [gWrites])).trans (fv.sub fun r hr => ?_)).trans (ft.mono (by simp [gWrites]))
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl | rfl | rfl | rfl
+    · exact ⟨_, by simp [gWrites], fun _ h => h⟩
+    · exact ⟨_, by simp [gWrites], fun _ h => h⟩
+    · exact ⟨_, by simp [gWrites], fun _ h => h⟩
+    · exact ⟨_, by simp [gWrites], fun _ h => h⟩
+    · exact ⟨frame s.sp, by simp [gWrites], below_sub (by decide) (by decide)⟩
   · exact ⟨_, VG.Proof.Sha3.AArch64.Hybrid.X3.pairAt_frame pv ft (fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl; exact hl.dPK; exact hl.dPR)⟩

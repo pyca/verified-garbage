@@ -31,10 +31,10 @@ def keyGenAArch64 (P : KemLay) : Contract AArch64.isa where
     let ek : Region := ⟨s.gpr .x1, P.ekLen⟩
     let dk : Region := ⟨s.gpr .x2, P.dkLen⟩
     let scratch : Region := ⟨s.gpr .x3, P.scl⟩
-    let stack : Region := ⟨s.sp - 16, 16⟩
+    let stack : Region := ⟨s.sp - 48, 48⟩
     s.rd = [seed] ∧ s.wr = [ek, dk, scratch] ∧ seed.Disjoint ek ∧ seed.Disjoint dk ∧
     seed.Disjoint scratch ∧ ek.Disjoint dk ∧ ek.Disjoint scratch ∧ dk.Disjoint scratch ∧
-    16 ≤ s.sp.toNat ∧ stack.Disjoint seed ∧ stack.Disjoint ek ∧ stack.Disjoint dk ∧
+    48 ≤ s.sp.toNat ∧ stack.Disjoint seed ∧ stack.Disjoint ek ∧ stack.Disjoint dk ∧
     stack.Disjoint scratch
   post s s' :=
     Outcome (fun iters => keyGenInternal P.params iters (bytesAt s.mem (s.gpr .x0) 32)
@@ -81,7 +81,7 @@ disjoint, at most 64 KiB, and apart from the 16 bytes below `sp`. -/
 structure Args (A : Nat → Addr) (ln : Nat → Nat) (nb : Nat) (sp : Addr) : Prop where
   disj : ∀ b < nb, ∀ c < nb, b ≠ c → Region.Disjoint ⟨A b, ln b⟩ ⟨A c, ln c⟩
   len : ∀ b < nb, ln b ≤ 65536
-  stk : ∀ b < nb, Region.Disjoint ⟨sp - 16, 16⟩ ⟨A b, ln b⟩
+  stk : ∀ b < nb, Region.Disjoint ⟨sp - 48, 48⟩ ⟨A b, ln b⟩
 
 theorem Args.rdisj {A : Nat → Addr} {ln : Nat → Nat} {nb : Nat} {sp : Addr} (h : Args A ln nb sp)
     {b₁ o₁ l₁ b₂ o₂ l₂ : Nat} (hb₁ : b₁ < nb) (hb₂ : b₂ < nb) (f₁ : o₁ + l₁ ≤ ln b₁)
@@ -97,14 +97,14 @@ theorem Args.rdisj {A : Nat → Addr} {ln : Nat → Nat} {nb : Nat} {sp : Addr} 
   · exact ((h.disj b₁ hb₁ b₂ hb₂ hb).sub_left (R.sub f₁)).sub_right (R.sub f₂)
 
 theorem Args.rstk {A : Nat → Addr} {ln : Nat → Nat} {nb : Nat} {sp : Addr} (h : Args A ln nb sp)
-    {b o l : Nat} (hb : b < nb) (f : o + l ≤ ln b) : Region.Disjoint ⟨sp - 16, 16⟩ (R A b o l) :=
+    {b o l : Nat} (hb : b < nb) (f : o + l ≤ ln b) : Region.Disjoint ⟨sp - 48, 48⟩ (R A b o l) :=
   (h.stk b hb).sub_right (R.sub f)
 
 structure Pre (P : KemLay) (s₀ : State) : Prop where
   rd : (⟨kA s₀ 0, kL P 0⟩ : Region) ∈ s₀.rd
   wr : s₀.wr = [⟨kA s₀ 1, kL P 1⟩, ⟨kA s₀ 2, kL P 2⟩, ⟨kA s₀ 3, kL P 3⟩]
   args : Args (kA s₀) (kL P) 4 s₀.sp
-  sp16 : 16 ≤ s₀.sp.toNat
+  sp48 : 48 ≤ s₀.sp.toNat
   wf : P.Wf
 
 theorem kL_le (hP : P.Wf) : ∀ b, kL P b ≤ 65536
@@ -118,8 +118,8 @@ theorem Pre.sv {s₀ : State} (hp : Pre P s₀) : SV P + 48 ≤ kL P 3 := by
   have := hp.wf; simp only [kL]; lom
 
 theorem pre_of (hP : P.Wf) {s₀ : State} (h : (keyGenAArch64 P).pre s₀) : Pre P s₀ := by
-  obtain ⟨rd, wr, d01, d02, d03, d12, d13, d23, sp16, k0, k1, k2, k3⟩ := h
-  refine ⟨by rw [rd]; exact List.mem_singleton_self _, wr, ⟨fun b hb c hc hbc => ?_, fun b hb => ?_, fun b hb => ?_⟩, sp16, hP⟩
+  obtain ⟨rd, wr, d01, d02, d03, d12, d13, d23, sp48, k0, k1, k2, k3⟩ := h
+  refine ⟨by rw [rd]; exact List.mem_singleton_self _, wr, ⟨fun b hb c hc hbc => ?_, fun b hb => ?_, fun b hb => ?_⟩, sp48, hP⟩
   · have e : ∀ {x y : Region}, x.Disjoint y → y.Disjoint x := fun h => h.symm
     rcases (by omega_using [hb] : b = 0 ∨ b = 1 ∨ b = 2 ∨ b = 3) with rfl | rfl | rfl | rfl <;>
     rcases (by omega_using [hc] : c = 0 ∨ c = 1 ∨ c = 2 ∨ c = 3) with rfl | rfl | rfl | rfl <;>
@@ -231,11 +231,11 @@ theorem stk_R {s₀ s : State} (hp : Pre P s₀) (h : KB P s₀ s) {b o l : Nat}
   rw [stk_sp h.sp]; exact hp.args.rstk hb f
 
 theorem below_R {s₀ : State} (hp : Pre P s₀) {b o l : Nat} (hb : b < 4) (f : o + l ≤ kL P b) :
-    (R (kA s₀) b o l).Disjoint (below s₀.sp 16) := by
-  rw [below16]; exact (hp.args.rstk hb f).symm
+    (R (kA s₀) b o l).Disjoint (below s₀.sp 48) := by
+  rw [below48]; exact (hp.args.rstk hb f).symm
 
 theorem kb_below {s₀ : State} (hp : Pre P s₀) :
-    (svR P s₀).Disjoint (below s₀.sp 16) ∧ (R (kA s₀) 0 0 64).Disjoint (below s₀.sp 16) :=
+    (svR P s₀).Disjoint (below s₀.sp 48) ∧ (R (kA s₀) 0 0 64).Disjoint (below s₀.sp 48) :=
   ⟨below_R hp (by decide) hp.sv, below_R hp (by decide) (by kl)⟩
 
 /-- Regions a callee may write: in `ek`, `dk` or `scratch`. -/
@@ -258,7 +258,7 @@ theorem hsetup {s₀ s : State} (hp : Pre P s₀) (h : KB P s₀ s) {rate : Nat}
   have e : ∀ o l, (⟨s.gpr .x27 + BitVec.ofNat 64 o, l⟩ : Region) = R (kA s₀) 3 o l := fun o l => by
     rw [h.x27]
   have f : ∀ {o l : Nat}, o + l ≤ 840 → o + l ≤ kL P 3 := fun h => by have := hp.wf; simp only [kL]; lom
-  refine ⟨by decide, by decide, by decide, hr, ?_, by rw [h.sp]; exact hp.sp16, ?_, ?_, ?_⟩
+  refine ⟨by decide, by decide, by decide, hr, ?_, by rw [h.sp]; exact hp.sp48, ?_, ?_, ?_⟩
   · rw [e, e]; exact hp.args.rdisj (by decide) (by decide) (f (by decide)) (f (by decide)) (by decide)
   · rw [e]; exact stk_R hp h (by decide) (f (by decide))
   · rw [e]; exact stk_R hp h (by decide) (f (by decide))

@@ -256,12 +256,12 @@ structure RfcCurve where
   /-- The bits the signature drops from its digest, `8 len - nBits`. -/
   sh : Nat
   sh_eq : E.sh = sh
-  /-- `vg_ecdsa_<curve>_sign`, its name, and that it is correct (with the 16
+  /-- `vg_ecdsa_<curve>_sign`, its name, and that it is correct (with the 24
   bytes below `rsp` apart from its buffers, for the return addresses of its
-  own calls, nested two deep) and constant time. -/
+  own calls, nested up to three deep) and constant time. -/
   coreN : String
   coreC : Prog isa
-  coreX : ∀ s, (coreK E).pre s → Clear (holeN (s.gpr .rsp) 2) s →
+  coreX : ∀ s, (coreK E).pre s → Clear (holeN (s.gpr .rsp) 3) s →
     ∃ t s', Exec isa coreC s t s' ∧ abiPreserved s s' ∧ (coreK E).post s s'
   coreCT : ConstantTime isa (coreK E).pre (coreK E).pub coreC
   /-- Its instructions: none writes `rsp` (or loads MXCSR), and its calls
@@ -269,7 +269,7 @@ structure RfcCurve where
   coreNs : coreC.allInstrs (fun i => !Taint.clobbers i .rsp) = true
   coreSp : coreC.allInstrs (fun i => !isa.writesSp i) = true
   coreMx : coreC.allInstrs (fun i => !loadsMxcsr i) = true
-  coreD : coreC.depth ≤ 2
+  coreD : coreC.depth ≤ 3
   /-- The taint checks and instruction facts of the curve's blocks. -/
   blk : RfcT (cfgC E big sh)
 
@@ -394,6 +394,8 @@ abbrev SCR : Region := ⟨L.scr, 8192⟩
 abbrev TAB : Region := ⟨L.tab, 48⟩
 /-- The stack used. -/
 abbrev STK : Region := ⟨L.B, 248 + 8 * L.e⟩
+/-- The stack the contract gives: the stack used and the 8 bytes below it. -/
+abbrev STKX : Region := ⟨L.B - BitVec.ofNat 64 8, 256 + 8 * L.e⟩
 /-- The frame. -/
 abbrev FR : Region := ⟨L.B + BitVec.ofNat 64 24, 224 + 8 * L.e⟩
 /-- The return address. -/
@@ -441,8 +443,22 @@ structure Ok : Prop where
   below its return address to be apart from its buffers, though it writes
   only 16 (`Proof.Pbkdf2.Md.X86_64.Any.AnyArgs`). -/
   x8 : Region.Disjoint ⟨L.B - BitVec.ofNat 64 8, 8⟩ L.SCR
+  /-- The stack the contract gives is apart from the buffers and the tables:
+  `core`'s calls, nested three deep, reach 8 bytes below the stack used. -/
+  xo : L.STKX.Disjoint L.OUT
+  xd : L.STKX.Disjoint L.D
+  xg : L.STKX.Disjoint L.DG
+  xc : L.STKX.Disjoint L.SCR
+  xtab : L.TAB.Disjoint L.STKX
+  xt : ∀ T ∈ L.TBLs, T.Disjoint L.STKX
 
 end Lay
+
+/-- A core whose calls nest at most two deep, for `coreX`, which allows three. -/
+theorem coreX_of2 {k : Contract isa} {c : Prog isa}
+    (h : ∀ s, k.pre s → Clear (holeN (s.gpr .rsp) 2) s → ∃ t s', Exec isa c s t s' ∧ abiPreserved s s' ∧ k.post s s') :
+    ∀ s, k.pre s → Clear (holeN (s.gpr .rsp) 3) s → ∃ t s', Exec isa c s t s' ∧ abiPreserved s s' ∧ k.post s s' :=
+  fun s hs hc => h s hs hc.holeN2_of3
 
 theorem constRegions_congr {f f' : String → Addr} {cs : List (String × List (BitVec 64))}
     (h : ∀ c ∈ cs, f c.1 = f' c.1) : Abi.constRegions f cs = Abi.constRegions f' cs :=
@@ -472,19 +488,37 @@ theorem covers_of {rs rs' : List Region} (h : ∀ r ∈ rs, ∃ R ∈ rs', Withi
 /-- A region the code may write without disturbing `Ctx`: within `out`,
 `scratch` or the stack below or above the frame's pointers. -/
 def Safe {dn : Nat} (L : Lay dn) (r : Region) : Prop :=
-  Region.Sub r L.OUT ∨ Region.Sub r L.SCR ∨ Region.Sub r L.LOW ∨ Region.Sub r L.HIGH
+  Region.Sub r L.OUT ∨ Region.Sub r L.SCR ∨ Region.Sub r L.LOW ∨ Region.Sub r L.HIGH ∨
+    Region.Sub r ⟨L.B - BitVec.ofNat 64 8, 32⟩
+
+/-- `B + d` is `8 + d` past `B - 8`. -/
+theorem add_eq_sub8 (B : Addr) (d : Nat) : B + BitVec.ofNat 64 d = B - BitVec.ofNat 64 8 + BitVec.ofNat 64 (d + 8) := by
+  rw [show BitVec.ofNat 64 (d + 8) = BitVec.ofNat 64 8 + BitVec.ofNat 64 d by
+    rw [BitVec.ofNat_add_ofNat, Nat.add_comm], ← BitVec.add_assoc, BitVec.sub_add_cancel]
+
+/-- A region of the frame is apart from the 32 bytes of the calls' return
+addresses at `B - 8`. -/
+theorem low32_disj (B : Addr) {d n : Nat} (h₁ : 24 ≤ d) (h₂ : d + n + 8 ≤ 2 ^ 64) :
+    Region.Disjoint ⟨B + BitVec.ofNat 64 d, n⟩ ⟨B - BitVec.ofNat 64 8, 32⟩ := by
+  rw [add_eq_sub8]; exact Offset.disjoint_base _ (by omega_arith) (by omega_arith)
+
+/-- A region of the stack used is within the stack the contract gives. -/
+theorem stk_subX {dn : Nat} (L : Lay dn) {d n : Nat} (h : d + n ≤ 248 + 8 * L.e) :
+    Region.Sub ⟨L.B + BitVec.ofNat 64 d, n⟩ L.STKX := by
+  rw [add_eq_sub8]; exact Offset.sub_base _ (by omega_arith)
 
 theorem safe_low {dn : Nat} (L : Lay dn) {d n : Nat} (h : d + n ≤ 208) : Safe L ⟨L.B + BitVec.ofNat 64 d, n⟩ :=
   .inr (.inr (.inl (Offset.sub_base _ h)))
 
 theorem Safe.of_sub {dn : Nat} {L : Lay dn} {r r' : Region} (hs : Safe L r') (h : Region.Sub r r') : Safe L r := by
-  rcases hs with hs | hs | hs | hs
+  rcases hs with hs | hs | hs | hs | hs
   exacts [.inl fun x hx => hs x (h x hx), .inr (.inl fun x hx => hs x (h x hx)),
-    .inr (.inr (.inl fun x hx => hs x (h x hx))), .inr (.inr (.inr fun x hx => hs x (h x hx)))]
+    .inr (.inr (.inl fun x hx => hs x (h x hx))), .inr (.inr (.inr (.inl fun x hx => hs x (h x hx)))),
+    .inr (.inr (.inr (.inr fun x hx => hs x (h x hx))))]
 
 theorem safe_high {dn : Nat} (L : Lay dn) {d n : Nat} (h₁ : 256 ≤ d) (h₂ : d + n ≤ 240 + 8 * L.e) :
     Safe L ⟨L.B + BitVec.ofNat 64 d, n⟩ :=
-  .inr (.inr (.inr (Offset.sub _ h₁ (by have := L.he; omega_arith))))
+  .inr (.inr (.inr (.inl (Offset.sub _ h₁ (by have := L.he; omega_arith)))))
 
 theorem safe_scr {dn : Nat} (L : Lay dn) {d n : Nat} (h : d + n ≤ 8192) : Safe L ⟨L.scr + BitVec.ofNat 64 d, n⟩ :=
   .inr (.inl (Offset.sub_base _ h))
@@ -532,31 +566,35 @@ theorem stk_d (h : L.Ok) {d n : Nat} (h₁ : d + n ≤ 248 + 8 * L.e) :
 /-- The frame's pointers are apart from every safe region. -/
 theorem ptrs_safe (h : L.Ok) {r : Region} (hs : Safe L r) :
     Region.Disjoint ⟨L.B + BitVec.ofNat 64 208, 32⟩ r := by
-  rcases hs with hs | hs | hs | hs
+  rcases hs with hs | hs | hs | hs | hs
   · exact (h.stk_OUT (by omega_arith)).sub_right hs
   · exact (h.stk_SCR (by omega_arith)).sub_right hs
   · exact (Offset.disjoint_base _ (by omega_arith) (by omega_arith)).sub_right hs
   · have := L.he
     exact (Offset.disjoint _ (by omega_arith) (by omega_arith) (by omega_arith)).sub_right hs
+  · exact (low32_disj _ (by omega_arith) (by omega_arith)).sub_right hs
 
 /-- The frame's slots of `D` and `B` are apart from every safe region. -/
 theorem db_safe (h : L.Ok) {r : Region} (hs : Safe L r) :
     Region.Disjoint ⟨L.B + BitVec.ofNat 64 240, 16⟩ r := by
-  rcases hs with hs | hs | hs | hs
+  rcases hs with hs | hs | hs | hs | hs
   · exact (h.stk_OUT (by have := L.he; omega_arith)).sub_right hs
   · exact (h.stk_SCR (by have := L.he; omega_arith)).sub_right hs
   · exact (Offset.disjoint_base _ (by omega_arith) (by omega_arith)).sub_right hs
   · have := L.he
     exact (Offset.disjoint _ (by omega_arith) (by omega_arith) (by omega_arith)).sub_right hs
+  · exact (low32_disj _ (by omega_arith) (by omega_arith)).sub_right hs
 
 /-- The frame's slot of the table's address is apart from every safe region. -/
 theorem ts_safe (h : L.Ok) {r : Region} (hs : Safe L r) : L.TS.Disjoint r := by
-  rcases hs with hs | hs | hs | hs
+  rcases hs with hs | hs | hs | hs | hs
   · exact (h.ko.sub_left (Offset.sub_base _ (by omega_arith))).sub_right hs
   · exact (h.kc.sub_left (Offset.sub_base _ (by omega_arith))).sub_right hs
   · exact (Offset.disjoint_base _ (by omega_arith) (by have := L.he; omega_arith)).sub_right hs
   · have := L.he
     exact (Offset.disjoint _ (by omega_arith) (by omega_arith) (by omega_arith)).sub_right hs
+  · have := L.he
+    exact (low32_disj _ (by omega_arith) (by omega_arith)).sub_right hs
 
 end Lay.Ok
 
@@ -577,7 +615,7 @@ structure Ctx {dn : Nat} (L : Lay dn) (g : Reg → BitVec 64) (m₀ : Mem) (t : 
   /-- `D` and `B`, above the pointers. -/
   pDl : t.mem.readW (L.B + BitVec.ofNat 64 240) 64 = BitVec.ofNat 64 L.H.D
   pBl : t.mem.readW (L.B + BitVec.ofNat 64 248) 64 = BitVec.ofNat 64 L.H.P.B
-  frame : Frame [L.OUT, L.SCR, L.STK] m₀ t.mem
+  frame : Frame [L.OUT, L.SCR, L.STKX] m₀ t.mem
   sy : ∀ c ∈ L.cs, t.syms c.1 = L.sy c.1
   held : Abi.constsHeld m₀ L.sy L.cs
   tabOk : TabOK L.H L.f t.syms
@@ -585,13 +623,15 @@ structure Ctx {dn : Nat} (L : Lay dn) (g : Reg → BitVec 64) (m₀ : Mem) (t : 
   fsy : ∀ n ∈ [L.H.hmacInitAnyN, L.H.updN, L.H.hmacFinN], t.syms n = L.fa n
 
 theorem Safe.sub_frame {dn : Nat} {L : Lay dn} {r : Region} (h : Safe L r) :
-    ∃ R ∈ [L.OUT, L.SCR, L.STK], Region.Sub r R := by
-  rcases h with h | h | h | h
+    ∃ R ∈ [L.OUT, L.SCR, L.STKX], Region.Sub r R := by
+  rcases h with h | h | h | h | h
   · exact ⟨_, by simp, h⟩
   · exact ⟨_, by simp, h⟩
-  · exact ⟨L.STK, by simp, fun a ha => Region.sub_prefix (base := L.B) (by omega_arith) a (h a ha)⟩
-  · exact ⟨L.STK, by simp, fun a ha => Offset.sub_base (p := L.B) (d := 256) (n := 8 * L.e - 16)
+  · refine ⟨L.STKX, by simp, fun a ha => stk_subX L (d := 0) (n := 208) (by omega_arith) a ?_⟩
+    rw [BitVec.add_zero]; exact h a ha
+  · exact ⟨L.STKX, by simp, fun a ha => stk_subX L (d := 256) (n := 8 * L.e - 16)
       (by have := L.he; omega_arith) a (h a ha)⟩
+  · exact ⟨L.STKX, by simp, fun a ha => Region.sub_prefix (by have := L.he; omega_arith) a (h a ha)⟩
 
 namespace Ctx
 
@@ -636,7 +676,7 @@ theorem d_byte (hL : L.Ok) (hc : Ctx L g m₀ t) {i : Nat} (hi : i < L.q) :
     rcases hr with rfl | rfl | rfl
     · exact hL.od.symm
     · exact hL.dc
-    · exact hL.kd.symm) (by show L.q ≤ 2 ^ 64; have := hL.nd; omega_arith) hi
+    · exact hL.xd.symm) (by show L.q ≤ 2 ^ 64; have := hL.nd; omega_arith) hi
 
 /-- A byte of `digest`, as on entry. -/
 theorem dg_byte (hL : L.Ok) (hc : Ctx L g m₀ t) {i : Nat} (hi : i < dn) :
@@ -647,7 +687,7 @@ theorem dg_byte (hL : L.Ok) (hc : Ctx L g m₀ t) {i : Nat} (hi : i < dn) :
     rcases hr with rfl | rfl | rfl
     · exact hL.og.symm
     · exact hL.gc
-    · exact hL.kg.symm) (by show dn ≤ 2 ^ 64; have := hL.ng; omega_arith) hi
+    · exact hL.xg.symm) (by show dn ≤ 2 ^ 64; have := hL.ng; omega_arith) hi
 
 theorem inFr (hc : Ctx L g m₀ t) {d : Nat} (h₁ : 24 ≤ d) (h₂ : d + 8 ≤ 248 + 8 * L.e) :
     InRegions (t.rd ++ t.wr) (L.B + BitVec.ofNat 64 d) 8 :=
@@ -759,8 +799,13 @@ theorem lay_ok {cs : List (String × List (BitVec 64))} {I : Proof.Ecdsa.Rfc6979
       ⟨s.gpr .rsp - BitVec.ofNat 64 (256 + 8 * e), 256 + 8 * e⟩ := by
     rw [Offset.sub_sub_ofNat, show 248 + 8 * e + 8 = 256 + 8 * e by omega_arith]
     exact Region.sub_prefix (by omega_arith)
+  have eX : (lay I.hashLen I.ecdsa.curve.len e he cs H f s).STKX =
+      ⟨s.gpr .rsp - BitVec.ofNat 64 (256 + 8 * e), 256 + 8 * e⟩ := by
+    show (⟨_ - BitVec.ofNat 64 8, _⟩ : Region) = _
+    simp only [lay]; rw [Offset.sub_sub_ofNat, show 248 + 8 * e + 8 = 256 + 8 * e by omega_arith]
   refine ⟨od, og, oc, dc, gc, ko.sub_left hS, kd.sub_left hS, kg.sub_left hS, kc.sub_left hS, e' ▸ ro, e' ▸ rd,
-    e' ▸ rg, e' ▸ rc, no, nd, ng, nc, nt, tout, tsc, tstk.sub_right hS, ?_, ?_, kc.sub_left h8⟩
+    e' ▸ rg, e' ▸ rc, no, nd, ng, nc, nt, tout, tsc, tstk.sub_right hS, ?_, ?_, kc.sub_left h8,
+    eX ▸ ko, eX ▸ kd, eX ▸ kg, eX ▸ kc, eX ▸ tstk, ?_⟩
   · show (s.gpr .rsp - BitVec.ofNat 64 (248 + 8 * e)).toNat + (248 + 8 * e) ≤ 2 ^ 64
     rw [BitVec.toNat_sub_of_le (by rw [BitVec.le_def, BitVec.toNat_ofNat]; omega_arith), BitVec.toNat_ofNat]
     have := (s.gpr .rsp).isLt
@@ -771,6 +816,11 @@ theorem lay_ok {cs : List (String × List (BitVec 64))} {I : Proof.Ecdsa.Rfc6979
     exact ⟨hn, hd _ (List.mem_cons_self ..), hd _ (List.mem_cons_of_mem _ (List.mem_cons_self ..)),
       (hd _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
         (List.mem_singleton_self _))))).sub_right hS⟩
+  · intro T hT
+    rw [lay_tbls] at hT
+    rw [eX]
+    exact (ht.2 T hT).2 _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+        (List.mem_singleton_self _))))
 
 theorem push_base (sp : Addr) (e : Nat) :
     sp - BitVec.ofNat 64 (8 * (28 + e)) = sp - BitVec.ofNat 64 (248 + 8 * e) + BitVec.ofNat 64 24 := by
@@ -844,9 +894,9 @@ theorem push_ctx {cs : List (String × List (BitVec 64))} {I : Proof.Ecdsa.Rfc69
   · rw [pushed_rsp, pushRs_length he2, push_base]; rfl
   · refine Frame.sub hf fun r hr => ?_
     simp only [List.mem_singleton] at hr; subst hr
-    refine ⟨(lay I.hashLen I.ecdsa.curve.len e he cs H f s).STK, by simp, ?_⟩
+    refine ⟨(lay I.hashLen I.ecdsa.curve.len e he cs H f s).STKX, by simp, ?_⟩
     rw [pushRs_length he2, push_base]
-    exact Offset.sub_base (n := 8 * (28 + e)) (k := 248 + 8 * e) _ (by omega_arith)
+    exact stk_subX (lay I.hashLen I.ecdsa.curve.len e he cs H f s) (d := 24) (n := 8 * (28 + e)) (by show 24 + 8 * (28 + e) ≤ 248 + 8 * e; omega_arith)
   · rw [lay_sy I.hashLen I.ecdsa.curve.len e he (cs := cs) (H := H) (f := f) s c hc]
     exact ht.1 c hc i hi
   · show TabOK H f (pushRegs s (pushRs e)).syms
@@ -944,6 +994,15 @@ theorem toNat_add_of {p : Addr} {d : Nat} (h : p.toNat + d < 2 ^ 64) :
 theorem Ctx.below_sub {dn : Nat} {L : Lay dn} {g : Reg → BitVec 64} {m₀ : Mem} {u : State} (hc : Ctx L g m₀ u) {n : Nat}
     (hn : n ≤ 24) : Region.Sub (below (u.gpr .rsp) n) ⟨L.B, 24⟩ := by
   rw [hc.rsp, ← below24]; exact VG.X86_64.below_sub hn (by omega_using [])
+
+/-- The stack below `rsp` a call nested `n / 8 - 1` deep uses, within the 32
+bytes below the frame (the 24 below it and the 8 below the stack used). -/
+theorem Ctx.below_subX {dn : Nat} {L : Lay dn} {g : Reg → BitVec 64} {m₀ : Mem} {u : State} (hc : Ctx L g m₀ u) {n : Nat}
+    (hn : n ≤ 32) : Region.Sub (below (u.gpr .rsp) n) ⟨L.B - BitVec.ofNat 64 8, 32⟩ := by
+  have e : below (L.B + BitVec.ofNat 64 24) 32 = ⟨L.B - BitVec.ofNat 64 8, 32⟩ := by
+    show (⟨_ - BitVec.ofNat 64 32, 32⟩ : Region) = _
+    congr 1; bv_omega
+  rw [hc.rsp, ← e]; exact VG.X86_64.below_sub hn (by omega_using [])
 
 theorem Lay.Ok.low_scr {dn : Nat} {L : Lay dn} (h : L.Ok) {e k : Nat} (h₂ : e + k ≤ 8192) :
     Region.Disjoint ⟨L.B, 24⟩ ⟨L.scr + BitVec.ofNat 64 e, k⟩ :=

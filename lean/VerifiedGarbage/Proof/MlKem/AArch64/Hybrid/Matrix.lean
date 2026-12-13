@@ -73,19 +73,23 @@ theorem pairMCode_ok {w16 : Bool} (L : KemLay) (S : Impl.MlKem.AArch64.Hybrid.HS
     ⟨k.gpr, k.rd, k.wr, k.sp, k.vcs⟩
   refine WP.mono (finish_ok (sha3 := sha3) (initial := initial) hk (Frame.refl _ _) hu.saved hu.progress
     (by rw [sy]; exact h.symbol) hu.flag (hu.keep.get .x24) h24) fun t ht => ?_
-  have fut : Frame (stepWrites p outA outB) u.mem t.mem := ht.frame
-  have hSt : ∀ r ∈ stepWrites p outA outB, (stR st).Disjoint r := by
+  have fut : Frame (stepWrites p outA outB s.sp) u.mem t.mem := ht.frame
+  have kk : Region.Sub ⟨s.sp - 32, 32⟩ (frame s.sp) :=
+    below_sub (sp := s.sp) (a := 32) (b := 128) (by decide) (by decide)
+  have hSt : ∀ r ∈ stepWrites p outA outB s.sp, (stR st).Disjoint r := by
     intro r hr; simp only [stepWrites, List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl
+    rcases hr with rfl | rfl | rfl | rfl
     · exact hh.lay.dSP
     · exact hh.aS.symm
     · exact hh.bS.symm
-  have hE' : ∀ r ∈ stepWrites p outA outB, (Region.mk e S.len).Disjoint r := by
+    · exact (hh.lay.fS.sub_left kk).symm
+  have hE' : ∀ r ∈ stepWrites p outA outB s.sp, (Region.mk e S.len).Disjoint r := by
     intro r hr; simp only [stepWrites, List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl
+    rcases hr with rfl | rfl | rfl | rfl
     · exact hh.lay.dEP
     · exact hh.aE.symm
     · exact hh.bE.symm
+    · exact (hh.lay.fE.sub_left kk).symm
   refine ⟨⟨ht.keep.gpr, ht.keep.rd, ht.keep.wr, ht.keep.sp, ht.keep.vcs⟩, hu.frame.trans (fut.mono fun r hr => List.mem_append_left _ hr), ht.left,
     ht.reducedLeft, ht.right, ht.reducedRight, ht.status, ?_, ?_⟩
   · rw [VG.Proof.Sha3.AArch64.Hybrid.X3.stateAt_frame fut hSt, hu.hash]
@@ -246,7 +250,11 @@ theorem BInvW.paired3 {w16 : Bool} {s₀ s t : State} (hp : Pre P L s₀) (hk : 
   · intro r hr
     rcases List.mem_append.mp hr with hr | hr
     · simp only [Paired.stepWrites,List.mem_cons,List.not_mem_nil,or_false] at hr
-      rcases hr with rfl|rfl|rfl <;> exact safe_scr hp (by lom)
+      rcases hr with rfl|rfl|rfl|rfl
+      · exact safe_scr hp (by lom)
+      · exact safe_scr hp (by lom)
+      · exact safe_scr hp (by lom)
+      · exact safe_stk hp
     · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl
       · rw [stR_sc]; exact safe_scr hp (by lom)
@@ -296,15 +304,16 @@ theorem hash_input {M : Msg} {s₀ s : State} (hp : Pre P L s₀) (hk : Stk128 P
 
 theorem MT3.frame {s₀ s t : State} (h : MT3 P L s₀ s) {rs : List Region}
     (hr : t.rd=s.rd) (hw : t.wr=s.wr) (hs : t.syms=s.syms) (hf : Frame rs s.mem t.mem)
-    (sub : ∀r∈rs,Region.Sub r ⟨kA s₀ L.sc,P.scl⟩ ∨ r = frame s₀.sp) : MT3 P L s₀ t := by
-  refine ⟨⟨?_,?_,?_⟩,?_⟩
+    (sub : ∀r∈rs,Region.Sub r ⟨kA s₀ L.sc,P.scl⟩ ∨ Region.Sub r (frame s₀.sp)) : MT3 P L s₀ t := by
+  refine ⟨⟨?_,?_,?_,?_⟩,?_⟩
   · rw [hs]
     exact h.t.artifact.frame hf (fun r hh => by
-      rcases sub r hh with hh | rfl
+      rcases sub r hh with hh | hh
       · exact h.t.apart.sub_right hh
-      · exact h.stk)
+      · exact h.stk.sub_right hh)
   · rw [hs,hr,hw]; exact h.t.readable
   · rw [hs]; exact h.t.apart
+  · rw [hs]; exact h.t.stk
   · rw [hs]; exact h.stk
 
 theorem x24_bit {w16 : Bool} {s₀ s : State} {mA : Mem} {ρ : List Byte} {n : Nat} (h : BInvW w16 P L s₀ mA ρ n s) :
@@ -353,11 +362,12 @@ theorem paired_step3 {w16 : Bool} {M : Msg} {s₀ s : State} (hp : Pre P L s₀)
   · rw [ht.hash, show 3 * (i + 1) = 3 * i + min 3 3 by omega_using []]
   · refine tb.frame post.keep.rd post.keep.wr sy fr fun r hr => ?_
     rcases List.mem_append.mp hr with hr | hr
-    · exact .inl (pair_scratch hp he r hr)
+    · exact (pair_scratch hp he r hr).elim .inl fun h =>
+        .inr fun a ha => below_sub (sp := s₀.sp) (a := 32) (b := 128) (by decide) (by decide) a (h a ha)
     · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl
       · exact .inl (by rw [stR_sc]; exact scratch_sub hp (by lom))
-      · exact .inr rfl
+      · exact .inr fun _ h => h
 
 theorem bW_sub {s₀ : State} : ∀ r ∈ bW P L s₀, r ∈ bW3 P L s₀ :=
   fun _ hr => List.mem_append_left _ hr

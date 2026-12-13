@@ -2,7 +2,6 @@ module
 public import VerifiedGarbage.Impl.Bignum.AArch64.FastFinish
 public import VerifiedGarbage.Proof.Bignum.AArch64.MontMul
 
-import VerifiedGarbage.Proof.Bignum.AArch64.FastFinishSub
 import VerifiedGarbage.Proof.Bignum.AArch64.FastFinishSel
 import VerifiedGarbage.Proof.Bignum.Math
 

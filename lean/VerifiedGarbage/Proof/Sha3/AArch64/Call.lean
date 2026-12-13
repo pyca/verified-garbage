@@ -3,7 +3,7 @@ module
 public import VerifiedGarbage.Proof.Sha3.AArch64.Variant
 public import VerifiedGarbage.Proof.Framework.AArch64.Spill
 import VerifiedGarbage.Proof.Sha3.Stream
-import VerifiedGarbage.Proof.Framework.AArch64.Call
+public import VerifiedGarbage.Proof.Framework.AArch64.Call
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Contract
 
@@ -22,50 +22,108 @@ open VG.Spec.Sha3 (stateAt keccakF)
 
 theorem preserved_x0_x1 : ∀ r ∈ preserved, r ≠ .x0 ∧ r ≠ .x1 := by decide
 
+/-- `WP.callV`, for a callee with frames: its frames use at most `D` bytes
+below the stack pointer, where memory may also change. -/
+theorem callVD {name : String} {c : Prog isa} {k : Contract isa}
+    (hv : ∀ s, k.pre s → ∃ t s', Exec isa c s t s' ∧ abiPreserved s s' ∧ k.post s s')
+    {s : State} {rd wr : List Region} (hpre : k.pre (s.callEntry.withRegions rd wr))
+    (hc : Covers (rd ++ wr) (s.rd ++ s.wr)) (hw : Covers wr s.wr) {D : Nat}
+    (hd : 16 * c.aarch64Depth ≤ D) (hD : D < 2 ^ 64) {Q : State → Prop}
+    (hQ : ∀ s', s'.rd = s.rd → s'.wr = s.wr → s'.sp = s.sp → Frame (wr ++ [below s.sp D]) s.mem s'.mem →
+      (∀ r ∈ preserved, r ≠ .x30 → s'.gpr r = s.gpr r) →
+      (∀ r ∈ VG.AArch64.preservedV, (s'.v r).extractLsb' 0 64 = (s.v r).extractLsb' 0 64) →
+      k.post (s.callEntry.withRegions rd wr) (s'.withRegions rd wr) → Q s') :
+    WP isa (.call name c) s Q := by
+  obtain ⟨t, s₁, he, habi, hpost⟩ := hv _ hpre
+  obtain ⟨hr, hwr, -⟩ := Exec.rdwr he
+  have hf := Frame.below_mono (Exec.frameSp he (Nat.lt_of_le_of_lt hd hD)) hd hD
+  simp only [State.withRegions_rd, State.withRegions_wr, State.withRegions_mem, State.withRegions_sp,
+    State.callEntry_mem, State.callEntry_sp] at hr hwr hf
+  have he' := Exec.widen he (rd := s.rd) (wr := s.wr) (by simpa using hc) (by simpa using hw)
+  have e₀ : (s.callEntry.withRegions rd wr).withRegions s.rd s.wr = s.callEntry := rfl
+  rw [e₀] at he'
+  have h30 : s₁.gpr .x30 = s.callEntry.gpr .x30 := habi.1 .x30 (by simp [preserved])
+  have hret : isa.ret s.callEntry (s₁.withRegions s.rd s.wr) = some (s₁.withRegions s.rd s.wr) := by
+    simp only [isa, ret, State.withRegions_gpr, h30, ite_true]
+  refine ⟨_, _, Exec.call (call_callEntry s) he' hret, hQ _ rfl rfl ?_ hf ?_ ?_ ?_⟩
+  · simp only [State.withRegions_sp]; exact habi.2.1
+  · intro r hr' h30'
+    have hl : r ∉ linkRegs := preserved_not_link r hr' h30'
+    simp only [State.withRegions_gpr]
+    rw [habi.1 r hr', State.withRegions_gpr, State.callEntry_gpr s hl]
+  · exact habi.2.2
+  · have : (s₁.withRegions s.rd s.wr).withRegions rd wr = s₁ := by
+      rw [State.withRegions_withRegions, ← hr, ← hwr]; rfl
+    rw [this]; exact hpost
+
+
+/-- `WP.callFV`, for a callee whose frames use at most `D` bytes below the
+stack pointer. -/
+theorem callFVle {name : String} {c : Prog isa} {k : Contract isa}
+    (hv : ∀ s, k.pre s → ∃ t s', Exec isa c s t s' ∧ abiPreserved s s' ∧ k.post s s')
+    {s : State} {rd wr : List Region} (hpre : k.pre (s.callEntry.withRegions rd wr))
+    (hc : Covers (rd ++ wr) (s.rd ++ s.wr)) (hw : Covers wr s.wr) {D : Nat} {Q : State → Prop}
+    (hQ : ∀ s', s'.rd = s.rd → s'.wr = s.wr → s'.sp = s.sp → Frame (wr ++ [below s.sp D]) s.mem s'.mem →
+      (∀ r ∈ preserved, r ≠ .x30 → s'.gpr r = s.gpr r) →
+      (∀ r ∈ VG.AArch64.preservedV, (s'.v r).extractLsb' 0 64 = (s.v r).extractLsb' 0 64) →
+      k.post (s.callEntry.withRegions rd wr) (s'.withRegions rd wr) → Q s')
+    (hd : 16 * c.aarch64Depth ≤ D) (hD : D < 2 ^ 64 := by decide) :
+    WP isa (.call name c) s Q :=
+  callVD hv hpre hc hw hd hD hQ
+
+/-- Inside a frame of 16 bytes, 32 of the 48 bytes below the stack pointer
+are left for the permutation's. -/
+theorem sp_inner {sp : Addr} (h : 48 ≤ sp.toNat) : 32 ≤ (sp - 16).toNat := by
+  rw [BitVec.toNat_sub]
+  show 32 ≤ (2 ^ 64 - 16 + sp.toNat) % 2 ^ 64
+  omega
+
 /-- Calling `vg_keccak_f1600` on the state at `x0`, with scratch space at
-`x1`: the callee-saved registers other than `x30` are kept. -/
+`x1`: the callee-saved registers other than `x30` are kept, and memory
+changes only in the state, the scratch space and the 32 bytes below the
+stack pointer, the callee's frame. -/
 theorem call_ok (v : Permutation) {s : State} {st scr : Addr} (h0 : s.gpr .x0 = st) (h1 : s.gpr .x1 = scr)
-    (d₁ : Region.Disjoint ⟨st, 200⟩ ⟨scr, 512⟩)
+    (d₁ : Region.Disjoint ⟨st, 200⟩ ⟨scr, 512⟩) (hsp : 32 ≤ s.sp.toNat)
     (hw : Covers [⟨st, 200⟩, ⟨scr, 512⟩] s.wr) {Q : State → Prop}
     (hQ : ∀ s', s'.rd = s.rd → s'.wr = s.wr → s'.sp = s.sp →
       (∀ r ∈ preserved, r ≠ .x30 → s'.gpr r = s.gpr r) →
       (∀ r ∈ preservedV, (s'.v r).extractLsb' 0 64 = (s.v r).extractLsb' 0 64) →
-      Frame [⟨st, 200⟩, ⟨scr, 512⟩] s.mem s'.mem →
+      Frame [⟨st, 200⟩, ⟨scr, 512⟩, ⟨s.sp - 32, 32⟩] s.mem s'.mem →
       stateAt s'.mem st = keccakF (stateAt s.mem st) → Q s') :
     WP isa (.call v.callee.name v.callee.code) s Q := by
   have c0 : s.callEntry.gpr .x0 = st := (State.callEntry_gpr _ (by decide)).trans h0
   have c1 : s.callEntry.gpr .x1 = scr := (State.callEntry_gpr _ (by decide)).trans h1
-  refine WP.callV (k := Proof.Sha3.permuteAArch64) v.ok
-    (rd := []) (wr := [⟨st, 200⟩, ⟨scr, 512⟩]) ?_ ?_ hw ?_ v.noFrames
+  refine callVD (k := Proof.Sha3.permuteAArch64) v.ok
+    (rd := []) (wr := [⟨st, 200⟩, ⟨scr, 512⟩]) ?_ ?_ hw (D := 32) (by have := v.depth; omega) (by decide) ?_
   · simp only [Proof.Sha3.permuteAArch64, State.withRegions_gpr, State.withRegions_rd,
-      State.withRegions_wr, c0, c1]
-    exact ⟨trivial, trivial, d₁⟩
+      State.withRegions_wr, State.withRegions_sp, State.callEntry_sp, c0, c1]
+    exact ⟨trivial, trivial, d₁, hsp⟩
   · intro a n h
     obtain ⟨r, hr, hc⟩ := hw a n (by simpa using h)
     exact ⟨r, List.mem_append_right _ hr, hc⟩
-  · intro s' hrd hwr hsp hf hcs _ hv hpost
+  · intro s' hrd hwr hsp' hf hcs hv hpost
     simp only [Proof.Sha3.permuteAArch64, State.withRegions_gpr, State.withRegions_mem, c0] at hpost
-    exact hQ s' hrd hwr hsp hcs hv hf (by rw [hpost]; rfl)
+    exact hQ s' hrd hwr hsp' hcs hv hf (by rw [hpost]; rfl)
 
 /-- `permuteAt`: calling `vg_keccak_f1600` on the state at `x19`, with
 scratch space at `x20`. -/
 theorem permuteAt_ok (v : Permutation) {s : State} {st scr : Addr} (h19 : s.gpr .x19 = st) (h20 : s.gpr .x20 = scr)
-    (d₁ : Region.Disjoint ⟨st, 200⟩ ⟨scr, 512⟩)
+    (d₁ : Region.Disjoint ⟨st, 200⟩ ⟨scr, 512⟩) (hsp : 32 ≤ s.sp.toNat)
     (hw : Covers [⟨st, 200⟩, ⟨scr, 512⟩] s.wr) {Q : State → Prop}
     (hQ : ∀ s', s'.rd = s.rd → s'.wr = s.wr → s'.sp = s.sp →
       (∀ r ∈ preserved, r ≠ .x30 → s'.gpr r = s.gpr r) →
       (∀ r ∈ preservedV, (s'.v r).extractLsb' 0 64 = (s.v r).extractLsb' 0 64) →
-      Frame [⟨st, 200⟩, ⟨scr, 512⟩] s.mem s'.mem →
+      Frame [⟨st, 200⟩, ⟨scr, 512⟩, ⟨s.sp - 32, 32⟩] s.mem s'.mem →
       stateAt s'.mem st = keccakF (stateAt s.mem st) → Q s') :
     WP isa (Impl.Sha3.AArch64.Stream.permuteAtWith v.callee) s Q := by
   unfold Impl.Sha3.AArch64.Stream.permuteAtWith
   refine WP.seq (wp_mov fun s₁ u₁ => wp_mov fun s₂ u₂ => wp_nil ?_)
   have m₂ : s₂.mem = s.mem := by rw [u₂.mem, u₁.mem]
   refine call_ok v (st := st) (scr := scr) (by rw [u₂.other _ (by decide), u₁.gpr, h19])
-    (by rw [u₂.gpr, u₁.other _ (by decide), h20]) d₁ (by rw [u₂.wr, u₁.wr]; exact hw)
+    (by rw [u₂.gpr, u₁.other _ (by decide), h20]) d₁ (by rw [u₂.sp, u₁.sp]; exact hsp) (by rw [u₂.wr, u₁.wr]; exact hw)
     fun s' rd' wr' sp' cs' vc' f' e' => ?_
   refine hQ s' (by rw [rd', u₂.rd, u₁.rd]) (by rw [wr', u₂.wr, u₁.wr]) (by rw [sp', u₂.sp, u₁.sp])
-    (fun r hr h30 => ?_) (fun r hr => by rw [vc' r hr, u₂.vec, u₁.vec]) (m₂ ▸ f') (by rw [e', m₂])
+    (fun r hr h30 => ?_) (fun r hr => by rw [vc' r hr, u₂.vec, u₁.vec]) (by rw [← m₂, show s.sp = s₂.sp by rw [u₂.sp, u₁.sp]]; exact f') (by rw [e', m₂])
   rw [cs' r hr h30, u₂.other _ (preserved_x0_x1 r hr).2, u₁.other _ (preserved_x0_x1 r hr).1]
 
 /-! ## Saving the caller's registers -/
@@ -94,16 +152,18 @@ theorem Saved.frame {scr : Addr} {g : Reg → BitVec 64} {m m' : Mem} (h : Saved
     rw [hf.readW (Region.contains_self _ _) (hd k hk) (by decide)]
     exact h k hk
 
-/-- Writes to the state and to the permutation's scratch space keep the
-saved registers. -/
-theorem Saved.permute {st scr : Addr} {g : Reg → BitVec 64} {m m' : Mem} (h : Saved scr g m)
-    (hd : Region.Disjoint ⟨st, 200⟩ ⟨scr, 640⟩) (hf : Frame [⟨st, 200⟩, ⟨scr, 512⟩] m m') :
+/-- Writes to the state, to the permutation's scratch space and to the
+stack `stk` keep the saved registers. -/
+theorem Saved.permute {st scr : Addr} {stk : Region} {g : Reg → BitVec 64} {m m' : Mem} (h : Saved scr g m)
+    (hd : Region.Disjoint ⟨st, 200⟩ ⟨scr, 640⟩) (hs : Region.Disjoint stk ⟨scr, 640⟩)
+    (hf : Frame [⟨st, 200⟩, ⟨scr, 512⟩, stk] m m') :
     Saved scr g m' :=
   h.frame hf fun k hk r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl
+    rcases hr with rfl | rfl | rfl
     · exact hd.symm.sub_left (slot_sub scr hk)
     · exact slot_scr scr hk
+    · exact hs.symm.sub_left (slot_sub scr hk)
 
 theorem saved_mem : ∀ k < 6, (sv k, 512 + 8 * k) ∈ VG.Impl.Sha3.AArch64.Stream.saved := by decide
 

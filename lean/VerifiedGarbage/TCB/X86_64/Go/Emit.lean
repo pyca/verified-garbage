@@ -16,12 +16,14 @@ writes the stack pointer only in its frames' pushes and pops
 (`Artifact.spSafe`), which the printer writes as `PUSHQ`/`POPQ` and `ADJSP`,
 and in its calls (`CALL`, `RET`): the assembler records each of them in the
 function's `pcsp` table, so that Go's tracebacks unwind through the
-function, and the linker's `NOSPLIT` check (`StackNosplitBase`, 800 bytes)
-adds up the stack of every chain of calls from a stub, every call being
-direct: the stub's frame (below), with the stack arguments it holds, its
-saved `BP` and its return address, then the function's stack. The emitter
-does not check that sum on amd64: the linker refuses a chain over its
-limit, and the build of the package fails.
+function.
+
+## Stack
+
+The emitter checks each function's stack with its stub's (`TCB/Go.lean`,
+"The callers of the stubs") against 792 bytes: `StackNosplit` less the call
+into the chain (`cmd/link/internal/ld/stackcheck.go`, `doStackCheck`:
+800 − 8 on amd64).
 
 ## Stubs
 
@@ -100,6 +102,13 @@ namespace VG.X86_64Go
 
 open VG.Go VG.X86_64
 
+/-- The stub's frame (`8 n + 8`), saved `BP`, return address, and the 8 bytes
+`-spectre=ret`'s retpoline thunk pushes (`RETPOLINE`, `runtime/asm_amd64.s`). -/
+def stubStack (n : Nat) : Nat := (8 * n + 8) + 8 + 8 + 8
+
+/-- See "Stack". -/
+def nosplitLimit : Nat := 792
+
 /-- The body of the stub of the file-local function `fn` (see "Stubs"). -/
 def stub (fn : String) (frame : Frame) (enter : Option String) : String :=
   let call (n : String) := s!"\tCALL {local_ n}\n"
@@ -140,5 +149,7 @@ def arch : Arch where
   stubFrame n := 8 * n + 8
   stub := stub
   modeDoc := "MXCSR's control bits are not the default"
+  stubStack := stubStack
+  nosplitLimit := nosplitLimit
 
 end VG.X86_64Go

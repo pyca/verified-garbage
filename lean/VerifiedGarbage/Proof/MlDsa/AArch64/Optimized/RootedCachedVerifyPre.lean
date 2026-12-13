@@ -19,7 +19,7 @@ open Message.Optimized (rootRegions)
 
 /-- Cached verification precondition with immutable transform tables. -/
 structure CachedPre (p : Params) (s : State) : Prop where
-  sp : 16 ≤ s.sp.toNat
+  sp : 48 ≤ s.sp.toNat
   rd : s.rd = [rKey s p.pkLen, rMsg s, rCtx s, ⟨s.gpr .x5, p.sigLen⟩, ⟨s.gpr .x7, 64⟩] ++ rootRegions s
   wr : s.wr = [⟨s.gpr .x6, mScrLen p⟩]
   pkScr : (rKey s p.pkLen).Disjoint ⟨s.gpr .x6, mScrLen p⟩
@@ -41,10 +41,10 @@ structure CachedPre (p : Params) (s : State) : Prop where
   nTr : (s.gpr .x7).toNat + 64 ≤ 2 ^ 64
   digest : bytesAt s.mem (s.gpr .x7) 64 = pkTr (bytesAt s.mem (s.gpr .x0) p.pkLen)
 
-  roots : StaticRoots 16 s
+  roots : StaticRoots 48 s
 
 theorem cachedPre_of {p : Params} {s : State}
-    (h : (verifyMessageCachedContract p (abi.withConsts signRootConsts) 16).pre s) : CachedPre p s := by
+    (h : (verifyMessageCachedContract p (abi.withConsts signRootConsts) 48).pre s) : CachedPre p s := by
   sig_pre [verifyMessageCachedContract,verifyMessageCachedSig,abi,argRegs,Abi.withConsts,
     VG.Proof.MlDsa.AArch64.Sign.signRootConsts_eq,Abi.constRegions,Abi.constsHeld,
     TableConstants.staticNttWords_length,InverseTable.expandedWords_length,stackBelow,

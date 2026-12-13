@@ -56,6 +56,7 @@ structure LastInput (sb ss off : Nat) (p seed out table : Addr) (s : State) : Pr
  separate : (Region.mk seed 32).Disjoint ⟨p,2048⟩
  context : SingleContext p out table s
  symbol : s.syms "VG_MLKEM_REJ_SHUFFLE"=table
+ seedK : (Region.mk seed 32).Disjoint ⟨s.sp - 32, 32⟩
 
 def fullPrefix (sha3 : Bool) (sb ss off a k : Nat) : Prog isa :=
  .seq (.seq (.block (Impl.MlKem.AArch64.Paired.fullInit sb ss a k))
@@ -74,9 +75,9 @@ theorem fullPrefix_ok {w16 : Bool} {s initial : State} {p seed out table : Addr}
     (h : LastInput sb ss off p seed out table s) (hp : s.gpr .x19=p)
     (sv : Noise.Saved p initial s.mem) :
     WP isa (fullPrefix sha3 sb ss off a k) s (FullPrefixPostW w16 (xofByte (seedBytes s.mem seed a k)) p out s) := by
-  refine WP.seq (WP.mono_syms (fullStart_ok (sha3 := sha3) (a:=a) (k:=k) hss hsb h8 hp h.ptr h.seedPtr h.readable h.context.scratch h.separate sv)
+  refine WP.seq (WP.mono_syms (fullStart_ok (sha3 := sha3) (a:=a) (k:=k) hss hsb h8 hp h.ptr h.seedPtr h.readable h.context.scratch h.separate sv h.context.sp32 h.context.stkP)
     fun u ⟨ku,fu,_,_,u19,_,_,bu⟩ sy => ?_)
-  have cu := h.context.frame ku.rd ku.wr (fu.mono (by simp [fullWrites]))
+  have cu := h.context.frame ku.rd ku.wr ku.sp (fu.mono (by simp [fullWrites]))
   refine WP.mono (fullPrep_ok (w16 := w16) hoff u19 (by rw [ku.get .x27]; exact h.outPtr)
     cu.scratch cu.output cu.apart (fun i hi => bu.xof hk hk256 hi)
     (by rw [sy,h.symbol]; exact cu.artifact) (by rw [sy,h.symbol]; exact cu.readable)
@@ -157,6 +158,7 @@ theorem LastInput.full_wp {w16 : Bool} {s initial : State} {p seed out table : A
     h.context.scratch h.context.output h.separate h.context.apart sv
     (by rw [h.symbol]; exact h.context.artifact) (by rw [h.symbol]; exact h.context.readable)
     (by rw [h.symbol]; exact h.context.tableScratch) (by rw [h.symbol]; exact h.context.tableOut)
+    h.context.sp32 h.context.stkP (by rw [h.symbol]; exact h.context.stkT)
 
 theorem fullSampleCode_relCT {w16 : Bool} {s u initialS initialU : State} {p seed out table : Addr} {sb ss off a k : Nat}
     (hss : ss<4096) (hsb : sb+32≤32768) (h8 : sb%8=0) (hoff : off<65536)
@@ -230,19 +232,19 @@ theorem lastPrepare_ok {w16 : Bool} {s : State} {p seed out table : Addr} {sb ss
     (h : LastInput sb ss off p seed out table s) :
     WP isa (lastPrepareCode sha3 sb ss a k) s (LastPreparedW w16 (xofByte (seedBytes s.mem seed a k)) p out table s) := by
   refine WP.seq (WP.mono_syms (start_ok (sha3 := sha3) (a:=a) (b:=a) (k:=k) hss hsb h8
-    h.ptr h.seedPtr h.readable h.context.scratch h.separate)
+    h.ptr h.seedPtr h.readable h.context.scratch h.separate h.context.sp32 h.context.stkP)
     fun u ⟨ku,fu,_,u19,_,_,bu,_⟩ sy => ?_)
-  have cu := h.context.frame ku.rd ku.wr (fu.mono (by simp [fullWrites]))
+  have cu := h.context.frame ku.rd ku.wr ku.sp (fu.mono (by simp [fullWrites]))
   refine WP.mono_syms (Rej8.constants_ok u (by
     rw [u19]; exact Noise.inScratch cu.scratch (by decide) (by decide)))
     fun v ⟨kv,cv,mv,tv⟩ syv => ?_
   have fv : Frame [⟨p+1408,8⟩] u.mem v.mem := by
     rw [mv,u19]
     exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Region.contains_self _ 8)
-  have fvBig : Frame (fullWrites p out) u.mem v.mem := fv.sub (by
+  have fvBig : Frame (fullWrites p out u.sp) u.mem v.mem := fv.sub (by
     intro r hr; simp only [List.mem_singleton] at hr; subst r
     exact ⟨⟨p,2048⟩,by simp [fullWrites],Offset.sub_base p (by decide)⟩)
-  have ctv := cu.frame kv.rd kv.wr fvBig
+  have ctv := cu.frame kv.rd kv.wr kv.sp fvBig
   have v19 : v.gpr .x19=p := (kv.get .x19).trans u19
   have v28 : v.gpr .x27=s.gpr .x27 := (kv.get .x27).trans (ku.get .x27)
   have v16 : v.gpr .x16=table := by rw [tv,syv,sy,h.symbol]
@@ -291,9 +293,9 @@ theorem lastStart_relCT {w16 : Bool} {s u : State} {p seed out table : Addr} {sb
       · intro x y tx ty x' y' h ex ey
         rcases h with ⟨rfl,rfl⟩
         have px := exec_post (start_ok (sha3 := sha3) (a:=a) (b:=a) (k:=k) hss hsb h8
-          ps.ptr ps.seedPtr ps.readable ps.context.scratch ps.separate) ex
+          ps.ptr ps.seedPtr ps.readable ps.context.scratch ps.separate ps.context.sp32 ps.context.stkP) ex
         have py := exec_post (start_ok (sha3 := sha3) (a:=a) (b:=a) (k:=k) hss hsb h8
-          pu.ptr pu.seedPtr pu.readable pu.context.scratch pu.separate) ey
+          pu.ptr pu.seedPtr pu.readable pu.context.scratch pu.separate pu.context.sp32 pu.context.stkP) ey
         exact ⟨prepare_ct (sha3 := sha3) sb ss a a k x y tx ty x' y' trivial trivial
           (agree_of sp (by intro r hr; rw [List.mem_singleton.mp hr]; exact base)) ex ey,
           px.1.sp.trans (sp.trans py.1.sp.symm),px.2.2.2.1.trans py.2.2.2.1.symm⟩
@@ -345,17 +347,17 @@ theorem LastInput.afterStart {w16 : Bool} {s t : State} {p seed out table : Addr
     (sy : t.syms=s.syms) : LastInput sb ss off p seed out table t :=
   ⟨by rw [ht.keep.get .x27]; exact h.ptr,by rw [ht.keep.get .x27]; exact h.seedPtr,
    by rw [ht.keep.get .x27]; exact h.outPtr,by rw [ht.keep.rd,ht.keep.wr]; exact h.readable,
-   h.separate,ht.context,by rw [sy]; exact h.symbol⟩
+   h.separate,ht.context,by rw [sy]; exact h.symbol,by rw [ht.keep.sp]; exact h.seedK⟩
 
 theorem LastStartPostW.seed {w16 : Bool} {s t : State} {p seed out table : Addr} {a k : Nat}
     (h : LastStartPostW w16 (xofByte (seedBytes s.mem seed a k)) p out table s t)
     (hs : (Region.mk seed 32).Disjoint ⟨p,2048⟩)
-    (ho : (Region.mk seed 32).Disjoint (polyRegion out)) :
+    (ho : (Region.mk seed 32).Disjoint (polyRegion out)) (hk : (Region.mk seed 32).Disjoint ⟨s.sp - 32, 32⟩) :
     seedBytes t.mem seed a k=seedBytes s.mem seed a k := by
   unfold seedBytes
   rw [bytesAt_frame h.frame (by
     intro r hr; simp only [fullWrites,List.mem_cons,List.not_mem_nil,or_false] at hr
-    rcases hr with rfl | rfl; exact hs; exact ho) (by decide : 32≤2^64)]
+    rcases hr with rfl | rfl | rfl; exact hs; exact ho; exact hk) (by decide : 32≤2^64)]
 
 theorem last_exec {w16 : Bool} {sb ss a k off : Nat} {s t : State} {tr : List Leak}
     (h : Exec isa (lastCode sha3 sb ss a k off w16) s tr t) :
@@ -400,7 +402,7 @@ theorem lastCode_relCT {w16 : Bool} {s u : State} {p seed out table : Addr} {sb 
         (ps.afterStart ht h.1.2.2.1) (pu.afterStart hv h.1.2.2.2) ht.ptr hv.ptr ht.saved hv.saved
         (ht.keep.sp.trans (sp.trans hv.keep.sp.symm))
         (by rw [ht.keep.get .x27,hv.keep.get .x27,base])
-        (by rw [ht.seed ps.separate ho,hv.seed pu.separate ho,seedEq])
+        (by rw [ht.seed ps.separate ho ps.seedK,hv.seed pu.separate ho pu.seedK,seedEq])
         t v tr ur t' v' ⟨rfl,rfl⟩ et ev
       exact ⟨hh.1,hh.2.1.keep.sp.trans ((ht.keep.sp.trans (sp.trans hv.keep.sp.symm)).trans hh.2.2.keep.sp.symm),
         hh.2.1.ptr.trans hh.2.2.ptr.symm⟩
@@ -446,7 +448,7 @@ theorem last_input {s₀ s : State} (hp : Pre P L s₀) {e : Nat} (he : e<P.k*P.
       (s.syms "VG_MLKEM_REJ_SHUFFLE") s := by
   have hw := hp.wf
   refine ⟨e28 h SS,e28 h SB,e28 h _,?_,
-    sdisj hp (by lom) (by lom) (by decide),singleton_context hp he h tb,rfl⟩
+    sdisj hp (by lom) (by lom) (by decide),singleton_context hp he h tb,rfl,scr_stk hp h (by lom)⟩
   intro j hj
   rw [ptr_add]
   exact in_R (cov_sr hp h (o:=SB) (l:=32) (by lom)) (k:=8*j) (by omega_using [hj]) (by omega_using [])

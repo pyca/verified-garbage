@@ -123,8 +123,27 @@ theorem base_16 {s : State} (h : 352 ≤ s.sp.toNat) : 16 ≤ (base s).toNat := 
   change 16 ≤ s.sp.toNat - 336
   omega_using [h]
 
-theorem saved_ctx {s p : State} (hs : Saved (entered s) 6 p) :
-    Ctx (base s) s.gpr s.v p.mem (bodyRd s) s.wr (p.withRegions (bodyRd s) (bodyWr s)) := by
+/-- The 48 bytes below the locals are in the 384 bytes below the stack pointer. -/
+theorem ck48_sub (s : State) : Region.Sub (CK48 (base s)) (below s.sp 384) := by
+  intro x hx
+  simp only [Region.Contains] at hx ⊢
+  have e : s.sp - BitVec.ofNat 64 336 - BitVec.ofNat 64 48 = s.sp - BitVec.ofNat 64 384 :=
+    Offset.sub_sub_ofNat _ _ _
+  change (x - (s.sp - BitVec.ofNat 64 336 - BitVec.ofNat 64 48)).toNat + 1 ≤ 48 at hx
+  rw [e] at hx
+  omega_using [hx]
+
+theorem stk_sub384 (s : State) : Region.Sub ⟨base s, 336⟩ (below s.sp 384) :=
+  below_sub (by decide) (by decide)
+
+theorem base_48 {s : State} (h : 384 ≤ s.sp.toNat) : 48 ≤ (base s).toNat := by
+  change 48 ≤ (s.sp - 336#64).toNat
+  rw [BitVec.toNat_sub_of_le (by change 336 ≤ s.sp.toNat; omega_using [h])]
+  change 48 ≤ s.sp.toNat - 336
+  omega_using [h]
+
+theorem saved_ctxK (k : Nat) {s p : State} (hs : Saved (entered s) 6 p) :
+    CtxK k (base s) s.gpr s.v p.mem (bodyRd s) s.wr (p.withRegions (bodyRd s) (bodyWr s)) := by
   refine ⟨rfl, rfl, hs.step.sp.trans (entered_sp s), ?_, ?_, Frame.refl _ _⟩
   · intro r hr _
     exact hs.step.regs r (by intro h; subst r; simp [preserved] at hr)
@@ -132,6 +151,10 @@ theorem saved_ctx {s p : State} (hs : Saved (entered s) 6 p) :
     change (p.v r).extractLsb' 0 64 = _
     rw [hs.step.v]
     rfl
+
+theorem saved_ctx {s p : State} (hs : Saved (entered s) 6 p) :
+    Ctx (base s) s.gpr s.v p.mem (bodyRd s) s.wr (p.withRegions (bodyRd s) (bodyWr s)) :=
+  saved_ctxK 16 hs
 
 theorem saved_frame {s p : State} (hs : Saved (entered s) 6 p) :
     Frame [below s.sp 336] s.mem p.mem := by
@@ -152,25 +175,26 @@ attribute [local instance_reducible] freed
 
 /-- The complete operations share one LR save and a 320-byte allocation.
 Their body sees writable locals and readonly saved arguments, and its
-callees' frames take 16 more bytes below them. The postcondition `P` must
+callees' frames take `kb` more bytes below them. The postcondition `P` must
 hold whatever the two frames' bytes hold once they are released (`hP`). -/
-theorem wrap_ok {body : Prog isa} (hn : body.aarch64Depth ≤ 1) {s : State}
-    (hsp : 352 ≤ s.sp.toNat)
-    (hw : ∀ r ∈ s.wr, (below s.sp 352).Disjoint r)
+theorem wrapK_ok {kb : Nat} {body : Prog isa} (hn : 16 * body.aarch64Depth ≤ kb) {s : State}
+    (hsp : 336 + kb ≤ s.sp.toNat)
+    (hw : ∀ r ∈ s.wr, (below s.sp (336 + kb)).Disjoint r)
     {P : Mem → Mem → BitVec 64 → Prop}
     (hb : ∀ p, Saved (entered s) 6 p →
       WP isa body (p.withRegions (bodyRd s) (bodyWr s)) fun u =>
-        Ctx (base s) s.gpr s.v p.mem (bodyRd s) s.wr u ∧ P p.mem u.mem (u.gpr .x0))
+        CtxK kb (base s) s.gpr s.v p.mem (bodyRd s) s.wr u ∧ P p.mem u.mem (u.gpr .x0))
     (hP : ∀ m₀ m₁ m₂ x, Frame [below s.sp 336] m₁ m₂ → P m₀ m₁ x → P m₀ m₂ x) :
     WP isa (wrap body) s fun t => abiPreserved s t ∧
       ∃ m, Frame [below s.sp 336] s.mem m ∧ P m t.mem (t.gpr .x0) := by
+  have hlt := s.sp.isLt
   refine WP.frameAlloc (by omega_using [hsp]) (by decide) ?_ ?_
   · change 320 ≤ (s.sp - 16).toNat
     rw [BitVec.toNat_sub_of_le (by change 16 ≤ s.sp.toNat; omega_using [hsp])]
     change 320 ≤ s.sp.toNat - 16
     omega_using [hsp]
   · refine WP.seq (WP.mono (saveArgs_ok (s := entered s) (by simp [entered_wr, entered_sp])) fun p hp => ?_)
-    refine WP.narrowF (hb p hp) ?_ ?_ ?_ (by omega_using [hn])
+    refine WP.narrowF (hb p hp) ?_ ?_ ?_ (by omega_using [hn, hsp, hlt])
     · refine Covers.of_sub fun r hr => ?_
       simp only [bodyRd, bodyWr, List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hr
       rw [hp.step.rd, hp.step.wr, entered_wr]
@@ -194,9 +218,9 @@ theorem wrap_ok {body : Prog isa} (hn : body.aarch64Depth ≤ 1) {s : State}
         rcases hr with rfl | hr | rfl
         · rw [← base_lr]
           exact Offset.disjoint_base _ (by decide) (by decide)
-        · exact (hw r hr).sub_left (below_sub (by decide : 16 ≤ 352) (by decide))
+        · exact (hw r hr).sub_left (below_sub (by omega_using []) (by omega_using [hsp, hlt]))
         · rw [hp.step.sp, entered_sp, ← base_lr]
-          exact (Offset.below_disjoint (base s) (m := 16 * body.aarch64Depth) (l := 336) (by omega_using [hn])).symm.sub_left
+          exact (Offset.below_disjoint (base s) (m := 16 * body.aarch64Depth) (l := 336) (by omega_using [hn, hsp, hlt])).symm.sub_left
             (Offset.sub_base _ (by decide : 320 + 16 ≤ 336))
       have lr : u.mem.read (base s + 320) 8 = s.gpr .x30 := by
         rw [base_lr, hf.read (r := ⟨s.sp - 16, 16⟩) (by simp [Region.Contains]) lr_sep (by decide)]
@@ -226,5 +250,17 @@ theorem wrap_ok {body : Prog isa} (hn : body.aarch64Depth ≤ 1) {s : State}
         change P p.mem mm (((freed 320 u).write .x .x30 (u.mem.read (u.sp + 320#64) 8)).gpr .x0)
         rw [RegUpd.gpr_write_of_ne _ _ _ (by decide)]
         exact hP _ _ _ _ fl ho
+
+theorem wrap_ok {body : Prog isa} (hn : body.aarch64Depth ≤ 1) {s : State}
+    (hsp : 352 ≤ s.sp.toNat)
+    (hw : ∀ r ∈ s.wr, (below s.sp 352).Disjoint r)
+    {P : Mem → Mem → BitVec 64 → Prop}
+    (hb : ∀ p, Saved (entered s) 6 p →
+      WP isa body (p.withRegions (bodyRd s) (bodyWr s)) fun u =>
+        Ctx (base s) s.gpr s.v p.mem (bodyRd s) s.wr u ∧ P p.mem u.mem (u.gpr .x0))
+    (hP : ∀ m₀ m₁ m₂ x, Frame [below s.sp 336] m₁ m₂ → P m₀ m₁ x → P m₀ m₂ x) :
+    WP isa (wrap body) s fun t => abiPreserved s t ∧
+      ∃ m, Frame [below s.sp 336] s.mem m ∧ P m t.mem (t.gpr .x0) :=
+  wrapK_ok (kb := 16) (by omega_using [hn]) hsp hw hb hP
 
 end VG.Proof.Ed25519.AArch64.Whole

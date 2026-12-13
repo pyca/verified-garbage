@@ -6,6 +6,8 @@ public import VerifiedGarbage.Proof.Framework.AArch64.Call
 import VerifiedGarbage.Proof.Framework.Offset
 public import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.AArch64.Reduce
+import VerifiedGarbage.Proof.Framework.Block
+public import VerifiedGarbage.Proof.Framework.RelCT
 
 /-!
 # A scratch buffer on the stack (AArch64)
@@ -467,6 +469,133 @@ theorem Verified.stackScratch {c : Prog isa}
     obtain ⟨u₂, r₂, f₂, -, x₂, -⟩ := hrun s₂ h₂
     rw [(Exec.det e₁ x₁).1, (Exec.det e₂ x₂).1]
     exact hct _ _ _ _ _ _ (narrow_pre hk hb h₁) (narrow_pre hk hb h₂) (narrow_pub hk hp) f₁ f₂
+
+
+/-! ## Saving a register in a frame of 16 bytes -/
+
+/-- `saving r main`, as `WP.frameReg` for `.frame (.push r) main (.pop r)`:
+`main` runs from `s₀` with the stack pointer moved down by 16 and `r` stored
+there, in the permissions of `s₀`, and the reload and `free` restore `r` and
+the stack pointer. -/
+theorem WP.saving {r : Reg} {main : Prog isa} {s₀ : State} {Q : State → Prop}
+    (hsp : 16 ≤ s₀.sp.toNat) (hd : ∀ R ∈ s₀.wr, Region.Disjoint ⟨s₀.sp - 16, 16⟩ R)
+    (hmain : WP isa main { s₀ with sp := s₀.sp - 16, mem := s₀.mem.write (s₀.sp - 16) 8 (s₀.gpr r) }
+      fun s₂ => ∀ m u, Frame [⟨s₀.sp - 16, 16⟩] s₂.mem m →
+        Q { s₂.write .x r (s₀.gpr r) with sp := s₀.sp, mem := m, unknowns := u })
+    (hn : 16 * main.aarch64Depth + 16 < 2 ^ 64 := by decide +kernel) :
+    WP isa (saving r main) s₀ Q := by
+  unfold VG.Impl.StackScratch.AArch64.saving
+  refine WP.alloc (by decide) hsp ?_
+  have hslot : InRegions (allocated 16 s₀).wr ((allocated 16 s₀).sp + BitVec.ofNat 64 0) 8 :=
+    ⟨_, List.mem_cons_self .., by simp [allocated, Region.Contains]⟩
+  have hst : exec (.strSp r 0) (allocated 16 s₀) =
+      some { allocated 16 s₀ with mem := s₀.mem.write (s₀.sp - 16) 8 (s₀.gpr r) } := by
+    simp only [reduceExec, State.store, hslot, State.read, BitVec.setWidth_eq]
+    simp [allocated]
+  rw [WP.seq_iff]
+  refine WP.block_cons_iff.mpr ⟨_, hst, WP.block_nil_iff.mpr ?_⟩
+  rw [WP.seq_iff]
+  refine WP.narrowF (rd := s₀.rd) (wr := s₀.wr) hmain ?_ ?_ ?_ (by omega_using [hn])
+  · intro a n hi
+    exact InRegions_append_cons.mpr (.inr hi)
+  · intro a n hi
+    exact InRegions_append_cons (xs := []).mpr (.inr hi)
+  · intro s' hrd hwr hsp' hf hq
+    have hsp'' : s'.sp = s₀.sp - 16 := hsp'
+    have hread : s'.mem.read s'.sp 8 = s₀.gpr r := by
+      rw [hsp'', hf.read (r := ⟨s₀.sp - 16, 16⟩) (by simp [Region.Contains]) (fun R hR => ?_) (by decide)]
+      · exact read_write_self _ _ _
+      · rcases List.mem_append.mp hR with hR | hR
+        · exact hd R hR
+        · simp only [List.mem_singleton] at hR; subst hR
+          exact frame_not_below s₀.sp hn
+    have hin : InRegions (s'.rd ++ s'.wr) s'.sp 8 := by
+      rw [hsp'']
+      refine ⟨⟨s₀.sp - BitVec.ofNat 64 16, 16⟩, ?_, by simp [Region.Contains]⟩
+      rw [hwr]
+      exact List.mem_append_right _ (List.mem_cons_self ..)
+    have hld : exec (.ldrSp r 0) s' = some (s'.write .x r (s₀.gpr r)) := by
+      simp only [reduceExec, State.load, BitVec.add_zero, hin, BitVec.setWidth_eq, hread]
+      simp
+    refine WP.block_cons_iff.mpr ⟨_, hld, WP.block_nil_iff.mpr fun m u f => ?_⟩
+    have e : { freed 16 (s'.write .x r (s₀.gpr r)) with mem := m, unknowns := u } =
+        { (s'.withRegions s₀.rd s₀.wr).write .x r (s₀.gpr r) with sp := s₀.sp, mem := m, unknowns := u } := by
+      cases s'
+      simp only [allocated] at hrd hwr hsp''
+      subst hrd hwr hsp''
+      simp [freed, State.write, State.withRegions, BitVec.sub_add_cancel]
+    rw [e]
+    exact hq m u f
+
+
+/-- The run of `saving r`'s store, from the frame `alloc 16` opened: the state
+`push r` would have left, and the slot's address. -/
+theorem saving_store {r : Reg} {a b : State} {t : List Leak}
+    (h : execBlock isa [.strSp r 0] (allocated 16 a) = some (b, t)) :
+    b = pushed r a ∧ t = [.addr (a.sp - 16)] := by
+  have hin : InRegions (allocated 16 a).wr ((allocated 16 a).sp + BitVec.ofNat 64 0) 8 :=
+    ⟨_, List.mem_cons_self .., by simp [allocated, Region.Contains]⟩
+  have he : exec (.strSp r 0) (allocated 16 a) = some (pushed r a) := by
+    simp only [reduceExec, State.store, hin, State.read, BitVec.setWidth_eq]
+    simp [allocated, pushed]
+  simp only [execBlock, isa, he, Option.map_some, Option.some.injEq, Prod.mk.injEq] at h
+  obtain ⟨rfl, rfl⟩ := h
+  refine ⟨rfl, ?_⟩
+  simp [addrs, allocated]
+
+/-- The run of `saving r`'s reload: its leak is the slot's address. -/
+theorem saving_load {r : Reg} {a b : State} {t : List Leak}
+    (h : execBlock isa [.ldrSp r 0] a = some (b, t)) : t = [.addr a.sp] := by
+  simp only [execBlock, isa] at h
+  split at h
+  · cases h
+  · simp only [Option.map_some, Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨-, rfl⟩ := h
+    simp [addrs]
+
+/-- `saving r body` leaks only `sp` (as `RelCT.pushFrame` for
+`.frame (.push r) body (.pop r)`): `body` runs from the states `push r` would
+have left. -/
+theorem RelCT.saving {r : Reg} {body : Prog isa} {P R : State → State → Prop}
+    (hsp : ∀ a b, P a b → a.sp = b.sp)
+    (hb : RelCT isa (fun a b => ∃ s t, P s t ∧ a = pushed r s ∧ b = pushed r t) body R) :
+    RelCT isa P (VG.Impl.StackScratch.AArch64.saving r body) fun _ _ => True := by
+  intro s t ts tt s' t' hp es et
+  have alloc_eq : ∀ {a b : State}, isa.push (.alloc 16) a = some b → b = allocated 16 a := by
+    intro a b h
+    simp only [isa, push] at h
+    split at h <;> cases h
+    rfl
+  cases es with
+  | frame ps bs qs =>
+    cases et with
+    | frame pt bt qt =>
+      have ea := alloc_eq ps
+      have eb := alloc_eq pt
+      subst ea eb
+      cases bs with
+      | seq b₁ b₂ =>
+        cases bt with
+        | seq c₁ c₂ =>
+          cases b₁ with
+          | block h₁ =>
+            cases c₁ with
+            | block k₁ =>
+              obtain ⟨rfl, rfl⟩ := saving_store h₁
+              obtain ⟨rfl, rfl⟩ := saving_store k₁
+              cases b₂ with
+              | seq b₃ b₄ =>
+                cases c₂ with
+                | seq c₃ c₄ =>
+                  cases b₄ with
+                  | block h₄ =>
+                    cases c₄ with
+                    | block k₄ =>
+                      obtain ⟨ht, _⟩ := hb _ _ _ _ _ _ ⟨s, t, hp, rfl, rfl⟩ b₃ c₃
+                      have hs := hsp s t hp
+                      rw [saving_load h₄, saving_load k₄, (Exec.rdwr b₃).2.2, (Exec.rdwr c₃).2.2, ht]
+                      refine ⟨?_, trivial⟩
+                      simp [addrs, pushed, hs]
 
 end
 

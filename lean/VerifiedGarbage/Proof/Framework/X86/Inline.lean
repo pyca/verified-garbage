@@ -180,6 +180,9 @@ theorem exec_widen (hc : Covers (s.rd ++ s.wr) (rd ++ wr)) (hw : Covers s.wr wr)
     rfl
   | symPush _ _ | push _ | pop _ _ | alloc _ | free _ | callr _ | mmxEnter | emms | mcdtEnter _ | mcdtLeave =>
     simp only [exec, reduceCtorEq] at h
+  | align _ =>
+    simp only [exec, Option.some.injEq] at h ⊢
+    subst h; rfl
 
 theorem addrs_withRegions (i : Instr) (s : State) (rd wr : List Region) :
     addrs i (s.withRegions rd wr) = addrs i s := by
@@ -257,6 +260,9 @@ theorem exec_regions {i : Instr} (h : exec i s = some s') :
     cases h; exact ⟨rfl, rfl, Frame.refl _ _⟩
   | symPush _ _ | push _ | pop _ _ | alloc _ | free _ | callr _ | mmxEnter | emms | mcdtEnter _ | mcdtLeave =>
     simp only [exec, reduceCtorEq] at h
+  | align _ =>
+    simp only [exec, Option.some.injEq] at h
+    subst h; exact ⟨rfl, rfl, Frame.refl _ _⟩
 
 theorem exec_gpr {i : Instr} {r : Reg} (hi : Taint.clobbers i r = false) (h : exec i s = some s') :
     s'.gpr r = s.gpr r := by
@@ -303,6 +309,9 @@ theorem exec_gpr {i : Instr} {r : Reg} (hi : Taint.clobbers i r = false) (h : ex
       subst h; rfl
     | symPush _ _ | push _ | pop _ _ | alloc _ | free _ | callr _ | mmxEnter | emms | mcdtEnter _ | mcdtLeave =>
       simp only [exec, reduceCtorEq] at h
+    | align _ =>
+      simp only [exec, Option.some.injEq] at h
+      subst h; rfl
     | pmuludq d r | pmullw d r | pmulhw d r | movdquTbl d m name ws | movqTbl d m name ws =>
       simp only [exec] at h
       split at h <;> [skip; cases h]

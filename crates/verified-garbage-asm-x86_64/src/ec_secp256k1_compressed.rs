@@ -76,17 +76,13 @@ call {vg_secp256k1_mul_p}
 .base64 "TImnYAUAAEyJr2gFAABMiYdwBQAATImPeAUAAEyLh2AFAABMi49oBQAATIuXcAUAAEyLn3gFAABMK4eABQAATBuPiAUAAEwbl5AFAABMG5+YBQAASBnASItXQEghwkiJl4AAAABIi1dISCHCSImXiAAAAEiLV1BIIcJIiZeQAAAASItXWEghwkiJl5gAAABMA4eAAAAATBOPiAAAAEwTl5AAAABME5+YAAAATImHAAUAAEyJjwgFAABMiZcQBQAATImfGAUAAEiLlwAFAABIC5cIBQAASAuXEAUAAEgLlxgFAABIg/oBSBnSSIuHwAUAAEgh0EiJh8AFAABIi5fABAAASDOXQAQAAEiD4gExyUgp0UiJykiD8v9Ii4fABQAASCHQSImHwAUAAEiLj8AFAAC4BAAAAEghyIgGSIuHYAQAAEghyEgPyEiJRhlIi4doBAAASCHISA/ISIlGEUiLh3AEAABIIchID8hIiUYJSIuHeAQAAEghyEgPyEiJRgFIi4fABAAASCHISA/ISIlGOUiLh8gEAABIIchID8hIiUYxSIuH0AQAAEghyEgPyEiJRilIi4fYBAAASCHISA/ISIlGIUiJyEiD4AFIix9Ii28ITItnEEyLbxhMi3cgTIt/KGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhMiRwkSIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
         vg_secp256k1_setup = sym super::ec_secp256k1::vg_secp256k1_setup::vg_secp256k1_setup,
-        vg_secp256k1_mul_p = sym super::ec_secp256k1_compressed::vg_secp256k1_mul_p::vg_secp256k1_mul_p,
+        vg_secp256k1_mul_p = sym super::ec_secp256k1::vg_secp256k1_mul_p::vg_secp256k1_mul_p,
     )
 }
 
 #[rustfmt::skip]
 #[path = "internal/vg_secp256k1_check_point.rs"]
 pub(crate) mod vg_secp256k1_check_point;
-
-#[rustfmt::skip]
-#[path = "internal/vg_secp256k1_mul_p.rs"]
-pub(crate) mod vg_secp256k1_mul_p;
 
 #[rustfmt::skip]
 #[path = "internal/vg_secp256k1_peer.rs"]

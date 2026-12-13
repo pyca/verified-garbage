@@ -5,6 +5,7 @@ package tests
 import (
 	"testing"
 
+	"github.com/pyca/verified-garbage/go/internal/generated/mldsa"
 	"github.com/pyca/verified-garbage/go/internal/generated/mlkem"
 	"github.com/pyca/verified-garbage/go/internal/generated/nistec"
 )
@@ -13,7 +14,9 @@ import (
 // call of a verified function takes: a stub that does not run its function,
 // which happens only if the mode is not the one Go code leaves it in.
 func TestCheckMode(t *testing.T) {
-	for name, check := range map[string]func(bool){"nistec": nistec.CheckMode, "mlkem": mlkem.CheckMode} {
+	for name, check := range map[string]func(bool){
+		"nistec": nistec.CheckMode, "mlkem": mlkem.CheckMode, "mldsa": mldsa.CheckMode,
+	} {
 		check(true)
 		func() {
 			defer func() {

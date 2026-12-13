@@ -194,6 +194,26 @@ theorem verifiedScrubbedOfFillIC {c e b : Prog isa} {n : String} {fs : List Stri
     noResidue_scrubAllC (Clear.of_wf _) (Clear.of_keeps _) hv hW hok.sp hdc (Code.all_of_allInstrs ha)
       (fun s₁ s₂ hp m hm => hsy s₁ s₂ hp m (List.mem_cons.mpr (hn m hm))) hrb, fun ty _ h => by cases ty <;> cases h⟩
 
+/-- `verifiedScrubbedOfFillIC` for a callee whose frames reach at most `db`
+units of stack: the cleanup covers the code with holes and the callee below it. -/
+theorem verifiedScrubbedOfFillICD {c e b : Prog isa} {n : String} {fs : List String} {k : Contract isa}
+    {W rb db : Nat}
+    (hv : Verified target c k) (hok : ScrubAllOk k W rb) (hc : c = Code.fillCallsI n b e)
+    (hb : sideAll (fun i => !i.writesDit) b = true) (hbd : b.aarch64Depth ≤ db)
+    (he : sideAllI fs (fun i => !i.writesDit) e = true) (hW : 0 < W ∧ W < 4096 ∧ W % 16 = 0)
+    (hd : 16 * (e.aarch64Depth + db) ≤ W) (hrb : rb = 0 ∨ rb = 32 ∨ rb = 64)
+    (hsy : ∀ s₁ s₂, k.pub s₁ s₂ → ∀ m ∈ n :: fs, s₁.syms m = s₂.syms m) :
+    VerifiedScrubbed target (scrubOfC W rb c) k rb := by
+  obtain ⟨ha, hn⟩ := fillCallsI_ok (n := n) hb he
+  have hdc : 16 * c.aarch64Depth ≤ W := by
+    have := Code.aarch64Depth_fillCallsI_le n b e
+    rw [hc]
+    omega_using [hbd, hd, this]
+  subst hc
+  exact ⟨Verified.scrubAllC (Clear.of_wf _) hv hW hrb hok,
+    noResidue_scrubAllC (Clear.of_wf _) (Clear.of_keeps _) hv hW hok.sp hdc (Code.all_of_allInstrs ha)
+      (fun s₁ s₂ hp m hm => hsy s₁ s₂ hp m (List.mem_cons.mpr (hn m hm))) hrb, fun ty _ h => by cases ty <;> cases h⟩
+
 end AArch64.Scrub
 
 end VG

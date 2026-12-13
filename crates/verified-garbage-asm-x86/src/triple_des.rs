@@ -228,3 +228,7 @@ pub(crate) mod vg_triple_des_pass_backward;
 #[rustfmt::skip]
 #[path = "internal/vg_triple_des_pass_forward.rs"]
 pub(crate) mod vg_triple_des_pass_forward;
+
+#[rustfmt::skip]
+#[path = "internal/vg_triple_des_transpose.rs"]
+pub(crate) mod vg_triple_des_transpose;

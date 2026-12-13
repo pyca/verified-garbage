@@ -493,6 +493,23 @@ def sampleX86Bytes : Prog X86.isa :=
   "// ret", ".byte 0xc3"
 ]
 
+-- x86 alignment padding: `.p2align k`, as text (the assembler lays out the
+-- padding), as a function's first line or ahead of a loop's label, and refused
+-- for any `k` but 4, 5 and 6; a NOP in the model that requires no feature.
+#guard text (X86.printer.function
+    (.seq (.block [.align 6]) (.loop (.block [.alu .sub .ebp (.imm 1)]) .ne) : Prog X86.isa)) ==
+  [".p2align 6", "20:", "// sub ebp, 1", ".byte 0x83,0xed,0x01", "jne 20b", "// ret", ".byte 0xc3"]
+#guard X86.Instr.asm (.align 4) == [".p2align 4"]
+#guard X86.Instr.asm (.align 5) == [".p2align 5"]
+#guard X86.Instr.encode (.align 6) == none
+#guard [4, 5, 6].all fun k => X86.printer.unencodable (.align k) == none
+#guard X86.printer.unencodable (.align 3) == some "`.p2align 3`: only 4, 5 and 6 are allowed"
+#guard X86.printer.unencodable (.align 7) == some "`.p2align 7`: only 4, 5 and 6 are allowed"
+#guard (X86.printer.unencodable (.align 0)).isSome
+#guard X86.isa.requires (.align 5) == []
+example (s : X86.State) : X86.exec (.align 5) s = some s := rfl
+example (s : X86.State) : X86.addrs (.align 5) s = [] := rfl
+
 /-- Every ARMv7 instruction form, every second-operand form, and both conditions. -/
 def sampleArm : Prog Arm.isa :=
   .seq (.block [.cmp .r2 (.imm 0)])

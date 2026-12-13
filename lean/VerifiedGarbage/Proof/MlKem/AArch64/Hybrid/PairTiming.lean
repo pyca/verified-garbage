@@ -67,7 +67,7 @@ theorem prepareM_ok (L : KemLay) (S : Impl.MlKem.AArch64.Hybrid.HSrc) (hS : SrcO
       (Prepared3 (seedState s.mem seed a L.k) (seedState s.mem seed b L.k) oa ob p outA outB table s) := by
   refine WP.mono_syms (startM_ok (sha3 := sha3) (a := a) (b := b) L S hS hss hsb h.ptr h.seedPtr h.readable h.separate
     hh.lay hh.h25 hh.h28 hb hash hE) fun u ⟨ku, fu, _, u19, _, buA, buB, _, _⟩ sy => ?_
-  exact ⟨ku, Context.frame3 h.context ku.rd ku.wr fu hh.tS hh.tF, u19, by rw [ku.get .x27 (by decide)]; exact h.outLeft,
+  exact ⟨ku, Context.frame3 h.context ku.rd ku.wr ku.sp fu hh.tS hh.tF, u19, by rw [ku.get .x27 (by decide)]; exact h.outLeft,
     by rw [ku.get .x27 (by decide)]; exact h.outRight, by rw [sy]; exact h.symbol, fun i hi => buA.byte hi,
     fun i hi => buB.byte hi⟩
 

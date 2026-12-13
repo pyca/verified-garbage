@@ -478,6 +478,8 @@ constants. -/
 
 theorem x25519Base_noFrames (umaal : Bool) : (x25519Base umaal).noFrames = true := by
   simp only [x25519Base, engine, uEncode, Impl.Ed25519.Arm.combMultiply, Impl.Ed25519.Arm.combMultiplyFn, Impl.Ed25519.Arm.combMultiplyInline, Impl.Ed25519.Arm.combPrepare, Impl.Ed25519.Arm.combInit, Impl.Ed25519.Arm.combStep, Impl.Ed25519.Arm.combNeg, Impl.Ed25519.Arm.pointAffine,
+    Impl.Ed25519.Arm.combSelect, Impl.Ed25519.Arm.combBits, Impl.Ed25519.Arm.combPasses, Impl.Ed25519.Arm.doublings, Impl.Ed25519.Arm.passEnd, 
+    Impl.Ed25519.Arm.Point16.doubleCall, Impl.Ed25519.Arm.Point16.doubleFn, Impl.Ed25519.Arm.pointDouble, 
     Impl.Ed25519.Arm.invert, Impl.Ed25519.Arm.asFn, Impl.Ed25519.Arm.chain250,
     Impl.Ed25519.Arm.sqn, Impl.Ed25519.Arm.sqnLoop, Impl.Ed25519.Arm.sqrCall, Impl.Ed25519.Arm.sqrFn,
     Impl.Ed25519.Arm.sqLoop, Impl.Ed25519.Arm.mulP, Impl.Ed25519.Arm.mulPc, Impl.Ed25519.Arm.mulCall,

@@ -223,7 +223,7 @@ theorem BoundedW.cleanup {w16 : Bool} {A B : Spec.Sha3.State} {p a b c : Addr} {
 
 theorem CleanupW.only {w16 : Bool} {A B : Spec.Sha3.State} {p a b c : Addr} {s u : State}
     (h : CleanupW w16 A B p a b c s) (k : Only [.x24] s u) : CleanupW w16 A B p a b c u := by
-  refine ⟨h.context.frame k.rd k.wr (by rw [k.mem]; exact Frame.refl _ _),?_,?_,?_,?_,?_⟩
+  refine ⟨h.context.frame k.rd k.wr k.sp (by rw [k.mem]; exact Frame.refl _ _),?_,?_,?_,?_,?_⟩
   · rw [k.get .x19]; exact h.pointer
   all_goals rw [k.mem]
   · exact h.left
@@ -515,25 +515,30 @@ theorem nextBlock_ready {w16 : Bool} {s : State} {A B : Spec.Sha3.State} {L M : 
    BothReadyW w16 L M (Proof.Sha3.byteOf (Spec.Sha3.keccakF A))
      (Proof.Sha3.byteOf (Spec.Sha3.keccakF B)) p a b u := by
  rcases h with ⟨ctx,hp,sym,pair,hl,hm,ca,cb,sa,sb⟩
- refine WP.mono_syms (nextBlock_ok (sha3 := sha3) hp ctx.scratch pair) fun u h hsym => ?_
+ refine WP.mono_syms (nextBlock_ok (sha3 := sha3) hp ctx.scratch pair ctx.sp32 ctx.stkP) fun u h hsym => ?_
  rcases h with ⟨ku,fu,precise,up,pu,ra,rb,cs,ut⟩
- have fu' : Frame (stepWrites p a b) s.mem u.mem := fu.mono (by simp [stepWrites])
- have cu := ctx.frame ku.rd ku.wr fu'
+ have fu' : Frame (stepWrites p a b s.sp) s.mem u.mem := fu.mono (by simp [stepWrites])
+ have cu := ctx.frame ku.rd ku.wr ku.sp fu'
  have ux : u.gpr .x16=c := by rw [ut,hsym,sym]
- have ua := coeffs_frame ca hl fu (by intro r hr; rw [List.mem_singleton.mp hr]; exact ctx.farA.symm)
- have ub := coeffs_frame cb hm fu (by intro r hr; rw [List.mem_singleton.mp hr]; exact ctx.farB.symm)
+ have ua := coeffs_frame ca hl fu (by
+   intro r hr; simp only [List.mem_cons,List.not_mem_nil,or_false] at hr
+   rcases hr with rfl|rfl; exact ctx.farA.symm; exact ctx.stkA)
+ have ub := coeffs_frame cb hm fu (by
+   intro r hr; simp only [List.mem_cons,List.not_mem_nil,or_false] at hr
+   rcases hr with rfl|rfl; exact ctx.farB.symm; exact ctx.stkB)
  have checkpoints {off : Nat} (ho : off=1680 ∨ off=1696) :
-     ∀r∈nextWrites p,(Region.mk (p+BitVec.ofNat 64 off) 16).Disjoint r := by
+     ∀r∈nextWrites p s.sp,(Region.mk (p+BitVec.ofNat 64 off) 16).Disjoint r := by
   have hlo : 1680≤off := by omega_using [ho]
   have hhi : off≤1696 := by omega_using [ho]
   intro r hr
   simp only [nextWrites,List.mem_cons,List.not_mem_nil,or_false] at hr
-  rcases hr with rfl|rfl|rfl|rfl|rfl
+  rcases hr with rfl|rfl|rfl|rfl|rfl|rfl
   · exact Offset.disjoint_base p (d:=off) (n:=16) (k:=400) (by omega_using [ho]) (by omega_using [ho])
   · exact Offset.disjoint p (d:=off) (n:=16) (e:=400) (k:=168) (by omega_using [ho]) (by omega_using [ho]) (by decide)
   · exact Offset.disjoint p (d:=off) (n:=16) (e:=904) (k:=168) (by omega_using [ho]) (by omega_using [ho]) (by decide)
   · exact Offset.disjoint p (d:=off) (n:=16) (e:=1536) (k:=136) (by omega_using [ho]) (by omega_using [ho]) (by decide)
   · exact Offset.disjoint p (d:=off) (n:=16) (e:=1408) (k:=8) (by omega_using [ho]) (by omega_using [ho]) (by decide)
+  · exact ctx.stkP.sub_left (Offset.sub_base p (by omega_using [ho]))
  have usa := checkpoint_frame sa precise (checkpoints (Or.inl rfl))
  have usb := checkpoint_frame sb precise (checkpoints (Or.inr rfl))
  have ea := cu.envW (w16 := w16) ux (N:=56) (off:=400) (by decide) (by decide) (Or.inl rfl) (fun i hi=>ra.byte hi)

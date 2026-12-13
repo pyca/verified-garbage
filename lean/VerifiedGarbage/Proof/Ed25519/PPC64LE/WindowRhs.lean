@@ -60,19 +60,6 @@ section
 open VG VG.Impl.Ed25519.PPC64LE
 open Fin.CommRing
 
-/-- Slots `ops` does not write keep their elements. -/
-theorem evalOps_keep (ops : List FieldOp) (e : Env) (i : Slot)
-    (h : ∀ op ∈ ops, match op with
-      | .copy o _ | .const o _ | .mul o _ _ | .mulc o _ _ | .add o _ _ | .sub o _ _ => o ≠ i) :
-    evalOps ops e i = e i := by
-  induction ops generalizing e with
-  | nil => rfl
-  | cons op ops ih =>
-    simp only [evalOps, List.foldl_cons] at ih ⊢
-    rw [ih _ fun op' h' => h op' (List.mem_cons_of_mem _ h')]
-    obtain hop := h op List.mem_cons_self
-    cases op <;> simp only [evalOp] at hop ⊢ <;> exact Fun.update_of_ne (Ne.symm hop) _ _
-
 def addCachedResult (e : Env) : Spec.Ed25519.Point :=
   let a := (e 1 - e 0) * e 4
   let b := (e 1 + e 0) * e 5
@@ -488,42 +475,9 @@ open Edwards
 
 /-! ## Arithmetic of the instructions -/
 
-/-- `dblOpsXYZ` leaves `T` as it was and the double's `X`, `Y` and `Z`. -/
-theorem dblOpsXYZ_eval (e : Env) : point (evalOps dblOpsXYZ e) 0 1 2 3 =
-    { dblPoint (point e 0 1 2 3) with T := e 3 } := rfl
-
-theorem dblOpsXYZ_keep (e : Env) (i : Slot) (hi : 4 ≤ i.val ∧ i.val < 8 ∨ 15 ≤ i.val) :
-    evalOps dblOpsXYZ e i = e i :=
-  evalOps_keep _ e i fun op hop => by
-    simp only [dblOpsXYZ, List.mem_cons, List.not_mem_nil, or_false] at hop
-    rcases hop with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-      exact fun h => by subst h; revert hi; decide
-
-/-- A doubling reads only `X`, `Y` and `Z`. -/
-theorem dblPoint_T (p : Spec.Ed25519.Point) (t : Spec.X25519.Fe) : dblPoint { p with T := t } = dblPoint p := rfl
-
 theorem eval_nz_ofNat (s : State) (r : Reg) {k : Nat} (hk : k < 2 ^ 64)
     (h : s.gpr r = BitVec.ofNat 64 k) : isa.eval (.nonzero .d r) s = some (decide (k ≠ 0)) := by
   rw [eval_nonzero, h, ofNat_ne_zero hk]
-
-/-- `n` doublings. -/
-def dblN (p : Spec.Ed25519.Point) : Nat → Spec.Ed25519.Point
-  | 0 => p
-  | n + 1 => dblPoint (dblN p n)
-
-/-- After `dblOpsXYZ`, slots 11 and 14 hold the double's `E` and `H`, whose product is its `T`. -/
-theorem dblOpsXYZ_ET (e : Env) :
-    evalOps dblOpsXYZ e 11 * evalOps dblOpsXYZ e 14 = (dblPoint (point e 0 1 2 3)).T := rfl
-
-/-- `T = EH`: the point whose `X`, `Y` and `Z` slots 0–2 hold and whose `T` is `EH`. -/
-theorem mulT_eval (e : Env) {q : Spec.Ed25519.Point} {t : Spec.X25519.Fe}
-    (hq : point e 0 1 2 3 = { q with T := t }) (hT : e 11 * e 14 = q.T) :
-    point (evalOps [.mul 3 11 14] e) 0 1 2 3 = q := by
-  obtain hx : e 0 = q.X := congrArg Spec.Ed25519.Point.X hq
-  obtain hy : e 1 = q.Y := congrArg Spec.Ed25519.Point.Y hq
-  obtain hz : e 2 = q.Z := congrArg Spec.Ed25519.Point.Z hq
-  show (⟨e 0, e 1, e 2, e 11 * e 14⟩ : Spec.Ed25519.Point) = q
-  rw [hx, hy, hz, hT]
 
 section
 variable {b : Addr}
@@ -594,21 +548,6 @@ theorem dbl4_ok {s : State} (hc : Ctx8 b s) :
   · rw [et, show evalOps [.mul 3 11 14] (env v.mem b) 16 = env v.mem b 16 from rfl, hv.d]
 
 end
-
-theorem rep_repP {p : Spec.Ed25519.Point} {a : EPoint dZ} (h : Rep p a) : RepP p a := ⟨h.z, h.x, h.y⟩
-
-/-- Four doublings: `16 • a`. -/
-theorem dbl4_rep {p : Spec.Ed25519.Point} {a : EPoint dZ} (h : RepP p a) :
-    Rep (dblN p 4) ((16 : Nat) • a) := by
-  obtain h1 := Proof.Ed25519.dblPoint_rep h
-  rw [← two_nsmul] at h1
-  obtain h2 := Proof.Ed25519.dblPoint_rep (rep_repP h1)
-  rw [← two_nsmul, smul_smul] at h2
-  obtain h3 := Proof.Ed25519.dblPoint_rep (rep_repP h2)
-  rw [← two_nsmul, smul_smul] at h3
-  obtain h4 := Proof.Ed25519.dblPoint_rep (rep_repP h3)
-  rw [← two_nsmul, smul_smul] at h4
-  exact h4
 
 theorem sub1_fact : ∀ dg < 16, dg ≠ 0 → BitVec.ofNat 64 dg - BitVec.ofNat 64 1 = BitVec.ofNat 64 (dg - 1) := by
   decide

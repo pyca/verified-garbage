@@ -232,7 +232,7 @@ theorem args_ok (hc : Ctx L g v m₀ s) (hL : L.Ok) (ha : Arguments L m₀)
     (hregs : ∀ p ∈ args, p.1 ∉ preserved) :
     WP isa (.block (setup args)) s fun t => Ctx L g v m₀ t ∧
       t.mem = s.mem ∧ OutArgs L args t := by
-  refine WP.mono (Whole.Ctx.setup hc hn hv (by simp [Lay.inputs, Lay.ARGS, Whole.ARGS]) hregs)
+  refine WP.mono (Whole.CtxK.setup hc hn hv (by simp [Lay.inputs, Lay.ARGS, Whole.ARGS]) hregs)
     fun t ⟨ht, hm, hvals⟩ => ⟨ht, hm, ?_⟩
   intro p hp
   exact (hvals p hp).trans (hc.value hL ha (hk p hp))
@@ -715,7 +715,7 @@ theorem extend_step (hc : Ctx L g v m₀ s) {digest : List Byte}
     WP isa (.block extendChallenge) s fun t => Ctx L g v m₀ t ∧
       Spec.Ed25519.bytesAt t.mem (L.E + 128) 64 =
         Spec.Ed25519.encodeLE 64 (Spec.Ed25519.decodeLE digest % Spec.Ed25519.L) := by
-  refine WP.mono (Whole.Ctx.zeroWords hc (start := 20) (count := 4) (by decide)) fun t ⟨ht, hf, hz⟩ => ⟨ht, ?_⟩
+  refine WP.mono (Whole.CtxK.zeroWords hc (start := 20) (count := 4) (by decide)) fun t ⟨ht, hf, hz⟩ => ⟨ht, ?_⟩
   have low : Spec.Ed25519.bytesAt t.mem (L.E + 128) 32 =
       Spec.Ed25519.bytesAt s.mem (L.E + 128) 32 := by
     unfold Spec.Ed25519.bytesAt

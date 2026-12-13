@@ -612,7 +612,7 @@ def decapsAArch64S (P : KemLay) : Contract AArch64.isa where
 
 theorem preSD {s : State} (h : (decapsAArch64S P).pre s) : (decapsAArch64 P).pre s ∧ Stk128 P (deL P) s := by
   obtain ⟨rd, wr, d02, d03, d12, d13, d23, sp128, k0, k1, k2, k3⟩ := h
-  obtain sub : Region.Sub ⟨s.sp - 16, 16⟩ (frame s.sp) := below_sub (by decide) (by decide)
+  obtain sub : Region.Sub ⟨s.sp - 48, 48⟩ (frame s.sp) := below_sub (by decide) (by decide)
   refine ⟨⟨rd, wr, d02, d03, d12, d13, d23, by omega_using [sp128],
     k0.sub_left sub, k1.sub_left sub, k2.sub_left sub, k3.sub_left sub⟩, sp128, ?_⟩
   intro b hb

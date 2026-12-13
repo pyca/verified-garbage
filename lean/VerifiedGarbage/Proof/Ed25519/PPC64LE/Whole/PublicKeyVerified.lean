@@ -91,8 +91,8 @@ structure PkPre (n : Nat) (s : State) : Prop where
   bS : (below s.sp 48).Disjoint ⟨s.gpr .r4, n⟩
   bC : (below s.sp 48).Disjoint ⟨s.gpr .r5, 8192⟩
   bF : (below s.sp 48).Disjoint ⟨s.gpr .r6, 144⟩
-  tfit : (s.syms combSym).toNat + 49152 ≤ 2 ^ 64
-  words : ∀ q < 64 * 96, s.mem.readW (s.syms combSym + BitVec.ofNat 64 (8 * q)) 64 = combWord q
+  tfit : (s.syms combSym).toNat + 24576 ≤ 2 ^ 64
+  words : ∀ q < 32 * 96, s.mem.readW (s.syms combSym + BitVec.ofNat 64 (8 * q)) 64 = combWord q
   tW : ∀ r ∈ pkW s, (TBL (s.syms combSym)).Disjoint r
 
 /-- The values in `r20`–`r23`. -/
@@ -214,7 +214,7 @@ theorem publicKeyWith_wp (B : BaseOk) {n : Nat} {s : State} (hp : PkPre n s) {di
     fun q hq _ _ => by rw [State.withRegions_gpr, State.callEntry_gpr _ hq]
   obtain sc4 : Region.Sub ⟨s.gpr .r6 + BitVec.ofNat 64 64, 32⟩ ⟨s.gpr .r6, 144⟩ := Offset.sub_base _ (by decide)
   obtain sy : t₅.syms combSym = s.syms combSym := by rw [sy₅, sy₄, sy₁]
-  obtain wd₅ : ∀ q < 64 * 96, t₅.mem.readW (s.syms combSym + BitVec.ofNat 64 (8 * q)) 64 = combWord q :=
+  obtain wd₅ : ∀ q < 32 * 96, t₅.mem.readW (s.syms combSym + BitVec.ofNat 64 (8 * q)) 64 = combWord q :=
     fun q hq => by
       rw [← hp.words q hq]
       exact h₅.frame.readW (r := TBL (s.syms combSym)) (Offset.contains_base _ (by omega_using [hq]) (by omega_using [hq])) hp.tW
@@ -544,7 +544,7 @@ theorem pkRE_implies : pkRE.Implies (Sig.scratchContract PPC64LE.abi Proof.Ed255
 
 /-- `pkSatE` with the table. -/
 def pkSatCE : State :=
-  { pkSatE with mem := satMemTE, rd := pkSatE.rd ++ [⟨0x100000, 49152⟩], syms := fun _ => 0x100000 }
+  { pkSatE with mem := satMemTE, rd := pkSatE.rd ++ [⟨0x100000, 24576⟩], syms := fun _ => 0x100000 }
 
 theorem pkCE_sat : (Sig.scratchContract (PPC64LE.abi.withConsts combConsts) Proof.Ed25519.publicKeyExpandedSig
     "frame" .u8 144 (pkEPre PPC64LE.abi.ptrBits) (pkEPost PPC64LE.abi.ptrBits) true 48).pre pkSatCE := by

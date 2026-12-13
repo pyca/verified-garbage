@@ -51,4 +51,13 @@ theorem Code.aarch64Depth_le_of_fillHoles {a e : Prog AArch64.isa} {n : String} 
   rw [ha]
   omega_using [hb, he, this]
 
+/-- Code that is the code with holes `e` with them filled by a callee of depth
+at most `db` has at most the depth of `e` plus `db`. -/
+theorem Code.aarch64Depth_le_of_fillHoles_le {a e : Prog AArch64.isa} {n : String} {b : Prog AArch64.isa}
+    {d db : Nat} (ha : a = Code.fillHoles n b e) (hb : b.aarch64Depth ≤ db) (he : e.aarch64Depth ≤ d) :
+    a.aarch64Depth ≤ d + db := by
+  have := Code.aarch64Depth_fillHoles_le n b e
+  rw [ha]
+  omega_using [hb, he, this]
+
 end VG

@@ -92,7 +92,7 @@ theorem movz0_ok (s : State) :
     RegUpd.gpr_write_self, BitVec.setWidth_eq, Option.some.injEq, exists_eq_left']
   exact ⟨rfl, fun r hr => RegUpd.gpr_write_of_ne _ _ _ hr, rfl, rfl⟩
 
-theorem body_depth (v : Proof.Sha3.AArch64.Permutation) : (body v.callee).aarch64Depth ≤ 1 := by
+theorem body_depth (v : Proof.Sha3.AArch64.Permutation) : (body v.callee).aarch64Depth ≤ 3 := by
   have ha := v.absorb_depth
   have hp := v.pad_depth
   have hs := v.squeeze_depth
@@ -130,7 +130,7 @@ theorem take57' (m : Mem) (p : Addr) :
 
 theorem entry_ctx {s p : State} (h : vLocal.pre s) (hp : VG.Proof.Ed25519.AArch64.Whole.Saved (entered s) 6 p) :
     Ctx0 (lay s) s.gpr s.v p.mem (p.withRegions (bodyRd s) (bodyWr s)) := by
-  have hc := VG.Proof.Ed25519.AArch64.Whole.saved_ctx hp
+  have hc := VG.Proof.Ed25519.AArch64.Whole.saved_ctxK 48 hp
   simpa only [bodyRd, bodyWr, h.1, h.2.1, Ctx0, Lay.env, Lay.inputs, Lay.PK, Lay.CTX, Lay.MSG,
     Lay.SIG, Lay.SCR, Lay.TB, lay, List.cons_append, List.nil_append] using hc
 
@@ -146,7 +146,7 @@ theorem entry_args {s p : State} (h : vLocal.pre s)
     refine hf.readW (r := VG.Proof.Ed448.AArch64.Whole.TBL (s.syms Impl.Ed448.AArch64.Sparse.baseSym) Impl.Ed448.AArch64.Sparse.baseWords)
       (Offset.contains_base _ (by omega_using [hi]) (by omega_using [hi, fit])) (fun r hr => ?_) (by decide)
     rw [List.mem_singleton.mp hr]
-    exact (dj (below s.sp 352) (by simp)).sub_right (VG.Proof.Ed25519.AArch64.Whole.stk_sub s)
+    exact (dj (below s.sp 384) (by simp)).sub_right (VG.Proof.Ed25519.AArch64.Whole.stk_sub384 s)
 
 theorem entry_syms {s p : State} (hp : VG.Proof.Ed25519.AArch64.Whole.Saved (entered s) 6 p) :
     (p.withRegions (bodyRd s) (bodyWr s)).syms Impl.Ed448.AArch64.Sparse.baseSym = (lay s).T :=
@@ -157,7 +157,7 @@ theorem entry_x6 {s p : State} (hp : VG.Proof.Ed25519.AArch64.Whole.Saved (enter
   hp.step.regs .x6 (by decide)
 
 theorem body_ctx {s p u : State} (h : vLocal.pre s) (hu : Ctx0 (lay s) s.gpr s.v p.mem u) :
-    VG.Proof.Ed25519.AArch64.Whole.Ctx (VG.Proof.Ed25519.AArch64.Whole.base s) s.gpr s.v p.mem (bodyRd s)
+    VG.Proof.Ed25519.AArch64.Whole.CtxK 48 (VG.Proof.Ed25519.AArch64.Whole.base s) s.gpr s.v p.mem (bodyRd s)
       s.wr u := by
   simpa only [bodyRd, bodyWr, h.1, h.2.1, Ctx0, Lay.env, Lay.inputs, Lay.PK, Lay.CTX, Lay.MSG,
     Lay.SIG, Lay.SCR, Lay.TB, lay, List.cons_append, List.nil_append] using hu
@@ -184,7 +184,7 @@ theorem verify_ok (v : Proof.Sha3.AArch64.Permutation) (hQ : Proof.Ed448.AArch64
     refine wp_ite_t (by simp [eval, State.read, h9]) ?_
     have hc' : (t.gpr .x2).toNat < 256 := hc2 ▸ hc
     have hL := lay_ok hpre hc'
-    refine WP.mono (VG.Proof.Ed25519.AArch64.Whole.wrap_ok (body_depth v) hpre.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+    refine WP.mono (VG.Proof.Ed25519.AArch64.Whole.wrapK_ok (kb := 48) (Nat.mul_le_mul_left 16 (body_depth v)) hpre.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
       (fun r hr => by
         rw [hpre.2.1] at hr; simp only [List.mem_singleton] at hr; subst hr; exact hpre.2.2.2.2.2.2.2.2.2.2.1)
       (P := fun m _ x0 => x0 = if Spec.Ed448.verifyEquation (Spec.Ed448.bytesAt m (t.gpr .x0) 57)

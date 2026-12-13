@@ -16,7 +16,6 @@ vg_keccak_f1600_x3:
 	dup v24.2d, x27
 	dup v25.2d, x30
 	dup v29.2d, x0
-	dup v30.2d, x2
 	dup v31.2d, x1
 	umov x16, v29.d[0]
 	ldr x0, [x16, #0]

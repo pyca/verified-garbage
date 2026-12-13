@@ -874,23 +874,23 @@ open VG VG.AArch64
 
 theorem cachedCommit_dle (v : Proof.Sha3.AArch64.Permutation)
     {p : Spec.MlDsa.Params} (hp3 : p=Spec.MlDsa.mlDsa65∨p=Spec.MlDsa.mlDsa87) :
-    DLe 1 (Impl.MlDsa.AArch64.Sign.Cached.commit (Sign.primsWith v.callee) p) := by
+    DLe 3 (Impl.MlDsa.AArch64.Sign.Cached.commit (Sign.primsWith v.callee) p) := by
   have C := Sign.prims_okWith (keccak := v)
   have hm := DLe.of_fd C.expandMask.fd C.expandMask.nd
   have hm2 := DLe.of_fd C.expandMaskPair.fd C.expandMaskPair.nd
-  have hn : DLe 1 Impl.MlDsa.AArch64.Optimized.Ntt.outNtt := ⟨by decide +kernel, by lit_decide⟩
-  have hd : DLe 1 (Impl.MlDsa.AArch64.Optimized.DotInverse.staticCode p.ℓ) := by
+  have hn : DLe 3 Impl.MlDsa.AArch64.Optimized.Ntt.outNtt := ⟨by decide +kernel, by lit_decide⟩
+  have hd : DLe 3 (Impl.MlDsa.AArch64.Optimized.DotInverse.staticCode p.ℓ) := by
     rcases hp3 with rfl|rfl <;> exact ⟨by decide +kernel, by lit_decide⟩
-  have hh : DLe 1 ((Sign.primsWith v.callee).highPack p.γ₂) := by
+  have hh : DLe 3 ((Sign.primsWith v.callee).highPack p.γ₂) := by
     rcases hp3 with rfl|rfl <;>
     (dsimp only [Sign.primsWith,Impl.MlDsa.AArch64.Optimized.W1.highPack]; dle_tac)
-  have hc : DLe 1 Impl.MlDsa.AArch64.Sign.CommitTail.code := ⟨by decide +kernel, by lit_decide⟩
+  have hc : DLe 3 Impl.MlDsa.AArch64.Sign.CommitTail.code := ⟨by decide +kernel, by lit_decide⟩
   unfold Impl.MlDsa.AArch64.Sign.Cached.commit
   dle_tac
 
 theorem cachedSignLoop_dle (v : Proof.Sha3.AArch64.Permutation)
     {p : Spec.MlDsa.Params} (hp : p=Spec.MlDsa.mlDsa65∨p=Spec.MlDsa.mlDsa87) :
-    DLe 1 (Impl.MlDsa.AArch64.Sign.Cached.signLoop (Sign.primsWith v.callee) p
+    DLe 3 (Impl.MlDsa.AArch64.Sign.Cached.signLoop (Sign.primsWith v.callee) p
       (Impl.MlDsa.AArch64.Sign.Optimized.pairedChecks p)) := by
   have hc := cachedCommit_dle v hp
   have hb := pairedBall_dle v p
@@ -1122,7 +1122,7 @@ open VG.Impl.MlDsa.AArch64.Sign
 /-- What is held is an invariant of each execution, not additional observable
 information: the leakage relation is that of any attempt. -/
 theorem iter_tr {commit : Prog isa} {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} {C : Carry p}
-    (hp : Ok3 p) (h16 : 16≤S) (hcommit : 16*commit.aarch64Depth≤S)
+    (hp : Ok3 p) (h48 : 48 ≤ S) (hcommit : 16*commit.aarch64Depth≤S)
     (hball : 16*(ballAt P (cLen p) p.τ cP).aarch64Depth≤S) (ok : CommitCorrect commit p S C)
     {t : Nat} (ht : t<814)
     (tr : RelCT isa (RootRS p S (LeakEq p t) fun σ s=>PositiveIL p S σ t s ∧ C.held σ t s) commit
@@ -1132,7 +1132,7 @@ theorem iter_tr {commit : Prog isa} {P : Prims} {S : Nat} (hP : PrimsOk P S) {p 
       (fun x y=>PairedIX p S t x y ∧ CacheHeld C S (t+1) x ∧ CacheHeld C S (t+1) y) := by
   have hchecks : PairedChecksCT p S (Impl.MlDsa.AArch64.Sign.Optimized.pairedChecks p) := by
     intro t ht
-    apply positivePairedChecks_tr hp (ksChk_ok hp) h16 hP.s64 fun _ _ he=>leq_ct he ht
+    apply positivePairedChecks_tr hp (ksChk_ok hp) h48 hP.s64 fun _ _ he=>leq_ct he ht
     intro σ τ he hs ht'
     exact leq_prefixAgree (paramsOk hp) he ht hs ht'
   intro x y tx ty x' y' hr ex ey
@@ -1145,7 +1145,7 @@ theorem iter_tr {commit : Prog isa} {P : Prims} {S : Nat} (hP : PrimsOk P S) {p 
   exact ⟨eq,hi,cacheHeld_of (PositiveLP.key hu) cu,cacheHeld_of (PositiveLP.key hv) cv⟩
 
 theorem loop_tr {commit : Prog isa} {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} {C : Carry p}
-    (hp : Ok3 p) (h16 : 16≤S) (hcommit : 16*commit.aarch64Depth≤S)
+    (hp : Ok3 p) (h48 : 48 ≤ S) (hcommit : 16*commit.aarch64Depth≤S)
     (hball : 16*(ballAt P (cLen p) p.τ cP).aarch64Depth≤S) (ok : CommitCorrect commit p S C)
     (tr : ∀t,RelCT isa (RootRS p S (LeakEq p t) fun σ s=>PositiveIL p S σ t s ∧ C.held σ t s) commit
       (RootRS p S (LeakEq p t) (PositiveIC p S · t))) :
@@ -1159,7 +1159,7 @@ theorem loop_tr {commit : Prog isa} {P : Prims} {S : Nat} (hP : PrimsOk P S) {p 
     (fun _ _ h=>⟨0,rfl,h⟩) (fun _ _ h=>h)
   intro x y tx ty x' y' ⟨t,hn,hr⟩ ex ey
   have ht : t<814 := by obtain ⟨_,_,_,_,_,_,hx,_⟩ := hr.1.1; exact hx.1.1.t_lt
-  obtain ⟨htr,hi,cx,cy⟩ := iter_tr hP hp h16 hcommit hball ok ht (tr t) _ _ _ _ _ _ hr ex ey
+  obtain ⟨htr,hi,cx,cy⟩ := iter_tr hP hp h48 hcommit hball ok ht (tr t) _ _ _ _ _ _ hr ex ey
   refine ⟨htr,by rw [eval_x9,eval_x9,hi.1.1],fun h=>hi.1.2.2 (x9_zero h),fun h=>?_⟩
   have hnxt := hi.next (x9_ne h)
   obtain ⟨⟨⟨σ,τ,ps,pt,pub,he,hx,hy⟩,rs⟩,rp⟩ := hnxt
@@ -1175,7 +1175,7 @@ theorem loopInit_tr {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hp : 
     (lrel_tr (fun _ _ h=>h.root.1.lrel (fun _ _ h=>h.d.im.st)) (by taint_decide))
 
 theorem signLoop_tr {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params}
-    (hp : p=mlDsa65 ∨ p=mlDsa87) (h16 : 16≤S)
+    (hp : p=mlDsa65 ∨ p=mlDsa87) (h48 : 48 ≤ S)
     (hcommit : 16*(Impl.MlDsa.AArch64.Sign.Cached.commit P p).aarch64Depth≤S)
     (hball : 16*(ballAt P (cLen p) p.τ cP).aarch64Depth≤S) :
     RelCT isa (PairedRS p S (LeakEq p 0) (PositiveIK p S))
@@ -1184,7 +1184,7 @@ theorem signLoop_tr {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params}
   have hp3 : Ok3 p := by rcases hp with h|h; exact Or.inr (Or.inl h); exact Or.inr (Or.inr h)
   unfold Impl.MlDsa.AArch64.Sign.Cached.signLoop
   refine RelCT.seq (loopInit_tr hP hp3) (RelCT.mono
-    (loop_tr hP hp3 h16 hcommit hball (commit_correct hP hp hp3 hcommit) fun t=>?_)
+    (loop_tr hP hp3 h48 hcommit hball (commit_correct hP hp hp3 hcommit) fun t=>?_)
     (fun _ _ h=>h.mono fun _ _ h=>⟨h,.inl rfl⟩) (fun _ _ h=>h))
   exact RelCT.mono (commit_tr hP hp) (fun _ _ h=>h) (fun _ _ h=>h.mono fun _ _ h=>h.1)
 

@@ -28,27 +28,30 @@ abbrev CK (E : Addr) : Region := below E 16
 
 /-- The baseline memory is the state after the incoming arguments have been
 saved. The body cannot write those saved arguments; its callees' frames are
-below the locals. -/
-structure Ctx (E : Addr) (g : Reg → BitVec 64) (v : VReg → BitVec 128)
+the `k` bytes below the locals. -/
+structure CtxK (k : Nat) (E : Addr) (g : Reg → BitVec 64) (v : VReg → BitVec 128)
     (m₀ : Mem) (R W : List Region) (t : State) : Prop where
   rd : t.rd = R
   wr : t.wr = FR E :: W
   sp : t.sp = E
   cs : ∀ r ∈ preserved, r ≠ .x30 → t.gpr r = g r
   vs : ∀ r ∈ preservedV, (t.v r).extractLsb' 0 64 = (v r).extractLsb' 0 64
-  frame : Frame (W ++ [FR E, CK E]) m₀ t.mem
+  frame : Frame (W ++ [FR E, below E k]) m₀ t.mem
 
-namespace Ctx
-variable {E : Addr} {g : Reg → BitVec 64} {v : VReg → BitVec 128}
+/-- `CtxK` for callees that save only `x30`, in 16 bytes (`CK`). -/
+abbrev Ctx := CtxK 16
+
+namespace CtxK
+variable {k : Nat} {E : Addr} {g : Reg → BitVec 64} {v : VReg → BitVec 128}
   {m₀ : Mem} {rd wr : List Region} {t u : State}
 
-theorem of_frame (h : Ctx E g v m₀ rd wr t)
+theorem of_frame (h : CtxK k E g v m₀ rd wr t)
     (hrd : u.rd = t.rd) (hwr : u.wr = t.wr) (hsp : u.sp = t.sp)
     (hcs : ∀ r ∈ preserved, r ≠ .x30 → u.gpr r = t.gpr r)
     (hvs : ∀ r ∈ preservedV, (u.v r).extractLsb' 0 64 = (t.v r).extractLsb' 0 64)
     {ws : List Region} (hf : Frame ws t.mem u.mem)
     (hw : ∀ r ∈ ws, Region.Sub r (FR E) ∨ ∃ R ∈ wr, Region.Sub r R) :
-    Ctx E g v m₀ rd wr u := by
+    CtxK k E g v m₀ rd wr u := by
   refine ⟨hrd.trans h.rd, hwr.trans h.wr, hsp.trans h.sp,
     fun r hr hn => (hcs r hr hn).trans (h.cs r hr hn),
     fun r hr => (hvs r hr).trans (h.vs r hr), h.frame.trans ?_⟩
@@ -58,13 +61,13 @@ theorem of_frame (h : Ctx E g v m₀ rd wr t)
   · exact ⟨R, List.mem_append_left _ hR, hs⟩
 
 /-- `of_frame`, for a callee that may also have changed its frame. -/
-theorem of_frameCK (h : Ctx E g v m₀ rd wr t)
+theorem of_frameCK (h : CtxK k E g v m₀ rd wr t)
     (hrd : u.rd = t.rd) (hwr : u.wr = t.wr) (hsp : u.sp = t.sp)
     (hcs : ∀ r ∈ preserved, r ≠ .x30 → u.gpr r = t.gpr r)
     (hvs : ∀ r ∈ preservedV, (u.v r).extractLsb' 0 64 = (t.v r).extractLsb' 0 64)
-    {ws : List Region} (hf : Frame (ws ++ [CK E]) t.mem u.mem)
+    {ws : List Region} (hf : Frame (ws ++ [below E k]) t.mem u.mem)
     (hw : ∀ r ∈ ws, Region.Sub r (FR E) ∨ ∃ R ∈ wr, Region.Sub r R) :
-    Ctx E g v m₀ rd wr u := by
+    CtxK k E g v m₀ rd wr u := by
   refine ⟨hrd.trans h.rd, hwr.trans h.wr, hsp.trans h.sp,
     fun r hr hn => (hcs r hr hn).trans (h.cs r hr hn),
     fun r hr => (hvs r hr).trans (h.vs r hr), h.frame.trans ?_⟩
@@ -74,31 +77,31 @@ theorem of_frameCK (h : Ctx E g v m₀ rd wr t)
     · exact ⟨FR E, List.mem_append_right _ List.mem_cons_self, hf⟩
     · exact ⟨R, List.mem_append_left _ hR, hs⟩
   · rw [List.mem_singleton.mp hr]
-    exact ⟨CK E, List.mem_append_right _ (List.mem_cons_of_mem _ List.mem_cons_self), fun _ h => h⟩
+    exact ⟨below E k, List.mem_append_right _ (List.mem_cons_of_mem _ List.mem_cons_self), fun _ h => h⟩
 
-theorem regs (h : Ctx E g v m₀ rd wr t)
+theorem regs (h : CtxK k E g v m₀ rd wr t)
     (hrd : u.rd = t.rd) (hwr : u.wr = t.wr) (hsp : u.sp = t.sp)
     (hcs : ∀ r ∈ preserved, r ≠ .x30 → u.gpr r = t.gpr r)
-    (hvs : u.v = t.v) (hm : u.mem = t.mem) : Ctx E g v m₀ rd wr u := by
+    (hvs : u.v = t.v) (hm : u.mem = t.mem) : CtxK k E g v m₀ rd wr u := by
   refine ⟨hrd.trans h.rd, hwr.trans h.wr, hsp.trans h.sp,
     fun r hr hn => (hcs r hr hn).trans (h.cs r hr hn), ?_, hm ▸ h.frame⟩
   intro r hr
   rw [hvs]
   exact h.vs r hr
 
-theorem readable_frame (h : Ctx E g v m₀ rd wr t) {a : Addr} {n : Nat}
+theorem readable_frame (h : CtxK k E g v m₀ rd wr t) {a : Addr} {n : Nat}
     (hc : (FR E).Contains a n) : InRegions (t.rd ++ t.wr) a n := by
   rw [h.rd, h.wr]
   exact ⟨FR E, List.mem_append_right _ List.mem_cons_self, hc⟩
 
-theorem writable_frame (h : Ctx E g v m₀ rd wr t) {a : Addr} {n : Nat}
+theorem writable_frame (h : CtxK k E g v m₀ rd wr t) {a : Addr} {n : Nat}
     (hc : (FR E).Contains a n) : InRegions t.wr a n := by
   rw [h.wr]
   exact ⟨FR E, List.mem_cons_self, hc⟩
-end Ctx
+end CtxK
 
-theorem call_ok {E : Addr} {g : Reg → BitVec 64} {v : VReg → BitVec 128}
-    {m₀ : Mem} {rd wr : List Region} {t : State} (h : Ctx E g v m₀ rd wr t)
+theorem call_ok {kk : Nat} {E : Addr} {g : Reg → BitVec 64} {v : VReg → BitVec 128}
+    {m₀ : Mem} {rd wr : List Region} {t : State} (h : CtxK kk E g v m₀ rd wr t)
     {name : String} {c : Prog isa} {k : Contract isa}
     (hv : ∀ s, k.pre s → ∃ trace s', Exec isa c s trace s' ∧ abiPreserved s s' ∧ k.post s s')
     (hn : c.noFrames = true)
@@ -106,7 +109,7 @@ theorem call_ok {E : Addr} {g : Reg → BitVec 64} {v : VReg → BitVec 128}
     (hcov : Covers (rd' ++ wr') (rd ++ FR E :: wr))
     (hw : ∀ r ∈ wr', Within r (FR E) ∨ ∃ R ∈ wr, Within r R)
     {Q : State → Prop}
-    (hQ : ∀ u, Ctx E g v m₀ rd wr u → Frame wr' t.mem u.mem →
+    (hQ : ∀ u, CtxK kk E g v m₀ rd wr u → Frame wr' t.mem u.mem →
       k.post (t.callEntry.withRegions rd' wr') (u.withRegions rd' wr') → Q u) :
     WP isa (.call name c) t Q := by
   have hcw : Covers wr' t.wr := by
@@ -147,6 +150,39 @@ theorem depth_zero_of_noFrames {c : Prog isa} (h : c.noFrames = true) : c.aarch6
 theorem depth_of_noFrames {c : Prog isa} (h : c.noFrames = true) : c.aarch64Depth ≤ 1 := by
   rw [depth_zero_of_noFrames h]; decide
 
+/-- `call_ok` for a callee whose frames fit in the `kk` bytes below the locals. -/
+theorem call_okK {kk : Nat} {E : Addr} {g : Reg → BitVec 64} {v : VReg → BitVec 128}
+    {m₀ : Mem} {rd wr : List Region} {t : State} (h : CtxK kk E g v m₀ rd wr t)
+    {name : String} {c : Prog isa} {k : Contract isa}
+    (hv : ∀ s, k.pre s → ∃ trace s', Exec isa c s trace s' ∧ abiPreserved s s' ∧ k.post s s')
+    (hd : 16 * c.aarch64Depth ≤ kk) (hk : kk < 2 ^ 64)
+    {rd' wr' : List Region} (hpre : k.pre (t.callEntry.withRegions rd' wr'))
+    (hcov : Covers (rd' ++ wr') (rd ++ FR E :: wr))
+    (hw : ∀ r ∈ wr', Within r (FR E) ∨ ∃ R ∈ wr, Within r R)
+    {Q : State → Prop}
+    (hQ : ∀ u, CtxK kk E g v m₀ rd wr u → Frame (wr' ++ [below E kk]) t.mem u.mem →
+      k.post (t.callEntry.withRegions rd' wr') (u.withRegions rd' wr') → Q u) :
+    WP isa (.call name c) t Q := by
+  have hcw : Covers wr' t.wr := by
+    refine Covers.of_sub fun r hr => ?_
+    rw [h.wr]
+    rcases hw r hr with hf | ⟨R, hR, hs⟩
+    · exact ⟨FR E, List.mem_cons_self, hf⟩
+    · exact ⟨R, List.mem_cons_of_mem _ hR, hs⟩
+  have hcr : Covers (rd' ++ wr') (t.rd ++ t.wr) := by rw [h.rd, h.wr]; exact hcov
+  refine WP.callFV hv hpre hcr hcw (fun u hrd hwr hsp hf hcs hvs hp => ?_) (by omega_using [hd, hk])
+  have hf' : Frame (wr' ++ [below E kk]) t.mem u.mem := by
+    refine Frame.sub hf fun r hr => ?_
+    rcases List.mem_append.mp hr with hr | hr
+    · exact ⟨r, List.mem_append_left _ hr, fun _ h => h⟩
+    · rw [List.mem_singleton.mp hr, h.sp]
+      exact ⟨below E kk, List.mem_append_right _ (List.mem_singleton_self _), below_sub hd hk⟩
+  refine hQ u (h.of_frameCK hrd hwr hsp hcs hvs hf' ?_) hf' hp
+  intro r hr
+  rcases hw r hr with hf | ⟨R, hR, hs⟩
+  · exact .inl hf.sub
+  · exact .inr ⟨R, hR, hs.sub⟩
+
 /-- `call_ok` for a callee with at most one frame (below the locals, `CK E`). -/
 theorem call_okF {E : Addr} {g : Reg → BitVec 64} {v : VReg → BitVec 128}
     {m₀ : Mem} {rd wr : List Region} {t : State} (h : Ctx E g v m₀ rd wr t)
@@ -159,25 +195,14 @@ theorem call_okF {E : Addr} {g : Reg → BitVec 64} {v : VReg → BitVec 128}
     {Q : State → Prop}
     (hQ : ∀ u, Ctx E g v m₀ rd wr u → Frame (wr' ++ [CK E]) t.mem u.mem →
       k.post (t.callEntry.withRegions rd' wr') (u.withRegions rd' wr') → Q u) :
-    WP isa (.call name c) t Q := by
-  have hcw : Covers wr' t.wr := by
-    refine Covers.of_sub fun r hr => ?_
-    rw [h.wr]
-    rcases hw r hr with hf | ⟨R, hR, hs⟩
-    · exact ⟨FR E, List.mem_cons_self, hf⟩
-    · exact ⟨R, List.mem_cons_of_mem _ hR, hs⟩
-  have hcr : Covers (rd' ++ wr') (t.rd ++ t.wr) := by rw [h.rd, h.wr]; exact hcov
-  refine WP.callFV hv hpre hcr hcw (fun u hrd hwr hsp hf hcs hvs hp => ?_) (by omega_using [hd])
-  have hf' : Frame (wr' ++ [CK E]) t.mem u.mem := by
-    refine Frame.sub hf fun r hr => ?_
-    rcases List.mem_append.mp hr with hr | hr
-    · exact ⟨r, List.mem_append_left _ hr, fun _ h => h⟩
-    · rw [List.mem_singleton.mp hr, h.sp]
-      exact ⟨CK E, List.mem_append_right _ (List.mem_singleton_self _), below_sub (by omega_using [hd]) (by decide)⟩
-  refine hQ u (h.of_frameCK hrd hwr hsp hcs hvs hf' ?_) hf' hp
-  intro r hr
-  rcases hw r hr with hf | ⟨R, hR, hs⟩
-  · exact .inl hf.sub
-  · exact .inr ⟨R, hR, hs.sub⟩
+    WP isa (.call name c) t Q :=
+  call_okK h hv (by omega_using [hd]) (by decide) hpre hcov hw hQ
+
+/-- The 48 bytes below the locals: the frame of a callee of depth 3. -/
+abbrev CK48 (E : Addr) : Region := below E 48
+
+/-- A callee's 48-byte frame is below the locals. -/
+theorem ck48_frame {E : Addr} {d n : Nat} (h : d + n ≤ 304) : (CK48 E).Disjoint ⟨E + BitVec.ofNat 64 d, n⟩ :=
+  (Offset.below_disjoint E (m := 48) (l := 304) (by decide)).sub_right (Offset.sub_base _ h)
 
 end VG.Proof.Ed25519.AArch64.Whole

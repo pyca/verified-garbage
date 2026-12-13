@@ -117,16 +117,16 @@ theorem jPrfs1024_depth {sha3 : Bool} :
 
 theorem jTopFrom768_depth (v : Proof.Sha3.AArch64.Permutation) :
     (Impl.MlKem.AArch64.Kem16P.jTopFrom v.callee lay768 (nJ lay768)).aarch64Depth ≤ 8 :=
-  Code.aarch64Depth_le_of_fillHoles (n := v.callee.name)
+  Code.aarch64Depth_le_of_fillHoles_le (d := 6) (n := v.callee.name)
     (e := Impl.MlKem.AArch64.Kem16P.jTopFrom hole lay768 (nJ lay768))
-    (by kernel_rfl) (Proof.Sha3.AArch64.fdepth_of_noFrames v.noFrames) (by decide +kernel)
+    (by kernel_rfl) v.depth (by decide +kernel)
 
 theorem jTopFrom1024_depth (v : Proof.Sha3.AArch64.Permutation) :
     (Impl.MlKem.AArch64.Kem16P.jTopFrom v.callee Impl.MlKem1024.AArch64.lay1024
       (nJ Impl.MlKem1024.AArch64.lay1024)).aarch64Depth ≤ 8 :=
-  Code.aarch64Depth_le_of_fillHoles (n := v.callee.name)
+  Code.aarch64Depth_le_of_fillHoles_le (d := 6) (n := v.callee.name)
     (e := Impl.MlKem.AArch64.Kem16P.jTopFrom hole Impl.MlKem1024.AArch64.lay1024 (nJ Impl.MlKem1024.AArch64.lay1024))
-    (by kernel_rfl) (Proof.Sha3.AArch64.fdepth_of_noFrames v.noFrames) (by decide +kernel)
+    (by kernel_rfl) v.depth (by decide +kernel)
 
 /-! ## `dk` followed by `Â` and the flag -/
 
@@ -277,7 +277,7 @@ structure MatInst (sha3 : Bool) (v : Proof.Sha3.AArch64.Permutation) (P : KemLay
     (Impl.MlKem.AArch64.Hybrid.hashPairs (Impl.MlKem.AArch64.Kem16.jSrc P))
   hfin : finalCount P (Impl.MlKem.AArch64.Hybrid.hashPairs (Impl.MlKem.AArch64.Kem16.jSrc P)) =
     Impl.MlKem.AArch64.Kem16P.placed P (Impl.MlKem.AArch64.Hybrid.hashPairs (Impl.MlKem.AArch64.Kem16.jSrc P))
-  depthA : (Impl.MlKem.AArch64.FixedHashDecaps.deStartUsing (fixedHash v.callee) P).aarch64Depth ≤ 1
+  depthA : (Impl.MlKem.AArch64.FixedHashDecaps.deStartUsing (fixedHash v.callee) P).aarch64Depth ≤ 3
   depthM : (Impl.MlKem.AArch64.Kem16P.matrixP sha3 P (Impl.MlKem.AArch64.Kem16.jSrc P)
     (.block Impl.MlKem.AArch64.Kem16.tailJ)).aarch64Depth ≤ 8
   ct : ConstantTime isa (Proof.Sha3.AArch64.Contract.d8 v.callee.name (entryContractS (decapsAArch64S P))).pre
@@ -365,7 +365,7 @@ theorem readyM (I : MatInst sha3 v P) {s : State} (h : (kM P v.callee.name).pre 
   have ss := preSD hN.1
   have ts := entryS_tables hN
   have hp0 : Pre P (deL P) (narrowD P s) := kem_unstrip (Decaps.pre_of I.wf ss.1)
-  exact ⟨⟨fun b hb => List.mem_cons_of_mem _ (hp0.rd b hb), hp0.wr, hp0.args, hp0.sp16, hp0.slots, hp0.scw,
+  exact ⟨⟨fun b hb => List.mem_cons_of_mem _ (hp0.rd b hb), hp0.wr, hp0.args, hp0.sp48, hp0.slots, hp0.scw,
     hp0.scl, hp0.wf⟩, ⟨ss.2.sp, ss.2.args⟩, tables_cons ts.1 _, Hybrid.TStk.of ts.2 rfl rfl, d⟩
 
 /-- **The branch for `Â` after the key** is correct, run from the state permitted to read the bytes after the key. -/

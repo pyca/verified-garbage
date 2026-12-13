@@ -83,13 +83,13 @@ theorem fast_finish {w16 : Bool} {A B : Spec.Sha3.State} {p a b c : Addr} {s : S
 /-- A call changes nothing `ProgressW` reads. -/
 theorem ProgressW.callEntry {w16 : Bool} {A B : Spec.Sha3.State} {n : Nat} {p a b c : Addr} {s : State}
     (h : ProgressW w16 A B n p a b c s) : ProgressW w16 A B n p a b c s.callEntry :=
-  ⟨h.context.frame rfl rfl (Frame.refl _ _),(State.callEntry_gpr s (by decide)).trans h.ptr,h.pair,h.left,h.right,
+  ⟨h.context.frame rfl rfl rfl (Frame.refl _ _),(State.callEntry_gpr s (by decide)).trans h.ptr,h.pair,h.left,h.right,
     h.saveLeft,h.saveRight⟩
 
 /-- `ResumePostW` after the call, but that `x30` is unknown. -/
 structure CalledPostW (w16 : Bool) (A B : Spec.Sha3.State) (p a b : Addr) (s u : State) : Prop where
   keep : Keep (.x30::.x24::resumeRegs) s u
-  frame : Frame (resumeWrites p a b) s.mem u.mem
+  frame : Frame (resumeWrites p a b s.sp) s.mem u.mem
   left : CoeffsUpToW w16 u.mem a (accepted A 5).length (Sample.cvW w16 (accepted A 5)) (fun _=>0)
   reducedLeft : ReducedW (cw w16) u.mem a
   right : CoeffsUpToW w16 u.mem b (accepted B 5).length (Sample.cvW w16 (accepted B 5)) (fun _=>0)
@@ -113,10 +113,11 @@ theorem CalledPostW.saved {w16 : Bool} {A B : Spec.Sha3.State} {p a b c : Addr} 
   apply hs.frame h.frame
   intro r hr
   simp only [resumeWrites,List.mem_cons,List.not_mem_nil,or_false] at hr
-  rcases hr with rfl|rfl|rfl
+  rcases hr with rfl|rfl|rfl|rfl
   · exact Offset.disjoint_base p (by decide) (by decide)
   · exact ctx.farA.sub_left (Offset.sub_base p (by decide))
   · exact ctx.farB.sub_left (Offset.sub_base p (by decide))
+  · exact ctx.stkP.sub_left (Offset.sub_base p (by decide))
 
 /-- The call of `extraPair`, which keeps its return address. -/
 theorem extraPairCall_ok {w16 : Bool} {A B : Spec.Sha3.State} {p a b c : Addr} {s : State}

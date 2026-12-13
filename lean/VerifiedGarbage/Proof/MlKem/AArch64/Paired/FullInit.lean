@@ -90,14 +90,16 @@ theorem singleStep_ok {s : State} {p a : Addr} {A B : Spec.Sha3.State}
     (hout : ∀i<21,InRegions s.wr (outAddr a i) 8)
     (hd : (pairR p).Disjoint (rateR21 a))
     (hpw : (pairR p).Disjoint (X2.callR (p+1536)))
-    (hcov : Covers [pairR p,X2.callR (p+1536)] s.wr) :
+    (hcov : Covers [pairR p,X2.callR (p+1536)] s.wr)
+    (hsp : 32 ≤ s.sp.toNat) (hpk : (pairR p).Disjoint ⟨s.sp - 32, 32⟩)
+    (hck : (X2.callR (p+1536)).Disjoint ⟨s.sp - 32, 32⟩) :
     WP isa (singleBody sha3) s fun t =>
       Keep singleRegs s t ∧ PairAt t.mem p (Spec.Sha3.keccakF A) (Spec.Sha3.keccakF B) ∧
       Rate21 t.mem a (Spec.Sha3.keccakF A) ∧
-      Frame [pairR p,rateR21 a,X2.callR (p+1536)] s.mem t.mem ∧
+      Frame [pairR p,rateR21 a,X2.callR (p+1536),⟨s.sp - 32, 32⟩] s.mem t.mem ∧
       t.gpr .x20=a+168 ∧ t.gpr .x22=s.gpr .x22-1 := by
   refine WP.seq (WP.mono (X2.callAny_ok sha3 (by decide) (by decide) (by decide) (by decide)
-    (by decide) hp (by rw [hp]; rfl) hpw pair hcov) fun u ⟨ku,vu,fu,pu⟩ => ?_)
+    (by decide) hp (by rw [hp]; rfl) hpw hsp hpk hck pair hcov) fun u ⟨ku,vu,fu,pu⟩ => ?_)
   rw [WP.block_append_iff]
   refine WP.mono (singleWords_ok ((ku.gpr .x19 (by decide)).trans hp)
     ((ku.gpr .x20 (by decide)).trans ha) pu

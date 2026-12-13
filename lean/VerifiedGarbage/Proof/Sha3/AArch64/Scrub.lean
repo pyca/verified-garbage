@@ -86,7 +86,7 @@ private theorem absorb_all {p : Instr → Bool} (c : Impl.Sha3.AArch64.Callee) (
     (ho : ∀ n code, c.blocks = some (n, code) → sideAll p code = true) :
     sideAll p (Impl.Sha3.AArch64.Instances.absorb c rate) = true := by
   simp only [Impl.Sha3.AArch64.Instances.absorb, Impl.Sha3.AArch64.Instances.update,
-    Impl.StackScratch.AArch64.withStackScratch, Impl.Sha3.AArch64.Stream.absorbWith,
+    Impl.StackScratch.AArch64.withStackScratch, Impl.Sha3.AArch64.Stream.absorbWith, Impl.StackScratch.AArch64.saving,
     Impl.Sha3.AArch64.Stream.absorbMainWith,
     Impl.Sha3.AArch64.Stream.absorbBodyWith, Impl.Sha3.AArch64.Stream.permuteAtWith, sideAll,
     Bool.and_eq_true] at h0 ⊢
@@ -97,8 +97,8 @@ private theorem finalize_all {p : Instr → Bool} (c : Impl.Sha3.AArch64.Callee)
     (h0 : sideAll p (Impl.Sha3.AArch64.Instances.finalize stub rate len) = true) (hc : sideAll p c.code = true) :
     sideAll p (Impl.Sha3.AArch64.Instances.finalize c rate len) = true := by
   simp only [Impl.Sha3.AArch64.Instances.finalize, Impl.Sha3.AArch64.Instances.finBody,
-    Impl.StackScratch.AArch64.withStackScratch, Impl.Sha3.AArch64.Stream.padWith,
-    Impl.Sha3.AArch64.Stream.padMainWith, Impl.Sha3.AArch64.Stream.squeezeWith,
+    Impl.StackScratch.AArch64.withStackScratch, Impl.Sha3.AArch64.Stream.padWith, Impl.StackScratch.AArch64.saving,
+    Impl.Sha3.AArch64.Stream.padMainWith, Impl.Sha3.AArch64.Stream.squeezeWith, Impl.StackScratch.AArch64.saving,
     Impl.Sha3.AArch64.Stream.squeezeMainWith, Impl.Sha3.AArch64.Stream.squeezeBodyWith,
     Impl.Sha3.AArch64.Stream.permuteAtWith, stub, sideAll, Bool.and_eq_true] at h0 ⊢
   simp only [h0, hc, and_self]
@@ -107,7 +107,7 @@ private theorem xofFinalize_all {p : Instr → Bool} (c : Impl.Sha3.AArch64.Call
     (h0 : sideAll p (Impl.Sha3.AArch64.Instances.xofFinalize stub rate) = true) (hc : sideAll p c.code = true) :
     sideAll p (Impl.Sha3.AArch64.Instances.xofFinalize c rate) = true := by
   simp only [Impl.Sha3.AArch64.Instances.xofFinalize, Impl.StackScratch.AArch64.withStackScratch,
-    Impl.Sha3.AArch64.Stream.padWith, Impl.Sha3.AArch64.Stream.padMainWith, stub, sideAll,
+    Impl.Sha3.AArch64.Stream.padWith, Impl.StackScratch.AArch64.saving, Impl.Sha3.AArch64.Stream.padMainWith, stub, sideAll,
     Bool.and_eq_true] at h0 ⊢
   simp only [h0, hc, and_self]
 
@@ -115,7 +115,7 @@ private theorem xofSqueeze_all {p : Instr → Bool} (c : Impl.Sha3.AArch64.Calle
     (h0 : sideAll p (Impl.Sha3.AArch64.Instances.xofSqueeze stub rate) = true) (hc : sideAll p c.code = true) :
     sideAll p (Impl.Sha3.AArch64.Instances.xofSqueeze c rate) = true := by
   simp only [Impl.Sha3.AArch64.Instances.xofSqueeze, Impl.StackScratch.AArch64.withStackScratch,
-    Impl.Sha3.AArch64.Stream.squeezeWith, Impl.Sha3.AArch64.Stream.squeezeMainWith,
+    Impl.Sha3.AArch64.Stream.squeezeWith, Impl.StackScratch.AArch64.saving, Impl.Sha3.AArch64.Stream.squeezeMainWith,
     Impl.Sha3.AArch64.Stream.squeezeBodyWith, Impl.Sha3.AArch64.Stream.permuteAtWith, stub,
     sideAll, Bool.and_eq_true] at h0 ⊢
   simp only [h0, hc, and_self]
@@ -140,46 +140,44 @@ private theorem xofSqueeze_own (rate : Nat) :
   kernel_rfl
 
 theorem update_side (v : Permutation) (rate : Nat) :
-    scrubSide (Impl.Sha3.AArch64.Instances.absorb v.callee rate) 656 64
+    scrubSide (Impl.Sha3.AArch64.Instances.absorb v.callee rate) 688 64
       (Impl.Sha3.AArch64.Fn.updateOwn.union v.callee.clear) [] = true := by
   refine scrubSide_union (by decide) ?_ (by decide)
     (absorb_all v.callee rate (sideAll_union_left (absorb_own rate)) (sideAll_union_right v.scrub)
       fun n code h => sideAll_union_right (v.blocksScrub n code h)) (by decide)
   simp only [Impl.Sha3.AArch64.Instances.absorb, Impl.Sha3.AArch64.Instances.update,
-    Impl.StackScratch.AArch64.withStackScratch, Code.aarch64Depth, Instr.frameUnits,
-    v.absorb_depth]
-  decide
+    Impl.StackScratch.AArch64.withStackScratch, Code.aarch64Depth, Instr.frameUnits, Nat.zero_max, Nat.reduceDiv]
+  exact Nat.mul_le_mul_left 16 (Nat.add_le_add_right v.absorb_depth 40)
 
 theorem finalize_side (v : Permutation) (rate len : Nat) :
-    scrubSide (Impl.Sha3.AArch64.Instances.finalize v.callee rate len) 688 0
+    scrubSide (Impl.Sha3.AArch64.Instances.finalize v.callee rate len) 720 0
       (Impl.Sha3.AArch64.Fn.finalizeOwn.union v.callee.clear) [] = true := by
   refine scrubSide_union (by decide) ?_ (by decide)
     (finalize_all v.callee rate len (sideAll_union_left (finalize_own rate len))
       (sideAll_union_right v.scrub)) (by decide)
   simp only [Impl.Sha3.AArch64.Instances.finalize, Impl.Sha3.AArch64.Instances.finBody,
-    Impl.StackScratch.AArch64.withStackScratch, Code.aarch64Depth, Instr.frameUnits, v.pad_depth,
-    v.squeeze_depth]
-  decide
+    Impl.StackScratch.AArch64.withStackScratch, Code.aarch64Depth, Instr.frameUnits, Nat.zero_max, Nat.max_zero, Nat.reduceDiv]
+  exact Nat.mul_le_mul_left 16 (Nat.add_le_add_right (Nat.max_le.mpr ⟨v.pad_depth, v.squeeze_depth⟩) _)
 
 theorem xofFinalize_side (v : Permutation) (rate : Nat) :
-    scrubSide (Impl.Sha3.AArch64.Instances.xofFinalize v.callee rate) 656 0
+    scrubSide (Impl.Sha3.AArch64.Instances.xofFinalize v.callee rate) 688 0
       (Impl.Sha3.AArch64.Fn.xofFinalizeOwn.union v.callee.clear) [] = true := by
   refine scrubSide_union (by decide) ?_ (by decide)
     (xofFinalize_all v.callee rate (sideAll_union_left (xofFinalize_own rate))
       (sideAll_union_right v.scrub)) (by decide)
   simp only [Impl.Sha3.AArch64.Instances.xofFinalize, Impl.StackScratch.AArch64.withStackScratch,
-    Code.aarch64Depth, Instr.frameUnits, v.pad_depth]
-  decide
+    Code.aarch64Depth, Instr.frameUnits, Nat.zero_max, Nat.reduceDiv]
+  exact Nat.mul_le_mul_left 16 (Nat.add_le_add_right v.pad_depth 40)
 
 theorem xofSqueeze_side (v : Permutation) (rate : Nat) :
-    scrubSide (Impl.Sha3.AArch64.Instances.xofSqueeze v.callee rate) 656 64
+    scrubSide (Impl.Sha3.AArch64.Instances.xofSqueeze v.callee rate) 688 64
       (Impl.Sha3.AArch64.Fn.finalizeOwn.union v.callee.clear) [] = true := by
   refine scrubSide_union (by decide) ?_ (by decide)
     (xofSqueeze_all v.callee rate (sideAll_union_left (xofSqueeze_own rate))
       (sideAll_union_right v.scrub)) (by decide)
   simp only [Impl.Sha3.AArch64.Instances.xofSqueeze, Impl.StackScratch.AArch64.withStackScratch,
-    Code.aarch64Depth, Instr.frameUnits, v.squeeze_depth]
-  decide
+    Code.aarch64Depth, Instr.frameUnits, Nat.zero_max, Nat.reduceDiv]
+  exact Nat.mul_le_mul_left 16 (Nat.add_le_add_right v.squeeze_depth 40)
 
 /-! ## The sponge's functions, in a function that calls them
 
@@ -193,7 +191,7 @@ private theorem absorbWith_all {p : Instr → Bool} (c : Impl.Sha3.AArch64.Calle
     (h0 : sideAll p (Impl.Sha3.AArch64.Stream.absorbWith stub) = true) (hc : sideAll p c.code = true)
     (ho : ∀ n code, c.blocks = some (n, code) → sideAll p code = true) :
     sideAll p (Impl.Sha3.AArch64.Stream.absorbWith c) = true := by
-  simp only [Impl.Sha3.AArch64.Stream.absorbWith, Impl.Sha3.AArch64.Stream.absorbMainWith,
+  simp only [Impl.Sha3.AArch64.Stream.absorbWith, Impl.StackScratch.AArch64.saving, Impl.Sha3.AArch64.Stream.absorbMainWith,
     Impl.Sha3.AArch64.Stream.absorbBodyWith, Impl.Sha3.AArch64.Stream.permuteAtWith, sideAll,
     Bool.and_eq_true] at h0 ⊢
   have ht := tryBlocks_all c (by simp only [h0]) ho
@@ -202,14 +200,14 @@ private theorem absorbWith_all {p : Instr → Bool} (c : Impl.Sha3.AArch64.Calle
 private theorem padWith_all {p : Instr → Bool} (c : Impl.Sha3.AArch64.Callee)
     (h0 : sideAll p (Impl.Sha3.AArch64.Stream.padWith stub) = true) (hc : sideAll p c.code = true) :
     sideAll p (Impl.Sha3.AArch64.Stream.padWith c) = true := by
-  simp only [Impl.Sha3.AArch64.Stream.padWith, Impl.Sha3.AArch64.Stream.padMainWith, stub, sideAll,
+  simp only [Impl.Sha3.AArch64.Stream.padWith, Impl.StackScratch.AArch64.saving, Impl.Sha3.AArch64.Stream.padMainWith, stub, sideAll,
     Bool.and_eq_true] at h0 ⊢
   simp only [h0, hc, and_self]
 
 private theorem squeezeWith_all {p : Instr → Bool} (c : Impl.Sha3.AArch64.Callee)
     (h0 : sideAll p (Impl.Sha3.AArch64.Stream.squeezeWith stub) = true) (hc : sideAll p c.code = true) :
     sideAll p (Impl.Sha3.AArch64.Stream.squeezeWith c) = true := by
-  simp only [Impl.Sha3.AArch64.Stream.squeezeWith, Impl.Sha3.AArch64.Stream.squeezeMainWith,
+  simp only [Impl.Sha3.AArch64.Stream.squeezeWith, Impl.StackScratch.AArch64.saving, Impl.Sha3.AArch64.Stream.squeezeMainWith,
     Impl.Sha3.AArch64.Stream.squeezeBodyWith, Impl.Sha3.AArch64.Stream.permuteAtWith, stub, sideAll,
     Bool.and_eq_true] at h0 ⊢
   simp only [h0, hc, and_self]
@@ -266,106 +264,106 @@ open VG.Proof.Sha3.AArch64 (Permutation)
 
 theorem update_sha3_224 (v : Permutation) :
     VerifiedScrubbed target (Impl.Sha3.AArch64.Fn.update v.callee hashSha3_224.rate)
-      (updateContract abi hashSha3_224.rate 656) 64 :=
+      (updateContract abi hashSha3_224.rate 688) 64 :=
   verifiedScrubbedAll (api := updateSha3_224Api)
     { code := Impl.Sha3.AArch64.Instances.absorb v.callee hashSha3_224.rate,
       verified := Proof.Sha3.AArch64.Instances.absorb_sha3_224 v }
-    _ (Scrub.absorbOk _ 656) (Scrub.update_side v _)
+    _ (Scrub.absorbOk _ 688) (Scrub.update_side v _)
 
 theorem finalize_sha3_224 (v : Permutation) :
     VerifiedScrubbed target (Impl.Sha3.AArch64.Fn.finalize v.callee hashSha3_224.rate hashSha3_224.len)
-      (finalizeContract abi hashSha3_224 (16 + 672)) 0 :=
+      (finalizeContract abi hashSha3_224 (48 + 672)) 0 :=
   verifiedScrubbedAll (api := finalizeSha3_224Api)
     { code := Impl.Sha3.AArch64.Instances.finalize v.callee hashSha3_224.rate hashSha3_224.len,
       verified := Proof.Sha3.AArch64.Instances.finalize_sha3_224 v }
-    _ (Scrub.finalizeOk hashSha3_224 (16 + 672)) (Scrub.finalize_side v _ _)
+    _ (Scrub.finalizeOk hashSha3_224 (48 + 672)) (Scrub.finalize_side v _ _)
 
 theorem update_sha3_256 (v : Permutation) :
     VerifiedScrubbed target (Impl.Sha3.AArch64.Fn.update v.callee hashSha3_256.rate)
-      (updateContract abi hashSha3_256.rate 656) 64 :=
+      (updateContract abi hashSha3_256.rate 688) 64 :=
   verifiedScrubbedAll (api := updateSha3_256Api)
     { code := Impl.Sha3.AArch64.Instances.absorb v.callee hashSha3_256.rate,
       verified := Proof.Sha3.AArch64.Instances.absorb_sha3_256 v }
-    _ (Scrub.absorbOk _ 656) (Scrub.update_side v _)
+    _ (Scrub.absorbOk _ 688) (Scrub.update_side v _)
 
 theorem finalize_sha3_256 (v : Permutation) :
     VerifiedScrubbed target (Impl.Sha3.AArch64.Fn.finalize v.callee hashSha3_256.rate hashSha3_256.len)
-      (finalizeContract abi hashSha3_256 (16 + 672)) 0 :=
+      (finalizeContract abi hashSha3_256 (48 + 672)) 0 :=
   verifiedScrubbedAll (api := finalizeSha3_256Api)
     { code := Impl.Sha3.AArch64.Instances.finalize v.callee hashSha3_256.rate hashSha3_256.len,
       verified := Proof.Sha3.AArch64.Instances.finalize_sha3_256 v }
-    _ (Scrub.finalizeOk hashSha3_256 (16 + 672)) (Scrub.finalize_side v _ _)
+    _ (Scrub.finalizeOk hashSha3_256 (48 + 672)) (Scrub.finalize_side v _ _)
 
 theorem update_sha3_384 (v : Permutation) :
     VerifiedScrubbed target (Impl.Sha3.AArch64.Fn.update v.callee hashSha3_384.rate)
-      (updateContract abi hashSha3_384.rate 656) 64 :=
+      (updateContract abi hashSha3_384.rate 688) 64 :=
   verifiedScrubbedAll (api := updateSha3_384Api)
     { code := Impl.Sha3.AArch64.Instances.absorb v.callee hashSha3_384.rate,
       verified := Proof.Sha3.AArch64.Instances.absorb_sha3_384 v }
-    _ (Scrub.absorbOk _ 656) (Scrub.update_side v _)
+    _ (Scrub.absorbOk _ 688) (Scrub.update_side v _)
 
 theorem finalize_sha3_384 (v : Permutation) :
     VerifiedScrubbed target (Impl.Sha3.AArch64.Fn.finalize v.callee hashSha3_384.rate hashSha3_384.len)
-      (finalizeContract abi hashSha3_384 (16 + 672)) 0 :=
+      (finalizeContract abi hashSha3_384 (48 + 672)) 0 :=
   verifiedScrubbedAll (api := finalizeSha3_384Api)
     { code := Impl.Sha3.AArch64.Instances.finalize v.callee hashSha3_384.rate hashSha3_384.len,
       verified := Proof.Sha3.AArch64.Instances.finalize_sha3_384 v }
-    _ (Scrub.finalizeOk hashSha3_384 (16 + 672)) (Scrub.finalize_side v _ _)
+    _ (Scrub.finalizeOk hashSha3_384 (48 + 672)) (Scrub.finalize_side v _ _)
 
 theorem update_sha3_512 (v : Permutation) :
     VerifiedScrubbed target (Impl.Sha3.AArch64.Fn.update v.callee hashSha3_512.rate)
-      (updateContract abi hashSha3_512.rate 656) 64 :=
+      (updateContract abi hashSha3_512.rate 688) 64 :=
   verifiedScrubbedAll (api := updateSha3_512Api)
     { code := Impl.Sha3.AArch64.Instances.absorb v.callee hashSha3_512.rate,
       verified := Proof.Sha3.AArch64.Instances.absorb_sha3_512 v }
-    _ (Scrub.absorbOk _ 656) (Scrub.update_side v _)
+    _ (Scrub.absorbOk _ 688) (Scrub.update_side v _)
 
 theorem finalize_sha3_512 (v : Permutation) :
     VerifiedScrubbed target (Impl.Sha3.AArch64.Fn.finalize v.callee hashSha3_512.rate hashSha3_512.len)
-      (finalizeContract abi hashSha3_512 (16 + 672)) 0 :=
+      (finalizeContract abi hashSha3_512 (48 + 672)) 0 :=
   verifiedScrubbedAll (api := finalizeSha3_512Api)
     { code := Impl.Sha3.AArch64.Instances.finalize v.callee hashSha3_512.rate hashSha3_512.len,
       verified := Proof.Sha3.AArch64.Instances.finalize_sha3_512 v }
-    _ (Scrub.finalizeOk hashSha3_512 (16 + 672)) (Scrub.finalize_side v _ _)
+    _ (Scrub.finalizeOk hashSha3_512 (48 + 672)) (Scrub.finalize_side v _ _)
 
 theorem update_shake128 (v : Permutation) :
     VerifiedScrubbed target (Impl.Sha3.AArch64.Fn.update v.callee xofShake128.rate)
-      (updateContract abi xofShake128.rate 656) 64 :=
+      (updateContract abi xofShake128.rate 688) 64 :=
   verifiedScrubbedAll (api := updateShake128Api)
     { code := Impl.Sha3.AArch64.Instances.absorb v.callee xofShake128.rate,
       verified := Proof.Sha3.AArch64.Instances.absorb_shake128 v }
-    _ (Scrub.absorbOk _ 656) (Scrub.update_side v _)
+    _ (Scrub.absorbOk _ 688) (Scrub.update_side v _)
 
 theorem finalize_shake128 (v : Permutation) :
     VerifiedScrubbed target (Impl.Sha3.AArch64.Fn.xofFinalize v.callee xofShake128.rate)
-      (xofFinalizeContract abi xofShake128 (16 + 640)) 0 :=
+      (xofFinalizeContract abi xofShake128 (48 + 640)) 0 :=
   verifiedScrubbedAll (api := finalizeShake128Api)
     { code := Impl.Sha3.AArch64.Instances.xofFinalize v.callee xofShake128.rate,
       verified := Proof.Sha3.AArch64.Instances.finalize_shake128 v }
-    _ (Scrub.xofFinalizeOk xofShake128 (16 + 640)) (Scrub.xofFinalize_side v _)
+    _ (Scrub.xofFinalizeOk xofShake128 (48 + 640)) (Scrub.xofFinalize_side v _)
 
 theorem squeeze_shake128 (v : Permutation) :
     VerifiedScrubbed target (Impl.Sha3.AArch64.Fn.xofSqueeze v.callee xofShake128.rate)
-      (xofSqueezeContract abi xofShake128 (16 + 640)) 64 :=
+      (xofSqueezeContract abi xofShake128 (48 + 640)) 64 :=
   verifiedScrubbedAll (api := squeezeShake128Api)
     { code := Impl.Sha3.AArch64.Instances.xofSqueeze v.callee xofShake128.rate,
       verified := Proof.Sha3.AArch64.Instances.squeeze_shake128 v }
-    _ (Scrub.xofSqueezeOk xofShake128 (16 + 640)) (Scrub.xofSqueeze_side v _)
+    _ (Scrub.xofSqueezeOk xofShake128 (48 + 640)) (Scrub.xofSqueeze_side v _)
 
 theorem finalize_shake256 (v : Permutation) :
     VerifiedScrubbed target (Impl.Sha3.AArch64.Fn.xofFinalize v.callee xofShake256.rate)
-      (xofFinalizeContract abi xofShake256 (16 + 640)) 0 :=
+      (xofFinalizeContract abi xofShake256 (48 + 640)) 0 :=
   verifiedScrubbedAll (api := finalizeShake256Api)
     { code := Impl.Sha3.AArch64.Instances.xofFinalize v.callee xofShake256.rate,
       verified := Proof.Sha3.AArch64.Instances.finalize_shake256 v }
-    _ (Scrub.xofFinalizeOk xofShake256 (16 + 640)) (Scrub.xofFinalize_side v _)
+    _ (Scrub.xofFinalizeOk xofShake256 (48 + 640)) (Scrub.xofFinalize_side v _)
 
 theorem squeeze_shake256 (v : Permutation) :
     VerifiedScrubbed target (Impl.Sha3.AArch64.Fn.xofSqueeze v.callee xofShake256.rate)
-      (xofSqueezeContract abi xofShake256 (16 + 640)) 64 :=
+      (xofSqueezeContract abi xofShake256 (48 + 640)) 64 :=
   verifiedScrubbedAll (api := squeezeShake256Api)
     { code := Impl.Sha3.AArch64.Instances.xofSqueeze v.callee xofShake256.rate,
       verified := Proof.Sha3.AArch64.Instances.squeeze_shake256 v }
-    _ (Scrub.xofSqueezeOk xofShake256 (16 + 640)) (Scrub.xofSqueeze_side v _)
+    _ (Scrub.xofSqueezeOk xofShake256 (48 + 640)) (Scrub.xofSqueeze_side v _)
 
 end VG.Proof.Sha3.AArch64.Fn

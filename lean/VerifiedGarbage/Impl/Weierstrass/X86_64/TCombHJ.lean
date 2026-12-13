@@ -16,7 +16,11 @@ for a curve with `a = -3`, with cheaper formulas in XYZZ coordinates
 mixed addition (`maddZ`, `Impl/Weierstrass/Xyzz.lean`: 8 products and 2 squares), and each round but the
 first starts by doubling `A` (`dblZ`: 7 products and 2 squares). In
 `combHJ`, both write `A` and `S.t5` in place (`stepHJI`, `dblHJI`): each
-formula reads a coordinate before it writes it. In the comb with a top comb
+formula reads a coordinate before it writes it. `combHJ` is one loop over all its combs,
+`rbx = c + nc r + 1` counting down from `s nc`: each comb's digit from the planes of the bits
+(`bitsPl`, so that every round reads them with one stride from `w (rbx - 1)`), its table
+`c = (rbx - 1) mod nc` (`selSetupG`, `modNc`), and `A` doubled after comb `0` of every round but
+round `0` (`rbx mod nc = 0`, `rbx ≠ 0`, after the decrement). In the comb with a top comb
 (`combHJT`), and for the doubling for any `a`, which does not, they write `D`
 and their `ZZZ` to `neg`, the negation's temporary, which are copied to `A`
 and `S.t5`. The mixed addition fails for `A = O` and for equal points:
@@ -42,6 +46,27 @@ def dblZA (S : RcbSlots) (p q o : Pt) : List FOp :=
     .mul S.t2 S.t2 p.y, .sub o.y S.t3 S.t2]
 
 end VG.Impl.Weierstrass
+
+namespace VG.Impl.Weierstrass.X86_64
+
+open VG.X86_64
+
+/-- `[rdi + (8 / s) rbx + dst + (N / s) (j mod s) + j / s]`: where bit `j` of byte `rbx` of a
+number goes in its `s` planes of bits at `dst` (`N / s` bytes each). -/
+def bitPl (s N dst j : Nat) : MemOp :=
+  { base := .rdi, index := some .rbx, scale := 8 / s, disp := ((dst + N / s * (j % s) + j / s : Nat) : Int) }
+
+/-- The `s` planes at `dst` of the bits of the number at `src` (`N / 8` bytes, `s` dividing 8 and
+`N / s`): byte `m` of plane `r` (at `dst + (N / s) r + m`) is bit `s m + r`. -/
+def bitsPl (s N src dst : Nat) : Prog isa :=
+  .seq (.block [.alu32 .xor .rbx (.reg .rbx)]) (.loop (.block (
+    [.movzx8 .rax (tbl src)] ++
+    ((List.range 8).flatMap fun j =>
+      [.mov .rdx (.reg .rax)] ++ (if j = 0 then [] else [.shift .shr .rdx j]) ++
+      [.alu .and .rdx (.imm 1), .store8 (bitPl s N dst j) .rdx]) ++
+    [.alu .add .rbx (.imm 1), .alu .cmp .rbx (.imm (BitVec.ofNat 32 (N / 8)))])) .ne)
+
+end VG.Impl.Weierstrass.X86_64
 
 namespace VG.Impl.Weierstrass.X86_64.TCombCfg
 
@@ -94,50 +119,70 @@ def roundsHJ (s : Nat) : Nat → Prog isa
   | i + 1 => .seq K.dblHJ <| .seq (.block [.mov32 .rbx (.imm (BitVec.ofNat 32 (K.J / s)))]) <|
       .seq (.loop (K.stepHJ s i) .ne) (roundsHJ s i)
 
-/-- `selectL` but `selOne`: the entry's `x` and `y`, for a magnitude from one, `E.z` holding
-one from the comb's first entry (whose selection is `selectL`). -/
-def selectLN : Prog isa :=
-  .seq (.block (K.selSetup ++ K.selInitL)) <| .seq (.loop (.block K.selBodyL) .ne) <|
+/-- One step of `modNc`: `rax = rax - nc` unless that borrows, through `rcx`. -/
+def modStepI (nc : Nat) : List Instr :=
+  [.mov .rcx (.reg .rax), .alu .sub .rax (.imm (BitVec.ofNat 32 nc)), .cmov .b .rax (.reg .rcx)]
+
+/-- `rax = rbx mod nc` for `rbx < s nc`: `rax = rbx`, then `s - 1` steps of `rax = rax - nc` unless
+that borrows, the first restoring `rbx` and the others `rcx` (`modStepI`). -/
+def modNc (s nc : Nat) : List Instr :=
+  .mov .rax (.reg .rbx) :: (if s ≤ 1 then [] else
+    [.alu .sub .rax (.imm (BitVec.ofNat 32 nc)), .cmov .b .rax (.reg .rbx)] ++
+      (List.replicate (s - 2) (modStepI nc)).flatten)
+
+/-- `rdx` = table `rbx mod nc`'s address, for `rbx < s nc` (`modNc`), from the static `tsym`'s,
+through `rax` and `rcx`. -/
+def selSetupG (s nc : Nat) : List Instr :=
+  modNc s nc ++ [.mov32 .rcx (.imm (BitVec.ofNat 32 K.tblBytes)), .mul .rcx, .leaSym .rdx K.tsym,
+    .alu .add .rdx (.reg .rax)]
+
+/-- `selectL` from table `rbx mod nc` (`selSetupG`). -/
+def selectLG (s nc : Nat) : Prog isa :=
+  .seq (.block (K.selSetupG s nc ++ K.selInitL)) <| .seq (.loop (.block K.selBodyL) .ne) <|
+  .block ((List.range K.M.n).map (fun c => .movdquStore (sc (K.E.x + 16 * c)) (selAcc c)) ++ K.selOne)
+
+/-- `selectLG` but `selOne`: the entry's `x` and `y`, for a magnitude from one, `E.z` holding
+one from the comb's first entry (whose selection is `selectLG`). -/
+def selectLNG (s nc : Nat) : Prog isa :=
+  .seq (.block (K.selSetupG s nc ++ K.selInitL)) <| .seq (.loop (.block K.selBodyL) .ne) <|
   .block ((List.range K.M.n).map (fun c => .movdquStore (sc (K.E.x + 16 * c)) (selAcc c)))
 
-/-- The steps' selection: `selectLN` where the doubling is in place (`K.dblA` false), which
-keeps `E.z`; else `selectL`. -/
-def selHJ : Prog isa := if K.dblA then K.selectL else K.selectLN
-
-/-- Comb `rbx - 1` of round `i` (with `rbx` counting down), in place: its
-entry (`selHJ`), negated if its top tooth is clear, added to `A` (and `ZZZ` in `S.t5`) by
-the mixed addition, which reads each coordinate of `A` before it writes it, then
-`ZF` for `rbx = 0`. -/
-def stepHJI (s i : Nat) : Prog isa :=
-  .seq (.block ([.alu .sub .rbx (.imm 1)] ++ K.hdigit s i)) <|
-  .seq K.selHJ <|
-  .seq (.block (K.hnegY s i)) <|
-  .seq (fprogB K.M (maddZ K.S K.A K.EZ K.A)) <|
-  .block [.alu .test .rbx (.reg .rbx)]
+/-- The steps' selection: `selectLNG` where the doubling is in place (`K.dblA` false), which
+keeps `E.z`; else `selectLG`. -/
+def selHJ (s nc : Nat) : Prog isa := if K.dblA then K.selectLG s nc else K.selectLNG s nc
 
 /-- `A = 2 A`: in place by the formulas for `a = -3`, which read each coordinate of
 `A` before they write it; those for any `a` do not, and write `D` (`dblHJ`). -/
 def dblHJI : Prog isa := if K.dblA then K.dblHJ else fprogB K.M (dblZ K.S K.A K.AZ K.A)
 
-/-- `roundsHJ`, in place (`stepHJI`, `dblHJI`). -/
-def roundsHJI (s : Nat) : Nat → Prog isa
-  | 0 => .block []
-  | i + 1 => .seq K.dblHJI <| .seq (.block [.mov32 .rbx (.imm (BitVec.ofNat 32 (K.J / s)))]) <|
-      .seq (.loop (K.stepHJI s i) .ne) (roundsHJI s i)
+/-- Comb `rbx - 1 = c + nc r` (comb `c` of round `r < s`, with `rbx` counting down), in place: its
+entry (from the planes of bits, `hdigit 1 0`, and table `c`, `selHJ`), negated if its top tooth is
+clear, added to `A` (and `ZZZ` in `S.t5`) by the mixed addition, which reads each coordinate of
+`A` before it writes it; then `A` doubled where that was comb `0` of a round but round `0`
+(`rbx mod nc = 0`, `rbx ≠ 0`), and `ZF` for `rbx = 0`. -/
+def stepHJI (s nc : Nat) : Prog isa :=
+  .seq (.block ([.alu .sub .rbx (.imm 1)] ++ K.hdigit 1 0)) <|
+  .seq (K.selHJ s nc) <|
+  .seq (.block (K.hnegY 1 0)) <|
+  .seq (fprogB K.M (maddZ K.S K.A K.EZ K.A)) <|
+  .seq (.block (modNc s nc ++ [.alu .test .rax (.reg .rax)])) <|
+  .ite .ne (.block [.alu .test .rbx (.reg .rbx)])
+    (.seq (.block [.alu .test .rbx (.reg .rbx)])
+      (.ite .e (.block []) (.seq K.dblHJI (.block [.alu .test .rbx (.reg .rbx)]))))
 
 /-- `A = (X·ZZZ : Y·ZZ : ZZ·ZZZ)`, through `t0`. -/
 def outOpsZ : List FOp := [.mul K.A.x K.A.x K.S.t5, .mul K.A.y K.A.y K.A.z, .mul K.A.z K.A.z K.S.t5]
 
-/-- The signed comb: `A` the entry of the last comb of round `s - 1` (affine,
-so `ZZ = ZZZ = 1`), the others added from the last down (in place, `stepHJI`), each later round
-adding its combs' entries to `A` doubled; then `A` in projective
-coordinates (`outOpsZ`), with `Y = 1` where `Z = 0` (`outFix`). -/
+/-- The signed comb from the planes of bits (`bitsPl`), all its combs in one loop: `A` the entry
+of comb `nc - 1` of round `s - 1` (affine, so `ZZ = ZZZ = 1`), the others added from the last
+down (`stepHJI`, `rbx = c + nc r` from `s nc - 1`, every round's sum but round `0`'s doubled after
+its comb `0`); then `A` in projective coordinates (`outOpsZ`), with `Y = 1` where `Z = 0`
+(`outFix`). -/
 def combHJ (s : Nat) : Prog isa :=
-  .seq (.block ([.mov32 .rbx (.imm (BitVec.ofNat 32 (K.J / s - 1)))] ++ K.hdigit s (s - 1))) <|
-  .seq K.selectL <|
-  .seq (.block (K.hnegY s (s - 1) ++ copyPt K.M.n K.A K.E ++ copy K.M.n K.S.t5 K.E.z)) <|
-  .seq (.loop (K.stepHJI s (s - 1)) .ne) <|
-  .seq (K.roundsHJI s (s - 1)) <|
+  .seq (.block ([.mov32 .rbx (.imm (BitVec.ofNat 32 (K.J - 1)))] ++ K.hdigit 1 0)) <|
+  .seq (K.selectLG s (K.J / s)) <|
+  .seq (.block (K.hnegY 1 0 ++ copyPt K.M.n K.A K.E ++ copy K.M.n K.S.t5 K.E.z)) <|
+  .seq (.loop (K.stepHJI s (K.J / s)) .ne) <|
   .seq (fprogB K.cold K.outOpsZ) (.block K.outFix)
 
 /-! ## A narrower top comb
