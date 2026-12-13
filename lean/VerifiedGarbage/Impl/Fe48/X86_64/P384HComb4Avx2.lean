@@ -265,28 +265,12 @@ def dbl2 : Prog isa := .call "vg_p384_hcomb4_dbl2_avx2" <|
   .seq (.block d0) <| .seq mul4n <| .seq (.block d1) <| .seq mul4n <| .seq (.block d2) <| .seq mul4n <| .seq (.block d3) <|
   .seq mul4n <| .seq (.block d4) <| .seq mul4n (.block d5)
 
-/-- `[2 Y, X - ZZ, 2 Y, 2 X]` by `[2 Y, X + ZZ, 2 Y, 2 X]`, of slot `SB`. -/
-def q0 : List Instr := (List.range 8).flatMap fun i =>
-  [ld 9 (sl SB i), pm 10 9 238, pm 11 9 0, add 12 10 10, sub 13 10 11, add 14 10 11, mv i 12, bd i i 13 12, mv 8 12, bd 8 8 14 12,
-    st (sl YS i) 8]
+/-- Chain A's accumulator to slot `ST`, and back. -/
+def saveA : List Instr := (List.range 8).flatMap fun i => [ld 8 (sl SA i), st (sl ST i) 8]
+def restA : List Instr := (List.range 8).flatMap fun i => [ld 8 (sl ST i), st (sl SA i) 8]
 
-/-- After `[V, M / 3, _, _]`: `M` to slot `SE`, and `[X, 2 Y, ZZ, M]` by `[V, V, V, M]`. -/
-def q1 : List Instr := (List.range 8).flatMap fun i =>
-  [add 9 i i, add 9 9 i, pm 9 9 85, st (sl SE i) 9, ld 10 (sl SB i), pm 11 10 15, pm 12 10 170, add 12 12 12, bd 11 11 12 12,
-    bd 11 11 9 192, pm 8 i 0, bd 8 8 9 192, mv i 11, st (sl YS i) 8]
-
-/-- After `[S, W, ZZ', M²]`, to slot `ST`: `X'` and `ZZ'` into slot `SB`, and `[W, W, M, W]` by `[ZZZ, Y, S - X', ZZZ]`. -/
-def q2 : List Instr := (List.range 8).flatMap fun i =>
-  [st (sl ST i) i, pm 9 i 0, pm 10 i 255, sub 10 10 9, sub 10 10 9, sub 11 9 10, ld 12 (sl SB i), pm 13 i 170, bd 12 12 13 3,
-    bd 12 12 10 192, st (sl SB i) 12, pm 13 i 85, ld 14 (sl SE i), bd 13 13 14 48, pm 8 12 89, bd 8 8 11 48, mv i 13, st (sl YS i) 8]
-
-/-- After `[ZZZ', W Y, M (S - X'), _]`: `ZZZ'` and `Y'` into slot `SB`. -/
-def q3 : List Instr := (List.range 8).flatMap fun i =>
-  [pm 9 i 170, sub 9 9 i, pm 9 9 85, ld 10 (sl SB i), pm 11 i 0, bd 10 10 11 12, bd 10 10 9 48, st (sl SB i) 10]
-
-/-- The second accumulator doubled. -/
-def dbl3 : Prog isa :=
-  .seq (.block q0) <| .seq mul4n <| .seq (.block q1) <| .seq mul4n <| .seq (.block q2) <| .seq mul4n (.block q3)
+/-- The second accumulator doubled: both doubled, and the first put back. -/
+def dbl3 : Prog isa := .seq (.block saveA) <| .seq dbl2 (.block restA)
 
 /-! ## The comb -/
 

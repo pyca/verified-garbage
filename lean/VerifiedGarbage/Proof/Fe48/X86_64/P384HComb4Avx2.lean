@@ -45,9 +45,10 @@ open VG VG.X86_64
 open VG.Proof.P256.X86_64.Ifma
 open VG.Impl.Fe48.X86_64 VG.Impl.Fe48.X86_64.P384
 open VG.Proof.Fe48.X86_64 VG.Proof.Fe48.X86_64.P384 VG.Proof.Fe48.X86_64.P384.Avx2N
-open VG.Impl.Fe48.X86_64.P384.Avx2.HComb4 (g0 g1 g2 g3 g4 g5 d0 d1 d2 d3 d4 d5 q0 q1 q2 q3 acc)
+open VG.Impl.Fe48.X86_64.P384.Avx2.HComb4 (g0 g1 g2 g3 g4 g5 d0 d1 d2 d3 d4 d5 acc)
 open VG.Spec.P384 (p)
 open VG.Proof.Weierstrass.OddComb (J3)
+open VG.Proof.Fe48.X86_64.Comb (t1)
 
 attribute [local irreducible] VG.Spec.P384.p
 
@@ -140,25 +141,60 @@ theorem dblX (A B : J3 p) : ∀ i < 8, seqX (dV A B) dblB i = accV A.dbl B.dbl i
       Fin.one_mul]
   all_goals grind -lia
 
-/-- A doubling of the second accumulator. -/
-def q0O : List Out := [⟨0, 0, [⟨6, 2, false⟩]⟩, ⟨0, 1, [⟨4, 1, true⟩, ⟨7, 1, false⟩]⟩, ⟨0, 2, [⟨6, 2, false⟩]⟩, ⟨0, 3, [⟨7, 2, false⟩]⟩, ⟨63, 0, [⟨6, 2, false⟩]⟩, ⟨63, 1, [⟨4, 1, false⟩, ⟨7, 1, false⟩]⟩, ⟨63, 2, [⟨6, 2, false⟩]⟩, ⟨63, 3, [⟨7, 2, false⟩]⟩, ⟨110, 0, [⟨0, 1, false⟩]⟩, ⟨110, 1, [⟨1, 1, false⟩]⟩, ⟨110, 2, [⟨2, 1, false⟩]⟩, ⟨110, 3, [⟨3, 1, false⟩]⟩, ⟨118, 0, [⟨4, 1, false⟩]⟩, ⟨118, 1, [⟨5, 1, false⟩]⟩, ⟨118, 2, [⟨6, 1, false⟩]⟩, ⟨118, 3, [⟨7, 1, false⟩]⟩]
-def q1O : List Out := [⟨0, 0, [⟨11, 1, false⟩]⟩, ⟨0, 1, [⟨10, 2, false⟩]⟩, ⟨0, 2, [⟨8, 1, false⟩]⟩, ⟨0, 3, [⟨1, 3, false⟩]⟩, ⟨63, 0, [⟨0, 1, false⟩]⟩, ⟨63, 1, [⟨0, 1, false⟩]⟩, ⟨63, 2, [⟨0, 1, false⟩]⟩, ⟨63, 3, [⟨1, 3, false⟩]⟩, ⟨102, 2, [⟨1, 3, false⟩]⟩, ⟨110, 0, [⟨4, 1, false⟩]⟩, ⟨110, 1, [⟨5, 1, false⟩]⟩, ⟨110, 2, [⟨6, 1, false⟩]⟩, ⟨110, 3, [⟨7, 1, false⟩]⟩, ⟨118, 1, [⟨9, 1, false⟩]⟩, ⟨118, 2, [⟨10, 1, false⟩]⟩]
-def q2O : List Out := [⟨0, 0, [⟨1, 1, false⟩]⟩, ⟨0, 1, [⟨1, 1, false⟩]⟩, ⟨0, 2, [⟨4, 1, false⟩]⟩, ⟨0, 3, [⟨1, 1, false⟩]⟩, ⟨63, 0, [⟨9, 1, false⟩]⟩, ⟨63, 1, [⟨10, 1, false⟩]⟩, ⟨63, 2, [⟨0, 3, false⟩, ⟨3, 1, true⟩]⟩, ⟨63, 3, [⟨9, 1, false⟩]⟩, ⟨110, 0, [⟨5, 1, false⟩]⟩, ⟨110, 1, [⟨6, 1, false⟩]⟩, ⟨110, 2, [⟨7, 1, false⟩]⟩, ⟨110, 3, [⟨8, 1, false⟩]⟩, ⟨118, 0, [⟨2, 1, false⟩]⟩, ⟨118, 3, [⟨0, 2, true⟩, ⟨3, 1, false⟩]⟩]
-def q3O : List Out := [⟨110, 0, [⟨4, 1, false⟩]⟩, ⟨110, 1, [⟨5, 1, false⟩]⟩, ⟨110, 2, [⟨6, 1, false⟩]⟩, ⟨110, 3, [⟨7, 1, false⟩]⟩, ⟨118, 0, [⟨8, 1, false⟩]⟩, ⟨118, 1, [⟨0, 1, false⟩]⟩, ⟨118, 2, [⟨1, 1, true⟩, ⟨2, 1, false⟩]⟩, ⟨118, 3, [⟨9, 1, false⟩]⟩]
+/-- Chain A's accumulator, copied to slot `ST`. -/
+def aK : List EntN := [⟨126, 0, 1, 0⟩, ⟨126, 1, 1, 0⟩, ⟨126, 2, 1, 1⟩, ⟨126, 3, 1, 3⟩]
 
-def dbl3B : List Blk := [.lin q0O q0, .mul, .lin q1O q1, .mul, .lin q2O q2, .mul, .lin q3O q3]
+/-- The copy: the accumulators and `1` kept, and chain A's accumulator to slot `ST`. -/
+def saveO : List Out := [⟨110, 0, t1 0⟩, ⟨110, 1, t1 1⟩, ⟨110, 2, t1 2⟩, ⟨110, 3, t1 3⟩, ⟨118, 0, t1 4⟩, ⟨118, 1, t1 5⟩, ⟨118, 2, t1 6⟩,
+  ⟨118, 3, t1 7⟩, ⟨192, 0, t1 8⟩, ⟨126, 0, t1 0⟩, ⟨126, 1, t1 1⟩, ⟨126, 2, t1 2⟩, ⟨126, 3, t1 3⟩]
+def saveB : List Blk := [.lin saveO Impl.Fe48.X86_64.P384.Avx2.HComb4.saveA]
 
-theorem dbl3_run : RunA parG 8 63 7 40 Avx2.zones accK dbl3B accK := by decide +kernel
+theorem save_run : RunA parG 8 63 7 40 Avx2.zones dK saveB (dK ++ aK) := by decide +kernel
 
-theorem dbl3X (A B : J3 p) : ∀ i < 8, seqX (accV A B) dbl3B i = accV A B.dbl i := by
+/-- `O`, and the copy of chain A's accumulator, at `j`, kept. -/
+def carryO (O : List Out) (j : Nat) : List Out := O ++ [⟨126, 0, t1 j⟩, ⟨126, 1, t1 (j + 1)⟩, ⟨126, 2, t1 (j + 2)⟩, ⟨126, 3, t1 (j + 3)⟩]
+
+/-- The joint doubling, with the copy kept. -/
+def dblC : List Blk := [.lin (carryO d0O 9) d0, .mul, .lin (carryO d1O 12) d1, .mul, .lin (carryO d2O 12) d2, .mul, .lin (carryO d3O 12) d3, .mul,
+  .lin (carryO d4O 14) d4, .mul, .lin (carryO d5O 10) d5]
+
+theorem dblC_run : RunA parG 8 63 7 40 Avx2.zones (dK ++ aK) dblC (accK ++ aK) := by decide +kernel
+
+/-- Chain A's accumulator back from the copy, and chain B's kept. -/
+def restO : List Out := [⟨110, 0, t1 8⟩, ⟨110, 1, t1 9⟩, ⟨110, 2, t1 10⟩, ⟨110, 3, t1 11⟩, ⟨118, 0, t1 4⟩, ⟨118, 1, t1 5⟩, ⟨118, 2, t1 6⟩,
+  ⟨118, 3, t1 7⟩]
+def restB : List Blk := [.lin restO Impl.Fe48.X86_64.P384.Avx2.HComb4.restA]
+
+theorem rest_run : RunA parG 8 63 7 40 Avx2.zones (accK ++ aK) restB accK := by decide +kernel
+
+/-- The values after the copy. -/
+def sV (A B : J3 p) (i : Nat) : Fin p := if i < 9 then dV A B i else accV A B (i - 9)
+/-- The values after the joint doubling. -/
+def cV (A B : J3 p) (i : Nat) : Fin p := if i < 8 then accV A.dbl B.dbl i else accV A B (i - 8)
+
+theorem saveX (A B : J3 p) : ∀ i < 13, seqX (dV A B) saveB i = sV A B i := by
+  intro i hi
+  rcases (by omega : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 ∨ i = 7 ∨ i = 8 ∨ i = 9 ∨ i = 10 ∨ i = 11 ∨ i = 12) with
+    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  all_goals simp only [saveB, seqX, Blk.val, outX, saveO, t1, evF, List.getD_cons_zero, List.getD_cons_succ, sV, dV, Bool.cond_false, Nat.reduceLT,
+    ite_true, ite_false, Nat.reduceSub, fin1, Fin.zero_add, Fin.one_mul]
+
+theorem dblCX (A B : J3 p) : ∀ i < 12, seqX (sV A B) dblC i = cV A B i := by
   intro i hi
   obtain ⟨X, Y, Z⟩ := A
   obtain ⟨X1, Y1, Z1⟩ := B
-  rcases (by omega : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 ∨ i = 7) with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  all_goals simp only [dbl3B, seqX, Blk.val, outX, q0O, q1O, q2O, q3O, evF, ml4, List.getD_cons_zero, List.getD_cons_succ, accV,
-      J3.dbl, VG.Proof.Weierstrass.dblJF, Bool.cond_true, Bool.cond_false, Nat.reduceLT, ite_true, ite_false, Nat.reduceSub, Nat.reduceAdd, fin1,
-      fin2, fin3, Fin.zero_add, Fin.one_mul]
+  rcases (by omega : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 ∨ i = 7 ∨ i = 8 ∨ i = 9 ∨ i = 10 ∨ i = 11) with
+    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  all_goals simp only [dblC, carryO, t1, List.cons_append, List.nil_append, seqX, Blk.val, outX, d0O, d1O, d2O, d3O, d4O, d5O, evF, ml4,
+      List.getD_cons_zero, List.getD_cons_succ, sV, cV, dV, accV, J3.dbl, VG.Proof.Weierstrass.dblJF, Bool.cond_true, Bool.cond_false, Nat.reduceLT,
+      ite_true, ite_false, Nat.reduceSub, Nat.reduceAdd, fin1, fin2, fin3, Fin.zero_add, Fin.one_mul]
   all_goals grind -lia
+
+theorem restX (A B : J3 p) : ∀ i < 8, seqX (cV A B) restB i = accV A B.dbl i := by
+  intro i hi
+  rcases (by omega : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 ∨ i = 7) with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  all_goals simp only [restB, seqX, Blk.val, outX, restO, t1, evF, List.getD_cons_zero, List.getD_cons_succ, cV, accV, J3.dbl, Bool.cond_false,
+    Nat.reduceLT, ite_true, ite_false, Nat.reduceSub, fin1, Fin.zero_add, Fin.one_mul]
 
 /-! ## The first entries -/
 
@@ -819,7 +855,8 @@ theorem holdsA_dK {s : State} (hc : CRN base s) {A B : J3 p} (h : HoldsA U 0 8 s
     exact one_hold hc
 
 theorem dbl2_eq : Impl.Fe48.X86_64.P384.Avx2.HComb4.dbl2.inlineAll = seqC Avx2N.sqN Avx2N.mlN dblB := rfl
-theorem dbl3_eq : Impl.Fe48.X86_64.P384.Avx2.HComb4.dbl3.inlineAll = seqC Avx2N.sqN Avx2N.mlN dbl3B := rfl
+theorem dbl3_eq : Impl.Fe48.X86_64.P384.Avx2.HComb4.dbl3.inlineAll =
+    .seq (seqC Avx2N.sqN Avx2N.mlN saveB) (.seq (seqC Avx2N.sqN Avx2N.mlN dblC) (seqC Avx2N.sqN Avx2N.mlN restB)) := rfl
 
 /-- Both accumulators doubled. -/
 theorem dbl2_ok {s : State} (hc : CRN base s) {A B : J3 p} (hH : HoldsA U 0 8 s accK (accV A B)) :
@@ -833,8 +870,14 @@ theorem dbl2_ok {s : State} (hc : CRN base s) {A B : J3 p} (hH : HoldsA U 0 8 s 
 theorem dbl3_ok {s : State} (hc : CRN base s) {A B : J3 p} (hH : HoldsA U 0 8 s accK (accV A B)) :
     WP isa Impl.Fe48.X86_64.P384.Avx2.HComb4.dbl3.inlineAll s fun t => CKN base [] s t ∧ CRN base t ∧ HoldsA U 0 8 t accK (accV A B.dbl) := by
   rw [dbl3_eq]
-  refine WP.mono (run_okA prodsG hX40 (by decide) dbl3_run hc.ctx hH (dbl3X A B)) fun t ⟨vt, _, Ht⟩ => ?_
-  have k : CKN base [] s t := .vs hc.cr.scr.rdi vt
+  refine WP.seq (WP.mono (run_okA prodsG hX40 (by decide) save_run hc.ctx (holdsA_dK hc hH) (saveX A B)) fun a ⟨va, _, Ha⟩ => ?_)
+  have ka : CKN base [] s a := .vs hc.cr.scr.rdi va
+  have hca := hc.ck ka (by decide)
+  refine WP.seq (WP.mono (run_okA prodsG hX40 (by decide) dblC_run hca.ctx Ha (dblCX A B)) fun b ⟨vb, _, Hb⟩ => ?_)
+  have kb : CKN base [] a b := .vs hca.cr.scr.rdi vb
+  have hcb := hca.ck kb (by decide)
+  refine WP.mono (run_okA prodsG hX40 (by decide) rest_run hcb.ctx Hb (restX A B)) fun t ⟨vt, _, Ht⟩ => ?_
+  have k : CKN base [] s t := (ka.trans kb).trans (.vs hcb.cr.scr.rdi vt)
   exact ⟨k, hc.ck k (by decide), Ht⟩
 end
 
