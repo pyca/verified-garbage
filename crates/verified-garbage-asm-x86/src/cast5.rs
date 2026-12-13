@@ -818,3 +818,7 @@ pub(crate) mod vg_cast5_modes_decrypt;
 #[rustfmt::skip]
 #[path = "internal/vg_cast5_modes_encrypt.rs"]
 pub(crate) mod vg_cast5_modes_encrypt;
+
+#[rustfmt::skip]
+#[path = "internal/vg_cast5_modes_encrypt_ssse3.rs"]
+pub(crate) mod vg_cast5_modes_encrypt_ssse3;

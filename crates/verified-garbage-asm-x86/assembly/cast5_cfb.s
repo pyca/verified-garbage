@@ -51,344 +51,7 @@ vg_cast5_cfb64_encrypt_ssse3:
 	mov eax, esi
 	add eax, 256
 	mov DWORD PTR [esi+56], eax
-	mov edx, DWORD PTR [esi+56]
-	mov ebx, DWORD PTR [edx]
-	bswap ebx
-	mov ebp, DWORD PTR [edx+4]
-	bswap ebp
-	mov edx, DWORD PTR [esi+48]
-	mov DWORD PTR [esi+64], edx
-	mov ecx, DWORD PTR [esi+52]
-	shr ecx, 2
-	add ecx, 1
-	mov DWORD PTR [esi+68], ecx
-	mov ecx, DWORD PTR [esi+52]
-	cmp ecx, 16
-22:
-	mov edx, DWORD PTR [esi+64]
-	mov eax, DWORD PTR [edx]
-	add eax, ebp
-	mov ecx, DWORD PTR [edx+64]
-	mov edx, ecx
-	and edx, 1
-	sub edx, 1
-	mov edi, eax
-	ror edi, 31
-	xor eax, edi
-	and eax, edx
-	xor eax, edi
-	shr ecx, 1
-	mov edx, ecx
-	and edx, 1
-	sub edx, 1
-	mov edi, eax
-	ror edi, 30
-	xor eax, edi
-	and eax, edx
-	xor eax, edi
-	shr ecx, 1
-	mov edx, ecx
-	and edx, 1
-	sub edx, 1
-	mov edi, eax
-	ror edi, 28
-	xor eax, edi
-	and eax, edx
-	xor eax, edi
-	shr ecx, 1
-	mov edx, ecx
-	and edx, 1
-	sub edx, 1
-	mov edi, eax
-	ror edi, 24
-	xor eax, edi
-	and eax, edx
-	xor eax, edi
-	shr ecx, 1
-	mov edx, ecx
-	and edx, 1
-	sub edx, 1
-	mov edi, eax
-	ror edi, 16
-	xor eax, edi
-	and eax, edx
-	xor eax, edi
-	mov ecx, eax
-	and ecx, 255
-	mov edx, eax
-	shr edx, 8
-	and edx, 255
-	mov edi, eax
-	shr edi, 16
-	and edi, 255
-	shr eax, 24
-	movd xmm0, ecx
-	movd xmm4, edx
-	punpckldq xmm0, xmm4
-	movd xmm4, edi
-	movd xmm5, eax
-	punpckldq xmm4, xmm5
-	punpcklqdq xmm0, xmm4
-	call {vg_cast5_lookup_ssse3}
-	movdqu XMMWORD PTR [esi], xmm1
-	mov eax, DWORD PTR [esi+12]
-	xor eax, DWORD PTR [esi+8]
-	sub eax, DWORD PTR [esi+4]
-	add eax, DWORD PTR [esi]
-	xor eax, ebx
-	mov ebx, ebp
-	mov ebp, eax
-	mov edx, DWORD PTR [esi+64]
-	add edx, 4
-	mov DWORD PTR [esi+64], edx
-	mov edx, DWORD PTR [esi+64]
-	mov eax, DWORD PTR [edx]
-	xor eax, ebp
-	mov ecx, DWORD PTR [edx+64]
-	mov edx, ecx
-	and edx, 1
-	sub edx, 1
-	mov edi, eax
-	ror edi, 31
-	xor eax, edi
-	and eax, edx
-	xor eax, edi
-	shr ecx, 1
-	mov edx, ecx
-	and edx, 1
-	sub edx, 1
-	mov edi, eax
-	ror edi, 30
-	xor eax, edi
-	and eax, edx
-	xor eax, edi
-	shr ecx, 1
-	mov edx, ecx
-	and edx, 1
-	sub edx, 1
-	mov edi, eax
-	ror edi, 28
-	xor eax, edi
-	and eax, edx
-	xor eax, edi
-	shr ecx, 1
-	mov edx, ecx
-	and edx, 1
-	sub edx, 1
-	mov edi, eax
-	ror edi, 24
-	xor eax, edi
-	and eax, edx
-	xor eax, edi
-	shr ecx, 1
-	mov edx, ecx
-	and edx, 1
-	sub edx, 1
-	mov edi, eax
-	ror edi, 16
-	xor eax, edi
-	and eax, edx
-	xor eax, edi
-	mov ecx, eax
-	and ecx, 255
-	mov edx, eax
-	shr edx, 8
-	and edx, 255
-	mov edi, eax
-	shr edi, 16
-	and edi, 255
-	shr eax, 24
-	movd xmm0, ecx
-	movd xmm4, edx
-	punpckldq xmm0, xmm4
-	movd xmm4, edi
-	movd xmm5, eax
-	punpckldq xmm4, xmm5
-	punpcklqdq xmm0, xmm4
-	call {vg_cast5_lookup_ssse3}
-	movdqu XMMWORD PTR [esi], xmm1
-	mov eax, DWORD PTR [esi+12]
-	sub eax, DWORD PTR [esi+8]
-	add eax, DWORD PTR [esi+4]
-	xor eax, DWORD PTR [esi]
-	xor eax, ebx
-	mov ebx, ebp
-	mov ebp, eax
-	mov edx, DWORD PTR [esi+64]
-	add edx, 4
-	mov DWORD PTR [esi+64], edx
-	mov edx, DWORD PTR [esi+64]
-	mov eax, DWORD PTR [edx]
-	sub eax, ebp
-	mov ecx, DWORD PTR [edx+64]
-	mov edx, ecx
-	and edx, 1
-	sub edx, 1
-	mov edi, eax
-	ror edi, 31
-	xor eax, edi
-	and eax, edx
-	xor eax, edi
-	shr ecx, 1
-	mov edx, ecx
-	and edx, 1
-	sub edx, 1
-	mov edi, eax
-	ror edi, 30
-	xor eax, edi
-	and eax, edx
-	xor eax, edi
-	shr ecx, 1
-	mov edx, ecx
-	and edx, 1
-	sub edx, 1
-	mov edi, eax
-	ror edi, 28
-	xor eax, edi
-	and eax, edx
-	xor eax, edi
-	shr ecx, 1
-	mov edx, ecx
-	and edx, 1
-	sub edx, 1
-	mov edi, eax
-	ror edi, 24
-	xor eax, edi
-	and eax, edx
-	xor eax, edi
-	shr ecx, 1
-	mov edx, ecx
-	and edx, 1
-	sub edx, 1
-	mov edi, eax
-	ror edi, 16
-	xor eax, edi
-	and eax, edx
-	xor eax, edi
-	mov ecx, eax
-	and ecx, 255
-	mov edx, eax
-	shr edx, 8
-	and edx, 255
-	mov edi, eax
-	shr edi, 16
-	and edi, 255
-	shr eax, 24
-	movd xmm0, ecx
-	movd xmm4, edx
-	punpckldq xmm0, xmm4
-	movd xmm4, edi
-	movd xmm5, eax
-	punpckldq xmm4, xmm5
-	punpcklqdq xmm0, xmm4
-	call {vg_cast5_lookup_ssse3}
-	movdqu XMMWORD PTR [esi], xmm1
-	mov eax, DWORD PTR [esi+12]
-	add eax, DWORD PTR [esi+8]
-	xor eax, DWORD PTR [esi+4]
-	sub eax, DWORD PTR [esi]
-	xor eax, ebx
-	mov ebx, ebp
-	mov ebp, eax
-	mov edx, DWORD PTR [esi+64]
-	add edx, 4
-	mov DWORD PTR [esi+64], edx
-	mov edx, DWORD PTR [esi+68]
-	sub edx, 1
-	mov DWORD PTR [esi+68], edx
-	jne 22b
-	mov ecx, DWORD PTR [esi+52]
-	cmp ecx, 16
-	je 23f
-	jmp 24f
-23:
-	mov edx, DWORD PTR [esi+64]
-	mov eax, DWORD PTR [edx]
-	add eax, ebp
-	mov ecx, DWORD PTR [edx+64]
-	mov edx, ecx
-	and edx, 1
-	sub edx, 1
-	mov edi, eax
-	ror edi, 31
-	xor eax, edi
-	and eax, edx
-	xor eax, edi
-	shr ecx, 1
-	mov edx, ecx
-	and edx, 1
-	sub edx, 1
-	mov edi, eax
-	ror edi, 30
-	xor eax, edi
-	and eax, edx
-	xor eax, edi
-	shr ecx, 1
-	mov edx, ecx
-	and edx, 1
-	sub edx, 1
-	mov edi, eax
-	ror edi, 28
-	xor eax, edi
-	and eax, edx
-	xor eax, edi
-	shr ecx, 1
-	mov edx, ecx
-	and edx, 1
-	sub edx, 1
-	mov edi, eax
-	ror edi, 24
-	xor eax, edi
-	and eax, edx
-	xor eax, edi
-	shr ecx, 1
-	mov edx, ecx
-	and edx, 1
-	sub edx, 1
-	mov edi, eax
-	ror edi, 16
-	xor eax, edi
-	and eax, edx
-	xor eax, edi
-	mov ecx, eax
-	and ecx, 255
-	mov edx, eax
-	shr edx, 8
-	and edx, 255
-	mov edi, eax
-	shr edi, 16
-	and edi, 255
-	shr eax, 24
-	movd xmm0, ecx
-	movd xmm4, edx
-	punpckldq xmm0, xmm4
-	movd xmm4, edi
-	movd xmm5, eax
-	punpckldq xmm4, xmm5
-	punpcklqdq xmm0, xmm4
-	call {vg_cast5_lookup_ssse3}
-	movdqu XMMWORD PTR [esi], xmm1
-	mov eax, DWORD PTR [esi+12]
-	xor eax, DWORD PTR [esi+8]
-	sub eax, DWORD PTR [esi+4]
-	add eax, DWORD PTR [esi]
-	xor eax, ebx
-	mov ebx, ebp
-	mov ebp, eax
-	mov edx, DWORD PTR [esi+64]
-	add edx, 4
-	mov DWORD PTR [esi+64], edx
-24:
-	mov edx, DWORD PTR [esi+56]
-	mov eax, DWORD PTR [esi+608]
-	mov ecx, DWORD PTR [esi+612]
-	bswap ebp
-	mov DWORD PTR [edx], ebp
-	bswap ebx
-	mov DWORD PTR [edx+4], ebx
-	mov DWORD PTR [esi+608], eax
-	mov DWORD PTR [esi+612], ecx
-	mov edi, esi
+	call {vg_cast5_modes_encrypt_ssse3}
 	mov esi, DWORD PTR [edi+608]
 	mov ebp, DWORD PTR [edi+612]
 	mov eax, DWORD PTR [esi]
@@ -460,7 +123,7 @@ vg_cast5_cfb64_encrypt_ssse3:
 	mov DWORD PTR [esp+652], ecx
 	mov DWORD PTR [esp+656], ecx
 	lea esp, [esp+664]
-	lea esp, [esp-672]
+	lea esp, [esp-676]
 	mov ecx, 0
 	mov DWORD PTR [esp+4], ecx
 	mov DWORD PTR [esp+8], ecx
@@ -470,8 +133,9 @@ vg_cast5_cfb64_encrypt_ssse3:
 	mov DWORD PTR [esp+24], ecx
 	mov DWORD PTR [esp+28], ecx
 	mov DWORD PTR [esp+32], ecx
-	mov DWORD PTR [esp+668], ecx
-	lea esp, [esp+672]
+	mov DWORD PTR [esp+36], ecx
+	mov DWORD PTR [esp+672], ecx
+	lea esp, [esp+676]
 	mov eax, 0
 	mov edx, 0
 	xor ecx, ecx
@@ -1456,348 +1120,11 @@ vg_cast5_cfb64_encrypt_final_ssse3:
 	mov eax, esi
 	add eax, 256
 	mov DWORD PTR [esi+56], eax
-	mov edx, DWORD PTR [esi+56]
-	mov ebx, DWORD PTR [edx]
-	bswap ebx
-	mov ebp, DWORD PTR [edx+4]
-	bswap ebp
-	mov edx, DWORD PTR [esi+48]
-	mov DWORD PTR [esi+64], edx
-	mov ecx, DWORD PTR [esi+52]
-	shr ecx, 2
-	add ecx, 1
-	mov DWORD PTR [esi+68], ecx
-	mov ecx, DWORD PTR [esi+52]
-	cmp ecx, 16
-22:
-	mov edx, DWORD PTR [esi+64]
-	mov eax, DWORD PTR [edx]
-	add eax, ebp
-	mov ecx, DWORD PTR [edx+64]
-	mov edx, ecx
-	and edx, 1
-	sub edx, 1
-	mov edi, eax
-	ror edi, 31
-	xor eax, edi
-	and eax, edx
-	xor eax, edi
-	shr ecx, 1
-	mov edx, ecx
-	and edx, 1
-	sub edx, 1
-	mov edi, eax
-	ror edi, 30
-	xor eax, edi
-	and eax, edx
-	xor eax, edi
-	shr ecx, 1
-	mov edx, ecx
-	and edx, 1
-	sub edx, 1
-	mov edi, eax
-	ror edi, 28
-	xor eax, edi
-	and eax, edx
-	xor eax, edi
-	shr ecx, 1
-	mov edx, ecx
-	and edx, 1
-	sub edx, 1
-	mov edi, eax
-	ror edi, 24
-	xor eax, edi
-	and eax, edx
-	xor eax, edi
-	shr ecx, 1
-	mov edx, ecx
-	and edx, 1
-	sub edx, 1
-	mov edi, eax
-	ror edi, 16
-	xor eax, edi
-	and eax, edx
-	xor eax, edi
-	mov ecx, eax
-	and ecx, 255
-	mov edx, eax
-	shr edx, 8
-	and edx, 255
-	mov edi, eax
-	shr edi, 16
-	and edi, 255
-	shr eax, 24
-	movd xmm0, ecx
-	movd xmm4, edx
-	punpckldq xmm0, xmm4
-	movd xmm4, edi
-	movd xmm5, eax
-	punpckldq xmm4, xmm5
-	punpcklqdq xmm0, xmm4
-	call {vg_cast5_lookup_ssse3}
-	movdqu XMMWORD PTR [esi], xmm1
-	mov eax, DWORD PTR [esi+12]
-	xor eax, DWORD PTR [esi+8]
-	sub eax, DWORD PTR [esi+4]
-	add eax, DWORD PTR [esi]
-	xor eax, ebx
-	mov ebx, ebp
-	mov ebp, eax
-	mov edx, DWORD PTR [esi+64]
-	add edx, 4
-	mov DWORD PTR [esi+64], edx
-	mov edx, DWORD PTR [esi+64]
-	mov eax, DWORD PTR [edx]
-	xor eax, ebp
-	mov ecx, DWORD PTR [edx+64]
-	mov edx, ecx
-	and edx, 1
-	sub edx, 1
-	mov edi, eax
-	ror edi, 31
-	xor eax, edi
-	and eax, edx
-	xor eax, edi
-	shr ecx, 1
-	mov edx, ecx
-	and edx, 1
-	sub edx, 1
-	mov edi, eax
-	ror edi, 30
-	xor eax, edi
-	and eax, edx
-	xor eax, edi
-	shr ecx, 1
-	mov edx, ecx
-	and edx, 1
-	sub edx, 1
-	mov edi, eax
-	ror edi, 28
-	xor eax, edi
-	and eax, edx
-	xor eax, edi
-	shr ecx, 1
-	mov edx, ecx
-	and edx, 1
-	sub edx, 1
-	mov edi, eax
-	ror edi, 24
-	xor eax, edi
-	and eax, edx
-	xor eax, edi
-	shr ecx, 1
-	mov edx, ecx
-	and edx, 1
-	sub edx, 1
-	mov edi, eax
-	ror edi, 16
-	xor eax, edi
-	and eax, edx
-	xor eax, edi
-	mov ecx, eax
-	and ecx, 255
-	mov edx, eax
-	shr edx, 8
-	and edx, 255
-	mov edi, eax
-	shr edi, 16
-	and edi, 255
-	shr eax, 24
-	movd xmm0, ecx
-	movd xmm4, edx
-	punpckldq xmm0, xmm4
-	movd xmm4, edi
-	movd xmm5, eax
-	punpckldq xmm4, xmm5
-	punpcklqdq xmm0, xmm4
-	call {vg_cast5_lookup_ssse3}
-	movdqu XMMWORD PTR [esi], xmm1
-	mov eax, DWORD PTR [esi+12]
-	sub eax, DWORD PTR [esi+8]
-	add eax, DWORD PTR [esi+4]
-	xor eax, DWORD PTR [esi]
-	xor eax, ebx
-	mov ebx, ebp
-	mov ebp, eax
-	mov edx, DWORD PTR [esi+64]
-	add edx, 4
-	mov DWORD PTR [esi+64], edx
-	mov edx, DWORD PTR [esi+64]
-	mov eax, DWORD PTR [edx]
-	sub eax, ebp
-	mov ecx, DWORD PTR [edx+64]
-	mov edx, ecx
-	and edx, 1
-	sub edx, 1
-	mov edi, eax
-	ror edi, 31
-	xor eax, edi
-	and eax, edx
-	xor eax, edi
-	shr ecx, 1
-	mov edx, ecx
-	and edx, 1
-	sub edx, 1
-	mov edi, eax
-	ror edi, 30
-	xor eax, edi
-	and eax, edx
-	xor eax, edi
-	shr ecx, 1
-	mov edx, ecx
-	and edx, 1
-	sub edx, 1
-	mov edi, eax
-	ror edi, 28
-	xor eax, edi
-	and eax, edx
-	xor eax, edi
-	shr ecx, 1
-	mov edx, ecx
-	and edx, 1
-	sub edx, 1
-	mov edi, eax
-	ror edi, 24
-	xor eax, edi
-	and eax, edx
-	xor eax, edi
-	shr ecx, 1
-	mov edx, ecx
-	and edx, 1
-	sub edx, 1
-	mov edi, eax
-	ror edi, 16
-	xor eax, edi
-	and eax, edx
-	xor eax, edi
-	mov ecx, eax
-	and ecx, 255
-	mov edx, eax
-	shr edx, 8
-	and edx, 255
-	mov edi, eax
-	shr edi, 16
-	and edi, 255
-	shr eax, 24
-	movd xmm0, ecx
-	movd xmm4, edx
-	punpckldq xmm0, xmm4
-	movd xmm4, edi
-	movd xmm5, eax
-	punpckldq xmm4, xmm5
-	punpcklqdq xmm0, xmm4
-	call {vg_cast5_lookup_ssse3}
-	movdqu XMMWORD PTR [esi], xmm1
-	mov eax, DWORD PTR [esi+12]
-	add eax, DWORD PTR [esi+8]
-	xor eax, DWORD PTR [esi+4]
-	sub eax, DWORD PTR [esi]
-	xor eax, ebx
-	mov ebx, ebp
-	mov ebp, eax
-	mov edx, DWORD PTR [esi+64]
-	add edx, 4
-	mov DWORD PTR [esi+64], edx
-	mov edx, DWORD PTR [esi+68]
-	sub edx, 1
-	mov DWORD PTR [esi+68], edx
-	jne 22b
-	mov ecx, DWORD PTR [esi+52]
-	cmp ecx, 16
-	je 23f
-	jmp 24f
-23:
-	mov edx, DWORD PTR [esi+64]
-	mov eax, DWORD PTR [edx]
-	add eax, ebp
-	mov ecx, DWORD PTR [edx+64]
-	mov edx, ecx
-	and edx, 1
-	sub edx, 1
-	mov edi, eax
-	ror edi, 31
-	xor eax, edi
-	and eax, edx
-	xor eax, edi
-	shr ecx, 1
-	mov edx, ecx
-	and edx, 1
-	sub edx, 1
-	mov edi, eax
-	ror edi, 30
-	xor eax, edi
-	and eax, edx
-	xor eax, edi
-	shr ecx, 1
-	mov edx, ecx
-	and edx, 1
-	sub edx, 1
-	mov edi, eax
-	ror edi, 28
-	xor eax, edi
-	and eax, edx
-	xor eax, edi
-	shr ecx, 1
-	mov edx, ecx
-	and edx, 1
-	sub edx, 1
-	mov edi, eax
-	ror edi, 24
-	xor eax, edi
-	and eax, edx
-	xor eax, edi
-	shr ecx, 1
-	mov edx, ecx
-	and edx, 1
-	sub edx, 1
-	mov edi, eax
-	ror edi, 16
-	xor eax, edi
-	and eax, edx
-	xor eax, edi
-	mov ecx, eax
-	and ecx, 255
-	mov edx, eax
-	shr edx, 8
-	and edx, 255
-	mov edi, eax
-	shr edi, 16
-	and edi, 255
-	shr eax, 24
-	movd xmm0, ecx
-	movd xmm4, edx
-	punpckldq xmm0, xmm4
-	movd xmm4, edi
-	movd xmm5, eax
-	punpckldq xmm4, xmm5
-	punpcklqdq xmm0, xmm4
-	call {vg_cast5_lookup_ssse3}
-	movdqu XMMWORD PTR [esi], xmm1
-	mov eax, DWORD PTR [esi+12]
-	xor eax, DWORD PTR [esi+8]
-	sub eax, DWORD PTR [esi+4]
-	add eax, DWORD PTR [esi]
-	xor eax, ebx
-	mov ebx, ebp
-	mov ebp, eax
-	mov edx, DWORD PTR [esi+64]
-	add edx, 4
-	mov DWORD PTR [esi+64], edx
-24:
-	mov edx, DWORD PTR [esi+56]
-	mov eax, DWORD PTR [esi+608]
-	mov ecx, DWORD PTR [esi+612]
-	bswap ebp
-	mov DWORD PTR [edx], ebp
-	bswap ebx
-	mov DWORD PTR [edx+4], ebx
-	mov DWORD PTR [esi+608], eax
-	mov DWORD PTR [esi+612], ecx
-	mov edi, esi
+	call {vg_cast5_modes_encrypt_ssse3}
 	mov esi, DWORD PTR [edi+608]
 	mov ebp, DWORD PTR [edi+612]
 	cmp ebp, 8
-	jb 25f
+	jb 22f
 	mov eax, DWORD PTR [esi]
 	xor eax, DWORD PTR [edi+256]
 	mov DWORD PTR [esi], eax
@@ -1812,15 +1139,15 @@ vg_cast5_cfb64_encrypt_final_ssse3:
 	sub ebp, 8
 	mov DWORD PTR [edi+608], esi
 	mov DWORD PTR [edi+612], ebp
-	jmp 26f
-25:
+	jmp 23f
+22:
 	mov eax, DWORD PTR [edi+256]
 	mov DWORD PTR [edi+616], eax
 	mov eax, DWORD PTR [edi+260]
 	mov DWORD PTR [edi+620], eax
 	mov ebx, edi
 	add ebx, 256
-27:
+24:
 	movzx eax, BYTE PTR [ebx]
 	movzx ecx, BYTE PTR [esi]
 	xor ecx, eax
@@ -1828,10 +1155,10 @@ vg_cast5_cfb64_encrypt_final_ssse3:
 	add ebx, 1
 	add esi, 1
 	sub ebp, 1
-	jne 27b
+	jne 24b
 	mov DWORD PTR [edi+608], esi
 	mov DWORD PTR [edi+612], ebp
-26:
+23:
 	jne 21b
 20:
 	mov esi, DWORD PTR [esp+12]
@@ -1887,7 +1214,7 @@ vg_cast5_cfb64_encrypt_final_ssse3:
 	mov DWORD PTR [esp+652], ecx
 	mov DWORD PTR [esp+656], ecx
 	lea esp, [esp+664]
-	lea esp, [esp-672]
+	lea esp, [esp-676]
 	mov ecx, 0
 	mov DWORD PTR [esp+4], ecx
 	mov DWORD PTR [esp+8], ecx
@@ -1897,8 +1224,9 @@ vg_cast5_cfb64_encrypt_final_ssse3:
 	mov DWORD PTR [esp+24], ecx
 	mov DWORD PTR [esp+28], ecx
 	mov DWORD PTR [esp+32], ecx
-	mov DWORD PTR [esp+668], ecx
-	lea esp, [esp+672]
+	mov DWORD PTR [esp+36], ecx
+	mov DWORD PTR [esp+672], ecx
+	lea esp, [esp+676]
 	mov eax, 0
 	mov edx, 0
 	xor ecx, ecx
@@ -2104,348 +1432,11 @@ vg_cast5_cfb64_decrypt_final_ssse3:
 	mov eax, esi
 	add eax, 256
 	mov DWORD PTR [esi+56], eax
-	mov edx, DWORD PTR [esi+56]
-	mov ebx, DWORD PTR [edx]
-	bswap ebx
-	mov ebp, DWORD PTR [edx+4]
-	bswap ebp
-	mov edx, DWORD PTR [esi+48]
-	mov DWORD PTR [esi+64], edx
-	mov ecx, DWORD PTR [esi+52]
-	shr ecx, 2
-	add ecx, 1
-	mov DWORD PTR [esi+68], ecx
-	mov ecx, DWORD PTR [esi+52]
-	cmp ecx, 16
-22:
-	mov edx, DWORD PTR [esi+64]
-	mov eax, DWORD PTR [edx]
-	add eax, ebp
-	mov ecx, DWORD PTR [edx+64]
-	mov edx, ecx
-	and edx, 1
-	sub edx, 1
-	mov edi, eax
-	ror edi, 31
-	xor eax, edi
-	and eax, edx
-	xor eax, edi
-	shr ecx, 1
-	mov edx, ecx
-	and edx, 1
-	sub edx, 1
-	mov edi, eax
-	ror edi, 30
-	xor eax, edi
-	and eax, edx
-	xor eax, edi
-	shr ecx, 1
-	mov edx, ecx
-	and edx, 1
-	sub edx, 1
-	mov edi, eax
-	ror edi, 28
-	xor eax, edi
-	and eax, edx
-	xor eax, edi
-	shr ecx, 1
-	mov edx, ecx
-	and edx, 1
-	sub edx, 1
-	mov edi, eax
-	ror edi, 24
-	xor eax, edi
-	and eax, edx
-	xor eax, edi
-	shr ecx, 1
-	mov edx, ecx
-	and edx, 1
-	sub edx, 1
-	mov edi, eax
-	ror edi, 16
-	xor eax, edi
-	and eax, edx
-	xor eax, edi
-	mov ecx, eax
-	and ecx, 255
-	mov edx, eax
-	shr edx, 8
-	and edx, 255
-	mov edi, eax
-	shr edi, 16
-	and edi, 255
-	shr eax, 24
-	movd xmm0, ecx
-	movd xmm4, edx
-	punpckldq xmm0, xmm4
-	movd xmm4, edi
-	movd xmm5, eax
-	punpckldq xmm4, xmm5
-	punpcklqdq xmm0, xmm4
-	call {vg_cast5_lookup_ssse3}
-	movdqu XMMWORD PTR [esi], xmm1
-	mov eax, DWORD PTR [esi+12]
-	xor eax, DWORD PTR [esi+8]
-	sub eax, DWORD PTR [esi+4]
-	add eax, DWORD PTR [esi]
-	xor eax, ebx
-	mov ebx, ebp
-	mov ebp, eax
-	mov edx, DWORD PTR [esi+64]
-	add edx, 4
-	mov DWORD PTR [esi+64], edx
-	mov edx, DWORD PTR [esi+64]
-	mov eax, DWORD PTR [edx]
-	xor eax, ebp
-	mov ecx, DWORD PTR [edx+64]
-	mov edx, ecx
-	and edx, 1
-	sub edx, 1
-	mov edi, eax
-	ror edi, 31
-	xor eax, edi
-	and eax, edx
-	xor eax, edi
-	shr ecx, 1
-	mov edx, ecx
-	and edx, 1
-	sub edx, 1
-	mov edi, eax
-	ror edi, 30
-	xor eax, edi
-	and eax, edx
-	xor eax, edi
-	shr ecx, 1
-	mov edx, ecx
-	and edx, 1
-	sub edx, 1
-	mov edi, eax
-	ror edi, 28
-	xor eax, edi
-	and eax, edx
-	xor eax, edi
-	shr ecx, 1
-	mov edx, ecx
-	and edx, 1
-	sub edx, 1
-	mov edi, eax
-	ror edi, 24
-	xor eax, edi
-	and eax, edx
-	xor eax, edi
-	shr ecx, 1
-	mov edx, ecx
-	and edx, 1
-	sub edx, 1
-	mov edi, eax
-	ror edi, 16
-	xor eax, edi
-	and eax, edx
-	xor eax, edi
-	mov ecx, eax
-	and ecx, 255
-	mov edx, eax
-	shr edx, 8
-	and edx, 255
-	mov edi, eax
-	shr edi, 16
-	and edi, 255
-	shr eax, 24
-	movd xmm0, ecx
-	movd xmm4, edx
-	punpckldq xmm0, xmm4
-	movd xmm4, edi
-	movd xmm5, eax
-	punpckldq xmm4, xmm5
-	punpcklqdq xmm0, xmm4
-	call {vg_cast5_lookup_ssse3}
-	movdqu XMMWORD PTR [esi], xmm1
-	mov eax, DWORD PTR [esi+12]
-	sub eax, DWORD PTR [esi+8]
-	add eax, DWORD PTR [esi+4]
-	xor eax, DWORD PTR [esi]
-	xor eax, ebx
-	mov ebx, ebp
-	mov ebp, eax
-	mov edx, DWORD PTR [esi+64]
-	add edx, 4
-	mov DWORD PTR [esi+64], edx
-	mov edx, DWORD PTR [esi+64]
-	mov eax, DWORD PTR [edx]
-	sub eax, ebp
-	mov ecx, DWORD PTR [edx+64]
-	mov edx, ecx
-	and edx, 1
-	sub edx, 1
-	mov edi, eax
-	ror edi, 31
-	xor eax, edi
-	and eax, edx
-	xor eax, edi
-	shr ecx, 1
-	mov edx, ecx
-	and edx, 1
-	sub edx, 1
-	mov edi, eax
-	ror edi, 30
-	xor eax, edi
-	and eax, edx
-	xor eax, edi
-	shr ecx, 1
-	mov edx, ecx
-	and edx, 1
-	sub edx, 1
-	mov edi, eax
-	ror edi, 28
-	xor eax, edi
-	and eax, edx
-	xor eax, edi
-	shr ecx, 1
-	mov edx, ecx
-	and edx, 1
-	sub edx, 1
-	mov edi, eax
-	ror edi, 24
-	xor eax, edi
-	and eax, edx
-	xor eax, edi
-	shr ecx, 1
-	mov edx, ecx
-	and edx, 1
-	sub edx, 1
-	mov edi, eax
-	ror edi, 16
-	xor eax, edi
-	and eax, edx
-	xor eax, edi
-	mov ecx, eax
-	and ecx, 255
-	mov edx, eax
-	shr edx, 8
-	and edx, 255
-	mov edi, eax
-	shr edi, 16
-	and edi, 255
-	shr eax, 24
-	movd xmm0, ecx
-	movd xmm4, edx
-	punpckldq xmm0, xmm4
-	movd xmm4, edi
-	movd xmm5, eax
-	punpckldq xmm4, xmm5
-	punpcklqdq xmm0, xmm4
-	call {vg_cast5_lookup_ssse3}
-	movdqu XMMWORD PTR [esi], xmm1
-	mov eax, DWORD PTR [esi+12]
-	add eax, DWORD PTR [esi+8]
-	xor eax, DWORD PTR [esi+4]
-	sub eax, DWORD PTR [esi]
-	xor eax, ebx
-	mov ebx, ebp
-	mov ebp, eax
-	mov edx, DWORD PTR [esi+64]
-	add edx, 4
-	mov DWORD PTR [esi+64], edx
-	mov edx, DWORD PTR [esi+68]
-	sub edx, 1
-	mov DWORD PTR [esi+68], edx
-	jne 22b
-	mov ecx, DWORD PTR [esi+52]
-	cmp ecx, 16
-	je 23f
-	jmp 24f
-23:
-	mov edx, DWORD PTR [esi+64]
-	mov eax, DWORD PTR [edx]
-	add eax, ebp
-	mov ecx, DWORD PTR [edx+64]
-	mov edx, ecx
-	and edx, 1
-	sub edx, 1
-	mov edi, eax
-	ror edi, 31
-	xor eax, edi
-	and eax, edx
-	xor eax, edi
-	shr ecx, 1
-	mov edx, ecx
-	and edx, 1
-	sub edx, 1
-	mov edi, eax
-	ror edi, 30
-	xor eax, edi
-	and eax, edx
-	xor eax, edi
-	shr ecx, 1
-	mov edx, ecx
-	and edx, 1
-	sub edx, 1
-	mov edi, eax
-	ror edi, 28
-	xor eax, edi
-	and eax, edx
-	xor eax, edi
-	shr ecx, 1
-	mov edx, ecx
-	and edx, 1
-	sub edx, 1
-	mov edi, eax
-	ror edi, 24
-	xor eax, edi
-	and eax, edx
-	xor eax, edi
-	shr ecx, 1
-	mov edx, ecx
-	and edx, 1
-	sub edx, 1
-	mov edi, eax
-	ror edi, 16
-	xor eax, edi
-	and eax, edx
-	xor eax, edi
-	mov ecx, eax
-	and ecx, 255
-	mov edx, eax
-	shr edx, 8
-	and edx, 255
-	mov edi, eax
-	shr edi, 16
-	and edi, 255
-	shr eax, 24
-	movd xmm0, ecx
-	movd xmm4, edx
-	punpckldq xmm0, xmm4
-	movd xmm4, edi
-	movd xmm5, eax
-	punpckldq xmm4, xmm5
-	punpcklqdq xmm0, xmm4
-	call {vg_cast5_lookup_ssse3}
-	movdqu XMMWORD PTR [esi], xmm1
-	mov eax, DWORD PTR [esi+12]
-	xor eax, DWORD PTR [esi+8]
-	sub eax, DWORD PTR [esi+4]
-	add eax, DWORD PTR [esi]
-	xor eax, ebx
-	mov ebx, ebp
-	mov ebp, eax
-	mov edx, DWORD PTR [esi+64]
-	add edx, 4
-	mov DWORD PTR [esi+64], edx
-24:
-	mov edx, DWORD PTR [esi+56]
-	mov eax, DWORD PTR [esi+608]
-	mov ecx, DWORD PTR [esi+612]
-	bswap ebp
-	mov DWORD PTR [edx], ebp
-	bswap ebx
-	mov DWORD PTR [edx+4], ebx
-	mov DWORD PTR [esi+608], eax
-	mov DWORD PTR [esi+612], ecx
-	mov edi, esi
+	call {vg_cast5_modes_encrypt_ssse3}
 	mov esi, DWORD PTR [edi+608]
 	mov ebp, DWORD PTR [edi+612]
 	cmp ebp, 8
-	jb 25f
+	jb 22f
 	mov eax, DWORD PTR [esi]
 	mov DWORD PTR [edi+616], eax
 	mov eax, DWORD PTR [esi+4]
@@ -2460,15 +1451,15 @@ vg_cast5_cfb64_decrypt_final_ssse3:
 	sub ebp, 8
 	mov DWORD PTR [edi+608], esi
 	mov DWORD PTR [edi+612], ebp
-	jmp 26f
-25:
+	jmp 23f
+22:
 	mov eax, DWORD PTR [edi+256]
 	mov DWORD PTR [edi+616], eax
 	mov eax, DWORD PTR [edi+260]
 	mov DWORD PTR [edi+620], eax
 	mov ebx, edi
 	add ebx, 256
-27:
+24:
 	movzx eax, BYTE PTR [ebx]
 	movzx ecx, BYTE PTR [esi]
 	xor ecx, eax
@@ -2476,10 +1467,10 @@ vg_cast5_cfb64_decrypt_final_ssse3:
 	add ebx, 1
 	add esi, 1
 	sub ebp, 1
-	jne 27b
+	jne 24b
 	mov DWORD PTR [edi+608], esi
 	mov DWORD PTR [edi+612], ebp
-26:
+23:
 	jne 21b
 20:
 	mov esi, DWORD PTR [esp+12]
@@ -2535,7 +1526,7 @@ vg_cast5_cfb64_decrypt_final_ssse3:
 	mov DWORD PTR [esp+652], ecx
 	mov DWORD PTR [esp+656], ecx
 	lea esp, [esp+664]
-	lea esp, [esp-672]
+	lea esp, [esp-676]
 	mov ecx, 0
 	mov DWORD PTR [esp+4], ecx
 	mov DWORD PTR [esp+8], ecx
@@ -2545,8 +1536,9 @@ vg_cast5_cfb64_decrypt_final_ssse3:
 	mov DWORD PTR [esp+24], ecx
 	mov DWORD PTR [esp+28], ecx
 	mov DWORD PTR [esp+32], ecx
-	mov DWORD PTR [esp+668], ecx
-	lea esp, [esp+672]
+	mov DWORD PTR [esp+36], ecx
+	mov DWORD PTR [esp+672], ecx
+	lea esp, [esp+676]
 	mov eax, 0
 	mov edx, 0
 	xor ecx, ecx

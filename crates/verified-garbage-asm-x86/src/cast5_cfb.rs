@@ -21,7 +21,7 @@ pub const VG_CAST5_CFB64_ENCRYPT_SSSE3_FEATURES: verified_garbage_cpu::Features 
 /// * `data` must be valid for reads and writes of `8 * n` bytes.
 /// * `rounds` must be 12 (for a key of up to 10 bytes) or 16 (for a longer one).
 /// * `iv` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv` and `data` may overlap the arguments on the stack, overlap the return address on the stack or the 672 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv` and `data` may overlap the arguments on the stack, overlap the return address on the stack or the 676 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `ssse3` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_cast5_cfb64_encrypt_ssse3(schedule: *const [u8; 128], rounds: usize, iv: *mut [u8; 8], data: *mut [u8; 8], n: usize) {
@@ -29,30 +29,14 @@ pub(crate) unsafe extern "C" fn vg_cast5_cfb64_encrypt_ssse3(schedule: *const [u
         r#".base64 "jaQkaP3//4uEJJwCAACJRCQEi4QkoAIAAIlEJAiLhCSkAgAAiUQkDIuEJKgCAACJRCQQi4QkrAIAAIlEJBSJ4IPAHIlEJBiLRCQYiZhQAgAAibBUAgAAibhYAgAAiahcAgAAiceLdCQMiwaJh2gCAACLRgSJh2wCAACLRCQQiYdgAgAAi0QkFImHZAIAAIXA"
 je 20f
 21:
-.base64 "i7dgAgAAi69kAgAAi4doAgAAiYcAAQAAi4dsAgAAiYcEAQAAif6LRCQEiUYwi0QkCIlGNInwBQABAACJRjiLVjiLGg/Li2oED82LVjCJVkCLTjTB6QKDwQGJTkSLTjSD+RA="
-22:
-.base64 "i1ZAiwIB6ItKQInKg+IBg+oBicfBzx8x+CHQMfjR6YnKg+IBg+oBicfBzx4x+CHQMfjR6YnKg+IBg+oBicfBzxwx+CHQMfjR6YnKg+IBg+oBicfBzxgx+CHQMfjR6YnKg+IBg+oBicfBzxAx+CHQMfiJwYHh/wAAAInCweoIgeL/AAAAicfB7xCB5/8AAADB6BhmD27BZg9u4mYPYsRmD27nZg9u6GYPYuVmD2zE"
-call {vg_cast5_lookup_ssse3}
-.base64 "8w9/DotGDDNGCCtGBAMGMdiJ64nFi1ZAg8IEiVZAi1ZAiwIx6ItKQInKg+IBg+oBicfBzx8x+CHQMfjR6YnKg+IBg+oBicfBzx4x+CHQMfjR6YnKg+IBg+oBicfBzxwx+CHQMfjR6YnKg+IBg+oBicfBzxgx+CHQMfjR6YnKg+IBg+oBicfBzxAx+CHQMfiJwYHh/wAAAInCweoIgeL/AAAAicfB7xCB5/8AAADB6BhmD27BZg9u4mYPYsRmD27nZg9u6GYPYuVmD2zE"
-call {vg_cast5_lookup_ssse3}
-.base64 "8w9/DotGDCtGCANGBDMGMdiJ64nFi1ZAg8IEiVZAi1ZAiwIp6ItKQInKg+IBg+oBicfBzx8x+CHQMfjR6YnKg+IBg+oBicfBzx4x+CHQMfjR6YnKg+IBg+oBicfBzxwx+CHQMfjR6YnKg+IBg+oBicfBzxgx+CHQMfjR6YnKg+IBg+oBicfBzxAx+CHQMfiJwYHh/wAAAInCweoIgeL/AAAAicfB7xCB5/8AAADB6BhmD27BZg9u4mYPYsRmD27nZg9u6GYPYuVmD2zE"
-call {vg_cast5_lookup_ssse3}
-.base64 "8w9/DotGDANGCDNGBCsGMdiJ64nFi1ZAg8IEiVZAi1ZEg+oBiVZE"
-jne 22b
-.base64 "i040g/kQ"
-je 23f
-jmp 24f
-23:
-.base64 "i1ZAiwIB6ItKQInKg+IBg+oBicfBzx8x+CHQMfjR6YnKg+IBg+oBicfBzx4x+CHQMfjR6YnKg+IBg+oBicfBzxwx+CHQMfjR6YnKg+IBg+oBicfBzxgx+CHQMfjR6YnKg+IBg+oBicfBzxAx+CHQMfiJwYHh/wAAAInCweoIgeL/AAAAicfB7xCB5/8AAADB6BhmD27BZg9u4mYPYsRmD27nZg9u6GYPYuVmD2zE"
-call {vg_cast5_lookup_ssse3}
-.base64 "8w9/DotGDDNGCCtGBAMGMdiJ64nFi1ZAg8IEiVZA"
-24:
-.base64 "i1Y4i4ZgAgAAi45kAgAAD82JKg/LiVoEiYZgAgAAiY5kAgAAifeLt2ACAACLr2QCAACLBjOHAAEAAIkGi0YEM4cEAQAAiUYEiwaJh2gCAACLRgSJh2wCAACDxgiD7QGJt2ACAACJr2QCAAA="
+.base64 "i7dgAgAAi69kAgAAi4doAgAAiYcAAQAAi4dsAgAAiYcEAQAAif6LRCQEiUYwi0QkCIlGNInwBQABAACJRjg="
+call {vg_cast5_modes_encrypt_ssse3}
+.base64 "i7dgAgAAi69kAgAAiwYzhwABAACJBotGBDOHBAEAAIlGBIsGiYdoAgAAi0YEiYdsAgAAg8YIg+0BibdgAgAAia9kAgAA"
 jne 21b
 20:
-.base64 "i3QkDIuHaAIAAIkGi4dsAgAAiUYEi59QAgAAi7dUAgAAi69cAgAAi79YAgAAZg/vwLkAAAAA8w9/RCQc8w9/RCQs8w9/RCQ88w9/RCRM8w9/RCRc8w9/RCRs8w9/RCR88w9/hCSMAAAA8w9/hCScAAAA8w9/hCSsAAAA8w9/hCS8AAAA8w9/hCTMAAAA8w9/hCTcAAAA8w9/hCTsAAAA8w9/hCT8AAAA8w9/hCQMAQAA8w9/hCQcAQAA8w9/hCQsAQAA8w9/hCQ8AQAA8w9/hCRMAQAA8w9/hCRcAQAA8w9/hCRsAQAA8w9/hCR8AQAA8w9/hCSMAQAA8w9/hCScAQAA8w9/hCSsAQAA8w9/hCS8AQAA8w9/hCTMAQAA8w9/hCTcAQAA8w9/hCTsAQAA8w9/hCT8AQAA8w9/hCQMAgAA8w9/hCQcAgAA8w9/hCQsAgAA8w9/hCQ8AgAA8w9/hCRMAgAA8w9/hCRcAgAA8w9/hCRsAgAA8w9/hCR8AgAAiYwkjAIAAImMJJACAACNpCSYAgAAjaQkYP3//7kAAAAAiUwkBIlMJAiJTCQMiUwkEIlMJBSJTCQYiUwkHIlMJCCJjCScAgAAjaQkoAIAALgAAAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
+.base64 "i3QkDIuHaAIAAIkGi4dsAgAAiUYEi59QAgAAi7dUAgAAi69cAgAAi79YAgAAZg/vwLkAAAAA8w9/RCQc8w9/RCQs8w9/RCQ88w9/RCRM8w9/RCRc8w9/RCRs8w9/RCR88w9/hCSMAAAA8w9/hCScAAAA8w9/hCSsAAAA8w9/hCS8AAAA8w9/hCTMAAAA8w9/hCTcAAAA8w9/hCTsAAAA8w9/hCT8AAAA8w9/hCQMAQAA8w9/hCQcAQAA8w9/hCQsAQAA8w9/hCQ8AQAA8w9/hCRMAQAA8w9/hCRcAQAA8w9/hCRsAQAA8w9/hCR8AQAA8w9/hCSMAQAA8w9/hCScAQAA8w9/hCSsAQAA8w9/hCS8AQAA8w9/hCTMAQAA8w9/hCTcAQAA8w9/hCTsAQAA8w9/hCT8AQAA8w9/hCQMAgAA8w9/hCQcAgAA8w9/hCQsAgAA8w9/hCQ8AgAA8w9/hCRMAgAA8w9/hCRcAgAA8w9/hCRsAgAA8w9/hCR8AgAAiYwkjAIAAImMJJACAACNpCSYAgAAjaQkXP3//7kAAAAAiUwkBIlMJAiJTCQMiUwkEIlMJBSJTCQYiUwkHIlMJCCJTCQkiYwkoAIAAI2kJKQCAAC4AAAAALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
 .p2align 6"#,
-        vg_cast5_lookup_ssse3 = sym super::cast5::vg_cast5_lookup_ssse3::vg_cast5_lookup_ssse3,
+        vg_cast5_modes_encrypt_ssse3 = sym super::cast5::vg_cast5_modes_encrypt_ssse3::vg_cast5_modes_encrypt_ssse3,
     )
 }
 
@@ -209,7 +193,7 @@ pub const VG_CAST5_CFB64_ENCRYPT_FINAL_SSSE3_FEATURES: verified_garbage_cpu::Fea
 /// * `data` must be valid for reads and writes of `len` bytes.
 /// * `rounds` must be 12 (for a key of up to 10 bytes) or 16 (for a longer one).
 /// * `iv` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv` and `data` may overlap the arguments on the stack, overlap the return address on the stack or the 672 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv` and `data` may overlap the arguments on the stack, overlap the return address on the stack or the 676 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `ssse3` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_cast5_cfb64_encrypt_final_ssse3(schedule: *const [u8; 128], rounds: usize, iv: *mut [u8; 8], data: *mut u8, len: usize) {
@@ -217,40 +201,24 @@ pub(crate) unsafe extern "C" fn vg_cast5_cfb64_encrypt_final_ssse3(schedule: *co
         r#".base64 "jaQkaP3//4uEJJwCAACJRCQEi4QkoAIAAIlEJAiLhCSkAgAAiUQkDIuEJKgCAACJRCQQi4QkrAIAAIlEJBSJ4IPAHIlEJBiLRCQYiZhQAgAAibBUAgAAibhYAgAAiahcAgAAiceLdCQMiwaJh2gCAACLRgSJh2wCAACLRCQQiYdgAgAAi0QkFImHZAIAAIXA"
 je 20f
 21:
-.base64 "i7dgAgAAi69kAgAAi4doAgAAiYcAAQAAi4dsAgAAiYcEAQAAif6LRCQEiUYwi0QkCIlGNInwBQABAACJRjiLVjiLGg/Li2oED82LVjCJVkCLTjTB6QKDwQGJTkSLTjSD+RA="
-22:
-.base64 "i1ZAiwIB6ItKQInKg+IBg+oBicfBzx8x+CHQMfjR6YnKg+IBg+oBicfBzx4x+CHQMfjR6YnKg+IBg+oBicfBzxwx+CHQMfjR6YnKg+IBg+oBicfBzxgx+CHQMfjR6YnKg+IBg+oBicfBzxAx+CHQMfiJwYHh/wAAAInCweoIgeL/AAAAicfB7xCB5/8AAADB6BhmD27BZg9u4mYPYsRmD27nZg9u6GYPYuVmD2zE"
-call {vg_cast5_lookup_ssse3}
-.base64 "8w9/DotGDDNGCCtGBAMGMdiJ64nFi1ZAg8IEiVZAi1ZAiwIx6ItKQInKg+IBg+oBicfBzx8x+CHQMfjR6YnKg+IBg+oBicfBzx4x+CHQMfjR6YnKg+IBg+oBicfBzxwx+CHQMfjR6YnKg+IBg+oBicfBzxgx+CHQMfjR6YnKg+IBg+oBicfBzxAx+CHQMfiJwYHh/wAAAInCweoIgeL/AAAAicfB7xCB5/8AAADB6BhmD27BZg9u4mYPYsRmD27nZg9u6GYPYuVmD2zE"
-call {vg_cast5_lookup_ssse3}
-.base64 "8w9/DotGDCtGCANGBDMGMdiJ64nFi1ZAg8IEiVZAi1ZAiwIp6ItKQInKg+IBg+oBicfBzx8x+CHQMfjR6YnKg+IBg+oBicfBzx4x+CHQMfjR6YnKg+IBg+oBicfBzxwx+CHQMfjR6YnKg+IBg+oBicfBzxgx+CHQMfjR6YnKg+IBg+oBicfBzxAx+CHQMfiJwYHh/wAAAInCweoIgeL/AAAAicfB7xCB5/8AAADB6BhmD27BZg9u4mYPYsRmD27nZg9u6GYPYuVmD2zE"
-call {vg_cast5_lookup_ssse3}
-.base64 "8w9/DotGDANGCDNGBCsGMdiJ64nFi1ZAg8IEiVZAi1ZEg+oBiVZE"
-jne 22b
-.base64 "i040g/kQ"
-je 23f
-jmp 24f
-23:
-.base64 "i1ZAiwIB6ItKQInKg+IBg+oBicfBzx8x+CHQMfjR6YnKg+IBg+oBicfBzx4x+CHQMfjR6YnKg+IBg+oBicfBzxwx+CHQMfjR6YnKg+IBg+oBicfBzxgx+CHQMfjR6YnKg+IBg+oBicfBzxAx+CHQMfiJwYHh/wAAAInCweoIgeL/AAAAicfB7xCB5/8AAADB6BhmD27BZg9u4mYPYsRmD27nZg9u6GYPYuVmD2zE"
-call {vg_cast5_lookup_ssse3}
-.base64 "8w9/DotGDDNGCCtGBAMGMdiJ64nFi1ZAg8IEiVZA"
-24:
-.base64 "i1Y4i4ZgAgAAi45kAgAAD82JKg/LiVoEiYZgAgAAiY5kAgAAifeLt2ACAACLr2QCAACD/Qg="
-jb 25f
+.base64 "i7dgAgAAi69kAgAAi4doAgAAiYcAAQAAi4dsAgAAiYcEAQAAif6LRCQEiUYwi0QkCIlGNInwBQABAACJRjg="
+call {vg_cast5_modes_encrypt_ssse3}
+.base64 "i7dgAgAAi69kAgAAg/0I"
+jb 22f
 .base64 "iwYzhwABAACJBotGBDOHBAEAAIlGBIsGiYdoAgAAi0YEiYdsAgAAg8YIg+0IibdgAgAAia9kAgAA"
-jmp 26f
-25:
+jmp 23f
+22:
 .base64 "i4cAAQAAiYdoAgAAi4cEAQAAiYdsAgAAifuBwwABAAA="
-27:
+24:
 .base64 "D7YDD7YOMcGIDoPDAYPGAYPtAQ=="
-jne 27b
+jne 24b
 .base64 "ibdgAgAAia9kAgAA"
-26:
+23:
 jne 21b
 20:
-.base64 "i3QkDIuHaAIAAIkGi4dsAgAAiUYEi59QAgAAi7dUAgAAi69cAgAAi79YAgAAZg/vwLkAAAAA8w9/RCQc8w9/RCQs8w9/RCQ88w9/RCRM8w9/RCRc8w9/RCRs8w9/RCR88w9/hCSMAAAA8w9/hCScAAAA8w9/hCSsAAAA8w9/hCS8AAAA8w9/hCTMAAAA8w9/hCTcAAAA8w9/hCTsAAAA8w9/hCT8AAAA8w9/hCQMAQAA8w9/hCQcAQAA8w9/hCQsAQAA8w9/hCQ8AQAA8w9/hCRMAQAA8w9/hCRcAQAA8w9/hCRsAQAA8w9/hCR8AQAA8w9/hCSMAQAA8w9/hCScAQAA8w9/hCSsAQAA8w9/hCS8AQAA8w9/hCTMAQAA8w9/hCTcAQAA8w9/hCTsAQAA8w9/hCT8AQAA8w9/hCQMAgAA8w9/hCQcAgAA8w9/hCQsAgAA8w9/hCQ8AgAA8w9/hCRMAgAA8w9/hCRcAgAA8w9/hCRsAgAA8w9/hCR8AgAAiYwkjAIAAImMJJACAACNpCSYAgAAjaQkYP3//7kAAAAAiUwkBIlMJAiJTCQMiUwkEIlMJBSJTCQYiUwkHIlMJCCJjCScAgAAjaQkoAIAALgAAAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
+.base64 "i3QkDIuHaAIAAIkGi4dsAgAAiUYEi59QAgAAi7dUAgAAi69cAgAAi79YAgAAZg/vwLkAAAAA8w9/RCQc8w9/RCQs8w9/RCQ88w9/RCRM8w9/RCRc8w9/RCRs8w9/RCR88w9/hCSMAAAA8w9/hCScAAAA8w9/hCSsAAAA8w9/hCS8AAAA8w9/hCTMAAAA8w9/hCTcAAAA8w9/hCTsAAAA8w9/hCT8AAAA8w9/hCQMAQAA8w9/hCQcAQAA8w9/hCQsAQAA8w9/hCQ8AQAA8w9/hCRMAQAA8w9/hCRcAQAA8w9/hCRsAQAA8w9/hCR8AQAA8w9/hCSMAQAA8w9/hCScAQAA8w9/hCSsAQAA8w9/hCS8AQAA8w9/hCTMAQAA8w9/hCTcAQAA8w9/hCTsAQAA8w9/hCT8AQAA8w9/hCQMAgAA8w9/hCQcAgAA8w9/hCQsAgAA8w9/hCQ8AgAA8w9/hCRMAgAA8w9/hCRcAgAA8w9/hCRsAgAA8w9/hCR8AgAAiYwkjAIAAImMJJACAACNpCSYAgAAjaQkXP3//7kAAAAAiUwkBIlMJAiJTCQMiUwkEIlMJBSJTCQYiUwkHIlMJCCJTCQkiYwkoAIAAI2kJKQCAAC4AAAAALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
 .p2align 6"#,
-        vg_cast5_lookup_ssse3 = sym super::cast5::vg_cast5_lookup_ssse3::vg_cast5_lookup_ssse3,
+        vg_cast5_modes_encrypt_ssse3 = sym super::cast5::vg_cast5_modes_encrypt_ssse3::vg_cast5_modes_encrypt_ssse3,
     )
 }
 
@@ -315,7 +283,7 @@ pub const VG_CAST5_CFB64_DECRYPT_FINAL_SSSE3_FEATURES: verified_garbage_cpu::Fea
 /// * `data` must be valid for reads and writes of `len` bytes.
 /// * `rounds` must be 12 (for a key of up to 10 bytes) or 16 (for a longer one).
 /// * `iv` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv` and `data` may overlap the arguments on the stack, overlap the return address on the stack or the 672 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv` and `data` may overlap the arguments on the stack, overlap the return address on the stack or the 676 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `ssse3` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_cast5_cfb64_decrypt_final_ssse3(schedule: *const [u8; 128], rounds: usize, iv: *mut [u8; 8], data: *mut u8, len: usize) {
@@ -323,40 +291,24 @@ pub(crate) unsafe extern "C" fn vg_cast5_cfb64_decrypt_final_ssse3(schedule: *co
         r#".base64 "jaQkaP3//4uEJJwCAACJRCQEi4QkoAIAAIlEJAiLhCSkAgAAiUQkDIuEJKgCAACJRCQQi4QkrAIAAIlEJBSJ4IPAHIlEJBiLRCQYiZhQAgAAibBUAgAAibhYAgAAiahcAgAAiceLdCQMiwaJh2gCAACLRgSJh2wCAACLRCQQiYdgAgAAi0QkFImHZAIAAIXA"
 je 20f
 21:
-.base64 "i7dgAgAAi69kAgAAi4doAgAAiYcAAQAAi4dsAgAAiYcEAQAAif6LRCQEiUYwi0QkCIlGNInwBQABAACJRjiLVjiLGg/Li2oED82LVjCJVkCLTjTB6QKDwQGJTkSLTjSD+RA="
-22:
-.base64 "i1ZAiwIB6ItKQInKg+IBg+oBicfBzx8x+CHQMfjR6YnKg+IBg+oBicfBzx4x+CHQMfjR6YnKg+IBg+oBicfBzxwx+CHQMfjR6YnKg+IBg+oBicfBzxgx+CHQMfjR6YnKg+IBg+oBicfBzxAx+CHQMfiJwYHh/wAAAInCweoIgeL/AAAAicfB7xCB5/8AAADB6BhmD27BZg9u4mYPYsRmD27nZg9u6GYPYuVmD2zE"
-call {vg_cast5_lookup_ssse3}
-.base64 "8w9/DotGDDNGCCtGBAMGMdiJ64nFi1ZAg8IEiVZAi1ZAiwIx6ItKQInKg+IBg+oBicfBzx8x+CHQMfjR6YnKg+IBg+oBicfBzx4x+CHQMfjR6YnKg+IBg+oBicfBzxwx+CHQMfjR6YnKg+IBg+oBicfBzxgx+CHQMfjR6YnKg+IBg+oBicfBzxAx+CHQMfiJwYHh/wAAAInCweoIgeL/AAAAicfB7xCB5/8AAADB6BhmD27BZg9u4mYPYsRmD27nZg9u6GYPYuVmD2zE"
-call {vg_cast5_lookup_ssse3}
-.base64 "8w9/DotGDCtGCANGBDMGMdiJ64nFi1ZAg8IEiVZAi1ZAiwIp6ItKQInKg+IBg+oBicfBzx8x+CHQMfjR6YnKg+IBg+oBicfBzx4x+CHQMfjR6YnKg+IBg+oBicfBzxwx+CHQMfjR6YnKg+IBg+oBicfBzxgx+CHQMfjR6YnKg+IBg+oBicfBzxAx+CHQMfiJwYHh/wAAAInCweoIgeL/AAAAicfB7xCB5/8AAADB6BhmD27BZg9u4mYPYsRmD27nZg9u6GYPYuVmD2zE"
-call {vg_cast5_lookup_ssse3}
-.base64 "8w9/DotGDANGCDNGBCsGMdiJ64nFi1ZAg8IEiVZAi1ZEg+oBiVZE"
-jne 22b
-.base64 "i040g/kQ"
-je 23f
-jmp 24f
-23:
-.base64 "i1ZAiwIB6ItKQInKg+IBg+oBicfBzx8x+CHQMfjR6YnKg+IBg+oBicfBzx4x+CHQMfjR6YnKg+IBg+oBicfBzxwx+CHQMfjR6YnKg+IBg+oBicfBzxgx+CHQMfjR6YnKg+IBg+oBicfBzxAx+CHQMfiJwYHh/wAAAInCweoIgeL/AAAAicfB7xCB5/8AAADB6BhmD27BZg9u4mYPYsRmD27nZg9u6GYPYuVmD2zE"
-call {vg_cast5_lookup_ssse3}
-.base64 "8w9/DotGDDNGCCtGBAMGMdiJ64nFi1ZAg8IEiVZA"
-24:
-.base64 "i1Y4i4ZgAgAAi45kAgAAD82JKg/LiVoEiYZgAgAAiY5kAgAAifeLt2ACAACLr2QCAACD/Qg="
-jb 25f
+.base64 "i7dgAgAAi69kAgAAi4doAgAAiYcAAQAAi4dsAgAAiYcEAQAAif6LRCQEiUYwi0QkCIlGNInwBQABAACJRjg="
+call {vg_cast5_modes_encrypt_ssse3}
+.base64 "i7dgAgAAi69kAgAAg/0I"
+jb 22f
 .base64 "iwaJh2gCAACLRgSJh2wCAACLBjOHAAEAAIkGi0YEM4cEAQAAiUYEg8YIg+0IibdgAgAAia9kAgAA"
-jmp 26f
-25:
+jmp 23f
+22:
 .base64 "i4cAAQAAiYdoAgAAi4cEAQAAiYdsAgAAifuBwwABAAA="
-27:
+24:
 .base64 "D7YDD7YOMcGIDoPDAYPGAYPtAQ=="
-jne 27b
+jne 24b
 .base64 "ibdgAgAAia9kAgAA"
-26:
+23:
 jne 21b
 20:
-.base64 "i3QkDIuHaAIAAIkGi4dsAgAAiUYEi59QAgAAi7dUAgAAi69cAgAAi79YAgAAZg/vwLkAAAAA8w9/RCQc8w9/RCQs8w9/RCQ88w9/RCRM8w9/RCRc8w9/RCRs8w9/RCR88w9/hCSMAAAA8w9/hCScAAAA8w9/hCSsAAAA8w9/hCS8AAAA8w9/hCTMAAAA8w9/hCTcAAAA8w9/hCTsAAAA8w9/hCT8AAAA8w9/hCQMAQAA8w9/hCQcAQAA8w9/hCQsAQAA8w9/hCQ8AQAA8w9/hCRMAQAA8w9/hCRcAQAA8w9/hCRsAQAA8w9/hCR8AQAA8w9/hCSMAQAA8w9/hCScAQAA8w9/hCSsAQAA8w9/hCS8AQAA8w9/hCTMAQAA8w9/hCTcAQAA8w9/hCTsAQAA8w9/hCT8AQAA8w9/hCQMAgAA8w9/hCQcAgAA8w9/hCQsAgAA8w9/hCQ8AgAA8w9/hCRMAgAA8w9/hCRcAgAA8w9/hCRsAgAA8w9/hCR8AgAAiYwkjAIAAImMJJACAACNpCSYAgAAjaQkYP3//7kAAAAAiUwkBIlMJAiJTCQMiUwkEIlMJBSJTCQYiUwkHIlMJCCJjCScAgAAjaQkoAIAALgAAAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
+.base64 "i3QkDIuHaAIAAIkGi4dsAgAAiUYEi59QAgAAi7dUAgAAi69cAgAAi79YAgAAZg/vwLkAAAAA8w9/RCQc8w9/RCQs8w9/RCQ88w9/RCRM8w9/RCRc8w9/RCRs8w9/RCR88w9/hCSMAAAA8w9/hCScAAAA8w9/hCSsAAAA8w9/hCS8AAAA8w9/hCTMAAAA8w9/hCTcAAAA8w9/hCTsAAAA8w9/hCT8AAAA8w9/hCQMAQAA8w9/hCQcAQAA8w9/hCQsAQAA8w9/hCQ8AQAA8w9/hCRMAQAA8w9/hCRcAQAA8w9/hCRsAQAA8w9/hCR8AQAA8w9/hCSMAQAA8w9/hCScAQAA8w9/hCSsAQAA8w9/hCS8AQAA8w9/hCTMAQAA8w9/hCTcAQAA8w9/hCTsAQAA8w9/hCT8AQAA8w9/hCQMAgAA8w9/hCQcAgAA8w9/hCQsAgAA8w9/hCQ8AgAA8w9/hCRMAgAA8w9/hCRcAgAA8w9/hCRsAgAA8w9/hCR8AgAAiYwkjAIAAImMJJACAACNpCSYAgAAjaQkXP3//7kAAAAAiUwkBIlMJAiJTCQMiUwkEIlMJBSJTCQYiUwkHIlMJCCJTCQkiYwkoAIAAI2kJKQCAAC4AAAAALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
 .p2align 6"#,
-        vg_cast5_lookup_ssse3 = sym super::cast5::vg_cast5_lookup_ssse3::vg_cast5_lookup_ssse3,
+        vg_cast5_modes_encrypt_ssse3 = sym super::cast5::vg_cast5_modes_encrypt_ssse3::vg_cast5_modes_encrypt_ssse3,
     )
 }
 
