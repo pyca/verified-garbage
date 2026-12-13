@@ -316,28 +316,34 @@ structure EkInv (s₀ : State) (b S : Addr) (key : Spec.Sm4.Block) (m : Nat) (s 
   sched : ∀ i < 4 * m, ∀ c < 4, ∀ j < 8,
     (s.mem (S + BitVec.ofNat 64 (4 * i + c))).getLsbD j = (rkOf key i).getLsbD (8 * c + j)
   saved : Saved s₀ b s.mem
-  frame : Frame [⟨b, 8 * slots⟩, ⟨S, 128⟩] s₀.mem s.mem
+  frame : Frame [⟨b, 8 * slots⟩, ⟨S, 128⟩, below (s₀.gpr .rsp) 8] s₀.mem s.mem
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
 
-/-- The scratch buffer and the schedule, writable and apart. -/
+/-- The scratch buffer and the schedule, writable and apart, and apart from
+the eight bytes below `rsp`, where the rounds' calls store their return address. -/
 structure EkPre (s₀ : State) (b S : Addr) : Prop where
   scr : (⟨b, 8 * slots⟩ : Region) ∈ s₀.wr
   sch : (⟨S, 128⟩ : Region) ∈ s₀.wr
   sep : Region.Disjoint ⟨S, 128⟩ ⟨b, 8 * slots⟩
   fit : b.toNat + 8 * slots ≤ 2 ^ 64
   fitS : S.toNat + 128 ≤ 2 ^ 64
+  stkB : Region.Disjoint (below (s₀.gpr .rsp) 8) ⟨b, 8 * slots⟩
+  stkS : Region.Disjoint (below (s₀.gpr .rsp) 8) ⟨S, 128⟩
 
 theorem ekIter_ok {s₀ : State} {b S : Addr} {key : Spec.Sm4.Block} (hp : EkPre s₀ b S) {m : Nat} (hm : m < 8)
     {s : State} (hi : EkInv s₀ b S key m s) :
-    ∃ s', runBlock isa keyBody s = some s' ∧ EkInv s₀ b S key (m + 1) s' ∧
+    WP isa keyBody s fun s' => EkInv s₀ b S key (m + 1) s' ∧
       s'.zf = some (decide (m + 1 = 8)) := by
   have hfit := hp.fit
   have hfitS := hp.fitS
   rw [slots_eq] at hfit
   obtain hc0 : Ctx s s := Ctx.refl hi.masks
+  obtain hst : Stk s := by unfold Stk; rw [hi.rsp, hi.base]; exact hp.stkB
+  have hstB : Region.Disjoint (below (s.gpr .rsp) 8) ⟨s.gpr sb, 8 * slots⟩ := hst
   -- Four rounds.
-  obtain ⟨s₁, e₁, c₁, k₁, X₁⟩ := rounds4_ok .key hi.keys hc0 (by rw [hi.base]; exact hi.kp) hm hi.st
+  refine WP.seq (WP.mono (rounds4_ok .key hi.keys hst hc0 (by rw [hi.base]; exact hi.kp) hm hi.st)
+    fun s₁ ⟨c₁, k₁, X₁⟩ => ?_)
   obtain ⟨s₂, e₂, kp₂, o₂, m₂, rd₂, wr₂⟩ := addKp_ok s₁ 256 (by decide)
   obtain c₂ : Ctx s s₂ := c₁.kp o₂ m₂ rd₂ wr₂
   obtain X₂ : StRel s₂ (fun _ => quads .key Spec.Sm4.ck (m + 1) (keyInit key)) :=
@@ -379,20 +385,25 @@ theorem ekIter_ok {s₀ : State} {b S : Addr} {key : Spec.Sm4.Block} (hp : EkPre
     rw [g₆' _ (by decide) (by decide), c₃.keep _ (by decide) (by decide), hi.rdi]
   obtain hent : ∀ (st : State) e j, entryW st.mem (st.gpr sb) e j = slotW st (tableSlot + 8 * e + j) := fun st e j => by
     simp only [entryW, slotW, wordAddr]; rw [show 8 * (tableSlot + 8 * e + j) = 8 * tableSlot + 64 * e + 8 * j by omega_arith]
-  obtain key₃ := hi.keys.of_ctx c₃
+  obtain key₃ := hi.keys.of_ctx hst c₃
   -- The schedule's bytes outside this iteration's.
-  obtain old₆ : ∀ x, (∀ r ∈ [(⟨b, 8 * tableSlot⟩ : Region), ⟨S + BitVec.ofNat 64 (16 * m), 16⟩], ¬ r.Contains x 1) →
+  obtain old₆ : ∀ x, (∀ r ∈ [(⟨b, 8 * tableSlot⟩ : Region), ⟨S + BitVec.ofNat 64 (16 * m), 16⟩,
+      below (s.gpr .rsp) 8], ¬ r.Contains x 1) →
       s₆.mem x = s.mem x := fun x hx => by
     rw [mem₆, f₄ x (fun r hr => hx r (by simp at hr; simp [hr])),
-      c₃.frame x (fun r hr => by simp at hr; subst hr; rw [hi.base]; exact hx _ (by simp))]
-  refine ⟨s₆, ?_, ⟨base₆, by rw [g₆' _ (by decide) (by decide), c₃.keep _ (by decide) (by decide), hi.rsp], ?_,
+      c₃.frame x (fun r hr => by
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+        rcases hr with rfl | rfl
+        · rw [hi.base]; exact hx _ (by simp)
+        · exact hx _ (by simp))]
+  refine WP.of_runBlock ⟨s₆, ?_, ⟨base₆, by rw [g₆' _ (by decide) (by decide), c₃.keep _ (by decide) (by decide), hi.rsp], ?_,
     rdi₆, kp₆, ⟨by rw [base₆, wr₆, wr₅, wr₄, wr₃]; exact hp.scr, by rw [base₆]; rw [slots_eq]; exact hfit,
       fun e he => (key₃.keys e he).congr fun j hj => by
         rw [hent s₆, hent s₃, keep₆ _ (by rw [tableSlot_eq, slots_eq]; omega_arith)]⟩,
     fun kv hkv => by rw [keep₆ _ (by have := mask_lt hkv; rw [slots_eq]; omega_arith)]; exact c₃.masks kv hkv,
     fun w hw => (X₃ w hw).congr fun j hj => keep₆ _ (by simp only [stateSlot, slots_eq]; omega_arith),
     fun i hi' c hc j hj => ?_, fun i hi' => ?_, ?_, by rw [rd₆, rd₅, rd₄, rd₃], by rw [wr₆, wr₅, wr₄, wr₃]⟩, ?_⟩
-  · rw [keyBody, runBlock_app, runBlock_app, runBlock_app, runBlock_app, e₁, Option.bind_some,
+  · rw [keyTail, runBlock_app, runBlock_app, runBlock_app,
       show ([Instr.alu .add kp (.imm 256)] : List Instr) = [.alu .add kp (.imm (BitVec.ofNat 32 256))] from rfl,
       e₂, Option.bind_some,
       e₃, Option.bind_some, e₄, Option.bind_some,
@@ -411,26 +422,35 @@ theorem ekIter_ok {s₀ : State} {b S : Addr} {key : Spec.Sm4.Block} (hp : EkPre
     · rw [old₆ _ (fun r hr => ?_)]
       · exact hi.sched i (by omega_arith) c hc j hj
       · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-        rcases hr with rfl | rfl
+        rcases hr with rfl | rfl | rfl
         · intro hc'
           exact hp.sep (S + BitVec.ofNat 64 (4 * i + c)) (VG.Offset.contains_base S (by omega_arith) (by omega_arith))
             (Region.sub_prefix (show 8 * tableSlot ≤ 8 * slots by rw [tableSlot_eq, slots_eq]; omega_arith) _ hc')
         · exact VG.Proof.Sm4.not_contains_off S (Or.inl (by omega_arith)) (by omega_arith) (by decide) (by omega_arith)
+        · intro hc'
+          rw [hi.rsp] at hc'
+          exact hp.stkS _ hc' (VG.Offset.contains_base S (by omega_arith) (by omega_arith))
   · have hk : savedSlot + i < slots := by rw [savedSlot_eq, slots_eq]; omega_arith
     obtain h1 : s₆.mem.readW (wordAddr b (savedSlot + i)) 64 = s₃.mem.readW (wordAddr b (savedSlot + i)) 64 := by
       have := keep₆ _ hk; simp only [slotW, base₆, base₃] at this; exact this
     obtain h2 : s₃.mem.readW (wordAddr b (savedSlot + i)) 64 = s.mem.readW (wordAddr b (savedSlot + i)) 64 :=
       c₃.frame.readW (r := ⟨wordAddr b (savedSlot + i), 8⟩) (Region.contains_self _ _) (fun r hr => by
-        simp only [List.mem_singleton] at hr; subst hr
-        rw [hi.base, wordAddr]
-        exact VG.Offset.disjoint_base _ (by rw [tableSlot_eq, savedSlot_eq]; omega_arith) (by rw [savedSlot_eq]; omega_arith))
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+        rcases hr with rfl | rfl
+        · rw [hi.base, wordAddr]
+          exact VG.Offset.disjoint_base _ (by rw [tableSlot_eq, savedSlot_eq]; omega_arith) (by rw [savedSlot_eq]; omega_arith)
+        · rw [← hi.base, wordAddr]
+          exact (hstB.sub_right (VG.Offset.sub_base _ (by rw [savedSlot_eq, slots_eq]; omega_arith))).symm)
         (by decide)
     rw [h1, h2]; exact hi.saved i hi'
   · rw [mem₆]
-    refine hi.frame.trans ((c₃.frame.sub fun r hr => ⟨⟨b, 8 * slots⟩, List.mem_cons_self, ?_⟩).trans
+    refine hi.frame.trans ((c₃.frame.sub fun r hr => ?_).trans
       (f₄.sub fun r hr => ⟨⟨S, 128⟩, List.mem_cons_of_mem _ List.mem_cons_self, ?_⟩))
-    · simp only [List.mem_singleton] at hr; subst hr; rw [hi.base]
-      exact Region.sub_prefix (by rw [tableSlot_eq, slots_eq]; omega_arith)
+    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl
+      · refine ⟨⟨b, 8 * slots⟩, List.mem_cons_self, ?_⟩
+        rw [hi.base]; exact Region.sub_prefix (by rw [tableSlot_eq, slots_eq]; omega_arith)
+      · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self), by rw [hi.rsp]; exact fun _ h => h⟩
     · simp only [List.mem_singleton] at hr; subst hr; exact VG.Offset.sub_base S (by omega_arith)
   · rw [z₆, o₅ _ (by decide), o₅ _ (by decide), o₄ _ (by decide), o₄ _ (by decide), kp₃, kp₂, k₁,
       show s.gpr kp = _ from hi.kp, c₃.keep _ (by decide) (by decide), hi.rdi, addr_add,
@@ -469,8 +489,10 @@ def expandKeyX86_64 : Contract X86_64.isa where
     let sched : Region := ⟨s.gpr .rsi, 128⟩
     let scratch : Region := ⟨s.gpr .rdx, 8 * slots⟩
     let ret : Region := ⟨s.gpr .rsp, 8⟩
+    let stack := below (s.gpr .rsp) 8
     s.rd = [key] ∧ s.wr = [sched, scratch] ∧ key.Disjoint sched ∧ key.Disjoint scratch ∧
       sched.Disjoint scratch ∧ ret.Disjoint sched ∧ ret.Disjoint scratch ∧
+      stack.Disjoint sched ∧ stack.Disjoint scratch ∧
       (s.gpr .rdi).toNat + 16 ≤ 2 ^ 64 ∧ (s.gpr .rsi).toNat + 128 ≤ 2 ^ 64 ∧
       (s.gpr .rdx).toNat + 8 * slots ≤ 2 ^ 64
   post s s' :=
@@ -548,7 +570,7 @@ def ekHead : List Instr :=
 theorem ekHead_ok {s₀ : State} (hp : expandKeyX86_64.pre s₀) :
     ∃ s, runBlock isa ekHead s₀ = some s ∧
       EkInv s₀ (s₀.gpr .rdx) (s₀.gpr .rsi) (Spec.Sm4.blockAt s₀.mem (s₀.gpr .rdi)) 0 s := by
-  obtain ⟨hrd, hwr, dKS, dKB, dSB, dRS, dRB, fitK, fitS, fitB⟩ := hp
+  obtain ⟨hrd, hwr, dKS, dKB, dSB, dRS, dRB, -, tB, fitK, fitS, fitB⟩ := hp
   let b := s₀.gpr .rdx
   let S := s₀.gpr .rsi
   let Kp := s₀.gpr .rdi
@@ -631,6 +653,8 @@ theorem ekHead_ok {s₀ : State} (hp : expandKeyX86_64.pre s₀) :
     obtain ht0 : r ≠ t0 := fun h => h1 (by subst h; decide)
     obtain ht1 : r ≠ t1 := fun h => h1 (by subst h; decide)
     rw [g₆ r ht0 ht1, g₅ r ht0 ht1, g₄ r ht0, g₃ r ht0, g₂, g₁ r h2 h3]
+  obtain rsp₆ : s₆.gpr .rsp = s₀.gpr .rsp := g₆' _ (by decide) (by decide) (by decide)
+  obtain hs₆ : Stk s₆ := by unfold Stk; rw [rsp₆, hb₆]; exact tB
   obtain hK : ∀ h < 2, ∀ t < 8, ∀ j < 8, (s₀.mem.readW (Kp + BitVec.ofNat 64 (8 * h)) 64).getLsbD (8 * t + j) =
       ((Spec.Sm4.blockAt s₀.mem Kp).getD (8 * h + t) 0).getLsbD j := fun h hh t ht j hj => by
     rw [readW64_bit _ _ ht hj, VG.Proof.Sm4.blockAt_getD _ _ (by omega_arith), addr_add]
@@ -655,16 +679,19 @@ theorem ekHead_ok {s₀ : State} (hp : expandKeyX86_64.pre s₀) :
       g₄ _ (by decide), g₃ _ (by decide), g₂, r₁, o₁a _ (by decide)]; exact (BitVec.add_zero _).symm
   · rw [o₉ _ (by decide), r₈, hb₇]
   · rw [AtEntry, r₉, o₈ _ (by decide), hb₇]; simp; rfl
-  · exact (hkey₆.of_ctx c₇) |> fun h => ⟨by rw [wr₉, wr₈, hb₉, ← hb₇]; exact h.scr, by rw [hb₉, ← hb₇]; exact h.fit,
+  · exact (hkey₆.of_ctx hs₆ c₇) |> fun h => ⟨by rw [wr₉, wr₈, hb₉, ← hb₇]; exact h.scr, by rw [hb₉, ← hb₇]; exact h.fit,
       fun e he => by rw [hb₉, ← hb₇, mem₉]; exact h.keys e he⟩
   · exact fun kv hkv => by simp only [slotW, mem₉, hb₉, ← hb₇]; exact c₇.masks kv hkv
   · have hk : savedSlot + i < slots := by rw [savedSlot_eq, slots_eq]; omega_arith
     obtain h7 : slotW s₇ (savedSlot + i) = slotW s₆ (savedSlot + i) := by
       simp only [slotW, hb₇, hb₆]
       refine c₇.frame.readW (Region.contains_self _ _) (fun r hr => ?_) (by decide)
-      simp only [List.mem_singleton] at hr; subst hr
-      rw [hb₆, wordAddr]
-      exact VG.Offset.disjoint_base _ (by rw [tableSlot_eq, savedSlot_eq]; omega_arith) (by rw [savedSlot_eq]; omega_arith)
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl
+      · rw [hb₆, wordAddr]
+        exact VG.Offset.disjoint_base _ (by rw [tableSlot_eq, savedSlot_eq]; omega_arith) (by rw [savedSlot_eq]; omega_arith)
+      · rw [rsp₆, wordAddr]
+        exact (tB.sub_right (VG.Offset.sub_base _ (by rw [savedSlot_eq, slots_eq]; omega_arith))).symm
     obtain h6 : slotW s₆ (savedSlot + i) = slotW s₂ (savedSlot + i) := by
       rw [hk₆ _ hk (notTail _ (Or.inl (by rw [tableSlot_eq, savedSlot_eq]; omega_arith))),
         k₄ _ hk (notCk _ (Or.inr (by rw [tableEnd_eq, savedSlot_eq]; omega_arith))),
@@ -678,22 +705,23 @@ theorem ekHead_ok {s₀ : State} (hp : expandKeyX86_64.pre s₀) :
     simp only [slotW, hb₇, show s₂.gpr sb = b by rw [g₂, hb₁]] at this
     rw [hb₇]; exact this
   · rw [mem₉]
-    refine (f₀₆.trans (c₇.frame.sub fun r hr => ⟨_, List.mem_singleton_self _, ?_⟩)).sub
-      fun r hr => ⟨r, by simp only [List.mem_singleton] at hr; subst hr; exact List.mem_cons_self, fun _ h => h⟩
-    simp only [List.mem_singleton] at hr; subst hr
-    rw [hb₆]; exact Region.sub_prefix (by rw [tableSlot_eq, slots_eq]; omega_arith)
+    refine (f₀₆.mono fun r hr => by
+      simp only [List.mem_singleton] at hr; subst hr; exact List.mem_cons_self).trans (c₇.frame.sub fun r hr => ?_)
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl
+    · exact ⟨_, List.mem_cons_self, by rw [hb₆]; exact Region.sub_prefix (by rw [tableSlot_eq, slots_eq]; omega_arith)⟩
+    · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self), by rw [rsp₆]; exact fun _ h => h⟩
 
 
 /-! ## The loop and the whole function -/
 
 theorem ekLoop_wp {s₀ s : State} {b S : Addr} {key : Spec.Sm4.Block} (hp : EkPre s₀ b S)
     (hi : EkInv s₀ b S key 0 s) :
-    WP isa (.loop (.block keyBody) .ne) s (EkInv s₀ b S key 8) := by
+    WP isa (.loop keyBody .ne) s (EkInv s₀ b S key 8) := by
   refine WP.loop (M := isa) (fun n s => ∃ m, n = 8 - m ∧ m < 8 ∧ EkInv s₀ b S key m s)
     (fun n s hs => ?_) 8 s ⟨0, rfl, by omega_arith, hi⟩
   obtain ⟨m, rfl, hm, hi⟩ := hs
-  obtain ⟨s', e', hi', z'⟩ := ekIter_ok hp hm hi
-  refine WP.of_runBlock ⟨s', e', ?_⟩
+  refine WP.mono (ekIter_ok hp hm hi) fun s' ⟨hi', z'⟩ => ?_
   by_cases h8 : m + 1 = 8
   · exact .inl ⟨by simp [X86_64.eval, z', h8], by rw [h8] at hi'; exact hi'⟩
   · exact .inr ⟨by simp [X86_64.eval, z', h8], 8 - (m + 1), by omega_arith, m + 1, rfl, by omega_arith, hi'⟩
@@ -701,12 +729,12 @@ theorem ekLoop_wp {s₀ s : State} {b S : Addr} {key : Spec.Sm4.Block} (hp : EkP
 theorem expandKey_wp {s₀ : State} (hp : expandKeyX86_64.pre s₀) :
     WP isa expandKey s₀ fun s' => gprPreserved s₀ s' ∧ expandKeyX86_64.post s₀ s' := by
   obtain ⟨s₁, e₁, h₁⟩ := ekHead_ok hp
-  obtain ⟨hrd, hwr, dKS, dKB, dSB, dRS, dRB, fitK, fitS, fitB⟩ := hp
+  obtain ⟨hrd, hwr, dKS, dKB, dSB, dRS, dRB, tS, tB, fitK, fitS, fitB⟩ := hp
   let b := s₀.gpr .rdx
   let S := s₀.gpr .rsi
   obtain hwB : (⟨b, 8 * slots⟩ : Region) ∈ s₀.wr := by rw [hwr]; simp [b]
   obtain hwS : (⟨S, 128⟩ : Region) ∈ s₀.wr := by rw [hwr]; simp [S]
-  obtain pre : EkPre s₀ b S := ⟨hwB, hwS, dSB, fitB, fitS⟩
+  obtain pre : EkPre s₀ b S := ⟨hwB, hwS, dSB, fitB, fitS, tB, tS⟩
   refine WP.seq (WP.of_runBlock ⟨s₁, e₁, WP.seq (WP.mono (ekLoop_wp pre h₁) fun s₂ h₂ => ?_)⟩)
   obtain ⟨s₃, e₃, rg₃, o₃, f₃, rd₃, wr₃⟩ := restore_ok (by rw [h₂.wr]; exact hwB) h₂.base h₂.saved
   refine WP.of_runBlock ⟨s₃, e₃, ⟨fun r hr => ?_, ?_⟩, ?_⟩
@@ -719,14 +747,15 @@ theorem expandKey_wp {s₀ : State} (hp : expandKeyX86_64.pre s₀) :
     · exact rg₃ 3 (by omega_arith)
     · exact rg₃ 4 (by omega_arith)
     · exact rg₃ 5 (by omega_arith)
-  · have fr : Frame [⟨b, 8 * slots⟩, ⟨S, 128⟩] s₀.mem s₃.mem :=
+  · have fr : Frame [⟨b, 8 * slots⟩, ⟨S, 128⟩, below (s₀.gpr .rsp) 8] s₀.mem s₃.mem :=
       h₂.frame.trans (f₃.sub fun r hr => ⟨⟨b, 8 * slots⟩, List.mem_cons_self, by
         simp only [List.mem_singleton] at hr; subst hr; exact Region.sub_prefix (Nat.le_refl _)⟩)
     refine fr.readW (Region.contains_self _ _) (fun r hr => ?_) (by decide)
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl
+    rcases hr with rfl | rfl | rfl
     · exact dRB
     · exact dRS
+    · exact ret_below s₀
   · show Spec.Sm4.scheduleAt s₃.mem S = _
     rw [expandKey_eq]
     apply Vector.ext
@@ -787,18 +816,33 @@ def expandKeySat : State where
   wr := [⟨0x2000, 128⟩, ⟨0x3000, 8 * 390⟩]
 
 theorem expandKey_verified :
-    Verified X86_64.target expandKey (Proof.Sm4.expandKeyScratchContract X86_64.abi slots) :=
-  Verified.of_correct expandKey_correct expandKey_ct (by
-    sig_implies [Proof.Sm4.expandKeyScratchContract, Proof.Sm4.expandKeyScratchSig, Proof.Sm4.expandKeyPost,
-      expandKeyX86_64, X86_64.abi, X86_64.argRegs, slots, savedSlot, tableEnd, tableSlot]
-      [expandKeySat] using expandKeySat)
+    Verified X86_64.target expandKey (Proof.Sm4.expandKeyScratchContract X86_64.abi slots 8) :=
+  Verified.of_correct expandKey_correct expandKey_ct
+    { pre := fun s h => by
+        sig_pre [Proof.Sm4.expandKeyScratchContract, Proof.Sm4.expandKeyScratchSig, Proof.Sm4.expandKeyPost,
+          X86_64.abi, X86_64.argRegs, slots, savedSlot, tableEnd, tableSlot, stackBelow] at h
+        obtain ⟨-, hrd, hwr, dKS, dKB, dSB, -, dRS, dRB, -, tS, tB, fK, fS, fB⟩ := h
+        exact ⟨hrd, hwr, dKS, dKB, dSB, dRS, dRB, tS, tB, fK, fS, fB⟩
+      post := by
+        intro s t _ h
+        sig_post [Proof.Sm4.expandKeyScratchContract, Proof.Sm4.expandKeyScratchSig, Proof.Sm4.expandKeyPost,
+          X86_64.abi, X86_64.argRegs, slots, savedSlot, tableEnd, tableSlot]
+        exact h
+      pub := fun s t _ _ h => by
+        sig_pub [Proof.Sm4.expandKeyScratchContract, Proof.Sm4.expandKeyScratchSig, Proof.Sm4.expandKeyPost,
+          X86_64.abi, X86_64.argRegs, slots, savedSlot, tableEnd, tableSlot] at h
+        obtain ⟨h1, h2, h3, h4⟩ := h
+        exact ⟨h2, h3, h4, h1⟩
+      sat := by
+        implies_sat [Proof.Sm4.expandKeyScratchContract, Proof.Sm4.expandKeyScratchSig, Proof.Sm4.expandKeyPost,
+          X86_64.abi, X86_64.argRegs, slots, savedSlot, tableEnd, tableSlot] [expandKeySat] using expandKeySat }
 
 /-- Key expansion, with its working space on the stack. -/
 theorem expandKey_framed :
     Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 3144 .rdx 390 expandKey)
-      (Spec.Sm4.expandKeyContract X86_64.abi 3144) :=
+      (Spec.Sm4.expandKeyContract X86_64.abi 3152) :=
   X86_64.Verified.stackScratchWiped (sig := Spec.Sm4.expandKeySig) (nm := "scratch") (e := .u64)
-    (n := 390) (post := Proof.Sm4.expandKeyPost X86_64.abi.ptrBits) (wa := false) (stack := 0)
+    (n := 390) (post := Proof.Sm4.expandKeyPost X86_64.abi.ptrBits) (wa := false) (stack := 8)
     (bytes := 3144) expandKey_verified (by decide) (by decide) (by decide)
     (Code.all_of_spTest (by lit_decide)) (by lit_decide) (by decide)
     (Proof.Sm4.expandKeyPostOut_local _)
@@ -808,9 +852,9 @@ theorem expandKey_framed :
 it, clears it. -/
 theorem expandKey_framedU :
     Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratch 3144 .rdx expandKey)
-      (Spec.Sm4.expandKeyContract X86_64.abi 3144) :=
+      (Spec.Sm4.expandKeyContract X86_64.abi 3152) :=
   X86_64.Verified.stackScratch (hpostOut := Proof.Sm4.expandKeyPostOut_local _) (sig := Spec.Sm4.expandKeySig) (nm := "scratch") (e := .u64)
-    (n := 390) (post := Proof.Sm4.expandKeyPost X86_64.abi.ptrBits) (wa := false) (stack := 0)
+    (n := 390) (post := Proof.Sm4.expandKeyPost X86_64.abi.ptrBits) (wa := false) (stack := 8)
     (bytes := 3144) expandKey_verified (by decide) (by decide) (by decide)
     (Code.all_of_allInstrs (by lit_decide)) (by lit_decide)
     (X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by rw [Curry.apply_const]; trivial))

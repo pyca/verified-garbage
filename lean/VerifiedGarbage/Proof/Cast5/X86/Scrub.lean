@@ -228,7 +228,7 @@ theorem ofbFinalOut (stack : Nat) :
 /-- The residue analyses of the functions' code, in one kernel evaluation
 (`taint_decide_ct_all`), which analyses the code they share once. -/
 theorem residue :
-    rtaint.Ends (RTaint.init 4 0) Impl.Cast5.X86.Fn.expandKey (RTaint.done 0) ∧
+    rtaint.Ends (RTaint.init 8 0) Impl.Cast5.X86.Fn.expandKey (RTaint.done 0) ∧
     rtaint.Ends (RTaint.init 4 0) Impl.Cast5.X86.Fn.ecbEncrypt (RTaint.done 0) ∧
     rtaint.Ends (RTaint.init 4 0) Impl.Cast5.X86.Fn.ecbDecrypt (RTaint.done 0) ∧
     rtaint.Ends (RTaint.init 340 0) Impl.Cast5.X86.Fn.cbcEncryptChained (RTaint.done 0) ∧
@@ -244,8 +244,8 @@ theorem residue :
 /-- `Spec.Cast5.expandKeyApi` as emitted (`Impl.Cast5.X86.Fn.expandKey`) meets its contract
 in constant time and returns without secret residue. -/
 theorem expandKey_scrubbed :
-    VerifiedScrubbed X86.target Impl.Cast5.X86.Fn.expandKey (Spec.Cast5.expandKeyContract (X86.abi.withConsts Impl.Cast5.X86.xKeyConsts) 4) 0 :=
-  verifiedScrubbedSel (api := Spec.Cast5.expandKeyApi) (W := 4)
+    VerifiedScrubbed X86.target Impl.Cast5.X86.Fn.expandKey (Spec.Cast5.expandKeyContract (X86.abi.withConsts Impl.Cast5.X86.xKeyConsts) 8) 0 :=
+  verifiedScrubbedSel (api := Spec.Cast5.expandKeyApi) (W := 8)
     { code := Impl.Cast5.X86.expandKey
       verified := Proof.Cast5.X86.expandKey_verified }
     Impl.Cast5.X86.Fn.noWords (expandKeyOut _) (by decide) residue.1

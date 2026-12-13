@@ -5,7 +5,7 @@ public import VerifiedGarbage.Proof.P384.AArch64.Comb
 import VerifiedGarbage.Proof.Framework.CallLay
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.PowLit
-import VerifiedGarbage.Proof.P384.HComb5
+import VerifiedGarbage.Proof.P384.HComb8
 import VerifiedGarbage.Proof.Weierstrass.JacIP
 public import VerifiedGarbage.Proof.Ecdsa.AArch64.Main
 public import VerifiedGarbage.Proof.Ecdsa.AArch64.P384.Contract
@@ -123,17 +123,17 @@ def xy (c : Cfg) (j e : Nat) : Fe c.C × Fe c.C := (Fin.ofNat c.C.p ((combAt c.t
 theorem words_num (m : Mem) (T : Addr) (a : Nat) : wv (fun i => m.readW (T + BitVec.ofNat 64 (a + 8 * i)) 64) 0 6 = wordsVal m T a 6 := by
   simp only [wv, wordsVal, Mont.word, off, Nat.add_assoc, Nat.reduceMul, Nat.reduceAdd, Nat.add_zero, Nat.zero_add]
 
-theorem tbs_of {c : Cfg} (h6 : c.n = 6) (H : Crv c.C) (hs : c.tsym = "VG_P384_COMB") (hJ : c.tbl.length = 11) (hH : ∀ j < 11, (c.tbl.getD j []).length = 64) {base τ : Addr} {s : State}
+theorem tbs_of {c : Cfg} (h6 : c.n = 6) (H : Crv c.C) (hs : c.tsym = "VG_P384_COMB") (hJ : c.tbl.length = 7) (hH : ∀ j < 7, (c.tbl.getD j []).length = 64) {base τ : Addr} {s : State}
     (hy : s.syms c.tsym = τ) (hT : TblMem s τ c.combWords) (ho : ∀ i < c.combWords.length, ∀ b < 8, size ≤ ofs base (τ + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b)) :
     Tbs (base + 4096#64) c.C (xy c) (env (base + 4096#64) s) := by
-  have hl : c.combWords.length = 8448 := by rw [Cfg.combWords, tcombWords_length hJ hH, h6]
+  have hl : c.combWords.length = 5376 := by rw [Cfg.combWords, tcombWords_length hJ hH, h6]
   rw [hl] at ho
   have hr := hT.rd
   rw [hl] at hr
   have hb {j u : Nat} : tau (env (base + 4096#64) s) j + BitVec.ofNat 64 u = τ + BitVec.ofNat 64 (6144 * j + u) := by
     show s.syms "VG_P384_COMB" + BitVec.ofNat 64 (6144 * j) + BitVec.ofNat 64 u = _
     rw [← hs, hy, Offset.add_add]
-  have out {j u : Nat} (hj : j < 11) (hu : u < 6144) : 4096 ≤ ofs (base + 4096#64) (τ + BitVec.ofNat 64 (6144 * j + u)) := by
+  have out {j u : Nat} (hj : j < 7) (hu : u < 6144) : 4096 ≤ ofs (base + 4096#64) (τ + BitVec.ofNat 64 (6144 * j + u)) := by
     have := ho ((6144 * j + u) / 8) (by omega) ((6144 * j + u) % 8) (by omega)
     rw [Offset.add_add, Nat.div_add_mod] at this
     generalize τ + BitVec.ofNat 64 (6144 * j + u) = x at *
@@ -141,7 +141,7 @@ theorem tbs_of {c : Cfg} (h6 : c.n = 6) (H : Crv c.C) (hs : c.tsym = "VG_P384_CO
     rw [VG.Proof.Ecdh.AArch64.Area.sub_sub]
     generalize x - base = y at *
     bv_omega
-  have rd {j u : Nat} (hj : j < 11) (hu : u + 48 ≤ 6144) : tw (env (base + 4096#64) s) (tau (env (base + 4096#64) s) j) u = wordsVal s.mem τ (6144 * j + u) 6 := by
+  have rd {j u : Nat} (hj : j < 7) (hu : u + 48 ≤ 6144) : tw (env (base + 4096#64) s) (tau (env (base + 4096#64) s) j) u = wordsVal s.mem τ (6144 * j + u) 6 := by
     rw [← words_num]
     refine VG.Proof.P384.AArch64.wv_congr fun i _ hi => ?_
     rw [hb, ← Nat.add_assoc]
@@ -151,7 +151,7 @@ theorem tbs_of {c : Cfg} (h6 : c.n = 6) (H : Crv c.C) (hs : c.tsym = "VG_P384_CO
     exact ite_eq_right (Nat.not_lt.2 (out hj (by omega)))
   have hp := H.p
   have p0 : 0 < c.C.p ∧ c.C.p ≤ 2 ^ 384 := by rw [hp]; decide
-  have ent {j e : Nat} (hj : j < 11) (he : e < 64) : wordsVal s.mem τ (6144 * j + 96 * e) 6 = (combAt c.tbl j e).1 * c.R % c.C.p ∧ wordsVal s.mem τ (6144 * j + (96 * e + 48)) 6 = (combAt c.tbl j e).2 * c.R % c.C.p := by
+  have ent {j e : Nat} (hj : j < 7) (he : e < 64) : wordsVal s.mem τ (6144 * j + 96 * e) 6 = (combAt c.tbl j e).1 * c.R % c.C.p ∧ wordsVal s.mem τ (6144 * j + (96 * e + 48)) 6 = (combAt c.tbl j e).2 * c.R % c.C.p := by
     have hx (x : Nat) : x * c.R % c.C.p < 2 ^ (64 * c.n) := Nat.lt_of_lt_of_le (Nat.mod_lt _ p0.1) (by rw [h6]; exact p0.2)
     have := tbl_entry hT hJ hH hj he (hx _) (hx _)
     rw [h6] at this
@@ -172,8 +172,8 @@ theorem tbs_of {c : Cfg} (h6 : c.n = 6) (H : Crv c.C) (hs : c.tsym = "VG_P384_CO
 theorem clob6 : ∀ r ∈ tcombClob 9, r ∈ tcombClob 6 := by decide +kernel
 
 /-- The comb computes `[k]G`. -/
-theorem combPlain_ok {c : Cfg} (hc : BaseCfgOk c) (h6 : c.n = 6) (H : Crv c.C) (hy : c.tsym = "VG_P384_COMB") (hJ : c.tbl.length = 11)
-    (hH : ∀ j < 11, (c.tbl.getD j []).length = 64) {P : Point c.C} (hh : Hy c.C P (xy c)) : CombCorrect c c.combPlain := by
+theorem combPlain_ok {c : Cfg} (hc : BaseCfgOk c) (h6 : c.n = 6) (H : Crv c.C) (hy : c.tsym = "VG_P384_COMB") (hJ : c.tbl.length = 7)
+    (hH : ∀ j < 7, (c.tbl.getD j []).length = 64) {P : Point c.C} (hh : Hy c.C P (xy c)) : CombCorrect c c.combPlain := by
   intro base k τ s hs hm hf ⟨hk, _⟩
   have h7 := hc.n10
   have h9 : c.n ≤ 9 := by omega
@@ -238,12 +238,12 @@ theorem plain_r (x : Nat) : Fin.ofNat Spec.P384.curve.p (x * p384RInv % Spec.P38
 
 /-- What the multiplication needs of P-384 and its table. -/
 theorem hy_of (hL : Law Spec.P384.curve) : ∃ P, Hy Spec.P384.curve P (xy p384) := by
-  have hT := Proof.P384.hcomb5Ok hL
+  have hT := Proof.P384.hcomb8Ok hL
   refine ⟨ptN Spec.P384.curve Proof.P384.hcombP, ?_⟩
   have S := HSafe.of_prime hL hT.onP hT.dbl hT.ord (by unfold AM3; decide) Proof.P384.n_prime (by decide) (J := 1) (w := 1) (st := 1) (by decide)
   refine ⟨⟨hL, S.am3, hT.onP, hT.dbl, hT.ord, S.nG, S.n0, S.cop, S.odd, Proof.P384.AArch64.Comb.one_cert, by decide, rfl⟩, fun j hj e he => ?_⟩
-  have c : combAt p384.tbl j e = ((combAt Impl.P384.hcomb5 (Impl.P384.AArch64.Comb.ord.getD j 0) e).1 * p384RInv % Spec.P384.curve.p,
-      (combAt Impl.P384.hcomb5 (Impl.P384.AArch64.Comb.ord.getD j 0) e).2 * p384RInv % Spec.P384.curve.p) := by
+  have c : combAt p384.tbl j e = ((combAt Impl.P384.hcomb8 (Impl.P384.AArch64.Comb.ord.getD j 0) e).1 * p384RInv % Spec.P384.curve.p,
+      (combAt Impl.P384.hcomb8 (Impl.P384.AArch64.Comb.ord.getD j 0) e).2 * p384RInv % Spec.P384.curve.p) := by
     rw [combAt, p384_tbl_row hj, getD_map _ _ _ (0, 0) (by simp), combAt]
   unfold xy
   rw [hT.entry _ (ord_lt j hj) e he, c]

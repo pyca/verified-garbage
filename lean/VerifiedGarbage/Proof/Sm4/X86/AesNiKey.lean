@@ -59,7 +59,7 @@ round keys of `Spec.Sm4.expandKey`, as the rounds in place of
 `Proof/Sm4/Rounds.lean` (`quads .key`), a turn of the loop four of them,
 with any `n ≥ 4` bytes of stack below `esp` (`keyX n`); `expandKey_ct`: in
 constant time. So it meets `Spec.Sm4.expandKeyContract` with the 4 bytes it
-uses (`expandKey_verified`), and with the 1448 that a caller of the key
+uses (`expandKey_verified`), and with the 1452 that a caller of the key
 schedule's implementations leaves each (`expandKey_verifiedK`,
 `Proof.Sm4Gcm.X86.KeyImpl`); and as emitted, with its cleanup, it returns
 without secret residue (`expandKey_scrubbed`).
@@ -945,13 +945,13 @@ theorem expandKey_verified :
       stackBelow] at h
     exact KPre.of_sig (by decide) h) key_sat4)
 
-/-- And with the 1448 bytes that `vg_sm4_gcm_init` leaves its key schedule. -/
+/-- And with the 1452 bytes that `vg_sm4_gcm_init` leaves its key schedule. -/
 theorem expandKey_verifiedK :
-    Verified X86.target Impl.Sm4.X86.AesNiKey.expandKey (Spec.Sm4.expandKeyContract X86.abi 1448) :=
-  Verified.of_correct (fun _ h => expandKey_wp h) (expandKey_ct 1448) (key_implies (fun s h => by
+    Verified X86.target Impl.Sm4.X86.AesNiKey.expandKey (Spec.Sm4.expandKeyContract X86.abi 1452) :=
+  Verified.of_correct (fun _ h => expandKey_wp h) (expandKey_ct 1452) (key_implies (fun s h => by
     sig_pre [Spec.Sm4.expandKeyContract, Spec.Sm4.expandKeySig, X86.abi, X86.argSlots, X86.argVal, X86.argBytes,
       stackBelow] at h
-    exact KPre.of_sig (by decide) h) Proof.Sm4.X86.expandKeyFrameSat_pre)
+    exact KPre.of_sig (by decide) h) Proof.Sm4.X86.expandKeyFrameSat_pre1452)
 
 /-! ## Without secret residue -/
 

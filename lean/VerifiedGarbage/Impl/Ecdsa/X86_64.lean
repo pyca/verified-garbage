@@ -939,7 +939,7 @@ def addCompleteFn : String :=
   | none => "vg_add_complete"
 
 /-- The complete addition's code: `D = R + T`, `3 b R mod p` at `PT`. -/
-def addComplete : Prog isa := fprogB (addMod c.MP') (rcb { c.rcbSlots with b3 := c.sl PT } (c.pt RX RY RZ) (c.pt TX TY TZ) (c.pt DX DY DZ))
+def addComplete : Prog isa := fprogB c.MP' (rcb { c.rcbSlots with b3 := c.sl PT } (c.pt RX RY RZ) (c.pt TX TY TZ) (c.pt DX DY DZ))
 
 /-- The ladder of `mulAdd`: `mulLadder`, but `3 b R mod p` at `PT` (where
 `addComplete` reads it) and so `G`'s `y` at `EM`. -/

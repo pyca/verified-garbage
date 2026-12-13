@@ -200,10 +200,10 @@ theorem expandKey_codeSp : (Impl.Cast5.X86_64.expandKey).all (fun i => !VG.X86_6
 /-- `Spec.Cast5.expandKeyApi`'s function as emitted (`Impl.Cast5.X86_64.Fn.expandKey`) meets its contract in
 constant time and returns without secret residue. -/
 theorem expandKey_scrubbed :
-    VerifiedScrubbed target Impl.Cast5.X86_64.Fn.expandKey (Spec.Cast5.expandKeyApi.contract (X86_64.abi.withConsts Impl.Cast5.keyConsts) 0) 0 :=
+    VerifiedScrubbed target Impl.Cast5.X86_64.Fn.expandKey (Spec.Cast5.expandKeyApi.contract (X86_64.abi.withConsts Impl.Cast5.keyConsts) 8) 0 :=
   verifiedScrubbedAll (api := Spec.Cast5.expandKeyApi)
     { code := Impl.Cast5.X86_64.expandKey
-      stack := 0
+      stack := 8
       verified := Proof.Cast5.X86_64.expandKey_verified
       consts := Impl.Cast5.keyConsts
       spSafe := expandKey_codeSp }

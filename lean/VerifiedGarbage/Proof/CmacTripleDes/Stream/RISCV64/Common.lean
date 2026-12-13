@@ -115,30 +115,30 @@ structure Env (B D : Addr) (n : Nat) (ws : List Region) : Prop where
   sep : (⟨D, 8 * n⟩ : Region).Disjoint ⟨B, 944⟩
 
 /-- After `j` blocks, from `s₀`, before the loop. -/
-structure EInv (k : Schedule) (d : Direction) (B D : Addr) (n : Nat) (s₀ : State) (j : Nat)
+structure EInv (k : Schedule) (B D : Addr) (n : Nat) (s₀ : State) (j : Nat)
     (u : State) : Prop where
   le : j ≤ n
   ptr : u.gpr .s2 = wAt D j
   cnt : u.gpr .s3 = BitVec.ofNat 64 (n - j)
   b : u.gpr sb = B
-  keys : Spec.TripleDes.scheduleAt u.mem (B + BitVec.ofNat 64 keyOff) = k
+  keys : Spec.TripleDes.scheduleAt u.mem (B + BitVec.ofNat 64 keyOff) = VG.Proof.TripleDes.laid false k
   keep : ∀ r ∈ kept, r ≠ .s2 → r ≠ .s3 → u.gpr r = s₀.gpr r
   rd : u.rd = s₀.rd
   wr : u.wr = s₀.wr
   sp : u.sp = s₀.sp
   saved : ∀ i < 4, u.mem.readW (slotA B i) 64 = s₀.mem.readW (slotA B i) 64
   done : ∀ b < j, Spec.TripleDes.blockAt u.mem (wAt D b) =
-    blockResult k d (Spec.TripleDes.blockAt s₀.mem (wAt D b))
+    blockResult (VG.Proof.TripleDes.laid false k) (Spec.TripleDes.blockAt s₀.mem (wAt D b))
   rest : ∀ b, j ≤ b → b < n → Spec.TripleDes.blockAt u.mem (wAt D b) =
     Spec.TripleDes.blockAt s₀.mem (wAt D b)
 
-theorem step_ok {k : Schedule} {d : Direction} {B D : Addr} {n : Nat} {s₀ : State}
-    (E : Env B D n s₀.wr) {j : Nat} (hj : j < n) {u : State} (I : EInv k d B D n s₀ j u) :
-    WP isa (.seq (block d .s2 0) (.block advance)) u fun u' =>
-      EInv k d B D n s₀ (j + 1) u' ∧ u'.gpr .s3 = BitVec.ofNat 64 (n - (j + 1)) := by
+theorem step_ok {k : Schedule} {B D : Addr} {n : Nat} {s₀ : State}
+    (E : Env B D n s₀.wr) {j : Nat} (hj : j < n) {u : State} (I : EInv k B D n s₀ j u) :
+    WP isa (.seq (block .s2 0) (.block advance)) u fun u' =>
+      EInv k B D n s₀ (j + 1) u' ∧ u'.gpr .s3 = BitVec.ofNat 64 (n - (j + 1)) := by
   have fit := E.dataFit
   have hsub : Region.Sub ⟨wAt D j, 8⟩ ⟨D, 8 * n⟩ := Offset.sub_base D (by omega_using [hj])
-  have hpre : BlockPre k .s2 0 u := by
+  have hpre : BlockPre (VG.Proof.TripleDes.laid false k) .s2 0 u := by
     refine ⟨by decide, by decide, by rw [I.b]; have := E.al; omega_using [this], fun o ho => ?_,
       by rw [I.b]; exact I.keys, ?_, ?_⟩
     · rw [I.wr, I.b]; exact ⟨_, E.frame, Offset.contains_base _ (by omega_using [ho]) (by have := E.fit; omega_using [ho])⟩
@@ -147,7 +147,7 @@ theorem step_ok {k : Schedule} {d : Direction} {B D : Addr} {n : Nat} {s₀ : St
     · simp only [workRegion, I.ptr, I.b, BitVec.add_zero]
       exact (E.sep.sub_left hsub).sub_right (Offset.sub_base _ (by decide))
   apply WP.seq
-  refine WP.mono (block_ok k d .s2 0 u hpre) fun u₁ h₁ => ?_
+  refine WP.mono (block_ok (VG.Proof.TripleDes.laid false k) .s2 0 u hpre) fun u₁ h₁ => ?_
   have ptr₁ : u₁.gpr .s2 = wAt D j := (h₁.regs .s2 (by decide)).trans I.ptr
   refine wp_addi (by decide) fun u₂ h₂ => wp_subi (by decide) fun u₃ h₃ => WP.block_nil ?_
   have hb₁ : u₁.gpr sb = B := (h₁.regs sb (by decide)).trans I.b
@@ -204,12 +204,12 @@ theorem step_ok {k : Schedule} {d : Direction} {B D : Addr} {n : Nat} {s₀ : St
   · rw [h₃.gpr, h₂.other _ (by decide), h₁.regs .s3 (by decide), I.cnt]
     apply BitVec.eq_of_toNat_eq; simp; omega_using [hj]
 
-theorem loop_ok {k : Schedule} {d : Direction} {B D : Addr} {n : Nat} {s₀ : State}
-    (E : Env B D n s₀.wr) (hn : 0 < n) (I : EInv k d B D n s₀ 0 s₀) :
-    WP isa (.loop (.seq (block d .s2 0) (.block advance)) (.nonzero .s3)) s₀
-      (EInv k d B D n s₀ n) := by
-  refine WP.loop (M := isa) (Q := EInv k d B D n s₀ n)
-    (fun m v => ∃ j, j < n ∧ m = n - j ∧ EInv k d B D n s₀ j v) ?_ n s₀ ⟨0, hn, rfl, I⟩
+theorem loop_ok {k : Schedule} {B D : Addr} {n : Nat} {s₀ : State}
+    (E : Env B D n s₀.wr) (hn : 0 < n) (I : EInv k B D n s₀ 0 s₀) :
+    WP isa (.loop (.seq (block .s2 0) (.block advance)) (.nonzero .s3)) s₀
+      (EInv k B D n s₀ n) := by
+  refine WP.loop (M := isa) (Q := EInv k B D n s₀ n)
+    (fun m v => ∃ j, j < n ∧ m = n - j ∧ EInv k B D n s₀ j v) ?_ n s₀ ⟨0, hn, rfl, I⟩
   intro m v ⟨j, hj, hm, J⟩
   refine WP.mono (step_ok E hj J) fun v' ⟨J', hz⟩ => ?_
   have hn64 : n < 2 ^ 64 := by have := E.dataFit; omega_using [this]
@@ -259,17 +259,17 @@ structure EcbPre (s : State) : Prop where
   stackKey : (⟨s.sp - 944, 944⟩ : Region).Disjoint ⟨s.gpr .a0, 384⟩
   stackData : (⟨s.sp - 944, 944⟩ : Region).Disjoint ⟨s.gpr .a1, 8 * (s.gpr .a2).toNat⟩
 
-theorem ecb_wp (d : Direction) {s : State} (h : EcbPre s) :
-    WP isa (Ecb.ecb d) s fun s' => abiPreserved s s' ∧ ∀ b < (s.gpr .a2).toNat,
+theorem ecb_wp {s : State} (h : EcbPre s) :
+    WP isa Ecb.ecb s fun s' => abiPreserved s s' ∧ ∀ b < (s.gpr .a2).toNat,
       Spec.TripleDes.blockAt s'.mem (wAt (s.gpr .a1) b) =
-        blockResult (Spec.TripleDes.scheduleAt s.mem (s.gpr .a0)) d
+        blockResult (VG.Proof.TripleDes.laid false (Spec.TripleDes.scheduleAt s.mem (s.gpr .a0)))
           (Spec.TripleDes.blockAt s.mem (wAt (s.gpr .a1) b)) := by
   have fit := h.fit
-  let c := inlineCore d
+  let c := inlineCore false
   let D := s.gpr .a1
   let n := (s.gpr .a2).toNat
   let k := Spec.TripleDes.scheduleAt s.mem (s.gpr .a0)
-  obtain hL := Mode.inlineLayout d
+  obtain hL := Mode.inlineLayout false
   have htot : c.total = 118 := rfl
   have hB : Fb s c = s.sp - 944 := rfl
   unfold Ecb.ecb
@@ -315,7 +315,7 @@ theorem ecb_wp (d : Direction) {s : State} (h : EcbPre s) :
       · simp only [Mode.keyR, a0₂, htot, hB]; exact h.stackKey.symm
       · simp only [Mode.keyR, a0₂]; exact h.keyData
   apply WP.seq
-  refine WP.mono (Mode.prepare_wp d b₂ (hS.congr wr₂) List.mem_cons_self hk)
+  refine WP.mono (Mode.prepare_wp false b₂ (hS.congr wr₂) List.mem_cons_self hk)
     fun s₃ ⟨⟨ready₃, _⟩, b₃, kept₃, f₃, rd₃, wr₃⟩ => ?_
   obtain sv₃ : ∀ i < 4, s₃.mem.readW (slotA (Fb s c) i) 64 = s.gpr (Core.savedRegs.getD i .s1) := by
     intro i hi
@@ -325,13 +325,13 @@ theorem ecb_wp (d : Direction) {s : State} (h : EcbPre s) :
     exact f₃.readW (Region.contains_self _ _) (fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr
       exact Offset.disjoint _ (.inl (by simp only [Impl.Modes.RISCV64.coreSlot]; omega_using [hi])) (by omega_using [hi])
-        (by cases d <;> decide)) (by decide)
+        (by decide)) (by decide)
   obtain data₃ : ∀ b < n, Spec.TripleDes.blockAt s₃.mem (wAt D b) = Spec.TripleDes.blockAt s.mem (wAt D b) := by
     intro b hb
     obtain hsub : Region.Sub ⟨wAt D b, 8⟩ ⟨D, 8 * n⟩ := Offset.sub_base D (by omega_using [hb])
     rw [blockAt_eq_of_frame _ f₃ fun r hr => by
         simp only [List.mem_singleton] at hr; subst hr
-        exact (sepDF.sub_left hsub).sub_right (Offset.sub_base _ (by cases d <;> decide)),
+        exact (sepDF.sub_left hsub).sub_right (Offset.sub_base _ (by decide)),
       m₂, blockAt_eq_of_frame _ h₁.frame fun r hr => by
         simp only [List.mem_singleton] at hr; subst hr
         exact (sepDF.sub_left hsub).sub_right (Region.sub_prefix (by decide))]
@@ -343,7 +343,7 @@ theorem ecb_wp (d : Direction) {s : State} (h : EcbPre s) :
     rw [kept₃ _ (by decide), s2₂]; exact (BitVec.add_zero _).symm
   obtain c₃ : s₃.gpr .s3 = BitVec.ofNat 64 (n - 0) := by
     rw [kept₃ _ (by decide), s3₂]; simp [n]
-  obtain I0 : EInv k d (Fb s c) D n s₃ 0 s₃ :=
+  obtain I0 : EInv k (Fb s c) D n s₃ 0 s₃ :=
     ⟨by omega_using [], p₃, c₃, b₃, ready₃, fun _ _ _ _ => rfl, rfl, rfl, rfl,
       fun _ _ => rfl, fun b hb => absurd hb (by omega_using []), fun _ _ _ => rfl⟩
   apply WP.seq
@@ -385,7 +385,7 @@ theorem ecb_wp (d : Direction) {s : State} (h : EcbPre s) :
         exact sepDF.sub_left hsub,
       blockAt_eq_of_frame _ f' fun r hr => by
         simp only [List.mem_singleton] at hr; subst hr
-        exact (sepDF.sub_left hsub).sub_right (Region.sub_prefix (by cases d <;> decide)),
+        exact (sepDF.sub_left hsub).sub_right (Region.sub_prefix (by decide)),
       mu, I.done b hb, data₃ b hb]
 
 end VG.Proof.TripleDes.RISCV64.Ecb
@@ -427,20 +427,22 @@ def ecbC (d : Direction) : Contract isa where
   pub s₁ s₂ := s₁.gpr .a0 = s₂.gpr .a0 ∧ s₁.gpr .a1 = s₂.gpr .a1 ∧ s₁.gpr .a2 = s₂.gpr .a2 ∧
     s₁.sp = s₂.sp
 
-theorem ecb_blocks (K : Spec.TripleDes.Schedule) (d : Direction) (m m' : Mem) (D : Addr) (n : Nat)
-    (h : ∀ b < n, Spec.TripleDes.blockAt m' (wAt D b) = blockResult K d (Spec.TripleDes.blockAt m (wAt D b))) :
-    Spec.TripleDes.blocksAt m' D n = Spec.TripleDes.ecb K d (Spec.TripleDes.blocksAt m D n) := by
+theorem ecb_blocks (K : Spec.TripleDes.Schedule) (m m' : Mem) (D : Addr) (n : Nat)
+    (h : ∀ b < n, Spec.TripleDes.blockAt m' (wAt D b) =
+      blockResult (VG.Proof.TripleDes.laid false K) (Spec.TripleDes.blockAt m (wAt D b))) :
+    Spec.TripleDes.blocksAt m' D n = Spec.TripleDes.ecb K .encrypt (Spec.TripleDes.blocksAt m D n) := by
   simp only [Spec.TripleDes.blocksAt, Spec.TripleDes.ecb, List.map_map]
   apply List.map_congr_left
   intro b hb
-  rw [Function.comp_apply, h b (List.mem_range.mp hb)]
-  cases d <;> rfl
+  rw [Function.comp_apply, h b (List.mem_range.mp hb), blockResult, VG.Proof.TripleDes.fwdCore_laid,
+    ← VG.Proof.TripleDes.Bitslice.blockOut_cores]
+  rfl
 
-theorem ecb_ok (d : Direction) (s : State) (hs : (ecbC d).pre s) :
-    ∃ t s', Exec isa (Ecb.ecb d) s t s' ∧ abiPreserved s s' ∧ (ecbC d).post s s' := by
+theorem ecb_ok (s : State) (hs : (ecbC .encrypt).pre s) :
+    ∃ t s', Exec isa Ecb.ecb s t s' ∧ abiPreserved s s' ∧ (ecbC .encrypt).post s s' := by
   obtain ⟨rd, wr, kd, fit, al, sp, sk, sd⟩ := hs
-  obtain ⟨t, s', he, hp, hb⟩ := ecb_wp d ⟨rd, wr, kd, fit, al, sp, sk, sd⟩
-  exact ⟨t, s', he, hp, ecb_blocks _ _ _ _ _ _ hb⟩
+  obtain ⟨t, s', he, hp, hb⟩ := ecb_wp ⟨rd, wr, kd, fit, al, sp, sk, sd⟩
+  exact ⟨t, s', he, hp, ecb_blocks _ _ _ _ _ hb⟩
 
 theorem ecb_agree (d : Direction) : ∀ s₁ s₂, (ecbC d).pre s₁ → (ecbC d).pre s₂ → (ecbC d).pub s₁ s₂ →
     taint.Agree (Taint.ofRegs [.a0, .a1, .a2]) s₁ s₂ := by
@@ -485,7 +487,7 @@ namespace VG.Proof.CmacTripleDes.Stream.RISCV64
 open VG VG.RISCV64
 
 /-- ECB's frame uses the 944 bytes of stack its contract reserves. -/
-theorem ecb_sdepth : sdepth (Impl.TripleDes.RISCV64.Ecb.ecb .encrypt) = 944 := by decide +kernel
+theorem ecb_sdepth : sdepth Impl.TripleDes.RISCV64.Ecb.ecb = 944 := by decide +kernel
 
 theorem toNat_add_lt (p : Addr) {d k : Nat} (h : p.toNat + k ≤ 2 ^ 64) (hd : d < k) :
     (p + BitVec.ofNat 64 d).toNat = p.toNat + d := by
@@ -636,7 +638,7 @@ theorem EArgs.covers {s : State} {S : Addr} {off : Nat} (h : EArgs s S off) :
 
 theorem ecb_call {s : State} {S : Addr} {off : Nat} (h : EArgs s S off) :
     WP isa Impl.CmacTripleDes.Stream.RISCV64.ecbCall s (EPost s S off) := by
-  refine WP.callAny (k := Proof.TripleDes.RISCV64.Ecb.ecbC .encrypt) (Proof.TripleDes.RISCV64.Ecb.ecb_ok .encrypt)
+  refine WP.callAny (k := Proof.TripleDes.RISCV64.Ecb.ecbC .encrypt) Proof.TripleDes.RISCV64.Ecb.ecb_ok
     h.pre h.covers.1 h.covers.2 ?_ (by rw [ecb_sdepth]; decide)
   intro s' hrd hwr hsp hf hsaved hpost
   rw [ecb_sdepth] at hf
@@ -653,7 +655,7 @@ theorem ecb_call {s : State} {S : Addr} {off : Nat} (h : EArgs s S off) :
 theorem ecb_rel {S : Addr} {off : Nat} {P : State → State → Prop}
     (h : ∀ s₁ s₂, P s₁ s₂ → EArgs s₁ S off ∧ EArgs s₂ S off ∧ s₁.sp = s₂.sp) :
     RelCT isa P Impl.CmacTripleDes.Stream.RISCV64.ecbCall fun _ _ => True := by
-  refine RelCT.call (Proof.TripleDes.RISCV64.Ecb.ecb_ok .encrypt) Proof.TripleDes.RISCV64.Ecb.encrypt_ct
+  refine RelCT.call Proof.TripleDes.RISCV64.Ecb.ecb_ok Proof.TripleDes.RISCV64.Ecb.encrypt_ct
     [⟨S, 384⟩] [⟨S + BitVec.ofNat 64 off, 8⟩] fun s₁ s₂ hp => ?_
   obtain ⟨h₁, h₂, hsp⟩ := h s₁ s₂ hp
   refine ⟨h₁.pre, h₂.pre, ?_, h₁.covers.1, h₁.covers.2, h₂.covers.1, h₂.covers.2⟩

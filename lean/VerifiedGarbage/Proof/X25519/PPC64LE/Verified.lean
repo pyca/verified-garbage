@@ -20,42 +20,11 @@ import VerifiedGarbage.Proof.Framework.PPC64LE.Untouched
 import VerifiedGarbage.Proof.Framework.RegionsSub
 import VerifiedGarbage.Proof.Framework.Taint
 public import VerifiedGarbage.Impl.X25519.PPC64LE.Fe51
-public import VerifiedGarbage.Proof.Framework.PPC64LE.Taint
+public import VerifiedGarbage.Proof.Framework.PPC64LE.SlotTaint
 meta import VerifiedGarbage.Impl.X25519.PPC64LE.Fe51
-meta import VerifiedGarbage.Proof.Framework.PPC64LE.Taint
-
-/-! ### `X25519.PPC64LE.CT`, which only this module used -/
-
-section
-
-/-!
-# X25519 on PPC64LE: constant time
-
-Only the pointers in `r3`–`r6` are public; the taint analysis (`taint_decide`)
-finds that every branch and address depends on them and on the loop counters
-alone.
--/
-
-@[expose] public section
-
-namespace VG.Proof.X25519.PPC64LE
-
-open VG VG.PPC64LE
-
-theorem x25519_ct {Pre : State → Prop} {Pub : State → State → Prop}
-    (hpub : ∀ s₁ s₂, Pre s₁ → Pre s₂ → Pub s₁ s₂ →
-      s₁.sp = s₂.sp ∧ ∀ r ∈ [Reg.r3, .r4, .r5, .r6], s₁.gpr r = s₂.gpr r) :
-    ConstantTime isa Pre Pub Impl.X25519.PPC64LE.Fe51.x25519 :=
-  VG.Taint.constantTime (A := taint) (Taint.ofRegs [.r3, .r4, .r5, .r6])
-    (fun s₁ s₂ h₁ h₂ hp => by
-      obtain ⟨hsp, hr⟩ := hpub s₁ s₂ h₁ h₂ hp
-      exact ⟨hsp, fun r h => hr r (by simpa using h)⟩) (by taint_decide)
-
-end VG.Proof.X25519.PPC64LE
-
-end
-
-end
+meta import VerifiedGarbage.Proof.Framework.PPC64LE.SlotTaint
+import VerifiedGarbage.Proof.Framework.PPC64LE.SlotTaintMono
+meta import VerifiedGarbage.Proof.Framework.PPC64LE.SlotTaintMono
 
 /-!
 # X25519 on PPC64LE: the whole function
@@ -450,7 +419,7 @@ theorem bytesAt_frame {m m' : Mem} {rs : List Region} (hf : Frame rs m m') {p : 
   exact hf _ fun r hr hc => hd r hr _ (Offset.contains_base _ (by omega_using [hi]) (by omega_using [hi])) hc
 
 theorem x25519_correct {s : State} (hp : XPre s) :
-    WP isa Fe51.x25519 s fun s' => x25519PPC64LE.post s s' ∧ ∀ p ∈ nvL, s'.gpr p.1 = s.gpr p.1 := by
+    WP isa Fe51.x25519 s fun s' => x25519PPC64LE.post s s' ∧ (∀ p ∈ nvL, s'.gpr p.1 = s.gpr p.1) ∧ s'.lr = s.lr := by
   have hB : BITS = 608 := rfl
   have hSV : SAVE = 896 := rfl
   have hsc_in : (⟨s.gpr .r4, 32⟩ : Region) ∈ s.rd ++ s.wr := by rw [hp.rd]; simp
@@ -459,13 +428,13 @@ theorem x25519_correct {s : State} (hp : XPre s) :
     exact Nat.mod_lt _ (Nat.two_pow_pos 255)
   unfold Fe51.x25519
   rw [saveNV_eq, restoreNV_eq]
-  refine WP.seq (WP.mono (setup_val hp) fun s1 ⟨hc1, hf1, hV1, hr1⟩ => ?_)
-  refine WP.seq (WP.mono (bits_ok hc1 (hr1.gpr .r4 (by decide)) (by rw [hr1.rd, hr1.wr]; exact hsc_in)
-    hp.sc_ws) fun s2 ⟨hc2, hr2, hf2, hb2⟩ => ?_)
+  refine WP.seq (WP.mono (WP.lr_safe (setup_val hp) (by decide)) fun s1 ⟨⟨hc1, hf1, hV1, hr1⟩, hl1⟩ => ?_)
+  refine WP.seq (WP.mono (WP.lr_safe (bits_ok hc1 (hr1.gpr .r4 (by decide)) (by rw [hr1.rd, hr1.wr]; exact hsc_in)
+    hp.sc_ws) (by decide)) fun s2 ⟨⟨hc2, hr2, hf2, hb2⟩, hl2⟩ => ?_)
   have hV2 := (V_above (o := X1) (lo := BITS) (by decide) (by decide) hf2).trans hV1
   -- The saves.
-  refine WP.seq (WP.mono (Spill.save_wp (l := nvL) (by decide) nvL_ok
-    (fun p hp => by rw [hc2.r6]; exact hc2.inW (nvL_le hp))) fun s3 hst => ?_)
+  refine WP.seq (WP.mono (WP.lr_safe (Spill.save_wp (l := nvL) (by decide) nvL_ok
+    (fun p hp => by rw [hc2.r6]; exact hc2.inW (nvL_le hp))) (by decide)) fun s3 ⟨hst, hl3⟩ => ?_)
   have hc3 : Ctx (s.gpr .r6) s3 := ⟨by rw [hst.gpr]; exact hc2.r6, by rw [hst.wr]; exact hc2.wr⟩
   have hfs : Frame [⟨s.gpr .r6 + BitVec.ofNat 64 SAVE, 144⟩] s2.mem s3.mem := by
     rw [hst.mem, hc2.r6]; exact Spill.saveMem_frame nvL_in (by decide) _ _ _
@@ -473,36 +442,43 @@ theorem x25519_correct {s : State} (hp : XPre s) :
     rw [hst.mem, hc2.r6]; exact Spill.saveMem_saved nvL_fits _ _ _
   have hV3 := (V_above (o := X1) (lo := SAVE) (by decide) (by decide) hfs).trans hV2
   -- The ladder and the inversion, on five limbs.
-  refine WP.seq (WP.mono (Fe51.unpack_ok hc3 hV3 hlt) fun s4 ⟨hst4, hc4, hS4⟩ => ?_)
+  refine WP.seq (WP.mono (WP.lr_safe (Fe51.unpack_ok hc3 hV3 hlt) (by decide)) fun s4 ⟨⟨hst4, hc4, hS4⟩, hl4⟩ => ?_)
   have hb4 := ((hb2.above (lo := SAVE) (by decide) (by decide) hfs).above (lo := 1088) (n := 640)
     (by decide) (by decide) hst4.frame)
-  refine WP.seq (WP.mono (Fe51.ladder_ok hc4 hb4 hS4) fun s5 ⟨hst5, hc5, h0, hS5⟩ => ?_)
-  refine WP.seq (WP.mono (Fe51.lastSwap_ok hc5 (ladderAfter_swap_le _ _ (by decide)) h0 hS5)
-    fun s6 ⟨hst6, hc6, hS6⟩ => ?_)
-  refine WP.seq (WP.mono (Fe51.invert_ok hc6 (hS6.mono (by decide)) rfl) fun s7 ⟨hst7, hc7, hS7⟩ => ?_)
+  refine WP.seq (WP.mono (WP.lr_safe (Fe51.ladder_ok hc4 hb4 hS4) (by decide)) fun s5 ⟨⟨hst5, hc5, h0, hS5⟩, hl5⟩ => ?_)
+  refine WP.seq (WP.mono (WP.lr_safe (Fe51.lastSwap_ok hc5 (ladderAfter_swap_le _ _ (by decide)) h0 hS5)
+    (by decide)) fun s6 ⟨⟨hst6, hc6, hS6⟩, hl6⟩ => ?_)
+  refine WP.seq (WP.mono (Fe51.invertLr_ok hc6 (hS6.mono (by decide))) fun s7 ⟨hr7, hf7, hc7, hS7, hl7⟩ => ?_)
   obtain ⟨-, tx, fx⟩ := hS7 Fe51.X2 (by decide)
   obtain ⟨-, tr, fr⟩ := hS7 Fe51.R (by decide)
-  refine WP.seq (WP.mono (Fe51.mul_ok (o := Fe51.X2) (x := Fe51.X2) (y := Fe51.R) (by decide) (by decide)
-    (by decide) (by decide) (by decide) (by decide) hc7 tx tr) fun s8 ⟨hr8, hf8, t8, v8, _⟩ => ?_)
+  refine WP.seq (WP.mono (WP.lr_safe (Fe51.mul_ok (o := Fe51.X2) (x := Fe51.X2) (y := Fe51.R) (by decide)
+    (by decide) (by decide) (by decide) (by decide) (by decide) hc7 tx tr) (by decide))
+    fun s8 ⟨⟨hr8, hf8, t8, v8, _⟩, hl8⟩ => ?_)
   have hc8 : Ctx (s.gpr .r6) s8 := hc7.of_rest hr8 (by decide)
-  refine WP.seq (WP.mono (Fe51.pack_ok hc8 t8) fun s9 ⟨⟨hv9, hf9⟩, hr9⟩ => ?_)
+  refine WP.seq (WP.mono (WP.lr_safe (Fe51.pack_ok hc8 t8) (by decide)) fun s9 ⟨⟨⟨hv9, hf9⟩, hr9⟩, hl9⟩ => ?_)
   -- The registers and regions along the way.
-  have hst8 : Fe51.Stp (s.gpr .r6) s3 s8 :=
-    hst4.trans (hst5.trans (hst6.trans (hst7.trans ⟨hr8.mono (by decide), Fe51.frame_FB (by decide) hf8⟩)))
+  have hst6 := hst4.trans (hst5.trans hst6)
+  have hR8 : Rest Fe51.work s3 s8 := hst6.rest.trans (hr7.trans (hr8.mono (by decide)))
+  have hF8 : Frame [Fe51.FB (s.gpr .r6), ⟨s.gpr .r6 + BitVec.ofNat 64 Fe51.LRS, 8⟩] s3.mem s8.mem :=
+    (hst6.frame.mono (by simp)).trans (hf7.trans ((Fe51.frame_FB (by decide) hf8).mono (by simp)))
   have h3' : s9.gpr .r3 = s.gpr .r3 := by
-    rw [hr9.gpr _ (by decide), hst8.rest.gpr _ (by decide), hst.gpr, hr2.gpr _ (by decide),
+    rw [hr9.gpr _ (by decide), hR8.gpr _ (by decide), hst.gpr, hr2.gpr _ (by decide),
       hr1.gpr _ (by decide)]
-  have hwr9 : s9.wr = s.wr := by rw [hr9.wr, hst8.rest.wr, hst.wr, hr2.wr, hr1.wr]
+  have hwr9 : s9.wr = s.wr := by rw [hr9.wr, hR8.wr, hst.wr, hr2.wr, hr1.wr]
   have hc9 : Ctx (s.gpr .r6) s9 := hc8.of_rest hr9 (by decide)
   have hsv9 : Spill.Saved (s.gpr .r6) s2.gpr nvL s9.mem :=
-    (hsv.frame_in nvL_in hst8.frame fun r hr => by
-      rw [List.mem_singleton.mp hr]
-      exact Offset.disjoint _ (.inl (by omega_using [hSV])) (by omega_using [hSV]) (by decide)).frame_in
+    (hsv.frame_in nvL_in hF8 fun r hr => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl <;>
+        exact Offset.disjoint _ (.inl (by (try simp only [Fe51.LRS]); omega_using [hSV])) (by omega_using [hSV])
+          (by decide)).frame_in
       nvL_in hf9 fun r hr => by
         rw [List.mem_singleton.mp hr]
         have hO : Fe51.O = 32 := rfl
         exact Offset.disjoint _ (.inr (by omega_using [hSV, hO])) (by omega_using [hSV]) (by decide)
   -- The restores.
+  refine WP.mono (WP.lr_safe (Q := fun s' => x25519PPC64LE.post s s' ∧ ∀ p ∈ nvL, s'.gpr p.1 = s.gpr p.1) ?_
+    (by decide)) fun s' ⟨⟨h1, h2⟩, hl⟩ => ⟨h1, h2, by rw [hl, hl9, hl8, hl7, hl6, hl5, hl4, hl3, hl2, hl1]⟩
   refine Spill.restore_ok (by decide) hc9.r6 nvL_ok nvL_restorable (fun p hp => hc9.inR (nvL_le hp)) hsv9
     fun s10 hR => ?_
   have hc10 : Ctx (s.gpr .r6) s10 :=
@@ -534,8 +510,8 @@ end VG.Proof.X25519.PPC64LE
 `vg_x25519` meets the shared contract of `Spec/X25519/Contract.lean`: the
 proof against `x25519PPC64LE`, which it implies, and a state satisfying it.
 The code restores the nonvolatile registers it uses (`x25519_correct`),
-writes no other, and never writes the link register or calls a function, so
-the ABI's obligations hold of every execution.
+writes no other, and leaves the link register as it found it: its calls
+write it, so it is kept in the working space around them (`invertLr_ok`).
 -/
 
 namespace VG.Proof.X25519.PPC64LE
@@ -545,21 +521,48 @@ open VG VG.PPC64LE
 theorem x25519_ok (s : State) (hs : x25519PPC64LE.pre s) :
     ∃ t s', Exec isa Impl.X25519.PPC64LE.Fe51.x25519 s t s' ∧ abiPreserved s s' ∧
       x25519PPC64LE.post s s' := by
-  obtain ⟨t, s', he, h, hnv⟩ := x25519_correct (XPre.of hs)
+  obtain ⟨t, s', he, h, hnv, hlr⟩ := x25519_correct (XPre.of hs)
   have hd : ∀ r ∈ [Reg.r2], ∀ i ∈ instrs Impl.X25519.PPC64LE.Fe51.x25519, dstOf i ≠ some r :=
     nv_of_avoids (by decide +kernel)
   have hpre : ∀ r ∈ preserved, r ∈ [Reg.r2] ∨ ∃ p ∈ nvL, p.1 = r := by decide
-  refine ⟨t, s', he, ⟨fun r hr => ?_, Exec.sp he,
-    Exec.lr he (by decide +kernel) (by rw [← Code.allInstrs_eq]; decide +kernel)⟩, h⟩
+  refine ⟨t, s', he, ⟨fun r hr => ?_, Exec.sp he, hlr⟩, h⟩
   rcases hpre r hr with h2 | ⟨p, hp, rfl⟩
-  · exact Exec.gpr (hd _ h2) he (.inl (by decide +kernel))
+  · exact Exec.gpr (hd _ h2) he (.inr (by rw [List.mem_singleton.mp h2]; decide))
   · exact hnv p hp
+
+/-- The taint on entry: the pointers public, the output and the working space
+the writable regions at `r3` and `r6`, their whole lengths known, so that the
+count of a squaring loop, stored in the working space, is public when the loop
+loads it. -/
+def x25519Taint : SlotTaint.T := SlotTaint.mk' [.r3, .r4, .r5, .r6] [32, 4096] [(.r3, 0), (.r6, 1)]
+
+theorem x25519Taint_agree (s₁ s₂ : State) (h₁ : x25519PPC64LE.pre s₁) (h₂ : x25519PPC64LE.pre s₂)
+    (hp : x25519PPC64LE.pub s₁ s₂) : SlotTaint.Agree x25519Taint s₁ s₂ := by
+  obtain ⟨-, hw₁, -, -, dOW, -, -⟩ := h₁
+  obtain ⟨-, hw₂, -⟩ := h₂
+  obtain ⟨r3, r4, r5, r6, hsp⟩ := hp
+  refine SlotTaint.agree_mk' hsp (fun r h => ?_) (by rw [hw₁, hw₂, r3, r6]) ?_ ?_ ?_ ?_ ?_
+  · simp only [List.mem_cons, List.not_mem_nil, or_false] at h
+    rcases h with rfl | rfl | rfl | rfl <;> with_reducible assumption
+  · rw [hw₁]
+    exact .cons (Nat.le_refl _) (.cons (Nat.le_refl _) .nil)
+  · rw [hw₁]
+    exact .cons (fun r hr => by simp only [List.mem_singleton] at hr; subst hr; exact dOW)
+      (.cons (fun r hr => absurd hr List.not_mem_nil) .nil)
+  · rw [hw₁]
+    intro r hr
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl <;> dsimp only <;> omega_arith
+  · intro p hp
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
+    rcases hp with rfl | rfl <;> simp [SlotTaint.region, hw₁]
+  · intro p hp
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
+    rcases hp with rfl | rfl <;> simp [SlotTaint.region, hw₂]
 
 theorem x25519_ct' :
     ConstantTime isa x25519PPC64LE.pre x25519PPC64LE.pub Impl.X25519.PPC64LE.Fe51.x25519 :=
-  x25519_ct fun _ _ _ _ ⟨h3, h4, h5, h6, hsp⟩ => ⟨hsp, fun r hr => by
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl | rfl <;> with_reducible assumption⟩
+  VG.Taint.constantTime_of_exists (A := slotTaint) x25519Taint x25519Taint_agree (by taint_decide_sum [])
 
 /-- A state satisfying the precondition. -/
 def x25519Sat : State where

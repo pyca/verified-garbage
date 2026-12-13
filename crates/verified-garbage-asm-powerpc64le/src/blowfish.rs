@@ -15,17 +15,17 @@
 /// * `schedule` must be valid for reads and writes of 4168 bytes.
 /// * `key_len` must be in 4..=56.
 /// * `schedule` must not overlap `key` (distinct Rust objects never do).
-/// * Neither `key` nor `schedule` may overlap the 64 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `key` nor `schedule` may overlap the 80 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_blowfish_expand_key(key: *const u8, key_len: usize, schedule: *mut [u8; 4168]) {
     core::arch::naked_asm!(
-        r#".base64 "wf8h+CAAwTgAAMb5CADm+RAABvoYACb6pgLofA=="
+        r#".base64 "sf8h+CAAwTgAAMb5CADm+RAABvoYACb6pgKIfSAAhvk="
 bcl 20, 31, 2f
 2:
 mflr %r12
 addis %r12, %r12, ({VG_BLOWFISH_INIT} - 2b)@ha
 addi %r12, %r12, ({VG_BLOWFISH_INIT} - 2b)@l
-.base64 "pgPofHgrsHwJAiA6"
+.base64 "eCuwfAkCIDo="
 20:
 .base64 "AADs6AAA8PgIAIw5CAAQOv//MToAADEo"
 bne %cr0, 20b
@@ -59,59 +59,22 @@ b 29f
 bne %cr0, 21b
 .base64 "AAAAOHgro3wAAIA4AACgOAAQAzoJACA6"
 210:
-.base64 "ABADOQ=="
-211:
-.base64 "AACIgXhihHzGB4l4IEYpecQEABAHAIA5eGIsfcbBjHlnASx8KwghEELZLHnGwYx5ZwFMfCsQQhD/AIA5xsGMeWcBbHwAAOM5EABgOQABwDkQASA5"
-212:
-.base64 "qxiDEOwbYBCZBq98KinGEJler3wqKecQmXavfCopCBGZTq98KikpEQAC7zmZBq98KilKEZler3wqKWsRmXavfCopjBGZTq98KimtESD+7zlQeIN9AP+MOQAALCg="
-bne %cr0, 212b
-.base64 "azjGEWtI6BFrWAoSa2gsEmcAyn0gRkp5ZwDsfSBGjHnkRYx5eGNKfWcADH4gRox55IOMeXhjSn1nACx+IEaMeeTBjHl4Y0p9eFNHfcZFiXggRil5xAQAEAcAgDl4Yix9xsGMeWcBLHwrCCEQQtksecbBjHlnAUx8KxBCEP8AgDnGwYx5ZwFsfAAE4zkQAGA5AAHAORABIDk="
-213:
-.base64 "qxiDEOwbYBCZBq98KinGEJler3wqKecQmXavfCopCBGZTq98KikpEQAC7zmZBq98KilKEZler3wqKWsRmXavfCopjBGZTq98KimtESD+7zlQeIN9APuMOQAALCg="
-bne %cr0, 213b
-.base64 "azjGEWtI6BFrWAoSa2gsEmcAyn0gRkp5ZwDsfSBGjHnkRYx5eGNKfWcADH4gRox55IOMeXhjSn1nACx+IEaMeeTBjHl4Y0p9FFLnfMaDiXggRil5xAQAEAcAgDl4Yix9xsGMeWcBLHwrCCEQQtksecbBjHlnAUx8KxBCEP8AgDnGwYx5ZwFsfAAI4zkQAGA5AAHAORABIDk="
-214:
-.base64 "qxiDEOwbYBCZBq98KinGEJler3wqKecQmXavfCopCBGZTq98KikpEQAC7zmZBq98KilKEZler3wqKWsRmXavfCopjBGZTq98KimtESD+7zlQeIN9APeMOQAALCg="
-bne %cr0, 214b
-.base64 "azjGEWtI6BFrWAoSa2gsEmcAyn0gRkp5ZwDsfSBGjHnkRYx5eGNKfWcADH4gRox55IOMeXhjSn1nACx+IEaMeeTBjHl4Y0p9eFLnfMbBiXggRil5xAQAEAcAgDl4Yix9xsGMeWcBLHwrCCEQQtksecbBjHlnAUx8KxBCEP8AgDnGwYx5ZwFsfAAM4zkQAGA5AAHAORABIDk="
-215:
-.base64 "qxiDEOwbYBCZBq98KinGEJler3wqKecQmXavfCopCBGZTq98KikpEQAC7zmZBq98KilKEZler3wqKWsRmXavfCopjBGZTq98KimtESD+7zlQeIN9APOMOQAALCg="
-bne %cr0, 215b
-.base64 "azjGEWtI6BFrWAoSa2gsEmcAyn0gRkp5ZwDsfSBGjHnkRYx5eGNKfWcADH4gRox55IOMeXhjSn1nACx+IEaMeeTBjHl4Y0p9FFLnfHg6pXx4I4x8eCukfHhjhX0EAAg5UECDfcDvjDkAACwo"
-bne %cr0, 211b
-.base64 "AACIgXhijHwEAIiAeCqEfHhjhX0AAJCQBACwkAgAEDr//zE6AAAxKA=="
+bl {vg_blowfish_encrypt_block}
+.base64 "AACQkAQAsJAIABA6//8xOgAAMSg="
 bne %cr0, 210b
 .base64 "eBtwfAACIDo="
-216:
-.base64 "ABADOQ=="
-217:
-.base64 "AACIgXhihHzGB4l4IEYpecQEABAHAIA5eGIsfcbBjHlnASx8KwghEELZLHnGwYx5ZwFMfCsQQhD/AIA5xsGMeWcBbHwAAOM5EABgOQABwDkQASA5"
-218:
-.base64 "qxiDEOwbYBCZBq98KinGEJler3wqKecQmXavfCopCBGZTq98KikpEQAC7zmZBq98KilKEZler3wqKWsRmXavfCopjBGZTq98KimtESD+7zlQeIN9AP+MOQAALCg="
-bne %cr0, 218b
-.base64 "azjGEWtI6BFrWAoSa2gsEmcAyn0gRkp5ZwDsfSBGjHnkRYx5eGNKfWcADH4gRox55IOMeXhjSn1nACx+IEaMeeTBjHl4Y0p9eFNHfcZFiXggRil5xAQAEAcAgDl4Yix9xsGMeWcBLHwrCCEQQtksecbBjHlnAUx8KxBCEP8AgDnGwYx5ZwFsfAAE4zkQAGA5AAHAORABIDk="
-219:
-.base64 "qxiDEOwbYBCZBq98KinGEJler3wqKecQmXavfCopCBGZTq98KikpEQAC7zmZBq98KilKEZler3wqKWsRmXavfCopjBGZTq98KimtESD+7zlQeIN9APuMOQAALCg="
-bne %cr0, 219b
-.base64 "azjGEWtI6BFrWAoSa2gsEmcAyn0gRkp5ZwDsfSBGjHnkRYx5eGNKfWcADH4gRox55IOMeXhjSn1nACx+IEaMeeTBjHl4Y0p9FFLnfMaDiXggRil5xAQAEAcAgDl4Yix9xsGMeWcBLHwrCCEQQtksecbBjHlnAUx8KxBCEP8AgDnGwYx5ZwFsfAAI4zkQAGA5AAHAORABIDk="
-220:
-.base64 "qxiDEOwbYBCZBq98KinGEJler3wqKecQmXavfCopCBGZTq98KikpEQAC7zmZBq98KilKEZler3wqKWsRmXavfCopjBGZTq98KimtESD+7zlQeIN9APeMOQAALCg="
-bne %cr0, 220b
-.base64 "azjGEWtI6BFrWAoSa2gsEmcAyn0gRkp5ZwDsfSBGjHnkRYx5eGNKfWcADH4gRox55IOMeXhjSn1nACx+IEaMeeTBjHl4Y0p9eFLnfMbBiXggRil5xAQAEAcAgDl4Yix9xsGMeWcBLHwrCCEQQtksecbBjHlnAUx8KxBCEP8AgDnGwYx5ZwFsfAAM4zkQAGA5AAHAORABIDk="
-221:
-.base64 "qxiDEOwbYBCZBq98KinGEJler3wqKecQmXavfCopCBGZTq98KikpEQAC7zmZBq98KilKEZler3wqKWsRmXavfCopjBGZTq98KimtESD+7zlQeIN9APOMOQAALCg="
-bne %cr0, 221b
-.base64 "azjGEWtI6BFrWAoSa2gsEmcAyn0gRkp5ZwDsfSBGjHnkRYx5eGNKfWcADH4gRox55IOMeXhjSn1nACx+IEaMeeTBjHl4Y0p9FFLnfHg6pXx4I4x8eCukfHhjhX0EAAg5UECDfcDvjDkAACwo"
-bne %cr0, 217b
-.base64 "AACIgXhijHwEAIiAeCqEfHhjhX0AAJCYPsKMVAABkJk+hIxUAAKQmT5GjFQAA5CZAQCwmD7CrFQBAZCZPoSsVAECkJk+RqxUAQOQmQIAEDpQgIN9xsGMeQAALCg="
-beq %cr0, 222f
-b 223f
-222:
+211:
+bl {vg_blowfish_encrypt_block}
+.base64 "AACQmD7CjFQAAZCZPoSMVAACkJk+RoxUAAOQmQEAsJg+wqxUAQGQmT6ErFQBApCZPkasVAEDkJkCABA6UICDfcbBjHkAACwo"
+beq %cr0, 212f
+b 213f
+212:
 .base64 "AAMQOg=="
-223:
+213:
 .base64 "//8xOgAAMSg="
-bne %cr0, 216b
-.base64 "AADG6QgA5ukQAAbqGAAm6iAAgTkAAAA4AAAM+AgADPgQAAz4GAAM+EAAITgAAAA4AABgOAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAOcQEABDEDCEQxBRCEMQcYxDEJIQQxCylEMQ0xhDEPOcQxEQIEcRMKRHEVEoRxFxrEcRkjBHEbK0RxHTOEcR87xHEhBASxIwxEiAAgE4=""#,
+bne %cr0, 211b
+.base64 "IACG6aYDiH0AAMbpCADm6RAABuoYACbqIACBOQAAADgAAAz4CAAM+BAADPgYAAz4IAAM+CgADPhQACE4AAAAOAAAYDgAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDnEBAAQxAwhEMQUQhDEHGMQxCSEEMQspRDENMYQxDznEMRECBHETCkRxFRKEcRcaxHEZIwRxGytEcR0zhHEfO8RxIQQEsSMMRIgAIBO""#,
+        vg_blowfish_encrypt_block = sym super::blowfish::vg_blowfish_encrypt_block::vg_blowfish_encrypt_block,
         VG_BLOWFISH_INIT = sym super::consts::VG_BLOWFISH_INIT,
     )
 }
@@ -131,33 +94,16 @@ bne %cr0, 216b
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_blowfish_ecb_encrypt(schedule: *const [u8; 4168], data: *mut [u8; 8], n: usize) {
     core::arch::naked_asm!(
-        r#".base64 "4f4h+CAAwTgAAMb5CADm+RAABvoYACb6AAAAOHgjkHx4K7F8AAAxKA=="
+        r#".base64 "4f4h+CAAwTgAAMb5CADm+RAABvoYACb6pgKIfSAAhvkAAAA4eCOQfHgrsXwAADEo"
 beq %cr0, 20f
 21:
-.base64 "LASQfAQAkDksBKx8ABADOQ=="
-22:
-.base64 "AACIgXhihHzGB4l4IEYpecQEABAHAIA5eGIsfcbBjHlnASx8KwghEELZLHnGwYx5ZwFMfCsQQhD/AIA5xsGMeWcBbHwAAOM5EABgOQABwDkQASA5"
-23:
-.base64 "qxiDEOwbYBCZBq98KinGEJler3wqKecQmXavfCopCBGZTq98KikpEQAC7zmZBq98KilKEZler3wqKWsRmXavfCopjBGZTq98KimtESD+7zlQeIN9AP+MOQAALCg="
-bne %cr0, 23b
-.base64 "azjGEWtI6BFrWAoSa2gsEmcAyn0gRkp5ZwDsfSBGjHnkRYx5eGNKfWcADH4gRox55IOMeXhjSn1nACx+IEaMeeTBjHl4Y0p9eFNHfcZFiXggRil5xAQAEAcAgDl4Yix9xsGMeWcBLHwrCCEQQtksecbBjHlnAUx8KxBCEP8AgDnGwYx5ZwFsfAAE4zkQAGA5AAHAORABIDk="
-24:
-.base64 "qxiDEOwbYBCZBq98KinGEJler3wqKecQmXavfCopCBGZTq98KikpEQAC7zmZBq98KilKEZler3wqKWsRmXavfCopjBGZTq98KimtESD+7zlQeIN9APuMOQAALCg="
-bne %cr0, 24b
-.base64 "azjGEWtI6BFrWAoSa2gsEmcAyn0gRkp5ZwDsfSBGjHnkRYx5eGNKfWcADH4gRox55IOMeXhjSn1nACx+IEaMeeTBjHl4Y0p9FFLnfMaDiXggRil5xAQAEAcAgDl4Yix9xsGMeWcBLHwrCCEQQtksecbBjHlnAUx8KxBCEP8AgDnGwYx5ZwFsfAAI4zkQAGA5AAHAORABIDk="
-25:
-.base64 "qxiDEOwbYBCZBq98KinGEJler3wqKecQmXavfCopCBGZTq98KikpEQAC7zmZBq98KilKEZler3wqKWsRmXavfCopjBGZTq98KimtESD+7zlQeIN9APeMOQAALCg="
-bne %cr0, 25b
-.base64 "azjGEWtI6BFrWAoSa2gsEmcAyn0gRkp5ZwDsfSBGjHnkRYx5eGNKfWcADH4gRox55IOMeXhjSn1nACx+IEaMeeTBjHl4Y0p9eFLnfMbBiXggRil5xAQAEAcAgDl4Yix9xsGMeWcBLHwrCCEQQtksecbBjHlnAUx8KxBCEP8AgDnGwYx5ZwFsfAAM4zkQAGA5AAHAORABIDk="
-26:
-.base64 "qxiDEOwbYBCZBq98KinGEJler3wqKecQmXavfCopCBGZTq98KikpEQAC7zmZBq98KilKEZler3wqKWsRmXavfCopjBGZTq98KimtESD+7zlQeIN9APOMOQAALCg="
-bne %cr0, 26b
-.base64 "azjGEWtI6BFrWAoSa2gsEmcAyn0gRkp5ZwDsfSBGjHnkRYx5eGNKfWcADH4gRox55IOMeXhjSn1nACx+IEaMeeTBjHl4Y0p9FFLnfHg6pXx4I4x8eCukfHhjhX0EAAg5UECDfcDvjDkAACwo"
-bne %cr0, 22b
-.base64 "AACIgXhijHwEAIiAeCqEfHhjhX0sBZB8BACQOSwFrHwIABA6//8xOgAAMSg="
+.base64 "LASQfAQAkDksBKx8"
+bl {vg_blowfish_encrypt_block}
+.base64 "LAWQfAQAkDksBax8CAAQOv//MToAADEo"
 bne %cr0, 21b
 20:
-.base64 "AADG6QgA5ukQAAbqGAAm6iAAgTkAAAA4AAAM+AgADPgQAAz4GAAM+CABITgAAAA44f4h+CAAgTkAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4gAAM+IgADPiQAAz4mAAM+KAADPioAAz4sAAM+LgADPjAAAz4yAAM+NAADPjYAAz44AAM+OgADPjwAAz4+AAM+CABITgAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDnEBAAQxAwhEMQUQhDEHGMQxCSEEMQspRDENMYQxDznEMRECBHETCkRxFRKEcRcaxHEZIwRxGytEcR0zhHEfO8RxIQQEsSMMRIgAIBO""#,
+.base64 "IACG6aYDiH0AAMbpCADm6RAABuoYACbqIACBOQAAADgAAAz4CAAM+BAADPgYAAz4IAEhOAAAADjh/iH4IACBOQAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4cAAM+HgADPiAAAz4iAAM+JAADPiYAAz4oAAM+KgADPiwAAz4uAAM+MAADPjIAAz40AAM+NgADPjgAAz46AAM+PAADPj4AAz4IAEhOAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAOcQEABDEDCEQxBRCEMQcYxDEJIQQxCylEMQ0xhDEPOcQxEQIEcRMKRHEVEoRxFxrEcRkjBHEbK0RxHTOEcR87xHEhBASxIwxEiAAgE4=""#,
+        vg_blowfish_encrypt_block = sym super::blowfish::vg_blowfish_encrypt_block::vg_blowfish_encrypt_block,
     )
 }
 
@@ -176,32 +122,23 @@ bne %cr0, 21b
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_blowfish_ecb_decrypt(schedule: *const [u8; 4168], data: *mut [u8; 8], n: usize) {
     core::arch::naked_asm!(
-        r#".base64 "4f4h+CAAwTgAAMb5CADm+RAABvoYACb6AAAAOHgjkHx4K7F8AAAxKA=="
+        r#".base64 "4f4h+CAAwTgAAMb5CADm+RAABvoYACb6pgKIfSAAhvkAAAA4eCOQfHgrsXwAADEo"
 beq %cr0, 20f
 21:
-.base64 "LASQfAQAkDksBKx8QBADOQ=="
-22:
-.base64 "BACIgXhihHzGB4l4IEYpecQEABAHAIA5eGIsfcbBjHlnASx8KwghEELZLHnGwYx5ZwFMfCsQQhD/AIA5xsGMeWcBbHwAAOM5EABgOQABwDkQASA5"
-23:
-.base64 "qxiDEOwbYBCZBq98KinGEJler3wqKecQmXavfCopCBGZTq98KikpEQAC7zmZBq98KilKEZler3wqKWsRmXavfCopjBGZTq98KimtESD+7zlQeIN9AP+MOQAALCg="
-bne %cr0, 23b
-.base64 "azjGEWtI6BFrWAoSa2gsEmcAyn0gRkp5ZwDsfSBGjHnkRYx5eGNKfWcADH4gRox55IOMeXhjSn1nACx+IEaMeeTBjHl4Y0p9eFNHfcZFiXggRil5xAQAEAcAgDl4Yix9xsGMeWcBLHwrCCEQQtksecbBjHlnAUx8KxBCEP8AgDnGwYx5ZwFsfAAE4zkQAGA5AAHAORABIDk="
-24:
-.base64 "qxiDEOwbYBCZBq98KinGEJler3wqKecQmXavfCopCBGZTq98KikpEQAC7zmZBq98KilKEZler3wqKWsRmXavfCopjBGZTq98KimtESD+7zlQeIN9APuMOQAALCg="
-bne %cr0, 24b
-.base64 "azjGEWtI6BFrWAoSa2gsEmcAyn0gRkp5ZwDsfSBGjHnkRYx5eGNKfWcADH4gRox55IOMeXhjSn1nACx+IEaMeeTBjHl4Y0p9FFLnfMaDiXggRil5xAQAEAcAgDl4Yix9xsGMeWcBLHwrCCEQQtksecbBjHlnAUx8KxBCEP8AgDnGwYx5ZwFsfAAI4zkQAGA5AAHAORABIDk="
-25:
-.base64 "qxiDEOwbYBCZBq98KinGEJler3wqKecQmXavfCopCBGZTq98KikpEQAC7zmZBq98KilKEZler3wqKWsRmXavfCopjBGZTq98KimtESD+7zlQeIN9APeMOQAALCg="
-bne %cr0, 25b
-.base64 "azjGEWtI6BFrWAoSa2gsEmcAyn0gRkp5ZwDsfSBGjHnkRYx5eGNKfWcADH4gRox55IOMeXhjSn1nACx+IEaMeeTBjHl4Y0p9eFLnfMbBiXggRil5xAQAEAcAgDl4Yix9xsGMeWcBLHwrCCEQQtksecbBjHlnAUx8KxBCEP8AgDnGwYx5ZwFsfAAM4zkQAGA5AAHAORABIDk="
-26:
-.base64 "qxiDEOwbYBCZBq98KinGEJler3wqKecQmXavfCopCBGZTq98KikpEQAC7zmZBq98KilKEZler3wqKWsRmXavfCopjBGZTq98KimtESD+7zlQeIN9APOMOQAALCg="
-bne %cr0, 26b
-.base64 "azjGEWtI6BFrWAoSa2gsEmcAyn0gRkp5ZwDsfSBGjHnkRYx5eGNKfWcADH4gRox55IOMeXhjSn1nACx+IEaMeeTBjHl4Y0p9FFLnfHg6pXx4I4x8eCukfHhjhX38/wg5UECDfQDwjDkAACwo"
-bne %cr0, 22b
-.base64 "BACIgXhijHwAAIiAeCqEfHhjhX0sBZB8BACQOSwFrHwIABA6//8xOgAAMSg="
+.base64 "LASQfAQAkDksBKx8"
+bl {vg_blowfish_decrypt_block}
+.base64 "LAWQfAQAkDksBax8CAAQOv//MToAADEo"
 bne %cr0, 21b
 20:
-.base64 "AADG6QgA5ukQAAbqGAAm6iAAgTkAAAA4AAAM+AgADPgQAAz4GAAM+CABITgAAAA44f4h+CAAgTkAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4gAAM+IgADPiQAAz4mAAM+KAADPioAAz4sAAM+LgADPjAAAz4yAAM+NAADPjYAAz44AAM+OgADPjwAAz4+AAM+CABITgAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDnEBAAQxAwhEMQUQhDEHGMQxCSEEMQspRDENMYQxDznEMRECBHETCkRxFRKEcRcaxHEZIwRxGytEcR0zhHEfO8RxIQQEsSMMRIgAIBO""#,
+.base64 "IACG6aYDiH0AAMbpCADm6RAABuoYACbqIACBOQAAADgAAAz4CAAM+BAADPgYAAz4IAEhOAAAADjh/iH4IACBOQAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4cAAM+HgADPiAAAz4iAAM+JAADPiYAAz4oAAM+KgADPiwAAz4uAAM+MAADPjIAAz40AAM+NgADPjgAAz46AAM+PAADPj4AAz4IAEhOAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAOcQEABDEDCEQxBRCEMQcYxDEJIQQxCylEMQ0xhDEPOcQxEQIEcRMKRHEVEoRxFxrEcRkjBHEbK0RxHTOEcR87xHEhBASxIwxEiAAgE4=""#,
+        vg_blowfish_decrypt_block = sym super::blowfish::vg_blowfish_decrypt_block::vg_blowfish_decrypt_block,
     )
 }
+
+#[rustfmt::skip]
+#[path = "internal/vg_blowfish_decrypt_block.rs"]
+pub(crate) mod vg_blowfish_decrypt_block;
+
+#[rustfmt::skip]
+#[path = "internal/vg_blowfish_encrypt_block.rs"]
+pub(crate) mod vg_blowfish_encrypt_block;

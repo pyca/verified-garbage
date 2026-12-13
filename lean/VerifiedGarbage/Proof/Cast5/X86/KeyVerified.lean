@@ -14,6 +14,9 @@ public import VerifiedGarbage.Proof.Cast5.X86.Ecb
 public import VerifiedGarbage.Proof.Framework.X86.Spill
 import VerifiedGarbage.Proof.Framework.CallLay
 import VerifiedGarbage.Proof.Framework.X86.RegUpd
+import VerifiedGarbage.Proof.Framework.X86.CallBody
+import VerifiedGarbage.Proof.Framework.X86.Call
+import VerifiedGarbage.Proof.Framework.Offset
 public import VerifiedGarbage.Proof.Cast5.KeyMem
 public import VerifiedGarbage.Proof.Cast5.Table
 public import VerifiedGarbage.Proof.Cast5.X86.Run
@@ -196,6 +199,59 @@ theorem gIdx_lt (m : Mem) (p : Addr) (a b c d : Pos) {k : Nat} (_ : k < 4) :
 /-- The S-box table of key expansion. -/
 abbrev tab5678 : Nat → Nat → BitVec 32 := tableEnt Spec.Cast5.S8 Spec.Cast5.S7 Spec.Cast5.S6 Spec.Cast5.S5
 
+/-- What a called scan keeps: as `ScanKeep`, with the eight bytes below `esp`
+(the call's return address and the scan's word) written. -/
+structure CallKeep (s t : State) : Prop where
+  gpr : ∀ r, r ≠ .eax → r ≠ .ecx → r ≠ .edx → t.gpr r = s.gpr r
+  mem : Frame [below (s.gpr .esp) 8] s.mem t.mem
+  rd : t.rd = s.rd
+  wr : t.wr = s.wr
+  syms : t.syms = s.syms
+
+/-- `scan_ok` of key expansion's table, called: the body runs from the call's
+entry (`WP.callBody`), with the return address in the word below `esp`. -/
+theorem scan5678_ok (s : State) {idx : Nat → BitVec 32}
+    (h0 : s.xmm .xmm0 = L idx) (hidx : ∀ k < 4, (idx k).toNat < 256) (hsp : 8 ≤ (s.gpr .esp).toNat)
+    (hfit : (s.syms Impl.Cast5.X86.x5678Sym).toNat + 4096 ≤ 2 ^ 32)
+    (hT : InRegions (s.rd ++ s.wr) ((s.syms Impl.Cast5.X86.x5678Sym).setWidth 64) 4096)
+    (hdis : Region.Disjoint ⟨(s.syms Impl.Cast5.X86.x5678Sym).setWidth 64, 4096⟩ (below (s.gpr .esp) 8))
+    (htab : TabAt s.mem (s.syms Impl.Cast5.X86.x5678Sym) tab5678) :
+    WP isa scan5678 s fun t => t.xmm .xmm1 = L (fun k => tab5678 (idx k).toNat k) ∧ CallKeep s t := by
+  have hce : Frame [below (s.gpr .esp) 8] s.mem s.callEntry.mem := by
+    rw [State.callEntry_mem]
+    exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (below_top (k := 4) (by decide) hsp (by decide))
+  have hesp : s.callEntry.gpr .esp = s.gpr .esp - 4 := State.callEntry_esp s
+  have hsub : Region.Sub (below (s.callEntry.gpr .esp) 4) (below (s.gpr .esp) 8) := by
+    rw [hesp]; exact below_inner (k := 4) (by decide) hsp
+  have hsp' : 4 ≤ (s.callEntry.gpr .esp).toNat := by
+    rw [hesp]; show 4 ≤ (s.gpr .esp - BitVec.ofNat 32 4).toNat
+    rw [sub_toNat (by omega_using [hsp])]; omega_using [hsp]
+  have htab' : TabAt s.callEntry.mem (s.syms Impl.Cast5.X86.x5678Sym) tab5678 := fun j hj k hk => by
+    rw [← htab j hj k hk]
+    refine hce.readW (r := ⟨(s.syms Impl.Cast5.X86.x5678Sym).setWidth 64, 4096⟩) ?_ ?_ (by decide)
+    · exact Offset.contains_base _ (by omega_arith) (by omega_arith)
+    · intro r hr; rw [List.mem_singleton] at hr; subst hr; exact hdis
+  unfold scan5678
+  refine WP.callBody (WP.mono (scan_ok s.callEntry Impl.Cast5.X86.x5678Sym (tab := tab5678) h0 hidx hsp'
+    hfit hT (hdis.sub_right hsub) htab') fun u ⟨u1, uk⟩ => ⟨?_, ?_, ?_⟩)
+  · exact (uk.gpr .esp (by decide) (by decide) (by decide)).trans hesp
+  · have hd : Region.Disjoint ⟨(s.gpr .esp - 4).setWidth 64, 4⟩ (below (s.callEntry.gpr .esp) 4) := by
+      rw [hesp]
+      show Region.Disjoint ⟨(s.gpr .esp - 4).setWidth 64, 4⟩
+        ⟨(s.gpr .esp - 4 - BitVec.ofNat 32 4).setWidth 64, 4⟩
+      rw [Taint.sub_setWidth (e := s.gpr .esp - 4) (m := 4) hsp']
+      exact Offset.base_disjoint_below _ (by decide)
+    rw [uk.mem.readW (r := ⟨(s.gpr .esp - 4).setWidth 64, 4⟩) (Region.contains_self _ 4) (fun r hr => by
+      rw [List.mem_singleton] at hr; subst hr; exact hd) (by decide), State.callEntry_mem, Mem.readW_writeW_self32]
+  · refine ⟨u1, ⟨fun r h1 h2 h3 => ?_, ?_, uk.rd, uk.wr, uk.syms⟩⟩
+    · by_cases he : r = .esp
+      · subst he; simp [State.setReg]
+      · have : (u.setReg .esp (s.gpr .esp)).gpr r = u.gpr r := by simp [State.setReg, he]
+        rw [this, uk.gpr r h1 h2 h3, State.callEntry_gpr _ he]
+    · show Frame _ s.mem u.mem
+      exact hce.trans (uk.mem.sub fun r hr => by
+        rw [List.mem_singleton] at hr; subst hr; exact ⟨_, List.mem_singleton_self _, hsub⟩)
+
 /-- What a line needs: the working space at `S` (`esi`), holding `x` and `z`;
 the table; the word below `esp`, apart from both. -/
 structure LPre (s : State) (S : BitVec 32) (st : XZ) : Prop where
@@ -203,11 +259,11 @@ structure LPre (s : State) (S : BitVec 32) (st : XZ) : Prop where
   fitS : S.toNat + 256 ≤ 2 ^ 32
   wS : InRegions s.wr (S.setWidth 64) 256
   xz : HoldsXZ s.mem (S.setWidth 64) st
-  sp : 4 ≤ (s.gpr .esp).toNat
-  dS : Region.Disjoint ⟨S.setWidth 64, 256⟩ (below (s.gpr .esp) 4)
+  sp : 8 ≤ (s.gpr .esp).toNat
+  dS : Region.Disjoint ⟨S.setWidth 64, 256⟩ (below (s.gpr .esp) 8)
   fitT : (s.syms Impl.Cast5.X86.x5678Sym).toNat + 4096 ≤ 2 ^ 32
   inT : InRegions (s.rd ++ s.wr) ((s.syms Impl.Cast5.X86.x5678Sym).setWidth 64) 4096
-  dT : Region.Disjoint ⟨(s.syms Impl.Cast5.X86.x5678Sym).setWidth 64, 4096⟩ (below (s.gpr .esp) 4)
+  dT : Region.Disjoint ⟨(s.syms Impl.Cast5.X86.x5678Sym).setWidth 64, 4096⟩ (below (s.gpr .esp) 8)
   tab : TabAt s.mem (s.syms Impl.Cast5.X86.x5678Sym) tab5678
 
 /-- The registers a line writes. -/
@@ -219,7 +275,7 @@ theorem line_ok (s : State) {S : BitVec 32} {st : XZ} (h : LPre s S st) (l : Imp
     (hx : s.mem.readW (S.setWidth 64 + BitVec.ofNat 64 (extraOff + 4 * (8 - l.extra.1))) 32 =
       sbox l.extra.1 (st.get l.extra.2)) :
     WP isa (line l) s fun u => u.gpr .eax = lineVal st l ∧
-      (∃ m' : Mem, ∃ w : BitVec 128, Frame [below (s.gpr .esp) 4] s.mem m' ∧ u.mem = m'.writeW (addr S 0) w) ∧
+      (∃ m' : Mem, ∃ w : BitVec 128, Frame [below (s.gpr .esp) 8] s.mem m' ∧ u.mem = m'.writeW (addr S 0) w) ∧
       u.rd = s.rd ∧ u.wr = s.wr ∧ u.syms = s.syms ∧ Keep lineRegs s u := by
   simp only [lineOk, Bool.and_eq_true, decide_eq_true_eq] at hl
   obtain ⟨⟨⟨⟨⟨⟨ha, hb⟩, hc⟩, hd⟩, he5⟩, _⟩, hwd⟩ := hl
@@ -231,7 +287,7 @@ theorem line_ok (s : State) {S : BitVec 32} {st : XZ} (h : LPre s S st) (l : Imp
   refine WP.seq (WP.mono_syms (WP.keep lineRegs (gather_ok s h.si h.fitS h.wS ha hb hc hd) gw)
     fun u ⟨⟨u0, um⟩, uk⟩ usy => ?_)
   have usp : u.gpr .esp = s.gpr .esp := uk.gpr .esp (by decide)
-  refine WP.seq (WP.mono (scan_ok u Impl.Cast5.X86.x5678Sym (tab := tab5678) u0
+  refine WP.seq (WP.mono (scan5678_ok u u0
     (fun k hk => gIdx_lt _ _ _ _ _ _ hk) (by rw [usp]; exact h.sp) (by rw [usy]; exact h.fitT)
     (by rw [uk.rd, uk.wr, usy]; exact h.inT) (by rw [usy, usp]; exact h.dT) (by rw [um, usy]; exact h.tab))
     fun v ⟨v1, vk⟩ => ?_)
@@ -323,16 +379,16 @@ structure KS (m0 : Mem) (S : BitVec 32) (K : Addr) (s : State) (st : XZ) (ws : L
   si : s.gpr .esi = S
   fitS : S.toNat + 256 ≤ 2 ^ 32
   wS : InRegions s.wr (S.setWidth 64) 256
-  mem : KX m0 s.mem (S.setWidth 64) K (below (s.gpr .esp) 4) st ws
+  mem : KX m0 s.mem (S.setWidth 64) K (below (s.gpr .esp) 8) st ws
   len : ws.length ≤ 32
   wK : InRegions s.wr K 128
   dKS : Region.Disjoint ⟨K, 128⟩ ⟨S.setWidth 64, 256⟩
-  sp : 4 ≤ (s.gpr .esp).toNat
-  dS : Region.Disjoint ⟨S.setWidth 64, 256⟩ (below (s.gpr .esp) 4)
-  dK : Region.Disjoint ⟨K, 128⟩ (below (s.gpr .esp) 4)
+  sp : 8 ≤ (s.gpr .esp).toNat
+  dS : Region.Disjoint ⟨S.setWidth 64, 256⟩ (below (s.gpr .esp) 8)
+  dK : Region.Disjoint ⟨K, 128⟩ (below (s.gpr .esp) 8)
   fitT : (s.syms x5678Sym).toNat + 4096 ≤ 2 ^ 32
   inT : InRegions (s.rd ++ s.wr) ((s.syms x5678Sym).setWidth 64) 4096
-  dT : ∀ r ∈ ([⟨S.setWidth 64, 256⟩, ⟨K, 128⟩, below (s.gpr .esp) 4] : List Region),
+  dT : ∀ r ∈ ([⟨S.setWidth 64, 256⟩, ⟨K, 128⟩, below (s.gpr .esp) 8] : List Region),
     Region.Disjoint ⟨(s.syms x5678Sym).setWidth 64, 4096⟩ r
   held : Held m0 ((s.syms x5678Sym).setWidth 64) Impl.Cast5.X86.x5678
 
@@ -358,7 +414,7 @@ theorem KS.tab {m0 : Mem} {S : BitVec 32} {K : Addr} {s : State} {st : XZ} {ws :
       rcases hr with rfl | rfl | rfl
       · exact (h.dT ⟨S.setWidth 64, 256⟩ (by simp)).sub_right (sub64 _)
       · exact h.dT ⟨K, 128⟩ (by simp)
-      · exact h.dT (below (s.gpr .esp) 4) (by simp)
+      · exact h.dT (below (s.gpr .esp) 8) (by simp)
   exact tabAt_steps hheld
 
 /-- What a line needs, from a state of key expansion. -/
@@ -369,7 +425,7 @@ theorem KS.lpre {m0 : Mem} {S : BitVec 32} {K : Addr} {s : State} {st : XZ} {ws 
 /-- The same state, later: other registers but `esi` and `esp`, memory and flags. -/
 theorem KS.update {m0 : Mem} {S : BitVec 32} {K : Addr} {s u : State} {st st' : XZ}
     {ws ws' : List Spec.Cast5.Word} (h : KS m0 S K s st ws) (hsi : u.gpr .esi = s.gpr .esi)
-    (hsp : u.gpr .esp = s.gpr .esp) (hm : KX m0 u.mem (S.setWidth 64) K (below (s.gpr .esp) 4) st' ws')
+    (hsp : u.gpr .esp = s.gpr .esp) (hm : KX m0 u.mem (S.setWidth 64) K (below (s.gpr .esp) 8) st' ws')
     (hl : ws'.length ≤ 32) (hrd : u.rd = s.rd) (hwr : u.wr = s.wr) (hsy : u.syms = s.syms) :
     KS m0 S K u st' ws' where
   si := hsi.trans h.si
@@ -389,8 +445,8 @@ theorem KS.update {m0 : Mem} {S : BitVec 32} {K : Addr} {s u : State} {st st' : 
 
 /-- A line's memory, as a state of key expansion. -/
 theorem KS.afterLine {m0 : Mem} {S : BitVec 32} {K : Addr} {s : State} {st : XZ} {ws : List Spec.Cast5.Word}
-    (h : KS m0 S K s st ws) {m' : Mem} {w : BitVec 128} (hf : Frame [below (s.gpr .esp) 4] s.mem m') :
-    KX m0 (m'.writeW (S.setWidth 64) w) (S.setWidth 64) K (below (s.gpr .esp) 4) st ws := by
+    (h : KS m0 S K s st ws) {m' : Mem} {w : BitVec 128} (hf : Frame [below (s.gpr .esp) 8] s.mem m') :
+    KX m0 (m'.writeW (S.setWidth 64) w) (S.setWidth 64) K (below (s.gpr .esp) 8) st ws := by
   have k1 := h.mem.inB hf (h.dS.sub_left (sub64 _)) h.dK h.len
   have k2 := KMem.write k1.kmem h.dKS64 h.len (d := 0) w (by decide) (.inl (by decide))
   rw [BitVec.add_zero] at k2
@@ -413,7 +469,7 @@ theorem extras_ok {m0 : Mem} {S : BitVec 32} {K : Addr} {s : State} {st : XZ} {w
   refine WP.seq (WP.mono_syms (WP.keep lineRegs (gather_ok s h.si h.fitS h.wS ha hb hc hd) gw)
     fun u ⟨⟨u0, um⟩, uk⟩ usy => ?_)
   have usp : u.gpr .esp = s.gpr .esp := uk.gpr .esp (by decide)
-  refine WP.seq (WP.mono (scan_ok u x5678Sym (tab := tab5678) u0
+  refine WP.seq (WP.mono (scan5678_ok u u0
     (fun k hk => gIdx_lt _ _ _ _ _ _ hk) (by rw [usp]; exact h.sp) (by rw [usy]; exact h.fitT)
     (by rw [uk.rd, uk.wr, usy]; exact h.inT) (by rw [usy, usp]; exact h.dT _ (by simp))
     (by rw [um, usy]; exact h.tab)) fun v ⟨v1, vk⟩ => ?_)
@@ -776,7 +832,7 @@ structure KPre (s : State) : Prop where
   rdEq : s.rd = [⟨(arg s 0).setWidth 64, (arg s 1).toNat⟩, ⟨argAddr s 0, 16⟩,
     ⟨(s.syms x5678Sym).setWidth 64, 4096⟩]
   wrEq : s.wr = [⟨(arg s 2).setWidth 64, 128⟩, ⟨(arg s 3).setWidth 64, 256⟩]
-  sp : 4 ≤ (s.gpr .esp).toNat
+  sp : 8 ≤ (s.gpr .esp).toNat
   spfit : (s.gpr .esp).toNat + 20 ≤ 2 ^ 32
   fitk : (arg s 0).toNat + (arg s 1).toNat ≤ 2 ^ 32
   fitK : (arg s 2).toNat + 128 ≤ 2 ^ 32
@@ -792,9 +848,9 @@ structure KPre (s : State) : Prop where
   dAS : Region.Disjoint ⟨argAddr s 0, 16⟩ ⟨(arg s 3).setWidth 64, 256⟩
   dRK : Region.Disjoint ⟨(s.gpr .esp).setWidth 64, 4⟩ ⟨(arg s 2).setWidth 64, 128⟩
   dRS : Region.Disjoint ⟨(s.gpr .esp).setWidth 64, 4⟩ ⟨(arg s 3).setWidth 64, 256⟩
-  dK : Region.Disjoint ⟨(arg s 2).setWidth 64, 128⟩ (below (s.gpr .esp) 4)
-  dS : Region.Disjoint ⟨(arg s 3).setWidth 64, 256⟩ (below (s.gpr .esp) 4)
-  dT : Region.Disjoint ⟨(s.syms x5678Sym).setWidth 64, 4096⟩ (below (s.gpr .esp) 4)
+  dK : Region.Disjoint ⟨(arg s 2).setWidth 64, 128⟩ (below (s.gpr .esp) 8)
+  dS : Region.Disjoint ⟨(arg s 3).setWidth 64, 256⟩ (below (s.gpr .esp) 8)
+  dT : Region.Disjoint ⟨(s.syms x5678Sym).setWidth 64, 4096⟩ (below (s.gpr .esp) 8)
   len : 5 ≤ (arg s 1).toNat ∧ (arg s 1).toNat ≤ 16
 
 /-- Key expansion's contract on x86, as its proof states it. -/
@@ -1032,7 +1088,7 @@ theorem key_correct (s : State) (h : KPre s) :
         · exact (hr.gpr (.edi, keySavedOff + 8) (by decide)).trans (gpr_setReg_of_ne _ _ (by decide))
         · exact (hr.gpr (.ebp, keySavedOff + 12) (by decide)).trans (gpr_setReg_of_ne _ _ (by decide))
         · exact (hr.other .esp (by decide)).trans vsp
-      · have dR : ∀ r ∈ ([⟨S.setWidth 64, 64⟩, ⟨K32.setWidth 64, 128⟩, below (v.gpr .esp) 4] : List Region),
+      · have dR : ∀ r ∈ ([⟨S.setWidth 64, 64⟩, ⟨K32.setWidth 64, 128⟩, below (v.gpr .esp) 8] : List Region),
             Region.Disjoint ⟨(s.gpr .esp).setWidth 64, 4⟩ r := by
           intro r hr'
           simp only [List.mem_cons, List.not_mem_nil, or_false] at hr'
@@ -1071,10 +1127,10 @@ open VG VG.X86 VG.Impl.Cast5.X86
 open VG.Impl.Cast5.X86 (x5678Sym x5678 xKeyConsts)
 
 /-- The initial taint: `esp`, the 16 bytes of arguments (the fourth, the base
-of writable region 1, the working space) and the 4 bytes of stack below `esp`
+of writable region 1, the working space) and the 8 bytes of stack below `esp`
 outside every writable region. -/
 def τKey : VG.X86.Taint.T :=
-  { regs := .ofList [.esp], flags := false, lens := [128, 256], argLen := 20, argBases := [(16, 1)], room := 4 }
+  { regs := .ofList [.esp], flags := false, lens := [128, 256], argLen := 20, argBases := [(16, 1)], room := 8 }
 
 theorem τKey_wf {s : State} (h : keyX.pre s) : VG.X86.Taint.Wf τKey s := by
   have hw := h.wrEq
@@ -1104,7 +1160,7 @@ theorem τKey_wf {s : State} (h : keyX.pre s) : VG.X86.Taint.Wf τKey s := by
   · intro _
     refine ⟨h.sp, ?_⟩
     intro r hr
-    have e : (s.gpr .esp).setWidth 64 - BitVec.ofNat 64 4 = (s.gpr .esp - BitVec.ofNat 32 4).setWidth 64 :=
+    have e : (s.gpr .esp).setWidth 64 - BitVec.ofNat 64 8 = (s.gpr .esp - BitVec.ofNat 32 8).setWidth 64 :=
       (VG.X86.Taint.sub_setWidth h.sp).symm
     simp only [τKey]
     rw [e]
@@ -1138,13 +1194,13 @@ theorem expandKey_ct : ConstantTime isa keyX.pre keyX.pub expandKey :=
 theorem xKeyConsts_eq : xKeyConsts = [(x5678Sym, x5678)] := rfl
 
 theorem key_implies_pre (s : State)
-    (h : (Spec.Cast5.expandKeyContract (X86.abi.withConsts xKeyConsts) 4).pre s) : keyX.pre s := by
+    (h : (Spec.Cast5.expandKeyContract (X86.abi.withConsts xKeyConsts) 8).pre s) : keyX.pre s := by
   sig_pre [Spec.Cast5.expandKeyContract, Spec.Cast5.expandKeySig, Spec.Cast5.expandKeyPre, X86.abi, X86.argSlots,
     X86.argVal, X86.argBytes, xKeyConsts_eq, Abi.withConsts, Abi.constRegions, Abi.constsHeld, stackBelow,
     x5678_length] at h
   obtain ⟨h4, hsp, hdrop, held, fitT, dTw, -, dTB, -, htake, hwr, dkK, dkS, dKS, dKA, dSA, -, dRK, dRS, -, -, dBK,
     dBS, -, fk, fK, fS, hv⟩ := h
-  have be : below (s.gpr .esp) 4 = ⟨(s.gpr .esp).setWidth 64 - BitVec.ofNat 64 4, 4⟩ := by
+  have be : below (s.gpr .esp) 8 = ⟨(s.gpr .esp).setWidth 64 - BitVec.ofNat 64 8, 8⟩ := by
     simp only [below, Taint.sub_setWidth h4]
   have hrd : s.rd = [⟨(arg s 0).setWidth 64, (arg s 1).toNat⟩, ⟨argAddr s 0, 16⟩,
       ⟨(s.syms x5678Sym).setWidth 64, 4096⟩] := by
@@ -1223,7 +1279,7 @@ theorem keySat_arg (j : Nat) (hj : j < 4) : arg keySat j = keyArgs.readW (argAdd
   have : ∀ j < 4, ∀ b < 4, ¬ (argAddr keySat j + BitVec.ofNat 64 b - 0x100000).toNat < 4096 := by decide
   rw [ite_eq_right (this j hj b (by omega_using [hb]))]
 
-theorem key_sat : (Spec.Cast5.expandKeyContract (X86.abi.withConsts xKeyConsts) 4).pre keySat := by
+theorem key_sat : (Spec.Cast5.expandKeyContract (X86.abi.withConsts xKeyConsts) 8).pre keySat := by
   have a0 : arg keySat 0 = 0x1000 := (keySat_arg 0 (by decide)).trans (by decide)
   have a1 : arg keySat 1 = 16 := (keySat_arg 1 (by decide)).trans (by decide)
   have a2 : arg keySat 2 = 0x2000 := (keySat_arg 2 (by decide)).trans (by decide)
@@ -1243,7 +1299,7 @@ theorem key_sat : (Spec.Cast5.expandKeyContract (X86.abi.withConsts xKeyConsts) 
   · repeat' apply And.intro
     all_goals first | exact Region.disjoint_of_sep (by decide) | decide | rfl
 
-theorem key_implies : keyX.Implies (Spec.Cast5.expandKeyContract (X86.abi.withConsts xKeyConsts) 4) where
+theorem key_implies : keyX.Implies (Spec.Cast5.expandKeyContract (X86.abi.withConsts xKeyConsts) 8) where
   pre := key_implies_pre
   post := by
     intro s t _ h
@@ -1268,7 +1324,7 @@ theorem keyX_correct (s : State) (hs : keyX.pre s) :
   exact ⟨t, s', he, ha, hp⟩
 
 theorem expandKey_verified :
-    Verified X86.target expandKey (Spec.Cast5.expandKeyContract (X86.abi.withConsts xKeyConsts) 4) :=
+    Verified X86.target expandKey (Spec.Cast5.expandKeyContract (X86.abi.withConsts xKeyConsts) 8) :=
   Verified.of_correct keyX_correct expandKey_ct key_implies
 
 end VG.Proof.Cast5.X86

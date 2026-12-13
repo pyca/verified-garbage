@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Impl.TripleDes.BitsliceLayout
 public import VerifiedGarbage.Impl.Words.RISCV64.Word64
 public import VerifiedGarbage.Impl.Words.RISCV64.Loops
+public import VerifiedGarbage.Impl.TripleDes.RISCV64.Lay
 public import VerifiedGarbage.Spec.TripleDes
 meta import VerifiedGarbage.Impl.TripleDes.BitsliceLayout
 import VerifiedGarbage.Impl.TripleDes.RISCV64.BitsliceAlloc
@@ -34,16 +35,18 @@ transposition's masks (`maskOff`) and the callee-saved registers and `ra`
   between reading the words of `R` (`.ba`) and of `L` (`.ab`), so no word
   moves; a pass of sixteen rounds, eight times both (counted in `a4`), ends
   by exchanging the halves, as DES's swap and the next pass's IP do.
-* The three passes are calls of a function for each direction
-  (`passBody`, `vg_triple_des_pass_{en,de}crypt`), each from the key
-  pointer at its schedule component's first key; the two transpositions
+* The three passes are three calls of one function (`passBody`,
+  `vg_triple_des_pass`), from the key pointer at the copy's first key: the
+  copy is laid out so that each pass takes its keys in order, for
+  encryption or decryption (`layCopy`), and a pass leaves the pointer at the
+  next pass's first key; the two transpositions
   calls of one function (`vg_triple_des_transpose`), which ECB and the
   modes' core share. The calls write `ra`, which the frame saves.
 * The state is transposed back and the blocks copied out; the data pointer
   `a1` and the blocks left `a2` advance.
 
-The schedule is copied once, as the round keys are read a doubleword at a
-time. The frame is zeroed, but for the saved registers, before they come
+The schedule is copied once, laid out, as the round keys are read a
+doubleword at a time. The frame is zeroed, but for the saved registers, before they come
 back. Every address and branch depends only on the pointers, `n` and the
 loop counters, which stay in registers (memory is secret to the analysis of
 constant time).
@@ -55,7 +58,6 @@ namespace VG.Impl.TripleDes.RISCV64.Bitslice
 
 open VG.RISCV64 VG.Impl.TripleDes.Bitslice
 open VG.Impl.Words.RISCV64 (li64 copyLoop fillLoop)
-open VG.Spec.TripleDes (Direction)
 
 /-! ## Registers and the frame -/
 
@@ -299,14 +301,13 @@ def sboxStep (ρ : Role) (j : Nat) : List Instr := inputCode ρ j ++ sboxCode j 
 /-! ## Rounds and passes -/
 
 /-- Load the round key and step the key pointer. -/
-def keyLoad (d : Direction) : List Instr :=
-  [.load .d key keyPtr 0, .addi keyPtr keyPtr (if d = .encrypt then 8 else -8)]
+def keyLoad : List Instr := [.load .d key keyPtr 0, .addi keyPtr keyPtr 8]
 
-def round (d : Direction) (ρ : Role) : List Instr := keyLoad d ++ (List.range 8).flatMap (sboxStep ρ)
+def round (ρ : Role) : List Instr := keyLoad ++ (List.range 8).flatMap (sboxStep ρ)
 
 /-- Two rounds, and the count of pairs left. -/
-def roundPair (d : Direction) : List Instr :=
-  round d .ba ++ round d .ab ++ ([.addi pairs pairs (-1)] : List Instr)
+def roundPair : List Instr :=
+  round .ba ++ round .ab ++ ([.addi pairs pairs (-1)] : List Instr)
 
 /-- Exchange the halves. -/
 def swapHalves : List Instr :=
@@ -314,26 +315,18 @@ def swapHalves : List Instr :=
     [.load .d .t0 base (stOff (lWord q)), .load .d .t1 base (stOff (rWord q)),
      .store .d .t1 base (stOff (lWord q)), .store .d .t0 base (stOff (rWord q))]
 
-/-- A DES pass in direction `d`, from the key at `keyPtr`: the eight pairs
-of rounds, then the halves exchanged. The same code for every pass of a
-direction, so the passes share it (`pass`). -/
-def passBody (d : Direction) : Prog isa :=
-  .seq (.block [.li pairs 8]) (.seq (.loop (.block (roundPair d)) (.nonzero pairs)) (.block swapHalves))
+/-- A DES pass, from the key at `keyPtr` on: the eight pairs of rounds,
+which leave `keyPtr` at the next pass's first key, then the halves
+exchanged. The same code for every pass, so the passes share it (`pass`). -/
+def passBody : Prog isa :=
+  .seq (.block [.li pairs 8]) (.seq (.loop (.block roundPair) (.nonzero pairs)) (.block swapHalves))
 
-/-- The name of the function of `passBody d`. -/
-def passName (d : Direction) : String :=
-  "vg_triple_des_pass_" ++ (if d = .encrypt then "encrypt" else "decrypt")
+/-- A call of the pass. -/
+def pass : Prog isa := .call "vg_triple_des_pass" passBody
 
-/-- A DES pass with schedule component `c`, in direction `d`: the key
-pointer at its first key, then a call of the direction's pass. -/
-def pass (c : Nat) (d : Direction) : Prog isa :=
-  .seq (.block [.addi keyPtr base (schedOff + 128 * c + if d = .encrypt then 0 else 120)])
-    (.call (passName d) (passBody d))
-
-/-- The three passes of the operation. -/
-def passes : Direction → Prog isa
-  | .encrypt => .seq (pass 0 .encrypt) (.seq (pass 1 .decrypt) (pass 2 .encrypt))
-  | .decrypt => .seq (pass 2 .decrypt) (.seq (pass 1 .encrypt) (pass 0 .decrypt))
+/-- The three passes of the operation, from the copy's first key on. -/
+def passes : Prog isa :=
+  .seq (.block [.addi keyPtr base schedOff]) (.seq pass (.seq pass pass))
 
 /-! ## Transposition -/
 
@@ -397,30 +390,31 @@ def copyBytes (src dst : Reg) : Prog isa :=
 
 /-- One batch: the next `min(n, 64)` blocks into the state words, through
 the three passes, and back; then the next blocks. -/
-def batch (d : Direction) : Prog isa :=
+def batch : Prog isa :=
   .seq batchBytes (.seq (copyBytes .a1 base)
-    (.seq transposeCall (.seq (passes d) (.seq transposeCall (.seq batchBytes
+    (.seq transposeCall (.seq passes (.seq transposeCall (.seq batchBytes
       (.seq (copyBytes base .a1) (.block [.add .a1 .a1 .s5, .shift .srl .d .t0 .s5 3, .sub .a2 .a2 .t0])))))))
 
 /-! ## The function -/
 
-/-- The registers saved, the frame's base, the schedules copied and the masks stored. -/
-def setup : Prog isa :=
+/-- The registers saved, the frame's base, the schedules copied, laid out
+for the direction `dec` (`layCopy`), and the masks stored. -/
+def setup (dec : Bool) : Prog isa :=
   .seq (.block ([.addSp .t0 0] ++ saved.map (fun (r, o) => .store .d r .t0 (savedOff + o)) ++
-      [.addi base .t0 0, .addi .t3 base schedOff, .addi .t2 .a0 0, .li .t4 384]))
-    (.seq (copyLoop .t1 .t2 .t3 .t4) (.block storeMasks))
+      [.addi base .t0 0]))
+    (.seq (layCopy dec base schedOff) (.block storeMasks))
 
 /-- The frame zeroed but for the saved registers, and the registers back. -/
 def finish : Prog isa :=
   .seq (.block [.li .t1 0, .addi .t0 base 0, .li .t4 (savedOff / 8 : Nat)]) (.seq (fillLoop .t1 .t0 .t4)
     (.block (saved.map fun (r, o) => .load .d r base (savedOff + o))))
 
-def ecb (d : Direction) : Prog isa :=
+def ecb (dec : Bool) : Prog isa :=
   .ite (.zero .a2) (.block [])
-    (.frame (.alloc frameBytes) (.seq setup (.seq (.loop (batch d) (.nonzero .a2)) finish))
+    (.frame (.alloc frameBytes) (.seq (setup dec) (.seq (.loop batch (.nonzero .a2)) finish))
       (.free frameBytes))
 
-def encrypt : Prog isa := ecb .encrypt
-def decrypt : Prog isa := ecb .decrypt
+def encrypt : Prog isa := ecb false
+def decrypt : Prog isa := ecb true
 
 end VG.Impl.TripleDes.RISCV64.Bitslice
