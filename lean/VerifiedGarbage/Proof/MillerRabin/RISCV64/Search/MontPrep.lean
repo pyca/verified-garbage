@@ -27,8 +27,10 @@ header word 7, `R² mod N` in array 1, `R mod N` in array 9 (by way of array
 6), `N − R mod N` in array 10, and Miller–Rabin's exponent in array 27
 (`expSetup_ok`), `R = 2^(64 w)`, given a computation of `R² mod N` and
 `−N⁻¹` (`R2Ok`); `montPrep_ok` with `r2Any` (`128 w` doublings, then
-Newton's iteration, `r2Any_ok`) and `montPrepHi_ok` with `Precompute.r2`
-(`r2Inv_ok`), for `N` above `2^(64 (w − 1))`.
+Newton's iteration, `r2Any_ok`) and `montPrepHi_ok` with `r2C`
+(`r2C_ok`: `Precompute.r2`'s steps, its squares by calls of `tail`), for `N`
+above `2^(64 (w − 1))`. The Montgomery multiplications are calls of `tail`
+(`Pub.tailCallN_ok`), which write `ra`.
 -/
 
 @[expose] public section
@@ -41,7 +43,7 @@ open VG.Proof.Bignum.RISCV64
 open VG.Proof.MillerRabin.RISCV64 (Env A MCtx expSetup_ok prepRegs copy_ok copyRegs slot_lt)
 open VG.Proof.Bignum (slot Arrays)
 open VG.Proof.RsaKeyGen (mrE mrA)
-open VG.Impl.Bignum.RISCV64.PublicChecked (base montOp)
+open VG.Impl.Bignum.RISCV64.PublicChecked (base montOpC)
 
 /-! ## `R² mod N` and `−N⁻¹` -/
 
@@ -115,17 +117,116 @@ theorem r2Any_ok {s : State} {B : Addr} {Z w : Nat} (hs : Scr s B Z)
       (k14.trans kt).mono (by decide)⟩
   rw [mt, x4, Nat.zero_add]
 
-/-- `Precompute.r2`, with `−N⁻¹` in `t1`: `r2_ok`, which keeps the inverse
-`minv` leaves through the squares. -/
-theorem r2Inv_ok {s : State} {B : Addr} {Z w : Nat} (hs : Scr s B Z)
+/-! ## Squares by calls -/
+
+/-- `r2SqC`: `x := x² R⁻¹ mod n`, `x` in array 1, by a call of `tail`. -/
+theorem r2SqC_ok {s : State} {B : Addr} {Z w : Nat} (hs : Scr s B Z) (hw2 : 2 ≤ w) (hw' : w < 2 ^ 31)
+    (hZ : slot w 8 ≤ Z) (h2 : s.gpr .a2 = off B (slot w 1)) (h5 : s.gpr .a5 = off B (slot w 2))
+    (h6 : s.gpr .a6 = off B (slot w 3)) (h7 : s.gpr .a7 = off B (slot w 0))
+    (ht0 : s.gpr .t0 = BitVec.ofNat 64 w)
+    (hinv : ((word s.mem B (slot w 0)).toNat * (s.gpr .t1).toNat + 1) % 2 ^ 64 = 0)
+    (hB : wordsVal s.mem B (slot w 1) w < wordsVal s.mem B (slot w 0) w) :
+    WP isa r2SqC s fun t =>
+      (wordsVal t.mem B (slot w 1) w < wordsVal s.mem B (slot w 0) w ∧
+        wordsVal t.mem B (slot w 1) w * 2 ^ (64 * w) % wordsVal s.mem B (slot w 0) w =
+          wordsVal s.mem B (slot w 1) w * wordsVal s.mem B (slot w 1) w % wordsVal s.mem B (slot w 0) w ∧
+        Arrays B w [2, 3, 1] s.mem t.mem) ∧
+      Keep (.ra :: VG.Proof.Bignum.RISCV64.sqRegs) s t := by
+  unfold r2SqC
+  refine WP.seq (WP.mono (WP.keep [.a3, .a4] (Q := fun t => t.gpr .a3 = off B (slot w 1) ∧
+    t.gpr .a4 = off B (slot w 1) ∧ t.mem = s.mem) (by brun [h2, BitVec.add_zero]) (by rfl) (by rfl))
+    fun t₀ ⟨⟨a3, a4, m0⟩, k0⟩ => ?_)
+  rw [← m0] at hinv hB ⊢
+  refine WP.mono (Pub.tailCallN_ok (hs.congr k0.2.2) (n := 8) (o := 1) (a := 1) (b := 1) (by decide) (by decide)
+    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) hw2 hw' hZ
+    ((k0.gpr (by decide)).trans h2) a3 a4
+    ((k0.gpr (by decide)).trans h5) ((k0.gpr (by decide)).trans h6) ((k0.gpr (by decide)).trans h7)
+    ((k0.gpr (by decide)).trans ht0) (by rw [k0.gpr (by decide)]; exact hinv) hB)
+    fun t ⟨h, k⟩ => ⟨h, (k0.trans k).mono (by decide)⟩
+
+private theorem sqC_step {s t : State} {B : Addr} {Z w N e : Nat} (hw2 : 2 ≤ w) (hw' : w < 2 ^ 31)
+    (hZ : slot w 8 ≤ Z) (hodd : N % 2 = 1) (h : SqFrame [.s8, .ra] s B Z w N e t) :
+    WP isa r2SqC t fun u => SqFrame [.s8, .ra] s B Z w N (2 * e) u ∧ u.gpr .s8 = t.gpr .s8 := by
+  have hnw := h.scr.nowrap
+  have e : ∀ j, slot w j = hdrBytes + j * (8 * (w + 2)) := fun _ => rfl
+  have e0 := e 0; have e1 := e 1; have e8 := e 8
+  have hh : hdrBytes = 256 := rfl
+  have hR := VG.Proof.Bignum.coprime_pow2 hodd (64 * w)
+  refine WP.mono (r2SqC_ok h.scr hw2 hw' hZ h.a2 h.a5 h.a6 h.a7 h.t0 h.inv (by rw [h.n]; exact h.lt))
+    fun u ⟨⟨ul, ue, uo⟩, k⟩ => ?_
+  rw [h.n] at ul ue
+  have uo' := arrays_outside uo
+  have n0 : wordsVal u.mem B (slot w 0) w = N := by
+    rw [Outside.wordsVal uo' (by omega_using [e0, e1]) (by omega_using [hw', e0, hh]), h.n]
+  have w0 : word u.mem B (slot w 0) = word t.mem B (slot w 0) :=
+    Outside.word uo' (by omega_using [e0, e1]) (by omega_using [e0, hh])
+  have g : ∀ r ∈ [Reg.a2, .a5, .a6, .a7, .t0, .t1, .s8], u.gpr r = t.gpr r := fun r hr =>
+    k.gpr (by revert r hr; decide)
+  exact ⟨⟨h.scr.congr k.2.2, (g .a2 (by decide)).trans h.a2, (g .a5 (by decide)).trans h.a5,
+    (g .a6 (by decide)).trans h.a6, (g .a7 (by decide)).trans h.a7, (g .t0 (by decide)).trans h.t0,
+    by rw [g .t1 (by decide), w0]; exact h.inv, n0, ul, sq_step hR h.x ue, Outside.trans h.out uo',
+    Keep.trans' h.keep (k.mono (by decide))⟩, g .s8 (by decide)⟩
+
+private theorem sqC_of_keep {s t u : State} {B : Addr} {Z w N e : Nat} (h : SqFrame [.s8, .ra] s B Z w N e t)
+    (k : Keep [.s8] t u) (hm : u.mem = t.mem) : SqFrame [.s8, .ra] s B Z w N e u :=
+  ⟨h.scr.congr k.2.2, (k.gpr (by decide)).trans h.a2, (k.gpr (by decide)).trans h.a5,
+    (k.gpr (by decide)).trans h.a6, (k.gpr (by decide)).trans h.a7, (k.gpr (by decide)).trans h.t0,
+    by rw [k.gpr (r := .t1) (by decide), hm]; exact h.inv,
+    by rw [hm]; exact h.n, by rw [hm]; exact h.lt, by rw [hm]; exact h.x, by rw [hm]; exact h.out,
+    Keep.trans' h.keep (k.mono (by decide))⟩
+
+private theorem exec_li_six {s : State} {d : Reg} :
+    exec (.li d 6) s = some (s.write d (BitVec.ofNat 64 6)) := by
+  rw [exec_li (by decide)]; rfl
+
+/-- `r2SquaresC`, with an odd `N` in array 0, `-N⁻¹ mod 2⁶⁴` in `t1` and `x ≡
+2^w R (mod N)` below `N` in array 1: `x := 2^(128 w) mod N`, changing only
+arrays 1–3. -/
+theorem r2SquaresC_ok {s : State} {B : Addr} {Z w N : Nat} (hs : Scr s B Z) (hw2 : 2 ≤ w) (hw' : w < 2 ^ 31)
+    (hZ : slot w 8 ≤ Z) (h2 : s.gpr .a2 = off B (slot w 1)) (h5 : s.gpr .a5 = off B (slot w 2))
+    (h6 : s.gpr .a6 = off B (slot w 3)) (h7 : s.gpr .a7 = off B (slot w 0))
+    (ht0 : s.gpr .t0 = BitVec.ofNat 64 w)
+    (hinv : ((word s.mem B (slot w 0)).toNat * (s.gpr .t1).toNat + 1) % 2 ^ 64 = 0)
+    (hN : wordsVal s.mem B (slot w 0) w = N) (hodd : N % 2 = 1)
+    (hlt : wordsVal s.mem B (slot w 1) w < N)
+    (hx : wordsVal s.mem B (slot w 1) w % N = 2 ^ w * 2 ^ (64 * w) % N) :
+    WP isa r2SquaresC s fun t =>
+      wordsVal t.mem B (slot w 1) w = 2 ^ (128 * w) % N ∧
+      Outside B (slot w 1) (24 * (w + 2)) s.mem t.mem ∧ Keep (.s8 :: .ra :: VG.Proof.Bignum.RISCV64.sqRegs) s t := by
+  have I0 : SqFrame [.s8, .ra] s B Z w N w s :=
+    ⟨hs, h2, h5, h6, h7, ht0, hinv, hN, hlt, hx, Outside.refl _ _ _ _, Keep.refl _ _⟩
+  unfold r2SquaresC
+  refine WP.seq (WP.mono (WP.keep [.s8] (Q := fun u =>
+    u.gpr .s8 = BitVec.ofNat 64 6 ∧ u.mem = s.mem)
+    (by brun [exec_li_six]) (by rfl) (by rfl)) fun u ⟨⟨hc, hm⟩, k⟩ => ?_)
+  let Inv : Nat → State → Prop := fun j u => SqFrame [.s8, .ra] s B Z w N (w * 2 ^ j) u
+  refine WP.mono (wp_countdown (cnt := .s8) (N := 6) (by decide) (by decide) Inv
+    (fun j _ t I _ => ?_) (by simp only [Inv, Nat.pow_zero, Nat.mul_one]; exact sqC_of_keep I0 k hm) hc)
+    fun t I6 => ?_
+  · refine WP.seq (WP.mono (sqC_step hw2 hw' hZ hodd I) fun u₁ ⟨I1, g⟩ => ?_)
+    refine WP.mono (dec_ok u₁ .s8) fun u₂ e2 => ?_
+    subst e2
+    have he : w * 2 ^ (j + 1) = 2 * (w * 2 ^ j) := by rw [Nat.pow_succ, ← Nat.mul_assoc, Nat.mul_comm _ 2]
+    refine ⟨?_, ?_⟩
+    · show SqFrame [.s8, .ra] s B Z w N (w * 2 ^ (j + 1)) _
+      rw [he]
+      exact sqC_of_keep I1 (Keep.write _ _ _) (mem_write _ _ _)
+    · gsimp; rw [g]
+  · refine ⟨?_, I6.out, I6.keep⟩
+    have h6 : w * 2 ^ 6 = 64 * w := by rw [show (2 : Nat) ^ 6 = 64 from rfl, Nat.mul_comm]
+    rw [← Nat.mod_eq_of_lt I6.lt, I6.x, h6, ← Nat.pow_add, show 64 * w + 64 * w = 128 * w by omega_using []]
+
+/-- `r2C`, with `−N⁻¹` in `t1`: `Precompute.r2`'s steps, with the squares by
+calls, which keep the inverse `minv` leaves. -/
+theorem r2C_ok {s : State} {B : Addr} {Z w : Nat} (hs : Scr s B Z)
     (h2 : s.gpr .a2 = off B (slot w 1)) (h5 : s.gpr .a5 = off B (slot w 2)) (h6 : s.gpr .a6 = off B (slot w 3))
     (h7 : s.gpr .a7 = off B (slot w 0)) (ht0 : s.gpr .t0 = BitVec.ofNat 64 w)
     (hw : 2 ≤ w) (hw' : w < 2 ^ 31) (hZ : slot w 8 ≤ Z)
     (hN : 2 ^ (64 * (w - 1)) ≤ wordsVal s.mem B (slot w 0) w) (hodd : wordsVal s.mem B (slot w 0) w % 2 = 1) :
-    WP isa Impl.Bignum.RISCV64.Precompute.r2 s fun t =>
+    WP isa r2C s fun t =>
       (wordsVal t.mem B (slot w 1) w = 2 ^ (128 * w) % wordsVal s.mem B (slot w 0) w ∧
         ((word s.mem B (slot w 0)).toNat * (t.gpr .t1).toNat + 1) % 2 ^ 64 = 0) ∧
-      Outside B (slot w 1) (24 * (w + 2)) s.mem t.mem ∧ Keep r2Regs s t := by
+      Outside B (slot w 1) (24 * (w + 2)) s.mem t.mem ∧ Keep (.ra :: .s8 :: r2Regs) s t := by
   have hnw := hs.nowrap
   obtain e : ∀ j, slot w j = hdrBytes + j * (8 * (w + 2)) := fun _ => rfl
   obtain e0 := e 0; have e1 := e 1; have e4 := e 4; have e8 := e 8
@@ -138,7 +239,7 @@ theorem r2Inv_ok {s : State} {B : Addr} {Z w : Nat} (hs : Scr s B Z)
     rw [← h, show 64 * (w - 1) = (64 * (w - 1) - 1) + 1 by omega, Nat.pow_succ, Nat.mul_mod_left] at hodd
     exact absurd hodd (by decide)
   obtain hN0 : 0 < N := by omega
-  unfold Impl.Bignum.RISCV64.Precompute.r2
+  unfold r2C
   refine WP.seq (WP.mono (r2HiDbl_ok hs h5 h6 h7 h2 ht0 hw hw' (by omega) hNd hN) fun s₃ ⟨x3, o3, k3⟩ => ?_)
   obtain n3 : wordsVal s₃.mem B (slot w 0) w = N := by rw [Outside.wordsVal o3 (by omega) (by omega), hNd]
   obtain w3 : word s₃.mem B (slot w 0) = word s.mem B (slot w 0) := Outside.word o3 (by omega) (by omega)
@@ -147,7 +248,7 @@ theorem r2Inv_ok {s : State} {B : Addr} {Z w : Nat} (hs : Scr s B Z)
   obtain k34 := k3.trans k4
   obtain i4' : ((word s.mem B (slot w 0)).toNat * (s₄.gpr .t1).toNat + 1) % 2 ^ 64 = 0 := by rw [← w3]; exact i4
   rw [← m4] at x3 n3 w3
-  refine WP.mono (r2Squares_ok (N := N) (hs.congr k34.2.2) hw hw' hZ ((k34.gpr (by decide)).trans h2)
+  refine WP.mono (r2SquaresC_ok (N := N) (hs.congr k34.2.2) hw hw' hZ ((k34.gpr (by decide)).trans h2)
     ((k34.gpr (by decide)).trans h5) ((k34.gpr (by decide)).trans h6) ((k34.gpr (by decide)).trans h7)
     ((k34.gpr (by decide)).trans ht0) (by rw [m4]; exact i4) n3 hodd
     (by rw [x3]; exact Nat.mod_lt _ hN0) (by rw [x3, Nat.mod_mod, Nat.pow_add]))
@@ -162,7 +263,7 @@ def mpRanges (w : Nat) : List (Nat × Nat) :=
 
 /-- The registers `montPrep` writes. -/
 def mpRegs : List Reg :=
-  [.a0, .a1, .a2, .a3, .a4, .a5, .a6, .a7, .t1, .t2, .t3, .t4, .t5, .t6, .s0, .s1, .s2, .s3, .s4]
+  [.ra, .s8, .a0, .a1, .a2, .a3, .a4, .a5, .a6, .a7, .t1, .t2, .t3, .t4, .t5, .t6, .s0, .s1, .s2, .s3, .s4]
 
 /-- A computation of `R² mod N` into array 1 for `montPrepWith`, for an odd
 `N ≥ 3` in array 0 with `P w N`: from the bases of arrays 1–3 in `a2`, `a5`
@@ -173,7 +274,7 @@ def R2Ok (r2c : Prog isa) (P : Nat → Nat → Prop) : Prop :=
     A s.mem B w 0 = N → N % 2 = 1 → 3 ≤ N → P w N →
     WP isa r2c s fun t => (A t.mem B w 1 = 2 ^ (128 * w) % N ∧
       ((word s.mem B (slot w 0)).toNat * (t.gpr .t1).toNat + 1) % 2 ^ 64 = 0) ∧
-      Outside B (slot w 1) (24 * (w + 2)) s.mem t.mem ∧ Keep r2Regs s t
+      Outside B (slot w 1) (24 * (w + 2)) s.mem t.mem ∧ Keep (.ra :: .s8 :: r2Regs) s t
 
 theorem r2Any_r2Ok : R2Ok r2Any fun _ _ => True := by
   intro s B Z w N h h2 h5 h6 hN hodd hN3 _
@@ -183,15 +284,16 @@ theorem r2Any_r2Ok : R2Ok r2Any fun _ _ => True := by
   refine WP.mono (r2Any_ok h.hs h2 h5 h6 h.a7 h.t0 (by omega) h.hw' (by simp only [es] at hZ ⊢; omega)
     (by rw [show wordsVal s.mem B (slot w 0) w = A s.mem B w 0 from rfl, hN]; exact hN3)
     (by rw [show wordsVal s.mem B (slot w 0) w = A s.mem B w 0 from rfl, hN]; exact hodd))
-    fun t ⟨⟨r, i⟩, o, k⟩ => ⟨⟨by rw [A, r, show wordsVal s.mem B (slot w 0) w = A s.mem B w 0 from rfl, hN], i⟩, o, k⟩
+    fun t ⟨⟨r, i⟩, o, k⟩ => ⟨⟨by rw [A, r, show wordsVal s.mem B (slot w 0) w = A s.mem B w 0 from rfl, hN], i⟩, o,
+      k.mono (by decide)⟩
 
-theorem r2_r2Ok : R2Ok Impl.Bignum.RISCV64.Precompute.r2 fun w N => 2 ^ (64 * (w - 1)) < N := by
+theorem r2C_r2Ok : R2Ok r2C fun w N => 2 ^ (64 * (w - 1)) < N := by
   intro s B Z w N h h2 h5 h6 hN hodd _ hNt
   obtain es : ∀ j, slot w j = 256 + j * (8 * (w + 2)) := fun _ => rfl
   have hZ := h.hZ
   have hw := h.hw
   have hw' := h.hw'
-  refine WP.mono (r2Inv_ok h.hs h2 h5 h6 h.a7 h.t0 (by omega) (by omega) (by simp only [es] at hZ ⊢; omega)
+  refine WP.mono (r2C_ok h.hs h2 h5 h6 h.a7 h.t0 (by omega) (by omega) (by simp only [es] at hZ ⊢; omega)
     (by rw [show wordsVal s.mem B (slot w 0) w = A s.mem B w 0 from rfl, hN]; omega)
     (by rw [show wordsVal s.mem B (slot w 0) w = A s.mem B w 0 from rfl, hN]; exact hodd))
     fun t ⟨⟨r, i⟩, o, k⟩ => ⟨⟨by rw [A, r, show wordsVal s.mem B (slot w 0) w = A s.mem B w 0 from rfl, hN], i⟩, o, k⟩
@@ -276,7 +378,7 @@ theorem montPrepWith_ok {r2c : Prog isa} {P : Nat → Nat → Prop} (hr2 : R2Ok 
     congr 2; omega_lay
   obtain t1₆ : s₆.gpr .t1 = s₄.gpr .t1 := k46.gpr (by decide)
   -- `R mod N` in array 6, the product of `R² mod N` and 1.
-  refine WP.seq (WP.mono (Pub.montOp_ok e₆.hs (o := 6) (a := 1) (b := 7) (by decide) (by decide) (by decide)
+  refine WP.seq (WP.mono (Pub.montOpC_ok e₆.hs (o := 6) (a := 1) (b := 7) (by decide) (by decide) (by decide)
     (by decide) (by decide) (by decide) (by decide) (by omega_lay) (by omega_lay) (by simp only [es]; omega_lay) e₆.a7 e₆.s5
     e₆.t0 (by have := i₄; rw [← wd₆, ← t1₆] at this; exact this) (by
       rw [show wordsVal s₆.mem B (slot w 7) w = VG.Proof.Bignum.RISCV64.Pub.V s₆.mem B w 7 from rfl, r₆,
@@ -439,7 +541,7 @@ theorem montPrepHi_ok {s : State} {B : Addr} {Z w N : Nat} (h : Env s B Z w) (hn
         A t.mem B w 10 = N - 2 ^ (64 * w) % N ∧ A t.mem B w aE = mrE N ∧
         t.mem.readW (off B (slot w aE + 8 * w)) 64 = BitVec.twoPow 64 (mrA N % 64) ∧
         Outs B (mpRanges w) s.mem t.mem) ∧ Keep mpRegs s t :=
-  montPrepWith_ok r2_r2Ok h hn hodd hN3 hNt
+  montPrepWith_ok r2C_r2Ok h hn hodd hN3 hNt
 
 /-! ## Copies within the working space -/
 

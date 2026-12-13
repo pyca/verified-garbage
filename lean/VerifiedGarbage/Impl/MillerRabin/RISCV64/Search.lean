@@ -22,7 +22,7 @@ words as on PPC64LE, which neither the layout (`w` in word 6, `−N⁻¹` in wor
   iteration, `R² mod N`, `R mod N`, `N − R mod N`) and Miller–Rabin's
   exponent (`expSetup`); `montPrepHi`, for a modulus whose top word is not
   zero, `R² mod N` by `64 + w` doublings and six Montgomery squares
-  (`Precompute.r2`) rather than `128 w` doublings (`r2Any`).
+  (`r2C`) rather than `128 w` doublings (`r2Any`).
 * `millerRabin`: witnesses drawn from the tape, `hK` octets each, the top
   word cut by `hTop`, the round called for those in range, until one fails
   (`hStat := 2`), `hChecks` pass (`hStat := 1`) or the tape runs out (`hStat
@@ -30,7 +30,9 @@ words as on PPC64LE, which neither the layout (`w` in word 6, `−N⁻¹` in wor
 
 Every value is public: the code branches on the tape's contents. Besides
 the registers above, the pieces write `a0`–`a6`, `t2`–`t6`, `s0`–`s4`,
-`s7` and `s8`; the round's call writes `ra`, which the caller saves.
+`s7` and `s8`. Their Montgomery multiplications call `MontMul.tail`
+(`PublicChecked.tailCall`, `vg_bignum_mont_tail`), which, like the round's
+call, writes `ra`: the caller saves it.
 -/
 
 @[expose] public section
@@ -38,7 +40,7 @@ the registers above, the pieces write `a0`–`a6`, `t2`–`t6`, `s0`–`s4`,
 namespace VG.Impl.MillerRabin.RISCV64.Search
 
 open VG.RISCV64 VG.Impl.Bignum VG.Impl.Bignum.RISCV64
-open VG.Impl.Bignum.RISCV64.PublicChecked (base montOp)
+open VG.Impl.Bignum.RISCV64.PublicChecked (base montOpC tailCall)
 open VG.Impl.Bignum.RISCV64.Precompute (loadN copyWords zeroWords doubleMod64)
 
 /-! ## Header words -/
@@ -123,16 +125,25 @@ and 1, in array 7), `N − R mod N` into array 10 (`subMod64` of array 0 and
 array 6, with `a7` at array 6 meanwhile), `R mod N` copied into array 9, and
 the exponent. -/
 def montPrepWith (r2c : Prog isa) : Prog isa :=
-  .seq (.block r2Bases) (.seq r2c (.seq (.block [sth .t1 hMinv]) (.seq PublicChecked.one (.seq (montOp 6 1 7)
+  .seq (.block r2Bases) (.seq r2c (.seq (.block [sth .t1 hMinv]) (.seq PublicChecked.one (.seq (montOpC 6 1 7)
     (.seq (.block (base .a5 0 ++ base .a6 10 ++ base .t2 6 ++ [.addi .a7 .t2 0])) (.seq subMod64
       (.seq (.block [.addi .a7 .s6 hdrBytes]) (.seq (ModExp.copy 9 6) expSetup))))))))
 
 /-- `montPrepWith`, `R² mod N` by `128 w` doublings. -/
 def montPrep : Prog isa := montPrepWith r2Any
 
-/-- `montPrepWith`, `R² mod N` by `Precompute.r2`, for `N` above
-`2^(64 (w − 1))`. -/
-def montPrepHi : Prog isa := montPrepWith Precompute.r2
+/-- `Precompute.r2Sq` by a call of `MontMul.tail` (`tailCall`). -/
+def r2SqC : Prog isa := .seq (.block [.addi .a3 .a2 0, .addi .a4 .a2 0]) tailCall
+
+/-- Six squares by calls (`r2SqC`), counted in `s8`. -/
+def r2SquaresC : Prog isa :=
+  .seq (.block [.li .s8 6]) (.loop (.seq r2SqC (.block [.addi .s8 .s8 (-1)])) (.nonzero .s8))
+
+/-- `Precompute.r2` with its squares by calls (`r2SquaresC`). -/
+def r2C : Prog isa := .seq Precompute.r2HiDbl (.seq (.block Precompute.minv) r2SquaresC)
+
+/-- `montPrepWith`, `R² mod N` by `r2C`, for `N` above `2^(64 (w − 1))`. -/
+def montPrepHi : Prog isa := montPrepWith r2C
 
 /-- `a7`, `t0` and `t1` from the header, after the round (`s5` is
 callee-saved). -/
@@ -142,7 +153,7 @@ def regsBack : List Instr := [.addi .a7 .s6 hdrBytes, ldh .t0 hW, ldh .t1 hMinv]
 round called; its result (a `u32`) zero-extended in `a0`, and `a7`, `t0`
 and `t1` from the header. -/
 def roundCall (name : String) (roundCode : Prog isa) : Prog isa :=
-  .seq (montOp 5 4 1) (.seq (.block [.addi .a0 .s6 0, ldh .a1 hWsLen])
+  .seq (montOpC 5 4 1) (.seq (.block [.addi .a0 .s6 0, ldh .a1 hWsLen])
     (.seq (.call name roundCode) (.block ([.shift .sll .d .a0 .a0 32, .shift .srl .d .a0 .a0 32] ++ regsBack))))
 
 /-- An accepted witness's round; then `hStat := 2` if it failed, else the
