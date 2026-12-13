@@ -26,9 +26,9 @@ def sqLoop (o : Slot) : Prog isa :=
   .loop (.seq (mulP o o o) (.block [.addi .t1 .t1 (-1)])) (.nonzero .t1)
 
 /-- `vg_gf25519_r32_sq16` and `vg_gf25519_r32_sq17`: slot `o` squared in
-place `a1` times, the working space in `a3`. The count is moved by `ori`,
-which has no compressed form, so that the loop starts 4 bytes in. -/
-def sqFn (o : Slot) : Prog isa := .seq (.block [.logicImm .or .t1 .a1 0]) (sqLoop o)
+place `a1` times, the working space in `a3`. The loop starts 16 bytes in
+(`align 4`), on a fixed offset of the function's 64-byte line. -/
+def sqFn (o : Slot) : Prog isa := .seq (.block [.logicImm .or .t1 .a1 0, .align 4]) (sqLoop o)
 
 /-- A call of `sqFn o`, `n` squarings (the count in `a1`: a call may change
 `t0`–`t6`). -/
