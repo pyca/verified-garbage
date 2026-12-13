@@ -175,3 +175,19 @@ pub(crate) mod vg_p384_mul_mod_p_adx;
 #[rustfmt::skip]
 #[path = "internal/vg_p384_setup.rs"]
 pub(crate) mod vg_p384_setup;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p384_hcomb_point_ifma_r0.rs"]
+pub(crate) mod vg_p384_hcomb_point_ifma_r0;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p384_hcomb_point_ifma_r1.rs"]
+pub(crate) mod vg_p384_hcomb_point_ifma_r1;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p384_hcomb_point_ifma_r2.rs"]
+pub(crate) mod vg_p384_hcomb_point_ifma_r2;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p384_hcomb_point_ifma_r3.rs"]
+pub(crate) mod vg_p384_hcomb_point_ifma_r3;
