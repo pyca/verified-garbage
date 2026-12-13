@@ -3,32 +3,15 @@ module
 public import VerifiedGarbage.Impl.Camellia.PPC64LE.Layers
 
 /-!
-# Camellia ECB, bitsliced, on PPC64LE
+# Camellia on PPC64LE: the direction, the subkeys' table and ECB's copies
 
-`ecb dir(schedule = r3, rounds = r4, data = r5, n = r6, scratch = r7)`:
-`vg_camellia_ecb_encrypt` and `vg_camellia_ecb_decrypt` with their working
-space in the scratch buffer (`Layers.lean` has its layout), which the
-artifact allocates on the stack. As on AArch64 (`Impl/Camellia/AArch64/Ecb.lean`)
-and x86-64:
-
-* The scratch buffer moves to `r8`, the callee-saved registers are saved,
-  the masks set.
-* The subkeys are bitsliced into the table at slot 96, in the order the
-  rounds use them: the stored order for encryption; for decryption the
-  order RFC 3713 §2.3.3 swaps them into, `kw3, kw4`, then the subkeys
-  between `kw2` and `kw3` from the last back to the first, then `kw1,
-  kw2`. Decryption then runs the same rounds as encryption.
-* Each group of up to eight blocks, copied to the tail buffer and back:
-  both halves bitsliced, the prewhitening, groups of six rounds with FL and
-  FLINV between them, the postwhitening, and the halves stored back
-  swapped.
-
-`r3` (the schedule, then the end of six rounds), `r4` (the table, then the
-round key's entry), `r5` (the data), `r6` (the blocks left), `r7` (the
-postwhitening's entry), `r8`, the copies' pointers (`r9`–`r12`) and counts, and the loop
-tests (`t0`, `t1`) hold public values; no address and no branch depends on
-anything else. The rounds use only the state, the temporaries and the
-scratch buffer, so the public values stay in `r3`–`r7` throughout.
+`Dir`, the direction; the bitsliced table of the subkeys, in the order the
+rounds use them (the stored order for encryption, RFC 3713 §2.3.3's for
+decryption), which `vg_camellia_modes_prepare` builds; and the two pieces of ECB's groups (`ecb` in
+`Modes.lean`, which runs each group through `vg_camellia_crypt_prepared`):
+`groupCount`, the blocks of the group (at most eight of the `r30` left,
+into `r12`), and `copyBlocks`, which copies `r11` blocks of 16 bytes from
+`r9` to `r10` through `r4`. The counts and pointers are public.
 -/
 
 @[expose] public section
@@ -125,37 +108,16 @@ def tail : List Instr :=
 /-- The eight blocks in the tail buffer, in place. -/
 def crypt8 : Prog isa := .seq (.block head) (.seq (.loop groupBody (.nonzero .d t0)) (.block tail))
 
-/-! ## The groups -/
+/-! ## Copying the groups -/
 
-/-- Copy `r11` blocks from `r9` to `r10` (through `t0`). -/
+/-- Copy `r11` blocks from `r9` to `r10` (through `r4`). -/
 def copyBlocks : Prog isa :=
-  .loop (.block [.load .d t0 .r9 0, .store .d t0 .r10 0, .load .d t0 .r9 8, .store .d t0 .r10 8,
+  .loop (.block [.load .d .r4 .r9 0, .store .d .r4 .r10 0, .load .d .r4 .r9 8, .store .d .r4 .r10 8,
       .addi .r9 .r9 16, .addi .r10 .r10 16, .subi .r11 .r11 1]) (.nonzero .d .r11)
 
-/-- `r12 := min(r6, 8)`, the blocks of this group. -/
+/-- `r12 := min(r30, 8)`, the blocks of a group (through `r4`). -/
 def groupCount : Prog isa :=
-  .seq (.block [shrI t0 .r6 3])
-    (.ite (.nonzero .d t0) (.block [.li .r12 8]) (.block [movR .r12 .r6]))
-
-/-- The tail buffer's address, in `r`. -/
-def tailAddr (r : Reg) : List Instr := [.addi r sb (8 * tailSlot)]
-
-/-- The group's blocks to the tail buffer. -/
-def copyIn : Prog isa :=
-  .seq groupCount (.seq (.block ([movR .r9 .r5] ++ tailAddr .r10 ++ [movR .r11 .r12])) copyBlocks)
-
-/-- The tail buffer back to the group's blocks. -/
-def copyOut : Prog isa :=
-  .seq groupCount (.seq (.block (tailAddr .r9 ++ [movR .r10 .r5, movR .r11 .r12])) copyBlocks)
-
-/-- Eight blocks, or the last one to seven, and on to the next. -/
-def group : Prog isa :=
-  .seq copyIn (.seq crypt8 (.seq copyOut (.block [.sub .r6 .r6 .r12, .addi .r5 .r5 128])))
-
-/-- The whole function: the table for 18 or 24 rounds, then the groups. -/
-def ecb (dir : Dir) : Prog isa :=
-  .seq (.block ([movR sb .r7] ++ saveRegs ++ setSlots layerMasks ++ ([.subi t0 .r4 18] : List Instr)))
-    (.seq (keys dir)
-      (.seq (.ite (.zero .d .r6) (.block []) (.loop group (.nonzero .d .r6))) (.block restoreRegs)))
+  .seq (.block [shrI .r4 .r30 3])
+    (.ite (.nonzero .d .r4) (.block [.li .r12 8]) (.block [movR .r12 .r30]))
 
 end VG.Impl.Camellia.PPC64LE

@@ -43,12 +43,12 @@ def expandKey : Prog isa :=
 /-- `vg_camellia_ecb_encrypt`, as emitted. -/
 def ecbEnc : Prog isa :=
   scrubAll 0 0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
-    (Impl.StackScratch.PPC64LE.withStackScratchWiped 3344 .r7 414 (Impl.Camellia.PPC64LE.ecb .encrypt))
+    (Impl.StackScratch.PPC64LE.withStackScratchWiped 3408 .r7 422 (Impl.Camellia.PPC64LE.ecb .encrypt))
 
 /-- `vg_camellia_ecb_decrypt`, as emitted. -/
 def ecbDec : Prog isa :=
   scrubAll 0 0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
-    (Impl.StackScratch.PPC64LE.withStackScratchWiped 3344 .r7 414 (Impl.Camellia.PPC64LE.ecb .decrypt))
+    (Impl.StackScratch.PPC64LE.withStackScratchWiped 3408 .r7 422 (Impl.Camellia.PPC64LE.ecb .decrypt))
 
 /-- `vg_camellia_cfb128_encrypt`, as emitted. -/
 def cfbEnc : Prog isa :=

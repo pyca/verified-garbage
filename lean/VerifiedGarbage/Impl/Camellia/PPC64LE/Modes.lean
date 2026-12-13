@@ -144,4 +144,38 @@ def ctr : Prog isa :=
   wrap (Modes.PPC64LE.pick 3 (Serial.core.seq Modes.Mode.ctrEarly)
     ((dirCore .encrypt).seq2 (Modes.Mode.ctrWide 8) Modes.Mode.ctrEarly 3))
 
+/-! ## ECB through the prepared functions -/
+
+/-- ECB's slots for the return address and the caller's `r28`–`r31`, after
+the functions' 414. -/
+def ecbLrSlot : Nat := slots
+def ecbSaveSlot (i : Nat) : Nat := slots + 1 + i
+
+/-- The return address and the caller's `r28`–`r31` to their slots (of the
+scratch buffer, at `r7`); the number of rounds to `r28`, `n` to `r30`, the
+data pointer to `r31` and the scratch buffer's address to `r5`. -/
+def ecbEntry : List Instr :=
+  [.mflr .r0, .store .d .r0 .r7 (8 * ecbLrSlot), .store .d .r28 .r7 (8 * ecbSaveSlot 0),
+   .store .d .r29 .r7 (8 * ecbSaveSlot 1), .store .d .r30 .r7 (8 * ecbSaveSlot 2),
+   .store .d .r31 .r7 (8 * ecbSaveSlot 3), mov .r28 .r4, mov .r30 .r6, mov .r31 .r5, mov .r5 .r7]
+
+/-- Eight blocks, or the last one to seven, through the tail buffer and
+`vg_camellia_crypt_prepared`, and on to the next. -/
+def ecbGroup : Prog isa :=
+  .seq groupCount (.seq (.block [mov .r9 .r31, .addi .r10 .r5 (8 * tailSlot), mov .r11 .r12]) (.seq copyBlocks
+    (.seq cryptCall (.seq groupCount (.seq (.block [.addi .r9 .r5 (8 * tailSlot), mov .r10 .r31, mov .r11 .r12])
+      (.seq copyBlocks (.block [.sub .r30 .r30 .r12, .addi .r31 .r31 128])))))))
+
+/-- The return address and the caller's `r28`–`r31` restored. -/
+def ecbExit : List Instr :=
+  [.load .d .r28 .r5 (8 * ecbSaveSlot 0), .load .d .r29 .r5 (8 * ecbSaveSlot 1),
+   .load .d .r30 .r5 (8 * ecbSaveSlot 2), .load .d .r31 .r5 (8 * ecbSaveSlot 3),
+   .load .d .r0 .r5 (8 * ecbLrSlot), .mtlr .r0]
+
+/-- ECB in the direction `d`: the table by `vg_camellia_modes_prepare`, then
+the groups. -/
+def ecb (d : Dir) : Prog isa :=
+  .seq (.block ecbEntry) (.seq (prepareCore d)
+    (.seq (.ite (.zero .d .r30) (.block []) (.loop ecbGroup (.nonzero .d .r30))) (.block ecbExit)))
+
 end VG.Impl.Camellia.PPC64LE
