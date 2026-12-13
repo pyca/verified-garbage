@@ -29,7 +29,7 @@ pub fn bench(c: &mut Criterion) {
     let mut group = c.benchmark_group("dsa_generate_parameters");
     group.sample_size(10);
     // BENCH BRANCH ONLY: one job's worth of sizes, without OpenSSL's setup.
-    for (bits, seed) in [(1024, 1027), (2048, 2050)] {
+    for (bits, seed) in [(3072, 3075)] {
         group.bench(BenchmarkId::new(VG, bits), |b| {
             b.iter(|| {
                 let mut tape = fixed_tape(seed);
