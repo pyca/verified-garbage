@@ -1,6 +1,8 @@
 module
 
 public import VerifiedGarbage.Proof.Ecdsa.AArch64.EcwCopy
+public import VerifiedGarbage.Proof.Framework.AArch64.CallLink
+import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.Block
 import VerifiedGarbage.Proof.Framework.AArch64.Reduce
 import VerifiedGarbage.Proof.Weierstrass.AArch64.Bits
@@ -25,6 +27,7 @@ namespace VG.Proof.Ecdsa.AArch64.Ecw
 open VG VG.AArch64 VG.Impl.Ecdsa.Verify.AArch64.GeneralMul VG.Impl.Ecdsa.AArch64
 open VG.Proof.Mont VG.Proof.Mont.AArch64 VG.Proof.Weierstrass VG.Proof.Weierstrass.AArch64
 open VG.Proof.Ed25519.AArch64 (read_x)
+open VG.AArch64 (CallLink.Leaf)
 
 /-- The working space's size. -/
 abbrev wsz : Nat := 8192
@@ -879,5 +882,62 @@ theorem selectB_ok {s : State} {base : Addr} (hs : Scr s base wsz) {n : Nat} (hn
     rw [Nat.sub_zero] at C U
     rw [kh.mem] at C U
     exact ⟨C, U, ((vkeep_ekeep kh).mono (by decide) (by decide)).trans (K.mono (by decide) (by decide))⟩
+
+/-! ## The calls -/
+
+theorem nl_of (r : Reg) (hr : r ∉ Reg.x30 :: hClob) : r ∉ linkRegs := fun h => hr (by
+  simp only [linkRegs, List.mem_cons, List.not_mem_nil, or_false] at h
+  rcases h with rfl | rfl | rfl <;> decide)
+
+/-- A call of a helper, from its body's contract at the callee's entry. -/
+theorem callK {name : String} {c : Prog isa} (hl : CallLink.Leaf [] c) {s : State} {ws : List VReg}
+    {P : State → Prop} (h : WP isa c s.callEntry fun u => P u ∧ EKeep hClob ws s.callEntry u) :
+    WP isa (.call name c) s fun u => P u ∧ EKeep (.x30 :: hClob) ws s u :=
+  WP.mono (CallLink.WP.callLeaf hl h) fun _ ⟨⟨q, k⟩, _⟩ =>
+    ⟨q, ⟨fun r hr => (k.gpr r fun h => hr (List.mem_cons_of_mem _ h)).trans (State.callEntry_gpr s (nl_of r hr)),
+      k.rd, k.wr, k.sp, fun r hr => k.v r hr⟩⟩
+
+/-- `callK` for a contract of two facts and the registers. -/
+theorem callK2 {name : String} {c : Prog isa} (hl : CallLink.Leaf [] c) {s : State} {ws : List VReg}
+    {A B : State → Prop} (h : WP isa c s.callEntry fun u => A u ∧ B u ∧ EKeep hClob ws s.callEntry u) :
+    WP isa (.call name c) s fun u => A u ∧ B u ∧ EKeep (.x30 :: hClob) ws s u :=
+  WP.mono (callK hl (P := fun u => A u ∧ B u) (WP.mono h fun _ ⟨a, b, k⟩ => ⟨⟨a, b⟩, k⟩)) fun _ ⟨⟨a, b⟩, k⟩ => ⟨a, b, k⟩
+
+theorem scr_callEntry {s : State} {base : Addr} (hs : Scr s base wsz) : Scr s.callEntry base wsz :=
+  ⟨by rw [State.callEntry_gpr _ (by decide)]; exact hs.x0, hs.wr, hs.nowrap, hs.enc⟩
+
+theorem initB_leaf : CallLink.Leaf [] initB := ⟨by lit_decide, by lit_decide⟩
+theorem storeB_leaf : CallLink.Leaf [] storeB := ⟨by lit_decide, by lit_decide⟩
+theorem dblB_leaf : CallLink.Leaf [] dblB := ⟨by lit_decide, by lit_decide⟩
+theorem setOB_leaf : CallLink.Leaf [] setOB := ⟨by lit_decide, by lit_decide⟩
+theorem selectB_leaf : CallLink.Leaf [] selectB := ⟨by lit_decide, by lit_decide⟩
+
+theorem hDbl_ok {s : State} {base : Addr} (hs : Scr s base wsz) {n : Nat} (hn : NOk n)
+    (h3 : s.gpr .x3 = BitVec.ofNat 64 n) :
+    WP isa hDbl s fun t => Cpd base (64 + 8 * n * TX) (64 + 8 * n * RX) (16 * pcs n) s.mem t.mem ∧
+      Unch base [(64 + 8 * n * TX, 16 * pcs n)] s.mem t.mem ∧ EKeep (.x30 :: hClob) [.v0] s t :=
+  (callK2 dblB_leaf (dblB_ok (scr_callEntry hs) hn (by rw [State.callEntry_gpr _ (by decide)]; exact h3)))
+
+theorem hSetO_ok {s : State} {base : Addr} (hs : Scr s base wsz) {n : Nat} (hn : NOk n)
+    (h3 : s.gpr .x3 = BitVec.ofNat 64 n) :
+    WP isa hSetO s fun t => Cpd base (64 + 8 * n * RX) (tbN n) (16 * pcs n) s.mem t.mem ∧
+      Unch base [(64 + 8 * n * RX, 16 * pcs n)] s.mem t.mem ∧ EKeep (.x30 :: hClob) [.v0] s t :=
+  (callK2 setOB_leaf (setOB_ok (scr_callEntry hs) hn (by rw [State.callEntry_gpr _ (by decide)]; exact h3)))
+
+theorem hStore_ok {s : State} {base : Addr} (hs : Scr s base wsz) {n : Nat} (hn : NOk n)
+    (h3 : s.gpr .x3 = BitVec.ofNat 64 n) {j : Nat} (hj1 : 1 ≤ j) (hj : j ≤ 16) (h19 : s.gpr .x19 = BitVec.ofNat 64 j) :
+    WP isa hStore s fun t => Cpd base (ent n (16 - j)) (64 + 8 * n * RX) (16 * pcs n) s.mem t.mem ∧
+      Unch base [(ent n (16 - j), 16 * pcs n)] s.mem t.mem ∧ EKeep (.x30 :: hClob) [.v0] s t :=
+  (callK2 storeB_leaf (storeB_ok (scr_callEntry hs) hn (by rw [State.callEntry_gpr _ (by decide)]; exact h3) hj1 hj
+    (by rw [State.callEntry_gpr _ (by decide)]; exact h19)))
+
+theorem hSelect_ok {s : State} {base : Addr} (hs : Scr s base wsz) {n : Nat} (hn : NOk n)
+    (h3 : s.gpr .x3 = BitVec.ofNat 64 n) {j : Nat} (h2 : s.gpr .x2 = BitVec.ofNat 64 j) (hj : j < 16 * n) :
+    WP isa hSelect s fun t =>
+      Cpd base (so n TX) (ent n (dgt (s.mem (off base (so n K + j / 2))) j)) (16 * pcs n) s.mem t.mem ∧
+      Unch base [(so n TX, 16 * pcs n)] s.mem t.mem ∧
+      EKeep (.x30 :: hClob) [.v0, .v1, .v16, .v17, .v19, .v28] s t :=
+  (callK2 selectB_leaf (selectB_ok (scr_callEntry hs) hn (by rw [State.callEntry_gpr _ (by decide)]; exact h3)
+    (by rw [State.callEntry_gpr _ (by decide)]; exact h2) hj))
 
 end VG.Proof.Ecdsa.AArch64.Ecw
