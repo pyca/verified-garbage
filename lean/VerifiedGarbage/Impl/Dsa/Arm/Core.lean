@@ -101,6 +101,14 @@ larger. Chosen when the code is generated, from the widths. -/
 def sharesPow2 (len : Nat) : Bool :=
   decide (1 < (widths.filter fun w => (w.1 + 7) / 8 = (len + 7) / 8).length)
 
+/-- `loadV` where `shared`, else `load` inline. -/
+def loadC (shared : Bool) (n len dst : Nat) (p : Pointer) : Prog isa :=
+  if shared then loadV n len dst p else load n len dst p
+
+/-- `storeV` where `shared`, else `store` inline. -/
+def storeC (shared : Bool) (len output : Nat) : Prog isa :=
+  if shared then storeV len output else store len output
+
 /-- `[slot 9] = [slot 8]^E · [slot 28]^E2 mod m` for the exponents of `w` words in slots 11 and 29,
 by `vg_dsa_pow2_{n}_{e}` where other widths share it (`sharesPow2`), else inline. -/
 def powers (len n w : Nat) : Prog isa :=
@@ -108,13 +116,16 @@ def powers (len n w : Nat) : Prog isa :=
 
 /-- The product of two powers, `a^e · a2^e2`, in one pass over both exponents
 (`powers`): the second base and exponent, the modulus and the first
-base and exponent, then the context, set up here, and the product. -/
+base and exponent, then the context, set up here, and the product. Its loads
+and store are calls where the windows are (`sharesPow2`), and inline where the
+windows are inline too, whose loop measured slower after them. -/
 def power2 (len expLen : Nat) (modulus : Field) (a e a2 e2 : Pointer) (output : Nat) : Prog isa :=
   let n := (len + 7) / 8
-  .seq (loadV n len (base2S n) a2) <| .seq (loadV n expLen (exp2S n) e2) <|
-  .seq (loadV n len (modS n) (.input modulus))
-  (.seq (.seq (loadV n len (baseS n) a) (loadV n expLen (expS n) e))
-  (.seq (.seq (Context.call umaal n) (powers umaal len n ((expLen + 3) / 4))) (storeV len output)))
+  let sh := sharesPow2 len
+  .seq (loadC sh n len (base2S n) a2) <| .seq (loadC sh n expLen (exp2S n) e2) <|
+  .seq (loadC sh n len (modS n) (.input modulus))
+  (.seq (.seq (loadC sh n len (baseS n) a) (loadC sh n expLen (expS n) e))
+  (.seq (.seq (Context.call umaal n) (powers umaal len n ((expLen + 3) / 4))) (storeC sh len output)))
 
 /-- As `power`, calling `vg_dsa_mulmod_{n}` (`Arith.lean`). -/
 def productMod (len : Nat) (modulus : Field) (a b : Pointer) (output : Nat) : Prog isa :=

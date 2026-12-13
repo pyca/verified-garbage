@@ -97,6 +97,19 @@ theorem storeV_trace {s₁ s₂ : State} {base : Addr} {size₁ size₂ len outp
   viaR0_trace fun _ _ K₁ _ K₂ _ =>
     SameTrace.of_relCT (store_relCT len output) (agree0 (h₁.of_rest K₁ (by decide)) (h₂.of_rest K₂ (by decide)))
 
+theorem loadC_trace {b : Bool} {s₁ s₂ : State} {base : Addr} {size₁ size₂ n len dst : Nat} {p : Pointer}
+    (h₁ : Ws s₁ base size₁) (h₂ : Ws s₂ base size₂) (hz₁ : 120 ≤ size₁) (hz₂ : 120 ≤ size₂) (hp : PtrOk p)
+    (he : PtrEq base s₁ s₂ p) : SameTrace isa (Core.loadC b n len dst p) s₁ s₂ := by
+  cases b
+  · exact load_trace h₁ h₂ hz₁ hz₂ hp he
+  · exact loadV_trace h₁ h₂ hz₁ hz₂ hp he
+
+theorem storeC_trace {b : Bool} {s₁ s₂ : State} {base : Addr} {size₁ size₂ len output : Nat}
+    (h₁ : Ws s₁ base size₁) (h₂ : Ws s₂ base size₂) : SameTrace isa (Core.storeC b len output) s₁ s₂ := by
+  cases b
+  · exact SameTrace.of_relCT (store_relCT len output) (agree0 h₁ h₂)
+  · exact storeV_trace h₁ h₂
+
 /-! ## The operations -/
 
 /-- What one run of an operation needs: its correctness's hypotheses. -/
@@ -165,7 +178,7 @@ theorem twoLoads_trace {s₁ s₂ : State} {base : Addr} {size₁ size₂ len ex
 
 /-- An operation's three loads, then code whose two runs leak the same trace
 from the same working space and the modulus in slot 0. -/
-theorem opLoads_trace {s₁ s₂ : State} {base : Addr} {size₁ size₂ len expLen n m₁ m₂ : Nat} {modulus : Field}
+theorem opLoads_trace {sh : Bool} {s₁ s₂ : State} {base : Addr} {size₁ size₂ len expLen n m₁ m₂ : Nat} {modulus : Field}
     {a b : Pointer} (P₁ : OpPre s₁ base size₁ len n m₁ modulus) (P₂ : OpPre s₂ base size₂ len n m₂ modulus)
     (Ra₁ : Ready s₁ base a len) (Ra₂ : Ready s₂ base a len) (Rb₁ : Ready s₁ base b expLen)
     (hem : PtrEq base s₁ s₂ (.input modulus)) (hea : PtrEq base s₁ s₂ a) (heb : PtrEq base s₁ s₂ b)
@@ -173,8 +186,8 @@ theorem opLoads_trace {s₁ s₂ : State} {base : Addr} {size₁ size₂ len exp
     {rest : Prog isa}
     (k : ∀ x₁ x₂ : State, Ws x₁ base size₁ → Ws x₂ base size₂ → val32 x₁.mem base (slot n 0) (2 * n) = m₁ →
       val32 x₂.mem base (slot n 0) (2 * n) = m₂ → SameTrace isa rest x₁ x₂) :
-    SameTrace isa (.seq (Core.loadV n len (modS n) (.input modulus))
-      (.seq (.seq (Core.loadV n len (baseS n) a) (Core.loadV n expLen (expS n) b)) rest)) s₁ s₂ := by
+    SameTrace isa (.seq (Core.loadC sh n len (modS n) (.input modulus))
+      (.seq (.seq (Core.loadC sh n len (baseS n) a) (Core.loadC sh n expLen (expS n) b)) rest)) s₁ s₂ := by
   obtain ⟨n0, n48, hl, hl'⟩ := P₁.w.bounds
   obtain s0 := slot_lt (i := 0) n48 (by decide)
   obtain s8 := slot_lt (i := 8) n48 (by decide)
@@ -186,22 +199,22 @@ theorem opLoads_trace {s₁ s₂ : State} {base : Addr} {size₁ size₂ len exp
   -- One run's loads, and what the call needs of them.
   obtain loads : ∀ {s : State} {size m : Nat}, OpPre s base size len n m modulus → Ready s base a len →
       Ready s base b expLen →
-      WP isa (Core.loadV n len (modS n) (.input modulus)) s fun u => Ws u base size ∧
+      WP isa (Core.loadC sh n len (modS n) (.input modulus)) s fun u => Ws u base size ∧
         val32 u.mem base (slot n 0) (2 * n) = m ∧ Rest [.r0, .lr, .r4, .r8, .r9, .r10, .r11] s u ∧
-        Outs base arithRanges s.mem u.mem ∧ WP isa (.seq (Core.loadV n len (baseS n) a)
-          (Core.loadV n expLen (expS n) b)) u fun v => Ws v base size ∧
+        Outs base arithRanges s.mem u.mem ∧ WP isa (.seq (Core.loadC sh n len (baseS n) a)
+          (Core.loadC sh n expLen (expS n) b)) u fun v => Ws v base size ∧
             val32 v.mem base (slot n 0) (2 * n) = m ∧ Rest [.r0, .lr, .r4, .r8, .r9, .r10, .r11] u v := by
     intro s size m P Ra Rb
     have z := P.hz
-    refine WP.mono (loadV_ok (n := n) (dst := modS n) P.ws (by omega_arith) P.R (by simp only [modS]; omega_arith)
+    refine WP.mono (loadC_ok (n := n) (dst := modS n) P.ws (by omega_arith) P.R (by simp only [modS]; omega_arith)
       (by simp only [modS]; omega_arith) (by omega_arith) P.w.four hl P.w.word (by simp only [modS]; omega_arith))
       fun u ⟨wu, Vu, Ru, Ou⟩ => ⟨wu, Vu.trans P.hm, Ru, Outs.of_slot (i := 0) Ou (by decide) n48, ?_⟩
     obtain Ou' := Outs.of_slot (i := 0) Ou (by decide) n48
-    refine WP.seq (WP.mono (loadV_ok (n := n) (dst := baseS n) wu (by omega_arith)
+    refine WP.seq (WP.mono (loadC_ok (n := n) (dst := baseS n) wu (by omega_arith)
       (Ra.keep_rest Ru (O := Ou') (hO := arith_hdr)) (by simp only [baseS]; omega_arith)
       (by simp only [baseS]; omega_arith) (by omega_arith) P.w.four hl P.w.word (by simp only [baseS]; omega_arith))
       fun u₁ ⟨w₁, _, R₁, O₁⟩ => ?_)
-    refine WP.mono (loadV_ok (n := n) (dst := expS n) w₁ (by omega_arith)
+    refine WP.mono (loadC_ok (n := n) (dst := expS n) w₁ (by omega_arith)
       ((Rb.keep_rest Ru (O := Ou') (hO := arith_hdr)).keep_rest R₁
         (O := Outs.of_slot (i := 8) O₁ (by decide) n48) (hO := arith_hdr))
       (by simp only [expS]; omega_arith) (by simp only [expS]; omega_arith) (by omega_arith) he4 (by omega_arith) hwe
@@ -209,7 +222,7 @@ theorem opLoads_trace {s₁ s₂ : State} {base : Addr} {size₁ size₂ len exp
     rw [O₂.val32 (by simp only [expS, slot, stride]; omega_arith) (by simp only [slot, stride]; omega_arith),
       O₁.val32 (by simp only [baseS, slot, stride]; omega_arith) (by simp only [slot, stride]; omega_arith)]
     exact Vu.trans P.hm
-  refine SameTrace.seq (loadV_trace P₁.ws P₂.ws (by omega_arith) (by omega_arith) P₁.R.ok hem) (loads P₁ Ra₁ Rb₁)
+  refine SameTrace.seq (loadC_trace P₁.ws P₂.ws (by omega_arith) (by omega_arith) P₁.R.ok hem) (loads P₁ Ra₁ Rb₁)
     (loads P₂ Ra₂ Rb₂) fun u₁ u₂ ⟨w₁, _, R₁, O₁, L₁⟩ ⟨w₂, _, R₂, O₂, L₂⟩ => ?_
   obtain pe : ∀ {p : Pointer}, PtrOk p → PtrEq base s₁ s₂ p → PtrEq base u₁ u₂ p := fun hp he => by
     unfold PtrEq
@@ -218,13 +231,13 @@ theorem opLoads_trace {s₁ s₂ : State} {base : Addr} {size₁ size₂ len exp
     exact he
   refine SameTrace.seq ?_ L₁ L₂ fun v₁ v₂ ⟨x₁, V₁, _⟩ ⟨x₂, V₂, _⟩ => ?_
   · have Ra₁' := Ra₁.keep_rest R₁ (O := O₁) (hO := arith_hdr)
-    refine SameTrace.seq (loadV_trace w₁ w₂ (by omega_arith) (by omega_arith) Ra₁.ok (pe Ra₁.ok hea))
-      (loadV_ok (n := n) (dst := baseS n) w₁ (by omega_arith) Ra₁' (by simp only [baseS]; omega_arith)
+    refine SameTrace.seq (loadC_trace w₁ w₂ (by omega_arith) (by omega_arith) Ra₁.ok (pe Ra₁.ok hea))
+      (loadC_ok (n := n) (dst := baseS n) w₁ (by omega_arith) Ra₁' (by simp only [baseS]; omega_arith)
         (by simp only [baseS]; omega_arith) (by omega_arith) P₁.w.four hl P₁.w.word (by simp only [baseS]; omega_arith))
-      (loadV_ok (n := n) (dst := baseS n) w₂ (by omega_arith) (Ra₂.keep_rest R₂ (O := O₂) (hO := arith_hdr))
+      (loadC_ok (n := n) (dst := baseS n) w₂ (by omega_arith) (Ra₂.keep_rest R₂ (O := O₂) (hO := arith_hdr))
         (by simp only [baseS]; omega_arith) (by simp only [baseS]; omega_arith) (by omega_arith) P₁.w.four hl P₁.w.word
         (by simp only [baseS]; omega_arith)) fun y₁ y₂ ⟨k₁, _, Q₁, N₁⟩ ⟨k₂, _, Q₂, N₂⟩ => ?_
-    refine loadV_trace k₁ k₂ (by omega_arith) (by omega_arith) Rb₁.ok ?_
+    refine loadC_trace k₁ k₂ (by omega_arith) (by omega_arith) Rb₁.ok ?_
     unfold PtrEq
     rw [pointerValue_keep (Q₁.gpr .r12 (by decide)) (Outs.of_slot (i := 8) N₁ (by decide) n48) arith_hdr Rb₁.ok,
       pointerValue_keep (Q₂.gpr .r12 (by decide)) (Outs.of_slot (i := 8) N₂ (by decide) n48) arith_hdr Rb₁.ok]
@@ -246,7 +259,7 @@ theorem power_trace {s₁ s₂ : State} {base : Addr} {size₁ size₂ len expLe
   have z₂ := P₂.hz
   obtain cb := contextBytes_le n48
   obtain ek : (expLen + 3) / 4 ≤ 2 * n := by omega_arith
-  refine opLoads_trace P₁ P₂ Ra₁ Ra₂ Rb₁ hem hea heb Rb₂ he4 he hwe fun x₁ x₂ w₁ w₂ V₁ V₂ => ?_
+  refine opLoads_trace (sh := true) P₁ P₂ Ra₁ Ra₂ Rb₁ hem hea heb Rb₂ he4 he hwe fun x₁ x₂ w₁ w₂ V₁ V₂ => ?_
   have m₁ := P₁.hm1
   have m₂ := P₂.hm1
   refine SameTrace.seq (Pow.call_trace w₁ w₂ (by omega_arith) (by omega_arith) n0 n48 (by omega_arith) ek
@@ -320,21 +333,21 @@ theorem power2_trace {s₁ s₂ : State} {base : Addr} {size₁ size₂ len expL
   obtain s29 := slot_lt (i := 29) n48 (by decide)
   obtain ek : (expLen + 3) / 4 ≤ 2 * n := by omega_arith
   -- The second base.
-  refine SameTrace.seq (loadV_trace P₁.ws P₂.ws (by omega_arith) (by omega_arith) Rc₁.ok hec)
-    (loadV_ok (n := n) (dst := base2S n) P₁.ws (by omega_arith) Rc₁ (by simp only [base2S]; omega_arith)
+  refine SameTrace.seq (loadC_trace P₁.ws P₂.ws (by omega_arith) (by omega_arith) Rc₁.ok hec)
+    (loadC_ok (n := n) (dst := base2S n) P₁.ws (by omega_arith) Rc₁ (by simp only [base2S]; omega_arith)
       (by simp only [base2S]; omega_arith) (by omega_arith) P₁.w.four hl P₁.w.word (by simp only [base2S]; omega_arith))
-    (loadV_ok (n := n) (dst := base2S n) P₂.ws (by omega_arith) Rc₂ (by simp only [base2S]; omega_arith)
+    (loadC_ok (n := n) (dst := base2S n) P₂.ws (by omega_arith) Rc₂ (by simp only [base2S]; omega_arith)
       (by simp only [base2S]; omega_arith) (by omega_arith) P₁.w.four hl P₁.w.word (by simp only [base2S]; omega_arith))
     fun u₁ u₂ ⟨w₁, _, C₁, O₁⟩ ⟨w₂, _, C₂, O₂⟩ => ?_
   obtain K₁ := Outs.of_slot (i := 28) O₁ (by decide) n48
   obtain K₂ := Outs.of_slot (i := 28) O₂ (by decide) n48
   -- The second exponent.
-  refine SameTrace.seq (loadV_trace w₁ w₂ (by omega_arith) (by omega_arith) Rd₁.ok
+  refine SameTrace.seq (loadC_trace w₁ w₂ (by omega_arith) (by omega_arith) Rd₁.ok
       (ptrEq_setup Rd₁.ok hed (C₁.mono (by decide)) K₁ (C₂.mono (by decide)) K₂))
-    (loadV_ok (n := n) (dst := exp2S n) w₁ (by omega_arith) (Rd₁.keep_rest C₁ (O := K₁) (hO := arith_hdr))
+    (loadC_ok (n := n) (dst := exp2S n) w₁ (by omega_arith) (Rd₁.keep_rest C₁ (O := K₁) (hO := arith_hdr))
       (by simp only [exp2S]; omega_arith) (by simp only [exp2S]; omega_arith) (by omega_arith) he4 (by omega_arith) hwe
       (by simp only [exp2S]; omega_arith))
-    (loadV_ok (n := n) (dst := exp2S n) w₂ (by omega_arith) (Rd₂.keep_rest C₂ (O := K₂) (hO := arith_hdr))
+    (loadC_ok (n := n) (dst := exp2S n) w₂ (by omega_arith) (Rd₂.keep_rest C₂ (O := K₂) (hO := arith_hdr))
       (by simp only [exp2S]; omega_arith) (by simp only [exp2S]; omega_arith) (by omega_arith) he4 (by omega_arith) hwe
       (by simp only [exp2S]; omega_arith))
     fun v₁ v₂ ⟨x₁, _, D₁, N₁⟩ ⟨x₂, _, D₂, N₂⟩ => ?_
@@ -368,7 +381,7 @@ theorem power2_trace {s₁ s₂ : State} {base : Addr} {size₁ size₂ len expL
       fun u₁ u₂ ⟨c₁, one₁, rr₁, _⟩ ⟨c₂, one₂, rr₂, _⟩ =>
         powers_trace c₁ c₂ n48 (by omega_arith) (by omega_arith) (by omega_arith) one₁ rr₁ one₂ rr₂)
     (run k₁ z₁ V₁ P₁.hm1 P₁.hodd) (run k₂ z₂ V₂ P₂.hm1 P₂.hodd) fun _ _ t₁ t₂ => ?_
-  exact storeV_trace t₁ t₂
+  exact storeC_trace t₁ t₂
 
 theorem productMod_trace {s₁ s₂ : State} {base : Addr} {size₁ size₂ len n m₁ m₂ output : Nat} {modulus : Field}
     {a b : Pointer} (P₁ : OpPre s₁ base size₁ len n m₁ modulus) (P₂ : OpPre s₂ base size₂ len n m₂ modulus)
@@ -383,7 +396,7 @@ theorem productMod_trace {s₁ s₂ : State} {base : Addr} {size₁ size₂ len 
   have z₁ := P₁.hz
   have z₂ := P₂.hz
   obtain cb := contextBytes_le n48
-  refine opLoads_trace P₁ P₂ Ra₁ Ra₂ Rb₁ hem hea heb Rb₂ P₁.w.four (Nat.le_refl _) P₁.w.word
+  refine opLoads_trace (sh := true) P₁ P₂ Ra₁ Ra₂ Rb₁ hem hea heb Rb₂ P₁.w.four (Nat.le_refl _) P₁.w.word
     fun x₁ x₂ w₁ w₂ V₁ V₂ => ?_
   have m₁ := P₁.hm1
   have m₂ := P₂.hm1
