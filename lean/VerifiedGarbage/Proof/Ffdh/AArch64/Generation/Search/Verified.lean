@@ -1673,8 +1673,9 @@ theorem search_verified_of (c : Cand) :
       (Proof.Ffdh.sievedParameterSearchAskedContract abi stackUse) :=
   Verified.of_correct (search_correct c) (search_constantTime c) search_implies
 
-theorem candidate_noFrames (v : RoundImpl) : (code v.mont.mm v.kernel.run).noFrames = true := by
-  simp only [code, main, mainQ, mainP, tests, testQ, testRest, test, firstCheck, restChecks, phase, shapeP, residue, sieve, halveQ,
+theorem candidate_noFrames (v : RoundImpl) :
+    (code ("vg_ffdh_phase_run" ++ v.suffix) v.mont.mm v.kernel.run).noFrames = true := by
+  simp only [code, main, mainQ, mainP, tests, testQ, testRest, test, phaseTail, firstCheck, restChecks, phase, shapeP, residue, sieve, halveQ,
     montPrep, millerRabin, draw, round, pResult, qResult, Impl.Rsa.AArch64.Keys.loadA,
     Impl.RsaKeyGen.AArch64.Candidate.halfPass, Impl.RsaKeyGen.AArch64.Candidate.subA,
     Impl.RsaKeyGen.AArch64.Candidate.expSetup, Impl.Rsa.AArch64.r2Steps, Impl.Rsa.AArch64.r2StepsOld, Impl.Rsa.AArch64.sqs,
@@ -1690,10 +1691,10 @@ theorem candidate_noFrames (v : RoundImpl) : (code v.mont.mm v.kernel.run).noFra
 search calls it. -/
 def Cand.ofRound (v : RoundImpl) : Cand where
   name := "vg_ffdh_parameter_candidate_sieved" ++ v.suffix
-  code := Impl.Ffdh.AArch64.ParameterCandidate.code v.mont.mm v.kernel.run
+  code := Impl.Ffdh.AArch64.ParameterCandidate.code ("vg_ffdh_phase_run" ++ v.suffix) v.mont.mm v.kernel.run
   noFrames := candidate_noFrames v
-  correct := ParameterCandidate.code_correct v.mont v.kernel
-  ct := ParameterCandidate.code_constantTime v.mont v.kernel
+  correct := ParameterCandidate.code_correct v.mont v.kernel _
+  ct := ParameterCandidate.code_constantTime v.mont v.kernel _
 
 /-- The search calling it. -/
 abbrev searchCode (v : RoundImpl) : Prog isa := Impl.Ffdh.AArch64.Generation.Search.code (Cand.ofRound v).call

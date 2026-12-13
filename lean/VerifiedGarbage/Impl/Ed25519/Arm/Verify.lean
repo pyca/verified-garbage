@@ -25,8 +25,8 @@ def verifyLhs (umaal : Bool) : Prog isa :=
     (.seq (combMultiply umaal) (.block (pointTableWrite 8032)))
 
 def verifyCombine (umaal : Bool) : Prog isa :=
-  .seq copyPointToQ (.seq (.block (pointTableRead 7904))
-    (.seq (Point16.addCall umaal) (.seq copyPointToQ (.block (pointTableRead 8032)))))
+  .seq Point16.copyQCall (.seq (.block (pointTableRead 7904))
+    (.seq (Point16.addCall umaal) (.seq Point16.copyQCall (.block (pointTableRead 8032)))))
 
 /-! ## `[k]A` with a sliding window on `k`, which is public
 
@@ -112,7 +112,7 @@ def entryAddr : List Instr :=
 def oddTableInit (umaal : Bool) : Prog isa :=
   .seq (fieldCode false [.const 16 Spec.Ed25519.d]) <| .seq (.block (pointTableWrite TBA)) <|
   .seq (Point16.doubleCall umaal) <| .seq (Point16.doubleTCall umaal) <|
-  .seq copyPointToQ (.block (pointTableRead TBA ++ [.mov .r11 (.imm 1)]))
+  .seq Point16.copyQCall (.block (pointTableRead TBA ++ [.mov .r11 (.imm 1)]))
 
 /-- Entry `r11` = entry `r11 - 1` (in slots 0–3) + `[2]A` (in slots 4–7). Z is set after
 entry 7. -/
@@ -140,7 +140,7 @@ def digitAddr : List Instr :=
 /-- The entry of the digit `r10` added to the sum: the sum to slots 4–7, the entry to slots
 0–3, and their sum. -/
 def addEntry (umaal : Bool) : Prog isa :=
-  .seq copyPointToQ (.seq (.block (digitAddr ++ pointFromTable)) (Point16.addCall umaal))
+  .seq Point16.copyQCall (.seq (.block (digitAddr ++ pointFromTable)) (Point16.addCall umaal))
 
 /-- After the doubling, with Z set if the digit is zero: for a digit that is not zero, the
 sum's `T` and the digit's entry added; for one that is, the sum's `T` only after digit 0. -/

@@ -32,7 +32,8 @@ open VG.Proof.MlKem.AArch64 (Keep)
 /-! ## The public data -/
 
 /-- What the candidate depends on: the working space (`Z` bytes at `B`),
-`out`, `used`, `bits`, the generator, and the tape at `rp`. -/
+`out`, `used`, `bits`, the generator, and the tape at `rp`; and, while
+the candidate calls `vg_ffdh_phase_run`, its return address in `fLr`. -/
 structure PP where
   B : Addr
   Z : Nat
@@ -42,6 +43,7 @@ structure PP where
   g : Nat
   rp : Addr
   r : List Byte
+  lr : Option (BitVec 64)
 
 /-- `out_len`. -/
 abbrev PP.L (p : PP) : Nat := (p.bits + 7) / 8
@@ -63,27 +65,46 @@ structure PArgs (m : Mem) (p : PP) : Prop where
   gen : word m p.B (8 * fGen) = BitVec.ofNat 64 p.g
   rand : word m p.B (8 * kRand) = p.rp
   rlen : word m p.B (8 * kRandLen) = BitVec.ofNat 64 p.r.length
+  lr : ∀ v, p.lr = some v → word m p.B (8 * fLr) = v
 
-/-- A range apart from the header words `PArgs` keeps (16, 17, 19, 20, 21,
-24 and 25). -/
+/-- A range apart from the header words `PArgs` keeps (5, 16, 17, 19, 20,
+21, 24 and 25). -/
 def PMut (r : Nat × Nat) : Prop :=
-  8 * 26 ≤ r.1 ∨ r.1 + r.2 ≤ 8 * 16 ∨ (8 * 18 ≤ r.1 ∧ r.1 + r.2 ≤ 8 * 19) ∨
+  8 * 26 ≤ r.1 ∨ r.1 + r.2 ≤ 8 * 5 ∨ (8 * 6 ≤ r.1 ∧ r.1 + r.2 ≤ 8 * 16) ∨ (8 * 18 ≤ r.1 ∧ r.1 + r.2 ≤ 8 * 19) ∨
     (8 * 22 ≤ r.1 ∧ r.1 + r.2 ≤ 8 * 24)
 
 theorem PMut.ofSlot (w j n : Nat) : PMut (slot w j, n) := Or.inl (by unfold VG.Proof.Bignum.slot hdrBytes; omega_using [])
 
 /-- A header word other than those of `PArgs`. -/
-theorem PMut.hdr {i : Nat} (h : i < 16 ∨ i = 18 ∨ i = 22 ∨ i = 23 ∨ 26 ≤ i) : PMut (8 * i, 8) := by
+theorem PMut.hdr {i : Nat} (h : i < 5 ∨ (5 < i ∧ i < 16) ∨ i = 18 ∨ i = 22 ∨ i = 23 ∨ 26 ≤ i) : PMut (8 * i, 8) := by
   unfold PMut; omega
 
 theorem PArgs.frm {m m' : Mem} {p : PP} (h : PArgs m p) {rs : List (Nat × Nat)} (hf : Frm p.B rs m m')
     (hm : ∀ r ∈ rs, PMut r) : PArgs m' p := by
-  have k : ∀ {i : Nat}, i = 16 ∨ i = 17 ∨ i = 19 ∨ i = 20 ∨ i = 21 ∨ i = 24 ∨ i = 25 →
+  have k : ∀ {i : Nat}, i = 5 ∨ i = 16 ∨ i = 17 ∨ i = 19 ∨ i = 20 ∨ i = 21 ∨ i = 24 ∨ i = 25 →
       word m' p.B (8 * i) = word m p.B (8 * i) := fun hi =>
     hf.word_eq (fun r hr => by have := hm r hr; unfold PMut at this; omega_using [hi, this]) (by omega_using [hi])
   exact ⟨(k (by decide)).trans h.out, (k (by decide)).trans h.usedP, (k (by decide)).trans h.len,
     (k (by decide)).trans h.bits, (k (by decide)).trans h.gen, (k (by decide)).trans h.rand,
-    (k (by decide)).trans h.rlen⟩
+    (k (by decide)).trans h.rlen, fun v hv => (k (by decide)).trans (h.lr v hv)⟩
+
+/-- `p` with the return address `o` kept in `fLr`. -/
+abbrev PP.withLr (p : PP) (o : Option (BitVec 64)) : PP := { p with lr := o }
+
+/-- `p` with no return address kept. -/
+abbrev PP.clr (p : PP) : PP := p.withLr none
+
+theorem PP.withLr_none {p : PP} (h : p.lr = none) : p.withLr none = p := by
+  obtain ⟨_, _, _, _, _, _, _, _, lr⟩ := p
+  change lr = none at h
+  subst h; rfl
+
+/-- The bounds, which do not depend on the return address. -/
+theorem PDims.withLr {p : PP} (h : PDims p) (o : Option (BitVec 64)) : PDims (p.withLr o) :=
+  ⟨h.b1, h.b2, h.g, h.z, h.rl⟩
+
+theorem PDims.ofWithLr {p : PP} {o : Option (BitVec 64)} (h : PDims (p.withLr o)) : PDims p :=
+  ⟨h.b1, h.b2, h.g, h.z, h.rl⟩
 
 /-- Between the pieces, with a working space of `w` words. -/
 structure PSt (p : PP) (w : Nat) (s : State) : Prop where
@@ -99,6 +120,22 @@ theorem PSt.step {p : PP} {w w' : Nat} {s t : State} {rs : List (Nat × Nat)} {r
     (hws : Ws t p.B p.Z w') (hf : Frm p.B rs s.mem t.mem) (hm : ∀ r ∈ rs, PMut r)
     (hZ : ∀ r ∈ rs, r.1 + r.2 ≤ p.Z) (k : Keep regs s t) : PSt p w' t :=
   ⟨hws, h.args.frm hf hm, h.src.congrK (InScr.of_frm hf hZ) k, h.ou.congr k.wr, h.dims⟩
+
+/-- `PSt` with another return address in `fLr`, which the header holds. -/
+theorem PSt.withLr {p : PP} {w : Nat} {s : State} (h : PSt p w s) {o : Option (BitVec 64)}
+    (ho : ∀ v, o = some v → word s.mem p.B (8 * fLr) = v) : PSt (p.withLr o) w s :=
+  ⟨h.ws, ⟨h.args.out, h.args.usedP, h.args.len, h.args.bits, h.args.gen, h.args.rand, h.args.rlen, ho⟩,
+    h.src, h.ou, h.dims.withLr o⟩
+
+/-- `PSt` without a return address. -/
+theorem PSt.clr {p : PP} {w : Nat} {s : State} (h : PSt p w s) : PSt p.clr w s :=
+  h.withLr fun _ hv => by cases hv
+
+/-- `PSt` of `p`, which keeps no return address, from `PSt` of `p` keeping one. -/
+theorem PSt.ofWithLr {p : PP} {w : Nat} {s : State} {o : Option (BitVec 64)} (h : PSt (p.withLr o) w s)
+    (hlr : p.lr = none) : PSt p w s :=
+  ⟨h.ws, ⟨h.args.out, h.args.usedP, h.args.len, h.args.bits, h.args.gen, h.args.rand, h.args.rlen,
+    fun v hv => by rw [hlr] at hv; cases hv⟩, h.src, h.ou, h.dims.ofWithLr⟩
 
 /-- The header and the buffers, without the working space's layout. -/
 structure PH (p : PP) (s : State) : Prop where
@@ -117,7 +154,7 @@ theorem PSt.ph {p : PP} {w : Nat} {s : State} (h : PSt p w s) : PH p s :=
 /-- The public data, from the state on entry. -/
 def ppOf (s : State) : PP :=
   ⟨s.gpr .x7, (stackArg s 0).toNat * 8, s.gpr .x0, s.gpr .x2, (s.gpr .x3).toNat,
-    ((s.gpr .x4).setWidth 32).toNat, s.gpr .x5, pcRand s⟩
+    ((s.gpr .x4).setWidth 32).toNat, s.gpr .x5, pcRand s, none⟩
 
 /-- What `code` uses of its precondition. -/
 structure PCtx (s : State) : Prop where

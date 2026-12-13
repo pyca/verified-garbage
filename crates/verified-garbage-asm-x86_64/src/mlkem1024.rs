@@ -871,6 +871,14 @@ pub(crate) mod vg_mlkem16_cbd2_avx2;
 pub(crate) mod vg_mlkem16_cbd2_avx512;
 
 #[rustfmt::skip]
+#[path = "internal/vg_mlkem16_prf4_0_8_25088_528_avx2.rs"]
+pub(crate) mod vg_mlkem16_prf4_0_8_25088_528_avx2;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mlkem16_prf4_1_8_25216_528_avx2.rs"]
+pub(crate) mod vg_mlkem16_prf4_1_8_25216_528_avx2;
+
+#[rustfmt::skip]
 #[path = "internal/vg_mlkem16_prf_j_avx512.rs"]
 pub(crate) mod vg_mlkem16_prf_j_avx512;
 

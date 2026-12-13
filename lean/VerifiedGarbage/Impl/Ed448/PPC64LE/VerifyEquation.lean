@@ -69,7 +69,7 @@ public.
 namespace VG.Impl.Ed448.PPC64LE
 
 open VG.PPC64LE
-open VG.Impl.X448.PPC64LE (mul add sub cswap freeze one BITS R X2 Z2 Y slotsOf stdsAt ldsAt nvR)
+open VG.Impl.X448.PPC64LE (mul mulC add sub cswap freeze one BITS R X2 Z2 Y slotsOf stdsAt ldsAt nvR)
 
 /-! ## The working space -/
 
@@ -155,17 +155,18 @@ def decodeY (p : Nat) : List Instr :=
   [.lsr .d .r7 .r7 7, .stb .r7 .r6 SIGN] ++ constField DON 1
 
 /-- `u`, `v`, `t = u³v` and `t (uv)²` (into `Z2`), its power into `R`, and
-`x = t R`. -/
+`x = t R`. The products outside the power are calls of `vg_x448_mul_core`
+(`mulC`); the power's, which run 446 times, stay inline. -/
 def decodeX : Prog isa :=
-  .seq (mul DYY DY DY) <| .seq (.block (sub DU DYY DON)) <| .seq (mul DV DK DYY) <|
-  .seq (.block (sub DV DV DON)) <| .seq (mul DT DU DU) <| .seq (mul DT DT DU) <|
-  .seq (mul DT DT DV) <| .seq (mul DW DU DV) <| .seq (mul DW DW DW) <| .seq (mul Z2 DT DW) <|
-  .seq root (mul DXX DT R)
+  .seq (mulC DYY DY DY) <| .seq (.block (sub DU DYY DON)) <| .seq (mulC DV DK DYY) <|
+  .seq (.block (sub DV DV DON)) <| .seq (mulC DT DU DU) <| .seq (mulC DT DT DU) <|
+  .seq (mulC DT DT DV) <| .seq (mulC DW DU DV) <| .seq (mulC DW DW DW) <| .seq (mulC Z2 DT DW) <|
+  .seq root (mulC DXX DT R)
 
 /-- `v x² - u` fully reduced and checked to be 0, and `x` fully reduced into
 `OUT`, checked not to be 0 with the sign 1. -/
 def decodeCheck : Prog isa :=
-  .seq (mul DTMP DXX DXX) <| .seq (mul DTMP DV DTMP) <|
+  .seq (mulC DTMP DXX DXX) <| .seq (mulC DTMP DV DTMP) <|
   .block (sub X2 DTMP DU ++ freeze ++ outZero ++ copy X2 DXX ++ freeze ++ outOr ++
     [.subi .r10 .r10 1, .lsr .d .r10 .r10 63, .lbz .r7 .r6 SIGN, .logic .and .r8 .r10 .r7] ++ orBad .r8)
 
@@ -261,8 +262,15 @@ def DIN : Nat := 1064
 def DOX : Nat := 1128
 def DOY : Nat := 1184
 
-/-- `vg_ed448_decode`: `decode` of the bytes at `DIN` into `DOX` and `DOY`. -/
-def decodeFn : Prog isa := decode DIN DOX DOY
+/-- Where `vg_ed448_decode` keeps its return address, which its calls of
+`vg_x448_mul_core` change: after `OUT`'s 56 bytes. -/
+def DLR : Nat := 4152
+
+/-- `vg_ed448_decode`: `decode` of the bytes at `DIN` into `DOX` and `DOY`,
+its return address kept at `DLR`. -/
+def decodeFn : Prog isa :=
+  .seq (.block [.mflr .r7, .store .d .r7 .r6 DLR]) <|
+  .seq (decode DIN DOX DOY) (.block [.load .d .r7 .r6 DLR, .mtlr .r7])
 
 /-- The negation of the point at `p` into `xo` and `yo`, by a call of
 `vg_ed448_decode`: the bytes copied to `DIN` (through `r4` and `r7`), and the

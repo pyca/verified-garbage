@@ -43,10 +43,8 @@ and by what, the same in both runs, so a byte that is not replaced is
 compared as the function left it, and a frame that held a secret must
 still be wiped.
 
-Not covered: the opmask registers `k0`–`k7`, which the model has
-(`State.kreg`) but `Outside` does not yet compare; and, because the model
-does not have them, the parity and adjust flags and microarchitectural
-state.
+Not covered, because the model does not have them: the parity and adjust
+flags and microarchitectural state.
 -/
 
 @[expose] public section
@@ -56,14 +54,16 @@ namespace VG.X86_64
 /-- Two states agree on everything outside the buffers: on which regions
 the code may read and write, every general-purpose register (but the low
 `retBits` bits of `rax`, the result), the flags, every vector register,
-MXCSR, and every byte of memory outside those regions. -/
+MXCSR, the opmask registers `k0`–`k7` (caller-saved, System V AMD64
+psABI §3.2.1, Figure 3.4, so the caller cannot clear what the function
+leaves there), and every byte of memory outside those regions. -/
 def Outside (retBits : Nat) (s₁ s₂ : State) : Prop :=
   s₁.rd = s₂.rd ∧ s₁.wr = s₂.wr ∧
   (∀ r, r ≠ .rax → s₁.gpr r = s₂.gpr r) ∧
   s₁.gpr .rax >>> retBits = s₂.gpr .rax >>> retBits ∧
   s₁.cf = s₂.cf ∧ s₁.zf = s₂.zf ∧ s₁.sf = s₂.sf ∧ s₁.of = s₂.of ∧
   s₁.xmm = s₂.xmm ∧ s₁.ymmHi = s₂.ymmHi ∧ s₁.zmmHi = s₂.zmmHi ∧
-  s₁.ymmH = s₂.ymmH ∧ s₁.zmmHiH = s₂.zmmHiH ∧ s₁.mxcsr = s₂.mxcsr ∧
+  s₁.ymmH = s₂.ymmH ∧ s₁.zmmHiH = s₂.zmmHiH ∧ s₁.mxcsr = s₂.mxcsr ∧ s₁.kreg = s₂.kreg ∧
   ∀ x, (∀ r ∈ s₁.rd ++ s₁.wr, ¬ r.Contains x 1) → s₁.mem x = s₂.mem x
 
 /-- Every flag is defined: none is one an instruction left undefined

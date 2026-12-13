@@ -443,6 +443,30 @@ theorem mulSaved_regs (c : Cfg) : (c.mulSaved.map Prod.fst).Nodup ∧ ∀ p ∈ 
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
   rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp
 
+theorem pubSaved_eq (c : Cfg) : c.pubSaved = [(.r4, c.sl 45), (.r5, c.sl 45 + 4), (.r6, c.sl 45 + 8),
+    (.r7, c.sl 45 + 12), (.r8, c.sl 45 + 16), (.r9, c.sl 45 + 20), (.r10, c.sl 45 + 24),
+    (.r11, c.sl 45 + 28), (.lr, c.sl 45 + 32)] := rfl
+
+theorem pubSaved_bounds (h7 : c.n < 10) : ∀ p ∈ c.pubSaved, p.2 + 4 ≤ size := by
+  have := save_le_wk (c := c) h7
+  have := wk_le c h7 (M := c.MP') rfl
+  rw [pubSaved_eq]; intro p hp
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
+  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> dsimp only <;> omega_arith
+
+theorem pubSaved_pairwise (c : Cfg) :
+    c.pubSaved.Pairwise (fun p q => p.2 + 4 ≤ q.2 ∨ q.2 + 4 ≤ p.2) := by
+  rw [pubSaved_eq]; simp only [List.pairwise_cons, List.mem_cons, List.not_mem_nil, or_false,
+    forall_eq_or_imp, forall_eq, List.Pairwise.nil, and_true, false_implies, implies_true]
+  generalize c.sl 45 = x
+  omega_using []
+
+theorem pubSaved_regs (c : Cfg) : (c.pubSaved.map Prod.fst).Nodup ∧ ∀ p ∈ c.pubSaved, p.1 ≠ .r12 := by
+  rw [pubSaved_eq]
+  refine ⟨by simp only [List.map_cons, List.map_nil]; decide, fun p hp => ?_⟩
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
+  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp
+
 /-- What `Cfg.mulFnOf` asks of its body: `mulBody_ok`'s statement, of `body`. -/
 def MulBodyOk (c : Cfg) (body : Prog isa) : Prop :=
   ∀ {base : Addr} {s : State}, Scr s base size → Far s base 8192 → sv c base s MP = c.C.p →
@@ -457,10 +481,6 @@ def MulBodyOk (c : Cfg) (body : Prog isa) : Prop :=
 theorem mulBody_bodyOk (hc : CfgOk c) (hC : Law c.C) : MulBodyOk c c.mulBody :=
   fun hs hf hmp hap hb3 hzero hone hqx hqy _ hP hG hk =>
     mulBody_ok hc hC hs hf hmp hap hb3 hzero hone hqx hqy hP hG hk
-
-theorem pubBody_bodyOk (hc : CfgOk c) (hC : Law c.C) : MulBodyOk c c.pubBody :=
-  fun hs hf hmp hap hb3 hzero hone hqx hqy _ hP hG hk =>
-    pubBody_ok hc hC hs hf hmp hap hb3 hzero hone hqx hqy hP hG hk
 
 /-- `vg_<curve>_mul`, from the working space at `r0` (`base`), its `8192`
 bytes the only memory it may access, with the prime, zero, one, `a` and `3b`
@@ -571,6 +591,103 @@ theorem mulFnOf_ok (hc : CfgOk c) {body : Prog isa} (hB : MulBodyOk c body) {s :
   · show Rep _ (toM _ _ (wordsVal s₄.mem _ _ _)) (toM _ _ (wordsVal s₄.mem _ _ _)) (toM _ _ (wordsVal s₄.mem _ _ _)) _
     rw [M₄]; exact R₃
 
+/-- What a function of `vg_<curve>_mul`'s arguments does: `mulFnOf_ok`'s
+statement, of `fn`. -/
+def FnOk (c : Cfg) (fn : Prog isa) : Prop :=
+  ∀ {s : State} {base : Addr}, State.addr (s.gpr .r0) = base → s.wr = [⟨base, 8192⟩] →
+    base.toNat + 8192 ≤ 2 ^ 32 → sv c base s MP = c.C.p → sv c base s AP = c.mont c.C.a →
+    sv c base s B3P = c.mont (3 * c.C.b) → sv c base s ONEP = 2 ^ (64 * c.n) % c.C.p →
+    sv c base s ZERO = 0 → sv c base s RX < c.C.p → sv c base s RY < c.C.p →
+    ∀ {P : Point c.C}, onCurve c.C P = true →
+    Rep c.C (tmv c.C c.n base s (c.sl RX)) (tmv c.C c.n base s (c.sl RY)) 1 P →
+    sv c base s K < 2 ^ (8 * c.C.len) →
+    WP isa fn s fun s' => abiPreserved s s' ∧ s'.gpr .r12 = s.gpr .r0 ∧ s'.rd = s.rd ∧
+      s'.wr = s.wr ∧ Unch base (mulFW c) s.mem s'.mem ∧
+      (∀ x ∈ [c.sl RX, c.sl RY, c.sl RZ], wordsVal s'.mem base x c.n < c.C.p) ∧
+      Rep c.C (tmv c.C c.n base s' (c.sl RX)) (tmv c.C c.n base s' (c.sl RY))
+        (tmv c.C c.n base s' (c.sl RZ)) (mul (sv c base s K) P)
+
+theorem mulFnOf_fnOk (hc : CfgOk c) {body : Prog isa} (hB : MulBodyOk c body) : FnOk c (c.mulFnOf body) :=
+  fun hb hwr hfit hmp hap hb3 hone hzero hqx hqy _ hP hG hk =>
+    mulFnOf_ok hc hB hb hwr hfit hmp hap hb3 hone hzero hqx hqy hP hG hk
+
+/-- `vg_<curve>_mul_public`: as `mulFnOf_ok`, with `r10` and `lr` kept in
+memory around `pubBody`, which changes `lr` (`pubBody_ok`). -/
+theorem pubFn_ok (hc : CfgOk c) (hC : Law c.C) : FnOk c c.pubFn := by
+  intro s base hb hwr hfit hmp hap hb3 hone hzero hqx hqy P hP hG hk
+  have h7 := hc.n10
+  obtain hsv := save_le_wk (c := c) h7
+  have hsz : size = 4096 := rfl
+  rw [Cfg.pubFn]
+  refine WP.seq (wp_mov (op2_reg _ _) fun s₁ u₁ => ?_)
+  obtain hs₁ : Scr s₁ base size := ⟨by rw [u₁.gpr]; exact hb, ⟨8192, by decide, by decide,
+    by rw [u₁.wr, hwr]; simp⟩, by omega_using [hfit, hsz], by decide⟩
+  obtain hf₁ : Far s₁ base 8192 := ⟨by rw [u₁.wr, hwr]; simp, hfit⟩
+  refine WP.mono (strs_ok hs₁ c.pubSaved (pubSaved_bounds h7) (pubSaved_pairwise c))
+    fun s₂ ⟨K₂₀, O₂, V₂⟩ => ?_
+  have K₂ : Rest ([] : List Reg) s₁ s₂ := K₂₀
+  obtain hs₂ := hs₁.of_rest K₂ (by decide)
+  obtain hf₂ := hf₁.of_rest K₂
+  obtain e₂ : ∀ {i}, i < 45 → sv c base s₂ i = sv c base s i := fun hi => by
+    have := sl_lt c (j := 45) hi
+    have := sl_le c h7 hi
+    refine (VG.Proof.Weierstrass.Arm.Outs.wordsVal O₂ (fun r hr => ?_) (by omega_arith)).trans ?_
+    · rw [pubSaved_eq] at hr
+      simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> left <;> dsimp only <;>
+        omega_arith
+    · rw [u₁.mem]
+  refine WP.seq (WP.mono (pubBody_ok hc hC hs₂ hf₂ (by rw [e₂ (by decide)]; exact hmp)
+    (by rw [e₂ (by decide)]; exact hap) (by rw [e₂ (by decide)]; exact hb3)
+    (by rw [e₂ (by decide)]; exact hzero) (by rw [e₂ (by decide)]; exact hone)
+    (by rw [e₂ (by decide)]; exact hqx) (by rw [e₂ (by decide)]; exact hqy) hP (by
+      show Rep _ (toM _ _ (sv c base s₂ RX)) (toM _ _ (sv c base s₂ RY)) _ _
+      rw [e₂ (by decide), e₂ (by decide)]; exact hG) (by rw [e₂ (by decide)]; exact hk))
+    fun s₃ ⟨K₃, U₃, M₃, L₃₀, R₃⟩ => ?_)
+  rw [e₂ (i := K) (by decide)] at R₃
+  obtain hs₃ := hs₂.of_rest K₃ (by decide)
+  refine WP.mono (ldrs_ok hs₃ c.pubSaved (pubSaved_bounds h7) (pubSaved_regs c).1 (pubSaved_regs c).2)
+    fun s₄ ⟨M₄, K₄, V₄⟩ => ?_
+  -- The words of the registers, kept by the body.
+  obtain kept : ∀ p ∈ c.pubSaved, s₃.mem.readW (off base p.2) 32 = s₂.mem.readW (off base p.2) 32 := by
+    intro p hp
+    refine VG.Proof.Weierstrass.Arm.Unch.readW32 U₃ (fun w hw => ?_) (by have := pubSaved_bounds h7 p hp; omega_arith)
+    obtain hp' : c.sl 45 ≤ p.2 ∧ p.2 + 4 ≤ c.sl 45 + 36 := by
+      rw [pubSaved_eq] at hp
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
+      rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> dsimp only <;> omega_arith
+    rcases save_apart h7 w hw with h | h <;> [exact .inl (by omega_arith); exact .inr (by omega_arith)]
+  refine ⟨⟨fun r hr => ?_, by rw [K₄.sp, K₃.sp, K₂.sp, u₁.sp]⟩, ?_,
+    by rw [K₄.rd, K₃.rd, K₂.rd, u₁.rd], by rw [K₄.wr, K₃.wr, K₂.wr, u₁.wr], ?_, ?_, ?_⟩
+  · obtain hp : ∃ d, (r, d) ∈ c.pubSaved := by
+      simp only [preserved, List.mem_cons, List.not_mem_nil, or_false] at hr
+      rw [pubSaved_eq]
+      rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+      all_goals exact ⟨_, by repeat (first | exact List.mem_cons_self | apply List.mem_cons_of_mem)⟩
+    obtain ⟨d, hd⟩ := hp
+    rw [V₄ _ hd, kept _ hd, V₂ _ hd, u₁.other _ (by
+      intro h; subst h; simp [preserved] at hr)]
+  · rw [K₄.gpr _ (by simp only [pubSaved_eq, List.map_cons, List.map_nil]; decide),
+      K₃.gpr _ (by decide), K₂.gpr _ (by decide), u₁.gpr]
+  · rw [M₄]
+    have := (VG.Proof.Weierstrass.Arm.Outs.unch O₂).trans U₃
+    rw [u₁.mem] at this
+    refine this.cover fun w hw => ?_
+    rcases List.mem_append.mp hw with hw | hw
+    · rw [pubSaved_eq] at hw
+      simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hw
+      refine ⟨(c.sl nslots, 36), List.mem_append_right _ (List.mem_singleton_self _), ?_⟩
+      rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+        exact ⟨by dsimp only [nslots]; omega_arith, by dsimp only [nslots]; omega_arith⟩
+    · exact ⟨w, List.mem_append_left _ hw, Nat.le_refl _, Nat.le_refl _⟩
+  · rw [M₄]
+    intro x hx
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+    rcases hx with rfl | rfl | rfl <;> exact L₃₀ _ (by decide)
+  · show Rep _ (toM _ _ (wordsVal s₄.mem _ _ _)) (toM _ _ (wordsVal s₄.mem _ _ _))
+      (toM _ _ (wordsVal s₄.mem _ _ _)) _
+    rw [M₄]; exact R₃
+
 /-- What `vg_<curve>_mul_public` is called with: the working space at `r0 = w`,
 writable, with the constants in their slots, the affine point `P` of the
 curve in `R`'s first two slots, below `p`, and `k < 2^(8 len)` at `K`'s. A
@@ -590,10 +707,10 @@ structure PubEntry (c : Cfg) (w : BitVec 32) (P : Point c.C) (k : Nat) (s : Stat
   kv : sv c (State.addr w) s K = k
   kb : k < 2 ^ (8 * c.C.len)
 
-/-- `mulFnOf`'s first block, for `vg_<curve>_mul_public`: the body's start. -/
+/-- `pubFn`'s first block: the body's start. -/
 theorem pubPrologue_ok (hc : CfgOk c) {w : BitVec 32} {P : Point c.C} {k : Nat} {s : State}
     (h : PubEntry c w P k s) :
-    WP isa (.block (.mov wb (.reg .r0) :: c.mulSaved.map fun (r, d) => .str r wb d)) s
+    WP isa (.block (.mov wb (.reg .r0) :: c.pubSaved.map fun (r, d) => .str r wb d)) s
       (PubPre c (State.addr w) P k) := by
   have h7 := hc.n10
   obtain hsv := save_le_wk (c := c) h7
@@ -603,15 +720,16 @@ theorem pubPrologue_ok (hc : CfgOk c) {w : BitVec 32} {P : Point c.C} {k : Nat} 
   obtain hs₁ : Scr s₁ (State.addr w) size := ⟨by rw [u₁.gpr]; exact congrArg State.addr h.r0,
     by rw [u₁.wr]; exact h.wr, by omega_using [hfit, hsz], by decide⟩
   obtain hf₁ : Far s₁ (State.addr w) 8192 := ⟨by rw [u₁.wr]; exact h.far.wr, hfit⟩
-  refine WP.mono (strs_ok hs₁ c.mulSaved (mulSaved_bounds h7) (mulSaved_pairwise c))
+  refine WP.mono (strs_ok hs₁ c.pubSaved (pubSaved_bounds h7) (pubSaved_pairwise c))
     fun s₂ ⟨K₂, O₂, _⟩ => ?_
   obtain e₂ : ∀ {i}, i < 45 → sv c (State.addr w) s₂ i = sv c (State.addr w) s i := fun hi => by
     have := sl_lt c (j := 45) hi
     have := sl_le c h7 hi
     refine (VG.Proof.Weierstrass.Arm.Outs.wordsVal O₂ (fun r hr => ?_) (by omega_arith)).trans ?_
-    · rw [mulSaved_eq] at hr
+    · rw [pubSaved_eq] at hr
       simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> left <;> dsimp only <;> omega_arith
+      rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> left <;> dsimp only <;>
+        omega_arith
     · rw [u₁.mem]
   exact ⟨⟨hs₁.of_rest K₂ (fun h => nomatch h), hf₁.of_rest K₂, by rw [e₂ (by decide)]; exact h.mp,
       by rw [e₂ (by decide)]; exact h.ap, by rw [e₂ (by decide)]; exact h.b3p,
@@ -691,8 +809,8 @@ theorem callMulArgs_ok (hc : CfgOk c) {s : State} {base : Addr} (hs : Scr s base
 
 /-- The call of `mulFnOf body` after `callMulArgs`: `R` holds a representative
 of `[k]P`, below `p`; `r12` is the working space again. -/
-theorem callMulCall_ok (hc : CfgOk c) {body : Prog isa} (hB : MulBodyOk c body) (name : String)
-    (hnf : (c.mulFnOf body).noFrames = true) {s s₄ : State} {base : Addr} (hs : Scr s base size)
+theorem callMulCall_ok {fn : Prog isa} (hF : FnOk c fn) (name : String)
+    (hnf : fn.noFrames = true) {s s₄ : State} {base : Addr} (hs : Scr s base size)
     (hf : Far s base 8192) {px py : Nat} (M : CallMid c base px py s s₄)
     (hmp : sv c base s MP = c.C.p) (hap : sv c base s AP = c.mont c.C.a)
     (hb3 : sv c base s B3P = c.mont (3 * c.C.b)) (hone : sv c base s ONEP = 2 ^ (64 * c.n) % c.C.p)
@@ -700,7 +818,7 @@ theorem callMulCall_ok (hc : CfgOk c) {body : Prog isa} (hB : MulBodyOk c body) 
     {P : Point c.C} (hP : onCurve c.C P = true)
     (hG : Rep c.C (tmv c.C c.n base s (c.sl px)) (tmv c.C c.n base s (c.sl py)) 1 P)
     (hk : sv c base s K < 2 ^ (8 * c.C.len)) :
-    WP isa (.call name (c.mulFnOf body)) s₄ fun s₇ => s₇.rd = s₄.rd ∧ s₇.wr = s₄.wr ∧ s₇.sp = s₄.sp ∧
+    WP isa (.call name fn) s₄ fun s₇ => s₇.rd = s₄.rd ∧ s₇.wr = s₄.wr ∧ s₇.sp = s₄.sp ∧
       (∀ r ∈ preserved, r ≠ .lr → s₇.gpr r = s₄.gpr r) ∧ s₇.gpr .r12 = s.gpr .r12 ∧
       Unch base (mulFW c) s₄.mem s₇.mem ∧
       (∀ x ∈ [c.sl RX, c.sl RY, c.sl RZ], wordsVal s₇.mem base x c.n < c.C.p) ∧
@@ -726,7 +844,7 @@ theorem callMulCall_ok (hc : CfgOk c) {body : Prog isa} (hB : MulBodyOk c body) 
       obtain hb := e0 t h0
       obtain sv_t : ∀ i, sv c base t i = sv c base s₄ i := fun i => by
         show wordsVal t.mem _ _ _ = wordsVal s₄.mem _ _ _; rw [hm]
-      obtain ⟨tr, t', he, A, R12, -, -, U, L, R⟩ := mulFnOf_ok hc hB hb hw hf.nowrap
+      obtain ⟨tr, t', he, A, R12, -, -, U, L, R⟩ := hF hb hw hf.nowrap
         (by rw [sv_t, e₄ (by decide) (by decide) (by decide)]; exact hmp)
         (by rw [sv_t, e₄ (by decide) (by decide) (by decide)]; exact hap)
         (by rw [sv_t, e₄ (by decide) (by decide) (by decide)]; exact hb3)
@@ -749,12 +867,12 @@ theorem callMulCall_ok (hc : CfgOk c) {body : Prog isa} (hB : MulBodyOk c body) 
   exact ⟨r₇, w₇, p₇, hp₇, R, U, L, E⟩
 
 /-- A call of `mulFnOf body`. -/
-theorem callMul_ok (hc : CfgOk c) {body : Prog isa} (hB : MulBodyOk c body) (name : String)
-    (hnf : (c.mulFnOf body).noFrames = true) : CallOk c (c.callMul name (c.mulFnOf body)) := by
+theorem callMul_ok (hc : CfgOk c) {fn : Prog isa} (hF : FnOk c fn) (name : String)
+    (hnf : fn.noFrames = true) : CallOk c (c.callMul name fn) := by
   intro s base hs hf px py hpx hpy hpxr hpyr hmp hap hb3 hone hzero hqx hqy P hP hG hk
   rw [Cfg.callMul]
   refine WP.seq (WP.mono (callMulArgs_ok hc hs hpx hpy hpxr hpyr) fun s₄ M => ?_)
-  refine WP.seq (WP.mono (callMulCall_ok hc hB name hnf hs hf M hmp hap hb3 hone hzero hqx hqy hP hG hk)
+  refine WP.seq (WP.mono (callMulCall_ok hF name hnf hs hf M hmp hap hb3 hone hzero hqx hqy hP hG hk)
     fun s₇ ⟨r₇, w₇, p₇, hp₇, R, U, L, E⟩ => ?_)
   obtain ⟨k₄, g10, -, -, -, -, U₂⟩ := M
   refine wp_mov (op2_reg _ _) fun s₈ u₈ => WP.block_nil ?_
@@ -779,12 +897,12 @@ theorem callMul_ok (hc : CfgOk c) {body : Prog isa} (hB : MulBodyOk c body) (nam
 /-- A call of `vg_<curve>_mul`. -/
 theorem mulAt_ok (hc : CfgOk c) (hC : Law c.C) (C : Impl.Weierstrass.Mul.Curve)
     (hnf : c.mulFn.noFrames = true) : CallOk c (c.mulAt C) :=
-  callMul_ok hc (mulBody_bodyOk hc hC) _ hnf
+  callMul_ok hc (mulFnOf_fnOk hc (mulBody_bodyOk hc hC)) _ hnf
 
 /-- A call of `vg_<curve>_mul_public`. -/
 theorem pubAt_ok (hc : CfgOk c) (hC : Law c.C) (C : Impl.Weierstrass.Mul.Curve)
     (hnf : c.pubFn.noFrames = true) : CallOk c (c.pubAt C) :=
-  callMul_ok hc (pubBody_bodyOk hc hC) _ hnf
+  callMul_ok hc (pubFn_ok hc hC) _ hnf
 
 /-! ## What `vg_<curve>_mul` writes besides the ladder's slots -/
 

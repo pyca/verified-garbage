@@ -755,6 +755,14 @@ call {vg_zeroize_core}
 }
 
 #[rustfmt::skip]
+#[path = "internal/vg_mlkem16_prf4_0_7_20480_384_avx2.rs"]
+pub(crate) mod vg_mlkem16_prf4_0_7_20480_384_avx2;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mlkem16_prf4_2_4_20736_384_avx2.rs"]
+pub(crate) mod vg_mlkem16_prf4_2_4_20736_384_avx2;
+
+#[rustfmt::skip]
 #[path = "internal/vg_mlkem16_sample8_squeeze_g_avx512.rs"]
 pub(crate) mod vg_mlkem16_sample8_squeeze_g_avx512;
 

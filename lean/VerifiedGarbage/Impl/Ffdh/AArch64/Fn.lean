@@ -78,7 +78,7 @@ def derivePublic : Prog isa :=
 multiplication `mm`, calling the shared round `vg_miller_rabin_round`, whose
 multiplication is `rmm`. -/
 def parameterCandidate (suffix : String) (mm rmm : Nat → Nat → Nat → Prog isa) : Prog isa :=
-  ParameterCandidate.code mm
+  ParameterCandidate.code ("vg_ffdh_phase_run" ++ suffix) mm
     [Impl.MillerRabin.AArch64.Caller.call ("vg_miller_rabin_round" ++ suffix) (Impl.MillerRabin.AArch64.round rmm)]
 
 /-- `vg_ffdh_generate_parameters`'s search, calling

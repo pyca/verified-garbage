@@ -96,17 +96,25 @@ def checkLead (q : Reg) : List Instr :=
   ([.ldrb .r4 q 0, .dp .eor .r4 .r4 (.imm 4), .dp .sub .r4 .r4 (.imm 1), .mov .r4 (.shifted .r4 .lsr 31),
     .mov .r5 (.imm 0), .dp .sub .r5 .r5 (.reg .r4)] : List Instr) ++ c.andFlag
 
+/-- `checkLtP a`, as the function `vg_<curve>_check_lt_p_<tag>`, `tag` naming the slot `a`. -/
+def checkLtPC (tag : String) (a : Nat) : Prog isa :=
+  Impl.Ecdsa.Arm.Cfg.chkCall ("vg_" ++ c.SN.curve ++ "_check_lt_p_" ++ tag) (checkLtP c a)
+
 /-- The constants, the `x` and `y` of the key `q` points to (through `r6`,
-from its byte 1), and the checks of its first byte, `x` and `y` (also
-signature verification's, with its key). -/
-def peerAt (q : Reg) : List Instr :=
+from its byte 1), and the check of its first byte. -/
+def peerLoad (q : Reg) : List Instr :=
   (consts c).flatMap (fun (i, x) => setConst c.n (c.sl i) x) ++
   ([.dp .add .r6 q (.imm 1)] : List Instr) ++ loadBytes c.C.len c.n (c.sl E) .r6 ++
   ([.dp .add .r6 .r6 (.imm (BitVec.ofNat 32 c.C.len))] : List Instr) ++ loadBytes c.C.len c.n (c.sl QY) .r6 ++
-  checkLead c q ++ checkLtP c (c.sl E) ++ checkLtP c (c.sl QY)
+  checkLead c q
+
+/-- `peerLoad q`, then the checks of `x` and `y` (also signature
+verification's, with its key). -/
+def peerAt (q : Reg) : Prog isa :=
+  .seq (.block (peerLoad c q)) (.seq (checkLtPC c "x" (c.sl E)) (checkLtPC c "y" (c.sl QY)))
 
 /-- The peer's key: `peerAt` its argument, `r2`. -/
-def peer : List Instr := peerAt c .r2
+def peer : Prog isa := peerAt c .r2
 
 /-- `y² - (x³ + a x + b)`, from `x R` and `y R`, to `W1`. -/
 def curveOps : List FOp :=
@@ -146,7 +154,7 @@ def middle : Prog isa :=
 
 /-- `vg_ecdh_<curve>`. -/
 def exchange : Prog isa :=
-  .seq (prefix' c) <| .seq (.block (peer c)) <| .seq (validate c) <|
+  .seq (prefix' c) <| .seq (peer c) <| .seq (validate c) <|
   .seq (c.qMul PX PY) <| .seq (pow c.powP c.SP c.umaal) (middle c)
 
 end Cfg

@@ -76,7 +76,8 @@ namespace VG.Impl.Ed448.RISCV64
 
 open VG.RISCV64
 open VG.Impl.X448.RISCV64 (freeze one align R X2 Z2 Y)
-open VG.Impl.X448.RISCV64.R64 (mul add sub cswap chain223Call sqn T6)
+open VG.Impl.X448.RISCV64.R64 (mul add sub cswap chain223Call sqn T6 mulLoopAt squareLoopAt pairCallAt
+  sharedSqrRun)
 
 /-! ## The working space -/
 
@@ -137,12 +138,28 @@ def copyBytes (rs : Reg) (so o n : Nat) : List Instr :=
 /-- The element at `q` into `o`. -/
 def copy (o q : Nat) : List Instr := .li .t0 0 :: sel o q q
 
+/-! ## The shared products
+
+Decoding's products and squares are calls of X448's shared functions
+(`vg_x448_mul_run`, `vg_x448_square_to`, `vg_x448_square_run`), each saving
+`t2` and the return address in `DNEG`, which decoding writes only after the
+core (`DSV`). -/
+
+/-- The dead slot the calls save their caller's registers in. -/
+def DSV : Nat := DNEG
+
+/-- `[o] = [x]²` by the shared square. -/
+def sqrAt (o x : Nat) : Prog isa := pairCallAt DSV "vg_x448_square_to" sharedSqrRun o x
+
+/-- `[o] = [o] · [y]` by the shared product. -/
+def mulAt (o y : Nat) : Prog isa := mulLoopAt DSV o y
+
 /-! ## The square root's power -/
 
 /-- `[R] = [Z2]^((p-3)/4)`, by X448's addition chain as far as
 `z^(2²²³ - 1)` (in `R`, and `z^(2²²² - 1)` in `T6`), then 223 squarings and
 the product with `z^(2²²² - 1)`: `(p-3)/4 = (2²²³ - 1) 2²²³ + (2²²² - 1)`. -/
-def root : Prog isa := .seq chain223Call (.seq (sqn R R 223) (mul R R T6))
+def root : Prog isa := .seq chain223Call (.seq (squareLoopAt DSV R 223) (mulAt R T6))
 
 /-! ## Decoding -/
 
@@ -154,18 +171,18 @@ def decodeY (p : Nat) : List Instr :=
   [.load .b .a4 .a3 (p + 56), .li .a5 127, .logic .and .a5 .a4 .a5] ++ orBad .a5 ++
   [.shift .srl .d .a4 .a4 7, .store .b .a4 .a3 SIGN] ++ constField DON 1
 
-/-- `u`, `v`, `t = u³v` and `t (uv)²` (into `Z2`), its power into `R`, and
-`x = t R`. -/
+/-- `u`, `v = y² d - 1`, `t = u³v` and `u²v²t` (into `Z2`), its power into `R`,
+and `x = t R`. -/
 def decodeX : Prog isa :=
-  .seq (mul DYY DY DY) <| .seq (.block (sub DU DYY DON)) <| .seq (mul DV DK DYY) <|
-  .seq (.block (sub DV DV DON)) <| .seq (mul DT DU DU) <| .seq (mul DT DT DU) <|
-  .seq (mul DT DT DV) <| .seq (mul DW DU DV) <| .seq (mul DW DW DW) <| .seq (mul Z2 DT DW) <|
-  .seq root (mul DXX DT R)
+  .seq (sqrAt DYY DY) <| .seq (.block (sub DU DYY DON)) <| .seq (mulAt DYY DK) <|
+  .seq (.block (sub DV DYY DON)) <| .seq (sqrAt DT DU) <| .seq (mulAt DT DU) <|
+  .seq (mulAt DT DV) <| .seq (sqrAt Z2 DU) <| .seq (mulAt Z2 DV) <| .seq (mulAt Z2 DV) <|
+  .seq (mulAt Z2 DT) <| .seq root (mul DXX DT R)
 
 /-- `v x² - u` fully reduced and checked to be 0, and `x` fully reduced into
 `OUT`, checked not to be 0 with the sign 1. -/
 def decodeCheck : Prog isa :=
-  .seq (mul DTMP DXX DXX) <| .seq (mul DTMP DV DTMP) <|
+  .seq (sqrAt DTMP DXX) <| .seq (mulAt DTMP DV) <|
   .block (sub X2 DTMP DU ++ freeze ++ outZero ++ copy X2 DXX ++ freeze ++ outOr ++
     [.addi .a7 .a7 (-1), .shift .srl .d .a7 .a7 63, .load .b .a4 .a3 SIGN, .logic .and .a5 .a7 .a4] ++ orBad .a5)
 

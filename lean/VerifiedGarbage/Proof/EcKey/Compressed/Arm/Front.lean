@@ -101,7 +101,7 @@ open VG.Proof.X25519.Arm (Rest)
     (hp : InputPre c (1 + 2 * c.C.len) s₀) {rest : Prog isa} {Q : State → Prop}
     (h : ∀ s, Front c s₀ s → WP isa rest s Q) :
     WP isa (.seq (c.setupWith Impl.EcKey.Compressed.Arm.args)
-      (.seq (.block (Impl.Ecdh.Arm.Cfg.peerAt c .r1))
+      (.seq (Impl.Ecdh.Arm.Cfg.peerAt c .r1)
       (.seq (Impl.Ecdh.Arm.Cfg.validate c) rest))) s₀ Q := by
   have h0 := hc.n0
   have h7 := hc.n10

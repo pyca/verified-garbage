@@ -7,6 +7,7 @@ import VerifiedGarbage.Proof.Framework.X86_64.Reduce
 import VerifiedGarbage.Proof.Framework.X86_64.Taint
 import VerifiedGarbage.Proof.Framework.X86_64.Call
 import VerifiedGarbage.Proof.Framework.X86_64.KeepReg
+import VerifiedGarbage.Proof.Framework.X86_64.Masked
 public import VerifiedGarbage.Impl.Scrub.X86_64
 public import VerifiedGarbage.Proof.Framework.X86_64.Abi
 
@@ -333,6 +334,128 @@ theorem Exec.kregKeep {c : Prog isa} (hc : ∀ i ∈ instrs c, writesK i = false
       simp only [isa, call, Option.some.injEq] at hc; subst hc
       simp only [isa, ret] at hr; split at hr <;> cases hr
       exact hb) h
+
+/-! ### One opmask register at a time -/
+
+open VG.Impl.Scrub.X86_64 (kWrites kMaskL kMask kRegsOf)
+
+/-- An instruction keeps every opmask register that `kWrites` does not list. -/
+theorem exec_kregQ {i : Instr} {s s' : State} {q : KReg} (hq : (kWrites i).testBit q.ctorIdx = false)
+    (h : exec i s = some s') : s'.kreg q = s.kreg q := by
+  cases hw : writesK i
+  · rw [exec_kreg hw h]
+  have kk1 : ∀ {t : State} {v : BitVec 64}, q ≠ .k1 → (t.setK .k1 v).kreg q = t.kreg q := fun hne => by
+    simp only [State.setK, hne, ↓reduceIte]
+  have kd : ∀ {d : KReg} {t : State} {v : BitVec 64}, q ≠ d → (t.setK d v).kreg q = t.kreg q := fun hne => by
+    simp only [State.setK, hne, ↓reduceIte]
+  have h1 : ∀ {j : Instr}, kWrites j = 2 → (kWrites j).testBit q.ctorIdx = false → q ≠ .k1 := fun e hq e' => by
+    rw [e, e'] at hq; exact absurd hq (by decide)
+  have hd : ∀ {j : Instr} {d : KReg}, kWrites j = 2 ^ d.ctorIdx → (kWrites j).testBit q.ctorIdx = false → q ≠ d :=
+    fun e hq e' => by rw [e, e', Nat.testBit_two_pow_self] at hq; cases hq
+  cases i <;> simp only [writesK, reduceCtorEq] at hw
+  case kLoad k d m | kLoad8 k d m =>
+    have hne := h1 rfl hq
+    simp only [reduceExec, Option.map_eq_some_iff] at h
+    obtain ⟨_, -, rfl⟩ := h
+    rw [kk1 hne]; rfl
+  case kStore m k r =>
+    have hne := h1 rfl hq
+    simp only [reduceExec, Option.map_eq_some_iff] at h
+    obtain ⟨_, he, rfl⟩ := h
+    obtain ⟨_, rfl⟩ := State.storeMasked512_eq he
+    rw [kk1 hne]
+  case kStore8 m k r =>
+    have hne := h1 rfl hq
+    simp only [reduceExec, Option.map_eq_some_iff] at h
+    obtain ⟨_, he, rfl⟩ := h
+    obtain ⟨_, rfl⟩ := State.storeMasked512B_eq he
+    rw [kk1 hne]
+  case vpcmpltuw d a b | vpcompressw d a b | evCmpUq _ d a b =>
+    have hne := h1 rfl hq
+    simp only [reduceExec, Option.some.injEq] at h
+    subst h
+    rw [kk1 hne]; rfl
+  case evMaskAddQ k d a b =>
+    have hne := h1 rfl hq
+    simp only [reduceExec, Option.some.injEq] at h
+    subst h
+    rw [kk1 hne]; cases d <;> rfl
+  case kmovwK d r =>
+    have hne := hd rfl hq
+    simp only [reduceExec, Option.some.injEq] at h
+    subst h
+    exact kd hne
+  case kxorw d a b =>
+    have hne := hd rfl hq
+    simp only [reduceExec, Option.some.injEq] at h
+    subst h
+    exact kd hne
+
+/-- Code keeps every opmask register none of its instructions may write,
+through its frames and calls. -/
+theorem Exec.kregKeepQ {c : Prog isa} {q : KReg} (hc : ∀ i ∈ instrs c, (kWrites i).testBit q.ctorIdx = false)
+    {s s' : State} {t : List Leak} (h : Exec isa c s t s') : s'.kreg q = s.kreg q :=
+  Exec.keep (fun s : State => s.kreg q) (ok := fun i : Instr => (kWrites i).testBit q.ctorIdx = false)
+    (fun {i s s'} hi he => exec_kregQ hi he)
+    (fun {i j s s₁ s₂ s'} _ hp hq hb => by
+      have e₁ : s₁.kreg = s.kreg := by
+        cases i <;> simp only [isa, push, reduceCtorEq] at hp
+        case push rs => split at hp <;> cases hp; exact pushRegs_kreg s rs
+        case subRsp => split at hp <;> cases hp; rfl
+      have e₂ : s'.kreg = s₂.kreg := by
+        cases j <;> simp only [isa, pop, reduceCtorEq] at hq
+        case pop r k => split at hq <;> cases hq; exact popReg_kreg s₂ _ _
+        case addRsp => split at hq <;> cases hq; rfl
+      show s'.kreg q = s.kreg q
+      rw [e₂, show s₂.kreg q = s₁.kreg q from hb, e₁]) hc
+    (.inr fun _ _ _ _ hc hr hb => by
+      simp only [isa, call, Option.some.injEq] at hc; subst hc
+      simp only [isa, ret] at hr; split at hr <;> cases hr
+      exact hb) h
+
+theorem testBit_kMaskL (is : List Instr) (j : Nat) :
+    (kMaskL is).testBit j = is.any fun i => (kWrites i).testBit j := by
+  induction is with
+  | nil => simp only [kMaskL, Nat.zero_testBit, List.any_nil]
+  | cons i is ih =>
+    show (kWrites i ||| kMaskL is).testBit j = _
+    rw [Nat.testBit_or, ih, List.any_cons]
+
+theorem testBit_kMask (c : Prog isa) (j : Nat) :
+    (kMask c).testBit j = (instrs c).any fun i => (kWrites i).testBit j := by
+  induction c with
+  | block is => exact testBit_kMaskL is j
+  | seq a b iha ihb =>
+    show (kMask a ||| kMask b).testBit j = _
+    rw [Nat.testBit_or, iha, ihb, instrs, List.any_append]
+  | ite _ t e iht ihe =>
+    show (kMask t ||| kMask e).testBit j = _
+    rw [Nat.testBit_or, iht, ihe, instrs, List.any_append]
+  | loop b _ ih => exact ih
+  | call _ b ih => exact ih
+  | frame i b k ih =>
+    show (kWrites i ||| (kMask b ||| kWrites k)).testBit j = _
+    rw [Nat.testBit_or, Nat.testBit_or, ih, instrs, List.cons_append, List.any_cons, List.any_append,
+      List.any_cons, List.any_nil, Bool.or_false]
+  | icall i _ b n ihb ihn =>
+    show (kWrites i ||| (kMask b ||| kMask n)).testBit j = _
+    rw [Nat.testBit_or, Nat.testBit_or, ihb, ihn, instrs, List.cons_append, List.any_cons, List.any_append]
+
+/-- No instruction of `c` may write an opmask register that `kRegsOf c` does not list. -/
+theorem not_mem_kRegsOf {c : Prog isa} {q : KReg} (h : q ∉ kRegsOf c) :
+    ∀ i ∈ instrs c, (kWrites i).testBit q.ctorIdx = false := by
+  have hb : (kMask c).testBit q.ctorIdx = false := by
+    unfold kRegsOf at h
+    simp only [List.mem_filter, not_and, Bool.not_eq_true] at h
+    exact h (by cases q <;> decide)
+  rw [testBit_kMask, List.any_eq_false] at hb
+  intro i hi
+  simpa using hb i hi
+
+/-- Code keeps every opmask register that `kRegsOf` does not list. -/
+theorem Exec.kregKeepOf {c : Prog isa} {q : KReg} (hq : q ∉ kRegsOf c) {s s' : State} {t : List Leak}
+    (h : Exec isa c s t s') : s'.kreg q = s.kreg q :=
+  Exec.kregKeepQ (not_mem_kRegsOf hq) h
 
 /-- `vecLevel_of_writesVec`, for `vecLevelR`. -/
 theorem vecLevelR_of_writesVec {i : Instr} (hw : Impl.Scrub.X86_64.writesVec i = false) (hl : i.vecLevelR ≤ 1) :

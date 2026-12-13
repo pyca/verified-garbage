@@ -242,8 +242,9 @@ theorem rdRanges_pmut (w : Nat) : ∀ r ∈ rdRanges w, PMut r := by
   intro r hr
   rcases (rdRanges_shape w) r hr with h | ⟨q, _, h1, _⟩
   · have := (by decide : ∀ h ∈ ([] ++ [(8, 8), (184, 8), (208, 8), (232, 8), (240, 8)] ++
-      [(8 * fIdx, 8), (8 * kStat, 8)] : List (Nat × Nat)), 8 * 26 ≤ h.1 ∨ h.1 + h.2 ≤ 8 * 16 ∨
-      (8 * 18 ≤ h.1 ∧ h.1 + h.2 ≤ 8 * 19) ∨ (8 * 22 ≤ h.1 ∧ h.1 + h.2 ≤ 8 * 24)) r h
+      [(8 * fIdx, 8), (8 * kStat, 8)] : List (Nat × Nat)), 8 * 26 ≤ h.1 ∨ h.1 + h.2 ≤ 8 * 5 ∨
+      (8 * 6 ≤ h.1 ∧ h.1 + h.2 ≤ 8 * 16) ∨ (8 * 18 ≤ h.1 ∧ h.1 + h.2 ≤ 8 * 19) ∨
+      (8 * 22 ≤ h.1 ∧ h.1 + h.2 ≤ 8 * 24)) r h
     exact this
   · exact Or.inl (Nat.le_trans (by unfold slot hdrBytes; omega_using []) h1)
 

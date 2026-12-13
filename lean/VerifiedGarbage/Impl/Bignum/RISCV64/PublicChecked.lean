@@ -20,8 +20,10 @@ saturated at `2^33`, and its leading zeros skipped (`skip`); with `a = x R
 mod n`, each later bit is a Montgomery square of `a` and, if it is set, a
 Montgomery multiplication by `x R mod n`, but the last, whose multiplication
 is by `x` itself (or 1), which also converts out of Montgomery form. The
-Montgomery multiplications are `MontMul.lean`'s `tail`, inline, in its
-working space (`n` in array 0, `R² mod n` in array 1, its accumulator and
+Montgomery multiplications are `MontMul.lean`'s `tail`: inline where a
+common exponent (`65537`, any `2^k + 1`) runs them, the conversion into
+Montgomery form and the last bit's multiplication by the input, and a call of
+one copy of it (`vg_bignum_mont_tail`) elsewhere, in its working space (`n` in array 0, `R² mod n` in array 1, its accumulator and
 temporary in arrays 2 and 3, the input and then the result in array 4, `a`
 in array 5, `x R mod n` in array 6, 1 in array 7). The result is written
 with a mask of whether `e` and the input are valid. The running power uses
@@ -35,7 +37,8 @@ values of a valid modulus.
 Registers kept throughout: `s6` the working space, `s7` the exponent's bits,
 `s8` the bits left, `s9` the validity mask, `s10` `out`, `s11` `k`, `s5` an
 array's size in bytes, `a7` array 0's base, `t0` `w`, `t1` `-n⁻¹ mod 2⁶⁴`.
-The callee-saved registers are saved in the header's words 16–27.
+The callee-saved registers are saved in the header's words 16–27, and the
+return address, which the calls overwrite, in its word 28.
 -/
 
 @[expose] public section
@@ -137,6 +140,22 @@ def checkX : Prog isa :=
 def montOp (o a b : Nat) : Prog isa :=
   .seq (.block (base .a2 o ++ base .a3 a ++ base .a4 b ++ base .a5 2 ++ base .a6 3)) tail
 
+/-- `vg_bignum_mont_tail`: `tail` as a function of its own, `w` and
+`-n⁻¹ mod 2⁶⁴` in `a0` and `a1` (a call leaves `t0`–`t6` unknown), which it
+moves to `t0` and `t1`, where `tail` reads them and leaves them. -/
+def tailFn : Prog isa := .seq (.block [.addi .t0 .a0 0, .addi .t1 .a1 0]) tail
+
+/-- A call of `vg_bignum_mont_tail`, `w` and `-n⁻¹ mod 2⁶⁴` passed from
+`t0` and `t1`: as `tail`, but for `ra`. -/
+def tailCall : Prog isa :=
+  .seq (.block [.addi .a0 .t0 0, .addi .a1 .t1 0]) (.call "vg_bignum_mont_tail" tailFn)
+
+/-- `montOp`, by a call of `vg_bignum_mont_tail`: for the multiplications
+that a common exponent (`2^k + 1`) does not run, whose copies the call saves
+without slowing its verifications. -/
+def montOpC (o a b : Nat) : Prog isa :=
+  .seq (.block (base .a2 o ++ base .a3 a ++ base .a4 b ++ base .a5 2 ++ base .a6 3)) tailCall
+
 /-- 1 in array 7. -/
 def one : Prog isa :=
   .seq (.block (base .t3 7)) (.seq Precompute.zeroWords
@@ -166,14 +185,14 @@ def square : Prog isa :=
 the top bit of `s7` is set, which is shifted left. -/
 def bitStep : Prog isa :=
   .seq square (.seq (.block [.shift .srl .d .t3 .s7 63, .shift .sll .d .s7 .s7 1])
-    (.ite (.nonzero .t3) (montOp 5 5 6) (.block [])))
+    (.ite (.nonzero .t3) (montOpC 5 5 6) (.block [])))
 
 /-- The last bit of `e`: `a := a²`, then out of Montgomery form into array 4
 by a multiplication by the input (array 4) if the top bit of `s7` is set,
 else by 1. -/
 def lastBit : Prog isa :=
   .seq square (.seq (.block [.shift .srl .d .t3 .s7 63])
-    (.ite (.nonzero .t3) (montOp 4 4 5) (montOp 4 7 5)))
+    (.ite (.nonzero .t3) (montOp 4 4 5) (montOpC 4 7 5)))
 
 /-- The bits after the first, `s8` of them at the top of `s7`. -/
 def bits : Prog isa :=
@@ -181,7 +200,7 @@ def bits : Prog isa :=
     (.seq (.block [.addi .s8 .s8 (-1)])
       (.seq (.ite (.nonzero .s8) (.loop (.seq bitStep (.block [.addi .s8 .s8 (-1)])) (.nonzero .s8))
         (.block [])) lastBit))
-    (montOp 4 7 5)
+    (montOpC 4 7 5)
 
 /-- `x^e mod n` into array 4: 1 in array 7, `x R mod n` into array 6, `e`'s
 leading zeros skipped, `a := x R mod n`, then a square per later bit and a
@@ -204,8 +223,13 @@ def output : Prog isa :=
 def prep : Prog isa :=
   .seq readE (.seq (.block checkE) (.seq copyPre (.seq loadX (.seq sanitize (.seq (.block minv) checkX)))))
 
+/-- Where the return address is kept, which the calls of
+`vg_bignum_mont_tail` overwrite: the working space's header word 28. -/
+def raOff : Nat := 224
+
 /-- `vg_rsa_public_precomputed_checked`. -/
 def publicChecked : Prog isa :=
-  .seq (.block (save ++ setup)) (.seq prep (.seq power (.seq output (.block restore))))
+  .seq (.block (save ++ setup)) (.seq (.block [.store .d .ra .s6 raOff])
+    (.seq prep (.seq power (.seq output (.seq (.block [.load .d .ra .s6 raOff]) (.block restore))))))
 
 end VG.Impl.Bignum.RISCV64.PublicChecked
