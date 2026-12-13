@@ -916,7 +916,7 @@ theorem kp_rel : RelCT isa (Two K0) checkPrivate fun _ _ => True := by
     · unfold cpGood exPower cpCmp
       exact RelCT.seq (two_post (two_taint _ (pins_kbase (Φ := fun d s => KR2 d s ∧ s.gpr .r26 ≠ 0)
           fun _ _ h => h.1.1) (by taint_decide)) fun _ _ h => KG1 h)
-        (RelCT.seq (RelCT.seq (two_post (two_taint _ pins_KG2 (by taint_decide)) fun _ _ h => KG3 h)
+        (RelCT.seq (RelCT.seq (two_post (two_taintR _ pins_KG2 (by taint_decide_rel)) fun _ _ h => KG3 h)
           (two_post (two_taintR _ pins_V5 (by taint_decide_rel)) fun _ _ h => h.2))
           (RelCT.seq (two_post (two_taint _ pins_V6 (by taint_decide)) fun _ _ h => h.2)
             (two_post (two_taint _ pins_V7 (by taint_decide)) fun _ _ h => h.2)))

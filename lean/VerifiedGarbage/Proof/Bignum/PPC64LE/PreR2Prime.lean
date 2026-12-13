@@ -23,7 +23,10 @@ public import VerifiedGarbage.TCB.PPC64LE.Isa
 
 `r2Prime_ok`: `x := 2^(128 w) mod n`, for any odd `n > 1` of `w` words:
 `x := 1`, `64 w + w` doublings (`r2Dbl64_ok`) to `2^w R mod n`, then six Montgomery squares
-(`r2Sq_ok`, counted by `r24`), each doubling the exponent of `2^e R mod n`.
+(`r2Sq_ok`, counted by `r24`), each doubling the exponent of `2^e R mod n`
+(`r2PrimeWith_ok`, for any squares). `r2PrimeCall_ok` and `r2HiCall_ok`: the
+same, and `r2HiDbl`'s doublings, with the squares by calls of the kernel
+(`r2SqCall_ok`).
 -/
 
 @[expose] public section
@@ -138,26 +141,29 @@ theorem r2SquaresLoop_ok {s s₃ : State} {B : Addr} {Z w N : Nat}
   have h6 : w * 2 ^ 6 = 64 * w := by rw [show (2 : Nat) ^ 6 = 64 from rfl, Nat.mul_comm]
   rw [← Nat.mod_eq_of_lt I6.lt, I6.x, h6, ← Nat.pow_add, show 64 * w + 64 * w = 128 * w by omega_using []]
 
-/-- `r2Prime`, with an odd `n > 1` in array 0, `-n⁻¹ mod 2³²` in `r12` and the
-bases of arrays 1–3 in `r5`, `r8`, `r9`: `x := 2^(128 w) mod n` in array 1,
-changing only arrays 1–3. -/
-theorem r2Prime_ok {s : State} {B : Addr} {Z w : Nat} (hs : Scr s B Z)
+/-- The registers the doublings of `r2PrimeWith` write. -/
+def primeDblRegs : List Reg := [.r0, .r14, .r17, .r4, .r3, .r15, .r16, .r20]
+
+/-- `r2PrimeWith sq`, with an odd `n > 1` in array 0, `-n⁻¹ mod 2³²` in `r12`
+and the bases of arrays 1–3 in `r5`, `r8`, `r9`: `x := 2^w R mod n` in array 1
+by the doublings, then `sq`, which is given that (`SqP`) and what the
+doublings kept. -/
+theorem r2PrimeWith_ok {sq : Prog isa} {Q : State → Prop} {s : State} {B : Addr} {Z w : Nat} (hs : Scr s B Z)
     (h8 : s.gpr .r8 = off B (slot w 2)) (h9 : s.gpr .r9 = off B (slot w 3))
     (h10 : s.gpr .r10 = off B (slot w 0)) (h5 : s.gpr .r5 = off B (slot w 1))
     (h11 : s.gpr .r11 = BitVec.ofNat 64 (2 * w)) (hw : 2 ≤ w) (hw' : w < 2 ^ 31)
     (hZ : slot w 8 ≤ Z) (h12 : (s.gpr .r12).toNat < 2 ^ 32)
     (hinv : (w32 s.mem B (slot w 0) * (s.gpr .r12).toNat + 1) % 2 ^ 32 = 0)
-    (hN : 2 ≤ val32 s.mem B (slot w 0) (2 * w)) (hodd : val32 s.mem B (slot w 0) (2 * w) % 2 = 1) :
-    WP isa r2Prime s fun t =>
-      val32 t.mem B (slot w 1) (2 * w) = 2 ^ (128 * w) % val32 s.mem B (slot w 0) (2 * w) ∧
-      Mont.Outside B (slot w 1) (24 * (w + 2)) s.mem t.mem ∧ Keep r2PrimeRegs s t := by
+    (hN : 2 ≤ val32 s.mem B (slot w 0) (2 * w))
+    (hsq : ∀ t, SqP s B Z w (val32 s.mem B (slot w 0) (2 * w)) w t → Keep primeDblRegs s t → WP isa sq t Q) :
+    WP isa (r2PrimeWith sq) s Q := by
   have hnw := hs.nowrap
   have e : ∀ j, slot w j = hdrBytes + j * (8 * (w + 2)) := fun _ => rfl
   have e0 := e 0; have e1 := e 1; have e4 := e 4; have e8 := e 8
   have hh : hdrBytes = 256 := rfl
-  generalize hNd : val32 s.mem B (slot w 0) (2 * w) = N at hN hodd ⊢
+  generalize hNd : val32 s.mem B (slot w 0) (2 * w) = N at hN hsq
   have hN0 : 0 < N := by omega_using [hN]
-  unfold r2Prime
+  unfold r2PrimeWith
   -- `x := 1`.
   refine WP.seq (WP.mono (one_ok hs h5 h11 (by omega_using [hw]) hw' (by omega_using [hZ, e1, e8])) fun s₁ ⟨x1, o1, k1⟩ => ?_)
   have O1 : Mont.Outside B (slot w 1) (24 * (w + 2)) s.mem s₁.mem := o1.mono (Nat.le_refl _) (by omega_using [])
@@ -183,7 +189,7 @@ theorem r2Prime_ok {s : State} {B : Addr} {Z w : Nat} (hs : Scr s B Z)
     fun s₃' ⟨x3', o3', k3'⟩ => ?_)
   have x3 : val32 s₃'.mem B (slot w 1) (2 * w) = 2 ^ (64 * w + w) % N := by rw [x3', Nat.zero_add]
   have o3 := O2.trans o3'
-  have k3 : Keep [.r0, .r14, .r17, .r4, .r3, .r15, .r16, .r20] s s₃' := (k12.trans k3').mono (by decide)
+  have k3 : Keep primeDblRegs s s₃' := (k12.trans k3').mono (by decide)
   generalize s₃' = s₃ at x3 o3 k3
   -- Six squares.
   have n3 : val32 s₃.mem B (slot w 0) (2 * w) = N := by rw [o3.val32 (by omega_using [e0, e1]) (by omega_using [hw', e0, hh]), hNd]
@@ -196,36 +202,22 @@ theorem r2Prime_ok {s : State} {B : Addr} {Z w : Nat} (hs : Scr s B Z)
       k3.mono⟩
     · rw [x3]; exact Nat.mod_lt _ hN0
     · rw [x3, Nat.mod_mod, show 64 * w + w = w + 64 * w by omega_using [], Nat.pow_add]
-  exact r2SquaresLoop_ok hw hw' hZ hodd I0
+  exact hsq _ I0 k3
 
-/-- Montgomery setup with a counted loop for the final six squares. -/
-theorem r2HiLoop_ok {s : State} {B : Addr} {Z w N : Nat} (hs : Scr s B Z)
+/-- `r2Prime`, with an odd `n > 1` in array 0, `-n⁻¹ mod 2³²` in `r12` and the
+bases of arrays 1–3 in `r5`, `r8`, `r9`: `x := 2^(128 w) mod n` in array 1,
+changing only arrays 1–3. -/
+theorem r2Prime_ok {s : State} {B : Addr} {Z w : Nat} (hs : Scr s B Z)
     (h8 : s.gpr .r8 = off B (slot w 2)) (h9 : s.gpr .r9 = off B (slot w 3))
     (h10 : s.gpr .r10 = off B (slot w 0)) (h5 : s.gpr .r5 = off B (slot w 1))
-    (h11 : s.gpr .r11 = BitVec.ofNat 64 (2 * w)) (hw : 2 ≤ w) (hw' : w < 2 ^ 31) (hZ : slot w 8 ≤ Z)
-    (h12 : (s.gpr .r12).toNat < 2 ^ 32)
+    (h11 : s.gpr .r11 = BitVec.ofNat 64 (2 * w)) (hw : 2 ≤ w) (hw' : w < 2 ^ 31)
+    (hZ : slot w 8 ≤ Z) (h12 : (s.gpr .r12).toNat < 2 ^ 32)
     (hinv : (w32 s.mem B (slot w 0) * (s.gpr .r12).toNat + 1) % 2 ^ 32 = 0)
-    (hN : val32 s.mem B (slot w 0) (2 * w) = N) (hNt : 2 ^ (64 * (w - 1)) < N) (hodd : N % 2 = 1) :
-    WP isa r2HiLoop s fun t =>
-      val32 t.mem B (slot w 1) (2 * w) = 2 ^ (128 * w) % N ∧
-      Mont.Outside B (slot w 1) (24 * (w + 2)) s.mem t.mem ∧ Keep r2PrimeRegs s t := by
-  have hnw := hs.nowrap
-  obtain e : ∀ j, slot w j = hdrBytes + j * (8 * (w + 2)) := fun _ => rfl
-  obtain e0 := e 0; have e1 := e 1; have e4 := e 4; have e8 := e 8
-  have hh : hdrBytes = 256 := rfl
-  obtain hN0 : 0 < N := by omega_using [hodd]
-  unfold r2HiLoop
-  refine WP.seq (WP.mono (r2HiDbl_ok hs h8 h9 h10 h5 h11 hw hw' (by omega_using [hZ, e4, e8]) hN hNt) fun s₁ ⟨x1, o1, k1⟩ => ?_)
-  obtain w1 : w32 s₁.mem B (slot w 0) = w32 s.mem B (slot w 0) := by
-    have := o1.val32 (d := slot w 0) (k := 1) (by omega_using [e0, e1]) (by omega_using [e0, hh])
-    simpa [val32] using this
-  have I0 : SqP s B Z w N w s₁ := by
-    refine ⟨hs.congr k1.wr, (k1.gpr _ (by decide)).trans h10, (k1.gpr _ (by decide)).trans h11,
-      by rw [k1.gpr .r12 (by decide)]; exact h12, by rw [k1.gpr .r12 (by decide), w1]; exact hinv,
-      by rw [o1.val32 (by omega_using [e0, e1]) (by omega_using [hw', e0, hh]), hN],
-      by rw [x1]; exact Nat.mod_lt _ hN0, by rw [x1, Nat.mod_mod, Nat.pow_add], o1,
-      k1.mono⟩
-  exact r2SquaresLoop_ok hw hw' hZ hodd I0
+    (hN : 2 ≤ val32 s.mem B (slot w 0) (2 * w)) (hodd : val32 s.mem B (slot w 0) (2 * w) % 2 = 1) :
+    WP isa r2Prime s fun t =>
+      val32 t.mem B (slot w 1) (2 * w) = 2 ^ (128 * w) % val32 s.mem B (slot w 0) (2 * w) ∧
+      Mont.Outside B (slot w 1) (24 * (w + 2)) s.mem t.mem ∧ Keep r2PrimeRegs s t :=
+  r2PrimeWith_ok hs h8 h9 h10 h5 h11 hw hw' hZ h12 hinv hN fun _ I0 _ => r2SquaresLoop_ok hw hw' hZ hodd I0
 
 /-- A square of `x` by a call of the kernel (`montOp 1 1 1`), with the
 arrays' size in `r29`: as `sqP_step`. -/
@@ -255,8 +247,37 @@ theorem sqC_step {s t : State} {B : Addr} {Z w N e : Nat} (hw2 : 2 ≤ w) (hw' :
     by rw [g .r12 (by decide)]; exact h.r12, by rw [g .r12 (by decide), w0]; exact h.inv, n0, ul,
     Pub.sq_step hR h.x ue, h.out.trans uo', (h.keep.trans k).mono⟩, k.gpr .r24 (by decide)⟩
 
+/-- `PublicChecked.r2SqCall`: six squares by calls of the kernel, counted in
+`r24`, from `x ≡ 2^w R` (`SqP`), with the arrays' size in `r29`, as
+`r2SquaresLoop_ok`. -/
+theorem r2SqCall_ok {s s₁ : State} {B : Addr} {Z w N : Nat}
+    (hw : 2 ≤ w) (hw' : w < 2 ^ 31) (hZ : slot w 8 ≤ Z) (hodd : N % 2 = 1)
+    (I0 : SqP s B Z w N w s₁) (h29 : s.gpr .r29 = BitVec.ofNat 64 (8 * (w + 2))) :
+    WP isa PublicChecked.r2SqCall s₁ fun t =>
+      val32 t.mem B (slot w 1) (2 * w) = 2 ^ (128 * w) % N ∧
+      Mont.Outside B (slot w 1) (24 * (w + 2)) s.mem t.mem ∧ Keep r2PrimeRegs s t := by
+  unfold PublicChecked.r2SqCall
+  refine WP.seq (WP.mono (WP.keep [.r24] (Q := fun u => u.gpr .r24 = BitVec.ofNat 64 6 ∧ u.mem = s₁.mem)
+    (by prun) (by decide)) fun s₂ ⟨⟨a24, m2⟩, k2⟩ => ?_)
+  let Inv : Nat → State → Prop := fun j u => SqP s B Z w N (w * 2 ^ j) u
+  refine WP.mono (wp_countdown (cnt := .r24) (N := 6) (by decide) (by decide) Inv
+    (fun j _ u I _ => ?_) (by simp only [Inv, Nat.pow_zero, Nat.mul_one]; exact I0.of_keep k2 m2) a24)
+    fun t I6 => ?_
+  · refine WP.seq (WP.mono (sqC_step hw hw' hZ hodd I ((I.keep.gpr .r29 (by decide)).trans h29))
+      fun u₁ ⟨I1, g24⟩ => ?_)
+    refine WP.mono (subi_ok u₁ .r24 (by decide)) fun u₂ e2 => ?_
+    subst e2
+    have he : w * 2 ^ (j + 1) = 2 * (w * 2 ^ j) := by rw [Nat.pow_succ, ← Nat.mul_assoc, Nat.mul_comm _ 2]
+    refine ⟨?_, by simp only [gpr_write, ↓reduceIte, g24]⟩
+    show SqP s B Z w N (w * 2 ^ (j + 1)) _
+    rw [he]
+    exact I1.of_keep (Keep.write _ _ _) (mem_write _ _ _)
+  refine ⟨?_, I6.out, I6.keep⟩
+  have h6 : w * 2 ^ 6 = 64 * w := by rw [show (2 : Nat) ^ 6 = 64 from rfl, Nat.mul_comm]
+  rw [← Nat.mod_eq_of_lt I6.lt, I6.x, h6, ← Nat.pow_add, show 64 * w + 64 * w = 128 * w by omega_using []]
+
 /-- `PublicChecked.r2HiCall`: `r2HiDbl`, then six squares by calls of the
-kernel, counted in `r24`, as `r2HiLoop_ok`, with the arrays' size in `r29`. -/
+kernel (`r2SqCall_ok`), with the arrays' size in `r29`. -/
 theorem r2HiCall_ok {s : State} {B : Addr} {Z w N : Nat} (hs : Scr s B Z)
     (h8 : s.gpr .r8 = off B (slot w 2)) (h9 : s.gpr .r9 = off B (slot w 3))
     (h10 : s.gpr .r10 = off B (slot w 0)) (h5 : s.gpr .r5 = off B (slot w 1))
@@ -284,23 +305,21 @@ theorem r2HiCall_ok {s : State} {B : Addr} {Z w N : Nat} (hs : Scr s B Z)
       by rw [o1.val32 (by omega_using [e0, e1]) (by omega_using [hw', e0, hh]), hN],
       by rw [x1]; exact Nat.mod_lt _ hN0, by rw [x1, Nat.mod_mod, Nat.pow_add], o1,
       k1.mono⟩
-  refine WP.seq (WP.mono (WP.keep [.r24] (Q := fun u => u.gpr .r24 = BitVec.ofNat 64 6 ∧ u.mem = s₁.mem)
-    (by prun) (by decide)) fun s₂ ⟨⟨a24, m2⟩, k2⟩ => ?_)
-  let Inv : Nat → State → Prop := fun j u => SqP s B Z w N (w * 2 ^ j) u
-  refine WP.mono (wp_countdown (cnt := .r24) (N := 6) (by decide) (by decide) Inv
-    (fun j _ u I _ => ?_) (by simp only [Inv, Nat.pow_zero, Nat.mul_one]; exact I0.of_keep k2 m2) a24)
-    fun t I6 => ?_
-  · refine WP.seq (WP.mono (sqC_step hw hw' hZ hodd I ((I.keep.gpr .r29 (by decide)).trans h29))
-      fun u₁ ⟨I1, g24⟩ => ?_)
-    refine WP.mono (subi_ok u₁ .r24 (by decide)) fun u₂ e2 => ?_
-    subst e2
-    have he : w * 2 ^ (j + 1) = 2 * (w * 2 ^ j) := by rw [Nat.pow_succ, ← Nat.mul_assoc, Nat.mul_comm _ 2]
-    refine ⟨?_, by simp only [gpr_write, ↓reduceIte, g24]⟩
-    show SqP s B Z w N (w * 2 ^ (j + 1)) _
-    rw [he]
-    exact I1.of_keep (Keep.write _ _ _) (mem_write _ _ _)
-  refine ⟨?_, I6.out, I6.keep⟩
-  have h6 : w * 2 ^ 6 = 64 * w := by rw [show (2 : Nat) ^ 6 = 64 from rfl, Nat.mul_comm]
-  rw [← Nat.mod_eq_of_lt I6.lt, I6.x, h6, ← Nat.pow_add, show 64 * w + 64 * w = 128 * w by omega_using []]
+  exact r2SqCall_ok hw hw' hZ hodd I0 h29
+
+/-- `PublicChecked.r2PrimeCall`: `r2Prime_ok`, its squares by calls of the
+kernel (`r2SqCall_ok`), with the arrays' size in `r29`. -/
+theorem r2PrimeCall_ok {s : State} {B : Addr} {Z w : Nat} (hs : Scr s B Z)
+    (h8 : s.gpr .r8 = off B (slot w 2)) (h9 : s.gpr .r9 = off B (slot w 3))
+    (h10 : s.gpr .r10 = off B (slot w 0)) (h5 : s.gpr .r5 = off B (slot w 1))
+    (h11 : s.gpr .r11 = BitVec.ofNat 64 (2 * w)) (h29 : s.gpr .r29 = BitVec.ofNat 64 (8 * (w + 2)))
+    (hw : 2 ≤ w) (hw' : w < 2 ^ 31)
+    (hZ : slot w 8 ≤ Z) (h12 : (s.gpr .r12).toNat < 2 ^ 32)
+    (hinv : (w32 s.mem B (slot w 0) * (s.gpr .r12).toNat + 1) % 2 ^ 32 = 0)
+    (hN : 2 ≤ val32 s.mem B (slot w 0) (2 * w)) (hodd : val32 s.mem B (slot w 0) (2 * w) % 2 = 1) :
+    WP isa PublicChecked.r2PrimeCall s fun t =>
+      val32 t.mem B (slot w 1) (2 * w) = 2 ^ (128 * w) % val32 s.mem B (slot w 0) (2 * w) ∧
+      Mont.Outside B (slot w 1) (24 * (w + 2)) s.mem t.mem ∧ Keep r2PrimeRegs s t :=
+  r2PrimeWith_ok hs h8 h9 h10 h5 h11 hw hw' hZ h12 hinv hN fun _ I0 _ => r2SqCall_ok hw hw' hZ hodd I0 h29
 
 end VG.Proof.Bignum.PPC64LE.Pre

@@ -120,7 +120,7 @@ the bases of arrays 1–3 in `r5`, `r8` and `r9`, from `x = R² mod n` in
 array 4, the reduction's `K` steps from `r31 = w` while `r31 > 0`
 (`chunkStep1`, the chunks at `r25`), then from `e = r31 + w` the further
 ones while `e > 2 w_p` (`zStep`), `-S` (`negS`) into array 1, and the
-doublings and squares. -/
+doublings and squares (`PublicChecked.r2SqCall`, by calls of the kernel). -/
 def r2Fast : Prog isa :=
   .seq Precompute.one (.seq (.block (PublicChecked.base .r14 4)) (.seq Precompute.zeroWords
   (.seq (.block (xb .r25 6 ++ [.lsr .d .r31 .r28 4, .subi .r31 .r31 1]))
@@ -134,8 +134,7 @@ def r2Fast : Prog isa :=
     (.ite (.nonzero .d .r3)
       (.seq (.block [.sub .r4 .r11 .r31, .lsl .r4 .r4 6]) (.ite (.nonzero .d .r4) dblLoop (.block [])))
       (.seq (.block [.lsr .d .r4 .r11 1, .sub .r3 .r4 .r31, .lsl .r3 .r3 6, .add .r4 .r3 .r4]) (.seq dblLoop
-        (.seq (.block [.li .r24 6])
-          (.loop (.seq Precompute.r2Sq (.block [.subi .r24 .r24 1])) (.nonzero .d .r24))))))))))))))))
+        PublicChecked.r2SqCall)))))))))))))
 
 /-- In a factor's working space, the factor from `X`'s array `xj`, its
 `-p⁻¹ mod 2³²` in `r12` and `R² mod p` in array 1 (`r2Fast`); then its `w_p` words (`r11 / 2`), and-ed with the mask, to `pre` at

@@ -463,8 +463,8 @@ theorem t4 : RelCT isa (Two (FixR (coreRegs ++ []))) setupPre fun _ _ => True :=
 arrays 1–3. -/
 def preRegs : List Reg := envRegs' ++ [.r5, .r8, .r9]
 theorem t4a : RelCT isa (Two (FixR (coreRegs ++ preRegs)))
-    (.seq VG.Impl.Bignum.PPC64LE.Precompute.r2Prime (VG.Impl.MillerRabin.PPC64LE.copy 24 1)) fun _ _ => True :=
-  two_taint _ (pins_fixR _) (by taint_decide)
+    (.seq VG.Impl.Bignum.PPC64LE.PublicChecked.r2PrimeCall (VG.Impl.MillerRabin.PPC64LE.copy 24 1)) fun _ _ => True :=
+  two_taintR _ (pins_fixR _) (by taint_decide_rel)
 theorem t4b : RelCT isa (Two (FixR (coreRegs ++ preRegs)))
     (.seq VG.Impl.Bignum.PPC64LE.PublicChecked.r2HiCall (VG.Impl.MillerRabin.PPC64LE.copy 24 1)) fun _ _ => True :=
   two_taintR _ (pins_fixR _) (by taint_decide_rel)

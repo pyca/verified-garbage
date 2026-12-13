@@ -391,7 +391,7 @@ theorem dpBody_rel : RelCT isa (Two fun (d : DD) s => Z4 d s ∧ s.gpr .r0 = 0) 
   · unfold dpGood exPower exOut
     exact RelCT.seq (two_post (two_taint _ (pins_base' (Φ := fun d s => R2 d s ∧ s.gpr .r26 ≠ 0)
         fun _ _ h => h.1.1) (by taint_decide)) fun _ _ h => TG1 h)
-      (RelCT.seq (RelCT.seq (two_post (two_taint _ (pins_xb (Φ := G2) fun _ _ h => h.1) (by taint_decide))
+      (RelCT.seq (RelCT.seq (two_post (two_taintR _ (pins_xb (Φ := G2) fun _ _ h => h.1) (by taint_decide_rel))
           fun _ _ h => TG2 h)
         (two_post (two_taintR _ (pins_x pins_X5) (by taint_decide_rel)) fun _ _ h => h.2))
         (RelCT.seq (RelCT.seq (two_post (two_taint _ (pins_x pins_X6) (by taint_decide)) fun _ _ h => h.2)
