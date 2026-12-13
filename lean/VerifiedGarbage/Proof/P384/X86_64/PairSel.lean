@@ -176,6 +176,12 @@ theorem fold_word {m₀ : Mem} {B : Addr} {i : Nat} (hi1 : 1 ≤ i) (hi : i ≤ 
 
 theorem shuf0 (x : BitVec 128) : shufDwords x 0 = bc32 (dword x 0) := rfl
 
+theorem ctr0_eq :
+    shufDwords (XBinOp.eval .punpckldq ((0 : BitVec 64) ++ BitVec.ofNat 64 1) ((0 : BitVec 64) ++ BitVec.ofNat 64 2))
+      0x50 = ctrv 0 := by decide
+
+theorem inc_eq : shufDwords ((0 : BitVec 64) ++ BitVec.ofNat 64 2) 0 = bc32 (BitVec.ofNat 32 2) := by decide
+
 /-- The fixed part of `selSet`: the column pointer, the counter, its step and the index. -/
 theorem selSetHead_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) (hsz : CTR + 16 ≤ size)
     {i : Nat} (h8 : s.gpr .r8 = BitVec.ofNat 64 i) (hi : i < 2 ^ 32) :

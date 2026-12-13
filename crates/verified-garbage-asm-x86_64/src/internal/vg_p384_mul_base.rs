@@ -39,9 +39,8 @@ call {vg_p384_mul2}
 call {vg_p384_sub}
 .base64 "vpAEAAC7EAMAAEG/kAQAAA=="
 call {vg_p384_sub}
-.base64 "vmAEAAC9YAQAALvABAAAQb6QBAAAQb+QBAAAQb3wBAAA"
+.base64 "vmAEAAC9AAAAALvABAAAQb6QBAAAQb3wBAAA"
 call {vg_p384_mul2}
-call {vg_p384_unit}
 .base64 "vmAEAAC9wAQAALsgBQAAQb7gAgAAQb/ABAAAQb1QBQAA"
 call {vg_p384_mul2}
 .base64 "voAFAAC9IAUAALuABQAAQb4QAwAAQb8gBQAAQb3gBQAA"
@@ -81,9 +80,8 @@ call {vg_p384_add}
 call {vg_p384_add}
 .base64 "vlAFAAC9gAUAALuABQAAQb5QBQAAQb8QAwAAQb0gBQAA"
 call {vg_p384_mul2}
-.base64 "vvAEAAC98AQAALsABAAAQb7QAAAAQb/QAAAAQb1gBAAA"
+.base64 "vvAEAAC9AAAAALsABAAAQb7QAAAAQb1gBAAA"
 call {vg_p384_mul2}
-call {vg_p384_unit}
 .base64 "vgAEAAC74AUAAEG/4AIAAA=="
 call {vg_p384_sub}
 .base64 "vuACAAC74AUAAEG/4AIAAA=="
@@ -116,7 +114,6 @@ call {vg_p384_mul2}
         vg_p384_mul2 = sym crate::ec_p384::vg_p384_mul2::vg_p384_mul2,
         vg_p384_comb_next = sym crate::ec_p384::vg_p384_comb_next::vg_p384_comb_next,
         vg_p384_sub = sym crate::ec_p384::vg_p384_sub::vg_p384_sub,
-        vg_p384_unit = sym crate::ec_p384::vg_p384_unit::vg_p384_unit,
         vg_p384_comb_one = sym crate::ec_p384::vg_p384_comb_one::vg_p384_comb_one,
         vg_p384_add = sym crate::ec_p384::vg_p384_add::vg_p384_add,
         VG_P384_HCOMB64 = sym crate::consts::VG_P384_HCOMB64,

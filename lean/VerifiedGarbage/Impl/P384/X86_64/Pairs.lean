@@ -5,7 +5,7 @@ public import VerifiedGarbage.Impl.Mont.X86_64
 /-!
 # P-384's products modulo `p` two at a time, on x86-64
 
-`vg_p384_mul2`: two Montgomery products (squares too) modulo
+`vg_p384_mul2` and `vg_p384_sqr2`: two Montgomery products (or squares) modulo
 P-384's `p` in one call, for the baseline signed comb, whose mixed addition
 and doubling group their products in pairs. Each product is by columns
 (product scanning, Comba): column `c` sums the products `a_i b_j` with
@@ -15,12 +15,15 @@ first (`colsP1`); then product 2's columns are made while product 1's low
 half is reduced by six rounds of P-384's reduction (`round7`), in seven
 registers that rotate (`win7`), its high half added and the result reduced
 below `p` (`addHigh`, `csubO`); then product 2's low half is reduced, and so
-on.
+on. The squares compute each product of two different words once and add
+it twice.
 
 The operands are offsets in the working space (at `rdi`), the caller's in
 32-bit registers: for `vg_p384_mul2` `[o₁] = [a₁] [b₁] R⁻¹` and `[o₂] = [a₂]
 [b₂] R⁻¹ mod p` (`R = 2³⁸⁴`) with `a₁` in `esi`, `b₁` in `ebp`, `o₁` in
-`ebx`, `a₂` in `r14d`, `b₂` in `r15d` and `o₂` in `r13d`. `[o₁]` is written before `[a₂]` and `[b₂]` are
+`ebx`, `a₂` in `r14d`, `b₂` in `r15d` and `o₂` in `r13d`; for `vg_p384_sqr2`
+`[o₁] = [a₁]²R⁻¹`, `[o₂] = [a₂]²R⁻¹` with `a₁` in `esi`, `o₁` in `ebx`, `a₂`
+in `r14d` and `o₂` in `r13d`. `[o₁]` is written before `[a₂]` and `[b₂]` are
 read. Each product is read through `[rdi + r + 8 i]`, the offset in `r`.
 P-384's `p` is read from the working space (`modOff`); the temporary areas
 are `P1L`, `P1H`, `P2L` and `P2H`, and `o₁` and `o₂` are kept at `O1W` and
@@ -79,6 +82,12 @@ def term (ra rb : Reg) (c : Nat) (t : Nat × Nat × Bool) : List Instr :=
 /-- The terms of column `c` of a product: `(i, c - i)`, each once. -/
 def mulTerms (c : Nat) : List (Nat × Nat × Bool) :=
   ((List.range 6).filter fun i => i ≤ c ∧ c - i < 6).map fun i => (i, c - i, false)
+
+/-- The terms of column `c` of a square: `(i, c - i)` for `i < c - i`, twice, and
+`(c / 2, c / 2)` once for even `c`. -/
+def sqrTerms (c : Nat) : List (Nat × Nat × Bool) :=
+  ((List.range 6).filter fun i => 2 * i < c ∧ c - i < 6).map (fun i => (i, c - i, true)) ++
+    if c % 2 = 0 ∧ c / 2 < 6 then [(c / 2, c / 2, false)] else []
 
 /-- Column `c`: its terms, then its low word stored at `[dst c]` and cleared. -/
 def col (ra rb : Reg) (ts : Nat → List (Nat × Nat × Bool)) (dst : Nat → Nat) (c : Nat) : List Instr :=
@@ -190,10 +199,19 @@ def phase2 (ra rb : Reg) (ts : Nat → List (Nat × Nat × Bool)) (us : List Nat
 def phase3 (u : Nat) : List Instr :=
   loadLow P2L ++ (List.range 6).flatMap (fun i => roundW i ++ unitIf (i == u)) ++ addHigh P2H ++ csubO O2W
 
-/-- `vg_p384_mul2`'s body (squares too, `b₁ = a₁` and `b₂ = a₂`). -/
+/-- The products' columns and product 1's reduction, for two products. -/
+def mulHead : Prog isa :=
+  .seq (.block (phase1 .rsi .rbp mulTerms 5)) (.block (phase2 .r14 .r15 mulTerms [5]))
+
+/-- The same for two squares (`b₁` and `b₂` not read). -/
+def sqrHead : Prog isa :=
+  .seq (.block (phase1 .rsi .rsi sqrTerms 5)) (.block (phase2 .r14 .r14 sqrTerms [3, 8]))
+
+/-- `vg_p384_mul2`'s body: two squares where `rbp` (`b₁`'s offset, never 0) is 0, two products else, then
+product 2's reduction, which both share. -/
 def mul2Body : Prog isa :=
-  .seq (.block (phase1 .rsi .rbp mulTerms 5)) <|
-  .seq (.block (phase2 .r14 .r15 mulTerms [5])) <|
+  .seq (.block [.alu .test .rbp (.reg .rbp)]) <|
+  .seq (.ite .e sqrHead mulHead) <|
   .block (phase3 2)
 
 end VG.Impl.P384.X86_64.Pairs

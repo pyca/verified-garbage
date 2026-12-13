@@ -471,7 +471,9 @@ theorem steps_ok {size : Nat} {base : Addr} {ra rb : Reg} (hrb' : rb ≠ .rax)
 /-! ## The column sums -/
 
 theorem mulTerms_cnt : ∀ c < 12, ((mulTerms c).map tw).sum ≤ 6 := by decide
+theorem sqrTerms_cnt : ∀ c < 12, ((sqrTerms c).map tw).sum ≤ 6 := by decide
 theorem mulTerms_lt : ∀ c < 12, ∀ t ∈ mulTerms c, t.1 < 6 ∧ t.2.1 < 6 := by decide
+theorem sqrTerms_lt : ∀ c < 12, ∀ t ∈ sqrTerms c, t.1 < 6 ∧ t.2.1 < 6 := by decide
 
 theorem pow64k (k : Nat) : (2 : Nat) ^ (64 * k) = (2 ^ 64) ^ k := Nat.pow_mul 2 64 k
 
@@ -481,6 +483,17 @@ theorem hsm_mul (A B : Nat → Nat) : hsm (fun c => cs A B (mulTerms c)) 12 = hs
     decide_eq_true_eq, Nat.reduceLeDiff, Nat.reduceLT, Nat.reduceSub, and_true, and_false,
     ↓reduceIte, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, Nat.add_zero, Nat.zero_add,
     Bool.false_eq_true, Nat.one_mul, pow64k]
+  generalize 2 ^ 64 = X
+  grind
+
+/-- The square's twelve columns: `a²`. -/
+theorem hsm_sqr (A : Nat → Nat) : hsm (fun c => cs A A (sqrTerms c)) 12 = hsm A 6 * hsm A 6 := by
+  simp only [hsm, pow64k]
+  simp only [cs, sqrTerms, tw, List.range, List.range.loop, List.filter_cons, List.filter_nil,
+    decide_eq_true_eq, Nat.reduceLT, Nat.reduceSub, Nat.reduceMul, Nat.reduceMod,
+    Nat.reduceDiv, and_true, and_false, ↓reduceIte, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
+    List.cons_append, List.nil_append, Nat.add_zero, Nat.zero_add,
+    Bool.false_eq_true, Nat.one_mul]
   generalize 2 ^ 64 = X
   grind
 

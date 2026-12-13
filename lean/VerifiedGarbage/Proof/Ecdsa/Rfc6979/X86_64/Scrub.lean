@@ -78,7 +78,10 @@ abbrev cfgS (R : RfcCurve) (tries : Nat) : Impl.Ecdsa.Rfc6979.X86_64.Cfg :=
 code with stubs of the table's functions, which the kernel evaluates once for
 each curve. -/
 def SignStub (R : RfcCurve) (tries : Nat) : Prop :=
-  stubUp (Impl.Ecdsa.Rfc6979.X86_64.signCode (cfgS R tries)) 640 = true ∧ UpperLock.inames R.coreC = []
+  stubUp (Impl.Ecdsa.Rfc6979.X86_64.signCode (cfgS R tries)) (stackT R.xs) = true ∧ UpperLock.inames R.coreC = []
+
+theorem litSide_stackT (R : RfcCurve) : litSide (stackT R.xs) 32 = true := by
+  rcases R.hxs with h | h <;> rw [h] <;> decide
 
 theorem sign_tfill (R : RfcCurve) (tries : Nat) (vs : List Proof.Pbkdf2.Md.X86_64.MdHash)
     (hv : ∀ w ∈ vs, HmacUp w) (hcore : UpperLock.inames R.coreC = []) :
@@ -116,15 +119,16 @@ theorem sign_scrubbed {api : Api} {R : RfcCurve} {tries : Nat} {vs : List Proof.
     (r : Unscrubbed api target) (hpost : PostOut r.contract (retBitsOf r)) (hc : r.code = signCodeT R tries vs)
     (ht : r.tables = [("hmac", Proof.HmacTable.X86_64.tables vs)])
     (hv : ∀ w ∈ vs, HmacUp w) (hs : SignStub R tries)
-    (hn : r.stack = 640 := by rfl) (hb : retBitsOf r = 32 := by rfl) :
+    (hn : r.stack = stackT R.xs := by rfl) (hb : retBitsOf r = 32 := by rfl) :
     VerifiedScrubbed target (Impl.Ecdsa.Rfc6979.X86_64.Fn.sign (cfgT R tries vs)) r.contract 32 := by
-  have h := verifiedScrubbedAllUpFill r hpost (hc ▸ sign_tfill R tries vs hv hs.2) (fun _ => hmac_tables ht) hn hb hs.1 rfl
+  have h := verifiedScrubbedAllUpFill r hpost (hc ▸ sign_tfill R tries vs hv hs.2) (fun _ => hmac_tables ht) hn hb hs.1
+    (litSide_stackT R)
   rw [hc] at h
   exact h
 
 /-- `SignStub`, for a signature whose instructions are of the level `v`. -/
 def SignStubV (v : Impl.Scrub.X86_64.VecLevel) (R : RfcCurve) (tries : Nat) : Prop :=
-  (Nat.ble (depthK (Impl.Ecdsa.Rfc6979.X86_64.signCode (cfgS R tries))) 640 &&
+  (Nat.ble (depthK (Impl.Ecdsa.Rfc6979.X86_64.signCode (cfgS R tries))) (stackT R.xs) &&
     lvAll v.level (Impl.Ecdsa.Rfc6979.X86_64.signCode (cfgS R tries))) = true ∧ UpperLock.inames R.coreC = []
 
 /-- `SignStub`, for a signature that uses `EVEX` instructions. -/
@@ -138,8 +142,8 @@ theorem signV_scrubbed {api : Api} {R : RfcCurve} {tries : Nat} {vs : List Proof
     (hv1 : 1 ≤ v.level) (r : Unscrubbed api target) (hpost : PostOut r.contract (retBitsOf r)) (hc : r.code = signCodeT R tries vs)
     (ht : r.tables = [("hmac", Proof.HmacTable.X86_64.tables vs)])
     (hv : ∀ w ∈ vs, HmacUp w) (hs : SignStubV v R tries)
-    (hn : r.stack = 640 := by rfl) (hb : retBitsOf r = 32 := by rfl) :
-    VerifiedScrubbed target (Impl.Scrub.X86_64.scrubAll v 32 640 (Impl.Ecdsa.Rfc6979.X86_64.signCode (cfgT R tries vs))) r.contract 32 := by
+    (hn : r.stack = stackT R.xs := by rfl) (hb : retBitsOf r = 32 := by rfl) :
+    VerifiedScrubbed target (Impl.Scrub.X86_64.scrubAll v 32 (stackT R.xs) (Impl.Ecdsa.Rfc6979.X86_64.signCode (cfgT R tries vs))) r.contract 32 := by
   have hf := sign_tfill R tries vs hv hs.2
   have h1 := hs.1
   simp only [Bool.and_eq_true, Nat.ble_eq, depthK_eq, lvAll_eq] at h1
@@ -149,7 +153,7 @@ theorem signV_scrubbed {api : Api} {R : RfcCurve} {tries : Nat} {vs : List Proof
   have h := verifiedScrubbedAllF r v hpost (by rw [hc, hn]; exact Nat.le_trans hf.depth_le h1.1) (by rw [hc]; exact hlv)
     (by rw [hc]; exact mxSame_of_noLoad hmx) (by
       rw [hc]
-      exact List.all_eq_true.mpr fun f h => decide_eq_true (hmac_tables ht (hf.inames f h))) (by rw [hn, hb]; exact (by decide : litSide 640 32 = true)) hn hb
+      exact List.all_eq_true.mpr fun f h => decide_eq_true (hmac_tables ht (hf.inames f h))) (by rw [hn, hb]; exact litSide_stackT R) hn hb
   rw [hc] at h
   exact h
 
@@ -158,7 +162,7 @@ theorem signEvex_scrubbed {api : Api} {R : RfcCurve} {tries : Nat} {vs : List Pr
     (r : Unscrubbed api target) (hpost : PostOut r.contract (retBitsOf r)) (hc : r.code = signCodeT R tries vs)
     (ht : r.tables = [("hmac", Proof.HmacTable.X86_64.tables vs)])
     (hv : ∀ w ∈ vs, HmacUp w) (hs : SignStubE R tries)
-    (hn : r.stack = 640 := by rfl) (hb : retBitsOf r = 32 := by rfl) :
+    (hn : r.stack = stackT R.xs := by rfl) (hb : retBitsOf r = 32 := by rfl) :
     VerifiedScrubbed target (Impl.Ecdsa.Rfc6979.X86_64.Fn.signEvex (cfgT R tries vs)) r.contract 32 :=
   signV_scrubbed .evex (by decide) r hpost hc ht hv hs hn hb
 
@@ -167,7 +171,7 @@ theorem signAvx_scrubbed {api : Api} {R : RfcCurve} {tries : Nat} {vs : List Pro
     (r : Unscrubbed api target) (hpost : PostOut r.contract (retBitsOf r)) (hc : r.code = signCodeT R tries vs)
     (ht : r.tables = [("hmac", Proof.HmacTable.X86_64.tables vs)])
     (hv : ∀ w ∈ vs, HmacUp w) (hs : SignStubA R tries)
-    (hn : r.stack = 640 := by rfl) (hb : retBitsOf r = 32 := by rfl) :
+    (hn : r.stack = stackT R.xs := by rfl) (hb : retBitsOf r = 32 := by rfl) :
     VerifiedScrubbed target (Impl.Ecdsa.Rfc6979.X86_64.Fn.signAvx (cfgT R tries vs)) r.contract 32 :=
   signV_scrubbed .avx (by decide) r hpost hc ht hv hs hn hb
 

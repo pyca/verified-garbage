@@ -701,7 +701,7 @@ def cpO : List Out := [⟨184, 0, t1 0⟩, ⟨184, 1, t1 1⟩] ++ (List.range 8)
 theorem cp_chk : linChkA parG 8 40 (eKN ++ accK) cpO Impl.Fe48.X86_64.P384.Avx2.HComb4.copyB = some () := by decide +kernel
 theorem cp_le : LeKA (outKA (eKN ++ accK) cpO) (u3K ++ accK) := by decide +kernel
 
-theorem tailG_eq : Impl.Fe48.X86_64.P384.Avx2.HComb4.tailG.inlineAll = seqC Avx2N.sqN Avx2N.mlN tailB := rfl
+theorem tailG_eq : Impl.Fe48.X86_64.P384.Avx2.HComb4.tailG.inlineAll = seqCP Impl.Fe48.X86_64.P384.sqr4n.inlineAll Impl.Fe48.X86_64.P384.mul4n.inlineAll tailB := rfl
 
 theorem hX40 : 40 * U < 2 ^ 63 := by unfold U; omega
 
@@ -720,7 +720,8 @@ theorem tail_ok {s : State} (hc : CRN base s) {i : Nat} (h1 : 1 ≤ i) (hi : i <
       HoldsA U 0 8 t accK (accV (A.next (sa - A.Y) (ua - A.X)) (B.next (sb - B.Y) (ub - B.X))) := by
   show WP isa (.seq Impl.Fe48.X86_64.P384.Avx2.HComb4.tailG.inlineAll (.block [.alu .sub .rbx (.imm 1)])) s _
   rw [tailG_eq]
-  refine WP.seq (WP.mono (run_okA prodsG hX40 (by decide) tail_run hc.ctx hH (tailX A B ua sa ub sb)) fun a ⟨va, ca, Ha⟩ => ?_)
+  refine WP.seq (WP.mono (seqCP_of Avx2N.sqN_P Avx2N.mlN_P _ _ _ (run_okA prodsG hX40 (by decide) tail_run hc.ctx hH (tailX A B ua sa ub sb)))
+    fun a ⟨va, ca, Ha⟩ => ?_)
   have ka : CKN base [.rbx] s a := .vs hc.cr.scr.rdi va
   have hca := hc.ck ka (by decide)
   refine WP.mono (subRbx_ok a (k := 1) (by decide) h1 (by omega) (by rw [va.gpr]; exact hb)) fun t ⟨⟨tb, tm⟩, kt⟩ => ?_
@@ -778,7 +779,7 @@ theorem step_ok {xy : Nat → Nat → Fin p × Fin p} {X : Nat} {s : State} (hc 
   have e0 : Impl.Fe48.X86_64.P384.Avx2.HComb4.step.inlineAll = .seq (.block [.alu .sub .rbx (.imm (BitVec.ofNat 32 16))])
       (.seq (.block Impl.Fe48.X86_64.P384.Avx2.HComb4.pointCode) (.seq (.block [.alu .add .rbx (.imm (BitVec.ofNat 32 16))])
       (.seq (.block Impl.Fe48.X86_64.P384.Avx2.HComb4.copyB) (.seq (.block Impl.Fe48.X86_64.P384.Avx2.HComb4.pointCode)
-      (.seq (.block Impl.Fe48.X86_64.P384.Avx2.HComb4.g0) (.seq (.block Avx2N.mlN) Impl.Fe48.X86_64.P384.Avx2.HComb4.tailB.inlineAll)))))) := rfl
+      (.seq (.block Impl.Fe48.X86_64.P384.Avx2.HComb4.g0) (.seq Impl.Fe48.X86_64.P384.mul4n.inlineAll Impl.Fe48.X86_64.P384.Avx2.HComb4.tailB.inlineAll)))))) := rfl
   have hs := hc.cr.scr
   refine WP.of_syms ?_
   rw [e0]
@@ -812,7 +813,7 @@ theorem step_ok {xy : Nat → Nat → Fin p × Fin p} {X : Nat} {s : State} (hc 
       rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
   refine WP.seq (WP.mono_syms (blk_okA prodsG hX40 (by decide) re.ctx He' (b := .lin g0O Impl.Fe48.X86_64.P384.Avx2.HComb4.g0) g0_chk)
     fun f ⟨vf, cf, Hf⟩ sf => ?_)
-  refine WP.seq (WP.mono_syms (blk_okA prodsG hX40 (by decide) cf Hf (b := .mul) g0_args) fun g ⟨vg, cg, Hg⟩ sg => ?_)
+  refine WP.seq (WP.mono_syms (Avx2N.mlN_P _ _ (blk_okA prodsG hX40 (by decide) cf Hf (b := .mul) g0_args)) fun g ⟨vg, cg, Hg⟩ sg => ?_)
   have lf0 : CKN base [] e g := .vs re.cr.scr.rdi (vf.trans vg)
   have lf : CKN base lpR e g := lf0.mono (by simp)
   have rg := re.ck lf (by decide)
@@ -854,15 +855,16 @@ theorem holdsA_dK {s : State} (hc : CRN base s) {A B : J3 p} (h : HoldsA U 0 8 s
   · obtain rfl : i = 8 := by omega
     exact one_hold hc
 
-theorem dbl2_eq : Impl.Fe48.X86_64.P384.Avx2.HComb4.dbl2.inlineAll = seqC Avx2N.sqN Avx2N.mlN dblB := rfl
+theorem dbl2_eq : Impl.Fe48.X86_64.P384.Avx2.HComb4.dbl2.inlineAll = seqCP Impl.Fe48.X86_64.P384.sqr4n.inlineAll Impl.Fe48.X86_64.P384.mul4n.inlineAll dblB := rfl
 theorem dbl3_eq : Impl.Fe48.X86_64.P384.Avx2.HComb4.dbl3.inlineAll =
-    .seq (seqC Avx2N.sqN Avx2N.mlN saveB) (.seq (seqC Avx2N.sqN Avx2N.mlN dblC) (seqC Avx2N.sqN Avx2N.mlN restB)) := rfl
+    .seq (seqCP Impl.Fe48.X86_64.P384.sqr4n.inlineAll Impl.Fe48.X86_64.P384.mul4n.inlineAll saveB) (.seq (seqCP Impl.Fe48.X86_64.P384.sqr4n.inlineAll Impl.Fe48.X86_64.P384.mul4n.inlineAll dblC) (seqCP Impl.Fe48.X86_64.P384.sqr4n.inlineAll Impl.Fe48.X86_64.P384.mul4n.inlineAll restB)) := rfl
 
 /-- Both accumulators doubled. -/
 theorem dbl2_ok {s : State} (hc : CRN base s) {A B : J3 p} (hH : HoldsA U 0 8 s accK (accV A B)) :
     WP isa Impl.Fe48.X86_64.P384.Avx2.HComb4.dbl2.inlineAll s fun t => CKN base [] s t ∧ CRN base t ∧ HoldsA U 0 8 t accK (accV A.dbl B.dbl) := by
   rw [dbl2_eq]
-  refine WP.mono (run_okA prodsG hX40 (by decide) dbl_run hc.ctx (holdsA_dK hc hH) (dblX A B)) fun t ⟨vt, _, Ht⟩ => ?_
+  refine WP.mono (seqCP_of Avx2N.sqN_P Avx2N.mlN_P _ _ _ (run_okA prodsG hX40 (by decide) dbl_run hc.ctx (holdsA_dK hc hH) (dblX A B)))
+    fun t ⟨vt, _, Ht⟩ => ?_
   have k : CKN base [] s t := .vs hc.cr.scr.rdi vt
   exact ⟨k, hc.ck k (by decide), Ht⟩
 
@@ -870,13 +872,16 @@ theorem dbl2_ok {s : State} (hc : CRN base s) {A B : J3 p} (hH : HoldsA U 0 8 s 
 theorem dbl3_ok {s : State} (hc : CRN base s) {A B : J3 p} (hH : HoldsA U 0 8 s accK (accV A B)) :
     WP isa Impl.Fe48.X86_64.P384.Avx2.HComb4.dbl3.inlineAll s fun t => CKN base [] s t ∧ CRN base t ∧ HoldsA U 0 8 t accK (accV A B.dbl) := by
   rw [dbl3_eq]
-  refine WP.seq (WP.mono (run_okA prodsG hX40 (by decide) save_run hc.ctx (holdsA_dK hc hH) (saveX A B)) fun a ⟨va, _, Ha⟩ => ?_)
+  refine WP.seq (WP.mono (seqCP_of Avx2N.sqN_P Avx2N.mlN_P _ _ _ (run_okA prodsG hX40 (by decide) save_run hc.ctx (holdsA_dK hc hH) (saveX A B)))
+    fun a ⟨va, _, Ha⟩ => ?_)
   have ka : CKN base [] s a := .vs hc.cr.scr.rdi va
   have hca := hc.ck ka (by decide)
-  refine WP.seq (WP.mono (run_okA prodsG hX40 (by decide) dblC_run hca.ctx Ha (dblCX A B)) fun b ⟨vb, _, Hb⟩ => ?_)
+  refine WP.seq (WP.mono (seqCP_of Avx2N.sqN_P Avx2N.mlN_P _ _ _ (run_okA prodsG hX40 (by decide) dblC_run hca.ctx Ha (dblCX A B)))
+    fun b ⟨vb, _, Hb⟩ => ?_)
   have kb : CKN base [] a b := .vs hca.cr.scr.rdi vb
   have hcb := hca.ck kb (by decide)
-  refine WP.mono (run_okA prodsG hX40 (by decide) rest_run hcb.ctx Hb (restX A B)) fun t ⟨vt, _, Ht⟩ => ?_
+  refine WP.mono (seqCP_of Avx2N.sqN_P Avx2N.mlN_P _ _ _ (run_okA prodsG hX40 (by decide) rest_run hcb.ctx Hb (restX A B)))
+    fun t ⟨vt, _, Ht⟩ => ?_
   have k : CKN base [] s t := (ka.trans kb).trans (.vs hcb.cr.scr.rdi vt)
   exact ⟨k, hc.ck k (by decide), Ht⟩
 end
@@ -995,8 +1000,8 @@ theorem riOO_x (x : Nat → Fin p) {j : Nat} (hj : j < 9) : outX x riOO j = x j 
 theorem sumA_eq : (Code.seq (.block (Impl.Fe48.X86_64.P384.Avx2.HComb.sum0 8 SLOTS)) (.seq (.block Avx2N.mlN)
     (.seq (.block (Impl.Fe48.X86_64.P384.Avx2.HComb.sum1 8 SLOTS)) (.block Avx2N.mlN))) : Prog isa) = seqC Avx2N.sqN Avx2N.mlN uA' := rfl
 
-theorem sum_eq4 : Impl.Fe48.X86_64.P384.Avx2.HComb4.sum.inlineAll = .seq (seqC Avx2N.sqN Avx2N.mlN uA')
-    (.seq (.block Impl.Fe48.X86_64.P384.Avx2.HComb4.riO) (seqC Avx2N.sqN Avx2N.mlN uB')) := rfl
+theorem sum_eq4 : Impl.Fe48.X86_64.P384.Avx2.HComb4.sum.inlineAll = .seq (seqCP Impl.Fe48.X86_64.P384.sqr4n.inlineAll Impl.Fe48.X86_64.P384.mul4n.inlineAll uA')
+    (.seq (.block Impl.Fe48.X86_64.P384.Avx2.HComb4.riO) (seqCP Impl.Fe48.X86_64.P384.sqr4n.inlineAll Impl.Fe48.X86_64.P384.mul4n.inlineAll uB')) := rfl
 
 /-- The sum of the accumulators, in projective coordinates (`Wide.lean`'s with `ρ = 1`). -/
 theorem sum4_ok {s : State} (hc : CRN base s) {A B : J3 p} (hH : HoldsA U 0 8 s accK (accV A B)) :
@@ -1006,7 +1011,8 @@ theorem sum4_ok {s : State} (hc : CRN base s) {A B : J3 p} (hH : HoldsA U 0 8 s 
     rcases (by omega : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 ∨ i = 7) with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
       simp [accV, Wide.uX, VG.Proof.Fe48.X86_64.Comb.cX, Fin.mul_one]
   rw [sum_eq4]
-  refine WP.seq (WP.mono (run_okA prodsG hX40 (by decide) uA_run hc.ctx hU (y := seqX (Wide.uX 1 A B) uA') fun _ _ => rfl) fun a ⟨va, _, Ha⟩ => ?_)
+  refine WP.seq (WP.mono (seqCP_of Avx2N.sqN_P Avx2N.mlN_P _ _ _ (run_okA prodsG hX40 (by decide) uA_run hc.ctx hU (y := seqX (Wide.uX 1 A B) uA') fun _ _ => rfl))
+    fun a ⟨va, _, Ha⟩ => ?_)
   have la : CKN base [] s a := .vs hc.cr.scr.rdi va
   have ra := hc.ck la (by decide)
   refine WP.seq (WP.mono (lin_okA hX40 (by decide) ra.ctx (HoldsA.mk Ha (K' := [⟨192, 0, 1, 0⟩]) (y := fun _ => (1 : Fin p)) fun i hi => by
@@ -1015,11 +1021,11 @@ theorem sum4_ok {s : State} (hc : CRN base s) {A B : J3 p} (hH : HoldsA U 0 8 s 
   have lb : CKN base [] a b := .vs ra.cr.scr.rdi (rb'.vs ra.ctx.small)
   have rb := ra.ck lb (by decide)
   have Hb' := holds_leA Hb riO_le fun j hj => riOO_x _ (by simp only [uMA, List.length_append, List.length_cons, List.length_nil] at hj; omega)
-  refine WP.mono (run_okA prodsG hX40 (by decide) uB_run rb.ctx Hb' (y := Wide.sX 1 (A.add B)) fun i hi => by
+  refine WP.mono (seqCP_of Avx2N.sqN_P Avx2N.mlN_P _ _ _ (run_okA prodsG hX40 (by decide) uB_run rb.ctx Hb' (y := Wide.sX 1 (A.add B)) fun i hi => by
     rw [seqX_uB]
     refine Wide.sumX 8 102 SLOTS 1 A B (fun j hj => ?_) ?_ i hi
     · rw [ite_eq_left (show j < uMA.length by simp only [uMA, List.length_cons, List.length_nil]; omega), ← seqX_uA]
-    · rw [ite_eq_right (show ¬ 8 < uMA.length by decide)]) fun t ⟨vt, _, Ht⟩ => ?_
+    · rw [ite_eq_right (show ¬ 8 < uMA.length by decide)])) fun t ⟨vt, _, Ht⟩ => ?_
   have lt : CKN base [] b t := .vs rb.cr.scr.rdi vt
   exact ⟨(la.trans lb).trans lt, rb.ck lt (by decide), Ht⟩
 end

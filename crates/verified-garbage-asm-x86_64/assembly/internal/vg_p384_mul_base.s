@@ -215,13 +215,11 @@ vg_p384_mul_base:
 	mov r15d, 1168
 	call {vg_p384_sub}
 	mov esi, 1120
-	mov ebp, 1120
+	mov ebp, 0
 	mov ebx, 1216
 	mov r14d, 1168
-	mov r15d, 1168
 	mov r13d, 1264
 	call {vg_p384_mul2}
-	call {vg_p384_unit}
 	mov esi, 1120
 	mov ebp, 1216
 	mov ebx, 1312
@@ -327,13 +325,11 @@ vg_p384_mul_base:
 	mov r13d, 1312
 	call {vg_p384_mul2}
 	mov esi, 1264
-	mov ebp, 1264
+	mov ebp, 0
 	mov ebx, 1024
 	mov r14d, 208
-	mov r15d, 208
 	mov r13d, 1120
 	call {vg_p384_mul2}
-	call {vg_p384_unit}
 	mov esi, 1024
 	mov ebx, 1504
 	mov r15d, 736
