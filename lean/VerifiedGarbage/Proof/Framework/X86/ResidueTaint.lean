@@ -488,4 +488,59 @@ theorem meetK_eq (τ σ : T) : meetK τ σ = meet τ σ := by
   obtain ⟨ok, W, an, ak, pub, fl, px, sp, stk, wp, sec⟩ := τ
   exact (forceTS_eq _ _ id).trans (forceT_eq _ id)
 
+/-! ## Loops that zero a buffer
+
+A loop through `ecx` that zeroes a buffer on the stack, 64 bytes a pass
+from the top down (`wipeBody`: `ecx` 64 bytes lower, the 64 bytes at
+`ecx + off` zeroed from `xmm0`, and ZF set once `ecx` reaches `esp`), stores
+where the analysis cannot place it: at the loop's head `ecx` is at a
+different offset into the window each pass, which no invariant holds. The
+analysis analyses such a loop whole (`loopK`, `TaintCT.loop`) when it enters
+it with `ecx` at a known offset `k` into the window, a positive multiple of
+64 bytes above `esp`: it runs its passes as one block from `esp`
+(`wipePasses`), which stores what the loop stores, where it stores it, and
+leaves `ecx` and the flags as the loop leaves them. -/
+
+/-- The body of a loop that zeroes a buffer: a pass of 64 bytes at
+`ecx + off`, `ecx` first 64 bytes lower. -/
+def wipeBody (off : Nat) : List Instr :=
+  [.alu .sub .ecx (.imm 64), .movdquStore ⟨.ecx, off⟩ .xmm0, .movdquStore ⟨.ecx, off + 16⟩ .xmm0,
+   .movdquStore ⟨.ecx, off + 32⟩ .xmm0, .movdquStore ⟨.ecx, off + 48⟩ .xmm0, .alu .cmp .ecx (.reg .esp)]
+
+/-- Pass `j` of the loop of `wipeBody off`, from `esp`: its stores, then
+`ecx` and the flags as the pass leaves them (`ecx = esp + 64 j`, then
+`cmp ecx, esp`). -/
+def wipePass (off j : Nat) : List Instr :=
+  [.movdquStore ⟨.esp, off + 64 * j⟩ .xmm0, .movdquStore ⟨.esp, off + 64 * j + 16⟩ .xmm0,
+   .movdquStore ⟨.esp, off + 64 * j + 32⟩ .xmm0, .movdquStore ⟨.esp, off + 64 * j + 48⟩ .xmm0] ++
+  [.mov .ecx (.reg .esp), .alu .add .ecx (.imm (BitVec.ofNat 32 (64 * j))), .alu .cmp .ecx (.reg .esp)]
+
+/-- Passes `j` down to `0` of the loop of `wipeBody off`, from `esp`: the
+loop's run from `ecx = esp + 64 (j + 1)`. -/
+def wipePasses (off : Nat) : Nat → List Instr
+  | 0 => wipePass off 0
+  | j + 1 => wipePass off (j + 1) ++ wipePasses off j
+
+/-- The analysis of a block, step by step (`stepK`). -/
+def stepsK : T → List Instr → Option T
+  | τ, [] => some τ
+  | τ, i :: is => (stepK τ i).bind (stepsK · is)
+
+/-- The analysis of a loop of `wipeBody off` (with its condition, `ne`)
+entered with `ecx` at offset `k` into the window, `64 (j + 1)` bytes above
+`esp`, within the window: the analysis of its passes from `esp`
+(`wipePasses off j`). Of any other loop, none. -/
+def loopK (τ : T) (body : Prog isa) (c : Cond) : Option T :=
+  match body, c with
+  | .block [.alu .sub .ecx (.imm v), .movdquStore ⟨.ecx, off⟩ .xmm0, .movdquStore ⟨.ecx, o₂⟩ .xmm0,
+      .movdquStore ⟨.ecx, o₃⟩ .xmm0, .movdquStore ⟨.ecx, o₄⟩ .xmm0, .alu .cmp .ecx (.reg .esp)], .ne =>
+    match wpOf τ .ecx with
+    | some k =>
+      if τ.ok = true ∧ v = 64 ∧ o₂ = off + 16 ∧ o₃ = off + 32 ∧ o₄ = off + 48 ∧ τ.sp + 64 ≤ k ∧ k ≤ τ.W ∧
+          (k - τ.sp) % 64 = 0 then
+        stepsK τ (wipePasses off ((k - τ.sp) / 64 - 1))
+      else none
+    | none => none
+  | _, _ => none
+
 end VG.X86.RTaint
