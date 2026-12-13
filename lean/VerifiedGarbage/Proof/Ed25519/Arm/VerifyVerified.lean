@@ -393,7 +393,7 @@ open VG VG.Arm VG.Impl.Ed25519.Arm VG.Proof.X25519.Arm
 variable {umaal : Bool}
 
 def verifyRhsMul (umaal : Bool) : Prog isa :=
-  .seq (.block (pointTableRead 7776 ++ loadHeader 8168)) (publicMul umaal)
+  .seq (.seq (tableReadCall 7776) (.block (loadHeader 8168))) (publicMul umaal)
 
 /-- What `publicMul` needs in each run: the same bytes of `k`, which are public, and the same `A`. -/
 def PubMulPre (ks : List Byte) (a : Spec.Ed25519.Point) (b ptr : BitVec 32) (s : State) : Prop :=
@@ -729,7 +729,8 @@ theorem slideStart_ct (a : Spec.Ed25519.Point) (D : Nat → Nat) (b : BitVec 32)
       exact ofNat_beq_zero (by omega_using [hlt])
   have tail : CT (fun x y => (x.gpr .r0 = b ∧ x.gpr .r10 = BitVec.ofNat 32 (D p₀) ∧ x.z = decide (D p₀ = 0)) ∧
         (y.gpr .r0 = b ∧ y.gpr .r10 = BitVec.ofNat 32 (D p₀) ∧ y.z = decide (D p₀ = 0)))
-      (.ite .ne (.block (digitAddr ++ pointFromTable)) (constPoint Spec.Ed25519.identity)) (fun _ _ => True) := by
+      (.ite .ne (.seq (.block (digitAddr ++ [.mov .r1 (.reg .r12)])) fromTableCall)
+        (constPoint Spec.Ed25519.identity)) (fun _ _ => True) := by
     refine RelCT.ite ?_ ?_ ?_
     · intro x y h
       show some (!x.z) = some (!y.z)
@@ -885,7 +886,7 @@ theorem VerifyPublic.kBytes {m : Mem} {T b pk sig challenge : BitVec 32} {s : St
 theorem verifyLoadChallenge_ct (m : Mem) (T b pk sig challenge : BitVec 32) (a : Spec.Ed25519.Point) :
     CT (fun s t => (VerifyPublic m T b pk sig challenge s ∧ AllLim s.mem b ∧ tablePoint s.mem b 7776 = a) ∧
       (VerifyPublic m T b pk sig challenge t ∧ AllLim t.mem b ∧ tablePoint t.mem b 7776 = a))
-      (.block (pointTableRead 7776 ++ loadHeader 8168))
+      (.seq (tableReadCall 7776) (.block (loadHeader 8168)))
       (fun s t => PubMulPre (Spec.Ed25519.bytesAt m (State.addr challenge) 32) a b challenge s ∧
         PubMulPre (Spec.Ed25519.bytesAt m (State.addr challenge) 32) a b challenge t) := by
   apply ctBoth
@@ -896,8 +897,7 @@ theorem verifyLoadChallenge_ct (m : Mem) (T b pk sig challenge : BitVec 32) (a :
     exact h.1.1.ctx.ctx.r0.trans h.2.1.ctx.ctx.r0.symm
   · intro s ⟨hp, hl, ha⟩
     have hc := hp.ctx
-    rw [WP.block_append_iff]
-    refine WP.mono (pointTableRead_ok hc.ctx hl 7776 (by decide) (by decide)) fun u ⟨uk, ul, up, _⟩ => ?_
+    refine WP.seq (WP.mono (tableReadCall_ok hc.ctx hl 7776 (by decide) (by decide)) fun u ⟨uk, ul, up, _⟩ => ?_)
     refine WP.mono (loadHeader_ok (uk.ctx hc.ctx) 8168 (by decide)) fun t ⟨tr, tm, tp⟩ => ?_
     have ku := VerifyKeep.of_acc uk
     have kt := ku.trans (VerifyKeep.of_rest tr (by decide) tm)
@@ -918,8 +918,7 @@ theorem verifyRhsMul_ok {b pk sig challenge : BitVec 32} {s : State}
       point (env t.mem b) 0 1 2 3 = slide (tablePoint s.mem b 7776)
         (Spec.Ed25519.decodeLE (Spec.Ed25519.bytesAt s.mem (State.addr challenge) 32)) := by
   refine WP.seq ?_
-  rw [WP.block_append_iff]
-  refine WP.mono (pointTableRead_ok hc.ctx hl 7776 (by decide) (by decide)) fun a ⟨ak, al, ap, _⟩ => ?_
+  refine WP.seq (WP.mono (tableReadCall_ok hc.ctx hl 7776 (by decide) (by decide)) fun a ⟨ak, al, ap, _⟩ => ?_)
   refine WP.mono (loadHeader_ok (ak.ctx hc.ctx) 8168 (by decide)) fun c ⟨cr, cm, cp⟩ => ?_
   have kc := ak.trans (AccKeep.of_rest cr (by decide) cm)
   have cpk := PointKeep.of_mul (MulKeep.of_powers (PowersKeep.of_acc kc))

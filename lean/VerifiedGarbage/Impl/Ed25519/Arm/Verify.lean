@@ -15,6 +15,30 @@ namespace VG.Impl.Ed25519.Arm
 open VG.Arm
 
 def loadHeader (d : Nat) : List Instr := scratchAddr d ++ [.ldr .r12 .r12 0]
+
+/-! ## Functions that the verifications share
+
+Code that runs once a verification, outside its loops, as functions that both variants call. A
+call may change `r12` (a linker veneer), so a table entry's address is passed in `r1`. -/
+
+/-- `r1` = the address of the working space's byte `o`. -/
+def addrR1 (o : Nat) : List Instr := [.movw .r1 (BitVec.ofNat 16 o), .dp .add .r1 .r0 (.reg .r1)]
+
+/-- `vg_ed25519_r16_point_from_table`: the table entry at `r1` to slots 0–3. -/
+def fromTableFn : Prog isa := .block (.mov .r12 (.reg .r1) :: pointFromTable)
+def fromTableCall : Prog isa := .call "vg_ed25519_r16_point_from_table" fromTableFn
+
+/-- `vg_ed25519_r16_point_to_table`: slots 0–3 to the table entry at `r1`. -/
+def toTableFn : Prog isa := .block (.mov .r12 (.reg .r1) :: pointToTable)
+def toTableCall : Prog isa := .call "vg_ed25519_r16_point_to_table" toTableFn
+
+/-- `pointTableRead o` and `pointTableWrite o` by the calls. -/
+def tableReadCall (o : Nat) : Prog isa := .seq (.block (addrR1 o)) fromTableCall
+def tableWriteCall (o : Nat) : Prog isa := .seq (.block (addrR1 o)) toTableCall
+
+/-- `vg_ed25519_r16_point_to_q`: `copyPointToQ` as a function. -/
+def copyQFn : Prog isa := asFn false copyPointToQ
+def copyQCall : Prog isa := .call "vg_ed25519_r16_point_to_q" copyQFn
 def verifyScalar : List Instr :=
   loadHeader 8164 ++ [.dp .add .r12 .r12 (.imm 32)] ++
     unpackField SR 0 ++ scalarCompare ++ [.cmp .r5 (.imm 0)]
@@ -22,11 +46,11 @@ def verifyScalar : List Instr :=
 /-- `[S]B` by the comb (`combMultiply`), into the table at 8032. -/
 def verifyLhs (umaal : Bool) : Prog isa :=
   .seq (.block (loadHeader 8164 ++ [.dp .add .r12 .r12 (.imm 32)]))
-    (.seq (combMultiply umaal) (.block (pointTableWrite 8032)))
+    (.seq (combMultiply umaal) (tableWriteCall 8032))
 
 def verifyCombine (umaal : Bool) : Prog isa :=
-  .seq copyPointToQ (.seq (.block (pointTableRead 7904))
-    (.seq (Point16.addCall umaal) (.seq copyPointToQ (.block (pointTableRead 8032)))))
+  .seq copyQCall (.seq (tableReadCall 7904)
+    (.seq (Point16.addCall umaal) (.seq copyQCall (tableReadCall 8032))))
 
 /-! ## `[k]A` with a sliding window on `k`, which is public
 
@@ -110,9 +134,9 @@ def entryAddr : List Instr :=
 /-- `d` in slot 16, `A` (slots 0–3) to entry 0, `[2]A` with its `T` in slots 4–7, `A` in slots
 0–3 again, and the next entry's index. -/
 def oddTableInit (umaal : Bool) : Prog isa :=
-  .seq (fieldCode false [.const 16 Spec.Ed25519.d]) <| .seq (.block (pointTableWrite TBA)) <|
+  .seq (fieldCode false [.const 16 Spec.Ed25519.d]) <| .seq (tableWriteCall TBA) <|
   .seq (Point16.doubleCall umaal) <| .seq (fieldCode umaal doubleTOps) <|
-  .seq copyPointToQ (.block (pointTableRead TBA ++ [.mov .r11 (.imm 1)]))
+  .seq copyQCall (.seq (tableReadCall TBA) (.block [.mov .r11 (.imm 1)]))
 
 /-- Entry `r11` = entry `r11 - 1` (in slots 0–3) + `[2]A` (in slots 4–7). Z is set after
 entry 7. -/
@@ -166,7 +190,8 @@ def topDigit : Prog isa := .seq (.block [.mov .r11 (.imm 256)]) (.loop topStep .
 /-- The sum's start: the entry of the top digit `r10`, or the identity if it is zero. -/
 def slideStart : Prog isa :=
   .seq (.block [.cmp .r10 (.imm 0)])
-    (.ite .ne (.block (digitAddr ++ pointFromTable)) (constPoint Spec.Ed25519.identity))
+    (.ite .ne (.seq (.block (digitAddr ++ [.mov .r1 (.reg .r12)])) fromTableCall)
+      (constPoint Spec.Ed25519.identity))
 
 /-- The digits below the top one, at `r11`, if any. -/
 def slideRest (umaal : Bool) : Prog isa :=
@@ -179,7 +204,7 @@ def publicMul (umaal : Bool) : Prog isa :=
   .seq slideStart (slideRest umaal)
 
 def verifyRhs (umaal : Bool) : Prog isa :=
-  .seq (.block (pointTableRead 7776 ++ loadHeader 8168))
+  .seq (.seq (tableReadCall 7776) (.block (loadHeader 8168)))
     (.seq (publicMul umaal) (.seq (verifyCombine umaal) (pointEqual umaal)))
 
 def verifyEquationPoints (umaal : Bool) : Prog isa := .seq (verifyLhs umaal) (verifyRhs umaal)
