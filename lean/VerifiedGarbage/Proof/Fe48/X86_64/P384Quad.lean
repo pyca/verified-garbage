@@ -125,6 +125,20 @@ theorem mrunBk (k : Bool) (b : Nat) : decide (Runu (parQ (sgN k) b) 8 8 U8 [] mK
   cases k <;> kernel_rfl
 theorem mle4 (k : Bool) : LeK (outK mK4 (mO4 k) 0) mKF := by cases k <;> decide
 
+/-! ## Slot `SN` kept through the second halves
+
+The next entry is written to `SN` between an addition's (or a quadrupling's) two
+halves, so the second half keeps its elements (`keepB`). -/
+
+/-- Slot `SN`'s elements. -/
+def sn2 : List Ent := [⟨192, 0, 1⟩, ⟨192, 1, 1⟩]
+
+theorem mrunBk2 (k : Bool) (b : Nat) : decide (Runu (parQ (sgN k) b) 8 8 U8 [] (mKA ++ sn2) (keepB 192 10 (mBBk k)) (mKF ++ sn2)) = true := by
+  cases k <;> kernel_rfl
+theorem mwf (k : Bool) : WfB 10 (mBBk k) = true ∧ lenB 10 (mBBk k) = 6 := by cases k <;> decide
+theorem runB2 (a b : Nat) : decide (Runu (parQ a b) 8 8 U8 [] (qKA ++ sn2) (keepB 192 8 qBB) (qKF ++ sn2)) = true := by kernel_rfl
+theorem qwf : WfB 8 qBB = true ∧ lenB 8 qBB = 6 := by decide
+
 /-! ## What the blocks compute -/
 
 section

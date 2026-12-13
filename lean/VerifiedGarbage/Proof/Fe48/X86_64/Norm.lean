@@ -337,7 +337,93 @@ theorem nseq_ok (h : Mulu P m n yb U zs ml) (hal : P.al < 32) : ∀ (l : List NB
   | _ :: b :: l, _, hc, _, _, hH, hl => WP.seq (WP.mono (nblk_ok h hal hc hH hl.1) fun _ ⟨v, c, H⟩ =>
       WP.mono (nseq_ok h hal (b :: l) c H hl.2) fun _ ⟨v', c', H'⟩ => ⟨v.trans v', c', H'⟩)
 
-/-- What blocks do to the field elements. -/
+/-! ## Two more elements carried through the blocks -/
+
+/-- Two more elements, of the slot at `b`, carried through a block that knows `L` before it. -/
+def keepO (b L : Nat) (o : List Out) : List Out := o ++ [⟨b, 0, [⟨L, 1, false⟩]⟩, ⟨b, 1, [⟨L + 1, 1, false⟩]⟩]
+
+/-- The blocks `l`, carrying the two elements of the slot at `b`, for `L` known before them. -/
+def keepB (b : Nat) : Nat → List NBlk → List NBlk
+  | _, [] => []
+  | L, .mul :: l => .mul :: keepB b (L - 4) l
+  | L, .lin o is :: l => .lin (keepO b L o) is :: keepB b o.length l
+
+/-- The blocks read only the elements known: `L` before them, and eight at least for products. -/
+def WfB : Nat → List NBlk → Bool
+  | _, [] => true
+  | L, .mul :: l => Nat.ble 8 L && WfB (L - 4) l
+  | L, .lin o _ :: l => o.all (fun q => q.l.all fun t => Nat.blt t.i L) && WfB o.length l
+
+/-- The elements known after the blocks. -/
+def lenB : Nat → List NBlk → Nat
+  | L, [] => L
+  | L, .mul :: l => lenB (L - 4) l
+  | _, .lin o _ :: l => lenB o.length l
+
+/-- `x` below `L`, then `a` and `b`. -/
+def ext2 (x : Nat → Fin m) (L : Nat) (a b : Fin m) (i : Nat) : Fin m := if i < L then x i else if i = L then a else b
+
+theorem nseqC_keepB (ml : List Instr) (b : Nat) : ∀ (L : Nat) (l : List NBlk), nseqC ml (keepB b L l) = nseqC ml l
+  | _, [] => rfl
+  | _, [.mul] => rfl
+  | _, [.lin _ _] => rfl
+  | L, .mul :: c :: l => by
+    have := nseqC_keepB ml b (L - 4) (c :: l)
+    revert this; cases c <;> intro e <;> simp only [keepB, nseqC, NBlk.code] at e ⊢ <;> rw [e]
+  | L, .lin o is :: c :: l => by
+    have := nseqC_keepB ml b o.length (c :: l)
+    revert this; cases c <;> intro e <;> simp only [keepB, nseqC, NBlk.code] at e ⊢ <;> rw [e]
+
+theorem evF_congrL {x y : Nat → Fin m} {L : Nat} (h : ∀ i < L, x i = y i) : ∀ (l : List Tm), (l.all fun t => Nat.blt t.i L) = true → evF x l = evF y l
+  | [], _ => rfl
+  | t :: l, hl => by
+    simp only [List.all_cons, Bool.and_eq_true, Nat.blt_eq] at hl
+    simp only [evF, h t.i hl.1, evF_congrL h l hl.2]
+
+theorem keep_val (b : Nat) {a c : Fin m} : ∀ (l : List NBlk) (L : Nat) (x x' : Nat → Fin m), WfB L l = true → (∀ i < L + 2, x' i = ext2 x L a c i) →
+    ∀ i < lenB L l + 2, nseqX x' (keepB b L l) i = ext2 (nseqX x l) (lenB L l) a c i
+  | [], L, x, x', _, hx, i, hi => hx i hi
+  | .mul :: l, L, x, x', hw, hx, i, hi => by
+    simp only [WfB, Bool.and_eq_true, Nat.ble_eq] at hw
+    refine keep_val b l (L - 4) (ml4 x) (ml4 x') hw.2 (fun j hj => ?_) i hi
+    have e1 := hx j (by omega)
+    by_cases j4 : j < 4
+    · have e2 := hx (4 + j) (by omega)
+      simp only [ext2, ml4, j4, ↓reduceIte, show j < L by omega, show 4 + j < L by omega, show j < L - 4 by omega] at e1 e2 ⊢
+      rw [e1, e2]
+    · have e3 := hx (j - 4 + 8) (by omega)
+      by_cases j1 : j < L - 4
+      · simp only [ext2, ml4, j4, j1, ↓reduceIte, show j - 4 + 8 < L by omega] at e3 ⊢
+        exact e3
+      · by_cases j2 : j = L - 4
+        · subst j2
+          simp only [ext2, ml4, Nat.lt_irrefl, ↓reduceIte, show L - 4 - 4 + 8 = L by omega, show ¬ L - 4 < 4 by omega] at e3 ⊢
+          exact e3
+        · simp only [ext2, ml4, j4, j1, j2, ↓reduceIte, show ¬ j - 4 + 8 < L by omega, show ¬ j - 4 + 8 = L by omega] at e3 ⊢
+          exact e3
+  | .lin o is :: l, L, x, x', hw, hx, i, hi => by
+    simp only [WfB, Bool.and_eq_true, List.all_eq_true] at hw
+    refine keep_val b l o.length (outX x o) (outX x' (keepO b L o)) hw.2 (fun j hj => ?_) i hi
+    unfold outX keepO
+    have hfin : ∀ y : Fin m, Fin.ofNat m 1 * y = y := fun y =>
+      Fin.ext (by rw [Fin.val_mul, Fin.val_ofNat, Nat.mod_mul_mod, Nat.one_mul, Nat.mod_eq_of_lt y.2])
+    by_cases j1 : j < o.length
+    · rw [List.getD_eq_getElem?_getD, List.getElem?_append_left j1, ← List.getD_eq_getElem?_getD]
+      simp only [ext2, j1, ↓reduceIte]
+      have hm : o.getD j ⟨0, 0, []⟩ ∈ o := by
+        rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem j1, Option.getD_some]; exact List.getElem_mem j1
+      exact evF_congrL (L := L) (fun k hk => by rw [hx k (by omega)]; simp only [ext2, hk, ↓reduceIte]) _ (List.all_eq_true.2 (hw.1 _ hm))
+    · rw [List.getD_eq_getElem?_getD, List.getElem?_append_right (by omega), ← List.getD_eq_getElem?_getD]
+      by_cases j2 : j = o.length
+      · subst j2
+        have e := hx L (by omega)
+        simp only [ext2, Nat.lt_irrefl, ↓reduceIte, Nat.sub_self, List.getD_cons_zero, evF, Bool.cond_false, Fin.zero_add, hfin] at e ⊢
+        exact e
+      · have e := hx (L + 1) (by omega)
+        simp only [ext2, j1, j2, ↓reduceIte, show j - o.length = 0 + 1 by omega, List.getD_cons_succ, List.getD_cons_zero, evF, Bool.cond_false,
+          Fin.zero_add, hfin, show ¬ L + 1 < L by omega, show ¬ L + 1 = L by omega] at e ⊢
+        exact e
+
 theorem nrun_ok (h : Mulu P m n yb U zs ml) (hal : P.al < 32) {l : List NBlk} {K K' : List Ent} (r : Runu P n yb U zs K l K') {s₀ : State}
     (hc : Ctx P s₀) {x y : Nat → Fin m} (hH : Holdsu U P.al n s₀ K x) (hy : ∀ i < K'.length, nseqX x l i = y i) :
     WP isa (nseqC ml l) s₀ fun s => Vs P s₀ s ∧ Ctx P s ∧ Holdsu U P.al n s K' y :=

@@ -146,4 +146,31 @@ theorem quadB_ok {base : Addr} {s : State} (r : Rd4 base s) {z : Nat → Bool} (
     ((Sim.nar ok nar_quad5).seq (m.seq ((Sim.nar ok nar_quad6).seq (m.seq (Sim.nar ok nar_quad7)))))))))))
     r hz rfl runB hH
 
+/-- `stepB_ok`, keeping slot `SN`'s elements `a h` and `c h`. -/
+theorem stepB2_ok {base : Addr} {s : State} (r : Rd4 base s) {z : Nat → Bool} (hz : Mks geo4 base z s.mem) {x : Nat → Nat → Fin p} {a c : Nat → Fin p}
+    (hH : ∀ h < 2, Holdsu U8 0 8 (view geo4 base h s) (mKA ++ sn2) (ext2 (x h) 10 (a h) (c h))) :
+    WP isa stepB.inline s fun t => Fr geo4 base s t ∧
+      ∀ h < 2, Holdsu U8 0 8 (view geo4 base h t) (mKF ++ sn2) (ext2 (nseqX (x h) (mBBk (z h))) 6 (a h) (c h)) := by
+  have ok : geo4.Ok := by constructor <;> decide
+  have m := Sim.nar ok (mul8n_nar geo4)
+  refine WP.mono (sim_run' ((Sim.nar ok nar_madd2).seq (m.seq ((Sim.nar ok nar_madd3).seq (m.seq (Sim.nar ok nar_madd4))))) r hz
+    (l := fun h => keepB 192 10 (mBBk (z h))) (fun h _ => by rw [nseqC_keepB]; rfl) (fun h _ b => mrunBk2 (z h) b) hH) fun t ⟨f, q⟩ => ⟨f, fun h hh => ?_⟩
+  obtain ⟨w, e⟩ := mwf (z h)
+  refine holdsu_le (q h hh) (by decide) fun i hi => ?_
+  have hi' : i < 8 := hi
+  rw [keep_val 192 (mBBk (z h)) 10 (x h) _ w (fun _ _ => rfl) i (by rw [e]; exact hi'), e]
+
+/-- `quadB_ok`, keeping slot `SN`'s elements `a h` and `c h`. -/
+theorem quadB2_ok {base : Addr} {s : State} (r : Rd4 base s) {z : Nat → Bool} (hz : Mks geo4 base z s.mem) {x : Nat → Nat → Fin p} {a c : Nat → Fin p}
+    (hH : ∀ h < 2, Holdsu U8 0 8 (view geo4 base h s) (qKA ++ sn2) (ext2 (x h) 8 (a h) (c h))) :
+    WP isa quadB.inline s fun t => Fr geo4 base s t ∧ ∀ h < 2, Holdsu U8 0 8 (view geo4 base h t) (qKF ++ sn2) (ext2 (nseqX (x h) qBB) 6 (a h) (c h)) := by
+  have ok : geo4.Ok := by constructor <;> decide
+  have m := Sim.nar ok (mul8n_nar geo4)
+  refine WP.mono (sim_run ((Sim.nar ok nar_quad2).seq (m.seq ((Sim.nar ok nar_quad3).seq (m.seq ((Sim.nar ok nar_quad4).seq (m.seq
+    ((Sim.nar ok nar_quad5).seq (m.seq ((Sim.nar ok nar_quad6).seq (m.seq (Sim.nar ok nar_quad7)))))))))))
+    r hz (l := keepB 192 8 qBB) (by rw [nseqC_keepB]; rfl) runB2 hH) fun t ⟨f, q⟩ => ⟨f, fun h hh => ?_⟩
+  refine holdsu_le (q h hh) (by decide) fun i hi => ?_
+  have hi' : i < 8 := hi
+  rw [keep_val 192 qBB 8 (x h) _ qwf.1 (fun _ _ => rfl) i (by rw [qwf.2]; exact hi'), qwf.2]
+
 end VG.Proof.Fe48.X86_64.P384.HComb4
