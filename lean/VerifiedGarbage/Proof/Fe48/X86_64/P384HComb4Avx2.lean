@@ -1,5 +1,7 @@
 module
 
+-- separate module: the comb's proof, apart from the signature's (VerifiedAvx2), whose literal and checks it need not rebuild
+
 public import VerifiedGarbage.Proof.Fe48.X86_64.P384Avx2N
 public import VerifiedGarbage.Impl.Fe48.X86_64.P384HComb4Avx2
 import VerifiedGarbage.Proof.Framework.PowLit
@@ -1007,11 +1009,11 @@ theorem firstA_le : LeKA (outKA (fK ++ accK) firstAO) tK := by decide +kernel
 
 theorem acc_eq : Impl.Fe48.X86_64.P384.Avx2.HComb4.start.inlineAll = .seq (.block [.mov32 .rbx (.imm (BitVec.ofNat 32 15))])
     (.seq (.block Impl.Fe48.X86_64.P384.Avx2.HComb4.pointCode)
-    (.seq (.block (Impl.Fe48.X86_64.P384.Avx2.HComb4.acc Impl.Fe48.X86_64.P384.Avx2.HComb4.SB ++ [.mov32 .rbx (.imm (BitVec.ofNat 32 31))]))
+    (.seq (.block (Impl.Fe48.X86_64.P384.Avx2.HComb4.acc Impl.Fe48.X86_64.P384.Avx2.HComb4.SB ++ ([.mov32 .rbx (.imm (BitVec.ofNat 32 31))] : List Instr)))
     (.seq (.block Impl.Fe48.X86_64.P384.Avx2.HComb4.pointCode)
-    (.seq (.block (Impl.Fe48.X86_64.P384.Avx2.HComb4.acc Impl.Fe48.X86_64.P384.Avx2.HComb4.SA ++ [.mov32 .rbx (.imm (BitVec.ofNat 32 14))]))
+    (.seq (.block (Impl.Fe48.X86_64.P384.Avx2.HComb4.acc Impl.Fe48.X86_64.P384.Avx2.HComb4.SA ++ ([.mov32 .rbx (.imm (BitVec.ofNat 32 14))] : List Instr)))
     (.seq (.block Impl.Fe48.X86_64.P384.Avx2.HComb4.pointCode)
-    (.seq (.block (Impl.Fe48.X86_64.P384.Avx2.HComb4.copyB ++ [.mov32 .rbx (.imm (BitVec.ofNat 32 30))]))
+    (.seq (.block (Impl.Fe48.X86_64.P384.Avx2.HComb4.copyB ++ ([.mov32 .rbx (.imm (BitVec.ofNat 32 30))] : List Instr)))
     (.seq (.block Impl.Fe48.X86_64.P384.Avx2.HComb4.pointCode)
     (.seq (.block Impl.Fe48.X86_64.P384.Avx2.HComb4.first) Impl.Fe48.X86_64.P384.Avx2.HComb4.tail.inlineAll)))))))) := rfl
 
