@@ -419,8 +419,8 @@ theorem dblW : ∀ o ∈ dblI.map (pσ sdC), o ∈ cWr := by decide
 
 theorem PW_CW {L : List Nat} (hL : ∀ o ∈ L, o ∈ cWr) {y : Nat} (h : PW L y) : CW y := .inl (PW.mono hL h)
 
-theorem selV0 (m₀ : Mem) (B : Addr) (i : Nat) :
-    SelV m₀ B i (fun _ _ => 0) 0 (sel0 true (fun _ => 0) B) := by
+theorem selV0 (m₀ : Mem) (B : Addr) (i : Nat) (f : Nat → BitVec 128 := fun _ => 0) :
+    SelV m₀ B i (fun _ _ => 0) 0 (sel0 true f B) := by
   refine ⟨rfl, by simp [sel0], fun q _ l _ => ?_⟩
   simp only [sel0, ↓reduceIte, accW, Nat.not_lt_zero, and_false]
   show (0 : BitVec 128).extractLsb' (64 * l) 64 = _
@@ -781,6 +781,95 @@ theorem loopP_ok (hk : PK K oneS) (hF : CFix K tsym C P base size B T tbl s₀) 
   countLoop_ok (Inv := fun j s => CInv K C P base size B T s₀ s g (zAtT B 6 4 16 j) j ∧
       s.gpr .rbx = BitVec.ofNat 64 j) (n := 63)
     (fun j s h1 h2 ⟨I, b⟩ => stepP_ok hk hF h1 (by omega) hsafe I b) (fun _ h => h.1) (by decide) ⟨hI, hb⟩
+
+/-! ## The start -/
+
+theorem notIn {l : List Reg} (h : ∀ r ∈ l, r ∈ pClob) {r : Reg} (hr : r ∉ pClob) : r ∉ l := fun hl => hr (h r hl)
+
+theorem rrP_eq : rrP = 2 ^ (64 * 6) * 2 ^ (64 * 6) % p384 := by unfold rrP p384; omega_using []
+
+/-- `[rdi + d] = r`. -/
+theorem storeR_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) (r : Reg) {d : Nat}
+    (hd : d + 8 ≤ size) :
+    WP isa (.block [.store (sc d) r]) s fun t => word t.mem base d = s.gpr r ∧
+      Outside base d 8 s.mem t.mem ∧ (∀ q, t.gpr q = s.gpr q) ∧ t.rd = s.rd ∧ t.wr = s.wr ∧ t.xmm = s.xmm := by
+  have hn := hs.nowrap
+  have hw : InRegions s.wr (off base d) 8 := ⟨_, hs.wr, hs.contains (d := d) hd (by decide)⟩
+  apply WP.of_runBlock
+  simp only [runBlock_cons, runStep_some, runBlock_nil, exec, ea_sc, hs.rdi, State.store64, hw, ↓reduceIte,
+    Option.some.injEq, exists_eq_left']
+  exact ⟨word_writeW_self .., writeW_outside _ _ _ (by omega), fun _ => trivial, trivial, trivial, trivial⟩
+
+theorem hlen_cols {C : Curve} {P : Point C} {tbl : List (List (Nat × Nat))} (h : HambOk C P 16 6 4 tbl) :
+    (tcombWordsCols 6 tbl).length = 6144 := by
+  unfold tcombWordsCols
+  rw [List.length_flatMap, show (tbl.map fun t => ((List.range (2 * 6)).flatMap fun c => t.map fun e =>
+      wordOf (if c < 6 then e.1 else e.2) (c % 6)).length) = tbl.map fun _ => 384 from
+    List.map_congr_left fun t ht => by
+      simp only [List.length_flatMap, List.length_map, tbl_len h t ht, List.map_const', List.length_range]
+      decide, sum_const, h.len]
+
+/-- The start, to the first selection: `rsi` kept, comb 63's digit, and its 16 units. -/
+theorem preA_ok (hk : PK K oneS) (hF : CFix K tsym C P base size B T tbl s₀) (hs : Scr s₀ base size) :
+    WP isa (.seq (.block ([.store (sc RSIW) .rsi, .mov32 .rbx (.imm 63)] ++ K.hdigit 1 0 ++ selBegin K tsym))
+      selLoop) s₀ fun a =>
+      Scr a base size ∧ a.gpr .rbx = BitVec.ofNat 64 63 ∧ word a.mem base RSIW = s₀.gpr .rsi ∧
+      Fr pClob base CW s₀ a ∧ a.syms = s₀.syms ∧
+      ∀ q < 12, ∀ l < 2, qword (a.xmm (selX q)) l =
+        accW s₀.mem (T + BitVec.ofNat 64 (63 % 16 * 3072)) (idxP B 63) (fun _ _ => 0) 16 q l := by
+  have hn := hs.nowrap
+  have hsz4 := hF.ctx.sz
+  have hRS := hF.sz
+  simp only [List.append_assoc]
+  refine WP.seq ?_
+  rw [show ([.store (sc RSIW) .rsi, .mov32 .rbx (.imm 63)] : List Instr) ++ (K.hdigit 1 0 ++ selBegin K tsym) =
+    [.store (sc RSIW) .rsi] ++ ([.mov32 .rbx (.imm (BitVec.ofNat 32 63))] ++ (K.hdigit 1 0 ++ selBegin K tsym))
+    from rfl, WP.block_append_iff]
+  refine WP.mono_syms (storeR_ok hs .rsi (d := RSIW) (by omega)) fun t₁ ⟨w₁, O₁, g₁, rd₁, wr₁, _⟩ sy₁ => ?_
+  have hs₁ : Scr t₁ base size := ⟨(g₁ _).trans hs.rdi, wr₁ ▸ hs.wr, hn⟩
+  rw [WP.block_append_iff]
+  refine WP.mono_syms (movRbx_ok t₁ (v := 63) (by decide)) fun t₂ ⟨b₂, k₂⟩ sy₂ => ?_
+  have hs₂ := hs₁.of_keeps k₂ (by decide)
+  have hM₂ : ∀ x, ¬ (RSIW ≤ ofs base x ∧ ofs base x < RSIW + 8) → t₂.mem x = s₀.mem x := fun x hx => by
+    rw [k₂.2.1]; exact O₁ x (by omega)
+  rw [WP.block_append_iff]
+  refine WP.mono_syms (hdigit_ok K hs₂ (B := planes B 4 (6 * 16)) (st := 1) (i := 0) (c := 63) (N := K.w * 64)
+    (by rw [hk.w]; omega) (by rw [hk.w]; omega) (by rw [hk.w]; omega) (by decide) (by rw [hk.w])
+    (by rw [hk.w, hk.bits]; omega) b₂ (fun q hq => by
+      rw [hk.w] at hq; rw [hk.bits, hM₂ _ (by rw [ofs_off0 base (by omega)]; unfold RSIW; omega)]
+      exact hF.bits q hq)) fun t₃ ⟨_, r₃, k₃⟩ sy₃ => ?_
+  have hs₃ := hs₂.of_keeps k₃ (by decide)
+  have hidx := hIdx_lt (planes B 4 (6 * 16)) K.w 1 63 0
+  have h32 : 2 ^ (K.w - 1) = 32 := by rw [hk.w]
+  rw [h32] at hidx
+  refine WP.mono_syms (selBegin_ok K tsym (T := T) hs₃ (by unfold CTR; omega) hF.tb (g := 63)
+    (by rw [k₃.1 _ (by decide), b₂]) (by decide) r₃ (by omega)
+    (by rw [sy₃, sy₂, sy₁]; exact hF.hT)) fun t₄ ⟨a₄, f₄, _, y₄⟩ sy₄ => ?_
+  rw [hk.w] at a₄ hidx
+  have hs₄ := f₄.scr hs₃ (by decide)
+  have hM₄ : ∀ x, ¬ CW (ofs base x) → t₄.mem x = s₀.mem x := fun x hx => by
+    rw [f₄.mem x fun h => hx (.inl (.inl (tmp_selW h))), k₃.2.1]
+    exact hM₂ x fun h => hx (.inr (.inl h))
+  have hσ := selOk_tbl (hF.tblAt hM₄ (by rw [f₄.rd, k₃.2.2.1, k₂.2.2.1, rd₁]) (by rw [f₄.wr, k₃.2.2.2, k₂.2.2.2, wr₁]))
+    hF.out (o := 63 % 16 * 3072) (n := 16) (by simp only [hlen_cols hF.hamb]; decide) (hF.far hM₄) a₄ rfl
+  refine WP.mono_syms (selLoop_ok hs₄ (by unfold CTR; omega) hσ) fun a ⟨Sa, Fa, _, ya⟩ sya => ?_
+  have SV := SelV.steps (m₀ := s₀.mem) (B := T + BitVec.ofNat 64 (63 % 16 * 3072))
+    (i := hIdx (planes B 4 (6 * 16)) 6 1 63 0 + 1) (ini := fun _ _ => 0) (by omega) 16 (selV0 _ _ _ (fun q => t₃.xmm (selX q))) (by decide)
+  refine ⟨Fa.scr hs₄ (by decide), by rw [Fa.gpr _ (by decide), f₄.gpr _ (by decide), k₃.1 _ (by decide), b₂], ?_, ?_,
+    by rw [sya, sy₄, sy₃, sy₂, sy₁], fun q hq l hl => ?_⟩
+  · rw [Fa.word (fun i hi h => by unfold selW COLP CTR RSIW at h; omega) (by decide),
+      f₄.word (fun i hi h => by unfold selW COLP CTR RSIW at h; omega) (by decide), show word t₃.mem base RSIW =
+      word t₁.mem base RSIW by rw [k₃.2.1, k₂.2.1]]
+    exact w₁.trans (by simp)
+  · refine ⟨fun r hr => ?_, fun x hx => ?_, ?_, ?_⟩
+    · rw [Fa.gpr r (notIn (by decide) hr), f₄.gpr r (notIn (by decide) hr), k₃.1 r (notIn (by decide) hr),
+        k₂.1 r (notIn (by decide) hr), g₁]
+    · rw [Fa.mem x fun h => hx (.inl (.inl (tmp_selW h)))]; exact hM₄ x hx
+    · rw [Fa.rd, f₄.rd, k₃.2.2.1, k₂.2.2.1, rd₁]
+    · rw [Fa.wr, f₄.wr, k₃.2.2.2, k₂.2.2.2, wr₁]
+  · rw [Sa.at_.acc q hq]
+    rw [Nat.zero_add] at SV
+    exact SV.acc q hq l hl
 
 end
 
