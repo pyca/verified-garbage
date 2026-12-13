@@ -38,6 +38,14 @@ def gFn (m : Prog isa) : Prog isa :=
 /-- A call of the comb `m` as `vg_<curve>_mul_g`. -/
 def gCall (m : Prog isa) : Prog isa := .call s!"vg_{c.SP.curve}_mul_g" (c.gFn m)
 
+/-- `gFn`, also keeping `r30` (the round of a comb whose rounds are one loop) at `gAt + 16`. -/
+def gFnR (m : Prog isa) : Prog isa :=
+  .seq (.block [.store .d .r31 wb c.gAt, .mflr .r0, .store .d .r0 wb (c.gAt + 8), .store .d .r30 wb (c.gAt + 16)]) <|
+  .seq m (.block [.load .d .r0 wb (c.gAt + 8), .mtlr .r0, .load .d .r31 wb c.gAt, .load .d .r30 wb (c.gAt + 16)])
+
+/-- A call of the comb `m` as `vg_<curve>_mul_g`, which keeps `r30` too (`gFnR`). -/
+def gCallR (m : Prog isa) : Prog isa := .call s!"vg_{c.SP.curve}_mul_g" (c.gFnR m)
+
 /-- `hGen` with the comb called (`gCall`). -/
 def hGenG (K : TCombCfg) (s : Nat) (red : Bool) (src : Nat) : Prog isa :=
   .seq (c.hPrep (K.w * s * K.J) red src) (c.gCall (K.combH (c.sl DX) s c.hForm (c.mont c.C.b)))
