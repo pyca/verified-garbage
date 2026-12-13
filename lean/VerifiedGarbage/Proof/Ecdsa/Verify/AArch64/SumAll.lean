@@ -62,17 +62,20 @@ theorem formula_eq (c : VG.Impl.Ecdsa.AArch64.Cfg) : ∃ N, NumOk N ∧
   · next h => exact ⟨rcb0N, rcb0N_ok, rcb0_eq .., fun e h0 => by rw [rcb0N_run, rcbAdd0_eq, h0 h]⟩
   · exact ⟨rcbN, rcbN_ok, rcb_eq_rename .., fun e _ => rcbN_run e⟩
 
-theorem inlineSum_full_ok (hc : BaseCfgOk c) {s : State} {base : Addr} (hs : Scr s base size)
+/-- `inlineSum_full_ok`, and `D`, through which it adds, holds the sum too. -/
+theorem inlineSum_fullD_ok (hc : BaseCfgOk c) {s : State} {base : Addr} (hs : Scr s base size)
     (ha0 : c.C.a = 0 → tmv c.C c.n base s (c.sl AP) = 0)
     (hM : ModOkA c.MP' size c.C.p s.mem base) (hlt : ∀ i ∈ sumR, sv c base s i < c.C.p) :
     WP isa (inlineSum c) s fun s' =>
-      KeepRegs (clob c.n) s s' ∧
+      (KeepRegs (clob c.n) s s' ∧
       Scr s' base size ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ Unch base (slW c sumW) s.mem s'.mem ∧
       ModOkA c.MP' size c.C.p s'.mem base ∧ (sv c base s' RZ < c.C.p ∧ sv c base s' RX < c.C.p ∧ sv c base s' RY < c.C.p) ∧
       (tmv c.C c.n base s' (c.sl RX), tmv c.C c.n base s' (c.sl RY), tmv c.C c.n base s' (c.sl RZ)) =
         rcbAdd (tmv c.C c.n base s (c.sl AP)) (tmv c.C c.n base s (c.sl EXPP))
           (tmv c.C c.n base s (c.sl TX)) (tmv c.C c.n base s (c.sl TY)) (tmv c.C c.n base s (c.sl TZ))
-          (tmv c.C c.n base s (c.sl RX)) (tmv c.C c.n base s (c.sl RY)) (tmv c.C c.n base s (c.sl RZ)) := by
+          (tmv c.C c.n base s (c.sl RX)) (tmv c.C c.n base s (c.sl RY)) (tmv c.C c.n base s (c.sl RZ))) ∧
+      (sv c base s' DX = sv c base s' RX ∧ sv c base s' DY = sv c base s' RY ∧
+        sv c base s' DZ = sv c base s' RZ) := by
   have h0 := hc.n0
   have h7 := hc.n10
   have hn := hs.nowrap
@@ -148,8 +151,14 @@ theorem inlineSum_full_ok (hc : BaseCfgOk c) {s : State} {base : Addr} (hs : Scr
     · simp only [rcbW, slots, GeneralSum.slots, Cfg.rcbSlots, Cfg.pt, List.mem_cons, List.not_mem_nil, or_false] at hy
       rcases hy with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp [MP'_n]
     all_goals (subst hw; simp [MP'_n, MP'_tmp])
-  refine ⟨?_, hs₃.of_keepRegs k₄ (by decide), by rw [k₄.rd, k₃.rd, k₂.rd, k₁.rd],
-    by rw [k₄.wr, k₃.wr, k₂.wr, k₁.wr], U₄, ?_, ?_, ?_⟩
+  have d₄ : ∀ {i}, i ∈ [DX, DY, DZ] → sv c base s₄ i = sv c base s₁ i := fun hi => by
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hi
+    rcases hi with rfl | rfl | rfl <;>
+      rw [o O₄ (by decide) (by decide) (by decide), o O₃ (by decide) (by decide) (by decide),
+        o O₂ (by decide) (by decide) (by decide)]
+  refine ⟨⟨?_, hs₃.of_keepRegs k₄ (by decide), by rw [k₄.rd, k₃.rd, k₂.rd, k₁.rd],
+    by rw [k₄.wr, k₃.wr, k₂.wr, k₁.wr], U₄, ?_, ?_, ?_⟩,
+    by rw [d₄ (by simp), x₄], by rw [d₄ (by simp), y₄], by rw [d₄ (by simp), z₄]⟩
   · have c1 : ∀ r ∈ [Reg.x1], r ∈ clob c.n := by intro r hr; simp at hr; subst hr; simp [clob]
     exact (⟨k₁.gpr, k₁.rd, k₁.wr, k₁.sp⟩ : KeepRegs (clob c.n) s s₁).trans
       ((k₂.mono c1).trans ((k₃.mono c1).trans (k₄.mono c1)))
@@ -172,6 +181,46 @@ theorem inlineSum_full_ok (hc : BaseCfgOk c) {s : State} {base : Addr} (hs : Scr
     rw [x₄, y₄, z₄]
     exact (congr (congrArg Prod.mk vx) (congr (congrArg Prod.mk vy) vz)).trans ((t₁.trans (runN _ ha0)).trans (rcbAdd_swap ..))
 
+theorem inlineSum_full_ok (hc : BaseCfgOk c) {s : State} {base : Addr} (hs : Scr s base size)
+    (ha0 : c.C.a = 0 → tmv c.C c.n base s (c.sl AP) = 0)
+    (hM : ModOkA c.MP' size c.C.p s.mem base) (hlt : ∀ i ∈ sumR, sv c base s i < c.C.p) :
+    WP isa (inlineSum c) s fun s' =>
+      KeepRegs (clob c.n) s s' ∧
+      Scr s' base size ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ Unch base (slW c sumW) s.mem s'.mem ∧
+      ModOkA c.MP' size c.C.p s'.mem base ∧ (sv c base s' RZ < c.C.p ∧ sv c base s' RX < c.C.p ∧ sv c base s' RY < c.C.p) ∧
+      (tmv c.C c.n base s' (c.sl RX), tmv c.C c.n base s' (c.sl RY), tmv c.C c.n base s' (c.sl RZ)) =
+        rcbAdd (tmv c.C c.n base s (c.sl AP)) (tmv c.C c.n base s (c.sl EXPP))
+          (tmv c.C c.n base s (c.sl TX)) (tmv c.C c.n base s (c.sl TY)) (tmv c.C c.n base s (c.sl TZ))
+          (tmv c.C c.n base s (c.sl RX)) (tmv c.C c.n base s (c.sl RY)) (tmv c.C c.n base s (c.sl RZ)) :=
+  WP.mono (inlineSum_fullD_ok hc hs ha0 hM hlt) fun _ h => h.1
+
+/-- `sum_keep_ok`, and `D`, through which it adds, holds the sum too. -/
+theorem sum_keepD_ok (hc : BaseCfgOk c) {s : State} {base : Addr} (hs : Scr s base size)
+    (ha0 : c.C.a = 0 → tmv c.C c.n base s (c.sl AP) = 0)
+    (hM : ModOkA c.MP' size c.C.p s.mem base) (hlt : ∀ i ∈ sumR, sv c base s i < c.C.p) :
+    WP isa (sum c) s fun s' =>
+      (KeepRegs (.x30 :: clob c.n) s s' ∧ Scr s' base size ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ Unch base (slW c sumW) s.mem s'.mem ∧
+      ModOkA c.MP' size c.C.p s'.mem base ∧ (sv c base s' RZ < c.C.p ∧ sv c base s' RX < c.C.p ∧ sv c base s' RY < c.C.p) ∧
+      (tmv c.C c.n base s' (c.sl RX), tmv c.C c.n base s' (c.sl RY), tmv c.C c.n base s' (c.sl RZ)) =
+        rcbAdd (tmv c.C c.n base s (c.sl AP)) (tmv c.C c.n base s (c.sl EXPP))
+          (tmv c.C c.n base s (c.sl TX)) (tmv c.C c.n base s (c.sl TY)) (tmv c.C c.n base s (c.sl TZ))
+          (tmv c.C c.n base s (c.sl RX)) (tmv c.C c.n base s (c.sl RY)) (tmv c.C c.n base s (c.sl RZ))) ∧
+      (sv c base s' DX = sv c base s' RX ∧ sv c base s' DY = sv c base s' RY ∧
+        sv c base s' DZ = sv c base s' RZ) := by
+  rw [sum, GeneralSum.sum]
+  split
+  · have he : Scr s.callEntry base size :=
+      ⟨(State.callEntry_gpr s (by decide)).trans hs.x0, hs.wr, hs.nowrap, hs.enc⟩
+    obtain ⟨tr, t, exec, ⟨link, post⟩, hD⟩ := inlineSum_fullD_ok hc he ha0 hM hlt
+    have h30 : t.gpr .x30 = s.callEntry.gpr .x30 := link.gpr _ fun h => absurd (mem_clobAll h) (by decide)
+    refine ⟨_, t, Exec.call (call_callEntry s) exec (by simp only [isa, ret, h30, ite_true]),
+      ⟨⟨fun r hr => ?_, link.rd, link.wr, link.sp⟩, post⟩, hD⟩
+    rw [link.gpr r fun h => hr (List.mem_cons_of_mem _ h), State.callEntry_gpr s (fun hl => hr ?_)]
+    simp only [linkRegs, List.mem_cons, List.not_mem_nil, or_false] at hl
+    rcases hl with rfl | rfl | rfl <;> simp [clob]
+  · exact WP.mono (inlineSum_fullD_ok hc hs ha0 hM hlt) fun _ h =>
+      ⟨⟨h.1.1.mono fun _ h => List.mem_cons_of_mem _ h, h.1.2⟩, h.2⟩
+
 /-- `sum_full_ok`, with the registers `sum` keeps. -/
 theorem sum_keep_ok (hc : BaseCfgOk c) {s : State} {base : Addr} (hs : Scr s base size)
     (ha0 : c.C.a = 0 → tmv c.C c.n base s (c.sl AP) = 0)
@@ -182,20 +231,8 @@ theorem sum_keep_ok (hc : BaseCfgOk c) {s : State} {base : Addr} (hs : Scr s bas
       (tmv c.C c.n base s' (c.sl RX), tmv c.C c.n base s' (c.sl RY), tmv c.C c.n base s' (c.sl RZ)) =
         rcbAdd (tmv c.C c.n base s (c.sl AP)) (tmv c.C c.n base s (c.sl EXPP))
           (tmv c.C c.n base s (c.sl TX)) (tmv c.C c.n base s (c.sl TY)) (tmv c.C c.n base s (c.sl TZ))
-          (tmv c.C c.n base s (c.sl RX)) (tmv c.C c.n base s (c.sl RY)) (tmv c.C c.n base s (c.sl RZ)) := by
-  rw [sum, GeneralSum.sum]
-  split
-  · have he : Scr s.callEntry base size :=
-      ⟨(State.callEntry_gpr s (by decide)).trans hs.x0, hs.wr, hs.nowrap, hs.enc⟩
-    obtain ⟨tr, t, exec, link, post⟩ := inlineSum_full_ok hc he ha0 hM hlt
-    have h30 : t.gpr .x30 = s.callEntry.gpr .x30 := link.gpr _ fun h => absurd (mem_clobAll h) (by decide)
-    refine ⟨_, t, Exec.call (call_callEntry s) exec (by simp only [isa, ret, h30, ite_true]),
-      ⟨fun r hr => ?_, link.rd, link.wr, link.sp⟩, post⟩
-    rw [link.gpr r fun h => hr (List.mem_cons_of_mem _ h), State.callEntry_gpr s (fun hl => hr ?_)]
-    simp only [linkRegs, List.mem_cons, List.not_mem_nil, or_false] at hl
-    rcases hl with rfl | rfl | rfl <;> simp [clob]
-  · exact WP.mono (inlineSum_full_ok hc hs ha0 hM hlt) fun _ h =>
-      ⟨h.1.mono fun _ h => List.mem_cons_of_mem _ h, h.2⟩
+          (tmv c.C c.n base s (c.sl RX)) (tmv c.C c.n base s (c.sl RY)) (tmv c.C c.n base s (c.sl RZ)) :=
+  WP.mono (sum_keepD_ok hc hs ha0 hM hlt) fun _ h => h.1
 
 theorem sum_full_ok (hc : BaseCfgOk c) {s : State} {base : Addr} (hs : Scr s base size)
     (ha0 : c.C.a = 0 → tmv c.C c.n base s (c.sl AP) = 0)
