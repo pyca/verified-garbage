@@ -111,7 +111,11 @@ Ed25519's comb table of 40 KiB (public keys, key generation, signing): on
 Neoverse N2, one run of each side of a change to that comb measured
 `x25519_public_key` 1.2% slower in one job (base 7.551–7.582 µs, head
 7.638–7.685 µs) and 0.8% faster in another, the same code in both; from 8
-copies of each side, both jobs measured it 0.6% faster. X448's and
+copies of each side, both jobs measured it 0.6% faster. So do secp256k1's public
+key and signing on POWER10: one run of each side of a change that left
+their code byte for byte the same measured `ec_secp256k1_public_key` 2.8%
+slower (base 27.31–27.56 µs, head 28.06–28.26 µs) and signing 1.3–1.7%
+slower; from 8 copies of each side, both were 0.2–0.4% faster. X448's and
 Ed448's groups that read their comb table of 51–58 KiB (public keys, key
 generation, signing) run from copies for the same reason.
 
@@ -170,7 +174,7 @@ FRESH_COPIES = re.compile(
     r"^(?:ec_p521_public_key|ecdsa_p521_|ec_p384_public_key|ecdsa_p384_|chacha20poly1305|aes-(?:128|256)-gcm-(?!siv)"
     r"|pbkdf2-hmac-sha(?:384|512)|sha(?:384|512)(?:-224|-256)?$|mlkem(?:768|1024)_"
     r"|ecdsa_brainpoolp(?:384|512)r1_.*_sign|hmac-sha(?:384|512)(?:-224|-256)?(?:-verify)?$"
-    r"|sha(?:224|256)$|(?:hmac|pbkdf2-hmac)-sha(?:224|256)(?:-verify)?$|ecdsa_\w+_verify(?:_prehashed)?$|x(?:25519|448)_(?:public_key|generate)$|ed(?:25519|448)_(?:keygen|sign)$)")
+    r"|sha(?:224|256)$|(?:hmac|pbkdf2-hmac)-sha(?:224|256)(?:-verify)?$|ecdsa_\w+_verify(?:_prehashed)?$|x(?:25519|448)_(?:public_key|generate)$|ed(?:25519|448)_(?:keygen|sign)$|ec_secp256k1_public_key|ecdsa_secp256k1_\w+_sign(?:_prehashed)?$)")
 # The `VG_BENCH_MODULES` of the copies' runs when the sides are not
 # interleaved (which select each benchmark by `VG_BENCHES`): the modules
 # whose benchmarks hold those groups. The binary sets up every selected
