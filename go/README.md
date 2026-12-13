@@ -14,7 +14,7 @@ What is generated and what is written by hand are told apart by directory:
   they hold. Each algorithm's functions are a package of their own, as in
   Go's `crypto/internal/fips140/`: the NIST curves' are
   `internal/generated/nistec`, ML-KEM's `internal/generated/mlkem`,
-  ML-DSA's (amd64 only) `internal/generated/mldsa`. A package exports each
+  ML-DSA's `internal/generated/mldsa`. A package exports each
   function's dispatcher (`ECDHP384Auto`, `MLKEM768EncapsAuto`,
   `MLDSA65SignMessageAuto`). Which package an algorithm's functions are in is
   `packages` in `TCB/Go.lean`: a function of an algorithm it does not name
