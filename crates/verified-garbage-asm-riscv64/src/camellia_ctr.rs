@@ -24,8 +24,8 @@ pub(crate) unsafe extern "C" fn vg_camellia_ctr(schedule: *const [u8; 272], roun
 .option arch, +m, +c
 .base64 "roKyhTaGuoa5Eg=="
 beqz t0, 20f
-.base64 "EwEBgRMBAbOKgiOwkgAjtCIBI7gyASO8QgEWiq6ELom2iYNCCQCDQxkAogOz4nIAg0MpAMIDs+JyAINDOQDiA7PicgAjIFoCg0JJAINDWQCiA7PicgCDQ2kAwgOz4nIAg0N5AOIDs+JyACMiWgKDQokAg0OZAKIDs+JyAINDqQDCA7PicgCDQ7kA4gOz4nIAIyRaAoNCyQCDQ9kAogOz4nIAg0PpAMIDs+JyAIND+QDiA7PicgAjJloCMomTDwp/k48PTCOwHwA="
-call {vg_camellia_modes_prepare_encrypt_24}
+.base64 "EwEBgRMBAbOKgiOwkgAjtCIBI7gyASO8QgEWiq6ELom2iYNCCQCDQxkAogOz4nIAg0MpAMIDs+JyAINDOQDiA7PicgAjIFoCg0JJAINDWQCiA7PicgCDQ2kAwgOz4nIAg0N5AOIDs+JyACMiWgKDQokAg0OZAKIDs+JyAINDqQDCA7PicgCDQ7kA4gOz4nIAIyRaAoNCyQCDQ9kAogOz4nIAg0PpAMIDs+JyAIND+QDiA7PicgAjJloCMonhRZMPCn+Tjw9MI7AfAA=="
+call {vg_camellia_modes_prepare_encrypt}
 .base64 "kw8Kf5OPD0yDsA8Ak3I5AA=="
 beqz t0, 22f
 .base64 "k9I5AA=="
@@ -148,8 +148,8 @@ bnez t2, 232b
 .base64 "EwEBTRMBAX8="
 j 21f
 20:
-.base64 "EwEBgRMBAbOKgiOwkgAjtCIBI7gyASO8QgEWiq6ELom2iYNCCQCDQxkAogOz4nIAg0MpAMIDs+JyAINDOQDiA7PicgAjIFoCg0JJAINDWQCiA7PicgCDQ2kAwgOz4nIAg0N5AOIDs+JyACMiWgKDQokAg0OZAKIDs+JyAINDqQDCA7PicgCDQ7kA4gOz4nIAIyRaAoNCyQCDQ9kAogOz4nIAg0PpAMIDs+JyAIND+QDiA7PicgAjJloCMomTDwp/k48PTCOwHwA="
-call {vg_camellia_modes_prepare_encrypt_18}
+.base64 "EwEBgRMBAbOKgiOwkgAjtCIBI7gyASO8QgEWiq6ELom2iYNCCQCDQxkAogOz4nIAg0MpAMIDs+JyAINDOQDiA7PicgAjIFoCg0JJAINDWQCiA7PicgCDQ2kAwgOz4nIAg0N5AOIDs+JyACMiWgKDQokAg0OZAKIDs+JyAINDqQDCA7PicgCDQ7kA4gOz4nIAIyRaAoNCyQCDQ9kAogOz4nIAg0PpAMIDs+JyAIND+QDiA7PicgAjJloCMonJRZMPCn+Tjw9MI7AfAA=="
+call {vg_camellia_modes_prepare_encrypt}
 .base64 "kw8Kf5OPD0yDsA8Ak3I5AA=="
 beqz t0, 233f
 .base64 "k9I5AA=="
@@ -282,9 +282,8 @@ bnez t2, 265b
 .base64 "EwEBTEEBEwEBfwFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
 .p2align 6
 .option pop"#,
-        vg_camellia_modes_prepare_encrypt_24 = sym super::camellia::vg_camellia_modes_prepare_encrypt_24::vg_camellia_modes_prepare_encrypt_24,
         vg_camellia_modes_crypt_24 = sym super::camellia::vg_camellia_modes_crypt_24::vg_camellia_modes_crypt_24,
-        vg_camellia_modes_prepare_encrypt_18 = sym super::camellia::vg_camellia_modes_prepare_encrypt_18::vg_camellia_modes_prepare_encrypt_18,
+        vg_camellia_modes_prepare_encrypt = sym super::camellia::vg_camellia_modes_prepare_encrypt::vg_camellia_modes_prepare_encrypt,
         vg_camellia_modes_crypt_18 = sym super::camellia::vg_camellia_modes_crypt_18::vg_camellia_modes_crypt_18,
     )
 }
