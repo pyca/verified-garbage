@@ -46,7 +46,7 @@ hold its tables, the bits of two numbers and its form's `b3`, whose public
 values agree wherever both runs are before a comb (`HPre`). -/
 def HCombRel (c : Cfg) (d : CombData) : Prop :=
   ∀ (_ : CfgOk c) (_ : Law c.C) (_ : 7 ≤ d.w ∧ d.w < 9) (b : Bool) (_ : HFacts c d) {base T : Addr} {B₁ B₂ : Nat}
-    {s₀ t₀ : State}, Scr s₀ base size → Scr t₀ base size →
+    {s₀ t₀ : State}, Scr s₀ base size c.dep → Scr t₀ base size c.dep →
     ModOkW c.MP' size c.C.p s₀.mem base → ModOkW c.MP' size c.C.p t₀.mem base →
     TCombFixed (c.hcombCfg d) c.C base size s₀ B₁ T (c.combWords d) →
     TCombFixed (c.hcombCfg d) c.C base size t₀ B₂ T (c.combWords d) →
@@ -54,44 +54,44 @@ def HCombRel (c : Cfg) (d : CombData) : Prop :=
     tmv c.C c.n base t₀ (c.sl EM) = Fin.ofNat c.C.p (c.combForm.b3 c.C.b) →
     s₀.gpr .esi = 0 → t₀.gpr .esi = 0 →
     (∀ {j u v}, TCombH.HPre (c.hcombCfg d) base size s₀ j u → TCombH.HPre (c.hcombCfg d) base size t₀ j v →
-      VG.X86.Taint.Agree (combτAt b) u v) →
+      VG.X86.Taint.Agree (combτAt b (20 + c.dep)) u v) →
     RelCT isa (fun s t => s = s₀ ∧ t = t₀) (c.hcomb d) (fun _ _ => True)
 
 
 /-- The taint checks of `combH`'s pieces: the counter's start, a comb and the
 rest of a round, each from the comb's taint; and the stack the comb uses. -/
 structure CombHCT (c : Cfg) (d : CombData) : Prop where
-  init : ∀ b, RelCT isa (VG.X86.Taint.Agree (combτAt b))
+  init : ∀ b, RelCT isa (VG.X86.Taint.Agree (combτAt b (20 + c.dep)))
     (.block [.mov .esi (.imm (BitVec.ofNat 32 (TCombCfg.hctr (c.hamNc d.w) (2 - 1))))]) (fun _ _ => True)
-  step : ∀ b, RelCT isa (VG.X86.Taint.Agree (combτAt b)) ((c.hcombCfg d).stepH 2 (c.hamNc d.w) c.combForm)
+  step : ∀ b, RelCT isa (VG.X86.Taint.Agree (combτAt b (20 + c.dep))) ((c.hcombCfg d).stepH 2 (c.hamNc d.w) c.combForm)
     (fun _ _ => True)
-  tail : ∀ b, RelCT isa (VG.X86.Taint.Agree (combτAt b)) (hTail (c.hcombCfg d) (c.hamNc d.w) c.combForm)
+  tail : ∀ b, RelCT isa (VG.X86.Taint.Agree (combτAt b (20 + c.dep))) (hTail (c.hcombCfg d) (c.hamNc d.w) c.combForm)
     (fun _ _ => True)
-  sp : SpOk ((c.hcombCfg d).combH 2 (c.hamNc d.w) c.combForm) 20
+  sp : SpOk ((c.hcombCfg d).combH 2 (c.hamNc d.w) c.combForm) (20 + c.dep)
 
 /-- The taint checks of `combB`'s pieces: the counter's start, the start of a
 round, a comb, the end of a round and the sum, each from the comb's taint;
 and the stack the comb uses. -/
 structure CombBCT (c : Cfg) (d : CombData) : Prop where
-  init : ∀ b, RelCT isa (VG.X86.Taint.Agree (combτAt b))
+  init : ∀ b, RelCT isa (VG.X86.Taint.Agree (combτAt b (20 + c.dep)))
     (.block [.mov .esi (.imm (BitVec.ofNat 32 (4194304 * 2)))]) (fun _ _ => True)
-  head : ∀ b, RelCT isa (VG.X86.Taint.Agree (combτAt b)) ((c.hcombCfg d).headB 2) (fun _ _ => True)
-  step : ∀ b, RelCT isa (VG.X86.Taint.Agree (combτAt b)) ((c.hcombCfg d).stepB 2 (c.hamNc d.w))
+  head : ∀ b, RelCT isa (VG.X86.Taint.Agree (combτAt b (20 + c.dep))) ((c.hcombCfg d).headB 2) (fun _ _ => True)
+  step : ∀ b, RelCT isa (VG.X86.Taint.Agree (combτAt b (20 + c.dep))) ((c.hcombCfg d).stepB 2 (c.hamNc d.w))
     (fun _ _ => True)
-  tail : ∀ b, RelCT isa (VG.X86.Taint.Agree (combτAt b)) (TCombCfg.tailB (c.hamNc d.w)) (fun _ _ => True)
-  sum : ∀ b, RelCT isa (VG.X86.Taint.Agree (combτAt b)) ((c.hcombCfg d).sumB c.combForm) (fun _ _ => True)
-  sp : SpOk ((c.hcombCfg d).combB 2 (c.hamNc d.w) c.combForm) 20
+  tail : ∀ b, RelCT isa (VG.X86.Taint.Agree (combτAt b (20 + c.dep))) (TCombCfg.tailB (c.hamNc d.w)) (fun _ _ => True)
+  sum : ∀ b, RelCT isa (VG.X86.Taint.Agree (combτAt b (20 + c.dep))) ((c.hcombCfg d).sumB c.combForm) (fun _ _ => True)
+  sp : SpOk ((c.hcombCfg d).combB 2 (c.hamNc d.w) c.combForm) (20 + c.dep)
 
 /-- The taint checks of `combC`'s pieces, in four rounds of half the combs. -/
 structure CombCCT (c : Cfg) (d : CombData) : Prop where
-  init : ∀ b, RelCT isa (VG.X86.Taint.Agree (combτAt b))
+  init : ∀ b, RelCT isa (VG.X86.Taint.Agree (combτAt b (20 + c.dep)))
     (.block [.mov .esi (.imm (BitVec.ofNat 32 (4194304 * 4)))]) (fun _ _ => True)
-  head : ∀ b, RelCT isa (VG.X86.Taint.Agree (combτAt b)) ((c.hcombCfg d).headC 4) (fun _ _ => True)
-  step : ∀ b, RelCT isa (VG.X86.Taint.Agree (combτAt b)) ((c.hcombCfg d).stepC 4 (c.hamNc d.w / 2))
+  head : ∀ b, RelCT isa (VG.X86.Taint.Agree (combτAt b (20 + c.dep))) ((c.hcombCfg d).headC 4) (fun _ _ => True)
+  step : ∀ b, RelCT isa (VG.X86.Taint.Agree (combτAt b (20 + c.dep))) ((c.hcombCfg d).stepC 4 (c.hamNc d.w / 2))
     (fun _ _ => True)
-  tail : ∀ b, RelCT isa (VG.X86.Taint.Agree (combτAt b)) (TCombCfg.tailB (c.hamNc d.w / 2)) (fun _ _ => True)
-  sum : ∀ b, RelCT isa (VG.X86.Taint.Agree (combτAt b)) ((c.hcombCfg d).sumB c.combForm) (fun _ _ => True)
-  sp : SpOk ((c.hcombCfg d).combC 4 (c.hamNc d.w / 2) c.combForm) 20
+  tail : ∀ b, RelCT isa (VG.X86.Taint.Agree (combτAt b (20 + c.dep))) (TCombCfg.tailB (c.hamNc d.w / 2)) (fun _ _ => True)
+  sum : ∀ b, RelCT isa (VG.X86.Taint.Agree (combτAt b (20 + c.dep))) ((c.hcombCfg d).sumB c.combForm) (fun _ _ => True)
+  sp : SpOk ((c.hcombCfg d).combC 4 (c.hamNc d.w / 2) c.combForm) (20 + c.dep)
 
 /-- The taint checks of a curve's Hamburg comb: its form's `b3` to `EM` and the bits of
 `B`, from the working space's address; and the comb itself (`HCombRel`, from
@@ -108,15 +108,15 @@ variable {c : Cfg} {d : CombData} {scratchSecond : Bool}
 
 /-- The public values the comb's taint checks start from: the same counter,
 working space, stack and tables' address in both runs. -/
-theorem combFixed_agree {base T : Addr} {s₀ t₀ s t : State}
-    (wf₁ : VG.X86.Taint.Wf (combτAt scratchSecond) s₀) (wf₂ : VG.X86.Taint.Wf (combτAt scratchSecond) t₀)
-    (hs : Scr s base size) (ht : Scr t base size)
+theorem combFixed_agree {base T : Addr} {s₀ t₀ s t : State} {rm : Nat}
+    (wf₁ : VG.X86.Taint.Wf (combτAt scratchSecond rm) s₀) (wf₂ : VG.X86.Taint.Wf (combτAt scratchSecond rm) t₀)
+    {dd : Nat} (hs : Scr s base size dd) (ht : Scr t base size dd)
     (hw₁ : s.wr = s₀.wr) (hw₂ : t.wr = t₀.wr) (hd₁ : s.gpr .edi = s₀.gpr .edi)
     (hd₂ : t.gpr .edi = t₀.gpr .edi) (he₁ : s.gpr .esp = s₀.gpr .esp) (he₂ : t.gpr .esp = t₀.gpr .esp)
     (hw : s₀.wr = t₀.wr) (he : s₀.gpr .esp = t₀.gpr .esp) (hi : s.gpr .esi = t.gpr .esi)
     (p₁ : (s.mem.readW (off base Cfg.combPtr) 32).setWidth 64 = T)
     (p₂ : (t.mem.readW (off base Cfg.combPtr) 32).setWidth 64 = T) :
-    VG.X86.Taint.Agree (combτAt scratchSecond) s t := by
+    VG.X86.Taint.Agree (combτAt scratchSecond rm) s t := by
   have w₁ := combWf_keep wf₁ hw₁ hd₁ he₁
   have w₂ := combWf_keep wf₂ hw₂ hd₂ he₂
   refine combAgree w₁ w₂ (by rw [hw₁, hw₂, hw]) hi (widen32_inj (hs.edi.trans ht.edi.symm))
@@ -167,7 +167,7 @@ states that agree wherever both runs are before a comb (`HPre`). -/
 theorem combH_rel {K : TCombCfg} {C : Curve} {P : Point C} {base : Addr} {sz st nc B₁ B₂ : Nat}
     {T : Addr} {tbl : List (List (Nat × Nat))} {A : State → State → Prop}
     (hH : HLay K sz st nc) (hC : Law C) (hV : HVals K C P st nc tbl)
-    (hpn : C.p < 2 ^ (64 * K.M.n)) {s₀ t₀ : State} (hs₁ : Scr s₀ base sz) (hs₂ : Scr t₀ base sz)
+    (hpn : C.p < 2 ^ (64 * K.M.n)) {s₀ t₀ : State} (hs₁ : Scr s₀ base sz (Mont.mulDepth K.F)) (hs₂ : Scr t₀ base sz (Mont.mulDepth K.F))
     (hM₁ : ModOkW K.M sz C.p s₀.mem base) (hM₂ : ModOkW K.M sz C.p t₀.mem base)
     (hF₁ : TCombFixed K C base sz s₀ B₁ T (VG.Impl.Weierstrass.tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl))
     (hF₂ : TCombFixed K C base sz t₀ B₂ T (VG.Impl.Weierstrass.tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl))
@@ -180,14 +180,14 @@ theorem combH_rel {K : TCombCfg} {C : Curve} {P : Point C} {base : Addr} {sz st 
       (fun _ _ => True))
     (step : RelCT isa A (K.stepH st nc f) (fun _ _ => True))
     (tail : RelCT isa A (hTail K nc f) (fun _ _ => True))
-    (hsp : SpOk (K.combH st nc f) 20) :
+    (hsp : SpOk (K.combH st nc f) (20 + Mont.mulDepth K.F)) :
     RelCT isa (fun s t => s = s₀ ∧ t = t₀) (K.combH st nc f) (fun _ _ => True) := by
   have hL := hH.lay
-  have hspR : SpOk (K.roundH st nc f) 20 := ⟨NoSp.loop hsp.right.1, hsp.right.2⟩
+  have hspR : SpOk (K.roundH st nc f) (20 + Mont.mulDepth K.F) := ⟨NoSp.loop hsp.right.1, hsp.right.2⟩
   have hspR' := hspR
   rw [roundH_eq] at hspR'
-  have hspS : SpOk (K.stepH st nc f) 20 := ⟨NoSp.loop hspR'.left.1, hspR'.left.2⟩
-  have pre₀ : ∀ {s : State}, Scr s base sz → s.gpr .esi = 0 → HPre K base sz s 0 s := fun hs e =>
+  have hspS : SpOk (K.stepH st nc f) (20 + Mont.mulDepth K.F) := ⟨NoSp.loop hspR'.left.1, hspR'.left.2⟩
+  have pre₀ : ∀ {s : State}, Scr s base sz (Mont.mulDepth K.F) → s.gpr .esi = 0 → HPre K base sz s 0 s := fun hs e =>
     ⟨hs, e, Keeps.refl _ _, Unch.refl _ _ _⟩
   -- The combs of round `i`, from `HLoop` at `nc` to `HLoop` at `0`.
   have inner : ∀ {i : Nat}, i < st → ∀ z₁ z₂ : Int, RelCT isa
@@ -226,7 +226,7 @@ theorem combB_rel {K : TCombCfg} {C : Curve} {P : Point C} {base : Addr} {sz st 
     {T : Addr} {tbl : List (List (Nat × Nat))} {A : State → State → Prop}
     (hH : HLay K sz st nc) (hC : Law C) (hV : HVals K C P st nc tbl)
     (hpn : C.p < 2 ^ (64 * K.M.n)) (hS : HSafe C nc K.w st) (hnc2 : 2 ≤ nc) {s₀ t₀ : State}
-    (hs₁ : Scr s₀ base sz) (hs₂ : Scr t₀ base sz)
+    (hs₁ : Scr s₀ base sz (Mont.mulDepth K.F)) (hs₂ : Scr t₀ base sz (Mont.mulDepth K.F))
     (hM₁ : ModOkW K.M sz C.p s₀.mem base) (hM₂ : ModOkW K.M sz C.p t₀.mem base)
     (hF₁ : TCombFixed K C base sz s₀ B₁ T (VG.Impl.Weierstrass.tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl))
     (hF₂ : TCombFixed K C base sz t₀ B₂ T (VG.Impl.Weierstrass.tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl))
@@ -240,11 +240,11 @@ theorem combB_rel {K : TCombCfg} {C : Curve} {P : Point C} {base : Addr} {sz st 
     (step : RelCT isa A (K.stepB st nc) (fun _ _ => True))
     (tail : RelCT isa A (TCombCfg.tailB nc) (fun _ _ => True))
     (sum : RelCT isa A (K.sumB f) (fun _ _ => True))
-    (hsp : SpOk (K.combB st nc f) 20) :
+    (hsp : SpOk (K.combB st nc f) (20 + Mont.mulDepth K.F)) :
     RelCT isa (fun s t => s = s₀ ∧ t = t₀) (K.combB st nc f) (fun _ _ => True) := by
-  have hspR : SpOk (K.roundB st nc) 20 := TCombB.spOk_ofLoop hsp.right.left
-  have hspS : SpOk (K.stepB st nc) 20 := TCombB.spOk_ofLoop hspR.right.left
-  have pre₀ : ∀ {s : State}, Scr s base sz → s.gpr .esi = 0 → HPre K base sz s 0 s := fun hs e =>
+  have hspR : SpOk (K.roundB st nc) (20 + Mont.mulDepth K.F) := TCombB.spOk_ofLoop hsp.right.left
+  have hspS : SpOk (K.stepB st nc) (20 + Mont.mulDepth K.F) := TCombB.spOk_ofLoop hspR.right.left
+  have pre₀ : ∀ {s : State}, Scr s base sz (Mont.mulDepth K.F) → s.gpr .esi = 0 → HPre K base sz s 0 s := fun hs e =>
     ⟨hs, e, Keeps.refl _ _, Unch.refl _ _ _⟩
   -- The combs of round `i`.
   have inner : ∀ {i : Nat}, i < st → RelCT isa
@@ -289,7 +289,7 @@ theorem combC_rel {K : TCombCfg} {C : Curve} {P : Point C} {base : Addr} {sz st 
     (hH : HLay K sz st nc) (hC : Law C) (hV : HVals K C P st nc tbl)
     (hpn : C.p < 2 ^ (64 * K.M.n)) (hS : HSafe C nc K.w st) (hnc2 : 2 ≤ nc) (hS4 : HambS C P nc K.w st S)
     {s₀ t₀ : State}
-    (hs₁ : Scr s₀ base sz) (hs₂ : Scr t₀ base sz)
+    (hs₁ : Scr s₀ base sz (Mont.mulDepth K.F)) (hs₂ : Scr t₀ base sz (Mont.mulDepth K.F))
     (hM₁ : ModOkW K.M sz C.p s₀.mem base) (hM₂ : ModOkW K.M sz C.p t₀.mem base)
     (hF₁ : TCombFixed K C base sz s₀ B₁ T (VG.Impl.Weierstrass.tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p (tbl ++ S)))
     (hF₂ : TCombFixed K C base sz t₀ B₂ T (VG.Impl.Weierstrass.tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p (tbl ++ S)))
@@ -303,11 +303,11 @@ theorem combC_rel {K : TCombCfg} {C : Curve} {P : Point C} {base : Addr} {sz st 
     (step : RelCT isa A (K.stepC st nc) (fun _ _ => True))
     (tail : RelCT isa A (TCombCfg.tailB nc) (fun _ _ => True))
     (sum : RelCT isa A (K.sumB f) (fun _ _ => True))
-    (hsp : SpOk (K.combC st nc f) 20) :
+    (hsp : SpOk (K.combC st nc f) (20 + Mont.mulDepth K.F)) :
     RelCT isa (fun s t => s = s₀ ∧ t = t₀) (K.combC st nc f) (fun _ _ => True) := by
-  have hspR : SpOk (K.roundC st nc) 20 := TCombB.spOk_ofLoop hsp.right.left
-  have hspS : SpOk (K.stepC st nc) 20 := TCombB.spOk_ofLoop hspR.right.left
-  have pre₀ : ∀ {s : State}, Scr s base sz → s.gpr .esi = 0 → HPre K base sz s 0 s := fun hs e =>
+  have hspR : SpOk (K.roundC st nc) (20 + Mont.mulDepth K.F) := TCombB.spOk_ofLoop hsp.right.left
+  have hspS : SpOk (K.stepC st nc) (20 + Mont.mulDepth K.F) := TCombB.spOk_ofLoop hspR.right.left
+  have pre₀ : ∀ {s : State}, Scr s base sz (Mont.mulDepth K.F) → s.gpr .esi = 0 → HPre K base sz s 0 s := fun hs e =>
     ⟨hs, e, Keeps.refl _ _, Unch.refl _ _ _⟩
   -- The combs of round `i`.
   have inner : ∀ {i : Nat}, i < st → RelCT isa
@@ -436,7 +436,7 @@ theorem gMulHam_rel (hc : CfgOk c) (hC : Law c.C) (hT : CombTbls c) (hcd : c.com
   have hout₂ : ∀ i < (c.combWords d).length, ∀ b < 8,
       size ≤ ofs base ((g₂ .eax).setWidth 64 + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b) := by
     rw [← hg]; exact hout
-  have hedi : ∀ {x y : State}, Scr x base size → Scr y base size →
+  have hedi : ∀ {x y : State}, Scr x base size c.dep → Scr y base size c.dep →
       VG.X86.Taint.Agree (τr [.edi]) x y := fun hx hy =>
     agree_regs fun r hr => by
       rw [List.mem_singleton.mp hr]
@@ -474,11 +474,11 @@ theorem gMulHam_rel (hc : CfgOk c) (hC : Law c.C) (hT : CombTbls c) (hcd : c.com
   have X₂ := S₂.of_keeps L₂ (by decide)
   have hn₁ := S₁.nowrap
   have hn₂ := S₂.nowrap
-  have MM : ∀ {u v : State}, Scr u base size → ModOkW c.MP' size c.C.p u.mem base →
+  have MM : ∀ {u v : State}, Scr u base size c.dep → ModOkW c.MP' size c.C.p u.mem base →
       Unch base (hPrepW c) u.mem v.mem → ModOkW c.MP' size c.C.p v.mem base := fun hu M U =>
     M.unch U (apart_hPrepW hc (i := MP) (by decide))
       (by have := sl_le c h7 (i := MP) (by decide); have := hu.nowrap; omega_arith)
-  have BB : ∀ {u v : State}, Scr u base size → sv c base u EM = c.mont (c.combForm.b3 c.C.b) →
+  have BB : ∀ {u v : State}, Scr u base size c.dep → sv c base u EM = c.mont (c.combForm.b3 c.C.b) →
       Unch base (hPrepW c) u.mem v.mem →
       tmv c.C c.n base v ((c.hcombCfg d).S.b3) = Fin.ofNat c.C.p (c.combForm.b3 c.C.b) := fun {_ v} hu e U => by
     show toM c.C.p (2 ^ (64 * c.n)) (wordsVal v.mem base (c.sl EM) c.n) = _
@@ -498,7 +498,7 @@ theorem gMulHam_rel (hc : CfgOk c) (hC : Law c.C) (hT : CombTbls c) (hcd : c.com
   have Q₁ := BB S₁ b₁ U₁
   have Q₂ := BB S₂ b₂ U₂
   have ag : ∀ {j : Nat} {u v : State}, TCombH.HPre (c.hcombCfg d) base size x j u →
-      TCombH.HPre (c.hcombCfg d) base size y j v → VG.X86.Taint.Agree (combτAt scratchSecond) u v := by
+      TCombH.HPre (c.hcombCfg d) base size y j v → VG.X86.Taint.Agree (combτAt scratchSecond (20 + c.dep)) u v := by
     intro j u v I₁ I₂
     have p₁ := I₁.tsym hL G₁
     have p₂ := I₂.tsym hL G₂

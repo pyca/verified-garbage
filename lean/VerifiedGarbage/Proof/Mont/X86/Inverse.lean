@@ -129,7 +129,7 @@ theorem inverse_ok (s : State) (hodd : (s.gpr .ebx).toNat % 2 = 1) :
 /-- Setup reads the low modulus word, computes its inverse, and changes
 only the designated four-byte slot in memory. -/
 theorem setupInverse_ok {s : State} {base : Addr} {size mo inv : Nat}
-    (hs : Scr s base size) (hmo : mo + 4 ≤ size) (hi : inv + 4 ≤ size)
+    {dd : Nat} (hs : Scr s base size dd) (hmo : mo + 4 ≤ size) (hi : inv + 4 ≤ size)
     (hodd : w32 s.mem base mo % 2 = 1) :
     WP isa (.block (setupInverse mo inv)) s fun t =>
       (w32 s.mem base mo * w32 t.mem base inv + 1) % 2 ^ 32 = 0 ∧

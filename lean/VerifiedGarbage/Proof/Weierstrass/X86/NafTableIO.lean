@@ -15,7 +15,7 @@ open VG VG.X86 VG.Impl.Weierstrass.X86 VG.Impl.Weierstrass VG.Impl.Mont.X86
 open VG.Proof.Mont.X86 VG.Proof.Mont
 
 theorem nafTable_ea {s : State} {base : Addr} {size a d : Nat}
-    (hs : Scr s base size) (hx : (s.gpr .edx).setWidth 64=off base a)
+    {dd : Nat} (hs : Scr s base size dd) (hx : (s.gpr .edx).setWidth 64=off base a)
     (hd : a+d<size) : s.ea (TCombCfg.tblAt d)=off base (a+d) := by
   have hn := hs.nowrap
   have ht : (off base a).toNat=base.toNat+a := by
@@ -24,7 +24,7 @@ theorem nafTable_ea {s : State} {base : Addr} {size a d : Nat}
   rw [ea_tblAt hx (by rw [ht]; omega_using [hd, hn]),off,Offset.add_add]
 
 theorem nafPublicEntry_ok {K : WinCfg} {s : State} {base : Addr} {size a : Nat}
-    (hs : Scr s base size) (ha : 1≤a) (ha' : a≤15) (h8 : s.gpr .ebx=BitVec.ofNat 32 a)
+    {dd : Nat} (hs : Scr s base size dd) (ha : 1≤a) (ha' : a≤15) (h8 : s.gpr .ebx=BitVec.ofNat 32 a)
     (hT : K.tbl+768≤size) (hE : K.E.x+96≤size)
     (hSep : K.E.x+96≤K.tbl ∨ K.tbl+768≤K.E.x) :
     WP isa (.block (Naf.publicEntry K)) s fun t =>
@@ -50,7 +50,7 @@ theorem nafPublicEntry_ok {K : WinCfg} {s : State} {base : Addr} {size a : Nat}
     exact ot
 
 theorem nafTableStore_ok {K : WinCfg} {s : State} {base : Addr} {size j : Nat}
-    (hs : Scr s base size) (hj : j<8) (hc : s.gpr .esi=BitVec.ofNat 32 j)
+    {dd : Nat} (hs : Scr s base size dd) (hj : j<8) (hc : s.gpr .esi=BitVec.ofNat 32 j)
     (hT : K.tbl+768≤size) (hR : K.R.x+96≤size)
     (hSep : K.R.x+96≤K.tbl ∨ K.tbl+768≤K.R.x) :
     WP isa (.block (Naf.tableStore K)) s fun t =>

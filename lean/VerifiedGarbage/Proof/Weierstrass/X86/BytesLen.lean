@@ -49,7 +49,7 @@ def ldStepL (len o : Nat) (src : Reg) (j : Nat) : List Instr :=
 theorem loadBytes_eq (len n o : Nat) (src : Reg) :
     loadBytes len n o src = (List.range (2 * n)).flatMap (ldStepL len o src) := rfl
 
-theorem ldStepsL_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {len n o : Nat}
+theorem ldStepsL_ok {s : State} {base : Addr} {size : Nat} {dd : Nat} (hs : Scr s base size dd) {len n o : Nat}
     {src : Reg} (hsrc : src ≠ .eax) (ho : o + 8 * n ≤ size) (hp : (s.gpr src).toNat + len ≤ 2 ^ 32)
     (h4 : 4 ≤ len) (hlen : len ≤ 8 * n)
     (hr : ∀ d, d + 4 ≤ len → InRegions (s.rd ++ s.wr) ((s.gpr src).setWidth 64 + BitVec.ofNat 64 d) 4)
@@ -136,7 +136,7 @@ theorem ldStepsL_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size
           rfl
 
 /-- `[o] = ` the `len` bytes at `src`, big-endian (`4 ≤ len ≤ 8 n`). -/
-theorem loadBytes_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {len n o : Nat}
+theorem loadBytes_ok {s : State} {base : Addr} {size : Nat} {dd : Nat} (hs : Scr s base size dd) {len n o : Nat}
     {src : Reg} (hsrc : src ≠ .eax) (ho : o + 8 * n ≤ size) (hp : (s.gpr src).toNat + len ≤ 2 ^ 32)
     (h4 : 4 ≤ len) (hlen : len ≤ 8 * n)
     (hr : ∀ d, d + 4 ≤ len → InRegions (s.rd ++ s.wr) ((s.gpr src).setWidth 64 + BitVec.ofNat 64 d) 4)
@@ -170,7 +170,7 @@ def shrWord32 (m : Mem) (base : Addr) (N o sh j : Nat) : BitVec 32 :=
     (m.readW (off base (o + 4 * (j + 1))) 32 &&& BitVec.ofNat 32 (2 ^ sh - 1)).rotateRight sh
   else m.readW (off base (o + 4 * j)) 32 >>> sh
 
-theorem shrSteps_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {n o sh : Nat}
+theorem shrSteps_ok {s : State} {base : Addr} {size : Nat} {dd : Nat} (hs : Scr s base size dd) {n o sh : Nat}
     (ho : o + 8 * n ≤ size) (hsh : 1 ≤ sh) (hsh' : sh < 32) : ∀ k, k ≤ 2 * n →
     WP isa (.block ((List.range k).flatMap (shrStep n o sh))) s fun s' =>
       (∀ j < k, s'.mem.readW (off base (o + 4 * j)) 32 = shrWord32 s.mem base (2 * n) o sh j) ∧
@@ -226,7 +226,7 @@ theorem shrSteps_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size
       rw [v₃, hw, shrWord32, ite_eq_right_of_eq_false _ _ (eq_false hc)]
 
 /-- `[o] = [o] >> sh`, `n` words, for `0 < sh < 32`. -/
-theorem shrWords_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {n o sh : Nat}
+theorem shrWords_ok {s : State} {base : Addr} {size : Nat} {dd : Nat} (hs : Scr s base size dd) {n o sh : Nat}
     (ho : o + 8 * n ≤ size) (hsh : 1 ≤ sh) (hsh' : sh < 32) :
     WP isa (.block (shrWords n o sh)) s fun s' =>
       wordsVal s'.mem base o n = wordsVal s.mem base o n >>> sh ∧
@@ -258,7 +258,7 @@ theorem storeBytes_eq (len n : Nat) (dst : Reg) (d a : Nat) :
       if 4 * (j + 1) ≤ len then stStepW len dst d a j
       else if 4 * j < len then stTop (len - 4 * j) dst d a j else [] := rfl
 
-theorem stSteps_wordsL {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {len d a : Nat}
+theorem stSteps_wordsL {s : State} {base : Addr} {size : Nat} {dd : Nat} (hs : Scr s base size dd) {len d a : Nat}
     {dst : Reg} (hdst : dst ≠ .eax) {c : Bool} (hc : s.gpr .ecx = (if c then BitVec.allOnes 32 else 0))
     {k : Nat} (ha : a + 4 * k ≤ size) (hlen : 4 * k ≤ len) (hq : (s.gpr dst).toNat + d + len ≤ 2 ^ 32)
     (hw : ∀ e m, e + m ≤ len → InRegions s.wr ((s.gpr dst).setWidth 64 + BitVec.ofNat 64 d + BitVec.ofNat 64 e) m)
@@ -389,7 +389,7 @@ theorem stBytes_ok {s : State} {v : BitVec 32} (ha : s.gpr .eax = v) {dst : Reg}
     · obtain rfl : i = i' := by omega_arith
       rw [m₂, writeW8_self]
 
-theorem stTop_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {dst : Reg}
+theorem stTop_ok {s : State} {base : Addr} {size : Nat} {dd : Nat} (hs : Scr s base size dd) {dst : Reg}
     (hdst : dst ≠ .eax) (hdst' : dst ≠ .edx) {c : Bool} (hc : s.gpr .ecx = (if c then BitVec.allOnes 32 else 0))
     {t d a j : Nat} (ha : a + 4 * (j + 1) ≤ size) (ht : t ≤ 4) (hq : (s.gpr dst).toNat + d + t ≤ 2 ^ 32)
     (hw : ∀ i < t, InRegions s.wr ((s.gpr dst).setWidth 64 + BitVec.ofNat 64 d + BitVec.ofNat 64 i) 1) :
@@ -420,7 +420,7 @@ theorem flatMap_range_congr {α : Type} {f g : Nat → List α} : ∀ (k : Nat),
 
 /-- The `len` bytes at `dst + d` (`4 ≤ len ≤ 8 n`) are `[a]` big-endian if
 the mask `ecx` is all ones (`c`), zeros if it is zero. -/
-theorem storeBytes_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {len n d a : Nat}
+theorem storeBytes_ok {s : State} {base : Addr} {size : Nat} {dd : Nat} (hs : Scr s base size dd) {len n d a : Nat}
     {dst : Reg} (hdst : dst ≠ .eax) (hdst' : dst ≠ .edx) (c : Bool)
     (hc : s.gpr .ecx = (if c then BitVec.allOnes 32 else 0)) (ha : a + 8 * n ≤ size) (h4 : 4 ≤ len)
     (hlen : len ≤ 8 * n) (hq : (s.gpr dst).toNat + d + len ≤ 2 ^ 32)

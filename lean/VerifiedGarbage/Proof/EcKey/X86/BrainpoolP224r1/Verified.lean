@@ -55,7 +55,7 @@ theorem pkCT : PkStagesCT brainpoolp224r1Comb where
     change RelCT isa _ pkTailCode _
     exact RelCT.taint (A := taint) _ (fun _ _ h => h) (by native_taint_decide)
 
-/-- No instruction writes `esp`, and the calls use 24 bytes of stack. -/
+/-- No instruction writes `esp`, and the calls use 28 bytes of stack. -/
 theorem pk_sp : SpOk publicKeyBrainpoolP224r1 brainpoolp224r1Comb.stk := ⟨NoSp.of_all (by lit_decide), by lit_decide⟩
 
 theorem pk_ok (hC : Weierstrass.Law Spec.BrainpoolP224r1.curve) (hI : Weierstrass.X86.Inv.InvSounds) {s₀ : State}
@@ -70,7 +70,7 @@ theorem pk_ct (hC : Weierstrass.Law Spec.BrainpoolP224r1.curve) (hI : Weierstras
     (brainpoolp224r1Comb_gMul hC hI) pkCT (PkCombSp.of pk_sp).g
 
 abbrev pkSpec : Contract isa :=
-  Spec.EcKey.BrainpoolP224r1.inst.publicKeyContract (X86.abi.withConsts brainpoolp224r1Comb.combConsts) 24
+  Spec.EcKey.BrainpoolP224r1.inst.publicKeyContract (X86.abi.withConsts brainpoolp224r1Comb.combConsts) 28
 
 def pkLocal : Contract isa where
   pre := PkCombPre brainpoolp224r1Comb
@@ -90,21 +90,21 @@ theorem pk_pre {s : State} (h : pkSpec.pre s) :
     Abi.withConsts, Abi.constRegions, Abi.constsHeld, stackBelow] at h
   obtain ⟨lo, sp, _drop, held, fit, dw, _ret, st, -, _take, wr,
     od, os, oa, ds, _da, sa, ro, _rd, rs, _ra, _so, sd, _ss, _sa, fo, fd, fs⟩ := h
-  have hb : below (s.gpr .esp) 24 = ⟨(s.gpr .esp).setWidth 64 - 24#64, 24⟩ := by
+  have hb : below (s.gpr .esp) 28 = ⟨(s.gpr .esp).setWidth 64 - 28#64, 28⟩ := by
     unfold below
     rw [VG.X86.Taint.sub_setWidth lo]
   rw [← hb] at st sd
-  have h4 := VG.Proof.Weierstrass.X86.below_le_sub (sp := s.gpr .esp) (a := 4) (b := 24) (by decide) lo
+  have h4 := VG.Proof.Weierstrass.X86.below_le_sub (sp := s.gpr .esp) (a := 4) (b := 28) (by decide) lo
   refine ⟨⟨rfl, rfl, os, od, ds, oa.symm, sa.symm, ro, rs, fo, fd, fs, sp, lo, _so, _ss⟩, ?_, ?_⟩
   · change TblsHeld brainpoolp224r1Comb (s.withRegions (pkRd s) (pkWr s))
-      (below (s.gpr .esp) 24 :: pkWr s)
+      (below (s.gpr .esp) 28 :: pkWr s)
     simp only [TblsHeld, brainpoolp224r1Comb_consts, Abi.constRegions_cons, Abi.constRegions_nil,
       Sig.forall_mem_const_single]
     simp only [Abi.constsHeld, List.mem_singleton, forall_eq, State.withRegions_mem]
     change (∀ i < brainpoolp224r1W.length, s.mem.readW ((s.syms "VG_BRAINPOOLP224R1_COMB").setWidth 64 +
       BitVec.ofNat 64 (8 * i)) 64 = brainpoolp224r1W.getD i 0) ∧
       ((s.syms "VG_BRAINPOOLP224R1_COMB").setWidth 64).toNat + 8 * brainpoolp224r1W.length ≤ 2 ^ 32 ∧
-      ∀ r ∈ below (s.gpr .esp) 24 :: pkWr s,
+      ∀ r ∈ below (s.gpr .esp) 28 :: pkWr s,
         Region.Disjoint ⟨(s.syms "VG_BRAINPOOLP224R1_COMB").setWidth 64, 8 * brainpoolp224r1W.length⟩ r
     refine ⟨held, ?_, ?_⟩
     · simp only [BitVec.toNat_setWidth]; omega_using [fit]

@@ -46,7 +46,7 @@ theorem select_val (b d : BitVec 32) (k : Bool) :
     rw [BitVec.xor_comm d b, ← BitVec.xor_assoc, BitVec.xor_self, BitVec.zero_xor]
 
 /-- `[o] = [tmp]` if `k`, else `[src]`, under the mask `eax` (`k + 1` words). -/
-theorem selects_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {src o tmp : Nat} (k : Bool)
+theorem selects_ok {s : State} {base : Addr} {size : Nat} {dd : Nat} (hs : Scr s base size dd) {src o tmp : Nat} (k : Bool)
     (hm : s.gpr .eax = if k then BitVec.allOnes 32 else 0) :
     ∀ n, src + 4 * n ≤ size → tmp + 4 * n ≤ size → o + 4 * n ≤ size →
     (o + 4 * n ≤ src ∨ src + 4 * n ≤ o) → (o + 4 * n ≤ tmp ∨ tmp + 4 * n ≤ o) →
@@ -104,7 +104,7 @@ theorem mask_val (x : BitVec 32) (b : Bool) :
 
 /-- `[o] = T mod m` for the number `T < 2m` at `[src]` (`N` words and the
 top word), through `[tmp]`. -/
-theorem csub_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {M : Mod} {N src o m : Nat}
+theorem csub_ok {s : State} {base : Addr} {size : Nat} {dd : Nat} (hs : Scr s base size dd) {M : Mod} {N src o m : Nat}
     (hNw : words M = N) (hN : 0 < N) (hsrc : src + 4 * (N + 1) ≤ size) (ho : o + 4 * N ≤ size)
     (htmp : M.tmp + 4 * N ≤ size) (hmo : M.mo + 4 * N ≤ size)
     (hts : M.tmp + 4 * N ≤ src ∨ src + 4 * (N + 1) ≤ M.tmp) (htm : M.tmp + 4 * N ≤ M.mo ∨ M.mo + 4 * N ≤ M.tmp)

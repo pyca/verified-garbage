@@ -19,7 +19,7 @@ namespace VG.Proof.Weierstrass.X86.Inv
 open VG VG.X86 VG.X86.Wp VG.Impl.Mont.X86 VG.Impl.Weierstrass.X86.Inv
   VG.Proof.Mont.X86 VG.Proof.Mont
 
-theorem chainAddSelf_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size)
+theorem chainAddSelf_ok {s : State} {base : Addr} {size : Nat} {dd : Nat} (hs : Scr s base size dd)
     {acc b : Nat} :
     ∀ k, acc + 4 * (k + 1) ≤ size → b + 4 * (k + 1) ≤ size →
     (acc + 4 * (k + 1) ≤ b ∨ b + 4 * (k + 1) ≤ acc) →
@@ -64,7 +64,7 @@ open VG VG.X86 VG.X86.Wp VG.Impl.Mont.X86 VG.Impl.Weierstrass.X86.Inv
   VG.Proof.Mont.X86 VG.Proof.Mont
 
 theorem rowAdd_ok {s : State} {base : Addr} {size coefficient acc src n : Nat}
-    (hs : Scr s base size) (hc : coefficient + 4 ≤ size) (ha : acc + 4 * (n + 2) ≤ size)
+    {dd : Nat} (hs : Scr s base size dd) (hc : coefficient + 4 ≤ size) (ha : acc + 4 * (n + 2) ≤ size)
     (hb : src + 4 * n ≤ size) (sep : src + 4 * n ≤ acc ∨ acc + 4 * (n + 2) ≤ src)
     (hlt : val32 s.mem base acc (n + 2) + w32 s.mem base coefficient * val32 s.mem base src n <
       2 ^ (32 * (n + 2))) :
@@ -105,7 +105,7 @@ open VG VG.X86 VG.X86.Wp VG.Impl.Mont.X86 VG.Impl.Weierstrass.X86.Inv
 theorem subInPlace_eq (dst src n : Nat) :
     subInPlace dst src n = chainK .sub .sbb dst dst src n := rfl
 
-theorem chainSubSelf_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size)
+theorem chainSubSelf_ok {s : State} {base : Addr} {size : Nat} {dd : Nat} (hs : Scr s base size dd)
     {acc b : Nat} :
     ∀ k, acc + 4 * (k + 1) ≤ size → b + 4 * (k + 1) ≤ size →
     (acc + 4 * (k + 1) ≤ b ∨ b + 4 * (k + 1) ≤ acc) →
@@ -169,7 +169,7 @@ theorem products_bound (m : Mem) (base : Addr) (u v a b n : Nat) :
   omega_using [A, B]
 
 theorem linearUnsigned_ok {s : State} {base : Addr} {size u v acc a b n : Nat}
-    (hs : Scr s base size) (hu : u + 4 ≤ size) (hv : v + 4 ≤ size)
+    {dd : Nat} (hs : Scr s base size dd) (hu : u + 4 ≤ size) (hv : v + 4 ≤ size)
     (ha : a + 4 * n ≤ size) (hb : b + 4 * n ≤ size) (hc : acc + 4 * (n + 2) ≤ size)
     (su : u + 4 ≤ acc ∨ acc + 4 * (n + 2) ≤ u)
     (sv : v + 4 ≤ acc ∨ acc + 4 * (n + 2) ≤ v)

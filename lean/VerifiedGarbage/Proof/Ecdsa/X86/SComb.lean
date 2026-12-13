@@ -188,7 +188,7 @@ theorem stopELay {d : CombData} (hc : CfgOk c) (hw : 6 ≤ d.w ∧ d.w ≤ 8) {J
 the bits of `B` where its full combs read them (`TCombFixed` takes their
 `12 J`). -/
 theorem sFixed (hc : CfgOk c) {d : CombData} {J w' : Nat} {base : Addr}
-    {s₁ s₂ : State} {k B : Nat} {T : Addr} {ws : List (BitVec 64)} (hs : Scr s₁ base size)
+    {s₁ s₂ : State} {k B : Nat} {T : Addr} {ws : List (BitVec 64)} (hs : Scr s₁ base size c.dep)
     (hF : TCombFixed (c.combCfg d) c.C base size s₁ k T ws) (U : Unch base (hPrepW c) s₁.mem s₂.mem)
     (K : Keeps [.eax, .ebx, .ecx, .edx, .esi] s₁ s₂)
     (hB : ∀ t < Cfg.sN d.w J w' + 1, s₂.mem (off base (c.sBits (Cfg.sN d.w J w') + t)) = if B.testBit t then 1 else 0) :
@@ -404,11 +404,11 @@ theorem sWords {d : CombData} {J w' : Nat} {P : Point c.C} (hR : GRows c.C P (sS
 `Cfg.sPrep`: `R = [k]G` for any `k` congruent to a `k' < n` with
 `B = k' + c₀`, but the scalars of `Cfg.fix`. -/
 theorem scomb_ok (hc : CfgOk c) (hC : Law c.C) {d : CombData} {J w' : Nat} (hSF : SFacts c d J w')
-    (hN4 : Cfg.sN d.w J w' % 4 = 0) (hev : c.rowR = true ∨ c.n % 2 = 0) {base : Addr} {s : State} (hs : Scr s base size)
+    (hN4 : Cfg.sN d.w J w' % 4 = 0) (hev : c.rowR = true ∨ c.n % 2 = 0) {base : Addr} {s : State} (hs : Scr s base size c.dep)
     (hM : ModOkW c.MP' size c.C.p s.mem base) {B : Nat} {T : Addr}
     (hF : TCombFixed (c.scombCfg d J w') c.C base size s (B % 2 ^ (2 * d.w * J)) T (c.combWords d))
     (hB : ∀ t < Cfg.sN d.w J w' + 1, s.mem (off base (c.sBits (Cfg.sN d.w J w') + t)) = if B.testBit t then 1 else 0)
-    (hsp : SpOk (c.scomb d J w') 20) :
+    (hsp : SpOk (c.scomb d J w') (20 + c.dep)) :
     WP isa (c.scomb d J w') s fun s' => KeepRegs (powClob) s s' ∧
       Unch base (combWx (c.scombCfg d J w') ++ [(c.sPtr, 8)]) s.mem s'.mem ∧
       ModOkW c.MP' size c.C.p s'.mem base ∧
@@ -626,7 +626,7 @@ theorem w32_bits {m : Mem} {base : Addr} {d B i : Nat}
 
 
 /-- `eax |=` the `xor`s of the `k` words at `o` with `v`'s from word `i`. -/
-theorem eqSteps_ok (v : Nat) : ∀ (k o i : Nat) {s : State} {base : Addr}, Scr s base size → o + 4 * k ≤ size →
+theorem eqSteps_ok {dd : Nat} (v : Nat) : ∀ (k o i : Nat) {s : State} {base : Addr}, Scr s base size dd → o + 4 * k ≤ size →
     WP isa (.block (Cfg.eqSteps v k o i)) s fun t =>
       t.gpr .eax = s.gpr .eax ||| orFrom (fun j => s.mem.readW (off base (o + 4 * j)) 32 ^^^
         BitVec.ofNat 32 (Cfg.bitWord v (i + j))) k ∧ Keeps [.eax, .edx] s t ∧ t.mem = s.mem
@@ -649,7 +649,7 @@ theorem eqSteps_ok (v : Nat) : ∀ (k o i : Nat) {s : State} {base : Addr}, Scr 
       fun j => by omega_using [], show ∀ j, 4 + 4 * j = 4 * j + 4 from fun j => by omega_using []]
 
 /-- `ecx` all ones iff the `N` bytes at `sBits N` are the bits of `v`, else zero. -/
-theorem sEq_ok (c : Cfg) {s : State} {base : Addr} (hs : Scr s base size) {N v : Nat}
+theorem sEq_ok (c : Cfg) {s : State} {base : Addr} (hs : Scr s base size c.dep) {N v : Nat}
     (hN : c.sBits N + 4 * (N / 4) ≤ size) :
     WP isa (.block (c.sEq N v)) s fun t =>
       t.gpr .ecx = (if (∀ j < N / 4, s.mem.readW (off base (c.sBits N + 4 * j)) 32 =
@@ -712,7 +712,7 @@ theorem eqB_iff (c : Cfg) {m : Mem} {base : Addr} {N B v : Nat} (hN4 : N % 4 = 0
     rw [hw j hj, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (bitWord_lt _ _)]
 
 /-- `R = D` by the mask `ecx` (`b`), coordinate by coordinate. -/
-theorem selRD_ok (hc : CfgOk c) {s : State} {base : Addr} (hs : Scr s base size) (b : Bool)
+theorem selRD_ok (hc : CfgOk c) {s : State} {base : Addr} (hs : Scr s base size c.dep) (b : Bool)
     (hb : s.gpr .ecx = if b then BitVec.allOnes 32 else 0) :
     WP isa (.block (selPt c.n (c.pt RX RY RZ) (c.pt RX RY RZ) (c.pt DX DY DZ))) s fun t =>
       wordsVal t.mem base (c.sl RX) c.n = (if b then wordsVal s.mem base (c.sl DX) c.n else wordsVal s.mem base (c.sl RX) c.n) ∧
@@ -767,7 +767,7 @@ theorem eqMask_of (c : Cfg) {m : Mem} {base : Addr} {N B v : Nat} {r : BitVec 32
 
 /-- `Cfg.sFix`: `R` unchanged for `B` but `e + c₀` and `n - e + c₀`, `(x : y : 1)`
 for the first and `(x : -y : 1)` for the second, in Montgomery's form. -/
-theorem sFix_ok (hc : CfgOk c) {s : State} {base : Addr} (hs : Scr s base size) {N e x y B : Nat}
+theorem sFix_ok (hc : CfgOk c) {s : State} {base : Addr} (hs : Scr s base size c.dep) {N e x y B : Nat}
     (hN4 : N % 4 = 0) (hNn : N ≤ 64 * c.n)
     (hB : ∀ t < N, s.mem (off base (c.sBits N + t)) = if B.testBit t then 1 else 0) (hBN : B < 2 ^ N)
     (he : e + c.hC0 N < 2 ^ N) (hne : c.C.n - e + c.hC0 N < 2 ^ N) (hd : e ≠ c.C.n - e) :

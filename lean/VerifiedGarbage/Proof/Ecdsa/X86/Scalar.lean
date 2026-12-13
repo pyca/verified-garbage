@@ -31,7 +31,7 @@ theorem sv_flag {base : Addr} {m m' : Mem} (h : Outside base (c.sl FLAG) 4 m m')
   exact h.wordsVal (by omega_arith) (by omega_using [hn, this])
 
 /-- The checks of `d`, `k` and `r`. -/
-theorem checks_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base size)
+theorem checks_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base size c.dep)
     (hMN : sv c base s MN = c.C.n) :
     WP isa (.block (c.checkRange (c.sl D) ++ c.checkRange (c.sl K) ++ c.checkNonzero (c.sl RR))) s
       fun s' => flagW c base s' = flagW c base s &&&
@@ -59,11 +59,11 @@ theorem checks_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base size
     e₁ MN (by decide) (by decide), hMN', hMN]
 
 /-- The first three multiplications by `R² mod n`. -/
-theorem scalarIn_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base size)
+theorem scalarIn_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base size c.dep)
     (hMN : ModOkW c.MN' size c.C.n s.mem base)
     (hr2 : sv c base s R2N = 2 ^ (64 * c.n) * 2 ^ (64 * c.n) % c.C.n) {rest : Prog isa}
     {Q : State → Prop}
-    (h : ∀ s', Scr s' base size → ModOkW c.MN' size c.C.n s'.mem base →
+    (h : ∀ s', Scr s' base size c.dep → ModOkW c.MN' size c.C.n s'.mem base →
       (∀ r, r ∉ clob → s'.gpr r = s.gpr r) → s'.rd = s.rd → s'.wr = s.wr →
       Unch base (slW c [RM, DM, EM, TT, SM, SS, TMP] ++ wkW c) s.mem s'.mem →
       sv c base s' RM < c.C.n → sv c base s' DM < c.C.n → sv c base s' EM < c.C.n →
@@ -109,11 +109,11 @@ theorem scalarIn_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base si
       simpa only [List.mem_append, or_self] using hw
 
 /-- The rest of the field operations: `s`, left Montgomery's form. -/
-theorem scalarOut_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base size)
+theorem scalarOut_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base size c.dep)
     (hMN : ModOkW c.MN' size c.C.n s.mem base) (hone : sv c base s ONE = 1)
     (hdm : sv c base s DM < c.C.n) (hem : sv c base s EM < c.C.n)
     {rest : Prog isa} {Q : State → Prop}
-    (h : ∀ s', Scr s' base size → (∀ r, r ∉ clob → s'.gpr r = s.gpr r) → s'.rd = s.rd →
+    (h : ∀ s', Scr s' base size c.dep → (∀ r, r ∉ clob → s'.gpr r = s.gpr r) → s'.rd = s.rd →
       s'.wr = s.wr →
       Unch base (slW c [RM, DM, EM, TT, SM, SS, TMP] ++ wkW c) s.mem s'.mem →
       sv c base s' SS < c.C.n →

@@ -164,6 +164,9 @@ structure RfcCurve where
   /-- It never writes `esp`, and uses at most 20 stack bytes (its calls'). -/
   coreNs : NoSp coreC
   coreStack : stackUse coreC ≤ E.stk
+  /-- Its stack fits the 28 bytes the frame leaves it. -/
+  stk28 : E.stk ≤ 28 := by
+    decide
   /-- The taint checks and instruction facts of the curve's blocks. -/
   blk : RfcT (cfgC E big sh)
 

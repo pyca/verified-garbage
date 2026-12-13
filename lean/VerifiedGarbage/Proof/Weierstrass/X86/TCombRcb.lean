@@ -57,7 +57,7 @@ theorem topTest_ok (K : TCombCfg) (s : State) {j : Nat} (hj : j < K.J) (hJ : K.J
 
 /-- The magnitude of digit `j` into `eax` and `ebx`, from the `cnt` low bits
 of its window, which are all of its bits that may be set. -/
-theorem digitN_ok (K : TCombCfg) {s : State} {base : Addr} {size : Nat} (hs : Scr s base size)
+theorem digitN_ok (K : TCombCfg) {s : State} {dd : Nat} {base : Addr} {size : Nat} (hs : Scr s base size dd)
     {k j cnt N : Nat} (hw1 : 1 ≤ K.w) (hw : K.w < 9) (hc : cnt ≤ K.w) (hj : K.w * j + cnt ≤ N)
     (hj32 : j < 2 ^ 32) (hN : K.bits + N ≤ size)
     (hx : s.gpr .esi = BitVec.ofNat 32 j)
@@ -89,7 +89,7 @@ theorem digitN_ok (K : TCombCfg) {s : State} {base : Addr} {size : Nat} (hs : Sc
 
 /-- The magnitude of digit `esi = j` into `eax` and `ebx`: `|k_j - H|`, the
 top window from the scalar's bits only. -/
-theorem digitT_ok (K : TCombCfg) {s : State} {base : Addr} {size : Nat} (hs : Scr s base size)
+theorem digitT_ok (K : TCombCfg) {s : State} {dd : Nat} {base : Addr} {size : Nat} (hs : Scr s base size dd)
     {k j : Nat} (hw1 : 1 ≤ K.w) (hw : K.w < 9) (hj : j < K.J) (hJ : K.J < 2 ^ 31)
     (hT : TCombTop K) (hk : k < 2 ^ K.kbytes)
     (hN : K.bits + K.kbytes ≤ size) (hx : s.gpr .esi = BitVec.ofNat 32 j)
@@ -101,7 +101,7 @@ theorem digitT_ok (K : TCombCfg) {s : State} {base : Addr} {size : Nat} (hs : Sc
   have hhi := hT.hi
   unfold TCombCfg.digitT
   refine WP.seq (WP.mono (topTest_ok K s hj hJ hx) fun s₁ ⟨z₁, k₁⟩ => ?_)
-  have hs₁ : Scr s₁ base size := hs.of_keeps k₁.keeps (by decide)
+  have hs₁ : Scr s₁ base size _ := hs.of_keeps k₁.keeps (by decide)
   have hx₁ : s₁.gpr .esi = BitVec.ofNat 32 j := by rw [k₁.1 _ List.not_mem_nil, hx]
   have hb₁ : ∀ t < K.kbytes, s₁.mem (off base (K.bits + t)) = if k.testBit t then 1 else 0 :=
     fun t ht => by rw [k₁.2.1]; exact hbits t ht
@@ -123,7 +123,7 @@ theorem digitT_ok (K : TCombCfg) {s : State} {base : Addr} {size : Nat} (hs : Sc
       ⟨a, b, (k₁.mono hcl).trans kt⟩
 
 /-- `ecx` all ones if digit `esi = j` is negative: always for the top window. -/
-theorem signMaskT_ok (K : TCombCfg) {s : State} {base : Addr} {size : Nat} (hs : Scr s base size)
+theorem signMaskT_ok (K : TCombCfg) {s : State} {dd : Nat} {base : Addr} {size : Nat} (hs : Scr s base size dd)
     {k j : Nat} (hw1 : 1 ≤ K.w) (hw : K.w < 9) (hj : j < K.J) (hJ : K.J < 2 ^ 31)
     (hT : TCombTop K) (hk : k < 2 ^ K.kbytes)
     (hN : K.bits + K.kbytes ≤ size) (hx : s.gpr .esi = BitVec.ofNat 32 j)
@@ -134,7 +134,7 @@ theorem signMaskT_ok (K : TCombCfg) {s : State} {base : Addr} {size : Nat} (hs :
   have hhi := hT.hi
   unfold TCombCfg.signMaskT
   refine WP.seq (WP.mono (topTest_ok K s hj hJ hx) fun s₁ ⟨z₁, k₁⟩ => ?_)
-  have hs₁ : Scr s₁ base size := hs.of_keeps k₁.keeps (by decide)
+  have hs₁ : Scr s₁ base size _ := hs.of_keeps k₁.keeps (by decide)
   have hx₁ : s₁.gpr .esi = BitVec.ofNat 32 j := by rw [k₁.1 _ List.not_mem_nil, hx]
   have hb₁ : ∀ t < K.kbytes, s₁.mem (off base (K.bits + t)) = if k.testBit t then 1 else 0 :=
     fun t ht => by rw [k₁.2.1]; exact hbits t ht
@@ -171,7 +171,7 @@ theorem signMaskT_ok (K : TCombCfg) {s : State} {base : Addr} {size : Nat} (hs :
 /-- After the selection and negation: `E` represents the signed entry of
 digit `i`, and only `E`, `-y` and the temporary area changed. -/
 structure TEntryPost (K : TCombCfg) (C : Curve) (base : Addr) (size k i : Nat) (s s' : State) : Prop where
-  scr : Scr s' base size
+  scr : Scr s' base size (Mont.mulDepth K.F)
   keep : KeepRegs (clob) s s'
   unch : Unch base [(K.E.x, 8 * K.M.n), (K.E.y, 8 * K.M.n), (K.E.z, 8 * K.M.n),
     (K.neg, 8 * K.M.n), (K.M.tmp, 8 * K.M.n), (K.wk, 64 * K.M.n), Mont.outW] s.mem s'.mem
@@ -183,7 +183,7 @@ structure TEntryPost (K : TCombCfg) (C : Curve) (base : Addr) (size k i : Nat) (
 negative digit. -/
 theorem entry_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k i : Nat} {T : Addr}
     {tbl : List (List (Nat × Nat))} (hL : TCombLay K size) (hT : TCombTop K) (hC : Law C)
-    (hV : TCombVals K C tbl) (hpn : C.p < 2 ^ (64 * K.M.n)) {s : State} (hs : Scr s base size)
+    (hV : TCombVals K C tbl) (hpn : C.p < 2 ^ (64 * K.M.n)) {s : State} (hs : Scr s base size (Mont.mulDepth K.F))
     (hM : ModOkW K.M size C.p s.mem base) (hi : i < K.J) (hx : s.gpr .esi = BitVec.ofNat 32 i)
     (hk : k < 2 ^ K.kbytes)
     (hbits : ∀ t < K.kbytes, s.mem (off base (K.bits + t)) = if k.testBit t then 1 else 0)
@@ -316,7 +316,7 @@ theorem entry_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k i : Nat} {T : 
   refine WP.seq (WP.mono (subC_ok (hL.wkOk hV.fn).toCallCfg hs₂ (o := K.neg) (a := K.zero) (b := K.E.y)
     (hL.wsl _ (by tcomb_mem)) (hL.wsl _ (by tcomb_mem)) (hL.wsl _ (by tcomb_mem))
     (by rw [hz₂]; exact hp0) hEy₂) fun s₃ ⟨k₃, e₃⟩ => ?_)
-  have hs₃ : Scr s₃ base size := k₃.scr hs₂
+  have hs₃ : Scr s₃ base size _ := k₃.scr hs₂
   have U₃ := k₃.unch
   have hwkx := hL.wsl K.E.x (by tcomb_mem)
   have hwky := hL.wsl K.E.y (by tcomb_mem)
@@ -456,7 +456,7 @@ and the table of bits and the tables are where the digits and the selection
 read them. -/
 structure TCombInv (K : TCombCfg) (C : Curve) (base : Addr) (size k : Nat) (T : Addr)
     (ws : List (BitVec 64)) (s₀ s : State) (j : Nat) : Prop where
-  scr : Scr s base size
+  scr : Scr s base size (Mont.mulDepth K.F)
   esi : s.gpr .esi = BitVec.ofNat 32 j
   keep : KeepRegs (powClob) s₀ s
   unch : Unch base (combWx K) s₀.mem s.mem
@@ -490,7 +490,7 @@ theorem step_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {T : Add
     (hb3 : tmv C K.M.n base s₀ K.S.b3 = Fin.ofNat C.p (3 * C.b))
     {j : Nat} {s : State} (hj : 1 ≤ j) (hjn : j ≤ K.J)
     (hI : TCombInv K C base size k T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl) s₀ s j)
-    (hsp : SpOk K.step 20) :
+    (hsp : SpOk K.step (20 + Mont.mulDepth K.F)) :
     WP isa K.step s fun s' =>
       TCombInv K C base size k T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl) s₀ s' (j - 1) ∧
         s'.zf = some (decide (j - 1 = 0)) := by
@@ -519,7 +519,7 @@ theorem step_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {T : Add
   refine WP.withSp hsp (by rw [hsp₀]; exact hF.sp_lo) ?_
   unfold TCombCfg.step
   refine WP.seq (wp_decCounter hj hI.esi fun s₁ e₁ k₁ m₁ => WP.block_nil ?_)
-  have hs₁ : Scr s₁ base size := hI.scr.of_keeps k₁ (by decide)
+  have hs₁ : Scr s₁ base size _ := hI.scr.of_keeps k₁ (by decide)
   obtain hz : wordsVal s₁.mem base K.zero K.M.n = 0 := by
     rw [m₁, hI.unch.wordsVal (fun w hw => tcombW_ro hL (x := K.zero) (by simp [combRo, TCombCfg.toComb]) w
         (List.mem_append_left _ hw))
@@ -562,7 +562,7 @@ theorem step_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {T : Add
     · exact E₃.lt _ (by simp)
     · exact E₃.lt _ (by simp)
     · exact E₃.lt _ (by simp)
-  obtain I₃ : Inv K.M base size C.p (· ∈ combSlots K.toComb) (rcbR K.S K.A K.E) (tmv C K.M.n base s₃) s₃ :=
+  obtain I₃ : Inv K.M base size C.p (· ∈ combSlots K.toComb) (rcbR K.S K.A K.E) (tmv C K.M.n base s₃) s₃ (Mont.mulDepth K.F) :=
     ⟨E₃.scr, hM₃, hSl, hlt₃, fun _ _ => rfl⟩
   obtain hSl' : ∀ x ∈ rcbW K.S K.D ++ rcbR K.S K.A K.E, x ∈ combSlots K.toComb := by
     intro x hx
@@ -670,7 +670,7 @@ theorem step_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {T : Add
 theorem init_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {T : Addr}
     {tbl : List (List (Nat × Nat))} (hL : TCombLay K size)
     (hV : TCombVals K C tbl) (hpn : C.p < 2 ^ (64 * K.M.n)) {s : State}
-    (hs : Scr s base size) (hM : ModOkW K.M size C.p s.mem base)
+    (hs : Scr s base size (Mont.mulDepth K.F)) (hM : ModOkW K.M size C.p s.mem base)
     (hF : TCombFixed K C base size s k T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl)) :
     WP isa (.block K.init) s
       (TCombInv K C base size k T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl) s · K.J) := by
@@ -749,10 +749,10 @@ whose bits are the table at `K.bits`; only `powClob` and `combWx` change. -/
 theorem comb_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {T : Addr}
     {tbl : List (List (Nat × Nat))} (hL : TCombLay K size) (hT : TCombTop K) (hC : Law C)
     (hG : onCurve C (G C) = true) (hV : TCombVals K C tbl) (hpn : C.p < 2 ^ (64 * K.M.n)) {s : State}
-    (hs : Scr s base size) (hM : ModOkW K.M size C.p s.mem base)
+    (hs : Scr s base size (Mont.mulDepth K.F)) (hM : ModOkW K.M size C.p s.mem base)
     (hF : TCombFixed K C base size s k T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl))
     (hb3 : tmv C K.M.n base s K.S.b3 = Fin.ofNat C.p (3 * C.b))
-    (hsp : SpOk K.comb 20) :
+    (hsp : SpOk K.comb (20 + Mont.mulDepth K.F)) :
     WP isa K.comb s fun s' => KeepRegs (powClob) s s' ∧ Unch base (combWx K) s.mem s'.mem ∧
       ModOkW K.M size C.p s'.mem base ∧
       (∀ x ∈ [K.A.x, K.A.y, K.A.z], wordsVal s'.mem base x K.M.n < C.p) ∧
@@ -760,7 +760,7 @@ theorem comb_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {T : Add
         (mul k (G C)) := by
   have hJ := hL.comb.J
   rw [TCombCfg.toComb_J] at hJ
-  obtain hspS : SpOk K.step 20 := ⟨NoSp.loop hsp.right.1, hsp.right.2⟩
+  obtain hspS : SpOk K.step (20 + Mont.mulDepth K.F) := ⟨NoSp.loop hsp.right.1, hsp.right.2⟩
   unfold TCombCfg.comb
   refine WP.seq (WP.mono (init_ok hL hV hpn hs hM hF) fun s₄ I₄ => ?_)
   refine WP.mono (countLoop_ok (Q := fun s' =>

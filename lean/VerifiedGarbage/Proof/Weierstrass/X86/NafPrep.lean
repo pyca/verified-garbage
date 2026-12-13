@@ -31,7 +31,7 @@ theorem nafByte_word (k j : Nat) :
     simp only [ite_true]; omega_using [hb, hp]
 
 theorem nafStore_ok {s : State} {base : Addr} {size bits k j : Nat}
-    (hs : Scr s base size) (hb : bits+257≤size) (hj : j<257)
+    {dd : Nat} (hs : Scr s base size dd) (hb : bits+257≤size) (hj : j<257)
     (hc : s.gpr .esi=BitVec.ofNat 32 j)
     (hd : s.gpr .ecx=BitVec.ofInt 32 (Naf5.digit k j)) :
     WP isa (.block (Naf.storeDigit bits)) s fun t =>
@@ -69,7 +69,7 @@ theorem nafInc_ok (s : State) {j : Nat} (hj : j<257) (hc : s.gpr .esi=BitVec.ofN
     simp only [RegUpd.gpr_arithFlags,RegUpd.gpr_setReg,hr,ite_false]
 
 theorem nafInit_ok {s : State} {base : Addr} {size src work : Nat}
-    (hs : Scr s base size) (ha : src+32≤size) (hw : work+36≤size)
+    {dd : Nat} (hs : Scr s base size dd) (ha : src+32≤size) (hw : work+36≤size)
     (hsep : work≤src ∨ src+32≤work) :
     WP isa (.block (Naf.init src work)) s fun t =>
       val32 t.mem base work 9=val32 s.mem base src 8 ∧ t.gpr .esi=0 ∧
@@ -174,7 +174,7 @@ namespace VG.Proof.Weierstrass.X86
 open VG VG.X86 VG.Impl.Weierstrass.X86 VG.Proof.Mont.X86 VG.Proof.Mont
 
 theorem nafPrep_ok {s : State} {base : Addr} {size src bits work : Nat}
-    (hs : Scr s base size) (hsrc : src+32≤size) (hb : bits+257≤size)
+    {dd : Nat} (hs : Scr s base size dd) (hsrc : src+32≤size) (hb : bits+257≤size)
     (hw : work+36≤size) (hsrcWork : work≤src ∨ src+32≤work)
     (hsep : bits+257≤work ∨ work+36≤bits) :
     WP isa (Naf.prep bits src work) s fun t =>
@@ -187,7 +187,7 @@ theorem nafPrep_ok {s : State} {base : Addr} {size src bits work : Nat}
   rw [Naf.prep]
   refine WP.seq (WP.mono (nafInit_ok hs hsrc hw hsrcWork) fun a ⟨va,ca,ka,oa⟩ => ?_)
   have ha : NafPrepState base size bits work k 0 a :=
-    ⟨hs.of_keeps ka (by decide),va,ca,fun i hi => by omega⟩
+    ⟨(hs.of_keeps ka (by decide)).mono (Nat.zero_le _),va,ca,fun i hi => by omega⟩
   refine WP.loop (M:=isa) (fun m t => 1≤m ∧ m≤257 ∧ I m t) (fun m t ⟨hm,hm',hi⟩ => ?_)
     257 a ⟨by decide,by decide,ha,ka.mono (by decide),?_⟩
   · have hj : 257-m<257 := by omega_using [hm]

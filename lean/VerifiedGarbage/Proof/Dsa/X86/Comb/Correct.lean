@@ -716,7 +716,7 @@ theorem narrowResources {n e size : Nat} {base : Addr} {s : State}
     · have := E.nowrap; omega_using [hz, this]
     · have := E.stk
       change StkOk (s.gpr .esp) base (layout n e).size
-      unfold StkOk at *; omega_using [hz, this]
+      simp only [StkOk, StkOkD] at *; omega_using [hz, this]
   have writable : Covers wr s.wr := Covers.one ⟨⟨base,size⟩,E.wr,by
     change (base-base).toNat+(layout n e).size≤size
     simpa only [BitVec.sub_self,BitVec.toNat_zero,Nat.zero_add] using hz⟩

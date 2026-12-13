@@ -28,8 +28,8 @@ open VG VG.X86 VG.X86.Wp VG.Impl.Mont.X86 VG.Impl.Mont VG.Impl.Weierstrass.X86 V
   VG.Proof.Mont.X86 VG.Proof.Mont
 
 /-- `[o] = [a]`, for `o` at or below `a` or apart from it. -/
-theorem copy_ok {size : Nat} : ∀ (k : Nat) {s : State} {base : Addr} {o a : Nat},
-    Scr s base size → o + 4 * k ≤ size → a + 4 * k ≤ size → (o ≤ a ∨ a + 4 * k ≤ o) →
+theorem copy_ok {size dd : Nat} : ∀ (k : Nat) {s : State} {base : Addr} {o a : Nat},
+    Scr s base size dd → o + 4 * k ≤ size → a + 4 * k ≤ size → (o ≤ a ∨ a + 4 * k ≤ o) →
     WP isa (.block (copy k o a)) s fun s' =>
       val32 s'.mem base o k = val32 s.mem base a k ∧ Keeps [.eax] s s' ∧
       Outside base o (4 * k) s.mem s'.mem
@@ -52,8 +52,8 @@ theorem copy_ok {size : Nat} : ∀ (k : Nat) {s : State} {base : Addr} {o a : Na
 
 /-- `[o] = [b]` if the mask `ecx` is all ones (`c`), `[a]` if it is zero; `o`
 at or below `a` and `b`, or apart from them. -/
-theorem sel_ok {size : Nat} (c : Bool) : ∀ (k : Nat) {s : State} {base : Addr} {o a b : Nat},
-    Scr s base size → s.gpr .ecx = (if c then BitVec.allOnes 32 else 0) →
+theorem sel_ok {size dd : Nat} (c : Bool) : ∀ (k : Nat) {s : State} {base : Addr} {o a b : Nat},
+    Scr s base size dd → s.gpr .ecx = (if c then BitVec.allOnes 32 else 0) →
     o + 4 * k ≤ size → a + 4 * k ≤ size → b + 4 * k ≤ size →
     (o ≤ a ∨ a + 4 * k ≤ o) → (o ≤ b ∨ b + 4 * k ≤ o) →
     WP isa (.block (sel k o a b)) s fun s' =>
@@ -107,7 +107,7 @@ theorem sel_ok {size : Nat} (c : Bool) : ∀ (k : Nat) {s : State} {base : Addr}
 /-- `o = b` if the mask `ecx` is all ones (`c`), `a` if it is zero, for points
 whose slots (`n` 64-bit words) are in the working space, with `o`'s apart
 from each other and from `a`'s and `b`'s. -/
-theorem selPt_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) (c : Bool)
+theorem selPt_ok {s : State} {base : Addr} {size dd : Nat} (hs : Scr s base size dd) (c : Bool)
     (hc : s.gpr .ecx = (if c then BitVec.allOnes 32 else 0)) {n : Nat} {o a b : Pt}
     (hin : ∀ d ∈ [o.x, o.y, o.z, a.x, a.y, a.z, b.x, b.y, b.z], d + 8 * n ≤ size)
     (hoo : (o.x + 8 * n ≤ o.y ∨ o.y + 8 * n ≤ o.x) ∧ (o.x + 8 * n ≤ o.z ∨ o.z + 8 * n ≤ o.x) ∧
@@ -176,7 +176,7 @@ def constStep (o x j : Nat) : List Instr :=
 
 theorem setConst_eq (n o x : Nat) : setConst n o x = (List.range (2 * n)).flatMap (constStep o x) := rfl
 
-theorem constSteps_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {o x : Nat} :
+theorem constSteps_ok {s : State} {base : Addr} {size dd : Nat} (hs : Scr s base size dd) {o x : Nat} :
     ∀ k, o + 4 * k ≤ size →
     WP isa (.block ((List.range k).flatMap (constStep o x))) s fun s' =>
       (∀ j < k, w32 s'.mem base (o + 4 * j) = (x >>> (32 * j)) % 2 ^ 32) ∧
@@ -203,7 +203,7 @@ theorem constSteps_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base si
       rw [m₃.mem, u₂.mem, w32_write_self, u₂.gpr, BitVec.toNat_ofNat]
 
 /-- `[o] = x`. -/
-theorem setConst_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {n o x : Nat}
+theorem setConst_ok {s : State} {base : Addr} {size dd : Nat} (hs : Scr s base size dd) {n o x : Nat}
     (ho : o + 8 * n ≤ size) (hx : x < 2 ^ (64 * n)) :
     WP isa (.block (setConst n o x)) s fun s' =>
       wordsVal s'.mem base o n = x ∧ Keeps [.eax] s s' ∧ Outside base o (8 * n) s.mem s'.mem := by

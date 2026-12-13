@@ -54,7 +54,7 @@ theorem OpKeep.of {M : Mod} {base : Addr} {acc o : Nat} {s s' : State} {rs : Lis
   ⟨fun r h' => h.1 r fun h'' => h' (hr r h''), h.2.1, h.2.2, hm⟩
 
 /-- `k` stores of `eax = 0` from `[acc]`. -/
-theorem stores0_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) (heax : s.gpr .eax = 0)
+theorem stores0_ok {s : State} {base : Addr} {size : Nat} {dd : Nat} (hs : Scr s base size dd) (heax : s.gpr .eax = 0)
     {acc : Nat} : ∀ k, acc + 4 * k ≤ size →
     WP isa (.block ((List.range k).map fun j => .store (sc (acc + 4 * j)) .eax)) s fun u =>
       Outside base acc (4 * k) s.mem u.mem ∧ val32 u.mem base acc k = 0 ∧ Keeps [] s u
@@ -73,7 +73,7 @@ theorem stores0_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size)
         w32_write_self, K₁.1 _ (by decide), heax]
       rfl
 
-theorem zeros_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {acc k : Nat}
+theorem zeros_ok {s : State} {base : Addr} {size : Nat} {dd : Nat} (hs : Scr s base size dd) {acc k : Nat}
     (hk : acc + 4 * k ≤ size) :
     WP isa (.block (zeros acc k)) s fun u =>
       Outside base acc (4 * k) s.mem u.mem ∧ val32 u.mem base acc k = 0 ∧ Keeps [.eax] s u := by

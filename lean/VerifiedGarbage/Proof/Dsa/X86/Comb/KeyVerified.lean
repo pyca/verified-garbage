@@ -1130,7 +1130,7 @@ theorem workspaceCall_entry {s : State} {base : Addr} {size : Nat}
   · rw [callEntry_arg fit (by decide) (by decide)]
     exact S.edi
   · exact List.mem_cons_of_mem _ S.wr
-  · unfold StkOk
+  · simp only [StkOk, StkOkD]
     rw [sp]
     have sep := room.2
     constructor <;> omega_arith

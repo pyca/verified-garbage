@@ -40,19 +40,19 @@ abbrev code : Prog isa := Impl.EcKey.Compressed.X86.decompress brainpoolp224r1
 materialize_aliases fns := code
 materialize_shared baseline := code
 
-theorem sp : SpOk code 28 := ⟨NoSp.of_all (by lit_decide), by lit_decide⟩
+theorem sp : SpOk code 32 := ⟨NoSp.of_all (by lit_decide), by lit_decide⟩
 
-taint_summary mulCodecSum : taint (codecMulT (2 * Spec.BrainpoolP224r1.curve.len + 1))
+taint_summary mulCodecSum : taint (codecMulT (2 * Spec.BrainpoolP224r1.curve.len + 1) 32)
   (Impl.Weierstrass.X86.Mont.mulFn Impl.Weierstrass.Mont.brainpoolp224r1p.k Impl.Weierstrass.Mont.brainpoolp224r1p.m)
 
-theorem ct : ConstantTime isa (decompressContract Spec.BrainpoolP224r1.curve Impl.EcKey.Compressed.rootThreeModFour).pre
-    (decompressContract Spec.BrainpoolP224r1.curve Impl.EcKey.Compressed.rootThreeModFour).pub code := by
-  obtain ⟨_, hc⟩ : ∃ h, (taint.check (codecT (2 * Spec.BrainpoolP224r1.curve.len + 1)) code h).isSome = true := by
+theorem ct : ConstantTime isa (decompressContract Spec.BrainpoolP224r1.curve Impl.EcKey.Compressed.rootThreeModFour false 32).pre
+    (decompressContract Spec.BrainpoolP224r1.curve Impl.EcKey.Compressed.rootThreeModFour false 32).pub code := by
+  obtain ⟨_, hc⟩ : ∃ h, (taint.check (codecT (2 * Spec.BrainpoolP224r1.curve.len + 1) 32) code h).isSome = true := by
     native_taint_decide_sum [mulCodecSum]
-  exact VG.Taint.constantTime (A := taint) (codecT (2 * Spec.BrainpoolP224r1.curve.len + 1))
+  exact VG.Taint.constantTime (A := taint) (codecT (2 * Spec.BrainpoolP224r1.curve.len + 1) 32)
     (fun _ _ hs ht hp => codec_agree hs ht hp) hc
 
-theorem sat : ∃ s, (Spec.EcKey.BrainpoolP224r1.inst.decompressPublicKeyContract abi 28).pre s := by
+theorem sat : ∃ s, (Spec.EcKey.BrainpoolP224r1.inst.decompressPublicKeyContract abi 32).pre s := by
   have a0 : arg (satState 29 57) 0 = 0x1000 := by decide
   have a1 : arg (satState 29 57) 1 = 0x2000 := by decide
   have a2 : arg (satState 29 57) 2 = 0x8000 := by decide
@@ -64,7 +64,7 @@ theorem sat : ∃ s, (Spec.EcKey.BrainpoolP224r1.inst.decompressPublicKeyContrac
     abi, argSlots, argVal, argBytes, stackBelow, satState] [a0, a1, a2, ea, esp] using (satState 29 57)
 
 theorem verified (hL : Proof.Weierstrass.Law Spec.BrainpoolP224r1.curve) (hI : VG.Proof.Weierstrass.X86.Inv.InvSounds) :
-    Verified target code (Spec.EcKey.BrainpoolP224r1.inst.decompressPublicKeyContract abi 28) :=
+    Verified target code (Spec.EcKey.BrainpoolP224r1.inst.decompressPublicKeyContract abi 32) :=
   decompress_verified (brainpoolp224r1_ok hI) Spec.EcKey.BrainpoolP224r1.inst rfl Impl.EcKey.Compressed.rootThreeModFour (candidateThree_correct (brainpoolp224r1_ok hI) (by decide +kernel)) (Proof.Weierstrass.rootFacts_three_mod_four hL (by decide +kernel)) sp ct sat
 
 end VG.Proof.EcKey.Compressed.X86.BrainpoolP224r1Decompress

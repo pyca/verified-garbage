@@ -149,9 +149,9 @@ theorem tabOp_ok {P : PowCfg} {F : Impl.Weierstrass.Mont.Modulus} {base : Addr} 
     [NeZero m] {B : Fin m} {tab : List Nat} {s : State} {v v' : Nat × List Nat}
     (hL : PowLay P size) (hW : PowWk P F m size wk) (hm : UnitMod m (2 ^ (64 * P.M.n)))
     (hT : TabLay P wk tab) (op : TabOp) (hr : tabStep op v = some v')
-    (I : PowerState P base size m B v.1 t s) (TO : TabOk P base m B tab v.2 s.mem) :
+    (I : PowerState P base size m B v.1 t s (Mont.mulDepth F)) (TO : TabOk P base m B tab v.2 s.mem) :
     WP isa (tabOp P F tab op) s fun u =>
-      PowerState P base size m B v'.1 t u ∧ TabOk P base m B tab v'.2 u.mem ∧
+      PowerState P base size m B v'.1 t u (Mont.mulDepth F) ∧ TabOk P base m B tab v'.2 u.mem ∧
       Keeps powClob s u ∧ Unch base (powWx P wk ++ tabW P tab) s.mem u.mem := by
   obtain ⟨a, T⟩ := v
   have hn := I.scr.nowrap
@@ -255,9 +255,9 @@ theorem tabChain_ok {P : PowCfg} {F : Impl.Weierstrass.Mont.Modulus} {base : Add
     (hL : PowLay P size) (hW : PowWk P F m size wk) (hm : UnitMod m (2 ^ (64 * P.M.n)))
     (hT : TabLay P wk tab) (ops : List TabOp) {s : State} {v v' : Nat × List Nat}
     (hr : tabRun ops v = some v')
-    (I : PowerState P base size m B v.1 t s) (TO : TabOk P base m B tab v.2 s.mem) :
+    (I : PowerState P base size m B v.1 t s (Mont.mulDepth F)) (TO : TabOk P base m B tab v.2 s.mem) :
     WP isa (tabChain P F tab ops) s fun u =>
-      PowerState P base size m B v'.1 t u ∧ TabOk P base m B tab v'.2 u.mem ∧
+      PowerState P base size m B v'.1 t u (Mont.mulDepth F) ∧ TabOk P base m B tab v'.2 u.mem ∧
       Keeps powClob s u ∧ Unch base (powWx P wk ++ tabW P tab) s.mem u.mem := by
   induction ops generalizing s v with
   | nil =>
@@ -280,7 +280,7 @@ theorem tabPower_ok {P : PowCfg} {F : Impl.Weierstrass.Mont.Modulus} {base : Add
     (hL : PowLay P size) (hW : PowWk P F m size wk) (hm : UnitMod m (2 ^ (64 * P.M.n)))
     (hT : TabLay P wk tab) (ops : List TabOp) {e : Nat} {T : List Nat}
     (he : tabRun ops (1, List.replicate tab.length 0) = some (e, T))
-    {s : State} (hs : Scr s base size) (hM : ModOkW P.M size m s.mem base)
+    {s : State} (hs : Scr s base size (Mont.mulDepth F)) (hM : ModOkW P.M size m s.mem base)
     (hB : wordsVal s.mem base P.base P.M.n < m) :
     WP isa (tabPower P F tab ops) s fun u => Keeps powClob s u ∧
       Unch base (powWx P wk ++ tabW P tab) s.mem u.mem ∧
@@ -303,7 +303,7 @@ theorem windowPower_ok {P : PowCfg} {F : Impl.Weierstrass.Mont.Modulus} {base : 
     (hL : PowLay P size) (hW : PowWk P F m size wk) (hm : UnitMod m (2 ^ (64 * P.M.n)))
     (hT : TabLay P wk tab) (hlen : tab.length = 9) {e bits : Nat} (h0 : 0 < e) (he : e < 2 ^ bits)
     (hb : bits + 4 < 2 ^ 32)
-    {s : State} (hs : Scr s base size) (hM : ModOkW P.M size m s.mem base)
+    {s : State} (hs : Scr s base size (Mont.mulDepth F)) (hM : ModOkW P.M size m s.mem base)
     (hB : wordsVal s.mem base P.base P.M.n < m) :
     WP isa (tabPower P F tab (windowOps e bits)) s fun u => Keeps powClob s u ∧
       Unch base (powWx P wk ++ tabW P tab) s.mem u.mem ∧

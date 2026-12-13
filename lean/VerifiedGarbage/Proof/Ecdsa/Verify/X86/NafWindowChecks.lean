@@ -161,7 +161,7 @@ theorem nafSigned_relCT {counter : BitVec 32} {F : Impl.Weierstrass.Mont.Modulus
         (opCode F (.sub K.E.y K.zero K.E.y))
         (fun s t => ∃ E'',FieldPair K.M base size m Sl (jacCoords K.E++V) E'' counter s t) := by
       have op := fieldProgram_relCT (counter:=counter) (base:=base) hc.neg
-        (fun s (hi : Inv K.M base size m Sl (jacCoords K.E++V) E' s) =>
+        (fun s (hi : Inv K.M base size m Sl (jacCoords K.E++V) E' s (Mont.mulDepth F)) =>
           WP.mono (fop_ok hL hW hm hi (op:=.sub K.E.y K.zero K.E.y) (by
             intro x hx
             simp only [FOp.out,FOp.ins,List.mem_cons,List.not_mem_nil,or_false] at hx

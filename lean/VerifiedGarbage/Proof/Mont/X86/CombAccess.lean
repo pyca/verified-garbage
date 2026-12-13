@@ -137,7 +137,7 @@ theorem outside_high_context {n context size m d len : Nat} {base : Addr} {s t :
 
 /-- A retained-context write preserves every arithmetic slot. -/
 theorem high_write_low {n context size i d len : Nat} {base : Addr} {s t : State}
-    (L : Layout n context size) (hs : Scr s base size) (hi : i < 9)
+    (L : Layout n context size) {dd : Nat} (hs : Scr s base size dd) (hi : i < 9)
     (O : Outside base d len s.mem t.mem) (hd : context ≤ d) :
     wordsVal t.mem base (slot n i) n = wordsVal s.mem base (slot n i) n := by
   have bound := L.slot hi
@@ -146,7 +146,7 @@ theorem high_write_low {n context size i d len : Nat} {base : Addr} {s t : State
   exact O.wordsVal (.inl (by omega_using [hd, bound])) (by omega_using [bound, size, nw])
 
 theorem encode_high {n context size d : Nat} {base : Addr} {s t : State}
-    (L : Layout n context size) (hs : Scr s base size)
+    (L : Layout n context size) {dd : Nat} (hs : Scr s base size dd)
     (O : Outs base (encodeRanges n) s.mem t.mem) (hd : context ≤ d) (hz : d+8*n ≤ size) :
     wordsVal t.mem base d n = wordsVal s.mem base d n := by
   have a := L.slot (i := 5) (by decide)
@@ -277,7 +277,7 @@ theorem copyLoop_ok {s : State} {W : Addr} {size x y sd dd N : Nat} {src dst : R
 
 /-- The same public pointer setup serves both table reads and table writes. -/
 theorem copySetup_ok {s : State} {W : Addr} {size n tab : Nat} {index : Src} {v : BitVec 32}
-    (hs : Scr s W size) (hn : 8*n < 2^32) (hv : readSrc s index = some v) :
+    {dd : Nat} (hs : Scr s W size dd) (hn : 8*n < 2^32) (hv : readSrc s index = some v) :
     WP isa (VG.Impl.Mont.X86.Comb.copySetup n tab index) s fun t =>
       t.mem = s.mem ∧ PtrAt t W .ecx (tab+8*n*v.toNat) ∧ PtrAt t W .ebp 0 ∧
       (t.gpr .ebx).toNat = 2*n ∧ Keeps [.eax, .ebx, .ecx, .edx, .ebp] s t := by
@@ -323,7 +323,7 @@ open VG VG.X86 VG.Impl.Mont.X86 VG.Impl.Mont.X86.Dynamic
 open VG.Proof.Mont VG.Proof.Mont.X86 VG.Proof.Mont.X86.Rt
 
 theorem publicSelect_ok {s : State} {base : Addr} {size n tab dst : Nat}
-    (hs : Scr s base size) (hn : 0 < n) (header : 8 ≤ size)
+    {dd : Nat} (hs : Scr s base size dd) (hn : 0 < n) (header : 8 ≤ size)
     (src : entry n tab (w32 s.mem base 4)+8*n ≤ size) (out : dst+8*n ≤ size)
     (sep : dst+8*n ≤ entry n tab (w32 s.mem base 4) ∨
       entry n tab (w32 s.mem base 4)+8*n ≤ dst) :
@@ -343,7 +343,7 @@ theorem publicSelect_ok {s : State} {base : Addr} {size n tab dst : Nat}
   · simpa only [wordsVal_eq_val32, Nat.zero_add, Nat.add_zero, M] using V
 
 theorem copyToComb_ok {s : State} {base : Addr} {size n tab src : Nat}
-    (hs : Scr s base size) (hn : 0 < n)
+    {dd : Nat} (hs : Scr s base size dd) (hn : 0 < n)
     (input : src+8*n ≤ size) (out : entry n tab (s.gpr .esi).toNat+8*n ≤ size)
     (sep : src+8*n ≤ entry n tab (s.gpr .esi).toNat ∨
       entry n tab (s.gpr .esi).toNat+8*n ≤ src) :

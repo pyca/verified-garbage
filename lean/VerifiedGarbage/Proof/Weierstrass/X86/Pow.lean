@@ -54,8 +54,8 @@ structure PowWk (P : PowCfg) (F : Impl.Weierstrass.Mont.Modulus) (m size wk : Na
 /-- The loop's invariant at `esi = j`: the accumulator reads as
 `B^(e >>> j)`, for `B` what the base reads as at the start. -/
 structure PowInv (P : PowCfg) (wk : Nat) (base : Addr) (size m e : Nat) [NeZero m] (s₀ s : State)
-    (j : Nat) : Prop where
-  scr : Scr s base size
+    (j : Nat) (d : Nat := 0) : Prop where
+  scr : Scr s base size d
   esi : s.gpr .esi = BitVec.ofNat 32 j
   keep : Keeps powClob s₀ s
   unch : Unch base (powWx P wk) s₀.mem s.mem
@@ -69,9 +69,10 @@ theorem powBody_ok {P : PowCfg} {F : Impl.Weierstrass.Mont.Modulus} {wk : Nat} {
     (hW : PowWk P F m size wk) (hm : UnitMod m (2 ^ (64 * P.M.n))) {s₀ : State}
     (hB : wordsVal s₀.mem base P.base P.M.n < m)
     (hbits : ∀ t < P.nbits, s₀.mem (off base (P.bits + t)) = if e.testBit t then 1 else 0)
-    {j : Nat} {s : State} (hj : 1 ≤ j) (hjn : j ≤ P.nbits) (hI : PowInv P wk base size m e s₀ s j) :
+    {j : Nat} {s : State} (hj : 1 ≤ j) (hjn : j ≤ P.nbits)
+    (hI : PowInv P wk base size m e s₀ s j (Mont.mulDepth F)) :
     WP isa (powBody P F) s fun s' =>
-      PowInv P wk base size m e s₀ s' (j - 1) ∧ s'.zf = some (decide (j - 1 = 0)) := by
+      PowInv P wk base size m e s₀ s' (j - 1) (Mont.mulDepth F) ∧ s'.zf = some (decide (j - 1 = 0)) := by
   have hn := hI.scr.nowrap
   have hnb := hL.nbits
   have hacc := hL.acc
@@ -145,9 +146,9 @@ theorem powBody_ok {P : PowCfg} {F : Impl.Weierstrass.Mont.Modulus} {wk : Nat} {
       rw [k₃.gpr r (fun h => hr (List.mem_cons_of_mem _ h)), k₂.gpr r (fun h => hr (List.mem_cons_of_mem _ h))],
       by rw [k₃.rd, k₂.rd], by rw [k₃.wr, k₂.wr]⟩
   simp only [List.append_assoc]
-  refine WP.block_append (WP.mono (bitMask_bool_ok hs₃ hesi₃ (by omega_arith) hbyte) fun s₄ ⟨c₄, k₄, hm₄⟩ => ?_)
+  refine WP.block_append (WP.mono (bitMask_bool_ok (hs₃.mono (Mont.mulDepth_ge F)) hesi₃ (by omega_arith) hbyte) fun s₄ ⟨c₄, k₄, hm₄⟩ => ?_)
   have hs₄ := hs₃.of_keeps k₄ (by decide)
-  refine WP.block_append (WP.mono (sel_ok (e.testBit (j - 1)) (2 * P.M.n) hs₄ c₄ (o := P.acc) (a := P.acc)
+  refine WP.block_append (WP.mono (sel_ok (e.testBit (j - 1)) (2 * P.M.n) (hs₄.mono (Mont.mulDepth_ge F)) c₄ (o := P.acc) (a := P.acc)
     (b := P.tmp) (by omega_arith) (by omega_arith) (by omega_arith) (Or.inl (Nat.le_refl _)) (by omega_arith))
     fun s₅ ⟨e₅, k₅, O₅⟩ => ?_)
   have hesi₅ : s₅.gpr .esi = BitVec.ofNat 32 (j - 1) := by
@@ -172,7 +173,7 @@ theorem powBody_ok {P : PowCfg} {F : Impl.Weierstrass.Mont.Modulus} {wk : Nat} {
 whose bits are the table at `P.bits`; only `powClob` and `powWx` change. -/
 theorem pow_ok {P : PowCfg} {F : Impl.Weierstrass.Mont.Modulus} {wk : Nat} {base : Addr} {size m e : Nat}
     [NeZero m] (hL : PowLay P size)
-    (hW : PowWk P F m size wk) (hm : UnitMod m (2 ^ (64 * P.M.n))) {s : State} (hs : Scr s base size)
+    (hW : PowWk P F m size wk) (hm : UnitMod m (2 ^ (64 * P.M.n))) {s : State} (hs : Scr s base size (Mont.mulDepth F))
     (hB : wordsVal s.mem base P.base P.M.n < m)
     (hO : wordsVal s.mem base P.one P.M.n = 2 ^ (64 * P.M.n) % m)
     (hbits : ∀ t < P.nbits, s.mem (off base (P.bits + t)) = if e.testBit t then 1 else 0)
@@ -187,10 +188,10 @@ theorem pow_ok {P : PowCfg} {F : Impl.Weierstrass.Mont.Modulus} {wk : Nat} {base
   have hacc := hL.acc
   have hone := hL.one
   rw [pow]
-  refine WP.seq (WP.block_append (WP.mono (copy_ok (2 * P.M.n) hs (o := P.acc) (a := P.one) (by omega_arith)
+  refine WP.seq (WP.block_append (WP.mono (copy_ok (2 * P.M.n) (hs.mono (Mont.mulDepth_ge F)) (o := P.acc) (a := P.one) (by omega_arith)
     (by omega_arith) (by have := hL.acc_one; omega_arith)) fun s₁ ⟨e₁, k₁, O₁⟩ => ?_))
   refine wp_movS rfl fun s₂ u₂ _ => WP.block_nil ?_
-  refine countLoop_ok (Inv := fun j s' => PowInv P wk base size m e s s' j) (n := P.nbits)
+  refine countLoop_ok (Inv := fun j s' => PowInv P wk base size m e s s' j (Mont.mulDepth F)) (n := P.nbits)
     (fun j s' h1 h2 hi => powBody_ok hL hW hm hB hbits h1 h2 hi)
     (fun s' hi => ⟨hi.keep, hi.unch, hi.lt, by rw [hi.val, Nat.shiftRight_zero]⟩) hnb.1 ?_
   have hm₂ : s₂.mem = s₁.mem := u₂.mem

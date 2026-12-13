@@ -19,7 +19,7 @@ open VG.Proof.Mont VG.Proof.Mont.X86 VG.Proof.Weierstrass.X86 VG.Proof.Weierstra
 open VG.Proof.Ecdsa.X86 Spec.Weierstrass
 
 structure NafMulInput (c : Cfg) (base : Addr) (P : Point c.C) (k : Nat) (x y : Fe c.C) (s : State) : Prop where
-  scr : Scr s base size
+  scr : Scr s base size c.dep
   fixed : ∃ g,Fixed c base g s.mem
   px_lt : sv c base s PX<c.C.p
   py_lt : sv c base s PY<c.C.p

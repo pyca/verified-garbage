@@ -19,11 +19,11 @@ open VG VG.X86
 return address and four-word argument frame. Only the frame's argument words
 need public slots; the output and working space are otherwise secret.
 The output length differs between compression and decompression. -/
-def codecMulT (outputLen : Nat) : VG.X86.Taint.T :=
+def codecMulT (outputLen : Nat) (room : Nat := 28) : VG.X86.Taint.T :=
   { regs := .ofList [.eax, .ecx, .edx, .esp, .esi, .edi], flags := false,
     lens := [16, outputLen, 8192], bases := [(.edi, 2, 0), (.esp, 0, 4)],
     slots := [(0, 12, 4), (0, 8, 4), (0, 4, 4), (0, 0, 4)], wbases := [(0, 0, 2)],
-    argLen := 16, argBases := [(4, 1), (12, 2)], stk := [none, some 16], room := 28 }
+    argLen := 16, argBases := [(4, 1), (12, 2)], stk := [none, some 16], room := room }
 
 end VG.Proof.EcKey.Compressed.X86
 
@@ -38,12 +38,12 @@ namespace VG.Proof.EcKey.Compressed.X86
 
 open VG VG.X86
 
-def codecT (outputLen : Nat) : VG.X86.Taint.T :=
+def codecT (outputLen : Nat) (room : Nat := 28) : VG.X86.Taint.T :=
   { regs := .ofList [.esp], flags := false, lens := [outputLen, 8192],
-    argLen := 16, argBases := [(4, 0), (12, 1)], room := 28 }
+    argLen := 16, argBases := [(4, 0), (12, 1)], room := room }
 
-theorem codec_wf {inputLen outputLen : Nat} {s : State}
-    (hp : codecPre inputLen outputLen false s) : VG.X86.Taint.Wf (codecT outputLen) s := by
+theorem codec_wf {inputLen outputLen stk : Nat} {s : State}
+    (hp : codecPre inputLen outputLen false stk s) : VG.X86.Taint.Wf (codecT outputLen stk) s := by
   obtain ⟨_, hwr, how, _, _, hao, haw, hro, hrw, hof, _, hwf, hsf, hlo, hso, hsw⟩ := hp
   simp only [Bool.false_eq_true, ite_false] at hwr
   refine VG.X86.Taint.Wf.entryRoom rfl
@@ -72,10 +72,10 @@ theorem codec_wf {inputLen outputLen : Nat} {s : State}
     · exact hso
     · exact hsw
 
-theorem codec_agree {inputLen outputLen : Nat} {s t : State}
-    (hs : codecPre inputLen outputLen false s) (ht : codecPre inputLen outputLen false t)
+theorem codec_agree {inputLen outputLen stk : Nat} {s t : State}
+    (hs : codecPre inputLen outputLen false stk s) (ht : codecPre inputLen outputLen false stk t)
     (hp : s.gpr .esp = t.gpr .esp ∧ arg s 0 = arg t 0 ∧ arg s 1 = arg t 1 ∧ arg s 2 = arg t 2) :
-    VG.X86.Taint.Agree (codecT outputLen) s t := by
+    VG.X86.Taint.Agree (codecT outputLen stk) s t := by
   obtain ⟨hesp, a0, a1, a2⟩ := hp
   refine ⟨⟨?_, fun h => nomatch h⟩, (by intro _; rw [hs.2.1, ht.2.1, a0, a2]; rfl), codec_wf hs, codec_wf ht,
     VG.X86.Taint.slotsOk_empty, VG.X86.Taint.slotsAgree_empty, fun _ => hesp, ?_⟩
@@ -89,7 +89,7 @@ theorem codec_agree {inputLen outputLen : Nat} {s t : State}
     change (s.gpr .esp).toNat + 16 ≤ 2 ^ 32 at hsf
     change (t.gpr .esp).toNat + 16 ≤ 2 ^ 32 at htf
     change k < 16 at hk
-    rw [show VG.X86.Taint.depth (codecT outputLen).stk = 0 from rfl, Nat.zero_add]
+    rw [show VG.X86.Taint.depth (codecT outputLen stk).stk = 0 from rfl, Nat.zero_add]
     rw [VG.X86.Taint.argByte_eq (by omega_using [hsf]) h4 hk, VG.X86.Taint.argByte_eq (by omega_using [htf]) h4 hk,
       Mem.readW_byte s.mem _ (Nat.mod_lt _ (by decide)), Mem.readW_byte t.mem _ (Nat.mod_lt _ (by decide))]
     have h : (k - 4) / 4 = 0 ∨ (k - 4) / 4 = 1 ∨ (k - 4) / 4 = 2 := by omega_using [hk]

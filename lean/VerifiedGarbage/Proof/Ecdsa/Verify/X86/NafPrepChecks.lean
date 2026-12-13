@@ -53,7 +53,7 @@ structure NafPrepPair (base : Addr) (size bits work k j : Nat) (s t : State) : P
   pub : NafPublic s t
 
 theorem nafRegion_base {s : State} {base : Addr} {size : Nat}
-    (hs : Scr s base size) (hw : VG.X86.Taint.Wf (nafτ) s) :
+    {dd : Nat} (hs : Scr s base size dd) (hw : VG.X86.Taint.Wf (nafτ) s) :
     (VG.X86.Taint.region s 0).base=base := by
   have h := hw.bases (.edi,0,0) (List.mem_singleton_self _)
   simp only [addr,BitVec.add_zero] at h

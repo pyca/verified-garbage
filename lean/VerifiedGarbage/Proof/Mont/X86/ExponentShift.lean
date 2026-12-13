@@ -23,7 +23,7 @@ theorem val32_parity (m : Mem) (base : Addr) (out n : Nat) :
   rw [val32]
   omega_using []
 
-theorem shiftExponent_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) :
+theorem shiftExponent_ok {s : State} {base : Addr} {size : Nat} {dd : Nat} (hs : Scr s base size dd) :
     ∀ n out, out + 4 * n ≤ size →
     WP isa (.block (VG.Impl.Mont.X86.Dynamic.shiftExponent n out)) s fun t =>
       Outside base out (4 * n) s.mem t.mem ∧

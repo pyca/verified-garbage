@@ -14,8 +14,8 @@ open VG.Proof.Mont VG.Proof.Mont.X86
 theorem nafTableFields_ok {FM : Impl.Weierstrass.Mont.Modulus} {wk : Nat} {K : WinCfg} {base : Addr} {size j m : Nat} [NeZero m]
     {Sl : Nat → Prop} (hL : Lay K.M size Sl) (hW : WkOk FM K.M m size wk Sl) (hn : K.M.n=4)
     (hy : K.R.y=K.R.x+32) (hz : K.R.z=K.R.x+64)
-    {V : List Nat} {E : Nat → Fin m} {s : State}
-    (hI : Inv K.M base size m Sl V E s)
+    {V : List Nat} {E : Nat → Fin m} {s : State} {d : Nat}
+    (hI : Inv K.M base size m Sl V E s d)
     (hj : j<8) (hc : s.gpr .esi=BitVec.ofNat 32 j)
     (hT : K.tbl+768≤size)
     (hD : ∀ x∈jacCoords (K.tblPt (j+1)), Sl x)
@@ -24,7 +24,7 @@ theorem nafTableFields_ok {FM : Impl.Weierstrass.Mont.Modulus} {wk : Nat} {K : W
     WP isa (.block (Naf.tableStore K)) s fun t =>
       ProgKeep K.M base wk (jacCoords (K.tblPt (j+1))) s t ∧
       Inv K.M base size m Sl (jacCoords (K.tblPt (j+1))++V)
-        (pointTransferEnv E (K.tblPt (j+1)) K.R) t := by
+        (pointTransferEnv E (K.tblPt (j+1)) K.R) t d := by
   have hrz := hL.le K.R.z (hI.sl _ (hQ _ (by simp [jacCoords])))
   rw [hz,hn] at hrz
   refine WP.mono (nafTableStore_ok hI.scr hj hc hT (by omega_using [hrz]) hSep)

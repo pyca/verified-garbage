@@ -31,7 +31,7 @@ private theorem bmag_fact : ∀ w < 9, ∀ m < 2 ^ w + 1, ∀ s < 2,
 /-- The magnitude from `m = W + c` in `eax` and the window's top bit `s` at
 `edi + ecx + bits + w - 1`: `s ? 2^w - m : m` into `eax` and `ebx`, through `edx`. -/
 theorem bmagTail_ok (K : TCombCfg) {s : State} {base : Addr} {i m sb : Nat} (hw : K.w < 9)
-    (hm2 : m < 2 ^ K.w + 1) (hs2 : sb < 2) {size : Nat} (hs : Scr s base size)
+    (hm2 : m < 2 ^ K.w + 1) (hs2 : sb < 2) {size : Nat} {dd : Nat} (hs : Scr s base size dd)
     (hd : K.bits + K.w - 1 + i < size)
     (hc : s.gpr .ecx = s.gpr .edi + BitVec.ofNat 32 i) (hx : s.gpr .eax = BitVec.ofNat 32 m)
     (hr : InRegions (s.rd ++ s.wr) (off base (K.bits + K.w - 1 + i)) 1)
@@ -71,7 +71,7 @@ theorem byte_testBit (b : Bool) : (if b then (1 : BitVec 8) else 0) = BitVec.ofN
 /-- Booth's digit's magnitude into `eax` and `ebx`, for `esi = j`, from the
 table of bits at `K.bits`: with `c` (the bit below the window) for `j ≥ 1`,
 without for `j = 0`. -/
-theorem bdigit_ok (K : TCombCfg) {s : State} {base : Addr} {size : Nat} (hs : Scr s base size)
+theorem bdigit_ok (K : TCombCfg) {s : State} {base : Addr} {size : Nat} {dd : Nat} (hs : Scr s base size dd)
     {k j N : Nat} (hw1 : 1 ≤ K.w) (hw : K.w < 9) (hj : K.w * j + K.w ≤ N) (hN : K.bits + N ≤ size)
     (hb1 : 1 ≤ K.bits) (hx : s.gpr .esi = BitVec.ofNat 32 j)
     (hbits : ∀ t < N, s.mem (off base (K.bits + t)) = if k.testBit t then 1 else 0) {c : Bool}
@@ -170,7 +170,7 @@ theorem bdigit_ok (K : TCombCfg) {s : State} {base : Addr} {size : Nat} (hs : Sc
 
 /-- `ecx` all ones if Booth's digit `esi = j` is negative (or a negative
 zero): if its window's top bit is set. -/
-theorem bsignMask_ok (K : TCombCfg) {s : State} {base : Addr} {size : Nat} (hs : Scr s base size)
+theorem bsignMask_ok (K : TCombCfg) {s : State} {base : Addr} {size : Nat} {dd : Nat} (hs : Scr s base size dd)
     {k j N : Nat} (hw1 : 1 ≤ K.w) (hw : K.w < 2 ^ 31) (hj : K.w * j + K.w ≤ N) (hN : K.bits + N ≤ size)
     (hx : s.gpr .esi = BitVec.ofNat 32 j)
     (hbits : ∀ t < N, s.mem (off base (K.bits + t)) = if k.testBit t then 1 else 0) :

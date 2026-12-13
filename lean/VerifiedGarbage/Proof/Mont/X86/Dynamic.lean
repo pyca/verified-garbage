@@ -18,7 +18,7 @@ open VG.Proof.Mont.X86
 
 /-- The runtime reduction digit, to the multiplier word `[mult]`. -/
 theorem redDigit_ok {s : State} {base : Addr} {size i acc inv mult : Nat}
-    (hs : Scr s base size) (hp : s.gpr .ebp = s.gpr .edi + BitVec.ofNat 32 (4 * i))
+    {dd : Nat} (hs : Scr s base size dd) (hp : s.gpr .ebp = s.gpr .edi + BitVec.ofNat 32 (4 * i))
     (ha : 4 * i + acc + 4 ≤ size) (hv : inv + 4 ≤ size) (hm : mult + 4 ≤ size) :
     WP isa (.block (VG.Impl.Mont.X86.Dynamic.redDigit acc inv mult)) s fun t =>
       w32 t.mem base mult = w32 s.mem base (4 * i + acc) * w32 s.mem base inv % 2 ^ 32 ∧
@@ -83,7 +83,7 @@ structure LoopInvW (base : Addr) (N acc a b m mult i : Nat) (s t : State) : Prop
     val32 s.mem base a i * val32 s.mem base b N + U * m
 
 /-- An iteration of the loop, from its multiplier `x` in `[mult]` on. -/
-theorem rowTail_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {N acc a b mo inv mult i m : Nat}
+theorem rowTail_ok {s : State} {base : Addr} {size : Nat} {dd : Nat} (hs : Scr s base size dd) {N acc a b mo inv mult i m : Nat}
     (hL : MulLay N size acc a b mo) (hX : MultLay N size acc a b mo inv mult)
     (hv : inv + 4 ≤ size) (hsepInv : inv + 4 ≤ acc ∨ acc + 4 * (2 * N + 1) ≤ inv) (hi : i < N)
     (hE : N % 2 = 0) (hp : s.gpr .ebp = s.gpr .edi + BitVec.ofNat 32 (4 * i))
@@ -248,7 +248,7 @@ theorem rowTail_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size)
     omega_using [hlt]
 
 /-- An iteration of the loop. -/
-theorem row_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {N acc a b mo inv mult i m : Nat}
+theorem row_ok {s : State} {base : Addr} {size : Nat} {dd : Nat} (hs : Scr s base size dd) {N acc a b mo inv mult i m : Nat}
     (hL : MulLay N size acc a b mo) (hX : MultLay N size acc a b mo inv mult)
     (hv : inv + 4 ≤ size) (hsepInv : inv + 4 ≤ acc ∨ acc + 4 * (2 * N + 1) ≤ inv) (hi : i < N)
     (hE : N % 2 = 0) (hp : s.gpr .ebp = s.gpr .edi + BitVec.ofNat 32 (4 * i))
@@ -296,7 +296,7 @@ theorem row_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {N 
       ⟨hp', hz, (Outs.of_outside O₁ (by simp)).trans O, ⟨q, by rw [hq, win₁, mult₁, b₁]⟩, hT', k₁.trans K⟩
 
 /-- The loop of `mul`: from the invariant at 0 to the invariant at `N`. -/
-theorem loop_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {N acc a b mo inv mult m : Nat}
+theorem loop_ok {s : State} {base : Addr} {size : Nat} {dd : Nat} (hs : Scr s base size dd) {N acc a b mo inv mult m : Nat}
     (hL : MulLay N size acc a b mo) (hX : MultLay N size acc a b mo inv mult)
     (hv : inv + 4 ≤ size) (hsepInv : inv + 4 ≤ acc ∨ acc + 4 * (2 * N + 1) ≤ inv) (hN : 0 < N)
     (hE : N % 2 = 0) (hm : val32 s.mem base mo N = m) (hinv : (m * w32 s.mem base inv + 1) % 2 ^ 32 = 0)
