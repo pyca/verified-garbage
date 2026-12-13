@@ -676,6 +676,102 @@ theorem dblStep_ok (hk : PK K oneS) (hF : CFix K tsym C P base size B T tbl s₀
   · rw [Fv.word (fun i hi h => by have := nW h; unfold RBXW at this; omega) (by decide),
       Fu.word (fun i hi h => by have := nWu h; unfold RBXW at this; omega) (by decide)]
 
+/-- `CInv` across code that changes only `rax`, `rcx` or `rbx`, flags and no memory. -/
+theorem CInv.keeps {g : Prop} {z : Int} {j : Nat} {s t : State} [NeZero C.p]
+    (hI : CInv K C P base size B T s₀ s g z j) {l : List Reg} (k : Keeps l s t) (hx : t.xmm = s.xmm)
+    (sy : t.syms = s.syms) (hl : ∀ r ∈ l, r ∈ pClob) : CInv K C P base size B T s₀ t g z j := by
+  have m : t.mem = s.mem := k.2.1
+  have e : ∀ x, tmv C 6 base t x = tmv C 6 base s x := fun x => by show toM _ _ _ = toM _ _ _; rw [m]
+  exact ⟨hI.scr.of_keeps k (fun h => absurd (hl _ h) rdi_pClob), fun r hr => (k.1 r fun h => hr (hl r h)).trans (hI.gpr r hr),
+    by rw [m]; exact hI.rsi, fun x hx => by rw [m]; exact hI.mem x hx, k.2.2.1.trans hI.rd, k.2.2.2.trans hI.wr,
+    sy.trans hI.syms, fun x hx => by rw [m]; exact hI.lt x hx, by rw [e, e, e, e]; exact hI.rep,
+    fun q hq l hl => by rw [hx]; exact hI.acc q hq l hl⟩
+
+/-- A step of the loop: comb `j - 1` added, then the doubling after comb `0` of a round but round `0`. -/
+theorem stepP_ok (hk : PK K oneS) (hF : CFix K tsym C P base size B T tbl s₀) [NeZero C.p] {g : Prop} {j : Nat}
+    {s : State} (h1 : 1 ≤ j) (hj : j < 64) (hsafe : HSafeZ C B 6 4 16 g)
+    (hI : CInv K C P base size B T s₀ s g (zAtT B 6 4 16 j) j) (hb : s.gpr .rbx = BitVec.ofNat 64 j) :
+    WP isa (stepP K tsym oneS).inline s fun s' =>
+      (CInv K C P base size B T s₀ s' g (zAtT B 6 4 16 (j - 1)) (j - 1) ∧ s'.gpr .rbx = BitVec.ofNat 64 (j - 1)) ∧
+      s'.zf = some (decide (j - 1 = 0)) := by
+  have hsafe' : g → ¬ (C.n : Int) ∣ zAtT B 6 4 16 j ∧
+      ¬ (C.n : Int) ∣ (zAtT B 6 4 16 j - hDig B 6 4 ((j - 1) % 16) ((j - 1) / 16)) := fun hg => by
+    rw [zAtT_pos h1]; exact zAtG_safe hsafe hg h1 (by omega)
+  have hstep : zAtT B 6 4 16 j + hDig B 6 4 ((j - 1) % 16) ((j - 1) / 16) = zAtG B 6 4 16 (j - 1) := by
+    rw [zAtT_pos h1]; exact zAtG_step h1 (by omega)
+  have hm := maddStep_ok hk hF h1 hj hsafe' hI hb
+  rw [hstep] at hm
+  show WP isa (.seq (.block (fold K ++ [.alu .sub .rbx (.imm 1)] ++ K.hnegY 1 0 ++ nextSel K tsym))
+    (.seq (pprog K.M (maddP (sm K oneS))).inline
+      (.seq (.block (.mov .rbx (.mem (sc RBXW)) :: TCombCfg.modNc 4 16 ++ [.alu .test .rax (.reg .rax)]))
+        (.ite .ne (.block [.alu .test .rbx (.reg .rbx)])
+          (.seq (.block [.alu .test .rbx (.reg .rbx)])
+            (.ite .e (.block [])
+              (.seq (.block (oneZero K tsym))
+                (.seq (pprog K.M (dblP (sd K oneS))).inline
+                  (.block [.mov .rbx (.mem (sc RBXW)), .alu .test .rbx (.reg .rbx)]))))))))) s _
+  simp only [List.append_assoc]
+  rw [WP.seq_iff] at hm ⊢
+  refine WP.mono hm fun u hu => ?_
+  rw [WP.seq_iff]
+  refine WP.mono hu fun v ⟨Iv, wv⟩ => ?_
+  have hsz : RBXW + 8 ≤ size := by have := hF.ctx.sz; unfold RBXW; omega
+  have fin : ∀ {t : State} {z' : Int}, CInv K C P base size B T s₀ t g z' (j - 1) →
+      t.gpr .rbx = BitVec.ofNat 64 (j - 1) →
+      WP isa (.block [.alu .test .rbx (.reg .rbx)]) t fun t' =>
+        (CInv K C P base size B T s₀ t' g z' (j - 1) ∧ t'.gpr .rbx = BitVec.ofNat 64 (j - 1)) ∧
+          t'.zf = some (decide (j - 1 = 0)) := fun It bt =>
+    WP.mono_syms (WP.vecKeep (by decide) (testRbx_ok _ (by omega) bt)) fun t' ⟨⟨z, k⟩, x, _⟩ sy =>
+      ⟨⟨It.keeps k x sy (fun _ h => absurd h List.not_mem_nil), by rw [k.1 _ (by simp)]; exact bt⟩, z⟩
+  have ldb : ∀ {t : State} {z' : Int}, CInv K C P base size B T s₀ t g z' (j - 1) →
+      word t.mem base RBXW = BitVec.ofNat 64 (j - 1) →
+      WP isa (.block [.mov .rbx (.mem (sc RBXW))]) t fun t' =>
+        CInv K C P base size B T s₀ t' g z' (j - 1) ∧ t'.gpr .rbx = BitVec.ofNat 64 (j - 1) ∧ t'.mem = t.mem :=
+    fun It wt =>
+    WP.mono_syms (WP.vecKeep (by decide) (movW_ok It.scr .rbx hsz)) fun t' ⟨⟨b, _, k⟩, x, _⟩ sy =>
+      ⟨It.keeps k x sy (fun r h => by rw [List.mem_singleton.mp h]; decide), by rw [b, wt], k.2.1⟩
+  refine WP.seq ?_
+  rw [show ∀ l : List Instr, (Instr.mov .rbx (.mem (sc RBXW)) :: l) = [.mov .rbx (.mem (sc RBXW))] ++ l from
+    fun _ => rfl]
+  simp only [List.append_assoc]
+  rw [WP.block_append_iff]
+  refine WP.mono (ldb Iv wv) fun v₁ ⟨I₁, b₁, m₁⟩ => ?_
+  rw [WP.block_append_iff]
+  refine WP.mono_syms (modNc_ok v₁ b₁ (g := j - 1) (st := 4) (nc := 16) (by omega) (by decide) (by decide)
+    (by omega)) fun v₂ ⟨a₂, k₂, x₂, y₂⟩ _ => ?_
+  have I₂ := I₁.keeps k₂ x₂ y₂ (fun r h => by
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at h; rcases h with rfl | rfl <;> decide)
+  have b₂ : v₂.gpr .rbx = BitVec.ofNat 64 (j - 1) := by rw [k₂.1 _ (by decide), b₁]
+  refine WP.mono_syms (WP.vecKeep (by decide) (testRax_ok v₂ (by omega) a₂)) fun v₃ ⟨⟨z₃, k₃⟩, x₃, _⟩ sy₃ => ?_
+  have I₃ := I₂.keeps k₃ x₃ sy₃ (fun _ h => absurd h List.not_mem_nil)
+  have b₃ : v₃.gpr .rbx = BitVec.ofNat 64 (j - 1) := by rw [k₃.1 _ (by simp), b₂]
+  refine WP.ite (!decide ((j - 1) % 16 = 0)) (by show v₃.zf.map (!·) = _; rw [z₃]; rfl) (fun hb' => ?_) (fun hb' => ?_)
+  · have hne : ¬ (j - 1) % 16 = 0 := by simpa using hb'
+    rw [zAtT_pred, ite_eq_right_of_eq_false _ _ (eq_false fun h => hne h.1)]
+    exact fin I₃ b₃
+  · have heq : (j - 1) % 16 = 0 := by simpa using hb'
+    refine WP.seq (WP.mono_syms (WP.vecKeep (by decide) (testRbx_ok v₃ (by omega) b₃))
+      fun v₄ ⟨⟨z₄, k₄⟩, x₄, _⟩ sy₄ => ?_)
+    have I₄ := I₃.keeps k₄ x₄ sy₄ (fun _ h => absurd h List.not_mem_nil)
+    have b₄ : v₄.gpr .rbx = BitVec.ofNat 64 (j - 1) := by rw [k₄.1 _ (by simp), b₃]
+    have w₄ : word v₄.mem base RBXW = BitVec.ofNat 64 (j - 1) := by
+      rw [k₄.2.1, k₃.2.1, k₂.2.1, m₁]; exact wv
+    refine WP.ite (decide (j - 1 = 0)) z₄ (fun hb'' => ?_) (fun hb'' => ?_)
+    · have h0 : j - 1 = 0 := by simpa using hb''
+      rw [zAtT_pred, ite_eq_right_of_eq_false _ _ (eq_false fun h => h.2 h0)]
+      exact WP.block_nil ⟨⟨I₄, b₄⟩, by rw [z₄]⟩
+    · have h0 : ¬ j - 1 = 0 := by simpa using hb''
+      rw [zAtT_pred, ite_eq_left_of_eq_true _ _ (eq_true ⟨heq, h0⟩)]
+      have hd := dblStep_ok hk hF I₄
+      rw [WP.seq_iff] at hd
+      rw [WP.seq_iff]
+      refine WP.mono hd fun v₅ h₅ => ?_
+      rw [WP.seq_iff]
+      refine WP.mono h₅ fun v₆ ⟨I₆, w₆⟩ => ?_
+      rw [show ([.mov .rbx (.mem (sc RBXW)), .alu .test .rbx (.reg .rbx)] : List Instr) =
+        [.mov .rbx (.mem (sc RBXW))] ++ [.alu .test .rbx (.reg .rbx)] from rfl, WP.block_append_iff]
+      exact WP.mono (ldb I₆ (w₆.trans w₄)) fun v₇ ⟨I₇, b₇, _⟩ => fin I₇ b₇
+
 end
 
 end VG.Proof.P384.X86_64.Pairs
