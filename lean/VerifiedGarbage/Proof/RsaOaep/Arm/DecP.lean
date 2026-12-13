@@ -333,14 +333,12 @@ theorem body_vpP (P : EP) (g : OHash) {f : Fns} (hT : ∀ σ, P.T σ → TabFact
     ((VP.callSlot (by decide) ((VP.syms (call_vpP P hP v)).withK (KA P a) _ a)
       (fun σ s hs => by rw [hs.2.2, ← hs.2.1]; exact hs.1.1.1.slot)
       (fun _ _ _ _ h₁ h₂ => ⟨h₁.1.1.1.sp.trans h₂.1.1.1.sp.symm, h₁.2.2.trans h₂.2.2.symm⟩)).seq
-    ((VP.syms ((fix_vp P).seq (len_vp h P hTL))).withK (KA P a) _ a)))).mono (fun _ _ h => h) fun _ _ h => h.1)
-    (byLen_vp (D := h.H.D) (by have := h.D_le; omega_using [this]) (fun _ _ hs => hs.1.2)
-      (fun σ s v ⟨⟨⟨hc, hi, he, r0, hk⟩, r1⟩, sy⟩ => ⟨⟨⟨hc.regs rfl rfl rfl rfl, hi, he, r0, hk⟩, r1⟩, sy⟩) ?_
-      h.lens lens_certs)
-  show VP _ (decTail (ofLen h.H.D) f) _
-  rw [decTail_D (G := ofLen h.H.D) (G' := h.H) rfl f]
-  show VP _ (.seq (.block (decChk h.H)) (.ite .ne decFail (decMain h.H f))) _
-  exact VP.seq ((VP.syms (chk_vp h P)).mono (fun _ _ ⟨⟨r2, _⟩, sy⟩ => ⟨r2, sy⟩) fun _ _ x => x) (VP.ite
+    ((VP.syms ((fix_vp P).seq (dLoad_vp h P hTL (F := R2 P) (fun _ _ hs => ⟨hs.2.1, hs.1.st⟩)
+      (fun _ _ _ ⟨hc, hi, he, r0, hk⟩ => ⟨hc.regs rfl rfl rfl rfl, hi, he,
+        by simp only [VG.Arm.RegUpd.gpr_setReg, reduceCtorEq, ↓reduceIte]; exact r0, hk⟩)))).withK
+      (KA P a) _ a)))).mono (fun _ _ h => h) fun _ _ h => h.1) ?_
+  show VP _ (.seq (.block decChk) (.ite .ne decFail (decMain f))) _
+  exact VP.seq (VP.syms (chk_vp h P)) (VP.ite
     (fun _ _ _ _ h₁ h₂ => by
       rw [VG.Proof.X25519.Arm.eval_ne, VG.Proof.X25519.Arm.eval_ne, h₁.1.2.2.2.2.2, h₂.1.2.2.2.2.2])
     ((VP.syms (fail_vp h g P)).mono (fun _ _ ⟨⟨a, b⟩, c⟩ => ⟨⟨a, c⟩, b⟩) fun _ _ x => x)

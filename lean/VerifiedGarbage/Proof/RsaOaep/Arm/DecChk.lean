@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.RsaOaep.Arm.DecCall
 import all Init.Data.Nat.Bitwise.Basic
+import VerifiedGarbage.Proof.RsaOaep.Arm.Calls
 import VerifiedGarbage.Proof.RsaPss.Arm.CtSel
 import VerifiedGarbage.Proof.Framework.Arm.RegUpd
 import VerifiedGarbage.Proof.Framework.Arm.Exec
@@ -72,9 +73,10 @@ abbrev C2 (D : Nat) (P : EP) (σ s : State) : Prop :=
   Ctx P.lay P.scr σ s ∧ In P σ ∧ (∀ i < P.K, s.mem (sa P.scr i) = V P σ i) ∧
     s.mem.readW (P.lay.fr sRes) 32 = rV P σ ∧ OcK P σ ∧ s.z = decide (2 * D + 2 ≤ P.K)
 
-theorem chk_vp (h : OHash) (P : EP) : VP (R2 P) (.block (decChk h.H)) (C2 h.H.D P) := by
-  refine VP.blk (blkOk rfl) (fun _ _ _ _ h₁ h₂ => h₁.1.st.sp.trans h₂.1.st.sp.symm)
-    fun σ s ⟨hc, hi, he, r0, hk⟩ => ?_
+theorem chk_vp (h : OHash) (P : EP) :
+    VP (fun σ s => R2 P σ s ∧ s.gpr .r8 = BitVec.ofNat 32 h.H.D) (.block decChk) (C2 h.H.D P) := by
+  refine VP.blk (blkOk rfl) (fun _ _ _ _ h₁ h₂ => h₁.1.1.st.sp.trans h₂.1.1.st.sp.symm)
+    fun σ s ⟨⟨hc, hi, he, r0, hk⟩, r8⟩ => ?_
   have hg := hi.geo
   have hD := h.D_le
   have hK := hi.k1024
@@ -84,10 +86,10 @@ theorem chk_vp (h : OHash) (P : EP) : VP (R2 P) (.block (decChk h.H)) (C2 h.H.D 
   have k4 : ∀ v : BitVec 32, (s.mem.writeW (P.lay.fr sRes) v).readW (P.lay.fr (arg 4)) 32 =
       s.mem.readW (P.lay.fr (arg 4)) 32 := fun v => Lay.readW_fr_other _ _ _ (by
     unfold arg Impl.RsaPkcs1Sig.Arm.argOff frameBytes sRes; simp) (by decide) (by decide)
-  have hw : WP isa (.block (decChk h.H)) s fun t => t.mem = s.mem.writeW (P.lay.fr sRes) (rV P σ) ∧
+  have hw : WP isa (.block decChk) s fun t => t.mem = s.mem.writeW (P.lay.fr sRes) (rV P σ) ∧
       t.rd = s.rd ∧ t.wr = s.wr ∧ t.sp = s.sp ∧ t.z = decide (2 * h.H.D + 2 ≤ P.K) := by
     prun [decChk, sp0, ld, st, mw, hc.st.sp, hc.aFr hg, hc.rFr hg, hc.wFr hg, a4, r4, v4, k4, r0, sRes_lt, arg_lt,
-      movw_val (show 2 * h.H.D + 2 < 2 ^ 16 by omega_using [hD]), dpVal, top_z hK (show 2 * h.H.D + 2 ≤ 1024 by omega_using [hD])]
+      r8, dpVal, twoD2, top_z hK (show 2 * h.H.D + 2 ≤ 1024 by omega_using [hD])]
   refine WP.mono hw fun t ⟨m, rd, wr, sp, z⟩ => ?_
   have fr : Frame [slotR P.lay sRes] s.mem t.mem := by rw [m]; exact slot_frame _ _ _ _
   refine ⟨hc.write fr (fun r hr => ?_) (fun r hr => ?_) rd wr sp, hi, em_keep fr (fun r hr => ?_) (by omega_using [hK]) he,

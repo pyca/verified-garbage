@@ -1352,18 +1352,27 @@ theorem tabD_cert :
     ∃ hc, (VG.Taint.check VG.Arm.taint (Taint.ofRegs [.r0, .r12]) (.block [.ldr .r0 .r0 24, st .r0 sHl]) hc).isSome =
       true := ⟨_, by taint_decide⟩
 
-/-- The load of a table's digest length (its word 4), through `r1`. -/
-theorem lenWord_cert :
-    ∃ hc, (VG.Taint.check VG.Arm.taint (Taint.ofRegs [.r1]) (.block [.ldr .r1 .r1 24]) hc).isSome = true :=
-  ⟨_, by taint_decide⟩
+/-- `hLen + 1`, `2 hLen + 1` and `2 hLen + 2`, as the blocks compute them from
+`hLen` in `r8`. -/
+theorem oneD (D : Nat) : BitVec.ofNat 32 D + 1 = BitVec.ofNat 32 (D + 1) := by
+  apply BitVec.eq_of_toNat_eq; simp only [BitVec.toNat_add, BitVec.toNat_ofNat]; simp
 
-/-- The comparisons of the digest length in `r1` with each of `lens`. -/
-theorem lens_certs : ∀ x ∈ Impl.RsaOaep.Arm.lens, x < 2 ^ 32 ∧ encodable (BitVec.ofNat 32 x) = true ∧
-    ∃ hc, (VG.Taint.check VG.Arm.taint (Taint.ofRegs []) (.block [.cmp .r1 (.imm (BitVec.ofNat 32 x))]) hc).isSome =
-      true := by
-  intro x hx
-  simp only [Impl.RsaOaep.Arm.lens, List.mem_cons, List.not_mem_nil, or_false] at hx
-  rcases hx with rfl | rfl | rfl | rfl | rfl | rfl <;> exact ⟨by decide, by decide, _, by taint_decide⟩
+theorem twoD1 (D : Nat) : BitVec.ofNat 32 D + BitVec.ofNat 32 D + 1 = BitVec.ofNat 32 (2 * D + 1) := by
+  apply BitVec.eq_of_toNat_eq; simp only [BitVec.toNat_add, BitVec.toNat_ofNat]; simp; omega
+
+theorem twoD2 (D : Nat) : BitVec.ofNat 32 D + BitVec.ofNat 32 D + 2 = BitVec.ofNat 32 (2 * D + 2) := by
+  apply BitVec.eq_of_toNat_eq; simp only [BitVec.toNat_add, BitVec.toNat_ofNat]; simp; omega
+
+/-- An address `2 hLen` past `a`, as two additions of `hLen`. -/
+theorem add2D {w : Nat} (p : BitVec w) (a D : Nat) :
+    p + BitVec.ofNat w a + BitVec.ofNat w D + BitVec.ofNat w D = p + BitVec.ofNat w (a + 2 * D) := by
+  rw [BitVec.add_assoc, BitVec.add_assoc, BitVec.ofNat_add_ofNat, BitVec.ofNat_add_ofNat,
+    show a + (D + D) = a + 2 * D by omega]
+
+/-- The load of a table's digest length (its word 6), through `r8` (`dLoad`). -/
+theorem dWord_cert :
+    ∃ hc, (VG.Taint.check VG.Arm.taint (Taint.ofRegs [.r8]) (.block [.ldr .r8 .r8 24]) hc).isSome = true :=
+  ⟨_, by taint_decide⟩
 
 theorem UArgs.r4 {d : BitVec 32} {len c : Nat} {s : State} (h : UArgs scr d len c s) (v : BitVec 32) :
     UArgs scr d len c (s.setReg .r4 v) := by

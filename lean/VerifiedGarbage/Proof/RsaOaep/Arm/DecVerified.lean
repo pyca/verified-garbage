@@ -80,10 +80,14 @@ abbrev O5 (P : EP) (σ s : State) : Prop :=
 theorem mlV_lt (P : EP) (σ : State) (hK : P.K ≤ 1024) : mlV h g P σ < 2 ^ 32 := by
   unfold mlV; split <;> omega_arith
 
-theorem end_vp (P : EP) :
-    VP (O3 h g P) (.seq (.block (mlSet h.H)) (.seq (.block mlStore) (.block decRet))) (Fin h.G g.G P) := by
+theorem end_vp (P : EP) {fl : Fns} (hTL : ∀ σ, P.TL σ → TabFacts h.H fl P.tabL P.aiL P.auL P.afL σ) :
+    VP (O3 h g P) (.seq (.block (dLoad 23)) (.seq (.block mlSet) (.seq (.block mlStore) (.block decRet))))
+      (Fin h.G g.G P) := by
+  refine VP.seq (dLoad_vp h P hTL (fun _ _ hs => ⟨hs.2.1.1.1, hs.1.st⟩)
+    (fun _ _ _ ⟨hc, a, b⟩ => ⟨hc.regs rfl rfl rfl rfl, a, b⟩)) ?_
   refine VP.seq (G := O4 h g P)
-    (VP.blk (blkOk rfl) (fun _ _ _ _ h₁ h₂ => h₁.1.st.sp.trans h₂.1.st.sp.symm) fun σ s ⟨hc, hk, hb⟩ => ?_) ?_
+    (VP.blk (blkOk rfl) (fun _ _ _ _ h₁ h₂ => h₁.1.1.st.sp.trans h₂.1.1.st.sp.symm)
+      fun σ s ⟨⟨hc, hk, hb⟩, r8⟩ => ?_) ?_
   · have hi := hk.1.1
     have hg := hi.geo
     have hD := h.D_le
@@ -93,10 +97,10 @@ theorem end_vp (P : EP) :
     obtain ⟨a4, r4, v4⟩ := argAt hi hc.st (j := 4) (by decide)
     replace v2 : s.mem.readW (P.lay.fr (arg 2)) 32 = P.ml := v2
     replace v4 : s.mem.readW (P.lay.fr (arg 4)) 32 = BitVec.ofNat 32 P.K := v4
-    have hw : WP isa (.block (mlSet h.H)) s fun t => t.mem = s.mem ∧ t.rd = s.rd ∧ t.wr = s.wr ∧ t.sp = s.sp ∧
+    have hw : WP isa (.block mlSet) s fun t => t.mem = s.mem ∧ t.rd = s.rd ∧ t.wr = s.wr ∧ t.sp = s.sp ∧
         t.gpr .r1 = P.ml ∧ t.gpr .r3 = BitVec.ofNat 32 (mlV h g P σ) ∧ t.gpr .r2 = 0 := by
       prun [mlSet, sp0, ld, mw, hc.st.sp, hc.aFr hg, hc.rFr hg, a2, r2, v2, a4, r4, v4, arg_lt, hk.2.1, hk.2.2,
-        sOk_lt, movw_val (show 2 * h.H.D + 2 < 2 ^ 16 by omega_using [hD]), movw_val (show 0 < 2 ^ 16 by decide), dpVal,
+        sOk_lt, r8, twoD2, movw_val (show 0 < 2 ^ 16 by decide), dpVal,
         mlV_eq h g (P := P) (σ := σ) (show 0 < tN h P by show 0 < P.K - (2 * h.H.D + 1); omega_using [hfit])]
       rfl
     exact WP.mono hw fun t ⟨m, rd, wr, sp, t1, t3, t2⟩ => ⟨⟨hc.regs rd wr sp m, m ▸ hk, m ▸ hb⟩, t1, t3, t2⟩
@@ -170,10 +174,10 @@ end
 /-!
 # RSAES-OAEP decryption on ARMv7: verified
 
-The body (`body_vp`): the private-key operation into `EM`'s place, the
-digest length of the label's hash function's table (`len_vp`), and, for
-that length (`byLen_vp`), zeros and `(r = 2) ? 2 : 0` if `k < 2 hLen + 2`,
-or the decoding. The frames around it (`wrap_ok`, `wrap_ct`), the result as
+The body (`body_vp`): the private-key operation into `EM`'s place, then,
+with the digest length of the label's hash function's table where the code
+uses it (`dLoad_vp`), zeros and `(r = 2) ? 2 : 0` if `k < 2 hLen + 2`, or
+the decoding. The frames around it (`wrap_ok`, `wrap_ct`), the result as
 the shared contract states it, for the label's hash function the one whose
 table the stack argument 19 is and MGF1's the one whose table the stack
 argument 20 is (`tabFacts_entered`): `vg_rsa_oaep_decrypt`, calling
@@ -227,6 +231,10 @@ theorem VP.cont5 (h : VP F (.seq a (.seq b (.seq c (.seq d e)))) G) (h₂ : VP G
     VP F (.seq a (.seq b (.seq c (.seq d (.seq e r))))) H :=
   VP.assoc (VP.cont4 (VP.assoc' h) h₂)
 
+theorem VP.cont6 {x : Prog isa} (h : VP F (.seq a (.seq b (.seq c (.seq d (.seq e x))))) G) (h₂ : VP G r H) :
+    VP F (.seq a (.seq b (.seq c (.seq d (.seq e (.seq x r)))))) H :=
+  VP.assoc (VP.cont5 (VP.assoc' h) h₂)
+
 end
 
 variable (h : OHash)
@@ -239,64 +247,26 @@ and MGF1's `g`. -/
 theorem main_vp (P : EP) (g : OHash) {f : Fns} (hT : ∀ σ, P.T σ → TabFacts g.H f P.tab P.ai P.au P.af σ)
     (hTL : ∀ σ, P.TL σ → TabFacts h.H f P.tabL P.aiL P.auL P.afL σ)
     (fne : f.init ≠ [] ∧ f.upd ≠ [] ∧ f.fin ≠ []) :
-    VP (fun σ s => Sy (C2 h.H.D P) σ s ∧ isa.eval .ne s = some false) (decMain h.H f) (Sy (Fin h.G g.G P)) :=
+    VP (fun σ s => Sy (C2 h.H.D P) σ s ∧ isa.eval .ne s = some false) (decMain f) (Sy (Fin h.G g.G P)) :=
   VP.cont2 ((labT_vp h P hTL fne).mono (fun _ _ ⟨⟨a, b⟩, c⟩ => ⟨⟨a, c⟩, b⟩) fun _ _ x => x)
-    (VP.cont4 (unmask_vp h g P hT fne) (VP.syms (VP.cont5 (acc_vp h g P) (VP.cont3 (tscan_vp h g P)
-      (VP.cont4 (buf_vp h g P) ((shift_vp h g P).seq ((okMask_vp h g P).seq (VP.cont2 (outCopy_vp h g P)
-        (VP.cont2 (outMask_vp h g P) (end_vp h g P))))))))))
-
-/-- The digest length of the label's hash function's table to `r1`. -/
-theorem len_vp (P : EP) {f : Fns} (hTL : ∀ σ, P.TL σ → TabFacts h.H f P.tabL P.aiL P.auL P.afL σ) :
-    VP (R2 P) (.block (lenLoad 23)) (fun σ s => R2 P σ s ∧ s.gpr .r1 = BitVec.ofNat 32 h.H.D) := by
-  by_cases hP : ∃ σ, In P σ
-  swap
-  · exact VP.empty fun σ s hs => hP ⟨σ, hs.2.1⟩
-  obtain ⟨σ₀, hi₀⟩ := hP
-  obtain ⟨tR, tRo, tC⟩ := tblL_of hi₀
-  have keep : ∀ σ s v, R2 P σ s → R2 P σ (s.setReg .r1 v) := fun σ s v ⟨hc, hi, he, r0, hk⟩ =>
-    ⟨Ctx.setReg_iff.mpr hc, hi, he, by simp only [VG.Arm.RegUpd.gpr_setReg, reduceCtorEq, ↓reduceIte]; exact r0, hk⟩
-  show VP _ (.block ([Impl.RsaPss.Arm.ld .r1 (Impl.RsaPss.Arm.arg 23)] ++ [.ldr .r1 .r1 24])) _
-  refine VP.block_append (G := fun σ s => R2 P σ s ∧ s.gpr .r1 = P.tabL)
-    (VP.ldrSp (c := [(.r1, Impl.RsaPss.Arm.arg 23)]) (fun _ _ _ _ h₁ h₂ => h₁.1.st.sp.trans h₂.1.st.sp.symm)
-      fun σ s hs => ?_)
-    (VP.taint [.r1] lenWord_cert (fun _ _ _ _ h₁ h₂ r hr => ?_) fun σ s hs => ?_)
-  · obtain ⟨hc, hi, -⟩ := id hs
-    obtain ⟨a23, r23, v23⟩ := argAt hi hc.st (j := 23) (by decide)
-    replace v23 : s.mem.readW (P.lay.fr (Impl.RsaPss.Arm.arg 23)) 32 = P.tabL := v23
-    have hw : WP isa (.block [.ldrSp .r1 (Impl.RsaPss.Arm.arg 23)]) s fun t => t = s.setReg .r1 P.tabL := by
-      apply WP.of_runBlock
-      simp only [runBlock_cons, exec, arg_lt (show 23 < 25 by decide), ↓reduceIte, State.load32, hc.st.sp, a23,
-        r23, v23, Option.map_some, runStep_some, runBlock_nil]
-      simp
-    refine WP.mono hw fun t e => ?_
-    subst e
-    exact ⟨keep σ s _ hs, by simp only [VG.Arm.RegUpd.gpr_setReg, ↓reduceIte]⟩
-  · simp only [List.mem_singleton] at hr; subst hr; rw [h₁.2, h₂.2]
-  · obtain ⟨hr2, h1⟩ := hs
-    have T := hTL σ hr2.2.1.tabTL
-    refine WP.mono (wp_ldrT (by decide) h1 (St_roR hr2.1.st tRo (tC 24 (by decide)))
-      ((St_roW hr2.1.st tRo (tC 24 (by decide))).trans T.d)) fun t e => ?_
-    subst e
-    exact ⟨keep σ s _ hr2, by simp only [VG.Arm.RegUpd.gpr_setReg, ↓reduceIte]⟩
-
-/-- The tail for a digest length, which is all it uses of the hash
-function's shape. -/
-theorem decTail_D {G G' : Impl.Pbkdf2.Stream.Arm.Hash} (hD : G.D = G'.D) (f : Fns) :
-    decTail G f = decTail G' f := by
-  simp only [decTail, decMain, decChk, seedArgs, dbArgs, cmpSet, scanSet, tSet, mlSet, hD]
+    (VP.cont6 (unmask_vp h g P hT hTL fne) (VP.syms (VP.cont6
+      ((dLoad_vp h P hTL (F := U5 h g P) (fun _ _ hs => ⟨hs.2.1.1.1, hs.1.st⟩)
+        (fun _ _ _ ⟨hc, a, b⟩ => ⟨hc.regs rfl rfl rfl rfl, a, b⟩)).seq (acc_vp h g P))
+      (VP.cont4 ((dLoad_vp h P hTL (F := A1 h g P) (fun _ _ hs => ⟨hs.2.1.1.1.1, hs.1.st⟩)
+        (fun _ _ _ ⟨hc, a, b⟩ => ⟨hc.regs rfl rfl rfl rfl, a, b⟩)).seq (tscan_vp h g P))
+      (VP.cont5 (buf_vp h g P hTL) ((shift_vp h g P).seq ((okMask_vp h g P).seq (VP.cont2 (outCopy_vp h g P)
+        (VP.cont2 (outMask_vp h g P) (end_vp h g P hTL))))))))))
 
 theorem body_vp (P : EP) (g : OHash) {f : Fns} (hT : ∀ σ, P.T σ → TabFacts g.H f P.tab P.ai P.au P.af σ)
     (hTL : ∀ σ, P.TL σ → TabFacts h.H f P.tabL P.aiL P.auL P.afL σ)
     (fne : f.init ≠ [] ∧ f.upd ≠ [] ∧ f.fin ≠ []) (v : Proof.Rsa.Arm.CrtImpl) :
     VP (Sy (S P)) (decBody f (Proof.Rsa.Arm.privName v) (Proof.Rsa.Arm.privCode v)) (Sy (Fin h.G g.G P)) := by
-  refine VP.cont4 (VP.syms ((start_vp P).seq ((pa_vp P).seq ((call_vp P v).seq (len_vp h P hTL)))))
-    (byLen_vp (D := h.H.D) (by have := h.D_le; omega_using [this]) (fun _ _ hs => hs.1.2)
-      (fun σ s v ⟨⟨⟨hc, hi, he, r0, hk⟩, r1⟩, sy⟩ => ⟨⟨⟨hc.regs rfl rfl rfl rfl, hi, he, r0, hk⟩, r1⟩, sy⟩) ?_
-      h.lens lens_certs)
-  show VP _ (decTail (ofLen h.H.D) f) _
-  rw [decTail_D (G := ofLen h.H.D) (G' := h.H) rfl f]
-  show VP _ (.seq (.block (decChk h.H)) (.ite .ne decFail (decMain h.H f))) _
-  exact VP.seq ((VP.syms (chk_vp h P)).mono (fun _ _ ⟨⟨r2, _⟩, sy⟩ => ⟨r2, sy⟩) fun _ _ x => x) (VP.ite
+  refine VP.cont4 (VP.syms ((start_vp P).seq ((pa_vp P).seq ((call_vp P v).seq
+    (dLoad_vp h P hTL (F := R2 P) (fun _ _ hs => ⟨hs.2.1, hs.1.st⟩)
+      (fun _ _ _ ⟨hc, hi, he, r0, hk⟩ => ⟨hc.regs rfl rfl rfl rfl, hi, he,
+        by simp only [VG.Arm.RegUpd.gpr_setReg, reduceCtorEq, ↓reduceIte]; exact r0, hk⟩)))))) ?_
+  show VP _ (.seq (.block decChk) (.ite .ne decFail (decMain f))) _
+  exact VP.seq (VP.syms (chk_vp h P)) (VP.ite
     (fun _ _ _ _ h₁ h₂ => by
       rw [VG.Proof.X25519.Arm.eval_ne, VG.Proof.X25519.Arm.eval_ne, h₁.1.2.2.2.2.2, h₂.1.2.2.2.2.2])
     ((VP.syms (fail_vp h g P)).mono (fun _ _ ⟨⟨a, b⟩, c⟩ => ⟨⟨a, c⟩, b⟩) fun _ _ x => x)
