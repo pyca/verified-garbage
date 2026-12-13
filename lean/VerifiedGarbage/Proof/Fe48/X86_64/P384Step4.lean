@@ -125,7 +125,7 @@ theorem subRbx_ok (s : State) {i c : Nat} (hc : c < 2 ^ 31) (hi : c ≤ i) (hb :
 
 theorem cmpC_ok (s : State) {i N : Nat} (hi : i < 2 ^ 31) (hN : N < 2 ^ 31) (hb : s.gpr .rbx = BitVec.ofNat 64 i) :
     WP isa (.block [.alu .cmp .rbx (.imm (BitVec.ofNat 32 N))]) s fun t =>
-      (t.cf = some (decide (i < N)) ∧ t.zf = some (decide (i = N)) ∧ t.mem = s.mem) ∧ KeepRegs [.rbx] s t := by
+      (t.cf = some (decide (i < N)) ∧ t.zf = some (decide (i = N)) ∧ t.mem = s.mem ∧ t.gpr .rbx = s.gpr .rbx) ∧ KeepRegs [.rbx] s t := by
   have e := se_imm hN
   refine wpk _ ?_ rfl
   xrun [hb, e]
@@ -387,15 +387,15 @@ theorem putKeep4_ok {s : State} (hs : Scr s base 8192) (h10 : s.gpr .r10 = base 
 
 theorem movs_ok (s : State) {i : Nat} (hi : i < 2 ^ 31) (hb : s.gpr .rbx = BitVec.ofNat 64 i) :
     WP isa (.block [.mov .r15 (.reg .r13), .mov .r14 (.reg .r12), .alu .cmp .rbx (.imm (BitVec.ofNat 32 15))]) s fun t =>
-      (t.gpr .r15 = s.gpr .r13 ∧ t.gpr .r14 = s.gpr .r12 ∧ t.cf = some (decide (i < 15)) ∧ t.mem = s.mem) ∧ KeepRegs [.r15, .r14, .rbx] s t := by
+      (t.gpr .r15 = s.gpr .r13 ∧ t.gpr .r14 = s.gpr .r12 ∧ t.cf = some (decide (i < 15)) ∧ t.mem = s.mem ∧ t.gpr .rbx = s.gpr .rbx) ∧ KeepRegs [.r15, .r14, .rbx] s t := by
   rw [show ([.mov .r15 (.reg .r13), .mov .r14 (.reg .r12), .alu .cmp .rbx (.imm (BitVec.ofNat 32 15))] : List Instr) =
     [.mov .r15 (.reg .r13), .mov .r14 (.reg .r12)] ++ [.alu .cmp .rbx (.imm (BitVec.ofNat 32 15))] from rfl, WP.block_append_iff]
   have h1 : WP isa (.block [.mov .r15 (.reg .r13), .mov .r14 (.reg .r12)]) s fun t => (t.gpr .r15 = s.gpr .r13 ∧ t.gpr .r14 = s.gpr .r12 ∧ t.mem = s.mem) ∧ KeepRegs [.r15, .r14] s t := by
     refine wpk _ ?_ rfl
     xrun []
   refine WP.mono h1 fun a ⟨⟨a15, a14, am⟩, ka⟩ => ?_
-  refine WP.mono (cmpC_ok a (N := 15) hi (by decide) (by rw [ka.gpr _ (by decide)]; exact hb)) fun t ⟨⟨tc, _, tm⟩, kt⟩ => ?_
-  exact ⟨⟨by rw [kt.gpr _ (by decide)]; exact a15, by rw [kt.gpr _ (by decide)]; exact a14, tc, tm.trans am⟩, (ka.mono (by decide)).trans (kt.mono (by decide))⟩
+  refine WP.mono (cmpC_ok a (N := 15) hi (by decide) (by rw [ka.gpr _ (by decide)]; exact hb)) fun t ⟨⟨tc, _, tm, tb⟩, kt⟩ => ?_
+  exact ⟨⟨by rw [kt.gpr _ (by decide)]; exact a15, by rw [kt.gpr _ (by decide)]; exact a14, tc, tm.trans am, tb.trans (ka.gpr _ (by decide))⟩, (ka.mono (by decide)).trans (kt.mono (by decide))⟩
 
 end
 
@@ -439,6 +439,145 @@ theorem step_vals (A : OddComb.J3 p) (e n n' : Fin p × Fin p) : ∀ i < 8,
   rw [this]
   rcases (by omega : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 ∨ i = 7) with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
     simp only [ext2, nxt, Bool.false_eq_true, ↓reduceIte, List.getD_cons_zero, List.getD_cons_succ, Nat.reduceLT, Nat.lt_irrefl, Nat.reduceEqDiff]
+
+end
+
+section
+variable {base T : Addr}
+open VG.Proof.Fe48.X86_64.P384.Quad (mK0 mKA mKF mBA mBB mBBk madd_val nseqX_append)
+
+/-- The views keep the slots' elements through a write that misses the slots and is apart from the masks or covers them. -/
+theorem holdsu_views {s t : State} (hs : s.gpr .rdi = base) (ht : t.gpr .rdi = base) {W : List (Nat × Nat)} (hU : Unch base W s.mem t.mem)
+    (hW : ∀ w ∈ W, (w.1 + w.2 ≤ 4096 ∨ 7168 ≤ w.1) ∧ (w.1 + w.2 ≤ 3536 ∨ 3600 ≤ w.1 ∨ w.1 ≤ 3536 ∧ 3600 ≤ w.1 + w.2)) {K : List Ent}
+    (hK : ∀ a ∈ K, 160 ≤ a.b ∧ a.b + 8 ≤ 200 ∧ a.k < 4) {h : Nat} (hh : h < 2) {x : Nat → Fin p}
+    (H : Holdsu U8 0 8 (view geo4 base h s) K x) : Holdsu U8 0 8 (view geo4 base h t) K x :=
+  holdsu_keep (s := view geo4 base h s) (t := view geo4 base h t) hs ht (Wide.nmem_unch (by constructor <;> decide) hU (fun w hw => by
+      have := hW w hw; simp only [geo4]; omega) hh) (lo := 160) (hi := 200) (fun w hw => by have := hW w hw; omega) hK (by decide) H
+
+
+theorem holdsu_left {U : Fu} {s : State} {K K' : List Ent} {x y : Nat → Fin p} (h : Holdsu U 0 8 s (K ++ K') y) (hx : ∀ i < K.length, y i = x i) :
+    Holdsu U 0 8 s K x := fun i hi => by
+  have := h i (by rw [List.length_append]; omega)
+  rw [List.getD_eq_getElem?_getD, List.getElem?_append_left hi, ← List.getD_eq_getElem?_getD, hx i hi] at this
+  exact this
+
+theorem tent_unch {X : Nat} {s : State} (hT : HTab4 base T s) {m : Mem} {W : List (Nat × Nat)} (hU : Unch base W s.mem m) (hW : ∀ w ∈ W, w.1 + w.2 ≤ 8192) (j : Nat) :
+    tent m T X j = tent s.mem T X j := by
+  have hj := Nat.mod_lt j (show 16 > 0 by decide)
+  have he := hIdx_lt X 6 4 j 0
+  unfold tent
+  rw [words_eq (m' := s.mem) (B' := T) 6 _ _ fun i hi => hT.far.word hU hW (by omega),
+    words_eq (m' := s.mem) (B' := T) 6 (3072 * (j % 16) + 96 * hIdx X 6 4 j 0 + 48) _ fun i hi => hT.far.word hU hW (by omega)]
+
+theorem step4_ok {X : Nat} {s : State} (I : SInv base T X s) {i : Nat} (hi : i < 16) (hb : s.gpr .rbx = BitVec.ofNat 64 i)
+    {A : Nat → OddComb.J3 p} {e n : Nat → Fin p × Fin p} (hH : ∀ h < 2, Holdsu U8 0 8 (view geo4 base h s) mK0 (vals (A h) (e h) (n h))) :
+    WP isa step4.inline s fun t => SInv base T X t ∧ t.gpr .rbx = BitVec.ofNat 64 (i + 1) ∧ t.zf = some (decide (i + 1 = 16)) ∧
+      KeepRegs stepR s t ∧ Unch base stepW s.mem t.mem ∧ t.syms = s.syms ∧
+      ∀ h < 2, Holdsu U8 0 8 (view geo4 base h t) mK0 (vals (nxt (A h) (e h)) (n h) (if i + 1 < 15 then tent s.mem T X (i + 2 + 16 * h) else n h)) := by
+  have hs := I.rd.scr
+  have nw := hs.nowrap
+  have e0 : step4.inline = .seq (.block (putKeep4 ++ [.alu .add .rbx (.imm (BitVec.ofNat 32 1))])) (.seq stepA.inline
+      (.seq (.block [.mov .r15 (.reg .r13), .mov .r14 (.reg .r12), .alu .cmp .rbx (.imm (BitVec.ofNat 32 15))]) (.seq (.ite .ae (.block []) mid.inline)
+      (.seq stepB.inline (.block [.alu .cmp .rbx (.imm (BitVec.ofNat 32 16))]))))) := rfl
+  rw [e0]
+  refine WP.seq ?_
+  rw [WP.block_append_iff]
+  refine WP.mono_syms (putKeep4_ok hs I.rd.r10 I.r15 I.r14) fun a ⟨ka, Ua, Ma⟩ sa => ?_
+  refine WP.mono_syms (addRbx_ok a (i := i) (c := 1) (by decide) (by rw [ka.gpr _ (by decide)]; exact hb)) fun a' ⟨⟨ab, am⟩, ka'⟩ sa' => ?_
+  have kaa : KeepRegs [.rbx] s a' := (ka.mono (by decide)).trans ka'
+  have Uaa : Unch base [(3536, 64)] s.mem a'.mem := by rw [am]; exact Ua
+  have Ra : Rd4 base a' := I.rd.next kaa (by decide) Uaa (by decide)
+  have Ma' : Wide.Mks geo4 base (fun _ => false) a'.mem := by rw [am]; exact Ma
+  have hrd {u : State} (k : KeepRegs stepR s u) : u.gpr .rdi = base := (k.gpr _ (by decide)).trans hs.rdi
+  -- the first products
+  refine WP.seq (WP.mono_syms (stepA2_ok Ra Ma' (x := fun h => vals (A h) (e h) (n h)) (a := fun h => (n h).1) (c := fun h => (n h).2) fun h hh =>
+      holdsu_dup (holdsu_views hs.rdi (hrd (kaa.mono (by decide))) Uaa (by decide) (by decide) hh (hH h hh)))
+    fun b ⟨Fb, Hb⟩ sb => ?_)
+  have kb : KeepRegs stepR s b := (kaa.mono (by decide)).trans (Fb.keep.mono (by decide))
+  have Ub : Unch base [(3536, 64), (4096, 3072)] s.mem b.mem := Uaa.trans Fb.mem
+  have Rb : Rd4 base b := Ra.next Fb.keep (by decide) Fb.mem (by decide)
+  have Mb : Wide.Mks geo4 base (fun _ => false) b.mem := Mks.next Ma' Fb.mem (by decide)
+  have bbx : b.gpr .rbx = BitVec.ofNat 64 (i + 1) := by rw [Fb.gpr]; exact ab
+  -- the masks of the next step, and whether the next entries are selected
+  refine WP.seq (WP.mono_syms (movs_ok b (i := i + 1) (by omega) bbx) fun c ⟨⟨c15, c14, cc, cm, cb⟩, kc⟩ sc => ?_)
+  have kc0 : KeepRegs stepR s c := kb.trans (kc.mono (by decide))
+  have Rc : Rd4 base c := Rb.next kc (by decide) (W := []) (by rw [cm]; exact Unch.refl _ _ _) (by simp)
+  have Mc : Wide.Mks geo4 base (fun _ => false) c.mem := by rw [cm]; exact Mb
+  have cbx : c.gpr .rbx = BitVec.ofNat 64 (i + 1) := by rw [cb]; exact bbx
+  have Hc : ∀ h < 2, Holdsu U8 0 8 (view geo4 base h c) (mKA ++ sn2) (ext2 (nseqX (vals (A h) (e h) (n h)) mBA) 10 (n h).1 (n h).2) := fun h hh =>
+    holdsu_keep (s := view geo4 base h b) (t := view geo4 base h c) (show b.gpr .rdi = base from hrd kb) (show c.gpr .rdi = base from hrd kc0) (W := []) (by show Unch base [] (nmem geo4 base h b.mem) (nmem geo4 base h c.mem); rw [cm]; exact Unch.refl _ _ _)
+      (lo := 160) (hi := 200) (by simp) (by decide) (by decide) (Hb h hh)
+  have Uc : Unch base [(3536, 64), (4096, 3072)] s.mem c.mem := by rw [cm]; exact Ub
+  have csy : c.syms = s.syms := by rw [sc, sb, sa', sa]
+  have Tc : HTab4 base T c := I.tab.next kc0 csy
+  have Bc : Bits4 X base c.mem := I.bits.next Uc (by decide)
+  have g0c : ∀ k < 8, k ≠ 1 → k ≠ 5 → c.mem.readW (base + BitVec.ofNat 64 (SG4 + 8 * k)) 64 = 0 := fun k hk h1 h5 => by
+    show Mont.word c.mem base (SG4 + 8 * k) = 0
+    rw [Uc.word (d := SG4 + 8 * k) (fun w hw => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hw; rcases hw with rfl | rfl <;> (dsimp only [SG4]; omega))
+      (by unfold SG4; omega)]; exact I.sg0 k hk h1 h5
+  have c15' : c.gpr .r15 = sg false := by rw [c15, Fb.gpr, kaa.gpr _ (by decide)]; exact I.r13
+  have c14' : c.gpr .r14 = sg false := by rw [c14, Fb.gpr, kaa.gpr _ (by decide)]; exact I.r12
+  -- the next entries, but after the last
+  have N : WP isa (.ite .ae (.block []) mid.inline) c fun (d : State) => KeepRegs stepR s d ∧ Unch base stepW s.mem d.mem ∧ d.syms = s.syms ∧ Rd4 base d ∧ Wide.Mks geo4 base (fun _ => false) d.mem ∧
+      d.gpr .rbx = BitVec.ofNat 64 (i + 1) ∧ (∀ k < 8, k ≠ 1 → k ≠ 5 → d.mem.readW (base + BitVec.ofNat 64 (SG4 + 8 * k)) 64 = 0) ∧
+      d.gpr .r15 = sg false ∧ d.gpr .r14 = sg false ∧ d.gpr .r13 = sg false ∧ d.gpr .r12 = sg false ∧ HTab4 base T d ∧ Bits4 X base d.mem ∧
+      ∀ h < 2, Holdsu U8 0 8 (view geo4 base h d) (mKA ++ sn2) (ext2 (nseqX (vals (A h) (e h) (n h)) mBA) 10
+        (if i + 1 < 15 then tent s.mem T X (i + 2 + 16 * h) else n h).1 (if i + 1 < 15 then tent s.mem T X (i + 2 + 16 * h) else n h).2) := by
+    refine WP.ite (!decide (i + 1 < 15)) (by show c.cf.map (!·) = _; rw [cc]; rfl) (fun hb' => ?_) fun hb' => ?_
+    · have hl : ¬ i + 1 < 15 := by simpa using hb'
+      refine WP.block_nil ⟨kc0, Uc.cover fun w hw => ?_, csy, Rc, Mc, cbx, g0c, c15', c14',
+        by rw [kc.gpr _ (by decide), Fb.gpr, kaa.gpr _ (by decide)]; exact I.r13, by rw [kc.gpr _ (by decide), Fb.gpr, kaa.gpr _ (by decide)]; exact I.r12, Tc, Bc, fun h hh => ?_⟩
+      · simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
+        rcases hw with rfl | rfl
+        · exact ⟨(3536, 64), by simp [stepW], Nat.le_refl _, Nat.le_refl _⟩
+        · exact ⟨(4096, 3072), by simp [stepW], Nat.le_refl _, Nat.le_refl _⟩
+      · simp only [hl, ↓reduceIte]; exact Hc h hh
+    · have hl : i + 1 < 15 := by simpa using hb'
+      refine WP.mono_syms (mid_ok Rc.scr Rc.r10 Tc Bc (j := i + 1) (by omega) cbx (kw_mask Rc) (kw_masks Rc) g0c)
+        fun d ⟨kd, dbx, Ud, _, d13, d12, dsg, Hd⟩ sd => ?_
+      have kcd : KeepRegs stepR s d := kc0.trans (kd.mono (by decide))
+      refine ⟨kcd, (Uc.trans Ud).cover fun w hw => ?_, by rw [sd, csy], Rc.next kd (by decide) Ud (by decide), Mks.next Mc Ud (by decide), by rw [dbx, cbx],
+        fun k hk h1 h5 => by rw [dsg k hk, ite_eq_right h1, ite_eq_right h5], by rw [kd.gpr _ (by decide)]; exact c15', by rw [kd.gpr _ (by decide)]; exact c14',
+        d13, d12, Tc.next kd sd, Bc.next Ud (by decide), fun h hh => ?_⟩
+      · simp only [midW, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hw
+        rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+        · exact ⟨(3536, 64), by simp [stepW], Nat.le_refl _, Nat.le_refl _⟩
+        · exact ⟨(4096, 3072), by simp [stepW], Nat.le_refl _, Nat.le_refl _⟩
+        · exact ⟨(3008, 96), by simp [stepW], Nat.le_refl _, Nat.le_refl _⟩
+        · exact ⟨(3136, 96), by simp [stepW], Nat.le_refl _, Nat.le_refl _⟩
+        · exact ⟨(3776, 192), by simp [stepW], Nat.le_refl _, Nat.le_refl _⟩
+        · exact ⟨(3696, 64), by simp [stepW], Nat.le_refl _, Nat.le_refl _⟩
+        · exact ⟨(4096, 3072), by simp [stepW], by decide, by decide⟩
+      · simp only [hl, ↓reduceIte]
+        have Ud' : Unch base ((6144, 512) :: [(3008, 96), (3136, 96), (3776, 192), (3696, 64)]) c.mem d.mem :=
+          Ud.cover fun w hw => ⟨w, by simp only [midW, List.mem_cons, List.not_mem_nil, or_false] at hw ⊢; rcases hw with h | h | h | h | h <;> simp [h], Nat.le_refl _, Nat.le_refl _⟩
+        have V := view_unch_sn Ud' (by decide) hh
+        refine holdsu_ext2 (K := mKA) (holdsu_keep (s := view geo4 base h c) (t := view geo4 base h d) (show c.gpr .rdi = base from hrd kc0)
+          (show d.gpr .rdi = base from hrd kcd) V (lo := 160) (hi := 184) (by decide) (by decide) (by decide)
+          (holdsu_left (Hc h hh) (x := nseqX (vals (A h) (e h) (n h)) mBA) fun i hi => by simp only [ext2, show i < 10 from hi, ↓reduceIte])) ?_
+        have := Hd h hh
+        rw [tent_unch I.tab Uc (by decide), show i + 1 + 1 = i + 2 by omega] at this
+        exact this
+  refine WP.seq (WP.mono N fun d ⟨kd, Ud, sd, Rd, Md, dbx, g0d, d15, d14, d13, d12, Td, Bd, Hd⟩ => ?_)
+  refine WP.seq (WP.mono_syms (stepB2_ok Rd Md (x := fun h => nseqX (vals (A h) (e h) (n h)) mBA)
+      (a := fun h => (if i + 1 < 15 then tent s.mem T X (i + 2 + 16 * h) else n h).1) (c := fun h => (if i + 1 < 15 then tent s.mem T X (i + 2 + 16 * h) else n h).2) Hd)
+    fun t' ⟨Ft, Ht⟩ st' => ?_)
+  refine WP.mono_syms (cmpC_ok t' (i := i + 1) (N := 16) (by omega) (by decide) (by rw [Ft.gpr]; exact dbx)) fun t ⟨⟨_, tz, tm, tb⟩, kt⟩ st => ?_
+  have Ut : Unch base [(4096, 3072)] d.mem t.mem := by rw [tm]; exact Ft.mem
+  have kdt : KeepRegs [.rbx] d t := (Ft.keep.mono (by decide)).trans kt
+  refine ⟨⟨Rd.next kdt (by decide) Ut (by decide), Td.next kdt (by rw [st, st']), Bd.next Ut (by decide), fun k hk h1 h5 => ?_,
+      by rw [kdt.gpr _ (by decide)]; exact d15, by rw [kdt.gpr _ (by decide)]; exact d14, by rw [kdt.gpr _ (by decide)]; exact d13,
+      by rw [kdt.gpr _ (by decide)]; exact d12⟩, by rw [tb, Ft.gpr]; exact dbx, tz, kd.trans (kdt.mono (by decide)), (Ud.trans Ut).cover fun w hw => ?_,
+    by rw [st, st', sd], fun h hh => ?_⟩
+  · show Mont.word t.mem base (SG4 + 8 * k) = 0
+    rw [Ut.word (fun w hw => by simp only [List.mem_singleton] at hw; subst hw; dsimp only [SG4]; omega) (by unfold SG4; omega)]; exact g0d k hk h1 h5
+  · rcases List.mem_append.1 hw with hw | hw
+    · exact ⟨w, hw, Nat.le_refl _, Nat.le_refl _⟩
+    · simp only [List.mem_singleton] at hw; subst hw; exact ⟨(4096, 3072), by simp [stepW], Nat.le_refl _, Nat.le_refl _⟩
+  · have H := holdsu_keep (s := view geo4 base h t') (t := view geo4 base h t) (show t'.gpr .rdi = base by rw [Ft.gpr]; exact Rd.scr.rdi)
+      (show t.gpr .rdi = base by rw [kdt.gpr _ (by decide)]; exact Rd.scr.rdi) (W := []) (by show Unch base [] (nmem geo4 base h t'.mem) (nmem geo4 base h t.mem); rw [tm]; exact Unch.refl _ _ _)
+      (lo := 160) (hi := 200) (by simp) (by decide) (by decide) (Ht h hh)
+    exact holdsu_le H (by decide) fun i hi => step_vals (A h) (e h) (n h) _ i hi
 
 end
 
