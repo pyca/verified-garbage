@@ -249,16 +249,17 @@ theorem IsZ.keep {s t : State} {r : Nat} {A : Addr} (h : IsZ s r A) (hm : t.mem 
 theorem bit4 : ∀ e < 32, e.testBit 4 = decide (16 ≤ e) := by decide
 
 /-- Column `j`: its word of entry `e` to `en + 8 j`. -/
-theorem col_ok {s : State} (hs : Scr s base 8192) {en j e : Nat} (he : e < 32) (hd8 : en + 8 * j + 32 ≤ 8192) {T : Addr} (hdx : s.gpr .rdx = T)
+theorem col_ok {s : State} (hs : Scr s base 8192) {en j e : Nat} (he : e < 32) (hd8 : en + 8 * j + 32 ≤ 8192) (h11 : s.gpr .r11 = base + BitVec.ofNat 64 en)
+    {T : Addr} (hdx : s.gpr .rdx = T)
     (hr : InRegions (s.rd ++ s.wr) T 3072) (hj : 256 * j + 256 ≤ 3072)
-    (h10 : ∀ l < 4, s.zlane (xr 10) l = qI (e % 16) ++ qI (e % 16)) (h11 : ∀ l < 4, s.zlane (xr 11) l = if e.testBit 4 then BitVec.allOnes 128 else 0) :
-    WP isa (.block (selCol en j)) s fun t => (KeepRegs [] s t ∧ Unch base [(en + 8 * j, 32)] s.mem t.mem ∧
+    (h10 : ∀ l < 4, s.zlane (xr 10) l = qI (e % 16) ++ qI (e % 16)) (hm : ∀ l < 4, s.zlane (xr 11) l = if e.testBit 4 then BitVec.allOnes 128 else 0) :
+    WP isa (.block (selCol j)) s fun t => (KeepRegs [] s t ∧ Unch base [(en + 8 * j, 32)] s.mem t.mem ∧
       ∀ r < 16, 4 ≤ r → ∀ l < 4, t.zlane (xr r) l = s.zlane (xr r) l) ∧
       word t.mem base (en + 8 * j) = s.mem.readW (T + BitVec.ofNat 64 (256 * j + 8 * e)) 64 := by
   show WP isa (.block ([.e5Load (.lo (xr 0)) (at_ .rdx (256 * j)), .e5Load (.lo (xr 1)) (at_ .rdx (256 * j + 64)),
     .e5Load (.lo (xr 2)) (at_ .rdx (256 * j + 128)), .e5Load (.lo (xr 3)) (at_ .rdx (256 * j + 192)),
     .zop (.vpermt2d (xr 0) (xr 10) (xr 1)), .zop (.vpermt2d (xr 2) (xr 10) (xr 3)),
-    .e5op (.vpternlogq (.lo (xr 0)) (.lo (xr 2)) (.lo (xr 11)) 216)] ++ [.evStore (at_ .rdi (en + 8 * j)) (.lo (xr 0))])) s _
+    .e5op (.vpternlogq (.lo (xr 0)) (.lo (xr 2)) (.lo (xr 11)) 216)] ++ [.evStore (at_ .r11 (8 * j)) (.lo (xr 0))])) s _
   rw [WP.block_append_iff]
   have ea (t : State) (g : t.gpr = s.gpr) (o : Nat) : t.ea (at_ .rdx o) = T + BitVec.ofNat 64 o := by rw [ea_at, g, hdx]
   have rr (t : State) (g : t.gpr = s.gpr) (rd : t.rd = s.rd) (wr : t.wr = s.wr) (o : Nat) (ho : o + 64 ≤ 256) :
@@ -295,11 +296,11 @@ theorem col_ok {s : State} (hs : Scr s base 8192) {en j e : Nat} (he : e < 32) (
     fun t5 v5 p5 => ?_
   refine tern_ok (c := e.testBit 4) (X := fun _ => P t3.mem (T + BitVec.ofNat 64 (256 * j)) (e % 16))
     (fun l hl => (v5.z 0 (by decide) (by decide) l hl).trans (p4 l hl)) p5
-    (fun l hl => by rw [v5.z 11 (by decide) (by decide) l hl, v4.z 11 (by decide) (by decide) l hl, v03.z 11 (by decide) (by decide) l hl]; exact h11 l hl)
+    (fun l hl => by rw [v5.z 11 (by decide) (by decide) l hl, v4.z 11 (by decide) (by decide) l hl, v03.z 11 (by decide) (by decide) l hl]; exact hm l hl)
     fun t6 v6 p6 => WP.block_nil ?_
   have v06 : VO 0 4 s t6 := ((v03.trans (v4.mono (by decide) (by decide))).trans (v5.mono (by decide) (by decide))).trans (v6.mono (by decide) (by decide))
   have hs6 := hs.of_keepRegs (rs := []) ⟨fun _ _ => by rw [v06.gpr], v06.rd, v06.wr⟩ (by decide)
-  refine WP.mono (st_ok hs6 hd8 (by rw [ea_at, v06.gpr, hs.rdi])) fun u ⟨⟨ku, uu, zu⟩, wu⟩ => ⟨⟨⟨fun r _ => by rw [ku.gpr r (by simp), v06.gpr], by rw [ku.rd, v06.rd],
+  refine WP.mono (st_ok hs6 hd8 (by rw [ea_at, v06.gpr, h11, BitVec.add_assoc, ← BitVec.ofNat_add])) fun u ⟨⟨ku, uu, zu⟩, wu⟩ => ⟨⟨⟨fun r _ => by rw [ku.gpr r (by simp), v06.gpr], by rw [ku.rd, v06.rd],
     by rw [ku.wr, v06.wr]⟩, by rw [← v06.mem]; exact uu, fun r hr h4 l hl => by rw [zu, v06.z r hr (by omega) l hl]⟩, ?_⟩
   rw [wu, p6 0 (by decide), v4.mem, v03.mem]
   rw [bit4 e he]
@@ -316,18 +317,19 @@ structure SK (base T : Addr) (en e : Nat) (s₁ : State) (n : Nat) (t : State) :
   unch : Unch base [(en, 8 * n + 24)] s₁.mem t.mem
   w : ∀ i < n, word t.mem base (en + 8 * i) = s₁.mem.readW (T + BitVec.ofNat 64 (256 * i + 8 * e)) 64
 
-theorem cols_ok {s₁ : State} (hs : Scr s₁ base 8192) {en e : Nat} (he : e < 32) (hen : en + 120 ≤ 8192) {T : Addr} (hdx : s₁.gpr .rdx = T)
+theorem cols_ok {s₁ : State} (hs : Scr s₁ base 8192) {en e : Nat} (he : e < 32) (hen : en + 120 ≤ 8192) (h11 : s₁.gpr .r11 = base + BitVec.ofNat 64 en)
+    {T : Addr} (hdx : s₁.gpr .rdx = T)
     (hr : InRegions (s₁.rd ++ s₁.wr) T 3072) (hT : Far base T 3072)
-    (h10 : ∀ l < 4, s₁.zlane (xr 10) l = qI (e % 16) ++ qI (e % 16)) (h11 : ∀ l < 4, s₁.zlane (xr 11) l = if e.testBit 4 then BitVec.allOnes 128 else 0) :
-    ∀ n ≤ 12, WP isa (.block ((List.range n).flatMap (selCol en))) s₁ (SK base T en e s₁ n)
+    (h10 : ∀ l < 4, s₁.zlane (xr 10) l = qI (e % 16) ++ qI (e % 16)) (hm : ∀ l < 4, s₁.zlane (xr 11) l = if e.testBit 4 then BitVec.allOnes 128 else 0) :
+    ∀ n ≤ 12, WP isa (.block ((List.range n).flatMap selCol)) s₁ (SK base T en e s₁ n)
   | 0, _ => WP.block_nil ⟨⟨fun _ _ => rfl, rfl, rfl⟩, fun _ _ _ _ _ => rfl, Unch.refl _ _ _, fun _ h => absurd h (Nat.not_lt_zero _)⟩
   | n + 1, hn => by
     rw [List.range_succ, List.flatMap_append, WP.block_append_iff]
-    refine WP.mono (cols_ok hs he hen hdx hr hT h10 h11 n (by omega)) fun t k => ?_
+    refine WP.mono (cols_ok hs he hen h11 hdx hr hT h10 hm n (by omega)) fun t k => ?_
     simp only [List.flatMap_cons, List.flatMap_nil, List.append_nil]
     have ht := hs.of_keepRegs k.keep (by decide)
-    refine WP.mono (col_ok ht (j := n) (T := T) he (by omega) ((k.keep.gpr _ (by simp)).trans hdx) (by rw [k.keep.rd, k.keep.wr]; exact hr) (by omega)
-      (fun l hl => by rw [k.z 10 (by decide) (by decide) l hl]; exact h10 l hl) (fun l hl => by rw [k.z 11 (by decide) (by decide) l hl]; exact h11 l hl))
+    refine WP.mono (col_ok ht (j := n) (T := T) he (by omega) ((k.keep.gpr _ (by simp)).trans h11) ((k.keep.gpr _ (by simp)).trans hdx) (by rw [k.keep.rd, k.keep.wr]; exact hr) (by omega)
+      (fun l hl => by rw [k.z 10 (by decide) (by decide) l hl]; exact h10 l hl) (fun l hl => by rw [k.z 11 (by decide) (by decide) l hl]; exact hm l hl))
       fun u ⟨⟨ku, uu, zu⟩, wu⟩ => ⟨k.keep.trans ku, fun r hr h4 l hl => (zu r hr h4 l hl).trans (k.z r hr h4 l hl), (k.unch.trans uu).cover ?_, fun i hi => ?_⟩
     · intro w hw
       simp only [List.mem_append, List.mem_singleton] at hw
@@ -338,11 +340,11 @@ theorem cols_ok {s₁ : State} (hs : Scr s₁ base 8192) {en e : Nat} (he : e < 
       · rw [uu.word (fun w hw => by simp only [List.mem_singleton] at hw; subst hw; dsimp only; omega) (by omega)]
         exact k.w i (by omega)
 
-/-- The entry `e` (`r8`'s low five bits) of the table at `rdx = T`, stored by columns, to the 12 words at `en`; it writes 24 bytes
+/-- The entry `e` (`r8`'s low five bits) of the table at `rdx = T`, stored by columns, to the 12 words at `r11 = base + en`; it writes 24 bytes
 after them. -/
-theorem selK_ok {s : State} (hs : Scr s base 8192) {en : Nat} (hen : en + 120 ≤ 8192) {T : Addr} {e : Nat} (he : e < 32)
-    (h8 : Ix (s.gpr .r8) e) (hd : s.gpr .rdx = T) (hr : InRegions (s.rd ++ s.wr) T 3072) (hT : Far base T 3072) :
-    WP isa (.block (selK en)) s fun t => KeepRegs [.rax, .rcx] s t ∧ Unch base [(en, 120)] s.mem t.mem ∧
+theorem selK_ok {s : State} (hs : Scr s base 8192) {en : Nat} (hen : en + 120 ≤ 8192) (h11 : s.gpr .r11 = base + BitVec.ofNat 64 en)
+    {T : Addr} {e : Nat} (he : e < 32) (h8 : Ix (s.gpr .r8) e) (hd : s.gpr .rdx = T) (hr : InRegions (s.rd ++ s.wr) T 3072) (hT : Far base T 3072) :
+    WP isa (.block selK) s fun t => KeepRegs [.rax, .rcx] s t ∧ Unch base [(en, 120)] s.mem t.mem ∧
       ∀ i < 12, word t.mem base (en + 8 * i) = s.mem.readW (T + BitVec.ofNat 64 (256 * i + 8 * e)) 64 := by
   unfold selK
   simp only [List.append_assoc]
@@ -350,7 +352,7 @@ theorem selK_ok {s : State} (hs : Scr s base 8192) {en : Nat} (hen : en + 120 �
   refine WP.mono (selIdx_ok s h8) fun a ⟨va, a10, a11⟩ => ?_
   have ha := hs.of_keepRegs va.keep (by decide)
   rw [WP.block_append_iff]
-  refine WP.mono (cols_ok ha he hen (by rw [va.keep.gpr _ (by decide)]; exact hd) (by rw [va.keep.rd, va.keep.wr]; exact hr) hT a10 a11 12 (Nat.le_refl _))
+  refine WP.mono (cols_ok ha he hen (by rw [va.keep.gpr _ (by decide)]; exact h11) (by rw [va.keep.gpr _ (by decide)]; exact hd) (by rw [va.keep.rd, va.keep.wr]; exact hr) hT a10 a11 12 (Nat.le_refl _))
     fun t k => WP.block_cons_iff.2 ⟨_, rfl, WP.block_nil ⟨va.keep.trans ⟨fun r _ => k.keep.gpr r (by simp), k.keep.rd, k.keep.wr⟩, ?_, fun i hi => ?_⟩⟩
   · show Unch base [(en, 8 * 12 + 24)] s.mem t.mem
     rw [← va.mem]; exact k.unch

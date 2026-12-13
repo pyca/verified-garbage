@@ -57,6 +57,12 @@ structure PK (K : TCombCfg) (oneS : Nat) : Prop where
 
 /-! ## The negation -/
 
+/-- Two blocks one after the other, as one. -/
+theorem seqB {a b : List Instr} {c : Prog isa} {s : State} {Q : State → Prop} :
+    WP isa (.seq (.block a) (.seq (.block b) c)) s Q ↔ WP isa (.seq (.block (a ++ b)) c) s Q := by
+  rw [WP.seq_iff, WP.seq_iff, WP.block_append_iff]
+  exact ⟨fun h => WP.mono h fun _ h' => WP.seq_iff.mp h', fun h => WP.mono h fun _ h' => WP.seq_iff.mpr h'⟩
+
 theorem sub1 : ∀ r ∈ ([.rax, .rdx] : List Reg), r ∈ ([.rax, .rcx, .rdx, .rbp, .r8, .r9, .r10, .r11, .r12, .r13,
   .r14, .r15] : List Reg) := by decide
 theorem sub2 : ∀ r ∈ ([.rax, .rcx, .rdx] : List Reg), r ∈ ([.rax, .rcx, .rdx, .rbp, .r8, .r9, .r10, .r11, .r12, .r13,
@@ -704,15 +710,16 @@ theorem stepP_ok (hk : PK K oneS) (hF : CFix K tsym C P base size B T tbl s₀) 
     rw [zAtT_pos h1]; exact zAtG_step h1 (by omega)
   have hm := maddStep_ok hk hF h1 hj hsafe' hI hb
   rw [hstep] at hm
-  show WP isa (.seq (.block (fold K ++ [.alu .sub .rbx (.imm 1)] ++ K.hnegY 1 0 ++ nextSel K tsym))
-    (.seq (pprog K.M (maddP (sm K oneS))).inline
+  show WP isa (.seq (.block (fold K)) (.seq (.block [.alu .sub .rbx (.imm 1)]) (.seq (.block (K.hnegY 1 0))
+    (.seq (.block (nextSel K tsym)) (.seq (pprog K.M (maddP (sm K oneS))).inline
       (.seq (.block (.mov .rbx (.mem (sc RBXW)) :: TCombCfg.modNc 4 16 ++ [.alu .test .rax (.reg .rax)]))
         (.ite .ne (.block [.alu .test .rbx (.reg .rbx)])
           (.seq (.block [.alu .test .rbx (.reg .rbx)])
             (.ite .e (.block [])
               (.seq (.block (oneZero K tsym))
                 (.seq (pprog K.M (dblP (sd K oneS))).inline
-                  (.block [.mov .rbx (.mem (sc RBXW)), .alu .test .rbx (.reg .rbx)]))))))))) s _
+                  (.block [.mov .rbx (.mem (sc RBXW)), .alu .test .rbx (.reg .rbx)])))))))))))) s _
+  rw [seqB, seqB, seqB]
   simp only [List.append_assoc]
   rw [WP.seq_iff] at hm ⊢
   refine WP.mono hm fun u hu => ?_
@@ -921,9 +928,10 @@ theorem preB_ok (hk : PK K oneS) (hF : CFix K tsym C P base size B T tbl s₀) [
     (hF₀ : Fr pClob base CW s₀ a) (hsy : a.syms = s₀.syms)
     (hacc : ∀ q < 12, ∀ l < 2, qword (a.xmm (selX q)) l =
         accW s₀.mem (T + BitVec.ofNat 64 (63 % 16 * 3072)) (idxP B 63) (fun _ _ => 0) 16 q l) :
-    WP isa (.seq (.block (fold K ++ K.hnegY 1 0 ++ setConst 6 K.A.z rrP ++ copy 6 K.S.t5 K.A.z ++ zeroSel tsym))
+    WP isa (.seq (.block (fold K)) (.seq (.block (K.hnegY 1 0))
+      (.seq (.block (setConst 6 K.A.z rrP ++ copy 6 K.S.t5 K.A.z ++ zeroSel tsym))
       (.seq (pprog K.M [.mul2 K.A.x K.E.x K.A.z K.A.y K.E.y K.A.z]).inline
-      (.seq (.block (.mov32 .rbx (.imm 63) :: nextSel K tsym)) selLoop))) a fun t =>
+      (.seq (.block [.mov32 .rbx (.imm 63)]) (.seq (.block (nextSel K tsym)) selLoop)))))) a fun t =>
       CInv K C P base size B T s₀ t g (zAtT B 6 4 16 63) 63 ∧ t.gpr .rbx = BitVec.ofNat 64 63 := by
   have hn := hs.nowrap
   have hsz4 := hF.ctx.sz
@@ -934,6 +942,7 @@ theorem preB_ok (hk : PK K oneS) (hF : CFix K tsym C P base size B T tbl s₀) [
   have hlt := hF.hamb.lt 15 (by decide) (idxP B 63 - 1) (by unfold idxP; omega)
   have hp384 : C.p < 2 ^ (64 * 6) := hp ▸ p384_lt
   have hMa : ∀ x, ¬ CW (ofs base x) → a.mem x = s₀.mem x := hF₀.mem
+  rw [seqB, seqB]
   rw [hk.A, hk.E, hk.t5]
   dsimp only
   refine WP.seq ?_
@@ -1052,9 +1061,9 @@ theorem preB_ok (hk : PK K oneS) (hF : CFix K tsym C P base size B T tbl s₀) [
     rw [wordsVal_fr F₆ (fun y h1 h2 h => (nW6 h).1 ⟨h1, h2⟩) (by omega)]; exact hz₅
   have hzz₆ : wordsVal t₆.mem base 1408 6 = rrP := by
     rw [wordsVal_fr F₆ (fun y h1 h2 h => (nW6 h).2.1 ⟨h1, h2⟩) (by omega)]; exact hzz₅
+  rw [seqB]
   refine WP.seq ?_
-  rw [show ∀ l : List Instr, (Instr.mov32 .rbx (.imm 63) :: l) = [.mov32 .rbx (.imm (BitVec.ofNat 32 63))] ++ l from
-    fun _ => rfl, WP.block_append_iff]
+  rw [WP.block_append_iff]
   refine WP.mono_syms (WP.vecKeep (by decide) (movRbx_ok t₆ (v := 63) (by decide))) fun t₇ ⟨⟨b₇, k₇⟩, _, _⟩ sy₇ => ?_
   have hs₇ := hs₆.of_keeps k₇ (by decide)
   have hbits₇ : ∀ q < 384, t₇.mem (off base (K.bits + q)) = if (planes B 4 (6 * 16)).testBit q then 1 else 0 :=
@@ -1341,9 +1350,10 @@ theorem postP_ok (hk : PK K oneS) (hF : CFix K tsym C P base size B T tbl s₀) 
 theorem combP_ok (hk : PK K oneS) (hF : CFix K tsym C P base size B T tbl s₀) [NeZero C.p] {g : Prop}
     (hsafe : HSafeZ C B 6 4 16 g) (hs : Scr s₀ base size) :
     WP isa (combP K tsym oneS).inline s₀ fun t => CPost K C P base size B s₀ t g := by
-  show WP isa (.seq (.block _) (.seq selLoop (.seq (.block _) (.seq (pprog K.M _).inline (.seq (.block _)
+  show WP isa (.seq (.block _) (.seq selLoop (.seq (.block _) (.seq (.block _) (.seq (.block _)
+    (.seq (pprog K.M _).inline (.seq (.block _) (.seq (.block _)
     (.seq selLoop (.seq (.loop (stepP K tsym oneS).inline .ne) (.seq (.block _) (.seq (pprog K.M _).inline
-    (.block _)))))))))) s₀ _
+    (.block _))))))))))))) s₀ _
   have hA := preA_ok hk hF hs
   rw [WP.seq_iff] at hA
   rw [WP.seq_iff]
@@ -1352,6 +1362,9 @@ theorem combP_ok (hk : PK K oneS) (hF : CFix K tsym C P base size B T tbl s₀) 
   refine WP.mono ha fun a ⟨hs', hb, hrsi, hF₀, hsy, hacc⟩ => ?_
   have hB := preB_ok hk hF (g := g) hs' hb hrsi hF₀ hsy hacc
   refine WP.seq_iff.mpr (WP.mono (WP.seq_iff.mp hB) fun _ h => ?_)
+  refine WP.seq_iff.mpr (WP.mono (WP.seq_iff.mp h) fun _ h => ?_)
+  refine WP.seq_iff.mpr (WP.mono (WP.seq_iff.mp h) fun _ h => ?_)
+  refine WP.seq_iff.mpr (WP.mono (WP.seq_iff.mp h) fun _ h => ?_)
   refine WP.seq_iff.mpr (WP.mono (WP.seq_iff.mp h) fun _ h => ?_)
   refine WP.seq_iff.mpr (WP.mono (WP.seq_iff.mp h) fun _ h => ?_)
   refine WP.seq_iff.mpr (WP.mono h fun _ ⟨hI, hb'⟩ => ?_)
