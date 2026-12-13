@@ -35,8 +35,11 @@ round keys are read from the schedule at `r3`; `F` works in `r9` and `r10`,
 `G` in `r0` and `r11`. The halves trade registers every round, which the
 rounds, unrolled, follow. The tables are in `v8`–`v16`, loaded from the
 static `tableSym` (`lxvd2xTbl`, its address in `r10`). The core writes only
-`r0`, `r4`, `r6`–`r12`, `v0`, `v1` and `v8`–`v16`, and the link register
-(`adrSym`), which the modes restore. Its slots are those of the blocks
+`r0`, `r4`, `r6`–`r12`, `v0`, `v1` and `v8`–`v16`. Its block code
+(`cryptBody`) is one internal function in each direction
+(`vg_seed_serial_encrypt`, `vg_seed_serial_decrypt`) that every mode calls;
+it writes the link register only around `adrSym`, and the call's return
+address is one the modes have saved. Its slots are those of the blocks
 function's core on one block (`dirCore`, `Modes.lean`), so that the modes over either take
 the same scratch buffer (`[u64; 144]`).
 -/
@@ -94,9 +97,13 @@ def tableSym : String := "VG_SEED_PPC64LE_AFFINE"
 /-- The vector register of table `k`. -/
 def treg (k : Nat) : VReg := [VReg.v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16].getD k .v8
 
+/-- The tables' address into `r10`: `adrSym` writes the link register, which
+waits in `r0`. -/
+def tableAddr : List Instr := [.mflr .r0, .adrSym .r10 tableSym, .mtlr .r0]
+
 /-- The tables to their registers, and the mask `0x0f0f0f0f` to `r12`. -/
 def loadTables : List Instr :=
-  .adrSym .r10 tableSym :: (List.range 9).flatMap (fun k =>
+  (List.range 9).flatMap (fun k =>
     [.li .r11 (16 * k), .lxvd2xTbl (treg k) .r10 .r11 tableSym tableWords]) ++
   [.lis .r12 0x0f0f, .ori .r12 .r12 0x0f0f]
 
@@ -154,10 +161,20 @@ def storeBlock : List Instr :=
   [.li .r0 (8 * bufSlot), .storeRev .w .r7 sb .r0, .li .r0 (8 * bufSlot + 4), .storeRev .w .r8 sb .r0,
    .li .r0 (8 * bufSlot + 8), .storeRev .w .r4 sb .r0, .li .r0 (8 * bufSlot + 12), .storeRev .w .r6 sb .r0]
 
+/-- The block code of the single-block core in the direction `d`. -/
+def cryptBody (d : Direction) : Prog isa :=
+  .seq (.block tableAddr) (.block (loadTables ++ loadBlock ++ rounds d ++ storeBlock))
+
+/-- The block code, one internal function in each direction that every mode
+calls. -/
+def cryptCall : Direction → Prog isa
+  | .encrypt => .call "vg_seed_serial_encrypt" (cryptBody .encrypt)
+  | .decrypt => .call "vg_seed_serial_decrypt" (cryptBody .decrypt)
+
 /-- The single-block core in the direction `d`. -/
 def core (d : Direction) : Modes.PPC64LE.Core where
   prepare := .block []
-  crypt := .block (loadTables ++ loadBlock ++ rounds d ++ storeBlock)
+  crypt := cryptCall d
   slots := bufSlot + 2
   total := bufSlot + 8
   buf := bufSlot

@@ -23,3 +23,10 @@ materialize_code Impl.Seed.PPC64LE.cfbEncrypt
 materialize_code Impl.Seed.PPC64LE.cfbDecrypt
 
 end VG
+
+namespace VG.Proof.Seed.PPC64LE
+
+materialize_code serialEncryptBody := Impl.Seed.PPC64LE.Serial.cryptBody .encrypt
+materialize_code serialDecryptBody := Impl.Seed.PPC64LE.Serial.cryptBody .decrypt
+
+end VG.Proof.Seed.PPC64LE

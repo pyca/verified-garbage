@@ -9,6 +9,7 @@ public import VerifiedGarbage.Spec.Seed.CfbFinal
 public import VerifiedGarbage.Spec.Seed.OfbFinal
 public import VerifiedGarbage.Proof.Framework.Scratch
 import VerifiedGarbage.Proof.Seed.PPC64LE.FbFinalLit
+import VerifiedGarbage.Proof.Seed.PPC64LE.ModesLit
 import VerifiedGarbage.Proof.Seed.PPC64LE.Lit
 import VerifiedGarbage.Proof.Seed.Scratch
 import VerifiedGarbage.Proof.Framework.PPC64LE.Lit
@@ -17,6 +18,7 @@ import VerifiedGarbage.Proof.Framework.Taint
 import VerifiedGarbage.Proof.Framework.PPC64LE.StackScratchWipe
 import VerifiedGarbage.Proof.Framework.Contract
 meta import VerifiedGarbage.Proof.Seed.PPC64LE.FbFinalLit
+meta import VerifiedGarbage.Proof.Seed.PPC64LE.ModesLit
 meta import VerifiedGarbage.Proof.Seed.PPC64LE.Lit
 meta import VerifiedGarbage.Proof.Seed.Scratch
 meta import VerifiedGarbage.Proof.Seed.PPC64LE.ModesVerified
