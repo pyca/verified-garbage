@@ -44,6 +44,9 @@ vg_blowfish_expand_key_ssse3:
 	jne 3b
 	movq xmm0, QWORD PTR [eax]
 	movq QWORD PTR [ebx], xmm0
+	jmp 4f
+	.skip 11286, 0xcc
+4:
 	mov esi, 0
 	mov ebx, DWORD PTR [esp+12]
 	add ebx, 0
@@ -277,6 +280,9 @@ vg_blowfish_expand_key:
 	jne 3b
 	movq xmm0, QWORD PTR [eax]
 	movq QWORD PTR [ebx], xmm0
+	jmp 4f
+	.skip 11286, 0xcc
+4:
 	mov esi, 0
 	mov ebx, DWORD PTR [esp+12]
 	add ebx, 0
