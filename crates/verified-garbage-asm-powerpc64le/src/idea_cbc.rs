@@ -28,7 +28,7 @@ bl {vg_idea_modes_crypt}
 bne %cr0, 21b
 20:
 .base64 "eOu/fygABYEAAB+RLAAFgQQAH5EIAKXrEADF6xgA5esgAAXopgMIfCAAgTkAAAA4AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhgACE4AAAAOAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAOSAAgE4=""#,
-        vg_idea_modes_crypt = sym super::idea::vg_idea_modes_crypt::vg_idea_modes_crypt,
+        vg_idea_modes_crypt = sym super::idea::internal_idea::vg_idea_modes_crypt,
     )
 }
 
@@ -57,6 +57,6 @@ bl {vg_idea_modes_crypt}
 bne %cr0, 21b
 20:
 .base64 "eOu/fygABYEAAB+RLAAFgQQAH5EIAKXrEADF6xgA5esgAAXopgMIfCAAgTkAAAA4AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhgACE4AAAAOAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAOSAAgE4=""#,
-        vg_idea_modes_crypt = sym super::idea::vg_idea_modes_crypt::vg_idea_modes_crypt,
+        vg_idea_modes_crypt = sym super::idea::internal_idea::vg_idea_modes_crypt,
     )
 }

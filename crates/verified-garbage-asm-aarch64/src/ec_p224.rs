@@ -89,20 +89,12 @@ bl {vg_p224_mul4_mod_p}
 .inst 0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f
 .inst 0xea01003f,0x11000000,0xd65f03c0
 .p2align 6",
-        vg_p224_comb = sym super::ec_p224::vg_p224_comb::vg_p224_comb,
-        vg_inv4 = sym super::ec_brainpoolp224r1::vg_inv4::vg_inv4,
-        vg_p224_mul4_mod_p = sym super::ec_p224::vg_p224_mul4_mod_p::vg_p224_mul4_mod_p,
+        vg_p224_comb = sym super::ec_p224::internal_p224::vg_p224_comb,
+        vg_inv4 = sym super::ec_brainpoolp224r1::internal_inv4::vg_inv4,
+        vg_p224_mul4_mod_p = sym super::ec_p224::internal_p224::vg_p224_mul4_mod_p,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_p224_comb.rs"]
-pub(crate) mod vg_p224_comb;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p224_comb_madd.rs"]
-pub(crate) mod vg_p224_comb_madd;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p224_mul4_mod_p.rs"]
-pub(crate) mod vg_p224_mul4_mod_p;
+#[path = "internal/internal_p224.rs"]
+pub(crate) mod internal_p224;

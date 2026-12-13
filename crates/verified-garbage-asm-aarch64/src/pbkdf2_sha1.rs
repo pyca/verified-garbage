@@ -49,13 +49,13 @@ bl {vg_clear_regs}
 cbnz x10, 20b
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x9112c3ff,0xd65f03c0
 .p2align 6",
-        vg_pbkdf2_hmac_sha1_core = sym super::pbkdf2_sha1::vg_pbkdf2_hmac_sha1_core::vg_pbkdf2_hmac_sha1_core,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
-        vg_sha1_update_scratch_sha2 = sym super::sha1::vg_sha1_update_scratch_sha2::vg_sha1_update_scratch_sha2,
-        vg_sha1_finalize_scratch_sha2 = sym super::sha1::vg_sha1_finalize_scratch_sha2::vg_sha1_finalize_scratch_sha2,
-        vg_hmac_sha1_init_scratch_sha2 = sym super::hmac_sha1::vg_hmac_sha1_init_scratch_sha2::vg_hmac_sha1_init_scratch_sha2,
-        vg_hmac_sha1_finalize_scratch_sha2 = sym super::hmac_sha1::vg_hmac_sha1_finalize_scratch_sha2::vg_hmac_sha1_finalize_scratch_sha2,
-        vg_sha1_compress_sha2 = sym super::sha1::vg_sha1_compress_sha2::vg_sha1_compress_sha2,
+        vg_pbkdf2_hmac_sha1_core = sym super::pbkdf2_md5::internal_pbkdf2::vg_pbkdf2_hmac_sha1_core,
+        vg_clear_regs = sym super::argon2::internal_clear::vg_clear_regs,
+        vg_sha1_update_scratch_sha2 = sym super::sha1::internal_sha1::vg_sha1_update_scratch_sha2,
+        vg_sha1_finalize_scratch_sha2 = sym super::sha1::internal_sha1::vg_sha1_finalize_scratch_sha2,
+        vg_hmac_sha1_init_scratch_sha2 = sym super::hmac_sha1::internal_hmac_sha1::vg_hmac_sha1_init_scratch_sha2,
+        vg_hmac_sha1_finalize_scratch_sha2 = sym super::hmac_sha1::internal_hmac_sha1::vg_hmac_sha1_finalize_scratch_sha2,
+        vg_sha1_compress_sha2 = sym super::sha1::internal_sha1::vg_sha1_compress_sha2,
     )
 }
 
@@ -101,20 +101,12 @@ bl {vg_clear_regs}
 cbnz x10, 20b
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x9112c3ff,0xd65f03c0
 .p2align 6",
-        vg_pbkdf2_hmac_sha1_core = sym super::pbkdf2_sha1::vg_pbkdf2_hmac_sha1_core::vg_pbkdf2_hmac_sha1_core,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
-        vg_sha1_update_scratch = sym super::sha1::vg_sha1_update_scratch::vg_sha1_update_scratch,
-        vg_sha1_finalize_scratch = sym super::sha1::vg_sha1_finalize_scratch::vg_sha1_finalize_scratch,
-        vg_hmac_sha1_init_scratch = sym super::hmac_sha1::vg_hmac_sha1_init_scratch::vg_hmac_sha1_init_scratch,
-        vg_hmac_sha1_finalize_scratch = sym super::hmac_sha1::vg_hmac_sha1_finalize_scratch::vg_hmac_sha1_finalize_scratch,
-        vg_sha1_compress = sym super::sha1::vg_sha1_compress::vg_sha1_compress,
+        vg_pbkdf2_hmac_sha1_core = sym super::pbkdf2_md5::internal_pbkdf2::vg_pbkdf2_hmac_sha1_core,
+        vg_clear_regs = sym super::argon2::internal_clear::vg_clear_regs,
+        vg_sha1_update_scratch = sym super::sha1::internal_sha1::vg_sha1_update_scratch,
+        vg_sha1_finalize_scratch = sym super::sha1::internal_sha1::vg_sha1_finalize_scratch,
+        vg_hmac_sha1_init_scratch = sym super::hmac_sha1::internal_hmac_sha1::vg_hmac_sha1_init_scratch,
+        vg_hmac_sha1_finalize_scratch = sym super::hmac_sha1::internal_hmac_sha1::vg_hmac_sha1_finalize_scratch,
+        vg_sha1_compress = sym super::sha1::internal_sha1::vg_sha1_compress,
     )
 }
-
-#[rustfmt::skip]
-#[path = "internal/vg_pbkdf2_hmac_sha1_core.rs"]
-pub(crate) mod vg_pbkdf2_hmac_sha1_core;
-
-#[rustfmt::skip]
-#[path = "internal/vg_pbkdf2_hmac_sha1_iterate_core.rs"]
-pub(crate) mod vg_pbkdf2_hmac_sha1_iterate_core;

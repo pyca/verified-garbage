@@ -478,37 +478,5 @@ bx lr",
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_aes_blocks_keys.rs"]
-pub(crate) mod vg_aes_blocks_keys;
-
-#[rustfmt::skip]
-#[path = "internal/vg_aes_cfb128_decrypt_entry.rs"]
-pub(crate) mod vg_aes_cfb128_decrypt_entry;
-
-#[rustfmt::skip]
-#[path = "internal/vg_aes_cfb128_encrypt_entry.rs"]
-pub(crate) mod vg_aes_cfb128_encrypt_entry;
-
-#[rustfmt::skip]
-#[path = "internal/vg_aes_ctr32.rs"]
-pub(crate) mod vg_aes_ctr32;
-
-#[rustfmt::skip]
-#[path = "internal/vg_aes_ctr32_to.rs"]
-pub(crate) mod vg_aes_ctr32_to;
-
-#[rustfmt::skip]
-#[path = "internal/vg_aes_decrypt_blocks.rs"]
-pub(crate) mod vg_aes_decrypt_blocks;
-
-#[rustfmt::skip]
-#[path = "internal/vg_aes_encrypt_blocks.rs"]
-pub(crate) mod vg_aes_encrypt_blocks;
-
-#[rustfmt::skip]
-#[path = "internal/vg_aes_encrypt_blocks_keyed.rs"]
-pub(crate) mod vg_aes_encrypt_blocks_keyed;
-
-#[rustfmt::skip]
-#[path = "internal/vg_aes_expand_key_scratch.rs"]
-pub(crate) mod vg_aes_expand_key_scratch;
+#[path = "internal/internal_aes.rs"]
+pub(crate) mod internal_aes;

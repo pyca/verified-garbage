@@ -96,10 +96,10 @@ cbnz x2, 215b
 .inst 0xd2800009,0xd280000a,0xd280000b,0xd280000c,0xd280000d,0xd280000e,0xd280000f,0xd2800010
 .inst 0xd2800011,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x11000000,0xd65f03c0
 .p2align 6",
-        vg_mont_r2_pub = sym super::ffdh::vg_mont_r2_pub::vg_mont_r2_pub,
-        vg_mont_r2_norm = sym super::ffdh::vg_mont_r2_norm::vg_mont_r2_norm,
-        vg_mont_r2_start = sym super::dsa::vg_mont_r2_start::vg_mont_r2_start,
-        vg_rsa_square_4_4 = sym super::rsa::vg_rsa_square_4_4::vg_rsa_square_4_4,
+        vg_mont_r2_pub = sym super::dsa::internal_mont::vg_mont_r2_pub,
+        vg_mont_r2_norm = sym super::dsa::internal_mont::vg_mont_r2_norm,
+        vg_mont_r2_start = sym super::dsa::internal_mont::vg_mont_r2_start,
+        vg_rsa_square_4_4 = sym super::rsa::internal_rsa::vg_rsa_square_4_4,
     )
 }
 
@@ -519,12 +519,12 @@ b 22f
 .inst 0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f
 .inst 0x11000000,0xd65f03c0
 .p2align 6",
-        vg_mont_r2_pub = sym super::ffdh::vg_mont_r2_pub::vg_mont_r2_pub,
-        vg_mont_r2_norm = sym super::ffdh::vg_mont_r2_norm::vg_mont_r2_norm,
-        vg_mont_r2_start = sym super::dsa::vg_mont_r2_start::vg_mont_r2_start,
-        vg_rsa_square_4_4 = sym super::rsa::vg_rsa_square_4_4::vg_rsa_square_4_4,
-        vg_mont_mul_words = sym super::dsa::vg_mont_mul_words::vg_mont_mul_words,
-        vg_rsa_square_6_6 = sym super::rsa::vg_rsa_square_6_6::vg_rsa_square_6_6,
+        vg_mont_r2_pub = sym super::dsa::internal_mont::vg_mont_r2_pub,
+        vg_mont_r2_norm = sym super::dsa::internal_mont::vg_mont_r2_norm,
+        vg_mont_r2_start = sym super::dsa::internal_mont::vg_mont_r2_start,
+        vg_rsa_square_4_4 = sym super::rsa::internal_rsa::vg_rsa_square_4_4,
+        vg_mont_mul_words = sym super::dsa::internal_mont::vg_mont_mul_words,
+        vg_rsa_square_6_6 = sym super::rsa::internal_rsa::vg_rsa_square_6_6,
     )
 }
 
@@ -1169,7 +1169,7 @@ cbnz x2, 2126b
 .inst 0xd2800011,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416
 .inst 0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41f,0xea01003f,0x11000000,0xd65f03c0
 .p2align 6",
-        vg_rsa_inverse_batches = sym super::rsa::vg_rsa_inverse_batches::vg_rsa_inverse_batches,
+        vg_rsa_inverse_batches = sym super::rsa::internal_rsa::vg_rsa_inverse_batches,
     )
 }
 
@@ -3070,26 +3070,26 @@ cbnz x2, 2331b
 .inst 0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0xea01003f,0x11000000
 .inst 0xd65f03c0
 .p2align 6",
-        vg_rsa_set_narrow = sym super::rsa::vg_rsa_set_narrow::vg_rsa_set_narrow,
-        vg_rsa_zero_0 = sym super::rsa::vg_rsa_zero_0::vg_rsa_zero_0,
-        vg_rsa_load_be = sym super::rsa::vg_rsa_load_be::vg_rsa_load_be,
-        vg_rsa_zero_8 = sym super::rsa::vg_rsa_zero_8::vg_rsa_zero_8,
-        vg_rsa_zero_9 = sym super::rsa::vg_rsa_zero_9::vg_rsa_zero_9,
-        vg_rsa_zero_10 = sym super::rsa::vg_rsa_zero_10::vg_rsa_zero_10,
-        vg_rsa_zero_11 = sym super::rsa::vg_rsa_zero_11::vg_rsa_zero_11,
-        vg_rsa_mul_rows = sym super::rsa::vg_rsa_mul_rows::vg_rsa_mul_rows,
-        vg_rsa_set_wide = sym super::rsa::vg_rsa_set_wide::vg_rsa_set_wide,
-        vg_rsa_zero_1 = sym super::rsa::vg_rsa_zero_1::vg_rsa_zero_1,
-        vg_rsa_zero_2 = sym super::rsa::vg_rsa_zero_2::vg_rsa_zero_2,
-        vg_rsa_zero_3 = sym super::rsa::vg_rsa_zero_3::vg_rsa_zero_3,
-        vg_rsa_zero_4 = sym super::rsa::vg_rsa_zero_4::vg_rsa_zero_4,
-        vg_rsa_zero_5 = sym super::rsa::vg_rsa_zero_5::vg_rsa_zero_5,
-        vg_rsa_zero_6 = sym super::rsa::vg_rsa_zero_6::vg_rsa_zero_6,
-        vg_divsteps59 = sym super::ec_brainpoolp224r1::vg_divsteps59::vg_divsteps59,
-        vg_rsa_zero_7 = sym super::rsa::vg_rsa_zero_7::vg_rsa_zero_7,
-        vg_rsa_divide_top = sym super::rsa::vg_rsa_divide_top::vg_rsa_divide_top,
-        vg_rsa_sqrt_correct = sym super::rsa::vg_rsa_sqrt_correct::vg_rsa_sqrt_correct,
-        vg_rsa_store_be = sym super::rsa::vg_rsa_store_be::vg_rsa_store_be,
+        vg_rsa_set_narrow = sym super::rsa::internal_rsa::vg_rsa_set_narrow,
+        vg_rsa_zero_0 = sym super::rsa::internal_rsa::vg_rsa_zero_0,
+        vg_rsa_load_be = sym super::rsa::internal_rsa::vg_rsa_load_be,
+        vg_rsa_zero_8 = sym super::rsa::internal_rsa::vg_rsa_zero_8,
+        vg_rsa_zero_9 = sym super::rsa::internal_rsa::vg_rsa_zero_9,
+        vg_rsa_zero_10 = sym super::rsa::internal_rsa::vg_rsa_zero_10,
+        vg_rsa_zero_11 = sym super::rsa::internal_rsa::vg_rsa_zero_11,
+        vg_rsa_mul_rows = sym super::rsa::internal_rsa::vg_rsa_mul_rows,
+        vg_rsa_set_wide = sym super::rsa::internal_rsa::vg_rsa_set_wide,
+        vg_rsa_zero_1 = sym super::rsa::internal_rsa::vg_rsa_zero_1,
+        vg_rsa_zero_2 = sym super::rsa::internal_rsa::vg_rsa_zero_2,
+        vg_rsa_zero_3 = sym super::rsa::internal_rsa::vg_rsa_zero_3,
+        vg_rsa_zero_4 = sym super::rsa::internal_rsa::vg_rsa_zero_4,
+        vg_rsa_zero_5 = sym super::rsa::internal_rsa::vg_rsa_zero_5,
+        vg_rsa_zero_6 = sym super::rsa::internal_rsa::vg_rsa_zero_6,
+        vg_divsteps59 = sym super::ec_brainpoolp224r1::internal_divsteps59::vg_divsteps59,
+        vg_rsa_zero_7 = sym super::rsa::internal_rsa::vg_rsa_zero_7,
+        vg_rsa_divide_top = sym super::rsa::internal_rsa::vg_rsa_divide_top,
+        vg_rsa_sqrt_correct = sym super::rsa::internal_rsa::vg_rsa_sqrt_correct,
+        vg_rsa_store_be = sym super::rsa::internal_rsa::vg_rsa_store_be,
     )
 }
 
@@ -3696,187 +3696,11 @@ b 22f
 .inst 0xd2800009,0xd280000a,0xd280000b,0xd280000c,0xd280000d,0xd280000e,0xd280000f,0xd2800010
 .inst 0xd2800011,0x6f00e41e,0xea01003f,0x11000000,0xd65f03c0
 .p2align 6",
-        vg_rsa_check_wdiv = sym super::rsa::vg_rsa_check_wdiv::vg_rsa_check_wdiv,
-        vg_rsa_check_dx = sym super::rsa::vg_rsa_check_dx::vg_rsa_check_dx,
+        vg_rsa_check_wdiv = sym super::rsa::internal_rsa::vg_rsa_check_wdiv,
+        vg_rsa_check_dx = sym super::rsa::internal_rsa::vg_rsa_check_dx,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_rsa_check_dx.rs"]
-pub(crate) mod vg_rsa_check_dx;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_check_wdiv.rs"]
-pub(crate) mod vg_rsa_check_wdiv;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_divide_top.rs"]
-pub(crate) mod vg_rsa_divide_top;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_inverse_batches.rs"]
-pub(crate) mod vg_rsa_inverse_batches;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_load_be.rs"]
-pub(crate) mod vg_rsa_load_be;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_mul_1_1_4.rs"]
-pub(crate) mod vg_rsa_mul_1_1_4;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_mul_1_1_6.rs"]
-pub(crate) mod vg_rsa_mul_1_1_6;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_mul_4_4_7.rs"]
-pub(crate) mod vg_rsa_mul_4_4_7;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_mul_5_1_4.rs"]
-pub(crate) mod vg_rsa_mul_5_1_4;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_mul_5_1_7.rs"]
-pub(crate) mod vg_rsa_mul_5_1_7;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_mul_5_5_4.rs"]
-pub(crate) mod vg_rsa_mul_5_5_4;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_mul_6_4_6.rs"]
-pub(crate) mod vg_rsa_mul_6_4_6;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_mul_6_4_7.rs"]
-pub(crate) mod vg_rsa_mul_6_4_7;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_mul_6_5_1.rs"]
-pub(crate) mod vg_rsa_mul_6_5_1;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_mul_6_5_6.rs"]
-pub(crate) mod vg_rsa_mul_6_5_6;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_mul_6_6_5.rs"]
-pub(crate) mod vg_rsa_mul_6_6_5;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_mul_6_6_7.rs"]
-pub(crate) mod vg_rsa_mul_6_6_7;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_mul_rows.rs"]
-pub(crate) mod vg_rsa_mul_rows;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_pkcs1_decrypt_precomputed_body.rs"]
-pub(crate) mod vg_rsa_pkcs1_decrypt_precomputed_body;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_pkcs1_decrypt_precomputed_body_sha256_sha2.rs"]
-pub(crate) mod vg_rsa_pkcs1_decrypt_precomputed_body_sha256_sha2;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_pkcs1_encode.rs"]
-pub(crate) mod vg_rsa_pkcs1_encode;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_pkcs1_encrypt_precomputed.rs"]
-pub(crate) mod vg_rsa_pkcs1_encrypt_precomputed;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_prime_search.rs"]
-pub(crate) mod vg_rsa_prime_search;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_private_checked_precomputed.rs"]
-pub(crate) mod vg_rsa_private_checked_precomputed;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_private_crt_precomputed.rs"]
-pub(crate) mod vg_rsa_private_crt_precomputed;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_public_precomputed_checked.rs"]
-pub(crate) mod vg_rsa_public_precomputed_checked;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_set_narrow.rs"]
-pub(crate) mod vg_rsa_set_narrow;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_set_wide.rs"]
-pub(crate) mod vg_rsa_set_wide;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_sqrt_correct.rs"]
-pub(crate) mod vg_rsa_sqrt_correct;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_square_4_4.rs"]
-pub(crate) mod vg_rsa_square_4_4;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_square_6_6.rs"]
-pub(crate) mod vg_rsa_square_6_6;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_square_window5.rs"]
-pub(crate) mod vg_rsa_square_window5;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_store_be.rs"]
-pub(crate) mod vg_rsa_store_be;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_zero_0.rs"]
-pub(crate) mod vg_rsa_zero_0;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_zero_1.rs"]
-pub(crate) mod vg_rsa_zero_1;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_zero_10.rs"]
-pub(crate) mod vg_rsa_zero_10;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_zero_11.rs"]
-pub(crate) mod vg_rsa_zero_11;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_zero_2.rs"]
-pub(crate) mod vg_rsa_zero_2;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_zero_3.rs"]
-pub(crate) mod vg_rsa_zero_3;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_zero_4.rs"]
-pub(crate) mod vg_rsa_zero_4;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_zero_5.rs"]
-pub(crate) mod vg_rsa_zero_5;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_zero_6.rs"]
-pub(crate) mod vg_rsa_zero_6;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_zero_7.rs"]
-pub(crate) mod vg_rsa_zero_7;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_zero_8.rs"]
-pub(crate) mod vg_rsa_zero_8;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_zero_9.rs"]
-pub(crate) mod vg_rsa_zero_9;
+#[path = "internal/internal_rsa.rs"]
+pub(crate) mod internal_rsa;

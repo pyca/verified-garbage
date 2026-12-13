@@ -139,5 +139,5 @@ bne %cr0, 21b
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_idea_modes_crypt.rs"]
-pub(crate) mod vg_idea_modes_crypt;
+#[path = "internal/internal_idea.rs"]
+pub(crate) mod internal_idea;

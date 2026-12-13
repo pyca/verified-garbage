@@ -38,7 +38,7 @@ cbnz x24, 21b
 .inst 0xd101c3ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0xad027d3f,0x3d80193f,0x9101c3ff
 .inst 0xd65f03c0
 .p2align 6",
-        vg_cast5_encrypt_block = sym super::cast5::vg_cast5_encrypt_block::vg_cast5_encrypt_block,
+        vg_cast5_encrypt_block = sym super::cast5::internal_cast5::vg_cast5_encrypt_block,
     )
 }
 
@@ -86,6 +86,6 @@ cbnz x24, 21b
 .inst 0xd101c3ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0xad027d3f,0x3d80193f,0x9101c3ff
 .inst 0xd65f03c0
 .p2align 6",
-        vg_cast5_encrypt_block = sym super::cast5::vg_cast5_encrypt_block::vg_cast5_encrypt_block,
+        vg_cast5_encrypt_block = sym super::cast5::internal_cast5::vg_cast5_encrypt_block,
     )
 }

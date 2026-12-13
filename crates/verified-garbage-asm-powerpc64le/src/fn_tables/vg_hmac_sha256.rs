@@ -4,6 +4,6 @@
 
 /// The table of functions `VG_HMAC_SHA256` of the interface `Hmac`: `vg_hmac_sha256_init_any_scratch`, `vg_sha256_update_scratch`, `vg_hmac_sha256_finalize_scratch`, then the data 3, 32, 64.
 pub static VG_HMAC_SHA256: super::Hmac = super::Hmac {
-    fns: [crate::hmac_sha256::vg_hmac_sha256_init_any_scratch::vg_hmac_sha256_init_any_scratch as *const (), crate::sha256::vg_sha256_update_scratch::vg_sha256_update_scratch as *const (), crate::hmac_sha256::vg_hmac_sha256_finalize_scratch::vg_hmac_sha256_finalize_scratch as *const ()],
+    fns: [crate::hmac_sha256::internal_hmac_sha256::vg_hmac_sha256_init_any_scratch as *const (), crate::sha256::internal_sha256::vg_sha256_update_scratch as *const (), crate::hmac_sha256::internal_hmac_sha256::vg_hmac_sha256_finalize_scratch as *const ()],
     data: [3, 32, 64],
 };

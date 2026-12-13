@@ -29,7 +29,7 @@ bl {vg_mlkem768_encaps_body}
 .base64 "eBtrfHj7438AAIA4AACEZACAhGB4W399"
 bl {vg_zeroize}
 .base64 "ePvjfygAgTkAAOzrIAAB6DAAITimAwh8AAAAOKH/IfggAIE5AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhgACE4xgdjeCIAY3gAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDnEBAAQxAwhEMQUQhDEHGMQxCSEEMQspRDENMYQxDznEMRECBHETCkRxFRKEcRcaxHEZIwRxGytEcR0zhHEfO8RxIQQEsSMMRLElFISxJxzEtAEAPDQDCHw0BRC8NAcY/DQJITw0Cyl8NA0xvDQPOfw0EQI8dBMKfHQVErx0Fxr8dBkjPEgAIBO""#,
-        vg_mlkem768_encaps_body = sym super::mlkem768::vg_mlkem768_encaps_body::vg_mlkem768_encaps_body,
+        vg_mlkem768_encaps_body = sym super::mlkem768::internal_mlkem768::vg_mlkem768_encaps_body,
         vg_zeroize = sym super::zeroize::vg_zeroize,
     )
 }
@@ -62,7 +62,7 @@ bl {vg_mlkem768_encaps_h_body}
 .base64 "eBtrfHj7438AAIA4AACEZACAhGB4W399"
 bl {vg_zeroize}
 .base64 "ePvjfygAgTkAAOzrIAAB6DAAITimAwh8AAAAOKH/IfggAIE5AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhgACE4xgdjeCIAY3gAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDnEBAAQxAwhEMQUQhDEHGMQxCSEEMQspRDENMYQxDznEMRECBHETCkRxFRKEcRcaxHEZIwRxGytEcR0zhHEfO8RxIQQEsSMMRLElFISxJxzEtAEAPDQDCHw0BRC8NAcY/DQJITw0Cyl8NA0xvDQPOfw0EQI8dBMKfHQVErx0Fxr8dBkjPEgAIBO""#,
-        vg_mlkem768_encaps_h_body = sym super::mlkem768::vg_mlkem768_encaps_h_body::vg_mlkem768_encaps_h_body,
+        vg_mlkem768_encaps_h_body = sym super::mlkem768::internal_mlkem768::vg_mlkem768_encaps_h_body,
         vg_zeroize = sym super::zeroize::vg_zeroize,
     )
 }
@@ -92,7 +92,7 @@ bl {vg_mlkem768_keygen_body}
 .base64 "eBtrfHj7438AAIA4AACEZACAhGB4W399"
 bl {vg_zeroize}
 .base64 "ePvjfygAgTkAAOzrIAAB6DAAITimAwh8AAAAOKH/IfggAIE5AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhgACE4xgdjeCIAY3gAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDnEBAAQxAwhEMQUQhDEHGMQxCSEEMQspRDENMYQxDznEMRECBHETCkRxFRKEcRcaxHEZIwRxGytEcR0zhHEfO8RxIQQEsSMMRLElFISxJxzEtAEAPDQDCHw0BRC8NAcY/DQJITw0Cyl8NA0xvDQPOfw0EQI8dBMKfHQVErx0Fxr8dBkjPEgAIBO""#,
-        vg_mlkem768_keygen_body = sym super::mlkem768::vg_mlkem768_keygen_body::vg_mlkem768_keygen_body,
+        vg_mlkem768_keygen_body = sym super::mlkem768::internal_mlkem768::vg_mlkem768_keygen_body,
         vg_zeroize = sym super::zeroize::vg_zeroize,
     )
 }
@@ -121,7 +121,7 @@ bl {vg_mlkem768_decaps_body}
 .base64 "eBtrfHj7438AAIA4AACEZACAhGB4W399"
 bl {vg_zeroize}
 .base64 "ePvjfygAgTkAAOzrIAAB6DAAITimAwh8AAAAOKH/IfggAIE5AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhgACE4xgdjeCIAY3gAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDnEBAAQxAwhEMQUQhDEHGMQxCSEEMQspRDENMYQxDznEMRECBHETCkRxFRKEcRcaxHEZIwRxGytEcR0zhHEfO8RxIQQEsSMMRLElFISxJxzEtAEAPDQDCHw0BRC8NAcY/DQJITw0Cyl8NA0xvDQPOfw0EQI8dBMKfHQVErx0Fxr8dBkjPEgAIBO""#,
-        vg_mlkem768_decaps_body = sym super::mlkem768::vg_mlkem768_decaps_body::vg_mlkem768_decaps_body,
+        vg_mlkem768_decaps_body = sym super::mlkem768::internal_mlkem768::vg_mlkem768_decaps_body,
         vg_zeroize = sym super::zeroize::vg_zeroize,
     )
 }
@@ -148,21 +148,5 @@ bne %cr0, 20b
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_mlkem768_decaps_body.rs"]
-pub(crate) mod vg_mlkem768_decaps_body;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mlkem768_encaps_body.rs"]
-pub(crate) mod vg_mlkem768_encaps_body;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mlkem768_encaps_h_body.rs"]
-pub(crate) mod vg_mlkem768_encaps_h_body;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mlkem768_keygen_body.rs"]
-pub(crate) mod vg_mlkem768_keygen_body;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mlkem_sample_ntt.rs"]
-pub(crate) mod vg_mlkem_sample_ntt;
+#[path = "internal/internal_mlkem768.rs"]
+pub(crate) mod internal_mlkem768;

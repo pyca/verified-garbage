@@ -4,6 +4,6 @@
 
 /// The table of functions `VG_HMAC_SHA512_256` of the interface `Hmac`: `vg_hmac_sha512_256_init_core`, `vg_sha512_update_core`, `vg_hmac_sha512_256_finalize_core`, then the data 7, 32, 128.
 pub static VG_HMAC_SHA512_256: super::Hmac = super::Hmac {
-    fns: [crate::hmac_sha512_256::vg_hmac_sha512_256_init_core::vg_hmac_sha512_256_init_core as *const (), crate::sha512::vg_sha512_update_core::vg_sha512_update_core as *const (), crate::hmac_sha512_256::vg_hmac_sha512_256_finalize_core::vg_hmac_sha512_256_finalize_core as *const ()],
+    fns: [crate::hmac_sha512_256::internal_hmac_sha512_256::vg_hmac_sha512_256_init_core as *const (), crate::sha512::internal_sha512::vg_sha512_update_core as *const (), crate::hmac_sha512_256::internal_hmac_sha512_256::vg_hmac_sha512_256_finalize_core as *const ()],
     data: [7, 32, 128],
 };

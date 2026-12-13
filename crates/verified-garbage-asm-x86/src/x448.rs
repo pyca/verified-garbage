@@ -25,7 +25,7 @@ pub(crate) unsafe extern "C" fn vg_x448_exchange(out: *mut [u8; 56], scalar: *co
 call {vg_x448}
 .base64 "jWQkEItUJAS5AAAAAA+2AgnBD7ZCAQnBD7ZCAgnBD7ZCAwnBD7ZCBAnBD7ZCBQnBD7ZCBgnBD7ZCBwnBD7ZCCAnBD7ZCCQnBD7ZCCgnBD7ZCCwnBD7ZCDAnBD7ZCDQnBD7ZCDgnBD7ZCDwnBD7ZCEAnBD7ZCEQnBD7ZCEgnBD7ZCEwnBD7ZCFAnBD7ZCFQnBD7ZCFgnBD7ZCFwnBD7ZCGAnBD7ZCGQnBD7ZCGgnBD7ZCGwnBD7ZCHAnBD7ZCHQnBD7ZCHgnBD7ZCHwnBD7ZCIAnBD7ZCIQnBD7ZCIgnBD7ZCIwnBD7ZCJAnBD7ZCJQnBD7ZCJgnBD7ZCJwnBD7ZCKAnBD7ZCKQnBD7ZCKgnBD7ZCKwnBD7ZCLAnBD7ZCLQnBD7ZCLgnBD7ZCLwnBD7ZCMAnBD7ZCMQnBD7ZCMgnBD7ZCMwnBD7ZCNAnBD7ZCNQnBD7ZCNgnBD7ZCNwnBg+kBwekfg/EBichmD+/AuQAAAACNZCTY8w9/BCTzD39EJBCJTCQgiUwkJI1kJCi6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
 .p2align 6"#,
-        vg_x448 = sym super::x448::vg_x448::vg_x448,
+        vg_x448 = sym super::x448::internal_x448::vg_x448,
     )
 }
 
@@ -336,15 +336,15 @@ call {vg_gf448_r32_mul}
 call {vg_gf448_r32_mul}
 .base64 "WFhYWDHJi4fAAAAAg9ABiYcADwAAi4fEAAAAg9AAiYcEDwAAi4fIAAAAg9AAiYcIDwAAi4fMAAAAg9AAiYcMDwAAi4fQAAAAg9AAiYcQDwAAi4fUAAAAg9AAiYcUDwAAi4fYAAAAg9AAiYcYDwAAi4fcAAAAg9ABiYccDwAAi4fgAAAAg9AAiYcgDwAAi4fkAAAAg9AAiYckDwAAi4foAAAAg9AAiYcoDwAAi4fsAAAAg9AAiYcsDwAAi4fwAAAAg9AAiYcwDwAAi4f0AAAAg9AAiYc0DwAAGcmLh8AAAACLlwAPAAAxwiHKMdCJh8AAAACLh8QAAACLlwQPAAAxwiHKMdCJh8QAAACLh8gAAACLlwgPAAAxwiHKMdCJh8gAAACLh8wAAACLlwwPAAAxwiHKMdCJh8wAAACLh9AAAACLlxAPAAAxwiHKMdCJh9AAAACLh9QAAACLlxQPAAAxwiHKMdCJh9QAAACLh9gAAACLlxgPAAAxwiHKMdCJh9gAAACLh9wAAACLlxwPAAAxwiHKMdCJh9wAAACLh+AAAACLlyAPAAAxwiHKMdCJh+AAAACLh+QAAACLlyQPAAAxwiHKMdCJh+QAAACLh+gAAACLlygPAAAxwiHKMdCJh+gAAACLh+wAAACLlywPAAAxwiHKMdCJh+wAAACLh/AAAACLlzAPAAAxwiHKMdCJh/AAAACLh/QAAACLlzQPAAAxwiHKMdCJh/QAAACLdCQEi4fAAAAAiQaLh8QAAACJRgSLh8gAAACJRgiLh8wAAACJRgyLh9AAAACJRhCLh9QAAACJRhSLh9gAAACJRhiLh9wAAACJRhyLh+AAAACJRiCLh+QAAACJRiSLh+gAAACJRiiLh+wAAACJRiyLh/AAAACJRjCLh/QAAACJRjSJ+IsYi3AEi2gMi3gIZg/vwLkAAAAAjWQk7PMPfwQkiUwkEI1kJBS4AAAAALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
 .p2align 6"#,
-        vg_gf448_r32_sub = sym super::ed448::vg_gf448_r32_sub::vg_gf448_r32_sub,
-        vg_gf448_r32_sqr = sym super::ed448::vg_gf448_r32_sqr::vg_gf448_r32_sqr,
-        vg_gf448_r32_mul = sym super::ed448::vg_gf448_r32_mul::vg_gf448_r32_mul,
-        vg_gf448_r32_mul_a24 = sym super::ed448::vg_gf448_r32_mul_a24::vg_gf448_r32_mul_a24,
-        vg_gf448_r32_add = sym super::ed448::vg_gf448_r32_add::vg_gf448_r32_add,
+        vg_gf448_r32_sub = sym super::ed448::internal_gf448::vg_gf448_r32_sub,
+        vg_gf448_r32_sqr = sym super::ed448::internal_gf448::vg_gf448_r32_sqr,
+        vg_gf448_r32_mul = sym super::ed448::internal_gf448::vg_gf448_r32_mul,
+        vg_gf448_r32_mul_a24 = sym super::ed448::internal_gf448::vg_gf448_r32_mul_a24,
+        vg_gf448_r32_add = sym super::ed448::internal_gf448::vg_gf448_r32_add,
         VG_X448_COMB = sym super::consts::VG_X448_COMB,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_x448.rs"]
-pub(crate) mod vg_x448;
+#[path = "internal/internal_x448.rs"]
+pub(crate) mod internal_x448;

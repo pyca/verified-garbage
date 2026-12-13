@@ -35,38 +35,14 @@ call {vg_brainpoolp256r1_mul_p}
 call {vg_brainpoolp256r1_mul_p}
 .base64 "TImnoAUAAEyJr6gFAABMiYewBQAATImPuAUAAEiLl0AEAABIK1dgSIuXSAQAAEgbV2hIi5dQBAAASBtXcEiLl1gEAABIG1d4SBnASInFSIuXQAQAAEgLl0gEAABIC5dQBAAASAuXWAQAADHJSCnRSBnSSCHqSIuHwAUAAEgh0EiJh8AFAABIi5dAAgAASAuXSAIAAEgLl1ACAABIC5dYAgAAMclIKdFIGdJIi4fABQAASCHQSImHwAUAAEiLj8AFAAC4BAAAAEghyIgGSIuHoAQAAEghyEgPyEiJRhlIi4eoBAAASCHISA/ISIlGEUiLh7AEAABIIchID8hIiUYJSIuHuAQAAEghyEgPyEiJRgFIi4egBQAASCHISA/ISIlGOUiLh6gFAABIIchID8hIiUYxSIuHsAUAAEghyEgPyEiJRilIi4e4BQAASCHISA/ISIlGIUiJyEiD4AFIix9Ii28ITItnEEyLbxhMi3cgTIt/KGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhMiRwkSIPsCEyJHCRIg8QISIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
-        vg_brainpoolp256r1_setup = sym super::ec_brainpoolp256r1::vg_brainpoolp256r1_setup::vg_brainpoolp256r1_setup,
-        vg_brainpoolp256r1_comb_g = sym super::ec_brainpoolp256r1::vg_brainpoolp256r1_comb_g::vg_brainpoolp256r1_comb_g,
-        vg_brainpoolp256r1_inv_mod_p = sym super::ec_brainpoolp256r1::vg_brainpoolp256r1_inv_mod_p::vg_brainpoolp256r1_inv_mod_p,
-        vg_brainpoolp256r1_affine_x = sym super::ec_brainpoolp256r1::vg_brainpoolp256r1_affine_x::vg_brainpoolp256r1_affine_x,
-        vg_brainpoolp256r1_mul_p = sym super::ec_brainpoolp256r1::vg_brainpoolp256r1_mul_p::vg_brainpoolp256r1_mul_p,
+        vg_brainpoolp256r1_setup = sym super::ec_brainpoolp256r1::internal_brainpoolp256r1::vg_brainpoolp256r1_setup,
+        vg_brainpoolp256r1_comb_g = sym super::ec_brainpoolp256r1::internal_brainpoolp256r1::vg_brainpoolp256r1_comb_g,
+        vg_brainpoolp256r1_inv_mod_p = sym super::ec_brainpoolp256r1::internal_brainpoolp256r1::vg_brainpoolp256r1_inv_mod_p,
+        vg_brainpoolp256r1_affine_x = sym super::ec_brainpoolp256r1::internal_brainpoolp256r1::vg_brainpoolp256r1_affine_x,
+        vg_brainpoolp256r1_mul_p = sym super::ec_brainpoolp256r1::internal_brainpoolp256r1::vg_brainpoolp256r1_mul_p,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_brainpoolp256r1_affine_x.rs"]
-pub(crate) mod vg_brainpoolp256r1_affine_x;
-
-#[rustfmt::skip]
-#[path = "internal/vg_brainpoolp256r1_comb_g.rs"]
-pub(crate) mod vg_brainpoolp256r1_comb_g;
-
-#[rustfmt::skip]
-#[path = "internal/vg_brainpoolp256r1_inv_ab.rs"]
-pub(crate) mod vg_brainpoolp256r1_inv_ab;
-
-#[rustfmt::skip]
-#[path = "internal/vg_brainpoolp256r1_inv_fg.rs"]
-pub(crate) mod vg_brainpoolp256r1_inv_fg;
-
-#[rustfmt::skip]
-#[path = "internal/vg_brainpoolp256r1_inv_mod_p.rs"]
-pub(crate) mod vg_brainpoolp256r1_inv_mod_p;
-
-#[rustfmt::skip]
-#[path = "internal/vg_brainpoolp256r1_mul_p.rs"]
-pub(crate) mod vg_brainpoolp256r1_mul_p;
-
-#[rustfmt::skip]
-#[path = "internal/vg_brainpoolp256r1_setup.rs"]
-pub(crate) mod vg_brainpoolp256r1_setup;
+#[path = "internal/internal_brainpoolp256r1.rs"]
+pub(crate) mod internal_brainpoolp256r1;

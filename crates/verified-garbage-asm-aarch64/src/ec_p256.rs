@@ -86,20 +86,12 @@ bl {vg_p256_mul4_mod_p}
 .inst 0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c
 .inst 0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x11000000,0xd65f03c0
 .p2align 6",
-        vg_p256_comb = sym super::ec_p256::vg_p256_comb::vg_p256_comb,
-        vg_inv4 = sym super::ec_brainpoolp224r1::vg_inv4::vg_inv4,
-        vg_p256_mul4_mod_p = sym super::ec_p256::vg_p256_mul4_mod_p::vg_p256_mul4_mod_p,
+        vg_p256_comb = sym super::ec_p256::internal_p256::vg_p256_comb,
+        vg_inv4 = sym super::ec_brainpoolp224r1::internal_inv4::vg_inv4,
+        vg_p256_mul4_mod_p = sym super::ec_p256::internal_p256::vg_p256_mul4_mod_p,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_p256_comb.rs"]
-pub(crate) mod vg_p256_comb;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p256_comb_madd.rs"]
-pub(crate) mod vg_p256_comb_madd;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p256_mul4_mod_p.rs"]
-pub(crate) mod vg_p256_mul4_mod_p;
+#[path = "internal/internal_p256.rs"]
+pub(crate) mod internal_p256;

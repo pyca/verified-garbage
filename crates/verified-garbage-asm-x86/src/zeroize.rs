@@ -41,5 +41,5 @@ jne 25b
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_zeroize_core.rs"]
-pub(crate) mod vg_zeroize_core;
+#[path = "internal/internal_zeroize.rs"]
+pub(crate) mod internal_zeroize;

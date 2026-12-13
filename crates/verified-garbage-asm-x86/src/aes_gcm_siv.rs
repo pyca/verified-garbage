@@ -175,9 +175,9 @@ jne 233b
 jne 234b
 .base64 "uQAAAACNpCRICwAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
 .p2align 6"#,
-        vg_aes_ctr32_to_aesni = sym super::aes::vg_aes_ctr32_to_aesni::vg_aes_ctr32_to_aesni,
-        vg_aes_expand_key_scratch_aesni = sym super::aes::vg_aes_expand_key_scratch_aesni::vg_aes_expand_key_scratch_aesni,
-        vg_ghash_pclmul = sym super::aes_gcm_siv::vg_ghash_pclmul::vg_ghash_pclmul,
+        vg_aes_ctr32_to_aesni = sym super::aes::internal_aes::vg_aes_ctr32_to_aesni,
+        vg_aes_expand_key_scratch_aesni = sym super::aes::internal_aes::vg_aes_expand_key_scratch_aesni,
+        vg_ghash_pclmul = sym super::aes_gcm_siv::internal_ghash::vg_ghash_pclmul,
     )
 }
 
@@ -376,9 +376,9 @@ jne 240b
 jne 241b
 .base64 "uQAAAACNpCRICwAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
 .p2align 6"#,
-        vg_aes_ctr32_to_aesni = sym super::aes::vg_aes_ctr32_to_aesni::vg_aes_ctr32_to_aesni,
-        vg_aes_expand_key_scratch_aesni = sym super::aes::vg_aes_expand_key_scratch_aesni::vg_aes_expand_key_scratch_aesni,
-        vg_ghash_pclmul = sym super::aes_gcm_siv::vg_ghash_pclmul::vg_ghash_pclmul,
+        vg_aes_ctr32_to_aesni = sym super::aes::internal_aes::vg_aes_ctr32_to_aesni,
+        vg_aes_expand_key_scratch_aesni = sym super::aes::internal_aes::vg_aes_expand_key_scratch_aesni,
+        vg_ghash_pclmul = sym super::aes_gcm_siv::internal_ghash::vg_ghash_pclmul,
     )
 }
 
@@ -554,9 +554,9 @@ jne 233b
 jne 234b
 .base64 "uQAAAACNpCRICwAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
 .p2align 6"#,
-        vg_aes_ctr32_to_aesni = sym super::aes::vg_aes_ctr32_to_aesni::vg_aes_ctr32_to_aesni,
-        vg_aes_expand_key_scratch_aesni = sym super::aes::vg_aes_expand_key_scratch_aesni::vg_aes_expand_key_scratch_aesni,
-        vg_ghash = sym super::aes_gcm_siv::vg_ghash::vg_ghash,
+        vg_aes_ctr32_to_aesni = sym super::aes::internal_aes::vg_aes_ctr32_to_aesni,
+        vg_aes_expand_key_scratch_aesni = sym super::aes::internal_aes::vg_aes_expand_key_scratch_aesni,
+        vg_ghash = sym super::aes_gcm_siv::internal_ghash::vg_ghash,
     )
 }
 
@@ -755,9 +755,9 @@ jne 240b
 jne 241b
 .base64 "uQAAAACNpCRICwAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
 .p2align 6"#,
-        vg_aes_ctr32_to_aesni = sym super::aes::vg_aes_ctr32_to_aesni::vg_aes_ctr32_to_aesni,
-        vg_aes_expand_key_scratch_aesni = sym super::aes::vg_aes_expand_key_scratch_aesni::vg_aes_expand_key_scratch_aesni,
-        vg_ghash = sym super::aes_gcm_siv::vg_ghash::vg_ghash,
+        vg_aes_ctr32_to_aesni = sym super::aes::internal_aes::vg_aes_ctr32_to_aesni,
+        vg_aes_expand_key_scratch_aesni = sym super::aes::internal_aes::vg_aes_expand_key_scratch_aesni,
+        vg_ghash = sym super::aes_gcm_siv::internal_ghash::vg_ghash,
     )
 }
 
@@ -899,9 +899,9 @@ jne 222b
 jne 223b
 .base64 "uQAAAACNpCRICwAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
 .p2align 6"#,
-        vg_aes_ctr32_to_ssse3 = sym super::aes::vg_aes_ctr32_to_ssse3::vg_aes_ctr32_to_ssse3,
-        vg_aes_expand_key_scratch = sym super::aes::vg_aes_expand_key_scratch::vg_aes_expand_key_scratch,
-        vg_ghash_pclmul = sym super::aes_gcm_siv::vg_ghash_pclmul::vg_ghash_pclmul,
+        vg_aes_ctr32_to_ssse3 = sym super::aes::internal_aes::vg_aes_ctr32_to_ssse3,
+        vg_aes_expand_key_scratch = sym super::aes::internal_aes::vg_aes_expand_key_scratch,
+        vg_ghash_pclmul = sym super::aes_gcm_siv::internal_ghash::vg_ghash_pclmul,
     )
 }
 
@@ -1066,9 +1066,9 @@ jne 229b
 jne 230b
 .base64 "uQAAAACNpCRICwAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
 .p2align 6"#,
-        vg_aes_ctr32_to_ssse3 = sym super::aes::vg_aes_ctr32_to_ssse3::vg_aes_ctr32_to_ssse3,
-        vg_aes_expand_key_scratch = sym super::aes::vg_aes_expand_key_scratch::vg_aes_expand_key_scratch,
-        vg_ghash_pclmul = sym super::aes_gcm_siv::vg_ghash_pclmul::vg_ghash_pclmul,
+        vg_aes_ctr32_to_ssse3 = sym super::aes::internal_aes::vg_aes_ctr32_to_ssse3,
+        vg_aes_expand_key_scratch = sym super::aes::internal_aes::vg_aes_expand_key_scratch,
+        vg_ghash_pclmul = sym super::aes_gcm_siv::internal_ghash::vg_ghash_pclmul,
     )
 }
 
@@ -1210,9 +1210,9 @@ jne 222b
 jne 223b
 .base64 "uQAAAACNpCRICwAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
 .p2align 6"#,
-        vg_aes_ctr32_to_ssse3 = sym super::aes::vg_aes_ctr32_to_ssse3::vg_aes_ctr32_to_ssse3,
-        vg_aes_expand_key_scratch = sym super::aes::vg_aes_expand_key_scratch::vg_aes_expand_key_scratch,
-        vg_ghash = sym super::aes_gcm_siv::vg_ghash::vg_ghash,
+        vg_aes_ctr32_to_ssse3 = sym super::aes::internal_aes::vg_aes_ctr32_to_ssse3,
+        vg_aes_expand_key_scratch = sym super::aes::internal_aes::vg_aes_expand_key_scratch,
+        vg_ghash = sym super::aes_gcm_siv::internal_ghash::vg_ghash,
     )
 }
 
@@ -1377,9 +1377,9 @@ jne 229b
 jne 230b
 .base64 "uQAAAACNpCRICwAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
 .p2align 6"#,
-        vg_aes_ctr32_to_ssse3 = sym super::aes::vg_aes_ctr32_to_ssse3::vg_aes_ctr32_to_ssse3,
-        vg_aes_expand_key_scratch = sym super::aes::vg_aes_expand_key_scratch::vg_aes_expand_key_scratch,
-        vg_ghash = sym super::aes_gcm_siv::vg_ghash::vg_ghash,
+        vg_aes_ctr32_to_ssse3 = sym super::aes::internal_aes::vg_aes_ctr32_to_ssse3,
+        vg_aes_expand_key_scratch = sym super::aes::internal_aes::vg_aes_expand_key_scratch,
+        vg_ghash = sym super::aes_gcm_siv::internal_ghash::vg_ghash,
     )
 }
 
@@ -1517,9 +1517,9 @@ jne 222b
 jne 223b
 .base64 "uQAAAACNpCRICwAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
 .p2align 6"#,
-        vg_aes_ctr32_to = sym super::aes::vg_aes_ctr32_to::vg_aes_ctr32_to,
-        vg_aes_expand_key_scratch = sym super::aes::vg_aes_expand_key_scratch::vg_aes_expand_key_scratch,
-        vg_ghash = sym super::aes_gcm_siv::vg_ghash::vg_ghash,
+        vg_aes_ctr32_to = sym super::aes::internal_aes::vg_aes_ctr32_to,
+        vg_aes_expand_key_scratch = sym super::aes::internal_aes::vg_aes_expand_key_scratch,
+        vg_ghash = sym super::aes_gcm_siv::internal_ghash::vg_ghash,
     )
 }
 
@@ -1680,16 +1680,12 @@ jne 229b
 jne 230b
 .base64 "uQAAAACNpCRICwAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
 .p2align 6"#,
-        vg_aes_ctr32_to = sym super::aes::vg_aes_ctr32_to::vg_aes_ctr32_to,
-        vg_aes_expand_key_scratch = sym super::aes::vg_aes_expand_key_scratch::vg_aes_expand_key_scratch,
-        vg_ghash = sym super::aes_gcm_siv::vg_ghash::vg_ghash,
+        vg_aes_ctr32_to = sym super::aes::internal_aes::vg_aes_ctr32_to,
+        vg_aes_expand_key_scratch = sym super::aes::internal_aes::vg_aes_expand_key_scratch,
+        vg_ghash = sym super::aes_gcm_siv::internal_ghash::vg_ghash,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_ghash.rs"]
-pub(crate) mod vg_ghash;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ghash_pclmul.rs"]
-pub(crate) mod vg_ghash_pclmul;
+#[path = "internal/internal_ghash.rs"]
+pub(crate) mod internal_ghash;

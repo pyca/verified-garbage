@@ -268,7 +268,7 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_blake2s_compress = sym super::blake2s::vg_blake2s_compress::vg_blake2s_compress,
+        vg_blake2s_compress = sym super::blake2s::internal_blake2s::vg_blake2s_compress,
     )
 }
 
@@ -398,10 +398,10 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_blake2s_compress = sym super::blake2s::vg_blake2s_compress::vg_blake2s_compress,
+        vg_blake2s_compress = sym super::blake2s::internal_blake2s::vg_blake2s_compress,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_blake2s_compress.rs"]
-pub(crate) mod vg_blake2s_compress;
+#[path = "internal/internal_blake2s.rs"]
+pub(crate) mod internal_blake2s;

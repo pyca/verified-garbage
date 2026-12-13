@@ -70,7 +70,7 @@ beqz s6, 20b
 bnez t2, 27b
 .base64 "IzBTACM0UwBJYQFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
 .option pop"#,
-        vg_sha256_compress = sym super::sha256::vg_sha256_compress::vg_sha256_compress,
+        vg_sha256_compress = sym super::sha256::internal_sha256::vg_sha256_compress,
     )
 }
 
@@ -103,9 +103,9 @@ call {vg_sha224_finalize_core}
 bnez t2, 20b
 .base64 "IzBTACM0UwAKgyM4Uw4jPFMOIzBTECM0UxAjOFMQIzxTEBVhgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BTwFFgoA="
 .option pop"#,
-        vg_sha224_init_core = sym super::ecdsa_brainpoolp224r1::vg_sha224_init_core::vg_sha224_init_core,
-        vg_sha256_update_core = sym super::sha256::vg_sha256_update_core::vg_sha256_update_core,
-        vg_sha224_finalize_core = sym super::ecdsa_brainpoolp224r1::vg_sha224_finalize_core::vg_sha224_finalize_core,
+        vg_sha224_init_core = sym super::ecdsa_brainpoolp224r1::internal_sha224::vg_sha224_init_core,
+        vg_sha256_update_core = sym super::sha256::internal_sha256::vg_sha256_update_core,
+        vg_sha224_finalize_core = sym super::ecdsa_brainpoolp224r1::internal_sha224::vg_sha224_finalize_core,
     )
 }
 
@@ -214,7 +214,7 @@ bnez s4, 21b
 bnez t2, 221b
 .base64 "IzBTACM0UwBJYQFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
 .option pop"#,
-        vg_sha256_compress = sym super::sha256::vg_sha256_compress::vg_sha256_compress,
+        vg_sha256_compress = sym super::sha256::internal_sha256::vg_sha256_compress,
     )
 }
 
@@ -265,7 +265,7 @@ beqz s6, 20b
 bnez t2, 27b
 .base64 "IzBTACM0UwBJYQFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
 .option pop"#,
-        vg_sha256_compress = sym super::sha256::vg_sha256_compress::vg_sha256_compress,
+        vg_sha256_compress = sym super::sha256::internal_sha256::vg_sha256_compress,
     )
 }
 
@@ -298,28 +298,12 @@ call {vg_sha256_finalize_core}
 bnez t2, 20b
 .base64 "IzBTACM0UwAKgyM4Uw4jPFMOIzBTECM0UxAjOFMQIzxTEBVhgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BTwFFgoA="
 .option pop"#,
-        vg_sha256_init_core = sym super::sha256::vg_sha256_init_core::vg_sha256_init_core,
-        vg_sha256_update_core = sym super::sha256::vg_sha256_update_core::vg_sha256_update_core,
-        vg_sha256_finalize_core = sym super::sha256::vg_sha256_finalize_core::vg_sha256_finalize_core,
+        vg_sha256_init_core = sym super::sha256::internal_sha256::vg_sha256_init_core,
+        vg_sha256_update_core = sym super::sha256::internal_sha256::vg_sha256_update_core,
+        vg_sha256_finalize_core = sym super::sha256::internal_sha256::vg_sha256_finalize_core,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_sha256_compress.rs"]
-pub(crate) mod vg_sha256_compress;
-
-#[rustfmt::skip]
-#[path = "internal/vg_sha256_finalize_core.rs"]
-pub(crate) mod vg_sha256_finalize_core;
-
-#[rustfmt::skip]
-#[path = "internal/vg_sha256_init_core.rs"]
-pub(crate) mod vg_sha256_init_core;
-
-#[rustfmt::skip]
-#[path = "internal/vg_sha256_state_digest.rs"]
-pub(crate) mod vg_sha256_state_digest;
-
-#[rustfmt::skip]
-#[path = "internal/vg_sha256_update_core.rs"]
-pub(crate) mod vg_sha256_update_core;
+#[path = "internal/internal_sha256.rs"]
+pub(crate) mod internal_sha256;

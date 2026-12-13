@@ -51,29 +51,13 @@ call {vg_p256_mul_mod_p}
 call {vg_p256_mul_mod_p}
 .base64 "WFhYWIuXQAQAACtXYIuXRAQAABtXZIuXSAQAABtXaIuXTAQAABtXbIuXUAQAABtXcIuXVAQAABtXdIuXWAQAABtXeIuXXAQAABtXfBnAicOLl0AEAAALl0QEAAALl0gEAAALl0wEAAALl1AEAAALl1QEAAALl1gEAAALl1wEAAC5AAAAACnRGdIh2ouHwAUAACHQiYfABQAAi5dAAgAAC5dEAgAAC5dIAgAAC5dMAgAAC5dQAgAAC5dUAgAAC5dYAgAAC5dcAgAAuQAAAAAp0RnSi4fABQAAIdCJh8AFAACLj8AFAACLXCQEuAQAAAAhyIgDi4egBAAAIcgPyIlDHYuHpAQAACHID8iJQxmLh6gEAAAhyA/IiUMVi4esBAAAIcgPyIlDEYuHsAQAACHID8iJQw2Lh7QEAAAhyA/IiUMJi4e4BAAAIcgPyIlDBYuHvAQAACHID8iJQwGLh6AFAAAhyA/IiUM9i4ekBQAAIcgPyIlDOYuHqAUAACHID8iJQzWLh6wFAAAhyA/IiUMxi4ewBQAAIcgPyIlDLYuHtAUAACHID8iJQymLh7gFAAAhyA/IiUMli4e8BQAAIcgPyIlDIYnIg+ABifqLGotyBItqDIt6CGYP78C5AAAAAI1kJOjzD38EJIlMJBCJTCQUjWQkGLoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
 .p2align 6"#,
-        vg_p256_comb = sym super::ec_p256::vg_p256_comb::vg_p256_comb,
-        vg_p256_inv_mod_p = sym super::ec_p256::vg_p256_inv_mod_p::vg_p256_inv_mod_p,
-        vg_p256_mul_mod_p = sym super::ec_p256::vg_p256_mul_mod_p::vg_p256_mul_mod_p,
+        vg_p256_comb = sym super::ec_p256::internal_p256::vg_p256_comb,
+        vg_p256_inv_mod_p = sym super::ec_p256::internal_p256::vg_p256_inv_mod_p,
+        vg_p256_mul_mod_p = sym super::ec_p256::internal_p256::vg_p256_mul_mod_p,
         VG_P256_COMB = sym super::consts::VG_P256_COMB,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_p256_add_mod_p.rs"]
-pub(crate) mod vg_p256_add_mod_p;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p256_comb.rs"]
-pub(crate) mod vg_p256_comb;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p256_inv_mod_p.rs"]
-pub(crate) mod vg_p256_inv_mod_p;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p256_mul_mod_p.rs"]
-pub(crate) mod vg_p256_mul_mod_p;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p256_sub_mod_p.rs"]
-pub(crate) mod vg_p256_sub_mod_p;
+#[path = "internal/internal_p256.rs"]
+pub(crate) mod internal_p256;

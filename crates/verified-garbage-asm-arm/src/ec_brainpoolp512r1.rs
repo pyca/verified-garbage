@@ -960,8 +960,8 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_brainpoolp512r1_mul_g = sym super::ec_brainpoolp512r1::vg_brainpoolp512r1_mul_g::vg_brainpoolp512r1_mul_g,
-        vg_brainpoolp512r1_mul_mod_p = sym super::ec_brainpoolp512r1::vg_brainpoolp512r1_mul_mod_p::vg_brainpoolp512r1_mul_mod_p,
+        vg_brainpoolp512r1_mul_g = sym super::ec_brainpoolp512r1::internal_brainpoolp512r1::vg_brainpoolp512r1_mul_g,
+        vg_brainpoolp512r1_mul_mod_p = sym super::ec_brainpoolp512r1::internal_brainpoolp512r1::vg_brainpoolp512r1_mul_mod_p,
         VG_BRAINPOOLP512R1_FRAME_CONSTS = sym super::consts::VG_BRAINPOOLP512R1_FRAME_CONSTS,
     )
 }
@@ -1929,40 +1929,12 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_brainpoolp512r1_mul_g_umaal = sym super::ec_brainpoolp512r1::vg_brainpoolp512r1_mul_g_umaal::vg_brainpoolp512r1_mul_g_umaal,
-        vg_brainpoolp512r1_mul_mod_p_umaal = sym super::ec_brainpoolp512r1::vg_brainpoolp512r1_mul_mod_p_umaal::vg_brainpoolp512r1_mul_mod_p_umaal,
+        vg_brainpoolp512r1_mul_g_umaal = sym super::ec_brainpoolp512r1::internal_brainpoolp512r1::vg_brainpoolp512r1_mul_g_umaal,
+        vg_brainpoolp512r1_mul_mod_p_umaal = sym super::ec_brainpoolp512r1::internal_brainpoolp512r1::vg_brainpoolp512r1_mul_mod_p_umaal,
         VG_BRAINPOOLP512R1_FRAME_CONSTS = sym super::consts::VG_BRAINPOOLP512R1_FRAME_CONSTS,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_brainpoolp512r1_add_mod_p.rs"]
-pub(crate) mod vg_brainpoolp512r1_add_mod_p;
-
-#[rustfmt::skip]
-#[path = "internal/vg_brainpoolp512r1_add_mod_p_umaal.rs"]
-pub(crate) mod vg_brainpoolp512r1_add_mod_p_umaal;
-
-#[rustfmt::skip]
-#[path = "internal/vg_brainpoolp512r1_mul_g.rs"]
-pub(crate) mod vg_brainpoolp512r1_mul_g;
-
-#[rustfmt::skip]
-#[path = "internal/vg_brainpoolp512r1_mul_g_umaal.rs"]
-pub(crate) mod vg_brainpoolp512r1_mul_g_umaal;
-
-#[rustfmt::skip]
-#[path = "internal/vg_brainpoolp512r1_mul_mod_p.rs"]
-pub(crate) mod vg_brainpoolp512r1_mul_mod_p;
-
-#[rustfmt::skip]
-#[path = "internal/vg_brainpoolp512r1_mul_mod_p_umaal.rs"]
-pub(crate) mod vg_brainpoolp512r1_mul_mod_p_umaal;
-
-#[rustfmt::skip]
-#[path = "internal/vg_brainpoolp512r1_sub_mod_p.rs"]
-pub(crate) mod vg_brainpoolp512r1_sub_mod_p;
-
-#[rustfmt::skip]
-#[path = "internal/vg_brainpoolp512r1_sub_mod_p_umaal.rs"]
-pub(crate) mod vg_brainpoolp512r1_sub_mod_p_umaal;
+#[path = "internal/internal_brainpoolp512r1.rs"]
+pub(crate) mod internal_brainpoolp512r1;

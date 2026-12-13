@@ -112,7 +112,7 @@ cbnz x1, 21b
 .inst 0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41c,0x6f00e41d,0x6f00e41e
 .inst 0x6f00e41f,0xea01003f,0xd2800000,0xd65f03c0
 .p2align 6",
-        vg_cast5_key_sboxes = sym super::cast5::vg_cast5_key_sboxes::vg_cast5_key_sboxes,
+        vg_cast5_key_sboxes = sym super::cast5::internal_cast5::vg_cast5_key_sboxes,
     )
 }
 
@@ -163,7 +163,7 @@ cbnz x13, 24b
 .inst 0x4e181cc8,0x4e181cc9,0x4e181cca,0x4e181ccb,0x4e181ccc,0x4e181ccd,0x4e181cce,0x4e181ccf
 .inst 0xd65f03c0
 .p2align 6",
-        vg_cast5_batch = sym super::cast5::vg_cast5_batch::vg_cast5_batch,
+        vg_cast5_batch = sym super::cast5::internal_cast5::vg_cast5_batch,
     )
 }
 
@@ -214,18 +214,10 @@ cbnz x13, 24b
 .inst 0x4e181cc8,0x4e181cc9,0x4e181cca,0x4e181ccb,0x4e181ccc,0x4e181ccd,0x4e181cce,0x4e181ccf
 .inst 0xd65f03c0
 .p2align 6",
-        vg_cast5_batch = sym super::cast5::vg_cast5_batch::vg_cast5_batch,
+        vg_cast5_batch = sym super::cast5::internal_cast5::vg_cast5_batch,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_cast5_batch.rs"]
-pub(crate) mod vg_cast5_batch;
-
-#[rustfmt::skip]
-#[path = "internal/vg_cast5_encrypt_block.rs"]
-pub(crate) mod vg_cast5_encrypt_block;
-
-#[rustfmt::skip]
-#[path = "internal/vg_cast5_key_sboxes.rs"]
-pub(crate) mod vg_cast5_key_sboxes;
+#[path = "internal/internal_cast5.rs"]
+pub(crate) mod internal_cast5;

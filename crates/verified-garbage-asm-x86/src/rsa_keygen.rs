@@ -126,23 +126,11 @@ jmp 24f
 je 22b
 .base64 "i1QkHIkyuQAAAACJSgSJ2Is8JIt0JASLbCQIW1tbW2YP78C5AAAAAI2kJOT+///zD38EJPMPf0QkEPMPf0QkIPMPf0QkMPMPf0QkQPMPf0QkUPMPf0QkYPMPf0QkcPMPf4QkgAAAAPMPf4QkkAAAAPMPf4QkoAAAAPMPf4QksAAAAPMPf4QkwAAAAPMPf4Qk0AAAAPMPf4Qk4AAAAPMPf4Qk8AAAAPMPf4QkAAEAAImMJBABAACJjCQUAQAAiYwkGAEAAI2kJBwBAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
 .p2align 6"#,
-        vg_rsa_prime_search = sym super::rsa::vg_rsa_prime_search::vg_rsa_prime_search,
-        vg_rsa_keygen_key = sym super::rsa_keygen::vg_rsa_keygen_key::vg_rsa_keygen_key,
+        vg_rsa_prime_search = sym super::rsa::internal_rsa::vg_rsa_prime_search,
+        vg_rsa_keygen_key = sym super::rsa_keygen::internal_rsa_keygen::vg_rsa_keygen_key,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_rsa_keygen_candidate.rs"]
-pub(crate) mod vg_rsa_keygen_candidate;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_keygen_div.rs"]
-pub(crate) mod vg_rsa_keygen_div;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_keygen_inverse.rs"]
-pub(crate) mod vg_rsa_keygen_inverse;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_keygen_key.rs"]
-pub(crate) mod vg_rsa_keygen_key;
+#[path = "internal/internal_rsa_keygen.rs"]
+pub(crate) mod internal_rsa_keygen;

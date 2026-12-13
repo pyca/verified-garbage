@@ -42,7 +42,7 @@ jne 21b
 20:
 .base64 "i0QkGIuYEAgAAIuwFAgAAIu4GAgAAIuoHAgAAGYP78CNZCTg8w9/BCTzD39EJBCNZCQguAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
 .p2align 6"#,
-        vg_aes_ctr32_to_aesni = sym super::aes::vg_aes_ctr32_to_aesni::vg_aes_ctr32_to_aesni,
+        vg_aes_ctr32_to_aesni = sym super::aes::internal_aes::vg_aes_ctr32_to_aesni,
     )
 }
 
@@ -85,7 +85,7 @@ jne 21b
 20:
 .base64 "i0QkGIuYEAgAAIuwFAgAAIu4GAgAAIuoHAgAAGYP78CNZCTg8w9/BCTzD39EJBCNZCQguAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
 .p2align 6"#,
-        vg_aes_ctr32_to_ssse3 = sym super::aes::vg_aes_ctr32_to_ssse3::vg_aes_ctr32_to_ssse3,
+        vg_aes_ctr32_to_ssse3 = sym super::aes::internal_aes::vg_aes_ctr32_to_ssse3,
     )
 }
 
@@ -124,7 +124,7 @@ jne 21b
 20:
 .base64 "i0QkGIuYEAgAAIuwFAgAAIu4GAgAAIuoHAgAAGYP78CNZCTg8w9/BCTzD39EJBCNZCQguAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
 .p2align 6"#,
-        vg_aes_ctr32_to = sym super::aes::vg_aes_ctr32_to::vg_aes_ctr32_to,
+        vg_aes_ctr32_to = sym super::aes::internal_aes::vg_aes_ctr32_to,
     )
 }
 
@@ -164,7 +164,7 @@ jne 21b
 20:
 .base64 "i0QkHIsYi3AEi3gIi2gMZg/vwLkAAAAA8w9/RCQg8w9/RCQwjWQkQGYP78C5AAAAAI1kJIzzD38EJPMPf0QkEPMPf0QkIPMPf0QkMPMPf0QkQPMPf0QkUPMPf0QkYIlMJHCNZCR0uAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
 .p2align 6"#,
-        vg_aes_ctr_single_aesni = sym super::aes_ctr::vg_aes_ctr_single_aesni::vg_aes_ctr_single_aesni,
+        vg_aes_ctr_single_aesni = sym super::aes_ctr::internal_aes_ctr::vg_aes_ctr_single_aesni,
     )
 }
 
@@ -204,7 +204,7 @@ jne 21b
 20:
 .base64 "i0QkHIsYi3AEi3gIi2gMZg/vwLkAAAAA8w9/RCQg8w9/RCQwjWQkQGYP78C5AAAAAI1kJIzzD38EJPMPf0QkEPMPf0QkIPMPf0QkMPMPf0QkQPMPf0QkUPMPf0QkYIlMJHCNZCR0uAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
 .p2align 6"#,
-        vg_aes_ctr_single_ssse3 = sym super::aes_ctr::vg_aes_ctr_single_ssse3::vg_aes_ctr_single_ssse3,
+        vg_aes_ctr_single_ssse3 = sym super::aes_ctr::internal_aes_ctr::vg_aes_ctr_single_ssse3,
     )
 }
 
@@ -240,18 +240,10 @@ jne 21b
 20:
 .base64 "i0QkHIsYi3AEi3gIi2gMZg/vwLkAAAAA8w9/RCQg8w9/RCQwjWQkQGYP78C5AAAAAI1kJIzzD38EJPMPf0QkEPMPf0QkIPMPf0QkMPMPf0QkQPMPf0QkUPMPf0QkYIlMJHCNZCR0uAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
 .p2align 6"#,
-        vg_aes_ctr_single = sym super::aes_ctr::vg_aes_ctr_single::vg_aes_ctr_single,
+        vg_aes_ctr_single = sym super::aes_ctr::internal_aes_ctr::vg_aes_ctr_single,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_aes_ctr_single.rs"]
-pub(crate) mod vg_aes_ctr_single;
-
-#[rustfmt::skip]
-#[path = "internal/vg_aes_ctr_single_aesni.rs"]
-pub(crate) mod vg_aes_ctr_single_aesni;
-
-#[rustfmt::skip]
-#[path = "internal/vg_aes_ctr_single_ssse3.rs"]
-pub(crate) mod vg_aes_ctr_single_ssse3;
+#[path = "internal/internal_aes_ctr.rs"]
+pub(crate) mod internal_aes_ctr;

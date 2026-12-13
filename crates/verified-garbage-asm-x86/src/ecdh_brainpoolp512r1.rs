@@ -69,13 +69,9 @@ call {vg_brainpoolp512r1_mul_mod_p}
 call {vg_brainpoolp512r1_mul_mod_p}
 .base64 "WFhYWIuXQAgAACuXgAAAAIuXRAgAABuXhAAAAIuXSAgAABuXiAAAAIuXTAgAABuXjAAAAIuXUAgAABuXkAAAAIuXVAgAABuXlAAAAIuXWAgAABuXmAAAAIuXXAgAABuXnAAAAIuXYAgAABuXoAAAAIuXZAgAABuXpAAAAIuXaAgAABuXqAAAAIuXbAgAABuXrAAAAIuXcAgAABuXsAAAAIuXdAgAABuXtAAAAIuXeAgAABuXuAAAAIuXfAgAABuXvAAAABnAicOLl0AIAAALl0QIAAALl0gIAAALl0wIAAALl1AIAAALl1QIAAALl1gIAAALl1wIAAALl2AIAAALl2QIAAALl2gIAAALl2wIAAALl3AIAAALl3QIAAALl3gIAAALl3wIAAC5AAAAACnRGdIh2ouHQAsAACHQiYdACwAAi5dABAAAC5dEBAAAC5dIBAAAC5dMBAAAC5dQBAAAC5dUBAAAC5dYBAAAC5dcBAAAC5dgBAAAC5dkBAAAC5doBAAAC5dsBAAAC5dwBAAAC5d0BAAAC5d4BAAAC5d8BAAAuQAAAAAp0RnSi4dACwAAIdCJh0ALAACLj0ALAACLXCQEi4cACQAAIcgPyIlDPIuHBAkAACHID8iJQziLhwgJAAAhyA/IiUM0i4cMCQAAIcgPyIlDMIuHEAkAACHID8iJQyyLhxQJAAAhyA/IiUMoi4cYCQAAIcgPyIlDJIuHHAkAACHID8iJQyCLhyAJAAAhyA/IiUMci4ckCQAAIcgPyIlDGIuHKAkAACHID8iJQxSLhywJAAAhyA/IiUMQi4cwCQAAIcgPyIlDDIuHNAkAACHID8iJQwiLhzgJAAAhyA/IiUMEi4c8CQAAIcgPyIkDiciD4AGJ+osai3IEi2oMi3oIZg/vwLkAAAAAjWQk6PMPfwQkiUwkEIlMJBSNZCQYugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
 .p2align 6"#,
-        vg_brainpoolp512r1_mul_mod_p = sym super::ec_brainpoolp512r1::vg_brainpoolp512r1_mul_mod_p::vg_brainpoolp512r1_mul_mod_p,
-        vg_brainpoolp512r1_add_mod_p = sym super::ec_brainpoolp512r1::vg_brainpoolp512r1_add_mod_p::vg_brainpoolp512r1_add_mod_p,
-        vg_brainpoolp512r1_sub_mod_p = sym super::ec_brainpoolp512r1::vg_brainpoolp512r1_sub_mod_p::vg_brainpoolp512r1_sub_mod_p,
-        vg_brainpoolp512r1_window = sym super::ecdh_brainpoolp512r1::vg_brainpoolp512r1_window::vg_brainpoolp512r1_window,
+        vg_brainpoolp512r1_mul_mod_p = sym super::ec_brainpoolp512r1::internal_brainpoolp512r1::vg_brainpoolp512r1_mul_mod_p,
+        vg_brainpoolp512r1_add_mod_p = sym super::ec_brainpoolp512r1::internal_brainpoolp512r1::vg_brainpoolp512r1_add_mod_p,
+        vg_brainpoolp512r1_sub_mod_p = sym super::ec_brainpoolp512r1::internal_brainpoolp512r1::vg_brainpoolp512r1_sub_mod_p,
+        vg_brainpoolp512r1_window = sym super::ec_brainpoolp512r1::internal_brainpoolp512r1::vg_brainpoolp512r1_window,
     )
 }
-
-#[rustfmt::skip]
-#[path = "internal/vg_brainpoolp512r1_window.rs"]
-pub(crate) mod vg_brainpoolp512r1_window;

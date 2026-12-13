@@ -52,14 +52,10 @@ bl {vg_p256_mul_mod_p}
 .base64 "oASAOIAEoDjAAMA4"
 bl {vg_p256_mul_mod_p}
 .base64 "AAAAOP//AGD//wBkAQDAOEAE44BgAAOBFALnfFA46HwUMud8IgDmeEQE44BkAAOBFALnfFA46HwUMud8IgDmeEgE44BoAAOBFALnfFA46HwUMud8IgDmeEwE44BsAAOBFALnfFA46HwUMud8IgDmeFAE44BwAAOBFALnfFA46HwUMud8IgDmeFQE44B0AAOBFALnfFA46HwUMud8IgDmeFgE44B4AAOBFALnfFA46HwUMud8IgDmeFwE44B8AAOBFALnfFA46HwUMud8IgDmeP//pjh4K6l8QASj6EgEg+h4I6V8UASD6HgjpXxYBIPoeCOlfAAAgDhQIIV8eCuEfOAPhHgAAKA4UCikfDhIpXzABYPoOCiEfMAFg/hAAqPoSAKD6HgjpXxQAoPoeCOlfFgCg+h4I6V8AACAOFAghXx4K4R84A+EeAAAoDhQKKR8wAWD6DgohHzABYP4wAVD6aAEg+g4UIR8GADAOCg1jnyoBIPoOFCEfBAAwDgoNY58sASD6DhQhHwIAMA4KDWOfLgEg+g4UIR8AADAOCg1jnwBAIA4OCBEfRAAA+imAwh8AADD6QgA4+t4I4N8AAAAOMYHY3giAGN4AACAOAAAoDgAAMA4AADgOAAAADkAACA5AABAOQAAYDkAAIA5FAAAfCAAgE4=""#,
-        vg_p256_validate = sym super::ec_p256_compressed::vg_p256_validate::vg_p256_validate,
-        vg_p256_windows = sym super::ecdh_p256::vg_p256_windows::vg_p256_windows,
-        vg_p256_inv_mod_p = sym super::ec_p256::vg_p256_inv_mod_p::vg_p256_inv_mod_p,
-        vg_p256_mul_mod_p = sym super::ec_p256::vg_p256_mul_mod_p::vg_p256_mul_mod_p,
+        vg_p256_validate = sym super::ec_p256::internal_p256::vg_p256_validate,
+        vg_p256_windows = sym super::ec_p256::internal_p256::vg_p256_windows,
+        vg_p256_inv_mod_p = sym super::ec_p256::internal_p256::vg_p256_inv_mod_p,
+        vg_p256_mul_mod_p = sym super::ec_p256::internal_p256::vg_p256_mul_mod_p,
         VG_P256_FRAME_CONSTS = sym super::consts::VG_P256_FRAME_CONSTS,
     )
 }
-
-#[rustfmt::skip]
-#[path = "internal/vg_p256_windows.rs"]
-pub(crate) mod vg_p256_windows;

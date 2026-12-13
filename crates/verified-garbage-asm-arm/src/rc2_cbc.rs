@@ -90,7 +90,7 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_rc2_encrypt_block = sym super::rc2::vg_rc2_encrypt_block::vg_rc2_encrypt_block,
+        vg_rc2_encrypt_block = sym super::rc2::internal_rc2::vg_rc2_encrypt_block,
     )
 }
 
@@ -185,6 +185,6 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_rc2_decrypt_block = sym super::rc2::vg_rc2_decrypt_block::vg_rc2_decrypt_block,
+        vg_rc2_decrypt_block = sym super::rc2::internal_rc2::vg_rc2_decrypt_block,
     )
 }

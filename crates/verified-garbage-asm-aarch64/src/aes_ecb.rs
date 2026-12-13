@@ -201,7 +201,7 @@ bl {vg_zeroize}
 .inst 0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f
 .inst 0xea01003f,0xd2800000,0xd10083ff,0x6f00e41f,0x910003e9,0xad007d3f,0x910083ff,0xd65f03c0
 .p2align 6",
-        vg_aes_encrypt_blocks_neon = sym super::aes::vg_aes_encrypt_blocks_neon::vg_aes_encrypt_blocks_neon,
+        vg_aes_encrypt_blocks_neon = sym super::aes::internal_aes::vg_aes_encrypt_blocks_neon,
         vg_zeroize = sym super::zeroize::vg_zeroize,
     )
 }
@@ -234,7 +234,7 @@ bl {vg_zeroize}
 .inst 0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f
 .inst 0xea01003f,0xd2800000,0xd10083ff,0x6f00e41f,0x910003e9,0xad007d3f,0x910083ff,0xd65f03c0
 .p2align 6",
-        vg_aes_decrypt_blocks_neon = sym super::aes::vg_aes_decrypt_blocks_neon::vg_aes_decrypt_blocks_neon,
+        vg_aes_decrypt_blocks_neon = sym super::aes::internal_aes::vg_aes_decrypt_blocks_neon,
         vg_zeroize = sym super::zeroize::vg_zeroize,
     )
 }

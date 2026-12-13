@@ -147,8 +147,8 @@ bl {vg_clear_regs}
 cbnz x10, 214b
 .inst 0x3d80013f,0x913743ff,0xd65f03c0
 .p2align 6",
-        vg_rsa_private_checked_precomputed = sym super::rsa::vg_rsa_private_checked_precomputed::vg_rsa_private_checked_precomputed,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_rsa_private_checked_precomputed = sym super::rsa::internal_rsa::vg_rsa_private_checked_precomputed,
+        vg_clear_regs = sym super::argon2::internal_clear::vg_clear_regs,
     )
 }
 
@@ -282,7 +282,7 @@ bl {vg_clear_regs}
 cbnz x10, 216b
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x9104c3ff,0xd65f03c0
 .p2align 6",
-        vg_rsa_public_precomputed_checked = sym super::rsa::vg_rsa_public_precomputed_checked::vg_rsa_public_precomputed_checked,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_rsa_public_precomputed_checked = sym super::rsa::internal_rsa::vg_rsa_public_precomputed_checked,
+        vg_clear_regs = sym super::argon2::internal_clear::vg_clear_regs,
     )
 }

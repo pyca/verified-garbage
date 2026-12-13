@@ -177,11 +177,11 @@ jae 28b
 call {vg_triple_des_ecb_encrypt_scratch}
 .base64 "Zg/vwEG7AAAAAPMPf0QkCPMPf0QkGPMPf0QkKPMPf0QkOPMPf0QkSPMPf0QkWPMPf0QkaPMPf0QkePMPf4QkiAAAAPMPf4QkmAAAAPMPf4QkqAAAAPMPf4QkuAAAAPMPf4QkyAAAAPMPf4Qk2AAAAPMPf4Qk6AAAAPMPf4Qk+AAAAPMPf4QkCAEAAPMPf4QkGAEAAPMPf4QkKAEAAPMPf4QkOAEAAPMPf4QkSAEAAPMPf4QkWAEAAPMPf4QkaAEAAPMPf4QkeAEAAPMPf4QkiAEAAPMPf4QkmAEAAPMPf4QkqAEAAPMPf4QkuAEAAPMPf4QkyAEAAPMPf4Qk2AEAAPMPf4Qk6AEAAPMPf4Qk+AEAAPMPf4QkCAIAAPMPf4QkGAIAAPMPf4QkKAIAAPMPf4QkOAIAAPMPf4QkSAIAAPMPf4QkWAIAAPMPf4QkaAIAAPMPf4QkeAIAAPMPf4QkiAIAAPMPf4QkmAIAAPMPf4QkqAIAAPMPf4QkuAIAAPMPf4QkyAIAAPMPf4Qk2AIAAPMPf4Qk6AIAAPMPf4Qk+AIAAPMPf4QkCAMAAPMPf4QkGAMAAPMPf4QkKAMAAPMPf4QkOAMAAPMPf4QkSAMAAPMPf4QkWAMAAPMPf4QkaAMAAPMPf4QkeAMAAPMPf4QkiAMAAPMPf4QkmAMAAPMPf4QkqAMAAPMPf4QkuAMAAPMPf4QkyAMAAPMPf4Qk2AMAAPMPf4Qk6AMAAPMPf4Qk+AMAAEiBxAgEAADF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIg+wISIHsEAQAAPMPf0QkEEiBxBAEAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_triple_des_transpose_512 = sym super::triple_des::vg_triple_des_transpose_512::vg_triple_des_transpose_512,
-        vg_triple_des_rounds_512 = sym super::triple_des::vg_triple_des_rounds_512::vg_triple_des_rounds_512,
-        vg_triple_des_transpose_256 = sym super::triple_des::vg_triple_des_transpose_256::vg_triple_des_transpose_256,
-        vg_triple_des_rounds_256 = sym super::triple_des::vg_triple_des_rounds_256::vg_triple_des_rounds_256,
-        vg_triple_des_ecb_encrypt_scratch = sym super::triple_des::vg_triple_des_ecb_encrypt_scratch::vg_triple_des_ecb_encrypt_scratch,
+        vg_triple_des_transpose_512 = sym super::triple_des::internal_triple_des::vg_triple_des_transpose_512,
+        vg_triple_des_rounds_512 = sym super::triple_des::internal_triple_des::vg_triple_des_rounds_512,
+        vg_triple_des_transpose_256 = sym super::triple_des::internal_triple_des::vg_triple_des_transpose_256,
+        vg_triple_des_rounds_256 = sym super::triple_des::internal_triple_des::vg_triple_des_rounds_256,
+        vg_triple_des_ecb_encrypt_scratch = sym super::triple_des::internal_triple_des::vg_triple_des_ecb_encrypt_scratch,
     )
 }
 
@@ -235,9 +235,9 @@ jae 21b
 call {vg_triple_des_ecb_encrypt_scratch}
 .base64 "Zg/vwEG7AAAAAPMPf0QkCPMPf0QkGPMPf0QkKPMPf0QkOPMPf0QkSPMPf0QkWPMPf0QkaPMPf0QkePMPf4QkiAAAAPMPf4QkmAAAAPMPf4QkqAAAAPMPf4QkuAAAAPMPf4QkyAAAAPMPf4Qk2AAAAPMPf4Qk6AAAAPMPf4Qk+AAAAPMPf4QkCAEAAPMPf4QkGAEAAPMPf4QkKAEAAPMPf4QkOAEAAPMPf4QkSAEAAPMPf4QkWAEAAPMPf4QkaAEAAPMPf4QkeAEAAPMPf4QkiAEAAPMPf4QkmAEAAPMPf4QkqAEAAPMPf4QkuAEAAPMPf4QkyAEAAPMPf4Qk2AEAAPMPf4Qk6AEAAPMPf4Qk+AEAAPMPf4QkCAIAAPMPf4QkGAIAAPMPf4QkKAIAAPMPf4QkOAIAAPMPf4QkSAIAAPMPf4QkWAIAAPMPf4QkaAIAAPMPf4QkeAIAAPMPf4QkiAIAAPMPf4QkmAIAAPMPf4QkqAIAAPMPf4QkuAIAAPMPf4QkyAIAAPMPf4Qk2AIAAPMPf4Qk6AIAAPMPf4Qk+AIAAPMPf4QkCAMAAPMPf4QkGAMAAPMPf4QkKAMAAPMPf4QkOAMAAPMPf4QkSAMAAPMPf4QkWAMAAPMPf4QkaAMAAPMPf4QkeAMAAPMPf4QkiAMAAPMPf4QkmAMAAPMPf4QkqAMAAPMPf4QkuAMAAPMPf4QkyAMAAPMPf4Qk2AMAAPMPf4Qk6AMAAPMPf4Qk+AMAAEiBxAgEAADF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIg+wISIHsEAQAAPMPf0QkEEiBxBAEAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_triple_des_transpose_256 = sym super::triple_des::vg_triple_des_transpose_256::vg_triple_des_transpose_256,
-        vg_triple_des_rounds_256 = sym super::triple_des::vg_triple_des_rounds_256::vg_triple_des_rounds_256,
-        vg_triple_des_ecb_encrypt_scratch = sym super::triple_des::vg_triple_des_ecb_encrypt_scratch::vg_triple_des_ecb_encrypt_scratch,
+        vg_triple_des_transpose_256 = sym super::triple_des::internal_triple_des::vg_triple_des_transpose_256,
+        vg_triple_des_rounds_256 = sym super::triple_des::internal_triple_des::vg_triple_des_rounds_256,
+        vg_triple_des_ecb_encrypt_scratch = sym super::triple_des::internal_triple_des::vg_triple_des_ecb_encrypt_scratch,
     )
 }
 
@@ -260,7 +260,7 @@ pub(crate) unsafe extern "sysv64" fn vg_triple_des_ecb_encrypt(schedule: *const 
 call {vg_triple_des_ecb_encrypt_scratch}
 .base64 "Zg/vwEG7AAAAAPMPf0QkCPMPf0QkGPMPf0QkKPMPf0QkOPMPf0QkSPMPf0QkWPMPf0QkaPMPf0QkePMPf4QkiAAAAPMPf4QkmAAAAPMPf4QkqAAAAPMPf4QkuAAAAPMPf4QkyAAAAPMPf4Qk2AAAAPMPf4Qk6AAAAPMPf4Qk+AAAAPMPf4QkCAEAAPMPf4QkGAEAAPMPf4QkKAEAAPMPf4QkOAEAAPMPf4QkSAEAAPMPf4QkWAEAAPMPf4QkaAEAAPMPf4QkeAEAAPMPf4QkiAEAAPMPf4QkmAEAAPMPf4QkqAEAAPMPf4QkuAEAAPMPf4QkyAEAAPMPf4Qk2AEAAPMPf4Qk6AEAAPMPf4Qk+AEAAPMPf4QkCAIAAPMPf4QkGAIAAPMPf4QkKAIAAPMPf4QkOAIAAPMPf4QkSAIAAPMPf4QkWAIAAPMPf4QkaAIAAPMPf4QkeAIAAPMPf4QkiAIAAPMPf4QkmAIAAPMPf4QkqAIAAPMPf4QkuAIAAPMPf4QkyAIAAPMPf4Qk2AIAAPMPf4Qk6AIAAPMPf4Qk+AIAAPMPf4QkCAMAAPMPf4QkGAMAAPMPf4QkKAMAAPMPf4QkOAMAAPMPf4QkSAMAAPMPf4QkWAMAAPMPf4QkaAMAAPMPf4QkeAMAAPMPf4QkiAMAAPMPf4QkmAMAAPMPf4QkqAMAAPMPf4QkuAMAAPMPf4QkyAMAAPMPf4Qk2AMAAPMPf4Qk6AMAAPMPf4Qk+AMAAEiBxAgEAABmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wISIHsEAQAAPMPf0QkEEiBxBAEAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_triple_des_ecb_encrypt_scratch = sym super::triple_des::vg_triple_des_ecb_encrypt_scratch::vg_triple_des_ecb_encrypt_scratch,
+        vg_triple_des_ecb_encrypt_scratch = sym super::triple_des::internal_triple_des::vg_triple_des_ecb_encrypt_scratch,
     )
 }
 
@@ -342,11 +342,11 @@ jae 28b
 call {vg_triple_des_ecb_decrypt_scratch}
 .base64 "Zg/vwEG7AAAAAPMPf0QkCPMPf0QkGPMPf0QkKPMPf0QkOPMPf0QkSPMPf0QkWPMPf0QkaPMPf0QkePMPf4QkiAAAAPMPf4QkmAAAAPMPf4QkqAAAAPMPf4QkuAAAAPMPf4QkyAAAAPMPf4Qk2AAAAPMPf4Qk6AAAAPMPf4Qk+AAAAPMPf4QkCAEAAPMPf4QkGAEAAPMPf4QkKAEAAPMPf4QkOAEAAPMPf4QkSAEAAPMPf4QkWAEAAPMPf4QkaAEAAPMPf4QkeAEAAPMPf4QkiAEAAPMPf4QkmAEAAPMPf4QkqAEAAPMPf4QkuAEAAPMPf4QkyAEAAPMPf4Qk2AEAAPMPf4Qk6AEAAPMPf4Qk+AEAAPMPf4QkCAIAAPMPf4QkGAIAAPMPf4QkKAIAAPMPf4QkOAIAAPMPf4QkSAIAAPMPf4QkWAIAAPMPf4QkaAIAAPMPf4QkeAIAAPMPf4QkiAIAAPMPf4QkmAIAAPMPf4QkqAIAAPMPf4QkuAIAAPMPf4QkyAIAAPMPf4Qk2AIAAPMPf4Qk6AIAAPMPf4Qk+AIAAPMPf4QkCAMAAPMPf4QkGAMAAPMPf4QkKAMAAPMPf4QkOAMAAPMPf4QkSAMAAPMPf4QkWAMAAPMPf4QkaAMAAPMPf4QkeAMAAPMPf4QkiAMAAPMPf4QkmAMAAPMPf4QkqAMAAPMPf4QkuAMAAPMPf4QkyAMAAPMPf4Qk2AMAAPMPf4Qk6AMAAPMPf4Qk+AMAAEiBxAgEAADF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIg+wISIHsEAQAAPMPf0QkEEiBxBAEAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_triple_des_transpose_512 = sym super::triple_des::vg_triple_des_transpose_512::vg_triple_des_transpose_512,
-        vg_triple_des_rounds_512 = sym super::triple_des::vg_triple_des_rounds_512::vg_triple_des_rounds_512,
-        vg_triple_des_transpose_256 = sym super::triple_des::vg_triple_des_transpose_256::vg_triple_des_transpose_256,
-        vg_triple_des_rounds_256 = sym super::triple_des::vg_triple_des_rounds_256::vg_triple_des_rounds_256,
-        vg_triple_des_ecb_decrypt_scratch = sym super::triple_des::vg_triple_des_ecb_decrypt_scratch::vg_triple_des_ecb_decrypt_scratch,
+        vg_triple_des_transpose_512 = sym super::triple_des::internal_triple_des::vg_triple_des_transpose_512,
+        vg_triple_des_rounds_512 = sym super::triple_des::internal_triple_des::vg_triple_des_rounds_512,
+        vg_triple_des_transpose_256 = sym super::triple_des::internal_triple_des::vg_triple_des_transpose_256,
+        vg_triple_des_rounds_256 = sym super::triple_des::internal_triple_des::vg_triple_des_rounds_256,
+        vg_triple_des_ecb_decrypt_scratch = sym super::triple_des::internal_triple_des::vg_triple_des_ecb_decrypt_scratch,
     )
 }
 
@@ -400,9 +400,9 @@ jae 21b
 call {vg_triple_des_ecb_decrypt_scratch}
 .base64 "Zg/vwEG7AAAAAPMPf0QkCPMPf0QkGPMPf0QkKPMPf0QkOPMPf0QkSPMPf0QkWPMPf0QkaPMPf0QkePMPf4QkiAAAAPMPf4QkmAAAAPMPf4QkqAAAAPMPf4QkuAAAAPMPf4QkyAAAAPMPf4Qk2AAAAPMPf4Qk6AAAAPMPf4Qk+AAAAPMPf4QkCAEAAPMPf4QkGAEAAPMPf4QkKAEAAPMPf4QkOAEAAPMPf4QkSAEAAPMPf4QkWAEAAPMPf4QkaAEAAPMPf4QkeAEAAPMPf4QkiAEAAPMPf4QkmAEAAPMPf4QkqAEAAPMPf4QkuAEAAPMPf4QkyAEAAPMPf4Qk2AEAAPMPf4Qk6AEAAPMPf4Qk+AEAAPMPf4QkCAIAAPMPf4QkGAIAAPMPf4QkKAIAAPMPf4QkOAIAAPMPf4QkSAIAAPMPf4QkWAIAAPMPf4QkaAIAAPMPf4QkeAIAAPMPf4QkiAIAAPMPf4QkmAIAAPMPf4QkqAIAAPMPf4QkuAIAAPMPf4QkyAIAAPMPf4Qk2AIAAPMPf4Qk6AIAAPMPf4Qk+AIAAPMPf4QkCAMAAPMPf4QkGAMAAPMPf4QkKAMAAPMPf4QkOAMAAPMPf4QkSAMAAPMPf4QkWAMAAPMPf4QkaAMAAPMPf4QkeAMAAPMPf4QkiAMAAPMPf4QkmAMAAPMPf4QkqAMAAPMPf4QkuAMAAPMPf4QkyAMAAPMPf4Qk2AMAAPMPf4Qk6AMAAPMPf4Qk+AMAAEiBxAgEAADF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIg+wISIHsEAQAAPMPf0QkEEiBxBAEAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_triple_des_transpose_256 = sym super::triple_des::vg_triple_des_transpose_256::vg_triple_des_transpose_256,
-        vg_triple_des_rounds_256 = sym super::triple_des::vg_triple_des_rounds_256::vg_triple_des_rounds_256,
-        vg_triple_des_ecb_decrypt_scratch = sym super::triple_des::vg_triple_des_ecb_decrypt_scratch::vg_triple_des_ecb_decrypt_scratch,
+        vg_triple_des_transpose_256 = sym super::triple_des::internal_triple_des::vg_triple_des_transpose_256,
+        vg_triple_des_rounds_256 = sym super::triple_des::internal_triple_des::vg_triple_des_rounds_256,
+        vg_triple_des_ecb_decrypt_scratch = sym super::triple_des::internal_triple_des::vg_triple_des_ecb_decrypt_scratch,
     )
 }
 
@@ -425,74 +425,10 @@ pub(crate) unsafe extern "sysv64" fn vg_triple_des_ecb_decrypt(schedule: *const 
 call {vg_triple_des_ecb_decrypt_scratch}
 .base64 "Zg/vwEG7AAAAAPMPf0QkCPMPf0QkGPMPf0QkKPMPf0QkOPMPf0QkSPMPf0QkWPMPf0QkaPMPf0QkePMPf4QkiAAAAPMPf4QkmAAAAPMPf4QkqAAAAPMPf4QkuAAAAPMPf4QkyAAAAPMPf4Qk2AAAAPMPf4Qk6AAAAPMPf4Qk+AAAAPMPf4QkCAEAAPMPf4QkGAEAAPMPf4QkKAEAAPMPf4QkOAEAAPMPf4QkSAEAAPMPf4QkWAEAAPMPf4QkaAEAAPMPf4QkeAEAAPMPf4QkiAEAAPMPf4QkmAEAAPMPf4QkqAEAAPMPf4QkuAEAAPMPf4QkyAEAAPMPf4Qk2AEAAPMPf4Qk6AEAAPMPf4Qk+AEAAPMPf4QkCAIAAPMPf4QkGAIAAPMPf4QkKAIAAPMPf4QkOAIAAPMPf4QkSAIAAPMPf4QkWAIAAPMPf4QkaAIAAPMPf4QkeAIAAPMPf4QkiAIAAPMPf4QkmAIAAPMPf4QkqAIAAPMPf4QkuAIAAPMPf4QkyAIAAPMPf4Qk2AIAAPMPf4Qk6AIAAPMPf4Qk+AIAAPMPf4QkCAMAAPMPf4QkGAMAAPMPf4QkKAMAAPMPf4QkOAMAAPMPf4QkSAMAAPMPf4QkWAMAAPMPf4QkaAMAAPMPf4QkeAMAAPMPf4QkiAMAAPMPf4QkmAMAAPMPf4QkqAMAAPMPf4QkuAMAAPMPf4QkyAMAAPMPf4Qk2AMAAPMPf4Qk6AMAAPMPf4Qk+AMAAEiBxAgEAABmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wISIHsEAQAAPMPf0QkEEiBxBAEAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_triple_des_ecb_decrypt_scratch = sym super::triple_des::vg_triple_des_ecb_decrypt_scratch::vg_triple_des_ecb_decrypt_scratch,
+        vg_triple_des_ecb_decrypt_scratch = sym super::triple_des::internal_triple_des::vg_triple_des_ecb_decrypt_scratch,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_triple_des_ecb_decrypt_avx2_core.rs"]
-pub(crate) mod vg_triple_des_ecb_decrypt_avx2_core;
-
-#[rustfmt::skip]
-#[path = "internal/vg_triple_des_ecb_decrypt_avx512_core.rs"]
-pub(crate) mod vg_triple_des_ecb_decrypt_avx512_core;
-
-#[rustfmt::skip]
-#[path = "internal/vg_triple_des_ecb_decrypt_core.rs"]
-pub(crate) mod vg_triple_des_ecb_decrypt_core;
-
-#[rustfmt::skip]
-#[path = "internal/vg_triple_des_ecb_decrypt_scratch.rs"]
-pub(crate) mod vg_triple_des_ecb_decrypt_scratch;
-
-#[rustfmt::skip]
-#[path = "internal/vg_triple_des_ecb_encrypt_avx2_core.rs"]
-pub(crate) mod vg_triple_des_ecb_encrypt_avx2_core;
-
-#[rustfmt::skip]
-#[path = "internal/vg_triple_des_ecb_encrypt_avx512_core.rs"]
-pub(crate) mod vg_triple_des_ecb_encrypt_avx512_core;
-
-#[rustfmt::skip]
-#[path = "internal/vg_triple_des_ecb_encrypt_core.rs"]
-pub(crate) mod vg_triple_des_ecb_encrypt_core;
-
-#[rustfmt::skip]
-#[path = "internal/vg_triple_des_ecb_encrypt_scratch.rs"]
-pub(crate) mod vg_triple_des_ecb_encrypt_scratch;
-
-#[rustfmt::skip]
-#[path = "internal/vg_triple_des_encrypt_block.rs"]
-pub(crate) mod vg_triple_des_encrypt_block;
-
-#[rustfmt::skip]
-#[path = "internal/vg_triple_des_rounds_128.rs"]
-pub(crate) mod vg_triple_des_rounds_128;
-
-#[rustfmt::skip]
-#[path = "internal/vg_triple_des_rounds_256.rs"]
-pub(crate) mod vg_triple_des_rounds_256;
-
-#[rustfmt::skip]
-#[path = "internal/vg_triple_des_rounds_512.rs"]
-pub(crate) mod vg_triple_des_rounds_512;
-
-#[rustfmt::skip]
-#[path = "internal/vg_triple_des_rounds_64.rs"]
-pub(crate) mod vg_triple_des_rounds_64;
-
-#[rustfmt::skip]
-#[path = "internal/vg_triple_des_transpose_128.rs"]
-pub(crate) mod vg_triple_des_transpose_128;
-
-#[rustfmt::skip]
-#[path = "internal/vg_triple_des_transpose_256.rs"]
-pub(crate) mod vg_triple_des_transpose_256;
-
-#[rustfmt::skip]
-#[path = "internal/vg_triple_des_transpose_512.rs"]
-pub(crate) mod vg_triple_des_transpose_512;
-
-#[rustfmt::skip]
-#[path = "internal/vg_triple_des_transpose_64.rs"]
-pub(crate) mod vg_triple_des_transpose_64;
+#[path = "internal/internal_triple_des.rs"]
+pub(crate) mod internal_triple_des;

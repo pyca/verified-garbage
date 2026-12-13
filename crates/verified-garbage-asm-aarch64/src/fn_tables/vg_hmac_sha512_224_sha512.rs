@@ -7,6 +7,6 @@ pub const VG_HMAC_SHA512_224_SHA512_FEATURES: verified_garbage_cpu::Features = v
 
 /// The table of functions `VG_HMAC_SHA512_224_SHA512` of the interface `Hmac`: `vg_hmac_sha512_224_init_any_scratch_sha512`, `vg_sha512_update_scratch_sha512`, `vg_hmac_sha512_224_finalize_scratch_sha512`, then the data 6, 28, 128.
 pub static VG_HMAC_SHA512_224_SHA512: super::Hmac = super::Hmac {
-    fns: [crate::hmac_sha512_224::vg_hmac_sha512_224_init_any_scratch_sha512::vg_hmac_sha512_224_init_any_scratch_sha512 as *const (), crate::sha512::vg_sha512_update_scratch_sha512::vg_sha512_update_scratch_sha512 as *const (), crate::hmac_sha512_224::vg_hmac_sha512_224_finalize_scratch_sha512::vg_hmac_sha512_224_finalize_scratch_sha512 as *const ()],
+    fns: [crate::hmac_sha512_224::internal_hmac_sha512_224::vg_hmac_sha512_224_init_any_scratch_sha512 as *const (), crate::sha512::internal_sha512::vg_sha512_update_scratch_sha512 as *const (), crate::hmac_sha512_224::internal_hmac_sha512_224::vg_hmac_sha512_224_finalize_scratch_sha512 as *const ()],
     data: [6, 28, 128],
 };

@@ -42,11 +42,11 @@ bl {vg_clear_regs_hi}
 cbnz x10, 20b
 .inst 0x3d80013f,0x910643ff,0xd65f03c0
 .p2align 6",
-        vg_ed448_public_key_core = sym super::ed448::vg_ed448_public_key_core::vg_ed448_public_key_core,
-        vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
-        vg_keccak_absorb_scratch_sha3 = sym super::ed448::vg_keccak_absorb_scratch_sha3::vg_keccak_absorb_scratch_sha3,
-        vg_keccak_pad_scratch_sha3 = sym super::ed448::vg_keccak_pad_scratch_sha3::vg_keccak_pad_scratch_sha3,
-        vg_keccak_squeeze_scratch_sha3 = sym super::ed448::vg_keccak_squeeze_scratch_sha3::vg_keccak_squeeze_scratch_sha3,
+        vg_ed448_public_key_core = sym super::ed448::internal_ed448::vg_ed448_public_key_core,
+        vg_clear_regs_hi = sym super::argon2::internal_clear::vg_clear_regs_hi,
+        vg_keccak_absorb_scratch_sha3 = sym super::ed448::internal_keccak::vg_keccak_absorb_scratch_sha3,
+        vg_keccak_pad_scratch_sha3 = sym super::ed448::internal_keccak::vg_keccak_pad_scratch_sha3,
+        vg_keccak_squeeze_scratch_sha3 = sym super::ed448::internal_keccak::vg_keccak_squeeze_scratch_sha3,
     )
 }
 
@@ -85,11 +85,11 @@ bl {vg_clear_regs_hi}
 cbnz x10, 20b
 .inst 0x3d80013f,0x910643ff,0xd65f03c0
 .p2align 6",
-        vg_ed448_public_key_core = sym super::ed448::vg_ed448_public_key_core::vg_ed448_public_key_core,
-        vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
-        vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
-        vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
-        vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
+        vg_ed448_public_key_core = sym super::ed448::internal_ed448::vg_ed448_public_key_core,
+        vg_clear_regs_hi = sym super::argon2::internal_clear::vg_clear_regs_hi,
+        vg_keccak_absorb_scratch = sym super::ed448::internal_keccak::vg_keccak_absorb_scratch,
+        vg_keccak_pad_scratch = sym super::ed448::internal_keccak::vg_keccak_pad_scratch,
+        vg_keccak_squeeze_scratch = sym super::ed448::internal_keccak::vg_keccak_squeeze_scratch,
     )
 }
 
@@ -137,11 +137,11 @@ bl {vg_clear_regs_hi}
 cbnz x10, 20b
 .inst 0x3d80013f,0x910643ff,0xd65f03c0
 .p2align 6",
-        vg_ed448_sign_cached_core = sym super::ed448::vg_ed448_sign_cached_core::vg_ed448_sign_cached_core,
-        vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
-        vg_keccak_absorb_scratch_sha3 = sym super::ed448::vg_keccak_absorb_scratch_sha3::vg_keccak_absorb_scratch_sha3,
-        vg_keccak_pad_scratch_sha3 = sym super::ed448::vg_keccak_pad_scratch_sha3::vg_keccak_pad_scratch_sha3,
-        vg_keccak_squeeze_scratch_sha3 = sym super::ed448::vg_keccak_squeeze_scratch_sha3::vg_keccak_squeeze_scratch_sha3,
+        vg_ed448_sign_cached_core = sym super::ed448::internal_ed448::vg_ed448_sign_cached_core,
+        vg_clear_regs_hi = sym super::argon2::internal_clear::vg_clear_regs_hi,
+        vg_keccak_absorb_scratch_sha3 = sym super::ed448::internal_keccak::vg_keccak_absorb_scratch_sha3,
+        vg_keccak_pad_scratch_sha3 = sym super::ed448::internal_keccak::vg_keccak_pad_scratch_sha3,
+        vg_keccak_squeeze_scratch_sha3 = sym super::ed448::internal_keccak::vg_keccak_squeeze_scratch_sha3,
     )
 }
 
@@ -185,11 +185,11 @@ bl {vg_clear_regs_hi}
 cbnz x10, 20b
 .inst 0x3d80013f,0x910643ff,0xd65f03c0
 .p2align 6",
-        vg_ed448_sign_cached_core = sym super::ed448::vg_ed448_sign_cached_core::vg_ed448_sign_cached_core,
-        vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
-        vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
-        vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
-        vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
+        vg_ed448_sign_cached_core = sym super::ed448::internal_ed448::vg_ed448_sign_cached_core,
+        vg_clear_regs_hi = sym super::argon2::internal_clear::vg_clear_regs_hi,
+        vg_keccak_absorb_scratch = sym super::ed448::internal_keccak::vg_keccak_absorb_scratch,
+        vg_keccak_pad_scratch = sym super::ed448::internal_keccak::vg_keccak_pad_scratch,
+        vg_keccak_squeeze_scratch = sym super::ed448::internal_keccak::vg_keccak_squeeze_scratch,
     )
 }
 
@@ -233,11 +233,11 @@ bl {vg_clear_regs_hi}
 cbnz x10, 20b
 .inst 0x3d80013f,0x910643ff,0xd65f03c0
 .p2align 6",
-        vg_ed448_verify_core = sym super::ed448::vg_ed448_verify_core::vg_ed448_verify_core,
-        vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
-        vg_keccak_absorb_scratch_sha3 = sym super::ed448::vg_keccak_absorb_scratch_sha3::vg_keccak_absorb_scratch_sha3,
-        vg_keccak_pad_scratch_sha3 = sym super::ed448::vg_keccak_pad_scratch_sha3::vg_keccak_pad_scratch_sha3,
-        vg_keccak_squeeze_scratch_sha3 = sym super::ed448::vg_keccak_squeeze_scratch_sha3::vg_keccak_squeeze_scratch_sha3,
+        vg_ed448_verify_core = sym super::ed448::internal_ed448::vg_ed448_verify_core,
+        vg_clear_regs_hi = sym super::argon2::internal_clear::vg_clear_regs_hi,
+        vg_keccak_absorb_scratch_sha3 = sym super::ed448::internal_keccak::vg_keccak_absorb_scratch_sha3,
+        vg_keccak_pad_scratch_sha3 = sym super::ed448::internal_keccak::vg_keccak_pad_scratch_sha3,
+        vg_keccak_squeeze_scratch_sha3 = sym super::ed448::internal_keccak::vg_keccak_squeeze_scratch_sha3,
     )
 }
 
@@ -277,122 +277,22 @@ bl {vg_clear_regs_hi}
 cbnz x10, 20b
 .inst 0x3d80013f,0x910643ff,0xd65f03c0
 .p2align 6",
-        vg_ed448_verify_core = sym super::ed448::vg_ed448_verify_core::vg_ed448_verify_core,
-        vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
-        vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
-        vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
-        vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
+        vg_ed448_verify_core = sym super::ed448::internal_ed448::vg_ed448_verify_core,
+        vg_clear_regs_hi = sym super::argon2::internal_clear::vg_clear_regs_hi,
+        vg_keccak_absorb_scratch = sym super::ed448::internal_keccak::vg_keccak_absorb_scratch,
+        vg_keccak_pad_scratch = sym super::ed448::internal_keccak::vg_keccak_pad_scratch,
+        vg_keccak_squeeze_scratch = sym super::ed448::internal_keccak::vg_keccak_squeeze_scratch,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_ed448_public_key_core.rs"]
-pub(crate) mod vg_ed448_public_key_core;
+#[path = "internal/internal_ed448.rs"]
+pub(crate) mod internal_ed448;
 
 #[rustfmt::skip]
-#[path = "internal/vg_ed448_r56_add_affine.rs"]
-pub(crate) mod vg_ed448_r56_add_affine;
+#[path = "internal/internal_gf448.rs"]
+pub(crate) mod internal_gf448;
 
 #[rustfmt::skip]
-#[path = "internal/vg_ed448_r56_comb_base.rs"]
-pub(crate) mod vg_ed448_r56_comb_base;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ed448_r56_point_add.rs"]
-pub(crate) mod vg_ed448_r56_point_add;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ed448_r56_point_double.rs"]
-pub(crate) mod vg_ed448_r56_point_double;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ed448_scalar_base.rs"]
-pub(crate) mod vg_ed448_scalar_base;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ed448_scalar_mul_add.rs"]
-pub(crate) mod vg_ed448_scalar_mul_add;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ed448_scalar_reduce.rs"]
-pub(crate) mod vg_ed448_scalar_reduce;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ed448_sign_cached_core.rs"]
-pub(crate) mod vg_ed448_sign_cached_core;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ed448_verify_core.rs"]
-pub(crate) mod vg_ed448_verify_core;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ed448_verify_equation.rs"]
-pub(crate) mod vg_ed448_verify_equation;
-
-#[rustfmt::skip]
-#[path = "internal/vg_gf448_r56_mul.rs"]
-pub(crate) mod vg_gf448_r56_mul;
-
-#[rustfmt::skip]
-#[path = "internal/vg_gf448_r56_pow_p34.rs"]
-pub(crate) mod vg_gf448_r56_pow_p34;
-
-#[rustfmt::skip]
-#[path = "internal/vg_gf448_r56_prod.rs"]
-pub(crate) mod vg_gf448_r56_prod;
-
-#[rustfmt::skip]
-#[path = "internal/vg_gf448_r56_reduce_x2.rs"]
-pub(crate) mod vg_gf448_r56_reduce_x2;
-
-#[rustfmt::skip]
-#[path = "internal/vg_gf448_r56_sqr.rs"]
-pub(crate) mod vg_gf448_r56_sqr;
-
-#[rustfmt::skip]
-#[path = "internal/vg_gf448_r56_square.rs"]
-pub(crate) mod vg_gf448_r56_square;
-
-#[rustfmt::skip]
-#[path = "internal/vg_keccak_absorb_blocks.rs"]
-pub(crate) mod vg_keccak_absorb_blocks;
-
-#[rustfmt::skip]
-#[path = "internal/vg_keccak_absorb_blocks_sha3.rs"]
-pub(crate) mod vg_keccak_absorb_blocks_sha3;
-
-#[rustfmt::skip]
-#[path = "internal/vg_keccak_absorb_scratch.rs"]
-pub(crate) mod vg_keccak_absorb_scratch;
-
-#[rustfmt::skip]
-#[path = "internal/vg_keccak_absorb_scratch_sha3.rs"]
-pub(crate) mod vg_keccak_absorb_scratch_sha3;
-
-#[rustfmt::skip]
-#[path = "internal/vg_keccak_f1600.rs"]
-pub(crate) mod vg_keccak_f1600;
-
-#[rustfmt::skip]
-#[path = "internal/vg_keccak_f1600_lanes.rs"]
-pub(crate) mod vg_keccak_f1600_lanes;
-
-#[rustfmt::skip]
-#[path = "internal/vg_keccak_f1600_sha3.rs"]
-pub(crate) mod vg_keccak_f1600_sha3;
-
-#[rustfmt::skip]
-#[path = "internal/vg_keccak_pad_scratch.rs"]
-pub(crate) mod vg_keccak_pad_scratch;
-
-#[rustfmt::skip]
-#[path = "internal/vg_keccak_pad_scratch_sha3.rs"]
-pub(crate) mod vg_keccak_pad_scratch_sha3;
-
-#[rustfmt::skip]
-#[path = "internal/vg_keccak_squeeze_scratch.rs"]
-pub(crate) mod vg_keccak_squeeze_scratch;
-
-#[rustfmt::skip]
-#[path = "internal/vg_keccak_squeeze_scratch_sha3.rs"]
-pub(crate) mod vg_keccak_squeeze_scratch_sha3;
+#[path = "internal/internal_keccak.rs"]
+pub(crate) mod internal_keccak;

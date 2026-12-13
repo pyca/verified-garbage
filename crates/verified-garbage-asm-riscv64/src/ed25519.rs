@@ -33,8 +33,8 @@ call {vg_ed25519_public_key_expanded}
 bnez t2, 20b
 .base64 "IzBTACM0UwAjOFMAIzxTAD1hAUWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPgoA="
 .option pop"#,
-        vg_sha512_digest_core = sym super::sha512::vg_sha512_digest_core::vg_sha512_digest_core,
-        vg_ed25519_public_key_expanded = sym super::ed25519::vg_ed25519_public_key_expanded::vg_ed25519_public_key_expanded,
+        vg_sha512_digest_core = sym super::sha512::internal_sha512::vg_sha512_digest_core,
+        vg_ed25519_public_key_expanded = sym super::ed25519::internal_ed25519::vg_ed25519_public_key_expanded,
     )
 }
 
@@ -91,12 +91,12 @@ call {vg_ed25519_scalar_mul_add}
 bnez t2, 20b
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCfWEBRYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
 .option pop"#,
-        vg_sha512_init_core = sym super::sha512::vg_sha512_init_core::vg_sha512_init_core,
-        vg_sha512_update_core = sym super::sha512::vg_sha512_update_core::vg_sha512_update_core,
-        vg_sha512_finalize_core = sym super::sha512::vg_sha512_finalize_core::vg_sha512_finalize_core,
-        vg_ed25519_scalar_reduce = sym super::ed25519::vg_ed25519_scalar_reduce::vg_ed25519_scalar_reduce,
-        vg_ed25519_scalar_base = sym super::ed25519::vg_ed25519_scalar_base::vg_ed25519_scalar_base,
-        vg_ed25519_scalar_mul_add = sym super::ed25519::vg_ed25519_scalar_mul_add::vg_ed25519_scalar_mul_add,
+        vg_sha512_init_core = sym super::sha512::internal_sha512::vg_sha512_init_core,
+        vg_sha512_update_core = sym super::sha512::internal_sha512::vg_sha512_update_core,
+        vg_sha512_finalize_core = sym super::sha512::internal_sha512::vg_sha512_finalize_core,
+        vg_ed25519_scalar_reduce = sym super::ed25519::internal_ed25519::vg_ed25519_scalar_reduce,
+        vg_ed25519_scalar_base = sym super::ed25519::internal_ed25519::vg_ed25519_scalar_base,
+        vg_ed25519_scalar_mul_add = sym super::ed25519::internal_ed25519::vg_ed25519_scalar_mul_add,
     )
 }
 
@@ -138,46 +138,18 @@ call {vg_ed25519_verify_equation}
 bnez t2, 20b
 .base64 "IzBTACM0UwAjOFMAIzxTAD1hASWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPgoA="
 .option pop"#,
-        vg_sha512_init_core = sym super::sha512::vg_sha512_init_core::vg_sha512_init_core,
-        vg_sha512_update_core = sym super::sha512::vg_sha512_update_core::vg_sha512_update_core,
-        vg_sha512_finalize_core = sym super::sha512::vg_sha512_finalize_core::vg_sha512_finalize_core,
-        vg_ed25519_scalar_reduce = sym super::ed25519::vg_ed25519_scalar_reduce::vg_ed25519_scalar_reduce,
-        vg_ed25519_verify_equation = sym super::ed25519::vg_ed25519_verify_equation::vg_ed25519_verify_equation,
+        vg_sha512_init_core = sym super::sha512::internal_sha512::vg_sha512_init_core,
+        vg_sha512_update_core = sym super::sha512::internal_sha512::vg_sha512_update_core,
+        vg_sha512_finalize_core = sym super::sha512::internal_sha512::vg_sha512_finalize_core,
+        vg_ed25519_scalar_reduce = sym super::ed25519::internal_ed25519::vg_ed25519_scalar_reduce,
+        vg_ed25519_verify_equation = sym super::ed25519::internal_ed25519::vg_ed25519_verify_equation,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_ed25519_public_key_expanded.rs"]
-pub(crate) mod vg_ed25519_public_key_expanded;
+#[path = "internal/internal_ed25519.rs"]
+pub(crate) mod internal_ed25519;
 
 #[rustfmt::skip]
-#[path = "internal/vg_ed25519_scalar_base.rs"]
-pub(crate) mod vg_ed25519_scalar_base;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ed25519_scalar_mul_add.rs"]
-pub(crate) mod vg_ed25519_scalar_mul_add;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ed25519_scalar_reduce.rs"]
-pub(crate) mod vg_ed25519_scalar_reduce;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ed25519_verify_add_cached.rs"]
-pub(crate) mod vg_ed25519_verify_add_cached;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ed25519_verify_double_xyz.rs"]
-pub(crate) mod vg_ed25519_verify_double_xyz;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ed25519_verify_equation.rs"]
-pub(crate) mod vg_ed25519_verify_equation;
-
-#[rustfmt::skip]
-#[path = "internal/vg_gf25519_r32_mul.rs"]
-pub(crate) mod vg_gf25519_r32_mul;
-
-#[rustfmt::skip]
-#[path = "internal/vg_gf25519_r32_pow250.rs"]
-pub(crate) mod vg_gf25519_r32_pow250;
+#[path = "internal/internal_gf25519.rs"]
+pub(crate) mod internal_gf25519;

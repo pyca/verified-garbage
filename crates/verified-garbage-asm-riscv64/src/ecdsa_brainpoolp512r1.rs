@@ -1304,15 +1304,15 @@ call {vg_brainpoolp512r1_add_mod_n}
 call {vg_brainpoolp512r1_sub_mod_n}
 .base64 "AU6DPgREM27eAYM+hEQzbt4Bgz4ERTNu3gGDPoRFM27eAYM+BEYzbt4Bgz6ERjNu3gGDPgRHM27eAYM+hEczbt4BgU6zjs5Bs+7OAZPe/gOTiP7/k8j4/5MC9H+DshI0s/ISARME9H+jMFQ0EwQUgAFOgz4EWDNu3gGDPoRYM27eAYM+BFkzbt4Bgz6EWTNu3gGDPgRaM27eAYM+hFozbt4Bgz4EWzNu3gGDPoRbM27eAYFOs47OQbPuzgGT3v4Dk4j+/5MC9H+DshI0s/ISARME9H+jMFQ0EwQUgBMF9H8DNRU0BYmDMIQBAzkEAQRkgzkEAgBgYWGBQl1xCoMjMFMAIzRTACM4UwAjPFMAIzBTAiM0UwIjOFMCIzxTAiMwUwQjNFMEYWEBJYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
 .option pop"#,
-        vg_brainpoolp512r1_check_point = sym super::ec_brainpoolp512r1_compressed::vg_brainpoolp512r1_check_point::vg_brainpoolp512r1_check_point,
-        vg_brainpoolp512r1_mul_mod_n = sym super::ecdsa_brainpoolp512r1::vg_brainpoolp512r1_mul_mod_n::vg_brainpoolp512r1_mul_mod_n,
-        vg_brainpoolp512r1_inv_mod_n = sym super::ecdsa_brainpoolp512r1::vg_brainpoolp512r1_inv_mod_n::vg_brainpoolp512r1_inv_mod_n,
-        vg_brainpoolp512r1_mul_mod_p = sym super::ec_brainpoolp512r1::vg_brainpoolp512r1_mul_mod_p::vg_brainpoolp512r1_mul_mod_p,
-        vg_brainpoolp512r1_add_mod_p = sym super::ec_brainpoolp512r1::vg_brainpoolp512r1_add_mod_p::vg_brainpoolp512r1_add_mod_p,
-        vg_brainpoolp512r1_sub_mod_p = sym super::ec_brainpoolp512r1::vg_brainpoolp512r1_sub_mod_p::vg_brainpoolp512r1_sub_mod_p,
-        vg_brainpoolp512r1_inv_mod_p = sym super::ec_brainpoolp512r1::vg_brainpoolp512r1_inv_mod_p::vg_brainpoolp512r1_inv_mod_p,
-        vg_brainpoolp512r1_add_mod_n = sym super::ecdsa_brainpoolp512r1::vg_brainpoolp512r1_add_mod_n::vg_brainpoolp512r1_add_mod_n,
-        vg_brainpoolp512r1_sub_mod_n = sym super::ecdsa_brainpoolp512r1::vg_brainpoolp512r1_sub_mod_n::vg_brainpoolp512r1_sub_mod_n,
+        vg_brainpoolp512r1_check_point = sym super::ec_brainpoolp512r1::internal_brainpoolp512r1::vg_brainpoolp512r1_check_point,
+        vg_brainpoolp512r1_mul_mod_n = sym super::ec_brainpoolp512r1::internal_brainpoolp512r1::vg_brainpoolp512r1_mul_mod_n,
+        vg_brainpoolp512r1_inv_mod_n = sym super::ec_brainpoolp512r1::internal_brainpoolp512r1::vg_brainpoolp512r1_inv_mod_n,
+        vg_brainpoolp512r1_mul_mod_p = sym super::ec_brainpoolp512r1::internal_brainpoolp512r1::vg_brainpoolp512r1_mul_mod_p,
+        vg_brainpoolp512r1_add_mod_p = sym super::ec_brainpoolp512r1::internal_brainpoolp512r1::vg_brainpoolp512r1_add_mod_p,
+        vg_brainpoolp512r1_sub_mod_p = sym super::ec_brainpoolp512r1::internal_brainpoolp512r1::vg_brainpoolp512r1_sub_mod_p,
+        vg_brainpoolp512r1_inv_mod_p = sym super::ec_brainpoolp512r1::internal_brainpoolp512r1::vg_brainpoolp512r1_inv_mod_p,
+        vg_brainpoolp512r1_add_mod_n = sym super::ec_brainpoolp512r1::internal_brainpoolp512r1::vg_brainpoolp512r1_add_mod_n,
+        vg_brainpoolp512r1_sub_mod_n = sym super::ec_brainpoolp512r1::internal_brainpoolp512r1::vg_brainpoolp512r1_sub_mod_n,
     )
 }
 
@@ -1372,27 +1372,11 @@ bnez t6, 21b
 bnez t2, 26b
 .base64 "EwEBQAElgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
 .option pop"#,
-        vg_brainpoolp512r1_add_mod_n = sym super::ecdsa_brainpoolp512r1::vg_brainpoolp512r1_add_mod_n::vg_brainpoolp512r1_add_mod_n,
-        vg_ecdsa_brainpoolp512r1_sign_k = sym super::ecdsa_brainpoolp512r1::vg_ecdsa_brainpoolp512r1_sign_k::vg_ecdsa_brainpoolp512r1_sign_k,
+        vg_brainpoolp512r1_add_mod_n = sym super::ec_brainpoolp512r1::internal_brainpoolp512r1::vg_brainpoolp512r1_add_mod_n,
+        vg_ecdsa_brainpoolp512r1_sign_k = sym super::ecdsa_brainpoolp512r1::internal_ecdsa_brainpoolp512r1::vg_ecdsa_brainpoolp512r1_sign_k,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_brainpoolp512r1_add_mod_n.rs"]
-pub(crate) mod vg_brainpoolp512r1_add_mod_n;
-
-#[rustfmt::skip]
-#[path = "internal/vg_brainpoolp512r1_inv_mod_n.rs"]
-pub(crate) mod vg_brainpoolp512r1_inv_mod_n;
-
-#[rustfmt::skip]
-#[path = "internal/vg_brainpoolp512r1_mul_mod_n.rs"]
-pub(crate) mod vg_brainpoolp512r1_mul_mod_n;
-
-#[rustfmt::skip]
-#[path = "internal/vg_brainpoolp512r1_sub_mod_n.rs"]
-pub(crate) mod vg_brainpoolp512r1_sub_mod_n;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ecdsa_brainpoolp512r1_sign_k.rs"]
-pub(crate) mod vg_ecdsa_brainpoolp512r1_sign_k;
+#[path = "internal/internal_ecdsa_brainpoolp512r1.rs"]
+pub(crate) mod internal_ecdsa_brainpoolp512r1;

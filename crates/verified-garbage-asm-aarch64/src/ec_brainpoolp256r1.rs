@@ -72,21 +72,13 @@ bl {vg_brainpoolp256r1_prod}
 .inst 0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b
 .inst 0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x11000000,0xd65f03c0
 .p2align 6",
-        vg_brainpoolp256r1_setup = sym super::ec_brainpoolp256r1::vg_brainpoolp256r1_setup::vg_brainpoolp256r1_setup,
-        vg_brainpoolp256r1_comb = sym super::ec_brainpoolp256r1::vg_brainpoolp256r1_comb::vg_brainpoolp256r1_comb,
-        vg_inv4 = sym super::ec_brainpoolp224r1::vg_inv4::vg_inv4,
-        vg_brainpoolp256r1_prod = sym super::ec_brainpoolp256r1::vg_brainpoolp256r1_prod::vg_brainpoolp256r1_prod,
+        vg_brainpoolp256r1_setup = sym super::ec_brainpoolp256r1::internal_brainpoolp256r1::vg_brainpoolp256r1_setup,
+        vg_brainpoolp256r1_comb = sym super::ec_brainpoolp256r1::internal_brainpoolp256r1::vg_brainpoolp256r1_comb,
+        vg_inv4 = sym super::ec_brainpoolp224r1::internal_inv4::vg_inv4,
+        vg_brainpoolp256r1_prod = sym super::ec_brainpoolp256r1::internal_brainpoolp256r1::vg_brainpoolp256r1_prod,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_brainpoolp256r1_comb.rs"]
-pub(crate) mod vg_brainpoolp256r1_comb;
-
-#[rustfmt::skip]
-#[path = "internal/vg_brainpoolp256r1_prod.rs"]
-pub(crate) mod vg_brainpoolp256r1_prod;
-
-#[rustfmt::skip]
-#[path = "internal/vg_brainpoolp256r1_setup.rs"]
-pub(crate) mod vg_brainpoolp256r1_setup;
+#[path = "internal/internal_brainpoolp256r1.rs"]
+pub(crate) mod internal_brainpoolp256r1;

@@ -93,18 +93,10 @@ bl {vg_brainpoolp512r1_prod}
 .inst 0xd2800010,0xd2800011,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e418,0x6f00e419,0x6f00e41a
 .inst 0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x11000000,0xd65f03c0
 .p2align 6",
-        vg_brainpoolp512r1_setup = sym super::ec_brainpoolp512r1::vg_brainpoolp512r1_setup::vg_brainpoolp512r1_setup,
-        vg_brainpoolp512r1_check_point = sym super::ec_brainpoolp512r1_compressed::vg_brainpoolp512r1_check_point::vg_brainpoolp512r1_check_point,
-        vg_brainpoolp512r1_mul = sym super::ecdh_brainpoolp512r1::vg_brainpoolp512r1_mul::vg_brainpoolp512r1_mul,
-        vg_inv8 = sym super::ec_brainpoolp512r1::vg_inv8::vg_inv8,
-        vg_brainpoolp512r1_prod = sym super::ec_brainpoolp512r1::vg_brainpoolp512r1_prod::vg_brainpoolp512r1_prod,
+        vg_brainpoolp512r1_setup = sym super::ec_brainpoolp512r1::internal_brainpoolp512r1::vg_brainpoolp512r1_setup,
+        vg_brainpoolp512r1_check_point = sym super::ec_brainpoolp512r1::internal_brainpoolp512r1::vg_brainpoolp512r1_check_point,
+        vg_brainpoolp512r1_mul = sym super::ec_brainpoolp512r1::internal_brainpoolp512r1::vg_brainpoolp512r1_mul,
+        vg_inv8 = sym super::ec_brainpoolp512r1::internal_inv8::vg_inv8,
+        vg_brainpoolp512r1_prod = sym super::ec_brainpoolp512r1::internal_brainpoolp512r1::vg_brainpoolp512r1_prod,
     )
 }
-
-#[rustfmt::skip]
-#[path = "internal/vg_brainpoolp512r1_mul.rs"]
-pub(crate) mod vg_brainpoolp512r1_mul;
-
-#[rustfmt::skip]
-#[path = "internal/vg_brainpoolp512r1_verify_add.rs"]
-pub(crate) mod vg_brainpoolp512r1_verify_add;

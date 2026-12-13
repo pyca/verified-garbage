@@ -101,7 +101,7 @@ bl {vg_p521_check_point}
 .inst 0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41c,0x6f00e41d
 .inst 0xea01003f,0x11000000,0xd65f03c0
 .p2align 6",
-        vg_p521_check_point = sym super::ec_p521_compressed::vg_p521_check_point::vg_p521_check_point,
+        vg_p521_check_point = sym super::ec_p521::internal_p521::vg_p521_check_point,
     )
 }
 
@@ -267,20 +267,8 @@ bl {vg_p521_sqr_mod_p}
 .inst 0xd280000e,0xd280000f,0xd2800010,0xd2800011,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413
 .inst 0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e41d,0xea01003f,0x11000000,0xd65f03c0
 .p2align 6",
-        vg_p521_mul_mod_p = sym super::ec_p521::vg_p521_mul_mod_p::vg_p521_mul_mod_p,
-        vg_p521_sqr_mod_p = sym super::ec_p521_compressed::vg_p521_sqr_mod_p::vg_p521_sqr_mod_p,
-        vg_p521_prod_mod_p = sym super::ec_p521_compressed::vg_p521_prod_mod_p::vg_p521_prod_mod_p,
+        vg_p521_mul_mod_p = sym super::ec_p521::internal_p521::vg_p521_mul_mod_p,
+        vg_p521_sqr_mod_p = sym super::ec_p521::internal_p521::vg_p521_sqr_mod_p,
+        vg_p521_prod_mod_p = sym super::ec_p521::internal_p521::vg_p521_prod_mod_p,
     )
 }
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_check_point.rs"]
-pub(crate) mod vg_p521_check_point;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_prod_mod_p.rs"]
-pub(crate) mod vg_p521_prod_mod_p;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_sqr_mod_p.rs"]
-pub(crate) mod vg_p521_sqr_mod_p;

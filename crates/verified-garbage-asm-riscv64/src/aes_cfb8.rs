@@ -28,7 +28,7 @@ pub(crate) unsafe extern "C" fn vg_aes_cfb8_encrypt(schedule: *const [u8; 240], 
 call {vg_aes_cfb8_enc_chain}
 .base64 "k4L0f6ECk/KC/4OwAgGDtIIBgUIBRYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
 .option pop"#,
-        vg_aes_cfb8_enc_chain = sym super::aes_cfb8::vg_aes_cfb8_enc_chain::vg_aes_cfb8_enc_chain,
+        vg_aes_cfb8_enc_chain = sym super::aes_cfb8::internal_aes_cfb8::vg_aes_cfb8_enc_chain,
     )
 }
 
@@ -57,14 +57,10 @@ pub(crate) unsafe extern "C" fn vg_aes_cfb8_decrypt(schedule: *const [u8; 240], 
 call {vg_aes_cfb8_dec_chain}
 .base64 "k4L0f6ECk/KC/4OwAgGDtIIBgUIBRYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
 .option pop"#,
-        vg_aes_cfb8_dec_chain = sym super::aes_cfb8::vg_aes_cfb8_dec_chain::vg_aes_cfb8_dec_chain,
+        vg_aes_cfb8_dec_chain = sym super::aes_cfb8::internal_aes_cfb8::vg_aes_cfb8_dec_chain,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_aes_cfb8_dec_chain.rs"]
-pub(crate) mod vg_aes_cfb8_dec_chain;
-
-#[rustfmt::skip]
-#[path = "internal/vg_aes_cfb8_enc_chain.rs"]
-pub(crate) mod vg_aes_cfb8_enc_chain;
+#[path = "internal/internal_aes_cfb8.rs"]
+pub(crate) mod internal_aes_cfb8;

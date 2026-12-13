@@ -44,7 +44,7 @@ call {vg_rc2_expand_key_ssse3}
 23:
 .base64 "jaQkYAIAAGYP78C5AAAAAI2kJIT9///zD38EJPMPf0QkEPMPf0QkIPMPf0QkMPMPf0QkQPMPf0QkUPMPf0QkYPMPf0QkcPMPf4QkgAAAAPMPf4QkkAAAAPMPf4QkoAAAAPMPf4QksAAAAPMPf4QkwAAAAPMPf4Qk0AAAAPMPf4Qk4AAAAPMPf4Qk8AAAAPMPf4QkAAEAAPMPf4QkEAEAAPMPf4QkIAEAAPMPf4QkMAEAAPMPf4QkQAEAAPMPf4QkUAEAAPMPf4QkYAEAAPMPf4QkcAEAAPMPf4QkgAEAAPMPf4QkkAEAAPMPf4QkoAEAAPMPf4QksAEAAPMPf4QkwAEAAPMPf4Qk0AEAAPMPf4Qk4AEAAPMPf4Qk8AEAAPMPf4QkAAIAAPMPf4QkEAIAAPMPf4QkIAIAAPMPf4QkMAIAAPMPf4QkQAIAAPMPf4QkUAIAAPMPf4QkYAIAAImMJHACAACJjCR0AgAAiYwkeAIAAI2kJHwCAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
 .p2align 6"#,
-        vg_rc2_expand_key_ssse3 = sym super::rc2::vg_rc2_expand_key_ssse3::vg_rc2_expand_key_ssse3,
+        vg_rc2_expand_key_ssse3 = sym super::rc2::internal_rc2::vg_rc2_expand_key_ssse3,
     )
 }
 
@@ -85,22 +85,10 @@ call {vg_rc2_expand_key}
 23:
 .base64 "jaQkYAIAAGYP78C5AAAAAI2kJIj9///zD38EJPMPf0QkEPMPf0QkIPMPf0QkMPMPf0QkQPMPf0QkUPMPf0QkYPMPf0QkcPMPf4QkgAAAAPMPf4QkkAAAAPMPf4QkoAAAAPMPf4QksAAAAPMPf4QkwAAAAPMPf4Qk0AAAAPMPf4Qk4AAAAPMPf4Qk8AAAAPMPf4QkAAEAAPMPf4QkEAEAAPMPf4QkIAEAAPMPf4QkMAEAAPMPf4QkQAEAAPMPf4QkUAEAAPMPf4QkYAEAAPMPf4QkcAEAAPMPf4QkgAEAAPMPf4QkkAEAAPMPf4QkoAEAAPMPf4QksAEAAPMPf4QkwAEAAPMPf4Qk0AEAAPMPf4Qk4AEAAPMPf4Qk8AEAAPMPf4QkAAIAAPMPf4QkEAIAAPMPf4QkIAIAAPMPf4QkMAIAAPMPf4QkQAIAAPMPf4QkUAIAAPMPf4QkYAIAAImMJHACAACJjCR0AgAAjaQkeAIAALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
 .p2align 6"#,
-        vg_rc2_expand_key = sym super::rc2::vg_rc2_expand_key::vg_rc2_expand_key,
+        vg_rc2_expand_key = sym super::rc2::internal_rc2::vg_rc2_expand_key,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_rc2_decrypt_block.rs"]
-pub(crate) mod vg_rc2_decrypt_block;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rc2_encrypt_block.rs"]
-pub(crate) mod vg_rc2_encrypt_block;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rc2_expand_key.rs"]
-pub(crate) mod vg_rc2_expand_key;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rc2_expand_key_ssse3.rs"]
-pub(crate) mod vg_rc2_expand_key_ssse3;
+#[path = "internal/internal_rc2.rs"]
+pub(crate) mod internal_rc2;

@@ -172,9 +172,9 @@ bnez t4, 29b
 bnez t2, 210b
 .base64 "IzBTACM0UwAjOFMAIzxTABMBAUIBRYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
 .option pop"#,
-        vg_triple_des_transpose = sym super::triple_des::vg_triple_des_transpose::vg_triple_des_transpose,
-        vg_triple_des_pass_encrypt = sym super::triple_des::vg_triple_des_pass_encrypt::vg_triple_des_pass_encrypt,
-        vg_triple_des_pass_decrypt = sym super::triple_des::vg_triple_des_pass_decrypt::vg_triple_des_pass_decrypt,
+        vg_triple_des_transpose = sym super::triple_des::internal_triple_des::vg_triple_des_transpose,
+        vg_triple_des_pass_encrypt = sym super::triple_des::internal_triple_des::vg_triple_des_pass_encrypt,
+        vg_triple_des_pass_decrypt = sym super::triple_des::internal_triple_des::vg_triple_des_pass_decrypt,
     )
 }
 
@@ -246,48 +246,12 @@ bnez t4, 29b
 bnez t2, 210b
 .base64 "IzBTACM0UwAjOFMAIzxTABMBAUIBRYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
 .option pop"#,
-        vg_triple_des_transpose = sym super::triple_des::vg_triple_des_transpose::vg_triple_des_transpose,
-        vg_triple_des_pass_decrypt = sym super::triple_des::vg_triple_des_pass_decrypt::vg_triple_des_pass_decrypt,
-        vg_triple_des_pass_encrypt = sym super::triple_des::vg_triple_des_pass_encrypt::vg_triple_des_pass_encrypt,
+        vg_triple_des_transpose = sym super::triple_des::internal_triple_des::vg_triple_des_transpose,
+        vg_triple_des_pass_decrypt = sym super::triple_des::internal_triple_des::vg_triple_des_pass_decrypt,
+        vg_triple_des_pass_encrypt = sym super::triple_des::internal_triple_des::vg_triple_des_pass_encrypt,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_triple_des_block_decrypt.rs"]
-pub(crate) mod vg_triple_des_block_decrypt;
-
-#[rustfmt::skip]
-#[path = "internal/vg_triple_des_block_encrypt.rs"]
-pub(crate) mod vg_triple_des_block_encrypt;
-
-#[rustfmt::skip]
-#[path = "internal/vg_triple_des_ecb_encrypt_serial.rs"]
-pub(crate) mod vg_triple_des_ecb_encrypt_serial;
-
-#[rustfmt::skip]
-#[path = "internal/vg_triple_des_modes_crypt_decrypt.rs"]
-pub(crate) mod vg_triple_des_modes_crypt_decrypt;
-
-#[rustfmt::skip]
-#[path = "internal/vg_triple_des_modes_crypt_encrypt.rs"]
-pub(crate) mod vg_triple_des_modes_crypt_encrypt;
-
-#[rustfmt::skip]
-#[path = "internal/vg_triple_des_modes_prepare.rs"]
-pub(crate) mod vg_triple_des_modes_prepare;
-
-#[rustfmt::skip]
-#[path = "internal/vg_triple_des_pass_decrypt.rs"]
-pub(crate) mod vg_triple_des_pass_decrypt;
-
-#[rustfmt::skip]
-#[path = "internal/vg_triple_des_pass_encrypt.rs"]
-pub(crate) mod vg_triple_des_pass_encrypt;
-
-#[rustfmt::skip]
-#[path = "internal/vg_triple_des_prepare.rs"]
-pub(crate) mod vg_triple_des_prepare;
-
-#[rustfmt::skip]
-#[path = "internal/vg_triple_des_transpose.rs"]
-pub(crate) mod vg_triple_des_transpose;
+#[path = "internal/internal_triple_des.rs"]
+pub(crate) mod internal_triple_des;

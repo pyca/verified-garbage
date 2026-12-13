@@ -62,8 +62,8 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_mlkem768_encaps_body = sym super::mlkem768::vg_mlkem768_encaps_body::vg_mlkem768_encaps_body,
-        vg_zeroize_core = sym super::zeroize::vg_zeroize_core::vg_zeroize_core,
+        vg_mlkem768_encaps_body = sym super::mlkem768::internal_mlkem768::vg_mlkem768_encaps_body,
+        vg_zeroize_core = sym super::zeroize::internal_zeroize::vg_zeroize_core,
     )
 }
 
@@ -130,8 +130,8 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_mlkem768_encaps_h_body = sym super::mlkem768::vg_mlkem768_encaps_h_body::vg_mlkem768_encaps_h_body,
-        vg_zeroize_core = sym super::zeroize::vg_zeroize_core::vg_zeroize_core,
+        vg_mlkem768_encaps_h_body = sym super::mlkem768::internal_mlkem768::vg_mlkem768_encaps_h_body,
+        vg_zeroize_core = sym super::zeroize::internal_zeroize::vg_zeroize_core,
     )
 }
 
@@ -186,8 +186,8 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_mlkem768_keygen_body = sym super::mlkem768::vg_mlkem768_keygen_body::vg_mlkem768_keygen_body,
-        vg_zeroize_core = sym super::zeroize::vg_zeroize_core::vg_zeroize_core,
+        vg_mlkem768_keygen_body = sym super::mlkem768::internal_mlkem768::vg_mlkem768_keygen_body,
+        vg_zeroize_core = sym super::zeroize::internal_zeroize::vg_zeroize_core,
     )
 }
 
@@ -241,8 +241,8 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_mlkem768_decaps_body = sym super::mlkem768::vg_mlkem768_decaps_body::vg_mlkem768_decaps_body,
-        vg_zeroize_core = sym super::zeroize::vg_zeroize_core::vg_zeroize_core,
+        vg_mlkem768_decaps_body = sym super::mlkem768::internal_mlkem768::vg_mlkem768_decaps_body,
+        vg_zeroize_core = sym super::zeroize::internal_zeroize::vg_zeroize_core,
     )
 }
 
@@ -295,17 +295,5 @@ bx lr",
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_mlkem768_decaps_body.rs"]
-pub(crate) mod vg_mlkem768_decaps_body;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mlkem768_encaps_body.rs"]
-pub(crate) mod vg_mlkem768_encaps_body;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mlkem768_encaps_h_body.rs"]
-pub(crate) mod vg_mlkem768_encaps_h_body;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mlkem768_keygen_body.rs"]
-pub(crate) mod vg_mlkem768_keygen_body;
+#[path = "internal/internal_mlkem768.rs"]
+pub(crate) mod internal_mlkem768;

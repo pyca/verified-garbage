@@ -24,7 +24,7 @@ pub(crate) unsafe extern "C" fn vg_sm4_expand_key(key: *const [u8; 16], schedule
 call {vg_sm4_expand_key_shared}
 .base64 "qoCTgod/k4KCQAO0AgCDtIIAA7kCAYO5ggEDugICg7qCAgO7AgODu4IDA7wCBIO8ggQDvQIFg72CBQqPgU8jMP8BIzT/ASM4/wEjPP8BIzD/AyM0/wMjOP8DIzz/AyMw/wUjNP8FIzj/BSM8/wUjMP8HIzT/ByM4/wcjPP8HIzD/CSM0/wkjOP8JIzz/CSMw/wsjNP8LIzj/CyM8/wsjMP8NIzT/DSM4/w0jPP8NIzD/DyM0/w8jOP8PIzz/DyMw/xEjNP8RIzj/ESM8/xEjMP8TIzT/EyM4/xMjPP8TIzD/FSM0/xUjOP8VIzz/FSMw/xcjNP8XIzj/FyM8/xcjMP8ZIzT/GSM4/xkjPP8ZIzD/GyM0/xsjOP8bIzz/GyMw/x0jNP8dIzj/HSM8/x0jMP8fIzT/HyM4/x8jPP8fIzD/ISM0/yEjOP8hIzz/ISMw/yMjNP8jIzj/IyM8/yMjMP8lIzT/JSM4/yUjPP8lIzD/JyM0/ycjOP8nIzz/JyMw/ykjNP8pIzj/KSM8/ykjMP8rIzT/KyM4/ysjPP8rIzD/LSM0/y0jOP8tIzz/LSMw/y8jNP8vIzj/LyM8/y8jMP8xIzT/MSM4/zEjPP8xIzD/MyM0/zMjOP8zIzz/MyMw/zUjNP81Izj/NSM8/zUjMP83IzT/NyM4/zcjPP83IzD/OSM0/zkjOP85Izz/OSMw/zsjNP87Izj/OyM8/zsjMP89IzT/PSM4/z0jPP89IzD/PyM0/z8jOP8/Izz/PyMw/0EjNP9BIzj/QSM8/0EjMP9DIzT/QyM4/0MjPP9DIzD/RSM0/0UjOP9FIzz/RSMw/0cjNP9HIzj/RyM8/0cjMP9JIzT/SSM4/0kjPP9JIzD/SyM0/0sjOP9LIzz/SyMw/00jNP9NIzj/TSM8/00jMP9PIzT/TyM4/08jPP9PIzD/USM0/1EjOP9RIzz/USMw/1MjNP9TIzj/UyM8/1MjMP9VIzT/VSM4/1UjPP9VIzD/VyM0/1cjOP9XIzz/VyMw/1kjNP9ZIzj/WSM8/1kjMP9bIzT/WyM4/1sjPP9bIzD/XSM0/10jOP9dIzz/XSMw/18jNP9fIzj/XyM8/18jMP9hIzT/YSM4/2EjPP9hIzD/YyM0/2MjOP9jIzz/YyMw/2UjNP9lIzj/ZSM8/2UjMP9nIzT/ZyM4/2cjPP9nIzD/aSM0/2kjOP9pIzz/aSMw/2sjNP9rIzj/ayM8/2sjMP9tIzT/bSM4/20jPP9tIzD/byM0/28jOP9vIzz/byMw/3EjNP9xIzj/cSM8/3EjMP9zIzT/cyM4/3MjPP9zIzD/dSM0/3UjOP91Izz/dSMw/3cjNP93Izj/dyM8/3cjMP95IzT/eSM4/3kjPP95IzD/eyM0/3sjOP97Izz/eyMw/30jNP99Izj/fSM8/30jMP9/IzT/fyM4/38jPP9/Ew8PQBMPD0AjMP8BIzT/ASM4/wEjPP8BIzD/AyM0/wMjOP8DIzz/AyMw/wUjNP8FIzj/BSM8/wUjMP8HIzT/ByM4/wcjPP8HIzD/CSM0/wkjOP8JIzz/CSMw/wsjNP8LIzj/CyM8/wsjMP8NIzT/DSM4/w0jPP8NIzD/DyM0/w8jOP8PIzz/DyMw/xEjNP8RIzj/ESM8/xEjMP8TIzT/EyM4/xMjPP8TIzD/FSM0/xUjOP8VIzz/FSMw/xcjNP8XIzj/FyM8/xcjMP8ZIzT/GSM4/xkjPP8ZIzD/GyM0/xsjOP8bIzz/GyMw/x0jNP8dIzj/HSM8/x0jMP8fIzT/HyM4/x8jPP8fIzD/ISM0/yEjOP8hIzz/ISMw/yMjNP8jIzj/IyM8/yMjMP8lIzT/JSM4/yUjPP8lIzD/JyM0/ycjOP8nIzz/JyMw/ykjNP8pIzj/KSM8/ykjMP8rIzT/KyM4/ysjPP8rIzD/LSM0/y0jOP8tIzz/LSMw/y8jNP8vIzj/LyM8/y8jMP8xIzT/MSM4/zEjPP8xIzD/MyM0/zMjOP8zIzz/MyMw/zUjNP81Izj/NSM8/zUjMP83IzT/NyM4/zcjPP83IzD/OSM0/zkjOP85Izz/OSMw/zsjNP87Izj/OyM8/zsjMP89IzT/PSM4/z0jPP89IzD/PyM0/z8jOP8/Izz/PyMw/0EjNP9BIzj/QSM8/0EjMP9DIzT/QyM4/0MjPP9DIzD/RSM0/0UjOP9FIzz/RRMBAUcTAQF/gUKBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPAUWCgA=="
 .option pop"#,
-        vg_sm4_expand_key_shared = sym super::sm4::vg_sm4_expand_key_shared::vg_sm4_expand_key_shared,
+        vg_sm4_expand_key_shared = sym super::sm4::internal_sm4::vg_sm4_expand_key_shared,
     )
 }
 
@@ -201,25 +201,5 @@ bnez a2, 26b
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_sm4_ctr32.rs"]
-pub(crate) mod vg_sm4_ctr32;
-
-#[rustfmt::skip]
-#[path = "internal/vg_sm4_expand_key_core.rs"]
-pub(crate) mod vg_sm4_expand_key_core;
-
-#[rustfmt::skip]
-#[path = "internal/vg_sm4_expand_key_shared.rs"]
-pub(crate) mod vg_sm4_expand_key_shared;
-
-#[rustfmt::skip]
-#[path = "internal/vg_sm4_modes_crypt.rs"]
-pub(crate) mod vg_sm4_modes_crypt;
-
-#[rustfmt::skip]
-#[path = "internal/vg_sm4_modes_prepare_decrypt.rs"]
-pub(crate) mod vg_sm4_modes_prepare_decrypt;
-
-#[rustfmt::skip]
-#[path = "internal/vg_sm4_modes_prepare_encrypt.rs"]
-pub(crate) mod vg_sm4_modes_prepare_encrypt;
+#[path = "internal/internal_sm4.rs"]
+pub(crate) mod internal_sm4;

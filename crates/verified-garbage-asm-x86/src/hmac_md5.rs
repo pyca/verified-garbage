@@ -63,11 +63,11 @@ call {vg_hmac_md5_init_scratch}
 .base64 "WFhYWFiJ6IuYgAEAAIuwhAEAAIu4iAEAAIuojAEAAGYP78C5AAAAAPMPf0QkGPMPf0QkKPMPf0QkOPMPf0QkSPMPf0QkWPMPf0QkaPMPf0QkePMPf4QkiAAAAPMPf4QkmAAAAPMPf4QkqAAAAPMPf4QkuAAAAPMPf4QkyAAAAPMPf4Qk2AAAAPMPf4Qk6AAAAPMPf4Qk+AAAAPMPf4QkCAEAAPMPf4QkGAEAAPMPf4QkKAEAAPMPf4QkOAEAAPMPf4QkSAEAAPMPf4QkWAEAAPMPf4QkaAEAAPMPf4QkeAEAAPMPf4QkiAEAAPMPf4QkmAEAAPMPf4QkqAEAAPMPf4QkuAEAAPMPf4QkyAEAAPMPf4Qk2AEAAPMPf4Qk6AEAAPMPf4Qk+AEAAPMPf4QkCAIAAPMPf4QkGAIAAPMPf4QkKAIAAPMPf4QkOAIAAPMPf4QkSAIAAPMPf4QkWAIAAPMPf4QkaAIAAPMPf4QkeAIAAPMPf4QkiAIAAPMPf4QkmAIAAPMPf4QkqAIAAPMPf4QkuAIAAPMPf4QkyAIAAPMPf4Qk2AIAAPMPf4Qk6AIAAPMPf4Qk+AIAAPMPf4QkCAMAAPMPf4QkGAMAAPMPf4QkKAMAAPMPf4QkOAMAAPMPf4QkSAMAAPMPf4QkWAMAAPMPf4QkaAMAAPMPf4QkeAMAAPMPf4QkiAMAAPMPf4QkmAMAAPMPf4QkqAMAAPMPf4QkuAMAAPMPf4QkyAMAAPMPf4Qk2AMAAPMPf4Qk6AMAAPMPf4Qk+AMAAPMPf4QkCAQAAI2kJBgEAAA="
 jmp 21b
 .p2align 6"#,
-        vg_md5_init_core = sym super::md5::vg_md5_init_core::vg_md5_init_core,
-        vg_md5_compress = sym super::md5::vg_md5_compress::vg_md5_compress,
-        vg_md5_update_scratch = sym super::md5::vg_md5_update_scratch::vg_md5_update_scratch,
-        vg_md5_finalize_scratch = sym super::md5::vg_md5_finalize_scratch::vg_md5_finalize_scratch,
-        vg_hmac_md5_init_scratch = sym super::hmac_md5::vg_hmac_md5_init_scratch::vg_hmac_md5_init_scratch,
+        vg_md5_init_core = sym super::md5::internal_md5::vg_md5_init_core,
+        vg_md5_compress = sym super::md5::internal_md5::vg_md5_compress,
+        vg_md5_update_scratch = sym super::md5::internal_md5::vg_md5_update_scratch,
+        vg_md5_finalize_scratch = sym super::md5::internal_md5::vg_md5_finalize_scratch,
+        vg_hmac_md5_init_scratch = sym super::hmac_md5::internal_hmac_md5::vg_hmac_md5_init_scratch,
     )
 }
 
@@ -96,19 +96,11 @@ call {vg_md5_finalize_scratch}
 call {vg_md5_compress}
 .base64 "WFhYWIn4iwuJCItLBIlIBItLCIlICItLDIlIDInoi1hwi3B0i3h4i2h8jaQknAEAAGYP78C5AAAAAI2kJDT+///zD38EJPMPf0QkEPMPf0QkIPMPf0QkMPMPf0QkQPMPf0QkUPMPf0QkYPMPf0QkcPMPf4QkgAAAAPMPf4QkkAAAAPMPf4QkoAAAAPMPf4QksAAAAPMPf4QkwAAAAPMPf4Qk0AAAAPMPf4Qk4AAAAPMPf4Qk8AAAAPMPf4QkAAEAAPMPf4QkEAEAAPMPf4QkIAEAAPMPf4QkMAEAAPMPf4QkQAEAAPMPf4QkUAEAAPMPf4QkYAEAAPMPf4QkcAEAAPMPf4QkgAEAAPMPf4QkkAEAAPMPf4QkoAEAAPMPf4QksAEAAImMJMABAACJjCTEAQAAiYwkyAEAAI2kJMwBAAC4AAAAALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
 .p2align 6"#,
-        vg_md5_finalize_scratch = sym super::md5::vg_md5_finalize_scratch::vg_md5_finalize_scratch,
-        vg_md5_compress = sym super::md5::vg_md5_compress::vg_md5_compress,
+        vg_md5_finalize_scratch = sym super::md5::internal_md5::vg_md5_finalize_scratch,
+        vg_md5_compress = sym super::md5::internal_md5::vg_md5_compress,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_hmac_md5_finalize_scratch.rs"]
-pub(crate) mod vg_hmac_md5_finalize_scratch;
-
-#[rustfmt::skip]
-#[path = "internal/vg_hmac_md5_init_any_scratch.rs"]
-pub(crate) mod vg_hmac_md5_init_any_scratch;
-
-#[rustfmt::skip]
-#[path = "internal/vg_hmac_md5_init_scratch.rs"]
-pub(crate) mod vg_hmac_md5_init_scratch;
+#[path = "internal/internal_hmac_md5.rs"]
+pub(crate) mod internal_hmac_md5;

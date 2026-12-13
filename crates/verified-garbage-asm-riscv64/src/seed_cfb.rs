@@ -52,8 +52,8 @@ bnez t2, 26b
 bnez t2, 27b
 .base64 "IzBTACM0UwAjOFMAIzxTABMBAUYBRYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
 .option pop"#,
-        vg_legacy_modes_prepare_empty = sym super::seed_cbc::vg_legacy_modes_prepare_empty::vg_legacy_modes_prepare_empty,
-        vg_seed_modes_crypt_encrypt_1 = sym super::seed::vg_seed_modes_crypt_encrypt_1::vg_seed_modes_crypt_encrypt_1,
+        vg_legacy_modes_prepare_empty = sym super::seed_cbc::internal_legacy::vg_legacy_modes_prepare_empty,
+        vg_seed_modes_crypt_encrypt_1 = sym super::seed::internal_seed::vg_seed_modes_crypt_encrypt_1,
     )
 }
 
@@ -234,8 +234,8 @@ bnez t2, 238b
 bnez t2, 239b
 .base64 "IzBTACM0UwATAQFVAUWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPgoA="
 .option pop"#,
-        vg_legacy_modes_prepare_empty = sym super::seed_cbc::vg_legacy_modes_prepare_empty::vg_legacy_modes_prepare_empty,
-        vg_seed_modes_crypt_encrypt_16 = sym super::seed::vg_seed_modes_crypt_encrypt_16::vg_seed_modes_crypt_encrypt_16,
+        vg_legacy_modes_prepare_empty = sym super::seed_cbc::internal_legacy::vg_legacy_modes_prepare_empty,
+        vg_seed_modes_crypt_encrypt_16 = sym super::seed::internal_seed::vg_seed_modes_crypt_encrypt_16,
     )
 }
 
@@ -306,8 +306,8 @@ bnez t2, 212b
 bnez t2, 213b
 .base64 "IzBTACM0UwAjOFMAIzxTABMBAUYBRYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
 .option pop"#,
-        vg_legacy_modes_prepare_empty = sym super::seed_cbc::vg_legacy_modes_prepare_empty::vg_legacy_modes_prepare_empty,
-        vg_seed_modes_crypt_encrypt_1 = sym super::seed::vg_seed_modes_crypt_encrypt_1::vg_seed_modes_crypt_encrypt_1,
+        vg_legacy_modes_prepare_empty = sym super::seed_cbc::internal_legacy::vg_legacy_modes_prepare_empty,
+        vg_seed_modes_crypt_encrypt_1 = sym super::seed::internal_seed::vg_seed_modes_crypt_encrypt_1,
     )
 }
 
@@ -378,7 +378,7 @@ bnez t2, 212b
 bnez t2, 213b
 .base64 "IzBTACM0UwAjOFMAIzxTABMBAUYBRYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
 .option pop"#,
-        vg_legacy_modes_prepare_empty = sym super::seed_cbc::vg_legacy_modes_prepare_empty::vg_legacy_modes_prepare_empty,
-        vg_seed_modes_crypt_encrypt_1 = sym super::seed::vg_seed_modes_crypt_encrypt_1::vg_seed_modes_crypt_encrypt_1,
+        vg_legacy_modes_prepare_empty = sym super::seed_cbc::internal_legacy::vg_legacy_modes_prepare_empty,
+        vg_seed_modes_crypt_encrypt_1 = sym super::seed::internal_seed::vg_seed_modes_crypt_encrypt_1,
     )
 }

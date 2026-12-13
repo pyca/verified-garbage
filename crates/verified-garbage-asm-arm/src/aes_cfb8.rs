@@ -111,8 +111,8 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_aes_blocks_keys = sym super::aes::vg_aes_blocks_keys::vg_aes_blocks_keys,
-        vg_aes_encrypt_blocks_keyed = sym super::aes::vg_aes_encrypt_blocks_keyed::vg_aes_encrypt_blocks_keyed,
+        vg_aes_blocks_keys = sym super::aes::internal_aes::vg_aes_blocks_keys,
+        vg_aes_encrypt_blocks_keyed = sym super::aes::internal_aes::vg_aes_encrypt_blocks_keyed,
     )
 }
 
@@ -224,7 +224,7 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_aes_blocks_keys = sym super::aes::vg_aes_blocks_keys::vg_aes_blocks_keys,
-        vg_aes_encrypt_blocks_keyed = sym super::aes::vg_aes_encrypt_blocks_keyed::vg_aes_encrypt_blocks_keyed,
+        vg_aes_blocks_keys = sym super::aes::internal_aes::vg_aes_blocks_keys,
+        vg_aes_encrypt_blocks_keyed = sym super::aes::internal_aes::vg_aes_encrypt_blocks_keyed,
     )
 }

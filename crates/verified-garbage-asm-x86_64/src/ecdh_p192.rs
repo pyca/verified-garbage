@@ -46,11 +46,11 @@ call {vg_inv4}
 call {vg_p192_affine_x}
 .base64 "SIuXQAQAAEgrV2BIi5dIBAAASBtXaEiLl1AEAABIG1dwSIuXWAQAAEgbV3hIGcBIicVIi5dABAAASAuXSAQAAEgLl1AEAABIC5dYBAAAMclIKdFIGdJIIepIi4fABQAASCHQSImHwAUAAEiLl0ACAABIC5dIAgAASAuXUAIAAEgLl1gCAAAxyUgp0UgZ0kiLh8AFAABIIdBIiYfABQAASIuPwAUAAEiLh6AEAABIIchID8hIiUYQSIuHqAQAAEghyEgPyEiJRghIi4ewBAAASCHISA/ISIkGSIuHuAQAAEghyEiJyEiD4AFIix9Ii28ITItnEEyLbxhMi3cgTIt/KGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhMiRwkSIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
-        vg_p192_setup = sym super::ec_p192::vg_p192_setup::vg_p192_setup,
-        vg_p192_peer = sym super::ec_p192_compressed::vg_p192_peer::vg_p192_peer,
-        vg_p192_check_point = sym super::ec_p192_compressed::vg_p192_check_point::vg_p192_check_point,
-        vg_p192_add_complete = sym super::ec_p192::vg_p192_add_complete::vg_p192_add_complete,
-        vg_inv4 = sym super::ec_p192::vg_inv4::vg_inv4,
-        vg_p192_affine_x = sym super::ec_p192::vg_p192_affine_x::vg_p192_affine_x,
+        vg_p192_setup = sym super::ec_p192::internal_p192::vg_p192_setup,
+        vg_p192_peer = sym super::ec_p192::internal_p192::vg_p192_peer,
+        vg_p192_check_point = sym super::ec_p192::internal_p192::vg_p192_check_point,
+        vg_p192_add_complete = sym super::ec_p192::internal_p192::vg_p192_add_complete,
+        vg_inv4 = sym super::ec_p192::internal_inv4::vg_inv4,
+        vg_p192_affine_x = sym super::ec_p192::internal_p192::vg_p192_affine_x,
     )
 }

@@ -26,8 +26,8 @@ bl {vg_sha512_digest_core}
 .base64 "IACBOQgAbOgQAIzoGACs6A=="
 bl {vg_ed25519_public_key_expanded}
 .base64 "IACBOQAADOimAwh8QAAhOAAAADgx/SH4IACBOQAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4cAAM+HgADPiAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfAAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4cAAM+HgADPiAAAz4iAAM+JAADPiYAAz4oAAM+KgADPjQAiE4AABgOAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAORQAAHzEBAAQxAwhEMQUQhDEHGMQxCSEEMQspRDENMYQxDznEMRECBHETCkRxFRKEcRcaxHEZIwRxGytEcR0zhHEfO8RxIQQEsSMMRLElFISxJxzEiAAgE4=""#,
-        vg_sha512_digest_core = sym super::sha512::vg_sha512_digest_core::vg_sha512_digest_core,
-        vg_ed25519_public_key_expanded = sym super::ed25519::vg_ed25519_public_key_expanded::vg_ed25519_public_key_expanded,
+        vg_sha512_digest_core = sym super::sha512::internal_sha512::vg_sha512_digest_core,
+        vg_ed25519_public_key_expanded = sym super::ed25519::internal_ed25519::vg_ed25519_public_key_expanded,
     )
 }
 
@@ -78,11 +78,11 @@ bl {vg_ed25519_scalar_reduce}
 bl {vg_ed25519_scalar_mul_add}
 .base64 "EAEZ6OAAmeroALnq8ADZ6vgA+eoAARnrCAE566YDCHwgAIE5AAAAOAAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4cAAM+HgADPiAAAz4iAAM+JAADPiYAAz4oAAM+KgADPiwAAz4uAAM+MAADPjIAAz40AAM+NgADPhAASE4AAAAOMH+IfggAIE5AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAADPiIAAz4kAAM+JgADPigAAz4qAAM+LAADPi4AAz4wAAM+MgADPjQAAz42AAM+OAADPjoAAz48AAM+PgADPgAAQz4CAEM+BABDPgYAQz4QAEhOAAAYDgAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDkUAAB8xAQAEMQMIRDEFEIQxBxjEMQkhBDELKUQxDTGEMQ85xDERAgRxEwpEcRUShHEXGsRxGSMEcRsrRHEdM4RxHzvEcSEEBLEjDESxJRSEsSccxIgAIBO""#,
         vg_sha512_init = sym super::sha512::vg_sha512_init,
-        vg_sha512_update_scratch = sym super::sha512::vg_sha512_update_scratch::vg_sha512_update_scratch,
-        vg_sha512_finalize_scratch = sym super::sha512::vg_sha512_finalize_scratch::vg_sha512_finalize_scratch,
-        vg_ed25519_scalar_reduce = sym super::ed25519::vg_ed25519_scalar_reduce::vg_ed25519_scalar_reduce,
-        vg_ed25519_scalar_base = sym super::ed25519::vg_ed25519_scalar_base::vg_ed25519_scalar_base,
-        vg_ed25519_scalar_mul_add = sym super::ed25519::vg_ed25519_scalar_mul_add::vg_ed25519_scalar_mul_add,
+        vg_sha512_update_scratch = sym super::sha512::internal_sha512::vg_sha512_update_scratch,
+        vg_sha512_finalize_scratch = sym super::sha512::internal_sha512::vg_sha512_finalize_scratch,
+        vg_ed25519_scalar_reduce = sym super::ed25519::internal_ed25519::vg_ed25519_scalar_reduce,
+        vg_ed25519_scalar_base = sym super::ed25519::internal_ed25519::vg_ed25519_scalar_base,
+        vg_ed25519_scalar_mul_add = sym super::ed25519::internal_ed25519::vg_ed25519_scalar_mul_add,
     )
 }
 
@@ -118,37 +118,17 @@ bl {vg_ed25519_scalar_reduce}
 bl {vg_ed25519_verify_equation}
 .base64 "sAAZ6IAAmeqIALnqkADZ6pgA+eqgABnrqAA566YDCHzgACE4AAAAOCH/IfggAIE5AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAADPiIAAz4kAAM+JgADPigAAz4qAAM+LAADPi4AAz44AAhOMYHY3giAGN4AACAOAAAoDgAAMA4AADgOAAAADkAACA5AABAOQAAYDkAAIA5FAAAfMQEABDEDCEQxBRCEMQcYxDEJIQQxCylEMQ0xhDEPOcQxEQIEcRMKRHEVEoRxFxrEcRkjBHEbK0RxHTOEcR87xHEhBASxIwxEsSUUhLEnHMSIACATg==""#,
         vg_sha512_init = sym super::sha512::vg_sha512_init,
-        vg_sha512_update_scratch = sym super::sha512::vg_sha512_update_scratch::vg_sha512_update_scratch,
-        vg_sha512_finalize_scratch = sym super::sha512::vg_sha512_finalize_scratch::vg_sha512_finalize_scratch,
-        vg_ed25519_scalar_reduce = sym super::ed25519::vg_ed25519_scalar_reduce::vg_ed25519_scalar_reduce,
-        vg_ed25519_verify_equation = sym super::ed25519::vg_ed25519_verify_equation::vg_ed25519_verify_equation,
+        vg_sha512_update_scratch = sym super::sha512::internal_sha512::vg_sha512_update_scratch,
+        vg_sha512_finalize_scratch = sym super::sha512::internal_sha512::vg_sha512_finalize_scratch,
+        vg_ed25519_scalar_reduce = sym super::ed25519::internal_ed25519::vg_ed25519_scalar_reduce,
+        vg_ed25519_verify_equation = sym super::ed25519::internal_ed25519::vg_ed25519_verify_equation,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_ed25519_public_key_expanded.rs"]
-pub(crate) mod vg_ed25519_public_key_expanded;
+#[path = "internal/internal_ed25519.rs"]
+pub(crate) mod internal_ed25519;
 
 #[rustfmt::skip]
-#[path = "internal/vg_ed25519_scalar_base.rs"]
-pub(crate) mod vg_ed25519_scalar_base;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ed25519_scalar_mul_add.rs"]
-pub(crate) mod vg_ed25519_scalar_mul_add;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ed25519_scalar_reduce.rs"]
-pub(crate) mod vg_ed25519_scalar_reduce;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ed25519_verify_equation.rs"]
-pub(crate) mod vg_ed25519_verify_equation;
-
-#[rustfmt::skip]
-#[path = "internal/vg_gf25519_r32_mul.rs"]
-pub(crate) mod vg_gf25519_r32_mul;
-
-#[rustfmt::skip]
-#[path = "internal/vg_gf25519_r32_pow250.rs"]
-pub(crate) mod vg_gf25519_r32_pow250;
+#[path = "internal/internal_gf25519.rs"]
+pub(crate) mod internal_gf25519;

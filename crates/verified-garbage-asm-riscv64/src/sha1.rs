@@ -108,7 +108,7 @@ bnez s4, 21b
 bnez t2, 221b
 .base64 "IzBTACM0UwBJYQFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
 .option pop"#,
-        vg_sha1_compress = sym super::sha1::vg_sha1_compress::vg_sha1_compress,
+        vg_sha1_compress = sym super::sha1::internal_sha1::vg_sha1_compress,
     )
 }
 
@@ -159,7 +159,7 @@ beqz s6, 20b
 bnez t2, 27b
 .base64 "IzBTACM0UwBJYQFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
 .option pop"#,
-        vg_sha1_compress = sym super::sha1::vg_sha1_compress::vg_sha1_compress,
+        vg_sha1_compress = sym super::sha1::internal_sha1::vg_sha1_compress,
     )
 }
 
@@ -192,28 +192,12 @@ call {vg_sha1_finalize_core}
 bnez t2, 20b
 .base64 "IzBTACM0UwAKgyM0Uw4jOFMOIzxTDiMwUxAjNFMQIzhTECM8UxAVYYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU8BRYKA"
 .option pop"#,
-        vg_sha1_init_core = sym super::sha1::vg_sha1_init_core::vg_sha1_init_core,
-        vg_sha1_update_core = sym super::sha1::vg_sha1_update_core::vg_sha1_update_core,
-        vg_sha1_finalize_core = sym super::sha1::vg_sha1_finalize_core::vg_sha1_finalize_core,
+        vg_sha1_init_core = sym super::sha1::internal_sha1::vg_sha1_init_core,
+        vg_sha1_update_core = sym super::sha1::internal_sha1::vg_sha1_update_core,
+        vg_sha1_finalize_core = sym super::sha1::internal_sha1::vg_sha1_finalize_core,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_sha1_compress.rs"]
-pub(crate) mod vg_sha1_compress;
-
-#[rustfmt::skip]
-#[path = "internal/vg_sha1_finalize_core.rs"]
-pub(crate) mod vg_sha1_finalize_core;
-
-#[rustfmt::skip]
-#[path = "internal/vg_sha1_init_core.rs"]
-pub(crate) mod vg_sha1_init_core;
-
-#[rustfmt::skip]
-#[path = "internal/vg_sha1_state_digest.rs"]
-pub(crate) mod vg_sha1_state_digest;
-
-#[rustfmt::skip]
-#[path = "internal/vg_sha1_update_core.rs"]
-pub(crate) mod vg_sha1_update_core;
+#[path = "internal/internal_sha1.rs"]
+pub(crate) mod internal_sha1;

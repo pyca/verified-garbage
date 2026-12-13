@@ -495,7 +495,7 @@ bl {vg_zeroize}
 .inst 0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f
 .inst 0xea01003f,0xd2800000,0xd10083ff,0x6f00e41f,0x910003e9,0xad007d3f,0x910083ff,0xd65f03c0
 .p2align 6",
-        vg_aes_cbc_encrypt_unwiped = sym super::aes_cbc::vg_aes_cbc_encrypt_unwiped::vg_aes_cbc_encrypt_unwiped,
+        vg_aes_cbc_encrypt_unwiped = sym super::aes_cbc::internal_aes_cbc::vg_aes_cbc_encrypt_unwiped,
         vg_zeroize = sym super::zeroize::vg_zeroize,
     )
 }
@@ -530,15 +530,11 @@ bl {vg_zeroize}
 .inst 0x6f00e41a,0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0xd2800000
 .inst 0xd10083ff,0x6f00e41f,0x910003e9,0xad007d3f,0x910083ff,0xd65f03c0
 .p2align 6",
-        vg_aes_cbc_decrypt_unwiped = sym super::aes_cbc::vg_aes_cbc_decrypt_unwiped::vg_aes_cbc_decrypt_unwiped,
+        vg_aes_cbc_decrypt_unwiped = sym super::aes_cbc::internal_aes_cbc::vg_aes_cbc_decrypt_unwiped,
         vg_zeroize = sym super::zeroize::vg_zeroize,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_aes_cbc_decrypt_unwiped.rs"]
-pub(crate) mod vg_aes_cbc_decrypt_unwiped;
-
-#[rustfmt::skip]
-#[path = "internal/vg_aes_cbc_encrypt_unwiped.rs"]
-pub(crate) mod vg_aes_cbc_encrypt_unwiped;
+#[path = "internal/internal_aes_cbc.rs"]
+pub(crate) mod internal_aes_cbc;

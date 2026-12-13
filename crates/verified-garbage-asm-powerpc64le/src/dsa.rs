@@ -301,8 +301,8 @@ bne %cr0, 274b
 210:
 24:
 .base64 "aADV6XAA9el4ABXqgAA16ogAVeqQAHXqmACV6qAA1eqoAPXqsAAV67gANevAAFXryAB169AAlevYALXr4ADV6+gA9evwAFXo+AC16gAAADjGB2N4IgBjeAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAORQAAHzEBAAQxAwhEMQUQhDEHGMQxCSEEMQspRDENMYQxDznEMRECBHETCkRxFRKESAAgE4=""#,
-        vg_dsa_setup_p = sym super::dsa::vg_dsa_setup_p::vg_dsa_setup_p,
-        vg_bignum_pow_win = sym super::dsa::vg_bignum_pow_win::vg_bignum_pow_win,
+        vg_dsa_setup_p = sym super::dsa::internal_dsa::vg_dsa_setup_p,
+        vg_bignum_pow_win = sym super::dsa::internal_bignum::vg_bignum_pow_win,
     )
 }
 
@@ -399,7 +399,7 @@ beq %cr0, 219f
 bne %cr0, 220b
 219:
 .base64 "AACBOQAAADh4AAz4gAAM+IgADPiQAAz4AAA++wAAfzgAAIE5KAEM6KYDCHyYAMzpoADs6agADOqwACzquABM6sAAbOrIAIzq0ACs6tgAzOrgAOzq6AAM6/AALOv4AEzrAAFs6wgBjOsQAazrGAHM6yAB7OswASE4AAAAONH+IfggAIE5AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAADPiIAAz4kAAM+JgADPigAAz4qAAM+LAADPi4AAz4wAAM+MgADPjQAAz42AAM+OAADPjoAAz48AAM+PgADPgAAQz4CAEM+DABITjGB2N4IgBjeAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAORQAAHzEBAAQxAwhEMQUQhDEHGMQxCSEEMQspRDENMYQxDznEMRECBHETCkRxFRKESAAgE4=""#,
-        vg_dsa_sign_prevalidated = sym super::dsa::vg_dsa_sign_prevalidated::vg_dsa_sign_prevalidated,
+        vg_dsa_sign_prevalidated = sym super::dsa::internal_dsa::vg_dsa_sign_prevalidated,
     )
 }
 
@@ -493,8 +493,8 @@ beq %cr0, 218f
 bne %cr0, 219b
 218:
 .base64 "AACBOQAAADh4AAz4gAAM+IgADPiQAAz4AAA++wAAfzgAAIE5KAEM6KYDCHyYAMzpoADs6agADOqwACzquABM6sAAbOrIAIzq0ACs6tgAzOrgAOzq6AAM6/AALOv4AEzrAAFs6wgBjOsQAazrGAHM6yAB7OswASE4AAAAONH+IfggAIE5AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAADPiIAAz4kAAM+JgADPigAAz4qAAM+LAADPi4AAz4wAAM+MgADPjQAAz42AAM+OAADPjoAAz48AAM+PgADPgAAQz4CAEM+DABITjGB2N4IgBjeAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAORQAAHzEBAAQxAwhEMQUQhDEHGMQxCSEEMQspRDENMYQxDznEMRECBHETCkRxFRKESAAgE4=""#,
-        vg_dsa_check_parameters = sym super::dsa::vg_dsa_check_parameters::vg_dsa_check_parameters,
-        vg_dsa_derive_key_checked = sym super::dsa::vg_dsa_derive_key_checked::vg_dsa_derive_key_checked,
+        vg_dsa_check_parameters = sym super::dsa::internal_dsa::vg_dsa_check_parameters,
+        vg_dsa_derive_key_checked = sym super::dsa::internal_dsa::vg_dsa_derive_key_checked,
     )
 }
 
@@ -753,8 +753,8 @@ b 265f
 29:
 24:
 .base64 "aADV6XAA9el4ABXqgAA16ogAVeqQAHXqmACV6qAA1eqoAPXqsAAV67gANevAAFXryAB169AAlevYALXr4ADV6+gA9evwAFXo+AC16gAAADjGB2N4IgBjeAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAORQAAHzEBAAQxAwhEMQUQhDEHGMQxCSEEMQspRDENMYQxDznEMRECBHETCkRxFRKESAAgE4=""#,
-        vg_dsa_setup_p = sym super::dsa::vg_dsa_setup_p::vg_dsa_setup_p,
-        vg_bignum_pow_win = sym super::dsa::vg_bignum_pow_win::vg_bignum_pow_win,
+        vg_dsa_setup_p = sym super::dsa::internal_dsa::vg_dsa_setup_p,
+        vg_bignum_pow_win = sym super::dsa::internal_bignum::vg_bignum_pow_win,
     )
 }
 
@@ -1059,8 +1059,8 @@ bne %cr0, 276b
 29:
 24:
 .base64 "aADV6XAA9el4ABXqgAA16ogAVeqQAHXqmACV6qAA1eqoAPXqsAAV67gANevAAFXryAB169AAlevYALXr4ADV6+gA9evwAFXo+AC16gAAADjGB2N4IgBjeAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAORQAAHzEBAAQxAwhEMQUQhDEHGMQxCSEEMQspRDENMYQxDznEMRECBHETCkRxFRKESAAgE4=""#,
-        vg_dsa_setup_p = sym super::dsa::vg_dsa_setup_p::vg_dsa_setup_p,
-        vg_bignum_pow_win = sym super::dsa::vg_bignum_pow_win::vg_bignum_pow_win,
+        vg_dsa_setup_p = sym super::dsa::internal_dsa::vg_dsa_setup_p,
+        vg_bignum_pow_win = sym super::dsa::internal_bignum::vg_bignum_pow_win,
     )
 }
 
@@ -1513,8 +1513,8 @@ bne %cr0, 298b
 29:
 24:
 .base64 "aADV6XAA9el4ABXqgAA16ogAVeqQAHXqmACV6qAA1eqoAPXqsAAV67gANevAAFXryAB169AAlevYALXr4ADV6+gA9evwAFXo+AC16gAAADjGB2N4IgBjeAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAORQAAHzEBAAQxAwhEMQUQhDEHGMQxCSEEMQspRDENMYQxDznEMRECBHETCkRxFRKESAAgE4=""#,
-        vg_dsa_setup_p = sym super::dsa::vg_dsa_setup_p::vg_dsa_setup_p,
-        vg_rsa_mont_kernel = sym super::rsa::vg_rsa_mont_kernel::vg_rsa_mont_kernel,
+        vg_dsa_setup_p = sym super::dsa::internal_dsa::vg_dsa_setup_p,
+        vg_rsa_mont_kernel = sym super::rsa::internal_rsa::vg_rsa_mont_kernel,
     )
 }
 
@@ -3346,58 +3346,26 @@ bne %cr0, 2477b
 .base64 "mAB86LAAnOgAAIP4uACc6BgAg/iQAHzoqACc6AAAg/jAAHzo"
 21:
 .base64 "eAAc6KYDCHzIAFzo0ADc6dgA/OngABzq6AA86vAAXOr4AHzqAAGc6ggBvOoQAdzqGAH86iABHOsoATzrMAFc6zgBfOtAAbzrSAHc61AB/OtYAZzrAAAAOFH/IfggAIE5AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAADPiIAAz4sAAhOMYHY3giAGN4AACAOAAAoDgAAMA4AADgOAAAADkAACA5AABAOQAAYDkAAIA5FAAAfMQEABDEDCEQxBRCEMQcYxDEJIQQxCylEMQ0xhDEPOcQxEQIEcRMKRHEVEoRxFxrEcRkjBHEbK0RxHTOEcR87xHEhBASxIwxEsSUUhLEnHMS0AQA8NAMIfDQFELw0Bxj8NAkhPDQLKXw0DTG8NA85/DQRAjx0Ewp8dBUSvHQXGvx0GSM8dBsrfEgAIBO""#,
-        vg_sha256_compress = sym super::sha256::vg_sha256_compress::vg_sha256_compress,
-        vg_dsa_probable_prime_256 = sym super::dsa::vg_dsa_probable_prime_256::vg_dsa_probable_prime_256,
-        vg_dsa_probable_prime_3072 = sym super::dsa::vg_dsa_probable_prime_3072::vg_dsa_probable_prime_3072,
-        vg_rsa_mont_kernel = sym super::rsa::vg_rsa_mont_kernel::vg_rsa_mont_kernel,
-        vg_dsa_check_parameters = sym super::dsa::vg_dsa_check_parameters::vg_dsa_check_parameters,
-        vg_dsa_probable_prime_2048 = sym super::dsa::vg_dsa_probable_prime_2048::vg_dsa_probable_prime_2048,
-        vg_sha1_compress = sym super::sha1::vg_sha1_compress::vg_sha1_compress,
-        vg_dsa_probable_prime_160 = sym super::dsa::vg_dsa_probable_prime_160::vg_dsa_probable_prime_160,
-        vg_dsa_probable_prime_1024 = sym super::dsa::vg_dsa_probable_prime_1024::vg_dsa_probable_prime_1024,
+        vg_sha256_compress = sym super::sha256::internal_sha256::vg_sha256_compress,
+        vg_dsa_probable_prime_256 = sym super::dsa::internal_dsa::vg_dsa_probable_prime_256,
+        vg_dsa_probable_prime_3072 = sym super::dsa::internal_dsa::vg_dsa_probable_prime_3072,
+        vg_rsa_mont_kernel = sym super::rsa::internal_rsa::vg_rsa_mont_kernel,
+        vg_dsa_check_parameters = sym super::dsa::internal_dsa::vg_dsa_check_parameters,
+        vg_dsa_probable_prime_2048 = sym super::dsa::internal_dsa::vg_dsa_probable_prime_2048,
+        vg_sha1_compress = sym super::sha1::internal_sha1::vg_sha1_compress,
+        vg_dsa_probable_prime_160 = sym super::dsa::internal_dsa::vg_dsa_probable_prime_160,
+        vg_dsa_probable_prime_1024 = sym super::dsa::internal_dsa::vg_dsa_probable_prime_1024,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_bignum_pow_win.rs"]
-pub(crate) mod vg_bignum_pow_win;
+#[path = "internal/internal_bignum.rs"]
+pub(crate) mod internal_bignum;
 
 #[rustfmt::skip]
-#[path = "internal/vg_dsa_check_parameters.rs"]
-pub(crate) mod vg_dsa_check_parameters;
+#[path = "internal/internal_dsa.rs"]
+pub(crate) mod internal_dsa;
 
 #[rustfmt::skip]
-#[path = "internal/vg_dsa_derive_key_checked.rs"]
-pub(crate) mod vg_dsa_derive_key_checked;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_probable_prime_1024.rs"]
-pub(crate) mod vg_dsa_probable_prime_1024;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_probable_prime_160.rs"]
-pub(crate) mod vg_dsa_probable_prime_160;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_probable_prime_2048.rs"]
-pub(crate) mod vg_dsa_probable_prime_2048;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_probable_prime_256.rs"]
-pub(crate) mod vg_dsa_probable_prime_256;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_probable_prime_3072.rs"]
-pub(crate) mod vg_dsa_probable_prime_3072;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_setup_p.rs"]
-pub(crate) mod vg_dsa_setup_p;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_sign_prevalidated.rs"]
-pub(crate) mod vg_dsa_sign_prevalidated;
-
-#[rustfmt::skip]
-#[path = "internal/vg_miller_rabin_round.rs"]
-pub(crate) mod vg_miller_rabin_round;
+#[path = "internal/internal_miller.rs"]
+pub(crate) mod internal_miller;

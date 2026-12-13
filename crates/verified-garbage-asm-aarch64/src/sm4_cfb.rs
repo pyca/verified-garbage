@@ -82,9 +82,9 @@ bl {vg_clear_regs}
 cbnz x10, 22b
 .inst 0x913303ff,0xd65f03c0
 .p2align 6",
-        vg_sm4_serial_prepare = sym super::sm4::vg_sm4_serial_prepare::vg_sm4_serial_prepare,
-        vg_sm4_serial_crypt = sym super::sm4::vg_sm4_serial_crypt::vg_sm4_serial_crypt,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_sm4_serial_prepare = sym super::sm4::internal_sm4::vg_sm4_serial_prepare,
+        vg_sm4_serial_crypt = sym super::sm4::internal_sm4::vg_sm4_serial_crypt,
+        vg_clear_regs = sym super::argon2::internal_clear::vg_clear_regs,
     )
 }
 
@@ -257,11 +257,11 @@ bl {vg_clear_regs}
 cbnz x10, 214b
 .inst 0x913303ff,0xd65f03c0
 .p2align 6",
-        vg_sm4_prepare_keys = sym super::sm4::vg_sm4_prepare_keys::vg_sm4_prepare_keys,
-        vg_sm4_crypt_prepared = sym super::sm4::vg_sm4_crypt_prepared::vg_sm4_crypt_prepared,
-        vg_sm4_serial_prepare = sym super::sm4::vg_sm4_serial_prepare::vg_sm4_serial_prepare,
-        vg_sm4_serial_crypt = sym super::sm4::vg_sm4_serial_crypt::vg_sm4_serial_crypt,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_sm4_prepare_keys = sym super::sm4::internal_sm4::vg_sm4_prepare_keys,
+        vg_sm4_crypt_prepared = sym super::sm4::internal_sm4::vg_sm4_crypt_prepared,
+        vg_sm4_serial_prepare = sym super::sm4::internal_sm4::vg_sm4_serial_prepare,
+        vg_sm4_serial_crypt = sym super::sm4::internal_sm4::vg_sm4_serial_crypt,
+        vg_clear_regs = sym super::argon2::internal_clear::vg_clear_regs,
     )
 }
 
@@ -361,9 +361,9 @@ bl {vg_clear_regs}
 cbnz x10, 25b
 .inst 0x913303ff,0xd65f03c0
 .p2align 6",
-        vg_sm4_serial_prepare = sym super::sm4::vg_sm4_serial_prepare::vg_sm4_serial_prepare,
-        vg_sm4_serial_crypt = sym super::sm4::vg_sm4_serial_crypt::vg_sm4_serial_crypt,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_sm4_serial_prepare = sym super::sm4::internal_sm4::vg_sm4_serial_prepare,
+        vg_sm4_serial_crypt = sym super::sm4::internal_sm4::vg_sm4_serial_crypt,
+        vg_clear_regs = sym super::argon2::internal_clear::vg_clear_regs,
     )
 }
 
@@ -465,8 +465,8 @@ bl {vg_clear_regs}
 cbnz x10, 25b
 .inst 0x913303ff,0xd65f03c0
 .p2align 6",
-        vg_sm4_serial_prepare = sym super::sm4::vg_sm4_serial_prepare::vg_sm4_serial_prepare,
-        vg_sm4_serial_crypt = sym super::sm4::vg_sm4_serial_crypt::vg_sm4_serial_crypt,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_sm4_serial_prepare = sym super::sm4::internal_sm4::vg_sm4_serial_prepare,
+        vg_sm4_serial_crypt = sym super::sm4::internal_sm4::vg_sm4_serial_crypt,
+        vg_clear_regs = sym super::argon2::internal_clear::vg_clear_regs,
     )
 }

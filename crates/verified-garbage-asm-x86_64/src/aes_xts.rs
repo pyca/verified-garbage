@@ -43,7 +43,7 @@ call {vg_aes_xts_encrypt_vaes_vpclmul_avx512}
 20:
 .base64 "SYufoAgAAEmLr6gIAABNi6ewCAAATYuvuAgAAE2Lt8AIAABNi7/ICAAAxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCEyJHCRIg+wITIkcJEiDxAhIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_aes_xts_encrypt_vaes_vpclmul_avx512 = sym super::aes_xts::vg_aes_xts_encrypt_vaes_vpclmul_avx512::vg_aes_xts_encrypt_vaes_vpclmul_avx512,
+        vg_aes_xts_encrypt_vaes_vpclmul_avx512 = sym super::aes_xts::internal_aes_xts::vg_aes_xts_encrypt_vaes_vpclmul_avx512,
     )
 }
 
@@ -93,8 +93,8 @@ call {vg_aes_xts_decrypt_vaes_vpclmul_avx512}
 21:
 .base64 "SYufoAgAAEmLr6gIAABNi6ewCAAATYuvuAgAAE2Lt8AIAABNi7/ICAAAxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCEyJHCRIg+wITIkcJEiDxAhIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_aes_xts_encrypt_vaes_vpclmul_avx512 = sym super::aes_xts::vg_aes_xts_encrypt_vaes_vpclmul_avx512::vg_aes_xts_encrypt_vaes_vpclmul_avx512,
-        vg_aes_xts_decrypt_vaes_vpclmul_avx512 = sym super::aes_xts::vg_aes_xts_decrypt_vaes_vpclmul_avx512::vg_aes_xts_decrypt_vaes_vpclmul_avx512,
+        vg_aes_xts_encrypt_vaes_vpclmul_avx512 = sym super::aes_xts::internal_aes_xts::vg_aes_xts_encrypt_vaes_vpclmul_avx512,
+        vg_aes_xts_decrypt_vaes_vpclmul_avx512 = sym super::aes_xts::internal_aes_xts::vg_aes_xts_decrypt_vaes_vpclmul_avx512,
     )
 }
 
@@ -176,8 +176,8 @@ call {vg_aes_xts_encrypt_vaes_vpclmul_avx512}
 212:
 .base64 "SYufoAgAAEmLr6gIAABNi6ewCAAATYuvuAgAAE2Lt8AIAABNi7/ICAAAxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCEyJHCRIg+wQ8w9/BCRIg8QQSIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
-        vg_aes_xts_encrypt_vaes_vpclmul_avx512 = sym super::aes_xts::vg_aes_xts_encrypt_vaes_vpclmul_avx512::vg_aes_xts_encrypt_vaes_vpclmul_avx512,
-        vg_aes_xts_encrypt_to_vaes_vpclmul_avx512 = sym super::aes_xts::vg_aes_xts_encrypt_to_vaes_vpclmul_avx512::vg_aes_xts_encrypt_to_vaes_vpclmul_avx512,
+        vg_aes_xts_encrypt_vaes_vpclmul_avx512 = sym super::aes_xts::internal_aes_xts::vg_aes_xts_encrypt_vaes_vpclmul_avx512,
+        vg_aes_xts_encrypt_to_vaes_vpclmul_avx512 = sym super::aes_xts::internal_aes_xts::vg_aes_xts_encrypt_to_vaes_vpclmul_avx512,
     )
 }
 
@@ -265,9 +265,9 @@ call {vg_aes_xts_decrypt_to_vaes_vpclmul_avx512}
 21:
 .base64 "SYufoAgAAEmLr6gIAABNi6ewCAAATYuvuAgAAE2Lt8AIAABNi7/ICAAAxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCEyJHCRIg+wQ8w9/BCRIg8QQSIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
-        vg_aes_xts_encrypt_vaes_vpclmul_avx512 = sym super::aes_xts::vg_aes_xts_encrypt_vaes_vpclmul_avx512::vg_aes_xts_encrypt_vaes_vpclmul_avx512,
-        vg_aes_xts_decrypt_to_vaes_vpclmul_avx512 = sym super::aes_xts::vg_aes_xts_decrypt_to_vaes_vpclmul_avx512::vg_aes_xts_decrypt_to_vaes_vpclmul_avx512,
-        vg_aes_xts_decrypt_vaes_vpclmul_avx512 = sym super::aes_xts::vg_aes_xts_decrypt_vaes_vpclmul_avx512::vg_aes_xts_decrypt_vaes_vpclmul_avx512,
+        vg_aes_xts_encrypt_vaes_vpclmul_avx512 = sym super::aes_xts::internal_aes_xts::vg_aes_xts_encrypt_vaes_vpclmul_avx512,
+        vg_aes_xts_decrypt_to_vaes_vpclmul_avx512 = sym super::aes_xts::internal_aes_xts::vg_aes_xts_decrypt_to_vaes_vpclmul_avx512,
+        vg_aes_xts_decrypt_vaes_vpclmul_avx512 = sym super::aes_xts::internal_aes_xts::vg_aes_xts_decrypt_vaes_vpclmul_avx512,
     )
 }
 
@@ -311,7 +311,7 @@ call {vg_aes_xts_encrypt_vaes_vpclmul}
 20:
 .base64 "SYufoAgAAEmLr6gIAABNi6ewCAAATYuvuAgAAE2Lt8AIAABNi7/ICAAAxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCEyJHCRIg+wITIkcJEiDxAhIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_aes_xts_encrypt_vaes_vpclmul = sym super::aes_xts::vg_aes_xts_encrypt_vaes_vpclmul::vg_aes_xts_encrypt_vaes_vpclmul,
+        vg_aes_xts_encrypt_vaes_vpclmul = sym super::aes_xts::internal_aes_xts::vg_aes_xts_encrypt_vaes_vpclmul,
     )
 }
 
@@ -361,8 +361,8 @@ call {vg_aes_xts_decrypt_vaes_vpclmul}
 21:
 .base64 "SYufoAgAAEmLr6gIAABNi6ewCAAATYuvuAgAAE2Lt8AIAABNi7/ICAAAxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCEyJHCRIg+wITIkcJEiDxAhIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_aes_xts_encrypt_vaes_vpclmul = sym super::aes_xts::vg_aes_xts_encrypt_vaes_vpclmul::vg_aes_xts_encrypt_vaes_vpclmul,
-        vg_aes_xts_decrypt_vaes_vpclmul = sym super::aes_xts::vg_aes_xts_decrypt_vaes_vpclmul::vg_aes_xts_decrypt_vaes_vpclmul,
+        vg_aes_xts_encrypt_vaes_vpclmul = sym super::aes_xts::internal_aes_xts::vg_aes_xts_encrypt_vaes_vpclmul,
+        vg_aes_xts_decrypt_vaes_vpclmul = sym super::aes_xts::internal_aes_xts::vg_aes_xts_decrypt_vaes_vpclmul,
     )
 }
 
@@ -444,8 +444,8 @@ call {vg_aes_xts_encrypt_vaes_vpclmul}
 212:
 .base64 "SYufoAgAAEmLr6gIAABNi6ewCAAATYuvuAgAAE2Lt8AIAABNi7/ICAAAxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCEyJHCRIg+wQ8w9/BCRIg8QQSIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
-        vg_aes_xts_encrypt_vaes_vpclmul = sym super::aes_xts::vg_aes_xts_encrypt_vaes_vpclmul::vg_aes_xts_encrypt_vaes_vpclmul,
-        vg_aes_xts_encrypt_to_vaes_vpclmul = sym super::aes_xts::vg_aes_xts_encrypt_to_vaes_vpclmul::vg_aes_xts_encrypt_to_vaes_vpclmul,
+        vg_aes_xts_encrypt_vaes_vpclmul = sym super::aes_xts::internal_aes_xts::vg_aes_xts_encrypt_vaes_vpclmul,
+        vg_aes_xts_encrypt_to_vaes_vpclmul = sym super::aes_xts::internal_aes_xts::vg_aes_xts_encrypt_to_vaes_vpclmul,
     )
 }
 
@@ -533,9 +533,9 @@ call {vg_aes_xts_decrypt_to_vaes_vpclmul}
 21:
 .base64 "SYufoAgAAEmLr6gIAABNi6ewCAAATYuvuAgAAE2Lt8AIAABNi7/ICAAAxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCEyJHCRIg+wQ8w9/BCRIg8QQSIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
-        vg_aes_xts_encrypt_vaes_vpclmul = sym super::aes_xts::vg_aes_xts_encrypt_vaes_vpclmul::vg_aes_xts_encrypt_vaes_vpclmul,
-        vg_aes_xts_decrypt_to_vaes_vpclmul = sym super::aes_xts::vg_aes_xts_decrypt_to_vaes_vpclmul::vg_aes_xts_decrypt_to_vaes_vpclmul,
-        vg_aes_xts_decrypt_vaes_vpclmul = sym super::aes_xts::vg_aes_xts_decrypt_vaes_vpclmul::vg_aes_xts_decrypt_vaes_vpclmul,
+        vg_aes_xts_encrypt_vaes_vpclmul = sym super::aes_xts::internal_aes_xts::vg_aes_xts_encrypt_vaes_vpclmul,
+        vg_aes_xts_decrypt_to_vaes_vpclmul = sym super::aes_xts::internal_aes_xts::vg_aes_xts_decrypt_to_vaes_vpclmul,
+        vg_aes_xts_decrypt_vaes_vpclmul = sym super::aes_xts::internal_aes_xts::vg_aes_xts_decrypt_vaes_vpclmul,
     )
 }
 
@@ -579,7 +579,7 @@ call {vg_aes_xts_encrypt_aesni_pclmul}
 20:
 .base64 "SYufoAgAAEmLr6gIAABNi6ewCAAATYuvuAgAAE2Lt8AIAABNi7/ICAAAZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCEyJHCRIg+wITIkcJEiDxAhIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_aes_xts_encrypt_aesni_pclmul = sym super::aes_xts::vg_aes_xts_encrypt_aesni_pclmul::vg_aes_xts_encrypt_aesni_pclmul,
+        vg_aes_xts_encrypt_aesni_pclmul = sym super::aes_xts::internal_aes_xts::vg_aes_xts_encrypt_aesni_pclmul,
     )
 }
 
@@ -629,8 +629,8 @@ call {vg_aes_xts_decrypt_aesni_pclmul}
 21:
 .base64 "SYufoAgAAEmLr6gIAABNi6ewCAAATYuvuAgAAE2Lt8AIAABNi7/ICAAAZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCEyJHCRIg+wITIkcJEiDxAhIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_aes_xts_encrypt_aesni_pclmul = sym super::aes_xts::vg_aes_xts_encrypt_aesni_pclmul::vg_aes_xts_encrypt_aesni_pclmul,
-        vg_aes_xts_decrypt_aesni_pclmul = sym super::aes_xts::vg_aes_xts_decrypt_aesni_pclmul::vg_aes_xts_decrypt_aesni_pclmul,
+        vg_aes_xts_encrypt_aesni_pclmul = sym super::aes_xts::internal_aes_xts::vg_aes_xts_encrypt_aesni_pclmul,
+        vg_aes_xts_decrypt_aesni_pclmul = sym super::aes_xts::internal_aes_xts::vg_aes_xts_decrypt_aesni_pclmul,
     )
 }
 
@@ -712,8 +712,8 @@ call {vg_aes_xts_encrypt_aesni_pclmul}
 212:
 .base64 "SYufoAgAAEmLr6gIAABNi6ewCAAATYuvuAgAAE2Lt8AIAABNi7/ICAAAZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCEyJHCRIg+wQ8w9/BCRIg8QQSIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
-        vg_aes_xts_encrypt_aesni_pclmul = sym super::aes_xts::vg_aes_xts_encrypt_aesni_pclmul::vg_aes_xts_encrypt_aesni_pclmul,
-        vg_aes_xts_encrypt_to_aesni_pclmul = sym super::aes_xts::vg_aes_xts_encrypt_to_aesni_pclmul::vg_aes_xts_encrypt_to_aesni_pclmul,
+        vg_aes_xts_encrypt_aesni_pclmul = sym super::aes_xts::internal_aes_xts::vg_aes_xts_encrypt_aesni_pclmul,
+        vg_aes_xts_encrypt_to_aesni_pclmul = sym super::aes_xts::internal_aes_xts::vg_aes_xts_encrypt_to_aesni_pclmul,
     )
 }
 
@@ -801,9 +801,9 @@ call {vg_aes_xts_decrypt_to_aesni_pclmul}
 21:
 .base64 "SYufoAgAAEmLr6gIAABNi6ewCAAATYuvuAgAAE2Lt8AIAABNi7/ICAAAZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCEyJHCRIg+wQ8w9/BCRIg8QQSIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
-        vg_aes_xts_encrypt_aesni_pclmul = sym super::aes_xts::vg_aes_xts_encrypt_aesni_pclmul::vg_aes_xts_encrypt_aesni_pclmul,
-        vg_aes_xts_decrypt_to_aesni_pclmul = sym super::aes_xts::vg_aes_xts_decrypt_to_aesni_pclmul::vg_aes_xts_decrypt_to_aesni_pclmul,
-        vg_aes_xts_decrypt_aesni_pclmul = sym super::aes_xts::vg_aes_xts_decrypt_aesni_pclmul::vg_aes_xts_decrypt_aesni_pclmul,
+        vg_aes_xts_encrypt_aesni_pclmul = sym super::aes_xts::internal_aes_xts::vg_aes_xts_encrypt_aesni_pclmul,
+        vg_aes_xts_decrypt_to_aesni_pclmul = sym super::aes_xts::internal_aes_xts::vg_aes_xts_decrypt_to_aesni_pclmul,
+        vg_aes_xts_decrypt_aesni_pclmul = sym super::aes_xts::internal_aes_xts::vg_aes_xts_decrypt_aesni_pclmul,
     )
 }
 
@@ -847,7 +847,7 @@ call {vg_aes_xts_encrypt_vaes}
 20:
 .base64 "SYufoAgAAEmLr6gIAABNi6ewCAAATYuvuAgAAE2Lt8AIAABNi7/ICAAAxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCEyJHCRIg+wITIkcJEiDxAhIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_aes_xts_encrypt_vaes = sym super::aes_xts::vg_aes_xts_encrypt_vaes::vg_aes_xts_encrypt_vaes,
+        vg_aes_xts_encrypt_vaes = sym super::aes_xts::internal_aes_xts::vg_aes_xts_encrypt_vaes,
     )
 }
 
@@ -897,8 +897,8 @@ call {vg_aes_xts_decrypt_vaes}
 21:
 .base64 "SYufoAgAAEmLr6gIAABNi6ewCAAATYuvuAgAAE2Lt8AIAABNi7/ICAAAxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCEyJHCRIg+wITIkcJEiDxAhIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_aes_xts_encrypt_vaes = sym super::aes_xts::vg_aes_xts_encrypt_vaes::vg_aes_xts_encrypt_vaes,
-        vg_aes_xts_decrypt_vaes = sym super::aes_xts::vg_aes_xts_decrypt_vaes::vg_aes_xts_decrypt_vaes,
+        vg_aes_xts_encrypt_vaes = sym super::aes_xts::internal_aes_xts::vg_aes_xts_encrypt_vaes,
+        vg_aes_xts_decrypt_vaes = sym super::aes_xts::internal_aes_xts::vg_aes_xts_decrypt_vaes,
     )
 }
 
@@ -980,8 +980,8 @@ call {vg_aes_xts_encrypt_vaes}
 212:
 .base64 "SYufoAgAAEmLr6gIAABNi6ewCAAATYuvuAgAAE2Lt8AIAABNi7/ICAAAxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCEyJHCRIg+wQ8w9/BCRIg8QQSIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
-        vg_aes_xts_encrypt_vaes = sym super::aes_xts::vg_aes_xts_encrypt_vaes::vg_aes_xts_encrypt_vaes,
-        vg_aes_xts_encrypt_to_vaes = sym super::aes_xts::vg_aes_xts_encrypt_to_vaes::vg_aes_xts_encrypt_to_vaes,
+        vg_aes_xts_encrypt_vaes = sym super::aes_xts::internal_aes_xts::vg_aes_xts_encrypt_vaes,
+        vg_aes_xts_encrypt_to_vaes = sym super::aes_xts::internal_aes_xts::vg_aes_xts_encrypt_to_vaes,
     )
 }
 
@@ -1069,9 +1069,9 @@ call {vg_aes_xts_decrypt_to_vaes}
 21:
 .base64 "SYufoAgAAEmLr6gIAABNi6ewCAAATYuvuAgAAE2Lt8AIAABNi7/ICAAAxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCEyJHCRIg+wQ8w9/BCRIg8QQSIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
-        vg_aes_xts_encrypt_vaes = sym super::aes_xts::vg_aes_xts_encrypt_vaes::vg_aes_xts_encrypt_vaes,
-        vg_aes_xts_decrypt_to_vaes = sym super::aes_xts::vg_aes_xts_decrypt_to_vaes::vg_aes_xts_decrypt_to_vaes,
-        vg_aes_xts_decrypt_vaes = sym super::aes_xts::vg_aes_xts_decrypt_vaes::vg_aes_xts_decrypt_vaes,
+        vg_aes_xts_encrypt_vaes = sym super::aes_xts::internal_aes_xts::vg_aes_xts_encrypt_vaes,
+        vg_aes_xts_decrypt_to_vaes = sym super::aes_xts::internal_aes_xts::vg_aes_xts_decrypt_to_vaes,
+        vg_aes_xts_decrypt_vaes = sym super::aes_xts::internal_aes_xts::vg_aes_xts_decrypt_vaes,
     )
 }
 
@@ -1115,7 +1115,7 @@ call {vg_aes_xts_encrypt_aesni}
 20:
 .base64 "SYufoAgAAEmLr6gIAABNi6ewCAAATYuvuAgAAE2Lt8AIAABNi7/ICAAAZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCEyJHCRIg+wITIkcJEiDxAhIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_aes_xts_encrypt_aesni = sym super::aes_xts::vg_aes_xts_encrypt_aesni::vg_aes_xts_encrypt_aesni,
+        vg_aes_xts_encrypt_aesni = sym super::aes_xts::internal_aes_xts::vg_aes_xts_encrypt_aesni,
     )
 }
 
@@ -1165,8 +1165,8 @@ call {vg_aes_xts_decrypt_aesni}
 21:
 .base64 "SYufoAgAAEmLr6gIAABNi6ewCAAATYuvuAgAAE2Lt8AIAABNi7/ICAAAZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCEyJHCRIg+wITIkcJEiDxAhIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_aes_xts_encrypt_aesni = sym super::aes_xts::vg_aes_xts_encrypt_aesni::vg_aes_xts_encrypt_aesni,
-        vg_aes_xts_decrypt_aesni = sym super::aes_xts::vg_aes_xts_decrypt_aesni::vg_aes_xts_decrypt_aesni,
+        vg_aes_xts_encrypt_aesni = sym super::aes_xts::internal_aes_xts::vg_aes_xts_encrypt_aesni,
+        vg_aes_xts_decrypt_aesni = sym super::aes_xts::internal_aes_xts::vg_aes_xts_decrypt_aesni,
     )
 }
 
@@ -1248,8 +1248,8 @@ call {vg_aes_xts_encrypt_aesni}
 212:
 .base64 "SYufoAgAAEmLr6gIAABNi6ewCAAATYuvuAgAAE2Lt8AIAABNi7/ICAAAZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCEyJHCRIg+wQ8w9/BCRIg8QQSIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
-        vg_aes_xts_encrypt_aesni = sym super::aes_xts::vg_aes_xts_encrypt_aesni::vg_aes_xts_encrypt_aesni,
-        vg_aes_xts_encrypt_to_aesni = sym super::aes_xts::vg_aes_xts_encrypt_to_aesni::vg_aes_xts_encrypt_to_aesni,
+        vg_aes_xts_encrypt_aesni = sym super::aes_xts::internal_aes_xts::vg_aes_xts_encrypt_aesni,
+        vg_aes_xts_encrypt_to_aesni = sym super::aes_xts::internal_aes_xts::vg_aes_xts_encrypt_to_aesni,
     )
 }
 
@@ -1337,9 +1337,9 @@ call {vg_aes_xts_decrypt_to_aesni}
 21:
 .base64 "SYufoAgAAEmLr6gIAABNi6ewCAAATYuvuAgAAE2Lt8AIAABNi7/ICAAAZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCEyJHCRIg+wQ8w9/BCRIg8QQSIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
-        vg_aes_xts_encrypt_aesni = sym super::aes_xts::vg_aes_xts_encrypt_aesni::vg_aes_xts_encrypt_aesni,
-        vg_aes_xts_decrypt_to_aesni = sym super::aes_xts::vg_aes_xts_decrypt_to_aesni::vg_aes_xts_decrypt_to_aesni,
-        vg_aes_xts_decrypt_aesni = sym super::aes_xts::vg_aes_xts_decrypt_aesni::vg_aes_xts_decrypt_aesni,
+        vg_aes_xts_encrypt_aesni = sym super::aes_xts::internal_aes_xts::vg_aes_xts_encrypt_aesni,
+        vg_aes_xts_decrypt_to_aesni = sym super::aes_xts::internal_aes_xts::vg_aes_xts_decrypt_to_aesni,
+        vg_aes_xts_decrypt_aesni = sym super::aes_xts::internal_aes_xts::vg_aes_xts_decrypt_aesni,
     )
 }
 
@@ -1379,7 +1379,7 @@ call {vg_aes_xts_encrypt}
 20:
 .base64 "SYufoAgAAEmLr6gIAABNi6ewCAAATYuvuAgAAE2Lt8AIAABNi7/ICAAAZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCEyJHCRIg+wITIkcJEiDxAhIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_aes_xts_encrypt = sym super::aes_xts::vg_aes_xts_encrypt::vg_aes_xts_encrypt,
+        vg_aes_xts_encrypt = sym super::aes_xts::internal_aes_xts::vg_aes_xts_encrypt,
     )
 }
 
@@ -1425,8 +1425,8 @@ call {vg_aes_xts_decrypt}
 21:
 .base64 "SYufoAgAAEmLr6gIAABNi6ewCAAATYuvuAgAAE2Lt8AIAABNi7/ICAAAZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCEyJHCRIg+wITIkcJEiDxAhIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_aes_xts_encrypt = sym super::aes_xts::vg_aes_xts_encrypt::vg_aes_xts_encrypt,
-        vg_aes_xts_decrypt = sym super::aes_xts::vg_aes_xts_decrypt::vg_aes_xts_decrypt,
+        vg_aes_xts_encrypt = sym super::aes_xts::internal_aes_xts::vg_aes_xts_encrypt,
+        vg_aes_xts_decrypt = sym super::aes_xts::internal_aes_xts::vg_aes_xts_decrypt,
     )
 }
 
@@ -1504,8 +1504,8 @@ call {vg_aes_xts_encrypt}
 212:
 .base64 "SYufoAgAAEmLr6gIAABNi6ewCAAATYuvuAgAAE2Lt8AIAABNi7/ICAAAZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCEyJHCRIg+wQ8w9/BCRIg8QQSIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
-        vg_aes_xts_encrypt = sym super::aes_xts::vg_aes_xts_encrypt::vg_aes_xts_encrypt,
-        vg_aes_xts_encrypt_to = sym super::aes_xts::vg_aes_xts_encrypt_to::vg_aes_xts_encrypt_to,
+        vg_aes_xts_encrypt = sym super::aes_xts::internal_aes_xts::vg_aes_xts_encrypt,
+        vg_aes_xts_encrypt_to = sym super::aes_xts::internal_aes_xts::vg_aes_xts_encrypt_to,
     )
 }
 
@@ -1589,104 +1589,12 @@ call {vg_aes_xts_decrypt_to}
 21:
 .base64 "SYufoAgAAEmLr6gIAABNi6ewCAAATYuvuAgAAE2Lt8AIAABNi7/ICAAAZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCEyJHCRIg+wQ8w9/BCRIg8QQSIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
-        vg_aes_xts_encrypt = sym super::aes_xts::vg_aes_xts_encrypt::vg_aes_xts_encrypt,
-        vg_aes_xts_decrypt_to = sym super::aes_xts::vg_aes_xts_decrypt_to::vg_aes_xts_decrypt_to,
-        vg_aes_xts_decrypt = sym super::aes_xts::vg_aes_xts_decrypt::vg_aes_xts_decrypt,
+        vg_aes_xts_encrypt = sym super::aes_xts::internal_aes_xts::vg_aes_xts_encrypt,
+        vg_aes_xts_decrypt_to = sym super::aes_xts::internal_aes_xts::vg_aes_xts_decrypt_to,
+        vg_aes_xts_decrypt = sym super::aes_xts::internal_aes_xts::vg_aes_xts_decrypt,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_aes_xts_decrypt.rs"]
-pub(crate) mod vg_aes_xts_decrypt;
-
-#[rustfmt::skip]
-#[path = "internal/vg_aes_xts_decrypt_aesni.rs"]
-pub(crate) mod vg_aes_xts_decrypt_aesni;
-
-#[rustfmt::skip]
-#[path = "internal/vg_aes_xts_decrypt_aesni_pclmul.rs"]
-pub(crate) mod vg_aes_xts_decrypt_aesni_pclmul;
-
-#[rustfmt::skip]
-#[path = "internal/vg_aes_xts_decrypt_to.rs"]
-pub(crate) mod vg_aes_xts_decrypt_to;
-
-#[rustfmt::skip]
-#[path = "internal/vg_aes_xts_decrypt_to_aesni.rs"]
-pub(crate) mod vg_aes_xts_decrypt_to_aesni;
-
-#[rustfmt::skip]
-#[path = "internal/vg_aes_xts_decrypt_to_aesni_pclmul.rs"]
-pub(crate) mod vg_aes_xts_decrypt_to_aesni_pclmul;
-
-#[rustfmt::skip]
-#[path = "internal/vg_aes_xts_decrypt_to_vaes.rs"]
-pub(crate) mod vg_aes_xts_decrypt_to_vaes;
-
-#[rustfmt::skip]
-#[path = "internal/vg_aes_xts_decrypt_to_vaes_vpclmul.rs"]
-pub(crate) mod vg_aes_xts_decrypt_to_vaes_vpclmul;
-
-#[rustfmt::skip]
-#[path = "internal/vg_aes_xts_decrypt_to_vaes_vpclmul_avx512.rs"]
-pub(crate) mod vg_aes_xts_decrypt_to_vaes_vpclmul_avx512;
-
-#[rustfmt::skip]
-#[path = "internal/vg_aes_xts_decrypt_vaes.rs"]
-pub(crate) mod vg_aes_xts_decrypt_vaes;
-
-#[rustfmt::skip]
-#[path = "internal/vg_aes_xts_decrypt_vaes_vpclmul.rs"]
-pub(crate) mod vg_aes_xts_decrypt_vaes_vpclmul;
-
-#[rustfmt::skip]
-#[path = "internal/vg_aes_xts_decrypt_vaes_vpclmul_avx512.rs"]
-pub(crate) mod vg_aes_xts_decrypt_vaes_vpclmul_avx512;
-
-#[rustfmt::skip]
-#[path = "internal/vg_aes_xts_encrypt.rs"]
-pub(crate) mod vg_aes_xts_encrypt;
-
-#[rustfmt::skip]
-#[path = "internal/vg_aes_xts_encrypt_aesni.rs"]
-pub(crate) mod vg_aes_xts_encrypt_aesni;
-
-#[rustfmt::skip]
-#[path = "internal/vg_aes_xts_encrypt_aesni_pclmul.rs"]
-pub(crate) mod vg_aes_xts_encrypt_aesni_pclmul;
-
-#[rustfmt::skip]
-#[path = "internal/vg_aes_xts_encrypt_to.rs"]
-pub(crate) mod vg_aes_xts_encrypt_to;
-
-#[rustfmt::skip]
-#[path = "internal/vg_aes_xts_encrypt_to_aesni.rs"]
-pub(crate) mod vg_aes_xts_encrypt_to_aesni;
-
-#[rustfmt::skip]
-#[path = "internal/vg_aes_xts_encrypt_to_aesni_pclmul.rs"]
-pub(crate) mod vg_aes_xts_encrypt_to_aesni_pclmul;
-
-#[rustfmt::skip]
-#[path = "internal/vg_aes_xts_encrypt_to_vaes.rs"]
-pub(crate) mod vg_aes_xts_encrypt_to_vaes;
-
-#[rustfmt::skip]
-#[path = "internal/vg_aes_xts_encrypt_to_vaes_vpclmul.rs"]
-pub(crate) mod vg_aes_xts_encrypt_to_vaes_vpclmul;
-
-#[rustfmt::skip]
-#[path = "internal/vg_aes_xts_encrypt_to_vaes_vpclmul_avx512.rs"]
-pub(crate) mod vg_aes_xts_encrypt_to_vaes_vpclmul_avx512;
-
-#[rustfmt::skip]
-#[path = "internal/vg_aes_xts_encrypt_vaes.rs"]
-pub(crate) mod vg_aes_xts_encrypt_vaes;
-
-#[rustfmt::skip]
-#[path = "internal/vg_aes_xts_encrypt_vaes_vpclmul.rs"]
-pub(crate) mod vg_aes_xts_encrypt_vaes_vpclmul;
-
-#[rustfmt::skip]
-#[path = "internal/vg_aes_xts_encrypt_vaes_vpclmul_avx512.rs"]
-pub(crate) mod vg_aes_xts_encrypt_vaes_vpclmul_avx512;
+#[path = "internal/internal_aes_xts.rs"]
+pub(crate) mod internal_aes_xts;

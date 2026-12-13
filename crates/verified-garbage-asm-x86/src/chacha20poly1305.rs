@@ -96,11 +96,11 @@ call {vg_poly1305_finalize_scratch}
 jne 212b
 .base64 "uQAAAACNpCSQBQAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
 .p2align 6"#,
-        vg_chacha20_block = sym super::chacha20::vg_chacha20_block::vg_chacha20_block,
-        vg_poly1305_init_core = sym super::poly1305::vg_poly1305_init_core::vg_poly1305_init_core,
-        vg_chacha20_xor_ssse3 = sym super::chacha20::vg_chacha20_xor_ssse3::vg_chacha20_xor_ssse3,
-        vg_poly1305_blocks = sym super::poly1305::vg_poly1305_blocks::vg_poly1305_blocks,
-        vg_poly1305_finalize_scratch = sym super::poly1305::vg_poly1305_finalize_scratch::vg_poly1305_finalize_scratch,
+        vg_chacha20_block = sym super::chacha20::internal_chacha20::vg_chacha20_block,
+        vg_poly1305_init_core = sym super::poly1305::internal_poly1305::vg_poly1305_init_core,
+        vg_chacha20_xor_ssse3 = sym super::chacha20::internal_chacha20::vg_chacha20_xor_ssse3,
+        vg_poly1305_blocks = sym super::poly1305::internal_poly1305::vg_poly1305_blocks,
+        vg_poly1305_finalize_scratch = sym super::poly1305::internal_poly1305::vg_poly1305_finalize_scratch,
     )
 }
 
@@ -208,11 +208,11 @@ jne 215b
 jne 216b
 .base64 "uQAAAACNpCSQBQAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
 .p2align 6"#,
-        vg_chacha20_block = sym super::chacha20::vg_chacha20_block::vg_chacha20_block,
-        vg_poly1305_init_core = sym super::poly1305::vg_poly1305_init_core::vg_poly1305_init_core,
-        vg_chacha20_xor_ssse3 = sym super::chacha20::vg_chacha20_xor_ssse3::vg_chacha20_xor_ssse3,
-        vg_poly1305_blocks = sym super::poly1305::vg_poly1305_blocks::vg_poly1305_blocks,
-        vg_poly1305_finalize_scratch = sym super::poly1305::vg_poly1305_finalize_scratch::vg_poly1305_finalize_scratch,
+        vg_chacha20_block = sym super::chacha20::internal_chacha20::vg_chacha20_block,
+        vg_poly1305_init_core = sym super::poly1305::internal_poly1305::vg_poly1305_init_core,
+        vg_chacha20_xor_ssse3 = sym super::chacha20::internal_chacha20::vg_chacha20_xor_ssse3,
+        vg_poly1305_blocks = sym super::poly1305::internal_poly1305::vg_poly1305_blocks,
+        vg_poly1305_finalize_scratch = sym super::poly1305::internal_poly1305::vg_poly1305_finalize_scratch,
     )
 }
 
@@ -323,11 +323,11 @@ jne 215b
 jne 216b
 .base64 "uQAAAACNpCSYBQAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
 .p2align 6"#,
-        vg_chacha20_block = sym super::chacha20::vg_chacha20_block::vg_chacha20_block,
-        vg_poly1305_init_core = sym super::poly1305::vg_poly1305_init_core::vg_poly1305_init_core,
-        vg_chacha20_xor_ssse3 = sym super::chacha20::vg_chacha20_xor_ssse3::vg_chacha20_xor_ssse3,
-        vg_poly1305_blocks = sym super::poly1305::vg_poly1305_blocks::vg_poly1305_blocks,
-        vg_poly1305_finalize_scratch = sym super::poly1305::vg_poly1305_finalize_scratch::vg_poly1305_finalize_scratch,
+        vg_chacha20_block = sym super::chacha20::internal_chacha20::vg_chacha20_block,
+        vg_poly1305_init_core = sym super::poly1305::internal_poly1305::vg_poly1305_init_core,
+        vg_chacha20_xor_ssse3 = sym super::chacha20::internal_chacha20::vg_chacha20_xor_ssse3,
+        vg_poly1305_blocks = sym super::poly1305::internal_poly1305::vg_poly1305_blocks,
+        vg_poly1305_finalize_scratch = sym super::poly1305::internal_poly1305::vg_poly1305_finalize_scratch,
     )
 }
 
@@ -389,7 +389,7 @@ call {vg_chacha20_poly1305_seal_core_ssse3}
 jne 28b
 .base64 "uQAAAACNpCTEBQAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
 .p2align 6"#,
-        vg_chacha20_poly1305_seal_core_ssse3 = sym super::chacha20::vg_chacha20_poly1305_seal_core_ssse3::vg_chacha20_poly1305_seal_core_ssse3,
+        vg_chacha20_poly1305_seal_core_ssse3 = sym super::chacha20::internal_chacha20::vg_chacha20_poly1305_seal_core_ssse3,
     )
 }
 
@@ -482,11 +482,11 @@ call {vg_poly1305_finalize_scratch}
 jne 212b
 .base64 "uQAAAACNpCSQBQAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
 .p2align 6"#,
-        vg_chacha20_block = sym super::chacha20::vg_chacha20_block::vg_chacha20_block,
-        vg_poly1305_init_core = sym super::poly1305::vg_poly1305_init_core::vg_poly1305_init_core,
-        vg_chacha20_xor = sym super::chacha20::vg_chacha20_xor::vg_chacha20_xor,
-        vg_poly1305_blocks = sym super::poly1305::vg_poly1305_blocks::vg_poly1305_blocks,
-        vg_poly1305_finalize_scratch = sym super::poly1305::vg_poly1305_finalize_scratch::vg_poly1305_finalize_scratch,
+        vg_chacha20_block = sym super::chacha20::internal_chacha20::vg_chacha20_block,
+        vg_poly1305_init_core = sym super::poly1305::internal_poly1305::vg_poly1305_init_core,
+        vg_chacha20_xor = sym super::chacha20::internal_chacha20::vg_chacha20_xor,
+        vg_poly1305_blocks = sym super::poly1305::internal_poly1305::vg_poly1305_blocks,
+        vg_poly1305_finalize_scratch = sym super::poly1305::internal_poly1305::vg_poly1305_finalize_scratch,
     )
 }
 
@@ -590,11 +590,11 @@ jne 215b
 jne 216b
 .base64 "uQAAAACNpCSQBQAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
 .p2align 6"#,
-        vg_chacha20_block = sym super::chacha20::vg_chacha20_block::vg_chacha20_block,
-        vg_poly1305_init_core = sym super::poly1305::vg_poly1305_init_core::vg_poly1305_init_core,
-        vg_chacha20_xor = sym super::chacha20::vg_chacha20_xor::vg_chacha20_xor,
-        vg_poly1305_blocks = sym super::poly1305::vg_poly1305_blocks::vg_poly1305_blocks,
-        vg_poly1305_finalize_scratch = sym super::poly1305::vg_poly1305_finalize_scratch::vg_poly1305_finalize_scratch,
+        vg_chacha20_block = sym super::chacha20::internal_chacha20::vg_chacha20_block,
+        vg_poly1305_init_core = sym super::poly1305::internal_poly1305::vg_poly1305_init_core,
+        vg_chacha20_xor = sym super::chacha20::internal_chacha20::vg_chacha20_xor,
+        vg_poly1305_blocks = sym super::poly1305::internal_poly1305::vg_poly1305_blocks,
+        vg_poly1305_finalize_scratch = sym super::poly1305::internal_poly1305::vg_poly1305_finalize_scratch,
     )
 }
 
@@ -701,11 +701,11 @@ jne 215b
 jne 216b
 .base64 "uQAAAACNpCSYBQAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
 .p2align 6"#,
-        vg_chacha20_block = sym super::chacha20::vg_chacha20_block::vg_chacha20_block,
-        vg_poly1305_init_core = sym super::poly1305::vg_poly1305_init_core::vg_poly1305_init_core,
-        vg_chacha20_xor = sym super::chacha20::vg_chacha20_xor::vg_chacha20_xor,
-        vg_poly1305_blocks = sym super::poly1305::vg_poly1305_blocks::vg_poly1305_blocks,
-        vg_poly1305_finalize_scratch = sym super::poly1305::vg_poly1305_finalize_scratch::vg_poly1305_finalize_scratch,
+        vg_chacha20_block = sym super::chacha20::internal_chacha20::vg_chacha20_block,
+        vg_poly1305_init_core = sym super::poly1305::internal_poly1305::vg_poly1305_init_core,
+        vg_chacha20_xor = sym super::chacha20::internal_chacha20::vg_chacha20_xor,
+        vg_poly1305_blocks = sym super::poly1305::internal_poly1305::vg_poly1305_blocks,
+        vg_poly1305_finalize_scratch = sym super::poly1305::internal_poly1305::vg_poly1305_finalize_scratch,
     )
 }
 
@@ -763,6 +763,6 @@ call {vg_chacha20_poly1305_seal_core}
 jne 28b
 .base64 "uQAAAACNpCTEBQAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
 .p2align 6"#,
-        vg_chacha20_poly1305_seal_core = sym super::chacha20::vg_chacha20_poly1305_seal_core::vg_chacha20_poly1305_seal_core,
+        vg_chacha20_poly1305_seal_core = sym super::chacha20::internal_chacha20::vg_chacha20_poly1305_seal_core,
     )
 }

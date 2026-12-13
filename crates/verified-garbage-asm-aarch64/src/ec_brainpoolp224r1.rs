@@ -73,41 +73,33 @@ bl {vg_brainpoolp224r1_prod}
 .inst 0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e
 .inst 0x6f00e41f,0xea01003f,0x11000000,0xd65f03c0
 .p2align 6",
-        vg_brainpoolp224r1_setup = sym super::ec_brainpoolp224r1::vg_brainpoolp224r1_setup::vg_brainpoolp224r1_setup,
-        vg_brainpoolp224r1_comb = sym super::ec_brainpoolp224r1::vg_brainpoolp224r1_comb::vg_brainpoolp224r1_comb,
-        vg_inv4 = sym super::ec_brainpoolp224r1::vg_inv4::vg_inv4,
-        vg_brainpoolp224r1_prod = sym super::ec_brainpoolp224r1::vg_brainpoolp224r1_prod::vg_brainpoolp224r1_prod,
+        vg_brainpoolp224r1_setup = sym super::ec_brainpoolp224r1::internal_brainpoolp224r1::vg_brainpoolp224r1_setup,
+        vg_brainpoolp224r1_comb = sym super::ec_brainpoolp224r1::internal_brainpoolp224r1::vg_brainpoolp224r1_comb,
+        vg_inv4 = sym super::ec_brainpoolp224r1::internal_inv4::vg_inv4,
+        vg_brainpoolp224r1_prod = sym super::ec_brainpoolp224r1::internal_brainpoolp224r1::vg_brainpoolp224r1_prod,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_add4_mod.rs"]
-pub(crate) mod vg_add4_mod;
+#[path = "internal/internal_add4.rs"]
+pub(crate) mod internal_add4;
 
 #[rustfmt::skip]
-#[path = "internal/vg_brainpoolp224r1_comb.rs"]
-pub(crate) mod vg_brainpoolp224r1_comb;
+#[path = "internal/internal_brainpoolp224r1.rs"]
+pub(crate) mod internal_brainpoolp224r1;
 
 #[rustfmt::skip]
-#[path = "internal/vg_brainpoolp224r1_prod.rs"]
-pub(crate) mod vg_brainpoolp224r1_prod;
+#[path = "internal/internal_divsteps59.rs"]
+pub(crate) mod internal_divsteps59;
 
 #[rustfmt::skip]
-#[path = "internal/vg_brainpoolp224r1_setup.rs"]
-pub(crate) mod vg_brainpoolp224r1_setup;
+#[path = "internal/internal_inv.rs"]
+pub(crate) mod internal_inv;
 
 #[rustfmt::skip]
-#[path = "internal/vg_divsteps59.rs"]
-pub(crate) mod vg_divsteps59;
+#[path = "internal/internal_inv4.rs"]
+pub(crate) mod internal_inv4;
 
 #[rustfmt::skip]
-#[path = "internal/vg_inv4.rs"]
-pub(crate) mod vg_inv4;
-
-#[rustfmt::skip]
-#[path = "internal/vg_inv_lin.rs"]
-pub(crate) mod vg_inv_lin;
-
-#[rustfmt::skip]
-#[path = "internal/vg_sub4_mod.rs"]
-pub(crate) mod vg_sub4_mod;
+#[path = "internal/internal_sub4.rs"]
+pub(crate) mod internal_sub4;

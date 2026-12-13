@@ -176,9 +176,9 @@ bnez t2, 234b
 bnez t2, 235b
 .base64 "IzBTACM0UwATAQFxQQETAQF/QQETAQF/AUWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPgoA="
 .option pop"#,
-        vg_aes_encrypt_blocks = sym super::aes::vg_aes_encrypt_blocks::vg_aes_encrypt_blocks,
-        vg_aes_expand_key_scratch = sym super::aes::vg_aes_expand_key_scratch::vg_aes_expand_key_scratch,
-        vg_ghash = sym super::aes_gcm_siv::vg_ghash::vg_ghash,
+        vg_aes_encrypt_blocks = sym super::aes::internal_aes::vg_aes_encrypt_blocks,
+        vg_aes_expand_key_scratch = sym super::aes::internal_aes::vg_aes_expand_key_scratch,
+        vg_ghash = sym super::aes_gcm_siv::internal_ghash::vg_ghash,
     )
 }
 
@@ -361,12 +361,12 @@ bnez t2, 236b
 bnez t2, 237b
 .base64 "IzBTACM0UwATAQFxQQETAQF/QQETAQF/ASWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPgoA="
 .option pop"#,
-        vg_aes_encrypt_blocks = sym super::aes::vg_aes_encrypt_blocks::vg_aes_encrypt_blocks,
-        vg_aes_expand_key_scratch = sym super::aes::vg_aes_expand_key_scratch::vg_aes_expand_key_scratch,
-        vg_ghash = sym super::aes_gcm_siv::vg_ghash::vg_ghash,
+        vg_aes_encrypt_blocks = sym super::aes::internal_aes::vg_aes_encrypt_blocks,
+        vg_aes_expand_key_scratch = sym super::aes::internal_aes::vg_aes_expand_key_scratch,
+        vg_ghash = sym super::aes_gcm_siv::internal_ghash::vg_ghash,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_ghash.rs"]
-pub(crate) mod vg_ghash;
+#[path = "internal/internal_ghash.rs"]
+pub(crate) mod internal_ghash;

@@ -46,9 +46,9 @@ bl {vg_clear_regs}
 .inst 0x9100013e,0xd2800000,0xd10183ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0xad027d3f
 .inst 0x910183ff,0xd65f03c0
 .p2align 6",
-        vg_pbkdf2_hmac_sha256_scratch_sha2 = sym super::scrypt::vg_pbkdf2_hmac_sha256_scratch_sha2::vg_pbkdf2_hmac_sha256_scratch_sha2,
-        vg_scrypt_romix = sym super::scrypt::vg_scrypt_romix::vg_scrypt_romix,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_pbkdf2_hmac_sha256_scratch_sha2 = sym super::pbkdf2_md5::internal_pbkdf2::vg_pbkdf2_hmac_sha256_scratch_sha2,
+        vg_scrypt_romix = sym super::scrypt::internal_scrypt::vg_scrypt_romix,
+        vg_clear_regs = sym super::argon2::internal_clear::vg_clear_regs,
     )
 }
 
@@ -91,32 +91,12 @@ bl {vg_clear_regs}
 .inst 0x9100013e,0xd2800000,0xd10183ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0xad027d3f
 .inst 0x910183ff,0xd65f03c0
 .p2align 6",
-        vg_pbkdf2_hmac_sha256_scratch = sym super::scrypt::vg_pbkdf2_hmac_sha256_scratch::vg_pbkdf2_hmac_sha256_scratch,
-        vg_scrypt_romix = sym super::scrypt::vg_scrypt_romix::vg_scrypt_romix,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_pbkdf2_hmac_sha256_scratch = sym super::pbkdf2_md5::internal_pbkdf2::vg_pbkdf2_hmac_sha256_scratch,
+        vg_scrypt_romix = sym super::scrypt::internal_scrypt::vg_scrypt_romix,
+        vg_clear_regs = sym super::argon2::internal_clear::vg_clear_regs,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_pbkdf2_hmac_sha256_iterate.rs"]
-pub(crate) mod vg_pbkdf2_hmac_sha256_iterate;
-
-#[rustfmt::skip]
-#[path = "internal/vg_pbkdf2_hmac_sha256_iterate_sha2.rs"]
-pub(crate) mod vg_pbkdf2_hmac_sha256_iterate_sha2;
-
-#[rustfmt::skip]
-#[path = "internal/vg_pbkdf2_hmac_sha256_scratch.rs"]
-pub(crate) mod vg_pbkdf2_hmac_sha256_scratch;
-
-#[rustfmt::skip]
-#[path = "internal/vg_pbkdf2_hmac_sha256_scratch_sha2.rs"]
-pub(crate) mod vg_pbkdf2_hmac_sha256_scratch_sha2;
-
-#[rustfmt::skip]
-#[path = "internal/vg_scrypt_blockmix.rs"]
-pub(crate) mod vg_scrypt_blockmix;
-
-#[rustfmt::skip]
-#[path = "internal/vg_scrypt_romix.rs"]
-pub(crate) mod vg_scrypt_romix;
+#[path = "internal/internal_scrypt.rs"]
+pub(crate) mod internal_scrypt;

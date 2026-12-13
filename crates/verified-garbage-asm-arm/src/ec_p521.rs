@@ -1044,8 +1044,8 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_p521_mul_g = sym super::ec_p521::vg_p521_mul_g::vg_p521_mul_g,
-        vg_p521_mul_mod_p = sym super::ec_p521::vg_p521_mul_mod_p::vg_p521_mul_mod_p,
+        vg_p521_mul_g = sym super::ec_p521::internal_p521::vg_p521_mul_g,
+        vg_p521_mul_mod_p = sym super::ec_p521::internal_p521::vg_p521_mul_mod_p,
         VG_P521_FRAME_CONSTS = sym super::consts::VG_P521_FRAME_CONSTS,
     )
 }
@@ -2097,48 +2097,12 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_p521_mul_g_umaal = sym super::ec_p521::vg_p521_mul_g_umaal::vg_p521_mul_g_umaal,
-        vg_p521_mul_mod_p_umaal = sym super::ec_p521::vg_p521_mul_mod_p_umaal::vg_p521_mul_mod_p_umaal,
+        vg_p521_mul_g_umaal = sym super::ec_p521::internal_p521::vg_p521_mul_g_umaal,
+        vg_p521_mul_mod_p_umaal = sym super::ec_p521::internal_p521::vg_p521_mul_mod_p_umaal,
         VG_P521_FRAME_CONSTS = sym super::consts::VG_P521_FRAME_CONSTS,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_p521_add_mod_p.rs"]
-pub(crate) mod vg_p521_add_mod_p;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_add_mod_p_umaal.rs"]
-pub(crate) mod vg_p521_add_mod_p_umaal;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_mul_g.rs"]
-pub(crate) mod vg_p521_mul_g;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_mul_g_umaal.rs"]
-pub(crate) mod vg_p521_mul_g_umaal;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_mul_mod_n.rs"]
-pub(crate) mod vg_p521_mul_mod_n;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_mul_mod_n_umaal.rs"]
-pub(crate) mod vg_p521_mul_mod_n_umaal;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_mul_mod_p.rs"]
-pub(crate) mod vg_p521_mul_mod_p;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_mul_mod_p_umaal.rs"]
-pub(crate) mod vg_p521_mul_mod_p_umaal;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_sub_mod_p.rs"]
-pub(crate) mod vg_p521_sub_mod_p;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_sub_mod_p_umaal.rs"]
-pub(crate) mod vg_p521_sub_mod_p_umaal;
+#[path = "internal/internal_p521.rs"]
+pub(crate) mod internal_p521;

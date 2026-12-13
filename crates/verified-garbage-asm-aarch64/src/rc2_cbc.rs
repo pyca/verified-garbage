@@ -36,7 +36,7 @@ cbnz x24, 21b
 .inst 0xd2800005,0xd2800006,0xd2800007,0xd2800008,0x6f00e400,0x6f00e401,0x6f00e410,0x6f00e411
 .inst 0x6f00e412,0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0xd65f03c0
 .p2align 6",
-        vg_rc2_encrypt_block = sym super::rc2::vg_rc2_encrypt_block::vg_rc2_encrypt_block,
+        vg_rc2_encrypt_block = sym super::rc2::internal_rc2::vg_rc2_encrypt_block,
     )
 }
 
@@ -125,6 +125,6 @@ cbnz x24, 26b
 .inst 0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a
 .inst 0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xd65f03c0
 .p2align 6",
-        vg_rc2_decrypt_block = sym super::rc2::vg_rc2_decrypt_block::vg_rc2_decrypt_block,
+        vg_rc2_decrypt_block = sym super::rc2::internal_rc2::vg_rc2_decrypt_block,
     )
 }

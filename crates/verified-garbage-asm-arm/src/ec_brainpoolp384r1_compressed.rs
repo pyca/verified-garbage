@@ -995,9 +995,9 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_brainpoolp384r1_mul_mod_p = sym super::ec_brainpoolp384r1::vg_brainpoolp384r1_mul_mod_p::vg_brainpoolp384r1_mul_mod_p,
-        vg_brainpoolp384r1_add_mod_p = sym super::ec_brainpoolp384r1::vg_brainpoolp384r1_add_mod_p::vg_brainpoolp384r1_add_mod_p,
-        vg_brainpoolp384r1_sub_mod_p = sym super::ec_brainpoolp384r1::vg_brainpoolp384r1_sub_mod_p::vg_brainpoolp384r1_sub_mod_p,
+        vg_brainpoolp384r1_mul_mod_p = sym super::ec_brainpoolp384r1::internal_brainpoolp384r1::vg_brainpoolp384r1_mul_mod_p,
+        vg_brainpoolp384r1_add_mod_p = sym super::ec_brainpoolp384r1::internal_brainpoolp384r1::vg_brainpoolp384r1_add_mod_p,
+        vg_brainpoolp384r1_sub_mod_p = sym super::ec_brainpoolp384r1::internal_brainpoolp384r1::vg_brainpoolp384r1_sub_mod_p,
         VG_BRAINPOOLP384R1_FRAME_CONSTS = sym super::consts::VG_BRAINPOOLP384R1_FRAME_CONSTS,
     )
 }
@@ -1978,9 +1978,9 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_brainpoolp384r1_mul_mod_p = sym super::ec_brainpoolp384r1::vg_brainpoolp384r1_mul_mod_p::vg_brainpoolp384r1_mul_mod_p,
-        vg_brainpoolp384r1_add_mod_p = sym super::ec_brainpoolp384r1::vg_brainpoolp384r1_add_mod_p::vg_brainpoolp384r1_add_mod_p,
-        vg_brainpoolp384r1_sub_mod_p = sym super::ec_brainpoolp384r1::vg_brainpoolp384r1_sub_mod_p::vg_brainpoolp384r1_sub_mod_p,
+        vg_brainpoolp384r1_mul_mod_p = sym super::ec_brainpoolp384r1::internal_brainpoolp384r1::vg_brainpoolp384r1_mul_mod_p,
+        vg_brainpoolp384r1_add_mod_p = sym super::ec_brainpoolp384r1::internal_brainpoolp384r1::vg_brainpoolp384r1_add_mod_p,
+        vg_brainpoolp384r1_sub_mod_p = sym super::ec_brainpoolp384r1::internal_brainpoolp384r1::vg_brainpoolp384r1_sub_mod_p,
         VG_BRAINPOOLP384R1_FRAME_CONSTS = sym super::consts::VG_BRAINPOOLP384R1_FRAME_CONSTS,
     )
 }
@@ -2983,9 +2983,9 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_brainpoolp384r1_mul_mod_p_umaal = sym super::ec_brainpoolp384r1::vg_brainpoolp384r1_mul_mod_p_umaal::vg_brainpoolp384r1_mul_mod_p_umaal,
-        vg_brainpoolp384r1_add_mod_p_umaal = sym super::ec_brainpoolp384r1::vg_brainpoolp384r1_add_mod_p_umaal::vg_brainpoolp384r1_add_mod_p_umaal,
-        vg_brainpoolp384r1_sub_mod_p_umaal = sym super::ec_brainpoolp384r1::vg_brainpoolp384r1_sub_mod_p_umaal::vg_brainpoolp384r1_sub_mod_p_umaal,
+        vg_brainpoolp384r1_mul_mod_p_umaal = sym super::ec_brainpoolp384r1::internal_brainpoolp384r1::vg_brainpoolp384r1_mul_mod_p_umaal,
+        vg_brainpoolp384r1_add_mod_p_umaal = sym super::ec_brainpoolp384r1::internal_brainpoolp384r1::vg_brainpoolp384r1_add_mod_p_umaal,
+        vg_brainpoolp384r1_sub_mod_p_umaal = sym super::ec_brainpoolp384r1::internal_brainpoolp384r1::vg_brainpoolp384r1_sub_mod_p_umaal,
         VG_BRAINPOOLP384R1_FRAME_CONSTS = sym super::consts::VG_BRAINPOOLP384R1_FRAME_CONSTS,
     )
 }
@@ -3972,9 +3972,9 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_brainpoolp384r1_mul_mod_p_umaal = sym super::ec_brainpoolp384r1::vg_brainpoolp384r1_mul_mod_p_umaal::vg_brainpoolp384r1_mul_mod_p_umaal,
-        vg_brainpoolp384r1_add_mod_p_umaal = sym super::ec_brainpoolp384r1::vg_brainpoolp384r1_add_mod_p_umaal::vg_brainpoolp384r1_add_mod_p_umaal,
-        vg_brainpoolp384r1_sub_mod_p_umaal = sym super::ec_brainpoolp384r1::vg_brainpoolp384r1_sub_mod_p_umaal::vg_brainpoolp384r1_sub_mod_p_umaal,
+        vg_brainpoolp384r1_mul_mod_p_umaal = sym super::ec_brainpoolp384r1::internal_brainpoolp384r1::vg_brainpoolp384r1_mul_mod_p_umaal,
+        vg_brainpoolp384r1_add_mod_p_umaal = sym super::ec_brainpoolp384r1::internal_brainpoolp384r1::vg_brainpoolp384r1_add_mod_p_umaal,
+        vg_brainpoolp384r1_sub_mod_p_umaal = sym super::ec_brainpoolp384r1::internal_brainpoolp384r1::vg_brainpoolp384r1_sub_mod_p_umaal,
         VG_BRAINPOOLP384R1_FRAME_CONSTS = sym super::consts::VG_BRAINPOOLP384R1_FRAME_CONSTS,
     )
 }

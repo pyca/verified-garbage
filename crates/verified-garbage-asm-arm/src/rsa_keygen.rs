@@ -403,8 +403,8 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_rsa_prime_search_umaal = sym super::rsa::vg_rsa_prime_search_umaal::vg_rsa_prime_search_umaal,
-        vg_rsa_keygen_key = sym super::rsa_keygen::vg_rsa_keygen_key::vg_rsa_keygen_key,
+        vg_rsa_prime_search_umaal = sym super::rsa::internal_rsa::vg_rsa_prime_search_umaal,
+        vg_rsa_keygen_key = sym super::rsa_keygen::internal_rsa_keygen::vg_rsa_keygen_key,
     )
 }
 
@@ -699,19 +699,11 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_rsa_prime_search = sym super::rsa::vg_rsa_prime_search::vg_rsa_prime_search,
-        vg_rsa_keygen_key = sym super::rsa_keygen::vg_rsa_keygen_key::vg_rsa_keygen_key,
+        vg_rsa_prime_search = sym super::rsa::internal_rsa::vg_rsa_prime_search,
+        vg_rsa_keygen_key = sym super::rsa_keygen::internal_rsa_keygen::vg_rsa_keygen_key,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_rsa_keygen_candidate.rs"]
-pub(crate) mod vg_rsa_keygen_candidate;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_keygen_candidate_umaal.rs"]
-pub(crate) mod vg_rsa_keygen_candidate_umaal;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_keygen_key.rs"]
-pub(crate) mod vg_rsa_keygen_key;
+#[path = "internal/internal_rsa_keygen.rs"]
+pub(crate) mod internal_rsa_keygen;

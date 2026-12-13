@@ -35,13 +35,9 @@ call {vg_secp256k1_mul_mod_p}
 call {vg_secp256k1_mul_mod_p}
 .base64 "AU6DPgQkM27eAYM+hCQzbt4Bgz4EJTNu3gGDPoQlM27eAYFOs47OQbPuzgGT3v4Dk4j+/5PI+P+DMgRcs/ISASMwVFyDOARcgzKEKbPyEgET04IDIwBpABPTAgOjAGkAE9OCAiMBaQAT0wICowFpABPTggEjAmkAE9MCAaMCaQAT04IAIwNpABPTAgCjA2kAgzIEKbPyEgET04IDIwRpABPTAgOjBGkAE9OCAiMFaQAT0wICowVpABPTggEjBmkAE9MCAaMGaQAT04IAIwdpABPTAgCjB2kAgzKEKLPyEgET04IDIwhpABPTAgOjCGkAE9OCAiMJaQAT0wICowlpABPTggEjCmkAE9MCAaMKaQAT04IAIwtpABPTAgCjC2kAgzIEKLPyEgET04IDIwxpABPTAgOjDGkAE9OCAiMNaQAT0wICow1pABPTggEjDmkAE9MCAaMOaQAT04IAIw9pABPTAgCjD2kAAzUEXAWJgzCEAQM5BAEEZIM5BAIAYIFCASWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPgoA="
 .option pop"#,
-        vg_secp256k1_check_point = sym super::ec_secp256k1_compressed::vg_secp256k1_check_point::vg_secp256k1_check_point,
-        vg_secp256k1_mul = sym super::ecdh_secp256k1::vg_secp256k1_mul::vg_secp256k1_mul,
-        vg_secp256k1_inv_mod_p = sym super::ec_secp256k1::vg_secp256k1_inv_mod_p::vg_secp256k1_inv_mod_p,
-        vg_secp256k1_mul_mod_p = sym super::ec_secp256k1::vg_secp256k1_mul_mod_p::vg_secp256k1_mul_mod_p,
+        vg_secp256k1_check_point = sym super::ec_secp256k1::internal_secp256k1::vg_secp256k1_check_point,
+        vg_secp256k1_mul = sym super::ec_secp256k1::internal_secp256k1::vg_secp256k1_mul,
+        vg_secp256k1_inv_mod_p = sym super::ec_secp256k1::internal_secp256k1::vg_secp256k1_inv_mod_p,
+        vg_secp256k1_mul_mod_p = sym super::ec_secp256k1::internal_secp256k1::vg_secp256k1_mul_mod_p,
     )
 }
-
-#[rustfmt::skip]
-#[path = "internal/vg_secp256k1_mul.rs"]
-pub(crate) mod vg_secp256k1_mul;

@@ -43,7 +43,7 @@ cbnz x23, 21b
 .inst 0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c,0x6f00e41d
 .inst 0x6f00e41e,0xea01003f,0xd2800000,0xd65f03c0
 .p2align 6",
-        vg_aes_encrypt_blocks_aes = sym super::aes::vg_aes_encrypt_blocks_aes::vg_aes_encrypt_blocks_aes,
+        vg_aes_encrypt_blocks_aes = sym super::aes::internal_aes::vg_aes_encrypt_blocks_aes,
     )
 }
 
@@ -212,8 +212,8 @@ cbnz x23, 21b
 .inst 0x6f00e41e,0xea01003f,0xd2800000,0xd10103ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f
 .inst 0x910103ff,0xd65f03c0
 .p2align 6",
-        vg_aes_cfb128_encrypt_aes_core = sym super::aes::vg_aes_cfb128_encrypt_aes_core::vg_aes_cfb128_encrypt_aes_core,
-        vg_aes_encrypt_blocks_aes = sym super::aes::vg_aes_encrypt_blocks_aes::vg_aes_encrypt_blocks_aes,
+        vg_aes_cfb128_encrypt_aes_core = sym super::aes::internal_aes::vg_aes_cfb128_encrypt_aes_core,
+        vg_aes_encrypt_blocks_aes = sym super::aes::internal_aes::vg_aes_encrypt_blocks_aes,
     )
 }
 
@@ -261,8 +261,8 @@ cbnz x23, 21b
 .inst 0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0xd2800000,0xd10103ff,0x6f00e41f,0x910003e9
 .inst 0xad007d3f,0xad017d3f,0x910103ff,0xd65f03c0
 .p2align 6",
-        vg_aes_cfb128_decrypt_aes_core = sym super::aes::vg_aes_cfb128_decrypt_aes_core::vg_aes_cfb128_decrypt_aes_core,
-        vg_aes_encrypt_blocks_aes = sym super::aes::vg_aes_encrypt_blocks_aes::vg_aes_encrypt_blocks_aes,
+        vg_aes_cfb128_decrypt_aes_core = sym super::aes::internal_aes::vg_aes_cfb128_decrypt_aes_core,
+        vg_aes_encrypt_blocks_aes = sym super::aes::internal_aes::vg_aes_encrypt_blocks_aes,
     )
 }
 
@@ -302,7 +302,7 @@ cbnz x23, 21b
 .inst 0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b
 .inst 0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0xd2800000,0xd65f03c0
 .p2align 6",
-        vg_aes_encrypt_blocks_neon = sym super::aes::vg_aes_encrypt_blocks_neon::vg_aes_encrypt_blocks_neon,
+        vg_aes_encrypt_blocks_neon = sym super::aes::internal_aes::vg_aes_encrypt_blocks_neon,
     )
 }
 
@@ -456,7 +456,7 @@ cbnz x1, 235b
 .inst 0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c,0x6f00e41d
 .inst 0x6f00e41e,0x6f00e41f,0xea01003f,0xd2800000,0xd65f03c0
 .p2align 6",
-        vg_aes_neon_encrypt8 = sym super::aes::vg_aes_neon_encrypt8::vg_aes_neon_encrypt8,
+        vg_aes_neon_encrypt8 = sym super::aes::internal_aes::vg_aes_neon_encrypt8,
         VG_AES_VPERM = sym super::consts::VG_AES_VPERM,
     )
 }
@@ -501,8 +501,8 @@ cbnz x23, 21b
 .inst 0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0xd2800000,0xd10103ff,0x6f00e41f
 .inst 0x910003e9,0xad007d3f,0xad017d3f,0x910103ff,0xd65f03c0
 .p2align 6",
-        vg_aes_cfb128_encrypt_core = sym super::aes::vg_aes_cfb128_encrypt_core::vg_aes_cfb128_encrypt_core,
-        vg_aes_encrypt_blocks_neon = sym super::aes::vg_aes_encrypt_blocks_neon::vg_aes_encrypt_blocks_neon,
+        vg_aes_cfb128_encrypt_core = sym super::aes::internal_aes::vg_aes_cfb128_encrypt_core,
+        vg_aes_encrypt_blocks_neon = sym super::aes::internal_aes::vg_aes_encrypt_blocks_neon,
     )
 }
 
@@ -546,7 +546,7 @@ cbnz x23, 21b
 .inst 0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0xd2800000,0xd10103ff,0x6f00e41f
 .inst 0x910003e9,0xad007d3f,0xad017d3f,0x910103ff,0xd65f03c0
 .p2align 6",
-        vg_aes_cfb128_decrypt_core = sym super::aes::vg_aes_cfb128_decrypt_core::vg_aes_cfb128_decrypt_core,
-        vg_aes_encrypt_blocks_neon = sym super::aes::vg_aes_encrypt_blocks_neon::vg_aes_encrypt_blocks_neon,
+        vg_aes_cfb128_decrypt_core = sym super::aes::internal_aes::vg_aes_cfb128_decrypt_core,
+        vg_aes_encrypt_blocks_neon = sym super::aes::internal_aes::vg_aes_encrypt_blocks_neon,
     )
 }

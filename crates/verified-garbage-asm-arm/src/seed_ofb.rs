@@ -117,7 +117,7 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_seed_ecb_encrypt_core = sym super::seed::vg_seed_ecb_encrypt_core::vg_seed_ecb_encrypt_core,
+        vg_seed_ecb_encrypt_core = sym super::seed::internal_seed::vg_seed_ecb_encrypt_core,
     )
 }
 
@@ -251,6 +251,6 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_seed_ecb_encrypt_core = sym super::seed::vg_seed_ecb_encrypt_core::vg_seed_ecb_encrypt_core,
+        vg_seed_ecb_encrypt_core = sym super::seed::internal_seed::vg_seed_ecb_encrypt_core,
     )
 }

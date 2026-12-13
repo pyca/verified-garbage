@@ -249,11 +249,11 @@ ldr lr, [r11, #860]
 ldr r11, [r11, #864]
 add sp, sp, #1632
 b 21b",
-        vg_sha256_init_core = sym super::sha256::vg_sha256_init_core::vg_sha256_init_core,
-        vg_sha256_compress = sym super::sha256::vg_sha256_compress::vg_sha256_compress,
-        vg_sha256_update_scratch = sym super::sha256::vg_sha256_update_scratch::vg_sha256_update_scratch,
-        vg_sha256_finalize_scratch = sym super::sha256::vg_sha256_finalize_scratch::vg_sha256_finalize_scratch,
-        vg_hmac_sha256_init_scratch = sym super::hmac_sha256::vg_hmac_sha256_init_scratch::vg_hmac_sha256_init_scratch,
+        vg_sha256_init_core = sym super::sha256::internal_sha256::vg_sha256_init_core,
+        vg_sha256_compress = sym super::sha256::internal_sha256::vg_sha256_compress,
+        vg_sha256_update_scratch = sym super::sha256::internal_sha256::vg_sha256_update_scratch,
+        vg_sha256_finalize_scratch = sym super::sha256::internal_sha256::vg_sha256_finalize_scratch,
+        vg_hmac_sha256_init_scratch = sym super::hmac_sha256::internal_hmac_sha256::vg_hmac_sha256_init_scratch,
     )
 }
 
@@ -402,27 +402,11 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_sha256_finalize_scratch = sym super::sha256::vg_sha256_finalize_scratch::vg_sha256_finalize_scratch,
-        vg_sha256_compress = sym super::sha256::vg_sha256_compress::vg_sha256_compress,
+        vg_sha256_finalize_scratch = sym super::sha256::internal_sha256::vg_sha256_finalize_scratch,
+        vg_sha256_compress = sym super::sha256::internal_sha256::vg_sha256_compress,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_hmac_sha256_finalize_core.rs"]
-pub(crate) mod vg_hmac_sha256_finalize_core;
-
-#[rustfmt::skip]
-#[path = "internal/vg_hmac_sha256_finalize_scratch.rs"]
-pub(crate) mod vg_hmac_sha256_finalize_scratch;
-
-#[rustfmt::skip]
-#[path = "internal/vg_hmac_sha256_init_any_scratch.rs"]
-pub(crate) mod vg_hmac_sha256_init_any_scratch;
-
-#[rustfmt::skip]
-#[path = "internal/vg_hmac_sha256_init_core.rs"]
-pub(crate) mod vg_hmac_sha256_init_core;
-
-#[rustfmt::skip]
-#[path = "internal/vg_hmac_sha256_init_scratch.rs"]
-pub(crate) mod vg_hmac_sha256_init_scratch;
+#[path = "internal/internal_hmac_sha256.rs"]
+pub(crate) mod internal_hmac_sha256;

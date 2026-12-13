@@ -108,7 +108,7 @@ bnez s4, 21b
 bnez t2, 221b
 .base64 "IzBTACM0UwBJYQFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
 .option pop"#,
-        vg_sm3_compress = sym super::sm3::vg_sm3_compress::vg_sm3_compress,
+        vg_sm3_compress = sym super::sm3::internal_sm3::vg_sm3_compress,
     )
 }
 
@@ -159,10 +159,10 @@ beqz s6, 20b
 bnez t2, 27b
 .base64 "IzBTACM0UwBJYQFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
 .option pop"#,
-        vg_sm3_compress = sym super::sm3::vg_sm3_compress::vg_sm3_compress,
+        vg_sm3_compress = sym super::sm3::internal_sm3::vg_sm3_compress,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_sm3_compress.rs"]
-pub(crate) mod vg_sm3_compress;
+#[path = "internal/internal_sm3.rs"]
+pub(crate) mod internal_sm3;

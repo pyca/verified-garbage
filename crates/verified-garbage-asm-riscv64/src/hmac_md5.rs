@@ -69,9 +69,9 @@ call {vg_md5_update_core}
 bnez t2, 29b
 .base64 "IzBTACM0UwAKgyM4Uw4jPFMOIzBTECM0UxAjOFMQIzxTEBVhgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BTwFFgoA="
 .option pop"#,
-        vg_md5_init_core = sym super::md5::vg_md5_init_core::vg_md5_init_core,
-        vg_md5_update_core = sym super::md5::vg_md5_update_core::vg_md5_update_core,
-        vg_md5_finalize_core = sym super::md5::vg_md5_finalize_core::vg_md5_finalize_core,
+        vg_md5_init_core = sym super::md5::internal_md5::vg_md5_init_core,
+        vg_md5_update_core = sym super::md5::internal_md5::vg_md5_update_core,
+        vg_md5_finalize_core = sym super::md5::internal_md5::vg_md5_finalize_core,
     )
 }
 
@@ -106,15 +106,11 @@ call {vg_md5_finalize_core}
 bnez t2, 20b
 .base64 "IzBTACM0UwBpYQFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
 .option pop"#,
-        vg_md5_finalize_core = sym super::md5::vg_md5_finalize_core::vg_md5_finalize_core,
-        vg_md5_update_core = sym super::md5::vg_md5_update_core::vg_md5_update_core,
+        vg_md5_finalize_core = sym super::md5::internal_md5::vg_md5_finalize_core,
+        vg_md5_update_core = sym super::md5::internal_md5::vg_md5_update_core,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_hmac_md5_finalize_core.rs"]
-pub(crate) mod vg_hmac_md5_finalize_core;
-
-#[rustfmt::skip]
-#[path = "internal/vg_hmac_md5_init_core.rs"]
-pub(crate) mod vg_hmac_md5_init_core;
+#[path = "internal/internal_hmac_md5.rs"]
+pub(crate) mod internal_hmac_md5;

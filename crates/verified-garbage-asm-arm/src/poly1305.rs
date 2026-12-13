@@ -2506,21 +2506,5 @@ bx lr",
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_poly1305_blocks.rs"]
-pub(crate) mod vg_poly1305_blocks;
-
-#[rustfmt::skip]
-#[path = "internal/vg_poly1305_blocks_umaal.rs"]
-pub(crate) mod vg_poly1305_blocks_umaal;
-
-#[rustfmt::skip]
-#[path = "internal/vg_poly1305_finalize_scratch.rs"]
-pub(crate) mod vg_poly1305_finalize_scratch;
-
-#[rustfmt::skip]
-#[path = "internal/vg_poly1305_finalize_scratch_umaal.rs"]
-pub(crate) mod vg_poly1305_finalize_scratch_umaal;
-
-#[rustfmt::skip]
-#[path = "internal/vg_poly1305_init_core.rs"]
-pub(crate) mod vg_poly1305_init_core;
+#[path = "internal/internal_poly1305.rs"]
+pub(crate) mod internal_poly1305;

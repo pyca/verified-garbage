@@ -37,7 +37,7 @@ b 23f
 bne %cr0, 21b
 20:
 .base64 "QAgT6BAI0+kYCPPpIAgT6igIM+owCFPqOAhz6qYDCHwAAAA4AABgOAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAOcQEABDEDCEQxBRCEMQcYxDEJIQQxCylEMQ0xhDEPOcQxEQIEcRMKRHEVEoRxFxrEcSccxIgAIBO""#,
-        vg_aes_ctr32 = sym super::aes::vg_aes_ctr32::vg_aes_ctr32,
+        vg_aes_ctr32 = sym super::aes::internal_aes::vg_aes_ctr32,
     )
 }
 
@@ -72,10 +72,10 @@ bl {vg_aes_ctr_core}
 bne %cr0, 21b
 20:
 .base64 "AAAU6AgA1OkQAPTpGAAU6iAAdOooANTrMAD06zgAlOqmAwh8IACBOQAAADgAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4cAAhOAAAADiR/yH4IACBOQAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhwACE4AABgOAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAOcQEABDEDCEQxBRCEMQcYxDEJIQQxCylEMQ0xhDEPOcQxEQIEcRMKRHEVEoRxFxrEcSccxIgAIBO""#,
-        vg_aes_ctr_core = sym super::aes_ctr::vg_aes_ctr_core::vg_aes_ctr_core,
+        vg_aes_ctr_core = sym super::aes_ctr::internal_aes_ctr::vg_aes_ctr_core,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_aes_ctr_core.rs"]
-pub(crate) mod vg_aes_ctr_core;
+#[path = "internal/internal_aes_ctr.rs"]
+pub(crate) mod internal_aes_ctr;

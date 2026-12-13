@@ -995,8 +995,8 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_rsa_mont_double_umaal = sym super::rsa::vg_rsa_mont_double_umaal::vg_rsa_mont_double_umaal,
-        vg_rsa_mont_mul_umaal = sym super::rsa::vg_rsa_mont_mul_umaal::vg_rsa_mont_mul_umaal,
+        vg_rsa_mont_double_umaal = sym super::rsa::internal_rsa::vg_rsa_mont_double_umaal,
+        vg_rsa_mont_mul_umaal = sym super::rsa::internal_rsa::vg_rsa_mont_mul_umaal,
         VG_FFDH_VETTED_GROUPS = sym super::consts::VG_FFDH_VETTED_GROUPS,
     )
 }
@@ -1281,7 +1281,7 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_ffdh_generate_key_cached_umaal = sym super::ffdh::vg_ffdh_generate_key_cached_umaal::vg_ffdh_generate_key_cached_umaal,
+        vg_ffdh_generate_key_cached_umaal = sym super::ffdh::internal_ffdh::vg_ffdh_generate_key_cached_umaal,
     )
 }
 
@@ -2271,8 +2271,8 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_rsa_mont_double = sym super::rsa::vg_rsa_mont_double::vg_rsa_mont_double,
-        vg_rsa_mont_mul = sym super::rsa::vg_rsa_mont_mul::vg_rsa_mont_mul,
+        vg_rsa_mont_double = sym super::rsa::internal_rsa::vg_rsa_mont_double,
+        vg_rsa_mont_mul = sym super::rsa::internal_rsa::vg_rsa_mont_mul,
         VG_FFDH_VETTED_GROUPS = sym super::consts::VG_FFDH_VETTED_GROUPS,
     )
 }
@@ -2551,7 +2551,7 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_ffdh_generate_key_cached = sym super::ffdh::vg_ffdh_generate_key_cached::vg_ffdh_generate_key_cached,
+        vg_ffdh_generate_key_cached = sym super::ffdh::internal_ffdh::vg_ffdh_generate_key_cached,
     )
 }
 
@@ -3822,8 +3822,8 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_rsa_mont_double_umaal = sym super::rsa::vg_rsa_mont_double_umaal::vg_rsa_mont_double_umaal,
-        vg_rsa_mont_mul_umaal = sym super::rsa::vg_rsa_mont_mul_umaal::vg_rsa_mont_mul_umaal,
+        vg_rsa_mont_double_umaal = sym super::rsa::internal_rsa::vg_rsa_mont_double_umaal,
+        vg_rsa_mont_mul_umaal = sym super::rsa::internal_rsa::vg_rsa_mont_mul_umaal,
     )
 }
 
@@ -5088,8 +5088,8 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_rsa_mont_double = sym super::rsa::vg_rsa_mont_double::vg_rsa_mont_double,
-        vg_rsa_mont_mul = sym super::rsa::vg_rsa_mont_mul::vg_rsa_mont_mul,
+        vg_rsa_mont_double = sym super::rsa::internal_rsa::vg_rsa_mont_double,
+        vg_rsa_mont_mul = sym super::rsa::internal_rsa::vg_rsa_mont_mul,
     )
 }
 
@@ -7462,8 +7462,8 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_rsa_mont_double_umaal = sym super::rsa::vg_rsa_mont_double_umaal::vg_rsa_mont_double_umaal,
-        vg_rsa_mont_mul_umaal = sym super::rsa::vg_rsa_mont_mul_umaal::vg_rsa_mont_mul_umaal,
+        vg_rsa_mont_double_umaal = sym super::rsa::internal_rsa::vg_rsa_mont_double_umaal,
+        vg_rsa_mont_mul_umaal = sym super::rsa::internal_rsa::vg_rsa_mont_mul_umaal,
         VG_FFDH_VETTED_GROUPS = sym super::consts::VG_FFDH_VETTED_GROUPS,
     )
 }
@@ -9729,8 +9729,8 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_rsa_mont_double_umaal = sym super::rsa::vg_rsa_mont_double_umaal::vg_rsa_mont_double_umaal,
-        vg_rsa_mont_mul_umaal = sym super::rsa::vg_rsa_mont_mul_umaal::vg_rsa_mont_mul_umaal,
+        vg_rsa_mont_double_umaal = sym super::rsa::internal_rsa::vg_rsa_mont_double_umaal,
+        vg_rsa_mont_mul_umaal = sym super::rsa::internal_rsa::vg_rsa_mont_mul_umaal,
     )
 }
 
@@ -10894,8 +10894,8 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_rsa_mont_double_umaal = sym super::rsa::vg_rsa_mont_double_umaal::vg_rsa_mont_double_umaal,
-        vg_rsa_mont_mul_umaal = sym super::rsa::vg_rsa_mont_mul_umaal::vg_rsa_mont_mul_umaal,
+        vg_rsa_mont_double_umaal = sym super::rsa::internal_rsa::vg_rsa_mont_double_umaal,
+        vg_rsa_mont_mul_umaal = sym super::rsa::internal_rsa::vg_rsa_mont_mul_umaal,
     )
 }
 
@@ -13262,8 +13262,8 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_rsa_mont_double = sym super::rsa::vg_rsa_mont_double::vg_rsa_mont_double,
-        vg_rsa_mont_mul = sym super::rsa::vg_rsa_mont_mul::vg_rsa_mont_mul,
+        vg_rsa_mont_double = sym super::rsa::internal_rsa::vg_rsa_mont_double,
+        vg_rsa_mont_mul = sym super::rsa::internal_rsa::vg_rsa_mont_mul,
         VG_FFDH_VETTED_GROUPS = sym super::consts::VG_FFDH_VETTED_GROUPS,
     )
 }
@@ -15523,8 +15523,8 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_rsa_mont_double = sym super::rsa::vg_rsa_mont_double::vg_rsa_mont_double,
-        vg_rsa_mont_mul = sym super::rsa::vg_rsa_mont_mul::vg_rsa_mont_mul,
+        vg_rsa_mont_double = sym super::rsa::internal_rsa::vg_rsa_mont_double,
+        vg_rsa_mont_mul = sym super::rsa::internal_rsa::vg_rsa_mont_mul,
     )
 }
 
@@ -16682,8 +16682,8 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_rsa_mont_double = sym super::rsa::vg_rsa_mont_double::vg_rsa_mont_double,
-        vg_rsa_mont_mul = sym super::rsa::vg_rsa_mont_mul::vg_rsa_mont_mul,
+        vg_rsa_mont_double = sym super::rsa::internal_rsa::vg_rsa_mont_double,
+        vg_rsa_mont_mul = sym super::rsa::internal_rsa::vg_rsa_mont_mul,
     )
 }
 
@@ -17763,8 +17763,8 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_rsa_mont_double_umaal = sym super::rsa::vg_rsa_mont_double_umaal::vg_rsa_mont_double_umaal,
-        vg_rsa_mont_mul_umaal = sym super::rsa::vg_rsa_mont_mul_umaal::vg_rsa_mont_mul_umaal,
+        vg_rsa_mont_double_umaal = sym super::rsa::internal_rsa::vg_rsa_mont_double_umaal,
+        vg_rsa_mont_mul_umaal = sym super::rsa::internal_rsa::vg_rsa_mont_mul_umaal,
     )
 }
 
@@ -18838,8 +18838,8 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_rsa_mont_double = sym super::rsa::vg_rsa_mont_double::vg_rsa_mont_double,
-        vg_rsa_mont_mul = sym super::rsa::vg_rsa_mont_mul::vg_rsa_mont_mul,
+        vg_rsa_mont_double = sym super::rsa::internal_rsa::vg_rsa_mont_double,
+        vg_rsa_mont_mul = sym super::rsa::internal_rsa::vg_rsa_mont_mul,
     )
 }
 
@@ -19288,7 +19288,7 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_ffdh_parameter_candidate_sieved_umaal = sym super::ffdh::vg_ffdh_parameter_candidate_sieved_umaal::vg_ffdh_parameter_candidate_sieved_umaal,
+        vg_ffdh_parameter_candidate_sieved_umaal = sym super::ffdh::internal_ffdh::vg_ffdh_parameter_candidate_sieved_umaal,
     )
 }
 
@@ -19550,30 +19550,10 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_ffdh_parameter_candidate_sieved = sym super::ffdh::vg_ffdh_parameter_candidate_sieved::vg_ffdh_parameter_candidate_sieved,
+        vg_ffdh_parameter_candidate_sieved = sym super::ffdh::internal_ffdh::vg_ffdh_parameter_candidate_sieved,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_ffdh_generate_key_cached.rs"]
-pub(crate) mod vg_ffdh_generate_key_cached;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ffdh_generate_key_cached_umaal.rs"]
-pub(crate) mod vg_ffdh_generate_key_cached_umaal;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ffdh_parameter_candidate_sieved.rs"]
-pub(crate) mod vg_ffdh_parameter_candidate_sieved;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ffdh_parameter_candidate_sieved_umaal.rs"]
-pub(crate) mod vg_ffdh_parameter_candidate_sieved_umaal;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ffdh_phase_run.rs"]
-pub(crate) mod vg_ffdh_phase_run;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ffdh_phase_run_umaal.rs"]
-pub(crate) mod vg_ffdh_phase_run_umaal;
+#[path = "internal/internal_ffdh.rs"]
+pub(crate) mod internal_ffdh;

@@ -165,7 +165,7 @@ cbnz x13, 24b
 .inst 0x6f00e41e,0x6f00e41f,0x4e181cc8,0x4e181cc9,0x4e181cca,0x4e181ccb,0x4e181ccc,0x4e181ccd
 .inst 0x4e181cce,0x4e181ccf,0xd65f03c0
 .p2align 6",
-        vg_blowfish_batch = sym super::blowfish::vg_blowfish_batch::vg_blowfish_batch,
+        vg_blowfish_batch = sym super::blowfish::internal_blowfish::vg_blowfish_batch,
     )
 }
 
@@ -214,10 +214,10 @@ cbnz x13, 24b
 .inst 0x6f00e41e,0x6f00e41f,0x4e181cc8,0x4e181cc9,0x4e181cca,0x4e181ccb,0x4e181ccc,0x4e181ccd
 .inst 0x4e181cce,0x4e181ccf,0xd65f03c0
 .p2align 6",
-        vg_blowfish_batch = sym super::blowfish::vg_blowfish_batch::vg_blowfish_batch,
+        vg_blowfish_batch = sym super::blowfish::internal_blowfish::vg_blowfish_batch,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_blowfish_batch.rs"]
-pub(crate) mod vg_blowfish_batch;
+#[path = "internal/internal_blowfish.rs"]
+pub(crate) mod internal_blowfish;

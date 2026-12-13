@@ -45,11 +45,11 @@ lea rax, [rip + {vg_blake2b_finalize_scratch_avx512}]
 call {vg_argon2_shared}
 .base64 "SIHEiAAAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7AhMiRwkSIHs4AEAAMX+f4QkwAEAAMX+f4QkoAEAAMX+f4QkgAEAAMX+f4QkYAEAAMX+f4QkQAEAAMX+f4QkIAEAAMX+f4QkAAEAAMX+f4Qk4AAAAMX+f4QkwAAAAMX+f4QkoAAAAMX+f4QkgAAAAMX+f0QkYMX+f0QkQMX+f0QkIMX+fwQkSIHE4AEAAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
 .p2align 6"#,
-        vg_argon2_shared = sym super::argon2::vg_argon2_shared::vg_argon2_shared,
-        vg_argon2_compress_avx512 = sym super::argon2::vg_argon2_compress_avx512::vg_argon2_compress_avx512,
-        vg_argon2_hprime_avx512 = sym super::argon2::vg_argon2_hprime_avx512::vg_argon2_hprime_avx512,
-        vg_blake2b_update_scratch_avx512 = sym super::blake2b::vg_blake2b_update_scratch_avx512::vg_blake2b_update_scratch_avx512,
-        vg_blake2b_finalize_scratch_avx512 = sym super::blake2b::vg_blake2b_finalize_scratch_avx512::vg_blake2b_finalize_scratch_avx512,
+        vg_argon2_shared = sym super::argon2::internal_argon2::vg_argon2_shared,
+        vg_argon2_compress_avx512 = sym super::argon2::internal_argon2::vg_argon2_compress_avx512,
+        vg_argon2_hprime_avx512 = sym super::argon2::internal_argon2::vg_argon2_hprime_avx512,
+        vg_blake2b_update_scratch_avx512 = sym super::blake2b::internal_blake2b::vg_blake2b_update_scratch_avx512,
+        vg_blake2b_finalize_scratch_avx512 = sym super::blake2b::internal_blake2b::vg_blake2b_finalize_scratch_avx512,
     )
 }
 
@@ -95,11 +95,11 @@ lea rax, [rip + {vg_blake2b_finalize_scratch_avx2}]
 call {vg_argon2_shared}
 .base64 "SIHEiAAAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7AhMiRwkSIHs4AEAAMX+f4QkwAEAAMX+f4QkoAEAAMX+f4QkgAEAAMX+f4QkYAEAAMX+f4QkQAEAAMX+f4QkIAEAAMX+f4QkAAEAAMX+f4Qk4AAAAMX+f4QkwAAAAMX+f4QkoAAAAMX+f4QkgAAAAMX+f0QkYMX+f0QkQMX+f0QkIMX+fwQkSIHE4AEAAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
 .p2align 6"#,
-        vg_argon2_shared = sym super::argon2::vg_argon2_shared::vg_argon2_shared,
-        vg_argon2_compress_avx512 = sym super::argon2::vg_argon2_compress_avx512::vg_argon2_compress_avx512,
-        vg_argon2_hprime_avx2 = sym super::argon2::vg_argon2_hprime_avx2::vg_argon2_hprime_avx2,
-        vg_blake2b_update_scratch_avx2 = sym super::blake2b::vg_blake2b_update_scratch_avx2::vg_blake2b_update_scratch_avx2,
-        vg_blake2b_finalize_scratch_avx2 = sym super::blake2b::vg_blake2b_finalize_scratch_avx2::vg_blake2b_finalize_scratch_avx2,
+        vg_argon2_shared = sym super::argon2::internal_argon2::vg_argon2_shared,
+        vg_argon2_compress_avx512 = sym super::argon2::internal_argon2::vg_argon2_compress_avx512,
+        vg_argon2_hprime_avx2 = sym super::argon2::internal_argon2::vg_argon2_hprime_avx2,
+        vg_blake2b_update_scratch_avx2 = sym super::blake2b::internal_blake2b::vg_blake2b_update_scratch_avx2,
+        vg_blake2b_finalize_scratch_avx2 = sym super::blake2b::internal_blake2b::vg_blake2b_finalize_scratch_avx2,
     )
 }
 
@@ -145,11 +145,11 @@ lea rax, [rip + {vg_blake2b_finalize_scratch_avx2}]
 call {vg_argon2_shared}
 .base64 "SIHEiAAAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7AhMiRwkSIHs4AEAAMX+f4QkwAEAAMX+f4QkoAEAAMX+f4QkgAEAAMX+f4QkYAEAAMX+f4QkQAEAAMX+f4QkIAEAAMX+f4QkAAEAAMX+f4Qk4AAAAMX+f4QkwAAAAMX+f4QkoAAAAMX+f4QkgAAAAMX+f0QkYMX+f0QkQMX+f0QkIMX+fwQkSIHE4AEAAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
 .p2align 6"#,
-        vg_argon2_shared = sym super::argon2::vg_argon2_shared::vg_argon2_shared,
-        vg_argon2_compress_avx2 = sym super::argon2::vg_argon2_compress_avx2::vg_argon2_compress_avx2,
-        vg_argon2_hprime_avx2 = sym super::argon2::vg_argon2_hprime_avx2::vg_argon2_hprime_avx2,
-        vg_blake2b_update_scratch_avx2 = sym super::blake2b::vg_blake2b_update_scratch_avx2::vg_blake2b_update_scratch_avx2,
-        vg_blake2b_finalize_scratch_avx2 = sym super::blake2b::vg_blake2b_finalize_scratch_avx2::vg_blake2b_finalize_scratch_avx2,
+        vg_argon2_shared = sym super::argon2::internal_argon2::vg_argon2_shared,
+        vg_argon2_compress_avx2 = sym super::argon2::internal_argon2::vg_argon2_compress_avx2,
+        vg_argon2_hprime_avx2 = sym super::argon2::internal_argon2::vg_argon2_hprime_avx2,
+        vg_blake2b_update_scratch_avx2 = sym super::blake2b::internal_blake2b::vg_blake2b_update_scratch_avx2,
+        vg_blake2b_finalize_scratch_avx2 = sym super::blake2b::internal_blake2b::vg_blake2b_finalize_scratch_avx2,
     )
 }
 
@@ -191,38 +191,14 @@ lea rax, [rip + {vg_blake2b_finalize_scratch}]
 call {vg_argon2_shared}
 .base64 "SIHEiAAAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhMiRwkSIHs4AEAAPMPf4Qk0AEAAPMPf4QkwAEAAPMPf4QksAEAAPMPf4QkoAEAAPMPf4QkkAEAAPMPf4QkgAEAAPMPf4QkcAEAAPMPf4QkYAEAAPMPf4QkUAEAAPMPf4QkQAEAAPMPf4QkMAEAAPMPf4QkIAEAAPMPf4QkEAEAAPMPf4QkAAEAAPMPf4Qk8AAAAPMPf4Qk4AAAAPMPf4Qk0AAAAPMPf4QkwAAAAPMPf4QksAAAAPMPf4QkoAAAAPMPf4QkkAAAAPMPf4QkgAAAAPMPf0QkcPMPf0QkYPMPf0QkUPMPf0QkQPMPf0QkMPMPf0QkIPMPf0QkEPMPfwQkSIHE4AEAAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
 .p2align 6"#,
-        vg_argon2_shared = sym super::argon2::vg_argon2_shared::vg_argon2_shared,
-        vg_argon2_compress = sym super::argon2::vg_argon2_compress::vg_argon2_compress,
-        vg_argon2_hprime = sym super::argon2::vg_argon2_hprime::vg_argon2_hprime,
-        vg_blake2b_update_scratch = sym super::blake2b::vg_blake2b_update_scratch::vg_blake2b_update_scratch,
-        vg_blake2b_finalize_scratch = sym super::blake2b::vg_blake2b_finalize_scratch::vg_blake2b_finalize_scratch,
+        vg_argon2_shared = sym super::argon2::internal_argon2::vg_argon2_shared,
+        vg_argon2_compress = sym super::argon2::internal_argon2::vg_argon2_compress,
+        vg_argon2_hprime = sym super::argon2::internal_argon2::vg_argon2_hprime,
+        vg_blake2b_update_scratch = sym super::blake2b::internal_blake2b::vg_blake2b_update_scratch,
+        vg_blake2b_finalize_scratch = sym super::blake2b::internal_blake2b::vg_blake2b_finalize_scratch,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_argon2_compress.rs"]
-pub(crate) mod vg_argon2_compress;
-
-#[rustfmt::skip]
-#[path = "internal/vg_argon2_compress_avx2.rs"]
-pub(crate) mod vg_argon2_compress_avx2;
-
-#[rustfmt::skip]
-#[path = "internal/vg_argon2_compress_avx512.rs"]
-pub(crate) mod vg_argon2_compress_avx512;
-
-#[rustfmt::skip]
-#[path = "internal/vg_argon2_hprime.rs"]
-pub(crate) mod vg_argon2_hprime;
-
-#[rustfmt::skip]
-#[path = "internal/vg_argon2_hprime_avx2.rs"]
-pub(crate) mod vg_argon2_hprime_avx2;
-
-#[rustfmt::skip]
-#[path = "internal/vg_argon2_hprime_avx512.rs"]
-pub(crate) mod vg_argon2_hprime_avx512;
-
-#[rustfmt::skip]
-#[path = "internal/vg_argon2_shared.rs"]
-pub(crate) mod vg_argon2_shared;
+#[path = "internal/internal_argon2.rs"]
+pub(crate) mod internal_argon2;

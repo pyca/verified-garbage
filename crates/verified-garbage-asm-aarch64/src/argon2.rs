@@ -350,22 +350,18 @@ cbnz x10, 232b
 .inst 0x3d80013f,0x910643ff,0xd65f03c0
 .p2align 6",
         vg_blake2b_init = sym super::blake2b::vg_blake2b_init,
-        vg_blake2b_update_scratch = sym super::blake2b::vg_blake2b_update_scratch::vg_blake2b_update_scratch,
-        vg_blake2b_finalize_scratch = sym super::blake2b::vg_blake2b_finalize_scratch::vg_blake2b_finalize_scratch,
-        vg_argon2_hprime = sym super::argon2::vg_argon2_hprime::vg_argon2_hprime,
-        vg_argon2_compress = sym super::argon2::vg_argon2_compress::vg_argon2_compress,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_blake2b_update_scratch = sym super::blake2b::internal_blake2b::vg_blake2b_update_scratch,
+        vg_blake2b_finalize_scratch = sym super::blake2b::internal_blake2b::vg_blake2b_finalize_scratch,
+        vg_argon2_hprime = sym super::argon2::internal_argon2::vg_argon2_hprime,
+        vg_argon2_compress = sym super::argon2::internal_argon2::vg_argon2_compress,
+        vg_clear_regs = sym super::argon2::internal_clear::vg_clear_regs,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_argon2_compress.rs"]
-pub(crate) mod vg_argon2_compress;
+#[path = "internal/internal_argon2.rs"]
+pub(crate) mod internal_argon2;
 
 #[rustfmt::skip]
-#[path = "internal/vg_argon2_hprime.rs"]
-pub(crate) mod vg_argon2_hprime;
-
-#[rustfmt::skip]
-#[path = "internal/vg_clear_regs.rs"]
-pub(crate) mod vg_clear_regs;
+#[path = "internal/internal_clear.rs"]
+pub(crate) mod internal_clear;

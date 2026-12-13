@@ -155,23 +155,11 @@ cbz x9, 22b
 cbnz x10, 220b
 .inst 0x3d80013f,0x3d80053f,0x910683ff,0xd65f03c0
 .p2align 6",
-        vg_rsa_prime_search = sym super::rsa::vg_rsa_prime_search::vg_rsa_prime_search,
-        vg_rsa_keygen_key = sym super::rsa_keygen::vg_rsa_keygen_key::vg_rsa_keygen_key,
+        vg_rsa_prime_search = sym super::rsa::internal_rsa::vg_rsa_prime_search,
+        vg_rsa_keygen_key = sym super::rsa_keygen::internal_rsa_keygen::vg_rsa_keygen_key,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_rsa_keygen_candidate.rs"]
-pub(crate) mod vg_rsa_keygen_candidate;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_keygen_inverse.rs"]
-pub(crate) mod vg_rsa_keygen_inverse;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_keygen_inverse_bits.rs"]
-pub(crate) mod vg_rsa_keygen_inverse_bits;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_keygen_key.rs"]
-pub(crate) mod vg_rsa_keygen_key;
+#[path = "internal/internal_rsa_keygen.rs"]
+pub(crate) mod internal_rsa_keygen;

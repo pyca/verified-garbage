@@ -101,19 +101,11 @@ j 21f
 21:
 .base64 "gUIBJYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
 .option pop"#,
-        vg_chacha20_xor = sym super::chacha20::vg_chacha20_xor::vg_chacha20_xor,
-        vg_chacha20_block = sym super::chacha20::vg_chacha20_block::vg_chacha20_block,
+        vg_chacha20_xor = sym super::chacha20::internal_chacha20::vg_chacha20_xor,
+        vg_chacha20_block = sym super::chacha20::internal_chacha20::vg_chacha20_block,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_chacha20_block.rs"]
-pub(crate) mod vg_chacha20_block;
-
-#[rustfmt::skip]
-#[path = "internal/vg_chacha20_poly1305_seal_core.rs"]
-pub(crate) mod vg_chacha20_poly1305_seal_core;
-
-#[rustfmt::skip]
-#[path = "internal/vg_chacha20_xor.rs"]
-pub(crate) mod vg_chacha20_xor;
+#[path = "internal/internal_chacha20.rs"]
+pub(crate) mod internal_chacha20;

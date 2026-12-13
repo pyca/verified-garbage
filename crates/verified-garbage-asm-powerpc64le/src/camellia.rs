@@ -208,13 +208,5 @@ bne %cr0, 24b
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_camellia_crypt_prepared.rs"]
-pub(crate) mod vg_camellia_crypt_prepared;
-
-#[rustfmt::skip]
-#[path = "internal/vg_camellia_modes_prepare.rs"]
-pub(crate) mod vg_camellia_modes_prepare;
-
-#[rustfmt::skip]
-#[path = "internal/vg_camellia_serial_crypt.rs"]
-pub(crate) mod vg_camellia_serial_crypt;
+#[path = "internal/internal_camellia.rs"]
+pub(crate) mod internal_camellia;

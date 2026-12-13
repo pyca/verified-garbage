@@ -63,9 +63,9 @@ bl {vg_clear_regs_hi}
 .inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f,0x3d80293f
 .inst 0x3d802d3f,0x910303ff,0xd65f03c0
 .p2align 6",
-        vg_mlkem768_encaps_body_x2_sha3_keccak_sha3 = sym super::mlkem768::vg_mlkem768_encaps_body_x2_sha3_keccak_sha3::vg_mlkem768_encaps_body_x2_sha3_keccak_sha3,
+        vg_mlkem768_encaps_body_x2_sha3_keccak_sha3 = sym super::mlkem768::internal_mlkem768::vg_mlkem768_encaps_body_x2_sha3_keccak_sha3,
         vg_zeroize = sym super::zeroize::vg_zeroize,
-        vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
+        vg_clear_regs_hi = sym super::argon2::internal_clear::vg_clear_regs_hi,
     )
 }
 
@@ -106,9 +106,9 @@ bl {vg_clear_regs_hi}
 .inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f,0x3d80293f
 .inst 0x3d802d3f,0x910303ff,0xd65f03c0
 .p2align 6",
-        vg_mlkem768_encaps_h_body_x2_sha3_keccak_sha3 = sym super::mlkem768::vg_mlkem768_encaps_h_body_x2_sha3_keccak_sha3::vg_mlkem768_encaps_h_body_x2_sha3_keccak_sha3,
+        vg_mlkem768_encaps_h_body_x2_sha3_keccak_sha3 = sym super::mlkem768::internal_mlkem768::vg_mlkem768_encaps_h_body_x2_sha3_keccak_sha3,
         vg_zeroize = sym super::zeroize::vg_zeroize,
-        vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
+        vg_clear_regs_hi = sym super::argon2::internal_clear::vg_clear_regs_hi,
     )
 }
 
@@ -146,9 +146,9 @@ bl {vg_clear_regs_hi}
 .inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f,0x3d80293f
 .inst 0x3d802d3f,0x910303ff,0xd65f03c0
 .p2align 6",
-        vg_mlkem768_keygen_matrix_body_x2_sha3_keccak_sha3 = sym super::mlkem768::vg_mlkem768_keygen_matrix_body_x2_sha3_keccak_sha3::vg_mlkem768_keygen_matrix_body_x2_sha3_keccak_sha3,
+        vg_mlkem768_keygen_matrix_body_x2_sha3_keccak_sha3 = sym super::mlkem768::internal_mlkem768::vg_mlkem768_keygen_matrix_body_x2_sha3_keccak_sha3,
         vg_zeroize = sym super::zeroize::vg_zeroize,
-        vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
+        vg_clear_regs_hi = sym super::argon2::internal_clear::vg_clear_regs_hi,
     )
 }
 
@@ -185,9 +185,9 @@ bl {vg_clear_regs_hi}
 .inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f,0x3d80293f
 .inst 0x3d802d3f,0x910303ff,0xd65f03c0
 .p2align 6",
-        vg_mlkem768_decaps_matrix_body_x2_sha3_keccak_sha3 = sym super::mlkem768::vg_mlkem768_decaps_matrix_body_x2_sha3_keccak_sha3::vg_mlkem768_decaps_matrix_body_x2_sha3_keccak_sha3,
+        vg_mlkem768_decaps_matrix_body_x2_sha3_keccak_sha3 = sym super::mlkem768::internal_mlkem768::vg_mlkem768_decaps_matrix_body_x2_sha3_keccak_sha3,
         vg_zeroize = sym super::zeroize::vg_zeroize,
-        vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
+        vg_clear_regs_hi = sym super::argon2::internal_clear::vg_clear_regs_hi,
     )
 }
 
@@ -226,9 +226,9 @@ bl {vg_clear_regs_hi}
 .inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f,0x3d80293f
 .inst 0x3d802d3f,0x910303ff,0xd65f03c0
 .p2align 6",
-        vg_mlkem768_encaps_body_x2_sha3 = sym super::mlkem768::vg_mlkem768_encaps_body_x2_sha3::vg_mlkem768_encaps_body_x2_sha3,
+        vg_mlkem768_encaps_body_x2_sha3 = sym super::mlkem768::internal_mlkem768::vg_mlkem768_encaps_body_x2_sha3,
         vg_zeroize = sym super::zeroize::vg_zeroize,
-        vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
+        vg_clear_regs_hi = sym super::argon2::internal_clear::vg_clear_regs_hi,
     )
 }
 
@@ -269,9 +269,9 @@ bl {vg_clear_regs_hi}
 .inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f,0x3d80293f
 .inst 0x3d802d3f,0x910303ff,0xd65f03c0
 .p2align 6",
-        vg_mlkem768_encaps_h_body_x2_sha3 = sym super::mlkem768::vg_mlkem768_encaps_h_body_x2_sha3::vg_mlkem768_encaps_h_body_x2_sha3,
+        vg_mlkem768_encaps_h_body_x2_sha3 = sym super::mlkem768::internal_mlkem768::vg_mlkem768_encaps_h_body_x2_sha3,
         vg_zeroize = sym super::zeroize::vg_zeroize,
-        vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
+        vg_clear_regs_hi = sym super::argon2::internal_clear::vg_clear_regs_hi,
     )
 }
 
@@ -309,9 +309,9 @@ bl {vg_clear_regs_hi}
 .inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f,0x3d80293f
 .inst 0x3d802d3f,0x910303ff,0xd65f03c0
 .p2align 6",
-        vg_mlkem768_keygen_matrix_body_x2_sha3 = sym super::mlkem768::vg_mlkem768_keygen_matrix_body_x2_sha3::vg_mlkem768_keygen_matrix_body_x2_sha3,
+        vg_mlkem768_keygen_matrix_body_x2_sha3 = sym super::mlkem768::internal_mlkem768::vg_mlkem768_keygen_matrix_body_x2_sha3,
         vg_zeroize = sym super::zeroize::vg_zeroize,
-        vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
+        vg_clear_regs_hi = sym super::argon2::internal_clear::vg_clear_regs_hi,
     )
 }
 
@@ -348,9 +348,9 @@ bl {vg_clear_regs_hi}
 .inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f,0x3d80293f
 .inst 0x3d802d3f,0x910303ff,0xd65f03c0
 .p2align 6",
-        vg_mlkem768_decaps_matrix_body_x2_sha3 = sym super::mlkem768::vg_mlkem768_decaps_matrix_body_x2_sha3::vg_mlkem768_decaps_matrix_body_x2_sha3,
+        vg_mlkem768_decaps_matrix_body_x2_sha3 = sym super::mlkem768::internal_mlkem768::vg_mlkem768_decaps_matrix_body_x2_sha3,
         vg_zeroize = sym super::zeroize::vg_zeroize,
-        vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
+        vg_clear_regs_hi = sym super::argon2::internal_clear::vg_clear_regs_hi,
     )
 }
 
@@ -385,9 +385,9 @@ bl {vg_clear_regs}
 .inst 0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f
 .inst 0x3d80293f,0x3d802d3f,0x910303ff,0xd65f03c0
 .p2align 6",
-        vg_mlkem768_encaps_body = sym super::mlkem768::vg_mlkem768_encaps_body::vg_mlkem768_encaps_body,
+        vg_mlkem768_encaps_body = sym super::mlkem768::internal_mlkem768::vg_mlkem768_encaps_body,
         vg_zeroize = sym super::zeroize::vg_zeroize,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_clear_regs = sym super::argon2::internal_clear::vg_clear_regs,
     )
 }
 
@@ -424,9 +424,9 @@ bl {vg_clear_regs}
 .inst 0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f
 .inst 0x3d80293f,0x3d802d3f,0x910303ff,0xd65f03c0
 .p2align 6",
-        vg_mlkem768_encaps_h_body = sym super::mlkem768::vg_mlkem768_encaps_h_body::vg_mlkem768_encaps_h_body,
+        vg_mlkem768_encaps_h_body = sym super::mlkem768::internal_mlkem768::vg_mlkem768_encaps_h_body,
         vg_zeroize = sym super::zeroize::vg_zeroize,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_clear_regs = sym super::argon2::internal_clear::vg_clear_regs,
     )
 }
 
@@ -460,9 +460,9 @@ bl {vg_clear_regs}
 .inst 0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f
 .inst 0x3d80293f,0x3d802d3f,0x910303ff,0xd65f03c0
 .p2align 6",
-        vg_mlkem768_keygen_matrix_body = sym super::mlkem768::vg_mlkem768_keygen_matrix_body::vg_mlkem768_keygen_matrix_body,
+        vg_mlkem768_keygen_matrix_body = sym super::mlkem768::internal_mlkem768::vg_mlkem768_keygen_matrix_body,
         vg_zeroize = sym super::zeroize::vg_zeroize,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_clear_regs = sym super::argon2::internal_clear::vg_clear_regs,
     )
 }
 
@@ -495,96 +495,12 @@ bl {vg_clear_regs}
 .inst 0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f
 .inst 0x3d80293f,0x3d802d3f,0x910303ff,0xd65f03c0
 .p2align 6",
-        vg_mlkem768_decaps_matrix_body = sym super::mlkem768::vg_mlkem768_decaps_matrix_body::vg_mlkem768_decaps_matrix_body,
+        vg_mlkem768_decaps_matrix_body = sym super::mlkem768::internal_mlkem768::vg_mlkem768_decaps_matrix_body,
         vg_zeroize = sym super::zeroize::vg_zeroize,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_clear_regs = sym super::argon2::internal_clear::vg_clear_regs,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_mlkem768_decaps_matrix_body.rs"]
-pub(crate) mod vg_mlkem768_decaps_matrix_body;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mlkem768_decaps_matrix_body_x2_sha3.rs"]
-pub(crate) mod vg_mlkem768_decaps_matrix_body_x2_sha3;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mlkem768_decaps_matrix_body_x2_sha3_keccak_sha3.rs"]
-pub(crate) mod vg_mlkem768_decaps_matrix_body_x2_sha3_keccak_sha3;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mlkem768_decaps_matrix_core.rs"]
-pub(crate) mod vg_mlkem768_decaps_matrix_core;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mlkem768_enc_rest_6.rs"]
-pub(crate) mod vg_mlkem768_enc_rest_6;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mlkem768_enc_rest_7.rs"]
-pub(crate) mod vg_mlkem768_enc_rest_7;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mlkem768_enc_rest_dk_6.rs"]
-pub(crate) mod vg_mlkem768_enc_rest_dk_6;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mlkem768_encaps_body.rs"]
-pub(crate) mod vg_mlkem768_encaps_body;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mlkem768_encaps_body_x2_sha3.rs"]
-pub(crate) mod vg_mlkem768_encaps_body_x2_sha3;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mlkem768_encaps_body_x2_sha3_keccak_sha3.rs"]
-pub(crate) mod vg_mlkem768_encaps_body_x2_sha3_keccak_sha3;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mlkem768_encaps_core.rs"]
-pub(crate) mod vg_mlkem768_encaps_core;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mlkem768_encaps_h_body.rs"]
-pub(crate) mod vg_mlkem768_encaps_h_body;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mlkem768_encaps_h_body_x2_sha3.rs"]
-pub(crate) mod vg_mlkem768_encaps_h_body_x2_sha3;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mlkem768_encaps_h_body_x2_sha3_keccak_sha3.rs"]
-pub(crate) mod vg_mlkem768_encaps_h_body_x2_sha3_keccak_sha3;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mlkem768_keygen_matrix_body.rs"]
-pub(crate) mod vg_mlkem768_keygen_matrix_body;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mlkem768_keygen_matrix_body_x2_sha3.rs"]
-pub(crate) mod vg_mlkem768_keygen_matrix_body_x2_sha3;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mlkem768_keygen_matrix_body_x2_sha3_keccak_sha3.rs"]
-pub(crate) mod vg_mlkem768_keygen_matrix_body_x2_sha3_keccak_sha3;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mlkem768_keygen_matrix_core.rs"]
-pub(crate) mod vg_mlkem768_keygen_matrix_core;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mlkem768_last_g_6_0.rs"]
-pub(crate) mod vg_mlkem768_last_g_6_0;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mlkem768_last_prf_3.rs"]
-pub(crate) mod vg_mlkem768_last_prf_3;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mlkem768_pair_prf_840_1176_4248_944_17560_6_0_3.rs"]
-pub(crate) mod vg_mlkem768_pair_prf_840_1176_4248_944_17560_6_0_3;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mlkem768_pair_prf_840_1176_4248_944_17560_7_4_3.rs"]
-pub(crate) mod vg_mlkem768_pair_prf_840_1176_4248_944_17560_7_4_3;
+#[path = "internal/internal_mlkem768.rs"]
+pub(crate) mod internal_mlkem768;

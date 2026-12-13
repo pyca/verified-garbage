@@ -35,8 +35,8 @@ bnez t2, 20b
 bnez t2, 21b
 .base64 "EwEBIEEBEwEBfwFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
 .option pop"#,
-        vg_aes_expand_key_scratch = sym super::aes::vg_aes_expand_key_scratch::vg_aes_expand_key_scratch,
-        vg_aes_ctr32 = sym super::aes::vg_aes_ctr32::vg_aes_ctr32,
+        vg_aes_expand_key_scratch = sym super::aes::internal_aes::vg_aes_expand_key_scratch,
+        vg_aes_ctr32 = sym super::aes::internal_aes::vg_aes_ctr32,
     )
 }
 
@@ -123,7 +123,7 @@ bnez t2, 215b
 bnez t2, 216b
 .base64 "CoNZcQqDIzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwIjMFMEIzRTBCM4UwQjPFMEIzBTBiM0UwZlYUEBEwEBf0EBEwEBf4FFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU8BRYKA"
 .option pop"#,
-        vg_ghash = sym super::aes_gcm_siv::vg_ghash::vg_ghash,
+        vg_ghash = sym super::aes_gcm_siv::internal_ghash::vg_ghash,
     )
 }
 
@@ -191,7 +191,7 @@ bnez t2, 211b
 bnez t2, 212b
 .base64 "CoNZcQqDIzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwIjMFMEIzRTBCM4UwQjPFMEIzBTBiM0UwZlYUEBEwEBf0EBEwEBf4FFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU8BRYKA"
 .option pop"#,
-        vg_ghash = sym super::aes_gcm_siv::vg_ghash::vg_ghash,
+        vg_ghash = sym super::aes_gcm_siv::internal_ghash::vg_ghash,
     )
 }
 
@@ -344,9 +344,9 @@ bnez t2, 226b
 bnez t2, 227b
 .base64 "CoMJYUEBEwEBf0EBEwEBf4FFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU8BRYKA"
 .option pop"#,
-        vg_aes_ctr32_bs_to = sym super::aes::vg_aes_ctr32_bs_to::vg_aes_ctr32_bs_to,
-        vg_aes_ctr32_bs = sym super::aes::vg_aes_ctr32_bs::vg_aes_ctr32_bs,
-        vg_ghash = sym super::aes_gcm_siv::vg_ghash::vg_ghash,
+        vg_aes_ctr32_bs_to = sym super::aes::internal_aes::vg_aes_ctr32_bs_to,
+        vg_aes_ctr32_bs = sym super::aes::internal_aes::vg_aes_ctr32_bs,
+        vg_ghash = sym super::aes_gcm_siv::internal_ghash::vg_ghash,
     )
 }
 
@@ -466,9 +466,9 @@ bnez t2, 226b
 bnez t2, 227b
 .base64 "CoMJYUEBEwEBf0EBEwEBf4FFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU8BRYKA"
 .option pop"#,
-        vg_ghash = sym super::aes_gcm_siv::vg_ghash::vg_ghash,
-        vg_aes_ctr32_bs_to = sym super::aes::vg_aes_ctr32_bs_to::vg_aes_ctr32_bs_to,
-        vg_aes_ctr32_bs = sym super::aes::vg_aes_ctr32_bs::vg_aes_ctr32_bs,
+        vg_ghash = sym super::aes_gcm_siv::internal_ghash::vg_ghash,
+        vg_aes_ctr32_bs_to = sym super::aes::internal_aes::vg_aes_ctr32_bs_to,
+        vg_aes_ctr32_bs = sym super::aes::internal_aes::vg_aes_ctr32_bs,
     )
 }
 
@@ -521,8 +521,8 @@ bnez t2, 24b
 bnez t2, 25b
 .base64 "CoNZcQqDIzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwIjMFMEIzRTBCM4UwQjPFMEIzBTBiM0UwZlYUEBEwEBf0EBEwEBf4FFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU8BRYKA"
 .option pop"#,
-        vg_ghash = sym super::aes_gcm_siv::vg_ghash::vg_ghash,
-        vg_aes_ctr32_bs = sym super::aes::vg_aes_ctr32_bs::vg_aes_ctr32_bs,
+        vg_ghash = sym super::aes_gcm_siv::internal_ghash::vg_ghash,
+        vg_aes_ctr32_bs = sym super::aes::internal_aes::vg_aes_ctr32_bs,
     )
 }
 
@@ -607,8 +607,8 @@ bnez t2, 214b
 bnez t2, 215b
 .base64 "CoMJYUEBEwEBf0EBEwEBf4FFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU8BJYKA"
 .option pop"#,
-        vg_ghash = sym super::aes_gcm_siv::vg_ghash::vg_ghash,
-        vg_aes_ctr32_bs = sym super::aes::vg_aes_ctr32_bs::vg_aes_ctr32_bs,
+        vg_ghash = sym super::aes_gcm_siv::internal_ghash::vg_ghash,
+        vg_aes_ctr32_bs = sym super::aes::internal_aes::vg_aes_ctr32_bs,
     )
 }
 
@@ -857,9 +857,9 @@ bnez t2, 261b
 bnez t2, 262b
 .base64 "IzBTACM0UwAKg0lhQQETAQF/QQETAQF/gUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BTwElgoA="
 .option pop"#,
-        vg_ghash = sym super::aes_gcm_siv::vg_ghash::vg_ghash,
-        vg_aes_ctr32_bs = sym super::aes::vg_aes_ctr32_bs::vg_aes_ctr32_bs,
-        vg_aes_ctr32_bs_to = sym super::aes::vg_aes_ctr32_bs_to::vg_aes_ctr32_bs_to,
+        vg_ghash = sym super::aes_gcm_siv::internal_ghash::vg_ghash,
+        vg_aes_ctr32_bs = sym super::aes::internal_aes::vg_aes_ctr32_bs,
+        vg_aes_ctr32_bs_to = sym super::aes::internal_aes::vg_aes_ctr32_bs_to,
     )
 }
 
@@ -1120,9 +1120,9 @@ bnez t2, 265b
 bnez t2, 266b
 .base64 "IzBTACM0UwAjOFMAIzxTAAqDDWFBARMBAX9BARMBAX+BRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPASWCgA=="
 .option pop"#,
-        vg_ghash = sym super::aes_gcm_siv::vg_ghash::vg_ghash,
-        vg_aes_ctr32_bs = sym super::aes::vg_aes_ctr32_bs::vg_aes_ctr32_bs,
-        vg_aes_ctr32_bs_to = sym super::aes::vg_aes_ctr32_bs_to::vg_aes_ctr32_bs_to,
+        vg_ghash = sym super::aes_gcm_siv::internal_ghash::vg_ghash,
+        vg_aes_ctr32_bs = sym super::aes::internal_aes::vg_aes_ctr32_bs,
+        vg_aes_ctr32_bs_to = sym super::aes::internal_aes::vg_aes_ctr32_bs_to,
     )
 }
 
@@ -1347,9 +1347,9 @@ bnez t2, 253b
 bnez t2, 254b
 .base64 "IzBTACM0UwAjOFMAIzxTAAqDDWFBARMBAX9BARMBAX+BRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPAUWCgA=="
 .option pop"#,
-        vg_ghash = sym super::aes_gcm_siv::vg_ghash::vg_ghash,
-        vg_aes_ctr32_bs_to = sym super::aes::vg_aes_ctr32_bs_to::vg_aes_ctr32_bs_to,
-        vg_aes_ctr32_bs = sym super::aes::vg_aes_ctr32_bs::vg_aes_ctr32_bs,
+        vg_ghash = sym super::aes_gcm_siv::internal_ghash::vg_ghash,
+        vg_aes_ctr32_bs_to = sym super::aes::internal_aes::vg_aes_ctr32_bs_to,
+        vg_aes_ctr32_bs = sym super::aes::internal_aes::vg_aes_ctr32_bs,
     )
 }
 
@@ -1620,12 +1620,8 @@ bnez t2, 267b
 bnez t2, 268b
 .base64 "IzBTACM0UwAjOFMAIzxTAAqDEwEBKkEBEwEBf4FFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU8BRYKA"
 .option pop"#,
-        vg_ghash_prepared = sym super::gcm::vg_ghash_prepared::vg_ghash_prepared,
-        vg_aes_ctr32_bs_to = sym super::aes::vg_aes_ctr32_bs_to::vg_aes_ctr32_bs_to,
-        vg_aes_ctr32_bs = sym super::aes::vg_aes_ctr32_bs::vg_aes_ctr32_bs,
+        vg_ghash_prepared = sym super::aes_gcm_siv::internal_ghash::vg_ghash_prepared,
+        vg_aes_ctr32_bs_to = sym super::aes::internal_aes::vg_aes_ctr32_bs_to,
+        vg_aes_ctr32_bs = sym super::aes::internal_aes::vg_aes_ctr32_bs,
     )
 }
-
-#[rustfmt::skip]
-#[path = "internal/vg_ghash_prepared.rs"]
-pub(crate) mod vg_ghash_prepared;

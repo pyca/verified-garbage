@@ -45,7 +45,7 @@ bl {vg_x448}
 .inst 0xea02005f,0x4e181c48,0x4e181c49,0x4e181c4a,0x4e181c4b,0x4e181c4c,0x4e181c4d,0x4e181c4e
 .inst 0x4e181c4f,0x11000000,0xd10043ff,0x6f00e41f,0x910003e9,0x3d80013f,0x910043ff,0xd65f03c0
 .p2align 6",
-        vg_x448 = sym super::x448::vg_x448::vg_x448,
+        vg_x448 = sym super::x448::internal_x448::vg_x448,
     )
 }
 
@@ -129,14 +129,14 @@ bl {vg_gf448_r56_reduce_x2}
 .inst 0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x4e181c28,0x4e181c29,0x4e181c2a
 .inst 0x4e181c2b,0x4e181c2c,0x4e181c2d,0x4e181c2e,0x4e181c2f,0xd2800000,0xd65f03c0
 .p2align 6",
-        vg_ed448_r56_comb_base = sym super::ed448::vg_ed448_r56_comb_base::vg_ed448_r56_comb_base,
-        vg_gf448_r56_sqr = sym super::ed448::vg_gf448_r56_sqr::vg_gf448_r56_sqr,
-        vg_gf448_r56_pow_p34 = sym super::ed448::vg_gf448_r56_pow_p34::vg_gf448_r56_pow_p34,
-        vg_gf448_r56_mul = sym super::ed448::vg_gf448_r56_mul::vg_gf448_r56_mul,
-        vg_gf448_r56_reduce_x2 = sym super::ed448::vg_gf448_r56_reduce_x2::vg_gf448_r56_reduce_x2,
+        vg_ed448_r56_comb_base = sym super::ed448::internal_ed448::vg_ed448_r56_comb_base,
+        vg_gf448_r56_sqr = sym super::ed448::internal_gf448::vg_gf448_r56_sqr,
+        vg_gf448_r56_pow_p34 = sym super::ed448::internal_gf448::vg_gf448_r56_pow_p34,
+        vg_gf448_r56_mul = sym super::ed448::internal_gf448::vg_gf448_r56_mul,
+        vg_gf448_r56_reduce_x2 = sym super::ed448::internal_gf448::vg_gf448_r56_reduce_x2,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_x448.rs"]
-pub(crate) mod vg_x448;
+#[path = "internal/internal_x448.rs"]
+pub(crate) mod internal_x448;

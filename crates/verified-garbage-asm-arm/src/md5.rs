@@ -205,7 +205,7 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_md5_compress = sym super::md5::vg_md5_compress::vg_md5_compress,
+        vg_md5_compress = sym super::md5::internal_md5::vg_md5_compress,
     )
 }
 
@@ -330,26 +330,10 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_md5_compress = sym super::md5::vg_md5_compress::vg_md5_compress,
+        vg_md5_compress = sym super::md5::internal_md5::vg_md5_compress,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_md5_compress.rs"]
-pub(crate) mod vg_md5_compress;
-
-#[rustfmt::skip]
-#[path = "internal/vg_md5_finalize_scratch.rs"]
-pub(crate) mod vg_md5_finalize_scratch;
-
-#[rustfmt::skip]
-#[path = "internal/vg_md5_init_core.rs"]
-pub(crate) mod vg_md5_init_core;
-
-#[rustfmt::skip]
-#[path = "internal/vg_md5_state_digest.rs"]
-pub(crate) mod vg_md5_state_digest;
-
-#[rustfmt::skip]
-#[path = "internal/vg_md5_update_scratch.rs"]
-pub(crate) mod vg_md5_update_scratch;
+#[path = "internal/internal_md5.rs"]
+pub(crate) mod internal_md5;

@@ -101,7 +101,7 @@ bnez t3, 213b
 bnez t2, 214b
 .base64 "IzBTACM0UwBxYQFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
 .option pop"#,
-        vg_blake2b_compress = sym super::blake2b::vg_blake2b_compress::vg_blake2b_compress,
+        vg_blake2b_compress = sym super::blake2b::internal_blake2b::vg_blake2b_compress,
     )
 }
 
@@ -144,22 +144,10 @@ call {vg_blake2b_compress}
 bnez t2, 24b
 .base64 "IzBTACM0UwBxYQFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
 .option pop"#,
-        vg_blake2b_compress = sym super::blake2b::vg_blake2b_compress::vg_blake2b_compress,
+        vg_blake2b_compress = sym super::blake2b::internal_blake2b::vg_blake2b_compress,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_blake2b_compress.rs"]
-pub(crate) mod vg_blake2b_compress;
-
-#[rustfmt::skip]
-#[path = "internal/vg_blake2b_finalize_scratch.rs"]
-pub(crate) mod vg_blake2b_finalize_scratch;
-
-#[rustfmt::skip]
-#[path = "internal/vg_blake2b_init_core.rs"]
-pub(crate) mod vg_blake2b_init_core;
-
-#[rustfmt::skip]
-#[path = "internal/vg_blake2b_update_scratch.rs"]
-pub(crate) mod vg_blake2b_update_scratch;
+#[path = "internal/internal_blake2b.rs"]
+pub(crate) mod internal_blake2b;

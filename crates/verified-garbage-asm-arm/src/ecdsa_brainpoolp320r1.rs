@@ -2413,13 +2413,13 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_brainpoolp320r1_mul_mod_p = sym super::ec_brainpoolp320r1::vg_brainpoolp320r1_mul_mod_p::vg_brainpoolp320r1_mul_mod_p,
-        vg_brainpoolp320r1_add_mod_p = sym super::ec_brainpoolp320r1::vg_brainpoolp320r1_add_mod_p::vg_brainpoolp320r1_add_mod_p,
-        vg_brainpoolp320r1_sub_mod_p = sym super::ec_brainpoolp320r1::vg_brainpoolp320r1_sub_mod_p::vg_brainpoolp320r1_sub_mod_p,
-        vg_brainpoolp320r1_mul_mod_n = sym super::ecdsa_brainpoolp320r1::vg_brainpoolp320r1_mul_mod_n::vg_brainpoolp320r1_mul_mod_n,
-        vg_brainpoolp320r1_mul_g = sym super::ec_brainpoolp320r1::vg_brainpoolp320r1_mul_g::vg_brainpoolp320r1_mul_g,
-        vg_brainpoolp320r1_mul_public = sym super::ecdsa_brainpoolp320r1::vg_brainpoolp320r1_mul_public::vg_brainpoolp320r1_mul_public,
-        vg_brainpoolp320r1_sub_mod_n = sym super::ecdsa_brainpoolp320r1::vg_brainpoolp320r1_sub_mod_n::vg_brainpoolp320r1_sub_mod_n,
+        vg_brainpoolp320r1_mul_mod_p = sym super::ec_brainpoolp320r1::internal_brainpoolp320r1::vg_brainpoolp320r1_mul_mod_p,
+        vg_brainpoolp320r1_add_mod_p = sym super::ec_brainpoolp320r1::internal_brainpoolp320r1::vg_brainpoolp320r1_add_mod_p,
+        vg_brainpoolp320r1_sub_mod_p = sym super::ec_brainpoolp320r1::internal_brainpoolp320r1::vg_brainpoolp320r1_sub_mod_p,
+        vg_brainpoolp320r1_mul_mod_n = sym super::ec_brainpoolp320r1::internal_brainpoolp320r1::vg_brainpoolp320r1_mul_mod_n,
+        vg_brainpoolp320r1_mul_g = sym super::ec_brainpoolp320r1::internal_brainpoolp320r1::vg_brainpoolp320r1_mul_g,
+        vg_brainpoolp320r1_mul_public = sym super::ec_brainpoolp320r1::internal_brainpoolp320r1::vg_brainpoolp320r1_mul_public,
+        vg_brainpoolp320r1_sub_mod_n = sym super::ec_brainpoolp320r1::internal_brainpoolp320r1::vg_brainpoolp320r1_sub_mod_n,
         VG_BRAINPOOLP320R1_FRAME_CONSTS = sym super::consts::VG_BRAINPOOLP320R1_FRAME_CONSTS,
     )
 }
@@ -4840,13 +4840,13 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_brainpoolp320r1_mul_mod_p_umaal = sym super::ec_brainpoolp320r1::vg_brainpoolp320r1_mul_mod_p_umaal::vg_brainpoolp320r1_mul_mod_p_umaal,
-        vg_brainpoolp320r1_add_mod_p_umaal = sym super::ec_brainpoolp320r1::vg_brainpoolp320r1_add_mod_p_umaal::vg_brainpoolp320r1_add_mod_p_umaal,
-        vg_brainpoolp320r1_sub_mod_p_umaal = sym super::ec_brainpoolp320r1::vg_brainpoolp320r1_sub_mod_p_umaal::vg_brainpoolp320r1_sub_mod_p_umaal,
-        vg_brainpoolp320r1_mul_mod_n_umaal = sym super::ecdsa_brainpoolp320r1::vg_brainpoolp320r1_mul_mod_n_umaal::vg_brainpoolp320r1_mul_mod_n_umaal,
-        vg_brainpoolp320r1_mul_g_umaal = sym super::ec_brainpoolp320r1::vg_brainpoolp320r1_mul_g_umaal::vg_brainpoolp320r1_mul_g_umaal,
-        vg_brainpoolp320r1_mul_public_umaal = sym super::ecdsa_brainpoolp320r1::vg_brainpoolp320r1_mul_public_umaal::vg_brainpoolp320r1_mul_public_umaal,
-        vg_brainpoolp320r1_sub_mod_n_umaal = sym super::ecdsa_brainpoolp320r1::vg_brainpoolp320r1_sub_mod_n_umaal::vg_brainpoolp320r1_sub_mod_n_umaal,
+        vg_brainpoolp320r1_mul_mod_p_umaal = sym super::ec_brainpoolp320r1::internal_brainpoolp320r1::vg_brainpoolp320r1_mul_mod_p_umaal,
+        vg_brainpoolp320r1_add_mod_p_umaal = sym super::ec_brainpoolp320r1::internal_brainpoolp320r1::vg_brainpoolp320r1_add_mod_p_umaal,
+        vg_brainpoolp320r1_sub_mod_p_umaal = sym super::ec_brainpoolp320r1::internal_brainpoolp320r1::vg_brainpoolp320r1_sub_mod_p_umaal,
+        vg_brainpoolp320r1_mul_mod_n_umaal = sym super::ec_brainpoolp320r1::internal_brainpoolp320r1::vg_brainpoolp320r1_mul_mod_n_umaal,
+        vg_brainpoolp320r1_mul_g_umaal = sym super::ec_brainpoolp320r1::internal_brainpoolp320r1::vg_brainpoolp320r1_mul_g_umaal,
+        vg_brainpoolp320r1_mul_public_umaal = sym super::ec_brainpoolp320r1::internal_brainpoolp320r1::vg_brainpoolp320r1_mul_public_umaal,
+        vg_brainpoolp320r1_sub_mod_n_umaal = sym super::ec_brainpoolp320r1::internal_brainpoolp320r1::vg_brainpoolp320r1_sub_mod_n_umaal,
         VG_BRAINPOOLP320R1_FRAME_CONSTS = sym super::consts::VG_BRAINPOOLP320R1_FRAME_CONSTS,
     )
 }
@@ -4913,8 +4913,8 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_ecdsa_brainpoolp320r1_sign_rfc6979 = sym super::ecdsa_brainpoolp320r1::vg_ecdsa_brainpoolp320r1_sign_rfc6979::vg_ecdsa_brainpoolp320r1_sign_rfc6979,
-        vg_ecdsa_brainpoolp320r1_sign_k = sym super::ecdsa_brainpoolp320r1::vg_ecdsa_brainpoolp320r1_sign_k::vg_ecdsa_brainpoolp320r1_sign_k,
+        vg_ecdsa_brainpoolp320r1_sign_rfc6979 = sym super::ecdsa_brainpoolp320r1::internal_ecdsa_brainpoolp320r1::vg_ecdsa_brainpoolp320r1_sign_rfc6979,
+        vg_ecdsa_brainpoolp320r1_sign_k = sym super::ecdsa_brainpoolp320r1::internal_ecdsa_brainpoolp320r1::vg_ecdsa_brainpoolp320r1_sign_k,
     )
 }
 
@@ -4986,51 +4986,11 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_ecdsa_brainpoolp320r1_sign_rfc6979 = sym super::ecdsa_brainpoolp320r1::vg_ecdsa_brainpoolp320r1_sign_rfc6979::vg_ecdsa_brainpoolp320r1_sign_rfc6979,
-        vg_ecdsa_brainpoolp320r1_sign_k_umaal = sym super::ecdsa_brainpoolp320r1::vg_ecdsa_brainpoolp320r1_sign_k_umaal::vg_ecdsa_brainpoolp320r1_sign_k_umaal,
+        vg_ecdsa_brainpoolp320r1_sign_rfc6979 = sym super::ecdsa_brainpoolp320r1::internal_ecdsa_brainpoolp320r1::vg_ecdsa_brainpoolp320r1_sign_rfc6979,
+        vg_ecdsa_brainpoolp320r1_sign_k_umaal = sym super::ecdsa_brainpoolp320r1::internal_ecdsa_brainpoolp320r1::vg_ecdsa_brainpoolp320r1_sign_k_umaal,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_brainpoolp320r1_add_mod_n.rs"]
-pub(crate) mod vg_brainpoolp320r1_add_mod_n;
-
-#[rustfmt::skip]
-#[path = "internal/vg_brainpoolp320r1_add_mod_n_umaal.rs"]
-pub(crate) mod vg_brainpoolp320r1_add_mod_n_umaal;
-
-#[rustfmt::skip]
-#[path = "internal/vg_brainpoolp320r1_mul_mod_n.rs"]
-pub(crate) mod vg_brainpoolp320r1_mul_mod_n;
-
-#[rustfmt::skip]
-#[path = "internal/vg_brainpoolp320r1_mul_mod_n_umaal.rs"]
-pub(crate) mod vg_brainpoolp320r1_mul_mod_n_umaal;
-
-#[rustfmt::skip]
-#[path = "internal/vg_brainpoolp320r1_mul_public.rs"]
-pub(crate) mod vg_brainpoolp320r1_mul_public;
-
-#[rustfmt::skip]
-#[path = "internal/vg_brainpoolp320r1_mul_public_umaal.rs"]
-pub(crate) mod vg_brainpoolp320r1_mul_public_umaal;
-
-#[rustfmt::skip]
-#[path = "internal/vg_brainpoolp320r1_sub_mod_n.rs"]
-pub(crate) mod vg_brainpoolp320r1_sub_mod_n;
-
-#[rustfmt::skip]
-#[path = "internal/vg_brainpoolp320r1_sub_mod_n_umaal.rs"]
-pub(crate) mod vg_brainpoolp320r1_sub_mod_n_umaal;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ecdsa_brainpoolp320r1_sign_k.rs"]
-pub(crate) mod vg_ecdsa_brainpoolp320r1_sign_k;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ecdsa_brainpoolp320r1_sign_k_umaal.rs"]
-pub(crate) mod vg_ecdsa_brainpoolp320r1_sign_k_umaal;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ecdsa_brainpoolp320r1_sign_rfc6979.rs"]
-pub(crate) mod vg_ecdsa_brainpoolp320r1_sign_rfc6979;
+#[path = "internal/internal_ecdsa_brainpoolp320r1.rs"]
+pub(crate) mod internal_ecdsa_brainpoolp320r1;

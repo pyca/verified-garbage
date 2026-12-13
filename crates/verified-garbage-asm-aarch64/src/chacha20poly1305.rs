@@ -588,15 +588,15 @@ bl {vg_poly1305_blocks}
 .inst 0x3d813ea0
 b 23b
 .p2align 6",
-        vg_chacha20_block = sym super::chacha20::vg_chacha20_block::vg_chacha20_block,
+        vg_chacha20_block = sym super::chacha20::internal_chacha20::vg_chacha20_block,
         vg_poly1305_init = sym super::poly1305::vg_poly1305_init,
-        vg_poly1305_blocks = sym super::poly1305::vg_poly1305_blocks::vg_poly1305_blocks,
-        vg_chachapoly_short5_sve2 = sym super::chacha20poly1305::vg_chachapoly_short5_sve2::vg_chachapoly_short5_sve2,
-        vg_chacha20_keystream8_sve2 = sym super::chacha20::vg_chacha20_keystream8_sve2::vg_chacha20_keystream8_sve2,
-        vg_chacha20_finish = sym super::chacha20::vg_chacha20_finish::vg_chacha20_finish,
-        vg_chachapoly_phase_sve2 = sym super::chacha20poly1305::vg_chachapoly_phase_sve2::vg_chachapoly_phase_sve2,
-        vg_chacha20_xor_sve2 = sym super::chacha20::vg_chacha20_xor_sve2::vg_chacha20_xor_sve2,
-        vg_poly1305_finalize_scratch = sym super::poly1305::vg_poly1305_finalize_scratch::vg_poly1305_finalize_scratch,
+        vg_poly1305_blocks = sym super::poly1305::internal_poly1305::vg_poly1305_blocks,
+        vg_chachapoly_short5_sve2 = sym super::chacha20poly1305::internal_chachapoly::vg_chachapoly_short5_sve2,
+        vg_chacha20_keystream8_sve2 = sym super::chacha20::internal_chacha20::vg_chacha20_keystream8_sve2,
+        vg_chacha20_finish = sym super::chacha20::internal_chacha20::vg_chacha20_finish,
+        vg_chachapoly_phase_sve2 = sym super::chacha20poly1305::internal_chachapoly::vg_chachapoly_phase_sve2,
+        vg_chacha20_xor_sve2 = sym super::chacha20::internal_chacha20::vg_chacha20_xor_sve2,
+        vg_poly1305_finalize_scratch = sym super::poly1305::internal_poly1305::vg_poly1305_finalize_scratch,
     )
 }
 
@@ -636,7 +636,7 @@ bl {vg_chacha20_poly1305_open_core_sve2}
 cbnz x10, 20b
 .inst 0x3d80013f,0x3d80053f,0x911483ff,0xd65f03c0
 .p2align 6",
-        vg_chacha20_poly1305_open_core_sve2 = sym super::chacha20::vg_chacha20_poly1305_open_core_sve2::vg_chacha20_poly1305_open_core_sve2,
+        vg_chacha20_poly1305_open_core_sve2 = sym super::chacha20::internal_chacha20::vg_chacha20_poly1305_open_core_sve2,
     )
 }
 
@@ -680,7 +680,7 @@ bl {vg_chacha20_poly1305_open_core_sve2}
 cbnz x10, 20b
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x9114c3ff,0xd65f03c0
 .p2align 6",
-        vg_chacha20_poly1305_open_core_sve2 = sym super::chacha20::vg_chacha20_poly1305_open_core_sve2::vg_chacha20_poly1305_open_core_sve2,
+        vg_chacha20_poly1305_open_core_sve2 = sym super::chacha20::internal_chacha20::vg_chacha20_poly1305_open_core_sve2,
     )
 }
 
@@ -1351,15 +1351,15 @@ bl {vg_poly1305_blocks}
 .inst 0x3d813ea0
 b 23b
 .p2align 6",
-        vg_chacha20_block = sym super::chacha20::vg_chacha20_block::vg_chacha20_block,
+        vg_chacha20_block = sym super::chacha20::internal_chacha20::vg_chacha20_block,
         vg_poly1305_init = sym super::poly1305::vg_poly1305_init,
-        vg_poly1305_blocks = sym super::poly1305::vg_poly1305_blocks::vg_poly1305_blocks,
-        vg_chachapoly_short5 = sym super::chacha20poly1305::vg_chachapoly_short5::vg_chachapoly_short5,
-        vg_chacha20_keystream8 = sym super::chacha20::vg_chacha20_keystream8::vg_chacha20_keystream8,
-        vg_chacha20_finish = sym super::chacha20::vg_chacha20_finish::vg_chacha20_finish,
-        vg_chachapoly_phase = sym super::chacha20poly1305::vg_chachapoly_phase::vg_chachapoly_phase,
-        vg_chacha20_xor_neon = sym super::chacha20::vg_chacha20_xor_neon::vg_chacha20_xor_neon,
-        vg_poly1305_finalize_scratch = sym super::poly1305::vg_poly1305_finalize_scratch::vg_poly1305_finalize_scratch,
+        vg_poly1305_blocks = sym super::poly1305::internal_poly1305::vg_poly1305_blocks,
+        vg_chachapoly_short5 = sym super::chacha20poly1305::internal_chachapoly::vg_chachapoly_short5,
+        vg_chacha20_keystream8 = sym super::chacha20::internal_chacha20::vg_chacha20_keystream8,
+        vg_chacha20_finish = sym super::chacha20::internal_chacha20::vg_chacha20_finish,
+        vg_chachapoly_phase = sym super::chacha20poly1305::internal_chachapoly::vg_chachapoly_phase,
+        vg_chacha20_xor_neon = sym super::chacha20::internal_chacha20::vg_chacha20_xor_neon,
+        vg_poly1305_finalize_scratch = sym super::poly1305::internal_poly1305::vg_poly1305_finalize_scratch,
     )
 }
 
@@ -1395,7 +1395,7 @@ bl {vg_chacha20_poly1305_open_core}
 cbnz x10, 20b
 .inst 0x3d80013f,0x3d80053f,0x911483ff,0xd65f03c0
 .p2align 6",
-        vg_chacha20_poly1305_open_core = sym super::chacha20::vg_chacha20_poly1305_open_core::vg_chacha20_poly1305_open_core,
+        vg_chacha20_poly1305_open_core = sym super::chacha20::internal_chacha20::vg_chacha20_poly1305_open_core,
     )
 }
 
@@ -1435,7 +1435,7 @@ bl {vg_chacha20_poly1305_open_core}
 cbnz x10, 20b
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x9114c3ff,0xd65f03c0
 .p2align 6",
-        vg_chacha20_poly1305_open_core = sym super::chacha20::vg_chacha20_poly1305_open_core::vg_chacha20_poly1305_open_core,
+        vg_chacha20_poly1305_open_core = sym super::chacha20::internal_chacha20::vg_chacha20_poly1305_open_core,
     )
 }
 
@@ -1510,25 +1510,5 @@ cbnz x10, 210b
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_chachapoly_pad.rs"]
-pub(crate) mod vg_chachapoly_pad;
-
-#[rustfmt::skip]
-#[path = "internal/vg_chachapoly_pad_sve2.rs"]
-pub(crate) mod vg_chachapoly_pad_sve2;
-
-#[rustfmt::skip]
-#[path = "internal/vg_chachapoly_phase.rs"]
-pub(crate) mod vg_chachapoly_phase;
-
-#[rustfmt::skip]
-#[path = "internal/vg_chachapoly_phase_sve2.rs"]
-pub(crate) mod vg_chachapoly_phase_sve2;
-
-#[rustfmt::skip]
-#[path = "internal/vg_chachapoly_short5.rs"]
-pub(crate) mod vg_chachapoly_short5;
-
-#[rustfmt::skip]
-#[path = "internal/vg_chachapoly_short5_sve2.rs"]
-pub(crate) mod vg_chachapoly_short5_sve2;
+#[path = "internal/internal_chachapoly.rs"]
+pub(crate) mod internal_chachapoly;

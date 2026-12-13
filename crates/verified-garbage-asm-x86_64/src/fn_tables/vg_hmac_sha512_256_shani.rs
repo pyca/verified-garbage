@@ -7,6 +7,6 @@ pub const VG_HMAC_SHA512_256_SHANI_FEATURES: verified_garbage_cpu::Features = ve
 
 /// The table of functions `VG_HMAC_SHA512_256_SHANI` of the interface `Hmac`: `vg_hmac_sha512_256_init_any_scratch_shani`, `vg_sha512_update_scratch_shani`, `vg_hmac_sha512_256_finalize_scratch_shani`, then the data 7, 32, 128.
 pub static VG_HMAC_SHA512_256_SHANI: super::Hmac = super::Hmac {
-    fns: [crate::hmac_sha512_256::vg_hmac_sha512_256_init_any_scratch_shani::vg_hmac_sha512_256_init_any_scratch_shani as *const (), crate::sha512::vg_sha512_update_scratch_shani::vg_sha512_update_scratch_shani as *const (), crate::hmac_sha512_256::vg_hmac_sha512_256_finalize_scratch_shani::vg_hmac_sha512_256_finalize_scratch_shani as *const ()],
+    fns: [crate::hmac_sha512_256::internal_hmac_sha512_256::vg_hmac_sha512_256_init_any_scratch_shani as *const (), crate::sha512::internal_sha512::vg_sha512_update_scratch_shani as *const (), crate::hmac_sha512_256::internal_hmac_sha512_256::vg_hmac_sha512_256_finalize_scratch_shani as *const ()],
     data: [7, 32, 128],
 };

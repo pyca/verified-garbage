@@ -156,17 +156,17 @@ call {vg_p256_add_mod_n}
 call {vg_p256_sub_mod_n}
 .base64 "AU6DPgQkM27eAYM+hCQzbt4Bgz4EJTNu3gGDPoQlM27eAYFOs47OQbPuzgGT3v4Dk4j+/5PI+P+DMgRcs/ISASMwVFwBToM+BC4zbt4Bgz6ELjNu3gGDPgQvM27eAYM+hC8zbt4BgU6zjs5Bs+7OAZPe/gOTiP7/gzIEXLPyEgEjMFRcAzUEXAWJgzCEAQM5BAEEZIM5BAIAYGFhgUJdcQqDIzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwIjMFMEIzRTBGFhASWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPgoA="
 .option pop"#,
-        vg_p256_check_point = sym super::ec_p256_compressed::vg_p256_check_point::vg_p256_check_point,
-        vg_p256_mul_mod_n = sym super::ecdsa_p256::vg_p256_mul_mod_n::vg_p256_mul_mod_n,
-        vg_p256_inv_mod_n = sym super::ecdsa_p256::vg_p256_inv_mod_n::vg_p256_inv_mod_n,
-        vg_p256_mul = sym super::ecdh_p256::vg_p256_mul::vg_p256_mul,
-        vg_p256_mul_g = sym super::ec_p256::vg_p256_mul_g::vg_p256_mul_g,
-        vg_p256_mul_mod_p = sym super::ec_p256::vg_p256_mul_mod_p::vg_p256_mul_mod_p,
-        vg_p256_add_mod_p = sym super::ec_p256::vg_p256_add_mod_p::vg_p256_add_mod_p,
-        vg_p256_sub_mod_p = sym super::ec_p256::vg_p256_sub_mod_p::vg_p256_sub_mod_p,
-        vg_p256_inv_mod_p = sym super::ec_p256::vg_p256_inv_mod_p::vg_p256_inv_mod_p,
-        vg_p256_add_mod_n = sym super::ecdsa_p256::vg_p256_add_mod_n::vg_p256_add_mod_n,
-        vg_p256_sub_mod_n = sym super::ecdsa_p256::vg_p256_sub_mod_n::vg_p256_sub_mod_n,
+        vg_p256_check_point = sym super::ec_p256::internal_p256::vg_p256_check_point,
+        vg_p256_mul_mod_n = sym super::ec_p256::internal_p256::vg_p256_mul_mod_n,
+        vg_p256_inv_mod_n = sym super::ec_p256::internal_p256::vg_p256_inv_mod_n,
+        vg_p256_mul = sym super::ec_p256::internal_p256::vg_p256_mul,
+        vg_p256_mul_g = sym super::ec_p256::internal_p256::vg_p256_mul_g,
+        vg_p256_mul_mod_p = sym super::ec_p256::internal_p256::vg_p256_mul_mod_p,
+        vg_p256_add_mod_p = sym super::ec_p256::internal_p256::vg_p256_add_mod_p,
+        vg_p256_sub_mod_p = sym super::ec_p256::internal_p256::vg_p256_sub_mod_p,
+        vg_p256_inv_mod_p = sym super::ec_p256::internal_p256::vg_p256_inv_mod_p,
+        vg_p256_add_mod_n = sym super::ec_p256::internal_p256::vg_p256_add_mod_n,
+        vg_p256_sub_mod_n = sym super::ec_p256::internal_p256::vg_p256_sub_mod_n,
     )
 }
 
@@ -226,27 +226,11 @@ bnez t6, 21b
 bnez t2, 26b
 .base64 "EwEBQAElgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
 .option pop"#,
-        vg_p256_add_mod_n = sym super::ecdsa_p256::vg_p256_add_mod_n::vg_p256_add_mod_n,
-        vg_ecdsa_p256_sign_k = sym super::ecdsa_p256::vg_ecdsa_p256_sign_k::vg_ecdsa_p256_sign_k,
+        vg_p256_add_mod_n = sym super::ec_p256::internal_p256::vg_p256_add_mod_n,
+        vg_ecdsa_p256_sign_k = sym super::ecdsa_p256::internal_ecdsa_p256::vg_ecdsa_p256_sign_k,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_ecdsa_p256_sign_k.rs"]
-pub(crate) mod vg_ecdsa_p256_sign_k;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p256_add_mod_n.rs"]
-pub(crate) mod vg_p256_add_mod_n;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p256_inv_mod_n.rs"]
-pub(crate) mod vg_p256_inv_mod_n;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p256_mul_mod_n.rs"]
-pub(crate) mod vg_p256_mul_mod_n;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p256_sub_mod_n.rs"]
-pub(crate) mod vg_p256_sub_mod_n;
+#[path = "internal/internal_ecdsa_p256.rs"]
+pub(crate) mod internal_ecdsa_p256;

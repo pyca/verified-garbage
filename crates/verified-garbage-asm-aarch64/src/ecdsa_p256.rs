@@ -564,14 +564,14 @@ bl {vg_p256_mul4_mod_p}
 .inst 0xea01003f,0x11000000,0xd10143ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0x3d80113f
 .inst 0x910143ff,0xd65f03c0
 .p2align 6",
-        vg_p256_check_point = sym super::ec_p256_compressed::vg_p256_check_point::vg_p256_check_point,
-        vg_p256_mul4_mod_n = sym super::ecdsa_p256::vg_p256_mul4_mod_n::vg_p256_mul4_mod_n,
-        vg_p256_verify_inv_batch = sym super::ecdsa_p256::vg_p256_verify_inv_batch::vg_p256_verify_inv_batch,
-        vg_p256_dblu = sym super::ecdh_p256::vg_p256_dblu::vg_p256_dblu,
-        vg_p256_zaddu = sym super::ecdh_p256::vg_p256_zaddu::vg_p256_zaddu,
-        vg_p256_verify_cached_digit = sym super::ecdsa_p256::vg_p256_verify_cached_digit::vg_p256_verify_cached_digit,
-        vg_p256_verify_mixed_add = sym super::ecdsa_p256::vg_p256_verify_mixed_add::vg_p256_verify_mixed_add,
-        vg_p256_mul4_mod_p = sym super::ec_p256::vg_p256_mul4_mod_p::vg_p256_mul4_mod_p,
+        vg_p256_check_point = sym super::ec_p256::internal_p256::vg_p256_check_point,
+        vg_p256_mul4_mod_n = sym super::ec_p256::internal_p256::vg_p256_mul4_mod_n,
+        vg_p256_verify_inv_batch = sym super::ec_p256::internal_p256::vg_p256_verify_inv_batch,
+        vg_p256_dblu = sym super::ec_p256::internal_p256::vg_p256_dblu,
+        vg_p256_zaddu = sym super::ec_p256::internal_p256::vg_p256_zaddu,
+        vg_p256_verify_cached_digit = sym super::ec_p256::internal_p256::vg_p256_verify_cached_digit,
+        vg_p256_verify_mixed_add = sym super::ec_p256::internal_p256::vg_p256_verify_mixed_add,
+        vg_p256_mul4_mod_p = sym super::ec_p256::internal_p256::vg_p256_mul4_mod_p,
         VG_P256_GTAB = sym super::consts::VG_P256_GTAB,
     )
 }
@@ -704,27 +704,11 @@ bl {vg_clear_regs}
 cbnz x10, 211b
 .inst 0x910a03ff,0xd65f03c0
 .p2align 6",
-        vg_ecdsa_p256_sign_k = sym super::ecdsa_p256::vg_ecdsa_p256_sign_k::vg_ecdsa_p256_sign_k,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_ecdsa_p256_sign_k = sym super::ecdsa_p256::internal_ecdsa_p256::vg_ecdsa_p256_sign_k,
+        vg_clear_regs = sym super::argon2::internal_clear::vg_clear_regs,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_ecdsa_p256_sign_k.rs"]
-pub(crate) mod vg_ecdsa_p256_sign_k;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p256_mul4_mod_n.rs"]
-pub(crate) mod vg_p256_mul4_mod_n;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p256_verify_cached_digit.rs"]
-pub(crate) mod vg_p256_verify_cached_digit;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p256_verify_inv_batch.rs"]
-pub(crate) mod vg_p256_verify_inv_batch;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p256_verify_mixed_add.rs"]
-pub(crate) mod vg_p256_verify_mixed_add;
+#[path = "internal/internal_ecdsa_p256.rs"]
+pub(crate) mod internal_ecdsa_p256;

@@ -39,7 +39,7 @@ bnez s5, 21b
 20:
 .base64 "kwL7f6ECk/KC/4OwAgGDtIIBA7kCAoO5ggIDugIDg7qCAwO7AgSBQgFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
 .option pop"#,
-        vg_aes_ctr32 = sym super::aes::vg_aes_ctr32::vg_aes_ctr32,
+        vg_aes_ctr32 = sym super::aes::internal_aes::vg_aes_ctr32,
     )
 }
 
@@ -76,10 +76,10 @@ bnez s3, 21b
 20:
 .base64 "g7ALAIO0iwADuQsBg7mLAQO6CwKDuosCA7sLA4O7iwMKj4FPIzD/ASM0/wEjOP8BIzz/ASMw/wMjNP8DIzj/AyM8/wMjMP8FIzT/BWFhgUKBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPAUWCgA=="
 .option pop"#,
-        vg_aes_ctr_core = sym super::aes_ctr::vg_aes_ctr_core::vg_aes_ctr_core,
+        vg_aes_ctr_core = sym super::aes_ctr::internal_aes_ctr::vg_aes_ctr_core,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_aes_ctr_core.rs"]
-pub(crate) mod vg_aes_ctr_core;
+#[path = "internal/internal_aes_ctr.rs"]
+pub(crate) mod internal_aes_ctr;

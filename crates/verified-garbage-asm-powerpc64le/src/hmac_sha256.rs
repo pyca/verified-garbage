@@ -68,9 +68,9 @@ bl {vg_hmac_sha256_init_scratch}
 .base64 "IAAB6DAAITimAwh8IACBOQAAADgAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4gAAM+IgADPiQAAz4mAAM+KAADPioAAz4sAAM+LgADPjAAAz4yAAM+NAADPjYAAz44AAM+OgADPjwAAz4+AAM+AABDPgIAQz4EAEM+BgBDPggAQz4KAEM+DABDPg4AQz4QAEM+EgBDPhQAQz4WAEM+GABDPhoAQz4cAEM+HgBDPgwAyE4"
 b 21b"#,
         vg_sha256_init = sym super::sha256::vg_sha256_init,
-        vg_sha256_update_scratch = sym super::sha256::vg_sha256_update_scratch::vg_sha256_update_scratch,
-        vg_sha256_finalize_scratch = sym super::sha256::vg_sha256_finalize_scratch::vg_sha256_finalize_scratch,
-        vg_hmac_sha256_init_scratch = sym super::hmac_sha256::vg_hmac_sha256_init_scratch::vg_hmac_sha256_init_scratch,
+        vg_sha256_update_scratch = sym super::sha256::internal_sha256::vg_sha256_update_scratch,
+        vg_sha256_finalize_scratch = sym super::sha256::internal_sha256::vg_sha256_finalize_scratch,
+        vg_hmac_sha256_init_scratch = sym super::hmac_sha256::internal_hmac_sha256::vg_hmac_sha256_init_scratch,
     )
 }
 
@@ -98,23 +98,11 @@ bl {vg_sha256_update_scratch}
 .base64 "AAB0OGAAgDjQALU4AADVOA=="
 bl {vg_sha256_finalize_scratch}
 .base64 "0AAVgQAAF5HUABWBBAAXkdgAFYEIABeR3AAVgQwAF5HgABWBEAAXkeQAFYEUABeR6AAVgRgAF5HsABWBHAAXkaAAleqwANXquAD16sAAFevIADXrqAC16iAAAegwACE4pgMIfGADITgAAAA4Qfwh+CAAgTkAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAADPiIAAz4kAAM+JgADPjAAyE4AABgOAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAOcQEABDEDCEQxBRCEMQcYxDEJIQQxCylEMQ0xhDEPOcQxEQIEcRMKRHEVEoRxFxrEcRkjBHEbK0RxHTOEcR87xHEhBASxIwxEsSUUhLEnHMSIACATg==""#,
-        vg_sha256_finalize_scratch = sym super::sha256::vg_sha256_finalize_scratch::vg_sha256_finalize_scratch,
-        vg_sha256_update_scratch = sym super::sha256::vg_sha256_update_scratch::vg_sha256_update_scratch,
+        vg_sha256_finalize_scratch = sym super::sha256::internal_sha256::vg_sha256_finalize_scratch,
+        vg_sha256_update_scratch = sym super::sha256::internal_sha256::vg_sha256_update_scratch,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_hmac_sha256_finalize_scratch.rs"]
-pub(crate) mod vg_hmac_sha256_finalize_scratch;
-
-#[rustfmt::skip]
-#[path = "internal/vg_hmac_sha256_init_any_scratch.rs"]
-pub(crate) mod vg_hmac_sha256_init_any_scratch;
-
-#[rustfmt::skip]
-#[path = "internal/vg_hmac_sha256_init_core.rs"]
-pub(crate) mod vg_hmac_sha256_init_core;
-
-#[rustfmt::skip]
-#[path = "internal/vg_hmac_sha256_init_scratch.rs"]
-pub(crate) mod vg_hmac_sha256_init_scratch;
+#[path = "internal/internal_hmac_sha256.rs"]
+pub(crate) mod internal_hmac_sha256;

@@ -111,23 +111,15 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_pbkdf2_hmac_sha256_scratch = sym super::scrypt::vg_pbkdf2_hmac_sha256_scratch::vg_pbkdf2_hmac_sha256_scratch,
-        vg_scrypt_romix = sym super::scrypt::vg_scrypt_romix::vg_scrypt_romix,
+        vg_pbkdf2_hmac_sha256_scratch = sym super::pbkdf2_md5::internal_pbkdf2::vg_pbkdf2_hmac_sha256_scratch,
+        vg_scrypt_romix = sym super::scrypt::internal_scrypt::vg_scrypt_romix,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_pbkdf2_hmac_sha256_scratch.rs"]
-pub(crate) mod vg_pbkdf2_hmac_sha256_scratch;
+#[path = "internal/internal_salsa20.rs"]
+pub(crate) mod internal_salsa20;
 
 #[rustfmt::skip]
-#[path = "internal/vg_salsa20_8.rs"]
-pub(crate) mod vg_salsa20_8;
-
-#[rustfmt::skip]
-#[path = "internal/vg_scrypt_blockmix.rs"]
-pub(crate) mod vg_scrypt_blockmix;
-
-#[rustfmt::skip]
-#[path = "internal/vg_scrypt_romix.rs"]
-pub(crate) mod vg_scrypt_romix;
+#[path = "internal/internal_scrypt.rs"]
+pub(crate) mod internal_scrypt;

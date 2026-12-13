@@ -938,7 +938,7 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_camellia_ecb_encrypt_core = sym super::camellia::vg_camellia_ecb_encrypt_core::vg_camellia_ecb_encrypt_core,
+        vg_camellia_ecb_encrypt_core = sym super::camellia::internal_camellia::vg_camellia_ecb_encrypt_core,
     )
 }
 
@@ -1056,10 +1056,10 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_camellia_ctr_entry = sym super::camellia_ctr::vg_camellia_ctr_entry::vg_camellia_ctr_entry,
+        vg_camellia_ctr_entry = sym super::camellia_ctr::internal_camellia_ctr::vg_camellia_ctr_entry,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_camellia_ctr_entry.rs"]
-pub(crate) mod vg_camellia_ctr_entry;
+#[path = "internal/internal_camellia_ctr.rs"]
+pub(crate) mod internal_camellia_ctr;

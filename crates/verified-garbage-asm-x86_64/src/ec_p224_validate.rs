@@ -25,8 +25,8 @@ call {vg_p224_peer}
 call {vg_p224_check_point}
 .base64 "SIuPwAUAAEiJyEiD4AFIix9Ii28ITItnEEyLbxhMi3cgTIt/KGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhMiRwkSIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
-        vg_p224_setup = sym super::ec_p224::vg_p224_setup::vg_p224_setup,
-        vg_p224_peer = sym super::ec_p224_compressed::vg_p224_peer::vg_p224_peer,
-        vg_p224_check_point = sym super::ec_p224_compressed::vg_p224_check_point::vg_p224_check_point,
+        vg_p224_setup = sym super::ec_p224::internal_p224::vg_p224_setup,
+        vg_p224_peer = sym super::ec_p224::internal_p224::vg_p224_peer,
+        vg_p224_check_point = sym super::ec_p224::internal_p224::vg_p224_check_point,
     )
 }

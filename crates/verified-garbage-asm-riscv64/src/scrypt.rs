@@ -51,28 +51,12 @@ call {vg_pbkdf2_hmac_sha256_core}
 bnez t2, 24b
 .base64 "IzBTACM0UwAjOFMAIzxTABMBAU4BRYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
 .option pop"#,
-        vg_pbkdf2_hmac_sha256_core = sym super::scrypt::vg_pbkdf2_hmac_sha256_core::vg_pbkdf2_hmac_sha256_core,
-        vg_scrypt_romix_bytes = sym super::scrypt::vg_scrypt_romix_bytes::vg_scrypt_romix_bytes,
-        vg_scrypt_romix = sym super::scrypt::vg_scrypt_romix::vg_scrypt_romix,
+        vg_pbkdf2_hmac_sha256_core = sym super::pbkdf2_md5::internal_pbkdf2::vg_pbkdf2_hmac_sha256_core,
+        vg_scrypt_romix_bytes = sym super::scrypt::internal_scrypt::vg_scrypt_romix_bytes,
+        vg_scrypt_romix = sym super::scrypt::internal_scrypt::vg_scrypt_romix,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_pbkdf2_hmac_sha256_core.rs"]
-pub(crate) mod vg_pbkdf2_hmac_sha256_core;
-
-#[rustfmt::skip]
-#[path = "internal/vg_scrypt_blockmix.rs"]
-pub(crate) mod vg_scrypt_blockmix;
-
-#[rustfmt::skip]
-#[path = "internal/vg_scrypt_blockmix_bytes.rs"]
-pub(crate) mod vg_scrypt_blockmix_bytes;
-
-#[rustfmt::skip]
-#[path = "internal/vg_scrypt_romix.rs"]
-pub(crate) mod vg_scrypt_romix;
-
-#[rustfmt::skip]
-#[path = "internal/vg_scrypt_romix_bytes.rs"]
-pub(crate) mod vg_scrypt_romix_bytes;
+#[path = "internal/internal_scrypt.rs"]
+pub(crate) mod internal_scrypt;

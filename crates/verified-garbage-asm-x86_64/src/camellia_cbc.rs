@@ -52,9 +52,9 @@ jne 24b
 jne 26b
 .base64 "8w9/BCRIgcTQDAAASIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
-        vg_camellia_table_encrypt_24 = sym super::camellia::vg_camellia_table_encrypt_24::vg_camellia_table_encrypt_24,
-        vg_camellia_table_encrypt_18 = sym super::camellia::vg_camellia_table_encrypt_18::vg_camellia_table_encrypt_18,
-        vg_camellia_crypt_prepared = sym super::camellia::vg_camellia_crypt_prepared::vg_camellia_crypt_prepared,
+        vg_camellia_table_encrypt_24 = sym super::camellia::internal_camellia::vg_camellia_table_encrypt_24,
+        vg_camellia_table_encrypt_18 = sym super::camellia::internal_camellia::vg_camellia_table_encrypt_18,
+        vg_camellia_crypt_prepared = sym super::camellia::internal_camellia::vg_camellia_crypt_prepared,
     )
 }
 
@@ -122,8 +122,8 @@ jne 24b
 jne 211b
 .base64 "8w9/BCRIgcTQDAAASIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
-        vg_camellia_table_decrypt_24 = sym super::camellia::vg_camellia_table_decrypt_24::vg_camellia_table_decrypt_24,
-        vg_camellia_table_decrypt_18 = sym super::camellia::vg_camellia_table_decrypt_18::vg_camellia_table_decrypt_18,
-        vg_camellia_crypt_prepared = sym super::camellia::vg_camellia_crypt_prepared::vg_camellia_crypt_prepared,
+        vg_camellia_table_decrypt_24 = sym super::camellia::internal_camellia::vg_camellia_table_decrypt_24,
+        vg_camellia_table_decrypt_18 = sym super::camellia::internal_camellia::vg_camellia_table_decrypt_18,
+        vg_camellia_crypt_prepared = sym super::camellia::internal_camellia::vg_camellia_crypt_prepared,
     )
 }

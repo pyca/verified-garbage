@@ -48,7 +48,7 @@ cbnz x24, 22b
 .inst 0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41c,0x6f00e41d
 .inst 0x6f00e41e,0x6f00e41f,0xd65f03c0
 .p2align 6",
-        vg_blowfish_batch = sym super::blowfish::vg_blowfish_batch::vg_blowfish_batch,
+        vg_blowfish_batch = sym super::blowfish::internal_blowfish::vg_blowfish_batch,
     )
 }
 
@@ -115,6 +115,6 @@ cbnz x24, 22b
 .inst 0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41c
 .inst 0x6f00e41d,0x6f00e41e,0x6f00e41f,0xd65f03c0
 .p2align 6",
-        vg_blowfish_batch = sym super::blowfish::vg_blowfish_batch::vg_blowfish_batch,
+        vg_blowfish_batch = sym super::blowfish::internal_blowfish::vg_blowfish_batch,
     )
 }

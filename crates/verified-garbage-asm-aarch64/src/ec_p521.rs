@@ -126,44 +126,16 @@ bl {vg_p521_mul_mod_p}
 .inst 0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c
 .inst 0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x11000000,0xd65f03c0
 .p2align 6",
-        vg_p521_comb = sym super::ec_p521::vg_p521_comb::vg_p521_comb,
-        vg_inv9 = sym super::ec_p521::vg_inv9::vg_inv9,
-        vg_p521_mul_mod_p = sym super::ec_p521::vg_p521_mul_mod_p::vg_p521_mul_mod_p,
+        vg_p521_comb = sym super::ec_p521::internal_p521::vg_p521_comb,
+        vg_inv9 = sym super::ec_p521::internal_inv9::vg_inv9,
+        vg_p521_mul_mod_p = sym super::ec_p521::internal_p521::vg_p521_mul_mod_p,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_inv9.rs"]
-pub(crate) mod vg_inv9;
+#[path = "internal/internal_inv9.rs"]
+pub(crate) mod internal_inv9;
 
 #[rustfmt::skip]
-#[path = "internal/vg_p521_comb.rs"]
-pub(crate) mod vg_p521_comb;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_comb_point.rs"]
-pub(crate) mod vg_p521_comb_point;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_mul58.rs"]
-pub(crate) mod vg_p521_mul58;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_mul58_add.rs"]
-pub(crate) mod vg_p521_mul58_add;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_mul58_select.rs"]
-pub(crate) mod vg_p521_mul58_select;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_mul_mod_p.rs"]
-pub(crate) mod vg_p521_mul_mod_p;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_sqr58.rs"]
-pub(crate) mod vg_p521_sqr58;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_sqr58_add.rs"]
-pub(crate) mod vg_p521_sqr58_add;
+#[path = "internal/internal_p521.rs"]
+pub(crate) mod internal_p521;

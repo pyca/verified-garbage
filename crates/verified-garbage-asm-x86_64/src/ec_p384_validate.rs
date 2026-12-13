@@ -25,9 +25,9 @@ call {vg_p384_peer}
 call {vg_p384_check_point}
 .base64 "SIuPgAgAAEiJyEiD4AFIix9Ii28ITItnEEyLbxhMi3cgTIt/KGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhMiRwkSIPsCEyJHCRIg8QISIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
-        vg_p384_setup = sym super::ec_p384::vg_p384_setup::vg_p384_setup,
-        vg_p384_peer = sym super::ec_p384_compressed::vg_p384_peer::vg_p384_peer,
-        vg_p384_check_point = sym super::ec_p384_compressed::vg_p384_check_point::vg_p384_check_point,
+        vg_p384_setup = sym super::ec_p384::internal_p384::vg_p384_setup,
+        vg_p384_peer = sym super::ec_p384::internal_p384::vg_p384_peer,
+        vg_p384_check_point = sym super::ec_p384::internal_p384::vg_p384_check_point,
     )
 }
 
@@ -57,8 +57,8 @@ call {vg_p384_peer}
 call {vg_p384_check_point_adx}
 .base64 "SIuPgAgAAEiJyEiD4AFIix9Ii28ITItnEEyLbxhMi3cgTIt/KGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhMiRwkSIPsCEyJHCRIg8QISIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
-        vg_p384_setup = sym super::ec_p384::vg_p384_setup::vg_p384_setup,
-        vg_p384_peer = sym super::ec_p384_compressed::vg_p384_peer::vg_p384_peer,
-        vg_p384_check_point_adx = sym super::ec_p384_compressed::vg_p384_check_point_adx::vg_p384_check_point_adx,
+        vg_p384_setup = sym super::ec_p384::internal_p384::vg_p384_setup,
+        vg_p384_peer = sym super::ec_p384::internal_p384::vg_p384_peer,
+        vg_p384_check_point_adx = sym super::ec_p384::internal_p384::vg_p384_check_point_adx,
     )
 }

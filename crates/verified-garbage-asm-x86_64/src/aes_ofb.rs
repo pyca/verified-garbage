@@ -36,7 +36,7 @@ jne 21b
 20:
 .base64 "SYufEAgAAEmLrxgIAABNi6cgCAAATYuvKAgAAE2LtzAIAABNi784CAAAxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCEyJHCRIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_aes_encrypt_blocks_vaes = sym super::aes::vg_aes_encrypt_blocks_vaes::vg_aes_encrypt_blocks_vaes,
+        vg_aes_encrypt_blocks_vaes = sym super::aes::internal_aes::vg_aes_encrypt_blocks_vaes,
     )
 }
 
@@ -76,8 +76,8 @@ jne 21b
 20:
 .base64 "SItEJAhIixhIi2gITItgEEyLaBhMi3AgTIt4KEiDxEDF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIg+wITIkcJEiD7EjF/n9EJCjF/n9EJAhMiRwkSIPESEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
 .p2align 6"#,
-        vg_aes_ofb_vaes_core = sym super::aes_ofb::vg_aes_ofb_vaes_core::vg_aes_ofb_vaes_core,
-        vg_aes_encrypt_blocks_vaes = sym super::aes::vg_aes_encrypt_blocks_vaes::vg_aes_encrypt_blocks_vaes,
+        vg_aes_ofb_vaes_core = sym super::aes_ofb::internal_aes_ofb::vg_aes_ofb_vaes_core,
+        vg_aes_encrypt_blocks_vaes = sym super::aes::internal_aes::vg_aes_encrypt_blocks_vaes,
     )
 }
 
@@ -114,7 +114,7 @@ jne 21b
 20:
 .base64 "SYufEAgAAEmLrxgIAABNi6cgCAAATYuvKAgAAE2LtzAIAABNi784CAAAZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCEyJHCRIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_aes_encrypt_blocks_aesni = sym super::aes::vg_aes_encrypt_blocks_aesni::vg_aes_encrypt_blocks_aesni,
+        vg_aes_encrypt_blocks_aesni = sym super::aes::internal_aes::vg_aes_encrypt_blocks_aesni,
     )
 }
 
@@ -154,8 +154,8 @@ jne 21b
 20:
 .base64 "SItEJAhIixhIi2gITItgEEyLaBhMi3AgTIt4KEiDxEBmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wITIkcJEiD7EjzD39EJDjzD39EJCjzD39EJBjzD39EJAhMiRwkSIPESEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
 .p2align 6"#,
-        vg_aes_ofb_aesni_core = sym super::aes_ofb::vg_aes_ofb_aesni_core::vg_aes_ofb_aesni_core,
-        vg_aes_encrypt_blocks_aesni = sym super::aes::vg_aes_encrypt_blocks_aesni::vg_aes_encrypt_blocks_aesni,
+        vg_aes_ofb_aesni_core = sym super::aes_ofb::internal_aes_ofb::vg_aes_ofb_aesni_core,
+        vg_aes_encrypt_blocks_aesni = sym super::aes::internal_aes::vg_aes_encrypt_blocks_aesni,
     )
 }
 
@@ -188,7 +188,7 @@ jne 21b
 20:
 .base64 "SYufEAgAAEmLrxgIAABNi6cgCAAATYuvKAgAAE2LtzAIAABNi784CAAAZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCEyJHCRIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_aes_encrypt_blocks = sym super::aes::vg_aes_encrypt_blocks::vg_aes_encrypt_blocks,
+        vg_aes_encrypt_blocks = sym super::aes::internal_aes::vg_aes_encrypt_blocks,
     )
 }
 
@@ -224,19 +224,11 @@ jne 21b
 20:
 .base64 "SItEJAhIixhIi2gITItgEEyLaBhMi3AgTIt4KEiDxEBmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wITIkcJEiD7EjzD39EJDjzD39EJCjzD39EJBjzD39EJAhMiRwkSIPESEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
 .p2align 6"#,
-        vg_aes_ofb_core = sym super::aes_ofb::vg_aes_ofb_core::vg_aes_ofb_core,
-        vg_aes_encrypt_blocks = sym super::aes::vg_aes_encrypt_blocks::vg_aes_encrypt_blocks,
+        vg_aes_ofb_core = sym super::aes_ofb::internal_aes_ofb::vg_aes_ofb_core,
+        vg_aes_encrypt_blocks = sym super::aes::internal_aes::vg_aes_encrypt_blocks,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_aes_ofb_aesni_core.rs"]
-pub(crate) mod vg_aes_ofb_aesni_core;
-
-#[rustfmt::skip]
-#[path = "internal/vg_aes_ofb_core.rs"]
-pub(crate) mod vg_aes_ofb_core;
-
-#[rustfmt::skip]
-#[path = "internal/vg_aes_ofb_vaes_core.rs"]
-pub(crate) mod vg_aes_ofb_vaes_core;
+#[path = "internal/internal_aes_ofb.rs"]
+pub(crate) mod internal_aes_ofb;

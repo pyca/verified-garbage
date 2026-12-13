@@ -1406,9 +1406,9 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_p521_mul_mod_p = sym super::ec_p521::vg_p521_mul_mod_p::vg_p521_mul_mod_p,
-        vg_p521_add_mod_p = sym super::ec_p521::vg_p521_add_mod_p::vg_p521_add_mod_p,
-        vg_p521_sub_mod_p = sym super::ec_p521::vg_p521_sub_mod_p::vg_p521_sub_mod_p,
+        vg_p521_mul_mod_p = sym super::ec_p521::internal_p521::vg_p521_mul_mod_p,
+        vg_p521_add_mod_p = sym super::ec_p521::internal_p521::vg_p521_add_mod_p,
+        vg_p521_sub_mod_p = sym super::ec_p521::internal_p521::vg_p521_sub_mod_p,
         VG_P521_FRAME_CONSTS = sym super::consts::VG_P521_FRAME_CONSTS,
     )
 }
@@ -2749,9 +2749,9 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_p521_mul_mod_p = sym super::ec_p521::vg_p521_mul_mod_p::vg_p521_mul_mod_p,
-        vg_p521_add_mod_p = sym super::ec_p521::vg_p521_add_mod_p::vg_p521_add_mod_p,
-        vg_p521_sub_mod_p = sym super::ec_p521::vg_p521_sub_mod_p::vg_p521_sub_mod_p,
+        vg_p521_mul_mod_p = sym super::ec_p521::internal_p521::vg_p521_mul_mod_p,
+        vg_p521_add_mod_p = sym super::ec_p521::internal_p521::vg_p521_add_mod_p,
+        vg_p521_sub_mod_p = sym super::ec_p521::internal_p521::vg_p521_sub_mod_p,
         VG_P521_FRAME_CONSTS = sym super::consts::VG_P521_FRAME_CONSTS,
     )
 }
@@ -4165,9 +4165,9 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_p521_mul_mod_p_umaal = sym super::ec_p521::vg_p521_mul_mod_p_umaal::vg_p521_mul_mod_p_umaal,
-        vg_p521_add_mod_p_umaal = sym super::ec_p521::vg_p521_add_mod_p_umaal::vg_p521_add_mod_p_umaal,
-        vg_p521_sub_mod_p_umaal = sym super::ec_p521::vg_p521_sub_mod_p_umaal::vg_p521_sub_mod_p_umaal,
+        vg_p521_mul_mod_p_umaal = sym super::ec_p521::internal_p521::vg_p521_mul_mod_p_umaal,
+        vg_p521_add_mod_p_umaal = sym super::ec_p521::internal_p521::vg_p521_add_mod_p_umaal,
+        vg_p521_sub_mod_p_umaal = sym super::ec_p521::internal_p521::vg_p521_sub_mod_p_umaal,
         VG_P521_FRAME_CONSTS = sym super::consts::VG_P521_FRAME_CONSTS,
     )
 }
@@ -5514,9 +5514,9 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_p521_mul_mod_p_umaal = sym super::ec_p521::vg_p521_mul_mod_p_umaal::vg_p521_mul_mod_p_umaal,
-        vg_p521_add_mod_p_umaal = sym super::ec_p521::vg_p521_add_mod_p_umaal::vg_p521_add_mod_p_umaal,
-        vg_p521_sub_mod_p_umaal = sym super::ec_p521::vg_p521_sub_mod_p_umaal::vg_p521_sub_mod_p_umaal,
+        vg_p521_mul_mod_p_umaal = sym super::ec_p521::internal_p521::vg_p521_mul_mod_p_umaal,
+        vg_p521_add_mod_p_umaal = sym super::ec_p521::internal_p521::vg_p521_add_mod_p_umaal,
+        vg_p521_sub_mod_p_umaal = sym super::ec_p521::internal_p521::vg_p521_sub_mod_p_umaal,
         VG_P521_FRAME_CONSTS = sym super::consts::VG_P521_FRAME_CONSTS,
     )
 }

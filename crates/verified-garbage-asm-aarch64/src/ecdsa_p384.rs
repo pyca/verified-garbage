@@ -670,19 +670,19 @@ bl {vg_p384_mul_mod_p}
 .inst 0x6f00e41f,0xea01003f,0x11000000,0xd10143ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f
 .inst 0x3d80113f,0x910143ff,0xd65f03c0
 .p2align 6",
-        vg_p384_check_point = sym super::ec_p384_compressed::vg_p384_check_point::vg_p384_check_point,
-        vg_p384_mul_mod_n = sym super::ecdsa_p384::vg_p384_mul_mod_n::vg_p384_mul_mod_n,
-        vg_inv6 = sym super::ec_brainpoolp384r1::vg_inv6::vg_inv6,
-        vg_p384_plain_mul = sym super::ec_p384::vg_p384_plain_mul::vg_p384_plain_mul,
-        vg_p384_plain_double = sym super::ecdh_p384::vg_p384_plain_double::vg_p384_plain_double,
-        vg_p384_plain_mul_neg = sym super::ec_p384::vg_p384_plain_mul_neg::vg_p384_plain_mul_neg,
-        vg_p384_plain_sub = sym super::ec_p384::vg_p384_plain_sub::vg_p384_plain_sub,
-        vg_p384_plain_sqr = sym super::ec_p384::vg_p384_plain_sqr::vg_p384_plain_sqr,
-        vg_p384_plain_add = sym super::ec_p384::vg_p384_plain_add::vg_p384_plain_add,
-        vg_p384_plain_sqr_add = sym super::ec_p384::vg_p384_plain_sqr_add::vg_p384_plain_sqr_add,
-        vg_p384_plain_mul_wide = sym super::ec_p384::vg_p384_plain_mul_wide::vg_p384_plain_mul_wide,
-        vg_p384_plain_mul_add = sym super::ec_p384::vg_p384_plain_mul_add::vg_p384_plain_mul_add,
-        vg_p384_mul_mod_p = sym super::ec_p384::vg_p384_mul_mod_p::vg_p384_mul_mod_p,
+        vg_p384_check_point = sym super::ec_p384::internal_p384::vg_p384_check_point,
+        vg_p384_mul_mod_n = sym super::ec_p384::internal_p384::vg_p384_mul_mod_n,
+        vg_inv6 = sym super::ec_brainpoolp384r1::internal_inv6::vg_inv6,
+        vg_p384_plain_mul = sym super::ec_p384::internal_p384::vg_p384_plain_mul,
+        vg_p384_plain_double = sym super::ec_p384::internal_p384::vg_p384_plain_double,
+        vg_p384_plain_mul_neg = sym super::ec_p384::internal_p384::vg_p384_plain_mul_neg,
+        vg_p384_plain_sub = sym super::ec_p384::internal_p384::vg_p384_plain_sub,
+        vg_p384_plain_sqr = sym super::ec_p384::internal_p384::vg_p384_plain_sqr,
+        vg_p384_plain_add = sym super::ec_p384::internal_p384::vg_p384_plain_add,
+        vg_p384_plain_sqr_add = sym super::ec_p384::internal_p384::vg_p384_plain_sqr_add,
+        vg_p384_plain_mul_wide = sym super::ec_p384::internal_p384::vg_p384_plain_mul_wide,
+        vg_p384_plain_mul_add = sym super::ec_p384::internal_p384::vg_p384_plain_mul_add,
+        vg_p384_mul_mod_p = sym super::ec_p384::internal_p384::vg_p384_mul_mod_p,
         VG_P384_GTAB = sym super::consts::VG_P384_GTAB,
     )
 }
@@ -822,15 +822,11 @@ bl {vg_clear_regs}
 cbnz x10, 211b
 .inst 0x910a03ff,0xd65f03c0
 .p2align 6",
-        vg_ecdsa_p384_sign_k = sym super::ecdsa_p384::vg_ecdsa_p384_sign_k::vg_ecdsa_p384_sign_k,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_ecdsa_p384_sign_k = sym super::ecdsa_p384::internal_ecdsa_p384::vg_ecdsa_p384_sign_k,
+        vg_clear_regs = sym super::argon2::internal_clear::vg_clear_regs,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_ecdsa_p384_sign_k.rs"]
-pub(crate) mod vg_ecdsa_p384_sign_k;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p384_mul_mod_n.rs"]
-pub(crate) mod vg_p384_mul_mod_n;
+#[path = "internal/internal_ecdsa_p384.rs"]
+pub(crate) mod internal_ecdsa_p384;
