@@ -411,4 +411,94 @@ theorem bStep_ok (hc : BaseCfgOk c) (hn : Ecw.NOk c.n) (ha : c.C.a ≠ 0) (hC : 
       exact this.unch U₃ (ent_apart_ent he) (by have := ent_le (n := c.n) (show m < 16 by omega); omega)
 
 
+theorem toM_one' (hc : BaseCfgOk c) : toM c.C.p (2 ^ (64 * c.n)) (c.mont 1) = 1 := by
+  rw [toM_cmont hc]; rfl
+
+/-- An affine point `(x : y : 1)` at `o`. -/
+theorem ptAt_aff (hc : BaseCfgOk c) (hC : Law c.C) {base : Addr} {m : Mem} {o x y : Nat}
+    (hx : wordsVal m base o c.n = x) (hy : wordsVal m base (o + 8 * c.n) c.n = y)
+    (hz : wordsVal m base (o + 16 * c.n) c.n = c.mont 1) (hxl : x < c.C.p) (hyl : y < c.C.p) :
+    PtAt c base m o (.affine (toM c.C.p (2 ^ (64 * c.n)) x) (toM c.C.p (2 ^ (64 * c.n)) y)) :=
+  have hp3 := hc.p_ge
+  ⟨by rw [hx]; exact hxl, by rw [hy]; exact hyl, by rw [hz]; exact Nat.mod_lt _ (by omega),
+    by rw [hx, hy, hz, toM_one' hc]; exact rep_affine' hC _ _⟩
+
+/-- The point at infinity `(0 : 1 : 0)` at `o`. -/
+theorem ptAt_inf (hc : BaseCfgOk c) (hC : Law c.C) {base : Addr} {m : Mem} {o : Nat}
+    (hx : wordsVal m base o c.n = 0) (hy : wordsVal m base (o + 8 * c.n) c.n = c.mont 1)
+    (hz : wordsVal m base (o + 16 * c.n) c.n = 0) : PtAt c base m o .infinity :=
+  have hp3 := hc.p_ge
+  ⟨by rw [hx]; omega, by rw [hy]; exact Nat.mod_lt _ (by omega), by rw [hz]; omega,
+    by rw [hx, hy, hz, toM_one' hc, toM_zero]; exact rep_infinity' hC⟩
+
+/-- The table `[0 … 15]P` of the point `P` in `R`'s first two slots. -/
+theorem buildW_ok (hc : BaseCfgOk c) (hn : Ecw.NOk c.n) (ha : c.C.a ≠ 0) (hC : Law c.C) {base : Addr} {s₀ : State}
+    (hs : Scr s₀ base size) (hW : WCon c base s₀.mem) (hqx : sv c base s₀ RX < c.C.p) (hqy : sv c base s₀ RY < c.C.p)
+    (hQ : onCurve c.C (ptQ c base s₀) = true) :
+    WP isa (GeneralMul.buildW c) s₀ fun t => Scr t base size ∧ KeepRegs (.x30 :: powClob c.n) s₀ t ∧
+      Unch base (gBodyW c) s₀.mem t.mem ∧ ∀ m < 16, PtAt c base t.mem (Ecw.ent c.n m) (mul m (ptQ c base s₀)) := by
+  have h8 := hn.le
+  have h0 := hn.pos
+  obtain ⟨hRY, hRZ⟩ := slR c
+  obtain ⟨hTY, hTZ⟩ := slT c
+  rw [GeneralMul.buildW]
+  refine WP.seq (WP.mono (setN_ok h8 s₀) fun s₁ ⟨e3, k₁⟩ => ?_)
+  have hs₁ := hs.of_keeps k₁ (by decide)
+  have m₁ : s₁.mem = s₀.mem := k₁.mem
+  refine WP.seq (WP.mono (Ecw.hInit_ok hs₁ hn e3) fun s₂ ⟨I₂, K₂⟩ => ?_)
+  have hs₂ := K₂.scr hs₁ (by decide)
+  rw [m₁] at I₂
+  refine WP.seq (WP.mono (setCounter_ok s₂ (j := 14) (by decide)) fun s₃ ⟨b₃, k₃⟩ => ?_)
+  have m₃ : s₃.mem = s₂.mem := k₃.mem
+  have eRX : Ecw.so c.n RX = c.sl RX := so_eq
+  have eRY : Ecw.so c.n RY = c.sl RX + 8 * c.n := by rw [← hRY]; exact so_eq
+  have eRZ : Ecw.so c.n RZ = c.sl RX + 16 * c.n := by rw [← hRZ]; exact so_eq
+  have eTX : Ecw.so c.n TX = c.sl TX := so_eq
+  have eTY : Ecw.so c.n TY = c.sl TX + 8 * c.n := by rw [← hTY]; exact so_eq
+  have eTZ : Ecw.so c.n TZ = c.sl TX + 16 * c.n := by rw [← hTZ]; exact so_eq
+  have e1 : Ecw.so c.n ONEP = c.sl ONEP := so_eq
+  have e0 : Ecw.so c.n ZERO = c.sl ZERO := so_eq
+  have eQX : Ecw.so c.n RX = c.sl RX := so_eq
+  have eQY : Ecw.so c.n RY = c.sl RY := so_eq
+  have v1 : wordsVal s₀.mem base (Ecw.so c.n ONEP) c.n = c.mont 1 := by rw [e1]; exact hW.one
+  have v0 : wordsVal s₀.mem base (Ecw.so c.n ZERO) c.n = 0 := by rw [e0]; exact hW.zero
+  have vx : wordsVal s₀.mem base (Ecw.so c.n RX) c.n = sv c base s₀ RX := by rw [eQX]
+  have vy : wordsVal s₀.mem base (Ecw.so c.n RY) c.n = sv c base s₀ RY := by rw [eQY]
+  have hP1 : mul 1 (ptQ c base s₀) = ptQ c base s₀ := mul_one_pt _
+  refine countLoop_ok (Inv := fun j t => BInv c base (ptQ c base s₀) s₀ j t) (n := 14) (by decide)
+    (fun j t h1 h2 hi => bStep_ok hc hn ha hC hQ hW h1 h2 hi) (fun t I => ⟨I.scr, I.keep, I.unch, I.tbl⟩) (by decide)
+    ⟨hs₂.of_keeps k₃ (by decide), ?_, ?_, b₃, ?_, ?_, ?_⟩
+  · exact ((Keeps.regs k₁).mono x3_powClob).trans (((ekeep_regs K₂).mono (hClob_powClob hn)).trans
+      ((Keeps.regs k₃).mono x19_powClob))
+  · rw [m₃]
+    have U := I₂.unch
+    rw [eTX, eRX] at U
+    refine (U.cover fun w hw => ?_).mono fun w hw => List.mem_append_right _ hw
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
+    rcases hw with rfl | rfl | rfl
+    · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_singleton_self _)),
+        by simp only [Ecw.ent, Ecw.tbN, GeneralMul.tbl]; omega, by simp only [Ecw.ent, Ecw.tbN, GeneralMul.tbl]; omega⟩
+    · exact ⟨_, List.mem_cons_self .., Nat.le_refl _, Nat.le_refl _⟩
+    · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_self ..), Nat.le_refl _, Nat.le_refl _⟩
+  · rw [m₃, show 15 - 14 = 1 from rfl, hP1]
+    have hx := I₂.rx; have hy := I₂.ry; have hz := I₂.rz
+    rw [vx, eRX] at hx; rw [vy, eRY] at hy; rw [v1, eRZ] at hz
+    exact ptAt_aff hc hC hx hy hz hqx hqy
+  · rw [m₃, hP1]
+    have hx := I₂.tx; have hy := I₂.ty; have hz := I₂.tz
+    rw [vx, eTX] at hx; rw [vy, eTY] at hy; rw [v1, eTZ] at hz
+    exact ptAt_aff hc hC hx hy hz hqx hqy
+  · intro m hm
+    rw [m₃]
+    rcases (show m = 0 ∨ m = 1 by omega) with rfl | rfl
+    · rw [mul_zero_pt]
+      have hx := I₂.e0x; have hy := I₂.e0y; have hz := I₂.e0z
+      rw [v0] at hx hz; rw [v1] at hy
+      exact ptAt_inf hc hC hx hy hz
+    · rw [hP1]
+      have hx := I₂.e1x; have hy := I₂.e1y; have hz := I₂.e1z
+      rw [vx] at hx; rw [vy] at hy; rw [v1] at hz
+      exact ptAt_aff hc hC hx hy hz hqx hqy
+
+
 end VG.Proof.Ecdsa.AArch64

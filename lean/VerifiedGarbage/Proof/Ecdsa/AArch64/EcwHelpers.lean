@@ -939,4 +939,29 @@ theorem hSelect_ok {s : State} {base : Addr} (hs : Scr s base wsz) {n : Nat} (hn
   (callK2 selectB_leaf (selectB_ok (scr_callEntry hs) hn (by rw [State.callEntry_gpr _ (by decide)]; exact h3)
     (by rw [State.callEntry_gpr _ (by decide)]; exact h2) hj))
 
+/-- What `vg_ecw_init` leaves: entry 0 = `(0 : 1 : 0)` from `ZERO` and `ONEP`,
+entry 1, `T` and `R` = `(RX : RY : ONEP)`. -/
+structure IInit (n : Nat) (base : Addr) (m₀ m : Mem) : Prop where
+  e0x : VG.Proof.Mont.wordsVal m base (ent n 0) n = VG.Proof.Mont.wordsVal m₀ base (so n ZERO) n
+  e0y : VG.Proof.Mont.wordsVal m base (ent n 0 + 8 * n) n = VG.Proof.Mont.wordsVal m₀ base (so n ONEP) n
+  e0z : VG.Proof.Mont.wordsVal m base (ent n 0 + 16 * n) n = VG.Proof.Mont.wordsVal m₀ base (so n ZERO) n
+  e1x : VG.Proof.Mont.wordsVal m base (ent n 1) n = VG.Proof.Mont.wordsVal m₀ base (so n RX) n
+  e1y : VG.Proof.Mont.wordsVal m base (ent n 1 + 8 * n) n = VG.Proof.Mont.wordsVal m₀ base (so n RY) n
+  e1z : VG.Proof.Mont.wordsVal m base (ent n 1 + 16 * n) n = VG.Proof.Mont.wordsVal m₀ base (so n ONEP) n
+  tx : VG.Proof.Mont.wordsVal m base (so n TX) n = VG.Proof.Mont.wordsVal m₀ base (so n RX) n
+  ty : VG.Proof.Mont.wordsVal m base (so n TY) n = VG.Proof.Mont.wordsVal m₀ base (so n RY) n
+  tz : VG.Proof.Mont.wordsVal m base (so n TZ) n = VG.Proof.Mont.wordsVal m₀ base (so n ONEP) n
+  rx : VG.Proof.Mont.wordsVal m base (so n RX) n = VG.Proof.Mont.wordsVal m₀ base (so n RX) n
+  ry : VG.Proof.Mont.wordsVal m base (so n RY) n = VG.Proof.Mont.wordsVal m₀ base (so n RY) n
+  rz : VG.Proof.Mont.wordsVal m base (so n RZ) n = VG.Proof.Mont.wordsVal m₀ base (so n ONEP) n
+  unch : Unch base [(ent n 0, 32 * pcs n), (so n TX, 16 * pcs n), (so n RX, 16 * pcs n)] m₀ m
+
+theorem hInit_ok {s : State} {base : Addr} (hs : Scr s base wsz) {n : Nat} (hn : NOk n)
+    (h3 : s.gpr .x3 = BitVec.ofNat 64 n) :
+    WP isa hInit s fun t => IInit n base s.mem t.mem ∧ EKeep (.x30 :: hClob) [.v0] s t :=
+  callK initB_leaf (P := fun u => IInit n base s.callEntry.mem u.mem)
+    (WP.mono (initB_ok (scr_callEntry hs) hn (by rw [State.callEntry_gpr _ (by decide)]; exact h3))
+      fun _ ⟨a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, u, k⟩ =>
+        ⟨⟨a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, u⟩, k⟩)
+
 end VG.Proof.Ecdsa.AArch64.Ecw
