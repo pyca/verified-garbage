@@ -281,15 +281,17 @@ theorem chunkStep1_ok {s t : State} {B BX : Addr} {Z ZX w wX K N i : Nat} (hx : 
   obtain u4 : ∀ j < 24, j ≠ 6 → A t₄.mem B w j = A t.mem B w j := fun j hj hne => arr_out o4 hj hne hn
   obtain one4 : A t₄.mem B w 1 = 1 := by rw [u4 1 (by decide) (by decide), I.one]
   -- `T := C 1 R⁻¹`.
-  refine WP.seq (WP.mono (c4.mont (o := 7) (a := 6) (b := 1) (by decide) (by decide) (by decide) (by decide)
-    (by decide) (by decide) (by decide) (by decide) (by rw [one4]; omega_arith))
+  refine WP.seq (WP.mono (c4.montCR (o := 7) (a := 6) (b := 1) (by decide) (by decide) (by decide) (by decide)
+    (by decide) (by decide) (by decide) (by decide) (by rw [one4]; omega_arith)
+    (by rw [c4.a7, k14.gpr (r := .ra) (by decide), I.ra]))
     fun t₅ ⟨⟨c5, l5, e5, v5, o5⟩, k5⟩ => ?_)
   rw [v6, one4] at e5
   obtain one5 : A t₅.mem B w 1 = 1 := by
     rw [v5 1 (by decide) (by decide) (by decide) (by decide), one4]
   -- `S := S 1 R⁻¹`.
-  refine WP.seq (WP.mono (c5.mont (o := 4) (a := 4) (b := 1) (by decide) (by decide) (by decide) (by decide)
-    (by decide) (by decide) (by decide) (by decide) (by rw [one5]; omega_arith))
+  refine WP.seq (WP.mono (c5.montCR (o := 4) (a := 4) (b := 1) (by decide) (by decide) (by decide) (by decide)
+    (by decide) (by decide) (by decide) (by decide) (by rw [one5]; omega_arith)
+    (by rw [c5.a7, k5.gpr (r := .ra) (by decide), k14.gpr (r := .ra) (by decide), I.ra]))
     fun t₆ ⟨⟨c6, l6, e6, v6', o6⟩, k6⟩ => ?_)
   obtain s5' : A t₅.mem B w 4 = A t.mem B w 4 := by
     rw [v5 4 (by decide) (by decide) (by decide) (by decide), u4 4 (by decide) (by decide)]
@@ -572,8 +574,8 @@ theorem zLoop_ok {t : State} {B : Addr} {Z w N m V e Zc : Nat} (h : WCtx t B Z w
     ⟨h, hra, h1, hS, by rw [Nat.add_zero]; exact hsv, by rw [h10, Nat.mul_zero, Nat.sub_zero], fun _ _ _ => rfl,
       Outside.refl _ _ _ _, Keep.refl _ _⟩
   unfold PrivPre.zStep
-  refine WP.seq (WP.mono (I.ctx.mont (o := 4) (a := 4) (b := 1) (by decide) (by decide) (by decide) (by decide)
-    (by decide) (by decide) (by decide) (by decide) (by rw [I.one]; omega_arith))
+  refine WP.seq (WP.mono (I.ctx.montCR (o := 4) (a := 4) (b := 1) (by decide) (by decide) (by decide) (by decide)
+    (by decide) (by decide) (by decide) (by decide) (by rw [I.one]; omega_arith) (by rw [I.ctx.a7, I.ra]))
     fun v ⟨⟨cv, lv, ev, uv, ov⟩, kv⟩ => ?_)
   rw [I.one] at ev
   obtain hmj : w * (j + 1) ≤ e := Nat.le_trans (Nat.mul_le_mul_left _ hj) hZe
@@ -609,7 +611,7 @@ theorem sq6R_ok {u s : State} {B : Addr} {Z w N : Nat} {G : Prop} (c : WCtx u B 
     (hra : u.gpr .ra = off B (slot w 0)) (hl : A u.mem B w 1 < N)
     (hx : G → A u.mem B w 1 % N = 2 ^ w * 2 ^ (64 * w) % N) (hfix : ∀ j < 24, 7 < j → A u.mem B w j = A s.mem B w j)
     (ho : WinO B w s.mem u.mem) (hk : Keep r2FRegs s u) :
-    WP isa (.seq (.block [.li .s7 6]) (.loop (.seq (ModExp.sqrOp 1 1 4) (.block [.addi .s7 .s7 (-1)])) (.nonzero .s7)))
+    WP isa (.seq (.block [.li .s7 6]) (.loop (.seq (ModExp.sqrOpCR 1 1 4) (.block [.addi .s7 .s7 (-1)])) (.nonzero .s7)))
       u fun t =>
       (WCtx t B Z w N ∧ t.gpr .ra = off B (slot w 0) ∧ A t.mem B w 1 < N ∧
         (G → A t.mem B w 1 = 2 ^ (128 * w) % N) ∧
@@ -626,8 +628,9 @@ theorem sq6R_ok {u s : State} {B : Addr} {Z w N : Nat} {G : Prop} (c : WCtx u B 
     ⟨c.regs k10 (by decide) m10, by rw [m10]; exact hl, fun g => by rw [m10, Nat.pow_zero, Nat.mul_one]; exact hx g,
       fun j hj h7 => by rw [m10]; exact hfix j hj h7, by rw [m10]; exact ho,
       Keep.within hk k10 (by decide)⟩ a7) fun t' ⟨ct, lt, xt, ft, ot, kt⟩ => ?_
-  · refine WP.seq (WP.mono (cu.sqr (o := 1) (a := 1) (p := 4) (by decide) (by decide) (by decide) (by decide)
-      (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) lu)
+  · refine WP.seq (WP.mono (cu.sqrCR (o := 1) (a := 1) (p := 4) (by decide) (by decide) (by decide) (by decide)
+      (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) lu
+      (by rw [cu.a7, ku.gpr (r := .ra) (by decide), hra']))
       fun u₁ ⟨⟨c1', l1, e1', v1', o1'⟩, k1'⟩ => ?_)
     refine WP.mono (dec_ok u₁ .s7) fun u₂ e2 => ?_
     subst e2
@@ -657,7 +660,7 @@ theorem r2Fast_eq : PrivPre.r2Fast = r2FastP (.seq (.loop PrivPre.chunkStep1 (.n
           (.ite (.nonzero .a1) PrivPre.dblLoop (.block [])))
         (.seq (.block [.sub .a1 .t0 .s10, .shift .sll .d .a1 .a1 6, .add .a1 .a1 .t0]) (.seq PrivPre.dblLoop
           (.seq (.block [.li .s7 6])
-            (.loop (.seq (ModExp.sqrOp 1 1 4) (.block [.addi .s7 .s7 (-1)])) (.nonzero .s7))))))))))))) := rfl
+            (.loop (.seq (ModExp.sqrOpCR 1 1 4) (.block [.addi .s7 .s7 (-1)])) (.nonzero .s7))))))))))))) := rfl
 
 /-- `r2Fast`'s tail, from `Y = -S` in array 1, `Y ≡ 2^(64 E)` under `G`:
 the doublings to `2^(128 w)` if `w < E`, else to `2^(64 w + w)` and six squares. -/
@@ -673,7 +676,7 @@ theorem r2Tail_ok {s u : State} {B : Addr} {Z w N E : Nat} {G : Prop} (c : WCtx 
           (.ite (.nonzero .a1) PrivPre.dblLoop (.block [])))
         (.seq (.block [.sub .a1 .t0 .s10, .shift .sll .d .a1 .a1 6, .add .a1 .a1 .t0]) (.seq PrivPre.dblLoop
           (.seq (.block [.li .s7 6])
-            (.loop (.seq (ModExp.sqrOp 1 1 4) (.block [.addi .s7 .s7 (-1)])) (.nonzero .s7))))))) u fun t =>
+            (.loop (.seq (ModExp.sqrOpCR 1 1 4) (.block [.addi .s7 .s7 (-1)])) (.nonzero .s7))))))) u fun t =>
       (WCtx t B Z w N ∧ t.gpr .ra = off B (slot w 0) ∧ A t.mem B w 1 < N ∧
         (G → A t.mem B w 1 = 2 ^ (128 * w) % N) ∧
         (∀ j < 24, 7 < j → A t.mem B w j = A s.mem B w j) ∧ WinO B w s.mem t.mem) ∧ Keep r2FRegs s t := by

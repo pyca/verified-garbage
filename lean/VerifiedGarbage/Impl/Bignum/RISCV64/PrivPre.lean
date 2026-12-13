@@ -99,7 +99,7 @@ array 6, `T := C 1 R⁻¹` into array 7 and `S := S 1 R⁻¹` (1 in array 1),
 0. -/
 def chunkStep1 : Prog isa :=
   .seq (.block (base .t3 6 ++ [.addi .t4 .s9 0])) (.seq copyN
-  (.seq (.block [.addi .s9 .t4 0]) (.seq (PublicChecked.montOp 7 6 1) (.seq (PublicChecked.montOp 4 4 1)
+  (.seq (.block [.addi .s9 .t4 0]) (.seq (PublicChecked.montOpCR 7 6 1) (.seq (PublicChecked.montOpCR 4 4 1)
   (.seq subST
   (.block [.sub .s10 .s10 .t0, .addi .t2 .s10 (-1), .shift .srl .d .t2 .t2 63, .logicImm .xor .t2 .t2 1]))))))
 
@@ -111,7 +111,7 @@ def negS : Prog isa :=
 /-- A further reduction: `S := S 1 R⁻¹`; `e := e - w_p` (`s10`), and `t2 :=`
 1 if `e > 2 w_p`, else 0. -/
 def zStep : Prog isa :=
-  .seq (PublicChecked.montOp 4 4 1)
+  .seq (PublicChecked.montOpCR 4 4 1)
     (.block [.sub .s10 .s10 .t0, .shift .sll .d .t2 .t0 1, .sub .t2 .t2 .s10, .shift .srl .d .t2 .t2 63])
 
 /-- `a1` doublings of array 1 modulo `p`. -/
@@ -141,7 +141,7 @@ def r2Fast : Prog isa :=
         (.ite (.nonzero .a1) dblLoop (.block [])))
       (.seq (.block [.sub .a1 .t0 .s10, .shift .sll .d .a1 .a1 6, .add .a1 .a1 .t0]) (.seq dblLoop
         (.seq (.block [.li .s7 6])
-          (.loop (.seq (ModExp.sqrOp 1 1 4) (.block [.addi .s7 .s7 (-1)])) (.nonzero .s7)))))))))))))))))
+          (.loop (.seq (ModExp.sqrOpCR 1 1 4) (.block [.addi .s7 .s7 (-1)])) (.nonzero .s7)))))))))))))))))
 
 /-- In a factor's working space, the factor from `X`'s array `xj`, its
 `-p⁻¹ mod 2⁶⁴` in `t1` and `R² mod p` in array 1 (as `Crt.power`'s
