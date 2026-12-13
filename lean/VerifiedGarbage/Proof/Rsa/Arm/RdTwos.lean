@@ -429,6 +429,14 @@ abbrev Dk (P : RP) (E : State → Prop) (A : State → Nat → Nat) (L : List Na
     (LW : List Nat) (V : State → Nat → Nat) (LS : List Nat) (v N : Nat) (σ s : State) : Prop :=
   E σ ∧ KS P σ (A σ) L (AW σ) LW (V σ) LS s ∧ Ws s P.B P.Z v N
 
+/-- A stage holds whatever registers but `r7`, `r8` and `r9` are. -/
+theorem Dk.rest {P : RP} {E : State → Prop} {A : State → Nat → Nat} {L : List Nat} {AW : State → Nat → Nat}
+    {LW : List Nat} {V : State → Nat → Nat} {LS : List Nat} {v N : Nat} {σ s u : State} {rs : List Reg}
+    (h : Dk P E A L AW LW V LS v N σ s) (r : Rest rs s u) (m : u.mem = s.mem)
+    (h7 : .r7 ∉ rs := by decide) (h8 : .r8 ∉ rs := by decide) (h9 : .r9 ∉ rs := by decide) :
+    Dk P E A L AW LW V LS v N σ u :=
+  ⟨h.1, h.2.1.of_rest r m h8, h.2.2.rest r h7 h8 h9⟩
+
 /-- `d e`, `d e - 1` modulo `2^(32 W)`, and whether `d e ≥ 2`. -/
 abbrev deV (P : RP) (σ : State) : Nat := Mv P σ
 abbrev xV (P : RP) (σ : State) : Nat := sub32 P.W (deV P σ) 1
@@ -524,6 +532,11 @@ abbrev LST : List Nat := [sK, sOkDE]
 /-- After `k` halvings. -/
 def TI (P : RP) (f : Nat × Nat × Nat → Nat × Nat × Nat) (σ : State) (k : Nat) (s : State) : Prop :=
   KS P σ (AT P f σ k) LT (AWT P f σ k) LWT (VT P σ k) LST s ∧ Ws s P.B P.Z P.w nArr
+
+theorem TI.rest {P : RP} {f : Nat × Nat × Nat → Nat × Nat × Nat} {σ s u : State} {k : Nat} {rs : List Reg}
+    (h : TI P f σ k s) (r : Rest rs s u) (m : u.mem = s.mem)
+    (h7 : .r7 ∉ rs := by decide) (h8 : .r8 ∉ rs := by decide) (h9 : .r9 ∉ rs := by decide) : TI P f σ k u :=
+  ⟨h.1.of_rest r m h8, h.2.rest r h7 h8 h9⟩
 
 /-- The step of the halvings. -/
 abbrev TwoF (P : RP) (f : Nat × Nat × Nat → Nat × Nat × Nat) : Prop :=
