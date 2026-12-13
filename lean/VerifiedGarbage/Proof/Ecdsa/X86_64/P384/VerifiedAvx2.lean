@@ -131,7 +131,7 @@ theorem tcombWordsCols_getD {n H J : Nat} {tbl : List (List (Nat × Nat))} (hJ :
   rw [show (tbl.getD j []).getD m (0, 0) = (tbl.getD j [])[m] by rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hm']; rfl]
 
 /-- The tables stored by columns, plain. -/
-theorem htab4_of {base T : Addr} {s : State} (hs : s.syms "VG_P384_HCOMB64" = T) (hok : HambOk Cv (ptN Cv Proof.P384.hcombP) 16 6 4 Impl.P384.hcomb64)
+theorem htab4_of {base T : Addr} {s : State} (hs : s.syms "VG_P384_HCOMB64" = T) (hok : HambOk Cv (ptN Cv Proof.P384.hcomb64P) 16 6 4 Impl.P384.hcomb64)
     (hT : TblMem s T (tcombWordsCols 6 Impl.P384.hcomb64))
     (hlen : (tcombWordsCols 6 Impl.P384.hcomb64).length = 6144)
     (hout : ∀ i < (tcombWordsCols 6 Impl.P384.hcomb64).length, ∀ b < 8, 8192 ≤ ofs base (T + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b)) :
@@ -158,7 +158,7 @@ theorem htab4_of {base T : Addr} {s : State} (hs : s.syms "VG_P384_HCOMB64" = T)
     rfl
 
 theorem hent4_of (hL : Law Spec.P384.curve) : ∀ c < 16, ∀ e < 32,
-    Rep Cv (xyS4 c e).1 (xyS4 c e).2 1 (zmul (hVal 6 4 c e) (ptN Cv Proof.P384.hcombP)) := fun c hc e he => by
+    Rep Cv (xyS4 c e).1 (xyS4 c e).2 1 (zmul (hVal 6 4 c e) (ptN Cv Proof.P384.hcomb64P)) := fun c hc e he => by
   rw [(Proof.P384.hcomb64Ok hL).entry c hc e (by decide +revert)]
   exact rep_affine' hL _ _
 

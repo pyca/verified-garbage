@@ -395,7 +395,7 @@ theorem p384h_safe : ∀ k < p384s.C.n, (∀ f ∈ p384h4.fix, f.1 ≠ k) →
 
 /-- What the proof of `vg_p384_mul_base` needs of the signed comb. -/
 theorem p384s_hfacts (hL : Law Spec.P384.curve) (hO : PrimeOrder Spec.P384.curve) :
-    HCombJFacts p384s p384h4 (ptN Spec.P384.curve Proof.P384.hcombP) where
+    HCombJFacts p384s p384h4 (ptN Spec.P384.curve Proof.P384.hcomb64P) where
   hamb := by rw [p384s_nc]; exact Proof.P384.hcomb64Ok hL
   gtab := rfl
   s2 := by decide

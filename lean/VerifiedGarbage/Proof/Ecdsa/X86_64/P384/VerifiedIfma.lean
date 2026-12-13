@@ -240,7 +240,7 @@ theorem htab4_of {base T : Addr} {s : State} (hs : s.syms "VG_P384_HCOMB64" = T)
 
 /-- Their entries, plain: entry `e` of comb `c` is `[hVal 6 4 c e]P`. -/
 theorem tabRep_of (hL : Law Spec.P384.curve) {T : Addr} {s : State} (hT : TblMem s T (tcombWordsCols 6 Impl.P384.hcomb64))
-    (hlen : (tcombWordsCols 6 Impl.P384.hcomb64).length = 6144) : TabRep s.mem T (ptN Cv Proof.P384.hcombP) := fun c hc e he => by
+    (hlen : (tcombWordsCols 6 Impl.P384.hcomb64).length = 6144) : TabRep s.mem T (ptN Cv Proof.P384.hcomb64P) := fun c hc e he => by
   have hok := Proof.P384.hcomb64Ok hL
   have hp : p < 2 ^ (64 * 6) := by decide +kernel
   have hlt := hok.lt c hc e (show e < 2 ^ (6 - 1) from he)
