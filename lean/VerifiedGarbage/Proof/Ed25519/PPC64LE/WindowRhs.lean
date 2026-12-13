@@ -23,6 +23,9 @@ import VerifiedGarbage.Proof.Ed25519.WindowConstants
 import VerifiedGarbage.Proof.Ed25519.ScalarBytes
 import VerifiedGarbage.Proof.Ed25519.Group.Decode
 import VerifiedGarbage.Proof.Framework.PPC64LE.Exec
+import VerifiedGarbage.Proof.Framework.PPC64LE.Call
+import VerifiedGarbage.Proof.Framework.PPC64LE.CallOf
+public import VerifiedGarbage.Proof.Framework.PPC64LE.RegUpd
 import VerifiedGarbage.Proof.Framework.PPC64LE.Syms
 import VerifiedGarbage.Proof.X25519.PPC64LE.Instr
 import VerifiedGarbage.Proof.X25519.PPC64LE.Field
@@ -275,6 +278,18 @@ theorem aMult_rep {p : Spec.Ed25519.Point} {a : Edwards.EPoint Proof.Ed25519.dZ}
 section
 variable {b : Addr}
 
+theorem addCached_lrSafe : lrSafe (fieldCode pointAddCachedOps) = true := by decide
+
+/-- The call of the cached addition (`addCachedCall`): `fieldCode_ok` of its ops. -/
+theorem addCachedCall_ok {s : State} (hc : Ctx8 b s) :
+    WP isa addCachedCall s fun t => Keep b s t ∧ env t.mem b = evalOps pointAddCachedOps (env s.mem b) := by
+  obtain hce : Ctx8 b s.callEntry :=
+    ⟨by rw [State.callEntry_gpr _ (by decide), hc.r6], by rw [State.callEntry_wr]; exact hc.wr⟩
+  exact WP.callOf (WP.keepLr addCached_lrSafe (WP.mono (fieldCode_ok _ hce.ctx) fun v ⟨kv, ev⟩ =>
+    ⟨⟨(⟨fun r hr => State.callEntry_gpr _ (by revert hr; cases r <;> decide), rfl, rfl, rfl⟩ : Rest fclob s s.callEntry).trans
+      kv.rest, kv.frame⟩, ev⟩))
+
+
 theorem TA_eq : TA = 1632 := rfl
 
 /-- The table's entry `n`. -/
@@ -408,7 +423,7 @@ theorem aTable_ok {s : State} (hc : Ctx8 b s) (hd : env s.mem b 16 = Spec.Ed2551
   obtain ⟨n', rfl⟩ : ∃ n', n = n' + 1 := ⟨n - 1, by have := h.lo; omega_using [this]⟩
   have hlt := h.lt
   unfold aTableBody
-  refine WP.seq (WP.mono (fieldCode_ok pointAddCachedOps h.ctx.ctx) fun v1 ⟨kv1, ev1⟩ => ?_)
+  refine WP.seq (WP.mono (addCachedCall_ok h.ctx) fun v1 ⟨kv1, ev1⟩ => ?_)
   obtain hcv1 : Ctx8 b v1 := h.ctx.of_keep kv1
   obtain pv1 : point (env v1.mem b) 0 1 2 3 = aMult A (n' + 1) := by
     rw [ev1, pointAddCached_eval _ A h.q, h.pt]; rfl
@@ -640,10 +655,10 @@ theorem addCached_ok {s : State} (hc : Ctx8 b s) {q : Addr} (h0 : s.gpr .r14 = q
     (hp : Rep (point (env s.mem b) 0 1 2 3) a) {R : State → Prop}
     (k : ∀ t, Rest fclob s t → Frame [FA b] s.mem t.mem →
       Rep (point (env t.mem b) 0 1 2 3) (a + qa) → env t.mem b 16 = env s.mem b 16 → R t) :
-    WP isa (.block pointFromTableQ) s fun t => WP isa (fieldCode pointAddCachedOps) t R := by
+    WP isa (.block pointFromTableQ) s fun t => WP isa addCachedCall t R := by
   refine WP.mono (pointFromTableQ_ok hc h0 hr hd) fun s1 ⟨r1, f1, q1, k1⟩ => ?_
   obtain hc1 : Ctx8 b s1 := hc.of_rest r1 (by decide)
-  refine WP.mono (fieldCode_ok pointAddCachedOps hc1.ctx) fun t ⟨kt, et⟩ => k t ?_ ?_ ?_ ?_
+  refine WP.mono (addCachedCall_ok hc1) fun t ⟨kt, et⟩ => k t ?_ ?_ ?_ ?_
   · exact (r1.mono (by decide)).trans kt.rest
   · exact (f1.sub fun r hr => by
       obtain rfl := List.mem_singleton.mp hr
