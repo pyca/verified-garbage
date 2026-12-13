@@ -63,6 +63,10 @@ mod vg_ed25519_comb;
 pub use vg_ed25519_comb::VG_ED25519_COMB;
 
 #[rustfmt::skip]
+mod vg_ed448_comb;
+pub use vg_ed448_comb::VG_ED448_COMB;
+
+#[rustfmt::skip]
 mod vg_ffdh_trial_primes;
 pub use vg_ffdh_trial_primes::VG_FFDH_TRIAL_PRIMES;
 
