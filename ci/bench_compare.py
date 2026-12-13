@@ -111,9 +111,7 @@ Ed25519's comb table of 40 KiB (public keys, key generation, signing): on
 Neoverse N2, one run of each side of a change to that comb measured
 `x25519_public_key` 1.2% slower in one job (base 7.551–7.582 µs, head
 7.638–7.685 µs) and 0.8% faster in another, the same code in both; from 8
-copies of each side, both jobs measured it 0.6% faster. X448's and
-Ed448's groups that read their comb table of 51–58 KiB (public keys, key
-generation, signing) run from copies for the same reason.
+copies of each side, both jobs measured it 0.6% faster.
 
 `--modules` runs only the benchmarks of those library modules (see
 `bench_arches.py`), `--groups` only their groups (`<primitive>`s, e.g.
@@ -163,14 +161,13 @@ TARGET = pathlib.Path("bench-target").resolve()
 # comb's table of hundreds of kilobytes, ChaCha20-Poly1305's, AES-GCM's,
 # the SHA-512 family's digests, HMAC's and PBKDF2's, ML-KEM's, and SHA-256's and
 # SHA-224's digests, HMACs and PBKDF2's, every curve's ECDSA verification,
-# the groups of X25519, Ed25519, X448 and Ed448 that read a comb table, and
-# P-384's signatures and public keys, which read its AArch64 comb's table.
+# and the groups of X25519 and Ed25519 that read Ed25519's comb table.
 # They run from `--copies` copies of each binary.
 FRESH_COPIES = re.compile(
-    r"^(?:aes-(?:ctr|ecb|cbc|cfb128|xts)-|ec_p521_public_key|ecdsa_p521_|ec_p384_public_key|ecdsa_p384_|chacha20poly1305|aes-(?:128|256)-gcm-(?!siv)"
+    r"^(?:ec_p521_public_key|ecdsa_p521_|chacha20poly1305|aes-(?:128|256)-gcm-(?!siv)"
     r"|pbkdf2-hmac-sha(?:384|512)|sha(?:384|512)(?:-224|-256)?$|mlkem(?:768|1024)_"
     r"|ecdsa_brainpoolp(?:384|512)r1_.*_sign|hmac-sha(?:384|512)(?:-224|-256)?(?:-verify)?$"
-    r"|sha(?:224|256)$|(?:hmac|pbkdf2-hmac)-sha(?:224|256)(?:-verify)?$|ecdsa_\w+_verify(?:_prehashed)?$|x(?:25519|448)_(?:public_key|generate)$|ed(?:25519|448)_(?:keygen|sign)$)")
+    r"|sha(?:224|256)$|(?:hmac|pbkdf2-hmac)-sha(?:224|256)(?:-verify)?$|ecdsa_\w+_verify(?:_prehashed)?$|ecdh_\w+$|x25519_(?:public_key|generate)$|ed25519_(?:keygen|sign)$)")
 # The `VG_BENCH_MODULES` of the copies' runs when the sides are not
 # interleaved (which select each benchmark by `VG_BENCHES`): the modules
 # whose benchmarks hold those groups. The binary sets up every selected
@@ -178,7 +175,9 @@ FRESH_COPIES = re.compile(
 # among them), which took about 110 s of each copy's run with every module.
 FRESH_COPIES_MODULES = ("ecdsa_p521 ecdsa_brainpoolp384r1 ecdsa_brainpoolp512r1 chacha20poly1305 aes_gcm sha512 mlkem sha256"
                         " ecdsa_p192 ecdsa_p224 ecdsa_p256 ecdsa_p384 ecdsa_secp256k1 ecdsa_brainpoolp224r1"
-                        " ecdsa_brainpoolp256r1 ecdsa_brainpoolp320r1 x25519 ed25519 x448 ed448")
+                        " ecdsa_brainpoolp256r1 ecdsa_brainpoolp320r1 x25519 ed25519 ecdh_p192 ecdh_p224 ecdh_p256"
+                        " ecdh_p384 ecdh_p521 ecdh_secp256k1 ecdh_brainpoolp224r1 ecdh_brainpoolp256r1"
+                        " ecdh_brainpoolp320r1 ecdh_brainpoolp384r1 ecdh_brainpoolp512r1")
 
 # The seconds one run of one benchmark id takes, with the default 0.1 s
 # warm-up and 0.3 s measurement and Criterion's analysis: a shard of 48
@@ -510,6 +509,102 @@ def fmt_time(ns):
     return f"{ns:.0f} ns"
 
 
+
+def shift_main(args, base, head, shifts):
+    """Bench branch only: builds each side with each of `shifts` bytes of
+    padding ahead of the library's code (`VG_BENCH_PAD`, in the benchmark
+    crate), and runs the selected groups from `--copies` fresh copies of each,
+    interleaved, reporting the fastest time of each group, side and shift."""
+    modules = selected_modules(head, args.modules)
+    binaries = {}
+    for side, checkout, bench in (("base", base, head / "bench"), ("head", head, None)):
+        crate = stage(checkout, bench)
+        for n in shifts:
+            built = bench_run.build(crate, {**os.environ, "CARGO_TARGET_DIR": str(TARGET), "VG_BENCH_PAD": str(n)})
+            binary = TARGET / f"primitives-{side}-{n}"
+            shutil.copy2(built, binary)
+            if args.arch:
+                check_arch(str(binary), args.arch)
+            binaries[side, n] = binary
+            print(f"built {side} with {n} bytes of padding", file=sys.stderr)
+    listed, _owner = list_groups(str(binaries["head", shifts[0]]), modules)
+    groups = sorted(matching_groups(listed, args.groups) if args.groups.strip() else listed)
+    work = args.work_dir.resolve()
+    shutil.rmtree(work, ignore_errors=True)
+    best = {}
+    order = list(binaries)
+    for c in range(args.copies):
+        rot = order[c % len(order):] + order[:c % len(order)]
+        for key in rot:
+            side, n = key
+            copy = fresh_copy(str(binaries[key]), c)
+            try:
+                times = run(str(copy), work / f"{side}-{n}-{c}", VG, args, base if side == "base" else head,
+                            modules, groups)
+            finally:
+                copy.unlink()
+            for bench_id, t in times.items():
+                best.setdefault(bench_id, {}).setdefault(key, []).append(t)
+    lines = [f"## Placement: {len(shifts)} paddings of each side, fastest of {args.copies} fresh copies\n",
+             "| Benchmark | " + " | ".join(f"base+{n}" for n in shifts) + " | " +
+             " | ".join(f"head+{n}" for n in shifts) + " | base range | head range | head min vs base min |",
+             "|---|" + "--:|" * (2 * len(shifts) + 3)]
+    for bench_id in sorted(best, key=bench_key):
+        row = best[bench_id]
+        b = [min(row[("base", n)]) for n in shifts if ("base", n) in row]
+        h = [min(row[("head", n)]) for n in shifts if ("head", n) in row]
+        cells = [fmt_time(min(row[k])) if k in row else "" for k in
+                 [("base", n) for n in shifts] + [("head", n) for n in shifts]]
+        lines.append(f"| `{bench_id[0]}/{bench_id[1]}` | " + " | ".join(cells) +
+                     f" | {fmt_time(min(b))} – {fmt_time(max(b))} ({max(b) / min(b) - 1:.1%})"
+                     f" | {fmt_time(min(h))} – {fmt_time(max(h))} ({max(h) / min(h) - 1:.1%})"
+                     f" | {min(h) / min(b) - 1:+.1%} |")
+    lines.append("\nWhere each variant's `vg_<curve>_mul` and field multiplications start:\n")
+    lines.append("```")
+    for key in order:
+        try:
+            out = subprocess.run(["nm", str(binaries[key])], capture_output=True, text=True).stdout
+            addrs = sorted(l.split()[0][-6:] + " " + l.split()[-1].split("vg_")[-1] for l in out.splitlines()
+                           if re.search(r"vg_(brainpoolp224r1|brainpoolp256r1|secp256k1)_mul(_mod_p)?$", l))
+            lines.append(f"{key[0]}+{key[1]}: " + ", ".join(addrs))
+        except OSError as e:
+            lines.append(f"{key[0]}+{key[1]}: nm failed: {e}")
+    lines.append("```")
+    lines.append("\nEvery copy's time (ns), by side and padding:\n")
+    lines.append("```")
+    for bench_id in sorted(best, key=bench_key):
+        for key in order:
+            ts = best[bench_id].get(key, [])
+            lines.append(f"{bench_id[0]}/{bench_id[1]} {key[0]}+{key[1]}: " + " ".join(f"{t:.0f}" for t in ts))
+    lines.append("```")
+    report = "\n".join(lines) + "\n"
+    print(report)
+    if args.summary:
+        with args.summary.open("a") as f:
+            f.write(report)
+    return 0
+
+
+def map_main(args, base, head):
+    """Bench branch only: builds base and head as a comparison does and
+    prints every `vg_` function's address and size in each binary."""
+    out = []
+    for side, checkout, bench in (("base", base, head / "bench"), ("head", head, None)):
+        binary = build(checkout, bench)
+        nm = subprocess.run(["nm", "-S", "--defined-only", binary], capture_output=True, text=True).stdout
+        out.append(f"### {side}\n```")
+        for line in nm.splitlines():
+            f = line.split()
+            if len(f) == 4 and f[2] in "Tt" and (m := re.search(r"(vg_\w+?)$", f[3])):
+                out.append(f"{f[0]} {f[1]} {m[1]}")
+        out.append("```")
+    report = "## Map\n\n" + "\n".join(out) + "\n"
+    print(report)
+    if args.summary:
+        with args.summary.open("a") as f:
+            f.write(report)
+    return 0
+
 def main():
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("base", type=pathlib.Path)
@@ -547,6 +642,11 @@ def main():
         p.error("--shard must be i/n with 1 <= i <= n")
 
     base, head = args.base.resolve(), args.head.resolve()
+    if (head / "ci/bench_map").exists():
+        return map_main(args, base, head)
+    shifts_file = head / "ci/bench_shifts.txt"
+    if shifts_file.exists():
+        return shift_main(args, base, head, [int(x) for x in shifts_file.read_text().split()])
     modules = {"head": selected_modules(head, args.modules), "base": selected_modules(base, args.modules)}
     if modules["head"] is None or (args.modules and set(modules["head"].split()) != set(args.modules.split())):
         p.error("head's benchmark registry does not use the selected modules")
