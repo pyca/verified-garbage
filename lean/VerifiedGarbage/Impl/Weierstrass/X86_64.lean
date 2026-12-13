@@ -126,10 +126,6 @@ def coldFB (fn : Option String) (M : Mod) (ops : List FOp) : Prog isa :=
   | none => fprogB M ops
   | some f => fprogB (coldMod f M) ops
 
-/-- `M` for the complete addition's function: for four words its products stay
-inline, which calls (`Mod.fn`) would slow. -/
-def addMod (M : Mod) : Mod := if M.n = 4 then { M with fn := none } else M
-
 /-- `fprogB` with the block `side i` after operation `i` (from `i`): code that
 the operations' wait on each other's results leaves time for. -/
 def fprogBI (M : Mod) : List FOp → (Nat → List Instr) → Nat → Prog isa
