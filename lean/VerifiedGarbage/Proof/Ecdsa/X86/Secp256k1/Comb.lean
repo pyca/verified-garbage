@@ -1,6 +1,6 @@
 module
 
-public import VerifiedGarbage.Proof.Ecdsa.X86.SCombCT
+public import VerifiedGarbage.Proof.Ecdsa.X86.SCombWCT
 import VerifiedGarbage.Proof.Ecdsa.X86.GMul
 import VerifiedGarbage.Proof.Ecdsa.X86.SComb
 public import VerifiedGarbage.Proof.Ecdsa.X86.CombFunctionCT
@@ -14,7 +14,7 @@ import VerifiedGarbage.Proof.Framework.NativeTaintCore
 import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.X86.Lit
 import VerifiedGarbage.Proof.Weierstrass.X86.LadderP
-meta import VerifiedGarbage.Proof.Ecdsa.X86.SCombCT
+meta import VerifiedGarbage.Proof.Ecdsa.X86.SCombWCT
 meta import VerifiedGarbage.Proof.Ecdsa.X86.CombFunctionCT
 meta import VerifiedGarbage.Proof.Ecdsa.X86.Secp256k1.Verified
 meta import VerifiedGarbage.Impl.Ecdsa.Secp256k1.X86Comb
@@ -28,7 +28,7 @@ meta import VerifiedGarbage.Proof.Framework.X86.NativeHintData
 /-!
 # ECDSA over secp256k1 on x86 (32-bit): the comb
 
-secp256k1 with the comb of one accumulator (`TCombCfg.combS`: 21 combs of six
+secp256k1 with the comb of one accumulator (`TCombCfg.combSL`: 21 combs of six
 teeth and a top comb of 2, `secp256k1Comb`): the comb's shape and tables, the taint
 checks of its code and of the stages of the signature around it, and the
 stack the signature uses.
@@ -41,7 +41,7 @@ namespace VG.Proof.Ecdsa.X86.Secp256k1
 open VG VG.X86 VG.Impl.Ecdsa.X86 VG.Proof.Mont.X86 VG.Proof.Mont
 open VG.Proof.Weierstrass.X86 VG.Proof.Weierstrass Spec.Weierstrass
 
-theorem secp256k1Comb_ok (hI : Inv.InvSounds) : CfgOk secp256k1Comb := ((secp256k1_ok hI).withComb secp256k1d).withShort _
+theorem secp256k1Comb_ok (hI : Inv.InvSounds) : CfgOk secp256k1Comb := (((secp256k1_ok hI).withComb secp256k1d).withShort _).withLooped _
 
 theorem secp256k1Comb_shape : CombOk secp256k1Comb secp256k1d :=
   ⟨by decide, by decide, fun h => Bool.noConfusion h, fun h => Bool.noConfusion h,
@@ -82,49 +82,45 @@ theorem secp256k1W_length : secp256k1W.length = 5392 :=
 /-- The comb's code, and its pieces. -/
 def sprepCode : Prog isa := secp256k1Comb.sPrep (Cfg.sN 6 21 2)
 def scombCode : Prog isa := secp256k1Comb.scomb secp256k1d 21 2
-def topPtrCode : Prog isa := .block ((secp256k1Comb.scombCfg secp256k1d 21 2).topPtr 21 secp256k1Comb.sPtr)
-def top1Code : Prog isa := (secp256k1Comb.scombCfg secp256k1d 21 2).topS 21 2 1 secp256k1Comb.sPtr true
-def top0Code : Prog isa := (secp256k1Comb.scombCfg secp256k1d 21 2).topS 21 2 0 secp256k1Comb.sPtr false
+def initCode : Prog isa := .block ((secp256k1Comb.scombCfg secp256k1d 21 2).topPtr 21 secp256k1Comb.sPtr ++
+  [.mov .esi (.imm (BitVec.ofNat 32 (Impl.Weierstrass.X86.TCombCfg.hctr 21 1)))])
+def topCode : Prog isa := (secp256k1Comb.scombCfg secp256k1d 21 2).lTop 21 2 secp256k1Comb.sPtr
 def stepCode : Prog isa := (secp256k1Comb.scombCfg secp256k1d 21 2).stepS
-def dblCode : Prog isa := Impl.Weierstrass.X86.fprog (secp256k1Comb.scombCfg secp256k1d 21 2).F
-  (Impl.Weierstrass.dblZAIP (secp256k1Comb.scombCfg secp256k1d 21 2).S (secp256k1Comb.scombCfg secp256k1d 21 2).A
-    (secp256k1Comb.scombCfg secp256k1d 21 2).D.x)
+def rtailCode : Prog isa :=
+  .seq (.block [Impl.Weierstrass.X86.testCounter]) <| .ite .e (.block []) <|
+    .seq (Impl.Weierstrass.X86.fprog (secp256k1Comb.scombCfg secp256k1d 21 2).F (Impl.Weierstrass.dblZAIP (secp256k1Comb.scombCfg secp256k1d 21 2).S (secp256k1Comb.scombCfg secp256k1d 21 2).A (secp256k1Comb.scombCfg secp256k1d 21 2).D.x)) <|
+    .block [.alu .sub .esi (.imm (BitVec.ofNat 32 4194304)), .alu .add .esi (.imm (BitVec.ofNat 32 21)),
+      Impl.Weierstrass.X86.testCounter]
 def tailCode : Prog isa :=
   .seq (Impl.Weierstrass.X86.fprog (secp256k1Comb.scombCfg secp256k1d 21 2).F (Impl.Weierstrass.ztohIP (secp256k1Comb.scombCfg secp256k1d 21 2).A
     (secp256k1Comb.scombCfg secp256k1d 21 2).D.x)) (.block (secp256k1Comb.scombCfg secp256k1d 21 2).outFix)
 materialize_code sprepCode
 materialize_code scombCode
-materialize_code topPtrCode
-materialize_code top1Code
-materialize_code top0Code
+materialize_code initCode
+materialize_code topCode
 materialize_code stepCode
-materialize_code dblCode
+materialize_code rtailCode
 materialize_code tailCode
 
 /-- The taint checks of the comb's code. -/
-theorem combCT : CombSCT secp256k1Comb secp256k1d 21 2 where
+theorem combCT : CombSLCT secp256k1Comb secp256k1d 21 2 where
   prep := RelCT.taint (A := taint) _ (fun _ _ h => h) (by native_taint_decide)
   sprep := by
     change RelCT isa _ sprepCode _
     exact RelCT.taint (A := taint) _ (fun _ _ h => h) (by native_taint_decide)
   init := fun b => by
-    change RelCT isa _ topPtrCode _
+    change RelCT isa _ initCode _
     cases b <;> exact RelCT.taint (A := taint) _ (fun _ _ h => h) (by native_taint_decide)
-  top1 := fun b => by
-    change RelCT isa _ top1Code _
+  top := fun b => by
+    change RelCT isa _ topCode _
     cases b <;> exact RelCT.taint (A := sseTaint) _ (fun _ _ h => h) (by native_taint_decide)
-  top0 := fun b => by
-    change RelCT isa _ top0Code _
-    cases b <;> exact RelCT.taint (A := sseTaint) _ (fun _ _ h => h) (by native_taint_decide)
-  mov1 := fun b => by
-    cases b <;> exact RelCT.taint (A := taint) _ (fun _ _ h => h) (by native_taint_decide)
-  mov0 := fun b => by
+  adv := fun b => by
     cases b <;> exact RelCT.taint (A := taint) _ (fun _ _ h => h) (by native_taint_decide)
   step := fun b => by
     change RelCT isa _ stepCode _
     cases b <;> exact RelCT.taint (A := sseTaint) _ (fun _ _ h => h) (by native_taint_decide)
-  dbl := fun b => by
-    change RelCT isa _ dblCode _
+  rtail := fun b => by
+    change RelCT isa _ rtailCode _
     cases b <;> exact RelCT.taint (A := sseTaint) _ (fun _ _ h => h) (by native_taint_decide)
   tail := fun b => by
     change RelCT isa _ tailCode _
@@ -141,7 +137,7 @@ theorem combCT : CombSCT secp256k1Comb secp256k1d 21 2 where
 theorem secp256k1Comb_gMul (hL : Law secp256k1Comb.C) (hI : Inv.InvSounds) {scratchSecond : Bool} :
     GMulRel secp256k1Comb secp256k1d scratchSecond :=
   GMulRel.of_body (d := secp256k1d) (secp256k1Comb_ok hI) rfl
-    (gMulS_rel (secp256k1Comb_ok hI) hL (secp256k1Comb_tables hL) rfl rfl combCT)
+    (gMulSL_rel (secp256k1Comb_ok hI) hL (secp256k1Comb_tables hL) rfl rfl combCT)
 
 def signPrepCode : Prog isa := secp256k1Comb.signPrep
 def signTailCode : Prog isa := secp256k1Comb.signTail

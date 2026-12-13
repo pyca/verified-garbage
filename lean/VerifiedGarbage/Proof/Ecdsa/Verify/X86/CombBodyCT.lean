@@ -17,7 +17,7 @@ import VerifiedGarbage.Proof.Ecdsa.Verify.X86.NafLayout
 import VerifiedGarbage.Proof.Ecdsa.Verify.X86.NafWindowChecks
 import VerifiedGarbage.Proof.Ecdsa.X86.CombFacts
 import VerifiedGarbage.Proof.Ecdsa.X86.CombMain
-import VerifiedGarbage.Proof.Ecdsa.X86.SCombCT
+import VerifiedGarbage.Proof.Ecdsa.X86.SCombWCT
 import VerifiedGarbage.Proof.Framework.RelCTAssoc
 
 /-! ## Ecdsa.Verify.X86.NafMulTiming -/
@@ -143,7 +143,7 @@ theorem vPoints_rel (hc : CfgOk p256Comb) (hC : Law p256Comb.C)
       Keep p256Comb u₀ (ptr u₀ 3) u → ∀ r ∈ u.wr, Region.Disjoint (below (u.gpr .esp) p256Comb.stk) r :=
     fun hp k r hr => by rw [k.wr] at hr; rw [k.esp]; exact hp.stk_wr r hr
   have hG : GMulRel p256Comb p256d false := GMulRel.of_body (d := p256d) hc rfl
-    (gMulS_rel hc hC hT rfl rfl combCT)
+    (gMulSL_rel hc hC hT rfl rfl combCT)
   have bits := vBits_rel.mono
     (P' := fun s t => Mid p256Comb s₀ (ptr s₀ 3) s ∧ Mid p256Comb t₀ (ptr t₀ 3) t)
     (fun _ _ h => argAgree_room (vKeepArgAgree hp hq h.1.keep h.2.keep he ha) (Cfg.stk_ge _))

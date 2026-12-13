@@ -1,6 +1,6 @@
 module
 public import VerifiedGarbage.Proof.Ecdsa.X86.CombLays
-public import VerifiedGarbage.Proof.Ecdsa.X86.SCombCT
+public import VerifiedGarbage.Proof.Ecdsa.X86.SCombWCT
 public import VerifiedGarbage.Proof.Ecdsa.X86.CombFunctionCT
 public import VerifiedGarbage.Impl.Ecdsa.P256.X86Comb
 import VerifiedGarbage.Proof.Ecdsa.X86.GMul
@@ -16,7 +16,7 @@ import VerifiedGarbage.Proof.Framework.NativeTaintCore
 import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.X86.Lit
 import VerifiedGarbage.Proof.Weierstrass.X86.LadderP
-meta import VerifiedGarbage.Proof.Ecdsa.X86.SCombCT
+meta import VerifiedGarbage.Proof.Ecdsa.X86.SCombWCT
 meta import VerifiedGarbage.Proof.Ecdsa.X86.CombFunctionCT
 meta import VerifiedGarbage.Impl.Ecdsa.P256.X86Comb
 meta import VerifiedGarbage.Proof.Ecdsa.X86.CombLit
@@ -29,7 +29,7 @@ meta import VerifiedGarbage.Proof.Framework.X86.NativeHintData
 /-!
 # P-256's comb on x86 (32-bit)
 
-P-256 with the comb of one accumulator (`TCombCfg.combS`: 18 combs of seven
+P-256 with the comb of one accumulator (`TCombCfg.combSL`: 18 combs of seven
 teeth and a top comb of 2, `p256Comb`), whose last addition fails only for
 `k = 2731` and `n - 2731` (`comb_last`), which `Cfg.sFix` sets after it
 (`FixOk`, from `Proof/P256/HComb7.lean`): the comb's shape and tables, the
@@ -44,7 +44,7 @@ open VG VG.X86 VG.Impl.Ecdsa.X86 VG.Proof.Mont.X86 VG.Proof.Mont
 open VG.Proof.Weierstrass.X86 VG.Proof.Weierstrass Spec.Weierstrass
 
 theorem p256Comb_ok (hI : Weierstrass.X86.Inv.InvSounds) : CfgOk p256Comb :=
-  (((p256_ok hI).withComb p256d).withShort _).withFix _
+  ((((p256_ok hI).withComb p256d).withShort _).withFix _).withLooped _
 
 /-- No instruction of the comb signature writes `esp`, and its calls use 24
 bytes of stack. -/
@@ -105,51 +105,47 @@ theorem p256W_length : p256W.length = 9232 :=
 /-- The comb's code, and its pieces. -/
 def sprepCode : Prog isa := p256Comb.sPrep (Cfg.sN 7 18 2)
 def scombCode : Prog isa := p256Comb.scomb p256d 18 2
-def topPtrCode : Prog isa := .block ((p256Comb.scombCfg p256d 18 2).topPtr 18 p256Comb.sPtr)
-def top1Code : Prog isa := (p256Comb.scombCfg p256d 18 2).topS 18 2 1 p256Comb.sPtr true
-def top0Code : Prog isa := (p256Comb.scombCfg p256d 18 2).topS 18 2 0 p256Comb.sPtr false
+def initCode : Prog isa := .block ((p256Comb.scombCfg p256d 18 2).topPtr 18 p256Comb.sPtr ++
+  [.mov .esi (.imm (BitVec.ofNat 32 (Impl.Weierstrass.X86.TCombCfg.hctr 18 1)))])
+def topCode : Prog isa := (p256Comb.scombCfg p256d 18 2).lTop 18 2 p256Comb.sPtr
 def stepCode : Prog isa := (p256Comb.scombCfg p256d 18 2).stepS
-def dblCode : Prog isa := Impl.Weierstrass.X86.fprog (p256Comb.scombCfg p256d 18 2).F
-  (Impl.Weierstrass.dblZAIP (p256Comb.scombCfg p256d 18 2).S (p256Comb.scombCfg p256d 18 2).A
-    (p256Comb.scombCfg p256d 18 2).D.x)
+def rtailCode : Prog isa :=
+  .seq (.block [Impl.Weierstrass.X86.testCounter]) <| .ite .e (.block []) <|
+    .seq (Impl.Weierstrass.X86.fprog (p256Comb.scombCfg p256d 18 2).F (Impl.Weierstrass.dblZAIP (p256Comb.scombCfg p256d 18 2).S (p256Comb.scombCfg p256d 18 2).A (p256Comb.scombCfg p256d 18 2).D.x)) <|
+    .block [.alu .sub .esi (.imm (BitVec.ofNat 32 4194304)), .alu .add .esi (.imm (BitVec.ofNat 32 18)),
+      Impl.Weierstrass.X86.testCounter]
 def tailCode : Prog isa :=
   .seq (Impl.Weierstrass.X86.fprog (p256Comb.scombCfg p256d 18 2).F (Impl.Weierstrass.ztohIP (p256Comb.scombCfg p256d 18 2).A
     (p256Comb.scombCfg p256d 18 2).D.x)) (.block (p256Comb.scombCfg p256d 18 2).outFix)
 def fixCode : Prog isa := .block (p256Comb.sFix (Cfg.sN 7 18 2) 2731 Impl.P256.hcomb7G2731.1 Impl.P256.hcomb7G2731.2)
 materialize_code sprepCode
 materialize_code scombCode
-materialize_code topPtrCode
-materialize_code top1Code
-materialize_code top0Code
+materialize_code initCode
+materialize_code topCode
 materialize_code stepCode
-materialize_code dblCode
+materialize_code rtailCode
 materialize_code tailCode
 materialize_code fixCode
 
 /-- The taint checks of the comb's code. -/
-theorem combCT : CombSCT p256Comb p256d 18 2 where
+theorem combCT : CombSLCT p256Comb p256d 18 2 where
   prep := RelCT.taint (A := taint) _ (fun _ _ h => h) (by native_taint_decide)
   sprep := by
     change RelCT isa _ sprepCode _
     exact RelCT.taint (A := taint) _ (fun _ _ h => h) (by native_taint_decide)
   init := fun b => by
-    change RelCT isa _ topPtrCode _
+    change RelCT isa _ initCode _
     cases b <;> exact RelCT.taint (A := taint) _ (fun _ _ h => h) (by native_taint_decide)
-  top1 := fun b => by
-    change RelCT isa _ top1Code _
+  top := fun b => by
+    change RelCT isa _ topCode _
     cases b <;> exact RelCT.taint (A := sseTaint) _ (fun _ _ h => h) (by native_taint_decide)
-  top0 := fun b => by
-    change RelCT isa _ top0Code _
-    cases b <;> exact RelCT.taint (A := sseTaint) _ (fun _ _ h => h) (by native_taint_decide)
-  mov1 := fun b => by
-    cases b <;> exact RelCT.taint (A := taint) _ (fun _ _ h => h) (by native_taint_decide)
-  mov0 := fun b => by
+  adv := fun b => by
     cases b <;> exact RelCT.taint (A := taint) _ (fun _ _ h => h) (by native_taint_decide)
   step := fun b => by
     change RelCT isa _ stepCode _
     cases b <;> exact RelCT.taint (A := sseTaint) _ (fun _ _ h => h) (by native_taint_decide)
-  dbl := fun b => by
-    change RelCT isa _ dblCode _
+  rtail := fun b => by
+    change RelCT isa _ rtailCode _
     cases b <;> exact RelCT.taint (A := sseTaint) _ (fun _ _ h => h) (by native_taint_decide)
   tail := fun b => by
     change RelCT isa _ tailCode _
@@ -169,7 +165,7 @@ theorem combCT : CombSCT p256Comb p256d 18 2 where
 theorem p256Comb_gMul (hL : Law p256Comb.C) (hI : Weierstrass.X86.Inv.InvSounds) {scratchSecond : Bool} :
     GMulRel p256Comb p256d scratchSecond :=
   GMulRel.of_body (d := p256d) (p256Comb_ok hI) rfl
-    (gMulS_rel (p256Comb_ok hI) hL (p256Comb_tables hL) rfl rfl combCT)
+    (gMulSL_rel (p256Comb_ok hI) hL (p256Comb_tables hL) rfl rfl combCT)
 
 /-- The taint checks of the stages of P-256's signature. -/
 theorem p256SignCT : SignStagesCT p256Comb := ⟨signPrep_rel, signTail_rel⟩

@@ -1,6 +1,6 @@
 module
 
-public import VerifiedGarbage.Proof.Ecdsa.X86.SCombCT
+public import VerifiedGarbage.Proof.Ecdsa.X86.SCombWCT
 import VerifiedGarbage.Proof.Ecdsa.X86.GMul
 import VerifiedGarbage.Proof.Ecdsa.X86.SComb
 public import VerifiedGarbage.Proof.Ecdsa.X86.CombFunctionCT
@@ -14,7 +14,7 @@ import VerifiedGarbage.Proof.Framework.NativeTaintCore
 import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.X86.Lit
 import VerifiedGarbage.Proof.Weierstrass.X86.LadderP
-meta import VerifiedGarbage.Proof.Ecdsa.X86.SCombCT
+meta import VerifiedGarbage.Proof.Ecdsa.X86.SCombWCT
 meta import VerifiedGarbage.Proof.Ecdsa.X86.CombFunctionCT
 meta import VerifiedGarbage.Proof.Ecdsa.X86.BrainpoolP320r1.Verified
 meta import VerifiedGarbage.Impl.Ecdsa.BrainpoolP320r1.X86Comb
@@ -28,7 +28,7 @@ meta import VerifiedGarbage.Proof.Framework.X86.NativeHintData
 /-!
 # ECDSA over brainpoolP320r1 on x86 (32-bit): the comb
 
-brainpoolP320r1 with the comb of one accumulator (`TCombCfg.combS`: 26 combs of six
+brainpoolP320r1 with the comb of one accumulator (`TCombCfg.combSL`: 26 combs of six
 teeth and a top comb of 4, `brainpoolp320r1Comb`): the comb's shape and tables, the taint
 checks of its code and of the stages of the signature around it, and the
 stack the signature uses.
@@ -41,7 +41,7 @@ namespace VG.Proof.Ecdsa.X86.BrainpoolP320r1
 open VG VG.X86 VG.Impl.Ecdsa.X86 VG.Proof.Mont.X86 VG.Proof.Mont
 open VG.Proof.Weierstrass.X86 VG.Proof.Weierstrass Spec.Weierstrass
 
-theorem brainpoolp320r1Comb_ok : CfgOk brainpoolp320r1Comb := ((brainpoolp320r1_ok).withComb brainpoolp320r1d).withShort _ |>.withRowR _
+theorem brainpoolp320r1Comb_ok : CfgOk brainpoolp320r1Comb := (((brainpoolp320r1_ok).withComb brainpoolp320r1d).withShort _ |>.withRowR _).withLooped _
 
 theorem brainpoolp320r1Comb_shape : CombOk brainpoolp320r1Comb brainpoolp320r1d :=
   ⟨by decide, by decide, fun h => Bool.noConfusion h, fun h => Bool.noConfusion h,
@@ -84,49 +84,45 @@ theorem brainpoolp320r1W_length : brainpoolp320r1W.length = 8400 :=
 /-- The comb's code, and its pieces. -/
 def sprepCode : Prog isa := brainpoolp320r1Comb.sPrep (Cfg.sN 6 26 4)
 def scombCode : Prog isa := brainpoolp320r1Comb.scomb brainpoolp320r1d 26 4
-def topPtrCode : Prog isa := .block ((brainpoolp320r1Comb.scombCfg brainpoolp320r1d 26 4).topPtr 26 brainpoolp320r1Comb.sPtr)
-def top1Code : Prog isa := (brainpoolp320r1Comb.scombCfg brainpoolp320r1d 26 4).topS 26 4 1 brainpoolp320r1Comb.sPtr true
-def top0Code : Prog isa := (brainpoolp320r1Comb.scombCfg brainpoolp320r1d 26 4).topS 26 4 0 brainpoolp320r1Comb.sPtr false
+def initCode : Prog isa := .block ((brainpoolp320r1Comb.scombCfg brainpoolp320r1d 26 4).topPtr 26 brainpoolp320r1Comb.sPtr ++
+  [.mov .esi (.imm (BitVec.ofNat 32 (Impl.Weierstrass.X86.TCombCfg.hctr 26 1)))])
+def topCode : Prog isa := (brainpoolp320r1Comb.scombCfg brainpoolp320r1d 26 4).lTop 26 4 brainpoolp320r1Comb.sPtr
 def stepCode : Prog isa := (brainpoolp320r1Comb.scombCfg brainpoolp320r1d 26 4).stepS
-def dblCode : Prog isa := Impl.Weierstrass.X86.fprog (brainpoolp320r1Comb.scombCfg brainpoolp320r1d 26 4).F
-  (Impl.Weierstrass.dblZAIP (brainpoolp320r1Comb.scombCfg brainpoolp320r1d 26 4).S (brainpoolp320r1Comb.scombCfg brainpoolp320r1d 26 4).A
-    (brainpoolp320r1Comb.scombCfg brainpoolp320r1d 26 4).D.x)
+def rtailCode : Prog isa :=
+  .seq (.block [Impl.Weierstrass.X86.testCounter]) <| .ite .e (.block []) <|
+    .seq (Impl.Weierstrass.X86.fprog (brainpoolp320r1Comb.scombCfg brainpoolp320r1d 26 4).F (Impl.Weierstrass.dblZAIP (brainpoolp320r1Comb.scombCfg brainpoolp320r1d 26 4).S (brainpoolp320r1Comb.scombCfg brainpoolp320r1d 26 4).A (brainpoolp320r1Comb.scombCfg brainpoolp320r1d 26 4).D.x)) <|
+    .block [.alu .sub .esi (.imm (BitVec.ofNat 32 4194304)), .alu .add .esi (.imm (BitVec.ofNat 32 26)),
+      Impl.Weierstrass.X86.testCounter]
 def tailCode : Prog isa :=
   .seq (Impl.Weierstrass.X86.fprog (brainpoolp320r1Comb.scombCfg brainpoolp320r1d 26 4).F (Impl.Weierstrass.ztohIP (brainpoolp320r1Comb.scombCfg brainpoolp320r1d 26 4).A
     (brainpoolp320r1Comb.scombCfg brainpoolp320r1d 26 4).D.x)) (.block (brainpoolp320r1Comb.scombCfg brainpoolp320r1d 26 4).outFix)
 materialize_code sprepCode
 materialize_code scombCode
-materialize_code topPtrCode
-materialize_code top1Code
-materialize_code top0Code
+materialize_code initCode
+materialize_code topCode
 materialize_code stepCode
-materialize_code dblCode
+materialize_code rtailCode
 materialize_code tailCode
 
 /-- The taint checks of the comb's code. -/
-theorem combCT : CombSCT brainpoolp320r1Comb brainpoolp320r1d 26 4 where
+theorem combCT : CombSLCT brainpoolp320r1Comb brainpoolp320r1d 26 4 where
   prep := RelCT.taint (A := taint) _ (fun _ _ h => h) (by native_taint_decide)
   sprep := by
     change RelCT isa _ sprepCode _
     exact RelCT.taint (A := taint) _ (fun _ _ h => h) (by native_taint_decide)
   init := fun b => by
-    change RelCT isa _ topPtrCode _
+    change RelCT isa _ initCode _
     cases b <;> exact RelCT.taint (A := taint) _ (fun _ _ h => h) (by native_taint_decide)
-  top1 := fun b => by
-    change RelCT isa _ top1Code _
+  top := fun b => by
+    change RelCT isa _ topCode _
     cases b <;> exact RelCT.taint (A := sseTaint) _ (fun _ _ h => h) (by native_taint_decide)
-  top0 := fun b => by
-    change RelCT isa _ top0Code _
-    cases b <;> exact RelCT.taint (A := sseTaint) _ (fun _ _ h => h) (by native_taint_decide)
-  mov1 := fun b => by
-    cases b <;> exact RelCT.taint (A := taint) _ (fun _ _ h => h) (by native_taint_decide)
-  mov0 := fun b => by
+  adv := fun b => by
     cases b <;> exact RelCT.taint (A := taint) _ (fun _ _ h => h) (by native_taint_decide)
   step := fun b => by
     change RelCT isa _ stepCode _
     cases b <;> exact RelCT.taint (A := sseTaint) _ (fun _ _ h => h) (by native_taint_decide)
-  dbl := fun b => by
-    change RelCT isa _ dblCode _
+  rtail := fun b => by
+    change RelCT isa _ rtailCode _
     cases b <;> exact RelCT.taint (A := sseTaint) _ (fun _ _ h => h) (by native_taint_decide)
   tail := fun b => by
     change RelCT isa _ tailCode _
@@ -143,7 +139,7 @@ theorem combCT : CombSCT brainpoolp320r1Comb brainpoolp320r1d 26 4 where
 theorem brainpoolp320r1Comb_gMul (hL : Law brainpoolp320r1Comb.C) {scratchSecond : Bool} :
     GMulRel brainpoolp320r1Comb brainpoolp320r1d scratchSecond :=
   GMulRel.of_body (d := brainpoolp320r1d) (brainpoolp320r1Comb_ok) rfl
-    (gMulS_rel (brainpoolp320r1Comb_ok) hL (brainpoolp320r1Comb_tables hL) rfl rfl combCT)
+    (gMulSL_rel (brainpoolp320r1Comb_ok) hL (brainpoolp320r1Comb_tables hL) rfl rfl combCT)
 
 def signPrepCode : Prog isa := brainpoolp320r1Comb.signPrep
 def signTailCode : Prog isa := brainpoolp320r1Comb.signTail
