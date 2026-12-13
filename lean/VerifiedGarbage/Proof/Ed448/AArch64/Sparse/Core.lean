@@ -1,34 +1,207 @@
 module
 
-public import VerifiedGarbage.Proof.Ed448.AArch64.Sparse.AffineSpec
-public import VerifiedGarbage.Proof.Ed448.AArch64.Sparse.SelectBase
-public import VerifiedGarbage.Proof.Ed448.AArch64.Point56.Call
+public import VerifiedGarbage.Impl.Ed448.AArch64.Sparse.Joint
 public import VerifiedGarbage.Impl.Ed448.AArch64.Sparse.Recode
+public import VerifiedGarbage.Impl.Ed448.AArch64.Sparse.Table
+public import VerifiedGarbage.Impl.Ed448.AArch64.VerifyWindow
+public import VerifiedGarbage.Impl.X448.AArch64.Base
+public import VerifiedGarbage.Impl.X448.AArch64.Fast
+public import VerifiedGarbage.Proof.Ed448.AArch64.Point56.Call
+public import VerifiedGarbage.Proof.Ed448.AArch64.Sparse.SelectBase
+public import VerifiedGarbage.Proof.Ed448.AArch64.Window.TableInit
+public import VerifiedGarbage.Proof.Ed448.WnafWide.Group
+public import VerifiedGarbage.Proof.Framework.Semantics
 public import VerifiedGarbage.Proof.X448.AArch64.Base.AddDefs
-import VerifiedGarbage.Proof.X448.AArch64.Iter
+public import VerifiedGarbage.Proof.X448.AArch64.Fast.Env
+public import VerifiedGarbage.Proof.X448.AArch64.Mem
+public import VerifiedGarbage.Proof.X448.AArch64.Weak.Env
+public import VerifiedGarbage.Spec.Ed448
+public import VerifiedGarbage.Spec.X448
+import VerifiedGarbage.Proof.Curve448.AArch64.Fast.MOp
+import VerifiedGarbage.Proof.Ed448.AArch64.Point56.AsFn
 import VerifiedGarbage.Proof.Ed448.AArch64.Window.Select
-import VerifiedGarbage.Proof.X448.AArch64.BitWrite
-import VerifiedGarbage.Proof.Framework.Range
 import VerifiedGarbage.Proof.Framework.AArch64.Exec
 import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
-import VerifiedGarbage.Proof.Framework.Offset
-public import VerifiedGarbage.Impl.X448.AArch64.Fast
-public import VerifiedGarbage.Proof.Framework.Semantics
-public import VerifiedGarbage.Proof.X448.AArch64.Mem
-public import VerifiedGarbage.Spec.Ed448
-public import VerifiedGarbage.Proof.Ed448.AArch64.Window.TableInit
-import VerifiedGarbage.Proof.X448.AArch64.Weak.Counters
 import VerifiedGarbage.Proof.Framework.Block
-public import VerifiedGarbage.Proof.Ed448.AArch64.Sparse.Const
 import VerifiedGarbage.Proof.Framework.KernelRfl
-public import VerifiedGarbage.Impl.Ed448.AArch64.VerifyWindow
-import VerifiedGarbage.Proof.X448.AArch64.Fast.Weave
-import VerifiedGarbage.Proof.Ed448.AArch64.Point56.AsFn
-import VerifiedGarbage.TCB.AArch64.Isa
-public import VerifiedGarbage.Impl.Ed448.AArch64.Sparse.Table
-public import VerifiedGarbage.Proof.Ed448.WnafWide.Group
-import VerifiedGarbage.Proof.X448.BaseAdd
+import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.Range
 import VerifiedGarbage.Proof.X448.AArch64.Base.AddGen
+import VerifiedGarbage.Proof.X448.AArch64.Base.Const
+import VerifiedGarbage.Proof.X448.AArch64.BitWrite
+import VerifiedGarbage.Proof.X448.AArch64.Fast.Weave
+import VerifiedGarbage.Proof.X448.AArch64.Iter
+import VerifiedGarbage.Proof.X448.AArch64.Weak.Counters
+import VerifiedGarbage.Proof.X448.BaseAdd
+import VerifiedGarbage.TCB.AArch64.Isa
+
+
+/-! ### `Ed448.AArch64.Sparse.Save`, which only this module used -/
+
+section
+
+/-! The affine formula's temporary GPR save area is disjoint from field slots. -/
+
+@[expose] public section
+
+namespace VG.Proof.Ed448.AArch64.Sparse
+
+open VG VG.AArch64
+open VG.Impl.X448.AArch64 (ld st slot)
+open VG.Impl.X448.AArch64.Fast (saved)
+open VG.Proof.X448.AArch64 (Scr Keeps Outside word limbs)
+open VG.Proof.X448.AArch64.Weak (Index)
+open VG.Proof.X448.AArch64.Fast (BEnv)
+open VG.Proof.Curve448.AArch64.Fast (stw_ok ld_ok)
+
+/-- Eight words outside all field slots and both signed-digit buffers. -/
+abbrev GSAVE : Nat := 7360
+
+def Saved (base : Addr) (g : Reg → BitVec 64) (m : Mem) : Prop :=
+  ∀ i<8,word m base (GSAVE+8*i)=g (saved i)
+
+theorem save_ok {s:State} {base:Addr} (hs:Scr s base) :
+    WP isa (.block ((List.range 8).map fun i => st (saved i) (GSAVE+8*i))) s fun t =>
+      Saved base s.gpr t.mem ∧ Outside base GSAVE 64 s.mem t.mem ∧
+      t.gpr=s.gpr ∧ t.rd=s.rd ∧ t.wr=s.wr := by
+  have he:(List.range 8).map (fun i => st (saved i) (GSAVE+8*i))=
+      (List.range 8).flatMap (fun i => [st (saved i) (GSAVE+8*i)]) := by
+    exact List.map_eq_flatMap
+  rw [he]
+  let inv:=fun n (t:State) =>
+    (∀ i<n,word t.mem base (GSAVE+8*i)=s.gpr (saved i)) ∧
+    Outside base GSAVE 64 s.mem t.mem ∧ t.gpr=s.gpr ∧ t.rd=s.rd ∧ t.wr=s.wr
+  refine wp_range_flatMap (M:=isa) (N:=8) inv (fun n t hn ⟨tv,fo,tg,tr,tw⟩ => ?_)
+    8 (by decide) s ⟨fun _ h => by omega,Outside.refl _ _ _ _,rfl,rfl,rfl⟩
+  have ht:Scr t base:=⟨by rw [tg];exact hs.x3,by rw [tg];exact hs.mask,tw ▸ hs.wr,hs.nowrap⟩
+  refine WP.mono (stw_ok ht (saved n) (d:=GSAVE+8*n) (by simp only [GSAVE];omega_using []) (by simp only [GSAVE];omega_using [hn]))
+    fun u ⟨uw,uo,ug,ur,uwr⟩ => ⟨fun i hi => ?_,fo.trans (uo.mono (by simp only [GSAVE];omega_using []) (by simp only [GSAVE];omega_using [hn])),
+      ug.trans tg,ur.trans tr,uwr.trans tw⟩
+  rw [uw _ (by simp only [GSAVE];omega_using [hn, hi]) (by simp only [GSAVE];omega_using [])]
+  by_cases h:i=n
+  · subst i
+    rw [ite_eq_left rfl,tg]
+  · rw [ite_eq_right (by simp only [GSAVE];omega_using [h])]
+    exact tv i (by omega_using [hi, h])
+
+theorem restore_ok {s:State} {base:Addr} (hs:Scr s base) {g:Reg → BitVec 64}
+    (hsv:Saved base g s.mem) :
+    WP isa (.block ((List.range 8).map fun i => ld (saved i) (GSAVE+8*i))) s fun t =>
+      (∀ i<8,t.gpr (saved i)=g (saved i)) ∧ t.mem=s.mem ∧
+      Keeps [.x21,.x22,.x23,.x24,.x25,.x26,.x27,.x28] s t := by
+  have he:(List.range 8).map (fun i => ld (saved i) (GSAVE+8*i))=
+      (List.range 8).flatMap (fun i => [ld (saved i) (GSAVE+8*i)]) := by
+    exact List.map_eq_flatMap
+  rw [he]
+  have sinj:∀ i<8,∀ j<8,j≠i → saved j≠saved i := by decide
+  have smem:∀ i<8,saved i∈[Reg.x21,.x22,.x23,.x24,.x25,.x26,.x27,.x28] := by decide
+  let inv:=fun n (t:State) =>
+    (∀ i<n,t.gpr (saved i)=g (saved i)) ∧ t.mem=s.mem ∧
+      Keeps [.x21,.x22,.x23,.x24,.x25,.x26,.x27,.x28] s t
+  refine wp_range_flatMap (M:=isa) (N:=8) inv (fun n t hn ⟨tv,tm,tk⟩ => ?_)
+    8 (by decide) s ⟨fun _ h => by omega,rfl,Keeps.refl _ _⟩
+  refine WP.mono (ld_ok (hs.of_keeps tk (by decide)) (saved n) (d:=GSAVE+8*n)
+    (by simp only [GSAVE];omega_using []) (by simp only [GSAVE];omega_using [hn])) fun u ⟨uv,um,uk⟩ => ⟨fun i hi => ?_,um.trans tm,tk.trans (uk.mono ?_)⟩
+  · by_cases h:i=n
+    · subst i
+      rw [uv,tm]
+      exact hsv n hn
+    · rw [uk.1 _ (by simp only [List.mem_singleton];exact sinj n hn i (by omega_using [hn, hi]) h)]
+      exact tv i (by omega_using [hi, h])
+  · intro r hr
+    simp only [List.mem_singleton] at hr
+    rw [hr]
+    exact smem n hn
+
+theorem save_env {base:Addr} {m m':Mem} (h:Outside base GSAVE 64 m m') :
+    VG.Proof.X448.AArch64.Weak.E m' base=VG.Proof.X448.AArch64.Weak.E m base := by
+  funext i
+  have hi:=i.isLt
+  unfold VG.Proof.X448.AArch64.Weak.E VG.Proof.X448.AArch64.Weak.F
+  apply congrArg VG.Proof.X448.toFe
+  apply VG.Proof.X448.Wide.valN_congr
+  intro j hj
+  exact h.limbs (Or.inl (by simp only [slot,GSAVE];omega_using [])) (by simp only [slot];omega_using []) (by omega_using [hj])
+
+theorem save_bounds {base:Addr} {m m':Mem} (h:Outside base GSAVE 64 m m')
+    (hb:BEnv m base) : BEnv m' base := by
+  intro i j hj
+  have hi:=i.isLt
+  rw [h.limbs (Or.inl (by simp only [slot,GSAVE];omega_using [])) (by simp only [slot];omega_using []) (by omega_using [hj])]
+  exact hb i j hj
+
+end VG.Proof.Ed448.AArch64.Sparse
+
+end
+
+end
+
+/-! Untrusted interface for the affine addition. The implementation proof is
+passed by the registration, keeping NEON arithmetic algebra out of its callers. -/
+
+@[expose] public section
+namespace VG.Proof.Ed448.AArch64.Sparse
+open VG VG.AArch64
+open VG.Impl.X448.AArch64 (slot ACC)
+open VG.Proof.X448.AArch64 (Scr Keeps ofs)
+open VG.Proof.X448.AArch64.Fast (BEnv Bnd Same fclob)
+open VG.Proof.Curve448.AArch64.Fast (Mb)
+open VG.Proof.X448.AArch64.Base (affEnv)
+local notation "EV" => VG.Proof.X448.AArch64.Weak.E
+
+structure AffineKeep (base:Addr) (s t:State) : Prop where
+  regs : Keeps (.x30::fclob) s t
+  saved : ∀ i<8,t.gpr (VG.Impl.X448.AArch64.Fast.saved i)=s.gpr (VG.Impl.X448.AArch64.Fast.saved i)
+  mem : ∀ a,(ofs base a<64 ∨ 2880≤ofs base a) →
+    (ofs base a<ACC ∨ ACC+1152≤ofs base a) →
+    (ofs base a<GSAVE ∨ GSAVE+64≤ofs base a) → t.mem a=s.mem a
+
+structure AffineOk : Prop where
+  ok : ∀ {s:State} {base:Addr} (_hs:Scr s base) (_hb:BEnv s.mem base)
+    (_hz:Bnd Mb s.mem base (slot 19)),
+    WP isa VG.Impl.Ed448.AArch64.Sparse.addAffine s fun t =>
+      AffineKeep base s t ∧ BEnv t.mem base ∧
+      Same base (VG.Proof.X448.AArch64.Base.temps++[5,3,4]) s.mem t.mem ∧
+      Bnd Mb t.mem base (slot 3) ∧ Bnd Mb t.mem base (slot 4) ∧ Bnd Mb t.mem base (slot 5) ∧
+      EV t.mem base=affEnv 3 4 5 6 7 (EV s.mem base)
+
+end VG.Proof.Ed448.AArch64.Sparse
+
+end
+
+/-! Lift existing constant-slot stores into the bounded field environment. -/
+
+@[expose] public section
+
+namespace VG.Proof.Ed448.AArch64.Sparse
+
+open VG VG.AArch64
+open VG.Impl.X448.AArch64 (slot)
+open VG.Impl.X448.AArch64.Base (constSlot limb)
+open VG.Proof.X448.AArch64 (Scr Keeps Outside FieldMem word)
+open VG.Proof.X448.AArch64.Weak (Index)
+open VG.Proof.X448.AArch64.Fast (BEnv Same env_update fieldMem_same)
+open VG.Proof.X448.AArch64.Base (constSlot_ok F_of_words bnd_of_words)
+
+local notation "EV" => VG.Proof.X448.AArch64.Weak.E
+
+theorem constE {s:State} {base:Addr} (hs:Scr s base) (hb:BEnv s.mem base)
+    (o:Index) (v:Spec.X448.Fe) :
+    WP isa (.block (constSlot (slot o.val) v)) s fun t =>
+      BEnv t.mem base ∧ Same base [o] s.mem t.mem ∧
+      EV t.mem base=Fun.update (EV s.mem base) o v ∧
+      (∀ j<8,word t.mem base (slot o.val+8*j)=limb v j) ∧
+      Outside base (slot o.val) 64 s.mem t.mem ∧ Keeps [.x4] s t := by
+  have ho:=o.isLt
+  refine WP.mono (constSlot_ok hs (by simp only [slot];omega_using []) (by simp only [slot];omega_using []) v)
+    fun t ⟨tv,fo,kt⟩ => ?_
+  have fm:FieldMem base (slot o.val) s.mem t.mem:=FieldMem.output (fo.mono (Nat.le_refl _) (by omega_using []))
+  refine ⟨env_update hb fm (bnd_of_words tv),fieldMem_same fm,?_,tv,fo,kt⟩
+  rw [VG.Proof.X448.AArch64.Weak.E_update fm,F_of_words tv]
+
+end VG.Proof.Ed448.AArch64.Sparse
+
+end
 
 /-! ### `Ed448.AArch64.Sparse.Table`, which this module and modules that import it used -/
 
@@ -182,7 +355,6 @@ theorem oddLoop_ok {s₀ : State} {base : Addr} {P : Point} :
   · refine .inr ⟨congrArg some (decide_eq_true (by omega_using [hm])), m - 1, by omega_using [h1], by omega_using [h1, hm], by omega_using [h2], ?_⟩
     rw [show 8 - (m - 1) = 8 - m + 1 by omega_using [h1, h2]]
     exact ht
-
 
 end VG.Proof.Ed448.AArch64.Sparse
 
@@ -399,7 +571,6 @@ end VG.Proof.Ed448.AArch64.Sparse
 end
 
 end
-
 
 /-! Retain 2P as the addend and restore P as the odd table accumulator. -/
 

@@ -5,7 +5,6 @@ public import VerifiedGarbage.Proof.Rsa.PPC64LE.Seqs
 public import VerifiedGarbage.Proof.RsaKeyGen.Contract
 public import VerifiedGarbage.Proof.RsaKeyGen.KeyMath
 public import VerifiedGarbage.Proof.RsaKeyGen.KeyOp
-public import VerifiedGarbage.Proof.RsaKeyGen.PPC64LE.Key.Env
 public import VerifiedGarbage.Proof.RsaKeyGen.PPC64LE.Key.Env3
 public import VerifiedGarbage.Proof.RsaKeyGen.PPC64LE.Key.Init
 public import VerifiedGarbage.Proof.RsaKeyGen.PPC64LE.Key.Stores

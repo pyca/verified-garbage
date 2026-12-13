@@ -64,6 +64,9 @@ x86's AES-GCM's (`Impl/AesGcm/X86.lean`):
   192-bit `Stretch`, six words at `W + stO`, is shifted left by 1, 2, 4, 8,
   16 and 32 bits, each shift kept or not by a mask from a bit of `bottom`
   (`stage`).
+* `seal` and `open` share what follows the entry up to the data: the setup,
+  `Offset_0` and `HASH` (`start`), which they call, as `vg_aes_ocb_start`
+  with the suffix of the implementations called.
 * `seal` computes the tag at `W` and copies its first `tag_len` bytes to
   `tag` (`tagOut`).
 * `open` copies the received tag from `tag` to `W` (`recv`), compares the
@@ -92,7 +95,8 @@ and the variables of the pieces; `[288, 384)`: the table, of `L_0` to
 (the SSE registers hold nothing across a call).
 Each call pushes its arguments in a frame of its own: `vg_aes_*_blocks`
 five, `vg_aes_expand_key_scratch` four, with the return address 24 bytes of stack
-at most. The callee's working space is passed in `ebp`, moved there before
+at most; 28 below `seal`'s and `open`'s stack pointer, from `start`, which they
+call. The callee's working space is passed in `ebp`, moved there before
 the frame and back after it.
 
 Only the pointers, the lengths, `rounds` and `tag_len` (and for `open`,
@@ -107,11 +111,13 @@ open VG.X86
 open VG.Impl.AesGcm.X86 (at_ imm slot argOp keep entry restore zero4 copyLoop xorLoop Fn)
 
 /-- The implementations called: AES's encryption and decryption of whole
-blocks and its key expansion. -/
+blocks and its key expansion, and the suffix of their names, which names the
+functions `seal` and `open` share (`start`). -/
 structure Callees where
   enc : Fn
   dec : Fn
   key : Fn
+  sfx : String
 
 /-! ## The working space -/
 
@@ -589,10 +595,18 @@ def body (enc : Bool) : Prog isa :=
           .alu .test .ecx (.reg .ecx)])
         (.ite .e (.block []) (rest c enc))))
 
-/-- `seal` (`enc`) or `open` up to the tag, at `W + d`: the entry, the
-setup, `Offset_0`, `HASH`, the data and the tag. -/
+/-- What `seal` and `open` share after the entry: the setup, `Offset_0` and
+`HASH`. -/
+def start : Prog isa := .seq (.block setup) (.seq (nonce c) (hash c))
+
+/-- `start`, called: the function `vg_aes_ocb_start`, with the suffix of the
+implementations it calls. -/
+def startCall : Prog isa := .call ("vg_aes_ocb_start" ++ c.sfx) (start c)
+
+/-- `seal` (`enc`) or `open` up to the tag, at `W + d`: the entry, `start`
+(called), the data and the tag. -/
 def front (enc : Bool) (d : Nat) : Prog isa :=
-  .seq ocbEntry (.seq (.block setup) (.seq (nonce c) (.seq (hash c) (.seq (body c enc) (tag c d)))))
+  .seq ocbEntry (.seq (startCall c) (.seq (body c enc) (tag c d)))
 
 /-- The first `tag_len` bytes of the tag at `W` copied to `tag`. -/
 def tagOut : Prog isa :=
@@ -678,10 +692,10 @@ def init (c : Impl.AesOcb.X86.Callees) : Prog isa :=
 
 /-- `vg_aes_ocb_seal` over the functions `c`, as emitted. -/
 def «seal» (c : Impl.AesOcb.X86.Callees) : Prog isa :=
-  Impl.Scrub.X86.scrubAll 0 2632 (withStackScratch 2608 10 (Impl.AesOcb.X86.«seal» c))
+  Impl.Scrub.X86.scrubAll 0 2636 (withStackScratch 2608 10 (Impl.AesOcb.X86.«seal» c))
 
 /-- `vg_aes_ocb_open` over the functions `c`, as emitted. -/
 def «open» (c : Impl.AesOcb.X86.Callees) : Prog isa :=
-  Impl.Scrub.X86.scrubAll 32 2632 (withStackScratch 2608 10 (Impl.AesOcb.X86.«open» c))
+  Impl.Scrub.X86.scrubAll 32 2636 (withStackScratch 2608 10 (Impl.AesOcb.X86.«open» c))
 
 end VG.Impl.AesOcb.X86.Fn

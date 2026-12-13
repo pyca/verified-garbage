@@ -7,8 +7,6 @@ import VerifiedGarbage.Proof.MlDsa.X86_64.Sign.Lit
 import VerifiedGarbage.Proof.Framework.X86_64.CallFrame
 import VerifiedGarbage.Proof.MlDsa.X86_64.Sign.Verified
 import VerifiedGarbage.Proof.MlDsa.X86_64.Sign.PhaseOCT
-import VerifiedGarbage.Proof.MlDsa.X86_64.Sign.SignCT
-import VerifiedGarbage.Proof.MlDsa.X86_64.Sign.Via
 import VerifiedGarbage.Proof.Sha3.X86_64.Instances
 import VerifiedGarbage.Proof.MlKem.X86_64.KCall
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubFns

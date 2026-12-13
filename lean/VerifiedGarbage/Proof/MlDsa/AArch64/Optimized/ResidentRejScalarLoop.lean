@@ -1,8 +1,8 @@
 module
 
+public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejFourStep
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.ResidentRejParser
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejLoopState
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejValue
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Sample.RejNttLoop
 public import VerifiedGarbage.Proof.MlKem.AArch64.Wp
 import VerifiedGarbage.Proof.Framework.AddrArith

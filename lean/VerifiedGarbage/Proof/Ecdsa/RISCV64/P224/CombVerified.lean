@@ -49,7 +49,7 @@ meta import VerifiedGarbage.Proof.Ecdh.RISCV64.Bytes
 
 `vg_p224_mul_g(ws = a0)`, an internal function: `vg_p224_mul`'s contract
 (`mulRVc`) for `Q = G`, with the table of the comb (`VG_P224_HCOMB2`, its only
-readable region): `mulGRVc`, which `mulG_rv` proves from `CombS.bodyS_ok`, `hamb_final` and, for
+readable region): `mulGRVc`, which `mulG_rv` proves from `CombS.bodyG_ok`, `hamb_final` and, for
 `k = 1235` and `n - 1235`, which the comb's last addition cannot give (`comb_last`), `CombS.fix_ok`, around
 the table's address (`lla`), the saves past the numbered slots and their loads.
 `tailG_ok` is ECDH's
@@ -152,7 +152,7 @@ theorem mulG_rv (hL : Law W) (s : State) (hs : mulGRVc.pre s) :
     VG.Proof.Weierstrass.Point.dec_eq MC.toPoint hL.one_ne_zero (VG.Proof.Weierstrass.Point.fermat_of_law hL) unit
   suffices h : WP isa mulGP224 s fun s' => abiPreserved s s' ∧ mulGRVc.post s s' by
     obtain ⟨t, s', he, h⟩ := h; exact ⟨t, s', he, h⟩
-  rw [mulGP224, CombS.Cfg.combFnX, show p224.mulSave = 1504 from rfl]
+  rw [mulGP224, CombS.Cfg.combFnXG, show p224.mulSave = 1504 from rfl]
   refine WP.seq (WP.cons exec_lla ?_)
   generalize hs₀ : s.write .t0 (s.syms p224Sym) = s₀
   have u₀ : Upd s s₀ .t0 (s.syms p224Sym) := hs₀ ▸ Upd.write _ _ _
@@ -194,7 +194,7 @@ theorem mulG_rv (hL : Law W) (s : State) (hs : mulGRVc.pre s) :
     rw [e₆ 256 (by omega_using []), ← cs 256 (by omega_using [])]; exact ha
   -- The body.
   have hR := (scfg hL).rows
-  refine WP.seq (WP.seq (WP.mono (CombS.bodyS_ok (F := p224Field) (scfg hL)
+  refine WP.seq (WP.seq (WP.mono (CombS.bodyG_ok (F := p224Field) (scfg hL)
     (SSafe.of_prime hL hR.onP hR.dbl hR.ord VG.Proof.P224.n_prime (by decide) (by decide)) hw₆
     (by rw [u₆.gpr, u₅.other _ (by decide), g₄, u₀.gpr])
     hT₆ hz₆ h1₆ (by simp only [tmv]; rw [ha₆]; exact tm _) (by rw [ha₆]; exact Nat.mod_lt _ (by decide))

@@ -358,6 +358,10 @@ vg_sm4_expand_key:
 	lea esp, [esp-1448]
 	movdqu XMMWORD PTR [esp], xmm0
 	lea esp, [esp+1448]
+	lea esp, [esp-1452]
+	mov ecx, 0
+	mov DWORD PTR [esp], ecx
+	lea esp, [esp+1452]
 	mov eax, 0
 	mov edx, 0
 	xor ecx, ecx

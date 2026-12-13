@@ -41,7 +41,6 @@ public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.PhaseLCT
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.StaticRoots
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Verify.Compute
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Verify.Final
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Verify.OptimizedState
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Verify.Samp
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Verify.Samp3
 public import VerifiedGarbage.Proof.MlDsa.PreparedKeyContract
@@ -73,7 +72,6 @@ import VerifiedGarbage.Proof.MlDsa.AArch64.Message.HashMu
 import VerifiedGarbage.Proof.MlDsa.AArch64.Message.SignCorrect
 import VerifiedGarbage.Proof.MlDsa.AArch64.Message.VerifyCT
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.AddSubVerified
-import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.CachedVerifyVerified
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.InverseSpecPre
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.InverseTableWords
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.MatrixMask

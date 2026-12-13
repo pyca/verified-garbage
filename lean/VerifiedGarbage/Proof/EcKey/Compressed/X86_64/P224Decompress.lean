@@ -105,7 +105,7 @@ theorem decompress_agree {C : Spec.Weierstrass.Curve}
       simp only [VG.X86_64.Taint.region, hwr, List.getD_cons_succ, List.getD_cons_zero]
       exact (BitVec.add_zero _).symm
 
-  refine ⟨hr.rf, ?_, wf s₁ h₁, wf s₂ h₂, ?_, ?_, hr.lo, hr.xr⟩
+  refine ⟨hr.rf, ?_, wf s₁ h₁, wf s₂ h₂, ?_, ?_, hr.lo, hr.xr, hr.kr⟩
   · intro _
     rw [h₁.2.1, h₂.2.1, hout, hws]
   · intro sl h; cases h

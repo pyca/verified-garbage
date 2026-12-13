@@ -15,7 +15,6 @@ public import VerifiedGarbage.Proof.Framework.X86_64.ModeSim
 public import VerifiedGarbage.Proof.Framework.X86_64.Mxcsr
 public import VerifiedGarbage.Proof.MillerRabin.Contract
 public import VerifiedGarbage.Proof.MillerRabin.X86_64.Contract
-public import VerifiedGarbage.Proof.MillerRabin.X86_64.Normalize
 public import VerifiedGarbage.Proof.MillerRabin.X86_64.Stack
 public import VerifiedGarbage.Proof.MillerRabin.X86_64.StageFrame
 public import VerifiedGarbage.Proof.MlKem.X86_64.Wp

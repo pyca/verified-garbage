@@ -8,7 +8,6 @@ import VerifiedGarbage.Proof.MlKem.X86_64.Wp
 import VerifiedGarbage.Proof.Framework.RegionsSub
 public import VerifiedGarbage.Proof.MlDsa.Arith.Mont
 public import VerifiedGarbage.TCB.X86_64.Sse
-import VerifiedGarbage.Proof.MlKem.X86_64.VArith
 import VerifiedGarbage.Proof.Framework.InstancePriority
 import VerifiedGarbage.Proof.Framework.GetElem
 import VerifiedGarbage.Proof.Framework.Mem

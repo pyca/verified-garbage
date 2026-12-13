@@ -1395,7 +1395,7 @@ theorem absorb₂_agree {s₀ s₀' a b : State} {St D S : Addr} {L : Nat} (hp :
     simp only [τAbsorb₂, List.mem_cons, List.not_mem_nil, or_false] at hp
     rcases hp with rfl | rfl <;> simp [X86_64.Taint.region, hw, ht.rbx, ht.r15]
   refine ⟨⟨fun r hr => ?_, fun h => by cases h⟩, fun _ => by rw [h₁.wr, h₂.wr, hp.wr, hp'.wr],
-    wf _ _ hp h₁, wf _ _ hp' h₂, ?_, ?_, X86_64.Taint.noLo, X86_64.Taint.noXr⟩
+    wf _ _ hp h₁, wf _ _ hp' h₂, ?_, ?_, X86_64.Taint.noLo, X86_64.Taint.noXr, X86_64.Taint.noKr⟩
   · simp only [τAbsorb₂, RegSet.mem_ofList, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl
     · rw [h₁.rbx, h₂.rbx]

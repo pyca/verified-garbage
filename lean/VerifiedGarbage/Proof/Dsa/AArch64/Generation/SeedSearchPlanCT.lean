@@ -1,10 +1,10 @@
 module
 
+public import VerifiedGarbage.Proof.Dsa.AArch64.Generation.SearchPlan
 public import VerifiedGarbage.Proof.Dsa.AArch64.Generation.ContextSearch
 import VerifiedGarbage.Proof.Framework.Omega
 public import VerifiedGarbage.Proof.Dsa.AArch64.Generation.SearchEntry
 public import VerifiedGarbage.Proof.Dsa.AArch64.Generation.SearchControl
-public import VerifiedGarbage.Proof.Dsa.AArch64.Generation.PPrimalityPlan
 public import VerifiedGarbage.Proof.Dsa.AArch64.Generation.PConstructCTState
 public import VerifiedGarbage.Proof.Bignum.AArch64.MontCore
 public import VerifiedGarbage.Impl.Dsa.AArch64.Generation.PAttempt

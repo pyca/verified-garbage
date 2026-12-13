@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.MlKem.AArch64.Optimized.TransformTables
 public import VerifiedGarbage.Impl.MlKem.AArch64.Wipe
 public import VerifiedGarbage.Impl.MlKem.AArch64.Fn
 public import VerifiedGarbage.Proof.Framework.AArch64.CallWipeConsts
@@ -13,7 +14,6 @@ public import VerifiedGarbage.Proof.MlKem.Scrubbed
 public import VerifiedGarbage.Proof.MlKem.AArch64.Hybrid.Top
 import VerifiedGarbage.Proof.MlKem.AArch64.Rej8Readonly
 public import VerifiedGarbage.Proof.MlKem.AArch64.Dot.Table
-import VerifiedGarbage.Proof.MlKem.AArch64.Ntt16.Call
 public import VerifiedGarbage.Spec.MlKem.EncapsH
 public import VerifiedGarbage.Proof.MlKem.EncapsHSat
 import VerifiedGarbage.Proof.Framework.Contract

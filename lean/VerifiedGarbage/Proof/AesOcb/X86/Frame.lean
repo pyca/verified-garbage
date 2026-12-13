@@ -54,8 +54,10 @@ meta import VerifiedGarbage.Proof.AesOcb.X86.NonceBlock
 meta import VerifiedGarbage.Proof.AesGcm.X86.Top
 import VerifiedGarbage.Proof.Ocb.Bytes
 import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.X86.CallBody
 meta import VerifiedGarbage.Proof.Ocb.Bytes
 meta import VerifiedGarbage.Proof.Framework.Offset
+meta import VerifiedGarbage.Proof.Framework.X86.CallBody
 
 /-! ### `AesOcb.X86.SealCT`, which only this module used -/
 
@@ -70,7 +72,8 @@ section
 
 Untrusted: everything here is checked by Lean. `front` is the entry
 (`entry_ok`), `L_$`, `L_0` and the checksum (`setup_ok`), `Offset_0`
-(`nonce_ok`) and `HASH` (`hash_ok`), which leave `Pre` (`pre_ok`); then the
+(`nonce_ok`) and `HASH` (`hash_ok`), which `start` runs (`start_ok`), called
+(`startCall_ok`), which leave `Pre` (`pre_ok`); then the
 data (`bodySeal_ok`, `bodyOpen_ok`) and the tag at `W + d` (`tag_ok`)
 (`sealFront_ok`, `openFront_ok`).
 -/
@@ -91,16 +94,22 @@ open VG.Proof.AesGcm.X86 (w64 w64_add slotv slotv_eq SavedAt length_bytesAt)
 /-- What the entry writes: the saved registers and the slots. -/
 abbrev entryR (p : Prm) : Region := ⟨w64 p.W + BitVec.ofNat 64 128, 88⟩
 
+/-- What `front` writes: what the entry writes, the 28 bytes of stack below
+`SP` that the call of `start` uses, and what the pieces write. -/
+abbrev frontR (p : Prm) : List Region := entryR p :: below p.SP 28 :: mutR p
+
 /-- A buffer apart from `W` and the stack and the data keeps its bytes across
-a frame of `entryR :: mutR`. -/
+a frame of `frontR`. -/
 theorem bytes_front {p : Prm} {P : BitVec 32} {len : Nat}
     (hw : (⟨w64 P, len⟩ : Region).Disjoint ⟨w64 p.W, 2560⟩) (hb : (stk p).Disjoint ⟨w64 P, len⟩)
+    (hb4 : (below p.SP 28).Disjoint ⟨w64 P, len⟩)
     (hd : (⟨w64 P, len⟩ : Region).Disjoint ⟨w64 p.D, p.n⟩) (hl : len ≤ 2 ^ 64) {m m' : Mem}
-    (hf : Frame (entryR p :: mutR p) m m') : bytesAt m' (w64 P) len = bytesAt m (w64 P) len :=
+    (hf : Frame (frontR p) m m') : bytesAt m' (w64 P) len = bytesAt m (w64 P) len :=
   Proof.AesGcm.X86.bytesAt_frame hf (fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact hw.sub_right (Lay.wSub (by decide))
+    · exact hb4.symm
     · exact hw.sub_right (Region.sub_prefix (by decide))
     · exact hw.sub_right (Lay.wSub (by decide))
     · exact hw.sub_right (Lay.wSub (by decide))
@@ -111,7 +120,7 @@ theorem bytes_front {p : Prm} {P : BitVec 32} {len : Nat}
 /-- What the pieces before the data leave, from the state `s` at the call. -/
 structure Pre (p : Prm) (s s' : State) : Prop where
   env : Env p s'
-  frame : Frame (entryR p :: mutR p) s.mem s'.mem
+  frame : Frame (frontR p) s.mem s'.mem
   rd : s'.rd = s.rd
   wr : s'.wr = s.wr
   saved : SavedAt s'.mem p.W s
@@ -130,72 +139,86 @@ structure Pre (p : Prm) (s s' : State) : Prop where
   data : bytesAt s'.mem (w64 p.D) p.n = bytesAt s.mem (w64 p.D) p.n
   tag : bytesAt s'.mem (w64 p.T) p.tl = bytesAt s.mem (w64 p.T) p.tl
 
-/-- The key context misses `entryR :: mutR`. -/
-theorem k_front {p : Prm} (L : Lay p) : ∀ r ∈ entryR p :: mutR p, (⟨w64 p.K, 256⟩ : Region).Disjoint r := by
+/-- The key context misses `frontR`. -/
+theorem k_front {p : Prm} (L4 : Lay4 p) : ∀ r ∈ frontR p, (⟨w64 p.K, 256⟩ : Region).Disjoint r := by
   intro r hr
   rcases List.mem_cons.mp hr with rfl | hr
-  · exact L.k_w' (by decide)
-  · exact k_mut L r hr
+  · exact L4.lay.k_w' (by decide)
+  rcases List.mem_cons.mp hr with rfl | hr
+  · exact L4.bk.symm
+  · exact k_mut L4.lay r hr
 
-theorem front_ciph {p : Prm} (L : Lay p) {m m' : Mem} (h : Frame (entryR p :: mutR p) m m') :
+theorem front_ciph {p : Prm} (L4 : Lay4 p) {m m' : Mem} (h : Frame (frontR p) m m') :
     ctxCiph m' (w64 p.K) p.R = ctxCiph m (w64 p.K) p.R ∧ ctxInv m' (w64 p.K) p.R = ctxInv m (w64 p.K) p.R ∧
       ctxLstar m' (w64 p.K) = ctxLstar m (w64 p.K) := by
-  have hb := L.rounds_le
-  refine ⟨?_, ?_, Proof.Ocb.blockAtMem_frame h fun r hr => (k_front L r hr).sub_left (Offset.sub_base _ (by decide))⟩
+  have hb := L4.lay.rounds_le
+  refine ⟨?_, ?_, Proof.Ocb.blockAtMem_frame h fun r hr => (k_front L4 r hr).sub_left (Offset.sub_base _ (by decide))⟩
   · unfold ctxCiph
-    rw [Proof.AesGcm.X86.bytesAt_frame h (fun r hr => (k_front L r hr).sub_left (Region.sub_prefix (by omega_using [hb])))
+    rw [Proof.AesGcm.X86.bytesAt_frame h (fun r hr => (k_front L4 r hr).sub_left (Region.sub_prefix (by omega_using [hb])))
       (by omega_using [hb])]
   · unfold ctxInv
-    rw [Proof.AesGcm.X86.bytesAt_frame h (fun r hr => (k_front L r hr).sub_left (Region.sub_prefix (by omega_using [hb])))
+    rw [Proof.AesGcm.X86.bytesAt_frame h (fun r hr => (k_front L4 r hr).sub_left (Region.sub_prefix (by omega_using [hb])))
       (by omega_using [hb])]
 
-theorem mut_front {p : Prm} {m m' : Mem} (h : Frame (mutR p) m m') : Frame (entryR p :: mutR p) m m' :=
-  h.mono fun _ hr => List.mem_cons_of_mem _ hr
+theorem mut_front {p : Prm} {m m' : Mem} (h : Frame (mutR p) m m') : Frame (frontR p) m m' :=
+  h.mono fun _ hr => List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hr)
 
-theorem entry_front {p : Prm} {m m' : Mem} (h : Frame [entryR p] m m') : Frame (entryR p :: mutR p) m m' :=
+theorem entry_front {p : Prm} {m m' : Mem} (h : Frame [entryR p] m m') : Frame (frontR p) m m' :=
   h.mono fun r hr => by simp only [List.mem_singleton] at hr; subst hr; exact List.mem_cons_self ..
+
+/-- What `start` writes, within `frontR`. -/
+theorem start_front {p : Prm} {m m' : Mem} (h : Frame (below p.SP 28 :: mutR p) m m') : Frame (frontR p) m m' :=
+  h.mono fun _ hr => List.mem_cons_of_mem _ hr
 
 /-- The saved registers, after a frame within `mutR`. -/
 theorem saved_mut {p : Prm} (L : Lay p) {m m' : Mem} (h : Frame (mutR p) m m') {s₀ : State}
     (S : SavedAt m p.W s₀) : SavedAt m' p.W s₀ := SavedAt.mut L h S
 
-theorem pre_ok (v : BlocksImpl) {s : State} (h : onePre s) :
-    WP isa (.seq ocbEntry (.seq (.block setup) (.seq (nonce (callees v)) (hash (callees v))))) s
-      (Pre (prmOf s) s) := by
-  obtain L := lay_of h
-  generalize hp : prmOf s = p at L
-  refine WP.seq (WP.mono (hp ▸ entry_ok h) fun s₁ En => ?_)
-  obtain fr₁ := entry_front En.frame
-  obtain ⟨c₁, i₁, l₁⟩ := front_ciph L fr₁
-  obtain hN₁ := bytes_front L.n_w L.bn L.n_d (by have := L.nl15; omega_using [this]) fr₁
-  obtain hA₁ := bytes_front L.a_w L.ba L.a_d (by have := L.aw; omega_using [this]) fr₁
-  obtain hD₁ := Proof.AesGcm.X86.bytesAt_frame En.frame (fun r hr => by
-    simp only [List.mem_singleton] at hr; subst hr; exact L.d_w' (by decide)) (by have := L.dw; omega_using [this])
-  obtain hT₁ := bytes_front L.t_w L.bt L.t_d (by have := L.tl16; omega_using [this]) fr₁
+/-- What `start` leaves, from the state `t` it starts in, having written only
+the regions `rs`. -/
+structure StartPost (p : Prm) (rs : List Region) (t t' : State) : Prop where
+  env : Env p t'
+  frame : Frame rs t.mem t'.mem
+  rd : t'.rd = t.rd
+  wr : t'.wr = t.wr
+  ofs : blockAtMem t'.mem (w64 p.W + BitVec.ofNat 64 ofsO) =
+    Spec.Ocb.offset0 (ctxCiph t.mem (w64 p.K) p.R) p.tl (bytesAt t.mem (w64 p.N) p.nl)
+  o0 : blockAtMem t'.mem (w64 p.W + BitVec.ofNat 64 o0O) =
+    Spec.Ocb.offset0 (ctxCiph t.mem (w64 p.K) p.R) p.tl (bytesAt t.mem (w64 p.N) p.nl)
+  ck : blockAtMem t'.mem (w64 p.W + BitVec.ofNat 64 ckO) = 0
+  ld : blockAtMem t'.mem (w64 p.W + BitVec.ofNat 64 ldO) = lDollar (ctxLstar t.mem (w64 p.K))
+  l0 : blockAtMem t'.mem (w64 p.W + BitVec.ofNat 64 l0O) = lAt (ctxLstar t.mem (w64 p.K)) 0
+  sum : blockAtMem t'.mem (w64 p.W + BitVec.ofNat 64 sumO) =
+    Spec.Ocb.hash (ctxCiph t.mem (w64 p.K) p.R) (ctxLstar t.mem (w64 p.K)) (bytesAt t.mem (w64 p.A) p.al)
+  data : bytesAt t'.mem (w64 p.D) p.n = bytesAt t.mem (w64 p.D) p.n
+
+/-- `start`: `L_$`, `L_0` and the checksum, `Offset_0` and `HASH`. -/
+theorem start_ok (v : BlocksImpl) {p : Prm} (L : Lay p) {t : State} (E : Env p t) :
+    WP isa (start (callees v)) t (StartPost p (mutR p) t) := by
+  unfold start
   -- `L_$`, `L_0` and the checksum
-  obtain ⟨s₂, run₂, P₂⟩ := setup_ok L En.env
+  obtain ⟨s₂, run₂, P₂⟩ := setup_ok L E
   refine WP.seq (WP.of_runBlock ⟨s₂, run₂, ?_⟩)
-  obtain f₂ : Frame (mutR p) s₁.mem s₂.mem := P₂.frame.mono fun r hr => by
+  obtain f₂ : Frame (mutR p) t.mem s₂.mem := P₂.frame.mono fun r hr => by
     simp only [List.mem_singleton] at hr; subst hr; simp
-  obtain E₂ : Env p s₂ := En.env.mut L (by rw [P₂.gpr _ (by decide) (by decide) (by decide) (by decide), En.env.ebp])
-    (by rw [P₂.gpr _ (by decide) (by decide) (by decide) (by decide), En.env.esp]) P₂.rd P₂.wr f₂
+  obtain E₂ : Env p s₂ := E.mut L (by rw [P₂.gpr _ (by decide) (by decide) (by decide) (by decide), E.ebp])
+    (by rw [P₂.gpr _ (by decide) (by decide) (by decide) (by decide), E.esp]) P₂.rd P₂.wr f₂
   -- `Offset_0`
   refine WP.seq (WP.mono (nonce_ok v L E₂) fun s₃ P₃ => ?_)
   obtain f₃ : Frame (mutR p) s₂.mem s₃.mem := wR_mut P₃.frame
   obtain f₁₃ := f₂.trans f₃
-  obtain ⟨c₂, -, l₂⟩ := front_ciph L (mut_front f₂)
+  obtain c₂ := ctxCiph_mut L f₂
+  obtain l₂ := lstar_mut L f₂
   obtain hN₂ := nonce_mut L f₂
   -- `HASH`
   obtain C : HCtx p (ctxCiph s₃.mem (w64 p.K) p.R) (ctxLstar s₃.mem (w64 p.K)) (bytesAt s₃.mem (w64 p.A) p.al) s₃ :=
     ⟨L, rfl, rfl, rfl⟩
   obtain hl0₃ : blockAtMem s₃.mem (w64 p.W + BitVec.ofNat 64 l0O) = lAt (ctxLstar s₃.mem (w64 p.K)) 0 := by
-    rw [P₃.keep (by decide) (by decide), P₂.l0, (front_ciph L (mut_front f₃)).2.2, l₂]
+    rw [P₃.keep (by decide) (by decide), P₂.l0, lstar_mut L f₃, l₂]
   refine WP.mono (hash_ok v C P₃.env hl0₃) fun s₄ ⟨E₄, F₄, sum₄, rd₄, wr₄⟩ => ?_
   obtain f₄ : Frame (mutR p) s₃.mem s₄.mem := wR_mut (hashR_wR F₄)
-  obtain f₁₄ := f₁₃.trans f₄
-  obtain fr := fr₁.trans (mut_front f₁₄)
-  obtain ⟨c₄, i₄, l₄⟩ := front_ciph L fr
-  obtain ⟨c₃, -, l₃⟩ := front_ciph L (mut_front f₁₃)
+  obtain c₃ := ctxCiph_mut L f₁₃
+  obtain l₃ := lstar_mut L f₁₃
   obtain k₄ : ∀ {d : Nat}, (d + 16 ≤ 48 ∨ (64 ≤ d ∧ d + 16 ≤ 96) ∨ (176 ≤ d ∧ d + 16 ≤ 220) ∨
       (224 ≤ d ∧ d + 16 ≤ 264)) →
       blockAtMem s₄.mem (w64 p.W + BitVec.ofNat 64 d) = blockAtMem s₃.mem (w64 p.W + BitVec.ofNat 64 d) :=
@@ -212,23 +235,115 @@ theorem pre_ok (v : BlocksImpl) {s : State} (h : onePre s) :
   obtain kS : ∀ {d : Nat}, d + 16 ≤ 128 → 32 ≤ d → d + 16 ≤ 112 →
       blockAtMem s₃.mem (w64 p.W + BitVec.ofNat 64 d) = blockAtMem s₂.mem (w64 p.W + BitVec.ofNat 64 d) :=
     fun _ h₁ h₂ => P₃.keep h₁ h₂
-  refine ⟨E₄, fr, by rw [rd₄, P₃.rd, P₂.rd, En.rd], by rw [wr₄, P₃.wr, P₂.wr, En.wr], saved_mut L f₁₄ En.saved,
-    ?_, ?_, ?_, ?_, ?_, ?_, c₄, i₄, l₄, ?_, ?_⟩
-  · rw [k₄ (by decide), P₃.ofs, c₂, c₁, hN₂, hN₁, ← hp]
-  · rw [k₄ (by decide), P₃.o0, c₂, c₁, hN₂, hN₁, ← hp]
+  refine ⟨E₄, f₁₃.trans f₄, by rw [rd₄, P₃.rd, P₂.rd], by rw [wr₄, P₃.wr, P₂.wr], ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · rw [k₄ (by decide), P₃.ofs, c₂, hN₂]
+  · rw [k₄ (by decide), P₃.o0, c₂, hN₂]
   · rw [k₄ (by decide), kS (by decide) (by decide) (by decide), P₂.ck]
-  · rw [k₄ (by decide), kS (by decide) (by decide) (by decide), P₂.ld, l₁]
-  · rw [k₄ (by decide), kS (by decide) (by decide) (by decide), P₂.l0, l₁]
-  · rw [sum₄, c₃, l₃, c₁, l₁, aad_mut L f₁₃, hA₁]
+  · rw [k₄ (by decide), kS (by decide) (by decide) (by decide), P₂.ld]
+  · rw [k₄ (by decide), kS (by decide) (by decide) (by decide), P₂.l0]
+  · rw [sum₄, c₃, l₃, aad_mut L f₁₃]
   · rw [data_wR L (hashR_wR F₄), data_wR L P₃.frame, data_wR L (P₂.frame.mono fun r hr => by
-      simp only [List.mem_singleton] at hr; subst hr; simp), hD₁]
-  · rw [tag_mut L f₁₄, hT₁]
+      simp only [List.mem_singleton] at hr; subst hr; simp)]
 
-theorem seq_cont3 {a b c d k : Prog isa} {s : State} {P Q : State → Prop}
-    (h : WP isa (.seq a (.seq b (.seq c d))) s P) (hk : ∀ t, P t → WP isa k t Q) :
-    WP isa (.seq a (.seq b (.seq c (.seq d k)))) s Q :=
-  WP.seq (WP.mono (WP.seq_iff.mp h) fun _ h₁ => WP.seq (WP.mono (WP.seq_iff.mp h₁) fun _ h₂ =>
-    WP.seq (WP.mono (WP.seq_iff.mp h₂) fun _ h₃ => WP.seq (WP.mono h₃ hk))))
+/-- The environment of `start`, at its entry: the return address stored
+below `SP`, and the stack pointer below it. -/
+theorem Env.call {p : Prm} (L : Lay p) {t : State} (E : Env p t) : Env p.call t.callEntry := by
+  have sp : t.gpr .esp = p.SP := E.esp
+  have fE : Frame (mutR p) t.mem t.callEntry.mem := by
+    refine Frame.sub (rs := [⟨w64 p.call.SP, 4⟩]) ?_ fun r hr => by
+      simp only [List.mem_singleton] at hr; subst hr
+      exact ⟨stk p, by simp, below_sub (sp := p.SP) (a := 4) (b := 24) (by decide) L.sp⟩
+    rw [State.callEntry_mem, sp]
+    exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Region.contains_self _ _)
+  exact ⟨by rw [State.callEntry_gpr _ (by decide)]; exact E.ebp, by rw [State.callEntry_esp, sp],
+    (E.perm.of_eq (State.callEntry_rd _) (State.callEntry_wr _)).call, (E.slots.mut L fE).call⟩
+
+/-- `start`, called (`vg_aes_ocb_start`): it runs below the return address,
+as `Prm.call` says, and writes the stack only in the 28 bytes below `SP`. -/
+theorem startCall_ok (v : BlocksImpl) {p : Prm} (L4 : Lay4 p) {t : State} (E : Env p t) :
+    WP isa (startCall (callees v)) t (StartPost p (below p.SP 28 :: mutR p) t) := by
+  obtain L := L4.lay
+  obtain Lc := L4.call
+  have sp : t.gpr .esp = p.SP := E.esp
+  -- The return address.
+  have fE : Frame [⟨w64 p.call.SP, 4⟩] t.mem t.callEntry.mem := by
+    rw [State.callEntry_mem, sp]
+    exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Region.contains_self _ _)
+  have Ec : Env p.call t.callEntry := E.call L
+  unfold startCall
+  refine WP.callBody (WP.mono (start_ok v Lc Ec) fun u S => ⟨by rw [S.env.esp, sp], ?_, ?_⟩)
+  · rw [sp]
+    show u.mem.readW (w64 p.call.SP) 32 = t.unknowns 0
+    rw [ret_mut Lc S.frame]
+    show (t.mem.writeW ((t.gpr .esp - 4).setWidth 64) (t.unknowns 0)).readW (w64 p.call.SP) 32 = _
+    rw [sp]; exact Mem.readW_writeW_self32 _ _ _
+  -- After the return.
+  have fr : Frame (below p.SP 28 :: mutR p) t.mem u.mem := (fE.sub fun r hr => by
+    simp only [List.mem_singleton] at hr; subst hr
+    exact ⟨_, List.mem_cons_self .., ret_call_sub L4.sp⟩).trans (S.frame.sub fun r hr => by
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl | rfl | rfl | rfl | rfl
+    · exact ⟨wA p.W, by simp, fun _ h => h⟩
+    · exact ⟨wB p.W, by simp, fun _ h => h⟩
+    · exact ⟨wV p.W, by simp, fun _ h => h⟩
+    · exact ⟨wC p.W, by simp, fun _ h => h⟩
+    · exact ⟨_, List.mem_cons_self .., stk_call_sub L4.sp⟩
+    · exact ⟨⟨w64 p.D, p.n⟩, by simp, fun _ h => h⟩)
+  have fE4 : Frame (frontR p) t.mem t.callEntry.mem := start_front (fE.sub fun r hr => by
+    simp only [List.mem_singleton] at hr; subst hr; exact ⟨_, List.mem_cons_self .., ret_call_sub L4.sp⟩)
+  obtain ⟨cE, -, lE⟩ := front_ciph L4 fE4
+  have nE := bytes_front L.n_w L.bn L4.bn L.n_d (by have := L.nl15; omega_using [this]) fE4
+  have aE := bytes_front L.a_w L.ba L4.ba L.a_d (by have := L.aw; omega_using [this]) fE4
+  have dE : bytesAt t.callEntry.mem (w64 p.D) p.n = bytesAt t.mem (w64 p.D) p.n :=
+    Proof.AesGcm.X86.bytesAt_frame fE (fun r hr => by
+      simp only [List.mem_singleton] at hr; subst hr; exact (L4.bd.sub_left (ret_call_sub L4.sp)).symm)
+      (by have := L.dw; omega_using [this])
+  obtain U := Wp.Upd.setReg u .esp (t.gpr .esp)
+  refine ⟨⟨(U.other _ (by decide)).trans S.env.ebp, by rw [U.gpr, sp], (S.env.perm.of_eq U.rd U.wr).uncall,
+      by rw [U.mem]; exact S.env.slots.uncall⟩,
+    by rw [U.mem]; exact fr, by rw [U.rd, S.rd, State.callEntry_rd],
+    by rw [U.wr, S.wr, State.callEntry_wr], ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> rw [U.mem]
+  · rw [S.ofs, cE, nE]
+  · rw [S.o0, cE, nE]
+  · exact S.ck
+  · rw [S.ld, lE]
+  · rw [S.l0, lE]
+  · rw [S.sum, cE, lE, aE]
+  · rw [S.data, dE]
+
+theorem pre_ok (v : BlocksImpl) {s : State} (h : onePre s) :
+    WP isa (.seq ocbEntry (startCall (callees v))) s (Pre (prmOf s) s) := by
+  obtain L4 := lay4_of h
+  generalize hp : prmOf s = p at L4
+  obtain L := L4.lay
+  refine WP.seq (WP.mono (hp ▸ entry_ok h) fun s₁ En => ?_)
+  obtain fr₁ := entry_front En.frame
+  obtain ⟨c₁, i₁, l₁⟩ := front_ciph L4 fr₁
+  obtain hN₁ := bytes_front L.n_w L.bn L4.bn L.n_d (by have := L.nl15; omega_using [this]) fr₁
+  obtain hA₁ := bytes_front L.a_w L.ba L4.ba L.a_d (by have := L.aw; omega_using [this]) fr₁
+  obtain hD₁ := Proof.AesGcm.X86.bytesAt_frame En.frame (fun r hr => by
+    simp only [List.mem_singleton] at hr; subst hr; exact L.d_w' (by decide)) (by have := L.dw; omega_using [this])
+  obtain hT₁ := bytes_front L.t_w L.bt L4.bt L.t_d (by have := L.tl16; omega_using [this]) fr₁
+  refine WP.mono (startCall_ok v L4 En.env) fun s₄ S => ?_
+  obtain fr := fr₁.trans (start_front S.frame)
+  obtain ⟨c₄, i₄, l₄⟩ := front_ciph L4 fr
+  obtain sv : SavedAt s₄.mem p.W s := En.saved.frame S.frame fun r hr => by
+    rcases List.mem_cons.mp hr with rfl | hr
+    · exact (L4.bw.sub_right (Lay.wSub (by decide))).symm
+    · exact kept_mut L (.inl (by decide)) r hr
+  refine ⟨S.env, fr, by rw [S.rd, En.rd], by rw [S.wr, En.wr], sv, ?_, ?_, ?_, ?_, ?_, ?_, c₄, i₄, l₄, ?_, ?_⟩
+  · rw [S.ofs, c₁, hN₁, ← hp]
+  · rw [S.o0, c₁, hN₁, ← hp]
+  · exact S.ck
+  · rw [S.ld, l₁]
+  · rw [S.l0, l₁]
+  · rw [S.sum, c₁, l₁, hA₁]
+  · rw [S.data, hD₁]
+  · rw [bytes_front L.t_w L.bt L4.bt L.t_d (by have := L.tl16; omega_using [this]) (start_front S.frame), hT₁]
+
+theorem seq_cont1 {a b k : Prog isa} {s : State} {P Q : State → Prop}
+    (h : WP isa (.seq a b) s P) (hk : ∀ t, P t → WP isa k t Q) : WP isa (.seq a (.seq b k)) s Q :=
+  WP.seq (WP.mono (WP.seq_iff.mp h) fun _ h₁ => WP.seq (WP.mono h₁ hk))
 
 /-- `body`'s frame misses a block of `W` outside the offset, the checksum,
 `[96, 128)` and `[144, 160)`. -/
@@ -276,7 +391,7 @@ theorem data_tag {p : Prm} (L : Lay p) {d : Nat} (hd : d = tagO ∨ d = t2O) {m 
 and the tag at `W + d`. -/
 structure Front (p : Prm) (s s' : State) : Prop where
   env : Env p s'
-  frame : Frame (entryR p :: mutR p) s.mem s'.mem
+  frame : Frame (frontR p) s.mem s'.mem
   rd : s'.rd = s.rd
   wr : s'.wr = s.wr
   saved : SavedAt s'.mem p.W s
@@ -292,7 +407,7 @@ theorem sealFront_ok (v : BlocksImpl) {s : State} (h : onePre s) :
   obtain Pp := pre_ok v h
   generalize prmOf s = p at L Pp ⊢
   unfold front
-  refine seq_cont3 Pp fun s₃ P₃ => ?_
+  refine seq_cont1 Pp fun s₃ P₃ => ?_
   refine WP.seq (WP.mono (bodySeal_ok v L P₃.env P₃.ofs P₃.o0 P₃.ck (by rw [P₃.l0, P₃.lstar])) fun s₄ B => ?_)
   obtain F₄ : Frame (mutR p) s₃.mem s₄.mem := bodyR_mut B.frame
   obtain cK₄ : ctxCiph s₄.mem (w64 p.K) p.R = ctxCiph s.mem (w64 p.K) p.R := (ctxCiph_mut L F₄).trans P₃.ciph
@@ -336,7 +451,7 @@ theorem openFront_ok (v : BlocksImpl) {s : State} (h : onePre s) (tag : List Byt
   obtain Pp := pre_ok v h
   generalize prmOf s = p at L Pp ⊢
   unfold front
-  refine seq_cont3 Pp fun s₃ P₃ => ?_
+  refine seq_cont1 Pp fun s₃ P₃ => ?_
   refine WP.seq (WP.mono (bodyOpen_ok v L P₃.env P₃.ofs P₃.o0 P₃.ck (by rw [P₃.l0, P₃.lstar])) fun s₄ B => ?_)
   obtain F₄ : Frame (mutR p) s₃.mem s₄.mem := bodyR_mut B.frame
   obtain cK₄ : ctxCiph s₄.mem (w64 p.K) p.R = ctxCiph s.mem (w64 p.K) p.R := (ctxCiph_mut L F₄).trans P₃.ciph
@@ -2044,20 +2159,10 @@ open VG.Proof.Aes.X86 (BlocksImpl)
 open VG.Impl.AesGcm.X86 (at_ imm slot copyLoop restore)
 open VG.Proof.AesGcm.X86 (CT w64 slotv slotv_eq copyLoop_ct length_bytesAt)
 
-/-- `front`: the entry, the setup, `Offset_0`, `HASH`, the data and the tag. -/
-theorem front_ct (v : BlocksImpl) (enc : Bool) (p : Prm) {d : Nat} (hd : d = tagO ∨ d = t2O)
-    (hbody : Lay p → CT (BI p) (body (callees v) enc))
-    (hbw : Lay p → ∀ t, BI p t → WP isa (body (callees v) enc) t (Env p)) :
-    CT (fun s => onePre s ∧ prmOf s = p) (front (callees v) enc d) := by
-  by_cases hex : ∃ s, onePre s ∧ prmOf s = p
-  swap
-  · exact RelCT.of_false fun s _ h => hex ⟨s, h.1⟩
-  obtain ⟨z, hz, hzp⟩ := hex
-  have L : Lay p := hzp ▸ lay_of hz
+/-- `start`: the setup, `Offset_0` and `HASH`. -/
+theorem start_ct (v : BlocksImpl) {p : Prm} (L : Lay p) : CT (Env p) (start (callees v)) := by
   have kL : ∀ {m m' : Mem}, Frame (mutR p) m m' → ctxLstar m' (w64 p.K) = ctxLstar m (w64 p.K) := fun h => lstar_mut L h
-  unfold front
-  -- The entry.
-  refine CT.seq (J := Env p) (entry_ct p) (fun s ⟨h, hp⟩ => WP.mono (entry_ok h) fun _ En => hp ▸ En.env) ?_
+  unfold start
   -- The setup.
   refine CT.seq (J := fun t => Env p t ∧ blockAtMem t.mem (w64 p.W + BitVec.ofNat 64 ckO) = 0 ∧
       blockAtMem t.mem (w64 p.W + BitVec.ofNat 64 l0O) = lAt (ctxLstar t.mem (w64 p.K)) 0)
@@ -2073,23 +2178,31 @@ theorem front_ct (v : BlocksImpl) (enc : Bool) (p : Prm) {d : Nat} (hd : d = tag
     fun t' P => ⟨P.env, by rw [P.o0, P.ofs], by rw [P.keep (by decide) (by decide), ck],
       by rw [P.keep (by decide) (by decide), l0, kL (wR_mut P.frame)]⟩) ?_
   -- `HASH`.
-  have kH : ∀ {m m' : Mem}, Frame (hashR p) m m' → ∀ {d : Nat},
-      (d + 16 ≤ 48 ∨ (64 ≤ d ∧ d + 16 ≤ 96) ∨ (176 ≤ d ∧ d + 16 ≤ 220) ∨ (224 ≤ d ∧ d + 16 ≤ 264)) →
-      blockAtMem m' (w64 p.W + BitVec.ofNat 64 d) = blockAtMem m (w64 p.W + BitVec.ofNat 64 d) :=
-    fun {m m'} F {d} hd => Proof.Ocb.blockAtMem_frame F fun r hr => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
-      · exact Lay.w_w (by simp only [sumO]; omega_using [hd]) (by omega_using [hd]) (by decide)
-      · exact Lay.w_w (by simp only [lO]; omega_using [hd]) (by omega_using [hd]) (by decide)
-      · exact Lay.w_w (by simp only [ohO]; omega_using [hd]) (by omega_using [hd]) (by decide)
-      · exact Lay.w_w (by simp only [kO]; omega_using [hd]) (by omega_using [hd]) (by decide)
-      · exact Lay.w_w (by simp only [hlO]; omega_using [hd]) (by omega_using [hd]) (by decide)
-      · exact Lay.w_w (.inl (by omega_using [hd])) (by omega_using [hd]) (by decide)
-      · exact (L.bw' (by omega_using [hd])).symm
-  refine CT.seq (J := BI p) ((hash_ct v L).mono fun t ⟨E, _, _, l0⟩ => ⟨_, _, _, ⟨L, rfl, rfl, rfl⟩, E, l0⟩)
-    (fun t ⟨E, o0, ck, l0⟩ => WP.mono (hash_ok v ⟨L, rfl, rfl, rfl⟩ E l0) fun t' ⟨E', F, _, _, _⟩ =>
-      ⟨E', by rw [kH F (by decide), kH F (by decide), o0], by rw [kH F (by decide), ck],
-        by rw [kH F (by decide), l0, kL (wR_mut (hashR_wR F))]⟩) ?_
+  exact (hash_ct v L).mono fun t ⟨E, _, _, l0⟩ => ⟨_, _, _, ⟨L, rfl, rfl, rfl⟩, E, l0⟩
+
+/-- `start`, called: its runs start below the same return address. -/
+theorem startCall_ct (v : BlocksImpl) {p : Prm} (L4 : Lay4 p) : CT (Env p) (startCall (callees v)) := by
+  unfold startCall
+  exact RelCT.callBody (start_ct v L4.call) (fun _ _ h => ⟨h.1.call L4.lay, h.2.call L4.lay⟩)
+    fun _ _ h => by rw [h.1.esp, h.2.esp]
+
+/-- `front`: the entry, `start` (called), the data and the tag. -/
+theorem front_ct (v : BlocksImpl) (enc : Bool) (p : Prm) {d : Nat} (hd : d = tagO ∨ d = t2O)
+    (hbody : Lay p → CT (BI p) (body (callees v) enc))
+    (hbw : Lay p → ∀ t, BI p t → WP isa (body (callees v) enc) t (Env p)) :
+    CT (fun s => onePre s ∧ prmOf s = p) (front (callees v) enc d) := by
+  by_cases hex : ∃ s, onePre s ∧ prmOf s = p
+  swap
+  · exact RelCT.of_false fun s _ h => hex ⟨s, h.1⟩
+  obtain ⟨z, hz, hzp⟩ := hex
+  have L4 : Lay4 p := hzp ▸ lay4_of hz
+  have L := L4.lay
+  unfold front
+  -- The entry.
+  refine CT.seq (J := Env p) (entry_ct p) (fun s ⟨h, hp⟩ => WP.mono (entry_ok h) fun _ En => hp ▸ En.env) ?_
+  -- `start`, called.
+  refine CT.seq (J := BI p) (startCall_ct v L4) (fun t E => WP.mono (startCall_ok v L4 E)
+    fun t' S => ⟨S.env, by rw [S.o0, S.ofs], S.ck, by rw [S.l0, (front_ciph L4 (start_front S.frame)).2.2]⟩) ?_
   -- The data and the tag.
   exact CT.seq (J := Env p) (hbody L) (hbw L) (tag_ct v L hd)
 
@@ -2238,11 +2351,13 @@ open VG.Proof.AesGcm.X86 (w64 slotv slotv_eq SavedAt exit_ok covers_left length_
   writeBytes_frame')
 
 /-- The return address misses what `front` writes. -/
-theorem ret_front {p : Prm} (L : Lay p) : ∀ r ∈ entryR p :: mutR p, (⟨w64 p.SP, 4⟩ : Region).Disjoint r := by
+theorem ret_front {p : Prm} (L4 : Lay4 p) : ∀ r ∈ frontR p, (⟨w64 p.SP, 4⟩ : Region).Disjoint r := by
+  obtain L := L4.lay
   intro r hr
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
   · exact L.retW.sub_right (Lay.wSub (by decide))
+  · exact Proof.AesGcm.X86.ret_below L4.sp
   · exact L.retW.sub_right (Region.sub_prefix (by decide))
   · exact L.retW.sub_right (Lay.wSub (by decide))
   · exact L.retW.sub_right (Lay.wSub (by decide))
@@ -2254,7 +2369,8 @@ theorem ret_front {p : Prm} (L : Lay p) : ∀ r ∈ entryR p :: mutR p, (⟨w64 
 theorem seal_wp (v : BlocksImpl) {s : State} (h : sealPre s) :
     WP isa («seal» (callees v)) s fun s' => abiPreserved s s' ∧ sealX86.post s s' := by
   obtain h₁ := onePre_seal h
-  obtain L := lay_of h₁
+  obtain L4 := lay4_of h₁
+  obtain L := L4.lay
   obtain hTw : Covers [tagR s] s.wr := covers_of_mem (by rw [h.2.1]; simp)
   unfold «seal»
   refine WP.seq (WP.mono (sealFront_ok v h₁) fun s₅ ⟨F, out⟩ => ?_)
@@ -2267,7 +2383,7 @@ theorem seal_wp (v : BlocksImpl) {s : State} (h : sealPre s) :
   obtain hret : s₆.mem.readW (w64 (s.gpr .esp)) 32 = s.mem.readW (w64 (s.gpr .esp)) 32 := by
     rw [f₆.readW (r := ⟨w64 (prmOf s).SP, 4⟩) (Region.contains_self _ _) (fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr; exact L.retT) (by decide)]
-    exact F.frame.readW (r := ⟨w64 (prmOf s).SP, 4⟩) (Region.contains_self _ _) (ret_front L) (by decide)
+    exact F.frame.readW (r := ⟨w64 (prmOf s).SP, 4⟩) (Region.contains_self _ _) (ret_front L4) (by decide)
   -- `restore`.
   refine WP.mono (exit_ok (s₀ := s) (by rw [g₆ _ (by decide) (by decide) (by decide) (by decide), F.env.ebp])
     (by rw [g₆ _ (by decide) (by decide) (by decide) (by decide), F.env.esp]; rfl)
@@ -2295,7 +2411,8 @@ theorem retEax_ok {p : Prm} (L : Lay p) {s : State} (E : Env p s) :
 theorem open_wp (v : BlocksImpl) {s : State} (h : openPre s) :
     WP isa («open» (callees v)) s fun s' => abiPreserved s s' ∧ openX86.post s s' := by
   obtain h₁ := onePre_open h
-  obtain L := lay_of h₁
+  obtain L4 := lay4_of h₁
+  obtain L := L4.lay
   unfold «open»
   refine WP.seq (WP.mono (openFront_ok v h₁ (bytesAt s.mem (w64 (prmOf s).T) (prmOf s).tl)) fun s₅ ⟨F, out⟩ => ?_)
   let p := prmOf s
@@ -2337,7 +2454,7 @@ theorem open_wp (v : BlocksImpl) {s : State} (h : openPre s) :
   obtain fr := (F₆.trans F₇).trans F₈
   obtain hret : s₉.mem.readW (w64 (s.gpr .esp)) 32 = s.mem.readW (w64 (s.gpr .esp)) 32 := by
     rw [m₉, show s.gpr .esp = p.SP from rfl, ret_mut L fr]
-    exact F.frame.readW (r := ⟨w64 p.SP, 4⟩) (Region.contains_self _ _) (ret_front L) (by decide)
+    exact F.frame.readW (r := ⟨w64 p.SP, 4⟩) (Region.contains_self _ _) (ret_front L4) (by decide)
   refine WP.mono (exit_ok (s₀ := s) (by rw [g₉ _ (by decide), E₈.ebp])
     (by rw [g₉ _ (by decide), E₈.esp]; rfl) (by rw [rd₉, wr₉]; exact covers_left E₈.perm.w) L.ww
     (by rw [m₉]; exact SavedAt.mut L fr F.saved) hret) fun s₁₀ ⟨ab, m₁₀, ax₁₀, _, _⟩ => ⟨ab, ?_⟩
@@ -2347,7 +2464,7 @@ theorem open_wp (v : BlocksImpl) {s : State} (h : openPre s) :
       (by rw [length_bytesAt]; omega_using [ht])
     rw [length_bytesAt] at this
     rw [m₆, this]
-    exact bytes_front L.t_w L.bt L.t_d (by omega_using [ht]) F.frame
+    exact bytes_front L.t_w L.bt L4.bt L.t_d (by omega_using [ht]) F.frame
   obtain t2₆ : bytesAt s₆.mem (w64 p.W + BitVec.ofNat 64 t2O) p.tl = bytesAt s₅.mem (w64 p.W + BitVec.ofNat 64 t2O) p.tl :=
     Proof.AesGcm.X86.bytesAt_frame f₆ (fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr
@@ -2406,8 +2523,9 @@ Untrusted: everything here is checked by Lean. Correctness (`seal_wp`,
 `init_ct`) for any implementations `v` of `vg_aes_encrypt_blocks`,
 `vg_aes_decrypt_blocks` and `vg_aes_expand_key_scratch`, a state satisfying each
 precondition, and the shared contracts with the working space as a last
-argument (`Proof/AesOcb/Scratch.lean`), with 24 bytes of stack: the
-arguments and return address of the calls, whose callees use no stack.
+argument (`Proof/AesOcb/Scratch.lean`), with 28 bytes of stack for `seal`
+and `open` and 24 for `init`: the arguments and return addresses of the
+calls, whose callees use no stack, and `start`'s return address.
 -/
 
 @[expose] public section
@@ -2459,23 +2577,23 @@ theorem openSat_args : arg openSat 0 = 0x1000 ∧ arg openSat 1 = 10 ∧ arg ope
   sealSat_args
 
 theorem seal_verified (v : BlocksImpl) :
-    Verified X86.target («seal» (callees v)) (Proof.AesOcb.sealScratchContract X86.abi 24) :=
+    Verified X86.target («seal» (callees v)) (Proof.AesOcb.sealScratchContract X86.abi 28) :=
   Verified.of_correct (seal_correct v) (seal_ct v) (by
     obtain ⟨a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, e⟩ := sealSat_args
     have esp : sealSat.gpr .esp = 0x8000 := rfl
     sig_implies [Proof.AesOcb.sealScratchContract, Proof.AesOcb.sealScratchSig, Spec.Ocb.sealPre,
       Proof.AesOcb.sealRoundsPost, sealX86, sealPre, oneLay, onePub, ctxR, nonceR, aadR, dataR, tagR, workR, argsR', retR,
-      stackR, X86.abi, X86.argSlots, X86.argVal, X86.argBytes]
+      stackR4, X86.abi, X86.argSlots, X86.argVal, X86.argBytes]
       [a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, e, esp] using sealSat)
 
 theorem open_verified (v : BlocksImpl) :
-    Verified X86.target («open» (callees v)) (Proof.AesOcb.openScratchContract X86.abi 24) :=
+    Verified X86.target («open» (callees v)) (Proof.AesOcb.openScratchContract X86.abi 28) :=
   Verified.of_correct (open_correct v) (open_ct v) (by
     obtain ⟨a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, e⟩ := openSat_args
     have esp : openSat.gpr .esp = 0x8000 := rfl
     sig_implies [Proof.AesOcb.openScratchContract, Proof.AesOcb.openScratchSig, Spec.Ocb.openPre,
       Proof.AesOcb.openRoundsPost, Spec.Ocb.openLeak, openX86, openPost, openResult, openPre, oneLay, onePub, ctxR, nonceR,
-      aadR, dataR, tagR, workR, argsR', retR, stackR, X86.abi, X86.argSlots, X86.argVal, X86.argBytes]
+      aadR, dataR, tagR, workR, argsR', retR, stackR4, X86.abi, X86.argSlots, X86.argVal, X86.argBytes]
       [a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, e, esp] using openSat)
 
 /-- A state satisfying `vg_aes_ocb_init`'s precondition: a key of 16 bytes
@@ -2519,8 +2637,9 @@ Every function runs its code, proved with the working space as its last
 argument (`Verified.lean`), in a frame that allocates it and copies the
 arguments passed on the stack (`Verified.stackScratch`): the return address,
 the argument slots (ten for `seal` and `open`, three for `init`) and the 2560
-bytes of working space, 2608 and 2580 bytes. The code's own calls use 24
-bytes below it. The copies are read only where the pre- and postconditions
+bytes of working space, 2608 and 2580 bytes. The code's own calls use 28
+bytes below it (`seal` and `open`, whose call of `start` makes calls) or 24
+(`init`). The copies are read only where the pre- and postconditions
 read the buffers, and `open`'s leak, whether it succeeds, reads only its
 buffers (`Proof/AesOcb/Scratch.lean`).
 -/
@@ -2554,7 +2673,7 @@ theorem wholes_open (c : Callees) :
 variable (v : BlocksImpl)
 
 theorem seal_noEsp : («seal» (callees v)).allInstrs (fun i => !Taint.clobbers i .esp) = true := by
-  simp only [«seal», front, body]
+  simp only [«seal», front, Impl.AesOcb.X86.startCall, Impl.AesOcb.X86.start, body]
   rcases wholes_seal (callees v) with h | h <;> rw [h] <;>
     simp only [ocbEntry, Impl.AesGcm.X86.entry, nonce, nonceBlock, Impl.AesGcm.X86.copyLoop,
     Impl.AesOcb.X86.hash, hashChunk, hashFill, lNtz, hashSum, hashRest, padTo, whole, wholeIn, pass, quad, single, lAddr, rest,
@@ -2563,7 +2682,7 @@ theorem seal_noEsp : («seal» (callees v)).allInstrs (fun i => !Taint.clobbers 
     decide +kernel
 
 theorem open_noEsp : («open» (callees v)).allInstrs (fun i => !Taint.clobbers i .esp) = true := by
-  simp only [«open», front, body]
+  simp only [«open», front, Impl.AesOcb.X86.startCall, Impl.AesOcb.X86.start, body]
   rcases wholes_open (callees v) with h | h <;> rw [h] <;>
     simp only [ocbEntry, Impl.AesGcm.X86.entry, nonce, nonceBlock, Impl.AesGcm.X86.copyLoop,
     Impl.AesOcb.X86.hash, hashChunk, hashFill, lNtz, hashSum, hashRest, padTo, whole, wholeIn, pass, quad, single, lAddr, rest,
@@ -2576,8 +2695,8 @@ theorem init_noEsp : (init (callees v)).allInstrs (fun i => !Taint.clobbers i .e
     noEsp_of v.expandNosp]
   decide +kernel
 
-theorem seal_stackUse : stackUse («seal» (callees v)) ≤ 24 := by
-  simp only [«seal», front, body]
+theorem seal_stackUse : stackUse («seal» (callees v)) ≤ 28 := by
+  simp only [«seal», front, Impl.AesOcb.X86.startCall, Impl.AesOcb.X86.start, body]
   rcases wholes_seal (callees v) with h | h <;> rw [h] <;>
     simp only [ocbEntry, Impl.AesGcm.X86.entry, nonce, nonceBlock, Impl.AesGcm.X86.copyLoop,
     Impl.AesOcb.X86.hash, hashChunk, hashFill, lNtz, hashSum, hashRest, padTo, whole, wholeIn, pass, quad, single, lAddr, rest,
@@ -2585,8 +2704,8 @@ theorem seal_stackUse : stackUse («seal» (callees v)) ≤ 24 := by
     v.decStack, ↓reduceIte] <;>
     decide +kernel
 
-theorem open_stackUse : stackUse («open» (callees v)) ≤ 24 := by
-  simp only [«open», front, body]
+theorem open_stackUse : stackUse («open» (callees v)) ≤ 28 := by
+  simp only [«open», front, Impl.AesOcb.X86.startCall, Impl.AesOcb.X86.start, body]
   rcases wholes_open (callees v) with h | h <;> rw [h] <;>
     simp only [ocbEntry, Impl.AesGcm.X86.entry, nonce, nonceBlock, Impl.AesGcm.X86.copyLoop,
     Impl.AesOcb.X86.hash, hashChunk, hashFill, lNtz, hashSum, hashRest, padTo, whole, wholeIn, pass, quad, single, lAddr, rest,
@@ -2599,7 +2718,7 @@ theorem init_stackUse : stackUse (init (callees v)) ≤ 24 := by
   decide +kernel
 
 theorem seal_spSafe : («seal» (callees v)).all (fun i => !isa.writesSp i) = true := by
-  simp only [«seal», front, body]
+  simp only [«seal», front, Impl.AesOcb.X86.startCall, Impl.AesOcb.X86.start, body]
   rcases wholes_seal (callees v) with h | h <;> rw [h] <;>
     simp only [ocbEntry, Impl.AesGcm.X86.entry, nonce, nonceBlock, Impl.AesGcm.X86.copyLoop,
     Impl.AesOcb.X86.hash, hashChunk, hashFill, lNtz, hashSum, hashRest, padTo, whole, wholeIn, pass, quad, single, lAddr, rest,
@@ -2608,7 +2727,7 @@ theorem seal_spSafe : («seal» (callees v)).all (fun i => !isa.writesSp i) = tr
     decide +kernel
 
 theorem open_spSafe : («open» (callees v)).all (fun i => !isa.writesSp i) = true := by
-  simp only [«open», front, body]
+  simp only [«open», front, Impl.AesOcb.X86.startCall, Impl.AesOcb.X86.start, body]
   rcases wholes_open (callees v) with h | h <;> rw [h] <;>
     simp only [ocbEntry, Impl.AesGcm.X86.entry, nonce, nonceBlock, Impl.AesGcm.X86.copyLoop,
     Impl.AesOcb.X86.hash, hashChunk, hashFill, lNtz, hashSum, hashRest, padTo, whole, wholeIn, pass, quad, single, lAddr, rest,
@@ -2627,7 +2746,7 @@ def sealFrameSat : State :=
   { sealSat with rd := [⟨0x1000, 256⟩, ⟨0x2000, 7⟩, ⟨0x2100, 0⟩],
                  wr := [⟨0x3000, 0⟩, ⟨0x4000, 4⟩, ⟨0x8004, 40⟩] }
 
-theorem sealFrameSat_pre : ∃ s, (Proof.AesOcb.sealRoundsContract X86.abi 2632).pre s := by
+theorem sealFrameSat_pre : ∃ s, (Proof.AesOcb.sealRoundsContract X86.abi 2636).pre s := by
   implies_sat [Proof.AesOcb.sealRoundsContract, Spec.Ocb.sealSig, Spec.Ocb.sealPre, Proof.AesOcb.sealRoundsPost,
     X86.abi, X86.argSlots, X86.argVal, X86.argBytes]
     [sealFrameSat, sealSat, X86.arg, X86.argAddr, Mem.readW, Mem.read] using sealFrameSat
@@ -2638,7 +2757,7 @@ def openFrameSat : State :=
   { sealSat with rd := [⟨0x1000, 256⟩, ⟨0x2000, 7⟩, ⟨0x2100, 0⟩, ⟨0x4000, 4⟩],
                  wr := [⟨0x3000, 0⟩, ⟨0x8004, 40⟩] }
 
-theorem openFrameSat_pre : ∃ s, (Proof.AesOcb.openRoundsContract X86.abi 2632).pre s := by
+theorem openFrameSat_pre : ∃ s, (Proof.AesOcb.openRoundsContract X86.abi 2636).pre s := by
   implies_sat [Proof.AesOcb.openRoundsContract, Spec.Ocb.openSig, Spec.Ocb.openPre, Proof.AesOcb.openRoundsPost,
     Spec.Ocb.openLeak, X86.abi, X86.argSlots, X86.argVal, X86.argBytes]
     [openFrameSat, sealSat, X86.arg, X86.argAddr, Mem.readW, Mem.read] using openFrameSat
@@ -2654,18 +2773,18 @@ theorem initFrameSat_pre : ∃ s, (Spec.Ocb.initContract X86.abi 2604).pre s := 
 
 theorem seal_framed :
     Verified X86.target (Impl.StackScratch.X86.withStackScratch 2608 10 («seal» (callees v)))
-      (Proof.AesOcb.sealRoundsContract X86.abi 2632) :=
+      (Proof.AesOcb.sealRoundsContract X86.abi 2636) :=
   X86.Verified.stackScratch (sig := Spec.Ocb.sealSig) (nm := "work") (e := .u64) (n := 320)
     (pre := Spec.Ocb.sealPre X86.abi.ptrBits) (post := Proof.AesOcb.sealRoundsPost X86.abi.ptrBits)
-    (wa := true) (stack := 24) (bytes := 2608) (seal_verified v) (by decide) (seal_noEsp v)
+    (wa := true) (stack := 28) (bytes := 2608) (seal_verified v) (by decide) (seal_noEsp v)
     (seal_stackUse v) (sealPre_local _) (sealPost_local _) (sealPostOut_local _) sealFrameSat_pre
 
 theorem open_framed :
     Verified X86.target (Impl.StackScratch.X86.withStackScratch 2608 10 («open» (callees v)))
-      (Proof.AesOcb.openRoundsContract X86.abi 2632) :=
+      (Proof.AesOcb.openRoundsContract X86.abi 2636) :=
   X86.Verified.stackScratch (sig := Spec.Ocb.openSig) (nm := "work") (e := .u64) (n := 320)
     (pre := Spec.Ocb.openPre X86.abi.ptrBits) (post := Proof.AesOcb.openRoundsPost X86.abi.ptrBits)
-    (wa := true) (stack := 24) (leak := some (Spec.Ocb.openLeak X86.abi.ptrBits)) (bytes := 2608)
+    (wa := true) (stack := 28) (leak := some (Spec.Ocb.openLeak X86.abi.ptrBits)) (bytes := 2608)
     (open_verified v) (by decide) (open_noEsp v) (open_stackUse v) (openPre_local _) (openPost_local _) (openPostOut_local _)
     openFrameSat_pre (hleak := openLeak_local _)
 

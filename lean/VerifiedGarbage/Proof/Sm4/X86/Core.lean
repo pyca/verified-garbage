@@ -8,6 +8,8 @@ import VerifiedGarbage.Proof.Framework.RegionsSub
 import VerifiedGarbage.Proof.Framework.Taint
 public import VerifiedGarbage.Impl.Sm4.X86.Sbox
 public import VerifiedGarbage.Proof.Framework.X86.Straight
+public import VerifiedGarbage.Proof.Framework.X86.Call
+import VerifiedGarbage.Proof.Framework.X86.CallBody
 public import VerifiedGarbage.Proof.Sm4.Rounds
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.X86.RegUpd
@@ -302,6 +304,75 @@ theorem sbox_ok {s : State} (hok : Ok sboxCfg s) :
       decide +kernel
     simp [List.all_eq_true.mp h r (not_tmp r hr)]
 
+/-- A slot of the scratch buffer, apart from the four bytes below `esp`, is
+kept by a write there. -/
+theorem slotW_below {s : State} {m' : Mem} {n k : Nat} (hk : k < n)
+    (hfit : (s.gpr sb).toNat + 4 * n ≤ 2 ^ 32)
+    (hst : Region.Disjoint (below (s.gpr .esp) 4) ⟨(s.gpr sb).setWidth 64, 4 * n⟩)
+    (hf : Frame [below (s.gpr .esp) 4] s.mem m') :
+    m'.readW (wordAddr (s.gpr sb) k) 32 = s.mem.readW (wordAddr (s.gpr sb) k) 32 := by
+  have e : wordAddr (s.gpr sb) k = (s.gpr sb).setWidth 64 + BitVec.ofNat 64 (4 * k) :=
+    addr_eq (by omega_using [hfit, hk])
+  rw [e]
+  exact hf.readW (Region.contains_self _ _) (fun r hr => by
+    simp only [List.mem_singleton] at hr; subst hr
+    exact (hst.sub_right (VG.Offset.sub_base _ (by omega_using [hk]))).symm) (by decide)
+
+/-- The return address is apart from the four bytes below it. -/
+theorem ret_below (s : State) (hlo : 4 ≤ (s.gpr .esp).toNat) :
+    Region.Disjoint ⟨(s.gpr .esp).setWidth 64, 4⟩ (below (s.gpr .esp) 4) := by
+  show Region.Disjoint _ ⟨(s.gpr .esp - BitVec.ofNat 32 4).setWidth 64, 4⟩
+  rw [VG.X86.Taint.sub_setWidth hlo]
+  have := VG.Offset.disjoint_below_above ((s.gpr .esp).setWidth 64) (m := 4) (a := 0) (l := 4) (by decide)
+  rw [BitVec.add_zero] at this
+  exact fun x h1 h2 => this x h2 h1
+
+/-- The S-box, called: as `sbox_ok`, but for the four bytes below `esp`,
+where the call stores its return address. -/
+theorem sbox_call {s : State} (hok : Ok sboxCfg s)
+    (hst : Region.Disjoint (below (s.gpr .esp) 4) (slotRegion sboxCfg s)) :
+    WP isa (.call "vg_sm4_sbox" sboxFn) s fun s' =>
+      (∀ j < 8, ∀ p < 32, (slotW s' j).getLsbD p = (sboxB (bsByte (slotW s) p)).getLsbD j) ∧
+      s'.rd = s.rd ∧ s'.wr = s.wr ∧ (∀ r, r ∉ tmpRegs → s'.gpr r = s.gpr r) ∧
+      Frame [slotRegion sboxCfg s, below (s.gpr .esp) 4] s.mem s'.mem := by
+  have hce : Frame [below (s.gpr .esp) 4] s.mem s.callEntry.mem := by
+    rw [State.callEntry_mem]
+    exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Region.contains_self _ 4)
+  have hsb : s.callEntry.gpr sb = s.gpr sb := State.callEntry_gpr _ (by decide)
+  have hok' : Ok sboxCfg s.callEntry := hok.congr hsb hsb rfl rfl
+  have hfit := hok.fit
+  have hkeep : ∀ k < 32, slotW s.callEntry k = slotW s k := fun k hk => by
+    simp only [slotW, hsb]
+    exact slotW_below (n := 32) hk hfit hst hce
+  have hbs : ∀ p, bsByte (slotW s.callEntry) p = bsByte (slotW s) p := fun p =>
+    BitVec.eq_of_getLsbD_eq fun k hk => by
+      rw [getLsbD_bsByte _ _ hk, getLsbD_bsByte _ _ hk, hkeep k (by omega_using [hk])]
+  obtain ⟨u, hu, sx, urd, uwr, uo, uf⟩ := sbox_ok hok'
+  have hreg : slotRegion sboxCfg s.callEntry = slotRegion sboxCfg s := by simp only [slotRegion, sboxCfg, hsb]
+  rw [hreg] at uf
+  have uesp : u.gpr .esp = s.gpr .esp - 4 := by rw [uo _ (by decide), State.callEntry_esp]
+  refine WP.callBody (WP.of_runBlock ⟨u, hu, uesp, ?_, ?_⟩)
+  · have e := uf.readW (r := ⟨(s.gpr .esp - 4).setWidth 64, 4⟩) (a := (s.gpr .esp - 4).setWidth 64) (w := 32)
+      (Region.contains_self _ 4) (fun r hr => by
+        simp only [List.mem_singleton] at hr; subst hr
+        exact hst) (by decide)
+    rw [e, State.callEntry_mem, Mem.readW_writeW_self32]
+  · have hsb' : (u.setReg .esp (s.gpr .esp)).gpr sb = u.gpr sb := by simp [State.setReg, sb]
+    refine ⟨fun j hj p hp => ?_, urd, uwr, fun r hr => ?_, ?_⟩
+    · show ((u.setReg .esp (s.gpr .esp)).mem.readW (wordAddr ((u.setReg .esp (s.gpr .esp)).gpr sb) j) 32).getLsbD p = _
+      rw [hsb']
+      have := sx j hj p hp
+      rw [hbs] at this
+      exact this
+    · by_cases he : r = .esp
+      · subst he; simp [State.setReg]
+      · have : (u.setReg .esp (s.gpr .esp)).gpr r = u.gpr r := by simp [State.setReg, he]
+        rw [this, uo r hr, State.callEntry_gpr _ he]
+    · show Frame _ s.mem u.mem
+      exact (hce.mono fun r hr => by
+        simp only [List.mem_singleton] at hr; subst hr; exact List.mem_cons_of_mem _ List.mem_cons_self).trans
+        (uf.mono fun r hr => by simp only [List.mem_singleton] at hr; subst hr; exact List.mem_cons_self)
+
 end VG.Proof.Sm4.X86
 
 end
@@ -421,7 +492,24 @@ theorem slot_above {m m' : Mem} {b : BitVec 32} {n k : Nat} (hf : Frame [⟨b.se
         rw [BitVec.toNat_setWidth, Nat.mod_eq_of_lt (by have := b.isLt; omega_using [])]
       exact VG.Offset.disjoint_base _ (by omega_using [hk]) (by omega_using [hfit])) (by decide)
 
-/-- A round, with the round key at entry `a` of `kp`. -/
+/-- `slot_above`, with also the four bytes below `sp` written. -/
+theorem slot_above_below {m m' : Mem} {b sp : BitVec 32} {n k N : Nat}
+    (hf : Frame [⟨b.setWidth 64, 4 * n⟩, below sp 4] m m') (hk : n ≤ k) (hkN : k < N)
+    (hfit : b.toNat + 4 * N ≤ 2 ^ 32) (hst : Region.Disjoint (below sp 4) ⟨b.setWidth 64, 4 * N⟩) :
+    m'.readW (wordAddr b k) 32 = m.readW (wordAddr b k) 32 := by
+  have e : wordAddr b k = b.setWidth 64 + BitVec.ofNat 64 (4 * k) := addr_eq (by omega_using [hfit, hkN])
+  rw [e]
+  exact hf.readW (r := ⟨b.setWidth 64 + BitVec.ofNat 64 (4 * k), 4⟩) (Region.contains_self _ _) (fun r hr => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl
+      · have : (b.setWidth 64).toNat = b.toNat := by
+          rw [BitVec.toNat_setWidth, Nat.mod_eq_of_lt (by have := b.isLt; omega_using [])]
+        exact VG.Offset.disjoint_base _ (by omega_using [hk]) (by omega_using [hfit, hkN])
+      · exact (hst.sub_right (VG.Offset.sub_base _ (by omega_using [hkN]))).symm) (by decide)
+
+/-- A round, with the round key at entry `a` of `kp`, calling the S-box:
+it also writes the four bytes below `esp`, where the call stores its return
+address. -/
 theorem round_ok (l : Lin) {a b c d : Nat} (ha : a < 4)
     (hb : b = (a + 1) % 4) (hc : c = (a + 2) % 4) (hd : d = (a + 3) % 4)
     (hpre : check (lanes 32 11) layerCfg (linExt 32) (preX a b c d) (linEnv (stateIns 0))
@@ -430,11 +518,12 @@ theorem round_ok (l : Lin) {a b c d : Nat} (ha : a < 4)
       (linPost tableSlot 11 (linOuts l a)) = true)
     (hall : ([Reg.esp, .esi, .edi].all fun r => (preX a b c d ++ lin l a).all fun i => i.dst != some r) = true)
     {s : State} (hok : Ok layerCfg s) {X : Nat → Nat → Spec.Sm4.Word} {k : Spec.Sm4.Word}
-    (hX : StRel s X) (hK : W32.WordRel (fun j => keyW s (8 * a + j)) fun _ => k) :
-    ∃ s', runBlock isa (round l a a b c d) s = some s' ∧
+    (hX : StRel s X) (hK : W32.WordRel (fun j => keyW s (8 * a + j)) fun _ => k)
+    (hst : Region.Disjoint (below (s.gpr .esp) 4) (slotRegion layerCfg s)) :
+    WP isa (roundP l a a b c d) s fun s' =>
       StRel s' (fun b' => sround l k a (X b')) ∧
       s'.rd = s.rd ∧ s'.wr = s.wr ∧ (∀ r, r ∉ tmpRegs → s'.gpr r = s.gpr r) ∧
-      Frame [slotRegion layerCfg s] s.mem s'.mem := by
+      Frame [slotRegion layerCfg s, below (s.gpr .esp) 4] s.mem s'.mem := by
   have hall' : ∀ r, r ∉ tmpRegs → ((preX a b c d).all fun i => i.dst != some r) = true ∧
       ((lin l a).all fun i => i.dst != some r) = true := fun r hr => by
     have := List.all_eq_true.mp hall r (not_tmp r hr)
@@ -478,14 +567,24 @@ theorem round_ok (l : Lin) {a b c d : Nat} (ha : a < 4)
     exact keep_word (W := W₁) (i := 0 + k) (by simp [W₁, hk])
       (x₁ (32 + k) _ (List.mem_append_right _ (stateKeep_mem (x := 0) (a := 4) hk (by omega_arith))))
   -- The S-box.
-  obtain ⟨s₂, h₂, sx₂, rd₂, wr₂, o₂, f₂⟩ := sbox_ok (ok_sbox hok₁)
+  have esp₁ : s₁.gpr .esp = s.gpr .esp := o₁ _ (hall' .esp (by decide)).1
+  have hlay : slotRegion layerCfg s = ⟨(s₁.gpr sb).setWidth 64, 4 * tableSlot⟩ := by
+    simp only [slotRegion, layerCfg, b₁]
+  have hst₁ : Region.Disjoint (below (s₁.gpr .esp) 4) (slotRegion sboxCfg s₁) := by
+    rw [esp₁]
+    refine hst.sub_right ?_
+    simp only [slotRegion, sboxCfg, layerCfg, b₁]
+    exact Region.sub_prefix (by simp [tableSlot])
+  refine WP.seq (WP.of_runBlock ⟨s₁, h₁, ?_⟩)
+  refine WP.seq (WP.mono (sbox_call (ok_sbox hok₁) hst₁) fun s₂ ⟨sx₂, rd₂, wr₂, o₂, f₂⟩ => ?_)
   have b₂ : s₂.gpr sb = s.gpr sb := (o₂ sb hsb).trans b₁
   have hok₂ : Ok layerCfg s₂ := hok₁.congr (o₂ sb hsb) (o₂ kp hkp) rd₂ wr₂
   have keep₂ : ∀ k < 32, slotW s₂ (32 + k) = slotW s (32 + k) := fun k hk => by
     rw [← keep₁ k hk]
     simp only [slotW, o₂ sb hsb]
-    refine slot_above (n := 32) (by simpa [slotRegion, sboxCfg] using f₂) (by omega_arith) ?_
-    rw [b₁]; omega_arith
+    refine slot_above_below (n := 32) (N := tableSlot) (by simpa [slotRegion, sboxCfg] using f₂) (by omega_arith)
+      (by simp only [tableSlot]; omega_arith) (by rw [b₁]; simpa [layerCfg] using hok.fit) ?_
+    rw [← hlay, esp₁]; exact hst
   -- The linear layer, into word `a`.
   let W₃ : Nat → BitVec 32 := fun i => if i < 8 then slotW s₂ i else slotW s₂ (32 + (i - 8))
   obtain ⟨s₃, h₃, y₃, rd₃, wr₃, o₃, f₃⟩ := linear_ok hlin (ok_lin hok₂) W₃
@@ -507,8 +606,7 @@ theorem round_ok (l : Lin) {a b c d : Nat} (ha : a < 4)
       xorBits_terms W₃ (slotW s₂) (fun i hi => by simp [W₃, hi]) _ (Proof.Sm4.terms_lt l j hj)]
     simp only [W₃, show ¬ 8 + 8 * a + j < 8 by omega_arith, ↓reduceIte, show 32 + (8 + 8 * a + j - 8) = 32 + (8 * a + j) by omega_arith,
       keep₂ _ (show 8 * a + j < 32 by omega_arith), planes_eq]
-  refine ⟨s₃, ?_, fun w hw => ?_, by rw [rd₃, rd₂, rd₁], by rw [wr₃, wr₂, wr₁], fun r hr => ?_, ?_⟩
-  · rw [round, runBlock_app, runBlock_app, h₁, Option.bind_some, h₂, Option.bind_some, h₃]
+  refine WP.of_runBlock ⟨s₃, h₃, fun w hw => ?_, by rw [rd₃, rd₂, rd₁], by rw [wr₃, wr₂, wr₁], fun r hr => ?_, ?_⟩
   · by_cases hwa : w = a
     · subst hwa
       have hr := W32.round_rel l (hX b (by omega_arith)) (hX c (by omega_arith)) (hX d (by omega_arith)) hK (hX w hw) hXb sx₂ hA'
@@ -524,10 +622,13 @@ theorem round_ok (l : Lin) {a b c d : Nat} (ha : a < 4)
         keep₂ _ hk]
   · rw [o₃ r (hall' r hr).2, o₂ r hr, o₁ r (hall' r hr).1]
   · have e₂ : slotRegion linCfg s₂ = slotRegion layerCfg s := by simp only [slotRegion, linCfg, layerCfg, b₂]
-    refine f₁.trans ((f₂.sub fun r hr => ⟨_, List.mem_singleton_self _, ?_⟩).trans (e₂ ▸ f₃))
-    simp only [List.mem_singleton] at hr; subst hr
-    simp only [slotRegion, sboxCfg, layerCfg, b₁]
-    exact Region.sub_prefix (by simp [tableSlot])
+    refine (f₁.mono (by simp)).trans ((f₂.sub fun r hr => ?_).trans ((e₂ ▸ f₃).mono (by simp)))
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl
+    · refine ⟨_, List.mem_cons_self, ?_⟩
+      simp only [slotRegion, sboxCfg, layerCfg, b₁]
+      exact Region.sub_prefix (by simp [tableSlot])
+    · exact ⟨_, List.mem_cons_of_mem _ List.mem_cons_self, by rw [esp₁]; exact fun _ h => h⟩
 
 end VG.Proof.Sm4.X86
 
@@ -585,26 +686,41 @@ structure KeyCtx (s₀ : State) (E : Nat → Spec.Sm4.Word) : Prop where
   scr : ScrIn s₀.wr (s₀.gpr sb)
   keys : ∀ e < 32, W32.WordRel (entryW s₀.mem (s₀.gpr sb) e) fun _ => E e
 
+/-- The four bytes below `esp`, where a round's call of the S-box stores its
+return address, are apart from the scratch buffer. -/
+def Stk (s : State) : Prop := Region.Disjoint (below (s.gpr .esp) 4) ⟨(s.gpr sb).setWidth 64, 4 * slots⟩
+
 /-- What stays the same: the regions, the registers but the layers' and
-`kp`, and the memory outside the slots below the table. -/
+`kp`, and the memory outside the slots below the table and the four bytes
+below `esp`, where the rounds' calls of the S-box store their return address. -/
 structure Ctx (s₀ s : State) : Prop where
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
   keep : ∀ r, r ∉ tmpRegs → r ≠ kp → s.gpr r = s₀.gpr r
-  frame : Frame [⟨(s₀.gpr sb).setWidth 64, 4 * tableSlot⟩] s₀.mem s.mem
+  frame : Frame [⟨(s₀.gpr sb).setWidth 64, 4 * tableSlot⟩, below (s₀.gpr .esp) 4] s₀.mem s.mem
 
 theorem Ctx.refl (s₀ : State) : Ctx s₀ s₀ := ⟨rfl, rfl, fun _ _ _ => rfl, Frame.refl _ _⟩
 
 theorem Ctx.base {s₀ s : State} (hc : Ctx s₀ s) : s.gpr sb = s₀.gpr sb := hc.keep _ (by decide) (by decide)
 
+theorem Ctx.esp {s₀ s : State} (hc : Ctx s₀ s) : s.gpr .esp = s₀.gpr .esp := hc.keep _ (by decide) (by decide)
+
 theorem Ctx.step {s₀ s s' : State} (hc : Ctx s₀ s) (hrd : s'.rd = s.rd) (hwr : s'.wr = s.wr)
     (hk : ∀ r, r ∉ tmpRegs → r ≠ kp → s'.gpr r = s.gpr r)
     (hf : Frame [⟨(s₀.gpr sb).setWidth 64, 4 * tableSlot⟩] s.mem s'.mem) : Ctx s₀ s' :=
-  ⟨hrd.trans hc.rd, hwr.trans hc.wr, fun r h1 h2 => (hk r h1 h2).trans (hc.keep r h1 h2), hc.frame.trans hf⟩
+  ⟨hrd.trans hc.rd, hwr.trans hc.wr, fun r h1 h2 => (hk r h1 h2).trans (hc.keep r h1 h2),
+    hc.frame.trans (hf.mono (by simp))⟩
+
+/-- A step that also writes the four bytes below `esp`. -/
+theorem Ctx.stepB {s₀ s s' : State} (hc : Ctx s₀ s) (hrd : s'.rd = s.rd) (hwr : s'.wr = s.wr)
+    (hk : ∀ r, r ∉ tmpRegs → r ≠ kp → s'.gpr r = s.gpr r)
+    (hf : Frame [⟨(s₀.gpr sb).setWidth 64, 4 * tableSlot⟩, below (s.gpr .esp) 4] s.mem s'.mem) : Ctx s₀ s' :=
+  ⟨hrd.trans hc.rd, hwr.trans hc.wr, fun r h1 h2 => (hk r h1 h2).trans (hc.keep r h1 h2),
+    hc.frame.trans (by rw [← hc.esp]; exact hf)⟩
 
 theorem Ctx.trans {s₀ s₁ s₂ : State} (h₁ : Ctx s₀ s₁) (h₂ : Ctx s₁ s₂) : Ctx s₀ s₂ :=
   ⟨h₂.rd.trans h₁.rd, h₂.wr.trans h₁.wr, fun r a b => (h₂.keep r a b).trans (h₁.keep r a b),
-    h₁.frame.trans (by rw [← h₁.base]; exact h₂.frame)⟩
+    h₁.frame.trans (by rw [← h₁.base, ← h₁.esp]; exact h₂.frame)⟩
 
 /-! ## Addresses -/
 
@@ -663,7 +779,7 @@ theorem ok_layer {s : State} {b : BitVec 32} {m : Nat} (hscr : ScrIn s.wr b) (hb
 
 /-! ## Under `Ctx` -/
 
-theorem Ctx.entry {s₀ s : State} {E : Nat → Spec.Sm4.Word} (hp : KeyCtx s₀ E) (hc : Ctx s₀ s)
+theorem Ctx.entry {s₀ s : State} {E : Nat → Spec.Sm4.Word} (hp : KeyCtx s₀ E) (hs : Stk s₀) (hc : Ctx s₀ s)
     {e j : Nat} (he : e < 32) (hj : j < 8) :
     entryW s.mem (s₀.gpr sb) e j = entryW s₀.mem (s₀.gpr sb) e j := by
   have hfit := hp.scr.fit
@@ -672,20 +788,26 @@ theorem Ctx.entry {s₀ s : State} {E : Nat → Spec.Sm4.Word} (hp : KeyCtx s₀
   simp only [entryW]
   rw [slot_addr (by rw [tableSlot_eq]; omega_using [he, hj, hfit])]
   refine hc.frame.readW (Region.contains_self _ _) (fun r hr => ?_) (by decide)
-  simp only [List.mem_singleton] at hr; subst hr
-  exact VG.Offset.disjoint_base _ (by rw [tableSlot_eq]; omega_using []) (by rw [tableSlot_eq]; omega_using [he, hj])
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl
+  · exact VG.Offset.disjoint_base _ (by rw [tableSlot_eq]; omega_using []) (by rw [tableSlot_eq]; omega_using [he, hj])
+  · exact (hs.sub_right (VG.Offset.sub_base _ (by rw [tableSlot_eq, slots_eq]; omega_using [he, hj]))).symm
 
-theorem Ctx.keyRel {s₀ s : State} {E : Nat → Spec.Sm4.Word} (hp : KeyCtx s₀ E) (hc : Ctx s₀ s)
+theorem Ctx.keyRel {s₀ s : State} {E : Nat → Spec.Sm4.Word} (hp : KeyCtx s₀ E) (hs : Stk s₀) (hc : Ctx s₀ s)
     {m e : Nat} (hk : AtEntry s (s₀.gpr sb) m) (hme : m + e < 32) :
     W32.WordRel (fun j => keyW s (8 * e + j)) fun _ => E (m + e) :=
-  (hp.keys _ hme).congr fun j hj => by rw [keyW_entry hk, hc.entry hp hme hj]
+  (hp.keys _ hme).congr fun j hj => by rw [keyW_entry hk, hc.entry hp hs hme hj]
+
+theorem Stk.of_ctx {s₀ s : State} (hs : Stk s₀) (hc : Ctx s₀ s) : Stk s := by
+  unfold Stk; rw [hc.esp, hc.base]; exact hs
 
 theorem Ctx.ok {s₀ s : State} {E : Nat → Spec.Sm4.Word} (hp : KeyCtx s₀ E) (hc : Ctx s₀ s)
     {m : Nat} (hk : AtEntry s (s₀.gpr sb) m) (hm : m + 4 ≤ 32) : Ok layerCfg s :=
   ok_layer (by rw [hc.wr]; exact hp.scr) hc.base hk hm
 
 /-- A round, under `Ctx`: `round l a …` with the round key at entry `m + a`. -/
-theorem round_step (l : Lin) {s₀ s : State} {E : Nat → Spec.Sm4.Word} (hp : KeyCtx s₀ E) (hc : Ctx s₀ s)
+theorem round_step (l : Lin) {s₀ s : State} {E : Nat → Spec.Sm4.Word} (hp : KeyCtx s₀ E) (hs : Stk s₀)
+    (hc : Ctx s₀ s)
     {a b c d m : Nat} (ha : a < 4) (hb : b = (a + 1) % 4) (hc' : c = (a + 2) % 4) (hd : d = (a + 3) % 4)
     (hpre : check (lanes 32 11) layerCfg (linExt 32) (preX a b c d) (linEnv (stateIns 0))
       (linPost tableSlot 11 (preOuts a b c d)) = true)
@@ -693,36 +815,43 @@ theorem round_step (l : Lin) {s₀ s : State} {E : Nat → Spec.Sm4.Word} (hp : 
       (linPost tableSlot 11 (linOuts l a)) = true)
     (hall : ([Reg.esp, .esi, .edi].all fun r => (preX a b c d ++ lin l a).all fun i => i.dst != some r) = true)
     (hk : AtEntry s (s₀.gpr sb) m) (hm : m + 4 ≤ 32) {X : Nat → Nat → Spec.Sm4.Word} (hX : StRel s X) :
-    ∃ s', runBlock isa (round l a a b c d) s = some s' ∧ Ctx s₀ s' ∧ s'.gpr kp = s.gpr kp ∧
+    WP isa (roundP l a a b c d) s fun s' => Ctx s₀ s' ∧ s'.gpr kp = s.gpr kp ∧
       StRel s' (fun b' => sround l (E (m + a)) a (X b')) := by
-  obtain ⟨s', h', hX', rd', wr', o', f'⟩ :=
-    round_ok l ha hb hc' hd hpre hlin hall (hc.ok hp hk hm) hX (hc.keyRel hp hk (e := a) (by omega_using [ha, hm]))
-  refine ⟨s', h', hc.step rd' wr' (fun r hr _ => o' r hr) (f'.mono fun r hr => ?_), o' _ (by decide), hX'⟩
-  simp only [List.mem_singleton] at hr; subst hr
-  simp only [slotRegion, layerCfg, hc.base]; simp
+  have hst : Region.Disjoint (below (s.gpr .esp) 4) (slotRegion layerCfg s) := by
+    rw [hc.esp]
+    refine hs.sub_right ?_
+    simp only [slotRegion, layerCfg, hc.base]
+    exact Region.sub_prefix (by rw [tableSlot_eq, slots_eq]; omega_using [])
+  refine WP.mono (round_ok l ha hb hc' hd hpre hlin hall (hc.ok hp hk hm) hX
+    (hc.keyRel hp hs hk (e := a) (by omega_using [ha, hm])) hst) fun s' ⟨hX', rd', wr', o', f'⟩ => ?_
+  refine ⟨hc.stepB rd' wr' (fun r hr _ => o' r hr) (f'.sub fun r hr => ?_), o' _ (by decide), hX'⟩
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl
+  · refine ⟨_, List.mem_cons_self, ?_⟩
+    simp only [slotRegion, layerCfg, hc.base]; exact fun _ h => h
+  · exact ⟨_, List.mem_cons_of_mem _ List.mem_cons_self, fun _ h => h⟩
 
 /-- Four rounds, the round keys at entries `4 m … 4 m + 3`. -/
-theorem rounds4_ok (l : Lin) {s₀ s : State} {E : Nat → Spec.Sm4.Word} (hp : KeyCtx s₀ E) (hc : Ctx s₀ s)
+theorem rounds4_ok (l : Lin) {s₀ s : State} {E : Nat → Spec.Sm4.Word} (hp : KeyCtx s₀ E) (hs : Stk s₀)
+    (hc : Ctx s₀ s)
     {m : Nat} (hk : AtEntry s (s₀.gpr sb) (4 * m)) (hm : m < 8) {X : Nat → Nat → Spec.Sm4.Word}
     (hX : StRel s X) :
-    ∃ s', runBlock isa (rounds4 l) s = some s' ∧ Ctx s₀ s' ∧ s'.gpr kp = s.gpr kp ∧
+    WP isa (rounds4P l) s fun s' => Ctx s₀ s' ∧ s'.gpr kp = s.gpr kp ∧
       StRel s' (fun b => quad l E m (X b)) := by
   have hm4 : 4 * m + 4 ≤ 32 := by omega_using [hm]
-  obtain ⟨s₁, e₁, c₁, k₁, X₁⟩ := round_step l hp hc (a := 0) (by decide) rfl rfl rfl pre0_check
-    (by cases l <;> [exact linE0_check; exact linK0_check]) (by cases l <;> decide +kernel) hk hm4 hX
-  obtain ⟨s₂, e₂, c₂, k₂, X₂⟩ := round_step l hp c₁ (a := 1) (by decide) rfl rfl rfl pre1_check
+  refine WP.seq (WP.mono (round_step l hp hs hc (a := 0) (by decide) rfl rfl rfl pre0_check
+    (by cases l <;> [exact linE0_check; exact linK0_check]) (by cases l <;> decide +kernel) hk hm4 hX)
+    fun s₁ ⟨c₁, k₁, X₁⟩ => ?_)
+  refine WP.seq (WP.mono (round_step l hp hs c₁ (a := 1) (by decide) rfl rfl rfl pre1_check
     (by cases l <;> [exact linE1_check; exact linK1_check]) (by cases l <;> decide +kernel)
-    (by rw [AtEntry, k₁]; exact hk) hm4 X₁
-  obtain ⟨s₃, e₃, c₃, k₃, X₃⟩ := round_step l hp c₂ (a := 2) (by decide) rfl rfl rfl pre2_check
+    (by rw [AtEntry, k₁]; exact hk) hm4 X₁) fun s₂ ⟨c₂, k₂, X₂⟩ => ?_)
+  refine WP.seq (WP.mono (round_step l hp hs c₂ (a := 2) (by decide) rfl rfl rfl pre2_check
     (by cases l <;> [exact linE2_check; exact linK2_check]) (by cases l <;> decide +kernel)
-    (by rw [AtEntry, k₂, k₁]; exact hk) hm4 X₂
-  obtain ⟨s₄, e₄, c₄, k₄, X₄⟩ := round_step l hp c₃ (a := 3) (by decide) rfl rfl rfl pre3_check
+    (by rw [AtEntry, k₂, k₁]; exact hk) hm4 X₂) fun s₃ ⟨c₃, k₃, X₃⟩ => ?_)
+  refine WP.mono (round_step l hp hs c₃ (a := 3) (by decide) rfl rfl rfl pre3_check
     (by cases l <;> [exact linE3_check; exact linK3_check]) (by cases l <;> decide +kernel)
-    (by rw [AtEntry, k₃, k₂, k₁]; exact hk) hm4 X₃
-  refine ⟨s₄, ?_, c₄, by rw [k₄, k₃, k₂, k₁], ?_⟩
-  · rw [rounds4, runBlock_app, runBlock_app, runBlock_app, e₁, Option.bind_some, e₂, Option.bind_some,
-      e₃, Option.bind_some, e₄]
-  · simpa only [quad, Nat.add_zero] using X₄
+    (by rw [AtEntry, k₃, k₂, k₁]; exact hk) hm4 X₃) fun s₄ ⟨c₄, k₄, X₄⟩ => ?_
+  exact ⟨c₄, by rw [k₄, k₃, k₂, k₁], by simpa only [quad, Nat.add_zero] using X₄⟩
 
 /-! ## Single instructions -/
 
@@ -804,21 +933,21 @@ theorem StRel.congr {s s' : State} {X : Nat → Nat → Spec.Sm4.Word} (h : StRe
   fun w hw => (h w hw).congr fun _ _ => hs _
 
 /-- Four rounds, `kp += 128` and the end test. -/
-theorem roundsBody_ok (l : Lin) {s₀ s : State} {E : Nat → Spec.Sm4.Word} (hp : KeyCtx s₀ E) (hc : Ctx s₀ s)
+theorem roundsBody_ok (l : Lin) {s₀ s : State} {E : Nat → Spec.Sm4.Word} (hp : KeyCtx s₀ E) (hs : Stk s₀)
+    (hc : Ctx s₀ s)
     {m : Nat} (hk : AtEntry s (s₀.gpr sb) (4 * m)) (hm : m < 8) {X : Nat → Nat → Spec.Sm4.Word}
     (hX : StRel s X) :
-    ∃ s', runBlock isa (roundsBody l) s = some s' ∧ Ctx s₀ s' ∧ AtEntry s' (s₀.gpr sb) (4 * (m + 1)) ∧
+    WP isa (roundsBody l) s fun s' => Ctx s₀ s' ∧ AtEntry s' (s₀.gpr sb) (4 * (m + 1)) ∧
       StRel s' (fun b => quad l E m (X b)) ∧ s'.zf = some (decide (m + 1 = 8)) := by
-  obtain ⟨s₁, e₁, c₁, k₁, X₁⟩ := rounds4_ok l hp hc hk hm hX
+  refine WP.seq (WP.mono (rounds4_ok l hp hs hc hk hm hX) fun s₁ ⟨c₁, k₁, X₁⟩ => ?_)
   obtain ⟨s₂, e₂, kp₂, -, o₂, m₂, rd₂, wr₂⟩ := addI_ok s₁ kp 128
   obtain ⟨s₃, e₃, z₃, g₃, m₃, rd₃, wr₃⟩ := endTest_ok s₂ (BitVec.ofNat 32 (4 * tableEnd))
   have hc₂ : Ctx s₀ s₂ := c₁.kp o₂ m₂ rd₂ wr₂
   have hk₂ : AtEntry s₂ (s₀.gpr sb) (4 * (m + 1)) := by
     rw [AtEntry, kp₂, k₁, show s.gpr kp = _ from hk, show (128 : BitVec 32) = BitVec.ofNat 32 128 from rfl,
       VG.Offset.add_add, show 4 * tableSlot + 32 * (4 * m) + 128 = 4 * tableSlot + 32 * (4 * (m + 1)) by omega_using []]
-  refine ⟨s₃, ?_, hc₂.eax g₃ m₃ rd₃ wr₃, by rw [AtEntry, g₃ _ (by decide)]; exact hk₂, ?_, ?_⟩
-  · rw [roundsBody, runBlock_app, e₁, Option.bind_some,
-      show ([addI kp 128, movR .eax kp, subR .eax .edi, .alu .cmp .eax (.imm (BitVec.ofNat 32 (4 * tableEnd)))] :
+  refine WP.of_runBlock ⟨s₃, ?_, hc₂.eax g₃ m₃ rd₃ wr₃, by rw [AtEntry, g₃ _ (by decide)]; exact hk₂, ?_, ?_⟩
+  · rw [show ([addI kp 128, movR .eax kp, subR .eax .edi, .alu .cmp .eax (.imm (BitVec.ofNat 32 (4 * tableEnd)))] :
         List Instr) = [addI kp 128] ++ [movR .eax kp, subR .eax .edi,
           .alu .cmp .eax (.imm (BitVec.ofNat 32 (4 * tableEnd)))] from rfl,
       runBlock_app, e₂, Option.bind_some, e₃]
@@ -829,7 +958,7 @@ theorem roundsBody_ok (l : Lin) {s₀ s : State} {E : Nat → Spec.Sm4.Word} (hp
     simp only [Option.some.injEq, decide_eq_decide]; omega_using []
 
 /-- The 32 rounds, the round keys at entries `0 … 31`. -/
-theorem rounds_wp (l : Lin) {s₀ : State} {E : Nat → Spec.Sm4.Word} (hp : KeyCtx s₀ E)
+theorem rounds_wp (l : Lin) {s₀ : State} {E : Nat → Spec.Sm4.Word} (hp : KeyCtx s₀ E) (hs : Stk s₀)
     {X : Nat → Nat → Spec.Sm4.Word} (hX : StRel s₀ X) :
     WP isa (rounds l) s₀ fun s' => Ctx s₀ s' ∧ StRel s' (fun b => quads l E 8 (X b)) := by
   obtain ⟨s₁a, e₁a, k₁a, o₁a, m₁a, rd₁a, wr₁a, -, -⟩ := movR_ok s₀ kp .edi
@@ -845,9 +974,8 @@ theorem rounds_wp (l : Lin) {s₀ : State} {E : Nat → Spec.Sm4.Word} (hp : Key
     ⟨0, rfl, by omega_using [], hc₁, by rw [AtEntry, k₁, k₁a]; simp; rfl,
       hX.congr fun k => by simp only [slotW, m₁, o₁ sb (by decide), m₁a, o₁a sb (by decide)]⟩
   obtain ⟨m, rfl, hm8, hc', hk', hX'⟩ := hs'
-  obtain ⟨s'', e'', c'', k'', X'', z''⟩ := roundsBody_ok l hp hc' hk' hm8 hX'
+  refine WP.mono (roundsBody_ok l hp hs hc' hk' hm8 hX') fun s'' ⟨c'', k'', X'', z''⟩ => ?_
   have X3 : StRel s'' fun b => quads l E (m + 1) (X b) := X''
-  refine WP.of_runBlock ⟨s'', e'', ?_⟩
   by_cases h8 : m + 1 = 8
   · refine .inl ⟨by rw [eval_ne, z'', h8]; rfl, c'', ?_⟩
     rw [h8] at X3; exact X3

@@ -99,8 +99,8 @@ private theorem combZOk (hC : Law Spec.BrainpoolP224r1.curve) :
   npr := Proof.BrainpoolP224r1.n_prime
   safe := by
     rw [show Impl.Ecdsa.AArch64.CombZ.c0 combCfg 18 4 =
-      2119161867348143503557238545554353530534799040104907644853524641328 by decide +kernel]
-    exact safe62_of_checks (by decide +kernel) (by decide +kernel) (by decide +kernel)
+      Proof.BrainpoolP224r1.hcomb2Offset by decide +kernel]
+    exact Proof.BrainpoolP224r1.hcomb2Safe
 
 theorem correct (hC : Law Spec.BrainpoolP224r1.curve) (hI : InvSounds) :
     CombCorrect combCfg comb :=

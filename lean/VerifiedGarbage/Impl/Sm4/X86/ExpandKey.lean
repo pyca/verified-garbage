@@ -53,14 +53,16 @@ def extract : List Instr :=
   [addI .ecx 16, st nSlot .ecx]
 
 /-- Four rounds of the key schedule, and their round keys to the schedule. -/
-def keyBody : List Instr :=
-  rounds4 .key ++ [addI kp 128] ++ fromBs ++ extract ++
+def keyTail : List Instr :=
+  [addI kp 128] ++ fromBs ++ extract ++
   [movR .eax kp, subR .eax .edi, .alu .cmp .eax (.imm (BitVec.ofNat 32 (4 * tableEnd)))]
+
+def keyBody : Prog isa := .seq (rounds4P .key) (.block keyTail)
 
 def expandKey : Prog isa :=
   .seq (.block (saveRegs 2 ++ [.mov .eax (.mem (argOp 1)), st nSlot .eax] ++ ckTable ++ loadKey ++ toBs ++
       kpAt tableSlot))
-    (.seq (.loop (.block keyBody) .ne) (.block restoreRegs))
+    (.seq (.loop keyBody .ne) (.block restoreRegs))
 
 /-- Call the shared key schedule with its scratch buffer in the existing
 1448-byte stack budget. The return address occupies the old unused word;

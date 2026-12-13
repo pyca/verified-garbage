@@ -8,7 +8,6 @@ public import VerifiedGarbage.Impl.Ed448.WnafWide
 public import VerifiedGarbage.Impl.X448.AArch64.Fast
 public import VerifiedGarbage.Proof.Ed448.AArch64.Point56.AsFn
 public import VerifiedGarbage.Proof.Ed448.AArch64.Point56.Call
-public import VerifiedGarbage.Proof.Ed448.AArch64.Sparse.Const
 public import VerifiedGarbage.Proof.Ed448.AArch64.Sparse.Core
 public import VerifiedGarbage.Proof.Ed448.AArch64.Sparse.JointDigits
 public import VerifiedGarbage.Proof.Ed448.AArch64.Sparse.Local
@@ -40,7 +39,6 @@ import VerifiedGarbage.Impl.Ed448.AArch64.Sparse.Joint
 import VerifiedGarbage.Proof.Curve448.AArch64.Fast.Prelude
 import VerifiedGarbage.Proof.Curve448.AArch64.Stage
 import VerifiedGarbage.Proof.Ed448.AArch64.Point56.MulSlots
-import VerifiedGarbage.Proof.Ed448.AArch64.Sparse.AffineSpec
 import VerifiedGarbage.Proof.Ed448.AArch64.Sparse.TimingDigits
 import VerifiedGarbage.Proof.Ed448.AArch64.VerifyCT.Erase
 import VerifiedGarbage.Proof.Ed448.AArch64.Window.Checks

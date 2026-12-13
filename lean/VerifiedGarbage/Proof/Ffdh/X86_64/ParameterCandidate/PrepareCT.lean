@@ -20,7 +20,6 @@ public import VerifiedGarbage.Proof.Ffdh.X86_64.ParameterCandidate.LinkCT
 public import VerifiedGarbage.Proof.Ffdh.X86_64.ParameterCandidate.WitnessState
 meta import VerifiedGarbage.Proof.Ffdh.X86_64.ParameterCandidate.LinkCT
 meta import VerifiedGarbage.Proof.Framework.Omega
-public import VerifiedGarbage.Proof.Ffdh.X86_64.ParameterCandidate.RoundState
 import VerifiedGarbage.Proof.Ffdh.X86_64.ParameterCandidate.Prepared
 import VerifiedGarbage.Proof.RsaKeyGen.X86_64.Copy
 import VerifiedGarbage.Proof.RsaKeyGen.X86_64.GcdE

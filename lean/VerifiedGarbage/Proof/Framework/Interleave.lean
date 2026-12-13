@@ -11,7 +11,9 @@ from the states of `P` (`CommuteOn`) when running them in either order from
 such a state faults alike or ends in the same state. Any interleaving
 (`Merge`) of two blocks whose instructions keep `P` and commute pairwise
 from its states runs, from a state of `P`, as the first block and then the
-second (`run_merge`, `WP.merge`, `WP.weave`). `P` is what commuting needs of
+second (`run_merge`, `WP.merge`, `WP.weave`); with a predicate that follows
+what is left of the first block (`IndepsL`), when the first block moves
+something the second's commuting depends on (`run_mergeL`, `WP.mergeL`). `P` is what commuting needs of
 the state beyond the instructions themselves: for code reading and writing
 at several base registers, that their regions are disjoint; nothing
 (`fun _ => True`) for code at one base.
@@ -192,6 +194,65 @@ theorem WP.weaveG {P : M.State → Prop} {a b : List (List M.Instr)} (hind : Ind
     {s : M.State} (hs : P s) {Q : M.State → Prop} (h : WP M (.block a.flatten) s fun t => WP M (.block b.flatten) t Q) :
     WP M (.block (VG.Impl.Weave.weaveG a b)) s Q :=
   WP.merge (weaveG_merge a b) hind hs (WP.block_append_iff.mpr h)
+
+/-! ## A predicate that follows the first block -/
+
+/-- The instructions of `b` keep every `P r` and commute with every first
+instruction `x` of an `x :: r` from the states of `P (x :: r)`, and the
+first block's `x` takes `P (x :: r)` to `P r`. `P r` is what commuting needs
+of the state while `r` is what is left of the first block: e.g. where a
+base register that the first block moves points. -/
+structure IndepsL (M : ISA) (P : List M.Instr → M.State → Prop) (b : List M.Instr) : Prop where
+  step : ∀ x r s s', P (x :: r) s → M.exec x s = some s' → P r s'
+  keep : ∀ y ∈ b, ∀ r, Preserves M (P r) y
+  comm : ∀ y ∈ b, ∀ x r, CommuteOn M (P (x :: r)) x y
+
+theorem comm_blockL {P : List M.Instr → M.State → Prop} {y : M.Instr}
+    (step : ∀ x r s s', P (x :: r) s → M.exec x s = some s' → P r s')
+    (comm : ∀ x r, CommuteOn M (P (x :: r)) x y) :
+    ∀ {a : List M.Instr} {s : M.State}, P a s → (M.exec y s).bind (runBlock M a) = (runBlock M a s).bind (M.exec y)
+  | [], s, _ => by
+    show (M.exec y s).bind some = M.exec y s
+    cases M.exec y s <;> rfl
+  | x :: a, s, hs => by
+    show (M.exec y s).bind (fun u => (M.exec x u).bind (runBlock M a)) =
+      ((M.exec x s).bind (runBlock M a)).bind (M.exec y)
+    rw [← Option.bind_assoc, ← comm x a s hs, Option.bind_assoc, Option.bind_assoc]
+    cases hx : M.exec x s with
+    | none => rfl
+    | some u => exact comm_blockL step comm (step x a s u hs hx)
+
+/-- An interleaving of a block with one whose instructions keep `P` and
+commute with its own runs, from a state of `P a`, as `a` and then `b`. -/
+theorem run_mergeL {P : List M.Instr → M.State → Prop} {c a b : List M.Instr} (hm : Merge c a b)
+    (hind : IndepsL M P b) {s : M.State} (hs : P a s) : runBlock M c s = runBlock M (a ++ b) s := by
+  induction hm generalizing s with
+  | nil => rfl
+  | @left x c a b _ ih =>
+    show (M.exec x s).bind (runBlock M c) = (M.exec x s).bind (runBlock M (a ++ b))
+    cases hx : M.exec x s with
+    | none => rfl
+    | some u => exact ih hind (hind.step x a s u hs hx)
+  | @right y c a b _ ih =>
+    show (M.exec y s).bind (runBlock M c) = runBlock M (a ++ y :: b) s
+    have hind' : IndepsL M P b := ⟨hind.step, fun y' hy' => hind.keep y' (List.mem_cons_of_mem _ hy'),
+      fun y' hy' => hind.comm y' (List.mem_cons_of_mem _ hy')⟩
+    have e : (M.exec y s).bind (runBlock M c) = (M.exec y s).bind (runBlock M (a ++ b)) := by
+      cases hy : M.exec y s with
+      | none => rfl
+      | some u => exact ih hind' (hind.keep y List.mem_cons_self a s u hs hy)
+    have ap : runBlock M (a ++ b) = fun u => (runBlock M a u).bind (runBlock M b) :=
+      funext (runBlock_append a b)
+    rw [e, ap, runBlock_append, ← Option.bind_assoc,
+      comm_blockL hind.step (hind.comm y List.mem_cons_self) hs, Option.bind_assoc]
+    rfl
+
+/-- `run_mergeL` for a weakest precondition. -/
+theorem WP.mergeL {P : List M.Instr → M.State → Prop} {c a b : List M.Instr} (hm : Merge c a b)
+    (hind : IndepsL M P b) {s : M.State} (hs : P a s) {Q : M.State → Prop} (h : WP M (.block (a ++ b)) s Q) :
+    WP M (.block c) s Q := by
+  obtain ⟨s', h', hq⟩ := runBlock_of_WP h
+  exact WP.of_runBlock ⟨s', by rw [run_mergeL hm hind hs]; exact h', hq⟩
 
 /-! ## Footprints -/
 

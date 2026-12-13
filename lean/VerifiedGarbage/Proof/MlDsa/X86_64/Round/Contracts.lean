@@ -388,6 +388,7 @@ theorem agree_regsLo {rs los : List Reg} {s₁ s₂ : State} (h : ∀ r ∈ rs, 
   slots _ h := by cases h
   lo r hr := hl r (RegSet.mem_ofList.mp hr)
   xr := X86_64.Taint.noXr
+  kr := X86_64.Taint.noKr
 
 /-- `sig_implies`, whose satisfiability witness may need `Reduced` of the
 memory of zeros. -/

@@ -23,7 +23,6 @@ import Mathlib.Tactic.Ring
 public import VerifiedGarbage.Proof.Ffdh.AArch64.Cached.MontgomeryOne
 public import VerifiedGarbage.Proof.Ffdh.AArch64.Cached.BuildFrame
 import VerifiedGarbage.Proof.Bignum.Math
-public import VerifiedGarbage.Proof.Ffdh.AArch64.Cached.EntryPointer
 public import VerifiedGarbage.Proof.Ffdh.AArch64.Cached.PowerState
 meta import VerifiedGarbage.Impl.Ffdh.AArch64.Cached.Layout
 

@@ -32,7 +32,6 @@ import VerifiedGarbage.Proof.Dsa.Accepted
 import VerifiedGarbage.Proof.Bignum.PPC64LE.PubCorrect
 import VerifiedGarbage.Proof.Bignum.PPC64LE.PreWrite
 import VerifiedGarbage.Proof.Dsa.RandomEncoding
-public import VerifiedGarbage.Proof.Dsa.PPC64LE.Random.Q
 
 /-! ### `Dsa.PPC64LE.RandomSign.Call`, which this module and modules that import it used -/
 

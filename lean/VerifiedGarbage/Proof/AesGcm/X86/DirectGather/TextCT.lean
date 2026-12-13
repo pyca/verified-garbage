@@ -1,7 +1,7 @@
 module
 
+public import VerifiedGarbage.Proof.AesGcm.X86.DirectGather.Text
 public import VerifiedGarbage.Proof.AesGcm.X86.DirectGather.CryptCT
-public import VerifiedGarbage.Proof.AesGcm.X86.DirectGather.Piece
 public import VerifiedGarbage.Proof.AesGcm.X86.DirectGather.Step
 import VerifiedGarbage.Proof.Framework.RelCTAssoc
 import VerifiedGarbage.Proof.Framework.X86.RegUpd

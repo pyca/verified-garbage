@@ -2,7 +2,6 @@ module
 
 public import VerifiedGarbage.Proof.AesGcm.AArch64.Contiguous.StandaloneAuthStage
 public import VerifiedGarbage.Proof.AesGcm.AArch64.Contiguous.StandaloneFrame
-public import VerifiedGarbage.Proof.AesGcm.AArch64.Contiguous.StandaloneTag
 public import VerifiedGarbage.Proof.AesGcm.AArch64.RelBase
 import VerifiedGarbage.Proof.AesGcm.AArch64.Body
 import VerifiedGarbage.Proof.AesGcm.AArch64.PieceCT

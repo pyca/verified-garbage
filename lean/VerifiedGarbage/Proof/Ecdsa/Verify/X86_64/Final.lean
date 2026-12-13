@@ -631,7 +631,7 @@ theorem sumC_ok (hc : BaseCfgOk c) {s : State} {base : Addr} {g : Reg → BitVec
   -- The addition, `D = R + T`.
   refine WP.seq ?_
   unfold Impl.Ecdsa.X86_64.Cfg.addComplete
-  rw [addMod_eq hc.mp_fn, ← Code.inline_of_noCalls (fprogB_noCalls hc.mp_fn hnc _)]
+  rw [← Code.inline_of_noCalls (fprogB_noCalls hc.mp_fn hnc _)]
   obtain hL : Lay c.MP' size (· ∈ sumCSl.map c.sl) := lay_map hc rfl rfl rfl (by decide)
   obtain hA : RcbApart { c.rcbSlots with b3 := c.sl PT } (c.pt RX RY RZ) (c.pt TX TY TZ) (c.pt DX DY DZ) :=
     rcbApart_of h0 (lw := [T0, T1, T2, T3, T4, T5, DX, DY, DZ]) (lr := sumCR) rfl rfl (by decide)

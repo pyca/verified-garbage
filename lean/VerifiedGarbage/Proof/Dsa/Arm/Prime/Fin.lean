@@ -12,7 +12,6 @@ public import VerifiedGarbage.Proof.MillerRabin.Arm.Contract
 import VerifiedGarbage.Proof.Bignum.Arm.PrecomputeState
 import VerifiedGarbage.Proof.Dsa.Arm.Prime.Exp7
 import VerifiedGarbage.Proof.Dsa.Arm.Prime.Instr
-import VerifiedGarbage.Proof.Dsa.Arm.Prime.Mont5
 import VerifiedGarbage.Proof.Dsa.Arm.Prime.Mont8
 import VerifiedGarbage.Proof.Dsa.Arm.Prime.Mr2
 import VerifiedGarbage.Proof.Dsa.Arm.Prime.Seqs

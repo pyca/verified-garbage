@@ -110,7 +110,7 @@ theorem agreeA {s₁ s₂ : State}
     simp only [τA, List.mem_cons, List.not_mem_nil, or_false] at hp
     rcases hp with rfl | rfl <;> simp [X86_64.Taint.region, hw]
   refine ⟨⟨fun r hr' => ?_, fun h => by cases h⟩, fun _ => ?_, wf _ hw₁ hd₁, wf _ hw₂ hd₂, ?_, ?_,
-    X86_64.Taint.noLo, X86_64.Taint.noXr⟩
+    X86_64.Taint.noLo, X86_64.Taint.noXr, X86_64.Taint.noKr⟩
   · simp only [τA, RegSet.mem_ofList] at hr'
     exact hr r hr'
   · rw [hw₁, hw₂, hr .rdi (by simp), hr .rcx (by simp)]
@@ -119,7 +119,7 @@ theorem agreeA {s₁ s₂ : State}
 
 theorem agreeR {s₁ s₂ : State} (hrcx : s₁.gpr .rcx = s₂.gpr .rcx) : A.Agree τR s₁ s₂ := by
   refine ⟨⟨fun r hr' => ?_, fun h => by cases h⟩, fun h => absurd rfl h, ⟨fun h => absurd rfl h, ?_⟩,
-    ⟨fun h => absurd rfl h, ?_⟩, ?_, ?_, X86_64.Taint.noLo, X86_64.Taint.noXr⟩
+    ⟨fun h => absurd rfl h, ?_⟩, ?_, ?_, X86_64.Taint.noLo, X86_64.Taint.noXr, X86_64.Taint.noKr⟩
   · simp only [τR, RegSet.mem_ofList, List.mem_cons, List.not_mem_nil, or_false] at hr'
     subst hr'; exact hrcx
   · intro p hp; simp [τR] at hp
@@ -1108,7 +1108,7 @@ theorem agreeW {s₁ s₂ : State}
     simp only [τW, List.mem_cons, List.not_mem_nil, or_false] at hp
     rcases hp with rfl | rfl <;> simp [X86_64.Taint.region, hw]
   refine ⟨⟨fun r hr' => ?_, fun h => by cases h⟩, fun _ => ?_, wf _ hw₁ hd₁, wf _ hw₂ hd₂, ?_, ?_,
-    X86_64.Taint.noLo, X86_64.Taint.noXr⟩
+    X86_64.Taint.noLo, X86_64.Taint.noXr, X86_64.Taint.noKr⟩
   · simp only [τW, RegSet.mem_ofList] at hr'
     exact hr r hr'
   · rw [hw₁, hw₂, hr .rdi (by simp), hr .rcx (by simp)]

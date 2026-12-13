@@ -4,7 +4,6 @@ public import VerifiedGarbage.Proof.MlKem.AArch64.Optimized.KemMatrixCall
 public import VerifiedGarbage.Proof.MlKem.AArch64.Paired.BeginTiming
 import VerifiedGarbage.Proof.MlKem.AArch64.Paired.PairTiming
 import VerifiedGarbage.Proof.Framework.AArch64.Syms
-public import VerifiedGarbage.Proof.MlKem.AArch64.Paired.Last
 import VerifiedGarbage.Proof.Framework.RelCTAssoc
 import VerifiedGarbage.Proof.MlKem.AArch64.Paired.Env
 import VerifiedGarbage.Proof.MlKem.AArch64.Rej8Constants

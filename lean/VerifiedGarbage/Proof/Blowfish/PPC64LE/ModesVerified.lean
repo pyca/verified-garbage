@@ -98,7 +98,7 @@ a schedule, read in place through `r3`, its cipher `Proof.Blowfish.dirCipher
 up`. The schedule is readable and apart from the regions the mode writes
 (`KeyArgs`), and from the scratch buffer (`Ready`), so nothing the mode or
 the core writes changes it. The core runs ECB's block function on its
-buffer (`loadBlock_run`, `cipher_run`, `storeBlock_run`), with our caller's
+buffer (`loadBlock_run`, `blockCall_run`, `storeBlock_run`), with our caller's
 `r14`–`r17` saved in its first four slots through `r6`.
 -/
 
@@ -206,7 +206,7 @@ theorem crypt_wp (up : Bool) {s : State} {B : Addr} {ws : List Region} {k : Sche
     rw [r3₅, k₅.2.1, k₅.2.2, rd₄, wr₄]
     exact ⟨_, hin, Offset.contains_base _ ho (by omega_using [ho])⟩
   -- The block function.
-  refine WP.seq (WP.mono (cipher_run E up) fun s₆ ⟨c₆, k₆, m₆⟩ => ?_)
+  refine WP.seq (WP.mono (blockCall_run E up) fun s₆ ⟨c₆, k₆, m₆⟩ => ?_)
   obtain rd₆ : s₆.rd = s.rd := by rw [k₆.2.1, k₅.2.1, rd₄]
   obtain wr₆ : s₆.wr = s.wr := by rw [k₆.2.2, k₅.2.2, wr₄]
   obtain p₆ : s₆.gpr .r16 = B + BitVec.ofNat 64 32 := by rw [k₆.gpr (by decide), k₅.gpr (by decide), p₄]

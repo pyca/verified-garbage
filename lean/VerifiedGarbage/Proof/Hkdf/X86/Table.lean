@@ -1,7 +1,6 @@
 module
 -- separate module: its proofs need none of the HMAC implementations' literals that `Scrub` evaluates its side conditions with, so they build in parallel with those
 
-public import VerifiedGarbage.Proof.Hkdf.X86.Key
 public import VerifiedGarbage.Proof.Hkdf.X86.Extract
 public import VerifiedGarbage.Proof.Hkdf.X86.Expand
 public import VerifiedGarbage.Proof.Framework.Contract

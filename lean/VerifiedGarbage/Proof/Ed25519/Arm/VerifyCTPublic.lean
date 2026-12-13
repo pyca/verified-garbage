@@ -1000,10 +1000,10 @@ theorem TabDone.digits {a : Spec.Ed25519.Point} {b : BitVec 32} {m m' : Mem} (h 
 theorem doubleT_ok {b : BitVec 32} {s : State} (hc : Ctx b s) (hl : AllLim s.mem b) {p : Spec.Ed25519.Point}
     (hp : point (env s.mem b) 0 1 2 3 = dblXYZ p)
     (ht : env s.mem b 11 * env s.mem b 14 = (Proof.Ed25519.dblPoint p).T) :
-    WP isa (fieldCode umaal doubleTOps) s fun t => Keep b s t ∧ AllLim t.mem b ∧
+    WP isa (Point16.doubleTCall umaal) s fun t => Keep b s t ∧ AllLim t.mem b ∧
       point (env t.mem b) 0 1 2 3 = Proof.Ed25519.dblPoint p ∧
       ∀ i : Slot, i ≠ 3 → env t.mem b i = env s.mem b i := by
-  refine WP.mono (fieldCode_ok _ hc hl) fun t ⟨tk, tl, te⟩ => ⟨tk, tl, ?_, fun i hi => ?_⟩
+  refine WP.mono (doubleTCall_ok hc hl) fun t ⟨tk, tl, te⟩ => ⟨tk, tl, ?_, fun i hi => ?_⟩
   · rw [te, ← dblXYZ_t p, ← hp, ← ht]
     rfl
   · rw [te]

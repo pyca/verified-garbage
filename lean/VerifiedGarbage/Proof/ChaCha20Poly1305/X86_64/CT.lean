@@ -5080,7 +5080,7 @@ theorem agree₀ {s₁ s₂ : State} (h₁ : APre e s₁) (h₂ : APre e s₂) (
   obtain g : ∀ s t r, (entryT s t).gpr r = if r = .r11 then t else if r = .rax then cx s else s.gpr r := by
     intro s t r; simp [entryT, State.setReg]
   refine ⟨⟨fun r hr => ?_, fun h => by cases h⟩, fun _ => ?_, wf₀ h₁ t₁, wf₀ h₂ t₂, ?_, ?_,
-    X86_64.Taint.noLo, X86_64.Taint.noXr⟩
+    X86_64.Taint.noLo, X86_64.Taint.noXr, X86_64.Taint.noKr⟩
   · simp only [τ₀, RegSet.mem_ofList, List.mem_cons, List.not_mem_nil, or_false] at hr
     rw [g, g]
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
@@ -5272,7 +5272,7 @@ theorem agree₁ {s₁ s₂ : State} (h₁ : AfterT s₀ t₁₂ s₁) (h₂ : A
   have hq' := hq
   obtain ⟨-, -, -, -, p5, p6, p7, p8, p9, -⟩ := hq'
   obtain ⟨c, d, t⟩ := pub_regs hq
-  refine ⟨⟨fun r hr => ?_, fun h => by cases h⟩, fun _ => ?_, h₁.wf hp, h₂.wf hp', ?_, ?_, X86_64.Taint.noLo, X86_64.Taint.noXr⟩
+  refine ⟨⟨fun r hr => ?_, fun h => by cases h⟩, fun _ => ?_, h₁.wf hp, h₂.wf hp', ?_, ?_, X86_64.Taint.noLo, X86_64.Taint.noXr, X86_64.Taint.noKr⟩
   · simp only [τ₁, RegSet.mem_ofList, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl
     · rw [h₁.rsi, h₂.rsi, cx, cx, p9]
@@ -5398,7 +5398,7 @@ theorem agreeA {fold pass : Nat} {s₁ s₂ : State} (h₁ : AfterFT fold pass s
   have hq' := hq
   obtain ⟨-, -, p3, p4, p5, p6, p7, p8, p9, -⟩ := hq'
   obtain ⟨c, d, t⟩ := pub_regs hq
-  refine ⟨⟨fun r hr => ?_, fun h => by cases h⟩, fun _ => ?_, h₁.wf hp, h₂.wf hp', ?_, ?_, X86_64.Taint.noLo, X86_64.Taint.noXr⟩
+  refine ⟨⟨fun r hr => ?_, fun h => by cases h⟩, fun _ => ?_, h₁.wf hp, h₂.wf hp', ?_, ?_, X86_64.Taint.noLo, X86_64.Taint.noXr, X86_64.Taint.noKr⟩
   · simp only [τA, RegSet.mem_ofList, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · rw [h₁.rsi, h₂.rsi, cx, cx, p9]
@@ -5427,7 +5427,7 @@ theorem agreeS {fold pass : Nat} {s₁ s₂ : State} (h₁ : AtIteT fold pass s�
   have hq' := hq
   obtain ⟨-, -, -, -, p5, p6, p7, p8, p9, -⟩ := hq'
   obtain ⟨c, d, t⟩ := pub_regs hq
-  refine ⟨⟨fun r hr => ?_, fun h => by cases h⟩, fun _ => ?_, h₁.wf hp, h₂.wf hp', ?_, ?_, X86_64.Taint.noLo, X86_64.Taint.noXr⟩
+  refine ⟨⟨fun r hr => ?_, fun h => by cases h⟩, fun _ => ?_, h₁.wf hp, h₂.wf hp', ?_, ?_, X86_64.Taint.noLo, X86_64.Taint.noXr, X86_64.Taint.noKr⟩
   · simp only [τS, RegSet.mem_ofList, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl
     · rw [h₁.inv.r15, h₂.inv.r15, cx, cx, p9]
@@ -5455,7 +5455,7 @@ theorem agreeI {s₁ s₂ : State} (h₁ : InvT s₀ t₁₂ s₁) (h₂ : InvT 
   obtain ⟨-, -, -, -, p5, p6, p7, p8, p9, -⟩ := hq'
   obtain ⟨c, d, t⟩ := pub_regs hq
   refine ⟨⟨fun r hr => ?_, fun h => by cases h⟩, fun _ => ?_, h₁.wfS hp, h₂.wfS hp', ?_, ?_, X86_64.Taint.noLo,
-    X86_64.Taint.noXr⟩
+    X86_64.Taint.noXr, X86_64.Taint.noKr⟩
   · simp only [τS, RegSet.mem_ofList, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl
     · rw [h₁.r15, h₂.r15, cx, cx, p9]

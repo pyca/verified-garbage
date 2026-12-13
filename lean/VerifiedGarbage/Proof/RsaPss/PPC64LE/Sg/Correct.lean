@@ -28,7 +28,6 @@ import VerifiedGarbage.Proof.RsaPss.SignCases
 public import VerifiedGarbage.Proof.RsaPss.PPC64LE.Params
 import VerifiedGarbage.Proof.RsaPss.Params
 import VerifiedGarbage.Proof.RsaOaep.PPC64LE.Loops
-public import VerifiedGarbage.Proof.RsaPss.PPC64LE.Sg.Pre
 
 /-! ### `RsaPss.PPC64LE.Sg.Spec`, which this module and modules that import it used -/
 

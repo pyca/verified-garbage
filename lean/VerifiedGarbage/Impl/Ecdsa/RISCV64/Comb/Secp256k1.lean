@@ -1,6 +1,6 @@
 module
 
-public import VerifiedGarbage.Impl.Ecdsa.RISCV64.CombS
+public import VerifiedGarbage.Impl.Ecdsa.RISCV64.CombSFix
 public import VerifiedGarbage.Impl.Ecdsa.Secp256k1.RISCV64
 public import VerifiedGarbage.Impl.Secp256k1.HComb2Table
 public import VerifiedGarbage.Impl.Weierstrass.TCombWords
@@ -26,7 +26,7 @@ def secp256k1CombConsts : List (String × List (BitVec 64)) :=
 
 /-- `vg_secp256k1_mul_g`. -/
 def mulGSecp256k1 : Prog isa :=
-  CombS.Cfg.combFn secp256k1 secp256k1Sym 6 21 2 (CombS.sC0 Spec.Secp256k1.curve.n 6 21 2)
+  CombS.Cfg.combFnG secp256k1 secp256k1Sym 6 21 2 (CombS.sC0 Spec.Secp256k1.curve.n 6 21 2)
 
 /-- The name of `vg_secp256k1_mul_g`. -/
 def mulGSecp256k1Name : String := "vg_secp256k1_mul_g"

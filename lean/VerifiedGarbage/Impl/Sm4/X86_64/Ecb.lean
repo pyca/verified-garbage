@@ -61,11 +61,11 @@ def keys (dir : Dir) : Prog isa :=
 /-! ## Sixteen blocks -/
 
 /-- Four rounds, `add kp, 256`, `cmp kp, rdi`. -/
-def roundsBody (l : Lin) : List Instr := rounds4 l ++ [.alu .add kp (.imm 256), .alu .cmp kp (.reg .rdi)]
+def roundsBody (l : Lin) : Prog isa := .seq (rounds4P l) (.block [.alu .add kp (.imm 256), .alu .cmp kp (.reg .rdi)])
 
 /-- The 32 rounds, with `kp` from the table's start to its end (in `rdi`). -/
 def rounds (l : Lin) : Prog isa :=
-  .seq (.block (slotAddr kp tableSlot)) (.loop (.block (roundsBody l)) .ne)
+  .seq (.block (slotAddr kp tableSlot)) (.loop (roundsBody l) .ne)
 
 /-- The sixteen blocks of the tail buffer, in place. -/
 def crypt16 : Prog isa := .seq (.block toBs) (.seq (rounds .enc) (.block fromBs))

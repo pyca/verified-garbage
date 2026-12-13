@@ -1,6 +1,5 @@
 module
 
-public import VerifiedGarbage.Proof.Hkdf.X86.Key
 public import VerifiedGarbage.Proof.Hkdf.X86.Extract
 public import VerifiedGarbage.Proof.Hkdf.X86.Expand
 public import VerifiedGarbage.Proof.Hkdf.X86.Table

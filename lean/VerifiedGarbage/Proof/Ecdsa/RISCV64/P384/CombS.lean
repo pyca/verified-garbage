@@ -42,7 +42,8 @@ open VG.Proof.X25519.RISCV64 (Rest)
 open VG.Proof.Weierstrass (Unch hIdx hTop hLow hBitN hornerS combAt)
 open VG.Proof.Ecdsa.RISCV64.P384.Comb (entAddr selRegs montOf c6)
 open VG.Impl.Ecdsa.RISCV64.Comb (maskReg treeRegs)
-open VG.Proof.Ecdsa.RISCV64.CombS (idx_factW lowW teethW_eq masksL_ok TabS take_getD_eqS getD_app_lS getD_app_rS)
+open VG.Proof.Ecdsa.RISCV64.CombS (idx_factW lowW teethW_eq masksL_ok TabS take_getD_eqS getD_app_lS getD_app_rS
+  fI fC fI_lt fI_mul_le fC_le beq_ofNatF sltuF combOf_ok)
 open VG.Proof.Ecdsa.RISCV64.CombH (horner_ok top_fact)
 
 /-! ## The digit of a comb of `w` teeth -/
@@ -804,31 +805,6 @@ section
 open VG.Impl.Weierstrass VG.Proof.Weierstrass VG.Proof.Weierstrass.RISCV64
 open VG.Spec.Weierstrass (Curve Fe Point)
 
-/-- The round of the loop's comb at counter `s`: `1` above `J`. -/
-def fI (J s : Nat) : Nat := if J < s then 1 else 0
-
-/-- The comb at counter `s` in its round. -/
-def fC (J s : Nat) : Nat := s - fI J s * (J + 1)
-
-theorem fI_lt (J s : Nat) : fI J s < 2 := by unfold fI; split <;> decide
-
-theorem fI_mul_le {J s : Nat} : fI J s * (J + 1) ≤ s := by
-  unfold fI; by_cases h : J < s <;> simp only [h, ↓reduceIte] <;> omega_using [h]
-
-theorem fC_le {J s : Nat} (hs : s < 2 * (J + 1)) : fC J s ≤ J := by
-  unfold fC fI; by_cases h : J < s <;> simp only [h, ↓reduceIte] <;> omega_using [h, hs]
-
-theorem beq_ofNatF {a b : Nat} (ha : a < 2 ^ 64) (hb : b < 2 ^ 64) :
-    (BitVec.ofNat 64 a == BitVec.ofNat 64 b) = decide (a = b) := by
-  by_cases h : a = b
-  · subst h; simp
-  · rw [decide_eq_false h]
-    simp only [beq_eq_false_iff_ne, ne_eq]
-    intro e
-    have := congrArg BitVec.toNat e
-    simp only [BitVec.toNat_ofNat, Nat.mod_eq_of_lt ha, Nat.mod_eq_of_lt hb] at this
-    exact h this
-
 /-- What the accumulator holds after the loop's comb at counter `s`: round `1`'s combs from comb
 `s - (J + 1)` on, or, after round `1` and its doubling, round `0`'s from comb `s`. -/
 def fV (B J s : Nat) : Int :=
@@ -861,49 +837,6 @@ theorem entF {C : Curve} {P : Point C} {J : Nat} {tbl : List (List (Nat × Nat))
   have := gDig_pt hR (r := c) (by rw [sSpec_length]; omega_using [hc]) B i
   rw [e] at this
   rw [hDig_g, this, hTop_shift, hIdx_shift]
-
-theorem sltuF {m k : Nat} (hm : m < 2 ^ 64) (hk : k < 2 ^ 64) :
-    (if BitVec.ofNat 64 m < BitVec.ofNat 64 k then (1 : BitVec 64) else 0) =
-      BitVec.ofNat 64 (if m < k then 1 else 0) := by
-  have : (BitVec.ofNat 64 m < BitVec.ofNat 64 k) ↔ m < k := by
-    rw [BitVec.lt_def, BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hm, Nat.mod_eq_of_lt hk]
-  by_cases h : m < k
-  · simp only [this.mpr h, h, ↓reduceIte]; rfl
-  · simp only [show ¬ (BitVec.ofNat 64 m < BitVec.ofNat 64 k) from fun h' => h (this.mp h'), h, ↓reduceIte]; rfl
-
-/-- The loop's comb at counter `s1 = k`: its first bit `12 c + i` to `t0`. -/
-theorem combOf_ok {s : State} {J k : Nat} (hJ : J + 1 < 2048) (hk : k < 2 * (J + 1))
-    (h1 : s.gpr .s1 = BitVec.ofNat 64 k) :
-    WP isa (.block (Impl.Ecdsa.RISCV64.CombS.Cfg.combOf J ++
-      ([.li .t3 ((2 * 6 : Nat) : Int), .mul .t0 .t2 .t3, .add .t0 .t0 .t1] : List Instr))) s
-      fun s' => s'.gpr .t0 = BitVec.ofNat 64 (12 * fC J k + fI J k) ∧ Rest [.t3, .t1, .t2, .t0] s s' ∧
-        s'.mem = s.mem := by
-  obtain hfi := fI_lt J k
-  obtain hfm := fI_mul_le (J := J) (s := k)
-  obtain hfc := fC_le hk
-  simp only [Impl.Ecdsa.RISCV64.CombS.Cfg.combOf, List.cons_append, List.nil_append]
-  refine wp_li (imm := J) (by omega_using [hJ]) fun s₁ u₁ => wp_sltu fun s₂ u₂ =>
-    wp_addi (imm := 1) (by decide) fun s₃ u₃ => CombH.wp_mul fun s₄ u₄ => wp_sub fun s₅ u₅ =>
-    wp_li (imm := 2 * 6) (by decide) fun s₆ u₆ => CombH.wp_mul fun s₇ u₇ => wp_add fun s₈ u₈ =>
-    WP.block_nil ⟨?_, ?_, ?_⟩
-  · obtain e₂ : s₂.gpr .t1 = BitVec.ofNat 64 (fI J k) := by
-      rw [u₂.gpr, u₁.gpr, u₁.other .s1 (by decide), h1, sltuF (by omega_using [hJ]) (by omega_using [hk, hJ])]; rfl
-    obtain e₃ : s₃.gpr .t3 = BitVec.ofNat 64 (J + 1) := by
-      rw [u₃.gpr, u₂.other .t3 (by decide), u₁.gpr, BitVec.ofNat_add_ofNat]
-    obtain e₄ : s₄.gpr .t2 = BitVec.ofNat 64 (fI J k * (J + 1)) := by
-      rw [u₄.gpr, u₃.other .t1 (by decide), e₂, e₃,
-        CombH.bv_mul (by omega_using [hfi]) (by omega_using [hJ]) (by omega_using [hfm, hk, hJ])]
-    obtain e₅ : s₅.gpr .t2 = BitVec.ofNat 64 (fC J k) := by
-      rw [u₅.gpr, u₄.other .s1 (by decide), u₃.other .s1 (by decide), u₂.other .s1 (by decide),
-        u₁.other .s1 (by decide), h1, e₄, CombH.bv_sub (by omega_using [hk, hJ]) hfm]; rfl
-    rw [u₈.gpr, u₇.gpr, u₇.other .t1 (by decide), u₆.other .t1 (by decide), u₆.gpr, u₆.other .t2 (by decide), e₅,
-      u₅.other .t1 (by decide), u₄.other .t1 (by decide), u₃.other .t1 (by decide), e₂,
-      CombH.bv_mul (by omega_using [hfc, hJ]) (by decide) (by omega_using [hfc, hJ]), BitVec.ofNat_add_ofNat,
-      Nat.mul_comm]
-  · exact ((u₁.rest (ws := [.t3, .t1, .t2, .t0]) (by decide)).trans ((u₂.rest (by decide)).trans
-      ((u₃.rest (by decide)).trans ((u₄.rest (by decide)).trans ((u₅.rest (by decide)).trans
-      ((u₆.rest (by decide)).trans ((u₇.rest (by decide)).trans (u₈.rest (by decide)))))))))
-  · rw [u₈.mem, u₇.mem, u₆.mem, u₅.mem, u₄.mem, u₃.mem, u₂.mem, u₁.mem]
 
 /-- The loop's comb's row at counter `s1 = k`: `a0 = s4 + 3072 c`. -/
 theorem rowOf_ok {s : State} {J k : Nat} (hJ : J + 1 < 2048) (hk : k < 2 * (J + 1))
@@ -979,7 +912,7 @@ theorem stepF_ok {C : Curve} {F : Field} {P : Point C} {tbl : List (List (Nat ×
   rw [Impl.Ecdsa.RISCV64.CombS.Cfg.stepF]
   -- `s1 -= 1`, and the comb's first bit.
   refine WP.seq (wp_decCounter hk1 hI.ctr fun s₁ u₁ => ?_)
-  refine WP.mono (combOf_ok hJ hk' u₁.gpr) fun s₄ ⟨p₄, r₄', m₄'⟩ => ?_
+  refine WP.mono (combOf_ok hJ hk' u₁.gpr) fun s₄ ⟨p₄, r₄', m₄', _⟩ => ?_
   obtain r₄ : Rest [.s1, .t3, .t1, .t2, .t0] s s₄ :=
     (u₁.rest (ws := [.s1, .t3, .t1, .t2, .t0]) (by decide)).trans (r₄'.mono (by decide))
   obtain m₄ : s₄.mem = s.mem := by rw [m₄', u₁.mem]
@@ -1194,7 +1127,7 @@ section
 open VG.Impl.Weierstrass VG.Proof.Weierstrass VG.Proof.Weierstrass.RISCV64
 open VG.Spec.Weierstrass (Curve Fe Point)
 
-/-- `bodyS_ok`, for a top comb of six teeth, the rounds one loop (`bodyF`). -/
+/-- `bodyG_ok`, for a top comb of six teeth (`bodyF`). -/
 theorem bodyF_ok {C : Curve} {F : Field} {P : Point C} {tbl : List (List (Nat × Nat))} {J : Nat}
     (h : SCfg C F P tbl J 6) (hS : SSafe C (2 * (6 * J + 6))) {s : State} {base T : Addr} (hw : WsReg s base)
     (h2 : s.gpr .s4 = T) (hT : TabS (sNw tbl J) (sWords C.p tbl) s base T) (hz : wordsVal s.mem base 208 6 = 0)

@@ -125,6 +125,7 @@ vg_sha3_224_update_avx512:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	kxorw k1, k1, k1
 	ret
 	.p2align 6
 
@@ -203,6 +204,7 @@ vg_sha3_224_finalize_avx512:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	kxorw k1, k1, k1
 	ret
 	.p2align 6
 
@@ -327,6 +329,7 @@ vg_sha3_256_update_avx512:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	kxorw k1, k1, k1
 	ret
 	.p2align 6
 
@@ -405,6 +408,7 @@ vg_sha3_256_finalize_avx512:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	kxorw k1, k1, k1
 	ret
 	.p2align 6
 
@@ -529,6 +533,7 @@ vg_sha3_384_update_avx512:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	kxorw k1, k1, k1
 	ret
 	.p2align 6
 
@@ -611,6 +616,7 @@ vg_sha3_384_finalize_avx512:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	kxorw k1, k1, k1
 	ret
 	.p2align 6
 
@@ -735,6 +741,7 @@ vg_sha3_512_update_avx512:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	kxorw k1, k1, k1
 	ret
 	.p2align 6
 
@@ -821,6 +828,7 @@ vg_sha3_512_finalize_avx512:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	kxorw k1, k1, k1
 	ret
 	.p2align 6
 
@@ -945,6 +953,7 @@ vg_shake128_update_avx512:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	kxorw k1, k1, k1
 	ret
 	.p2align 6
 
@@ -1015,6 +1024,7 @@ vg_shake128_finalize_avx512:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	kxorw k1, k1, k1
 	ret
 	.p2align 6
 
@@ -1134,6 +1144,7 @@ vg_shake128_squeeze_avx512:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	kxorw k1, k1, k1
 	ret
 	.p2align 6
 
@@ -1204,6 +1215,7 @@ vg_shake256_finalize_avx512:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	kxorw k1, k1, k1
 	ret
 	.p2align 6
 
@@ -1323,6 +1335,7 @@ vg_shake256_squeeze_avx512:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	kxorw k1, k1, k1
 	ret
 	.p2align 6
 

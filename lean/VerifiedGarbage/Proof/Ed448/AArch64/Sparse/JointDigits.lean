@@ -2,7 +2,6 @@ module
 
 public import VerifiedGarbage.Impl.Ed448.AArch64.Sparse.Joint
 public import VerifiedGarbage.Impl.Ed448.AArch64.Sparse.Recode
-public import VerifiedGarbage.Proof.Ed448.AArch64.Sparse.Const
 public import VerifiedGarbage.Proof.Ed448.AArch64.Sparse.Core
 public import VerifiedGarbage.Proof.Ed448.AArch64.Sparse.JointLoop
 public import VerifiedGarbage.Proof.Framework.Semantics
