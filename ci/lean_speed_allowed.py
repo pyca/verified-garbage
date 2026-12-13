@@ -242,7 +242,6 @@ DECIDE_SIMP_ALLOWED = {
 
 BARE_ASSUMPTION_ALLOWED = {
     "VerifiedGarbage/Proof/Aes/X86_64/Vaes/Ctr32.lean": 2,
-    "VerifiedGarbage/Proof/AesGcm/X86_64/Blocks/Base.lean": 1,
     "VerifiedGarbage/Proof/AesSiv/X86_64/Init.lean": 1,
     "VerifiedGarbage/Proof/Argon2/AArch64/Compress.lean": 1,
     "VerifiedGarbage/Proof/Argon2/X86_64/Taint.lean": 1,
@@ -272,7 +271,6 @@ BARE_ASSUMPTION_ALLOWED = {
     "VerifiedGarbage/Proof/MdStream/X86_64/UpdateCT.lean": 1,
     "VerifiedGarbage/Proof/MlKem/AArch64/DecapsA.lean": 2,
     "VerifiedGarbage/Proof/MlKem/AArch64/Encaps.lean": 2,
-    "VerifiedGarbage/Proof/MlKem/AArch64/KgCommon.lean": 1,
     "VerifiedGarbage/Proof/Poly1305/X86/Blocks.lean": 1,
     "VerifiedGarbage/Proof/Rc2/Arm/Stream/Verified.lean": 1,
     "VerifiedGarbage/Proof/Sha1/AArch64/Compress.lean": 1,

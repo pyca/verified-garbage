@@ -202,7 +202,7 @@ theorem entry_ok : WP isa (.block entry) s fun s₁ => s₁.gpr .r11 = S s ∧ (
     ?_, ?_, ⟨?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_⟩
   · simp [gpr_setReg]
   · intro r hr; simp [gpr_setReg, hr]
-  all_goals try simp (disch := first | decide | assumption) only [gpr_setReg, ite_true, reduceCtorEq, ↓reduceIte,
+  all_goals try simp (disch := first | decide | with_reducible assumption) only [gpr_setReg, ite_true, reduceCtorEq, ↓reduceIte,
     Mem.readW_writeW_self64, Mem.readW_writeW_sep, Nat.mul_zero, BitVec.add_zero, hn]
   · have c : ∀ d, 0 ≤ d → d + 8 ≤ 48 → (kR' s).Contains (S s + BitVec.ofNat 64 d) (64 / 8) :=
       fun d _ h₂ => Offset.contains_base _ h₂ (by omega_using [h₂])

@@ -122,12 +122,12 @@ namespace VG.Proof.Bignum.X86.PublicContext
 open VG VG.X86 VG.Proof.Mont VG.Proof.Mont.X86
 
 theorem precomputedPost_compose {s u t : State} {base : Addr} {bytes len : Nat} {args : Nat → BitVec 32}
-    (h : PrecomputedInputs base bytes len args s) (O : Outside base 16 (bytes - 16) s.mem u.mem)
+    (h : PrecomputedInputs base bytes len args s) (O : VG.Proof.Mont.Outside base 16 (bytes - 16) s.mem u.mem)
     (P : PrecomputedPost base bytes len args u.mem t) : PrecomputedPost base bytes len args s.mem t := by
   have nw := h.scratch.nowrap
   have sz := h.space
   have size := size_eq (Spec.Rsa.modulusWords len)
-  have Os : Outside base 0 bytes s.mem u.mem := O.mono (by omega_using []) (by omega_using [sz, size])
+  have Os : VG.Proof.Mont.Outside base 0 bytes s.mem u.mem := O.mono (by omega_using []) (by omega_using [sz, size])
   have dims := h.dimensions
   have W := scratch_words Os (by omega_using [nw]) (n := 2 * Spec.Rsa.modulusWords len) (by omega_using [dims])
     (by simpa only [show 8 * (2 * Spec.Rsa.modulusWords len) = 16 * Spec.Rsa.modulusWords len by omega_using []] using h.preApart)
@@ -160,7 +160,7 @@ theorem precomputedInstalled_ok {s : State} (A : PrecomputedABI s) :
       PrecomputedInputs (argumentPointer s 8) ((arg s 9).toNat * 8) (arg s 1).toNat (arg s) t ∧
       Spill.Saved t.mem (off (argumentPointer s 8)) s.gpr PublicFn.savedRegisters ∧
       Keeps [.eax, .edi] s t ∧
-      Outside (argumentPointer s 8) 0 ((arg s 9).toNat * 8) s.mem t.mem := by
+      VG.Proof.Mont.Outside (argumentPointer s 8) 0 ((arg s 9).toNat * 8) s.mem t.mem := by
   refine WP.mono (publicEntry_ok (ptr := arg s 8)
     (A.stackArgument (by decide : 8 < 10)).readSrc rfl A.scratchBound
     (by have := A.used; omega_using [this]) (by rw [A.wr]; simp) A.stack) ?_
