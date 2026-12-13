@@ -1747,3 +1747,4 @@ vg_rsa_keygen_candidate:
 	ldr lr, [sp, #52]
 	ldr r12, [sp], #56
 	bx lr
+	.p2align 6

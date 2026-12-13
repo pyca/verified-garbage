@@ -32,6 +32,7 @@ call {vg_brainpoolp320r1_add_mod_p}
 .base64 "IoWTBYBqEwaAYJMGAG0="
 call {vg_brainpoolp320r1_sub_mod_p}
 .base64 "AU6DPoRqM27eAYM+BGszbt4Bgz6EazNu3gGDPgRsM27eAYM+hGwzbt4BgU6zjs5Bs+7OAZPe/gOTiP7/gzIEcrPyEgEjMFRygzgEcoMyBBgDMwRZM0NTADNzEwGzwmIAIzhUYoMyhBgDM4RZM0NTADNzEwGzwmIAIzxUYoMyBBkDMwRaM0NTADNzEwGzwmIAIzBUZIMyhBkDM4RaM0NTADNzEwGzwmIAIzRUZIMyBBoDMwRbM0NTADNzEwGzwmIAIzhUZIMyhBoDM4RbM0NTADNzEwGzwmIAIzxUboMyBBsDMwRcM0NTADNzEwGzwmIAIzBUcIMyhBsDM4RcM0NTADNzEwGzwmIAIzRUcIMyBBwDMwRdM0NTADNzEwGzwmIAIzhUcIMyhBwDM4RdM0NTADNzEwGzwmIAIzxUcIMwhAlAaIKA"
+.p2align 6
 .option pop"#,
         vg_brainpoolp320r1_mul_mod_p = sym crate::ec_brainpoolp320r1::vg_brainpoolp320r1_mul_mod_p::vg_brainpoolp320r1_mul_mod_p,
         vg_brainpoolp320r1_add_mod_p = sym crate::ec_brainpoolp320r1::vg_brainpoolp320r1_add_mod_p::vg_brainpoolp320r1_add_mod_p,

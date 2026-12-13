@@ -30,6 +30,7 @@ bnez a5, 22b
 .base64 "I4BoAIUIfRg="
 bnez a6, 21b
 .base64 "goA="
+.p2align 6
 .option pop"#,
     )
 }

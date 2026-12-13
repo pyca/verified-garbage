@@ -303,6 +303,7 @@ bnez t5, 279b
 bnez t5, 280b
 27:
 .base64 "AzQLCIM0iwgDOQsJgzmLCQM6CwqDOosKgzsLCwM8iwuDPAsMAz2LDIM9Cw0DO4sNgoA="
+.p2align 6
 .option pop"#,
     )
 }

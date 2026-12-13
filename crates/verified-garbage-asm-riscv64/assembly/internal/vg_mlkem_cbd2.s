@@ -46,4 +46,5 @@ vg_mlkem_cbd2:
 	addi a2, a2, -1
 	bnez a2, 20b
 	ret
+	.p2align 6
 	.option pop

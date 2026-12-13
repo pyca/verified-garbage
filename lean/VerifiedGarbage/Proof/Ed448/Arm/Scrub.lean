@@ -182,9 +182,9 @@ theorem verify_fns (u : Bool) :
   exact .inl (by
     rw [inames_viaSlotAt (Proof.Ed448.Arm.Verify.equation_icallFree (fv := u)) m hm]; exact List.mem_singleton_self _)
 
-theorem publicKeyOut (fns : List String) (stack : Nat) :
-    PostOut (Spec.Ed448.publicKeyContract (abi.withFns fns) stack) (Spec.Ed448.publicKeySig.retBits 32) :=
-  postOut_of_local (leak := none) (ScrubAbi.plain.withFns fns) fun
+theorem publicKeyOut (cs : List (String × List (BitVec 64))) (fns : List String) (stack : Nat) :
+    PostOut (Spec.Ed448.publicKeyContract ((abi.withConsts cs).withFns fns) stack) (Spec.Ed448.publicKeySig.retBits 32) :=
+  postOut_of_local (leak := none) ((ScrubAbi.consts cs).withFns fns) fun
     | [out, _, _], m, m₁, m₂, r, _, hb, h => by
       simp only [Spec.Ed448.publicKeySig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
         forall_eq_or_imp, forall_eq, Elem.size] at hb
@@ -194,9 +194,9 @@ theorem publicKeyOut (fns : List String) (stack : Nat) :
       rw [bytesAt_of hb.1 (Nat.le_refl 57)]
       exact h
 
-theorem signCachedOut (fns : List String) (stack : Nat) :
-    PostOut (Spec.Ed448.signCachedContract (abi.withFns fns) stack) (Spec.Ed448.signCachedSig.retBits 32) :=
-  postOut_of_local (leak := none) (ScrubAbi.plain.withFns fns) fun
+theorem signCachedOut (cs : List (String × List (BitVec 64))) (fns : List String) (stack : Nat) :
+    PostOut (Spec.Ed448.signCachedContract ((abi.withConsts cs).withFns fns) stack) (Spec.Ed448.signCachedSig.retBits 32) :=
+  postOut_of_local (leak := none) ((ScrubAbi.consts cs).withFns fns) fun
     | [out, _, _, _, _, _, _, _], m, m₁, m₂, r, _, hb, h => by
       simp only [Spec.Ed448.signCachedSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
         forall_eq_or_imp, forall_eq, Elem.size] at hb
@@ -206,9 +206,9 @@ theorem signCachedOut (fns : List String) (stack : Nat) :
       rw [bytesAt_of hb.1 (Nat.le_refl 114)]
       exact h
 
-theorem verifyOut (fns : List String) (stack : Nat) :
-    PostOut (Spec.Ed448.verifyContract (abi.withFns fns) stack) (Spec.Ed448.verifySig.retBits 32) :=
-  postOut_of_local (leak := some _) (ScrubAbi.plain.withFns fns) fun
+theorem verifyOut (cs : List (String × List (BitVec 64))) (fns : List String) (stack : Nat) :
+    PostOut (Spec.Ed448.verifyContract ((abi.withConsts cs).withFns fns) stack) (Spec.Ed448.verifySig.retBits 32) :=
+  postOut_of_local (leak := some _) ((ScrubAbi.consts cs).withFns fns) fun
     | [_, _, _, _, _, _, _], m, m₁, m₂, r, _, _, h => by
       change @Curry.apply (Mem → Mem → BitVec _ → Prop) [_, _, _, _, _, _, _] _ _ _ m₁ r at h
       change @Curry.apply (Mem → Mem → BitVec _ → Prop) [_, _, _, _, _, _, _] _ _ _ m₂ r
@@ -224,25 +224,25 @@ open VG VG.Arm VG.Arm.Scrub
 /-- `vg_ed448_public_key`, with either multiplication of the field, whose address is public. -/
 theorem publicKey (u : Bool) :
     VerifiedScrubbed target (Impl.Ed448.Arm.Fn.publicKey u)
-      (Spec.Ed448.publicKeyContract (abi.withFns [Impl.X448.Arm.mulName u]) 280) 0 :=
-  verifiedScrubbedAllFns (ts := []) ScrubAbi.plain (PublicKey.publicKey_verified Proof.Ed448.baseComb_ok)
-    (Scrub.publicKeyOut _ _) (Scrub.publicKey_stack u) Scrub.frameOk_280 (Scrub.publicKey_fns u) rfl
+      (Spec.Ed448.publicKeyContract ((abi.withConsts Impl.Ed448.Arm.combConsts).withFns [Impl.X448.Arm.mulName u]) 280) 0 :=
+  verifiedScrubbedAllFns (ts := []) (ScrubAbi.consts Impl.Ed448.Arm.combConsts) (PublicKey.publicKey_verified Proof.Ed448.baseComb_ok)
+    (Scrub.publicKeyOut _ _ _) (Scrub.publicKey_stack u) Scrub.frameOk_280 (Scrub.publicKey_fns u) rfl
 
 /-- `vg_ed448_sign_cached`, with either multiplication of the field, whose address is public. -/
 theorem signCached (u : Bool) :
     VerifiedScrubbed target (Impl.Ed448.Arm.Fn.signCached u)
-      (Spec.Ed448.signCachedContract (abi.withFns [Impl.X448.Arm.mulName u]) 280) 0 :=
-  verifiedScrubbedAllFns (ts := []) ScrubAbi.plain (SignCached.signCached_verified Proof.Ed448.baseComb_ok)
-    (Scrub.signCachedOut _ _) (Scrub.signCached_stack u) Scrub.frameOk_280 (Scrub.signCached_fns u) rfl
+      (Spec.Ed448.signCachedContract ((abi.withConsts Impl.Ed448.Arm.combConsts).withFns [Impl.X448.Arm.mulName u]) 280) 0 :=
+  verifiedScrubbedAllFns (ts := []) (ScrubAbi.consts Impl.Ed448.Arm.combConsts) (SignCached.signCached_verified Proof.Ed448.baseComb_ok)
+    (Scrub.signCachedOut _ _ _) (Scrub.signCached_stack u) Scrub.frameOk_280 (Scrub.signCached_fns u) rfl
 
 /-- `vg_ed448_verify`, with either multiplication of the field, whose address is public. -/
 theorem verify (u : Bool) :
     VerifiedScrubbed target (Impl.Ed448.Arm.Fn.verify u)
-      (Spec.Ed448.verifyContract (abi.withFns [Impl.X448.Arm.mulName u]) 280) 32 :=
-  verifiedScrubbedAllFns (ts := []) ScrubAbi.plain
+      (Spec.Ed448.verifyContract ((abi.withConsts Impl.Ed448.Arm.combConsts).withFns [Impl.X448.Arm.mulName u]) 280) 32 :=
+  verifiedScrubbedAllFns (ts := []) (ScrubAbi.consts Impl.Ed448.Arm.combConsts)
     (Verify.verify_verified
       (Proof.Ed448.Arm.verifyEquation_ok Proof.Ed448.recover_ok Proof.Ed448.verifyEqComb_ok)
       (Proof.Ed448.Arm.verifyEquation_ct Proof.Ed448.recover_ok))
-    (Scrub.verifyOut _ _) (Scrub.verify_stack u) Scrub.frameOk_280 (Scrub.verify_fns u) rfl
+    (Scrub.verifyOut _ _ _) (Scrub.verify_stack u) Scrub.frameOk_280 (Scrub.verify_fns u) rfl
 
 end VG.Proof.Ed448.Arm.Fn

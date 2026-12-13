@@ -71,4 +71,5 @@ vg_secp256k1_add_mod_p:
 	xor a6, a6, t5
 	sd a6, 24(t2)
 	ret
+	.p2align 6
 	.option pop

@@ -439,4 +439,5 @@ vg_pbkdf2_hmac_md5_iterate:
 	ld s6, 128(s2)
 	ld s2, 96(s2)
 	ret
+	.p2align 6
 	.option pop

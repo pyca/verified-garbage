@@ -4060,4 +4060,5 @@ vg_aes_xts_enc_wide:
 	ld s11, 408(a5)
 20:
 	ret
+	.p2align 6
 	.option pop

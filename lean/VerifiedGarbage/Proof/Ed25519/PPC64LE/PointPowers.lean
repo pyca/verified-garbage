@@ -68,7 +68,7 @@ def powPPC : Contract isa where
         valAt s.mem (s.gpr .r3) (BitVec.ofNat 32 Proof.X25519.Field32.aAt) ^ (2 ^ 250 - 1) % P ∧
       valAt s'.mem (s.gpr .r3) (BitVec.ofNat 32 Proof.X25519.Field32.eAt) % P =
         valAt s.mem (s.gpr .r3) (BitVec.ofNat 32 Proof.X25519.Field32.aAt) ^ 11 % P ∧
-      Keeps₂ (s.gpr .r3) s.mem s'.mem
+      Keeps₂ (s.gpr .r3) s.mem s'.mem ∧ s'.gpr .r3 = s.gpr .r3
   pub := wsPub
 
 /-- The point addition's facts by register: `p + q` into `p`, the rest of the working space
@@ -94,14 +94,13 @@ theorem abi_of_rest {c : Prog isa} {R : List Reg} (hR : ∀ r ∈ preserved, r �
 theorem pow_ok' (s : State) (hs : powPPC.pre s) :
     ∃ t s', VG.Exec isa pow250Fn s t s' ∧ abiPreserved s s' ∧ powPPC.post s s' := by
   obtain ⟨_, hwr⟩ := hs
-  obtain ⟨t, s', he, hR, hF, hE⟩ := pow250Fn_ok (s := s) rfl
+  obtain ⟨t, s', he, hR, hF, hE, h3, hlr⟩ := pow250Fn_ok (s := s) rfl
     ⟨4096, Nat.le_refl _, by rw [hwr]; exact List.mem_singleton_self _⟩
   have h15 : env s'.mem (s.gpr .r3) 15 = Proof.X25519.pw (env s.mem (s.gpr .r3) 2) (2 ^ 250 - 1) := by
     rw [congrFun hE 15, (power250Env_eval _).1, Proof.X25519.chainF_eq]
   have h14 : env s'.mem (s.gpr .r3) 14 = Proof.X25519.pw (env s.mem (s.gpr .r3) 2) 11 := by
     rw [congrFun hE 14, (power250Env_eval _).2, Proof.X25519.chainF_eq]
-  refine ⟨t, s', he, abi_of_rest (by decide) he hR (by decide +kernel)
-    (by rw [← Code.allInstrs_eq]; decide +kernel), ?_, ?_, keeps_pow hF⟩
+  refine ⟨t, s', he, ⟨fun r hr => hR.gpr r (by revert r; decide), hR.sp, hlr⟩, ?_, ?_, keeps_pow hF, h3⟩
   · rw [show Proof.X25519.Field32.oAt = offset 15 from rfl, show Proof.X25519.Field32.aAt = offset 2 from rfl,
       valAt_ofNat, valAt_ofNat]
     have h := val_of_env h15

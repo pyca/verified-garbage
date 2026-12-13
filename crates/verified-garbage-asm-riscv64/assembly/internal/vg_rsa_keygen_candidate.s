@@ -3646,4 +3646,5 @@ vg_rsa_keygen_candidate:
 	ld s11, 88(t2)
 	addi sp, sp, 192
 	ret
+	.p2align 6
 	.option pop

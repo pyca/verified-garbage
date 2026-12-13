@@ -19,4 +19,5 @@ vg_blowfish_modes_prepare2:
 	addi t4, t4, -1
 	bnez t4, 20b
 	ret
+	.p2align 6
 	.option pop

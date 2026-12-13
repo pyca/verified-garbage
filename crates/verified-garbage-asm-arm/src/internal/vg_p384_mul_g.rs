@@ -1356,7 +1356,8 @@ ldr r8, [r12, #2240]
 ldr r9, [r12, #2244]
 ldr r11, [r12, #2252]
 ldr lr, [r12, #2256]
-bx lr",
+bx lr
+.p2align 6",
         vg_p384_sub_mod_p = sym crate::ec_p384::vg_p384_sub_mod_p::vg_p384_sub_mod_p,
         vg_p384_point_zmadd = sym crate::ec_p384::vg_p384_point_zmadd::vg_p384_point_zmadd,
         vg_p384_point_zdbl = sym crate::ec_p384::vg_p384_point_zdbl::vg_p384_point_zdbl,

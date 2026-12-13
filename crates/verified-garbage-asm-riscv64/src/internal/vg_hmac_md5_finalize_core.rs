@@ -20,6 +20,7 @@ call {vg_md5_update_core}
 .base64 "XoWTBQAFaoY="
 call {vg_md5_finalize_core}
 .base64 "gzAMAYM7jAGDPIwCAz0MA4M9jAMDPAwCIWGCgA=="
+.p2align 6
 .option pop"#,
         vg_md5_finalize_core = sym crate::md5::vg_md5_finalize_core::vg_md5_finalize_core,
         vg_md5_update_core = sym crate::md5::vg_md5_update_core::vg_md5_update_core,

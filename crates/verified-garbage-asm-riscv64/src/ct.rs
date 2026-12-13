@@ -33,6 +33,7 @@ bnez a7, 23b
 .base64 "fRcTVfcD"
 21:
 .base64 "gUIBJYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
+.p2align 6
 .option pop"#,
     )
 }

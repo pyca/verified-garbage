@@ -48,7 +48,7 @@ theorem middle_eq (c : Cfg) : Impl.EcKey.Arm.Cfg.middle c =
     (.seq (Mont.mulCall c.SP (c.sl X) (c.sl XM) (c.sl ONE) c.umaal)
     (.seq (Mont.mulCall c.SP (c.sl YM) (c.sl RY) (c.sl ACC) c.umaal)
     (.seq (Mont.mulCall c.SP (c.sl Y) (c.sl YM) (c.sl ONE) c.umaal)
-    (.block (c.checkRange (c.sl D) ++ c.checkNonzero (c.sl RZ) ++ Impl.EcKey.Arm.Cfg.finish c))))) := rfl
+    (.seq (c.checkRangeC "d" (c.sl D)) (.block (c.checkNonzero (c.sl RZ) ++ Impl.EcKey.Arm.Cfg.finish c)))))) := rfl
 
 /-- What `middle`'s field operations leave. -/
 structure OpsPost (c : Cfg) (base : Addr) (s s' : State) : Prop where
@@ -154,9 +154,8 @@ theorem middle_ok (hc : CfgOk c) {s₀ : State} {base : Addr} {s : State} (hs : 
   obtain F₄ := F.unch h7 hn (fixedOk_slWk h7 (l := [XM, X, YM, Y, TMP]) (by decide)) Op.unch
   obtain e₄ : ∀ {i}, i < 45 → i ∉ [XM, X, YM, Y, TMP] → sv c base s₄ i = sv c base s i := fun hi hl =>
     sv_unch Op.unch h7 hn hi (apart_slWk h7 hi hl)
-  rw [List.append_assoc]
-  refine VG.Proof.X25519.Arm.WP.append (checkRange_ok c Op.scr h0 (sl_le c h7 (i := D) (by decide))
-    (sl_le c h7 (i := MN) (by decide)) hfl) fun s₅ ⟨f₅, k₅, O₅⟩ => ?_
+  refine WP.seq (WP.mono (checkRangeC_ok c Op.scr h0 (sl_le c h7 (i := D) (by decide))
+    (sl_le c h7 (i := MN) (by decide)) hfl) fun s₅ ⟨f₅, k₅, O₅⟩ => ?_)
   obtain hs₅ := Op.scr.of_rest k₅ (by decide)
   refine VG.Proof.X25519.Arm.WP.append (checkNonzero_ok c hs₅ h0 (sl_le c h7 (i := RZ) (by decide)) hfl)
     fun s₆ ⟨f₆, k₆, O₆⟩ => ?_

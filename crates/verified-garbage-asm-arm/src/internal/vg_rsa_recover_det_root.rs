@@ -677,6 +677,7 @@ add r12, r12, #4
 subs lr, lr, #1
 bne 229b
 mov lr, r5
-bx lr",
+bx lr
+.p2align 6",
     )
 }

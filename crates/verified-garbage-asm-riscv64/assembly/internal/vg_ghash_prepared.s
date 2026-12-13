@@ -625,4 +625,5 @@ vg_ghash_prepared:
 	srli t3, t2, 0
 	sb t3, 15(a1)
 	ret
+	.p2align 6
 	.option pop

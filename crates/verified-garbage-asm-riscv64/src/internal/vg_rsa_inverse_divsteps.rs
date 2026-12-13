@@ -80,6 +80,7 @@ bnez t3, 215b
 .base64 "Az8DAIO/AwCzz+8Bs//fAbPP7wEjsPIBoQIhA6EDfR4="
 bnez t3, 216b
 .base64 "goA="
+.p2align 6
 .option pop"#,
     )
 }

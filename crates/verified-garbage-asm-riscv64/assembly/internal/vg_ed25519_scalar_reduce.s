@@ -179,4 +179,5 @@ vg_ed25519_scalar_reduce:
 	srli a5, a4, 24
 	sb a5, 31(a0)
 	ret
+	.p2align 6
 	.option pop

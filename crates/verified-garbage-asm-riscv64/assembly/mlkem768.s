@@ -60,6 +60,7 @@ vg_mlkem768_encaps:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
+	.p2align 6
 	.option pop
 
 vg_mlkem768_encaps_h:
@@ -118,6 +119,7 @@ vg_mlkem768_encaps_h:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
+	.p2align 6
 	.option pop
 
 vg_mlkem768_keygen_matrix:
@@ -176,6 +178,7 @@ vg_mlkem768_keygen_matrix:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
+	.p2align 6
 	.option pop
 
 vg_mlkem768_decaps_matrix:
@@ -234,6 +237,7 @@ vg_mlkem768_decaps_matrix:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
+	.p2align 6
 	.option pop
 
 vg_mlkem768_check_ek:
@@ -285,4 +289,5 @@ vg_mlkem768_check_ek:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
+	.p2align 6
 	.option pop

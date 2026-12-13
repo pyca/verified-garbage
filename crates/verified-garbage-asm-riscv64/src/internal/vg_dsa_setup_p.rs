@@ -136,6 +136,7 @@ bnez a1, 228b
 .base64 "A7QOACMwjgAhDqEOfR8="
 bnez t5, 232b
 .base64 "goA="
+.p2align 6
 .option pop"#,
     )
 }

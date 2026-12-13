@@ -2958,4 +2958,5 @@ vg_brainpoolp256r1_mul_g:
 	ld s1, 1512(s0)
 	ld s0, 1504(s0)
 	ret
+	.p2align 6
 	.option pop

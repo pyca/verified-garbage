@@ -1303,6 +1303,7 @@ vg_seed_expand_key:
 	addi t6, zero, 0
 	addi a0, zero, 0
 	ret
+	.p2align 6
 	.option pop
 
 vg_seed_ecb_encrypt:
@@ -3965,6 +3966,7 @@ vg_seed_ecb_encrypt:
 	addi t6, zero, 0
 	addi a0, zero, 0
 	ret
+	.p2align 6
 	.option pop
 
 vg_seed_ecb_decrypt:
@@ -6627,4 +6629,5 @@ vg_seed_ecb_decrypt:
 	addi t6, zero, 0
 	addi a0, zero, 0
 	ret
+	.p2align 6
 	.option pop

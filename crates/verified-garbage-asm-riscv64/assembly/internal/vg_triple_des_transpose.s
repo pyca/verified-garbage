@@ -1423,4 +1423,5 @@ vg_triple_des_transpose:
 	sd t6, 496(s0)
 	sd a7, 504(s0)
 	ret
+	.p2align 6
 	.option pop

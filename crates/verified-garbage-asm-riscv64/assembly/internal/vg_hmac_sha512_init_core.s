@@ -145,4 +145,5 @@ vg_hmac_sha512_init_core:
 	ld s8, 272(s8)
 	addi sp, sp, 304
 	ret
+	.p2align 6
 	.option pop

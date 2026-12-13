@@ -211,4 +211,5 @@ vg_brainpoolp512r1_sub_mod_p:
 	add a5, a5, t3
 	sd t0, 56(t2)
 	ret
+	.p2align 6
 	.option pop

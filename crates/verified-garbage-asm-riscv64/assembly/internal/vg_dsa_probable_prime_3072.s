@@ -16,4 +16,5 @@ vg_dsa_probable_prime_3072:
 	ld ra, 8(sp)
 	addi sp, sp, 16
 	ret
+	.p2align 6
 	.option pop

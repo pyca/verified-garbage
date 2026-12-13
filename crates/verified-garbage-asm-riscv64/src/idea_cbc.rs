@@ -41,6 +41,7 @@ bnez s3, 25b
 .base64 "IzBTACED/RM="
 bnez t2, 26b
 .base64 "IWGBQjlxCoMjMFMAIzRTACM4UwAjPFMAIzBTAiM0UwIjOFMCIzxTAiFhAUWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPgoA="
+.p2align 6
 .option pop"#,
     )
 }
@@ -83,6 +84,7 @@ bnez s3, 25b
 .base64 "IzBTACED/RM="
 bnez t2, 26b
 .base64 "IWGBQjlxCoMjMFMAIzRTACM4UwAjPFMAIzBTAiM0UwIjOFMCIzxTAiFhAUWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPgoA="
+.p2align 6
 .option pop"#,
     )
 }

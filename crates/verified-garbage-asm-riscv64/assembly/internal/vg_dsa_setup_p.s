@@ -717,4 +717,5 @@ vg_dsa_setup_p:
 	addi t5, t5, -1
 	bnez t5, 232b
 	ret
+	.p2align 6
 	.option pop

@@ -8,6 +8,7 @@ import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Dsa.Arm.Pow
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Dsa.Arm.Leaves
+public import VerifiedGarbage.Proof.Framework.Arm.Call
 
 /-!
 # DSA on 32-bit ARM: the public checks of the domain's shape
@@ -121,6 +122,21 @@ theorem Outs.within {base : Addr} {rs rs' : List (Nat × Nat)} {m m' : Mem} (O :
     have := hx r' hr'
     omega_arith
 
+/-- The registers the shape's checks may write: not `lr`, so that its
+function needs to save nothing. -/
+def shapeClob : List Reg := .r11 :: dclob
+
+/-- `loadSlot_ok`, keeping `lr`. -/
+theorem loadSlotS_ok {s : State} {base : Addr} {size len n i : Nat} {p : Impl.Dsa.Layout.Pointer} (hs : Ws s base size)
+    (hz : 12016 ≤ size) (w : Width len n) (hi : i < 30) (R : Ready s base p len) :
+    WP isa (Core.load n len (slot n i) p) s fun t => Ws t base size ∧
+      val32 t.mem base (slot n i) (2 * n) = operand base s p len ∧
+      Rest shapeClob s t ∧ Outside base (slot n i) (8 * n) s.mem t.mem := by
+  obtain ⟨n0, n48, hl, hl'⟩ := w.bounds
+  obtain si := slot_lt (i := i) n48 hi
+  refine WP.mono (load_ok hs (by omega_using [hz]) R (by omega_using [hz, si]) (by omega_using [hl, si]) (by omega_using [n48]) w.four hl w.word (by omega_using [si]))
+    fun t ⟨wt, Vt, Rt, Ot⟩ => ⟨wt, Vt, Rt.mono (by decide), Ot⟩
+
 /-- The masks of a modulus's widths. -/
 theorem loadWidths_ok {s : State} {base : Addr} {size len n a b c offset m : Nat} {modulus : Impl.Dsa.Layout.Field}
     (hs : Ws s base size) (hz : 12016 ≤ size) (w : Width len n) (R : Ready s base (.input modulus) len)
@@ -131,7 +147,7 @@ theorem loadWidths_ok {s : State} {base : Addr} {size len n a b c offset m : Nat
       hdr base t (offset + 4) = mask32 (Spec.Dsa.bitLength m = b) ∧
       hdr base t (offset + 8) = mask32 (Spec.Dsa.bitLength m = c) ∧
       val32 t.mem base (slot n 0) (2 * n) = m ∧
-      Rest coreClob s t ∧ Outs base [(offset, 12), (256, 11760)] s.mem t.mem := by
+      Rest shapeClob s t ∧ Outs base [(offset, 12), (256, 11760)] s.mem t.mem := by
   obtain ⟨n0, n48, hl, hl'⟩ := w.bounds
   have nw := hs.nowrap
   obtain s0 := slot_lt (i := 0) n48 (by decide)
@@ -141,7 +157,7 @@ theorem loadWidths_ok {s : State} {base : Addr} {size len n a b c offset m : Nat
   unfold Shape.loadWidths
   dsimp only
   rw [← w.n_eq]
-  refine WP.seq (WP.mono (loadSlot_ok (i := 0) hs hz w (by decide) R) fun u ⟨wu, Vu, Ru, Ou⟩ => ?_)
+  refine WP.seq (WP.mono (loadSlotS_ok (i := 0) hs hz w (by decide) R) fun u ⟨wu, Vu, Ru, Ou⟩ => ?_)
   rw [hm] at Vu
   refine WP.mono (threeWidths_ok wu hz n0 n48 ha hb hc ho ho') fun t ⟨E₁, E₂, E₃, Rt, Ot⟩ =>
     ⟨by rw [E₁, Vu], by rw [E₂, Vu], by rw [E₃, Vu], ?_, Ru.trans (Rt.mono (by decide)), ?_⟩
@@ -171,7 +187,7 @@ theorem inspectP_ok {s : State} {base : Addr} {size pLen nP P : Nat} (hs : Ws s 
       hdr base t 8 = mask32 (Spec.Dsa.bitLength P = 1024) ∧
       hdr base t 12 = mask32 (Spec.Dsa.bitLength P = 2048) ∧
       hdr base t 16 = mask32 (Spec.Dsa.bitLength P = 3072) ∧ (hdr base t 32).toNat % 2 = P % 2 ∧
-      Rest coreClob s t ∧ Outs base [(8, 12), (32, 4), (256, 11760)] s.mem t.mem := by
+      Rest shapeClob s t ∧ Outs base [(8, 12), (32, 4), (256, 11760)] s.mem t.mem := by
   obtain ⟨n0, n48, hl, hl'⟩ := w.bounds
   have nw := hs.nowrap
   obtain s0 := slot_lt (i := 0) n48 (by decide)
@@ -324,7 +340,7 @@ theorem inspectQ_ok {s : State} {base : Addr} {size qLen nQ P Q : Nat} (hs : Ws 
       hdr base t 20 = mask32 (Spec.Dsa.bitLength Q = 160) ∧
       hdr base t 24 = mask32 (Spec.Dsa.bitLength Q = 224) ∧
       hdr base t 28 = mask32 (Spec.Dsa.bitLength Q = 256) ∧
-      Rest coreClob s t ∧ Outs base [(20, 16), (116, 4), (256, 11760)] s.mem t.mem := by
+      Rest shapeClob s t ∧ Outs base [(20, 16), (116, 4), (256, 11760)] s.mem t.mem := by
   obtain ⟨n0, n48, hl, hl'⟩ := w.bounds
   have nw := hs.nowrap
   unfold Shape.inspectQ
@@ -499,20 +515,19 @@ theorem digestPrefix_ok {s : State} {base : Addr} {size Q : Nat} (hs : Ws s base
 /-- The memory the shape's checks change. -/
 def shapeRanges : List (Nat × Nat) := [(8, 28), (112, 8), (256, 11760)]
 
-theorem check_ok {s : State} {base : Addr} {size pLen qLen nP nQ P Q : Nat} (hs : Ws s base size)
+/-- The masks of the shape, without the flag: `vg_dsa_shape_{p_len}_{q_len}`'s work. -/
+theorem checkBody_ok {s : State} {base : Addr} {size pLen qLen nP nQ P Q : Nat} (hs : Ws s base size)
     (hz : 12016 ≤ size) (wp : Width pLen nP) (wq : Width qLen nQ)
     (Rp : Ready s base (.input .p) pLen) (Rq : Ready s base (.input .q) qLen)
     (hP : operand base s (.input .p) pLen = P) (hQ : operand base s (.input .q) qLen = Q) :
-    WP isa (Shape.check pLen qLen) s fun t =>
-      t.z = decide (¬ shapeValid P Q) ∧ maskW base t = mask32 (shapeValid P Q) ∧
+    WP isa (Shape.checkBody pLen qLen) s fun t =>
+      maskW base t = mask32 (shapeValid P Q) ∧
       (hdr base t 112).toNat = min (hdr base s 108).toNat (qWidth Q) ∧
-      Rest coreClob s t ∧ Outs base shapeRanges s.mem t.mem := by
+      Rest shapeClob s t ∧ Outs base shapeRanges s.mem t.mem := by
   have nw := hs.nowrap
-  have fm : Impl.Dsa.Arm.Layout.field .mask = 116 := rfl
-  simp only [Shape.check, Core.sequence, List.foldr]
+  simp only [Shape.checkBody, Core.sequence, List.foldr]
   refine WP.seq (WP.mono (inspectP_ok hs hz wp Rp hP) fun u₁ ⟨E₁, E₂, E₃, E₄, R₁, O₁⟩ => ?_)
   obtain w₁ := hs.of_rest R₁ (by decide)
-  obtain K₁ : Outs base arithRanges s.mem u₁.mem → True := fun _ => trivial
   obtain Rq₁ : Ready u₁ base (.input .q) qLen := Rq.keep_rest R₁ (O := O₁) (hO := by decide)
   obtain Q₁ : operand base u₁ (.input .q) qLen = Q := by
     rw [operand, pointerValue_keep (R₁.gpr .r12 (by decide)) O₁ (by decide) Rq.ok,
@@ -520,28 +535,19 @@ theorem check_ok {s : State} {base : Addr} {size pLen qLen nP nQ P Q : Nat} (hs 
     exact hQ
   refine WP.seq (WP.mono (inspectQ_ok w₁ hz wq Rq₁ Q₁ E₁ E₂ E₃ E₄) fun u₂ ⟨M₂, F₂, F₃, F₄, R₂, O₂⟩ => ?_)
   obtain w₂ := w₁.of_rest R₂ (by decide)
-  refine WP.seq (WP.mono (digestPrefix_ok w₂ (by omega_arith) F₂ F₃ F₄) fun u₃ ⟨D₃, R₃, O₃⟩ => ?_)
-  obtain w₃ := w₂.of_rest R₃ (by decide)
-  refine WP.seq (wp_ldr12 w₃ (by decide) (by omega_arith) fun u₄ v₄ => VG.Proof.X25519.Arm.wp_cmp (op2_imm (by decide))
-    fun t f z => WP.block_nil (WP.block_nil ⟨?_, ?_, ?_, ?_, ?_⟩))
-  · have m₃ : hdr base u₃ (Impl.Dsa.Arm.Layout.field .mask) = mask32 (shapeValid P Q) := by
-      rw [show Impl.Dsa.Arm.Layout.field .mask = 116 from rfl, ← M₂]
-      exact hdr_keep (rs := [(112, 4)]) (Outs.of_outside O₃ (by simp)) (by simp) (by omega_arith)
-    rw [z, v₄.gpr, m₃]
-    by_cases h : shapeValid P Q <;> simp only [mask32, h, ↓reduceIte, decide_true, decide_false, not_true_eq_false,
-      not_false_eq_true] <;> decide
-  · rw [show maskW base t = maskW base u₃ by simp only [maskW, flagW, f.mem, v₄.mem], ← M₂]
+  refine WP.seq (WP.mono (digestPrefix_ok w₂ (by omega_arith) F₂ F₃ F₄) fun u₃ ⟨D₃, R₃, O₃⟩ =>
+    WP.block_nil ⟨?_, ?_, ?_, ?_⟩)
+  · rw [← M₂]
     exact hdr_keep (rs := [(112, 4)]) (Outs.of_outside O₃ (by simp)) (by simp) (by omega_arith)
-  · rw [show hdr base t 112 = hdr base u₃ 112 by simp only [hdr, f.mem, v₄.mem], D₃]
+  · rw [D₃]
     rw [hdr_keep (d := 108) O₂ (fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl <;> simp only <;> omega_arith) (by omega_arith),
       hdr_keep (d := 108) O₁ (fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl <;> simp only <;> omega_arith) (by omega_arith)]
-  · exact ((R₁.trans R₂).trans (R₃.mono (by decide))).trans ((v₄.rest (by decide)).trans (f.rest _))
-  · rw [f.mem, v₄.mem]
-    refine ((Outs.within O₁ ?_).trans (Outs.within O₂ ?_)).trans
+  · exact (R₁.trans R₂).trans (R₃.mono (by decide))
+  · refine ((Outs.within O₁ ?_).trans (Outs.within O₂ ?_)).trans
       (Outs.within (Outs.of_outside O₃ (List.mem_singleton_self _)) ?_)
     all_goals
       intro r hr
@@ -556,5 +562,95 @@ theorem check_ok {s : State} {base : Addr} {size pLen qLen nP nQ P Q : Nat} (hs 
       · exact ⟨(256, 11760), by simp [shapeRanges], by simp only; omega_arith, by simp only; omega_arith⟩
     · subst hr
       exact ⟨(112, 8), by simp [shapeRanges], by simp only; omega_arith, by simp only; omega_arith⟩
+
+/-- An input's pointer and bytes, in a state of the same memory and regions. -/
+theorem Ready.of_mem {s t : State} {base : Addr} {f : Impl.Dsa.Layout.Field} {len : Nat}
+    (R : Ready s base (.input f) len) (M : t.mem = s.mem) (Rd : t.rd = s.rd) (W : t.wr = s.wr) :
+    Ready t base (.input f) len := by
+  have P : pointerValue base t (.input f) = pointerValue base s (.input f) := by simp only [pointerValue, M]
+  exact ⟨R.ok, by rw [P]; exact R.fits, by rw [P, Rd, W]; exact R.reads, by rw [P]; exact R.apart⟩
+
+theorem operand_of_mem {s t : State} {base : Addr} {f : Impl.Dsa.Layout.Field} {len : Nat} (M : t.mem = s.mem) :
+    operand base t (.input f) len = operand base s (.input f) len := by
+  simp only [operand, pointerValue, M]
+
+/-- `vg_dsa_shape_{p_len}_{q_len}` from its entry, its working space in `r0`. -/
+theorem shapeBody_ok {e : State} {base : Addr} {size pLen qLen nP nQ P Q : Nat}
+    (hb : State.addr (e.gpr .r0) = base) (hw : ∃ len, size ≤ len ∧ len ≤ 2 ^ 32 ∧ (⟨base, len⟩ : Region) ∈ e.wr)
+    (nw : base.toNat + size ≤ 2 ^ 32) (hz : 12016 ≤ size) (wp : Width pLen nP) (wq : Width qLen nQ)
+    (Rp : Ready e base (.input .p) pLen) (Rq : Ready e base (.input .q) qLen)
+    (hP : operand base e (.input .p) pLen = P) (hQ : operand base e (.input .q) qLen = Q) :
+    WP isa (Shape.body pLen qLen) e fun t =>
+      maskW base t = mask32 (shapeValid P Q) ∧
+      (hdr base t 112).toNat = min (hdr base e 108).toNat (qWidth Q) ∧
+      t.gpr .r12 = e.gpr .r0 ∧ Rest (.r12 :: shapeClob) e t ∧ Outs base shapeRanges e.mem t.mem := by
+  unfold Shape.body
+  refine WP.seq (wp_mov (op2_reg e .r0) fun e₁ U => WP.block_nil ?_)
+  have W : Ws e₁ base size := ⟨by rw [U.gpr]; exact hb, U.wr ▸ hw, nw⟩
+  refine WP.mono (checkBody_ok (P := P) (Q := Q) W hz wp wq (Rp.of_mem U.mem U.rd U.wr) (Rq.of_mem U.mem U.rd U.wr)
+    (by rw [operand_of_mem U.mem]; exact hP) (by rw [operand_of_mem U.mem]; exact hQ))
+    fun t ⟨M, D, R, O⟩ => ⟨M, by rw [D]; simp only [hdr, U.mem], by rw [R.gpr .r12 (by decide), U.gpr],
+      (U.rest (by decide)).trans (R.mono (by decide)), by rw [← U.mem]; exact O⟩
+
+/-- The call, from code whose working space is at `r12`, which the
+function leaves there. -/
+theorem shapeCall_ok {u : State} {base : Addr} {size pLen qLen nP nQ P Q : Nat} (hs : Ws u base size)
+    (h0 : u.gpr .r0 = u.gpr .r12) (hz : 12016 ≤ size) (wp : Width pLen nP) (wq : Width qLen nQ)
+    (Rp : Ready u base (.input .p) pLen) (Rq : Ready u base (.input .q) qLen)
+    (hP : operand base u (.input .p) pLen = P) (hQ : operand base u (.input .q) qLen = Q) :
+    WP isa (.call (Shape.name pLen qLen) (Shape.body pLen qLen)) u fun v =>
+      Ws v base size ∧ maskW base v = mask32 (shapeValid P Q) ∧
+      (hdr base v 112).toNat = min (hdr base u 108).toNat (qWidth Q) ∧
+      Rest coreClob u v ∧ Outs base shapeRanges u.mem v.mem := by
+  have e0 : u.callEntry.gpr .r0 = u.gpr .r12 := by rw [State.callEntry_gpr _ (by decide), h0]
+  have Me : u.callEntry.mem = u.mem := State.callEntry_mem u
+  obtain ⟨tr, v, Ex, Mk, D, V12, Rv, Ov⟩ := shapeBody_ok (e := u.callEntry) (P := P) (Q := Q) (by rw [e0]; exact hs.wb)
+    (by rw [State.callEntry_wr]; exact hs.wr) hs.nowrap hz wp wq
+    (Rp.of_mem Me (State.callEntry_rd u) (State.callEntry_wr u))
+    (Rq.of_mem Me (State.callEntry_rd u) (State.callEntry_wr u))
+    (by rw [operand_of_mem Me]; exact hP) (by rw [operand_of_mem Me]; exact hQ)
+  have Ret : isa.ret u.callEntry v = some v := by
+    have L := Rv.gpr .lr (by decide)
+    simp only [isa, ret, L, ite_true]
+  have v12 : v.gpr .r12 = u.gpr .r12 := by rw [V12, e0]
+  refine ⟨_, v, .call (call_callEntry u) Ex Ret, ⟨by rw [v12]; exact hs.wb,
+    by rw [Rv.wr, State.callEntry_wr]; exact hs.wr, hs.nowrap⟩, Mk, by rw [D]; simp only [hdr, Me], ?_,
+    by rw [← Me]; exact Ov⟩
+  refine ⟨fun r hr => ?_, by rw [Rv.rd, State.callEntry_rd], by rw [Rv.wr, State.callEntry_wr],
+    by rw [Rv.sp, State.callEntry_sp]⟩
+  have hr12 : r = .r12 := by revert hr; cases r <;> decide
+  subst hr12
+  exact v12
+
+theorem check_ok {s : State} {base : Addr} {size pLen qLen nP nQ P Q : Nat} (hs : Ws s base size)
+    (hz : 12016 ≤ size) (wp : Width pLen nP) (wq : Width qLen nQ)
+    (Rp : Ready s base (.input .p) pLen) (Rq : Ready s base (.input .q) qLen)
+    (hP : operand base s (.input .p) pLen = P) (hQ : operand base s (.input .q) qLen = Q) :
+    WP isa (Shape.check pLen qLen) s fun t =>
+      t.z = decide (¬ shapeValid P Q) ∧ maskW base t = mask32 (shapeValid P Q) ∧
+      (hdr base t 112).toNat = min (hdr base s 108).toNat (qWidth Q) ∧
+      Rest coreClob s t ∧ Outs base shapeRanges s.mem t.mem := by
+  have nw := hs.nowrap
+  have fm : Impl.Dsa.Arm.Layout.field .mask = 116 := rfl
+  unfold Shape.check
+  refine WP.seq (wp_mov (op2_reg s .r12) fun u U => WP.block_nil ?_)
+  have wu : Ws u base size := hs.of_upd U (by decide)
+  refine WP.seq (WP.mono (shapeCall_ok (P := P) (Q := Q) wu (by rw [U.gpr, U.other _ (by decide)]) hz wp wq
+    (Rp.of_mem U.mem U.rd U.wr) (Rq.of_mem U.mem U.rd U.wr)
+    (by rw [operand_of_mem U.mem]; exact hP) (by rw [operand_of_mem U.mem]; exact hQ))
+    fun v ⟨wv, Mk, D, Rv, Ov⟩ => ?_)
+  refine wp_ldr12 wv (by decide) (by omega_arith) fun u₄ v₄ => VG.Proof.X25519.Arm.wp_cmp (op2_imm (by decide))
+    fun t f z => WP.block_nil ⟨?_, ?_, ?_, ?_, ?_⟩
+  · have m₃ : hdr base v (Impl.Dsa.Arm.Layout.field .mask) = mask32 (shapeValid P Q) := Mk
+    rw [z, v₄.gpr, m₃]
+    by_cases h : shapeValid P Q <;> simp only [mask32, h, ↓reduceIte, decide_true, decide_false, not_true_eq_false,
+      not_false_eq_true] <;> decide
+  · rw [show maskW base t = maskW base v by simp only [maskW, flagW, f.mem, v₄.mem]]
+    exact Mk
+  · rw [show hdr base t 112 = hdr base v 112 by simp only [hdr, f.mem, v₄.mem], D]
+    simp only [hdr, U.mem]
+  · exact (((U.rest (by decide)).trans Rv).trans ((v₄.rest (by decide)).trans (f.rest _)))
+  · rw [f.mem, v₄.mem, ← U.mem]
+    exact Ov
 
 end VG.Proof.Dsa.Arm

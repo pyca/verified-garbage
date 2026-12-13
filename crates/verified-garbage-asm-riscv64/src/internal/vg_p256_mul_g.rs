@@ -175,6 +175,7 @@ call {vg_p256_mul_mod_p}
 .base64 "IoWTBQAkEwYAJJMGACw="
 call {vg_p256_mul_mod_p}
 .base64 "gUIDMwQks+JiAAMzhCSz4mIAAzMEJbPiYgADM4Qls+JiAAFDszJTAJOI8v+DMgQgAzMECjNDUwAzcxMBs8JiACMwVCCDMoQgAzOECjNDUwAzcxMBs8JiACM0VCCDMgQhAzMECzNDUwAzcxMBs8JiACM4VCCDMoQhAzOECzNDUwAzcxMBs8JiACM8VCCDMgQiAzMEDjNDUwAzcxMBs8JiACMwVCKDMoQiAzOEDjNDUwAzcxMBs8JiACM0VCKDMgQjAzMEDzNDUwAzcxMBs8JiACM4VCKDMoQjAzOEDzNDUwAzcxMBs8JiACM8VCKDMARfAzqEX4M0hF4DNARegoA="
+.p2align 6
 .option pop"#,
         vg_p256_sub_mod_p = sym crate::ec_p256::vg_p256_sub_mod_p::vg_p256_sub_mod_p,
         vg_p256_mul_mod_p = sym crate::ec_p256::vg_p256_mul_mod_p::vg_p256_mul_mod_p,

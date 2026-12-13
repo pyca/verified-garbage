@@ -56,6 +56,7 @@ bnez t3, 28b
 .base64 "ZoWBRROGCwSTBgAI"
 call {vg_sha512_update_core}
 .base64 "AUMjMGwAIzRsACM4bAAjPGwAIzBsAiM0bAIjOGwCIzxsAiMwbAQjNGwEIzhsBCM8bAQjMGwGIzRsBiM4bAYjPGwGIzBsCCM0bAgjOGwIIzxsCCMwbAojNGwKIzhsCiM8bAojMGwMIzRsDCM4bAwjPGwMIzBsDiM0bA6DMAwPgzuMD4M8jBADPQwRgz2MEQM8DBAVYYKA"
+.p2align 6
 .option pop"#,
         vg_sha384_init_core = sym crate::ecdsa_brainpoolp224r1::vg_sha384_init_core::vg_sha384_init_core,
         vg_sha512_update_core = sym crate::sha512::vg_sha512_update_core::vg_sha512_update_core,

@@ -1,53 +1,34 @@
 module
 
-public import VerifiedGarbage.Proof.Ecdsa.AArch64.MulFn
+public import VerifiedGarbage.Proof.Ecdsa.AArch64.GeneralWin
 import VerifiedGarbage.Proof.Weierstrass.AArch64.Secp256k1Literals
 public import VerifiedGarbage.Impl.Ecdsa.Secp256k1.AArch64
 import VerifiedGarbage.Proof.Ecdsa.AArch64.Stages
-import VerifiedGarbage.Proof.Ed25519.AArch64.RowAcc
-import VerifiedGarbage.Proof.Framework.Offset
-import VerifiedGarbage.Proof.Framework.RegionsSub
 import VerifiedGarbage.Proof.Framework.Taint
-import VerifiedGarbage.Proof.Weierstrass.CombLay
-import VerifiedGarbage.Proof.Framework.Apart
 
-/-! # secp256k1 multiplication by the base point, by a call of `vg_secp256k1_mul` -/
+/-! # secp256k1 multiplication by the base point, by a call of `vg_secp256k1_mul`
+
+`vg_secp256k1_mul` is the shared window method by calls of the verification's
+complete addition (`GeneralWin.mulFn`); `WinKit` states what its proofs need
+of the curve and the function's code, here by `decide` and `lit_decide`. -/
 
 @[expose] public section
 
 namespace VG.Proof.Ecdsa.AArch64.Secp256k1
 
 open VG VG.AArch64 VG.Impl.Mont.AArch64 VG.Impl.Mont VG.Impl.Weierstrass.AArch64 VG.Impl.Weierstrass
-open VG.Impl.Ecdsa.AArch64 VG.Impl.Ecdsa.AArch64.Secp256k1
+open VG.Impl.Ecdsa.AArch64 VG.Impl.Ecdsa.AArch64.Secp256k1 VG.Impl.Ecdsa.Verify.AArch64
 open VG.Proof.Mont.AArch64 VG.Proof.Mont VG.Proof.Weierstrass.AArch64 VG.Proof.Weierstrass Spec.Weierstrass
 
-theorem ladLayM : LadLay secp256k1.mulLadder size := by
-  constructor
-  · refine ⟨by decide +kernel, ?_, by decide +kernel, by decide +kernel⟩
-    have h : ∀ x ∈ ladSlots secp256k1.mulLadder, ∀ y ∈ ladSlots secp256k1.mulLadder,
-        x ≠ y → x + 32 ≤ y ∨ y + 32 ≤ x := apart_of (by decide +kernel)
-    exact fun x y hx hy => h x hx y hy
-  · constructor <;> decide +kernel
-  · constructor <;> decide +kernel
-  · decide +kernel
-  · decide
-  · decide +kernel
-  · decide
-  · decide
-  · decide +kernel
+theorem mulFn_v : (GeneralWin.mulFn secp256k1).allInstrs (fun i => (!vclobbers i .v29) && keepsV i) = true := by
+  lit_decide
 
-theorem ladAM : LadA secp256k1.mulLadder where
-  sl := by decide +kernel
-  mod := ⟨sl_mod8 secp256k1 MP, by decide⟩
-  bits := by decide
-  call := by intro f m h; cases h
+theorem mulFn_nf : (GeneralWin.mulFn secp256k1).noFrames = true := by lit_decide
 
-theorem mulFn_v : secp256k1.mulFn.allInstrs (fun i => (!vclobbers i .v29) && keepsV i) = true := by lit_decide
-
-theorem mulFn_nf : secp256k1.mulFn.noFrames = true := by lit_decide
+theorem kit : WinKit secp256k1 := ⟨rfl, by decide, mulFn_v, mulFn_nf⟩
 
 /-- What a multiplication by a call of `vg_secp256k1_mul` writes. -/
-abbrev gW : List (Nat × Nat) := slW secp256k1 [BM] ++ mulWF secp256k1
+abbrev gW : List (Nat × Nat) := gwAtW secp256k1
 
 theorem gMul_ok (hc : BaseCfgOk secp256k1) (hC : Law secp256k1.C)
     {base : Addr} {g : Reg → BitVec 64} {s : State} (hs : Scr s base size)
@@ -65,8 +46,7 @@ theorem gMul_ok (hc : BaseCfgOk secp256k1) (hC : Law secp256k1.C)
     show Point.affine (toM _ _ (wordsVal s.mem base (secp256k1.sl GX) secp256k1.n))
       (toM _ _ (wordsVal s.mem base (secp256k1.sl GY) secp256k1.n)) = Point.affine _ _
     rw [F.gx, F.gy, toM_cmont hc, toM_cmont hc]
-  have W := mulAt_ok hc (.inl rfl) (.inl (by decide)) ladLayM ladAM hC mulFn_v mulFn_nf
-    (name := "vg_secp256k1_mul") (px := GX) (py := GY) (by decide) (by decide)
+  have W := gwAt_ok hc kit hC (name := "vg_secp256k1_mul") (px := GX) (py := GY) (by decide) (by decide)
     (by decide) (by decide) (by decide) hs F (lt_of_eq_of_lt F.gx (hmont _))
     (lt_of_eq_of_lt F.gy (hmont _)) (by rw [eG]; exact hc.onG)
   rw [eG] at W

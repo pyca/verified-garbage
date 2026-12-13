@@ -334,4 +334,5 @@ vg_blake2b_init_core:
 	bnez a3, 21b
 20:
 	ret
+	.p2align 6
 	.option pop

@@ -319,4 +319,5 @@ vg_rsa_pkcs1_decrypt_precomputed_body:
 	ld ra, 192(t0)
 	addi sp, sp, 208
 	ret
+	.p2align 6
 	.option pop

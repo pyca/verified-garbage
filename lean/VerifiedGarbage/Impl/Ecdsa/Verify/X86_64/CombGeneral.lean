@@ -16,7 +16,8 @@ by a call of `vg_<curve>_mul`:
   4-bit windows, the Jacobian doubling and the complete addition for any
   `a`, with `3 b R mod p` from the setup's `B3P`), where `mulV` has the
   ladder for a curve whose `a` is not `-3`; `v` is public, but the windows
-  run in constant time all the same;
+  run in constant time all the same. As emitted it is a call of
+  `vg_<curve>_window`, which ECDH calls too;
 * `pointsGW gm`: `[u]G` by `gm` (the bits of `u + c₀`, `Cfg.hPrepT`, and
   `Cfg.gMulGT` from the tables), saved to `U` and `R` reset to `O`;
   then `[v]Q` by `mulVA`, and `[u]G + [v]Q` by the complete addition, into
@@ -42,11 +43,10 @@ variable (c : Impl.Ecdsa.X86_64.Cfg)
 /-- `[v]Q`, into `R`, by the window method for any `a`: `v + offset J` and its
 bits (`winPrep`), then `windowA` on `Q` (at ECDH's `PX`, `PY`), with
 `3 b R mod p` put in `PT` for its complete additions, calls of
-`vg_<curve>_add_complete` (`Cfg.addCompleteFn`). -/
+`vg_<curve>_add_complete` (`Cfg.addCompleteFn`): as emitted, a call of
+`vg_<curve>_window`, the function ECDH calls (`Impl.Ecdh.X86_64.Cfg.winACall`). -/
 def mulVA : Prog isa :=
-  .seq (c.winPrep (c.sl V))
-    (WinCfg.windowA (c.winCfg Impl.Ecdh.X86_64.PX Impl.Ecdh.X86_64.PY B3P)
-      (c.mont (3 * c.C.b)) c.addCompleteFn)
+  .seq (c.winPrep (c.sl V)) (Impl.Ecdh.X86_64.Cfg.winACall c)
 
 /-- `[u]G + [v]Q`, into `R`, from `u` and `v`, `[u]G` by `gm` (from `u`), `[v]Q`
 by `mulVA` and their sum by `sumC`. -/

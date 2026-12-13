@@ -136,6 +136,7 @@ vg_ed448_public_key:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
+	.p2align 6
 	.option pop
 
 vg_ed448_sign_cached:
@@ -580,6 +581,7 @@ vg_ed448_sign_cached:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
+	.p2align 6
 	.option pop
 
 vg_ed448_verify:
@@ -1078,4 +1080,5 @@ vg_ed448_verify:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
+	.p2align 6
 	.option pop

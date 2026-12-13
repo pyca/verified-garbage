@@ -1941,4 +1941,5 @@ vg_brainpoolp224r1_mul:
 	ld s1, 1512(s0)
 	ld s0, 1504(s0)
 	ret
+	.p2align 6
 	.option pop

@@ -39,8 +39,8 @@ theorem affine_of_rep_one {C : Curve} (hC : Law C) {X Y : Fe C} {P : Point C} (h
     rw [Lean.Grind.Semiring.mul_one] at hx hy
     rw [hx, hy]
 
-/-- What `qMul` writes: the call's, and `EXPP`'s slot. -/
-abbrev qW : List (Nat × Nat) := slW secp256k1 [EXPP] ++ gW
+/-- What `qMul` writes: the call's, with `EXPP`'s slot. -/
+abbrev qW : List (Nat × Nat) := gwAtW secp256k1
 
 theorem qMul_ok (hc : BaseCfgOk secp256k1) (hC : Law secp256k1.C)
     {P : Point secp256k1.C} (hP : onCurve secp256k1.C P = true)
@@ -55,39 +55,17 @@ theorem qMul_ok (hc : BaseCfgOk secp256k1) (hC : Law secp256k1.C)
       (∀ x ∈ [secp256k1.sl RX, secp256k1.sl RY, secp256k1.sl RZ], wordsVal s'.mem base x 4 < secp256k1.C.p) ∧
       Rep secp256k1.C (tmv secp256k1.C 4 base s' (secp256k1.sl RX))
         (tmv secp256k1.C 4 base s' (secp256k1.sl RY))
-        (tmv secp256k1.C 4 base s' (secp256k1.sl RZ)) (mul (sv secp256k1 base s K) P) ∧
-      sv secp256k1 base s' EXPP = secp256k1.mont (3 * secp256k1.C.b) := by
-  have hn := hs.nowrap
-  have h7 := hc.n10
-  have hp3 := hc.p_ge
+        (tmv secp256k1.C 4 base s' (secp256k1.sl RZ)) (mul (sv secp256k1 base s K) P) := by
   have hpR := unitMod_pow_two hc.p_odd (64 * secp256k1.n)
-  refine WP.seq (WP.mono (setConst_ok hs (n := 4) (o := secp256k1.sl EXPP)
-    (x := secp256k1.mont (3 * secp256k1.C.b)) (by decide) (by decide) (by decide +kernel))
-    fun s₁ ⟨b₁, K₁, O₁⟩ => ?_)
-  have U₁ : Unch base (slW secp256k1 [EXPP]) s.mem s₁.mem := O₁.unch
-  have hs₁ := hs.of_keepRegs K₁ (by decide)
-  have F₁ := F.unch h7 hn (fixedOk_slW (l := [EXPP]) (by decide)) U₁
-  have e₁ : ∀ {i}, i < 45 → i ≠ EXPP → sv secp256k1 base s₁ i = sv secp256k1 base s i :=
-    fun hi he => sv_unch U₁ h7 hn hi (apart_slW (by simpa using he))
-  have eP : ∀ {i}, i < 45 → i ≠ EXPP →
-      tmv secp256k1.C 4 base s₁ (secp256k1.sl i) = tmv secp256k1.C 4 base s (secp256k1.sl i) :=
-    fun hi he => congrArg (fun x => toM secp256k1.C.p (2 ^ (64 * secp256k1.n)) x) (e₁ hi he)
   have hone : tmv secp256k1.C 4 base s (secp256k1.sl ONEP) = 1 := by
     show toM _ _ (wordsVal s.mem base (secp256k1.sl ONEP) secp256k1.n) = 1
     rw [F.onep]; exact toM_one hpR
   rw [hone] at hG
   have hPe := affine_of_rep_one hC hG
-  have hPe₁ : P = .affine (tmv secp256k1.C secp256k1.n base s₁ (secp256k1.sl PX)) (tmv secp256k1.C secp256k1.n base s₁ (secp256k1.sl PY)) := by
-    show P = .affine (tmv secp256k1.C 4 base s₁ (secp256k1.sl PX)) (tmv secp256k1.C 4 base s₁ (secp256k1.sl PY))
-    rw [eP (i := PX) (by decide) (by decide), eP (i := PY) (by decide) (by decide)]; exact hPe
-  refine WP.mono (mulAt_ok hc (.inl rfl) (.inl (by decide)) ladLayM ladAM hC mulFn_v mulFn_nf
-    (name := "vg_secp256k1_mul") (px := PX) (py := PY) (by decide) (by decide)
-    (by decide) (by decide) (by decide) hs₁ F₁ (by rw [e₁ (by decide) (by decide)]; exact hpx)
-    (by rw [e₁ (by decide) (by decide)]; exact hpy) (by rw [← hPe₁]; exact hP))
-    fun s' ⟨K, U, F', M, L, R⟩ => ⟨(K₁.mono (by decide)).trans K, U₁.trans U, F', M, L, ?_, ?_⟩
-  · rw [← hPe₁, e₁ (by decide) (by decide)] at R; exact R
-  · exact (sv_unch U h7 hn (i := EXPP) (by decide)
-      (apart_append (apart_slW (by decide)) (apart_mulWF (.inl (by decide)) (by decide) (by decide)))).trans b₁
+  refine WP.mono (gwAt_ok hc kit hC (name := "vg_secp256k1_mul") (px := PX) (py := PY) (by decide) (by decide)
+    (by decide) (by decide) (by decide) hs F hpx hpy (by rw [hPe] at hP; exact hP))
+    fun s' ⟨K, U, F', M, L, R⟩ => ⟨K, U, F', M, L, ?_⟩
+  rw [hPe]; exact R
 
 end VG.Proof.Ecdh.AArch64.Secp256k1
 
@@ -134,7 +112,7 @@ theorem ladPow_ok (hc : BaseCfgOk secp256k1) (hC : Law secp256k1.C) {base : Addr
   have hn := hs.nowrap
   have hpR := unitMod_pow_two hc.p_odd (64 * secp256k1.n)
   refine WP.seq (WP.mono (qMul_ok hc hC hP hs F hpx hpy hrep)
-    fun s₃ ⟨K₃, U₃, F₃, M₃, L₃, R₃, _⟩ => ?_)
+    fun s₃ ⟨K₃, U₃, F₃, M₃, L₃, R₃⟩ => ?_)
   have hs₃ := hs.of_keepRegs K₃ (x0_not_powClob h7)
   have rz₃ : wordsVal s₃.mem base (secp256k1.sl RZ) secp256k1.n < secp256k1.C.p := L₃ _ (by simp)
   refine WP.seq (WP.mono (pPow_ok hc hs₃ M₃ rz₃)
@@ -238,18 +216,14 @@ theorem exchange_ok (hc : BaseCfgOk secp256k1) (hC : Law secp256k1.C) {s₀ : St
       rw [F₄.onep, toM_one hpR]; exact h) fun s₅ L => ?_
   have hs₅ := L.scr
   have F₅ := L.fixed
-  obtain aq : ∀ {i}, i < 45 → i ∉ [EXPP, BM, RX, RY, RZ, ACC, PT, TX, TY, TZ, T0, T1, T2, T3, T4, T5, DX, DY, DZ,
+  obtain aq : ∀ {i}, i < 45 → i ∉ [EXPP, ACC, PT, EXPN, RX, RY, RZ, TX, TY, TZ, T0, T1, T2, T3, T4, T5, DX, DY, DZ,
       TMP] → i ≠ 54 ∧ i ≠ 61 ∧ i ≠ 82 → ∀ w ∈ qW, secp256k1.sl i + 8 * secp256k1.n ≤ w.1 ∨ w.1 + w.2 ≤ secp256k1.sl i :=
     fun hi hl ha => by
-      obtain s₁ : ∀ x ∈ [EXPP], x ∈ [EXPP, BM, RX, RY, RZ, ACC, PT, TX, TY, TZ, T0, T1, T2, T3, T4, T5, DX, DY,
-        DZ, TMP] := by decide
-      obtain s₂ : ∀ x ∈ [BM], x ∈ [EXPP, BM, RX, RY, RZ, ACC, PT, TX, TY, TZ, T0, T1, T2, T3, T4, T5, DX, DY,
-        DZ, TMP] := by decide
-      obtain s₃ : ∀ x ∈ [RX, RY, RZ, ACC, PT, TX, TY, TZ, T0, T1, T2, T3, T4, T5, DX, DY, DZ, TMP],
-        x ∈ [EXPP, BM, RX, RY, RZ, ACC, PT, TX, TY, TZ, T0, T1, T2, T3, T4, T5, DX, DY, DZ, TMP] := by decide
-      exact apart_append (apart_slW (fun h => hl (s₁ _ h)) ha)
-        (apart_append (apart_slW (fun h => hl (s₂ _ h)) ha) (apart_mulWF (.inl (by decide)) hi (fun h => hl (s₃ _ h)) ha))
-  obtain e₅ : ∀ {i}, i < 45 → i ∉ [EXPP, BM, RX, RY, RZ, ACC, PT, TX, TY, TZ, T0, T1, T2, T3, T4, T5, DX, DY,
+      obtain sub : ∀ x ∈ [ACC, PT, EXPN, RX, RY, RZ, TX, TY, TZ, T0, T1, T2, T3, T4, T5, DX, DY, DZ],
+          x ∈ [EXPP, ACC, PT, EXPN, RX, RY, RZ, TX, TY, TZ, T0, T1, T2, T3, T4, T5, DX, DY, DZ, TMP] := by decide
+      exact apart_append (apart_slW (fun h => hl (by rw [List.mem_singleton.mp h]; decide)) ha)
+        (apart_gwW hi (fun h => hl (by rw [h]; decide)) (fun h => hl (sub _ h)) ha)
+  obtain e₅ : ∀ {i}, i < 45 → i ∉ [EXPP, ACC, PT, EXPN, RX, RY, RZ, TX, TY, TZ, T0, T1, T2, T3, T4, T5, DX, DY,
       DZ, TMP] → i ∉ [ACC, TMP] →
       sv secp256k1 (s₀.gpr .x3) s₅ i = sv secp256k1 (s₀.gpr .x3) s₄ i :=
     fun hi h₁ h₂ => sv_unch L.unch h7 hn hi

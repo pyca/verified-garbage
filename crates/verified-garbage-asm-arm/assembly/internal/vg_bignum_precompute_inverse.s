@@ -285,3 +285,4 @@ vg_bignum_precompute_inverse:
 	str r11, [r12, #60]
 	mov r0, r12
 	bx lr
+	.p2align 6

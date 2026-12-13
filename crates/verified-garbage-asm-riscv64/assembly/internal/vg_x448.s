@@ -241,4 +241,5 @@ vg_x448:
 	call {vg_x448_tail}
 	ld ra, 2040(a3)
 	ret
+	.p2align 6
 	.option pop

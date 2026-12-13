@@ -19,6 +19,7 @@ pub(crate) unsafe extern "C" fn vg_sha1_init(state: *mut [u8; 84]) {
         r#".option push
 .option arch, +m, +c
 .base64 "tyJFZ5uCEjAjAFUAE9OCAKMAZQAT0wIBIwFlABPTggGjAWUAt7LN75uCkrgjAlUAE9OCAKMCZQAT0wIBIwNlABPTggGjA2UAt+K6mJuC4s8jBFUAE9OCAKMEZQAT0wIBIwVlABPTggGjBWUAt1IyEJuCYkcjBlUAE9OCAKMGZQAT0wIBIwdlABPTggGjB2UAt+LSw5uCAh8jCFUAE9OCAKMIZQAT0wIBIwllABPTggGjCWUAgUIBRYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
+.p2align 6
 .option pop"#,
     )
 }
@@ -107,6 +108,7 @@ bnez s4, 21b
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 221b
 .base64 "IzBTACM0UwBJYQFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
+.p2align 6
 .option pop"#,
         vg_sha1_compress = sym super::sha1::vg_sha1_compress::vg_sha1_compress,
     )
@@ -158,6 +160,7 @@ beqz s6, 20b
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 27b
 .base64 "IzBTACM0UwBJYQFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
+.p2align 6
 .option pop"#,
         vg_sha1_compress = sym super::sha1::vg_sha1_compress::vg_sha1_compress,
     )
@@ -191,6 +194,7 @@ call {vg_sha1_finalize_core}
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 20b
 .base64 "IzBTACM0UwAKgyM0Uw4jOFMOIzxTDiMwUxAjNFMQIzhTECM8UxAVYYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU8BRYKA"
+.p2align 6
 .option pop"#,
         vg_sha1_init_core = sym super::sha1::vg_sha1_init_core::vg_sha1_init_core,
         vg_sha1_update_core = sym super::sha1::vg_sha1_update_core::vg_sha1_update_core,

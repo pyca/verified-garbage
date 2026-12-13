@@ -112,3 +112,4 @@ vg_dsa_minus_128_256_1_14944:
 	cmp r10, r9
 	bne 23b
 	bx lr
+	.p2align 6

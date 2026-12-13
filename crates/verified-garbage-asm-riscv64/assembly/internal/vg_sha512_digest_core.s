@@ -63,4 +63,5 @@ vg_sha512_digest_core:
 	ld s8, 208(s8)
 	addi sp, sp, 240
 	ret
+	.p2align 6
 	.option pop

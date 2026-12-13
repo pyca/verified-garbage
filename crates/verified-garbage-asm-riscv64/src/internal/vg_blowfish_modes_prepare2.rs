@@ -18,6 +18,7 @@ pub(crate) unsafe extern "C" fn vg_blowfish_modes_prepare2() {
 .base64 "A8MDACOAYgCFA4UC/R4="
 bnez t4, 20b
 .base64 "goA="
+.p2align 6
 .option pop"#,
     )
 }

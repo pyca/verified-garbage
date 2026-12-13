@@ -27,6 +27,7 @@ call {vg_aes_encrypt_blocks}
 .base64 "ioIjuKIAA7WCAJMF8H+FBQ=="
 call {vg_zeroize}
 .base64 "ioIDtQIBg7ACAAVhgUIBEQqDIzBTACM0UwAjOFMAIzxTAAVhAUWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPgoA="
+.p2align 6
 .option pop"#,
         vg_aes_encrypt_blocks = sym super::aes::vg_aes_encrypt_blocks::vg_aes_encrypt_blocks,
         vg_zeroize = sym super::zeroize::vg_zeroize,
@@ -57,6 +58,7 @@ call {vg_aes_decrypt_blocks}
 .base64 "ioIjuKIAA7WCAJMF8H+FBQ=="
 call {vg_zeroize}
 .base64 "ioIDtQIBg7ACAAVhgUIBEQqDIzBTACM0UwAjOFMAIzxTAAVhAUWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPgoA="
+.p2align 6
 .option pop"#,
         vg_aes_decrypt_blocks = sym super::aes::vg_aes_decrypt_blocks::vg_aes_decrypt_blocks,
         vg_zeroize = sym super::zeroize::vg_zeroize,

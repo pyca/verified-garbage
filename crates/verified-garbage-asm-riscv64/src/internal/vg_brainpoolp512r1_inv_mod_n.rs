@@ -753,6 +753,7 @@ bnez s1, 2102b
 .base64 "IoWTBQB4EwYAeJMG8H+ThhZI"
 call {vg_brainpoolp512r1_mul_mod_n}
 .base64 "kwD0f4OwEDiCgA=="
+.p2align 6
 .option pop"#,
         vg_brainpoolp512r1_mul_mod_n = sym crate::ecdsa_brainpoolp512r1::vg_brainpoolp512r1_mul_mod_n::vg_brainpoolp512r1_mul_mod_n,
     )

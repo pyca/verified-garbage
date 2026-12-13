@@ -2114,4 +2114,5 @@ vg_camellia_crypt8:
 	sd s6, 864(a5)
 	sd s7, 880(a5)
 	ret
+	.p2align 6
 	.option pop

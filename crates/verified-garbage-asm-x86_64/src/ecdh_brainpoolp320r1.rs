@@ -17,7 +17,7 @@
 /// * `scratch` must be valid for reads and writes of 8192 bytes.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `out` and `scratch` must not overlap each other, `d` or `peer` (distinct Rust objects never do).
-/// * None of `out`, `d`, `peer` and `scratch` may overlap the return address on the stack or the 16 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `d`, `peer` and `scratch` may overlap the return address on the stack or the 24 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ecdh_brainpoolp320r1(out: *mut [u8; 40], d: *const [u8; 40], peer: *const [u8; 81], scratch: *mut [u64; 1024]) -> u32 {
     core::arch::naked_asm!(
@@ -29,27 +29,19 @@ call {vg_brainpoolp320r1_setup}
 jne 20b
 call {vg_brainpoolp320r1_peer}
 call {vg_brainpoolp320r1_check_point}
-.base64 "SIuHMAYAAEiJh3ACAABIi4c4BgAASImHeAIAAEiLh0AGAABIiYeAAgAASIuHSAYAAEiJh4gCAABIi4dQBgAASImHkAIAAEiLh/gGAABIiYeYAgAASIuHAAcAAEiJh6ACAABIi4cIBwAASImHqAIAAEiLhxAHAABIiYewAgAASIuHGAcAAEiJh7gCAABmSA9uw2ZID27NZkkPbtRmSQ9u3WZJD27mZkkPbu8x2w=="
+.base64 "SLiIiIiIiIiIiEiJh1gLAABIiYdgCwAASImHaAsAAEiJh3ALAABIiYd4CwAAuAgAAABIiYeACwAATIuHWAsAAEwDhxgFAABMiYdYCwAATIuHYAsAAEwThyAFAABMiYdgCwAATIuHaAsAAEwThygFAABMiYdoCwAATIuHcAsAAEwThzAFAABMiYdwCwAATIuHeAsAAEwThzgFAABMiYd4CwAATIuHgAsAAEmD0ABMiYeACwAAMds="
 21:
-.base64 "D7aEHxgFAABIicJIg+IBiJTfSAcAAEiJwkjR6kiD4gGIlN9JBwAASInCSMHqAkiD4gGIlN9KBwAASInCSMHqA0iD4gGIlN9LBwAASInCSMHqBEiD4gGIlN9MBwAASInCSMHqBUiD4gGIlN9NBwAASInCSMHqBkiD4gGIlN9OBwAASInCSMHqB0iD4gGIlN9PBwAASIPDAUiD+yg="
+.base64 "D7aEH1gLAABIicJIg+IBiJTfqAsAAEiJwkjR6kiD4gGIlN+pCwAASInCSMHqAkiD4gGIlN+qCwAASInCSMHqA0iD4gGIlN+rCwAASInCSMHqBEiD4gGIlN+sCwAASInCSMHqBUiD4gGIlN+tCwAASInCSMHqBkiD4gGIlN+uCwAASInCSMHqB0iD4gGIlN+vCwAASIPDAUiD+zA="
 jne 21b
-.base64 "SIuHcAIAAEiJh8gEAABIi4d4AgAASImH0AQAAEiLh4ACAABIiYfYBAAASIuHiAIAAEiJh+AEAABIi4eQAgAASImH6AQAAEiLh5gCAABIiYeABgAASIuHoAIAAEiJh4gGAABIi4eoAgAASImHkAYAAEiLh7ACAABIiYeYBgAASIuHuAIAAEiJh6AGAABIi4e4AAAASImHcAIAAEiLh8AAAABIiYd4AgAASIuHyAAAAEiJh4ACAABIi4fQAAAASImHiAIAAEiLh9gAAABIiYeQAgAASIuHCAEAAEiJh5gCAABIi4cQAQAASImHoAIAAEiLhxgBAABIiYeoAgAASIuHIAEAAEiJh7ACAABIi4coAQAASImHuAIAAEiLh7gAAABIiYfAAgAASIuHwAAAAEiJh8gCAABIi4fIAAAASImH0AIAAEiLh9AAAABIiYfYAgAASIuH2AAAAEiJh+ACAABIuAA1b1yG5eJhSImH8AQAAEi4v5hlcMG/Cp9IiYf4BAAASLgMkTDVQQblVUiJhwAFAABIuFtC08OY5PbxSImHCAUAAEi4yVogDx6B5xJIiYcQBQAAu0ABAAA="
-22:
-.base64 "SIPrAUiLh3ACAABIiYdgAwAASIuHeAIAAEiJh2gDAABIi4eAAgAASImHcAMAAEiLh4gCAABIiYd4AwAASIuHkAIAAEiJh4ADAABIi4eYAgAASImHiAMAAEiLh6ACAABIiYeQAwAASIuHqAIAAEiJh5gDAABIi4ewAgAASImHoAMAAEiLh7gCAABIiYeoAwAASIuHwAIAAEiJh7ADAABIi4fIAgAASImHuAMAAEiLh9ACAABIiYfAAwAASIuH2AIAAEiJh8gDAABIi4fgAgAASImH0AMAAA=="
-call {vg_brainpoolp320r1_add_complete}
-.base64 "SIuH6AIAAEiJh3ACAABIi4fwAgAASImHeAIAAEiLh/gCAABIiYeAAgAASIuHAAMAAEiJh4gCAABIi4cIAwAASImHkAIAAEiLhxADAABIiYeYAgAASIuHGAMAAEiJh6ACAABIi4cgAwAASImHqAIAAEiLhygDAABIiYewAgAASIuHMAMAAEiJh7gCAABIi4c4AwAASImHwAIAAEiLh0ADAABIiYfIAgAASIuHSAMAAEiJh9ACAABIi4dQAwAASImH2AIAAEiLh1gDAABIiYfgAgAASIuHyAQAAEiJh2ADAABIi4fQBAAASImHaAMAAEiLh9gEAABIiYdwAwAASIuH4AQAAEiJh3gDAABIi4foBAAASImHgAMAAEiLh4AGAABIiYeIAwAASIuHiAYAAEiJh5ADAABIi4eQBgAASImHmAMAAEiLh5gGAABIiYegAwAASIuHoAYAAEiJh6gDAABIi4cIAQAASImHsAMAAEiLhxABAABIiYe4AwAASIuHGAEAAEiJh8ADAABIi4cgAQAASImHyAMAAEiLhygBAABIiYfQAwAA"
-call {vg_brainpoolp320r1_add_complete}
-.base64 "D7aEH0gHAAAxyUgpwUiLh3ACAABIi5foAgAASDHCSCHKSDHQSImHcAIAAEiLh3gCAABIi5fwAgAASDHCSCHKSDHQSImHeAIAAEiLh4ACAABIi5f4AgAASDHCSCHKSDHQSImHgAIAAEiLh4gCAABIi5cAAwAASDHCSCHKSDHQSImHiAIAAEiLh5ACAABIi5cIAwAASDHCSCHKSDHQSImHkAIAAEiLh5gCAABIi5cQAwAASDHCSCHKSDHQSImHmAIAAEiLh6ACAABIi5cYAwAASDHCSCHKSDHQSImHoAIAAEiLh6gCAABIi5cgAwAASDHCSCHKSDHQSImHqAIAAEiLh7ACAABIi5coAwAASDHCSCHKSDHQSImHsAIAAEiLh7gCAABIi5cwAwAASDHCSCHKSDHQSImHuAIAAEiLh8ACAABIi5c4AwAASDHCSCHKSDHQSImHwAIAAEiLh8gCAABIi5dAAwAASDHCSCHKSDHQSImHyAIAAEiLh9ACAABIi5dIAwAASDHCSCHKSDHQSImH0AIAAEiLh9gCAABIi5dQAwAASDHCSCHKSDHQSImH2AIAAEiLh+ACAABIi5dYAwAASDHCSCHKSDHQSImH4AIAAEiF2w=="
-jne 22b
-.base64 "ZkgPfsNmSA9+zWZJD37UZkkPft1mSQ9+5mZJD37v"
+call {vg_brainpoolp320r1_window}
 call {vg_brainpoolp320r1_inv_mod_p}
 call {vg_brainpoolp320r1_affine_x}
-.base64 "SIuXQAUAAEgrV2hIi5dIBQAASBtXcEiLl1AFAABIG1d4SIuXWAUAAEgbl4AAAABIi5dgBQAASBuXiAAAAEgZwEiJxUiLl0AFAABIC5dIBQAASAuXUAUAAEgLl1gFAABIC5dgBQAAMclIKdFIGdJIIepIi4cgBwAASCHQSImHIAcAAEiLl8ACAABIC5fIAgAASAuX0AIAAEgLl9gCAABIC5fgAgAAMclIKdFIGdJIi4cgBwAASCHQSImHIAcAAEiLjyAHAABIi4e4BQAASCHISA/ISIlGIEiLh8AFAABIIchID8hIiUYYSIuHyAUAAEghyEgPyEiJRhBIi4fQBQAASCHISA/ISIlGCEiLh9gFAABIIchID8hIiQZIichIg+ABSIsfSItvCEyLZxBMi28YTIt3IEyLfyhmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wITIkcJEiD7AhMiRwkSIPECEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
+.base64 "SIuXQAUAAEgrV2hIi5dIBQAASBtXcEiLl1AFAABIG1d4SIuXWAUAAEgbl4AAAABIi5dgBQAASBuXiAAAAEgZwEiJxUiLl0AFAABIC5dIBQAASAuXUAUAAEgLl1gFAABIC5dgBQAAMclIKdFIGdJIIepIi4cgBwAASCHQSImHIAcAAEiLl8ACAABIC5fIAgAASAuX0AIAAEgLl9gCAABIC5fgAgAAMclIKdFIGdJIi4cgBwAASCHQSImHIAcAAEiLjyAHAABIi4e4BQAASCHISA/ISIlGIEiLh8AFAABIIchID8hIiUYYSIuHyAUAAEghyEgPyEiJRhBIi4fQBQAASCHISA/ISIlGCEiLh9gFAABIIchID8hIiQZIichIg+ABSIsfSItvCEyLZxBMi28YTIt3IEyLfyhmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wITIkcJEiD7BDzD38EJEiDxBBIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_brainpoolp320r1_setup = sym super::ec_brainpoolp320r1::vg_brainpoolp320r1_setup::vg_brainpoolp320r1_setup,
         vg_brainpoolp320r1_peer = sym super::ec_brainpoolp320r1_compressed::vg_brainpoolp320r1_peer::vg_brainpoolp320r1_peer,
         vg_brainpoolp320r1_check_point = sym super::ec_brainpoolp320r1_compressed::vg_brainpoolp320r1_check_point::vg_brainpoolp320r1_check_point,
-        vg_brainpoolp320r1_add_complete = sym super::ecdh_brainpoolp320r1::vg_brainpoolp320r1_add_complete::vg_brainpoolp320r1_add_complete,
+        vg_brainpoolp320r1_window = sym super::ecdh_brainpoolp320r1::vg_brainpoolp320r1_window::vg_brainpoolp320r1_window,
         vg_brainpoolp320r1_inv_mod_p = sym super::ec_brainpoolp320r1::vg_brainpoolp320r1_inv_mod_p::vg_brainpoolp320r1_inv_mod_p,
         vg_brainpoolp320r1_affine_x = sym super::ec_brainpoolp320r1::vg_brainpoolp320r1_affine_x::vg_brainpoolp320r1_affine_x,
     )
@@ -58,3 +50,7 @@ call {vg_brainpoolp320r1_affine_x}
 #[rustfmt::skip]
 #[path = "internal/vg_brainpoolp320r1_add_complete.rs"]
 pub(crate) mod vg_brainpoolp320r1_add_complete;
+
+#[rustfmt::skip]
+#[path = "internal/vg_brainpoolp320r1_window.rs"]
+pub(crate) mod vg_brainpoolp320r1_window;

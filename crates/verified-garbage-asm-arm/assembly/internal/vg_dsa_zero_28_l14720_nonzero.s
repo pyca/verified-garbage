@@ -45,3 +45,4 @@ vg_dsa_zero_28_l14720_nonzero:
 	and r4, r4, r2
 	str r4, [r12, #116]
 	bx lr
+	.p2align 6

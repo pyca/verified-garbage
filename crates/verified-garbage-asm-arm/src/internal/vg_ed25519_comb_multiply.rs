@@ -6486,7 +6486,8 @@ bne 21b
 movw r12, #8176
 add r12, r0, r12
 ldr lr, [r12, #0]
-bx lr",
+bx lr
+.p2align 6",
         vg_ed25519_r16_point_double = sym crate::ed25519::vg_ed25519_r16_point_double::vg_ed25519_r16_point_double,
         VG_ED25519_COMB = sym crate::consts::VG_ED25519_COMB,
     )

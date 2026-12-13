@@ -119,7 +119,7 @@ theorem ecFinish_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base si
 theorem middle_eq (c : Cfg) : Impl.Ecdh.Arm.Cfg.middle c =
     .seq (Mont.mulCall c.SP (c.sl XM) (c.sl RX) (c.sl ACC) c.umaal)
     (.seq (Mont.mulCall c.SP (c.sl X) (c.sl XM) (c.sl ONE) c.umaal)
-    (.block (c.checkRange (c.sl D) ++ c.checkNonzero (c.sl RZ) ++ Impl.Ecdh.Arm.Cfg.finish c))) := rfl
+    (.seq (c.checkRangeC "d" (c.sl D)) (.block (c.checkNonzero (c.sl RZ) ++ Impl.Ecdh.Arm.Cfg.finish c)))) := rfl
 
 /-- Whether the result is a shared secret: the peer's key (`V`), `d` in
 `[1, n-1]`, and `Z ≠ 0`. -/
@@ -174,9 +174,8 @@ theorem middle_ok (hc : CfgOk c) {s₀ : State} {base : Addr} {s : State} (hs : 
       (unch_slots (MP'_n c) rfl k₂.unchOne (l := [XM, X, TMP]) (by simp) (by simp))).mono
       fun w hw => by simpa only [List.mem_append, or_self] using hw
   obtain F₂ := F.unch h7 hn (fixedOk_slWk h7 (l := [XM, X, TMP]) (by decide)) U₂
-  rw [List.append_assoc]
-  refine VG.Proof.X25519.Arm.WP.append (checkRange_ok c hs₂ h0 (sl_le c h7 (i := D) (by decide))
-    (sl_le c h7 (i := MN) (by decide)) hfl) fun s₅ ⟨f₅, k₅, O₅⟩ => ?_
+  refine WP.seq (WP.mono (checkRangeC_ok c hs₂ h0 (sl_le c h7 (i := D) (by decide))
+    (sl_le c h7 (i := MN) (by decide)) hfl) fun s₅ ⟨f₅, k₅, O₅⟩ => ?_)
   obtain hs₅ := hs₂.of_rest k₅ (by decide)
   refine VG.Proof.X25519.Arm.WP.append (checkNonzero_ok c hs₅ h0 (sl_le c h7 (i := RZ) (by decide)) hfl)
     fun s₆ ⟨f₆, k₆, O₆⟩ => ?_

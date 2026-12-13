@@ -51,6 +51,7 @@ bnez s5, 21b
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 24b
 .base64 "IzBTACM0UwAjOFMAIzxTABMBATYBRYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
+.p2align 6
 .option pop"#,
         vg_hmac_md5_init_core = sym super::hmac_md5::vg_hmac_md5_init_core::vg_hmac_md5_init_core,
         vg_md5_update_core = sym super::md5::vg_md5_update_core::vg_md5_update_core,

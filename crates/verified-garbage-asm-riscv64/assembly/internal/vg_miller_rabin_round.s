@@ -4184,4 +4184,5 @@ vg_miller_rabin_round:
 	ld s11, 88(t2)
 	addi sp, sp, 96
 	ret
+	.p2align 6
 	.option pop

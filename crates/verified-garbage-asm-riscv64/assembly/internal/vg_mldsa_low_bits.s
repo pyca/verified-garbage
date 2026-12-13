@@ -79,4 +79,5 @@ vg_mldsa_low_bits:
 	bnez a3, 23b
 21:
 	ret
+	.p2align 6
 	.option pop

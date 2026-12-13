@@ -3133,4 +3133,5 @@ vg_dsa_sign_prevalidated:
 	ld ra, 216(s6)
 	ld s6, 224(s6)
 	ret
+	.p2align 6
 	.option pop

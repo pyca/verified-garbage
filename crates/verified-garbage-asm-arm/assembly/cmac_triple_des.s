@@ -2326,6 +2326,7 @@ vg_cmac_triple_des_stream_init:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 6
 
 vg_cmac_triple_des_absorb:
 	sub sp, sp, #704
@@ -2566,6 +2567,7 @@ vg_cmac_triple_des_absorb:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 6
 
 vg_cmac_triple_des_finish:
 	sub sp, sp, #656
@@ -2695,3 +2697,4 @@ vg_cmac_triple_des_finish:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 6

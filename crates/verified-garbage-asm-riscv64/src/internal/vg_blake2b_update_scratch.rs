@@ -58,6 +58,7 @@ bnez t3, 213b
 211:
 22:
 .base64 "gzCMEYM7DBKDPIwSAz0ME4M9jBMDPAwUgoA="
+.p2align 6
 .option pop"#,
         vg_blake2b_compress = sym crate::blake2b::vg_blake2b_compress::vg_blake2b_compress,
     )

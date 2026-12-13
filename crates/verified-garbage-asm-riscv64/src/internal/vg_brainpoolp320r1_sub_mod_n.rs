@@ -14,6 +14,7 @@ pub(crate) unsafe extern "C" fn vg_brainpoolp320r1_sub_mod_n() {
         r#".option push
 .option arch, +m, +c
 .base64 "swO1ALMOxQAzD9UAkwb1f4UGdoX6iAFGAz8FAIO3CAAzOP8AMw//QLMyzwAzD89AMwZYAIM/hQCDt4gAM7j/ALOP/0Czss8As4/PQDMGWAADPgUBg7cIATM4/gAzDv5AszLOADMOzkAzBlgAgz6FAYO3iAEzuP4As47+QLOyzgCzjs5AMwZYAAxxg7cIAjO49QCdjbOyxQCRjTMGWACBQrOCwkCBSDdYkYYbCLhVAhg3lcVEGwUVMSqYM3hYAEKfMzUPAUafszgfAaqYI7DjATc4SC0bCIjsAhg3ZYbuGwWVjiqYM3hYAMKfM7UPAcafs7gfAaqYI7TzATfYj/kbCGj6Ahg3FY+2GwU1KiqYM3hYAEKeMzUOAUaeszgeAaqYI7jDATeIPOEbCPiFAhg35QHSGwVVBiqYM3hYAMKeM7UOAcaes7geAaqYI7zTATdIXtMbCAhyAhg3Vbw2GwV1+yqYM3hYAMKVM7UFAcaVs7gVAaqYI7CzAoKA"
+.p2align 6
 .option pop"#,
     )
 }

@@ -136,6 +136,7 @@ vg_poly1305_init:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
+	.p2align 6
 	.option pop
 
 vg_poly1305_update:
@@ -474,6 +475,7 @@ vg_poly1305_update:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
+	.p2align 6
 	.option pop
 
 vg_poly1305_finalize:
@@ -671,4 +673,5 @@ vg_poly1305_finalize:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
+	.p2align 6
 	.option pop

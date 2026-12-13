@@ -721,4 +721,5 @@ vg_p192_inv_mod_p:
 	call {vg_p192_mul_mod_p}
 	ld ra, 1504(s0)
 	ret
+	.p2align 6
 	.option pop

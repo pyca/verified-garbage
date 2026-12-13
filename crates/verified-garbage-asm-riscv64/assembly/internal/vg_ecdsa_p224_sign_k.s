@@ -1031,4 +1031,5 @@ vg_ecdsa_p224_sign_k:
 	ld s3, 32(s0)
 	ld s0, 0(s0)
 	ret
+	.p2align 6
 	.option pop

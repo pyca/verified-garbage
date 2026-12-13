@@ -14,6 +14,7 @@ pub(crate) unsafe extern "C" fn vg_secp256k1_sub_mod_n() {
         r#".option push
 .option arch, +m, +c
 .base64 "swO1ALMOxQAzD9UAkwb1f4UGg7UOAAO+jgCDvw4BA7eOAYM3DwADOI8AgzgPAYMyjwEztvUAnY2zNw4BMw4OQTM1zgAzDs5AM4anALO3HwGzjh9BM7XOALOOzkAzhqcAszdXADMPV0AzNc8AMw/PQDOGpwCBQrOCwkC3b9K/m4/f6IIfN0U20BsFFRSqn7P/XwD+lbO49QEjsLMAt++uupuPf86CHzelSK8bBbUDqp+z/18Afp4zNf4BRp6zOB4BqpgjtMMBtw8AAIEvgh83BQAAeTWqn7P/XwD+njO1/gHGnrO4HgGqmCO40wG3DwAAgS+CHzcFAAB9Naqfs/9fAH6fMzX/AUafszgfAaqYI7zjAYKA"
+.p2align 6
 .option pop"#,
     )
 }

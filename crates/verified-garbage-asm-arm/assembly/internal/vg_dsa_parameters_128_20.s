@@ -143,3 +143,4 @@ vg_dsa_parameters_128_20:
 	bl {vg_dsa_is_one_128_l14944}
 	ldr lr, [r12, #168]
 	bx lr
+	.p2align 6

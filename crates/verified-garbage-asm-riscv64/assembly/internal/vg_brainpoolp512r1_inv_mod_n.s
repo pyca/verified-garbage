@@ -1653,4 +1653,5 @@ vg_brainpoolp512r1_inv_mod_n:
 	addi ra, s0, 2047
 	ld ra, 897(ra)
 	ret
+	.p2align 6
 	.option pop

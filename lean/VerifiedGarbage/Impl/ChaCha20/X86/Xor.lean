@@ -29,7 +29,7 @@ written to the destination, or all that remain if fewer (`body4`):
   and stores those that the next ones do not need soon (`Sched.plan`): the
   schedule `early`, in which a register written whole (by a load, or as a
   rotation's temporary) is one whose value was ready early. The ten double
-  rounds are unrolled.
+  rounds are a loop of ten passes, counted by `eax`.
 * At the end, each row of the four states is loaded, the input states are
   added (their rows broadcast again from `state`, through `xmm4` and
   `xmm5`, and the counters reloaded from `buf[272, 288)`), the four
@@ -276,16 +276,16 @@ def doubleRound4 (k : Kernel) : Prog isa :=
   .seq (quarter4 k 0) <| .seq (quarter4 k 1) <| .seq (quarter4 k 2) <| .seq (quarter4 k 3) <|
   .seq (quarter4 k 4) <| .seq (quarter4 k 5) <| .seq (quarter4 k 6) (quarter4 k 7)
 
-/-- `n` double rounds on each of the four states. -/
-def rounds4 (k : Kernel) : Nat → Prog isa
-  | 0 => .block []
-  | n + 1 => .seq (rounds4 k n) (doubleRound4 k)
+/-- A pass of the rounds' loop: a double round, and `eax`, the passes left,
+one less (ZF set after the last). -/
+def roundPass (k : Kernel) : Prog isa := .seq (doubleRound4 k) (.block [.alu .sub .eax (.imm 1)])
 
-/-- The rounds: the cached words loaded, ten double rounds, and the cached
-words stored back. -/
+/-- The rounds: the cached words loaded, ten double rounds (a loop of ten
+passes, counted by `eax`, which the rounds do not use), and the cached words
+stored back. -/
 def rounds10 (k : Kernel) : Prog isa :=
-  .seq (.block (k.sched.cached.map fun p => ld p.2 p.1))
-  (.seq (rounds4 k 10) (.block (k.sched.cached.map fun p => st p.1 p.2)))
+  .seq (.block ((k.sched.cached.map fun p => ld p.2 p.1) ++ [.mov .eax (.imm 10)]))
+  (.seq (.loop (roundPass k) .ne) (.block (k.sched.cached.map fun p => st p.1 p.2)))
 
 /-- `pshufd` with `0x55 * i`: doubleword `i` of `src` in every doubleword of `d`. -/
 def bcast (d src : XReg) (i : Nat) : Instr := .xop (.pshufd d src (BitVec.ofNat 8 (0x55 * i)))

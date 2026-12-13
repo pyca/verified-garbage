@@ -129,4 +129,5 @@ vg_hmac_sha224_init_core:
 	ld s8, 144(s8)
 	addi sp, sp, 176
 	ret
+	.p2align 6
 	.option pop

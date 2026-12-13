@@ -93,3 +93,4 @@ vg_dsa_range_28_264_s:
 	and r4, r4, r2
 	str r4, [r12, #116]
 	bx lr
+	.p2align 6

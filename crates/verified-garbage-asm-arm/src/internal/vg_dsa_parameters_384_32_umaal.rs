@@ -147,7 +147,8 @@ bne 26b
 mov r0, r12
 bl {vg_dsa_is_one_384_l14944}
 ldr lr, [r12, #168]
-bx lr",
+bx lr
+.p2align 6",
         vg_dsa_range_384_256_272_1 = sym crate::dsa::vg_dsa_range_384_256_272_1::vg_dsa_range_384_256_272_1,
         vg_dsa_minus_384_256_1_14944 = sym crate::dsa::vg_dsa_minus_384_256_1_14944::vg_dsa_minus_384_256_1_14944,
         vg_dsa_reduce_4 = sym crate::dsa::vg_dsa_reduce_4::vg_dsa_reduce_4,

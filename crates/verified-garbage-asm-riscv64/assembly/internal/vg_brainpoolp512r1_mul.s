@@ -3084,4 +3084,5 @@ vg_brainpoolp512r1_mul:
 	addi s0, s0, 2047
 	ld s0, 897(s0)
 	ret
+	.p2align 6
 	.option pop

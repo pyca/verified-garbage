@@ -2220,4 +2220,5 @@ vg_brainpoolp320r1_mul:
 	ld s1, 1872(s0)
 	ld s0, 1864(s0)
 	ret
+	.p2align 6
 	.option pop

@@ -574,6 +574,7 @@ bnez t5, 2153b
 .base64 "A8QOADN0lAEjAI4ABQ79Hn0f"
 bnez t5, 2154b
 .base64 "BUUzdZUBAzQLB4M0iwcDOQsIgzmLCAM6CwmDOosJgzsLCgM8iwqDPAsLAz2LC4M9CwyDMIsMAzsLDYKA"
+.p2align 6
 .option pop"#,
         vg_bignum_pow_win = sym crate::dsa::vg_bignum_pow_win::vg_bignum_pow_win,
     )

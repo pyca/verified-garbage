@@ -290,6 +290,7 @@ sub r11, r11, r5
 str r2, [r12, #56]
 str r11, [r12, #60]
 mov r0, r12
-bx lr",
+bx lr
+.p2align 6",
     )
 }

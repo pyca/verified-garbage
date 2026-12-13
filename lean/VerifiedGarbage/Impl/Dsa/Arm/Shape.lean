@@ -65,8 +65,21 @@ def inspectP (pLen : Nat) : Prog isa :=
 def inspectQ (qLen : Nat) : Prog isa :=
   .seq (loadWidths qLen .q 160 224 256 20) (.block (parity ((qLen + 7) / 8) ++ combine))
 
-def check (pLen qLen : Nat) : Prog isa := Core.sequence [
-  inspectP pLen, inspectQ qLen, digestPrefix,
-  .block [.ldr .r4 .r12 (Layout.field .mask), .cmp .r4 (.imm 0)]]
+/-- The masks of the shape, the flag in the header's mask, and the digest's prefix. -/
+def checkBody (pLen qLen : Nat) : Prog isa := Core.sequence [inspectP pLen, inspectQ qLen, digestPrefix]
+
+/-- `vg_dsa_shape_{p_len}_{q_len}`, which every DSA function of the width
+calls: `checkBody` on the working space in `r0`, which it keeps in `r12`.
+It writes neither `lr` nor the stack, so it saves nothing. -/
+def body (pLen qLen : Nat) : Prog isa := .seq (.block [.mov .r12 (.reg .r0)]) (checkBody pLen qLen)
+
+def name (pLen qLen : Nat) : String := s!"vg_dsa_shape_{pLen}_{qLen}"
+
+/-- The shape's checks, by a call of `vg_dsa_shape_{p_len}_{q_len}` (`body`),
+which leaves the working space in `r12`, then the flag: `Z` iff the shape
+is not supported. -/
+def check (pLen qLen : Nat) : Prog isa :=
+  .seq (.block [.mov .r0 (.reg .r12)]) <| .seq (.call (name pLen qLen) (body pLen qLen)) <|
+  .block [.ldr .r4 .r12 (Layout.field .mask), .cmp .r4 (.imm 0)]
 
 end VG.Impl.Dsa.Arm.Shape

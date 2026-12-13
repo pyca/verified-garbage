@@ -220,4 +220,5 @@ vg_brainpoolp320r1_check_point:
 	ld ra, 152(s0)
 	ld s0, 144(s0)
 	ret
+	.p2align 6
 	.option pop

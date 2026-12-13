@@ -62,6 +62,7 @@ vg_ed25519_key_pair:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
+	.p2align 6
 	.option pop
 
 vg_ed25519_sign_expanded:
@@ -429,6 +430,7 @@ vg_ed25519_sign_expanded:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
+	.p2align 6
 	.option pop
 
 vg_ed25519_verify:
@@ -715,4 +717,5 @@ vg_ed25519_verify:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
+	.p2align 6
 	.option pop

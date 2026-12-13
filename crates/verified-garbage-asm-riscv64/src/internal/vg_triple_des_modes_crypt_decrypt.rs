@@ -23,6 +23,7 @@ call {vg_triple_des_pass_encrypt}
 call {vg_triple_des_pass_decrypt}
 call {vg_triple_des_transpose}
 .base64 "roQyie6JEwoE/YMwhDwDNYRAgzoEPQM7hD2DOwQ+AzyEPoM8BD8DPYQ/gz0EQAM0BEGCgA=="
+.p2align 6
 .option pop"#,
         vg_triple_des_transpose = sym crate::triple_des::vg_triple_des_transpose::vg_triple_des_transpose,
         vg_triple_des_pass_decrypt = sym crate::triple_des::vg_triple_des_pass_decrypt::vg_triple_des_pass_decrypt,

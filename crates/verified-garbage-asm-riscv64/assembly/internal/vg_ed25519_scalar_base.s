@@ -3510,4 +3510,5 @@ vg_ed25519_scalar_base:
 	ld s6, 1064(a3)
 	ld ra, 1072(a3)
 	ret
+	.p2align 6
 	.option pop

@@ -472,4 +472,5 @@ vg_aes_ofb_chain:
 	ld s11, 408(a5)
 20:
 	ret
+	.p2align 6
 	.option pop

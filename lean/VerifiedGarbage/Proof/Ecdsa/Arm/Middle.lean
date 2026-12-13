@@ -29,7 +29,7 @@ theorem middle_eq (c : Cfg) : c.middle = .seq (Mont.mulCall c.SP (c.sl XM) (c.sl
     (.seq (Mont.mulCall c.SP (c.sl X) (c.sl XM) (c.sl ONE) c.umaal)
     (.seq (Mont.addCall c.SN (c.sl RR) (c.sl X) (c.sl ZERO) c.umaal)
     (.seq (Mont.mulCall c.SN (c.sl KM) (c.sl K) (c.sl R2N) c.umaal)
-    (.block (c.checkRange (c.sl D) ++ c.checkRange (c.sl K) ++ c.checkNonzero (c.sl RR)))))) := rfl
+    (.seq (c.checkRangeC "d" (c.sl D)) (.seq (c.checkRangeC "k" (c.sl K)) (.block (c.checkNonzero (c.sl RR)))))))) := rfl
 
 /-- What `middle`'s field operations leave. -/
 structure MidPost (c : Cfg) (base : Addr) (s s' : State) : Prop where

@@ -2483,4 +2483,5 @@ vg_p384_mul:
 	addi s0, s0, 2047
 	ld s0, 177(s0)
 	ret
+	.p2align 6
 	.option pop

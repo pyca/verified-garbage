@@ -1752,7 +1752,8 @@ ldr r10, [sp, #40]
 ldr r11, [sp, #44]
 ldr lr, [sp, #52]
 ldr r12, [sp], #56
-bx lr",
+bx lr
+.p2align 6",
         vg_rsa_inverse = sym crate::rsa::vg_rsa_inverse::vg_rsa_inverse,
         vg_bignum_precompute_inverse = sym crate::dsa::vg_bignum_precompute_inverse::vg_bignum_precompute_inverse,
         vg_rsa_mont_double = sym crate::rsa::vg_rsa_mont_double::vg_rsa_mont_double,

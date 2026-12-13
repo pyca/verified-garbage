@@ -8524,7 +8524,8 @@ ldr r9, [r0, #20]
 ldr r10, [r0, #24]
 ldr r11, [r0, #28]
 mov r0, r1
-bx lr",
+bx lr
+.p2align 6",
         vg_gf25519_r16_freeze = sym crate::ed25519::vg_gf25519_r16_freeze::vg_gf25519_r16_freeze,
         vg_gf25519_r16_mul_umaal = sym crate::ed25519::vg_gf25519_r16_mul_umaal::vg_gf25519_r16_mul_umaal,
         vg_gf25519_r16_sqr16_umaal = sym crate::ed25519::vg_gf25519_r16_sqr16_umaal::vg_gf25519_r16_sqr16_umaal,

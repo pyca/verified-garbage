@@ -41,6 +41,8 @@ structure Lay where
   sig : BitVec 32
   scr : BitVec 32
   E : BitVec 32
+  /-- The address of the comb's table (`combSym`). -/
+  T : BitVec 32
 
 namespace Lay
 variable (L : Lay)
@@ -53,7 +55,8 @@ abbrev ARGS : Region := Whole.ARGS L.E
 abbrev ORIG : Region := ⟨State.addr L.E + BitVec.ofNat 64 280, 12⟩
 abbrev FR : Region := Whole.FR L.E
 abbrev STK : Region := ⟨State.addr L.E, 280⟩
-def inputs : List Region := [L.PK, L.CTX, L.MSG, L.SIG, L.ORIG, L.ARGS]
+abbrev TB : Region := ⟨State.addr L.T, 1792⟩
+def inputs : List Region := [L.PK, L.CTX, L.MSG, L.SIG, L.ORIG, L.TB, L.ARGS]
 def outputs : List Region := [L.SCR]
 def value (j : Nat) : BitVec 32 :=
   match j with | 0 => L.pk | 1 => L.ctx | 2 => L.ctxLen | 3 => L.msg | 4 => L.len | 5 => L.sig | _ => L.scr
@@ -75,7 +78,16 @@ structure Ok : Prop where
   nm : L.msg.toNat + L.len.toNat ≤ 2 ^ 32
   ns : L.sig.toNat + 114 ≤ 2 ^ 32
   nc : L.scr.toNat + 8192 ≤ 2 ^ 32
+  tfit : L.T.toNat + 1792 ≤ 2 ^ 32
+  tscr : L.TB.Disjoint L.SCR
+  tstk : L.TB.Disjoint L.STK
 end Lay
+
+/-- The comb's table at `L.T` in `m`. -/
+def Tbl (L : Lay) (m : Mem) : Prop :=
+  ∀ j < 224, m.readW (State.addr L.T + BitVec.ofNat 64 (8 * j)) 64 = VG.Impl.Ed448.Arm.combWord j
+
+theorem tb_input (L : Lay) : L.TB ∈ L.inputs := by simp [Lay.inputs]
 
 abbrev Ctx (L : Lay) (g : Reg → BitVec 32) (m₀ : Mem) (t : State) :=
   Whole.Ctx L.E g m₀ L.inputs L.outputs t
@@ -100,19 +112,21 @@ theorem Lay.Ok.inputs_out (hL : L.Ok) {r : Region} (hr : r ∈ L.inputs) :
   simp only [Lay.outputs, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false]
   simp only [Lay.inputs, List.mem_cons, List.not_mem_nil, or_false] at hr
   rintro R (rfl | rfl)
-  · rcases hr with rfl | rfl | rfl | rfl | rfl | rfl
+  · rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact hL.ps
     · exact hL.xs
     · exact hL.ms
     · exact hL.ss
     · exact hL.os
+    · exact hL.tscr
     · exact hL.kc.sub_left (args_sub L)
-  · rcases hr with rfl | rfl | rfl | rfl | rfl | rfl
+  · rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact (hL.kp.sub_left (frame_sub L)).symm
     · exact (hL.kx.sub_left (frame_sub L)).symm
     · exact (hL.km.sub_left (frame_sub L)).symm
     · exact (hL.ks.sub_left (frame_sub L)).symm
     · exact Offset.disjoint_base _ (by decide : 248 ≤ 280) (by decide)
+    · exact hL.tstk.sub_right (frame_sub L)
     · exact Offset.disjoint_base _ (by decide : 248 ≤ 248) (by decide : 248 + 24 ≤ 2 ^ 64)
 
 theorem Ctx.input_bytes (hc : Ctx L g m₀ t) (hL : L.Ok) {r : Region} (hr : r ∈ L.inputs)

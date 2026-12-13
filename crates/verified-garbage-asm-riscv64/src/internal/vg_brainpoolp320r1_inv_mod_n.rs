@@ -466,6 +466,7 @@ bnez s1, 261b
 .base64 "IoWTBYBMEwaATJMG8H+ThpYI"
 call {vg_brainpoolp320r1_mul_mod_n}
 .base64 "gzCEdIKA"
+.p2align 6
 .option pop"#,
         vg_brainpoolp320r1_mul_mod_n = sym crate::ecdsa_brainpoolp320r1::vg_brainpoolp320r1_mul_mod_n::vg_brainpoolp320r1_mul_mod_n,
     )

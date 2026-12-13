@@ -46,4 +46,5 @@ vg_ct_eq:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
+	.p2align 6
 	.option pop

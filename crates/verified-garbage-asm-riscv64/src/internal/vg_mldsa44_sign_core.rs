@@ -16,6 +16,7 @@ pub(crate) unsafe extern "C" fn vg_mldsa44_sign_core() {
 .base64 "QREG5KqHAUg="
 call {vg_mldsa44_sign_with_cache}
 .base64 "omBBAYKA"
+.p2align 6
 .option pop"#,
         vg_mldsa44_sign_with_cache = sym crate::mldsa44::vg_mldsa44_sign_with_cache::vg_mldsa44_sign_with_cache,
     )

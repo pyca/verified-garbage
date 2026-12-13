@@ -45,4 +45,5 @@ vg_triple_des_modes_crypt_encrypt:
 	ld s11, 1024(s0)
 	ld s0, 1040(s0)
 	ret
+	.p2align 6
 	.option pop

@@ -105,7 +105,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
-bx lr",
+bx lr
+.p2align 6",
         vg_x25519 = sym super::x25519::vg_x25519::vg_x25519,
     )
 }
@@ -218,7 +219,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
-bx lr",
+bx lr
+.p2align 6",
         vg_x25519_umaal = sym super::x25519::vg_x25519_umaal::vg_x25519_umaal,
     )
 }
@@ -1348,7 +1350,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
-bx lr",
+bx lr
+.p2align 6",
         vg_ed25519_comb_multiply_umaal = sym super::ed25519::vg_ed25519_comb_multiply_umaal::vg_ed25519_comb_multiply_umaal,
         vg_gf25519_r16_mul_umaal = sym super::ed25519::vg_gf25519_r16_mul_umaal::vg_gf25519_r16_mul_umaal,
         vg_gf25519_r16_sqr16_umaal = sym super::ed25519::vg_gf25519_r16_sqr16_umaal::vg_gf25519_r16_sqr16_umaal,
@@ -2477,7 +2480,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
-bx lr",
+bx lr
+.p2align 6",
         vg_ed25519_comb_multiply = sym super::ed25519::vg_ed25519_comb_multiply::vg_ed25519_comb_multiply,
         vg_gf25519_r16_mul = sym super::ed25519::vg_gf25519_r16_mul::vg_gf25519_r16_mul,
         vg_gf25519_r16_sqr16 = sym super::ed25519::vg_gf25519_r16_sqr16::vg_gf25519_r16_sqr16,

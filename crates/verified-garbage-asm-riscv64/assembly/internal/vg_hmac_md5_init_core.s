@@ -125,4 +125,5 @@ vg_hmac_md5_init_core:
 	ld s8, 112(s8)
 	addi sp, sp, 144
 	ret
+	.p2align 6
 	.option pop

@@ -102,3 +102,4 @@ vg_dsa_equal_32_l14816_296:
 	and r4, r4, r2
 	str r4, [r12, #116]
 	bx lr
+	.p2align 6

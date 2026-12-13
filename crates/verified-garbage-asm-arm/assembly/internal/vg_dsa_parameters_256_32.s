@@ -141,3 +141,4 @@ vg_dsa_parameters_256_32:
 	bl {vg_dsa_is_one_256_l14944}
 	ldr lr, [r12, #168]
 	bx lr
+	.p2align 6

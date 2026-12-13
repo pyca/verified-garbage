@@ -1277,3 +1277,4 @@ vg_cmac_triple_des_block:
 	ldr r11, [r10, #152]
 	ldr lr, [r10, #156]
 	bx lr
+	.p2align 6

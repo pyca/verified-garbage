@@ -20,4 +20,5 @@ vg_cmac_aes_update:
 	ld ra, 16(t0)
 	ld s1, 24(t0)
 	ret
+	.p2align 6
 	.option pop

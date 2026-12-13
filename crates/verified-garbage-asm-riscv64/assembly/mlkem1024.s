@@ -53,6 +53,7 @@ vg_mlkem1024_check_ek:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
+	.p2align 6
 	.option pop
 
 vg_mlkem1024_encaps:
@@ -111,6 +112,7 @@ vg_mlkem1024_encaps:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
+	.p2align 6
 	.option pop
 
 vg_mlkem1024_encaps_h:
@@ -169,6 +171,7 @@ vg_mlkem1024_encaps_h:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
+	.p2align 6
 	.option pop
 
 vg_mlkem1024_keygen_matrix:
@@ -227,6 +230,7 @@ vg_mlkem1024_keygen_matrix:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
+	.p2align 6
 	.option pop
 
 vg_mlkem1024_decaps_matrix:
@@ -285,4 +289,5 @@ vg_mlkem1024_decaps_matrix:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
+	.p2align 6
 	.option pop

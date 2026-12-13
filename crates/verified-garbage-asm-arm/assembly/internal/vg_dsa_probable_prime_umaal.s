@@ -1244,3 +1244,4 @@ vg_dsa_probable_prime_umaal:
 	ldr r12, [sp], #56
 	add sp, sp, #32
 	bx lr
+	.p2align 6

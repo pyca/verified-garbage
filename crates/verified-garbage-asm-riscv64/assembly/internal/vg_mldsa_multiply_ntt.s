@@ -32,4 +32,5 @@ vg_mldsa_multiply_ntt:
 	addi t1, t1, -1
 	bnez t1, 20b
 	ret
+	.p2align 6
 	.option pop

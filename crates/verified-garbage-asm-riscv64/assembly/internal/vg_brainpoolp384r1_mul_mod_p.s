@@ -971,4 +971,5 @@ vg_brainpoolp384r1_mul_mod_p:
 	ld s11, 1704(a3)
 	ld t1, 1712(a3)
 	ret
+	.p2align 6
 	.option pop

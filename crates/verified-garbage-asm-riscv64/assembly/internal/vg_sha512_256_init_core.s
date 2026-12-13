@@ -176,4 +176,5 @@ vg_sha512_256_init_core:
 	srli t2, t1, 24
 	sb t2, 63(a0)
 	ret
+	.p2align 6
 	.option pop
