@@ -50,6 +50,13 @@ def addCall (umaal : Bool) : Prog isa := .call ("vg_ed25519_r16_point_add" ++ su
 /-- A call of `vg_ed25519_r16_point_double`. -/
 def doubleCall (umaal : Bool) : Prog isa := .call ("vg_ed25519_r16_point_double" ++ suffix umaal) (doubleFn umaal)
 
+/-- `vg_ed25519_r16_double_t` (with `umaal`, `vg_ed25519_r16_double_t_umaal`): the doubling's
+`T` (`doubleTOps`), its product inlined, which writes neither `r10` nor `r11`. -/
+def doubleTFn (umaal : Bool) : Prog isa := asFn false (fieldCode umaal doubleTOps)
+
+/-- A call of `vg_ed25519_r16_double_t`. -/
+def doubleTCall (umaal : Bool) : Prog isa := .call ("vg_ed25519_r16_double_t" ++ suffix umaal) (doubleTFn umaal)
+
 end Point16
 
 end VG.Impl.Ed25519.Arm

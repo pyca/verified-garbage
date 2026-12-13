@@ -2063,6 +2063,7 @@ theorem verify_codeOk (umaal : Bool) : CodeOk (VerifyMessage.code umaal) 280 := 
     Impl.Ed25519.Arm.fieldEqual, Impl.Ed25519.Arm.constPoint, Impl.Ed25519.Arm.copyPointToQ,
     Impl.Ed25519.Arm.mulCall, Impl.Ed25519.Arm.asFn, Impl.Ed25519.Arm.Point16.addFn,
     Impl.Ed25519.Arm.Point16.doubleFn, Impl.Ed25519.Arm.Point16.addCall,
+    Impl.Ed25519.Arm.Point16.doubleTFn, Impl.Ed25519.Arm.Point16.doubleTCall,
     Impl.Ed25519.Arm.Point16.doubleCall, Impl.Ed25519.Arm.canonicalY, Impl.Ed25519.Arm.pointDecodeLoad,
     Impl.Ed25519.Arm.pointDecode, Impl.Ed25519.Arm.pointEqual,
     Impl.Ed25519.Arm.sqn, Impl.Ed25519.Arm.chain250,
