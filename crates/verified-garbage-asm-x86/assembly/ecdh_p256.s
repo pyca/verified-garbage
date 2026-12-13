@@ -4219,7 +4219,53 @@ vg_ecdh_p256:
 	pop eax
 	pop eax
 	pop eax
-	call {vg_p256_inv_mod_p}
+	mov eax, 1
+	mov DWORD PTR [edi+1824], eax
+	mov eax, 6144
+	mov DWORD PTR [edi+1828], eax
+	mov eax, 2560
+	mov DWORD PTR [edi+1832], eax
+	mov eax, -768
+	mov DWORD PTR [edi+1836], eax
+	mov eax, -8193
+	mov DWORD PTR [edi+1840], eax
+	mov eax, -4609
+	mov DWORD PTR [edi+1844], eax
+	mov eax, -769
+	mov DWORD PTR [edi+1848], eax
+	mov eax, -4609
+	mov DWORD PTR [edi+1852], eax
+	mov eax, 6399
+	mov DWORD PTR [edi+1856], eax
+	mov eax, -6145
+	mov DWORD PTR [edi+1860], eax
+	mov eax, -2561
+	mov DWORD PTR [edi+1864], eax
+	mov eax, 767
+	mov DWORD PTR [edi+1868], eax
+	mov eax, 8193
+	mov DWORD PTR [edi+1872], eax
+	mov eax, 4608
+	mov DWORD PTR [edi+1876], eax
+	mov eax, 768
+	mov DWORD PTR [edi+1880], eax
+	mov eax, 4609
+	mov DWORD PTR [edi+1884], eax
+	mov eax, -6401
+	mov DWORD PTR [edi+1888], eax
+	call {vg_inv256_mod_p}
+	mov eax, 1640
+	mov ecx, 1576
+	mov edx, 992
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p256_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
 	mov eax, 992
 	mov ecx, 512
 	mov edx, 1152

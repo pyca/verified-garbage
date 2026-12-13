@@ -1068,7 +1068,53 @@ vg_ecdsa_secp256k1_verify:
 	pop eax
 	pop eax
 	pop eax
-	call {vg_secp256k1_inv_mod_n}
+	mov eax, 1435021631
+	mov DWORD PTR [edi+1824], eax
+	mov eax, -1302669848
+	mov DWORD PTR [edi+1828], eax
+	mov eax, -1760888161
+	mov DWORD PTR [edi+1832], eax
+	mov eax, 1729451016
+	mov DWORD PTR [edi+1836], eax
+	mov eax, -1387238329
+	mov DWORD PTR [edi+1840], eax
+	mov eax, -1842979492
+	mov DWORD PTR [edi+1844], eax
+	mov eax, -793585044
+	mov DWORD PTR [edi+1848], eax
+	mov eax, -1290582031
+	mov DWORD PTR [edi+1852], eax
+	mov eax, -284070479
+	mov DWORD PTR [edi+1856], eax
+	mov eax, 500919129
+	mov DWORD PTR [edi+1860], eax
+	mov eax, 684155885
+	mov DWORD PTR [edi+1864], eax
+	mov eax, 1211321395
+	mov DWORD PTR [edi+1868], eax
+	mov eax, 224293023
+	mov DWORD PTR [edi+1872], eax
+	mov eax, 1842979490
+	mov DWORD PTR [edi+1876], eax
+	mov eax, 793585043
+	mov DWORD PTR [edi+1880], eax
+	mov eax, 1290582030
+	mov DWORD PTR [edi+1884], eax
+	mov eax, 284070478
+	mov DWORD PTR [edi+1888], eax
+	call {vg_inv256_mod_n}
+	mov eax, 1640
+	mov ecx, 1576
+	mov edx, 992
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_secp256k1_mul_mod_n}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
 	mov eax, 384
 	mov ecx, 1088
 	mov edx, 1344
