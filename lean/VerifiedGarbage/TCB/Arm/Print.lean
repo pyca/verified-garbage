@@ -86,6 +86,13 @@ def printer : Printer isa where
   jump l := s!"b {l}"
   ret := [.text "bx lr"]
   call := "bl"
+  /- Every function starts on a 64-byte boundary, a cache line, as on
+  AArch64, x86 and x86-64. So where a function's code, and its loops, lie
+  relative to the fetch blocks and cache lines is fixed by the function
+  alone: a change to other code cannot move them, and with them its
+  performance. On the Thumb benchmark runner (Neoverse N2), adding an
+  unrelated module to the crate moved brainpool ECDH by up to 6%. -/
+  funcAlign := [".p2align 6"]
   unencodable
     | .align k =>
       if k ∈ [4, 5, 6] then none else some s!"`.p2align {k}`: only 4, 5 and 6 are allowed"

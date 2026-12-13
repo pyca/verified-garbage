@@ -2246,7 +2246,8 @@ ldr r9, [r12, #148]
 ldr r10, [r12, #152]
 ldr r11, [r12, #156]
 ldr lr, [r12, #160]
-bx lr",
+bx lr
+.p2align 6",
         vg_dsa_parameters_256_20_umaal = sym crate::dsa::vg_dsa_parameters_256_20_umaal::vg_dsa_parameters_256_20_umaal,
         vg_dsa_parameters_384_32_umaal = sym crate::dsa::vg_dsa_parameters_384_32_umaal::vg_dsa_parameters_384_32_umaal,
         vg_dsa_parameters_256_32_umaal = sym crate::dsa::vg_dsa_parameters_256_32_umaal::vg_dsa_parameters_256_32_umaal,

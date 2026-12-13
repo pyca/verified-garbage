@@ -84,6 +84,7 @@ vg_rsa_pss_sign_precomputed_umaal:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 6
 
 vg_rsa_pss_verify_precomputed_umaal:
 	push {r10, lr}
@@ -151,6 +152,7 @@ vg_rsa_pss_verify_precomputed_umaal:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 6
 
 vg_rsa_pss_sign_precomputed:
 	push {r10, lr}
@@ -232,6 +234,7 @@ vg_rsa_pss_sign_precomputed:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 6
 
 vg_rsa_pss_verify_precomputed:
 	push {r10, lr}
@@ -299,3 +302,4 @@ vg_rsa_pss_verify_precomputed:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 6

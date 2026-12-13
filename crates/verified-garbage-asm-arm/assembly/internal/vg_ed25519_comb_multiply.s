@@ -6481,3 +6481,4 @@ vg_ed25519_comb_multiply:
 	add r12, r0, r12
 	ldr lr, [r12, #0]
 	bx lr
+	.p2align 6
