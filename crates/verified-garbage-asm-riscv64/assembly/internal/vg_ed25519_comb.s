@@ -359,10 +359,8 @@ vg_ed25519_comb:
 	sd a2, 184(a3)
 	sd a4, 728(a3)
 	addi s1, zero, 0
-	slli a2, s1, 2
-	add a2, a2, s1
-	addi a2, a2, 5
-	srli a2, a2, 7
+	addi a2, s1, 7
+	srli a2, a2, 5
 	addi a5, zero, 25
 	mul a2, a2, a5
 	sub a1, s1, a2
@@ -1232,10 +1230,8 @@ vg_ed25519_comb:
 	or a0, a0, t1
 	sd a0, 280(a3)
 	addi s1, zero, 1
-	slli a2, s1, 2
-	add a2, a2, s1
-	addi a2, a2, 5
-	srli a2, a2, 7
+	addi a2, s1, 7
+	srli a2, a2, 5
 	addi a5, zero, 25
 	mul a2, a2, a5
 	sub a1, s1, a2
@@ -4250,10 +4246,8 @@ vg_ed25519_comb:
 	sd a0, 280(a3)
 	sd t6, 184(a3)
 	addi s1, s1, 1
-	slli a2, s1, 2
-	add a2, a2, s1
-	addi a2, a2, 5
-	srli a2, a2, 7
+	addi a2, s1, 7
+	srli a2, a2, 5
 	addi a5, zero, 25
 	mul a2, a2, a5
 	sub a1, s1, a2

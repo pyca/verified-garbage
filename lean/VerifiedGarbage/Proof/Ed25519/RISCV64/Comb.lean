@@ -59,7 +59,7 @@ open VG VG.RISCV64 VG.Impl.Ed25519.RISCV64
 open VG.Spec.Ed25519 (bytesAt)
 
 /-- The region of the comb's tables at `T`. -/
-abbrev TBL (T : Addr) : Region := ⟨T, 39936⟩
+abbrev TBL (T : Addr) : Region := ⟨T, 41472⟩
 
 /-- The precondition, by register: `out` in `a0`, `scalar` in `a1`, `scratch`, aligned, in `a2`. -/
 structure BasePre (s : State) : Prop where
@@ -69,8 +69,8 @@ structure BasePre (s : State) : Prop where
   out_ws : (⟨s.gpr .a0, 32⟩ : Region).Disjoint ⟨s.gpr .a2, 8192⟩
   sc_ws : (⟨s.gpr .a1, 32⟩ : Region).Disjoint ⟨s.gpr .a2, 8192⟩
   tal : (s.syms combSym).toNat % 8 = 0
-  tfit : (s.syms combSym).toNat + 39936 ≤ 2 ^ 64
-  words : ∀ q < 26 * 192, s.mem.readW (s.syms combSym + BitVec.ofNat 64 (8 * q)) 64 = combWord q
+  tfit : (s.syms combSym).toNat + 41472 ≤ 2 ^ 64
+  words : ∀ q < 27 * 192, s.mem.readW (s.syms combSym + BitVec.ofNat 64 (8 * q)) 64 = tblWord q
   tbl_ws : (TBL (s.syms combSym)).Disjoint ⟨s.gpr .a2, 8192⟩
 
 /-- `vg_ed25519_scalar_base`'s contract by register, an internal function's: `BasePre`. -/
@@ -83,16 +83,16 @@ def baseRV : Contract isa where
 /-- What the proof of `vg_ed25519_scalar_base` gives. -/
 def BaseOk : Prop := ∀ s, baseRV.pre s → ∃ t s', Exec isa scalarBase s t s' ∧ abiPreserved s s' ∧ baseRV.post s s'
 
-theorem combWords_length : combWords.length = 26 * 192 := by simp [combWords]
+theorem combWords_length : combWords.length = 27 * 192 := by simp [combWords]
 
-theorem combWords_getD {q : Nat} (hq : q < 26 * 192) : combWords.getD q 0 = combWord q := by
+theorem combWords_getD {q : Nat} (hq : q < 27 * 192) : combWords.getD q 0 = tblWord q := by
   simp [combWords, hq]
 
-/-- What `abi.withConsts [(combSym, ws)]` says of the comb's table, for words `ws` of `combWord`. -/
-theorem tbl_of_consts' {st : Nat} {s : State} {ws : List (BitVec 64)} (hl : ws.length = 26 * 192)
-    (hg : ∀ q < 26 * 192, ws.getD q 0 = combWord q) (h : ConstsOk [(combSym, ws)] st s) :
-    TBL (s.syms combSym) ∈ s.rd ∧ (s.syms combSym).toNat % 8 = 0 ∧ (s.syms combSym).toNat + 39936 ≤ 2 ^ 64 ∧
-      (∀ q < 26 * 192, s.mem.readW (s.syms combSym + BitVec.ofNat 64 (8 * q)) 64 = combWord q) ∧
+/-- What `abi.withConsts [(combSym, ws)]` says of the comb's table, for words `ws` of `tblWord`. -/
+theorem tbl_of_consts' {st : Nat} {s : State} {ws : List (BitVec 64)} (hl : ws.length = 27 * 192)
+    (hg : ∀ q < 27 * 192, ws.getD q 0 = tblWord q) (h : ConstsOk [(combSym, ws)] st s) :
+    TBL (s.syms combSym) ∈ s.rd ∧ (s.syms combSym).toNat % 8 = 0 ∧ (s.syms combSym).toNat + 41472 ≤ 2 ^ 64 ∧
+      (∀ q < 27 * 192, s.mem.readW (s.syms combSym + BitVec.ofNat 64 (8 * q)) 64 = tblWord q) ∧
       (∀ r ∈ s.wr, (TBL (s.syms combSym)).Disjoint r) ∧
       ∀ r ∈ RISCV64.abi.reserved st s, (TBL (s.syms combSym)).Disjoint r := by
   have hrd := h.rd1
@@ -107,15 +107,15 @@ theorem tbl_of_consts' {st : Nat} {s : State} {ws : List (BitVec 64)} (hl : ws.l
 
 /-- What `abi.withConsts combConsts` says of the comb's table. -/
 theorem tbl_of_consts {st : Nat} {s : State} (h : ConstsOk combConsts st s) :
-    TBL (s.syms combSym) ∈ s.rd ∧ (s.syms combSym).toNat % 8 = 0 ∧ (s.syms combSym).toNat + 39936 ≤ 2 ^ 64 ∧
-      (∀ q < 26 * 192, s.mem.readW (s.syms combSym + BitVec.ofNat 64 (8 * q)) 64 = combWord q) ∧
+    TBL (s.syms combSym) ∈ s.rd ∧ (s.syms combSym).toNat % 8 = 0 ∧ (s.syms combSym).toNat + 41472 ≤ 2 ^ 64 ∧
+      (∀ q < 27 * 192, s.mem.readW (s.syms combSym + BitVec.ofNat 64 (8 * q)) 64 = tblWord q) ∧
       (∀ r ∈ s.wr, (TBL (s.syms combSym)).Disjoint r) ∧
       ∀ r ∈ RISCV64.abi.reserved st s, (TBL (s.syms combSym)).Disjoint r :=
   tbl_of_consts' combWords_length (fun _ hq => combWords_getD hq) h
 
 /-- The readable regions under `abi.withConsts [(combSym, ws)]`: those without it, then the table. -/
 theorem rd_of_consts' {st : Nat} {s : State} {ws : List (BitVec 64)} {L : List Region}
-    (hl : ws.length = 26 * 192) (h : ConstsOk [(combSym, ws)] st s)
+    (hl : ws.length = 27 * 192) (h : ConstsOk [(combSym, ws)] st s)
     (hL : s.rd.take (s.rd.length - 1) = L) : s.rd = L ++ [TBL (s.syms combSym)] := by
   have h1 := h.1
   simp only [List.length_singleton, constRegs, Abi.constRegions, List.map_cons, List.map_nil, hl] at h1
@@ -130,8 +130,8 @@ theorem rd_of_consts {st : Nat} {s : State} {L : List Region} (h : ConstsOk comb
 theorem basePre_call {t : State} {o p w T : Addr} (h0 : t.gpr .a0 = o) (h1 : t.gpr .a1 = p)
     (h2 : t.gpr .a2 = w) (hsy : t.syms combSym = T) (al : w.toNat % 8 = 0)
     (oW : (⟨o, 32⟩ : Region).Disjoint ⟨w, 8192⟩) (pW : (⟨p, 32⟩ : Region).Disjoint ⟨w, 8192⟩)
-    (tal : T.toNat % 8 = 0) (tfit : T.toNat + 39936 ≤ 2 ^ 64)
-    (words : ∀ q < 26 * 192, t.mem.readW (T + BitVec.ofNat 64 (8 * q)) 64 = combWord q)
+    (tal : T.toNat % 8 = 0) (tfit : T.toNat + 41472 ≤ 2 ^ 64)
+    (words : ∀ q < 27 * 192, t.mem.readW (T + BitVec.ofNat 64 (8 * q)) 64 = tblWord q)
     (tW : (TBL T).Disjoint ⟨w, 8192⟩) :
     BasePre (t.callEntry.withRegions [⟨p, 32⟩, TBL T] [⟨o, 32⟩, ⟨w, 8192⟩]) := by
   have e0 : (t.callEntry.withRegions [⟨p, 32⟩, TBL T] [⟨o, 32⟩, ⟨w, 8192⟩]).gpr .a0 = o := by
@@ -185,8 +185,8 @@ any bytes there. For the copy of a scalar `S`, with zero after it (`ScalOk`), th
 step `n ≤ 50` is `S`'s chunk `chunk n` (`digAt_eq`).
 
 *The selection.* The entry of the digit's magnitude `a` of table `i`, or the identity's for
-`a = 0`, into slots 4–6 (`combSelect_ok`), from table `tIdx n` of step `n`, which is in range
-for every step, the one after the last included (`tIdx_lt`).
+`a = 0`, into slots 4–6 (`combSelect_ok`), from table `tIdx n` of step `n`: the step after the
+last reads the static's 27th table, of zeros (`tIdx_fact`).
 
 *The step.* The second half of the addition and the next step's selection are independent
 (`addSelect_indep`, by evaluating their footprints), so the woven block runs as the second
@@ -639,9 +639,9 @@ theorem topBit_byte {m : Mem} {b : Addr} {S : Nat} (h : ScalOk m b S) :
 doublewords. -/
 structure TblAt (s : State) (T : Addr) : Prop where
   al : T.toNat % 8 = 0
-  fit : T.toNat + 39936 ≤ 2 ^ 64
-  rd : InRegions (s.rd ++ s.wr) T 39936
-  words : ∀ q < 26 * 192, s.mem.readW (T + BitVec.ofNat 64 (8 * q)) 64 = combWord q
+  fit : T.toNat + 41472 ≤ 2 ^ 64
+  rd : InRegions (s.rd ++ s.wr) T 41472
+  words : ∀ q < 27 * 192, s.mem.readW (T + BitVec.ofNat 64 (8 * q)) 64 = tblWord q
 
 theorem TblAt.of_frame {s t : State} {T : Addr} {L : List Region} (h : TblAt s T)
     (hr : t.rd ++ t.wr = s.rd ++ s.wr) (hf : Frame L s.mem t.mem) (hd : ∀ r ∈ L, (TBL T).Disjoint r) :
@@ -653,16 +653,31 @@ theorem TblAt.of_frame {s t : State} {T : Addr} {L : List Region} (h : TblAt s T
 /-- Doubleword `j` of coordinate `c` of the identity's `[1, 1, 0]`. -/
 def idDw (c j : Nat) : Nat := if c < 2 ∧ j = 0 then 1 else 0
 
+/-- Doubleword `j` of coordinate `c` of entry `m + 1` of table `i` of the static, the table of
+zeros' for `i = 26`. -/
+def tblDw (i m c j : Nat) : Nat := (tblWord (192 * i + 12 * m + 4 * c + j)).toNat
+
+theorem tblDw_word (i m c j : Nat) :
+    BitVec.ofNat 64 (tblDw i m c j) = tblWord (192 * i + 12 * m + 4 * c + j) :=
+  BitVec.eq_of_toNat_eq (by rw [BitVec.toNat_ofNat, tblDw, Nat.mod_eq_of_lt (BitVec.isLt _)])
+
+theorem tblDw_eq {i m c j : Nat} (hi : i < 26) (hm : m < 16) (hc : c < 3) (hj : j < 4) :
+    tblDw i m c j = combDw i m c j := by
+  obtain hq : 192 * i + 12 * m + 4 * c + j < 26 * 192 := by omega_using [hi, hm, hc, hj]
+  rw [tblDw, tblWord, ite_eq_left hq, combWord, BitVec.toNat_ofNat,
+    Nat.mod_eq_of_lt (by unfold combDw; exact Nat.mod_lt _ (by decide))]
+  congr 1 <;> omega_arith
+
 /-- Doubleword `j` of coordinate `c` the selection leaves for the magnitude `a` from table `i`:
 the identity's for `a = 0`, entry `a`'s for `a ≤ 16`, and zero above. -/
-def selV (i a c j : Nat) : Nat := if a = 0 then idDw c j else if a ≤ 16 then combDw i (a - 1) c j else 0
+def selV (i a c j : Nat) : Nat := if a = 0 then idDw c j else if a ≤ 16 then tblDw i (a - 1) c j else 0
 
 theorem selV_lt (i a c j : Nat) : selV i a c j < 2 ^ 64 := by
-  unfold selV idDw combDw
+  unfold selV idDw
   split
   · split <;> decide
   · split
-    · exact Nat.mod_lt _ (by decide)
+    · exact BitVec.isLt _
     · decide
 
 /-- Doubleword `j` of coordinate `c` of entry `a ≤ 16` of table `i`, the identity's for `a = 0`. -/
@@ -672,15 +687,16 @@ private theorem selDw_zero_fact : ∀ c < 3, ∀ j < 4,
     (combCoord ⟨1, 1, 0, 2⟩ c).val / 2 ^ (64 * j) % 2 ^ 64 = idDw c j := by
   decide
 
-theorem selV_eq {i a c j : Nat} (ha : a ≤ 16) (hc : c < 3) (hj : j < 4) : selV i a c j = selDw i a c j := by
+theorem selV_eq {i a c j : Nat} (hi : i < 26) (ha : a ≤ 16) (hc : c < 3) (hj : j < 4) :
+    selV i a c j = selDw i a c j := by
   unfold selV
   rcases Nat.eq_zero_or_pos a with rfl | apos
   · rw [ite_eq_left rfl, selDw]
     obtain e : Comb26.combCached i 0 = ⟨1, 1, 0, 2⟩ := by unfold Comb26.combCached; rfl
     rw [e]
     exact (selDw_zero_fact c hc j hj).symm
-  · rw [ite_eq_right (by omega_using [apos]), ite_eq_left ha, combDw, selDw,
-      show a - 1 + 1 = a by omega_using [apos]]
+  · rw [ite_eq_right (by omega_using [apos]), ite_eq_left ha,
+      tblDw_eq hi (by omega_using [ha, apos]) hc hj, combDw, selDw, show a - 1 + 1 = a by omega_using [apos]]
 
 private theorem cand_fact (a m : Nat) (x w : BitVec 64) :
     x ||| (w &&& maskB (decide (a = m + 1))) = if a = m + 1 then x ||| w else x := by
@@ -722,20 +738,20 @@ theorem SelCtx.mono {b T : Addr} {i a : Nat} {s t : State} {R : List Reg} {L : L
     exact h.idf
 
 theorem selectCand_ok {b T : Addr} {i a c j m : Nat} {s : State} (h : SelCtx b T i a s)
-    (hi : i < 26) (hc : c < 3) (hj : j < 4) (hm : m < 16) :
+    (hi : i < 27) (hc : c < 3) (hj : j < 4) (hm : m < 16) :
     WP isa (.block (selectCand (96 * m + 32 * c + 8 * j) m)) s fun t =>
-      t.gpr .a0 = s.gpr .a0 ||| (BitVec.ofNat 64 (combDw i m c j) &&& maskB (decide (a = m + 1))) ∧
+      t.gpr .a0 = s.gpr .a0 ||| (BitVec.ofNat 64 (tblDw i m c j) &&& maskB (decide (a = m + 1))) ∧
       Rest [.a0, .t1, .t2] s t ∧ t.mem = s.mem := by
   have hM : MSK = 1208 := rfl
   have fit := h.tbl.fit
-  obtain q_lt : 192 * i + 12 * m + 4 * c + j < 26 * 192 := by omega_using [hi, hc, hj, hm]
+  obtain q_lt : 192 * i + 12 * m + 4 * c + j < 27 * 192 := by omega_using [hi, hc, hj, hm]
   obtain e : 1536 * i + (96 * m + 32 * c + 8 * j) = 8 * (192 * i + 12 * m + 4 * c + j) := by omega_using []
   obtain ha : s.gpr .s2 + BitVec.ofNat 64 (96 * m + 32 * c + 8 * j) =
       T + BitVec.ofNat 64 (8 * (192 * i + 12 * m + 4 * c + j)) := by
     rw [h.s2, BitVec.add_assoc, ← BitVec.ofNat_add, e]
   obtain hv := h.tbl.words _ q_lt
-  obtain lv : combWord (192 * i + 12 * m + 4 * c + j) = BitVec.ofNat 64 (combDw i m c j) := by
-    unfold combWord; congr 2 <;> omega_arith
+  obtain lv : tblWord (192 * i + 12 * m + 4 * c + j) = BitVec.ofNat 64 (tblDw i m c j) :=
+    (tblDw_word i m c j).symm
   obtain hal : (T + BitVec.ofNat 64 (8 * (192 * i + 12 * m + 4 * c + j))).toNat % 8 = 0 := by
     rw [BitVec.toNat_add, BitVec.toNat_ofNat]; have := h.tbl.al; omega_using [this]
   obtain hin := CallLay.inRegions_sub h.tbl.rd (off := 8 * (192 * i + 12 * m + 4 * c + j)) (l := 8)
@@ -767,7 +783,7 @@ theorem selectCand_ok {b T : Addr} {i a c j m : Nat} {s : State} (h : SelCtx b T
       u₂.gpr, u₂.other .t1 (by decide), u₁.gpr, u₁.mem, hv, lv, h.mems m (by omega_using [hm3]) hm]
 
 theorem selectDw_ok {b T : Addr} {i a c j : Nat} {s : State} (h : SelCtx b T i a s)
-    (hi : i < 26) (hc : c < 3) (hj : j < 4) :
+    (hi : i < 27) (hc : c < 3) (hj : j < 4) :
     WP isa (.block (selectDw c j)) s fun t =>
       Rest [.a0, .t1, .t2] s t ∧
       t.mem = s.mem.writeW (b + BitVec.ofNat 64 (64 + 32 * (4 + c) + 8 * j))
@@ -793,7 +809,7 @@ theorem selectDw_ok {b T : Addr} {i a c j : Nat} {s : State} (h : SelCtx b T i a
   obtain h₀ := h.mono r₀ (by decide) (by rw [m₀]; exact Frame.refl (rs := []) _) (fun _ h => absurd h List.not_mem_nil)
   refine WP.mono (wp_range_flatMap (M := isa)
     (fun n t => SelCtx b T i a t ∧ Rest [.a0, .t1, .t2] s₀ t ∧ t.mem = s₀.mem ∧
-      t.gpr .a0 = BitVec.ofNat 64 (if 1 ≤ a ∧ a ≤ n then combDw i (a - 1) c j else
+      t.gpr .a0 = BitVec.ofNat 64 (if 1 ≤ a ∧ a ≤ n then tblDw i (a - 1) c j else
         if a = 0 then idDw c j else 0))
     (fun n t hn ⟨ht, rt, mt, gt⟩ => ?_) 16 (Nat.le_refl _) s₀
     ⟨h₀, Rest.refl _ _, rfl, by rw [g₀, ite_eq_right (show ¬(1 ≤ a ∧ a ≤ 0) by omega_using [])]⟩) fun s₁ ⟨h₁, r₁, m₁, g₁⟩ => ?_
@@ -815,7 +831,7 @@ theorem selectDw_ok {b T : Addr} {i a c j : Nat} {s : State} (h : SelCtx b T i a
   -- The store.
   refine X448.RISCV64.R64.sd_ok h₁.ctx.ctx (d := 64 + 32 * (4 + c) + 8 * j) (by omega_using [hc, hj])
     (by omega_using []) fun t ut => WP.block_nil ⟨r₀.trans (r₁.trans (ut.rest _)), ?_⟩
-  obtain sel : (if 1 ≤ a ∧ a ≤ 16 then combDw i (a - 1) c j else if a = 0 then idDw c j else 0) =
+  obtain sel : (if 1 ≤ a ∧ a ≤ 16 then tblDw i (a - 1) c j else if a = 0 then idDw c j else 0) =
       selV i a c j := by
     unfold selV
     rcases Nat.eq_zero_or_pos a with a0 | apos
@@ -842,7 +858,7 @@ structure SelInv (b T : Addr) (i a : Nat) (s₀ : State) (q : Nat) (s : State) :
   frame : Frame [selR b] s₀.mem s.mem
   dws : ∀ q' < q, X448.RISCV64.R64.dw s.mem b (192 + 8 * q') = selV i a (q' / 4) (q' % 4)
 
-theorem combSelect_ok {b T : Addr} {i a : Nat} {s : State} (h : SelCtx b T i a s) (hi : i < 26) :
+theorem combSelect_ok {b T : Addr} {i a : Nat} {s : State} (h : SelCtx b T i a s) (hi : i < 27) :
     WP isa (.block combSelect) s fun t =>
       Rest [.a0, .t1, .t2] s t ∧ Frame [selR b] s.mem t.mem ∧
       ∀ q < 12, X448.RISCV64.R64.dw t.mem b (192 + 8 * q) = selV i a (q / 4) (q % 4) := by
@@ -873,7 +889,7 @@ theorem val4_digits (v : Nat) :
   omega_using []
 
 /-- The selected entry's coordinate `c` in slot `4 + c`. -/
-theorem sel_env {m : Mem} {b : Addr} {i a : Nat} (ha : a ≤ 16)
+theorem sel_env {m : Mem} {b : Addr} {i a : Nat} (hi : i < 26) (ha : a ≤ 16)
     (h : ∀ q < 12, X448.RISCV64.R64.dw m b (192 + 8 * q) = selV i a (q / 4) (q % 4))
     (sl : Slot) (c : Nat) (hc : c < 3) (hs : sl.val = 4 + c) :
     env m b sl = combCoord (Comb26.combCached i a) c := by
@@ -882,7 +898,7 @@ theorem sel_env {m : Mem} {b : Addr} {i a : Nat} (ha : a ≤ 16)
     obtain hl : ∀ j < 4, X448.RISCV64.R64.ew m b (offset sl) j =
         (combCoord (Comb26.combCached i a) c).val / 2 ^ (64 * j) % 2 ^ 64 := fun j hj => by
       obtain e := h (4 * c + j) (by omega_using [hc, hj])
-      rw [selV_eq ha (by omega_using [hc, hj]) (by omega_using [hj])] at e
+      rw [selV_eq hi ha (by omega_using [hc, hj]) (by omega_using [hj])] at e
       rw [show (4 * c + j) / 4 = c by omega_using [hj], show (4 * c + j) % 4 = j by omega_using [hj],
         show 192 + 8 * (4 * c + j) = offset sl + 8 * j by simp only [offset, hs]; omega_using []] at e
       exact e
@@ -932,7 +948,7 @@ theorem fieldCode_flat : ∀ (ops : List FieldOp), (∀ op ∈ ops, fieldOpInl o
 theorem addParts : addPart1 ++ addPart2 = addAffineOps := rfl
 
 /-- The table is apart from the working space's first 2048 bytes, as the woven step needs. -/
-theorem tabApart_of {s : State} {b T : Addr} {i : Nat} (hi : i < 26) (h3 : s.gpr .a3 = b)
+theorem tabApart_of {s : State} {b T : Addr} {i : Nat} (hi : i < 27) (h3 : s.gpr .a3 = b)
     (h2 : s.gpr .s2 = T + BitVec.ofNat 64 (1536 * i)) (apart : (TBL T).Disjoint ⟨b, 8192⟩) :
     Interleave.TabApart .a3 .s2 2048 1536 s := by
   intro o ho o' ho' e
@@ -1056,11 +1072,12 @@ theorem combDbls_ok {b : Addr} {s : State} (hc : Ctx8 b s) :
 
 /-! ## The accumulator -/
 
-/-- Step `n`'s table: `n - 25 ⌊(5 n + 5) / 128⌋`, `n` for `n < 25`, `n - 25` up to step 50, and
-1 for step 51, whose entry no step adds. -/
-def tIdx (n : Nat) : Nat := n - 25 * ((5 * n + 5) / 128)
+/-- Step `n`'s table: `n - 25 ⌊(n + 7) / 32⌋`, `n` for `n < 25`, `n - 25` up to step 50, and
+the table of zeros, 26, for step 51, whose entry no step adds. -/
+def tIdx (n : Nat) : Nat := n - 25 * ((n + 7) / 32)
 
-theorem tIdx_fact : ∀ n ≤ 52, tIdx n < 26 ∧ (n ≤ 50 → tIdx n = if n < 25 then n else n - 25) := by decide
+theorem tIdx_fact : ∀ n ≤ 52, (n ≤ 51 → tIdx n < 27) ∧
+    (n ≤ 50 → tIdx n < 26 ∧ tIdx n = if n < 25 then n else n - 25) := by decide
 
 /-- The accumulator's multiple of `B` after `n` steps (and the doublings after step 24). -/
 def accV (S n : Nat) : ℤ :=
@@ -1071,7 +1088,7 @@ theorem accV_step {S j : Nat} (h1 : 1 ≤ j) (h51 : j ≤ 51) (h25 : j ≠ 25) :
     accV S j = accV S (j - 1) + Comb26.sdig S (chunk (j - 1)) * 1024 ^ tIdx (j - 1) := by
   obtain ⟨k, rfl⟩ : ∃ k, j = k + 1 := ⟨j - 1, by omega_using [h1]⟩
   rw [Nat.add_sub_cancel]
-  obtain ht := (tIdx_fact k (by omega_using [h51])).2 (by omega_using [h51])
+  obtain ht := ((tIdx_fact k (by omega_using [h51])).2 (by omega_using [h51])).2
   by_cases hk : k < 24
   · rw [accV, ite_eq_left (by omega_using [hk]), accV, ite_eq_left (by omega_using [hk]), chunk,
       ite_eq_left (by omega_using [hk]), ht, ite_eq_left (by omega_using [hk])]
@@ -1103,7 +1120,7 @@ theorem stepEntry_ok (S n : Nat) (hn : n ≤ 50) :
         (Comb26.mag (Comb26.nib S (chunk n))))
       else Comb26.combCached (tIdx n) (Comb26.mag (Comb26.nib S (chunk n)))) = Proof.Ed25519.cache q ∧
       q.Z = 1 ∧ Rep q ((Comb26.sdig S (chunk n) * 1024 ^ tIdx n) • baseAff) := by
-  obtain ⟨q, h1, h2, h3⟩ := Comb26.combEntry_ok (tIdx n) (Comb26.nib S (chunk n)) (tIdx_fact n (by omega_using [hn])).1
+  obtain ⟨q, h1, h2, h3⟩ := Comb26.combEntry_ok (tIdx n) (Comb26.nib S (chunk n)) ((tIdx_fact n (by omega_using [hn])).2 hn).1
     (Nat.mod_lt _ (by decide))
   exact ⟨q, h1, h2, by simpa only [Comb26.sdig] using h3⟩
 
@@ -1263,38 +1280,36 @@ private theorem counter_fact : ∀ j ≤ 51,
     ((BitVec.ofNat 64 (j + 1) - BitVec.ofNat 64 52) != 0) = decide (j + 1 ≠ 52) := by decide
 
 private theorem tbl_fact : ∀ k ≤ 52,
-    (BitVec.ofNat 64 k - ((BitVec.ofNat 64 k <<< 2 + BitVec.ofNat 64 k + BitVec.ofNat 64 5) >>> 7) *
-      BitVec.ofNat 64 25) * BitVec.ofNat 64 1536 = BitVec.ofNat 64 (1536 * tIdx k) := by decide
+    (BitVec.ofNat 64 k - ((BitVec.ofNat 64 k + BitVec.ofNat 64 7) >>> 5) * BitVec.ofNat 64 25) *
+      BitVec.ofNat 64 1536 = BitVec.ofNat 64 (1536 * tIdx k) := by decide
 
 /-- The address of the table of step `k ≤ 52` into `s2`. -/
 theorem combTableAddr_ok {s : State} {T : Addr} {k : Nat} (hk : k ≤ 52) (h1 : s.gpr .s1 = BitVec.ofNat 64 k)
     (hsy : s.syms combSym = T) :
     WP isa (.block combTableAddr) s fun t => t.gpr .s2 = T + BitVec.ofNat 64 (1536 * tIdx k) ∧
       Rest [.a1, .a2, .a5, .s2] s t ∧ t.mem = s.mem ∧ t.syms = s.syms := by
-  rw [show combTableAddr = [.shift .sll .d .a2 .s1 2, .add .a2 .a2 .s1, .addi .a2 .a2 5, .shift .srl .d .a2 .a2 7,
-      .li .a5 25, .mul .a2 .a2 .a5, .sub .a1 .s1 .a2, .li .a2 1536, .mul .a1 .a1 .a2] ++
+  rw [show combTableAddr = [.addi .a2 .s1 7, .shift .srl .d .a2 .a2 5, .li .a5 25, .mul .a2 .a2 .a5,
+      .sub .a1 .s1 .a2, .li .a2 1536, .mul .a1 .a1 .a2] ++
       ([.lla .s2 combSym, .add .s2 .s2 .a1] : List Instr) from rfl]
   refine WP.append (P := fun z => z.gpr .a1 = BitVec.ofNat 64 (1536 * tIdx k) ∧ Rest [.a1, .a2, .a5] s z ∧
       z.mem = s.mem ∧ z.syms = s.syms)
-    (WP.of_syms (wp_sll (by decide) fun z₁ v₁ => wp_add fun z₂ v₂ => wp_addi (imm := 5) (by decide) fun z₃ v₃ =>
-      wp_srl (by decide) fun z₄ v₄ => wp_li (imm := 25) (by decide) fun z₅ v₅ => wp_mul fun z₆ v₆ =>
-      wp_sub fun z₇ v₇ => wp_li (imm := 1536) (by decide) fun z₈ v₈ => wp_mul fun z₉ v₉ =>
+    (WP.of_syms (wp_addi (imm := 7) (by decide) fun z₁ v₁ => wp_srl (by decide) fun z₂ v₂ =>
+      wp_li (imm := 25) (by decide) fun z₃ v₃ => wp_mul fun z₄ v₄ =>
+      wp_sub fun z₅ v₅ => wp_li (imm := 1536) (by decide) fun z₆ v₆ => wp_mul fun z₇ v₇ =>
       WP.block_nil fun sy => ⟨?_, ?_, ?_, sy⟩))
     fun z ⟨z1, zr, zm, zsy⟩ => WP.of_syms (wp_lla fun z₁₀ v₁₀ sy₁₀ => wp_add fun z₁₁ v₁₁ =>
       WP.block_nil fun sy => ⟨?_, (zr.mono (by decide)).trans ((v₁₀.rest (by decide)).trans (v₁₁.rest (by decide))),
         by rw [v₁₁.mem, v₁₀.mem, zm], sy.trans zsy⟩)
-  · obtain e1 : z₆.gpr .s1 = BitVec.ofNat 64 k := by
-      rw [v₆.other _ (by decide), v₅.other _ (by decide), v₄.other _ (by decide), v₃.other _ (by decide),
-        v₂.other _ (by decide), v₁.other _ (by decide), h1]
-    obtain e6 : z₆.gpr .a2 = ((BitVec.ofNat 64 k <<< 2 + BitVec.ofNat 64 k + BitVec.ofNat 64 5) >>> 7) *
-        BitVec.ofNat 64 25 := by
-      rw [v₆.gpr, v₅.gpr, v₅.other .a2 (by decide), v₄.gpr, v₃.gpr, v₂.gpr, v₁.gpr, v₁.other .s1 (by decide), h1]
-    rw [v₉.gpr, v₈.gpr, v₈.other .a1 (by decide), v₇.gpr, e1, e6]
+  · obtain e1 : z₄.gpr .s1 = BitVec.ofNat 64 k := by
+      rw [v₄.other _ (by decide), v₃.other _ (by decide), v₂.other _ (by decide), v₁.other _ (by decide), h1]
+    obtain e4 : z₄.gpr .a2 = ((BitVec.ofNat 64 k + BitVec.ofNat 64 7) >>> 5) * BitVec.ofNat 64 25 := by
+      rw [v₄.gpr, v₃.gpr, v₃.other .a2 (by decide), v₂.gpr, v₁.gpr, h1]
+    rw [v₇.gpr, v₆.gpr, v₆.other .a1 (by decide), v₅.gpr, e1, e4]
     exact tbl_fact k hk
   · exact (v₁.rest (by decide)).trans ((v₂.rest (by decide)).trans ((v₃.rest (by decide)).trans
       ((v₄.rest (by decide)).trans ((v₅.rest (by decide)).trans ((v₆.rest (by decide)).trans
-      ((v₇.rest (by decide)).trans ((v₈.rest (by decide)).trans (v₉.rest (by decide)))))))))
-  · rw [v₉.mem, v₈.mem, v₇.mem, v₆.mem, v₅.mem, v₄.mem, v₃.mem, v₂.mem, v₁.mem]
+      (v₇.rest (by decide)))))))
+  · rw [v₇.mem, v₆.mem, v₅.mem, v₄.mem, v₃.mem, v₂.mem, v₁.mem]
   · rw [v₁₁.gpr, v₁₀.gpr, v₁₀.other .a1 (by decide), z1, zsy, hsy]
 
 theorem combStep_ok {s₀ s : State} {b T : Addr} {S j : Nat} (E : CombEnv s₀ b T)
@@ -1342,9 +1357,9 @@ theorem combStep_ok {s₀ s : State} {b T : Addr} {S j : Nat} (E : CombEnv s₀ 
         ∀ q < 12, X448.RISCV64.R64.dw y.mem b (192 + 8 * q) =
           selV (tIdx j) (Comb26.mag (digAt s.mem b j)) (q / 4) (q % 4) := by
     unfold addSelect
-    refine Interleave.weave_tab addSelect_indep (tabApart_of hti.1 cv.a3 hsel.s2 E.apart) ?_
+    refine Interleave.weave_tab addSelect_indep (tabApart_of (hti.1 hj) cv.a3 hsel.s2 E.apart) ?_
     refine fieldCode_flat addPart2 (by decide) (WP.mono (fieldCode_ok addPart2 cv.ctx cv.ws) fun z ⟨kz, ez⟩ => ?_)
-    exact WP.mono (combSelect_ok (hsel.mono kz.rest (by decide) kz.frame (FA_sel b)) hti.1) fun y ⟨ry, fy, ly⟩ =>
+    exact WP.mono (combSelect_ok (hsel.mono kz.rest (by decide) kz.frame (FA_sel b)) (hti.1 hj)) fun y ⟨ry, fy, ly⟩ =>
       ⟨z, kz, ez, ry, fy, ly⟩
   refine WP.seq (WP.mono_syms woven fun y ⟨z, kz, ez, ry, fy, ly⟩ syy => ?_)
   obtain cz : Ctx8 b z := cv.of_keep kz
@@ -1379,7 +1394,7 @@ theorem combStep_ok {s₀ s : State} {b T : Addr} {S j : Nat} (E : CombEnv s₀ 
     obtain hn : digAt s.mem b j = Comb26.nib S (chunk j) := digAt_eq h.scalar (by omega_using [hj1])
     obtain nl : Comb26.nib S (chunk j) < 32 := Nat.mod_lt _ (by decide)
     rw [hn] at ly
-    exact sel_env (mag_le nl) ly sl c hc hs
+    exact sel_env ((hti.2 (by omega_using [hj1])).1) (mag_le nl) ly sl c hc hs
   obtain ysgn : y.mem.readW (b + BitVec.ofNat 64 SGN) 64 = maskB (decide (digAt s.mem b j < 16)) := by
     rw [rdw_keep (kv.frame.trans (kz.frame.trans fsel)) (by
       simp only [List.mem_singleton, forall_eq]; exact Offset.disjoint _ (by decide) (by decide) (by decide)), usgn]
@@ -1726,7 +1741,7 @@ theorem combBody_ok {u : State} {b T : Addr} {S : Nat} (cuu : Ctx8 b u) (hT : Tb
     fv₃ (tbl_stepW apart)
   obtain hsel : SelCtx b T (tIdx 0) (Comb26.mag (Comb26.nib S (chunk 0))) v₃ :=
     ⟨c₃, by rw [r₃.gpr _ (by decide), g₂], reg₃, msk₃, idf₃, hT₃, apart⟩
-  refine WP.append (WP.mono_syms (combSelect_ok hsel (tIdx_fact 0 (by decide)).1) fun v₄ h₄ sy₄ => And.intro h₄ sy₄)
+  refine WP.append (WP.mono_syms (combSelect_ok hsel (by decide)) fun v₄ h₄ sy₄ => And.intro h₄ sy₄)
     fun v₄ ⟨⟨r₄, f₄, l₄⟩, sy₄⟩ => ?_
   obtain c₄ : Ctx8 b v₄ := c₃.of_rest r₄ (by decide)
   -- `s1 = 1` and table 1.
@@ -1758,7 +1773,7 @@ theorem combBody_ok {u : State} {b T : Addr} {S : Nat} (cuu : Ctx8 b u) (hT : Tb
       simpa only [Comb26.oddSumZ, add_zero, natCast_zsmul] using Comb26.combStart_ok (Comb26.topBit S)
     · rw [m₆']
       obtain nl : Comb26.nib S (chunk 0) < 32 := Nat.mod_lt _ (by decide)
-      exact sel_env (mag_le nl) l₄ sl c hc hs
+      exact sel_env (by decide) (mag_le nl) l₄ sl c hc hs
     · rw [m₆', rdw_keep fsel (by
         simp only [List.mem_singleton, forall_eq]; exact Offset.disjoint _ (by decide) (by decide) (by decide))]
       exact sgn₃

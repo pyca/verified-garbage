@@ -669,7 +669,7 @@ def satState : State where
   gpr r := match r with | .a0 => 0x1000 | .a1 => 0x2000 | .a2 => 0x3000 | .a3 => 0x4000 | _ => 0
   sp := 0x9000
   mem := Proof.Ed25519.RISCV64.Whole.satMemTE
-  rd := [⟨0x3000, 32⟩, ⟨0x100000, 39936⟩]
+  rd := [⟨0x3000, 32⟩, ⟨0x100000, 41472⟩]
   wr := [⟨0x1000, 32⟩, ⟨0x2000, 64⟩, ⟨0x4000, 8192⟩]
   syms _ := 0x100000
 

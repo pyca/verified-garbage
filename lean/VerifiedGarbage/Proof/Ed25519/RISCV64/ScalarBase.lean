@@ -173,7 +173,7 @@ theorem baseWrap_ok {e : Prog isa} {R : List Byte → List Byte} (he : EngineOk 
     exact in_base (List.mem_append_left _ List.mem_cons_self) (by omega_using [hi]) (by omega_using [hi])
   obtain hT4 : TblAt s4 (s.syms combSym) :=
     ⟨hp.tal, hp.tfit, ⟨TBL (s.syms combSym), by rw [hR4.rd, hp.rd]; simp, by
-      simpa only [BitVec.add_zero] using Offset.contains_base (s.syms combSym) (d := 0) (n := 39936) (k := 39936)
+      simpa only [BitVec.add_zero] using Offset.contains_base (s.syms combSym) (d := 0) (n := 41472) (k := 41472)
         (by omega_using []) (by omega_using [])⟩,
       fun q hq => by
         rw [hm4, ← hp.words q hq]
