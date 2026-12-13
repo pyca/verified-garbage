@@ -17,6 +17,9 @@ import VerifiedGarbage.Proof.Weierstrass.X86_64.HEntry
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.Mem
+import VerifiedGarbage.Proof.Weierstrass.X86_64.Copy
+import VerifiedGarbage.Proof.Weierstrass.X86_64.Bits
+import VerifiedGarbage.Proof.Weierstrass.X86_64.AddConst
 import VerifiedGarbage.Proof.Mont.WordsCanonical
 import VerifiedGarbage.Proof.Framework.X86_64.Syms
 public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
@@ -1111,6 +1114,175 @@ theorem start_ok {xy : Nat → Nat → Fin p × Fin p} {X : Nat} {s : State} (hc
     (sf.trans (sE.trans (sd.trans (sc.trans (sb.trans sa)))))))))))), by rw [tb], xa, ya, xb, yb, xa', ya', xb', yb', exa, eya, exb, eyb, exa', eya',
     exb', eyb', Ht⟩
 
+end
+
+/-! ## The set-up -/
+
+section
+variable {base : Addr}
+open VG.Proof.Mont VG.Proof.Mont.X86_64
+open VG.Proof.Weierstrass (Unch)
+open VG.Proof.Weierstrass.X86_64 (addConst_ok bits_ok copy_ok setConst_ok)
+open VG.Impl.Fe48.X86_64.P384.HComb (c0)
+open VG.Impl.Weierstrass.X86_64 (setConst)
+open VG.Proof.Fe48.X86_64.P384.Avx2.Comb (CR)
+
+/-- `B mod 2^w`, and above it `⌊B / 2^r⌋ mod 2^w` for `r = 1, 2, 3`. -/
+def hXw (B w : Nat) : Nat := 2 ^ w * (2 ^ w * (2 ^ w * (B / 8 % 2 ^ w) + B / 4 % 2 ^ w) + B / 2 % 2 ^ w) + B % 2 ^ w
+
+theorem hXw_bit (B w : Nat) {q : Nat} (hq : q < 4 * w) : (hXw B w).testBit q =
+    if q < w then B.testBit q else if q < 2 * w then B.testBit (q - w + 1) else if q < 3 * w then B.testBit (q - 2 * w + 2)
+    else B.testBit (q - 3 * w + 3) := by
+  have l (x : Nat) : x % 2 ^ w < 2 ^ w := Nat.mod_lt _ (Nat.two_pow_pos _)
+  unfold hXw
+  rw [Nat.testBit_two_pow_mul_add _ (l B)]
+  by_cases h0 : q < w
+  · rw [ite_eq_left h0, ite_eq_left h0, Nat.testBit_mod_two_pow, decide_eq_true h0, Bool.true_and]
+  rw [ite_eq_right h0, ite_eq_right h0, Nat.testBit_two_pow_mul_add _ (l _)]
+  by_cases h1 : q - w < w
+  · rw [ite_eq_left h1, ite_eq_left (by omega : q < 2 * w), Nat.testBit_mod_two_pow, decide_eq_true h1, Bool.true_and,
+      Nat.testBit_div_two_pow (n := 1)]
+  rw [ite_eq_right h1, ite_eq_right (by omega : ¬ q < 2 * w), Nat.testBit_two_pow_mul_add _ (l _)]
+  by_cases h2 : q - w - w < w
+  · rw [ite_eq_left h2, ite_eq_left (by omega : q < 3 * w), Nat.testBit_mod_two_pow, decide_eq_true h2, Bool.true_and,
+      show (4 : Nat) = 2 ^ 2 from rfl, Nat.testBit_div_two_pow, show q - w - w + 2 = q - 2 * w + 2 by omega]
+  rw [ite_eq_right h2, ite_eq_right (by omega : ¬ q < 3 * w), Nat.testBit_mod_two_pow, decide_eq_true (by omega : q - w - w - w < w), Bool.true_and,
+    show (8 : Nat) = 2 ^ 3 from rfl, Nat.testBit_div_two_pow, show q - w - w - w + 3 = q - 3 * w + 3 by omega]
+
+/-- Digit `16 r + c` of `hX4 B` is digit `c` of round `r` of `B`. -/
+def hX4 (B : Nat) : Nat := hXw B 384
+
+theorem hX4_bit (B : Nat) {q : Nat} (hq : q < 1536) : (hX4 B).testBit q = B.testBit (q % 384 + q / 384) := by
+  unfold hX4
+  rw [hXw_bit B 384 (by omega)]
+  by_cases h0 : q < 384
+  · rw [ite_eq_left h0, Nat.mod_eq_of_lt h0, Nat.div_eq_of_lt h0, Nat.add_zero]
+  rw [ite_eq_right h0]
+  by_cases h1 : q < 2 * 384
+  · rw [ite_eq_left h1, show q % 384 + q / 384 = q - 384 + 1 by omega]
+  rw [ite_eq_right h1]
+  by_cases h2 : q < 3 * 384
+  · rw [ite_eq_left h2, show q % 384 + q / 384 = q - 2 * 384 + 2 by omega]
+  rw [ite_eq_right h2, show q % 384 + q / 384 = q - 3 * 384 + 3 by omega]
+
+/-- Byte `b` of a word. -/
+theorem byte_word (m : Mem) (base : Addr) (d : Nat) {b : Nat} (hb : b < 8) : m (off base (d + b)) = (word m base d).extractLsb' (8 * b) 8 := by
+  show m (base + BitVec.ofNat 64 (d + b)) = (m.readW (base + BitVec.ofNat 64 d) 64).extractLsb' (8 * b) 8
+  rw [← Offset.add_add, ← Mem.extractLsb'_read m _ (n := 8) hb]
+  rfl
+
+/-- Byte `i` of words that a copy made. -/
+theorem copy_byte {m m' : Mem} {o a n : Nat} (h : wordsVal m' base o n = wordsVal m base a n) {i : Nat} (hi : i < 8 * n) :
+    m' (off base (o + i)) = m (off base (a + i)) := by
+  have hw : word m' base (o + 8 * (i / 8)) = word m base (a + 8 * (i / 8)) :=
+    BitVec.eq_of_toNat_eq (by rw [← wordsVal_word (j := i / 8) (n := n) (by omega), ← wordsVal_word (j := i / 8) (n := n) (by omega), h])
+  have e (x : Nat) : x + i = x + 8 * (i / 8) + i % 8 := by omega
+  rw [e o, e a, byte_word m' base _ (Nat.mod_lt i (by decide)), byte_word m base _ (Nat.mod_lt i (by decide)), hw]
+
+theorem ub {m m' : Mem} {W : List (Nat × Nat)} (h : Unch base W m m') {x : Nat} (hx : x < 8192) (hW : ∀ w ∈ W, x < w.1 ∨ w.1 + w.2 ≤ x) :
+    m' (off base x) = m (off base x) :=
+  h _ (by rw [Wide.ofs_off' base (by omega)]; exact hW)
+
+theorem ptr4_ok (s : State) : WP isa (.block [.mov .r10 (.reg .rdi), .alu .add .r10 (.imm (BitVec.ofNat 32 Impl.Fe48.X86_64.P384.Avx2.HComb4.KC))]) s
+    fun t => (t.gpr .r10 = s.gpr .rdi + BitVec.ofNat 64 3296 ∧ t.mem = s.mem) ∧ KeepRegs [.r10] s t := by
+  refine wpk _ ?_ rfl
+  have i1 : (BitVec.ofNat 32 Impl.Fe48.X86_64.P384.Avx2.HComb4.KC).signExtend 64 = BitVec.ofNat 64 3296 := by decide
+  xrun [i1]
+
+theorem c0_lt7 : c0 < 2 ^ (64 * (6 + 1)) := by decide +kernel
+theorem k_c0 {w : Nat} (hw : w < 2 ^ (64 * 6)) : w + c0 < 2 ^ (64 * (6 + 1)) := by
+  have : c0 < 2 ^ (64 * 6) := by decide +kernel
+  have : 2 * 2 ^ (64 * 6) ≤ 2 ^ (64 * (6 + 1)) := by decide +kernel
+  omega
+
+/-- What the set-up writes. -/
+def iW : List (Nat × Nat) := [(3296, 352), (3776, 56), (5120, 256), (6272, 1536)]
+
+theorem knumN_words : ∀ i < 44, Avx2.knumN / 2 ^ (64 * i) % 2 ^ 64 = cstN.getD i 0 := by decide +kernel
+theorem knumN_lt : Avx2.knumN < 2 ^ (64 * 44) := by decide +kernel
+
+theorem init4_ok {s : State} (hs : Scr s base 8192) : WP isa Impl.Fe48.X86_64.P384.Avx2.HComb4.init s fun t => CRN base t ∧
+    KeepRegs [.rax, .rdx, .r8, .r10, .rbx] s t ∧ Unch base iW s.mem t.mem ∧
+    ∀ q < 1536, t.mem (off base (6272 + q)) = if (hX4 (wordsVal s.mem base 1552 6 + c0)).testBit q then 1 else 0 := by
+  have hn := hs.nowrap
+  unfold Impl.Fe48.X86_64.P384.Avx2.HComb4.init
+  refine WP.seq (WP.mono (addConst_ok hs (n := 6) (src := 1552) (dst := 3776) (c := c0) (by decide) (by decide) (by decide) (by decide)
+    c0_lt7 (k_c0 (wordsVal_lt s.mem base 1552 6))) fun a ⟨av, ka, Oa⟩ => ?_)
+  have ha := hs.of_keepRegs ka (by decide)
+  refine WP.seq (WP.mono (bits_ok ha (n := 7) (src := 3776) (dst := 6272) (by decide) (by decide) (by decide) (by decide) (by decide)) fun b ⟨bv, kb, Ob⟩ => ?_)
+  rw [av] at bv
+  have hb := ha.of_keepRegs kb (by decide)
+  simp only [List.append_assoc]
+  rw [WP.block_append_iff]
+  refine WP.mono (copy_ok 48 hb (o := 7424) (a := 6275) (by decide) (by decide) (Or.inr (by decide))) fun c ⟨cv, kc, Oc⟩ => ?_
+  have hc := hb.of_keepRegs kc (by decide)
+  rw [WP.block_append_iff]
+  refine WP.mono (copy_ok 48 hc (o := 7040) (a := 6274) (by decide) (by decide) (Or.inr (by decide))) fun d ⟨dv, kd, Od⟩ => ?_
+  have hd := hc.of_keepRegs kd (by decide)
+  rw [WP.block_append_iff]
+  refine WP.mono (copy_ok 1 hd (o := 7032) (a := 6649) (by decide) (by decide) (Or.inr (by decide))) fun e ⟨ev, ke, Oe⟩ => ?_
+  have he := hd.of_keepRegs ke (by decide)
+  rw [WP.block_append_iff]
+  refine WP.mono (copy_ok 47 he (o := 6656) (a := 6273) (by decide) (by decide) (Or.inr (by decide))) fun f ⟨fv, kf, Of⟩ => ?_
+  have hf := he.of_keepRegs kf (by decide)
+  rw [WP.block_append_iff]
+  refine WP.mono (setConst_ok hf (n := 32) (o := 5120) (x := 1) (by decide) (by decide)) fun g ⟨gv, kg, Og⟩ => ?_
+  have hg := hf.of_keepRegs kg (by decide)
+  rw [WP.block_append_iff]
+  refine WP.mono (setConst_ok hg (n := 44) (o := 3296) (x := Avx2.knumN) (by decide) knumN_lt) fun h ⟨hv, kh, Oh⟩ => ?_
+  have hh := hg.of_keepRegs kh (by decide)
+  refine WP.mono (ptr4_ok h) fun t ⟨⟨t10, tm⟩, kt⟩ => ?_
+  have K : KeepRegs [.rax, .rdx, .r8, .r10, .rbx] s t := ((((ka.mono (by decide)).trans (kb.mono (by decide))).trans ((kc.mono (by decide)).trans
+    (kd.mono (by decide)))).trans (((ke.mono (by decide)).trans (kf.mono (by decide))).trans ((kg.mono (by decide)).trans (kh.mono (by decide))))).trans
+    (kt.mono (by decide))
+  have kw (i : Nat) (hi : i < 44) : word t.mem base (3296 + 8 * i) = BitVec.ofNat 64 (cstN.getD i 0) := by
+    apply BitVec.eq_of_toNat_eq
+    rw [tm, ← wordsVal_word (o := 3296) hi, hv, BitVec.toNat_ofNat, knumN_words i hi]
+    have : cstN.getD i 0 < 2 ^ 64 := by revert i; decide
+    omega
+  have ow (i : Nat) (hi : i < 8) : word t.mem base (5120 + 32 * i) = BitVec.ofNat 64 (if i = 0 then 1 else 0) := by
+    apply BitVec.eq_of_toNat_eq
+    rw [tm, Oh.unch.word (fun w hw => by simp only [List.mem_singleton] at hw; subst hw; dsimp only; omega) (by omega),
+      show 5120 + 32 * i = 5120 + 8 * (4 * i) by omega, ← wordsVal_word (o := 5120) (n := 32) (j := 4 * i) (by omega), gv]
+    rcases (by omega : i = 0 ∨ 0 < i) with rfl | h
+    · decide
+    · rw [Nat.div_eq_of_lt (Nat.one_lt_two_pow (by omega)), ite_eq_right (by omega)]; decide
+  have len28 : (cst .avx2).length = 28 := by decide
+  have k28 : ∀ i < 28, cstN.getD i 0 = (cst .avx2).getD i 0 := by decide
+  refine ⟨⟨⟨hs.of_keepRegs K (by decide), fun i hi => (kw i (by omega)).trans (congrArg _ (k28 i (len28 ▸ hi))), by rw [t10, hh.rdi]⟩,
+    fun i hi => ?_, ow⟩, K, ?_, fun q hq => ?_⟩
+  · rw [show 3520 + 8 * i = 3296 + 8 * (28 + i) by omega]; exact kw _ (by omega)
+  · rw [tm]; exact ((((Oa.unch.trans Ob.unch).trans (Oc.unch.trans Od.unch)).trans (Oe.unch.trans Of.unch)).trans (Og.unch.trans Oh.unch)).cover
+      (by decide)
+  · have Ugh := Og.unch.trans Oh.unch
+    have tq : t.mem (off base (6272 + q)) = f.mem (off base (6272 + q)) := by
+      rw [tm]; exact ub Ugh (by omega) fun w hw => by simp only [List.mem_append, List.mem_singleton] at hw; rcases hw with rfl | rfl <;> dsimp only <;> omega
+    have bq (x : Nat) (hx : x < 448) : b.mem (off base (6272 + x)) = if (wordsVal s.mem base 1552 6 + c0).testBit x then 1 else 0 := bv x (by omega)
+    rw [tq, hX4_bit _ hq]
+    by_cases h1 : q < 384
+    · rw [ub Of.unch (by omega) (by simp; omega), ub Oe.unch (by omega) (by simp; omega), ub Od.unch (by omega) (by simp; omega),
+        ub Oc.unch (by omega) (by simp; omega), bq q (by omega), Nat.mod_eq_of_lt h1, Nat.div_eq_of_lt h1, Nat.add_zero]
+    by_cases h2 : q < 760
+    · have := copy_byte (base := base) fv (i := q - 384) (by omega)
+      rw [show 6656 + (q - 384) = 6272 + q by omega] at this
+      rw [this, ub Oe.unch (by omega) (by simp; omega), ub Od.unch (by omega) (by simp; omega), ub Oc.unch (by omega) (by simp; omega),
+        show 6273 + (q - 384) = 6272 + (q - 384 + 1) by omega, bq _ (by omega), show q % 384 + q / 384 = q - 384 + 1 by omega]
+    by_cases h3 : q < 768
+    · rw [ub Of.unch (by omega) (by simp; omega)]
+      have := copy_byte (base := base) ev (i := q - 760) (by omega)
+      rw [show 7032 + (q - 760) = 6272 + q by omega] at this
+      rw [this, ub Od.unch (by omega) (by simp; omega), ub Oc.unch (by omega) (by simp; omega),
+        show 6649 + (q - 760) = 6272 + (q - 384 + 1) by omega, bq _ (by omega), show q % 384 + q / 384 = q - 384 + 1 by omega]
+    by_cases h4 : q < 1152
+    · rw [ub Of.unch (by omega) (by simp; omega), ub Oe.unch (by omega) (by simp; omega)]
+      have := copy_byte (base := base) dv (i := q - 768) (by omega)
+      rw [show 7040 + (q - 768) = 6272 + q by omega] at this
+      rw [this, ub Oc.unch (by omega) (by simp; omega), show 6274 + (q - 768) = 6272 + (q - 768 + 2) by omega, bq _ (by omega),
+        show q % 384 + q / 384 = q - 768 + 2 by omega]
+    · rw [ub Of.unch (by omega) (by simp; omega), ub Oe.unch (by omega) (by simp; omega), ub Od.unch (by omega) (by simp; omega)]
+      have := copy_byte (base := base) cv (i := q - 1152) (by omega)
+      rw [show 7424 + (q - 1152) = 6272 + q by omega] at this
+      rw [this, show 6275 + (q - 1152) = 6272 + (q - 1152 + 3) by omega, bq _ (by omega), show q % 384 + q / 384 = q - 1152 + 3 by omega]
 end
 
 end VG.Proof.Fe48.X86_64.P384.Avx2.HComb4

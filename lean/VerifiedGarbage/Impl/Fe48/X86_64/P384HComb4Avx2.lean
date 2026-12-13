@@ -220,10 +220,8 @@ def dbl3 : Prog isa :=
 
 /-! ## The comb -/
 
-/-- `1` in lane 0 of the slot at `ONE`. -/
-def one : List Instr :=
-  ([.alu32 .xor .rax (.reg .rax)] : List Instr) ++ ((List.range 7).map fun i => .store (lq ONE (i + 1) 0) .rax) ++
-    ([.mov32 .rax (.imm 1), .store (lq ONE 0 0) .rax] : List Instr)
+/-- `1` in lane 0 of the slot at `ONE`, and zeros in its other words. -/
+def one : List Instr := setConst 32 ONE 1
 
 /-- `1` as the second factors. -/
 def riO : List Instr := (List.range 8).flatMap fun i => [bq 8 (lq ONE i 0), st (sl YS i) 8]
