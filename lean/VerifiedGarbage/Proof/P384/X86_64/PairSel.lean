@@ -11,8 +11,11 @@ import VerifiedGarbage.Proof.Framework.X86_64.Syms
 import VerifiedGarbage.Proof.Weierstrass.X86_64.TCombSelectY
 public import VerifiedGarbage.Impl.P384.X86_64.PairComb
 public import VerifiedGarbage.Proof.Weierstrass.Comb
+public import VerifiedGarbage.Proof.Weierstrass.Hamburg
 import VerifiedGarbage.Proof.Weierstrass.X86_64.TCombHJ
 import VerifiedGarbage.Proof.Weierstrass.X86_64.HEntry
+import VerifiedGarbage.Proof.Weierstrass.TCombWords
+public import VerifiedGarbage.Proof.Weierstrass.X86_64.TCombLay
 
 /-!
 # P-384's selection by columns, on x86-64: what its units leave
@@ -33,6 +36,8 @@ namespace VG.Proof.P384.X86_64.Pairs
 open VG VG.X86_64 VG.Impl.Mont.X86_64 VG.Impl.P384.X86_64.Pairs VG.Proof.Mont.X86_64 VG.Proof.Mont
 open VG.Proof.Weierstrass.X86_64 (imm32_eq dword_movq selSetupG_ok hdigit_ok)
 open VG.Impl.Weierstrass.X86_64 (TCombCfg)
+open VG.Proof.Weierstrass.X86_64 (TblMem)
+open VG.Proof.Weierstrass (hIdx hIdx_lt Region.contains_off)
 open VG.Proof.X25519.X86_64 (Keeps Keeps.trans)
 open VG.X86_64.StraightY (qword_or qword_and qword_app)
 
@@ -500,6 +505,81 @@ theorem zeroSel_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size)
     (f.mono (fun r hr => by rw [List.mem_singleton.mp hr]; decide) fun _ h => h),
     fun z hz h12 h13 h14 h15 => (x z hz h12 h13 h14 h15).trans (by rw [x₁]), y.trans y₁⟩
   · simpa [sel0, x₁] using a
+
+end
+
+/-- A unit's reads from the table at `T`, `o` bytes in, are of the table. -/
+theorem unitRd_tbl {s : State} {base : Addr} {size : Nat} {T : Addr} {ws : List (BitVec 64)} (hTM : TblMem s T ws)
+    (hout : ∀ i < ws.length, ∀ b < 8, size ≤ ofs base (T + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b)) {o : Nat}
+    (ho : o + 2832 ≤ 8 * ws.length) : UnitRd base size s.mem s (T + BitVec.ofNat 64 o) := by
+  intro q hq
+  obtain ⟨r, hr, hc⟩ := hTM.rd
+  refine ⟨⟨r, hr, by rw [bv_add_ofNat]; exact Region.contains_off hc (by omega)⟩, rfl, fun i hi => ?_⟩
+  have h := hout ((o + 256 * q + i) / 8) (by omega) ((o + 256 * q + i) % 8) (Nat.mod_lt _ (by decide))
+  rw [bv_add_ofNat] at h
+  rw [bv_add_ofNat, bv_add_ofNat]
+  rwa [show 8 * ((o + 256 * q + i) / 8) + (o + 256 * q + i) % 8 = o + (256 * q + i) by omega] at h
+
+/-- The units of a selection from the table at `T`, `o` bytes in. -/
+theorem selOk_tbl {s : State} {base : Addr} {size : Nat} {T : Addr} {ws : List (BitVec 64)} (hTM : TblMem s T ws)
+    (hout : ∀ i < ws.length, ∀ b < 8, size ≤ ofs base (T + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b)) {o n : Nat}
+    (ho : o + 16 * n + 2816 ≤ 8 * ws.length) {idx inc : BitVec 128} {σ : Sel} (hσ : SelAt base idx inc σ s)
+    (hc : σ.colp = T + BitVec.ofNat 64 o) : SelOk base size s.mem idx inc σ n s :=
+  ⟨hσ, fun j hj => by rw [hc, bv_add_ofNat]; exact unitRd_tbl hTM hout (by omega)⟩
+
+section
+variable (K : TCombCfg) (tsym : String)
+
+/-- `nextSel` from `rbx = v`: the selection of comb `v - 1` (`0` for `v = 0`), its entry from the planes of the
+bits of `B`, then `rbx = v` again. -/
+theorem nextSel_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) (hsz : RBXW + 8 ≤ size)
+    (htb : TCombCfg.tblBytes { K with tsym := tsym } = 3072) (hw6 : K.w = 6) (hbz : K.bits + 384 ≤ size)
+    {v B : Nat} {T : Addr} (hb : s.gpr .rbx = BitVec.ofNat 64 v) (hv : v < 64)
+    (hbits : ∀ q < 384, s.mem (off base (K.bits + q)) = if B.testBit q then 1 else 0)
+    (hbW : RBXW + 8 ≤ K.bits ∨ K.bits + 384 ≤ RBXW) (hbS : CTR + 16 ≤ K.bits) (hT : s.syms tsym = T) :
+    WP isa (.block (nextSel K tsym)) s fun t =>
+      SelAt base (bc32 (BitVec.ofNat 32 (hIdx B K.w 1 (v - 1) 0 + 1))) (bc32 (BitVec.ofNat 32 2))
+        (sel0 true (fun _ => 0) (T + BitVec.ofNat 64 ((v - 1) % 16 * 3072))) t ∧
+      t.gpr .rbx = BitVec.ofNat 64 v ∧
+      Fr [.rax, .rbx, .rcx, .rdx, .r8] base (fun y => selW y ∨ (RBXW ≤ y ∧ y < RBXW + 8)) s t ∧ t.syms = s.syms := by
+  have hn := hs.nowrap
+  simp only [nextSel, List.append_assoc]
+  rw [WP.block_append_iff]
+  refine WP.mono (clamp_ok hs hsz hb (by omega)) fun t₁ ⟨w₁, b₁, _, f₁, x₁, y₁⟩ => ?_
+  have hs₁ := f₁.scr hs (by decide)
+  rw [WP.block_append_iff]
+  have hbits₁ : ∀ q < K.w * 64, t₁.mem (off base (K.bits + q)) = if B.testBit q then 1 else 0 := fun q hq => by
+    rw [hw6] at hq
+    rw [f₁.mem _ (by rw [ofs_off0 base (by omega)]; unfold RBXW at hbW ⊢; omega)]; exact hbits q hq
+  refine WP.mono_syms (hdigit_ok K hs₁ (B := B) (st := 1) (i := 0) (c := v - 1) (N := K.w * 64) (by omega) (by omega)
+    (by omega) (by decide) (by rw [hw6]; omega) (by rw [hw6]; omega) b₁ hbits₁) fun t₂ ⟨_, r₂, k₂⟩ sy₂ => ?_
+  have hs₂ := hs₁.of_keeps k₂ (by decide)
+  rw [WP.block_append_iff]
+  have hidx := hIdx_lt B K.w 1 (v - 1) 0
+  have h32 : 2 ^ (K.w - 1) = 32 := by rw [hw6]
+  refine WP.mono (selBegin_ok K tsym (T := T) hs₂ (by unfold RBXW at hsz; unfold CTR; omega) htb (g := v - 1)
+    (by rw [k₂.1 _ (by decide), b₁]) (by omega) r₂ (by omega)
+    (by rw [sy₂, y₁, hT])) fun t₃ ⟨a₃, f₃, x₃, y₃⟩ => ?_
+  have hs₃ := f₃.scr hs₂ (by decide)
+  apply WP.of_runBlock
+  have hm₃ : word t₃.mem base RBXW = BitVec.ofNat 64 v := by
+    rw [f₃.word (fun i hi h => by unfold selW COLP CTR RBXW at h; omega) (by decide),
+      show word t₂.mem base RBXW = word t₁.mem base RBXW by rw [k₂.2.1]]
+    exact w₁
+  simp only [runBlock_cons, runStep_some, runBlock_nil, exec, readSrc_sc hs₃ (d := RBXW) hsz, Option.map_some,
+    RegUpd.gpr_setReg, ↓reduceIte, Option.some.injEq, exists_eq_left', hm₃]
+  refine ⟨⟨fun q hq => ?_, a₃.ctr, a₃.colp, a₃.idx, a₃.inc⟩, trivial, ⟨fun r hr => ?_, fun x hx => ?_, f₃.rd.trans
+    (k₂.2.2.1.trans f₁.rd), f₃.wr.trans (k₂.2.2.2.trans f₁.wr)⟩, ?_⟩
+  · rw [RegUpd.xmm_setReg, a₃.acc q hq]
+    simp [sel0]
+  · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+    simp only [RegUpd.gpr_setReg, hr.2.1, ↓reduceIte]
+    rw [f₃.gpr r (by simp [hr.1, hr.2.2.1, hr.2.2.2.1]), k₂.1 r (by simp [hr.1, hr.2.2.1, hr.2.2.2.1, hr.2.2.2.2]),
+      f₁.gpr r (by simp [hr.1, hr.2.1])]
+  · simp only [RegUpd.mem_setReg]
+    rw [f₃.mem x fun h => hx (.inl h), k₂.2.1, f₁.mem x fun h => hx (.inr h)]
+  · show t₃.syms = s.syms
+    rw [y₃, sy₂, y₁]
 
 end
 
