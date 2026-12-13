@@ -177,6 +177,7 @@ pub mod bench_micro {
             "sqr_chain_adx" => m::sqr_chain_adx,
             "sqr_indep_adx" => m::sqr_indep_adx,
             "select" => m::select,
+            "cal_add" => m::cal_add,
             _ => panic!(),
         };
         unsafe { f(st.as_mut_ptr(), n) };
