@@ -57,6 +57,23 @@ addi s2, a2, 0
 andi t0, s2, 3
 beqz t0, 20f
 beqz s3, 22f
+.p2align 6
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
 23:
 lwu t0, 32(s4)
 sw t0, 48(s4)
@@ -136,6 +153,23 @@ bnez s3, 23b
 j 21f
 20:
 beqz s3, 24f
+.p2align 6
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
 25:
 lwu t0, 32(s4)
 sw t0, 48(s4)
@@ -286,6 +320,23 @@ addi s2, a2, 0
 andi t0, s2, 3
 beqz t0, 20f
 beqz s3, 22f
+.p2align 6
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
 23:
 lwu t0, 32(s4)
 sw t0, 48(s4)
@@ -365,6 +416,23 @@ bnez s3, 23b
 j 21f
 20:
 beqz s3, 24f
+.p2align 6
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
 25:
 lwu t0, 32(s4)
 sw t0, 48(s4)
@@ -515,6 +583,23 @@ addi s2, a2, 0
 andi t0, s2, 3
 beqz t0, 20f
 beqz s3, 22f
+.p2align 6
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
 23:
 lwu t0, 32(s4)
 sw t0, 48(s4)
@@ -613,6 +698,23 @@ bnez s3, 23b
 j 21f
 20:
 beqz s3, 27f
+.p2align 6
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
 28:
 lwu t0, 32(s4)
 sw t0, 48(s4)
@@ -782,6 +884,23 @@ addi s2, a2, 0
 andi t0, s2, 3
 beqz t0, 20f
 beqz s3, 22f
+.p2align 6
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
 23:
 lwu t0, 32(s4)
 sw t0, 48(s4)
@@ -880,6 +999,23 @@ bnez s3, 23b
 j 21f
 20:
 beqz s3, 27f
+.p2align 6
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
 28:
 lwu t0, 32(s4)
 sw t0, 48(s4)
