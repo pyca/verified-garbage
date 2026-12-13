@@ -80,6 +80,7 @@ vg_p384_mul_base:
 	add rbx, 1
 	cmp rbx, 48
 	jne 20b
+	mov QWORD PTR [rdi+2608], rsi
 	mov ebx, 63
 	mov rax, rbx
 	mov ecx, 6
@@ -120,6 +121,7 @@ vg_p384_mul_base:
 	mul rcx
 	lea rdx, {VG_P384_HCOMB64}
 	add rdx, rax
+	mov QWORD PTR [rdi+2000], rdx
 	mov eax, 1
 	movq xmm12, rax
 	mov eax, 2
@@ -144,48 +146,50 @@ vg_p384_mul_base:
 	pxor xmm11, xmm11
 	mov ecx, 16
 21:
+	mov rax, QWORD PTR [rdi+2000]
 	movdqu xmm12, XMMWORD PTR [rdi+2008]
 	movdqa xmm13, xmm12
 	pcmpeqd xmm13, xmm15
 	paddd xmm12, xmm14
 	movdqu XMMWORD PTR [rdi+2008], xmm12
-	movdqu xmm12, XMMWORD PTR [rdx]
+	movdqu xmm12, XMMWORD PTR [rax]
 	pand xmm12, xmm13
 	por xmm0, xmm12
-	movdqu xmm12, XMMWORD PTR [rdx+256]
+	movdqu xmm12, XMMWORD PTR [rax+256]
 	pand xmm12, xmm13
 	por xmm1, xmm12
-	movdqu xmm12, XMMWORD PTR [rdx+512]
+	movdqu xmm12, XMMWORD PTR [rax+512]
 	pand xmm12, xmm13
 	por xmm2, xmm12
-	movdqu xmm12, XMMWORD PTR [rdx+768]
+	movdqu xmm12, XMMWORD PTR [rax+768]
 	pand xmm12, xmm13
 	por xmm3, xmm12
-	movdqu xmm12, XMMWORD PTR [rdx+1024]
+	movdqu xmm12, XMMWORD PTR [rax+1024]
 	pand xmm12, xmm13
 	por xmm4, xmm12
-	movdqu xmm12, XMMWORD PTR [rdx+1280]
+	movdqu xmm12, XMMWORD PTR [rax+1280]
 	pand xmm12, xmm13
 	por xmm5, xmm12
-	movdqu xmm12, XMMWORD PTR [rdx+1536]
+	movdqu xmm12, XMMWORD PTR [rax+1536]
 	pand xmm12, xmm13
 	por xmm6, xmm12
-	movdqu xmm12, XMMWORD PTR [rdx+1792]
+	movdqu xmm12, XMMWORD PTR [rax+1792]
 	pand xmm12, xmm13
 	por xmm7, xmm12
-	movdqu xmm12, XMMWORD PTR [rdx+2048]
+	movdqu xmm12, XMMWORD PTR [rax+2048]
 	pand xmm12, xmm13
 	por xmm8, xmm12
-	movdqu xmm12, XMMWORD PTR [rdx+2304]
+	movdqu xmm12, XMMWORD PTR [rax+2304]
 	pand xmm12, xmm13
 	por xmm9, xmm12
-	movdqu xmm12, XMMWORD PTR [rdx+2560]
+	movdqu xmm12, XMMWORD PTR [rax+2560]
 	pand xmm12, xmm13
 	por xmm10, xmm12
-	movdqu xmm12, XMMWORD PTR [rdx+2816]
+	movdqu xmm12, XMMWORD PTR [rax+2816]
 	pand xmm12, xmm13
 	por xmm11, xmm12
-	add rdx, 16
+	add rax, 16
+	mov QWORD PTR [rdi+2000], rax
 	sub rcx, 1
 	jne 21b
 	movdqa xmm12, xmm0
@@ -333,15 +337,32 @@ vg_p384_mul_base:
 	mov QWORD PTR [rdi+1440], rax
 	mov rax, QWORD PTR [rdi+872]
 	mov QWORD PTR [rdi+1448], rax
-	mov r10d, 1024
-	mov r11d, 832
-	mov r12d, 736
+	lea rdx, {VG_P384_HCOMB64}
+	xor r8d, r8d
+	mov QWORD PTR [rdi+2000], rdx
+	mov eax, 1
+	movq xmm12, rax
+	mov eax, 2
+	movq xmm13, rax
+	pshufd xmm14, xmm13, 0
+	punpckldq xmm12, xmm13
+	pshufd xmm12, xmm12, 80
+	movdqu XMMWORD PTR [rdi+2008], xmm12
+	movq xmm15, r8
+	pshufd xmm15, xmm15, 0
+	mov esi, 1024
+	mov ebp, 832
+	mov ebx, 736
 	mov r14d, 1072
 	mov r15d, 832
 	mov r13d, 784
 	call {vg_p384_mul2}
-22:
-	sub rbx, 1
+	mov ebx, 63
+	mov QWORD PTR [rdi+2024], rbx
+	mov rax, rbx
+	sub rax, 1
+	adc rax, 0
+	mov rbx, rax
 	mov rax, rbx
 	mov ecx, 6
 	mul rcx
@@ -381,6 +402,7 @@ vg_p384_mul_base:
 	mul rcx
 	lea rdx, {VG_P384_HCOMB64}
 	add rdx, rax
+	mov QWORD PTR [rdi+2000], rdx
 	mov eax, 1
 	movq xmm12, rax
 	mov eax, 2
@@ -403,52 +425,56 @@ vg_p384_mul_base:
 	pxor xmm9, xmm9
 	pxor xmm10, xmm10
 	pxor xmm11, xmm11
+	mov rbx, QWORD PTR [rdi+2024]
 	mov ecx, 16
-23:
+22:
+	mov rax, QWORD PTR [rdi+2000]
 	movdqu xmm12, XMMWORD PTR [rdi+2008]
 	movdqa xmm13, xmm12
 	pcmpeqd xmm13, xmm15
 	paddd xmm12, xmm14
 	movdqu XMMWORD PTR [rdi+2008], xmm12
-	movdqu xmm12, XMMWORD PTR [rdx]
+	movdqu xmm12, XMMWORD PTR [rax]
 	pand xmm12, xmm13
 	por xmm0, xmm12
-	movdqu xmm12, XMMWORD PTR [rdx+256]
+	movdqu xmm12, XMMWORD PTR [rax+256]
 	pand xmm12, xmm13
 	por xmm1, xmm12
-	movdqu xmm12, XMMWORD PTR [rdx+512]
+	movdqu xmm12, XMMWORD PTR [rax+512]
 	pand xmm12, xmm13
 	por xmm2, xmm12
-	movdqu xmm12, XMMWORD PTR [rdx+768]
+	movdqu xmm12, XMMWORD PTR [rax+768]
 	pand xmm12, xmm13
 	por xmm3, xmm12
-	movdqu xmm12, XMMWORD PTR [rdx+1024]
+	movdqu xmm12, XMMWORD PTR [rax+1024]
 	pand xmm12, xmm13
 	por xmm4, xmm12
-	movdqu xmm12, XMMWORD PTR [rdx+1280]
+	movdqu xmm12, XMMWORD PTR [rax+1280]
 	pand xmm12, xmm13
 	por xmm5, xmm12
-	movdqu xmm12, XMMWORD PTR [rdx+1536]
+	movdqu xmm12, XMMWORD PTR [rax+1536]
 	pand xmm12, xmm13
 	por xmm6, xmm12
-	movdqu xmm12, XMMWORD PTR [rdx+1792]
+	movdqu xmm12, XMMWORD PTR [rax+1792]
 	pand xmm12, xmm13
 	por xmm7, xmm12
-	movdqu xmm12, XMMWORD PTR [rdx+2048]
+	movdqu xmm12, XMMWORD PTR [rax+2048]
 	pand xmm12, xmm13
 	por xmm8, xmm12
-	movdqu xmm12, XMMWORD PTR [rdx+2304]
+	movdqu xmm12, XMMWORD PTR [rax+2304]
 	pand xmm12, xmm13
 	por xmm9, xmm12
-	movdqu xmm12, XMMWORD PTR [rdx+2560]
+	movdqu xmm12, XMMWORD PTR [rax+2560]
 	pand xmm12, xmm13
 	por xmm10, xmm12
-	movdqu xmm12, XMMWORD PTR [rdx+2816]
+	movdqu xmm12, XMMWORD PTR [rax+2816]
 	pand xmm12, xmm13
 	por xmm11, xmm12
-	add rdx, 16
+	add rax, 16
+	mov QWORD PTR [rdi+2000], rax
 	sub rcx, 1
-	jne 23b
+	jne 22b
+23:
 	movdqa xmm12, xmm0
 	punpckhqdq xmm12, xmm12
 	por xmm0, xmm12
@@ -497,6 +523,7 @@ vg_p384_mul_base:
 	movdqu XMMWORD PTR [rdi+1088], xmm8
 	punpcklqdq xmm10, xmm11
 	movdqu XMMWORD PTR [rdi+1104], xmm10
+	sub rbx, 1
 	mov r8, QWORD PTR [rdi+208]
 	mov r9, QWORD PTR [rdi+216]
 	mov r10, QWORD PTR [rdi+224]
@@ -570,9 +597,77 @@ vg_p384_mul_base:
 	and rdx, rcx
 	xor rax, rdx
 	mov QWORD PTR [rdi+1112], rax
-	mov r10d, 1024
-	mov r11d, 832
-	mov r12d, 1120
+	mov QWORD PTR [rdi+2024], rbx
+	mov rax, rbx
+	sub rax, 1
+	adc rax, 0
+	mov rbx, rax
+	mov rax, rbx
+	mov ecx, 6
+	mul rcx
+	mov rcx, rax
+	xor eax, eax
+	add rax, rax
+	movzx edx, BYTE PTR [rdi+rcx*1+2228]
+	add rax, rdx
+	add rax, rax
+	movzx edx, BYTE PTR [rdi+rcx*1+2227]
+	add rax, rdx
+	add rax, rax
+	movzx edx, BYTE PTR [rdi+rcx*1+2226]
+	add rax, rdx
+	add rax, rax
+	movzx edx, BYTE PTR [rdi+rcx*1+2225]
+	add rax, rdx
+	add rax, rax
+	movzx edx, BYTE PTR [rdi+rcx*1+2224]
+	add rax, rdx
+	movzx edx, BYTE PTR [rdi+rcx*1+2229]
+	sub rdx, 1
+	and rdx, 31
+	xor rax, rdx
+	add rax, 1
+	mov r8, rax
+	mov rax, rbx
+	sub rax, 16
+	cmovb rax, rbx
+	mov rcx, rax
+	sub rax, 16
+	cmovb rax, rcx
+	mov rcx, rax
+	sub rax, 16
+	cmovb rax, rcx
+	mov ecx, 3072
+	mul rcx
+	lea rdx, {VG_P384_HCOMB64}
+	add rdx, rax
+	mov QWORD PTR [rdi+2000], rdx
+	mov eax, 1
+	movq xmm12, rax
+	mov eax, 2
+	movq xmm13, rax
+	pshufd xmm14, xmm13, 0
+	punpckldq xmm12, xmm13
+	pshufd xmm12, xmm12, 80
+	movdqu XMMWORD PTR [rdi+2008], xmm12
+	movq xmm15, r8
+	pshufd xmm15, xmm15, 0
+	pxor xmm0, xmm0
+	pxor xmm1, xmm1
+	pxor xmm2, xmm2
+	pxor xmm3, xmm3
+	pxor xmm4, xmm4
+	pxor xmm5, xmm5
+	pxor xmm6, xmm6
+	pxor xmm7, xmm7
+	pxor xmm8, xmm8
+	pxor xmm9, xmm9
+	pxor xmm10, xmm10
+	pxor xmm11, xmm11
+	mov rbx, QWORD PTR [rdi+2024]
+	mov esi, 1024
+	mov ebp, 832
+	mov ebx, 1120
 	mov r14d, 1072
 	mov r15d, 1408
 	mov r13d, 1168
@@ -637,21 +732,21 @@ vg_p384_mul_base:
 	mov QWORD PTR [rdi+1192], r11
 	mov QWORD PTR [rdi+1200], r12
 	mov QWORD PTR [rdi+1208], r13
-	mov r10d, 1120
-	mov r12d, 1216
+	mov esi, 1120
+	mov ebx, 1216
 	mov r14d, 1168
 	mov r13d, 1264
 	call {vg_p384_sqr2}
-	mov r10d, 1120
-	mov r11d, 1216
-	mov r12d, 1312
+	mov esi, 1120
+	mov ebp, 1216
+	mov ebx, 1312
 	mov r14d, 736
 	mov r15d, 1216
 	mov r13d, 1360
 	call {vg_p384_mul2}
-	mov r10d, 1408
-	mov r11d, 1312
-	mov r12d, 1408
+	mov esi, 1408
+	mov ebp, 1312
+	mov ebx, 1408
 	mov r14d, 784
 	mov r15d, 1312
 	mov r13d, 1504
@@ -776,9 +871,9 @@ vg_p384_mul_base:
 	mov QWORD PTR [rdi+1288], r11
 	mov QWORD PTR [rdi+1296], r12
 	mov QWORD PTR [rdi+1304], r13
-	mov r10d, 832
-	mov r11d, 1216
-	mov r12d, 832
+	mov esi, 832
+	mov ebp, 1216
+	mov ebx, 832
 	mov r14d, 1168
 	mov r15d, 1264
 	mov r13d, 1360
@@ -813,6 +908,7 @@ vg_p384_mul_base:
 	mov QWORD PTR [rdi+808], r11
 	mov QWORD PTR [rdi+816], r12
 	mov QWORD PTR [rdi+824], r13
+	mov rbx, QWORD PTR [rdi+2024]
 	mov rax, rbx
 	sub rax, 16
 	cmovb rax, rbx
@@ -834,6 +930,19 @@ vg_p384_mul_base:
 	mov QWORD PTR [rdi+1096], rax
 	mov QWORD PTR [rdi+1104], rax
 	mov QWORD PTR [rdi+1112], rax
+	lea rdx, {VG_P384_HCOMB64}
+	xor r8d, r8d
+	mov QWORD PTR [rdi+2000], rdx
+	mov eax, 1
+	movq xmm12, rax
+	mov eax, 2
+	movq xmm13, rax
+	pshufd xmm14, xmm13, 0
+	punpckldq xmm12, xmm13
+	pshufd xmm12, xmm12, 80
+	movdqu XMMWORD PTR [rdi+2008], xmm12
+	movq xmm15, r8
+	pshufd xmm15, xmm15, 0
 	mov r8, QWORD PTR [rdi+784]
 	mov r9, QWORD PTR [rdi+792]
 	mov r10, QWORD PTR [rdi+800]
@@ -873,9 +982,9 @@ vg_p384_mul_base:
 	mov QWORD PTR [rdi+1144], r11
 	mov QWORD PTR [rdi+1152], r12
 	mov QWORD PTR [rdi+1160], r13
-	mov r10d, 832
-	mov r11d, 1072
-	mov r12d, 1216
+	mov esi, 832
+	mov ebp, 1072
+	mov ebx, 1216
 	mov r14d, 1120
 	mov r15d, 1120
 	mov r13d, 1168
@@ -949,16 +1058,16 @@ vg_p384_mul_base:
 	mov QWORD PTR [rdi+1336], r11
 	mov QWORD PTR [rdi+1344], r12
 	mov QWORD PTR [rdi+1352], r13
-	mov r10d, 1120
-	mov r11d, 1168
-	mov r12d, 1360
+	mov esi, 1120
+	mov ebp, 1168
+	mov ebx, 1360
 	mov r14d, 736
 	mov r15d, 1168
 	mov r13d, 1504
 	call {vg_p384_mul2}
-	mov r10d, 1264
-	mov r11d, 1312
-	mov r12d, 1024
+	mov esi, 1264
+	mov ebp, 1312
+	mov ebx, 1024
 	mov r14d, 1168
 	mov r15d, 832
 	mov r13d, 832
@@ -1041,15 +1150,15 @@ vg_p384_mul_base:
 	mov QWORD PTR [rdi+1288], r11
 	mov QWORD PTR [rdi+1296], r12
 	mov QWORD PTR [rdi+1304], r13
-	mov r10d, 1360
-	mov r11d, 1408
-	mov r12d, 1408
+	mov esi, 1360
+	mov ebp, 1408
+	mov ebx, 1408
 	mov r14d, 1360
 	mov r15d, 784
 	mov r13d, 1312
 	call {vg_p384_mul2}
-	mov r10d, 1264
-	mov r12d, 1024
+	mov esi, 1264
+	mov ebx, 1024
 	mov r14d, 208
 	mov r13d, 1120
 	call {vg_p384_sqr2}
@@ -1143,9 +1252,9 @@ vg_p384_mul_base:
 	mov QWORD PTR [rdi+1528], r11
 	mov QWORD PTR [rdi+1536], r12
 	mov QWORD PTR [rdi+1544], r13
-	mov r10d, 1264
-	mov r11d, 1504
-	mov r12d, 1024
+	mov esi, 1264
+	mov ebp, 1504
+	mov ebx, 1024
 	mov r14d, 208
 	mov r15d, 208
 	mov r13d, 1120
@@ -1180,13 +1289,14 @@ vg_p384_mul_base:
 	mov QWORD PTR [rdi+808], r11
 	mov QWORD PTR [rdi+816], r12
 	mov QWORD PTR [rdi+824], r13
+	mov rbx, QWORD PTR [rdi+2024]
 	test rbx, rbx
 26:
 	jmp 25f
 24:
 	test rbx, rbx
 25:
-	jne 22b
+	jne 23b
 	mov eax, 1
 	mov QWORD PTR [rdi+1072], rax
 	xor eax, eax
@@ -1195,23 +1305,36 @@ vg_p384_mul_base:
 	mov QWORD PTR [rdi+1096], rax
 	mov QWORD PTR [rdi+1104], rax
 	mov QWORD PTR [rdi+1112], rax
-	mov r10d, 832
-	mov r11d, 1072
-	mov r12d, 832
+	lea rdx, {VG_P384_HCOMB64}
+	xor r8d, r8d
+	mov QWORD PTR [rdi+2000], rdx
+	mov eax, 1
+	movq xmm12, rax
+	mov eax, 2
+	movq xmm13, rax
+	pshufd xmm14, xmm13, 0
+	punpckldq xmm12, xmm13
+	pshufd xmm12, xmm12, 80
+	movdqu XMMWORD PTR [rdi+2008], xmm12
+	movq xmm15, r8
+	pshufd xmm15, xmm15, 0
+	mov esi, 832
+	mov ebp, 1072
+	mov ebx, 832
 	mov r14d, 1408
 	mov r15d, 1072
 	mov r13d, 1408
 	call {vg_p384_mul2}
-	mov r10d, 736
-	mov r11d, 1408
-	mov r12d, 736
+	mov esi, 736
+	mov ebp, 1408
+	mov ebx, 736
 	mov r14d, 784
 	mov r15d, 832
 	mov r13d, 784
 	call {vg_p384_mul2}
-	mov r10d, 832
-	mov r11d, 1408
-	mov r12d, 832
+	mov esi, 832
+	mov ebp, 1408
+	mov ebx, 832
 	mov r14d, 208
 	mov r15d, 208
 	mov r13d, 1120
@@ -1286,6 +1409,7 @@ vg_p384_mul_base:
 	and rax, rcx
 	or rax, QWORD PTR [rdi+824]
 	mov QWORD PTR [rdi+824], rax
+	mov rsi, QWORD PTR [rdi+2608]
 	mov rbx, QWORD PTR [rdi+1456]
 	mov rbp, QWORD PTR [rdi+1464]
 	mov r12, QWORD PTR [rdi+1472]
