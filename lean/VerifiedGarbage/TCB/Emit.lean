@@ -114,11 +114,18 @@ def goTargets : List (String × String) := [
 def targetModule (t : String) : String :=
   (goTargets.lookup t).getD s!"VerifiedGarbage.TCB.{t}.Print"
 
+/-- The targets whose unwind information the emitter writes (`TCB/Unwind.lean`), each with
+the module that proves its rules and the name of its `Unwind.Target` there. -/
+def unwindModule : String → Option (String × String)
+  | "X86_64" => some ("VerifiedGarbage.Proof.Framework.X86_64.Unwind", "VG.X86_64.unwind")
+  | _ => none
+
 /-- The modules the driver of `mods` imports besides them: the audits, the
 emitter, and what each target directory of `mods` is bound to (`targetModule`). -/
 def driverImports (mods : List String) : Except String (List String) :=
   return ["VerifiedGarbage.TCB.Audit", "VerifiedGarbage.TCB.Axioms", "VerifiedGarbage.TCB.Emit"] ++
-    (Rust.dedup (← mods.mapM targetDir)).map targetModule
+    (Rust.dedup (← mods.mapM targetDir)).flatMap fun t =>
+      targetModule t :: ((unwindModule t).map (·.1)).toList
 
 /-- The commands of the driver of `mods` (`driver`), after its imports. It names
 what it binds the artifacts to from the root (`_root_.VG.X86_64.target`), so that
@@ -131,8 +138,11 @@ def driverBody (mods : List String) : Except String String := do
     let ms ← mods.filterM fun m => return (← targetDir m) == t
     return " [" ++ ",".intercalate (ms.map fun m => s!"\n    (\"{m}\", _root_.{listOf m})") ++ "]"
   let entries ← (dirs.filter fun t => (goTargets.lookup t).isNone).mapM fun t => do
+    let unwind := match unwindModule t with
+      | some (_, u) => s!" (u := some _root_.{u})"
+      | none => ""
     return s!"\n  _root_.VG.TargetArtifacts.of _root_.VG.{t}.target _root_.VG.{t}.emitter" ++
-      (← lists t)
+      (← lists t) ++ unwind
   let goEntries ← (dirs.filter fun t => (goTargets.lookup t).isSome).mapM fun t => do
     return s!"\n  _root_.VG.Go.Artifacts.of _root_.VG.{t}.arch" ++ (← lists t)
   return "public section\n\nnamespace VG.Emit\n\n" ++

@@ -1,0 +1,258 @@
+module
+
+public import VerifiedGarbage.TCB.Print
+
+/-!
+# Unwind information
+
+**Trusted.** A stack walk that starts inside a function (a sampling
+profiler's, a debugger's, a crash reporter's) finds the function's caller by
+the function's unwind information: for each instruction, where the
+*canonical frame address* (CFA, the stack pointer before the call
+instruction) is, where the return address is, and where each callee-saved
+register's value on entry is (DWARF, "Call Frame Information"). The emitter
+writes it as assembler directives (`.cfi_*`, `Unwind.function`), for a
+target whose driver gives it the target's `Unwind.Target`: the data of the
+rules (`Spec`) with a proof that they hold (`Sound`), at every point of every
+run of the code. So the directives are as proven as the code: what is
+trusted is the meaning of `Sound`, below, and that the printer writes it
+(`function`).
+
+## The points of a run
+
+`Runs M c s ctx s'`: running `c` from `s` reaches a point of its own code,
+between two of its machine instructions, in the state `s'`, inside the frames
+`ctx` that `c` pushed there and has not popped (innermost first). The points
+are the start of every piece of code (`start`: the first instruction of a
+block, a frame's push, an `ite`'s or a loop's branch, a call), the point after
+each instruction of a block (`block`), and the end of every piece of code
+that ran (`done`: a frame's pop follows the end of its body, the return the
+end of the function). A call is one point before it and one after: the called
+function's instructions are its own, with unwind information of their own.
+`Enters M c s b s₁` says where those start: running `c` from `s` calls the
+code `b`, entered in the state `s₁`.
+
+What `Runs` does not reach is inside an instruction of the model that the
+printer writes as more than one machine instruction. The printer writes no
+such instruction that moves the stack pointer but the push and pop of a frame,
+for which `function` writes the CFA after each machine instruction, each
+moving the stack pointer by an equal share of the frame: on x86-64, one
+`push r64` or `pop r64` (8 bytes, SDM Vol. 2, "PUSH", "POP") per register.
+
+## What is proven
+
+`Sound u`: from an entry state that satisfies `u.entryOk` (on x86-64: the
+writable regions are apart from the return address and the stack the code
+uses), at every point,
+
+* the stack pointer is the entry one less the bytes of the frames around the
+  point (`Spec.depth`): so the CFA is the stack pointer plus `u.callBytes`
+  plus that depth, the stack pointer on entry plus the bytes the call
+  instruction stored, as the directives say;
+* the return address, the `u.callBytes` bytes the call stored at the stack
+  pointer on entry (`u.load8`), is unchanged;
+* every callee-saved register (`u.saved`) that no instruction of the code, nor
+  of what it calls, may write (`Spec.keeps`) holds its value on entry: the
+  directives leave its rule as it was in the caller ("same value"), and say
+  of every other that its value is not known (`.cfi_undefined`);
+
+and every function the code calls is entered in a state that satisfies
+`u.entryOk` for its code (`Enters`), so that its own unwind information holds
+too. The emitter writes them only for code that satisfies `u.codeOk` (on
+x86-64, that no instruction but a frame's push and pop writes the stack
+pointer), and checks that removing them from a function's lines gives
+`Printer.function`'s (`checkUnwind`, `TCB/Rust.lean`).
+
+This describes the return address at a fixed distance from the CFA, so it is
+for a target whose call instruction stores it on the stack (x86-64): a target
+that keeps it in a register needs a rule for it (`Spec` would gain one).
+-/
+
+@[expose] public section
+
+namespace VG.Unwind
+
+variable (M : ISA)
+
+/-- Running the code from a state reaches a point of its own code in a state,
+inside the frames (innermost first) it pushed and has not popped: see the
+module docs. -/
+inductive Runs : Prog M → M.State → List M.Instr → M.State → Prop
+  | start {c s} : Runs c s [] s
+  | done {c s t s'} : Exec M c s t s' → Runs c s [] s'
+  | block {is s s' t} (k : Nat) : execBlock M (is.take k) s = some (s', t) →
+      Runs (.block is) s [] s'
+  | seqL {c₁ c₂ s ctx s'} : Runs c₁ s ctx s' → Runs (.seq c₁ c₂) s ctx s'
+  | seqR {c₁ c₂ s s₁ t ctx s'} : Exec M c₁ s t s₁ → Runs c₂ s₁ ctx s' →
+      Runs (.seq c₁ c₂) s ctx s'
+  | iteT {c th el s ctx s'} : M.eval c s = some true → Runs th s ctx s' →
+      Runs (.ite c th el) s ctx s'
+  | iteF {c th el s ctx s'} : M.eval c s = some false → Runs el s ctx s' →
+      Runs (.ite c th el) s ctx s'
+  | loopBody {body c s ctx s'} : Runs body s ctx s' → Runs (.loop body c) s ctx s'
+  | loopNext {body c s s₁ t ctx s'} : Exec M body s t s₁ → M.eval c s₁ = some true →
+      Runs (.loop body c) s₁ ctx s' → Runs (.loop body c) s ctx s'
+  | frame {i body j s s₁ ctx s'} : M.push i s = some s₁ → Runs body s₁ ctx s' →
+      Runs (.frame i body j) s (ctx ++ [i]) s'
+
+/-- Running the code from a state calls the code `b`, which it enters in the
+state `s₁`: a call or an indirect call of its own code, as `Exec` runs them. -/
+inductive Enters : Prog M → M.State → Prog M → M.State → Prop
+  | call {n b s s₁} : M.call s = some s₁ → Enters (.call n b) s b s₁
+  | icall {i n b nx s s₁} : M.icall i s = some (M.fnAddr s n) → M.call s = some s₁ →
+      Enters (.icall i n b nx) s b s₁
+  | icallNext {i n b n' b' nx s b₀ s₁ a} : M.icall i s = some a → a ≠ M.fnAddr s n →
+      Enters (.icall i n' b' nx) s b₀ s₁ → Enters (.icall i n b (.icall i n' b' nx)) s b₀ s₁
+  | seqL {c₁ c₂ s b s₁} : Enters c₁ s b s₁ → Enters (.seq c₁ c₂) s b s₁
+  | seqR {c₁ c₂ s s₂ t b s₁} : Exec M c₁ s t s₂ → Enters c₂ s₂ b s₁ → Enters (.seq c₁ c₂) s b s₁
+  | iteT {c th el s b s₁} : M.eval c s = some true → Enters th s b s₁ → Enters (.ite c th el) s b s₁
+  | iteF {c th el s b s₁} : M.eval c s = some false → Enters el s b s₁ → Enters (.ite c th el) s b s₁
+  | loopBody {body c s b s₁} : Enters body s b s₁ → Enters (.loop body c) s b s₁
+  | loopNext {body c s s₂ t b s₁} : Exec M body s t s₂ → M.eval c s₂ = some true →
+      Enters (.loop body c) s₂ b s₁ → Enters (.loop body c) s b s₁
+  | frame {i body j s s₂ b s₁} : M.push i s = some s₂ → Enters body s₂ b s₁ →
+      Enters (.frame i body j) s b s₁
+
+/-- What the rules of a target are made of (see the module docs). -/
+structure Spec where
+  /-- The bytes the call instruction stores at the stack pointer, the return
+  address: the CFA is the stack pointer on entry plus these. -/
+  callBytes : Nat
+  /-- The bytes the push of a frame takes below the stack pointer
+  (`Emitter.frameBytes`). -/
+  frameBytes : M.Instr → Nat
+  /-- The stack pointer. -/
+  sp : M.State → BitVec 64
+  /-- The `callBytes` bytes of memory at an address. -/
+  load8 : M.State → BitVec 64 → BitVec 64
+  /-- The callee-saved registers the rules describe, by DWARF number (other
+  than the stack pointer, which the CFA describes). -/
+  saved : List Nat
+  /-- The value of the register of a DWARF number. -/
+  reg : M.State → Nat → BitVec 64
+  /-- Whether an instruction may write the register of a DWARF number. -/
+  clobbers : M.Instr → Nat → Bool
+  /-- The code whose rules the emitter writes. -/
+  codeOk : Prog M → Bool
+  /-- The entry states of the code from which the rules hold. -/
+  entryOk : Prog M → M.State → Prop
+
+variable {M}
+
+/-- The bytes the frames `ctx` take below the stack pointer. -/
+def Spec.depth (u : Spec M) (ctx : List M.Instr) : Nat := (ctx.map u.frameBytes).sum
+
+/-- No instruction of `c`, nor of what it calls, may write the register `n`. -/
+def Spec.keeps (u : Spec M) (c : Prog M) (n : Nat) : Bool := c.all fun i => !u.clobbers i n
+
+variable (M) in
+/-- The rules `u` hold at every point of every run (see the module docs). -/
+def Sound (u : Spec M) : Prop :=
+  ∀ c s, u.codeOk c = true → u.entryOk c s →
+    (∀ ctx s', Runs M c s ctx s' →
+      u.sp s' + BitVec.ofNat 64 (u.depth ctx) = u.sp s ∧
+      u.load8 s' (u.sp s) = u.load8 s (u.sp s) ∧
+      ∀ n ∈ u.saved, u.keeps c n = true → u.reg s' n = u.reg s n) ∧
+    ∀ b s₁, Enters M c s b s₁ → u.entryOk b s₁
+
+variable (M) in
+/-- A target's rules with the proof that they hold, which the emitter's
+driver gives it (`EmitTarget.WithUnwind.unwind`). -/
+structure Target where
+  spec : Spec M
+  sound : Sound M spec
+
+/-! ## Writing the rules -/
+
+/-- Whether a line is a directive of the rules: the lines `function` adds to
+`Printer.function`'s. -/
+def isCfi : Line → Bool
+  | .text l => l.startsWith ".cfi_"
+  | _ => false
+
+/-- The directive putting the CFA `callBytes + d` bytes above the stack
+pointer. -/
+def cfaLine (u : Spec M) (d : Nat) : Line := .text s!".cfi_def_cfa_offset {u.callBytes + d}"
+
+/-- The lines of a frame's push or pop, `ls`, each followed by the directive
+of the CFA after it: the `k`-th (from 1) of `n` at depth `at k`. -/
+def withCfa (u : Spec M) (ls : List Line) (at_ : Nat → Nat) : List Line :=
+  (ls.zipIdx 1).flatMap fun (l, k) => [l, cfaLine u (at_ k)]
+
+/-- `Printer.lower`, at the depth `d` of the frames around the code, with the
+directive of the CFA after each line of a frame's push and pop, the first
+line of each cold branch's code (where the state is that of its `ite`, at its
+own depth: it is laid out after the return), and the same lines otherwise. -/
+def lower (P : Printer M) (u : Spec M) : Prog M → Nat → Nat → List Line × List Line × Nat
+  | .block is, _, n => (is.flatMap fun i => (P.symLines i).getD (P.instr i), [], n)
+  | .seq c₁ c₂, d, n =>
+    let (l₁, k₁, n) := lower P u c₁ d n
+    let (l₂, k₂, n) := lower P u c₂ d n
+    (l₁ ++ l₂, k₁ ++ k₂, n)
+  | .ite c (.seq (.seq (.block []) (.block [])) t) e, d, n =>
+    let lCold := labelNum n
+    let lBack := labelNum (n + 1)
+    let (le, ke, n) := lower P u e d (n + 2)
+    let (lt, kt, n) := lower P u t d n
+    (P.branch c (lCold ++ "f") ++ le ++ [.text (lBack ++ ":")],
+      ke ++ [.text (lCold ++ ":"), cfaLine u d] ++ lt ++ [.text (P.jump (lBack ++ "b"))] ++ kt, n)
+  | .ite c (.block []) e, d, n =>
+    let lEnd := labelNum n
+    let (le, ke, n) := lower P u e d (n + 1)
+    (P.branch c (lEnd ++ "f") ++ le ++ [.text (lEnd ++ ":")], ke, n)
+  | .ite c t e, d, n =>
+    let lThen := labelNum n
+    let lEnd := labelNum (n + 1)
+    let (le, ke, n) := lower P u e d (n + 2)
+    let (lt, kt, n) := lower P u t d n
+    (P.branch c (lThen ++ "f") ++ le ++ [.text (P.jump (lEnd ++ "f")), .text (lThen ++ ":")] ++
+      lt ++ [.text (lEnd ++ ":")], ke ++ kt, n)
+  | .loop body c, d, n =>
+    let lTop := labelNum n
+    let (lb, kb, n) := lower P u body d (n + 1)
+    ([.text (lTop ++ ":")] ++ lb ++ P.branch c (lTop ++ "b"), kb, n)
+  | .call name _, _, n => ([.call name], [], n)
+  | .frame i body j, d, n =>
+    let b := u.frameBytes i
+    let li := (P.symLines i).getD (P.instr i)
+    let lj := (P.symLines j).getD (P.instr j)
+    let (lb, kb, n) := lower P u body (d + b) n
+    (withCfa u li (fun k => d + b * k / li.length) ++ lb ++
+      withCfa u lj (fun k => d + b - b * k / lj.length), kb, n)
+  | .icall i .., _, n => ((P.symLines i).getD (P.instr i), [], n)
+
+/-- The registers of `u.saved` whose rule is "not known" in the code `c`:
+those it, or what it calls, may write (`Spec.keeps`). -/
+def undefined (u : Spec M) (c : Prog M) : List Nat := u.saved.filter (!u.keeps c ·)
+
+/-- `Printer.function` with the rules of `c`: the directive opening its
+unwind information (the CFA `callBytes` above the stack pointer, the return
+address at the CFA less `callBytes`: the target's initial rules), each
+register it may write as not known, the lines `lower` gives, the return and
+the cold branches' code, and the directive closing it. -/
+def function (P : Printer M) (u : Spec M) (c : Prog M) : List Line :=
+  let (l, k, _) := lower P u c 0 0
+  [.text ".cfi_startproc"] ++ (undefined u c).map (fun n => .text s!".cfi_undefined {n}") ++
+    l ++ P.ret ++ k ++ [.text ".cfi_endproc"]
+
+/-- Why the rules cannot be written for `c` as `function` writes them, if
+they cannot: `u.codeOk c` fails, or a frame's push or pop moves the stack
+pointer by bytes that its machine instructions do not share equally (or it
+has none), so that the CFA after each would not be the one `withCfa` writes. -/
+def check (P : Printer M) (u : Spec M) (c : Prog M) : Option String :=
+  if !u.codeOk c then some "its code does not satisfy the target's unwind rules' `codeOk`" else
+  go c
+where
+  go : Prog M → Option String
+    | .block _ | .call .. | .icall .. => none
+    | .seq a b | .ite _ a b => (go a).or (go b)
+    | .loop b _ => go b
+    | .frame i b j =>
+      let li := ((P.symLines i).getD (P.instr i)).length
+      let lj := ((P.symLines j).getD (P.instr j)).length
+      let fb := u.frameBytes i
+      if li == 0 || lj == 0 || fb % li != 0 || fb % lj != 0 then
+        some s!"a frame of {fb} bytes is pushed in {li} instructions and popped in {lj}"
+      else go b
+
+end VG.Unwind

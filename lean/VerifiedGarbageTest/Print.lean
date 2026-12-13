@@ -154,7 +154,7 @@ def codeFG : String → Option (Prog isa)
 
 /-- The first call of `c` that `Rust.badCall` refuses, of the functions `codeFG`. -/
 def badCallFG (c : Prog isa) : Option (String × Bool) :=
-  match Rust.badCall printer (fun n => (codeFG n).map fun c => ⟨(c, printer.function c), rfl⟩) c {} with
+  match Rust.badCall printer.function (fun n => (codeFG n).map fun c => ⟨(c, printer.function c), rfl⟩) c {} with
   | .ok _ => none
   | .error e => some e
 
@@ -193,7 +193,7 @@ def viaP (n : String) (c : Prog isa) : Prog isa :=
 
 /-- `badCallFG`, with `p` a function too. -/
 def badCallP (c : Prog isa) : Option (String × Bool) :=
-  match Rust.badCall printer (fun n =>
+  match Rust.badCall printer.function (fun n =>
       (if n == "p" then some (.block [.callr .r11]) else codeFG n).map fun c =>
         ⟨(c, printer.function c), rfl⟩) c {} with
   | .ok _ => none
