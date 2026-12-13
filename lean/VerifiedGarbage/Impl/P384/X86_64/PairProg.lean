@@ -99,13 +99,13 @@ def maddP (S : PSl) : List PStep :=
 
 /-- The doubling for `a = -3` (`dblZ`) in pairs, `ZZ` and `ZZZ` scaled by `R`: `U = 2Y`;
 `ZZT = ZZ · 1` (the true `ZZ`), `V = U²`; `M = X - ZZT`, `T = X + ZZT`; `W = U V`, `S = X V`;
-`MM = M T`, `ZZ = V ZZ`; `M = 3 MM`; `ZZZ = W ZZZ`, `T = W Y`; `MM = M²` (with `0²`);
-`X = MM - 2S`, `S = S - X`; `MM = M S` (with `0 · 0`); `Y = MM - T`. -/
+`MM = M T`, `ZZ = V ZZ`; `M = 3 MM`; `ZZZ = W ZZZ`, `T = W Y`; `MM = M²` (with `0²` into the dead `U`);
+`X = MM - 2S`, `S = S - X`; `MM = M S` (with `0 · 0` into `U`); `Y = MM - T`. -/
 def dblP (S : PSl) : List PStep :=
   [.op (.add S.t0 S.y S.y), .mul2 S.t2 S.zz S.one S.t1 S.t0 S.t0, .op (.sub S.t3 S.x S.t2),
     .op (.add S.t4 S.x S.t2), .mul2 S.t5 S.t0 S.t1 S.t6 S.x S.t1, .mul2 S.xs S.t3 S.t4 S.zz S.t1 S.zz,
     .op (.add S.t3 S.xs S.xs), .op (.add S.t3 S.t3 S.xs), .mul2 S.zzz S.t5 S.zzz S.t4 S.t5 S.y,
-    .sqr2 S.xs S.t3 S.ys S.zero, .op (.sub S.x S.xs S.t6), .op (.sub S.x S.x S.t6), .op (.sub S.t6 S.t6 S.x),
-    .mul2 S.xs S.t3 S.t6 S.ys S.zero S.zero, .op (.sub S.y S.xs S.t4)]
+    .sqr2 S.xs S.t3 S.t0 S.zero, .op (.sub S.x S.xs S.t6), .op (.sub S.x S.x S.t6), .op (.sub S.t6 S.t6 S.x),
+    .mul2 S.xs S.t3 S.t6 S.t0 S.zero S.zero, .op (.sub S.y S.xs S.t4)]
 
 end VG.Impl.P384.X86_64.Pairs
