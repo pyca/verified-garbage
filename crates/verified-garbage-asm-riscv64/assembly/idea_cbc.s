@@ -13,6 +13,7 @@ vg_idea_cbc_encrypt_chained:
 	sd s2, 8(t0)
 	sd s3, 16(t0)
 	sd s4, 24(t0)
+	sd ra, 64(t0)
 	addi s4, t0, 0
 	addi s1, a1, 0
 	addi s2, a1, 0
@@ -70,13 +71,7 @@ vg_idea_cbc_encrypt_chained:
 	lwu t1, 36(s4)
 	xor t0, t0, t1
 	sw t0, 52(s4)
-	addi t6, s4, 2032
-	addi t6, t6, -1968
-	sd ra, 0(t6)
 	call {vg_idea_modes_crypt}
-	addi t6, s4, 2032
-	addi t6, t6, -1968
-	ld ra, 0(t6)
 	lwu t0, 48(s4)
 	sw t0, 32(s4)
 	lwu t0, 52(s4)
@@ -113,13 +108,7 @@ vg_idea_cbc_encrypt_chained:
 	lwu t1, 36(s4)
 	xor t0, t0, t1
 	sw t0, 52(s4)
-	addi t6, s4, 2032
-	addi t6, t6, -1968
-	sd ra, 0(t6)
 	call {vg_idea_modes_crypt}
-	addi t6, s4, 2032
-	addi t6, t6, -1968
-	ld ra, 0(t6)
 	lwu t0, 48(s4)
 	sw t0, 32(s4)
 	lwu t0, 52(s4)
@@ -155,6 +144,7 @@ vg_idea_cbc_encrypt_chained:
 	ld s2, 8(t3)
 	ld s3, 16(t3)
 	ld s4, 24(t3)
+	ld ra, 64(t3)
 	addi t0, zero, 0
 	addi t1, t3, 0
 	addi t2, zero, 10
@@ -206,6 +196,7 @@ vg_idea_cbc_decrypt_chained:
 	sd s2, 8(t0)
 	sd s3, 16(t0)
 	sd s4, 24(t0)
+	sd ra, 64(t0)
 	addi s4, t0, 0
 	addi s1, a1, 0
 	addi s2, a1, 0
@@ -259,13 +250,7 @@ vg_idea_cbc_decrypt_chained:
 	slli t2, t2, 24
 	or t0, t0, t2
 	sw t0, 52(s4)
-	addi t6, s4, 2032
-	addi t6, t6, -1968
-	sd ra, 0(t6)
 	call {vg_idea_modes_crypt}
-	addi t6, s4, 2032
-	addi t6, t6, -1968
-	ld ra, 0(t6)
 	lwu t0, 48(s4)
 	lwu t1, 32(s4)
 	xor t0, t0, t1
@@ -324,13 +309,7 @@ vg_idea_cbc_decrypt_chained:
 	sw t0, 48(s4)
 	lwu t0, 4(s2)
 	sw t0, 52(s4)
-	addi t6, s4, 2032
-	addi t6, t6, -1968
-	sd ra, 0(t6)
 	call {vg_idea_modes_crypt}
-	addi t6, s4, 2032
-	addi t6, t6, -1968
-	ld ra, 0(t6)
 	lwu t0, 48(s4)
 	lwu t1, 32(s4)
 	xor t0, t0, t1
@@ -374,6 +353,7 @@ vg_idea_cbc_decrypt_chained:
 	ld s2, 8(t3)
 	ld s3, 16(t3)
 	ld s4, 24(t3)
+	ld ra, 64(t3)
 	addi t0, zero, 0
 	addi t1, t3, 0
 	addi t2, zero, 10
