@@ -43,6 +43,7 @@ pub const USES: &[&str] = &[
     target_arch = "riscv64"
 ))]
 pub fn bench(c: &mut Criterion) {
+    use std::cell::{OnceCell, RefCell};
     use std::hint::black_box;
 
     use aws_lc_rs::digest::{self, Digest};
@@ -101,10 +102,14 @@ pub fn bench(c: &mut Criterion) {
         ("sha512_224", Hash::Sha512_224, "SHA512-224", None),
         ("sha512_256", Hash::Sha512_256, "SHA512-256", None),
     ];
-    let keys: Vec<_> = [2048, 3072, 4096]
-        .into_iter()
-        .map(|bits| {
-            let key = Rsa::generate(bits).unwrap();
+    // Each size's key, and each benchmark's state, are set up when the first
+    // benchmark using them runs, outside the measurement (before `iter`), and
+    // only if one does (as in `rsa.rs`).
+    let keys = [2048u32, 3072, 4096].map(|bits| (bits, OnceCell::new()));
+    let key = |i: usize| {
+        let (bits, cell) = &keys[i];
+        cell.get_or_init(|| {
+            let key = Rsa::generate(*bits).unwrap();
             let vg_private = PrivateKey::from_crt(
                 BigUint::from_be_bytes(&key.n().to_vec()),
                 BigUint::from_be_bytes(&key.e().to_vec()),
@@ -122,6 +127,7 @@ pub fn bench(c: &mut Criterion) {
             )
             .unwrap();
             let (n, e) = (key.n().to_vec(), key.e().to_vec());
+            assert_eq!(n.len(), *bits as usize / 8);
             let aws_private = RsaKeyPair::from_components(&KeyPairComponents {
                 public_key: RsaPublicKeyComponents { n: &n, e: &e },
                 d: key.d().to_vec(),
@@ -140,7 +146,7 @@ pub fn bench(c: &mut Criterion) {
                 (n, e),
             )
         })
-        .collect();
+    };
     let ctx = |pkey: &PKey<Private>, md: &MdRef, init: fn(&mut PkeyCtx<_>)| {
         let mut ctx = PkeyCtx::new(pkey).unwrap();
         init(&mut ctx);
@@ -155,62 +161,68 @@ pub fn bench(c: &mut Criterion) {
     for (name, hash, md, aws_lc) in hashes {
         let md = Md::fetch(None, md, None).unwrap();
         let digest = vec![0x42; md.size()];
-        let sizes = if name == "sha256" {
-            &keys[..]
-        } else {
-            &keys[..1]
-        };
-        let sigs: Vec<_> = sizes
-            .iter()
-            .map(|(_, vg_private, ..)| {
-                vg_private
-                    .sign_pss(&digest, hash, hash, digest.len())
-                    .unwrap()
-            })
-            .collect();
-        // aws-lc-rs's public keys, loaded from `(n, e)` for the hash's
+        let sizes = if name == "sha256" { 3 } else { 1 };
+        // The signature verified-garbage makes with each size's key, and
+        // aws-lc-rs's public key, loaded from `(n, e)` for the hash's
         // parameters.
-        let aws_public: Vec<Option<ParsedPublicKey>> = sizes
-            .iter()
-            .map(|(.., (n, e))| {
-                aws_lc.map(|(_, _, params)| {
+        let signed: [OnceCell<(Vec<u8>, Option<ParsedPublicKey>)>; 3] = Default::default();
+        let signed = |i: usize| {
+            signed[i].get_or_init(|| {
+                let (_, vg_private, .., (n, e)) = key(i);
+                let sig = vg_private
+                    .sign_pss(&digest, hash, hash, digest.len())
+                    .unwrap();
+                let aws_public = aws_lc.map(|(_, _, params)| {
                     RsaPublicKeyComponents { n, e }
                         .to_parsed_public_key(params)
                         .unwrap()
-                })
+                });
+                (sig, aws_public)
             })
-            .collect();
+        };
 
         let mut g = c.benchmark_group(format!("rsa_pss_{name}_mgf1_{name}_sign"));
-        for (((pkey, vg_private, vg_public, aws_private, _), sig), aws_public) in
-            sizes.iter().zip(&sigs).zip(&aws_public)
-        {
-            let k = sig.len();
+        for (i, (bits, _)) in keys.iter().enumerate().take(sizes) {
+            let k = *bits as usize / 8;
             g.bench(BenchmarkId::new(VG, k), |b| {
+                let (_, vg_private, ..) = key(i);
                 b.iter(|| {
                     black_box(vg_private)
                         .sign_pss(black_box(&digest), hash, hash, digest.len())
                         .unwrap()
                 })
             });
-            let mut c = ctx(pkey, &md, |c| c.sign_init().unwrap());
-            let mut out = vec![0; k];
+            let out = RefCell::new(vec![0; k]);
+            let openssl = OnceCell::new();
             g.bench(BenchmarkId::new(OPENSSL, k), |b| {
+                let c = openssl
+                    .get_or_init(|| RefCell::new(ctx(&key(i).0, &md, |c| c.sign_init().unwrap())));
+                let (mut c, mut out) = (c.borrow_mut(), out.borrow_mut());
                 b.iter(|| c.sign(black_box(&digest), Some(&mut out)).unwrap())
             });
-            if let (Some((alg, encoding, _)), Some(aws_public)) = (aws_lc, aws_public) {
-                let aws_sign = |digest: &[u8], out: &mut [u8]| {
-                    let digest = Digest::import_less_safe(digest, alg).unwrap();
-                    aws_private.sign_digest(encoding, &digest, out).unwrap()
-                };
-                // Each verifies the other's signature.
-                aws_sign(&digest, &mut out);
-                let d = Digest::import_less_safe(&digest, alg).unwrap();
-                aws_public.verify_digest_sig(&d, sig).unwrap();
-                vg_public
-                    .verify_pss(&out, &digest, hash, hash, SaltLength::Len(digest.len()))
-                    .unwrap();
+            if let Some((alg, encoding, _)) = aws_lc {
+                let checked = OnceCell::new();
                 g.bench(BenchmarkId::new(AWS_LC, k), |b| {
+                    let (_, _, vg_public, aws_private, _) = key(i);
+                    let (sig, aws_public) = signed(i);
+                    let aws_sign = |digest: &[u8], out: &mut [u8]| {
+                        let digest = Digest::import_less_safe(digest, alg).unwrap();
+                        aws_private.sign_digest(encoding, &digest, out).unwrap()
+                    };
+                    let mut out = out.borrow_mut();
+                    // Each verifies the other's signature.
+                    checked.get_or_init(|| {
+                        aws_sign(&digest, &mut out);
+                        let d = Digest::import_less_safe(&digest, alg).unwrap();
+                        aws_public
+                            .as_ref()
+                            .unwrap()
+                            .verify_digest_sig(&d, sig)
+                            .unwrap();
+                        vg_public
+                            .verify_pss(&out, &digest, hash, hash, SaltLength::Len(digest.len()))
+                            .unwrap();
+                    });
                     b.iter(|| aws_sign(black_box(&digest), &mut out))
                 });
             }
@@ -218,11 +230,11 @@ pub fn bench(c: &mut Criterion) {
         g.finish();
 
         let mut g = c.benchmark_group(format!("rsa_pss_{name}_mgf1_{name}_verify"));
-        for (((pkey, _, vg_public, ..), sig), aws_public) in
-            sizes.iter().zip(&sigs).zip(&aws_public)
-        {
-            let k = sig.len();
+        for (i, (bits, _)) in keys.iter().enumerate().take(sizes) {
+            let k = *bits as usize / 8;
             g.bench(BenchmarkId::new(VG, k), |b| {
+                let (_, _, vg_public, ..) = key(i);
+                let (sig, _) = signed(i);
                 b.iter(|| {
                     black_box(vg_public)
                         .verify_pss(
@@ -235,12 +247,19 @@ pub fn bench(c: &mut Criterion) {
                         .unwrap()
                 })
             });
-            let mut c = ctx(pkey, &md, |c| c.verify_init().unwrap());
+            let openssl = OnceCell::new();
             g.bench(BenchmarkId::new(OPENSSL, k), |b| {
+                let (sig, _) = signed(i);
+                let c = openssl.get_or_init(|| {
+                    RefCell::new(ctx(&key(i).0, &md, |c| c.verify_init().unwrap()))
+                });
+                let mut c = c.borrow_mut();
                 b.iter(|| assert!(c.verify(black_box(&digest), black_box(sig)).unwrap()))
             });
-            if let (Some((alg, ..)), Some(aws_public)) = (aws_lc, aws_public) {
+            if let Some((alg, ..)) = aws_lc {
                 g.bench(BenchmarkId::new(AWS_LC, k), |b| {
+                    let (sig, aws_public) = signed(i);
+                    let aws_public = aws_public.as_ref().unwrap();
                     b.iter(|| {
                         let digest = Digest::import_less_safe(black_box(&digest), alg).unwrap();
                         black_box(aws_public)
