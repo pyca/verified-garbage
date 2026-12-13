@@ -31,317 +31,98 @@ call {vg_brainpoolp224r1_mul_mod_p}
 call {vg_brainpoolp224r1_mul_mod_p}
 .base64 "IoWTBQBuEwYAbJMGAHA="
 call {vg_brainpoolp224r1_mul_mod_p}
-.base64 "gzIEbCMwVD6DMoRsIzRUPoMyBG0jOFQ+gzKEbSM8VD6VRA=="
-20:
-.base64 "/RQihZMFAD4TBgA+kwYAPg=="
-call {vg_brainpoolp224r1_mul_mod_p}
-bnez s1, 20b
-.base64 "IoWTBQA+EwYAPpMGAG4="
-call {vg_brainpoolp224r1_mul_mod_p}
-.base64 "hUQ="
-21:
-.base64 "/RQihZMFAD4TBgA+kwYAPg=="
-call {vg_brainpoolp224r1_mul_mod_p}
-bnez s1, 21b
-.base64 "IoWTBQA+EwYAPpMGAGA="
-call {vg_brainpoolp224r1_mul_mod_p}
-.base64 "pUQ="
-22:
-.base64 "/RQihZMFAD4TBgA+kwYAPg=="
-call {vg_brainpoolp224r1_mul_mod_p}
-bnez s1, 22b
-.base64 "IoWTBQA+EwYAPpMGAGg="
-call {vg_brainpoolp224r1_mul_mod_p}
-.base64 "jUQ="
-23:
-.base64 "/RQihZMFAD4TBgA+kwYAPg=="
-call {vg_brainpoolp224r1_mul_mod_p}
-bnez s1, 23b
-.base64 "IoWTBQA+EwYAPpMGAGQ="
-call {vg_brainpoolp224r1_mul_mod_p}
-.base64 "lUQ="
-24:
-.base64 "/RQihZMFAD4TBgA+kwYAPg=="
-call {vg_brainpoolp224r1_mul_mod_p}
-bnez s1, 24b
-.base64 "IoWTBQA+EwYAPpMGAGQ="
-call {vg_brainpoolp224r1_mul_mod_p}
-.base64 "kUQ="
-25:
-.base64 "/RQihZMFAD4TBgA+kwYAPg=="
-call {vg_brainpoolp224r1_mul_mod_p}
-bnez s1, 25b
-.base64 "IoWTBQA+EwYAPpMGAGQ="
-call {vg_brainpoolp224r1_mul_mod_p}
-.base64 "nUQ="
-26:
-.base64 "/RQihZMFAD4TBgA+kwYAPg=="
-call {vg_brainpoolp224r1_mul_mod_p}
-bnez s1, 26b
-.base64 "IoWTBQA+EwYAPpMGAGg="
-call {vg_brainpoolp224r1_mul_mod_p}
-.base64 "kUQ="
-27:
-.base64 "/RQihZMFAD4TBgA+kwYAPg=="
-call {vg_brainpoolp224r1_mul_mod_p}
-bnez s1, 27b
-.base64 "IoWTBQA+EwYAPpMGAGg="
-call {vg_brainpoolp224r1_mul_mod_p}
-.base64 "oUQ="
-28:
-.base64 "/RQihZMFAD4TBgA+kwYAPg=="
-call {vg_brainpoolp224r1_mul_mod_p}
-bnez s1, 28b
-.base64 "IoWTBQA+EwYAPpMGAGw="
-call {vg_brainpoolp224r1_mul_mod_p}
-.base64 "kUQ="
-29:
-.base64 "/RQihZMFAD4TBgA+kwYAPg=="
-call {vg_brainpoolp224r1_mul_mod_p}
-bnez s1, 29b
-.base64 "IoWTBQA+EwYAPpMGAGg="
-call {vg_brainpoolp224r1_mul_mod_p}
-.base64 "jUQ="
-210:
-.base64 "/RQihZMFAD4TBgA+kwYAPg=="
-call {vg_brainpoolp224r1_mul_mod_p}
-bnez s1, 210b
-.base64 "IoWTBQA+EwYAPpMGAGQ="
-call {vg_brainpoolp224r1_mul_mod_p}
-.base64 "mUQ="
-211:
-.base64 "/RQihZMFAD4TBgA+kwYAPg=="
-call {vg_brainpoolp224r1_mul_mod_p}
-bnez s1, 211b
-.base64 "IoWTBQA+EwYAPpMGAGI="
-call {vg_brainpoolp224r1_mul_mod_p}
-.base64 "mUQ="
-212:
-.base64 "/RQihZMFAD4TBgA+kwYAPg=="
-call {vg_brainpoolp224r1_mul_mod_p}
-bnez s1, 212b
-.base64 "IoWTBQA+EwYAPpMGAGQ="
-call {vg_brainpoolp224r1_mul_mod_p}
-.base64 "iUQ="
-213:
-.base64 "/RQihZMFAD4TBgA+kwYAPg=="
-call {vg_brainpoolp224r1_mul_mod_p}
-bnez s1, 213b
-.base64 "IoWTBQA+EwYAPpMGAGA="
-call {vg_brainpoolp224r1_mul_mod_p}
-.base64 "mUQ="
-214:
-.base64 "/RQihZMFAD4TBgA+kwYAPg=="
-call {vg_brainpoolp224r1_mul_mod_p}
-bnez s1, 214b
-.base64 "IoWTBQA+EwYAPpMGAGI="
-call {vg_brainpoolp224r1_mul_mod_p}
-.base64 "nUQ="
-215:
-.base64 "/RQihZMFAD4TBgA+kwYAPg=="
-call {vg_brainpoolp224r1_mul_mod_p}
-bnez s1, 215b
-.base64 "IoWTBQA+EwYAPpMGAGI="
-call {vg_brainpoolp224r1_mul_mod_p}
-.base64 "qUQ="
-216:
-.base64 "/RQihZMFAD4TBgA+kwYAPg=="
-call {vg_brainpoolp224r1_mul_mod_p}
-bnez s1, 216b
-.base64 "IoWTBQA+EwYAPpMGAGg="
-call {vg_brainpoolp224r1_mul_mod_p}
-.base64 "lUQ="
-217:
-.base64 "/RQihZMFAD4TBgA+kwYAPg=="
-call {vg_brainpoolp224r1_mul_mod_p}
-bnez s1, 217b
-.base64 "IoWTBQA+EwYAPpMGAGo="
-call {vg_brainpoolp224r1_mul_mod_p}
-.base64 "jUQ="
-218:
-.base64 "/RQihZMFAD4TBgA+kwYAPg=="
-call {vg_brainpoolp224r1_mul_mod_p}
-bnez s1, 218b
-.base64 "IoWTBQA+EwYAPpMGAGQ="
-call {vg_brainpoolp224r1_mul_mod_p}
-.base64 "kUQ="
-219:
-.base64 "/RQihZMFAD4TBgA+kwYAPg=="
-call {vg_brainpoolp224r1_mul_mod_p}
-bnez s1, 219b
-.base64 "IoWTBQA+EwYAPpMGAGY="
-call {vg_brainpoolp224r1_mul_mod_p}
-.base64 "iUQ="
-220:
-.base64 "/RQihZMFAD4TBgA+kwYAPg=="
-call {vg_brainpoolp224r1_mul_mod_p}
-bnez s1, 220b
-.base64 "IoWTBQA+EwYAPpMGAGA="
-call {vg_brainpoolp224r1_mul_mod_p}
-.base64 "mUQ="
-221:
-.base64 "/RQihZMFAD4TBgA+kwYAPg=="
-call {vg_brainpoolp224r1_mul_mod_p}
-bnez s1, 221b
-.base64 "IoWTBQA+EwYAPpMGAGY="
-call {vg_brainpoolp224r1_mul_mod_p}
-.base64 "lUQ="
-222:
-.base64 "/RQihZMFAD4TBgA+kwYAPg=="
-call {vg_brainpoolp224r1_mul_mod_p}
-bnez s1, 222b
-.base64 "IoWTBQA+EwYAPpMGAGo="
-call {vg_brainpoolp224r1_mul_mod_p}
-.base64 "iUQ="
-223:
-.base64 "/RQihZMFAD4TBgA+kwYAPg=="
-call {vg_brainpoolp224r1_mul_mod_p}
-bnez s1, 223b
-.base64 "IoWTBQA+EwYAPpMGAGI="
-call {vg_brainpoolp224r1_mul_mod_p}
-.base64 "oUQ="
-224:
-.base64 "/RQihZMFAD4TBgA+kwYAPg=="
-call {vg_brainpoolp224r1_mul_mod_p}
-bnez s1, 224b
-.base64 "IoWTBQA+EwYAPpMGAG4="
-call {vg_brainpoolp224r1_mul_mod_p}
-.base64 "jUQ="
-225:
-.base64 "/RQihZMFAD4TBgA+kwYAPg=="
-call {vg_brainpoolp224r1_mul_mod_p}
-bnez s1, 225b
-.base64 "IoWTBQA+EwYAPpMGAGI="
-call {vg_brainpoolp224r1_mul_mod_p}
-.base64 "oUQ="
-226:
-.base64 "/RQihZMFAD4TBgA+kwYAPg=="
-call {vg_brainpoolp224r1_mul_mod_p}
-bnez s1, 226b
-.base64 "IoWTBQA+EwYAPpMGAGg="
-call {vg_brainpoolp224r1_mul_mod_p}
-.base64 "kUQ="
-227:
-.base64 "/RQihZMFAD4TBgA+kwYAPg=="
-call {vg_brainpoolp224r1_mul_mod_p}
-bnez s1, 227b
-.base64 "IoWTBQA+EwYAPpMGAG4="
-call {vg_brainpoolp224r1_mul_mod_p}
-.base64 "oUQ="
-228:
-.base64 "/RQihZMFAD4TBgA+kwYAPg=="
-call {vg_brainpoolp224r1_mul_mod_p}
-bnez s1, 228b
-.base64 "IoWTBQA+EwYAPpMGAGY="
-call {vg_brainpoolp224r1_mul_mod_p}
-.base64 "kUQ="
-229:
-.base64 "/RQihZMFAD4TBgA+kwYAPg=="
-call {vg_brainpoolp224r1_mul_mod_p}
-bnez s1, 229b
-.base64 "IoWTBQA+EwYAPpMGAGQ="
-call {vg_brainpoolp224r1_mul_mod_p}
-.base64 "lUQ="
-230:
-.base64 "/RQihZMFAD4TBgA+kwYAPg=="
-call {vg_brainpoolp224r1_mul_mod_p}
-bnez s1, 230b
-.base64 "IoWTBQA+EwYAPpMGAG4="
-call {vg_brainpoolp224r1_mul_mod_p}
-.base64 "mUQ="
-231:
-.base64 "/RQihZMFAD4TBgA+kwYAPg=="
-call {vg_brainpoolp224r1_mul_mod_p}
-bnez s1, 231b
-.base64 "IoWTBQA+EwYAPpMGAGo="
-call {vg_brainpoolp224r1_mul_mod_p}
-.base64 "jUQ="
-232:
-.base64 "/RQihZMFAD4TBgA+kwYAPg=="
-call {vg_brainpoolp224r1_mul_mod_p}
-bnez s1, 232b
-.base64 "IoWTBQA+EwYAPpMGAGY="
-call {vg_brainpoolp224r1_mul_mod_p}
-.base64 "lUQ="
-233:
-.base64 "/RQihZMFAD4TBgA+kwYAPg=="
-call {vg_brainpoolp224r1_mul_mod_p}
-bnez s1, 233b
-.base64 "IoWTBQA+EwYAPpMGAGw="
-call {vg_brainpoolp224r1_mul_mod_p}
-.base64 "iUQ="
-234:
-.base64 "/RQihZMFAD4TBgA+kwYAPg=="
-call {vg_brainpoolp224r1_mul_mod_p}
-bnez s1, 234b
-.base64 "IoWTBQA+EwYAPpMGAGA="
-call {vg_brainpoolp224r1_mul_mod_p}
-.base64 "nUQ="
-235:
-.base64 "/RQihZMFAD4TBgA+kwYAPg=="
-call {vg_brainpoolp224r1_mul_mod_p}
-bnez s1, 235b
-.base64 "IoWTBQA+EwYAPpMGAGg="
-call {vg_brainpoolp224r1_mul_mod_p}
-.base64 "kUQ="
-236:
-.base64 "/RQihZMFAD4TBgA+kwYAPg=="
-call {vg_brainpoolp224r1_mul_mod_p}
-bnez s1, 236b
-.base64 "IoWTBQA+EwYAPpMGAG4="
-call {vg_brainpoolp224r1_mul_mod_p}
-.base64 "kUQ="
-237:
-.base64 "/RQihZMFAD4TBgA+kwYAPg=="
-call {vg_brainpoolp224r1_mul_mod_p}
-bnez s1, 237b
-.base64 "IoWTBQA+EwYAPpMGAGQ="
-call {vg_brainpoolp224r1_mul_mod_p}
-.base64 "lUQ="
-238:
-.base64 "/RQihZMFAD4TBgA+kwYAPg=="
-call {vg_brainpoolp224r1_mul_mod_p}
-bnez s1, 238b
-.base64 "IoWTBQA+EwYAPpMGAG4="
-call {vg_brainpoolp224r1_mul_mod_p}
-.base64 "kUQ="
-239:
-.base64 "/RQihZMFAD4TBgA+kwYAPg=="
-call {vg_brainpoolp224r1_mul_mod_p}
-bnez s1, 239b
-.base64 "IoWTBQA+EwYAPpMGAGw="
-call {vg_brainpoolp224r1_mul_mod_p}
-.base64 "kUQ="
-240:
-.base64 "/RQihZMFAD4TBgA+kwYAPg=="
-call {vg_brainpoolp224r1_mul_mod_p}
-bnez s1, 240b
-.base64 "IoWTBQA+EwYAPpMGAGg="
-call {vg_brainpoolp224r1_mul_mod_p}
-.base64 "lUQ="
-241:
-.base64 "/RQihZMFAD4TBgA+kwYAPg=="
-call {vg_brainpoolp224r1_mul_mod_p}
-bnez s1, 241b
-.base64 "IoWTBQA+EwYAPpMGAGI="
-call {vg_brainpoolp224r1_mul_mod_p}
-.base64 "qUQ="
-242:
-.base64 "/RQihZMFAD4TBgA+kwYAPg=="
-call {vg_brainpoolp224r1_mul_mod_p}
-bnez s1, 242b
-.base64 "IoWTBQA+EwYAPpMGAG4="
-call {vg_brainpoolp224r1_mul_mod_p}
-.base64 "kUQ="
-243:
-.base64 "/RQihZMFAD4TBgA+kwYAPg=="
-call {vg_brainpoolp224r1_mul_mod_p}
-bnez s1, 243b
-.base64 "IoWTBQA+EwYAPpMGAGw="
-call {vg_brainpoolp224r1_mul_mod_p}
+.base64 "gzIEbCMwVD6DMoRsIzRUPoMyBG0jOFQ+gzKEbSM8VD63BG4AlQQ="
+call {vg_brainpoolp224r1_sqmul_mod_p}
+.base64 "twRgAIUE"
+call {vg_brainpoolp224r1_sqmul_mod_p}
+.base64 "twRoAKUE"
+call {vg_brainpoolp224r1_sqmul_mod_p}
+.base64 "twRkAI0E"
+call {vg_brainpoolp224r1_sqmul_mod_p}
+.base64 "twRkAJUE"
+call {vg_brainpoolp224r1_sqmul_mod_p}
+.base64 "twRkAJEE"
+call {vg_brainpoolp224r1_sqmul_mod_p}
+.base64 "twRoAJ0E"
+call {vg_brainpoolp224r1_sqmul_mod_p}
+.base64 "twRoAJEE"
+call {vg_brainpoolp224r1_sqmul_mod_p}
+.base64 "twRsAKEE"
+call {vg_brainpoolp224r1_sqmul_mod_p}
+.base64 "twRoAJEE"
+call {vg_brainpoolp224r1_sqmul_mod_p}
+.base64 "twRkAI0E"
+call {vg_brainpoolp224r1_sqmul_mod_p}
+.base64 "twRiAJkE"
+call {vg_brainpoolp224r1_sqmul_mod_p}
+.base64 "twRkAJkE"
+call {vg_brainpoolp224r1_sqmul_mod_p}
+.base64 "twRgAIkE"
+call {vg_brainpoolp224r1_sqmul_mod_p}
+.base64 "twRiAJkE"
+call {vg_brainpoolp224r1_sqmul_mod_p}
+.base64 "twRiAJ0E"
+call {vg_brainpoolp224r1_sqmul_mod_p}
+.base64 "twRoAKkE"
+call {vg_brainpoolp224r1_sqmul_mod_p}
+.base64 "twRqAJUE"
+call {vg_brainpoolp224r1_sqmul_mod_p}
+.base64 "twRkAI0E"
+call {vg_brainpoolp224r1_sqmul_mod_p}
+.base64 "twRmAJEE"
+call {vg_brainpoolp224r1_sqmul_mod_p}
+.base64 "twRgAIkE"
+call {vg_brainpoolp224r1_sqmul_mod_p}
+.base64 "twRmAJkE"
+call {vg_brainpoolp224r1_sqmul_mod_p}
+.base64 "twRqAJUE"
+call {vg_brainpoolp224r1_sqmul_mod_p}
+.base64 "twRiAIkE"
+call {vg_brainpoolp224r1_sqmul_mod_p}
+.base64 "twRuAKEE"
+call {vg_brainpoolp224r1_sqmul_mod_p}
+.base64 "twRiAI0E"
+call {vg_brainpoolp224r1_sqmul_mod_p}
+.base64 "twRoAKEE"
+call {vg_brainpoolp224r1_sqmul_mod_p}
+.base64 "twRuAJEE"
+call {vg_brainpoolp224r1_sqmul_mod_p}
+.base64 "twRmAKEE"
+call {vg_brainpoolp224r1_sqmul_mod_p}
+.base64 "twRkAJEE"
+call {vg_brainpoolp224r1_sqmul_mod_p}
+.base64 "twRuAJUE"
+call {vg_brainpoolp224r1_sqmul_mod_p}
+.base64 "twRqAJkE"
+call {vg_brainpoolp224r1_sqmul_mod_p}
+.base64 "twRmAI0E"
+call {vg_brainpoolp224r1_sqmul_mod_p}
+.base64 "twRsAJUE"
+call {vg_brainpoolp224r1_sqmul_mod_p}
+.base64 "twRgAIkE"
+call {vg_brainpoolp224r1_sqmul_mod_p}
+.base64 "twRoAJ0E"
+call {vg_brainpoolp224r1_sqmul_mod_p}
+.base64 "twRuAJEE"
+call {vg_brainpoolp224r1_sqmul_mod_p}
+.base64 "twRkAJEE"
+call {vg_brainpoolp224r1_sqmul_mod_p}
+.base64 "twRuAJUE"
+call {vg_brainpoolp224r1_sqmul_mod_p}
+.base64 "twRsAJEE"
+call {vg_brainpoolp224r1_sqmul_mod_p}
+.base64 "twRoAJEE"
+call {vg_brainpoolp224r1_sqmul_mod_p}
+.base64 "twRiAJUE"
+call {vg_brainpoolp224r1_sqmul_mod_p}
+.base64 "twRuAKkE"
+call {vg_brainpoolp224r1_sqmul_mod_p}
+.base64 "twRsAJEE"
+call {vg_brainpoolp224r1_sqmul_mod_p}
 .base64 "gzAEXoKA"
 .p2align 6
 .option pop"#,
         vg_brainpoolp224r1_mul_mod_p = sym crate::ec_brainpoolp224r1::vg_brainpoolp224r1_mul_mod_p::vg_brainpoolp224r1_mul_mod_p,
+        vg_brainpoolp224r1_sqmul_mod_p = sym crate::ec_brainpoolp224r1::vg_brainpoolp224r1_sqmul_mod_p::vg_brainpoolp224r1_sqmul_mod_p,
     )
 }

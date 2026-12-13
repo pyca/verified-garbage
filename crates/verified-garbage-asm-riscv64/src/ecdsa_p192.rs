@@ -1476,5 +1476,9 @@ pub(crate) mod vg_p192_inv_mod_n;
 pub(crate) mod vg_p192_mul_mod_n;
 
 #[rustfmt::skip]
+#[path = "internal/vg_p192_sqmul_mod_n.rs"]
+pub(crate) mod vg_p192_sqmul_mod_n;
+
+#[rustfmt::skip]
 #[path = "internal/vg_p192_sub_mod_n.rs"]
 pub(crate) mod vg_p192_sub_mod_n;

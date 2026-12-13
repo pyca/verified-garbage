@@ -244,5 +244,9 @@ pub(crate) mod vg_secp256k1_inv_mod_n;
 pub(crate) mod vg_secp256k1_mul_mod_n;
 
 #[rustfmt::skip]
+#[path = "internal/vg_secp256k1_sqmul_mod_n.rs"]
+pub(crate) mod vg_secp256k1_sqmul_mod_n;
+
+#[rustfmt::skip]
 #[path = "internal/vg_secp256k1_sub_mod_n.rs"]
 pub(crate) mod vg_secp256k1_sub_mod_n;

@@ -240,6 +240,10 @@ pub(crate) mod vg_brainpoolp256r1_inv_mod_n;
 pub(crate) mod vg_brainpoolp256r1_mul_mod_n;
 
 #[rustfmt::skip]
+#[path = "internal/vg_brainpoolp256r1_sqmul_mod_n.rs"]
+pub(crate) mod vg_brainpoolp256r1_sqmul_mod_n;
+
+#[rustfmt::skip]
 #[path = "internal/vg_brainpoolp256r1_sub_mod_n.rs"]
 pub(crate) mod vg_brainpoolp256r1_sub_mod_n;
 

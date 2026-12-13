@@ -56,6 +56,10 @@ pub(crate) mod vg_p521_mul_g;
 pub(crate) mod vg_p521_mul_mod_p;
 
 #[rustfmt::skip]
+#[path = "internal/vg_p521_sqmul_mod_p.rs"]
+pub(crate) mod vg_p521_sqmul_mod_p;
+
+#[rustfmt::skip]
 #[path = "internal/vg_p521u_add_mod_p.rs"]
 pub(crate) mod vg_p521u_add_mod_p;
 
