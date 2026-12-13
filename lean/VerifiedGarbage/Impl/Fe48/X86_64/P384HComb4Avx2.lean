@@ -123,13 +123,15 @@ def g5 : List Instr := (List.range 8).flatMap fun i =>
   [ld 8 (sl SA i), pm 9 i 0, sub 9 9 8, bd 8 8 9 48, st (sl SA i) 8, pm 10 i 255, sub 10 10 i, bd 10 i 10 48, ld 15 (sl SB i),
     bd 10 10 15 195, st (sl SB i) 10]
 
-/-- The step's products from its second, and `rbx` down by one. -/
-def tail : Prog isa := .call "vg_p384_hcomb4_steptail_avx2" <|
-  .seq (.block g1) <| .seq sqr4n <| .seq (.block g2) <| .seq mul4n <| .seq (.block g3) <| .seq mul4n <| .seq (.block g4) <|
-  .seq mul4n <| .block (g5 ++ ([.alu .sub .rbx (.imm 1)] : List Instr))
+/-- The step's products from its second. -/
+def tailG : Prog isa :=
+  .seq (.block g1) <| .seq sqr4n <| .seq (.block g2) <| .seq mul4n <| .seq (.block g3) <| .seq mul4n <| .seq (.block g4) <| .seq mul4n (.block g5)
+
+/-- And `rbx` down by one. -/
+def tail : Prog isa := .call "vg_p384_hcomb4_steptail_avx2" (.seq tailG (.block [.alu .sub .rbx (.imm 1)]))
 
 def step : Prog isa := .call "vg_p384_hcomb4_step_avx2" <|
-  .seq (.block ([.alu .sub .rbx (.imm 16)] : List Instr)) <| .seq point <| .seq (.block ([.alu .add .rbx (.imm 16)] ++ copyB)) <|
+  .seq (.block [.alu .sub .rbx (.imm 16)]) <| .seq point <| .seq (.block [.alu .add .rbx (.imm 16)]) <| .seq (.block copyB) <|
   .seq point <| .seq (.block g0) <| .seq mul4n tail
 
 /-! ## The first entries -/
