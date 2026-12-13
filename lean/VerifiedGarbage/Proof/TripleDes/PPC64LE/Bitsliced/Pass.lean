@@ -86,7 +86,7 @@ theorem sboxLiteral_eq : ∀ j < 8, sboxLiteral j = .block (sboxCode j)
   | n + 8, h => by omega
 
 /-- The registers the circuits leave alone. -/
-def sboxKept : List Reg := [.r10, .r3, .r4, .r5, .r7, .r8, .r9, .r11, .r0]
+def sboxKept : List Reg := [.r10, .r3, .r4, .r5, .r7, .r8, .r9, .r11, .r0, .r30]
 
 theorem sbox_keeps : ∀ j < 8,
     sboxKept.all (fun r => (instrs (sboxLiteral j)).all fun op => dst op != some r) = true := by
@@ -374,7 +374,7 @@ theorem outputs_ok (ρ : Role) {j : Nat} (hj : j < 8) {s : State} (h : Room s) :
 /-! ## One S-box -/
 
 /-- The registers an S-box step leaves alone. -/
-def stepKept : List Reg := [.r10, .r4, .r8, .r3, .r5, .r9, .r7, .r11]
+def stepKept : List Reg := [.r10, .r4, .r8, .r3, .r5, .r9, .r7, .r11, .r30]
 
 theorem stepKept_in : ∀ r ∈ stepKept, r ∈ sboxKept ∧ r ≠ .r0 ∧ ∀ m < 6, r ≠ inReg m := by decide
 
@@ -542,18 +542,14 @@ theorem δ_encrypt : δ .encrypt = BitVec.ofNat 64 8 := by decide
 
 theorem δ_decrypt : δ .decrypt = -BitVec.ofNat 64 8 := by decide
 
-theorem keyStep (d : Direction) (s : State) :
-    runBlock isa [if d = .encrypt then Instr.addi keyPtr keyPtr 8 else .subi keyPtr keyPtr 8] s =
-      some (s.write .r3 (s.gpr .r3 + δ d)) := by
-  cases d
-  · rw [ite_eq_left (rfl : Direction.encrypt = .encrypt), runBlock_cons, show keyPtr = .r3 from rfl,
-      exec_addi (by decide) (by decide), runStep_some, runBlock_nil, δ_encrypt]
-  · rw [ite_eq_right (by decide : ¬ Direction.decrypt = .encrypt), runBlock_cons, show keyPtr = .r3 from rfl,
-      exec_subi (by decide) (by decide), runStep_some, runBlock_nil, δ_decrypt, BitVec.sub_eq_add_neg]
+theorem keyStep (d : Direction) {s : State} (hstep : s.gpr .r30 = δ d) :
+    runBlock isa [Instr.add keyPtr keyPtr stepR] s = some (s.write .r3 (s.gpr .r3 + δ d)) := by
+  rw [runBlock_cons, show keyPtr = .r3 from rfl, show stepR = .r30 from rfl, exec_add, runStep_some,
+    runBlock_nil, hstep]
 
 theorem keyLoad_ok (d : Direction) {s : State} (h : Sched s) {A : Addr} (hA : s.gpr .r3 = A)
-    (hk : KeyAt s A) :
-    ∃ s', runBlock isa (keyLoad d) s = some s' ∧ s'.gpr .r9 = s.mem.readW A 64 ^^^ s.gpr .r11 ∧
+    (hk : KeyAt s A) (hstep : s.gpr .r30 = δ d) :
+    ∃ s', runBlock isa keyLoad s = some s' ∧ s'.gpr .r9 = s.mem.readW A 64 ^^^ s.gpr .r11 ∧
       s'.gpr .r3 = A + δ d ∧ (∀ r, r ≠ .r9 → r ≠ .r3 → s'.gpr r = s.gpr r) ∧
       s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp ∧ s'.lr = s.lr := by
   have e₁ := exec_load_d (s := s) (t := .r9) (n := .r3) (off := 0) (by decide) (by decide)
@@ -563,10 +559,9 @@ theorem keyLoad_ok (d : Direction) {s : State} (h : Sched s) {A : Addr} (hA : s.
   have e₂ : exec (.logic .xor .r9 .r9 .r11) s₁ = some s₂ := exec_logic
   refine ⟨s₂.write .r3 (s₂.gpr .r3 + δ d), ?_, ?_, ?_, fun r h9 h3 => ?_, rfl, rfl, rfl, rfl, rfl⟩
   · rw [keyLoad, show key = .r9 from rfl, show ones = .r11 from rfl, show [Instr.load .d .r9 keyPtr 0,
-      .logic .xor .r9 .r9 .r11, if d = .encrypt then .addi keyPtr keyPtr 8 else .subi keyPtr keyPtr 8] =
-      [Instr.load .d .r9 .r3 0, .logic .xor .r9 .r9 .r11] ++
-        [if d = .encrypt then .addi keyPtr keyPtr 8 else .subi keyPtr keyPtr 8] from rfl]
-    refine runBlock_cat_some ?_ (keyStep d s₂)
+      .logic .xor .r9 .r9 .r11, .add keyPtr keyPtr stepR] =
+      [Instr.load .d .r9 .r3 0, .logic .xor .r9 .r9 .r11] ++ [.add keyPtr keyPtr stepR] from rfl]
+    refine runBlock_cat_some ?_ (keyStep d (s := s₂) (by simp [s₂, s₁, gpr_write, hstep]))
     rw [runBlock_cons, e₁, runStep_some, runBlock_cons, e₂, runStep_some, runBlock_nil]
   · simp [s₂, s₁, gpr_write, hA]
   · simp [s₂, s₁, gpr_write, hA]
@@ -602,18 +597,18 @@ theorem stepsCode_ok (ρ : Role) (k : BitVec 48) {n : Nat} (hn : n ≤ 8) {s : S
       exact VG.Proof.TripleDes.Bitslice.step_congr ρ k (by omega_using [hn]) w₁ (w₁ x hx)
     · rw [stR_congr g0] at f₂; exact f₁.trans f₂
 
-theorem round_eq (d : Direction) (ρ : Role) : round d ρ = keyLoad d ++ stepsCode ρ 8 := rfl
+theorem round_eq (ρ : Role) : round ρ = keyLoad ++ stepsCode ρ 8 := rfl
 
 /-- The registers a round leaves alone. -/
-def roundKept : List Reg := [.r10, .r4, .r8, .r5, .r7, .r11]
+def roundKept : List Reg := [.r10, .r4, .r8, .r5, .r7, .r11, .r30]
 
 theorem round_ok (d : Direction) (ρ : Role) {s : State} (h : Room s) (hs : Sched s) (hones : Ones s)
-    {A : Addr} (hA : s.gpr .r3 = A) (hk : KeyAt s A) :
-    ∃ s', runBlock isa (round d ρ) s = some s' ∧
+    {A : Addr} (hA : s.gpr .r3 = A) (hk : KeyAt s A) (hstep : s.gpr .r30 = δ d) :
+    ∃ s', runBlock isa (round ρ) s = some s' ∧
       (∀ x < 64, words s' x = roundW ρ ((s.mem.readW A 64).setWidth 48) (words s) x) ∧
       s'.gpr .r3 = A + δ d ∧ (∀ r ∈ roundKept, s'.gpr r = s.gpr r) ∧
       s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp ∧ s'.lr = s.lr ∧ Frame [stR s] s.mem s'.mem := by
-  obtain ⟨s₁, run₁, k₁, p₁, o₁, m₁, rd₁, wr₁, sp₁, lr₁⟩ := keyLoad_ok d hs hA hk
+  obtain ⟨s₁, run₁, k₁, p₁, o₁, m₁, rd₁, wr₁, sp₁, lr₁⟩ := keyLoad_ok d hs hA hk hstep
   have g0 : s₁.gpr .r10 = s.gpr .r10 := o₁ _ (by decide) (by decide)
   have g11 : s₁.gpr .r11 = s.gpr .r11 := o₁ _ (by decide) (by decide)
   obtain ⟨s₂, run₂, w₂, k₂, rd₂, wr₂, sp₂, lr₂, f₂⟩ :=
@@ -632,14 +627,14 @@ theorem round_ok (d : Direction) (ρ : Role) {s : State} (h : Room s) (hs : Sche
   · rw [k₂ _ (by decide), p₁]
   · have hs : r ∈ stepKept ∧ r ≠ .r9 ∧ r ≠ .r3 := by
       simp only [roundKept, List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl | rfl | rfl | rfl <;> decide
+      rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
     rw [k₂ r hs.1, o₁ r hs.2.1 hs.2.2]
   · rw [stR_congr g0, m₁] at f₂; exact f₂
 
 /-! ## Pairs of rounds -/
 
-theorem roundPair_eq (d : Direction) :
-    roundPair d = round d .ba ++ (round d .ab ++ ([.subi pairs pairs 1] : List Instr)) := by
+theorem roundPair_eq :
+    roundPair = round .ba ++ (round .ab ++ ([.subi pairs pairs 1] : List Instr)) := by
   simp only [roundPair, List.append_assoc]
 
 theorem Frame.readKey {s : State} (h : Sched s) {A : Addr} (hk : KeyAt s A) {m : Mem}
@@ -647,23 +642,24 @@ theorem Frame.readKey {s : State} (h : Sched s) {A : Addr} (hk : KeyAt s A) {m :
   hf.readW (Region.contains_self A 8) (by simpa using keyAt_apart h hk) (by decide)
 
 /-- The registers a pair of rounds leaves alone. -/
-def pairKept : List Reg := [.r10, .r4, .r8, .r7, .r11]
+def pairKept : List Reg := [.r10, .r4, .r8, .r7, .r11, .r30]
 
 theorem roundPair_ok (d : Direction) {s : State} (h : Room s) (hs : Sched s) (hones : Ones s)
-    {A : Addr} (hA : s.gpr .r3 = A) (hk₁ : KeyAt s A) (hk₂ : KeyAt s (A + δ d)) :
-    ∃ s', runBlock isa (roundPair d) s = some s' ∧
+    {A : Addr} (hA : s.gpr .r3 = A) (hk₁ : KeyAt s A) (hk₂ : KeyAt s (A + δ d)) (hstep : s.gpr .r30 = δ d) :
+    ∃ s', runBlock isa roundPair s = some s' ∧
       (∀ x < 64, words s' x = roundW .ab ((s.mem.readW (A + δ d) 64).setWidth 48)
         (roundW .ba ((s.mem.readW A 64).setWidth 48) (words s)) x) ∧
       s'.gpr .r3 = A + δ d + δ d ∧ s'.gpr .r5 = s.gpr .r5 - BitVec.ofNat 64 1 ∧
       (∀ r ∈ pairKept, s'.gpr r = s.gpr r) ∧
       s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp ∧ s'.lr = s.lr ∧ Frame [stR s] s.mem s'.mem := by
-  obtain ⟨s₁, run₁, w₁, p₁, k₁, rd₁, wr₁, sp₁, lr₁, f₁⟩ := round_ok d .ba h hs hones hA hk₁
+  obtain ⟨s₁, run₁, w₁, p₁, k₁, rd₁, wr₁, sp₁, lr₁, f₁⟩ := round_ok d .ba h hs hones hA hk₁ hstep
   have g0 : s₁.gpr .r10 = s.gpr .r10 := k₁ _ (by decide)
   have g7 : s₁.gpr .r7 = s.gpr .r7 := k₁ _ (by decide)
   have g11 : s₁.gpr .r11 = s.gpr .r11 := k₁ _ (by decide)
   have h₁ := h.congr g0 wr₁
   obtain ⟨s₂, run₂, w₂, p₂, k₂, rd₂, wr₂, sp₂, lr₂, f₂⟩ :=
     round_ok d .ab h₁ (hs.congr g7 g0 rd₁ wr₁) (by rw [Ones, g11]; exact hones) p₁ (hk₂.congr g7)
+      ((k₁ _ (by decide)).trans hstep)
   have e₃ := exec_subi (s := s₂) (d := .r5) (n := .r5) (imm := 1) (by decide) (by decide)
   have g5 : s₂.gpr .r5 = s.gpr .r5 := by rw [k₂ _ (by decide), k₁ _ (by decide)]
   refine ⟨s₂.write .r5 (s₂.gpr .r5 - BitVec.ofNat 64 1), ?_, fun x hx => ?_, ?_, ?_, fun r hr => ?_,
@@ -680,7 +676,7 @@ theorem roundPair_ok (d : Direction) {s : State} (h : Room s) (hs : Sched s) (ho
   · simp only [gpr_write, reduceCtorEq, ite_false, p₂]
   · simp only [gpr_write, ite_true, g5]
   · simp only [pairKept, List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl | rfl | rfl <;>
+    rcases hr with rfl | rfl | rfl | rfl | rfl | rfl <;>
       simp only [gpr_write, reduceCtorEq, ite_false] <;>
       rw [k₂ _ (by decide), k₁ _ (by decide)]
   · simp only [mem_write]
@@ -755,8 +751,8 @@ theorem eval_nonzero_ofNat (s : State) (r : Reg) {a : Nat} (ha : a < 2 ^ 64)
     rwa [BitVec.toNat_ofNat, Nat.mod_eq_of_lt ha] at this
 
 theorem pair_step {s₀ : State} (h₀ : Room s₀) (hs₀ : Sched s₀) (ho₀ : Ones s₀) {c : Nat} (hc : c < 3)
-    {d : Direction} {m : Nat} (hm : m < 8) {s : State} (I : PairInv s₀ c d m s) :
-    ∃ s', runBlock isa (roundPair d) s = some s' ∧ PairInv s₀ c d (m + 1) s' := by
+    {d : Direction} (hstep₀ : s₀.gpr .r30 = δ d) {m : Nat} (hm : m < 8) {s : State} (I : PairInv s₀ c d m s) :
+    ∃ s', runBlock isa roundPair s = some s' ∧ PairInv s₀ c d (m + 1) s' := by
   have g10 := I.kept .r10 (by decide)
   have g7 := I.kept .r7 (by decide)
   have h : Room s := h₀.congr g10 I.wr
@@ -765,7 +761,8 @@ theorem pair_step {s₀ : State} (h₀ : Room s₀) (hs₀ : Sched s₀) (ho₀ 
   have hk₁ := (passKeyAt (s := s₀) hc d (r := 2 * m) (by omega_using [hm])).congr g7
   have hk₂ := (passKeyAt (s := s₀) hc d (r := 2 * m + 1) (by omega_using [hm])).congr g7
   rw [← kptr_succ] at hk₂
-  obtain ⟨s', run, w, p3, p5, k, rd, wr, sp, lr, f⟩ := roundPair_ok d h hs ho I.ptr hk₁ hk₂
+  obtain ⟨s', run, w, p3, p5, k, rd, wr, sp, lr, f⟩ :=
+    roundPair_ok d h hs ho I.ptr hk₁ hk₂ ((I.kept .r30 (by decide)).trans hstep₀)
   have rk : ∀ r < 16, s.mem.readW (passP s₀ c d + BitVec.ofNat 64 r * δ d) 64 =
       s₀.mem.readW (passP s₀ c d + BitVec.ofNat 64 r * δ d) 64 := fun r hr =>
     Frame.readKey hs₀ (passKeyAt (s := s₀) hc d hr) I.frame
@@ -784,12 +781,12 @@ theorem pair_step {s₀ : State} (h₀ : Room s₀) (hs₀ : Sched s₀) (ho₀ 
   · exact I.frame.trans (by rw [← stR_congr g10]; exact f)
 
 theorem pairLoop_ok {s₀ : State} (h₀ : Room s₀) (hs₀ : Sched s₀) (ho₀ : Ones s₀) {c : Nat} (hc : c < 3)
-    (d : Direction) {s : State} (I : PairInv s₀ c d 0 s) :
-    WP isa (.loop (.block (roundPair d)) (.nonzero .d pairs)) s (PairInv s₀ c d 8) := by
+    (d : Direction) (hstep₀ : s₀.gpr .r30 = δ d) {s : State} (I : PairInv s₀ c d 0 s) :
+    WP isa (.loop (.block roundPair) (.nonzero .d pairs)) s (PairInv s₀ c d 8) := by
   refine WP.loop (M := isa) (fun n v => ∃ m, m < 8 ∧ n = 8 - m ∧ PairInv s₀ c d m v) ?_ 8 s
     ⟨0, by decide, rfl, I⟩
   intro n v ⟨m, hm, hn, J⟩
-  obtain ⟨v', run, J'⟩ := pair_step h₀ hs₀ ho₀ hc hm J
+  obtain ⟨v', run, J'⟩ := pair_step h₀ hs₀ ho₀ hc hstep₀ hm J
   refine WP.of_runBlock ⟨v', run, ?_⟩
   rw [show Impl.TripleDes.PPC64LE.Bitslice.pairs = Reg.r5 from rfl,
     eval_nonzero_ofNat _ _ (by omega_using []) J'.cnt]
@@ -808,10 +805,10 @@ theorem WP.callOf {name : String} {c : Prog isa} {s : State} {Q : State → Prop
   simp only [isa, ret]
   exact ite_eq_left_of_eq_true _ _ (eq_true hlr)
 
-theorem passCall_wp (d : Direction) {s : State} {Q : State → Prop}
-    (h : WP isa (passBody d) s.callEntry fun s₂ => s₂.lr = s.callEntry.lr ∧ Q s₂) :
-    WP isa (passCall d) s Q := by
-  cases d <;> exact WP.callOf h
+theorem passCall_wp {s : State} {Q : State → Prop}
+    (h : WP isa passBody s.callEntry fun s₂ => s₂.lr = s.callEntry.lr ∧ Q s₂) :
+    WP isa passCall s Q :=
+  WP.callOf h
 
 theorem ones_eq : ((0xFFFF : BitVec 16) ++ (0 : BitVec 16)).signExtend 64 ||| (0xFFFF : BitVec 16).setWidth 64 =
     BitVec.allOnes 64 := by decide
@@ -819,8 +816,8 @@ theorem ones_eq : ((0xFFFF : BitVec 16) ++ (0 : BitVec 16)).signExtend 64 ||| (0
 /-- A pass, from its entry `u` with the key pointer set: the state `e` after all ones and the
 count, from which the pairs of rounds run. -/
 theorem passBody_ok (c : Nat) (hc : c < 3) (d : Direction) {u : State} (h : Room u) (hs : Sched u)
-    (hp : u.gpr .r3 = passP u c d) :
-    WP isa (passBody d) u fun s' =>
+    (hp : u.gpr .r3 = passP u c d) (hstep : u.gpr .r30 = δ d) :
+    WP isa passBody u fun s' =>
       (∀ x < 64, words s' x =
         passW (componentSchedule (scheduleAt u.mem (u.gpr .r7)) c) d (words u) x) ∧
       (∀ r ∈ [Reg.r10, .r4, .r8, .r7], s'.gpr r = u.gpr r) ∧ Ones s' ∧
@@ -850,13 +847,13 @@ theorem passBody_ok (c : Nat) (hc : c < 3) (d : Direction) {u : State} (h : Room
     ⟨by decide, fun _ _ => rfl, by rw [g _ (by decide) (by decide), hp, hP, z, BitVec.add_zero],
       by simp [e, gpr_write], fun x hx => rfl, rfl, rfl, rfl, rfl, Frame.refl _ _⟩
   apply WP.seq
-  refine WP.mono (pairLoop_ok hR hS ho hc d I0) fun v J => ?_
+  refine WP.mono (pairLoop_ok hR hS ho hc d ((g _ (by decide) (by decide)).trans hstep) I0) fun v J => ?_
   have hv : Room v := hR.congr (J.kept .r10 (by decide)) J.wr
   obtain ⟨v', run, w, k, rd, wr, sp, lr, f⟩ := swapHalves_ok hv
   obtain kv : ∀ r ∈ pairKept, v'.gpr r = e.gpr r := fun r hr => by
     have hne : r ≠ .r12 ∧ r ≠ .r14 := by
       simp only [pairKept, List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl | rfl | rfl <;> decide
+      rcases hr with rfl | rfl | rfl | rfl | rfl | rfl <;> decide
     rw [k _ hne.1 hne.2, J.kept r hr]
   refine WP.of_runBlock ⟨v', run, fun x hx => ?_, fun r hr => ?_, ?_, rd.trans J.rd, wr.trans J.wr,
     sp.trans J.sp, lr.trans J.lr, ?_⟩
@@ -875,6 +872,25 @@ theorem passBody_ok (c : Nat) (hc : c < 3) (d : Direction) {u : State} (h : Room
   · rw [stR_congr (J.kept .r10 (by decide))] at f
     exact J.frame.trans f
 
+theorem ffff_fff8 : ((0xFFFF : BitVec 16) ++ (0 : BitVec 16)).signExtend 64 ||| (0xFFF8 : BitVec 16).setWidth 64 =
+    δ .decrypt := by decide
+
+/-- The step of the direction `d` into `r30`. -/
+theorem stepSet_ok (d : Direction) (s : State) :
+    ∃ s', runBlock isa (stepSet d) s = some s' ∧ s'.gpr .r30 = δ d ∧ (∀ r, r ≠ .r30 → s'.gpr r = s.gpr r) ∧
+      s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp := by
+  cases d
+  · refine ⟨s.write .r30 (BitVec.ofNat 64 8), ?_, ?_, fun r hr => gpr_write_of_ne _ _ hr, rfl, rfl, rfl, rfl⟩
+    · rw [stepSet, show stepR = .r30 from rfl, runBlock_cons, exec_li (by decide), runStep_some, runBlock_nil]
+    · rw [gpr_write_self, δ_encrypt]
+  · let s₁ := s.write .r30 (((0xFFFF : BitVec 16) ++ (0 : BitVec 16)).signExtend 64)
+    refine ⟨s₁.write .r30 (s₁.gpr .r30 ||| (0xFFF8 : BitVec 16).setWidth 64), ?_, ?_, fun r hr => ?_,
+      rfl, rfl, rfl, rfl⟩
+    · rw [stepSet, show stepR = .r30 from rfl, runBlock_cons, exec_lis, runStep_some, runBlock_cons, exec_ori,
+        runStep_some, runBlock_nil]
+    · rw [gpr_write_self, gpr_write_self, ffff_fff8]
+    · rw [gpr_write_of_ne _ _ hr, gpr_write_of_ne _ _ hr]
+
 theorem pass_ok (c : Nat) (hc : c < 3) (d : Direction) {s : State} (h : Room s) (hs : Sched s)
     (ho : Ones s) :
     WP isa (pass c d) s fun s' =>
@@ -888,31 +904,36 @@ theorem pass_ok (c : Nat) (hc : c < 3) (d : Direction) {s : State} (h : Room s) 
     (imm := 128 * c + if d = .encrypt then 0 else 120) (by decide)
     (by cases d <;> (simp only [reduceCtorEq, ite_true, ite_false]; omega_using [hc]))
   let s₁ := s.write .r3 (s.gpr .r7 + BitVec.ofNat 64 (128 * c + if d = .encrypt then 0 else 120))
-  refine WP.of_runBlock ⟨s₁, by
-    rw [runBlock_cons, show keyPtr = .r3 from rfl, show sched = .r7 from rfl, e₁, runStep_some,
-      runBlock_nil], ?_⟩
-  let u := s₁.callEntry
-  obtain g : ∀ r, r ∉ linkRegs → r ≠ .r3 → u.gpr r = s.gpr r := fun r a b => by
-    rw [State.callEntry_gpr _ a]; simp [s₁, gpr_write, b]
-  obtain hm : u.mem = s.mem := rfl
+  obtain ⟨s₂, run₂, st₂, g₂, m₂, rd₂, wr₂, sp₂⟩ := stepSet_ok d s₁
+  refine WP.of_runBlock ⟨s₂, by
+    rw [show (Instr.addi keyPtr sched (128 * c + if d = .encrypt then 0 else 120) :: stepSet d) =
+      [Instr.addi .r3 .r7 (128 * c + if d = .encrypt then 0 else 120)] ++ stepSet d from rfl]
+    refine runBlock_cat_some ?_ run₂
+    rw [runBlock_cons, e₁, runStep_some, runBlock_nil], ?_⟩
+  let u := s₂.callEntry
+  obtain g : ∀ r, r ∉ linkRegs → r ≠ .r3 → r ≠ .r30 → u.gpr r = s.gpr r := fun r a b e => by
+    rw [State.callEntry_gpr _ a, g₂ r e]; simp [s₁, gpr_write, b]
+  obtain hm : u.mem = s.mem := by rw [show u.mem = s₂.mem from rfl, m₂]; rfl
   obtain hw : words u = words s := by
-    funext j; show u.mem.readW _ 64 = s.mem.readW _ 64; rw [hm, g .r10 (by decide) (by decide)]
-  obtain hR : Room u := h.congr (g _ (by decide) (by decide)) rfl
-  obtain hS : Sched u := hs.congr (g _ (by decide) (by decide)) (g _ (by decide) (by decide)) rfl rfl
+    funext j; show u.mem.readW _ 64 = s.mem.readW _ 64; rw [hm, g .r10 (by decide) (by decide) (by decide)]
+  obtain hR : Room u := h.congr (g _ (by decide) (by decide) (by decide)) wr₂
+  obtain hS : Sched u := hs.congr (g _ (by decide) (by decide) (by decide)) (g _ (by decide) (by decide) (by decide))
+    rd₂ wr₂
   obtain hp : u.gpr .r3 = passP u c d := by
-    rw [State.callEntry_gpr _ (by decide)]
-    simp only [s₁, gpr_write, ite_true, passP, kOff, g .r7 (by decide) (by decide)]
-  refine passCall_wp d (WP.mono (passBody_ok c hc d hR hS hp) fun v ⟨w, k, o, rd, wr, sp, lr, f⟩ =>
-    ⟨lr, fun x hx => ?_, fun r hr => ?_, rd, wr, sp, ?_⟩)
-  · rw [w x hx, hm, g .r7 (by decide) (by decide), hw]
+    rw [State.callEntry_gpr _ (by decide), g₂ _ (by decide)]
+    simp only [s₁, gpr_write, ite_true, passP, kOff, g .r7 (by decide) (by decide) (by decide)]
+  obtain hst : u.gpr .r30 = δ d := by rw [State.callEntry_gpr _ (by decide), st₂]
+  refine passCall_wp (WP.mono (passBody_ok c hc d hR hS hp hst) fun v ⟨w, k, o, rd, wr, sp, lr, f⟩ =>
+    ⟨lr, fun x hx => ?_, fun r hr => ?_, rd.trans rd₂, wr.trans wr₂, sp.trans sp₂, ?_⟩)
+  · rw [w x hx, hm, g .r7 (by decide) (by decide) (by decide), hw]
   · simp only [passKept, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl
-    · rw [k _ (by simp), g _ (by decide) (by decide)]
-    · rw [k _ (by simp), g _ (by decide) (by decide)]
-    · rw [k _ (by simp), g _ (by decide) (by decide)]
-    · rw [k _ (by simp), g _ (by decide) (by decide)]
+    · rw [k _ (by simp), g _ (by decide) (by decide) (by decide)]
+    · rw [k _ (by simp), g _ (by decide) (by decide) (by decide)]
+    · rw [k _ (by simp), g _ (by decide) (by decide) (by decide)]
+    · rw [k _ (by simp), g _ (by decide) (by decide) (by decide)]
     · exact o.trans ho.symm
-  · rw [stR_congr (g .r10 (by decide) (by decide)), hm] at f; exact f
+  · rw [stR_congr (g .r10 (by decide) (by decide) (by decide)), hm] at f; exact f
 
 /-! ## The three passes -/
 
