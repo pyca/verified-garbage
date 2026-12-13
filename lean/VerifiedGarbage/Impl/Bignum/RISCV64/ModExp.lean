@@ -74,6 +74,10 @@ def sqrCall : Prog isa :=
 def sqrOpC (o a p : Nat) : Prog isa :=
   .seq (.block (base .a2 o ++ base .a3 a ++ base .a5 2 ++ base .a6 p)) sqrCall
 
+/-- `sqrOpC`, then `ra := a7`: for code that keeps a copy of array 0's base
+in `ra`, which the call writes. -/
+def sqrOpCR (o a p : Nat) : Prog isa := .seq (sqrOpC o a p) (.block [.addi .ra .a7 0])
+
 /-- `s4 :=` all ones. -/
 def ones : List Instr := [.li .s4 (-1)]
 
