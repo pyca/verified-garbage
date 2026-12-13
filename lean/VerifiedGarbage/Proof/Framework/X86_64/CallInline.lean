@@ -353,12 +353,20 @@ theorem exec_patch (hc : Clear H s) (i : Instr) :
     simp only [reduceExec, Option.map_map]
     rw [show (s.patch H hv u).ea m = s.ea m from rfl, show (s.patch H hv u).gpr k = s.gpr k from rfl,
       loadMasked512_patch hc]; rfl
-  | kStore m k r => exact storeMasked512_patch hc _ _ _
+  | kStore m k r =>
+    simp only [reduceExec]; rw [storeMasked512_patch hc, Option.map_map, Option.map_map]; rfl
   | kLoad8 k d m =>
     simp only [reduceExec, Option.map_map]
     rw [show (s.patch H hv u).ea m = s.ea m from rfl, show (s.patch H hv u).gpr k = s.gpr k from rfl,
       loadMasked512B_patch hc]; rfl
-  | kStore8 m k r => exact storeMasked512B_patch hc _ _ _
+  | kStore8 m k r =>
+    simp only [reduceExec]; rw [storeMasked512B_patch hc, Option.map_map, Option.map_map]; rfl
+  | vpblendmq d k a b =>
+    cases k <;> simp only [reduceExec, Option.map_some, Option.map_none] <;> (congr 1; cases d <;> rfl)
+  | kBroadcastLoad d k m =>
+    cases k <;> simp only [reduceExec, Option.map_map, Option.map_none] <;>
+      (rw [show (s.patch H hv u).ea m = s.ea m from rfl, load64_patch hc]
+       congr 1; funext v; cases d <;> rfl)
   | evMadd52Load hi d a m =>
     simp only [reduceExec, Option.map_map]; rw [show (s.patch H hv u).ea m = s.ea m from rfl, load256_patch hc]
     congr 1; funext v; cases d <;> rfl
@@ -557,6 +565,9 @@ theorem bind_map_setRsp {α : Type} (o : Option α) (f : α → Option State) :
   cases o <;> rfl
 
 theorem vy_setRsp (r : VReg) : (s.setReg .rsp x).vy r = s.vy r := by cases r <;> rfl
+
+theorem setK_setRsp (k : KReg) (v : BitVec 64) :
+    (s.setReg .rsp x).setK k v = (s.setK k v).setReg .rsp x := rfl
 
 theorem setVy_setRsp (r : VReg) (v : BitVec 256) :
     (s.setReg .rsp x).setVy r v = (s.setVy r v).setReg .rsp x := by cases r <;> rfl
@@ -758,7 +769,7 @@ theorem exec_setRsp {i : Instr} (hi : i.rspFree = true) :
     rfl
   | evMaskAddQ k d a b =>
     simp only [reduceRspFree, bne_iff_ne, ne_eq] at hi
-    simp only [reduceExec, Option.map_some, setRsp_gpr hi, vy_setRsp, setVy_setRsp]
+    simp only [reduceExec, Option.map_some, setRsp_gpr hi, vy_setRsp, setVy_setRsp, setK_setRsp]
   | evLoad d m | evBroadcastLoad d m =>
     simp only [reduceRspFree] at hi
     simp only [reduceExec, Option.map_map]; rw [ea_setRsp hi]
@@ -829,7 +840,7 @@ theorem exec_setRsp {i : Instr} (hi : i.rspFree = true) :
     simp only [reduceExec,ea_setRsp hi.1,setRsp_gpr hi.2,Option.map_map]; rfl
   | kStore8 m r d =>
     simp only [reduceRspFree,Bool.and_eq_true,bne_iff_ne,ne_eq] at hi
-    simp only [reduceExec,ea_setRsp hi.1,setRsp_gpr hi.2,storeMasked512B_setRsp]; rfl
+    simp only [reduceExec,ea_setRsp hi.1,setRsp_gpr hi.2,storeMasked512B_setRsp,Option.map_map]; rfl
   | _ => cases hi
 
 theorem srcAddrs_setRsp {src : Src} (h : src.noRsp = true) : srcAddrs (s.setReg .rsp x) src = srcAddrs s src := by

@@ -91,6 +91,9 @@ def xreg (r : XReg) : Nat := r.ctorIdx
 /-- `xmm16` 16 to `xmm31` 31. -/
 def hreg (r : HReg) : Nat := r.ctorIdx + 16
 
+/-- `k0` 0 to `k7` 7. -/
+def kNum (k : KReg) : Nat := k.ctorIdx
+
 def vreg : VReg → Nat
   | .lo r => xreg r
   | .hi r => hreg r
@@ -715,6 +718,18 @@ def Instr.encode : Instr → Option (List (List Nat))
     return [← vex 0 1 false 0 0 0x92 1 (.reg (reg k)),
       ← evex 1 1 true 1 (vreg a) 0xD4 (vreg d) (.reg (vreg b)) (aaa := 1),
       [0xc5, 0xf4, 0x47, 0xc9]]
+  -- "KMOVW" (`VEX.L0.0F.W0 92 /r`: the opmask register in `reg`; `93 /r`:
+  -- the general-purpose register in `reg`), "KXORW" (`VEX.L1.0F.W0 47 /r`:
+  -- `k1` in `reg`, `k2` in `vvvv`, `k3` in `r/m`).
+  | .kmovwK d r => (vex 0 1 false 0 0 0x92 (kNum d) (.reg (reg r))).map ([·])
+  | .kmovwR d k => (vex 0 1 false 0 0 0x93 (reg d) (.reg (kNum k))).map ([·])
+  | .kxorw d a b => (vex 0 1 false 1 (kNum a) 0x47 (kNum d) (.reg (kNum b))).map ([·])
+  -- "VPBLENDMB/VPBLENDMW/VPBLENDMD/VPBLENDMQ" (`EVEX.512.66.0F38.W1 64 /r`)
+  -- and "VPBROADCAST" (`EVEX.512.66.0F38.W1 59 /r`, Tuple1 Scalar: `N = 8`),
+  -- masked by `mask` (`aaa`), merging (`z = 0`).
+  | .vpblendmq d k a b =>
+    (evex 1 2 true 2 (vreg a) 0x64 (vreg d) (.reg (vreg b)) (aaa := kNum k)).map ([·])
+  | .kBroadcastLoad d k m => (evex 1 2 true 2 0 0x59 (vreg d) (.mem m) 8 (aaa := kNum k)).map ([·])
   -- "STMXCSR" (`NP 0F AE /3`), "LDMXCSR" (`NP 0F AE /2`), "LFENCE" (`NP 0F AE
   -- E8`).
   | .stmxcsr m => (legacy [] false [0x0F, 0xAE] 3 (.mem m)).map ([·])

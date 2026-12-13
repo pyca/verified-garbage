@@ -75,8 +75,18 @@ theorem exec_ctx {i : Instr} {s s' : State} (h : exec i s = some s') :
   | evStore m r | e5ExtractStore m r _ =>
     simp only [reduceExec, State.store256] at h; split at h <;> cases h; exact ⟨rfl, rfl, rfl, rfl⟩
   | kLoad k d m | kLoad8 k d m => simp only [reduceExec, Option.map_eq_some_iff] at h; obtain ⟨_, _, rfl⟩ := h; exact ⟨rfl, rfl, rfl, rfl⟩
-  | kStore m k r => obtain ⟨_, rfl⟩ := State.storeMasked512_eq h; exact ⟨rfl, rfl, rfl, rfl⟩
-  | kStore8 m k r => obtain ⟨_, rfl⟩ := State.storeMasked512B_eq h; exact ⟨rfl, rfl, rfl, rfl⟩
+  | kStore m k r =>
+    simp only [reduceExec, Option.map_eq_some_iff] at h; obtain ⟨_, h, rfl⟩ := h
+    obtain ⟨_, rfl⟩ := State.storeMasked512_eq h; exact ⟨rfl, rfl, rfl, rfl⟩
+  | kStore8 m k r =>
+    simp only [reduceExec, Option.map_eq_some_iff] at h; obtain ⟨_, h, rfl⟩ := h
+    obtain ⟨_, rfl⟩ := State.storeMasked512B_eq h; exact ⟨rfl, rfl, rfl, rfl⟩
+  | vpblendmq d k _ _ =>
+    cases k <;> simp only [reduceExec, reduceCtorEq, Option.some.injEq] at h <;> subst h <;> cases d <;>
+      exact ⟨rfl, rfl, rfl, rfl⟩
+  | kBroadcastLoad d k _ =>
+    cases k <;> simp only [reduceExec, reduceCtorEq, Option.map_eq_some_iff] at h <;>
+      obtain ⟨_, _, rfl⟩ := h <;> cases d <;> exact ⟨rfl, rfl, rfl, rfl⟩
   | mulx hi lo src =>
     simp only [reduceExec, execMulx] at h; split at h
     · cases h

@@ -182,14 +182,14 @@ theorem stepKD_nil (h : τ.bases = []) {i : Instr} {τ' : T} (hs : stepKD τ i =
   | shld d _ _ => cases hs; exact k d
   | btr d _ => cases hs; exact k d
   | popcnt d r => obtain ⟨-, rfl⟩ := some_cond hs; exact k d
-  | vpcompressw _ _ _ => cases hs
+  | vpcompressw _ _ _ | kBroadcastLoad _ _ _ => cases hs
   | movImm64 d _ => cases hs; exact k d
   | leaSym d _ => cases hs; exact k d
   | movzx8 d m => obtain ⟨-, rfl⟩ := some_cond hs; exact k d
   | movzx16 d m => obtain ⟨-, rfl⟩ := some_cond hs; exact k d
   | aluTbl _ d m _ _ => obtain ⟨-, rfl⟩ := some_cond hs; exact k d
   | vpmovmskb _ d _ => cases hs; exact k d
-  | vpcmpltuw d _ _ | evCmpUq _ d _ _ => cases hs; exact k d
+  | vpcmpltuw d _ _ | evCmpUq _ d _ _ | kmovwR d _ => cases hs; exact k d
   | movqR d _ => cases hs; exact k d
   | movdquLoad _ m => obtain ⟨-, rfl⟩ := some_cond hs; exact nx
   | movdquStore m _ => exact storeStepKD_nil h hs
@@ -207,7 +207,7 @@ theorem stepKD_nil (h : τ.bases = []) {i : Instr} {τ' : T} (hs : stepKD τ i =
   | zbcst _ _ _ m | vpbroadcastdZ _ m | vmovshdupLoad _ m | zbcstd _ _ _ m => obtain ⟨-, rfl⟩ := some_cond hs; exact nx
   | vpmadd52Load _ _ _ m => obtain ⟨-, rfl⟩ := some_cond hs; exact nx
   | vmovdqu32Store m _ | e5Store m _ => exact storeStepKD_nil h hs
-  | eop _ | e5op _ | evMaskAddQ _ _ _ _ => cases hs; exact nx
+  | eop _ | e5op _ | evMaskAddQ _ _ _ _ | vpblendmq _ _ _ _ => cases hs; exact nx
   | evLoad _ m => obtain ⟨-, rfl⟩ := some_cond hs; exact nx
   | evMadd52Load _ _ _ m => obtain ⟨-, rfl⟩ := some_cond hs; exact nx
   | evBroadcastLoad _ m => obtain ⟨-, rfl⟩ := some_cond hs; exact nx
@@ -221,7 +221,7 @@ theorem stepKD_nil (h : τ.bases = []) {i : Instr} {τ' : T} (hs : stepKD τ i =
     · exact storeStepKD_nil h hs
   | stmxcsr m => exact storeStepKD_nil h hs
   | ldmxcsr m => obtain ⟨-, rfl⟩ := some_cond hs; exact h
-  | lfence => cases hs; exact h
+  | lfence | kmovwK _ _ | kxorw _ _ _ => cases hs; exact h
   | mul r => cases hs; simp only [mulStepKD_eq, mulStep, kill, h, List.filter_nil]
   | mulx hi lo s =>
     obtain ⟨-, rfl⟩ := some_cond hs

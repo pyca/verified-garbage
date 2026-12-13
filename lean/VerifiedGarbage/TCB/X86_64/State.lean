@@ -34,6 +34,13 @@ inductive HReg
   | xmm24 | xmm25 | xmm26 | xmm27 | xmm28 | xmm29 | xmm30 | xmm31
   deriving DecidableEq, Repr, Inhabited
 
+/-- The opmask registers `k0`–`k7` of AVX-512 (SDM Vol. 1, Chapter 15),
+each of `MAX_KL` = 64 bits (SDM Vol. 2, "KMOVW/KMOVB/KMOVQ/KMOVD": `KMOVQ
+k1, r64` writes `DEST[63:0]`). -/
+inductive KReg
+  | k0 | k1 | k2 | k3 | k4 | k5 | k6 | k7
+  deriving DecidableEq, Repr, Inhabited
+
 structure State where
   gpr : Reg → BitVec 64
   cf : Option Bool
@@ -53,6 +60,8 @@ structure State where
   zmmHiH : HReg → BitVec 256 := fun _ => 0
   /-- The SSE control and status register (SDM Vol. 1 §10.2.3). -/
   mxcsr : BitVec 32 := 0x1F80
+  /-- The opmask registers, 64 bits each (see `KReg`). -/
+  kreg : KReg → BitVec 64 := fun _ => 0
   mem : Mem
   /-- Regions the code may read (in addition to `wr`). -/
   rd : List Region
@@ -94,6 +103,10 @@ def setZH (s : State) (r : HReg) (l0 l1 l2 l3 : BitVec 128) : State :=
 
 def setReg (s : State) (r : Reg) (v : BitVec 64) : State :=
   { s with gpr := fun r' => if r' = r then v else s.gpr r' }
+
+/-- Write all 64 bits of opmask register `k`. -/
+def setK (s : State) (k : KReg) (v : BitVec 64) : State :=
+  { s with kreg := fun k' => if k' = k then v else s.kreg k' }
 
 /-- Effective address of a memory operand. -/
 def ea (s : State) (m : MemOp) : Addr :=

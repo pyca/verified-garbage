@@ -239,6 +239,8 @@ def VReg.yname (r : VReg) : String := "y" ++ (r.name.drop 1).toString
 /-- The name of the `zmm` register of a `VReg`. -/
 def VReg.zname (r : VReg) : String := "z" ++ (r.name.drop 1).toString
 
+def KReg.name (k : KReg) : String := s!"k{k.ctorIdx}"
+
 def EBinOp.name : EBinOp → String
   | .vpaddq => "vpaddq" | .vpsubq => "vpsubq" | .vpxorq => "vpxorq" | .vpandq => "vpandq" | .vporq => "vporq"
   | .vpshufb => "vpshufb"
@@ -372,6 +374,11 @@ def Instr.asm : Instr → List String
       s!"kmovw {d.name32}, k1", "kxorw k1, k1, k1"]
   | .vpcompressw d k r => [s!"kmovd k1, {k.name32}", s!"vpcompressw {d.zname} " ++ "{k1}{z}" ++ s!", {r.zname}"]
   | .vpcmpltuw d a b => [s!"vpcmpuw k1, {a.zname}, {b.zname}, 1", s!"kmovd {d.name32}, k1"]
+  | .kmovwK d r => [s!"kmovw {d.name}, {r.name32}"]
+  | .kmovwR d k => [s!"kmovw {d.name32}, {k.name}"]
+  | .kxorw d a b => [s!"kxorw {d.name}, {a.name}, {b.name}"]
+  | .vpblendmq d k a b => [s!"vpblendmq {d.zname} " ++ "{" ++ k.name ++ "}" ++ s!", {a.zname}, {b.zname}"]
+  | .kBroadcastLoad d k m => [s!"vpbroadcastq {d.zname} " ++ "{" ++ k.name ++ "}" ++ s!", {m.str}"]
   | .stmxcsr m => [s!"stmxcsr {m.str32}"]
   | .ldmxcsr m => [s!"ldmxcsr {m.str32}"]
   | .lfence => ["lfence"]
@@ -420,11 +427,12 @@ def Instr.memOps : Instr → List MemOp
   | .vpbroadcastdZ _ m | .zbcstd _ _ _ m | .vmovshdupLoad _ m
   | .evLoad _ m | .evStore m _ | .evMadd52Load _ _ _ m | .kLoad _ _ m | .kStore m _ _
   | .kLoad8 _ _ m | .kStore8 m _ _ | .evBroadcastLoad _ m | .e5InsertLoad _ _ m _ | .e5ExtractStore m _ _ | .e5Load _ m | .e5Store m _
-  | .e5Broadcast _ m
+  | .e5Broadcast _ m | .kBroadcastLoad _ _ m
   | .stmxcsr m | .ldmxcsr m | .callm m => [m]
   | .shift32 .. | .bswap32 _ | .rorx32 .. | .andn32 .. | .rorx .. | .andn .. | .bswap _
   | .shift .. | .shiftCl .. | .shiftx .. | .movImm64 .. | .leaSym .. | .movqR .. | .xop _ | .vop _
   | .vpmovmskb .. | .zop _ | .eop _ | .e5op _ | .vpcmpltuw .. | .vpcompressw .. | .evCmpUq .. | .evMaskAddQ ..
+  | .kmovwK .. | .kmovwR .. | .kxorw .. | .vpblendmq ..
   | .lfence | .mul _ | .imul .. | .imul3 .. | .shld .. | .btr .. | .popcnt ..
   | .push _ | .pop .. | .subRsp _ | .addRsp _ | .callr _ => []
 
