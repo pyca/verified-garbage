@@ -10,8 +10,8 @@ The layout and the pieces of `vg_mldsa*_verify(pk = x0, mu = x1, sig = x2, scrat
 `ML-DSA.Verify_internal(pk, M′, σ)` (FIPS 204 Algorithm 8) with the message
 representative `μ` given (`verifyMu`), for the parameter set `p`, as calls of
 the primitives `P` and of the SHA-3 sponge functions (`KeyGen/Frag.lean`).
-It keeps `pk` in `x25`, `mu` in `x26`, `sig` in `x27` and `scratch` in
-`x28`, and its result so far in `x24`.
+It copies `mu` to `scratch` (`muIn`), and keeps
+`pk` in `x25`, `sig` in `x27` and `scratch` in `x26`, and its result so far in `x24`.
 
 The layout of `scratch` (in bytes) is that of key generation where they
 share a buffer: the Keccak state at 0 and the sponge functions' working
@@ -78,6 +78,14 @@ def w1Len : Nat := 32 * bitlen (w1Max p)
 
 /-- `c̃′`. -/
 def oCT : Nat := 1024
+/-- Where `μ` is copied in `scratch` before the prologue
+(`muIn`). -/
+def oMV : Nat := 896
+
+/-- Copy the 64 bytes of `μ` (at `x1`) to `scratch + oMV`, before the
+prologue (`KeyGen.pro`), which keeps `pk` in `x25`, `sig` in `x27` and
+`scratch` in `x26`. -/
+def muIn : List Instr := copy32 .x1 0 .x3 oMV ++ copy32 .x1 32 .x3 (oMV + 32)
 
 /-- The polynomial `j` after `Â`. -/
 abbrev vP (j : Nat) : Ptr := sc (oP (p.k * p.ℓ + j))
@@ -128,7 +136,7 @@ def zOne (i : Nat) : Prog isa :=
 
 /-- `ρ` to the seed, `Â`, and `c`. -/
 def samples (via : Bool := false) (d : Nat := 0) : Prog isa :=
-  .seq (.block (copy32 .x25 0 .x28 oSA)) (.seq (expAll P p via (oRV p) d)
+  .seq (.block (copy32 .x25 0 .x26 oSA)) (.seq (expAll P p via (oRV p) d)
     (sampled (ballAt P (sc oSS) (.x27, 0) p.ctildeLen p.τ (cP p) via d) (cP p)))
 
 end

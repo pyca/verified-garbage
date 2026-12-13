@@ -1,69 +1,71 @@
 module
 
-public import VerifiedGarbage.Proof.Framework.RelCT
-public import VerifiedGarbage.Proof.Ffdh.Arm.CombPrecomputeMetadataCT
 public import VerifiedGarbage.Impl.Bignum.Arm.MontCall
-public import VerifiedGarbage.Proof.Ffdh.Arm.KeyPrepareLaw
-public import VerifiedGarbage.Impl.Ffdh.Arm.NormalizedPrepare
-public import VerifiedGarbage.Proof.Bignum.Arm.MontBackend
-public import VerifiedGarbage.Proof.Bignum.Arm.DoubleBackend
-import VerifiedGarbage.Proof.Ffdh.Arm.NormalizedPrepareCT
-import VerifiedGarbage.Proof.Ffdh.Arm.StackCT
-import VerifiedGarbage.Proof.Bignum.Arm.TwoExpSharedCT
-import VerifiedGarbage.Proof.Bignum.Arm.WindowBlocksCT
-import VerifiedGarbage.Proof.Ffdh.Domain
-import VerifiedGarbage.Proof.Bignum.Math
-import VerifiedGarbage.Proof.Bignum.Octets
-import VerifiedGarbage.Proof.Bignum.Arm.StackCT
-import VerifiedGarbage.Proof.Framework.Arm.Syms
-import VerifiedGarbage.Proof.Framework.Offset
-import VerifiedGarbage.Proof.Ffdh.Arm.CachedSamplePolicy
 public import VerifiedGarbage.Impl.Ffdh.Arm.CombPrecompute
+public import VerifiedGarbage.Impl.Ffdh.Arm.Domain
+public import VerifiedGarbage.Impl.Ffdh.Arm.NormalizedPrepare
+public import VerifiedGarbage.Proof.Bignum.Arm.ArithmeticReady
+public import VerifiedGarbage.Proof.Bignum.Arm.DoubleBackend
+public import VerifiedGarbage.Proof.Bignum.Arm.MontBackend
+public import VerifiedGarbage.Proof.Bignum.Arm.RoundState
 public import VerifiedGarbage.Proof.Ffdh.Arm.CombPrecomputeCore
+public import VerifiedGarbage.Proof.Ffdh.Arm.CombPrecomputeInitialCT
+public import VerifiedGarbage.Proof.Ffdh.Arm.CombPrecomputeMetadataCT
+public import VerifiedGarbage.Proof.Ffdh.Arm.CombPrecomputeState
 public import VerifiedGarbage.Proof.Ffdh.Arm.CombPrecomputeStoreMemory
 public import VerifiedGarbage.Proof.Ffdh.Arm.Context
-import VerifiedGarbage.Proof.Ffdh.Arm.CombPrecomputeProductLoadCT
-public import VerifiedGarbage.Proof.Ffdh.Arm.CombPrecomputeSquareState
-import VerifiedGarbage.Proof.Framework.RelCTAssoc
-public import VerifiedGarbage.Proof.Ffdh.Arm.CombPrecomputeInitialCT
-import VerifiedGarbage.Proof.Rsa.FixedBaseCombTable
+public import VerifiedGarbage.Proof.Ffdh.Arm.Frame
+public import VerifiedGarbage.Proof.Ffdh.Arm.IncomingWord
+public import VerifiedGarbage.Proof.Ffdh.Arm.KeyCallMemory
+public import VerifiedGarbage.Proof.Ffdh.Arm.KeyPrepareLaw
+public import VerifiedGarbage.Proof.Ffdh.Arm.Locals
+public import VerifiedGarbage.Proof.Ffdh.Arm.SampleEnvironment
+public import VerifiedGarbage.Proof.Ffdh.Arm.VettedBoundInstance
+public import VerifiedGarbage.Proof.Ffdh.Arm.VettedGroupsEnvironment
+public import VerifiedGarbage.Proof.Ffdh.ScalarWidth
+public import VerifiedGarbage.Proof.Framework.RelCT
+public import VerifiedGarbage.Proof.Mont.Words
+public import VerifiedGarbage.Proof.X25519.Arm.Instr
+public import VerifiedGarbage.Spec.Ffdh.Contract
+public import VerifiedGarbage.Spec.Rsa.FixedBaseComb
+import VerifiedGarbage.Proof.Bignum.Arm.ArithmeticExternal
+import VerifiedGarbage.Proof.Bignum.Arm.HeaderBridge
+import VerifiedGarbage.Proof.Bignum.Arm.ImportArrayLayout
+import VerifiedGarbage.Proof.Bignum.Arm.KeepsLayout
+import VerifiedGarbage.Proof.Bignum.Arm.PcEntry
+import VerifiedGarbage.Proof.Bignum.Arm.PcEntryCT
+import VerifiedGarbage.Proof.Bignum.Arm.StackCT
+import VerifiedGarbage.Proof.Bignum.Arm.TwoExpShared
+import VerifiedGarbage.Proof.Bignum.Arm.TwoExpSharedCT
+import VerifiedGarbage.Proof.Bignum.Arm.WindowBlocksCT
+import VerifiedGarbage.Proof.Bignum.Math
+import VerifiedGarbage.Proof.Bignum.Octets
+import VerifiedGarbage.Proof.Ffdh.Arm.Block
+import VerifiedGarbage.Proof.Ffdh.Arm.CachedSamplePolicy
+import VerifiedGarbage.Proof.Ffdh.Arm.CombPrecomputeArgs
+import VerifiedGarbage.Proof.Ffdh.Arm.CombPrecomputeMem
 import VerifiedGarbage.Proof.Ffdh.Arm.CombPrecomputeMontgomeryOutCT
+import VerifiedGarbage.Proof.Ffdh.Arm.CombPrecomputeProductLoadCT
+import VerifiedGarbage.Proof.Ffdh.Arm.DomainPointers
+import VerifiedGarbage.Proof.Ffdh.Arm.EntryStore
+import VerifiedGarbage.Proof.Ffdh.Arm.NormalizedPrepare
+import VerifiedGarbage.Proof.Ffdh.Arm.NormalizedPrepareCT
+import VerifiedGarbage.Proof.Ffdh.Arm.StackCT
+import VerifiedGarbage.Proof.Ffdh.Domain
+import VerifiedGarbage.Proof.Framework.AddrArith
+import VerifiedGarbage.Proof.Framework.Arm.Exec
+import VerifiedGarbage.Proof.Framework.Arm.Syms
+import VerifiedGarbage.Proof.Framework.Block
+import VerifiedGarbage.Proof.Framework.CallLay
+import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.OffsetBelow
+import VerifiedGarbage.Proof.Framework.RelCTAssoc
+import VerifiedGarbage.Proof.Rsa.FixedBaseCombMont
+import VerifiedGarbage.Proof.Rsa.FixedBaseCombTable
+import VerifiedGarbage.Spec.Ffdh.CachedKeyGenerationContract
 meta import VerifiedGarbage.Impl.Ffdh.Arm.CombPrecompute
 meta import VerifiedGarbage.Proof.Framework.Arm.Taint
 meta import VerifiedGarbage.Proof.Bignum.Arm.MontBackend
-public import VerifiedGarbage.Proof.Ffdh.Arm.VettedBoundInstance
-import VerifiedGarbage.Proof.Framework.Block
-import VerifiedGarbage.Proof.Framework.OffsetBelow
-public import VerifiedGarbage.Proof.Ffdh.Arm.CombPrecomputeState
-public import VerifiedGarbage.Proof.Ffdh.Arm.VettedGroupsEnvironment
-import VerifiedGarbage.Proof.Bignum.Arm.ArithmeticExternal
-import VerifiedGarbage.Proof.Ffdh.Arm.Block
-import VerifiedGarbage.Proof.Framework.Arm.Exec
-public import VerifiedGarbage.Proof.Ffdh.Arm.SampleEnvironment
-public import VerifiedGarbage.Proof.Ffdh.ScalarWidth
-public import VerifiedGarbage.Spec.Rsa.FixedBaseComb
-public import VerifiedGarbage.Proof.Bignum.Arm.ArithmeticReady
-public import VerifiedGarbage.Proof.Ffdh.Arm.KeyCallMemory
-import VerifiedGarbage.Proof.Ffdh.Arm.NormalizedPrepare
-import VerifiedGarbage.Proof.Bignum.Arm.TwoExpShared
-import VerifiedGarbage.Proof.Framework.AddrArith
-import VerifiedGarbage.Proof.Ffdh.Arm.CombPrecomputeMem
-import VerifiedGarbage.Proof.Ffdh.Arm.CombPrecomputeProductStore
-import VerifiedGarbage.Proof.Ffdh.Arm.CombPrecomputeArgs
-import VerifiedGarbage.Proof.Bignum.Arm.HeaderBridge
-import VerifiedGarbage.Proof.Bignum.Arm.KeepsLayout
-import VerifiedGarbage.Proof.Bignum.Arm.ImportArrayLayout
-import VerifiedGarbage.Proof.Framework.CallLay
-import VerifiedGarbage.Proof.Rsa.FixedBaseCombMont
-public import VerifiedGarbage.Proof.Ffdh.Arm.Frame
-import VerifiedGarbage.Spec.Ffdh.CachedKeyGenerationContract
-public import VerifiedGarbage.Proof.Ffdh.Arm.IncomingWord
-public import VerifiedGarbage.Spec.Ffdh.Contract
-import VerifiedGarbage.Proof.Ffdh.Arm.EntryStore
-import VerifiedGarbage.Proof.Bignum.Arm.PcEntry
-import VerifiedGarbage.Proof.Ffdh.Arm.DomainPointers
-public import VerifiedGarbage.Impl.Ffdh.Arm.Domain
-public import VerifiedGarbage.Proof.Bignum.Arm.RoundState
 meta import VerifiedGarbage.Proof.Framework.Arm.Syms
 meta import VerifiedGarbage.Proof.Bignum.Arm.ArithmeticExternal
 meta import VerifiedGarbage.Proof.Bignum.Octets
@@ -91,7 +93,233 @@ meta import VerifiedGarbage.Proof.Ffdh.Arm.Frame
 meta import VerifiedGarbage.Proof.Bignum.Arm.PcEntry
 meta import VerifiedGarbage.Impl.Ffdh.Arm.Domain
 meta import VerifiedGarbage.Proof.Bignum.Arm.RoundState
-import VerifiedGarbage.Proof.Bignum.Arm.PcEntryCT
+
+/-! Store a subset product at its public basis-plus-subset index. -/
+
+@[expose] public section
+namespace VG.Proof.Ffdh.Arm.CombBuilder
+open VG VG.Arm VG.Proof.Bignum.Arm VG.Proof.Mont
+open VG.Proof.X25519.Arm (Rest)
+
+theorem productStoreArgs_ok (s : State) {base : BitVec 32} {len high low : Nat}
+    (locals : Locals base len s)
+    (highSaved : s.mem.readW (off (State.addr s.sp) 36) 32 = BitVec.ofNat 32 high)
+    (lowSaved : s.mem.readW (off (State.addr s.sp) 40) 32 = BitVec.ofNat 32 low) :
+    WP isa (.block [.ldrSp .r3 36,.ldrSp .r2 40,.dp .add .r3 .r3 (.reg .r2)]) s fun t =>
+      (t.gpr .r3 = BitVec.ofNat 32 (high+low) ∧ t.mem=s.mem ∧ t.gpr .r0=s.gpr .r0) ∧ Rest roundClobbers s t := by
+  have a36 : State.addr (s.sp+BitVec.ofNat 32 36)=off (State.addr s.sp) 36 := addr_add (by have := locals.space.nowrap; omega_using [this])
+  have a40 : State.addr (s.sp+BitVec.ofNat 32 40)=off (State.addr s.sp) 40 := addr_add (by have := locals.space.nowrap; omega_using [this])
+  have r36 := locals.read (d:=36) (by decide)
+  have r40 := locals.read (d:=40) (by decide)
+  apply withAllRest
+  ffrun [a36,a40,r36,r40,highSaved,lowSaved]
+  exact (BitVec.ofNat_add high low).symm
+
+theorem productStore_ok (s : State) {p : Inputs} {sp : BitVec 32} {high low exponent : Nat}
+    (h : Core p sp s) (power : Power5 p exponent s)
+    (table : TablePrefix p (high+low) s.mem) (bound : high+low < 32)
+    (value : VG.Proof.Rsa.Mont.numAt s.mem (State.addr p.base) p.w 6 = entryValue p (high+low))
+    (highSaved : s.mem.readW (off (State.addr s.sp) 36) 32 = BitVec.ofNat 32 high)
+    (lowSaved : s.mem.readW (off (State.addr s.sp) 40) 32 = BitVec.ofNat 32 low) :
+    WP isa VG.Impl.Ffdh.Arm.CombPrecompute.productStore s fun t =>
+      Core p sp t ∧ Power5 p exponent t ∧ TablePrefix p (high+low+1) t.mem ∧
+      WorkspaceEq (State.addr p.output) (24+16*p.w) s.mem t.mem ∧
+      Frame [⟨off (State.addr p.output) (entryOffset p (high+low)),8*p.w⟩] s.mem t.mem ∧
+      Rest roundClobbers s t := by
+  rw [VG.Impl.Ffdh.Arm.CombPrecompute.productStore,WP.seq_iff]
+  refine WP.mono (productStoreArgs_ok s h.memory.context.locals highSaved lowSaved) ?_
+  rintro u ⟨⟨index,mem,ptrEq⟩,rest⟩
+  have ptr := ptrEq.trans h.memory.ready.ptr
+  have coreU := h.of_mem mem rest ptr
+  refine WP.mono (combStoreMemory_ok u coreU.memory bound (by decide) index) ?_
+  rintro t ⟨memory,workspace,written,frame,restT⟩
+  have coreT := coreU.after_workspace memory workspace
+  have powerT := (power.of_mem mem).after_workspace coreU workspace
+  have tableU : TablePrefix p (high+low) u.mem := by rw [mem]; exact table
+  have valueU : VG.Proof.Rsa.Mont.numAt u.mem (State.addr p.base) p.w 6 = entryValue p (high+low) := by rw [mem]; exact value
+  have tableT := tableU.extend coreU.memory bound frame (written.trans valueU)
+  have header := headEq_store coreU.memory bound frame
+  rw [mem] at frame header
+  exact ⟨coreT,powerT,tableT,header,frame,rest.trans restT⟩
+
+end VG.Proof.Ffdh.Arm.CombBuilder
+
+end
+
+/-! ### `Ffdh.Arm.CombPrecomputeSquare`, which this module and modules that import it used -/
+
+section
+
+/-! One shared Montgomery square doubles the encoded public exponent. -/
+
+@[expose] public section
+namespace VG.Proof.Ffdh.Arm.CombBuilder
+open VG VG.Arm VG.Proof.Bignum.Arm VG.Proof.Mont
+open VG.Proof.Rsa.Mont (numAt Keeps Operand)
+open VG.Proof.X25519.Arm (Rest)
+
+theorem square5_ok (backend : MontBackend) (s : State) {p : Inputs} {sp : BitVec 32} {exponent : Nat}
+    (h : Core p sp s) (power : Power5 p exponent s) :
+    WP isa (VG.Impl.Bignum.Arm.MontCall.op backend.name backend.mul 5 5 5) s fun t =>
+      Core p sp t ∧ Power5 p (2*exponent) t ∧
+      Keeps (State.addr p.base) p.len p.w 5 s.mem t.mem ∧
+      Frame [⟨State.addr p.base,8*p.len⟩,FrameStack.belowA s.sp 48] s.mem t.mem ∧ Rest roundClobbers s t := by
+  let K := TwoExp.sharedMontgomery p.base sp p.len p.w backend.name backend.mul
+    (fun _ _ _ ho ha hb v input => backend.correct v input ho ha hb) backend.stackOk
+  have persistent : TwoExp.CallReady p.base sp p.len s := ⟨h.memory.calls.stack,h.memory.fixed⟩
+  have operand : Operand 5 := by simp [Operand,Proof.Rsa.Mont.aAcc,Proof.Rsa.Mont.aTmp]
+  have positive : 0 < p.P := by have := h.memory.ready.modulus; rw [h.modulus] at this; omega_using [this]
+  have bound : numAt s.mem (State.addr p.base) p.w 5 < numAt s.mem (State.addr p.base) p.w 0 := by
+    rw [h.modulus,power]
+    exact Nat.mod_lt _ positive
+  refine WP.mono (K.op_ok s 5 5 5 h.memory.ready persistent operand operand operand (by decide) bound) ?_
+  rintro t ⟨ready,_,canonical,value,keeps,_,frame,rest⟩
+  have frame' : Frame [⟨State.addr p.base,8*p.len⟩,FrameStack.belowA s.sp 48] s.mem t.mem := by
+    simpa only [K,h.memory.fixed] using frame
+  have memory := h.memory.after_arithmetic ready frame' rest
+  have core := h.after_array memory keeps (by decide) (by decide) (by decide)
+  rw [h.modulus] at canonical value
+  have encoded := VG.Proof.Rsa.FixedBaseComb.mont_square_encoded
+    (VG.Proof.Bignum.coprime_pow2 h.odd (64*p.w)) canonical power value
+  exact ⟨core,encoded,keeps,frame',rest⟩
+
+end VG.Proof.Ffdh.Arm.CombBuilder
+
+end
+
+end
+
+/-! ### `Ffdh.Arm.CombPrecomputeSquareCounter`, which only this module used -/
+
+section
+
+/-! Native public counter initialization and decrement for basis squaring. -/
+
+@[expose] public section
+namespace VG.Proof.Ffdh.Arm.CombBuilder
+open VG VG.Arm VG.Proof.Bignum.Arm VG.Proof.Mont
+open VG.Impl.Ffdh.Arm.CombPrecompute
+open VG.Proof.X25519.Arm (Rest ofNat_beq_zero)
+
+theorem squaresInit_raw (s : State) {base : BitVec 32} {len d : Nat}
+    (locals : Locals base len s)
+    (saved : s.mem.readW (off (State.addr s.sp) 44) 32=BitVec.ofNat 32 d) :
+    WP isa (.block squaresInit) s fun t =>
+      t.mem=s.mem.writeW (off (State.addr s.sp) 68) (BitVec.ofNat 32 d) ∧ Rest [.r3,.r12] s t := by
+  have a44 : State.addr (s.sp+BitVec.ofNat 32 44)=off (State.addr s.sp) 44 := addr_add (by have := locals.space.nowrap; omega_using [this])
+  have a68 : State.addr (s.sp+BitVec.ofNat 32 68)=off (State.addr s.sp) 68 := addr_add (by have := locals.space.nowrap; omega_using [this])
+  have read := locals.read (d:=44) (by decide)
+  have write := locals.space.write (off:=68) (by decide)
+  refine withRest_all (c:=.block squaresInit) [.r3,.r12] ?_ (by rfl) rfl
+  unfold squaresInit VG.Impl.Ffdh.Arm.Domain.st
+  ffrun [a44,a68,read,write,saved,off,BitVec.add_zero]
+
+theorem squaresNext_raw (s : State) {base : BitVec 32} {len n : Nat}
+    (locals : Locals base len s) (positive : 0<n) (fit : n<2^32)
+    (saved : s.mem.readW (off (State.addr s.sp) 68) 32=BitVec.ofNat 32 n) :
+    WP isa (.block squaresNext) s fun t =>
+      (t.mem=s.mem.writeW (off (State.addr s.sp) 68) (BitVec.ofNat 32 (n-1)) ∧ t.z=decide (n-1=0)) ∧ Rest [.r3,.r12] s t := by
+  have a68 : State.addr (s.sp+BitVec.ofNat 32 68)=off (State.addr s.sp) 68 := addr_add (by have := locals.space.nowrap; omega_using [this])
+  have read := locals.read (d:=68) (by decide)
+  have write := locals.space.write (off:=68) (by decide)
+  have sub : BitVec.ofNat 32 n-1=BitVec.ofNat 32 (n-1) := BitVec.ofNat_sub_ofNat_of_le _ _ (by decide) positive
+  have val : (BitVec.ofNat 32 (n-1)).toNat=n-1 := Nat.mod_eq_of_lt (by omega_using [fit])
+  refine withRest_all (c:=.block squaresNext) [.r3,.r12] ?_ (by rfl) rfl
+  unfold squaresNext VG.Impl.Ffdh.Arm.Domain.st
+  ffrun [a68,read,write,saved,sub,val,off,BitVec.add_zero,subFlags]
+  exact ofNat_beq_zero (by omega_using [fit])
+
+end VG.Proof.Ffdh.Arm.CombBuilder
+
+end
+
+end
+
+/-! Persistent basis state across the public square-loop counter writes. -/
+
+@[expose] public section
+namespace VG.Proof.Ffdh.Arm.CombBuilder
+open VG VG.Arm VG.Proof.Bignum.Arm VG.Proof.Mont
+open VG.Proof.X25519.Arm (Rest)
+
+def squareNarrowWrites (p : Inputs) (sp : BitVec 32) : List Region :=
+  [⟨State.addr p.base,8*p.len⟩,⟨off (State.addr sp) 68,4⟩,FrameStack.belowA sp 48]
+
+def SquareCount (sp : BitVec 32) (n : Nat) (s : State) : Prop :=
+  s.mem.readW (off (State.addr sp) 68) 32=BitVec.ofNat 32 n
+
+theorem Memory.squareNarrowContextEq {p : Inputs} {sp : BitVec 32} {s t : State}
+    (h : Memory p sp s) (frame : Frame (squareNarrowWrites p sp) s.mem t.mem) :
+    WorkspaceEq (State.addr p.output) (bytes p) s.mem t.mem := by
+  apply WorkspaceEq.of_frame (by have := h.output.fits; omega_using [this]) frame
+  intro r hr
+  simp only [squareNarrowWrites,List.mem_cons,List.not_mem_nil,or_false] at hr
+  rcases hr with rfl|rfl|rfl
+  · exact h.workspaceSeparate.symm
+  · exact h.localSeparate.symm.sub_right (Offset.sub_base _ (by decide))
+  · exact h.callSeparate
+
+theorem Memory.squareNarrowRead36 {p : Inputs} {sp : BitVec 32} {s t : State}
+    (h : Memory p sp s) (frame : Frame (squareNarrowWrites p sp) s.mem t.mem) :
+    t.mem.readW (off (State.addr sp) 36) 32=s.mem.readW (off (State.addr sp) 36) 32 := by
+  apply frame.readW (r:=⟨off (State.addr sp) 36,4⟩) (Region.contains_self _ _) _ (by decide)
+  intro r hr
+  simp only [squareNarrowWrites,List.mem_cons,List.not_mem_nil,or_false] at hr
+  have sub : (⟨off (State.addr sp) 36,4⟩ : Region).Sub ⟨State.addr sp,72⟩ := Offset.sub_base _ (by decide)
+  rcases hr with rfl|rfl|rfl
+  · have sep := h.context.locals.separate
+    rw [h.fixed] at sep
+    exact sep.sub_left sub
+  · exact Offset.disjoint _ (Or.inl (by decide : 36+4≤68)) (by decide) (by decide)
+  · have fit : 48≤sp.toNat := by rw [←h.fixed]; exact h.calls.stack.fit
+    rw [FrameStack.belowA,FrameStack.addr_sub' fit]
+    exact ((Offset.below_disjoint _ (by decide : 48+72≤2^64)).symm).sub_left sub
+
+theorem control68_state (s : State) {p : Inputs} {sp : BitVec 32} {E n : Nat}
+    (h : Core p sp s) (power : Power5 p E s) {t : State}
+    (mem : t.mem=s.mem.writeW (off (State.addr s.sp) 68) (BitVec.ofNat 32 n))
+    (rest : Rest [.r3,.r12] s t) :
+    Core p sp t ∧ Power5 p E t ∧ SquareCount sp n t ∧
+      Frame (squareNarrowWrites p sp) s.mem t.mem ∧ Rest roundClobbers s t := by
+  have raw : Frame [⟨off (State.addr s.sp) 68,4⟩] s.mem t.mem := by
+    rw [mem]
+    exact (Frame.refl _ _).writeW List.mem_cons_self _ (Region.contains_self _ _)
+  have r : Rest roundClobbers s t := rest.mono (by simp [roundClobbers])
+  have next := h.memory.after_control (by simp) raw r ((rest.gpr .r0 (by simp)).trans h.memory.context.ptr)
+  refine ⟨h.after_workspace next.1 next.2,power.after_workspace h next.2,?_,?_,r⟩
+  · change t.mem.readW (off (State.addr sp) 68) 32=BitVec.ofNat 32 n
+    rw [mem,←h.memory.fixed,Mem.readW_writeW_self32]
+  · apply raw.sub
+    intro region hr
+    have eq := List.mem_singleton.mp hr
+    subst region
+    refine ⟨⟨off (State.addr sp) 68,4⟩,by simp [squareNarrowWrites],?_⟩
+    rw [h.memory.fixed]
+    exact fun _ hx => hx
+
+theorem squaresInit_state (s : State) {p : Inputs} {sp : BitVec 32} {E : Nat}
+    (h : Core p sp s) (power : Power5 p E s) :
+    WP isa (.block VG.Impl.Ffdh.Arm.CombPrecompute.squaresInit) s fun t =>
+      Core p sp t ∧ Power5 p E t ∧ SquareCount sp (Spec.Rsa.FixedBaseComb.rows (bits p)) t ∧
+      Frame (squareNarrowWrites p sp) s.mem t.mem ∧ Rest roundClobbers s t := by
+  refine WP.mono (squaresInit_raw s h.memory.context.locals (by rw [h.memory.fixed]; exact h.memory.rowsSaved)) ?_
+  rintro t ⟨mem,rest⟩
+  exact control68_state s h power mem rest
+
+theorem squaresNext_state (s : State) {p : Inputs} {sp : BitVec 32} {E n : Nat}
+    (h : Core p sp s) (power : Power5 p E s) (positive : 0<n) (fits : n<2^32)
+    (counter : SquareCount sp n s) :
+    WP isa (.block VG.Impl.Ffdh.Arm.CombPrecompute.squaresNext) s fun t =>
+      Core p sp t ∧ Power5 p E t ∧ SquareCount sp (n-1) t ∧ t.z=decide (n-1=0) ∧
+      Frame (squareNarrowWrites p sp) s.mem t.mem ∧ Rest roundClobbers s t := by
+  refine WP.mono (squaresNext_raw s h.memory.context.locals positive fits (by rw [h.memory.fixed]; exact counter)) ?_
+  rintro t ⟨⟨mem,zero⟩,rest⟩
+  obtain ⟨core,pow,count,frame,r⟩ := control68_state s h power mem rest
+  exact ⟨core,pow,count,zero,frame,r⟩
+
+end VG.Proof.Ffdh.Arm.CombBuilder
+
+end
 
 /-! ### `Ffdh.Arm.CombPrecomputeControlCT`, which only this module used -/
 
@@ -168,7 +396,6 @@ theorem basisNext_ct : RelCT isa (fun s t => s.sp=t.sp)
   exact RelCT.block_append ((loadStack_ct .r3 36).seq (RelCT.block_append (double.seq
     (RelCT.block_append (stackAddr_ct.seq (RelCT.block_append (((storeLocal_ct .r3 36).mono
       (fun _ _ h => h) (fun _ _ _ => trivial)).seq compare)))))))
-
 
 theorem controlInit_ct (value : BitVec 32) (d : Nat) : RelCT isa (fun s t => s.sp=t.sp)
     (.block [.mov .r3 (.imm value),.addSp .r12 0,.str .r3 .r12 d]) (fun _ _ => True) := by
@@ -553,7 +780,6 @@ theorem product6_ok (backend : MontBackend) (s : State) {p : Inputs} {sp : BitVe
   have powerT : Power5 p exponent t := (keeps_array_num keeps fit operand (by decide)).trans power
   exact ⟨core,powerT,encoded,keeps,frame',rest⟩
 
-
 theorem product_entry_value (p : Inputs) {j low : Nat} (hj : j < 5) (hlow : low < 2^j) :
     VG.Spec.Rsa.powMod p.G
       (VG.Spec.Rsa.FixedBaseComb.exponent (bits p) low + 2^(j*VG.Spec.Rsa.FixedBaseComb.rows (bits p))) p.P *
@@ -704,7 +930,6 @@ def ProductCount (sp : BitVec 32) (high low : Nat) (s : State) : Prop :=
   s.mem.readW (off (State.addr sp) 36) 32=BitVec.ofNat 32 high ∧
   s.mem.readW (off (State.addr sp) 40) 32=BitVec.ofNat 32 low
 
-
 def productBodyWrites (p : Inputs) (sp : BitVec 32) : List Region :=
   [⟨State.addr p.base,8*p.len⟩,⟨State.addr p.output,bytes p⟩,FrameStack.belowA sp 48]
 
@@ -739,7 +964,6 @@ theorem product_body_store {p : Inputs} {sp : BitVec 32} {s t : State} {digit : 
   have eq := List.mem_singleton.mp hr
   subst r
   exact ⟨_,by simp [productBodyWrites],entry_sub p hd⟩
-
 
 theorem Memory.controlContextEq {p : Inputs} {sp : BitVec 32} {s t : State} {d : Nat}
     (h : Memory p sp s) (hd : d+4≤72)
@@ -897,7 +1121,6 @@ end
 
 end
 
-
 /-! A public subset extension followed by its descending loop measure. -/
 
 @[expose] public section
@@ -1021,7 +1244,6 @@ theorem products_loop_ok (backend : MontBackend) (s : State) {p : Inputs} {sp : 
   · refine ⟨by omega_using [hlow],by omega_using [hlow],h,power,?_,?_,⟨fun _ _ _ => rfl⟩,Frame.refl _ _,Rest.refl _ _⟩
     · simpa only [Nat.sub_sub_self (by omega_using [hlow] : low≤2^j)] using table
     · simpa only [Nat.sub_sub_self (by omega_using [hlow] : low≤2^j)] using count
-
 
 theorem products_ok (backend : MontBackend) (s : State) {p : Inputs} {sp : BitVec 32} {j : Nat}
     (h : Core p sp s) (hj : j<5) (positive : 0<j)
@@ -1543,7 +1765,6 @@ theorem metadataState_ok (s : State) {p : Inputs}
   · rw [mem]
     exact headerWords _ _ _ _ _
 
-
 def prefixCode (backend : MontBackend) : Prog isa :=
   .seq (VG.Impl.Ffdh.Arm.NormalizedPrepare.prepareAt
     (VG.Impl.Bignum.Arm.MontCall.op backend.name backend.mul) backend.dbl 24)
@@ -1653,7 +1874,6 @@ theorem prefix_ok (backend : MontBackend) (s : State) {p : Inputs}
     · exact ⟨⟨State.addr s.sp,72⟩,by simp [combPrecomputeWrites],by rw [rV.sp]; exact Offset.sub_base _ (by decide)⟩
     · exact ⟨⟨State.addr s.sp,72⟩,by simp [combPrecomputeWrites],by rw [rV.sp]; exact Offset.sub_base _ (by decide)⟩
     · exact ⟨⟨State.addr p.output,bytes p⟩,by simp [combPrecomputeWrites],Region.sub_prefix (by unfold bytes Spec.Ffdh.generationPrecomputedWords; omega_arith)⟩
-
 
 theorem enteredPrefix_ok (backend : MontBackend) (s : State) {p : Inputs}
     (h : CombPrecomputeFnInput p s) :
@@ -1914,7 +2134,6 @@ end
 
 end
 
-
 /-! Public recognition and policy metadata fix the precomputation schedule. -/
 
 @[expose] public section
@@ -2167,7 +2386,6 @@ end
 
 end
 
-
 /-! A public basis number fixes the entire subset-product schedule. -/
 
 @[expose] public section
@@ -2332,7 +2550,6 @@ end
 
 end
 
-
 /-! Public basis and subset loops construct every canonical context entry. -/
 
 @[expose] public section
@@ -2381,7 +2598,6 @@ end VG.Proof.Ffdh.Arm.CombBuilder
 end
 
 end
-
 
 /-! The complete public comb precomputation trace depends only on public inputs. -/
 

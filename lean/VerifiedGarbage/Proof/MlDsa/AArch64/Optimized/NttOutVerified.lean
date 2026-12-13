@@ -2,10 +2,10 @@ module
 
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.NttTable
 public import VerifiedGarbage.Proof.Framework.ConstMem
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.Core
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.InnerBank
+public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.OuterFrame
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.Representation
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.TableMemory
+public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.RootTable
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.TailBank
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.Traversal
 public import VerifiedGarbage.Proof.MlDsa.Arith.Mem
@@ -14,10 +14,14 @@ import VerifiedGarbage.Proof.Framework.AArch64.Exec
 import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
 import VerifiedGarbage.Proof.Framework.AArch64.Simd
 import VerifiedGarbage.Proof.Framework.AArch64.SimdMem
+import VerifiedGarbage.Proof.Framework.Block
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.Lit
+import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.RegionsSub
 import VerifiedGarbage.Proof.MlDsa.AArch64.Arith.Basic
-import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.FiveInit
+import VerifiedGarbage.Proof.MlDsa.AArch64.Arith.Neon.Mem
+import VerifiedGarbage.Proof.MlDsa.AArch64.Arith.Neon.Pro
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.Layout
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.MemoryBank
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.MemoryOuterPass
@@ -28,6 +32,374 @@ import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.TableWords
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.TraversalCorrect
 import VerifiedGarbage.Proof.MlDsa.KeyGen.Poly
 import VerifiedGarbage.Proof.MlKem.AArch64.Common
+
+
+/-! ### `MlDsa.AArch64.Optimized.FiveLoop`, which this module and modules that import it used -/
+
+section
+
+@[expose] public section
+
+namespace VG.Proof.MlDsa.AArch64.Optimized
+open VG VG.AArch64
+open VG.Proof.MlKem.AArch64 (Keep)
+
+def fiveGprs : List Reg := [.x2,.x3,.x4,.x5,.x7,.x8,.x10]
+def fiveAdvance : List Instr := [.addImm .x .x2 .x2 128,
+  .addImm .x .x3 .x3 480,.addImm .x .x4 .x4 480,.addImm .x .x5 .x5 480,
+  .addImm .x .x7 .x7 480,.addImm .x .x8 .x8 480,.subImm .x .x10 .x10 1]
+
+structure FiveAdvancePost (s t : State) : Prop where
+  out : t.gpr .x2=s.gpr .x2+128
+  x3 : t.gpr .x3=s.gpr .x3+480
+  x4 : t.gpr .x4=s.gpr .x4+480
+  x5 : t.gpr .x5=s.gpr .x5+480
+  x7 : t.gpr .x7=s.gpr .x7+480
+  x8 : t.gpr .x8=s.gpr .x8+480
+  counter : t.gpr .x10=s.gpr .x10-1
+  mem : t.mem=s.mem
+
+theorem fiveAdvance_ok (s : State) :
+    WP isa (.block fiveAdvance) s fun t =>
+      (FiveAdvancePost s t ∧ Keep fiveGprs s t) ∧ t.v=s.v := by
+  apply VG.Proof.MlKem.AArch64.WP.keepV (by rfl)
+  refine VG.Proof.MlDsa.AArch64.Arith.WP.keep _ ?_ (by rfl) (hv := rfl)
+  unfold fiveAdvance
+  arun
+  constructor <;> rfl
+
+private theorem root_inc (p : Addr) (u off : Nat) :
+    (p+BitVec.ofNat 64 (480*u+off))+480=p+BitVec.ofNat 64 (480*(u+1)+off) := by
+  rw [show 480*(u+1)+off=(480*u+off)+480 by omega_using []]
+  rw [BitVec.ofNat_add (480*u+off) 480,BitVec.add_assoc]
+  rfl
+
+theorem FiveAdvancePost.pointers {s t : State} {p : Addr} {u : Nat}
+    (h : FiveAdvancePost s t) (hp : FivePointers s p u) : FivePointers t p (u+1) := by
+  constructor
+  · intro gap
+    have he : t.gpr (innerBase gap)=s.gpr (innerBase gap)+480 := by
+      unfold innerBase
+      split
+      · exact h.x3
+      · split
+        · exact h.x4
+        · exact h.x5
+    rw [he,hp.inner,root_inc]
+  · intro len
+    have he : t.gpr (tailBase len)=s.gpr (tailBase len)+480 := by
+      unfold tailBase
+      split
+      · exact h.x7
+      · exact h.x8
+    rw [he,hp.tail,root_inc]
+
+def fivePassMem (m : Mem) (p : Addr) (zi zt : Nat → Nat → Nat → Nat → Int) : Nat → Mem
+  | 0 => m
+  | u+1 => let m' := fivePassMem m p zi zt u
+      let p' := p+BitVec.ofNat 64 (128*u)
+      writeBank (fiveValues (readBank m' p' 16) (zi u) (zt u)) p' 16 m'
+
+theorem fiveLoop_ok {s : State} {p : Addr} {r : Region} {zi zt : Nat → Nat → Nat → Nat → Int}
+    (hT : RootTable s.mem p zi zt) (hptr : FivePointers s p 0)
+    (hq : ∀ e < 4, vword (s.v .v16) e = 8380417#32)
+    (hc : s.gpr .x10=8) (htr : expandedRegion p ∈ s.rd++s.wr) (hr : r ∈ s.wr)
+    (hsep : (expandedRegion p).Disjoint r)
+    (hcontains : ∀ u < 8, ∀ i : Fin 8, r.Contains
+      ((s.gpr .x2+BitVec.ofNat 64 (128*u))+BitVec.ofNat 64 (16*i.val)) 16) :
+    WP isa (.loop (.block (fiveSliceCode ++ fiveAdvance)) (.nonzero .x .x10)) s fun t =>
+      Keep fiveGprs s t ∧ Frame [r] s.mem t.mem ∧ FivePointers t p 8 ∧
+      t.gpr .x2=s.gpr .x2+1024 ∧ (∀ e < 4, vword (t.v .v16) e = 8380417#32) ∧
+      t.mem=fivePassMem s.mem (s.gpr .x2) zi zt 8 := by
+  let I := fun u t => Keep fiveGprs s t ∧ Frame [r] s.mem t.mem ∧ FivePointers t p u ∧
+    t.gpr .x2=s.gpr .x2+BitVec.ofNat 64 (128*u) ∧
+    (∀ e < 4, vword (t.v .v16) e = 8380417#32) ∧ t.mem=fivePassMem s.mem (s.gpr .x2) zi zt u
+  apply VG.Proof.MlDsa.AArch64.Arith.wp_countdown (N := 8) (by decide) (by decide) I ?_ ?_ hc
+  · intro u hu t ht _
+    rcases ht with ⟨hk,hf,hp,hout,hqt,hm⟩
+    have hTt := hT.frame hf (by intro r' hr'; have he := List.mem_singleton.mp hr'; subst r'; exact hsep)
+    have roots := hTt.roots hu hp (by simpa only [hk.rd,hk.wr] using htr) hqt
+    have hlocal : ∀ i : Fin 8, r.Contains (t.gpr .x2+BitVec.ofNat 64 (16*i.val)) 16 := by
+      intro i
+      rw [hout]
+      exact hcontains u hu i
+    refine fiveSlice_ok roots.1 roots.2 ?_ ?_ fun t₁ ⟨v,hv,hv₁⟩ => ?_
+    · intro i
+      exact ⟨r,List.mem_append_right _ (by simpa only [hk.wr] using hr),hlocal i⟩
+    · intro i
+      exact ⟨r,by simpa only [hk.wr] using hr,hlocal i⟩
+    · have hk₁ : Keep [] t t₁ := (hv.keep.trans hv₁.keep).mono
+      have hp₁ : FivePointers t₁ p u := by
+        refine ⟨?_,?_⟩
+        · simpa only [hv₁.gpr,hv.gpr] using hp.inner
+        · simpa only [hv₁.gpr,hv.gpr] using hp.tail
+      have hf₁ : Frame [r] s.mem t₁.mem := by
+        rw [hv₁.mem]
+        exact writeBank_frame _ _ _ (by simp) hlocal hf
+      have hq₁ : ∀ e < 4, vword (t₁.v .v16) e = 8380417#32 := by
+        intro e he
+        rw [hv₁.v,hv.get .v16 (by decide)]
+        exact hqt e he
+      refine WP.mono (fiveAdvance_ok t₁) fun t₂ ⟨⟨ha,hk₂⟩,hvec₂⟩ => ?_
+      refine ⟨⟨((hk.trans hk₁).trans hk₂).mono,?_,?_,?_,?_,?_⟩,?_⟩
+      · simpa only [ha.mem] using hf₁
+      · exact ha.pointers hp₁
+      · rw [ha.out,hk₁.get .x2,hout]
+        rw [show 128*(u+1)=128*u+128 by omega_using [],BitVec.ofNat_add,BitVec.add_assoc]
+        rfl
+      · simpa only [hvec₂] using hq₁
+      · rw [ha.mem,hv₁.mem]
+        simp only [fiveSliceMem,hm,hout,fivePassMem]
+      · rw [ha.counter,hk₁.get .x10]
+        rfl
+  · exact ⟨Keep.refl _ _,Frame.refl _ _,hptr,by simp,hq,rfl⟩
+
+end VG.Proof.MlDsa.AArch64.Optimized
+
+end
+
+end
+
+@[expose] public section
+
+namespace VG.Proof.MlDsa.AArch64.Optimized
+open VG VG.AArch64
+open VG.Proof.MlKem.AArch64 (Keep)
+open VG.Impl.MlKem.AArch64 (mov)
+open VG.Impl.MlDsa.AArch64.Optimized.Ntt
+
+def fiveSetup : List Instr := [mov .x2 .x0,mov .x3 .x1,.addImm .x .x4 .x1 32,
+  .addImm .x .x5 .x1 96,.addImm .x .x7 .x1 224,.addImm .x .x8 .x1 352,.movz .x .x10 8 0]
+
+theorem fiveSetup_ok (s : State) : WP isa (.block fiveSetup) s fun t =>
+    Keep fiveGprs s t ∧ t.mem=s.mem ∧ t.v=s.v ∧ t.gpr .x2=s.gpr .x0 ∧
+      t.gpr .x10=8 ∧ FivePointers t (s.gpr .x1) 0 := by
+  have run : WP isa (.block fiveSetup) s fun t =>
+      ((t.gpr .x2=s.gpr .x0 ∧ t.gpr .x3=s.gpr .x1 ∧ t.gpr .x4=s.gpr .x1+32#64 ∧
+        t.gpr .x5=s.gpr .x1+96#64 ∧ t.gpr .x7=s.gpr .x1+224#64 ∧ t.gpr .x8=s.gpr .x1+352#64 ∧
+        t.gpr .x10=8 ∧ t.mem=s.mem) ∧ Keep fiveGprs s t) ∧ t.v=s.v := by
+    apply VG.Proof.MlKem.AArch64.WP.keepV (by rfl)
+    refine VG.Proof.MlDsa.AArch64.Arith.WP.keep _ ?_ (by rfl) (hv := rfl)
+    unfold fiveSetup
+    arun [mov]
+  refine WP.mono run fun t ⟨⟨⟨h2,h3,h4,h5,h7,h8,h10,hm⟩,hk⟩,hv⟩ =>
+    ⟨hk,hm,hv,h2,h10,?_,?_⟩
+  · intro gap
+    by_cases h4g : gap=4
+    · subst gap
+      change t.gpr .x3=s.gpr .x1+0#64
+      simpa only [BitVec.add_zero] using h3
+    · by_cases h2g : gap=2
+      · subst gap
+        change t.gpr .x4=s.gpr .x1+32#64
+        exact h4
+      · simpa only [innerBase,innerOffset,h4g,h2g,ite_false,Nat.mul_zero,Nat.zero_add] using h5
+  · intro len
+    by_cases h2l : len=2
+    · subst len
+      change t.gpr .x7=s.gpr .x1+224#64
+      exact h7
+    · simpa only [tailBase,tailOffset,h2l,ite_false,Nat.mul_zero,Nat.zero_add] using h8
+
+theorem renFive_eq : renFive = .seq (.block fiveSetup)
+    (.loop (.block (fiveSliceCode ++ fiveAdvance)) (.nonzero .x .x10)) := by
+  rw [renFive,renFiveBody_eq]
+  simp only [fiveAdvance,fiveSetup,List.append_assoc,List.cons_append,List.nil_append]
+
+theorem renFive_ok {s : State} {r : Region} {zi zt : Nat → Nat → Nat → Nat → Int}
+    (hT : RootTable s.mem (s.gpr .x1) zi zt)
+    (hq : ∀ e < 4, vword (s.v .v16) e = 8380417#32)
+    (htr : expandedRegion (s.gpr .x1) ∈ s.rd++s.wr) (hr : r ∈ s.wr)
+    (hsep : (expandedRegion (s.gpr .x1)).Disjoint r)
+    (hcontains : ∀ u < 8, ∀ i : Fin 8, r.Contains
+      ((s.gpr .x0+BitVec.ofNat 64 (128*u))+BitVec.ofNat 64 (16*i.val)) 16) :
+    WP isa renFive s fun t => Keep fiveGprs s t ∧ Frame [r] s.mem t.mem ∧
+      t.gpr .x2=s.gpr .x0+1024 ∧ (∀ e < 4, vword (t.v .v16) e = 8380417#32) ∧
+      t.mem=fivePassMem s.mem (s.gpr .x0) zi zt 8 := by
+  rw [renFive_eq]
+  refine WP.seq (WP.mono (fiveSetup_ok s) fun s₁ ⟨hk₁,hm₁,hv₁,hp₁,hc₁,hptr₁⟩ => ?_)
+  refine WP.mono (fiveLoop_ok (zi := zi) (zt := zt) (by simpa only [hm₁] using hT) hptr₁
+    (by simpa only [hv₁] using hq) hc₁
+    (by simpa only [hk₁.rd,hk₁.wr] using htr) (by simpa only [hk₁.wr] using hr) hsep
+    (by simpa only [hp₁] using hcontains)) fun t ⟨hk₂,hf₂,_,hp₂,hq₂,hm₂⟩ => ?_
+  refine ⟨(hk₁.trans hk₂).mono,?_,?_,hq₂,?_⟩
+  · simpa only [hm₁] using hf₂
+  · simpa only [hp₁] using hp₂
+  · simpa only [hm₁,hp₁] using hm₂
+
+end VG.Proof.MlDsa.AArch64.Optimized
+
+end
+
+/-! ## From `Constants.lean` -/
+
+@[expose] public section
+
+section
+
+namespace VG.Proof.MlDsa.AArch64.Optimized
+open VG VG.AArch64
+open VG.Proof.MlKem.AArch64 (Keep wp_vop wp_scalar)
+open VG.Impl.MlDsa.AArch64.Optimized.Ntt
+
+/-- Retain the measured constant initialization, including its unused legacy
+reciprocal vector, while exposing only the modulus needed by this transform. -/
+theorem fastConsts_ok (s : State) : WP isa (.block fastConsts) s fun t =>
+    (∀ e < 4, vword (t.v .v16) e = 8380417#32) ∧ t.mem=s.mem ∧ Keep [.x9,.x10] s t := by
+  unfold fastConsts
+  rw [List.append_assoc]
+  rw [WP.block_append_iff]
+  refine WP.mono (VG.Proof.MlDsa.AArch64.Arith.Neon.consts_ok s) fun s₁ ⟨hc,hm₁,hk₁⟩ => ?_
+  refine wp_scalar (by rfl) (VG.Proof.MlDsa.AArch64.Arith.movW_ok .x9 2149582593 s₁)
+    fun s₂ ⟨⟨_,hm₂⟩,hk₂⟩ hv₂ => ?_
+  refine wp_vop (d := .v20) rfl fun s₃ h₃ => WP.block_nil_iff.mpr ⟨?_,?_,?_⟩
+  · intro e he
+    rw [h₃.get .v16,hv₂,hc.q,VG.AArch64.vword_ofVWords _ _ _ _ he]
+    rcases (show e=0 ∨ e=1 ∨ e=2 ∨ e=3 by omega_using [he]) with rfl | rfl | rfl | rfl <;> rfl
+  · rw [h₃.mem,hm₂,hm₁]
+  · exact ((hk₁.trans hk₂).trans h₃.keep).mono
+
+end VG.Proof.MlDsa.AArch64.Optimized
+
+end
+
+/-! ## From `Core.lean` -/
+
+section
+
+namespace VG.Proof.MlDsa.AArch64.Optimized
+open VG VG.AArch64
+open VG.Proof.MlKem.AArch64 (Keep)
+open VG.Impl.MlDsa.AArch64.Optimized.Ntt
+
+def nttGprs : List Reg := [.x2,.x3,.x4,.x5,.x7,.x8,.x9,.x10]
+
+def nttMemory (m : Mem) (p : Addr) (z : Nat → Int) (zi zt : Nat → Nat → Nat → Nat → Int) : Mem :=
+  fivePassMem (outerPassMem m p z 8) p zi zt 8
+
+/-- Whole selected in-place machine program. This exact word-level contract is
+separate from its field interpretation and permits arbitrary initial lane bits. -/
+theorem renamedNtt_words_ok {s : State} {z : Nat → Int} {zi zt : Nat → Nat → Nat → Nat → Int}
+    (ho : HoistedTable s.mem (s.gpr .x1) z) (ht : RootTable s.mem (s.gpr .x1) zi zt)
+    (htr : expandedRegion (s.gpr .x1) ∈ s.rd++s.wr)
+    (hw : outputRegion (s.gpr .x0) ∈ s.wr)
+    (hsep : (expandedRegion (s.gpr .x1)).Disjoint (outputRegion (s.gpr .x0))) :
+    WP isa renamedNtt s fun t => Keep nttGprs s t ∧ Frame [outputRegion (s.gpr .x0)] s.mem t.mem ∧
+      t.mem=nttMemory s.mem (s.gpr .x0) z zi zt := by
+  unfold renamedNtt
+  refine WP.seq (WP.mono (fastConsts_ok s) fun s₁ ⟨hq₁,hm₁,hk₁⟩ => ?_)
+  have ho₁ : HoistedMem s₁ z := HoistedTable.mem
+    (by simpa only [hm₁,hk₁.get .x1] using ho)
+    (by simpa only [hk₁.rd,hk₁.wr,hk₁.get .x1] using htr) hq₁
+  refine WP.seq (WP.mono (outerRenamed_ok ho₁ ?_ ?_) fun s₂ ⟨hk₂,hc₂,_,hm₂⟩ => ?_)
+  · intro u hu i
+    exact ⟨_,List.mem_append_right _ (by simpa only [hk₁.wr,hk₁.get .x0] using hw),outer_contains _ hu i⟩
+  · intro u hu i
+    exact ⟨_,by simpa only [hk₁.wr,hk₁.get .x0] using hw,outer_contains _ hu i⟩
+  · have hf₂ : Frame [outputRegion (s.gpr .x0)] s.mem s₂.mem := by
+      rw [hm₂,hm₁,hk₁.get .x0]
+      exact outerPass_frame (fun u hu i => outer_contains _ hu i)
+    have ht₂ : RootTable s₂.mem (s₂.gpr .x1) zi zt := by
+      rw [hk₂.get .x1,hk₁.get .x1]
+      exact ht.frame hf₂ (by intro r hr; have he := List.mem_singleton.mp hr; subst r; exact hsep)
+    refine WP.mono (renFive_ok (r := outputRegion (s.gpr .x0)) ht₂ hc₂.q ?_ ?_ ?_ ?_) fun t ⟨hk₃,hf₃,_,_,hm₃⟩ => ?_
+    · simpa only [hk₂.rd,hk₂.wr,hk₂.get .x1,hk₁.rd,hk₁.wr,hk₁.get .x1] using htr
+    · simpa only [hk₂.wr,hk₁.wr] using hw
+    · simpa only [hk₂.get .x1,hk₁.get .x1] using hsep
+    · intro u hu i
+      rw [hk₂.get .x0,hk₁.get .x0]
+      exact inner_output_contains _ hu i
+    · refine ⟨((hk₁.trans hk₂).trans hk₃).mono,hf₂.trans hf₃,?_⟩
+      simpa only [nttMemory,hm₂,hm₁,hk₂.get .x0,hk₁.get .x0] using hm₃
+
+end VG.Proof.MlDsa.AArch64.Optimized
+
+end
+
+end
+
+/-! ## MlDsa.AArch64.Optimized.TableMemory -/
+
+@[expose] public section
+
+namespace VG.Proof.MlDsa.AArch64.Optimized
+open VG VG.AArch64
+open VG.Impl.MlDsa.AArch64.Optimized.Ntt
+
+/-- The expanded immutable table as 32-bit little-endian words. -/
+def ExpandedWords (m : Mem) (p : Addr) : Prop :=
+  ∀ k < 976, m.readW (p+BitVec.ofNat 64 (4*k)) 32 = BitVec.ofNat 32 expandedVals[k]!
+
+def ordinaryRoot (k : Nat) : Int := (zetaTab k : Int)
+def innerRoot (u gap g _e : Nat) : Int :=
+  ordinaryRoot (if gap=4 then 8+u else if gap=2 then 16+2*u+g else 32+4*u+g)
+def tailRoot (u g len e : Nat) : Int :=
+  ordinaryRoot (if len=2 then 64+8*u+2*g+e/2 else 128+16*u+4*g+e)
+
+theorem ordinaryRoot_range (k : Nat) : 0 ≤ ordinaryRoot k ∧ ordinaryRoot k < 8380417 := by
+  have h : zetaTab k < 8380417 := Nat.mod_lt _ (by decide)
+  unfold ordinaryRoot
+  omega_using [h]
+
+theorem reciprocal_nat_word (n : Nat) :
+    BitVec.ofNat 32 (n*2^31/8380417) = BitVec.ofInt 32 (reciprocal (n : Int)) := by
+  rw [←BitVec.ofInt_natCast,Int.natCast_ediv,Int.natCast_mul]
+  rfl
+
+theorem ExpandedWords.vector {m : Mem} {p : Addr} (h : ExpandedWords m p)
+    {k e : Nat} (hk : k+4≤976) (he : e<4) :
+    vword (m.read (p+BitVec.ofNat 64 (4*k)) 16) e = BitVec.ofNat 32 expandedVals[k+e]! := by
+  rw [VG.Proof.MlDsa.AArch64.Arith.Neon.vword_read16 _ _ he,
+    BitVec.add_assoc,←BitVec.ofNat_add,←Nat.mul_add]
+  exact h _ (by omega_using [hk, he])
+
+theorem ExpandedWords.root_vector {m : Mem} {p : Addr} (h : ExpandedWords m p)
+    {u off g b e : Nat} (ho : off%4=0) (hb : b%4=0)
+    (hbound : 480*u+off+32*g+b+16≤3904) (he : e<4) :
+    vword (m.read (rootAddress p u off g b) 16) e =
+      BitVec.ofNat 32 expandedVals[120*u+off/4+8*g+b/4+e]! := by
+  have hi : 480*u+off+32*g+b = 4*(120*u+off/4+8*g+b/4) := by omega_using [ho, hb]
+  rw [rootAddress,hi]
+  exact h.vector (by omega_using [hbound]) he
+
+theorem ExpandedWords.hoisted {m : Mem} {p : Addr} (h : ExpandedWords m p) :
+    HoistedTable m p ordinaryRoot := by
+  refine ⟨fun i _ => ordinaryRoot_range (i+1),?_⟩
+  intro g hg e he
+  have haddr : 3840+16*g=4*(960+4*g) := by omega_using []
+  rw [haddr,h.vector (by omega_using [hg]) he]
+  have hi : 2*g+e/2 < 8 := by omega_using [hg, he]
+  have hv := TableConstants.hoisted_values hi
+  by_cases hm : e%2=0
+  · rw [ite_eq_left hm]
+    have idx : 960+4*g+e=960+2*(2*g+e/2) := by omega_using [hm]
+    rw [idx,hv.1]
+    rfl
+  · rw [ite_eq_right hm]
+    have idx : 960+4*g+e=960+2*(2*g+e/2)+1 := by omega_using [hm]
+    rw [idx,hv.2,reciprocal_nat_word]
+    rfl
+
+theorem ExpandedWords.row {m : Mem} {p : Addr} (h : ExpandedWords m p)
+    {u off g e root : Nat} (ho : off%4=0) (he : e<4)
+    (hbound : 480*u+off+32*g+32≤3904)
+    (hv : expandedVals[120*u+off/4+8*g+e]! =zetaTab root ∧
+      expandedVals[120*u+off/4+8*g+e+4]! =zetaTab root*2^31/8380417) :
+    vword (m.read (rootAddress p u off g 0) 16) e=BitVec.ofInt 32 (ordinaryRoot root) ∧
+    vword (m.read (rootAddress p u off g 16) 16) e=BitVec.ofInt 32 (reciprocal (ordinaryRoot root)) := by
+  constructor
+  · rw [h.root_vector ho (by decide) (by omega_using [hbound]) he]
+    simp only [Nat.zero_div,Nat.add_zero]
+    rw [hv.1]
+    rfl
+  · rw [h.root_vector ho (by decide) (by omega_using [hbound]) he]
+    rw [show 16/4=4 by decide,show 120*u+off/4+8*g+4+e=120*u+off/4+8*g+e+4 by omega_using [],
+      hv.2,reciprocal_nat_word]
+    rfl
+
+end VG.Proof.MlDsa.AArch64.Optimized
+
+end
 
 /-! ## MlDsa.AArch64.Optimized.TableDecode -/
 

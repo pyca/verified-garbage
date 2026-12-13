@@ -35,20 +35,20 @@ theorem copySeed_generic {S : Nat} {rbs wbs : List (Reg × Nat)} {s : State} (L 
   unfold copySeed
   refine lea_ok (by decide) _ fun s1 h1 e1 => ?_
   have eD : s1.gpr .x10 = pa s (sc (oSA4+34*j)) := e1
-  have hin : Covers [⟨s.gpr .x28+BitVec.ofNat 64 oSA,32⟩] (s1.rd++s1.wr) := by
+  have hin : Covers [⟨s.gpr .x26+BitVec.ofNat 64 oSA,32⟩] (s1.rd++s1.wr) := by
     rw [h1.rd,h1.wr]
     change Covers [⟨pa s (sc oSA),32⟩] (s.rd++s.wr)
     exact L.cR hsrc
   have hout : Covers [⟨pa s (sc (oSA4+34*j))+BitVec.ofNat 64 0,32⟩] s1.wr := by
     rw [h1.wr,VG.Proof.MlKem.AArch64.ptr_zero]
     exact L.cW hdst
-  refine WP.mono (Proof.MlKem.AArch64.KeyGen.copy_ok (S := s.gpr .x28)
-    (D := pa s (sc (oSA4+34*j))) (sb := .x28) (db := .x10) (so := oSA) (dO := 0) (by decide) (by decide) (by decide) (by decide)
+  refine WP.mono (Proof.MlKem.AArch64.KeyGen.copy_ok (S := s.gpr .x26)
+    (D := pa s (sc (oSA4+34*j))) (sb := .x26) (db := .x10) (so := oSA) (dO := 0) (by decide) (by decide) (by decide) (by decide)
     (by
       rw [VG.Proof.MlKem.AArch64.ptr_zero]
       change (⟨pa s (sc oSA),32⟩ : Region).Disjoint ⟨pa s (sc (oSA4+34*j)),32⟩
       exact L.disj hsep)
-    (h1.get .x28) eD hin hout) fun t ⟨h2,hf,hb⟩ => ?_
+    (h1.get .x26) eD hin hout) fun t ⟨h2,hf,hb⟩ => ?_
   rw [VG.Proof.MlKem.AArch64.ptr_zero] at hf hb
   have ht : Keep [.x9,.x10] s t := (h1.keep.trans h2).mono (by simp)
   refine ⟨postB_of_keep ht (by decide) ?_,ht,?_⟩
@@ -75,8 +75,8 @@ open VG VG.AArch64 VG.Impl.MlDsa.AArch64.KeyGen
 open VG.Spec.MlDsa (Params)
 
 theorem slots_taint (l e : Nat) :
-    (taint.check (Taint.ofRegs [.x28]) (setIdx3 l e)
-      (.seq (Taint.ofRegs [.x28]) (.block []) (.call (.block [])))).isSome = true := by
+    (taint.check (Taint.ofRegs [.x26]) (setIdx3 l e)
+      (.seq (Taint.ofRegs [.x26]) (.block []) (.call (.block [])))).isSome = true := by
   with_unfolding_all rfl
 
 end VG.Proof.MlDsa.AArch64.KeyGen
@@ -140,12 +140,12 @@ theorem bound3 {ρ : Nat → List Byte} {x : Nat → Poly} (h : ∀ k < 3, ∃ b
   · exact Proof.MlDsa.KeyGen.rejNTTPoly_mono (by omega_using []) h1
   · exact Proof.MlDsa.KeyGen.rejNTTPoly_mono (by omega_using []) h2
 
-theorem code3_taint : ∀ j < 80,(taint.check (Taint.ofRegs [.x28]) (VG.Impl.MlDsa.AArch64.Optimized.MatrixMask.code (sc (oP j)) 768)
-    (VG.Taint.hintOf taint (Taint.ofRegs [.x28]) (VG.Impl.MlDsa.AArch64.Optimized.MatrixMask.code (sc 0) 768))).isSome = true := by decide +kernel
+theorem code3_taint : ∀ j < 80,(taint.check (Taint.ofRegs [.x26]) (VG.Impl.MlDsa.AArch64.Optimized.MatrixMask.code (sc (oP j)) 768)
+    (VG.Taint.hintOf taint (Taint.ofRegs [.x26]) (VG.Impl.MlDsa.AArch64.Optimized.MatrixMask.code (sc 0) 768))).isSome = true := by decide +kernel
 
 /-- What `mask3` leaks, after a sampler whose result is public. -/
 abbrev MaskPub (x y : State) : Prop :=
-  (x.sp = y.sp ∧ ∀ r ∈ [Reg.x28],x.gpr r = y.gpr r) ∧ (x.gpr .x0).setWidth 32 = (y.gpr .x0).setWidth 32
+  (x.sp = y.sp ∧ ∀ r ∈ [Reg.x26],x.gpr r = y.gpr r) ∧ (x.gpr .x0).setWidth 32 = (y.gpr .x0).setWidth 32
 
 theorem mask3_tr {j : Nat} (hj : j < 80) :
     RelCT isa MaskPub (.seq (.block and24) (mask3 (aP j))) fun _ _ => True := by
@@ -157,11 +157,11 @@ theorem mask3_tr {j : Nat} (hj : j < 80) :
         by rw [hx.get .x0,hy.get .x0]; exact h.2⟩)
     (RelCT.ite (fun x y h => congrArg (fun w : BitVec 32 => some (w != 0)) h.2)
       (RelCT.mono nil_tr (fun _ _ h => h) fun _ _ _ => trivial)
-      (RelCT.mono (taintRel [.x28] (fun _ _ h => h) (code3_taint j hj)) (fun _ _ h => h.1.1) fun _ _ h => h))
+      (RelCT.mono (taintRel [.x26] (fun _ _ h => h) (code3_taint j hj)) (fun _ _ h => h.1.1) fun _ _ h => h))
   have e := h.1.2 r hr
   simp only [List.mem_singleton] at hr
   subst hr
-  rw [hx.get .x28,hy.get .x28]; exact e
+  rw [hx.get .x26,hy.get .x26]; exact e
 
 theorem mask3_ok {S : Nat} {rbs wbs : List (Reg × Nat)} {s : State} (L : Lay S rbs wbs s) {a : Ptr}
     (hw : inB wbs a 3072 = true) (hin : inB (rbs ++ wbs) a 3072 = true)

@@ -318,10 +318,8 @@ theorem in_of_pre {H : Spec.Mgf1.Hash} {ts : List FnTable} {s : State} (h : (spe
     · rfl
     · simp [regArg, ep]
   · intro i hi
-    have : i < 14 := hi
-    rcases (by omega_arith : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 ∨ i = 7 ∨ i = 8 ∨ i = 9 ∨ i = 10 ∨
-        i = 11 ∨ i = 12 ∨ i = 13) with
-      rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp [ep]
+    refine VG.Proof.RsaPkcs1Sig.Arm.stackArgs_eq (stackArg s) 0 ?_ (show i < 14 from hi)
+    simp [ep, List.range, List.range.loop]
 
 end VG.Proof.RsaOaep.Arm.Enc
 

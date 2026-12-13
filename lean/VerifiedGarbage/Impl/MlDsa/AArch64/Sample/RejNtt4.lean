@@ -16,11 +16,11 @@ open VG.Impl.Sha3.AArch64.Sha3.Vector (vreg)
 abbrev oBuf : Nat := 840
 abbrev oSave : Nat := 7968
 
-def saved : List Reg := [.x19,.x20,.x21,.x22,.x23,.x24,.x25,.x26,.x27,.x28]
+def saved : List Reg := [.x19,.x20,.x21,.x22,.x23,.x24,.x25,.x26,.x27]
 
 /-- Preserve the scalar registers and the ABI-preserved low vector lanes. -/
 def saveG : List Instr :=
-  (List.range 10).map (fun i => .str .x (saved[i]!) .x2 (oSave+8*i))
+  (List.range 9).map (fun i => .str .x (saved[i]!) .x2 (oSave+8*i))
 
 def saveV : List Instr :=
   (List.range 8).flatMap (fun i =>
@@ -35,7 +35,7 @@ def restoreV : List Instr :=
     [.ldr .x .x8 .x19 (oSave+80+8*i),.vop (.ins .d2 (vreg (8+i)) 0 .x8)])
 
 def restoreG : List Instr :=
-  (List.range 9).map (fun i => .ldr .x (saved[i+1]!) .x19 (oSave+8*(i+1)))
+  (List.range 8).map (fun i => .ldr .x (saved[i+1]!) .x19 (oSave+8*(i+1)))
 
 def epi : List Instr := [mov .x0 .x27] ++ restoreV ++ restoreG ++ ([.ldr .x .x19 .x19 oSave] : List Instr)
 

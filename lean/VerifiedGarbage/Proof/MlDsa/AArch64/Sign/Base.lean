@@ -20,7 +20,7 @@ open VG VG.AArch64
 open VG.Impl.MlDsa.AArch64.Call (Ptr sc Arg glue callAt setB and24 seqR movV lea)
 
 /-- The registers the function keeps the addresses of its buffers in. -/
-abbrev bases : List Reg := [.x23, .x25, .x26, .x27, .x28]
+abbrev bases : List Reg := [.x23, .x25, .x26, .x27]
 
 theorem bases_kept : ∀ r ∈ bases, r ∈ keptRegs := by decide
 

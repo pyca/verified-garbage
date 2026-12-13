@@ -107,7 +107,7 @@ theorem smallFlag_status (x : BitVec 64) (hx : x.toNat<512) :
 
 theorem Rows.of_control {v blocks : Nat} {σ s t : State} {L : Nat → List Zq} {rs : List Reg}
     (h : Rows v blocks σ L s) (ht : Only rs s t)
-    (hregs : ∀r∈[Reg.x19,.x20,.x21,.x30],r∉rs) : Rows v blocks σ L t := by
+    (hregs : ∀r∈[Reg.x19,.x20,.x21,.x28,.x30],r∉rs) : Rows v blocks σ L t := by
   refine ⟨h.env.lowStep (rs := []) (by rw [ht.mem]; exact Frame.refl _ _) (by simp)
     ht.rd ht.wr ht.sp (fun r hr => ht.get r (hregs r hr)),h.blockBound,?_,?_,?_,h.length,?_,?_⟩
   · simpa only [ht.mem] using h.pairs
@@ -138,7 +138,7 @@ theorem flagsRows_ok {v blocks : Nat} {σ s : State} {L : Nat → List Zq}
     [Reg.x27]++[.x6,.x27] ⊆ [.x6,.x27])) ?_,he⟩
   intro r hrmem
   simp only [List.mem_cons,List.not_mem_nil,or_false] at hrmem
-  rcases hrmem with rfl | rfl | rfl | rfl <;> decide
+  rcases hrmem with rfl | rfl | rfl | rfl | rfl <;> decide
 
 end VG.Proof.MlDsa.AArch64.Optimized.ResidentRej
 end
@@ -281,16 +281,16 @@ open VG.Proof.MlKem.AArch64 (Only wp_ldrx)
 open VG.Impl.MlDsa.AArch64.Sample.Rej4 (restoreG oSave saved)
 open VG.Proof.MlDsa.AArch64.Sample.Rej4 (saved_inj)
 
-/-- Restore x20 through x28 while keeping the scratch base in x19. -/
+/-- Restore x20 through x27 while keeping the scratch base in x19. -/
 theorem restoreG_with {κ : BitVec 64} {v : Nat} {σ s : State} (he : EnvAt κ v σ s)
     (hr : ∀d n,d+n≤8192 → InRegions (s.rd++s.wr) (at' σ d) n) :
     WP isa (.block restoreG) s fun t => Only (saved.drop 1) s t ∧
-      ∀ i < 9,t.gpr (saved[i+1]!) = σ.gpr (saved[i+1]!) := by
+      ∀ i < 8,t.gpr (saved[i+1]!) = σ.gpr (saved[i+1]!) := by
   unfold restoreG
   rw [List.map_eq_flatMap]
   refine wp_range_flatMap (M := isa)
     (fun k t => Only (saved.drop 1) s t ∧ ∀ i < k,t.gpr (saved[i+1]!) = σ.gpr (saved[i+1]!))
-    (fun k t hk ⟨ht,hvals⟩ => ?_) 9 (Nat.le_refl _) s
+    (fun k t hk ⟨ht,hvals⟩ => ?_) 8 (Nat.le_refl _) s
     ⟨Only.refl _ _,fun _ h => False.elim (Nat.not_lt_zero _ h)⟩
   have hin : InRegions (t.rd++t.wr) (at' σ (oSave+8*(k+1))) 8 := by
     rw [ht.rd,ht.wr]
@@ -303,7 +303,7 @@ theorem restoreG_with {κ : BitVec 64} {v : Nat} {σ s : State} (he : EnvAt κ v
       · exact hr
       · rw [List.mem_singleton.mp hr]
         exact (by
-          have hm : ∀ j < 9,saved[j+1]! ∈ saved.drop 1 := by decide
+          have hm : ∀ j < 8,saved[j+1]! ∈ saved.drop 1 := by decide
           exact hm k hk))
   · by_cases heq : i = k
     · subst i
@@ -337,24 +337,25 @@ theorem epi_with {κ : BitVec 64} {v : Nat} {σ s : State} (he : EnvAt κ v σ s
   have he1 := he.lowStep (rs := []) (by rw [h1.mem]; exact Frame.refl _ _) (by simp)
     h1.rd h1.wr h1.sp (fun r hr => h1.get r (by
       simp only [List.mem_cons,List.not_mem_nil,or_false] at hr
-      rcases hr with rfl | rfl | rfl | rfl <;> decide))
+      rcases hr with rfl | rfl | rfl | rfl | rfl <;> decide))
   rw [WP.block_append_iff]
   refine WP.mono (restoreV_with he1 (by intro d n hn; rw [h1.rd,h1.wr]; exact hr d n hn)) fun s2 ⟨h2,m2,v2⟩ => ?_
   have he2 := he1.lowStep (rs := []) (by rw [m2]; exact Frame.refl _ _) (by simp)
     h2.rd h2.wr h2.sp (fun r hr => h2.gpr r (by
       simp only [List.mem_cons,List.not_mem_nil,or_false] at hr
-      rcases hr with rfl | rfl | rfl | rfl <;> decide))
+      rcases hr with rfl | rfl | rfl | rfl | rfl <;> decide))
   rw [WP.block_append_iff]
   refine WP.mono (restoreG_with he2 (by intro d n hn; rw [h2.rd,h2.wr,h1.rd,h1.wr]; exact hr d n hn)) fun s3 ⟨h3,g3⟩ => ?_
   refine wp_ldrx (a := at' σ oSave) ⟨by decide,by decide⟩ (by rw [h3.get .x19,he2.x19]; rfl)
     (by rw [h3.rd,h3.wr,h2.rd,h2.wr,h1.rd,h1.wr]; exact hr oSave 8 (by decide))
     fun t h4 e4 => WP.block_nil_iff.mpr ⟨⟨?_,?_,?_⟩,?_,?_,?_,?_⟩
   · intro r hr
-    have hs : ∀ r ∈ preserved,r = .x19 ∨ r = .x30 ∨ ∃ i < 9,r = saved[i+1]! := by decide
-    rcases hs r hr with rfl | rfl | ⟨i,hi,rfl⟩
+    have hs : ∀ r ∈ preserved,r = .x19 ∨ r = .x30 ∨ r = .x28 ∨ ∃ i < 8,r = saved[i+1]! := by decide
+    rcases hs r hr with rfl | rfl | rfl | ⟨i,hi,rfl⟩
     · rw [e4,h3.mem,m2,h1.mem]
       exact he.savedG 0 (by decide)
     · rw [h4.get .x30,h3.get .x30,h2.gpr .x30 (by decide),he1.x30]
+    · rw [h4.get .x28,h3.get .x28 (by decide),h2.gpr .x28 (by decide),he1.x28]
     · rw [h4.get (saved[i+1]!) (by simpa only [List.mem_singleton] using saved_ne19 i hi)]
       exact g3 i hi
   · exact h4.sp.trans (h3.sp.trans (h2.sp.trans he1.sp))
@@ -585,7 +586,7 @@ theorem start_ok {σ : State} (hp : Pre 3 σ) : WP isa (.block start) σ (Rows 3
   have he4 : Env 3 σ s4 := he3.lowStep hf4 (fun r hr => by rw [List.mem_singleton.mp hr]; exact hst) h4.rd h4.wr h4.sp
     (fun r hr => h4.gpr r (by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl | rfl <;> decide))
+      rcases hr with rfl | rfl | rfl | rfl | rfl <;> decide))
   rw [seedState_eq, seed_eq hp he3 (by decide)] at hs4
   refine WP.mono (initCounts_ok hp he4) fun t ⟨he5, hf5, hc5⟩ => ⟨he5, by decide, fun p hpv => ?_, ?_, ?_, ?_, ?_, ?_⟩
   · have e : p = 0 := by omega_using [hpv]
@@ -802,7 +803,7 @@ theorem serialize_ok {σ s : State} {b : Nat} {A B : Spec.Sha3.State} (hp : Pre 
     WP isa (.block serialize) s fun t => Env 3 σ t ∧ (RateBlock t.mem (blk σ b 0) 10 A ∧ RateBlock t.mem (blk σ b 1) 10 B ∧
       RateBlock t.mem (blk σ b 2) 10 (stateAt s.mem (stateP σ 1))) ∧
       Frame [blkR σ b 0, blkR σ b 1, blkR σ b 2] s.mem t.mem ∧
-      t.gpr .x24 = blk σ (b + 1) 0 ∧ t.gpr .x28 = s.gpr .x28 - 1 := by
+      t.gpr .x24 = blk σ (b + 1) 0 ∧ t.gpr .x22 = s.gpr .x22 - 1 := by
   have hin (d n : Nat) (hd : d + n ≤ 8192) : InRegions s.wr (scr σ + BitVec.ofNat 64 d) n := in_scr hp he.wr hd
   have hbk (k : Nat) (hk : k < 3) (d n : Nat) (hd : d + n ≤ 168) : InRegions s.wr (blk σ b k + BitVec.ofNat 64 d) n := by
     unfold blk; rw [Offset.add_add]; exact hin _ _ (by omega)
@@ -854,7 +855,7 @@ theorem serialize_ok {σ s : State} {b : Nat} {A B : Spec.Sha3.State} (hp : Pre 
     (low_disjoint σ (d := 400) hb (by decide) (by decide))) fun e ⟨hke, rc, hfe⟩ => ?_
   refine wp_addImm (by decide) fun f hf ef => wp_subImm (by decide) fun t ht et => WP.block_nil ?_
   have hm : t.mem = e.mem := by rw [ht.mem, hf.mem]
-  have hk : RegKeep [.x6, .x7, .x24, .x25, .x26, .x28] s t := by
+  have hk : RegKeep [.x6, .x7, .x24, .x25, .x26, .x22] s t := by
     refine ⟨fun r hr => ?_, ?_, ?_, ?_⟩
     · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
       rw [ht.gpr r (by simp [hr]), hf.gpr r (by simp [hr]), hke.gpr r (by simp [hr]), hd.gpr r hr.1 hr.2.1,
@@ -872,13 +873,13 @@ theorem serialize_ok {σ s : State} {b : Nat} {A B : Spec.Sha3.State} (hp : Pre 
       rw [List.mem_singleton.mp hr]; exact blk_disjoint σ hb hk (by decide) h2
   refine ⟨he.lowStep hft (fun r hr => ?_) hk.rd hk.wr hk.sp (fun r hr => hk.gpr r (by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl | rfl <;> decide)), ⟨kp (by decide) (by decide) ra, kp (by decide) (by decide) rb, ?_⟩,
+    rcases hr with rfl | rfl | rfl | rfl | rfl <;> decide)), ⟨kp (by decide) (by decide) ra, kp (by decide) (by decide) rb, ?_⟩,
     hft, ?_, ?_⟩
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl <;> exact blk_low σ hb (by decide)
   · rw [hm, ← hth]; exact rc
   · rw [ht.get .x24, ef, hke.gpr _ (by decide), hd.gpr _ (by decide) (by decide), e24]; exact adv _ _ (by omega)
-  · rw [et, hf.get .x28, hke.gpr _ (by decide), hd.gpr _ (by decide) (by decide), hkc.gpr _ (by decide)]; rfl
+  · rw [et, hf.get .x22, hke.gpr _ (by decide), hd.gpr _ (by decide) (by decide), hkc.gpr _ (by decide)]; rfl
 
 theorem callAt {σ s : State} (hp : Pre 3 σ) (he : Env 3 σ s) :
     Sha3.AArch64.Hybrid.X3.CallAt .x19 400 3872 (stateP σ 0) (stateP σ 1) (scr σ + BitVec.ofNat 64 3872) s where
@@ -926,7 +927,7 @@ theorem stepWrites_low {σ : State} {b : Nat} (hb : b < 6) : ∀ r ∈ stepWrite
 
 theorem step_ok {sha3 : Bool} {σ s : State} {b : Nat} {L : Nat → List Zq} (hp : Pre 3 σ) (h : Rows 3 b σ L s) (hb : b < 6)
     (h24 : s.gpr .x24 = blk σ b 0) :
-    WP isa (step sha3) s fun t => Rows 3 (b + 1) σ L t ∧ t.gpr .x24 = blk σ (b + 1) 0 ∧ t.gpr .x28 = s.gpr .x28 - 1 := by
+    WP isa (step sha3) s fun t => Rows 3 (b + 1) σ L t ∧ t.gpr .x24 = blk σ (b + 1) 0 ∧ t.gpr .x22 = s.gpr .x22 - 1 := by
   have hP := h.pairs 0 (by decide)
   refine WP.seq (WP.mono (Sha3.AArch64.Hybrid.X3.call_ok (callAt hp h.env) (by decide) (by decide) (by decide) (by decide)
     (by decide) hP) fun a ⟨ha, hfa, hPa, hta⟩ => ?_)
@@ -934,7 +935,7 @@ theorem step_ok {sha3 : Bool} {σ s : State} {b : Nat} {L : Nat → List Zq} (hp
     simp only [stepWrites, List.mem_cons, List.not_mem_nil, or_false] at hr ⊢
     rcases hr with rfl | rfl | rfl <;> simp)) ha.rd ha.wr ha.sp (fun r hr => ha.gpr r (by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl | rfl <;> decide))
+      rcases hr with rfl | rfl | rfl | rfl | rfl <;> decide))
   refine WP.mono (serialize_ok hp hea hb ((ha.gpr _ (by decide)).trans h24) hPa) fun t ⟨he, hr, hft, e24, e28⟩ => ?_
   have hf : Frame (stepWrites σ b) s.mem t.mem := (hfa.mono (by simp [stepWrites])).trans (hft.mono (by simp [stepWrites]))
   have low (d n : Nat) (hd : d + n ≤ 840) : ∀ r ∈ [blkR σ b 0, blkR σ b 1, blkR σ b 2],
@@ -977,8 +978,8 @@ theorem step_ok {sha3 : Bool} {σ s : State} {b : Nat} {L : Nat → List Zq} (hp
       (Region.sub_prefix (by decide : 7968 ≤ 8192)) x (stepWrites_low hb r hr x hx)
 
 theorem squeezeInit_ok {σ s : State} {b n : Nat} {L : Nat → List Zq} (h : Rows 3 b σ L s) (hn : 0 < n) (hb : b + n ≤ 6) :
-    WP isa (.block [.addImm .x .x24 .x19 (840 + 168 * b), .movz .x .x28 (BitVec.ofNat 16 n) 0]) s fun t =>
-      Rows 3 (b + 0) σ L t ∧ t.gpr .x24 = blk σ (b + 0) 0 ∧ t.gpr .x28 = BitVec.ofNat 64 (n - 0) := by
+    WP isa (.block [.addImm .x .x24 .x19 (840 + 168 * b), .movz .x .x22 (BitVec.ofNat 16 n) 0]) s fun t =>
+      Rows 3 (b + 0) σ L t ∧ t.gpr .x24 = blk σ (b + 0) 0 ∧ t.gpr .x22 = BitVec.ofNat 64 (n - 0) := by
   refine wp_addImm (by omega) fun c hc ec => wp_movz fun d hd ed => WP.block_nil
     ⟨h.of_control (hc.trans hd) (by decide), ?_, ?_⟩
   · rw [hd.get .x24, ec, h.env.x19]
@@ -989,9 +990,9 @@ theorem squeezeInit_ok {σ s : State} {b n : Nat} {L : Nat → List Zq} (h : Row
     omega
 
 theorem stepI_ok {sha3 : Bool} {σ s : State} {b j n : Nat} {L : Nat → List Zq} (hp : Pre 3 σ) (h : Rows 3 (b + j) σ L s)
-    (hb : b + j < 6) (h24 : s.gpr .x24 = blk σ (b + j) 0) (h28 : s.gpr .x28 = BitVec.ofNat 64 (n - j)) (hj : j < n) :
+    (hb : b + j < 6) (h24 : s.gpr .x24 = blk σ (b + j) 0) (h28 : s.gpr .x22 = BitVec.ofNat 64 (n - j)) (hj : j < n) :
     WP isa (step sha3) s fun t => Rows 3 (b + (j + 1)) σ L t ∧ t.gpr .x24 = blk σ (b + (j + 1)) 0 ∧
-      t.gpr .x28 = BitVec.ofNat 64 (n - (j + 1)) := by
+      t.gpr .x22 = BitVec.ofNat 64 (n - (j + 1)) := by
   refine WP.mono (step_ok hp h hb h24) fun u ⟨hu, e24, e28⟩ => ⟨hu, e24, ?_⟩
   rw [e28, h28, show n - j = (n - (j + 1)) + 1 by omega, BitVec.ofNat_add]
   exact BitVec.add_sub_cancel _ _
@@ -1002,7 +1003,7 @@ theorem squeezeN_ok {sha3 : Bool} {σ s : State} {b n : Nat} {L : Nat → List Z
   unfold squeezeN
   refine WP.seq (WP.mono (squeezeInit_ok h hn hb) fun d hd => ?_)
   refine WP.loop (M := isa) (fun m t => ∃ j, j < n ∧ m = n - j ∧ Rows 3 (b + j) σ L t ∧ t.gpr .x24 = blk σ (b + j) 0 ∧
-    t.gpr .x28 = BitVec.ofNat 64 (n - j)) (fun m t ⟨j, hj, hm, hR, h24, h28⟩ => ?_) n d ⟨0, hn, rfl, hd⟩
+    t.gpr .x22 = BitVec.ofNat 64 (n - j)) (fun m t ⟨j, hj, hm, hR, h24, h28⟩ => ?_) n d ⟨0, hn, rfl, hd⟩
   subst hm
   refine WP.mono (stepI_ok hp hR (by omega) h24 h28 hj) fun u ⟨hu, e24, e⟩ => ?_
   rw [eval_nonzero, e, ofNat_bne_zero (by omega)]
@@ -1044,7 +1045,7 @@ theorem finish_ok {v : Nat} {σ s : State} (hp : Pre v σ) (h : Done v σ s) :
     (fun r hr => by
       have hn : r∉[Reg.x27] := by
         simp only [List.mem_cons,List.not_mem_nil,or_false] at hr
-        rcases hr with rfl | rfl | rfl | rfl <;> decide
+        rcases hr with rfl | rfl | rfl | rfl | rfl <;> decide
       rw [hb.get r hn,ha.get r hn])
   have eflag : b.gpr .x27=if (∀k<v,(prefixRow σ k 1008).length=256) then 1#64 else 0#64 := by
     rw [eb,ea,smallFlag_status _ h.flags.bound]

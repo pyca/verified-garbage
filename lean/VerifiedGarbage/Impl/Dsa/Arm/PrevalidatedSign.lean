@@ -27,10 +27,18 @@ scratch_len)`: the domain checker's arguments, with the nonce at x. -/
 def validateEntry : List Instr :=
   Generate.checkEntry ++ [.ldr .r4 .r12 (Layout.field .x), .str .r4 .r12 (Layout.field .nonce)]
 
+/-- The signer's checks of the domain and y (`Validate.signingKey`), with the
+domain's by the call that key derivation and the domain check make
+(`Generate.parameters`), then y's range and q − 2. -/
+def signingKey (pLen qLen : Nat) : Prog isa := Core.sequence [
+  Generate.parameters umaal pLen qLen,
+  Validate.range pLen .p (.input .y) true,
+  Validate.minus qLen .q 2 qMinusTwo]
+
 def validateSized (pLen qLen : Nat) : Prog isa :=
   .seq (Shape.check pLen qLen)
     (.ite .eq (.block [.mov .r0 (.imm 0)])
-      (.seq (Validate.signingKey umaal pLen qLen) (.seq (Validate.privateKey umaal pLen qLen) (.block SignVerify.result))))
+      (.seq (signingKey umaal pLen qLen) (.seq (Validate.privateKey umaal pLen qLen) (.block SignVerify.result))))
 
 def validate : Prog isa := Core.sequence [
   .block validateEntry, Generate.dispatch (validateSized umaal) Generate.widths, .block Entry.restore]

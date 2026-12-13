@@ -1466,13 +1466,8 @@ theorem in_of_preP {hs ts : List FnTable} {s : State} (h : (specP hs ts).pre s) 
     · rfl
     · simp [regArg, epP, ep]
   · intro i hi
-    have : i < 22 := hi
-    rcases (by omega_arith : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 ∨ i = 7 ∨ i = 8 ∨ i = 9 ∨
-        i = 10 ∨ i = 11 ∨ i = 12 ∨ i = 13 ∨ i = 14 ∨ i = 15 ∨ i = 16 ∨ i = 17 ∨ i = 18 ∨ i = 19 ∨ i = 20 ∨
-        i = 21) with
-      rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-        rfl | rfl | rfl <;>
-      simp [epP, ep, a7, a9, a11, a13]
+    refine VG.Proof.RsaPkcs1Sig.Arm.stackArgs_eq (stackArg s) 0 ?_ (show i < 22 from hi)
+    simp [epP, ep, a7, a9, a11, a13, List.range, List.range.loop]
 
 /-! ## The whole function -/
 

@@ -32,8 +32,8 @@ section
 # ML-DSA on AArch64, `sign_message` and `verify_message_cached`: two runs
 
 Untrusted: everything here is checked by Lean. Blocks whose addresses are
-functions of `x28` and the stack pointer, which they keep, leak the same in
-runs that agree on those (`block_x28_tr`): the moves of a call's arguments
+functions of `x26` and the stack pointer, which they keep, leak the same in
+runs that agree on those (`block_x26_tr`): the moves of a call's arguments
 are such (`setArgs_xOnly`). Two runs with the same layout, each in `Ctx`
 with inputs related by `I` (`Two`), and a call in them of verified code
 whose public data agree (`call_tr`).
@@ -47,16 +47,16 @@ open VG VG.AArch64 VG.Impl.MlDsa.AArch64.Message
 open VG.Proof.MlDsa.Message
 open VG.Proof.MlKem.AArch64 (Only)
 
-/-! ## Blocks addressed from `x28` -/
+/-! ## Blocks addressed from `x26` -/
 
-/-- An instruction whose addresses are a function of `x28` and the stack
+/-- An instruction whose addresses are a function of `x26` and the stack
 pointer, which it keeps. -/
 def XOnly (i : Instr) : Prop :=
-  (∀ s₁ s₂ : State, s₁.gpr .x28 = s₂.gpr .x28 → s₁.sp = s₂.sp → isa.addrs i s₁ = isa.addrs i s₂) ∧
-    clobbers i .x28 = false
+  (∀ s₁ s₂ : State, s₁.gpr .x26 = s₂.gpr .x26 → s₁.sp = s₂.sp → isa.addrs i s₁ = isa.addrs i s₂) ∧
+    clobbers i .x26 = false
 
-theorem execBlock_x28_tr : ∀ {is : List Instr}, (∀ i ∈ is, XOnly i) →
-    ∀ {s₁ s₂ s₁' s₂' : State} {t₁ t₂ : List Leak}, s₁.gpr .x28 = s₂.gpr .x28 → s₁.sp = s₂.sp →
+theorem execBlock_x26_tr : ∀ {is : List Instr}, (∀ i ∈ is, XOnly i) →
+    ∀ {s₁ s₂ s₁' s₂' : State} {t₁ t₂ : List Leak}, s₁.gpr .x26 = s₂.gpr .x26 → s₁.sp = s₂.sp →
       execBlock isa is s₁ = some (s₁', t₁) → execBlock isa is s₂ = some (s₂', t₂) → t₁ = t₂
   | [], _, _, _, _, _, _, _, _, _, e₁, e₂ => by
     simp only [execBlock, Option.some.injEq, Prod.mk.injEq] at e₁ e₂
@@ -72,18 +72,18 @@ theorem execBlock_x28_tr : ∀ {is : List Instr}, (∀ i ∈ is, XOnly i) →
     simp only [Prod.mk.injEq] at he₁ he₂
     obtain ⟨rfl, rfl⟩ := he₁; obtain ⟨rfl, rfl⟩ := he₂
     have hi := h i (List.mem_cons_self ..)
-    have h28' : a₁.gpr .x28 = a₂.gpr .x28 := by rw [exec_gpr hi.2 ha₁, exec_gpr hi.2 ha₂, h28]
+    have h28' : a₁.gpr .x26 = a₂.gpr .x26 := by rw [exec_gpr hi.2 ha₁, exec_gpr hi.2 ha₂, h28]
     have hsp' : a₁.sp = a₂.sp := by rw [exec_sp ha₁, exec_sp ha₂, hsp]
-    have ht := execBlock_x28_tr (fun j hj => h j (List.mem_cons_of_mem _ hj)) h28' hsp' eb₁ eb₂
+    have ht := execBlock_x26_tr (fun j hj => h j (List.mem_cons_of_mem _ hj)) h28' hsp' eb₁ eb₂
     rw [show addrs i s₁ = addrs i s₂ from hi.1 _ _ h28 hsp, ht]
 
-theorem block_x28_tr {is : List Instr} (h : ∀ i ∈ is, XOnly i) {P : State → State → Prop}
-    (hp : ∀ a b, P a b → a.gpr .x28 = b.gpr .x28 ∧ a.sp = b.sp) : RelCT isa P (.block is) fun _ _ => True := by
+theorem block_x26_tr {is : List Instr} (h : ∀ i ∈ is, XOnly i) {P : State → State → Prop}
+    (hp : ∀ a b, P a b → a.gpr .x26 = b.gpr .x26 ∧ a.sp = b.sp) : RelCT isa P (.block is) fun _ _ => True := by
   intro s₁ s₂ t₁ t₂ s₁' s₂' hP e₁ e₂
   rw [Exec.block_iff] at e₁ e₂
-  exact ⟨execBlock_x28_tr h (hp _ _ hP).1 (hp _ _ hP).2 e₁ e₂, trivial⟩
+  exact ⟨execBlock_x26_tr h (hp _ _ hP).1 (hp _ _ hP).2 e₁ e₂, trivial⟩
 
-theorem arg_xOnly (d : Reg) (hd : d ≠ .x28) (a : Arg) : ∀ i ∈ a.mov d, XOnly i := by
+theorem arg_xOnly (d : Reg) (hd : d ≠ .x26) (a : Arg) : ∀ i ∈ a.mov d, XOnly i := by
   intro i hi
   cases a <;> simp only [Arg.mov, List.mem_cons, List.not_mem_nil, or_false] at hi <;>
     rcases hi with rfl | rfl <;>
@@ -136,10 +136,10 @@ def Two (I : Lay → Mem → Mem → Prop) (Φ : Lay → Mem → State → Prop)
 section
 variable {I : Lay → Mem → Mem → Prop}
 
-theorem Two.x28 {Φ : Lay → Mem → State → Prop} {a b : State} (h : Two I Φ a b) :
-    a.gpr .x28 = b.gpr .x28 ∧ a.sp = b.sp :=
+theorem Two.x26 {Φ : Lay → Mem → State → Prop} {a b : State} (h : Two I Φ a b) :
+    a.gpr .x26 = b.gpr .x26 ∧ a.sp = b.sp :=
   let ⟨_, _, _, _, _, _, _, _, _, c₁, c₂, _, _⟩ := h
-  ⟨c₁.x28.trans c₂.x28.symm, c₁.sp.trans c₂.sp.symm⟩
+  ⟨c₁.x26.trans c₂.x26.symm, c₁.sp.trans c₂.sp.symm⟩
 
 theorem two_wp {c : Prog isa} {Φ Ψ : Lay → Mem → State → Prop}
     (hct : RelCT isa (Two I Φ) c fun _ _ => True)
@@ -174,7 +174,7 @@ theorem call_tr {Φ : Lay → Mem → State → Prop} {as : List (Reg × Arg)} (
       (∀ r ∈ rd L, ∃ R ∈ L.rd ++ L.wr, Within r R) ∧ (∀ r ∈ wr L, ∃ R ∈ L.wr, Within r R)) :
     RelCT isa (Two I Φ) (callA n c as) fun _ _ => True := by
   refine RelCT.seq (RelCT.postDep (Q := fun a1 b1 => ∃ a b, Two I Φ a b ∧ Moved as a a1 ∧ Moved as b b1)
-    (block_x28_tr (setArgs_xOnly hok) fun _ _ h => h.x28)
+    (block_x26_tr (setArgs_xOnly hok) fun _ _ h => h.x26)
     (fun x y ⟨L, _, _, _, _, _, _, hL, _, c₁, c₂, _, _⟩ =>
       ⟨setArgs_ok as hok x (c₁.xOk hL), setArgs_ok as hok y (c₂.xOk hL)⟩)
     fun x y x1 y1 hp f₁ f₂ => ⟨x, y, hp, f₁, f₂⟩) ?_
@@ -239,12 +239,12 @@ variable {I : Lay → Mem → Mem → Prop}
 
 /-! ## Zeroing the state -/
 
-theorem zeroSt_taint : (taint.check (AArch64.Taint.ofRegs [.x28]) (.block zeroSt) (.block [])).isSome = true := by
+theorem zeroSt_taint : (taint.check (AArch64.Taint.ofRegs [.x26]) (.block zeroSt) (.block [])).isSome = true := by
   rfl
 
 theorem zeroSt_tr {Φ : Lay → Mem → State → Prop} : RelCT isa (Two I Φ) (.block zeroSt) fun _ _ => True :=
-  AArch64.taintRel [.x28] (fun a b h => ⟨h.x28.2, fun r hr => by
-    simp only [List.mem_singleton] at hr; subst hr; exact h.x28.1⟩) zeroSt_taint
+  AArch64.taintRel [.x26] (fun a b h => ⟨h.x26.2, fun r hr => by
+    simp only [List.mem_singleton] at hr; subst hr; exact h.x26.1⟩) zeroSt_taint
 
 /-! ## The sponge functions -/
 
@@ -284,7 +284,7 @@ theorem absA_of {L : Lay} (hL : L.Ok) {g : Reg → BitVec 64} {v : VReg → BitV
   have e3 := hm.1 (.x3, src) (by simp)
   have e4 := hm.1 (.x4, len) (by simp)
   have e5 := hm.1 (.x5, .off oKS) (by simp)
-  simp only [Arg.val, hc.x28, oST, oKS, x0] at e0 e1 e5
+  simp only [Arg.val, hc.x26, oST, oKS, x0] at e0 e1 e5
   rw [hq] at e2
   rw [hdp] at e3
   rw [hn] at e4
@@ -372,7 +372,7 @@ theorem kpad_tr (v : Proof.Sha3.AArch64.Permutation) {Φ : Lay → Mem → State
       have e0 := hm.1 (.x0, .off oST) (by simp)
       have e1 := hm.1 (.x1, .imm 136) (by simp)
       have e4 := hm.1 (.x4, .off oKS) (by simp)
-      simp only [Arg.val, hc.x28, oST, oKS, x0] at e0 e1 e4
+      simp only [Arg.val, hc.x26, oST, oKS, x0] at e0 e1 e4
       rw [hv L g vv m₀ t hL hc hφ] at e2
       have := hs L hL
       exact ⟨e0, by rw [e1]; rfl, by rw [e2, BitVec.toNat_ofNat]; omega_using [this], e4, this, st_ks,
@@ -431,7 +431,7 @@ theorem ksqz_tr (v : Proof.Sha3.AArch64.Permutation) {Φ : Lay → Mem → State
       have e3 := hm.1 (.x3, .off oMU) (by simp)
       have e4 := hm.1 (.x4, .imm 64) (by simp)
       have e5 := hm.1 (.x5, .off oKS) (by simp)
-      simp only [Arg.val, hc.x28, oST, oKS, oMU, x0] at e0 e1 e2 e3 e4 e5
+      simp only [Arg.val, hc.x26, oST, oKS, oMU, x0] at e0 e1 e2 e3 e4 e5
       exact ⟨e0, by rw [e1]; rfl, by rw [e2]; rfl, e3, by rw [e4]; rfl, e5, st_mu, st_ks, mu_ks,
         by rw [hs1]; exact hL.nSP, by simp only [Proof.MlKem.AArch64.stk, hs1]; exact k_st hL,
         by simp only [Proof.MlKem.AArch64.stk, hs1]; exact k_mu hL,
@@ -629,7 +629,7 @@ theorem lsr_taint :
 theorem movz2_taint :
     (taint.check (AArch64.Taint.ofRegs []) (.block [.movz .x .x0 2 0]) (.block [])).isSome = true := by rfl
 
-theorem leave_taint : (taint.check (AArch64.Taint.ofRegs [.x28]) (.block leave) (.block [])).isSome = true := by
+theorem leave_taint : (taint.check (AArch64.Taint.ofRegs [.x26]) (.block leave) (.block [])).isSome = true := by
   rfl
 
 theorem enterS_taint (p : Params) :

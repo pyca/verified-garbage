@@ -1,42 +1,104 @@
 module
 
-import VerifiedGarbage.Proof.Gcm.X86_64.Stitch.Ok
-import VerifiedGarbage.Proof.Gcm.X86_64.Prepared.Setup
-import VerifiedGarbage.Proof.Gcm.X86_64.Prepared.OutOfPlace
-import VerifiedGarbage.Proof.Gcm.Powers
-public import VerifiedGarbage.Proof.Gcm.X86_64.StitchR.RemE
-public import VerifiedGarbage.Proof.Gcm.X86_64.StitchR.SetupFin
-import VerifiedGarbage.Proof.Gcm.X86_64.StitchAvx.Reduction
-public import VerifiedGarbage.Proof.Gcm.X86_64.Cached.RemSetup
-import VerifiedGarbage.Proof.Gcm.X86_64.Stitch.Base
-public import VerifiedGarbage.Proof.Gcm.X86_64.Stitch.Setup
-import VerifiedGarbage.Proof.Framework.Offset
-import VerifiedGarbage.Proof.Framework.AddrArith
-import VerifiedGarbage.Proof.Framework.X86_64.Exec
-import VerifiedGarbage.Proof.Gcm.X86_64.StitchR.RemPairE
-import VerifiedGarbage.Proof.Gcm.X86_64.Cached.RemD
-public import VerifiedGarbage.Proof.Gcm.Poly
-public import VerifiedGarbage.Proof.Gcm.X86_64.StitchZ.Cvt
-public import VerifiedGarbage.Proof.Gcm.X86_64.Pclmul.Ghash
-import VerifiedGarbage.Proof.Aes.X86_64.CodeLit
-import VerifiedGarbage.Proof.Framework.Contract
-import VerifiedGarbage.Proof.Framework.Lit
+public import VerifiedGarbage.Impl.Gcm.X86_64.StitchZC
 public import VerifiedGarbage.Impl.Gcm.X86_64.StitchZHTo
 public import VerifiedGarbage.Proof.Aes.X86_64.VaesZH.Rounds
+public import VerifiedGarbage.Proof.Gcm.Poly
+public import VerifiedGarbage.Proof.Gcm.X86_64.Cached.PhaseOne
+public import VerifiedGarbage.Proof.Gcm.X86_64.Cached.RemSetup
+public import VerifiedGarbage.Proof.Gcm.X86_64.Pclmul.Ghash
 public import VerifiedGarbage.Proof.Gcm.X86_64.Prepared.Context
+public import VerifiedGarbage.Proof.Gcm.X86_64.Stitch.Setup
+public import VerifiedGarbage.Proof.Gcm.X86_64.StitchR.OnePass
+public import VerifiedGarbage.Proof.Gcm.X86_64.StitchR.RemE
+public import VerifiedGarbage.Proof.Gcm.X86_64.StitchR.SetupFin
+public import VerifiedGarbage.Proof.Gcm.X86_64.StitchZ.Cvt
+public import VerifiedGarbage.Proof.Gcm.X86_64.StitchZ.Loop
 public import VerifiedGarbage.Proof.Gcm.X86_64.StitchZ.Loop48
 public import VerifiedGarbage.Proof.Gcm.X86_64.StitchZTo.Loop
-import VerifiedGarbage.Proof.Gcm.X86_64.Cached.Loop48To
-import VerifiedGarbage.Proof.Gcm.X86_64.StitchZC.Loop
-import VerifiedGarbage.Proof.Gcm.X86_64.Cached.Prepared
-public import VerifiedGarbage.Impl.Gcm.X86_64.StitchZC
+import VerifiedGarbage.Proof.Aes.X86_64.CodeLit
+import VerifiedGarbage.Proof.Framework.AddrArith
+import VerifiedGarbage.Proof.Framework.Contract
+import VerifiedGarbage.Proof.Framework.Lit
+import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.RegionsSub
+import VerifiedGarbage.Proof.Framework.X86_64.Exec
 import VerifiedGarbage.Proof.Framework.X86_64.HighKeep
-import VerifiedGarbage.Proof.Gcm.X86_64.StitchZTo.Loop48
+import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
+import VerifiedGarbage.Proof.Framework.X86_64.Taint
+import VerifiedGarbage.Proof.Gcm.Powers
 import VerifiedGarbage.Proof.Gcm.X86_64.Cached.Loop48
-import VerifiedGarbage.Proof.Gcm.X86_64.Vpclmul.Ghash
-import VerifiedGarbage.Proof.Gcm.X86_64.Cached.OnePass
-public import VerifiedGarbage.Proof.Gcm.X86_64.Cached.PhaseOne
+import VerifiedGarbage.Proof.Gcm.X86_64.Cached.Loop48To
+import VerifiedGarbage.Proof.Gcm.X86_64.Cached.Prepared
+import VerifiedGarbage.Proof.Gcm.X86_64.Cached.RemD
+import VerifiedGarbage.Proof.Gcm.X86_64.Prepared.OutOfPlace
+import VerifiedGarbage.Proof.Gcm.X86_64.Prepared.Setup
+import VerifiedGarbage.Proof.Gcm.X86_64.Stitch.Base
 import VerifiedGarbage.Proof.Gcm.X86_64.Stitch.Group
+import VerifiedGarbage.Proof.Gcm.X86_64.Stitch.Ok
+import VerifiedGarbage.Proof.Gcm.X86_64.StitchAvx.Reduction
+import VerifiedGarbage.Proof.Gcm.X86_64.StitchR.RemPairE
+import VerifiedGarbage.Proof.Gcm.X86_64.StitchZC.Loop
+import VerifiedGarbage.Proof.Gcm.X86_64.StitchZTo.Loop48
+import VerifiedGarbage.Proof.Gcm.X86_64.Vpclmul.Ghash
+
+
+/-!
+# The 512-bit loop in one pass over a source and then in place
+
+Untrusted: everything here is checked by Lean. `StitchZHTo.encN` runs the
+out-of-place loops over the `nb` blocks at `src` (`phase1`, from a state `s₀`
+meeting `SPreTo`), then the in-place loop (`StitchZH.body`) over the blocks
+at `dst` after them, `N` in all, as `StitchR.encN` does on 256-bit registers.
+
+What `phase1` leaves (`PhaseOne`) needs the field's algebra for the powers
+the setup stores and for the 48-block loop's: it is proved where that
+algebra is imported (`StitchZHTo.phase1_ok`, `StitchR/Ok.lean`) and passed
+to the proofs of `encN`, which so need not import it. `phase1G_ok` proves it
+of any setup and 48-block loop that keep `EInvTo` and the cached keys.
+-/
+
+@[expose] public section
+
+namespace VG.Proof.Gcm.X86_64.StitchZHTo
+
+open VG VG.X86_64
+open VG.Proof.Gcm.X86_64.Stitch (SPre SPreTo EPost CtxMode sp op oR nb nr kp cp yp pp cb ciph sch hk y₀ dp
+  dR pR bAddr blk ctb)
+open VG.Proof.Gcm.X86_64.StitchZ (EInv AInv FinOk)
+open VG.Proof.Gcm.X86_64.StitchZTo (EInvTo AInvTo ReadyTo dst ctbT oAddr)
+open VG.Proof.Gcm.X86_64.StitchR (nState nMem nR NPre NPost nState_gpr nState_r8 nState_mem nState_rd
+  nState_wr nb_nState nMem_frame sch_nState ciph_nState cb_nState hk_nState y₀_nState blk_nState ctb_nState)
+open VG.Proof.Gcm.X86_64.Pclmul (toNat_ofNat_lt)
+open VG.Spec.Gcm (Block blockAt)
+
+/-- `phase1` after its setup, for any 48-block loop `bigC` that keeps `EInvTo`
+and the cached keys. -/
+theorem phase1G_ok {M : CtxMode} {s₀ : State} (hp : SPreTo M s₀) (hm : nb s₀ % 16 = 0) {P : Nat → Nat → Block}
+    (hf : FinOk (hk s₀) P) {bigC : Prog isa} {i : BitVec 32} (t : Nat) (hi : BitVec.signExtend 64 i = BitVec.ofNat 64 t)
+    (ht : t < 2 ^ 64) (hbig : ∀ s, t ≤ nb s₀ → EInvTo s₀ P 1 s → VG.Proof.Aes.X86_64.VaesZH.Keys (nr s₀) (sch s₀) s →
+      WP isa bigC s fun s' => ∃ e, EInvTo s₀ P e s' ∧ VG.Proof.Aes.X86_64.VaesZH.Keys (nr s₀) (sch s₀) s')
+    {s : State} (hR : ReadyTo s₀ P s) (hCache : VG.Proof.Aes.X86_64.VaesZH.Keys (nr s₀) (sch s₀) s) :
+    WP isa (.seq Impl.Gcm.X86_64.StitchZHTo.firstTo (.seq (.block [.alu .cmp .r9 (.imm i)])
+      (.seq (.ite .b (.block []) bigC) (.seq (.block [.alu .cmp .r9 (.imm 32)])
+        (.ite .b (.block []) (.loop Impl.Gcm.X86_64.StitchZHTo.bodyTo .ae)))))) s fun s' =>
+      ∃ e, nb s₀ = 16 * e ∧ EInvTo s₀ P e s' ∧ VG.Proof.Aes.X86_64.VaesZH.Keys (nr s₀) (sch s₀) s' := by
+  have hn : nb s₀ < 2 ^ 64 := (s₀.gpr .r9).isLt
+  refine WP.seq (WP.mono (firstTo_ok hp hR hCache) fun s₂ ⟨hI₂, hCache₂⟩ => ?_)
+  refine WP.seq (WP.mono (WP.hkeep rfl (StitchZ.cmp_ok s₂ i t hi)) fun s₃ ⟨⟨hcf, g, l, m, rd, wr⟩, hh⟩ => ?_)
+  have hI₃ := hI₂.of_eq g l m rd wr
+  have hCache₃ := hCache₂.keep hh (hI₃.a.keys hp)
+  rw [hI₂.r9, toNat_ofNat_lt (by omega_using [hn]), toNat_ofNat_lt ht] at hcf
+  refine WP.seq (WP.mono (WP.ite (Q := fun s' => ∃ e, EInvTo s₀ P e s' ∧ VG.Proof.Aes.X86_64.VaesZH.Keys (nr s₀) (sch s₀) s')
+    (decide (nb s₀ - 16 * (1 - 1) < t)) (by simp only [eval, hcf]) (fun _ => WP.block_nil ⟨1, hI₃, hCache₃⟩)
+    (fun h => hbig _ (by simp at h; omega_using [h]) hI₃ hCache₃)) fun s₄ ⟨e, hI₄, hCache₄⟩ => ?_)
+  refine WP.seq (WP.mono (WP.hkeep (by decide) (StitchZTo.cmpE_ok hI₄)) fun s₅ ⟨⟨hI₅, hcf₅⟩, hh₅⟩ => ?_)
+  exact WP.mono (loopERTo_ok hp hf hI₅ hcf₅ (hCache₄.keep hh₅ (hI₅.a.keys hp))) fun s₆ ⟨e', hlt, hI₆, hK₆⟩ =>
+    ⟨e', by have := hI₆.a.le; have := hI₆.one; omega_arith, hI₆, hK₆⟩
+
+end VG.Proof.Gcm.X86_64.StitchZHTo
+
+end
 
 /-! ### `Gcm.X86_64.StitchZ.OkP`, which the modules that import this one used -/
 
@@ -1228,7 +1290,6 @@ end VG.Proof.Gcm.X86_64.StitchR
 end
 
 end
-
 
 /-!
 # The 256-bit interleaved loops with prepared powers meet their contracts

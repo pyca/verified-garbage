@@ -1,90 +1,681 @@
 module
 
-import VerifiedGarbage.Proof.Mont.Arm.Step
-
+import VerifiedGarbage.Proof.Framework.Arm.Align
+public import VerifiedGarbage.Impl.Ffdh.Arm.ParameterCandidate
+public import VerifiedGarbage.Proof.Bignum.Arm.RoundState
+public import VerifiedGarbage.Proof.Ffdh.Arm.Frame
+public import VerifiedGarbage.Proof.Ffdh.Arm.IncomingWord
+public import VerifiedGarbage.Proof.Ffdh.Arm.KeySearch.CTBase
+public import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.CTResult
+public import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.CTTrialBuffers
+public import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.CandidateParams
+public import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.CandidatePre
+public import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.LimitedParams
+public import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.PairState
+public import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.ReadContext
+public import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.SavedFrame
+public import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.SieveContext
+public import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.Table
+public import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.WitnessEnd
+public import VerifiedGarbage.Proof.Ffdh.Contract
+public import VerifiedGarbage.Proof.Framework.Arm.CallF
 public import VerifiedGarbage.Proof.MillerRabin.Arm.Backend
 public import VerifiedGarbage.Spec.Ffdh.Contract
-public import VerifiedGarbage.Proof.Ffdh.Contract
-public import VerifiedGarbage.Impl.Ffdh.Arm.ParameterCandidate
-public import VerifiedGarbage.Spec.Ffdh.SievedContract
-import VerifiedGarbage.Proof.Framework.Omega
 public import VerifiedGarbage.Spec.Ffdh.SievedCandidate
+public import VerifiedGarbage.Spec.Ffdh.SievedContract
+public import VerifiedGarbage.Spec.Rsa.Contract
 public import VerifiedGarbage.TCB.Arm.Target
-public import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.CandidatePre
-import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.CandidateBuffers
-import VerifiedGarbage.Proof.Ffdh.Arm.EntryStore
-import VerifiedGarbage.Proof.Framework.Arm.Contract
-import VerifiedGarbage.Proof.Framework.Sig
-import VerifiedGarbage.Proof.Framework.Arm.Exec
-import VerifiedGarbage.Proof.Framework.Arm.Syms
-import VerifiedGarbage.Proof.Framework.Offset
-import VerifiedGarbage.Proof.Framework.OffsetBelow
-import VerifiedGarbage.Proof.Framework.AddrArith
-import VerifiedGarbage.Proof.Bignum.Arm.PcDimensions
 import Mathlib.Algebra.GroupWithZero.Basic
 import Mathlib.Algebra.GroupWithZero.Nat
-import VerifiedGarbage.Proof.Framework.Contract
-public import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.CTTrialBuffers
-import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.CandidateResidue
-import VerifiedGarbage.Proof.Framework.RelCTAssoc
-import VerifiedGarbage.Proof.Bignum.Arm.StackOnlyCT
-public import VerifiedGarbage.Spec.Rsa.Contract
-import VerifiedGarbage.Proof.Rsa.Octets
-import VerifiedGarbage.Proof.Bignum.Octets
-import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.CTCandidateResult
-import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.CTShape
-import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.CTLimitedResult
-public import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.CTResult
-import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.CandidateCount
-import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.CTExponentLoop
-import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.CTStackBlocks
-import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.CandidateMemory
-import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.WitnessStep
-import VerifiedGarbage.Proof.Framework.RelCT
-import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.CTLocal
-public import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.CandidateStart
-public import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.CandidateEntry
-public import VerifiedGarbage.Proof.Ffdh.Arm.KeySearch.CTBase
-public import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.CandidateParams
-import VerifiedGarbage.Proof.Ffdh.Arm.FrameCT
-import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.CandidateSat
-public import VerifiedGarbage.Proof.Framework.Arm.CallF
-public import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.Table
-import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.CTPieces
-public import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.PairState
-import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.PairStep
-import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.SieveControl
-import VerifiedGarbage.Proof.Framework.Arm.Inline
-public import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.SieveContext
-import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.PairInit
-import VerifiedGarbage.Proof.Bignum.Arm.StackCT
-import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.CandidateTable
-import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.CTScreenedTests
-import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.CandidateQOdd
-import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.CTQOdd
-public import VerifiedGarbage.Proof.Ffdh.Arm.Frame
-public import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.CandidateScreenMath
-import VerifiedGarbage.Proof.Ffdh.ParameterCandidate.Shape
-import VerifiedGarbage.Proof.Ffdh.ParameterCandidate.ScreenedStream
 import Mathlib.Data.Option.Basic
-import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.CandidatePhaseFrame
-import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.Status
-import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.LimitedParams
-import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.WitnessEnd
+import VerifiedGarbage.Proof.Bignum.Arm.PcDimensions
+import VerifiedGarbage.Proof.Bignum.Arm.PcEntry
+import VerifiedGarbage.Proof.Bignum.Arm.Stack
+import VerifiedGarbage.Proof.Bignum.Arm.StackCT
+import VerifiedGarbage.Proof.Bignum.Arm.StackOnlyCT
+import VerifiedGarbage.Proof.Bignum.Octets
+import VerifiedGarbage.Proof.Ffdh.Arm.Block
+import VerifiedGarbage.Proof.Ffdh.Arm.EntryStore
+import VerifiedGarbage.Proof.Ffdh.Arm.FrameCT
+import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.CTCandidateResult
+import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.CTExponentLoop
+import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.CTLimitedResult
+import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.CTLocal
+import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.CTPieces
+import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.CTQOdd
+import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.CTScreenedTests
+import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.CTShape
+import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.CTStackBlocks
+import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.CandidateBuffers
+import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.CandidateFrame
 import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.CandidateHalve
-meta import VerifiedGarbage.Impl.Ffdh.Arm.ParameterCandidate
-meta import VerifiedGarbage.Proof.Framework.Arm.Taint
+import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.CandidateMemory
+import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.CandidatePhaseFrame
+import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.CandidateResidue
+import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.CandidateSat
+import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.PairStep
+import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.SaveWord
+import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.SavedProject
+import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.SieveControl
+import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.SieveMath
+import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.Status
+import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.TrialFlag
 import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.TrialStart
 import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.TrialValue
-import VerifiedGarbage.Proof.Framework.Block
+import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.WitnessStep
+import VerifiedGarbage.Proof.Ffdh.ParameterCandidate.ScreenedStream
+import VerifiedGarbage.Proof.Ffdh.ParameterCandidate.Shape
+import VerifiedGarbage.Proof.Framework.AddrArith
+import VerifiedGarbage.Proof.Framework.Arm.Contract
+import VerifiedGarbage.Proof.Framework.Arm.Exec
+import VerifiedGarbage.Proof.Framework.Arm.Inline
+import VerifiedGarbage.Proof.Framework.Arm.RegUpd
+import VerifiedGarbage.Proof.Framework.Arm.Syms
 import VerifiedGarbage.Proof.Framework.Arm.Taint
-public import VerifiedGarbage.Proof.Bignum.Arm.RoundState
-import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.CandidateSieveMath
-import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.CandidateFrame
+import VerifiedGarbage.Proof.Framework.Block
+import VerifiedGarbage.Proof.Framework.Contract
+import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.OffsetBelow
+import VerifiedGarbage.Proof.Framework.Omega
+import VerifiedGarbage.Proof.Framework.RelCT
+import VerifiedGarbage.Proof.Framework.RelCTAssoc
+import VerifiedGarbage.Proof.Framework.Sig
+import VerifiedGarbage.Proof.Mont.Arm.Step
+import VerifiedGarbage.Proof.Rsa.Octets
+import VerifiedGarbage.Proof.X25519.Arm.Instr
 import VerifiedGarbage.Spec.Ffdh
-public import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.ReadContext
-import VerifiedGarbage.Proof.Ffdh.Arm.Block
-import VerifiedGarbage.Proof.Framework.Arm.Align
+meta import VerifiedGarbage.Impl.Ffdh.Arm.ParameterCandidate
+meta import VerifiedGarbage.Proof.Framework.Arm.Taint
+
+/-! Account for the candidate's fixed-width entropy prefix before any early rejection. -/
+
+@[expose] public section
+namespace VG.Proof.Ffdh.Arm.ParameterCandidate
+open VG VG.Arm VG.Proof.Bignum.Arm VG.Proof.X25519.Arm
+
+theorem candidateCount_ok {s : State} {p : CandidateParams} {used : Nat}
+    (h : CandidateContext p used s) (enough : p.length ≤ p.bytes.length) :
+    WP isa (.block (([.ldrSp .r1 12] : List Instr) ++ VG.Impl.Ffdh.Arm.ParameterCandidate.save .r1 40)) s fun t =>
+      CandidateContext p p.length t ∧
+      Frame [⟨State.addr (s.sp + 40#32), 4⟩] s.mem t.mem ∧ Rest roundClobbers s t := by
+  rw [WP.block_append_iff]
+  refine wp_loadStack (a := State.addr (s.sp + 12#32)) (by decide) rfl (h.saved.read (by decide)) fun u loaded => WP.block_nil ?_
+  have value : u.gpr .r1 = BitVec.ofNat 32 p.length := loaded.gpr.trans (h.saved.saved 12 (by decide))
+  have restU : Rest [.r1] s u := loaded.rest (by simp)
+  have ctx := h.after_memory loaded.mem restU
+  refine WP.mono (saveR1_ok ctx.saved.space (d := 40) (by decide)) ?_
+  rintro t ⟨memory, restT⟩
+  rw [value, loaded.mem, restU.sp] at memory
+  have rest : Rest [.r1, .r12] s t := (restU.mono (by simp)).trans (restT.mono (by simp))
+  have changed : Frame [⟨State.addr (s.sp + 40#32), 4⟩] s.mem t.mem := by
+    rw [memory]
+    exact (Frame.refl _ _).writeW (by simp) _ (Region.contains_self _ _)
+  exact ⟨h.store_consumed enough memory rest, changed, rest.mono (by simp [roundClobbers])⟩
+
+end VG.Proof.Ffdh.Arm.ParameterCandidate
+
+end
+
+/-! ### `Ffdh.Arm.ParameterCandidate.EntryContext`, which this module and modules that import it used -/
+
+section
+
+/-! Initialize the candidate's public arguments in the AAPCS local frame. -/
+
+-- Formerly `VerifiedGarbage/Proof/Ffdh/Arm/ParameterCandidate/SavedInstall.lean`, which only this module imported.
+section
+
+/-! Install entry arguments one at a time, preserving previously initialized slots. -/
+
+@[expose] public section
+namespace VG.Proof.Ffdh.Arm.ParameterCandidate
+open VG VG.Arm VG.Proof.Mont VG.Proof.X25519.Arm
+
+def validSavedSlots (slots : List Nat) : Bool := slots.all fun d => d % 4 == 0 && decide (d + 4 ≤ 72)
+
+theorem SavedFrame.install {s t : State} {values : Nat → BitVec 32} {slots : List Nat} {d : Nat}
+    {rs : List Reg} (h : SavedFrame values slots s) (valid : validSavedSlots slots = true)
+    (aligned : d % 4 = 0) (fit : d + 4 ≤ 72)
+    (memory : t.mem = s.mem.writeW (State.addr (s.sp + BitVec.ofNat 32 d)) (values d))
+    (rest : Rest rs s t) : SavedFrame values (d :: slots) t := by
+  refine ⟨by rw [rest.sp]; exact h.space.congr rest.wr, ?_⟩
+  intro e he
+  rw [rest.sp, memory]
+  by_cases same : e = d
+  · subst e
+    exact Mem.readW_writeW_self32 _ _ _
+  · have old : e ∈ slots := (List.mem_cons.mp he).resolve_left same
+    have bounds := List.all_eq_true.mp valid e old
+    simp only [Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at bounds
+    have separate : (⟨State.addr (s.sp + BitVec.ofNat 32 e), 4⟩ : Region).Disjoint
+        ⟨State.addr (s.sp + BitVec.ofNat 32 d), 4⟩ := by
+      rw [VG.Arm.addr_add (by have := h.space.nowrap; omega_using [bounds, this]), VG.Arm.addr_add (by have := h.space.nowrap; omega_using [fit, this])]
+      exact Offset.disjoint _ (by omega_using [aligned, same, bounds]) (by omega_using [bounds]) (by omega_using [fit])
+    rw [Mem.readW_writeW_sep (separate.sep (Region.contains_self _ 4) (Region.contains_self _ 4)) (by decide)]
+    exact h.saved e old
+
+end VG.Proof.Ffdh.Arm.ParameterCandidate
+end
+
+end
+
+@[expose] public section
+namespace VG.Proof.Ffdh.Arm.ParameterCandidate
+open VG VG.Arm VG.Proof.Mont VG.Proof.Bignum.Arm VG.Proof.X25519.Arm
+open VG.Proof.Ffdh.Arm (IncomingWord wp_load_incoming)
+
+def candidateIncomingValue (p : CandidateParams) : Nat → BitVec 32
+  | 0 => BitVec.ofNat 32 p.generator
+  | 1 => p.tape
+  | 2 => BitVec.ofNat 32 p.bytes.length
+  | 3 => p.base
+  | _ => BitVec.ofNat 32 p.capacity
+
+structure CandidateIncoming (p : CandidateParams) (s : State) : Prop where
+  word : ∀ i < 5, IncomingWord (candidateIncomingValue p i) (128 + 4 * i) s
+
+theorem CandidateIncoming.after {s t : State} {p : CandidateParams} {rs : List Reg}
+    (h : CandidateIncoming p s) (changed : Frame [⟨State.addr s.sp, 72⟩] s.mem t.mem) (rest : Rest rs s t) :
+    CandidateIncoming p t := ⟨fun i hi => (h.word i hi).after (by omega_using []) changed rest⟩
+
+structure EntryContext (p : CandidateParams) (slots : List Nat) (s : State) : Prop where
+  saved : SavedFrame (candidateValues p 0) slots s
+  incoming : CandidateIncoming p s
+  pointer : s.gpr .r12 = s.sp
+
+theorem EntryContext.after_memory {s t : State} {p : CandidateParams} {slots : List Nat} {rs : List Reg}
+    (h : EntryContext p slots s) (memory : t.mem = s.mem) (rest : Rest rs s t) (kept : .r12 ∉ rs) :
+    EntryContext p slots t :=
+  ⟨h.saved.after_memory memory rest, h.incoming.after (by rw [memory]; exact Frame.refl _ _) rest,
+    (rest.gpr .r12 kept).trans (h.pointer.trans rest.sp.symm)⟩
+
+theorem wp_entryStore {s : State} {p : CandidateParams} {slots : List Nat} {d : Nat} {r : Reg}
+    {is : List Instr} {Q : State → Prop} (h : EntryContext p slots s) (valid : validSavedSlots slots = true)
+    (aligned : d % 4 = 0) (fit : d + 4 ≤ 72) (value : s.gpr r = candidateValues p 0 d)
+    (next : ∀ t, EntryContext p (d :: slots) t → Frame [⟨State.addr s.sp, 72⟩] s.mem t.mem →
+      Rest [] s t → WP isa (.block is) t Q) :
+    WP isa (.block (.str r .r12 d :: is)) s Q := by
+  have write : InRegions s.wr (State.addr (s.sp + BitVec.ofNat 32 d)) 4 := by
+    rw [VG.Arm.addr_add (by have := h.saved.space.nowrap; omega_using [fit, this])]
+    exact h.saved.space.write fit
+  refine wp_str (a := State.addr (s.sp + BitVec.ofNat 32 d)) (by omega_using [fit]) (by rw [h.pointer]) write fun t stored => ?_
+  have memory : t.mem = s.mem.writeW (State.addr (s.sp + BitVec.ofNat 32 d)) (candidateValues p 0 d) := by
+    rw [stored.mem, value]
+  have rest := stored.rest []
+  have frame : Frame [⟨State.addr s.sp, 72⟩] s.mem t.mem := by
+    rw [memory]
+    refine (Frame.refl _ _).writeW (r := ⟨State.addr s.sp, 72⟩) (by simp) _ ?_
+    rw [VG.Arm.addr_add (by have := h.saved.space.nowrap; omega_using [fit, this])]
+    exact Offset.contains_base _ fit (by omega_using [fit])
+  exact next t ⟨h.saved.install valid aligned fit memory rest, h.incoming.after frame rest,
+    (rest.gpr .r12 (by simp)).trans (h.pointer.trans rest.sp.symm)⟩ frame rest
+
+theorem wp_entryCopy {s : State} {p : CandidateParams} {slots : List Nat} {i d : Nat}
+    {is : List Instr} {Q : State → Prop} (h : EntryContext p slots s) (valid : validSavedSlots slots = true)
+    (index : i < 5) (aligned : d % 4 = 0) (fit : d + 4 ≤ 72)
+    (equal : candidateIncomingValue p i = candidateValues p 0 d)
+    (next : ∀ t, EntryContext p (d :: slots) t → Frame [⟨State.addr s.sp, 72⟩] s.mem t.mem →
+      Rest [.r0] s t → WP isa (.block is) t Q) :
+    WP isa (.block (.ldrSp .r0 (128 + 4 * i) :: .str .r0 .r12 d :: is)) s Q := by
+  refine wp_load_incoming .r0 (h.incoming.word i index) (by omega_using [index]) fun u value memory rest => ?_
+  have context := h.after_memory memory rest (by simp)
+  refine wp_entryStore context valid aligned fit (value.trans equal) fun t contextT frameT restT => ?_
+  rw [memory, rest.sp] at frameT
+  exact next t contextT frameT (rest.trans (restT.mono (by simp)))
+
+end VG.Proof.Ffdh.Arm.ParameterCandidate
+
+end
+
+end
+
+/-! Snapshot all candidate API arguments, including a zero count for short tapes. -/
+
+@[expose] public section
+namespace VG.Proof.Ffdh.Arm.ParameterCandidate
+open VG VG.Arm VG.Proof.Bignum.Arm VG.Proof.X25519.Arm
+
+theorem candidateEntry_ok {s : State} {p : CandidateParams}
+    (stack : Workspace s s.sp 72) (incoming : CandidateIncoming p s)
+    (out : s.gpr .r0 = p.out) (width : s.gpr .r1 = BitVec.ofNat 32 p.length)
+    (used : s.gpr .r2 = p.usedPtr) (bits : s.gpr .r3 = BitVec.ofNat 32 p.bits) :
+    WP isa (.block VG.Impl.Ffdh.Arm.ParameterCandidate.entry) s fun t =>
+      SavedFrame (candidateValues p 0) candidateSlots t ∧
+      Frame [⟨State.addr s.sp, 72⟩] s.mem t.mem ∧ Rest [.r0, .r12] s t := by
+  unfold VG.Impl.Ffdh.Arm.ParameterCandidate.entry
+  refine wp_stackAddr (by decide) fun s0 moved => ?_
+  obtain rest0 : Rest [.r12] s s0 := moved.rest (by simp)
+  obtain frame0 : Frame [⟨State.addr s.sp, 72⟩] s.mem s0.mem := by rw [moved.mem]; exact Frame.refl _ _
+  obtain context0 : EntryContext p [] s0 :=
+    ⟨⟨by rw [rest0.sp]; exact stack.congr rest0.wr, by simp⟩, incoming.after frame0 rest0,
+      by rw [moved.gpr, moved.sp, BitVec.add_zero]⟩
+  refine wp_entryStore (r := .r0) context0 (by decide) (d := 4) (by decide) (by decide)
+    ((rest0.gpr .r0 (by simp)).trans out) fun s1 context1 frame1 rest1 => ?_
+  obtain kept1 := rest0.trans (rest1.mono (by simp))
+  rw [rest0.sp] at frame1
+  obtain changed1 := frame0.trans frame1
+  refine wp_entryStore (r := .r0) context1 (by decide) (d := 8) (by decide) (by decide)
+    ((kept1.gpr .r0 (by simp)).trans out) fun s2 context2 frame2 rest2 => ?_
+  obtain kept2 := kept1.trans (rest2.mono (by simp))
+  rw [kept1.sp] at frame2
+  obtain changed2 := changed1.trans frame2
+  refine wp_entryStore (r := .r1) context2 (by decide) (d := 12) (by decide) (by decide)
+    ((kept2.gpr .r1 (by simp)).trans width) fun s3 context3 frame3 rest3 => ?_
+  obtain kept3 := kept2.trans (rest3.mono (by simp))
+  rw [kept2.sp] at frame3
+  obtain changed3 := changed2.trans frame3
+  refine wp_entryStore (r := .r2) context3 (by decide) (d := 32) (by decide) (by decide)
+    ((kept3.gpr .r2 (by simp)).trans used) fun s4 context4 frame4 rest4 => ?_
+  obtain kept4 := kept3.trans (rest4.mono (by simp))
+  rw [kept3.sp] at frame4
+  obtain changed4 := changed3.trans frame4
+  refine wp_entryStore (r := .r3) context4 (by decide) (d := 24) (by decide) (by decide)
+    ((kept4.gpr .r3 (by simp)).trans bits) fun s5 context5 frame5 rest5 => ?_
+  obtain kept5 : Rest [.r0, .r12] s s5 := (kept4.trans (rest5.mono (by simp))).mono (by simp)
+  rw [kept4.sp] at frame5
+  obtain changed5 := changed4.trans frame5
+  refine wp_entryCopy context5 (by decide) (i := 0) (d := 28) (by decide) (by decide) (by decide) rfl fun s6 context6 frame6 rest6 => ?_
+  obtain kept6 := kept5.trans (rest6.mono (by simp))
+  rw [kept5.sp] at frame6
+  obtain changed6 := changed5.trans frame6
+  refine wp_entryCopy context6 (by decide) (i := 1) (d := 16) (by decide) (by decide) (by decide) rfl fun s7 context7 frame7 rest7 => ?_
+  obtain kept7 := kept6.trans (rest7.mono (by simp))
+  rw [kept6.sp] at frame7
+  obtain changed7 := changed6.trans frame7
+  refine wp_entryCopy context7 (by decide) (i := 2) (d := 20) (by decide) (by decide) (by decide) rfl fun s8 context8 frame8 rest8 => ?_
+  obtain kept8 := kept7.trans (rest8.mono (by simp))
+  rw [kept7.sp] at frame8
+  obtain changed8 := changed7.trans frame8
+  refine wp_entryCopy context8 (by decide) (i := 3) (d := 0) (by decide) (by decide) (by decide) rfl fun s9 context9 frame9 rest9 => ?_
+  obtain kept9 := kept8.trans (rest9.mono (by simp))
+  rw [kept8.sp] at frame9
+  obtain changed9 := changed8.trans frame9
+  refine wp_entryCopy context9 (by decide) (i := 4) (d := 36) (by decide) (by decide) (by decide) rfl fun s10 context10 frame10 rest10 => ?_
+  obtain kept10 := kept9.trans (rest10.mono (by simp))
+  rw [kept9.sp] at frame10
+  obtain changed10 := changed9.trans frame10
+  refine wp_mov (op2_imm (v := (0 : BitVec 32)) (by decide)) fun u zeroed => ?_
+  obtain restZ : Rest [.r0] s10 u := zeroed.rest (by simp)
+  obtain ctxZ := context10.after_memory zeroed.mem restZ (by simp)
+  refine wp_entryStore (r := .r0) ctxZ (by decide) (d := 40) (by decide) (by decide) zeroed.gpr fun t contextT frameT restT => WP.block_nil ?_
+  obtain finalRest := kept10.trans ((restZ.mono (by simp)).trans (restT.mono (by simp)))
+  rw [zeroed.mem, restZ.sp, kept10.sp] at frameT
+  refine ⟨contextT.saved.project ?_ (by intro d hd; rfl), changed10.trans frameT, finalRest⟩
+  intro d hd
+  simp only [candidateSlots, List.mem_cons, List.not_mem_nil, or_false] at hd ⊢
+  omega_using [hd]
+
+end VG.Proof.Ffdh.Arm.ParameterCandidate
+
+end
+
+/-! ### `Ffdh.Arm.ParameterCandidate.QOdd`, which only this module used -/
+
+section
+
+-- Formerly `VerifiedGarbage/Proof/Ffdh/Arm/ParameterCandidate/QOddLow.lean`, which only this module imported.
+section
+
+/-! Check the parity of q directly from the low bits of odd p. -/
+
+section
+namespace VG.Proof.Ffdh.Arm.ParameterCandidate
+open VG VG.Arm VG.Proof.Ffdh.Arm VG.Proof.X25519.Arm
+
+private theorem lowByte (b : Byte) : b.setWidth 32 &&& 3 = BitVec.ofNat 32 (b.toNat % 4) := by
+  apply BitVec.eq_of_toNat_eq
+  rw [BitVec.toNat_and, BitVec.toNat_setWidth, Nat.mod_eq_of_lt (by have := b.isLt; omega : b.toNat < 2 ^ 32),
+    BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega : b.toNat % 4 < 2 ^ 32)]
+  change b.toNat &&& (2 ^ 2 - 1) = _
+  exact Nat.and_two_pow_sub_one_eq_mod _ _
+
+theorem qOddLow_ok (s : State) (dst : BitVec 32) (n : Nat)
+    (readOut : InRegions (s.rd ++ s.wr) (State.addr (s.sp + 4)) 4)
+    (readWidth : InRegions (s.rd ++ s.wr) (State.addr (s.sp + 12)) 4)
+    (out : s.mem.readW (State.addr (s.sp + 4)) 32 = dst)
+    (width : s.mem.readW (State.addr (s.sp + 12)) 32 = BitVec.ofNat 32 n)
+    (read : InRegions (s.rd ++ s.wr) (State.addr (dst + BitVec.ofNat 32 n - 1)) 1) :
+    WP isa (.block VG.Impl.Ffdh.Arm.ParameterCandidate.qOdd) s fun t =>
+      (t.z = decide ((s.mem (State.addr (dst + BitVec.ofNat 32 n - 1))).toNat % 4 = 3) ∧ t.mem = s.mem) ∧
+        Rest [.r2, .r4, .r5] s t := by
+  have zero (b : Byte) : ((b.setWidth 32 &&& 3) - 3 == 0) = decide (b.toNat % 4 = 3) := by
+    rw [lowByte, sub_beq_zero]
+    exact ofNat_beq_eq (by omega) (by decide)
+  refine withRest_all [.r2, .r4, .r5] ?_ (by rfl) (by rfl)
+  change InRegions (s.rd ++ s.wr) (State.addr (s.sp + 4#32)) 4 at readOut
+  change InRegions (s.rd ++ s.wr) (State.addr (s.sp + 12#32)) 4 at readWidth
+  change s.mem.readW (State.addr (s.sp + 4#32)) 32 = dst at out
+  change s.mem.readW (State.addr (s.sp + 12#32)) 32 = BitVec.ofNat 32 n at width
+  unfold VG.Impl.Ffdh.Arm.ParameterCandidate.qOdd
+  ffrun [BitVec.add_zero, readOut, readWidth, out, width, read, zero]
+
+end VG.Proof.Ffdh.Arm.ParameterCandidate
+end
+
+end
+
+@[expose] public section
+namespace VG.Proof.Ffdh.Arm.ParameterCandidate
+open VG VG.Arm VG.Proof.X25519.Arm
+
+theorem qOdd_ok {s : State} {dst : BitVec 32} {n : Nat} (h : ReadContext dst n s)
+    (odd : Spec.Rsa.os2ip (Spec.Rsa.bytesAt s.mem (State.addr dst) n)%2=1) :
+    WP isa (.block VG.Impl.Ffdh.Arm.ParameterCandidate.qOdd) s fun t =>
+      t.z=decide (((Spec.Rsa.os2ip (Spec.Rsa.bytesAt s.mem (State.addr dst) n)-1)/2)%2=1) ∧
+      t.mem=s.mem ∧ Rest [.r2,.r4,.r5] s t := by
+  refine WP.mono (qOddLow_ok s dst n (h.frame.read (by decide)) (h.frame.read (by decide))
+    h.out h.width (h.readable.low h.positive)) ?_
+  rintro t ⟨⟨flag,memory⟩,rest⟩
+  have last := candidate_mod8_last s.mem (State.addr dst) h.positive
+  rw [←h.lastAddress] at last
+  have low : Spec.Rsa.os2ip (Spec.Rsa.bytesAt s.mem (State.addr dst) n)%4 =
+      (s.mem (State.addr (dst+BitVec.ofNat 32 n-1))).toNat%4 := by omega_using [last]
+  refine ⟨flag.trans (decide_eq_decide.mpr ?_),memory,rest⟩
+  rw [←low]
+  omega_using [odd]
+
+end VG.Proof.Ffdh.Arm.ParameterCandidate
+
+end
+
+end
+
+@[expose] public section
+namespace VG.Proof.Ffdh.Arm.ParameterCandidate
+open VG VG.Arm VG.Proof.Bignum.Arm VG.Proof.X25519.Arm
+
+theorem candidateQOdd_ok {s : State} {p : CandidateParams} {used : Nat}
+    (h : CandidateContext p used s)
+    (number : Spec.Rsa.os2ip (Spec.Rsa.bytesAt s.mem (State.addr p.out) p.length)=p.candidate) :
+    WP isa (.block VG.Impl.Ffdh.Arm.ParameterCandidate.qOdd) s fun t =>
+      CandidateContext p used t ∧ t.z=decide (((p.candidate-1)/2)%2=1) ∧
+      t.mem=s.mem ∧ Rest roundClobbers s t := by
+  refine WP.mono (qOdd_ok h.read_context (by rw [number]; exact p.candidate_odd)) ?_
+  rintro t ⟨flag,memory,rest⟩
+  rw [number] at flag
+  exact ⟨h.after_memory memory rest,flag,memory,rest.mono (by simp [roundClobbers])⟩
+
+end VG.Proof.Ffdh.Arm.ParameterCandidate
+
+end
+
+/-! ### `Ffdh.Arm.ParameterCandidate.ScreenedTestsMath`, which this module and modules that import it used -/
+
+section
+
+/-! Public answers and entropy suffixes for early-p, full-q, remaining-p control flow. -/
+
+@[expose] public section
+namespace VG.Proof.Ffdh.Arm.ParameterCandidate
+open VG VG.Proof.Ffdh.ParameterCandidate
+
+def continueWitnesses (answer : Option (Bool × List Byte)) (next : List Byte → Option (Bool × List Byte)) :
+    Option (Bool × List Byte) := do
+  let (pass, tail) ← answer
+  if !pass then some (false, tail) else next tail
+
+def screenedQTests (p : CandidateParams) (used : Nat) : Option (Bool × List Byte) :=
+  continueWitnesses (witnessRemaining (candidatePhase p true) used 0)
+    (checkWitnesses p.candidate (Spec.Ffdh.primeChecks p.bits - 1))
+
+def screenedTests (p : CandidateParams) (used : Nat) : Option (Bool × List Byte) :=
+  continueWitnesses (witnessRemaining (limitedPhase p true) used 0) (fun tail =>
+    continueWitnesses (checkWitnesses ((p.candidate - 1) / 2) (Spec.Ffdh.primeChecks (p.bits - 1)) tail)
+      (checkWitnesses p.candidate (Spec.Ffdh.primeChecks p.bits - 1)))
+
+theorem continueWitnesses_stop (answer : Option (Bool × List Byte)) (next : List Byte → Option (Bool × List Byte))
+    (stop : witnessResultStatus answer ≠ 1) : continueWitnesses answer next = answer := by
+  cases answer with
+  | none => rfl
+  | some pair =>
+    obtain ⟨pass, tail⟩ := pair
+    cases pass with
+    | false => rfl
+    | true => exact False.elim (stop rfl)
+
+theorem continueWitnesses_go (answer : Option (Bool × List Byte)) (next : List Byte → Option (Bool × List Byte))
+    {tail : List Byte} (go : witnessResultStatus answer = 1)
+    (suffix : ∀ rest, answer = some (true, rest) → rest = tail) :
+    continueWitnesses answer next = next tail := by
+  cases answer with
+  | none => change 0 = 1 at go; omega
+  | some pair =>
+    obtain ⟨pass, rest⟩ := pair
+    cases pass with
+    | false => change 2 = 1 at go; omega
+    | true => rw [continueWitnesses, suffix rest rfl]; rfl
+
+theorem screenedQTests_stop (p : CandidateParams) (used : Nat)
+    (stop : witnessResultStatus (witnessRemaining (candidatePhase p true) used 0) ≠ 1) :
+    screenedQTests p used = witnessRemaining (candidatePhase p true) used 0 :=
+  continueWitnesses_stop _ _ stop
+
+theorem screenedQTests_go (p : CandidateParams) (used next : Nat)
+    (go : witnessResultStatus (witnessRemaining (candidatePhase p true) used 0) = 1)
+    (suffix : ∀ pass rest, witnessRemaining (candidatePhase p true) used 0 = some (pass, rest) → rest = p.bytes.drop next) :
+    screenedQTests p used = witnessRemaining (limitedPhase p false) next 0 :=
+  continueWitnesses_go _ _ go (suffix true)
+
+theorem screenedTests_stop (p : CandidateParams) (used : Nat)
+    (stop : witnessResultStatus (witnessRemaining (limitedPhase p true) used 0) ≠ 1) :
+    screenedTests p used = witnessRemaining (limitedPhase p true) used 0 :=
+  continueWitnesses_stop _ _ stop
+
+theorem screenedTests_go (p : CandidateParams) (used next : Nat)
+    (go : witnessResultStatus (witnessRemaining (limitedPhase p true) used 0) = 1)
+    (suffix : ∀ pass rest, witnessRemaining (limitedPhase p true) used 0 = some (pass, rest) → rest = p.bytes.drop next) :
+    screenedTests p used = screenedQTests p next :=
+  continueWitnesses_go _ _ go (suffix true)
+
+end VG.Proof.Ffdh.Arm.ParameterCandidate
+
+end
+
+end
+
+/-! ### `Ffdh.Arm.ParameterCandidate.CandidateTestsMath`, which only this module used -/
+
+section
+
+/-! The native candidate uses the reviewed early-p witness policy. -/
+
+@[expose] public section
+namespace VG.Proof.Ffdh.Arm.ParameterCandidate
+open VG
+
+def candidateTests (p : CandidateParams) (used : Nat) : Option (Bool × List Byte) := screenedTests p used
+
+end VG.Proof.Ffdh.Arm.ParameterCandidate
+
+end
+
+end
+
+/-! Screening stages of the existing candidate specification, before witness tests. -/
+
+@[expose] public section
+namespace VG.Proof.Ffdh.Arm.ParameterCandidate
+open VG
+
+def candidateRejected (p : CandidateParams) : Option (Bool × List Byte) :=
+  some (false, p.bytes.drop p.length)
+
+def candidateScreenQ (p : CandidateParams) : Option (Bool × List Byte) :=
+  if (Spec.Ffdh.primeShape ((p.candidate - 1) / 2) && !Spec.RsaKeyGen.obviouslyComposite p.bits ((p.candidate - 1) / 2)) then candidateTests p p.length else candidateRejected p
+
+def candidateScreenP (p : CandidateParams) : Option (Bool × List Byte) :=
+  if (Spec.Ffdh.primeShape p.candidate && !Spec.RsaKeyGen.obviouslyComposite p.bits p.candidate) then candidateScreenQ p else candidateRejected p
+
+def candidateScreen (p : CandidateParams) : Option (Bool × List Byte) :=
+  if Spec.Ffdh.generationShape p.bits p.generator p.candidate then candidateScreenP p else candidateRejected p
+
+end VG.Proof.Ffdh.Arm.ParameterCandidate
+
+end
+
+/-! Both shaped moduli exceed every entry in the native shared RSA sieve. -/
+
+@[expose] public section
+namespace VG.Proof.Ffdh.Arm.ParameterCandidate
+open VG
+
+theorem CandidateParams.sieve_large (p : CandidateParams) :
+    8161 < p.candidate ∧ 8161 < (p.candidate - 1) / 2 := by
+  obtain ⟨odd, lower, upper⟩ := VG.Proof.Ffdh.ParameterCandidate.candidate_shape
+    (by have := p.minBits; omega_using [this] : 2 ≤ p.bits) (Spec.Rsa.os2ip (p.bytes.take p.length))
+  obtain ⟨halfLower, _⟩ := VG.Proof.Ffdh.ParameterCandidate.half_shape (by have := p.minBits; omega_using [this]) odd lower upper
+  have lowP : 2 ^ 13 ≤ 2 ^ (p.bits - 1) := Nat.pow_le_pow_right (by decide) (by have := p.minBits; omega_using [this])
+  have lowQ : 2 ^ 13 ≤ 2 ^ (p.bits - 2) := Nat.pow_le_pow_right (by decide) (by have := p.minBits; omega_using [this])
+  change 8192 ≤ 2 ^ (p.bits - 1) at lowP
+  change 8192 ≤ 2 ^ (p.bits - 2) at lowQ
+  change 2 ^ (p.bits - 1) ≤ p.candidate at lower
+  change 2 ^ (p.bits - 2) ≤ (p.candidate - 1) / 2 at halfLower
+  omega_using [lowQ, halfLower]
+
+theorem even_primeShape {n : Nat} (even : n % 2 = 0) : Spec.Ffdh.primeShape n = false := by
+  simp [Spec.Ffdh.primeShape, even]
+
+end VG.Proof.Ffdh.Arm.ParameterCandidate
+
+end
+
+/-! Buffer permissions and separation before the candidate argument snapshot. -/
+
+@[expose] public section
+namespace VG.Proof.Ffdh.Arm.ParameterCandidate
+open VG VG.Arm VG.Proof.Bignum.Arm VG.Proof.X25519.Arm
+
+structure CandidateStart (p : CandidateParams) (s : State) : Prop where
+  locals : Workspace s s.sp 72
+  workspace : Workspace s p.base (8 * p.capacity)
+  outputWrite : InRegions s.wr (State.addr p.out) p.length
+  usedWrite : InRegions s.wr (State.addr p.usedPtr) 8
+  tapeRead : InRegions (s.rd ++ s.wr) (State.addr p.tape) p.bytes.length
+  tapeBytes : Spec.Rsa.bytesAt s.mem (State.addr p.tape) p.bytes.length = p.bytes
+  stackBelow : 104 ≤ s.sp.toNat
+  stackOutput : (⟨State.addr s.sp, 72⟩ : Region).Disjoint ⟨State.addr p.out, p.length⟩
+  stackUsed : (⟨State.addr s.sp, 72⟩ : Region).Disjoint ⟨State.addr p.usedPtr, 8⟩
+  stackScratch : (⟨State.addr s.sp, 72⟩ : Region).Disjoint ⟨State.addr p.base, 8 * p.capacity⟩
+  stackTape : (⟨State.addr s.sp, 72⟩ : Region).Disjoint ⟨State.addr p.tape, p.bytes.length⟩
+  belowOutput : (FrameStack.belowA s.sp 104).Disjoint ⟨State.addr p.out, p.length⟩
+  belowUsed : (FrameStack.belowA s.sp 104).Disjoint ⟨State.addr p.usedPtr, 8⟩
+  belowScratch : (FrameStack.belowA s.sp 104).Disjoint ⟨State.addr p.base, 8 * p.capacity⟩
+  belowTape : (FrameStack.belowA s.sp 104).Disjoint ⟨State.addr p.tape, p.bytes.length⟩
+  trial : TrialReady p.trialBase s
+  trialSeparate : TrialSeparate p s.sp
+
+theorem CandidateStart.after_entry {s t : State} {p : CandidateParams} {rs : List Reg}
+    (h : CandidateStart p s) (saved : SavedFrame (candidateValues p 0) candidateSlots t)
+    (changed : Frame [⟨State.addr s.sp, 72⟩] s.mem t.mem) (rest : Rest rs s t) : CandidateContext p 0 t := by
+  refine ⟨saved, h.workspace.congr rest.wr, ?_, ?_, ?_, ?_, Nat.zero_le _, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · rw [rest.wr]; exact h.outputWrite
+  · rw [rest.wr]; exact h.usedWrite
+  · rw [rest.rd, rest.wr]; exact h.tapeRead
+  · refine (rsa_bytes_frame changed (by have := p.tapeCount; omega_using [this]) ?_).trans h.tapeBytes
+    intro r hr
+    rw [List.mem_singleton] at hr
+    subst r
+    exact h.stackTape.symm
+  · rw [rest.sp]; exact h.stackBelow
+  · rw [rest.sp]; exact h.stackOutput
+  · rw [rest.sp]; exact h.stackUsed
+  · rw [rest.sp]; exact h.stackScratch
+  · rw [rest.sp]; exact h.stackTape
+  · rw [rest.sp]; exact h.belowOutput
+  · rw [rest.sp]; exact h.belowUsed
+  · rw [rest.sp]; exact h.belowScratch
+  · rw [rest.sp]; exact h.belowTape
+
+  · exact h.trial.after_frame changed rest.rd (by simpa using h.trialSeparate.locals)
+  · rw [rest.sp]; exact h.trialSeparate
+
+end VG.Proof.Ffdh.Arm.ParameterCandidate
+
+end
+
+/-! Give the paired sieve access to the output and read-only prime table. -/
+
+@[expose] public section
+namespace VG.Proof.Ffdh.Arm.ParameterCandidate
+open VG VG.Arm VG.Proof.Mont VG.Proof.Bignum.Arm VG.Proof.X25519.Arm
+
+theorem CandidateContext.sieve_context {s : State} {p : CandidateParams} {consumed : Nat}
+    (h : CandidateContext p consumed s) : SieveContext p.out p.trialBase p.length s := by
+  refine ⟨h.read_context, p.length_bounds.2, h.trial.fit, h.trial.table, ?_, ?_, h.stackOutput.symm⟩
+  · intro i hi
+    exact ⟨trialRegion p.trialBase, List.mem_append_left _ h.trial.read,
+      Offset.contains_base _ (by omega_using [hi]) (by omega_using [hi])⟩
+  · intro i hi
+    exact h.trialSeparate.locals.sub_left (Offset.sub_base _ (by omega_using [hi]))
+
+end VG.Proof.Ffdh.Arm.ParameterCandidate
+
+end
+
+/-! Initialize the paired sieve with the existing table cursor and rejection flag. -/
+
+@[expose] public section
+namespace VG.Proof.Ffdh.Arm.ParameterCandidate
+open VG.Impl.Ffdh.Arm.ParameterCandidate (trialCount trialSym sieveLocation)
+open VG VG.Arm VG.Proof.Mont VG.Proof.X25519.Arm
+
+private theorem setReg_self (s : State) (r : Reg) : s.setReg r (s.gpr r) = s := by
+  have eq : (fun q => if q = r then s.gpr r else s.gpr q) = s.gpr := by
+    funext q
+    by_cases same : q = r <;> simp [same]
+  cases s
+  simpa only [State.setReg, State.mk.injEq, and_true] using eq
+
+private theorem repeat_no_effect {s : State} {i : Instr} (h : exec i s = some s) (n : Nat)
+    {P : State → Prop} (hs : P s) : WP isa (.block (List.replicate n i)) s P := by
+  induction n with
+  | zero => exact WP.block_nil hs
+  | succ n ih => exact WP.cons h ih
+
+private theorem sieveLocation_ok (s : State) :
+    WP isa (.block sieveLocation) s fun t => t = s.setReg .r11 (s.syms trialSym) := by
+  let u := s.setReg .r11 (s.syms trialSym)
+  have mv : exec (.mov .r11 (.reg .r11)) u = some u :=
+    congrArg some (setReg_self u _)
+  have add : exec (.dp .add .r11 .r11 (.imm 0)) u = some u := by
+    change some (u.setReg .r11 (u.gpr .r11 + 0#32)) = some u
+    rw [BitVec.add_zero, setReg_self]
+  refine WP.cons exec_adrSym (WP.block_append_iff.mpr ?_)
+  exact repeat_no_effect mv 5 (repeat_no_effect add 12 rfl)
+
+theorem pairInit_ok {s : State} {dst base : BitVec 32} {n : Nat} (h : SieveContext dst base n s)
+    (sym : s.syms trialSym = base) :
+    WP isa VG.Impl.Ffdh.Arm.ParameterCandidate.sieveInit s
+      (PairInv s dst base n (Spec.Rsa.os2ip (Spec.Rsa.bytesAt s.mem (State.addr dst) n)) 0) := by
+  unfold VG.Impl.Ffdh.Arm.ParameterCandidate.sieveInit
+  have ptr_ok : WP isa (.block sieveLocation) s fun u =>
+      (u.gpr .r11 = base ∧ u.mem = s.mem) ∧ Rest [.r11] s u :=
+    WP.mono (sieveLocation_ok s) fun _ eq => by
+      subst eq
+      exact ⟨⟨(RegUpd.gpr_setReg_self _ _ _).trans sym, rfl⟩, (Upd.setReg _ _ _).rest (by simp)⟩
+  refine WP.seq (WP.mono ptr_ok ?_)
+  rintro u ⟨⟨ptr, memory⟩, rest⟩
+  have ctx := h.after_memory memory rest
+  refine WP.mono (sieveInitTail_ok u ctx.read.frame.space ctx.widthBound ctx.read.width) ?_
+  rintro t ⟨⟨cursor, count, memT⟩, restT⟩
+  have changed : Frame [sieveLocal u.sp] u.mem t.mem := by
+    rw [memT]
+    exact sieveLocal_frame u 0#32
+  have finalCtx := ctx.after_frame changed restT
+  have bytes := ctx.bytes_after changed
+  rw [memory] at bytes
+  have total : Rest sieveRegs s t := (rest.mono (by simp [sieveRegs])).trans (restT.mono (by simp [sieveRegs]))
+  have positive := trialCount_positive n
+  refine ⟨finalCtx, by omega_using [], ?_, count, ?_, ?_, ?_, total⟩
+  · simpa only [Nat.mul_zero, BitVec.add_zero] using cursor.trans ptr
+  · rw [restT.sp, memT, Mem.readW_writeW_self32]
+    rfl
+  · rw [bytes]
+  · rwa [memory, rest.sp] at changed
+
+end VG.Proof.Ffdh.Arm.ParameterCandidate
+
+end
 
 /-! ### `Ffdh.Arm.ParameterCandidate.CTResidueLow`, which only this module used -/
 
@@ -324,7 +915,6 @@ private theorem trialPairRedcWord_ok (s : State) :
     v1.other .r4 (by decide)]
   rfl
 
-
 theorem trialPairStepWord_ok (s : State) {n : Nat} (positive : 0<n) (fits : n<2^32)
     (count : s.gpr .r1=BitVec.ofNat 32 n)
     (readLow : InRegions (s.rd++s.wr) (State.addr (s.gpr .r0-1)) 1)
@@ -369,13 +959,11 @@ theorem trialPairStepWord_ok (s : State) {n : Nat} (positive : 0<n) (fits : n<2^
   · exact (rest.mono (by simp)).trans ((save.rest (by simp)).trans ((keepX.mono (by simp)).trans
       ((keepY.mono (by simp)).trans (flags.rest _))))
 
-
 end VG.Proof.Ffdh.Arm.ParameterCandidate
 
 end
 
 end
-
 
 /-! Simultaneous p and p-1 trial division through the shared RSA reducer. -/
 
@@ -418,13 +1006,11 @@ theorem trialPairLoopWord_ok (s : State) {n : Nat} (positive : 0<n) (fits : n<2^
       exact ⟨_,t,.loopNext run (by change some (!u.z)=some true;rw [flag,decide_eq_false last];rfl) runT,
         resultA.trans recurrenceA.symm,resultB.trans recurrenceB.symm,memoryT.trans memory,rest.trans restT⟩
 
-
 end VG.Proof.Ffdh.Arm.ParameterCandidate
 
 end
 
 end
-
 
 /-! One public byte-count trace computes both exact sieve accumulators. -/
 

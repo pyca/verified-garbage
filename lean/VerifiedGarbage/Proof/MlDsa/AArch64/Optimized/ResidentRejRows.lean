@@ -65,7 +65,7 @@ theorem absorbPair_ok {v : Nat} {σ s : State} (hp : Pre v σ) (he : Env v σ s)
   have he1 : Env v σ s1 := he.lowStep (rs := []) (by rw [h1.mem]; exact Frame.refl _ _)
     (by simp) h1.rd h1.wr h1.sp (fun r hr => h1.get r (by
       simp only [List.mem_cons,List.not_mem_nil,or_false] at hr
-      rcases hr with rfl | rfl | rfl | rfl <;> decide))
+      rcases hr with rfl | rfl | rfl | rfl | rfl <;> decide))
   let a := seedP σ+BitVec.ofNat 64 (34*(2*p))
   let b := seedP σ+BitVec.ofNat 64 (34*(2*p+1))
   have e2' : s1.gpr .x2 = stateP σ p := by rw [e2,he.x19]; rfl
@@ -93,7 +93,7 @@ theorem absorbPair_ok {v : Nat} {σ s : State} (hp : Pre v σ) (he : Env v σ s)
   refine ⟨he1.lowStep hf2 (fun r hr => by rw [List.mem_singleton.mp hr]; exact pair_sub hpn)
     h2.rd h2.wr h2.sp (fun r hr => h2.gpr r (by
       simp only [List.mem_cons,List.not_mem_nil,or_false] at hr
-      rcases hr with rfl | rfl | rfl | rfl <;> decide)),?_,?_⟩
+      rcases hr with rfl | rfl | rfl | rfl | rfl <;> decide)),?_,?_⟩
   · rw [seedState_eq,seedState_eq,seed_eq hp he1 (by omega_using [hstream] : 2*p < v),seed_eq hp he1 (by omega_using [hstream] : 2*p+1 < v)] at hp2
     exact hp2
   · rw [← h1.mem]; exact hf2
@@ -162,7 +162,7 @@ theorem initCounts_ok {v : Nat} {σ s : State} (hp : Pre v σ) (he : Env v σ s)
     (ht.rd.trans ha.rd) (ht.wr.trans ha.wr) (ht.sp.trans ha.sp)
     (fun r hr => by rw [ht.gpr,ha.get r (by
       simp only [List.mem_cons,List.not_mem_nil,or_false] at hr
-      rcases hr with rfl | rfl | rfl | rfl <;> decide)]),hframe,hs⟩
+      rcases hr with rfl | rfl | rfl | rfl | rfl <;> decide)]),hframe,hs⟩
 
 end VG.Proof.MlDsa.AArch64.Optimized.ResidentRej
 
@@ -186,13 +186,13 @@ open VG.Impl.MlDsa.AArch64.Sample.Rej4 (saveG oSave saved)
 theorem saveG_with {σ : State}
     (hwork : ∀d n,d+n≤8192→InRegions σ.wr (at' σ d) n) :
     WP isa (.block saveG) σ fun t => Mupd σ t t.mem ∧ Frame [saveR σ] σ.mem t.mem ∧
-      ∀ i < 10,t.mem.readW (at' σ (oSave+8*i)) 64 = σ.gpr (saved[i]!) := by
+      ∀ i < 9,t.mem.readW (at' σ (oSave+8*i)) 64 = σ.gpr (saved[i]!) := by
   unfold saveG
   rw [List.map_eq_flatMap]
   refine wp_range_flatMap (M := isa)
     (fun k t => Mupd σ t t.mem ∧ Frame [saveR σ] σ.mem t.mem ∧
       ∀ i < k,t.mem.readW (at' σ (oSave+8*i)) 64 = σ.gpr (saved[i]!))
-    (fun k t hk ⟨ht,hf,hvals⟩ => ?_) 10 (Nat.le_refl _) σ
+    (fun k t hk ⟨ht,hf,hvals⟩ => ?_) 9 (Nat.le_refl _) σ
     ⟨⟨rfl,rfl,rfl,rfl,rfl,rfl⟩,Frame.refl _ _,fun _ h => False.elim (Nat.not_lt_zero _ h)⟩
   refine wp_str (a := at' σ (oSave+8*k)) ⟨by dsimp only [oSave]; omega_using [],by dsimp only [oSave]; omega_using [hk]⟩
     (by rw [ht.gpr]; rfl) (by rw [ht.wr]; exact hwork _ _ (by dsimp only [oSave]; omega_using [hk])) fun u hu => WP.block_nil_iff.mpr ⟨?_,?_,?_⟩
@@ -273,10 +273,11 @@ theorem pro_with (v : Nat) {σ : State}
   refine WP.mono (saveV_with hwork h1.wr (by rw [h1.gpr]; rfl)) fun s2 ⟨h2,hv2,hf2,hvsave⟩ => ?_
   refine WP.mono (VG.Proof.MlDsa.AArch64.Sample.Rej4.proArgs_ok s2) fun t ⟨h3,e19,e20,e21⟩ => ?_
   refine ⟨h3.rd.trans (h2.rd.trans h1.rd),h3.wr.trans (h2.wr.trans h1.wr),
-    h3.sp.trans (h2.sp.trans h1.sp),?_,?_,?_,?_,?_,?_,?_⟩
+    h3.sp.trans (h2.sp.trans h1.sp),?_,?_,?_,?_,?_,?_,?_,?_⟩
   · rw [e19,h2.gpr .x2 (by decide),h1.gpr]; rfl
   · rw [e20,h2.gpr .x0 (by decide),h1.gpr]; rfl
   · rw [e21,h2.gpr .x1 (by decide),h1.gpr]; rfl
+  · rw [h3.get .x28,h2.gpr .x28 (by decide),h1.gpr]
   · rw [h3.get .x30,h2.gpr .x30 (by decide),h1.gpr]
   · intro i hi
     rw [h3.mem]
@@ -392,7 +393,7 @@ theorem segmentEnv_ok {streams k off n : Nat} {σ s : State} {L : List Zq}
   intro r hr
   exact ht.get r (by
     simp only [List.mem_cons,List.not_mem_nil,or_false] at hr
-    rcases hr with rfl | rfl | rfl | rfl <;> decide)
+    rcases hr with rfl | rfl | rfl | rfl | rfl <;> decide)
 
 theorem segmentWrites_scratch {v k : Nat} {σ : State} {r : Region}
     (hp : Pre v σ) (hk : k<v) (hr : Region.Sub r (scrR σ))

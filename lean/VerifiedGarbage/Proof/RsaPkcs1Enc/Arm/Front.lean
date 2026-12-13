@@ -297,12 +297,6 @@ def ep (s : State) : EP where
   eB := Spec.Rsa.bytesAt s.mem (State.addr (stackArg s 1)) (stackArg s 2).toNat
   preL := Spec.Rsa.privatePrecomputedLeak s.mem (State.addr (stackArg s 19)) (stackArg s 0).toNat
 
-/-- The elements of a list that is a function's values at `0 … n - 1`. -/
-private theorem getD_of_eq_map_range {α : Type} (f : Nat → α) (d : α) {l : List α} {n : Nat}
-    (h : l = (List.range n).map f) {i : Nat} (hi : i < n) : f i = l.getD i d := by
-  subst h
-  rw [List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range hi]; rfl
-
 theorem in_of_pre {s : State} (h : spec.pre s) : In (ep s) (entered frameBytes s) := by
   sig_pre [Spec.RsaPkcs1Enc.decryptPrecomputedContract, Spec.RsaPkcs1Enc.decryptPrecomputedSig,
     abi, argRegs, reduceClassify, Loc.val] at h
@@ -413,9 +407,8 @@ theorem in_of_pre {s : State} (h : spec.pre s) : In (ep s) (entered frameBytes s
     · rfl
     · rfl
   · intro i hi
-    simp only [ep, EP.argv, BitVec.ofNat_eq_ofNat, BitVec.ofNat_toNat, BitVec.setWidth_eq, List.getD_cons_succ]
-    refine getD_of_eq_map_range (stackArg s) 0 ?_ (show i < 21 from hi)
-    simp only [List.range, List.range.loop, List.map_cons, List.map_nil, a6, a12, a14, a16]
+    refine VG.Proof.RsaPkcs1Sig.Arm.stackArgs_eq (stackArg s) 0 ?_ (show i < 21 from hi)
+    simp [ep, EP.argv, a6, a12, a14, a16, List.range, List.range.loop]
 
 theorem spec_sp {s : State} (h : spec.pre s) : stackBytes ≤ s.sp.toNat := by
   sig_pre [Spec.RsaPkcs1Enc.decryptPrecomputedContract, Spec.RsaPkcs1Enc.decryptPrecomputedSig,

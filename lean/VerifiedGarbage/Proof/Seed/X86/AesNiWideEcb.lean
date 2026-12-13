@@ -65,7 +65,7 @@ open VG VG.X86 VG.Impl.Seed.X86.AesNiWide VG.Impl.Modes
 open VG.Spec.Seed (Direction)
 open VG.Proof.Modes.X86 (EcbPre stkRegion ecbLevels_wp eScrR)
 open VG.Proof.Seed (dirCipher)
-open VG.Proof.Seed.X86.AesNiWide (coreSpec)
+open VG.Proof.Seed.X86.AesNiWide (coreSpec KeyArgs keyArgs_congr Ready ready_frame prepare_ok crypt_ok cryptInline_ok)
 
 /-- ECB on x86 with its working space as the fourth argument, in the
 direction `d`. -/
@@ -123,16 +123,17 @@ theorem ecbPre_of {d : Direction} {s : State} (h : (ecbX86 d).pre s) : EcbPre (c
   · exact dSS.sub_right (VG.Offset.sub_base _ (by simp only [core, Impl.Seed.X86.AesNiWide.slots]; omega_arith))
 
 theorem keyArgs_of {d : Direction} {s : State} (h : (ecbX86 d).pre s) :
-    AesNi.KeyArgs s [eScrR s (core d)] (Spec.Seed.scheduleAt s.mem ((arg s 0).setWidth 64)) := by
-  obtain ⟨hrd, -, dKS, -, -, dAS, -, -, dSK, -, -, fK, -, -, fE, fLo⟩ := h
+    KeyArgs s [eScrR s (core d)] (Spec.Seed.scheduleAt s.mem ((arg s 0).setWidth 64)) := by
+  obtain ⟨hrd, -, dKS, -, -, dAS, -, -, dSK, -, dSS, fK, -, -, fE, fLo⟩ := h
   obtain ⟨sA, -⟩ := stk_apart fE fLo
-  refine ⟨arg s 0, ⟨⟨argAddr s 0, 16⟩, by rw [hrd]; simp, ?_⟩, rfl, rfl, by rw [hrd]; simp, fK, fun r hr => ?_,
-    fun r hr => ?_, dSK, sA.sub_right (Region.sub_prefix (by decide))⟩
+  refine ⟨⟨arg s 0, ⟨⟨argAddr s 0, 16⟩, by rw [hrd]; simp, ?_⟩, rfl, rfl, by rw [hrd]; simp, fK, fun r hr => ?_,
+    fun r hr => ?_, dSK, sA.sub_right (Region.sub_prefix (by decide))⟩, fun r hr => ?_⟩
   · show (⟨argAddr s 0, 16⟩ : Region).Contains (argAddr s 0) 4
     simp only [Region.Contains, BitVec.sub_self, BitVec.toNat_zero]; omega_arith
   · simp only [List.mem_singleton] at hr; subst hr; rw [scr_eq]; exact dKS
   · simp only [List.mem_singleton] at hr; subst hr; rw [scr_eq]
     exact dAS.sub_left (Region.sub_prefix (by decide))
+  · simp only [List.mem_singleton] at hr; subst hr; rw [scr_eq]; exact dSS
 
 private theorem ofFn_toList (v : Spec.Seed.Block) : (Vector.ofFn fun i : Fin 16 => v.toList.getD i.val 0) = v := by
   apply Vector.ext; intro i hi
@@ -157,12 +158,62 @@ theorem levels_fit (d : Direction) : Proof.Modes.X86.LevelsFit (core d) levels :
   simp only [levels, List.mem_cons, List.not_mem_nil, or_false] at hg
   rcases hg with rfl | rfl <;> exact ⟨by decide, by show _ ≤ 4; decide⟩
 
+/-- ECB's core meets what the modes need, in either direction. -/
+def ecbCoreSpec (d : Direction) : Proof.Modes.X86.CoreSpec (ecbCore d) where
+  Key := Spec.Seed.Schedule
+  cipher k := dirCipher d k
+  KeyArgs := KeyArgs
+  Ready := Ready d
+  cipher_len _ _ := by
+    cases d <;> simp [dirCipher, Spec.Seed.cipher, Spec.Seed.invCipher, ecbCore, coreInline, core]
+  layout := by
+    cases d <;> exact ⟨by show 0 < 4; decide, .inr rfl, by show 152 + 4 * 4 ≤ 168; decide,
+      by show 168 + 10 ≤ 168 + 10; decide⟩
+  keyArgs_congr h e r w _ f := keyArgs_congr h e r w f
+  ready_frame h e _ _ sy f _ hd := by
+    cases d
+    · exact ready_frame h e sy f hd
+    · exact ready_frame h e sy f hd
+  prepare_wp hB hs hR hk hsp := by
+    cases d
+    · exact prepare_ok hB hs hR hk hsp
+    · exact prepare_ok hB hs hR hk hsp
+  crypt_wp hB hs hr _ := by
+    cases d
+    · exact cryptInline_ok hB hs hr
+    · exact crypt_ok hB hs hr
+
+/-- The mode's precondition, of ECB's core: the cores differ only in
+`crypt`, which it does not mention. -/
+theorem ecbPre_core {d : Direction} {s : State} (h : EcbPre (core d) s) : EcbPre (ecbCore d) s := by
+  obtain ⟨a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, ⟨l1, l2, l3, l4⟩⟩ := h
+  cases d
+  · exact ⟨a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, ⟨l1, l2, l3, l4⟩⟩
+  · exact ⟨a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, ⟨l1, l2, l3, l4⟩⟩
+
+theorem scr_eqE (d : Direction) (s : State) : eScrR s (ecbCore d) = ⟨(arg s 3).setWidth 64, 8 * 89⟩ := by
+  cases d <;> simp [eScrR, ecbCore, coreInline, core, Impl.Seed.X86.AesNiWide.slots]
+
+theorem levels_fitE (d : Direction) : Proof.Modes.X86.LevelsFit (ecbCore d) levels := by
+  intro g hg
+  simp only [levels, List.mem_cons, List.not_mem_nil, or_false] at hg
+  cases d <;> rcases hg with rfl | rfl <;> exact ⟨by decide, by show _ ≤ 4; decide⟩
+
+theorem keyArgs_ofE {d : Direction} {s : State} (h : (ecbX86 d).pre s) :
+    (ecbCoreSpec d).KeyArgs s [eScrR s (ecbCore d)] (Spec.Seed.scheduleAt s.mem ((arg s 0).setWidth 64)) := by
+  have k := keyArgs_of h
+  rw [scr_eq] at k
+  rw [scr_eqE]
+  cases d <;> exact k
+
 theorem ecb_wp (d : Direction) {s₀ : State} (hp : (ecbX86 d).pre s₀) :
     WP isa (ecb d) s₀ fun s' => abiPreserved s₀ s' ∧ (ecbX86 d).post s₀ s' :=
-  WP.mono (ecbLevels_wp (coreSpec d) (gs := levels) (levels_fit d) (ecbPre_of hp) (keyArgs_of hp))
+  WP.mono (ecbLevels_wp (ecbCoreSpec d) (gs := levels)
+    (k := Spec.Seed.scheduleAt s₀.mem ((arg s₀ 0).setWidth 64)) (levels_fitE d)
+    (ecbPre_core (ecbPre_of hp)) (keyArgs_ofE hp))
     fun s' ⟨h1, h2⟩ => ⟨h1, by
       show Spec.Seed.blocksAt s'.mem ((arg s₀ 1).setWidth 64) (arg s₀ 2).toNat = Spec.Seed.ecb _ _ _
-      have e : (coreSpec d).cipher (Spec.Seed.scheduleAt s₀.mem ((arg s₀ 0).setWidth 64)) =
+      have e : (ecbCoreSpec d).cipher (Spec.Seed.scheduleAt s₀.mem ((arg s₀ 0).setWidth 64)) =
           dirCipher d (Spec.Seed.scheduleAt s₀.mem ((arg s₀ 0).setWidth 64)) := rfl
       rw [e] at h2
       cases d
@@ -382,7 +433,7 @@ theorem ecbEncrypt_scrubbed :
   verifiedScrubbedSel (api := Spec.Seed.ecbEncryptApi) (W := 740)
     { code := Impl.StackScratch.X86.withStackScratchWiped 736 3 178 (ecb .encrypt)
       verified := ecb_framed .encrypt }
-    Impl.Seed.X86.AesNiWide.Fn.ecbWords (ecbOut _ _) (by decide) ⟨_, by taint_decide_ct⟩
+    Impl.Seed.X86.AesNiWide.Fn.ecbEncWords (ecbOut _ _) (by decide) ⟨_, by taint_decide_ct⟩
 
 open VG.X86.Scrub in
 /-- `Spec.Seed.ecbDecryptApi` as emitted (`Impl.Seed.X86.AesNiWide.Fn.ecbDecrypt`) meets its contract in
@@ -393,6 +444,6 @@ theorem ecbDecrypt_scrubbed :
   verifiedScrubbedSel (api := Spec.Seed.ecbDecryptApi) (W := 740)
     { code := Impl.StackScratch.X86.withStackScratchWiped 736 3 178 (ecb .decrypt)
       verified := ecb_framed .decrypt }
-    Impl.Seed.X86.AesNiWide.Fn.ecbWords (ecbOut _ _) (by decide) ⟨_, by taint_decide_ct⟩
+    Impl.Seed.X86.AesNiWide.Fn.ecbDecWords (ecbOut _ _) (by decide) ⟨_, by taint_decide_ct⟩
 
 end VG.Proof.Seed.X86.AesNiWide.Ecb

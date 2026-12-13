@@ -1,50 +1,58 @@
 module
 
-public import VerifiedGarbage.Proof.MlKem.X86_64.S4Verified16
 public import VerifiedGarbage.Impl.MlKem.X86_64.Wipe
-public import VerifiedGarbage.Proof.Framework.X86_64.CalleeSide
-public import VerifiedGarbage.Proof.Framework.X86_64.ScrubFillG
-public import VerifiedGarbage.Proof.Framework.X86_64.ScrubCall
-import VerifiedGarbage.Proof.Framework.Lit
-public import VerifiedGarbage.Proof.MlKem.X86_64.SHCT
-public import VerifiedGarbage.Proof.Framework.RelCT
-public import VerifiedGarbage.Proof.MlKem.X86_64.FragPrim
-public import VerifiedGarbage.Proof.MlKem.X86_64.Prfs
-public import VerifiedGarbage.Proof.MlKem.X86_64.Prf8
-import VerifiedGarbage.Proof.MlKem.X86_64.YLanes
 public import VerifiedGarbage.Proof.Bignum.X86_64.Loop
 public import VerifiedGarbage.Proof.Framework.Range
+public import VerifiedGarbage.Proof.Framework.RelCT
+public import VerifiedGarbage.Proof.Framework.TacticTemplate
+public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
+public import VerifiedGarbage.Proof.Framework.X86_64.CalleeSide
+public import VerifiedGarbage.Proof.Framework.X86_64.InstrBits
+public import VerifiedGarbage.Proof.Framework.X86_64.ScrubCall
+public import VerifiedGarbage.Proof.Framework.X86_64.ScrubFillG
 public import VerifiedGarbage.Proof.MlKem.X86_64.Cbd
 public import VerifiedGarbage.Proof.MlKem.X86_64.Decode12
 public import VerifiedGarbage.Proof.MlKem.X86_64.Decode12Avx2
 public import VerifiedGarbage.Proof.MlKem.X86_64.DecodeDecompress
 public import VerifiedGarbage.Proof.MlKem.X86_64.Encode12
+public import VerifiedGarbage.Proof.MlKem.X86_64.FinY
+public import VerifiedGarbage.Proof.MlKem.X86_64.FragPrim
+public import VerifiedGarbage.Proof.MlKem.X86_64.KpkeAcc
 public import VerifiedGarbage.Proof.MlKem.X86_64.Lit
 public import VerifiedGarbage.Proof.MlKem.X86_64.NttR.Top
-public import VerifiedGarbage.Proof.MlKem.X86_64.YNttPack
-public import VerifiedGarbage.Proof.MlKem.X86_64.KpkeAcc
+public import VerifiedGarbage.Proof.MlKem.X86_64.Prf8
+public import VerifiedGarbage.Proof.MlKem.X86_64.Prfs
+public import VerifiedGarbage.Proof.MlKem.X86_64.S4Base
+public import VerifiedGarbage.Proof.MlKem.X86_64.S4CT
+public import VerifiedGarbage.Proof.MlKem.X86_64.SHCT
 public import VerifiedGarbage.Proof.MlKem.X86_64.WritesOnly
-public import VerifiedGarbage.Proof.MlKem.X86_64.FinY
+public import VerifiedGarbage.Proof.MlKem.X86_64.YNttPack
 public import VerifiedGarbage.Proof.MlKem.X86_64.Zero
 public import VerifiedGarbage.Proof.Poly1305.Limbs64
 public import VerifiedGarbage.Proof.Sha3.X86_64.Stream.Pad
-public import VerifiedGarbage.Proof.Framework.TacticTemplate
-public meta import VerifiedGarbage.Proof.Framework.TacticTemplate
-import VerifiedGarbage.Proof.MlKem.X86_64.S4Top
-public import VerifiedGarbage.Proof.Framework.X86_64.InstrBits
-public import VerifiedGarbage.Proof.MlKem.X86_64.S4CT
-meta import VerifiedGarbage.Proof.MlKem.X86_64.S4Top
-import VerifiedGarbage.Proof.MlKem.Bits
-meta import VerifiedGarbage.Proof.MlKem.Bits
 import VerifiedGarbage.Impl.MlKem.X86_64.Frag
+import VerifiedGarbage.Proof.Framework.AddrArith
+import VerifiedGarbage.Proof.Framework.KernelRfl
+import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.RegionsSub
+import VerifiedGarbage.Proof.Framework.TaintBatch
+import VerifiedGarbage.Proof.Framework.X86_64.Avx
 import VerifiedGarbage.Proof.Framework.X86_64.Lit
 import VerifiedGarbage.Proof.Framework.X86_64.Sse
 import VerifiedGarbage.Proof.Framework.X86_64.Words
+import VerifiedGarbage.Proof.MlKem.Bits
 import VerifiedGarbage.Proof.MlKem.Encode
 import VerifiedGarbage.Proof.MlKem.Mem
+import VerifiedGarbage.Proof.MlKem.PolyW
 import VerifiedGarbage.Proof.MlKem.X86_64.FragCall
+import VerifiedGarbage.Proof.MlKem.X86_64.S4Top
+import VerifiedGarbage.Proof.MlKem.X86_64.YLanes
+import VerifiedGarbage.Proof.Sha3.X86_64.Permute
+import all Init.Data.Nat.Bitwise.Basic
+public meta import VerifiedGarbage.Proof.Framework.TacticTemplate
+meta import VerifiedGarbage.Proof.MlKem.X86_64.S4Top
+meta import VerifiedGarbage.Proof.MlKem.Bits
 meta import VerifiedGarbage.Impl.MlKem.X86_64.Frag
 meta import VerifiedGarbage.Proof.Framework.AddrArith
 meta import VerifiedGarbage.Proof.Framework.Bitslice.Lanes
@@ -69,20 +77,32 @@ meta import VerifiedGarbage.Proof.MlKem.X86_64.YLanes
 meta import VerifiedGarbage.Proof.Sha3.X86_64.Stream.Pad
 meta import VerifiedGarbage.Proof.MlKem.X86_64.S4Squeeze
 meta import VerifiedGarbage.Proof.MlKem.X86_64.SHCT
-import VerifiedGarbage.Proof.Framework.TaintBatch
-public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
-import VerifiedGarbage.Proof.Framework.KernelRfl
 meta import VerifiedGarbage.Proof.Framework.KernelRfl
-import VerifiedGarbage.Proof.MlKem.PolyW
 meta import VerifiedGarbage.Proof.Framework.TaintBatch
-import all Init.Data.Nat.Bitwise.Basic
-import VerifiedGarbage.Proof.Framework.X86_64.Avx
-import VerifiedGarbage.Proof.Framework.AddrArith
-import VerifiedGarbage.Proof.Sha3.X86_64.Permute
 meta import VerifiedGarbage.Proof.MlKem.X86_64.Prfs
 meta import VerifiedGarbage.Proof.Framework.Range
 meta import VerifiedGarbage.Proof.Framework.X86_64.Avx
 meta import VerifiedGarbage.Proof.Sha3.X86_64.Permute
+
+/-!
+# ML-KEM on x86-64: `vg_mlkem16_sample_ntt4`, verified
+
+The code of `vg_mlkem_sample_ntt4_avx2` and `_avx512` with 16-bit stores
+(`w16 := true`), whose proofs are theirs for either width (`S4.correct`,
+`S4.ct`); `sample4KW true` implies the shared contract of `Spec/`.
+-/
+
+@[expose] public section
+
+namespace VG.Proof.MlKem.X86_64
+
+open VG VG.X86_64
+
+theorem pBytes_true : Impl.MlKem.X86_64.Sample4.pBytes true = 512 := rfl
+
+end VG.Proof.MlKem.X86_64
+
+end
 
 /-! ### `MlKem.X86_64.SHPCT`, which only this module used -/
 
@@ -1688,7 +1708,6 @@ What the code-property tactics below need of the calls of `v`'s permutation
 function's own instructions evaluated once, with a stub for the permutation. -/
 
 section Keccak
-
 
 theorem absorbP_ctl (P : Proof.Sha3.X86_64.Permutation) : ctlOk (Impl.Sha3.X86_64.Stream.absorbWith P.callee) = true :=
   ctlOk_of_noLoad (Code.allInstrs_of_fillDeep (Proof.Sha3.X86_64.Stream.Absorb.absorb_fill _) P.noMx (by decide +kernel))

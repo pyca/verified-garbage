@@ -1,30 +1,723 @@
 module
 
-public import VerifiedGarbage.Proof.Ed448.Arm.Shake.CT
 public import VerifiedGarbage.Impl.Ed448.Arm.SignCached
+public import VerifiedGarbage.Proof.Ed25519.Arm.Whole.Wrap
 public import VerifiedGarbage.Proof.Ed448.Arm.BaseLit
+public import VerifiedGarbage.Proof.Ed448.Arm.PublicKey.Base
 public import VerifiedGarbage.Proof.Ed448.Arm.ScalarLit
+public import VerifiedGarbage.Proof.Ed448.Arm.ScalarVerified
+public import VerifiedGarbage.Proof.Ed448.Arm.Shake.CT
+public import VerifiedGarbage.Proof.Ed448.Arm.Shake.Header
 public import VerifiedGarbage.Proof.Ed448.Arm.SignCached.Layout
 public import VerifiedGarbage.Proof.Ed448.CombRef
 public import VerifiedGarbage.Proof.Framework.Arm.Contract
+public import VerifiedGarbage.Proof.Framework.Arm.ViaSlot
+public import VerifiedGarbage.Proof.Framework.Contract
 public import VerifiedGarbage.Proof.Framework.TaintSum
-public import VerifiedGarbage.Proof.Ed25519.Arm.Whole.Wrap
+public import VerifiedGarbage.TCB.Registration
 import VerifiedGarbage.Proof.Ed25519.Arm.Whole.BlocksCT
-public import VerifiedGarbage.Proof.Ed448.Arm.SignCached.Calls
-import VerifiedGarbage.Proof.Ed448.Arm.ScalarVerified
 import VerifiedGarbage.Proof.Ed25519.Arm.Whole.EntryCT
+import VerifiedGarbage.Proof.Ed25519.Arm.Whole.Wipe
 import VerifiedGarbage.Proof.Ed25519.Arm.Whole.WrapCT
-public import VerifiedGarbage.Proof.Ed448.Arm.SignCached.Hash
-import VerifiedGarbage.Proof.Ed448.Signing
-import VerifiedGarbage.Proof.Framework.Offset
-import VerifiedGarbage.Proof.Framework.AddrArith
+import VerifiedGarbage.Proof.Ed448.Arm.BaseEncode
 import VerifiedGarbage.Proof.Ed448.Arm.PublicKey.Hash
+import VerifiedGarbage.Proof.Ed448.Signing
+import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.Arm.Exec
+import VerifiedGarbage.Proof.Framework.Arm.Lit
+import VerifiedGarbage.Proof.Framework.Arm.Reduce
+import VerifiedGarbage.Proof.Framework.Arm.RegUpd
+import VerifiedGarbage.Proof.Framework.Arm.RelCT
+import VerifiedGarbage.Proof.Framework.Bswap
+import VerifiedGarbage.Proof.Framework.NativeTaintCore
+import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.OffsetBelow
+import VerifiedGarbage.Proof.Framework.RegionsSub
 import VerifiedGarbage.Proof.Framework.Sig
 import VerifiedGarbage.Proof.Framework.SigEval
-public import VerifiedGarbage.Proof.Framework.Contract
-public import VerifiedGarbage.Proof.Framework.Arm.ViaSlot
-public import VerifiedGarbage.TCB.Registration
+import VerifiedGarbage.Proof.Sha256.Stream
+import VerifiedGarbage.Proof.Sha3.Arm.Stream.Pad
+import VerifiedGarbage.Proof.X25519.Arm.Pass
+import VerifiedGarbage.Proof.X448.Arm.Carry
+import VerifiedGarbage.Proof.X448.Arm.Copy
+import VerifiedGarbage.Proof.X448.Arm.Counters
+import VerifiedGarbage.Proof.X448.Arm.Decode
+import VerifiedGarbage.Proof.X448.Arm.DecodeAll
+import VerifiedGarbage.Proof.X448.Arm.Fill
+import VerifiedGarbage.Proof.X448.Arm.Finish
+import VerifiedGarbage.Proof.X448.Arm.Init
+import VerifiedGarbage.Proof.X448.Arm.Initial
+import VerifiedGarbage.Proof.X448.Arm.MulLoop
+import VerifiedGarbage.Proof.X448.Arm.Normalize
+import VerifiedGarbage.Proof.X448.Arm.RowPass
+import VerifiedGarbage.Proof.X448.Arm.Setup
+import VerifiedGarbage.Proof.X448.Arm.Step
+import VerifiedGarbage.Proof.X448.Bytes
+
+
+/-!
+# Ed448 signing with a cached public key on ARMv7: the hashes
+
+`hdr_step`: the first ten bytes of `dom4(0, C)` at `HDR`. `seed_step`:
+`SHAKE256(seed, 114)` at `S`, and `prune_step`: its first half pruned in
+place. `nonce_step` and `chal_step`: `SHAKE256(dom4(0, C) ‖ prefix ‖ M)` and
+`SHAKE256(dom4(0, C) ‖ R ‖ A ‖ M)` at `HASH`, the prefix at `K` and `R` the
+first half of `out`. Each states what it may write (`W ex`: the outgoing
+stack arguments, the regions `ex`, the state and the working space).
+-/
+
+@[expose] public section
+
+namespace VG.Proof.Ed448.Arm.SignCached
+
+open VG VG.Arm VG.Impl.Ed448.Arm.SignCached VG.Impl.Ed448.Arm.Shake VG.Impl.Ed25519.Arm.Whole
+open VG.Spec.Sha3 (stateAt)
+open VG.Proof.Ed25519.Arm (Whole.Ctx Whole.FR Whole.Within)
+open VG.Proof.Ed448.Arm.Shake (Slot valid Kit Args argVal kWr kArgs sqzWr ScrAt DataOk hdrBytes valid_const
+  valid_frame frame_bytes frame_within hdr_len dom4_eq)
+
+variable {L : Lay} {g : Reg → BitVec 32} {m₀ : Mem} {t : State}
+
+theorem scr_at (L : Lay) : ScrAt 12 L.value SC L.scr := ⟨by decide, rfl⟩
+
+/-! ## What the steps write -/
+
+/-- The outgoing stack arguments, `ex`, the state and the working space. -/
+abbrev W (L : Lay) (ex : List Region) : List Region := kArgs L.E 8 :: ex ++ kWr L.scr
+
+theorem Away.bytes {D : Region} (h : Away L D) {ex : List Region} (hx : ∀ r ∈ ex, D.Disjoint r)
+    {m m' : Mem} (hf : Frame (W L ex) m m') (hn : D.len ≤ 2 ^ 64) :
+    Spec.Ed448.bytesAt m' D.base D.len = Spec.Ed448.bytesAt m D.base D.len := by
+  refine frame_bytes hf (fun r hr => ?_) hn
+  rcases List.mem_cons.mp hr with rfl | hr
+  · exact h.args.symm
+  rcases List.mem_append.mp hr with hr | hr
+  · exact hx r hr
+  · exact h.kwr r hr
+
+theorem W.zero {ex : List Region} {m m' : Mem} (h : Frame [⟨State.addr L.scr, 200⟩] m m') : Frame (W L ex) m m' :=
+  h.mono fun r hr => by
+    rw [List.mem_singleton.mp hr]
+    exact List.mem_cons_of_mem _ (List.mem_append_right _ (by simp [kWr]))
+
+theorem W.abs {ex : List Region} {m m' : Mem} (h : Frame (kArgs L.E 8 :: kWr L.scr) m m') : Frame (W L ex) m m' :=
+  h.mono fun r hr => by
+    rcases List.mem_cons.mp hr with rfl | hr
+    · exact List.mem_cons_self
+    · exact List.mem_cons_of_mem _ (List.mem_append_right _ hr)
+
+theorem W.sqz {ex : List Region} {d : Nat} (hd : L.fr d 114 ∈ ex) {m m' : Mem}
+    (h : Frame (kArgs L.E 8 :: sqzWr L.E L.scr d) m m') : Frame (W L ex) m m' :=
+  h.mono fun r hr => by
+    simp only [sqzWr, List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl | rfl | rfl
+    · exact List.mem_cons_self
+    · exact List.mem_cons_of_mem _ (List.mem_append_right _ (by simp [kWr]))
+    · exact List.mem_cons_of_mem _ (List.mem_append_left _ hd)
+    · exact List.mem_cons_of_mem _ (List.mem_append_right _ (by simp [kWr]))
+
+/-! ## Absorptions, in this layout -/
+
+/-- Data in an input. -/
+theorem Lay.Ok.input_data (hL : L.Ok) {R D : Region} (hR : R ∈ L.inputs) (hw : Whole.Within D R) :
+    DataOk L.E L.inputs L.outputs D ∧ Away L D :=
+  let h := hL.kit.data_input hR hw
+  ⟨.inr ⟨R, List.mem_append_left _ hR, hw⟩, h.2, h.1⟩
+
+theorem first_abs (hc : Ctx L g m₀ t) (hL : L.Ok) (ha : Arguments L m₀) {src len : Value}
+    (vs : valid 12 src) (vl : valid 12 len) {P : BitVec 32} {N : Nat} (hP : argVal L.E L.value src = P)
+    (hN : (argVal L.E L.value len).toNat = N) (hcov : DataOk L.E L.inputs L.outputs ⟨State.addr P, N⟩)
+    (hd : Away L ⟨State.addr P, N⟩) (hfit : P.toNat + N ≤ 2 ^ 32)
+    (hr : Spec.Sha3.Repr t.mem (State.addr L.scr) 136 []) :
+    WP isa (absorb (firstArgs SC src len)) t fun v => Ctx L g m₀ v ∧
+      Frame (kArgs L.E 8 :: kWr L.scr) t.mem v.mem ∧
+      Spec.Sha3.Repr v.mem (State.addr L.scr) 136 (Spec.Ed448.bytesAt t.mem (State.addr P) N) ∧
+      v.gpr .r0 = BitVec.ofNat 32 (N % 136) :=
+  hL.kit.firstAt hc ha (scr_at L) vs vl hP hN hcov hd.kwr hd.args hfit hr
+
+theorem next_abs (hc : Ctx L g m₀ t) (hL : L.Ok) (ha : Arguments L m₀) {src len : Value}
+    (vs : valid 12 src) (vl : valid 12 len) {P : BitVec 32} {N : Nat} (hP : argVal L.E L.value src = P)
+    (hN : (argVal L.E L.value len).toNat = N) (hcov : DataOk L.E L.inputs L.outputs ⟨State.addr P, N⟩)
+    (hd : Away L ⟨State.addr P, N⟩) (hfit : P.toNat + N ≤ 2 ^ 32)
+    {msg : List Byte} (hr : Spec.Sha3.Repr t.mem (State.addr L.scr) 136 msg)
+    (hpos : t.gpr .r0 = BitVec.ofNat 32 (msg.length % 136)) :
+    WP isa (absorb (nextArgs SC src len)) t fun v => Ctx L g m₀ v ∧
+      Frame (kArgs L.E 8 :: kWr L.scr) t.mem v.mem ∧
+      Spec.Sha3.Repr v.mem (State.addr L.scr) 136 (msg ++ Spec.Ed448.bytesAt t.mem (State.addr P) N) ∧
+      v.gpr .r0 = BitVec.ofNat 32 ((msg ++ Spec.Ed448.bytesAt t.mem (State.addr P) N).length % 136) :=
+  hL.kit.nextAt hc ha (scr_at L) vs vl hP hN hcov hd.kwr hd.args hfit hr hpos
+
+/-! ## The header -/
+
+theorem hdr_step (hc : Ctx L g m₀ t) (hL : L.Ok) (ha : Arguments L m₀) :
+    WP isa (.block (hdrAt 4 HDR)) t fun u => Ctx L g m₀ u ∧
+      Spec.Ed448.bytesAt u.mem (State.addr L.E + BitVec.ofNat 64 HDR) 10 = hdrBytes L.ctxLen :=
+  WP.mono (hL.kit.hdr_ok hc ha (j := 4) (by decide) hL.cl (by decide)) fun _ ⟨hu, _, hb⟩ => ⟨hu, hb⟩
+
+/-! ## `SHAKE256(seed, 114)`, and `s` -/
+
+theorem seed_step (hc : Ctx L g m₀ t) (hL : L.Ok) (ha : Arguments L m₀) :
+    WP isa seedHash t fun u => Ctx L g m₀ u ∧ Frame (W L [L.fr S 114]) t.mem u.mem ∧
+      Spec.Ed448.bytesAt u.mem (State.addr L.E + BitVec.ofNat 64 S) 114 =
+        Spec.Sha3.shake256 (Spec.Ed448.bytesAt m₀ (State.addr L.seed) 57) 114 := by
+  have hk := hL.kit
+  obtain hw : Whole.Within ⟨State.addr L.seed, 57⟩ L.SEED := ⟨0, (BitVec.add_zero _).symm, by simp⟩
+  obtain hR : L.SEED ∈ L.inputs := by simp [Lay.inputs]
+  obtain ⟨hcov, hd⟩ := hL.input_data hR hw
+  unfold seedHash
+  refine WP.seq (WP.mono (hk.zero_ok hc ha (scr_at L)) fun t1 ⟨hc1, hz, hf1⟩ => ?_)
+  refine WP.seq (WP.mono (first_abs hc1 hL ha (src := .caller 1 0) (len := .const 57) (P := L.seed) (N := 57)
+    ⟨by decide, by decide⟩ (valid_const (by decide)) (by simp [argVal, Lay.value]) rfl hcov hd hL.ne
+    (PublicKey.repr_nil hz))
+    fun t2 ⟨hc2, hf2, hr2, hp2⟩ => ?_)
+  refine WP.seq (WP.mono (hk.pad_step hc2 ha (scr_at L) hr2 (by rw [hp2]; simp [Spec.Ed448.bytesAt]))
+    fun t3 ⟨hc3, hf3, hs3⟩ => ?_)
+  refine WP.mono (hk.sqz_step hc3 ha (scr_at L) (d := S) (by decide) (by decide)) fun u ⟨hu, hf4, hb⟩ =>
+    ⟨hu, ((W.zero hf1).trans (W.abs hf2)).trans ((W.abs hf3).trans (W.sqz (by simp) hf4)), ?_⟩
+  obtain e := hk.input_bytes hc1 hR hw (by change 57 ≤ 2 ^ 64; decide)
+  simp only at e
+  rw [hb, hs3, ← PublicKey.shake256_eq, e]
+
+theorem prune_step (hc : Ctx L g m₀ t) (hL : L.Ok) :
+    WP isa prune t fun u => Ctx L g m₀ u ∧ Frame [L.fr S 57] t.mem u.mem ∧
+      Spec.Ed448.decodeLE (Spec.Ed448.bytesAt u.mem (State.addr L.E + BitVec.ofNat 64 S) 57) =
+        Spec.Ed448.prune (Spec.Ed448.bytesAt t.mem (State.addr L.E + BitVec.ofNat 64 S) 114) := by
+  unfold prune
+  refine WP.seq (VG.Proof.X25519.Arm.WP.cons (s' := t.setReg .r12 (t.sp + BitVec.ofNat 32 S))
+    (by simp [reduceExec, S]) (WP.block_nil ?_))
+  have hsp := hc.sp
+  have ht := hL.top
+  obtain e12 : (t.setReg .r12 (t.sp + BitVec.ofNat 32 S)).gpr .r12 = L.E + BitVec.ofNat 32 S := by
+    simp [State.setReg, hsp]
+  refine WP.mono (PublicKey.pruneOps_ok (q := State.addr L.E + BitVec.ofNat 64 S)
+    (by rw [e12]; exact hL.kit.frame_addr (by decide))
+    (by rw [e12]; exact hL.kit.frame_fit (by decide))
+    (fun j hj => by
+      obtain h := hc.writable_frame (Offset.contains_base (State.addr L.E) (d := S + j) (n := 1)
+        (k := 248) (by simp only [S]; omega_using [hj]) (by simp only [S]; omega_using [hj]))
+      rw [← Offset.add_add] at h
+      exact h))
+    fun u ⟨um, usp, urd, uwr, ug⟩ => ?_
+  obtain hf : Frame [L.fr S 57] t.mem u.mem := by
+    rw [um]
+    refine (((Frame.refl _ _).writeW (List.mem_singleton_self _) _ ?_).writeW (List.mem_singleton_self _) _
+      ?_).writeW (List.mem_singleton_self _) _ ?_
+    · have h := Offset.contains_base (State.addr L.E + BitVec.ofNat 64 S) (d := 0) (n := 1) (k := 57) (by omega_using []) (by omega_using [])
+      rw [show State.addr L.E + BitVec.ofNat 64 S + BitVec.ofNat 64 0 = State.addr L.E + BitVec.ofNat 64 S from
+        BitVec.add_zero _] at h
+      exact h
+    · exact Offset.contains_base _ (by omega_using []) (by omega_using [])
+    · exact Offset.contains_base _ (by omega_using []) (by omega_using [])
+  refine ⟨?_, hf, ?_⟩
+  · refine hc.of_frame urd uwr usp ?_ hf ?_
+    · intro r hr _
+      rw [ug r (by rintro rfl; simp [preserved] at hr)]
+      exact RegUpd.gpr_setReg_of_ne _ _ (by rintro rfl; simp [preserved] at hr)
+    · intro r hr
+      rw [List.mem_singleton.mp hr]
+      exact .inl (Offset.sub_base _ (by simp only [S]; omega_using []))
+  · rw [um, PublicKey.pruned_value]
+    unfold Spec.Ed448.prune
+    rw [PublicKey.bytesAt_take57]
+    rfl
+
+/-! ## The nonce's and the challenge's hashes -/
+
+theorem Lay.Ok.away_hdr (hL : L.Ok) : Away L (L.fr HDR 10) := hL.away_fr (by decide) (by decide)
+theorem Lay.Ok.away_k (hL : L.Ok) : Away L (L.fr K 57) := hL.away_fr (by decide) (by decide)
+theorem Lay.Ok.away_s (hL : L.Ok) : Away L (L.fr S 57) := hL.away_fr (by decide) (by decide)
+
+/-- `SHAKE256(dom4(0, C) ‖ prefix ‖ M, 114)` in the frame at `HASH`, the
+header of `dom4` at `HDR` and the prefix at `K`. -/
+theorem nonce_step (hc : Ctx L g m₀ t) (hL : L.Ok) (ha : Arguments L m₀)
+    (hh : Spec.Ed448.bytesAt t.mem (State.addr L.E + BitVec.ofNat 64 HDR) 10 = hdrBytes L.ctxLen) :
+    WP isa nonceHash t fun u => Ctx L g m₀ u ∧ Frame (W L [L.fr HASH 114]) t.mem u.mem ∧
+      Spec.Ed448.bytesAt u.mem (State.addr L.E + BitVec.ofNat 64 HASH) 114 =
+        Spec.Ed448.hash (Spec.Ed448.bytesAt m₀ (State.addr L.ctx) L.ctxLen.toNat)
+          (Spec.Ed448.bytesAt t.mem (State.addr L.E + BitVec.ofNat 64 K) 57 ++
+            Spec.Ed448.bytesAt m₀ (State.addr L.msg) L.len.toNat) := by
+  have hk := hL.kit
+  obtain wx : Whole.Within ⟨State.addr L.ctx, L.ctxLen.toNat⟩ L.CTX := ⟨0, (BitVec.add_zero _).symm, by simp⟩
+  obtain wm : Whole.Within ⟨State.addr L.msg, L.len.toNat⟩ L.MSG := ⟨0, (BitVec.add_zero _).symm, by simp⟩
+  obtain rx : L.CTX ∈ L.inputs := by simp [Lay.inputs]
+  obtain rm : L.MSG ∈ L.inputs := by simp [Lay.inputs]
+  obtain ⟨cx, dx⟩ := hL.input_data rx wx
+  obtain ⟨cm, dm⟩ := hL.input_data rm wm
+  unfold nonceHash
+  -- Zero the state.
+  refine WP.seq (WP.mono (hk.zero_ok hc ha (scr_at L)) fun t1 ⟨hc1, hz, hf1⟩ => ?_)
+  -- The header.
+  refine WP.seq (WP.mono (first_abs hc1 hL ha (src := .frame HDR) (len := .const 10)
+    (P := L.E + BitVec.ofNat 32 HDR) (N := 10) (valid_frame (by decide)) (valid_const (by decide)) rfl rfl
+    (by rw [hk.frame_addr (by decide)]; exact .inl (frame_within _ (by decide)))
+    (by rw [hk.frame_addr (by decide)]; exact hL.away_hdr) (hk.frame_fit (by decide)) (PublicKey.repr_nil hz))
+    fun t2 ⟨hc2, hf2, hr2, hp2⟩ => ?_)
+  obtain hh1 := hL.away_hdr.bytes (ex := []) (fun _ h => nomatch h) (W.zero hf1) (by change 10 ≤ 2 ^ 64; decide)
+  simp only at hh1
+  rw [hk.frame_addr (by decide), hh1, hh] at hr2
+  obtain hp2' : t2.gpr .r0 = BitVec.ofNat 32 ((hdrBytes L.ctxLen).length % 136) := by rw [hp2, hdr_len]
+  -- The context.
+  refine WP.seq (WP.mono (next_abs hc2 hL ha (src := .caller 3 0) (len := .caller 4 0) (P := L.ctx)
+    (N := L.ctxLen.toNat) ⟨by decide, by decide⟩ ⟨by decide, by decide⟩ (by simp [argVal, Lay.value])
+    (by simp [argVal, Lay.value]) cx dx hL.nx hr2 hp2') fun t3 ⟨hc3, hf3, hr3, hp3⟩ => ?_)
+  obtain ex := hk.input_bytes hc2 rx wx (by change L.ctxLen.toNat ≤ 2 ^ 64; have := L.ctxLen.isLt; omega_using [])
+  simp only at ex
+  rw [ex] at hr3 hp3
+  -- The prefix.
+  refine WP.seq (WP.mono (next_abs hc3 hL ha (src := .frame K) (len := .const 57)
+    (P := L.E + BitVec.ofNat 32 K) (N := 57) (valid_frame (by decide)) (valid_const (by decide)) rfl rfl
+    (by rw [hk.frame_addr (by decide)]; exact .inl (frame_within _ (by decide)))
+    (by rw [hk.frame_addr (by decide)]; exact hL.away_k) (hk.frame_fit (by decide)) hr3 hp3)
+    fun t4 ⟨hc4, hf4, hr4, hp4⟩ => ?_)
+  obtain hk3 := hL.away_k.bytes (ex := []) (fun _ h => nomatch h)
+    (((W.zero hf1).trans (W.abs hf2)).trans (W.abs hf3)) (by change 57 ≤ 2 ^ 64; decide)
+  simp only at hk3
+  rw [hk.frame_addr (by decide), hk3] at hr4 hp4
+  -- The message.
+  refine WP.seq (WP.mono (next_abs hc4 hL ha (src := .caller 5 0) (len := LEN) (P := L.msg)
+    (N := L.len.toNat) ⟨by decide, by decide⟩ ⟨by decide, by decide⟩ (by simp [argVal, Lay.value])
+    (by simp [argVal, Lay.value, LEN]) cm dm hL.nm hr4 hp4) fun t5 ⟨hc5, hf5, hr5, hp5⟩ => ?_)
+  obtain em := hk.input_bytes hc4 rm wm (by change L.len.toNat ≤ 2 ^ 64; have := L.len.isLt; omega_using [])
+  simp only at em
+  rw [em] at hr5 hp5
+  -- Pad and squeeze.
+  refine WP.seq (WP.mono (hk.pad_step hc5 ha (scr_at L) hr5 hp5) fun t6 ⟨hc6, hf6, hs6⟩ => ?_)
+  refine WP.mono (hk.sqz_step hc6 ha (scr_at L) (d := HASH) (by decide) (by decide)) fun u ⟨hu, hf7, hb⟩ =>
+    ⟨hu, ((((W.zero hf1).trans (W.abs hf2)).trans ((W.abs hf3).trans (W.abs hf4))).trans
+      ((W.abs hf5).trans ((W.abs hf6).trans (W.sqz (by simp) hf7)))), ?_⟩
+  rw [hb, hs6, ← PublicKey.shake256_eq, Spec.Ed448.hash,
+    dom4_eq L.ctxLen _ _ (by simp [Spec.Ed448.bytesAt])]
+  simp only [List.append_assoc]
+
+/-- `SHAKE256(dom4(0, C) ‖ R ‖ A ‖ M, 114)` in the frame at `HASH`, the header
+of `dom4` at `HDR` and `R` the first half of `out`. -/
+theorem chal_step (hc : Ctx L g m₀ t) (hL : L.Ok) (ha : Arguments L m₀)
+    (hh : Spec.Ed448.bytesAt t.mem (State.addr L.E + BitVec.ofNat 64 HDR) 10 = hdrBytes L.ctxLen) :
+    WP isa chalHash t fun u => Ctx L g m₀ u ∧ Frame (W L [L.fr HASH 114]) t.mem u.mem ∧
+      Spec.Ed448.bytesAt u.mem (State.addr L.E + BitVec.ofNat 64 HASH) 114 =
+        Spec.Ed448.hash (Spec.Ed448.bytesAt m₀ (State.addr L.ctx) L.ctxLen.toNat)
+          (Spec.Ed448.bytesAt t.mem (State.addr L.out) 57 ++ Spec.Ed448.bytesAt m₀ (State.addr L.pk) 57 ++
+            Spec.Ed448.bytesAt m₀ (State.addr L.msg) L.len.toNat) := by
+  have hk := hL.kit
+  obtain wx : Whole.Within ⟨State.addr L.ctx, L.ctxLen.toNat⟩ L.CTX := ⟨0, (BitVec.add_zero _).symm, by simp⟩
+  obtain wp : Whole.Within ⟨State.addr L.pk, 57⟩ L.PK := ⟨0, (BitVec.add_zero _).symm, by simp⟩
+  obtain wm : Whole.Within ⟨State.addr L.msg, L.len.toNat⟩ L.MSG := ⟨0, (BitVec.add_zero _).symm, by simp⟩
+  obtain rx : L.CTX ∈ L.inputs := by simp [Lay.inputs]
+  obtain rp : L.PK ∈ L.inputs := by simp [Lay.inputs]
+  obtain rm : L.MSG ∈ L.inputs := by simp [Lay.inputs]
+  obtain ⟨cx, dx⟩ := hL.input_data rx wx
+  obtain ⟨cp, dp⟩ := hL.input_data rp wp
+  obtain ⟨cm, dm⟩ := hL.input_data rm wm
+  unfold chalHash
+  -- Zero the state.
+  refine WP.seq (WP.mono (hk.zero_ok hc ha (scr_at L)) fun t1 ⟨hc1, hz, hf1⟩ => ?_)
+  -- The header.
+  refine WP.seq (WP.mono (first_abs hc1 hL ha (src := .frame HDR) (len := .const 10)
+    (P := L.E + BitVec.ofNat 32 HDR) (N := 10) (valid_frame (by decide)) (valid_const (by decide)) rfl rfl
+    (by rw [hk.frame_addr (by decide)]; exact .inl (frame_within _ (by decide)))
+    (by rw [hk.frame_addr (by decide)]; exact hL.away_hdr) (hk.frame_fit (by decide)) (PublicKey.repr_nil hz))
+    fun t2 ⟨hc2, hf2, hr2, hp2⟩ => ?_)
+  obtain hh1 := hL.away_hdr.bytes (ex := []) (fun _ h => nomatch h) (W.zero hf1) (by change 10 ≤ 2 ^ 64; decide)
+  simp only at hh1
+  rw [hk.frame_addr (by decide), hh1, hh] at hr2
+  obtain hp2' : t2.gpr .r0 = BitVec.ofNat 32 ((hdrBytes L.ctxLen).length % 136) := by rw [hp2, hdr_len]
+  -- The context.
+  refine WP.seq (WP.mono (next_abs hc2 hL ha (src := .caller 3 0) (len := .caller 4 0) (P := L.ctx)
+    (N := L.ctxLen.toNat) ⟨by decide, by decide⟩ ⟨by decide, by decide⟩ (by simp [argVal, Lay.value])
+    (by simp [argVal, Lay.value]) cx dx hL.nx hr2 hp2') fun t3 ⟨hc3, hf3, hr3, hp3⟩ => ?_)
+  obtain ex := hk.input_bytes hc2 rx wx (by change L.ctxLen.toNat ≤ 2 ^ 64; have := L.ctxLen.isLt; omega_using [])
+  simp only at ex
+  rw [ex] at hr3 hp3
+  -- `R`.
+  refine WP.seq (WP.mono (next_abs hc3 hL ha (src := .caller 0 0) (len := .const 57) (P := L.out) (N := 57)
+    ⟨by decide, by decide⟩ (valid_const (by decide)) (by simp [argVal, Lay.value]) rfl
+    (.inr ⟨L.OUT, List.mem_append_right _ (out_in L), r0_within L⟩) hL.away_r0 (by have := hL.no; omega_using [this]) hr3 hp3)
+    fun t4 ⟨hc4, hf4, hr4, hp4⟩ => ?_)
+  obtain hr3' := hL.away_r0.bytes (ex := []) (fun _ h => nomatch h)
+    (((W.zero hf1).trans (W.abs hf2)).trans (W.abs hf3)) (by change 57 ≤ 2 ^ 64; decide)
+  simp only at hr3'
+  rw [hr3'] at hr4 hp4
+  -- `A`.
+  refine WP.seq (WP.mono (next_abs hc4 hL ha (src := .caller 2 0) (len := .const 57) (P := L.pk) (N := 57)
+    ⟨by decide, by decide⟩ (valid_const (by decide)) (by simp [argVal, Lay.value]) rfl cp dp hL.np hr4 hp4)
+    fun t5 ⟨hc5, hf5, hr5, hp5⟩ => ?_)
+  obtain ep := hk.input_bytes hc4 rp wp (by change 57 ≤ 2 ^ 64; decide)
+  simp only at ep
+  rw [ep] at hr5 hp5
+  -- The message.
+  refine WP.seq (WP.mono (next_abs hc5 hL ha (src := .caller 5 0) (len := LEN) (P := L.msg)
+    (N := L.len.toNat) ⟨by decide, by decide⟩ ⟨by decide, by decide⟩ (by simp [argVal, Lay.value])
+    (by simp [argVal, Lay.value, LEN]) cm dm hL.nm hr5 hp5) fun t6 ⟨hc6, hf6, hr6, hp6⟩ => ?_)
+  obtain em := hk.input_bytes hc5 rm wm (by change L.len.toNat ≤ 2 ^ 64; have := L.len.isLt; omega_using [])
+  simp only at em
+  rw [em] at hr6 hp6
+  -- Pad and squeeze.
+  refine WP.seq (WP.mono (hk.pad_step hc6 ha (scr_at L) hr6 hp6) fun t7 ⟨hc7, hf7, hs7⟩ => ?_)
+  refine WP.mono (hk.sqz_step hc7 ha (scr_at L) (d := HASH) (by decide) (by decide)) fun u ⟨hu, hf8, hb⟩ =>
+    ⟨hu, ((((W.zero hf1).trans (W.abs hf2)).trans ((W.abs hf3).trans (W.abs hf4))).trans
+      (((W.abs hf5).trans (W.abs hf6)).trans ((W.abs hf7).trans (W.sqz (by simp) hf8)))), ?_⟩
+  rw [hb, hs7, ← PublicKey.shake256_eq, Spec.Ed448.hash,
+    dom4_eq L.ctxLen _ _ (by simp [Spec.Ed448.bytesAt])]
+  simp only [List.append_assoc]
+
+end VG.Proof.Ed448.Arm.SignCached
+
+end
+
+/-!
+# Ed448 signing with a cached public key on ARMv7: the scalar calls
+
+`reduceR_step`: `r`, the nonce's hash reduced modulo `L`, into the second
+half of `out`; `base_step`: `R = [r]B` into its first half, given the
+reference comb's agreement with the specification (`BaseCombOk`, a
+hypothesis); `reduceK_step`: `k` at `K`; `mulAdd_step`:
+`S = (r + k s) mod L` over `r` (`vg_ed448_scalar_mul_add`'s output may be
+one of its inputs); `wipe_step`: the locals cleared. Each through
+`Whole.call_ok` with the callee's contract on this target, and stating what
+it may write.
+-/
+
+@[expose] public section
+
+namespace VG.Proof.Ed448.Arm.SignCached
+
+open VG VG.Arm VG.Impl.Ed448.Arm.SignCached VG.Impl.Ed25519.Arm.Whole
+open VG.Proof.Ed25519.Arm (Whole.Ctx Whole.FR Whole.Within Whole.call_ok Whole.Ctx.zeroWords)
+open VG.Proof.Ed448.Arm.Shake (Slot valid Kit Args argVal kWr kArgs valid_const valid_frame frame_within
+  frame_bytes bytes_setup)
+open VG.Proof.Ed448.Arm (scalarReduceLocal scalarReduce_ok scalarBaseLocal scalarBase_ok scalarMulAddLocal
+  scalarMulAdd_ok)
+open VG.Proof.Ed448.Arm (baseSlotLocal baseSlotR baseSlot_ok scalarBaseS_ok scalarBaseS_noFrames)
+open VG.Proof.Arm (Contract.slot_pre Contract.slot_post slotReg slotAddr)
+open VG.Proof.Ed448 (BaseCombOk)
+
+variable {fv : Bool}
+
+variable {L : Lay} {g : Reg → BitVec 32} {m₀ : Mem} {t : State}
+
+theorem W.call {ex : List Region} {k : Nat} (hk : k ≤ 8) {m1 m2 m3 : Mem}
+    (h1 : Frame [⟨State.addr L.E, k⟩] m1 m2) (h2 : Frame ex m2 m3) : Frame (W L ex) m1 m3 := by
+  refine (Frame.sub h1 fun r hr => ⟨kArgs L.E 8, List.mem_cons_self, ?_⟩).trans
+    (h2.mono fun r hr => List.mem_cons_of_mem _ (List.mem_append_left _ hr))
+  rw [List.mem_singleton.mp hr]
+  exact Region.sub_prefix hk
+
+theorem gpr_entry {s : State} {rd wr : List Region} {r : Reg} (hr : r ∉ linkRegs) :
+    (s.callEntry.withRegions rd wr).gpr r = s.gpr r := by
+  rw [State.withRegions_gpr, State.callEntry_gpr _ hr]
+
+/-! ## `r` -/
+
+theorem reduce_noFrames : Impl.Ed448.Arm.scalarReduce.noFrames = true := by lit_decide
+
+def ReduceArgs (L : Lay) (out wide : BitVec 32) (t : State) : Prop :=
+  t.gpr .r0 = out ∧ t.gpr .r1 = wide ∧ t.gpr .r2 = L.scr
+
+/-- `vg_ed448_scalar_reduce` from 114 bytes of the frame at `HASH` into `O`. -/
+theorem reduce_pre (hL : L.Ok) {o : BitVec 32} {O : Region} (hO : O = ⟨State.addr o, 57⟩)
+    (hof : o.toNat + 57 ≤ 2 ^ 32) (hoh : O.Disjoint (L.fr HASH 114)) (hos : O.Disjoint L.SCR)
+    (ha : ReduceArgs L o (L.E + BitVec.ofNat 32 HASH) t) :
+    scalarReduceLocal.pre (t.callEntry.withRegions [L.fr HASH 114] [O, L.SCR]) := by
+  obtain ⟨h0, h1, h2⟩ := ha
+  subst hO
+  simp only [scalarReduceLocal]
+  rw [gpr_entry (by decide : Reg.r0 ∉ linkRegs), gpr_entry (by decide : Reg.r1 ∉ linkRegs),
+    gpr_entry (by decide : Reg.r2 ∉ linkRegs), h0, h1, h2, State.withRegions_rd, State.withRegions_wr,
+    hL.kit.frame_addr (by decide)]
+  exact ⟨rfl, rfl, hoh, hos, hL.kit.stack_scr (by decide), hof, hL.kit.frame_fit (by decide), hL.nc⟩
+
+theorem reduce_covers {O : Region} (hO : Whole.Within O (Whole.FR L.E) ∨ ∃ R ∈ L.outputs, Whole.Within O R) :
+    Covers ([L.fr HASH 114] ++ [O, L.SCR]) (L.inputs ++ Whole.FR L.E :: L.outputs) := by
+  refine Shake.covers_of fun r hr => ?_
+  simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl | rfl
+  · exact .inl (frame_within _ (by decide))
+  · rcases hO with h | ⟨R, hR, h⟩
+    · exact .inl h
+    · exact .inr ⟨R, List.mem_append_right _ hR, h⟩
+  · exact .inr ⟨L.SCR, List.mem_append_right _ (scr_in L), scr_within L⟩
+
+theorem reduce_writes {O : Region} (hO : Whole.Within O (Whole.FR L.E) ∨ ∃ R ∈ L.outputs, Whole.Within O R) :
+    ∀ r ∈ [O, L.SCR], Whole.Within r (Whole.FR L.E) ∨ ∃ R ∈ L.outputs, Whole.Within r R := by
+  intro r hr
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl
+  · exact hO
+  · exact .inr ⟨L.SCR, scr_in L, scr_within L⟩
+
+/-- The call, from its arguments in registers. -/
+theorem reduce_call (hc : Ctx L g m₀ t) (hL : L.Ok) {o : BitVec 32} {O : Region} (hO : O = ⟨State.addr o, 57⟩)
+    (hof : o.toNat + 57 ≤ 2 ^ 32) (hoh : O.Disjoint (L.fr HASH 114)) (hos : O.Disjoint L.SCR)
+    (hw : Whole.Within O (Whole.FR L.E) ∨ ∃ R ∈ L.outputs, Whole.Within O R)
+    (ha : ReduceArgs L o (L.E + BitVec.ofNat 32 HASH) t) :
+    WP isa (.call "vg_ed448_scalar_reduce" Impl.Ed448.Arm.scalarReduce) t fun u => Ctx L g m₀ u ∧
+      Frame [O, L.SCR] t.mem u.mem ∧
+      Spec.Ed448.bytesAt u.mem (State.addr o) 57 =
+        Spec.Ed448.scalarReduce (Spec.Ed448.bytesAt t.mem (State.addr L.E + BitVec.ofNat 64 HASH) 114) := by
+  refine Whole.call_ok hc scalarReduce_ok reduce_noFrames (reduce_pre hL hO hof hoh hos ha) (reduce_covers hw)
+    (reduce_writes hw) fun v hv hf hp => ⟨hv, hf, ?_⟩
+  change Spec.Ed448.bytesAt v.mem (State.addr (t.callEntry.gpr .r0)) 57 =
+    Spec.Ed448.scalarReduce (Spec.Ed448.bytesAt t.mem (State.addr (t.callEntry.gpr .r1)) 114) at hp
+  rw [State.callEntry_gpr _ (by decide : Reg.r0 ∉ linkRegs),
+    State.callEntry_gpr _ (by decide : Reg.r1 ∉ linkRegs), ha.1, ha.2.1, hL.kit.frame_addr (by decide)] at hp
+  exact hp
+
+/-- `r` into the second half of `out`. -/
+theorem reduceR_step (hc : Ctx L g m₀ t) (hL : L.Ok) (ha : Arguments L m₀) :
+    WP isa (callWith reduceRArgs "vg_ed448_scalar_reduce" Impl.Ed448.Arm.scalarReduce) t fun u =>
+      Ctx L g m₀ u ∧ Frame (W L [L.ob 57 57, L.SCR]) t.mem u.mem ∧
+      Spec.Ed448.bytesAt u.mem (State.addr L.out + BitVec.ofNat 64 57) 57 =
+        Spec.Ed448.scalarReduce (Spec.Ed448.bytesAt t.mem (State.addr L.E + BitVec.ofNat 64 HASH) 114) := by
+  refine WP.seq (WP.mono (hL.kit.setup_ok hc ha
+    (args := [(.r0, .caller 0 57), (.r1, .frame HASH), (.r2, .caller SC 0)]) (stk := [])
+    (by decide) (by simp only [List.forall_mem_cons]
+                    exact ⟨⟨by decide, by decide⟩, valid_frame (by decide), ⟨by decide, by decide⟩, fun _ h => nomatch h⟩)
+    (by simp [preserved]) (by decide) (by simp))
+    fun u ⟨hu, hm, hs, _⟩ => ?_)
+  have h0 := hs (.r0, .caller 0 57) (by simp)
+  have h1 := hs (.r1, .frame HASH) (by simp)
+  have h2 := hs (.r2, .caller SC 0) (by simp)
+  simp only [argVal, Lay.value, SC, BitVec.add_zero] at h0 h1 h2
+  have he := bytes_setup hm (D := L.fr HASH 114) (Shake.frame_out (by decide) (by decide)) (by change 114 ≤ 2 ^ 64; decide)
+  simp only at he
+  refine WP.mono (reduce_call hu hL (o := L.out + BitVec.ofNat 32 57) (O := L.ob 57 57)
+    (by rw [hL.ob_addr (by decide)]) (hL.ob_fit (by decide) (by decide)) (hL.ob_stk (by decide) (by decide))
+    (hL.ob_scr (by decide)) (.inr ⟨L.OUT, out_in L, Lay.Ok.ob_within (by decide)⟩) ⟨h0, h1, h2⟩)
+    fun v ⟨hv, hf, hp⟩ => ⟨hv, W.call (by simp) hm hf, ?_⟩
+  rw [← hL.ob_addr (by decide), hp, he]
+
+/-! ## `R` -/
+
+def BaseArgs (L : Lay) (t : State) : Prop :=
+  t.gpr .r0 = L.out ∧ t.gpr .r1 = L.out + BitVec.ofNat 32 57 ∧ t.gpr .r2 = L.scr
+
+theorem base_pre (hL : L.Ok) (ha : BaseArgs L t) :
+    scalarBaseLocal.pre (t.callEntry.withRegions [L.ob 57 57] [L.R0, L.SCR]) := by
+  obtain ⟨h0, h1, h2⟩ := ha
+  simp only [scalarBaseLocal]
+  rw [gpr_entry (by decide : Reg.r0 ∉ linkRegs), gpr_entry (by decide : Reg.r1 ∉ linkRegs),
+    gpr_entry (by decide : Reg.r2 ∉ linkRegs), h0, h1, h2, State.withRegions_rd, State.withRegions_wr,
+    hL.ob_addr (by decide)]
+  exact ⟨rfl, rfl, hL.oc.sub_left (r0_sub L), hL.ob_scr (by decide), by have := hL.no; omega_using [this],
+    hL.ob_fit (by decide) (by decide), hL.nc⟩
+
+theorem base_covers (L : Lay) : Covers ([L.ob 57 57] ++ [L.R0, L.SCR]) (L.inputs ++ Whole.FR L.E :: L.outputs) := by
+  refine Shake.covers_of fun r hr => ?_
+  simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl | rfl
+  · exact .inr ⟨L.OUT, List.mem_append_right _ (out_in L), Lay.Ok.ob_within (by decide)⟩
+  · exact .inr ⟨L.OUT, List.mem_append_right _ (out_in L), r0_within L⟩
+  · exact .inr ⟨L.SCR, List.mem_append_right _ (scr_in L), scr_within L⟩
+
+theorem base_writes (L : Lay) : ∀ r ∈ [L.R0, L.SCR],
+    Whole.Within r (Whole.FR L.E) ∨ ∃ R ∈ L.outputs, Whole.Within r R := by
+  intro r hr
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl
+  · exact .inr ⟨L.OUT, out_in L, r0_within L⟩
+  · exact .inr ⟨L.SCR, scr_in L, scr_within L⟩
+
+theorem slot_addrSC (hL : L.Ok) :
+    State.addr (L.E + BitVec.ofNat 32 Impl.Ed448.Arm.BASESLOT) =
+      State.addr L.E + BitVec.ofNat 64 Impl.Ed448.Arm.BASESLOT :=
+  addr_add (by have := hL.top; simp only [Impl.Ed448.Arm.BASESLOT]; omega_using [this])
+
+/-- The precondition of the call, its slot holding the multiplication's address. -/
+theorem baseS_pre (hL : L.Ok) (hc : Ctx L g m₀ t) (ha : BaseArgs L t)
+    (hm : t.mem.readW (State.addr L.E + BitVec.ofNat 64 Impl.Ed448.Arm.BASESLOT) 32 =
+      t.syms (Impl.X448.Arm.mulName fv)) :
+    (baseSlotLocal fv).pre (t.callEntry.withRegions ([L.ob 57 57] ++ [baseSlotR L.E]) [L.R0, L.SCR]) := by
+  have hs : slotReg Impl.Ed448.Arm.BASESLOT t.callEntry = baseSlotR L.E := by
+    simp only [slotReg, slotAddr, baseSlotR, State.callEntry_sp, hc.sp, slot_addrSC hL]
+  rw [← hs]
+  refine Contract.slot_pre (base_pre hL ha) ?_ ?_
+  · rw [show slotAddr Impl.Ed448.Arm.BASESLOT t.callEntry = (baseSlotR L.E).base from congrArg Region.base hs,
+      State.callEntry_mem]
+    exact hm
+  · intro w hw
+    rw [hs]
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
+    rcases hw with rfl | rfl
+    · exact (hL.ko.sub_left (Offset.sub_base _ (by decide : Impl.Ed448.Arm.BASESLOT + 4 ≤ 280))).sub_right
+        (r0_sub L)
+    · exact hL.kc.sub_left (Offset.sub_base _ (by decide : Impl.Ed448.Arm.BASESLOT + 4 ≤ 280))
+
+theorem baseS_covers (L : Lay) :
+    Covers (([L.ob 57 57] ++ [baseSlotR L.E]) ++ [L.R0, L.SCR]) (L.inputs ++ Whole.FR L.E :: L.outputs) := by
+  refine Shake.covers_of fun r hr => ?_
+  simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl | rfl | rfl
+  · exact .inr ⟨L.OUT, List.mem_append_right _ (out_in L), Lay.Ok.ob_within (by decide)⟩
+  · exact .inl ⟨Impl.Ed448.Arm.BASESLOT, rfl, by change Impl.Ed448.Arm.BASESLOT + 4 ≤ 248; decide⟩
+  · exact .inr ⟨L.OUT, List.mem_append_right _ (out_in L), r0_within L⟩
+  · exact .inr ⟨L.SCR, List.mem_append_right _ (scr_in L), scr_within L⟩
+
+theorem base_step (hl : BaseCombOk) (hc : Ctx L g m₀ t) (hL : L.Ok) (ha : Arguments L m₀) :
+    WP isa (baseCall fv) t fun u =>
+      Ctx L g m₀ u ∧ Frame (W L [baseSlotR L.E, L.R0, L.SCR]) t.mem u.mem ∧
+      Spec.Ed448.bytesAt u.mem (State.addr L.out) 57 =
+        Spec.Ed448.scalarBase (Spec.Ed448.bytesAt t.mem (State.addr L.out + BitVec.ofNat 64 57) 57) := by
+  refine WP.seq (WP.mono (hL.kit.setup_ok hc ha
+    (args := [(.r0, .caller 0 0), (.r1, .caller 0 57), (.r2, .caller SC 0)]) (stk := [])
+    (by decide) (by simp only [List.forall_mem_cons]
+                    exact ⟨⟨by decide, by decide⟩, ⟨by decide, by decide⟩, ⟨by decide, by decide⟩, fun _ h => nomatch h⟩)
+    (by simp [preserved]) (by decide) (by simp))
+    fun u ⟨hu, hm, hs, _⟩ => ?_)
+  have h0 := hs (.r0, .caller 0 0) (by simp)
+  have h1 := hs (.r1, .caller 0 57) (by simp)
+  have h2 := hs (.r2, .caller SC 0) (by simp)
+  simp only [argVal, Lay.value, SC, BitVec.add_zero] at h0 h1 h2
+  have he := frame_bytes hm (D := L.ob 57 57) (fun r hr => by
+    rw [List.mem_singleton.mp hr]; exact (hL.ko.sub_left (Region.sub_prefix (by decide))).symm.sub_left
+      (Lay.Ok.ob_sub (by decide))) (by change 57 ≤ 2 ^ 64; decide)
+  simp only at he
+  refine WP.seq (WP.mono (baseSlot_ok (fv := fv) hu (by have := hL.top; omega_using [this]))
+    fun w ⟨hw, hf, hsl, hg⟩ => ?_)
+  have e0 : w.gpr .r0 = L.out := (hg .r0 (by decide) (by decide)).trans h0
+  have e1 : w.gpr .r1 = L.out + BitVec.ofNat 32 57 := (hg .r1 (by decide) (by decide)).trans h1
+  have e2 : w.gpr .r2 = L.scr := (hg .r2 (by decide) (by decide)).trans h2
+  have he' := frame_bytes hf (D := L.ob 57 57) (fun r hr => by
+    rw [List.mem_singleton.mp hr]
+    exact hL.ob_stk (d := Impl.Ed448.Arm.BASESLOT) (k := 4) (by decide) (by decide)) (by change 57 ≤ 2 ^ 64; decide)
+  simp only at he'
+  refine Whole.call_ok hw (scalarBaseS_ok hl) scalarBaseS_noFrames (baseS_pre hL hw ⟨e0, e1, e2⟩ hsl)
+    (baseS_covers L) (base_writes L) fun v hv hf' hp => ⟨hv, W.call (by simp) hm ?_, ?_⟩
+  · exact (hf.mono fun r hr => List.mem_cons.mpr (.inl (List.mem_singleton.mp hr))).trans
+      (hf'.mono fun r hr => List.mem_cons_of_mem _ hr)
+  have hp := Contract.slot_post hp
+  change Spec.Ed448.bytesAt v.mem (State.addr (w.callEntry.gpr .r0)) 57 =
+    Spec.Ed448.scalarBase (Spec.Ed448.bytesAt w.mem (State.addr (w.callEntry.gpr .r1)) 57) at hp
+  rw [State.callEntry_gpr _ (by decide : Reg.r0 ∉ linkRegs),
+    State.callEntry_gpr _ (by decide : Reg.r1 ∉ linkRegs), e0, e1, hL.ob_addr (by decide), he', he] at hp
+  exact hp
+
+/-! ## `k` -/
+
+theorem reduceK_step (hc : Ctx L g m₀ t) (hL : L.Ok) (ha : Arguments L m₀) :
+    WP isa (callWith reduceKArgs "vg_ed448_scalar_reduce" Impl.Ed448.Arm.scalarReduce) t fun u =>
+      Ctx L g m₀ u ∧ Frame (W L [L.fr K 57, L.SCR]) t.mem u.mem ∧
+      Spec.Ed448.bytesAt u.mem (State.addr L.E + BitVec.ofNat 64 K) 57 =
+        Spec.Ed448.scalarReduce (Spec.Ed448.bytesAt t.mem (State.addr L.E + BitVec.ofNat 64 HASH) 114) := by
+  refine WP.seq (WP.mono (hL.kit.setup_ok hc ha
+    (args := [(.r0, .frame K), (.r1, .frame HASH), (.r2, .caller SC 0)]) (stk := [])
+    (by decide) (by simp only [List.forall_mem_cons]
+                    exact ⟨valid_frame (by decide), valid_frame (by decide), ⟨by decide, by decide⟩, fun _ h => nomatch h⟩)
+    (by simp [preserved]) (by decide) (by simp))
+    fun u ⟨hu, hm, hs, _⟩ => ?_)
+  have h0 := hs (.r0, .frame K) (by simp)
+  have h1 := hs (.r1, .frame HASH) (by simp)
+  have h2 := hs (.r2, .caller SC 0) (by simp)
+  simp only [argVal, Lay.value, SC, BitVec.add_zero] at h0 h1 h2
+  have he := bytes_setup hm (D := L.fr HASH 114) (Shake.frame_out (by decide) (by decide)) (by change 114 ≤ 2 ^ 64; decide)
+  simp only at he
+  refine WP.mono (reduce_call hu hL (o := L.E + BitVec.ofNat 32 K) (O := L.fr K 57)
+    (by rw [hL.kit.frame_addr (by decide)]) (hL.kit.frame_fit (by decide)) (fr_fr (by decide) (by decide) (by decide))
+    (hL.kit.stack_scr (by decide)) (.inl (frame_within _ (by decide))) ⟨h0, h1, h2⟩)
+    fun v ⟨hv, hf, hp⟩ => ⟨hv, W.call (by simp) hm hf, ?_⟩
+  rw [← hL.kit.frame_addr (by decide), hp, he]
+
+/-! ## `S` -/
+
+theorem mulAdd_noFrames : Impl.Ed448.Arm.scalarMulAdd.noFrames = true := by lit_decide
+
+def MulArgs (L : Lay) (t : State) : Prop :=
+  t.gpr .r0 = L.out + BitVec.ofNat 32 57 ∧ t.gpr .r1 = L.out + BitVec.ofNat 32 57 ∧
+    t.gpr .r2 = L.E + BitVec.ofNat 32 K ∧ t.gpr .r3 = L.E + BitVec.ofNat 32 S ∧ stackArg t 0 = L.scr
+
+def mulRd (L : Lay) : List Region := [L.ob 57 57, L.fr K 57, L.fr S 57, kArgs L.E 4]
+
+theorem mul_pre (hL : L.Ok) (he : t.sp = L.E) (ha : MulArgs L t) :
+    scalarMulAddLocal.pre (t.callEntry.withRegions (mulRd L) [L.ob 57 57, L.SCR]) := by
+  obtain ⟨h0, h1, h2, h3, a0⟩ := ha
+  have sa : stackArg (t.callEntry.withRegions (mulRd L) [L.ob 57 57, L.SCR]) 0 = stackArg t 0 := rfl
+  have spa : State.addr (t.callEntry.withRegions (mulRd L) [L.ob 57 57, L.SCR]).sp = State.addr L.E := by
+    simp [State.withRegions_sp, State.callEntry_sp, he]
+  simp only [scalarMulAddLocal]
+  rw [gpr_entry (by decide : Reg.r0 ∉ linkRegs), gpr_entry (by decide : Reg.r1 ∉ linkRegs),
+    gpr_entry (by decide : Reg.r2 ∉ linkRegs), gpr_entry (by decide : Reg.r3 ∉ linkRegs), h0, h1, h2, h3,
+    sa, a0, spa, State.withRegions_rd, State.withRegions_wr, hL.ob_addr (by decide),
+    hL.kit.frame_addr (by decide), hL.kit.frame_addr (by decide)]
+  have ht := hL.kit.top
+  have hsp : (t.callEntry.withRegions (mulRd L) [L.ob 57 57, L.SCR]).sp = L.E := by
+    simp [State.withRegions_sp, State.callEntry_sp, he]
+  refine ⟨rfl, rfl, hL.ob_scr (by decide), hL.ob_scr (by decide), hL.kit.stack_scr (by decide),
+    hL.kit.stack_scr (by decide),
+    (hL.ko.sub_left (Region.sub_prefix (by decide : 4 ≤ 280))).symm.sub_left (Lay.Ok.ob_sub (by decide)),
+    (hL.kc.sub_left (Region.sub_prefix (by decide : 4 ≤ 280))).symm,
+    hL.ob_fit (by decide) (by decide), hL.ob_fit (by decide) (by decide), hL.kit.frame_fit (by decide),
+    hL.kit.frame_fit (by decide), hL.nc, by rw [hsp]; omega_using [ht]⟩
+
+theorem mul_covers (L : Lay) : Covers (mulRd L ++ [L.ob 57 57, L.SCR]) (L.inputs ++ Whole.FR L.E :: L.outputs) := by
+  refine Shake.covers_of fun r hr => ?_
+  simp only [mulRd, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl
+  · exact .inr ⟨L.OUT, List.mem_append_right _ (out_in L), Lay.Ok.ob_within (by decide)⟩
+  · exact .inl (frame_within _ (by decide))
+  · exact .inl (frame_within _ (by decide))
+  · exact .inl (Shake.args_within _ (by decide))
+  · exact .inr ⟨L.OUT, List.mem_append_right _ (out_in L), Lay.Ok.ob_within (by decide)⟩
+  · exact .inr ⟨L.SCR, List.mem_append_right _ (scr_in L), scr_within L⟩
+
+theorem mul_writes (L : Lay) : ∀ r ∈ [L.ob 57 57, L.SCR],
+    Whole.Within r (Whole.FR L.E) ∨ ∃ R ∈ L.outputs, Whole.Within r R := by
+  intro r hr
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl
+  · exact .inr ⟨L.OUT, out_in L, Lay.Ok.ob_within (by decide)⟩
+  · exact .inr ⟨L.SCR, scr_in L, scr_within L⟩
+
+theorem mulAdd_step (hc : Ctx L g m₀ t) (hL : L.Ok) (ha : Arguments L m₀) :
+    WP isa (callWith mulAddArgs "vg_ed448_scalar_mul_add" Impl.Ed448.Arm.scalarMulAdd) t fun u =>
+      Ctx L g m₀ u ∧ Frame (W L [L.ob 57 57, L.SCR]) t.mem u.mem ∧
+      Spec.Ed448.bytesAt u.mem (State.addr L.out + BitVec.ofNat 64 57) 57 =
+        Spec.Ed448.scalarMulAdd (Spec.Ed448.bytesAt t.mem (State.addr L.out + BitVec.ofNat 64 57) 57)
+          (Spec.Ed448.bytesAt t.mem (State.addr L.E + BitVec.ofNat 64 K) 57)
+          (Spec.Ed448.bytesAt t.mem (State.addr L.E + BitVec.ofNat 64 S) 57) := by
+  refine WP.seq (WP.mono (hL.kit.setup_ok hc ha
+    (args := [(.r0, .caller 0 57), (.r1, .caller 0 57), (.r2, .frame K), (.r3, .frame S)]) (stk := [.caller SC 0])
+    (by decide) (by simp only [List.forall_mem_cons]; exact ⟨⟨by decide, by decide⟩, ⟨by decide, by decide⟩,
+      valid_frame (by decide), valid_frame (by decide), fun _ h => nomatch h⟩)
+    (by simp [preserved]) (by decide)
+    (by simp only [List.forall_mem_cons]; exact ⟨⟨by decide, by decide⟩, fun _ h => nomatch h⟩))
+    fun u ⟨hu, hm, hs, st, _⟩ => ?_)
+  have h0 := hs (.r0, .caller 0 57) (by simp)
+  have h1 := hs (.r1, .caller 0 57) (by simp)
+  have h2 := hs (.r2, .frame K) (by simp)
+  have h3 := hs (.r3, .frame S) (by simp)
+  have a0 := st 0 (by simp)
+  simp only [argVal, Lay.value, SC, BitVec.add_zero, List.getElem_cons_zero] at h0 h1 h2 h3 a0
+  have eo := frame_bytes hm (D := L.ob 57 57) (fun r hr => by
+    rw [List.mem_singleton.mp hr]; exact (hL.ko.sub_left (Region.sub_prefix (by decide))).symm.sub_left
+      (Lay.Ok.ob_sub (by decide))) (by change 57 ≤ 2 ^ 64; decide)
+  have ek := bytes_setup hm (D := L.fr K 57) (Shake.frame_out (by decide) (by decide)) (by change 57 ≤ 2 ^ 64; decide)
+  have es := bytes_setup hm (D := L.fr S 57) (Shake.frame_out (by decide) (by decide)) (by change 57 ≤ 2 ^ 64; decide)
+  simp only at eo ek es
+  refine Whole.call_ok hu scalarMulAdd_ok mulAdd_noFrames (mul_pre hL hu.sp ⟨h0, h1, h2, h3, a0⟩) (mul_covers L)
+    (mul_writes L) fun v hv hf hp => ⟨hv, W.call (by decide) hm hf, ?_⟩
+  change Spec.Ed448.bytesAt v.mem (State.addr (u.callEntry.gpr .r0)) 57 =
+    Spec.Ed448.scalarMulAdd (Spec.Ed448.bytesAt u.mem (State.addr (u.callEntry.gpr .r1)) 57)
+      (Spec.Ed448.bytesAt u.mem (State.addr (u.callEntry.gpr .r2)) 57)
+      (Spec.Ed448.bytesAt u.mem (State.addr (u.callEntry.gpr .r3)) 57) at hp
+  rw [State.callEntry_gpr _ (by decide : Reg.r0 ∉ linkRegs), State.callEntry_gpr _ (by decide : Reg.r1 ∉ linkRegs),
+    State.callEntry_gpr _ (by decide : Reg.r2 ∉ linkRegs), State.callEntry_gpr _ (by decide : Reg.r3 ∉ linkRegs),
+    h0, h1, h2, h3, hL.ob_addr (by decide), hL.kit.frame_addr (by decide), hL.kit.frame_addr (by decide),
+    eo, ek, es] at hp
+  exact hp
+
+/-! ## The locals, cleared -/
+
+theorem wipe_step (hc : Ctx L g m₀ t) (hL : L.Ok) :
+    WP isa (.block wipe) t fun u => Ctx L g m₀ u ∧
+      Spec.Ed448.bytesAt u.mem (State.addr L.out) 114 = Spec.Ed448.bytesAt t.mem (State.addr L.out) 114 := by
+  refine WP.mono (Whole.Ctx.zeroWords hc (by have := hL.top; omega_using [this]) (start := 2) (count := 60) (by decide))
+    fun u ⟨hu, hf, _⟩ => ⟨hu, ?_⟩
+  refine frame_bytes hf (D := L.OUT) (fun r hr => ?_) (by change 114 ≤ 2 ^ 64; decide)
+  rw [List.mem_singleton.mp hr]
+  exact (hL.ko.sub_left (Offset.sub_base _ (by decide : 4 * 2 + 4 * 60 ≤ 280))).symm
+
+end VG.Proof.Ed448.Arm.SignCached
+
+end
 
 /-! ### `Ed448.Arm.SignCached.CT`, which only this module used -/
 
@@ -548,7 +1241,6 @@ end VG.Proof.Ed448.Arm.SignCached
 end
 
 end
-
 
 /-!
 # Ed448 signing with a cached public key on ARMv7: the whole function

@@ -1,73 +1,153 @@
 module
 
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.StaticRootsEntry
-public import VerifiedGarbage.Impl.MlDsa.AArch64.KeyGen.OptimizedPrims
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Arith.Neon.Lit
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Pack.Lit
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Verify.Samp
-public import VerifiedGarbage.Proof.Sha3.AArch64.Sha3.Lit
-import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.OptimizedDepth
-import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.OptimizedSat
-import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.OptimizedPrims
-public import VerifiedGarbage.Impl.MlDsa.AArch64.KeyGen.Optimized
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.StaticRoots
-public import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.Samp
-public import VerifiedGarbage.Impl.MlDsa.AArch64.KeyGen.Optimized
-import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.Call3
-public import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.Samp3
-public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.MatrixMask
-import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.MatrixMask
-import VerifiedGarbage.Proof.MlDsa.DecideAt
-import VerifiedGarbage.Proof.MlDsa.AArch64.Call.Blocks
-import VerifiedGarbage.Proof.Framework.Contract
-import VerifiedGarbage.Proof.Framework.RelCTAssoc
-import VerifiedGarbage.Proof.MlKem.Mem
-import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.OptimizedSecrets
-import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.StaticRootsExecution
-import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.OptimizedEntry
-public import VerifiedGarbage.Impl.MlDsa.AArch64.KeyGen.OptimizedRow
-import VerifiedGarbage.Proof.MlDsa.AArch64.Call.Entry
-import VerifiedGarbage.Proof.Sha3.AArch64.Sums
-public import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.RestRow
-public import VerifiedGarbage.Proof.Sha3.AArch64.Neon.X2Lit
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.DotCallTiming
-import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.NttCallTiming
-public import VerifiedGarbage.Impl.MlDsa.AArch64.KeyGen.OptimizedNtt
-public import VerifiedGarbage.Impl.MlDsa.AArch64.KeyGen.OptimizedRest
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Arith.Common
+public import VerifiedGarbage.Impl.MlDsa.AArch64.KeyGen.Optimized
+public import VerifiedGarbage.Impl.MlDsa.AArch64.KeyGen.OptimizedDot
+public import VerifiedGarbage.Impl.MlDsa.AArch64.KeyGen.OptimizedNtt
+public import VerifiedGarbage.Impl.MlDsa.AArch64.KeyGen.OptimizedPrims
+public import VerifiedGarbage.Impl.MlDsa.AArch64.KeyGen.OptimizedRest
+public import VerifiedGarbage.Impl.MlDsa.AArch64.KeyGen.OptimizedRow
+public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.MatrixMask
+public import VerifiedGarbage.Proof.MlDsa.AArch64.Arith.Neon.Lit
+public import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.Lay
+public import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.RestBase
+public import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.RestRow
+public import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.Samp
+public import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.Samp3
+public import VerifiedGarbage.Proof.MlDsa.AArch64.Message.Depth
+public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.BallResident
+public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.DotCallTiming
+public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.Representation
+public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejLit
+public import VerifiedGarbage.Proof.MlDsa.AArch64.Pack.Lit
+public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.StaticRoots
+public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.StaticRootsEntry
+public import VerifiedGarbage.Proof.MlDsa.AArch64.Verify.Samp
+public import VerifiedGarbage.Proof.Sha3.AArch64.Neon.X2Lit
+public import VerifiedGarbage.Proof.Sha3.AArch64.Sha3.Lit
 public import VerifiedGarbage.Spec.MlDsa
-import all Init.Data.Nat.Bitwise.Basic
-import VerifiedGarbage.Proof.Framework.Range
+import VerifiedGarbage.Proof.Framework.AArch64.Syms
+import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.Range
 import VerifiedGarbage.Proof.Framework.RegionsSub
+import VerifiedGarbage.Proof.Framework.RelCTAssoc
+import VerifiedGarbage.Proof.MlDsa.AArch64.Call.Blocks
+import VerifiedGarbage.Proof.MlDsa.AArch64.Call.Entry
+import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.Call3
+import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.Main
+import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.OptimizedPrims
+import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.OptimizedSat
+import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.OptimizedSecrets
+import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.EtaPack
+import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.EtaParse
+import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.InverseSpecPre
+import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.InverseTableWords
+import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.MaskThree
+import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.MatrixMask
+import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.NttCallTiming
+import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.NttOutVerified
+import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.TableWords
+import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.LazyInv
+import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedCalls
+import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.StaticRootsExecution
+import VerifiedGarbage.Proof.MlDsa.DecideAt
+import VerifiedGarbage.Proof.MlDsa.KeyGen.Poly
+import VerifiedGarbage.Proof.MlKem.Arith
+import VerifiedGarbage.Proof.MlKem.Mem
+import VerifiedGarbage.Proof.Sha3.AArch64.Sums
+import VerifiedGarbage.TCB.Axioms
+import all Init.Data.Nat.Bitwise.Basic
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.Samp3
 meta import Init.Data.Nat.Bitwise.Basic
 meta import VerifiedGarbage.Proof.MlDsa.DecideAt
 meta import VerifiedGarbage.Proof.Framework.Range
 meta import VerifiedGarbage.Proof.Framework.Offset
 meta import VerifiedGarbage.Proof.Framework.RegionsSub
-import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.Main
-import VerifiedGarbage.TCB.Axioms
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.Main
 meta import VerifiedGarbage.Proof.MlKem.Mem
 meta import VerifiedGarbage.Proof.Sha3.AArch64.Neon.X2Lit
 meta import VerifiedGarbage.TCB.Axioms
-import VerifiedGarbage.Proof.MlDsa.KeyGen.Poly
-import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedCalls
-import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.LazyInv
-import VerifiedGarbage.Proof.Framework.AArch64.Syms
-public import VerifiedGarbage.Impl.MlDsa.AArch64.KeyGen.OptimizedDot
-import VerifiedGarbage.Proof.MlKem.Arith
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.BallResident
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejLit
-public import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.RestBase
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.Representation
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.RestBase
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.Representation
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.LazyInv
 meta import VerifiedGarbage.Proof.Framework.Contract
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.BallResident
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejLit
+
+/-! ## MlDsa.AArch64.KeyGen.OptimizedDepth -/
+
+@[expose] public section
+
+namespace VG.Proof.MlDsa.AArch64.KeyGen.Optimized
+open VG VG.AArch64 VG.Impl.MlDsa.AArch64.KeyGen
+open VG.Impl.MlDsa.AArch64.KeyGen.Optimized
+open VG.Proof.MlDsa.AArch64.Message
+variable (v : Proof.Sha3.AArch64.Permutation)
+
+theorem row_dle {p : Spec.MlDsa.Params}
+    (hp : p=Spec.MlDsa.mlDsa44∨p=Spec.MlDsa.mlDsa65∨p=Spec.MlDsa.mlDsa87) (i : Nat) :
+    DLe 1 (Impl.MlDsa.AArch64.KeyGen.Optimized.row p i) := by
+  have hr : DLe 1 Impl.MlDsa.AArch64.Optimized.RowPack.code := ⟨by decide +kernel, by lit_decide⟩
+  have hd : DLe 1 (Impl.MlDsa.AArch64.Optimized.DotInverse.staticCode p.ℓ) := by
+    rcases hp with rfl|rfl|rfl <;> exact ⟨by decide +kernel, by lit_decide⟩
+  dle_tac
+
+theorem prefix_dle {p : Spec.MlDsa.Params} (he : p.η=2∨p.η=4) :
+    DLe 1 (prefixWith v.callee (primitives v.callee) p) := by
+  have C := primitives_ok (keccak := v)
+  obtain ⟨ha,hp,hs⟩ := keccak_dle v
+  have hn := DLe.of_fd C.rejNtt.fd C.rejNtt.nd
+  have h3 := DLe.of_fd C.rej3.fd C.rej3.nd
+  have hm := DLe.of_fd (VG.Proof.MlDsa.AArch64.Optimized.MaskThree.callee 16 v.callee.pairedSha3).fd
+    (VG.Proof.MlDsa.AArch64.Optimized.MaskThree.callee 16 v.callee.pairedSha3).nd
+  have hb := DLe.of_fd (VG.Proof.MlDsa.AArch64.Optimized.EtaParse.callee 16).fd
+    (VG.Proof.MlDsa.AArch64.Optimized.EtaParse.callee 16).nd
+  have hk := DLe.of_fd (VG.Proof.MlDsa.AArch64.Optimized.EtaPack.callee he 16).fd
+    (VG.Proof.MlDsa.AArch64.Optimized.EtaPack.callee he 16).nd
+  unfold prefixWith secretsWith secretGroup secretTry
+  dle_tac
+
+end VG.Proof.MlDsa.AArch64.KeyGen.Optimized
+
+end
+
+/-! ## MlDsa.AArch64.KeyGen.OptimizedEntry -/
+
+@[expose] public section
+
+namespace VG.Proof.MlDsa.AArch64.KeyGen.Optimized
+open VG VG.AArch64 VG.Spec.MlDsa
+open VG.Proof.MlDsa.AArch64.Sign (StaticRoots signRootConsts signRootConsts_eq)
+open VG.Proof.MlDsa.AArch64.Optimized
+
+/-- The optimized key generator uses the same immutable transform tables as
+signing. Its ordinary buffer and leakage contract is unchanged. -/
+theorem staticRoots_entry {p : Params} {S : Nat} {s : State}
+    (hS : 0<S) (h : (keyGenContract p (abi.withConsts signRootConsts) S).pre s) :
+    kgPre p S s ∧ StaticRoots S s := by
+  obtain ⟨N,rfl⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.ne_of_gt hS)
+  sig_pre [keyGenContract,keyGenSig,abi,argRegs,Abi.withConsts,signRootConsts_eq,
+    nttConsts_eq,Inverse.inverseConsts_eq,Abi.constRegions,Abi.constsHeld,
+    TableConstants.staticNttWords_length,InverseTable.expandedWords_length,stackBelow] at h
+  obtain ⟨hsp,hd,hf,hi,hff,hfw,hfs,hif,hiw,his,hfa,hia,ht,hw,d1,d2,d3,d4,d5,d6,
+    k1,k2,k3,k4,n1,n2,n3,n4⟩ := h
+  have hrd : s.rd=[⟨s.gpr .x0,32⟩] ++
+      [⟨s.syms "VG_MLDSA_NTT_EXPANDED",3904⟩,⟨s.syms "VG_MLDSA_INV_FOLDED",3904⟩] := by
+    rw [← List.take_append_drop (s.rd.length-2) s.rd,ht,hd]
+  refine ⟨⟨?_,by rw [hrd]; simp⟩,⟨⟨hf,hff,?_,hfw,hfs,hfa⟩,⟨hi,hif,?_,hiw,his,hia⟩⟩⟩
+  · sig_pre [keyGenContract,keyGenSig,abi,argRegs,stackBelow]
+    exact ⟨hsp,hw,d1,d2,d3,d4,d5,d6,k1,k2,k3,k4,n1,n2,n3,n4⟩
+  · apply Covers.one
+    refine ⟨⟨s.syms "VG_MLDSA_NTT_EXPANDED",3904⟩,?_,Region.contains_self _ _⟩
+    rw [hrd]; simp
+  · apply Covers.one
+    refine ⟨⟨s.syms "VG_MLDSA_INV_FOLDED",3904⟩,?_,Region.contains_self _ _⟩
+    rw [hrd]; simp
+
+end VG.Proof.MlDsa.AArch64.KeyGen.Optimized
+
+end
 
 /-! ### `MlDsa.AArch64.KeyGen.OptimizedRestState`, which only this module used -/
 
@@ -96,11 +176,11 @@ structure PositiveKR (p : Params) (σ : State) (A : Nat → Poly) (S : Nat → I
   s2 : ∀ i < p.k, PolyIs s.mem (pa s (sP p (p.ℓ + i))) (toRq (S (p.ℓ + i)))
   s1 : ∀ j < p.ℓ, if j < nj then PosPolyIs s.mem (pa s (sP p j)) (ntt (toRq (S j)))
     else PolyIs s.mem (pa s (sP p j)) (toRq (S j))
-  pk0 : bytesAt s.mem (pa s (.x26, 0)) 32 = rhoOf p σ
+  pk0 : bytesAt s.mem (pa s (.x25, 0)) 32 = rhoOf p σ
   sk0 : bytesAt s.mem (pa s (.x27, 0)) 32 = rhoOf p σ
   sk1 : bytesAt s.mem (pa s (.x27, 32)) 32 = kOf p σ
   packs : ∀ r < np, bytesAt s.mem (pa s (.x27, 128 + lenS p * r)) (lenS p) = bitPack (S r) p.η p.η
-  rows : ∀ i < nr, bytesAt s.mem (pa s (.x26, 32 + 320 * i)) 320 = simpleBitPack (t1K p A S i) 1023 ∧
+  rows : ∀ i < nr, bytesAt s.mem (pa s (.x25, 32 + 320 * i)) 320 = simpleBitPack (t1K p A S i) 1023 ∧
     bytesAt s.mem (pa s (.x27, oT0 p + 416 * i)) 416 = bitPack (t0K p A S i) 4095 4096
 
 theorem PositiveKR.keep {p : Params} (hF : PFacts p) {S' : Nat} {σ : State} (hp : kgPre p S' σ) {A : Nat → Poly}
@@ -121,7 +201,6 @@ theorem PositiveKR.keep {p : Params} (hF : PFacts p) {S' : Nat} {σ : State} (hp
     fun r hr => by rw [L.keepBytes hP (hc.packs r hr)]; exact h.packs r hr,
     fun i hi => ⟨by rw [L.keepBytes hP (hc.rows i hi).1]; exact (h.rows i hi).1,
       by rw [L.keepBytes hP (hc.rows i hi).2]; exact (h.rows i hi).2⟩⟩
-
 
 theorem PositiveKR.of_canonical {p : Params} {σ s : State} {A : Nat → Poly}
     {S : Nat → IPoly} {R : BitVec 64} {np nj nr : Nat}
@@ -269,7 +348,6 @@ theorem optimizedDot_ok {p : Params} {S : Nat} {σ s : State} {i : Nat}
     · exact wz
   · rw [hpB.pa (L.ptrBs ro)]; exact hv
 
-
 end VG.Proof.MlDsa.AArch64.KeyGen.Optimized
 
 end
@@ -316,9 +394,9 @@ theorem dotRow_value {p : Params} (hF : PFacts p) {S' : Nat} {σ s : State}
   have hc : KRChk p (p.ℓ+p.k) p.ℓ i (dotWrites p i) := by
     have hk := hF.k; have hl := hF.l; have hs := hF.scr
     exact KRChk.append (ws₁ := [_])
-      (KRChk.x28 hF (Nat.le_refl _) (Nat.le_of_lt hi) (by simp only [SV, oP]; omega_using []) (.inr (Nat.le_refl _))
+      (KRChk.x26 hF (Nat.le_refl _) (Nat.le_of_lt hi) (by simp only [SV, oP]; omega_using []) (.inr (Nat.le_refl _))
         (by rw [hs]; simp only [oP]; omega_using []))
-      (KRChk.x28 hF (Nat.le_refl _) (Nat.le_of_lt hi) (by simp only [SV, oSS]; omega_using [])
+      (KRChk.x26 hF (Nat.le_refl _) (Nat.le_of_lt hi) (by simp only [SV, oSS]; omega_using [])
         (.inl (by simp only [oSS, oP]; omega_using [])) (by rw [hs]; simp only [oSS]; omega_using []))
   refine ⟨h.keep hF hp hP h24 hc,rt,?_⟩
   have he : dotNTT
@@ -356,7 +434,7 @@ theorem pack_ok {A : Nat → Poly} {S : Nat → IPoly} {R : BitVec 64} {s : Stat
     (h : PositiveKR p σ A S R (p.ℓ + p.k) p.ℓ i s) (ht : tIs p (fun A S => nttInv (dotK p A S i p.ℓ)) A S s)
     (nm : String) :
     WP isa (Impl.MlDsa.AArch64.Call.callAt nm Impl.MlDsa.AArch64.Optimized.RowPack.code (Optimized.RowPack.callArgs (tP p) (sP p (p.ℓ + i))
-      (.x26, 32 + 320 * i) (.x27, oT0 p + 416 * i))) s (PositiveKR p σ A S R (p.ℓ + p.k) p.ℓ (i + 1)) := by
+      (.x25, 32 + 320 * i) (.x27, oT0 p + 416 * i))) s (PositiveKR p σ A S R (p.ℓ + p.k) p.ℓ (i + 1)) := by
   dsimp only [tIs] at ht
   have hS := h.s2 i hi
   refine WP.mono (Optimized.RowPack.call_ok (h.kc.lay hF hp) (pack_chk hF hi) nm ht.1 hS.1) fun s' ⟨hP', x', h1, h0⟩ => ?_
@@ -367,11 +445,10 @@ theorem pack_ok {A : Nat → Poly} {S : Nat → IPoly} {R : BitVec 64} {s : Stat
   · exact hk'.rows i' hi'
   · have e : Optimized.RowPack.row s.mem (pa s (tP p)) (pa s (sP p (p.ℓ + i'))) = tK p A S i' := by
       rw [Proof.MlDsa.KeyGen.tK, ← hS.2, ← ht.2]
-    rw [hP'.pa (show Reg.x26 ∈ keptRegs by decide), hP'.pa (show Reg.x27 ∈ keptRegs by decide), h1, h0, e]
+    rw [hP'.pa (show Reg.x25 ∈ keptRegs by decide), hP'.pa (show Reg.x27 ∈ keptRegs by decide), h1, h0, e]
     exact ⟨rfl, rfl⟩
 
 end
-
 
 /-- One complete measured row, retaining lazy secret transforms and emitting
 exactly the reference public and private key encodings. -/
@@ -428,7 +505,7 @@ theorem nttSecret_ok {S' : Nat} {p : Params} (hF : PFacts p) {σ : State}
     h.small, fun e he => L.keepPoly hP' (by layd) (h.aS e he),
     fun i hi => L.keepPoly hP' (by layd) (h.s2 i hi),
     fun j' hj' => if e : j' = j then by
-        subst e; rw [ifp (Nat.lt_succ_self j'), hP'.pa (p := sP p j') (show Reg.x28 ∈ keptRegs by decide), ← hS.2]
+        subst e; rw [ifp (Nat.lt_succ_self j'), hP'.pa (p := sP p j') (show Reg.x26 ∈ keptRegs by decide), ← hS.2]
         exact hb
       else by
         have hv := h.s1 j' hj'
@@ -447,7 +524,6 @@ theorem nttSecret_ok {S' : Nat} {p : Params} (hF : PFacts p) {σ : State}
         rw [← Nat.mul_succ]; exact Nat.mul_le_mul_left _ (by omega_using [hr])
       rw [L.keepBytes hP' (by rcases hlen with hlen | hlen <;> lay [hF.pk, hF.sk, hlen])]; exact h.packs r hr,
     fun _ h => absurd h (Nat.not_lt_zero _)⟩
-
 
 end VG.Proof.MlDsa.AArch64.KeyGen.Optimized
 
@@ -473,10 +549,10 @@ abbrev KRx (p : Params) (np nj nr : Nat) (σ s : State) : Prop :=
 
 theorem pk_bytes {p : Params} (hF : PFacts p) {σ : State} {A : Nat → Poly} {S : Nat → IPoly} {R : BitVec 64}
     {np nj : Nat} {s : State} (h : PositiveKR p σ A S R np nj p.k s) :
-    bytesAt s.mem (pa s (.x26, 0)) p.pkLen = pkK p A S (rhoOf p σ) := by
-  have h0 : bytesAt s.mem (s.gpr .x26) 32 = rhoOf p σ := by rw [← pa_zero]; exact h.pk0
+    bytesAt s.mem (pa s (.x25, 0)) p.pkLen = pkK p A S (rhoOf p σ) := by
+  have h0 : bytesAt s.mem (s.gpr .x25) 32 = rhoOf p σ := by rw [← pa_zero]; exact h.pk0
   rw [hF.pk, pa_zero, Proof.MlKem.bytesAt_add, h0,
-    Proof.MlDsa.KeyGen.bytesAt_pieces s.mem (s.gpr .x26) 32 320 p.k, pkK, t1Max_eq]
+    Proof.MlDsa.KeyGen.bytesAt_pieces s.mem (s.gpr .x25) 32 320 p.k, pkK, t1Max_eq]
   exact congrArg _ (flatMap_congr_mem fun i hi => (h.rows i (List.mem_range.mp hi)).1)
 
 theorem sk_bytes {p : Params} (hF : PFacts p) {σ : State} {A : Nat → Poly} {S : Nat → IPoly} {R : BitVec 64}
@@ -509,10 +585,10 @@ theorem trHash_piece {p : Params} (hF : PFacts p) {S' : Nat} (h16 : 16 ≤ S') (
   have L := h.kc.lay hF hp
   unfold trHashWith
   refine WP.mono (shake_ok h16 hSl L (by simp) (trHash_chk hF)) fun s' ⟨hP', x', ho⟩ => ⟨A, S, R, ?_, ?_⟩
-  · have hc : KRChk p (p.ℓ + p.k) p.ℓ p.k [((.x28, 0), 200), ((.x28, 200), 640), ((.x27, 64), 64)] :=
-      (KRChk.x28 hF (Nat.le_refl _) (Nat.le_refl _) (.inl (by decide)) (.inl (by decide))
+  · have hc : KRChk p (p.ℓ + p.k) p.ℓ p.k [((.x26, 0), 200), ((.x26, 200), 640), ((.x27, 64), 64)] :=
+      (KRChk.x26 hF (Nat.le_refl _) (Nat.le_refl _) (.inl (by decide)) (.inl (by decide))
         (by rw [hF.scr]; omega_using [])).append (ws₁ := [_])
-      ((KRChk.x28 hF (Nat.le_refl _) (Nat.le_refl _) (.inl (by decide)) (.inl (by decide))
+      ((KRChk.x26 hF (Nat.le_refl _) (Nat.le_refl _) (.inl (by decide)) (.inl (by decide))
         (by rw [hF.scr]; omega_using [])).append (ws₁ := [_])
       (KRChk.x27 hF (Nat.le_refl _) (Nat.le_refl _) (by decide) (.inl (by decide))
         (.inl (by simp only [oT0]; omega_using [])) (by rw [hF.sk, oT0]; omega_using [])))
@@ -524,19 +600,18 @@ theorem trHash_piece {p : Params} (hF : PFacts p) {S' : Nat} (h16 : 16 ≤ S') (
 theorem epi_piece {p : Params} (hF : PFacts p) {S' : Nat} :
     Piece p S' (KFin p) (fun σ s => abiPreserved σ s ∧ (Spec.MlDsa.keyGenContract p AArch64.abi S').post σ s)
       (.block epi) := by
-  refine ⟨fun σ s hp ⟨A, S, R, h, htr⟩ => ?_, rel_of (Q := Two p S') (taintRel [.x28] (fun x y h => h.x28)
+  refine ⟨fun σ s hp ⟨A, S, R, h, htr⟩ => ?_, rel_of (Q := Two p S') (taintRel [.x26] (fun x y h => h.x26)
     (by taint_decide)) fun _ _ _ _ p₁ p₂ pub ⟨_, _, _, h₁, _⟩ ⟨_, _, _, h₂, _⟩ => kc_two hF p₁ p₂ pub h₁.kc h₂.kc⟩
   have L := h.kc.lay hF hp
   have hin : InRegions (s.rd ++ s.wr) (σ.gpr .x3 + BitVec.ofNat 64 SV) 48 := by
     have := L.inR (p := svP) (l := 48) (by have := scr_ge hF; lay)
-    rwa [pa, h.kc.top.x28] at this
+    rwa [pa, h.kc.top.x26] at this
   refine WP.mono (epi_ok h.kc.top hin) fun s' ⟨ha, hr, hm⟩ => ⟨ha, ?_⟩
   sig_post [Spec.MlDsa.keyGenContract, Spec.MlDsa.keyGenSig, AArch64.abi, VG.AArch64.argRegs]
-  have e26 : pa s (.x26, 0) = σ.gpr .x1 := by rw [pa_zero, h.kc.top.x26]
+  have e26 : pa s (.x25, 0) = σ.gpr .x1 := by rw [pa_zero, h.kc.top.x25]
   have e27 : pa s (.x27, 0) = σ.gpr .x2 := by rw [pa_zero, h.kc.top.x27]
   rw [hr, h.x24, hm, ← e26, ← e27, pk_bytes hF h, sk_bytes hF h htr]
   exact outcome_of (by have := hF.l; omega_using [this]) h.good
-
 
 end VG.Proof.MlDsa.AArch64.KeyGen.Optimized
 
@@ -654,14 +729,14 @@ theorem matrixIdx_piece {p : Params} (hF : PFacts p) {S e : Nat} (he : e+3≤p.k
     Piece p S (fun σ s => KSamp p σ e 0 s ∧ MatrixPrefixes p σ 3 s)
       (fun σ s => GS p σ e 3 s ∧ MatrixPrefixes p σ 3 s) (setIdx3 p.ℓ e) := by
   refine ⟨fun _ _ hp h => matrixIdx_ok hF hp he h.1 h.2,rel_of (Q := Two p S) ?_ ?_⟩
-  · exact taintRel [.x28] (fun _ _ h => Two.x28 h) (slots_taint p.ℓ e)
+  · exact taintRel [.x26] (fun _ _ h => Two.x26 h) (slots_taint p.ℓ e)
   · intro σ τ x y hp hq pub hx hy
     exact kc_two hF hp hq pub hx.1.k1.kc hy.1.k1.kc
 
 theorem matrixPrefixes_tr {Q : State → State → Prop}
-    (hq : ∀x y,Q x y → x.sp=y.sp ∧ x.gpr .x28=y.gpr .x28) :
+    (hq : ∀x y,Q x y → x.sp=y.sp ∧ x.gpr .x26=y.gpr .x26) :
     RelCT isa Q (.block ((List.range 3).flatMap copySeed)) fun _ _ => True := by
-  apply taintRel [.x28] (fun x y h => ⟨(hq x y h).1,?_⟩)
+  apply taintRel [.x26] (fun x y h => ⟨(hq x y h).1,?_⟩)
     (by taint_decide)
   intro r hr
   obtain rfl := List.mem_singleton.mp hr
@@ -773,7 +848,6 @@ end
 
 end
 
-
 @[expose] public section
 
 namespace VG.Proof.MlDsa.AArch64.KeyGen.Optimized
@@ -800,14 +874,14 @@ theorem matrixThree_piece {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} 
     fun _ h => (⟨_,h.1⟩ : ∃ W,PostB S x _ W)
   exact RelCT.seq (postDepQ (F := fun x x' => ∃ W,PostB S x x' W)
     (rej3At_tr hP.rej3 hP.rej3Ret (kgOk p) hc (fun _ _ h => ⟨h.1.lx,h.1.ly,h.2,h.1.same⟩))
-    (fun x y h => ⟨ok x h.1.lx,ok y h.1.ly⟩) fun _ _ _ _ h ⟨_,hx⟩ ⟨_,hy⟩ hr => ⟨(h.1.post hx hy).x28,hr⟩)
+    (fun x y h => ⟨ok x h.1.lx,ok y h.1.ly⟩) fun _ _ _ _ h ⟨_,hx⟩ ⟨_,hy⟩ hr => ⟨(h.1.post hx hy).x26,hr⟩)
     (mask3_tr (by omega_using [hg, hkl]))
 
 theorem matrixPrefixes_piece {p : Params} (hF : PFacts p) {S : Nat} :
     Piece p S (KSamp p · 0 0) (fun σ s => KSamp p σ 0 0 s ∧ MatrixPrefixes p σ 3 s)
       (.block ((List.range 3).flatMap copySeed)) := by
   refine ⟨fun _ _ hp h => matrixPrefixes_ok hF hp h,rel_of (Q := Two p S) ?_ ?_⟩
-  · exact matrixPrefixes_tr fun x y h => ⟨h.same.2,h.same.1 .x28 (by decide)⟩
+  · exact matrixPrefixes_tr fun x y h => ⟨h.same.2,h.same.1 .x26 (by decide)⟩
   · intro σ τ x y hp hq pub hx hy
     exact kc_two hF hp hq pub hx.k1.kc hy.k1.kc
 
@@ -842,7 +916,6 @@ end
 
 end
 
-
 @[expose] public section
 
 namespace VG.Proof.MlDsa.AArch64.KeyGen.Optimized
@@ -855,8 +928,8 @@ theorem prefix_piece {P : Prims} {S : Nat} (hP : PrimsOk P S)
     {p : Params} (hF : PFacts p) :
     Piece p S (fun σ s => s=σ) (KSamp p · (p.k*p.ℓ) (p.ℓ+p.k))
       (prefixWith keccak.callee P p) :=
-  Piece.seq (pro_piece hF) (Piece.seq (seeds_piece hF hP.s16 hP.s64)
-    (Piece.seq (expAll_piece hP hF) (secrets_piece keccak.callee hF S)))
+  Piece.seq (enter_piece hF) (Piece.seq (pro_piece hF) (Piece.seq (seeds_piece hF hP.s16 hP.s64)
+    (Piece.seq (expAll_piece hP hF) (secrets_piece keccak.callee hF S))))
 
 /-- The selected key-generation computation retains the original outcome and
 ABI. Immutable tables are the only additional entry resources. -/
@@ -929,7 +1002,6 @@ end
 
 end
 
-
 -- Formerly `VerifiedGarbage/Proof/MlDsa/AArch64/KeyGen/OptimizedRowPieces.lean`, which only this module imported.
 section
 
@@ -949,7 +1021,7 @@ include hF hi
 
 theorem pack_piece (nm : String) : Piece p S' (RowI p i (tIs p fun A S => nttInv (dotK p A S i p.ℓ)))
     (KRx p (p.ℓ + p.k) p.ℓ (i + 1)) (Impl.MlDsa.AArch64.Call.callAt nm Impl.MlDsa.AArch64.Optimized.RowPack.code (Optimized.RowPack.callArgs (tP p)
-      (sP p (p.ℓ + i)) (.x26, 32 + 320 * i) (.x27, oT0 p + 416 * i))) := by
+      (sP p (p.ℓ + i)) (.x25, 32 + 320 * i) (.x27, oT0 p + 416 * i))) := by
   refine ⟨fun _ _ hp ⟨A, S, R, h, ht⟩ => WP.mono (pack_ok hF hp hi h ht nm) fun _ h => ⟨A, S, R, h⟩, ?_⟩
   refine rel_of (Q := fun x y => Two p S' x y ∧
     (Reduced x.mem (pa x (tP p)) ∧ Reduced x.mem (pa x (sP p (p.ℓ + i)))) ∧
@@ -1006,17 +1078,17 @@ theorem dotRow_tr {p : Params} (hF : PFacts p) {S' : Nat} {i : Nat} (hi : i<p.k)
       (Impl.MlDsa.AArch64.KeyGen.Optimized.dotRow p i) fun _ _=>True := by
   have hn : p.ℓ=4∨p.ℓ=5∨p.ℓ=7 := by rcases hF.mem with rfl|rfl|rfl <;> decide
   apply dotAt_tr (S:=S') hn
-    (ptr_ok (show Reg.x28∈keptRegs from by decide))
-    (ptr_ok (show Reg.x28∈keptRegs from by decide))
-    (ptr_ok (show Reg.x28∈keptRegs from by decide))
-    (ptr_ok (show Reg.x28∈keptRegs from by decide))
+    (ptr_ok (show Reg.x26∈keptRegs from by decide))
+    (ptr_ok (show Reg.x26∈keptRegs from by decide))
+    (ptr_ok (show Reg.x26∈keptRegs from by decide))
+    (ptr_ok (show Reg.x26∈keptRegs from by decide))
   rintro x y ⟨⟨σ,τ,hσ,hτ,pub,⟨hx,rx⟩,⟨hy,ry⟩⟩,et⟩
   obtain ⟨A,T,R,hx'⟩ := hx
   obtain ⟨B,U,V,hy'⟩ := hy
   have ht := kc_two hF hσ hτ pub hx'.kc hy'.kc
   exact ⟨dotRow_ready hF hσ hi ⟨A,T,R,hx'⟩ rx,
     dotRow_ready hF hτ hi ⟨B,U,V,hy'⟩ ry,
-    ht.same.pa (show Reg.x28∈bases from by decide),ht.same.pa (show Reg.x28∈bases from by decide),ht.same.pa (show Reg.x28∈bases from by decide),ht.same.pa (show Reg.x28∈bases from by decide),
+    ht.same.pa (show Reg.x26∈bases from by decide),ht.same.pa (show Reg.x26∈bases from by decide),ht.same.pa (show Reg.x26∈bases from by decide),ht.same.pa (show Reg.x26∈bases from by decide),
     ht.same.2,et.2⟩
 
 theorem dotRow_relCT {p : Params} (hF : PFacts p) {S' : Nat} {i : Nat} (hi : i<p.k) :
@@ -1086,14 +1158,14 @@ theorem nttSecret_ready {p : Params} (hF : PFacts p) {S' : Nat} {σ s : State}
 theorem nttSecret_tr {p : Params} (hF : PFacts p) {S' : Nat} {j : Nat} (hj : j<p.ℓ) :
     RelCT isa (RootPair p S' (KRx p (p.ℓ+p.k) j 0))
       (Impl.MlDsa.AArch64.KeyGen.Optimized.nttSecret p j) fun _ _ => True := by
-  apply positiveNttAt_tr (S := S') (show (Arg.ptr (sP p j)).Ok from ptr_ok (show Reg.x28∈keptRegs from by decide))
+  apply positiveNttAt_tr (S := S') (show (Arg.ptr (sP p j)).Ok from ptr_ok (show Reg.x26∈keptRegs from by decide))
   rintro x y ⟨⟨σ,τ,hσ,hτ,pub,⟨hx,rx⟩,⟨hy,ry⟩⟩,et⟩
   obtain ⟨A,T,R,hx'⟩ := hx
   obtain ⟨B,U,V,hy'⟩ := hy
   have ht := kc_two hF hσ hτ pub hx'.kc hy'.kc
   exact ⟨nttSecret_ready hF hσ hj ⟨A,T,R,hx'⟩ rx,
     nttSecret_ready hF hτ hj ⟨B,U,V,hy'⟩ ry,
-    ht.same.pa (show Reg.x28∈bases from by decide),ht.same.2,et.1⟩
+    ht.same.pa (show Reg.x26∈bases from by decide),ht.same.2,et.1⟩
 
 theorem nttSecret_relCT {p : Params} (hF : PFacts p) {S' : Nat} {j : Nat} (hj : j<p.ℓ) :
     RelCT isa (RootPair p S' (KRx p (p.ℓ+p.k) j 0))

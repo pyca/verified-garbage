@@ -20,6 +20,6 @@ def decodeT0 (P : Prims) (p : Params) : Prog isa :=
 
 /-- `ρ″`. -/
 def maskSeed (c : VG.Impl.Sha3.AArch64.Callee) : Prog isa :=
-  shakeAtWith c [⟨.x25,32,32⟩,⟨.x27,0,32⟩,⟨.x26,0,64⟩] ⟨.x28,oMS,64⟩
+  shakeAtWith c [⟨.x25,32,32⟩,⟨.x26,oRND,32⟩,⟨.x27,0,64⟩] ⟨.x26,oMS,64⟩
 
 end VG.Impl.MlDsa.AArch64.Sign

@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.BrainpoolP256r1.HComb
 public import VerifiedGarbage.Impl.BrainpoolP256r1.HComb2Table
 public import VerifiedGarbage.Proof.Weierstrass.HambShort
 public import VerifiedGarbage.Spec.BrainpoolP256r1
@@ -494,6 +495,8 @@ def hcomb2Zs : List (List (Nat × Nat)) := [
 
 theorem hcomb2Checks :
     gChecks Spec.BrainpoolP256r1.curve 256 256 hcomb2P hcomb2Pw hcomb2Spec hcomb2Zs Impl.BrainpoolP256r1.hcomb2 = true := by
+  simp only [gChecks, show hcomb2P = hcombP from rfl,
+    ladZero_of_hambChecks hcombChecks, Bool.and_true]
   decide +kernel
 
 theorem hcomb2Rows (hL : Law Spec.BrainpoolP256r1.curve) :

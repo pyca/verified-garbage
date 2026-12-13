@@ -199,6 +199,8 @@ def hcomb4ZsS : List (List (Nat × Nat)) := [
 
 theorem hcomb4Checks : hambChecksS Spec.P384.curve 14 7 4 384 hcombP hcomb4Pw hcomb4Zs
     Impl.P384.hcomb4 hcomb4ZsS Impl.P384.hcomb4S = true := by
+  simp only [hambChecksS, hambChecks,
+    ladZero_of_hambChecks hcombChecks, Bool.and_true]
   decide +kernel
 
 theorem hcomb4Ok (hL : Law Spec.P384.curve) :

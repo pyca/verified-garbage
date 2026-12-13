@@ -15,13 +15,13 @@ def copyBody : List Instr :=
     .addImm .x .x1 .x1 8,.subImm .x .x2 .x2 1]
 
 def copyMask (p : Params) : Prog isa :=
-  .seq (.block (lea .x0 .x28 (yP p (p.ℓ-1)).2 ++ lea .x1 .x28 t4P.2 ++ movV .x2 128))
+  .seq (.block (lea .x0 .x26 (yP p (p.ℓ-1)).2 ++ lea .x1 .x26 t4P.2 ++ movV .x2 128))
     (.loop (.block copyBody) (.nonzero .x .x2))
 
 /-- The first attempt samples its odd mask; later attempts consume the
 mask computed alongside the previous commitment. κ is a public index. -/
 def tailMask (P : Prims) (p : Params) : Prog isa :=
-  .seq (.block [.ldr .x .x9 .x28 oKAP])
+  .seq (.block [.ldr .x .x9 .x26 oKAP])
     (.seq (.ite (.nonzero .x .x9) (copyMask p)
       (.seq (.block (setKappa (p.ℓ-1))) (maskAt P p.γ₁ (yP p (p.ℓ-1)))))
       (Optimized.maskFinish p (p.ℓ-1)))
@@ -31,13 +31,13 @@ def masks (P : Prims) (p : Params) : Prog isa :=
     0 (p.ℓ/2)) (tailMask P p)
 
 def hashArgs (p : Params) : List (Reg × Arg) :=
-  [(.x0,.ptr (.x26,0)),(.x1,.ptr (sc oW1)),(.x2,.ptr (sc oCT)),
+  [(.x0,.ptr (.x27,0)),(.x1,.ptr (sc oW1)),(.x2,.ptr (sc oCT)),
     (.x3,.ptr t1P),(.x4,.ptr (sc oMS)),(.x5,.ptr (.x9,0)),(.x6,.ptr t4P),
     (.x7,.imm (CommitTail.permutations (p.k*w1Len p)))]
 
 /-- Hash the commitment while sampling the odd mask of the next attempt. -/
 def hash (p : Params) : Prog isa :=
-  .seq (.block [.ldr .x .x9 .x28 oKAP,.addImm .x .x9 .x9 (2*p.ℓ-1)])
+  .seq (.block [.ldr .x .x9 .x26 oKAP,.addImm .x .x9 .x9 (2*p.ℓ-1)])
     (callAt "vg_mldsa_commit_tail" CommitTail.code (hashArgs p))
 
 def commit (P : Prims) (p : Params) : Prog isa :=

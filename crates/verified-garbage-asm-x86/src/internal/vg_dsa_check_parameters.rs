@@ -178,8 +178,8 @@ jne 250b
 251:
 .base64 "iYWUEAAAg8UEifqBwuwAAAA51Q=="
 jne 251b
-.base64 "uFECAABQVw=="
-call {vg_dsa_pow_32_5}
+.base64 "uEAMAABQVw=="
+call {vg_dsa_comb_prepare_32_5}
 .base64 "WFiJ/oHGYDoAALn/////ifOBw/wAAACJ/Q=="
 252:
 .base64 "i4VwDAAAIcgPyIkDg+sEg8UEifqBwgABAAA51Q=="
@@ -372,8 +372,8 @@ jne 297b
 298:
 .base64 "iYWgGAAAg8UEifqBwmABAAA51Q=="
 jne 298b
-.base64 "uHEDAABQVw=="
-call {vg_dsa_pow_48_8}
+.base64 "uGAOAABQVw=="
+call {vg_dsa_comb_prepare_48_8}
 .base64 "WFiJ/oHGYDoAALn/////ifOBw3wBAACJ/Q=="
 299:
 .base64 "i4VwEgAAIcgPyIkDg+sEg8UEifqBwoABAAA51Q=="
@@ -550,8 +550,8 @@ jne 2140b
 2141:
 .base64 "iYWgEAAAg8UEifqBwuAAAAA51Q=="
 jne 2141b
-.base64 "uFECAABQVw=="
-call {vg_dsa_pow_32_8}
+.base64 "uEAMAABQVw=="
+call {vg_dsa_comb_prepare_32_8}
 .base64 "WFiJ/oHGYDoAALn/////ifOBw/wAAACJ/Q=="
 2142:
 .base64 "i4VwDAAAIcgPyIkDg+sEg8UEifqBwgABAAA51Q=="
@@ -728,8 +728,8 @@ jne 2183b
 2184:
 .base64 "iYWcEAAAg8UEifqBwuQAAAA51Q=="
 jne 2184b
-.base64 "uFECAABQVw=="
-call {vg_dsa_pow_32_7}
+.base64 "uEAMAABQVw=="
+call {vg_dsa_comb_prepare_32_7}
 .base64 "WFiJ/oHGYDoAALn/////ifOBw/wAAACJ/Q=="
 2185:
 .base64 "i4VwDAAAIcgPyIkDg+sEg8UEifqBwgABAAA51Q=="
@@ -866,8 +866,8 @@ jne 2216b
 2217:
 .base64 "iYWUCAAAg8UEifqDwmw51Q=="
 jne 2217b
-.base64 "uDEBAABQVw=="
-call {vg_dsa_pow_16_5}
+.base64 "uKAGAABQVw=="
+call {vg_dsa_comb_prepare_16_5}
 .base64 "WFiJ/oHGYDoAALn/////ifODw3yJ/Q=="
 2218:
 .base64 "i4VwBgAAIcgPyIkDg+sEg8UEifqBwoAAAAA51Q=="
@@ -897,11 +897,11 @@ jmp 2199f
 .base64 "i59AIAAAi69EIAAAi7dIIAAAi79MIAAAww=="
 .p2align 6"#,
         vg_dsa_reduce_3 = sym crate::dsa::vg_dsa_reduce_3::vg_dsa_reduce_3,
-        vg_dsa_pow_32_5 = sym crate::dsa::vg_dsa_pow_32_5::vg_dsa_pow_32_5,
+        vg_dsa_comb_prepare_32_5 = sym crate::dsa::vg_dsa_comb_prepare_32_5::vg_dsa_comb_prepare_32_5,
         vg_dsa_reduce_4 = sym crate::dsa::vg_dsa_reduce_4::vg_dsa_reduce_4,
-        vg_dsa_pow_48_8 = sym crate::dsa::vg_dsa_pow_48_8::vg_dsa_pow_48_8,
-        vg_dsa_pow_32_8 = sym crate::dsa::vg_dsa_pow_32_8::vg_dsa_pow_32_8,
-        vg_dsa_pow_32_7 = sym crate::dsa::vg_dsa_pow_32_7::vg_dsa_pow_32_7,
-        vg_dsa_pow_16_5 = sym crate::dsa::vg_dsa_pow_16_5::vg_dsa_pow_16_5,
+        vg_dsa_comb_prepare_48_8 = sym crate::dsa::vg_dsa_comb_prepare_48_8::vg_dsa_comb_prepare_48_8,
+        vg_dsa_comb_prepare_32_8 = sym crate::dsa::vg_dsa_comb_prepare_32_8::vg_dsa_comb_prepare_32_8,
+        vg_dsa_comb_prepare_32_7 = sym crate::dsa::vg_dsa_comb_prepare_32_7::vg_dsa_comb_prepare_32_7,
+        vg_dsa_comb_prepare_16_5 = sym crate::dsa::vg_dsa_comb_prepare_16_5::vg_dsa_comb_prepare_16_5,
     )
 }

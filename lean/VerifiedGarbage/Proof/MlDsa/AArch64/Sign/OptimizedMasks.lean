@@ -49,10 +49,10 @@ theorem optimizedMaskFinish_tr {p : Params} {S : Nat} {r : Nat}
     (hQ : ∀ x y,Q x y →
       (∃ σ,RootedSt p S σ x) ∧ (∃ σ,RootedSt p S σ y) ∧
       Reduced x.mem (pa x (yP p r)) ∧ Reduced y.mem (pa y (yP p r)) ∧
-      x.gpr .x28=y.gpr .x28 ∧ x.sp=y.sp ∧
+      x.gpr .x26=y.gpr .x26 ∧ x.sp=y.sp ∧
       x.syms "VG_MLDSA_NTT_EXPANDED"=y.syms "VG_MLDSA_NTT_EXPANDED") :
     RelCT isa Q (Impl.MlDsa.AArch64.Sign.Optimized.maskFinish p r) fun _ _ => True := by
-  apply positiveNttOutAt_tr (S := S) (ptr_ok (by change Reg.x28∈keptRegs; decide)) (ptr_ok (by change Reg.x28∈keptRegs; decide))
+  apply positiveNttOutAt_tr (S := S) (ptr_ok (by change Reg.x26∈keptRegs; decide)) (ptr_ok (by change Reg.x26∈keptRegs; decide))
   intro x y hxy
   obtain ⟨⟨σx,hx⟩,⟨σy,hy⟩,rx,ry,h28,hsp,ht⟩ := hQ x y hxy
   exact ⟨optimizedMaskReady hc hx rx,optimizedMaskReady hc hy ry,

@@ -213,9 +213,22 @@ def stores (o : Nat) (r0 r1 r2 r3 : XReg) : List Instr :=
 /-- The last words to the buffer's four blocks. -/
 def cryptTail : List Instr := tailX ++ stores oB .xmm0 .xmm3 .xmm4 .xmm1
 
-/-- The four blocks of the core's buffer, enciphered in place. -/
-def crypt : Prog isa :=
+/-- The block function: the four blocks of the core's buffer, enciphered
+in place. -/
+def cryptFn : Prog isa :=
   .seq (.block cryptHead) (.seq (.loop (.block turn) .ne) (.block cryptTail))
+
+/-- The table's address and the mask, which the block function loads again:
+in the caller, so that the code calling the block function carries the
+table its `prepare` names. -/
+def cryptPre : List Instr := [.mov tbr (.mem (at_ sb 0)), tb m0 oM0]
+
+/-- The four blocks of the core's buffer, enciphered in place: `cryptPre`,
+then a call of the block function, `vg_seed_crypt4_aesni`, which every
+mode's function calls rather than holding a copy of it at each width it
+takes blocks at. The call uses the four bytes below `esp`, as `prepare`'s
+push of the table's address does. -/
+def crypt : Prog isa := .seq (.block cryptPre) (.call "vg_seed_crypt4_aesni" cryptFn)
 
 /-- Where the keys' pointer starts in `prepare`: the first four places, or,
 for decryption, the last four. -/
@@ -267,6 +280,10 @@ def slots : Nat := 168
 def core (d : Direction) : Core :=
   { prepare := prepare d, crypt := crypt, slots := slots, total := slots + 10, buf := 152, G := 4, bw := 4,
     stack := 4, ka := 1 }
+
+/-- The modes' core with the block function inlined (`cryptFn`), which ECB
+encryption keeps. -/
+def coreInline (d : Direction) : Core := { core d with crypt := cryptFn }
 
 /-- The sizes of the groups of blocks a wide mode takes in turn, before the
 blocks left one at a time. -/

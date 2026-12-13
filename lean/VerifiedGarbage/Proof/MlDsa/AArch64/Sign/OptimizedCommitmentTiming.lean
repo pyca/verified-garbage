@@ -86,7 +86,7 @@ private theorem finish_tr {p : Params} {S : Nat} {E : State → State → Prop} 
   have L := h.1.lrel (fun _ _ h => h.1.l.st)
   obtain ⟨σ,τ,_,_,_,_,ix,iy⟩ := h.1
   exact ⟨⟨σ,ix.1.l.st,ix.1.l.k.d.roots⟩,⟨τ,iy.1.l.st,iy.1.l.k.d.roots⟩,
-    (ix.2 r hr).1,(iy.2 r hr).1,L.regs .x28 (by decide),L.sp,h.2⟩
+    (ix.2 r hr).1,(iy.2 r hr).1,L.regs .x26 (by decide),L.sp,h.2⟩
 
 theorem positivePairR_tr {S : Nat} {nm : String} {cd : Prog isa}
     (C : CalleeOk S cd (expandMaskPairContract AArch64.abi S)) {p : Params} {r t : Nat}
@@ -265,7 +265,7 @@ theorem positiveRows_tr {p : Params} {S : Nat} (hp : Ok3 p) {E : State → State
   have ix := hx.inputs (by omega_using [hi])
   have iy := hy.inputs (by omega_using [hi])
   exact ⟨⟨σ,hx.masks.l.st,hx.masks.l.k.d.roots⟩,⟨τ,hy.masks.l.st,hy.masks.l.k.d.roots⟩,
-    ix.1,ix.2,iy.1,iy.2,L.regs .x28 (by decide),L.sp,h.2.2⟩
+    ix.1,ix.2,iy.1,iy.2,L.regs .x26 (by decide),L.sp,h.2.2⟩
 
 theorem positivePackRows_tr {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params}
     (hp : Ok3 p) {E : State → State → Prop} {t : Nat} :

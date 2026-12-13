@@ -94,13 +94,23 @@ def roundsHJ (s : Nat) : Nat → Prog isa
   | i + 1 => .seq K.dblHJ <| .seq (.block [.mov32 .rbx (.imm (BitVec.ofNat 32 (K.J / s)))]) <|
       .seq (.loop (K.stepHJ s i) .ne) (roundsHJ s i)
 
+/-- `selectL` but `selOne`: the entry's `x` and `y`, for a magnitude from one, `E.z` holding
+one from the comb's first entry (whose selection is `selectL`). -/
+def selectLN : Prog isa :=
+  .seq (.block (K.selSetup ++ K.selInitL)) <| .seq (.loop (.block K.selBodyL) .ne) <|
+  .block ((List.range K.M.n).map (fun c => .movdquStore (sc (K.E.x + 16 * c)) (selAcc c)))
+
+/-- The steps' selection: `selectLN` where the doubling is in place (`K.dblA` false), which
+keeps `E.z`; else `selectL`. -/
+def selHJ : Prog isa := if K.dblA then K.selectL else K.selectLN
+
 /-- Comb `rbx - 1` of round `i` (with `rbx` counting down), in place: its
-entry, negated if its top tooth is clear, added to `A` (and `ZZZ` in `S.t5`) by
+entry (`selHJ`), negated if its top tooth is clear, added to `A` (and `ZZZ` in `S.t5`) by
 the mixed addition, which reads each coordinate of `A` before it writes it, then
 `ZF` for `rbx = 0`. -/
 def stepHJI (s i : Nat) : Prog isa :=
   .seq (.block ([.alu .sub .rbx (.imm 1)] ++ K.hdigit s i)) <|
-  .seq K.selectL <|
+  .seq K.selHJ <|
   .seq (.block (K.hnegY s i)) <|
   .seq (fprogB K.M (maddZ K.S K.A K.EZ K.A)) <|
   .block [.alu .test .rbx (.reg .rbx)]

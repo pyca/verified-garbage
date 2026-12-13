@@ -77,6 +77,7 @@ vg_p256_mul_mod_p:
 	str r7, [r12, #3972]
 	movw r6, #65535
 	mov r0, r12
+	.p2align 6
 	mov r1, r1
 	mov r9, #8
 20:

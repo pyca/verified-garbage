@@ -30,7 +30,27 @@ def domain (pLen qLen : Nat) : Prog isa := Core.sequence [
 def subgroup (pLen qLen : Nat) : Prog isa :=
   .seq (Core.power umaal pLen qLen .p (.input .g) (.input .q) t) (Validate.isOne pLen (.local t))
 
-def parameters (pLen qLen : Nat) : Prog isa := .seq (domain pLen qLen) (subgroup umaal pLen qLen)
+/-- The domain's checks beyond its shape: `domain`, then `subgroup`. -/
+def parametersBody (pLen qLen : Nat) : Prog isa := .seq (domain pLen qLen) (subgroup umaal pLen qLen)
+
+/-- The header word where `vg_dsa_parameters_{p_len}_{q_len}` keeps `lr`: the first of
+the saved registers' words of the callable public-key checks (`PublicValidation`),
+which never run during it. -/
+def lrSlots : List (Reg × Nat) := [(.lr, 168)]
+
+/-- `vg_dsa_parameters_{p_len}_{q_len}`, which key derivation, the domain check and
+private-key validation call: `parametersBody` on the working space in `r0`,
+which it keeps in `r12` and leaves there. Its exponentiation calls another
+function, so it keeps `lr` in the header. -/
+def parametersFn (pLen qLen : Nat) : Prog isa :=
+  .seq (.block (.mov .r12 (.reg .r0) :: lrSlots.map fun (r, o) => .str r .r12 o)) <|
+  .seq (parametersBody umaal pLen qLen) (.block (lrSlots.map fun (r, o) => .ldr r .r12 o))
+
+def parametersName (pLen qLen : Nat) : String := s!"vg_dsa_parameters_{pLen}_{qLen}" ++ suffix umaal
+
+/-- The domain's checks beyond its shape, by a call of `parametersFn`. -/
+def parameters (pLen qLen : Nat) : Prog isa :=
+  .seq (.block [.mov .r0 (.reg .r12)]) (.call (parametersName umaal pLen qLen) (parametersFn umaal pLen qLen))
 
 /-- Try the supported widths in turn; the last continuation is unreachable
 for lengths the contracts accept. -/

@@ -9,6 +9,7 @@ meta import VerifiedGarbage.Proof.Framework.AArch64.Exec
 import VerifiedGarbage.Proof.X448.AArch64.Fast.Erase
 meta import VerifiedGarbage.Proof.X448.AArch64.Fast.Erase
 public import VerifiedGarbage.Proof.Ed448.AArch64.Point56.Combine
+import VerifiedGarbage.Proof.Ed448.HComb52Table
 public import VerifiedGarbage.Proof.X448.AArch64.Fast.Finish
 public import VerifiedGarbage.Proof.X448.AArch64.Fast.Setup
 import VerifiedGarbage.Proof.X448.AArch64.Fast.Weave
@@ -174,9 +175,8 @@ theorem correct {sE : State} (hp : Pre sE) :
   refine WP.seq (WP.mono (setup_ok rfl hw hn rfl kr kd hp.tbl) fun s1 R => ?_)
   have f1 : Frame s1 base s1 :=
     ⟨R.pre.scr, R.pre.env, R.pre.zero, rfl, rfl, rfl, rfl, Outside2.refl _ _ _ _ _ _⟩
-  refine WP.seq (WP.mono (Ed448.AArch64.CombBase.call_ok (Or.inl rfl) f1 R.pre) fun s2 ⟨f2, a2, c2⟩ => ?_)
-  refine WP.seq (WP.mono (Ed448.AArch64.Point56.combineCall_frame f2 a2 c2) fun s3 ⟨f3, r3⟩ => ?_)
-  rw [VG.Proof.X448.comb_total (decodeScalar448_lt kb)] at r3
+  refine WP.seq (WP.mono (Ed448.AArch64.CombBase.call_ok (Or.inl rfl) f1 R.pre
+    fun q hq => (VG.Proof.Ed448.HComb52.hcomb52UOk kb).1 q hq) fun s3 ⟨f3, r3⟩ => ?_)
   unfold VG.Impl.X448.AArch64.Base.finish
   refine WP.seq (WP.mono (squares_ok f3.scr f3.env) fun s4 ⟨k4, b4, e4⟩ => ?_)
   have hs4 := k4.scr f3.scr
@@ -186,8 +186,10 @@ theorem correct {sE : State} (hp : Pre sE) :
   refine WP.mono (VG.Proof.X448.AArch64.moveOutput_ok s5) fun s6 ⟨x16, m6, k6⟩ => ?_
   have hs6 : Scr s6 base := hs5.of_keeps k6 (by decide)
   -- The working space outside the slots and the products' working space, from `s1` on.
-  have o15 : Outside2 base 64 2816 ACC 1152 s1.mem s5.mem := (f3.mem.trans k4.mem).trans k5.mem
-  have o16 : Outside2 base 64 2816 ACC 1152 s1.mem s6.mem := by rw [m6]; exact o15
+  have o15 : Outside2 base 64 2816 2944 1792 s1.mem s5.mem :=
+    (f3.mem.trans (k4.mem.widen le_rfl le_rfl (by decide) (by decide))).trans
+      (k5.mem.widen le_rfl le_rfl (by decide) (by decide))
+  have o16 : Outside2 base 64 2816 2944 1792 s1.mem s6.mem := by rw [m6]; exact o15
   have out6 : s6.gpr .x1 = sE.gpr .x0 := by
     rw [x16, k5.regs.1 _ (by decide), k4.regs.1 _ (by decide), f3.out, R.out]
   have wr6 : s6.wr = sE.wr := by rw [k6.2.2, k5.regs.2.2, k4.regs.2.2, f3.wr, R.wr]
@@ -228,10 +230,7 @@ theorem correct {sE : State} (hp : Pre sE) :
     · exact rv 7 (by decide)
   · change Spec.X448.bytesAt s'.mem (sE.gpr .x0) 56 = _
     rw [result, m6, e5, invEnv_x2, invEnv_eval, e4]
-    refine (VG.Proof.X448.Edwards.x448_basePoint kb _ ?_).symm
-    have hu := VG.Proof.X448.u_rep r3
-    rw [natCast_zsmul] at hu
-    rw [← hu, VG.Proof.X448.invert_eq]
+    rw [(VG.Proof.Ed448.HComb52.hcomb52UOk kb).2, ← r3]
     rfl
 
 end VG.Proof.X448.AArch64.Base
@@ -286,7 +285,7 @@ def satState : State where
     | .x0 => 0x1000 | .x1 => 0x2000 | .x2 => 0x4000 | _ => 0
   sp := 0x8000
   mem := satMem
-  rd := [⟨0x2000, 56⟩, ⟨0x100000, 58368⟩]
+  rd := [⟨0x2000, 56⟩, ⟨0x100000, 4096⟩]
   wr := [⟨0x1000, 56⟩, ⟨0x4000, 8192⟩]
   syms _ := 0x100000
 

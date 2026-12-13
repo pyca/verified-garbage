@@ -16,8 +16,9 @@ import VerifiedGarbage.Proof.Framework.TaintSumGeneric
 # ML-DSA verification on AArch64: parameters, buffers, and pieces
 
 The facts about the parameter sets the proof uses (`VFacts`); the layout of
-the buffers of verification (`pk`, `mu` and `sig` in `x25`, `x26` and `x27`,
-read; `scratch` in `x28`, written: `vR p`, `vW p`), which the contract's
+the buffers of verification (`pk` and `sig` in `x25` and `x27`; `mu` is
+copied to `scratch` before the prologue;
+read; `scratch` in `x26`, written: `vR p`, `vW p`), which the contract's
 precondition gives from the prologue on (`vLay`), and the checks of pointers
 into them, which `vlay` proves from the offsets by `omega`; what holds
 throughout (`VC`: `Top`, and the inputs); and pieces of code, which take each
@@ -104,76 +105,72 @@ theorem vPub_dit {p : Params} {S : Nat} {σ₁ σ₂ : State} (h : vPub p S σ�
 
 /-! ## The layout -/
 
-/-- `pk`, `mu` and `sig`. -/
-abbrev vR (p : Params) : List (Reg × Nat) := [(.x25, p.pkLen), (.x26, 64), (.x27, p.sigLen)]
+/-- `pk` and `sig`. -/
+abbrev vR (p : Params) : List (Reg × Nat) := [(.x25, p.pkLen), (.x27, p.sigLen)]
 /-- `scratch`. -/
-abbrev vW (p : Params) : List (Reg × Nat) := [(.x28, scrLen p)]
+abbrev vW (p : Params) : List (Reg × Nat) := [(.x26, scrLen p)]
 
 theorem vLay {p : Params} (hF : VFacts p) {S : Nat} {σ s : State} (hp : vPre p S σ) (h : Top σ s) :
     Lay S (vR p) (vW p) s := by
   obtain ⟨hp, hread⟩ := hp
   sig_pre [Spec.MlDsa.verifyContract, Spec.MlDsa.verifySig, AArch64.abi, VG.AArch64.argRegs,vInputs] at hp
-  obtain ⟨hwf, hwr, d03, d13, d23, hres, n0, n1, n2, n3⟩ := hp
-  obtain ⟨k0, k1, k2, k3⟩ := below_of_resv hres
+  obtain ⟨hwf, hwr, d03, -, d23, hres, n0, -, n2, n3⟩ := hp
+  obtain ⟨k0, -, k2, k3⟩ := below_of_resv hres
   have hS : S ≤ σ.sp.toNat := le_of_wfP hwf
   have hsm := hF.small
-  have e25 := h.x25; have e26 := h.x26; have e27 := h.x27; have e28 := h.x28
+  have e25 := h.x25; have e26 := h.x26; have e27 := h.x27
   have mrd : ∀ r ∈ σ.rd ++ σ.wr, InRegions (s.rd ++ s.wr) r.base r.len := fun r hr => by
     rw [h.rd, h.wr]; exact inR_self hr
   refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, by rw [h.sp]; exact hS⟩
   · simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false]
-    rintro b (rfl | rfl | rfl | rfl)
-    exacts [hsm.2.1, by decide, hsm.2.2, hsm.1]
+    rintro b (rfl | rfl | rfl)
+    exacts [hsm.2.1, hsm.2.2, hsm.1]
   · simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false]
-    have w : ∀ r, isW (vW p) r = (r == .x28) := fun r => by cases r <;> rfl
-    rintro b (rfl | rfl | rfl | rfl) b' (rfl | rfl | rfl | rfl) hne hw <;>
-      simp only [w, e25, e26, e27, e28] at hne hw ⊢ <;> revert hne hw
+    have w : ∀ r, isW (vW p) r = (r == .x26) := fun r => by cases r <;> rfl
+    rintro b (rfl | rfl | rfl) b' (rfl | rfl | rfl) hne hw <;>
+      simp only [w, e25, e26, e27] at hne hw ⊢ <;> revert hne hw
     all_goals first
       | exact fun h => absurd rfl h
       | exact fun _ h => absurd h (by decide)
-      | exact fun _ _ => d03 | exact fun _ _ => d13 | exact fun _ _ => d23 | exact fun _ _ => d03.symm
-      | exact fun _ _ => d13.symm | exact fun _ _ => d23.symm
+      | exact fun _ _ => d03 | exact fun _ _ => d23 | exact fun _ _ => d03.symm
+      | exact fun _ _ => d23.symm
   · simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false]
-    rintro b (rfl | rfl | rfl | rfl) <;> simp only [e25, e26, e27, e28, h.sp]
-    exacts [k0, k1, k2, k3]
+    rintro b (rfl | rfl | rfl) <;> simp only [e25, e26, e27, h.sp]
+    exacts [k0, k2, k3]
   · simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false]
-    rintro b (rfl | rfl | rfl | rfl) <;> simp only [e25, e26, e27, e28]
-    exacts [n0, n1, n2, n3]
+    rintro b (rfl | rfl | rfl) <;> simp only [e25, e26, e27]
+    exacts [n0, n2, n3]
   · simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false]
-    rintro b (rfl | rfl | rfl | rfl) <;> simp only [e25, e26, e27, e28]
+    rintro b (rfl | rfl | rfl) <;> simp only [e25, e26, e27]
     · exact mrd ⟨σ.gpr .x0, p.pkLen⟩ (List.mem_append_left _ (hread _ (by simp [vInputs])))
-    · exact mrd ⟨σ.gpr .x1, 64⟩ (List.mem_append_left _ (hread _ (by simp [vInputs])))
     · exact mrd ⟨σ.gpr .x2, p.sigLen⟩ (List.mem_append_left _ (hread _ (by simp [vInputs])))
     · exact mrd ⟨σ.gpr .x3, scrLen p⟩ (by rw [hwr]; simp)
   · simp only [List.mem_cons, List.not_mem_nil, or_false]
     rintro b rfl
-    simp only [e28, h.wr]
+    simp only [e26, h.wr]
     exact inR_self (r := ⟨σ.gpr .x3, scrLen p⟩) (by rw [hwr]; simp)
   · simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false]
-    rintro b (rfl | rfl | rfl | rfl) <;> simp
+    rintro b (rfl | rfl | rfl) <;> simp
 
 theorem vOk (p : Params) : LayOk (vR p ++ vW p) := by
   intro b hb
   simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hb
-  rcases hb with rfl | rfl | rfl | rfl <;> simp
+  rcases hb with rfl | rfl | rfl <;> simp
 
 /-! ## Checks of pointers, by `omega` -/
 
 theorem vinB_x25 (p : Params) (o l : Nat) :
-    inB ((Reg.x25, p.pkLen) :: (Reg.x26, 64) :: (Reg.x27, p.sigLen) :: vW p) (.x25, o) l = decide (o + l ≤ p.pkLen) :=
-  rfl
-theorem vinB_x26 (p : Params) (o l : Nat) :
-    inB ((Reg.x25, p.pkLen) :: (Reg.x26, 64) :: (Reg.x27, p.sigLen) :: vW p) (.x26, o) l = decide (o + l ≤ 64) :=
+    inB ((Reg.x25, p.pkLen) :: (Reg.x27, p.sigLen) :: vW p) (.x25, o) l = decide (o + l ≤ p.pkLen) :=
   rfl
 theorem vinB_x27 (p : Params) (o l : Nat) :
-    inB ((Reg.x25, p.pkLen) :: (Reg.x26, 64) :: (Reg.x27, p.sigLen) :: vW p) (.x27, o) l = decide (o + l ≤ p.sigLen) :=
+    inB ((Reg.x25, p.pkLen) :: (Reg.x27, p.sigLen) :: vW p) (.x27, o) l = decide (o + l ≤ p.sigLen) :=
   rfl
-theorem vinB_x28 (p : Params) (o l : Nat) :
-    inB ((Reg.x25, p.pkLen) :: (Reg.x26, 64) :: (Reg.x27, p.sigLen) :: vW p) (.x28, o) l = decide (o + l ≤ scrLen p) :=
+theorem vinB_x26 (p : Params) (o l : Nat) :
+    inB ((Reg.x25, p.pkLen) :: (Reg.x27, p.sigLen) :: vW p) (.x26, o) l = decide (o + l ≤ scrLen p) :=
   rfl
-theorem vinB_x28W (p : Params) (o l : Nat) : inB (vW p) (.x28, o) l = decide (o + l ≤ scrLen p) := rfl
+theorem vinB_x26W (p : Params) (o l : Nat) : inB (vW p) (.x26, o) l = decide (o + l ≤ scrLen p) := rfl
 
-theorem sepB_v {p : Params} {r r' : Reg} (h : r ≠ r') (hw : r = .x28 ∨ r' = .x28) (o l o' l' : Nat) :
+theorem sepB_v {p : Params} {r r' : Reg} (h : r ≠ r') (hw : r = .x26 ∨ r' = .x26) (o l o' l' : Nat) :
     sepB (vR p) (vW p) (r, o) l (r', o') l' =
       (inB (vR p ++ vW p) (r, o) l && inB (vR p ++ vW p) (r', o') l') := by
   refine sepB_ne h ?_ o l o' l'
@@ -184,15 +181,15 @@ tactic_template "vlay" " [" ls:Lean.Parser.Tactic.simpLemma,* "]" : tactic => `(
                        set_option linter.unusedSimpArgs false in
                        simp (config := { decide := true }) only [VG.Proof.MlDsa.AArch64.keepB,
                          VG.Proof.MlDsa.AArch64.sepB_same, VG.Proof.MlDsa.AArch64.Verify.sepB_v,
-                         VG.Proof.MlDsa.AArch64.Verify.vinB_x25, VG.Proof.MlDsa.AArch64.Verify.vinB_x26,
-                         VG.Proof.MlDsa.AArch64.Verify.vinB_x27, VG.Proof.MlDsa.AArch64.Verify.vinB_x28,
-                         VG.Proof.MlDsa.AArch64.Verify.vinB_x28W, List.all_cons, List.all_nil, List.cons_append, List.nil_append,
+                         VG.Proof.MlDsa.AArch64.Verify.vinB_x25,
+                         VG.Proof.MlDsa.AArch64.Verify.vinB_x27, VG.Proof.MlDsa.AArch64.Verify.vinB_x26,
+                         VG.Proof.MlDsa.AArch64.Verify.vinB_x26W, List.all_cons, List.all_nil, List.cons_append, List.nil_append,
                          List.all_append, Bool.and_self,
                          Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq, Bool.and_true, Bool.true_and, true_and, and_true,
                          ↓reduceIte, Bool.false_eq_true, $ls,*]
                        set_option linter.unusedSimpArgs false in
                        try simp only [VG.Impl.MlDsa.AArch64.KeyGen.oP, VG.Impl.MlDsa.AArch64.KeyGen.oSA,
-                         VG.Impl.MlDsa.AArch64.KeyGen.oSA4, VG.Impl.MlDsa.AArch64.KeyGen.oR4, VG.Impl.MlDsa.AArch64.Verify.oRV, VG.Impl.MlDsa.AArch64.KeyGen.oSS, VG.Impl.MlDsa.AArch64.KeyGen.SV, VG.Impl.MlDsa.AArch64.Verify.oCT,
+                         VG.Impl.MlDsa.AArch64.KeyGen.oSA4, VG.Impl.MlDsa.AArch64.KeyGen.oR4, VG.Impl.MlDsa.AArch64.Verify.oRV, VG.Impl.MlDsa.AArch64.KeyGen.oSS, VG.Impl.MlDsa.AArch64.KeyGen.SV, VG.Impl.MlDsa.AArch64.Verify.oCT, VG.Impl.MlDsa.AArch64.Verify.oMV,
                          VG.Impl.MlDsa.AArch64.Verify.oHint, or_true, true_or, and_true, true_and, $ls,*]
                        and_intros <;> omega_arith))
 
@@ -211,13 +208,13 @@ tactic_template "vlayd" : tactic => `(tactic| (
 structure VC (p : Params) (σ s : State) : Prop where
   top : Top σ s
   pk : bytesAt s.mem (pa s (.x25, 0)) p.pkLen = vPk p σ
-  mu : bytesAt s.mem (pa s (.x26, 0)) 64 = vMu σ
+  mu : bytesAt s.mem (pa s (sc oMV)) 64 = vMu σ
   sig : bytesAt s.mem (pa s (.x27, 0)) p.sigLen = vSig p σ
 
 /-- A piece that writes `ws` keeps `VC`. -/
 def vcChk (p : Params) (ws : List (Ptr × Nat)) : Bool :=
   keepB (vR p) (vW p) ws svP 48 && keepB (vR p) (vW p) ws (.x25, 0) p.pkLen &&
-    keepB (vR p) (vW p) ws (.x26, 0) 64 && keepB (vR p) (vW p) ws (.x27, 0) p.sigLen
+    keepB (vR p) (vW p) ws (sc oMV) 64 && keepB (vR p) (vW p) ws (.x27, 0) p.sigLen
 
 section
 variable {p : Params} (hF : VFacts p) {S : Nat} {σ : State} (hp : vPre p S σ)
@@ -247,15 +244,14 @@ theorem vc_two {p : Params} (hF : VFacts p) {S : Nat} {σ₁ σ₂ x y : State} 
   obtain ⟨esp, _, _, _, e0, e1, e2, e3⟩ := vPub_eq pub
   refine ⟨h₁.lay hF p₁, h₂.lay hF p₂, fun r hr => ?_, by rw [h₁.top.sp, h₂.top.sp, esp]⟩
   simp only [bases, List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl | rfl | rfl
+  rcases hr with rfl | rfl | rfl
   · rw [h₁.top.x25, h₂.top.x25, e0]
-  · rw [h₁.top.x26, h₂.top.x26, e1]
+  · rw [h₁.top.x26, h₂.top.x26, e3]
   · rw [h₁.top.x27, h₂.top.x27, e2]
-  · rw [h₁.top.x28, h₂.top.x28, e3]
 
-theorem VTwo.x28 {p : Params} {S : Nat} {x y : State} (h : VTwo p S x y) :
-    x.sp = y.sp ∧ ∀ r ∈ [Reg.x28], x.gpr r = y.gpr r := ⟨h.same.2, fun r hr => by
-  simp only [List.mem_singleton] at hr; subst hr; exact h.same.1 .x28 (by decide)⟩
+theorem VTwo.x26 {p : Params} {S : Nat} {x y : State} (h : VTwo p S x y) :
+    x.sp = y.sp ∧ ∀ r ∈ [Reg.x26], x.gpr r = y.gpr r := ⟨h.same.2, fun r hr => by
+  simp only [List.mem_singleton] at hr; subst hr; exact h.same.1 .x26 (by decide)⟩
 
 theorem VTwo.bases {p : Params} {S : Nat} {x y : State} (h : VTwo p S x y) :
     x.sp = y.sp ∧ ∀ r ∈ bases, x.gpr r = y.gpr r := ⟨h.same.2, h.same.1⟩

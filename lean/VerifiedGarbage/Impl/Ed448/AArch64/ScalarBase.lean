@@ -9,11 +9,10 @@ public import VerifiedGarbage.Impl.Ed448.AArch64.Point56
 `vg_ed448_scalar_base(out = x0, scalar = x1, scratch = x2)`: the encoding
 of `[s]B` for the 456-bit little-endian scalar `s`, without pruning.
 
-`[s]B` is X448's fixed-base comb on edwards448 (`Impl/X448/AArch64/Base.lean`),
-over all 57 bytes of the scalar: 57 tables (`vg_ed448_r56_comb_base`, `CombBase.call 57`), the last
-`[m · 256^56] B`, and both accumulators starting at `[G] B` for
-`G = 8 Σ_{j < 57} 256^j` (`baseG57`). The scalar's bits are expanded into
-bytes at `BITS` (`bits`), as X448 expands its scalar but without clamping.
+`[s]B` is X448's fixed-base comb on edwards448 (`vg_ed448_r56_comb_base`,
+`Impl/Ed448/AArch64/CombBase.lean`), over all 57 bytes of the scalar (`CombBase.call 57`). The
+scalar's bits are expanded into bytes at `BITS` (`bits`), as X448 expands its scalar but without
+clamping.
 Then `R = (X : Y : Z)`, in slots 0–2, is encoded (RFC 8032 §5.2.2): `Z`
 inverted (`Fast.invert`, into `T7`), `x = X/Z` fully reduced in `X2` and its
 low bit stored as the top bit of the 57th byte, and `y = Y/Z` written to
@@ -72,6 +71,6 @@ def baseSetup : Prog isa :=
   .seq Impl.X448.AArch64.Base.entry bits
 
 def scalarBase : Prog isa :=
-  .seq baseSetup <| .seq (CombBase.call 57) <| .seq Point56.combineCall encode
+  .seq baseSetup <| .seq (CombBase.call 57) encode
 
 end VG.Impl.Ed448.AArch64

@@ -1,101 +1,280 @@
 module
 
-public import VerifiedGarbage.Proof.Bignum.Arm.CrtValidationGeometry
-public import VerifiedGarbage.Proof.Bignum.Arm.CrtInput
-public import VerifiedGarbage.Proof.Bignum.Arm.PcPush
-public import VerifiedGarbage.Proof.Bignum.Arm.CrtNarrowPower
+public import VerifiedGarbage.Impl.Bignum.Arm.CrtCoefficient
 public import VerifiedGarbage.Impl.Bignum.Arm.CrtFn
+public import VerifiedGarbage.Impl.Bignum.Arm.CrtWorkspaceCall
+public import VerifiedGarbage.Proof.Bignum.Arm.CrtBothPowers
 public import VerifiedGarbage.Proof.Bignum.Arm.CrtFailCT
-public import VerifiedGarbage.Proof.Bignum.Arm.CrtStorage
-public import VerifiedGarbage.Proof.Bignum.Arm.RoundState
-public import VerifiedGarbage.Proof.Framework.RelCT
-public import VerifiedGarbage.Proof.Bignum.Arm.CrtStageCT
+public import VerifiedGarbage.Proof.Bignum.Arm.CrtInput
+public import VerifiedGarbage.Proof.Bignum.Arm.CrtNarrowPower
+public import VerifiedGarbage.Proof.Bignum.Arm.CrtNarrowPowerCT
+public import VerifiedGarbage.Proof.Bignum.Arm.CrtNarrowShared
+public import VerifiedGarbage.Proof.Bignum.Arm.CrtPoweredState
+public import VerifiedGarbage.Proof.Bignum.Arm.CrtSharedFrame
 public import VerifiedGarbage.Proof.Bignum.Arm.CrtSharedState
+public import VerifiedGarbage.Proof.Bignum.Arm.CrtStageCT
+public import VerifiedGarbage.Proof.Bignum.Arm.CrtStorage
+public import VerifiedGarbage.Proof.Bignum.Arm.CrtValidationGeometry
+public import VerifiedGarbage.Proof.Bignum.Arm.ExportBufferMasked
+public import VerifiedGarbage.Proof.Bignum.Arm.PcPush
+public import VerifiedGarbage.Proof.Bignum.Arm.RoundState
 public import VerifiedGarbage.Proof.Bignum.Arm.SanitizeModulusCT
-import VerifiedGarbage.Proof.Bignum.Arm.PublicPush
-import VerifiedGarbage.Proof.Rsa.BytesFrame
-import VerifiedGarbage.Proof.Bignum.Arm.PcEntryMemory
-import VerifiedGarbage.Proof.Framework.CallLay
-import VerifiedGarbage.Proof.Framework.AddrArith
-import VerifiedGarbage.Proof.Bignum.Arm.CrtPrepareState
+public import VerifiedGarbage.Proof.Framework.RelCT
+import VerifiedGarbage.Impl.Bignum.Arm.CrtCheckProduct
+import VerifiedGarbage.Impl.Bignum.Arm.CrtRecombine
+import VerifiedGarbage.Impl.Bignum.Arm.MontOp
+import VerifiedGarbage.Impl.Bignum.Arm.R2
+import VerifiedGarbage.Impl.Bignum.Arm.WideProduct
+import VerifiedGarbage.Proof.Bignum.Arm.ArithmeticReady
+import VerifiedGarbage.Proof.Bignum.Arm.ByteWords
+import VerifiedGarbage.Proof.Bignum.Arm.CrtAddWideCT
+import VerifiedGarbage.Proof.Bignum.Arm.CrtCallStack
+import VerifiedGarbage.Proof.Bignum.Arm.CrtCompareProductCT
+import VerifiedGarbage.Proof.Bignum.Arm.CrtHeaderCopiesCT
 import VerifiedGarbage.Proof.Bignum.Arm.CrtLayout
-import VerifiedGarbage.Proof.Framework.Offset
-import VerifiedGarbage.Proof.Bignum.Arm.SavedOperandLayoutCT
+import VerifiedGarbage.Proof.Bignum.Arm.CrtNarrowEnter
+import VerifiedGarbage.Proof.Bignum.Arm.CrtNarrowEnterCT
+import VerifiedGarbage.Proof.Bignum.Arm.CrtNarrowHalf
+import VerifiedGarbage.Proof.Bignum.Arm.CrtNarrowPrime
+import VerifiedGarbage.Proof.Bignum.Arm.CrtOutputArgsCT
+import VerifiedGarbage.Proof.Bignum.Arm.CrtPadModulusCT
+import VerifiedGarbage.Proof.Bignum.Arm.CrtPrepare
+import VerifiedGarbage.Proof.Bignum.Arm.CrtPrepareCT
+import VerifiedGarbage.Proof.Bignum.Arm.CrtPrepareState
+import VerifiedGarbage.Proof.Bignum.Arm.CrtQSource
+import VerifiedGarbage.Proof.Bignum.Arm.CrtQSourceCT
+import VerifiedGarbage.Proof.Bignum.Arm.CrtRecombineStage
+import VerifiedGarbage.Proof.Bignum.Arm.CrtSelectWorkspace
+import VerifiedGarbage.Proof.Bignum.Arm.CrtSharedWorkspace
+import VerifiedGarbage.Proof.Bignum.Arm.ExportBufferMaskedCT
+import VerifiedGarbage.Proof.Bignum.Arm.HeaderBridge
 import VerifiedGarbage.Proof.Bignum.Arm.InputCompareLayoutCT
+import VerifiedGarbage.Proof.Bignum.Arm.KeepsLayout
+import VerifiedGarbage.Proof.Bignum.Arm.LayoutFrameReady
+import VerifiedGarbage.Proof.Bignum.Arm.LayoutPreserved
+import VerifiedGarbage.Proof.Bignum.Arm.MergeAcceptanceCT
+import VerifiedGarbage.Proof.Bignum.Arm.ModulusCheck
+import VerifiedGarbage.Proof.Bignum.Arm.ModulusCheckCT
+import VerifiedGarbage.Proof.Bignum.Arm.MontEncode
+import VerifiedGarbage.Proof.Bignum.Arm.MontOp
+import VerifiedGarbage.Proof.Bignum.Arm.MontOpCT
+import VerifiedGarbage.Proof.Bignum.Arm.PcDimensions
+import VerifiedGarbage.Proof.Bignum.Arm.PcEntry
+import VerifiedGarbage.Proof.Bignum.Arm.PcEntryMemory
+import VerifiedGarbage.Proof.Bignum.Arm.PublicPush
+import VerifiedGarbage.Proof.Bignum.Arm.ReduceOperand
+import VerifiedGarbage.Proof.Bignum.Arm.ReduceOperandCT
 import VerifiedGarbage.Proof.Bignum.Arm.SaveAcceptanceCT
 import VerifiedGarbage.Proof.Bignum.Arm.SavedOperandLayout
-import VerifiedGarbage.Proof.Bignum.Arm.StackCT
-import VerifiedGarbage.Proof.Bignum.Arm.MergeAcceptanceCT
-import VerifiedGarbage.Proof.Bignum.Arm.CrtPrepareCT
-import VerifiedGarbage.Impl.Bignum.Arm.CrtCheckProduct
-import VerifiedGarbage.Proof.Bignum.Arm.CrtPadModulusCT
-import VerifiedGarbage.Proof.Bignum.Arm.CrtCompareProductCT
-public import VerifiedGarbage.Proof.Bignum.Arm.CrtBothPowers
-import VerifiedGarbage.Proof.Bignum.Math
-public import VerifiedGarbage.Impl.Bignum.Arm.CrtWorkspaceCall
-public import VerifiedGarbage.Proof.Bignum.Arm.CrtNarrowShared
-import VerifiedGarbage.Proof.Bignum.Arm.CrtSelectWorkspace
-import VerifiedGarbage.Proof.Bignum.Layout
-public import VerifiedGarbage.Proof.Bignum.Arm.CrtNarrowPowerCT
-import VerifiedGarbage.Proof.Bignum.Arm.ReduceOperandCT
-import VerifiedGarbage.Proof.Bignum.Arm.SubModArrayCT
-import VerifiedGarbage.Proof.Bignum.Arm.ReduceOperand
-public import VerifiedGarbage.Impl.Bignum.Arm.CrtCoefficient
-import VerifiedGarbage.Proof.Bignum.Arm.MontOpCT
-import VerifiedGarbage.Proof.Bignum.Arm.MontOp
-import VerifiedGarbage.Proof.Bignum.Arm.KeepsLayout
-public import VerifiedGarbage.Proof.Bignum.Arm.CrtSharedFrame
-import VerifiedGarbage.Proof.Bignum.Arm.CrtCoefficientMath
-import VerifiedGarbage.Proof.Framework.Block
-import VerifiedGarbage.Impl.Bignum.Arm.R2
-import VerifiedGarbage.Impl.Bignum.Arm.MontOp
-import VerifiedGarbage.Proof.Bignum.Arm.ArithmeticReady
-import VerifiedGarbage.Proof.Bignum.Arm.MontEncode
-import VerifiedGarbage.Proof.Framework.RelCTAssoc
-import VerifiedGarbage.Proof.Bignum.Arm.CrtImportQResidue
-import VerifiedGarbage.Proof.Bignum.Arm.CrtNarrowEnter
-import VerifiedGarbage.Proof.Bignum.Arm.CrtNarrowPrime
-import VerifiedGarbage.Proof.Bignum.Arm.CrtSharedWorkspace
-import VerifiedGarbage.Proof.Bignum.Arm.SubModArrayArgs
-import VerifiedGarbage.Proof.Bignum.Arm.CrtNarrowHalf
-import VerifiedGarbage.Proof.Bignum.ByteWords
-import VerifiedGarbage.Proof.Bignum.Arm.HeaderBridge
-import VerifiedGarbage.Proof.Bignum.Arm.LayoutPreserved
-import VerifiedGarbage.Proof.Bignum.Arm.CrtNarrowEnterCT
-import VerifiedGarbage.Proof.Bignum.Arm.SquareOpCT
-import VerifiedGarbage.Proof.Bignum.Arm.CrtRecombineStage
-import VerifiedGarbage.Proof.Bignum.Arm.CrtAddWideCT
-import VerifiedGarbage.Impl.Bignum.Arm.CrtRecombine
-import VerifiedGarbage.Proof.Bignum.Arm.CrtOutputArgsCT
-import VerifiedGarbage.Proof.Bignum.Arm.ExportBufferMaskedCT
-import VerifiedGarbage.Proof.Bignum.Arm.ModulusCheckCT
-import VerifiedGarbage.Proof.Bignum.Arm.ModulusCheck
-import VerifiedGarbage.Proof.Bignum.Arm.CrtQSource
-import VerifiedGarbage.Proof.Bignum.Arm.CrtExportGeometry
-import VerifiedGarbage.Proof.Framework.RegionsSub
-import VerifiedGarbage.Proof.Bignum.Words
-import VerifiedGarbage.Proof.Bignum.Arm.CrtCallStack
-import VerifiedGarbage.Proof.Mont.Words
-import VerifiedGarbage.Proof.X25519.Arm.Instr
-import VerifiedGarbage.Proof.Bignum.Arm.PcEntry
-import VerifiedGarbage.Proof.Bignum.Arm.Stack
-import VerifiedGarbage.Proof.Bignum.Arm.Workspace
-import VerifiedGarbage.Proof.Framework.Arm.Exec
-import VerifiedGarbage.Proof.Bignum.Arm.PcDimensions
-import VerifiedGarbage.Proof.Bignum.Arm.CrtPrepare
+import VerifiedGarbage.Proof.Bignum.Arm.SavedOperandLayoutCT
 import VerifiedGarbage.Proof.Bignum.Arm.SetSmallFn
-import VerifiedGarbage.Proof.Bignum.Arm.CrtHeaderCopiesCT
+import VerifiedGarbage.Proof.Bignum.Arm.SquareOpCT
+import VerifiedGarbage.Proof.Bignum.Arm.Stack
+import VerifiedGarbage.Proof.Bignum.Arm.StackCT
 import VerifiedGarbage.Proof.Bignum.Arm.StageCT
-import VerifiedGarbage.Impl.Bignum.Arm.WideProduct
-import VerifiedGarbage.Proof.Bignum.Arm.WideProductRow
-import VerifiedGarbage.Proof.Bignum.Arm.WideProductBodyCT
-import VerifiedGarbage.Proof.Bignum.Arm.CrtPoweredState
-import VerifiedGarbage.Proof.Bignum.Arm.ExportBufferMasked
-import VerifiedGarbage.Proof.Bignum.CrtResult
-import VerifiedGarbage.Proof.Bignum.Octets
-import VerifiedGarbage.Proof.Bignum.Arm.CrtQSourceCT
+import VerifiedGarbage.Proof.Bignum.Arm.SubModArrayArgs
+import VerifiedGarbage.Proof.Bignum.Arm.SubModArrayCT
+import VerifiedGarbage.Proof.Bignum.Arm.TransferArray
 import VerifiedGarbage.Proof.Bignum.Arm.TransferArrayCT
-import VerifiedGarbage.Proof.Bignum.Arm.LayoutFrameReady
+import VerifiedGarbage.Proof.Bignum.Arm.WideProductBodyCT
+import VerifiedGarbage.Proof.Bignum.Arm.WideProductRow
+import VerifiedGarbage.Proof.Bignum.Arm.Workspace
+import VerifiedGarbage.Proof.Bignum.ByteWords
+import VerifiedGarbage.Proof.Bignum.CrtMath
+import VerifiedGarbage.Proof.Bignum.CrtResult
+import VerifiedGarbage.Proof.Bignum.Layout
+import VerifiedGarbage.Proof.Bignum.Math
+import VerifiedGarbage.Proof.Bignum.Octets
+import VerifiedGarbage.Proof.Bignum.Words
+import VerifiedGarbage.Proof.Framework.AddrArith
+import VerifiedGarbage.Proof.Framework.Arm.Exec
+import VerifiedGarbage.Proof.Framework.Block
+import VerifiedGarbage.Proof.Framework.CallLay
+import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.RegionsSub
+import VerifiedGarbage.Proof.Framework.RelCTAssoc
+import VerifiedGarbage.Proof.Mont.Words
+import VerifiedGarbage.Proof.Rsa.BytesFrame
+import VerifiedGarbage.Proof.X25519.Arm.Instr
+
+
+/-! # The natural residue difference is the RSA specification's signed difference -/
+
+@[expose] public section
+
+namespace VG.Proof.Bignum.Arm
+
+theorem crt_coefficient_value {P a b qi : Nat} (positive : 0 < P) :
+    ((a + P - b % P) % P * qi) % P = ((((a : Int) - b) * qi) % (P : Int)).toNat := by
+  symm
+  apply VG.Proof.Bignum.crt_h (R := 1) (a := a) (b := b % P) positive (Nat.coprime_one_left P)
+    (by simp only [Nat.mul_one]) (by simp only [Nat.mul_one, Nat.mod_mod]) (Nat.mod_lt _ positive)
+    (by simp only [Nat.mul_one, Nat.mod_mod]) (Nat.mod_lt _ positive)
+
+end VG.Proof.Bignum.Arm
+
+end
+
+/-! ### `Bignum.Arm.CrtOutputArgs`, which this module and modules that import it used -/
+
+section
+
+/-! # Set the byte-export pointers and public output length -/
+
+@[expose] public section
+
+namespace VG.Proof.Bignum.Arm
+open VG VG.Arm VG.Impl.Bignum.Arm VG.Impl.Bignum.Arm.Crt VG.Proof.Mont
+open VG.Proof.X25519.Arm (Rest wp_ldr)
+
+def crtProduct (base : BitVec 32) (w : Nat) : BitVec 32 := base + BitVec.ofNat 32 (productOffset w)
+
+theorem crt_outputArgs_ok (s : State) {g : CrtGeometry} {bs : Fin 7 → List Byte}
+    (h : CrtShared g bs s) (ptr : s.gpr .r0 = g.base) :
+    WP isa (.block CrtFn.outputArgs) s fun t => t.gpr .r1 = crtProduct g.base g.words ∧
+      t.gpr .r4 = g.output ∧ t.gpr .r6 = BitVec.ofNat 32 g.length ∧
+      t.mem = s.mem ∧ Rest [.r1, .r4, .r6] s t := by
+  unfold CrtFn.outputArgs
+  refine wp_ldr (a := off (State.addr g.base) 232) (by decide)
+    (by rw [ptr]; exact addr_add (by have := h.buffers.context.main.nowrap; have := h.buffers.context.size; omega_arith))
+    (h.buffers.context.main.read (by have := h.buffers.context.size; omega_using [this])) fun u a => ?_
+  refine wp_loadStack (a := off (State.addr s.sp) 4) (by decide)
+    (by rw [a.sp]; exact addr_add (by have := h.stack.nowrap; omega_using [this]))
+    (by rw [a.rd, a.wr]; exact h.stack.read (by decide)) fun v b => ?_
+  refine wp_loadStack (a := off (State.addr s.sp) 12) (by decide)
+    (by rw [b.sp, a.sp]; exact addr_add (by have := h.stack.nowrap; omega_using [this]))
+    (by rw [b.rd, b.wr, a.rd, a.wr]; exact h.stack.read (by decide)) fun t c => WP.block_nil ?_
+  refine ⟨?_, ?_, ?_, c.mem.trans (b.mem.trans a.mem),
+    (a.rest (by simp)).trans ((b.rest (by simp)).trans (c.rest (by simp)))⟩
+  · rw [c.other .r1 (by decide), b.other .r1 (by decide), a.gpr]; exact h.main.product
+  · rw [c.other .r4 (by decide), b.gpr, a.mem]; exact h.stack.output
+  · rw [c.gpr, b.mem, a.mem]; exact h.stack.count
+
+end VG.Proof.Bignum.Arm
+
+end
+
+end
+
+/-! # Export the wide reconstruction using the original output buffer and acceptance bit -/
+
+@[expose] public section
+
+namespace VG.Proof.Bignum.Arm
+open VG VG.Arm VG.Impl.Bignum.Arm.Crt VG.Proof.Mont
+
+theorem CrtShared.product_address {s : State} {g : CrtGeometry} {bs : Fin 7 → List Byte}
+    (h : CrtShared g bs s) :
+    State.addr (crtProduct g.base g.words) = off (State.addr g.base) (productOffset g.words) ∧
+    (crtProduct g.base g.words).toNat = g.base.toNat + productOffset g.words := by
+  have size := h.buffers.storageFits
+  have nowrap := h.buffers.workspace.nowrap
+  have fit : g.base.toNat + productOffset g.words < 2 ^ 32 := by
+    simp only [totalBytes, narrowOffset, modulusOffset, compareOffset, productBytes, productWords] at size
+    omega_using [size, nowrap]
+  refine ⟨addr_add (by omega_using [fit]), ?_⟩
+  simp only [crtProduct, BitVec.toNat_add, BitVec.toNat_ofNat,
+    Nat.mod_eq_of_lt (by omega_using [fit] : productOffset g.words < 2 ^ 32), Nat.mod_eq_of_lt fit]
+
+theorem CrtShared.product_read {s : State} {g : CrtGeometry} {bs : Fin 7 → List Byte}
+    (h : CrtShared g bs s) :
+    (s.mem.read (State.addr (crtProduct g.base g.words)) (4 * (4 * g.words + 2))).toNat =
+      val32 s.mem (State.addr g.base) (productOffset g.words) (4 * g.words + 2) := by
+  rw [h.product_address.1, read_eq_val32]
+
+theorem CrtShared.export_input {s : State} {g : CrtGeometry} {bs : Fin 7 → List Byte} {accepted : Bool}
+    (h : CrtShared g bs s) (source : s.gpr .r1 = crtProduct g.base g.words)
+    (output : s.gpr .r4 = g.output) (count : s.gpr .r6 = BitVec.ofNat 32 g.length)
+    (flag : s.mem.readW (off (State.addr s.sp) 48) 32 = BitVec.ofNat 32 accepted.toNat)
+    (valueFits : accepted = true → val32 s.mem (State.addr g.base) (productOffset g.words) (4 * g.words + 2) < 2 ^ (8 * g.length)) :
+    ExportBufferInput (crtProduct g.base g.words) g.output (4 * (4 * g.words + 2)) g.length accepted s := by
+  have width := (crt_width_valid h.buffers.lengthValid).2.2
+  have length := h.buffers.lengthValid
+  have size := h.buffers.storageFits
+  have nowrap := h.buffers.workspace.nowrap
+  have productFit : productOffset g.words + g.length ≤ g.size := by
+    simp only [totalBytes, narrowOffset, modulusOffset, compareOffset, productBytes, productWords] at size
+    change g.length ≤ 8 * g.words at width
+    omega_using [size, width]
+  have sub : Region.Sub ⟨State.addr (crtProduct g.base g.words), g.length⟩ ⟨State.addr g.base, g.size⟩ := by
+    rw [h.product_address.1]; exact Offset.sub_base _ productFit
+  refine ⟨by have := length.1; omega_using [this], by change g.length ≤ 8 * g.words at width; omega_using [width],
+    by rw [h.product_address.2]; omega_using [nowrap, productFit], h.buffers.outputFits, by have := length.2; omega_using [this],
+    ?_, h.buffers.write, h.buffers.outputSeparate.sub_left sub, source, output, count,
+    ?_, by have := h.stack.nowrap; omega_using [this], h.stack.read (by decide),
+    h.buffers.outputStack.symm.sub_left (Offset.sub_base _ (by decide)), flag⟩
+  · rw [h.product_address.1]
+    exact ⟨_, List.mem_append_right _ h.buffers.workspace.writable, Offset.contains_base _ productFit (by omega_using [nowrap, productFit])⟩
+  · rw [h.product_read]; exact valueFits
+
+end VG.Proof.Bignum.Arm
+
+end
+
+/-! # Transfer the q residue to p while retaining p's completed arithmetic state -/
+
+-- Formerly `VerifiedGarbage/Proof/Bignum/Arm/CrtPoweredTransfer.lean`, which only this module imported.
+section
+
+/-! # Importing the other residue preserves the completed factor power -/
+
+section
+
+namespace VG.Proof.Bignum.Arm
+open VG VG.Arm VG.Proof.Mont
+open VG.Proof.Rsa.Mont (numAt arrAt Operand Keeps)
+open VG.Proof.X25519.Arm (Rest)
+
+theorem CrtPoweredState.after_transfer {m m' : Mem} {base : BitVec 32} {len w M value : Nat}
+    (h : CrtPoweredState base len w M value m) (keeps : Keeps (State.addr base) len w 1 m m') :
+    CrtPoweredState base len w M value m' := by
+  have fit : arrAt w 8 ≤ 8 * len := h.layout.width ▸ h.layout.layout.2.2.1
+  have op (j : Nat) (hj : j = 0 ∨ j = 6) : Operand j := by
+    rcases hj with rfl | rfl <;> simp [Operand, Proof.Rsa.Mont.aAcc, Proof.Rsa.Mont.aTmp]
+  have kl := keeps_layout h.layout.layout (by rw [h.layout.width]; exact keeps)
+  exact ⟨⟨kl.2, kl.1.trans h.layout.width⟩, h.positive,
+    (keeps_array_num keeps fit (op 0 (by simp)) (by decide)).trans h.modulus,
+    (keeps_array_num keeps fit (op 6 (by simp)) (by decide)).trans h.result⟩
+
+end VG.Proof.Bignum.Arm
+end
+
+end
+
+@[expose] public section
+
+namespace VG.Proof.Bignum.Arm
+open VG VG.Arm VG.Impl.Bignum.Arm VG.Impl.Bignum.Arm.Crt VG.Proof.Mont
+open VG.Proof.Rsa.Mont (numAt)
+open VG.Proof.X25519.Arm (Rest)
+
+theorem crt_importQResidue_ok (s : State) {g : CrtGeometry} {bs : Fin 7 → List Byte} {P v : Nat}
+    (h : CrtShared g bs s) (ready : LayoutFrameReady (crtP g.base g.words) (workspaceWords g.words) g.words s)
+    (powered : CrtPoweredState (crtP g.base g.words) (workspaceWords g.words) g.words P v s.mem) :
+    WP isa (.seq (.block CrtFn.qSource) (transferArray 1 6)) s fun t =>
+      CrtShared g bs t ∧ LayoutFrameReady (crtP g.base g.words) (workspaceWords g.words) g.words t ∧
+      CrtPoweredState (crtP g.base g.words) (workspaceWords g.words) g.words P v t.mem ∧
+      numAt t.mem (State.addr (crtP g.base g.words)) g.words 1 = numAt s.mem (State.addr (crtQ g.base g.words)) g.words 6 ∧
+      Frame [⟨State.addr (crtP g.base g.words), 8 * workspaceWords g.words⟩] s.mem t.mem ∧ Rest roundClobbers s t := by
+  rw [WP.seq_iff]
+  refine WP.mono (crt_qSource_ok s h) ?_
+  rintro u ⟨qptr, memU, restU⟩
+  have sharedU := h.of_mem memU restU
+  have readyU := ready.of_mem memU restU ((restU.gpr .r0 (by decide)).trans ready.ptr)
+  have poweredU : CrtPoweredState (crtP g.base g.words) (workspaceWords g.words) g.words P v u.mem := by rw [memU]; exact powered
+  have input : TransferArrayInput (crtP g.base g.words) (crtQ g.base g.words)
+      (workspaceWords g.words) (workspaceWords g.words) g.words u :=
+    ⟨readyU, sharedU.buffers.context.q, sharedU.q, qptr, h.buffers.context.sepPQ.symm⟩
+  refine WP.mono (transferArray_ok u input (by decide : 1 < 8) (by decide : 6 < 8)) ?_
+  rintro t ⟨readyT, value, keeps, frame, rest⟩
+  have sharedT := sharedU.after_p (frame.mono (by simp)) rest ⟨readyT.layout, readyT.width⟩
+  have poweredT := poweredU.after_transfer keeps
+  rw [memU] at value frame
+  exact ⟨sharedT, readyT, poweredT, value, frame, (restU.mono (by decide)).trans rest⟩
+
+end VG.Proof.Bignum.Arm
+
+end
 
 /-! ### `Bignum.Arm.CrtPowerSelection`, which only this module used -/
 
@@ -938,7 +1117,6 @@ theorem crt_productArgs_ct {base : BitVec 32} {size o a b cp cq w : Nat} {coeffi
   obtain last := crt_productCount_ct.mono (P' := fun s t => P s ∧ P t)
     (fun _ _ h => h.1.ptr.trans h.2.ptr.symm) (fun _ _ _ => trivial)
   exact (pair_posts first firstWP).seq ((pair_posts second secondWP).seq ((pair_posts third thirdWP).seq last))
-
 
 /-- `productArgsWith`, with `count` constant time from equal `r0` and `sp`. -/
 theorem crt_productArgsWith_ct {base : BitVec 32} {size o a b cp cq w : Nat} {coefficient : Bool}
