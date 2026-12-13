@@ -93,13 +93,11 @@ fixed meaning), so `abiPreserved` says nothing about them, as on System V.
 No red zone: as on System V, no contract grants a region below `rsp`. A Go
 signal handler runs on the signal stack (`sigaltstack`), not below `rsp`.
 
-How much stack the code may use below `rsp` is the emitter's business: the
-stub and every function are `NOSPLIT`, and Go guarantees `StackNosplitBase`
-(800 bytes), less a call's, below the stack pointer of any function it calls.
-Go's linker checks the chains of direct calls it sees against that limit, but
-not what an indirect call reaches, so the emitter checks that a function's
-stack with its stub's fits (`checkStackBudget`, `TCB/X86_64/Go/Emit.lean`,
-"Stack"). The contract's `stack` is what the code's calls and frames take
+How much stack the code may use below `rsp` is the toolchain's business:
+the stub and every function are `NOSPLIT`, and the emitter refuses a function
+whose stack, with its stub's, is over what Go guarantees below the stack
+pointer of any function it calls (`TCB/Go.lean`, "The callers of the stubs").
+The contract's `stack` is what the code's calls and frames take
 (`Rust.checkStack`).
 -/
 

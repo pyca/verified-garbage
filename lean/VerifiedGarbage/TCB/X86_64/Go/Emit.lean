@@ -20,27 +20,10 @@ function.
 
 ## Stack
 
-Go's linker checks that no chain of `NOSPLIT` functions from a function that
-checks its own stack takes more than `StackNosplit` bytes, less the call into
-the chain (`cmd/link/internal/ld/stackcheck.go`, `doStackCheck`: `limit :=
-objabi.StackNosplit(*flagRace) - sc.callSize`, 800 − 8 = 792 bytes on amd64;
-more with `-race` and on AIX and OpenBSD, `objabi.stackGuardMultiplier`).
-But it follows only the direct calls it sees: an indirect call's target is
-taken to be a function that checks its own stack ("Assume that
-indirect/closure calls are always to splittable functions, so they just need
-enough room to call morestack", `stackCheckEdges`), whose frame it does not
-count. The code makes indirect calls (`callr`: through tables of
-functions and slots), so the linker's check would pass a chain over the limit.
-The emitter checks it instead, as on every architecture
-(`Go.Arch.checkStackBudget`, "The callers of the stubs" in `TCB/Go.lean`),
-from this architecture's `stubStack` and `nosplitLimit`: a function's stack
-(`Artifact.stack`, which `Rust.checkStack` checks covers every call and frame
-its code may make, through each candidate of each indirect call:
-`Rust.stackSeen`'s `.icall` case takes the most of them), with its stub's
-(`stubStack`), must be at most 792 bytes, which Go guarantees below the stack
-pointer of a function it calls. That takes the chain to start at the stub,
-whose callers check their own stacks, which `TCB/Go.lean` makes sure of ("The
-callers of the stubs").
+The emitter checks each function's stack with its stub's (`TCB/Go.lean`,
+"The callers of the stubs") against 792 bytes: `StackNosplit` less the call
+into the chain (`cmd/link/internal/ld/stackcheck.go`, `doStackCheck`:
+800 − 8 on amd64).
 
 ## Stubs
 
@@ -119,21 +102,11 @@ namespace VG.X86_64Go
 
 open VG.Go VG.X86_64
 
-/-- The stack the stub of a function with `n` arguments on the stack uses
-below its caller's stack pointer, and the most a call it makes may take
-beyond the function's own stack: its frame (`stubFrame`, `8 n + 8` bytes), the
-frame pointer Go saves above it and the return address of its call of the
-function (8 bytes each), and the 8 bytes the retpoline thunk pushes in a
-build with `-spectre=ret`, where Go's assembler makes each `CALL reg` a call
-of `runtime·retpoline<reg>` (`cmd/internal/obj/x86/asm6.go`), which makes a
-call of its own and, by its return, jumps to the register's address
-(`RETPOLINE`, `runtime/asm_amd64.s`): 8 bytes below the stack pointer the
-function called through it starts from, for as long as the thunk runs. -/
+/-- The stub's frame (`8 n + 8`), saved `BP`, return address, and the 8 bytes
+`-spectre=ret`'s retpoline thunk pushes (`RETPOLINE`, `runtime/asm_amd64.s`). -/
 def stubStack (n : Nat) : Nat := (8 * n + 8) + 8 + 8 + 8
 
-/-- The most stack a chain of `NOSPLIT` functions from a stub may use on
-amd64: `StackNosplitBase` (800 bytes), less the call into the stub (see
-"Stack"). -/
+/-- See "Stack". -/
 def nosplitLimit : Nat := 792
 
 /-- The body of the stub of the file-local function `fn` (see "Stubs"). -/

@@ -31,28 +31,13 @@ is printed as Go instructions:
   GOT (`TCB/X86_64/Go/Target.lean`);
 * the return, `RET`.
 
-* a call through a register (`callr`), `CALL R11` (`callGo`), as Go's
-  assembler writes it, not its bytes, so that the assembler and linker see
-  an indirect call: the linker records it (`R_CALLIND`), and `-spectre=ret`
-  rewrites it to a call of the runtime's retpoline thunk
-  (`runtime·retpolineR11`, `cmd/internal/obj/x86/asm6.go`), where its bytes
-  would have left an unmitigated indirect branch without a word. The linker
-  does not count the stack of the function such a call reaches
-  (`cmd/link/internal/ld/stackcheck.go` takes an indirect call's target to
-  be a function that checks its own stack): the emitter does
-  (`TCB/X86_64/Go/Emit.lean`, "Stack").
+* a call through a register (`callr`), `CALL R11` (`callGo`), so that
+  `-spectre=ret` can make it a retpoline.
 
 The printer is partial, and the emitter refuses code with an instruction it
 refuses (`Printer.unencodable`): what the System V printer refuses, and a
-call through memory (`callm`), which `-spectre=ret` cannot make a retpoline:
-Go's assembler refuses `CALL mem` with it ("non-retpoline-compatible",
-`cmd/internal/obj/x86/asm6.go`), so a package with one would not build with
-`-spectre=ret`, which every Go package of the module must (the code loads
-the address into a register and calls that instead). It is the only
-indirect branch the model has. On arm64, Go has no `-spectre=ret` (its
-assembler refuses the flag: "-spectre=ret not supported on arm64",
-`cmd/internal/obj/arm64/asm7.go`), and the arm64 printer needs no such
-rule.
+call through memory (`callm`), since `-spectre=ret` refuses `CALL mem`
+(`cmd/internal/obj/x86/asm6.go`).
 -/
 
 @[expose] public section
@@ -92,8 +77,7 @@ def frameGo : Instr → Option (List String)
   | .addRsp bytes => some [s!"ADJSP $-{bytes}"]
   | _ => none
 
-/-- The Go instruction of a call through a register, which the assembler and
-linker must see (see the module docs); `none` for every other instruction. -/
+/-- `CALL reg` for a call through a register (see the module docs), else `none`. -/
 def callGo : Instr → Option (List String)
   | .callr r => some [s!"CALL {r.go}"]
   | _ => none

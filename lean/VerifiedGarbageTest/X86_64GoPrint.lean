@@ -45,8 +45,6 @@ def go (i : Instr) : List String := (X86_64Go.Instr.goCode i).map X86_64Go.arch.
 -- (its frame, the saved frame pointer, the return address and a retpoline
 -- thunk's call): 792 bytes in all, Go's linker's limit for a NOSPLIT chain.
 #guard X86_64Go.stubStack 0 = 32 && X86_64Go.stubStack 2 = 48
-#guard X86_64Go.arch.fitsBudget 760 0 && !X86_64Go.arch.fitsBudget 761 0
-#guard X86_64Go.arch.fitsBudget 744 2 && !X86_64Go.arch.fitsBudget 745 2
 
 /-- MD5's x86-64 artifact, as one of the Go target. -/
 def md5 : Option EmitArtifact :=

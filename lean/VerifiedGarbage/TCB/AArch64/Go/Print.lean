@@ -47,18 +47,10 @@ refuses (`Printer.unencodable`):
   `b4a73154`), so the linker would not count their stack.
 * `mrs`/`msr` of PSTATE.DIT, which Go keeps (`TCB/AArch64/Go/Target.lean`).
 
-An indirect call, `blr xn`, is Go's `CALL (Rn)` (`Instr.goCode`), not its
-word, so that the assembler and linker see an indirect call: the assembler
-encodes it as the same word (`BLR`) and records it (`R_CALLIND`). The
-linker's trampolines (`cmd/link/internal/arm64/asm.go`, `trampoline`, which
-inserts one only for a direct call's relocation, `R_CALLARM64` or a host
-object's `CALL26`/`JUMP26`, and `gentramp`: `adrp x16`, `add x16`, `br
-x16`) never rewrite it, though one may change `x16` on the way of any direct
-call, which the model's `call` says (fresh unknowns in `x16` and `x17`), so
-no proof carries a value in `x16` across a `bl` to a `blr x16`. The linker
-does not count the stack of the function an indirect call reaches
-(`cmd/link/internal/ld/stackcheck.go`): the emitter does
-(`TCB/AArch64/Go/Emit.lean`, "Stack").
+`blr xn` is Go's `CALL (Rn)`, which assembles to the same word. The linker's
+trampolines (`cmd/link/internal/arm64/asm.go`) only rewrite direct calls, but
+may change `x16` on the way of one; the model's `call` leaves `x16` and `x17`
+unknown, so no proof carries a value in `x16` across a `bl`.
 -/
 
 @[expose] public section
