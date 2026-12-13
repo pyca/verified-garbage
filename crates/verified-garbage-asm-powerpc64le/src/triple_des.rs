@@ -109,25 +109,25 @@ b 215f
 /// * `schedule` must be valid for reads of 384 bytes.
 /// * `data` must be valid for reads and writes of `8 * n` bytes.
 /// * `data` must not overlap `schedule` (distinct Rust objects never do).
-/// * Neither `schedule` nor `data` may overlap the 1440 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `schedule` nor `data` may overlap the 2464 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_triple_des_ecb_encrypt(schedule: *const [u8; 384], data: *mut [u8; 8], n: usize) {
     core::arch::naked_asm!(
-        r#".base64 "Yfoh+CAAwTgAACUo"
+        r#".base64 "YfYh+CAAwTgAACUo"
 beq %cr0, 20f
-.base64 "MAJG+DgCxvlAAub5SAIG+lACJvpYAkb6YAJm+mgChvpwAqb6eALG+oAC5vqIAgb7kAIm+5gCRvugAmb7qAKG+7ACpvu4Asb7wALm+3gzynwABCY5EACAOQ=="
+.base64 "MAJG+DgCxvlAAub5SAIG+lACJvpYAkb6YAJm+mgChvpwAqb6eALG+oAC5vqIAgb7kAIm+5gCRvugAmb7qAKG+7ACpvu4Asb7wALm+3gzynwACCY5EACAOQ=="
 21:
 .base64 "AAAD6AAACfgIAGM4CAApOf//jDkAACwo"
 bne %cr0, 21b
-.base64 "+AQmORAAgDk="
+.base64 "+AgmORAAgDk="
 22:
 .base64 "AAAD6AAACfgIAGM4+P8pOf//jDkAACwo"
 bne %cr0, 22b
-.base64 "AAUmORAAgDk="
+.base64 "AAkmORAAgDk="
 23:
 .base64 "AAAD6AAACfgIAGM4CAApOf//jDkAACwo"
 bne %cr0, 23b
-.base64 "AATmOHgrqHz//2A9//9rYQAAgD0AAIxhxgeMef//jGX//4xhAAKK+QAAgD3//4xhxgeMeQAAjGX//4xhCAKK+f8AgD3/AIxhxgeMef8AjGX/AIxhEAKK+Q8PgD0PD4xhxgeMeQ8PjGUPD4xhGAKK+TMzgD0zM4xhxgeMeTMzjGUzM4xhIAKK+VVVgD1VVYxhxgeMeVVVjGVVVYxhKAKK+aYCCHzIAgr4"
+.base64 "AAjmOHgrqHz//2A9//9rYQAAgD0AAIxhxgeMef//jGX//4xhAAKK+QAAgD3//4xhxgeMeQAAjGX//4xhCAKK+f8AgD3/AIxhxgeMef8AjGX/AIxhEAKK+Q8PgD0PD4xhxgeMeQ8PjGUPD4xhGAKK+TMzgD0zM4xhxgeMeTMzjGUzM4xhIAKK+VVVgD1VVYxhxgeMeVVVjGVVVYxhKAKK+aYCCHzIAgr4"
 24:
 .base64 "gtEMeQAALCg="
 beq %cr0, 25f
@@ -161,7 +161,7 @@ bne %cr0, 210b
 bne %cr0, 24b
 .base64 "MAJK6DgCyulAAurpSAIK6lACKupYAkrqYAJq6mgCiupwAqrqeALK6oAC6uqIAgrrkAIq65gCSuugAmrrqAKK67ACquu4AsrrwALq68gCCuimAwh8"
 20:
-.base64 "IACBOQAAADgAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHwAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4oAUhOAAAADgAAGA4AACAOAAAoDgAAMA4AADgOAAAADkAACA5AABAOQAAYDkAAIA5IACATg==""#,
+.base64 "IACBOQAAADgAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+KAJITgAAAA4AABgOAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAOSAAgE4=""#,
         vg_triple_des_transpose = sym super::triple_des::vg_triple_des_transpose::vg_triple_des_transpose,
         vg_triple_des_pass = sym super::triple_des::vg_triple_des_pass::vg_triple_des_pass,
     )
@@ -178,25 +178,25 @@ bne %cr0, 24b
 /// * `schedule` must be valid for reads of 384 bytes.
 /// * `data` must be valid for reads and writes of `8 * n` bytes.
 /// * `data` must not overlap `schedule` (distinct Rust objects never do).
-/// * Neither `schedule` nor `data` may overlap the 1440 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `schedule` nor `data` may overlap the 2464 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_triple_des_ecb_decrypt(schedule: *const [u8; 384], data: *mut [u8; 8], n: usize) {
     core::arch::naked_asm!(
-        r#".base64 "Yfoh+CAAwTgAACUo"
+        r#".base64 "YfYh+CAAwTgAACUo"
 beq %cr0, 20f
-.base64 "MAJG+DgCxvlAAub5SAIG+lACJvpYAkb6YAJm+mgChvpwAqb6eALG+oAC5vqIAgb7kAIm+5gCRvugAmb7qAKG+7ACpvu4Asb7wALm+3gzynx4BSY5EACAOQ=="
+.base64 "MAJG+DgCxvlAAub5SAIG+lACJvpYAkb6YAJm+mgChvpwAqb6eALG+oAC5vqIAgb7kAIm+5gCRvugAmb7qAKG+7ACpvu4Asb7wALm+3gzynx4CSY5EACAOQ=="
 21:
 .base64 "AAAD6AAACfgIAGM4+P8pOf//jDkAACwo"
 bne %cr0, 21b
-.base64 "gAQmORAAgDk="
+.base64 "gAgmORAAgDk="
 22:
 .base64 "AAAD6AAACfgIAGM4CAApOf//jDkAACwo"
 bne %cr0, 22b
-.base64 "eAQmORAAgDk="
+.base64 "eAgmORAAgDk="
 23:
 .base64 "AAAD6AAACfgIAGM4+P8pOf//jDkAACwo"
 bne %cr0, 23b
-.base64 "AATmOHgrqHz//2A9//9rYQAAgD0AAIxhxgeMef//jGX//4xhAAKK+QAAgD3//4xhxgeMeQAAjGX//4xhCAKK+f8AgD3/AIxhxgeMef8AjGX/AIxhEAKK+Q8PgD0PD4xhxgeMeQ8PjGUPD4xhGAKK+TMzgD0zM4xhxgeMeTMzjGUzM4xhIAKK+VVVgD1VVYxhxgeMeVVVjGVVVYxhKAKK+aYCCHzIAgr4"
+.base64 "AAjmOHgrqHz//2A9//9rYQAAgD0AAIxhxgeMef//jGX//4xhAAKK+QAAgD3//4xhxgeMeQAAjGX//4xhCAKK+f8AgD3/AIxhxgeMef8AjGX/AIxhEAKK+Q8PgD0PD4xhxgeMeQ8PjGUPD4xhGAKK+TMzgD0zM4xhxgeMeTMzjGUzM4xhIAKK+VVVgD1VVYxhxgeMeVVVjGVVVYxhKAKK+aYCCHzIAgr4"
 24:
 .base64 "gtEMeQAALCg="
 beq %cr0, 25f
@@ -230,7 +230,7 @@ bne %cr0, 210b
 bne %cr0, 24b
 .base64 "MAJK6DgCyulAAurpSAIK6lACKupYAkrqYAJq6mgCiupwAqrqeALK6oAC6uqIAgrrkAIq65gCSuugAmrrqAKK67ACquu4AsrrwALq68gCCuimAwh8"
 20:
-.base64 "IACBOQAAADgAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHwAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4oAUhOAAAADgAAGA4AACAOAAAoDgAAMA4AADgOAAAADkAACA5AABAOQAAYDkAAIA5IACATg==""#,
+.base64 "IACBOQAAADgAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+KAJITgAAAA4AABgOAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAOSAAgE4=""#,
         vg_triple_des_transpose = sym super::triple_des::vg_triple_des_transpose::vg_triple_des_transpose,
         vg_triple_des_pass = sym super::triple_des::vg_triple_des_pass::vg_triple_des_pass,
     )

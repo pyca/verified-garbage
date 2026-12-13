@@ -1533,7 +1533,7 @@ vg_triple_des_expand_key:
 	blr
 
 vg_triple_des_ecb_encrypt:
-	stdu %r1, -1440(%r1)
+	stdu %r1, -2464(%r1)
 	addi %r6, %r1, 32
 	cmpldi %cr0, %r5, 0
 	beq %cr0, 20f
@@ -1557,7 +1557,7 @@ vg_triple_des_ecb_encrypt:
 	std %r30, 696(%r6)
 	std %r31, 704(%r6)
 	or %r10, %r6, %r6
-	addi %r9, %r6, 1024
+	addi %r9, %r6, 2048
 	li %r12, 16
 21:
 	ld %r0, 0(%r3)
@@ -1567,7 +1567,7 @@ vg_triple_des_ecb_encrypt:
 	addi %r12, %r12, -1
 	cmpldi %cr0, %r12, 0
 	bne %cr0, 21b
-	addi %r9, %r6, 1272
+	addi %r9, %r6, 2296
 	li %r12, 16
 22:
 	ld %r0, 0(%r3)
@@ -1577,7 +1577,7 @@ vg_triple_des_ecb_encrypt:
 	addi %r12, %r12, -1
 	cmpldi %cr0, %r12, 0
 	bne %cr0, 22b
-	addi %r9, %r6, 1280
+	addi %r9, %r6, 2304
 	li %r12, 16
 23:
 	ld %r0, 0(%r3)
@@ -1587,7 +1587,7 @@ vg_triple_des_ecb_encrypt:
 	addi %r12, %r12, -1
 	cmpldi %cr0, %r12, 0
 	bne %cr0, 23b
-	addi %r7, %r6, 1024
+	addi %r7, %r6, 2048
 	or %r8, %r5, %r5
 	lis %r11, -1
 	ori %r11, %r11, 65535
@@ -1738,6 +1738,22 @@ vg_triple_des_ecb_encrypt:
 	dcbz %r12, %r0
 	addi %r12, %r12, 128
 	dcbz %r12, %r0
+	addi %r12, %r12, 128
+	dcbz %r12, %r0
+	addi %r12, %r12, 128
+	dcbz %r12, %r0
+	addi %r12, %r12, 128
+	dcbz %r12, %r0
+	addi %r12, %r12, 128
+	dcbz %r12, %r0
+	addi %r12, %r12, 128
+	dcbz %r12, %r0
+	addi %r12, %r12, 128
+	dcbz %r12, %r0
+	addi %r12, %r12, 128
+	dcbz %r12, %r0
+	addi %r12, %r12, 128
+	dcbz %r12, %r0
 	std %r0, 0(%r12)
 	std %r0, 8(%r12)
 	std %r0, 16(%r12)
@@ -1754,7 +1770,7 @@ vg_triple_des_ecb_encrypt:
 	std %r0, 104(%r12)
 	std %r0, 112(%r12)
 	std %r0, 120(%r12)
-	addi %r1, %r1, 1440
+	addi %r1, %r1, 2464
 	li %r0, 0
 	li %r3, 0
 	li %r4, 0
@@ -1769,7 +1785,7 @@ vg_triple_des_ecb_encrypt:
 	blr
 
 vg_triple_des_ecb_decrypt:
-	stdu %r1, -1440(%r1)
+	stdu %r1, -2464(%r1)
 	addi %r6, %r1, 32
 	cmpldi %cr0, %r5, 0
 	beq %cr0, 20f
@@ -1793,7 +1809,7 @@ vg_triple_des_ecb_decrypt:
 	std %r30, 696(%r6)
 	std %r31, 704(%r6)
 	or %r10, %r6, %r6
-	addi %r9, %r6, 1400
+	addi %r9, %r6, 2424
 	li %r12, 16
 21:
 	ld %r0, 0(%r3)
@@ -1803,7 +1819,7 @@ vg_triple_des_ecb_decrypt:
 	addi %r12, %r12, -1
 	cmpldi %cr0, %r12, 0
 	bne %cr0, 21b
-	addi %r9, %r6, 1152
+	addi %r9, %r6, 2176
 	li %r12, 16
 22:
 	ld %r0, 0(%r3)
@@ -1813,7 +1829,7 @@ vg_triple_des_ecb_decrypt:
 	addi %r12, %r12, -1
 	cmpldi %cr0, %r12, 0
 	bne %cr0, 22b
-	addi %r9, %r6, 1144
+	addi %r9, %r6, 2168
 	li %r12, 16
 23:
 	ld %r0, 0(%r3)
@@ -1823,7 +1839,7 @@ vg_triple_des_ecb_decrypt:
 	addi %r12, %r12, -1
 	cmpldi %cr0, %r12, 0
 	bne %cr0, 23b
-	addi %r7, %r6, 1024
+	addi %r7, %r6, 2048
 	or %r8, %r5, %r5
 	lis %r11, -1
 	ori %r11, %r11, 65535
@@ -1974,6 +1990,22 @@ vg_triple_des_ecb_decrypt:
 	dcbz %r12, %r0
 	addi %r12, %r12, 128
 	dcbz %r12, %r0
+	addi %r12, %r12, 128
+	dcbz %r12, %r0
+	addi %r12, %r12, 128
+	dcbz %r12, %r0
+	addi %r12, %r12, 128
+	dcbz %r12, %r0
+	addi %r12, %r12, 128
+	dcbz %r12, %r0
+	addi %r12, %r12, 128
+	dcbz %r12, %r0
+	addi %r12, %r12, 128
+	dcbz %r12, %r0
+	addi %r12, %r12, 128
+	dcbz %r12, %r0
+	addi %r12, %r12, 128
+	dcbz %r12, %r0
 	std %r0, 0(%r12)
 	std %r0, 8(%r12)
 	std %r0, 16(%r12)
@@ -1990,7 +2022,7 @@ vg_triple_des_ecb_decrypt:
 	std %r0, 104(%r12)
 	std %r0, 112(%r12)
 	std %r0, 120(%r12)
-	addi %r1, %r1, 1440
+	addi %r1, %r1, 2464
 	li %r0, 0
 	li %r3, 0
 	li %r4, 0
