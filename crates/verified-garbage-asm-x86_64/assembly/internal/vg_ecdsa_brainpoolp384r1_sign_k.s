@@ -79,7 +79,45 @@ vg_ecdsa_brainpoolp384r1_sign_k:
 	cmp rbx, 56
 	jne 20b
 	call {vg_brainpoolp384r1_comb_g}
-	call {vg_brainpoolp384r1_inv_mod_p}
+	mov rax, QWORD PTR [rdi+64]
+	mov QWORD PTR [rdi+880], rax
+	mov rax, QWORD PTR [rdi+72]
+	mov QWORD PTR [rdi+888], rax
+	mov rax, QWORD PTR [rdi+80]
+	mov QWORD PTR [rdi+896], rax
+	mov rax, QWORD PTR [rdi+88]
+	mov QWORD PTR [rdi+904], rax
+	mov rax, QWORD PTR [rdi+96]
+	mov QWORD PTR [rdi+912], rax
+	mov rax, QWORD PTR [rdi+104]
+	mov QWORD PTR [rdi+920], rax
+	mov rax, QWORD PTR [rdi+832]
+	mov QWORD PTR [rdi+928], rax
+	mov rax, QWORD PTR [rdi+840]
+	mov QWORD PTR [rdi+936], rax
+	mov rax, QWORD PTR [rdi+848]
+	mov QWORD PTR [rdi+944], rax
+	mov rax, QWORD PTR [rdi+856]
+	mov QWORD PTR [rdi+952], rax
+	mov rax, QWORD PTR [rdi+864]
+	mov QWORD PTR [rdi+960], rax
+	mov rax, QWORD PTR [rdi+872]
+	mov QWORD PTR [rdi+968], rax
+	movabs rax, -7318726059172640731
+	mov QWORD PTR [rdi+4048], rax
+	movabs rax, -586486571486804605
+	mov QWORD PTR [rdi+1504], rax
+	movabs rax, 6766638456415795339
+	mov QWORD PTR [rdi+1512], rax
+	movabs rax, -9107168007822609589
+	mov QWORD PTR [rdi+1520], rax
+	movabs rax, -5576894098435515955
+	mov QWORD PTR [rdi+1528], rax
+	movabs rax, 2869498983058621141
+	mov QWORD PTR [rdi+1536], rax
+	movabs rax, 2037418597637894101
+	mov QWORD PTR [rdi+1544], rax
+	call {vg_inv6}
 	call {vg_brainpoolp384r1_affine_x}
 	mov r8, QWORD PTR [rdi+1744]
 	mov r9, QWORD PTR [rdi+1752]
@@ -195,7 +233,45 @@ vg_ecdsa_brainpoolp384r1_sign_k:
 	mov rax, QWORD PTR [rdi+2176]
 	and rax, rdx
 	mov QWORD PTR [rdi+2176], rax
-	call {vg_brainpoolp384r1_inv_mod_n}
+	mov rax, QWORD PTR [rdi+112]
+	mov QWORD PTR [rdi+880], rax
+	mov rax, QWORD PTR [rdi+120]
+	mov QWORD PTR [rdi+888], rax
+	mov rax, QWORD PTR [rdi+128]
+	mov QWORD PTR [rdi+896], rax
+	mov rax, QWORD PTR [rdi+136]
+	mov QWORD PTR [rdi+904], rax
+	mov rax, QWORD PTR [rdi+144]
+	mov QWORD PTR [rdi+912], rax
+	mov rax, QWORD PTR [rdi+152]
+	mov QWORD PTR [rdi+920], rax
+	mov rax, QWORD PTR [rdi+1840]
+	mov QWORD PTR [rdi+928], rax
+	mov rax, QWORD PTR [rdi+1848]
+	mov QWORD PTR [rdi+936], rax
+	mov rax, QWORD PTR [rdi+1856]
+	mov QWORD PTR [rdi+944], rax
+	mov rax, QWORD PTR [rdi+1864]
+	mov QWORD PTR [rdi+952], rax
+	mov rax, QWORD PTR [rdi+1872]
+	mov QWORD PTR [rdi+960], rax
+	mov rax, QWORD PTR [rdi+1880]
+	mov QWORD PTR [rdi+968], rax
+	movabs rax, 6701036469587655571
+	mov QWORD PTR [rdi+4048], rax
+	movabs rax, 5042850204774317244
+	mov QWORD PTR [rdi+1504], rax
+	movabs rax, 522565147160571141
+	mov QWORD PTR [rdi+1512], rax
+	movabs rax, 5603606694623445263
+	mov QWORD PTR [rdi+1520], rax
+	movabs rax, -6375911027410219804
+	mov QWORD PTR [rdi+1528], rax
+	movabs rax, 5015423739959458085
+	mov QWORD PTR [rdi+1536], rax
+	movabs rax, -8939912497501168851
+	mov QWORD PTR [rdi+1544], rax
+	call {vg_inv6}
 	mov r8, 1792
 	mov r9, 544
 	call {vg_brainpoolp384r1_mul_n}

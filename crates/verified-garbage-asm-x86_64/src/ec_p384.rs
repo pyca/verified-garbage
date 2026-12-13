@@ -41,7 +41,7 @@ call {vg_p384_mul_mod_p_adx}
 .p2align 6"#,
         vg_p384_setup = sym super::ec_p384::vg_p384_setup::vg_p384_setup,
         vg_p384_mul_base_ifma = sym super::ec_p384::vg_p384_mul_base_ifma::vg_p384_mul_base_ifma,
-        vg_inv6 = sym super::ec_p384::vg_inv6::vg_inv6,
+        vg_inv6 = sym super::ec_brainpoolp384r1::vg_inv6::vg_inv6,
         vg_p384_mul_mod_p_adx = sym super::ec_p384::vg_p384_mul_mod_p_adx::vg_p384_mul_mod_p_adx,
     )
 }
@@ -84,7 +84,7 @@ call {vg_p384_mul_mod_p}
 .p2align 6"#,
         vg_p384_setup = sym super::ec_p384::vg_p384_setup::vg_p384_setup,
         vg_p384_mul_base_avx2_noadx = sym super::ec_p384::vg_p384_mul_base_avx2_noadx::vg_p384_mul_base_avx2_noadx,
-        vg_inv6 = sym super::ec_p384::vg_inv6::vg_inv6,
+        vg_inv6 = sym super::ec_brainpoolp384r1::vg_inv6::vg_inv6,
         vg_p384_mul_mod_p = sym super::ec_p384::vg_p384_mul_mod_p::vg_p384_mul_mod_p,
     )
 }
@@ -123,14 +123,10 @@ call {vg_p384_mul_mod_p}
 .p2align 6"#,
         vg_p384_setup = sym super::ec_p384::vg_p384_setup::vg_p384_setup,
         vg_p384_mul_base = sym super::ec_p384::vg_p384_mul_base::vg_p384_mul_base,
-        vg_inv6 = sym super::ec_p384::vg_inv6::vg_inv6,
+        vg_inv6 = sym super::ec_brainpoolp384r1::vg_inv6::vg_inv6,
         vg_p384_mul_mod_p = sym super::ec_p384::vg_p384_mul_mod_p::vg_p384_mul_mod_p,
     )
 }
-
-#[rustfmt::skip]
-#[path = "internal/vg_inv6.rs"]
-pub(crate) mod vg_inv6;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p384_add.rs"]

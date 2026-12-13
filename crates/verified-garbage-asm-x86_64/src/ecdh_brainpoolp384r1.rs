@@ -34,7 +34,8 @@ call {vg_brainpoolp384r1_check_point}
 .base64 "D7aEH5ANAABIicJIg+IBiJTf8A0AAEiJwkjR6kiD4gGIlN/xDQAASInCSMHqAkiD4gGIlN/yDQAASInCSMHqA0iD4gGIlN/zDQAASInCSMHqBEiD4gGIlN/0DQAASInCSMHqBUiD4gGIlN/1DQAASInCSMHqBkiD4gGIlN/2DQAASInCSMHqB0iD4gGIlN/3DQAASIPDAUiD+zg="
 jne 21b
 call {vg_brainpoolp384r1_window}
-call {vg_brainpoolp384r1_inv_mod_p}
+.base64 "SItHQEiJh3ADAABIi0dISImHeAMAAEiLR1BIiYeAAwAASItHWEiJh4gDAABIi0dgSImHkAMAAEiLR2hIiYeYAwAASIuHQAMAAEiJh6ADAABIi4dIAwAASImHqAMAAEiLh1ADAABIiYewAwAASIuHWAMAAEiJh7gDAABIi4dgAwAASImHwAMAAEiLh2gDAABIiYfIAwAASLglyJ7qbKlumkiJh9APAABIuIMF/hCSYdz3SImH4AUAAEi4izgpLtPt511IiYfoBQAASLhLc+7f8tacgUiJh/AFAABIuM1Zx3hd5JqySImH+AUAAEi41cKNMB+C0idIiYcABgAASLjVL/t6a11GHEiJhwgGAAA="
+call {vg_inv6}
 call {vg_brainpoolp384r1_affine_x}
 .base64 "SIuXQAYAAEgrV3BIi5dIBgAASBtXeEiLl1AGAABIG5eAAAAASIuXWAYAAEgbl4gAAABIi5dgBgAASBuXkAAAAEiLl2gGAABIG5eYAAAASBnASInFSIuXQAYAAEgLl0gGAABIC5dQBgAASAuXWAYAAEgLl2AGAABIC5doBgAAMclIKdFIGdJIIepIi4eACAAASCHQSImHgAgAAEiLl0ADAABIC5dIAwAASAuXUAMAAEgLl1gDAABIC5dgAwAASAuXaAMAADHJSCnRSBnSSIuHgAgAAEgh0EiJh4AIAABIi4+ACAAASIuH0AYAAEghyEgPyEiJRihIi4fYBgAASCHISA/ISIlGIEiLh+AGAABIIchID8hIiUYYSIuH6AYAAEghyEgPyEiJRhBIi4fwBgAASCHISA/ISIlGCEiLh/gGAABIIchID8hIiQZIichIg+ABSIsfSItvCEyLZxBMi28YTIt3IEyLfyhmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wITIkcJEiD7BDzD38EJEiDxBBIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
@@ -42,7 +43,7 @@ call {vg_brainpoolp384r1_affine_x}
         vg_brainpoolp384r1_peer = sym super::ec_brainpoolp384r1_compressed::vg_brainpoolp384r1_peer::vg_brainpoolp384r1_peer,
         vg_brainpoolp384r1_check_point = sym super::ec_brainpoolp384r1_compressed::vg_brainpoolp384r1_check_point::vg_brainpoolp384r1_check_point,
         vg_brainpoolp384r1_window = sym super::ecdh_brainpoolp384r1::vg_brainpoolp384r1_window::vg_brainpoolp384r1_window,
-        vg_brainpoolp384r1_inv_mod_p = sym super::ec_brainpoolp384r1::vg_brainpoolp384r1_inv_mod_p::vg_brainpoolp384r1_inv_mod_p,
+        vg_inv6 = sym super::ec_brainpoolp384r1::vg_inv6::vg_inv6,
         vg_brainpoolp384r1_affine_x = sym super::ec_brainpoolp384r1::vg_brainpoolp384r1_affine_x::vg_brainpoolp384r1_affine_x,
     )
 }

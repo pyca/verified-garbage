@@ -39,7 +39,7 @@ call {vg_p384_mul_mod_n_adx}
 .p2align 6"#,
         vg_p384_setup = sym crate::ec_p384::vg_p384_setup::vg_p384_setup,
         vg_p384_mul_base_ifma = sym crate::ec_p384::vg_p384_mul_base_ifma::vg_p384_mul_base_ifma,
-        vg_inv6 = sym crate::ec_p384::vg_inv6::vg_inv6,
+        vg_inv6 = sym crate::ec_brainpoolp384r1::vg_inv6::vg_inv6,
         vg_p384_mul_mod_p_adx = sym crate::ec_p384::vg_p384_mul_mod_p_adx::vg_p384_mul_mod_p_adx,
         vg_p384_mul_mod_n_adx = sym crate::ecdsa_p384::vg_p384_mul_mod_n_adx::vg_p384_mul_mod_n_adx,
     )
