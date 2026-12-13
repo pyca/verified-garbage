@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Proof.Fe48.X86_64.P384Step4
 public import VerifiedGarbage.Proof.Weierstrass.HambTwo
 public import VerifiedGarbage.Proof.Weierstrass.HambSafe
+public import VerifiedGarbage.Proof.P384.HComb64
 import VerifiedGarbage.Proof.Framework.X86_64.Exec
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Omega
@@ -244,9 +245,6 @@ theorem dbl2_inv (hC : Law Cv) (ha : AM3 Cv) (hP : onCurve Cv P = true) {a : Int
   rw [hC.add_zmul hP, show a + a + (a + a) = 4 * a by omega] at h2
   exact h2
 
-/-- Half `h`'s sum, `4 R_{2+h} + R_h`. -/
-def hH4 (B h : Nat) : Int := 4 * hRound B 6 4 16 (2 + h) + hRound B 6 4 16 h
-
 /-- What the mixed additions of half `h` need: before comb `j` of a round, the sum so far is no multiple of `n`, nor is it less comb `j`'s digit. -/
 structure Safe4 (B h : Nat) : Prop where
   up1 : ∀ j, 1 ≤ j → j ≤ 15 → ¬ (Cv.n : Int) ∣ hPre B 6 4 (2 + h) j ∧ ¬ (Cv.n : Int) ∣ hPre B 6 4 (2 + h) j - hDig B 6 4 j (2 + h)
@@ -256,7 +254,7 @@ structure Safe4 (B h : Nat) : Prop where
 /-- A half's accumulator after the passes is `[4 R_{2+h} + R_h]P`. -/
 theorem accF_inv (hC : Law Cv) (ha : AM3 Cv) (hO : PrimeOrder Cv) (hP : onCurve Cv P = true) (hP0 : P ≠ .infinity) {m : Mem} (hent : TabRep m T P)
     {B h : Nat} (hh : h < 2) (hs : Safe4 B h) :
-    InvJ Cv (accF m T B h).X (accF m T B h).Y (accF m T B h).Z (zmul (hH4 B h) P) := by
+    InvJ Cv (accF m T B h).X (accF m T B h).Y (accF m T B h).Z (zmul (hHalf B 6 16 h) P) := by
   -- the first pass, from comb `0`'s entry
   have h0 : InvJ Cv (st0 m T (XB B 2) h).1.X (st0 m T (XB B 2) h).1.Y (st0 m T (XB B 2) h).1.Z (zmul (hPre B 6 4 (2 + h) 1) P) := by
     have r := tent_rep (B := B) (sh := 2) hent (c := 0) (by decide) hh
@@ -282,6 +280,79 @@ theorem accF_inv (hC : Law Cv) (ha : AM3 Cv) (hO : PrimeOrder Cv) (hP : onCurve 
       (fun _ => by show tent m T (XB B 0) (1 + 16 * h) = _; rw [Nat.zero_add])
   rw [show (0 : Nat) + 16 = 16 from rfl, show hPre B 6 4 h 16 = hRound B 6 4 16 h from rfl] at p2
   exact p2
+
+
+/-! ## The sum -/
+
+theorem n4 : 2 ^ (16 * 6 * 4) < 2 * Cv.n := by decide +kernel
+theorem cn4 : 2 * P384.HComb.c0 + 1 + Cv.n = 2 ^ (16 * 6 * 4) := by decide +kernel
+theorem n_odd4 : Cv.n % 2 = 1 := by decide +kernel
+
+theorem sum_eq4 {n c k M : Nat} (hc : 2 * c + 1 + n = 2 ^ M) (hk : k < n) :
+    2 * (((k + c) % 2 ^ M : Nat) : Int) + 1 - 2 ^ M = 2 * k - n := by
+  rw [Nat.mod_eq_of_lt (by omega)]
+  have := congrArg (fun x : Nat => (x : Int)) hc
+  push_cast at this
+  omega
+
+theorem c0_eq : P384.HComb.c0 = VG.Proof.P384.hc64 := by decide +kernel
+
+/-- Every half's additions are safe. -/
+theorem safe4 (B : Nat) {h : Nat} : Safe4 B h :=
+  ⟨fun j hj1 hj => ⟨(hamb4_up1 (B := B) (by decide) (by decide) n4 (2 + h) hj1 (by omega)).1, (hamb4_up1 (B := B) (by decide) (by decide) n4 (2 + h) hj1 (by omega)).2 (by omega)⟩,
+    fun j hj => ⟨(hamb4_up2 (B := B) (by decide) (by decide) n4 (2 + h) h (j := j) (by omega)).1, (hamb4_up2 (B := B) (by decide) (by decide) n4 (2 + h) h (j := j) (by omega)).2 (by omega)⟩⟩
+
+theorem half_ndvd (B h : Nat) : ¬ (Cv.n : Int) ∣ hHalf B 6 16 h := (hamb4_up2 (B := B) (by decide) (by decide) n4 (2 + h) h (j := 16) (Nat.le_refl _)).1
+
+/-- The comb's sum, for `k` but `k₁` and `n - k₁`. -/
+theorem sum4_ok (hC : Law Cv) (ha : AM3 Cv) (hO : PrimeOrder Cv) (hP : onCurve Cv P = true) (hP0 : P ≠ .infinity)
+    (h2 : Spec.Weierstrass.add P P = Spec.Weierstrass.G Cv) (hn : Spec.Weierstrass.mul Cv.n P = .infinity) {k : Nat} (h0 : 0 < k) (h1 : k < Cv.n)
+    (hk1 : k ≠ VG.Proof.P384.hk64) (hk2 : k ≠ Cv.n - VG.Proof.P384.hk64)
+    {A0 A1 : J3 p} (hA : InvJ Cv A0.X A0.Y A0.Z (zmul (hHalf (k + P384.HComb.c0) 6 16 0) P)) (hB : InvJ Cv A1.X A1.Y A1.Z (zmul (hHalf (k + P384.HComb.c0) 6 16 1) P)) :
+    InvJ Cv (A0.add A1.dbl).X (A0.add A1.dbl).Y (A0.add A1.dbl).Z (Spec.Weierstrass.mul k (Spec.Weierstrass.G Cv)) ∧ Spec.Weierstrass.mul k (Spec.Weierstrass.G Cv) ≠ .infinity := by
+  have e2 : hHalf (k + P384.HComb.c0) 6 16 0 + 2 * hHalf (k + P384.HComb.c0) 6 16 1 = 2 * k - Cv.n := by
+    rw [hamb4_two, hHi_zero]
+    have c := cn4
+    generalize 16 * 6 * 4 = M at c ⊢; exact sum_eq4 c h1
+  have h4 : ¬ (Cv.n : Int) ∣ hHalf (k + P384.HComb.c0) 6 16 0 + 2 * hHalf (k + P384.HComb.c0) 6 16 1 := fun d => by
+    rw [e2] at d
+    have d' : (Cv.n : Int) ∣ 2 * k := by
+      have := Int.dvd_add d (Int.dvd_refl (Cv.n : Int)); rwa [Int.sub_add_cancel] at this
+    obtain ⟨m, hm⟩ := hdvd_two n_odd4 d'
+    have : (0 : Int) < m := by
+      rcases Int.lt_or_le 0 m with h | h
+      · exact h
+      · have := Int.mul_le_mul_of_nonneg_left h (Int.natCast_nonneg Cv.n); omega
+    have := Int.mul_le_mul_of_nonneg_left (show (1 : Int) ≤ m by omega) (Int.natCast_nonneg Cv.n)
+    omega
+  have h3 : ¬ (Cv.n : Int) ∣ hHalf (k + P384.HComb.c0) 6 16 0 - 2 * hHalf (k + P384.HComb.c0) 6 16 1 := by
+    rw [c0_eq]; exact VG.Proof.P384.hdiff64 h1 hk1 hk2
+  have hs := hamb2_sum hC ha hO hP hP0 n_odd4 (half_ndvd _ 0) (half_ndvd _ 1) h3 h4 hA hB
+  have hf : zmul (hHalf (k + P384.HComb.c0) 6 16 0 + 2 * hHalf (k + P384.HComb.c0) 6 16 1) P = Spec.Weierstrass.mul k (Spec.Weierstrass.G Cv) := by
+    rw [hamb4_two, hHi_zero]
+    have c := cn4
+    generalize 16 * 6 * 4 = M at c ⊢
+    have hM : 1 ≤ M := Nat.pos_of_ne_zero fun h => by subst h; have := n_odd4; rw [Nat.pow_zero] at c; omega
+    rw [show P384.HComb.c0 = (2 ^ M - 1 - Cv.n) / 2 by omega]
+    exact hamb_final hC hP h2 hn h1 (by omega) hM n_odd4
+  refine ⟨hf ▸ hs, fun e => h4 ?_⟩
+  have := Window5.zmul_dvd hC hO hP hP0 ((hf.trans e).trans (zmul_zero' P).symm)
+  rwa [Int.sub_zero] at this
+
+/-- The comb: `[k]G` for `k` at `KS`, but `k₁` and `n - k₁`. -/
+theorem comb4_ok {M : Impl.Mont.Mod} (h : P384.Comb.MP M) {s : State} (hs : Scr s base 8192) (hM : ModOkW M 8192 p s.mem base) (hT : HTab4 base T s)
+    (hent : TabRep s.mem T P) (hC : Law Cv) (ha : AM3 Cv) (hO : PrimeOrder Cv) (hP : onCurve Cv P = true) (hP0 : P ≠ .infinity)
+    (h2 : Spec.Weierstrass.add P P = Spec.Weierstrass.G Cv) (hn : Spec.Weierstrass.mul Cv.n P = .infinity) {k : Nat} (hk : wordsVal s.mem base 1552 6 = k) :
+    WP isa (comb4 M).inline s fun t => KeepRegs (powClob 6) s t ∧ Unch base fW4 s.mem t.mem ∧ ModOkW M 8192 p t.mem base ∧
+      (∀ a ∈ [736, 784, 832], wordsVal t.mem base a 6 < p) ∧
+      (0 < k → k < Cv.n → k ≠ VG.Proof.P384.hk64 → k ≠ Cv.n - VG.Proof.P384.hk64 →
+        Rep Cv (P384.Comb.tm base t.mem 736) (P384.Comb.tm base t.mem 784) (P384.Comb.tm base t.mem 832) (Spec.Weierstrass.mul k (Spec.Weierstrass.G Cv))) := by
+  have eB : Bk s.mem base = k + P384.HComb.c0 := by unfold Bk; rw [hk]
+  refine WP.mono (comb4_out h hs hM hT) fun t ⟨kt, Ut, Mt, lt, R⟩ => ⟨kt, Ut, Mt, lt, fun h0 h1 hk1 hk2 => ?_⟩
+  rw [eB] at R
+  obtain ⟨hJ, hne⟩ := sum4_ok hC ha hO hP hP0 h2 hn h0 h1 hk1 hk2 (accF_inv hC ha hO hP hP0 hent (by decide) (safe4 _))
+    (accF_inv hC ha hO hP hP0 hent (by decide) (safe4 _))
+  exact R hC _ hJ hne
 
 end
 
