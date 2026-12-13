@@ -35,7 +35,10 @@ projective coordinates `(X : Y : Z)`. As on PPC64LE
   operand must be), then each step's squarings, by a loop
   counting `s1` down, and its multiplication by the table; `chainCall`
   calls it as a function of its own (`chainFn`), which keeps `ra` in the
-  working space.
+  working space, and whose steps are each a call of one function of the
+  modulus (`ChainR.sqmulFn`, `vg_<curve>_sqmul_mod_<m>`): the squarings,
+  counted down in the low bits of `s1`, and the multiplication by the table's
+  slot whose offset is in the bits above them (`ChainR.stepH`).
 
 The bit of iteration `j` (the counter, in `s1`) is read from the number
 itself (`bitMask`): its word `j / 64`, at the slot plus `8 (j >>> 6)`,
@@ -206,6 +209,35 @@ def steps : List (Nat × Nat) → Prog isa
   | [] => .block []
   | st :: rest => .seq (step P F st) (steps rest)
 
+/-- `s1 = off 2^12 + s`, the argument of `sqmulFn`: the count of squarings in
+its low 11 bits (`s < 2048`), the offset of the multiplier above them. -/
+def sqmulArg (s off : Nat) : List Instr := [.lui ctr (BitVec.ofNat 20 off), .addi ctr ctr s]
+
+/-- `acc = acc^(2^s) [off]`, for `s1 = off 2^12 + s` (`sqmulArg`, `1 ≤ s`), as
+the code of a function of its own: a loop counting `s1` down until its low 11
+bits are zero, each iteration a squaring, then the multiplication by the slot
+at `s1 >>> 12`. Its calls of the field's functions write `ra`, so it keeps `ra`
+in the first word of slot 8, `x²`, which no step reads. -/
+def sqmulFn : Prog isa :=
+  .seq (.block (sdAt .ra wb (P.slot 8))) <|
+  .seq (.loop (.seq (.block [decCounter])
+    (.seq (mulCall F P.acc P.acc P.acc) (.block [.logicImm .and .t0 ctr 2047]))) (.nonzero .t0)) <|
+  .seq (.seq (.block (.shift .srl .d .a3 ctr 12 :: .addi .a0 wb 0 :: (liAt .a1 P.acc ++ liAt .a2 P.acc)))
+    (.call (F.S.fn "mul") F.mulA)) <|
+  .block (ldAt .ra wb (P.slot 8))
+
+/-- A step as a call of `sqmulFn` (`vg_<curve>_sqmul_mod_<m>`), when it both
+squares, fewer than 2048 times, and multiplies; else inline (`step`). -/
+def stepH : Nat × Nat → Prog isa
+  | (s, d) => if 1 ≤ s ∧ s < 2048 ∧ d ≠ 0 then
+      .seq (.block (sqmulArg s (P.slot ((d - 1) / 2)))) (.call (F.S.fn "sqmul") (sqmulFn P F))
+    else step P F (s, d)
+
+/-- The steps in order, by `stepH`. -/
+def stepsH : List (Nat × Nat) → Prog isa
+  | [] => .block []
+  | st :: rest => .seq (stepH P F st) (stepsH rest)
+
 end ChainR
 
 /-- `[acc] = [base]^e` (in Montgomery form) for the chain of `e`, with
@@ -213,11 +245,15 @@ end ChainR
 def chainPow (P : ChainCfg) (one : Nat) (F : Field) : Prog isa :=
   .seq (ChainR.table P F one) (.seq (.block (copy P.M.n P.acc (P.slot ((P.first - 1) / 2)))) (ChainR.steps P F P.steps))
 
-/-- `chainPow` as the code of a function of its own: its calls of the
-field's functions write `ra`, so it keeps `ra` at `sv` in the working space
-around them. -/
+/-- `chainPow` with its steps by `stepH`: one call of the modulus's
+`sqmulFn` for each step. -/
+def chainPowH (P : ChainCfg) (one : Nat) (F : Field) : Prog isa :=
+  .seq (ChainR.table P F one) (.seq (.block (copy P.M.n P.acc (P.slot ((P.first - 1) / 2)))) (ChainR.stepsH P F P.steps))
+
+/-- `chainPowH` as the code of a function of its own: its calls write `ra`,
+so it keeps `ra` at `sv` in the working space around them. -/
 def chainFn (P : ChainCfg) (one : Nat) (F : Field) (sv : Nat) : Prog isa :=
-  .seq (.block (sdAt .ra wb sv)) (.seq (chainPow P one F) (.block (ldAt .ra wb sv)))
+  .seq (.block (sdAt .ra wb sv)) (.seq (chainPowH P one F) (.block (ldAt .ra wb sv)))
 
 /-- A call of `name`, whose code is `chainFn P one F sv`: one copy of the
 chain for all of its callers. -/

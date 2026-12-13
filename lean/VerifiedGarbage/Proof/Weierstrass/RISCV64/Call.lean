@@ -191,12 +191,14 @@ theorem outs_of_keeps {k : Nat} {base : Addr} {o : Nat} (ho : o < 2 ^ 32)
     show ¬ ((x - base).toNat + 1 ≤ 8192)
     simp only [ofs] at hi; omega_using [hi]
 
-/-- A call of `body`, which meets the contract `K` by register, from the
-working space in `s0` and the offsets `o`, `a`, `b`, as `callOp` sets them. -/
-theorem call_ok {S : Modulus} {f : String} {body : Prog isa} (hn : body.noFrames = true)
-    {K : Contract isa} (hK : Meets body K) {s : State} {base : Addr} (hw : WsReg s base)
+/-- A call of `body`, which meets the contract `K` by register, from a state
+`s₄` reached from `s` by setting the arguments: the working space's base in
+`a0`, the offsets `o`, `a`, `b` in `a1`–`a3`. -/
+theorem call_at {S : Modulus} {f : String} {body : Prog isa} (hn : body.noFrames = true)
+    {K : Contract isa} (hK : Meets body K) {s s₄ : State} {base : Addr} (hw : WsReg s base)
     {o a b : Nat} (ho : o + 8 * S.k ≤ own S.k) (ha : a + 8 * S.k ≤ own S.k) (hb : b + 8 * S.k ≤ own S.k)
-    (ho' : o < 4095) (ha' : a < 4095) (hb' : b < 4095)
+    (K₄ : Kp s s₄) (m₄ : s₄.mem = s.mem) (g0 : s₄.gpr .a0 = base) (g1 : s₄.gpr .a1 = BitVec.ofNat 64 o)
+    (g2 : s₄.gpr .a2 = BitVec.ofNat 64 a) (g3 : s₄.gpr .a3 = BitVec.ofNat 64 b)
     (hpre : ∀ t : State, rvPre S t → t.gpr .a0 = base → t.gpr .a1 = BitVec.ofNat 64 o →
       t.gpr .a2 = BitVec.ofNat 64 a → t.gpr .a3 = BitVec.ofNat 64 b → t.mem = s.mem → K.pre t)
     {Q : State → Prop}
@@ -204,18 +206,7 @@ theorem call_ok {S : Modulus} {f : String} {body : Prog isa} (hn : body.noFrames
       ∀ t : State, t.gpr .a0 = base → offArg t .a1 = (BitVec.ofNat 64 o).setWidth 32 →
         offArg t .a2 = (BitVec.ofNat 64 a).setWidth 32 → offArg t .a3 = (BitVec.ofNat 64 b).setWidth 32 →
         t.mem = s.mem → K.post t (s'.withRegions [] [⟨base, 8192⟩]) → Q s') :
-    WP isa (.seq (.block (.addi .a0 wb 0 :: (liAt .a1 o ++ (liAt .a2 a ++ liAt .a3 b)))) (.call f body)) s Q := by
-  rw [← List.append_nil (liAt .a3 b)]
-  refine WP.seq (wp_mv fun s₁ u₁ => wp_liAt ho' fun s₂ u₂ => wp_liAt ha' fun s₃ u₃ => wp_liAt hb' fun s₄ u₄ =>
-    WP.block_nil ?_)
-  have K₄ : Kp s s₄ := (Kp.of_upd u₁).trans ((Kp.of_upd u₂).trans ((Kp.of_upd u₃).trans (Kp.of_upd u₄)))
-  have m₄ : s₄.mem = s.mem := by rw [u₄.mem, u₃.mem, u₂.mem, u₁.mem]
-  have g0 : s₄.gpr .a0 = base := by
-    rw [u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide), u₁.gpr, hw.s0]
-  have g1 : s₄.gpr .a1 = BitVec.ofNat 64 o := by
-    rw [u₄.other _ (by decide), u₃.other _ (by decide), u₂.gpr]
-  have g2 : s₄.gpr .a2 = BitVec.ofNat 64 a := by rw [u₄.other _ (by decide), u₃.gpr]
-  have g3 : s₄.gpr .a3 = BitVec.ofNat 64 b := u₄.gpr
+    WP isa (.call f body) s₄ Q := by
   have hcov : Covers [⟨base, 8192⟩] s₄.wr := Covers.of_mem fun r hr => by
     rw [List.mem_singleton] at hr; subst hr; rw [K₄.wr]; exact hw.wr
   let e := s₄.callEntry.withRegions [] [⟨base, 8192⟩]
@@ -243,6 +234,32 @@ theorem call_ok {S : Modulus} {f : String} {body : Prog isa} (hn : body.noFrames
     (fun s' r' w' p' F G _ hp => ?_) hn
   have K' : Kp s s' := K₄.trans ⟨G, r', w', p'⟩
   exact hQ s' K' (by rw [← m₄]; exact F) e e0 e1 e2 e3 em hp
+
+/-- A call of `body`, which meets the contract `K` by register, from the
+working space in `s0` and the offsets `o`, `a`, `b`, as `callOp` sets them. -/
+theorem call_ok {S : Modulus} {f : String} {body : Prog isa} (hn : body.noFrames = true)
+    {K : Contract isa} (hK : Meets body K) {s : State} {base : Addr} (hw : WsReg s base)
+    {o a b : Nat} (ho : o + 8 * S.k ≤ own S.k) (ha : a + 8 * S.k ≤ own S.k) (hb : b + 8 * S.k ≤ own S.k)
+    (ho' : o < 4095) (ha' : a < 4095) (hb' : b < 4095)
+    (hpre : ∀ t : State, rvPre S t → t.gpr .a0 = base → t.gpr .a1 = BitVec.ofNat 64 o →
+      t.gpr .a2 = BitVec.ofNat 64 a → t.gpr .a3 = BitVec.ofNat 64 b → t.mem = s.mem → K.pre t)
+    {Q : State → Prop}
+    (hQ : ∀ s', Kp s s' → Frame [⟨base, 8192⟩] s.mem s'.mem →
+      ∀ t : State, t.gpr .a0 = base → offArg t .a1 = (BitVec.ofNat 64 o).setWidth 32 →
+        offArg t .a2 = (BitVec.ofNat 64 a).setWidth 32 → offArg t .a3 = (BitVec.ofNat 64 b).setWidth 32 →
+        t.mem = s.mem → K.post t (s'.withRegions [] [⟨base, 8192⟩]) → Q s') :
+    WP isa (.seq (.block (.addi .a0 wb 0 :: (liAt .a1 o ++ (liAt .a2 a ++ liAt .a3 b)))) (.call f body)) s Q := by
+  rw [← List.append_nil (liAt .a3 b)]
+  refine WP.seq (wp_mv fun s₁ u₁ => wp_liAt ho' fun s₂ u₂ => wp_liAt ha' fun s₃ u₃ => wp_liAt hb' fun s₄ u₄ =>
+    WP.block_nil ?_)
+  have K₄ : Kp s s₄ := (Kp.of_upd u₁).trans ((Kp.of_upd u₂).trans ((Kp.of_upd u₃).trans (Kp.of_upd u₄)))
+  have m₄ : s₄.mem = s.mem := by rw [u₄.mem, u₃.mem, u₂.mem, u₁.mem]
+  have g0 : s₄.gpr .a0 = base := by
+    rw [u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide), u₁.gpr, hw.s0]
+  have g1 : s₄.gpr .a1 = BitVec.ofNat 64 o := by
+    rw [u₄.other _ (by decide), u₃.other _ (by decide), u₂.gpr]
+  have g2 : s₄.gpr .a2 = BitVec.ofNat 64 a := by rw [u₄.other _ (by decide), u₃.gpr]
+  exact call_at hn hK hw ho ha hb K₄ m₄ g0 g1 g2 u₄.gpr hpre hQ
 
 /-- A call by `callOp` of `body`, which meets the contract `K` by register,
 or of `bodyA`, which meets it for offsets as the calls set them, from the
@@ -298,6 +315,37 @@ theorem mulCall_ok {F : Field} (hF : FieldOk F) {s : State} {base : Addr} (hw : 
   simp only [res, arg, State.withRegions_mem, h0, h1, h2, h3, hm, numAt_ofNat _ _ (h32 _ ho),
     numAt_ofNat _ _ (h32 _ ha), numAt_ofNat _ _ (h32 _ hb)] at v1 v2 v3
   exact ⟨⟨K, outs_of_keeps (h32 o ho) v3 Fr hk⟩, v1, v2⟩
+
+/-- `[o] = [a] [b] R⁻¹ mod m` by a call of the field's code for offsets that
+are multiples of 8, from a state `s₄` reached from `s` by setting the
+arguments (`call_at`). -/
+theorem mulAt_ok {F : Field} (hF : FieldOk F) {s s₄ : State} {base : Addr} (hw : WsReg s base) {o a b : Nat}
+    (ho : o + 8 * F.S.k ≤ own F.S.k) (ha : a + 8 * F.S.k ≤ own F.S.k) (hb : b + 8 * F.S.k ≤ own F.S.k)
+    (ho8 : o % 8 = 0) (ha8 : a % 8 = 0) (hb8 : b % 8 = 0)
+    (K₄ : Kp s s₄) (m₄ : s₄.mem = s.mem) (g0 : s₄.gpr .a0 = base) (g1 : s₄.gpr .a1 = BitVec.ofNat 64 o)
+    (g2 : s₄.gpr .a2 = BitVec.ofNat 64 a) (g3 : s₄.gpr .a3 = BitVec.ofNat 64 b)
+    (hB : wordsVal s.mem base b F.S.k < F.S.m) :
+    WP isa (.call (F.S.fn "mul") F.mulA) s₄ fun s' => CallKeep F.S.k base o s s' ∧
+      wordsVal s'.mem base o F.S.k < F.S.m ∧
+      wordsVal s'.mem base o F.S.k * 2 ^ (64 * F.S.k) % F.S.m =
+        wordsVal s.mem base a F.S.k * wordsVal s.mem base b F.S.k % F.S.m := by
+  have hk : 64 * F.S.k ≤ 8192 := by have := rvOwn_cases F.S.k; simp only [own] at ho; omega_using [ho, this]
+  have h32 : ∀ x, x + 8 * F.S.k ≤ own F.S.k → x < 2 ^ 32 := fun x hx => by
+    have := rvOwn_cases F.S.k; simp only [own] at hx; omega_using [hx, this]
+  have l : ∀ x, x + 8 * F.S.k ≤ own F.S.k → (BitVec.ofNat 64 x).toNat = x := fun x hx => by
+    rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by have := h32 x hx; omega_using [this])]
+  refine call_at (S := F.S) hF.nmulA hF.mulA hw ho ha hb K₄ m₄ g0 g1 g2 g3
+    (fun t ht h0 h1 h2 h3 hm => ⟨⟨ht, by simp only [arg, offArg]; rw [h3, h0, hm, numAt_ofNat _ _ (h32 b hb)]; exact hB⟩,
+      fun r hr => ?_⟩)
+    fun s' K Fr t h0 h1 h2 h3 hm ⟨v1, v2, v3⟩ => ?_
+  · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl | rfl
+    · rw [h1, l o ho]; exact ⟨h32 o ho, ho8⟩
+    · rw [h2, l a ha]; exact ⟨h32 a ha, ha8⟩
+    · rw [h3, l b hb]; exact ⟨h32 b hb, hb8⟩
+  · simp only [res, arg, State.withRegions_mem, h0, h1, h2, h3, hm, numAt_ofNat _ _ (h32 _ ho),
+      numAt_ofNat _ _ (h32 _ ha), numAt_ofNat _ _ (h32 _ hb)] at v1 v2 v3
+    exact ⟨⟨K, outs_of_keeps (h32 o ho) v3 Fr hk⟩, v1, v2⟩
 
 /-- `[o] = [a] + [b] mod m` by a call. -/
 theorem addCall_ok {F : Field} (hF : FieldOk F) {s : State} {base : Addr} (hw : WsReg s base) {o a b : Nat}

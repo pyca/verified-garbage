@@ -60,5 +60,9 @@ pub(crate) mod vg_p224_mul_g;
 pub(crate) mod vg_p224_mul_mod_p;
 
 #[rustfmt::skip]
+#[path = "internal/vg_p224_sqmul_mod_p.rs"]
+pub(crate) mod vg_p224_sqmul_mod_p;
+
+#[rustfmt::skip]
 #[path = "internal/vg_p224_sub_mod_p.rs"]
 pub(crate) mod vg_p224_sub_mod_p;
