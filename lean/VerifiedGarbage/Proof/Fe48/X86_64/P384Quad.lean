@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Proof.Fe48.X86_64.P384Mul8n
 public import VerifiedGarbage.Impl.Fe48.X86_64.P384HComb4
 import VerifiedGarbage.Proof.Framework.KernelRfl
+public import VerifiedGarbage.Proof.Weierstrass.HambTwo
 
 /-!
 # P-384 on x86-64 with AVX512_IFMA: the quadrupling's blocks
@@ -86,4 +87,118 @@ def qBB : List NBlk := [.lin qO2 (nY quad2), .mul, .lin qO3 (nY quad3), .mul, .l
 theorem runA (a b : Nat) : decide (Runu (parQ a b) 8 8 U8 [] qK0 qBA qKA) = true := by kernel_rfl
 theorem runB (a b : Nat) : decide (Runu (parQ a b) 8 8 U8 [] qKA qBB qKF) = true := by kernel_rfl
 
+
+
+/-! ## What the blocks compute -/
+
+section
+variable {m : Nat} [NeZero m]
+
+set_option linter.unusedSimpArgs false in
+theorem qsA (x y ZZ ZZZ Y X : Fin m) : nseqX (fun i => [x, y, ZZ, ZZZ, Y, X].getD i 0) qBA =
+    fun i => [ZZ, ZZZ, Y, X, (2 * Y) * (2 * Y), (X - ZZ) * (X + ZZ), ZZ * x, ZZZ * y].getD i 0 := by
+  funext i
+  rcases i with _ | _ | _ | _ | _ | _ | _ | _ | i <;>
+    simp only [qBA, nseqX, NBlk.val, outX, ml4, qO1, sO, evF, List.getD_cons_zero, List.getD_cons_succ, List.getD_nil, Bool.cond_true,
+      Bool.cond_false, Nat.reduceLT, ite_true, ite_false, Nat.reduceSub, Nat.reduceAdd, Nat.lt_irrefl, Bool.false_eq_true, fin1, fin2, fin3, Fin.zero_add, Fin.one_mul] <;>
+    simp [List.getD_eq_getElem?_getD] <;> grind -lia
+
+set_option linter.unusedSimpArgs false in
+theorem qs2 (is : List Instr) (ZZ ZZZ Y X V Q a b : Fin m) : (NBlk.val (NBlk.val (fun i => [ZZ, ZZZ, Y, X, V, Q, a, b].getD i 0) (.lin qO2 is)) .mul) =
+    fun i => [2 * Y * V, X * V, ZZ * V, 3 * Q * (3 * Q), ZZZ, Y, V, Q, a, b].getD i 0 := by
+  funext i
+  rcases i with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | i <;>
+    simp only [nseqX, NBlk.val, outX, ml4, qO2, evF, List.getD_cons_zero, List.getD_cons_succ, List.getD_nil, Bool.cond_true,
+      Bool.cond_false, Nat.reduceLT, ite_true, ite_false, Nat.reduceSub, Nat.reduceAdd, Nat.lt_irrefl, Bool.false_eq_true, fin1, fin2, fin3, Fin.zero_add, Fin.one_mul] <;>
+    (try simp +arith [List.getD_eq_getElem?_getD, evF, ml4, outX, nseqX, NBlk.val, qO2]) <;> grind -lia
+
+set_option linter.unusedSimpArgs false in
+theorem qs3 (is : List Instr) (W S Z1 MM ZZZ Y V Q a b : Fin m) : (NBlk.val (NBlk.val (fun i => [W, S, Z1, MM, ZZZ, Y, V, Q, a, b].getD i 0) (.lin qO3 is)) .mul) =
+    fun i => [W * ZZZ, W * Y, 3 * Q * (3 * S - MM), (MM - 2 * S - Z1) * (MM - 2 * S + Z1), MM - 2 * S, W, Z1, V, a, b].getD i 0 := by
+  funext i
+  rcases i with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | i <;>
+    simp only [nseqX, NBlk.val, outX, ml4, qO3, evF, List.getD_cons_zero, List.getD_cons_succ, List.getD_nil, Bool.cond_true,
+      Bool.cond_false, Nat.reduceLT, ite_true, ite_false, Nat.reduceSub, Nat.reduceAdd, Nat.lt_irrefl, Bool.false_eq_true, fin1, fin2, fin3, Fin.zero_add, Fin.one_mul] <;>
+    (try simp +arith [List.getD_eq_getElem?_getD, evF, ml4, outX, nseqX, NBlk.val, qO3]) <;> grind -lia
+
+set_option linter.unusedSimpArgs false in
+theorem qs4 (is : List Instr) (T1 WY MSX Q2 X1 W Z1 V a b : Fin m) : (NBlk.val (NBlk.val (fun i => [T1, WY, MSX, Q2, X1, W, Z1, V, a, b].getD i 0) (.lin qO4 is)) .mul) =
+    fun i => [2 * (MSX - WY) * (2 * (MSX - WY)), 3 * Q2 * (3 * Q2), V * a, W * b, X1, Z1, 2 * (MSX - WY), 3 * Q2, MSX - WY, T1].getD i 0 := by
+  funext i
+  rcases i with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | i <;>
+    simp only [nseqX, NBlk.val, outX, ml4, qO4, evF, List.getD_cons_zero, List.getD_cons_succ, List.getD_nil, Bool.cond_true,
+      Bool.cond_false, Nat.reduceLT, ite_true, ite_false, Nat.reduceSub, Nat.reduceAdd, Nat.lt_irrefl, Bool.false_eq_true, fin1, fin2, fin3, Fin.zero_add, Fin.one_mul] <;>
+    (try simp +arith [List.getD_eq_getElem?_getD, evF, ml4, outX, nseqX, NBlk.val, qO4]) <;> grind -lia
+
+set_option linter.unusedSimpArgs false in
+theorem qs5 (is : List Instr) (V2 MM2 c d X1 Z1 E M2 Y1 T1 : Fin m) : (NBlk.val (NBlk.val (fun i => [V2, MM2, c, d, X1, Z1, E, M2, Y1, T1].getD i 0) (.lin qO5 is)) .mul) =
+    fun i => [E * V2, X1 * V2, Z1 * V2, c * V2, MM2, d, M2, Y1, T1].getD i 0 := by
+  funext i
+  rcases i with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | i <;>
+    simp only [nseqX, NBlk.val, outX, ml4, qO5, evF, List.getD_cons_zero, List.getD_cons_succ, List.getD_nil, Bool.cond_true,
+      Bool.cond_false, Nat.reduceLT, ite_true, ite_false, Nat.reduceSub, Nat.reduceAdd, Nat.lt_irrefl, Bool.false_eq_true, fin1, fin2, fin3, Fin.zero_add, Fin.one_mul] <;>
+    (try simp +arith [List.getD_eq_getElem?_getD, evF, ml4, outX, nseqX, NBlk.val, qO5]) <;> grind -lia
+
+set_option linter.unusedSimpArgs false in
+theorem qs6 (is : List Instr) (W2 S2 Z2 e MM2 d M2 Y1 T1 : Fin m) : (NBlk.val (NBlk.val (fun i => [W2, S2, Z2, e, MM2, d, M2, Y1, T1].getD i 0) (.lin qO6 is)) .mul) =
+    fun i => [W2 * T1, W2 * Y1, M2 * (3 * S2 - MM2), W2 * d, MM2 - 2 * S2, Z2, e].getD i 0 := by
+  funext i
+  rcases i with _ | _ | _ | _ | _ | _ | _ | _ | _ | i <;>
+    simp only [nseqX, NBlk.val, outX, ml4, qO6, evF, List.getD_cons_zero, List.getD_cons_succ, List.getD_nil, Bool.cond_true,
+      Bool.cond_false, Nat.reduceLT, ite_true, ite_false, Nat.reduceSub, Nat.reduceAdd, Nat.lt_irrefl, Bool.false_eq_true, fin1, fin2, fin3, Fin.zero_add, Fin.one_mul] <;>
+    (try simp +arith [List.getD_eq_getElem?_getD, evF, ml4, outX, nseqX, NBlk.val, qO6]) <;> grind -lia
+
+set_option linter.unusedSimpArgs false in
+theorem qs7 (is : List Instr) (T2 F G H X2 Z2 e : Fin m) : (NBlk.val (fun i => [T2, F, G, H, X2, Z2, e].getD i 0) (.lin qO7 is)) =
+    fun i => [Z2, T2, G - F, X2, F - G + H, e - X2].getD i 0 := by
+  funext i
+  rcases i with _ | _ | _ | _ | _ | _ | _ | i <;>
+    simp only [nseqX, NBlk.val, outX, ml4, qO7, evF, List.getD_cons_zero, List.getD_cons_succ, List.getD_nil, Bool.cond_true,
+      Bool.cond_false, Nat.reduceLT, ite_true, ite_false, Nat.reduceSub, Nat.reduceAdd, Nat.lt_irrefl, Bool.false_eq_true, fin1, fin2, fin3, Fin.zero_add, Fin.one_mul] <;>
+    (try simp +arith [List.getD_eq_getElem?_getD, evF, ml4, outX, nseqX, NBlk.val, qO7]) <;> grind -lia
+
+
+theorem nseqX_append (x : Nat → Fin m) : ∀ l l' : List NBlk, nseqX x (l ++ l') = nseqX (nseqX x l) l'
+  | [], _ => rfl
+  | b :: l, l' => nseqX_append (b.val x) l l'
+
+open VG.Proof.Weierstrass in
+/-- A doubling, as the quadrupling's products have it. -/
+theorem dbl_eq (X Y Z : Fin m) :
+    (OddComb.J3.dbl ⟨X, Y, Z⟩).X = 3 * ((X - Z * Z) * (X + Z * Z)) * (3 * ((X - Z * Z) * (X + Z * Z))) - 2 * (X * (2 * Y * (2 * Y))) ∧
+    (OddComb.J3.dbl ⟨X, Y, Z⟩).Y = 3 * ((X - Z * Z) * (X + Z * Z)) * (3 * (X * (2 * Y * (2 * Y))) - 3 * ((X - Z * Z) * (X + Z * Z)) * (3 * ((X - Z * Z) * (X + Z * Z))))
+      - 2 * Y * (2 * Y * (2 * Y)) * Y ∧
+    (OddComb.J3.dbl ⟨X, Y, Z⟩).Z * (OddComb.J3.dbl ⟨X, Y, Z⟩).Z = Z * Z * (2 * Y * (2 * Y)) ∧
+    (OddComb.J3.dbl ⟨X, Y, Z⟩).Z * (OddComb.J3.dbl ⟨X, Y, Z⟩).Z * (OddComb.J3.dbl ⟨X, Y, Z⟩).Z = 2 * Y * (2 * Y * (2 * Y)) * (Z * Z * Z) := by
+  simp only [OddComb.J3.dbl, VG.Proof.Weierstrass.dblJF]
+  refine ⟨?_, ?_, ?_, ?_⟩ <;> grind -lia
+
+
+open VG.Proof.Weierstrass in
+/-- The quadrupling: `B = 4 A`, and `R` and `P` for the entry `(x, y)`. -/
+theorem quad_val (A : OddComb.J3 m) (x y : Fin m) :
+    nseqX (fun i => [x, y, A.Z * A.Z, A.Z * A.Z * A.Z, A.Y, A.X].getD i 0) (qBA ++ qBB) =
+      fun i => [A.dbl.dbl.Z * A.dbl.dbl.Z, A.dbl.dbl.Z * A.dbl.dbl.Z * A.dbl.dbl.Z, A.dbl.dbl.Y, A.dbl.dbl.X,
+        A.dbl.dbl.Z * A.dbl.dbl.Z * A.dbl.dbl.Z * y - A.dbl.dbl.Y, A.dbl.dbl.Z * A.dbl.dbl.Z * x - A.dbl.dbl.X].getD i 0 := by
+  rw [nseqX_append, qsA]
+  simp only [qBB, nseqX]
+  rw [qs2, qs3, qs4, qs5, qs6, qs7]
+  obtain ⟨X, Y, Z⟩ := A
+  obtain ⟨e1, e2, e3, e4⟩ := dbl_eq X Y Z
+  obtain ⟨f1, f2, f3, f4⟩ := dbl_eq (OddComb.J3.dbl ⟨X, Y, Z⟩).X (OddComb.J3.dbl ⟨X, Y, Z⟩).Y (OddComb.J3.dbl ⟨X, Y, Z⟩).Z
+  have eta : (⟨(OddComb.J3.dbl ⟨X, Y, Z⟩).X, (OddComb.J3.dbl ⟨X, Y, Z⟩).Y, (OddComb.J3.dbl ⟨X, Y, Z⟩).Z⟩ : OddComb.J3 m) = OddComb.J3.dbl ⟨X, Y, Z⟩ := rfl
+  rw [eta] at f1 f2 f3 f4
+  generalize OddComb.J3.dbl (OddComb.J3.dbl ⟨X, Y, Z⟩) = B at *
+  generalize hD : OddComb.J3.dbl ⟨X, Y, Z⟩ = D at *
+  have e3' : 2 * Y * (2 * Y) * (Z * Z * x) = D.Z * D.Z * x := by rw [e3]; grind -lia
+  have e4' : 2 * Y * (2 * Y * (2 * Y)) * (Z * Z * Z * y) = D.Z * D.Z * D.Z * y := by rw [e4]; grind -lia
+  funext i
+  rcases i with _ | _ | _ | _ | _ | _ | i <;> simp only [List.getD_cons_zero, List.getD_cons_succ, List.getD_nil]
+  all_goals
+    simp only [← e1, ← e2, ← e3, ← e4, e3', e4']
+    try simp only [f4]
+    try simp only [f1, f2, f3]
+    try grind -lia
+
+end
 end VG.Proof.Fe48.X86_64.P384.Quad
