@@ -368,6 +368,30 @@ theorem QInv.keepW {s t : State} {L : Lay} (hi : QInv s L) (hw : word t.mem L.Q 
 
 /-! ## s -/
 
+/-- `qmont28_ok` by a call of `vg_bignum_mont_tail`, which writes `ra`. -/
+theorem qmont28C_ok {s : State} {L : Lay} {key sig : Addr} (hL : L.Ok) (h : QS s L key sig) (hi : QInv s L)
+    {o a b : Nat} (ho : o = 5 ∨ o = 6) (ha : a < 28) (ha2 : a ≠ 2) (hb : b < 28) (hb2 : b ≠ 2)
+    (hB : arrQ s.mem L b < arrQ s.mem L 0) :
+    WP isa (PublicChecked.montOpC o a b) s fun t =>
+      (QS t L key (t.gpr .ra) ∧ QInv t L ∧ arrQ t.mem L o < arrQ s.mem L 0 ∧
+        arrQ t.mem L o * 2 ^ (64 * L.wq) % arrQ s.mem L 0 = arrQ s.mem L a * arrQ s.mem L b % arrQ s.mem L 0 ∧
+        (∀ j < 28, j ≠ 2 → j ≠ 3 → j ≠ o → arrQ t.mem L j = arrQ s.mem L j) ∧ QArr L s.mem t.mem) ∧
+        Keep (.ra :: Pub.montRegs) s t := by
+  have e := h.inq.env
+  have hwq := hL.wq_ge
+  have hqs := hL.qslot
+  obtain hn : L.Q.toNat + slot L.wq 28 ≤ 2 ^ 64 := by have := e.hs.nowrap; omega_using [hqs, this]
+  refine WP.mono (Pub.montOpCN_ok e.hs (n := 28) (by decide) (by omega_using [ho]) ha hb (by omega_using [ho]) (by omega_using [ho]) ha2 hb2 e.w2
+    (by omega_using [hwq]) e.hZ e.a7 e.s5 e.t0 hi hB) fun t ⟨⟨lt, eq, ar⟩, k⟩ => ?_
+  obtain qa : QArr L s.mem t.mem := arrays_qarr ar (by
+    intro k hk; simp only [List.mem_cons, List.not_mem_nil, or_false] at hk; omega_using [ho, hk])
+  refine ⟨⟨h.anyRa k (qa.body hL), ?_, lt, eq, fun j hj h2 h3 ho' => arrays_val ar hj (by
+    intro k hk; simp only [List.mem_cons, List.not_mem_nil, or_false] at hk; omega_using [h2, h3, ho', hk]) hn, qa⟩, k⟩
+  show ((word t.mem L.Q (slot L.wq 0)).toNat * (t.gpr .t1).toNat + 1) % 2 ^ 64 = 0
+  rw [arrays_word0 ar (by intro k hk; simp only [List.mem_cons, List.not_mem_nil, or_false] at hk; omega_using [ho, hk]) hn,
+    k.gpr (by decide)]
+  exact hi
+
 /-- The registers `sValue` writes. -/
 def sValueRegs : List Reg :=
   scalarRegs ++ [.s0, .t3, .t5] ++ addModRegs ++ ptrRegs ++ [.s9, .s10] ++
@@ -376,7 +400,7 @@ def sValueRegs : List Reg :=
 
 /-- `sValue`: in the Q space, `w (z + x r) mod q` into array 6. -/
 theorem sValue_ok {s : State} {L : Lay} {key nonce dig : Addr} {qb d : Nat} (hL : L.Ok) (h : QS s L key nonce)
-    (hi : QInv s L) (hdg8 : word s.mem L.S hDigest = dig) (hlen : word s.mem L.S hLens = pack L.pl L.ql qb d)
+    (hi : QInv s L) (hdg8 : word s.mem L.S hDigest = dig) (hsw : word s.mem L.S hSig = nonce) (hlen : word s.mem L.S hLens = pack L.pl L.ql qb d)
     (hqb : qb ≤ L.ql) (hd : d < 2 ^ 16) (hdg : Src s L dig (min d qb)) (hk : Src s L key (3 * L.pl + 2 * L.ql))
     (hq3 : 3 ≤ arrQ s.mem L 0) (hqo : arrQ s.mem L 0 % 2 = 1)
     (h24 : arrQ s.mem L 24 = 2 ^ (128 * L.wq) % arrQ s.mem L 0)
@@ -478,13 +502,13 @@ theorem sValue_ok {s : State} {L : Lay} {key nonce dig : Addr} {qb d : Nat} (hL 
   obtain A6 : arrQ s₈.mem L 6 = z % q := (F38.get 6).trans a6'
   obtain A25 : arrQ s₈.mem L 25 = arrQ s.mem L 25 := F08.get 25
   -- `x r mod q` into array 5.
-  refine WP.seq (WP.mono (qmont28_ok hL Q8 I8 (o := 5) (a := 5) (b := 25) (by decide) (by decide) (by decide)
+  refine WP.seq (WP.mono (qmont28C_ok hL Q8 I8 (o := 5) (a := 5) (b := 25) (by decide) (by decide) (by decide)
     (by decide) (by decide) (by rw [A25, A0]; exact h25)) fun s₉ ⟨⟨Q9, I9, _, e9, k9a, qa9⟩, k9⟩ => ?_)
   rw [A0, A5, A25] at e9
   obtain f9 := AKeep.mont k9a
   obtain B0 : arrQ s₉.mem L 0 = q := (f9.get 0).trans A0
   obtain B1 : arrQ s₉.mem L 1 = R2 % q := (f9.get 1).trans A1
-  refine WP.seq (WP.mono (qmont28_ok hL Q9 I9 (o := 5) (a := 5) (b := 1) (by decide) (by decide) (by decide)
+  refine WP.seq (WP.mono (qmont28C_ok hL Q9 I9 (o := 5) (a := 5) (b := 1) (by decide) (by decide) (by decide)
     (by decide) (by decide) (by rw [B1, B0]; exact Nat.mod_lt _ (by omega_using [hq3])))
     fun s₁₀ ⟨⟨Q10, I10, l10, e10, k10a, qa10⟩, k10⟩ => ?_)
   rw [B0] at l10
@@ -516,24 +540,33 @@ theorem sValue_ok {s : State} {L : Lay} {key nonce dig : Addr} {qb d : Nat} (hL 
   obtain D1 : arrQ s₁₁.mem L 1 = R2 % q := (F911.get 1).trans A1
   obtain D4 : arrQ s₁₁.mem L 4 = arrQ s.mem L 4 := (F911.get 4).trans A4
   -- `w (z + x r) mod q` into array 6.
-  refine WP.seq (WP.mono (qmont28_ok hL Q11 I11 (o := 6) (a := 6) (b := 4) (by decide) (by decide) (by decide)
+  refine WP.seq (WP.mono (qmont28C_ok hL Q11 I11 (o := 6) (a := 6) (b := 4) (by decide) (by decide) (by decide)
     (by decide) (by decide) (by rw [D4, D0]; exact h4)) fun s₁₂ ⟨⟨Q12, I12, _, e12, k12a, qa12⟩, k12⟩ => ?_)
   rw [D0, a11', D4] at e12
   obtain f12 := AKeep.mont k12a
   obtain E0 : arrQ s₁₂.mem L 0 = q := (f12.get 0).trans D0
   obtain E1 : arrQ s₁₂.mem L 1 = R2 % q := (f12.get 1).trans D1
-  refine WP.mono (qmont28_ok hL Q12 I12 (o := 6) (a := 6) (b := 1) (by decide) (by decide) (by decide)
+  refine WP.seq (WP.mono (qmont28C_ok hL Q12 I12 (o := 6) (a := 6) (b := 1) (by decide) (by decide) (by decide)
     (by decide) (by decide) (by rw [E1, E0]; exact Nat.mod_lt _ (by omega_using [hq3])))
-    fun t ⟨⟨Qt, It, lt, et, kta, qat⟩, kt⟩ => ?_
+    fun t' ⟨⟨Qt', It', lt, et, kta, qat⟩, kt'⟩ => ?_)
+  obtain qall : QArr L s.mem t'.mem := (((((qa8.trans qa9).trans qa10).trans qa11).trans qa12).trans qat)
+  refine WP.mono (reloadSig_ok hL Qt'.scr Qt'.regs.s6 (((qall.body hL).word (by decide)).trans hsw))
+    fun t ⟨⟨rat, mt⟩, kr⟩ => ?_
+  obtain Qt : QS t L key nonce := ⟨Qt'.inq.keep kr, Qt'.scr.congr kr.2.2, ⟨(kr.gpr (by decide)).trans Qt'.regs.s6,
+    (kr.gpr (by decide)).trans Qt'.regs.s11, rat, by rw [mt]; exact Qt'.regs.pl, by rw [mt]; exact Qt'.regs.ql⟩⟩
+  obtain It : QInv t L := by
+    show ((word t.mem L.Q (slot L.wq 0)).toNat * (t.gpr .t1).toNat + 1) % 2 ^ 64 = 0
+    rw [mt, kr.gpr (by decide)]; exact It'
+  rw [← mt] at lt et
+  obtain kt := kt'.trans kr
   rw [E0] at lt
   rw [E0, E1] at et
   obtain ft := AKeep.mont kta
   obtain Ft := (((F08.trans F910).trans f11).trans f12).trans ft
   obtain kall := (((((k18.trans k9).trans k10).trans k11).trans k12).trans kt)
-  refine ⟨⟨Qt, It, ?_, Ft.get 25, (((((qa8.trans qa9).trans qa10).trans qa11).trans qa12).trans qat)⟩, ?_⟩
+  refine ⟨⟨Qt, It, ?_, by rw [arrQ, mt]; exact Ft.get 25, by rw [mt]; exact qall⟩, ?_⟩
   · exact (prod_mont_back hcop lt e12 (by rw [et, hRR])).trans (by rw [Nat.mul_comm _ (arrQ s.mem L 4)])
-  · simp only [sValueRegs, List.append_assoc] at kall ⊢
-    exact kall
+  · refine keep_dropRa (kall.mono (by decide)) (by rw [rat, h.regs.ra])
 
 end VG.Proof.Dsa.RISCV64
 
@@ -1186,6 +1219,7 @@ theorem sprefix_ok {s₀ s : State} {L : Lay} {key nonce dig : Addr} {d : Nat} {
     rw [hq8, Nat.pow_mul] at this
     exact this
   refine WP.seq (WP.mono (sValue_ok hL Q₆ I₆ (by rw [K₆.word (by decide) (by decide)]; exact hdg8)
+      (by rw [K₆.word (by decide) (by decide)]; exact hsw)
       (by rw [K₆.word (by decide) (by decide)]; exact lens) hnq hd
       (hdgn.keep k₁₆.2.1 k₁₆.2.2) (hk.keep k₁₆.2.1 k₁₆.2.2) (by rw [q0₆]; omega_using [B]) (by rw [q0₆]; exact hqo)
       (by rw [k24₆ 24 (by decide) (by decide), kj₅ 24 (by decide) (by decide), h24₄, q0₆])
