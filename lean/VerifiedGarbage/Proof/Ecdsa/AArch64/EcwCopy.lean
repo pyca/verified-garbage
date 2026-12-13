@@ -4,7 +4,7 @@ public import VerifiedGarbage.Impl.Ecdsa.AArch64.GeneralMul
 public import VerifiedGarbage.Proof.Mont.AArch64.Words
 public import VerifiedGarbage.Proof.Weierstrass.Unch
 import VerifiedGarbage.Proof.Weierstrass.AArch64.Loop
-import VerifiedGarbage.Proof.Weierstrass.AArch64.TCombSelectV
+public import VerifiedGarbage.Proof.Weierstrass.AArch64.TCombSelectV
 import VerifiedGarbage.Proof.Framework.Block
 import VerifiedGarbage.Proof.Framework.Mem
 import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
@@ -186,5 +186,72 @@ theorem qcopy_ok {sz : Nat} {s : State} {base : Addr} (hs : Scr s base sz) {d a 
   · obtain ⟨hle, e1, e2, e4, K, C, U⟩ := I
     rw [Nat.sub_zero] at e1 e2 C U
     exact ⟨C, U, K, e1, e2, by rw [e4, Nat.sub_zero, Nat.sub_self]; rfl⟩
+
+/-! ## The functions' addresses, from `x0 = base` and `x3 = n` -/
+
+/-- The pieces of a point. -/
+abbrev pcs (n : Nat) : Nat := (3 * n + 1) / 2
+
+/-- The table's offset. -/
+abbrev tbN (n : Nat) : Nat := (360 * n + 79) / 16 * 16
+
+theorem slotA_ok {s : State} {base : Addr} {n : Nat} (h0 : s.gpr .x0 = base) (h3 : s.gpr .x3 = BitVec.ofNat 64 n)
+    (hn : n ≤ 8) {d : Reg} {i : Nat} (hi : i < 64) (hd9 : d ≠ .x9) :
+    WP isa (.block (slotA d i)) s fun t => t.gpr d = off base (64 + 8 * n * i) ∧ VKeep [d, .x9] [] s t := by
+  apply WP.of_runBlock
+  simp only [slotA, runBlock_cons, runStep_some, runBlock_nil, exec, read_x, show (64 : Nat) < 4096 by decide,
+    show 16 * 0 < Size.x.bits by decide, ite_true, RegUpd.gpr_write, ite_false, reduceCtorEq,
+    BitVec.setWidth_eq, Option.some.injEq, exists_eq_left', hd9]
+  refine ⟨?_, ⟨fun r hr => ?_, rfl, rfl, rfl, rfl, fun _ _ => rfl⟩⟩
+  · rw [h0, h3, off, BitVec.add_assoc]; congr 1
+    apply BitVec.eq_of_toNat_eq
+    simp only [BitVec.toNat_add, BitVec.toNat_mul, BitVec.toNat_ofNat, BitVec.toNat_shiftLeft,
+      BitVec.toNat_setWidth, Size.bits, Nat.mul_zero, Nat.shiftLeft_zero]
+    have hp : n * (8 * i) ≤ 8 * 512 := Nat.mul_le_mul hn (by omega)
+    have a1 : n % 2 ^ 64 = n := Nat.mod_eq_of_lt (by omega)
+    have a2 : 8 * i % 2 ^ 16 = 8 * i := Nat.mod_eq_of_lt (by omega)
+    have a3 : 8 * i % 2 ^ 64 = 8 * i := Nat.mod_eq_of_lt (by omega)
+    have a4 : n * (8 * i) % 2 ^ 64 = n * (8 * i) := Nat.mod_eq_of_lt (by omega)
+    simp only [a1, a2, a3, a4]
+    rw [show 8 * n * i = n * (8 * i) by rw [Nat.mul_comm 8 n, Nat.mul_assoc]]
+    omega
+  · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+    simp only [RegUpd.gpr_write, hr.1, hr.2, ite_false]
+
+theorem nqS_ok {s : State} {n : Nat} (h3 : s.gpr .x3 = BitVec.ofNat 64 n) (hn : n ≤ 8) :
+    WP isa (.block nqS) s fun t => t.gpr .x10 = BitVec.ofNat 64 (pcs n) ∧
+      t.gpr .x12 = BitVec.ofNat 64 (16 * pcs n) ∧ VKeep [.x10, .x12] [] s t := by
+  apply WP.of_runBlock
+  simp only [nqS, runBlock_cons, runStep_some, runBlock_nil, exec, read_x, show (1 : Nat) < 4096 by decide,
+    show 16 * 0 < Size.x.bits by decide, show (1 : Nat) < Size.x.bits by decide, show (4 : Nat) < Size.x.bits by decide,
+    ite_true, RegUpd.gpr_write, ite_false, reduceCtorEq, BitVec.setWidth_eq, Option.some.injEq, exists_eq_left']
+  refine ⟨?_, ?_, ⟨fun r hr => ?_, rfl, rfl, rfl, rfl, fun _ _ => rfl⟩⟩
+  · rw [h3]; apply BitVec.eq_of_toNat_eq
+    simp only [BitVec.toNat_add, BitVec.toNat_mul, BitVec.toNat_ofNat, BitVec.toNat_shiftLeft, BitVec.toNat_ushiftRight,
+      BitVec.toNat_setWidth, Size.bits, Nat.mul_zero, Nat.shiftLeft_zero, Nat.shiftRight_eq_div_pow, Nat.reducePow, BitVec.reduceToNat, Nat.reduceMod, pcs]
+    omega
+  · rw [h3]; apply BitVec.eq_of_toNat_eq
+    simp only [BitVec.toNat_add, BitVec.toNat_mul, BitVec.toNat_ofNat, BitVec.toNat_shiftLeft, BitVec.toNat_ushiftRight,
+      BitVec.toNat_setWidth, Size.bits, Nat.mul_zero, Nat.shiftRight_eq_div_pow,
+      Nat.shiftLeft_eq, Nat.reducePow, BitVec.reduceToNat, Nat.reduceMod, Nat.reduceMul, pcs]
+    omega
+  · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+    simp only [RegUpd.gpr_write, hr.1, hr.2, ite_false]
+
+theorem tbA_ok {s : State} {base : Addr} {n : Nat} (h0 : s.gpr .x0 = base) (h3 : s.gpr .x3 = BitVec.ofNat 64 n)
+    (hn : n ≤ 8) :
+    WP isa (.block tbA) s fun t => t.gpr .x13 = off base (tbN n) ∧ VKeep [.x13] [] s t := by
+  apply WP.of_runBlock
+  simp only [tbA, runBlock_cons, runStep_some, runBlock_nil, exec, read_x, show (79 : Nat) < 4096 by decide,
+    show 16 * 0 < Size.x.bits by decide, show (4 : Nat) < Size.x.bits by decide,
+    ite_true, RegUpd.gpr_write, ite_false, reduceCtorEq, BitVec.setWidth_eq, Option.some.injEq, exists_eq_left']
+  refine ⟨?_, ⟨fun r hr => ?_, rfl, rfl, rfl, rfl, fun _ _ => rfl⟩⟩
+  · rw [h0, h3, off]; congr 1; apply BitVec.eq_of_toNat_eq
+    simp only [BitVec.toNat_add, BitVec.toNat_mul, BitVec.toNat_ofNat, BitVec.toNat_shiftLeft, BitVec.toNat_ushiftRight,
+      BitVec.toNat_setWidth, Size.bits, Nat.mul_zero, Nat.shiftRight_eq_div_pow,
+      Nat.shiftLeft_eq, Nat.reducePow, BitVec.reduceToNat, Nat.reduceMod, Nat.reduceMul, tbN]
+    omega
+  · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    simp only [RegUpd.gpr_write, hr, ite_false]
 
 end VG.Proof.Ecdsa.AArch64.Ecw
