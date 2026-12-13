@@ -475,7 +475,7 @@ theorem cfbEncryptFinal_ct : ConstantTime isa cfbEncFinalX86_64.pre cfbEncFinalX
 
 theorem cfbEncryptFinal_verified :
     Verified X86_64.target cfbEncryptFinal (Sig.scratchContract X86_64.abi finalSig "scratch" .u64 400
-      (Curry.const (fun _ => True) _) (Proof.Modes.encFinalPost ciphAt 16 X86_64.abi.ptrBits) true 8) :=
+      (Curry.const (fun _ => True) _) (Proof.Modes.encFinalPost ciphAt 16 X86_64.abi.ptrBits) true 16) :=
   Verified.of_correct (k := cfbEncFinalX86_64) (fun s hs => by
       obtain ⟨t, s', he, hg, hpost⟩ := cfbEncryptFinal_wp hs
       exact ⟨t, s', he, abiPreserved_of_exec (c := cfbEncryptFinal) (by lit_decide) he hg, hpost⟩)
@@ -489,7 +489,7 @@ theorem cfbDecryptFinal_ct : ConstantTime isa cfbDecFinalX86_64.pre cfbDecFinalX
 
 theorem cfbDecryptFinal_verified :
     Verified X86_64.target cfbDecryptFinal (Sig.scratchContract X86_64.abi finalSig "scratch" .u64 400
-      (Curry.const (fun _ => True) _) (Proof.Modes.decFinalPost ciphAt 16 X86_64.abi.ptrBits) true 8) :=
+      (Curry.const (fun _ => True) _) (Proof.Modes.decFinalPost ciphAt 16 X86_64.abi.ptrBits) true 16) :=
   Verified.of_correct (k := cfbDecFinalX86_64) (fun s hs => by
       obtain ⟨t, s', he, hg, hpost⟩ := cfbDecryptFinal_wp hs
       exact ⟨t, s', he, abiPreserved_of_exec (c := cfbDecryptFinal) (by lit_decide) he hg, hpost⟩)
@@ -542,7 +542,7 @@ theorem ofbFinal_ct : ConstantTime isa ofbFinalX86_64.pre ofbFinalX86_64.pub ofb
 
 theorem ofbFinal_verified :
     Verified X86_64.target ofbFinal (Sig.scratchContract X86_64.abi finalSig "scratch" .u64 400
-      (Curry.const (fun _ => True) _) (Proof.Modes.ofbFinalPost ciphAt 16 X86_64.abi.ptrBits) true 8) :=
+      (Curry.const (fun _ => True) _) (Proof.Modes.ofbFinalPost ciphAt 16 X86_64.abi.ptrBits) true 16) :=
   Verified.of_correct (k := ofbFinalX86_64) (fun s hs => by
       obtain ⟨t, s', he, hg, hpost⟩ := ofbFinal_wp hs
       exact ⟨t, s', he, abiPreserved_of_exec (c := ofbFinal) (by lit_decide) he hg, hpost⟩)
