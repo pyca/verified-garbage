@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Rsa.X86.KeyRt.Loop
 public import VerifiedGarbage.Proof.Framework.Contract
 public import VerifiedGarbage.Proof.Framework.Lit
 public import VerifiedGarbage.Spec.Weierstrass
@@ -859,10 +860,12 @@ theorem Stg.div_ok {g : Geo} {s0 s : State} {A : Nat → Nat} {live : List Nat} 
       (0 < num s.mem g.B g.w aVD → Xr = num s.mem g.B g.w aVQ % num s.mem g.B g.w aVD ∧
         Xq = num s.mem g.B g.w aVQ / num s.mem g.B g.w aVD) ∧
       Stg g s0 (upd (upd A aVQ Xq) aVR Xr) (aVR :: aVQ :: live) c t := by
-  refine WP.mono (VG.Proof.Rsa.X86.KeyRt.div_ok h.ws (q := aVQ) (r := aVR) (d := aVD) (t := aVT) (by decide)
+  refine WP.mono (VG.Proof.Rsa.X86.KeyRt.Loop.div_ok h.ws (q := aVQ) (r := aVR) (d := aVD) (t := aVT) (by decide)
     (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-    h.vdTop h.top) fun t ⟨ht, k, r, v⟩ =>
+    h.vdTop) fun t ⟨ht, k₀, r, v⟩ =>
       ⟨num t.mem g.B g.w aVQ, num t.mem g.B g.w aVR, fun pos => ⟨(v pos).2, (v pos).1⟩, ?_⟩
+  obtain k : KeepR g.B g.w [aVQ, aVR, aVT] [_, _] (s.gpr .esp) s.mem t.mem :=
+    k₀.keepR
   refine h.nextR ht k (by decide) (by decide) r (by decide) ?_ ?_
     (h.vd_keepR k (by decide) (by decide)) (h.mask_keepR k (by decide))
   · intro j hj

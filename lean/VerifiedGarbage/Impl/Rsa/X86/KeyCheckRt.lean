@@ -30,7 +30,7 @@ def eqA (a b : Nat) : List (Prog isa) := [eqS (lay full) sF a b aW, .block acc]
 
 def divSet (a d : Nat) : List (Prog isa) := [copy (lay full) aVQ a, copy (lay full) aVD d]
 
-def division : Prog isa := KeyRt.div (lay full) aVQ aVR aVD aVT
+def division : Prog isa := KeyRt.div (lay full) aVQ aVR aVD aVT VG.Impl.Rsa.X86.Chain.loop
 
 /-! ## The three product checks, in one loop
 
