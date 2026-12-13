@@ -492,8 +492,10 @@ jobs:
           dirs=$cov/native
           if [ "${{ matrix.arch }}" = amd64 ]; then
             mkdir -p "$cov/icx"
+            # -test.v: if the binary hangs, its output (which go test shows
+            # only for a failed package) names the last test it started.
             go test -cover -coverpkg=./... -short -exec "$GITHUB_WORKSPACE/ci/sde_exec.sh" ./... \
-              -args -test.gocoverdir="$cov/icx"
+              -args -test.v -test.gocoverdir="$cov/icx"
             dirs=$dirs,$cov/icx
           fi
           go tool covdata textfmt -i="$dirs" -o "$RUNNER_TEMP/go.cov"
