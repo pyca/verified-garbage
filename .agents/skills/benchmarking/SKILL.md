@@ -44,6 +44,28 @@ draws, not the code. So `ci/bench_compare.py` runs those groups
 compares the fastest of each; add a group there when its code reads such a
 table.
 
+Where the code lands moves its speed too, by a few percent for identical
+code, on some CPUs: on the riscv64 runner, moving the whole library by 8
+bytes moved ECDH by 2–4.5% (functions were not aligned there), and on the
+Thumb runner adding an unrelated module to the generated crate, which
+reshuffles its codegen units, moved brainpool ECDH by up to 6%. A change
+that only deletes code moves every function after it. So one build of each
+side compares two placements as much as the code. The workflow's `layouts`
+input (`bench_compare.py --layouts`) builds each side in several layouts,
+each `N` (N bytes ahead of the library) or `dK` (K unrelated modules added
+to its crate), e.g. `0 4 8 12 d1 d3`, runs every selected group from fresh
+copies of each build, and reports each row's median over the layouts, which
+the threshold applies to, and its worst layout. Judge a change by the
+median wherever placement moves the rows (an A/A run, base and head the same
+commit, shows whether it does), and show the worst too.
+
+A runner label is a pool of machines, not one CPU: x86's has served an
+Intel Xeon 8573C and 6973P-C and AMD EPYC 7763, 9V74 and 9V45 (Zen 3, 4 and
+5), each with its own costs (one change was 0.1% slower on Zen 4 and 1.4% on
+Zen 5). The report's CPU (the job log's `/proc/cpuinfo`) says which
+measured it; a change that is close to the threshold on one is measured on
+the others before it is judged.
+
 To chart results (a chart for each benchmark, of every library, side and
 `VG_CPU_FEATURES` configuration measured, on each machine, as throughput
 relative to OpenSSL, or what else was measured first; charts dropped onto
