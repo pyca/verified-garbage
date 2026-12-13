@@ -226,14 +226,16 @@ theorem restore_loads {s₀ s : State} {b : Addr} (hw : (⟨b, 8 * slots⟩ : Re
 scratch buffer, holding the round keys `k` in the order of `d`. -/
 theorem cryptBody_wp {s₀ : State} (hwr : (⟨s₀.gpr .rdi, 8 * slots⟩ : Region) ∈ s₀.wr)
     (fitB : (s₀.gpr .rdi).toNat + 8 * slots ≤ 2 ^ 64) {k : Spec.Sm4.Schedule} {d : Dir}
-    (hr : ReadyAt d s₀.mem (s₀.gpr .rdi) k) :
+    (hr : ReadyAt d s₀.mem (s₀.gpr .rdi) k)
+    (hst : Region.Disjoint (below (s₀.gpr .rsp) 8) ⟨s₀.gpr .rdi, 8 * slots⟩) :
     WP isa cryptPrepared s₀ fun s' => (∀ i < 6, s'.gpr (sreg i) = s₀.gpr (sreg i)) ∧
       s'.gpr .rsp = s₀.gpr .rsp ∧ s'.gpr sb = s₀.gpr .rdi ∧ ReadyAt d s'.mem (s₀.gpr .rdi) k ∧
-      Frame [⟨s₀.gpr .rdi, 8 * tableSlot⟩, ⟨wordAddr (s₀.gpr .rdi) savedSlot, 48⟩] s₀.mem s'.mem ∧
+      Frame [⟨s₀.gpr .rdi, 8 * tableSlot⟩, ⟨wordAddr (s₀.gpr .rdi) savedSlot, 48⟩, below (s₀.gpr .rsp) 8]
+        s₀.mem s'.mem ∧
       s'.rd = s₀.rd ∧ s'.wr = s₀.wr ∧
       ∀ j < 16, Spec.Sm4.blockAt s'.mem (s₀.gpr .rdi + BitVec.ofNat 64 (8 * tailSlot + 16 * j)) =
         Proof.Sm4.blockFn k (specDir d) (Spec.Sm4.blockAt s₀.mem (s₀.gpr .rdi + BitVec.ofNat 64 (8 * tailSlot + 16 * j))) := by
-  generalize hb : s₀.gpr .rdi = b at hwr fitB hr ⊢
+  generalize hb : s₀.gpr .rdi = b at hwr fitB hr hst ⊢
   obtain ⟨s₁, e₁, r₁, o₁, m₁, rd₁, wr₁⟩ := movR_ok s₀ sb .rdi
   have b₁ : s₁.gpr sb = b := r₁.trans hb
   obtain ⟨s₂, e₂, sv₂, g₂, rd₂, wr₂, f₂⟩ := save_saved (b := b) (by rw [wr₁]; exact hwr) b₁
@@ -258,15 +260,23 @@ theorem cryptBody_wp {s₀ : State} (hwr : (⟨s₀.gpr .rdi, 8 * slots⟩ : Reg
     exact hr.1 kv hkv
   refine WP.seq (WP.of_runBlock ⟨s₃, by
     rw [runBlock_app, runBlock_app, e₁, Option.bind_some, e₂, Option.bind_some, e₃], ?_⟩)
-  refine WP.seq (WP.mono (crypt16_wp hkey hm₃ (by rw [r₃, b₃, g₂, b₁])) fun s₄ ⟨c₄, o₄⟩ => ?_)
+  have rsp₃ : s₃.gpr .rsp = s₀.gpr .rsp := by rw [o₃ _ (by decide), g₂, o₁ _ (by decide)]
+  refine WP.seq (WP.mono (crypt16_wp hkey (by unfold Stk; rw [rsp₃, b₃]; exact hst) hm₃ (by rw [r₃, b₃, g₂, b₁]))
+    fun s₄ ⟨c₄, o₄⟩ => ?_)
   have base₄ : s₄.gpr sb = b := by rw [c₄.base, b₃]
-  have f₄ : Frame [⟨b, 8 * tableSlot⟩] s₃.mem s₄.mem := by have := c₄.frame; rw [b₃] at this; exact this
+  have f₄ : Frame [⟨b, 8 * tableSlot⟩, below (s₀.gpr .rsp) 8] s₃.mem s₄.mem := by
+    have := c₄.frame; rw [b₃, rsp₃] at this; exact this
+  have dS : ∀ {d l : Nat}, d + l ≤ 8 * slots → ∀ r ∈ [below (s₀.gpr .rsp) 8], Region.Disjoint ⟨b + BitVec.ofNat 64 d, l⟩ r :=
+    fun h r hr => by
+      simp only [List.mem_singleton] at hr; subst hr; exact (hst.sub_right (VG.Offset.sub_base b h)).symm
   have sv₄ : Saved s₁ b s₄.mem := fun i hi => by
     rw [← sv₂ i hi, ← m₃]
     refine f₄.readW (Region.contains_self _ _) (fun r hr => ?_) (by decide)
-    simp only [List.mem_singleton] at hr; subst hr
-    exact VG.Offset.disjoint_base b (d := 8 * (savedSlot + i)) (by rw [tableSlot_eq, savedSlot_eq]; omega_arith)
-      (by rw [savedSlot_eq]; omega_arith)
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl
+    · exact VG.Offset.disjoint_base b (d := 8 * (savedSlot + i)) (by rw [tableSlot_eq, savedSlot_eq]; omega_arith)
+        (by rw [savedSlot_eq]; omega_arith)
+    · exact dS (by rw [savedSlot_eq, slots_eq]; omega_arith) _ (List.mem_singleton_self _)
   obtain ⟨s₅, e₅, rg₅, og₅, m₅, rd₅, wr₅⟩ := restore_loads (by rw [c₄.wr, wr₃, wr₂, wr₁]; exact hwr) base₄ sv₄
   have rsp₅ : s₅.gpr .rsp = s₀.gpr .rsp := by
     rw [og₅ _ (fun i _ => by unfold sreg; split <;> decide), c₄.keep _ (by decide) (by decide),
@@ -277,13 +287,19 @@ theorem cryptBody_wp {s₀ : State} (hwr : (⟨s₀.gpr .rdi, 8 * slots⟩ : Reg
   · refine ⟨fun kv hkv => by rw [m₅]; exact c₄.masks.at base₄ kv hkv, fun e he => (hr.2 e he).congr fun j hj => ?_⟩
     rw [entryW_eq, entryW_eq, m₅, ← slot₃ (tableSlot + 8 * e + j) (by rw [tableSlot_eq, savedSlot_eq]; omega_arith)]
     refine f₄.readW (Region.contains_self _ _) (fun r hr => ?_) (by decide)
-    simp only [List.mem_singleton] at hr; subst hr
-    exact VG.Offset.disjoint_base b (by rw [tableSlot_eq]; omega_arith) (by rw [tableSlot_eq]; omega_arith)
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl
+    · exact VG.Offset.disjoint_base b (by rw [tableSlot_eq]; omega_arith) (by rw [tableSlot_eq]; omega_arith)
+    · exact dS (by rw [tableSlot_eq, slots_eq]; omega_arith) _ (List.mem_singleton_self _)
   · rw [m₅]
-    have l₂ : Frame [⟨b, 8 * tableSlot⟩, ⟨wordAddr b savedSlot, 48⟩] s₀.mem s₃.mem := by
+    have l₂ : Frame [⟨b, 8 * tableSlot⟩, ⟨wordAddr b savedSlot, 48⟩, below (s₀.gpr .rsp) 8] s₀.mem s₃.mem := by
       rw [m₃, ← m₁]
       exact f₂.sub fun r hr => ⟨r, by simp at hr; simp [hr], fun _ h => h⟩
-    exact l₂.trans (f₄.sub fun r hr => ⟨r, by simp at hr; simp [hr], fun _ h => h⟩)
+    refine l₂.trans (f₄.sub fun r hr => ?_)
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl
+    · exact ⟨_, List.mem_cons_self, fun _ h => h⟩
+    · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self), fun _ h => h⟩
   · have := o₄ j hj
     simp only [tailBlock, base₄, b₃] at this
     rw [m₅, this, quads_spec, m₃]
@@ -349,7 +365,8 @@ def cryptX86_64 : Contract X86_64.isa where
   pre s :=
     let ws : Region := ⟨s.gpr .rdi, (s.gpr .rsi).toNat * 8⟩
     let ret : Region := ⟨s.gpr .rsp, 8⟩
-    s.rd = [] ∧ s.wr = [ws] ∧ ret.Disjoint ws ∧ (s.gpr .rdi).toNat + (s.gpr .rsi).toNat * 8 ≤ 2 ^ 64 ∧
+    let stack := below (s.gpr .rsp) 8
+    s.rd = [] ∧ s.wr = [ws] ∧ ret.Disjoint ws ∧ stack.Disjoint ws ∧ (s.gpr .rdi).toNat + (s.gpr .rsi).toNat * 8 ≤ 2 ^ 64 ∧
       layout.size ≤ 8 * (s.gpr .rsi).toNat ∧ ∃ k d, Holds layout s.mem (s.gpr .rdi) k d
   post s s' :=
     (∀ k d, Holds layout s.mem (s.gpr .rdi) k d →
@@ -400,26 +417,30 @@ theorem helperGpr_of {s s' : State} (h₁ : ∀ i < 6, s'.gpr (sreg i) = s.gpr (
 
 theorem crypt_correct (s : State) (hs : cryptX86_64.pre s) :
     ∃ t s', Exec isa cryptPrepared s t s' ∧ abiPreserved s s' ∧ cryptX86_64.post s s' := by
-  obtain ⟨-, hwr, dRW, fitW, hsz, k₀, d₀, hH⟩ := hs
+  obtain ⟨-, hwr, dRW, dSW, fitW, hsz, k₀, d₀, hH⟩ := hs
   rw [size_eq] at hsz
   have hl : 8 * slots ≤ (s.gpr .rsi).toNat * 8 := by omega_using [hsz]
+  have hstN : Region.Disjoint (below ((narrow s (s.gpr .rdi)).gpr .rsp) 8) ⟨(narrow s (s.gpr .rdi)).gpr .rdi, 8 * slots⟩ :=
+    dSW.sub_right (Region.sub_prefix (by omega_using [hl]))
   have hwN : (⟨(narrow s (s.gpr .rdi)).gpr .rdi, 8 * slots⟩ : Region) ∈ (narrow s (s.gpr .rdi)).wr := by simp
   have fitN : ((narrow s (s.gpr .rdi)).gpr .rdi).toNat + 8 * slots ≤ 2 ^ 64 := by
     show (s.gpr .rdi).toNat + 8 * slots ≤ 2 ^ 64; omega_using [fitW, hsz]
-  obtain ⟨t, s', he, h₁, hrsp, -, hR, hF, -, -, -⟩ := cryptBody_wp hwN fitN (readyAt_of_words (words_of_holds hH))
+  obtain ⟨t, s', he, h₁, hrsp, -, hR, hF, -, -, -⟩ := cryptBody_wp hwN fitN (readyAt_of_words (words_of_holds hH)) hstN
   have he' := exec_widen hwr hl he
   have hfit := fitW
   rw [slots_eq] at hl
-  have hF' : Frame [⟨s.gpr .rdi, 8 * tableSlot⟩, ⟨wordAddr (s.gpr .rdi) savedSlot, 48⟩] s.mem s'.mem := hF
+  have hF' : Frame [⟨s.gpr .rdi, 8 * tableSlot⟩, ⟨wordAddr (s.gpr .rdi) savedSlot, 48⟩, below (s.gpr .rsp) 8]
+    s.mem s'.mem := hF
   refine ⟨t, s'.withRegions s.rd s.wr, he', abiPreserved_of_exec (c := cryptPrepared) (by lit_decide) he'
     (helperGpr_of h₁ hrsp ?_), fun k d hk => ?_, fun i hi hout => ?_⟩
   · refine hF'.readW (Region.contains_self _ _) (fun r hr => ?_) (by decide)
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl
+    rcases hr with rfl | rfl | rfl
     · exact dRW.sub_right (Region.sub_prefix (by rw [tableSlot_eq]; omega_using [hl]))
     · exact dRW.sub_right (VG.Offset.sub_base _ (by rw [savedSlot_eq]; omega_using [hl]))
+    · exact ret_below s
   · obtain ⟨t₂, s₂, he₂, -, -, -, -, -, -, -, hB₂⟩ :=
-      cryptBody_wp hwN fitN (readyAt_of_words (words_of_holds hk))
+      cryptBody_wp hwN fitN (readyAt_of_words (words_of_holds hk)) hstN
     obtain ⟨-, rfl⟩ := Exec.det he he₂
     refine blocks_of _ fun j hj => ?_
     have := hB₂ j hj
@@ -431,7 +452,10 @@ theorem crypt_correct (s : State) (hs : cryptX86_64.pre s) :
     · exact mask_byte (words_of_holds hH) (words_of_readyAt hR) (by rw [evenSlot_eq, grpSlot_eq]; omega_using [hm])
     · refine hF' _ fun r hr hc => ?_
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl <;> simp only [Region.Contains, wordAddr] at hc
+      rcases hr with rfl | rfl | rfl
+      rotate_left 2
+      · exact dSW _ hc (VG.Offset.contains_base _ (by omega_using [hi]) (by omega_using [hi, fitW]))
+      all_goals simp only [Region.Contains, wordAddr] at hc
       · rw [Mem.sub_ofNat_toNat _ (by omega_using [fitW, hi]), tableSlot_eq] at hc; omega_using [hout, hm, hc]
       · rw [VG.Offset.sub_toNat' _ (by rw [savedSlot_eq]; omega_using []) (by omega_using [fitW, hi]), savedSlot_eq] at hc
         split at hc <;> omega_arith
@@ -446,11 +470,12 @@ def cryptCallX86_64 : Contract X86_64.isa where
 theorem cryptCall_correct (s : State) (hs : cryptCallX86_64.pre s) :
     ∃ t s', Exec isa cryptPrepared s t s' ∧ abiPreserved s s' ∧ cryptCallX86_64.post s s' := by
   obtain ⟨t, s', he, ha, hp⟩ := crypt_correct s hs
-  obtain ⟨-, hwr, -, fitW, hsz, k₀, d₀, hH⟩ := hs
+  obtain ⟨-, hwr, -, dSW, fitW, hsz, k₀, d₀, hH⟩ := hs
   rw [size_eq] at hsz
   have hl : 8 * slots ≤ (s.gpr .rsi).toNat * 8 := by omega_using [hsz]
   obtain ⟨t₂, s₂, he₂, -, -, hsb, -⟩ := cryptBody_wp (s₀ := narrow s (s.gpr .rdi)) (by simp)
     (by show (s.gpr .rdi).toNat + 8 * slots ≤ 2 ^ 64; omega_using [fitW, hsz]) (readyAt_of_words (words_of_holds hH))
+    (dSW.sub_right (Region.sub_prefix (by omega_using [hl])))
   obtain ⟨-, rfl⟩ := Exec.det he (exec_widen hwr hl he₂)
   exact ⟨t, _, he, ha, hp, hsb⟩
 

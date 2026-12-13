@@ -6,7 +6,6 @@ public import VerifiedGarbage.Proof.Dsa.Arm.Prime.Mont2
 public import VerifiedGarbage.Proof.RsaKeyGen.MrIter
 import VerifiedGarbage.Proof.Bignum.Arm.PrecomputeState
 import VerifiedGarbage.Proof.Dsa.Arm.Prime.Instr
-import VerifiedGarbage.Proof.Dsa.Arm.Prime.Mont5
 import VerifiedGarbage.Proof.Dsa.Arm.Prime.Mont8
 import VerifiedGarbage.Proof.Dsa.Arm.Prime.Taint3
 import VerifiedGarbage.Proof.Dsa.Arm.Prime.Vals

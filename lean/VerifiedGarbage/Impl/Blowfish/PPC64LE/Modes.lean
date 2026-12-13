@@ -7,7 +7,7 @@ public import VerifiedGarbage.Impl.Blowfish.PPC64LE
 /-!
 # Blowfish's modes on PPC64LE
 
-`dirCore up`: ECB's block function, inlined, as a core for the modes
+`dirCore up`: a call of the block function (`blockCall`) as a core for the modes
 (`Impl/Modes/PPC64LE/Seq.lean`), encrypting (`up`) or decrypting the block
 in its buffer in place. Its slots: our caller's `r14`–`r17`, which the
 block function uses (slots 0 to 3, saved and restored through `r6`, which
@@ -38,7 +38,7 @@ def bufSlot : Nat := 4
 function, the halves back, and `sb` and our caller's registers restored. -/
 def modeCrypt (up : Bool) : Prog isa :=
   .seq (.block (mov .r6 sb :: save)) (.seq (.block [.li zero 0, .addi ptr .r6 (8 * bufSlot)])
-    (.seq (.block loadBlock) (.seq (cipher up) (.seq (.block storeBlock) (.block (mov sb .r6 :: restore))))))
+    (.seq (.block loadBlock) (.seq (blockCall up) (.seq (.block storeBlock) (.block (mov sb .r6 :: restore))))))
 
 /-- Blowfish's core for the modes, encrypting (`up`) or decrypting. -/
 def dirCore (up : Bool) : Modes.PPC64LE.Core where

@@ -5,7 +5,6 @@ import VerifiedGarbage.Proof.Framework.X86.CallWith
 import VerifiedGarbage.Proof.Weierstrass.PointContract
 public import VerifiedGarbage.Proof.RsaPkcs1Sig.X86.VerifyPublicCall
 public import VerifiedGarbage.Proof.RsaPkcs1Sig.X86.RecoverStackWord
-import VerifiedGarbage.Proof.RsaPkcs1Sig.X86.RecoverRegions
 import VerifiedGarbage.Proof.Rsa.BytesFrame
 import VerifiedGarbage.Proof.Framework.Sig
 import VerifiedGarbage.Proof.Framework.Contract

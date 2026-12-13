@@ -46,7 +46,7 @@ def ctrFinalWords : List Nat := [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 379, 380, 381
 
 /-- `Spec.Sm4.expandKeyApi`'s function as emitted. -/
 def expandKey : Prog isa :=
-  Impl.Scrub.X86.scrubSel 0 1448 [] Impl.Sm4.X86.expandKeyClean
+  Impl.Scrub.X86.scrubSel 0 1452 [0] Impl.Sm4.X86.expandKeyClean
 
 /-- `Spec.Sm4.ecbEncryptApi`'s function as emitted. -/
 def ecbEncrypt : Prog isa :=

@@ -28,29 +28,30 @@ open VG VG.RISCV64 VG.RISCV64.Steps VG.Impl.TripleDes.RISCV64
 open VG.Impl.TripleDes.RISCV64.Bitslice (transpose transposeCall passes)
 open VG.Proof.Modes.RISCV64 (coreRegion blkRegion blkAddr slotA CoreSpec Layout ScrIn kept KeptBut OneOk)
 open VG.Spec.TripleDes (Direction Schedule scheduleAt blockAt)
-open VG.Proof.TripleDes (dirCipher bytesAt_eq scheduleAt_eq_of_frame)
+open VG.Proof.TripleDes (dirCipher bytesAt_eq scheduleAt_eq_of_frame laid dirOf)
 open VG.Proof.TripleDes.Bitslice (blockOut wAt)
 open VG.Proof.TripleDes.RISCV64.Bitsliced
 
 /-- The buffer's 64 words transposed, through the passes, and back: each is
 its block's encryption or decryption, and `rest` runs after. -/
-theorem words_wp (d : Direction) {s : State} (h : Room s) (hm : MasksAt s) {rest : Prog isa}
+theorem words_wp (dec : Bool) (K : Schedule) {s : State} (h : Room s) (hm : MasksAt s)
+    (hK : scheduleAt s.mem (schedA s) = laid dec K) {rest : Prog isa}
     {Q : State → Prop}
     (k : ∀ s', (∀ b < 64, blockAt s'.mem (wAt (s.gpr .s0) b) =
-        blockOut (scheduleAt s.mem (schedA s)) d (blockAt s.mem (wAt (s.gpr .s0) b))) →
+        blockOut K (dirOf dec) (blockAt s.mem (wAt (s.gpr .s0) b))) →
       (∀ r ∈ Bitsliced.passKept, s'.gpr r = s.gpr r) → s'.rd = s.rd → s'.wr = s.wr →
       Frame [stR s] s.mem s'.mem → WP isa rest s' Q) :
-    WP isa (.seq transposeCall (.seq (passes d) (.seq transposeCall rest))) s Q := by
+    WP isa (.seq transposeCall (.seq passes (.seq transposeCall rest))) s Q := by
   apply WP.seq
   refine WP.mono (transposeCall_ok h hm) fun s₃ ⟨w₃, rd₃, wr₃, _, s0₃, a1₃, a2₃, s11₃, f₃⟩ => ?_
   obtain h₃ : Room s₃ := h.congr s0₃ wr₃
   apply WP.seq
-  refine WP.mono (passes_ok d h₃) fun s₄ ⟨w₄, k₄, rd₄, wr₄, _, f₄⟩ => ?_
+  refine WP.mono (passes_ok h₃) fun s₄ ⟨w₄, k₄, rd₄, wr₄, _, f₄⟩ => ?_
   obtain s0₄ : s₄.gpr .s0 = s.gpr .s0 := (k₄ _ (by decide)).trans s0₃
   obtain h₄ : Room s₄ := h.congr s0₄ (wr₄.trans wr₃)
   obtain fs₄ : Frame [stR s] s.mem s₄.mem := f₃.trans (by rw [← stR_congr s0₃]; exact f₄)
-  obtain K₃ : scheduleAt s₃.mem (schedA s₃) = scheduleAt s.mem (schedA s) := by
-    rw [show schedA s₃ = schedA s by simp only [schedA, s0₃]]; exact sched_frame h f₃
+  obtain K₃ : scheduleAt s₃.mem (schedA s₃) = laid dec K := by
+    rw [show schedA s₃ = schedA s by simp only [schedA, s0₃], sched_frame h f₃, hK]
   apply WP.seq
   refine WP.mono (transposeCall_ok h₄ (masksAt_frame s0₄ h fs₄ hm))
     fun s₅ ⟨w₅, rd₅, wr₅, _, s0₅, a1₅, a2₅, s11₅, f₅⟩ => ?_
@@ -68,8 +69,8 @@ theorem words_wp (d : Direction) {s : State} (h : Room s) (hm : MasksAt s) {rest
     apply blockAt_of_readW
     intro j hj
     rw [word₅, VG.Proof.TripleDes.Bitslice.transpose_out _ _ j hj,
-      VG.Proof.TripleDes.Bitslice.ipLane_congr w₄ b, VG.Proof.TripleDes.Bitslice.tdeaW_lane _ _ _ hb,
-      lane₃, K₃]
+      VG.Proof.TripleDes.Bitslice.ipLane_congr w₄ b, K₃, VG.Proof.TripleDes.fwdW_laid,
+      VG.Proof.TripleDes.Bitslice.tdeaW_lane _ _ _ hb, lane₃]
   · simp only [Bitsliced.passKept, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl
     · rw [s0₅, s0₄]
@@ -83,16 +84,16 @@ theorem words_wp (d : Direction) {s : State} (h : Room s) (hm : MasksAt s) {rest
 abbrev wideA (B : Addr) : Addr := B + BitVec.ofNat 64 wideOff
 
 /-- The key is ready for the wide core: the schedules' copy in the frame at
-`B` is `k`, and ECB's masks are stored. -/
-def ReadyW (s : State) (B : Addr) (_ws : List Region) (k : Schedule) : Prop :=
-  scheduleAt s.mem (B + BitVec.ofNat 64 keyOff) = k ∧
+`B` is `k` laid out for `dec`, and ECB's masks are stored. -/
+def ReadyW (dec : Bool) (s : State) (B : Addr) (_ws : List Region) (k : Schedule) : Prop :=
+  scheduleAt s.mem (B + BitVec.ofNat 64 keyOff) = laid dec k ∧
     (∀ j < 6, s.mem.readW (Straight.wordAddr (wideA B) (112 + j)) 64 =
       Bitslice.swapMask (Bitslice.maskShifts.getD j 1)) ∧
     B.toNat + 8 * 138 ≤ 2 ^ 64
 
-theorem layoutW (d : Direction) : Layout (wideInline d) :=
-  ⟨by cases d <;> decide, .inl rfl, by cases d <;> decide, by cases d <;> decide,
-    by cases d <;> decide, by cases d <;> decide, by cases d <;> decide⟩
+theorem layoutW (dec : Bool) : Layout (wideInline dec) :=
+  ⟨by cases dec <;> decide, .inl rfl, by cases dec <;> decide, by cases dec <;> decide,
+    by cases dec <;> decide, by cases dec <;> decide, by cases dec <;> decide⟩
 
 theorem wideSaved_fits : Spill.Fits wideSaved := by decide
 theorem wideSaved_in : ∀ p ∈ wideSaved, 968 ≤ p.2 ∧ p.2 + 8 ≤ 968 + 80 := by decide
@@ -102,22 +103,23 @@ theorem wideSaved_ne : ∀ p ∈ wideSaved, p.1 ≠ .t0 := by decide
 theorem kept_cases : ∀ r ∈ kept, r ∈ wideSaved.map Prod.fst ∨ r = .s1 ∨ r = .s2 ∨ r = .s3 ∨ r = .s4 := by
   decide
 
-theorem kept_not_tmp : ∀ r ∈ kept, r ≠ .t0 ∧ r ≠ .t1 ∧ r ≠ .t2 ∧ r ≠ .t4 ∧ r ≠ .t5 := by decide
+theorem kept_not_tmp : ∀ r ∈ kept, r ∉ layRegs := by decide
 
-theorem blockOut_eq (K : Schedule) (d : Direction) (b : Spec.TripleDes.Block) :
-    blockOut K d b = blockResult K d b := by cases d <;> rfl
+theorem blockOut_eq (K : Schedule) (dec : Bool) (b : Spec.TripleDes.Block) :
+    blockOut K (dirOf dec) b = blockResult (laid dec K) b := by
+  rw [blockResult, VG.Proof.TripleDes.fwdCore_laid, VG.Proof.TripleDes.Bitslice.blockOut_cores]
 
-theorem crypt_wpW (d : Direction) {s : State} {B : Addr} {ws : List Region} {k : Schedule}
-    (hB : s.gpr sb = B) (hS : ScrIn s B (wideInline d).total) (hR : ReadyW s B ws k) :
-    WP isa (wideInline d).crypt s fun s' => s'.gpr sb = B ∧ (∀ r ∈ kept, s'.gpr r = s.gpr r) ∧
-      ReadyW s' B ws k ∧ Frame [coreRegion (wideInline d) B] s.mem s'.mem ∧
-      (∀ j < (wideInline d).G, Spec.Aes.bytesAt s'.mem (blkAddr (wideInline d) B j) (4 * (wideInline d).bw) =
-        dirCipher d k (Spec.Aes.bytesAt s.mem (blkAddr (wideInline d) B j) (4 * (wideInline d).bw))) ∧
+theorem crypt_wpW (dec : Bool) {s : State} {B : Addr} {ws : List Region} {k : Schedule}
+    (hB : s.gpr sb = B) (hS : ScrIn s B (wideInline dec).total) (hR : ReadyW dec s B ws k) :
+    WP isa (wideInline dec).crypt s fun s' => s'.gpr sb = B ∧ (∀ r ∈ kept, s'.gpr r = s.gpr r) ∧
+      ReadyW dec s' B ws k ∧ Frame [coreRegion (wideInline dec) B] s.mem s'.mem ∧
+      (∀ j < (wideInline dec).G, Spec.Aes.bytesAt s'.mem (blkAddr (wideInline dec) B j) (4 * (wideInline dec).bw) =
+        dirCipher (dirOf dec) k (Spec.Aes.bytesAt s.mem (blkAddr (wideInline dec) B j) (4 * (wideInline dec).bw))) ∧
       s'.rd = s.rd ∧ s'.wr = s.wr := by
   obtain ⟨hk, hmask, -⟩ := hR
   obtain hfit : B.toNat + 8 * 138 ≤ 2 ^ 64 := hS.fit
   obtain hal : B.toNat % 16 = 0 := hS.al
-  obtain hwhole : (⟨B, 8 * 138⟩ : Region) ∈ s.wr := hS.whole (by cases d <;> decide)
+  obtain hwhole : (⟨B, 8 * 138⟩ : Region) ∈ s.wr := hS.whole (by cases dec <;> decide)
   obtain hwo : wideOff = 48 := rfl
   let W := wideA B
   obtain inW : ∀ o n, o + n ≤ 1056 → InRegions s.wr (W + BitVec.ofNat 64 o) n := fun o n h => by
@@ -128,7 +130,7 @@ theorem crypt_wpW (d : Direction) {s : State} {B : Addr} {ws : List Region} {k :
     show (B + BitVec.ofNat 64 wideOff).toNat = _
     rw [Offset.toNat_add_ofNat]; omega_using [hfit, hwo]
   obtain alW : W.toNat % 8 = 0 := by omega_using [WN, hal]
-  show WP isa (wideCrypt d) s _
+  show WP isa wideCrypt s _
   unfold wideCrypt
   apply WP.seq
   -- the registers saved, ECB's base, the modes' state parked
@@ -173,7 +175,7 @@ theorem crypt_wpW (d : Direction) {s : State} {B : Addr} {ws : List Region} {k :
     refine fsave.readW (Region.contains_self _ 8) (fun r hr => ?_) (by decide)
     simp only [List.mem_singleton] at hr; subst hr
     exact Offset.disjoint _ (.inl (by omega_using [hj])) (by omega_using [hj]) (by decide)
-  obtain hsched : scheduleAt u₅.mem (schedA u₅) = k := by
+  obtain hsched : scheduleAt u₅.mem (schedA u₅) = laid dec k := by
     obtain e : schedA u₅ = B + BitVec.ofNat 64 keyOff := by
       show u₅.gpr .s0 + BitVec.ofNat 64 Bitslice.schedOff = _
       rw [s0₅]; show B + BitVec.ofNat 64 wideOff + BitVec.ofNat 64 Bitslice.schedOff = _
@@ -184,7 +186,7 @@ theorem crypt_wpW (d : Direction) {s : State} {B : Addr} {ws : List Region} {k :
     rw [Offset.add_add]
     exact Offset.disjoint _ (.inl (by decide)) (by decide) (by decide)
   -- the buffer through ECB
-  refine words_wp d hroom hmasks fun s₆ blk₆ k₆ rd₆ wr₆ f₆ => ?_
+  refine words_wp dec k hroom hmasks hsched fun s₆ blk₆ k₆ rd₆ wr₆ f₆ => ?_
   obtain s0₆ : s₆.gpr .s0 = W := (k₆ _ (by decide)).trans s0₅
   show WP isa (.block (movR .s1 .a1 :: movR .s2 .a2 :: movR .s3 .s11 ::
     .addi sb .s0 (-((wideOff : Nat) : Int)) :: Spill.restoreCode .s0 wideSaved)) s₆ _
@@ -245,10 +247,10 @@ theorem crypt_wpW (d : Direction) {s : State} {B : Addr} {ws : List Region} {k :
   · refine fall.sub fun r hr => ⟨_, List.mem_singleton_self _, ?_⟩
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl
-    · exact Region.sub_prefix (by cases d <;> decide)
-    · exact Offset.sub_base _ (by cases d <;> decide)
+    · exact Region.sub_prefix (by cases dec <;> decide)
+    · exact Offset.sub_base _ (by cases dec <;> decide)
   · have hj64 : j < 64 := hj
-    obtain e : blkAddr (wideInline d) B j = wAt W j := by
+    obtain e : blkAddr (wideInline dec) B j = wAt W j := by
       show B + BitVec.ofNat 64 (8 * bufSlot) + BitVec.ofNat 64 (4 * 2 * j) = B + BitVec.ofNat 64 wideOff + BitVec.ofNat 64 (8 * j)
       rfl
     obtain b₅ : blockAt u₅.mem (wAt W j) = blockAt s.mem (wAt W j) :=
@@ -256,55 +258,56 @@ theorem crypt_wpW (d : Direction) {s : State} {B : Addr} {ws : List Region} {k :
         simp only [List.mem_singleton] at hr; subst hr
         exact Offset.disjoint _ (.inl (by omega_using [hj64])) (by omega_using [hj64]) (by decide)
     obtain b₆ := blk₆ j hj64
-    rw [s0₅, hsched, b₅, blockOut_eq] at b₆
-    rw [show 4 * (wideInline d).bw = 8 from rfl, e, bytesAt_eq, mem', b₆, dirCipher_bytes]
+    rw [s0₅, b₅, blockOut_eq] at b₆
+    rw [show 4 * (wideInline dec).bw = 8 from rfl, e, bytesAt_eq, mem', b₆, dirCipher_bytes]
 
 /-- The key stays ready through what the mode writes: the schedules' copy
 and the masks are in the core's slots, apart from its buffer. -/
-theorem ready_frameW (d : Direction) {s s' : State} {B : Addr} {ws : List Region} {k : Schedule}
-    {rs : List Region} (h : ReadyW s B ws k) (hf : Frame rs s.mem s'.mem)
-    (hc : ∀ r ∈ rs, Region.Disjoint (coreRegion (wideInline d) B) r ∨
-      Region.Sub r (blkRegion (wideInline d) B)) :
-    ReadyW s' B ws k := by
+theorem ready_frameW (dec : Bool) {s s' : State} {B : Addr} {ws : List Region} {k : Schedule}
+    {rs : List Region} (h : ReadyW dec s B ws k) (hf : Frame rs s.mem s'.mem)
+    (hc : ∀ r ∈ rs, Region.Disjoint (coreRegion (wideInline dec) B) r ∨
+      Region.Sub r (blkRegion (wideInline dec) B)) :
+    ReadyW dec s' B ws k := by
   obtain ⟨hk, hmask, hfit⟩ := h
   refine ⟨?_, fun j hj => ?_, hfit⟩
   · rw [scheduleAt_eq_of_frame _ hf fun r hr => ?_, hk]
     rcases hc r hr with h | h
-    · exact h.sub_left (Offset.sub _ (by cases d <;> decide) (by cases d <;> decide))
+    · exact h.sub_left (Offset.sub _ (by cases dec <;> decide) (by cases dec <;> decide))
     · exact Region.Disjoint.sub_right
-        (Offset.disjoint _ (.inr (by cases d <;> decide)) (by decide) (by cases d <;> decide)) h
+        (Offset.disjoint _ (.inr (by cases dec <;> decide)) (by decide) (by cases dec <;> decide)) h
   · rw [← hmask j hj]
     refine hf.readW (Region.contains_self _ 8) (fun r hr => ?_) (by decide)
     rcases hc r hr with h | h
     · refine h.sub_left ?_
       show Region.Sub ⟨B + BitVec.ofNat 64 wideOff + BitVec.ofNat 64 (8 * (112 + j)), 8⟩ _
-      exact Offset.sub_base _ (by cases d <;> (dsimp only [wideInline, Impl.Modes.RISCV64.coreSlot]; omega_using [hj]))
+      exact Offset.sub_base _ (by cases dec <;> (dsimp only [wideInline, Impl.Modes.RISCV64.coreSlot]; omega_using [hj]))
     · refine Region.Disjoint.sub_right ?_ h
       show Region.Disjoint ⟨B + BitVec.ofNat 64 wideOff + BitVec.ofNat 64 (8 * (112 + j)), 8⟩
         ⟨B + BitVec.ofNat 64 wideOff, 512⟩
       exact Offset.disjoint_base _ (by omega_using [hj]) (by omega_using [hj])
 
-theorem prepare_wpW (d : Direction) {s : State} {B : Addr} {rs : List Region} {k : Schedule}
-    (hB : s.gpr sb = B) (hS : ScrIn s B (wideInline d).total)
-    (hm : (⟨B, 8 * (wideInline d).total⟩ : Region) ∈ rs) (hk : KeyArgs s rs k) :
-    WP isa (wideInline d).prepare s fun s' => ReadyW s' B rs k ∧ s'.gpr sb = B ∧
-      (∀ r ∈ kept, s'.gpr r = s.gpr r) ∧ Frame [coreRegion (wideInline d) B] s.mem s'.mem ∧
+theorem prepare_wpW (dec : Bool) {s : State} {B : Addr} {rs : List Region} {k : Schedule}
+    (hB : s.gpr sb = B) (hS : ScrIn s B (wideInline dec).total)
+    (hm : (⟨B, 8 * (wideInline dec).total⟩ : Region) ∈ rs) (hk : KeyArgs s rs k) :
+    WP isa (wideInline dec).prepare s fun s' => ReadyW dec s' B rs k ∧ s'.gpr sb = B ∧
+      (∀ r ∈ kept, s'.gpr r = s.gpr r) ∧ Frame [coreRegion (wideInline dec) B] s.mem s'.mem ∧
       s'.rd = s.rd ∧ s'.wr = s.wr := by
   obtain hfit : B.toNat + 8 * 138 ≤ 2 ^ 64 := hS.fit
   obtain hal : B.toNat % 16 = 0 := hS.al
-  obtain hwhole : (⟨B, 8 * 138⟩ : Region) ∈ s.wr := hS.whole (by cases d <;> decide)
+  obtain hwhole : (⟨B, 8 * 138⟩ : Region) ∈ s.wr := hS.whole (by cases dec <;> decide)
   obtain hwo : wideOff = 48 := rfl
   obtain ⟨hkk, hin, hd⟩ := hk
   obtain dK : (keyR s).Disjoint ⟨B, 8 * 138⟩ := hd _ hm
-  obtain hmin : min (8 * (wideInline d).total) 2032 = 1104 := by cases d <;> rfl
+  obtain hmin : min (8 * (wideInline dec).total) 2032 = 1104 := by cases dec <;> rfl
   let W := wideA B
   obtain WN : W.toNat = B.toNat + 48 := by
     show (B + BitVec.ofNat 64 wideOff).toNat = _
     rw [Offset.toNat_add_ofNat]; omega_using [hfit, hwo]
-  show WP isa widePrepare s _
+  show WP isa (widePrepare dec) s _
   unfold widePrepare
   apply WP.seq
-  refine WP.mono (copy_wp hB (fun o w h => hS.low o w (by rw [hmin]; omega_using [h])) hkk hin
+  refine WP.mono (copy_wp dec hB (by omega_using [hal]) (by omega_using [hfit])
+    (fun o w h => hS.low o w (by rw [hmin]; omega_using [h])) hkk hin
     (Region.Disjoint.sub_left (Region.Disjoint.symm dK) (Offset.sub_base _ (by decide))))
     fun a ⟨ka, ga, fa, rda, wra⟩ => ?_
   show WP isa (.block (movR .t5 .s0 :: .addi .s0 sb (wideOff : Nat) ::
@@ -312,9 +315,9 @@ theorem prepare_wpW (d : Direction) {s : State} {B : Addr} {rs : List Region} {k
   refine wp_mv fun u₁ h₁ => wp_addi (by decide) fun u₂ h₂ => ?_
   rw [WP.block_append_iff, storeMasks_eq]
   obtain s0₂ : u₂.gpr .s0 = W := by
-    rw [h₂.gpr, h₁.other _ (by decide), ga _ (by decide) (by decide) (by decide) (by decide), hB]
+    rw [h₂.gpr, h₁.other _ (by decide), ga _ (by decide), hB]
   obtain t5₂ : u₂.gpr .t5 = s.gpr .s0 := by
-    rw [h₂.other _ (by decide), h₁.gpr, ga _ (by decide) (by decide) (by decide) (by decide)]
+    rw [h₂.other _ (by decide), h₁.gpr, ga _ (by decide)]
   obtain g₂ : ∀ r, r ≠ .s0 → r ≠ .t5 → u₂.gpr r = a.gpr r := fun r h0 h5 => by
     rw [h₂.other _ h0, h₁.other _ h5]
   obtain wr₂ : u₂.wr = s.wr := by rw [h₂.wr, h₁.wr, wra]
@@ -333,20 +336,21 @@ theorem prepare_wpW (d : Direction) {s : State} {B : Addr} {rs : List Region} {k
   refine wp_mv fun u₃ h₃ => WP.block_nil ?_
   obtain hmr : maskR u₂ = ⟨W + BitVec.ofNat 64 896, 48⟩ := by simp only [maskR, s0₂]
   rw [hmr, mem₂] at f
-  obtain g₃ : ∀ r, r ≠ .s0 → r ≠ .t0 → r ≠ .t1 → r ≠ .t2 → r ≠ .t4 → r ≠ .t5 → u₃.gpr r = s.gpr r :=
-    fun r h0 a0 a1 a2 a4 a5 => by
-      rw [h₃.other _ h0, g r a0 a1, g₂ r h0 a5, ga r a0 a1 a2 a4]
+  obtain g₃ : ∀ r, r ≠ .s0 → r ∉ layRegs → u₃.gpr r = s.gpr r :=
+    fun r h0 hl => by
+      rw [h₃.other _ h0, g r (fun e => hl (e ▸ by decide)) (fun e => hl (e ▸ by decide)),
+        g₂ r h0 (fun e => hl (e ▸ by decide)), ga r hl]
   obtain s0₃ : u₃.gpr .s0 = s.gpr .s0 := by rw [h₃.gpr, g _ (by decide) (by decide), t5₂]
-  obtain fall : Frame [coreRegion (wideInline d) B] s.mem u₃.mem := by
+  obtain fall : Frame [coreRegion (wideInline dec) B] s.mem u₃.mem := by
     rw [h₃.mem]
     refine (fa.sub fun r hr => ⟨_, List.mem_singleton_self _, ?_⟩).trans
       (f.sub fun r hr => ⟨_, List.mem_singleton_self _, ?_⟩)
     · simp only [List.mem_singleton] at hr; subst hr
-      exact Offset.sub _ (by cases d <;> decide) (by cases d <;> decide)
+      exact Offset.sub _ (by cases dec <;> decide) (by cases dec <;> decide)
     · simp only [List.mem_singleton] at hr; subst hr
-      exact Offset.sub_base _ (by cases d <;> decide)
+      exact Offset.sub_base _ (by cases dec <;> decide)
   refine ⟨⟨?_, fun j hj => ?_, hfit⟩,
-    by rw [g₃ _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]; exact hB,
+    by rw [g₃ _ (by decide) (by decide)]; exact hB,
     fun r hr => ?_, fall, by rw [h₃.rd, rdv, rd₂], by rw [h₃.wr, w, wr₂]⟩
   · rw [h₃.mem, scheduleAt_eq_of_frame _ f fun r hr => ?_, ka]
     simp only [List.mem_singleton] at hr; subst hr
@@ -356,128 +360,127 @@ theorem prepare_wpW (d : Direction) {s : State} {B : Addr} {rs : List Region} {k
   · rw [h₃.mem]; have e := m j hj; rw [s0₂] at e; exact e
   · by_cases e : r = .s0
     · subst e; exact s0₃
-    · obtain ⟨a0, a1, a2, a4, a5⟩ := kept_not_tmp r hr
-      exact g₃ r e a0 a1 a2 a4 a5
+    · exact g₃ r e (kept_not_tmp r hr)
 
-/-- Triple DES's core on 64 blocks for the direction `d` meets what the
+/-- Triple DES's core on 64 blocks for the direction `dec` meets what the
 modes need. -/
-def wideInlineSpec (d : Direction) : CoreSpec (wideInline d) where
+def wideInlineSpec (dec : Bool) : CoreSpec (wideInline dec) where
   Key := Schedule
-  cipher := dirCipher d
+  cipher := dirCipher (dirOf dec)
   KeyArgs := KeyArgs
-  Ready := ReadyW
+  Ready := ReadyW dec
   cipher_len _ _ := by
-    cases d <;> simp [dirCipher, Spec.TripleDes.cipher, Spec.TripleDes.invCipher, wideInline]
-  layout := layoutW d
+    cases dec <;> simp [dirOf, dirCipher, Spec.TripleDes.cipher, Spec.TripleDes.invCipher, wideInline]
+  layout := layoutW dec
   keyArgs_congr h e r w _ f := keyArgs_congr h e.a0 r w f
-  ready_frame h _ _ _ _ f _ hc := ready_frameW d h f hc
-  prepare_wp := prepare_wpW d
-  crypt_wp := crypt_wpW d
+  ready_frame h _ _ _ _ f _ hc := ready_frameW dec h f hc
+  prepare_wp := prepare_wpW dec
+  crypt_wp := crypt_wpW dec
 
 open VG.Proof.Modes.RISCV64 (KeyMove ReadyMove SharedReady originalState)
 
-theorem shared_keyW (d : Direction) : KeyMove (wideInlineSpec d) := by
+theorem shared_keyW (dec : Bool) : KeyMove (wideInlineSpec dec) := by
   intro s t rs ts k hk ha rd wr hf hs
   obtain ⟨hk, hin, hd⟩ := keyArgs_congr hk ha rd wr hf
   exact ⟨hk, hin, fun r hr => by
     obtain ⟨r', hr', sub⟩ := hs r hr
     exact (hd r' hr').sub_right sub⟩
 
-theorem shared_readyW (d : Direction) : ReadyMove (wideInlineSpec d) := by
+theorem shared_readyW (dec : Bool) : ReadyMove (wideInlineSpec dec) := by
   intro s t B ws k rs hr ha rd wr hf hs hd
-  exact ready_frameW d (ws := ws) hr hf hd
+  exact ready_frameW dec (ws := ws) hr hf hd
 
 /-- The core as the modes call it: its code in two functions they share. -/
-def wideCoreSpec (d : Direction) : CoreSpec (wideCore d) :=
-  (wideInlineSpec d).shared (by cases d <;> decide) (by left; cases d <;> decide)
-    (shared_keyW d) (shared_readyW d) (by cases d <;> rfl) (by cases d <;> rfl) _ _
+def wideCoreSpec (dec : Bool) : CoreSpec (wideCore dec) :=
+  (wideInlineSpec dec).shared (by cases dec <;> decide) (by left; cases dec <;> decide)
+    (shared_keyW dec) (shared_readyW dec) (by cases dec <;> rfl) (by cases dec <;> rfl) _ _
 
-theorem layoutS (d : Direction) : Layout (wideCore d) := (wideCoreSpec d).layout
+theorem layoutS (dec : Bool) : Layout (wideCore dec) := (wideCoreSpec dec).layout
 
 /-- The block function on the buffer's first block is the core on one
 block: it writes that block and the 63 after it, its working space. -/
-theorem wideBlock_wp (d : Direction) {s : State} {B : Addr} {ws : List Region} {k : Schedule}
-    (hB : s.gpr sb = B) (hS : ScrIn s B (wideCore d).total) (hR : SharedReady (wideInlineSpec d) s B ws k) :
-    WP isa (block d sb bufOff) s fun s' => s'.gpr sb = B ∧ (∀ r ∈ kept, s'.gpr r = s.gpr r) ∧
-      SharedReady (wideInlineSpec d) s' B ws k ∧ Frame [coreRegion (wideInline d) B] s.mem s'.mem ∧
-      Spec.Aes.bytesAt s'.mem (blkAddr (wideCore d) B 0) (4 * (wideCore d).bw) =
-        dirCipher d k (Spec.Aes.bytesAt s.mem (blkAddr (wideCore d) B 0) (4 * (wideCore d).bw)) ∧
+theorem wideBlock_wp (dec : Bool) {s : State} {B : Addr} {ws : List Region} {k : Schedule}
+    (hB : s.gpr sb = B) (hS : ScrIn s B (wideCore dec).total) (hR : SharedReady (wideInlineSpec dec) s B ws k) :
+    WP isa (block sb bufOff) s fun s' => s'.gpr sb = B ∧ (∀ r ∈ kept, s'.gpr r = s.gpr r) ∧
+      SharedReady (wideInlineSpec dec) s' B ws k ∧ Frame [coreRegion (wideInline dec) B] s.mem s'.mem ∧
+      Spec.Aes.bytesAt s'.mem (blkAddr (wideCore dec) B 0) (4 * (wideCore dec).bw) =
+        dirCipher (dirOf dec) k (Spec.Aes.bytesAt s.mem (blkAddr (wideCore dec) B 0) (4 * (wideCore dec).bw)) ∧
       s'.rd = s.rd ∧ s'.wr = s.wr := by
   obtain ⟨rs, hrs, hR⟩ := hR
-  obtain hR : ReadyW (originalState (wideInline d) s B) B rs k := hR
+  obtain hR : ReadyW dec (originalState (wideInline dec) s B) B rs k := hR
   obtain hfit : B.toNat + 8 * 140 ≤ 2 ^ 64 := hS.fit
   obtain hal : B.toNat % 16 = 0 := hS.al
   obtain hbo : bufOff = 48 := rfl
-  obtain hk : scheduleAt s.mem (B + BitVec.ofNat 64 keyOff) = k := hR.1
-  obtain hlow : (⟨B, 1120⟩ : Region) ∈ s.wr := hS.whole (by cases d <;> decide)
-  obtain hpre : BlockPre k sb bufOff s := by
+  obtain hk : scheduleAt s.mem (B + BitVec.ofNat 64 keyOff) = laid dec k := hR.1
+  obtain hlow : (⟨B, 1120⟩ : Region) ∈ s.wr := hS.whole (by cases dec <;> decide)
+  obtain hpre : BlockPre (laid dec k) sb bufOff s := by
     refine ⟨by decide, by decide, by rw [hB]; omega_using [hal], fun o ho => ?_, by rw [hB]; exact hk,
       ⟨_, hlow, ?_⟩, ?_⟩
     · rw [hB]; exact ⟨_, hlow, Offset.contains_base _ (by omega_using [ho]) (by omega_using [ho])⟩
     · rw [hB]; exact Offset.contains_base _ (by decide) (by omega_using [hbo])
     · simp only [workRegion, hB, bufOff, bufSlot]
       exact Offset.disjoint _ (.inl (by decide)) (by decide) (by decide)
-  refine WP.mono (block_ok k d sb bufOff s hpre) fun t ht => ?_
+  refine WP.mono (block_ok (laid dec k) sb bufOff s hpre) fun t ht => ?_
   obtain hBt : t.gpr sb = B := (ht.regs sb (by decide)).trans hB
   obtain hblk : ∀ r ∈ [(⟨s.gpr sb + BitVec.ofNat 64 bufOff, 8⟩ : Region), workRegion s],
-      Region.Sub r (blkRegion (wideInline d) B) := fun r hr => by
+      Region.Sub r (blkRegion (wideInline dec) B) := fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl
-    · rw [hB]; exact Region.sub_prefix (by cases d <;> decide)
+    · rw [hB]; exact Region.sub_prefix (by cases dec <;> decide)
     · simp only [workRegion, hB]
       show Region.Sub ⟨B + BitVec.ofNat 64 56, 504⟩ ⟨B + BitVec.ofNat 64 48, 4 * 2 * 64⟩
       rw [show (56 : Nat) = 48 + 8 from rfl, ← Offset.add_add]
       exact Offset.sub_base _ (by decide)
-  obtain hcore : Region.Sub (blkRegion (wideInline d) B) (coreRegion (wideInline d) B) :=
-    Region.sub_prefix (by cases d <;> decide)
+  obtain hcore : Region.Sub (blkRegion (wideInline dec) B) (coreRegion (wideInline dec) B) :=
+    Region.sub_prefix (by cases dec <;> decide)
   refine ⟨hBt, fun r hr => ht.regs r (kept_sub r hr),
-    ⟨rs, hrs, (ready_frameW d hR (s' := originalState (wideInline d) t B) (ht.frame : Frame _ s.mem t.mem)
+    ⟨rs, hrs, (ready_frameW dec hR (s' := originalState (wideInline dec) t B) (ht.frame : Frame _ s.mem t.mem)
       fun r hr => .inr (hblk r hr) :)⟩,
     ht.frame.sub fun r hr => ⟨_, List.mem_singleton_self _, fun x hx => hcore x (hblk r hr x hx)⟩,
     ?_, ht.rd, ht.wr⟩
-  obtain e : blkAddr (wideCore d) B 0 = s.gpr sb + BitVec.ofNat 64 bufOff := by
+  obtain e : blkAddr (wideCore dec) B 0 = s.gpr sb + BitVec.ofNat 64 bufOff := by
     rw [hB]; show B + BitVec.ofNat 64 (8 * bufSlot) + BitVec.ofNat 64 (4 * 2 * 0) = _
     exact BitVec.add_zero _
-  rw [show 4 * (wideCore d).bw = 8 from rfl, e, bytesAt_eq, ht.result]
-  exact (dirCipher_bytes d k s.mem _).symm
+  rw [show 4 * (wideCore dec).bw = 8 from rfl, e, bytesAt_eq, ht.result]
+  exact (dirCipher_bytes dec k s.mem _).symm
 
 /-- `wideOne`: the block function called (`sharedCall`), its return address
 in the wide core's saved slot, which the block's region is apart from. -/
-theorem wideOne_wp (d : Direction) {s : State} {B : Addr} {ws : List Region} {k : Schedule}
-    (hB : s.gpr sb = B) (hS : ScrIn s B (wideCore d).total) (hR : SharedReady (wideInlineSpec d) s B ws k) :
-    WP isa (wideOne d) s fun s' => s'.gpr sb = B ∧ (∀ r ∈ kept, s'.gpr r = s.gpr r) ∧
-      SharedReady (wideInlineSpec d) s' B ws k ∧ Frame [coreRegion (wideCore d) B] s.mem s'.mem ∧
-      Spec.Aes.bytesAt s'.mem (blkAddr (wideCore d) B 0) (4 * (wideCore d).bw) =
-        dirCipher d k (Spec.Aes.bytesAt s.mem (blkAddr (wideCore d) B 0) (4 * (wideCore d).bw)) ∧
+theorem wideOne_wp (dec : Bool) {s : State} {B : Addr} {ws : List Region} {k : Schedule}
+    (hB : s.gpr sb = B) (hS : ScrIn s B (wideCore dec).total) (hR : SharedReady (wideInlineSpec dec) s B ws k) :
+    WP isa wideOne s fun s' => s'.gpr sb = B ∧ (∀ r ∈ kept, s'.gpr r = s.gpr r) ∧
+      SharedReady (wideInlineSpec dec) s' B ws k ∧ Frame [coreRegion (wideCore dec) B] s.mem s'.mem ∧
+      Spec.Aes.bytesAt s'.mem (blkAddr (wideCore dec) B 0) (4 * (wideCore dec).bw) =
+        dirCipher (dirOf dec) k (Spec.Aes.bytesAt s.mem (blkAddr (wideCore dec) B 0) (4 * (wideCore dec).bw)) ∧
       s'.rd = s.rd ∧ s'.wr = s.wr := by
   obtain ⟨rs, hrs, hr⟩ := hR
-  have hL := (wideInlineSpec d).layout
-  refine WP.mono (VG.Proof.Modes.RISCV64.sharedCall_wp hL (by cases d <;> decide) hB hS (P := fun t u =>
-    SharedReady (wideInlineSpec d) u B ws k ∧
-      Spec.Aes.bytesAt u.mem (blkAddr (wideCore d) B 0) (4 * (wideCore d).bw) =
-        dirCipher d k (Spec.Aes.bytesAt t.mem (blkAddr (wideCore d) B 0) (4 * (wideCore d).bw))) ?_) ?_
+  have hL := (wideInlineSpec dec).layout
+  refine WP.mono (VG.Proof.Modes.RISCV64.sharedCall_wp hL (by cases dec <;> decide) hB hS (P := fun t u =>
+    SharedReady (wideInlineSpec dec) u B ws k ∧
+      Spec.Aes.bytesAt u.mem (blkAddr (wideCore dec) B 0) (4 * (wideCore dec).bw) =
+        dirCipher (dirOf dec) k (Spec.Aes.bytesAt t.mem (blkAddr (wideCore dec) B 0) (4 * (wideCore dec).bw))) ?_) ?_
   · intro t hi
-    have hsT : ScrIn t B (wideCore d).total := hS.congr hi.wr
-    have hrT : SharedReady (wideInlineSpec d) t B ws k := ⟨rs, hrs,
-      shared_readyW d hr (hi.regs _ (by decide) (by decide)) hi.rd
-        (by change VG.Proof.Modes.RISCV64.originalWr (wideInline d) B t.wr =
-            VG.Proof.Modes.RISCV64.originalWr (wideInline d) B s.wr; rw [hi.wr]) hi.frame
+    have hsT : ScrIn t B (wideCore dec).total := hS.congr hi.wr
+    have hrT : SharedReady (wideInlineSpec dec) t B ws k := ⟨rs, hrs,
+      shared_readyW dec hr (hi.regs _ (by decide) (by decide)) hi.rd
+        (by change VG.Proof.Modes.RISCV64.originalWr (wideInline dec) B t.wr =
+            VG.Proof.Modes.RISCV64.originalWr (wideInline dec) B s.wr; rw [hi.wr]) hi.frame
         (fun r h => by
           simp only [List.mem_singleton] at h; subst h
           obtain ⟨r', hr', sub⟩ := hrs _ List.mem_cons_self
-          exact ⟨r', hr', fun x hx => sub x ((Offset.sub_base B (d := 8 * (wideInline d).total)
-            (n := 8) (k := 8 * ((wideInline d).total + 2)) (by omega_using [])) x hx)⟩)
+          exact ⟨r', hr', fun x hx => sub x ((Offset.sub_base B (d := 8 * (wideInline dec).total)
+            (n := 8) (k := 8 * ((wideInline dec).total + 2)) (by omega_using [])) x hx)⟩)
         (fun r h => by
           simp only [List.mem_singleton] at h; subst h
-          exact .inl ((Offset.disjoint_base B (d := 8 * (wideInline d).total) (n := 8)
-            (k := 8 * (wideInline d).total) (by omega_using []) (by cases d <;> decide)).symm.sub_left
+          exact .inl ((Offset.disjoint_base B (d := 8 * (wideInline dec).total) (n := 8)
+            (k := 8 * (wideInline dec).total) (by omega_using []) (by cases dec <;> decide)).symm.sub_left
             (Offset.sub_base B (by have := hL.buf_ge; have := hL.buf_le; omega_arith))))⟩
-    refine WP.mono (wideBlock_wp d ((hi.regs _ (by decide) (by decide)).trans hB) hsT hrT)
+    refine WP.mono (wideBlock_wp dec ((hi.regs _ (by decide) (by decide)).trans hB) hsT hrT)
       fun u ⟨_, ku, hu, fu, bl, rdu, wru⟩ => ⟨ku, fu, rdu, wru, hu, bl⟩
   · intro v ⟨t, u, hi, ku, fu, rd, wr, ⟨hu, bl⟩, hv⟩
     have kk := hv.kept hi ku
     refine ⟨(kk _ (by decide)).trans hB, kk,
-      (wideInlineSpec d).output_ready (shared_readyW d) hu hv (hv.regs _ (by decide) (by decide))
+      (wideInlineSpec dec).output_ready (shared_readyW dec) hu hv (hv.regs _ (by decide) (by decide))
         (rd.trans hi.rd) (wr.trans hi.wr), ?_, ?_, hv.rd, hv.wr⟩
     · rw [hv.mem]
       exact (hi.frame.sub fun r h => by
@@ -491,17 +494,17 @@ theorem wideOne_wp (d : Direction) {s : State} {B : Addr} {ws : List Region} {k 
       apply List.ext_getElem
       · simp only [Spec.Aes.bytesAt, List.length_map, List.length_range]
       · intro i hil hir
-        have hi' : i < 4 * (wideCore d).bw := by
+        have hi' : i < 4 * (wideCore dec).bw := by
           simpa only [Spec.Aes.bytesAt, List.length_map, List.length_range] using hil
         simp only [Spec.Aes.bytesAt, List.getElem_map, List.getElem_range]
-        refine hi.frame.bytes (R := ⟨blkAddr (wideCore d) B 0, 4 * (wideCore d).bw⟩) (fun r h => ?_)
-          (by show 4 * (wideCore d).bw ≤ 2 ^ 64; cases d <;> decide) hi'
+        refine hi.frame.bytes (R := ⟨blkAddr (wideCore dec) B 0, 4 * (wideCore dec).bw⟩) (fun r h => ?_)
+          (by show 4 * (wideCore dec).bw ≤ 2 ^ 64; cases dec <;> decide) hi'
         simp only [List.mem_singleton] at h; subst h
         unfold blkAddr slotA
         rw [Offset.add_add]
-        exact Offset.disjoint B (.inl (by cases d <;> decide)) (by cases d <;> decide) (by cases d <;> decide)
+        exact Offset.disjoint B (.inl (by cases dec <;> decide)) (by cases dec <;> decide) (by cases dec <;> decide)
 
-theorem wideOne_ok (d : Direction) : OneOk (wideCoreSpec d) (wideOne d) := fun hB hS hR =>
-  wideOne_wp d hB hS hR
+theorem wideOne_ok (dec : Bool) : OneOk (wideCoreSpec dec) wideOne := fun hB hS hR =>
+  wideOne_wp dec hB hS hR
 
 end VG.Proof.TripleDes.RISCV64.Mode

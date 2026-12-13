@@ -15,8 +15,9 @@ them may hold secrets, the runs of 16-byte granules it zeroes:
 
 Both cleanups clear every SSE register (and at the level `evex`
 `zmm16`–`zmm31`), every caller-saved general-purpose register but the
-result's `rb` bits, and wipe the stack below the stack pointer in
-`chunksA n`, whose 16-byte stores are aligned. Neither writes MXCSR: the
+result's `rb` bits and every opmask register the code may write, and
+wipe the stack below the stack pointer in `chunksA n`, whose 16-byte
+stores are aligned. Neither writes MXCSR: the
 code they follow leaves it as two runs found it. `scrubAll` wipes every
 granule of the `n` bytes; `scrubSel` only the runs the residue analysis
 (`X86_64.RTaint`) finds may differ between two runs.
@@ -59,9 +60,10 @@ def gsAll (ks : List Nat) : List Reg := if ks = [] then scratchRegs else scratch
 
 /-- `c`, then the clearing of every vector register at the level `v`, of
 the granules `ks` of the `n` bytes below the stack pointer (`chunksA n`),
-and of every caller-saved register but the `rb` bits of the result. -/
+of every caller-saved register but the `rb` bits of the result, and of
+every opmask register `c` may write (`kRegsOf`, zeroed last: `kSeq`). -/
 def scrubKs (v : VecLevel) (rb n : Nat) (ks : List Nat) (c : Prog isa) : Prog isa :=
-  scrubWith v rb xregs (psOf ks) (gsAll ks) ks (chunksA n) c .avx
+  kSeq (scrubWith v rb xregs (psOf ks) (gsAll ks) ks (chunksA n) c .avx) (kRegsOf c)
 
 /-- `scrubKs`, wiping only the runs of granules `rs`. -/
 def scrubSel (v : VecLevel) (rb n : Nat) (rs : List (Nat × Nat)) (c : Prog isa) : Prog isa :=

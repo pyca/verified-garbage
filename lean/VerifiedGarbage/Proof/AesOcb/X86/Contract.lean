@@ -14,8 +14,9 @@ these (`Verified.lean`); a frame allocates it (`Frame.lean`). The arguments
 are on the stack, from `[esp + 4]` (cdecl), and may be overwritten
 (`writeArgs`); the calls of `vg_aes_encrypt_blocks`, `vg_aes_decrypt_blocks`
 and `vg_aes_expand_key_scratch`, which make no calls, push their arguments and
-return addresses in the 24 bytes below `esp`, which no buffer overlaps, nor
-the return address.
+return addresses in the 24 bytes below `esp`, or for `seal` and `open`, which
+also call `vg_aes_ocb_start`, which makes such calls, the 28 bytes below it,
+which no buffer overlaps, nor the return address.
 -/
 
 @[expose] public section
@@ -39,6 +40,7 @@ abbrev workR (s : State) : Region := ⟨(arg s 10).setWidth 64, 2560⟩
 abbrev argsR' (s : State) : Region := ⟨argAddr s 0, 44⟩
 abbrev retR (s : State) : Region := ⟨(s.gpr .esp).setWidth 64, 4⟩
 abbrev stackR (s : State) : Region := ⟨(s.gpr .esp).setWidth 64 - 24, 24⟩
+abbrev stackR4 (s : State) : Region := ⟨(s.gpr .esp).setWidth 64 - 28, 28⟩
 
 /-- What both functions' preconditions say of the buffers and the
 arguments, but for which may be written. -/
@@ -51,13 +53,13 @@ def oneLay (s : State) : Prop :=
   (retR s).Disjoint (ctxR s) ∧ (retR s).Disjoint (nonceR s) ∧ (retR s).Disjoint (aadR s) ∧
   (retR s).Disjoint (dataR s) ∧ (retR s).Disjoint (tagR s) ∧ (retR s).Disjoint (workR s) ∧
   (retR s).Disjoint (argsR' s) ∧
-  (stackR s).Disjoint (ctxR s) ∧ (stackR s).Disjoint (nonceR s) ∧ (stackR s).Disjoint (aadR s) ∧
-  (stackR s).Disjoint (dataR s) ∧ (stackR s).Disjoint (tagR s) ∧ (stackR s).Disjoint (workR s) ∧
-  (stackR s).Disjoint (argsR' s) ∧
+  (stackR4 s).Disjoint (ctxR s) ∧ (stackR4 s).Disjoint (nonceR s) ∧ (stackR4 s).Disjoint (aadR s) ∧
+  (stackR4 s).Disjoint (dataR s) ∧ (stackR4 s).Disjoint (tagR s) ∧ (stackR4 s).Disjoint (workR s) ∧
+  (stackR4 s).Disjoint (argsR' s) ∧
   (arg s 0).toNat + 256 ≤ 2 ^ 32 ∧ (arg s 2).toNat + (arg s 3).toNat ≤ 2 ^ 32 ∧
   (arg s 4).toNat + (arg s 5).toNat ≤ 2 ^ 32 ∧ (arg s 6).toNat + (arg s 7).toNat ≤ 2 ^ 32 ∧
   (arg s 8).toNat + (arg s 9).toNat ≤ 2 ^ 32 ∧
-  (arg s 10).toNat + 2560 ≤ 2 ^ 32 ∧ 24 ≤ (s.gpr .esp).toNat ∧ (s.gpr .esp).toNat + 48 ≤ 2 ^ 32 ∧
+  (arg s 10).toNat + 2560 ≤ 2 ^ 32 ∧ 28 ≤ (s.gpr .esp).toNat ∧ (s.gpr .esp).toNat + 48 ≤ 2 ^ 32 ∧
   ((arg s 1).toNat = 10 ∨ (arg s 1).toNat = 12 ∨ (arg s 1).toNat = 14) ∧
   lengthsOk (arg s 9).toNat (arg s 3).toNat = true
 

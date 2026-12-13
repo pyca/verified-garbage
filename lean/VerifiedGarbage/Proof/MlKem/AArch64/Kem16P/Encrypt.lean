@@ -12,7 +12,6 @@ public import VerifiedGarbage.Proof.MlKem.AArch64.Optimized.TransformTables
 import VerifiedGarbage.Proof.MlKem.AArch64.Noise.Cbd16Call
 import VerifiedGarbage.Proof.MlKem.AArch64.Noise.Output
 import VerifiedGarbage.Proof.MlKem.AArch64.Optimized.TableApart
-import VerifiedGarbage.Proof.MlKem.AArch64.Ntt16.Call
 import VerifiedGarbage.Proof.Framework.RelCTAssoc
 public import VerifiedGarbage.Proof.MlKem.AArch64.KemOps
 

@@ -14,7 +14,6 @@ public import VerifiedGarbage.Proof.Sha3.X86_64.Scrub
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubCall
 import VerifiedGarbage.Proof.Framework.CallErase
 import VerifiedGarbage.Proof.MlDsa.X86_64.Lea
-import VerifiedGarbage.Proof.MlDsa.X86_64.KeyGen.Top
 import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.KernelRfl
 

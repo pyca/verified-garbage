@@ -1,10 +1,9 @@
 module
 
+public import VerifiedGarbage.Proof.AesGcm.X86_64.DirectGather.LoopState
 public import VerifiedGarbage.Proof.AesGcm.X86_64.DirectGather.Call
 public import VerifiedGarbage.Proof.AesGcm.X86_64.DirectGather.LoopTiming
 public import VerifiedGarbage.Proof.AesGcm.X86_64.DirectGather.Setup
-public import VerifiedGarbage.Proof.AesGcm.X86_64.DirectGather.StepGeometry
-public import VerifiedGarbage.Proof.AesGcm.X86_64.DirectGather.TextDone
 public import VerifiedGarbage.Proof.AesGcm.X86_64.OneBlocks.CT
 import VerifiedGarbage.Proof.AesGcm.X86_64.Arith
 import VerifiedGarbage.Proof.AesGcm.X86_64.CTBase

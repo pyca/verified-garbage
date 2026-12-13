@@ -292,6 +292,22 @@ def cipher2 (up : Bool) : Prog isa :=
         .load .w tmp pPtr (4 - pAt up), .logic .xor xL tmp xR, .logic .xor xL2 tmp xR2,
         .logic .or xR fReg fReg, .logic .or xR2 fReg2 fReg2]))
 
+/-! ## The block functions as internal functions
+
+ECB, key expansion and the modes call one function for each direction and
+count of blocks, `cipher up` (`vg_blowfish_cipher_encrypt`, `_decrypt`) and
+`cipher2 up` (`vg_blowfish_cipher2_…`). Neither writes `ra`, `a0`–`a2`,
+`a7`, `s0` or `s11`, nor calls anything, so `ra` keeps its return address;
+a caller keeps its own return address elsewhere. -/
+
+def dirName (up : Bool) : String := if up then "encrypt" else "decrypt"
+
+/-- A call of `cipher up`. -/
+def cipherCall (up : Bool) : Prog isa := .call ("vg_blowfish_cipher_" ++ dirName up) (cipher up)
+
+/-- A call of `cipher2 up`. -/
+def cipher2Call (up : Bool) : Prog isa := .call ("vg_blowfish_cipher2_" ++ dirName up) (cipher2 up)
+
 /-! ## ECB
 
 `vg_blowfish_ecb_{en,de}crypt(schedule = a0, data = a1, n = a2)`: two
@@ -316,15 +332,16 @@ def storeBlock2 : List Instr :=
 def pairsLeft : Instr := .shift .srl .d .t1 cnt 1
 
 /-- In the frame: the schedule copied there, the pairs of blocks, the last
-block if one is left, and the frame zeroed. -/
+block if one is left, and the frame zeroed; `ra` waits in `a0` (the
+schedule's argument, copied) while the block functions are called. -/
 def ecbMain (up : Bool) : Prog isa :=
   .seq (.block ([.addSp sch 0, .addi rowPtr sch 0] ++ li4168)) (.seq (copyLoop .t1 .a0 rowPtr tmp)
-    (.seq (.block [pairsLeft])
+    (.seq (.block [.addi .a0 .ra 0, pairsLeft])
       (.seq (.ite (.zero .t1) (.block [])
-          (.loop (.seq (.block loadBlock2) (.seq (cipher2 up) (.block (storeBlock2 ++ [pairsLeft]))))
+          (.loop (.seq (.block loadBlock2) (.seq (cipher2Call up) (.block (storeBlock2 ++ [pairsLeft]))))
             (.nonzero .t1)))
-        (.seq (.ite (.zero cnt) (.block []) (.seq (.block loadBlock) (.seq (cipher up) (.block storeBlock))))
-          wipe))))
+        (.seq (.ite (.zero cnt) (.block []) (.seq (.block loadBlock) (.seq (cipherCall up) (.block storeBlock))))
+          (.seq (.block [.addi .ra .a0 0]) wipe)))))
 
 /-- The callee-saved registers block B uses, and their offsets in their frame. -/
 def saved : List (Reg × Nat) :=
@@ -391,7 +408,7 @@ def storeP : List Instr :=
 /-- The first nine encryptions replace the P-array, a pair of entries each. -/
 def encryptP : Prog isa :=
   .seq (.block [.addi .a1 sch 2047, .addi .a1 .a1 2047, .addi .a1 .a1 2, .li .a0 9])
-    (.loop (.seq (cipher true) (.block storeP)) (.nonzero .a0))
+    (.loop (.seq (cipherCall true) (.block storeP)) (.nonzero .a0))
 
 /-- The bytes of the word in `x` into the planes of the S-box entry at
 `a1 + e`. -/
@@ -409,14 +426,19 @@ def storeS : Prog isa :=
 
 /-- The other 512 replace the S-boxes. -/
 def encryptS : Prog isa :=
-  .seq (.block [.addi .a1 sch 0, .li .a0 512]) (.loop (.seq (cipher true) storeS) (.nonzero .a0))
+  .seq (.block [.addi .a1 sch 0, .li .a0 512]) (.loop (.seq (cipherCall true) storeS) (.nonzero .a0))
+
+/-- The frame's last doubleword (at 4168), where key expansion keeps `ra`
+while it calls the block function, into `t0`. -/
+def raAddr : List Instr := [.addi rowPtr sch 2047, .addi rowPtr rowPtr 2047, .addi rowPtr rowPtr 74]
 
 /-- In the frame: the schedule built there, copied to `a2`, and the frame
 zeroed. -/
 def expandMain : Prog isa :=
   .seq (.block (.addSp sch 0 :: initSchedule)) (.seq keyP
-    (.seq (.block [.li xL 0, .li xR 0]) (.seq encryptP (.seq encryptS
-      (.seq (.block ([.addi rowPtr sch 0] ++ li4168)) (.seq (copyLoop .t1 rowPtr .a2 tmp) wipe))))))
+    (.seq (.block ([.li xL 0, .li xR 0] ++ raAddr ++ [.store .d .ra rowPtr 0])) (.seq encryptP (.seq encryptS
+      (.seq (.block (raAddr ++ [.load .d .ra rowPtr 0, .addi rowPtr sch 0] ++ li4168))
+        (.seq (copyLoop .t1 rowPtr .a2 tmp) wipe))))))
 
 def expandKey : Prog isa := inFrame expandMain
 

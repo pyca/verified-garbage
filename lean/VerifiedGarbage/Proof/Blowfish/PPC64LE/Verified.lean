@@ -41,6 +41,8 @@ meta import VerifiedGarbage.Proof.Blowfish.Schedule
 meta import VerifiedGarbage.Proof.Framework.PPC64LE.Spill
 meta import VerifiedGarbage.Proof.Framework.Semantics
 public import VerifiedGarbage.Proof.Blowfish.Scratch
+public import VerifiedGarbage.Proof.Framework.Scratch
+meta import VerifiedGarbage.Proof.Framework.Scratch
 public import VerifiedGarbage.Proof.Framework.PPC64LE.Taint
 public import VerifiedGarbage.TCB.PPC64LE.Target
 import VerifiedGarbage.Proof.Framework.Lit
@@ -91,14 +93,27 @@ theorem ecb_blocks (K : Schedule) (up : Bool) (m m' : Mem) (D : Addr) (n : Nat)
 /-- The registers ECB writes. -/
 def ecbRegs : List Reg := [.r0, .r4, .r5, .r7, .r8, .r9, .r10, .r11, .r12, .r14, .r15, .r16, .r17]
 
+/-- `WP.keep` for code with calls (of the block function): a call may also
+change the registers `linkRegs`, which `rs` must hold. -/
+theorem wp_keepCalls {c : Prog isa} {s : State} {Q : State → Prop} (rs : List Reg)
+    (h : WP isa c s Q) (hc : writesOnly rs c = true) (hl : ∀ r ∈ linkRegs, r ∈ rs) :
+    WP isa c s fun s' => Q s' ∧ Keep rs s s' := by
+  obtain ⟨t, s', he, hq⟩ := h
+  refine ⟨t, s', he, hq, fun r hr => Exec.gpr (fun i hi => ?_) he (.inr fun h' => hr (hl r h')),
+    (Exec.rdwr he).1, (Exec.rdwr he).2.1⟩
+  unfold writesOnly at hc
+  rw [Code.allInstrs_eq, List.all_eq_true] at hc
+  have hh := hc i hi
+  intro hd
+  rw [hd] at hh
+  exact hr (List.contains_iff_mem.mp hh)
+
 theorem ecb_ok (up : Bool) (hw : writesOnly ecbRegs (Impl.Blowfish.PPC64LE.ecb up) = true)
-    (hn : (Impl.Blowfish.PPC64LE.ecb up).noCalls = true)
-    (hl : (instrs (Impl.Blowfish.PPC64LE.ecb up)).all (fun i => !i.writesLr) = true)
     (s : State) (hs : (ecbC up).pre s) :
     ∃ t s', Exec isa (Impl.Blowfish.PPC64LE.ecb up) s t s' ∧ abiPreserved s s' ∧ (ecbC up).post s s' := by
   obtain ⟨rd, wr, kd, kb, db, fit⟩ := hs
-  obtain ⟨t, s', he, hp, hk⟩ := WP.keep ecbRegs (ecb_wp up ⟨rd, wr, kd, kb, db, fit⟩) hw hn
-  refine ⟨t, s', he, ⟨fun r hr => ?_, Exec.sp he, Exec.lr he hn hl⟩, ecb_blocks _ _ _ _ _ _ hp.done⟩
+  obtain ⟨t, s', he, hp, hk⟩ := wp_keepCalls ecbRegs (ecb_wp up ⟨rd, wr, kd, kb, db, fit⟩) hw (by decide)
+  refine ⟨t, s', he, ⟨fun r hr => ?_, Exec.sp he, hp.lr⟩, ecb_blocks _ _ _ _ _ _ hp.done⟩
   simp only [preserved, List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
     rfl | rfl | rfl | rfl <;>
@@ -133,15 +148,13 @@ def ecbSat : State where
   wr := [⟨0x3000, 0⟩, ⟨0x4000, 256⟩]
 
 theorem encrypt_verified : Verified target encrypt (Proof.Blowfish.ecbEncryptScratchContract abi 0) := by
-  refine Verified.of_correct (k := ecbC true) (ecb_ok true (by lit_decide) (by lit_decide)
-    (by rw [← Code.allInstrs_eq]; lit_decide)) encrypt_ct ?_
+  refine Verified.of_correct (k := ecbC true) (ecb_ok true (by lit_decide)) encrypt_ct ?_
   sig_implies [Proof.Blowfish.ecbEncryptScratchContract, Proof.Blowfish.ecbScratchContract,
     Proof.Blowfish.ecbScratchSig, Spec.Blowfish.ecbPost, abi, argRegs, ecbC, dir]
     [ecbSat] using ecbSat
 
 theorem decrypt_verified : Verified target decrypt (Proof.Blowfish.ecbDecryptScratchContract abi 0) := by
-  refine Verified.of_correct (k := ecbC false) (ecb_ok false (by lit_decide) (by lit_decide)
-    (by rw [← Code.allInstrs_eq]; lit_decide)) decrypt_ct ?_
+  refine Verified.of_correct (k := ecbC false) (ecb_ok false (by lit_decide)) decrypt_ct ?_
   sig_implies [Proof.Blowfish.ecbDecryptScratchContract, Proof.Blowfish.ecbScratchContract,
     Proof.Blowfish.ecbScratchSig, Spec.Blowfish.ecbPost, abi, argRegs, ecbC, dir]
     [ecbSat] using ecbSat
@@ -479,7 +492,7 @@ theorem ord_true : ord true = id := rfl
 /-- The encryption of the last output. -/
 theorem enc_cipher {key : List Byte} {S : Addr} {s₀ : State} (E : EncEnv S s₀) {j : Nat} {u : State}
     (I : EncInv key S s₀ j u) :
-    WP isa (cipher true) u fun u' =>
+    WP isa (blockCall true) u fun u' =>
       (lo (u'.gpr .r4), lo (u'.gpr .r5)) =
         encryptWords (ksIter key j).1 (ksIter key j).2.1 (ksIter key j).2.2 ∧
         Keep cRegs u u' ∧ u'.mem = u.mem := by
@@ -487,7 +500,7 @@ theorem enc_cipher {key : List Byte} {S : Addr} {s₀ : State} (E : EncEnv S s�
     refine ⟨fun o n ho => ?_, by rw [I.keep.gpr (by decide)]; exact E.r0⟩
     rw [I.keep.gpr (by decide), E.r3, I.keep.2.1, I.keep.2.2]
     exact ⟨_, List.mem_append_right _ E.wS, Offset.contains_base S ho (by omega_arith)⟩
-  refine WP.mono (cipher_run LE true) fun u' ⟨h, k, m⟩ => ⟨?_, k, m⟩
+  refine WP.mono (blockCall_run LE true) fun u' ⟨h, k, m⟩ => ⟨?_, k, m⟩
   obtain e1 := congrArg Prod.fst I.halves
   obtain e2 := congrArg Prod.snd I.halves
   simp only at e1 e2
@@ -525,7 +538,7 @@ structure PInv (key : List Byte) (S : Addr) (s₀ : State) (j : Nat) (u : State)
 
 theorem encP_step {key : List Byte} {S : Addr} {s₀ : State} (E : EncEnv S s₀) {j : Nat} (hj : j < 9)
     {u : State} (I : PInv key S s₀ j u) :
-    WP isa (.seq (cipher true) (.block storeP)) u fun u' =>
+    WP isa (.seq (blockCall true) (.block storeP)) u fun u' =>
       PInv key S s₀ (j + 1) u' ∧ u'.gpr .r17 = BitVec.ofNat 64 (9 - (j + 1)) := by
   apply WP.seq
   refine WP.mono (enc_cipher E I.toEncInv) fun v ⟨hv, kv, mv⟩ => ?_
@@ -697,7 +710,7 @@ structure SInv (key : List Byte) (S : Addr) (s₀ : State) (j : Nat) (u : State)
 
 theorem encS_step {key : List Byte} {S : Addr} {s₀ : State} (E : EncEnv S s₀) {j : Nat} (hj : j < 521)
     {u : State} (I : SInv key S s₀ j u) :
-    WP isa (.seq (cipher true) storeS) u fun u' =>
+    WP isa (.seq (blockCall true) storeS) u fun u' =>
       SInv key S s₀ (j + 1) u' ∧ u'.gpr .r17 = BitVec.ofNat 64 (521 - (j + 1)) := by
   have h9 := I.ge
   obtain hq := sOff_lt h9 hj
@@ -790,21 +803,16 @@ working space writable, apart, and a valid key length. -/
 structure KeyPre (s : State) : Prop where
   valid : validKey (s.gpr .r4).toNat
   rd : s.rd = [⟨s.gpr .r3, (s.gpr .r4).toNat⟩]
-  wr : s.wr = [⟨s.gpr .r5, 4168⟩, ⟨s.gpr .r6, 32⟩]
+  wr : s.wr = [⟨s.gpr .r5, 4168⟩, ⟨s.gpr .r6, 48⟩]
   keyS : (⟨s.gpr .r3, (s.gpr .r4).toNat⟩ : Region).Disjoint ⟨s.gpr .r5, 4168⟩
-  keyB : (⟨s.gpr .r3, (s.gpr .r4).toNat⟩ : Region).Disjoint ⟨s.gpr .r6, 32⟩
-  SB : (⟨s.gpr .r5, 4168⟩ : Region).Disjoint ⟨s.gpr .r6, 32⟩
+  keyB : (⟨s.gpr .r3, (s.gpr .r4).toNat⟩ : Region).Disjoint ⟨s.gpr .r6, 48⟩
+  SB : (⟨s.gpr .r5, 4168⟩ : Region).Disjoint ⟨s.gpr .r6, 48⟩
 
 /-- What key expansion guarantees. -/
 structure KeyPost (s s' : State) : Prop where
   sched : scheduleAt s'.mem (s.gpr .r5) = expandKey (bytesAt s.mem (s.gpr .r3) (s.gpr .r4).toNat)
   saved : ∀ r ∈ saved.map Prod.fst, s'.gpr r = s.gpr r
-
-theorem saved_fits' : ∀ p ∈ saved, p.2 % 8 = 0 ∧ p.2 < 32768 := by decide
-theorem saved_lt' : ∀ p ∈ saved, p.2 + 8 ≤ 32 := by decide
-
-theorem save_eq' : save = Spill.saveCode .r6 saved := rfl
-theorem restore_eq' : restore = Spill.restoreCode .r6 saved := rfl
+  lr : s'.lr = s.lr
 
 theorem expandKey_wp {s : State} (h : KeyPre s) : WP isa Impl.Blowfish.PPC64LE.expandKey s (KeyPost s) := by
   have hv := h.valid
@@ -813,9 +821,10 @@ theorem expandKey_wp {s : State} (h : KeyPre s) : WP isa Impl.Blowfish.PPC64LE.e
   let S := s.gpr .r5
   let B := s.gpr .r6
   obtain sR : (⟨S, 4168⟩ : Region) ∈ s.wr := by rw [h.wr]; simp [S]
-  obtain bR : (⟨B, 32⟩ : Region) ∈ s.wr := by rw [h.wr]; simp [B]
-  obtain slot : ∀ p ∈ saved, Region.Sub ⟨B + BitVec.ofNat 64 p.2, 8⟩ ⟨B, 32⟩ := fun p hp =>
-    Offset.sub_base _ (saved_lt' p hp)
+  obtain bR : (⟨B, 48⟩ : Region) ∈ s.wr := by rw [h.wr]; simp [B]
+  obtain sub40 : Region.Sub ⟨B, 40⟩ ⟨B, 48⟩ := Region.sub_prefix (by decide)
+  obtain slotIn : ∀ o, o + 8 ≤ 40 → (⟨B, 48⟩ : Region).Contains (B + BitVec.ofNat 64 o) 8 :=
+    fun o ho => Offset.contains_base _ (by omega_using [ho]) (by omega_using [ho])
   obtain keyIn : ∀ c < L, (⟨K, L⟩ : Region).Contains (K + BitVec.ofNat 64 c) 1 := fun c hc =>
     Offset.contains_base _ (by omega_using [hc]) (by omega_using [hc])
   -- frames that miss the key
@@ -825,23 +834,24 @@ theorem expandKey_wp {s : State} (h : KeyPre s) : WP isa Impl.Blowfish.PPC64LE.e
       simp only [List.mem_singleton] at hr; subst hr; exact hd _ (keyIn c hc) hcon
   unfold Impl.Blowfish.PPC64LE.expandKey
   apply WP.seq
-  rw [save_eq']
-  refine Spill.save_ok (by decide) saved_fits' (fun p hp =>
-    ⟨_, bR, Offset.contains_base _ (saved_lt' p hp) (by have := saved_lt' p hp; omega_using [this])⟩) ?_
-  let M₀ := Spill.saveMem s.mem B s.gpr saved
-  obtain F₀ : Frame [⟨B, 32⟩] s.mem M₀ := Spill.saveMem_frame_base (fun p hp => saved_lt' p hp) (by decide) _ _ _
+  refine saveAll_ok (fun o ho => ⟨_, bR, slotIn o ho⟩) fun M₁ SV => ?_
+  let s₁ : State := { s.write tmp s.lr with mem := M₁ }
+  obtain g₁ : ∀ r, r ≠ tmp → s₁.gpr r = s.gpr r := fun r hr => by
+    show (s.write tmp s.lr).gpr r = _; simp [State.write, hr]
   rw [initSchedule_eq]
-  refine WP.mono (initSteps_run (t := { s with mem := M₀ }) (S := S) rfl sR 521 (Nat.le_refl _))
+  refine WP.mono (initSteps_run (t := s₁) (S := S) (g₁ .r5 (by decide)) sR 521 (Nat.le_refl _))
     fun t₁ ⟨held, F₁, k₁⟩ => ?_
+  obtain t₁g : ∀ r, r ≠ tmp → t₁.gpr r = s.gpr r := fun r hr => by
+    rw [k₁.gpr (by simpa [tmp] using hr)]; exact g₁ r hr
   -- the table's bytes
   obtain hT : ∀ o < 4168, t₁.mem (S + BitVec.ofNat 64 o) = Impl.Blowfish.initByte o := fun o ho =>
     table_byte (fun i hi => by rw [held i hi, initWords_getD hi]) ho
   obtain B₁ : bytesAt t₁.mem K L = bytesAt s.mem K L := by
-    rw [keyFrame h.keyS F₁]; exact keyFrame h.keyB F₀
+    rw [keyFrame h.keyS F₁]; exact keyFrame (h.keyB.sub_right sub40) SV.frame
   obtain r₁ : t₁.rd = s.rd ∧ t₁.wr = s.wr := ⟨k₁.2.1, k₁.2.2⟩
   obtain E : KeyPEnv S K L t₁ := by
-    refine ⟨by unfold validKey at hv; omega, (s.gpr .r4).isLt, fun c hc => ?_, k₁.gpr (by decide),
-      by rw [k₁.gpr (by decide)]; simp [L], k₁.gpr (by decide), by rw [r₁.2]; exact sR,
+    refine ⟨by unfold validKey at hv; omega, (s.gpr .r4).isLt, fun c hc => ?_, t₁g _ (by decide),
+      by rw [t₁g _ (by decide)]; simp [L], t₁g _ (by decide), by rw [r₁.2]; exact sR,
       fun c hc hcon => h.keyS _ (keyIn c hc) hcon⟩
     rw [r₁.1, r₁.2, h.rd]; exact ⟨_, List.mem_cons_self, keyIn c hc⟩
   apply WP.seq
@@ -860,7 +870,7 @@ theorem expandKey_wp {s : State} (h : KeyPre s) : WP isa Impl.Blowfish.PPC64LE.e
   apply WP.seq
   refine WP.mono (WP.keep [.r0, .r3, .r4, .r5] (Q := fun t => t.gpr .r0 = 0#64 ∧ t.gpr .r3 = S ∧
       t.gpr .r4 = 0#64 ∧ t.gpr .r5 = 0#64 ∧ t.mem = t₂.mem)
-    (by brun [I₂.keep.gpr (show Reg.r5 ∉ keyPRegs by decide), k₁.gpr (show Reg.r5 ∉ [Reg.r12] by decide),
+    (by brun [I₂.keep.gpr (show Reg.r5 ∉ keyPRegs by decide), t₁g .r5 (by decide),
       BitVec.or_self]; rfl) (by decide) rfl) fun t₃ ⟨⟨z₃, a₃, b₃, c₃, m₃⟩, k₃⟩ => ?_
   obtain EE : EncEnv S t₃ := ⟨a₃, z₃, by rw [k₃.2.2, r₂.2]; exact sR⟩
   obtain I₃ : EncInv (bytesAt s.mem K L) S t₃ 0 t₃ :=
@@ -870,30 +880,29 @@ theorem expandKey_wp {s : State} (h : KeyPre s) : WP isa Impl.Blowfish.PPC64LE.e
   apply WP.seq
   refine WP.mono (encryptS_run EE I₄) fun t₅ I₅ => ?_
   -- restore
-  rw [restore_eq']
   obtain r6 : t₅.gpr .r6 = B := by
-    rw [I₅.keep.gpr (by decide), k₃.gpr (by decide), I₂.keep.gpr (by decide), k₁.gpr (by decide)]
-  obtain dSlots : ∀ p ∈ saved, ∀ r ∈ [(⟨S, 4168⟩ : Region)], Region.Disjoint ⟨B + BitVec.ofNat 64 p.2, 8⟩ r :=
-    fun p hp r hr => by
-      simp only [List.mem_singleton] at hr; subst hr; exact (h.SB.symm.sub_left (slot p hp))
-  obtain hsv : Spill.Saved B s.gpr saved t₅.mem := by
-    obtain s₀ : Spill.Saved B s.gpr saved M₀ := Spill.saveMem_saved (by decide) s.mem B s.gpr
-    obtain s₁ := s₀.frame F₁ dSlots
+    rw [I₅.keep.gpr (by decide), k₃.gpr (by decide), I₂.keep.gpr (by decide), t₁g _ (by decide)]
+  obtain dSlots : ∀ (l : List (Reg × Nat)), (∀ p ∈ l, p.2 + 8 ≤ 40) →
+      ∀ p ∈ l, ∀ r ∈ [(⟨S, 4168⟩ : Region)], Region.Disjoint ⟨B + BitVec.ofNat 64 p.2, 8⟩ r :=
+    fun l hl p hp r hr => by
+      simp only [List.mem_singleton] at hr; subst hr
+      exact h.SB.symm.sub_left (fun a ha => sub40 a (Offset.sub_base _ (hl p hp) a ha))
+  obtain toT₅ : ∀ {l : List (Reg × Nat)} {g : Reg → BitVec 64}, (∀ p ∈ l, p.2 + 8 ≤ 40) →
+      Spill.Saved B g l M₁ → Spill.Saved B g l t₅.mem := fun {l g} hl sv => by
+    obtain s₁ := sv.frame F₁ (dSlots _ hl)
     obtain s₂ := s₁.frame I₂.frame fun p hp r hr => by
       simp only [List.mem_singleton] at hr; subst hr
-      exact (dSlots p hp _ List.mem_cons_self).sub_right (by
+      exact (dSlots _ hl p hp _ List.mem_cons_self).sub_right (by
         rw [← Offset.add_add_eq S (a := 4096) (b := 0) rfl, BitVec.add_zero]
         exact Offset.sub_base S (by omega_using []))
-    obtain s₃ : Spill.Saved B s.gpr saved t₃.mem := by rw [m₃]; exact s₂
-    exact s₃.frame I₅.frame dSlots
-  refine WP.mono (Spill.restore_wp (by decide) r6 saved_fits' (by decide) (fun p hp => ?_) hsv)
-    fun s' R => ⟨?_, fun r hr => ?_⟩
+    obtain s₃ : Spill.Saved B g l t₃.mem := by rw [m₃]; exact s₂
+    exact s₃.frame I₅.frame (dSlots _ hl)
+  refine WP.mono (restoreAll_wp r6 (fun o ho => ?_)
+      (toT₅ (fun p hp => by have := saved_lt p hp; omega_using [this]) SV.saved) (toT₅ (by decide) SV.lr))
+    fun s' ⟨R₁, R₂, R₃, _⟩ => ⟨?_, R₃, R₂⟩
   · rw [I₅.keep.2.1, I₅.keep.2.2, k₃.2.1, k₃.2.2, r₂.1, r₂.2]
-    exact ⟨_, List.mem_append_right _ bR, Offset.contains_base _ (saved_lt' p hp)
-      (by have := saved_lt' p hp; omega_using [this])⟩
-  · rw [R.mem, I₅.sched, expandKey_eq]
-  · obtain ⟨p, hp, rfl⟩ := List.mem_map.mp hr
-    exact R.gpr p hp
+    exact ⟨_, List.mem_append_right _ bR, slotIn o ho⟩
+  · rw [R₁, I₅.sched, expandKey_eq]
 
 end VG.Proof.Blowfish.PPC64LE
 
@@ -904,12 +913,13 @@ end
 /-!
 # Blowfish on PPC64LE meets its contracts
 
-Key expansion meets `expandKeyScratchContract` (`expandKey_verified`), the
-contract with the working space as an argument, as ECB does
+Key expansion meets `expandKeyScratch6Contract` (`expandKey_verified`), the
+contract with a working space of 48 bytes as an argument, as ECB does
 `ecbScratchContract` (`EcbVerified.lean`). Each runs in a frame that
-allocates its working space and zeroes the 32 bytes the code uses after it
-(`Verified.stackScratchWiped`): they hold our caller's `r14`–`r17`. The
-code uses no other stack.
+allocates its working space and zeroes it after the code (key expansion's
+48 bytes, ECB's first 32; ECB's whole frame is wiped after it,
+`Scrub.lean`): they hold our caller's `r14`–`r17` and the link register.
+The code uses no other stack.
 -/
 
 @[expose] public section
@@ -923,7 +933,7 @@ def keyC : Contract isa where
   pre s :=
     let key : Region := ⟨s.gpr .r3, (s.gpr .r4).toNat⟩
     let sch : Region := ⟨s.gpr .r5, 4168⟩
-    let buf : Region := ⟨s.gpr .r6, 32⟩
+    let buf : Region := ⟨s.gpr .r6, 48⟩
     s.rd = [key] ∧ s.wr = [sch, buf] ∧ key.Disjoint sch ∧ key.Disjoint buf ∧ sch.Disjoint buf ∧
       validKey (s.gpr .r4).toNat
   post s s' := scheduleAt s'.mem (s.gpr .r5) = expandKey (bytesAt s.mem (s.gpr .r3) (s.gpr .r4).toNat)
@@ -936,11 +946,9 @@ def keyRegs : List Reg := [.r0, .r3, .r4, .r5, .r7, .r8, .r9, .r10, .r11, .r12, 
 theorem expandKey_ok (s : State) (hs : keyC.pre s) :
     ∃ t s', Exec isa Impl.Blowfish.PPC64LE.expandKey s t s' ∧ abiPreserved s s' ∧ keyC.post s s' := by
   obtain ⟨rd, wr, kS, kB, SB, valid⟩ := hs
-  have hn : Impl.Blowfish.PPC64LE.expandKey.noCalls = true := by decide +kernel
-  obtain ⟨t, s', he, hp, hk⟩ := WP.keep keyRegs (expandKey_wp ⟨valid, rd, wr, kS, kB, SB⟩)
-    (by decide +kernel) hn
-  refine ⟨t, s', he, ⟨fun r hr => ?_, Exec.sp he, Exec.lr he hn (by rw [← Code.allInstrs_eq]; decide +kernel)⟩,
-    hp.sched⟩
+  obtain ⟨t, s', he, hp, hk⟩ := wp_keepCalls keyRegs (expandKey_wp ⟨valid, rd, wr, kS, kB, SB⟩)
+    (by decide +kernel) (by decide)
+  refine ⟨t, s', he, ⟨fun r hr => ?_, Exec.sp he, hp.lr⟩, hp.sched⟩
   simp only [preserved, List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
     rfl | rfl | rfl | rfl <;>
@@ -969,12 +977,18 @@ def keySat : State where
   sp := 0x8000
   mem _ := 0
   rd := [⟨0x1000, 16⟩]
-  wr := [⟨0x2000, 4168⟩, ⟨0x4000, 32⟩]
+  wr := [⟨0x2000, 4168⟩, ⟨0x4000, 48⟩]
+
+/-- `expandKeyScratchContract`, for a working space of 48 bytes (our caller's
+`r14`–`r17` and the link register). -/
+abbrev expandKeyScratch6Contract : Contract isa :=
+  Sig.scratchContract abi Spec.Blowfish.expandKeySig "scratch" .u64 6
+    (Spec.Blowfish.expandKeyPre abi.ptrBits) (Spec.Blowfish.expandKeyPost abi.ptrBits) false 0
 
 theorem expandKey_verified :
-    Verified target Impl.Blowfish.PPC64LE.expandKey (Proof.Blowfish.expandKeyScratchContract abi) := by
+    Verified target Impl.Blowfish.PPC64LE.expandKey expandKeyScratch6Contract := by
   refine Verified.of_correct (k := keyC) expandKey_ok expandKey_ct ?_
-  sig_implies [Proof.Blowfish.expandKeyScratchContract, Proof.Blowfish.expandKeyScratchSig,
+  sig_implies [expandKeyScratch6Contract, Sig.scratchContract, Sig.withScratch, Curry.withScratch,
     Spec.Blowfish.expandKeyPre, Spec.Blowfish.expandKeyPost, Spec.Blowfish.validKey, abi, argRegs, keyC]
     [keySat] using keySat
 
@@ -991,19 +1005,19 @@ def expandKeyFrameSat : State where
   rd := [⟨0x1000, 16⟩]
   wr := [⟨0x2000, 4168⟩]
 
-theorem expandKeyFrameSat_pre : ∃ s, (Spec.Blowfish.expandKeyContract abi 64).pre s := by
+theorem expandKeyFrameSat_pre : ∃ s, (Spec.Blowfish.expandKeyContract abi 80).pre s := by
   implies_sat [Spec.Blowfish.expandKeyContract, Spec.Blowfish.expandKeySig, Spec.Blowfish.expandKeyPre,
     Spec.Blowfish.expandKeyPost, Spec.Blowfish.validKey, abi, argRegs] [expandKeyFrameSat]
     using expandKeyFrameSat
 
 theorem expandKey_framed :
     Verified target
-      (Impl.StackScratch.PPC64LE.withStackScratchWiped 64 .r6 4 Impl.Blowfish.PPC64LE.expandKey)
-      (Spec.Blowfish.expandKeyContract abi 64) :=
+      (Impl.StackScratch.PPC64LE.withStackScratchWiped 80 .r6 6 Impl.Blowfish.PPC64LE.expandKey)
+      (Spec.Blowfish.expandKeyContract abi 80) :=
   Verified.stackScratchWiped (sig := Spec.Blowfish.expandKeySig) (nm := "scratch") (e := .u64)
-    (n := 4) (pre := Spec.Blowfish.expandKeyPre abi.ptrBits)
+    (n := 6) (pre := Spec.Blowfish.expandKeyPre abi.ptrBits)
     (post := Spec.Blowfish.expandKeyPost abi.ptrBits) (wa := false) (stack := 0)
-    (bytes := 64) expandKey_verified (by decide) (by decide) (by decide)
+    (bytes := 80) expandKey_verified (by decide) (by decide) (by decide)
     (Proof.Blowfish.expandKeyPre_local _) (Proof.Blowfish.expandKeyPost_local _)
     (Proof.Blowfish.expandKeyPostOut_local _) expandKeyFrameSat_pre
 

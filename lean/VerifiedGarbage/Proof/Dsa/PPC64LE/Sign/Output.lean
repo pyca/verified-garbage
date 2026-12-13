@@ -6,7 +6,6 @@ import VerifiedGarbage.Proof.Framework.PPC64LE.RegUpd
 import VerifiedGarbage.Proof.Framework.Offset
 public import VerifiedGarbage.Proof.Dsa.PPC64LE.Sign.Gk
 public import VerifiedGarbage.Proof.Dsa.PPC64LE.Sign.KeyPair
-import VerifiedGarbage.Proof.Dsa.PPC64LE.ReduceQ
 import VerifiedGarbage.Proof.Dsa.PPC64LE.CheckKey
 import VerifiedGarbage.Proof.Dsa.PPC64LE.Ptr
 import VerifiedGarbage.Proof.Dsa.PPC64LE.VerifyInv

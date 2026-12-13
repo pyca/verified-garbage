@@ -1,6 +1,5 @@
 module
 
-public import VerifiedGarbage.Proof.Camellia.AArch64.Serial.Lookup
 public import VerifiedGarbage.Proof.Camellia.AArch64.Serial.Rounds
 public import VerifiedGarbage.Proof.Camellia.AArch64.Serial.State
 public import VerifiedGarbage.Proof.Camellia.Common

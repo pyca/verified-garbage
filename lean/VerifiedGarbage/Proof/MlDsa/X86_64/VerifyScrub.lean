@@ -14,7 +14,6 @@ public import VerifiedGarbage.Proof.MlDsa.KeyGen.Leak
 public import VerifiedGarbage.Proof.MlDsa.X86_64.KeyGen.Mask
 public import VerifiedGarbage.Proof.MlDsa.X86_64.KeyGen.RestRow
 public import VerifiedGarbage.Proof.MlDsa.X86_64.KeyGen.Samp8
-public import VerifiedGarbage.Proof.MlDsa.X86_64.KeyGen.Top
 public import VerifiedGarbage.Proof.MlDsa.X86_64.PkTr
 import VerifiedGarbage.Proof.MlKem.X86_64.Lit
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Verify.Prims
@@ -35,17 +34,13 @@ public import VerifiedGarbage.Proof.MlDsa.X86_64.Sign.PhaseCCT
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Sign.PhaseDCT
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Sign.PhaseKCT
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Sign.PhaseOCT
-public import VerifiedGarbage.Proof.MlDsa.X86_64.Sign.SignCT
 public import VerifiedGarbage.Proof.MlKem.X86_64.CompressEncode
 public import VerifiedGarbage.Proof.MlKem.X86_64.DecodeDecompress
-public import VerifiedGarbage.Proof.MlDsa.X86_64.PreparedKey.Sat
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Message
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Message.SignVerified
-public import VerifiedGarbage.Proof.MlDsa.X86_64.Message.HashCT
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Message.SignCT
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Message.SignCorrect
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Verify.Instrs
-public import VerifiedGarbage.Proof.MlDsa.X86_64.Message.VerifyFn
 public import VerifiedGarbage.Proof.MlDsa.Verify.Bounds
 public import VerifiedGarbage.Proof.MlDsa.Verify.Mem
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.Same
@@ -58,7 +53,6 @@ public import VerifiedGarbage.Proof.MlDsa.X86_64.Verify.CTCompute
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Verify.CTStages
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Verify.Control
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Verify.Correct
-public import VerifiedGarbage.Proof.MlDsa.X86_64.Verify.Verified
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Message.VerifyVerified
 public import VerifiedGarbage.Spec.MlDsa.CachedVerify
 public import VerifiedGarbage.Proof.Framework.X86_64.Frame

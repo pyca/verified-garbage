@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.BrainpoolP224r1.HComb2Table
 public import VerifiedGarbage.Proof.Weierstrass.HambShort
+import VerifiedGarbage.Proof.Weierstrass.HambTop
 public import VerifiedGarbage.Spec.BrainpoolP224r1
 
 /-! # BrainpoolP224r1: kernel-checked certificate of the comb's tables with a narrower top comb
@@ -441,5 +442,14 @@ theorem hcomb2Checks :
 theorem hcomb2Rows (hL : Law Spec.BrainpoolP224r1.curve) :
     GRows Spec.BrainpoolP224r1.curve (ptN Spec.BrainpoolP224r1.curve hcomb2P) hcomb2Spec Impl.BrainpoolP224r1.hcomb2 :=
   gRows_of_check hL hcomb2Checks
+
+/-- Offset for the signed comb spanning 224 bits. -/
+def hcomb2Offset : Nat := ((1 <<< 224) - 1 - Spec.BrainpoolP224r1.curve.n) / 2
+
+/-- The final addition uses distinct points. Both signing backends use this
+two-round comb with six teeth and an offset derived from the 224-bit order. -/
+theorem hcomb2Safe : ∀ k < Spec.BrainpoolP224r1.curve.n, ¬ (Spec.BrainpoolP224r1.curve.n : Int) ∣
+    ((k : Int) - hDig (k + hcomb2Offset) 6 2 0 0) :=
+  safe62_of_checks (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 end VG.Proof.BrainpoolP224r1

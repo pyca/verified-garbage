@@ -83,7 +83,7 @@ open VG.X86_64 VG.X86_64.Scrub
 
 /-! ## Postconditions -/
 
-theorem expandKeyOut : PostOut (Spec.Sm4.expandKeyContract X86_64.abi 3160) (Spec.Sm4.expandKeySig.retBits 64) :=
+theorem expandKeyOut : PostOut (Spec.Sm4.expandKeyContract X86_64.abi 3168) (Spec.Sm4.expandKeySig.retBits 64) :=
   postOut_of_local (leak := none) ScrubAbi.plain (Proof.Sm4.expandKeyPostOut_local _)
 
 theorem ecbEncryptOut : PostOut (Spec.Sm4.ecbContract X86_64.abi .encrypt 3144) (Spec.Sm4.ecbSig.retBits 64) :=
@@ -92,34 +92,34 @@ theorem ecbEncryptOut : PostOut (Spec.Sm4.ecbContract X86_64.abi .encrypt 3144) 
 theorem ecbDecryptOut : PostOut (Spec.Sm4.ecbContract X86_64.abi .decrypt 3144) (Spec.Sm4.ecbSig.retBits 64) :=
   postOut_of_local (leak := none) ScrubAbi.plain (Proof.Sm4.ecbPostOut_local _ .decrypt)
 
-theorem cbcEncryptOut : PostOut (Spec.Sm4.cbcEncryptChainedContract X86_64.abi 3216) (Spec.Sm4.cbcChainedSig.retBits 64) :=
+theorem cbcEncryptOut : PostOut (Spec.Sm4.cbcEncryptChainedContract X86_64.abi 3224) (Spec.Sm4.cbcChainedSig.retBits 64) :=
   postOut_of_local (leak := none) ScrubAbi.plain (Proof.Sm4.cbcEncChainedPostOut_local _)
 
-theorem cbcDecryptOut : PostOut (Spec.Sm4.cbcDecryptChainedContract X86_64.abi 3216) (Spec.Sm4.cbcChainedSig.retBits 64) :=
+theorem cbcDecryptOut : PostOut (Spec.Sm4.cbcDecryptChainedContract X86_64.abi 3224) (Spec.Sm4.cbcChainedSig.retBits 64) :=
   postOut_of_local (leak := none) ScrubAbi.plain (Proof.Sm4.cbcDecChainedPostOut_local _)
 
-theorem cfbEncryptOut : PostOut (Spec.Sm4.cfbEncryptContract X86_64.abi 3216) (Spec.Sm4.cfbSig.retBits 64) :=
+theorem cfbEncryptOut : PostOut (Spec.Sm4.cfbEncryptContract X86_64.abi 3224) (Spec.Sm4.cfbSig.retBits 64) :=
   postOut_of_local (leak := none) ScrubAbi.plain (Proof.Sm4.cfbEncPostOut_local _)
 
-theorem cfbEncryptFinalOut : PostOut (Spec.Sm4.cfbEncryptFinalContract X86_64.abi 3216) (Spec.Sm4.cfbFinalSig.retBits 64) :=
+theorem cfbEncryptFinalOut : PostOut (Spec.Sm4.cfbEncryptFinalContract X86_64.abi 3224) (Spec.Sm4.cfbFinalSig.retBits 64) :=
   postOut_of_local (leak := none) ScrubAbi.plain (Proof.Modes.encFinalPost_local _)
 
-theorem cfbDecryptOut : PostOut (Spec.Sm4.cfbDecryptContract X86_64.abi 3216) (Spec.Sm4.cfbSig.retBits 64) :=
+theorem cfbDecryptOut : PostOut (Spec.Sm4.cfbDecryptContract X86_64.abi 3224) (Spec.Sm4.cfbSig.retBits 64) :=
   postOut_of_local (leak := none) ScrubAbi.plain (Proof.Sm4.cfbDecPostOut_local _)
 
-theorem cfbDecryptFinalOut : PostOut (Spec.Sm4.cfbDecryptFinalContract X86_64.abi 3216) (Spec.Sm4.cfbFinalSig.retBits 64) :=
+theorem cfbDecryptFinalOut : PostOut (Spec.Sm4.cfbDecryptFinalContract X86_64.abi 3224) (Spec.Sm4.cfbFinalSig.retBits 64) :=
   postOut_of_local (leak := none) ScrubAbi.plain (Proof.Modes.decFinalPost_local _)
 
-theorem ofbOut : PostOut (Spec.Sm4.ofbContract X86_64.abi 3216) (Spec.Sm4.ofbSig.retBits 64) :=
+theorem ofbOut : PostOut (Spec.Sm4.ofbContract X86_64.abi 3224) (Spec.Sm4.ofbSig.retBits 64) :=
   postOut_of_local (leak := none) ScrubAbi.plain (Proof.Sm4.ofbPostOut_local _)
 
-theorem ofbFinalOut : PostOut (Spec.Sm4.ofbFinalContract X86_64.abi 3216) (Spec.Sm4.ofbFinalSig.retBits 64) :=
+theorem ofbFinalOut : PostOut (Spec.Sm4.ofbFinalContract X86_64.abi 3224) (Spec.Sm4.ofbFinalSig.retBits 64) :=
   postOut_of_local (leak := none) ScrubAbi.plain (Proof.Modes.ofbFinalPost_local _)
 
-theorem ctrOut : PostOut (Spec.Sm4.ctrContract X86_64.abi 3216) (Spec.Sm4.ctrSig.retBits 64) :=
+theorem ctrOut : PostOut (Spec.Sm4.ctrContract X86_64.abi 3224) (Spec.Sm4.ctrSig.retBits 64) :=
   postOut_of_local (leak := none) ScrubAbi.plain (Proof.Sm4.ctrPostOut_local _)
 
-theorem ctrFinalOut : PostOut (Spec.Sm4.ctrFinalContract X86_64.abi 3296) (Spec.Sm4.ctrFinalSig.retBits 64) :=
+theorem ctrFinalOut : PostOut (Spec.Sm4.ctrFinalContract X86_64.abi 3304) (Spec.Sm4.ctrFinalSig.retBits 64) :=
   postOut_of_local (leak := none) ScrubAbi.plain (Proof.Sm4.ctrFinalPostOut_local _)
 
 /-! ## The registrations -/
@@ -175,10 +175,10 @@ abbrev ctrCode : Prog isa :=
 
 /-- The key expansion calls SM4-GCM's core and clears all of its stack. -/
 theorem expandKey_scrubbed :
-    VerifiedScrubbed target Impl.Sm4.X86_64.Fn.expandKey (Spec.Sm4.expandKeyApi.contract X86_64.abi 3160) 0 :=
+    VerifiedScrubbed target Impl.Sm4.X86_64.Fn.expandKey (Spec.Sm4.expandKeyApi.contract X86_64.abi 3168) 0 :=
   verifiedScrubbedAll (api := Spec.Sm4.expandKeyApi)
     { code := expandKeyCode
-      stack := 3160
+      stack := 3168
       verified := keyCall_verified
       spSafe := keyCall_spSafe }
     .sse expandKeyOut
@@ -226,10 +226,10 @@ theorem cbcEncrypt_codeSp : (Impl.StackScratch.X86_64.withStackScratch 3208 .r8 
 /-- `Spec.Sm4.cbcEncryptChainedApi`'s function as emitted (`Impl.Sm4.X86_64.Fn.cbcEncrypt`) meets its contract in
 constant time and returns without secret residue. -/
 theorem cbcEncrypt_scrubbed :
-    VerifiedScrubbed target Impl.Sm4.X86_64.Fn.cbcEncrypt (Spec.Sm4.cbcEncryptChainedApi.contract X86_64.abi 3216) 0 :=
+    VerifiedScrubbed target Impl.Sm4.X86_64.Fn.cbcEncrypt (Spec.Sm4.cbcEncryptChainedApi.contract X86_64.abi 3224) 0 :=
   verifiedScrubbedAll (api := Spec.Sm4.cbcEncryptChainedApi)
     { code := cbcEncryptCode
-      stack := 3216
+      stack := 3224
       verified := Proof.Sm4.X86_64.cbcEncryptChained_framed
       spSafe := cbcEncrypt_codeSp }
     .sse cbcEncryptOut
@@ -243,10 +243,10 @@ theorem cbcDecrypt_codeSp : (Impl.StackScratch.X86_64.withStackScratch 3208 .r8 
 /-- `Spec.Sm4.cbcDecryptChainedApi`'s function as emitted (`Impl.Sm4.X86_64.Fn.cbcDecrypt`) meets its contract in
 constant time and returns without secret residue. -/
 theorem cbcDecrypt_scrubbed :
-    VerifiedScrubbed target Impl.Sm4.X86_64.Fn.cbcDecrypt (Spec.Sm4.cbcDecryptChainedApi.contract X86_64.abi 3216) 0 :=
+    VerifiedScrubbed target Impl.Sm4.X86_64.Fn.cbcDecrypt (Spec.Sm4.cbcDecryptChainedApi.contract X86_64.abi 3224) 0 :=
   verifiedScrubbedAll (api := Spec.Sm4.cbcDecryptChainedApi)
     { code := cbcDecryptCode
-      stack := 3216
+      stack := 3224
       verified := Proof.Sm4.X86_64.cbcDecryptChained_framed
       spSafe := cbcDecrypt_codeSp }
     .sse cbcDecryptOut
@@ -260,10 +260,10 @@ theorem cfbEncrypt_codeSp : (Impl.StackScratch.X86_64.withStackScratch 3208 .r8 
 /-- `Spec.Sm4.cfbEncryptApi`'s function as emitted (`Impl.Sm4.X86_64.Fn.cfbEncrypt`) meets its contract in
 constant time and returns without secret residue. -/
 theorem cfbEncrypt_scrubbed :
-    VerifiedScrubbed target Impl.Sm4.X86_64.Fn.cfbEncrypt (Spec.Sm4.cfbEncryptApi.contract X86_64.abi 3216) 0 :=
+    VerifiedScrubbed target Impl.Sm4.X86_64.Fn.cfbEncrypt (Spec.Sm4.cfbEncryptApi.contract X86_64.abi 3224) 0 :=
   verifiedScrubbedAll (api := Spec.Sm4.cfbEncryptApi)
     { code := cfbEncryptCode
-      stack := 3216
+      stack := 3224
       verified := Proof.Sm4.X86_64.cfbEncrypt_framed
       spSafe := cfbEncrypt_codeSp }
     .sse cfbEncryptOut
@@ -277,10 +277,10 @@ theorem cfbEncryptFinal_codeSp : (Impl.StackScratch.X86_64.withStackScratch 3208
 /-- `Spec.Sm4.cfbEncryptFinalApi`'s function as emitted (`Impl.Sm4.X86_64.Fn.cfbEncryptFinal`) meets its contract in
 constant time and returns without secret residue. -/
 theorem cfbEncryptFinal_scrubbed :
-    VerifiedScrubbed target Impl.Sm4.X86_64.Fn.cfbEncryptFinal (Spec.Sm4.cfbEncryptFinalApi.contract X86_64.abi 3216) 0 :=
+    VerifiedScrubbed target Impl.Sm4.X86_64.Fn.cfbEncryptFinal (Spec.Sm4.cfbEncryptFinalApi.contract X86_64.abi 3224) 0 :=
   verifiedScrubbedAll (api := Spec.Sm4.cfbEncryptFinalApi)
     { code := cfbEncryptFinalCode
-      stack := 3216
+      stack := 3224
       verified := Proof.Sm4.X86_64.cfbEncryptFinal_framed
       spSafe := cfbEncryptFinal_codeSp }
     .sse cfbEncryptFinalOut
@@ -294,10 +294,10 @@ theorem cfbDecrypt_codeSp : (Impl.StackScratch.X86_64.withStackScratch 3208 .r8 
 /-- `Spec.Sm4.cfbDecryptApi`'s function as emitted (`Impl.Sm4.X86_64.Fn.cfbDecrypt`) meets its contract in
 constant time and returns without secret residue. -/
 theorem cfbDecrypt_scrubbed :
-    VerifiedScrubbed target Impl.Sm4.X86_64.Fn.cfbDecrypt (Spec.Sm4.cfbDecryptApi.contract X86_64.abi 3216) 0 :=
+    VerifiedScrubbed target Impl.Sm4.X86_64.Fn.cfbDecrypt (Spec.Sm4.cfbDecryptApi.contract X86_64.abi 3224) 0 :=
   verifiedScrubbedAll (api := Spec.Sm4.cfbDecryptApi)
     { code := cfbDecryptCode
-      stack := 3216
+      stack := 3224
       verified := Proof.Sm4.X86_64.cfbDecrypt_framed
       spSafe := cfbDecrypt_codeSp }
     .sse cfbDecryptOut
@@ -311,10 +311,10 @@ theorem cfbDecryptFinal_codeSp : (Impl.StackScratch.X86_64.withStackScratch 3208
 /-- `Spec.Sm4.cfbDecryptFinalApi`'s function as emitted (`Impl.Sm4.X86_64.Fn.cfbDecryptFinal`) meets its contract in
 constant time and returns without secret residue. -/
 theorem cfbDecryptFinal_scrubbed :
-    VerifiedScrubbed target Impl.Sm4.X86_64.Fn.cfbDecryptFinal (Spec.Sm4.cfbDecryptFinalApi.contract X86_64.abi 3216) 0 :=
+    VerifiedScrubbed target Impl.Sm4.X86_64.Fn.cfbDecryptFinal (Spec.Sm4.cfbDecryptFinalApi.contract X86_64.abi 3224) 0 :=
   verifiedScrubbedAll (api := Spec.Sm4.cfbDecryptFinalApi)
     { code := cfbDecryptFinalCode
-      stack := 3216
+      stack := 3224
       verified := Proof.Sm4.X86_64.cfbDecryptFinal_framed
       spSafe := cfbDecryptFinal_codeSp }
     .sse cfbDecryptFinalOut
@@ -328,10 +328,10 @@ theorem ofb_codeSp : (Impl.StackScratch.X86_64.withStackScratch 3208 .r8 Impl.Sm
 /-- `Spec.Sm4.ofbApi`'s function as emitted (`Impl.Sm4.X86_64.Fn.ofb`) meets its contract in
 constant time and returns without secret residue. -/
 theorem ofb_scrubbed :
-    VerifiedScrubbed target Impl.Sm4.X86_64.Fn.ofb (Spec.Sm4.ofbApi.contract X86_64.abi 3216) 0 :=
+    VerifiedScrubbed target Impl.Sm4.X86_64.Fn.ofb (Spec.Sm4.ofbApi.contract X86_64.abi 3224) 0 :=
   verifiedScrubbedAll (api := Spec.Sm4.ofbApi)
     { code := ofbCode
-      stack := 3216
+      stack := 3224
       verified := Proof.Sm4.X86_64.ofb_framed
       spSafe := ofb_codeSp }
     .sse ofbOut
@@ -345,10 +345,10 @@ theorem ofbFinal_codeSp : (Impl.StackScratch.X86_64.withStackScratch 3208 .r8 Im
 /-- `Spec.Sm4.ofbFinalApi`'s function as emitted (`Impl.Sm4.X86_64.Fn.ofbFinal`) meets its contract in
 constant time and returns without secret residue. -/
 theorem ofbFinal_scrubbed :
-    VerifiedScrubbed target Impl.Sm4.X86_64.Fn.ofbFinal (Spec.Sm4.ofbFinalApi.contract X86_64.abi 3216) 0 :=
+    VerifiedScrubbed target Impl.Sm4.X86_64.Fn.ofbFinal (Spec.Sm4.ofbFinalApi.contract X86_64.abi 3224) 0 :=
   verifiedScrubbedAll (api := Spec.Sm4.ofbFinalApi)
     { code := ofbFinalCode
-      stack := 3216
+      stack := 3224
       verified := Proof.Sm4.X86_64.ofbFinal_framed
       spSafe := ofbFinal_codeSp }
     .sse ofbFinalOut
@@ -362,10 +362,10 @@ theorem ctr_codeSp : (Impl.StackScratch.X86_64.withStackScratch 3208 .r8 Impl.Sm
 /-- `Spec.Sm4.ctrApi`'s function as emitted (`Impl.Sm4.X86_64.Fn.ctr`) meets its contract in
 constant time and returns without secret residue. -/
 theorem ctr_scrubbed :
-    VerifiedScrubbed target Impl.Sm4.X86_64.Fn.ctr (Spec.Sm4.ctrApi.contract X86_64.abi 3216) 0 :=
+    VerifiedScrubbed target Impl.Sm4.X86_64.Fn.ctr (Spec.Sm4.ctrApi.contract X86_64.abi 3224) 0 :=
   verifiedScrubbedAll (api := Spec.Sm4.ctrApi)
     { code := ctrCode
-      stack := 3216
+      stack := 3224
       verified := Proof.Sm4.X86_64.ctr_framed
       spSafe := ctr_codeSp }
     .sse ctrOut
@@ -379,10 +379,10 @@ theorem ctrFinal_codeSp : (Impl.StackScratch.X86_64.withStackScratch 72 .r8 Impl
 /-- `Spec.Sm4.ctrFinalApi`'s function as emitted (`Impl.Sm4.X86_64.Fn.ctrFinal`) meets its contract in
 constant time and returns without secret residue. -/
 theorem ctrFinal_scrubbed :
-    VerifiedScrubbed target Impl.Sm4.X86_64.Fn.ctrFinal (Spec.Sm4.ctrFinalApi.contract X86_64.abi 3296) 0 :=
+    VerifiedScrubbed target Impl.Sm4.X86_64.Fn.ctrFinal (Spec.Sm4.ctrFinalApi.contract X86_64.abi 3304) 0 :=
   verifiedScrubbedAll (api := Spec.Sm4.ctrFinalApi)
     { code := Impl.StackScratch.X86_64.withStackScratch 72 .r8 Impl.Sm4.X86_64.ctrFinal
-      stack := 3296
+      stack := 3304
       verified := Proof.Sm4.X86_64.ctrFinal_framed
       spSafe := ctrFinal_codeSp }
     .sse ctrFinalOut

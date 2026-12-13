@@ -2,7 +2,6 @@ module
 
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.BallResident
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejVerified
-import VerifiedGarbage.Proof.MlDsa.AArch64.Sample.Depth
 import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.Main
 public import VerifiedGarbage.Impl.MlDsa.AArch64.KeyGen.Prims
 public import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.Lay

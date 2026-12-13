@@ -9,7 +9,6 @@ public import VerifiedGarbage.Proof.Ffdh.X86_64.Scrub
 public import VerifiedGarbage.Proof.Ffdh.X86_64.VettedValidation.Verified
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubFillG
 import VerifiedGarbage.Proof.Ffdh.X86_64.CheckDomain.Safety
-import VerifiedGarbage.Proof.Ffdh.X86_64.VettedValidation.Restore
 import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.Semantics
 import VerifiedGarbage.Proof.Framework.X86_64.ScrubCall

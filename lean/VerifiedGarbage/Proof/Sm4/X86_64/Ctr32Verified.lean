@@ -941,7 +941,7 @@ from them; the counter block is secret. `ctr32_framed` runs it with its
 working space on the stack, as `ctr_framed` (`CtrVerified.lean`) but left as
 it is on return, for SM4-GCM's functions, its only callers, clear their whole
 stack: 3208 bytes, the 400 words of the scratch buffer and 8 more, below the
-8 bytes the call of `vg_sm4_crypt_prepared` uses.
+16 bytes the call of `vg_sm4_crypt_prepared` and its calls use.
 -/
 
 @[expose] public section
@@ -958,11 +958,11 @@ def ctr32X86_64 : Contract X86_64.isa where
     let data : Region := ⟨s.gpr .rdx, 16 * (s.gpr .rcx).toNat⟩
     let scratch : Region := ⟨s.gpr .r8, 8 * 400⟩
     let ret : Region := ⟨s.gpr .rsp, 8⟩
-    let stk : Region := ⟨s.gpr .rsp - BitVec.ofNat 64 8, 8⟩
+    let stk : Region := ⟨s.gpr .rsp - BitVec.ofNat 64 16, 16⟩
     s.rd = [sched] ∧ s.wr = [ctr, data, scratch] ∧ sched.Disjoint ctr ∧ sched.Disjoint data ∧
       sched.Disjoint scratch ∧ ctr.Disjoint data ∧ ctr.Disjoint scratch ∧ data.Disjoint scratch ∧
       ret.Disjoint ctr ∧ ret.Disjoint data ∧ ret.Disjoint scratch ∧
-      stk.Disjoint ctr ∧ stk.Disjoint data ∧ stk.Disjoint scratch ∧ 8 ≤ (s.gpr .rsp).toNat ∧
+      stk.Disjoint ctr ∧ stk.Disjoint data ∧ stk.Disjoint scratch ∧ 16 ≤ (s.gpr .rsp).toNat ∧
       (s.gpr .rdi).toNat + 128 ≤ 2 ^ 64 ∧ (s.gpr .rsi).toNat + 16 ≤ 2 ^ 64 ∧
       (s.gpr .rdx).toNat + 16 * (s.gpr .rcx).toNat ≤ 2 ^ 64 ∧ (s.gpr .r8).toNat + 8 * 400 ≤ 2 ^ 64
   post s s' :=
@@ -1062,7 +1062,7 @@ theorem ctr32Taint_wf (s : State) (hs : ctr32X86_64.pre s) : Taint.Wf ctr32Taint
 theorem ctr32Taint_agree (s t : State) (hs : ctr32X86_64.pre s) (ht : ctr32X86_64.pre t)
     (hp : ctr32X86_64.pub s t) : X86_64.Taint.Agree ctr32Taint s t := by
   obtain ⟨p1, p2, p3, p4, p5, p6⟩ := hp
-  refine ⟨?_, ?_, ctr32Taint_wf s hs, ctr32Taint_wf t ht, ?_, ?_, ?_, X86_64.Taint.noXr⟩
+  refine ⟨?_, ?_, ctr32Taint_wf s hs, ctr32Taint_wf t ht, ?_, ?_, ?_, X86_64.Taint.noXr, X86_64.Taint.noKr⟩
   · constructor
     · intro r hr
       simp only [ctr32Taint, RegSet.mem_ofList, List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -1103,25 +1103,25 @@ def ctr32Sat : State where
   wr := [⟨0x2000, 16⟩, ⟨0x3000, 16⟩, ⟨0x4000, 8 * 400⟩]
 
 theorem ctr32_verified :
-    Verified X86_64.target ctr32 (Proof.Sm4.ctr32ScratchContract X86_64.abi 400 8) :=
+    Verified X86_64.target ctr32 (Proof.Sm4.ctr32ScratchContract X86_64.abi 400 16) :=
   Verified.of_correct ctr32_correct ctr32_ct (by
     sig_implies [Proof.Sm4.ctr32ScratchContract, Proof.Sm4.ctr32ScratchSig, Proof.Sm4.ctr32Post, ctr32X86_64,
       X86_64.abi, X86_64.argRegs, slots, savedSlot, tableEnd, tableSlot] [ctr32Sat] using ctr32Sat)
 
 /-- `vg_sm4_ctr32` calling its key setup. -/
 theorem ctr32Shared_verified :
-    Verified X86_64.target Shared.ctr32 (Proof.Sm4.ctr32ScratchContract X86_64.abi 400 8) :=
+    Verified X86_64.target Shared.ctr32 (Proof.Sm4.ctr32ScratchContract X86_64.abi 400 16) :=
   X86_64.Verified.recutScratch (sig := Proof.Sm4.ctr32Sig) (nm := "scratch") (e := .u64) (n := 400)
-    (post := Proof.Sm4.ctr32Post X86_64.abi.ptrBits) (wa := true) (stack := 8) (old := ctr32) (d := 0)
+    (post := Proof.Sm4.ctr32Post X86_64.abi.ptrBits) (wa := true) (stack := 16) (old := ctr32) (d := 1)
     (by lit_decide) (by lit_decide) Shared.ctr32_inlineAll ctr32_verified (by decide) (by decide) (by decide)
     (Proof.Sm4.ctr32PostOut_local _) ctr32_verified.2.2
 
 /-- `vg_sm4_ctr32` with its working space on the stack. -/
 theorem ctr32_framed :
     Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratch 3208 .r8 Shared.ctr32)
-      (Proof.Sm4.ctr32Contract X86_64.abi 3216) :=
+      (Proof.Sm4.ctr32Contract X86_64.abi 3224) :=
   X86_64.Verified.stackScratch (hpostOut := Proof.Sm4.ctr32PostOut_local _) (sig := Proof.Sm4.ctr32Sig) (nm := "scratch") (e := .u64)
-    (n := 400) (post := Proof.Sm4.ctr32Post X86_64.abi.ptrBits) (wa := true) (stack := 8)
+    (n := 400) (post := Proof.Sm4.ctr32Post X86_64.abi.ptrBits) (wa := true) (stack := 16)
     (bytes := 3208) ctr32Shared_verified (by decide) (by decide) (by decide)
     (Code.all_of_allInstrs (by lit_decide)) (by lit_decide)
     (X86_64.sat_regs (by decide) (by decide) (by lit_decide) (by rw [Curry.apply_const]; trivial))

@@ -62,6 +62,7 @@ vg_mlkem1024_encaps_h_vbmi2:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	kxorw k1, k1, k1
 	ret
 	.p2align 6
 
@@ -123,6 +124,7 @@ vg_mlkem1024_encaps_vbmi2:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	kxorw k1, k1, k1
 	ret
 	.p2align 6
 
@@ -184,6 +186,7 @@ vg_mlkem1024_keygen_matrix_vbmi2:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	kxorw k1, k1, k1
 	ret
 	.p2align 6
 
@@ -245,6 +248,7 @@ vg_mlkem1024_decaps_matrix_vbmi2:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	kxorw k1, k1, k1
 	ret
 	.p2align 6
 
@@ -306,6 +310,7 @@ vg_mlkem1024_encaps_h_avx512:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	kxorw k1, k1, k1
 	ret
 	.p2align 6
 
@@ -367,6 +372,7 @@ vg_mlkem1024_encaps_avx512:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	kxorw k1, k1, k1
 	ret
 	.p2align 6
 
@@ -428,6 +434,7 @@ vg_mlkem1024_keygen_matrix_avx512:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	kxorw k1, k1, k1
 	ret
 	.p2align 6
 
@@ -489,6 +496,7 @@ vg_mlkem1024_decaps_matrix_avx512:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	kxorw k1, k1, k1
 	ret
 	.p2align 6
 

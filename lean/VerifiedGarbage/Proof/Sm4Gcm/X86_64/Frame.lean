@@ -1445,9 +1445,9 @@ theorem keyFn_spSafe : keyFn.code.all (fun i => !X86_64.isa.writesSp i) = true :
   intro i hi
   exact congrArg Bool.not (key_spSafe i hi)
 
-theorem ctrFn_depth : ctrFn.code.x86_64Depth ≤ 3216 := ctr_depth
+theorem ctrFn_depth : ctrFn.code.x86_64Depth ≤ 3224 := ctr_depth
 
-theorem keyFn_depth : keyFn.code.x86_64Depth ≤ 3144 := key_depth
+theorem keyFn_depth : keyFn.code.x86_64Depth ≤ 3152 := key_depth
 
 theorem init_mx : init.allInstrs (fun i => !loadsMxcsr i) = true := by
   simp only [init, Code.allInstrs]
@@ -1864,13 +1864,13 @@ variable (v : GcmImpl)
 space. -/
 def initFrameSat : State := { initSat with wr := [⟨0x2000, 256⟩] }
 
-theorem initFrameSat_pre : ∃ s, (Spec.Sm4.Gcm.initContract X86_64.abi 5792).pre s := by
+theorem initFrameSat_pre : ∃ s, (Spec.Sm4.Gcm.initContract X86_64.abi 5800).pre s := by
   implies_sat [Spec.Sm4.Gcm.initContract, Spec.Sm4.Gcm.initSig, Spec.Sm4.Gcm.initPost,
     X86_64.abi, X86_64.argRegs] [initFrameSat, initSat] using initFrameSat
 
 theorem init_framed :
     Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratch 2568 .rdx init)
-      (Spec.Sm4.Gcm.initContract X86_64.abi 5792) :=
+      (Spec.Sm4.Gcm.initContract X86_64.abi 5800) :=
   X86_64.Verified.stackScratch (hpostOut := Proof.Sm4Gcm.initPostOut_local _) (sig := Spec.Sm4.Gcm.initSig) (nm := "scratch") (e := .u64) (n := 320)
     (post := Spec.Sm4.Gcm.initPost X86_64.abi.ptrBits) (wa := true) (stack := stkN) (bytes := 2568)
     init_verified (by decide) (by decide) (by decide) init_spSafe init_xdepth initFrameSat_pre
@@ -1880,14 +1880,14 @@ theorem init_framed :
 def crFrameSat : State := { crSat with rd := [⟨0x1000, 256⟩], wr := [⟨0x3000, 80⟩, ⟨0x2000, 0⟩] }
 
 theorem streamEncryptFrameSat_pre :
-    ∃ s, (Spec.Sm4.Gcm.streamEncryptContract X86_64.abi 4008).pre s := by
+    ∃ s, (Spec.Sm4.Gcm.streamEncryptContract X86_64.abi 4016).pre s := by
   implies_sat [Spec.Sm4.Gcm.streamEncryptContract, Spec.Sm4.Gcm.streamCryptSig,
     Spec.Sm4.Gcm.streamEncryptPost, X86_64.abi, X86_64.argRegs] [crFrameSat, crSat] using crFrameSat
 
 theorem streamEncrypt_framed :
     Verified X86_64.target
       (Impl.StackScratch.X86_64.withStackArgScratch 784 0 (streamEncrypt v.callees))
-      (Spec.Sm4.Gcm.streamEncryptContract X86_64.abi 4008) :=
+      (Spec.Sm4.Gcm.streamEncryptContract X86_64.abi 4016) :=
   X86_64.Verified.stackArgScratch (hpostOut := Proof.Sm4Gcm.streamEncryptPostOut_local _) (sig := Spec.Sm4.Gcm.streamCryptSig) (nm := "scratch") (e := .u64)
     (n := 96) (post := Spec.Sm4.Gcm.streamEncryptPost X86_64.abi.ptrBits) (wa := true)
     (stack := stkN) (bytes := 784) (streamEncrypt_verified v) (by decide) (by decide) (by decide)
@@ -1895,14 +1895,14 @@ theorem streamEncrypt_framed :
     (Proof.Sm4Gcm.streamEncryptPost_local _) streamEncryptFrameSat_pre
 
 theorem streamDecryptFrameSat_pre :
-    ∃ s, (Spec.Sm4.Gcm.streamDecryptContract X86_64.abi 4008).pre s := by
+    ∃ s, (Spec.Sm4.Gcm.streamDecryptContract X86_64.abi 4016).pre s := by
   implies_sat [Spec.Sm4.Gcm.streamDecryptContract, Spec.Sm4.Gcm.streamCryptSig,
     Spec.Sm4.Gcm.streamDecryptPost, X86_64.abi, X86_64.argRegs] [crFrameSat, crSat] using crFrameSat
 
 theorem streamDecrypt_framed :
     Verified X86_64.target
       (Impl.StackScratch.X86_64.withStackArgScratch 784 0 (streamDecrypt v.callees))
-      (Spec.Sm4.Gcm.streamDecryptContract X86_64.abi 4008) :=
+      (Spec.Sm4.Gcm.streamDecryptContract X86_64.abi 4016) :=
   X86_64.Verified.stackArgScratch (hpostOut := Proof.Sm4Gcm.streamDecryptPostOut_local _) (sig := Spec.Sm4.Gcm.streamCryptSig) (nm := "scratch") (e := .u64)
     (n := 96) (post := Spec.Sm4.Gcm.streamDecryptPost X86_64.abi.ptrBits) (wa := true)
     (stack := stkN) (bytes := 784) (streamDecrypt_verified v) (by decide) (by decide) (by decide)
@@ -1913,14 +1913,14 @@ theorem streamDecrypt_framed :
 the working space. -/
 def finFrameSat : State := { finSat with wr := [⟨0x3000, 80⟩, ⟨0x5000, 16⟩] }
 
-theorem finFrameSat_pre : ∃ s, (Spec.Sm4.Gcm.streamFinishContract X86_64.abi 4000).pre s := by
+theorem finFrameSat_pre : ∃ s, (Spec.Sm4.Gcm.streamFinishContract X86_64.abi 4008).pre s := by
   implies_sat [Spec.Sm4.Gcm.streamFinishContract, Spec.Sm4.Gcm.streamFinishSig,
     Spec.Sm4.Gcm.streamFinishPost, X86_64.abi, X86_64.argRegs] [finFrameSat, finSat] using finFrameSat
 
 theorem streamFinish_framed :
     Verified X86_64.target
       (Impl.StackScratch.X86_64.withStackScratch 776 .r9 (streamFinish v.callees))
-      (Spec.Sm4.Gcm.streamFinishContract X86_64.abi 4000) :=
+      (Spec.Sm4.Gcm.streamFinishContract X86_64.abi 4008) :=
   X86_64.Verified.stackScratch (hpostOut := Proof.Sm4Gcm.streamFinishPostOut_local _) (sig := Spec.Sm4.Gcm.streamFinishSig) (nm := "work") (e := .u64)
     (n := 96) (post := Spec.Sm4.Gcm.streamFinishPost X86_64.abi.ptrBits) (wa := true)
     (stack := stkN) (bytes := 776) (streamFinish_verified v) (by decide) (by decide) (by decide)
@@ -1930,14 +1930,14 @@ theorem streamFinish_framed :
 the working space. -/
 def verFrameSat : State := { verSat with rd := [⟨0x1000, 256⟩, ⟨0x5000, 0⟩], wr := [⟨0x3000, 80⟩] }
 
-theorem verFrameSat_pre : ∃ s, (Spec.Sm4.Gcm.streamVerifyContract X86_64.abi 4008).pre s := by
+theorem verFrameSat_pre : ∃ s, (Spec.Sm4.Gcm.streamVerifyContract X86_64.abi 4016).pre s := by
   implies_sat [Spec.Sm4.Gcm.streamVerifyContract, Spec.Sm4.Gcm.streamVerifySig,
     Spec.Sm4.Gcm.streamVerifyPost, X86_64.abi, X86_64.argRegs] [verFrameSat, verSat] using verFrameSat
 
 theorem streamVerify_framed :
     Verified X86_64.target
       (Impl.StackScratch.X86_64.withStackArgScratch 784 0 (streamVerify v.callees))
-      (Spec.Sm4.Gcm.streamVerifyContract X86_64.abi 4008) :=
+      (Spec.Sm4.Gcm.streamVerifyContract X86_64.abi 4016) :=
   X86_64.Verified.stackArgScratch (hpostOut := Proof.Sm4Gcm.streamVerifyPostOut_local _) (sig := Spec.Sm4.Gcm.streamVerifySig) (nm := "work") (e := .u64)
     (n := 96) (post := Spec.Sm4.Gcm.streamVerifyPost X86_64.abi.ptrBits) (wa := true)
     (stack := stkN) (bytes := 784) (streamVerify_verified v) (by decide) (by decide) (by decide)
@@ -1950,14 +1950,14 @@ def sealFrameSat : State :=
   { sealSat with rd := [⟨0x1000, 256⟩, ⟨0x2000, 0⟩, ⟨0x2100, 0⟩, ⟨0x8008, 16⟩],
                  wr := [⟨0, 0⟩, ⟨0x3000, 16⟩] }
 
-theorem sealFrameSat_pre : ∃ s, (Spec.Sm4.Gcm.sealContract X86_64.abi 5816).pre s := by
+theorem sealFrameSat_pre : ∃ s, (Spec.Sm4.Gcm.sealContract X86_64.abi 5824).pre s := by
   implies_sat [Spec.Sm4.Gcm.sealContract, Spec.Sm4.Gcm.sealSig, Spec.Sm4.Gcm.sealPost,
     X86_64.abi, X86_64.argRegs] [sealFrameSat, sealSat] using sealFrameSat
 
 theorem seal_framed :
     Verified X86_64.target
       (Impl.StackScratch.X86_64.withStackArgScratch 2592 2 («seal» v.callees))
-      (Spec.Sm4.Gcm.sealContract X86_64.abi 5816) :=
+      (Spec.Sm4.Gcm.sealContract X86_64.abi 5824) :=
   X86_64.Verified.stackArgScratch (hpostOut := Proof.Sm4Gcm.sealPostOut_local _) (sig := Spec.Sm4.Gcm.sealSig) (nm := "work") (e := .u64)
     (n := 320) (post := Spec.Sm4.Gcm.sealPost X86_64.abi.ptrBits) (wa := true)
     (stack := stkN) (bytes := 2592) (seal_verified v) (by decide) (by decide) (by decide)
@@ -1970,14 +1970,14 @@ def openFrameSat : State :=
   { openSat with rd := [⟨0x1000, 256⟩, ⟨0x2000, 0⟩, ⟨0x2100, 0⟩, ⟨0, 0⟩, ⟨0x8008, 24⟩],
                  wr := [⟨0, 0⟩] }
 
-theorem openFrameSat_pre : ∃ s, (Spec.Sm4.Gcm.openContract X86_64.abi 5824).pre s := by
+theorem openFrameSat_pre : ∃ s, (Spec.Sm4.Gcm.openContract X86_64.abi 5832).pre s := by
   implies_sat [Spec.Sm4.Gcm.openContract, Spec.Sm4.Gcm.openSig, Spec.Sm4.Gcm.openPost,
     Spec.Sm4.Gcm.openLeak, X86_64.abi, X86_64.argRegs] [openFrameSat, openSat] using openFrameSat
 
 theorem open_framed :
     Verified X86_64.target
       (Impl.StackScratch.X86_64.withStackArgScratch 2600 3 («open» v.callees))
-      (Spec.Sm4.Gcm.openContract X86_64.abi 5824) :=
+      (Spec.Sm4.Gcm.openContract X86_64.abi 5832) :=
   X86_64.Verified.stackArgScratch (hpostOut := Proof.Sm4Gcm.openPostOut_local _) (sig := Spec.Sm4.Gcm.openSig) (nm := "work") (e := .u64)
     (n := 320) (post := Spec.Sm4.Gcm.openPost X86_64.abi.ptrBits) (wa := true)
     (stack := stkN) (leak := some (Spec.Sm4.Gcm.openLeak X86_64.abi.ptrBits)) (bytes := 2600)
@@ -2111,10 +2111,10 @@ def sm4Level : Impl.Scrub.X86_64.VecLevel := v.gh.level.join .sse
 /-- `Spec.Sm4.Gcm.initApi`'s function as emitted (`Impl.Sm4Gcm.X86_64.Fn.init`)
 meets its contract in constant time and returns without secret residue. -/
 theorem init_scrubbed :
-    VerifiedScrubbed target Impl.Sm4Gcm.X86_64.Fn.init (Spec.Sm4.Gcm.initApi.contract X86_64.abi 5792) 0 :=
+    VerifiedScrubbed target Impl.Sm4Gcm.X86_64.Fn.init (Spec.Sm4.Gcm.initApi.contract X86_64.abi 5800) 0 :=
   verifiedScrubbedAll (api := Spec.Sm4.Gcm.initApi)
     { code := Impl.StackScratch.X86_64.withStackScratch 2568 .rdx init
-      stack := 5792
+      stack := 5800
       verified := init_framed
       spSafe := X86_64.withStackScratch_spSafe_of init_spSafe } .sse (initOut _)
 
@@ -2127,12 +2127,12 @@ returns without secret residue: its code is its code over a stub, with `v`'s
 `vg_ghash` where it calls it (`Fill`). -/
 theorem seal_scrubbed :
     VerifiedScrubbed target (Impl.Sm4Gcm.X86_64.Fn.«seal» (sm4Level v) v.callees)
-      (Spec.Sm4.Gcm.sealApi.contract X86_64.abi 5816) 0 :=
+      (Spec.Sm4.Gcm.sealApi.contract X86_64.abi 5824) 0 :=
   verifiedScrubbedAllFill (api := Spec.Sm4.Gcm.sealApi) (ks := 0) (n := fun _ => 0)
     (a := Impl.StackScratch.X86_64.withStackArgScratch 2592 2 («seal» stubCallees))
     { suffix := v.gh.suffix
       code := Impl.StackScratch.X86_64.withStackArgScratch 2592 2 («seal» v.callees)
-      stack := 5816
+      stack := 5824
       verified := seal_framed v
       spSafe := X86_64.withStackArgScratch_spSafe (seal_spSafe v) }
     (sm4Level v) (sealOut _) (by have := calleeSide_mono (level_join_left v.gh.level .sse) (Nat.le_refl 0) v.gh.side; fill_calls)
@@ -2148,12 +2148,12 @@ returns without secret residue: its code is its code over a stub, with `v`'s
 `vg_ghash` where it calls it (`Fill`). -/
 theorem open_scrubbed :
     VerifiedScrubbed target (Impl.Sm4Gcm.X86_64.Fn.«open» (sm4Level v) v.callees)
-      (Spec.Sm4.Gcm.openApi.contract X86_64.abi 5824) 32 :=
+      (Spec.Sm4.Gcm.openApi.contract X86_64.abi 5832) 32 :=
   verifiedScrubbedAllFill (api := Spec.Sm4.Gcm.openApi) (ks := 0) (n := fun _ => 0)
     (a := Impl.StackScratch.X86_64.withStackArgScratch 2600 3 («open» stubCallees))
     { suffix := v.gh.suffix
       code := Impl.StackScratch.X86_64.withStackArgScratch 2600 3 («open» v.callees)
-      stack := 5824
+      stack := 5832
       verified := open_framed v
       spSafe := X86_64.withStackArgScratch_spSafe (open_spSafe v) }
     (sm4Level v) (openOut _) (by have := calleeSide_mono (level_join_left v.gh.level .sse) (Nat.le_refl 0) v.gh.side; fill_calls)
@@ -2169,12 +2169,12 @@ returns without secret residue: its code is its code over a stub, with `v`'s
 `vg_ghash` where it calls it (`Fill`). -/
 theorem streamEncrypt_scrubbed :
     VerifiedScrubbed target (Impl.Sm4Gcm.X86_64.Fn.streamEncrypt (sm4Level v) v.callees)
-      (Spec.Sm4.Gcm.streamEncryptApi.contract X86_64.abi 4008) 0 :=
+      (Spec.Sm4.Gcm.streamEncryptApi.contract X86_64.abi 4016) 0 :=
   verifiedScrubbedAllFill (api := Spec.Sm4.Gcm.streamEncryptApi) (ks := 0) (n := fun _ => 0)
     (a := Impl.StackScratch.X86_64.withStackArgScratch 784 0 (streamEncrypt stubCallees))
     { suffix := v.gh.suffix
       code := Impl.StackScratch.X86_64.withStackArgScratch 784 0 (streamEncrypt v.callees)
-      stack := 4008
+      stack := 4016
       verified := streamEncrypt_framed v
       spSafe := X86_64.withStackArgScratch_spSafe (streamEncrypt_spSafe v) }
     (sm4Level v) (streamEncryptOut _) (by have := calleeSide_mono (level_join_left v.gh.level .sse) (Nat.le_refl 0) v.gh.side; fill_calls)
@@ -2190,12 +2190,12 @@ returns without secret residue: its code is its code over a stub, with `v`'s
 `vg_ghash` where it calls it (`Fill`). -/
 theorem streamDecrypt_scrubbed :
     VerifiedScrubbed target (Impl.Sm4Gcm.X86_64.Fn.streamDecrypt (sm4Level v) v.callees)
-      (Spec.Sm4.Gcm.streamDecryptApi.contract X86_64.abi 4008) 0 :=
+      (Spec.Sm4.Gcm.streamDecryptApi.contract X86_64.abi 4016) 0 :=
   verifiedScrubbedAllFill (api := Spec.Sm4.Gcm.streamDecryptApi) (ks := 0) (n := fun _ => 0)
     (a := Impl.StackScratch.X86_64.withStackArgScratch 784 0 (streamDecrypt stubCallees))
     { suffix := v.gh.suffix
       code := Impl.StackScratch.X86_64.withStackArgScratch 784 0 (streamDecrypt v.callees)
-      stack := 4008
+      stack := 4016
       verified := streamDecrypt_framed v
       spSafe := X86_64.withStackArgScratch_spSafe (streamDecrypt_spSafe v) }
     (sm4Level v) (streamDecryptOut _) (by have := calleeSide_mono (level_join_left v.gh.level .sse) (Nat.le_refl 0) v.gh.side; fill_calls)
@@ -2211,12 +2211,12 @@ returns without secret residue: its code is its code over a stub, with `v`'s
 `vg_ghash` where it calls it (`Fill`). -/
 theorem streamFinish_scrubbed :
     VerifiedScrubbed target (Impl.Sm4Gcm.X86_64.Fn.streamFinish (sm4Level v) v.callees)
-      (Spec.Sm4.Gcm.streamFinishApi.contract X86_64.abi 4000) 0 :=
+      (Spec.Sm4.Gcm.streamFinishApi.contract X86_64.abi 4008) 0 :=
   verifiedScrubbedAllFill (api := Spec.Sm4.Gcm.streamFinishApi) (ks := 0) (n := fun _ => 0)
     (a := Impl.StackScratch.X86_64.withStackScratch 776 .r9 (streamFinish stubCallees))
     { suffix := v.gh.suffix
       code := Impl.StackScratch.X86_64.withStackScratch 776 .r9 (streamFinish v.callees)
-      stack := 4000
+      stack := 4008
       verified := streamFinish_framed v
       spSafe := X86_64.withStackScratch_spSafe_of (streamFinish_spSafe v) }
     (sm4Level v) (streamFinishOut _) (by have := calleeSide_mono (level_join_left v.gh.level .sse) (Nat.le_refl 0) v.gh.side; fill_calls)
@@ -2232,12 +2232,12 @@ returns without secret residue: its code is its code over a stub, with `v`'s
 `vg_ghash` where it calls it (`Fill`). -/
 theorem streamVerify_scrubbed :
     VerifiedScrubbed target (Impl.Sm4Gcm.X86_64.Fn.streamVerify (sm4Level v) v.callees)
-      (Spec.Sm4.Gcm.streamVerifyApi.contract X86_64.abi 4008) 32 :=
+      (Spec.Sm4.Gcm.streamVerifyApi.contract X86_64.abi 4016) 32 :=
   verifiedScrubbedAllFill (api := Spec.Sm4.Gcm.streamVerifyApi) (ks := 0) (n := fun _ => 0)
     (a := Impl.StackScratch.X86_64.withStackArgScratch 784 0 (streamVerify stubCallees))
     { suffix := v.gh.suffix
       code := Impl.StackScratch.X86_64.withStackArgScratch 784 0 (streamVerify v.callees)
-      stack := 4008
+      stack := 4016
       verified := streamVerify_framed v
       spSafe := X86_64.withStackArgScratch_spSafe (streamVerify_spSafe v) }
     (sm4Level v) (streamVerifyOut _) (by have := calleeSide_mono (level_join_left v.gh.level .sse) (Nat.le_refl 0) v.gh.side; fill_calls)

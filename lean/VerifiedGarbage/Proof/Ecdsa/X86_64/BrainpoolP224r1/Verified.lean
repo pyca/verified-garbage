@@ -209,7 +209,7 @@ theorem brainpoolp224r1S_ok (hI : InvSounds) : BaseCfgOk brainpoolp224r1S where
 theorem brainpoolp224r1Comb_len : brainpoolp224r1Comb.tbl.length = 18 := by decide
 
 theorem brainpoolp224r1S_c0 : brainpoolp224r1S.hcombC0T brainpoolp224r1Comb 2 4 =
-    2119161867348143503557238545554353530534799040104907644853524641328 := by
+    Proof.BrainpoolP224r1.hcomb2Offset := by
   decide +kernel
 
 /-- The last addition is of distinct points: the first digit `d` (at most `1365`) is `k mod n`
@@ -217,7 +217,7 @@ for no `k < 1366` nor `n - k`. -/
 theorem brainpoolp224r1S_safe : ∀ k < brainpoolp224r1S.C.n, ¬ (brainpoolp224r1S.C.n : Int) ∣
     ((k : Int) - hDig (k + brainpoolp224r1S.hcombC0T brainpoolp224r1Comb 2 4) brainpoolp224r1Comb.w 2 0 0) := by
   rw [brainpoolp224r1S_c0]
-  exact safe62_of_checks (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  exact Proof.BrainpoolP224r1.hcomb2Safe
 
 /-- The signed comb: 18 combs of 6 teeth and a top comb of 4, in 2 rounds, its tables
 checked by `Proof.BrainpoolP224r1.hcomb2Rows`. -/

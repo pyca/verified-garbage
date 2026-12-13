@@ -1,9 +1,9 @@
 module
 
+public import VerifiedGarbage.Proof.Rsa.Arm.KdDivCT
 public import VerifiedGarbage.Proof.Rsa.Arm.KcOps
 public import VerifiedGarbage.Proof.Rsa.Arm.KdDiv
 public import VerifiedGarbage.Proof.Rsa.Arm.KdDivCall
-public import VerifiedGarbage.Proof.Rsa.Arm.KdMul
 import VerifiedGarbage.Proof.Framework.Omega
 public import VerifiedGarbage.Proof.Rsa.Arm.KcFnBase
 import VerifiedGarbage.Proof.Rsa.Arm.InvParts

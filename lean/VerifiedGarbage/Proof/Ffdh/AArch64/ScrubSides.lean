@@ -4,7 +4,6 @@ public import VerifiedGarbage.Proof.Ffdh.ParameterPublic
 public import VerifiedGarbage.Proof.Ffdh.AArch64.Scrub
 public import VerifiedGarbage.Proof.Ffdh.AArch64.Cached.Instances
 public import VerifiedGarbage.Proof.Ffdh.AArch64.CheckPublic.Verified
-public import VerifiedGarbage.Proof.Ffdh.AArch64.VettedValidation.Verified
 public import VerifiedGarbage.Proof.Ffdh.AArch64.Exchange.Verified
 public import VerifiedGarbage.Proof.Ffdh.AArch64.CheckPrivate.Verified
 public import VerifiedGarbage.Proof.Ffdh.AArch64.Derive.Verified

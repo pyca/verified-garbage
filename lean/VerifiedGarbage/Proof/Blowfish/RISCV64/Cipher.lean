@@ -20,6 +20,7 @@ public import VerifiedGarbage.Proof.Framework.Semantics
 public import VerifiedGarbage.TCB.RISCV64.Isa
 public import VerifiedGarbage.Proof.Framework.PowLit
 public import VerifiedGarbage.Proof.Framework.RISCV64.Inline
+import VerifiedGarbage.Proof.Framework.RISCV64.Call
 public import VerifiedGarbage.TCB.Code
 
 /-!
@@ -315,5 +316,31 @@ theorem cipher_run {s : State} (E : LookEnv s) (up : Bool) :
     fun t ⟨⟨t4, t5, tm⟩, tk⟩ => ?_
   refine ⟨?_, (V.keep.trans tk).mono (by decide), by rw [tm, V.mem]⟩
   rw [t4, t5, feistel_eq, ← V.halves, BitVec.xor_comm]
+
+/-- The registers a call of the block function may change: the function's,
+and `ra`, which the call writes. -/
+def cRegsC : List Reg := .ra :: cRegs
+
+/-- A call keeps every register but the link registers, and the memory. -/
+private theorem keep_callEntry (s : State) : Keep linkRegs s s.callEntry :=
+  ⟨fun _ hr => State.callEntry_gpr s hr, rfl, rfl⟩
+
+/-- A call of the block function (`cipherCall`): `cipher_run` from the
+call's entry, which the function returns from, since it keeps `ra`. -/
+theorem cipherCall_run {s : State} (E : LookEnv s) (up : Bool) :
+    WP isa (cipherCall up) s fun t =>
+      (lo (t.gpr .a3), lo (t.gpr .a4)) =
+        feistel (scheduleAt s.mem (s.gpr .a7)) (ord up) (lo (s.gpr .a3)) (lo (s.gpr .a4)) ∧
+      Keep cRegsC s t ∧ t.mem = s.mem := by
+  obtain ⟨tr, t, et, ht, hk, hm⟩ := cipher_run (E.keep (keep_callEntry s) (by decide)) up
+  have hret : isa.ret s.callEntry t = some t := by
+    simp only [isa, RISCV64.ret]; exact ite_eq_left (hk.gpr (r := .ra) (by decide))
+  have g : ∀ r, r ∉ linkRegs → s.callEntry.gpr r = s.gpr r := fun r hr => State.callEntry_gpr s hr
+  refine ⟨_, t, Exec.call (call_callEntry s) et hret, ?_, ⟨fun r hr => ?_, hk.2.1, hk.2.2⟩, hm⟩
+  · rw [ht, g _ (by decide), g _ (by decide), g _ (by decide)]; rfl
+  · rw [hk.gpr fun h => hr (List.mem_cons_of_mem _ h)]
+    exact g r fun h => hr (by
+      simp only [linkRegs, List.mem_cons, List.not_mem_nil, or_false] at h
+      rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
 
 end VG.Proof.Blowfish.RISCV64

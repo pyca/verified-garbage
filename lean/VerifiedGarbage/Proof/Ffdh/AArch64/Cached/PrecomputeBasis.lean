@@ -6,8 +6,6 @@ public import VerifiedGarbage.Proof.Bignum.AArch64.Copy
 public import VerifiedGarbage.Proof.Bignum.AArch64.MontCore
 public import VerifiedGarbage.Proof.Bignum.Words
 public import VerifiedGarbage.Proof.Ffdh.AArch64.Cached.BuildFrame
-public import VerifiedGarbage.Proof.Ffdh.AArch64.Cached.EntryPointer
-public import VerifiedGarbage.Proof.Ffdh.AArch64.Cached.Frame
 public import VerifiedGarbage.Proof.Ffdh.AArch64.Cached.Header
 public import VerifiedGarbage.Proof.Ffdh.AArch64.Cached.PowerState
 public import VerifiedGarbage.Proof.Ffdh.AArch64.Cached.WorkspaceState

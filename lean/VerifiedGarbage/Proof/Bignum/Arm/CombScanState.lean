@@ -18,7 +18,6 @@ import VerifiedGarbage.Proof.Bignum.Arm.SelectStep
 import VerifiedGarbage.Proof.Bignum.Arm.SelectWord
 import VerifiedGarbage.Proof.Bignum.Arm.SetSmallFn
 import VerifiedGarbage.Proof.Bignum.Arm.SubAdvance
-import VerifiedGarbage.Proof.Bignum.Arm.WindowCtl
 import VerifiedGarbage.Proof.Bignum.Layout
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.Arm.Bytes

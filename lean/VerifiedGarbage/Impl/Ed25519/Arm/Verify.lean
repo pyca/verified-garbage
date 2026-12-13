@@ -111,7 +111,7 @@ def entryAddr : List Instr :=
 0–3 again, and the next entry's index. -/
 def oddTableInit (umaal : Bool) : Prog isa :=
   .seq (fieldCode false [.const 16 Spec.Ed25519.d]) <| .seq (.block (pointTableWrite TBA)) <|
-  .seq (Point16.doubleCall umaal) <| .seq (fieldCode umaal doubleTOps) <|
+  .seq (Point16.doubleCall umaal) <| .seq (Point16.doubleTCall umaal) <|
   .seq copyPointToQ (.block (pointTableRead TBA ++ [.mov .r11 (.imm 1)]))
 
 /-- Entry `r11` = entry `r11 - 1` (in slots 0–3) + `[2]A` (in slots 4–7). Z is set after
@@ -145,8 +145,8 @@ def addEntry (umaal : Bool) : Prog isa :=
 /-- After the doubling, with Z set if the digit is zero: for a digit that is not zero, the
 sum's `T` and the digit's entry added; for one that is, the sum's `T` only after digit 0. -/
 def slideTail (umaal : Bool) : Prog isa :=
-  .ite .ne (.seq (fieldCode umaal doubleTOps) (addEntry umaal))
-    (.seq (.block [.cmp .r11 (.imm 0)]) (.ite .eq (fieldCode umaal doubleTOps) (.block [])))
+  .ite .ne (.seq (Point16.doubleTCall umaal) (addEntry umaal))
+    (.seq (.block [.cmp .r11 (.imm 0)]) (.ite .eq (Point16.doubleTCall umaal) (.block [])))
 
 /-- One digit: the sum doubled, and the digit's entry added unless the digit is zero. Z is set
 after digit 0. -/

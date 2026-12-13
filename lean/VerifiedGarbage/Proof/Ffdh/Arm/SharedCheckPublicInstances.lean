@@ -68,7 +68,6 @@ import VerifiedGarbage.Proof.Ffdh.Arm.ValueChecks
 import VerifiedGarbage.Proof.Framework.Block
 import VerifiedGarbage.Impl.Ffdh.Arm.Checks
 public import VerifiedGarbage.Proof.Bignum.Arm.ArithmeticReady
-import VerifiedGarbage.Proof.Ffdh.Arm.CheckPublicMain
 import VerifiedGarbage.Proof.Bignum.Arm.SmallConst
 public import VerifiedGarbage.Impl.Ffdh.Arm.Arithmetic
 public import VerifiedGarbage.Proof.Ffdh.Arm.Octets

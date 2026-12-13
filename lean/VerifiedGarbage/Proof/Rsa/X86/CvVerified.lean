@@ -25,7 +25,6 @@ public import VerifiedGarbage.Proof.Rsa.X86.BatchLaw
 public import VerifiedGarbage.Proof.Rsa.X86.CvFrames
 public import VerifiedGarbage.Proof.Rsa.X86.CvInputs
 public import VerifiedGarbage.Proof.Rsa.X86.CvRt.Checks
-public import VerifiedGarbage.Proof.Rsa.X86.CvRt.Load
 public import VerifiedGarbage.Proof.Rsa.X86.CvRt.Sized
 public import VerifiedGarbage.Proof.Rsa.X86.CvRt.TimeCheck
 public import VerifiedGarbage.Proof.Rsa.X86.InvBatchRt.Time.Base

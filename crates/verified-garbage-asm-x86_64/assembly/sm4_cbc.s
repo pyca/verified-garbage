@@ -92,17 +92,17 @@ vg_sm4_cbc_encrypt_chained:
 	xor r11d, r11d
 	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	sub rsp, 3208
+	sub rsp, 3216
 	mov ecx, 3200
 24:
-	movdqu XMMWORD PTR [rsp+rcx*1-8], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-24], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-40], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-56], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1-16], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1-32], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1-48], xmm0
 	sub ecx, 64
 	jne 24b
-	mov QWORD PTR [rsp], r11
-	add rsp, 3208
+	movdqu XMMWORD PTR [rsp], xmm0
+	add rsp, 3216
 	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
@@ -236,17 +236,17 @@ vg_sm4_cbc_decrypt_chained:
 	xor r11d, r11d
 	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	sub rsp, 3208
+	sub rsp, 3216
 	mov ecx, 3200
 29:
-	movdqu XMMWORD PTR [rsp+rcx*1-8], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-24], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-40], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-56], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1-16], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1-32], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1-48], xmm0
 	sub ecx, 64
 	jne 29b
-	mov QWORD PTR [rsp], r11
-	add rsp, 3208
+	movdqu XMMWORD PTR [rsp], xmm0
+	add rsp, 3216
 	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx

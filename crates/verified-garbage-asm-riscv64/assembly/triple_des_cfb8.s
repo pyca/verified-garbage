@@ -56,7 +56,7 @@ vg_triple_des_cfb8_encrypt:
 	addi t6, s4, 2032
 	addi t6, t6, -1088
 	sd ra, 0(t6)
-	call {vg_triple_des_block_encrypt}
+	call {vg_triple_des_block}
 	addi t6, s4, 2032
 	addi t6, t6, -1088
 	ld ra, 0(t6)
@@ -203,7 +203,7 @@ vg_triple_des_cfb8_decrypt:
 	addi t6, s4, 2032
 	addi t6, t6, -1088
 	sd ra, 0(t6)
-	call {vg_triple_des_block_encrypt}
+	call {vg_triple_des_block}
 	addi t6, s4, 2032
 	addi t6, t6, -1088
 	ld ra, 0(t6)

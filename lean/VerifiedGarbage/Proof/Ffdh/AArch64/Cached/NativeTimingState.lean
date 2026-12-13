@@ -25,7 +25,6 @@ import VerifiedGarbage.Proof.Mont.WordsCanonical
 import Mathlib.Tactic.Ring
 public import VerifiedGarbage.Proof.Ffdh.GenerationPrecompute
 public import VerifiedGarbage.Spec.Ffdh.CachedKeyGenerationContract
-public import VerifiedGarbage.Proof.Ffdh.AArch64.Cached.Frame
 public import VerifiedGarbage.Proof.Ffdh.KeyScalar
 public import VerifiedGarbage.Proof.Ffdh.Power
 import VerifiedGarbage.Proof.Bignum.Math

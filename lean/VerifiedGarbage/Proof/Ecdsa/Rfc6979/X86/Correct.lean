@@ -9,7 +9,6 @@ import VerifiedGarbage.Proof.Framework.AddrArith
 public import VerifiedGarbage.Proof.Ecdsa.Rfc6979.Search
 import VerifiedGarbage.Proof.Ecdsa.Rfc6979.X86.Prep
 public import VerifiedGarbage.Proof.Ecdsa.Rfc6979.Words32
-public import VerifiedGarbage.Proof.Ecdsa.Rfc6979.X86.Regs
 import VerifiedGarbage.Proof.Pbkdf2.Whole.Common
 import VerifiedGarbage.Proof.Mont.X86.Instr
 

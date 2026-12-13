@@ -1,44 +1,89 @@
 module
 
-import VerifiedGarbage.Proof.MlDsa.AArch64.Sample.Depth
+public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.Ball
+public import VerifiedGarbage.Impl.MlDsa.AArch64.Sample.Ball
+public import VerifiedGarbage.Impl.MlDsa.AArch64.Sample.RejNtt
+public import VerifiedGarbage.Proof.Framework.RelCT
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.BallCorrect
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.BallInitialTiming
+public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.BallLoop
 public import VerifiedGarbage.Proof.Sha3.AArch64.Sha3.Backend
-public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.Ball
-import VerifiedGarbage.Proof.Sha3.AArch64.Sha3.Lit
+public import VerifiedGarbage.Proof.Sha3.AArch64.Variant
+import Std.Tactic.BVDecide.Normalize.Prop
+import VerifiedGarbage.Proof.Framework.Contract
+import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.RegionsSub
 import VerifiedGarbage.Proof.Framework.RelCTAssoc
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.BallFrame
-import VerifiedGarbage.Proof.MlKem.AArch64.Common
-import VerifiedGarbage.Proof.MlKem.Bits
-import Std.Tactic.BVDecide.Normalize.Prop
-import VerifiedGarbage.TCB.Axioms
-meta import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.BallCorrect
-meta import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.BallInitialTiming
-meta import VerifiedGarbage.Proof.Sha3.AArch64.Sha3.Backend
-meta import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.Ball
-meta import VerifiedGarbage.Proof.Sha3.AArch64.Sha3.Lit
-meta import VerifiedGarbage.Proof.Framework.RelCTAssoc
-meta import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.BallFrame
-meta import VerifiedGarbage.Proof.MlKem.AArch64.Common
-meta import VerifiedGarbage.Proof.MlKem.Bits
-meta import Std.Tactic.BVDecide.Normalize.Prop
-meta import VerifiedGarbage.TCB.Axioms
-import VerifiedGarbage.Proof.Sha3.Stream
-meta import VerifiedGarbage.Proof.Sha3.Stream
-import VerifiedGarbage.Proof.Framework.Offset
-meta import VerifiedGarbage.Proof.Framework.Offset
-public import VerifiedGarbage.Proof.Framework.RelCT
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.BallLoop
-import VerifiedGarbage.Proof.MlDsa.Pack.Coeffs
-import VerifiedGarbage.Proof.MlKem.AArch64.Sample
 import VerifiedGarbage.Proof.MlDsa.AArch64.Sample.Sponge
-import VerifiedGarbage.Proof.Framework.RegionsSub
-meta import VerifiedGarbage.Proof.Framework.RelCT
-meta import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.BallLoop
-meta import VerifiedGarbage.Proof.MlDsa.Pack.Coeffs
-meta import VerifiedGarbage.Proof.MlKem.AArch64.Sample
-meta import VerifiedGarbage.Proof.MlDsa.AArch64.Sample.Sponge
+import VerifiedGarbage.Proof.MlDsa.Pack.Coeffs
+import VerifiedGarbage.Proof.MlKem.AArch64.Common
+import VerifiedGarbage.Proof.MlKem.AArch64.Sample
+import VerifiedGarbage.Proof.MlKem.Bits
+import VerifiedGarbage.Proof.Sha3.AArch64.Sha3.Lit
+import VerifiedGarbage.Proof.Sha3.Stream
+import VerifiedGarbage.TCB.Axioms
+meta import Std.Tactic.BVDecide.Normalize.Prop
+meta import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.Ball
+meta import VerifiedGarbage.Proof.Framework.Offset
 meta import VerifiedGarbage.Proof.Framework.RegionsSub
+meta import VerifiedGarbage.Proof.Framework.RelCT
+meta import VerifiedGarbage.Proof.Framework.RelCTAssoc
+meta import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.BallCorrect
+meta import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.BallFrame
+meta import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.BallInitialTiming
+meta import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.BallLoop
+meta import VerifiedGarbage.Proof.MlDsa.AArch64.Sample.Sponge
+meta import VerifiedGarbage.Proof.MlDsa.Pack.Coeffs
+meta import VerifiedGarbage.Proof.MlKem.AArch64.Common
+meta import VerifiedGarbage.Proof.MlKem.AArch64.Sample
+meta import VerifiedGarbage.Proof.MlKem.Bits
+meta import VerifiedGarbage.Proof.Sha3.AArch64.Sha3.Backend
+meta import VerifiedGarbage.Proof.Sha3.AArch64.Sha3.Lit
+meta import VerifiedGarbage.Proof.Sha3.Stream
+meta import VerifiedGarbage.TCB.Axioms
+
+/-! ## MlDsa.AArch64.Sample.Depth -/
+
+@[expose] public section
+
+namespace VG.Proof.MlDsa.AArch64.Sample
+
+open VG VG.AArch64 VG.Impl.MlDsa.AArch64.Sample
+
+variable (v : Proof.Sha3.AArch64.Permutation)
+
+theorem sponge_depth (rate len : Nat) : (spongeWith v.callee rate len).aarch64Depth ≤ 3 := by
+  simp only [spongeWith, Code.aarch64Depth, Nat.max_le, v.absorb_depth, v.pad_depth, v.squeeze_depth,
+    Nat.zero_le, and_self]
+
+theorem rejNTT_depth : (rejNTTWith v.callee).aarch64Depth ≤ 3 := by
+  simp only [rejNTTWith, zeroPoly, rnLoop, rnBody, Code.aarch64Depth, Nat.max_le, sponge_depth v,
+    Nat.zero_le, and_self]
+
+theorem expandMask_depth : (expandMaskWith v.callee).aarch64Depth ≤ 3 := by
+  simp only [expandMaskWith, expandMaskTailWith, emLoop, Code.aarch64Depth, Nat.max_le, sponge_depth v,
+    Nat.zero_le, and_self]
+
+/-! ## No access to the mode -/
+
+theorem sponge_noDit (rate len : Nat) : (spongeWith v.callee rate len).all (fun i => !i.touchesDit) = true := by
+  simp only [spongeWith, Code.all, v.absorb_noDit, v.pad_noDit, v.squeeze_noDit, Bool.and_true, List.all_append]
+  simp only [absArgs, padArgs, sqzArgs, List.all_cons, List.all_nil, Instr.touchesDit, Bool.not_false,
+    Bool.and_true]
+  decide
+
+theorem rejNTT_noDit : (rejNTTWith v.callee).all (fun i => !i.touchesDit) = true := by
+  simp only [rejNTTWith, zeroPoly, rnLoop, rnBody, Code.all, sponge_noDit v, Bool.true_and]
+  decide
+
+theorem expandMask_noDit : (expandMaskWith v.callee).all (fun i => !i.touchesDit) = true := by
+  simp only [expandMaskWith, expandMaskTailWith, emLoop, Code.all, sponge_noDit v, Bool.true_and]
+  decide
+
+end VG.Proof.MlDsa.AArch64.Sample
+
+end
 
 /-! ### `MlDsa.AArch64.Optimized.BallChunkTiming`, which only this module used -/
 

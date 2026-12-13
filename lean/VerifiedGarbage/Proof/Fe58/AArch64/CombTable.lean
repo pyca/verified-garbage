@@ -4,6 +4,7 @@ public import VerifiedGarbage.Proof.Fe58.AArch64.P521
 public import VerifiedGarbage.Proof.Weierstrass.OddComb
 public import VerifiedGarbage.Proof.Framework.Interleave
 public import VerifiedGarbage.Proof.Framework.AArch64.InterleaveTable
+public import VerifiedGarbage.Proof.Framework.AArch64.InterleavePairs
 public import VerifiedGarbage.Impl.Weave
 import VerifiedGarbage.Proof.Framework.AArch64.Exec
 import VerifiedGarbage.Proof.Framework.AArch64.LaneRestore
@@ -154,6 +155,150 @@ theorem weave_ok {x y : List Instr} (hx : x.all (scal op) = true) (hy : y.all (v
 
 end
 
+/-! ## A product woven with loads from a table whose base moves -/
+
+/-- The vector side of a weave whose base `x30` moves, `x30` at byte `u` of the table's `T`: AdvSIMD operations reading
+no general register, 16-byte loads at `x30` within the table, and `x30` moved on. -/
+def vecM (T : Nat) : Nat → List Instr → Bool
+  | _, [] => true
+  | u, .ldrq _ n off :: r => n == .x30 && decide (u + off + 16 ≤ T) && vecM T u r
+  | u, .addImm .x d n k :: r => d == .x30 && n == .x30 && decide (k < 4096) && vecM T (u + k) r
+  | u, .vop op :: r => vecOk .x30 0 (.vop op) && vecM T u r
+  | _, _ :: _ => false
+
+/-- `x30` moved on, as a footprint. -/
+def mvFp : Interleave.Fp := Interleave.regFp (Interleave.gbit .x30) (Interleave.gbit .x30)
+
+/-- A product's instruction (`scal1`) that neither reads nor writes `x30`. -/
+def scalM (op : Reg) (i : Instr) : Bool :=
+  scal1 op i && ((Interleave.fp .x0 i).any fun F => F.indep .x0 mvFp) ||
+    scal1 op i && ((Interleave.fp op i).any fun F => F.indep op mvFp)
+
+/-- The table's `T` bytes at `τ` are apart from the area's first 1024 bytes and from the 1024 at `op`, and `x30` is at a
+byte `u` of the table from which the rest `r` of the vector side checks. -/
+structure ApM (op : Reg) (τ : Addr) (T : Nat) (r : List Instr) (s : State) : Prop where
+  x0 : ∀ o < 1024, ∀ o' < T, s.gpr .x0 + BitVec.ofNat 64 o ≠ τ + BitVec.ofNat 64 o'
+  op : ∀ o < 1024, ∀ o' < T, s.gpr op + BitVec.ofNat 64 o ≠ τ + BitVec.ofNat 64 o'
+  u : ∃ u, s.gpr .x30 = τ + BitVec.ofNat 64 u ∧ vecM T u r = true
+
+theorem mergeExpand {c a b : List Instr} (h : VG.Interleave.Merge c a b) :
+    VG.Interleave.Merge (c.flatMap expand) (a.flatMap expand) (b.flatMap expand) := by
+  induction h with
+  | nil => exact .nil
+  | @left x c a b _ ih =>
+    simp only [List.flatMap_cons]
+    induction expand x with
+    | nil => exact ih
+    | cons z l ihl => exact .left ihl
+  | @right y c a b _ ih =>
+    simp only [List.flatMap_cons]
+    induction expand y with
+    | nil => exact ih
+    | cons z l ihl => exact .right ihl
+
+/-- A block runs as it does with its pairs split. -/
+theorem WP.expand {is : List Instr} {s : State} {Q : State → Prop} (h : WP isa (.block is) s Q) :
+    WP isa (.block (is.flatMap expand)) s Q := by
+  obtain ⟨s', h', hq⟩ := runBlock_of_WP h
+  exact WP.of_runBlock ⟨s', (runBlock_expand is s).trans h', hq⟩
+
+section
+variable {op : Reg} {τ : Addr} {T : Nat}
+
+/-- Where `x30` is, the table's rest is apart. -/
+theorem ApM.ap {r : List Instr} {s : State} (h : ApM op τ T r s) {u : Nat} (hu : s.gpr .x30 = τ + BitVec.ofNat 64 u) :
+    Ap op (T - u) s := by
+  have k : ∀ o' < T - u, s.gpr .x30 + BitVec.ofNat 64 o' = τ + BitVec.ofNat 64 (u + o') := fun o' _ => by
+    rw [hu, BitVec.add_assoc, ← BitVec.ofNat_add]
+  exact ⟨fun o ho o' ho' => by rw [k o' ho']; exact h.x0 o ho _ (by omega),
+    fun o ho o' ho' => by rw [k o' ho']; exact h.op o ho _ (by omega)⟩
+
+theorem vecM_vec {u : Nat} {y : Instr} {r : List Instr} (h : vecM T u (y :: r) = true) :
+    (vecOk .x30 (T - u) y = true ∧ vecM T u r = true) ∨
+      ∃ k, y = .addImm .x .x30 .x30 k ∧ k < 4096 ∧ vecM T (u + k) r = true := by
+  cases y
+  case ldrq t n off =>
+    simp only [vecM, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at h
+    obtain ⟨⟨rfl, hT⟩, hr⟩ := h
+    exact .inl ⟨by simp only [vecOk, beq_self_eq_true, Bool.true_and, decide_eq_true_eq]; omega, hr⟩
+  case addImm sz d n k =>
+    cases sz
+    · simp only [vecM, Bool.false_eq_true] at h
+    · simp only [vecM, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at h
+      obtain ⟨⟨⟨rfl, rfl⟩, hk⟩, hr⟩ := h
+      exact .inr ⟨k, rfl, hk, hr⟩
+  case vop o =>
+    simp only [vecM, Bool.and_eq_true] at h
+    exact .inl ⟨by simpa only [vecOk] using h.1, h.2⟩
+  all_goals simp only [vecM, Bool.false_eq_true] at h
+
+theorem scalM_keeps {i : Instr} (h : scalM op i = true) {s s' : State} (e : exec i s = some s') :
+    s'.gpr .x0 = s.gpr .x0 ∧ s'.gpr op = s.gpr op ∧ s'.gpr .x30 = s.gpr .x30 := by
+  have h1 : scal1 op i = true := by
+    simp only [scalM, Bool.or_eq_true, Bool.and_eq_true] at h
+    rcases h with ⟨p, -⟩ | ⟨p, -⟩ <;> exact p
+  simp only [scal1, Bool.or_eq_true, Bool.and_eq_true] at h1
+  rcases h1 with ⟨p, q⟩ | ⟨p, q⟩
+  · exact ⟨(Interleave.scal_keeps p e).hxb, (Interleave.scal_keeps q e).hxt, (Interleave.scal_keeps p e).hxt⟩
+  · exact ⟨(Interleave.scal_keeps q e).hxt, (Interleave.scal_keeps p e).hxb, (Interleave.scal_keeps p e).hxt⟩
+
+theorem scalM_mv {i : Instr} (h : scalM op i = true) (k : Nat) :
+    VG.Interleave.CommuteOn isa (fun _ => True) (.addImm .x .x30 .x30 k) i := fun s _ => by
+  simp only [scalM, Bool.or_eq_true, Bool.and_eq_true, Option.any_eq_true] at h
+  rcases h with ⟨-, F, hF, hI⟩ | ⟨-, F, hF, hI⟩
+  · exact (exec_comm hF (xb := .x0) (j := .addImm .x .x30 .x30 k) rfl (Indep.of hI) s).symm
+  · exact (exec_comm hF (xb := op) (j := .addImm .x .x30 .x30 k) rfl (Indep.of hI) s).symm
+
+/-- A product woven with the loads from a table, `x30` moving among them: it runs as the loads and then the product.
+-/
+theorem weave_okM (hop : op ≠ .x30) {x y : List Instr} (hx : (x.flatMap expand).all (scalM op) = true) {s : State}
+    (a : ApM op τ T (y.flatMap expand) s) {Q : State → Prop} (h : WP isa (.block (y ++ x)) s Q) :
+    WP isa (.block (Impl.Weave.weave x y)) s Q := by
+  have hm : VG.Interleave.Merge ((Impl.Weave.weave x y).flatMap expand) (y.flatMap expand) (x.flatMap expand) :=
+    Interleave.merge_swap (mergeExpand (VG.Interleave.weave_merge x y))
+  refine WP.of_expand (VG.Interleave.WP.mergeL hm ⟨?_, ?_, ?_⟩ a ?_)
+  · intro z r s s' hs he
+    change exec z s = some s' at he
+    obtain ⟨u, hu, hr⟩ := hs.u
+    rcases vecM_vec hr with ⟨hv, hr'⟩ | ⟨k, rfl, hk, hr'⟩
+    · have g : s'.gpr = s.gpr := by
+        rw [exec_vres hv] at he
+        cases ev : vres s z with
+        | none => rw [ev] at he; cases he
+        | some p => rw [ev] at he; cases he; rfl
+      exact ⟨fun o ho o' ho' => by rw [g]; exact hs.x0 o ho o' ho', fun o ho o' ho' => by rw [g]; exact hs.op o ho o' ho',
+        ⟨u, by rw [g]; exact hu, hr'⟩⟩
+    · have he' : exec (.addImm .x .x30 .x30 k) s = some (s.write .x .x30 (s.read .x .x30 + BitVec.ofNat 64 k)) :=
+        ite_eq_left hk
+      rw [he'] at he
+      cases he
+      have g : ∀ r, r ≠ .x30 → (s.write .x .x30 (s.read .x .x30 + BitVec.ofNat 64 k)).gpr r = s.gpr r :=
+        fun r hr => RegUpd.gpr_write_of_ne s .x _ hr
+      refine ⟨fun o ho o' ho' => by rw [g _ (by decide)]; exact hs.x0 o ho o' ho',
+        fun o ho o' ho' => by rw [g _ hop]; exact hs.op o ho o' ho', ⟨u + k, ?_, hr'⟩⟩
+      rw [RegUpd.gpr_write_self, BitVec.setWidth_eq]
+      show s.gpr .x30 + BitVec.ofNat 64 k = _
+      rw [hu, BitVec.add_assoc, ← BitVec.ofNat_add]
+  · intro z hz r s s' hs he
+    change exec z s = some s' at he
+    obtain ⟨k0, kp, k30⟩ := scalM_keeps (List.all_eq_true.mp hx z hz) he
+    obtain ⟨u, hu, hr⟩ := hs.u
+    exact ⟨fun o ho o' ho' => by rw [k0]; exact hs.x0 o ho o' ho', fun o ho o' ho' => by rw [kp]; exact hs.op o ho o' ho',
+      ⟨u, by rw [k30]; exact hu, hr⟩⟩
+  · intro z hz w r s hs
+    have hz' := List.all_eq_true.mp hx z hz
+    obtain ⟨u, hu, hr⟩ := hs.u
+    rcases vecM_vec hr with ⟨hv, -⟩ | ⟨k, rfl, -, -⟩
+    · have h1 : scal1 op z = true := by
+        simp only [scalM, Bool.or_eq_true, Bool.and_eq_true] at hz'
+        rcases hz' with ⟨p, -⟩ | ⟨p, -⟩ <;> exact p
+      exact (comm1 h1 hv s (hs.ap hu)).symm
+    · exact scalM_mv hz' k s trivial
+  · rw [← List.flatMap_append]
+    exact WP.expand h
+
+end
+
 /-! ## Entries of a table -/
 
 /-- A table of `N` bytes at `τ`, outside the area, which can be read. -/
@@ -176,6 +321,18 @@ theorem ldq_ok {m : M} {τ : Addr} {N : Nat} (H : Tn N b m.e τ) {n : Reg} {u o 
   have ht : m.tab b (τ + BitVec.ofNat 64 (u + o)) = some (m.e.o.read (τ + BitVec.ofNat 64 (u + o)) 16) :=
     ite_eq_left ⟨H.rd _ h, fun i => by rw [BitVec.add_assoc, ← BitVec.ofNat_add]; exact H.ap _ (by omega)⟩
   simp only [ex, ho.1, ite_true, hx, e, ht, ho.2, Option.map_some]
+
+/-- A load of a pair of vectors, as the two loads. -/
+theorem _root_.VG.Proof.Fe58.AArch64.T.ldpq {t t' : VReg} {n : Reg} {o : Nat} {is : List Instr} {m : M} {Q : M → Prop} (h : t ≠ t' ∧ o % 16 = 0 ∧ o ≤ 1008)
+    (k : T b (.block (.ldrq t n o :: .ldrq t' n (o + 16) :: is)) m Q) : T b (.block (.ldpq t t' n o :: is)) m Q := fun s hs hm => by
+  obtain ⟨s1, e1, w1⟩ := WP.block_cons_iff.mp (k s hs hm)
+  obtain ⟨s2, e2, w2⟩ := WP.block_cons_iff.mp w1
+  refine WP.block_cons_iff.mpr ⟨s2, ?_, w2⟩
+  show exec (.ldpq t t' n o) s = some s2
+  rw [← exec_ldpq_two h s]
+  change exec (.ldrq t n o) s = some s1 at e1
+  rw [e1]
+  exact e2
 
 /-! ## Vectors -/
 

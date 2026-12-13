@@ -2,7 +2,6 @@ module
 
 public import VerifiedGarbage.Impl.RsaPkcs1Sig.X86.Recover
 public import VerifiedGarbage.Proof.RsaPkcs1Sig.X86.EncodeHash
-public import VerifiedGarbage.Proof.RsaPkcs1Sig.X86.RecoverRegions
 public import VerifiedGarbage.Proof.RsaPkcs1Sig.X86.RecoverStackWord
 public import VerifiedGarbage.Spec.Weierstrass
 import VerifiedGarbage.Proof.Bignum.MemoryFrame

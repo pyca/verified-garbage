@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.AesXts.X86_64.Vaes.Loop
 public import VerifiedGarbage.Proof.AesXts.X86_64.Vaes.Top
 public import VerifiedGarbage.Impl.AesXts.X86_64AesNi
 import VerifiedGarbage.Proof.AesCbc.X86_64.Body
@@ -10,7 +11,6 @@ import VerifiedGarbage.Proof.Framework.X86_64.Exec
 import VerifiedGarbage.Proof.Aes.X86_64.CodeLit
 import VerifiedGarbage.Proof.Aes.X86_64.Lit
 import VerifiedGarbage.Proof.Framework.Contract
-public import VerifiedGarbage.Proof.AesXts.X86_64.Vaes.Step
 import VerifiedGarbage.Proof.Aes.X86_64.AesNi.Ctr32
 import VerifiedGarbage.Proof.Framework.Block
 import VerifiedGarbage.Proof.Framework.Lit

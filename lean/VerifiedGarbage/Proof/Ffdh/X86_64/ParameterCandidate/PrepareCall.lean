@@ -5,7 +5,6 @@ public import VerifiedGarbage.Proof.Ffdh.X86_64.ParameterCandidate.PhaseData
 public import VerifiedGarbage.Proof.Ffdh.X86_64.ParameterCandidate.PrepareCT
 public import VerifiedGarbage.Proof.Ffdh.X86_64.ParameterCandidate.Prepared
 public import VerifiedGarbage.Proof.Ffdh.X86_64.ParameterCandidate.RoundCall
-public import VerifiedGarbage.Proof.Ffdh.X86_64.ParameterCandidate.RoundState
 public import VerifiedGarbage.Proof.Ffdh.X86_64.ParameterCandidate.StageCTData
 public import VerifiedGarbage.Proof.MillerRabin.X86_64.Kernel
 import VerifiedGarbage.Proof.Bignum.X86_64.PcCT

@@ -182,7 +182,8 @@ theorem stepKD_nil (h : τ.bases = []) {i : Instr} {τ' : T} (hs : stepKD τ i =
   | shld d _ _ => cases hs; exact k d
   | btr d _ => cases hs; exact k d
   | popcnt d r => obtain ⟨-, rfl⟩ := some_cond hs; exact k d
-  | vpcompressw _ _ _ | kBroadcastLoad _ _ _ => cases hs
+  | vpcompressw _ _ _ => cases hs
+  | kBroadcastLoad _ _ m => obtain ⟨-, rfl⟩ := some_cond hs; exact nx
   | movImm64 d _ => cases hs; exact k d
   | leaSym d _ => cases hs; exact k d
   | movzx8 d m => obtain ⟨-, rfl⟩ := some_cond hs; exact k d
@@ -218,7 +219,7 @@ theorem stepKD_nil (h : τ.bases = []) {i : Instr} {τ' : T} (hs : stepKD τ i =
     simp only [stepKD, stepKDFn] at hs
     cases hk : pub τ k <;> rw [hk] at hs
     · cases hs
-    · exact storeStepKD_nil h hs
+    · exact storeStepKD_nil (τ := { τ with kregs := τ.kregs.insert .k1 }) h hs
   | stmxcsr m => exact storeStepKD_nil h hs
   | ldmxcsr m => obtain ⟨-, rfl⟩ := some_cond hs; exact h
   | lfence | kmovwK _ _ | kxorw _ _ _ => cases hs; exact h
@@ -237,7 +238,7 @@ theorem stepKD_nil (h : τ.bases = []) {i : Instr} {τ' : T} (hs : stepKD τ i =
 theorem leK_nil (h : τ.bases = []) {m : T} (hl : leK m τ = true) : m.bases = [] := by
   rw [leK_eq] at hl
   have hb : m.bases.all (τ.bases.contains ·) = true := by
-    simp only [le, Bool.and_eq_true] at hl; exact hl.1.1.1.2
+    simp only [le, Bool.and_eq_true] at hl; exact hl.1.1.1.1.2
   rw [h] at hb
   cases e : m.bases with
   | nil => rfl
@@ -245,7 +246,7 @@ theorem leK_nil (h : τ.bases = []) {m : T} (hl : leK m τ = true) : m.bases = [
 
 theorem leS_nil (h : τ.bases = []) {m : T} (hl : leS m τ = true) : m.bases = [] := by
   have hb : KList.all m.bases (memB · τ.bases) = true := by
-    simp only [leS, Bool.and_eq_true] at hl; exact hl.1.1.1.1.2
+    simp only [leS, Bool.and_eq_true] at hl; exact hl.1.1.1.1.1.2
   rw [h] at hb
   cases e : m.bases with
   | nil => rfl

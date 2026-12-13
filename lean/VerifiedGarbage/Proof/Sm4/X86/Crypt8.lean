@@ -38,10 +38,10 @@ theorem readW32_bit (m : Mem) (a : Addr) {i t : Nat} (hi : i < 4) (ht : t < 8) :
 abbrev tailBlock (s : State) (b : Nat) : Spec.Sm4.Block :=
   Spec.Sm4.blockAt s.mem ((s.gpr sb).setWidth 64 + BitVec.ofNat 64 (4 * tailSlot + 16 * b))
 
-theorem KeyCtx.of_ctx {s₀ s : State} {E : Nat → Spec.Sm4.Word} (hp : KeyCtx s₀ E) (hc : Ctx s₀ s) :
+theorem KeyCtx.of_ctx {s₀ s : State} {E : Nat → Spec.Sm4.Word} (hp : KeyCtx s₀ E) (hs : Stk s₀) (hc : Ctx s₀ s) :
     KeyCtx s E where
   scr := by rw [hc.wr, hc.base]; exact hp.scr
-  keys e he := by rw [hc.base]; exact (hp.keys e he).congr fun j hj => hc.entry hp he hj
+  keys e he := by rw [hc.base]; exact (hp.keys e he).congr fun j hj => hc.entry hp hs he hj
 
 theorem ok_bs {s₀ s : State} {E : Nat → Spec.Sm4.Word} (hp : KeyCtx s₀ E) (hc : Ctx s₀ s) : Ok bsCfg s where
   slotIn k hk := by
@@ -138,12 +138,12 @@ theorem fromBs_step {s₀ s : State} {E : Nat → Spec.Sm4.Word} (hp : KeyCtx s�
 
 /-- `crypt8`: each block of the tail buffer becomes the output of SM4's 32
 rounds with the table's round keys. -/
-theorem crypt8_wp {s₀ : State} {E : Nat → Spec.Sm4.Word} (hp : KeyCtx s₀ E) :
+theorem crypt8_wp {s₀ : State} {E : Nat → Spec.Sm4.Word} (hp : KeyCtx s₀ E) (hs : Stk s₀) :
     WP isa crypt8 s₀ fun s' => Ctx s₀ s' ∧
       ∀ b < 8, tailBlock s' b = outBlock (quads .enc E 8 (ofBlock (tailBlock s₀ b))) := by
   obtain ⟨s₁, e₁, c₁, X₁⟩ := toBs_step hp (Ctx.refl s₀)
   refine WP.seq (WP.of_runBlock ⟨s₁, e₁, ?_⟩)
-  refine WP.seq (WP.mono (rounds_wp .enc (hp.of_ctx c₁) X₁) fun s₂ ⟨c₂, X₂⟩ => ?_)
+  refine WP.seq (WP.mono (rounds_wp .enc (hp.of_ctx hs c₁) (hs.of_ctx c₁) X₁) fun s₂ ⟨c₂, X₂⟩ => ?_)
   have c₀₂ := c₁.trans c₂
   obtain ⟨s₃, e₃, c₃, -, -, hout⟩ := fromBs_step hp c₀₂ X₂
   exact WP.of_runBlock ⟨s₃, e₃, c₃, hout⟩

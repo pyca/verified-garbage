@@ -1,7 +1,6 @@
 module
 
 public import VerifiedGarbage.Proof.Hkdf.X86.Env
-public import VerifiedGarbage.Proof.Hkdf.X86.Key
 public import VerifiedGarbage.Proof.Hkdf.X86.Extract
 public import VerifiedGarbage.Proof.Hkdf.Common
 import VerifiedGarbage.Proof.Framework.Offset

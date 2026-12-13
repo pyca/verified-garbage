@@ -526,6 +526,7 @@ vg_rsa_oaep_decrypt_precomputed_crt_ifma512:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	kxorw k1, k1, k1
 	ret
 	.p2align 6
 
@@ -1051,6 +1052,7 @@ vg_rsa_oaep_decrypt_precomputed_crt_ifma:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	kxorw k1, k1, k1
 	ret
 	.p2align 6
 

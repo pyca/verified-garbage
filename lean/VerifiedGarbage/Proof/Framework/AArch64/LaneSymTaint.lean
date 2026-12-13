@@ -34,6 +34,13 @@ def wr (s : Taint.Step) (d : VReg) : Step :=
     | (lo, hi) => Taint.forceO (s.run g) fun g' => (setV lo d false).force fun lo' => (setV hi d false).force fun hi' =>
       some (@Prod.mk (RegSet Reg) (RegSet VReg × RegSet VReg) g' (@Prod.mk (RegSet VReg) (RegSet VReg) lo' hi'))⟩
 
+/-- An instruction that does to the general-purpose registers what `s` does, and makes `d` and `d'` secret. -/
+def wr2 (s : Taint.Step) (d d' : VReg) : Step :=
+  ⟨fun g q => match q with
+    | (lo, hi) => Taint.forceO (s.run g) fun g' => (setV lo d false).force fun lo₁ => (setV hi d false).force fun hi₁ =>
+      (setV lo₁ d' false).force fun lo' => (setV hi₁ d' false).force fun hi' =>
+      some (@Prod.mk (RegSet Reg) (RegSet VReg × RegSet VReg) g' (@Prod.mk (RegSet VReg) (RegSet VReg) lo' hi'))⟩
+
 /-- The step of a vector operation. -/
 def vopFn : VOp → Step
   | .dup a d n => LaneTaint.vopFn (.dup a d n)
@@ -50,7 +57,7 @@ def stepFn : Instr → List String → Step
   | .umov sz d n k => fun _ => LaneTaint.umovFn d n k sz
   | .ldrqTbl t n off name ws => fun _ => LaneTaint.stepFn (.ldrqTbl t n off name ws)
   | .ldrq t n off => fun _ => wr (Taint.stepFn (.ldrq t n off)) t
-  | .ldpq t u n off => fun _ => ordinary (Taint.stepFn (.ldpq t u n off)) false
+  | .ldpq t u n off => fun _ => wr2 (Taint.stepFn (.ldpq t u n off)) t u
   | i => fun _ => ordinary (Taint.stepFn i) true
 
 /-- `stepFn`, with its cases closed (`inline_match%`). -/
@@ -74,6 +81,24 @@ theorem wr_sound {τ τ' : T} {i : Instr} {d : VReg} {s : Taint.Step} {s₁ s₂
   obtain ⟨g', hg, rfl⟩ := hs
   obtain ⟨a, b⟩ := Taint.step_sound h.1 hg e₁ e₂
   exact ⟨a, b, RTaintL.agreeV_other h.2 (fun v hv => exec_vec (hd v hv) e₁) (fun v hv => exec_vec (hd v hv) e₂)⟩
+
+/-- A write of `d` and `d'` alone. -/
+theorem wr2_sound {τ τ' : T} {i : Instr} {d d' : VReg} {s : Taint.Step} {s₁ s₂ s₁' s₂' : State} (hr : ∀ g, s.run g = Taint.step g i)
+    (hd : ∀ v, v ≠ d → v ≠ d' → vclobbers i v = false) (h : LaneTaint.Agree τ s₁ s₂) (hs : (wr2 s d d').run τ.1 τ.2 = some τ')
+    (e₁ : exec i s₁ = some s₁') (e₂ : exec i s₂ = some s₂') : addrs i s₁ = addrs i s₂ ∧ LaneTaint.Agree τ' s₁' s₂' := by
+  obtain ⟨g, lo, hi⟩ := τ
+  simp only [wr2, hr, Taint.forceO_eq, RegSet.force_eq, Option.bind_eq_some_iff, Option.some.injEq] at hs
+  obtain ⟨g', hg, rfl⟩ := hs
+  obtain ⟨a, b⟩ := Taint.step_sound h.1 hg e₁ e₂
+  refine ⟨a, b, fun c v hv => ?_⟩
+  have hv' : v ∈ LaneTaint.get (both (both (lo, hi) d false) d' false) c := hv
+  by_cases e' : v = d'
+  · subst e'; exact absurd (RTaintL.mem_both_self.mp hv') (by simp)
+  have hv'' := (RTaintL.mem_both e').mp hv'
+  by_cases e : v = d
+  · subst e; exact absurd (RTaintL.mem_both_self.mp hv'') (by simp)
+  rw [exec_vec (hd v e e') e₁, exec_vec (hd v e e') e₂]
+  exact h.2 c v ((RTaintL.mem_both e).mp hv'')
 
 /-- A step `LaneTaint.step` has. -/
 theorem lane_sound {τ τ' : T} {i : Instr} {f : Step} {s₁ s₂ s₁' s₂' : State} (hf : f = LaneTaint.stepFn i)
@@ -106,6 +131,9 @@ theorem step_sound' {L : List String} {τ τ' : T} {i : Instr} {s₁ s₂ s₁' 
   | ldrq t n off =>
     exact wr_sound (fun _ => rfl) (fun v hv => by
       simp only [vclobbers, vdstOf, beq_eq_false_iff_ne, ne_eq, Option.some.injEq]; exact fun e => hv e.symm) h.1 hs e₁ e₂
+  | ldpq t u n off =>
+    exact wr2_sound (fun _ => rfl) (fun v hv hv' => by
+      simp only [vclobbers, Bool.or_eq_false_iff, beq_eq_false_iff_ne, ne_eq]; exact ⟨hv, hv'⟩) h.1 hs e₁ e₂
   | _ => exact lane_sound rfl h.1 hs e₁ e₂
 
 end VG.AArch64.LaneSymTaint
