@@ -148,11 +148,11 @@ def cmovsX : List Reg → Nat → List Instr
   | [], _ => []
   | t :: ts, d => .cmov .b t (.mem (ix .rax d)) :: cmovsX ts (d + 8)
 
-/-- The sum after `addHigh` (below `2p`) reduced modulo `p` into `[o]`, `o`
-at `ow`: stored there, `p` subtracted, and, if that borrowed, the sum taken
+/-- The sum after `addHigh` (below `2p`) reduced modulo `p` into `[o]`, the offset `o`
+kept in `x`: stored there, `p` subtracted, and, if that borrowed, the sum taken
 back from there. -/
-def csubO (ow : Nat) : List Instr :=
-  [.mov .rax (.mem (sc ow))] ++ storesX hiRegs 0 ++ chain .sub .sbb hiRegs modOff ++
+def csubO (x : XReg) : List Instr :=
+  [.movqR .rax x] ++ storesX hiRegs 0 ++ chain .sub .sbb hiRegs modOff ++
     [.alu .sbb .r12 (.imm 0)] ++ cmovsX hiRegs 0 ++ storesX hiRegs 0
 
 /-! ## A unit of the selection -/
@@ -162,53 +162,55 @@ def selX (q : Nat) : XReg :=
   [XReg.xmm0, .xmm1, .xmm2, .xmm3, .xmm4, .xmm5, .xmm6, .xmm7, .xmm8, .xmm9, .xmm10, .xmm11].getD q .xmm0
 
 /-- One unit: the mask of the counter (`xmm13`), the counter advanced, and
-for each column `q` the 16 bytes at `[colp + 256 q]` masked and or-ed into
-`xmm_q`; then `colp += 16`. Through `rax`, `xmm12`, `xmm13`. -/
+for each column `q` the 16 bytes at `[rdx + 256 q]` masked and or-ed into
+`xmm_q`; then `rdx += 16`. Through `xmm12` and `xmm13`. -/
 def selUnit : List Instr :=
-  [.mov .rax (.mem (sc COLP)), .movdquLoad .xmm12 (sc CTR), .xop (.bin .movdqa .xmm13 .xmm12),
+  [.movdquLoad .xmm12 (sc CTR), .xop (.bin .movdqa .xmm13 .xmm12),
     .xop (.bin .pcmpeqd .xmm13 .xmm15), .xop (.bin .paddd .xmm12 .xmm14), .movdquStore (sc CTR) .xmm12] ++
   (List.range 12).flatMap (fun q =>
-    [.movdquLoad .xmm12 { base := .rax, disp := 256 * q }, .xop (.bin .pand .xmm12 .xmm13),
+    [.movdquLoad .xmm12 { base := .rdx, disp := 256 * q }, .xop (.bin .pand .xmm12 .xmm13),
       .xop (.bin .por (selX q) .xmm12)]) ++
-  [.alu .add .rax (.imm 16), .store (sc COLP) .rax]
-
-/-- `selUnit` if `b`. -/
-def unitIf (b : Bool) : List Instr := if b then selUnit else []
+  [.alu .add .rdx (.imm 16)]
 
 /-! ## The functions -/
 
-/-- Phase 1: `o₁` and `o₂` kept, then product 1's columns into `P1L`, `P1H`,
-a unit after column `u`. -/
-def phase1 (ra rb : Reg) (ts : Nat → List (Nat × Nat × Bool)) (u : Nat) : List Instr :=
-  [.store (sc O1W) .rbx, .store (sc O2W) .r13] ++ clearAcc ++
-    (List.range 12).flatMap fun c => col ra rb ts p1At c ++ unitIf (c == u)
+/-- What the functions keep in vector registers, which they write no other way: `o₁` (`r12`) in
+`xmm0`, `o₂` (`r13`) in `xmm1`, and the caller's `rbx` and `rsi` in `xmm2` and `xmm3`. -/
+def keepIn : List Instr :=
+  [.xop (.movq .xmm0 .r12), .xop (.movq .xmm1 .r13), .xop (.movq .xmm2 .rbx), .xop (.movq .xmm3 .rsi)]
+
+/-- The caller's `rbx` and `rsi` back. -/
+def keepOut : List Instr := [.movqR .rbx .xmm2, .movqR .rsi .xmm3]
+
+/-- Phase 1: `o₁`, `o₂`, `rbx` and `rsi` kept (`keepIn`), then product 1's columns into `P1L`,
+`P1H`. -/
+def phase1 (ra rb : Reg) (ts : Nat → List (Nat × Nat × Bool)) : List Instr :=
+  keepIn ++ clearAcc ++ (List.range 12).flatMap fun c => col ra rb ts p1At c
 
 /-- What runs with product 2's column `c`: product 1's rounds, its high half
 added and its result reduced into `[o₁]`. -/
 def p1Piece (c : Nat) : List Instr :=
-  if c < 6 then roundW c else if c = 6 then addHigh P1H else if c = 7 then csubO O1W else []
+  if c < 6 then roundW c else if c = 6 then addHigh P1H else if c = 7 then csubO .xmm0 else []
 
 /-- Phase 2: product 1's low half into the window, then product 2's columns
-(into `P2L`, `P2H`) with product 1's reduction, a unit after step `c` for each
-`c` of `us`. -/
-def phase2 (ra rb : Reg) (ts : Nat → List (Nat × Nat × Bool)) (us : List Nat) : List Instr :=
-  loadLow P1L ++ clearAcc ++
-    (List.range 12).flatMap fun c => col ra rb ts p2At c ++ p1Piece c ++ unitIf (us.contains c)
+(into `P2L`, `P2H`) with product 1's reduction. -/
+def phase2 (ra rb : Reg) (ts : Nat → List (Nat × Nat × Bool)) : List Instr :=
+  loadLow P1L ++ clearAcc ++ (List.range 12).flatMap fun c => col ra rb ts p2At c ++ p1Piece c
 
-/-- Phase 3: product 2's reduction into `[o₂]`, a unit after round `u`. -/
-def phase3 (u : Nat) : List Instr :=
-  loadLow P2L ++ (List.range 6).flatMap (fun i => roundW i ++ unitIf (i == u)) ++ addHigh P2H ++ csubO O2W
+/-- Phase 3: product 2's reduction into `[o₂]`, then `rbx` and `rsi` back. -/
+def phase3 : List Instr :=
+  loadLow P2L ++ (List.range 6).flatMap roundW ++ addHigh P2H ++ csubO .xmm1 ++ keepOut
 
 /-- `vg_p384_mul2`'s body. -/
 def mul2Body : Prog isa :=
-  .seq (.block (phase1 .rsi .rbp mulTerms 5)) <|
-  .seq (.block (phase2 .r14 .r15 mulTerms [5])) <|
-  .block (phase3 2)
+  .seq (.block (phase1 .r10 .r11 mulTerms)) <|
+  .seq (.block (phase2 .r14 .r15 mulTerms)) <|
+  .block phase3
 
 /-- `vg_p384_sqr2`'s body. -/
 def sqr2Body : Prog isa :=
-  .seq (.block (phase1 .rsi .rsi sqrTerms 5)) <|
-  .seq (.block (phase2 .r14 .r14 sqrTerms [3, 8])) <|
-  .block (phase3 2)
+  .seq (.block (phase1 .r10 .r10 sqrTerms)) <|
+  .seq (.block (phase2 .r14 .r14 sqrTerms)) <|
+  .block phase3
 
 end VG.Impl.P384.X86_64.Pairs

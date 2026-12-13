@@ -183,11 +183,11 @@ theorem inc_eq : shufDwords ((0 : BitVec 64) ++ BitVec.ofNat 64 2) 0 = bc32 (Bit
 /-- The fixed part of `selSet`: the column pointer, the counter, its step and the index. -/
 theorem selSetHead_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) (hsz : CTR + 16 ≤ size)
     {i : Nat} (h8 : s.gpr .r8 = BitVec.ofNat 64 i) (hi : i < 2 ^ 32) :
-    WP isa (.block [.store (sc COLP) .rdx, .mov32 .rax (.imm 1), .xop (.movq .xmm12 .rax), .mov32 .rax (.imm 2),
+    WP isa (.block [.mov32 .rax (.imm 1), .xop (.movq .xmm12 .rax), .mov32 .rax (.imm 2),
         .xop (.movq .xmm13 .rax), .xop (.pshufd .xmm14 .xmm13 0), .xop (.bin .punpckldq .xmm12 .xmm13),
         .xop (.pshufd .xmm12 .xmm12 0x50), .movdquStore (sc CTR) .xmm12, .xop (.movq .xmm15 .r8),
         .xop (.pshufd .xmm15 .xmm15 0)]) s fun t =>
-      word t.mem base COLP = s.gpr .rdx ∧ t.mem.readW (off base CTR) 128 = ctrv 0 ∧
+      t.mem.readW (off base CTR) 128 = ctrv 0 ∧
       t.xmm .xmm14 = bc32 (BitVec.ofNat 32 2) ∧ t.xmm .xmm15 = bc32 (BitVec.ofNat 32 i) ∧
       Fr [.rax] base selW s t ∧
       (∀ x, x ≠ .xmm12 → x ≠ .xmm13 → x ≠ .xmm14 → x ≠ .xmm15 → t.xmm x = s.xmm x) := by
@@ -195,25 +195,15 @@ theorem selSetHead_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base si
   rw [selW_sz] at hsz
   have hctrw : InRegions s.wr (off base CTR) 16 :=
     ⟨_, hs.wr, hs.contains (d := CTR) (by unfold CTR; omega_using [hsz]) (by decide)⟩
-  have hcw : InRegions s.wr (off base COLP) 8 :=
-    ⟨_, hs.wr, hs.contains (d := COLP) (by unfold COLP; omega_using [hsz]) (by decide)⟩
   apply WP.of_runBlock
-  simp only [runBlock_cons, runStep_some, runBlock_nil, exec, ea_sc, hs.rdi, State.store64, hcw, ↓reduceIte,
+  simp only [runBlock_cons, runStep_some, runBlock_nil, exec, ea_sc, hs.rdi, ↓reduceIte,
     readSrc32, Option.map_some, State.setReg32, RegUpd.gpr_setReg, RegUpd.wr_setReg, RegUpd.wr_setXmm,
     RegUpd.mem_setReg, RegUpd.mem_setXmm, RegUpd.gpr_setXmm, RegUpd.rd_setReg, RegUpd.rd_setXmm, XOp.exec,
     State.store128, hctrw, Option.some.injEq, exists_eq_left', xmm_setXmm', RegUpd.xmm_setReg, reduceCtorEq]
   try simp only [imm32_eq (show 1 < 2 ^ 31 by decide), imm32_eq (show 2 < 2 ^ 31 by decide)]
-  have O₁ : Outside base COLP 8 s.mem (s.mem.writeW (off base COLP) (s.gpr .rdx)) :=
-    writeW_outside _ _ _ (by unfold COLP; omega_using [hsz, hn])
   have O₂ : ∀ (m : Mem) (v : BitVec 128), Outside base CTR 16 m (m.writeW (off base CTR) v) := fun m v =>
     writeW128_outside m base (d := CTR) v (by unfold CTR; omega_using [hsz, hn])
-  refine ⟨?_, ?_, ?_, ?_, ⟨fun r hr => ?_, fun x hx => ?_, rfl, rfl⟩, fun x h12 h13 h14 h15 => ?_⟩
-  · show Mem.readW _ (off base COLP) 64 = _
-    try dsimp only
-    try simp only [RegUpd.mem_setReg, RegUpd.mem_setXmm]
-    rw [outside_readW (O₂ _ _) (fun k hk => by
-      unfold COLP CTR; rw [ofs_off base (by omega_using [hsz, hn, hk])]; omega_using [hk])]
-    exact word_writeW_self ..
+  refine ⟨?_, ?_, ?_, ⟨fun r hr => ?_, fun x hx => ?_, rfl, rfl⟩, fun x h12 h13 h14 h15 => ?_⟩
   · rw [Mem.readW_writeW_self _ _ 16 _ (by decide)]; decide
   · decide
   · rw [shuf0, h8, dword_movq hi]
@@ -223,7 +213,7 @@ theorem selSetHead_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base si
   · unfold selW at hx
     try dsimp only
     try simp only [RegUpd.mem_setXmm]
-    rw [O₂ _ _ x (by simp only [COLP, CTR] at hx ⊢; omega_using [hx]), O₁ x (by simp only [COLP, CTR] at hx ⊢; omega_using [hx])]
+    rw [O₂ _ _ x (by simp only [CTR] at hx ⊢; omega_using [hx])]
   · simp [h12, h13, h14, h15]
 
 /-- What a block of vector instructions keeps: the general-purpose registers, the memory and the
@@ -393,121 +383,74 @@ theorem cols_word {tbl : List (List (Nat × Nat))} (hl : ∀ t ∈ tbl, t.length
   rw [h1, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (show e < tbl[c].length by omega)]
   rfl
 
-/-! ## The next selection's comb -/
-
-/-- `rbx` kept at `RBXW`, and `rbx - 1` but `0` for `0` in `rbx` and `rax`. -/
-theorem clamp_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) (hsz : RBXW + 8 ≤ size) {v : Nat}
-    (hb : s.gpr .rbx = BitVec.ofNat 64 v) (hv : v < 2 ^ 63) :
-    WP isa (.block clamp) s fun t => word t.mem base RBXW = BitVec.ofNat 64 v ∧
-      t.gpr .rbx = BitVec.ofNat 64 (v - 1) ∧ t.gpr .rax = BitVec.ofNat 64 (v - 1) ∧
-      Fr [.rax, .rbx] base (fun y => RBXW ≤ y ∧ y < RBXW + 8) s t ∧ t.xmm = s.xmm ∧ t.syms = s.syms := by
-  have hn := hs.nowrap
-  have hw : InRegions s.wr (off base RBXW) 8 := ⟨_, hs.wr, hs.contains (d := RBXW) hsz (by decide)⟩
-  apply WP.of_runBlock
-  simp only [clamp, runBlock_cons, runStep_some, runBlock_nil, exec, execAlu, readSrc, Option.bind_some, ea_sc,
-    hs.rdi, State.store64, hw, ↓reduceIte, RegUpd.gpr_setReg, RegUpd.cf_setReg,
-    RegUpd.cf_arithFlags, RegUpd.mem_setReg, RegUpd.mem_arithFlags, Option.some.injEq,
-    exists_eq_left', hb, Option.map_some]
-  have hval : BitVec.ofNat 64 v - BitVec.signExtend 64 (1 : BitVec 32) + BitVec.signExtend 64 (0 : BitVec 32) +
-      BitVec.setWidth 64 (BitVec.ofBool (decide ((BitVec.ofNat 64 v).toNat < (BitVec.signExtend 64 (1 : BitVec 32)).toNat))) =
-      BitVec.ofNat 64 (v - 1) := by
-    rw [show BitVec.signExtend 64 (1 : BitVec 32) = 1#64 by decide, show BitVec.signExtend 64 (0 : BitVec 32) = 0#64 by decide]
-    by_cases h0 : v = 0
-    · subst h0; decide
-    · have hv' : (BitVec.ofNat 64 v).toNat = v := by rw [BitVec.toNat_ofNat]; exact Nat.mod_eq_of_lt (by omega)
-      rw [hv', show decide (v < (1#64).toNat) = false by simp; omega]
-      rw [show BitVec.setWidth 64 (BitVec.ofBool false) = 0#64 by decide, BitVec.add_zero, BitVec.add_zero]
-      apply BitVec.eq_of_toNat_eq
-      rw [BitVec.toNat_sub, hv', BitVec.toNat_ofNat, BitVec.toNat_ofNat]
-      omega
-  rw [hval]
-  have O₁ : Outside base RBXW 8 s.mem (s.mem.writeW (off base RBXW) (BitVec.ofNat 64 v)) :=
-    writeW_outside _ _ _ (by unfold RBXW at hsz ⊢; omega)
-  refine ⟨word_writeW_self .., rfl, by simp, ⟨fun r hr => ?_, fun x hx => ?_, rfl, rfl⟩, ?_, rfl⟩
-  · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
-    simp [RegUpd.gpr_setReg, hr.1, hr.2]
-  · simp only [RegUpd.mem_setReg, RegUpd.mem_arithFlags]
-    exact O₁ x (by omega)
-  · simp [RegUpd.xmm_setReg, RegUpd.xmm_arithFlags]
-
 /-- The selection's start state. -/
 def sel0 (clr : Bool) (acc : Nat → BitVec 128) (B : Addr) : Sel :=
   ⟨fun q => if clr then 0 else acc q, ctrv 0, B⟩
 
-/-- `selSet`: the selection at its start, the accumulators cleared if `clr`. -/
+/-- `selSet`: the selection at its start, the accumulators cleared, the column pointer in `rdx`. -/
 theorem selSet_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) (hsz : CTR + 16 ≤ size)
-    {i : Nat} (h8 : s.gpr .r8 = BitVec.ofNat 64 i) (hi : i < 2 ^ 32) (clr : Bool) :
-    WP isa (.block (selSet clr)) s fun t =>
-      SelAt base (bc32 (BitVec.ofNat 32 i)) (bc32 (BitVec.ofNat 32 2)) (sel0 clr (fun q => s.xmm (selX q)) (s.gpr .rdx)) t ∧
+    {i : Nat} (h8 : s.gpr .r8 = BitVec.ofNat 64 i) (hi : i < 2 ^ 32) :
+    WP isa (.block selSet) s fun t =>
+      SelAt base (bc32 (BitVec.ofNat 32 i)) (bc32 (BitVec.ofNat 32 2)) (sel0 true (fun _ => 0) (s.gpr .rdx)) t ∧
       Fr [.rax] base selW s t ∧ (∀ x, (∀ q < 12, x ≠ selX q) → x ≠ .xmm12 → x ≠ .xmm13 → x ≠ .xmm14 → x ≠ .xmm15 →
         t.xmm x = s.xmm x) ∧ t.syms = s.syms := by
   rw [selSet, WP.block_append_iff]
-  refine WP.mono_syms (selSetHead_ok hs hsz h8 hi) fun t ⟨c₁, k₁, x14, x15, f₁, x₁⟩ sy₁ => ?_
-  cases clr with
-  | false =>
-    refine WP.block_nil ⟨⟨fun q hq => ?_, k₁, c₁, x15, x14⟩, f₁, fun x _ h12 h13 h14 h15 => x₁ x h12 h13 h14 h15, sy₁⟩
-    obtain ⟨n12, n13, n14, n15⟩ := selX_ne q hq
-    simp [sel0, x₁ _ n12 n13 n14 n15]
-  | true =>
-    simp only [↓reduceIte]
-    refine WP.mono_syms (clr_ok 12 t (Nat.le_refl _)) fun u ⟨a, b, c⟩ sy₂ => ⟨⟨fun q hq => ?_, ?_, ?_, ?_, ?_⟩,
-      ?_, fun x hx h12 h13 h14 h15 => ?_, sy₂.trans sy₁⟩
-    · simp [sel0, a q hq]
-    · rw [c.2.1]; exact k₁
-    · rw [c.2.1]; exact c₁
-    · rw [b _ fun q hq => (selX_ne q hq).2.2.2.symm]; exact x15
-    · rw [b _ fun q hq => (selX_ne q hq).2.2.1.symm]; exact x14
-    · exact f₁.trans (Fr.of_keeps (rs := [.rax]) (W := selW) (base := base) (c.mono fun _ h => absurd h List.not_mem_nil))
-    · rw [b x fun q hq h => hx q hq h, x₁ x h12 h13 h14 h15]
+  refine WP.mono_syms (selSetHead_ok hs hsz h8 hi) fun t ⟨k₁, x14, x15, f₁, x₁⟩ sy₁ => ?_
+  refine WP.mono_syms (clr_ok 12 t (Nat.le_refl _)) fun u ⟨a, b, c⟩ sy₂ => ⟨⟨fun q hq => ?_, ?_, ?_, ?_, ?_⟩,
+    ?_, fun x hx h12 h13 h14 h15 => ?_, sy₂.trans sy₁⟩
+  · simp [sel0, a q hq]
+  · rw [c.2.1]; exact k₁
+  · rw [c.1 _ (by simp), f₁.gpr _ (by decide)]; rfl
+  · rw [b _ fun q hq => (selX_ne q hq).2.2.2.symm]; exact x15
+  · rw [b _ fun q hq => (selX_ne q hq).2.2.1.symm]; exact x14
+  · exact f₁.trans (Fr.of_keeps (rs := [.rax]) (W := selW) (base := base) (c.mono fun _ h => absurd h List.not_mem_nil))
+  · rw [b x fun q hq h => hx q hq h, x₁ x h12 h13 h14 h15]
 
 section
 variable (K : TCombCfg) (tsym : String)
 
-/-- `selBegin`: the selection of entry `i` of table `g mod 16`, from `rbx = g`. -/
-theorem selBegin_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) (hsz : CTR + 16 ≤ size)
-    (htb : TCombCfg.tblBytes { K with tsym := tsym } = 3072) {g i : Nat} {T : Addr}
-    (hb : s.gpr .rbx = BitVec.ofNat 64 g) (hg : g < 64) (h8 : s.gpr .r8 = BitVec.ofNat 64 i) (hi : i < 2 ^ 32)
-    (hT : s.syms tsym = T) :
-    WP isa (.block (selBegin K tsym)) s fun t =>
-      SelAt base (bc32 (BitVec.ofNat 32 i)) (bc32 (BitVec.ofNat 32 2))
-        (sel0 true (fun q => s.xmm (selX q)) (T + BitVec.ofNat 64 (g % 16 * 3072))) t ∧
-      Fr [.rax, .rcx, .rdx] base selW s t ∧ (∀ x, (∀ q < 12, x ≠ selX q) → x ≠ .xmm12 → x ≠ .xmm13 → x ≠ .xmm14 →
-        x ≠ .xmm15 → t.xmm x = s.xmm x) ∧ t.syms = s.syms := by
-  rw [selBegin, WP.block_append_iff]
-  refine WP.mono (selSetupG_ok { K with tsym := tsym } s hb (st := 4) (nc := 16) (by omega) (by decide) (by decide)
-    (by omega) hT (by rw [htb]; decide)) fun t ⟨d₁, k₁, x₁, y₁⟩ => ?_
-  have ht : Scr t base size := hs.of_keeps k₁ (by decide)
-  rw [htb] at d₁
-  refine WP.mono (selSet_ok ht hsz (by rw [k₁.1 _ (by decide)]; exact h8) hi true) fun u ⟨a, f, x, y⟩ => ?_
-  rw [d₁] at a
-  refine ⟨?_, (Fr.of_keeps k₁).trans (f.mono (fun r hr => by rw [List.mem_singleton.mp hr]; decide) fun _ h => h),
-    fun z hz h12 h13 h14 h15 => (x z hz h12 h13 h14 h15).trans (by rw [x₁]), y.trans y₁⟩
-  · simpa [sel0, x₁] using a
+theorem hornerStride_scal (st : Nat) : ∀ d k, (TCombCfg.hornerStride st d k).all scalarI = true
+  | _, 0 => rfl
+  | d, k + 1 => by
+    simp only [TCombCfg.hornerStride, List.all_append, hornerStride_scal st (d + st) k, List.all_cons, List.all_nil]; rfl
 
-/-- `zeroSel`: units that keep the accumulators, from the table at `tsym`. -/
-theorem zeroSel_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) (hsz : CTR + 16 ≤ size) {T : Addr}
-    (hT : s.syms tsym = T) :
-    WP isa (.block (zeroSel tsym)) s fun t =>
-      SelAt base (bc32 (BitVec.ofNat 32 0)) (bc32 (BitVec.ofNat 32 2)) (sel0 false (fun q => s.xmm (selX q)) T) t ∧
-      Fr [.rax, .rdx, .r8] base selW s t ∧ (∀ x, (∀ q < 12, x ≠ selX q) → x ≠ .xmm12 → x ≠ .xmm13 → x ≠ .xmm14 →
-        x ≠ .xmm15 → t.xmm x = s.xmm x) ∧ t.syms = s.syms := by
-  rw [zeroSel, WP.block_append_iff]
-  refine WP.mono (show WP isa (.block [.leaSym .rdx tsym, .alu32 .xor .r8 (.reg .r8)]) s fun t =>
-      t.gpr .rdx = T ∧ t.gpr .r8 = BitVec.ofNat 64 0 ∧ Keeps [.rdx, .r8] s t ∧ t.xmm = s.xmm ∧ t.syms = s.syms by
-    apply WP.of_runBlock
-    simp only [runBlock_cons, runStep_some, runBlock_nil, exec, execAlu32, readSrc32, hT, 
-      Option.bind_some, RegUpd.gpr_setReg, State.setReg32, RegUpd.gpr_arithFlags, Option.some.injEq,
-      exists_eq_left', RegUpd.xmm_setReg, RegUpd.xmm_arithFlags]
-    refine ⟨by simp, by simp, ⟨fun r hr => ?_, rfl, rfl, rfl⟩, by simp, rfl⟩
-    simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
-    simp [RegUpd.gpr_setReg, hr.1, hr.2]) fun t ⟨d₁, e₁, k₁, x₁, y₁⟩ => ?_
-  have ht : Scr t base size := hs.of_keeps k₁ (by decide)
-  refine WP.mono (selSet_ok ht hsz e₁ (by decide) false) fun u ⟨a, f, x, y⟩ => ?_
-  rw [d₁] at a
-  refine ⟨?_, ((Fr.of_keeps k₁).mono (fun r hr => by revert r; decide) fun _ h => h).trans
-    (f.mono (fun r hr => by rw [List.mem_singleton.mp hr]; decide) fun _ h => h),
-    fun z hz h12 h13 h14 h15 => (x z hz h12 h13 h14 h15).trans (by rw [x₁]), y.trans y₁⟩
-  · simpa [sel0, x₁] using a
+theorem hdigit_scal (st i : Nat) : scalCode (.block (K.hdigit st i)) = true := by
+  simp only [scalCode, TCombCfg.hdigit, Impl.Weierstrass.X86_64.winIndex, List.all_append, hornerStride_scal,
+    List.all_cons, List.all_nil]; rfl
+
+/-- `selBegin` from `rbx = g`: the digit of comb `g` from the planes of the bits of `B`, and the selection of
+its entry from table `g mod 16`. -/
+theorem selBegin_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) (hsz : CTR + 16 ≤ size)
+    (htb : TCombCfg.tblBytes { K with tsym := tsym } = 3072) (hw6 : K.w = 6) (hbz : K.bits + 384 ≤ size)
+    {g B : Nat} {T : Addr} (hb : s.gpr .rbx = BitVec.ofNat 64 g) (hg : g < 64)
+    (hbits : ∀ q < 384, s.mem (off base (K.bits + q)) = if B.testBit q then 1 else 0) (hT : s.syms tsym = T) :
+    WP isa (.block (selBegin K tsym)) s fun t =>
+      SelAt base (bc32 (BitVec.ofNat 32 (hIdx B K.w 1 g 0 + 1))) (bc32 (BitVec.ofNat 32 2))
+        (sel0 true (fun _ => 0) (T + BitVec.ofNat 64 (g % 16 * 3072))) t ∧
+      Fr [.rax, .rcx, .rdx, .r8] base selW s t ∧ (∀ x, (∀ q < 12, x ≠ selX q) → x ≠ .xmm12 → x ≠ .xmm13 →
+        x ≠ .xmm14 → x ≠ .xmm15 → t.xmm x = s.xmm x) ∧ t.syms = s.syms := by
+  simp only [selBegin, List.append_assoc]
+  rw [WP.block_append_iff]
+  have hbits₁ : ∀ q < K.w * 64, s.mem (off base (K.bits + q)) = if B.testBit q then 1 else 0 := fun q hq => by
+    rw [hw6] at hq; exact hbits q hq
+  refine WP.mono_syms (WP.vecKeep (hdigit_scal K 1 0) (hdigit_ok K hs (B := B) (st := 1) (i := 0) (c := g)
+    (N := K.w * 64) (by omega) (by omega) (by omega) (by decide) (by rw [hw6]; omega) (by rw [hw6]; omega) hb hbits₁))
+    fun t₁ ⟨⟨_, r₁, k₁⟩, x₁, _⟩ sy₁ => ?_
+  have hs₁ := hs.of_keeps k₁ (by decide)
+  rw [WP.block_append_iff]
+  refine WP.mono (selSetupG_ok { K with tsym := tsym } t₁ (g := g) (T := T) (by rw [k₁.1 _ (by decide)]; exact hb)
+    (st := 4) (nc := 16) (by omega) (by decide) (by decide) (by omega) (by show t₁.syms tsym = T; rw [sy₁, hT])
+    (by rw [htb]; decide)) fun t₂ ⟨d₂, k₂, x₂, y₂⟩ => ?_
+  have hs₂ : Scr t₂ base size := hs₁.of_keeps k₂ (by decide)
+  rw [htb] at d₂
+  have hidx := hIdx_lt B K.w 1 g 0
+  have h32 : 2 ^ (K.w - 1) = 32 := by rw [hw6]
+  refine WP.mono (selSet_ok hs₂ hsz (i := hIdx B K.w 1 g 0 + 1) (by rw [k₂.1 _ (by decide)]; exact r₁) (by omega))
+    fun u ⟨a, f, x, y⟩ => ?_
+  rw [d₂] at a
+  refine ⟨a, ((Fr.of_keeps k₁).trans (Fr.of_keeps k₂ |>.mono (fun r hr => by revert r; decide) fun _ h => h)).trans
+      (f.mono (fun r hr => by rw [List.mem_singleton.mp hr]; decide) fun _ h => h),
+    fun z hz h12 h13 h14 h15 => (x z hz h12 h13 h14 h15).trans (by rw [x₂, x₁]), by rw [y, y₂, sy₁]⟩
 
 end
 
@@ -534,63 +477,6 @@ theorem selOk_tbl {s : State} {base : Addr} {size : Nat} {T : Addr} {ws : List (
     {idx inc : BitVec 128} {σ : Sel} (hσ : SelAt base idx inc σ s)
     (hc : σ.colp = T + BitVec.ofNat 64 o) : SelOk base size m₀ idx inc σ n s :=
   ⟨hσ, fun j hj => by rw [hc, bv_add_ofNat]; exact unitRd_tbl hTM hout (by omega) hm⟩
-
-section
-variable (K : TCombCfg) (tsym : String)
-
-/-- `nextSel` from `rbx = v`: the selection of comb `v - 1` (`0` for `v = 0`), its entry from the planes of the
-bits of `B`, then `rbx = v` again. -/
-theorem nextSel_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) (hsz : RBXW + 8 ≤ size)
-    (htb : TCombCfg.tblBytes { K with tsym := tsym } = 3072) (hw6 : K.w = 6) (hbz : K.bits + 384 ≤ size)
-    {v B : Nat} {T : Addr} (hb : s.gpr .rbx = BitVec.ofNat 64 v) (hv : v < 64)
-    (hbits : ∀ q < 384, s.mem (off base (K.bits + q)) = if B.testBit q then 1 else 0)
-    (hbW : RBXW + 8 ≤ K.bits ∨ K.bits + 384 ≤ RBXW) (hbS : CTR + 16 ≤ K.bits) (hT : s.syms tsym = T) :
-    WP isa (.block (nextSel K tsym)) s fun t =>
-      SelAt base (bc32 (BitVec.ofNat 32 (hIdx B K.w 1 (v - 1) 0 + 1))) (bc32 (BitVec.ofNat 32 2))
-        (sel0 true (fun _ => 0) (T + BitVec.ofNat 64 ((v - 1) % 16 * 3072))) t ∧
-      t.gpr .rbx = BitVec.ofNat 64 v ∧ word t.mem base RBXW = BitVec.ofNat 64 v ∧
-      Fr [.rax, .rbx, .rcx, .rdx, .r8] base (fun y => selW y ∨ (RBXW ≤ y ∧ y < RBXW + 8)) s t ∧ t.syms = s.syms := by
-  have hn := hs.nowrap
-  simp only [nextSel, List.append_assoc]
-  rw [WP.block_append_iff]
-  refine WP.mono (clamp_ok hs hsz hb (by omega)) fun t₁ ⟨w₁, b₁, _, f₁, x₁, y₁⟩ => ?_
-  have hs₁ := f₁.scr hs (by decide)
-  rw [WP.block_append_iff]
-  have hbits₁ : ∀ q < K.w * 64, t₁.mem (off base (K.bits + q)) = if B.testBit q then 1 else 0 := fun q hq => by
-    rw [hw6] at hq
-    rw [f₁.mem _ (by rw [ofs_off0 base (by omega)]; unfold RBXW at hbW ⊢; omega)]; exact hbits q hq
-  refine WP.mono_syms (hdigit_ok K hs₁ (B := B) (st := 1) (i := 0) (c := v - 1) (N := K.w * 64) (by omega) (by omega)
-    (by omega) (by decide) (by rw [hw6]; omega) (by rw [hw6]; omega) b₁ hbits₁) fun t₂ ⟨_, r₂, k₂⟩ sy₂ => ?_
-  have hs₂ := hs₁.of_keeps k₂ (by decide)
-  rw [WP.block_append_iff]
-  have hidx := hIdx_lt B K.w 1 (v - 1) 0
-  have h32 : 2 ^ (K.w - 1) = 32 := by rw [hw6]
-  refine WP.mono (selBegin_ok K tsym (T := T) hs₂ (by unfold RBXW at hsz; unfold CTR; omega) htb (g := v - 1)
-    (by rw [k₂.1 _ (by decide), b₁]) (by omega) r₂ (by omega)
-    (by rw [sy₂, y₁, hT])) fun t₃ ⟨a₃, f₃, x₃, y₃⟩ => ?_
-  have hs₃ := f₃.scr hs₂ (by decide)
-  apply WP.of_runBlock
-  have hm₃ : word t₃.mem base RBXW = BitVec.ofNat 64 v := by
-    rw [f₃.word (fun i hi h => by unfold selW COLP CTR RBXW at h; omega) (by decide),
-      show word t₂.mem base RBXW = word t₁.mem base RBXW by rw [k₂.2.1]]
-    exact w₁
-  simp only [runBlock_cons, runStep_some, runBlock_nil, exec, readSrc_sc hs₃ (d := RBXW) hsz, Option.map_some,
-    RegUpd.gpr_setReg, ↓reduceIte, Option.some.injEq, exists_eq_left', hm₃]
-  refine ⟨⟨fun q hq => ?_, a₃.ctr, a₃.colp, a₃.idx, a₃.inc⟩, trivial, by simpa [RegUpd.mem_setReg] using hm₃,
-    ⟨fun r hr => ?_, fun x hx => ?_, f₃.rd.trans
-    (k₂.2.2.1.trans f₁.rd), f₃.wr.trans (k₂.2.2.2.trans f₁.wr)⟩, ?_⟩
-  · rw [RegUpd.xmm_setReg, a₃.acc q hq]
-    simp [sel0]
-  · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
-    simp only [RegUpd.gpr_setReg, hr.2.1, ↓reduceIte]
-    rw [f₃.gpr r (by simp [hr.1, hr.2.2.1, hr.2.2.2.1]), k₂.1 r (by simp [hr.1, hr.2.2.1, hr.2.2.2.1, hr.2.2.2.2]),
-      f₁.gpr r (by simp [hr.1, hr.2.1])]
-  · simp only [RegUpd.mem_setReg]
-    rw [f₃.mem x fun h => hx (.inl h), k₂.2.1, f₁.mem x fun h => hx (.inr h)]
-  · show t₃.syms = s.syms
-    rw [y₃, sy₂, y₁]
-
-end
 
 theorem sum_const {α : Type} : ∀ (l : List α) (k : Nat), (l.map fun _ => k).sum = l.length * k
   | [], _ => by simp
@@ -679,16 +565,16 @@ theorem movRcx_ok (s : State) {v : Nat} (hv : v < 2 ^ 31) :
 theorem selLoop_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) (hsz : CTR + 16 ≤ size)
     {m₀ : Mem} {idx inc : BitVec 128} {σ : Sel} (hσ : SelOk base size m₀ idx inc σ 16 s) :
     WP isa selLoop s fun t => SelOk base size m₀ idx inc (stepN m₀ idx inc 16 σ) 0 t ∧
-      Fr [.rax, .rcx] base selW s t ∧ (∀ x, (∀ q : Nat, q < 12 → x ≠ selX q) → x ≠ .xmm12 → x ≠ .xmm13 →
+      Fr [.rdx, .rcx] base selW s t ∧ (∀ x, (∀ q : Nat, q < 12 → x ≠ selX q) → x ≠ .xmm12 → x ≠ .xmm13 →
         t.xmm x = s.xmm x) ∧ t.syms = s.syms := by
   unfold selLoop
   refine WP.seq (WP.mono_syms (WP.vecKeep (by decide) (movRcx_ok s (v := 16) (by decide)))
     fun t₀ ⟨⟨c₀, k₀⟩, x₀, _⟩ sy₀ => ?_)
   have hs₀ := hs.of_keeps k₀ (by decide)
-  have F₀ : Fr [.rax, .rcx] base selW s t₀ := (Fr.of_keeps k₀).mono (fun r hr => by
+  have F₀ : Fr [.rdx, .rcx] base selW s t₀ := (Fr.of_keeps k₀).mono (fun r hr => by
     rw [List.mem_singleton.mp hr]; decide) fun _ h => h
   refine countLoop_ok (Inv := fun k t => t.gpr .rcx = BitVec.ofNat 64 k ∧
-      SelOk base size m₀ idx inc (stepN m₀ idx inc (16 - k) σ) k t ∧ Fr [.rax, .rcx] base selW s t ∧
+      SelOk base size m₀ idx inc (stepN m₀ idx inc (16 - k) σ) k t ∧ Fr [.rdx, .rcx] base selW s t ∧
       (∀ x, (∀ q : Nat, q < 12 → x ≠ selX q) → x ≠ .xmm12 → x ≠ .xmm13 → t.xmm x = s.xmm x) ∧ t.syms = s.syms)
     (n := 16) (fun k t h1 h2 ⟨c, S, F, X, Y⟩ => ?_) (fun t ⟨_, S, F, X, Y⟩ => ⟨S, F, X, Y⟩) (by decide)
     ⟨c₀, ?_, F₀, fun x _ _ _ => by rw [x₀], sy₀⟩
@@ -701,7 +587,7 @@ theorem selLoop_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size)
     refine WP.mono_syms (WP.vecKeep (by decide) (decRcx_ok u (k := n + 1) (by omega) (by omega)
       (by rw [Fu.gpr _ (by decide), c]))) fun v ⟨⟨cv, zv, kv⟩, xv, _⟩ syv => ⟨⟨cv, ?_, ?_, ?_, ?_⟩, zv⟩
     · have SV := SelOk.of_fr Su (Fr.of_keeps (W := fun _ => False) (base := base) kv) (fun _ h => h.elim)
-        hs.nowrap hsz fun x _ => by rw [xv]
+        hs.nowrap hsz (by decide) fun x _ => by rw [xv]
       rw [show 16 - (n + 1 - 1) = 16 - (n + 1) + 1 by omega, stepN_succ']
       simpa using SV
     · exact (F.trans (Fu.mono (fun r hr => by rw [List.mem_singleton.mp hr]; decide) fun _ h => h)).trans
@@ -710,6 +596,6 @@ theorem selLoop_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size)
     · intro x hx h12 h13; rw [xv, Xu x hx h12 h13, X x hx h12 h13]
     · rw [syv, syu, Y]
   · exact SelOk.of_fr hσ (Fr.of_keeps (W := fun _ => False) (base := base) k₀) (fun _ h => h.elim) hs.nowrap hsz
-      fun x _ => by rw [x₀]
+      (by decide) fun x _ => by rw [x₀]
 
 end VG.Proof.P384.X86_64.Pairs

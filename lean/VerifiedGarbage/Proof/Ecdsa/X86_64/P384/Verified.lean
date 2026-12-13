@@ -511,6 +511,12 @@ abbrev p384bW : List (BitVec 64) := p384b.combWords p384h4.d
 
 theorem p384b_combConsts : p384b.combConsts = [("VG_P384_HCOMB64", p384bW), ("VG_P384_HCOMB4T", p384bTW)] := rfl
 
+/-- `p384bW` has `16 · 32 · 12` words. -/
+theorem p384bW_length : p384bW.length = 6144 :=
+  (Proof.Weierstrass.tcombWords_length (n := p384b.n) (R := p384b.R) (p := p384b.C.p) (H := 32)
+    (tbl := Impl.P384.hcomb64) (Proof.Weierstrass.hamb_shape_of_check Proof.P384.hcomb64Checks).1
+    (Proof.Weierstrass.hamb_shape_of_check Proof.P384.hcomb64Checks).2).trans rfl
+
 /-- `p384bTW` has `16 · 12 · 32` words. -/
 theorem p384bTW_length : p384bTW.length = 6144 := by
   have hs := Proof.Weierstrass.hamb_shape_of_check Proof.P384.hcomb64Checks
@@ -525,12 +531,18 @@ theorem p384bTW_length : p384bTW.length = 6144 := by
 
 /-- The memory of the contracts' witnesses: the signed comb's table at `0x100000`, the table by columns at
 `0x200000` (irreducible: unfolding it in a definitional check would evaluate the tables). -/
-@[irreducible] def satMemB : Mem := constMem2 0x100000 p384sW 0x200000 p384bTW
+@[irreducible] def satMemB : Mem := constMem2 0x100000 p384bW 0x200000 p384bTW
 
-theorem satMemB_held : ∀ i < p384sW.length,
-    satMemB.readW (0x100000 + BitVec.ofNat 64 (8 * i)) 64 = p384sW.getD i 0 := by
+theorem satMemB_held : ∀ i < p384bW.length,
+    satMemB.readW (0x100000 + BitVec.ofNat 64 (8 * i)) 64 = p384bW.getD i 0 := by
   unfold satMemB
-  exact constMem2_held₁ _ _ _ _ (by rw [p384sW_length]; decide) (by rw [p384bTW_length]; decide)
+  exact constMem2_held₁ _ _ _ _ (by rw [p384bW_length]; decide) (by rw [p384bTW_length]; decide)
+
+/-- The tables' regions, `8 · 6144` bytes each at the statics' addresses. -/
+theorem p384b_constRegions (f : String → BitVec 64) :
+    Abi.constRegions f [("VG_P384_HCOMB64", p384bW), ("VG_P384_HCOMB4T", p384bTW)] =
+      [⟨f "VG_P384_HCOMB64", 49152⟩, ⟨f "VG_P384_HCOMB4T", 49152⟩] := by
+  rw [Abi.constRegions_cons, Abi.constRegions_cons, Abi.constRegions_nil, p384bW_length, p384bTW_length]
 
 theorem satMemB_heldT : ∀ i < p384bTW.length,
     satMemB.readW (0x200000 + BitVec.ofNat 64 (8 * i)) 64 = p384bTW.getD i 0 := by
