@@ -501,4 +501,134 @@ theorem buildW_ok (hc : BaseCfgOk c) (hn : Ecw.NOk c.n) (ha : c.C.a ≠ 0) (hC :
       exact ptAt_aff hc hC hx hy hz hqx hqy
 
 
+/-! ## Nibbles -/
+
+/-- The digit `vg_ecw_select` takes from byte `j / 2` of `k`: nibble `j`. -/
+theorem dgt_eq {m : Mem} {base : Addr} {a n j : Nat} (hj : j < 16 * n) :
+    Ecw.dgt (m (off base (a + j / 2))) j = (wordsVal m base a n >>> (4 * j)) % 16 := by
+  apply Nat.eq_of_testBit_eq; intro b
+  have hb8 : ∀ x, 8 ≤ x → (m (off base (a + j / 2))).toNat.testBit x = false := fun x hx =>
+    Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le (m _).isLt (Nat.pow_le_pow_right (by decide) hx))
+  have hbyte : ∀ x < 8, (m (off base (a + j / 2))).toNat.testBit x =
+      (wordsVal m base a n).testBit (8 * (j / 2) + x) :=
+    fun x hx => by rw [BitVec.testBit_toNat]; exact testBit_byte m base (by omega) hx
+  rw [show (16 : Nat) = 2 ^ 4 from rfl, Nat.testBit_mod_two_pow, Nat.testBit_shiftRight]
+  unfold Ecw.dgt
+  split
+  · rw [show (16 : Nat) = 2 ^ 4 from rfl, Nat.testBit_div_two_pow]
+    by_cases hb : b < 4
+    · rw [hbyte _ (by omega), show 8 * (j / 2) + (b + 4) = 4 * j + b by omega]; simp [hb]
+    · rw [hb8 _ (by omega)]; simp [hb]
+  · rw [show (16 : Nat) = 2 ^ 4 from rfl, Nat.testBit_mod_two_pow]
+    by_cases hb : b < 4
+    · rw [hbyte _ (by omega), show 8 * (j / 2) + b = 4 * j + b by omega]
+    · simp [hb]
+
+theorem nib_split (k j : Nat) (hj : 1 ≤ j) : (k >>> (4 * (j - 1))) % 16 + 16 * (k >>> (4 * j)) = k >>> (4 * (j - 1)) := by
+  have : k >>> (4 * j) = (k >>> (4 * (j - 1))) / 16 := by
+    rw [show 4 * j = 4 * (j - 1) + 4 by omega, Nat.shiftRight_add, Nat.shiftRight_eq_div_pow]
+  rw [this]; omega
+
+/-! ## `R = 16 R` -/
+
+theorem quadPre_ok (s : State) {jj : Nat} (_hjj : jj < 2 ^ 16) (h19 : s.gpr .x19 = BitVec.ofNat 64 jj) :
+    WP isa (.block [.movz .x .x2 4 2, .add .x .x19 .x19 .x2]) s fun t =>
+      t.gpr .x19 = BitVec.ofNat 64 (jj + 4 * 2 ^ 32) ∧ Keeps [.x2, .x19] s t := by
+  have hv : (BitVec.setWidth Size.x.bits (4 : BitVec 16) <<< (16 * 2) : BitVec Size.x.bits) =
+      BitVec.ofNat 64 (4 * 2 ^ 32) := by decide
+  apply WP.of_runBlock
+  simp only [runBlock_cons, runStep_some, runBlock_nil, exec, read_x, show 16 * 2 < Size.x.bits by decide,
+    ite_true, RegUpd.gpr_write, ite_false, reduceCtorEq, BitVec.setWidth_eq, Option.some.injEq, exists_eq_left', hv]
+  refine ⟨?_, fun r hr => ?_, rfl, rfl, rfl, rfl⟩
+  · rw [h19, BitVec.ofNat_add_ofNat]
+  · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+    simp only [RegUpd.gpr_write, hr.1, hr.2, ite_false]
+
+theorem quadTail_ok (s : State) {jj q : Nat} (hjj : jj < 2 ^ 16) (hq1 : 1 ≤ q) (hq : q ≤ 4)
+    (h19 : s.gpr .x19 = BitVec.ofNat 64 (jj + q * 2 ^ 32)) :
+    WP isa (.block [.movz .x .x2 1 2, .sub .x .x19 .x19 .x2, .lsr .x .x2 .x19 32]) s fun t =>
+      t.gpr .x19 = BitVec.ofNat 64 (jj + (q - 1) * 2 ^ 32) ∧ t.gpr .x2 = BitVec.ofNat 64 (q - 1) ∧
+      Keeps [.x2, .x19] s t := by
+  have hv : (BitVec.setWidth Size.x.bits (1 : BitVec 16) <<< (16 * 2) : BitVec Size.x.bits) =
+      BitVec.ofNat 64 (2 ^ 32) := by decide
+  apply WP.of_runBlock
+  simp only [runBlock_cons, runStep_some, runBlock_nil, exec, read_x, show 16 * 2 < Size.x.bits by decide,
+    ite_true, RegUpd.gpr_write, ite_false, reduceCtorEq, BitVec.setWidth_eq, Option.some.injEq, exists_eq_left', hv]
+  have e : BitVec.ofNat 64 (jj + q * 2 ^ 32) - BitVec.ofNat 64 (2 ^ 32) = BitVec.ofNat 64 (jj + (q - 1) * 2 ^ 32) := by
+    apply BitVec.eq_of_toNat_eq
+    have : (q - 1) * 2 ^ 32 + 2 ^ 32 = q * 2 ^ 32 := by
+      rw [← Nat.succ_mul, Nat.succ_eq_add_one, Nat.sub_add_cancel hq1]
+    rw [BitVec.toNat_sub, BitVec.toNat_ofNat, BitVec.toNat_ofNat, BitVec.toNat_ofNat]
+    omega
+  rw [h19, e]
+  refine ⟨rfl, ?_, fun r hr => ?_, rfl, rfl, rfl, rfl⟩
+  · apply BitVec.eq_of_toNat_eq
+    rw [BitVec.toNat_ushiftRight, BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.shiftRight_eq_div_pow]
+    simp only [Size.bits]
+    omega
+  · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+    simp only [RegUpd.gpr_write, hr.1, hr.2, ite_false]
+
+/-- The doublings' loop at `x19 = jj + q 2³²`: `R = [2^(4 - q) a]P`. -/
+structure QInv (c : Cfg) (base : Addr) (P : Point c.C) (s₀ : State) (jj a : Nat) (q : Nat) (t : State) : Prop where
+  scr : Scr t base size
+  keep : KeepRegs (.x30 :: powClob c.n) s₀ t
+  unch : Unch base (gBodyW c) s₀.mem t.mem
+  x19 : t.gpr .x19 = BitVec.ofNat 64 (jj + q * 2 ^ 32)
+  r : PtAt c base t.mem (c.sl RX) (mul (2 ^ (4 - q) * a) P)
+  tbl : ∀ m < 16, PtAt c base t.mem (Ecw.ent c.n m) (mul m P)
+
+/-- `R` apart from `T`'s pieces. -/
+theorem r_apart_t (h0 : 0 < c.n) : ∀ w ∈ [(64 + 8 * c.n * TX, 16 * Ecw.pcs c.n)],
+    c.sl RX + 24 * c.n ≤ w.1 ∨ w.1 + w.2 ≤ c.sl RX := by
+  intro w hw; rw [List.mem_singleton.mp hw, sl_n]; left; simp only [TX, RX]; omega
+
+theorem ent_apart_t (h8 : c.n ≤ 8) {e : Nat} : ∀ w ∈ [(64 + 8 * c.n * TX, 16 * Ecw.pcs c.n)],
+    Ecw.ent c.n e + 24 * c.n ≤ w.1 ∨ w.1 + w.2 ≤ Ecw.ent c.n e := by
+  intro w hw; rw [List.mem_singleton.mp hw]; right; have := pcs_le (n := c.n); simp only [Ecw.ent, Ecw.tbN, TX, Ecw.pcs]; omega
+
+theorem qStep_ok (hc : BaseCfgOk c) (hn : Ecw.NOk c.n) (ha : c.C.a ≠ 0) (hC : Law c.C) {P : Point c.C}
+    (hP : onCurve c.C P = true) {base : Addr} {s₀ : State} (hW : WCon c base s₀.mem) {jj a q : Nat} (hjj : jj < 2 ^ 16)
+    {t : State} (hq1 : 1 ≤ q) (hq : q ≤ 4) (I : QInv c base P s₀ jj a q t) :
+    WP isa (.seq (.block [GeneralMul.setN c]) (.seq GeneralMul.hDbl (.seq (GeneralSum.sum c)
+        (.block [.movz .x .x2 1 2, .sub .x .x19 .x19 .x2, .lsr .x .x2 .x19 32])))) t
+      fun t' => QInv c base P s₀ jj a (q - 1) t' ∧ t'.gpr .x2 = BitVec.ofNat 64 (q - 1) := by
+  have h8 := hn.le
+  have h0 := hn.pos
+  have hnw := I.scr.nowrap
+  have hp := pcs_ge c.n
+  have hp' := pcs_le h0
+  have hsz : size = 8192 := rfl
+  refine WP.seq (WP.mono (setN_ok h8 t) fun t₁ ⟨e3, k₁⟩ => ?_)
+  have hs₁ := I.scr.of_keeps k₁ (by decide)
+  have m₁ : t₁.mem = t.mem := k₁.mem
+  refine WP.seq (WP.mono (Ecw.hDbl_ok hs₁ hn e3) fun t₂ ⟨C₂, U₂, K₂⟩ => ?_)
+  have hs₂ := K₂.scr hs₁ (by decide)
+  rw [m₁] at C₂ U₂
+  rw [so_eq, so_eq] at C₂
+  have R₂ := I.r.unch U₂ (by rw [so_eq]; exact r_apart_t h0) (by have := slRX24 (c := c) (by omega); omega)
+  rw [so_eq] at U₂
+  have T₂ := I.r.cpd C₂
+  have E₂ : ∀ m < 16, PtAt c base t₂.mem (Ecw.ent c.n m) (mul m P) := fun m hm =>
+    (I.tbl m hm).unch U₂ (by rw [← so_eq]; exact ent_apart_t h8) (by have := ent_le (n := c.n) hm; omega)
+  obtain hW₂ := hW.unch h8 h0 hnw (ub_cover I.unch U₂ (cov_tx rfl))
+  refine WP.seq (WP.mono (sumAdd_ok hc ha hC hP hs₂ hW₂ R₂ T₂) fun t₃ ⟨K₃, hs₃, V₃, R₃⟩ => ?_)
+  have E₃ : ∀ m < 16, PtAt c base t₃.mem (Ecw.ent c.n m) (mul m P) := fun m hm =>
+    (E₂ m hm).unch V₃ (ent_apart_sl h8 (by decide)) (by have := ent_le (n := c.n) hm; omega)
+  have b₃ : t₃.gpr .x19 = BitVec.ofNat 64 (jj + q * 2 ^ 32) := by
+    rw [K₃.gpr _ (fun h => (List.mem_cons.mp h).elim (by decide) (x19_not_clob _)), K₂.gpr _ (by decide),
+      k₁.gpr _ (by decide)]
+    exact I.x19
+  refine WP.mono (quadTail_ok t₃ hjj hq1 hq b₃) fun t₄ ⟨b₄, x₄, k₄⟩ =>
+    ⟨⟨hs₃.of_keeps k₄ (by decide), ?_, ?_, b₄, ?_, ?_⟩, x₄⟩
+  · exact (((I.keep.trans ((Keeps.regs k₁).mono x3_powClob)).trans ((ekeep_regs K₂).mono (hClob_powClob hn))).trans
+      (K₃.mono clob_powClob)).trans ((Keeps.regs k₄).mono (fun r hr => by
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+        rcases hr with rfl | rfl <;> simp [powClob, clob]))
+  · rw [k₄.mem]; exact ub_sum (ub_cover I.unch U₂ (cov_tx rfl)) V₃
+  · rw [k₄.mem, show 2 ^ (4 - (q - 1)) * a = 2 ^ (4 - q) * a + 2 ^ (4 - q) * a by
+      rw [show 4 - (q - 1) = (4 - q) + 1 by omega, Nat.pow_succ]; rw [Nat.mul_comm (2 ^ (4 - q)) 2, Nat.mul_assoc]; omega]
+    exact R₃
+  · intro m hm; rw [k₄.mem]; exact E₃ m hm
+
 end VG.Proof.Ecdsa.AArch64
