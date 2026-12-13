@@ -140,14 +140,16 @@ structure AI (base : Addr) (s : State) (Q : Point c.C) (m : Nat) : Prop where
   d : PtOk c base s (c.pt DX DY DZ) (mul (m + 1) Q)
   q : PtOk c base s (c.pt RX RY ONEP) Q
 
-/-- What the table's additions write. -/
-abbrev addsW : List (Nat × Nat) := [(64 + 8 * c.n * 17, 96 * c.n), (c.jt, 384 * c.n), (own c.n, 64 * c.n)]
+/-- What the table's additions write: and where their function keeps `ra`, `E`'s first word. -/
+abbrev addsW : List (Nat × Nat) :=
+  [(64 + 8 * c.n * 17, 96 * c.n), (c.jt, 384 * c.n), (own c.n, 64 * c.n), (64 + 8 * c.n * 58, 8)]
 
 /-- `Q`, the affine point of `R`'s first two slots. -/
 abbrev qOf (base : Addr) (s : State) : Point c.C := .affine (tmv c.C c.n base s (c.sl RX)) (tmv c.C c.n base s (c.sl RY))
 
 /-- What the table's construction writes. -/
-abbrev buildW : List (Nat × Nat) := [(64 + 8 * c.n * 17, 96 * c.n), (c.jt, 384 * c.n), (own c.n, 64 * c.n)]
+abbrev buildW : List (Nat × Nat) :=
+  [(64 + 8 * c.n * 17, 96 * c.n), (c.jt, 384 * c.n), (own c.n, 64 * c.n), (64 + 8 * c.n * 58, 8)]
 
 /-- What `vg_<curve>_mul`'s body reads at the start. -/
 structure WPre (base : Addr) (s : State) : Prop where
@@ -636,6 +638,52 @@ theorem ent_of (Kt : Kit) {base : Addr} {s s' : State} {e : Nat} {P : Point Kt.c
       (by omega_using []) (by omega_using []))
     (k (Kt.c.jt + 24 * Kt.c.n * e + 16 * Kt.c.n) (by omega_using []) (by omega_using []))
 
+/-- The table's addition `T = D + Q`, called as a function of its own
+(`Cfg.addCall`), which keeps `ra` at `E`'s first word. -/
+theorem addCall_ok (Kt : Kit) (hL : Law Kt.c.C) {base : Addr} {s : State} (hw : WsReg s base)
+    (ha : wordsVal s.mem base (Kt.c.sl AP) Kt.c.n = Kt.c.C.a * 2 ^ (64 * Kt.c.n) % Kt.c.C.p)
+    (hb : wordsVal s.mem base (Kt.c.sl B3P) Kt.c.n = 3 * Kt.c.C.b * 2 ^ (64 * Kt.c.n) % Kt.c.C.p)
+    {P P' : Point Kt.c.C} (hP : onCurve Kt.c.C P = true) (hP' : onCurve Kt.c.C P' = true)
+    (hd : PtOk Kt.c base s (Kt.c.pt DX DY DZ) P) (hq : PtOk Kt.c base s (Kt.c.pt RX RY ONEP) P') :
+    WP isa (Cfg.addCall Kt.c) s fun s' =>
+      Kp s s' ∧ Unch base ((64 + 8 * Kt.c.n * 58, 8) :: addW Kt.c (Kt.c.pt TX TY TZ)) s.mem s'.mem ∧
+      PtOk Kt.c base s' (Kt.c.pt TX TY TZ) (Spec.Weierstrass.add P P') := by
+  have L := Kt.bounds
+  have hn := hw.nowrap
+  obtain hsv : Cfg.addSave Kt.c = 64 + 8 * Kt.c.n * 58 := Kt.slE
+  obtain hu : WsReg s.callEntry base :=
+    ⟨by rw [State.callEntry_gpr _ (by decide)]; exact hw.s0, by rw [State.callEntry_wr]; exact hw.wr, hw.nowrap, hw.al⟩
+  refine callBody_wp ?_
+  rw [Cfg.addFn, hsv]
+  have h₁ : WP isa (.block (sdAt .ra wb (64 + 8 * Kt.c.n * 58))) s.callEntry fun s₁ =>
+      Mupd s.callEntry s₁ (s.callEntry.mem.writeW (off base (64 + 8 * Kt.c.n * 58)) (s.callEntry.gpr .ra)) := by
+    rw [← List.append_nil (sdAt .ra wb _)]
+    exact sdAt_ws hu (by decide) (by omega_using [L]) (by omega_arith) fun s₁ m₁ => WP.block_nil m₁
+  refine WP.seq (WP.mono h₁ fun s₁ m₁ => ?_)
+  obtain O₁ : Outside base (64 + 8 * Kt.c.n * 58) 8 s.mem s₁.mem := by
+    rw [m₁.mem]; exact writeW_outside _ _ _ (by omega_using [L])
+  obtain hw₁ : WsReg s₁ base := ⟨by rw [m₁.gpr]; exact hu.s0, by rw [m₁.wr]; exact hu.wr, hw.nowrap, hw.al⟩
+  obtain k₁ : ∀ d, d + 8 * Kt.c.n ≤ 64 + 8 * Kt.c.n * 58 →
+      wordsVal s₁.mem base d Kt.c.n = wordsVal s.mem base d Kt.c.n := fun d h =>
+    O₁.unch.wordsVal (by simp only [List.mem_singleton, forall_eq]; omega_using [h]) (by omega_using [h, L])
+  refine WP.seq (WP.mono (Kt.addPt_ok hL hw₁ ((k₁ _ (sl_lt _ (by decide))).trans ha) ((k₁ _ (sl_lt _ (by decide))).trans hb)
+    (p := Kt.c.pt DX DY DZ) (q := Kt.c.pt RX RY ONEP) (o := Kt.c.pt TX TY TZ)
+    (apart_rcb Kt.n1 (by decide) (by decide)) Kt.jSl_adds hP hP'
+    (hd.of_eq (k₁ _ (sl_lt _ (by decide))) (k₁ _ (sl_lt _ (by decide))) (k₁ _ (sl_lt _ (by decide))))
+    (hq.of_eq (k₁ _ (sl_lt _ (by decide))) (k₁ _ (sl_lt _ (by decide))) (k₁ _ (sl_lt _ (by decide)))))
+    fun s₂ ⟨k₂, U₂, p₂⟩ => ?_)
+  obtain hw₂ := hw₁.of_kp k₂
+  rw [← List.append_nil (ldAt .ra wb _)]
+  refine ldAt_ws hw₂ (by omega_using [L]) (by omega_arith) fun s₃ u₃ => WP.block_nil ⟨?_, ?_, ?_, ?_⟩
+  · rw [u₃.gpr, U₂.word (by wa_dec) (by omega_using [L]),
+      m₁.mem, word_writeW_self]
+  · refine ⟨fun r hr => ?_, by rw [u₃.rd, k₂.rd, m₁.rd]; rfl, by rw [u₃.wr, k₂.wr, m₁.wr]; rfl,
+      by rw [u₃.sp, k₂.sp, m₁.sp]; rfl⟩
+    rw [u₃.other _ (by intro h; subst h; exact absurd hr (by decide)), k₂.gpr r hr, m₁.gpr,
+      State.callEntry_gpr _ (preserved_not_link r hr)]
+  · rw [u₃.mem]; exact O₁.unch.trans U₂
+  · exact p₂.of_eq (by rw [u₃.mem]) (by rw [u₃.mem]) (by rw [u₃.mem])
+
 /-- The additions of `[e]Q` for `e = 2 … m + 1`. -/
 theorem adds_ok (Kt : Kit) (hL : Law Kt.c.C) {base : Addr} {Q : Point Kt.c.C} (hQ : onCurve Kt.c.C Q = true) :
     ∀ m ≤ 14, ∀ {s : State}, AI Kt.c base s Q 0 →
@@ -649,8 +697,7 @@ theorem adds_ok (Kt : Kit) (hL : Law Kt.c.C) {base : Addr} {Q : Point Kt.c.C} (h
     have hw₁ := A₁.ws
     have hn := hw₁.nowrap
     -- `T = D + Q`.
-    refine WP.seq (WP.mono (Kt.addPt_ok hL hw₁ A₁.kc.ap A₁.kc.bp (p := Kt.c.pt DX DY DZ) (q := Kt.c.pt RX RY ONEP)
-      (o := Kt.c.pt TX TY TZ) (apart_rcb Kt.n1 (by decide) (by decide)) Kt.jSl_adds (hL.onCurve_mul hQ _) hQ A₁.d A₁.q)
+    refine WP.seq (WP.mono (Kt.addCall_ok hL hw₁ A₁.kc.ap A₁.kc.bp (hL.onCurve_mul hQ _) hQ A₁.d A₁.q)
       fun s₂ ⟨k₂, U₂, p₂⟩ => ?_)
     rw [mul_succ' hL hQ, show m + 1 + 1 = m + 2 by omega_using []] at p₂
     obtain hw₂ := hw₁.of_kp k₂
@@ -659,7 +706,10 @@ theorem adds_ok (Kt : Kit) (hL : Law Kt.c.C) {base : Addr} {Q : Point Kt.c.C} (h
         wordsVal s₁.mem base d Kt.c.n := Kt.keepU U₂ (by wa_dec)
     obtain far₂ : ∀ d, Kt.c.jt ≤ d → d + 8 * Kt.c.n ≤ Kt.c.jt + 384 * Kt.c.n
         → wordsVal s₂.mem base d Kt.c.n = wordsVal s₁.mem base d Kt.c.n :=
-      fun d h1 h2 => U₂.wordsVal (fun w hw => by have := (Kt.addW_T w hw).2; omega_using [h1, h2, this]) (by omega_using [h2, L, L1])
+      fun d h1 h2 => U₂.wordsVal (fun w hw => by
+        rcases List.mem_cons.mp hw with rfl | hw
+        · omega_using [h1, L]
+        · have := (Kt.addW_T w hw).2; omega_using [h1, h2, this]) (by omega_using [h2, L, L1])
     -- Stored to entry `m + 2`.
     refine WP.block_append (WP.mono (Kt.store_ok hw₂ (e := m + 2) (by omega_using [hm]) (by wa_dec) p₂)
       fun s₃ ⟨p₃, r₃, O₃⟩ => ?_)
@@ -688,7 +738,9 @@ theorem adds_ok (Kt : Kit) (hL : Law Kt.c.C) {base : Addr} {Q : Point Kt.c.C} (h
       · rcases List.mem_append.mp hw with hw | hw
         · rcases List.mem_append.mp hw with hw | hw
           · exact ⟨w, hw, Nat.le_refl _, Nat.le_refl _⟩
-          · exact (Kt.addW_T w hw).1
+          · rcases List.mem_cons.mp hw with rfl | hw
+            · exact ⟨_, by simp, Nat.le_refl _, Nat.le_refl _⟩
+            · exact (Kt.addW_T w hw).1
         · rw [List.mem_singleton] at hw
           subst hw
           exact Kt.entW (by omega_using [hm])

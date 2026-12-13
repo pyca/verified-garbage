@@ -16,8 +16,9 @@ Montgomery's form, the result in `R`), with the curve's Jacobian doubling
 1. the table of `[e]Q` for `e < 16` at `c.jt` (`24 n` bytes each, past the
    slots when they reach it), stored through `a6 = s0 + jt` as verification's
    table is (`Verify.Cfg.storePt`): `O = (0 : 1 : 0)` and `Q = (x : y : 1)`,
-   then `[e]Q = [e - 1]Q + Q` by fourteen complete additions (`Verify.Cfg.addPt`,
-   `rcb` or, for `a = -3`, `rcb3`) in the slots `D` and `T`;
+   then `[e]Q = [e - 1]Q + Q` by fourteen calls of one complete addition
+   (`Verify.Cfg.addPt`, `rcb` or, for `a = -3`, `rcb3`) in the slots `D` and
+   `T`, `vg_<curve>_window_add` (`addCall`);
 2. from `R = O`, for the windows `j` from `16 n - 1` down to `0`,
    `R = 16 R + [k_j]Q`:
    * the nibble `k_j` (`nibble`) and the masks of its four bits, then the
@@ -49,12 +50,31 @@ def zeroPt : Pt := c.pt ZERO ZERO ZERO
 /-- `o = p`. -/
 def copyPt (o p : Pt) : List Instr := copy c.n o.x p.x ++ copy c.n o.y p.y ++ copy c.n o.z p.z
 
-/-- `[e + 2]Q = [e + 1]Q + Q` in `T` from `D`, stored, and `D = T`, for
-`e` from 0 up to `e`. -/
+/-- Where the table's addition keeps `ra`: the first word of the entry `E`,
+which only the windows write, once the table is built. -/
+def addSave : Nat := c.sl c.EX
+
+/-- The name of the table's addition, `vg_<curve>_window_add`. -/
+def addName : String := s!"vg_{c.FP.S.curve}_window_add"
+
+/-- `T = D + Q` by the complete addition, as the code of a function of its
+own: its calls of the field's functions write `ra`, so it keeps `ra` at
+`addSave` around them. -/
+def addFn : Prog isa :=
+  .seq (.block (sdAt .ra wb (addSave c))) <|
+  .seq (Verify.Cfg.addPt c (c.pt DX DY DZ) (c.pt RX RY ONEP) (c.pt TX TY TZ))
+    (.block (ldAt .ra wb (addSave c)))
+
+/-- `T = D + Q`, by a call of `addName`: one copy of the addition for the
+fourteen of the table. -/
+def addCall : Prog isa := .call (addName c) (addFn c)
+
+/-- `[e + 2]Q = [e + 1]Q + Q` in `T` from `D` (`addCall`), stored, and
+`D = T`, for `e` from 0 up to `e`. -/
 def adds : Nat → Prog isa
   | 0 => .block []
   | e + 1 => .seq (adds e) <|
-    .seq (Verify.Cfg.addPt c (c.pt DX DY DZ) (c.pt RX RY ONEP) (c.pt TX TY TZ))
+    .seq (addCall c)
       (.block (Verify.Cfg.storePt c (e + 2) (c.pt TX TY TZ) ++ copyPt c (c.pt DX DY DZ) (c.pt TX TY TZ)))
 
 /-- The table: `O`, `Q`, then `[e]Q` for `e = 2 … 15`. -/
