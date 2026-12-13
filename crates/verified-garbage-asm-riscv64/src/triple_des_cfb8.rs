@@ -27,7 +27,7 @@ call {vg_triple_des_prepare}
 beqz s3, 20f
 21:
 .base64 "g2IKAiMoWgKDYkoCIypaApMPCn+Tjw+8I7AfAA=="
-call {vg_triple_des_block_encrypt}
+call {vg_triple_des_block}
 .base64 "kw8Kf5OPD7yDsA8Ag0IJAANDCgOzwmIAIwBZAINCGgIjAFoCg0IqAqMAWgKDQjoCIwFaAoNCSgKjAVoCg0JaAiMCWgKDQmoCowJaAoNCegIjA1oCg0IJAKMDWgIFCf0Z"
 bnez s3, 21b
 20:
@@ -43,7 +43,7 @@ bnez t2, 23b
 .p2align 6
 .option pop"#,
         vg_triple_des_prepare = sym super::triple_des::vg_triple_des_prepare::vg_triple_des_prepare,
-        vg_triple_des_block_encrypt = sym super::triple_des::vg_triple_des_block_encrypt::vg_triple_des_block_encrypt,
+        vg_triple_des_block = sym super::triple_des::vg_triple_des_block::vg_triple_des_block,
     )
 }
 
@@ -71,7 +71,7 @@ call {vg_triple_des_prepare}
 beqz s3, 20f
 21:
 .base64 "g2IKAiMoWgKDYkoCIypaApMPCn+Tjw+8I7AfAA=="
-call {vg_triple_des_block_encrypt}
+call {vg_triple_des_block}
 .base64 "kw8Kf5OPD7yDsA8Ag0IaAiMAWgKDQioCowBaAoNCOgIjAVoCg0JKAqMBWgKDQloCIwJaAoNCagKjAloCg0J6AiMDWgKDQgkAowNaAoNCCQADQwoDs8JiACMAWQAFCf0Z"
 bnez s3, 21b
 20:
@@ -87,6 +87,6 @@ bnez t2, 23b
 .p2align 6
 .option pop"#,
         vg_triple_des_prepare = sym super::triple_des::vg_triple_des_prepare::vg_triple_des_prepare,
-        vg_triple_des_block_encrypt = sym super::triple_des::vg_triple_des_block_encrypt::vg_triple_des_block_encrypt,
+        vg_triple_des_block = sym super::triple_des::vg_triple_des_block::vg_triple_des_block,
     )
 }

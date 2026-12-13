@@ -1,10 +1,10 @@
-// The functions of `src/internal/vg_triple_des_modes_crypt_decrypt.rs` of `verified-garbage-asm-riscv64`, as text: generated from
+// The functions of `src/internal/vg_triple_des_modes_crypt.rs` of `verified-garbage-asm-riscv64`, as text: generated from
 // Lean (`lean/VerifiedGarbage/TCB/Rust.lean`) with them, and not compiled.
 // Each instruction the printer encodes is here as its text, and in
 // `src/` as its machine code, which `lean/VerifiedGarbage/TCB/<ISA>/Encode.lean`
 // gives.
 
-vg_triple_des_modes_crypt_decrypt:
+vg_triple_des_modes_crypt:
 	.option push
 	.option arch, +m, +c
 	addi t0, s4, 48
@@ -23,12 +23,10 @@ vg_triple_des_modes_crypt_decrypt:
 	addi a2, s2, 0
 	addi s11, s3, 0
 	call {vg_triple_des_transpose}
-	addi a3, s0, 888
-	call {vg_triple_des_pass_decrypt}
-	addi a3, s0, 640
-	call {vg_triple_des_pass_encrypt}
-	addi a3, s0, 632
-	call {vg_triple_des_pass_decrypt}
+	addi a3, s0, 512
+	call {vg_triple_des_pass}
+	call {vg_triple_des_pass}
+	call {vg_triple_des_pass}
 	call {vg_triple_des_transpose}
 	addi s1, a1, 0
 	addi s2, a2, 0
