@@ -1207,12 +1207,16 @@ class FreshCopies(unittest.TestCase):
                       'idea-ecb-encrypt', 'idea-ofb', 'rc2-cbc-encrypt', 'seed-cbc-decrypt-reused', 'seed-ofb',
                       'sm4-ecb-encrypt', 'sm4-cfb128-decrypt', 'sm4-ctr', 'sm4-gcm-stream-encrypt', 'sm4-ofb',
                       '3des-ecb-encrypt-24', 'triple-des-cbc-decrypt', 'triple-des-cfb8-encrypt',
-                      'triple-des-cfb64-decrypt', 'triple-des-ofb', 'tdes-cmac', 'tdes-cmac-verify']:
+                      'triple-des-cfb64-decrypt', 'triple-des-ofb', 'tdes-cmac', 'tdes-cmac-verify',
+                      'rsa_pkcs1_sign', 'rsa_pkcs1_verify', 'dsa_sign_q160', 'dsa_verify_q256',
+                      'dsa_verify_cold_q224']:
             self.assertTrue(bench_compare.FRESH_COPIES.match(group), group)
         for group in ['x25519', 'ed25519_verify', 'x448', 'ed448_verify',
                       'chacha20', 'poly1305', 'xchacha20poly1305', 'rc4', 'quic-hp-chacha20', 'gcm-ghash',
                       'sha512-256-hash', 'sha512-verify', 'mldsa65_sign', 'sha1', 'hmac-sha1',
-                      'pbkdf2-hmac-sha1', 'hmac-md5', 'sha256-hash', 'sha3-256']:
+                      'pbkdf2-hmac-sha1', 'hmac-md5', 'sha256-hash', 'sha3-256',
+                      'rsa_keygen_generate', 'dsa_generate_parameters', 'ffdh_generate_parameters',
+                      'rsa_pkcs1_sign_once', 'dsa_generate_key_q256']:
             self.assertFalse(bench_compare.FRESH_COPIES.match(group), group)
 
     def test_the_copies_select_only_the_modules_with_those_groups(self):
@@ -1241,7 +1245,8 @@ class FreshCopies(unittest.TestCase):
                 'cast5_cbc', 'cast5_cfb', 'cast5_ecb', 'cast5_ofb', 'idea_cbc', 'idea_cfb', 'idea_ecb', 'idea_ofb',
                 'rc2_cbc', 'seed_cbc', 'seed_cfb', 'seed_ecb', 'seed_ofb',
                 'sm4_cbc', 'sm4_cfb', 'sm4_ctr', 'sm4_ecb', 'sm4_gcm', 'sm4_ofb', 'cmac_triple_des',
-                'triple_des_cbc', 'triple_des_cfb', 'triple_des_cfb8', 'triple_des_ecb', 'triple_des_ofb']
+                'triple_des_cbc', 'triple_des_cfb', 'triple_des_cfb8', 'triple_des_ecb', 'triple_des_ofb',
+                'rsa_pkcs1_sig', 'dsa']
         self.assertLessEqual(set(held), set(selected))
         for name in set(selected) - set(held):
             self.assertTrue('sha512' in catalog[name] or 'sha256' in catalog[name], name)

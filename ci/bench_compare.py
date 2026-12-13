@@ -186,20 +186,23 @@ TARGET = pathlib.Path("bench-target").resolve()
 # groups (AES's, in every mode and with CMAC and QUIC's header protection,
 # Blowfish's, Camellia's, CAST5's, IDEA's, RC2's, SEED's, SM4's and Triple
 # DES's: one run of each side of the same code measured them more than 1%
-# apart).
+# apart), and RSA PKCS #1 signing and verification and DSA signing and
+# verification (not key or parameter generation, whose copies would run past
+# the job's 30 minutes).
 # They run from `--copies` copies of each binary.
 FRESH_COPIES = re.compile(
     r"^(?:ec(?:dsa|dh)?_|chacha20poly1305"
     r"|(?:aes|blowfish|camellia|cast5|idea|rc2|seed|sm4|triple-des|3des|tdes|quic-hp-aes)-"
     r"|pbkdf2-hmac-sha(?:384|512)|sha(?:384|512)(?:-224|-256)?$|mlkem(?:768|1024)_"
     r"|hmac-sha(?:384|512)(?:-224|-256)?(?:-verify)?$"
-    r"|sha(?:224|256)$|(?:hmac|pbkdf2-hmac)-sha(?:224|256)(?:-verify)?$|x(?:25519|448)_(?:public_key|generate)$|ed(?:25519|448)_(?:keygen|sign)$)")
+    r"|sha(?:224|256)$|(?:hmac|pbkdf2-hmac)-sha(?:224|256)(?:-verify)?$|x(?:25519|448)_(?:public_key|generate)$|ed(?:25519|448)_(?:keygen|sign)$"
+    r"|rsa_pkcs1_(?:sign|verify)$|dsa_(?:sign|verify(?:_cold)?)_q\d+$)")
 # The `VG_BENCH_MODULES` of the copies' runs when the sides are not
 # interleaved (which select each benchmark by `VG_BENCHES`): the modules
 # whose benchmarks hold those groups. The binary sets up every selected
 # benchmark before criterion's filter applies (RSA keys of up to 4096 bits
 # among them), which took about 110 s of each copy's run with every module.
-FRESH_COPIES_MODULES = ("chacha20poly1305 aes blowfish camellia cast5 idea rc2 seed sm4 triple_des cmac_triple_des sha512 mlkem sha256 x25519 ed25519 x448 ed448 ecdsa_p192"
+FRESH_COPIES_MODULES = ("rsa_pkcs1_sig dsa chacha20poly1305 aes blowfish camellia cast5 idea rc2 seed sm4 triple_des cmac_triple_des sha512 mlkem sha256 x25519 ed25519 x448 ed448 ecdsa_p192"
                         " ecdh_p192 ec_p192_compressed ecdsa_p224 ecdh_p224 ec_p224_compressed ecdsa_p256 ecdh_p256"
                         " ec_p256_compressed ecdsa_p384 ecdh_p384 ec_p384_compressed ecdsa_p521 ecdh_p521"
                         " ec_p521_compressed ecdsa_secp256k1 ecdh_secp256k1 ec_secp256k1_compressed"
