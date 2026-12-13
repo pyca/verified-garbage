@@ -72,8 +72,8 @@ def toEntry : Prog isa :=
 /-- The table: `T_0 = R mod m`, `T_1 = x R mod m`, then `a := a T_1` into
 each entry from 2 to 15 (`s7` the entry); then `a := T_0`. -/
 def table : Prog isa :=
-  .seq one (.seq (montOp 8 1 7) (.seq (montOp 9 4 1) (.seq (copy 6 9) (.seq (.block [.li .s7 2])
-    (.seq (.loop (.seq (montOp 6 6 9) (.seq toEntry
+  .seq one (.seq (montOpC 8 1 7) (.seq (montOpC 9 4 1) (.seq (copy 6 9) (.seq (.block [.li .s7 2])
+    (.seq (.loop (.seq (montOpC 6 6 9) (.seq toEntry
         (.block [.addi .s7 .s7 1, .addi .t2 .s7 (-16)]))) (.nonzero .t2))
       (copy 6 8))))))
 
@@ -95,8 +95,8 @@ def pow2q : Prog isa :=
 
 /-- The table `T_j = x^j R' mod m`, for `R' = 2^(64 w + q)`. -/
 def table57 : Prog isa :=
-  .seq pow2q (.seq (montOp 8 7 1) (.seq (montOp 4 4 1) (.seq (copy 6 8) (.seq (.block [.li .s7 1])
-    (.loop (.seq (montOp 6 6 4) (.seq toEntry (.block [.addi .s7 .s7 1, .addi .t2 .s7 (-16)]))) (.nonzero .t2))))))
+  .seq pow2q (.seq (montOpC 8 7 1) (.seq (montOpC 4 4 1) (.seq (copy 6 8) (.seq (.block [.li .s7 1])
+    (.loop (.seq (montOpC 6 6 4) (.seq toEntry (.block [.addi .s7 .s7 1, .addi .t2 .s7 (-16)]))) (.nonzero .t2))))))
 
 /-- `M := m` and `A := T_0`. -/
 def init57 : Prog isa :=
@@ -118,19 +118,19 @@ def window57 : Prog isa :=
 
 /-- Out of Montgomery form: `A R'⁻¹` (at most `m`) into array 6, then reduced, by `R² mod m` and 1, into array 4. -/
 def exit57 : Prog isa :=
-  .seq one (.seq (copy 5 7) (.seq mulE (.seq pack (.seq one (.seq (montOp 6 6 1) (montOp 4 7 6))))))
+  .seq one (.seq (copy 5 7) (.seq mulE (.seq pack (.seq one (.seq (montOpC 6 6 1) (montOpC 4 7 6))))))
 
 /-- A window, `s10` four times the windows left: four squares, counting `s10` down, then
 `a := a T_d` for the window's digit (`digit`). -/
 def windowW : Prog isa :=
-  .seq (.loop (.seq (sqrOp 6 6 5) (.block [.addi .s10 .s10 (-1), .logicImm .and .t2 .s10 3])) (.nonzero .t2))
-    (.seq (.block digit) (.seq (WinSelect.winSelect 5 8) (montOp 6 6 5)))
+  .seq (.loop (.seq (sqrOpC 6 6 5) (.block [.addi .s10 .s10 (-1), .logicImm .and .t2 .s10 3])) (.nonzero .t2))
+    (.seq (.block digit) (.seq (WinSelect.winSelect 5 8) (montOpC 6 6 5)))
 
 /-- `x^d mod m` into array 4, for `d`'s `s10` bytes at `s9`: the table, the
 windows of every byte (`s10` four times the windows left), then out of
 Montgomery form. -/
 def powWin : Prog isa :=
-  .seq table (.seq (.block [.shift .sll .d .s10 .s10 3]) (.seq (.loop windowW (.nonzero .s10)) (montOp 4 6 7)))
+  .seq table (.seq (.block [.shift .sll .d .s10 .s10 3]) (.seq (.loop windowW (.nonzero .s10)) (montOpC 4 6 7)))
 
 /-- `powWin` in radix `2⁵⁷`, for `w = 8 q` with `2 ≤ q ≤ 6`. -/
 def powWin57 : Prog isa :=
@@ -143,9 +143,12 @@ def may57 : List Instr :=
 
 /-- `powWin` as the function `name`, which a call enters with `ra` and
 `t0`–`t6` changed: it computes `w` (`wOfSize`) and `-m⁻¹ mod 2⁶⁴` (`minv`)
-again, and uses `powWin57` where it may. The caller's `ra` is lost, as with any call. -/
+again, and uses `powWin57` where it may. Its multiplications and squares
+are calls (`montOpC`, `sqrOpC`), which write `ra`, so it keeps its return
+address in `s8`, which it writes. The caller's `ra` is lost, as with any call. -/
 def powWinCall (name : String) : Prog isa :=
-  .call name (.seq (.block (wOfSize ++ minv ++ may57)) (.ite (.zero .t2) powWin57 powWin))
+  .call name (.seq (.block ([.addi .s8 .ra 0] ++ wOfSize ++ minv ++ may57))
+    (.seq (.ite (.zero .t2) powWin57 powWin) (.block [.addi .ra .s8 0])))
 
 /-- `powWin` as the function `vg_bignum_pow_win`, which DSA and RSA's CRT
 call. -/
