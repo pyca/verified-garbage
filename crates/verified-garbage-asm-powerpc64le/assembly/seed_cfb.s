@@ -440,7 +440,8 @@ vg_seed_cfb128_decrypt:
 	addi %r4, %r5, 1088
 	or %r6, %r5, %r5
 	li %r5, 16
-	bl {vg_seed_encrypt_blocks}
+	li %r7, 0
+	bl {vg_seed_blocks}
 	or %r5, %r8, %r8
 	addi %r3, %r3, -0
 	lwz %r8, 0(%r31)
