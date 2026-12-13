@@ -2,6 +2,9 @@ module
 
 public import VerifiedGarbage.Proof.Ecdsa.AArch64.EcwCopy
 import VerifiedGarbage.Proof.Framework.Block
+import VerifiedGarbage.Proof.Framework.AArch64.Reduce
+import VerifiedGarbage.Proof.Weierstrass.AArch64.Bits
+import VerifiedGarbage.Proof.Weierstrass.AArch64.Loop
 import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
 import VerifiedGarbage.Proof.Framework.AArch64.Exec
 
@@ -518,5 +521,245 @@ theorem initB_ok {s : State} {base : Addr} (hs : Scr s base wsz) {n : Nat} (hn :
     have a₆ : EKeep hClob [.v0] w₂ u₇ := k₇'.mono (by decide) (fun _ h => h)
     have a₇ : EKeep hClob [.v0] u₇ t := k₈'.mono (by decide) (fun _ h => h)
     exact K₈.trans (a₁.trans (a₂.trans (a₃.trans (a₄.trans (a₅.trans (a₆.trans a₇))))))
+
+/-! ## `vg_ecw_select` -/
+
+/-- Nibble `j` of the little-endian number whose byte `j / 2` is `b`. -/
+def dgt (b : BitVec 8) (j : Nat) : Nat := if j % 2 = 1 then b.toNat / 16 else b.toNat % 16
+
+theorem dgt_lt (b : BitVec 8) (j : Nat) : dgt b j < 16 := by
+  have := b.isLt
+  unfold dgt; split <;> omega
+
+/-- The nibble, by masks: `x6 = dgt b j` from `x7 = b` and `x2 = j`. -/
+theorem digit_ok {s : State} {b : BitVec 8} {j : Nat} (h7 : s.gpr .x7 = b.setWidth 64)
+    (h2 : s.gpr .x2 = BitVec.ofNat 64 j) :
+    WP isa (.block [.movz .x .x9 15 0, .logic .and .x .x6 .x7 .x9, .lsr .x .x7 .x7 4,
+      .lsl .x .x8 .x2 63, .lsr .x .x8 .x8 63, .movz .x .x9 0 0, .sub .x .x8 .x9 .x8,
+      .logic .eor .x .x7 .x7 .x6, .logic .and .x .x7 .x7 .x8, .logic .eor .x .x6 .x6 .x7]) s fun t =>
+      t.gpr .x6 = BitVec.ofNat 64 (dgt b j) ∧ VKeep [.x6, .x7, .x8, .x9] [] s t := by
+  apply WP.of_runBlock
+  simp only [runBlock_cons, runStep_some, runBlock_nil, exec, read_x, show 16 * 0 < Size.x.bits by decide,
+    show (4 : Nat) < Size.x.bits by decide, show (63 : Nat) < Size.x.bits by decide,
+    ite_true, RegUpd.gpr_write, ite_false, reduceCtorEq, BitVec.setWidth_eq, Option.some.injEq, exists_eq_left']
+  refine ⟨?_, ⟨fun r hr => ?_, rfl, rfl, rfl, rfl, fun _ _ => rfl⟩⟩
+  · rw [h7, h2]
+    have hb := b.isLt
+    have hm : (BitVec.ofNat 64 j <<< 63) >>> 63 = BitVec.ofNat 64 (j % 2) := by
+      apply BitVec.eq_of_toNat_eq
+      simp only [BitVec.toNat_ushiftRight, BitVec.toNat_shiftLeft, BitVec.toNat_ofNat, Nat.shiftLeft_eq,
+        Nat.shiftRight_eq_div_pow]
+      omega
+    rw [hm]
+    have c15 : (BitVec.setWidth Size.x.bits (15 : BitVec 16) <<< (16 * 0) : BitVec Size.x.bits) = BitVec.ofNat 64 15 := by decide
+    have c0 : (BitVec.setWidth Size.x.bits (0 : BitVec 16) <<< (16 * 0) : BitVec Size.x.bits) = BitVec.ofNat 64 0 := by decide
+    rw [c15, c0]
+    have hlo : (b.setWidth 64 &&& BitVec.ofNat 64 15) = BitVec.ofNat 64 (b.toNat % 16) := by
+      apply BitVec.eq_of_toNat_eq
+      simp only [BitVec.toNat_and, BitVec.toNat_setWidth, BitVec.toNat_ofNat]
+      rw [Nat.mod_eq_of_lt (show b.toNat < 2 ^ 64 by omega), show (15 : Nat) % 2 ^ 64 = 2 ^ 4 - 1 by decide,
+        Nat.and_two_pow_sub_one_eq_mod]
+      omega
+    have hhi : b.setWidth 64 >>> 4 = BitVec.ofNat 64 (b.toNat / 16) := by
+      apply BitVec.eq_of_toNat_eq
+      simp only [BitVec.toNat_ushiftRight, BitVec.toNat_setWidth, BitVec.toNat_ofNat, Nat.shiftRight_eq_div_pow]
+      omega
+    rw [hlo, hhi]
+    unfold dgt
+    rcases Nat.mod_two_eq_zero_or_one j with h | h
+    · rw [h]
+      simp only [show ¬ (0 = 1) by decide, ite_false]
+      rw [show BitVec.ofNat 64 0 - BitVec.ofNat 64 0 = 0 by decide]
+      simp
+    · rw [h]
+      simp only [ite_true]
+      rw [show BitVec.ofNat 64 0 - BitVec.ofNat 64 1 = BitVec.allOnes 64 by decide,
+        BitVec.and_allOnes, BitVec.xor_comm (BitVec.ofNat 64 (b.toNat / 16)), ← BitVec.xor_assoc, BitVec.xor_self,
+        BitVec.zero_xor]
+  · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+    simp only [RegUpd.gpr_write, hr.1, hr.2.1, hr.2.2.1, hr.2.2.2, ite_false]
+
+/-- `x7` = byte `j / 2` past `x5`. -/
+theorem byteAt_ok {s : State} {base : Addr} (hs : Scr s base wsz) {o j : Nat}
+    (h5 : s.gpr .x5 = off base o) (h2 : s.gpr .x2 = BitVec.ofNat 64 j) (hj : o + j / 2 + 1 ≤ wsz) (hj' : j < 2 ^ 16) :
+    WP isa (.block [.lsr .x .x6 .x2 1, .add .x .x5 .x5 .x6, .ldrb .x7 .x5 0]) s fun t =>
+      t.gpr .x7 = (s.mem (off base (o + j / 2))).setWidth 64 ∧ VKeep [.x5, .x6, .x7] [] s t := by
+  have hn := hs.nowrap
+  have ha : off base o + BitVec.ofNat 64 j >>> 1 = off base (o + j / 2) := by
+    rw [off, off, BitVec.add_assoc]; congr 1
+    apply BitVec.eq_of_toNat_eq
+    simp only [BitVec.toNat_add, BitVec.toNat_ushiftRight, BitVec.toNat_ofNat, Nat.shiftRight_eq_div_pow]
+    omega
+  have hr : InRegions (s.rd ++ s.wr) (off base (o + j / 2)) 1 :=
+    ⟨_, List.mem_append_right _ hs.wr, hs.contains (d := o + j / 2) (n := 1) hj (by decide)⟩
+  apply WP.of_runBlock
+  simp only [runBlock_cons, runStep_some, runBlock_nil, exec, read_x, addr, RegUpd.gpr_write,
+    BitVec.setWidth_eq, ite_true, ite_false, reduceCtorEq, Nat.mod_one, show (0 : Nat) < 4096 * 1 by decide,
+    show (1 : Nat) < Size.x.bits by decide, and_self, Option.bind_some, BitVec.add_zero,
+    State.load, RegUpd.rd_write, RegUpd.wr_write, h5, h2, ha, hr, Option.map_some, Option.some.injEq, exists_eq_left']
+  refine ⟨read1_zext _ _, ⟨fun r hr => ?_, rfl, rfl, rfl, rfl, fun _ _ => rfl⟩⟩
+  simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+  simp only [RegUpd.gpr_write, hr.1, hr.2.1, hr.2.2, ite_false]
+
+/-- The broadcasts: `v19 = x6` and `v28 = 1` in both lanes. -/
+theorem bcast_ok (s : State) :
+    WP isa (.block [.vop (.dup .d2 .v19 .x6), .movz .x .x9 1 0, .vop (.dup .d2 .v28 .x9)]) s fun t =>
+      t.v .v19 = dup2 (s.gpr .x6) ∧ t.v .v28 = dup2 1 ∧ VKeep [.x9] [.v19, .v28] s t := by
+  apply WP.of_runBlock
+  simp only [runBlock_cons, runStep_some, runBlock_nil, exec, VOp.eval, Option.map_some,
+    show 16 * 0 < Size.x.bits by decide, RegUpd.gpr_write, ite_true, BitVec.setWidth_eq,
+    Option.some.injEq, exists_eq_left']
+  refine ⟨?_, ?_, ⟨fun r hr => ?_, rfl, rfl, rfl, rfl, fun r hr => ?_⟩⟩
+  · rw [RegUpd.v_setV_of_ne _ _ (show VReg.v19 ≠ .v28 by decide)]
+    simp only [RegUpd.v_setV_self, RegUpd.v_write]
+  · simp only [RegUpd.v_setV_self]; rfl
+  · simp only [List.mem_singleton] at hr
+    simp only [RegUpd.gpr_setV, RegUpd.gpr_write, hr, ite_false]
+  · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+    rw [RegUpd.v_setV_of_ne _ _ hr.2, RegUpd.v_write, RegUpd.v_setV_of_ne _ _ hr.1]
+
+/-- The registers `selHead` changes. -/
+abbrev sClob : List Reg := [.x5, .x6, .x7, .x8, .x9, .x10, .x12, .x13, .x14]
+
+/-- The middle of `selHead`: the digit, broadcast. -/
+theorem selMid_ok {s : State} {base : Addr} (hs : Scr s base wsz) {o j : Nat}
+    (h5 : s.gpr .x5 = off base o) (h2 : s.gpr .x2 = BitVec.ofNat 64 j) (hj : o + j / 2 + 1 ≤ wsz) (hj' : j < 2 ^ 16) :
+    WP isa (.block [.lsr .x .x6 .x2 1, .add .x .x5 .x5 .x6, .ldrb .x7 .x5 0,
+     .movz .x .x9 15 0, .logic .and .x .x6 .x7 .x9, .lsr .x .x7 .x7 4,
+     .lsl .x .x8 .x2 63, .lsr .x .x8 .x8 63, .movz .x .x9 0 0, .sub .x .x8 .x9 .x8,
+     .logic .eor .x .x7 .x7 .x6, .logic .and .x .x7 .x7 .x8, .logic .eor .x .x6 .x6 .x7,
+     .vop (.dup .d2 .v19 .x6), .movz .x .x9 1 0, .vop (.dup .d2 .v28 .x9)]) s fun t =>
+      t.v .v19 = dup2 (BitVec.ofNat 64 (dgt (s.mem (off base (o + j / 2))) j)) ∧ t.v .v28 = dup2 1 ∧
+      VKeep sClob [.v19, .v28] s t := by
+  rw [show ([.lsr .x .x6 .x2 1, .add .x .x5 .x5 .x6, .ldrb .x7 .x5 0,
+     .movz .x .x9 15 0, .logic .and .x .x6 .x7 .x9, .lsr .x .x7 .x7 4,
+     .lsl .x .x8 .x2 63, .lsr .x .x8 .x8 63, .movz .x .x9 0 0, .sub .x .x8 .x9 .x8,
+     .logic .eor .x .x7 .x7 .x6, .logic .and .x .x7 .x7 .x8, .logic .eor .x .x6 .x6 .x7,
+     .vop (.dup .d2 .v19 .x6), .movz .x .x9 1 0, .vop (.dup .d2 .v28 .x9)] : List Instr) =
+    ([.lsr .x .x6 .x2 1, .add .x .x5 .x5 .x6, .ldrb .x7 .x5 0] ++
+    [.movz .x .x9 15 0, .logic .and .x .x6 .x7 .x9, .lsr .x .x7 .x7 4,
+     .lsl .x .x8 .x2 63, .lsr .x .x8 .x8 63, .movz .x .x9 0 0, .sub .x .x8 .x9 .x8,
+     .logic .eor .x .x7 .x7 .x6, .logic .and .x .x7 .x7 .x8, .logic .eor .x .x6 .x6 .x7]) ++
+    [.vop (.dup .d2 .v19 .x6), .movz .x .x9 1 0, .vop (.dup .d2 .v28 .x9)] from rfl,
+    WP.block_append_iff, WP.block_append_iff]
+  refine WP.mono (byteAt_ok hs h5 h2 hj hj') fun s₂ ⟨e7, k₂⟩ => ?_
+  refine WP.mono (digit_ok (b := s.mem (off base (o + j / 2))) (j := j) e7
+    (by rw [k₂.gpr _ (by decide)]; exact h2)) fun s₃ ⟨e6, k₃⟩ => ?_
+  refine WP.mono (bcast_ok s₃) fun t ⟨e19, e28, k₄⟩ => ⟨by rw [e19, e6], e28, ?_⟩
+  exact ((k₂.mono (by decide) (by decide)).trans (k₃.mono (by decide) (by decide))).trans
+    (k₄.mono (by decide) (fun _ h => h))
+
+/-- The digit `d` of `k` at `x2 = j`, broadcast, and the addresses. -/
+theorem selHead_ok {s : State} {base : Addr} (hs : Scr s base wsz) {n : Nat} (hn : NOk n)
+    (h3 : s.gpr .x3 = BitVec.ofNat 64 n) {j : Nat} (h2 : s.gpr .x2 = BitVec.ofNat 64 j) (hj : j < 16 * n) :
+    WP isa (.block selHead) s fun t =>
+      t.v .v19 = dup2 (BitVec.ofNat 64 (dgt (s.mem (off base (so n K + j / 2))) j)) ∧ t.v .v28 = dup2 1 ∧
+      t.gpr .x10 = BitVec.ofNat 64 (pcs n) ∧ t.gpr .x12 = BitVec.ofNat 64 (16 * pcs n) ∧
+      t.gpr .x13 = off base (tbN n) ∧ t.gpr .x14 = off base (so n TX) ∧
+      VKeep sClob [.v19, .v28] s t := by
+  have h8 := hn.le
+  rw [selHead, WP.block_append_iff, WP.block_append_iff, WP.block_append_iff, WP.block_append_iff]
+  refine WP.mono (slotA_ok (base := base) (d := .x5) (i := K) hs.x0 h3 h8 (by decide) (by decide)) fun s₁ ⟨e5, k₁⟩ => ?_
+  have hs₁ : Scr s₁ base wsz := ⟨by rw [k₁.gpr _ (by decide)]; exact hs.x0, by rw [k₁.wr]; exact hs.wr, hs.nowrap, hs.enc⟩
+  refine WP.mono (selMid_ok hs₁ (o := so n K) (j := j) e5 (by rw [k₁.gpr _ (by decide)]; exact h2)
+    (by simp only [so, K, wsz]; omega) (by omega)) fun s₂ ⟨e19, e28, k₂⟩ => ?_
+  have K₂ : VKeep sClob [.v19, .v28] s s₂ := (k₁.mono (by decide) (by decide)).trans k₂
+  refine WP.mono (nqS_ok (s := s₂) (n := n) (by rw [K₂.gpr _ (by decide)]; exact h3) h8)
+    fun s₅ ⟨e10, e12, k₅⟩ => ?_
+  have K₅ : VKeep sClob [.v19, .v28] s s₅ := K₂.trans (k₅.mono (by decide) (by decide))
+  refine WP.mono (tbA_ok (base := base) (by rw [K₅.gpr _ (by decide)]; exact hs.x0)
+    (by rw [K₅.gpr _ (by decide)]; exact h3) h8) fun s₆ ⟨e13, k₆⟩ => ?_
+  have K₆ : VKeep sClob [.v19, .v28] s s₆ := K₅.trans (k₆.mono (by decide) (by decide))
+  refine WP.mono (slotA_ok (base := base) (d := .x14) (i := TX)
+    (by rw [K₆.gpr _ (by decide)]; exact hs.x0) (by rw [K₆.gpr _ (by decide)]; exact h3) h8 (by decide) (by decide))
+    fun t ⟨e14, k₇⟩ => ?_
+  refine ⟨?_, ?_, ?_, ?_, ?_, e14, K₆.trans (k₇.mono (by decide) (by decide))⟩
+  · rw [k₇.v _ (by decide), k₆.v _ (by decide), k₅.v _ (by decide), e19, k₁.mem]
+  · rw [k₇.v _ (by decide), k₆.v _ (by decide), k₅.v _ (by decide), e28]
+  · rw [k₇.gpr _ (by decide), k₆.gpr _ (by decide)]; exact e10
+  · rw [k₇.gpr _ (by decide), k₆.gpr _ (by decide)]; exact e12
+  · rw [k₇.gpr _ (by decide)]; exact e13
+
+/-- The inner loop's invariant after `m = 16 - j` entries. -/
+structure LInv (base : Addr) (n A d : Nat) (u : State) (j : Nat) (t : State) : Prop where
+  le : j ≤ 16
+  v16 : t.v .v16 = dup2 (BitVec.ofNat 64 (16 - j))
+  x8 : t.gpr .x8 = off base (A + 16 * pcs n * (16 - j))
+  v0 : t.v .v0 = if d < 16 - j then u.mem.read (off base (A + 16 * pcs n * d)) 16 else 0
+  keep : VKeep [.x8, .x17] [.v0, .v1, .v16, .v17] u t
+  x17 : t.gpr .x17 = BitVec.ofNat 64 j
+
+/-- The 16 entries' pieces at `A`: `v0` = entry `d`'s, in constant time. -/
+theorem selLoop_ok {u : State} {base : Addr} (hs : Scr u base wsz) {n A d : Nat} (hn : NOk n) (hd : d < 16)
+    (hA : A + 16 * pcs n * 15 + 16 ≤ wsz) (hA16 : A % 16 = 0) (h16 : u.v .v16 = dup2 0) (h0 : u.v .v0 = 0)
+    (h8 : u.gpr .x8 = off base A) (h17 : u.gpr .x17 = BitVec.ofNat 64 16)
+    (h19 : u.v .v19 = dup2 (BitVec.ofNat 64 d)) (h28 : u.v .v28 = dup2 1)
+    (h12 : u.gpr .x12 = BitVec.ofNat 64 (16 * pcs n)) :
+    WP isa (.loop (.block [.vop (.cmeq .d2 .v17 .v16 .v19), .ldrq .v1 .x8 0, .vop (.bsel .bit .v0 .v1 .v17),
+        .add .x .x8 .x8 .x12, .vop (.add .d2 .v16 .v16 .v28), .subImm .x .x17 .x17 1]) (.nonzero .x .x17)) u
+      fun t => t.v .v0 = u.mem.read (off base (A + 16 * pcs n * d)) 16 ∧ VKeep [.x8, .x17] [.v0, .v1, .v16, .v17] u t := by
+  have h8' := hn.le
+  have hp : pcs n ≤ 12 := by simp only [pcs]; omega
+  refine countLoopR_ok (r := .x17) (n := 16) (Inv := fun j t => LInv base n A d u j t) (by decide)
+    (fun j t hj1 hjn I => ?_) (fun t I => ?_) (by decide)
+    ⟨by decide, by rw [Nat.sub_self]; exact h16, by rw [Nat.sub_self, Nat.mul_zero, Nat.add_zero]; exact h8,
+      by rw [Nat.sub_self]; simp only [Nat.not_lt_zero, ite_false]; exact h0, VKeep.refl _ _ _, h17⟩
+  · obtain ⟨_, e16, e8, e0, K, e17⟩ := I
+    have hm : 16 - j < 16 := by omega
+    have hv19 : t.v .v19 = dup2 (BitVec.ofNat 64 d) := by rw [K.v _ (by decide)]; exact h19
+    have hv28 : t.v .v28 = dup2 1 := by rw [K.v _ (by decide)]; exact h28
+    have hx12 : t.gpr .x12 = BitVec.ofNat 64 (16 * pcs n) := by rw [K.gpr _ (by decide)]; exact h12
+    refine wp_vop (d := .v17) (x := if d = 16 - j then BitVec.allOnes 128 else 0)
+      (by simp only [reduceVOpEval, e16, hv19, cmeq_dup2, ofNat_eq_iff (show d < 2 ^ 64 by omega) (show 16 - j < 2 ^ 64 by omega)]) ?_
+    have hrd : InRegions ((t.setV .v17 (if d = 16 - j then BitVec.allOnes 128 else 0)).rd ++
+        (t.setV .v17 (if d = 16 - j then BitVec.allOnes 128 else 0)).wr)
+        ((t.setV .v17 (if d = 16 - j then BitVec.allOnes 128 else 0)).gpr .x8 + BitVec.ofNat 64 0) 16 := by
+      simp only [RegUpd.gpr_setV, RegUpd.rd_setV, RegUpd.wr_setV, e8, BitVec.add_zero, K.wr]
+      exact ⟨_, List.mem_append_right _ hs.wr, hs.contains (by
+        have : 16 * pcs n * (16 - j) ≤ 16 * pcs n * 15 := Nat.mul_le_mul_left _ (by omega)
+        omega) (by decide)⟩
+    refine wp_ldrq (by decide) hrd ?_
+    simp only [RegUpd.gpr_setV, RegUpd.mem_setV, e8, BitVec.add_zero]
+    refine wp_vop (d := .v0) (x := if d = 16 - j then t.mem.read (off base (A + 16 * pcs n * (16 - j))) 16 else t.v .v0)
+      (by simp only [reduceVOpEval, RegUpd.v_setV_self, RegUpd.v_setV_of_ne _ _ (show VReg.v0 ≠ .v1 by decide),
+        RegUpd.v_setV_of_ne _ _ (show VReg.v0 ≠ .v17 by decide), RegUpd.v_setV_of_ne _ _ (show VReg.v17 ≠ .v1 by decide),
+        bit_mask]) ?_
+    apply WP.of_runBlock
+    simp only [runBlock_cons, runStep_some, runBlock_nil, exec, read_x, reduceVOpEval, show (1 : Nat) < 4096 by decide,
+      ite_true, RegUpd.gpr_write, ite_false, reduceCtorEq, BitVec.setWidth_eq, Option.map_some, Option.some.injEq,
+      exists_eq_left', RegUpd.gpr_setV, RegUpd.v_setV_of_ne _ _ (show VReg.v16 ≠ .v0 by decide),
+      RegUpd.v_setV_of_ne _ _ (show VReg.v16 ≠ .v1 by decide), RegUpd.v_setV_of_ne _ _ (show VReg.v16 ≠ .v17 by decide),
+      RegUpd.v_setV_of_ne _ _ (show VReg.v28 ≠ .v0 by decide), RegUpd.v_setV_of_ne _ _ (show VReg.v28 ≠ .v1 by decide),
+      RegUpd.v_setV_of_ne _ _ (show VReg.v28 ≠ .v17 by decide), RegUpd.v_write, e16, hv28, map2_dup2]
+    have hj' : 16 - (j - 1) = 16 - j + 1 := by omega
+    have hx17 : t.gpr .x17 - 1#Size.x.bits = BitVec.ofNat 64 (j - 1) := by
+      rw [e17]; apply BitVec.eq_of_toNat_eq
+      simp only [BitVec.toNat_sub, BitVec.toNat_ofNat]
+      omega
+    refine ⟨⟨by omega, ?_, ?_, ?_, ?_, ?_⟩, ?_⟩
+    · rw [RegUpd.v_write, RegUpd.v_setV_self, hj']
+      congr 1; apply BitVec.eq_of_toNat_eq
+      simp only [BitVec.toNat_add, BitVec.toNat_ofNat, show BitVec.toNat (1 : BitVec 64) = 1 from rfl]
+      omega
+    · simp only [RegUpd.gpr_write, RegUpd.gpr_setV, reduceCtorEq, ite_true, ite_false, BitVec.setWidth_eq]
+      rw [e8, hx12, off, off, BitVec.add_assoc, BitVec.ofNat_add_ofNat, hj', Nat.mul_succ, Nat.add_assoc]
+    · rw [RegUpd.v_write, RegUpd.v_setV_of_ne _ _ (show VReg.v0 ≠ .v16 by decide), RegUpd.v_write,
+        RegUpd.v_setV_self, e0, K.mem, hj']
+      by_cases hdm : d = 16 - j
+      · subst hdm; simp
+      · simp only [hdm, ite_false]
+        by_cases hlt : d < 16 - j
+        · simp [hlt, show d < 16 - j + 1 by omega]
+        · simp [hlt, show ¬ d < 16 - j + 1 by omega]
+    · refine K.trans ⟨fun r hr => ?_, rfl, rfl, rfl, rfl, fun r hr => ?_⟩
+      · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+        simp only [RegUpd.gpr_write, RegUpd.gpr_setV, hr.1, hr.2, ite_false]
+      · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+        rw [RegUpd.v_write, RegUpd.v_setV_of_ne _ _ hr.2.2.1, RegUpd.v_write, RegUpd.v_setV_of_ne _ _ hr.1,
+          RegUpd.v_setV_of_ne _ _ hr.2.1, RegUpd.v_setV_of_ne _ _ hr.2.2.2]
+    · simp only [RegUpd.gpr_write, ite_true, BitVec.setWidth_eq]; exact hx17
+    · exact hx17
+  · obtain ⟨_, _, _, e0, K, _⟩ := I
+    exact ⟨by rw [e0]; simp [hd], K⟩
 
 end VG.Proof.Ecdsa.AArch64.Ecw
