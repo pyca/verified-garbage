@@ -546,6 +546,8 @@ def main():
         p.error("--shard must be i/n with 1 <= i <= n")
 
     base, head = args.base.resolve(), args.head.resolve()
+    if (head / "ci/bench_map").exists():
+        return map_main(args, base, head)
     modules = {"head": selected_modules(head, args.modules), "base": selected_modules(base, args.modules)}
     if modules["head"] is None or (args.modules and set(modules["head"].split()) != set(args.modules.split())):
         p.error("head's benchmark registry does not use the selected modules")
