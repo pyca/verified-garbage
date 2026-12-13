@@ -177,7 +177,7 @@ namespace VG.Proof.Bignum.RISCV64.Win
 open VG VG.RISCV64 VG.RISCV64.RegUpd VG.Proof.Mont VG.Impl.Bignum VG.Impl.Bignum.RISCV64
 open VG.Proof.Bignum.RISCV64
 open VG.Proof.Bignum (slot Arrays)
-open VG.Impl.Bignum.RISCV64.PublicChecked (base montOp)
+open VG.Impl.Bignum.RISCV64.PublicChecked (base montOp montOpCR)
 
 /-! ## The arithmetic -/
 
@@ -552,15 +552,17 @@ theorem chunkStep_ok {s t : State} {B BX : Addr} {Z ZX w wX K N R2 i : Nat} (hx 
     exact x_wv I.out hsep h.hZ hxn (by omega_arith)
   obtain u4 : ∀ j < 24, j ≠ 6 → A t₄.mem B w j = A t.mem B w j := fun j hj hne => arr_out o4 hj hne hn
   -- `T := C q R⁻¹`.
-  refine WP.seq (WP.mono (c4.mont (o := 7) (a := 6) (b := 5) (by decide) (by decide) (by decide) (by decide)
-    (by decide) (by decide) (by decide) (by decide) (by rw [u4 5 (by decide) (by decide)]; exact I.qlt))
+  refine WP.seq (WP.mono (c4.montCR (o := 7) (a := 6) (b := 5) (by decide) (by decide) (by decide) (by decide)
+    (by decide) (by decide) (by decide) (by decide) (by rw [u4 5 (by decide) (by decide)]; exact I.qlt)
+    (by rw [c4.a7, k14.gpr (r := .ra) (by decide), I.ra]))
     fun t₅ ⟨⟨c5, l5, e5, v5, o5⟩, k5⟩ => ?_)
   rw [v6, u4 5 (by decide) (by decide)] at e5
   -- `q := q R² R⁻¹`.
   obtain b1 : A t₅.mem B w 1 = R2 := by
     rw [v5 1 (by decide) (by decide) (by decide) (by decide), u4 1 (by decide) (by decide), I.p1]
-  refine WP.seq (WP.mono (c5.mont (o := 5) (a := 5) (b := 1) (by decide) (by decide) (by decide) (by decide)
-    (by decide) (by decide) (by decide) (by decide) (by rw [b1]; exact hR2))
+  refine WP.seq (WP.mono (c5.montCR (o := 5) (a := 5) (b := 1) (by decide) (by decide) (by decide) (by decide)
+    (by decide) (by decide) (by decide) (by decide) (by rw [b1]; exact hR2)
+    (by rw [c5.a7, k5.gpr (r := .ra) (by decide), k14.gpr (r := .ra) (by decide), I.ra]))
     fun t₆ ⟨⟨c6, l6, e6, v6', o6⟩, k6⟩ => ?_)
   rw [b1, v5 5 (by decide) (by decide) (by decide) (by decide), u4 5 (by decide) (by decide)] at e6
   -- `S - T` into array 3.
@@ -726,7 +728,7 @@ theorem chunks_count (k : Nat) (hk : k < 2 ^ 40) :
 abbrev reduceInP (c : Prog isa) : Prog isa :=
   .seq (.block (base .t3 8 ++ [.addi .t4 .a7 0])) (.seq Crt.copyN
   (.seq (.block (base .t3 8 ++ [.load .d .s0 .t3 0, .addi .s0 .s0 (-1), .store .d .s0 .t3 0]))
-  (.seq (montOp 5 1 8) (.seq (.block (base .t3 4)) (.seq Precompute.zeroWords
+  (.seq (montOpCR 5 1 8) (.seq (.block (base .t3 4)) (.seq Precompute.zeroWords
   (.seq (.block (Crt.xb .s9 6 ++ [.load .d .s10 .s6 Crt.oNLen, .addi .s10 .s10 7, .shift .srl .d .s10 .s10 3])) c))))))
 
 theorem reduceInP_loop : reduceInP (.loop Crt.chunkStep (.nonzero .t2)) = Crt.reduceIn := rfl
@@ -786,8 +788,10 @@ theorem reduceInA_ok {s : State} {B BX : Addr} {Z ZX w wX k N : Nat} (h : WCtx s
   have c5 := c3'.of (k4.trans k5) (by decide) (arrO_n o5 (by omega_arith) (by decide) (by decide))
   have u5 : ∀ j < 24, j ≠ 8 → A s₅.mem B w j = A s.mem B w j := fun j hj hne => arr_out o5' hj hne hn
   -- `q := (p - 1) R² R⁻¹`.
-  refine WP.seq (WP.mono (c5.mont (o := 5) (a := 1) (b := 8) (by decide) (by decide) (by decide) (by decide)
-    (by decide) (by decide) (by decide) (by decide) (by rw [v8']; omega_arith))
+  refine WP.seq (WP.mono (c5.montCR (o := 5) (a := 1) (b := 8) (by decide) (by decide) (by decide) (by decide)
+    (by decide) (by decide) (by decide) (by decide) (by rw [v8']; omega_arith)
+    (by rw [c5.a7, k5.gpr (r := .ra) (by decide), k4.gpr (r := .ra) (by decide), k3.gpr (r := .ra) (by decide),
+      k12.gpr (r := .ra) (by decide), hra]))
     fun s₆ ⟨⟨c6, l6, e6, v6, o6⟩, k6⟩ => ?_)
   rw [v8', u5 1 (by decide) (by decide), hR2] at e6
   have hq0 := chunk_q0 hR (by omega_arith) e6 hR2'

@@ -312,6 +312,24 @@ theorem WCtx.montC {s : State} {B : Addr} {Z w N : Nat} (h : WCtx s B Z w N) {o 
   exact ⟨⟨h.of k (by decide) op, hlt, he, fun j hj h2 h3 hjo => arr_eq out hj (by
     simp only [List.mem_cons, List.not_mem_nil, or_false]; omega_arith) h.nw, op⟩, k⟩
 
+/-- `WCtx.mont` by `montOpCR`, with `ra` a copy of `a7`. -/
+theorem WCtx.montCR {s : State} {B : Addr} {Z w N : Nat} (h : WCtx s B Z w N) {o a b : Nat} (ho : o < 24)
+    (ha : a < 24) (hb : b < 24) (ho1 : o ≠ 0) (ho2 : o ≠ 2) (ho3 : o ≠ 3) (ha2 : a ≠ 2) (hb2 : b ≠ 2)
+    (hB : A s.mem B w b < N) (hra : s.gpr .ra = s.gpr .a7) :
+    WP isa (PublicChecked.montOpCR o a b) s fun t =>
+      (WCtx t B Z w N ∧ A t.mem B w o < N ∧
+        A t.mem B w o * 2 ^ (64 * w) % N = A s.mem B w a * A s.mem B w b % N ∧
+        (∀ j < 24, j ≠ 2 → j ≠ 3 → j ≠ o → A t.mem B w j = A s.mem B w j) ∧
+        WinO B w s.mem t.mem) ∧ Keep Pub.montRegs s t := by
+  refine WP.mono (Pub.montOpCRN_ok h.scr (n := 24) (by decide) ho ha hb ho2 ho3 ha2 hb2 h.w2 h.w31 h.hZ h.a7 h.s5
+    h.t0 h.inv (by rw [show wordsVal s.mem B (slot w 0) w = N from h.n]; exact hB) hra)
+    fun t ⟨⟨hlt, he, out⟩, k⟩ => ?_
+  obtain op := win_of_arrays out (by
+    intro j hj; simp only [List.mem_cons, List.not_mem_nil, or_false] at hj; omega_arith)
+  rw [show wordsVal s.mem B (slot w 0) w = N from h.n] at hlt he
+  exact ⟨⟨h.of k (by decide) op, hlt, he, fun j hj h2 h3 hjo => arr_eq out hj (by
+    simp only [List.mem_cons, List.not_mem_nil, or_false]; omega_arith) h.nw, op⟩, k⟩
+
 /-! ## Copies and selections -/
 
 /-- `selectAcc64` with the bases already in `a2`, `a5` and `a6`. -/
