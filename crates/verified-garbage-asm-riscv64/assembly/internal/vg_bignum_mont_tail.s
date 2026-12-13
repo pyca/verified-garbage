@@ -43,6 +43,7 @@ vg_bignum_mont_tail:
 	addi t5, t0, -1
 	andi t5, t5, 3
 	beqz t5, 22f
+.p2align 6
 23:
 	mul s2, t6, a6
 	mulhu s3, t6, a6
@@ -73,6 +74,7 @@ vg_bignum_mont_tail:
 	addi t5, t0, -1
 	srli t5, t5, 2
 	beqz t5, 24f
+.p2align 6
 25:
 	mul s2, t6, a6
 	mulhu s3, t6, a6

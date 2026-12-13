@@ -398,6 +398,7 @@ vg_rsa_public_precomputed_checked:
 	srli t5, t5, 3
 	ld a7, 0(a0)
 	beqz t5, 218f
+.p2align 6
 219:
 	ld s2, 0(t4)
 	mul s3, s0, a7
@@ -563,6 +564,7 @@ vg_rsa_public_precomputed_checked:
 	srli t5, t5, 3
 	ld a7, 0(a0)
 	beqz t5, 224f
+.p2align 6
 225:
 	ld s2, 0(t4)
 	mul s3, s0, a7
@@ -813,6 +815,7 @@ vg_rsa_public_precomputed_checked:
 	srli t5, t5, 3
 	ld a7, 0(a0)
 	beqz t5, 234f
+.p2align 6
 235:
 	ld s2, 0(t4)
 	mul s3, s0, a7
@@ -978,6 +981,7 @@ vg_rsa_public_precomputed_checked:
 	srli t5, t5, 3
 	ld a7, 0(a0)
 	beqz t5, 240f
+.p2align 6
 241:
 	ld s2, 0(t4)
 	mul s3, s0, a7
