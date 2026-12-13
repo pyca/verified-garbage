@@ -17,6 +17,7 @@ import VerifiedGarbage.Proof.Weierstrass.X86_64.HEntry
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.Mem
+public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
 
 /-!
 # P-384 on x86-64 with AVX2: `[k]G` by the signed comb of four rounds
@@ -51,10 +52,10 @@ theorem prodsG : ProdsA parG p 8 63 U 7 Avx2.zones Avx2N.sqN Avx2N.mlN := prodsN
 
 /-- The accumulators `[ZZ, ZZZ, Y, X]` in slots `SA` and `SB`. -/
 def accK : List EntN := [⟨110, 0, 1, 0⟩, ⟨110, 1, 1, 0⟩, ⟨110, 2, 1, 1⟩, ⟨110, 3, 1, 3⟩, ⟨118, 0, 1, 0⟩, ⟨118, 1, 1, 0⟩, ⟨118, 2, 1, 1⟩, ⟨118, 3, 1, 3⟩]
-/-- And the entries `(x, y)` of chain A in slot `SE` and of chain B in slot `U3`. -/
-def stK : List EntN := accK ++ [⟨102, 0, 1, 0⟩, ⟨102, 1, 1, 1⟩, ⟨184, 0, 1, 0⟩, ⟨184, 1, 1, 1⟩]
+/-- The entries `(x, y)` of chain A in slot `SE` and of chain B in slot `U3`, and the accumulators. -/
+def stK : List EntN := [⟨102, 0, 1, 0⟩, ⟨102, 1, 1, 1⟩, ⟨184, 0, 1, 0⟩, ⟨184, 1, 1, 1⟩] ++ accK
 
-def g0O : List Out := [⟨0, 0, [⟨0, 1, false⟩]⟩, ⟨0, 1, [⟨1, 1, false⟩]⟩, ⟨0, 2, [⟨4, 1, false⟩]⟩, ⟨0, 3, [⟨5, 1, false⟩]⟩, ⟨63, 0, [⟨8, 1, false⟩]⟩, ⟨63, 1, [⟨9, 1, false⟩]⟩, ⟨63, 2, [⟨10, 1, false⟩]⟩, ⟨63, 3, [⟨11, 1, false⟩]⟩, ⟨110, 0, [⟨0, 1, false⟩]⟩, ⟨110, 1, [⟨1, 1, false⟩]⟩, ⟨110, 2, [⟨2, 1, false⟩]⟩, ⟨110, 3, [⟨3, 1, false⟩]⟩, ⟨118, 0, [⟨4, 1, false⟩]⟩, ⟨118, 1, [⟨5, 1, false⟩]⟩, ⟨118, 2, [⟨6, 1, false⟩]⟩, ⟨118, 3, [⟨7, 1, false⟩]⟩]
+def g0O : List Out := [⟨0, 0, [⟨4, 1, false⟩]⟩, ⟨0, 1, [⟨5, 1, false⟩]⟩, ⟨0, 2, [⟨8, 1, false⟩]⟩, ⟨0, 3, [⟨9, 1, false⟩]⟩, ⟨63, 0, [⟨0, 1, false⟩]⟩, ⟨63, 1, [⟨1, 1, false⟩]⟩, ⟨63, 2, [⟨2, 1, false⟩]⟩, ⟨63, 3, [⟨3, 1, false⟩]⟩, ⟨110, 0, [⟨4, 1, false⟩]⟩, ⟨110, 1, [⟨5, 1, false⟩]⟩, ⟨110, 2, [⟨6, 1, false⟩]⟩, ⟨110, 3, [⟨7, 1, false⟩]⟩, ⟨118, 0, [⟨8, 1, false⟩]⟩, ⟨118, 1, [⟨9, 1, false⟩]⟩, ⟨118, 2, [⟨10, 1, false⟩]⟩, ⟨118, 3, [⟨11, 1, false⟩]⟩]
 def g1O : List Out := [⟨0, 0, [⟨0, 1, false⟩, ⟨7, 1, true⟩]⟩, ⟨0, 1, [⟨1, 1, false⟩, ⟨6, 1, true⟩]⟩, ⟨0, 2, [⟨2, 1, false⟩, ⟨11, 1, true⟩]⟩, ⟨0, 3, [⟨3, 1, false⟩, ⟨10, 1, true⟩]⟩, ⟨110, 0, [⟨4, 1, false⟩]⟩, ⟨110, 1, [⟨5, 1, false⟩]⟩, ⟨110, 2, [⟨6, 1, false⟩]⟩, ⟨110, 3, [⟨7, 1, false⟩]⟩, ⟨118, 0, [⟨8, 1, false⟩]⟩, ⟨118, 1, [⟨9, 1, false⟩]⟩, ⟨118, 2, [⟨10, 1, false⟩]⟩, ⟨118, 3, [⟨11, 1, false⟩]⟩, ⟨126, 0, [⟨0, 1, false⟩, ⟨7, 1, true⟩]⟩, ⟨126, 1, [⟨1, 1, false⟩, ⟨6, 1, true⟩]⟩, ⟨126, 2, [⟨2, 1, false⟩, ⟨11, 1, true⟩]⟩, ⟨126, 3, [⟨3, 1, false⟩, ⟨10, 1, true⟩]⟩]
 def g2O : List Out := [⟨0, 0, [⟨12, 1, false⟩]⟩, ⟨0, 1, [⟨7, 1, false⟩]⟩, ⟨0, 2, [⟨4, 1, false⟩]⟩, ⟨0, 3, [⟨14, 1, false⟩]⟩, ⟨63, 0, [⟨0, 1, false⟩]⟩, ⟨63, 1, [⟨0, 1, false⟩]⟩, ⟨63, 2, [⟨0, 1, false⟩]⟩, ⟨63, 3, [⟨2, 1, false⟩]⟩, ⟨110, 1, [⟨5, 1, false⟩]⟩, ⟨110, 2, [⟨6, 1, false⟩]⟩, ⟨118, 0, [⟨8, 1, false⟩]⟩, ⟨118, 1, [⟨9, 1, false⟩]⟩, ⟨118, 2, [⟨10, 1, false⟩]⟩, ⟨118, 3, [⟨11, 1, false⟩]⟩, ⟨126, 1, [⟨13, 1, false⟩]⟩, ⟨126, 3, [⟨15, 1, false⟩]⟩, ⟨160, 1, [⟨1, 1, false⟩]⟩, ⟨160, 2, [⟨2, 1, false⟩]⟩, ⟨160, 3, [⟨3, 1, false⟩]⟩]
 def g3O : List Out := [⟨0, 0, [⟨9, 1, false⟩]⟩, ⟨0, 1, [⟨6, 1, false⟩]⟩, ⟨0, 2, [⟨4, 1, false⟩]⟩, ⟨0, 3, [⟨5, 1, false⟩]⟩, ⟨63, 0, [⟨13, 1, false⟩]⟩, ⟨63, 1, [⟨13, 1, false⟩]⟩, ⟨63, 2, [⟨0, 1, false⟩]⟩, ⟨63, 3, [⟨0, 1, false⟩]⟩, ⟨110, 0, [⟨2, 1, false⟩]⟩, ⟨110, 1, [⟨0, 1, false⟩, ⟨1, 3, false⟩, ⟨12, 1, true⟩]⟩, ⟨110, 3, [⟨0, 1, true⟩, ⟨1, 2, true⟩, ⟨12, 1, false⟩]⟩, ⟨118, 1, [⟨7, 1, false⟩]⟩, ⟨118, 2, [⟨8, 1, false⟩]⟩, ⟨126, 1, [⟨10, 1, false⟩]⟩, ⟨126, 3, [⟨11, 1, false⟩]⟩, ⟨160, 3, [⟨14, 1, false⟩]⟩, ⟨168, 3, [⟨3, 1, false⟩]⟩]
@@ -80,11 +81,12 @@ def accV (A B : J3 p) (i : Nat) : Fin p :=
 
 /-- And the entries'. -/
 def stV (A B : J3 p) (xa ya xb yb : Fin p) (i : Nat) : Fin p :=
-  if i < 8 then accV A B i else match i with
-  | 8 => xa
-  | 9 => ya
-  | 10 => xb
-  | _ => yb
+  match i with
+  | 0 => xa
+  | 1 => ya
+  | 2 => xb
+  | 3 => yb
+  | i + 4 => accV A B i
 
 /-- A step's values: the mixed additions of the entries to the accumulators. -/
 theorem stepX (A B : J3 p) (xa ya xb yb : Fin p) : ∀ i < 8, seqX (stV A B xa ya xb yb) stepB i =
@@ -227,6 +229,7 @@ variable {base : Addr}
 open VG.Proof.Fe48.X86_64.P384.Avx2.Comb (CR)
 open VG.Proof.Mont (word)
 open VG.Proof.Weierstrass (Unch)
+open VG.Proof.Mont.X86_64 (KeepRegs)
 
 /-- The products' constants past `P384CombAvx2.lean`'s: four zero words and `nb`'s. -/
 def NbOk (base : Addr) (m : Mem) : Prop := ∀ i < 16, word m base (3520 + 8 * i) = BitVec.ofNat 64 (cstN.getD (28 + i) 0)
@@ -239,6 +242,29 @@ structure CRN (base : Addr) (s : State) : Prop where
 theorem NbOk.unch {m m' : Mem} (h : NbOk base m) {W : List (Nat × Nat)} (hU : Unch base W m m') (hW : ∀ w ∈ W, 3648 ≤ w.1 ∨ w.1 + w.2 ≤ 3520) :
     NbOk base m' := fun i hi => by
   rw [hU.word (fun w hw => by have := hW w hw; omega) (by omega), h i hi]
+
+/-- What the comb's code writes: that of `P384CombAvx2.lean`'s blocks, and the slots from `U0`. -/
+def cWN : List (Nat × Nat) := (4096, 1024) :: VG.Proof.Fe48.X86_64.P384.Avx2.Comb.cW
+
+/-- What it keeps. -/
+structure CKN (base : Addr) (rs : List Reg) (s t : State) : Prop where
+  keep : KeepRegs rs s t
+  unch : Unch base cWN s.mem t.mem
+
+theorem CKN.trans {rs : List Reg} {s t u : State} (h : CKN base rs s t) (h' : CKN base rs t u) : CKN base rs s u :=
+  ⟨h.keep.trans h'.keep, (h.unch.trans h'.unch).mono (by simp)⟩
+
+theorem CKN.mono {rs rs' : List Reg} {s t : State} (h : CKN base rs s t) (hr : ∀ r ∈ rs, r ∈ rs') : CKN base rs' s t := ⟨h.keep.mono hr, h.unch⟩
+
+theorem CKN.regs {rs : List Reg} {s t : State} (k : KeepRegs rs s t) (hm : t.mem = s.mem) : CKN base rs s t := ⟨k, by rw [hm]; exact Unch.refl _ _ _⟩
+
+theorem CKN.of {rs : List Reg} {s t : State} (h : VG.Proof.Fe48.X86_64.P384.Avx2.Comb.CK base rs s t) : CKN base rs s t := ⟨h.keep, h.unch.cover (by decide)⟩
+
+theorem CKN.vs {rs : List Reg} {s t : State} (hdi : s.gpr .rdi = base) (v : Vs parG s t) : CKN base rs s t :=
+  ⟨⟨fun r _ => by rw [v.gpr], v.rd, v.wr⟩, by have := v.mem; rw [hdi] at this; exact this.cover (by decide)⟩
+
+theorem CRN.ck {rs : List Reg} {s t : State} (h : CRN base s) (k : CKN base rs s t) (hr : .rdi ∉ rs ∧ .r10 ∉ rs) : CRN base t :=
+  ⟨⟨h.cr.scr.of_keepRegs k.keep hr.1, h.cr.kok.unch k.unch (by decide), (k.keep.gpr _ hr.2).trans h.cr.r10⟩, h.nb.unch k.unch (by decide)⟩
 
 theorem CRN.ctx {s : State} (h : CRN base s) : Ctx parG s := by
   have hc := h.cr
@@ -309,7 +335,7 @@ theorem limbs_holdN {m : Mem} {A : Addr} {b : Bool} {t : State} (h : ∀ i < 8, 
       grind
 
 variable {base T : Addr}
-open VG.Proof.Fe48.X86_64.Comb (words_eq sub_in Far)
+open VG.Proof.Fe48.X86_64.Comb (words_eq sub_in Far t1)
 open VG.Proof.Fe48.X86_64.P384.Avx2.Comb (CR CK ptR index_ok wv_off)
 open VG.Impl.Fe48.X86_64.P384.Avx2.HComb4 (K4)
 
@@ -477,6 +503,161 @@ theorem pointG4_ok {xy : Nat → Nat → Fin p × Fin p} {X : Nat} {s : State} (
   · rw [w1, sgn_mul]; unfold hpt4; rw [tv]
   · rw [gm, fm', ← m0]; exact O.unch.mono (by decide)
 
+theorem hdA_unch {s t : State} {W : List (Nat × Nat)} (hs : s.gpr .rdi = base) (ht : t.gpr .rdi = base)
+    (hU : Unch base W s.mem t.mem) {a : EntN} (ha : 32 ≤ a.b ∧ a.b + 8 ≤ 2 ^ 20 ∧ a.k < 4) {x : Fin p}
+    (hW : ∀ w ∈ W, ∀ j < 8, 32 * (a.b + j - 32) + 8 * a.k + 8 ≤ w.1 ∨ w.1 + w.2 ≤ 32 * (a.b + j - 32) + 8 * a.k)
+    (h : HdA U 0 8 s a x) : HdA U 0 8 t a x := by
+  have e : ∀ j < 8, pl 0 t (a.b + j) a.k = pl 0 s (a.b + j) a.k := fun j hj => by
+    rw [pl_slot hs (by omega), pl_slot ht (by omega), hU.word (fun w hw => hW w hw j hj) (by omega)]
+  refine ⟨fun j hj => by rw [e j hj]; exact h.bd j hj, ?_⟩
+  rw [← h.val]
+  exact congrArg _ (sumL_congr fun j hj => e j (List.mem_range.1 hj))
+
+/-- The entry in slot `SE`. -/
+def eKN : List EntN := [⟨102, 0, 1, 0⟩, ⟨102, 1, 1, 1⟩]
+
+/-- `saveE`'s elements: the entry, then the others kept. -/
+def selON (K : List EntN) : List Out :=
+  [⟨102, 0, t1 0⟩, ⟨102, 1, t1 1⟩] ++ (List.range K.length).map fun j => ⟨(K.getD j .zero).b, (K.getD j .zero).k, t1 (2 + j)⟩
+
+/-- An entry `(x, y)` before the values `f`. -/
+def sxy (x y : Fin p) (f : Nat → Fin p) (j : Nat) : Fin p := if j < 2 then e4 x y j else f (j - 2)
+
+theorem selON_x (K : List EntN) (x : Nat → Fin p) {j : Nat} (hj : j < K.length + 2) : outX x (selON K) j = x j := by
+  unfold outX selON
+  rw [List.getD_eq_getElem?_getD]
+  by_cases h : j < 2
+  · rcases (by omega : j = 0 ∨ j = 1) with rfl | rfl <;> exact one_term _ _
+  · rw [List.getElem?_append_right (by simp only [List.length_cons, List.length_nil]; omega), List.getElem?_map,
+      List.getElem?_range (by simp only [List.length_cons, List.length_nil]; omega)]
+    simp only [List.length_cons, List.length_nil, Nat.reduceAdd, Option.map_some, Option.getD_some]
+    show evF x [⟨2 + (j - 2), 1, false⟩] = _
+    rw [one_term]; congr 1; omega
+
+/-- The entry of digit `63 - i` into slot `SE`, before elements `K` in slots that it keeps. -/
+theorem sel4_ok {xy : Nat → Nat → Fin p × Fin p} {X : Nat} {s : State} (hc : CRN base s) (hI : HEnt4 base T xy X s) {i : Nat} (hi : i < 64)
+    (hb : s.gpr .rbx = BitVec.ofNat 64 i) {K : List EntN}
+    (hK : ∀ a ∈ K, 32 ≤ a.b ∧ a.b + 8 ≤ 2 ^ 20 ∧ a.k < 4 ∧ (32 * (a.b - 32) + 256 ≤ 3648 ∨ 3744 ≤ 32 * (a.b - 32)))
+    (hl : linChkA parG 8 40 (pK ++ K) (selON K) (saveE .avx2) = some ()) (hle : LeKA (outKA (pK ++ K) (selON K)) (eKN ++ K))
+    {f : Nat → Fin p} (hH : HoldsA U 0 8 s K f) :
+    WP isa (.block Impl.Fe48.X86_64.P384.Avx2.HComb4.pointCode) s fun t => CKN base (.rbx :: ptR) s t ∧ t.gpr .rbx = s.gpr .rbx ∧
+      ∃ x y, HoldsA U 0 8 t (eKN ++ K) (sxy x y f) ∧ x * tenc = (hpt4 xy X (63 - i)).1 ∧ y * tenc = (hpt4 xy X (63 - i)).2 :=
+  pointG4_ok hc.cr hI hi hb fun g h => by
+    have hgN : CRN base g := hc.ck (.of h.ck) (by decide)
+    have hg := hgN.cr
+    obtain ⟨x, y, hE, ex, ey⟩ := h.ent
+    have mem {j : Nat} (hj : j < K.length) : K.getD j .zero ∈ K := by
+      rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hj]; exact List.getElem_mem _
+    have Hg : HoldsA U 0 8 g K f := fun j hj => by
+      obtain ⟨h1, h2, h3, h4⟩ := hK _ (mem hj)
+      exact hdA_unch hc.cr.scr.rdi hg.scr.rdi h.ue ⟨h1, h2, h3⟩ (fun w hw l hl => by
+        simp only [List.mem_singleton] at hw; subst hw; dsimp only; omega) (hH j hj)
+    rw [WP.block_append_iff]
+    refine WP.mono (lin_okA (P := parG) (X := 40) (by unfold U; omega) (by decide) hgN.ctx (HoldsA.mk hE Hg) hl) fun u ⟨⟨_, r⟩, hu⟩ => ?_
+    have lu : CKN base [] g u := .vs hg.scr.rdi (r.vs hgN.ctx.small)
+    have k3 := (CKN.of h.ck).trans (lu.mono (by simp))
+    have Hu : HoldsA U 0 8 u (eKN ++ K) (sxy x y f) := holds_leA hu hle fun j hj => by
+      have hj' : j < K.length + 2 := by simp only [List.length_append, eKN, List.length_cons, List.length_nil] at hj; omega
+      rw [selON_x _ _ hj']
+      unfold sxy
+      by_cases h2 : j < 2
+      · rw [ite_eq_left h2, ite_eq_left (show j < pK.length by simp only [pK, List.length_cons, List.length_nil]; omega)]
+      · rw [ite_eq_right h2, ite_eq_right (show ¬ j < pK.length by simp only [pK, List.length_cons, List.length_nil]; omega)]
+        rfl
+    have hu := (hc.ck k3 (by decide)).cr.scr.rdi
+    refine WP.mono (xor63_ok u (by omega) ((lu.keep.gpr _ (by decide)).trans h.rbx)) fun t ⟨⟨tb, tm⟩, kt⟩ =>
+      ⟨k3.trans (.regs (kt.mono (by decide)) tm), by rw [tb, hb]; congr 1; omega, x, y, fun j hj => ?_, ex, ey⟩
+    have ha : 32 ≤ ((eKN ++ K).getD j .zero).b ∧ ((eKN ++ K).getD j .zero).b + 8 ≤ 2 ^ 20 ∧ ((eKN ++ K).getD j .zero).k < 4 := by
+      by_cases h2 : j < 2
+      · rw [List.getD_eq_getElem?_getD, List.getElem?_append_left (by simp only [eKN, List.length_cons, List.length_nil]; omega)]
+        rcases (by omega : j = 0 ∨ j = 1) with rfl | rfl <;> decide
+      · rw [List.getD_eq_getElem?_getD, List.getElem?_append_right (by simp only [eKN, List.length_cons, List.length_nil]; omega),
+          ← List.getD_eq_getElem?_getD]
+        have := hK _ (mem (j := j - eKN.length) (by simp only [List.length_append, eKN, List.length_cons, List.length_nil] at hj ⊢; omega))
+        exact ⟨this.1, this.2.1, this.2.2.1⟩
+    exact hdA_unch hu ((kt.gpr _ (by decide)).trans hu) (W := []) (by rw [tm]; exact Unch.refl _ _ _) ha (by simp) (Hu j hj)
+
+/-! ## `rbx` -/
+
+theorem se_ofNat {k : Nat} (hk : k < 2 ^ 31) : BitVec.signExtend 64 (BitVec.ofNat 32 k) = BitVec.ofNat 64 k := by
+  rw [BitVec.signExtend_eq_setWidth_of_msb_false (BitVec.msb_eq_false_iff_two_mul_lt.mpr (by rw [BitVec.toNat_ofNat]; omega)),
+    BitVec.setWidth_ofNat_of_le_of_lt (by decide) (by omega)]
+
+theorem addRbx_ok (s : State) {i k : Nat} (hk : k < 2 ^ 31) (hb : s.gpr .rbx = BitVec.ofNat 64 i) :
+    WP isa (.block [.alu .add .rbx (.imm (BitVec.ofNat 32 k))]) s fun t => (t.gpr .rbx = BitVec.ofNat 64 (i + k) ∧ t.mem = s.mem) ∧ KeepRegs [.rbx] s t := by
+  refine wpk _ ?_ rfl
+  have e : BitVec.ofNat 64 i + BitVec.signExtend 64 (BitVec.ofNat 32 k) = BitVec.ofNat 64 (i + k) := by rw [se_ofNat hk, BitVec.ofNat_add]
+  xrun [hb, e]
+
+theorem subRbx_ok (s : State) {i k : Nat} (hk : k < 2 ^ 31) (hi : k ≤ i) (hi' : i < 2 ^ 64) (hb : s.gpr .rbx = BitVec.ofNat 64 i) :
+    WP isa (.block [.alu .sub .rbx (.imm (BitVec.ofNat 32 k))]) s fun t => (t.gpr .rbx = BitVec.ofNat 64 (i - k) ∧ t.mem = s.mem) ∧ KeepRegs [.rbx] s t := by
+  refine wpk _ ?_ rfl
+  have e : BitVec.ofNat 64 i - BitVec.signExtend 64 (BitVec.ofNat 32 k) = BitVec.ofNat 64 (i - k) := by
+    rw [se_ofNat hk]
+    apply BitVec.eq_of_toNat_eq
+    simp only [BitVec.toNat_sub, BitVec.toNat_ofNat]
+    omega
+  xrun [hb, e]
+
+theorem cmpE {i N : Nat} (hi : i < 2 ^ 31) (hN : N < 2 ^ 31) : (BitVec.ofNat 64 i - BitVec.signExtend 64 (BitVec.ofNat 32 N) == 0) = decide (i = N) := by
+  rw [se_ofNat hN]
+  by_cases h : i = N
+  · rw [h, BitVec.sub_self, decide_eq_true rfl]; rfl
+  · rw [decide_eq_false h, beq_eq_false_iff_ne]
+    intro e
+    have := congrArg BitVec.toNat e
+    simp only [BitVec.toNat_sub, BitVec.toNat_ofNat] at this
+    rw [show (0 : BitVec 64).toNat = 0 from rfl, Nat.mod_eq_of_lt (show N < 2 ^ 64 by omega), Nat.mod_eq_of_lt (show i < 2 ^ 64 by omega)] at this
+    omega
+
+theorem cmpRbx_ok (s : State) {i N : Nat} (hi : i < 2 ^ 31) (hN : N < 2 ^ 31) (hb : s.gpr .rbx = BitVec.ofNat 64 i) :
+    WP isa (.block [.alu .cmp .rbx (.imm (BitVec.ofNat 32 N))]) s fun t =>
+      (t.zf = some (decide (i = N)) ∧ t.gpr .rbx = BitVec.ofNat 64 i ∧ t.mem = s.mem ∧ t.xmm = s.xmm ∧ t.ymmHi = s.ymmHi) ∧ KeepRegs [.rbx] s t := by
+  refine wpk _ ?_ rfl
+  xrun [hb, cmpE hi hN, RegUpd.xmm_setFlags, RegUpd.ymmHi_setFlags]
+
+/-! ## The step -/
+
+/-- Chain B's entry in slot `U3`. -/
+def u3K : List EntN := [⟨184, 0, 1, 0⟩, ⟨184, 1, 1, 1⟩]
+
+theorem sel1_chk : linChkA parG 8 40 (pK ++ accK) (selON accK) (saveE .avx2) = some () := by decide +kernel
+theorem sel1_le : LeKA (outKA (pK ++ accK) (selON accK)) (eKN ++ accK) := by decide +kernel
+theorem sel2_chk : linChkA parG 8 40 (pK ++ (u3K ++ accK)) (selON (u3K ++ accK)) (saveE .avx2) = some () := by decide +kernel
+theorem sel2_le : LeKA (outKA (pK ++ (u3K ++ accK)) (selON (u3K ++ accK))) (eKN ++ (u3K ++ accK)) := by decide +kernel
+
+/-- `copyB`'s elements: chain B's entry to slot `U3`, and the accumulators kept. -/
+def cpO : List Out := [⟨184, 0, t1 0⟩, ⟨184, 1, t1 1⟩] ++ (List.range 8).map fun j => ⟨(accK.getD j .zero).b, (accK.getD j .zero).k, t1 (2 + j)⟩
+
+theorem cp_chk : linChkA parG 8 40 (eKN ++ accK) cpO Impl.Fe48.X86_64.P384.Avx2.HComb4.copyB = some () := by decide +kernel
+theorem cp_le : LeKA (outKA (eKN ++ accK) cpO) (u3K ++ accK) := by decide +kernel
+
+theorem tailG_eq : Impl.Fe48.X86_64.P384.Avx2.HComb4.tailG.inlineAll = seqC Avx2N.sqN Avx2N.mlN tailB := rfl
+
+theorem hX40 : 40 * U < 2 ^ 63 := by unfold U; omega
+
+/-- Elements in slots, where memory has not changed. -/
+theorem holdsA_mem {s t : State} (hs : s.gpr .rdi = base) (ht : t.gpr .rdi = base) (hm : t.mem = s.mem) {K : List EntN}
+    (hK : ∀ j < K.length, 32 ≤ (K.getD j .zero).b ∧ (K.getD j .zero).b + 8 ≤ 2 ^ 20 ∧ (K.getD j .zero).k < 4) {f : Nat → Fin p}
+    (h : HoldsA U 0 8 s K f) : HoldsA U 0 8 t K f := fun j hj =>
+  hdA_unch hs ht (W := []) (by rw [hm]; exact Unch.refl _ _ _) (hK j hj) (by simp) (h j hj)
+
+theorem accK_slots : ∀ j < accK.length, 32 ≤ (accK.getD j .zero).b ∧ (accK.getD j .zero).b + 8 ≤ 2 ^ 20 ∧ (accK.getD j .zero).k < 4 := by decide
+
+/-- A step's products from its second, and `rbx` down by one. -/
+theorem tail_ok {s : State} (hc : CRN base s) {i : Nat} (h1 : 1 ≤ i) (hi : i < 2 ^ 31) (hb : s.gpr .rbx = BitVec.ofNat 64 i) {A B : J3 p}
+    {ua sa ub sb : Fin p} (hH : HoldsA U 0 8 s tK (tV A B ua sa ub sb)) :
+    WP isa Impl.Fe48.X86_64.P384.Avx2.HComb4.tail.inlineAll s fun t => CKN base [.rbx] s t ∧ CRN base t ∧ t.gpr .rbx = BitVec.ofNat 64 (i - 1) ∧
+      HoldsA U 0 8 t accK (accV (A.next (sa - A.Y) (ua - A.X)) (B.next (sb - B.Y) (ub - B.X))) := by
+  show WP isa (.seq Impl.Fe48.X86_64.P384.Avx2.HComb4.tailG.inlineAll (.block [.alu .sub .rbx (.imm 1)])) s _
+  rw [tailG_eq]
+  refine WP.seq (WP.mono (run_okA prodsG hX40 (by decide) tail_run hc.ctx hH (tailX A B ua sa ub sb)) fun a ⟨va, ca, Ha⟩ => ?_)
+  have ka : CKN base [.rbx] s a := .vs hc.cr.scr.rdi va
+  have hca := hc.ck ka (by decide)
+  refine WP.mono (subRbx_ok a (k := 1) (by decide) h1 (by omega) (by rw [va.gpr]; exact hb)) fun t ⟨⟨tb, tm⟩, kt⟩ => ?_
+  have k := ka.trans (.regs kt tm)
+  have ht := hc.ck k (by decide)
+  refine ⟨k, ht, tb, holdsA_mem hca.cr.scr.rdi ht.cr.scr.rdi tm accK_slots Ha⟩
 end
 
 end VG.Proof.Fe48.X86_64.P384.Avx2.HComb4
