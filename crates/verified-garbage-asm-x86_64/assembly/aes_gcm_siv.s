@@ -6268,367 +6268,7 @@ vg_aes_gcm_siv_seal_aesni_avx2:
 	movdqu XMMWORD PTR [r15+64], xmm0
 	pxor xmm0, xmm0
 	movdqu XMMWORD PTR [r15+80], xmm0
-	mov rax, QWORD PTR [r15+224]
-	shr rax, 4
-	mov rdx, QWORD PTR [r15+240]
-	shr rdx, 4
-	add rax, rdx
-	cmp rax, 62
-	jae 24f
-	mov rdi, r15
-	add rdi, 488
-	mov r12, QWORD PTR [r15+216]
-	mov rbp, QWORD PTR [r15+224]
-	mov rbx, rbp
-	shr rbx, 4
-	and rbp, 15
-	mov rsi, r12
-	test rbx, rbx
-	je 26f
-	mov r14, rbx
-	mov rcx, r14
-27:
-	mov rax, QWORD PTR [rsi]
-	mov rdx, QWORD PTR [rsi+8]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rsi, 16
-	add rdi, 16
-	sub rcx, 1
-	jne 27b
-26:
-	test rbp, rbp
-	je 28f
-	mov rbx, rdi
-	pxor xmm0, xmm0
-	movdqu XMMWORD PTR [r15+128], xmm0
-	mov rdi, r15
-	add rdi, 128
-	mov rcx, rbp
-	xor r10d, r10d
-29:
-	movzx eax, BYTE PTR [rsi+r10*1]
-	mov BYTE PTR [rdi+r10*1], al
-	add r10, 1
-	cmp r10, rcx
-	jne 29b
-	mov rax, QWORD PTR [r15+128]
-	mov rdx, QWORD PTR [r15+136]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rbx], xmm0
-	mov rdi, rbx
-	add rdi, 16
-28:
-	mov r12, QWORD PTR [r15+232]
-	mov rbp, QWORD PTR [r15+240]
-	mov rbx, rbp
-	shr rbx, 4
-	and rbp, 15
-	mov rsi, r12
-	test rbx, rbx
-	je 210f
-	mov r14, rbx
-	mov rcx, r14
-211:
-	mov rax, QWORD PTR [rsi]
-	mov rdx, QWORD PTR [rsi+8]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rsi, 16
-	add rdi, 16
-	sub rcx, 1
-	jne 211b
-210:
-	test rbp, rbp
-	je 212f
-	mov rbx, rdi
-	pxor xmm0, xmm0
-	movdqu XMMWORD PTR [r15+128], xmm0
-	mov rdi, r15
-	add rdi, 128
-	mov rcx, rbp
-	xor r10d, r10d
-213:
-	movzx eax, BYTE PTR [rsi+r10*1]
-	mov BYTE PTR [rdi+r10*1], al
-	add r10, 1
-	cmp r10, rcx
-	jne 213b
-	mov rax, QWORD PTR [r15+128]
-	mov rdx, QWORD PTR [r15+136]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rbx], xmm0
-	mov rdi, rbx
-	add rdi, 16
-212:
-	mov rax, QWORD PTR [r15+240]
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	bswap rax
-	mov rdx, QWORD PTR [r15+224]
-	add rdx, rdx
-	add rdx, rdx
-	add rdx, rdx
-	bswap rdx
-	movq xmm0, rax
-	movq xmm1, rdx
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	mov rcx, rdi
-	sub rcx, r15
-	shr rcx, 4
-	sub rcx, 29
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 488
-	call {vg_ghash}
-	mov rax, QWORD PTR [r15+88]
-	bswap rax
-	mov rdx, QWORD PTR [r15+80]
-	bswap rdx
-	mov rcx, QWORD PTR [r15+208]
-	xor rax, QWORD PTR [rcx]
-	mov r8d, DWORD PTR [rcx+8]
-	xor rdx, r8
-	movabs r8, 9223372036854775807
-	and rdx, r8
-	movq xmm0, rax
-	movq xmm1, rdx
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [r15+96], xmm0
-	jmp 25f
-24:
-	mov r12, QWORD PTR [r15+216]
-	mov rbp, QWORD PTR [r15+224]
-	mov rbx, rbp
-	shr rbx, 4
-	and rbp, 15
-	test rbx, rbx
-	je 214f
-215:
-	mov r14d, 64
-	cmp rbx, r14
-	jb 216f
-	jmp 217f
-216:
-	mov r14, rbx
-217:
-	mov rsi, r12
-	mov rdi, r15
-	add rdi, 488
-	mov rcx, r14
-218:
-	mov rax, QWORD PTR [rsi]
-	mov rdx, QWORD PTR [rsi+8]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rsi, 16
-	add rdi, 16
-	sub rcx, 1
-	jne 218b
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 488
-	mov rcx, r14
-	call {vg_ghash}
-	mov rax, r14
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	add r12, rax
-	sub rbx, r14
-	jne 215b
-214:
-	test rbp, rbp
-	je 219f
-	pxor xmm0, xmm0
-	movdqu XMMWORD PTR [r15+128], xmm0
-	mov rdi, r15
-	add rdi, 128
-	mov rsi, r12
-	mov rcx, rbp
-	xor r10d, r10d
-220:
-	movzx eax, BYTE PTR [rsi+r10*1]
-	mov BYTE PTR [rdi+r10*1], al
-	add r10, 1
-	cmp r10, rcx
-	jne 220b
-	mov rax, QWORD PTR [r15+128]
-	mov rdx, QWORD PTR [r15+136]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [r15+488], xmm0
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 488
-	mov ecx, 1
-	call {vg_ghash}
-219:
-	mov r12, QWORD PTR [r15+232]
-	mov rbp, QWORD PTR [r15+240]
-	mov rbx, rbp
-	shr rbx, 4
-	and rbp, 15
-	test rbx, rbx
-	je 221f
-222:
-	mov r14d, 64
-	cmp rbx, r14
-	jb 223f
-	jmp 224f
-223:
-	mov r14, rbx
-224:
-	mov rsi, r12
-	mov rdi, r15
-	add rdi, 488
-	mov rcx, r14
-225:
-	mov rax, QWORD PTR [rsi]
-	mov rdx, QWORD PTR [rsi+8]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rsi, 16
-	add rdi, 16
-	sub rcx, 1
-	jne 225b
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 488
-	mov rcx, r14
-	call {vg_ghash}
-	mov rax, r14
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	add r12, rax
-	sub rbx, r14
-	jne 222b
-221:
-	test rbp, rbp
-	je 226f
-	pxor xmm0, xmm0
-	movdqu XMMWORD PTR [r15+128], xmm0
-	mov rdi, r15
-	add rdi, 128
-	mov rsi, r12
-	mov rcx, rbp
-	xor r10d, r10d
-227:
-	movzx eax, BYTE PTR [rsi+r10*1]
-	mov BYTE PTR [rdi+r10*1], al
-	add r10, 1
-	cmp r10, rcx
-	jne 227b
-	mov rax, QWORD PTR [r15+128]
-	mov rdx, QWORD PTR [r15+136]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [r15+488], xmm0
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 488
-	mov ecx, 1
-	call {vg_ghash}
-226:
-	mov rax, QWORD PTR [r15+240]
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	bswap rax
-	mov rdx, QWORD PTR [r15+224]
-	add rdx, rdx
-	add rdx, rdx
-	add rdx, rdx
-	bswap rdx
-	movq xmm0, rax
-	movq xmm1, rdx
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [r15+128], xmm0
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 128
-	mov ecx, 1
-	call {vg_ghash}
-	mov rax, QWORD PTR [r15+88]
-	bswap rax
-	mov rdx, QWORD PTR [r15+80]
-	bswap rdx
-	mov rcx, QWORD PTR [r15+208]
-	xor rax, QWORD PTR [rcx]
-	mov r8d, DWORD PTR [rcx+8]
-	xor rdx, r8
-	movabs r8, 9223372036854775807
-	and rdx, r8
-	movq xmm0, rax
-	movq xmm1, rdx
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [r15+96], xmm0
-25:
+	call {vg_aes_gcm_siv_polyval}
 	mov rdi, r15
 	add rdi, 32
 	mov rsi, QWORD PTR [r15+200]
@@ -6669,27 +6309,27 @@ vg_aes_gcm_siv_seal_aesni_avx2:
 	shr rbx, 4
 	and rbp, 15
 	test rbx, rbx
-	je 228f
-229:
+	je 24f
+25:
 	mov r14d, 64
 	cmp rbx, r14
-	jb 230f
-	jmp 231f
-230:
+	jb 26f
+	jmp 27f
+26:
 	mov r14, rbx
-231:
+27:
 	movdqu xmm0, XMMWORD PTR [r15+96]
 	mov r8d, 1
 	movq xmm1, r8
 	mov rcx, r14
 	mov rdi, r15
 	add rdi, 488
-232:
+28:
 	movdqu XMMWORD PTR [rdi], xmm0
 	paddd xmm0, xmm1
 	add rdi, 16
 	sub rcx, 1
-	jne 232b
+	jne 28b
 	movdqu XMMWORD PTR [r15+96], xmm0
 	mov rdi, r15
 	add rdi, 248
@@ -6703,7 +6343,7 @@ vg_aes_gcm_siv_seal_aesni_avx2:
 	mov rcx, r14
 	mov rsi, r15
 	add rsi, 488
-233:
+29:
 	movdqu xmm0, XMMWORD PTR [r12]
 	movdqu xmm1, XMMWORD PTR [rsi]
 	pxor xmm0, xmm1
@@ -6711,12 +6351,12 @@ vg_aes_gcm_siv_seal_aesni_avx2:
 	add r12, 16
 	add rsi, 16
 	sub rcx, 1
-	jne 233b
+	jne 29b
 	sub rbx, r14
-	jne 229b
-228:
+	jne 25b
+24:
 	test rbp, rbp
-	je 234f
+	je 210f
 	movdqu xmm0, XMMWORD PTR [r15+96]
 	movdqu XMMWORD PTR [r15+112], xmm0
 	pxor xmm0, xmm0
@@ -6737,15 +6377,15 @@ vg_aes_gcm_siv_seal_aesni_avx2:
 	add rsi, 128
 	mov rcx, rbp
 	xor r10d, r10d
-235:
+211:
 	movzx eax, BYTE PTR [rdi+r10*1]
 	movzx r11d, BYTE PTR [rsi+r10*1]
 	xor rax, r11
 	mov BYTE PTR [rdi+r10*1], al
 	add r10, 1
 	cmp r10, rcx
-	jne 235b
-234:
+	jne 211b
+210:
 	mov rcx, QWORD PTR [rsp+16]
 	mov rax, QWORD PTR [r15]
 	mov QWORD PTR [rcx], rax
@@ -6778,17 +6418,17 @@ vg_aes_gcm_siv_seal_aesni_avx2:
 	xor r11d, r11d
 	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	sub rsp, 3848
+	sub rsp, 3856
 	mov ecx, 3840
-295:
-	vmovdqu YMMWORD PTR [rsp+rcx*1-24], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-56], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-88], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-120], ymm0
+227:
+	vmovdqu YMMWORD PTR [rsp+rcx*1-16], ymm0
+	vmovdqu YMMWORD PTR [rsp+rcx*1-48], ymm0
+	vmovdqu YMMWORD PTR [rsp+rcx*1-80], ymm0
+	vmovdqu YMMWORD PTR [rsp+rcx*1-112], ymm0
 	add ecx, -128
-	jne 295b
-	mov QWORD PTR [rsp], r11
-	add rsp, 3848
+	jne 227b
+	movdqu XMMWORD PTR [rsp], xmm0
+	add rsp, 3856
 	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
@@ -6830,7 +6470,7 @@ vg_aes_gcm_siv_seal_aesni_avx2:
 	mov rbp, QWORD PTR [r15+200]
 	shr rbp, 1
 	sub rbp, 1
-236:
+212:
 	mov rax, QWORD PTR [r15+208]
 	mov ecx, DWORD PTR [rax]
 	shl rcx, 32
@@ -6843,7 +6483,7 @@ vg_aes_gcm_siv_seal_aesni_avx2:
 	add rdi, 16
 	add rbx, 1
 	cmp rbx, rbp
-	jne 236b
+	jne 212b
 	mov rdi, r13
 	mov rsi, QWORD PTR [r15+200]
 	mov rdx, r15
@@ -6857,7 +6497,7 @@ vg_aes_gcm_siv_seal_aesni_avx2:
 	mov rdi, r15
 	add rdi, 16
 	mov rcx, rbp
-237:
+213:
 	movdqu xmm0, XMMWORD PTR [rsi]
 	movdqu xmm1, XMMWORD PTR [rsi+16]
 	punpcklqdq xmm0, xmm1
@@ -6865,7 +6505,7 @@ vg_aes_gcm_siv_seal_aesni_avx2:
 	add rsi, 32
 	add rdi, 16
 	sub rcx, 2
-	jne 237b
+	jne 213b
 	mov rax, QWORD PTR [r15+16]
 	mov rdx, QWORD PTR [r15+24]
 	mov rcx, rax
@@ -6889,515 +6529,7 @@ vg_aes_gcm_siv_seal_aesni_avx2:
 	movdqu XMMWORD PTR [r15+64], xmm0
 	pxor xmm0, xmm0
 	movdqu XMMWORD PTR [r15+80], xmm0
-	mov rax, QWORD PTR [r15+224]
-	shr rax, 4
-	mov rdx, QWORD PTR [r15+240]
-	shr rdx, 4
-	add rax, rdx
-	cmp rax, 62
-	jae 238f
-	mov rdi, r15
-	add rdi, 488
-	mov r12, QWORD PTR [r15+216]
-	mov rbp, QWORD PTR [r15+224]
-	mov rbx, rbp
-	shr rbx, 4
-	and rbp, 15
-	mov rsi, r12
-	test rbx, rbx
-	je 240f
-	mov r14, rbx
-	mov rcx, r14
-	cmp rcx, 8
-	jb 241f
-	lea rax, {VG_GCM_CONSTS}
-	movdqu xmm1, XMMWORD PTR [rax]
-	vinserti128 ymm1, ymm1, xmm1, 1
-243:
-	vmovdqu ymm0, YMMWORD PTR [rsi]
-	vpshufb ymm0, ymm0, ymm1
-	vmovdqu YMMWORD PTR [rdi], ymm0
-	vmovdqu ymm0, YMMWORD PTR [rsi+32]
-	vpshufb ymm0, ymm0, ymm1
-	vmovdqu YMMWORD PTR [rdi+32], ymm0
-	add rsi, 64
-	add rdi, 64
-	sub rcx, 4
-	cmp rcx, 4
-	jae 243b
-	vzeroupper
-	test rcx, rcx
-	je 244f
-245:
-	mov rax, QWORD PTR [rsi]
-	mov rdx, QWORD PTR [rsi+8]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rsi, 16
-	add rdi, 16
-	sub rcx, 1
-	jne 245b
-244:
-	jmp 242f
-241:
-246:
-	mov rax, QWORD PTR [rsi]
-	mov rdx, QWORD PTR [rsi+8]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rsi, 16
-	add rdi, 16
-	sub rcx, 1
-	jne 246b
-242:
-240:
-	test rbp, rbp
-	je 247f
-	mov rbx, rdi
-	pxor xmm0, xmm0
-	movdqu XMMWORD PTR [r15+128], xmm0
-	mov rdi, r15
-	add rdi, 128
-	mov rcx, rbp
-	xor r10d, r10d
-248:
-	movzx eax, BYTE PTR [rsi+r10*1]
-	mov BYTE PTR [rdi+r10*1], al
-	add r10, 1
-	cmp r10, rcx
-	jne 248b
-	mov rax, QWORD PTR [r15+128]
-	mov rdx, QWORD PTR [r15+136]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rbx], xmm0
-	mov rdi, rbx
-	add rdi, 16
-247:
-	mov r12, QWORD PTR [r15+232]
-	mov rbp, QWORD PTR [r15+240]
-	mov rbx, rbp
-	shr rbx, 4
-	and rbp, 15
-	mov rsi, r12
-	test rbx, rbx
-	je 249f
-	mov r14, rbx
-	mov rcx, r14
-	cmp rcx, 8
-	jb 250f
-	lea rax, {VG_GCM_CONSTS}
-	movdqu xmm1, XMMWORD PTR [rax]
-	vinserti128 ymm1, ymm1, xmm1, 1
-252:
-	vmovdqu ymm0, YMMWORD PTR [rsi]
-	vpshufb ymm0, ymm0, ymm1
-	vmovdqu YMMWORD PTR [rdi], ymm0
-	vmovdqu ymm0, YMMWORD PTR [rsi+32]
-	vpshufb ymm0, ymm0, ymm1
-	vmovdqu YMMWORD PTR [rdi+32], ymm0
-	add rsi, 64
-	add rdi, 64
-	sub rcx, 4
-	cmp rcx, 4
-	jae 252b
-	vzeroupper
-	test rcx, rcx
-	je 253f
-254:
-	mov rax, QWORD PTR [rsi]
-	mov rdx, QWORD PTR [rsi+8]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rsi, 16
-	add rdi, 16
-	sub rcx, 1
-	jne 254b
-253:
-	jmp 251f
-250:
-255:
-	mov rax, QWORD PTR [rsi]
-	mov rdx, QWORD PTR [rsi+8]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rsi, 16
-	add rdi, 16
-	sub rcx, 1
-	jne 255b
-251:
-249:
-	test rbp, rbp
-	je 256f
-	mov rbx, rdi
-	pxor xmm0, xmm0
-	movdqu XMMWORD PTR [r15+128], xmm0
-	mov rdi, r15
-	add rdi, 128
-	mov rcx, rbp
-	xor r10d, r10d
-257:
-	movzx eax, BYTE PTR [rsi+r10*1]
-	mov BYTE PTR [rdi+r10*1], al
-	add r10, 1
-	cmp r10, rcx
-	jne 257b
-	mov rax, QWORD PTR [r15+128]
-	mov rdx, QWORD PTR [r15+136]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rbx], xmm0
-	mov rdi, rbx
-	add rdi, 16
-256:
-	mov rax, QWORD PTR [r15+240]
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	bswap rax
-	mov rdx, QWORD PTR [r15+224]
-	add rdx, rdx
-	add rdx, rdx
-	add rdx, rdx
-	bswap rdx
-	movq xmm0, rax
-	movq xmm1, rdx
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	mov rcx, rdi
-	sub rcx, r15
-	shr rcx, 4
-	sub rcx, 29
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 488
-	call {vg_ghash}
-	mov rax, QWORD PTR [r15+88]
-	bswap rax
-	mov rdx, QWORD PTR [r15+80]
-	bswap rdx
-	mov rcx, QWORD PTR [r15+208]
-	xor rax, QWORD PTR [rcx]
-	mov r8d, DWORD PTR [rcx+8]
-	xor rdx, r8
-	movabs r8, 9223372036854775807
-	and rdx, r8
-	movq xmm0, rax
-	movq xmm1, rdx
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [r15+96], xmm0
-	jmp 239f
-238:
-	mov r12, QWORD PTR [r15+216]
-	mov rbp, QWORD PTR [r15+224]
-	mov rbx, rbp
-	shr rbx, 4
-	and rbp, 15
-	test rbx, rbx
-	je 258f
-259:
-	mov r14d, 64
-	cmp rbx, r14
-	jb 260f
-	jmp 261f
-260:
-	mov r14, rbx
-261:
-	mov rsi, r12
-	mov rdi, r15
-	add rdi, 488
-	mov rcx, r14
-	cmp rcx, 8
-	jb 262f
-	lea rax, {VG_GCM_CONSTS}
-	movdqu xmm1, XMMWORD PTR [rax]
-	vinserti128 ymm1, ymm1, xmm1, 1
-264:
-	vmovdqu ymm0, YMMWORD PTR [rsi]
-	vpshufb ymm0, ymm0, ymm1
-	vmovdqu YMMWORD PTR [rdi], ymm0
-	vmovdqu ymm0, YMMWORD PTR [rsi+32]
-	vpshufb ymm0, ymm0, ymm1
-	vmovdqu YMMWORD PTR [rdi+32], ymm0
-	add rsi, 64
-	add rdi, 64
-	sub rcx, 4
-	cmp rcx, 4
-	jae 264b
-	vzeroupper
-	test rcx, rcx
-	je 265f
-266:
-	mov rax, QWORD PTR [rsi]
-	mov rdx, QWORD PTR [rsi+8]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rsi, 16
-	add rdi, 16
-	sub rcx, 1
-	jne 266b
-265:
-	jmp 263f
-262:
-267:
-	mov rax, QWORD PTR [rsi]
-	mov rdx, QWORD PTR [rsi+8]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rsi, 16
-	add rdi, 16
-	sub rcx, 1
-	jne 267b
-263:
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 488
-	mov rcx, r14
-	call {vg_ghash}
-	mov rax, r14
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	add r12, rax
-	sub rbx, r14
-	jne 259b
-258:
-	test rbp, rbp
-	je 268f
-	pxor xmm0, xmm0
-	movdqu XMMWORD PTR [r15+128], xmm0
-	mov rdi, r15
-	add rdi, 128
-	mov rsi, r12
-	mov rcx, rbp
-	xor r10d, r10d
-269:
-	movzx eax, BYTE PTR [rsi+r10*1]
-	mov BYTE PTR [rdi+r10*1], al
-	add r10, 1
-	cmp r10, rcx
-	jne 269b
-	mov rax, QWORD PTR [r15+128]
-	mov rdx, QWORD PTR [r15+136]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [r15+488], xmm0
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 488
-	mov ecx, 1
-	call {vg_ghash}
-268:
-	mov r12, QWORD PTR [r15+232]
-	mov rbp, QWORD PTR [r15+240]
-	mov rbx, rbp
-	shr rbx, 4
-	and rbp, 15
-	test rbx, rbx
-	je 270f
-271:
-	mov r14d, 64
-	cmp rbx, r14
-	jb 272f
-	jmp 273f
-272:
-	mov r14, rbx
-273:
-	mov rsi, r12
-	mov rdi, r15
-	add rdi, 488
-	mov rcx, r14
-	cmp rcx, 8
-	jb 274f
-	lea rax, {VG_GCM_CONSTS}
-	movdqu xmm1, XMMWORD PTR [rax]
-	vinserti128 ymm1, ymm1, xmm1, 1
-276:
-	vmovdqu ymm0, YMMWORD PTR [rsi]
-	vpshufb ymm0, ymm0, ymm1
-	vmovdqu YMMWORD PTR [rdi], ymm0
-	vmovdqu ymm0, YMMWORD PTR [rsi+32]
-	vpshufb ymm0, ymm0, ymm1
-	vmovdqu YMMWORD PTR [rdi+32], ymm0
-	add rsi, 64
-	add rdi, 64
-	sub rcx, 4
-	cmp rcx, 4
-	jae 276b
-	vzeroupper
-	test rcx, rcx
-	je 277f
-278:
-	mov rax, QWORD PTR [rsi]
-	mov rdx, QWORD PTR [rsi+8]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rsi, 16
-	add rdi, 16
-	sub rcx, 1
-	jne 278b
-277:
-	jmp 275f
-274:
-279:
-	mov rax, QWORD PTR [rsi]
-	mov rdx, QWORD PTR [rsi+8]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rsi, 16
-	add rdi, 16
-	sub rcx, 1
-	jne 279b
-275:
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 488
-	mov rcx, r14
-	call {vg_ghash}
-	mov rax, r14
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	add r12, rax
-	sub rbx, r14
-	jne 271b
-270:
-	test rbp, rbp
-	je 280f
-	pxor xmm0, xmm0
-	movdqu XMMWORD PTR [r15+128], xmm0
-	mov rdi, r15
-	add rdi, 128
-	mov rsi, r12
-	mov rcx, rbp
-	xor r10d, r10d
-281:
-	movzx eax, BYTE PTR [rsi+r10*1]
-	mov BYTE PTR [rdi+r10*1], al
-	add r10, 1
-	cmp r10, rcx
-	jne 281b
-	mov rax, QWORD PTR [r15+128]
-	mov rdx, QWORD PTR [r15+136]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [r15+488], xmm0
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 488
-	mov ecx, 1
-	call {vg_ghash}
-280:
-	mov rax, QWORD PTR [r15+240]
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	bswap rax
-	mov rdx, QWORD PTR [r15+224]
-	add rdx, rdx
-	add rdx, rdx
-	add rdx, rdx
-	bswap rdx
-	movq xmm0, rax
-	movq xmm1, rdx
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [r15+128], xmm0
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 128
-	mov ecx, 1
-	call {vg_ghash}
-	mov rax, QWORD PTR [r15+88]
-	bswap rax
-	mov rdx, QWORD PTR [r15+80]
-	bswap rdx
-	mov rcx, QWORD PTR [r15+208]
-	xor rax, QWORD PTR [rcx]
-	mov r8d, DWORD PTR [rcx+8]
-	xor rdx, r8
-	movabs r8, 9223372036854775807
-	and rdx, r8
-	movq xmm0, rax
-	movq xmm1, rdx
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [r15+96], xmm0
-239:
+	call {vg_aes_gcm_siv_polyval_wide}
 	mov rdi, r15
 	add rdi, 32
 	mov rsi, QWORD PTR [r15+200]
@@ -7438,27 +6570,27 @@ vg_aes_gcm_siv_seal_aesni_avx2:
 	shr rbx, 4
 	and rbp, 15
 	test rbx, rbx
-	je 282f
-283:
+	je 214f
+215:
 	mov r14d, 64
 	cmp rbx, r14
-	jb 284f
-	jmp 285f
-284:
+	jb 216f
+	jmp 217f
+216:
 	mov r14, rbx
-285:
+217:
 	movdqu xmm0, XMMWORD PTR [r15+96]
 	mov r8d, 1
 	movq xmm1, r8
 	mov rcx, r14
 	mov rdi, r15
 	add rdi, 488
-286:
+218:
 	movdqu XMMWORD PTR [rdi], xmm0
 	paddd xmm0, xmm1
 	add rdi, 16
 	sub rcx, 1
-	jne 286b
+	jne 218b
 	movdqu XMMWORD PTR [r15+96], xmm0
 	mov rdi, r15
 	add rdi, 248
@@ -7473,8 +6605,8 @@ vg_aes_gcm_siv_seal_aesni_avx2:
 	mov rsi, r15
 	add rsi, 488
 	cmp rcx, 8
-	jb 287f
-289:
+	jb 219f
+221:
 	vmovdqu ymm1, YMMWORD PTR [rsi]
 	vmovdqu ymm0, YMMWORD PTR [r12]
 	vpxor ymm1, ymm1, ymm0
@@ -7487,11 +6619,11 @@ vg_aes_gcm_siv_seal_aesni_avx2:
 	add rsi, 64
 	sub rcx, 4
 	cmp rcx, 4
-	jae 289b
+	jae 221b
 	vzeroupper
 	test rcx, rcx
-	je 290f
-291:
+	je 222f
+223:
 	movdqu xmm0, XMMWORD PTR [r12]
 	movdqu xmm1, XMMWORD PTR [rsi]
 	pxor xmm0, xmm1
@@ -7499,11 +6631,11 @@ vg_aes_gcm_siv_seal_aesni_avx2:
 	add r12, 16
 	add rsi, 16
 	sub rcx, 1
-	jne 291b
-290:
-	jmp 288f
-287:
-292:
+	jne 223b
+222:
+	jmp 220f
+219:
+224:
 	movdqu xmm0, XMMWORD PTR [r12]
 	movdqu xmm1, XMMWORD PTR [rsi]
 	pxor xmm0, xmm1
@@ -7511,13 +6643,13 @@ vg_aes_gcm_siv_seal_aesni_avx2:
 	add r12, 16
 	add rsi, 16
 	sub rcx, 1
-	jne 292b
-288:
+	jne 224b
+220:
 	sub rbx, r14
-	jne 283b
-282:
+	jne 215b
+214:
 	test rbp, rbp
-	je 293f
+	je 225f
 	movdqu xmm0, XMMWORD PTR [r15+96]
 	movdqu XMMWORD PTR [r15+112], xmm0
 	pxor xmm0, xmm0
@@ -7538,15 +6670,15 @@ vg_aes_gcm_siv_seal_aesni_avx2:
 	add rsi, 128
 	mov rcx, rbp
 	xor r10d, r10d
-294:
+226:
 	movzx eax, BYTE PTR [rdi+r10*1]
 	movzx r11d, BYTE PTR [rsi+r10*1]
 	xor rax, r11
 	mov BYTE PTR [rdi+r10*1], al
 	add r10, 1
 	cmp r10, rcx
-	jne 294b
-293:
+	jne 226b
+225:
 	mov rcx, QWORD PTR [rsp+16]
 	mov rax, QWORD PTR [r15]
 	mov QWORD PTR [rcx], rax
@@ -7763,367 +6895,7 @@ vg_aes_gcm_siv_open_aesni_avx2:
 	cmp r10, rcx
 	jne 211b
 210:
-	mov rax, QWORD PTR [r15+224]
-	shr rax, 4
-	mov rdx, QWORD PTR [r15+240]
-	shr rdx, 4
-	add rax, rdx
-	cmp rax, 62
-	jae 212f
-	mov rdi, r15
-	add rdi, 488
-	mov r12, QWORD PTR [r15+216]
-	mov rbp, QWORD PTR [r15+224]
-	mov rbx, rbp
-	shr rbx, 4
-	and rbp, 15
-	mov rsi, r12
-	test rbx, rbx
-	je 214f
-	mov r14, rbx
-	mov rcx, r14
-215:
-	mov rax, QWORD PTR [rsi]
-	mov rdx, QWORD PTR [rsi+8]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rsi, 16
-	add rdi, 16
-	sub rcx, 1
-	jne 215b
-214:
-	test rbp, rbp
-	je 216f
-	mov rbx, rdi
-	pxor xmm0, xmm0
-	movdqu XMMWORD PTR [r15+128], xmm0
-	mov rdi, r15
-	add rdi, 128
-	mov rcx, rbp
-	xor r10d, r10d
-217:
-	movzx eax, BYTE PTR [rsi+r10*1]
-	mov BYTE PTR [rdi+r10*1], al
-	add r10, 1
-	cmp r10, rcx
-	jne 217b
-	mov rax, QWORD PTR [r15+128]
-	mov rdx, QWORD PTR [r15+136]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rbx], xmm0
-	mov rdi, rbx
-	add rdi, 16
-216:
-	mov r12, QWORD PTR [r15+232]
-	mov rbp, QWORD PTR [r15+240]
-	mov rbx, rbp
-	shr rbx, 4
-	and rbp, 15
-	mov rsi, r12
-	test rbx, rbx
-	je 218f
-	mov r14, rbx
-	mov rcx, r14
-219:
-	mov rax, QWORD PTR [rsi]
-	mov rdx, QWORD PTR [rsi+8]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rsi, 16
-	add rdi, 16
-	sub rcx, 1
-	jne 219b
-218:
-	test rbp, rbp
-	je 220f
-	mov rbx, rdi
-	pxor xmm0, xmm0
-	movdqu XMMWORD PTR [r15+128], xmm0
-	mov rdi, r15
-	add rdi, 128
-	mov rcx, rbp
-	xor r10d, r10d
-221:
-	movzx eax, BYTE PTR [rsi+r10*1]
-	mov BYTE PTR [rdi+r10*1], al
-	add r10, 1
-	cmp r10, rcx
-	jne 221b
-	mov rax, QWORD PTR [r15+128]
-	mov rdx, QWORD PTR [r15+136]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rbx], xmm0
-	mov rdi, rbx
-	add rdi, 16
-220:
-	mov rax, QWORD PTR [r15+240]
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	bswap rax
-	mov rdx, QWORD PTR [r15+224]
-	add rdx, rdx
-	add rdx, rdx
-	add rdx, rdx
-	bswap rdx
-	movq xmm0, rax
-	movq xmm1, rdx
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	mov rcx, rdi
-	sub rcx, r15
-	shr rcx, 4
-	sub rcx, 29
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 488
-	call {vg_ghash}
-	mov rax, QWORD PTR [r15+88]
-	bswap rax
-	mov rdx, QWORD PTR [r15+80]
-	bswap rdx
-	mov rcx, QWORD PTR [r15+208]
-	xor rax, QWORD PTR [rcx]
-	mov r8d, DWORD PTR [rcx+8]
-	xor rdx, r8
-	movabs r8, 9223372036854775807
-	and rdx, r8
-	movq xmm0, rax
-	movq xmm1, rdx
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [r15+96], xmm0
-	jmp 213f
-212:
-	mov r12, QWORD PTR [r15+216]
-	mov rbp, QWORD PTR [r15+224]
-	mov rbx, rbp
-	shr rbx, 4
-	and rbp, 15
-	test rbx, rbx
-	je 222f
-223:
-	mov r14d, 64
-	cmp rbx, r14
-	jb 224f
-	jmp 225f
-224:
-	mov r14, rbx
-225:
-	mov rsi, r12
-	mov rdi, r15
-	add rdi, 488
-	mov rcx, r14
-226:
-	mov rax, QWORD PTR [rsi]
-	mov rdx, QWORD PTR [rsi+8]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rsi, 16
-	add rdi, 16
-	sub rcx, 1
-	jne 226b
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 488
-	mov rcx, r14
-	call {vg_ghash}
-	mov rax, r14
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	add r12, rax
-	sub rbx, r14
-	jne 223b
-222:
-	test rbp, rbp
-	je 227f
-	pxor xmm0, xmm0
-	movdqu XMMWORD PTR [r15+128], xmm0
-	mov rdi, r15
-	add rdi, 128
-	mov rsi, r12
-	mov rcx, rbp
-	xor r10d, r10d
-228:
-	movzx eax, BYTE PTR [rsi+r10*1]
-	mov BYTE PTR [rdi+r10*1], al
-	add r10, 1
-	cmp r10, rcx
-	jne 228b
-	mov rax, QWORD PTR [r15+128]
-	mov rdx, QWORD PTR [r15+136]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [r15+488], xmm0
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 488
-	mov ecx, 1
-	call {vg_ghash}
-227:
-	mov r12, QWORD PTR [r15+232]
-	mov rbp, QWORD PTR [r15+240]
-	mov rbx, rbp
-	shr rbx, 4
-	and rbp, 15
-	test rbx, rbx
-	je 229f
-230:
-	mov r14d, 64
-	cmp rbx, r14
-	jb 231f
-	jmp 232f
-231:
-	mov r14, rbx
-232:
-	mov rsi, r12
-	mov rdi, r15
-	add rdi, 488
-	mov rcx, r14
-233:
-	mov rax, QWORD PTR [rsi]
-	mov rdx, QWORD PTR [rsi+8]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rsi, 16
-	add rdi, 16
-	sub rcx, 1
-	jne 233b
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 488
-	mov rcx, r14
-	call {vg_ghash}
-	mov rax, r14
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	add r12, rax
-	sub rbx, r14
-	jne 230b
-229:
-	test rbp, rbp
-	je 234f
-	pxor xmm0, xmm0
-	movdqu XMMWORD PTR [r15+128], xmm0
-	mov rdi, r15
-	add rdi, 128
-	mov rsi, r12
-	mov rcx, rbp
-	xor r10d, r10d
-235:
-	movzx eax, BYTE PTR [rsi+r10*1]
-	mov BYTE PTR [rdi+r10*1], al
-	add r10, 1
-	cmp r10, rcx
-	jne 235b
-	mov rax, QWORD PTR [r15+128]
-	mov rdx, QWORD PTR [r15+136]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [r15+488], xmm0
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 488
-	mov ecx, 1
-	call {vg_ghash}
-234:
-	mov rax, QWORD PTR [r15+240]
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	bswap rax
-	mov rdx, QWORD PTR [r15+224]
-	add rdx, rdx
-	add rdx, rdx
-	add rdx, rdx
-	bswap rdx
-	movq xmm0, rax
-	movq xmm1, rdx
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [r15+128], xmm0
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 128
-	mov ecx, 1
-	call {vg_ghash}
-	mov rax, QWORD PTR [r15+88]
-	bswap rax
-	mov rdx, QWORD PTR [r15+80]
-	bswap rdx
-	mov rcx, QWORD PTR [r15+208]
-	xor rax, QWORD PTR [rcx]
-	mov r8d, DWORD PTR [rcx+8]
-	xor rdx, r8
-	movabs r8, 9223372036854775807
-	and rdx, r8
-	movq xmm0, rax
-	movq xmm1, rdx
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [r15+96], xmm0
-213:
+	call {vg_aes_gcm_siv_polyval}
 	movdqu xmm0, XMMWORD PTR [r15+96]
 	movdqu XMMWORD PTR [r15+112], xmm0
 	pxor xmm0, xmm0
@@ -8156,27 +6928,27 @@ vg_aes_gcm_siv_open_aesni_avx2:
 	mov rcx, rbp
 	shr rcx, 4
 	test rcx, rcx
-	je 236f
+	je 212f
 	movq xmm0, r11
 	punpcklqdq xmm0, xmm0
-237:
+213:
 	movdqu xmm1, XMMWORD PTR [r12+r10*1]
 	pand xmm1, xmm0
 	movdqu XMMWORD PTR [r12+r10*1], xmm1
 	add r10, 16
 	sub rcx, 1
-	jne 237b
-236:
+	jne 213b
+212:
 	cmp r10, rbp
-	je 238f
-239:
+	je 214f
+215:
 	movzx eax, BYTE PTR [r12+r10*1]
 	and rax, r11
 	mov BYTE PTR [r12+r10*1], al
 	add r10, 1
 	cmp r10, rbp
-	jne 239b
-238:
+	jne 215b
+214:
 	mov rax, QWORD PTR [r15+192]
 	mov rbx, QWORD PTR [r15+144]
 	mov rbp, QWORD PTR [r15+152]
@@ -8205,17 +6977,17 @@ vg_aes_gcm_siv_open_aesni_avx2:
 	xor r11d, r11d
 	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	sub rsp, 3848
+	sub rsp, 3856
 	mov ecx, 3840
-2103:
-	vmovdqu YMMWORD PTR [rsp+rcx*1-24], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-56], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-88], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-120], ymm0
+235:
+	vmovdqu YMMWORD PTR [rsp+rcx*1-16], ymm0
+	vmovdqu YMMWORD PTR [rsp+rcx*1-48], ymm0
+	vmovdqu YMMWORD PTR [rsp+rcx*1-80], ymm0
+	vmovdqu YMMWORD PTR [rsp+rcx*1-112], ymm0
 	add ecx, -128
-	jne 2103b
-	mov QWORD PTR [rsp], r11
-	add rsp, 3848
+	jne 235b
+	movdqu XMMWORD PTR [rsp], xmm0
+	add rsp, 3856
 	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
@@ -8262,7 +7034,7 @@ vg_aes_gcm_siv_open_aesni_avx2:
 	mov rbp, QWORD PTR [r15+200]
 	shr rbp, 1
 	sub rbp, 1
-240:
+216:
 	mov rax, QWORD PTR [r15+208]
 	mov ecx, DWORD PTR [rax]
 	shl rcx, 32
@@ -8275,7 +7047,7 @@ vg_aes_gcm_siv_open_aesni_avx2:
 	add rdi, 16
 	add rbx, 1
 	cmp rbx, rbp
-	jne 240b
+	jne 216b
 	mov rdi, r13
 	mov rsi, QWORD PTR [r15+200]
 	mov rdx, r15
@@ -8289,7 +7061,7 @@ vg_aes_gcm_siv_open_aesni_avx2:
 	mov rdi, r15
 	add rdi, 16
 	mov rcx, rbp
-241:
+217:
 	movdqu xmm0, XMMWORD PTR [rsi]
 	movdqu xmm1, XMMWORD PTR [rsi+16]
 	punpcklqdq xmm0, xmm1
@@ -8297,7 +7069,7 @@ vg_aes_gcm_siv_open_aesni_avx2:
 	add rsi, 32
 	add rdi, 16
 	sub rcx, 2
-	jne 241b
+	jne 217b
 	mov rdi, r15
 	add rdi, 32
 	mov rsi, QWORD PTR [r15+200]
@@ -8346,27 +7118,27 @@ vg_aes_gcm_siv_open_aesni_avx2:
 	shr rbx, 4
 	and rbp, 15
 	test rbx, rbx
-	je 242f
-243:
+	je 218f
+219:
 	mov r14d, 64
 	cmp rbx, r14
-	jb 244f
-	jmp 245f
-244:
+	jb 220f
+	jmp 221f
+220:
 	mov r14, rbx
-245:
+221:
 	movdqu xmm0, XMMWORD PTR [r15+96]
 	mov r8d, 1
 	movq xmm1, r8
 	mov rcx, r14
 	mov rdi, r15
 	add rdi, 488
-246:
+222:
 	movdqu XMMWORD PTR [rdi], xmm0
 	paddd xmm0, xmm1
 	add rdi, 16
 	sub rcx, 1
-	jne 246b
+	jne 222b
 	movdqu XMMWORD PTR [r15+96], xmm0
 	mov rdi, r15
 	add rdi, 248
@@ -8381,8 +7153,8 @@ vg_aes_gcm_siv_open_aesni_avx2:
 	mov rsi, r15
 	add rsi, 488
 	cmp rcx, 8
-	jb 247f
-249:
+	jb 223f
+225:
 	vmovdqu ymm1, YMMWORD PTR [rsi]
 	vmovdqu ymm0, YMMWORD PTR [r12]
 	vpxor ymm1, ymm1, ymm0
@@ -8395,11 +7167,11 @@ vg_aes_gcm_siv_open_aesni_avx2:
 	add rsi, 64
 	sub rcx, 4
 	cmp rcx, 4
-	jae 249b
+	jae 225b
 	vzeroupper
 	test rcx, rcx
-	je 250f
-251:
+	je 226f
+227:
 	movdqu xmm0, XMMWORD PTR [r12]
 	movdqu xmm1, XMMWORD PTR [rsi]
 	pxor xmm0, xmm1
@@ -8407,11 +7179,11 @@ vg_aes_gcm_siv_open_aesni_avx2:
 	add r12, 16
 	add rsi, 16
 	sub rcx, 1
-	jne 251b
-250:
-	jmp 248f
-247:
-252:
+	jne 227b
+226:
+	jmp 224f
+223:
+228:
 	movdqu xmm0, XMMWORD PTR [r12]
 	movdqu xmm1, XMMWORD PTR [rsi]
 	pxor xmm0, xmm1
@@ -8419,13 +7191,13 @@ vg_aes_gcm_siv_open_aesni_avx2:
 	add r12, 16
 	add rsi, 16
 	sub rcx, 1
-	jne 252b
-248:
+	jne 228b
+224:
 	sub rbx, r14
-	jne 243b
-242:
+	jne 219b
+218:
 	test rbp, rbp
-	je 253f
+	je 229f
 	movdqu xmm0, XMMWORD PTR [r15+96]
 	movdqu XMMWORD PTR [r15+112], xmm0
 	pxor xmm0, xmm0
@@ -8446,524 +7218,16 @@ vg_aes_gcm_siv_open_aesni_avx2:
 	add rsi, 128
 	mov rcx, rbp
 	xor r10d, r10d
-254:
+230:
 	movzx eax, BYTE PTR [rdi+r10*1]
 	movzx r11d, BYTE PTR [rsi+r10*1]
 	xor rax, r11
 	mov BYTE PTR [rdi+r10*1], al
 	add r10, 1
 	cmp r10, rcx
-	jne 254b
-253:
-	mov rax, QWORD PTR [r15+224]
-	shr rax, 4
-	mov rdx, QWORD PTR [r15+240]
-	shr rdx, 4
-	add rax, rdx
-	cmp rax, 62
-	jae 255f
-	mov rdi, r15
-	add rdi, 488
-	mov r12, QWORD PTR [r15+216]
-	mov rbp, QWORD PTR [r15+224]
-	mov rbx, rbp
-	shr rbx, 4
-	and rbp, 15
-	mov rsi, r12
-	test rbx, rbx
-	je 257f
-	mov r14, rbx
-	mov rcx, r14
-	cmp rcx, 8
-	jb 258f
-	lea rax, {VG_GCM_CONSTS}
-	movdqu xmm1, XMMWORD PTR [rax]
-	vinserti128 ymm1, ymm1, xmm1, 1
-260:
-	vmovdqu ymm0, YMMWORD PTR [rsi]
-	vpshufb ymm0, ymm0, ymm1
-	vmovdqu YMMWORD PTR [rdi], ymm0
-	vmovdqu ymm0, YMMWORD PTR [rsi+32]
-	vpshufb ymm0, ymm0, ymm1
-	vmovdqu YMMWORD PTR [rdi+32], ymm0
-	add rsi, 64
-	add rdi, 64
-	sub rcx, 4
-	cmp rcx, 4
-	jae 260b
-	vzeroupper
-	test rcx, rcx
-	je 261f
-262:
-	mov rax, QWORD PTR [rsi]
-	mov rdx, QWORD PTR [rsi+8]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rsi, 16
-	add rdi, 16
-	sub rcx, 1
-	jne 262b
-261:
-	jmp 259f
-258:
-263:
-	mov rax, QWORD PTR [rsi]
-	mov rdx, QWORD PTR [rsi+8]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rsi, 16
-	add rdi, 16
-	sub rcx, 1
-	jne 263b
-259:
-257:
-	test rbp, rbp
-	je 264f
-	mov rbx, rdi
-	pxor xmm0, xmm0
-	movdqu XMMWORD PTR [r15+128], xmm0
-	mov rdi, r15
-	add rdi, 128
-	mov rcx, rbp
-	xor r10d, r10d
-265:
-	movzx eax, BYTE PTR [rsi+r10*1]
-	mov BYTE PTR [rdi+r10*1], al
-	add r10, 1
-	cmp r10, rcx
-	jne 265b
-	mov rax, QWORD PTR [r15+128]
-	mov rdx, QWORD PTR [r15+136]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rbx], xmm0
-	mov rdi, rbx
-	add rdi, 16
-264:
-	mov r12, QWORD PTR [r15+232]
-	mov rbp, QWORD PTR [r15+240]
-	mov rbx, rbp
-	shr rbx, 4
-	and rbp, 15
-	mov rsi, r12
-	test rbx, rbx
-	je 266f
-	mov r14, rbx
-	mov rcx, r14
-	cmp rcx, 8
-	jb 267f
-	lea rax, {VG_GCM_CONSTS}
-	movdqu xmm1, XMMWORD PTR [rax]
-	vinserti128 ymm1, ymm1, xmm1, 1
-269:
-	vmovdqu ymm0, YMMWORD PTR [rsi]
-	vpshufb ymm0, ymm0, ymm1
-	vmovdqu YMMWORD PTR [rdi], ymm0
-	vmovdqu ymm0, YMMWORD PTR [rsi+32]
-	vpshufb ymm0, ymm0, ymm1
-	vmovdqu YMMWORD PTR [rdi+32], ymm0
-	add rsi, 64
-	add rdi, 64
-	sub rcx, 4
-	cmp rcx, 4
-	jae 269b
-	vzeroupper
-	test rcx, rcx
-	je 270f
-271:
-	mov rax, QWORD PTR [rsi]
-	mov rdx, QWORD PTR [rsi+8]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rsi, 16
-	add rdi, 16
-	sub rcx, 1
-	jne 271b
-270:
-	jmp 268f
-267:
-272:
-	mov rax, QWORD PTR [rsi]
-	mov rdx, QWORD PTR [rsi+8]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rsi, 16
-	add rdi, 16
-	sub rcx, 1
-	jne 272b
-268:
-266:
-	test rbp, rbp
-	je 273f
-	mov rbx, rdi
-	pxor xmm0, xmm0
-	movdqu XMMWORD PTR [r15+128], xmm0
-	mov rdi, r15
-	add rdi, 128
-	mov rcx, rbp
-	xor r10d, r10d
-274:
-	movzx eax, BYTE PTR [rsi+r10*1]
-	mov BYTE PTR [rdi+r10*1], al
-	add r10, 1
-	cmp r10, rcx
-	jne 274b
-	mov rax, QWORD PTR [r15+128]
-	mov rdx, QWORD PTR [r15+136]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rbx], xmm0
-	mov rdi, rbx
-	add rdi, 16
-273:
-	mov rax, QWORD PTR [r15+240]
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	bswap rax
-	mov rdx, QWORD PTR [r15+224]
-	add rdx, rdx
-	add rdx, rdx
-	add rdx, rdx
-	bswap rdx
-	movq xmm0, rax
-	movq xmm1, rdx
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	mov rcx, rdi
-	sub rcx, r15
-	shr rcx, 4
-	sub rcx, 29
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 488
-	call {vg_ghash}
-	mov rax, QWORD PTR [r15+88]
-	bswap rax
-	mov rdx, QWORD PTR [r15+80]
-	bswap rdx
-	mov rcx, QWORD PTR [r15+208]
-	xor rax, QWORD PTR [rcx]
-	mov r8d, DWORD PTR [rcx+8]
-	xor rdx, r8
-	movabs r8, 9223372036854775807
-	and rdx, r8
-	movq xmm0, rax
-	movq xmm1, rdx
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [r15+96], xmm0
-	jmp 256f
-255:
-	mov r12, QWORD PTR [r15+216]
-	mov rbp, QWORD PTR [r15+224]
-	mov rbx, rbp
-	shr rbx, 4
-	and rbp, 15
-	test rbx, rbx
-	je 275f
-276:
-	mov r14d, 64
-	cmp rbx, r14
-	jb 277f
-	jmp 278f
-277:
-	mov r14, rbx
-278:
-	mov rsi, r12
-	mov rdi, r15
-	add rdi, 488
-	mov rcx, r14
-	cmp rcx, 8
-	jb 279f
-	lea rax, {VG_GCM_CONSTS}
-	movdqu xmm1, XMMWORD PTR [rax]
-	vinserti128 ymm1, ymm1, xmm1, 1
-281:
-	vmovdqu ymm0, YMMWORD PTR [rsi]
-	vpshufb ymm0, ymm0, ymm1
-	vmovdqu YMMWORD PTR [rdi], ymm0
-	vmovdqu ymm0, YMMWORD PTR [rsi+32]
-	vpshufb ymm0, ymm0, ymm1
-	vmovdqu YMMWORD PTR [rdi+32], ymm0
-	add rsi, 64
-	add rdi, 64
-	sub rcx, 4
-	cmp rcx, 4
-	jae 281b
-	vzeroupper
-	test rcx, rcx
-	je 282f
-283:
-	mov rax, QWORD PTR [rsi]
-	mov rdx, QWORD PTR [rsi+8]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rsi, 16
-	add rdi, 16
-	sub rcx, 1
-	jne 283b
-282:
-	jmp 280f
-279:
-284:
-	mov rax, QWORD PTR [rsi]
-	mov rdx, QWORD PTR [rsi+8]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rsi, 16
-	add rdi, 16
-	sub rcx, 1
-	jne 284b
-280:
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 488
-	mov rcx, r14
-	call {vg_ghash}
-	mov rax, r14
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	add r12, rax
-	sub rbx, r14
-	jne 276b
-275:
-	test rbp, rbp
-	je 285f
-	pxor xmm0, xmm0
-	movdqu XMMWORD PTR [r15+128], xmm0
-	mov rdi, r15
-	add rdi, 128
-	mov rsi, r12
-	mov rcx, rbp
-	xor r10d, r10d
-286:
-	movzx eax, BYTE PTR [rsi+r10*1]
-	mov BYTE PTR [rdi+r10*1], al
-	add r10, 1
-	cmp r10, rcx
-	jne 286b
-	mov rax, QWORD PTR [r15+128]
-	mov rdx, QWORD PTR [r15+136]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [r15+488], xmm0
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 488
-	mov ecx, 1
-	call {vg_ghash}
-285:
-	mov r12, QWORD PTR [r15+232]
-	mov rbp, QWORD PTR [r15+240]
-	mov rbx, rbp
-	shr rbx, 4
-	and rbp, 15
-	test rbx, rbx
-	je 287f
-288:
-	mov r14d, 64
-	cmp rbx, r14
-	jb 289f
-	jmp 290f
-289:
-	mov r14, rbx
-290:
-	mov rsi, r12
-	mov rdi, r15
-	add rdi, 488
-	mov rcx, r14
-	cmp rcx, 8
-	jb 291f
-	lea rax, {VG_GCM_CONSTS}
-	movdqu xmm1, XMMWORD PTR [rax]
-	vinserti128 ymm1, ymm1, xmm1, 1
-293:
-	vmovdqu ymm0, YMMWORD PTR [rsi]
-	vpshufb ymm0, ymm0, ymm1
-	vmovdqu YMMWORD PTR [rdi], ymm0
-	vmovdqu ymm0, YMMWORD PTR [rsi+32]
-	vpshufb ymm0, ymm0, ymm1
-	vmovdqu YMMWORD PTR [rdi+32], ymm0
-	add rsi, 64
-	add rdi, 64
-	sub rcx, 4
-	cmp rcx, 4
-	jae 293b
-	vzeroupper
-	test rcx, rcx
-	je 294f
-295:
-	mov rax, QWORD PTR [rsi]
-	mov rdx, QWORD PTR [rsi+8]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rsi, 16
-	add rdi, 16
-	sub rcx, 1
-	jne 295b
-294:
-	jmp 292f
-291:
-296:
-	mov rax, QWORD PTR [rsi]
-	mov rdx, QWORD PTR [rsi+8]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rsi, 16
-	add rdi, 16
-	sub rcx, 1
-	jne 296b
-292:
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 488
-	mov rcx, r14
-	call {vg_ghash}
-	mov rax, r14
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	add r12, rax
-	sub rbx, r14
-	jne 288b
-287:
-	test rbp, rbp
-	je 297f
-	pxor xmm0, xmm0
-	movdqu XMMWORD PTR [r15+128], xmm0
-	mov rdi, r15
-	add rdi, 128
-	mov rsi, r12
-	mov rcx, rbp
-	xor r10d, r10d
-298:
-	movzx eax, BYTE PTR [rsi+r10*1]
-	mov BYTE PTR [rdi+r10*1], al
-	add r10, 1
-	cmp r10, rcx
-	jne 298b
-	mov rax, QWORD PTR [r15+128]
-	mov rdx, QWORD PTR [r15+136]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [r15+488], xmm0
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 488
-	mov ecx, 1
-	call {vg_ghash}
-297:
-	mov rax, QWORD PTR [r15+240]
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	bswap rax
-	mov rdx, QWORD PTR [r15+224]
-	add rdx, rdx
-	add rdx, rdx
-	add rdx, rdx
-	bswap rdx
-	movq xmm0, rax
-	movq xmm1, rdx
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [r15+128], xmm0
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 128
-	mov ecx, 1
-	call {vg_ghash}
-	mov rax, QWORD PTR [r15+88]
-	bswap rax
-	mov rdx, QWORD PTR [r15+80]
-	bswap rdx
-	mov rcx, QWORD PTR [r15+208]
-	xor rax, QWORD PTR [rcx]
-	mov r8d, DWORD PTR [rcx+8]
-	xor rdx, r8
-	movabs r8, 9223372036854775807
-	and rdx, r8
-	movq xmm0, rax
-	movq xmm1, rdx
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [r15+96], xmm0
-256:
+	jne 230b
+229:
+	call {vg_aes_gcm_siv_polyval_wide}
 	movdqu xmm0, XMMWORD PTR [r15+96]
 	movdqu XMMWORD PTR [r15+112], xmm0
 	pxor xmm0, xmm0
@@ -8996,27 +7260,27 @@ vg_aes_gcm_siv_open_aesni_avx2:
 	mov rcx, rbp
 	shr rcx, 4
 	test rcx, rcx
-	je 299f
+	je 231f
 	movq xmm0, r11
 	punpcklqdq xmm0, xmm0
-2100:
+232:
 	movdqu xmm1, XMMWORD PTR [r12+r10*1]
 	pand xmm1, xmm0
 	movdqu XMMWORD PTR [r12+r10*1], xmm1
 	add r10, 16
 	sub rcx, 1
-	jne 2100b
-299:
+	jne 232b
+231:
 	cmp r10, rbp
-	je 2101f
-2102:
+	je 233f
+234:
 	movzx eax, BYTE PTR [r12+r10*1]
 	and rax, r11
 	mov BYTE PTR [r12+r10*1], al
 	add r10, 1
 	cmp r10, rbp
-	jne 2102b
-2101:
+	jne 234b
+233:
 	mov rax, QWORD PTR [r15+192]
 	mov rbx, QWORD PTR [r15+144]
 	mov rbp, QWORD PTR [r15+152]
@@ -9118,367 +7382,7 @@ vg_aes_gcm_siv_seal_aesni:
 	movdqu XMMWORD PTR [r15+64], xmm0
 	pxor xmm0, xmm0
 	movdqu XMMWORD PTR [r15+80], xmm0
-	mov rax, QWORD PTR [r15+224]
-	shr rax, 4
-	mov rdx, QWORD PTR [r15+240]
-	shr rdx, 4
-	add rax, rdx
-	cmp rax, 62
-	jae 22f
-	mov rdi, r15
-	add rdi, 488
-	mov r12, QWORD PTR [r15+216]
-	mov rbp, QWORD PTR [r15+224]
-	mov rbx, rbp
-	shr rbx, 4
-	and rbp, 15
-	mov rsi, r12
-	test rbx, rbx
-	je 24f
-	mov r14, rbx
-	mov rcx, r14
-25:
-	mov rax, QWORD PTR [rsi]
-	mov rdx, QWORD PTR [rsi+8]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rsi, 16
-	add rdi, 16
-	sub rcx, 1
-	jne 25b
-24:
-	test rbp, rbp
-	je 26f
-	mov rbx, rdi
-	pxor xmm0, xmm0
-	movdqu XMMWORD PTR [r15+128], xmm0
-	mov rdi, r15
-	add rdi, 128
-	mov rcx, rbp
-	xor r10d, r10d
-27:
-	movzx eax, BYTE PTR [rsi+r10*1]
-	mov BYTE PTR [rdi+r10*1], al
-	add r10, 1
-	cmp r10, rcx
-	jne 27b
-	mov rax, QWORD PTR [r15+128]
-	mov rdx, QWORD PTR [r15+136]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rbx], xmm0
-	mov rdi, rbx
-	add rdi, 16
-26:
-	mov r12, QWORD PTR [r15+232]
-	mov rbp, QWORD PTR [r15+240]
-	mov rbx, rbp
-	shr rbx, 4
-	and rbp, 15
-	mov rsi, r12
-	test rbx, rbx
-	je 28f
-	mov r14, rbx
-	mov rcx, r14
-29:
-	mov rax, QWORD PTR [rsi]
-	mov rdx, QWORD PTR [rsi+8]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rsi, 16
-	add rdi, 16
-	sub rcx, 1
-	jne 29b
-28:
-	test rbp, rbp
-	je 210f
-	mov rbx, rdi
-	pxor xmm0, xmm0
-	movdqu XMMWORD PTR [r15+128], xmm0
-	mov rdi, r15
-	add rdi, 128
-	mov rcx, rbp
-	xor r10d, r10d
-211:
-	movzx eax, BYTE PTR [rsi+r10*1]
-	mov BYTE PTR [rdi+r10*1], al
-	add r10, 1
-	cmp r10, rcx
-	jne 211b
-	mov rax, QWORD PTR [r15+128]
-	mov rdx, QWORD PTR [r15+136]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rbx], xmm0
-	mov rdi, rbx
-	add rdi, 16
-210:
-	mov rax, QWORD PTR [r15+240]
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	bswap rax
-	mov rdx, QWORD PTR [r15+224]
-	add rdx, rdx
-	add rdx, rdx
-	add rdx, rdx
-	bswap rdx
-	movq xmm0, rax
-	movq xmm1, rdx
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	mov rcx, rdi
-	sub rcx, r15
-	shr rcx, 4
-	sub rcx, 29
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 488
-	call {vg_ghash}
-	mov rax, QWORD PTR [r15+88]
-	bswap rax
-	mov rdx, QWORD PTR [r15+80]
-	bswap rdx
-	mov rcx, QWORD PTR [r15+208]
-	xor rax, QWORD PTR [rcx]
-	mov r8d, DWORD PTR [rcx+8]
-	xor rdx, r8
-	movabs r8, 9223372036854775807
-	and rdx, r8
-	movq xmm0, rax
-	movq xmm1, rdx
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [r15+96], xmm0
-	jmp 23f
-22:
-	mov r12, QWORD PTR [r15+216]
-	mov rbp, QWORD PTR [r15+224]
-	mov rbx, rbp
-	shr rbx, 4
-	and rbp, 15
-	test rbx, rbx
-	je 212f
-213:
-	mov r14d, 64
-	cmp rbx, r14
-	jb 214f
-	jmp 215f
-214:
-	mov r14, rbx
-215:
-	mov rsi, r12
-	mov rdi, r15
-	add rdi, 488
-	mov rcx, r14
-216:
-	mov rax, QWORD PTR [rsi]
-	mov rdx, QWORD PTR [rsi+8]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rsi, 16
-	add rdi, 16
-	sub rcx, 1
-	jne 216b
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 488
-	mov rcx, r14
-	call {vg_ghash}
-	mov rax, r14
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	add r12, rax
-	sub rbx, r14
-	jne 213b
-212:
-	test rbp, rbp
-	je 217f
-	pxor xmm0, xmm0
-	movdqu XMMWORD PTR [r15+128], xmm0
-	mov rdi, r15
-	add rdi, 128
-	mov rsi, r12
-	mov rcx, rbp
-	xor r10d, r10d
-218:
-	movzx eax, BYTE PTR [rsi+r10*1]
-	mov BYTE PTR [rdi+r10*1], al
-	add r10, 1
-	cmp r10, rcx
-	jne 218b
-	mov rax, QWORD PTR [r15+128]
-	mov rdx, QWORD PTR [r15+136]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [r15+488], xmm0
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 488
-	mov ecx, 1
-	call {vg_ghash}
-217:
-	mov r12, QWORD PTR [r15+232]
-	mov rbp, QWORD PTR [r15+240]
-	mov rbx, rbp
-	shr rbx, 4
-	and rbp, 15
-	test rbx, rbx
-	je 219f
-220:
-	mov r14d, 64
-	cmp rbx, r14
-	jb 221f
-	jmp 222f
-221:
-	mov r14, rbx
-222:
-	mov rsi, r12
-	mov rdi, r15
-	add rdi, 488
-	mov rcx, r14
-223:
-	mov rax, QWORD PTR [rsi]
-	mov rdx, QWORD PTR [rsi+8]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rsi, 16
-	add rdi, 16
-	sub rcx, 1
-	jne 223b
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 488
-	mov rcx, r14
-	call {vg_ghash}
-	mov rax, r14
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	add r12, rax
-	sub rbx, r14
-	jne 220b
-219:
-	test rbp, rbp
-	je 224f
-	pxor xmm0, xmm0
-	movdqu XMMWORD PTR [r15+128], xmm0
-	mov rdi, r15
-	add rdi, 128
-	mov rsi, r12
-	mov rcx, rbp
-	xor r10d, r10d
-225:
-	movzx eax, BYTE PTR [rsi+r10*1]
-	mov BYTE PTR [rdi+r10*1], al
-	add r10, 1
-	cmp r10, rcx
-	jne 225b
-	mov rax, QWORD PTR [r15+128]
-	mov rdx, QWORD PTR [r15+136]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [r15+488], xmm0
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 488
-	mov ecx, 1
-	call {vg_ghash}
-224:
-	mov rax, QWORD PTR [r15+240]
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	bswap rax
-	mov rdx, QWORD PTR [r15+224]
-	add rdx, rdx
-	add rdx, rdx
-	add rdx, rdx
-	bswap rdx
-	movq xmm0, rax
-	movq xmm1, rdx
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [r15+128], xmm0
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 128
-	mov ecx, 1
-	call {vg_ghash}
-	mov rax, QWORD PTR [r15+88]
-	bswap rax
-	mov rdx, QWORD PTR [r15+80]
-	bswap rdx
-	mov rcx, QWORD PTR [r15+208]
-	xor rax, QWORD PTR [rcx]
-	mov r8d, DWORD PTR [rcx+8]
-	xor rdx, r8
-	movabs r8, 9223372036854775807
-	and rdx, r8
-	movq xmm0, rax
-	movq xmm1, rdx
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [r15+96], xmm0
-23:
+	call {vg_aes_gcm_siv_polyval}
 	mov rdi, r15
 	add rdi, 32
 	mov rsi, QWORD PTR [r15+200]
@@ -9519,27 +7423,27 @@ vg_aes_gcm_siv_seal_aesni:
 	shr rbx, 4
 	and rbp, 15
 	test rbx, rbx
-	je 226f
-227:
+	je 22f
+23:
 	mov r14d, 64
 	cmp rbx, r14
-	jb 228f
-	jmp 229f
-228:
+	jb 24f
+	jmp 25f
+24:
 	mov r14, rbx
-229:
+25:
 	movdqu xmm0, XMMWORD PTR [r15+96]
 	mov r8d, 1
 	movq xmm1, r8
 	mov rcx, r14
 	mov rdi, r15
 	add rdi, 488
-230:
+26:
 	movdqu XMMWORD PTR [rdi], xmm0
 	paddd xmm0, xmm1
 	add rdi, 16
 	sub rcx, 1
-	jne 230b
+	jne 26b
 	movdqu XMMWORD PTR [r15+96], xmm0
 	mov rdi, r15
 	add rdi, 248
@@ -9553,7 +7457,7 @@ vg_aes_gcm_siv_seal_aesni:
 	mov rcx, r14
 	mov rsi, r15
 	add rsi, 488
-231:
+27:
 	movdqu xmm0, XMMWORD PTR [r12]
 	movdqu xmm1, XMMWORD PTR [rsi]
 	pxor xmm0, xmm1
@@ -9561,12 +7465,12 @@ vg_aes_gcm_siv_seal_aesni:
 	add r12, 16
 	add rsi, 16
 	sub rcx, 1
-	jne 231b
+	jne 27b
 	sub rbx, r14
-	jne 227b
-226:
+	jne 23b
+22:
 	test rbp, rbp
-	je 232f
+	je 28f
 	movdqu xmm0, XMMWORD PTR [r15+96]
 	movdqu XMMWORD PTR [r15+112], xmm0
 	pxor xmm0, xmm0
@@ -9587,15 +7491,15 @@ vg_aes_gcm_siv_seal_aesni:
 	add rsi, 128
 	mov rcx, rbp
 	xor r10d, r10d
-233:
+29:
 	movzx eax, BYTE PTR [rdi+r10*1]
 	movzx r11d, BYTE PTR [rsi+r10*1]
 	xor rax, r11
 	mov BYTE PTR [rdi+r10*1], al
 	add r10, 1
 	cmp r10, rcx
-	jne 233b
-232:
+	jne 29b
+28:
 	mov rcx, QWORD PTR [rsp+16]
 	mov rax, QWORD PTR [r15]
 	mov QWORD PTR [rcx], rax
@@ -9627,17 +7531,17 @@ vg_aes_gcm_siv_seal_aesni:
 	xor r11d, r11d
 	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	sub rsp, 3848
+	sub rsp, 3856
 	mov ecx, 3840
-234:
-	movdqu XMMWORD PTR [rsp+rcx*1-8], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-24], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-40], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-56], xmm0
+210:
+	movdqu XMMWORD PTR [rsp+rcx*1], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1-16], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1-32], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1-48], xmm0
 	sub ecx, 64
-	jne 234b
-	mov QWORD PTR [rsp], r11
-	add rsp, 3848
+	jne 210b
+	movdqu XMMWORD PTR [rsp], xmm0
+	add rsp, 3856
 	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
@@ -9847,367 +7751,7 @@ vg_aes_gcm_siv_open_aesni:
 	cmp r10, rcx
 	jne 29b
 28:
-	mov rax, QWORD PTR [r15+224]
-	shr rax, 4
-	mov rdx, QWORD PTR [r15+240]
-	shr rdx, 4
-	add rax, rdx
-	cmp rax, 62
-	jae 210f
-	mov rdi, r15
-	add rdi, 488
-	mov r12, QWORD PTR [r15+216]
-	mov rbp, QWORD PTR [r15+224]
-	mov rbx, rbp
-	shr rbx, 4
-	and rbp, 15
-	mov rsi, r12
-	test rbx, rbx
-	je 212f
-	mov r14, rbx
-	mov rcx, r14
-213:
-	mov rax, QWORD PTR [rsi]
-	mov rdx, QWORD PTR [rsi+8]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rsi, 16
-	add rdi, 16
-	sub rcx, 1
-	jne 213b
-212:
-	test rbp, rbp
-	je 214f
-	mov rbx, rdi
-	pxor xmm0, xmm0
-	movdqu XMMWORD PTR [r15+128], xmm0
-	mov rdi, r15
-	add rdi, 128
-	mov rcx, rbp
-	xor r10d, r10d
-215:
-	movzx eax, BYTE PTR [rsi+r10*1]
-	mov BYTE PTR [rdi+r10*1], al
-	add r10, 1
-	cmp r10, rcx
-	jne 215b
-	mov rax, QWORD PTR [r15+128]
-	mov rdx, QWORD PTR [r15+136]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rbx], xmm0
-	mov rdi, rbx
-	add rdi, 16
-214:
-	mov r12, QWORD PTR [r15+232]
-	mov rbp, QWORD PTR [r15+240]
-	mov rbx, rbp
-	shr rbx, 4
-	and rbp, 15
-	mov rsi, r12
-	test rbx, rbx
-	je 216f
-	mov r14, rbx
-	mov rcx, r14
-217:
-	mov rax, QWORD PTR [rsi]
-	mov rdx, QWORD PTR [rsi+8]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rsi, 16
-	add rdi, 16
-	sub rcx, 1
-	jne 217b
-216:
-	test rbp, rbp
-	je 218f
-	mov rbx, rdi
-	pxor xmm0, xmm0
-	movdqu XMMWORD PTR [r15+128], xmm0
-	mov rdi, r15
-	add rdi, 128
-	mov rcx, rbp
-	xor r10d, r10d
-219:
-	movzx eax, BYTE PTR [rsi+r10*1]
-	mov BYTE PTR [rdi+r10*1], al
-	add r10, 1
-	cmp r10, rcx
-	jne 219b
-	mov rax, QWORD PTR [r15+128]
-	mov rdx, QWORD PTR [r15+136]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rbx], xmm0
-	mov rdi, rbx
-	add rdi, 16
-218:
-	mov rax, QWORD PTR [r15+240]
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	bswap rax
-	mov rdx, QWORD PTR [r15+224]
-	add rdx, rdx
-	add rdx, rdx
-	add rdx, rdx
-	bswap rdx
-	movq xmm0, rax
-	movq xmm1, rdx
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	mov rcx, rdi
-	sub rcx, r15
-	shr rcx, 4
-	sub rcx, 29
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 488
-	call {vg_ghash}
-	mov rax, QWORD PTR [r15+88]
-	bswap rax
-	mov rdx, QWORD PTR [r15+80]
-	bswap rdx
-	mov rcx, QWORD PTR [r15+208]
-	xor rax, QWORD PTR [rcx]
-	mov r8d, DWORD PTR [rcx+8]
-	xor rdx, r8
-	movabs r8, 9223372036854775807
-	and rdx, r8
-	movq xmm0, rax
-	movq xmm1, rdx
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [r15+96], xmm0
-	jmp 211f
-210:
-	mov r12, QWORD PTR [r15+216]
-	mov rbp, QWORD PTR [r15+224]
-	mov rbx, rbp
-	shr rbx, 4
-	and rbp, 15
-	test rbx, rbx
-	je 220f
-221:
-	mov r14d, 64
-	cmp rbx, r14
-	jb 222f
-	jmp 223f
-222:
-	mov r14, rbx
-223:
-	mov rsi, r12
-	mov rdi, r15
-	add rdi, 488
-	mov rcx, r14
-224:
-	mov rax, QWORD PTR [rsi]
-	mov rdx, QWORD PTR [rsi+8]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rsi, 16
-	add rdi, 16
-	sub rcx, 1
-	jne 224b
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 488
-	mov rcx, r14
-	call {vg_ghash}
-	mov rax, r14
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	add r12, rax
-	sub rbx, r14
-	jne 221b
-220:
-	test rbp, rbp
-	je 225f
-	pxor xmm0, xmm0
-	movdqu XMMWORD PTR [r15+128], xmm0
-	mov rdi, r15
-	add rdi, 128
-	mov rsi, r12
-	mov rcx, rbp
-	xor r10d, r10d
-226:
-	movzx eax, BYTE PTR [rsi+r10*1]
-	mov BYTE PTR [rdi+r10*1], al
-	add r10, 1
-	cmp r10, rcx
-	jne 226b
-	mov rax, QWORD PTR [r15+128]
-	mov rdx, QWORD PTR [r15+136]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [r15+488], xmm0
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 488
-	mov ecx, 1
-	call {vg_ghash}
-225:
-	mov r12, QWORD PTR [r15+232]
-	mov rbp, QWORD PTR [r15+240]
-	mov rbx, rbp
-	shr rbx, 4
-	and rbp, 15
-	test rbx, rbx
-	je 227f
-228:
-	mov r14d, 64
-	cmp rbx, r14
-	jb 229f
-	jmp 230f
-229:
-	mov r14, rbx
-230:
-	mov rsi, r12
-	mov rdi, r15
-	add rdi, 488
-	mov rcx, r14
-231:
-	mov rax, QWORD PTR [rsi]
-	mov rdx, QWORD PTR [rsi+8]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rsi, 16
-	add rdi, 16
-	sub rcx, 1
-	jne 231b
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 488
-	mov rcx, r14
-	call {vg_ghash}
-	mov rax, r14
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	add r12, rax
-	sub rbx, r14
-	jne 228b
-227:
-	test rbp, rbp
-	je 232f
-	pxor xmm0, xmm0
-	movdqu XMMWORD PTR [r15+128], xmm0
-	mov rdi, r15
-	add rdi, 128
-	mov rsi, r12
-	mov rcx, rbp
-	xor r10d, r10d
-233:
-	movzx eax, BYTE PTR [rsi+r10*1]
-	mov BYTE PTR [rdi+r10*1], al
-	add r10, 1
-	cmp r10, rcx
-	jne 233b
-	mov rax, QWORD PTR [r15+128]
-	mov rdx, QWORD PTR [r15+136]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [r15+488], xmm0
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 488
-	mov ecx, 1
-	call {vg_ghash}
-232:
-	mov rax, QWORD PTR [r15+240]
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	bswap rax
-	mov rdx, QWORD PTR [r15+224]
-	add rdx, rdx
-	add rdx, rdx
-	add rdx, rdx
-	bswap rdx
-	movq xmm0, rax
-	movq xmm1, rdx
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [r15+128], xmm0
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 128
-	mov ecx, 1
-	call {vg_ghash}
-	mov rax, QWORD PTR [r15+88]
-	bswap rax
-	mov rdx, QWORD PTR [r15+80]
-	bswap rdx
-	mov rcx, QWORD PTR [r15+208]
-	xor rax, QWORD PTR [rcx]
-	mov r8d, DWORD PTR [rcx+8]
-	xor rdx, r8
-	movabs r8, 9223372036854775807
-	and rdx, r8
-	movq xmm0, rax
-	movq xmm1, rdx
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [r15+96], xmm0
-211:
+	call {vg_aes_gcm_siv_polyval}
 	movdqu xmm0, XMMWORD PTR [r15+96]
 	movdqu XMMWORD PTR [r15+112], xmm0
 	pxor xmm0, xmm0
@@ -10240,27 +7784,27 @@ vg_aes_gcm_siv_open_aesni:
 	mov rcx, rbp
 	shr rcx, 4
 	test rcx, rcx
-	je 234f
+	je 210f
 	movq xmm0, r11
 	punpcklqdq xmm0, xmm0
-235:
+211:
 	movdqu xmm1, XMMWORD PTR [r12+r10*1]
 	pand xmm1, xmm0
 	movdqu XMMWORD PTR [r12+r10*1], xmm1
 	add r10, 16
 	sub rcx, 1
-	jne 235b
-234:
+	jne 211b
+210:
 	cmp r10, rbp
-	je 236f
-237:
+	je 212f
+213:
 	movzx eax, BYTE PTR [r12+r10*1]
 	and rax, r11
 	mov BYTE PTR [r12+r10*1], al
 	add r10, 1
 	cmp r10, rbp
-	jne 237b
-236:
+	jne 213b
+212:
 	mov rax, QWORD PTR [r15+192]
 	mov rbx, QWORD PTR [r15+144]
 	mov rbp, QWORD PTR [r15+152]
@@ -10288,17 +7832,17 @@ vg_aes_gcm_siv_open_aesni:
 	xor r11d, r11d
 	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	sub rsp, 3848
+	sub rsp, 3856
 	mov ecx, 3840
-238:
-	movdqu XMMWORD PTR [rsp+rcx*1-8], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-24], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-40], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-56], xmm0
+214:
+	movdqu XMMWORD PTR [rsp+rcx*1], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1-16], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1-32], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1-48], xmm0
 	sub ecx, 64
-	jne 238b
-	mov QWORD PTR [rsp], r11
-	add rsp, 3848
+	jne 214b
+	movdqu XMMWORD PTR [rsp], xmm0
+	add rsp, 3856
 	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
@@ -10405,367 +7949,7 @@ vg_aes_gcm_siv_seal_pclmul_avx2:
 	movdqu XMMWORD PTR [r15+64], xmm0
 	pxor xmm0, xmm0
 	movdqu XMMWORD PTR [r15+80], xmm0
-	mov rax, QWORD PTR [r15+224]
-	shr rax, 4
-	mov rdx, QWORD PTR [r15+240]
-	shr rdx, 4
-	add rax, rdx
-	cmp rax, 62
-	jae 24f
-	mov rdi, r15
-	add rdi, 488
-	mov r12, QWORD PTR [r15+216]
-	mov rbp, QWORD PTR [r15+224]
-	mov rbx, rbp
-	shr rbx, 4
-	and rbp, 15
-	mov rsi, r12
-	test rbx, rbx
-	je 26f
-	mov r14, rbx
-	mov rcx, r14
-27:
-	mov rax, QWORD PTR [rsi]
-	mov rdx, QWORD PTR [rsi+8]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rsi, 16
-	add rdi, 16
-	sub rcx, 1
-	jne 27b
-26:
-	test rbp, rbp
-	je 28f
-	mov rbx, rdi
-	pxor xmm0, xmm0
-	movdqu XMMWORD PTR [r15+128], xmm0
-	mov rdi, r15
-	add rdi, 128
-	mov rcx, rbp
-	xor r10d, r10d
-29:
-	movzx eax, BYTE PTR [rsi+r10*1]
-	mov BYTE PTR [rdi+r10*1], al
-	add r10, 1
-	cmp r10, rcx
-	jne 29b
-	mov rax, QWORD PTR [r15+128]
-	mov rdx, QWORD PTR [r15+136]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rbx], xmm0
-	mov rdi, rbx
-	add rdi, 16
-28:
-	mov r12, QWORD PTR [r15+232]
-	mov rbp, QWORD PTR [r15+240]
-	mov rbx, rbp
-	shr rbx, 4
-	and rbp, 15
-	mov rsi, r12
-	test rbx, rbx
-	je 210f
-	mov r14, rbx
-	mov rcx, r14
-211:
-	mov rax, QWORD PTR [rsi]
-	mov rdx, QWORD PTR [rsi+8]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rsi, 16
-	add rdi, 16
-	sub rcx, 1
-	jne 211b
-210:
-	test rbp, rbp
-	je 212f
-	mov rbx, rdi
-	pxor xmm0, xmm0
-	movdqu XMMWORD PTR [r15+128], xmm0
-	mov rdi, r15
-	add rdi, 128
-	mov rcx, rbp
-	xor r10d, r10d
-213:
-	movzx eax, BYTE PTR [rsi+r10*1]
-	mov BYTE PTR [rdi+r10*1], al
-	add r10, 1
-	cmp r10, rcx
-	jne 213b
-	mov rax, QWORD PTR [r15+128]
-	mov rdx, QWORD PTR [r15+136]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rbx], xmm0
-	mov rdi, rbx
-	add rdi, 16
-212:
-	mov rax, QWORD PTR [r15+240]
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	bswap rax
-	mov rdx, QWORD PTR [r15+224]
-	add rdx, rdx
-	add rdx, rdx
-	add rdx, rdx
-	bswap rdx
-	movq xmm0, rax
-	movq xmm1, rdx
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	mov rcx, rdi
-	sub rcx, r15
-	shr rcx, 4
-	sub rcx, 29
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 488
-	call {vg_ghash_pclmul}
-	mov rax, QWORD PTR [r15+88]
-	bswap rax
-	mov rdx, QWORD PTR [r15+80]
-	bswap rdx
-	mov rcx, QWORD PTR [r15+208]
-	xor rax, QWORD PTR [rcx]
-	mov r8d, DWORD PTR [rcx+8]
-	xor rdx, r8
-	movabs r8, 9223372036854775807
-	and rdx, r8
-	movq xmm0, rax
-	movq xmm1, rdx
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [r15+96], xmm0
-	jmp 25f
-24:
-	mov r12, QWORD PTR [r15+216]
-	mov rbp, QWORD PTR [r15+224]
-	mov rbx, rbp
-	shr rbx, 4
-	and rbp, 15
-	test rbx, rbx
-	je 214f
-215:
-	mov r14d, 64
-	cmp rbx, r14
-	jb 216f
-	jmp 217f
-216:
-	mov r14, rbx
-217:
-	mov rsi, r12
-	mov rdi, r15
-	add rdi, 488
-	mov rcx, r14
-218:
-	mov rax, QWORD PTR [rsi]
-	mov rdx, QWORD PTR [rsi+8]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rsi, 16
-	add rdi, 16
-	sub rcx, 1
-	jne 218b
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 488
-	mov rcx, r14
-	call {vg_ghash_pclmul}
-	mov rax, r14
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	add r12, rax
-	sub rbx, r14
-	jne 215b
-214:
-	test rbp, rbp
-	je 219f
-	pxor xmm0, xmm0
-	movdqu XMMWORD PTR [r15+128], xmm0
-	mov rdi, r15
-	add rdi, 128
-	mov rsi, r12
-	mov rcx, rbp
-	xor r10d, r10d
-220:
-	movzx eax, BYTE PTR [rsi+r10*1]
-	mov BYTE PTR [rdi+r10*1], al
-	add r10, 1
-	cmp r10, rcx
-	jne 220b
-	mov rax, QWORD PTR [r15+128]
-	mov rdx, QWORD PTR [r15+136]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [r15+488], xmm0
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 488
-	mov ecx, 1
-	call {vg_ghash_pclmul}
-219:
-	mov r12, QWORD PTR [r15+232]
-	mov rbp, QWORD PTR [r15+240]
-	mov rbx, rbp
-	shr rbx, 4
-	and rbp, 15
-	test rbx, rbx
-	je 221f
-222:
-	mov r14d, 64
-	cmp rbx, r14
-	jb 223f
-	jmp 224f
-223:
-	mov r14, rbx
-224:
-	mov rsi, r12
-	mov rdi, r15
-	add rdi, 488
-	mov rcx, r14
-225:
-	mov rax, QWORD PTR [rsi]
-	mov rdx, QWORD PTR [rsi+8]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rsi, 16
-	add rdi, 16
-	sub rcx, 1
-	jne 225b
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 488
-	mov rcx, r14
-	call {vg_ghash_pclmul}
-	mov rax, r14
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	add r12, rax
-	sub rbx, r14
-	jne 222b
-221:
-	test rbp, rbp
-	je 226f
-	pxor xmm0, xmm0
-	movdqu XMMWORD PTR [r15+128], xmm0
-	mov rdi, r15
-	add rdi, 128
-	mov rsi, r12
-	mov rcx, rbp
-	xor r10d, r10d
-227:
-	movzx eax, BYTE PTR [rsi+r10*1]
-	mov BYTE PTR [rdi+r10*1], al
-	add r10, 1
-	cmp r10, rcx
-	jne 227b
-	mov rax, QWORD PTR [r15+128]
-	mov rdx, QWORD PTR [r15+136]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [r15+488], xmm0
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 488
-	mov ecx, 1
-	call {vg_ghash_pclmul}
-226:
-	mov rax, QWORD PTR [r15+240]
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	bswap rax
-	mov rdx, QWORD PTR [r15+224]
-	add rdx, rdx
-	add rdx, rdx
-	add rdx, rdx
-	bswap rdx
-	movq xmm0, rax
-	movq xmm1, rdx
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [r15+128], xmm0
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 128
-	mov ecx, 1
-	call {vg_ghash_pclmul}
-	mov rax, QWORD PTR [r15+88]
-	bswap rax
-	mov rdx, QWORD PTR [r15+80]
-	bswap rdx
-	mov rcx, QWORD PTR [r15+208]
-	xor rax, QWORD PTR [rcx]
-	mov r8d, DWORD PTR [rcx+8]
-	xor rdx, r8
-	movabs r8, 9223372036854775807
-	and rdx, r8
-	movq xmm0, rax
-	movq xmm1, rdx
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [r15+96], xmm0
-25:
+	call {vg_aes_gcm_siv_polyval_pclmul}
 	mov rdi, r15
 	add rdi, 32
 	mov rsi, QWORD PTR [r15+200]
@@ -10806,27 +7990,27 @@ vg_aes_gcm_siv_seal_pclmul_avx2:
 	shr rbx, 4
 	and rbp, 15
 	test rbx, rbx
-	je 228f
-229:
+	je 24f
+25:
 	mov r14d, 64
 	cmp rbx, r14
-	jb 230f
-	jmp 231f
-230:
+	jb 26f
+	jmp 27f
+26:
 	mov r14, rbx
-231:
+27:
 	movdqu xmm0, XMMWORD PTR [r15+96]
 	mov r8d, 1
 	movq xmm1, r8
 	mov rcx, r14
 	mov rdi, r15
 	add rdi, 488
-232:
+28:
 	movdqu XMMWORD PTR [rdi], xmm0
 	paddd xmm0, xmm1
 	add rdi, 16
 	sub rcx, 1
-	jne 232b
+	jne 28b
 	movdqu XMMWORD PTR [r15+96], xmm0
 	mov rdi, r15
 	add rdi, 248
@@ -10840,7 +8024,7 @@ vg_aes_gcm_siv_seal_pclmul_avx2:
 	mov rcx, r14
 	mov rsi, r15
 	add rsi, 488
-233:
+29:
 	movdqu xmm0, XMMWORD PTR [r12]
 	movdqu xmm1, XMMWORD PTR [rsi]
 	pxor xmm0, xmm1
@@ -10848,12 +8032,12 @@ vg_aes_gcm_siv_seal_pclmul_avx2:
 	add r12, 16
 	add rsi, 16
 	sub rcx, 1
-	jne 233b
+	jne 29b
 	sub rbx, r14
-	jne 229b
-228:
+	jne 25b
+24:
 	test rbp, rbp
-	je 234f
+	je 210f
 	movdqu xmm0, XMMWORD PTR [r15+96]
 	movdqu XMMWORD PTR [r15+112], xmm0
 	pxor xmm0, xmm0
@@ -10874,15 +8058,15 @@ vg_aes_gcm_siv_seal_pclmul_avx2:
 	add rsi, 128
 	mov rcx, rbp
 	xor r10d, r10d
-235:
+211:
 	movzx eax, BYTE PTR [rdi+r10*1]
 	movzx r11d, BYTE PTR [rsi+r10*1]
 	xor rax, r11
 	mov BYTE PTR [rdi+r10*1], al
 	add r10, 1
 	cmp r10, rcx
-	jne 235b
-234:
+	jne 211b
+210:
 	mov rcx, QWORD PTR [rsp+16]
 	mov rax, QWORD PTR [r15]
 	mov QWORD PTR [rcx], rax
@@ -10915,17 +8099,17 @@ vg_aes_gcm_siv_seal_pclmul_avx2:
 	xor r11d, r11d
 	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	sub rsp, 3848
+	sub rsp, 3856
 	mov ecx, 3840
-295:
-	vmovdqu YMMWORD PTR [rsp+rcx*1-24], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-56], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-88], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-120], ymm0
+227:
+	vmovdqu YMMWORD PTR [rsp+rcx*1-16], ymm0
+	vmovdqu YMMWORD PTR [rsp+rcx*1-48], ymm0
+	vmovdqu YMMWORD PTR [rsp+rcx*1-80], ymm0
+	vmovdqu YMMWORD PTR [rsp+rcx*1-112], ymm0
 	add ecx, -128
-	jne 295b
-	mov QWORD PTR [rsp], r11
-	add rsp, 3848
+	jne 227b
+	movdqu XMMWORD PTR [rsp], xmm0
+	add rsp, 3856
 	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
@@ -10967,7 +8151,7 @@ vg_aes_gcm_siv_seal_pclmul_avx2:
 	mov rbp, QWORD PTR [r15+200]
 	shr rbp, 1
 	sub rbp, 1
-236:
+212:
 	mov rax, QWORD PTR [r15+208]
 	mov ecx, DWORD PTR [rax]
 	shl rcx, 32
@@ -10980,7 +8164,7 @@ vg_aes_gcm_siv_seal_pclmul_avx2:
 	add rdi, 16
 	add rbx, 1
 	cmp rbx, rbp
-	jne 236b
+	jne 212b
 	mov rdi, r13
 	mov rsi, QWORD PTR [r15+200]
 	mov rdx, r15
@@ -10994,7 +8178,7 @@ vg_aes_gcm_siv_seal_pclmul_avx2:
 	mov rdi, r15
 	add rdi, 16
 	mov rcx, rbp
-237:
+213:
 	movdqu xmm0, XMMWORD PTR [rsi]
 	movdqu xmm1, XMMWORD PTR [rsi+16]
 	punpcklqdq xmm0, xmm1
@@ -11002,7 +8186,7 @@ vg_aes_gcm_siv_seal_pclmul_avx2:
 	add rsi, 32
 	add rdi, 16
 	sub rcx, 2
-	jne 237b
+	jne 213b
 	mov rax, QWORD PTR [r15+16]
 	mov rdx, QWORD PTR [r15+24]
 	mov rcx, rax
@@ -11026,515 +8210,7 @@ vg_aes_gcm_siv_seal_pclmul_avx2:
 	movdqu XMMWORD PTR [r15+64], xmm0
 	pxor xmm0, xmm0
 	movdqu XMMWORD PTR [r15+80], xmm0
-	mov rax, QWORD PTR [r15+224]
-	shr rax, 4
-	mov rdx, QWORD PTR [r15+240]
-	shr rdx, 4
-	add rax, rdx
-	cmp rax, 62
-	jae 238f
-	mov rdi, r15
-	add rdi, 488
-	mov r12, QWORD PTR [r15+216]
-	mov rbp, QWORD PTR [r15+224]
-	mov rbx, rbp
-	shr rbx, 4
-	and rbp, 15
-	mov rsi, r12
-	test rbx, rbx
-	je 240f
-	mov r14, rbx
-	mov rcx, r14
-	cmp rcx, 8
-	jb 241f
-	lea rax, {VG_GCM_CONSTS}
-	movdqu xmm1, XMMWORD PTR [rax]
-	vinserti128 ymm1, ymm1, xmm1, 1
-243:
-	vmovdqu ymm0, YMMWORD PTR [rsi]
-	vpshufb ymm0, ymm0, ymm1
-	vmovdqu YMMWORD PTR [rdi], ymm0
-	vmovdqu ymm0, YMMWORD PTR [rsi+32]
-	vpshufb ymm0, ymm0, ymm1
-	vmovdqu YMMWORD PTR [rdi+32], ymm0
-	add rsi, 64
-	add rdi, 64
-	sub rcx, 4
-	cmp rcx, 4
-	jae 243b
-	vzeroupper
-	test rcx, rcx
-	je 244f
-245:
-	mov rax, QWORD PTR [rsi]
-	mov rdx, QWORD PTR [rsi+8]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rsi, 16
-	add rdi, 16
-	sub rcx, 1
-	jne 245b
-244:
-	jmp 242f
-241:
-246:
-	mov rax, QWORD PTR [rsi]
-	mov rdx, QWORD PTR [rsi+8]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rsi, 16
-	add rdi, 16
-	sub rcx, 1
-	jne 246b
-242:
-240:
-	test rbp, rbp
-	je 247f
-	mov rbx, rdi
-	pxor xmm0, xmm0
-	movdqu XMMWORD PTR [r15+128], xmm0
-	mov rdi, r15
-	add rdi, 128
-	mov rcx, rbp
-	xor r10d, r10d
-248:
-	movzx eax, BYTE PTR [rsi+r10*1]
-	mov BYTE PTR [rdi+r10*1], al
-	add r10, 1
-	cmp r10, rcx
-	jne 248b
-	mov rax, QWORD PTR [r15+128]
-	mov rdx, QWORD PTR [r15+136]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rbx], xmm0
-	mov rdi, rbx
-	add rdi, 16
-247:
-	mov r12, QWORD PTR [r15+232]
-	mov rbp, QWORD PTR [r15+240]
-	mov rbx, rbp
-	shr rbx, 4
-	and rbp, 15
-	mov rsi, r12
-	test rbx, rbx
-	je 249f
-	mov r14, rbx
-	mov rcx, r14
-	cmp rcx, 8
-	jb 250f
-	lea rax, {VG_GCM_CONSTS}
-	movdqu xmm1, XMMWORD PTR [rax]
-	vinserti128 ymm1, ymm1, xmm1, 1
-252:
-	vmovdqu ymm0, YMMWORD PTR [rsi]
-	vpshufb ymm0, ymm0, ymm1
-	vmovdqu YMMWORD PTR [rdi], ymm0
-	vmovdqu ymm0, YMMWORD PTR [rsi+32]
-	vpshufb ymm0, ymm0, ymm1
-	vmovdqu YMMWORD PTR [rdi+32], ymm0
-	add rsi, 64
-	add rdi, 64
-	sub rcx, 4
-	cmp rcx, 4
-	jae 252b
-	vzeroupper
-	test rcx, rcx
-	je 253f
-254:
-	mov rax, QWORD PTR [rsi]
-	mov rdx, QWORD PTR [rsi+8]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rsi, 16
-	add rdi, 16
-	sub rcx, 1
-	jne 254b
-253:
-	jmp 251f
-250:
-255:
-	mov rax, QWORD PTR [rsi]
-	mov rdx, QWORD PTR [rsi+8]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rsi, 16
-	add rdi, 16
-	sub rcx, 1
-	jne 255b
-251:
-249:
-	test rbp, rbp
-	je 256f
-	mov rbx, rdi
-	pxor xmm0, xmm0
-	movdqu XMMWORD PTR [r15+128], xmm0
-	mov rdi, r15
-	add rdi, 128
-	mov rcx, rbp
-	xor r10d, r10d
-257:
-	movzx eax, BYTE PTR [rsi+r10*1]
-	mov BYTE PTR [rdi+r10*1], al
-	add r10, 1
-	cmp r10, rcx
-	jne 257b
-	mov rax, QWORD PTR [r15+128]
-	mov rdx, QWORD PTR [r15+136]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rbx], xmm0
-	mov rdi, rbx
-	add rdi, 16
-256:
-	mov rax, QWORD PTR [r15+240]
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	bswap rax
-	mov rdx, QWORD PTR [r15+224]
-	add rdx, rdx
-	add rdx, rdx
-	add rdx, rdx
-	bswap rdx
-	movq xmm0, rax
-	movq xmm1, rdx
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	mov rcx, rdi
-	sub rcx, r15
-	shr rcx, 4
-	sub rcx, 29
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 488
-	call {vg_ghash_pclmul}
-	mov rax, QWORD PTR [r15+88]
-	bswap rax
-	mov rdx, QWORD PTR [r15+80]
-	bswap rdx
-	mov rcx, QWORD PTR [r15+208]
-	xor rax, QWORD PTR [rcx]
-	mov r8d, DWORD PTR [rcx+8]
-	xor rdx, r8
-	movabs r8, 9223372036854775807
-	and rdx, r8
-	movq xmm0, rax
-	movq xmm1, rdx
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [r15+96], xmm0
-	jmp 239f
-238:
-	mov r12, QWORD PTR [r15+216]
-	mov rbp, QWORD PTR [r15+224]
-	mov rbx, rbp
-	shr rbx, 4
-	and rbp, 15
-	test rbx, rbx
-	je 258f
-259:
-	mov r14d, 64
-	cmp rbx, r14
-	jb 260f
-	jmp 261f
-260:
-	mov r14, rbx
-261:
-	mov rsi, r12
-	mov rdi, r15
-	add rdi, 488
-	mov rcx, r14
-	cmp rcx, 8
-	jb 262f
-	lea rax, {VG_GCM_CONSTS}
-	movdqu xmm1, XMMWORD PTR [rax]
-	vinserti128 ymm1, ymm1, xmm1, 1
-264:
-	vmovdqu ymm0, YMMWORD PTR [rsi]
-	vpshufb ymm0, ymm0, ymm1
-	vmovdqu YMMWORD PTR [rdi], ymm0
-	vmovdqu ymm0, YMMWORD PTR [rsi+32]
-	vpshufb ymm0, ymm0, ymm1
-	vmovdqu YMMWORD PTR [rdi+32], ymm0
-	add rsi, 64
-	add rdi, 64
-	sub rcx, 4
-	cmp rcx, 4
-	jae 264b
-	vzeroupper
-	test rcx, rcx
-	je 265f
-266:
-	mov rax, QWORD PTR [rsi]
-	mov rdx, QWORD PTR [rsi+8]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rsi, 16
-	add rdi, 16
-	sub rcx, 1
-	jne 266b
-265:
-	jmp 263f
-262:
-267:
-	mov rax, QWORD PTR [rsi]
-	mov rdx, QWORD PTR [rsi+8]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rsi, 16
-	add rdi, 16
-	sub rcx, 1
-	jne 267b
-263:
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 488
-	mov rcx, r14
-	call {vg_ghash_pclmul}
-	mov rax, r14
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	add r12, rax
-	sub rbx, r14
-	jne 259b
-258:
-	test rbp, rbp
-	je 268f
-	pxor xmm0, xmm0
-	movdqu XMMWORD PTR [r15+128], xmm0
-	mov rdi, r15
-	add rdi, 128
-	mov rsi, r12
-	mov rcx, rbp
-	xor r10d, r10d
-269:
-	movzx eax, BYTE PTR [rsi+r10*1]
-	mov BYTE PTR [rdi+r10*1], al
-	add r10, 1
-	cmp r10, rcx
-	jne 269b
-	mov rax, QWORD PTR [r15+128]
-	mov rdx, QWORD PTR [r15+136]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [r15+488], xmm0
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 488
-	mov ecx, 1
-	call {vg_ghash_pclmul}
-268:
-	mov r12, QWORD PTR [r15+232]
-	mov rbp, QWORD PTR [r15+240]
-	mov rbx, rbp
-	shr rbx, 4
-	and rbp, 15
-	test rbx, rbx
-	je 270f
-271:
-	mov r14d, 64
-	cmp rbx, r14
-	jb 272f
-	jmp 273f
-272:
-	mov r14, rbx
-273:
-	mov rsi, r12
-	mov rdi, r15
-	add rdi, 488
-	mov rcx, r14
-	cmp rcx, 8
-	jb 274f
-	lea rax, {VG_GCM_CONSTS}
-	movdqu xmm1, XMMWORD PTR [rax]
-	vinserti128 ymm1, ymm1, xmm1, 1
-276:
-	vmovdqu ymm0, YMMWORD PTR [rsi]
-	vpshufb ymm0, ymm0, ymm1
-	vmovdqu YMMWORD PTR [rdi], ymm0
-	vmovdqu ymm0, YMMWORD PTR [rsi+32]
-	vpshufb ymm0, ymm0, ymm1
-	vmovdqu YMMWORD PTR [rdi+32], ymm0
-	add rsi, 64
-	add rdi, 64
-	sub rcx, 4
-	cmp rcx, 4
-	jae 276b
-	vzeroupper
-	test rcx, rcx
-	je 277f
-278:
-	mov rax, QWORD PTR [rsi]
-	mov rdx, QWORD PTR [rsi+8]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rsi, 16
-	add rdi, 16
-	sub rcx, 1
-	jne 278b
-277:
-	jmp 275f
-274:
-279:
-	mov rax, QWORD PTR [rsi]
-	mov rdx, QWORD PTR [rsi+8]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rsi, 16
-	add rdi, 16
-	sub rcx, 1
-	jne 279b
-275:
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 488
-	mov rcx, r14
-	call {vg_ghash_pclmul}
-	mov rax, r14
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	add r12, rax
-	sub rbx, r14
-	jne 271b
-270:
-	test rbp, rbp
-	je 280f
-	pxor xmm0, xmm0
-	movdqu XMMWORD PTR [r15+128], xmm0
-	mov rdi, r15
-	add rdi, 128
-	mov rsi, r12
-	mov rcx, rbp
-	xor r10d, r10d
-281:
-	movzx eax, BYTE PTR [rsi+r10*1]
-	mov BYTE PTR [rdi+r10*1], al
-	add r10, 1
-	cmp r10, rcx
-	jne 281b
-	mov rax, QWORD PTR [r15+128]
-	mov rdx, QWORD PTR [r15+136]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [r15+488], xmm0
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 488
-	mov ecx, 1
-	call {vg_ghash_pclmul}
-280:
-	mov rax, QWORD PTR [r15+240]
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	bswap rax
-	mov rdx, QWORD PTR [r15+224]
-	add rdx, rdx
-	add rdx, rdx
-	add rdx, rdx
-	bswap rdx
-	movq xmm0, rax
-	movq xmm1, rdx
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [r15+128], xmm0
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 128
-	mov ecx, 1
-	call {vg_ghash_pclmul}
-	mov rax, QWORD PTR [r15+88]
-	bswap rax
-	mov rdx, QWORD PTR [r15+80]
-	bswap rdx
-	mov rcx, QWORD PTR [r15+208]
-	xor rax, QWORD PTR [rcx]
-	mov r8d, DWORD PTR [rcx+8]
-	xor rdx, r8
-	movabs r8, 9223372036854775807
-	and rdx, r8
-	movq xmm0, rax
-	movq xmm1, rdx
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [r15+96], xmm0
-239:
+	call {vg_aes_gcm_siv_polyval_pclmul_wide}
 	mov rdi, r15
 	add rdi, 32
 	mov rsi, QWORD PTR [r15+200]
@@ -11575,27 +8251,27 @@ vg_aes_gcm_siv_seal_pclmul_avx2:
 	shr rbx, 4
 	and rbp, 15
 	test rbx, rbx
-	je 282f
-283:
+	je 214f
+215:
 	mov r14d, 64
 	cmp rbx, r14
-	jb 284f
-	jmp 285f
-284:
+	jb 216f
+	jmp 217f
+216:
 	mov r14, rbx
-285:
+217:
 	movdqu xmm0, XMMWORD PTR [r15+96]
 	mov r8d, 1
 	movq xmm1, r8
 	mov rcx, r14
 	mov rdi, r15
 	add rdi, 488
-286:
+218:
 	movdqu XMMWORD PTR [rdi], xmm0
 	paddd xmm0, xmm1
 	add rdi, 16
 	sub rcx, 1
-	jne 286b
+	jne 218b
 	movdqu XMMWORD PTR [r15+96], xmm0
 	mov rdi, r15
 	add rdi, 248
@@ -11610,8 +8286,8 @@ vg_aes_gcm_siv_seal_pclmul_avx2:
 	mov rsi, r15
 	add rsi, 488
 	cmp rcx, 8
-	jb 287f
-289:
+	jb 219f
+221:
 	vmovdqu ymm1, YMMWORD PTR [rsi]
 	vmovdqu ymm0, YMMWORD PTR [r12]
 	vpxor ymm1, ymm1, ymm0
@@ -11624,11 +8300,11 @@ vg_aes_gcm_siv_seal_pclmul_avx2:
 	add rsi, 64
 	sub rcx, 4
 	cmp rcx, 4
-	jae 289b
+	jae 221b
 	vzeroupper
 	test rcx, rcx
-	je 290f
-291:
+	je 222f
+223:
 	movdqu xmm0, XMMWORD PTR [r12]
 	movdqu xmm1, XMMWORD PTR [rsi]
 	pxor xmm0, xmm1
@@ -11636,11 +8312,11 @@ vg_aes_gcm_siv_seal_pclmul_avx2:
 	add r12, 16
 	add rsi, 16
 	sub rcx, 1
-	jne 291b
-290:
-	jmp 288f
-287:
-292:
+	jne 223b
+222:
+	jmp 220f
+219:
+224:
 	movdqu xmm0, XMMWORD PTR [r12]
 	movdqu xmm1, XMMWORD PTR [rsi]
 	pxor xmm0, xmm1
@@ -11648,13 +8324,13 @@ vg_aes_gcm_siv_seal_pclmul_avx2:
 	add r12, 16
 	add rsi, 16
 	sub rcx, 1
-	jne 292b
-288:
+	jne 224b
+220:
 	sub rbx, r14
-	jne 283b
-282:
+	jne 215b
+214:
 	test rbp, rbp
-	je 293f
+	je 225f
 	movdqu xmm0, XMMWORD PTR [r15+96]
 	movdqu XMMWORD PTR [r15+112], xmm0
 	pxor xmm0, xmm0
@@ -11675,15 +8351,15 @@ vg_aes_gcm_siv_seal_pclmul_avx2:
 	add rsi, 128
 	mov rcx, rbp
 	xor r10d, r10d
-294:
+226:
 	movzx eax, BYTE PTR [rdi+r10*1]
 	movzx r11d, BYTE PTR [rsi+r10*1]
 	xor rax, r11
 	mov BYTE PTR [rdi+r10*1], al
 	add r10, 1
 	cmp r10, rcx
-	jne 294b
-293:
+	jne 226b
+225:
 	mov rcx, QWORD PTR [rsp+16]
 	mov rax, QWORD PTR [r15]
 	mov QWORD PTR [rcx], rax
@@ -11900,367 +8576,7 @@ vg_aes_gcm_siv_open_pclmul_avx2:
 	cmp r10, rcx
 	jne 211b
 210:
-	mov rax, QWORD PTR [r15+224]
-	shr rax, 4
-	mov rdx, QWORD PTR [r15+240]
-	shr rdx, 4
-	add rax, rdx
-	cmp rax, 62
-	jae 212f
-	mov rdi, r15
-	add rdi, 488
-	mov r12, QWORD PTR [r15+216]
-	mov rbp, QWORD PTR [r15+224]
-	mov rbx, rbp
-	shr rbx, 4
-	and rbp, 15
-	mov rsi, r12
-	test rbx, rbx
-	je 214f
-	mov r14, rbx
-	mov rcx, r14
-215:
-	mov rax, QWORD PTR [rsi]
-	mov rdx, QWORD PTR [rsi+8]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rsi, 16
-	add rdi, 16
-	sub rcx, 1
-	jne 215b
-214:
-	test rbp, rbp
-	je 216f
-	mov rbx, rdi
-	pxor xmm0, xmm0
-	movdqu XMMWORD PTR [r15+128], xmm0
-	mov rdi, r15
-	add rdi, 128
-	mov rcx, rbp
-	xor r10d, r10d
-217:
-	movzx eax, BYTE PTR [rsi+r10*1]
-	mov BYTE PTR [rdi+r10*1], al
-	add r10, 1
-	cmp r10, rcx
-	jne 217b
-	mov rax, QWORD PTR [r15+128]
-	mov rdx, QWORD PTR [r15+136]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rbx], xmm0
-	mov rdi, rbx
-	add rdi, 16
-216:
-	mov r12, QWORD PTR [r15+232]
-	mov rbp, QWORD PTR [r15+240]
-	mov rbx, rbp
-	shr rbx, 4
-	and rbp, 15
-	mov rsi, r12
-	test rbx, rbx
-	je 218f
-	mov r14, rbx
-	mov rcx, r14
-219:
-	mov rax, QWORD PTR [rsi]
-	mov rdx, QWORD PTR [rsi+8]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rsi, 16
-	add rdi, 16
-	sub rcx, 1
-	jne 219b
-218:
-	test rbp, rbp
-	je 220f
-	mov rbx, rdi
-	pxor xmm0, xmm0
-	movdqu XMMWORD PTR [r15+128], xmm0
-	mov rdi, r15
-	add rdi, 128
-	mov rcx, rbp
-	xor r10d, r10d
-221:
-	movzx eax, BYTE PTR [rsi+r10*1]
-	mov BYTE PTR [rdi+r10*1], al
-	add r10, 1
-	cmp r10, rcx
-	jne 221b
-	mov rax, QWORD PTR [r15+128]
-	mov rdx, QWORD PTR [r15+136]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rbx], xmm0
-	mov rdi, rbx
-	add rdi, 16
-220:
-	mov rax, QWORD PTR [r15+240]
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	bswap rax
-	mov rdx, QWORD PTR [r15+224]
-	add rdx, rdx
-	add rdx, rdx
-	add rdx, rdx
-	bswap rdx
-	movq xmm0, rax
-	movq xmm1, rdx
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	mov rcx, rdi
-	sub rcx, r15
-	shr rcx, 4
-	sub rcx, 29
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 488
-	call {vg_ghash_pclmul}
-	mov rax, QWORD PTR [r15+88]
-	bswap rax
-	mov rdx, QWORD PTR [r15+80]
-	bswap rdx
-	mov rcx, QWORD PTR [r15+208]
-	xor rax, QWORD PTR [rcx]
-	mov r8d, DWORD PTR [rcx+8]
-	xor rdx, r8
-	movabs r8, 9223372036854775807
-	and rdx, r8
-	movq xmm0, rax
-	movq xmm1, rdx
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [r15+96], xmm0
-	jmp 213f
-212:
-	mov r12, QWORD PTR [r15+216]
-	mov rbp, QWORD PTR [r15+224]
-	mov rbx, rbp
-	shr rbx, 4
-	and rbp, 15
-	test rbx, rbx
-	je 222f
-223:
-	mov r14d, 64
-	cmp rbx, r14
-	jb 224f
-	jmp 225f
-224:
-	mov r14, rbx
-225:
-	mov rsi, r12
-	mov rdi, r15
-	add rdi, 488
-	mov rcx, r14
-226:
-	mov rax, QWORD PTR [rsi]
-	mov rdx, QWORD PTR [rsi+8]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rsi, 16
-	add rdi, 16
-	sub rcx, 1
-	jne 226b
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 488
-	mov rcx, r14
-	call {vg_ghash_pclmul}
-	mov rax, r14
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	add r12, rax
-	sub rbx, r14
-	jne 223b
-222:
-	test rbp, rbp
-	je 227f
-	pxor xmm0, xmm0
-	movdqu XMMWORD PTR [r15+128], xmm0
-	mov rdi, r15
-	add rdi, 128
-	mov rsi, r12
-	mov rcx, rbp
-	xor r10d, r10d
-228:
-	movzx eax, BYTE PTR [rsi+r10*1]
-	mov BYTE PTR [rdi+r10*1], al
-	add r10, 1
-	cmp r10, rcx
-	jne 228b
-	mov rax, QWORD PTR [r15+128]
-	mov rdx, QWORD PTR [r15+136]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [r15+488], xmm0
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 488
-	mov ecx, 1
-	call {vg_ghash_pclmul}
-227:
-	mov r12, QWORD PTR [r15+232]
-	mov rbp, QWORD PTR [r15+240]
-	mov rbx, rbp
-	shr rbx, 4
-	and rbp, 15
-	test rbx, rbx
-	je 229f
-230:
-	mov r14d, 64
-	cmp rbx, r14
-	jb 231f
-	jmp 232f
-231:
-	mov r14, rbx
-232:
-	mov rsi, r12
-	mov rdi, r15
-	add rdi, 488
-	mov rcx, r14
-233:
-	mov rax, QWORD PTR [rsi]
-	mov rdx, QWORD PTR [rsi+8]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rsi, 16
-	add rdi, 16
-	sub rcx, 1
-	jne 233b
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 488
-	mov rcx, r14
-	call {vg_ghash_pclmul}
-	mov rax, r14
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	add r12, rax
-	sub rbx, r14
-	jne 230b
-229:
-	test rbp, rbp
-	je 234f
-	pxor xmm0, xmm0
-	movdqu XMMWORD PTR [r15+128], xmm0
-	mov rdi, r15
-	add rdi, 128
-	mov rsi, r12
-	mov rcx, rbp
-	xor r10d, r10d
-235:
-	movzx eax, BYTE PTR [rsi+r10*1]
-	mov BYTE PTR [rdi+r10*1], al
-	add r10, 1
-	cmp r10, rcx
-	jne 235b
-	mov rax, QWORD PTR [r15+128]
-	mov rdx, QWORD PTR [r15+136]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [r15+488], xmm0
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 488
-	mov ecx, 1
-	call {vg_ghash_pclmul}
-234:
-	mov rax, QWORD PTR [r15+240]
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	bswap rax
-	mov rdx, QWORD PTR [r15+224]
-	add rdx, rdx
-	add rdx, rdx
-	add rdx, rdx
-	bswap rdx
-	movq xmm0, rax
-	movq xmm1, rdx
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [r15+128], xmm0
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 128
-	mov ecx, 1
-	call {vg_ghash_pclmul}
-	mov rax, QWORD PTR [r15+88]
-	bswap rax
-	mov rdx, QWORD PTR [r15+80]
-	bswap rdx
-	mov rcx, QWORD PTR [r15+208]
-	xor rax, QWORD PTR [rcx]
-	mov r8d, DWORD PTR [rcx+8]
-	xor rdx, r8
-	movabs r8, 9223372036854775807
-	and rdx, r8
-	movq xmm0, rax
-	movq xmm1, rdx
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [r15+96], xmm0
-213:
+	call {vg_aes_gcm_siv_polyval_pclmul}
 	movdqu xmm0, XMMWORD PTR [r15+96]
 	movdqu XMMWORD PTR [r15+112], xmm0
 	pxor xmm0, xmm0
@@ -12293,27 +8609,27 @@ vg_aes_gcm_siv_open_pclmul_avx2:
 	mov rcx, rbp
 	shr rcx, 4
 	test rcx, rcx
-	je 236f
+	je 212f
 	movq xmm0, r11
 	punpcklqdq xmm0, xmm0
-237:
+213:
 	movdqu xmm1, XMMWORD PTR [r12+r10*1]
 	pand xmm1, xmm0
 	movdqu XMMWORD PTR [r12+r10*1], xmm1
 	add r10, 16
 	sub rcx, 1
-	jne 237b
-236:
+	jne 213b
+212:
 	cmp r10, rbp
-	je 238f
-239:
+	je 214f
+215:
 	movzx eax, BYTE PTR [r12+r10*1]
 	and rax, r11
 	mov BYTE PTR [r12+r10*1], al
 	add r10, 1
 	cmp r10, rbp
-	jne 239b
-238:
+	jne 215b
+214:
 	mov rax, QWORD PTR [r15+192]
 	mov rbx, QWORD PTR [r15+144]
 	mov rbp, QWORD PTR [r15+152]
@@ -12342,17 +8658,17 @@ vg_aes_gcm_siv_open_pclmul_avx2:
 	xor r11d, r11d
 	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	sub rsp, 3848
+	sub rsp, 3856
 	mov ecx, 3840
-2103:
-	vmovdqu YMMWORD PTR [rsp+rcx*1-24], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-56], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-88], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-120], ymm0
+235:
+	vmovdqu YMMWORD PTR [rsp+rcx*1-16], ymm0
+	vmovdqu YMMWORD PTR [rsp+rcx*1-48], ymm0
+	vmovdqu YMMWORD PTR [rsp+rcx*1-80], ymm0
+	vmovdqu YMMWORD PTR [rsp+rcx*1-112], ymm0
 	add ecx, -128
-	jne 2103b
-	mov QWORD PTR [rsp], r11
-	add rsp, 3848
+	jne 235b
+	movdqu XMMWORD PTR [rsp], xmm0
+	add rsp, 3856
 	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
@@ -12399,7 +8715,7 @@ vg_aes_gcm_siv_open_pclmul_avx2:
 	mov rbp, QWORD PTR [r15+200]
 	shr rbp, 1
 	sub rbp, 1
-240:
+216:
 	mov rax, QWORD PTR [r15+208]
 	mov ecx, DWORD PTR [rax]
 	shl rcx, 32
@@ -12412,7 +8728,7 @@ vg_aes_gcm_siv_open_pclmul_avx2:
 	add rdi, 16
 	add rbx, 1
 	cmp rbx, rbp
-	jne 240b
+	jne 216b
 	mov rdi, r13
 	mov rsi, QWORD PTR [r15+200]
 	mov rdx, r15
@@ -12426,7 +8742,7 @@ vg_aes_gcm_siv_open_pclmul_avx2:
 	mov rdi, r15
 	add rdi, 16
 	mov rcx, rbp
-241:
+217:
 	movdqu xmm0, XMMWORD PTR [rsi]
 	movdqu xmm1, XMMWORD PTR [rsi+16]
 	punpcklqdq xmm0, xmm1
@@ -12434,7 +8750,7 @@ vg_aes_gcm_siv_open_pclmul_avx2:
 	add rsi, 32
 	add rdi, 16
 	sub rcx, 2
-	jne 241b
+	jne 217b
 	mov rdi, r15
 	add rdi, 32
 	mov rsi, QWORD PTR [r15+200]
@@ -12483,27 +8799,27 @@ vg_aes_gcm_siv_open_pclmul_avx2:
 	shr rbx, 4
 	and rbp, 15
 	test rbx, rbx
-	je 242f
-243:
+	je 218f
+219:
 	mov r14d, 64
 	cmp rbx, r14
-	jb 244f
-	jmp 245f
-244:
+	jb 220f
+	jmp 221f
+220:
 	mov r14, rbx
-245:
+221:
 	movdqu xmm0, XMMWORD PTR [r15+96]
 	mov r8d, 1
 	movq xmm1, r8
 	mov rcx, r14
 	mov rdi, r15
 	add rdi, 488
-246:
+222:
 	movdqu XMMWORD PTR [rdi], xmm0
 	paddd xmm0, xmm1
 	add rdi, 16
 	sub rcx, 1
-	jne 246b
+	jne 222b
 	movdqu XMMWORD PTR [r15+96], xmm0
 	mov rdi, r15
 	add rdi, 248
@@ -12518,8 +8834,8 @@ vg_aes_gcm_siv_open_pclmul_avx2:
 	mov rsi, r15
 	add rsi, 488
 	cmp rcx, 8
-	jb 247f
-249:
+	jb 223f
+225:
 	vmovdqu ymm1, YMMWORD PTR [rsi]
 	vmovdqu ymm0, YMMWORD PTR [r12]
 	vpxor ymm1, ymm1, ymm0
@@ -12532,11 +8848,11 @@ vg_aes_gcm_siv_open_pclmul_avx2:
 	add rsi, 64
 	sub rcx, 4
 	cmp rcx, 4
-	jae 249b
+	jae 225b
 	vzeroupper
 	test rcx, rcx
-	je 250f
-251:
+	je 226f
+227:
 	movdqu xmm0, XMMWORD PTR [r12]
 	movdqu xmm1, XMMWORD PTR [rsi]
 	pxor xmm0, xmm1
@@ -12544,11 +8860,11 @@ vg_aes_gcm_siv_open_pclmul_avx2:
 	add r12, 16
 	add rsi, 16
 	sub rcx, 1
-	jne 251b
-250:
-	jmp 248f
-247:
-252:
+	jne 227b
+226:
+	jmp 224f
+223:
+228:
 	movdqu xmm0, XMMWORD PTR [r12]
 	movdqu xmm1, XMMWORD PTR [rsi]
 	pxor xmm0, xmm1
@@ -12556,13 +8872,13 @@ vg_aes_gcm_siv_open_pclmul_avx2:
 	add r12, 16
 	add rsi, 16
 	sub rcx, 1
-	jne 252b
-248:
+	jne 228b
+224:
 	sub rbx, r14
-	jne 243b
-242:
+	jne 219b
+218:
 	test rbp, rbp
-	je 253f
+	je 229f
 	movdqu xmm0, XMMWORD PTR [r15+96]
 	movdqu XMMWORD PTR [r15+112], xmm0
 	pxor xmm0, xmm0
@@ -12583,524 +8899,16 @@ vg_aes_gcm_siv_open_pclmul_avx2:
 	add rsi, 128
 	mov rcx, rbp
 	xor r10d, r10d
-254:
+230:
 	movzx eax, BYTE PTR [rdi+r10*1]
 	movzx r11d, BYTE PTR [rsi+r10*1]
 	xor rax, r11
 	mov BYTE PTR [rdi+r10*1], al
 	add r10, 1
 	cmp r10, rcx
-	jne 254b
-253:
-	mov rax, QWORD PTR [r15+224]
-	shr rax, 4
-	mov rdx, QWORD PTR [r15+240]
-	shr rdx, 4
-	add rax, rdx
-	cmp rax, 62
-	jae 255f
-	mov rdi, r15
-	add rdi, 488
-	mov r12, QWORD PTR [r15+216]
-	mov rbp, QWORD PTR [r15+224]
-	mov rbx, rbp
-	shr rbx, 4
-	and rbp, 15
-	mov rsi, r12
-	test rbx, rbx
-	je 257f
-	mov r14, rbx
-	mov rcx, r14
-	cmp rcx, 8
-	jb 258f
-	lea rax, {VG_GCM_CONSTS}
-	movdqu xmm1, XMMWORD PTR [rax]
-	vinserti128 ymm1, ymm1, xmm1, 1
-260:
-	vmovdqu ymm0, YMMWORD PTR [rsi]
-	vpshufb ymm0, ymm0, ymm1
-	vmovdqu YMMWORD PTR [rdi], ymm0
-	vmovdqu ymm0, YMMWORD PTR [rsi+32]
-	vpshufb ymm0, ymm0, ymm1
-	vmovdqu YMMWORD PTR [rdi+32], ymm0
-	add rsi, 64
-	add rdi, 64
-	sub rcx, 4
-	cmp rcx, 4
-	jae 260b
-	vzeroupper
-	test rcx, rcx
-	je 261f
-262:
-	mov rax, QWORD PTR [rsi]
-	mov rdx, QWORD PTR [rsi+8]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rsi, 16
-	add rdi, 16
-	sub rcx, 1
-	jne 262b
-261:
-	jmp 259f
-258:
-263:
-	mov rax, QWORD PTR [rsi]
-	mov rdx, QWORD PTR [rsi+8]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rsi, 16
-	add rdi, 16
-	sub rcx, 1
-	jne 263b
-259:
-257:
-	test rbp, rbp
-	je 264f
-	mov rbx, rdi
-	pxor xmm0, xmm0
-	movdqu XMMWORD PTR [r15+128], xmm0
-	mov rdi, r15
-	add rdi, 128
-	mov rcx, rbp
-	xor r10d, r10d
-265:
-	movzx eax, BYTE PTR [rsi+r10*1]
-	mov BYTE PTR [rdi+r10*1], al
-	add r10, 1
-	cmp r10, rcx
-	jne 265b
-	mov rax, QWORD PTR [r15+128]
-	mov rdx, QWORD PTR [r15+136]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rbx], xmm0
-	mov rdi, rbx
-	add rdi, 16
-264:
-	mov r12, QWORD PTR [r15+232]
-	mov rbp, QWORD PTR [r15+240]
-	mov rbx, rbp
-	shr rbx, 4
-	and rbp, 15
-	mov rsi, r12
-	test rbx, rbx
-	je 266f
-	mov r14, rbx
-	mov rcx, r14
-	cmp rcx, 8
-	jb 267f
-	lea rax, {VG_GCM_CONSTS}
-	movdqu xmm1, XMMWORD PTR [rax]
-	vinserti128 ymm1, ymm1, xmm1, 1
-269:
-	vmovdqu ymm0, YMMWORD PTR [rsi]
-	vpshufb ymm0, ymm0, ymm1
-	vmovdqu YMMWORD PTR [rdi], ymm0
-	vmovdqu ymm0, YMMWORD PTR [rsi+32]
-	vpshufb ymm0, ymm0, ymm1
-	vmovdqu YMMWORD PTR [rdi+32], ymm0
-	add rsi, 64
-	add rdi, 64
-	sub rcx, 4
-	cmp rcx, 4
-	jae 269b
-	vzeroupper
-	test rcx, rcx
-	je 270f
-271:
-	mov rax, QWORD PTR [rsi]
-	mov rdx, QWORD PTR [rsi+8]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rsi, 16
-	add rdi, 16
-	sub rcx, 1
-	jne 271b
-270:
-	jmp 268f
-267:
-272:
-	mov rax, QWORD PTR [rsi]
-	mov rdx, QWORD PTR [rsi+8]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rsi, 16
-	add rdi, 16
-	sub rcx, 1
-	jne 272b
-268:
-266:
-	test rbp, rbp
-	je 273f
-	mov rbx, rdi
-	pxor xmm0, xmm0
-	movdqu XMMWORD PTR [r15+128], xmm0
-	mov rdi, r15
-	add rdi, 128
-	mov rcx, rbp
-	xor r10d, r10d
-274:
-	movzx eax, BYTE PTR [rsi+r10*1]
-	mov BYTE PTR [rdi+r10*1], al
-	add r10, 1
-	cmp r10, rcx
-	jne 274b
-	mov rax, QWORD PTR [r15+128]
-	mov rdx, QWORD PTR [r15+136]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rbx], xmm0
-	mov rdi, rbx
-	add rdi, 16
-273:
-	mov rax, QWORD PTR [r15+240]
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	bswap rax
-	mov rdx, QWORD PTR [r15+224]
-	add rdx, rdx
-	add rdx, rdx
-	add rdx, rdx
-	bswap rdx
-	movq xmm0, rax
-	movq xmm1, rdx
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	mov rcx, rdi
-	sub rcx, r15
-	shr rcx, 4
-	sub rcx, 29
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 488
-	call {vg_ghash_pclmul}
-	mov rax, QWORD PTR [r15+88]
-	bswap rax
-	mov rdx, QWORD PTR [r15+80]
-	bswap rdx
-	mov rcx, QWORD PTR [r15+208]
-	xor rax, QWORD PTR [rcx]
-	mov r8d, DWORD PTR [rcx+8]
-	xor rdx, r8
-	movabs r8, 9223372036854775807
-	and rdx, r8
-	movq xmm0, rax
-	movq xmm1, rdx
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [r15+96], xmm0
-	jmp 256f
-255:
-	mov r12, QWORD PTR [r15+216]
-	mov rbp, QWORD PTR [r15+224]
-	mov rbx, rbp
-	shr rbx, 4
-	and rbp, 15
-	test rbx, rbx
-	je 275f
-276:
-	mov r14d, 64
-	cmp rbx, r14
-	jb 277f
-	jmp 278f
-277:
-	mov r14, rbx
-278:
-	mov rsi, r12
-	mov rdi, r15
-	add rdi, 488
-	mov rcx, r14
-	cmp rcx, 8
-	jb 279f
-	lea rax, {VG_GCM_CONSTS}
-	movdqu xmm1, XMMWORD PTR [rax]
-	vinserti128 ymm1, ymm1, xmm1, 1
-281:
-	vmovdqu ymm0, YMMWORD PTR [rsi]
-	vpshufb ymm0, ymm0, ymm1
-	vmovdqu YMMWORD PTR [rdi], ymm0
-	vmovdqu ymm0, YMMWORD PTR [rsi+32]
-	vpshufb ymm0, ymm0, ymm1
-	vmovdqu YMMWORD PTR [rdi+32], ymm0
-	add rsi, 64
-	add rdi, 64
-	sub rcx, 4
-	cmp rcx, 4
-	jae 281b
-	vzeroupper
-	test rcx, rcx
-	je 282f
-283:
-	mov rax, QWORD PTR [rsi]
-	mov rdx, QWORD PTR [rsi+8]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rsi, 16
-	add rdi, 16
-	sub rcx, 1
-	jne 283b
-282:
-	jmp 280f
-279:
-284:
-	mov rax, QWORD PTR [rsi]
-	mov rdx, QWORD PTR [rsi+8]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rsi, 16
-	add rdi, 16
-	sub rcx, 1
-	jne 284b
-280:
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 488
-	mov rcx, r14
-	call {vg_ghash_pclmul}
-	mov rax, r14
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	add r12, rax
-	sub rbx, r14
-	jne 276b
-275:
-	test rbp, rbp
-	je 285f
-	pxor xmm0, xmm0
-	movdqu XMMWORD PTR [r15+128], xmm0
-	mov rdi, r15
-	add rdi, 128
-	mov rsi, r12
-	mov rcx, rbp
-	xor r10d, r10d
-286:
-	movzx eax, BYTE PTR [rsi+r10*1]
-	mov BYTE PTR [rdi+r10*1], al
-	add r10, 1
-	cmp r10, rcx
-	jne 286b
-	mov rax, QWORD PTR [r15+128]
-	mov rdx, QWORD PTR [r15+136]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [r15+488], xmm0
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 488
-	mov ecx, 1
-	call {vg_ghash_pclmul}
-285:
-	mov r12, QWORD PTR [r15+232]
-	mov rbp, QWORD PTR [r15+240]
-	mov rbx, rbp
-	shr rbx, 4
-	and rbp, 15
-	test rbx, rbx
-	je 287f
-288:
-	mov r14d, 64
-	cmp rbx, r14
-	jb 289f
-	jmp 290f
-289:
-	mov r14, rbx
-290:
-	mov rsi, r12
-	mov rdi, r15
-	add rdi, 488
-	mov rcx, r14
-	cmp rcx, 8
-	jb 291f
-	lea rax, {VG_GCM_CONSTS}
-	movdqu xmm1, XMMWORD PTR [rax]
-	vinserti128 ymm1, ymm1, xmm1, 1
-293:
-	vmovdqu ymm0, YMMWORD PTR [rsi]
-	vpshufb ymm0, ymm0, ymm1
-	vmovdqu YMMWORD PTR [rdi], ymm0
-	vmovdqu ymm0, YMMWORD PTR [rsi+32]
-	vpshufb ymm0, ymm0, ymm1
-	vmovdqu YMMWORD PTR [rdi+32], ymm0
-	add rsi, 64
-	add rdi, 64
-	sub rcx, 4
-	cmp rcx, 4
-	jae 293b
-	vzeroupper
-	test rcx, rcx
-	je 294f
-295:
-	mov rax, QWORD PTR [rsi]
-	mov rdx, QWORD PTR [rsi+8]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rsi, 16
-	add rdi, 16
-	sub rcx, 1
-	jne 295b
-294:
-	jmp 292f
-291:
-296:
-	mov rax, QWORD PTR [rsi]
-	mov rdx, QWORD PTR [rsi+8]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rsi, 16
-	add rdi, 16
-	sub rcx, 1
-	jne 296b
-292:
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 488
-	mov rcx, r14
-	call {vg_ghash_pclmul}
-	mov rax, r14
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	add r12, rax
-	sub rbx, r14
-	jne 288b
-287:
-	test rbp, rbp
-	je 297f
-	pxor xmm0, xmm0
-	movdqu XMMWORD PTR [r15+128], xmm0
-	mov rdi, r15
-	add rdi, 128
-	mov rsi, r12
-	mov rcx, rbp
-	xor r10d, r10d
-298:
-	movzx eax, BYTE PTR [rsi+r10*1]
-	mov BYTE PTR [rdi+r10*1], al
-	add r10, 1
-	cmp r10, rcx
-	jne 298b
-	mov rax, QWORD PTR [r15+128]
-	mov rdx, QWORD PTR [r15+136]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [r15+488], xmm0
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 488
-	mov ecx, 1
-	call {vg_ghash_pclmul}
-297:
-	mov rax, QWORD PTR [r15+240]
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	bswap rax
-	mov rdx, QWORD PTR [r15+224]
-	add rdx, rdx
-	add rdx, rdx
-	add rdx, rdx
-	bswap rdx
-	movq xmm0, rax
-	movq xmm1, rdx
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [r15+128], xmm0
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 128
-	mov ecx, 1
-	call {vg_ghash_pclmul}
-	mov rax, QWORD PTR [r15+88]
-	bswap rax
-	mov rdx, QWORD PTR [r15+80]
-	bswap rdx
-	mov rcx, QWORD PTR [r15+208]
-	xor rax, QWORD PTR [rcx]
-	mov r8d, DWORD PTR [rcx+8]
-	xor rdx, r8
-	movabs r8, 9223372036854775807
-	and rdx, r8
-	movq xmm0, rax
-	movq xmm1, rdx
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [r15+96], xmm0
-256:
+	jne 230b
+229:
+	call {vg_aes_gcm_siv_polyval_pclmul_wide}
 	movdqu xmm0, XMMWORD PTR [r15+96]
 	movdqu XMMWORD PTR [r15+112], xmm0
 	pxor xmm0, xmm0
@@ -13133,27 +8941,27 @@ vg_aes_gcm_siv_open_pclmul_avx2:
 	mov rcx, rbp
 	shr rcx, 4
 	test rcx, rcx
-	je 299f
+	je 231f
 	movq xmm0, r11
 	punpcklqdq xmm0, xmm0
-2100:
+232:
 	movdqu xmm1, XMMWORD PTR [r12+r10*1]
 	pand xmm1, xmm0
 	movdqu XMMWORD PTR [r12+r10*1], xmm1
 	add r10, 16
 	sub rcx, 1
-	jne 2100b
-299:
+	jne 232b
+231:
 	cmp r10, rbp
-	je 2101f
-2102:
+	je 233f
+234:
 	movzx eax, BYTE PTR [r12+r10*1]
 	and rax, r11
 	mov BYTE PTR [r12+r10*1], al
 	add r10, 1
 	cmp r10, rbp
-	jne 2102b
-2101:
+	jne 234b
+233:
 	mov rax, QWORD PTR [r15+192]
 	mov rbx, QWORD PTR [r15+144]
 	mov rbp, QWORD PTR [r15+152]
@@ -13255,367 +9063,7 @@ vg_aes_gcm_siv_seal_pclmul:
 	movdqu XMMWORD PTR [r15+64], xmm0
 	pxor xmm0, xmm0
 	movdqu XMMWORD PTR [r15+80], xmm0
-	mov rax, QWORD PTR [r15+224]
-	shr rax, 4
-	mov rdx, QWORD PTR [r15+240]
-	shr rdx, 4
-	add rax, rdx
-	cmp rax, 62
-	jae 22f
-	mov rdi, r15
-	add rdi, 488
-	mov r12, QWORD PTR [r15+216]
-	mov rbp, QWORD PTR [r15+224]
-	mov rbx, rbp
-	shr rbx, 4
-	and rbp, 15
-	mov rsi, r12
-	test rbx, rbx
-	je 24f
-	mov r14, rbx
-	mov rcx, r14
-25:
-	mov rax, QWORD PTR [rsi]
-	mov rdx, QWORD PTR [rsi+8]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rsi, 16
-	add rdi, 16
-	sub rcx, 1
-	jne 25b
-24:
-	test rbp, rbp
-	je 26f
-	mov rbx, rdi
-	pxor xmm0, xmm0
-	movdqu XMMWORD PTR [r15+128], xmm0
-	mov rdi, r15
-	add rdi, 128
-	mov rcx, rbp
-	xor r10d, r10d
-27:
-	movzx eax, BYTE PTR [rsi+r10*1]
-	mov BYTE PTR [rdi+r10*1], al
-	add r10, 1
-	cmp r10, rcx
-	jne 27b
-	mov rax, QWORD PTR [r15+128]
-	mov rdx, QWORD PTR [r15+136]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rbx], xmm0
-	mov rdi, rbx
-	add rdi, 16
-26:
-	mov r12, QWORD PTR [r15+232]
-	mov rbp, QWORD PTR [r15+240]
-	mov rbx, rbp
-	shr rbx, 4
-	and rbp, 15
-	mov rsi, r12
-	test rbx, rbx
-	je 28f
-	mov r14, rbx
-	mov rcx, r14
-29:
-	mov rax, QWORD PTR [rsi]
-	mov rdx, QWORD PTR [rsi+8]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rsi, 16
-	add rdi, 16
-	sub rcx, 1
-	jne 29b
-28:
-	test rbp, rbp
-	je 210f
-	mov rbx, rdi
-	pxor xmm0, xmm0
-	movdqu XMMWORD PTR [r15+128], xmm0
-	mov rdi, r15
-	add rdi, 128
-	mov rcx, rbp
-	xor r10d, r10d
-211:
-	movzx eax, BYTE PTR [rsi+r10*1]
-	mov BYTE PTR [rdi+r10*1], al
-	add r10, 1
-	cmp r10, rcx
-	jne 211b
-	mov rax, QWORD PTR [r15+128]
-	mov rdx, QWORD PTR [r15+136]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rbx], xmm0
-	mov rdi, rbx
-	add rdi, 16
-210:
-	mov rax, QWORD PTR [r15+240]
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	bswap rax
-	mov rdx, QWORD PTR [r15+224]
-	add rdx, rdx
-	add rdx, rdx
-	add rdx, rdx
-	bswap rdx
-	movq xmm0, rax
-	movq xmm1, rdx
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	mov rcx, rdi
-	sub rcx, r15
-	shr rcx, 4
-	sub rcx, 29
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 488
-	call {vg_ghash_pclmul}
-	mov rax, QWORD PTR [r15+88]
-	bswap rax
-	mov rdx, QWORD PTR [r15+80]
-	bswap rdx
-	mov rcx, QWORD PTR [r15+208]
-	xor rax, QWORD PTR [rcx]
-	mov r8d, DWORD PTR [rcx+8]
-	xor rdx, r8
-	movabs r8, 9223372036854775807
-	and rdx, r8
-	movq xmm0, rax
-	movq xmm1, rdx
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [r15+96], xmm0
-	jmp 23f
-22:
-	mov r12, QWORD PTR [r15+216]
-	mov rbp, QWORD PTR [r15+224]
-	mov rbx, rbp
-	shr rbx, 4
-	and rbp, 15
-	test rbx, rbx
-	je 212f
-213:
-	mov r14d, 64
-	cmp rbx, r14
-	jb 214f
-	jmp 215f
-214:
-	mov r14, rbx
-215:
-	mov rsi, r12
-	mov rdi, r15
-	add rdi, 488
-	mov rcx, r14
-216:
-	mov rax, QWORD PTR [rsi]
-	mov rdx, QWORD PTR [rsi+8]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rsi, 16
-	add rdi, 16
-	sub rcx, 1
-	jne 216b
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 488
-	mov rcx, r14
-	call {vg_ghash_pclmul}
-	mov rax, r14
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	add r12, rax
-	sub rbx, r14
-	jne 213b
-212:
-	test rbp, rbp
-	je 217f
-	pxor xmm0, xmm0
-	movdqu XMMWORD PTR [r15+128], xmm0
-	mov rdi, r15
-	add rdi, 128
-	mov rsi, r12
-	mov rcx, rbp
-	xor r10d, r10d
-218:
-	movzx eax, BYTE PTR [rsi+r10*1]
-	mov BYTE PTR [rdi+r10*1], al
-	add r10, 1
-	cmp r10, rcx
-	jne 218b
-	mov rax, QWORD PTR [r15+128]
-	mov rdx, QWORD PTR [r15+136]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [r15+488], xmm0
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 488
-	mov ecx, 1
-	call {vg_ghash_pclmul}
-217:
-	mov r12, QWORD PTR [r15+232]
-	mov rbp, QWORD PTR [r15+240]
-	mov rbx, rbp
-	shr rbx, 4
-	and rbp, 15
-	test rbx, rbx
-	je 219f
-220:
-	mov r14d, 64
-	cmp rbx, r14
-	jb 221f
-	jmp 222f
-221:
-	mov r14, rbx
-222:
-	mov rsi, r12
-	mov rdi, r15
-	add rdi, 488
-	mov rcx, r14
-223:
-	mov rax, QWORD PTR [rsi]
-	mov rdx, QWORD PTR [rsi+8]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rsi, 16
-	add rdi, 16
-	sub rcx, 1
-	jne 223b
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 488
-	mov rcx, r14
-	call {vg_ghash_pclmul}
-	mov rax, r14
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	add r12, rax
-	sub rbx, r14
-	jne 220b
-219:
-	test rbp, rbp
-	je 224f
-	pxor xmm0, xmm0
-	movdqu XMMWORD PTR [r15+128], xmm0
-	mov rdi, r15
-	add rdi, 128
-	mov rsi, r12
-	mov rcx, rbp
-	xor r10d, r10d
-225:
-	movzx eax, BYTE PTR [rsi+r10*1]
-	mov BYTE PTR [rdi+r10*1], al
-	add r10, 1
-	cmp r10, rcx
-	jne 225b
-	mov rax, QWORD PTR [r15+128]
-	mov rdx, QWORD PTR [r15+136]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [r15+488], xmm0
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 488
-	mov ecx, 1
-	call {vg_ghash_pclmul}
-224:
-	mov rax, QWORD PTR [r15+240]
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	bswap rax
-	mov rdx, QWORD PTR [r15+224]
-	add rdx, rdx
-	add rdx, rdx
-	add rdx, rdx
-	bswap rdx
-	movq xmm0, rax
-	movq xmm1, rdx
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [r15+128], xmm0
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 128
-	mov ecx, 1
-	call {vg_ghash_pclmul}
-	mov rax, QWORD PTR [r15+88]
-	bswap rax
-	mov rdx, QWORD PTR [r15+80]
-	bswap rdx
-	mov rcx, QWORD PTR [r15+208]
-	xor rax, QWORD PTR [rcx]
-	mov r8d, DWORD PTR [rcx+8]
-	xor rdx, r8
-	movabs r8, 9223372036854775807
-	and rdx, r8
-	movq xmm0, rax
-	movq xmm1, rdx
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [r15+96], xmm0
-23:
+	call {vg_aes_gcm_siv_polyval_pclmul}
 	mov rdi, r15
 	add rdi, 32
 	mov rsi, QWORD PTR [r15+200]
@@ -13656,27 +9104,27 @@ vg_aes_gcm_siv_seal_pclmul:
 	shr rbx, 4
 	and rbp, 15
 	test rbx, rbx
-	je 226f
-227:
+	je 22f
+23:
 	mov r14d, 64
 	cmp rbx, r14
-	jb 228f
-	jmp 229f
-228:
+	jb 24f
+	jmp 25f
+24:
 	mov r14, rbx
-229:
+25:
 	movdqu xmm0, XMMWORD PTR [r15+96]
 	mov r8d, 1
 	movq xmm1, r8
 	mov rcx, r14
 	mov rdi, r15
 	add rdi, 488
-230:
+26:
 	movdqu XMMWORD PTR [rdi], xmm0
 	paddd xmm0, xmm1
 	add rdi, 16
 	sub rcx, 1
-	jne 230b
+	jne 26b
 	movdqu XMMWORD PTR [r15+96], xmm0
 	mov rdi, r15
 	add rdi, 248
@@ -13690,7 +9138,7 @@ vg_aes_gcm_siv_seal_pclmul:
 	mov rcx, r14
 	mov rsi, r15
 	add rsi, 488
-231:
+27:
 	movdqu xmm0, XMMWORD PTR [r12]
 	movdqu xmm1, XMMWORD PTR [rsi]
 	pxor xmm0, xmm1
@@ -13698,12 +9146,12 @@ vg_aes_gcm_siv_seal_pclmul:
 	add r12, 16
 	add rsi, 16
 	sub rcx, 1
-	jne 231b
+	jne 27b
 	sub rbx, r14
-	jne 227b
-226:
+	jne 23b
+22:
 	test rbp, rbp
-	je 232f
+	je 28f
 	movdqu xmm0, XMMWORD PTR [r15+96]
 	movdqu XMMWORD PTR [r15+112], xmm0
 	pxor xmm0, xmm0
@@ -13724,15 +9172,15 @@ vg_aes_gcm_siv_seal_pclmul:
 	add rsi, 128
 	mov rcx, rbp
 	xor r10d, r10d
-233:
+29:
 	movzx eax, BYTE PTR [rdi+r10*1]
 	movzx r11d, BYTE PTR [rsi+r10*1]
 	xor rax, r11
 	mov BYTE PTR [rdi+r10*1], al
 	add r10, 1
 	cmp r10, rcx
-	jne 233b
-232:
+	jne 29b
+28:
 	mov rcx, QWORD PTR [rsp+16]
 	mov rax, QWORD PTR [r15]
 	mov QWORD PTR [rcx], rax
@@ -13764,17 +9212,17 @@ vg_aes_gcm_siv_seal_pclmul:
 	xor r11d, r11d
 	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	sub rsp, 3848
+	sub rsp, 3856
 	mov ecx, 3840
-234:
-	movdqu XMMWORD PTR [rsp+rcx*1-8], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-24], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-40], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-56], xmm0
+210:
+	movdqu XMMWORD PTR [rsp+rcx*1], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1-16], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1-32], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1-48], xmm0
 	sub ecx, 64
-	jne 234b
-	mov QWORD PTR [rsp], r11
-	add rsp, 3848
+	jne 210b
+	movdqu XMMWORD PTR [rsp], xmm0
+	add rsp, 3856
 	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
@@ -13984,367 +9432,7 @@ vg_aes_gcm_siv_open_pclmul:
 	cmp r10, rcx
 	jne 29b
 28:
-	mov rax, QWORD PTR [r15+224]
-	shr rax, 4
-	mov rdx, QWORD PTR [r15+240]
-	shr rdx, 4
-	add rax, rdx
-	cmp rax, 62
-	jae 210f
-	mov rdi, r15
-	add rdi, 488
-	mov r12, QWORD PTR [r15+216]
-	mov rbp, QWORD PTR [r15+224]
-	mov rbx, rbp
-	shr rbx, 4
-	and rbp, 15
-	mov rsi, r12
-	test rbx, rbx
-	je 212f
-	mov r14, rbx
-	mov rcx, r14
-213:
-	mov rax, QWORD PTR [rsi]
-	mov rdx, QWORD PTR [rsi+8]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rsi, 16
-	add rdi, 16
-	sub rcx, 1
-	jne 213b
-212:
-	test rbp, rbp
-	je 214f
-	mov rbx, rdi
-	pxor xmm0, xmm0
-	movdqu XMMWORD PTR [r15+128], xmm0
-	mov rdi, r15
-	add rdi, 128
-	mov rcx, rbp
-	xor r10d, r10d
-215:
-	movzx eax, BYTE PTR [rsi+r10*1]
-	mov BYTE PTR [rdi+r10*1], al
-	add r10, 1
-	cmp r10, rcx
-	jne 215b
-	mov rax, QWORD PTR [r15+128]
-	mov rdx, QWORD PTR [r15+136]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rbx], xmm0
-	mov rdi, rbx
-	add rdi, 16
-214:
-	mov r12, QWORD PTR [r15+232]
-	mov rbp, QWORD PTR [r15+240]
-	mov rbx, rbp
-	shr rbx, 4
-	and rbp, 15
-	mov rsi, r12
-	test rbx, rbx
-	je 216f
-	mov r14, rbx
-	mov rcx, r14
-217:
-	mov rax, QWORD PTR [rsi]
-	mov rdx, QWORD PTR [rsi+8]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rsi, 16
-	add rdi, 16
-	sub rcx, 1
-	jne 217b
-216:
-	test rbp, rbp
-	je 218f
-	mov rbx, rdi
-	pxor xmm0, xmm0
-	movdqu XMMWORD PTR [r15+128], xmm0
-	mov rdi, r15
-	add rdi, 128
-	mov rcx, rbp
-	xor r10d, r10d
-219:
-	movzx eax, BYTE PTR [rsi+r10*1]
-	mov BYTE PTR [rdi+r10*1], al
-	add r10, 1
-	cmp r10, rcx
-	jne 219b
-	mov rax, QWORD PTR [r15+128]
-	mov rdx, QWORD PTR [r15+136]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rbx], xmm0
-	mov rdi, rbx
-	add rdi, 16
-218:
-	mov rax, QWORD PTR [r15+240]
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	bswap rax
-	mov rdx, QWORD PTR [r15+224]
-	add rdx, rdx
-	add rdx, rdx
-	add rdx, rdx
-	bswap rdx
-	movq xmm0, rax
-	movq xmm1, rdx
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	mov rcx, rdi
-	sub rcx, r15
-	shr rcx, 4
-	sub rcx, 29
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 488
-	call {vg_ghash_pclmul}
-	mov rax, QWORD PTR [r15+88]
-	bswap rax
-	mov rdx, QWORD PTR [r15+80]
-	bswap rdx
-	mov rcx, QWORD PTR [r15+208]
-	xor rax, QWORD PTR [rcx]
-	mov r8d, DWORD PTR [rcx+8]
-	xor rdx, r8
-	movabs r8, 9223372036854775807
-	and rdx, r8
-	movq xmm0, rax
-	movq xmm1, rdx
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [r15+96], xmm0
-	jmp 211f
-210:
-	mov r12, QWORD PTR [r15+216]
-	mov rbp, QWORD PTR [r15+224]
-	mov rbx, rbp
-	shr rbx, 4
-	and rbp, 15
-	test rbx, rbx
-	je 220f
-221:
-	mov r14d, 64
-	cmp rbx, r14
-	jb 222f
-	jmp 223f
-222:
-	mov r14, rbx
-223:
-	mov rsi, r12
-	mov rdi, r15
-	add rdi, 488
-	mov rcx, r14
-224:
-	mov rax, QWORD PTR [rsi]
-	mov rdx, QWORD PTR [rsi+8]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rsi, 16
-	add rdi, 16
-	sub rcx, 1
-	jne 224b
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 488
-	mov rcx, r14
-	call {vg_ghash_pclmul}
-	mov rax, r14
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	add r12, rax
-	sub rbx, r14
-	jne 221b
-220:
-	test rbp, rbp
-	je 225f
-	pxor xmm0, xmm0
-	movdqu XMMWORD PTR [r15+128], xmm0
-	mov rdi, r15
-	add rdi, 128
-	mov rsi, r12
-	mov rcx, rbp
-	xor r10d, r10d
-226:
-	movzx eax, BYTE PTR [rsi+r10*1]
-	mov BYTE PTR [rdi+r10*1], al
-	add r10, 1
-	cmp r10, rcx
-	jne 226b
-	mov rax, QWORD PTR [r15+128]
-	mov rdx, QWORD PTR [r15+136]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [r15+488], xmm0
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 488
-	mov ecx, 1
-	call {vg_ghash_pclmul}
-225:
-	mov r12, QWORD PTR [r15+232]
-	mov rbp, QWORD PTR [r15+240]
-	mov rbx, rbp
-	shr rbx, 4
-	and rbp, 15
-	test rbx, rbx
-	je 227f
-228:
-	mov r14d, 64
-	cmp rbx, r14
-	jb 229f
-	jmp 230f
-229:
-	mov r14, rbx
-230:
-	mov rsi, r12
-	mov rdi, r15
-	add rdi, 488
-	mov rcx, r14
-231:
-	mov rax, QWORD PTR [rsi]
-	mov rdx, QWORD PTR [rsi+8]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rsi, 16
-	add rdi, 16
-	sub rcx, 1
-	jne 231b
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 488
-	mov rcx, r14
-	call {vg_ghash_pclmul}
-	mov rax, r14
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	add r12, rax
-	sub rbx, r14
-	jne 228b
-227:
-	test rbp, rbp
-	je 232f
-	pxor xmm0, xmm0
-	movdqu XMMWORD PTR [r15+128], xmm0
-	mov rdi, r15
-	add rdi, 128
-	mov rsi, r12
-	mov rcx, rbp
-	xor r10d, r10d
-233:
-	movzx eax, BYTE PTR [rsi+r10*1]
-	mov BYTE PTR [rdi+r10*1], al
-	add r10, 1
-	cmp r10, rcx
-	jne 233b
-	mov rax, QWORD PTR [r15+128]
-	mov rdx, QWORD PTR [r15+136]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [r15+488], xmm0
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 488
-	mov ecx, 1
-	call {vg_ghash_pclmul}
-232:
-	mov rax, QWORD PTR [r15+240]
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	bswap rax
-	mov rdx, QWORD PTR [r15+224]
-	add rdx, rdx
-	add rdx, rdx
-	add rdx, rdx
-	bswap rdx
-	movq xmm0, rax
-	movq xmm1, rdx
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [r15+128], xmm0
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 128
-	mov ecx, 1
-	call {vg_ghash_pclmul}
-	mov rax, QWORD PTR [r15+88]
-	bswap rax
-	mov rdx, QWORD PTR [r15+80]
-	bswap rdx
-	mov rcx, QWORD PTR [r15+208]
-	xor rax, QWORD PTR [rcx]
-	mov r8d, DWORD PTR [rcx+8]
-	xor rdx, r8
-	movabs r8, 9223372036854775807
-	and rdx, r8
-	movq xmm0, rax
-	movq xmm1, rdx
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [r15+96], xmm0
-211:
+	call {vg_aes_gcm_siv_polyval_pclmul}
 	movdqu xmm0, XMMWORD PTR [r15+96]
 	movdqu XMMWORD PTR [r15+112], xmm0
 	pxor xmm0, xmm0
@@ -14377,27 +9465,27 @@ vg_aes_gcm_siv_open_pclmul:
 	mov rcx, rbp
 	shr rcx, 4
 	test rcx, rcx
-	je 234f
+	je 210f
 	movq xmm0, r11
 	punpcklqdq xmm0, xmm0
-235:
+211:
 	movdqu xmm1, XMMWORD PTR [r12+r10*1]
 	pand xmm1, xmm0
 	movdqu XMMWORD PTR [r12+r10*1], xmm1
 	add r10, 16
 	sub rcx, 1
-	jne 235b
-234:
+	jne 211b
+210:
 	cmp r10, rbp
-	je 236f
-237:
+	je 212f
+213:
 	movzx eax, BYTE PTR [r12+r10*1]
 	and rax, r11
 	mov BYTE PTR [r12+r10*1], al
 	add r10, 1
 	cmp r10, rbp
-	jne 237b
-236:
+	jne 213b
+212:
 	mov rax, QWORD PTR [r15+192]
 	mov rbx, QWORD PTR [r15+144]
 	mov rbp, QWORD PTR [r15+152]
@@ -14425,17 +9513,17 @@ vg_aes_gcm_siv_open_pclmul:
 	xor r11d, r11d
 	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	sub rsp, 3848
+	sub rsp, 3856
 	mov ecx, 3840
-238:
-	movdqu XMMWORD PTR [rsp+rcx*1-8], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-24], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-40], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-56], xmm0
+214:
+	movdqu XMMWORD PTR [rsp+rcx*1], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1-16], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1-32], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1-48], xmm0
 	sub ecx, 64
-	jne 238b
-	mov QWORD PTR [rsp], r11
-	add rsp, 3848
+	jne 214b
+	movdqu XMMWORD PTR [rsp], xmm0
+	add rsp, 3856
 	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
@@ -14542,367 +9630,7 @@ vg_aes_gcm_siv_seal_avx2:
 	movdqu XMMWORD PTR [r15+64], xmm0
 	pxor xmm0, xmm0
 	movdqu XMMWORD PTR [r15+80], xmm0
-	mov rax, QWORD PTR [r15+224]
-	shr rax, 4
-	mov rdx, QWORD PTR [r15+240]
-	shr rdx, 4
-	add rax, rdx
-	cmp rax, 62
-	jae 24f
-	mov rdi, r15
-	add rdi, 488
-	mov r12, QWORD PTR [r15+216]
-	mov rbp, QWORD PTR [r15+224]
-	mov rbx, rbp
-	shr rbx, 4
-	and rbp, 15
-	mov rsi, r12
-	test rbx, rbx
-	je 26f
-	mov r14, rbx
-	mov rcx, r14
-27:
-	mov rax, QWORD PTR [rsi]
-	mov rdx, QWORD PTR [rsi+8]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rsi, 16
-	add rdi, 16
-	sub rcx, 1
-	jne 27b
-26:
-	test rbp, rbp
-	je 28f
-	mov rbx, rdi
-	pxor xmm0, xmm0
-	movdqu XMMWORD PTR [r15+128], xmm0
-	mov rdi, r15
-	add rdi, 128
-	mov rcx, rbp
-	xor r10d, r10d
-29:
-	movzx eax, BYTE PTR [rsi+r10*1]
-	mov BYTE PTR [rdi+r10*1], al
-	add r10, 1
-	cmp r10, rcx
-	jne 29b
-	mov rax, QWORD PTR [r15+128]
-	mov rdx, QWORD PTR [r15+136]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rbx], xmm0
-	mov rdi, rbx
-	add rdi, 16
-28:
-	mov r12, QWORD PTR [r15+232]
-	mov rbp, QWORD PTR [r15+240]
-	mov rbx, rbp
-	shr rbx, 4
-	and rbp, 15
-	mov rsi, r12
-	test rbx, rbx
-	je 210f
-	mov r14, rbx
-	mov rcx, r14
-211:
-	mov rax, QWORD PTR [rsi]
-	mov rdx, QWORD PTR [rsi+8]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rsi, 16
-	add rdi, 16
-	sub rcx, 1
-	jne 211b
-210:
-	test rbp, rbp
-	je 212f
-	mov rbx, rdi
-	pxor xmm0, xmm0
-	movdqu XMMWORD PTR [r15+128], xmm0
-	mov rdi, r15
-	add rdi, 128
-	mov rcx, rbp
-	xor r10d, r10d
-213:
-	movzx eax, BYTE PTR [rsi+r10*1]
-	mov BYTE PTR [rdi+r10*1], al
-	add r10, 1
-	cmp r10, rcx
-	jne 213b
-	mov rax, QWORD PTR [r15+128]
-	mov rdx, QWORD PTR [r15+136]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rbx], xmm0
-	mov rdi, rbx
-	add rdi, 16
-212:
-	mov rax, QWORD PTR [r15+240]
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	bswap rax
-	mov rdx, QWORD PTR [r15+224]
-	add rdx, rdx
-	add rdx, rdx
-	add rdx, rdx
-	bswap rdx
-	movq xmm0, rax
-	movq xmm1, rdx
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	mov rcx, rdi
-	sub rcx, r15
-	shr rcx, 4
-	sub rcx, 29
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 488
-	call {vg_ghash}
-	mov rax, QWORD PTR [r15+88]
-	bswap rax
-	mov rdx, QWORD PTR [r15+80]
-	bswap rdx
-	mov rcx, QWORD PTR [r15+208]
-	xor rax, QWORD PTR [rcx]
-	mov r8d, DWORD PTR [rcx+8]
-	xor rdx, r8
-	movabs r8, 9223372036854775807
-	and rdx, r8
-	movq xmm0, rax
-	movq xmm1, rdx
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [r15+96], xmm0
-	jmp 25f
-24:
-	mov r12, QWORD PTR [r15+216]
-	mov rbp, QWORD PTR [r15+224]
-	mov rbx, rbp
-	shr rbx, 4
-	and rbp, 15
-	test rbx, rbx
-	je 214f
-215:
-	mov r14d, 64
-	cmp rbx, r14
-	jb 216f
-	jmp 217f
-216:
-	mov r14, rbx
-217:
-	mov rsi, r12
-	mov rdi, r15
-	add rdi, 488
-	mov rcx, r14
-218:
-	mov rax, QWORD PTR [rsi]
-	mov rdx, QWORD PTR [rsi+8]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rsi, 16
-	add rdi, 16
-	sub rcx, 1
-	jne 218b
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 488
-	mov rcx, r14
-	call {vg_ghash}
-	mov rax, r14
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	add r12, rax
-	sub rbx, r14
-	jne 215b
-214:
-	test rbp, rbp
-	je 219f
-	pxor xmm0, xmm0
-	movdqu XMMWORD PTR [r15+128], xmm0
-	mov rdi, r15
-	add rdi, 128
-	mov rsi, r12
-	mov rcx, rbp
-	xor r10d, r10d
-220:
-	movzx eax, BYTE PTR [rsi+r10*1]
-	mov BYTE PTR [rdi+r10*1], al
-	add r10, 1
-	cmp r10, rcx
-	jne 220b
-	mov rax, QWORD PTR [r15+128]
-	mov rdx, QWORD PTR [r15+136]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [r15+488], xmm0
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 488
-	mov ecx, 1
-	call {vg_ghash}
-219:
-	mov r12, QWORD PTR [r15+232]
-	mov rbp, QWORD PTR [r15+240]
-	mov rbx, rbp
-	shr rbx, 4
-	and rbp, 15
-	test rbx, rbx
-	je 221f
-222:
-	mov r14d, 64
-	cmp rbx, r14
-	jb 223f
-	jmp 224f
-223:
-	mov r14, rbx
-224:
-	mov rsi, r12
-	mov rdi, r15
-	add rdi, 488
-	mov rcx, r14
-225:
-	mov rax, QWORD PTR [rsi]
-	mov rdx, QWORD PTR [rsi+8]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rsi, 16
-	add rdi, 16
-	sub rcx, 1
-	jne 225b
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 488
-	mov rcx, r14
-	call {vg_ghash}
-	mov rax, r14
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	add r12, rax
-	sub rbx, r14
-	jne 222b
-221:
-	test rbp, rbp
-	je 226f
-	pxor xmm0, xmm0
-	movdqu XMMWORD PTR [r15+128], xmm0
-	mov rdi, r15
-	add rdi, 128
-	mov rsi, r12
-	mov rcx, rbp
-	xor r10d, r10d
-227:
-	movzx eax, BYTE PTR [rsi+r10*1]
-	mov BYTE PTR [rdi+r10*1], al
-	add r10, 1
-	cmp r10, rcx
-	jne 227b
-	mov rax, QWORD PTR [r15+128]
-	mov rdx, QWORD PTR [r15+136]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [r15+488], xmm0
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 488
-	mov ecx, 1
-	call {vg_ghash}
-226:
-	mov rax, QWORD PTR [r15+240]
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	bswap rax
-	mov rdx, QWORD PTR [r15+224]
-	add rdx, rdx
-	add rdx, rdx
-	add rdx, rdx
-	bswap rdx
-	movq xmm0, rax
-	movq xmm1, rdx
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [r15+128], xmm0
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 128
-	mov ecx, 1
-	call {vg_ghash}
-	mov rax, QWORD PTR [r15+88]
-	bswap rax
-	mov rdx, QWORD PTR [r15+80]
-	bswap rdx
-	mov rcx, QWORD PTR [r15+208]
-	xor rax, QWORD PTR [rcx]
-	mov r8d, DWORD PTR [rcx+8]
-	xor rdx, r8
-	movabs r8, 9223372036854775807
-	and rdx, r8
-	movq xmm0, rax
-	movq xmm1, rdx
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [r15+96], xmm0
-25:
+	call {vg_aes_gcm_siv_polyval}
 	mov rdi, r15
 	add rdi, 32
 	mov rsi, QWORD PTR [r15+200]
@@ -14943,27 +9671,27 @@ vg_aes_gcm_siv_seal_avx2:
 	shr rbx, 4
 	and rbp, 15
 	test rbx, rbx
-	je 228f
-229:
+	je 24f
+25:
 	mov r14d, 64
 	cmp rbx, r14
-	jb 230f
-	jmp 231f
-230:
+	jb 26f
+	jmp 27f
+26:
 	mov r14, rbx
-231:
+27:
 	movdqu xmm0, XMMWORD PTR [r15+96]
 	mov r8d, 1
 	movq xmm1, r8
 	mov rcx, r14
 	mov rdi, r15
 	add rdi, 488
-232:
+28:
 	movdqu XMMWORD PTR [rdi], xmm0
 	paddd xmm0, xmm1
 	add rdi, 16
 	sub rcx, 1
-	jne 232b
+	jne 28b
 	movdqu XMMWORD PTR [r15+96], xmm0
 	mov rdi, r15
 	add rdi, 248
@@ -14977,7 +9705,7 @@ vg_aes_gcm_siv_seal_avx2:
 	mov rcx, r14
 	mov rsi, r15
 	add rsi, 488
-233:
+29:
 	movdqu xmm0, XMMWORD PTR [r12]
 	movdqu xmm1, XMMWORD PTR [rsi]
 	pxor xmm0, xmm1
@@ -14985,12 +9713,12 @@ vg_aes_gcm_siv_seal_avx2:
 	add r12, 16
 	add rsi, 16
 	sub rcx, 1
-	jne 233b
+	jne 29b
 	sub rbx, r14
-	jne 229b
-228:
+	jne 25b
+24:
 	test rbp, rbp
-	je 234f
+	je 210f
 	movdqu xmm0, XMMWORD PTR [r15+96]
 	movdqu XMMWORD PTR [r15+112], xmm0
 	pxor xmm0, xmm0
@@ -15011,15 +9739,15 @@ vg_aes_gcm_siv_seal_avx2:
 	add rsi, 128
 	mov rcx, rbp
 	xor r10d, r10d
-235:
+211:
 	movzx eax, BYTE PTR [rdi+r10*1]
 	movzx r11d, BYTE PTR [rsi+r10*1]
 	xor rax, r11
 	mov BYTE PTR [rdi+r10*1], al
 	add r10, 1
 	cmp r10, rcx
-	jne 235b
-234:
+	jne 211b
+210:
 	mov rcx, QWORD PTR [rsp+16]
 	mov rax, QWORD PTR [r15]
 	mov QWORD PTR [rcx], rax
@@ -15052,17 +9780,17 @@ vg_aes_gcm_siv_seal_avx2:
 	xor r11d, r11d
 	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	sub rsp, 3848
+	sub rsp, 3856
 	mov ecx, 3840
-295:
-	vmovdqu YMMWORD PTR [rsp+rcx*1-24], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-56], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-88], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-120], ymm0
+227:
+	vmovdqu YMMWORD PTR [rsp+rcx*1-16], ymm0
+	vmovdqu YMMWORD PTR [rsp+rcx*1-48], ymm0
+	vmovdqu YMMWORD PTR [rsp+rcx*1-80], ymm0
+	vmovdqu YMMWORD PTR [rsp+rcx*1-112], ymm0
 	add ecx, -128
-	jne 295b
-	mov QWORD PTR [rsp], r11
-	add rsp, 3848
+	jne 227b
+	movdqu XMMWORD PTR [rsp], xmm0
+	add rsp, 3856
 	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
@@ -15104,7 +9832,7 @@ vg_aes_gcm_siv_seal_avx2:
 	mov rbp, QWORD PTR [r15+200]
 	shr rbp, 1
 	sub rbp, 1
-236:
+212:
 	mov rax, QWORD PTR [r15+208]
 	mov ecx, DWORD PTR [rax]
 	shl rcx, 32
@@ -15117,7 +9845,7 @@ vg_aes_gcm_siv_seal_avx2:
 	add rdi, 16
 	add rbx, 1
 	cmp rbx, rbp
-	jne 236b
+	jne 212b
 	mov rdi, r13
 	mov rsi, QWORD PTR [r15+200]
 	mov rdx, r15
@@ -15131,7 +9859,7 @@ vg_aes_gcm_siv_seal_avx2:
 	mov rdi, r15
 	add rdi, 16
 	mov rcx, rbp
-237:
+213:
 	movdqu xmm0, XMMWORD PTR [rsi]
 	movdqu xmm1, XMMWORD PTR [rsi+16]
 	punpcklqdq xmm0, xmm1
@@ -15139,7 +9867,7 @@ vg_aes_gcm_siv_seal_avx2:
 	add rsi, 32
 	add rdi, 16
 	sub rcx, 2
-	jne 237b
+	jne 213b
 	mov rax, QWORD PTR [r15+16]
 	mov rdx, QWORD PTR [r15+24]
 	mov rcx, rax
@@ -15163,515 +9891,7 @@ vg_aes_gcm_siv_seal_avx2:
 	movdqu XMMWORD PTR [r15+64], xmm0
 	pxor xmm0, xmm0
 	movdqu XMMWORD PTR [r15+80], xmm0
-	mov rax, QWORD PTR [r15+224]
-	shr rax, 4
-	mov rdx, QWORD PTR [r15+240]
-	shr rdx, 4
-	add rax, rdx
-	cmp rax, 62
-	jae 238f
-	mov rdi, r15
-	add rdi, 488
-	mov r12, QWORD PTR [r15+216]
-	mov rbp, QWORD PTR [r15+224]
-	mov rbx, rbp
-	shr rbx, 4
-	and rbp, 15
-	mov rsi, r12
-	test rbx, rbx
-	je 240f
-	mov r14, rbx
-	mov rcx, r14
-	cmp rcx, 8
-	jb 241f
-	lea rax, {VG_GCM_CONSTS}
-	movdqu xmm1, XMMWORD PTR [rax]
-	vinserti128 ymm1, ymm1, xmm1, 1
-243:
-	vmovdqu ymm0, YMMWORD PTR [rsi]
-	vpshufb ymm0, ymm0, ymm1
-	vmovdqu YMMWORD PTR [rdi], ymm0
-	vmovdqu ymm0, YMMWORD PTR [rsi+32]
-	vpshufb ymm0, ymm0, ymm1
-	vmovdqu YMMWORD PTR [rdi+32], ymm0
-	add rsi, 64
-	add rdi, 64
-	sub rcx, 4
-	cmp rcx, 4
-	jae 243b
-	vzeroupper
-	test rcx, rcx
-	je 244f
-245:
-	mov rax, QWORD PTR [rsi]
-	mov rdx, QWORD PTR [rsi+8]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rsi, 16
-	add rdi, 16
-	sub rcx, 1
-	jne 245b
-244:
-	jmp 242f
-241:
-246:
-	mov rax, QWORD PTR [rsi]
-	mov rdx, QWORD PTR [rsi+8]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rsi, 16
-	add rdi, 16
-	sub rcx, 1
-	jne 246b
-242:
-240:
-	test rbp, rbp
-	je 247f
-	mov rbx, rdi
-	pxor xmm0, xmm0
-	movdqu XMMWORD PTR [r15+128], xmm0
-	mov rdi, r15
-	add rdi, 128
-	mov rcx, rbp
-	xor r10d, r10d
-248:
-	movzx eax, BYTE PTR [rsi+r10*1]
-	mov BYTE PTR [rdi+r10*1], al
-	add r10, 1
-	cmp r10, rcx
-	jne 248b
-	mov rax, QWORD PTR [r15+128]
-	mov rdx, QWORD PTR [r15+136]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rbx], xmm0
-	mov rdi, rbx
-	add rdi, 16
-247:
-	mov r12, QWORD PTR [r15+232]
-	mov rbp, QWORD PTR [r15+240]
-	mov rbx, rbp
-	shr rbx, 4
-	and rbp, 15
-	mov rsi, r12
-	test rbx, rbx
-	je 249f
-	mov r14, rbx
-	mov rcx, r14
-	cmp rcx, 8
-	jb 250f
-	lea rax, {VG_GCM_CONSTS}
-	movdqu xmm1, XMMWORD PTR [rax]
-	vinserti128 ymm1, ymm1, xmm1, 1
-252:
-	vmovdqu ymm0, YMMWORD PTR [rsi]
-	vpshufb ymm0, ymm0, ymm1
-	vmovdqu YMMWORD PTR [rdi], ymm0
-	vmovdqu ymm0, YMMWORD PTR [rsi+32]
-	vpshufb ymm0, ymm0, ymm1
-	vmovdqu YMMWORD PTR [rdi+32], ymm0
-	add rsi, 64
-	add rdi, 64
-	sub rcx, 4
-	cmp rcx, 4
-	jae 252b
-	vzeroupper
-	test rcx, rcx
-	je 253f
-254:
-	mov rax, QWORD PTR [rsi]
-	mov rdx, QWORD PTR [rsi+8]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rsi, 16
-	add rdi, 16
-	sub rcx, 1
-	jne 254b
-253:
-	jmp 251f
-250:
-255:
-	mov rax, QWORD PTR [rsi]
-	mov rdx, QWORD PTR [rsi+8]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rsi, 16
-	add rdi, 16
-	sub rcx, 1
-	jne 255b
-251:
-249:
-	test rbp, rbp
-	je 256f
-	mov rbx, rdi
-	pxor xmm0, xmm0
-	movdqu XMMWORD PTR [r15+128], xmm0
-	mov rdi, r15
-	add rdi, 128
-	mov rcx, rbp
-	xor r10d, r10d
-257:
-	movzx eax, BYTE PTR [rsi+r10*1]
-	mov BYTE PTR [rdi+r10*1], al
-	add r10, 1
-	cmp r10, rcx
-	jne 257b
-	mov rax, QWORD PTR [r15+128]
-	mov rdx, QWORD PTR [r15+136]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rbx], xmm0
-	mov rdi, rbx
-	add rdi, 16
-256:
-	mov rax, QWORD PTR [r15+240]
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	bswap rax
-	mov rdx, QWORD PTR [r15+224]
-	add rdx, rdx
-	add rdx, rdx
-	add rdx, rdx
-	bswap rdx
-	movq xmm0, rax
-	movq xmm1, rdx
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	mov rcx, rdi
-	sub rcx, r15
-	shr rcx, 4
-	sub rcx, 29
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 488
-	call {vg_ghash}
-	mov rax, QWORD PTR [r15+88]
-	bswap rax
-	mov rdx, QWORD PTR [r15+80]
-	bswap rdx
-	mov rcx, QWORD PTR [r15+208]
-	xor rax, QWORD PTR [rcx]
-	mov r8d, DWORD PTR [rcx+8]
-	xor rdx, r8
-	movabs r8, 9223372036854775807
-	and rdx, r8
-	movq xmm0, rax
-	movq xmm1, rdx
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [r15+96], xmm0
-	jmp 239f
-238:
-	mov r12, QWORD PTR [r15+216]
-	mov rbp, QWORD PTR [r15+224]
-	mov rbx, rbp
-	shr rbx, 4
-	and rbp, 15
-	test rbx, rbx
-	je 258f
-259:
-	mov r14d, 64
-	cmp rbx, r14
-	jb 260f
-	jmp 261f
-260:
-	mov r14, rbx
-261:
-	mov rsi, r12
-	mov rdi, r15
-	add rdi, 488
-	mov rcx, r14
-	cmp rcx, 8
-	jb 262f
-	lea rax, {VG_GCM_CONSTS}
-	movdqu xmm1, XMMWORD PTR [rax]
-	vinserti128 ymm1, ymm1, xmm1, 1
-264:
-	vmovdqu ymm0, YMMWORD PTR [rsi]
-	vpshufb ymm0, ymm0, ymm1
-	vmovdqu YMMWORD PTR [rdi], ymm0
-	vmovdqu ymm0, YMMWORD PTR [rsi+32]
-	vpshufb ymm0, ymm0, ymm1
-	vmovdqu YMMWORD PTR [rdi+32], ymm0
-	add rsi, 64
-	add rdi, 64
-	sub rcx, 4
-	cmp rcx, 4
-	jae 264b
-	vzeroupper
-	test rcx, rcx
-	je 265f
-266:
-	mov rax, QWORD PTR [rsi]
-	mov rdx, QWORD PTR [rsi+8]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rsi, 16
-	add rdi, 16
-	sub rcx, 1
-	jne 266b
-265:
-	jmp 263f
-262:
-267:
-	mov rax, QWORD PTR [rsi]
-	mov rdx, QWORD PTR [rsi+8]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rsi, 16
-	add rdi, 16
-	sub rcx, 1
-	jne 267b
-263:
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 488
-	mov rcx, r14
-	call {vg_ghash}
-	mov rax, r14
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	add r12, rax
-	sub rbx, r14
-	jne 259b
-258:
-	test rbp, rbp
-	je 268f
-	pxor xmm0, xmm0
-	movdqu XMMWORD PTR [r15+128], xmm0
-	mov rdi, r15
-	add rdi, 128
-	mov rsi, r12
-	mov rcx, rbp
-	xor r10d, r10d
-269:
-	movzx eax, BYTE PTR [rsi+r10*1]
-	mov BYTE PTR [rdi+r10*1], al
-	add r10, 1
-	cmp r10, rcx
-	jne 269b
-	mov rax, QWORD PTR [r15+128]
-	mov rdx, QWORD PTR [r15+136]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [r15+488], xmm0
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 488
-	mov ecx, 1
-	call {vg_ghash}
-268:
-	mov r12, QWORD PTR [r15+232]
-	mov rbp, QWORD PTR [r15+240]
-	mov rbx, rbp
-	shr rbx, 4
-	and rbp, 15
-	test rbx, rbx
-	je 270f
-271:
-	mov r14d, 64
-	cmp rbx, r14
-	jb 272f
-	jmp 273f
-272:
-	mov r14, rbx
-273:
-	mov rsi, r12
-	mov rdi, r15
-	add rdi, 488
-	mov rcx, r14
-	cmp rcx, 8
-	jb 274f
-	lea rax, {VG_GCM_CONSTS}
-	movdqu xmm1, XMMWORD PTR [rax]
-	vinserti128 ymm1, ymm1, xmm1, 1
-276:
-	vmovdqu ymm0, YMMWORD PTR [rsi]
-	vpshufb ymm0, ymm0, ymm1
-	vmovdqu YMMWORD PTR [rdi], ymm0
-	vmovdqu ymm0, YMMWORD PTR [rsi+32]
-	vpshufb ymm0, ymm0, ymm1
-	vmovdqu YMMWORD PTR [rdi+32], ymm0
-	add rsi, 64
-	add rdi, 64
-	sub rcx, 4
-	cmp rcx, 4
-	jae 276b
-	vzeroupper
-	test rcx, rcx
-	je 277f
-278:
-	mov rax, QWORD PTR [rsi]
-	mov rdx, QWORD PTR [rsi+8]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rsi, 16
-	add rdi, 16
-	sub rcx, 1
-	jne 278b
-277:
-	jmp 275f
-274:
-279:
-	mov rax, QWORD PTR [rsi]
-	mov rdx, QWORD PTR [rsi+8]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rsi, 16
-	add rdi, 16
-	sub rcx, 1
-	jne 279b
-275:
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 488
-	mov rcx, r14
-	call {vg_ghash}
-	mov rax, r14
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	add r12, rax
-	sub rbx, r14
-	jne 271b
-270:
-	test rbp, rbp
-	je 280f
-	pxor xmm0, xmm0
-	movdqu XMMWORD PTR [r15+128], xmm0
-	mov rdi, r15
-	add rdi, 128
-	mov rsi, r12
-	mov rcx, rbp
-	xor r10d, r10d
-281:
-	movzx eax, BYTE PTR [rsi+r10*1]
-	mov BYTE PTR [rdi+r10*1], al
-	add r10, 1
-	cmp r10, rcx
-	jne 281b
-	mov rax, QWORD PTR [r15+128]
-	mov rdx, QWORD PTR [r15+136]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [r15+488], xmm0
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 488
-	mov ecx, 1
-	call {vg_ghash}
-280:
-	mov rax, QWORD PTR [r15+240]
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	bswap rax
-	mov rdx, QWORD PTR [r15+224]
-	add rdx, rdx
-	add rdx, rdx
-	add rdx, rdx
-	bswap rdx
-	movq xmm0, rax
-	movq xmm1, rdx
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [r15+128], xmm0
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 128
-	mov ecx, 1
-	call {vg_ghash}
-	mov rax, QWORD PTR [r15+88]
-	bswap rax
-	mov rdx, QWORD PTR [r15+80]
-	bswap rdx
-	mov rcx, QWORD PTR [r15+208]
-	xor rax, QWORD PTR [rcx]
-	mov r8d, DWORD PTR [rcx+8]
-	xor rdx, r8
-	movabs r8, 9223372036854775807
-	and rdx, r8
-	movq xmm0, rax
-	movq xmm1, rdx
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [r15+96], xmm0
-239:
+	call {vg_aes_gcm_siv_polyval_wide}
 	mov rdi, r15
 	add rdi, 32
 	mov rsi, QWORD PTR [r15+200]
@@ -15712,27 +9932,27 @@ vg_aes_gcm_siv_seal_avx2:
 	shr rbx, 4
 	and rbp, 15
 	test rbx, rbx
-	je 282f
-283:
+	je 214f
+215:
 	mov r14d, 64
 	cmp rbx, r14
-	jb 284f
-	jmp 285f
-284:
+	jb 216f
+	jmp 217f
+216:
 	mov r14, rbx
-285:
+217:
 	movdqu xmm0, XMMWORD PTR [r15+96]
 	mov r8d, 1
 	movq xmm1, r8
 	mov rcx, r14
 	mov rdi, r15
 	add rdi, 488
-286:
+218:
 	movdqu XMMWORD PTR [rdi], xmm0
 	paddd xmm0, xmm1
 	add rdi, 16
 	sub rcx, 1
-	jne 286b
+	jne 218b
 	movdqu XMMWORD PTR [r15+96], xmm0
 	mov rdi, r15
 	add rdi, 248
@@ -15747,8 +9967,8 @@ vg_aes_gcm_siv_seal_avx2:
 	mov rsi, r15
 	add rsi, 488
 	cmp rcx, 8
-	jb 287f
-289:
+	jb 219f
+221:
 	vmovdqu ymm1, YMMWORD PTR [rsi]
 	vmovdqu ymm0, YMMWORD PTR [r12]
 	vpxor ymm1, ymm1, ymm0
@@ -15761,11 +9981,11 @@ vg_aes_gcm_siv_seal_avx2:
 	add rsi, 64
 	sub rcx, 4
 	cmp rcx, 4
-	jae 289b
+	jae 221b
 	vzeroupper
 	test rcx, rcx
-	je 290f
-291:
+	je 222f
+223:
 	movdqu xmm0, XMMWORD PTR [r12]
 	movdqu xmm1, XMMWORD PTR [rsi]
 	pxor xmm0, xmm1
@@ -15773,11 +9993,11 @@ vg_aes_gcm_siv_seal_avx2:
 	add r12, 16
 	add rsi, 16
 	sub rcx, 1
-	jne 291b
-290:
-	jmp 288f
-287:
-292:
+	jne 223b
+222:
+	jmp 220f
+219:
+224:
 	movdqu xmm0, XMMWORD PTR [r12]
 	movdqu xmm1, XMMWORD PTR [rsi]
 	pxor xmm0, xmm1
@@ -15785,13 +10005,13 @@ vg_aes_gcm_siv_seal_avx2:
 	add r12, 16
 	add rsi, 16
 	sub rcx, 1
-	jne 292b
-288:
+	jne 224b
+220:
 	sub rbx, r14
-	jne 283b
-282:
+	jne 215b
+214:
 	test rbp, rbp
-	je 293f
+	je 225f
 	movdqu xmm0, XMMWORD PTR [r15+96]
 	movdqu XMMWORD PTR [r15+112], xmm0
 	pxor xmm0, xmm0
@@ -15812,15 +10032,15 @@ vg_aes_gcm_siv_seal_avx2:
 	add rsi, 128
 	mov rcx, rbp
 	xor r10d, r10d
-294:
+226:
 	movzx eax, BYTE PTR [rdi+r10*1]
 	movzx r11d, BYTE PTR [rsi+r10*1]
 	xor rax, r11
 	mov BYTE PTR [rdi+r10*1], al
 	add r10, 1
 	cmp r10, rcx
-	jne 294b
-293:
+	jne 226b
+225:
 	mov rcx, QWORD PTR [rsp+16]
 	mov rax, QWORD PTR [r15]
 	mov QWORD PTR [rcx], rax
@@ -16037,367 +10257,7 @@ vg_aes_gcm_siv_open_avx2:
 	cmp r10, rcx
 	jne 211b
 210:
-	mov rax, QWORD PTR [r15+224]
-	shr rax, 4
-	mov rdx, QWORD PTR [r15+240]
-	shr rdx, 4
-	add rax, rdx
-	cmp rax, 62
-	jae 212f
-	mov rdi, r15
-	add rdi, 488
-	mov r12, QWORD PTR [r15+216]
-	mov rbp, QWORD PTR [r15+224]
-	mov rbx, rbp
-	shr rbx, 4
-	and rbp, 15
-	mov rsi, r12
-	test rbx, rbx
-	je 214f
-	mov r14, rbx
-	mov rcx, r14
-215:
-	mov rax, QWORD PTR [rsi]
-	mov rdx, QWORD PTR [rsi+8]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rsi, 16
-	add rdi, 16
-	sub rcx, 1
-	jne 215b
-214:
-	test rbp, rbp
-	je 216f
-	mov rbx, rdi
-	pxor xmm0, xmm0
-	movdqu XMMWORD PTR [r15+128], xmm0
-	mov rdi, r15
-	add rdi, 128
-	mov rcx, rbp
-	xor r10d, r10d
-217:
-	movzx eax, BYTE PTR [rsi+r10*1]
-	mov BYTE PTR [rdi+r10*1], al
-	add r10, 1
-	cmp r10, rcx
-	jne 217b
-	mov rax, QWORD PTR [r15+128]
-	mov rdx, QWORD PTR [r15+136]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rbx], xmm0
-	mov rdi, rbx
-	add rdi, 16
-216:
-	mov r12, QWORD PTR [r15+232]
-	mov rbp, QWORD PTR [r15+240]
-	mov rbx, rbp
-	shr rbx, 4
-	and rbp, 15
-	mov rsi, r12
-	test rbx, rbx
-	je 218f
-	mov r14, rbx
-	mov rcx, r14
-219:
-	mov rax, QWORD PTR [rsi]
-	mov rdx, QWORD PTR [rsi+8]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rsi, 16
-	add rdi, 16
-	sub rcx, 1
-	jne 219b
-218:
-	test rbp, rbp
-	je 220f
-	mov rbx, rdi
-	pxor xmm0, xmm0
-	movdqu XMMWORD PTR [r15+128], xmm0
-	mov rdi, r15
-	add rdi, 128
-	mov rcx, rbp
-	xor r10d, r10d
-221:
-	movzx eax, BYTE PTR [rsi+r10*1]
-	mov BYTE PTR [rdi+r10*1], al
-	add r10, 1
-	cmp r10, rcx
-	jne 221b
-	mov rax, QWORD PTR [r15+128]
-	mov rdx, QWORD PTR [r15+136]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rbx], xmm0
-	mov rdi, rbx
-	add rdi, 16
-220:
-	mov rax, QWORD PTR [r15+240]
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	bswap rax
-	mov rdx, QWORD PTR [r15+224]
-	add rdx, rdx
-	add rdx, rdx
-	add rdx, rdx
-	bswap rdx
-	movq xmm0, rax
-	movq xmm1, rdx
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	mov rcx, rdi
-	sub rcx, r15
-	shr rcx, 4
-	sub rcx, 29
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 488
-	call {vg_ghash}
-	mov rax, QWORD PTR [r15+88]
-	bswap rax
-	mov rdx, QWORD PTR [r15+80]
-	bswap rdx
-	mov rcx, QWORD PTR [r15+208]
-	xor rax, QWORD PTR [rcx]
-	mov r8d, DWORD PTR [rcx+8]
-	xor rdx, r8
-	movabs r8, 9223372036854775807
-	and rdx, r8
-	movq xmm0, rax
-	movq xmm1, rdx
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [r15+96], xmm0
-	jmp 213f
-212:
-	mov r12, QWORD PTR [r15+216]
-	mov rbp, QWORD PTR [r15+224]
-	mov rbx, rbp
-	shr rbx, 4
-	and rbp, 15
-	test rbx, rbx
-	je 222f
-223:
-	mov r14d, 64
-	cmp rbx, r14
-	jb 224f
-	jmp 225f
-224:
-	mov r14, rbx
-225:
-	mov rsi, r12
-	mov rdi, r15
-	add rdi, 488
-	mov rcx, r14
-226:
-	mov rax, QWORD PTR [rsi]
-	mov rdx, QWORD PTR [rsi+8]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rsi, 16
-	add rdi, 16
-	sub rcx, 1
-	jne 226b
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 488
-	mov rcx, r14
-	call {vg_ghash}
-	mov rax, r14
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	add r12, rax
-	sub rbx, r14
-	jne 223b
-222:
-	test rbp, rbp
-	je 227f
-	pxor xmm0, xmm0
-	movdqu XMMWORD PTR [r15+128], xmm0
-	mov rdi, r15
-	add rdi, 128
-	mov rsi, r12
-	mov rcx, rbp
-	xor r10d, r10d
-228:
-	movzx eax, BYTE PTR [rsi+r10*1]
-	mov BYTE PTR [rdi+r10*1], al
-	add r10, 1
-	cmp r10, rcx
-	jne 228b
-	mov rax, QWORD PTR [r15+128]
-	mov rdx, QWORD PTR [r15+136]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [r15+488], xmm0
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 488
-	mov ecx, 1
-	call {vg_ghash}
-227:
-	mov r12, QWORD PTR [r15+232]
-	mov rbp, QWORD PTR [r15+240]
-	mov rbx, rbp
-	shr rbx, 4
-	and rbp, 15
-	test rbx, rbx
-	je 229f
-230:
-	mov r14d, 64
-	cmp rbx, r14
-	jb 231f
-	jmp 232f
-231:
-	mov r14, rbx
-232:
-	mov rsi, r12
-	mov rdi, r15
-	add rdi, 488
-	mov rcx, r14
-233:
-	mov rax, QWORD PTR [rsi]
-	mov rdx, QWORD PTR [rsi+8]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rsi, 16
-	add rdi, 16
-	sub rcx, 1
-	jne 233b
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 488
-	mov rcx, r14
-	call {vg_ghash}
-	mov rax, r14
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	add r12, rax
-	sub rbx, r14
-	jne 230b
-229:
-	test rbp, rbp
-	je 234f
-	pxor xmm0, xmm0
-	movdqu XMMWORD PTR [r15+128], xmm0
-	mov rdi, r15
-	add rdi, 128
-	mov rsi, r12
-	mov rcx, rbp
-	xor r10d, r10d
-235:
-	movzx eax, BYTE PTR [rsi+r10*1]
-	mov BYTE PTR [rdi+r10*1], al
-	add r10, 1
-	cmp r10, rcx
-	jne 235b
-	mov rax, QWORD PTR [r15+128]
-	mov rdx, QWORD PTR [r15+136]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [r15+488], xmm0
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 488
-	mov ecx, 1
-	call {vg_ghash}
-234:
-	mov rax, QWORD PTR [r15+240]
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	bswap rax
-	mov rdx, QWORD PTR [r15+224]
-	add rdx, rdx
-	add rdx, rdx
-	add rdx, rdx
-	bswap rdx
-	movq xmm0, rax
-	movq xmm1, rdx
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [r15+128], xmm0
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 128
-	mov ecx, 1
-	call {vg_ghash}
-	mov rax, QWORD PTR [r15+88]
-	bswap rax
-	mov rdx, QWORD PTR [r15+80]
-	bswap rdx
-	mov rcx, QWORD PTR [r15+208]
-	xor rax, QWORD PTR [rcx]
-	mov r8d, DWORD PTR [rcx+8]
-	xor rdx, r8
-	movabs r8, 9223372036854775807
-	and rdx, r8
-	movq xmm0, rax
-	movq xmm1, rdx
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [r15+96], xmm0
-213:
+	call {vg_aes_gcm_siv_polyval}
 	movdqu xmm0, XMMWORD PTR [r15+96]
 	movdqu XMMWORD PTR [r15+112], xmm0
 	pxor xmm0, xmm0
@@ -16430,27 +10290,27 @@ vg_aes_gcm_siv_open_avx2:
 	mov rcx, rbp
 	shr rcx, 4
 	test rcx, rcx
-	je 236f
+	je 212f
 	movq xmm0, r11
 	punpcklqdq xmm0, xmm0
-237:
+213:
 	movdqu xmm1, XMMWORD PTR [r12+r10*1]
 	pand xmm1, xmm0
 	movdqu XMMWORD PTR [r12+r10*1], xmm1
 	add r10, 16
 	sub rcx, 1
-	jne 237b
-236:
+	jne 213b
+212:
 	cmp r10, rbp
-	je 238f
-239:
+	je 214f
+215:
 	movzx eax, BYTE PTR [r12+r10*1]
 	and rax, r11
 	mov BYTE PTR [r12+r10*1], al
 	add r10, 1
 	cmp r10, rbp
-	jne 239b
-238:
+	jne 215b
+214:
 	mov rax, QWORD PTR [r15+192]
 	mov rbx, QWORD PTR [r15+144]
 	mov rbp, QWORD PTR [r15+152]
@@ -16479,17 +10339,17 @@ vg_aes_gcm_siv_open_avx2:
 	xor r11d, r11d
 	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	sub rsp, 3848
+	sub rsp, 3856
 	mov ecx, 3840
-2103:
-	vmovdqu YMMWORD PTR [rsp+rcx*1-24], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-56], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-88], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-120], ymm0
+235:
+	vmovdqu YMMWORD PTR [rsp+rcx*1-16], ymm0
+	vmovdqu YMMWORD PTR [rsp+rcx*1-48], ymm0
+	vmovdqu YMMWORD PTR [rsp+rcx*1-80], ymm0
+	vmovdqu YMMWORD PTR [rsp+rcx*1-112], ymm0
 	add ecx, -128
-	jne 2103b
-	mov QWORD PTR [rsp], r11
-	add rsp, 3848
+	jne 235b
+	movdqu XMMWORD PTR [rsp], xmm0
+	add rsp, 3856
 	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
@@ -16536,7 +10396,7 @@ vg_aes_gcm_siv_open_avx2:
 	mov rbp, QWORD PTR [r15+200]
 	shr rbp, 1
 	sub rbp, 1
-240:
+216:
 	mov rax, QWORD PTR [r15+208]
 	mov ecx, DWORD PTR [rax]
 	shl rcx, 32
@@ -16549,7 +10409,7 @@ vg_aes_gcm_siv_open_avx2:
 	add rdi, 16
 	add rbx, 1
 	cmp rbx, rbp
-	jne 240b
+	jne 216b
 	mov rdi, r13
 	mov rsi, QWORD PTR [r15+200]
 	mov rdx, r15
@@ -16563,7 +10423,7 @@ vg_aes_gcm_siv_open_avx2:
 	mov rdi, r15
 	add rdi, 16
 	mov rcx, rbp
-241:
+217:
 	movdqu xmm0, XMMWORD PTR [rsi]
 	movdqu xmm1, XMMWORD PTR [rsi+16]
 	punpcklqdq xmm0, xmm1
@@ -16571,7 +10431,7 @@ vg_aes_gcm_siv_open_avx2:
 	add rsi, 32
 	add rdi, 16
 	sub rcx, 2
-	jne 241b
+	jne 217b
 	mov rdi, r15
 	add rdi, 32
 	mov rsi, QWORD PTR [r15+200]
@@ -16620,27 +10480,27 @@ vg_aes_gcm_siv_open_avx2:
 	shr rbx, 4
 	and rbp, 15
 	test rbx, rbx
-	je 242f
-243:
+	je 218f
+219:
 	mov r14d, 64
 	cmp rbx, r14
-	jb 244f
-	jmp 245f
-244:
+	jb 220f
+	jmp 221f
+220:
 	mov r14, rbx
-245:
+221:
 	movdqu xmm0, XMMWORD PTR [r15+96]
 	mov r8d, 1
 	movq xmm1, r8
 	mov rcx, r14
 	mov rdi, r15
 	add rdi, 488
-246:
+222:
 	movdqu XMMWORD PTR [rdi], xmm0
 	paddd xmm0, xmm1
 	add rdi, 16
 	sub rcx, 1
-	jne 246b
+	jne 222b
 	movdqu XMMWORD PTR [r15+96], xmm0
 	mov rdi, r15
 	add rdi, 248
@@ -16655,8 +10515,8 @@ vg_aes_gcm_siv_open_avx2:
 	mov rsi, r15
 	add rsi, 488
 	cmp rcx, 8
-	jb 247f
-249:
+	jb 223f
+225:
 	vmovdqu ymm1, YMMWORD PTR [rsi]
 	vmovdqu ymm0, YMMWORD PTR [r12]
 	vpxor ymm1, ymm1, ymm0
@@ -16669,11 +10529,11 @@ vg_aes_gcm_siv_open_avx2:
 	add rsi, 64
 	sub rcx, 4
 	cmp rcx, 4
-	jae 249b
+	jae 225b
 	vzeroupper
 	test rcx, rcx
-	je 250f
-251:
+	je 226f
+227:
 	movdqu xmm0, XMMWORD PTR [r12]
 	movdqu xmm1, XMMWORD PTR [rsi]
 	pxor xmm0, xmm1
@@ -16681,11 +10541,11 @@ vg_aes_gcm_siv_open_avx2:
 	add r12, 16
 	add rsi, 16
 	sub rcx, 1
-	jne 251b
-250:
-	jmp 248f
-247:
-252:
+	jne 227b
+226:
+	jmp 224f
+223:
+228:
 	movdqu xmm0, XMMWORD PTR [r12]
 	movdqu xmm1, XMMWORD PTR [rsi]
 	pxor xmm0, xmm1
@@ -16693,13 +10553,13 @@ vg_aes_gcm_siv_open_avx2:
 	add r12, 16
 	add rsi, 16
 	sub rcx, 1
-	jne 252b
-248:
+	jne 228b
+224:
 	sub rbx, r14
-	jne 243b
-242:
+	jne 219b
+218:
 	test rbp, rbp
-	je 253f
+	je 229f
 	movdqu xmm0, XMMWORD PTR [r15+96]
 	movdqu XMMWORD PTR [r15+112], xmm0
 	pxor xmm0, xmm0
@@ -16720,524 +10580,16 @@ vg_aes_gcm_siv_open_avx2:
 	add rsi, 128
 	mov rcx, rbp
 	xor r10d, r10d
-254:
+230:
 	movzx eax, BYTE PTR [rdi+r10*1]
 	movzx r11d, BYTE PTR [rsi+r10*1]
 	xor rax, r11
 	mov BYTE PTR [rdi+r10*1], al
 	add r10, 1
 	cmp r10, rcx
-	jne 254b
-253:
-	mov rax, QWORD PTR [r15+224]
-	shr rax, 4
-	mov rdx, QWORD PTR [r15+240]
-	shr rdx, 4
-	add rax, rdx
-	cmp rax, 62
-	jae 255f
-	mov rdi, r15
-	add rdi, 488
-	mov r12, QWORD PTR [r15+216]
-	mov rbp, QWORD PTR [r15+224]
-	mov rbx, rbp
-	shr rbx, 4
-	and rbp, 15
-	mov rsi, r12
-	test rbx, rbx
-	je 257f
-	mov r14, rbx
-	mov rcx, r14
-	cmp rcx, 8
-	jb 258f
-	lea rax, {VG_GCM_CONSTS}
-	movdqu xmm1, XMMWORD PTR [rax]
-	vinserti128 ymm1, ymm1, xmm1, 1
-260:
-	vmovdqu ymm0, YMMWORD PTR [rsi]
-	vpshufb ymm0, ymm0, ymm1
-	vmovdqu YMMWORD PTR [rdi], ymm0
-	vmovdqu ymm0, YMMWORD PTR [rsi+32]
-	vpshufb ymm0, ymm0, ymm1
-	vmovdqu YMMWORD PTR [rdi+32], ymm0
-	add rsi, 64
-	add rdi, 64
-	sub rcx, 4
-	cmp rcx, 4
-	jae 260b
-	vzeroupper
-	test rcx, rcx
-	je 261f
-262:
-	mov rax, QWORD PTR [rsi]
-	mov rdx, QWORD PTR [rsi+8]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rsi, 16
-	add rdi, 16
-	sub rcx, 1
-	jne 262b
-261:
-	jmp 259f
-258:
-263:
-	mov rax, QWORD PTR [rsi]
-	mov rdx, QWORD PTR [rsi+8]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rsi, 16
-	add rdi, 16
-	sub rcx, 1
-	jne 263b
-259:
-257:
-	test rbp, rbp
-	je 264f
-	mov rbx, rdi
-	pxor xmm0, xmm0
-	movdqu XMMWORD PTR [r15+128], xmm0
-	mov rdi, r15
-	add rdi, 128
-	mov rcx, rbp
-	xor r10d, r10d
-265:
-	movzx eax, BYTE PTR [rsi+r10*1]
-	mov BYTE PTR [rdi+r10*1], al
-	add r10, 1
-	cmp r10, rcx
-	jne 265b
-	mov rax, QWORD PTR [r15+128]
-	mov rdx, QWORD PTR [r15+136]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rbx], xmm0
-	mov rdi, rbx
-	add rdi, 16
-264:
-	mov r12, QWORD PTR [r15+232]
-	mov rbp, QWORD PTR [r15+240]
-	mov rbx, rbp
-	shr rbx, 4
-	and rbp, 15
-	mov rsi, r12
-	test rbx, rbx
-	je 266f
-	mov r14, rbx
-	mov rcx, r14
-	cmp rcx, 8
-	jb 267f
-	lea rax, {VG_GCM_CONSTS}
-	movdqu xmm1, XMMWORD PTR [rax]
-	vinserti128 ymm1, ymm1, xmm1, 1
-269:
-	vmovdqu ymm0, YMMWORD PTR [rsi]
-	vpshufb ymm0, ymm0, ymm1
-	vmovdqu YMMWORD PTR [rdi], ymm0
-	vmovdqu ymm0, YMMWORD PTR [rsi+32]
-	vpshufb ymm0, ymm0, ymm1
-	vmovdqu YMMWORD PTR [rdi+32], ymm0
-	add rsi, 64
-	add rdi, 64
-	sub rcx, 4
-	cmp rcx, 4
-	jae 269b
-	vzeroupper
-	test rcx, rcx
-	je 270f
-271:
-	mov rax, QWORD PTR [rsi]
-	mov rdx, QWORD PTR [rsi+8]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rsi, 16
-	add rdi, 16
-	sub rcx, 1
-	jne 271b
-270:
-	jmp 268f
-267:
-272:
-	mov rax, QWORD PTR [rsi]
-	mov rdx, QWORD PTR [rsi+8]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rsi, 16
-	add rdi, 16
-	sub rcx, 1
-	jne 272b
-268:
-266:
-	test rbp, rbp
-	je 273f
-	mov rbx, rdi
-	pxor xmm0, xmm0
-	movdqu XMMWORD PTR [r15+128], xmm0
-	mov rdi, r15
-	add rdi, 128
-	mov rcx, rbp
-	xor r10d, r10d
-274:
-	movzx eax, BYTE PTR [rsi+r10*1]
-	mov BYTE PTR [rdi+r10*1], al
-	add r10, 1
-	cmp r10, rcx
-	jne 274b
-	mov rax, QWORD PTR [r15+128]
-	mov rdx, QWORD PTR [r15+136]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rbx], xmm0
-	mov rdi, rbx
-	add rdi, 16
-273:
-	mov rax, QWORD PTR [r15+240]
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	bswap rax
-	mov rdx, QWORD PTR [r15+224]
-	add rdx, rdx
-	add rdx, rdx
-	add rdx, rdx
-	bswap rdx
-	movq xmm0, rax
-	movq xmm1, rdx
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	mov rcx, rdi
-	sub rcx, r15
-	shr rcx, 4
-	sub rcx, 29
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 488
-	call {vg_ghash}
-	mov rax, QWORD PTR [r15+88]
-	bswap rax
-	mov rdx, QWORD PTR [r15+80]
-	bswap rdx
-	mov rcx, QWORD PTR [r15+208]
-	xor rax, QWORD PTR [rcx]
-	mov r8d, DWORD PTR [rcx+8]
-	xor rdx, r8
-	movabs r8, 9223372036854775807
-	and rdx, r8
-	movq xmm0, rax
-	movq xmm1, rdx
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [r15+96], xmm0
-	jmp 256f
-255:
-	mov r12, QWORD PTR [r15+216]
-	mov rbp, QWORD PTR [r15+224]
-	mov rbx, rbp
-	shr rbx, 4
-	and rbp, 15
-	test rbx, rbx
-	je 275f
-276:
-	mov r14d, 64
-	cmp rbx, r14
-	jb 277f
-	jmp 278f
-277:
-	mov r14, rbx
-278:
-	mov rsi, r12
-	mov rdi, r15
-	add rdi, 488
-	mov rcx, r14
-	cmp rcx, 8
-	jb 279f
-	lea rax, {VG_GCM_CONSTS}
-	movdqu xmm1, XMMWORD PTR [rax]
-	vinserti128 ymm1, ymm1, xmm1, 1
-281:
-	vmovdqu ymm0, YMMWORD PTR [rsi]
-	vpshufb ymm0, ymm0, ymm1
-	vmovdqu YMMWORD PTR [rdi], ymm0
-	vmovdqu ymm0, YMMWORD PTR [rsi+32]
-	vpshufb ymm0, ymm0, ymm1
-	vmovdqu YMMWORD PTR [rdi+32], ymm0
-	add rsi, 64
-	add rdi, 64
-	sub rcx, 4
-	cmp rcx, 4
-	jae 281b
-	vzeroupper
-	test rcx, rcx
-	je 282f
-283:
-	mov rax, QWORD PTR [rsi]
-	mov rdx, QWORD PTR [rsi+8]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rsi, 16
-	add rdi, 16
-	sub rcx, 1
-	jne 283b
-282:
-	jmp 280f
-279:
-284:
-	mov rax, QWORD PTR [rsi]
-	mov rdx, QWORD PTR [rsi+8]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rsi, 16
-	add rdi, 16
-	sub rcx, 1
-	jne 284b
-280:
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 488
-	mov rcx, r14
-	call {vg_ghash}
-	mov rax, r14
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	add r12, rax
-	sub rbx, r14
-	jne 276b
-275:
-	test rbp, rbp
-	je 285f
-	pxor xmm0, xmm0
-	movdqu XMMWORD PTR [r15+128], xmm0
-	mov rdi, r15
-	add rdi, 128
-	mov rsi, r12
-	mov rcx, rbp
-	xor r10d, r10d
-286:
-	movzx eax, BYTE PTR [rsi+r10*1]
-	mov BYTE PTR [rdi+r10*1], al
-	add r10, 1
-	cmp r10, rcx
-	jne 286b
-	mov rax, QWORD PTR [r15+128]
-	mov rdx, QWORD PTR [r15+136]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [r15+488], xmm0
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 488
-	mov ecx, 1
-	call {vg_ghash}
-285:
-	mov r12, QWORD PTR [r15+232]
-	mov rbp, QWORD PTR [r15+240]
-	mov rbx, rbp
-	shr rbx, 4
-	and rbp, 15
-	test rbx, rbx
-	je 287f
-288:
-	mov r14d, 64
-	cmp rbx, r14
-	jb 289f
-	jmp 290f
-289:
-	mov r14, rbx
-290:
-	mov rsi, r12
-	mov rdi, r15
-	add rdi, 488
-	mov rcx, r14
-	cmp rcx, 8
-	jb 291f
-	lea rax, {VG_GCM_CONSTS}
-	movdqu xmm1, XMMWORD PTR [rax]
-	vinserti128 ymm1, ymm1, xmm1, 1
-293:
-	vmovdqu ymm0, YMMWORD PTR [rsi]
-	vpshufb ymm0, ymm0, ymm1
-	vmovdqu YMMWORD PTR [rdi], ymm0
-	vmovdqu ymm0, YMMWORD PTR [rsi+32]
-	vpshufb ymm0, ymm0, ymm1
-	vmovdqu YMMWORD PTR [rdi+32], ymm0
-	add rsi, 64
-	add rdi, 64
-	sub rcx, 4
-	cmp rcx, 4
-	jae 293b
-	vzeroupper
-	test rcx, rcx
-	je 294f
-295:
-	mov rax, QWORD PTR [rsi]
-	mov rdx, QWORD PTR [rsi+8]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rsi, 16
-	add rdi, 16
-	sub rcx, 1
-	jne 295b
-294:
-	jmp 292f
-291:
-296:
-	mov rax, QWORD PTR [rsi]
-	mov rdx, QWORD PTR [rsi+8]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rsi, 16
-	add rdi, 16
-	sub rcx, 1
-	jne 296b
-292:
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 488
-	mov rcx, r14
-	call {vg_ghash}
-	mov rax, r14
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	add r12, rax
-	sub rbx, r14
-	jne 288b
-287:
-	test rbp, rbp
-	je 297f
-	pxor xmm0, xmm0
-	movdqu XMMWORD PTR [r15+128], xmm0
-	mov rdi, r15
-	add rdi, 128
-	mov rsi, r12
-	mov rcx, rbp
-	xor r10d, r10d
-298:
-	movzx eax, BYTE PTR [rsi+r10*1]
-	mov BYTE PTR [rdi+r10*1], al
-	add r10, 1
-	cmp r10, rcx
-	jne 298b
-	mov rax, QWORD PTR [r15+128]
-	mov rdx, QWORD PTR [r15+136]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [r15+488], xmm0
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 488
-	mov ecx, 1
-	call {vg_ghash}
-297:
-	mov rax, QWORD PTR [r15+240]
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	bswap rax
-	mov rdx, QWORD PTR [r15+224]
-	add rdx, rdx
-	add rdx, rdx
-	add rdx, rdx
-	bswap rdx
-	movq xmm0, rax
-	movq xmm1, rdx
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [r15+128], xmm0
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 128
-	mov ecx, 1
-	call {vg_ghash}
-	mov rax, QWORD PTR [r15+88]
-	bswap rax
-	mov rdx, QWORD PTR [r15+80]
-	bswap rdx
-	mov rcx, QWORD PTR [r15+208]
-	xor rax, QWORD PTR [rcx]
-	mov r8d, DWORD PTR [rcx+8]
-	xor rdx, r8
-	movabs r8, 9223372036854775807
-	and rdx, r8
-	movq xmm0, rax
-	movq xmm1, rdx
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [r15+96], xmm0
-256:
+	jne 230b
+229:
+	call {vg_aes_gcm_siv_polyval_wide}
 	movdqu xmm0, XMMWORD PTR [r15+96]
 	movdqu XMMWORD PTR [r15+112], xmm0
 	pxor xmm0, xmm0
@@ -17270,27 +10622,27 @@ vg_aes_gcm_siv_open_avx2:
 	mov rcx, rbp
 	shr rcx, 4
 	test rcx, rcx
-	je 299f
+	je 231f
 	movq xmm0, r11
 	punpcklqdq xmm0, xmm0
-2100:
+232:
 	movdqu xmm1, XMMWORD PTR [r12+r10*1]
 	pand xmm1, xmm0
 	movdqu XMMWORD PTR [r12+r10*1], xmm1
 	add r10, 16
 	sub rcx, 1
-	jne 2100b
-299:
+	jne 232b
+231:
 	cmp r10, rbp
-	je 2101f
-2102:
+	je 233f
+234:
 	movzx eax, BYTE PTR [r12+r10*1]
 	and rax, r11
 	mov BYTE PTR [r12+r10*1], al
 	add r10, 1
 	cmp r10, rbp
-	jne 2102b
-2101:
+	jne 234b
+233:
 	mov rax, QWORD PTR [r15+192]
 	mov rbx, QWORD PTR [r15+144]
 	mov rbp, QWORD PTR [r15+152]
@@ -17392,367 +10744,7 @@ vg_aes_gcm_siv_seal:
 	movdqu XMMWORD PTR [r15+64], xmm0
 	pxor xmm0, xmm0
 	movdqu XMMWORD PTR [r15+80], xmm0
-	mov rax, QWORD PTR [r15+224]
-	shr rax, 4
-	mov rdx, QWORD PTR [r15+240]
-	shr rdx, 4
-	add rax, rdx
-	cmp rax, 62
-	jae 22f
-	mov rdi, r15
-	add rdi, 488
-	mov r12, QWORD PTR [r15+216]
-	mov rbp, QWORD PTR [r15+224]
-	mov rbx, rbp
-	shr rbx, 4
-	and rbp, 15
-	mov rsi, r12
-	test rbx, rbx
-	je 24f
-	mov r14, rbx
-	mov rcx, r14
-25:
-	mov rax, QWORD PTR [rsi]
-	mov rdx, QWORD PTR [rsi+8]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rsi, 16
-	add rdi, 16
-	sub rcx, 1
-	jne 25b
-24:
-	test rbp, rbp
-	je 26f
-	mov rbx, rdi
-	pxor xmm0, xmm0
-	movdqu XMMWORD PTR [r15+128], xmm0
-	mov rdi, r15
-	add rdi, 128
-	mov rcx, rbp
-	xor r10d, r10d
-27:
-	movzx eax, BYTE PTR [rsi+r10*1]
-	mov BYTE PTR [rdi+r10*1], al
-	add r10, 1
-	cmp r10, rcx
-	jne 27b
-	mov rax, QWORD PTR [r15+128]
-	mov rdx, QWORD PTR [r15+136]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rbx], xmm0
-	mov rdi, rbx
-	add rdi, 16
-26:
-	mov r12, QWORD PTR [r15+232]
-	mov rbp, QWORD PTR [r15+240]
-	mov rbx, rbp
-	shr rbx, 4
-	and rbp, 15
-	mov rsi, r12
-	test rbx, rbx
-	je 28f
-	mov r14, rbx
-	mov rcx, r14
-29:
-	mov rax, QWORD PTR [rsi]
-	mov rdx, QWORD PTR [rsi+8]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rsi, 16
-	add rdi, 16
-	sub rcx, 1
-	jne 29b
-28:
-	test rbp, rbp
-	je 210f
-	mov rbx, rdi
-	pxor xmm0, xmm0
-	movdqu XMMWORD PTR [r15+128], xmm0
-	mov rdi, r15
-	add rdi, 128
-	mov rcx, rbp
-	xor r10d, r10d
-211:
-	movzx eax, BYTE PTR [rsi+r10*1]
-	mov BYTE PTR [rdi+r10*1], al
-	add r10, 1
-	cmp r10, rcx
-	jne 211b
-	mov rax, QWORD PTR [r15+128]
-	mov rdx, QWORD PTR [r15+136]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rbx], xmm0
-	mov rdi, rbx
-	add rdi, 16
-210:
-	mov rax, QWORD PTR [r15+240]
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	bswap rax
-	mov rdx, QWORD PTR [r15+224]
-	add rdx, rdx
-	add rdx, rdx
-	add rdx, rdx
-	bswap rdx
-	movq xmm0, rax
-	movq xmm1, rdx
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	mov rcx, rdi
-	sub rcx, r15
-	shr rcx, 4
-	sub rcx, 29
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 488
-	call {vg_ghash}
-	mov rax, QWORD PTR [r15+88]
-	bswap rax
-	mov rdx, QWORD PTR [r15+80]
-	bswap rdx
-	mov rcx, QWORD PTR [r15+208]
-	xor rax, QWORD PTR [rcx]
-	mov r8d, DWORD PTR [rcx+8]
-	xor rdx, r8
-	movabs r8, 9223372036854775807
-	and rdx, r8
-	movq xmm0, rax
-	movq xmm1, rdx
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [r15+96], xmm0
-	jmp 23f
-22:
-	mov r12, QWORD PTR [r15+216]
-	mov rbp, QWORD PTR [r15+224]
-	mov rbx, rbp
-	shr rbx, 4
-	and rbp, 15
-	test rbx, rbx
-	je 212f
-213:
-	mov r14d, 64
-	cmp rbx, r14
-	jb 214f
-	jmp 215f
-214:
-	mov r14, rbx
-215:
-	mov rsi, r12
-	mov rdi, r15
-	add rdi, 488
-	mov rcx, r14
-216:
-	mov rax, QWORD PTR [rsi]
-	mov rdx, QWORD PTR [rsi+8]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rsi, 16
-	add rdi, 16
-	sub rcx, 1
-	jne 216b
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 488
-	mov rcx, r14
-	call {vg_ghash}
-	mov rax, r14
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	add r12, rax
-	sub rbx, r14
-	jne 213b
-212:
-	test rbp, rbp
-	je 217f
-	pxor xmm0, xmm0
-	movdqu XMMWORD PTR [r15+128], xmm0
-	mov rdi, r15
-	add rdi, 128
-	mov rsi, r12
-	mov rcx, rbp
-	xor r10d, r10d
-218:
-	movzx eax, BYTE PTR [rsi+r10*1]
-	mov BYTE PTR [rdi+r10*1], al
-	add r10, 1
-	cmp r10, rcx
-	jne 218b
-	mov rax, QWORD PTR [r15+128]
-	mov rdx, QWORD PTR [r15+136]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [r15+488], xmm0
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 488
-	mov ecx, 1
-	call {vg_ghash}
-217:
-	mov r12, QWORD PTR [r15+232]
-	mov rbp, QWORD PTR [r15+240]
-	mov rbx, rbp
-	shr rbx, 4
-	and rbp, 15
-	test rbx, rbx
-	je 219f
-220:
-	mov r14d, 64
-	cmp rbx, r14
-	jb 221f
-	jmp 222f
-221:
-	mov r14, rbx
-222:
-	mov rsi, r12
-	mov rdi, r15
-	add rdi, 488
-	mov rcx, r14
-223:
-	mov rax, QWORD PTR [rsi]
-	mov rdx, QWORD PTR [rsi+8]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rsi, 16
-	add rdi, 16
-	sub rcx, 1
-	jne 223b
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 488
-	mov rcx, r14
-	call {vg_ghash}
-	mov rax, r14
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	add r12, rax
-	sub rbx, r14
-	jne 220b
-219:
-	test rbp, rbp
-	je 224f
-	pxor xmm0, xmm0
-	movdqu XMMWORD PTR [r15+128], xmm0
-	mov rdi, r15
-	add rdi, 128
-	mov rsi, r12
-	mov rcx, rbp
-	xor r10d, r10d
-225:
-	movzx eax, BYTE PTR [rsi+r10*1]
-	mov BYTE PTR [rdi+r10*1], al
-	add r10, 1
-	cmp r10, rcx
-	jne 225b
-	mov rax, QWORD PTR [r15+128]
-	mov rdx, QWORD PTR [r15+136]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [r15+488], xmm0
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 488
-	mov ecx, 1
-	call {vg_ghash}
-224:
-	mov rax, QWORD PTR [r15+240]
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	bswap rax
-	mov rdx, QWORD PTR [r15+224]
-	add rdx, rdx
-	add rdx, rdx
-	add rdx, rdx
-	bswap rdx
-	movq xmm0, rax
-	movq xmm1, rdx
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [r15+128], xmm0
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 128
-	mov ecx, 1
-	call {vg_ghash}
-	mov rax, QWORD PTR [r15+88]
-	bswap rax
-	mov rdx, QWORD PTR [r15+80]
-	bswap rdx
-	mov rcx, QWORD PTR [r15+208]
-	xor rax, QWORD PTR [rcx]
-	mov r8d, DWORD PTR [rcx+8]
-	xor rdx, r8
-	movabs r8, 9223372036854775807
-	and rdx, r8
-	movq xmm0, rax
-	movq xmm1, rdx
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [r15+96], xmm0
-23:
+	call {vg_aes_gcm_siv_polyval}
 	mov rdi, r15
 	add rdi, 32
 	mov rsi, QWORD PTR [r15+200]
@@ -17793,27 +10785,27 @@ vg_aes_gcm_siv_seal:
 	shr rbx, 4
 	and rbp, 15
 	test rbx, rbx
-	je 226f
-227:
+	je 22f
+23:
 	mov r14d, 64
 	cmp rbx, r14
-	jb 228f
-	jmp 229f
-228:
+	jb 24f
+	jmp 25f
+24:
 	mov r14, rbx
-229:
+25:
 	movdqu xmm0, XMMWORD PTR [r15+96]
 	mov r8d, 1
 	movq xmm1, r8
 	mov rcx, r14
 	mov rdi, r15
 	add rdi, 488
-230:
+26:
 	movdqu XMMWORD PTR [rdi], xmm0
 	paddd xmm0, xmm1
 	add rdi, 16
 	sub rcx, 1
-	jne 230b
+	jne 26b
 	movdqu XMMWORD PTR [r15+96], xmm0
 	mov rdi, r15
 	add rdi, 248
@@ -17827,7 +10819,7 @@ vg_aes_gcm_siv_seal:
 	mov rcx, r14
 	mov rsi, r15
 	add rsi, 488
-231:
+27:
 	movdqu xmm0, XMMWORD PTR [r12]
 	movdqu xmm1, XMMWORD PTR [rsi]
 	pxor xmm0, xmm1
@@ -17835,12 +10827,12 @@ vg_aes_gcm_siv_seal:
 	add r12, 16
 	add rsi, 16
 	sub rcx, 1
-	jne 231b
+	jne 27b
 	sub rbx, r14
-	jne 227b
-226:
+	jne 23b
+22:
 	test rbp, rbp
-	je 232f
+	je 28f
 	movdqu xmm0, XMMWORD PTR [r15+96]
 	movdqu XMMWORD PTR [r15+112], xmm0
 	pxor xmm0, xmm0
@@ -17861,15 +10853,15 @@ vg_aes_gcm_siv_seal:
 	add rsi, 128
 	mov rcx, rbp
 	xor r10d, r10d
-233:
+29:
 	movzx eax, BYTE PTR [rdi+r10*1]
 	movzx r11d, BYTE PTR [rsi+r10*1]
 	xor rax, r11
 	mov BYTE PTR [rdi+r10*1], al
 	add r10, 1
 	cmp r10, rcx
-	jne 233b
-232:
+	jne 29b
+28:
 	mov rcx, QWORD PTR [rsp+16]
 	mov rax, QWORD PTR [r15]
 	mov QWORD PTR [rcx], rax
@@ -17901,17 +10893,17 @@ vg_aes_gcm_siv_seal:
 	xor r11d, r11d
 	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	sub rsp, 3848
+	sub rsp, 3856
 	mov ecx, 3840
-234:
-	movdqu XMMWORD PTR [rsp+rcx*1-8], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-24], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-40], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-56], xmm0
+210:
+	movdqu XMMWORD PTR [rsp+rcx*1], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1-16], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1-32], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1-48], xmm0
 	sub ecx, 64
-	jne 234b
-	mov QWORD PTR [rsp], r11
-	add rsp, 3848
+	jne 210b
+	movdqu XMMWORD PTR [rsp], xmm0
+	add rsp, 3856
 	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
@@ -18121,367 +11113,7 @@ vg_aes_gcm_siv_open:
 	cmp r10, rcx
 	jne 29b
 28:
-	mov rax, QWORD PTR [r15+224]
-	shr rax, 4
-	mov rdx, QWORD PTR [r15+240]
-	shr rdx, 4
-	add rax, rdx
-	cmp rax, 62
-	jae 210f
-	mov rdi, r15
-	add rdi, 488
-	mov r12, QWORD PTR [r15+216]
-	mov rbp, QWORD PTR [r15+224]
-	mov rbx, rbp
-	shr rbx, 4
-	and rbp, 15
-	mov rsi, r12
-	test rbx, rbx
-	je 212f
-	mov r14, rbx
-	mov rcx, r14
-213:
-	mov rax, QWORD PTR [rsi]
-	mov rdx, QWORD PTR [rsi+8]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rsi, 16
-	add rdi, 16
-	sub rcx, 1
-	jne 213b
-212:
-	test rbp, rbp
-	je 214f
-	mov rbx, rdi
-	pxor xmm0, xmm0
-	movdqu XMMWORD PTR [r15+128], xmm0
-	mov rdi, r15
-	add rdi, 128
-	mov rcx, rbp
-	xor r10d, r10d
-215:
-	movzx eax, BYTE PTR [rsi+r10*1]
-	mov BYTE PTR [rdi+r10*1], al
-	add r10, 1
-	cmp r10, rcx
-	jne 215b
-	mov rax, QWORD PTR [r15+128]
-	mov rdx, QWORD PTR [r15+136]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rbx], xmm0
-	mov rdi, rbx
-	add rdi, 16
-214:
-	mov r12, QWORD PTR [r15+232]
-	mov rbp, QWORD PTR [r15+240]
-	mov rbx, rbp
-	shr rbx, 4
-	and rbp, 15
-	mov rsi, r12
-	test rbx, rbx
-	je 216f
-	mov r14, rbx
-	mov rcx, r14
-217:
-	mov rax, QWORD PTR [rsi]
-	mov rdx, QWORD PTR [rsi+8]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rsi, 16
-	add rdi, 16
-	sub rcx, 1
-	jne 217b
-216:
-	test rbp, rbp
-	je 218f
-	mov rbx, rdi
-	pxor xmm0, xmm0
-	movdqu XMMWORD PTR [r15+128], xmm0
-	mov rdi, r15
-	add rdi, 128
-	mov rcx, rbp
-	xor r10d, r10d
-219:
-	movzx eax, BYTE PTR [rsi+r10*1]
-	mov BYTE PTR [rdi+r10*1], al
-	add r10, 1
-	cmp r10, rcx
-	jne 219b
-	mov rax, QWORD PTR [r15+128]
-	mov rdx, QWORD PTR [r15+136]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rbx], xmm0
-	mov rdi, rbx
-	add rdi, 16
-218:
-	mov rax, QWORD PTR [r15+240]
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	bswap rax
-	mov rdx, QWORD PTR [r15+224]
-	add rdx, rdx
-	add rdx, rdx
-	add rdx, rdx
-	bswap rdx
-	movq xmm0, rax
-	movq xmm1, rdx
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	mov rcx, rdi
-	sub rcx, r15
-	shr rcx, 4
-	sub rcx, 29
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 488
-	call {vg_ghash}
-	mov rax, QWORD PTR [r15+88]
-	bswap rax
-	mov rdx, QWORD PTR [r15+80]
-	bswap rdx
-	mov rcx, QWORD PTR [r15+208]
-	xor rax, QWORD PTR [rcx]
-	mov r8d, DWORD PTR [rcx+8]
-	xor rdx, r8
-	movabs r8, 9223372036854775807
-	and rdx, r8
-	movq xmm0, rax
-	movq xmm1, rdx
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [r15+96], xmm0
-	jmp 211f
-210:
-	mov r12, QWORD PTR [r15+216]
-	mov rbp, QWORD PTR [r15+224]
-	mov rbx, rbp
-	shr rbx, 4
-	and rbp, 15
-	test rbx, rbx
-	je 220f
-221:
-	mov r14d, 64
-	cmp rbx, r14
-	jb 222f
-	jmp 223f
-222:
-	mov r14, rbx
-223:
-	mov rsi, r12
-	mov rdi, r15
-	add rdi, 488
-	mov rcx, r14
-224:
-	mov rax, QWORD PTR [rsi]
-	mov rdx, QWORD PTR [rsi+8]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rsi, 16
-	add rdi, 16
-	sub rcx, 1
-	jne 224b
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 488
-	mov rcx, r14
-	call {vg_ghash}
-	mov rax, r14
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	add r12, rax
-	sub rbx, r14
-	jne 221b
-220:
-	test rbp, rbp
-	je 225f
-	pxor xmm0, xmm0
-	movdqu XMMWORD PTR [r15+128], xmm0
-	mov rdi, r15
-	add rdi, 128
-	mov rsi, r12
-	mov rcx, rbp
-	xor r10d, r10d
-226:
-	movzx eax, BYTE PTR [rsi+r10*1]
-	mov BYTE PTR [rdi+r10*1], al
-	add r10, 1
-	cmp r10, rcx
-	jne 226b
-	mov rax, QWORD PTR [r15+128]
-	mov rdx, QWORD PTR [r15+136]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [r15+488], xmm0
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 488
-	mov ecx, 1
-	call {vg_ghash}
-225:
-	mov r12, QWORD PTR [r15+232]
-	mov rbp, QWORD PTR [r15+240]
-	mov rbx, rbp
-	shr rbx, 4
-	and rbp, 15
-	test rbx, rbx
-	je 227f
-228:
-	mov r14d, 64
-	cmp rbx, r14
-	jb 229f
-	jmp 230f
-229:
-	mov r14, rbx
-230:
-	mov rsi, r12
-	mov rdi, r15
-	add rdi, 488
-	mov rcx, r14
-231:
-	mov rax, QWORD PTR [rsi]
-	mov rdx, QWORD PTR [rsi+8]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rsi, 16
-	add rdi, 16
-	sub rcx, 1
-	jne 231b
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 488
-	mov rcx, r14
-	call {vg_ghash}
-	mov rax, r14
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	add r12, rax
-	sub rbx, r14
-	jne 228b
-227:
-	test rbp, rbp
-	je 232f
-	pxor xmm0, xmm0
-	movdqu XMMWORD PTR [r15+128], xmm0
-	mov rdi, r15
-	add rdi, 128
-	mov rsi, r12
-	mov rcx, rbp
-	xor r10d, r10d
-233:
-	movzx eax, BYTE PTR [rsi+r10*1]
-	mov BYTE PTR [rdi+r10*1], al
-	add r10, 1
-	cmp r10, rcx
-	jne 233b
-	mov rax, QWORD PTR [r15+128]
-	mov rdx, QWORD PTR [r15+136]
-	bswap rax
-	bswap rdx
-	movq xmm0, rdx
-	movq xmm1, rax
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [r15+488], xmm0
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 488
-	mov ecx, 1
-	call {vg_ghash}
-232:
-	mov rax, QWORD PTR [r15+240]
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	bswap rax
-	mov rdx, QWORD PTR [r15+224]
-	add rdx, rdx
-	add rdx, rdx
-	add rdx, rdx
-	bswap rdx
-	movq xmm0, rax
-	movq xmm1, rdx
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [r15+128], xmm0
-	mov rdi, r15
-	add rdi, 64
-	mov rsi, r15
-	add rsi, 80
-	mov r8, r15
-	add r8, 1512
-	mov rdx, r15
-	add rdx, 128
-	mov ecx, 1
-	call {vg_ghash}
-	mov rax, QWORD PTR [r15+88]
-	bswap rax
-	mov rdx, QWORD PTR [r15+80]
-	bswap rdx
-	mov rcx, QWORD PTR [r15+208]
-	xor rax, QWORD PTR [rcx]
-	mov r8d, DWORD PTR [rcx+8]
-	xor rdx, r8
-	movabs r8, 9223372036854775807
-	and rdx, r8
-	movq xmm0, rax
-	movq xmm1, rdx
-	punpcklqdq xmm0, xmm1
-	movdqu XMMWORD PTR [r15+96], xmm0
-211:
+	call {vg_aes_gcm_siv_polyval}
 	movdqu xmm0, XMMWORD PTR [r15+96]
 	movdqu XMMWORD PTR [r15+112], xmm0
 	pxor xmm0, xmm0
@@ -18514,27 +11146,27 @@ vg_aes_gcm_siv_open:
 	mov rcx, rbp
 	shr rcx, 4
 	test rcx, rcx
-	je 234f
+	je 210f
 	movq xmm0, r11
 	punpcklqdq xmm0, xmm0
-235:
+211:
 	movdqu xmm1, XMMWORD PTR [r12+r10*1]
 	pand xmm1, xmm0
 	movdqu XMMWORD PTR [r12+r10*1], xmm1
 	add r10, 16
 	sub rcx, 1
-	jne 235b
-234:
+	jne 211b
+210:
 	cmp r10, rbp
-	je 236f
-237:
+	je 212f
+213:
 	movzx eax, BYTE PTR [r12+r10*1]
 	and rax, r11
 	mov BYTE PTR [r12+r10*1], al
 	add r10, 1
 	cmp r10, rbp
-	jne 237b
-236:
+	jne 213b
+212:
 	mov rax, QWORD PTR [r15+192]
 	mov rbx, QWORD PTR [r15+144]
 	mov rbp, QWORD PTR [r15+152]
@@ -18562,17 +11194,17 @@ vg_aes_gcm_siv_open:
 	xor r11d, r11d
 	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	sub rsp, 3848
+	sub rsp, 3856
 	mov ecx, 3840
-238:
-	movdqu XMMWORD PTR [rsp+rcx*1-8], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-24], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-40], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-56], xmm0
+214:
+	movdqu XMMWORD PTR [rsp+rcx*1], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1-16], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1-32], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1-48], xmm0
 	sub ecx, 64
-	jne 238b
-	mov QWORD PTR [rsp], r11
-	add rsp, 3848
+	jne 214b
+	movdqu XMMWORD PTR [rsp], xmm0
+	add rsp, 3856
 	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
