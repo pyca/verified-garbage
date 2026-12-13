@@ -388,10 +388,14 @@ pair. -/
 def storeP : List Instr :=
   [.store .w xL .a1 0, .store .w xR .a1 4, .addi .a1 .a1 8, .addi .a0 .a0 (-1)]
 
-/-- The first nine encryptions replace the P-array, a pair of entries each. -/
-def encryptP : Prog isa :=
-  .seq (.block [.addi .a1 sch 2047, .addi .a1 .a1 2047, .addi .a1 .a1 2, .li .a0 9])
-    (.loop (.seq (cipher true) (.block storeP)) (.nonzero .a0))
+/-- `t4 := sch + 4096`, the P-array's address. -/
+def pAddr : List Instr := [.addi tmp sch 2047, .addi tmp tmp 2047, .addi tmp tmp 2]
+
+/-- The output's two words into the P-array entries at `ptr` (`t4` the
+P-array's address), and the next pair; after the last, `ptr` to the
+S-boxes. -/
+def storeP2 : Prog isa :=
+  .seq (.block (storeP ++ [.addi tmp tmp 72])) (.ite (.eq ptr tmp) (.block [.addi ptr sch 0]) (.block []))
 
 /-- The bytes of the word in `x` into the planes of the S-box entry at
 `a1 + e`. -/
@@ -407,16 +411,19 @@ def storeS : Prog isa :=
     (.seq (.ite (.zero tmp) (.block [.addi .a1 .a1 768]) (.block []))
       (.block [.addi .a0 .a0 (-1)]))
 
-/-- The other 512 replace the S-boxes. -/
-def encryptS : Prog isa :=
-  .seq (.block [.addi .a1 sch 0, .li .a0 512]) (.loop (.seq (cipher true) storeS) (.nonzero .a0))
+/-- The 521 encryptions: the first nine replace the P-array, a pair of
+entries each, and the other 512 the S-boxes; `ptr` is below the P-array
+exactly while the S-boxes are replaced. -/
+def encrypts : Prog isa :=
+  .seq (.block [.addi .a1 sch 2047, .addi .a1 .a1 2047, .addi .a1 .a1 2, .li .a0 521])
+    (.loop (.seq (cipher true) (.seq (.block pAddr) (.ite (.ltu ptr tmp) storeS storeP2))) (.nonzero .a0))
 
 /-- In the frame: the schedule built there, copied to `a2`, and the frame
 zeroed. -/
 def expandMain : Prog isa :=
   .seq (.block (.addSp sch 0 :: initSchedule)) (.seq keyP
-    (.seq (.block [.li xL 0, .li xR 0]) (.seq encryptP (.seq encryptS
-      (.seq (.block ([.addi rowPtr sch 0] ++ li4168)) (.seq (copyLoop .t1 rowPtr .a2 tmp) wipe))))))
+    (.seq (.block [.li xL 0, .li xR 0]) (.seq encrypts
+      (.seq (.block ([.addi rowPtr sch 0] ++ li4168)) (.seq (copyLoop .t1 rowPtr .a2 tmp) wipe)))))
 
 def expandKey : Prog isa := inFrame expandMain
 

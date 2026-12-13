@@ -518,6 +518,7 @@ structure EncEnv (S : Addr) (s₀ : State) : Prop where
   al : S.toNat % 4 = 0
   al8 : S.toNat % 8 = 0
   wS : Writable s₀.wr S
+  fit : S.toNat + 4168 < 2 ^ 64
 
 theorem ord_true : ord true = id := rfl
 
@@ -572,14 +573,33 @@ structure PInv (key : List Byte) (S : Addr) (s₀ : State) (j : Nat) (u : State)
     EncInv key S s₀ j u where
   le : j ≤ 9
   ptr : u.gpr .a1 = S + BitVec.ofNat 64 (4096 + 8 * j)
-  cnt : u.gpr .a0 = BitVec.ofNat 64 (9 - j)
+  cnt : u.gpr .a0 = BitVec.ofNat 64 (521 - j)
 
-theorem encP_step {key : List Byte} {S : Addr} {s₀ : State} (E : EncEnv S s₀) {j : Nat} (hj : j < 9)
-    {u : State} (I : PInv key S s₀ j u) :
-    WP isa (.seq (cipher true) (.block storeP)) u fun u' =>
-      PInv key S s₀ (j + 1) u' ∧ u'.gpr .a0 = BitVec.ofNat 64 (9 - (j + 1)) := by
+/-- The cipher of the last output, then `t4` at the P-array (`pAddr`). -/
+theorem enc_pre {key : List Byte} {S : Addr} {s₀ : State} (E : EncEnv S s₀) {j : Nat} {u : State}
+    (I : EncInv key S s₀ j u) {X : Prog isa} {Q : State → Prop}
+    (k : ∀ v, (lo (v.gpr .a3), lo (v.gpr .a4)) =
+        encryptWords (ksIter key j).1 (ksIter key j).2.1 (ksIter key j).2.2 →
+      Keep cRegs u v → v.mem = u.mem → v.gpr .t4 = S + BitVec.ofNat 64 4096 → WP isa X v Q) :
+    WP isa (.seq (cipher true) (.seq (.block pAddr) X)) u Q := by
   apply WP.seq
-  refine WP.mono (enc_cipher E I.toEncInv) fun v ⟨hv, kv, mv⟩ => ?_
+  refine WP.mono (enc_cipher E I) fun v ⟨hv, kv, mv⟩ => ?_
+  apply WP.seq
+  obtain s7 : v.gpr .a7 = S := by rw [kv.gpr (by decide), I.keep.gpr (show Reg.a7 ∉ encRegs by decide), E.sch]
+  refine WP.mono (WP.keep [.t4] (Q := fun t => t.gpr .t4 = S + BitVec.ofNat 64 4096 ∧ t.mem = v.mem)
+    (by unfold pAddr; brun [s7]; rw [Offset.add_add, Offset.add_add]) (by decide) rfl)
+    fun t ⟨⟨t4, tm⟩, tk⟩ => k t ?_ ((kv.trans tk).mono (by decide)) (by rw [tm, mv]) t4
+  rw [tk.gpr (by decide), tk.gpr (by decide)]; exact hv
+
+/-- An address `n` bytes into the schedule. -/
+theorem ofs_toNat {S : Addr} {n : Nat} (h : S.toNat + n < 2 ^ 64) : (S + BitVec.ofNat 64 n).toNat = S.toNat + n := by
+  rw [BitVec.toNat_add, BitVec.toNat_ofNat]; omega_using [h]
+
+theorem storeP_step {key : List Byte} {S : Addr} {s₀ : State} (E : EncEnv S s₀) {j : Nat} (hj : j < 9)
+    {u : State} (I : PInv key S s₀ j u) (v : State)
+    (hv : (lo (v.gpr .a3), lo (v.gpr .a4)) = encryptWords (ksIter key j).1 (ksIter key j).2.1 (ksIter key j).2.2)
+    (kv : Keep cRegs u v) (mv : v.mem = u.mem) :
+    WP isa (.block storeP) v fun t => PInv key S s₀ (j + 1) t ∧ t.gpr .t4 = v.gpr .t4 := by
   obtain wr : v.wr = s₀.wr := by rw [kv.2.2, I.keep.2.2]
   obtain a0 : S + BitVec.ofNat 64 (4096 + 8 * j) = S + BitVec.ofNat 64 (4096 + 4 * (2 * j)) := by
     congr 2; omega_using []
@@ -591,9 +611,10 @@ theorem encP_step {key : List Byte} {S : Addr} {s₀ : State} (E : EncEnv S s₀
     (by rw [a0, show 4096 + 4 * (2 * j) = 4 * (1024 + 2 * j) by omega_using []]; exact al4 E.al _ (by omega_using [hj]))
     (by rw [a4, show 4096 + 4 * (2 * j + 1) = 4 * (1024 + 2 * j + 1) by omega_using []]; exact al4 E.al _ (by omega_using [hj])))
     fun t ⟨tm, t16, t17, tk⟩ => ?_
-  obtain c17 : t.gpr .a0 = BitVec.ofNat 64 (9 - (j + 1)) := by
+  obtain c17 : t.gpr .a0 = BitVec.ofNat 64 (521 - (j + 1)) := by
     rw [t17, kv.gpr (by decide), I.cnt]; apply BitVec.eq_of_toNat_eq; simp; omega_using [hj]
-  refine ⟨⟨⟨?_, ?_, ((I.keep.trans kv).trans tk).mono (by decide), ?_⟩, by omega_using [hj], ?_, c17⟩, c17⟩
+  refine ⟨⟨⟨?_, ?_, ((I.keep.trans kv).trans tk).mono (by decide), ?_⟩, by omega_using [hj], ?_, c17⟩,
+    tk.gpr (by decide)⟩
   · rw [tm, a4, a0, scheduleAt_writeW_P _ _ (by omega_using [hj]), scheduleAt_writeW_P _ _ (by omega_using [hj]), mv, I.sched,
       ksIter_step key (by omega_using [hj]), ← hv]
   · rw [tk.gpr (by decide), tk.gpr (by decide), ksIter_step key (by omega_using [hj]), ← hv]
@@ -603,28 +624,6 @@ theorem encP_step {key : List Byte} {S : Addr} {s₀ : State} (E : EncEnv S s₀
     · rw [a4]; exact Offset.contains_base S (by omega_using [hj]) (by omega_using [hj])
   · rw [t16, show (8#64 : BitVec 64) = BitVec.ofNat 64 8 from rfl, Offset.add_add]
     congr 2
-
-theorem encryptP_run {key : List Byte} {S : Addr} {s₀ : State} (E : EncEnv S s₀) {u : State}
-    (I : EncInv key S s₀ 0 u) :
-    WP isa encryptP u (PInv key S s₀ 9) := by
-  unfold encryptP
-  apply WP.seq
-  refine WP.mono (WP.keep [.a1, .a0] (Q := fun t => t.gpr .a1 = S + BitVec.ofNat 64 4096 ∧
-      t.gpr .a0 = BitVec.ofNat 64 9 ∧ t.mem = u.mem)
-    (by brun [I.keep.gpr (show Reg.a7 ∉ encRegs by decide), E.sch, pOff]; rw [Offset.add_add, Offset.add_add]) (by decide) rfl)
-    fun t ⟨⟨a, b, c⟩, k⟩ => ?_
-  obtain I₀ : PInv key S s₀ 0 t :=
-    ⟨⟨by rw [c]; exact I.sched, by rw [k.gpr (by decide), k.gpr (by decide)]; exact I.halves,
-      (I.keep.trans k).mono (by decide), by rw [c]; exact I.frame⟩, by omega_using [], a, b⟩
-  refine WP.loop (M := isa) (fun m v => ∃ j, j < 9 ∧ m = 9 - j ∧ PInv key S s₀ j v)
-    ?_ 9 t ⟨0, by omega_using [], rfl, I₀⟩
-  intro m v ⟨j, hj, hm, J⟩
-  refine WP.mono (encP_step E hj J) fun v' ⟨J', z'⟩ => ?_
-  rw [Steps.eval_nonzero_ofNat _ _ (by omega_using []) z']
-  by_cases h : j + 1 = 9
-  · left; exact ⟨by simp [h], h ▸ J'⟩
-  · right
-    exact ⟨by simp; omega_using [hj, h], 9 - (j + 1), by omega_using [hj, hm], j + 1, by omega_using [hj, h], rfl, J'⟩
 
 /-! ## The S-boxes -/
 
@@ -748,14 +747,14 @@ structure SInv (key : List Byte) (S : Addr) (s₀ : State) (j : Nat) (u : State)
   ptr : u.gpr .a1 = S + BitVec.ofNat 64 (sOff j)
   cnt : u.gpr .a0 = BitVec.ofNat 64 (521 - j)
 
-theorem encS_step {key : List Byte} {S : Addr} {s₀ : State} (E : EncEnv S s₀) {j : Nat} (hj : j < 521)
-    {u : State} (I : SInv key S s₀ j u) :
-    WP isa (.seq (cipher true) storeS) u fun u' =>
+theorem storeS_step {key : List Byte} {S : Addr} {s₀ : State} (E : EncEnv S s₀) {j : Nat} (hj : j < 521)
+    {u : State} (I : SInv key S s₀ j u) (v : State)
+    (hv : (lo (v.gpr .a3), lo (v.gpr .a4)) = encryptWords (ksIter key j).1 (ksIter key j).2.1 (ksIter key j).2.2)
+    (kv : Keep cRegs u v) (mv : v.mem = u.mem) :
+    WP isa storeS v fun u' =>
       SInv key S s₀ (j + 1) u' ∧ u'.gpr .a0 = BitVec.ofNat 64 (521 - (j + 1)) := by
   have h9 := I.ge
   obtain hq := sOff_lt h9 hj
-  apply WP.seq
-  refine WP.mono (enc_cipher E I.toEncInv) fun v ⟨hv, kv, mv⟩ => ?_
   obtain Kv : Keep encRegs s₀ v := (I.keep.trans kv).mono (by decide)
   unfold storeS
   apply WP.seq
@@ -794,28 +793,97 @@ theorem encS_step {key : List Byte} {S : Addr} {s₀ : State} (E : EncEnv S s₀
     rw [xk.gpr (by decide), xk.gpr (by decide), wk.gpr (by decide), wk.gpr (by decide)]
     exact hhalf
 
-theorem encryptS_run {key : List Byte} {S : Addr} {s₀ : State} (E : EncEnv S s₀) {u : State}
-    (I : PInv key S s₀ 9 u) :
-    WP isa encryptS u (SInv key S s₀ 521) := by
-  unfold encryptS
+/-- After `j` of the 521 encryptions. -/
+def KInv (key : List Byte) (S : Addr) (s₀ : State) (j : Nat) (u : State) : Prop :=
+  (j < 9 ∧ PInv key S s₀ j u) ∨ (9 ≤ j ∧ SInv key S s₀ j u)
+
+theorem KInv.enc {key : List Byte} {S : Addr} {s₀ : State} {j : Nat} {u : State} (h : KInv key S s₀ j u) :
+    EncInv key S s₀ j u := by
+  rcases h with ⟨_, h⟩ | ⟨_, h⟩
+  · exact h.toEncInv
+  · exact h.toEncInv
+
+theorem enc_step {key : List Byte} {S : Addr} {s₀ : State} (E : EncEnv S s₀) {j : Nat} (hj : j < 521)
+    {u : State} (I : KInv key S s₀ j u) :
+    WP isa (.seq (cipher true) (.seq (.block pAddr) (.ite (.ltu ptr tmp) storeS storeP2))) u fun u' =>
+      KInv key S s₀ (j + 1) u' ∧ u'.gpr .a0 = BitVec.ofNat 64 (521 - (j + 1)) := by
+  refine enc_pre E I.enc fun v hv kv mv t4 => ?_
+  obtain fit := E.fit
+  rcases I with ⟨hj9, I⟩ | ⟨hj9, I⟩
+  · -- The P-array.
+    obtain p1 : v.gpr .a1 = S + BitVec.ofNat 64 (4096 + 8 * j) := by rw [kv.gpr (by decide), I.ptr]
+    refine WP.ite false (by
+        show some (decide (v.gpr .a1 < v.gpr .t4)) = _
+        congr 1
+        rw [decide_eq_false_iff_not, BitVec.lt_def, p1, t4, ofs_toNat (by omega_using [fit, hj9]),
+          ofs_toNat (by omega_using [fit])]
+        omega_using []) (fun h => absurd h (by decide)) fun _ => ?_
+    unfold storeP2
+    apply WP.seq
+    rw [WP.block_append_iff]
+    refine WP.mono (storeP_step E hj9 I v hv kv mv) fun t ⟨J, t4t⟩ => ?_
+    rw [t4] at t4t
+    refine WP.mono (WP.keep [.t4] (Q := fun w => w.gpr .t4 = S + BitVec.ofNat 64 4168 ∧ w.mem = t.mem)
+      (by brun [t4t]; rw [Offset.add_add]) (by decide) rfl) fun w ⟨⟨w4, wm⟩, wk⟩ => ?_
+    obtain J' : PInv key S s₀ (j + 1) w :=
+      ⟨⟨by rw [wm]; exact J.sched, by rw [wk.gpr (by decide), wk.gpr (by decide)]; exact J.halves,
+        (J.keep.trans wk).mono (by decide), by rw [wm]; exact J.frame⟩, J.le,
+        by rw [wk.gpr (by decide)]; exact J.ptr, by rw [wk.gpr (by decide)]; exact J.cnt⟩
+    obtain s7 : w.gpr .a7 = S := by rw [J'.keep.gpr (show Reg.a7 ∉ encRegs by decide), E.sch]
+    refine WP.ite (decide (j + 1 = 9)) (by
+        show some (w.gpr .a1 == w.gpr .t4) = _
+        rw [J'.ptr, w4]
+        congr 1
+        by_cases h9 : j + 1 = 9
+        · simp [h9]
+        · simp only [h9, decide_false, beq_eq_false_iff_ne, ne_eq]
+          intro he
+          have := congrArg BitVec.toNat he
+          rw [ofs_toNat (by omega_using [fit, hj9]), ofs_toNat (by omega_using [fit])] at this
+          omega_using [this, h9]) (fun h => ?_) fun h => ?_
+    · have h9 : j + 1 = 9 := by simpa using h
+      refine WP.mono (WP.keep [.a1] (Q := fun x => x.gpr .a1 = S ∧ x.mem = w.mem)
+        (by brun [s7]) (by decide) rfl) fun x ⟨⟨x1, xm⟩, xk⟩ => ⟨.inr ⟨by omega_using [h9], ?_⟩, ?_⟩
+      · exact ⟨⟨by rw [xm]; exact J'.sched, by rw [xk.gpr (by decide), xk.gpr (by decide)]; exact J'.halves,
+          (J'.keep.trans xk).mono (by decide), by rw [xm]; exact J'.frame⟩, by omega_using [h9], by omega_using [h9],
+          by rw [x1, h9]; simp [sOff, sDone], by rw [xk.gpr (by decide)]; exact J'.cnt⟩
+      · rw [xk.gpr (by decide)]; exact J'.cnt
+    · have h9 : ¬ j + 1 = 9 := by simpa using h
+      exact WP.block_nil ⟨.inl ⟨by omega_using [hj9, h9], J'⟩, J'.cnt⟩
+  · refine WP.ite true (by
+        show some (decide (v.gpr .a1 < v.gpr .t4)) = _
+        obtain hq := sOff_lt hj9 hj
+        congr 1
+        rw [decide_eq_true_iff, BitVec.lt_def, kv.gpr (by decide), I.ptr, t4, ofs_toNat (by omega_using [fit, hq]),
+          ofs_toNat (by omega_using [fit])]
+        omega_using [hq]) (fun _ => ?_) fun h => absurd h (by decide)
+    exact WP.mono (storeS_step E hj I v hv kv mv) fun u' ⟨J, c⟩ => ⟨.inr ⟨by omega_using [hj9], J⟩, c⟩
+
+theorem encrypts_run {key : List Byte} {S : Addr} {s₀ : State} (E : EncEnv S s₀) {u : State}
+    (I : EncInv key S s₀ 0 u) :
+    WP isa encrypts u (SInv key S s₀ 521) := by
+  unfold encrypts
   apply WP.seq
-  refine WP.mono (WP.keep [.a1, .a0] (Q := fun t => t.gpr .a1 = S ∧
-      t.gpr .a0 = BitVec.ofNat 64 512 ∧ t.mem = u.mem)
-    (by brun [I.keep.gpr (show Reg.a7 ∉ encRegs by decide), E.sch, BitVec.or_self]) (by decide) rfl)
+  refine WP.mono (WP.keep [.a1, .a0] (Q := fun t => t.gpr .a1 = S + BitVec.ofNat 64 4096 ∧
+      t.gpr .a0 = BitVec.ofNat 64 521 ∧ t.mem = u.mem)
+    (by brun [I.keep.gpr (show Reg.a7 ∉ encRegs by decide), E.sch, pOff]; rw [Offset.add_add, Offset.add_add]) (by decide) rfl)
     fun t ⟨⟨a, b, c⟩, k⟩ => ?_
-  obtain I₀ : SInv key S s₀ 9 t :=
-    ⟨⟨by rw [c]; exact I.sched, by rw [k.gpr (by decide), k.gpr (by decide)]; exact I.halves,
-      (I.keep.trans k).mono (by decide), by rw [c]; exact I.frame⟩, by omega_using [], by omega_using [],
-      by rw [a]; simp [sOff, sDone], b⟩
-  refine WP.loop (M := isa) (fun m v => ∃ j, 9 ≤ j ∧ j < 521 ∧ m = 521 - j ∧ SInv key S s₀ j v)
-    ?_ 512 t ⟨9, by omega_using [], by omega_using [], rfl, I₀⟩
-  intro m v ⟨j, hj9, hj, hm, J⟩
-  refine WP.mono (encS_step E hj J) fun v' ⟨J', z'⟩ => ?_
+  obtain I₀ : KInv key S s₀ 0 t :=
+    .inl ⟨by decide, ⟨by rw [c]; exact I.sched, by rw [k.gpr (by decide), k.gpr (by decide)]; exact I.halves,
+      (I.keep.trans k).mono (by decide), by rw [c]; exact I.frame⟩, by omega_using [], by rw [a]; try rfl, by rw [b]; try rfl⟩
+  refine WP.loop (M := isa) (fun m v => ∃ j, j < 521 ∧ m = 521 - j ∧ KInv key S s₀ j v)
+    ?_ 521 t ⟨0, by omega_using [], rfl, I₀⟩
+  intro m v ⟨j, hj, hm, J⟩
+  refine WP.mono (enc_step E hj J) fun v' ⟨J', z'⟩ => ?_
   rw [Steps.eval_nonzero_ofNat _ _ (by omega_using []) z']
   by_cases h : j + 1 = 521
-  · left; exact ⟨by simp [h], h ▸ J'⟩
+  · left
+    refine ⟨by simp [h], ?_⟩
+    rcases J' with ⟨h', _⟩ | ⟨_, J'⟩
+    · omega_using [h, h']
+    · exact h ▸ J'
   · right
-    exact ⟨by simp; omega_using [hj, h], 521 - (j + 1), by omega_using [hj, hm], j + 1, by omega_using [hj9], by omega_using [hj, h], rfl, J'⟩
+    exact ⟨by simp; omega_using [hj, h], 521 - (j + 1), by omega_using [hj, hm], j + 1, by omega_using [hj, h], rfl, J'⟩
 
 end VG.Proof.Blowfish.RISCV64
 
@@ -917,13 +985,14 @@ theorem expandKey_wp {s : State} (h : KeyPre s) :
   obtain wr₃ : t₃.wr = (inner s).wr := by rw [k₃.2.2, I₂.keep.2.2, wr₁]
   obtain EE : EncEnv (frameBase s) t₃ :=
     ⟨by rw [k₃.gpr (by decide), g₂ _ (by decide), (k₁.gpr (by decide))]; exact a7, by omega_using [hFal], by omega_using [hFal],
-      by rw [wr₃]; exact W⟩
+      by rw [wr₃]; exact W, by
+        obtain e : (4176 : BitVec 64).toNat = 4176 := rfl
+        rw [hF, BitVec.toNat_sub_of_le (by rw [BitVec.le_def, e]; exact h.sp), e]
+        have := s.sp.isLt; omega_using [this, h.sp]⟩
   obtain I₃ : EncInv (bytesAt s.mem (s.gpr .a0) (s.gpr .a1).toNat) (frameBase s) t₃ 0 t₃ :=
     ⟨by rw [m₃, hK₂, ksIter_zero], by rw [b₃, c₃, ksIter_zero]; rfl, Keep.refl _ _, Frame.refl _ _⟩
   apply WP.seq
-  refine WP.mono (encryptP_run EE I₃) fun t₄ I₄ => ?_
-  apply WP.seq
-  refine WP.mono (encryptS_run EE I₄) fun t₅ I₅ => ?_
+  refine WP.mono (encrypts_run EE I₃) fun t₅ I₅ => ?_
   obtain g₅ : ∀ r, r ∉ encRegs → r ∉ [Reg.a3, .a4] → r ∉ keyPRegs → r ∉ [Reg.t4, .t0] → r ∉ [Reg.a7, .t0] →
       t₅.gpr r = s.gpr r := fun r h1 h2 h3 h4 h5 =>
     (I₅.keep.gpr h1).trans ((k₃.gpr h2).trans ((g₂ r h3).trans (g₁ r h4 h5)))
