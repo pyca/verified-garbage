@@ -40,6 +40,7 @@ bnez t2, 22b
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 23b
 .base64 "EwEBPAFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
+.p2align 6
 .option pop"#,
         vg_triple_des_prepare = sym super::triple_des::vg_triple_des_prepare::vg_triple_des_prepare,
         vg_triple_des_block_encrypt = sym super::triple_des::vg_triple_des_block_encrypt::vg_triple_des_block_encrypt,
@@ -83,6 +84,7 @@ bnez t2, 22b
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 23b
 .base64 "EwEBPAFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
+.p2align 6
 .option pop"#,
         vg_triple_des_prepare = sym super::triple_des::vg_triple_des_prepare::vg_triple_des_prepare,
         vg_triple_des_block_encrypt = sym super::triple_des::vg_triple_des_block_encrypt::vg_triple_des_block_encrypt,

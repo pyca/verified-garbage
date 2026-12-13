@@ -142,6 +142,7 @@ bnez a4, 235b
 226:
 21:
 .base64 "A7QHFIO0hxQDuQcVg7mHFQO6BxaDuocWA7sHF4O7hxcDvAcYg7yHGAO9BxmDvYcZg7AHH4KA"
+.p2align 6
 .option pop"#,
     )
 }

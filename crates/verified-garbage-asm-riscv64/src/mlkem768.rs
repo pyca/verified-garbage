@@ -35,6 +35,7 @@ call {vg_zeroize}
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 20b
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCEwEBSwElgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
+.p2align 6
 .option pop"#,
         vg_mlkem768_encaps_body = sym super::mlkem768::vg_mlkem768_encaps_body::vg_mlkem768_encaps_body,
         vg_zeroize = sym super::zeroize::vg_zeroize,
@@ -75,6 +76,7 @@ call {vg_zeroize}
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 20b
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCEwEBSwElgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
+.p2align 6
 .option pop"#,
         vg_mlkem768_encaps_h_body = sym super::mlkem768::vg_mlkem768_encaps_h_body::vg_mlkem768_encaps_h_body,
         vg_zeroize = sym super::zeroize::vg_zeroize,
@@ -112,6 +114,7 @@ call {vg_zeroize}
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 20b
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCEwEBSwElgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
+.p2align 6
 .option pop"#,
         vg_mlkem768_keygen_body = sym super::mlkem768::vg_mlkem768_keygen_body::vg_mlkem768_keygen_body,
         vg_zeroize = sym super::zeroize::vg_zeroize,
@@ -148,6 +151,7 @@ call {vg_zeroize}
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 20b
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCEwEBSwElgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
+.p2align 6
 .option pop"#,
         vg_mlkem768_decaps_body = sym super::mlkem768::vg_mlkem768_decaps_body::vg_mlkem768_decaps_body,
         vg_zeroize = sym super::zeroize::vg_zeroize,
@@ -174,6 +178,7 @@ pub(crate) unsafe extern "C" fn vg_mlkem768_check_ek(ek: *const [u8; 1184]) -> u
 .base64 "g0YVAPIW0ZIDRwUAupYzh9dAfZM6loNGFQCRggNHJQASB7qWM4fXQH2TOpYNBf0V"
 bnez a1, 20b
 .base64 "gUaRjv2SBUUVjYFCASWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPgoA="
+.p2align 6
 .option pop"#,
     )
 }

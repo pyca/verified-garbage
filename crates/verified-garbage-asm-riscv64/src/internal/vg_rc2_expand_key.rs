@@ -72,6 +72,7 @@ beqz a5, 217f
 bnez a5, 218b
 217:
 .base64 "goA="
+.p2align 6
 .option pop"#,
     )
 }

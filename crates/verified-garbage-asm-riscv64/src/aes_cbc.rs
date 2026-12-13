@@ -29,6 +29,7 @@ call {vg_aes_cbc_encrypt_unwiped}
 .base64 "ioIjuKIAA7WCAJMF8H+ThRUI"
 call {vg_zeroize}
 .base64 "ioIDtQIBg7ACAAVhgUIBEQqDIzBTACM0UwAjOFMAIzxTAAVhAUWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPgoA="
+.p2align 6
 .option pop"#,
         vg_aes_cbc_encrypt_unwiped = sym super::aes_cbc::vg_aes_cbc_encrypt_unwiped::vg_aes_cbc_encrypt_unwiped,
         vg_zeroize = sym super::zeroize::vg_zeroize,
@@ -61,6 +62,7 @@ call {vg_aes_cbc_decrypt_unwiped}
 .base64 "ioIjuKIAA7WCAJMF8H+ThRUI"
 call {vg_zeroize}
 .base64 "ioIDtQIBg7ACAAVhgUIBEQqDIzBTACM0UwAjOFMAIzxTAAVhAUWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPgoA="
+.p2align 6
 .option pop"#,
         vg_aes_cbc_decrypt_unwiped = sym super::aes_cbc::vg_aes_cbc_decrypt_unwiped::vg_aes_cbc_decrypt_unwiped,
         vg_zeroize = sym super::zeroize::vg_zeroize,

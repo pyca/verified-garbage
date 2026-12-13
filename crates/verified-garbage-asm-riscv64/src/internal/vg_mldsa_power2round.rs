@@ -18,6 +18,7 @@ pub(crate) unsafe extern "C" fn vg_mldsa_power2round() {
 .base64 "g2cFAJ6XE9jXACOgBQGTGNgAs4cXQbOHd0AT2PdDM3joAMKXHMIRBZEFEQb9Fg=="
 bnez a3, 20b
 .base64 "goA="
+.p2align 6
 .option pop"#,
     )
 }

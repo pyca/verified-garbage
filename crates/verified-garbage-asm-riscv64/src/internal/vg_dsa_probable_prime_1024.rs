@@ -16,6 +16,7 @@ pub(crate) unsafe extern "C" fn vg_dsa_probable_prime_1024() {
 .base64 "QREG5MFHEwgACJMIACQ="
 call {vg_dsa_probable_prime}
 .base64 "omBBAYKA"
+.p2align 6
 .option pop"#,
         vg_dsa_probable_prime = sym crate::dsa::vg_dsa_probable_prime::vg_dsa_probable_prime,
     )

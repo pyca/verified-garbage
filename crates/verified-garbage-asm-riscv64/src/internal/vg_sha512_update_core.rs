@@ -90,6 +90,7 @@ bnez s4, 26b
 25:
 .base64 "gzAJCYM0iQmDOYkKAzoJC4M6iQsDOwkMAzkJCmlh"
 j 21b
+.p2align 6
 .option pop"#,
         vg_sha512_compress = sym crate::sha512::vg_sha512_compress::vg_sha512_compress,
     )

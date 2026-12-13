@@ -18,6 +18,7 @@ pub(crate) unsafe extern "C" fn vg_triple_des_modes_prepare() {
 .base64 "A8MDACOAYgCFA4UC/R4="
 bnez t4, 20b
 .base64 "Io8TBAoDtwIAAIUighI3AwAAfTOakiMwVDjBYv0yghJBY30zmpIjNFQ4twL/AJuC8g+CEjcD/wAbA/MPmpIjOFQ4txIPD5uC8vCCEjcTDw8bA/PwmpIjPFQ4tzIzM5uCMjOCEjczMzMbAzMzmpIjMFQ6t1JVVZuCUlWCEjdTVVUbA1NVmpIjNFQ6eoSCgA=="
+.p2align 6
 .option pop"#,
     )
 }

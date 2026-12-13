@@ -72,6 +72,7 @@ bnez t2, 26b
 .base64 "g08DAANGBQCzz88As//vALPPzwAzhvVAfZIzBshAM0YWAXWOs//PACMA8wGFBQUDBQX9Ew=="
 bnez t2, 27b
 .base64 "XoWKggO0AgeDtIIHA7kCCIO5gggDugIJg7qCCQO7AgqDu4IKA7wCC4O8gguDsAIMaWGCgA=="
+.p2align 6
 .option pop"#,
         vg_rsa_private_checked_precomputed = sym crate::rsa::vg_rsa_private_checked_precomputed::vg_rsa_private_checked_precomputed,
         vg_sha256_init_core = sym crate::sha256::vg_sha256_init_core::vg_sha256_init_core,

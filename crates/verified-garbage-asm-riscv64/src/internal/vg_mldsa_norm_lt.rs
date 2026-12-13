@@ -18,6 +18,7 @@ pub(crate) unsafe extern "C" fn vg_mldsa_norm_lt() {
 .base64 "g2IFALOzsgAzDlZAMz6+ALPjwwEzeHgAEQV9Ew=="
 bnez t1, 20b
 .base64 "QoWCgA=="
+.p2align 6
 .option pop"#,
     )
 }

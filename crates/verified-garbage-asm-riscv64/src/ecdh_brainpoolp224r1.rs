@@ -34,6 +34,7 @@ call {vg_brainpoolp224r1_mul_mod_p}
 .base64 "IoWTBQAoEwYAJpMGAAw="
 call {vg_brainpoolp224r1_mul_mod_p}
 .base64 "AU6DPgQkM27eAYM+hCQzbt4Bgz4EJTNu3gGDPoQlM27eAYFOs47OQbPuzgGT3v4Dk4j+/5PI+P+DMgRcs/ISASMwVFyDOARcgzKEKbPyEgET04IBIwBpABPTAgGjAGkAE9OCACMBaQAT0wIAowFpAIMyBCmz8hIBE9OCAyMCaQAT0wIDowJpABPTggIjA2kAE9MCAqMDaQAT04IBIwRpABPTAgGjBGkAE9OCACMFaQAT0wIAowVpAIMyhCiz8hIBE9OCAyMGaQAT0wIDowZpABPTggIjB2kAE9MCAqMHaQAT04IBIwhpABPTAgGjCGkAE9OCACMJaQAT0wIAowlpAIMyBCiz8hIBE9OCAyMKaQAT0wIDowppABPTggIjC2kAE9MCAqMLaQAT04IBIwxpABPTAgGjDGkAE9OCACMNaQAT0wIAow1pAAM1BFwFiYMwhAEDOQQBBGSDOQQCAGCBQgElgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
+.p2align 6
 .option pop"#,
         vg_brainpoolp224r1_check_point = sym super::ec_brainpoolp224r1_compressed::vg_brainpoolp224r1_check_point::vg_brainpoolp224r1_check_point,
         vg_brainpoolp224r1_mul = sym super::ecdh_brainpoolp224r1::vg_brainpoolp224r1_mul::vg_brainpoolp224r1_mul,

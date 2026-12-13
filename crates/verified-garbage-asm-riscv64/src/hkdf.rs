@@ -30,6 +30,7 @@ pub(crate) unsafe extern "C" fn vg_hkdf_extract(salt: *const u8, salt_len: usize
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 20b
 .base64 "IzBTACM0UwAjOFMAIzxTABMBAT4BRYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
+.p2align 6
 .option pop"#,
     )
 }
@@ -60,6 +61,7 @@ pub(crate) unsafe extern "C" fn vg_hkdf_key(prk: *const u8, prk_len: usize, key:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 20b
 .base64 "IzBTACM0UwATAQEhAUWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPgoA="
+.p2align 6
 .option pop"#,
     )
 }
@@ -116,6 +118,7 @@ bnez s5, 22b
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 28b
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCEwEBNwFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
+.p2align 6
 .option pop"#,
     )
 }

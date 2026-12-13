@@ -311,6 +311,7 @@ bnez t5, 287b
 .base64 "A8QOADN0lAEjAI4ABQ79Hn0f"
 bnez t5, 288b
 .base64 "BUUzdZUBAzQLCIM0iwgDOQsJgzmLCQM6CwqDOosKgzsLCwM8iwuDPAsMAz2LDIM9Cw0DO4sNgoA="
+.p2align 6
 .option pop"#,
     )
 }

@@ -40,6 +40,7 @@ bnez a4, 26b
 .base64 "soAjgIAAk1KEAKOAUACTUgQBI4FQAJNShAGjgVAAE1MEAiOCYACTUoMAo4JQAJNSAwEjg1AAk1KDAaODUAAjhEABk1KKAKOEUACTUgoBI4VQAJNSigGjhVAAE1MKAiOGYACTUoMAo4ZQAJNSAwEjh1AAk1KDAaOHUACDsAcfA7QHFIO0hxQDuQcVg7mHFQO6BxaDuocWA7sHF4O7hxcDvAcYg7yHGAO9BxmDvYcZ"
 20:
 .base64 "goA="
+.p2align 6
 .option pop"#,
         vg_aes_encrypt4 = sym crate::aes::vg_aes_encrypt4::vg_aes_encrypt4,
     )

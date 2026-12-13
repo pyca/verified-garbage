@@ -14,6 +14,7 @@ pub(crate) unsafe extern "C" fn vg_brainpoolp384r1_add_mod_p() {
         r#".option push
 .option arch, +m, +c
 .base64 "swO1ALMOxQAzD9UAkwb1f4UGdoX6iAFGAz8FAIO3CAA+nzM4/wAynzM2zwBCloM/hQCDt4gAvp8zuP8Asp8zts8AQpYDPgUBg7cIAT6eMzj+ADKeMzbOAEKWgz6FAYO3iAG+njO4/gCynjO2zgBClgxxg7cIAr6VM7j1ALKVM7bFAEKWGHWDt4gCPpczOPcAMpczNscAQpaBSLcCuXi1MoISNxj4zhsI2DrCkrMHXwAztVcAxpezuBcBqpgjsPMAt2IsU5uCYo2CEjfo4m8bCOhYwpKzh18AM7VXAMaXs7gXAaqYI7TzALciTu2bgnJeghI3+EiAGwjI7cKSswdeADO1VwDGl7O4FwGqmCO48wC3ktDqm4Ji74ISN7irEhsIuJTCkrOHXgAztVcAxpezuBcBqpgjvPMAt5Ki8JuCIgiCEjfIGa8bCAjiwpKzh1UAM7VXAMaXs7gXAaqYI7DzArfiRnObgtIXghI3mMdcGwh4LcKSswdXADO1VwDGl7O4FwGqmCO08wKz6MgAgUKzghJBg7cDALPH5wGz91cAs8fnASOw8wCDt4MAs8f3AbP3VwCzx/cBI7TzAIO3AwGzx8cBs/dXALPHxwEjuPMAg7eDAbPH1wGz91cAs8fXASO88wCDtwMCrY+z91cArY8jsPMCg7eDArmPs/dXALmPI7TzAoKA"
+.p2align 6
 .option pop"#,
     )
 }

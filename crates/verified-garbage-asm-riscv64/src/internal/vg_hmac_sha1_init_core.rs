@@ -56,6 +56,7 @@ bnez t3, 28b
 .base64 "ZoWBRROGSwGTBgAE"
 call {vg_sha1_update_core}
 .base64 "AUMjMGwAIzRsACM4bAAjPGwAIzBsAiM0bAIjOGwCIzxsAiMwbAQjNGwEIzhsBCM8bAQjMGwGgzCMBoM7DAeDPAwIAz2MCIM9DAkDPIwHDWGCgA=="
+.p2align 6
 .option pop"#,
         vg_sha1_init_core = sym crate::sha1::vg_sha1_init_core::vg_sha1_init_core,
         vg_sha1_update_core = sym crate::sha1::vg_sha1_update_core::vg_sha1_update_core,

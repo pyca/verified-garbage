@@ -390,6 +390,7 @@ call {vg_p384_add_mod_p}
 .base64 "gzIEQCMwVC6DMoRAIzRULoMyBEEjOFQugzKEQSM8VC6DMgRCIzBUMIMyhEIjNFQwgzIEQyM4VDCDMoRDIzxUMIMyBEQjMFQygzKERCM0VDKDMgRFIzhUMoMyhEUjPFQygzIERiMwVDSDMoRGIzRUNIMyBEcjOFQ0gzKERyM8VDSDMgRIIzBUNoMyhEgjNFQ2"
 bnez s1, 21b
 .base64 "kwD0f4OwEAyTBPR/g7SUCxME9H8DNBQLgoA="
+.p2align 6
 .option pop"#,
         vg_p384_mul_mod_p = sym crate::ec_p384::vg_p384_mul_mod_p::vg_p384_mul_mod_p,
         vg_p384_add_mod_p = sym crate::ec_p384::vg_p384_add_mod_p::vg_p384_add_mod_p,

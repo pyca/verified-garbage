@@ -515,6 +515,7 @@ bnez t3, 2127b
 .base64 "A08DADN/3wEjgOIBhQJ9E30e"
 bnez t3, 2128b
 .base64 "A7UNDQYFA7+NDXqVA7QNAIO0jQADuQ0Bg7mNAQO6DQKDuo0CA7sNA4O7jQMDvA0Eg7yNBAO9DQWDvY0FgoA="
+.p2align 6
 .option pop"#,
         vg_rsa_keygen_inverse = sym crate::rsa_keygen::vg_rsa_keygen_inverse::vg_rsa_keygen_inverse,
     )

@@ -16,6 +16,7 @@ pub(crate) unsafe extern "C" fn vg_mldsa87_verify_core() {
 .base64 "QREG5CqHgUc="
 call {vg_mldsa87_verify_with_cache}
 .base64 "omBBAYKA"
+.p2align 6
 .option pop"#,
         vg_mldsa87_verify_with_cache = sym crate::mldsa87::vg_mldsa87_verify_with_cache::vg_mldsa87_verify_with_cache,
     )

@@ -389,6 +389,7 @@ bnez s1, 250b
 .base64 "IoWTBQA+EwYAPpMGAGI="
 call {vg_p224_mul_mod_n}
 .base64 "gzAEXoKA"
+.p2align 6
 .option pop"#,
         vg_p224_mul_mod_n = sym crate::ecdsa_p224::vg_p224_mul_mod_n::vg_p224_mul_mod_n,
     )

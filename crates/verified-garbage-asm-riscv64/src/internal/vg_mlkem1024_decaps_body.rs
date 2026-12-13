@@ -159,6 +159,7 @@ bnez s6, 216b
 .base64 "g0YFAAPHBQC5jrP2dgC5jiMA1gAFBYUFBQZ9Gw=="
 bnez s6, 217b
 .base64 "UoWDsA1Vg7mNUAO6DVGDuo1RA7sNUoO7jVIDvA1Tg7yNUwO9DVSDvY1UgoA="
+.p2align 6
 .option pop"#,
         vg_mlkem1024_decode_decompress = sym crate::mlkem1024::vg_mlkem1024_decode_decompress::vg_mlkem1024_decode_decompress,
         vg_mlkem_ntt = sym crate::mlkem1024::vg_mlkem_ntt::vg_mlkem_ntt,

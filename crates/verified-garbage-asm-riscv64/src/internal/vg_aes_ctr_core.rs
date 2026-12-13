@@ -27,6 +27,7 @@ j 23f
 bnez s5, 21b
 20:
 .base64 "kwL7f6ECk/KC/4OwAgGDtIIBA7kCAoO5ggIDugIDg7qCAwO7AgSCgA=="
+.p2align 6
 .option pop"#,
         vg_aes_ctr32 = sym crate::aes::vg_aes_ctr32::vg_aes_ctr32,
     )

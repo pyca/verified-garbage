@@ -288,6 +288,7 @@ call {vg_p521u_mul_mod_p}
 .base64 "IoWTBQBMEwYATIFG"
 call {vg_p521u_pack_mod_p}
 .base64 "kwD0f4OwkE8TCvR/AzoaUJME9H+DtBRPEwT0fwM0lE6CgA=="
+.p2align 6
 .option pop"#,
         vg_p521u_unpack_mod_p = sym crate::ec_p521::vg_p521u_unpack_mod_p::vg_p521u_unpack_mod_p,
         vg_p521u_mul_mod_p = sym crate::ec_p521::vg_p521u_mul_mod_p::vg_p521u_mul_mod_p,

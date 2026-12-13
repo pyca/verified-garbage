@@ -27,6 +27,7 @@ pub(crate) unsafe extern "C" fn vg_aes_cfb8_encrypt(schedule: *const [u8; 240], 
 .base64 "k4L3f6ECk/KC/yO4EgAjvJIAvoQ="
 call {vg_aes_cfb8_enc_chain}
 .base64 "k4L0f6ECk/KC/4OwAgGDtIIBgUIBRYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
+.p2align 6
 .option pop"#,
         vg_aes_cfb8_enc_chain = sym super::aes_cfb8::vg_aes_cfb8_enc_chain::vg_aes_cfb8_enc_chain,
     )
@@ -56,6 +57,7 @@ pub(crate) unsafe extern "C" fn vg_aes_cfb8_decrypt(schedule: *const [u8; 240], 
 .base64 "k4L3f6ECk/KC/yO4EgAjvJIAvoQ="
 call {vg_aes_cfb8_dec_chain}
 .base64 "k4L0f6ECk/KC/4OwAgGDtIIBgUIBRYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
+.p2align 6
 .option pop"#,
         vg_aes_cfb8_dec_chain = sym super::aes_cfb8::vg_aes_cfb8_dec_chain::vg_aes_cfb8_dec_chain,
     )

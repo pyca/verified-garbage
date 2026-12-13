@@ -402,6 +402,7 @@ call {vg_p256_add_mod_p}
 .base64 "gzIELCMwVCCDMoQsIzRUIIMyBC0jOFQggzKELSM8VCCDMgQuIzBUIoMyhC4jNFQigzIELyM4VCKDMoQvIzxUIoMyBDAjMFQkgzKEMCM0VCSDMgQxIzhUJIMyhDEjPFQk"
 bnez s1, 21b
 .base64 "gzAEX4M0hF4DNARegoA="
+.p2align 6
 .option pop"#,
         vg_p256_mul_mod_p = sym crate::ec_p256::vg_p256_mul_mod_p::vg_p256_mul_mod_p,
         vg_p256_add_mod_p = sym crate::ec_p256::vg_p256_add_mod_p::vg_p256_add_mod_p,

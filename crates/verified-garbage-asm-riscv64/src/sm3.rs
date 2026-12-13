@@ -19,6 +19,7 @@ pub(crate) unsafe extern "C" fn vg_sm3_init(state: *mut [u8; 96]) {
         r#".option push
 .option arch, +m, +c
 .base64 "txKAc5uC8mYjAFUAE9OCAKMAZQAT0wIBIwFlABPTggGjAWUAt7IUSZuCkisjAlUAE9OCAKMCZQAT0wIBIwNlABPTggGjA2UAt0IkF5uCci0jBFUAE9OCAKMEZQAT0wIBIwVlABPTggGjBWUAtwKK2puCAmAjBlUAE9OCAKMGZQAT0wIBIwdlABPTggGjB2UAtzJvqZuCwgsjCFUAE9OCAKMIZQAT0wIBIwllABPTggGjCWUAt0IxFpuCooojClUAE9OCAKMKZQAT0wIBIwtlABPTggGjC2UAt/KN45uC0uQjDFUAE9OCAKMMZQAT0wIBIw1lABPTggGjDWUAtxL7sJuC4uQjDlUAE9OCAKMOZQAT0wIBIw9lABPTggGjD2UAgUIBRYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
+.p2align 6
 .option pop"#,
     )
 }
@@ -107,6 +108,7 @@ bnez s4, 21b
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 221b
 .base64 "IzBTACM0UwBJYQFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
+.p2align 6
 .option pop"#,
         vg_sm3_compress = sym super::sm3::vg_sm3_compress::vg_sm3_compress,
     )
@@ -158,6 +160,7 @@ beqz s6, 20b
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 27b
 .base64 "IzBTACM0UwBJYQFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
+.p2align 6
 .option pop"#,
         vg_sm3_compress = sym super::sm3::vg_sm3_compress::vg_sm3_compress,
     )
