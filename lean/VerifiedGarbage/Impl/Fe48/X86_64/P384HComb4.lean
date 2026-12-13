@@ -150,4 +150,87 @@ def quadB : Prog isa :=
   .seq (.block quad2) <| .seq mul8n <| .seq (.block quad3) <| .seq mul8n <| .seq (.block quad4) <| .seq mul8n <| .seq (.block quad5) <|
   .seq mul8n <| .seq (.block quad6) <| .seq mul8n (.block quad7)
 
+/-! ## The entries
+
+As `P384HComb.lean`'s, for the table of 16 combs and four rounds: the bits of
+`B` at `TB2`, and those that a pass reads at `TB4` (`init4`). -/
+
+def TB2 : Nat := 7168
+def E2 : Nat := 3776
+
+/-- The teeth: the signed comb's of four rounds, with the bits a pass reads at `TB4`. -/
+def K4 : TCombCfg := { Ecdsa.X86_64.p384x.combCfgHJ Ecdsa.X86_64.p384h4 with bits := TB4 }
+
+/-- `rdx` at the table of comb `rbx mod 16`. -/
+def table4 : List Instr :=
+  [.mov .rax (.reg .rbx), .alu .and .rax (.imm 15), .mov32 .rcx (.imm 3072), .mul .rcx, .leaSym .rdx Ecdsa.X86_64.p384h4.d.tsym, .alu .add .rdx (.reg .rax)]
+
+/-- The entry of digit `rbx` to `en` (`x`, then `y` not negated), `r9` all ones if its top tooth is clear (it is negated). -/
+def selBody (en : Nat) : Prog isa :=
+  .seq (.block (K4.hsignMask 4 0 ++ ([.mov .r9 (.reg .rcx)] : List Instr) ++ K4.hdigit 4 0 ++ index ++ table4)) <|
+  .seq (rowsN 5 1 3 E2) <|
+  .block (([.mov .rdx (.reg .rdi), .alu .add .rdx (.imm (BitVec.ofNat 32 E2))] : List Instr) ++
+    ([32, 0].flatMap fun c => tree 96 10 1 c 0 ++ ([.vmovdqu32Store (sc (en + c)) .xmm0] : List Instr)) ++ ([.vop .vzeroupper] : List Instr))
+
+/-- The entry of the first accumulator's digit. -/
+def sel : Prog isa := .call "vg_p384_hcomb_sel_ifma" (selBody EN4)
+/-- The entry of the second's. -/
+def sel2 : Prog isa := .call "vg_p384_hcomb_sel2_ifma" (selBody EN24)
+/-- The point of digit `rbx`, as `(x, y, 0, 0)` in `ymm0`–`ymm7`, `y` negated where `r9` is all ones. -/
+def point4 : Prog isa := .call "vg_p384_hcomb_point_ifma" <|
+  .seq (selBody EN4) (.block (([.mov .rdx (.reg .rdi), .alu .add .rdx (.imm (BitVec.ofNat 32 EN4))] : List Instr) ++ limbsV))
+
+/-- The entries of the digits `rbx + 1` and `rbx + 17` into slot `SN`, while an addition runs. -/
+def mid : Prog isa :=
+  .seq (.block [.alu .add .rbx (.imm 1)]) <| .seq sel <|
+  .seq (.block [.store (at_ .rdi (SG4 + 8)) .r9, .mov .r13 (.reg .r12), .alu .add .rbx (.imm 16)]) <| .seq sel2 <|
+  .block (([.store (at_ .rdi (SG4 + 40)) .r9, .alu .sub .rbx (.imm 17)] : List Instr) ++ pairC)
+
+/-- The masks of the addition, from `r15` and `r14`. -/
+def putKeep4 : List Instr :=
+  ((List.range 4).map fun i => .store (at_ .r10 (240 + 8 * i)) .r15) ++ (List.range 4).map fun i => .store (at_ .r10 (272 + 8 * i)) .r14
+
+/-- A step: the addition of the entry in `SN`, and while it runs, the next entry, but after the last. -/
+def step4 : Prog isa :=
+  .seq (.block (putKeep4 ++ [.alu .add .rbx (.imm 1)])) <| .seq stepA <|
+  .seq (.block [.mov .r15 (.reg .r13), .mov .r14 (.reg .r12), .alu .cmp .rbx (.imm 15)]) <| .seq (.ite .ae (.block []) mid) <|
+  .seq stepB (.block [.alu .cmp .rbx (.imm 16)])
+
+/-! ## The comb -/
+
+/-- `ρ⁻¹`'s limbs, for the sum (`hsum`). -/
+def RI4 : Nat := 7680
+
+/-- The words of `K`'s rows, as one number. -/
+def kRowsNum : Nat := krows.foldr (fun w a => w + 2 ^ 64 * a) 0
+
+/-- `B`, the bits of `B` at `TB2` and those of `⌊B / 4⌋` and `⌊B / 8⌋` at
+`TB4` (rounds 2 and 3, the first pass's), and the constants: `ρ⁻¹`, `K`'s
+rows, the pass, the signs and the element one. -/
+def init4 : Prog isa :=
+  .seq (.block (WinCfg.addConst 6 P384.Comb.KS P384.Comb.KD P384.HComb.c0)) <| .seq (bits P384.Comb.KD TB2 56) <|
+  .block (copy 48 TB4 (TB2 + 2) ++ copy 48 (TB4 + 384) (TB2 + 3) ++ setConst 8 RI4 (limbWords P384.rInv) ++ setConst 30 P384.Comb.KC P384.knum ++
+    ([.mov .r10 (.reg .rdi), .alu .add .r10 (.imm (BitVec.ofNat 32 P384.Comb.KC))] : List Instr) ++ setConst 12 (P384.Comb.KC + KR) kRowsNum ++
+    setConst 1 PASS 0 ++ setConst 8 SG4 0 ++ setConst 8 ONE 1 ++ ([.alu32 .xor .rbx (.reg .rbx)] : List Instr))
+
+/-- The first points (digits 0 and 16) to slot `ST`, the next (1 and 17) to
+`SE`, and the accumulators from them: `(1, 1, y, x)` of the first and `R`
+and `P` of the next. -/
+def set4 : Prog isa :=
+  .seq (pairF 8 W4 16 ST point4) <| .seq (.block [.alu .add .rbx (.imm 1)]) <| .seq (pair 8 W4 16 point4) <|
+  .block (start1 8 W4 ++ rhoZ 8 ONE ++ start2 8 W4 ++ ([.mov .r15 (.reg .r13), .mov .r14 (.reg .r12)] : List Instr))
+
+/-- Between the passes: the bits of `B` and `⌊B / 2⌋` at `TB4` (rounds 0
+and 1), the first points (digits 0 and 16), and the accumulators quadrupled,
+with `R` and `P` of those points. -/
+def quadPhase : Prog isa :=
+  .seq (.block (copy 48 TB4 TB2 ++ copy 48 (TB4 + 384) (TB2 + 1) ++ ([.mov32 .rbx (.imm 0)] : List Instr))) <| .seq (pair 8 W4 16 point4) <|
+  .seq (.block [.mov .r15 (.reg .r13), .mov .r14 (.reg .r12)]) <| .seq quadA <| .seq mid quadB
+
+/-- The two passes. -/
+def passes : Prog isa :=
+  .loop (.seq (.loop step4 .ne) <|
+    .seq (.block [.mov .rax (.mem (at_ .rdi PASS)), .alu .add .rax (.imm 1), .store (at_ .rdi PASS) .rax, .alu .cmp .rax (.imm 1)]) <|
+    .seq (.ite .ne (.block []) quadPhase) (.block [.mov .rax (.mem (at_ .rdi PASS)), .alu .cmp .rax (.imm 2)])) .ne
+
 end VG.Impl.Fe48.X86_64.P384.HComb4
