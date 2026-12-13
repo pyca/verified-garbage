@@ -152,7 +152,7 @@ def backWith (generator : Prog isa) : Prog isa :=
 /-- `vg_ecdsa_<curve>_verify`. -/
 def verifyWith (generator : Prog isa) : Prog isa :=
   .seq (prefix' c) <| .seq (.block (loadS c)) <|
-  .seq (.block (Impl.Ecdh.Arm.Cfg.peerAt c .r0)) <| .seq (Impl.Ecdh.Arm.Cfg.validate c) (backWith c generator)
+  .seq (Impl.Ecdh.Arm.Cfg.peerAt c .r0) <| .seq (Impl.Ecdh.Arm.Cfg.validate c) (backWith c generator)
 
 def verify : Prog isa := verifyWith c c.gen
 

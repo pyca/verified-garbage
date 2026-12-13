@@ -2,6 +2,8 @@ module
 
 public import VerifiedGarbage.Impl.Ecdh.Arm
 public import VerifiedGarbage.Proof.Ecdsa.Arm.Fixed
+import VerifiedGarbage.Proof.Ecdsa.Arm.Flags
+public import VerifiedGarbage.Proof.Framework.Arm.Keep
 import VerifiedGarbage.Proof.Ecdsa.Arm.Finish
 import VerifiedGarbage.Proof.Ecdsa.Arm.Scalar
 import VerifiedGarbage.Proof.Weierstrass.Arm.BytesLen
@@ -48,6 +50,29 @@ theorem checkLtP_ok (c : Cfg) {s : State} {base : Addr} {size : Nat} (hs : Scr s
   refine VG.Proof.X25519.Arm.WP.append (ltM_ok c hs ha hm) fun s₁ ⟨e₁, k₁, m₁⟩ => ?_
   refine WP.mono (andFlag_ok c (hs.of_rest k₁ (by decide)) hf) fun s₂ ⟨e₂, k₂, O₂⟩ => ?_
   exact ⟨by rw [e₂, e₁, flagW, flagW, m₁], k₁.trans (k₂.mono (by simp)), by rw [← m₁]; exact O₂⟩
+
+theorem checkLtP_writes (c : Cfg) (a : Nat) :
+    writesOnly chkRegs (.block (Impl.Ecdh.Arm.Cfg.checkLtP c a)) = true := by
+  simp [writesOnly, instrs, Impl.Ecdh.Arm.Cfg.checkLtP, Cfg.ltM, Cfg.ltDigit, Cfg.andFlag, mask16, half,
+    dsts, dstOf, List.all_flatMap, -List.all_eq_true] <;> simp
+
+/-- `checkLtPC a`: `checkLtP a`, called. -/
+theorem checkLtPC_ok (c : Cfg) {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {tag : String}
+    {a : Nat} (ha : a + 8 * c.n ≤ size) (hm : c.sl MP + 8 * c.n ≤ size) (hf : c.sl FLAG + 4 ≤ size) :
+    WP isa (Impl.Ecdh.Arm.Cfg.checkLtPC c tag a) s fun s' =>
+      flagW c base s' = flagW c base s &&&
+        mask32 (wordsVal s.mem base a c.n < wordsVal s.mem base (c.sl MP) c.n) ∧
+      Rest [.r0, .r3, .r4, .r5, .r6, .r7, .r8, .r10] s s' ∧ Outside base (c.sl FLAG) 4 s.mem s'.mem :=
+  wp_chkCall (checkLtP_writes c a) fun u R M =>
+    WP.mono (checkLtP_ok c (hs.of_rest R (by decide)) ha hm hf) fun t ⟨F, k, O⟩ t' k' m' hl => by
+      obtain L : Rest [.r0, .r3, .r4, .r5, .r6, .r7, .r8, .r10, .lr] s t' :=
+        (R.mono (by simp)).trans ((k.mono (by simp)).trans (k'.mono (by simp)))
+      refine ⟨?_, ⟨fun r hr => ?_, L.rd, L.wr, L.sp⟩, by rw [m', ← M]; exact O⟩
+      · simp only [flagW] at F ⊢
+        rw [m', F, M]
+      · by_cases hlr : r = .lr
+        · subst hlr; exact hl
+        · exact L.gpr r (by revert hr hlr; cases r <;> decide)
 
 /-! ## Zero -/
 
@@ -123,13 +148,12 @@ variable {c : Cfg}
 
 open VG.Impl.Ecdh.Arm (QY R2P BP)
 
-theorem peer_eq (c : Cfg) (q : Reg) : Impl.Ecdh.Arm.Cfg.peerAt c q =
+theorem peer_eq (c : Cfg) (q : Reg) : Impl.Ecdh.Arm.Cfg.peerLoad c q =
     setConst c.n (c.sl R2P) (c.R * c.R % c.C.p) ++ (setConst c.n (c.sl BP) (c.mont c.C.b) ++
     (.dp .add .r6 q (.imm 1) :: (loadBytes c.C.len c.n (c.sl E) .r6 ++
     (.dp .add .r6 .r6 (.imm (BitVec.ofNat 32 c.C.len)) :: (loadBytes c.C.len c.n (c.sl QY) .r6 ++
-    (Impl.Ecdh.Arm.Cfg.checkLead c q ++
-    (Impl.Ecdh.Arm.Cfg.checkLtP c (c.sl E) ++ Impl.Ecdh.Arm.Cfg.checkLtP c (c.sl QY)))))))) := by
-  simp only [Impl.Ecdh.Arm.Cfg.peerAt, Impl.Ecdh.Arm.Cfg.consts, List.flatMap_cons, List.flatMap_nil,
+    Impl.Ecdh.Arm.Cfg.checkLead c q))))) := by
+  simp only [Impl.Ecdh.Arm.Cfg.peerLoad, Impl.Ecdh.Arm.Cfg.consts, List.flatMap_cons, List.flatMap_nil,
     List.append_nil, List.append_assoc, List.cons_append, List.nil_append]
 
 /-- A slot apart from the one an operation wrote keeps its number. -/
@@ -145,8 +169,8 @@ theorem peer_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base size) 
     (hq4 : q ≠ .r4) (hq6 : q ≠ .r6) (hqfit : (s.gpr q).toNat + (1 + 2 * c.C.len) ≤ 2 ^ 32)
     (hin : (⟨State.addr (s.gpr q), 1 + 2 * c.C.len⟩ : Region) ∈ s.rd ++ s.wr)
     (hd : Region.Disjoint ⟨State.addr (s.gpr q), 1 + 2 * c.C.len⟩ ⟨base, size⟩) (hmp : sv c base s MP = c.C.p) :
-    WP isa (.block (Impl.Ecdh.Arm.Cfg.peerAt c q)) s fun s' =>
-      Scr s' base size ∧ Rest [.r3, .r4, .r5, .r6, .r7, .r8] s s' ∧
+    WP isa (Impl.Ecdh.Arm.Cfg.peerAt c q) s fun s' =>
+      Scr s' base size ∧ Rest [.r0, .r3, .r4, .r5, .r6, .r7, .r8, .r10] s s' ∧
       Unch base (slW c [R2P, BP, E, QY] ++ [(c.sl FLAG, 4)]) s.mem s'.mem ∧
       sv c base s' R2P = c.R * c.R % c.C.p ∧ sv c base s' BP = c.mont c.C.b ∧
       sv c base s' E = ofBytes (Spec.Ecdsa.bytesAt s.mem (State.addr (s.gpr q) + BitVec.ofNat 64 1) c.C.len) ∧
@@ -170,7 +194,8 @@ theorem peer_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base size) 
   obtain hq : q ∉ [Reg.r4, .r6] := by simp [hq4, hq6]
   generalize hq32 : s.gpr q = q32 at hqfit hin hd ⊢
   generalize hq64 : State.addr q32 = qa at hin hd ⊢
-  rw [peer_eq]
+  rw [Impl.Ecdh.Arm.Cfg.peerAt, peer_eq]
+  refine WP.seq ?_
   -- The constants.
   refine VG.Proof.X25519.Arm.WP.append (setConst_ok hs hR2 (show c.R * c.R % c.C.p < 2 ^ (64 * c.n) from
     Nat.lt_trans (Nat.mod_lt _ (by omega_arith)) hpl)) fun s₁ ⟨e₁, k₁, O₁⟩ => ?_
@@ -229,17 +254,17 @@ theorem peer_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base size) 
   obtain hrw₆ : s₆.rd ++ s₆.wr = s.rd ++ s.wr := by rw [K₆.rd, K₆.wr]
   obtain hq₆ : State.addr (s₆.gpr q) = qa := by rw [K₆.gpr _ hq, hq32, hq64]
   -- the first byte
-  refine VG.Proof.X25519.Arm.WP.append (checkLead_ok c hs₆ (q := q)
+  refine WP.mono (checkLead_ok c hs₆ (q := q)
     ⟨_, by rw [hrw₆]; exact hin, by
       have := Offset.contains_base qa (d := 0) (n := 1) (k := 1 + 2 * c.C.len) (by omega_arith) (by omega_arith)
       rw [BitVec.add_zero] at this; rw [hq₆]; exact this⟩ hF) fun s₇ ⟨f₇, k₇, O₇⟩ => ?_
   rw [hq₆] at f₇
   obtain hs₇ := hs₆.of_rest k₇ (by decide)
   -- `x < p`
-  refine VG.Proof.X25519.Arm.WP.append (checkLtP_ok c hs₇ hE hM hF) fun s₈ ⟨f₈, k₈, O₈⟩ => ?_
+  refine WP.seq (WP.mono (checkLtPC_ok c hs₇ hE hM hF) fun s₈ ⟨f₈, k₈, O₈⟩ => ?_)
   obtain hs₈ := hs₇.of_rest k₈ (by decide)
   -- `y < p`
-  refine WP.mono (checkLtP_ok c hs₈ hY hM hF) fun s₉ ⟨f₉, k₉, O₉⟩ => ?_
+  refine WP.mono (checkLtPC_ok c hs₈ hY hM hF) fun s₉ ⟨f₉, k₉, O₉⟩ => ?_
   -- The slots.
   obtain v₆ : ∀ {i}, i < 45 → i ≠ R2P → i ≠ BP → i ≠ E → i ≠ QY →
       wordsVal s₆.mem base (c.sl i) c.n = wordsVal s.mem base (c.sl i) c.n :=

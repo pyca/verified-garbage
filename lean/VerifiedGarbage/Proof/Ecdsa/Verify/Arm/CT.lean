@@ -109,7 +109,7 @@ theorem Eqv.relCT {p q : Prog isa} (h : Eqv p q) {P Q : State → State → Prop
 /-- `verifyWith` up to the call of `vg_<curve>_mul_public`. -/
 def verifyHead (c : Cfg) (generator : Prog isa) : Prog isa :=
   seqs [Impl.Ecdsa.Verify.Arm.Cfg.prefix' c, .block (Impl.Ecdsa.Verify.Arm.Cfg.loadS c),
-    .block (Impl.Ecdh.Arm.Cfg.peerAt c .r0), Impl.Ecdh.Arm.Cfg.validate c,
+    Impl.Ecdh.Arm.Cfg.peerAt c .r0, Impl.Ecdh.Arm.Cfg.validate c,
     Impl.Ecdsa.Verify.Arm.Cfg.scalars c, pow c.powN c.SN c.umaal, Impl.Ecdsa.Verify.Arm.Cfg.uv c,
     Impl.Ecdsa.Verify.Arm.Cfg.scalarAt c U, generator, .block (Impl.Ecdsa.Verify.Arm.Cfg.save c),
     Impl.Ecdsa.Verify.Arm.Cfg.scalarAt c V] (.block (c.callMulArgs PX PY))
@@ -129,7 +129,7 @@ theorem verifyWith_eqv {C : Impl.Weierstrass.Mul.Curve} (hm : c.mul = some C) (g
       (.seq (.seq (verifyHead c generator) (.call (pubName c C) c.pubFn)) (verifyTail c)) := by
   have e : Impl.Ecdsa.Verify.Arm.Cfg.verifyWith c generator =
       seqs [Impl.Ecdsa.Verify.Arm.Cfg.prefix' c, .block (Impl.Ecdsa.Verify.Arm.Cfg.loadS c),
-        .block (Impl.Ecdh.Arm.Cfg.peerAt c .r0), Impl.Ecdh.Arm.Cfg.validate c,
+        Impl.Ecdh.Arm.Cfg.peerAt c .r0, Impl.Ecdh.Arm.Cfg.validate c,
         Impl.Ecdsa.Verify.Arm.Cfg.scalars c, pow c.powN c.SN c.umaal, Impl.Ecdsa.Verify.Arm.Cfg.uv c]
         (.seq (seqs [Impl.Ecdsa.Verify.Arm.Cfg.scalarAt c U, generator,
             .block (Impl.Ecdsa.Verify.Arm.Cfg.save c), Impl.Ecdsa.Verify.Arm.Cfg.scalarAt c V]
@@ -144,7 +144,7 @@ theorem verifyWith_eqv {C : Impl.Weierstrass.Mul.Curve} (hm : c.mul = some C) (g
   rw [e]
   refine (Eqv.seqs_right _ ((Eqv.seqs_left _ _ _).trans (Eqv.seqs_right _ ?_))).trans
     ((Eqv.seqs_pre [Impl.Ecdsa.Verify.Arm.Cfg.prefix' c, .block (Impl.Ecdsa.Verify.Arm.Cfg.loadS c),
-      .block (Impl.Ecdh.Arm.Cfg.peerAt c .r0), Impl.Ecdh.Arm.Cfg.validate c,
+      Impl.Ecdh.Arm.Cfg.peerAt c .r0, Impl.Ecdh.Arm.Cfg.validate c,
       Impl.Ecdsa.Verify.Arm.Cfg.scalars c, pow c.powN c.SN c.umaal, Impl.Ecdsa.Verify.Arm.Cfg.uv c,
       Impl.Ecdsa.Verify.Arm.Cfg.scalarAt c U, generator, .block (Impl.Ecdsa.Verify.Arm.Cfg.save c),
       Impl.Ecdsa.Verify.Arm.Cfg.scalarAt c V] (.block (c.callMulArgs PX PY))
