@@ -211,16 +211,24 @@ def decrypt : Prog isa := ecb false
 `vg_blowfish_expand_key(key = r3, key_len = r4, schedule = r5,
 scratch = r6)`. -/
 
-/-- `d := v` for a 64-bit constant: the high word with `lis` and `ori`,
-shifted up by `sldi`, then the low word with `oris` and `ori`. -/
-def movImm64 (d : Reg) (v : BitVec 64) : List Instr :=
-  [.lis d (v.extractLsb' 48 16), .ori d d (v.extractLsb' 32 16), .lsl d d 32,
-   .oris d d (v.extractLsb' 16 16), .ori d d (v.extractLsb' 0 16)]
+/-- The name of the static holding the initial schedule (`Impl.Blowfish.initWords`). -/
+def initSym : String := "VG_BLOWFISH_INIT"
 
-/-- The initial schedule (`Impl.Blowfish.initWords`), a doubleword at a
-time, as immediates. -/
-def initSchedule : List Instr :=
-  (List.range 521).flatMap fun i => movImm64 tmp (Impl.Blowfish.initWord i) ++ [.store .d tmp .r5 (8 * i)]
+def initConsts : List (String × List (BitVec 64)) := [(initSym, Impl.Blowfish.initWords)]
+
+/-- The static's address into `tmp`, the link register kept in `r7` around
+`adrSym`, which changes it. -/
+def initHead : List Instr := [.mflr .r7, .adrSym tmp initSym, .mtlr .r7]
+
+/-- A doubleword from `tmp` to `ptr`, and the next. -/
+def copyBody : List Instr :=
+  [.load .d .r7 tmp 0, .store .d .r7 ptr 0, .addi tmp tmp 8, .addi ptr ptr 8, .subi cnt cnt 1]
+
+/-- The initial schedule (`Impl.Blowfish.initWords`), its 521 doublewords
+copied from the static `initSym` to the schedule at `r5`. -/
+def initSchedule : Prog isa :=
+  .seq (.block initHead) (.seq (.block [.logic .or ptr .r5 .r5, .li cnt 521])
+    (.loop (.block copyBody) (.nonzero .d cnt)))
 
 /-- The next key byte into the low byte of `r10` (shifted up), cycling: the
 byte at `r3 + r9`, then `r9 := r9 + 1`, or 0 at `key_len` (`r4`). -/
@@ -269,8 +277,8 @@ def encryptS : Prog isa :=
   .seq (.block [.logic .or ptr sch sch, .li cnt 512]) (.loop (.seq (cipher true) storeS) (.nonzero .d cnt))
 
 def expandKey : Prog isa :=
-  .seq (.block (save ++ initSchedule)) (.seq keyP
+  .seq (.block save) (.seq initSchedule (.seq keyP
     (.seq (.block [.li zero 0, .logic .or sch .r5 .r5, .li xL 0, .li xR 0])
-      (.seq encryptP (.seq encryptS (.block restore)))))
+      (.seq encryptP (.seq encryptS (.block restore))))))
 
 end VG.Impl.Blowfish.PPC64LE
