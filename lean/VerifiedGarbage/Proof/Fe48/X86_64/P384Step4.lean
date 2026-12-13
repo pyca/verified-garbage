@@ -29,7 +29,7 @@ open VG.Proof.Mont VG.Proof.Mont.X86_64
 open VG.Proof.Fe48.X86_64 VG.Proof.Fe48.X86_64.Comb VG.Proof.P256.X86_64.Ifma
 open VG.Proof.Fe48.X86_64.Wide (nmem view Geo)
 open VG.Proof.Fe48.X86_64.P384.Quad (geo4 sn2)
-open VG.Proof.Fe48.X86_64.P384.Pair (PI ent pair_hold pairC_ok)
+open VG.Proof.Fe48.X86_64.P384.Pair (PI ent pair_hold pairCT_ok)
 open VG.Impl.Rsa.X86_64.CrtIfma (at_ vreg)
 open VG.Spec.P384 (p)
 
@@ -173,6 +173,145 @@ theorem tent_eq {m : Mem} {en : Nat} {X j : Nat} {mT : Mem}
       rw [show en + 8 * (6 + i) = en + (48 + 8 * i) by omega] at this
       exact this]
 
+/-- What `selPair` writes before its pair conversion. -/
+def pre4 : List (Nat × Nat) := [(3008, 96), (3136, 96), (3776, 192), (3696, 64)]
+/-- What it writes. -/
+def pW (f : Nat) : List (Nat × Nat) := pre4 ++ [(4096 + 512 * f, 512)]
+
+theorem holdsu_congr {U : Fu} {al n : Nat} {s : State} {K : List Ent} {x y : Nat → Fin p} (h : Holdsu U al n s K x) (hx : ∀ i < K.length, x i = y i) :
+    Holdsu U al n s K y := fun i hi => by rw [← hx i hi]; exact h i hi
+
+theorem selPair_ok {X : Nat} {s : State} (hs : Scr s base 8192) (h10 : s.gpr .r10 = base + BitVec.ofNat 64 3296) (hT : HTab4 base T s) (hB : Bits4 X base s.mem)
+    {f cc j : Nat} (hf : f < 6) (hcc : cc ≤ j + 16) (hj : j + 16 < 32) (hb : s.gpr .rbx = BitVec.ofNat 64 j)
+    (hm : s.mem.readW (base + BitVec.ofNat 64 (3296 + 96)) 64 = BitVec.ofNat 64 (2 ^ 48 - 1))
+    (hmk : ∀ j < 4, s.mem.readW (base + BitVec.ofNat 64 (3296 + 136 + 8 * j)) 64 = if j = 1 then BitVec.allOnes 64 else 0)
+    (hsg0 : ∀ k < 8, k ≠ 1 → k ≠ 5 → s.mem.readW (base + BitVec.ofNat 64 (SG4 + 8 * k)) 64 = 0) :
+    WP isa (selPair f cc).inline s fun t => KeepRegs midR s t ∧ t.gpr .rbx = BitVec.ofNat 64 (j + 16 - cc) ∧ Unch base (pW f) s.mem t.mem ∧ t.syms = s.syms ∧
+      t.gpr .r13 = sg false ∧ t.gpr .r12 = sg false ∧
+      (∀ k < 8, t.mem.readW (base + BitVec.ofNat 64 (SG4 + 8 * k)) 64 =
+        if k = 1 then sg (!hTop X 6 4 j 0) else if k = 5 then sg (!hTop X 6 4 (j + 16) 0) else 0) ∧
+      ∀ h < 2, Holdsu U8 0 8 (view geo4 base h t) [⟨160 + 8 * f, 0, 1⟩, ⟨160 + 8 * f, 1, 1⟩]
+        (fun i => if i = 0 then (tent s.mem T X (j + 16 * h)).1 else (tent s.mem T X (j + 16 * h)).2) := by
+  have nw := hs.nowrap
+  have e0 : (selPair f cc).inline = .seq (selBody EN4)
+      (.seq (.block [.store (at_ .rdi (SG4 + 8)) .r9, .mov .r13 (.reg .r12), .alu .add .rbx (.imm (BitVec.ofNat 32 16))]) (.seq (selBody EN24)
+      (.block (([.store (at_ .rdi (SG4 + 40)) .r9, .alu .sub .rbx (.imm (BitVec.ofNat 32 cc))] : List Instr) ++ pairCT f)))) := rfl
+  rw [e0]
+  have ha := hs
+  -- the first entry
+  refine WP.seq (WP.mono_syms (selBody_ok ha (T := T) (X := X) hT hB
+    (en := EN4) (Or.inl (by decide)) (by decide) (j := j) (by omega) hb) fun b ⟨kb, ub, b12, b9, sb, wb⟩ sb' => ?_)
+  have hb' := ha.of_keepRegs kb (by decide)
+  -- its sign, and rbx + 16
+  refine WP.seq ?_
+  rw [show ([.store (at_ .rdi (SG4 + 8)) .r9, .mov .r13 (.reg .r12), .alu .add .rbx (.imm (BitVec.ofNat 32 16))] : List Instr) =
+    [.store (at_ .rdi (SG4 + 8)) .r9] ++ [.mov .r13 (.reg .r12)] ++ [.alu .add .rbx (.imm (BitVec.ofNat 32 16))] from rfl, WP.block_append_iff, WP.block_append_iff]
+  refine WP.mono_syms (store1_ok hb' (d := SG4 + 8) (by decide) .r9) fun c ⟨kc, uc, wc⟩ sc => ?_
+  have hc := hb'.of_keepRegs kc (by decide)
+  refine WP.mono_syms (mov1312_ok c) fun c' ⟨⟨c13, cm⟩, kc'⟩ sc' => ?_
+  have hc' := hc.of_keepRegs kc' (by decide)
+  have cbx : c'.gpr .rbx = BitVec.ofNat 64 j := by rw [kc'.gpr _ (by decide), kc.gpr _ (by decide), kb.gpr _ (by decide), hb]
+  refine WP.mono_syms (addRbx_ok c' (c := 16) (by decide) cbx) fun d ⟨⟨db, dm⟩, kd⟩ sd => ?_
+  have hd := hc'.of_keepRegs kd (by decide)
+  -- what the second selection reads
+  have Ubd : Unch base [(EN4, 96), (3776, 192), (SG4 + 8, 8)] s.mem d.mem := by
+    rw [dm, cm]; exact ub.trans uc
+  have Td : HTab4 base T d := ⟨by rw [sd, sc', sc, sb']; exact hT.sym,
+    by rw [kd.rd, kd.wr, kc'.rd, kc'.wr, kc.rd, kc.wr, kb.rd, kb.wr]; exact hT.rd, hT.far⟩
+  have Bd : Bits4 X base d.mem := fun q hq => by
+    rw [Ubd _ fun w hw => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
+      rw [Wide.ofs_off' base (by omega)]
+      rcases hw with rfl | rfl | rfl <;> (dsimp only [SG4, EN4]; omega)]
+    exact hB q hq
+  refine WP.seq (WP.mono_syms (selBody_ok hd Td Bd (en := EN24) (Or.inl (by decide)) (by decide) (j := j + 16) (by omega) (by rw [db])) fun e ⟨ke, ue, e12, e9, se, we⟩ se' => ?_)
+  have he := hd.of_keepRegs ke (by decide)
+  rw [show ([.store (at_ .rdi (SG4 + 40)) .r9, .alu .sub .rbx (.imm (BitVec.ofNat 32 cc))] : List Instr) ++ pairCT f =
+    [.store (at_ .rdi (SG4 + 40)) .r9] ++ ([.alu .sub .rbx (.imm (BitVec.ofNat 32 cc))] ++ pairCT f) from rfl, WP.block_append_iff]
+  refine WP.mono_syms (store1_ok he (d := SG4 + 40) (by decide) .r9) fun f' ⟨kf, uf, wf⟩ sf => ?_
+  have hf' := he.of_keepRegs kf (by decide)
+  have fbx : f'.gpr .rbx = BitVec.ofNat 64 (j + 16) := by rw [kf.gpr _ (by decide), ke.gpr _ (by decide), db]
+  rw [WP.block_append_iff]
+  refine WP.mono_syms (subRbx_ok f' (c := cc) (by omega) hcc fbx) fun g ⟨⟨gb, gm⟩, kg⟩ sg' => ?_
+  have hg := hf'.of_keepRegs kg (by decide)
+  -- the memory before the pair conversion
+  have Usg : Unch base pre4 s.mem g.mem := by
+    rw [gm]
+    refine ((((Ubd.trans ue).trans uf)).cover fun w hw => ?_)
+    simp only [List.mem_cons, List.not_mem_nil, or_false, List.cons_append, List.nil_append] at hw
+    rcases hw with rfl | rfl | rfl | rfl | rfl | rfl
+    · exact ⟨(3136, 96), by simp [pre4], by simp [EN4], by simp [EN4]⟩
+    · exact ⟨(3776, 192), by simp [pre4], Nat.le_refl _, Nat.le_refl _⟩
+    · exact ⟨(3696, 64), by simp [pre4], by simp [SG4], by simp [SG4]⟩
+    · exact ⟨(3008, 96), by simp [pre4], by simp [EN24], by simp [EN24]⟩
+    · exact ⟨(3776, 192), by simp [pre4], Nat.le_refl _, Nat.le_refl _⟩
+    · exact ⟨(3696, 64), by simp [pre4], by simp [SG4], by simp [SG4]⟩
+  have kg0 : KeepRegs midR s g := (((((kb.mono (by decide)).trans (kc.mono (by decide))).trans (kc'.mono (by decide))).trans
+    (kd.mono (by decide))).trans (ke.mono (by decide))).trans ((kf.mono (by decide)).trans (kg.mono (by decide)))
+  have g10 : g.gpr .r10 = base + BitVec.ofNat 64 3296 := by rw [kg0.gpr _ (by decide)]; exact h10
+  have rdS (dd : Nat) (hd1 : dd + 8 ≤ 3008 ∨ 3104 ≤ dd) (hd2 : dd + 8 ≤ 3136 ∨ 3232 ≤ dd) (hd3 : dd + 8 ≤ 3696 ∨ 3760 ≤ dd) (hd4 : dd + 8 ≤ 3776 ∨ 3968 ≤ dd)
+      (hd6 : dd + 8 ≤ 8192) :
+      g.mem.readW (base + BitVec.ofNat 64 dd) 64 = s.mem.readW (base + BitVec.ofNat 64 dd) 64 :=
+    Usg.word (d := dd) (fun w hw => by simp only [pre4, List.mem_cons, List.not_mem_nil, or_false] at hw; rcases hw with rfl | rfl | rfl | rfl <;> (dsimp only; omega)) (by omega)
+  have sgnA : sg (!hTop X 6 4 j 0) = b.gpr .r9 := by rw [b9]; cases hTop X 6 4 j 0 <;> rfl
+  have sgnB : sg (!hTop X 6 4 (j + 16) 0) = e.gpr .r9 := by rw [e9]; cases hTop X 6 4 (j + 16) 0 <;> rfl
+  have hEN4 (i : Nat) (hi : i < 12) : Mont.word g.mem base (EN4 + 8 * i) = Mont.word b.mem base (EN4 + 8 * i) := by
+    rw [gm]
+    refine (uf.word (fun w hw => by simp only [List.mem_singleton] at hw; subst hw; dsimp only [EN4, SG4]; omega) (by unfold EN4; omega)).trans ?_
+    refine (ue.word (fun w hw => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hw; rcases hw with rfl | rfl <;> (dsimp only [EN4, EN24]; omega)) (by unfold EN4; omega)).trans ?_
+    rw [dm, cm]
+    exact uc.word (fun w hw => by simp only [List.mem_singleton] at hw; subst hw; dsimp only [EN4, SG4]; omega) (by unfold EN4; omega)
+  have hEN24 (i : Nat) (hi : i < 12) : Mont.word g.mem base (EN24 + 8 * i) = Mont.word e.mem base (EN24 + 8 * i) := by
+    rw [gm]
+    exact uf.word (fun w hw => by simp only [List.mem_singleton] at hw; subst hw; dsimp only [EN24, SG4]; omega) (by unfold EN24; omega)
+  have hsg : ∀ k < 8, g.mem.readW (base + BitVec.ofNat 64 (SG4 + 8 * k)) 64 = if k = 1 then sg (!hTop X 6 4 j 0) else if k = 5 then sg (!hTop X 6 4 (j + 16) 0) else 0 := by
+    intro k hk
+    by_cases k1 : k = 1
+    · subst k1
+      rw [ite_eq_left rfl, sgnA, ← wc, gm]
+      show Mont.word f'.mem base (SG4 + 8) = Mont.word c.mem base (SG4 + 8)
+      refine (uf.word (fun w hw => by simp only [List.mem_singleton] at hw; subst hw; dsimp only [SG4]; omega) (by unfold SG4; omega)).trans ?_
+      refine (ue.word (fun w hw => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hw; rcases hw with rfl | rfl <;> (dsimp only [EN24, SG4]; omega)) (by unfold SG4; omega)).trans ?_
+      rw [dm, cm]
+    · by_cases k5 : k = 5
+      · subst k5
+        rw [ite_eq_right (by decide), ite_eq_left rfl, sgnB, ← wf, gm]
+      · rw [ite_eq_right k1, ite_eq_right k5, ← hsg0 k hk k1 k5, gm]
+        show Mont.word f'.mem base (SG4 + 8 * k) = Mont.word s.mem base (SG4 + 8 * k)
+        refine (uf.word (fun w hw => by simp only [List.mem_singleton] at hw; subst hw; dsimp only [SG4]; omega) (by unfold SG4; omega)).trans ?_
+        refine (ue.word (fun w hw => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hw; rcases hw with rfl | rfl <;> (dsimp only [EN24, SG4]; omega)) (by unfold SG4; omega)).trans ?_
+        exact Ubd.word (fun w hw => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hw; rcases hw with rfl | rfl | rfl <;> (dsimp only [EN4, SG4]; omega)) (by unfold SG4; omega)
+  have hm' : g.mem.readW (base + BitVec.ofNat 64 (3296 + 96)) 64 = BitVec.ofNat 64 (2 ^ 48 - 1) := by
+    rw [rdS _ (by omega) (by omega) (by omega) (by omega) (by omega)]; exact hm
+  have hmk' : ∀ i < 4, g.mem.readW (base + BitVec.ofNat 64 (3296 + 136 + 8 * i)) 64 = if i = 1 then BitVec.allOnes 64 else 0 := fun i hi => by
+    rw [rdS _ (by omega) (by omega) (by omega) (by omega) (by omega)]; exact hmk i hi
+  refine WP.mono_syms (pairCT_ok (f := f) hf hg g10 hm' hmk' hsg) fun t ht st => ?_
+  have trd : t.gpr .rdi = base := by rw [ht.gpr]; exact hg.rdi
+  refine ⟨kg0.trans ⟨fun r _ => by rw [ht.gpr], ht.rd, ht.wr⟩, by rw [ht.gpr, gb], ?_, by rw [st, sg', sf, se', sd, sc', sc, sb'],
+    by rw [ht.gpr, kg.gpr _ (by decide), kf.gpr _ (by decide), ke.gpr _ (by decide), kd.gpr _ (by decide), c13, kc.gpr _ (by decide), b12],
+    by rw [ht.gpr, kg.gpr _ (by decide), kf.gpr _ (by decide), e12], fun k hk => ?_, fun h hh => ?_⟩
+  · refine (Usg.trans ht.mem).cover fun w hw => ?_
+    rcases List.mem_append.1 hw with hw | hw
+    · exact ⟨w, by simp only [pW]; exact List.mem_append_left _ hw, Nat.le_refl _, Nat.le_refl _⟩
+    · simp only [List.mem_singleton] at hw; subst hw
+      exact ⟨(4096 + 512 * f, 512), by simp [pW], Nat.le_refl _, by omega⟩
+  · rw [Pair.pi_read hg ht (by unfold SG4; omega)]; exact hsg k hk
+  · refine holdsu_congr (pair_hold hf ht trd hh) fun i hi => ?_
+    have hi : i < 2 := hi
+    rcases (by omega : h = 0 ∨ h = 1) with rfl | rfl
+    · have E := tent_eq (base := base) (T := T) (m := g.mem) (en := EN4) (X := X) (j := j) (mT := s.mem)
+        (fun i hi => by rw [hEN4 i hi, wb i hi]) (!hTop X 6 4 j 0) rfl
+      rw [Pair.ent_zero, E, Nat.mul_zero, Nat.add_zero]
+    · have E := tent_eq (base := base) (T := T) (m := g.mem) (en := EN24) (X := X) (j := j + 16) (mT := s.mem)
+        (fun i hi => by
+          rw [hEN24 i hi, we i hi]
+          refine hT.far.word (hU := Ubd) (fun w hw => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hw; rcases hw with rfl | rfl | rfl <;> (dsimp only [EN4, SG4]; omega)) ?_
+          have := Nat.mod_lt (j + 16) (show 16 > 0 by decide)
+          have := hIdx_lt X 6 4 (j + 16) 0
+          omega) (!hTop X 6 4 (j + 16) 0) rfl
+      rw [Pair.ent_one, E, Nat.mul_one]
+
+
 theorem mid_ok {X : Nat} {s : State} (hs : Scr s base 8192) (h10 : s.gpr .r10 = base + BitVec.ofNat 64 3296) (hT : HTab4 base T s) (hB : Bits4 X base s.mem)
     {j : Nat} (hj : j + 17 < 32) (hb : s.gpr .rbx = BitVec.ofNat 64 j)
     (hm : s.mem.readW (base + BitVec.ofNat 64 (3296 + 96)) 64 = BitVec.ofNat 64 (2 ^ 48 - 1))
@@ -183,126 +322,14 @@ theorem mid_ok {X : Nat} {s : State} (hs : Scr s base 8192) (h10 : s.gpr .r10 = 
       (∀ k < 8, t.mem.readW (base + BitVec.ofNat 64 (SG4 + 8 * k)) 64 =
         if k = 1 then sg (!hTop X 6 4 (j + 1) 0) else if k = 5 then sg (!hTop X 6 4 (j + 17) 0) else 0) ∧
       ∀ h < 2, Holdsu U8 0 8 (view geo4 base h t) sn2 (fun i => if i = 0 then (tent s.mem T X (j + 1 + 16 * h)).1 else (tent s.mem T X (j + 1 + 16 * h)).2) := by
-  have nw := hs.nowrap
-  have e0 : mid.inline = .seq (.block [.alu .add .rbx (.imm (BitVec.ofNat 32 1))]) (.seq (selBody EN4)
-      (.seq (.block [.store (at_ .rdi (SG4 + 8)) .r9, .mov .r13 (.reg .r12), .alu .add .rbx (.imm (BitVec.ofNat 32 16))]) (.seq (selBody EN24)
-      (.block (([.store (at_ .rdi (SG4 + 40)) .r9, .alu .sub .rbx (.imm (BitVec.ofNat 32 17))] : List Instr) ++ pairC))))) := rfl
+  have e0 : mid.inline = .seq (.block [.alu .add .rbx (.imm (BitVec.ofNat 32 1))]) (selPair SN 17).inline := rfl
   rw [e0]
-  -- rbx + 1
-  refine WP.seq (WP.mono_syms (addRbx_ok s (c := 1) (by decide) hb) fun a ⟨⟨ab, am⟩, ka⟩ sa => ?_)
-  have ha := hs.of_keepRegs ka (by decide)
-  -- the first entry
-  refine WP.seq (WP.mono_syms (selBody_ok ha (T := T) (X := X) ⟨by rw [sa]; exact hT.sym, by rw [ka.rd, ka.wr]; exact hT.rd, hT.far⟩ (by rw [am]; exact hB)
-    (en := EN4) (Or.inl (by decide)) (by decide) (j := j + 1) (by omega) ab) fun b ⟨kb, ub, b12, b9, sb, wb⟩ sb' => ?_)
-  have hb' := ha.of_keepRegs kb (by decide)
-  -- its sign, and rbx + 16
-  refine WP.seq ?_
-  rw [show ([.store (at_ .rdi (SG4 + 8)) .r9, .mov .r13 (.reg .r12), .alu .add .rbx (.imm (BitVec.ofNat 32 16))] : List Instr) =
-    [.store (at_ .rdi (SG4 + 8)) .r9] ++ [.mov .r13 (.reg .r12)] ++ [.alu .add .rbx (.imm (BitVec.ofNat 32 16))] from rfl, WP.block_append_iff, WP.block_append_iff]
-  refine WP.mono_syms (store1_ok hb' (d := SG4 + 8) (by decide) .r9) fun c ⟨kc, uc, wc⟩ sc => ?_
-  have hc := hb'.of_keepRegs kc (by decide)
-  refine WP.mono_syms (mov1312_ok c) fun c' ⟨⟨c13, cm⟩, kc'⟩ sc' => ?_
-  have hc' := hc.of_keepRegs kc' (by decide)
-  have cbx : c'.gpr .rbx = BitVec.ofNat 64 (j + 1) := by rw [kc'.gpr _ (by decide), kc.gpr _ (by decide), kb.gpr _ (by decide), ab]
-  refine WP.mono_syms (addRbx_ok c' (c := 16) (by decide) cbx) fun d ⟨⟨db, dm⟩, kd⟩ sd => ?_
-  have hd := hc'.of_keepRegs kd (by decide)
-  -- what the second selection reads
-  have Ubd : Unch base [(EN4, 96), (3776, 192), (SG4 + 8, 8)] s.mem d.mem := by
-    rw [dm, cm, ← am]; exact ub.trans uc
-  have Td : HTab4 base T d := ⟨by rw [sd, sc', sc, sb', sa]; exact hT.sym,
-    by rw [kd.rd, kd.wr, kc'.rd, kc'.wr, kc.rd, kc.wr, kb.rd, kb.wr, ka.rd, ka.wr]; exact hT.rd, hT.far⟩
-  have Bd : Bits4 X base d.mem := fun q hq => by
-    rw [Ubd _ fun w hw => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
-      rw [Wide.ofs_off' base (by omega)]
-      rcases hw with rfl | rfl | rfl <;> (dsimp only [SG4, EN4]; omega)]
-    exact hB q hq
-  refine WP.seq (WP.mono_syms (selBody_ok hd Td Bd (en := EN24) (Or.inl (by decide)) (by decide) (j := j + 1 + 16) (by omega) (by rw [db])) fun e ⟨ke, ue, e12, e9, se, we⟩ se' => ?_)
-  have he := hd.of_keepRegs ke (by decide)
-  rw [show ([.store (at_ .rdi (SG4 + 40)) .r9, .alu .sub .rbx (.imm (BitVec.ofNat 32 17))] : List Instr) ++ pairC =
-    [.store (at_ .rdi (SG4 + 40)) .r9] ++ ([.alu .sub .rbx (.imm (BitVec.ofNat 32 17))] ++ pairC) from rfl, WP.block_append_iff]
-  refine WP.mono_syms (store1_ok he (d := SG4 + 40) (by decide) .r9) fun f ⟨kf, uf, wf⟩ sf => ?_
-  have hf := he.of_keepRegs kf (by decide)
-  have fbx : f.gpr .rbx = BitVec.ofNat 64 (j + 1 + 16) := by rw [kf.gpr _ (by decide), ke.gpr _ (by decide), db]
-  rw [WP.block_append_iff]
-  refine WP.mono_syms (subRbx_ok f (c := 17) (by decide) (by omega) fbx) fun g ⟨⟨gb, gm⟩, kg⟩ sg' => ?_
-  have hg := hf.of_keepRegs kg (by decide)
-  -- the memory before the pair conversion
-  have Usg : Unch base midW s.mem g.mem := by
-    rw [gm]
-    refine ((((Ubd.trans ue).trans uf)).cover fun w hw => ?_)
-    simp only [List.mem_cons, List.not_mem_nil, or_false, List.cons_append, List.nil_append] at hw
-    rcases hw with rfl | rfl | rfl | rfl | rfl | rfl
-    · exact ⟨(3136, 96), by simp [midW], by simp [EN4], by simp [EN4]⟩
-    · exact ⟨(3776, 192), by simp [midW], Nat.le_refl _, Nat.le_refl _⟩
-    · exact ⟨(3696, 64), by simp [midW], by simp [SG4], by simp [SG4]⟩
-    · exact ⟨(3008, 96), by simp [midW], by simp [EN24], by simp [EN24]⟩
-    · exact ⟨(3776, 192), by simp [midW], Nat.le_refl _, Nat.le_refl _⟩
-    · exact ⟨(3696, 64), by simp [midW], by simp [SG4], by simp [SG4]⟩
-  have kg0 : KeepRegs midR s g := ((((((ka.mono (by decide)).trans (kb.mono (by decide))).trans (kc.mono (by decide))).trans (kc'.mono (by decide))).trans
-    (kd.mono (by decide))).trans (ke.mono (by decide))).trans ((kf.mono (by decide)).trans (kg.mono (by decide)))
-  have g10 : g.gpr .r10 = base + BitVec.ofNat 64 3296 := by rw [kg0.gpr _ (by decide)]; exact h10
-  have rdS (dd : Nat) (hd1 : dd + 8 ≤ 3008 ∨ 3104 ≤ dd) (hd2 : dd + 8 ≤ 3136 ∨ 3232 ≤ dd) (hd3 : dd + 8 ≤ 3696 ∨ 3760 ≤ dd) (hd4 : dd + 8 ≤ 3776 ∨ 3968 ≤ dd)
-      (hd5 : dd + 8 ≤ 6144 ∨ 6656 ≤ dd) (hd6 : dd + 8 ≤ 8192) :
-      g.mem.readW (base + BitVec.ofNat 64 dd) 64 = s.mem.readW (base + BitVec.ofNat 64 dd) 64 :=
-    Usg.word (d := dd) (fun w hw => by simp only [midW, List.mem_cons, List.not_mem_nil, or_false] at hw; rcases hw with rfl | rfl | rfl | rfl | rfl <;> (dsimp only; omega)) (by omega)
-  have sgnA : sg (!hTop X 6 4 (j + 1) 0) = b.gpr .r9 := by rw [b9]; cases hTop X 6 4 (j + 1) 0 <;> rfl
-  have sgnB : sg (!hTop X 6 4 (j + 17) 0) = e.gpr .r9 := by rw [e9]; cases hTop X 6 4 (j + 1 + 16) 0 <;> rfl
-  have hEN4 (i : Nat) (hi : i < 12) : Mont.word g.mem base (EN4 + 8 * i) = Mont.word b.mem base (EN4 + 8 * i) := by
-    rw [gm]
-    refine (uf.word (fun w hw => by simp only [List.mem_singleton] at hw; subst hw; dsimp only [EN4, SG4]; omega) (by unfold EN4; omega)).trans ?_
-    refine (ue.word (fun w hw => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hw; rcases hw with rfl | rfl <;> (dsimp only [EN4, EN24]; omega)) (by unfold EN4; omega)).trans ?_
-    rw [dm, cm]
-    exact uc.word (fun w hw => by simp only [List.mem_singleton] at hw; subst hw; dsimp only [EN4, SG4]; omega) (by unfold EN4; omega)
-  have hEN24 (i : Nat) (hi : i < 12) : Mont.word g.mem base (EN24 + 8 * i) = Mont.word e.mem base (EN24 + 8 * i) := by
-    rw [gm]
-    exact uf.word (fun w hw => by simp only [List.mem_singleton] at hw; subst hw; dsimp only [EN24, SG4]; omega) (by unfold EN24; omega)
-  have hsg : ∀ k < 8, g.mem.readW (base + BitVec.ofNat 64 (SG4 + 8 * k)) 64 = if k = 1 then sg (!hTop X 6 4 (j + 1) 0) else if k = 5 then sg (!hTop X 6 4 (j + 17) 0) else 0 := by
-    intro k hk
-    by_cases k1 : k = 1
-    · subst k1
-      rw [ite_eq_left rfl, sgnA, ← wc, gm]
-      show Mont.word f.mem base (SG4 + 8) = Mont.word c.mem base (SG4 + 8)
-      refine (uf.word (fun w hw => by simp only [List.mem_singleton] at hw; subst hw; dsimp only [SG4]; omega) (by unfold SG4; omega)).trans ?_
-      refine (ue.word (fun w hw => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hw; rcases hw with rfl | rfl <;> (dsimp only [EN24, SG4]; omega)) (by unfold SG4; omega)).trans ?_
-      rw [dm, cm]
-    · by_cases k5 : k = 5
-      · subst k5
-        rw [ite_eq_right (by decide), ite_eq_left rfl, sgnB, ← wf, gm]
-      · rw [ite_eq_right k1, ite_eq_right k5, ← hsg0 k hk k1 k5, gm]
-        show Mont.word f.mem base (SG4 + 8 * k) = Mont.word s.mem base (SG4 + 8 * k)
-        refine (uf.word (fun w hw => by simp only [List.mem_singleton] at hw; subst hw; dsimp only [SG4]; omega) (by unfold SG4; omega)).trans ?_
-        refine (ue.word (fun w hw => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hw; rcases hw with rfl | rfl <;> (dsimp only [EN24, SG4]; omega)) (by unfold SG4; omega)).trans ?_
-        exact Ubd.word (fun w hw => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hw; rcases hw with rfl | rfl | rfl <;> (dsimp only [EN4, SG4]; omega)) (by unfold SG4; omega)
-  have hm' : g.mem.readW (base + BitVec.ofNat 64 (3296 + 96)) 64 = BitVec.ofNat 64 (2 ^ 48 - 1) := by
-    rw [rdS _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)]; exact hm
-  have hmk' : ∀ i < 4, g.mem.readW (base + BitVec.ofNat 64 (3296 + 136 + 8 * i)) 64 = if i = 1 then BitVec.allOnes 64 else 0 := fun i hi => by
-    rw [rdS _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)]; exact hmk i hi
-  refine WP.mono_syms (pairC_ok hg g10 hm' hmk' hsg) fun t ht st => ?_
-  have trd : t.gpr .rdi = base := by rw [ht.gpr]; exact hg.rdi
-  refine ⟨kg0.trans ⟨fun r _ => by rw [ht.gpr], ht.rd, ht.wr⟩, by rw [ht.gpr, gb, hb, show j + 1 + 16 - 17 = j by omega], ?_, by rw [st, sg', sf, se', sd, sc', sc, sb', sa],
-    by rw [ht.gpr, kg.gpr _ (by decide), kf.gpr _ (by decide), ke.gpr _ (by decide), kd.gpr _ (by decide), c13, kc.gpr _ (by decide), b12],
-    by rw [ht.gpr, kg.gpr _ (by decide), kf.gpr _ (by decide), e12], fun k hk => ?_, fun h hh => ?_⟩
-  · refine (Usg.trans ht.mem).cover fun w hw => ?_
-    rcases List.mem_append.1 hw with hw | hw
-    · exact ⟨w, hw, Nat.le_refl _, Nat.le_refl _⟩
-    · simp only [List.mem_singleton] at hw; subst hw
-      exact ⟨(6144, 512), by simp [midW], by decide, by decide⟩
-  · rw [Pair.pi_read hg ht (by unfold SG4; omega)]; exact hsg k hk
-  · refine holdsu_le (pair_hold ht trd hh) (by decide) fun i hi => ?_
-    have hi : i < 2 := hi
-    rcases (by omega : h = 0 ∨ h = 1) with rfl | rfl
-    · have E := tent_eq (base := base) (T := T) (m := g.mem) (en := EN4) (X := X) (j := j + 1) (mT := s.mem)
-        (fun i hi => by rw [hEN4 i hi, wb i hi, am]) (!hTop X 6 4 (j + 1) 0) rfl
-      rw [Pair.ent_zero, E]
-    · have E := tent_eq (base := base) (T := T) (m := g.mem) (en := EN24) (X := X) (j := j + 1 + 16) (mT := s.mem)
-        (fun i hi => by
-          rw [hEN24 i hi, we i hi]
-          refine hT.far.word (hU := Ubd) (fun w hw => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hw; rcases hw with rfl | rfl | rfl <;> (dsimp only [EN4, SG4]; omega)) ?_
-          have := Nat.mod_lt (j + 1 + 16) (show 16 > 0 by decide)
-          have := hIdx_lt X 6 4 (j + 1 + 16) 0
-          omega) (!hTop X 6 4 (j + 17) 0) rfl
-      rw [Pair.ent_one, E]
+  refine WP.seq (WP.mono_syms (addRbx_ok s (i := j) (c := 1) (by decide) hb) fun a ⟨⟨ab, am⟩, ka⟩ sa => ?_)
+  refine WP.mono (selPair_ok (X := X) (T := T) (hs.of_keepRegs ka (by decide)) ((ka.gpr _ (by decide)).trans h10) ⟨by rw [sa]; exact hT.sym, by rw [ka.rd, ka.wr]; exact hT.rd, hT.far⟩
+    (by rw [am]; exact hB) (f := SN) (cc := 17) (j := j + 1) (by decide) (by omega) (by omega) ab (by rw [am]; exact hm) (by rw [am]; exact hmk) (by rw [am]; exact hsg0))
+    fun t ⟨k, tb, U, sy, r13, r12, sgs, H⟩ => ⟨(ka.mono (by decide)).trans k, by rw [tb, hb, show j + 1 + 16 - 17 = j by omega],
+      by rw [show midW = pW SN by decide, ← am]; exact U, by rw [sy, sa], r13, r12, fun k hk => by rw [sgs k hk, show j + 1 + 16 = j + 17 by omega],
+      fun h hh => by rw [← am]; exact H h hh⟩
 
 end
 

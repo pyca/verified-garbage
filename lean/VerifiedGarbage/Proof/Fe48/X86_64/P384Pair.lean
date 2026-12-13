@@ -199,7 +199,7 @@ end
 /-! ## The conversion -/
 
 section
-variable {base : Addr} {s₀ : State} {bA bB : Bool}
+variable {base : Addr} {s₀ : State} {bA bB : Bool} {f : Nat}
 
 /-- Quadword `k` of limb `j` of slot `SN`: of the first entry, then of the second; lane 1 of each is `y`, the others `x`. -/
 def pv (m : Mem) (base : Addr) (bA bB : Bool) (j k : Nat) : BitVec 64 :=
@@ -207,14 +207,14 @@ def pv (m : Mem) (base : Addr) (bA bB : Bool) (j k : Nat) : BitVec 64 :=
   else limL m (base + BitVec.ofNat 64 EN24) bB j (if k = 5 then 1 else 0)
 
 /-- After `i` limbs. -/
-structure PI (base : Addr) (s₀ : State) (bA bB : Bool) (i : Nat) (s : State) : Prop where
+structure PI (f : Nat) (base : Addr) (s₀ : State) (bA bB : Bool) (i : Nat) (s : State) : Prop where
   gpr : s.gpr = s₀.gpr
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
   m29 : ∀ k < 8, zq s (v 29) k = if k = 1 ∨ k = 5 then BitVec.allOnes 64 else 0
   m30 : ∀ k < 8, zq s (v 30) k = if k = 1 then sg bA else if k = 5 then sg bB else 0
-  mem : Unch base [(6144, 64 * i)] s₀.mem s.mem
-  out : ∀ j < i, ∀ k < 8, s.mem.readW (base + BitVec.ofNat 64 (6144 + 64 * j + 8 * k)) 64 = pv s₀.mem base bA bB j k
+  mem : Unch base [((4096 + 512 * f), 64 * i)] s₀.mem s.mem
+  out : ∀ j < i, ∀ k < 8, s.mem.readW (base + BitVec.ofNat 64 ((4096 + 512 * f) + 64 * j + 8 * k)) 64 = pv s₀.mem base bA bB j k
 
 theorem and48_shr (x : BitVec 64) : (x >>> 16) &&& BitVec.ofNat 64 (2 ^ 48 - 1) = x >>> 16 := by
   apply BitVec.eq_of_toNat_eq
@@ -227,28 +227,28 @@ theorem and48_shr' (x : BitVec 64) : (x >>> 16) &&& 281474976710655#64 = x >>> 1
 end
 
 section
-variable {base : Addr} {s₀ : State} {bA bB : Bool}
+variable {base : Addr} {s₀ : State} {bA bB : Bool} {f : Nat}
 
-theorem pi_read {i : Nat} {s : State} (hs : Scr s₀ base 8192) (h : PI base s₀ bA bB i s) {d : Nat} (hd : d + 8 ≤ 6144) :
+theorem pi_read {i : Nat} {s : State} (hs : Scr s₀ base 8192) (h : PI f base s₀ bA bB i s) {d : Nat} (hd : d + 8 ≤ 4096) :
     s.mem.readW (base + BitVec.ofNat 64 d) 64 = s₀.mem.readW (base + BitVec.ofNat 64 d) 64 := by
   have hn := hs.nowrap
   refine Mem.readW_congr fun j hj => h.mem _ fun w hw => ?_
   simp only [List.mem_singleton] at hw; subst hw
   left
-  show VG.Proof.Mont.ofs base _ < 6144
+  show VG.Proof.Mont.ofs base _ < (4096 + 512 * f)
   rw [VG.Proof.Mont.ofs, BitVec.add_assoc, ← BitVec.ofNat_add, Mem.sub_ofNat_toNat _ (by omega)]
   omega
 
 set_option linter.unusedSimpArgs false in
-theorem pairL_ok (hs : Scr s₀ base 8192) (h10 : s₀.gpr .r10 = base + BitVec.ofNat 64 3296)
+theorem pairL_ok (hf : f < 6) (hs : Scr s₀ base 8192) (h10 : s₀.gpr .r10 = base + BitVec.ofNat 64 3296)
     (hm : s₀.mem.readW (base + BitVec.ofNat 64 (3296 + 96)) 64 = BitVec.ofNat 64 (2 ^ 48 - 1)) {i : Nat} (hi : i < 8) {s : State}
-    (h : PI base s₀ bA bB i s) : WP isa (.block (pairLimb i)) s (PI base s₀ bA bB (i + 1)) := by
+    (h : PI f base s₀ bA bB i s) : WP isa (.block (pairLimbT f i)) s (PI f base s₀ bA bB (i + 1)) := by
   have hn := hs.nowrap
   have hdi : s.gpr .rdi = base := by rw [h.gpr, hs.rdi]
   have ea (t : State) (ht : t.gpr = s.gpr) (d : Nat) : t.ea (at_ .rdi d) = base + BitVec.ofNat 64 d := by rw [ea_at, ht, hdi]
   have rr (t : State) (ht : t.rd = s.rd ∧ t.wr = s.wr) {d n : Nat} (hd : d + n ≤ 8192) (hn0 : 0 < n) :
       InRegions (t.rd ++ t.wr) (base + BitVec.ofNat 64 d) n := by rw [ht.1, ht.2, h.rd, h.wr]; exact in_rd hs hd hn0
-  unfold pairLimb
+  unfold pairLimbT
   by_cases h7 : i = 7
   · subst h7
     simp only [ite_true, List.cons_append, List.nil_append]
@@ -269,9 +269,9 @@ theorem pairL_ok (hs : Scr s₀ base 8192) (h10 : s₀.gpr .r10 = base + BitVec.
     have g10 : s10.gpr = s.gpr := q10.gpr.trans (q9.gpr.trans (q8.gpr.trans g7))
     have r10' : s10.rd = s.rd ∧ s10.wr = s.wr := ⟨q10.rd.trans (q9.rd.trans (q8.rd.trans r7.1)), q10.wr.trans (q9.wr.trans (q8.wr.trans r7.2))⟩
     have m10 : s10.mem = s.mem := q10.mem.trans (q9.mem.trans (q8.mem.trans m7))
-    have eS : s10.ea (at_ .rdi (W4 + (64 * 8 * SN + 64 * 7))) = base + BitVec.ofNat 64 (6144 + 64 * 7) := by
-      rw [ea_at, g10, hdi]; rfl
-    refine zst (r := 7) (m := at_ .rdi (W4 + (64 * 8 * SN + 64 * 7))) (by rw [eS, r10'.2, h.wr]; exact in_wr hs (by omega) (by decide)) (WP.block_nil ?_)
+    have eS : s10.ea (at_ .rdi (W4 + (64 * 8 * f + 64 * 7))) = base + BitVec.ofNat 64 ((4096 + 512 * f) + 64 * 7) := by
+      rw [ea_at, g10, hdi, show W4 + (64 * 8 * f + 64 * 7) = 4096 + 512 * f + 64 * 7 by unfold W4; omega]
+    refine zst (r := 7) (m := at_ .rdi (W4 + (64 * 8 * f + 64 * 7))) (by rw [eS, r10'.2, h.wr]; exact in_wr hs (by omega) (by decide)) (WP.block_nil ?_)
     rw [eS]
     -- the quadwords of the limb
     have val : ∀ k < 8, zq s10 (v 7) k = pv s₀.mem base bA bB 7 k := by
@@ -322,11 +322,11 @@ theorem pairL_ok (hs : Scr s₀ base 8192) (h10 : s₀.gpr .r10 = base + BitVec.
         q1.old 30 (by decide) (by omega) k hk, h.m30 k hk]
     · have hx1 := hx _ List.mem_cons_self
       show (s10.mem.writeW _ _) x = s₀.mem x
-      have hb : 64 ≤ (x - (base + BitVec.ofNat 64 (6144 + 64 * 7))).toNat := by
+      have hb : 64 ≤ (x - (base + BitVec.ofNat 64 ((4096 + 512 * f) + 64 * 7))).toNat := by
         rw [Offset.sub_add_eq, Offset.toNat_sub_ofNat]
         have := (x - base).isLt
         simp only [VG.Proof.Mont.ofs] at hx1
-        rw [Nat.mod_eq_of_lt (show 6144 + 64 * 7 < 2 ^ 64 by omega)]
+        rw [Nat.mod_eq_of_lt (show (4096 + 512 * f) + 64 * 7 < 2 ^ 64 by omega)]
         omega
       rw [writeW_byte_off _ _ _ _ (by simpa using hb), m10]
       exact h.mem x fun w hw => by
@@ -336,7 +336,7 @@ theorem pairL_ok (hs : Scr s₀ base 8192) (h10 : s₀.gpr .r10 = base + BitVec.
       · rw [Mem.readW_writeW_sep (Offset.sep base (by omega) (by omega) (by omega)) (by decide), m10]
         exact h.out j hji k hk
       · obtain rfl : j = 7 := by omega
-        rw [show base + BitVec.ofNat 64 (6144 + 64 * 7 + 8 * k) = base + BitVec.ofNat 64 (6144 + 64 * 7) + BitVec.ofNat 64 (8 * k) by
+        rw [show base + BitVec.ofNat 64 ((4096 + 512 * f) + 64 * 7 + 8 * k) = base + BitVec.ofNat 64 ((4096 + 512 * f) + 64 * 7) + BitVec.ofNat 64 (8 * k) by
           rw [BitVec.add_assoc, ← BitVec.ofNat_add], zst_read _ _ _ _ hk]
         exact val k hk
   · simp only [h7, ite_false, List.cons_append, List.nil_append]
@@ -359,9 +359,9 @@ theorem pairL_ok (hs : Scr s₀ base 8192) (h10 : s₀.gpr .r10 = base + BitVec.
     have g10 : s10.gpr = s.gpr := q10.gpr.trans (q9.gpr.trans (q8.gpr.trans g7))
     have r10' : s10.rd = s.rd ∧ s10.wr = s.wr := ⟨q10.rd.trans (q9.rd.trans (q8.rd.trans r7.1)), q10.wr.trans (q9.wr.trans (q8.wr.trans r7.2))⟩
     have m10 : s10.mem = s.mem := q10.mem.trans (q9.mem.trans (q8.mem.trans m7))
-    have eS : s10.ea (at_ .rdi (W4 + (64 * 8 * SN + 64 * i))) = base + BitVec.ofNat 64 (6144 + 64 * i) := by
-      rw [ea_at, g10, hdi]; congr 2; unfold W4 SN; omega
-    refine zst (r := i) (m := at_ .rdi (W4 + (64 * 8 * SN + 64 * i))) (by rw [eS, r10'.2, h.wr]; exact in_wr hs (by omega) (by decide)) (WP.block_nil ?_)
+    have eS : s10.ea (at_ .rdi (W4 + (64 * 8 * f + 64 * i))) = base + BitVec.ofNat 64 ((4096 + 512 * f) + 64 * i) := by
+      rw [ea_at, g10, hdi]; congr 2; unfold W4; omega
+    refine zst (r := i) (m := at_ .rdi (W4 + (64 * 8 * f + 64 * i))) (by rw [eS, r10'.2, h.wr]; exact in_wr hs (by omega) (by decide)) (WP.block_nil ?_)
     rw [eS]
     -- the quadwords of the limb
     have val : ∀ k < 8, zq s10 (v i) k = pv s₀.mem base bA bB i k := by
@@ -414,11 +414,11 @@ theorem pairL_ok (hs : Scr s₀ base 8192) (h10 : s₀.gpr .r10 = base + BitVec.
         q1.old 30 (by decide) (by omega) k hk, h.m30 k hk]
     · have hx1 := hx _ List.mem_cons_self
       show (s10.mem.writeW _ _) x = s₀.mem x
-      have hb : 64 ≤ (x - (base + BitVec.ofNat 64 (6144 + 64 * i))).toNat := by
+      have hb : 64 ≤ (x - (base + BitVec.ofNat 64 ((4096 + 512 * f) + 64 * i))).toNat := by
         rw [Offset.sub_add_eq, Offset.toNat_sub_ofNat]
         have := (x - base).isLt
         simp only [VG.Proof.Mont.ofs] at hx1
-        rw [Nat.mod_eq_of_lt (show 6144 + 64 * i < 2 ^ 64 by omega)]
+        rw [Nat.mod_eq_of_lt (show (4096 + 512 * f) + 64 * i < 2 ^ 64 by omega)]
         omega
       rw [writeW_byte_off _ _ _ _ (by simpa using hb), m10]
       exact h.mem x fun w hw => by
@@ -428,38 +428,38 @@ theorem pairL_ok (hs : Scr s₀ base 8192) (h10 : s₀.gpr .r10 = base + BitVec.
       · rw [Mem.readW_writeW_sep (Offset.sep base (by omega) (by omega) (by omega)) (by decide), m10]
         exact h.out j hji k hk
       · obtain rfl : j = i := by omega
-        rw [show base + BitVec.ofNat 64 (6144 + 64 * j + 8 * k) = base + BitVec.ofNat 64 (6144 + 64 * j) + BitVec.ofNat 64 (8 * k) by
+        rw [show base + BitVec.ofNat 64 ((4096 + 512 * f) + 64 * j + 8 * k) = base + BitVec.ofNat 64 ((4096 + 512 * f) + 64 * j) + BitVec.ofNat 64 (8 * k) by
           rw [BitVec.add_assoc, ← BitVec.ofNat_add], zst_read _ _ _ _ hk]
         exact val k hk
 
 end
 
 section
-variable {base : Addr} {s₀ : State} {bA bB : Bool}
+variable {base : Addr} {s₀ : State} {bA bB : Bool} {f : Nat}
 
-theorem pairLs_ok (hs : Scr s₀ base 8192) (h10 : s₀.gpr .r10 = base + BitVec.ofNat 64 3296)
+theorem pairLs_ok (hf : f < 6) (hs : Scr s₀ base 8192) (h10 : s₀.gpr .r10 = base + BitVec.ofNat 64 3296)
     (hm : s₀.mem.readW (base + BitVec.ofNat 64 (3296 + 96)) 64 = BitVec.ofNat 64 (2 ^ 48 - 1)) :
-    ∀ n ≤ 8, ∀ {s : State}, PI base s₀ bA bB 0 s → WP isa (.block ((List.range n).flatMap pairLimb)) s (PI base s₀ bA bB n)
+    ∀ n ≤ 8, ∀ {s : State}, PI f base s₀ bA bB 0 s → WP isa (.block ((List.range n).flatMap (pairLimbT f))) s (PI f base s₀ bA bB n)
   | 0, _, _, h => WP.block_nil h
   | n + 1, hn, s, h => by
     rw [List.range_succ, List.flatMap_append, WP.block_append_iff]
-    refine WP.mono (pairLs_ok hs h10 hm n (by omega) h) fun t ht => ?_
+    refine WP.mono (pairLs_ok hf hs h10 hm n (by omega) h) fun t ht => ?_
     rw [List.flatMap_singleton]
-    exact pairL_ok hs h10 hm (by omega) ht
+    exact pairL_ok hf hs h10 hm (by omega) ht
 
 /-- The pair conversion: slot `SN`'s limbs, from the entries at `EN4` and `EN24` and the signs at `SG4`. -/
-theorem pairC_ok (hs : Scr s₀ base 8192) (h10 : s₀.gpr .r10 = base + BitVec.ofNat 64 3296)
+theorem pairCT_ok (hf : f < 6) (hs : Scr s₀ base 8192) (h10 : s₀.gpr .r10 = base + BitVec.ofNat 64 3296)
     (hm : s₀.mem.readW (base + BitVec.ofNat 64 (3296 + 96)) 64 = BitVec.ofNat 64 (2 ^ 48 - 1))
     (hmk : ∀ j < 4, s₀.mem.readW (base + BitVec.ofNat 64 (3296 + 136 + 8 * j)) 64 = if j = 1 then BitVec.allOnes 64 else 0)
     (hsg : ∀ k < 8, s₀.mem.readW (base + BitVec.ofNat 64 (SG4 + 8 * k)) 64 = if k = 1 then sg bA else if k = 5 then sg bB else 0) :
-    WP isa (.block pairC) s₀ (PI base s₀ bA bB 8) := by
+    WP isa (.block (pairCT f)) s₀ (PI f base s₀ bA bB 8) := by
   have hn := hs.nowrap
-  unfold pairC
+  unfold pairCT
   rw [WP.block_append_iff]
   refine zld (d := 30) (by decide) (by rw [ea_at, hs.rdi]; exact in_rd hs (by unfold SG4; omega) (by decide)) fun s1 q1 => ?_
   refine zms (d := 29) (by decide) (by rw [ea_at, q1.gpr, h10, BitVec.add_assoc, ← BitVec.ofNat_add]; exact q1.rd ▸ q1.wr ▸ in_rd hs (by show 3296 + (128 + 8 * 1) + 32 ≤ 8192; omega) (by decide))
     fun s2 q2 => WP.block_nil ?_
-  refine pairLs_ok hs h10 hm 8 (Nat.le_refl _) ⟨q2.gpr.trans q1.gpr, q2.rd.trans q1.rd, q2.wr.trans q1.wr, fun k hk => ?_, fun k hk => ?_,
+  refine pairLs_ok hf hs h10 hm 8 (Nat.le_refl _) ⟨q2.gpr.trans q1.gpr, q2.rd.trans q1.rd, q2.wr.trans q1.wr, fun k hk => ?_, fun k hk => ?_,
     fun x _ => by rw [q2.mem, q1.mem], fun j hj => absurd hj (Nat.not_lt_zero j)⟩
   · rw [q2.new k hk, ea_at, q1.gpr, h10, q1.mem, BitVec.add_assoc, BitVec.add_assoc, ← BitVec.ofNat_add, ← BitVec.ofNat_add]
     have := hmk (k % 4) (Nat.mod_lt _ (by decide))
@@ -472,7 +472,7 @@ end
 /-! ## The entries, as each half has them -/
 
 section
-variable {base : Addr} {s₀ : State} {bA bB : Bool}
+variable {base : Addr} {s₀ : State} {bA bB : Bool} {f : Nat}
 open VG.Proof.Fe48.X86_64.Wide VG.Proof.Fe48.X86_64.P384.Quad
 open VG.Proof.Weierstrass.OddComb (sgn)
 open VG.Spec.P384 (p)
@@ -494,8 +494,8 @@ def ent (m : Mem) (base : Addr) (bA bB : Bool) (h : Nat) : Fin p × Fin p :=
   (Fin.ofNat p (wordsVal m A 0 6), sgn (if h = 0 then bA else bB) (Fin.ofNat p (wordsVal m A 48 6)))
 
 /-- The entry's limbs, as `limbs_hold` has them. -/
-theorem key_hold {t : State} {h : Nat} (A : Addr) (b : Bool) (hA : ∀ j < 8, ∀ k < 2, pl 0 (view geo4 base h t) (192 + j) k = (limL s₀.mem A b j k).toInt) :
-    Holdsu U8 0 8 (view geo4 base h t) [⟨192, 0, 1⟩, ⟨192, 1, 1⟩]
+theorem key_hold {t : State} {h : Nat} (A : Addr) (b : Bool) (hA : ∀ j < 8, ∀ k < 2, pl 0 (view geo4 base h t) ((160 + 8 * f) + j) k = (limL s₀.mem A b j k).toInt) :
+    Holdsu U8 0 8 (view geo4 base h t) [⟨(160 + 8 * f), 0, 1⟩, ⟨(160 + 8 * f), 1, 1⟩]
       (fun i => if i = 0 then Fin.ofNat p (wordsVal s₀.mem A 0 6) else sgn b (Fin.ofNat p (wordsVal s₀.mem A 48 6))) := by
   have lt (o j : Nat) : (rawL s₀.mem A o j &&& BitVec.ofNat 64 (2 ^ 48 - 1)).toNat < 2 ^ 48 := by rw [and48]; exact Nat.mod_lt _ (by decide)
   have e0 (j : Nat) : (limL s₀.mem A b j 0).toInt = ((rawL s₀.mem A 0 j &&& BitVec.ofNat 64 (2 ^ 48 - 1)).toNat : Int) := toInt48 (lt 0 j)
@@ -503,28 +503,28 @@ theorem key_hold {t : State} {h : Nat} (A : Addr) (b : Bool) (hA : ∀ j < 8, �
       ((rawL s₀.mem A 48 j &&& BitVec.ofNat 64 (2 ^ 48 - 1)).toNat : Int) := sg_int (lt 48 j) b
   intro i hi
   rcases (by simp at hi; omega : i = 0 ∨ i = 1) with rfl | rfl
-  · show Hdu U8 0 8 _ ⟨192, 0, 1⟩ _
+  · show Hdu U8 0 8 _ ⟨(160 + 8 * f), 0, 1⟩ _
     refine ⟨fun j hj => ?_, ?_⟩
-    · show _ ≤ pl 0 _ (192 + j) 0 ∧ pl 0 _ (192 + j) 0 ≤ _
+    · show _ ≤ pl 0 _ ((160 + 8 * f) + j) 0 ∧ pl 0 _ ((160 + 8 * f) + j) 0 ≤ _
       rw [hA j hj 0 (by decide), e0]; have := lt 0 j; simp only [U8]; omega
-    · show ofI p (numL (fun j => pl 0 _ (192 + j) 0) 8) = _
-      have hs : numL (fun j => pl 0 (view geo4 base h t) (192 + j) 0) 8 = (wordsVal s₀.mem A 0 6 : Nat) :=
+    · show ofI p (numL (fun j => pl 0 _ ((160 + 8 * f) + j) 0) 8) = _
+      have hs : numL (fun j => pl 0 (view geo4 base h t) ((160 + 8 * f) + j) 0) 8 = (wordsVal s₀.mem A 0 6 : Nat) :=
         sum_limbs (wordsVal_lt s₀.mem A 0 6) _ fun j hj => by rw [hA j hj 0 (by decide), e0, rawL_val s₀.mem A 0 hj]
       rw [hs, ofI_natCast]; rfl
-  · show Hdu U8 0 8 _ ⟨192, 1, 1⟩ _
+  · show Hdu U8 0 8 _ ⟨(160 + 8 * f), 1, 1⟩ _
     refine ⟨fun j hj => ?_, ?_⟩
-    · show _ ≤ pl 0 _ (192 + j) 1 ∧ pl 0 _ (192 + j) 1 ≤ _
+    · show _ ≤ pl 0 _ ((160 + 8 * f) + j) 1 ∧ pl 0 _ ((160 + 8 * f) + j) 1 ≤ _
       rw [hA j hj 1 (by decide), e1]; have := lt 48 j; simp only [U8]; split <;> omega
-    · show ofI p (numL (fun j => pl 0 _ (192 + j) 1) 8) = _
+    · show ofI p (numL (fun j => pl 0 _ ((160 + 8 * f) + j) 1) 8) = _
       have hs := sum_limbs (wordsVal_lt s₀.mem A 48 6) (fun i => ((rawL s₀.mem A 48 i &&& BitVec.ofNat 64 (2 ^ 48 - 1)).toNat : Int)) fun i hi => by
         rw [rawL_val s₀.mem A 48 hi]
       cases b with
       | false =>
-        have h1 : numL (fun j => pl 0 (view geo4 base h t) (192 + j) 1) 8 = (wordsVal s₀.mem A 48 6 : Nat) := by
+        have h1 : numL (fun j => pl 0 (view geo4 base h t) ((160 + 8 * f) + j) 1) 8 = (wordsVal s₀.mem A 48 6 : Nat) := by
           rw [← hs]; exact sumL_congr fun j hj => by rw [hA j (List.mem_range.1 hj) 1 (by decide), e1]; rfl
         rw [h1, ofI_natCast]; rfl
       | true =>
-        have h1 : numL (fun j => pl 0 (view geo4 base h t) (192 + j) 1) 8 = 0 + (-1) * (wordsVal s₀.mem A 48 6 : Nat) := by
+        have h1 : numL (fun j => pl 0 (view geo4 base h t) ((160 + 8 * f) + j) 1) 8 = 0 + (-1) * (wordsVal s₀.mem A 48 6 : Nat) := by
           rw [← hs]
           have := sumL_lin (fun _ => 0) (fun i => ((rawL s₀.mem A 48 i &&& BitVec.ofNat 64 (2 ^ 48 - 1)).toNat : Int)) (-1) (wds 8) (List.range 8)
           refine Eq.trans ?_ this
@@ -543,16 +543,16 @@ theorem ent_one (m : Mem) (base : Addr) (bA bB : Bool) :
   simp only [ent, Nat.one_ne_zero, ↓reduceIte]
 
 set_option linter.unusedSimpArgs false in
-theorem pair_hold {t : State} (hP : PI base s₀ bA bB 8 t) (hrdi : t.gpr .rdi = base) {h : Nat} (hh : h < 2) :
-    Holdsu U8 0 8 (view geo4 base h t) [⟨192, 0, 1⟩, ⟨192, 1, 1⟩]
+theorem pair_hold (hf : f < 6) {t : State} (hP : PI f base s₀ bA bB 8 t) (hrdi : t.gpr .rdi = base) {h : Nat} (hh : h < 2) :
+    Holdsu U8 0 8 (view geo4 base h t) [⟨(160 + 8 * f), 0, 1⟩, ⟨(160 + 8 * f), 1, 1⟩]
       (fun i => if i = 0 then (ent s₀.mem base bA bB h).1 else (ent s₀.mem base bA bB h).2) := by
-  have pl_eq (j k : Nat) (hj : j < 8) (hk : k < 2) : pl 0 (view geo4 base h t) (192 + j) k = (pv s₀.mem base bA bB j (4 * h + k)).toInt := by
+  have pl_eq (j k : Nat) (hj : j < 8) (hk : k < 2) : pl 0 (view geo4 base h t) ((160 + 8 * f) + j) k = (pv s₀.mem base bA bB j (4 * h + k)).toInt := by
     unfold pl leafP
-    rw [show Nat.blt (192 + j) 32 = false from Bool.eq_false_iff.mpr fun hb => by have := Nat.blt_eq.mp hb; omega]
-    show ((nmem geo4 base h t.mem).readW (t.gpr .rdi + BitVec.ofNat 64 (Nat.add 0 (Nat.mul 32 (Nat.sub (192 + j) 32)) + 8 * k)) 64).toInt = _
-    rw [hrdi, show Nat.add 0 (Nat.mul 32 (Nat.sub (192 + j) 32)) + 8 * k = 4096 + 32 * (32 + j) + 8 * k by
-      show 0 + 32 * (192 + j - 32) + 8 * k = _; omega, nmem_word4 (by omega) (by omega),
-      show 4096 + 64 * (32 + j) + 32 * h + 8 * k = 6144 + 64 * j + 8 * (4 * h + k) by omega, hP.out j (by omega) (4 * h + k) (by omega)]
+    rw [show Nat.blt ((160 + 8 * f) + j) 32 = false from Bool.eq_false_iff.mpr fun hb => by have := Nat.blt_eq.mp hb; omega]
+    show ((nmem geo4 base h t.mem).readW (t.gpr .rdi + BitVec.ofNat 64 (Nat.add 0 (Nat.mul 32 (Nat.sub ((160 + 8 * f) + j) 32)) + 8 * k)) 64).toInt = _
+    rw [hrdi, show Nat.add 0 (Nat.mul 32 (Nat.sub ((160 + 8 * f) + j) 32)) + 8 * k = 4096 + 32 * (8 * f + j) + 8 * k by
+      show 0 + 32 * ((160 + 8 * f) + j - 32) + 8 * k = _; omega, nmem_word4 (by omega) (by omega),
+      show 4096 + 64 * (8 * f + j) + 32 * h + 8 * k = (4096 + 512 * f) + 64 * j + 8 * (4 * h + k) by omega, hP.out j (by omega) (4 * h + k) (by omega)]
   rcases (by omega : h = 0 ∨ h = 1) with rfl | rfl
   · rw [ent_zero]
     refine key_hold (base + BitVec.ofNat 64 EN4) bA fun j hj k hk => ?_

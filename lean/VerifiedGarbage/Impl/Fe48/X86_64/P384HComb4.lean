@@ -78,15 +78,18 @@ def madd2L : List Instr := limbs 8 [ms true 31 1, ms true 30 8] fun i => let t :
 
 /-- The pair of entries selected, `(x, y)` from `EN4` and from `EN24`, as limbs into lanes 0 and 1 of slot `SN`'s halves (and `x` into lanes 2
 and 3), each `y` negated where its sign at `SG4` (lanes 1 and 5) is all ones. -/
-def pairLimb (i : Nat) : List Instr :=
+def pairLimbT (f i : Nat) : List Instr :=
   let o := if i = 7 then 40 else 6 * i
   [.evBroadcastLoad (v i) (at_ .rdi (EN4 + o)), .evBroadcastLoad (v 16) (at_ .rdi (EN24 + o)), .e5op (.vinserti64x4 (v i) (v i) (v 16) 1),
     .evBroadcastLoad (v 17) (at_ .rdi (EN4 + 48 + o)), .evBroadcastLoad (v 18) (at_ .rdi (EN24 + 48 + o)),
     .e5op (.vinserti64x4 (v 17) (v 17) (v 18) 1), bdq i 17 29] ++
   (if i = 7 then [.e5op (.shift .vpsrlq (v 7) (v 7) 16)] else [.zbcst .vpandq (xr i) (xr i) (at_ .r10 96)]) ++
-  [.e5op (.bin .vpxorq (v i) (v i) (v 30)), .e5op (.bin .vpsubq (v i) (v i) (v 30)), stq SN i i]
+  [.e5op (.bin .vpxorq (v i) (v i) (v 30)), .e5op (.bin .vpsubq (v i) (v i) (v 30)), stq f i i]
 
-def pairC : List Instr := [.e5Load (v 30) (at_ .rdi SG4), ms true 29 2] ++ (List.range 8).flatMap pairLimb
+def pairCT (f : Nat) : List Instr := [.e5Load (v 30) (at_ .rdi SG4), ms true 29 2] ++ (List.range 8).flatMap (pairLimbT f)
+
+/-- Into slot `SN`. -/
+def pairC : List Instr := pairCT SN
 
 /-! ## The quadrupling
 
@@ -176,15 +179,13 @@ def selBody (en : Nat) : Prog isa :=
 def sel : Prog isa := .call "vg_p384_hcomb_sel_ifma" (selBody EN4)
 /-- The entry of the second's. -/
 def sel2 : Prog isa := .call "vg_p384_hcomb_sel2_ifma" (selBody EN24)
-/-- The point of digit `rbx`, as `(x, y, 0, 0)` in `ymm0`–`ymm7`, `y` negated where `r9` is all ones. -/
-def point4 : Prog isa := .call "vg_p384_hcomb_point_ifma" <|
-  .seq (selBody EN4) (.block (([.mov .rdx (.reg .rdi), .alu .add .rdx (.imm (BitVec.ofNat 32 EN4))] : List Instr) ++ limbsV))
+/-- The entries of the digits `rbx` and `rbx + 16` into slot `f` (their signs at `SG4`), then `rbx` less `c - 16`. -/
+def selPair (f c : Nat) : Prog isa :=
+  .seq sel <| .seq (.block [.store (at_ .rdi (SG4 + 8)) .r9, .mov .r13 (.reg .r12), .alu .add .rbx (.imm 16)]) <| .seq sel2 <|
+  .block (([.store (at_ .rdi (SG4 + 40)) .r9, .alu .sub .rbx (.imm (BitVec.ofNat 32 c))] : List Instr) ++ pairCT f)
 
 /-- The entries of the digits `rbx + 1` and `rbx + 17` into slot `SN`, while an addition runs. -/
-def mid : Prog isa :=
-  .seq (.block [.alu .add .rbx (.imm 1)]) <| .seq sel <|
-  .seq (.block [.store (at_ .rdi (SG4 + 8)) .r9, .mov .r13 (.reg .r12), .alu .add .rbx (.imm 16)]) <| .seq sel2 <|
-  .block (([.store (at_ .rdi (SG4 + 40)) .r9, .alu .sub .rbx (.imm 17)] : List Instr) ++ pairC)
+def mid : Prog isa := .seq (.block [.alu .add .rbx (.imm 1)]) (selPair SN 17)
 
 /-- The masks of the addition, from `r15` and `r14`. -/
 def putKeep4 : List Instr :=
@@ -217,14 +218,14 @@ def init4 : Prog isa :=
 `SE`, and the accumulators from them: `(1, 1, y, x)` of the first and `R`
 and `P` of the next. -/
 def set4 : Prog isa :=
-  .seq (pairF 8 W4 16 ST point4) <| .seq (.block [.alu .add .rbx (.imm 1)]) <| .seq (pair 8 W4 16 point4) <|
+  .seq (selPair ST 16) <| .seq (.block [.alu .add .rbx (.imm 1)]) <| .seq (selPair SE 16) <|
   .block (start1 8 W4 ++ rhoZ 8 ONE ++ start2 8 W4 ++ ([.mov .r15 (.reg .r13), .mov .r14 (.reg .r12)] : List Instr))
 
 /-- Between the passes: the bits of `B` and `⌊B / 2⌋` at `TB4` (rounds 0
 and 1), the first points (digits 0 and 16), and the accumulators quadrupled,
 with `R` and `P` of those points. -/
 def quadPhase : Prog isa :=
-  .seq (.block (copy 48 TB4 TB2 ++ copy 48 (TB4 + 384) (TB2 + 1) ++ ([.mov32 .rbx (.imm 0)] : List Instr))) <| .seq (pair 8 W4 16 point4) <|
+  .seq (.block (copy 48 TB4 TB2 ++ copy 48 (TB4 + 384) (TB2 + 1) ++ ([.mov32 .rbx (.imm 0)] : List Instr))) <| .seq (selPair SE 16) <|
   .seq (.block [.mov .r15 (.reg .r13), .mov .r14 (.reg .r12)]) <| .seq quadA <| .seq mid quadB
 
 /-- The two passes. -/
