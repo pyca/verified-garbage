@@ -277,7 +277,7 @@ theorem crypt_wp (up : Bool) {n : Nat} (hn : n = 12 ∨ n = 16) {s : State} {B :
       inK := by rw [rd₇, wr₇]; exact hk.key
       kfit := hk.kfit }
   -- The block function.
-  refine WP.seq (WP.mono (crypt_ok pre up) fun v hv => ?_)
+  refine WP.seq (WP.mono (blockCall_ok pre up) fun v hv => ?_)
   obtain gv : ∀ r, r ∉ roundRegs → v.gpr r = s₇.gpr r := fun r hr => hv.keep.gpr hr
   obtain bv : v.gpr sb = B := by rw [gv _ (by decide), b₇]
   obtain svv : Spill.Saved B s₂.gpr modeSaved v.mem := by
