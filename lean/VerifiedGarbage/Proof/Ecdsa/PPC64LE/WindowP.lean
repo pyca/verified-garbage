@@ -313,4 +313,76 @@ theorem scan_ok {s : State} {base : Addr} (hw : WsReg s base) {a : Nat} (ha : a 
   · simp only [h, ↓reduceIte]
     exact V (by omega_arith) i hi
 
+
+/-! ## `R = 16 R` -/
+
+/-- `n` doublings. -/
+def dn : Nat → Point C → Point C
+  | 0, X => X
+  | n + 1, X => Window.d2 (dn n X)
+
+theorem dn_on (hL : Law C) {X : Point C} (hX : onCurve C X = true) : ∀ n, onCurve C (dn n X) = true
+  | 0 => hX
+  | n + 1 => hL.onCurve_add (dn_on hL hX n) (dn_on hL hX n)
+
+/-- The registers a doubling, a copy and the counter write. -/
+abbrev qClob : List Reg := [.r0, .r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12, .r30]
+
+/-- `P = O`. -/
+theorem cpPO_ok {s : State} {base : Addr} (hw : WsReg s base) :
+    WP isa (.block (WindowP.Cfg.cp p192 (WindowP.Cfg.pP p192) (WindowP.Cfg.oP p192))) s fun s' =>
+      wordsVal s'.mem base 3504 3 = wordsVal s.mem base 3432 3 ∧
+      wordsVal s'.mem base 3528 3 = wordsVal s.mem base 3456 3 ∧
+      wordsVal s'.mem base 3552 3 = wordsVal s.mem base 3480 3 ∧ Kp [.r4] s s' ∧
+      Unch base [(3504, 72)] s.mem s'.mem := by
+  refine WP.mono (WAll.copyPt_ok (c := p192) hw (o := WindowP.Cfg.pP p192) (p := WindowP.Cfg.oP p192)
+    (by decide) (by decide) (by decide) (by decide)) fun s' ⟨x, y, z, k, U⟩ => ⟨x, y, z, k, U.cover (by decide)⟩
+
+/-- `R = 16 R` in `P` and `O`: four doublings, `P = O` after each. -/
+theorem quad_ok (hL : Law C) {base : Addr} {s : State} (hw : WsReg s base) (hF : PF base s) {X : Point C}
+    (hX : onCurve C X = true) (hP : PtOk p192 base s (WindowP.Cfg.pP p192) X)
+    (hO : PtOk p192 base s (WindowP.Cfg.oP p192) X) :
+    WP isa (WindowP.Cfg.quad p192) s fun s' => WsReg s' base ∧ Rk qClob s s' ∧
+      Unch base [(3432, 144), (3696, 400)] s.mem s'.mem ∧ PF base s' ∧
+      PtOk p192 base s' (WindowP.Cfg.pP p192) (Window.d16 X) ∧ PtOk p192 base s' (WindowP.Cfg.oP p192) (Window.d16 X) := by
+  have hn := hw.nowrap
+  rw [WindowP.Cfg.quad]
+  refine WP.seq (wp_step (exec_li (by decide)) (WP.block_nil ?_))
+  generalize hs₁ : s.write .r30 (BitVec.ofNat 64 4) = s₁
+  obtain k₁ : Kp [.r30] s s₁ := hs₁ ▸ Kp.write _ _ (by decide)
+  obtain m₁ : s₁.mem = s.mem := by rw [← hs₁]; rfl
+  refine loopR_ok (r := .r30) (n := 4)
+    (Inv := fun j t => WsReg t base ∧ t.gpr .r30 = BitVec.ofNat 64 j ∧ Rk qClob s t ∧
+      Unch base [(3432, 144), (3696, 400)] s.mem t.mem ∧ PF base t ∧
+      PtOk p192 base t (WindowP.Cfg.pP p192) (dn (4 - j) X) ∧ PtOk p192 base t (WindowP.Cfg.oP p192) (dn (4 - j) X))
+    (fun _ _ h => h.2.1) (fun j t h1 h2 ⟨w, c30, K, U, F, pP, pO⟩ => ?_)
+    (fun t ⟨w, _, K, U, F, pP, pO⟩ => ⟨w, K, U, F, pP, pO⟩) (by decide) (by decide)
+    ⟨hw.of_kp k₁, by rw [← hs₁, write_gpr]; simp, k₁.rk (rs' := qClob), by rw [m₁]; exact Unch.refl _ _ _,
+      hF.of_eq (by rw [m₁]) (by rw [m₁]), hP.of_eq (by rw [m₁]) (by rw [m₁]) (by rw [m₁]),
+      hO.of_eq (by rw [m₁]) (by rw [m₁]) (by rw [m₁])⟩
+  obtain hY := dn_on hL hX (4 - j)
+  refine WP.seq (wp_step (exec_subi (by decide) (by decide)) (WP.block_nil ?_))
+  generalize ht₁ : t.write .r30 (t.gpr .r30 - BitVec.ofNat 64 1) = t₁
+  obtain kt₁ : Kp [.r30] t t₁ := ht₁ ▸ Kp.write _ _ (by decide)
+  obtain mt₁ : t₁.mem = t.mem := by rw [← ht₁]; rfl
+  obtain w₁ := w.of_kp kt₁
+  refine WP.seq (WP.mono (ptOp_ok hL true w₁ (F.of_eq (by rw [mt₁]) (by rw [mt₁]))
+    (pP.of_eq (by rw [mt₁]) (by rw [mt₁]) (by rw [mt₁])) (pP.of_eq (by rw [mt₁]) (by rw [mt₁]) (by rw [mt₁])) hY hY)
+    fun t₂ ⟨K₂, O₂, pO₂⟩ => ?_)
+  obtain w₂ := w₁.of_rk K₂
+  refine WP.mono (cpPO_ok w₂) fun t₃ ⟨x₃, y₃, z₃, k₃, U₃⟩ => ⟨w₂.of_kp k₃, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · rw [k₃.g, K₂.g, ← ht₁, write_gpr]; simp [c30, ofNat_pred64 h1]
+  · exact ((K.trans (kt₁.rk (rs' := qClob))).trans (K₂.mono (by decide))).trans (k₃.rk (rs' := qClob))
+  · have O₂' : Unch base ptOut t.mem t₂.mem := fun x hx => by rw [O₂ x hx, mt₁]
+    exact ((U.trans O₂').trans U₃).cover (by decide)
+  · refine (F.of_eq (by rw [mt₁]) (by rw [mt₁])).of_eq ?_ ?_
+    · rw [U₃.wordsVal (by decide) (by omega_arith), (show Unch base ptOut t₁.mem t₂.mem from fun x hx => O₂ x hx).wordsVal (by decide) (by omega_arith)]
+    · rw [U₃.wordsVal (by decide) (by omega_arith), (show Unch base ptOut t₁.mem t₂.mem from fun x hx => O₂ x hx).wordsVal (by decide) (by omega_arith)]
+  · rw [show 4 - (j - 1) = (4 - j) + 1 by omega_arith]
+    exact pO₂.move x₃ y₃ z₃
+  · rw [show 4 - (j - 1) = (4 - j) + 1 by omega_arith]
+    exact pO₂.of_eq (by rw [show (WindowP.Cfg.oP p192).x = 3432 from rfl, pn]; exact U₃.wordsVal (by decide) (by omega_arith))
+      (by rw [show (WindowP.Cfg.oP p192).y = 3456 from rfl, pn]; exact U₃.wordsVal (by decide) (by omega_arith))
+      (by rw [show (WindowP.Cfg.oP p192).z = 3480 from rfl, pn]; exact U₃.wordsVal (by decide) (by omega_arith))
+
 end VG.Proof.Ecdsa.PPC64LE.WinP
