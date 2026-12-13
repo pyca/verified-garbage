@@ -139,8 +139,8 @@ structure SignPre (sl : Nat) (s : State) : Prop where
   bC : (below s.sp 208).Disjoint ⟨s.gpr .a5, 8192⟩
   bF : (below s.sp 208).Disjoint ⟨s.gpr .a6, 288⟩
   tal : (s.syms combSym).toNat % 8 = 0
-  tfit : (s.syms combSym).toNat + 49152 ≤ 2 ^ 64
-  words : ∀ q < 64 * 96, s.mem.readW (s.syms combSym + BitVec.ofNat 64 (8 * q)) 64 = combWord q
+  tfit : (s.syms combSym).toNat + 39936 ≤ 2 ^ 64
+  words : ∀ q < 26 * 192, s.mem.readW (s.syms combSym + BitVec.ofNat 64 (8 * q)) 64 = combWord q
   tW : ∀ r ∈ signW s, (TBL (s.syms combSym)).Disjoint r
 
 /-- The values in `s1` and `s7`–`s11`. -/
@@ -549,7 +549,7 @@ theorem signNonce_ok (C : ShaOK) (B : BaseOk) {s t : State} (hp : SignPre sl s) 
   rw [signV_s10] at d5
   rw [h₇.regs _ (by decide), signV_s11] at d4
   obtain sy : t₈.syms combSym = s.syms combSym := by rw [sy₈, sy₇, sy₆, sy₅, sy₄, sy₃, sy₂, hsy]
-  obtain wd₈ : ∀ q < 64 * 96, t₈.mem.readW (s.syms combSym + BitVec.ofNat 64 (8 * q)) 64 =
+  obtain wd₈ : ∀ q < 26 * 192, t₈.mem.readW (s.syms combSym + BitVec.ofNat 64 (8 * q)) 64 =
       Impl.Ed25519.RISCV64.combWord q := fun q hq => by
     rw [← hp.words q hq, k₈.mem]
     exact h₇.frame.readW (r := TBL (s.syms combSym)) (Offset.contains_base _ (by omega_using [hq]) (by omega_using [hq])) hp.tW
@@ -678,8 +678,8 @@ structure PkPre (sl : Nat) (s : State) : Prop where
   bC : (below s.sp 208).Disjoint ⟨s.gpr .a2, 8192⟩
   bF : (below s.sp 208).Disjoint ⟨s.gpr .a3, 144⟩
   tal : (s.syms combSym).toNat % 8 = 0
-  tfit : (s.syms combSym).toNat + 49152 ≤ 2 ^ 64
-  words : ∀ q < 64 * 96, s.mem.readW (s.syms combSym + BitVec.ofNat 64 (8 * q)) 64 = combWord q
+  tfit : (s.syms combSym).toNat + 39936 ≤ 2 ^ 64
+  words : ∀ q < 26 * 192, s.mem.readW (s.syms combSym + BitVec.ofNat 64 (8 * q)) 64 = combWord q
   tW : ∀ r ∈ pkW s, (TBL (s.syms combSym)).Disjoint r
 
 /-- The values in `s7`–`s10`. -/
@@ -811,7 +811,7 @@ theorem publicKeyWith_wp (B : BaseOk) {first : Prog isa} {D : List Byte} {s : St
   -- `scalar_base`.
   obtain sc4 : Region.Sub ⟨s.gpr .a3 + BitVec.ofNat 64 64, 32⟩ ⟨s.gpr .a3, 144⟩ := Offset.sub_base _ (by decide)
   obtain sy : t₅.syms combSym = s.syms combSym := by rw [sy₅, sy₄, sy₁]
-  obtain wd₅ : ∀ q < 64 * 96, t₅.mem.readW (s.syms combSym + BitVec.ofNat 64 (8 * q)) 64 = combWord q :=
+  obtain wd₅ : ∀ q < 26 * 192, t₅.mem.readW (s.syms combSym + BitVec.ofNat 64 (8 * q)) 64 = combWord q :=
     fun q hq => by
       rw [← hp.words q hq]
       exact h₅.frame.readW (r := TBL (s.syms combSym)) (Offset.contains_base _ (by omega_using [hq]) (by omega_using [hq])) hp.tW
@@ -1562,7 +1562,7 @@ theorem pkRE_implies : pkRE.Implies (Sig.scratchContract RISCV64.abi publicKeyEx
 
 /-- `pkSatE` with the table. -/
 def pkSatCE : State :=
-  { pkSatE satMemTE with rd := (pkSatE satMemTE).rd ++ [⟨0x100000, 49152⟩], syms := fun _ => 0x100000 }
+  { pkSatE satMemTE with rd := (pkSatE satMemTE).rd ++ [⟨0x100000, 39936⟩], syms := fun _ => 0x100000 }
 
 theorem pkCE_sat : (Sig.scratchContract (RISCV64.abi.withConsts combConsts) publicKeyExpandedSig "frame" .u64 18
     (pkEPre RISCV64.abi.ptrBits) (pkEPost RISCV64.abi.ptrBits) true 208).pre pkSatCE := by
@@ -1680,7 +1680,7 @@ theorem signRE_implies : signRE.Implies (Sig.scratchContract RISCV64.abi signExp
 
 /-- `signSatE` with the table. -/
 def signSatCE : State :=
-  { signSatE satMemTE with rd := (signSatE satMemTE).rd ++ [⟨0x100000, 49152⟩], syms := fun _ => 0x100000 }
+  { signSatE satMemTE with rd := (signSatE satMemTE).rd ++ [⟨0x100000, 39936⟩], syms := fun _ => 0x100000 }
 
 theorem signCE_sat : (Sig.scratchContract (RISCV64.abi.withConsts combConsts) signExpandedSig "frame" .u64 36
     (signEPre RISCV64.abi.ptrBits) (signEPost RISCV64.abi.ptrBits) true 208).pre signSatCE := by

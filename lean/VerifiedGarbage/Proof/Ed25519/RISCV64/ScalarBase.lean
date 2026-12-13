@@ -33,7 +33,7 @@ variable {b : Addr}
 /-- The registers the engine writes. -/
 abbrev baseR : List Reg := .t6 :: stepR
 
-theorem scalarBaseEngine_ok {s : State} (hc : Ctx8 b s) (hws : WS b s) {p T : Addr} (h14 : s.gpr .s0 = p)
+theorem scalarBaseEngine_ok {s : State} (hc : Ctx8 b s) {p T : Addr} (h14 : s.gpr .s0 = p)
     (hin : ∀ i < 32, InRegions (s.rd ++ s.wr) (p + BitVec.ofNat 64 i) 1)
     (hpd : (⟨p, 32⟩ : Region).Disjoint ⟨b, 8192⟩) (hT : TblAt s T) (hsym : s.syms combSym = T)
     (apart : (TBL T).Disjoint ⟨b, 8192⟩) :
@@ -50,7 +50,7 @@ theorem scalarBaseEngine_ok {s : State} (hc : Ctx8 b s) (hws : WS b s) {p T : Ad
       (List.mem_range.mp hi)
   obtain hT1 : TblAt s1 T := hT.of_frame (by rw [r1.rd, r1.wr]) f1 fun r hr => by
     rw [List.mem_singleton.mp hr]; exact apart.sub_right (Offset.sub_base _ (by decide))
-  refine WP.seq (WP.mono_syms (combMultiply_ok hc1 (hws.of_rest r1) (by rw [r1.gpr _ (by decide), h14])
+  refine WP.seq (WP.mono_syms (combMultiply_ok hc1 (by rw [r1.gpr _ (by decide), h14])
     (fun i hi => by rw [r1.rd, r1.wr]; exact hin i hi) hpd hT1 (by rw [sy1, hsym]) apart)
     fun s3 ⟨r3, f3, p3⟩ _ => ?_)
   rw [hb1] at p3
@@ -67,10 +67,15 @@ theorem combW_saves (lo n : Nat) (h1 : 1024 ≤ lo) (h2 : lo + n ≤ 1152) :
   intro r hr
   have hS : SCAL = 1152 := rfl
   have hG : SGN = 56 := rfl
+  have hR : RA = 1320 := rfl
+  have hI : IDF = 1200 := rfl
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl | rfl
+  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl
+  · exact Offset.disjoint _ (.inl (by omega_using [h2, hS])) (by omega_using [h2]) (by omega_using [hS])
+  · exact Offset.disjoint _ (.inl (by omega_using [h2, hR])) (by omega_using [h2]) (by omega_using [hR])
   · exact Offset.disjoint _ (.inl (by omega_using [h2, hS])) (by omega_using [h2]) (by omega_using [hS])
   · exact Offset.disjoint _ (.inr (by omega_using [h1, hG])) (by omega_using [h2]) (by omega_using [hG])
+  · exact Offset.disjoint _ (.inl (by omega_using [h2, hI])) (by omega_using [h2]) (by omega_using [hI])
   · exact Offset.disjoint _ (.inr (by omega_using [h1])) (by omega_using [h2]) (by omega_using [])
 
 end
@@ -98,7 +103,7 @@ theorem baseList_not_a3 : ∀ p ∈ baseList, p.1 ≠ .a3 := by decide
 working space at `b` and the scalar at `p` in `s0`, the result `R` of the scalar's bytes at `FR`,
 writing only `baseR` and `combW b`. -/
 def EngineOk (e : Prog isa) (R : List Byte → List Byte) : Prop :=
-  ∀ {b : Addr} {s : State} {p T : Addr}, Ctx8 b s → WS b s → s.gpr .s0 = p →
+  ∀ {b : Addr} {s : State} {p T : Addr}, Ctx8 b s → s.gpr .s0 = p →
     (∀ i < 32, InRegions (s.rd ++ s.wr) (p + BitVec.ofNat 64 i) 1) →
     (⟨p, 32⟩ : Region).Disjoint ⟨b, 8192⟩ → TblAt s T → s.syms combSym = T →
     (TBL T).Disjoint ⟨b, 8192⟩ →
@@ -106,7 +111,7 @@ def EngineOk (e : Prog isa) (R : List Byte → List Byte) : Prop :=
       Spec.Ed25519.encodeLE 32 (V t.mem b FR) = R (bytesAt s.mem p 32)
 
 theorem scalarBaseEngine_ok' : EngineOk scalarBaseEngine Spec.Ed25519.scalarBase :=
-  fun hc hws h14 hin hpd hT hsym apart => scalarBaseEngine_ok hc hws h14 hin hpd hT hsym apart
+  fun hc h14 hin hpd hT hsym apart => scalarBaseEngine_ok hc h14 hin hpd hT hsym apart
 
 /-- `scalarBaseSetup`, an engine and `scalarBaseFinish`: the engine's result at `out`, and the
 callee-saved registers restored. -/
@@ -166,19 +171,16 @@ theorem baseWrap_ok {e : Prog isa} {R : List Byte → List Byte} (he : EngineOk 
     intro i hi
     rw [hR4.rd, hR4.wr, hp.rd]
     exact in_base (List.mem_append_left _ List.mem_cons_self) (by omega_using [hi]) (by omega_using [hi])
-  obtain hws4 : WS b s4 := Covers.of_sub fun r hr => by
-    rw [List.mem_singleton.mp hr, hR4.wr]
-    exact ⟨_, hws, 0, by rw [BitVec.add_zero], by simp⟩
   obtain hT4 : TblAt s4 (s.syms combSym) :=
     ⟨hp.tal, hp.tfit, ⟨TBL (s.syms combSym), by rw [hR4.rd, hp.rd]; simp, by
-      simpa only [BitVec.add_zero] using Offset.contains_base (s.syms combSym) (d := 0) (n := 49152) (k := 49152)
+      simpa only [BitVec.add_zero] using Offset.contains_base (s.syms combSym) (d := 0) (n := 39936) (k := 39936)
         (by omega_using []) (by omega_using [])⟩,
       fun q hq => by
         rw [hm4, ← hp.words q hq]
         exact hf2.readW (r := TBL (s.syms combSym)) (Offset.contains_base _ (by omega_using [hq]) (by omega_using [hq]))
           (by simp only [List.mem_singleton, forall_eq]; rw [hb]; exact hp.tbl_ws) (by decide)⟩
   obtain hsym4 : s4.syms combSym = s.syms combSym := congrFun sy4 combSym
-  refine WP.seq (WP.mono (he hc4 hws4 e14 hin4 hpd hT4 hsym4 (hb ▸ hp.tbl_ws))
+  refine WP.seq (WP.mono (he hc4 e14 hin4 hpd hT4 hsym4 (hb ▸ hp.tbl_ws))
     fun s7 ⟨r7, f7, v7⟩ => ?_)
   rw [hsc] at v7
   -- The encoding to `out`, then the registers restored.
