@@ -573,13 +573,13 @@ def shift_main(args, base, head, shifts):
                      f" | {fmt_time(min(b))} – {fmt_time(max(b))} ({max(b) / min(b) - 1:.1%})"
                      f" | {fmt_time(min(h))} – {fmt_time(max(h))} ({max(h) / min(h) - 1:.1%})"
                      f" | {min(h) / min(b) - 1:+.1%} |")
-    lines.append("\nWhere each variant's `vg_<curve>_mul` and field multiplications start:\n")
+    lines.append("\nWhere each variant's AES functions start:\n")
     lines.append("```")
     for key in order:
         try:
             out = subprocess.run(["nm", str(binaries[key])], capture_output=True, text=True).stdout
             addrs = sorted(l.split()[0][-6:] + " " + l.split()[-1].split("vg_")[-1] for l in out.splitlines()
-                           if re.search(r"vg_(brainpoolp224r1|secp256k1|p384)_(mul|mul_mod_p|window_add)$", l))
+                           if re.search(r"vg_aes_(cbc_dec_wide|decrypt4|encrypt4|ctr32|ctr_core|cbc_decrypt)$", l))
             lines.append(f"{key[0]}+{key[1]}: " + ", ".join(addrs))
         except OSError as e:
             lines.append(f"{key[0]}+{key[1]}: nm failed: {e}")
