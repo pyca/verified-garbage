@@ -389,12 +389,14 @@ theorem complete_refines (f : AlignedWipe.Frame) {c : Prog isa} (safe : SpSafe c
     (old : Exec isa (scrubAll .evex 0 f.bytes c) s o t) :
     ∃ l u, Exec isa c s l u ∧ Exec isa (AlignedWipe.scrub f c) s (l ++ wipeTrace f (s.gpr .rsp)) t := by
   have same : scrubAll .evex 0 f.bytes c =
-      .seq c (scrubTail .evex 0 xregs (psOf (ks f)) (gsAll (ks f)) (ks f) [8,f.inner] .avx) := by cases f <;> rfl
+      kSeq (.seq c (scrubTail .evex 0 xregs (psOf (ks f)) (gsAll (ks f)) (ks f) [8,f.inner] .avx)) (kRegsOf c) := by
+    cases f <;> rfl
   rw [same] at old
-  change Exec isa (.seq c (scrubTail .evex 0 xregs (psOf (ks f)) (gsAll (ks f)) (ks f) [8,f.inner] .avx)) s o t at old
-  cases old with
+  obtain ⟨t₀, inner, rfl⟩ := exec_kSeq
+    (c := .seq c (scrubTail .evex 0 xregs (psOf (ks f)) (gsAll (ks f)) (ks f) [8,f.inner] .avx)) old
+  cases inner with
   | seq core tail =>
-    exact ⟨_,_,core,by simpa only [AlignedWipe.scrub,Exec.rsp safe core] using Exec.seq core (tail_refines f tail)⟩
+    exact ⟨_,_,core,kSeq_of_exec _ (by simpa only [Exec.rsp safe core] using Exec.seq core (tail_refines f tail))⟩
 /-- Changes only the proven epilogue of an already verified function. -/
 theorem verified (f : AlignedWipe.Frame) {c : Prog isa} {k : Contract isa} (safe : SpSafe c)
     (hp : ∀ s t : State, k.pub s t → s.gpr .rsp=t.gpr .rsp)
@@ -426,6 +428,6 @@ theorem verified (f : AlignedWipe.Frame) {c : Prog isa} {k : Contract isa} (safe
     exact old.retAbi ty f hy hf _ _ _ ha orig
 theorem spSafe (f : AlignedWipe.Frame) {c : Prog isa} (h : c.all (fun i => !isa.writesSp i) = true) :
     (AlignedWipe.scrub f c).all (fun i => !isa.writesSp i) = true :=
-  Bool.and_eq_true_iff.mpr ⟨h, by cases f <;> decide⟩
+  kSeq_spSafe _ (Bool.and_eq_true_iff.mpr ⟨h, by cases f <;> decide⟩)
 
 end VG.X86_64.Scrub.GatherWipe

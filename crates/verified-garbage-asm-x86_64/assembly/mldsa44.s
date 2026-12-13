@@ -81,6 +81,7 @@ vg_mldsa44_keygen_avx512:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	kxorw k1, k1, k1
 	ret
 	.p2align 6
 
@@ -319,6 +320,7 @@ vg_mldsa44_pk_tr_avx512:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	kxorw k1, k1, k1
 	ret
 	.p2align 6
 
@@ -1132,6 +1134,7 @@ vg_mldsa44_sign_avx512:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	kxorw k1, k1, k1
 	ret
 	.p2align 6
 
@@ -1190,6 +1193,7 @@ vg_mldsa44_sign_prepared_avx512:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	kxorw k1, k1, k1
 	ret
 	.p2align 6
 
@@ -1548,6 +1552,7 @@ vg_mldsa44_sign_message_avx512:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	kxorw k1, k1, k1
 	ret
 	.p2align 6
 
@@ -1726,6 +1731,7 @@ vg_mldsa44_sign_message_prepared_avx512:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	kxorw k1, k1, k1
 	ret
 	.p2align 6
 
@@ -2474,6 +2480,7 @@ vg_mldsa44_verify_avx512:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	kxorw k1, k1, k1
 	ret
 	.p2align 6
 
@@ -2558,6 +2565,7 @@ vg_mldsa44_verify_prepared_avx512:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	kxorw k1, k1, k1
 	ret
 	.p2align 6
 
@@ -2937,6 +2945,7 @@ vg_mldsa44_verify_message_cached_avx512:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	kxorw k1, k1, k1
 	ret
 	.p2align 6
 
@@ -3030,6 +3039,7 @@ vg_mldsa44_verify_message_prepared_avx512:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	kxorw k1, k1, k1
 	ret
 	.p2align 6
 

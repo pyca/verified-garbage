@@ -2439,4 +2439,100 @@ theorem tablesCall_syms {api : Api} {r : Unscrubbed api target} (h : tablesCall 
   simp only [decide_eq_true_eq] at this
   exact tables_pub_syms (contract_pub hp) n this
 
+/-! ## The zeroing of the opmask registers
+
+Code that may write an opmask register ends, after its clearing, with
+`kxorw k, k, k` of each one (`kSeq`). Those instructions change nothing but
+the opmask registers, leak nothing, and leave the flags: what the code
+before them proves, it proves with them (`VerifiedScrubbed.kSeq`). -/
+
+/-- `u` with the opmask registers `kc` zeroed, one after another. -/
+def kZeroed : List KReg → State → State
+  | [], u => u
+  | k :: kc, u => kZeroed kc (u.setK k 0)
+
+/-- `kZeroed` changes only the opmask registers. -/
+theorem kZeroed_eq : ∀ (kc : List KReg) (u : State), kZeroed kc u = { u with kreg := (kZeroed kc u).kreg }
+  | [], _ => rfl
+  | k :: kc, u => by rw [kZeroed, kZeroed_eq kc (u.setK k 0)]; rfl
+
+/-- What `kxorw k, k, k` of each of `kc` does: zero them, and leak nothing. -/
+theorem execBlock_kClear : ∀ (kc : List KReg) (u : State),
+    execBlock isa (kClear kc) u = some (kZeroed kc u, [])
+  | [], _ => rfl
+  | k :: kc, u => by
+    have e : exec (.kxorw k k k) u = some (u.setK k 0) := by
+      show some (u.setK k (kmovw (u.kreg k ^^^ u.kreg k))) = _
+      rw [BitVec.xor_self]; rfl
+    have ih := execBlock_kClear kc (u.setK k 0)
+    simp only [kClear] at ih
+    simp only [kClear, List.map_cons, execBlock]
+    rw [e]
+    simp only [ih]
+    rfl
+
+/-- A run of `kSeq c kc`: a run of `c`, with the opmask registers `kc`
+zeroed after it, and the same trace. -/
+theorem exec_kSeq {c : Prog isa} {kc : List KReg} {s u : State} {t : List Leak}
+    (h : Exec isa (kSeq c kc) s t u) : ∃ u₀, Exec isa c s t u₀ ∧ u = kZeroed kc u₀ := by
+  cases kc with
+  | nil => exact ⟨u, h, rfl⟩
+  | cons k kc =>
+    cases h with
+    | seq a b =>
+      cases b with
+      | block hb =>
+        rw [execBlock_kClear] at hb
+        cases hb
+        exact ⟨_, by rw [List.append_nil]; exact a, rfl⟩
+
+/-- A run of `c` gives one of `kSeq c kc`. -/
+theorem kSeq_of_exec {c : Prog isa} (kc : List KReg) {s u : State} {t : List Leak}
+    (h : Exec isa c s t u) : Exec isa (kSeq c kc) s t (kZeroed kc u) := by
+  cases kc with
+  | nil => exact h
+  | cons k kc =>
+    rw [← List.append_nil t]
+    exact .seq h (.block (execBlock_kClear _ _))
+
+/-- Code followed by the zeroing of opmask registers proves what the code
+proves, of a contract whose postcondition reads the state on return only in
+the memory of the buffers and the result's bits (`PostOut`). -/
+theorem VerifiedScrubbed.kSeq {c : Prog isa} {k : Contract isa} {rb : Nat}
+    (h : VerifiedScrubbed target c k rb) (hpost : PostOut k rb) (kc : List KReg) :
+    VerifiedScrubbed target (Impl.Scrub.X86_64.kSeq c kc) k rb := by
+  obtain ⟨⟨hcor, hct, hsat⟩, hnr, hret⟩ := h
+  have hnr : NoResidue c k rb := hnr
+  refine ⟨⟨fun s hs => ?_, fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hp e₁ e₂ => ?_, hsat⟩, ?_, ?_⟩
+  · obtain ⟨t, u, he, ha, hq⟩ := hcor s hs
+    refine ⟨t, kZeroed kc u, kSeq_of_exec kc he, ?_, ?_⟩
+    · rw [kZeroed_eq]; exact ha
+    · exact hpost s u _ hs hq (fun x _ => by rw [kZeroed_eq]) (by rw [kZeroed_eq])
+  · obtain ⟨u₁, a₁, rfl⟩ := exec_kSeq e₁
+    obtain ⟨u₂, a₂, rfl⟩ := exec_kSeq e₂
+    exact hct _ _ _ _ _ _ h₁ h₂ hp a₁ a₂
+  · show NoResidue _ k rb
+    intro s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hp ho hu e₁ e₂
+    obtain ⟨u₁, a₁, rfl⟩ := exec_kSeq e₁
+    obtain ⟨u₂, a₂, rfl⟩ := exec_kSeq e₂
+    rw [kZeroed_eq kc u₁, kZeroed_eq kc u₂]
+    exact hnr s₁ s₂ t₁ t₂ u₁ u₂ h₁ h₂ hp ho hu a₁ a₂
+  · intro ty f h₁ h₂ s t s' hs e
+    obtain ⟨u, a, rfl⟩ := exec_kSeq e
+    rw [kZeroed_eq kc u]
+    exact hret ty f h₁ h₂ s t u hs a
+
+/-- `kSeq c kc` writes the stack pointer nowhere `c` does not. -/
+theorem kSeq_spSafe {c : Prog isa} (kc : List KReg) (h : c.all (fun i => !isa.writesSp i) = true) :
+    (Impl.Scrub.X86_64.kSeq c kc).all (fun i => !isa.writesSp i) = true := by
+  cases kc with
+  | nil => exact h
+  | cons k kc =>
+    show (c.all _ && (kClear (k :: kc)).all _) = true
+    rw [h, Bool.true_and, List.all_eq_true]
+    intro i hi
+    simp only [kClear, List.mem_map] at hi
+    obtain ⟨_, _, rfl⟩ := hi
+    rfl
+
 end VG.X86_64.Scrub
