@@ -230,7 +230,7 @@ theorem compress_correct (c : Cfg) (hc : CfgOk c)
   obtain hp := codec_input (c := c) hs
   obtain ⟨hrd, hwr, how, hpo, hpw, hao, haw, hro, hrw, hfit, hpk, hws, hsf, hlo, hso, hsw⟩ := hs
   simp only [Bool.false_eq_true, ite_false] at hrd hwr
-  obtain hfront : SpOk (compressFront c) 28 := hsp.left.seq (hsp.right.left.seq hsp.right.right.left)
+  obtain hfront : SpOk (compressFront c) (28 + c.dep) := hsp.left.seq (hsp.right.left.seq hsp.right.right.left)
   obtain hrun : WP isa (Impl.EcKey.Compressed.X86.compress c) s fun u =>
       (compressContract c.C false (28 + c.dep)).post s u ∧
       (∀ rd ∈ Cfg.saved, u.gpr rd.1 = s.gpr rd.1) ∧ u.gpr .esp = s.gpr .esp := by
@@ -242,7 +242,7 @@ theorem compress_correct (c : Cfg) (hc : CfgOk c)
       (by simpa only [Nat.add_comm] using hp))) fun t ⟨F, W⟩ => ?_)
     obtain hin : InRegions (s.rd ++ s.wr) (argAddr s 0) 4 :=
       ⟨_, by rw [hrd, hwr]; simp, arg_containsN (k := 3) (by omega) (by decide)⟩
-    obtain hdarg : ∀ r ∈ s.wr ++ [below (s.gpr .esp) 28], Region.Disjoint ⟨argAddr s 0, 4⟩ r := by
+    obtain hdarg : ∀ r ∈ s.wr ++ [below (s.gpr .esp) (28 + c.dep)], Region.Disjoint ⟨argAddr s 0, 4⟩ r := by
       intro r hr
       rw [hwr] at hr
       simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr

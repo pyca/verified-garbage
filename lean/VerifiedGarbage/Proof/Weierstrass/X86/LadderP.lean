@@ -520,7 +520,7 @@ theorem ladderP_ok {k : Nat} {Q : Nat → Spec.Weierstrass.Fe C → Spec.Weierst
   · simp only [hk, ↓reduceIte, List.append_nil]
     cases a0
     swap; · exact absurd (ha0 rfl) hk
-    exact WP.mono (ladder_ok hL hW hp (by rw [← Mont.stackUse_mulFn, hu0]; exact hs) hM hlt hstep hR hbits) fun _ ⟨a, b, c, d, e⟩ =>
+    exact WP.mono (ladder_ok hL hW hp (by rw [← Mont.stackUse_mulFn hW.fn, hu0]; exact hs) hM hlt hstep hR hbits) fun _ ⟨a, b, c, d, e⟩ =>
       ⟨a, b, c, d, e, fun h => h.elim⟩
   simp only [hk]
   obtain hPt := hP hk

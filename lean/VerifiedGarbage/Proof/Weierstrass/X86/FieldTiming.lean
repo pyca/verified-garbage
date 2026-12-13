@@ -90,8 +90,8 @@ theorem scratch_relCT {counter : BitVec 32} {M : Mod} {base : Addr} {size m : Na
 theorem fieldProgram_relCT {counter : BitVec 32} {M : Mod} {base : Addr} {size m : Nat} [NeZero m]
     {Sl : Nat → Prop} {V W : List Nat} {E E' : Nat → Fin m} {c : Prog isa}
     (hc : ScratchCT c)
-    (hw : ∀ s,Inv M base size m Sl V E s d →
-      WP isa c s (fun t => Keeps clob s t ∧ Inv M base size m Sl W E' t d)) :
+    (hw : ∀ s,Inv M base size m Sl V E s →
+      WP isa c s (fun t => Keeps clob s t ∧ Inv M base size m Sl W E' t)) :
     RelCT isa (FieldPair M base size m Sl V E counter) c (FieldPair M base size m Sl W E' counter) := by
   intro s t ts tt u v h es et
   have kr := scratch_relCT hc s t ts tt u v h es et

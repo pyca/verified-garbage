@@ -208,6 +208,11 @@ namespace VG.Proof.Weierstrass.X86
 open VG VG.X86 VG.Impl.Mont VG.Impl.Weierstrass VG.Impl.Weierstrass.X86
   VG.Proof.Mont VG.Proof.Mont.X86 Spec.Weierstrass
 
+/-- `NafCore` at an equal depth. -/
+theorem NafCore.depth {K : WinCfg} {C : Curve} {base : Addr} {size : Nat} {P : Point C} {β : Nat → BitVec 8}
+    {e : Nat} {s : State} {d d' : Nat} (h : NafCore K C base size P β e s d) (h' : d = d') :
+    NafCore K C base size P β e s d' := h' ▸ h
+
 theorem nafDoubleCore_ok {F : Impl.Weierstrass.Mont.Modulus} {K : WinCfg} {C : Curve} {base : Addr} {size wk e : Nat}
     {β : Nat → BitVec 8} (hL : NafLay K size)
     (hAcc : WkOk F K.M C.p size wk (·∈nafSlots K)) (hBitsWk : K.bits+260≤wk) (hJ : K.J=65)

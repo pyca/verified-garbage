@@ -441,7 +441,7 @@ theorem mulFn_ok (hc : CfgOk c) (hu0 : stackUse (Impl.Weierstrass.X86.Mont.mulFn
   obtain wr₂ : s₂.wr = s.wr := by rw [u₂.wr, w₁, u₀.wr]
   obtain rd₂ : s₂.rd = s.rd := by rw [u₂.rd, r₁, u₀.rd]
   obtain hs₂ : Scr s₂ base size c.dep := by
-    rw [Cfg.dep_zero hu0]; exact ⟨by rw [edi₂]; exact hp.ws, by rw [wr₂]; exact hp.wr, hn, by rw [esp₂]; exact hp.stk⟩
+    rw [Cfg.dep_zero hc hu0]; exact ⟨by rw [edi₂]; exact hp.ws, by rw [wr₂]; exact hp.wr, hn, by rw [esp₂]; exact hp.stk⟩
   obtain e₂ : ∀ {i}, i < 45 → sv c base s₂ i = sv c base s i := fun hi => by
     show wordsVal s₂.mem _ _ _ = wordsVal s.mem _ _ _
     rw [m₂, show s.mem = s₀.mem from u₀.mem.symm]
@@ -1017,7 +1017,7 @@ theorem stage₂ (hc : CfgOk c) (hC : Law c.C) (hcomb : c.comb = none)
       rw [F.onep]; exact toM_one hpR⟩)
   refine WP.seq (hS.withSp hsp₁ (WP.mono (qMul_ok hc hu0 (gx := GX) (gy := GY) (by decide) (by decide)
     (by decide) (by decide) (by decide) (ladLay hc) (ladWk hc) ladPt
-    ⟨hsp₁.1, Nat.le_trans hsp₁.2 (by have := Cfg.stk_le c; rw [Cfg.dep_zero hu0] at this; exact this)⟩ hS.scr
+    ⟨hsp₁.1, Nat.le_trans hsp₁.2 (by have := Cfg.stk_le c; rw [Cfg.dep_zero hc hu0] at this; exact this)⟩ hS.scr
     (fun h => hS.arg (Cfg.stk_28q hcomb h)) F.mp
     (lt_of_eq_of_lt F.ap (hmont _)) (lt_of_eq_of_lt F.b3p (hmont _))
     (lt_of_eq_of_lt F.onep (Nat.mod_lt _ (by omega_arith))) (lt_of_eq_of_lt F.zero (by omega_arith))

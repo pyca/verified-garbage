@@ -46,6 +46,8 @@ structure Layout (K : JacWinCfg) (size wk : Nat) : Prop where
   bits_tmp : K.M.tmp+32≤K.bits
   bits_wk : wk+256≤K.bits
   J : 2≤K.J ∧ K.J≤52
+  /-- The multiplication's calls use no stack beyond their 20 bytes. -/
+  dep0 : Mont.mulDepth K.F = 0
 
 theorem entry_bounds {K : JacWinCfg} {m c : Nat} (hm : m<16) (hc : c<5) :
     K.tbl≤K.entry m c ∧ K.entry m c+32≤K.tbl+2560 := by
@@ -642,10 +644,10 @@ theorem Cached.store {K : JacWinCfg} {C : Curve} {base : Addr} {size wk m : Nat}
 /-- Reconstruct only initialized fields; temporary arithmetic slots need no bounds. -/
 theorem Frame.inv_cached {K : JacWinCfg} {C : Curve} {base : Addr} {size wk : Nat}
     (hL : Layout K size wk) (hW : WkOk K.F K.M C.p size wk (·∈slots K))
-    {s₀ s : State} {d : Nat} (h : Frame K C base size wk s₀ s)
+    {s₀ s : State} (h : Frame K C base size wk s₀ s)
     (hro : ∀ x∈JWin.ro K,wordsVal s₀.mem base x K.M.n<C.p) {Q : Point C}
     (hc : Cached C base s (fun c => K.T+32*c) Q) :
-    Inv K.M base size C.p (·∈slots K) (live K) (tmv C K.M.n base s) s d := by
+    Inv K.M base size C.p (·∈slots K) (live K) (tmv C K.M.n base s) s := by
   refine ⟨h.scr,h.mod,live_slots K,?_,fun _ _ => rfl⟩
   intro x hx
   rcases List.mem_append.mp hx with hx|hx

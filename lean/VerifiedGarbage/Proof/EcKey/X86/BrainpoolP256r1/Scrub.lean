@@ -40,7 +40,7 @@ theorem publicKey_scrubbed (hL : Weierstrass.Law Spec.BrainpoolP256r1.curve) (hI
     { code := Impl.EcKey.X86.publicKeyBrainpoolP256r1
       verified := Proof.EcKey.X86.BrainpoolP256r1.pk_verified hL hI
       spSafe := writesSp_of_noSp Proof.EcKey.X86.BrainpoolP256r1.pk_sp.1 }
-    (publicKeyOut Spec.EcKey.BrainpoolP256r1.inst 24 Impl.Ecdsa.X86.brainpoolp256r1Comb.combConsts)
+    (publicKeyOut Spec.EcKey.BrainpoolP256r1.inst 28 Impl.Ecdsa.X86.brainpoolp256r1Comb.combConsts)
 
 /-- `vg_ec_brainpoolp256r1_compress_public_key`. -/
 theorem compress_scrubbed (hI : Weierstrass.X86.Inv.InvSounds) :

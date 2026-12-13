@@ -149,7 +149,7 @@ theorem ecdh_x86 (hL : Weierstrass.Law Spec.P256.curve) (hI : Weierstrass.X86.In
     ∃ t s', Exec isa exchangeP256 s t s' ∧ abiPreserved s s' ∧ ecdhX86.post s s' := by
   have hp := pre_of hs
   have ham3 : AM3 p256.C := by unfold AM3; decide +kernel
-  obtain ⟨t, s', he, K, hpost⟩ := exchangeJacWindow_ok (p256_ok hI) rfl hL ham3 hO (by decide) (by decide) ecdh_sp hp
+  obtain ⟨t, s', he, K, hpost⟩ := exchangeJacWindow_ok (p256_ok hI) rfl (by decide) hL ham3 hO (by decide) (by decide) ecdh_sp hp
   refine ⟨t, s', he, ⟨fun r hr => ?_, K.ret hp⟩, post_of hpost⟩
   simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl | rfl | rfl

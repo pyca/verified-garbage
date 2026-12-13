@@ -100,12 +100,14 @@ abbrev _root_.VG.Impl.Ecdsa.X86.Cfg.stk (c : Cfg) : Nat :=
 
 /-- Where the multiplication modulo `p` makes no call of its own, its calls use
 20 bytes of stack. -/
-theorem Cfg.dep_zero {c : Cfg} (hu0 : stackUse (Impl.Weierstrass.X86.Mont.mulFn c.SP.k c.SP.m) = 0) : c.dep = 0 :=
-  (Mont.stackUse_mulFn c.SP).symm.trans hu0
+theorem Cfg.dep_zero {c : Cfg} (hc : CfgOk c) (hu0 : stackUse (Impl.Weierstrass.X86.Mont.mulFn c.SP.k c.SP.m) = 0) :
+    c.dep = 0 :=
+  (Mont.stackUse_mulFn hc.fp.2.2).symm.trans hu0
 
-/-- `Cfg.dep` from the moduli the multiplications share (`Mont.sharedCurve`), which
-`decide` evaluates for a curve without the code. -/
-theorem Cfg.dep_eq (c : Cfg) : c.dep = if (Impl.Weierstrass.X86.Mont.sharedCurve c.SP.k c.SP.m).isSome then 4 else 0 :=
+/-- `Cfg.dep` from the curves whose multiplications share one product
+(`Mont.sharedModuli`), which `decide` evaluates for a curve without the code. -/
+theorem Cfg.dep_eq (c : Cfg) :
+    c.dep = if Impl.Weierstrass.X86.Mont.sharedModuli.any (·.curve == c.SP.curve) then 4 else 0 :=
   rfl
 
 theorem Cfg.dep_cases (c : Cfg) : c.dep = 0 ∨ c.dep = 4 := by
