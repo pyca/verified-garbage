@@ -522,8 +522,21 @@ def shift_main(args, base, head, shifts):
     binaries = {}
     for side, checkout, bench in (("base", base, head / "bench"), ("head", head, None)):
         crate = stage(checkout, bench)
+        lib = STAGE / "crates/verified-garbage-asm-riscv64/src/lib.rs"
+        original = lib.read_text()
         for n in shifts:
-            built = bench_run.build(crate, {**os.environ, "CARGO_TARGET_DIR": str(TARGET), "VG_BENCH_PAD": str(n)})
+            # `d<k>`: no padding, and `k` unrelated modules added to the
+            # library's crate (each a naked function of some kilobytes), as
+            # a change to another algorithm adds one.
+            pad = 0 if str(n).startswith("d") else n
+            text = original
+            if str(n).startswith("d"):
+                for i in range(int(n[1:])):
+                    text += (f"\npub mod zz_bench_dummy{i} {{\n#[unsafe(naked)]\n"
+                             f"pub unsafe extern \"C\" fn vg_zz_bench_dummy{i}() {{\n"
+                             f"core::arch::naked_asm!(\".skip {3000 + 2000 * i}\")\n}}\n}}\n")
+            lib.write_text(text)
+            built = bench_run.build(crate, {**os.environ, "CARGO_TARGET_DIR": str(TARGET), "VG_BENCH_PAD": str(pad)})
             binary = TARGET / f"primitives-{side}-{n}"
             shutil.copy2(built, binary)
             if args.arch:
@@ -568,7 +581,7 @@ def shift_main(args, base, head, shifts):
         try:
             out = subprocess.run(["nm", str(binaries[key])], capture_output=True, text=True).stdout
             addrs = sorted(l.split()[0][-6:] + " " + l.split()[-1].split("vg_")[-1] for l in out.splitlines()
-                           if re.search(r"vg_(brainpoolp224r1|brainpoolp256r1|secp256k1)_mul(_mod_p)?$", l))
+                           if re.search(r"vg_(brainpoolp224r1|secp256k1|p384)_(mul|mul_mod_p|window_add)$", l))
             lines.append(f"{key[0]}+{key[1]}: " + ", ".join(addrs))
         except OSError as e:
             lines.append(f"{key[0]}+{key[1]}: nm failed: {e}")
@@ -626,7 +639,7 @@ def main():
     base, head = args.base.resolve(), args.head.resolve()
     shifts_file = head / "ci/bench_shifts.txt"
     if shifts_file.exists():
-        return shift_main(args, base, head, [int(x) for x in shifts_file.read_text().split()])
+        return shift_main(args, base, head, [x if x.startswith("d") else int(x) for x in shifts_file.read_text().split()])
     modules = {"head": selected_modules(head, args.modules), "base": selected_modules(base, args.modules)}
     if modules["head"] is None or (args.modules and set(modules["head"].split()) != set(args.modules.split())):
         p.error("head's benchmark registry does not use the selected modules")
