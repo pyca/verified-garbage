@@ -3674,14 +3674,14 @@ vg_camellia_expand_key:
 	mov ecx, 0
 	mov ecx, esp
 	add ecx, 1472
-26:
+27:
 	sub ecx, 64
 	movdqu XMMWORD PTR [ecx+20], xmm0
 	movdqu XMMWORD PTR [ecx+36], xmm0
 	movdqu XMMWORD PTR [ecx+52], xmm0
 	movdqu XMMWORD PTR [ecx+68], xmm0
 	cmp ecx, esp
-	jne 26b
+	jne 27b
 	mov ecx, 0
 	lea esp, [esp+1504]
 	lea esp, [esp-1508]
