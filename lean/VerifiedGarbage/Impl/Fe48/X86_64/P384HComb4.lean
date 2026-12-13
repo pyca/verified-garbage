@@ -233,4 +233,47 @@ def passes : Prog isa :=
     .seq (.block [.mov .rax (.mem (at_ .rdi PASS)), .alu .add .rax (.imm 1), .store (at_ .rdi PASS) .rax, .alu .cmp .rax (.imm 1)]) <|
     .seq (.ite .ne (.block []) quadPhase) (.block [.mov .rax (.mem (at_ .rdi PASS)), .alu .cmp .rax (.imm 2)])) .ne
 
+/-! ## The sum
+
+`Comb.lean`'s `hsum` of the first accumulator and twice the second, but that
+`ZZ` and `ZZZ` are plain (the doubling's `σ` is one, at `ONE`), and that `ρ`
+multiplies `U₁` rather than `R²`, which the last two blocks take into account. -/
+
+section
+variable (n base : Nat)
+
+/-- `sum2`, with `ρ U₁` in lane 1 for `ρ R²`. -/
+def sum2k : List Instr := limbs n [mk 29 1, mk 30 2, mk 31 4] fun i => let t := (2 * n + ·)
+  [sts n base SA i i, prm (t 0) i 0 0 0 0, bl (t 0) (n + i) 30, mov (n + i) (t 0), prm i i 2 2 2 2, lds n base (t 0) SE i, bl i (t 0) 29, lds n base (t 1) ST i,
+    prm (t 1) (t 1) 0 0 0 0, bl i (t 1) 31]
+
+/-- `sum3`, with `R` from slot `SA`, and `ρ U₁` kept in lane 3. -/
+def sum3k : List Instr := limbs n [mk 29 1, mk 30 2, mk 31 4, mk 28 8] fun i => let t := (2 * n + ·)
+  [lds n base (t 3) SA i, prm (t 0) (t 3) 1 1 1 1, prm (t 2) i 1 1 1 1, prm (t 1) i 2 2 2 2, prm (n + i) i 0 0 0 0, psb (t 0) (t 0) (n + i), psb (t 0) (t 0) (t 1),
+    psb (t 0) (t 0) (t 1), psb (t 1) (t 1) (t 0), bl (n + i) (t 1) 29, prm (t 3) (t 3) 0 0 0 0, bl (n + i) (t 3) 28, bl i (t 0) 29, sts n base SB i i,
+    lds n base i SE i, prm i i 1 1 1 1, lds n base (t 0) ST i, bl i (t 0) 30, lds n base (t 1) SA i, prm (t 1) (t 1) 3 3 3 3, bl i (t 1) 31, bl i (t 2) 28]
+
+/-- `sum4`, with lane 3 of the products in lane 3. -/
+def sum4k : List Instr := limbs n [mk 29 1, mk 30 2, mk 31 4] fun i => let t := (2 * n + ·)
+  [prm (t 2) i 3 3 3 3, prm (t 0) i 0 0 0 0, psb (t 0) (t 0) i, prm (n + i) i 2 2 2 2, lds n base (t 1) SB i, prm i (t 1) 3 3 3 3, bl (n + i) i 30, bl i (t 1) 29,
+    bl i (t 0) 30, bl i (t 2) 31]
+
+/-- The sum, after the accumulators are in slots `SA` and `SB`. -/
+def sumPk (mul4 : Prog isa) (d : Nat) : Prog isa :=
+  .seq (.block (sum0 n base)) <| .seq mul4 <| .seq (.block (sum1 n base)) <| .seq mul4 <| .seq (.block (rhoV n d ++ sum2k n base)) <| .seq mul4 <|
+  .seq (.block (sum3k n base)) <| .seq mul4 <| .seq (.block (sum4k n base)) mul4
+
+/-- The first accumulator and twice the second, `ρ⁻¹` at `d` and one at `e`. -/
+def hsum4 (mul4 : Prog isa) (w d e : Nat) : Prog isa :=
+  .seq (.block (part2 n base w ++ rhoV n e)) <|
+  .seq (.seq (.block (dw0 n base)) <| .seq mul4 <| .seq (.block (dw1 n base)) <| .seq mul4 <| .seq (.block (dw2 n base)) <| .seq mul4 <|
+    .seq (.block (dw3 n base)) <| .seq mul4 (.block (dw4 n base))) <|
+  sumPk n base mul4 d
+
+end
+
+/-- `[k]G` into `R`, in projective coordinates, for the `k` at `KS`, below the order and not zero, but `k₁` and `n - k₁`. -/
+def comb4 (M : Mod) : Prog isa :=
+  .seq init4 <| .seq set4 <| .seq mid <| .seq passes <| .seq (hsum4 8 P384.SLOTS P384.mul4 W4 RI4 ONE) (P384.Comb.toR M)
+
 end VG.Impl.Fe48.X86_64.P384.HComb4
