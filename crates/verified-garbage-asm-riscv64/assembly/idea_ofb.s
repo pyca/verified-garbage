@@ -43,6 +43,31 @@ vg_idea_ofb:
 	andi t0, s2, 3
 	beqz t0, 20f
 	beqz s3, 22f
+	.p2align 6
+	c.nop
+	c.nop
+	c.nop
+	c.nop
+	c.nop
+	c.nop
+	c.nop
+	c.nop
+	c.nop
+	c.nop
+	c.nop
+	c.nop
+	c.nop
+	c.nop
+	c.nop
+	c.nop
+	c.nop
+	c.nop
+	c.nop
+	c.nop
+	c.nop
+	c.nop
+	c.nop
+	c.nop
 23:
 	lwu t0, 32(s4)
 	sw t0, 48(s4)
@@ -104,6 +129,31 @@ vg_idea_ofb:
 	j 21f
 20:
 	beqz s3, 24f
+	.p2align 6
+	c.nop
+	c.nop
+	c.nop
+	c.nop
+	c.nop
+	c.nop
+	c.nop
+	c.nop
+	c.nop
+	c.nop
+	c.nop
+	c.nop
+	c.nop
+	c.nop
+	c.nop
+	c.nop
+	c.nop
+	c.nop
+	c.nop
+	c.nop
+	c.nop
+	c.nop
+	c.nop
+	c.nop
 25:
 	lwu t0, 32(s4)
 	sw t0, 48(s4)
@@ -236,6 +286,31 @@ vg_idea_ofb_final:
 	andi t0, s2, 3
 	beqz t0, 20f
 	beqz s3, 22f
+	.p2align 6
+	c.nop
+	c.nop
+	c.nop
+	c.nop
+	c.nop
+	c.nop
+	c.nop
+	c.nop
+	c.nop
+	c.nop
+	c.nop
+	c.nop
+	c.nop
+	c.nop
+	c.nop
+	c.nop
+	c.nop
+	c.nop
+	c.nop
+	c.nop
+	c.nop
+	c.nop
+	c.nop
+	c.nop
 23:
 	lwu t0, 32(s4)
 	sw t0, 48(s4)
@@ -316,6 +391,31 @@ vg_idea_ofb_final:
 	j 21f
 20:
 	beqz s3, 27f
+	.p2align 6
+	c.nop
+	c.nop
+	c.nop
+	c.nop
+	c.nop
+	c.nop
+	c.nop
+	c.nop
+	c.nop
+	c.nop
+	c.nop
+	c.nop
+	c.nop
+	c.nop
+	c.nop
+	c.nop
+	c.nop
+	c.nop
+	c.nop
+	c.nop
+	c.nop
+	c.nop
+	c.nop
+	c.nop
 28:
 	lwu t0, 32(s4)
 	sw t0, 48(s4)

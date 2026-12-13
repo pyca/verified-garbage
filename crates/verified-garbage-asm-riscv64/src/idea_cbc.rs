@@ -57,6 +57,31 @@ addi s2, a2, 0
 andi t0, s2, 3
 beqz t0, 20f
 beqz s3, 22f
+.p2align 6
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
 23:
 lbu t0, 0(s2)
 lbu t2, 1(s2)
@@ -118,6 +143,31 @@ bnez s3, 23b
 j 21f
 20:
 beqz s3, 24f
+.p2align 6
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
 25:
 lwu t0, 0(s2)
 lwu t1, 32(s4)
@@ -268,6 +318,31 @@ addi s2, a2, 0
 andi t0, s2, 3
 beqz t0, 20f
 beqz s3, 22f
+.p2align 6
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
 23:
 lbu t0, 0(s2)
 lbu t2, 1(s2)
@@ -351,6 +426,31 @@ bnez s3, 23b
 j 21f
 20:
 beqz s3, 24f
+.p2align 6
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
 25:
 lwu t0, 0(s2)
 sw t0, 48(s4)
