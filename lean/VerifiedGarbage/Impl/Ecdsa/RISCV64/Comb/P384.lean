@@ -8,7 +8,8 @@ public import VerifiedGarbage.Impl.Weierstrass.TCombWords
 /-! # `vg_p384_mul_g` on RISC-V
 
 P-384's comb for `[k]G`: two rounds of 31 combs of 6 teeth and a top comb of
-6, with one XYZZ accumulator (`CombS.Cfg.combFnX`), over P-384's table
+6, as one loop of 64 combs of 6 teeth (`CombS.Cfg.combFnXF`), with one XYZZ accumulator, over
+P-384's table
 (`Impl/P384/HComb6Table.lean`), then the results its last addition cannot
 give, for `k` one of `717` and `n - 717`.
 -/
@@ -31,7 +32,7 @@ def p384CombConsts : List (String × List (BitVec 64)) := [(p384Sym, p384CombWor
 
 /-- `vg_p384_mul_g`, `[717]G` set after the comb. -/
 def mulGP384 : Prog isa :=
-  CombS.Cfg.combFnX p384 p384Sym 6 31 6 (CombS.sC0 Spec.P384.curve.n 6 31 6) 717
+  CombS.Cfg.combFnXF p384 p384Sym 6 31 (CombS.sC0 Spec.P384.curve.n 6 31 6) 717
     Impl.P384.hcomb6G717.1 Impl.P384.hcomb6G717.2
 
 /-- The name of `vg_p384_mul_g`. -/
