@@ -179,7 +179,7 @@ FRESH_COPIES = re.compile(
     r"^(?:ec_p521_public_key|ecdsa_p521_|ec_p384_public_key|ecdsa_p384_|chacha20poly1305|aes-(?:128|256)-gcm-(?!siv)"
     r"|pbkdf2-hmac-sha(?:384|512)|sha(?:384|512)(?:-224|-256)?$|mlkem(?:768|1024)_"
     r"|ecdsa_brainpoolp(?:384|512)r1_.*_sign|hmac-sha(?:384|512)(?:-224|-256)?(?:-verify)?$"
-    r"|sha(?:224|256)$|(?:hmac|pbkdf2-hmac)-sha(?:224|256)(?:-verify)?$|ecdsa_\w+_verify(?:_prehashed)?$|x(?:25519|448)_(?:public_key|generate)$|ed(?:25519|448)_(?:keygen|sign)$|ec_secp256k1_public_key|ecdsa_secp256k1_\w+_sign(?:_prehashed)?$|ec_brainpoolp\d+r1_public_key|ecdsa_brainpoolp\d+r1_\w+_sign(?:_prehashed)?$)")
+    r"|sha(?:224|256)$|(?:hmac|pbkdf2-hmac)-sha(?:224|256)(?:-verify)?$|ecdsa_\w+_verify(?:_prehashed)?$|x(?:25519|448)_(?:public_key|generate)$|ed(?:25519|448)_(?:keygen|sign)$|ec_secp256k1_public_key|ecdsa_secp256k1_\w+_sign(?:_prehashed)?$|ec_brainpoolp\d+r1_public_key|ecdsa_brainpoolp\d+r1_\w+_sign(?:_prehashed)?$|idea-|cast5-)")
 # The `VG_BENCH_MODULES` of the copies' runs when the sides are not
 # interleaved (which select each benchmark by `VG_BENCHES`): the modules
 # whose benchmarks hold those groups. The binary sets up every selected
@@ -187,7 +187,8 @@ FRESH_COPIES = re.compile(
 # among them), which took about 110 s of each copy's run with every module.
 FRESH_COPIES_MODULES = ("ecdsa_p521 ecdsa_brainpoolp384r1 ecdsa_brainpoolp512r1 chacha20poly1305 aes_gcm sha512 mlkem sha256"
                         " ecdsa_p192 ecdsa_p224 ecdsa_p256 ecdsa_p384 ecdsa_secp256k1 ecdsa_brainpoolp224r1"
-                        " ecdsa_brainpoolp256r1 ecdsa_brainpoolp320r1 x25519 ed25519 x448 ed448")
+                        " ecdsa_brainpoolp256r1 ecdsa_brainpoolp320r1 x25519 ed25519 x448 ed448"
+                        " idea_cbc idea_cfb idea_ofb cast5_cbc cast5_cfb cast5_ofb")
 
 # The seconds one run of one benchmark id takes, with the default 0.1 s
 # warm-up and 0.3 s measurement and Criterion's analysis: a shard of 48
