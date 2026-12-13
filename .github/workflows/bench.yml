@@ -138,8 +138,10 @@ jobs:
     # about half, until running P-521's groups from fresh copies took some
     # x86-64 configurations past it again, and AES-GCM's from copies did once
     # more: BENCHMARKS_PER_JOB (ci/bench_arches.py) splits a run of every
-    # benchmark into shards.
-    timeout-minutes: 30
+    # benchmark into shards. A run over several layouts builds each side
+    # once per layout (`layouts`), which takes 2-3 minutes each on the
+    # riscv64 runner, and measures each in every one.
+    timeout-minutes: ${{ inputs.layouts && 120 || 30 }}
     # With an empty image the job runs directly on the runner.
     container:
       image: ${{ matrix.image || '' }}
