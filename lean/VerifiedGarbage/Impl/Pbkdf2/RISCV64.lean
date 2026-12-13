@@ -101,6 +101,10 @@ def restore : List Instr := P.restList.map fun (r, d) => .load .d r .s2 d
 def cp (src dst : Reg) (o₁ o₂ n : Nat) : List Instr :=
   (List.range n).flatMap fun k => [.load .b .t1 src (o₁ + k), .store .b .t1 dst (o₂ + k)]
 
+/-- `n` 4-byte words copied from `o₁(src)` to `o₂(dst)`, through `t1`. -/
+def cpW (src dst : Reg) (o₁ o₂ n : Nat) : List Instr :=
+  (List.range n).flatMap fun k => [.load .w .t1 src (o₁ + 4 * k), .store .w .t1 dst (o₂ + 4 * k)]
+
 /-- The padding into the block after its first `D` bytes. -/
 def padCode : List Instr :=
   (List.range P.pad.length).flatMap fun i => [.li .t1 (P.pad.getD i 0), .store .b .t1 .s3 (P.D + i)]
