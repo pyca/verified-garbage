@@ -461,11 +461,11 @@ def invN : InvCfg := InvCfg.ofMod c.MN' c.SN (c.sl ACC) (c.sl KM) (invAt c.n) c.
 
 /-- Batched divsteps invert field elements of four words, where the curve
 says so (`divsteps`). -/
-def pPow : Prog isa := if c.n = 4 ∧ c.divsteps = true then .call (c.SP.fn "inv") c.invP.inv else powField c.powP c.SP c.C.p
+def pPow : Prog isa := if c.n = 4 ∧ c.divsteps = true then c.invP.inv "vg_inv256_mod_p" else powField c.powP c.SP c.C.p
 
 /-- Batched divsteps invert scalars of four words, where the curve says so
 (`divsteps`). -/
-def nPow : Prog isa := if c.n = 4 ∧ c.divsteps = true then .call (c.SN.fn "inv") c.invN.inv else powScalar c.powN c.SN c.C.n
+def nPow : Prog isa := if c.n = 4 ∧ c.divsteps = true then c.invN.inv "vg_inv256_mod_n" else powScalar c.powN c.SN c.C.n
 
 /-- The callee-saved registers, and where they are saved. -/
 def saved : List (Reg × Nat) := [(.ebx, 0), (.esi, 4), (.edi, 8), (.ebp, 12)]

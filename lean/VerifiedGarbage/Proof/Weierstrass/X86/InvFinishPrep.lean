@@ -37,6 +37,9 @@ structure WorkLay (P : InvCfg) (size : Nat) : Prop where
   tbl_mod : P.tbl + 320 ≤ P.M.mo ∨ P.M.mo + 32 ≤ P.tbl
   tbl_tmp : P.tbl + 320 ≤ P.M.tmp ∨ P.M.tmp + 32 ≤ P.tbl
   mod_tmp : P.M.mo + 32 ≤ P.M.tmp ∨ P.M.tmp + 32 ≤ P.M.mo
+  /-- The word past the table where `-m⁻¹ mod 2³²` is (`InvCfg.sMinv`). -/
+  minv_bound : P.tbl + 324 ≤ size
+  minv_tmp : P.tbl + 324 ≤ P.M.tmp ∨ P.M.tmp + 32 ≤ P.tbl
 
 structure InvLay (P : InvCfg) (size : Nat) : Prop extends WorkLay P size where
   base_bound : P.base + 32 ≤ size
@@ -46,6 +49,13 @@ structure InvLay (P : InvCfg) (size : Nat) : Prop extends WorkLay P size where
   size_eq : size = 8192
   tbl_own : P.tbl + 320 ≤ Mont.own 4
   out_own : P.out + 32 ≤ Mont.own 4
+  /-- The arguments past the table (`InvCfg.args`), below the functions' own working space, and the
+  modulus, the input, the result and the temporary below the table. -/
+  args_own : P.tbl + 388 ≤ Mont.own 4
+  mo_below : P.M.mo + 32 ≤ P.tbl
+  tmp_below : P.M.tmp + 32 ≤ P.tbl
+  base_below : P.base + 32 ≤ P.tbl
+  out_below : P.out + 32 ≤ P.tbl
 
 structure StateAt (P : InvCfg) (base : Addr) (I : Divstep.W32.IState) (s : State) : Prop where
   d : s.mem.readW (off base P.sW) 32 = BitVec.ofInt 32 I.d
@@ -76,20 +86,21 @@ open VG VG.X86 VG.X86.Wp VG.Impl.Mont.X86 VG.Impl.Weierstrass.X86
   VG.Proof.Mont.X86 VG.Proof.Mont
 
 local macro "apart" : tactic => `(tactic|
-  plain_simp_names ((try simp only [InvCfg.sF, InvCfg.sNF, InvCfg.sNG]) <;> omega))
+  plain_simp_names ((try simp only [InvCfg.sF, InvCfg.sNF, InvCfg.sNG, InvCfg.sArgC, InvCfg.sArgCn]) <;> omega))
 
 theorem finishPrep_ok {P : InvCfg} {s : State} {base : Addr} {size : Nat}
-    {dd : Nat} (hs : Scr s base size dd) (ht : P.tbl + 320 ≤ size)
-    (hC : P.C < 2 ^ 256) (hCn : P.Cn < 2 ^ 256) :
-    WP isa (.block (setConst 4 P.sNF P.C ++ setConst 4 P.sNG P.Cn ++
-      VG.Impl.Weierstrass.X86.Inv.maskOf P.sF ++ sel 8 P.sNF P.sNF P.sNG)) s fun z =>
-      val32 z.mem base P.sNF 8 = (if 2 ^ 31 ≤ w32 s.mem base P.sF then P.Cn else P.C) ∧
+    {dd : Nat} (hs : Scr s base size dd) (ht : P.tbl + 388 ≤ size) :
+    WP isa (.block P.finishPrep) s fun z =>
+      val32 z.mem base P.sNF 8 = (if 2 ^ 31 ≤ w32 s.mem base P.sF then val32 s.mem base P.sArgCn 8
+        else val32 s.mem base P.sArgC 8) ∧
       Keeps clob s z ∧ Outside base P.sNF 68 s.mem z.mem := by
   have hn := hs.nowrap
+  unfold InvCfg.finishPrep
   refine WP.block_append (WP.block_append (WP.block_append (WP.mono
-    (setConst_ok hs (o := P.sNF) (by apart) hC) fun s₁ ⟨C₁, K₁, O₁⟩ => ?_)))
+    (copy_ok 8 hs (o := P.sNF) (a := P.sArgC) (by apart) (by apart) (by apart)) fun s₁ ⟨C₁, K₁, O₁⟩ => ?_)))
   have hs₁ := hs.of_keeps K₁ (by decide)
-  refine WP.mono (setConst_ok hs₁ (o := P.sNG) (by apart) hCn) fun s₂ ⟨C₂, K₂, O₂⟩ => ?_
+  refine WP.mono (copy_ok 8 hs₁ (o := P.sNG) (a := P.sArgCn) (by apart) (by apart) (by apart))
+    fun s₂ ⟨C₂, K₂, O₂⟩ => ?_
   have hs₂ := hs₁.of_keeps K₂ (by decide)
   refine WP.mono (maskOf_ok hs₂ (coefficient := P.sF) (by apart)) fun s₃ ⟨C₃, K₃, M₃⟩ => ?_
   have hs₃ := hs₂.of_keeps K₃ (by decide)
@@ -97,8 +108,7 @@ theorem finishPrep_ok {P : InvCfg} {s : State} {base : Addr} {size : Nat}
   refine WP.mono (sel_ok (decide (2 ^ 31 ≤ w32 s.mem base P.sF)) 8 hs₃
     (by simpa only [decide_eq_true_eq] using C₃) (o := P.sNF) (a := P.sNF) (b := P.sNG)
     (by apart) (by apart) (by apart) (by apart) (by apart)) fun z ⟨V, K₄, O₄⟩ => ⟨?_, ?_, ?_⟩
-  · rw [wordsVal_eq_val32] at C₁ C₂
-    rw [V, M₃, C₂, O₂.val32 (by apart) (by apart), C₁]
+  · rw [V, M₃, C₂, O₂.val32 (by apart) (by apart), C₁, O₁.val32 (by apart) (by apart)]
     simp only [decide_eq_true_eq]
   · exact (((K₁.mono (by decide)).trans (K₂.mono (by decide))).trans
       (K₃.mono (by decide))).trans (K₄.mono (by decide))
