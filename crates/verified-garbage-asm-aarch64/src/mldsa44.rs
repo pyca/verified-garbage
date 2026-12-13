@@ -21,7 +21,7 @@ pub const VG_MLDSA44_KEYGEN_SHA3_FEATURES: verified_garbage_cpu::Features = veri
 /// * `seed` must be random bytes from an approved RBG (FIPS 204 §3.6.1), or a seed so generated before.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `pk`, `sk` and `scratch` must not overlap each other or `seed` (distinct Rust objects never do).
-/// * None of `seed`, `pk`, `sk` and `scratch` may overlap the 80 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `seed`, `pk`, `sk` and `scratch` may overlap the 112 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa44_keygen_sha3(seed: *const [u8; 32], pk: *mut [u8; 1312], sk: *mut [u8; 2560], scratch: *mut [u64; 5376]) -> u32 {
@@ -48,8 +48,8 @@ pub(crate) unsafe extern "C" fn vg_mldsa44_keygen_sha3(seed: *const [u8; 32], pk
 bl {vg_mldsa44_keygen_core}
 .inst 0xf9401bfe,0x910103ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd10143ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0x3d80113f
-.inst 0x910143ff,0xd65f03c0
+.inst 0x9100013e,0x11000000,0xd101c3ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0xad027d3f
+.inst 0x3d80193f,0x9101c3ff,0xd65f03c0
 .p2align 6",
         vg_mldsa44_keygen_core = sym super::mldsa44::vg_mldsa44_keygen_core::vg_mldsa44_keygen_core,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
@@ -80,7 +80,7 @@ pub const VG_MLDSA44_KEYGEN_X2_SHA3_FEATURES: verified_garbage_cpu::Features = v
 /// * `seed` must be random bytes from an approved RBG (FIPS 204 §3.6.1), or a seed so generated before.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `pk`, `sk` and `scratch` must not overlap each other or `seed` (distinct Rust objects never do).
-/// * None of `seed`, `pk`, `sk` and `scratch` may overlap the 80 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `seed`, `pk`, `sk` and `scratch` may overlap the 112 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa44_keygen_x2_sha3(seed: *const [u8; 32], pk: *mut [u8; 1312], sk: *mut [u8; 2560], scratch: *mut [u64; 5376]) -> u32 {
@@ -107,8 +107,8 @@ pub(crate) unsafe extern "C" fn vg_mldsa44_keygen_x2_sha3(seed: *const [u8; 32],
 bl {vg_mldsa44_keygen_core}
 .inst 0xf9401bfe,0x910103ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd10143ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0x3d80113f
-.inst 0x910143ff,0xd65f03c0
+.inst 0x9100013e,0x11000000,0xd101c3ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0xad027d3f
+.inst 0x3d80193f,0x9101c3ff,0xd65f03c0
 .p2align 6",
         vg_mldsa44_keygen_core = sym super::mldsa44::vg_mldsa44_keygen_core::vg_mldsa44_keygen_core,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
@@ -136,7 +136,7 @@ bl {vg_clear_regs_hi}
 /// * `seed` must be random bytes from an approved RBG (FIPS 204 §3.6.1), or a seed so generated before.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `pk`, `sk` and `scratch` must not overlap each other or `seed` (distinct Rust objects never do).
-/// * None of `seed`, `pk`, `sk` and `scratch` may overlap the 80 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `seed`, `pk`, `sk` and `scratch` may overlap the 112 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa44_keygen(seed: *const [u8; 32], pk: *mut [u8; 1312], sk: *mut [u8; 2560], scratch: *mut [u64; 5376]) -> u32 {
     core::arch::naked_asm!(
@@ -162,8 +162,8 @@ pub(crate) unsafe extern "C" fn vg_mldsa44_keygen(seed: *const [u8; 32], pk: *mu
 bl {vg_mldsa44_keygen_core}
 .inst 0xf9401bfe,0x910103ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd10143ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0x3d80113f
-.inst 0x910143ff,0xd65f03c0
+.inst 0x9100013e,0x11000000,0xd101c3ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0xad027d3f
+.inst 0x3d80193f,0x9101c3ff,0xd65f03c0
 .p2align 6",
         vg_mldsa44_keygen_core = sym super::mldsa44::vg_mldsa44_keygen_core::vg_mldsa44_keygen_core,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
@@ -192,7 +192,7 @@ pub const VG_MLDSA44_PK_TR_SHA3_FEATURES: verified_garbage_cpu::Features = verif
 /// * `scratch` must be valid for reads and writes of 77824 bytes.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `tr` and `scratch` must not overlap each other or `pk` (distinct Rust objects never do).
-/// * None of `pk`, `tr` and `scratch` may overlap the 16 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `pk`, `tr` and `scratch` may overlap the 48 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa44_pk_tr_sha3(pk: *const [u8; 1312], tr: *mut [u8; 64], scratch: *mut [u64; 9728]) {
@@ -208,7 +208,8 @@ bl {vg_keccak_pad_scratch_sha3}
 bl {vg_keccak_squeeze_scratch_sha3}
 .inst 0x91000300,0xf941b75e,0xf941a758,0xf941ab59,0xf941b35b,0xf941af5a,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0xd2800000,0xd10043ff,0x6f00e41f,0x910003e9,0x3d80013f,0x910043ff,0xd65f03c0
+.inst 0x9100013e,0xd2800000,0xd100c3ff,0x6f00e41f,0x910003e9,0xad007d3f,0x3d80093f,0x9100c3ff
+.inst 0xd65f03c0
 .p2align 6",
         vg_keccak_absorb_scratch_sha3 = sym super::ed448::vg_keccak_absorb_scratch_sha3::vg_keccak_absorb_scratch_sha3,
         vg_keccak_pad_scratch_sha3 = sym super::ed448::vg_keccak_pad_scratch_sha3::vg_keccak_pad_scratch_sha3,
@@ -230,7 +231,7 @@ bl {vg_clear_regs_hi}
 /// * `scratch` must be valid for reads and writes of 77824 bytes.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `tr` and `scratch` must not overlap each other or `pk` (distinct Rust objects never do).
-/// * None of `pk`, `tr` and `scratch` may overlap the 16 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `pk`, `tr` and `scratch` may overlap the 48 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa44_pk_tr(pk: *const [u8; 1312], tr: *mut [u8; 64], scratch: *mut [u64; 9728]) {
     core::arch::naked_asm!(
@@ -245,7 +246,8 @@ bl {vg_keccak_pad_scratch}
 bl {vg_keccak_squeeze_scratch}
 .inst 0x91000300,0xf941b75e,0xf941a758,0xf941ab59,0xf941b35b,0xf941af5a,0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0xd2800000,0xd10043ff,0x6f00e41f,0x910003e9,0x3d80013f,0x910043ff,0xd65f03c0
+.inst 0x9100013e,0xd2800000,0xd100c3ff,0x6f00e41f,0x910003e9,0xad007d3f,0x3d80093f,0x9100c3ff
+.inst 0xd65f03c0
 .p2align 6",
         vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
         vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
@@ -405,7 +407,7 @@ pub const VG_MLDSA44_SIGN_SHA3_FEATURES: verified_garbage_cpu::Features = verifi
 /// * `rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic signing.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `mu` or `rnd` (distinct Rust objects never do).
-/// * None of `sk`, `mu`, `rnd`, `sig` and `scratch` may overlap the 64 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `mu`, `rnd`, `sig` and `scratch` may overlap the 96 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa44_sign_sha3(sk: *const [u8; 2560], mu: *const [u8; 64], rnd: *const [u8; 32], sig: *mut [u8; 2420], scratch: *mut [u64; 9728]) -> u32 {
@@ -414,8 +416,8 @@ pub(crate) unsafe extern "C" fn vg_mldsa44_sign_sha3(sk: *const [u8; 2560], mu: 
 bl {vg_mldsa44_sign_with_cache_sha3}
 .inst 0xf84107fe,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd10103ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0x910103ff
-.inst 0xd65f03c0
+.inst 0x9100013e,0x11000000,0xd10183ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0xad027d3f
+.inst 0x910183ff,0xd65f03c0
 .p2align 6",
         vg_mldsa44_sign_with_cache_sha3 = sym super::mldsa44::vg_mldsa44_sign_with_cache_sha3::vg_mldsa44_sign_with_cache_sha3,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
@@ -443,7 +445,7 @@ pub const VG_MLDSA44_SIGN_PREPARED_SHA3_FEATURES: verified_garbage_cpu::Features
 /// * `rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic signing.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `mu` or `rnd` (distinct Rust objects never do).
-/// * None of `sk`, `mu`, `rnd`, `sig` and `scratch` may overlap the 64 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `mu`, `rnd`, `sig` and `scratch` may overlap the 96 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa44_sign_prepared_sha3(sk: *const [u8; 14848], mu: *const [u8; 64], rnd: *const [u8; 32], sig: *mut [u8; 2420], scratch: *mut [u64; 9728]) -> u32 {
@@ -452,8 +454,8 @@ pub(crate) unsafe extern "C" fn vg_mldsa44_sign_prepared_sha3(sk: *const [u8; 14
 bl {vg_mldsa44_sign_with_cache_sha3}
 .inst 0xf84107fe,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd10103ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0x910103ff
-.inst 0xd65f03c0
+.inst 0x9100013e,0x11000000,0xd10183ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0xad027d3f
+.inst 0x910183ff,0xd65f03c0
 .p2align 6",
         vg_mldsa44_sign_with_cache_sha3 = sym super::mldsa44::vg_mldsa44_sign_with_cache_sha3::vg_mldsa44_sign_with_cache_sha3,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
@@ -480,7 +482,7 @@ pub const VG_MLDSA44_SIGN_X2_SHA3_FEATURES: verified_garbage_cpu::Features = ver
 /// * `rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic signing.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `mu` or `rnd` (distinct Rust objects never do).
-/// * None of `sk`, `mu`, `rnd`, `sig` and `scratch` may overlap the 64 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `mu`, `rnd`, `sig` and `scratch` may overlap the 96 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa44_sign_x2_sha3(sk: *const [u8; 2560], mu: *const [u8; 64], rnd: *const [u8; 32], sig: *mut [u8; 2420], scratch: *mut [u64; 9728]) -> u32 {
@@ -489,8 +491,8 @@ pub(crate) unsafe extern "C" fn vg_mldsa44_sign_x2_sha3(sk: *const [u8; 2560], m
 bl {vg_mldsa44_sign_with_cache_x2_sha3}
 .inst 0xf84107fe,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd10103ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0x910103ff
-.inst 0xd65f03c0
+.inst 0x9100013e,0x11000000,0xd10183ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0xad027d3f
+.inst 0x910183ff,0xd65f03c0
 .p2align 6",
         vg_mldsa44_sign_with_cache_x2_sha3 = sym super::mldsa44::vg_mldsa44_sign_with_cache_x2_sha3::vg_mldsa44_sign_with_cache_x2_sha3,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
@@ -518,7 +520,7 @@ pub const VG_MLDSA44_SIGN_PREPARED_X2_SHA3_FEATURES: verified_garbage_cpu::Featu
 /// * `rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic signing.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `mu` or `rnd` (distinct Rust objects never do).
-/// * None of `sk`, `mu`, `rnd`, `sig` and `scratch` may overlap the 64 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `mu`, `rnd`, `sig` and `scratch` may overlap the 96 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa44_sign_prepared_x2_sha3(sk: *const [u8; 14848], mu: *const [u8; 64], rnd: *const [u8; 32], sig: *mut [u8; 2420], scratch: *mut [u64; 9728]) -> u32 {
@@ -527,8 +529,8 @@ pub(crate) unsafe extern "C" fn vg_mldsa44_sign_prepared_x2_sha3(sk: *const [u8;
 bl {vg_mldsa44_sign_with_cache_x2_sha3}
 .inst 0xf84107fe,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd10103ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0x910103ff
-.inst 0xd65f03c0
+.inst 0x9100013e,0x11000000,0xd10183ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0xad027d3f
+.inst 0x910183ff,0xd65f03c0
 .p2align 6",
         vg_mldsa44_sign_with_cache_x2_sha3 = sym super::mldsa44::vg_mldsa44_sign_with_cache_x2_sha3::vg_mldsa44_sign_with_cache_x2_sha3,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
@@ -552,7 +554,7 @@ bl {vg_clear_regs_hi}
 /// * `rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic signing.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `mu` or `rnd` (distinct Rust objects never do).
-/// * None of `sk`, `mu`, `rnd`, `sig` and `scratch` may overlap the 64 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `mu`, `rnd`, `sig` and `scratch` may overlap the 96 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa44_sign(sk: *const [u8; 2560], mu: *const [u8; 64], rnd: *const [u8; 32], sig: *mut [u8; 2420], scratch: *mut [u64; 9728]) -> u32 {
     core::arch::naked_asm!(
@@ -560,8 +562,8 @@ pub(crate) unsafe extern "C" fn vg_mldsa44_sign(sk: *const [u8; 2560], mu: *cons
 bl {vg_mldsa44_sign_with_cache}
 .inst 0xf84107fe,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd10103ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0x910103ff
-.inst 0xd65f03c0
+.inst 0x9100013e,0x11000000,0xd10183ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0xad027d3f
+.inst 0x910183ff,0xd65f03c0
 .p2align 6",
         vg_mldsa44_sign_with_cache = sym super::mldsa44::vg_mldsa44_sign_with_cache::vg_mldsa44_sign_with_cache,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
@@ -586,7 +588,7 @@ bl {vg_clear_regs_hi}
 /// * `rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic signing.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `mu` or `rnd` (distinct Rust objects never do).
-/// * None of `sk`, `mu`, `rnd`, `sig` and `scratch` may overlap the 64 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `mu`, `rnd`, `sig` and `scratch` may overlap the 96 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa44_sign_prepared(sk: *const [u8; 14848], mu: *const [u8; 64], rnd: *const [u8; 32], sig: *mut [u8; 2420], scratch: *mut [u64; 9728]) -> u32 {
     core::arch::naked_asm!(
@@ -594,8 +596,8 @@ pub(crate) unsafe extern "C" fn vg_mldsa44_sign_prepared(sk: *const [u8; 14848],
 bl {vg_mldsa44_sign_with_cache}
 .inst 0xf84107fe,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd10103ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0x910103ff
-.inst 0xd65f03c0
+.inst 0x9100013e,0x11000000,0xd10183ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0xad027d3f
+.inst 0x910183ff,0xd65f03c0
 .p2align 6",
         vg_mldsa44_sign_with_cache = sym super::mldsa44::vg_mldsa44_sign_with_cache::vg_mldsa44_sign_with_cache,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
@@ -623,7 +625,7 @@ pub const VG_MLDSA44_SIGN_MESSAGE_SHA3_FEATURES: verified_garbage_cpu::Features 
 /// * `rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic signing.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx` or `rnd` (distinct Rust objects never do).
-/// * None of `sk`, `msg`, `ctx`, `rnd`, `sig` and `scratch` may overlap the 112 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `msg`, `ctx`, `rnd`, `sig` and `scratch` may overlap the 144 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa44_sign_message_sha3(sk: *const [u8; 2560], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, rnd: *const [u8; 32], sig: *mut [u8; 2420], scratch: *mut [u64; 9856]) -> u32 {
@@ -644,8 +646,8 @@ pub(crate) unsafe extern "C" fn vg_mldsa44_sign_message_sha3(sk: *const [u8; 256
 bl {vg_mldsa44_sign_message_core}
 .inst 0xf94013fe,0x9100c3ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd101c3ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0xad027d3f
-.inst 0x3d80193f,0x9101c3ff,0xd65f03c0
+.inst 0x9100013e,0x11000000,0xd10243ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f
+.inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x910243ff,0xd65f03c0
 .p2align 6",
         vg_mldsa44_sign_message_core = sym super::mldsa44::vg_mldsa44_sign_message_core::vg_mldsa44_sign_message_core,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
@@ -678,7 +680,7 @@ pub const VG_MLDSA44_SIGN_MESSAGE_PREPARED_SHA3_FEATURES: verified_garbage_cpu::
 /// * `rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic signing.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx` or `rnd` (distinct Rust objects never do).
-/// * None of `sk`, `msg`, `ctx`, `rnd`, `sig` and `scratch` may overlap the 112 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `msg`, `ctx`, `rnd`, `sig` and `scratch` may overlap the 144 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa44_sign_message_prepared_sha3(sk: *const [u8; 14848], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, rnd: *const [u8; 32], sig: *mut [u8; 2420], scratch: *mut [u64; 9856]) -> u32 {
@@ -699,8 +701,8 @@ pub(crate) unsafe extern "C" fn vg_mldsa44_sign_message_prepared_sha3(sk: *const
 bl {vg_mldsa44_sign_message_core}
 .inst 0xf94013fe,0x9100c3ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd101c3ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0xad027d3f
-.inst 0x3d80193f,0x9101c3ff,0xd65f03c0
+.inst 0x9100013e,0x11000000,0xd10243ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f
+.inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x910243ff,0xd65f03c0
 .p2align 6",
         vg_mldsa44_sign_message_core = sym super::mldsa44::vg_mldsa44_sign_message_core::vg_mldsa44_sign_message_core,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
@@ -732,7 +734,7 @@ pub const VG_MLDSA44_SIGN_MESSAGE_X2_SHA3_FEATURES: verified_garbage_cpu::Featur
 /// * `rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic signing.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx` or `rnd` (distinct Rust objects never do).
-/// * None of `sk`, `msg`, `ctx`, `rnd`, `sig` and `scratch` may overlap the 112 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `msg`, `ctx`, `rnd`, `sig` and `scratch` may overlap the 144 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa44_sign_message_x2_sha3(sk: *const [u8; 2560], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, rnd: *const [u8; 32], sig: *mut [u8; 2420], scratch: *mut [u64; 9856]) -> u32 {
@@ -753,8 +755,8 @@ pub(crate) unsafe extern "C" fn vg_mldsa44_sign_message_x2_sha3(sk: *const [u8; 
 bl {vg_mldsa44_sign_message_core}
 .inst 0xf94013fe,0x9100c3ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd101c3ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0xad027d3f
-.inst 0x3d80193f,0x9101c3ff,0xd65f03c0
+.inst 0x9100013e,0x11000000,0xd10243ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f
+.inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x910243ff,0xd65f03c0
 .p2align 6",
         vg_mldsa44_sign_message_core = sym super::mldsa44::vg_mldsa44_sign_message_core::vg_mldsa44_sign_message_core,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
@@ -787,7 +789,7 @@ pub const VG_MLDSA44_SIGN_MESSAGE_PREPARED_X2_SHA3_FEATURES: verified_garbage_cp
 /// * `rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic signing.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx` or `rnd` (distinct Rust objects never do).
-/// * None of `sk`, `msg`, `ctx`, `rnd`, `sig` and `scratch` may overlap the 112 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `msg`, `ctx`, `rnd`, `sig` and `scratch` may overlap the 144 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa44_sign_message_prepared_x2_sha3(sk: *const [u8; 14848], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, rnd: *const [u8; 32], sig: *mut [u8; 2420], scratch: *mut [u64; 9856]) -> u32 {
@@ -808,8 +810,8 @@ pub(crate) unsafe extern "C" fn vg_mldsa44_sign_message_prepared_x2_sha3(sk: *co
 bl {vg_mldsa44_sign_message_core}
 .inst 0xf94013fe,0x9100c3ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd101c3ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0xad027d3f
-.inst 0x3d80193f,0x9101c3ff,0xd65f03c0
+.inst 0x9100013e,0x11000000,0xd10243ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f
+.inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x910243ff,0xd65f03c0
 .p2align 6",
         vg_mldsa44_sign_message_core = sym super::mldsa44::vg_mldsa44_sign_message_core::vg_mldsa44_sign_message_core,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
@@ -838,7 +840,7 @@ bl {vg_clear_regs_hi}
 /// * `rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic signing.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx` or `rnd` (distinct Rust objects never do).
-/// * None of `sk`, `msg`, `ctx`, `rnd`, `sig` and `scratch` may overlap the 112 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `msg`, `ctx`, `rnd`, `sig` and `scratch` may overlap the 144 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa44_sign_message(sk: *const [u8; 2560], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, rnd: *const [u8; 32], sig: *mut [u8; 2420], scratch: *mut [u64; 9856]) -> u32 {
     core::arch::naked_asm!(
@@ -858,8 +860,8 @@ pub(crate) unsafe extern "C" fn vg_mldsa44_sign_message(sk: *const [u8; 2560], m
 bl {vg_mldsa44_sign_message_core}
 .inst 0xf94013fe,0x9100c3ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd101c3ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0xad027d3f
-.inst 0x3d80193f,0x9101c3ff,0xd65f03c0
+.inst 0x9100013e,0x11000000,0xd10243ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f
+.inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x910243ff,0xd65f03c0
 .p2align 6",
         vg_mldsa44_sign_message_core = sym super::mldsa44::vg_mldsa44_sign_message_core::vg_mldsa44_sign_message_core,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
@@ -889,7 +891,7 @@ bl {vg_clear_regs_hi}
 /// * `rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic signing.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx` or `rnd` (distinct Rust objects never do).
-/// * None of `sk`, `msg`, `ctx`, `rnd`, `sig` and `scratch` may overlap the 112 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `msg`, `ctx`, `rnd`, `sig` and `scratch` may overlap the 144 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa44_sign_message_prepared(sk: *const [u8; 14848], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, rnd: *const [u8; 32], sig: *mut [u8; 2420], scratch: *mut [u64; 9856]) -> u32 {
     core::arch::naked_asm!(
@@ -909,8 +911,8 @@ pub(crate) unsafe extern "C" fn vg_mldsa44_sign_message_prepared(sk: *const [u8;
 bl {vg_mldsa44_sign_message_core}
 .inst 0xf94013fe,0x9100c3ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd101c3ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0xad027d3f
-.inst 0x3d80193f,0x9101c3ff,0xd65f03c0
+.inst 0x9100013e,0x11000000,0xd10243ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f
+.inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x910243ff,0xd65f03c0
 .p2align 6",
         vg_mldsa44_sign_message_core = sym super::mldsa44::vg_mldsa44_sign_message_core::vg_mldsa44_sign_message_core,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
@@ -938,7 +940,7 @@ pub const VG_MLDSA44_VERIFY_SHA3_FEATURES: verified_garbage_cpu::Features = veri
 /// * `scratch` must be valid for reads and writes of 77824 bytes.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` must not overlap `pk`, `mu` or `sig` (distinct Rust objects never do).
-/// * None of `pk`, `mu`, `sig` and `scratch` may overlap the 128 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `pk`, `mu`, `sig` and `scratch` may overlap the 160 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa44_verify_sha3(pk: *const [u8; 1312], mu: *const [u8; 64], sig: *const [u8; 2420], scratch: *mut [u64; 9728]) -> u32 {
@@ -965,8 +967,9 @@ pub(crate) unsafe extern "C" fn vg_mldsa44_verify_sha3(pk: *const [u8; 1312], mu
 bl {vg_mldsa44_verify_core}
 .inst 0xf9401bfe,0x910103ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd10203ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f
-.inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x910203ff,0xd65f03c0
+.inst 0x9100013e,0x11000000,0xd10283ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f
+.inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f,0x910283ff
+.inst 0xd65f03c0
 .p2align 6",
         vg_mldsa44_verify_core = sym super::mldsa44::vg_mldsa44_verify_core::vg_mldsa44_verify_core,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
@@ -997,7 +1000,7 @@ pub const VG_MLDSA44_VERIFY_PREPARED_SHA3_FEATURES: verified_garbage_cpu::Featur
 /// * `pk` must have been written by `vg_mldsa44_prepare_verifying_key`, and not changed since.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` must not overlap `pk`, `mu` or `sig` (distinct Rust objects never do).
-/// * None of `pk`, `mu`, `sig` and `scratch` may overlap the 128 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `pk`, `mu`, `sig` and `scratch` may overlap the 160 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa44_verify_prepared_sha3(pk: *const [u8; 5408], mu: *const [u8; 64], sig: *const [u8; 2420], scratch: *mut [u64; 9728]) -> u32 {
@@ -1024,8 +1027,9 @@ pub(crate) unsafe extern "C" fn vg_mldsa44_verify_prepared_sha3(pk: *const [u8; 
 bl {vg_mldsa44_verify_prepared_core}
 .inst 0xf9401bfe,0x910103ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd10203ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f
-.inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x910203ff,0xd65f03c0
+.inst 0x9100013e,0x11000000,0xd10283ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f
+.inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f,0x910283ff
+.inst 0xd65f03c0
 .p2align 6",
         vg_mldsa44_verify_prepared_core = sym super::mldsa44::vg_mldsa44_verify_prepared_core::vg_mldsa44_verify_prepared_core,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
@@ -1055,7 +1059,7 @@ pub const VG_MLDSA44_VERIFY_X2_SHA3_FEATURES: verified_garbage_cpu::Features = v
 /// * `scratch` must be valid for reads and writes of 77824 bytes.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` must not overlap `pk`, `mu` or `sig` (distinct Rust objects never do).
-/// * None of `pk`, `mu`, `sig` and `scratch` may overlap the 128 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `pk`, `mu`, `sig` and `scratch` may overlap the 160 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa44_verify_x2_sha3(pk: *const [u8; 1312], mu: *const [u8; 64], sig: *const [u8; 2420], scratch: *mut [u64; 9728]) -> u32 {
@@ -1082,8 +1086,9 @@ pub(crate) unsafe extern "C" fn vg_mldsa44_verify_x2_sha3(pk: *const [u8; 1312],
 bl {vg_mldsa44_verify_core}
 .inst 0xf9401bfe,0x910103ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd10203ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f
-.inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x910203ff,0xd65f03c0
+.inst 0x9100013e,0x11000000,0xd10283ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f
+.inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f,0x910283ff
+.inst 0xd65f03c0
 .p2align 6",
         vg_mldsa44_verify_core = sym super::mldsa44::vg_mldsa44_verify_core::vg_mldsa44_verify_core,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
@@ -1114,7 +1119,7 @@ pub const VG_MLDSA44_VERIFY_PREPARED_X2_SHA3_FEATURES: verified_garbage_cpu::Fea
 /// * `pk` must have been written by `vg_mldsa44_prepare_verifying_key`, and not changed since.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` must not overlap `pk`, `mu` or `sig` (distinct Rust objects never do).
-/// * None of `pk`, `mu`, `sig` and `scratch` may overlap the 128 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `pk`, `mu`, `sig` and `scratch` may overlap the 160 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa44_verify_prepared_x2_sha3(pk: *const [u8; 5408], mu: *const [u8; 64], sig: *const [u8; 2420], scratch: *mut [u64; 9728]) -> u32 {
@@ -1141,8 +1146,9 @@ pub(crate) unsafe extern "C" fn vg_mldsa44_verify_prepared_x2_sha3(pk: *const [u
 bl {vg_mldsa44_verify_prepared_core}
 .inst 0xf9401bfe,0x910103ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd10203ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f
-.inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x910203ff,0xd65f03c0
+.inst 0x9100013e,0x11000000,0xd10283ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f
+.inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f,0x910283ff
+.inst 0xd65f03c0
 .p2align 6",
         vg_mldsa44_verify_prepared_core = sym super::mldsa44::vg_mldsa44_verify_prepared_core::vg_mldsa44_verify_prepared_core,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
@@ -1169,7 +1175,7 @@ bl {vg_clear_regs_hi}
 /// * `scratch` must be valid for reads and writes of 77824 bytes.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` must not overlap `pk`, `mu` or `sig` (distinct Rust objects never do).
-/// * None of `pk`, `mu`, `sig` and `scratch` may overlap the 128 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `pk`, `mu`, `sig` and `scratch` may overlap the 160 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa44_verify(pk: *const [u8; 1312], mu: *const [u8; 64], sig: *const [u8; 2420], scratch: *mut [u64; 9728]) -> u32 {
     core::arch::naked_asm!(
@@ -1195,8 +1201,9 @@ pub(crate) unsafe extern "C" fn vg_mldsa44_verify(pk: *const [u8; 1312], mu: *co
 bl {vg_mldsa44_verify_core}
 .inst 0xf9401bfe,0x910103ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd10203ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f
-.inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x910203ff,0xd65f03c0
+.inst 0x9100013e,0x11000000,0xd10283ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f
+.inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f,0x910283ff
+.inst 0xd65f03c0
 .p2align 6",
         vg_mldsa44_verify_core = sym super::mldsa44::vg_mldsa44_verify_core::vg_mldsa44_verify_core,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
@@ -1224,7 +1231,7 @@ bl {vg_clear_regs_hi}
 /// * `pk` must have been written by `vg_mldsa44_prepare_verifying_key`, and not changed since.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` must not overlap `pk`, `mu` or `sig` (distinct Rust objects never do).
-/// * None of `pk`, `mu`, `sig` and `scratch` may overlap the 128 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `pk`, `mu`, `sig` and `scratch` may overlap the 160 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa44_verify_prepared(pk: *const [u8; 5408], mu: *const [u8; 64], sig: *const [u8; 2420], scratch: *mut [u64; 9728]) -> u32 {
     core::arch::naked_asm!(
@@ -1250,8 +1257,9 @@ pub(crate) unsafe extern "C" fn vg_mldsa44_verify_prepared(pk: *const [u8; 5408]
 bl {vg_mldsa44_verify_prepared_core}
 .inst 0xf9401bfe,0x910103ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd10203ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f
-.inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x910203ff,0xd65f03c0
+.inst 0x9100013e,0x11000000,0xd10283ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f
+.inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f,0x910283ff
+.inst 0xd65f03c0
 .p2align 6",
         vg_mldsa44_verify_prepared_core = sym super::mldsa44::vg_mldsa44_verify_prepared_core::vg_mldsa44_verify_prepared_core,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
@@ -1284,7 +1292,7 @@ pub const VG_MLDSA44_VERIFY_MESSAGE_CACHED_SHA3_FEATURES: verified_garbage_cpu::
 /// * `*tr` must equal SHAKE256(`*pk`, 64 bytes).
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` must not overlap `pk`, `msg`, `ctx`, `sig` or `tr` (distinct Rust objects never do).
-/// * None of `pk`, `msg`, `ctx`, `sig`, `scratch` and `tr` may overlap the 208 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `pk`, `msg`, `ctx`, `sig`, `scratch` and `tr` may overlap the 240 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa44_verify_message_cached_sha3(pk: *const [u8; 1312], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const [u8; 2420], scratch: *mut [u64; 9856], tr: *const [u8; 64]) -> u32 {
@@ -1314,9 +1322,9 @@ pub(crate) unsafe extern "C" fn vg_mldsa44_verify_message_cached_sha3(pk: *const
 bl {vg_mldsa44_verify_message_core}
 .inst 0xf94023fe,0x910143ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd10343ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f
+.inst 0x9100013e,0x11000000,0xd103c3ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f
 .inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f,0x3d80293f
-.inst 0x3d802d3f,0x3d80313f,0x910343ff,0xd65f03c0
+.inst 0x3d802d3f,0x3d80313f,0x3d80353f,0x3d80393f,0x9103c3ff,0xd65f03c0
 .p2align 6",
         vg_mldsa44_verify_message_core = sym super::mldsa44::vg_mldsa44_verify_message_core::vg_mldsa44_verify_message_core,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
@@ -1351,7 +1359,7 @@ pub const VG_MLDSA44_VERIFY_MESSAGE_PREPARED_SHA3_FEATURES: verified_garbage_cpu
 /// * `*tr` must equal SHAKE256 of the public key that `*pk` begins with, 64 bytes.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` must not overlap `pk`, `msg`, `ctx`, `sig` or `tr` (distinct Rust objects never do).
-/// * None of `pk`, `msg`, `ctx`, `sig`, `scratch` and `tr` may overlap the 208 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `pk`, `msg`, `ctx`, `sig`, `scratch` and `tr` may overlap the 240 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa44_verify_message_prepared_sha3(pk: *const [u8; 5408], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const [u8; 2420], scratch: *mut [u64; 9856], tr: *const [u8; 64]) -> u32 {
@@ -1381,9 +1389,9 @@ pub(crate) unsafe extern "C" fn vg_mldsa44_verify_message_prepared_sha3(pk: *con
 bl {vg_mldsa44_verify_message_core}
 .inst 0xf94023fe,0x910143ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd10343ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f
+.inst 0x9100013e,0x11000000,0xd103c3ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f
 .inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f,0x3d80293f
-.inst 0x3d802d3f,0x3d80313f,0x910343ff,0xd65f03c0
+.inst 0x3d802d3f,0x3d80313f,0x3d80353f,0x3d80393f,0x9103c3ff,0xd65f03c0
 .p2align 6",
         vg_mldsa44_verify_message_core = sym super::mldsa44::vg_mldsa44_verify_message_core::vg_mldsa44_verify_message_core,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
@@ -1417,7 +1425,7 @@ pub const VG_MLDSA44_VERIFY_MESSAGE_CACHED_X2_SHA3_FEATURES: verified_garbage_cp
 /// * `*tr` must equal SHAKE256(`*pk`, 64 bytes).
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` must not overlap `pk`, `msg`, `ctx`, `sig` or `tr` (distinct Rust objects never do).
-/// * None of `pk`, `msg`, `ctx`, `sig`, `scratch` and `tr` may overlap the 208 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `pk`, `msg`, `ctx`, `sig`, `scratch` and `tr` may overlap the 240 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa44_verify_message_cached_x2_sha3(pk: *const [u8; 1312], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const [u8; 2420], scratch: *mut [u64; 9856], tr: *const [u8; 64]) -> u32 {
@@ -1447,9 +1455,9 @@ pub(crate) unsafe extern "C" fn vg_mldsa44_verify_message_cached_x2_sha3(pk: *co
 bl {vg_mldsa44_verify_message_core}
 .inst 0xf94023fe,0x910143ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd10343ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f
+.inst 0x9100013e,0x11000000,0xd103c3ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f
 .inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f,0x3d80293f
-.inst 0x3d802d3f,0x3d80313f,0x910343ff,0xd65f03c0
+.inst 0x3d802d3f,0x3d80313f,0x3d80353f,0x3d80393f,0x9103c3ff,0xd65f03c0
 .p2align 6",
         vg_mldsa44_verify_message_core = sym super::mldsa44::vg_mldsa44_verify_message_core::vg_mldsa44_verify_message_core,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
@@ -1484,7 +1492,7 @@ pub const VG_MLDSA44_VERIFY_MESSAGE_PREPARED_X2_SHA3_FEATURES: verified_garbage_
 /// * `*tr` must equal SHAKE256 of the public key that `*pk` begins with, 64 bytes.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` must not overlap `pk`, `msg`, `ctx`, `sig` or `tr` (distinct Rust objects never do).
-/// * None of `pk`, `msg`, `ctx`, `sig`, `scratch` and `tr` may overlap the 208 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `pk`, `msg`, `ctx`, `sig`, `scratch` and `tr` may overlap the 240 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa44_verify_message_prepared_x2_sha3(pk: *const [u8; 5408], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const [u8; 2420], scratch: *mut [u64; 9856], tr: *const [u8; 64]) -> u32 {
@@ -1514,9 +1522,9 @@ pub(crate) unsafe extern "C" fn vg_mldsa44_verify_message_prepared_x2_sha3(pk: *
 bl {vg_mldsa44_verify_message_core}
 .inst 0xf94023fe,0x910143ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd10343ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f
+.inst 0x9100013e,0x11000000,0xd103c3ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f
 .inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f,0x3d80293f
-.inst 0x3d802d3f,0x3d80313f,0x910343ff,0xd65f03c0
+.inst 0x3d802d3f,0x3d80313f,0x3d80353f,0x3d80393f,0x9103c3ff,0xd65f03c0
 .p2align 6",
         vg_mldsa44_verify_message_core = sym super::mldsa44::vg_mldsa44_verify_message_core::vg_mldsa44_verify_message_core,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
@@ -1547,7 +1555,7 @@ bl {vg_clear_regs_hi}
 /// * `*tr` must equal SHAKE256(`*pk`, 64 bytes).
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` must not overlap `pk`, `msg`, `ctx`, `sig` or `tr` (distinct Rust objects never do).
-/// * None of `pk`, `msg`, `ctx`, `sig`, `scratch` and `tr` may overlap the 208 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `pk`, `msg`, `ctx`, `sig`, `scratch` and `tr` may overlap the 240 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa44_verify_message_cached(pk: *const [u8; 1312], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const [u8; 2420], scratch: *mut [u64; 9856], tr: *const [u8; 64]) -> u32 {
     core::arch::naked_asm!(
@@ -1576,9 +1584,9 @@ pub(crate) unsafe extern "C" fn vg_mldsa44_verify_message_cached(pk: *const [u8;
 bl {vg_mldsa44_verify_message_core}
 .inst 0xf94023fe,0x910143ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd10343ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f
+.inst 0x9100013e,0x11000000,0xd103c3ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f
 .inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f,0x3d80293f
-.inst 0x3d802d3f,0x3d80313f,0x910343ff,0xd65f03c0
+.inst 0x3d802d3f,0x3d80313f,0x3d80353f,0x3d80393f,0x9103c3ff,0xd65f03c0
 .p2align 6",
         vg_mldsa44_verify_message_core = sym super::mldsa44::vg_mldsa44_verify_message_core::vg_mldsa44_verify_message_core,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
@@ -1610,7 +1618,7 @@ bl {vg_clear_regs_hi}
 /// * `*tr` must equal SHAKE256 of the public key that `*pk` begins with, 64 bytes.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` must not overlap `pk`, `msg`, `ctx`, `sig` or `tr` (distinct Rust objects never do).
-/// * None of `pk`, `msg`, `ctx`, `sig`, `scratch` and `tr` may overlap the 208 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `pk`, `msg`, `ctx`, `sig`, `scratch` and `tr` may overlap the 240 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa44_verify_message_prepared(pk: *const [u8; 5408], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const [u8; 2420], scratch: *mut [u64; 9856], tr: *const [u8; 64]) -> u32 {
     core::arch::naked_asm!(
@@ -1639,9 +1647,9 @@ pub(crate) unsafe extern "C" fn vg_mldsa44_verify_message_prepared(pk: *const [u
 bl {vg_mldsa44_verify_message_core}
 .inst 0xf94023fe,0x910143ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd10343ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f
+.inst 0x9100013e,0x11000000,0xd103c3ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f
 .inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f,0x3d80293f
-.inst 0x3d802d3f,0x3d80313f,0x910343ff,0xd65f03c0
+.inst 0x3d802d3f,0x3d80313f,0x3d80353f,0x3d80393f,0x9103c3ff,0xd65f03c0
 .p2align 6",
         vg_mldsa44_verify_message_core = sym super::mldsa44::vg_mldsa44_verify_message_core::vg_mldsa44_verify_message_core,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
