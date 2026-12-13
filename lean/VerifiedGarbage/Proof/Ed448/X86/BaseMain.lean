@@ -288,13 +288,15 @@ theorem addTake_impl : addOps.map toOp ++ takeOps = (addFields ++ takeFields).ma
 
 /-! ## The selection -/
 
-/-- The mask of entry `i`, for the index `d`. -/
+/-- The mask of entry `i`, for the index `d`, each plus one. -/
 theorem selMask_val : ∀ d < 16, ∀ i < 16,
-    (0 : BitVec 32) - ((BitVec.ofNat 32 d ^^^ BitVec.ofNat 32 i) - 1) >>> 31 = mask (decide (d = i)) := by
+    (0 : BitVec 32) - ((BitVec.ofNat 32 (d + 1) ^^^ BitVec.ofNat 32 (i + 1)) - 1) >>> 31 =
+      mask (decide (d = i)) := by
   decide
 
-theorem selMask_ok (s : State) {d i : Nat} (hd : d < 16) (hi : i < 16) (h5 : s.gpr .ecx = BitVec.ofNat 32 d) :
-    WP isa (.block (selMask i)) s fun u =>
+theorem selMask_ok (s : State) {d i : Nat} (hd : d < 16) (hi : i < 16)
+    (h5 : s.gpr .ecx = BitVec.ofNat 32 (d + 1)) (h6 : s.gpr .edx = BitVec.ofNat 32 (i + 1)) :
+    WP isa (.block selMask) s fun u =>
       u.gpr .ebx = mask (decide (d = i)) ∧ Keeps [.eax, .ebx] s u ∧ u.mem = s.mem := by
   unfold selMask
   refine wp_mov rfl fun u1 v1 => wp_alu (Or.inr (Or.inr (Or.inr (Or.inr rfl)))) rfl fun u2 v2 _ => ?_
@@ -303,8 +305,8 @@ theorem selMask_ok (s : State) {d i : Nat} (hd : d < 16) (hi : i < 16) (h5 : s.g
   · rw [v6.gpr]; change u5.gpr .ebx - u5.gpr .eax = _
     rw [v5.gpr, v5.other .eax (by decide), v4.gpr]; change (0 : BitVec 32) - u3.gpr .eax >>> 31 = _
     rw [v3.gpr]; change (0 : BitVec 32) - (u2.gpr .eax - 1) >>> 31 = _
-    rw [v2.gpr]; change (0 : BitVec 32) - ((u1.gpr .eax ^^^ BitVec.ofNat 32 i) - 1) >>> 31 = _
-    rw [v1.gpr, h5]; exact selMask_val d hd i hi
+    rw [v2.gpr]; change (0 : BitVec 32) - ((u1.gpr .eax ^^^ u1.gpr .edx) - 1) >>> 31 = _
+    rw [v1.gpr, v1.other .edx (by decide), h5, h6]; exact selMask_val d hd i hi
   · exact (v1.rest (by decide)).trans ((v2.rest (by decide)).trans ((v3.rest (by decide)).trans
       ((v4.rest (by decide)).trans ((v5.rest (by decide)).trans (v6.rest (by decide))))))
   · rw [v6.mem, v5.mem, v4.mem, v3.mem, v2.mem, v1.mem]
