@@ -40,7 +40,7 @@ call, writes `ra`: the caller saves it.
 namespace VG.Impl.MillerRabin.RISCV64.Search
 
 open VG.RISCV64 VG.Impl.Bignum VG.Impl.Bignum.RISCV64
-open VG.Impl.Bignum.RISCV64.PublicChecked (base montOpC tailCall)
+open VG.Impl.Bignum.RISCV64.PublicChecked (base montOpC tailCall r2C)
 open VG.Impl.Bignum.RISCV64.Precompute (loadN copyWords zeroWords doubleMod64)
 
 /-! ## Header words -/
@@ -131,16 +131,6 @@ def montPrepWith (r2c : Prog isa) : Prog isa :=
 
 /-- `montPrepWith`, `R² mod N` by `128 w` doublings. -/
 def montPrep : Prog isa := montPrepWith r2Any
-
-/-- `Precompute.r2Sq` by a call of `MontMul.tail` (`tailCall`). -/
-def r2SqC : Prog isa := .seq (.block [.addi .a3 .a2 0, .addi .a4 .a2 0]) tailCall
-
-/-- Six squares by calls (`r2SqC`), counted in `s8`. -/
-def r2SquaresC : Prog isa :=
-  .seq (.block [.li .s8 6]) (.loop (.seq r2SqC (.block [.addi .s8 .s8 (-1)])) (.nonzero .s8))
-
-/-- `Precompute.r2` with its squares by calls (`r2SquaresC`). -/
-def r2C : Prog isa := .seq Precompute.r2HiDbl (.seq (.block Precompute.minv) r2SquaresC)
 
 /-- `montPrepWith`, `R² mod N` by `r2C`, for `N` above `2^(64 (w − 1))`. -/
 def montPrepHi : Prog isa := montPrepWith r2C
