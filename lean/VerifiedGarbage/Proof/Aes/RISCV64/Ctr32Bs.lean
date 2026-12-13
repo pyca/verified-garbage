@@ -517,18 +517,6 @@ theorem shr3_wp {s : State} {n : Nat} (hn : n < 2 ^ 64) (h4 : s.gpr .a4 = BitVec
   rw [Steps.eval_nonzero_ofNat s' t0 (by omega_using [hn]) u.gpr]
   congr 1; exact decide_eq_decide.mpr (by omega_using [])
 
-/-- The groups, by doublewords if the data's addresses are aligned. -/
-theorem bsGroups_ok {o : Bool} {m₀ : Mem} {crypt : Prog isa} {s : State} {X b S D : Addr} {n R : Nat}
-    {w : List Byte} {icb : Spec.Gcm.Block} (hs : GSetupK crypt s X b S D n R w icb) (hd : s.gpr .a3 = D)
-    (hsr : s.gpr (srcReg o) = S) (hin : o = false → S = D) (hi : GInvK o m₀ s b S D n R w icb 0 s) :
-    WP isa (ctrGroups crypt o) s (GDone m₀ s b S D n R w icb) := by
-  unfold ctrGroups
-  refine WP.seq (alignTest_wp hd hsr hin fun s₇ v u₇ ev => ?_)
-  obtain hi₇ := hi.of_t0 u₇
-  exact WP.ite _ ev
-    (fun h => groupsK_ok hs (fun _ => by simpa using h) hi₇)
-    (fun _ => groupsK_ok hs (fun h => Bool.noConfusion h) hi₇)
-
 theorem correctBsWith {o : Bool} {s₀ : State} {S : Addr} {w : List Byte} (hp : BPre o s₀ S w) :
     WP isa (Impl.Aes.RISCV64.ctr32BsWith o) s₀ fun s' =>
       (∀ r ∈ RISCV64.preserved, s'.gpr r = s₀.gpr r) ∧ s'.gpr .ra = s₀.gpr .ra ∧
@@ -835,7 +823,7 @@ theorem correctBsWith {o : Bool} {s₀ : State} {S : Addr} {w : List Byte} (hp :
               num₄, icb_lo]
             simp [icb],
           dataInv_frame fK (fun r hr => dDS.sub_right (kX r hr)) (fun r hr => hp.sS.sub_right (kX r hr)) n16 data₄⟩
-      refine WP.mono (bsGroups_ok hs₇ a3₇ hsr hp.inPlace hi₇) fun s₈ gd => ⟨gd.base, gd.wr.trans wr₇', ?_, gd.data⟩
+      refine WP.mono (groupsK_ok hs₇ hp.inPlace hi₇) fun s₈ gd => ⟨gd.base, gd.wr.trans wr₇', ?_, gd.data⟩
       refine (fK.sub fun r hr => ?_).trans (gd.frame.mono fun r hr => List.mem_cons_of_mem _ hr)
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl
@@ -895,7 +883,7 @@ theorem correctBsWith {o : Bool} {s₀ : State} {S : Addr} {w : List Byte} (hp :
       · have hn0 : n = 0 := by simpa using h0
         exact WP.block_nil ⟨hb₆, rfl, rfl, rfl, rfl, Frame.refl _ _, fun i hi => absurd hi (by omega_arith)⟩
       · have hn0 : n ≠ 0 := by simpa using h0
-        exact bsGroups_ok hs a3₆ hsr hp.inPlace
+        exact groupsK_ok hs hp.inPlace
           ⟨by omega_arith, by rw [a3₆]; simp, by rw [hsr]; simp, by rw [a4₆]; simp [n], hb₆, rfl,
             rfl, rfl, rfl, rfl, Frame.refl _ _, by rw [m₆', num₄, icb_lo]; simp [icb], by rw [m₆']; exact data₄⟩
   -- Nothing after the prologue writes the slots below the masks or our return address's.
