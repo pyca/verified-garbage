@@ -76,7 +76,7 @@ theorem kept_ne_x0 (c : Cfg) : ∀ r ∈ GeneralMul.kept c, r ≠ .x0 := by
 
 /-- The temporary area: slot 2, or for six or eight words the products'
 area just below byte 4096. -/
-theorem tmp_at (h8 : c.n ≤ 8) :
+theorem tmp_at (h7 : c.n < 10) :
     c.sl TMP = 64 + 16 * c.n ∨ (64 + 8 * c.n * 45 ≤ c.sl TMP ∧ c.sl TMP + 8 * c.n ≤ 4096) := by
   by_cases hr : c.n = 6 ∨ c.n = 8 ∨ c.n = 9
   · right; rw [sl_tmp c hr]; simp only [Mont.moAt]; omega
@@ -106,7 +106,7 @@ theorem save_le (h8 : c.n ≤ 8) : GeneralMul.tbl + 256 * Ecw.pcs c.n + gSaveLen
 
 /-- The ranges a slot `i` of the first 45 is apart from: the helpers' pieces and
 the table, for `i` not among `R`'s, `T`'s and the next four. -/
-theorem apart_gTblW (h8 : c.n ≤ 8) (h0 : 0 < c.n) {i : Nat} (hi : i < 45) (hl : i < RX ∨ RY + 9 < i ∨ i = TMP) :
+theorem apart_gTblW (h7 : c.n < 10) (h0 : 0 < c.n) {i : Nat} (hi : i < 45) (hl : i < RX ∨ RY + 9 < i ∨ i = TMP) :
     ∀ w ∈ gTblW c, c.sl i + 8 * c.n ≤ w.1 ∨ w.1 + w.2 ≤ c.sl i := by
   have hp := pcs_le h0
   have hTX : c.sl TX = 64 + 8 * c.n * 20 := sl_n
@@ -115,7 +115,7 @@ theorem apart_gTblW (h8 : c.n ≤ 8) (h0 : 0 < c.n) {i : Nat} (hi : i < 45) (hl 
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
   by_cases hT : i = TMP
   · subst hT
-    rcases tmp_at h8 with ht | ⟨ht1, ht2⟩ <;>
+    rcases tmp_at (c := c) (by omega) with ht | ⟨ht1, ht2⟩ <;>
       rcases hw with rfl | rfl | rfl <;> simp only [hTX, hRX, GeneralMul.tbl] <;> omega
   · rw [sl_n hT]
     simp only [TMP] at hT
@@ -136,7 +136,7 @@ theorem apart_gBodyW (h8 : c.n ≤ 8) (h0 : 0 < c.n) {i : Nat} (hi : i < 45)
     (hl : i ∉ [RX, RY, RZ, TX, TY, TZ, T0, T1, T2, T3, T4, T5, DX, DY, DZ, TMP]) (hl' : i < RX ∨ RY + 9 < i)
     (hiA : i ≠ 54 ∧ i ≠ 61 ∧ i ≠ 82 := by first | decide | exact ⟨by omega_arith, by omega_arith⟩) :
     ∀ w ∈ gBodyW c, c.sl i + 8 * c.n ≤ w.1 ∨ w.1 + w.2 ≤ c.sl i :=
-  apart_append (apart_slW hl hiA) (apart_gTblW h8 h0 hi (hl'.elim .inl (.inr ∘ .inl)))
+  apart_append (apart_slW hl hiA) (apart_gTblW (c := c) (by omega) h0 hi (hl'.elim .inl (.inr ∘ .inl)))
 
 /-! ## Points in memory -/
 
@@ -308,7 +308,7 @@ theorem t_apart_sum (h8 : c.n ≤ 8) : ∀ w ∈ slW c sumW, c.sl TX + 24 * c.n 
   have hTX : c.sl TX = 64 + 8 * c.n * 20 := sl_n
   rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> dsimp only <;>
     first
-    | (rcases tmp_at h8 with h | ⟨h1, h2⟩ <;> rw [hTX] <;> omega)
+    | (rcases tmp_at (c := c) (by omega) with h | ⟨h1, h2⟩ <;> rw [hTX] <;> omega)
     | (rw [hTX, sl_n]; simp only [T0, T1, T2, T3, T4, T5, DX, DY, DZ, RX, RY, RZ]; omega)
 
 /-- A point in the table apart from the slots. -/
@@ -319,7 +319,7 @@ theorem ent_apart_sl (h8 : c.n ≤ 8) {l : List Nat} (hl : ∀ i ∈ l, i < 45) 
   have := sl_le c (by omega) (hl i hi)
   right; dsimp only
   by_cases hT : i = TMP
-  · subst hT; rcases tmp_at h8 with h | ⟨h1, h2⟩ <;> simp only [Ecw.ent, Ecw.tbN] <;> omega
+  · subst hT; rcases tmp_at (c := c) (by omega) with h | ⟨h1, h2⟩ <;> simp only [Ecw.ent, Ecw.tbN] <;> omega
   · rw [sl_n hT]
     have : 8 * c.n * i + 8 * c.n ≤ 8 * c.n * 45 := by rw [← Nat.mul_succ]; exact Nat.mul_le_mul_left _ (hl i hi)
     simp only [Ecw.ent, Ecw.tbN]; omega
@@ -728,4 +728,316 @@ theorem stepW_ok (hc : BaseCfgOk c) (hn : Ecw.NOk c.n) (ha : c.C.a ≠ 0) (hC : 
     exact R₅
 
 
+/-- What the body writes is below the words where the function keeps registers. -/
+theorem gBodyW_below (h8 : c.n ≤ 8) (h0 : 0 < c.n) : ∀ w ∈ gBodyW c, w.1 + w.2 ≤ GeneralMul.wSave c := by
+  have hw : GeneralMul.wSave c = GeneralMul.tbl + 256 * Ecw.pcs c.n := rfl
+  intro w hw'
+  rcases List.mem_append.mp hw' with h | h
+  · obtain ⟨i, hi, rfl⟩ := List.mem_map.mp h
+    have hi45 : i < 45 := by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hi
+      rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+        decide
+    dsimp only
+    by_cases hT : i = TMP
+    · subst hT; rcases tmp_at (c := c) (by omega) with h | ⟨_, h⟩ <;> rw [hw] <;> simp only [GeneralMul.tbl] <;> omega
+    · rw [sl_n hT, hw]
+      have : 8 * c.n * i + 8 * c.n ≤ 8 * c.n * 45 := by rw [← Nat.mul_succ]; exact Nat.mul_le_mul_left _ hi45
+      simp only [GeneralMul.tbl]; omega
+  · have hp := pcs_le h0
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at h
+    rcases h with rfl | rfl | rfl <;> dsimp only <;> rw [hw] <;> simp only [GeneralMul.tbl]
+    · rw [sl_n]; simp only [TX]; omega
+    · rw [sl_n]; simp only [RX]; omega
+
+theorem ent_apart_r (h8 : c.n ≤ 8) {e : Nat} : ∀ w ∈ [(64 + 8 * c.n * RX, 16 * Ecw.pcs c.n)],
+    Ecw.ent c.n e + 24 * c.n ≤ w.1 ∨ w.1 + w.2 ≤ Ecw.ent c.n e := by
+  intro w hw; rw [List.mem_singleton.mp hw]; right; simp only [Ecw.ent, Ecw.tbN, RX, Ecw.pcs]; omega
+
+/-- `R = [k]Q` for the `k` in `K`'s slot and the point `Q` on the curve in
+`R`'s first two slots, from `p`, zero, one, `a R` and `3 b R` in their slots. -/
+theorem gMulBody_ok (hc : BaseCfgOk c) (h4 : c.n = 4 ∨ c.n = 5 ∨ c.n = 6 ∨ c.n = 8) (ha : c.C.a ≠ 0)
+    (hC : Law c.C) {base : Addr} {s : State} (hs : Scr s base size)
+    (hmp : sv c base s MP = c.C.p) (hz : sv c base s ZERO = 0)
+    (hone : sv c base s ONEP = 2 ^ (64 * c.n) % c.C.p)
+    (hap : sv c base s AP = c.mont c.C.a) (hb3 : sv c base s EXPP = c.mont (3 * c.C.b))
+    (hqx : sv c base s RX < c.C.p) (hqy : sv c base s RY < c.C.p)
+    (hQ : onCurve c.C (ptQ c base s) = true) :
+    WP isa (GeneralMul.mulBody c) s fun s' => KeepRegs (.x30 :: powClob c.n) s s' ∧ Unch base (gBodyW c) s.mem s'.mem ∧
+      ModOkA c.MP' size c.C.p s'.mem base ∧
+      (∀ x ∈ [c.sl RX, c.sl RY, c.sl RZ], wordsVal s'.mem base x c.n < c.C.p) ∧
+      Rep c.C (tmv c.C c.n base s' (c.sl RX)) (tmv c.C c.n base s' (c.sl RY))
+        (tmv c.C c.n base s' (c.sl RZ)) (mul (sv c base s K) (ptQ c base s)) := by
+  have hn : Ecw.NOk c.n := h4
+  have h8 := hn.le
+  have h0 := hn.pos
+  have hnw := hs.nowrap
+  have hp := pcs_ge c.n
+  have hp' := pcs_le h0
+  have hsz : size = 8192 := rfl
+  have hW : WCon c base s.mem :=
+    ⟨hmp, hz, hone.trans (by show _ = 1 * c.R % c.C.p; rw [Nat.one_mul]; rfl), hap, hb3⟩
+  rw [GeneralMul.mulBody]
+  refine WP.seq (WP.mono (buildW_ok hc hn ha hC hs hW hqx hqy hQ) fun t₁ ⟨hs₁, K₁, U₁, E₁⟩ => ?_)
+  refine WP.seq (WP.mono (setN_ok h8 t₁) fun t₂ ⟨e3, k₂⟩ => ?_)
+  have hs₂ := hs₁.of_keeps k₂ (by decide)
+  have m₂ : t₂.mem = t₁.mem := k₂.mem
+  refine WP.seq (WP.mono (Ecw.hSetO_ok hs₂ hn e3) fun t₃ ⟨C₃, U₃, K₃⟩ => ?_)
+  have hs₃ := K₃.scr hs₂ (by decide)
+  rw [m₂, so_eq] at C₃
+  rw [m₂] at U₃
+  have R₃ : PtAt c base t₃.mem (c.sl RX) (mul (sv c base s K >>> (4 * (16 * c.n))) (ptQ c base s)) := by
+    rw [show 4 * (16 * c.n) = 64 * c.n by omega, shiftRight_eq_zero (wordsVal_lt _ _ _ _)]
+    have := E₁ 0 (by decide)
+    rw [show Ecw.ent c.n 0 = Ecw.tbN c.n by simp only [Ecw.ent, Nat.mul_zero, Nat.add_zero]] at this
+    exact this.cpd C₃
+  have E₃ : ∀ m < 16, PtAt c base t₃.mem (Ecw.ent c.n m) (mul m (ptQ c base s)) := fun m hm =>
+    (E₁ m hm).unch U₃ (ent_apart_r h8) (by have := ent_le (n := c.n) hm; omega)
+  rw [so_eq] at U₃
+  have U₃' := ub_cover U₁ U₃ (cov_rx rfl)
+  refine WP.seq (WP.mono (setCounter_ok t₃ (j := 16 * c.n) (by omega)) fun t₄ ⟨b₄, k₄⟩ => ?_)
+  have m₄ : t₄.mem = t₃.mem := k₄.mem
+  refine countLoop_ok (Inv := fun j t => SInv c base (ptQ c base s) s (sv c base s K) j t) (n := 16 * c.n) (by omega)
+    (fun j t h1 h2 I => stepW_ok hc hn ha hC hQ hW rfl h1 h2 I) (fun t I => ?_) (by omega)
+    ⟨hs₃.of_keeps k₄ (by decide), (((K₁.trans ((Keeps.regs k₂).mono x3_powClob)).trans
+        ((ekeep_regs K₃).mono (hClob_powClob hn))).trans ((Keeps.regs k₄).mono x19_powClob)),
+      by rw [m₄]; exact U₃', b₄, by rw [m₄]; exact R₃, fun m hm => by rw [m₄]; exact E₃ m hm⟩
+  obtain ⟨hRY, hRZ⟩ := slR c
+  have R := I.r
+  rw [Nat.mul_zero, Nat.shiftRight_zero] at R
+  refine ⟨I.keep, I.unch, modP_of hc (hW.unch h8 h0 hnw I.unch).mp, fun x hx => ?_, ?_⟩
+  · simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+    rcases hx with rfl | rfl | rfl
+    · exact R.lx
+    · rw [hRY]; exact R.ly
+    · rw [hRZ]; exact R.lz
+  · show Rep c.C (toM _ _ (wordsVal _ _ (c.sl RX) _)) (toM _ _ (wordsVal _ _ (c.sl RY) _))
+      (toM _ _ (wordsVal _ _ (c.sl RZ) _)) _
+    rw [hRY, hRZ]; exact R.rep
+
+/-- `vg_<curve>_mul`: what its body gives (`mulBody_ok`), with `kept` back
+from the words past the table of bits; it changes only `invClob`'s registers. -/
+theorem gMulFn_ok (hc : BaseCfgOk c) (h4 : c.n = 4 ∨ c.n = 5 ∨ c.n = 6 ∨ c.n = 8) (ha : c.C.a ≠ 0)
+    (hC : Law c.C) {base : Addr} {s : State} (hs : Scr s base size)
+    (hmp : sv c base s MP = c.C.p) (hz : sv c base s ZERO = 0)
+    (hone : sv c base s ONEP = 2 ^ (64 * c.n) % c.C.p)
+    (hap : sv c base s AP = c.mont c.C.a) (hb3 : sv c base s EXPP = c.mont (3 * c.C.b))
+    (hqx : sv c base s RX < c.C.p) (hqy : sv c base s RY < c.C.p)
+    (hQ : onCurve c.C (ptQ c base s) = true) :
+    WP isa (GeneralMul.mulFn c) s fun s' => KeepRegs (invClob c) s s' ∧ Unch base (gMulW c) s.mem s'.mem ∧
+      ModOkA c.MP' size c.C.p s'.mem base ∧
+      (∀ x ∈ [c.sl RX, c.sl RY, c.sl RZ], wordsVal s'.mem base x c.n < c.C.p) ∧
+      Rep c.C (tmv c.C c.n base s' (c.sl RX)) (tmv c.C c.n base s' (c.sl RY))
+        (tmv c.C c.n base s' (c.sl RZ)) (mul (sv c base s K) (ptQ c base s)) := by
+  have h7 := hc.n10
+  have hn := hs.nowrap
+  have hn8 : c.n ≤ 8 := by rcases h4 with h | h | h | h <;> omega
+  have h0 := hc.n0
+  have hl : gSaveLen c = 8 * (GeneralMul.kept c).length := rfl
+  obtain hk := gSaveLen_le c
+  have hw : GeneralMul.wSave c = GeneralMul.tbl + 256 * Ecw.pcs c.n := rfl
+  obtain hsz : GeneralMul.wSave c + gSaveLen c ≤ size := by rw [hw]; exact save_le hn8
+  obtain hsv8 : GeneralMul.wSave c % 8 = 0 := by rw [hw]; simp only [GeneralMul.tbl]; omega
+  rw [GeneralMul.mulFn]
+  refine WP.seq (WP.mono (stAll_ok hs (GeneralMul.kept c) (d := GeneralMul.wSave c) (by omega) hsv8)
+    fun s₁ ⟨k₁, g₁, O₁, S₁⟩ => ?_)
+  obtain hs₁ : Scr s₁ base size := hs.of_keepRegs k₁ (by decide)
+  obtain U₁ : Unch base [(GeneralMul.wSave c, gSaveLen c)] s.mem s₁.mem := by rw [hl]; exact O₁.unch
+  obtain below : ∀ {i}, i < 45 → c.sl i + 8 * c.n ≤ GeneralMul.wSave c := fun {i} hi => by
+    have := apart_gTblW (c := c) (by omega) h0 (i := i) hi
+    by_cases hT : i = TMP
+    · subst hT; rcases tmp_at (c := c) (by omega) with h | ⟨_, h⟩ <;> rw [hw] <;> simp only [GeneralMul.tbl] <;> omega
+    · rw [sl_n hT, hw]
+      have : 8 * c.n * i + 8 * c.n ≤ 8 * c.n * 45 := by rw [← Nat.mul_succ]; exact Nat.mul_le_mul_left _ hi
+      simp only [GeneralMul.tbl]; omega
+  obtain e₁ : ∀ {i}, i < 45 → sv c base s₁ i = sv c base s i := fun hi =>
+    sv_unch U₁ h7 hn hi fun w hw => by
+      rw [List.mem_singleton.mp hw]; exact .inl (below hi)
+  obtain q₁ : ptQ c base s₁ = ptQ c base s := by
+    show Point.affine (toM _ _ (sv c base s₁ RX)) (toM _ _ (sv c base s₁ RY)) = _
+    rw [e₁ (by decide), e₁ (by decide)]
+  refine WP.seq (WP.mono (gMulBody_ok hc h4 ha hC hs₁ ((e₁ (by decide)).trans hmp)
+    ((e₁ (by decide)).trans hz) ((e₁ (by decide)).trans hone) ((e₁ (by decide)).trans hap)
+    ((e₁ (by decide)).trans hb3) (by rw [e₁ (by decide)]; exact hqx) (by rw [e₁ (by decide)]; exact hqy)
+    (by rw [q₁]; exact hQ)) fun s₂ ⟨K₂, U₂, M₂, L₂, R₂⟩ => ?_)
+  rw [q₁, e₁ (by decide)] at R₂
+  obtain hs₂ := hs₁.of_keepRegs K₂ (fun h => (List.mem_cons.mp h).elim (by decide) (x0_not_powClob h7))
+  obtain S₂ : SavedAt s₂.mem base s.gpr (GeneralMul.wSave c) (GeneralMul.kept c) := SavedAt.congr S₁ fun e h₁ h₂ =>
+    U₂.word (fun w hw => Or.inr (by have := gBodyW_below hn8 h0 w hw; omega)) (by omega)
+  refine WP.mono (ldAll_ok hs₂ (GeneralMul.kept c) (d := GeneralMul.wSave c) (by omega) hsv8 (kept_ne_x0 c))
+    fun s₃ ⟨K₃, m₃, V₃⟩ => ?_
+  refine ⟨⟨fun r hr => ?_, by rw [K₃.rd, K₂.rd, k₁.rd], by rw [K₃.wr, K₂.wr, k₁.wr],
+    by rw [K₃.sp, K₂.sp, k₁.sp]⟩, ?_, by rw [m₃]; exact M₂, by rw [m₃]; exact L₂, ?_⟩
+  · by_cases hkp : r ∈ GeneralMul.kept c
+    · exact V₃ s.gpr S₂ r hkp
+    · have hk' : r ≠ .x30 ∧ r ∉ c.invKept := by simpa [GeneralMul.kept] using hkp
+      have h19 : r ≠ .x19 := fun e => hk'.2 (e ▸ List.mem_cons_self)
+      obtain hcl : r ∉ clob c.n := fun h => hr (List.mem_filter.mpr ⟨h, by simpa using hk'.2⟩)
+      rw [K₃.gpr _ hkp, K₂.gpr _ (by simp [powClob, h19, hcl, hk'.1]), k₁.gpr _ (by simp)]
+  · rw [m₃]
+    have hw' : GeneralMul.wSave c = GeneralMul.tbl + 256 * Ecw.pcs c.n := rfl
+    refine (U₁.trans U₂).cover fun w hw => ?_
+    rcases List.mem_append.mp hw with hw | hw
+    · rw [List.mem_singleton.mp hw]
+      exact ⟨_, List.mem_append_right _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_singleton_self _))),
+        by rw [hw']; dsimp only; omega, by rw [hw']; dsimp only; omega⟩
+    · rcases List.mem_append.mp hw with hw | hw
+      · exact ⟨w, List.mem_append_left _ (List.map_subset _ (by decide) hw), Nat.le_refl _, Nat.le_refl _⟩
+      · simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
+        rcases hw with rfl | rfl | rfl
+        · exact ⟨_, List.mem_append_right _ (List.mem_cons_self ..), Nat.le_refl _, Nat.le_refl _⟩
+        · exact ⟨_, List.mem_append_right _ (List.mem_cons_of_mem _ (List.mem_cons_self ..)), Nat.le_refl _,
+            Nat.le_refl _⟩
+        · exact ⟨_, List.mem_append_right _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_singleton_self _))),
+            Nat.le_refl _, by dsimp only; omega⟩
+  · have e : ∀ x, tmv c.C c.n base s₃ x = tmv c.C c.n base s₂ x := fun x => by
+      show toM _ _ _ = toM _ _ _; rw [m₃]
+    rw [e, e, e]; exact R₂
+
+/-- A slot of the first 45 is below the table. -/
+theorem sl_below (h7 : c.n < 10) {i : Nat} (hi : i < 45) : c.sl i + 8 * c.n ≤ 4096 := by
+  by_cases hT : i = TMP
+  · subst hT; rcases tmp_at h7 with h | ⟨_, h⟩ <;> omega
+  · rw [sl_n hT]
+    have : 8 * c.n * i + 8 * c.n ≤ 8 * c.n * 45 := by rw [← Nat.mul_succ]; exact Nat.mul_le_mul_left _ hi
+    omega
+
+theorem apart_gMulW {i : Nat} (hi : i < 45)
+    (hl : i ∉ [RX, RY, RZ, ACC, PT, TX, TY, TZ, T0, T1, T2, T3, T4, T5, DX, DY, DZ, TMP])
+    (hiA : i ≠ 54 ∧ i ≠ 61 ∧ i ≠ 82 := by first | decide | exact ⟨by omega_arith, by omega_arith⟩)
+    (h7 : c.n < 10 := by assumption) (h0 : 0 < c.n := by assumption) :
+    ∀ w ∈ gMulW c, c.sl i + 8 * c.n ≤ w.1 ∨ w.1 + w.2 ≤ c.sl i := by
+  refine apart_append (apart_slW hl hiA) fun w hw => ?_
+  have hl' : i < RX ∨ RY + 9 < i ∨ i = TMP := by
+    simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hl
+    simp only [RX, RY, RZ, ACC, PT, TX, TY, TZ, T0, T1, T2, T3, T4, T5, DX, DY, DZ, TMP] at hl ⊢
+    omega
+  have A := apart_gTblW h7 h0 hi hl'
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
+  rcases hw with rfl | rfl | rfl
+  · exact A _ (List.mem_cons_self ..)
+  · exact A _ (List.mem_cons_of_mem _ (List.mem_cons_self ..))
+  · exact .inl (by have := sl_below h7 hi; simp only [GeneralMul.tbl]; exact this)
+
+/-- The flag word apart from what the function and the slots `l` hold. -/
+theorem flag_unch_gMulW {base : Addr} {l : List Nat} {m m' : Mem} (hu : Unch base (slW c l ++ gMulW c) m m')
+    (h7 : c.n < 10) (h0 : 0 < c.n) (hn : base.toNat + size ≤ 2 ^ 64) (hl : FLAG ∉ l)
+    (hlA : ∀ j ∈ l, j ≠ 54 ∧ j ≠ 61 ∧ j ≠ 82 := by decide) :
+    word m' base (c.sl FLAG) = word m base (c.sl FLAG) := by
+  obtain hF := sl_le c h7 (i := FLAG) (by decide)
+  refine hu.word (fun w hw => ?_) (by omega_arith)
+  rcases apart_append (apart_slW hl (by decide) hlA) (apart_gMulW (c := c) (i := FLAG) (by decide) (by decide)) w hw with
+    h | h
+  · exact Or.inl (by omega_arith)
+  · exact Or.inr h
+
+theorem fixedOk_gMulW (h7 : c.n < 10) : FixedOk c (gMulW c) := by
+  refine (fixedOk_slW (by decide)).append fun w hw => ?_
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
+  right
+  rcases hw with rfl | rfl | rfl <;> dsimp only
+  · rw [sl_n, sl_n]; simp only [TX]; omega
+  · rw [sl_n, sl_n]; simp only [RX]; omega
+  · have := sl_below h7 (i := 12) (by decide); simp only [GeneralMul.tbl]; omega
+
+/-- `R = [k]P`, for the `k` in `K`'s slot and the affine point `P` on the curve
+at `px` and `py`, by a call of `vg_<curve>_mul`: `P` copied to `R`'s first two
+slots and `3 b R` to `EXPP`'s slot; the constants are kept. -/
+theorem gMulAt_ok (hc : BaseCfgOk c) (h4 : c.n = 4 ∨ c.n = 5 ∨ c.n = 6 ∨ c.n = 8) (ha : c.C.a ≠ 0)
+    (hC : Law c.C) (hv : (GeneralMul.mulFn c).allInstrs (fun i => (!vclobbers i .v29) && keepsV i) = true)
+    (hnf : (GeneralMul.mulFn c).noFrames = true) {name : String} {px py : Nat}
+    (hpx45 : px < 45) (hpy45 : py < 45) (hpxl : px ∉ [RX, RY, EXPP, TMP]) (hpyl : py ∉ [RX, RY, EXPP, TMP])
+    (hpyA : py ≠ 54 ∧ py ≠ 61 ∧ py ≠ 82)
+    {base : Addr} {g : Reg → BitVec 64} {s : State} (hs : Scr s base size) (F : Fixed c base g s.mem)
+    (hpx : sv c base s px < c.C.p) (hpy : sv c base s py < c.C.p)
+    (hP : onCurve c.C (.affine (tmv c.C c.n base s (c.sl px)) (tmv c.C c.n base s (c.sl py))) = true) :
+    WP isa (GeneralMul.mulAt c name px py) s fun s' => KeepRegs (powClob c.n) s s' ∧
+      Unch base (slW c [EXPP] ++ gMulW c) s.mem s'.mem ∧ Fixed c base g s'.mem ∧
+      ModOkA c.MP' size c.C.p s'.mem base ∧
+      (∀ x ∈ [c.sl RX, c.sl RY, c.sl RZ], wordsVal s'.mem base x c.n < c.C.p) ∧
+      Rep c.C (tmv c.C c.n base s' (c.sl RX)) (tmv c.C c.n base s' (c.sl RY))
+        (tmv c.C c.n base s' (c.sl RZ))
+        (mul (sv c base s K) (.affine (tmv c.C c.n base s (c.sl px)) (tmv c.C c.n base s (c.sl py)))) := by
+  have h7 := hc.n10
+  have hn := hs.nowrap
+  have hp3 := hc.p_ge
+  obtain hmont : ∀ x, c.mont x < c.C.p := fun x => Nat.mod_lt _ (by omega_arith)
+  obtain sz : ∀ {i}, i < 45 → c.sl i + 8 * c.n ≤ size := fun hi => sl_le c h7 hi
+  obtain m8 := sl_mod8 c
+  obtain ap : ∀ {i j}, i ≠ j → i ≠ TMP → j ≠ TMP → c.sl i ≤ c.sl j ∨ c.sl j + 8 * c.n ≤ c.sl i :=
+    fun h hi hj => by rcases sl_apart c h (.inl hi) (.inl hj) with h | h <;> omega_arith
+  rw [GeneralMul.mulAt]
+  refine WP.seq ?_
+  rw [WP.block_append_iff, WP.block_append_iff]
+  refine WP.mono (copy_ok (size := size) c.n hs (o := c.sl RX) (a := c.sl px)
+    (sz (by decide)) (sz hpx45) (m8 _) (m8 _) (ap (by simp at hpxl; omega_arith) (by decide) (by simp at hpxl; omega_arith))) fun s₁ ⟨v₁, k₁, O₁⟩ => ?_
+  obtain hs₁ := hs.of_keepRegs k₁ (by decide)
+  refine WP.mono (copy_ok (size := size) c.n hs₁ (o := c.sl RY) (a := c.sl py)
+    (sz (by decide)) (sz hpy45) (m8 _) (m8 _) (ap (by simp at hpyl; omega_arith) (by decide) (by simp at hpyl; omega_arith))) fun s₂ ⟨v₂, k₂, O₂⟩ => ?_
+  obtain hs₂ := hs₁.of_keepRegs k₂ (by decide)
+  refine WP.mono (setConst_ok hs₂ (n := c.n) (o := c.sl EXPP) (x := c.mont (3 * c.C.b))
+    (sz (by decide)) (m8 _) (Nat.lt_trans (hmont _) hc.p_lt)) fun s₃ ⟨b₃, k₃, O₃⟩ => ?_
+  obtain hs₃ := hs₂.of_keepRegs k₃ (by decide)
+  obtain U₃ : Unch base (slW c [RX, RY, EXPP]) s.mem s₃.mem :=
+    ((O₁.unch.trans O₂.unch).trans O₃.unch).mono fun w hw => by simpa [or_assoc] using hw
+  have O₁' : Unch base (slW c [RX]) s.mem s₁.mem := O₁.unch
+  have O₂' : Unch base (slW c [RY]) s₁.mem s₂.mem := O₂.unch
+  have O₃' : Unch base (slW c [EXPP]) s₂.mem s₃.mem := O₃.unch
+  obtain e₃ : ∀ {i}, i < 45 → i ∉ [RX, RY, EXPP] → sv c base s₃ i = sv c base s i := fun hi hl =>
+    sv_unch U₃ h7 hn hi (apart_slW hl)
+  obtain rx₃ : sv c base s₃ RX = sv c base s px :=
+    (sv_unch (O₂'.trans O₃') h7 hn (i := RX) (by decide)
+      (apart_append (apart_slW (by decide)) (apart_slW (by decide)))).trans v₁
+  obtain px₁ : sv c base s₁ py = sv c base s py :=
+    sv_unch O₁' h7 hn hpy45 (apart_slW (by simp at hpyl ⊢; omega_arith) hpyA)
+  obtain ry₃ : sv c base s₃ RY = sv c base s py :=
+    ((sv_unch O₃' h7 hn (i := RY) (by decide) (apart_slW (by decide))).trans v₂).trans px₁
+  obtain hq₃ : ptQ c base s₃ = .affine (tmv c.C c.n base s (c.sl px)) (tmv c.C c.n base s (c.sl py)) := by
+    show Point.affine (toM _ _ (sv c base s₃ RX)) (toM _ _ (sv c base s₃ RY)) = _
+    rw [rx₃, ry₃]
+  obtain k₃' : sv c base s₃ K = sv c base s K := e₃ (by decide) (by decide)
+  -- The call.
+  let Rr : Mem → Mem → Prop := fun _ m' => ModOkA c.MP' size c.C.p m' base ∧
+    (∀ x ∈ [c.sl RX, c.sl RY, c.sl RZ], wordsVal m' base x c.n < c.C.p) ∧
+    Rep c.C (toM c.C.p (2 ^ (64 * c.n)) (wordsVal m' base (c.sl RX) c.n))
+      (toM c.C.p (2 ^ (64 * c.n)) (wordsVal m' base (c.sl RY) c.n))
+      (toM c.C.p (2 ^ (64 * c.n)) (wordsVal m' base (c.sl RZ) c.n))
+      (mul (sv c base s K) (.affine (tmv c.C c.n base s (c.sl px)) (tmv c.C c.n base s (c.sl py))))
+  obtain hpres : ∀ r ∈ preserved, r ∉ clob c.n ∨ r ∈ c.invKept := by
+    unfold Cfg.invKept Cfg.invRegs; rcases h4 with h4 | h4 | h4 | h4 <;> rw [h4] <;> decide
+  refine WP.mono (fnCall_ok (name := name) (W := gMulW c) (R := Rr) hs₃ (fun t ht hm => ?_) hpres hv hnf)
+    fun s₄ ⟨K₄, U₄, R₄⟩ => ?_
+  · have et : ∀ i, sv c base t i = sv c base s₃ i := fun i => by
+      show wordsVal t.mem _ _ _ = wordsVal s₃.mem _ _ _; rw [hm]
+    obtain hqt : ptQ c base t = ptQ c base s₃ := by
+      show Point.affine (toM _ _ (sv c base t RX)) (toM _ _ (sv c base t RY)) = _
+      rw [et, et]
+    refine WP.mono (gMulFn_ok hc h4 ha hC ht
+      (by rw [et, e₃ (by decide) (by decide)]; exact F.mp)
+      (by rw [et, e₃ (by decide) (by decide)]; exact F.zero)
+      (by rw [et, e₃ (by decide) (by decide)]; exact F.onep)
+      (by rw [et, e₃ (by decide) (by decide)]; exact F.ap)
+      (by rw [et]; exact b₃)
+      (by rw [et, rx₃]; exact hpx) (by rw [et, ry₃]; exact hpy)
+      (by rw [hqt, hq₃]; exact hP)) fun t' ⟨K', U', M', L', R'⟩ => ⟨K', U', M', L', ?_⟩
+    rw [hqt, hq₃, et, k₃'] at R'
+    exact R'
+  obtain hs₄ := hs₃.of_keepRegs K₄ (x0_not_powClob h7)
+  obtain ⟨M₄, L₄, R₄⟩ := R₄
+  obtain U₅ : Unch base (slW c [EXPP] ++ gMulW c) s.mem s₄.mem := (U₃.trans U₄).mono fun w hw => by
+    simp only [List.mem_append] at hw ⊢
+    rcases hw with hw | hw
+    · obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hw
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hi
+      rcases hi with rfl | rfl | rfl
+      · exact .inr (.inl (List.mem_map_of_mem (by decide)))
+      · exact .inr (.inl (List.mem_map_of_mem (by decide)))
+      · exact .inl (List.mem_singleton_self _)
+    · exact .inr hw
+  obtain hk : ∀ r ∈ [Reg.x1], r ∈ powClob c.n := fun r hr => by
+    simp only [List.mem_singleton] at hr; simp [hr, powClob, clob]
+  exact ⟨(((k₁.mono hk).trans (k₂.mono hk)).trans (k₃.mono hk)).trans K₄, U₅,
+    F.unch h7 hn ((fixedOk_slW (by decide)).append (fixedOk_gMulW h7)) U₅, M₄, L₄, R₄⟩
+
 end VG.Proof.Ecdsa.AArch64
+
