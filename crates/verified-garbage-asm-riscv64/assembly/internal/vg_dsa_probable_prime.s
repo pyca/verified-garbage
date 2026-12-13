@@ -1528,4 +1528,5 @@ vg_dsa_probable_prime:
 	sd t2, 0(a4)
 249:
 	ret
+	.p2align 6
 	.option pop

@@ -1102,4 +1102,5 @@ vg_blowfish_modes_crypt_encrypt:
 	addi a1, a1, 8
 	addi a2, a2, -1
 	ret
+	.p2align 6
 	.option pop

@@ -40,6 +40,7 @@ bnez t2, 21b
 call {vg_aes_xts_encrypt}
 20:
 .base64 "kwJ7ApPygv+DsAIAg7SCAAO5AgGDuYIBA7oCAoO6ggIDuwIDgUIBRYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
+.p2align 6
 .option pop"#,
         vg_aes_xts_encrypt = sym super::aes_xts::vg_aes_xts_encrypt::vg_aes_xts_encrypt,
     )
@@ -88,6 +89,7 @@ j 21f
 call {vg_aes_xts_decrypt}
 21:
 .base64 "kwJ7ApPygv+DsAIAg7SCAAO5AgGDuYIBA7oCAoO6ggIDuwIDgUIBRYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
+.p2align 6
 .option pop"#,
         vg_aes_xts_encrypt = sym super::aes_xts::vg_aes_xts_encrypt::vg_aes_xts_encrypt,
         vg_aes_xts_decrypt = sym super::aes_xts::vg_aes_xts_decrypt::vg_aes_xts_decrypt,

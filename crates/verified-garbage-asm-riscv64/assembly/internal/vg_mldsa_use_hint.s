@@ -97,4 +97,5 @@ vg_mldsa_use_hint:
 	bnez t3, 23b
 21:
 	ret
+	.p2align 6
 	.option pop

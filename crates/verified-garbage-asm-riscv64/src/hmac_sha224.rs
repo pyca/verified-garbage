@@ -68,6 +68,7 @@ call {vg_sha256_update_core}
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 29b
 .base64 "IzBTACM0UwAKgyM4UxAjPFMQIzBTEiM0UxIjOFMSIzxTEjFhgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BTwFFgoA="
+.p2align 6
 .option pop"#,
         vg_sha224_init_core = sym super::ecdsa_brainpoolp224r1::vg_sha224_init_core::vg_sha224_init_core,
         vg_sha256_update_core = sym super::sha256::vg_sha256_update_core::vg_sha256_update_core,
@@ -105,6 +106,7 @@ call {vg_sha224_finalize_core}
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 20b
 .base64 "IzBTACM0UwAjOFMAIzxTAC1hAUWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPgoA="
+.p2align 6
 .option pop"#,
         vg_sha224_finalize_core = sym super::ecdsa_brainpoolp224r1::vg_sha224_finalize_core::vg_sha224_finalize_core,
         vg_sha256_update_core = sym super::sha256::vg_sha256_update_core::vg_sha256_update_core,

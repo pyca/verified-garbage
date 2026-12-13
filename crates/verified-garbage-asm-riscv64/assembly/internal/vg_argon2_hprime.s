@@ -126,4 +126,5 @@ vg_argon2_hprime:
 	ld s3, 864(s4)
 	ld s4, 872(s4)
 	ret
+	.p2align 6
 	.option pop

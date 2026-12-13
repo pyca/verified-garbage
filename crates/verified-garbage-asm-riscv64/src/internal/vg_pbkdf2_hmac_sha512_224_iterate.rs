@@ -24,6 +24,7 @@ call {vg_sha512_compress}
 bnez s6, 21b
 20:
 .base64 "gzAJCYM0iQmDOYkKAzoJC4M6iQsDOwkMAzkJCoKA"
+.p2align 6
 .option pop"#,
         vg_sha512_compress = sym crate::sha512::vg_sha512_compress::vg_sha512_compress,
     )

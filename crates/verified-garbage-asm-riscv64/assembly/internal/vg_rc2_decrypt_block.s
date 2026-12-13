@@ -1642,4 +1642,5 @@ vg_rc2_decrypt_block:
 	srli a7, t2, 24
 	sb a7, 7(a1)
 	ret
+	.p2align 6
 	.option pop

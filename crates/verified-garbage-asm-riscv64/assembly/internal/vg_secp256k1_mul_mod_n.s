@@ -499,4 +499,5 @@ vg_secp256k1_mul_mod_n:
 	ld s9, 1816(a3)
 	ld s10, 1824(a3)
 	ret
+	.p2align 6
 	.option pop

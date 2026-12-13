@@ -134,4 +134,5 @@ vg_sha512_update_core:
 	ld s2, 160(s2)
 	addi sp, sp, 208
 	j 21b
+	.p2align 6
 	.option pop

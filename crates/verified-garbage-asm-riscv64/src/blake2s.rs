@@ -29,6 +29,7 @@ beqz a3, 20f
 bnez a3, 21b
 20:
 .base64 "gUIBRYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
+.p2align 6
 .option pop"#,
     )
 }
@@ -100,6 +101,7 @@ bnez t3, 213b
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 214b
 .base64 "IzBTACM0UwBxYQFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
+.p2align 6
 .option pop"#,
         vg_blake2s_compress = sym super::blake2s::vg_blake2s_compress::vg_blake2s_compress,
     )
@@ -143,6 +145,7 @@ call {vg_blake2s_compress}
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 24b
 .base64 "IzBTACM0UwBxYQFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
+.p2align 6
 .option pop"#,
         vg_blake2s_compress = sym super::blake2s::vg_blake2s_compress::vg_blake2s_compress,
     )

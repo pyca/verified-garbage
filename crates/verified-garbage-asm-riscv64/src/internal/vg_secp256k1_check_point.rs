@@ -32,6 +32,7 @@ call {vg_secp256k1_add_mod_p}
 .base64 "IoWTBQBWEwYATpMGAFg="
 call {vg_secp256k1_sub_mod_p}
 .base64 "AU6DPgRWM27eAYM+hFYzbt4Bgz4EVzNu3gGDPoRXM27eAYFOs47OQbPuzgGT3v4Dk4j+/4MyBFyz8hIBIzBUXIM4BFyDMgQUAzMESDNDUwAzcxMBs8JiACMwVFCDMoQUAzOESDNDUwAzcxMBs8JiACM0VFCDMgQVAzMESTNDUwAzcxMBs8JiACM4VFCDMoQVAzOESTNDUwAzcxMBs8JiACM8VFCDMgQWAzMESjNDUwAzcxMBs8JiACMwVFqDMoQWAzOESjNDUwAzcxMBs8JiACM0VFqDMgQXAzMESzNDUwAzcxMBs8JiACM4VFqDMoQXAzOESzNDUwAzcxMBs8JiACM8VFqDMIQIQGCCgA=="
+.p2align 6
 .option pop"#,
         vg_secp256k1_mul_mod_p = sym crate::ec_secp256k1::vg_secp256k1_mul_mod_p::vg_secp256k1_mul_mod_p,
         vg_secp256k1_add_mod_p = sym crate::ec_secp256k1::vg_secp256k1_add_mod_p::vg_secp256k1_add_mod_p,

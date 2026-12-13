@@ -972,4 +972,5 @@ vg_mldsa_inv_ntt:
 	addi t1, t1, -1
 	bnez t1, 216b
 	ret
+	.p2align 6
 	.option pop

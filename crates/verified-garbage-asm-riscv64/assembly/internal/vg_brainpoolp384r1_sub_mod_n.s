@@ -139,4 +139,5 @@ vg_brainpoolp384r1_sub_mod_n:
 	add a7, a7, a0
 	sd a4, 40(t2)
 	ret
+	.p2align 6
 	.option pop

@@ -226,4 +226,5 @@ vg_sm4_modes_prepare_encrypt:
 	addi s4, a5, -56
 	ld a0, 48(s4)
 	ret
+	.p2align 6
 	.option pop

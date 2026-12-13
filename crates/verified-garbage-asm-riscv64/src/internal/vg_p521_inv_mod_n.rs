@@ -844,6 +844,7 @@ bnez s1, 2115b
 .base64 "IoWTBfB/k4WVBhMG8H8TBpYGkwbwf5OGlmA="
 call {vg_p521_mul_mod_n}
 .base64 "kwD0f4OwkE6CgA=="
+.p2align 6
 .option pop"#,
         vg_p521_mul_mod_n = sym crate::ecdsa_p521::vg_p521_mul_mod_n::vg_p521_mul_mod_n,
     )

@@ -1270,4 +1270,5 @@ vg_triple_des_block_encrypt:
 	ld s9, 88(s4)
 	ld s10, 96(s4)
 	ret
+	.p2align 6
 	.option pop

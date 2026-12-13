@@ -82,6 +82,7 @@ bne a2, a0, 214b
 .base64 "g2MGADO+8wIzDg4Ds4PDQbODA0ET3vNDM34OAfKTIyB2ABEGfRM="
 bnez t1, 216b
 .base64 "goA="
+.p2align 6
 .option pop"#,
     )
 }

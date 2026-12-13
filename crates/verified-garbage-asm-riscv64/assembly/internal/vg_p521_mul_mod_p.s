@@ -2024,4 +2024,5 @@ vg_p521_mul_mod_p:
 	sd t0, 64(t2)
 21:
 	ret
+	.p2align 6
 	.option pop

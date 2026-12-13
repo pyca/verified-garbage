@@ -140,4 +140,5 @@ vg_brainpoolp320r1_add_mod_p:
 	xor a5, a5, a1
 	sd a5, 32(t2)
 	ret
+	.p2align 6
 	.option pop

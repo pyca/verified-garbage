@@ -150,4 +150,5 @@ vg_rsa_private_checked_precomputed:
 	addi sp, sp, 1216
 	addi sp, sp, 2032
 	ret
+	.p2align 6
 	.option pop

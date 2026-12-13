@@ -16,6 +16,7 @@ pub(crate) unsafe extern "C" fn vg_aes_ofb_core() {
 .base64 "k4L3f6ECk/KC/yO4EgAjvJIAvoQ="
 call {vg_aes_ofb_chain}
 .base64 "k4L0f6ECk/KC/4OwAgGDtIIBgoA="
+.p2align 6
 .option pop"#,
         vg_aes_ofb_chain = sym crate::aes_ofb::vg_aes_ofb_chain::vg_aes_ofb_chain,
     )

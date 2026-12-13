@@ -6471,6 +6471,7 @@ vg_blowfish_expand_key:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
+	.p2align 6
 	.option pop
 
 vg_blowfish_ecb_encrypt:
@@ -9584,6 +9585,7 @@ vg_blowfish_ecb_encrypt:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
+	.p2align 6
 	.option pop
 
 vg_blowfish_ecb_decrypt:
@@ -12697,4 +12699,5 @@ vg_blowfish_ecb_decrypt:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
+	.p2align 6
 	.option pop

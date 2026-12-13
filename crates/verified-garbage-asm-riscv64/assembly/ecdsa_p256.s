@@ -1902,6 +1902,7 @@ vg_ecdsa_p256_verify:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
+	.p2align 6
 	.option pop
 
 vg_ecdsa_p256_sign:
@@ -2478,4 +2479,5 @@ vg_ecdsa_p256_sign:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
+	.p2align 6
 	.option pop

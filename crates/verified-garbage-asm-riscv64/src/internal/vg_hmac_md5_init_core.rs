@@ -56,6 +56,7 @@ bnez t3, 28b
 .base64 "ZoWBRROGCwGTBgAE"
 call {vg_md5_update_core}
 .base64 "AUMjMGwAIzRsACM4bAAjPGwAIzBsAiM0bAIjOGwCIzxsAiMwbAQjNGwEIzhsBCM8bASDMAwGgzuMBoM8jAcDPQwIgz2MCAM8DAdJYYKA"
+.p2align 6
 .option pop"#,
         vg_md5_init_core = sym crate::md5::vg_md5_init_core::vg_md5_init_core,
         vg_md5_update_core = sym crate::md5::vg_md5_update_core::vg_md5_update_core,

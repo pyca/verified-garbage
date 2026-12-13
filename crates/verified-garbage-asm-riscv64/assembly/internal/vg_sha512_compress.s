@@ -5932,4 +5932,5 @@ vg_sha512_compress:
 20:
 	ld s0, 128(a3)
 	ret
+	.p2align 6
 	.option pop

@@ -416,4 +416,5 @@ vg_aes_cfb8_dec_chain:
 	ld s11, 408(a5)
 20:
 	ret
+	.p2align 6
 	.option pop

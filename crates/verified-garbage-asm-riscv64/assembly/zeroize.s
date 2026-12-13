@@ -43,4 +43,5 @@ vg_zeroize:
 	bnez t1, 27b
 26:
 	ret
+	.p2align 6
 	.option pop

@@ -59,6 +59,7 @@ call {vg_blake2b_finalize_scratch}
 .base64 "g0YGACMA2QAFBgUJfRg="
 bnez a6, 26b
 .base64 "gzAKNwM0ijSDNAo1AzmKNYM5CjYDOoo2goA="
+.p2align 6
 .option pop"#,
         vg_blake2b_init_core = sym crate::blake2b::vg_blake2b_init_core::vg_blake2b_init_core,
         vg_blake2b_update_scratch = sym crate::blake2b::vg_blake2b_update_scratch::vg_blake2b_update_scratch,

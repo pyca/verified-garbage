@@ -174,6 +174,7 @@ vg_blake2s_init:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
+	.p2align 6
 	.option pop
 
 vg_blake2s_update:
@@ -316,6 +317,7 @@ vg_blake2s_update:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
+	.p2align 6
 	.option pop
 
 vg_blake2s_finalize:
@@ -467,4 +469,5 @@ vg_blake2s_finalize:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
+	.p2align 6
 	.option pop

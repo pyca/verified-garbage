@@ -2660,4 +2660,5 @@ vg_rsa_inverse_divsteps:
 	addi t3, t3, -1
 	bnez t3, 216b
 	ret
+	.p2align 6
 	.option pop

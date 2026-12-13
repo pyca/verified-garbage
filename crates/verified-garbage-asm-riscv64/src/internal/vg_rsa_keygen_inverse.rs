@@ -52,6 +52,7 @@ bnez t3, 27b
 .base64 "Az8DACOw4gGhAiEDfR4="
 bnez t3, 28b
 .base64 "goA="
+.p2align 6
 .option pop"#,
         vg_rsa_inverse_divsteps = sym crate::rsa::vg_rsa_inverse_divsteps::vg_rsa_inverse_divsteps,
     )

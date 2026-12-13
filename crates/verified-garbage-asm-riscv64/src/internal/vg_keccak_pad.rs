@@ -16,6 +16,7 @@ pub(crate) unsafe extern "C" fn vg_keccak_pad() {
 .base64 "QRGKgiOwEgAzA8UAg0MDALPD0wAjAHMAMwO1AH0Tg0MDAJPDAwgjAHMAAXGKhQ=="
 call {vg_keccak_f1600}
 .base64 "EwEBIIqCg7ACAEEBgoA="
+.p2align 6
 .option pop"#,
         vg_keccak_f1600 = sym crate::ed448::vg_keccak_f1600::vg_keccak_f1600,
     )

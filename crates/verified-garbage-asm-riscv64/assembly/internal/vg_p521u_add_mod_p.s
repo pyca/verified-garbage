@@ -744,4 +744,5 @@ vg_p521u_add_mod_p:
 	sd a1, 64(t2)
 21:
 	ret
+	.p2align 6
 	.option pop

@@ -167,6 +167,7 @@ bnez s3, 237b
 .base64 "IzBTACED/RM="
 bnez t2, 238b
 .base64 "EwEBTBMBAX+CgA=="
+.p2align 6
 .option pop"#,
         vg_sm4_modes_prepare_encrypt = sym crate::sm4::vg_sm4_modes_prepare_encrypt::vg_sm4_modes_prepare_encrypt,
         vg_sm4_modes_crypt = sym crate::sm4::vg_sm4_modes_crypt::vg_sm4_modes_crypt,

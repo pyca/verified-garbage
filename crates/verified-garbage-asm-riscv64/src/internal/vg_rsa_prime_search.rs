@@ -61,6 +61,7 @@ bnez a2, 214b
 .base64 "AzOECHET"
 beqz t1, 20b
 .base64 "omBBAYMyBAkDMwQAgzOEAAM+BAGDPoQBAz+EA4M/BAhIZABwI7BiACO0cgAjuMIBI7zSASMw/wENYYKA"
+.p2align 6
 .option pop"#,
         vg_rsa_keygen_candidate = sym crate::rsa_keygen::vg_rsa_keygen_candidate::vg_rsa_keygen_candidate,
     )

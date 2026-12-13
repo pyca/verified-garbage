@@ -167,4 +167,5 @@ vg_hmac_sha512_finalize_core:
 	ld s8, 80(s8)
 	addi sp, sp, 112
 	ret
+	.p2align 6
 	.option pop

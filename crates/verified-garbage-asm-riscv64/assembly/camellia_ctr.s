@@ -2627,6 +2627,7 @@ vg_camellia_ctr:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
+	.p2align 6
 	.option pop
 
 vg_camellia_ctr_final:
@@ -2747,4 +2748,5 @@ vg_camellia_ctr_final:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
+	.p2align 6
 	.option pop

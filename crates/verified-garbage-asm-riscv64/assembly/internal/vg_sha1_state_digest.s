@@ -104,4 +104,5 @@ vg_sha1_state_digest:
 	addi s1, a2, 0
 	addi s3, a3, 0
 	ret
+	.p2align 6
 	.option pop

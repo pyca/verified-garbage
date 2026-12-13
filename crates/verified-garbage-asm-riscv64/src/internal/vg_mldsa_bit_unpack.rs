@@ -54,6 +54,7 @@ j 21f
 bnez t2, 212b
 21:
 .base64 "goA="
+.p2align 6
 .option pop"#,
     )
 }

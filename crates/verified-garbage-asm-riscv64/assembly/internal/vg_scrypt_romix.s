@@ -89,4 +89,5 @@ vg_scrypt_romix:
 	ld s9, 48(s10)
 	ld s10, 56(s10)
 	ret
+	.p2align 6
 	.option pop

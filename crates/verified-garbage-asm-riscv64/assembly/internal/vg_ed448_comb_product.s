@@ -688,4 +688,5 @@ vg_ed448_comb_product:
 	sd a2, 40(a0)
 	sd a4, 48(a0)
 	ret
+	.p2align 6
 	.option pop

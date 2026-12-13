@@ -9148,4 +9148,5 @@ vg_ed448_decode_core:
 	or a6, a6, a5
 	sd a6, 1696(a3)
 	ret
+	.p2align 6
 	.option pop

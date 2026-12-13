@@ -107,4 +107,5 @@ vg_blake2b_update_scratch:
 	ld s11, 312(s8)
 	ld s8, 320(s8)
 	ret
+	.p2align 6
 	.option pop

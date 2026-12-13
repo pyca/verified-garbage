@@ -491,4 +491,5 @@ vg_gf25519_r32_mul:
 	srli a5, a4, 24
 	sb a5, 31(t2)
 	ret
+	.p2align 6
 	.option pop

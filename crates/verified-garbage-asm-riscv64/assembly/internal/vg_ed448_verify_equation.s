@@ -4722,4 +4722,5 @@ vg_ed448_verify_equation:
 	addi a0, zero, 1
 	sub a0, a0, a6
 	ret
+	.p2align 6
 	.option pop

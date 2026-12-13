@@ -250,4 +250,5 @@ vg_chacha20_block:
 	ld s3, 24(t0)
 	ld s4, 32(t0)
 	ret
+	.p2align 6
 	.option pop

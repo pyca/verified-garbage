@@ -14,6 +14,7 @@ pub(crate) unsafe extern "C" fn vg_legacy_modes_prepare_empty() {
         r#".option push
 .option arch, +m, +c
 .base64 "goA="
+.p2align 6
 .option pop"#,
     )
 }

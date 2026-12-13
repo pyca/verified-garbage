@@ -67,4 +67,5 @@ vg_chacha20_xor:
 	ld s6, 8(t0)
 	ld s7, 24(t0)
 	ret
+	.p2align 6
 	.option pop

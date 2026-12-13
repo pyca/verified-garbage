@@ -18,6 +18,7 @@ pub(crate) unsafe extern "C" fn vg_mldsa_unpack_t1() {
 .base64 "gUcDyAgAwpcDyBgAIgjClxOYZwMTWGgDqYM2CCMgAwEDyCgAGgjClxOYZwMTWGgDqYM2CCMiAwEDyDgAEgjClxOYZwMTWGgDqYM2CCMkAwEDyEgACgjClxOYZwMTWGgDqYM2CCMmAwGVCEED/RM="
 bnez t2, 20b
 .base64 "goA="
+.p2align 6
 .option pop"#,
     )
 }

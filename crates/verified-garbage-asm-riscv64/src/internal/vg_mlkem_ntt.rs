@@ -66,6 +66,7 @@ bne a2, a0, 210b
 .base64 "A+cFAJEFg2MGAINihgCzAlcCM77yAjMODgOzgsJBM45TQHqesz7+ArOODgMzDt5BMw4OQZNe/kOz/g4Bdp4jJMYBlpOzvvMCs44OA7OD00GzgwNBk97zQ7P+DgH2kyMgdgCDY0YAg2LGALMCVwIzvvICMw4OA7OCwkEzjlNAep6zPv4Cs44OAzMO3kEzDg5Bk17+Q7P+DgF2niMmxgGWk7O+8wKzjg4Ds4PTQbODA0GT3vNDs/4OAfaTIyJ2AEEG"
 bne a2, a0, 212b
 .base64 "goA="
+.p2align 6
 .option pop"#,
     )
 }

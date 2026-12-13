@@ -71,4 +71,5 @@ vg_hmac_md5_finalize_core:
 	ld s8, 32(s8)
 	addi sp, sp, 64
 	ret
+	.p2align 6
 	.option pop

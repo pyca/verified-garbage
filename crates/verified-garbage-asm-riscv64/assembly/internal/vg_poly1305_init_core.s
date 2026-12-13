@@ -120,4 +120,5 @@ vg_poly1305_init_core:
 	addi t0, zero, 0
 	sb t0, 23(a0)
 	ret
+	.p2align 6
 	.option pop

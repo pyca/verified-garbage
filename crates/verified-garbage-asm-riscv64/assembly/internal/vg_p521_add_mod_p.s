@@ -236,4 +236,5 @@ vg_p521_add_mod_p:
 	xor t0, t0, a6
 	sd t0, 64(t2)
 	ret
+	.p2align 6
 	.option pop

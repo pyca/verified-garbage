@@ -4306,4 +4306,5 @@ vg_aes_cbc_dec_wide:
 	ld s11, 408(a5)
 20:
 	ret
+	.p2align 6
 	.option pop

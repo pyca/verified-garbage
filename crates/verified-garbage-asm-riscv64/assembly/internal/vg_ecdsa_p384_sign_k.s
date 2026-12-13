@@ -1577,4 +1577,5 @@ vg_ecdsa_p384_sign_k:
 	ld s3, 32(s0)
 	ld s0, 0(s0)
 	ret
+	.p2align 6
 	.option pop

@@ -251,4 +251,5 @@ vg_sha512_256_finalize_core:
 	ld s2, 160(s2)
 	addi sp, sp, 208
 	ret
+	.p2align 6
 	.option pop

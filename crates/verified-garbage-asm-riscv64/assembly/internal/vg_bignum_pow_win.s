@@ -4612,4 +4612,5 @@ vg_bignum_pow_win:
 	bnez t5, 2141b
 21:
 	ret
+	.p2align 6
 	.option pop

@@ -450,4 +450,5 @@ vg_aes_expand_key_scratch:
 	ld s10, 400(a5)
 	ld s11, 408(a5)
 	ret
+	.p2align 6
 	.option pop

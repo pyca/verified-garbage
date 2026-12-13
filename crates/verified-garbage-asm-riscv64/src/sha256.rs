@@ -19,6 +19,7 @@ pub(crate) unsafe extern "C" fn vg_sha224_init(state: *mut [u8; 96]) {
         r#".option push
 .option arch, +m, +c
 .base64 "t6IFwZuCgu0jAFUAE9OCAKMAZQAT0wIBIwFlABPTggGjAWUAt9J8NpuCclAjAlUAE9OCAKMCZQAT0wIBIwNlABPTggGjA2UAt+JwMJuCctEjBFUAE9OCAKMEZQAT0wIBIwVlABPTggGjBWUAt2IO95uCkpMjBlUAE9OCAKMGZQAT0wIBIwdlABPTggGjB2UAtxLA/5uCErMjCFUAE9OCAKMIZQAT0wIBIwllABPTggGjCWUAtxJYaJuCElEjClUAE9OCAKMKZQAT0wIBIwtlABPTggGjC2UAt5L5ZJuCcvojDFUAE9OCAKMMZQAT0wIBIw1lABPTggGjDWUAt1L6vpuCQvojDlUAE9OCAKMOZQAT0wIBIw9lABPTggGjD2UAgUIBRYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
+.p2align 6
 .option pop"#,
     )
 }
@@ -69,6 +70,7 @@ beqz s6, 20b
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 27b
 .base64 "IzBTACM0UwBJYQFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
+.p2align 6
 .option pop"#,
         vg_sha256_compress = sym super::sha256::vg_sha256_compress::vg_sha256_compress,
     )
@@ -102,6 +104,7 @@ call {vg_sha224_finalize_core}
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 20b
 .base64 "IzBTACM0UwAKgyM4Uw4jPFMOIzBTECM0UxAjOFMQIzxTEBVhgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BTwFFgoA="
+.p2align 6
 .option pop"#,
         vg_sha224_init_core = sym super::ecdsa_brainpoolp224r1::vg_sha224_init_core::vg_sha224_init_core,
         vg_sha256_update_core = sym super::sha256::vg_sha256_update_core::vg_sha256_update_core,
@@ -125,6 +128,7 @@ pub(crate) unsafe extern "C" fn vg_sha256_init(state: *mut [u8; 96]) {
         r#".option push
 .option arch, +m, +c
 .base64 "t+IJapuCcmYjAFUAE9OCAKMAZQAT0wIBIwFlABPTggGjAWUAt7Jnu5uCUugjAlUAE9OCAKMCZQAT0wIBIwNlABPTggGjA2UAt/JuPJuCIjcjBFUAE9OCAKMEZQAT0wIBIwVlABPTggGjBWUAt/JPpZuColMjBlUAE9OCAKMGZQAT0wIBIwdlABPTggGjB2UAt1IOUZuC8icjCFUAE9OCAKMIZQAT0wIBIwllABPTggGjCWUAt3IFm5uCwogjClUAE9OCAKMKZQAT0wIBIwtlABPTggGjC2UAt+KDH5uCspojDFUAE9OCAKMMZQAT0wIBIw1lABPTggGjDWUAt9LgW5uCktEjDlUAE9OCAKMOZQAT0wIBIw9lABPTggGjD2UAgUIBRYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
+.p2align 6
 .option pop"#,
     )
 }
@@ -213,6 +217,7 @@ bnez s4, 21b
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 221b
 .base64 "IzBTACM0UwBJYQFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
+.p2align 6
 .option pop"#,
         vg_sha256_compress = sym super::sha256::vg_sha256_compress::vg_sha256_compress,
     )
@@ -264,6 +269,7 @@ beqz s6, 20b
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 27b
 .base64 "IzBTACM0UwBJYQFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
+.p2align 6
 .option pop"#,
         vg_sha256_compress = sym super::sha256::vg_sha256_compress::vg_sha256_compress,
     )
@@ -297,6 +303,7 @@ call {vg_sha256_finalize_core}
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 20b
 .base64 "IzBTACM0UwAKgyM4Uw4jPFMOIzBTECM0UxAjOFMQIzxTEBVhgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BTwFFgoA="
+.p2align 6
 .option pop"#,
         vg_sha256_init_core = sym super::sha256::vg_sha256_init_core::vg_sha256_init_core,
         vg_sha256_update_core = sym super::sha256::vg_sha256_update_core::vg_sha256_update_core,

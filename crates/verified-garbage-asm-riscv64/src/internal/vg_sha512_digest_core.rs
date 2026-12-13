@@ -20,6 +20,7 @@ call {vg_sha512_update_core}
 .base64 "YoXuhWaG"
 call {vg_sha512_finalize_core}
 .base64 "AUMjMGwAIzRsACM4bAAjPGwAIzBsAiM0bAIjOGwCIzxsAiMwbAQjNGwEIzhsBCM8bAQjMGwGIzRsBiM4bAYjPGwGIzBsCCM0bAgjOGwIIzxsCCMwbAojNGwKIzhsCiM8bAqDMAwMgzuMDIM8jA0DPQwOgz2MDgM8DA1tYYKA"
+.p2align 6
 .option pop"#,
         vg_sha512_init_core = sym crate::sha512::vg_sha512_init_core::vg_sha512_init_core,
         vg_sha512_update_core = sym crate::sha512::vg_sha512_update_core::vg_sha512_update_core,

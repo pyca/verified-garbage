@@ -170,4 +170,5 @@ vg_aes_ctr_core:
 	ld s5, 56(t0)
 	ld s6, 64(t0)
 	ret
+	.p2align 6
 	.option pop

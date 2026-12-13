@@ -4834,4 +4834,5 @@ vg_ed448_point_double:
 	sd a2, 152(a3)
 	sd a4, 160(a3)
 	ret
+	.p2align 6
 	.option pop

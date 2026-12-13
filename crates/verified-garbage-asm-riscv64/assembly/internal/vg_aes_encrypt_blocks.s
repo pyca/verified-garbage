@@ -2300,4 +2300,5 @@ vg_aes_encrypt_blocks:
 	ld s10, 400(a5)
 	ld s11, 408(a5)
 	ret
+	.p2align 6
 	.option pop
