@@ -838,7 +838,3 @@ bnez t2, 2106b
         vg_rsa_public_precomputed_checked = sym super::rsa::vg_rsa_public_precomputed_checked::vg_rsa_public_precomputed_checked,
     )
 }
-
-#[rustfmt::skip]
-#[path = "internal/vg_bignum_mont_tail.rs"]
-pub(crate) mod vg_bignum_mont_tail;
