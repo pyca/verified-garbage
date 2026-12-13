@@ -15,17 +15,29 @@
 /// * `key` must be valid for reads of `key_len` bytes.
 /// * `key_len` must be 16 or 24.
 /// * `state` must not overlap `key` (distinct Rust objects never do).
-/// * Neither `state` nor `key` may overlap the 672 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `key` may overlap the 1056 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_cmac_triple_des_stream_init(state: *mut [u64; 52], key: *const u8, key_len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "Yf0h+CAAwTimAgh8EAIG+CACxvsoAub7eBt/fHgz3nx4I4N8eCukfHj75X8="
+        r#".base64 "4fsh+CAAwTimAgh8kAMG+KADxvuoA+b7eBt/fHgz3nx4I4N8eCukfHj75X8="
 bl {vg_triple_des_expand_key}
-.base64 "ePvjf3jzxX8AAp44AAAAOAAABPg="
-bl {vg_triple_des_encrypt_block}
-.base64 "AADAOCg05HzgD+h4UDAofRsAQDk4UCl9pA/neHhK53yAAWA5KF3jfOAP6HhQMCh9GwBAOThQKX2kD+d4eErnfIgBYDkoXeN8AAAAOJABA/gQAh7oKAL+6yAC3uumAwh8oAIhOAAAADhh/SH4IACBOQAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4cAAM+HgADPiAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfAAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4cAAM+HgADPigAiE4AABgOAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAOSAAgE4=""#,
+.base64 "ePvqfwACfjkQAIA5"
+20:
+.base64 "AAAK6AAAC/gIAEo5CABrOf//jDkAACwo"
+bne %cr0, 20b
+.base64 "+AJ+ORAAgDk="
+21:
+.base64 "AAAK6AAAC/gIAEo5+P9rOf//jDkAACwo"
+bne %cr0, 21b
+.base64 "AAN+ORAAgDk="
+22:
+.base64 "AAAK6AAAC/gIAEo5CABrOf//jDkAACwo"
+bne %cr0, 22b
+.base64 "ePvjf3jzxX+AA544AAAAOAAABPg="
+bl {vg_triple_des_block}
+.base64 "AADAOCg05HzgD+h4UDAofRsAQDk4UCl9pA/neHhK53yAAWA5KF3jfOAP6HhQMCh9GwBAOThQKX2kD+d4eErnfIgBYDkoXeN8AAAAOJABA/iQAx7oqAP+66AD3uumAwh8IAQhOAAAADjh+yH4IACBOQAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4cAAM+HgADPiAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfAAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4cAAM+HgADPggBCE4AABgOAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAOSAAgE4=""#,
         vg_triple_des_expand_key = sym super::triple_des::vg_triple_des_expand_key,
-        vg_triple_des_encrypt_block = sym super::triple_des::vg_triple_des_encrypt_block::vg_triple_des_encrypt_block,
+        vg_triple_des_block = sym super::triple_des::vg_triple_des_block::vg_triple_des_block,
     )
 }
 
@@ -40,11 +52,11 @@ bl {vg_triple_des_encrypt_block}
 /// * `state` must be valid for reads and writes of 416 bytes.
 /// * `data` must be valid for reads of `len` bytes.
 /// * `state` must not overlap `data` (distinct Rust objects never do).
-/// * Neither `state` nor `data` may overlap the 720 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `data` may overlap the 1104 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_cmac_triple_des_absorb(state: *mut [u64; 52], count: u64, data: *const u8, len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "Mf0h+CAA4TimAgh8EAIH+BgCp/sgAsf7KALn+3grvXx4O+V8AAAkKA=="
+        r#".base64 "sfsh+CAA4TimAgh8kAMH+JgDp/ugA8f7qAPn+3grvXx4O+V8AAAkKA=="
 beq %cr0, 20f
 .base64 "//8EOQcAIDk4SAh9AQAIOQ=="
 b 21f
@@ -61,31 +73,43 @@ bne %cr0, 25b
 24:
 b 23f
 22:
-.base64 "mAFjORRCa31466p/eEssfQAALCg="
-beq %cr0, 26f
-27:
-.base64 "AAAKiAAAC5gBAEo5AQBrOf//jDkAACwo"
-bne %cr0, 27b
+.base64 "eBtqfAACZTkQAIA5"
 26:
-.base64 "eFNdfVAwyX///947wujee1Aw6X8kH8x7UPjsf5AB4+iYASPpeErnfAAC5fgAAoU4"
-bl {vg_triple_des_encrypt_block}
-.base64 "AAA+KA=="
-beq %cr0, 28f
-29:
-.base64 "AALl6AAAPel4Sud8AALl+AgAvTv//947"
-bl {vg_triple_des_encrypt_block}
-.base64 "AAA+KA=="
-bne %cr0, 29b
+.base64 "AAAK6AAAC/gIAEo5CABrOf//jDkAACwo"
+bne %cr0, 26b
+.base64 "+AJlORAAgDk="
+27:
+.base64 "AAAK6AAAC/gIAEo5+P9rOf//jDkAACwo"
+bne %cr0, 27b
+.base64 "AANlORAAgDk="
 28:
-.base64 "AALl6JAB4/iYAWM5eOuqf3j77H8AACwo"
-beq %cr0, 210f
-211:
-.base64 "AAAKiAAAC5gBAEo5AQBrOf//jDkAACwo"
-bne %cr0, 211b
+.base64 "AAAK6AAAC/gIAEo5CABrOf//jDkAACwo"
+bne %cr0, 28b
+.base64 "mAFjORRCa31466p/eEssfQAALCg="
+beq %cr0, 29f
 210:
+.base64 "AAAKiAAAC5gBAEo5AQBrOf//jDkAACwo"
+bne %cr0, 210b
+29:
+.base64 "eFNdfVAwyX///947wujee1Aw6X8kH8x7UPjsf5AB4+iYASPpeErnfIAD5fiAA4U4"
+bl {vg_triple_des_block}
+.base64 "AAA+KA=="
+beq %cr0, 211f
+212:
+.base64 "gAPl6AAAPel4Sud8gAPl+AgAvTv//947"
+bl {vg_triple_des_block}
+.base64 "AAA+KA=="
+bne %cr0, 212b
+211:
+.base64 "gAPl6JAB4/iYAWM5eOuqf3j77H8AACwo"
+beq %cr0, 213f
+214:
+.base64 "AAAKiAAAC5gBAEo5AQBrOf//jDkAACwo"
+bne %cr0, 214b
+213:
 23:
-.base64 "EAIF6BgCpesgAsXrKALl66YDCHzQAiE4AAAAODH9IfggAIE5AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAADPiIAAz4kAAM+JgADPigAAz4qAAM+NACITgAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDkgAIBO""#,
-        vg_triple_des_encrypt_block = sym super::triple_des::vg_triple_des_encrypt_block::vg_triple_des_encrypt_block,
+.base64 "kAMF6JgDpeugA8XrqAPl66YDCHxQBCE4AAAAOLH7IfggAIE5AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAADPiIAAz4kAAM+JgADPigAAz4qAAM+FAEITgAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDkgAIBO""#,
+        vg_triple_des_block = sym super::triple_des::vg_triple_des_block::vg_triple_des_block,
     )
 }
 
@@ -101,11 +125,11 @@ bne %cr0, 211b
 /// * `out` must be valid for reads and writes of 8 bytes.
 /// * The contents of `state` on return are unspecified.
 /// * `state` and `out` must not overlap each other (distinct Rust objects never do).
-/// * Neither `state` nor `out` may overlap the 672 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `out` may overlap the 1056 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_cmac_triple_des_finish(state: *mut [u64; 52], count: u64, out: *mut [u8; 8]) {
     core::arch::naked_asm!(
-        r#".base64 "Yf0h+CAAwTimAgh8EAIG+CgC5vt4K798eDPFfAAAJCg="
+        r#".base64 "4fsh+CAAwTimAgh8kAMG+KgD5vt4K798eDPFfAAAJCg="
 beq %cr0, 20f
 .base64 "//8EOQcAIDk4SAh9AQAIOQ=="
 b 21f
@@ -114,20 +138,32 @@ b 21f
 21:
 .base64 "+P8oOQAAKSg="
 beq %cr0, 22f
-.base64 "AAAAOAgCBfiYAUM5CAJlOXhDDH0AACwo"
+.base64 "AAAAOIgDBfiYAUM5iANlOXhDDH0AACwo"
 beq %cr0, 24f
 25:
 .base64 "AAAKiAAAC5gBAEo5AQBrOf//jDkAACwo"
 bne %cr0, 25b
 24:
-.base64 "gAAgOQAAK5kIAuXoiAEj6XhK53yQASPpeErnfAAC5fg="
+.base64 "gAAgOQAAK5mIA+XoiAEj6XhK53yQASPpeErnfIAD5fg="
 b 23f
 22:
-.base64 "mAHj6IABI+l4Sud8kAEj6XhK53wAAuX4"
+.base64 "mAHj6IABI+l4Sud8kAEj6XhK53yAA+X4"
 23:
-.base64 "AAKFOA=="
-bl {vg_triple_des_encrypt_block}
-.base64 "AALl6AAA//gQAgXoKALl66YDCHygAiE4AAAAOGH9IfggAIE5AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+KACITgAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDkgAIBO""#,
-        vg_triple_des_encrypt_block = sym super::triple_des::vg_triple_des_encrypt_block::vg_triple_des_encrypt_block,
+.base64 "eBtqfAACZTkQAIA5"
+26:
+.base64 "AAAK6AAAC/gIAEo5CABrOf//jDkAACwo"
+bne %cr0, 26b
+.base64 "+AJlORAAgDk="
+27:
+.base64 "AAAK6AAAC/gIAEo5+P9rOf//jDkAACwo"
+bne %cr0, 27b
+.base64 "AANlORAAgDk="
+28:
+.base64 "AAAK6AAAC/gIAEo5CABrOf//jDkAACwo"
+bne %cr0, 28b
+.base64 "gAOFOA=="
+bl {vg_triple_des_block}
+.base64 "gAPl6AAA//iQAwXoqAPl66YDCHwgBCE4AAAAOOH7IfggAIE5AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+CAEITgAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDkgAIBO""#,
+        vg_triple_des_block = sym super::triple_des::vg_triple_des_block::vg_triple_des_block,
     )
 }

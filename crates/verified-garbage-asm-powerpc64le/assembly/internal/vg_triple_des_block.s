@@ -1,10 +1,10 @@
-// The functions of `src/internal/vg_triple_des_decrypt_block.rs` of `verified-garbage-asm-powerpc64le`, as text: generated from
+// The functions of `src/internal/vg_triple_des_block.rs` of `verified-garbage-asm-powerpc64le`, as text: generated from
 // Lean (`lean/VerifiedGarbage/TCB/Rust.lean`) with them, and not compiled.
 // Each instruction the printer encodes is here as its text, and in
 // `src/` as its machine code, which `lean/VerifiedGarbage/TCB/<ISA>/Encode.lean`
 // gives.
 
-vg_triple_des_decrypt_block:
+vg_triple_des_block:
 	std %r14, 0(%r5)
 	std %r15, 8(%r5)
 	std %r16, 16(%r5)
@@ -564,32 +564,10 @@ vg_triple_des_decrypt_block:
 	rldicl %r14, %r8, 32, 32
 	rlwinm %r15, %r8, 0, 0, 31
 	li %r19, 3
+	addi %r17, %r5, 512
 20:
-	addi %r20, %r19, -3
-	cmpldi %cr0, %r20, 0
-	beq %cr0, 21f
-	addi %r20, %r19, -2
-	cmpldi %cr0, %r20, 0
-	beq %cr0, 23f
-	addi %r17, %r3, 120
 	li %r16, 16
-	li %r18, 0
-	addi %r18, %r18, -8
-	b 24f
-23:
-	addi %r17, %r3, 128
-	li %r16, 16
-	li %r18, 0
-	addi %r18, %r18, 8
-24:
-	b 22f
 21:
-	addi %r17, %r3, 376
-	li %r16, 16
-	li %r18, 0
-	addi %r18, %r18, -8
-22:
-25:
 	ld %r10, 0(%r17)
 	ld %r6, 440(%r5)
 	and %r6, %r15, %r6
@@ -875,10 +853,10 @@ vg_triple_des_decrypt_block:
 	or %r6, %r14, %r14
 	or %r14, %r15, %r15
 	or %r15, %r6, %r6
-	add %r17, %r17, %r18
+	addi %r17, %r17, 8
 	addi %r16, %r16, -1
 	cmpldi %cr0, %r16, 0
-	bne %cr0, 25b
+	bne %cr0, 21b
 	or %r6, %r14, %r14
 	or %r14, %r15, %r15
 	or %r15, %r6, %r6

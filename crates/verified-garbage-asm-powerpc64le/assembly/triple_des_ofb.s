@@ -5,58 +5,89 @@
 // gives.
 
 vg_triple_des_ofb:
-	stdu %r1, -608(%r1)
+	stdu %r1, -992(%r1)
 	addi %r7, %r1, 32
 	mflr %r0
-	std %r0, 544(%r7)
-	std %r29, 520(%r7)
-	std %r30, 528(%r7)
-	std %r31, 536(%r7)
+	std %r0, 928(%r7)
+	std %r29, 904(%r7)
+	std %r30, 912(%r7)
+	std %r31, 920(%r7)
 	or %r29, %r4, %r4
 	or %r30, %r6, %r6
 	or %r31, %r4, %r4
 	or %r6, %r5, %r5
 	or %r5, %r7, %r7
 	lwz %r8, 0(%r31)
-	stw %r8, 552(%r5)
+	stw %r8, 936(%r5)
 	lwz %r8, 4(%r31)
-	stw %r8, 556(%r5)
+	stw %r8, 940(%r5)
 	or %r31, %r6, %r6
-	cmpldi %cr0, %r30, 0
-	beq %cr0, 20f
+	or %r6, %r3, %r3
+	addi %r7, %r5, 512
+	li %r8, 16
+20:
+	ld %r0, 0(%r6)
+	std %r0, 0(%r7)
+	addi %r6, %r6, 8
+	addi %r7, %r7, 8
+	addi %r8, %r8, -1
+	cmpldi %cr0, %r8, 0
+	bne %cr0, 20b
+	addi %r7, %r5, 760
+	li %r8, 16
 21:
-	lwz %r8, 552(%r5)
-	stw %r8, 512(%r5)
-	lwz %r8, 556(%r5)
-	stw %r8, 516(%r5)
-	addi %r4, %r5, 512
-	bl {vg_triple_des_encrypt_block}
-	lwz %r8, 512(%r5)
-	stw %r8, 552(%r5)
-	lwz %r8, 516(%r5)
-	stw %r8, 556(%r5)
+	ld %r0, 0(%r6)
+	std %r0, 0(%r7)
+	addi %r6, %r6, 8
+	addi %r7, %r7, -8
+	addi %r8, %r8, -1
+	cmpldi %cr0, %r8, 0
+	bne %cr0, 21b
+	addi %r7, %r5, 768
+	li %r8, 16
+22:
+	ld %r0, 0(%r6)
+	std %r0, 0(%r7)
+	addi %r6, %r6, 8
+	addi %r7, %r7, 8
+	addi %r8, %r8, -1
+	cmpldi %cr0, %r8, 0
+	bne %cr0, 22b
+	cmpldi %cr0, %r30, 0
+	beq %cr0, 23f
+24:
+	lwz %r8, 936(%r5)
+	stw %r8, 896(%r5)
+	lwz %r8, 940(%r5)
+	stw %r8, 900(%r5)
+	addi %r4, %r5, 896
+	bl {vg_triple_des_block}
+	lwz %r8, 896(%r5)
+	stw %r8, 936(%r5)
+	lwz %r8, 900(%r5)
+	stw %r8, 940(%r5)
 	lwz %r8, 0(%r31)
-	lwz %r9, 512(%r5)
+	lwz %r9, 896(%r5)
 	xor %r8, %r8, %r9
 	stw %r8, 0(%r31)
 	lwz %r8, 4(%r31)
-	lwz %r9, 516(%r5)
+	lwz %r9, 900(%r5)
 	xor %r8, %r8, %r9
 	stw %r8, 4(%r31)
 	addi %r31, %r31, 8
 	addi %r30, %r30, -1
 	cmpldi %cr0, %r30, 0
-	bne %cr0, 21b
-20:
+	bne %cr0, 24b
+23:
 	or %r31, %r29, %r29
-	lwz %r8, 552(%r5)
+	lwz %r8, 936(%r5)
 	stw %r8, 0(%r31)
-	lwz %r8, 556(%r5)
+	lwz %r8, 940(%r5)
 	stw %r8, 4(%r31)
-	ld %r29, 520(%r5)
-	ld %r30, 528(%r5)
-	ld %r31, 536(%r5)
-	ld %r0, 544(%r5)
+	ld %r29, 904(%r5)
+	ld %r30, 912(%r5)
+	ld %r31, 920(%r5)
+	ld %r0, 928(%r5)
 	mtlr %r0
 	addi %r12, %r1, 32
 	li %r0, 0
@@ -76,6 +107,12 @@ vg_triple_des_ofb:
 	std %r0, 104(%r12)
 	std %r0, 112(%r12)
 	std %r0, 120(%r12)
+	addi %r12, %r12, 128
+	dcbz %r12, %r0
+	addi %r12, %r12, 128
+	dcbz %r12, %r0
+	addi %r12, %r12, 128
+	dcbz %r12, %r0
 	addi %r12, %r12, 128
 	dcbz %r12, %r0
 	addi %r12, %r12, 128
@@ -106,7 +143,7 @@ vg_triple_des_ofb:
 	std %r0, 168(%r12)
 	std %r0, 176(%r12)
 	std %r0, 184(%r12)
-	addi %r1, %r1, 608
+	addi %r1, %r1, 992
 	li %r0, 0
 	li %r4, 0
 	li %r5, 0
@@ -120,57 +157,88 @@ vg_triple_des_ofb:
 	blr
 
 vg_triple_des_ofb_final:
-	stdu %r1, -608(%r1)
+	stdu %r1, -992(%r1)
 	addi %r7, %r1, 32
 	mflr %r0
-	std %r0, 544(%r7)
-	std %r29, 520(%r7)
-	std %r30, 528(%r7)
-	std %r31, 536(%r7)
+	std %r0, 928(%r7)
+	std %r29, 904(%r7)
+	std %r30, 912(%r7)
+	std %r31, 920(%r7)
 	or %r29, %r4, %r4
 	or %r30, %r6, %r6
 	or %r31, %r4, %r4
 	or %r6, %r5, %r5
 	or %r5, %r7, %r7
 	lwz %r8, 0(%r31)
-	stw %r8, 552(%r5)
+	stw %r8, 936(%r5)
 	lwz %r8, 4(%r31)
-	stw %r8, 556(%r5)
+	stw %r8, 940(%r5)
 	or %r31, %r6, %r6
-	cmpldi %cr0, %r30, 0
-	beq %cr0, 20f
+	or %r6, %r3, %r3
+	addi %r7, %r5, 512
+	li %r8, 16
+20:
+	ld %r0, 0(%r6)
+	std %r0, 0(%r7)
+	addi %r6, %r6, 8
+	addi %r7, %r7, 8
+	addi %r8, %r8, -1
+	cmpldi %cr0, %r8, 0
+	bne %cr0, 20b
+	addi %r7, %r5, 760
+	li %r8, 16
 21:
-	lwz %r8, 552(%r5)
-	stw %r8, 512(%r5)
-	lwz %r8, 556(%r5)
-	stw %r8, 516(%r5)
-	addi %r4, %r5, 512
-	bl {vg_triple_des_encrypt_block}
+	ld %r0, 0(%r6)
+	std %r0, 0(%r7)
+	addi %r6, %r6, 8
+	addi %r7, %r7, -8
+	addi %r8, %r8, -1
+	cmpldi %cr0, %r8, 0
+	bne %cr0, 21b
+	addi %r7, %r5, 768
+	li %r8, 16
+22:
+	ld %r0, 0(%r6)
+	std %r0, 0(%r7)
+	addi %r6, %r6, 8
+	addi %r7, %r7, 8
+	addi %r8, %r8, -1
+	cmpldi %cr0, %r8, 0
+	bne %cr0, 22b
+	cmpldi %cr0, %r30, 0
+	beq %cr0, 23f
+24:
+	lwz %r8, 936(%r5)
+	stw %r8, 896(%r5)
+	lwz %r8, 940(%r5)
+	stw %r8, 900(%r5)
+	addi %r4, %r5, 896
+	bl {vg_triple_des_block}
 	rldicl %r8, %r30, 61, 3
 	cmpldi %cr0, %r8, 0
-	beq %cr0, 22f
-	lwz %r8, 512(%r5)
-	stw %r8, 552(%r5)
-	lwz %r8, 516(%r5)
-	stw %r8, 556(%r5)
+	beq %cr0, 25f
+	lwz %r8, 896(%r5)
+	stw %r8, 936(%r5)
+	lwz %r8, 900(%r5)
+	stw %r8, 940(%r5)
 	lwz %r8, 0(%r31)
-	lwz %r9, 512(%r5)
+	lwz %r9, 896(%r5)
 	xor %r8, %r8, %r9
 	stw %r8, 0(%r31)
 	lwz %r8, 4(%r31)
-	lwz %r9, 516(%r5)
+	lwz %r9, 900(%r5)
 	xor %r8, %r8, %r9
 	stw %r8, 4(%r31)
 	addi %r31, %r31, 8
 	addi %r30, %r30, -8
-	b 23f
-22:
-	lwz %r8, 512(%r5)
-	stw %r8, 552(%r5)
-	lwz %r8, 516(%r5)
-	stw %r8, 556(%r5)
-	addi %r8, %r5, 512
-24:
+	b 26f
+25:
+	lwz %r8, 896(%r5)
+	stw %r8, 936(%r5)
+	lwz %r8, 900(%r5)
+	stw %r8, 940(%r5)
+	addi %r8, %r5, 896
+27:
 	lbz %r9, 0(%r31)
 	lbz %r10, 0(%r8)
 	xor %r9, %r9, %r10
@@ -179,20 +247,20 @@ vg_triple_des_ofb_final:
 	addi %r31, %r31, 1
 	addi %r30, %r30, -1
 	cmpldi %cr0, %r30, 0
+	bne %cr0, 27b
+26:
+	cmpldi %cr0, %r30, 0
 	bne %cr0, 24b
 23:
-	cmpldi %cr0, %r30, 0
-	bne %cr0, 21b
-20:
 	or %r31, %r29, %r29
-	lwz %r8, 552(%r5)
+	lwz %r8, 936(%r5)
 	stw %r8, 0(%r31)
-	lwz %r8, 556(%r5)
+	lwz %r8, 940(%r5)
 	stw %r8, 4(%r31)
-	ld %r29, 520(%r5)
-	ld %r30, 528(%r5)
-	ld %r31, 536(%r5)
-	ld %r0, 544(%r5)
+	ld %r29, 904(%r5)
+	ld %r30, 912(%r5)
+	ld %r31, 920(%r5)
+	ld %r0, 928(%r5)
 	mtlr %r0
 	addi %r12, %r1, 32
 	li %r0, 0
@@ -212,6 +280,12 @@ vg_triple_des_ofb_final:
 	std %r0, 104(%r12)
 	std %r0, 112(%r12)
 	std %r0, 120(%r12)
+	addi %r12, %r12, 128
+	dcbz %r12, %r0
+	addi %r12, %r12, 128
+	dcbz %r12, %r0
+	addi %r12, %r12, 128
+	dcbz %r12, %r0
 	addi %r12, %r12, 128
 	dcbz %r12, %r0
 	addi %r12, %r12, 128
@@ -242,7 +316,7 @@ vg_triple_des_ofb_final:
 	std %r0, 168(%r12)
 	std %r0, 176(%r12)
 	std %r0, 184(%r12)
-	addi %r1, %r1, 608
+	addi %r1, %r1, 992
 	li %r0, 0
 	li %r4, 0
 	li %r5, 0

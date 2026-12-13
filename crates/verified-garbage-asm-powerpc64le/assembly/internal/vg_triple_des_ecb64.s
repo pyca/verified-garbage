@@ -1,10 +1,10 @@
-// The functions of `src/internal/vg_triple_des_ecb64_decrypt.rs` of `verified-garbage-asm-powerpc64le`, as text: generated from
+// The functions of `src/internal/vg_triple_des_ecb64.rs` of `verified-garbage-asm-powerpc64le`, as text: generated from
 // Lean (`lean/VerifiedGarbage/TCB/Rust.lean`) with them, and not compiled.
 // Each instruction the printer encodes is here as its text, and in
 // `src/` as its machine code, which `lean/VerifiedGarbage/TCB/<ISA>/Encode.lean`
 // gives.
 
-vg_triple_des_ecb64_decrypt:
+vg_triple_des_ecb64:
 	std %r2, 560(%r6)
 	std %r14, 568(%r6)
 	std %r15, 576(%r6)
@@ -24,8 +24,9 @@ vg_triple_des_ecb64_decrypt:
 	std %r29, 688(%r6)
 	std %r30, 696(%r6)
 	std %r31, 704(%r6)
+	std %r3, 720(%r6)
 	or %r10, %r6, %r6
-	or %r7, %r3, %r3
+	addi %r7, %r6, 2048
 	or %r8, %r5, %r5
 	lis %r11, -1
 	ori %r11, %r11, 65535
@@ -196,12 +197,10 @@ vg_triple_des_ecb64_decrypt:
 	ld %r0, 504(%r4)
 	std %r0, 504(%r10)
 	bl {vg_triple_des_transpose}
-	addi %r3, %r7, 376
-	bl {vg_triple_des_pass_decrypt}
-	addi %r3, %r7, 128
-	bl {vg_triple_des_pass_encrypt}
-	addi %r3, %r7, 120
-	bl {vg_triple_des_pass_decrypt}
+	or %r3, %r7, %r7
+	bl {vg_triple_des_pass}
+	bl {vg_triple_des_pass}
+	bl {vg_triple_des_pass}
 	bl {vg_triple_des_transpose}
 	ld %r0, 0(%r10)
 	std %r0, 0(%r4)
@@ -331,6 +330,7 @@ vg_triple_des_ecb64_decrypt:
 	std %r0, 496(%r4)
 	ld %r0, 504(%r10)
 	std %r0, 504(%r4)
+	ld %r3, 720(%r10)
 	ld %r2, 560(%r10)
 	ld %r14, 568(%r10)
 	ld %r15, 576(%r10)

@@ -109,33 +109,26 @@ b 215f
 /// * `schedule` must be valid for reads of 384 bytes.
 /// * `data` must be valid for reads and writes of `8 * n` bytes.
 /// * `data` must not overlap `schedule` (distinct Rust objects never do).
-/// * Neither `schedule` nor `data` may overlap the 1056 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `schedule` nor `data` may overlap the 1440 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_triple_des_ecb_encrypt(schedule: *const [u8; 384], data: *mut [u8; 8], n: usize) {
     core::arch::naked_asm!(
-        r#".base64 "4fsh+CAAwTgAACUo"
+        r#".base64 "Yfoh+CAAwTgAACUo"
 beq %cr0, 20f
-.base64 "MAJG+DgCxvlAAub5SAIG+lACJvpYAkb6YAJm+mgChvpwAqb6eALG+oAC5vqIAgb7kAIm+5gCRvugAmb7qAKG+7ACpvu4Asb7wALm+3gzynx4G2d8eCuofP//YD3//2thAACAPQAAjGHGB4x5//+MZf//jGEAAor5AACAPf//jGHGB4x5AACMZf//jGEIAor5/wCAPf8AjGHGB4x5/wCMZf8AjGEQAor5Dw+APQ8PjGHGB4x5Dw+MZQ8PjGEYAor5MzOAPTMzjGHGB4x5MzOMZTMzjGEgAor5VVWAPVVVjGHGB4x5VVWMZVVVjGEoAor5pgIIfMgCCvg="
+.base64 "MAJG+DgCxvlAAub5SAIG+lACJvpYAkb6YAJm+mgChvpwAqb6eALG+oAC5vqIAgb7kAIm+5gCRvugAmb7qAKG+7ACpvu4Asb7wALm+3gzynwABCY5EACAOQ=="
 21:
-.base64 "gtEMeQAALCg="
-beq %cr0, 22f
-.base64 "QACAOQ=="
-b 23f
+.base64 "AAAD6AAACfgIAGM4CAApOf//jDkAACwo"
+bne %cr0, 21b
+.base64 "+AQmORAAgDk="
 22:
-.base64 "eEMMfQ=="
+.base64 "AAAD6AAACfgIAGM4+P8pOf//jDkAACwo"
+bne %cr0, 22b
+.base64 "AAUmORAAgDk="
 23:
-.base64 "eCODfHhTSX14Y4V9"
+.base64 "AAAD6AAACfgIAGM4CAApOf//jDkAACwo"
+bne %cr0, 23b
+.base64 "AATmOHgrqHz//2A9//9rYQAAgD0AAIxhxgeMef//jGX//4xhAAKK+QAAgD3//4xhxgeMeQAAjGX//4xhCAKK+f8AgD3/AIxhxgeMef8AjGX/AIxhEAKK+Q8PgD0PD4xhxgeMeQ8PjGUPD4xhGAKK+TMzgD0zM4xhxgeMeTMzjGUzM4xhIAKK+VVVgD1VVYxhxgeMeVVVjGVVVYxhKAKK+aYCCHzIAgr4"
 24:
-.base64 "AAAD6AAACfgIAGM4CAApOf//pTgAACUo"
-bne %cr0, 24b
-bl {vg_triple_des_transpose}
-.base64 "AABnOA=="
-bl {vg_triple_des_pass_encrypt}
-.base64 "+ABnOA=="
-bl {vg_triple_des_pass_decrypt}
-.base64 "AAFnOA=="
-bl {vg_triple_des_pass_encrypt}
-bl {vg_triple_des_transpose}
 .base64 "gtEMeQAALCg="
 beq %cr0, 25f
 .base64 "QACAOQ=="
@@ -143,18 +136,34 @@ b 26f
 25:
 .base64 "eEMMfQ=="
 26:
-.base64 "eFNDfXgjiXx4Y4V9"
+.base64 "eCODfHhTSX14Y4V9"
 27:
 .base64 "AAAD6AAACfgIAGM4CAApOf//pTgAACUo"
 bne %cr0, 27b
+bl {vg_triple_des_transpose}
+.base64 "eDvjfA=="
+bl {vg_triple_des_pass}
+bl {vg_triple_des_pass}
+bl {vg_triple_des_pass}
+bl {vg_triple_des_transpose}
+.base64 "gtEMeQAALCg="
+beq %cr0, 28f
+.base64 "QACAOQ=="
+b 29f
+28:
+.base64 "eEMMfQ=="
+29:
+.base64 "eFNDfXgjiXx4Y4V9"
+210:
+.base64 "AAAD6AAACfgIAGM4CAApOf//pTgAACUo"
+bne %cr0, 210b
 .base64 "eEskfVBADH0AACgo"
-bne %cr0, 21b
+bne %cr0, 24b
 .base64 "MAJK6DgCyulAAurpSAIK6lACKupYAkrqYAJq6mgCiupwAqrqeALK6oAC6uqIAgrrkAIq65gCSuugAmrrqAKK67ACquu4AsrrwALq68gCCuimAwh8"
 20:
-.base64 "IACBOQAAADgAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHwAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4IAQhOAAAADgAAGA4AACAOAAAoDgAAMA4AADgOAAAADkAACA5AABAOQAAYDkAAIA5IACATg==""#,
+.base64 "IACBOQAAADgAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHwAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4oAUhOAAAADgAAGA4AACAOAAAoDgAAMA4AADgOAAAADkAACA5AABAOQAAYDkAAIA5IACATg==""#,
         vg_triple_des_transpose = sym super::triple_des::vg_triple_des_transpose::vg_triple_des_transpose,
-        vg_triple_des_pass_encrypt = sym super::triple_des::vg_triple_des_pass_encrypt::vg_triple_des_pass_encrypt,
-        vg_triple_des_pass_decrypt = sym super::triple_des::vg_triple_des_pass_decrypt::vg_triple_des_pass_decrypt,
+        vg_triple_des_pass = sym super::triple_des::vg_triple_des_pass::vg_triple_des_pass,
     )
 }
 
@@ -169,33 +178,26 @@ bne %cr0, 21b
 /// * `schedule` must be valid for reads of 384 bytes.
 /// * `data` must be valid for reads and writes of `8 * n` bytes.
 /// * `data` must not overlap `schedule` (distinct Rust objects never do).
-/// * Neither `schedule` nor `data` may overlap the 1056 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `schedule` nor `data` may overlap the 1440 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_triple_des_ecb_decrypt(schedule: *const [u8; 384], data: *mut [u8; 8], n: usize) {
     core::arch::naked_asm!(
-        r#".base64 "4fsh+CAAwTgAACUo"
+        r#".base64 "Yfoh+CAAwTgAACUo"
 beq %cr0, 20f
-.base64 "MAJG+DgCxvlAAub5SAIG+lACJvpYAkb6YAJm+mgChvpwAqb6eALG+oAC5vqIAgb7kAIm+5gCRvugAmb7qAKG+7ACpvu4Asb7wALm+3gzynx4G2d8eCuofP//YD3//2thAACAPQAAjGHGB4x5//+MZf//jGEAAor5AACAPf//jGHGB4x5AACMZf//jGEIAor5/wCAPf8AjGHGB4x5/wCMZf8AjGEQAor5Dw+APQ8PjGHGB4x5Dw+MZQ8PjGEYAor5MzOAPTMzjGHGB4x5MzOMZTMzjGEgAor5VVWAPVVVjGHGB4x5VVWMZVVVjGEoAor5pgIIfMgCCvg="
+.base64 "MAJG+DgCxvlAAub5SAIG+lACJvpYAkb6YAJm+mgChvpwAqb6eALG+oAC5vqIAgb7kAIm+5gCRvugAmb7qAKG+7ACpvu4Asb7wALm+3gzynx4BSY5EACAOQ=="
 21:
-.base64 "gtEMeQAALCg="
-beq %cr0, 22f
-.base64 "QACAOQ=="
-b 23f
+.base64 "AAAD6AAACfgIAGM4+P8pOf//jDkAACwo"
+bne %cr0, 21b
+.base64 "gAQmORAAgDk="
 22:
-.base64 "eEMMfQ=="
+.base64 "AAAD6AAACfgIAGM4CAApOf//jDkAACwo"
+bne %cr0, 22b
+.base64 "eAQmORAAgDk="
 23:
-.base64 "eCODfHhTSX14Y4V9"
+.base64 "AAAD6AAACfgIAGM4+P8pOf//jDkAACwo"
+bne %cr0, 23b
+.base64 "AATmOHgrqHz//2A9//9rYQAAgD0AAIxhxgeMef//jGX//4xhAAKK+QAAgD3//4xhxgeMeQAAjGX//4xhCAKK+f8AgD3/AIxhxgeMef8AjGX/AIxhEAKK+Q8PgD0PD4xhxgeMeQ8PjGUPD4xhGAKK+TMzgD0zM4xhxgeMeTMzjGUzM4xhIAKK+VVVgD1VVYxhxgeMeVVVjGVVVYxhKAKK+aYCCHzIAgr4"
 24:
-.base64 "AAAD6AAACfgIAGM4CAApOf//pTgAACUo"
-bne %cr0, 24b
-bl {vg_triple_des_transpose}
-.base64 "eAFnOA=="
-bl {vg_triple_des_pass_decrypt}
-.base64 "gABnOA=="
-bl {vg_triple_des_pass_encrypt}
-.base64 "eABnOA=="
-bl {vg_triple_des_pass_decrypt}
-bl {vg_triple_des_transpose}
 .base64 "gtEMeQAALCg="
 beq %cr0, 25f
 .base64 "QACAOQ=="
@@ -203,44 +205,48 @@ b 26f
 25:
 .base64 "eEMMfQ=="
 26:
-.base64 "eFNDfXgjiXx4Y4V9"
+.base64 "eCODfHhTSX14Y4V9"
 27:
 .base64 "AAAD6AAACfgIAGM4CAApOf//pTgAACUo"
 bne %cr0, 27b
+bl {vg_triple_des_transpose}
+.base64 "eDvjfA=="
+bl {vg_triple_des_pass}
+bl {vg_triple_des_pass}
+bl {vg_triple_des_pass}
+bl {vg_triple_des_transpose}
+.base64 "gtEMeQAALCg="
+beq %cr0, 28f
+.base64 "QACAOQ=="
+b 29f
+28:
+.base64 "eEMMfQ=="
+29:
+.base64 "eFNDfXgjiXx4Y4V9"
+210:
+.base64 "AAAD6AAACfgIAGM4CAApOf//pTgAACUo"
+bne %cr0, 210b
 .base64 "eEskfVBADH0AACgo"
-bne %cr0, 21b
+bne %cr0, 24b
 .base64 "MAJK6DgCyulAAurpSAIK6lACKupYAkrqYAJq6mgCiupwAqrqeALK6oAC6uqIAgrrkAIq65gCSuugAmrrqAKK67ACquu4AsrrwALq68gCCuimAwh8"
 20:
-.base64 "IACBOQAAADgAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHwAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4IAQhOAAAADgAAGA4AACAOAAAoDgAAMA4AADgOAAAADkAACA5AABAOQAAYDkAAIA5IACATg==""#,
+.base64 "IACBOQAAADgAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHwAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4oAUhOAAAADgAAGA4AACAOAAAoDgAAMA4AADgOAAAADkAACA5AABAOQAAYDkAAIA5IACATg==""#,
         vg_triple_des_transpose = sym super::triple_des::vg_triple_des_transpose::vg_triple_des_transpose,
-        vg_triple_des_pass_decrypt = sym super::triple_des::vg_triple_des_pass_decrypt::vg_triple_des_pass_decrypt,
-        vg_triple_des_pass_encrypt = sym super::triple_des::vg_triple_des_pass_encrypt::vg_triple_des_pass_encrypt,
+        vg_triple_des_pass = sym super::triple_des::vg_triple_des_pass::vg_triple_des_pass,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_triple_des_decrypt_block.rs"]
-pub(crate) mod vg_triple_des_decrypt_block;
+#[path = "internal/vg_triple_des_block.rs"]
+pub(crate) mod vg_triple_des_block;
 
 #[rustfmt::skip]
-#[path = "internal/vg_triple_des_ecb64_decrypt.rs"]
-pub(crate) mod vg_triple_des_ecb64_decrypt;
+#[path = "internal/vg_triple_des_ecb64.rs"]
+pub(crate) mod vg_triple_des_ecb64;
 
 #[rustfmt::skip]
-#[path = "internal/vg_triple_des_ecb64_encrypt.rs"]
-pub(crate) mod vg_triple_des_ecb64_encrypt;
-
-#[rustfmt::skip]
-#[path = "internal/vg_triple_des_encrypt_block.rs"]
-pub(crate) mod vg_triple_des_encrypt_block;
-
-#[rustfmt::skip]
-#[path = "internal/vg_triple_des_pass_decrypt.rs"]
-pub(crate) mod vg_triple_des_pass_decrypt;
-
-#[rustfmt::skip]
-#[path = "internal/vg_triple_des_pass_encrypt.rs"]
-pub(crate) mod vg_triple_des_pass_encrypt;
+#[path = "internal/vg_triple_des_pass.rs"]
+pub(crate) mod vg_triple_des_pass;
 
 #[rustfmt::skip]
 #[path = "internal/vg_triple_des_transpose.rs"]

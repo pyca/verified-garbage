@@ -5,24 +5,55 @@
 // gives.
 
 vg_cmac_triple_des_stream_init:
-	stdu %r1, -672(%r1)
+	stdu %r1, -1056(%r1)
 	addi %r6, %r1, 32
 	mflr %r0
-	std %r0, 528(%r6)
-	std %r30, 544(%r6)
-	std %r31, 552(%r6)
+	std %r0, 912(%r6)
+	std %r30, 928(%r6)
+	std %r31, 936(%r6)
 	or %r31, %r3, %r3
 	or %r30, %r6, %r6
 	or %r3, %r4, %r4
 	or %r4, %r5, %r5
 	or %r5, %r31, %r31
 	bl {vg_triple_des_expand_key}
+	or %r10, %r31, %r31
+	addi %r11, %r30, 512
+	li %r12, 16
+20:
+	ld %r0, 0(%r10)
+	std %r0, 0(%r11)
+	addi %r10, %r10, 8
+	addi %r11, %r11, 8
+	addi %r12, %r12, -1
+	cmpldi %cr0, %r12, 0
+	bne %cr0, 20b
+	addi %r11, %r30, 760
+	li %r12, 16
+21:
+	ld %r0, 0(%r10)
+	std %r0, 0(%r11)
+	addi %r10, %r10, 8
+	addi %r11, %r11, -8
+	addi %r12, %r12, -1
+	cmpldi %cr0, %r12, 0
+	bne %cr0, 21b
+	addi %r11, %r30, 768
+	li %r12, 16
+22:
+	ld %r0, 0(%r10)
+	std %r0, 0(%r11)
+	addi %r10, %r10, 8
+	addi %r11, %r11, 8
+	addi %r12, %r12, -1
+	cmpldi %cr0, %r12, 0
+	bne %cr0, 22b
 	or %r3, %r31, %r31
 	or %r5, %r30, %r30
-	addi %r4, %r30, 512
+	addi %r4, %r30, 896
 	li %r0, 0
 	std %r0, 0(%r4)
-	bl {vg_triple_des_encrypt_block}
+	bl {vg_triple_des_block}
 	li %r6, 0
 	ldbrx %r7, %r4, %r6
 	rldicl %r8, %r7, 1, 63
@@ -43,13 +74,13 @@ vg_cmac_triple_des_stream_init:
 	stdbrx %r7, %r3, %r11
 	li %r0, 0
 	std %r0, 400(%r3)
-	ld %r0, 528(%r30)
-	ld %r31, 552(%r30)
-	ld %r30, 544(%r30)
+	ld %r0, 912(%r30)
+	ld %r31, 936(%r30)
+	ld %r30, 928(%r30)
 	mtlr %r0
-	addi %r1, %r1, 672
+	addi %r1, %r1, 1056
 	li %r0, 0
-	stdu %r1, -672(%r1)
+	stdu %r1, -1056(%r1)
 	addi %r12, %r1, 32
 	std %r0, 0(%r12)
 	std %r0, 8(%r12)
@@ -75,6 +106,12 @@ vg_cmac_triple_des_stream_init:
 	dcbz %r12, %r0
 	addi %r12, %r12, 128
 	dcbz %r12, %r0
+	addi %r12, %r12, 128
+	dcbz %r12, %r0
+	addi %r12, %r12, 128
+	dcbz %r12, %r0
+	addi %r12, %r12, 128
+	dcbz %r12, %r0
 	std %r0, 0(%r12)
 	std %r0, 8(%r12)
 	std %r0, 16(%r12)
@@ -91,7 +128,7 @@ vg_cmac_triple_des_stream_init:
 	std %r0, 104(%r12)
 	std %r0, 112(%r12)
 	std %r0, 120(%r12)
-	addi %r1, %r1, 672
+	addi %r1, %r1, 1056
 	li %r3, 0
 	li %r4, 0
 	li %r5, 0
@@ -105,13 +142,13 @@ vg_cmac_triple_des_stream_init:
 	blr
 
 vg_cmac_triple_des_absorb:
-	stdu %r1, -720(%r1)
+	stdu %r1, -1104(%r1)
 	addi %r7, %r1, 32
 	mflr %r0
-	std %r0, 528(%r7)
-	std %r29, 536(%r7)
-	std %r30, 544(%r7)
-	std %r31, 552(%r7)
+	std %r0, 912(%r7)
+	std %r29, 920(%r7)
+	std %r30, 928(%r7)
+	std %r31, 936(%r7)
 	or %r29, %r5, %r5
 	or %r5, %r7, %r7
 	cmpldi %cr0, %r4, 0
@@ -149,21 +186,52 @@ vg_cmac_triple_des_absorb:
 24:
 	b 23f
 22:
+	or %r10, %r3, %r3
+	addi %r11, %r5, 512
+	li %r12, 16
+26:
+	ld %r0, 0(%r10)
+	std %r0, 0(%r11)
+	addi %r10, %r10, 8
+	addi %r11, %r11, 8
+	addi %r12, %r12, -1
+	cmpldi %cr0, %r12, 0
+	bne %cr0, 26b
+	addi %r11, %r5, 760
+	li %r12, 16
+27:
+	ld %r0, 0(%r10)
+	std %r0, 0(%r11)
+	addi %r10, %r10, 8
+	addi %r11, %r11, -8
+	addi %r12, %r12, -1
+	cmpldi %cr0, %r12, 0
+	bne %cr0, 27b
+	addi %r11, %r5, 768
+	li %r12, 16
+28:
+	ld %r0, 0(%r10)
+	std %r0, 0(%r11)
+	addi %r10, %r10, 8
+	addi %r11, %r11, 8
+	addi %r12, %r12, -1
+	cmpldi %cr0, %r12, 0
+	bne %cr0, 28b
 	addi %r11, %r3, 408
 	add %r11, %r11, %r8
 	or %r10, %r29, %r29
 	or %r12, %r9, %r9
 	cmpldi %cr0, %r12, 0
-	beq %cr0, 26f
-27:
+	beq %cr0, 29f
+210:
 	lbz %r0, 0(%r10)
 	stb %r0, 0(%r11)
 	addi %r10, %r10, 1
 	addi %r11, %r11, 1
 	addi %r12, %r12, -1
 	cmpldi %cr0, %r12, 0
-	bne %cr0, 27b
-26:
+	bne %cr0, 210b
+29:
 	or %r29, %r10, %r10
 	subf %r30, %r9, %r6
 	addi %r30, %r30, -1
@@ -174,47 +242,47 @@ vg_cmac_triple_des_absorb:
 	ld %r7, 400(%r3)
 	ld %r9, 408(%r3)
 	xor %r7, %r7, %r9
-	std %r7, 512(%r5)
-	addi %r4, %r5, 512
-	bl {vg_triple_des_encrypt_block}
+	std %r7, 896(%r5)
+	addi %r4, %r5, 896
+	bl {vg_triple_des_block}
 	cmpldi %cr0, %r30, 0
-	beq %cr0, 28f
-29:
-	ld %r7, 512(%r5)
+	beq %cr0, 211f
+212:
+	ld %r7, 896(%r5)
 	ld %r9, 0(%r29)
 	xor %r7, %r7, %r9
-	std %r7, 512(%r5)
+	std %r7, 896(%r5)
 	addi %r29, %r29, 8
 	addi %r30, %r30, -1
-	bl {vg_triple_des_encrypt_block}
+	bl {vg_triple_des_block}
 	cmpldi %cr0, %r30, 0
-	bne %cr0, 29b
-28:
-	ld %r7, 512(%r5)
+	bne %cr0, 212b
+211:
+	ld %r7, 896(%r5)
 	std %r7, 400(%r3)
 	addi %r11, %r3, 408
 	or %r10, %r29, %r29
 	or %r12, %r31, %r31
 	cmpldi %cr0, %r12, 0
-	beq %cr0, 210f
-211:
+	beq %cr0, 213f
+214:
 	lbz %r0, 0(%r10)
 	stb %r0, 0(%r11)
 	addi %r10, %r10, 1
 	addi %r11, %r11, 1
 	addi %r12, %r12, -1
 	cmpldi %cr0, %r12, 0
-	bne %cr0, 211b
-210:
+	bne %cr0, 214b
+213:
 23:
-	ld %r0, 528(%r5)
-	ld %r29, 536(%r5)
-	ld %r30, 544(%r5)
-	ld %r31, 552(%r5)
+	ld %r0, 912(%r5)
+	ld %r29, 920(%r5)
+	ld %r30, 928(%r5)
+	ld %r31, 936(%r5)
 	mtlr %r0
-	addi %r1, %r1, 720
+	addi %r1, %r1, 1104
 	li %r0, 0
-	stdu %r1, -720(%r1)
+	stdu %r1, -1104(%r1)
 	addi %r12, %r1, 32
 	std %r0, 0(%r12)
 	std %r0, 8(%r12)
@@ -232,6 +300,12 @@ vg_cmac_triple_des_absorb:
 	std %r0, 104(%r12)
 	std %r0, 112(%r12)
 	std %r0, 120(%r12)
+	addi %r12, %r12, 128
+	dcbz %r12, %r0
+	addi %r12, %r12, 128
+	dcbz %r12, %r0
+	addi %r12, %r12, 128
+	dcbz %r12, %r0
 	addi %r12, %r12, 128
 	dcbz %r12, %r0
 	addi %r12, %r12, 128
@@ -262,7 +336,7 @@ vg_cmac_triple_des_absorb:
 	std %r0, 152(%r12)
 	std %r0, 160(%r12)
 	std %r0, 168(%r12)
-	addi %r1, %r1, 720
+	addi %r1, %r1, 1104
 	li %r4, 0
 	li %r5, 0
 	li %r6, 0
@@ -275,11 +349,11 @@ vg_cmac_triple_des_absorb:
 	blr
 
 vg_cmac_triple_des_finish:
-	stdu %r1, -672(%r1)
+	stdu %r1, -1056(%r1)
 	addi %r6, %r1, 32
 	mflr %r0
-	std %r0, 528(%r6)
-	std %r31, 552(%r6)
+	std %r0, 912(%r6)
+	std %r31, 936(%r6)
 	or %r31, %r5, %r5
 	or %r5, %r6, %r6
 	cmpldi %cr0, %r4, 0
@@ -296,9 +370,9 @@ vg_cmac_triple_des_finish:
 	cmpldi %cr0, %r9, 0
 	beq %cr0, 22f
 	li %r0, 0
-	std %r0, 520(%r5)
+	std %r0, 904(%r5)
 	addi %r10, %r3, 408
-	addi %r11, %r5, 520
+	addi %r11, %r5, 904
 	or %r12, %r8, %r8
 	cmpldi %cr0, %r12, 0
 	beq %cr0, 24f
@@ -313,12 +387,12 @@ vg_cmac_triple_des_finish:
 24:
 	li %r9, 128
 	stb %r9, 0(%r11)
-	ld %r7, 520(%r5)
+	ld %r7, 904(%r5)
 	ld %r9, 392(%r3)
 	xor %r7, %r7, %r9
 	ld %r9, 400(%r3)
 	xor %r7, %r7, %r9
-	std %r7, 512(%r5)
+	std %r7, 896(%r5)
 	b 23f
 22:
 	ld %r7, 408(%r3)
@@ -326,18 +400,49 @@ vg_cmac_triple_des_finish:
 	xor %r7, %r7, %r9
 	ld %r9, 400(%r3)
 	xor %r7, %r7, %r9
-	std %r7, 512(%r5)
+	std %r7, 896(%r5)
 23:
-	addi %r4, %r5, 512
-	bl {vg_triple_des_encrypt_block}
-	ld %r7, 512(%r5)
+	or %r10, %r3, %r3
+	addi %r11, %r5, 512
+	li %r12, 16
+26:
+	ld %r0, 0(%r10)
+	std %r0, 0(%r11)
+	addi %r10, %r10, 8
+	addi %r11, %r11, 8
+	addi %r12, %r12, -1
+	cmpldi %cr0, %r12, 0
+	bne %cr0, 26b
+	addi %r11, %r5, 760
+	li %r12, 16
+27:
+	ld %r0, 0(%r10)
+	std %r0, 0(%r11)
+	addi %r10, %r10, 8
+	addi %r11, %r11, -8
+	addi %r12, %r12, -1
+	cmpldi %cr0, %r12, 0
+	bne %cr0, 27b
+	addi %r11, %r5, 768
+	li %r12, 16
+28:
+	ld %r0, 0(%r10)
+	std %r0, 0(%r11)
+	addi %r10, %r10, 8
+	addi %r11, %r11, 8
+	addi %r12, %r12, -1
+	cmpldi %cr0, %r12, 0
+	bne %cr0, 28b
+	addi %r4, %r5, 896
+	bl {vg_triple_des_block}
+	ld %r7, 896(%r5)
 	std %r7, 0(%r31)
-	ld %r0, 528(%r5)
-	ld %r31, 552(%r5)
+	ld %r0, 912(%r5)
+	ld %r31, 936(%r5)
 	mtlr %r0
-	addi %r1, %r1, 672
+	addi %r1, %r1, 1056
 	li %r0, 0
-	stdu %r1, -672(%r1)
+	stdu %r1, -1056(%r1)
 	addi %r12, %r1, 32
 	std %r0, 0(%r12)
 	std %r0, 8(%r12)
@@ -363,6 +468,12 @@ vg_cmac_triple_des_finish:
 	dcbz %r12, %r0
 	addi %r12, %r12, 128
 	dcbz %r12, %r0
+	addi %r12, %r12, 128
+	dcbz %r12, %r0
+	addi %r12, %r12, 128
+	dcbz %r12, %r0
+	addi %r12, %r12, 128
+	dcbz %r12, %r0
 	std %r0, 0(%r12)
 	std %r0, 8(%r12)
 	std %r0, 16(%r12)
@@ -379,7 +490,7 @@ vg_cmac_triple_des_finish:
 	std %r0, 104(%r12)
 	std %r0, 112(%r12)
 	std %r0, 120(%r12)
-	addi %r1, %r1, 672
+	addi %r1, %r1, 1056
 	li %r4, 0
 	li %r5, 0
 	li %r6, 0
