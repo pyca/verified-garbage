@@ -77,4 +77,67 @@ theorem VP.viaR5 {F G : State → State → Prop} {nm : String} {body : Prog isa
         subst e₁ e₂
         exact ⟨by rw [ht], hq⟩
 
+/-- A piece called as a function that keeps its return address in `r5`, its correctness from the state
+it starts from, which differs from the caller's in `lr`, `r12` and `r5`, to the caller's after the return,
+which differs from where it ends in `lr`. -/
+theorem wp_viaR5 {nm : String} {body : Prog isa} {s : State} {Q : State → Prop}
+    (hw : writesOnly notR5 body = true) (hn : body.noCalls = true)
+    (h : ∀ u, Rest [.lr, .r12, .r5] s u → u.mem = s.mem →
+      WP isa body u fun t => ∀ t', Rest [.lr] t t' → t'.mem = t.mem → Q t') :
+    WP isa (viaR5 nm body) s Q := by
+  refine wp_callR5 ?_
+  refine WP.seq (wp_mov (op2_reg _ _) fun u up => WP.block_nil ?_)
+  refine WP.seq (WP.mono (WP.keep notR5 (h u ((rest_callEntry s).trans (up.rest (by simp)))
+    (by rw [up.mem]; rfl)) hw hn) fun t ⟨ht, hr⟩ => ?_)
+  refine wp_mov (op2_reg _ _) fun t' ut => WP.block_nil ⟨?_, ht t' (ut.rest (by simp)) ut.mem⟩
+  rw [ut.gpr, hr.gpr .r5 (by decide), up.gpr]
+
+/-- The two runs of a piece called as a function that keeps its return address in `r5` leak what its
+two runs from the states the calls enter it in do. -/
+theorem relCT_viaR5 {P P' Q' Q : State → State → Prop} {nm : String} {body : Prog isa}
+    (h : RelCT isa P' body Q')
+    (hP : ∀ s₁ s₂ u₁ u₂, P s₁ s₂ → Rest [.lr, .r12, .r5] s₁ u₁ → u₁.mem = s₁.mem →
+      Rest [.lr, .r12, .r5] s₂ u₂ → u₂.mem = s₂.mem → P' u₁ u₂)
+    (hQ : ∀ s₁ s₂ u₁ u₂, Q' s₁ s₂ → Rest [.lr] s₁ u₁ → u₁.mem = s₁.mem →
+      Rest [.lr] s₂ u₂ → u₂.mem = s₂.mem → Q u₁ u₂) :
+    RelCT isa P (viaR5 nm body) Q := by
+  have m₁ : RelCT isa (fun u₁ u₂ => ∃ s₁ s₂, P s₁ s₂ ∧ u₁ = s₁.callEntry ∧ u₂ = s₂.callEntry)
+      (.block [.mov .r5 (.reg .lr)]) P' := by
+    intro x y tx ty x' y' ⟨s₁, s₂, hp, hx, hy⟩ e₁ e₂
+    obtain ⟨_, c5⟩ := movR5_taint
+    have r := ((RelCT.taint (A := VG.Arm.taint) (P := fun u₁ u₂ => u₁ = s₁.callEntry ∧ u₂ = s₂.callEntry)
+      (Taint.ofRegs []) (fun _ _ _ => Taint.agree_ofRegs fun _ h => nomatch h) c5).wp
+      (F₁ := fun (u : State) => Rest [.lr, .r12, .r5] s₁ u ∧ u.mem = s₁.mem)
+      (F₂ := fun (u : State) => Rest [.lr, .r12, .r5] s₂ u ∧ u.mem = s₂.mem) fun a b ⟨ha, hb⟩ => by
+        subst ha hb
+        exact ⟨wp_mov (op2_reg _ _) fun u up => WP.block_nil ⟨(rest_callEntry s₁).trans (up.rest (by simp)),
+            by rw [up.mem]; rfl⟩,
+          wp_mov (op2_reg _ _) fun u up => WP.block_nil ⟨(rest_callEntry s₂).trans (up.rest (by simp)),
+            by rw [up.mem]; rfl⟩⟩) x y tx ty x' y' ⟨hx, hy⟩ e₁ e₂
+    exact ⟨r.1, hP _ _ _ _ hp r.2.2.1.1 r.2.2.1.2 r.2.2.2.1 r.2.2.2.2⟩
+  have m₂ : RelCT isa Q' (.block [.mov .lr (.reg .r5)]) Q := by
+    intro x y tx ty x' y' hq e₁ e₂
+    obtain ⟨_, cl⟩ := movLr_taint
+    have r := ((RelCT.taint (A := VG.Arm.taint) (P := fun u₁ u₂ => u₁ = x ∧ u₂ = y)
+      (Taint.ofRegs []) (fun _ _ _ => Taint.agree_ofRegs fun _ h => nomatch h) cl).wp
+      (F₁ := fun (u : State) => Rest [.lr] x u ∧ u.mem = x.mem)
+      (F₂ := fun (u : State) => Rest [.lr] y u ∧ u.mem = y.mem) fun a b ⟨ha, hb⟩ => by
+        subst ha hb
+        exact ⟨wp_mov (op2_reg _ _) fun u up => WP.block_nil ⟨up.rest (by simp), up.mem⟩,
+          wp_mov (op2_reg _ _) fun u up => WP.block_nil ⟨up.rest (by simp), up.mem⟩⟩) x y tx ty x' y' ⟨rfl, rfl⟩ e₁ e₂
+    exact ⟨r.1, hQ _ _ _ _ hq r.2.2.1.1 r.2.2.1.2 r.2.2.2.1 r.2.2.2.2⟩
+  have hc := RelCT.seq m₁ (RelCT.seq h m₂)
+  intro x y tx ty x' y' hp ex ey
+  cases ex with
+  | call hx bx e₁ =>
+    cases ey with
+    | call hy b' e₂ =>
+      rw [call_callEntry, Option.some.injEq] at hx hy
+      subst hx hy
+      obtain ⟨ht, hq⟩ := hc _ _ _ _ _ _ ⟨x, y, hp, rfl, rfl⟩ bx b'
+      simp only [isa, ret] at e₁ e₂
+      split at e₁ <;> split at e₂ <;> simp only [Option.some.injEq, reduceCtorEq] at e₁ e₂
+      subst e₁ e₂
+      exact ⟨by rw [ht], hq⟩
+
 end VG.Proof.Rsa.Arm.Recover

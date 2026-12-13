@@ -6,6 +6,7 @@ public import VerifiedGarbage.Proof.Rsa.Arm.KdDivCT
 public import VerifiedGarbage.Proof.Rsa.Arm.KdDivCall
 public import VerifiedGarbage.Proof.Framework.Subst
 import VerifiedGarbage.Proof.Rsa.Arm.InvParts
+import VerifiedGarbage.Proof.Rsa.Arm.Stage.ViaR5
 import VerifiedGarbage.Proof.Framework.RelCTAssoc
 import VerifiedGarbage.Proof.Rsa.Arm.CvFail
 import VerifiedGarbage.Proof.Rsa.Octets
@@ -295,7 +296,7 @@ open VG.Proof.Rsa.Arm.CrtValues (reg)
 /-- The numbers on the stack: their pointers' words and arrays. -/
 abbrev insK : List (Nat × Nat) := [(0, aD), (2, aP), (4, aQ), (6, aDP), (8, aDQ), (10, aQI)]
 
-theorem code_eq : VG.Impl.Rsa.Arm.CheckKey.code = fn (4 * 12) (insK.map fun p => (4 * p.1, p.2)) (keyBodyS 12 20 28 36) := rfl
+theorem code_eq : VG.Impl.Rsa.Arm.CheckKey.code = fn (4 * 12) (insK.map fun p => (4 * p.1, p.2)) VG.Impl.Rsa.Arm.CheckKey.bodyS := rfl
 
 theorem ck_pre (s : State) (h : (Spec.Rsa.checkKeyContract abi 0).pre s) : FnPre 14 12 insK s := by
   sig_pre [Spec.Rsa.checkKeyContract, Spec.Rsa.checkKeySig, abi, argRegs, reduceClassify, Loc.val,
@@ -352,16 +353,42 @@ theorem _root_.VG.Proof.Rsa.Arm.KeyCheck.Stg.of_pre {g : Geo} {s t u : State} {A
     rcases hx with rfl | rfl | rfl | rfl <;> decide).trans h.rest,
     h.cnt, h.arrs, h.live_lt, h.vdTop, h.mask⟩
 
-/-- `keyBodyS`: the balanced key's checks or the others; either way the mask is `keyP`'s. -/
+/-- `BodyIn` after code that changes neither `r8` nor `r11` nor the memory. -/
+theorem _root_.VG.Proof.Rsa.Arm.KeyCheck.BodyIn.of_rest' {g : Geo} {v : Vals} {s t : State} {l : List Reg}
+    (h : BodyIn g v s) (r : Rest l s t) (m : t.mem = s.mem) (h8 : .r8 ∉ l := by decide)
+    (h11 : .r11 ∉ l := by decide) : BodyIn g v t :=
+  ⟨h.nowrap, r.wr ▸ h.writable, h.fits, h.kb, (r.gpr _ h8).trans h.r8, (r.gpr _ h11).trans h.r11,
+    m ▸ h.cnt, m ▸ h.arrs, m ▸ h.vdTop⟩
+
+/-- `Stg` from before code that changes only registers of `bodyRegs`. -/
+theorem _root_.VG.Proof.Rsa.Arm.KeyCheck.Stg.of_pre' {g : Geo} {s t u : State} {A : Nat → Nat} {live : List Nat}
+    {c : Bool} {l : List Reg} (h : Stg g t A live c u) (r : Rest l s t) (m : t.mem = s.mem)
+    (hl : ∀ x ∈ l, x ∈ bodyRegs := by decide) : Stg g s A live c u :=
+  ⟨h.ws, m ▸ h.keep, (r.mono hl).trans h.rest, h.cnt, h.arrs, h.live_lt, h.vdTop, h.mask⟩
+
+/-- `Stg` after a move to `lr`. -/
+theorem _root_.VG.Proof.Rsa.Arm.KeyCheck.Stg.of_lr {g : Geo} {s t u : State} {A : Nat → Nat} {live : List Nat}
+    {c : Bool} (h : Stg g s A live c t) (r : Rest [.lr] t u) (m : u.mem = t.mem) : Stg g s A live c u := by
+  obtain ⟨ws, keep, rest, cnt, arrs, live_lt, vdTop, mask⟩ := h
+  rw [← m] at keep cnt arrs vdTop mask
+  exact ⟨ws.rest r, keep, rest.trans (r.mono (by decide)), cnt, arrs, live_lt, vdTop, mask⟩
+
+private theorem keyBody_writes :
+    writesOnly [.r0, .r1, .r2, .r3, .r4, .r6, .r7, .r8, .r9, .r10, .r11, .r12, .lr] keyBody = true := by lit_decide
+
+private theorem keyBody_noCalls : keyBody.noCalls = true := by lit_decide
+
+/-- `bodyS`: the balanced key's checks or the others; either way the mask is `keyP`'s. -/
 theorem keyBodyS_post {σ s : State} (m : Mid 14 12 insK σ s (aEnt insK σ)) (bi : BodyIn (geo 12 σ) (vK σ) s)
     (hm : Spec.Rsa.modulusValid (nV σ) (fK σ) = true) (hev : Spec.Rsa.exponentValid (eV σ) = true)
     (l2 : (stackArg σ 11).toNat = (stackArg σ 3).toNat) :
-    WP isa (keyBodyS 12 20 28 36) s fun t => ∃ A live c, Stg (geo 12 σ) s A live c t ∧ keyP (geo 12 σ) (vK σ) c := by
+    WP isa VG.Impl.Rsa.Arm.CheckKey.bodyS s fun t =>
+      ∃ A live c, Stg (geo 12 σ) s A live c t ∧ keyP (geo 12 σ) (vK σ) c := by
   have pre := m.base.pre
   have kb := pre.kb
   have e33 : eV σ < 2 ^ 33 := by
     simp only [Spec.Rsa.exponentValid, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at hev; exact hev.2
-  unfold keyBodyS
+  unfold VG.Impl.Rsa.Arm.CheckKey.bodyS
   rw [WP.seq_iff]
   refine shape_ok m.base m.r11 (by decide) fun t bt rt mt zt => ?_
   have bi' := bi.of_rest rt mt
@@ -378,7 +405,9 @@ theorem keyBodyS_post {σ s : State} (m : Mid 14 12 insK σ s (aEnt insK σ)) (b
         ⟨fun _ _ => rfl, fun _ _ => rfl, fun _ _ => rfl⟩, fun _ => rfl, fun _ => rfl,
         VG.Proof.Rsa.keyBits_words2 hm rfl (by simp only [Geo.w]; omega_using [kb]) he (bytesV_lt hpw) (bytesV_lt hqw)
           (bytesV_lt hdw) (bytesV_lt hew) e33⟩
-  · exact WP.mono (keyBody_post bi') fun u ⟨A, live, c, hu, hk⟩ => ⟨A, live, c, hu.of_pre rt mt, hk⟩
+  · refine VG.Proof.Rsa.Arm.Recover.wp_viaR5 keyBody_writes keyBody_noCalls fun u ru mu => ?_
+    exact WP.mono (keyBody_post (bi'.of_rest' ru mu)) fun y ⟨A, live, c, hy, hk⟩ y' ry my =>
+      ⟨A, live, c, ((hy.of_lr ry my).of_pre' ru mu).of_pre rt mt, hk⟩
 
 theorem ck_ok {σ : State} (pre : FnPre 14 12 insK σ) (l1 : (stackArg σ 7).toNat = (stackArg σ 3).toNat)
     (l2 : (stackArg σ 11).toNat = (stackArg σ 3).toNat) (l3 : (stackArg σ 9).toNat = (stackArg σ 5).toNat)
@@ -862,11 +891,15 @@ theorem balanced_lt {a : State} (h : Balanced 12 a) :
 /-- Where the checks started, before `shape`. -/
 abbrev XS (a t : State) : Prop := ∃ σ, FnBase 14 12 insK a σ ∧ Rest [.r0, .r1, .r2, .r3] σ t ∧ t.mem = σ.mem
 
+/-- Where the checks started, before `shape` and the call of `keyBody`. -/
+abbrev XS5 (a t : State) : Prop :=
+  ∃ σ, FnBase 14 12 insK a σ ∧ Rest [.r0, .r1, .r2, .r3, .lr, .r12, .r5] σ t ∧ t.mem = σ.mem
+
 theorem ck_bodyS_ct : RelCT isa
     (LiftB (PubF 14) fun a σ v s => s = σ ∧ FnBase 14 12 insK a σ ∧ BodyIn (geo 12 a) v s ∧ v = vK a)
-    (keyBodyS 12 20 28 36)
+    VG.Impl.Rsa.Arm.CheckKey.bodyS
     (LiftB (PubF 14) fun a σ _ t => FnBase 14 12 insK a σ ∧ ∃ A live c, Stg (geo 12 a) σ A live c t) := by
-  unfold keyBodyS
+  unfold VG.Impl.Rsa.Arm.CheckKey.bodyS
   refine RelCT.seq (R := LiftB (PubF 14) ShapeOut) (pieceFB (nA := 14) (iS := 12) (ins := insK) [.r11] shape_taint
     (fun a σ v s ⟨e, b, _, _⟩ => by subst e; exact b.run)
     (fun a₁ σ₁ v₁ a₂ σ₂ v₂ s t p ⟨_, _, h₁, _⟩ ⟨_, _, h₂, _⟩ => by
@@ -893,14 +926,18 @@ theorem ck_bodyS_ct : RelCT isa
     subst ev₁ ev₂
     exact ⟨a₁, s, _, a₂, t, _, p, ⟨rfl, ⟨σ₁, b₁, r₁, m₁⟩, bi₁.of_rest r₁ m₁, B₁.2.2.2.2, balanced_lt B₁⟩,
       ⟨rfl, ⟨σ₂, b₂, r₂, m₂⟩, bi₂.of_rest r₂ m₂, B₂.2.2.2.2, balanced_lt B₂⟩⟩
-  · refine (keyBody_ct (Pub := PubF 14) (gf := geo 12) (fun _ _ p => p.geo_eq (by decide)) XS).mono
-      (fun s t ⟨⟨a₁, σ₁, v₁, a₂, σ₂, v₂, p, h₁, h₂⟩, _⟩ =>
-        ⟨a₁, s, v₁, a₂, t, v₂, p, ⟨rfl, ⟨σ₁, h₁.1, h₁.2.2.2.1, h₁.2.2.2.2.1⟩,
-          h₁.2.1.of_rest h₁.2.2.2.1 h₁.2.2.2.2.1⟩,
-          ⟨rfl, ⟨σ₂, h₂.1, h₂.2.2.2.1, h₂.2.2.2.2.1⟩, h₂.2.1.of_rest h₂.2.2.2.1 h₂.2.2.2.2.1⟩⟩)
-      fun _ _ ⟨a₁, t₁, v₁, a₂, t₂, v₂, p, ⟨⟨σ₁, b₁, r₁, m₁⟩, _, _, _, _, _, _, _, _, _, _, _, A₁, l₁, u₁⟩,
-        ⟨⟨σ₂, b₂, r₂, m₂⟩, _, _, _, _, _, _, _, _, _, _, _, A₂, l₂, u₂⟩⟩ =>
-        ⟨a₁, σ₁, v₁, a₂, σ₂, v₂, p, ⟨b₁, A₁, l₁, _, u₁.of_pre r₁ m₁⟩, ⟨b₂, A₂, l₂, _, u₂.of_pre r₂ m₂⟩⟩
+  · refine VG.Proof.Rsa.Arm.Recover.relCT_viaR5
+      (keyBody_ct (Pub := PubF 14) (gf := geo 12) (fun _ _ p => p.geo_eq (by decide)) XS5)
+      (fun s t u₁ u₂ ⟨⟨a₁, σ₁, v₁, a₂, σ₂, v₂, p, h₁, h₂⟩, _⟩ ru₁ mu₁ ru₂ mu₂ =>
+        ⟨a₁, u₁, v₁, a₂, u₂, v₂, p,
+          ⟨rfl, ⟨σ₁, h₁.1, (h₁.2.2.2.1.mono (by decide)).trans (ru₁.mono (by decide)), mu₁.trans h₁.2.2.2.2.1⟩,
+            (h₁.2.1.of_rest h₁.2.2.2.1 h₁.2.2.2.2.1).of_rest' ru₁ mu₁⟩,
+          ⟨rfl, ⟨σ₂, h₂.1, (h₂.2.2.2.1.mono (by decide)).trans (ru₂.mono (by decide)), mu₂.trans h₂.2.2.2.2.1⟩,
+            (h₂.2.1.of_rest h₂.2.2.2.1 h₂.2.2.2.2.1).of_rest' ru₂ mu₂⟩⟩)
+      fun _ _ y₁ y₂ ⟨a₁, t₁, v₁, a₂, t₂, v₂, p, ⟨⟨σ₁, b₁, r₁, m₁⟩, _, _, _, _, _, _, _, _, _, _, _, A₁, l₁, u₁⟩,
+        ⟨⟨σ₂, b₂, r₂, m₂⟩, _, _, _, _, _, _, _, _, _, _, _, A₂, l₂, u₂⟩⟩ ry₁ my₁ ry₂ my₂ =>
+        ⟨a₁, σ₁, v₁, a₂, σ₂, v₂, p, ⟨b₁, A₁, l₁, _, (u₁.of_lr ry₁ my₁).of_pre' r₁ m₁⟩,
+          ⟨b₂, A₂, l₂, _, (u₂.of_lr ry₂ my₂).of_pre' r₂ m₂⟩⟩
 
 theorem ck_contract_ct : ConstantTime isa (Spec.Rsa.checkKeyContract abi 0).pre
     (Spec.Rsa.checkKeyContract abi 0).pub VG.Impl.Rsa.Arm.CheckKey.code := by

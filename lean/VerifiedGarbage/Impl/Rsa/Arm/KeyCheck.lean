@@ -202,12 +202,6 @@ def dChecksW : List (Prog isa) := ltA aD aN ++ divK aD aM1 ++ eqA aVR aDP ++ div
 /-- `keyBody` for a balanced key. -/
 def keyBodyW : Prog isa := seqs ([startW] ++ crtChecksW ++ dChecksW)
 
-/-- The checks of `vg_rsa_check_key`: by words for a balanced key (`KeyDiv.shape4`, with
-`p_len`, `q_len`, `dp_len` and `dq_len` at the stack offsets `oP`, `oQ`, `oDP` and `oDQ`), else
-`keyBody`. -/
-def keyBodyS (oP oQ oDP oDQ : Nat) : Prog isa :=
-  .seq (.block (KeyDiv.shape4 oP oQ oDP oDQ)) (.ite .eq keyBodyW keyBody)
-
 /-! ## Exit -/
 
 /-- The mask returned. -/
