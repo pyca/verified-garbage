@@ -8,6 +8,13 @@ public import VerifiedGarbage.Impl.Weierstrass.X86.Inv
 Twenty batches of thirty divsteps update nine-word signed `f,g` and
 eight-word reduced coefficients `a,b`. Each coefficient reduction divides
 by `2^32`, so the final Montgomery factor includes `2^(2*20)`.
+
+The divsteps and the choice of the final constant are one function for
+every curve whose modulus and input are at the same places (`core`): it
+names no constant of the modulus, but reads `-m⁻¹ mod 2³²` and the constants
+`C` and `Cn` where its caller stored them, past the table (`args`). Each
+inversion (`inv`) stores them, calls it, and multiplies by the constant with
+its curve's multiplication.
 -/
 
 @[expose] public section
@@ -44,6 +51,10 @@ def sT : Nat := P.tbl + 208
 def sU : Nat := P.tbl + 252
 def sW : Nat := P.tbl + 288
 def sCount : Nat := P.tbl + 316
+/-- Where a call of `core` finds `-m⁻¹ mod 2³²`, `C` and `Cn`. -/
+def sMinv : Nat := P.tbl + 320
+def sArgC : Nat := P.tbl + 324
+def sArgCn : Nat := P.tbl + 356
 
 def init : List Instr :=
   copyPad P.sF P.M.mo ++ copyPad P.sG P.base ++ zeros P.sA 8 ++ one8 P.sB ++
@@ -59,8 +70,8 @@ def fgUpdate : List Instr :=
     copy 9 P.sF P.sNF ++ copy 9 P.sG P.sNG
 
 def abUpdate : List Instr :=
-  linear (P.sW + 12) (P.sW + 16) P.sT P.sA P.sB P.sU 8 7 ++ reduce P.M P.sT P.sU P.sNF ++
-    linear (P.sW + 20) (P.sW + 24) P.sT P.sA P.sB P.sU 8 7 ++ reduce P.M P.sT P.sU P.sB ++
+  linear (P.sW + 12) (P.sW + 16) P.sT P.sA P.sB P.sU 8 7 ++ reduce P.M P.sMinv P.sT P.sU P.sNF ++
+    linear (P.sW + 20) (P.sW + 24) P.sT P.sA P.sB P.sU 8 7 ++ reduce P.M P.sMinv P.sT P.sU P.sB ++
     copy 8 P.sA P.sNF
 
 def batchEnd : List Instr :=
@@ -69,11 +80,22 @@ def batchEnd : List Instr :=
 def batch : Prog isa :=
   .seq (.seq (.block P.batchStart) (wordSteps P.sW 30)) (.block (P.fgUpdate ++ P.abUpdate ++ P.batchEnd))
 
-def finish : Prog isa :=
-  .seq (.block (setConst 4 P.sNF P.C ++ setConst 4 P.sNG P.Cn ++ maskOf P.sF ++ sel 8 P.sNF P.sNF P.sNG))
-    (Mont.mulCall P.F P.out P.sA P.sNF)
+/-- `C` and `Cn` from the arguments to `f'` and `g'`, and `C` or `Cn` by the
+sign of `f`, to `f'`. -/
+def finishPrep : List Instr :=
+  copy 8 P.sNF P.sArgC ++ copy 8 P.sNG P.sArgCn ++ maskOf P.sF ++ sel 8 P.sNF P.sNF P.sNG
 
-def inv : Prog isa := .seq (.block P.init) (.seq (.loop P.batch .ne) P.finish)
+/-- The function that inversions share: the divsteps, and the final
+constant to `f'`. -/
+def core : Prog isa := .seq (.block P.init) (.seq (.loop P.batch .ne) (.block P.finishPrep))
+
+/-- What an inversion stores for `core`: `-m⁻¹ mod 2³²`, `C` and `Cn`. -/
+def args : List Instr := setWord P.sMinv (minv32 P.M) ++ setConst 4 P.sArgC P.C ++ setConst 4 P.sArgCn P.Cn
+
+/-- `[out] = [base]^(p-2)` in Montgomery's form: the arguments, a call of
+`core` as the function `name`, and `a` times the constant. -/
+def inv (name : String) : Prog isa :=
+  .seq (.block P.args) (.seq (.call name P.core) (Mont.mulCall P.F P.out P.sA P.sNF))
 
 def ofMod (M : Mod) (F : Impl.Weierstrass.Mont.Modulus) (out base tbl modulus : Nat) : InvCfg :=
   let C := 2 ^ 40 * (2 ^ 256) ^ 3 % modulus
