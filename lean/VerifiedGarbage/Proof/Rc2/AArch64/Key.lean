@@ -5,7 +5,6 @@ public import VerifiedGarbage.Proof.Framework.AArch64.Spill
 public import VerifiedGarbage.Proof.Framework.Semantics
 public import VerifiedGarbage.Proof.Rc2.AArch64.ConstantTime
 public import VerifiedGarbage.Proof.Rc2.AArch64.KeyLoop
-public import VerifiedGarbage.Proof.Rc2.AArch64.KeySteps
 public import VerifiedGarbage.Proof.Rc2.AArch64.Lookup
 public import VerifiedGarbage.Proof.Rc2.Contract
 public import VerifiedGarbage.Proof.Rc2.Expansion

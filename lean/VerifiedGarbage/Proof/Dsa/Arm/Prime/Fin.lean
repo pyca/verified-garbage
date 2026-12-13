@@ -3,7 +3,6 @@ module
 public import VerifiedGarbage.Proof.Bignum.Arm.CallOp
 public import VerifiedGarbage.Proof.Bignum.Arm.DoubleBackend
 public import VerifiedGarbage.Proof.Dsa.Arm.Prime.Mont1
-public import VerifiedGarbage.Proof.Dsa.Arm.Prime.Mont10
 public import VerifiedGarbage.Proof.Dsa.Arm.Prime.Mr1
 public import VerifiedGarbage.Proof.Dsa.Arm.Prime.St
 public import VerifiedGarbage.Proof.Dsa.Arm.Prime.Taint8
@@ -13,7 +12,6 @@ public import VerifiedGarbage.Proof.MillerRabin.Arm.Contract
 import VerifiedGarbage.Proof.Bignum.Arm.PrecomputeState
 import VerifiedGarbage.Proof.Dsa.Arm.Prime.Exp7
 import VerifiedGarbage.Proof.Dsa.Arm.Prime.Instr
-import VerifiedGarbage.Proof.Dsa.Arm.Prime.Mont4
 import VerifiedGarbage.Proof.Dsa.Arm.Prime.Mont5
 import VerifiedGarbage.Proof.Dsa.Arm.Prime.Mont8
 import VerifiedGarbage.Proof.Dsa.Arm.Prime.Mr2

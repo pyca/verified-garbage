@@ -8,7 +8,6 @@ public import VerifiedGarbage.Impl.Ed448.WnafWide
 public import VerifiedGarbage.Impl.X448.AArch64.Fast
 public import VerifiedGarbage.Proof.Ed448.AArch64.Point56.AsFn
 public import VerifiedGarbage.Proof.Ed448.AArch64.Point56.Call
-public import VerifiedGarbage.Proof.Ed448.AArch64.Sparse.BufferFrame
 public import VerifiedGarbage.Proof.Ed448.AArch64.Sparse.Const
 public import VerifiedGarbage.Proof.Ed448.AArch64.Sparse.Core
 public import VerifiedGarbage.Proof.Ed448.AArch64.Sparse.JointDigits
@@ -19,7 +18,6 @@ public import VerifiedGarbage.Proof.Ed448.AArch64.VerifyChecks
 public import VerifiedGarbage.Proof.Ed448.AArch64.Window.CopyK
 public import VerifiedGarbage.Proof.Ed448.AArch64.Window.Front
 public import VerifiedGarbage.Proof.Ed448.AArch64.Window.Move
-public import VerifiedGarbage.Proof.Ed448.AArch64.Window.Table
 public import VerifiedGarbage.Proof.Ed448.AArch64.Window.TableInit
 public import VerifiedGarbage.Proof.Ed448.Ref
 public import VerifiedGarbage.Proof.Ed448.WnafWide.Word

@@ -10,7 +10,6 @@ import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.RsaOaep.PPC64LE.View
 public import VerifiedGarbage.Proof.Framework.ICall
 import VerifiedGarbage.Proof.Framework.PPC64LE.Syms
-public import VerifiedGarbage.Proof.RsaOaep.PPC64LE.MgfSteps
 
 /-! ### `RsaOaep.PPC64LE.Mgf`, which this module and modules that import it used -/
 

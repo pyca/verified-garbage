@@ -3,7 +3,6 @@ module
 public import VerifiedGarbage.Impl.ChaCha20Poly1305.AArch64.Poly
 public import VerifiedGarbage.Impl.ChaCha20Poly1305.AArch64.Stitch
 public import VerifiedGarbage.Proof.ChaCha20.AArch64.Mixed8.Check
-public import VerifiedGarbage.Proof.ChaCha20.AArch64.Mixed8.Loop
 public import VerifiedGarbage.Proof.ChaCha20.AArch64.Mixed8.Rounds
 public import VerifiedGarbage.Proof.ChaCha20.AArch64.Mixed8.Save
 public import VerifiedGarbage.Proof.Framework.AArch64.VecPreserved

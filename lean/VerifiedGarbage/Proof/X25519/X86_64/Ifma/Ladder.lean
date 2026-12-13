@@ -9,7 +9,6 @@ import VerifiedGarbage.Proof.Framework.PlainSimp
 import VerifiedGarbage.Proof.Framework.X86_64.Exec
 import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
 import VerifiedGarbage.Proof.X25519.X86_64.Env
-import VerifiedGarbage.Proof.X25519.X86_64.Ifma.Finish
 import VerifiedGarbage.Proof.X25519.X86_64.Ifma.Setup
 
 /-!

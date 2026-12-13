@@ -1,10 +1,8 @@
 module
 
 public import VerifiedGarbage.Proof.AesGcm.X86_64.ContiguousBulk
-public import VerifiedGarbage.Proof.AesGcm.X86_64.ContiguousCtr
 public import VerifiedGarbage.Proof.AesGcm.X86_64.ContiguousRecord
 public import VerifiedGarbage.Proof.AesGcm.X86_64.ContiguousScalar
-public import VerifiedGarbage.Proof.AesGcm.X86_64.ContiguousTail
 public import VerifiedGarbage.Proof.AesGcm.X86_64.OneBlocks.CT
 public import VerifiedGarbage.Proof.AesGcm.X86_64.Short.CT
 import VerifiedGarbage.Proof.AesGcm.X86_64.Absorb

@@ -36,7 +36,6 @@ import VerifiedGarbage.Proof.Rsa.Arm.Stage.VP
 import VerifiedGarbage.Proof.Rsa.BoolNat
 import VerifiedGarbage.Proof.Rsa.Sub32
 import VerifiedGarbage.Proof.Rsa.TwosMath
-import VerifiedGarbage.Proof.RsaKeyGen.Arm.Key.Half
 import VerifiedGarbage.Proof.RsaKeyGen.Arm.Key.Mul
 import VerifiedGarbage.Proof.RsaKeyGen.Arm.Key.Taint2
 meta import VerifiedGarbage.Proof.RsaKeyGen.Arm.Key.Taint0

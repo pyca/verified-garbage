@@ -58,7 +58,6 @@ public import VerifiedGarbage.Proof.Bignum.X86_64.PubFail
 public import VerifiedGarbage.Proof.Bignum.X86_64.PubVerified
 public import VerifiedGarbage.Proof.Bignum.X86_64.R2aStep
 public import VerifiedGarbage.Proof.Bignum.X86_64.R2aSub
-public import VerifiedGarbage.Proof.Bignum.X86_64.R2aWord
 public import VerifiedGarbage.Proof.Bignum.X86_64.R2wAdd
 public import VerifiedGarbage.Proof.Bignum.X86_64.R2wStep
 public import VerifiedGarbage.Proof.Bignum.X86_64.Reduce

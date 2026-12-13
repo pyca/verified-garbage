@@ -15,7 +15,6 @@ import Batteries.Tactic.PermuteGoals
 import Batteries.Tactic.SeqFocus
 import VerifiedGarbage.Impl.X448.AArch64.Base
 import VerifiedGarbage.Proof.Ed448.AArch64.Sparse.Magnitude
-import VerifiedGarbage.Proof.Ed448.AArch64.Sparse.SelectCopy
 import VerifiedGarbage.Proof.Ed448.AArch64.Window.Move
 import VerifiedGarbage.Proof.Framework.AArch64.Exec
 import VerifiedGarbage.Proof.Framework.AArch64.RegUpd

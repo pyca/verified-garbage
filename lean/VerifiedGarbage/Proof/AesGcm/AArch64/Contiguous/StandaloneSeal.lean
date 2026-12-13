@@ -4,7 +4,6 @@ public import VerifiedGarbage.Proof.AesGcm.AArch64.Contiguous.StandaloneAuthStag
 public import VerifiedGarbage.Proof.AesGcm.AArch64.Contiguous.StandaloneFrame
 public import VerifiedGarbage.Proof.AesGcm.AArch64.Contiguous.TagReturn
 import VerifiedGarbage.Proof.AesGcm.AArch64.Body
-import VerifiedGarbage.Proof.AesGcm.AArch64.Contiguous.StandaloneReturn
 import VerifiedGarbage.Proof.AesGcm.AArch64.Fast.Front
 import VerifiedGarbage.Proof.AesGcm.AArch64.Seal
 import VerifiedGarbage.Proof.Framework.AArch64.Exec

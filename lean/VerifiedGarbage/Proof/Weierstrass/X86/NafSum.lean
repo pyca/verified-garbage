@@ -22,7 +22,6 @@ public import VerifiedGarbage.Proof.Weierstrass.X86.TCombDigit
 import VerifiedGarbage.Proof.Weierstrass.X86.Loop
 import VerifiedGarbage.Proof.Mont.X86.Instr
 import VerifiedGarbage.Proof.Framework.X86.RegUpd
-import VerifiedGarbage.Proof.Weierstrass.X86.NafPoint
 import VerifiedGarbage.Proof.Weierstrass.X86.TComb
 
 /-! ### `Weierstrass.X86.NafEntry`, which this module and modules that import it used -/

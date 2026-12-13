@@ -2,7 +2,6 @@ module
 
 public import VerifiedGarbage.Impl.Weierstrass.PPC64LE.Mont
 import VerifiedGarbage.Proof.Mont.PPC64LE.Loop
-import VerifiedGarbage.Proof.Mont.PPC64LE.Carry
 import VerifiedGarbage.Proof.Framework.PPC64LE.Carry
 import VerifiedGarbage.Proof.Mont.PPC64LE.Const
 import VerifiedGarbage.Proof.Framework.Block

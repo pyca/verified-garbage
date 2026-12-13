@@ -22,7 +22,6 @@ import VerifiedGarbage.Proof.Rsa.PPC64LE.CvLoads
 import VerifiedGarbage.Proof.RsaKeyGen.HalveBounds
 import VerifiedGarbage.Proof.RsaKeyGen.KeyInv
 import VerifiedGarbage.Proof.RsaKeyGen.OddInverseQuotient
-import VerifiedGarbage.Proof.RsaKeyGen.PPC64LE.Key.Env2
 
 
 /-! ### `RsaKeyGen.PPC64LE.Key.Mul`, which this module and modules that import it used -/
