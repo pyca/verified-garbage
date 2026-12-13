@@ -60,10 +60,13 @@ call {vg_sha512_finalize_scratch}
 25:
 .base64 "i3wkBIt0JAhVUVJWVw=="
 call {vg_hmac_sha512_256_init_scratch}
-.base64 "WFhYWFiJ6IuYUAcAAIuwVAcAAIu4WAcAAIuoXAcAAGYP78C5AAAAAPMPf4QkWA0AAInhgcFADQAA"
-26:
-.base64 "g+lA8w9/QRjzD39BKPMPf0E48w9/QUg54Q=="
-jne 26b
+.base64 "WFhYWFiJ6IuYUAcAAIuwVAcAAIu4WAcAAIuoXAcAAGYP78C5AAAAAPMPf4QkWA0AAA=="
+push edi
+lea edi, [esp + 28]
+mov ecx, 848
+xor eax, eax
+rep stosd
+pop edi
 .base64 "uQAAAACNpCRoDQAA"
 jmp 21b
 .p2align 6"#,

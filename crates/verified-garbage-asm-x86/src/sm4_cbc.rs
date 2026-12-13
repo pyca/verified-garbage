@@ -79,10 +79,13 @@ call {vg_sm4_crypt_prepared}
 .base64 "WFiJt6gFAACJr6wFAACLt6gFAACLr6wFAACLhwABAACJh7AFAACLhwQBAACJh7QFAACLhwgBAACJh7gFAACLhwwBAACJh7wFAACLhwABAACJBouHBAEAAIlGBIuHCAEAAIlGCIuHDAEAAIlGDIPGEIPtAYm3qAUAAImvrAUAAA=="
 jne 21b
 20:
-.base64 "i3QkCIuHsAUAAIkGi4e0BQAAiUYEi4e4BQAAiUYIi4e8BQAAiUYMi5+YBQAAi7ecBQAAi6+kBQAAi7+gBQAAZg/vwLkAAAAAieGBwcAFAAA="
-22:
-.base64 "g+lA8w9/QRjzD39BKPMPf0E48w9/QUg54Q=="
-jne 22b
+.base64 "i3QkCIuHsAUAAIkGi4e0BQAAiUYEi4e4BQAAiUYIi4e8BQAAiUYMi5+YBQAAi7ecBQAAi6+kBQAAi7+gBQAAZg/vwLkAAAAA"
+push edi
+lea edi, [esp + 28]
+mov ecx, 368
+xor eax, eax
+rep stosd
+pop edi
 .base64 "uQAAAACNpCTYBQAAjaQkFPr//7kAAAAAiQwkiUwkBIlMJAiJTCQMiUwkEIlMJBSJTCQYiUwkHIlMJCCJTCQkiUwkKI2kJOwFAAC4AAAAALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
 .p2align 6"#,
         vg_sm4_prepare_keys = sym super::sm4::vg_sm4_prepare_keys::vg_sm4_prepare_keys,
@@ -210,10 +213,13 @@ call {vg_sm4_crypt_prepared}
 .base64 "WFiJt6gFAACJr6wFAACLt6gFAACLr6wFAACLhwABAAAzh7AFAACJhwABAACLhwQBAAAzh7QFAACJhwQBAACLhwgBAAAzh7gFAACJhwgBAACLhwwBAAAzh7wFAACJhwwBAACLBomHsAUAAItGBImHtAUAAItGCImHuAUAAItGDImHvAUAAIuHAAEAAIkGi4cEAQAAiUYEi4cIAQAAiUYIi4cMAQAAiUYMg8YQg+0BibeoBQAAia+sBQAA"
 jne 27b
 26:
-.base64 "i3QkCIuHsAUAAIkGi4e0BQAAiUYEi4e4BQAAiUYIi4e8BQAAiUYMi5+YBQAAi7ecBQAAi6+kBQAAi7+gBQAAZg/vwLkAAAAAieGBwcAFAAA="
-28:
-.base64 "g+lA8w9/QRjzD39BKPMPf0E48w9/QUg54Q=="
-jne 28b
+.base64 "i3QkCIuHsAUAAIkGi4e0BQAAiUYEi4e4BQAAiUYIi4e8BQAAiUYMi5+YBQAAi7ecBQAAi6+kBQAAi7+gBQAAZg/vwLkAAAAA"
+push edi
+lea edi, [esp + 28]
+mov ecx, 368
+xor eax, eax
+rep stosd
+pop edi
 .base64 "uQAAAACNpCTYBQAAjaQkFPr//7kAAAAAiQwkiUwkBIlMJAiJTCQMiUwkEIlMJBSJTCQYiUwkHIlMJCCJTCQkiUwkKI2kJOwFAAC4AAAAALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
 .p2align 6"#,
         vg_sm4_prepare_keys = sym super::sm4::vg_sm4_prepare_keys::vg_sm4_prepare_keys,

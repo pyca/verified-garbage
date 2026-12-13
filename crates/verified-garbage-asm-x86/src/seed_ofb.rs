@@ -87,10 +87,13 @@ call {vg_seed_crypt16_sse2}
 .base64 "i7cQBwAAi68UBwAAi4cABAAAiYcYBwAAi4cEBAAAiYccBwAAi4cIBAAAiYcgBwAAi4cMBAAAiYckBwAAiwYzhwAEAACJBotGBDOHBAQAAIlGBItGCDOHCAQAAIlGCItGDDOHDAQAAIlGDIPGEIPtAYm3EAcAAImvFAcAAA=="
 jne 22b
 21:
-.base64 "i3QkCIuHGAcAAIkGi4ccBwAAiUYEi4cgBwAAiUYIi4ckBwAAiUYMi58ABwAAi7cEBwAAi68MBwAAi78IBwAAZg/vwLkAAAAA8w9/hCQYBwAA8w9/hCQoBwAAiYwkOAcAAImMJDwHAACJ4YHBAAcAAA=="
-23:
-.base64 "g+lA8w9/QRjzD39BKPMPf0E48w9/QUg54Q=="
-jne 23b
+.base64 "i3QkCIuHGAcAAIkGi4ccBwAAiUYEi4cgBwAAiUYIi4ckBwAAiUYMi58ABwAAi7cEBwAAi68MBwAAi78IBwAAZg/vwLkAAAAA8w9/hCQYBwAA8w9/hCQoBwAAiYwkOAcAAImMJDwHAAA="
+push edi
+lea edi, [esp + 28]
+mov ecx, 448
+xor eax, eax
+rep stosd
+pop edi
 .base64 "uQAAAACNpCREBwAAjaQktPj//7kAAAAAiQwkiUwkBIlMJAiJTCQMiUwkEIlMJBSJTCQYiUwkHImMJEgHAACNpCRMBwAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
 .p2align 6"#,
         vg_seed_crypt16_sse2 = sym super::seed::vg_seed_crypt16_sse2::vg_seed_crypt16_sse2,
@@ -202,10 +205,13 @@ jne 25b
 24:
 jne 22b
 21:
-.base64 "i3QkCIuHGAcAAIkGi4ccBwAAiUYEi4cgBwAAiUYIi4ckBwAAiUYMi58ABwAAi7cEBwAAi68MBwAAi78IBwAAZg/vwLkAAAAA8w9/hCQYBwAA8w9/hCQoBwAAiYwkOAcAAImMJDwHAACJ4YHBAAcAAA=="
-26:
-.base64 "g+lA8w9/QRjzD39BKPMPf0E48w9/QUg54Q=="
-jne 26b
+.base64 "i3QkCIuHGAcAAIkGi4ccBwAAiUYEi4cgBwAAiUYIi4ckBwAAiUYMi58ABwAAi7cEBwAAi68MBwAAi78IBwAAZg/vwLkAAAAA8w9/hCQYBwAA8w9/hCQoBwAAiYwkOAcAAImMJDwHAAA="
+push edi
+lea edi, [esp + 28]
+mov ecx, 448
+xor eax, eax
+rep stosd
+pop edi
 .base64 "uQAAAACNpCREBwAAjaQktPj//7kAAAAAiQwkiUwkBIlMJAiJTCQMiUwkEIlMJBSJTCQYiUwkHImMJEgHAACNpCRMBwAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
 .p2align 6"#,
         vg_seed_crypt16_sse2 = sym super::seed::vg_seed_crypt16_sse2::vg_seed_crypt16_sse2,

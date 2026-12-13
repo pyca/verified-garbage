@@ -60,10 +60,13 @@ call {vg_sha256_finalize_scratch_shani}
 25:
 .base64 "i3wkBIt0JAhVUVJWVw=="
 call {vg_hmac_sha224_init_scratch_shani}
-.base64 "WFhYWFiJ6IuYQAMAAIuwRAMAAIu4SAMAAIuoTAMAAGYP78C5AAAAAInhgcFABgAA"
-26:
-.base64 "g+lA8w9/QRjzD39BKPMPf0E48w9/QUg54Q=="
-jne 26b
+.base64 "WFhYWFiJ6IuYQAMAAIuwRAMAAIu4SAMAAIuoTAMAAGYP78C5AAAAAA=="
+push edi
+lea edi, [esp + 28]
+mov ecx, 400
+xor eax, eax
+rep stosd
+pop edi
 .base64 "uQAAAACNpCRYBgAA"
 jmp 21b
 .p2align 6"#,
@@ -162,10 +165,13 @@ call {vg_sha256_finalize_scratch}
 25:
 .base64 "i3wkBIt0JAhVUVJWVw=="
 call {vg_hmac_sha224_init_scratch}
-.base64 "WFhYWFiJ6IuYQAMAAIuwRAMAAIu4SAMAAIuoTAMAAGYP78C5AAAAAInhgcFABgAA"
-26:
-.base64 "g+lA8w9/QRjzD39BKPMPf0E48w9/QUg54Q=="
-jne 26b
+.base64 "WFhYWFiJ6IuYQAMAAIuwRAMAAIu4SAMAAIuoTAMAAGYP78C5AAAAAA=="
+push edi
+lea edi, [esp + 28]
+mov ecx, 400
+xor eax, eax
+rep stosd
+pop edi
 .base64 "uQAAAACNpCRYBgAA"
 jmp 21b
 .p2align 6"#,

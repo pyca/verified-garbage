@@ -176,10 +176,13 @@ jb 27f
 .base64 "gcaAAAAAKc2Jt6gFAACJr6wFAAA="
 jne 22b
 21:
-.base64 "i5+YBQAAi7ecBQAAi6+kBQAAi7+gBQAAZg/vwLkAAAAAieGBwcAFAAA="
-28:
-.base64 "g+lA8w9/QRTzD39BJPMPf0E08w9/QUQ54Q=="
-jne 28b
+.base64 "i5+YBQAAi7ecBQAAi6+kBQAAi7+gBQAAZg/vwLkAAAAA"
+push edi
+lea edi, [esp + 24]
+mov ecx, 368
+xor eax, eax
+rep stosd
+pop edi
 .base64 "uQAAAACNpCTUBQAAjaQkGPr//7kAAAAAiQwkiUwkBIlMJAiJTCQMiUwkEIlMJBSJTCQYiUwkHIlMJCCJTCQkjaQk6AUAALgAAAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
 .p2align 6"#,
         vg_sm4_crypt_prepared = sym super::sm4::vg_sm4_crypt_prepared::vg_sm4_crypt_prepared,
@@ -302,10 +305,13 @@ jb 27f
 .base64 "gcaAAAAAKc2Jt6gFAACJr6wFAAA="
 jne 22b
 21:
-.base64 "i5+YBQAAi7ecBQAAi6+kBQAAi7+gBQAAZg/vwLkAAAAAieGBwcAFAAA="
-28:
-.base64 "g+lA8w9/QRTzD39BJPMPf0E08w9/QUQ54Q=="
-jne 28b
+.base64 "i5+YBQAAi7ecBQAAi6+kBQAAi7+gBQAAZg/vwLkAAAAA"
+push edi
+lea edi, [esp + 24]
+mov ecx, 368
+xor eax, eax
+rep stosd
+pop edi
 .base64 "uQAAAACNpCTUBQAAjaQkGPr//7kAAAAAiQwkiUwkBIlMJAiJTCQMiUwkEIlMJBSJTCQYiUwkHIlMJCCJTCQkjaQk6AUAALgAAAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
 .p2align 6"#,
         vg_sm4_crypt_prepared = sym super::sm4::vg_sm4_crypt_prepared::vg_sm4_crypt_prepared,

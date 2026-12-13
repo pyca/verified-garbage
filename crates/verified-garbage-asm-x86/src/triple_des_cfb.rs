@@ -153,10 +153,13 @@ call {vg_triple_des_encrypt_batch}
 .base64 "WFiLt6AEAACLr6QEAACLBjOHEAIAAIkGi0YEM4cUAgAAiUYEg8YIg+0BibegBAAAia+kBAAA"
 jne 211b
 210:
-.base64 "i3QkCIuHqAQAAIkGi4esBAAAiUYEi5+QBAAAi7eUBAAAi6+cBAAAi7+YBAAAZg/vwLkAAAAA8w9/hCSYBAAA8w9/hCSoBAAA8w9/hCS4BAAAiYwkyAQAAImMJMwEAACJ4YHBgAQAAA=="
-212:
-.base64 "g+lA8w9/QRjzD39BKPMPf0E48w9/QUg54Q=="
-jne 212b
+.base64 "i3QkCIuHqAQAAIkGi4esBAAAiUYEi5+QBAAAi7eUBAAAi6+cBAAAi7+YBAAAZg/vwLkAAAAA8w9/hCSYBAAA8w9/hCSoBAAA8w9/hCS4BAAAiYwkyAQAAImMJMwEAAA="
+push edi
+lea edi, [esp + 28]
+mov ecx, 288
+xor eax, eax
+rep stosd
+pop edi
 .base64 "uQAAAACNpCTQBAAAjaQkIPv//7kAAAAAiQwkiUwkBIlMJAiJTCQMiUwkEIlMJBSJTCQYiUwkHIlMJCCJTCQkjaQk4AQAALgAAAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
 .p2align 6"#,
         vg_triple_des_encrypt_batch = sym super::triple_des::vg_triple_des_encrypt_batch::vg_triple_des_encrypt_batch,

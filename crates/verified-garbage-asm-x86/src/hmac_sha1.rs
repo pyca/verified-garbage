@@ -64,10 +64,13 @@ call {vg_sha1_finalize_scratch_shani}
 25:
 .base64 "i3wkBIt0JAhVUVJWVw=="
 call {vg_hmac_sha1_init_scratch_shani}
-.base64 "WFhYWFiJ6IuYwAEAAIuwxAEAAIu4yAEAAIuozAEAAGYP78C5AAAAAPMPf4QkWAQAAPMPf4QkaAQAAInhgcFABAAA"
-26:
-.base64 "g+lA8w9/QRjzD39BKPMPf0E48w9/QUg54Q=="
-jne 26b
+.base64 "WFhYWFiJ6IuYwAEAAIuwxAEAAIu4yAEAAIuozAEAAGYP78C5AAAAAPMPf4QkWAQAAPMPf4QkaAQAAA=="
+push edi
+lea edi, [esp + 28]
+mov ecx, 272
+xor eax, eax
+rep stosd
+pop edi
 .base64 "uQAAAACNpCR4BAAA"
 jmp 21b
 .p2align 6"#,
@@ -170,10 +173,13 @@ call {vg_sha1_finalize_scratch}
 25:
 .base64 "i3wkBIt0JAhVUVJWVw=="
 call {vg_hmac_sha1_init_scratch}
-.base64 "WFhYWFiJ6IuYwAEAAIuwxAEAAIu4yAEAAIuozAEAAGYP78C5AAAAAPMPf4QkWAQAAPMPf4QkaAQAAInhgcFABAAA"
-26:
-.base64 "g+lA8w9/QRjzD39BKPMPf0E48w9/QUg54Q=="
-jne 26b
+.base64 "WFhYWFiJ6IuYwAEAAIuwxAEAAIu4yAEAAIuozAEAAGYP78C5AAAAAPMPf4QkWAQAAPMPf4QkaAQAAA=="
+push edi
+lea edi, [esp + 28]
+mov ecx, 272
+xor eax, eax
+rep stosd
+pop edi
 .base64 "uQAAAACNpCR4BAAA"
 jmp 21b
 .p2align 6"#,

@@ -148,10 +148,13 @@ jb 27f
 .base64 "Kc8="
 jne 21b
 20:
-.base64 "ieiLqAACAACLmAQCAACLsAgCAACLuAwCAABmD+/AuQAAAACJ4YHBAAQAAA=="
-28:
-.base64 "g+lA8w9/QRTzD39BJPMPf0E08w9/QUQ54Q=="
-jne 28b
+.base64 "ieiLqAACAACLmAQCAACLsAgCAACLuAwCAABmD+/AuQAAAAA="
+push edi
+lea edi, [esp + 24]
+mov ecx, 256
+xor eax, eax
+rep stosd
+pop edi
 .base64 "uQAAAACNpCQUBAAAjaQk3Pv//7kAAAAAiQwkiUwkBIlMJAiJTCQMiUwkEIlMJBSJTCQYiUwkHIlMJCCNpCQkBAAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
 .p2align 6"#,
         vg_triple_des_encrypt_batch = sym super::triple_des::vg_triple_des_encrypt_batch::vg_triple_des_encrypt_batch,
@@ -207,10 +210,13 @@ jb 27f
 .base64 "Kc8="
 jne 21b
 20:
-.base64 "ieiLqAACAACLmAQCAACLsAgCAACLuAwCAABmD+/AuQAAAACJ4YHBAAQAAA=="
-28:
-.base64 "g+lA8w9/QRTzD39BJPMPf0E08w9/QUQ54Q=="
-jne 28b
+.base64 "ieiLqAACAACLmAQCAACLsAgCAACLuAwCAABmD+/AuQAAAAA="
+push edi
+lea edi, [esp + 24]
+mov ecx, 256
+xor eax, eax
+rep stosd
+pop edi
 .base64 "uQAAAACNpCQUBAAAjaQk3Pv//7kAAAAAiQwkiUwkBIlMJAiJTCQMiUwkEIlMJBSJTCQYiUwkHIlMJCCNpCQkBAAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
 .p2align 6"#,
         vg_triple_des_decrypt_batch = sym super::triple_des::vg_triple_des_decrypt_batch::vg_triple_des_decrypt_batch,

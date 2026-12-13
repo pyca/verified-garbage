@@ -101,10 +101,13 @@ call {vg_camellia_crypt16_sse2}
 .base64 "i7fwBQAAi6/0BQAAi4fAAgAAiYf4BQAAi4fEAgAAiYf8BQAAi4fIAgAAiYcABgAAi4fMAgAAiYcEBgAAiwYzh8ACAACJBotGBDOHxAIAAIlGBItGCDOHyAIAAIlGCItGDDOHzAIAAIlGDIPGEIPtAYm38AUAAImv9AUAAA=="
 jne 24b
 23:
-.base64 "i3QkDIuH+AUAAIkGi4f8BQAAiUYEi4cABgAAiUYIi4cEBgAAiUYMi5/gBQAAi7fkBQAAi6/sBQAAi7/oBQAAZg/vwLkAAAAAiYwkHAYAAImMJCAGAACJ4YHBAAYAAA=="
-25:
-.base64 "g+lA8w9/QRzzD39BLPMPf0E88w9/QUw54Q=="
-jne 25b
+.base64 "i3QkDIuH+AUAAIkGi4f8BQAAiUYEi4cABgAAiUYIi4cEBgAAiUYMi5/gBQAAi7fkBQAAi6/sBQAAi7/oBQAAZg/vwLkAAAAAiYwkHAYAAImMJCAGAAA="
+push edi
+lea edi, [esp + 32]
+mov ecx, 384
+xor eax, eax
+rep stosd
+pop edi
 .base64 "uQAAAACNpCQoBgAAjaQk1Pn//7kAAAAAiQwkiUwkBIlMJAiJTCQMiUwkEIlMJBSJTCQYiUwkHImMJCgGAACNpCQsBgAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
 .p2align 6"#,
         vg_camellia_crypt16_sse2 = sym super::camellia::vg_camellia_crypt16_sse2::vg_camellia_crypt16_sse2,
@@ -230,10 +233,13 @@ jne 27b
 26:
 jne 24b
 23:
-.base64 "i3QkDIuH+AUAAIkGi4f8BQAAiUYEi4cABgAAiUYIi4cEBgAAiUYMi5/gBQAAi7fkBQAAi6/sBQAAi7/oBQAAZg/vwLkAAAAAiYwkHAYAAImMJCAGAACJ4YHBAAYAAA=="
-28:
-.base64 "g+lA8w9/QRzzD39BLPMPf0E88w9/QUw54Q=="
-jne 28b
+.base64 "i3QkDIuH+AUAAIkGi4f8BQAAiUYEi4cABgAAiUYIi4cEBgAAiUYMi5/gBQAAi7fkBQAAi6/sBQAAi7/oBQAAZg/vwLkAAAAAiYwkHAYAAImMJCAGAAA="
+push edi
+lea edi, [esp + 32]
+mov ecx, 384
+xor eax, eax
+rep stosd
+pop edi
 .base64 "uQAAAACNpCQoBgAAjaQk1Pn//7kAAAAAiQwkiUwkBIlMJAiJTCQMiUwkEIlMJBSJTCQYiUwkHImMJCgGAACNpCQsBgAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
 .p2align 6"#,
         vg_camellia_crypt16_sse2 = sym super::camellia::vg_camellia_crypt16_sse2::vg_camellia_crypt16_sse2,
