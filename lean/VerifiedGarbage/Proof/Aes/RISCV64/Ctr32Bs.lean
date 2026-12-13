@@ -26,7 +26,7 @@ The prologue is `Ctr32.lean`'s but for our return address, which is always
 saved. From eight blocks up, a loop (`bsConvLoop_ok`) writes the round keys
 that `encrypt4` takes to the scratch buffer, and the groups are
 `vg_aes_ctr32`'s; with fewer, they are `groupsK_ok` with the round keys
-outside the scratch buffer and `ra`, which `encrypt4K .ra` compares with the
+outside the scratch buffer and `ra`, which `encrypt4KA .ra` compares with the
 round key pointer (`bsKb_wp`).
 -/
 
@@ -845,7 +845,7 @@ theorem correctBsWith {o : Bool} {s₀ : State} {S : Addr} {w : List Byte} (hp :
       obtain a0₆ : s₆.gpr .a0 = BK := by rw [k₆ _ (by decide) (by decide) (by decide), a0₄]
       obtain a3₆ : s₆.gpr .a3 = D := by rw [k₆ _ (by decide) (by decide) (by decide), a3₄]
       obtain a4₆ : s₆.gpr .a4 = s₀.gpr .a4 := by rw [k₆ _ (by decide) (by decide) (by decide), a4₄]
-      obtain hs : GSetupK (encrypt4K .ra) s₆ X b S D n R w icb :=
+      obtain hs : GSetupK (encrypt4KA .ra) s₆ X b S D n R w icb :=
         { scr := ⟨by rw [wr₆']; exact hscr₄.wr, hb₆⟩
           base := hb₆
           masks := by rw [m₆']; exact mk₄
@@ -855,7 +855,7 @@ theorem correctBsWith {o : Bool} {s₀ : State} {S : Addr} {w : List Byte} (hp :
           hn := n16
           sep := dDS
           ssep := hp.sS
-          crypt_ok := fun s₁ scr hb mk ha hra hrd hwr hf _ hin => encrypt4K_ok (K := ⟨BK, 960⟩)
+          crypt_ok := fun s₁ scr hb mk ha hra hrd hwr hf _ hin => encrypt4KA_ok (K := ⟨BK, 960⟩)
             { scr := scr
               masks := mk
               rounds := hR

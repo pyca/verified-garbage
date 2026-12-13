@@ -1105,7 +1105,7 @@ theorem groupsK_ok {o : Bool} {m₀ : Mem} {crypt : Prog isa} {s₂ : State} {X 
 /-- `encrypt4`, with the round keys in the scratch buffer. -/
 theorem GSetup.toK {s₂ : State} {X b S D : Addr} {n R : Nat} {w : List Byte} {icb : Spec.Gcm.Block}
     (hs : GSetup s₂ X b S D n R w icb) (a0 : s₂.gpr .a0 = b + BitVec.ofNat 64 (1920 - 64 * R)) :
-    GSetupK encrypt4 s₂ X b S D n R w icb where
+    GSetupK encrypt4A s₂ X b S D n R w icb where
   scr := hs.scr
   base := hs.base
   masks := hs.masks
@@ -1117,7 +1117,7 @@ theorem GSetup.toK {s₂ : State} {X b S D : Addr} {n R : Nat} {w : List Byte} {
   ssep := hs.ssep
   crypt_ok s₁ scr hb mk ha _ _ _ hf _ hin := by
     have hR : R ≤ 14 := by rcases hs.rounds with h | h | h <;> omega_arith
-    exact encrypt4_ok ⟨scr, mk, hs.rounds, by rw [ha, a0, hb],
+    exact encrypt4A_ok ⟨scr, mk, hs.rounds, by rw [ha, a0, hb],
       by rw [ha, a0]; exact keysAt_frame hR hf hs.keys_disj hs.keys⟩ hin
   lo := hs.lo
   hi := hs.hi
@@ -1126,7 +1126,7 @@ theorem groups_ok {o : Bool} {m₀ : Mem} {s₂ : State} {X b S D : Addr} {n R :
     {icb : Spec.Gcm.Block} (hs : GSetup s₂ X b S D n R w icb)
     (a0 : s₂.gpr .a0 = b + BitVec.ofNat 64 (1920 - 64 * R)) (hin : o = false → S = D)
     {s : State} (hi : GInv o m₀ s₂ b S D n R w icb 0 s) :
-    WP isa (ctrGroups encrypt4 o) s (GDone m₀ s₂ b S D n R w icb) :=
+    WP isa (ctrGroups encrypt4A o) s (GDone m₀ s₂ b S D n R w icb) :=
   groupsK_ok (hs.toK a0) hin ⟨hi.hg, hi.a3, hi.sr, hi.a4, hi.base, hi.a0.trans a0.symm,
     hi.ra, hi.rd, hi.wr, hi.sp, hi.frame, hi.num, hi.data⟩
 

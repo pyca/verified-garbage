@@ -127,6 +127,11 @@ def encrypt4K (kb : Reg) : Prog isa :=
   .seq (.block (toBs ++ [movR kp .a0] ++ addRoundKey))
     (.seq (.loop (.block (roundBodyK kb)) (.nonzero t0)) (.block (lastRound ++ fromBs)))
 
+/-- `encrypt4K`, its round loop on a 64-byte boundary (`align 6`, which runs as nothing, before it). -/
+def encrypt4KA (kb : Reg) : Prog isa :=
+  .seq (.block (toBs ++ [movR kp .a0] ++ addRoundKey))
+    (.seq (.block [.align 6]) (.seq (.loop (.block (roundBodyK kb)) (.nonzero t0)) (.block (lastRound ++ fromBs))))
+
 /-- An odd round, from form 0 to form 1, and an even one, back. -/
 def roundA : List Instr := ([.addi kp kp 64] : List Instr) ++ sbox0Code ++ mixColumns1 ++ addRoundKey
 def roundB : List Instr := ([.addi kp kp 64] : List Instr) ++ sbox0Code ++ sr2 ++ mixColumns ++ addRoundKey
@@ -140,6 +145,15 @@ def encrypt4 : Prog isa :=
     (.seq (.loop (.block (roundB ++ roundA ++ [.sub t0 kp sb, .addi t0 t0 (-((lastKey - 64 : Nat) : Int))]))
         (.nonzero t0))
       (.block (lastFx ++ fromBs)))
+
+/-- `encrypt4`, its round loop on a 64-byte boundary (`align 6`, which runs as nothing, before it):
+counter mode's, whose loop of groups runs it from one place. -/
+def encrypt4A : Prog isa :=
+  .seq (.block (toBs ++ [movR kp .a0] ++ addRoundKey ++ roundA))
+    (.seq (.block [.align 6])
+      (.seq (.loop (.block (roundB ++ roundA ++ [.sub t0 kp sb, .addi t0 t0 (-((lastKey - 64 : Nat) : Int))]))
+          (.nonzero t0))
+        (.block (lastFx ++ fromBs))))
 
 /-! ## Counter mode -/
 
@@ -206,7 +220,7 @@ def ctr32With (o : Bool) : Prog isa :=
   .seq (.block (roundSb ++ srcSave o ++ saveRegs ++ maskInit ++ ctrSetup ++ keySetup))
     (.seq (.loop fkBody (.nonzero .a1))
       (.seq (.block (keyDone ++ srcLoad o))
-        (.seq (.ite (.zero .a4) (.block []) (ctrGroups encrypt4 o))
+        (.seq (.ite (.zero .a4) (.block []) (ctrGroups encrypt4A o))
           (.block (restoreRegs ++ srcRestore o)))))
 
 def ctr32 : Prog isa := ctr32With false
@@ -245,8 +259,8 @@ def ctr32BsWith (o : Bool) : Prog isa :=
     (.seq (.ite (.nonzero t0)
         (.seq (.block (bsMove o ++ bsConvSetup))
           (.seq (.loop bsConvBody (.nonzero .a1))
-            (.seq (.block (keyDone ++ srcLoad o)) (ctrGroups encrypt4 o))))
-        (.seq (.block (bsSrc o ++ bsKb)) (.ite (.zero .a4) (.block []) (ctrGroups (encrypt4K .ra) o))))
+            (.seq (.block (keyDone ++ srcLoad o)) (ctrGroups encrypt4A o))))
+        (.seq (.block (bsSrc o ++ bsKb)) (.ite (.zero .a4) (.block []) (ctrGroups (encrypt4KA .ra) o))))
       (.block (restoreRegs ++ srcRestore true)))
 
 def ctr32Bs : Prog isa := ctr32BsWith false

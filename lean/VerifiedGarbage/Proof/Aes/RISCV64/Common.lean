@@ -6,6 +6,8 @@ import VerifiedGarbage.Proof.Framework.RISCV64.Exec
 public import VerifiedGarbage.Proof.Framework.RISCV64.Steps
 import VerifiedGarbage.Proof.Framework.Mem
 public import VerifiedGarbage.Proof.Framework.RISCV64.Align
+import VerifiedGarbage.Proof.Framework.RISCV64.AlignNop
+import VerifiedGarbage.Proof.Framework.Block
 public import VerifiedGarbage.Proof.Framework.RISCV64.Bytes
 import VerifiedGarbage.Proof.Framework.RISCV64.Words64
 public import VerifiedGarbage.Proof.Framework.Bitslice.Sym
@@ -519,6 +521,14 @@ theorem encrypt4K_ok {s₀ : State} {X : Addr} {kb : Reg} {K : Region} {R : Nat}
 
 /-! ## With ShiftRows left out -/
 
+
+/-- `encrypt4KA` runs as `encrypt4K`. -/
+theorem encrypt4KA_ok {s₀ : State} {X : Addr} {kb : Reg} {K : Region} {R : Nat} {w : List Byte}
+    {S : Nat → Spec.Aes.State} (hp : EncPreK s₀ X kb K R w) (hin : InRel (Q s₀) S) :
+    WP isa (encrypt4KA kb) s₀ fun s => Ctx s₀ s ∧ InRel (Q s) (fun b => cipher R w (S b)) := by
+  rw [encrypt4KA, WP.seq_iff]
+  exact WP.mono (WP.seq_iff.mp (encrypt4K_ok hp hin)) fun _ h => VG.RISCV64.wp_align.mpr h
+
 /-- What a round leaves after its round key, with `{63}` added, is the
 round's result. -/
 theorem round_c63 (x : Spec.Aes.State) (rk : List Byte) : c63 (addRoundKey (c63 x) rk) = addRoundKey x rk := by
@@ -634,6 +644,12 @@ theorem encrypt4_ok {S : Nat → Spec.Aes.State} (hp : EncPre s₀ X R w) (hin :
     exact layer_wp (fromBs_ok (hc₄.bsOk hp.scr) (hc₄.bsKs hp.masks)) rfl (by decide) hc₄
       fun s₅ hc₅ h₅ _ => ⟨hc₅, in_of_bs h₅ hbs₄'⟩
 
+/-- `encrypt4A` runs as `encrypt4`. -/
+theorem encrypt4A_ok {S : Nat → Spec.Aes.State} (hp : EncPre s₀ X R w) (hin : InRel (Q s₀) S) :
+    WP isa encrypt4A s₀ fun s => Ctx s₀ s ∧ InRel (Q s) (fun b => cipher R w (S b)) := by
+  rw [encrypt4A, WP.seq_iff]
+  exact WP.mono (WP.seq_iff.mp (encrypt4_ok hp hin)) fun _ h => VG.RISCV64.wp_align.mpr h
+
 end Fixed
 
 end VG.Proof.Aes.RISCV64
@@ -661,6 +677,7 @@ open VG VG.RISCV64 VG.RISCV64.Straight VG.RISCV64.Align VG.RISCV64.Wp VG.Bitslic
 open VG.Spec.Aes (roundKey)
 
 /-! ## Loading a round key -/
+
 
 theorem keyLoad_ok {s : State} {sc : Addr} {off : Nat}
     (hr : ∃ k, 240 ≤ k ∧ (⟨sc, k⟩ : Region) ∈ s.rd ++ s.wr)

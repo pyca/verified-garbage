@@ -53,7 +53,7 @@ taint_summary encrypt4Sum : taint (Taint.ofRegs [.a0, .a5]) encrypt4
 /-! The same with the round keys bitsliced (`vg_aes_ctr32_bs`): the round loop's end is
 computed from `ra`, which is public too. -/
 open VG.RISCV64 in
-taint_summary encrypt4RaSum : taint (Taint.ofRegs [.a0, .a5, .ra]) (encrypt4K .ra)
+taint_summary encrypt4RaSum : taint (Taint.ofRegs [.a0, .a5, .ra]) (encrypt4KA .ra)
   keeping (Taint.ofRegs [.a2, .a3, .a4])
 
 /-! The same of the four blocks' decryption. -/
