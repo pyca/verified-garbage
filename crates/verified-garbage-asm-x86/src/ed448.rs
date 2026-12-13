@@ -31,10 +31,10 @@ call {vg_keccak_squeeze_scratch}
 call {vg_ed448_scalar_base}
 .base64 "uAAAAACJRCQYuAAAAACJRCQcuAAAAACJRCQguAAAAACJRCQkuAAAAACJRCQouAAAAACJRCQsuAAAAACJRCQwuAAAAACJRCQ0uAAAAACJRCQ4uAAAAACJRCQ8uAAAAACJRCRAuAAAAACJRCREuAAAAACJRCRIuAAAAACJRCRMuAAAAACJRCRQuAAAAACJRCRUuAAAAACJRCRYuAAAAACJRCRcuAAAAACJRCRguAAAAACJRCRkuAAAAACJRCRouAAAAACJRCRsuAAAAACJRCRwuAAAAACJRCR0uAAAAACJRCR4uAAAAACJRCR8uAAAAACJhCSAAAAAuAAAAACJhCSEAAAAuAAAAACJhCSIAAAAuAAAAACJhCSMAAAAuAAAAACJhCSQAAAAuAAAAACJhCSUAAAAuAAAAACJhCSYAAAAuAAAAACJhCScAAAAuAAAAACJhCSgAAAAuAAAAACJhCSkAAAAuAAAAACJhCSoAAAAuAAAAACJhCSsAAAAuAAAAACJhCSwAAAAuAAAAACJhCS0AAAAuAAAAACJhCS4AAAAuAAAAACJhCS8AAAAuAAAAACJhCTAAAAAuAAAAACJhCTEAAAAuAAAAACJhCTIAAAAuAAAAACJhCTMAAAAuAAAAACJhCTQAAAAuAAAAACJhCTUAAAAuAAAAACJhCTYAAAAuAAAAACJhCTcAAAAuAAAAACJhCTgAAAAuAAAAACJhCTkAAAAuAAAAACJhCToAAAAuAAAAACJhCTsAAAAuAAAAACJhCTwAAAAuAAAAACJhCT0AAAAuAAAAACJhCT4AAAAuAAAAACJhCT8AAAAWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWGYP78C5AAAAAI2kJOj+///zD38EJPMPf0QkEPMPf0QkIPMPf0QkMPMPf0QkQPMPf0QkUPMPf0QkYPMPf0QkcPMPf4QkgAAAAPMPf4QkkAAAAPMPf4QkoAAAAPMPf4QksAAAAPMPf4QkwAAAAPMPf4Qk0AAAAPMPf4Qk4AAAAPMPf4Qk8AAAAPMPf4QkAAEAAImMJBABAACJjCQUAQAAjaQkGAEAALgAAAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
 .p2align 6"#,
-        vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
-        vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
-        vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
-        vg_ed448_scalar_base = sym super::ed448::vg_ed448_scalar_base::vg_ed448_scalar_base,
+        vg_keccak_absorb_scratch = sym super::ed448::internal_keccak::vg_keccak_absorb_scratch,
+        vg_keccak_pad_scratch = sym super::ed448::internal_keccak::vg_keccak_pad_scratch,
+        vg_keccak_squeeze_scratch = sym super::ed448::internal_keccak::vg_keccak_squeeze_scratch,
+        vg_ed448_scalar_base = sym super::ed448::internal_ed448::vg_ed448_scalar_base,
     )
 }
 
@@ -103,12 +103,12 @@ call {vg_ed448_scalar_reduce}
 call {vg_ed448_scalar_mul_add}
 .base64 "uAAAAACJRCQYuAAAAACJRCQcuAAAAACJRCQguAAAAACJRCQkuAAAAACJRCQouAAAAACJRCQsuAAAAACJRCQwuAAAAACJRCQ0uAAAAACJRCQ4uAAAAACJRCQ8uAAAAACJRCRAuAAAAACJRCREuAAAAACJRCRIuAAAAACJRCRMuAAAAACJRCRQuAAAAACJRCRUuAAAAACJRCRYuAAAAACJRCRcuAAAAACJRCRguAAAAACJRCRkuAAAAACJRCRouAAAAACJRCRsuAAAAACJRCRwuAAAAACJRCR0uAAAAACJRCR4uAAAAACJRCR8uAAAAACJhCSAAAAAuAAAAACJhCSEAAAAuAAAAACJhCSIAAAAuAAAAACJhCSMAAAAuAAAAACJhCSQAAAAuAAAAACJhCSUAAAAuAAAAACJhCSYAAAAuAAAAACJhCScAAAAuAAAAACJhCSgAAAAuAAAAACJhCSkAAAAuAAAAACJhCSoAAAAuAAAAACJhCSsAAAAuAAAAACJhCSwAAAAuAAAAACJhCS0AAAAuAAAAACJhCS4AAAAuAAAAACJhCS8AAAAuAAAAACJhCTAAAAAuAAAAACJhCTEAAAAuAAAAACJhCTIAAAAuAAAAACJhCTMAAAAuAAAAACJhCTQAAAAuAAAAACJhCTUAAAAuAAAAACJhCTYAAAAuAAAAACJhCTcAAAAuAAAAACJhCTgAAAAuAAAAACJhCTkAAAAuAAAAACJhCToAAAAuAAAAACJhCTsAAAAuAAAAACJhCTwAAAAuAAAAACJhCT0AAAAuAAAAACJhCT4AAAAuAAAAACJhCT8AAAAWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWGYP78C5AAAAAI2kJOj+///zD38EJPMPf0QkEPMPf0QkIPMPf0QkMPMPf0QkQPMPf0QkUPMPf0QkYPMPf0QkcPMPf4QkgAAAAPMPf4QkkAAAAPMPf4QkoAAAAPMPf4QksAAAAPMPf4QkwAAAAPMPf4Qk0AAAAPMPf4Qk4AAAAPMPf4Qk8AAAAPMPf4QkAAEAAImMJBABAACJjCQUAQAAjaQkGAEAALgAAAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
 .p2align 6"#,
-        vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
-        vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
-        vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
-        vg_ed448_scalar_reduce = sym super::ed448::vg_ed448_scalar_reduce::vg_ed448_scalar_reduce,
-        vg_ed448_scalar_base = sym super::ed448::vg_ed448_scalar_base::vg_ed448_scalar_base,
-        vg_ed448_scalar_mul_add = sym super::ed448::vg_ed448_scalar_mul_add::vg_ed448_scalar_mul_add,
+        vg_keccak_absorb_scratch = sym super::ed448::internal_keccak::vg_keccak_absorb_scratch,
+        vg_keccak_pad_scratch = sym super::ed448::internal_keccak::vg_keccak_pad_scratch,
+        vg_keccak_squeeze_scratch = sym super::ed448::internal_keccak::vg_keccak_squeeze_scratch,
+        vg_ed448_scalar_reduce = sym super::ed448::internal_ed448::vg_ed448_scalar_reduce,
+        vg_ed448_scalar_base = sym super::ed448::internal_ed448::vg_ed448_scalar_base,
+        vg_ed448_scalar_mul_add = sym super::ed448::internal_ed448::vg_ed448_scalar_mul_add,
     )
 }
 
@@ -158,62 +158,22 @@ call {vg_ed448_verify_equation}
 21:
 .base64 "Zg/vwLkAAAAAjaQk6P7///MPfwQk8w9/RCQQ8w9/RCQg8w9/RCQw8w9/RCRA8w9/RCRQ8w9/RCRg8w9/RCRw8w9/hCSAAAAA8w9/hCSQAAAA8w9/hCSgAAAA8w9/hCSwAAAA8w9/hCTAAAAA8w9/hCTQAAAA8w9/hCTgAAAA8w9/hCTwAAAA8w9/hCQAAQAAiYwkEAEAAImMJBQBAACNpCQYAQAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
 .p2align 6"#,
-        vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
-        vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
-        vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
-        vg_ed448_scalar_reduce = sym super::ed448::vg_ed448_scalar_reduce::vg_ed448_scalar_reduce,
-        vg_ed448_verify_equation = sym super::ed448::vg_ed448_verify_equation::vg_ed448_verify_equation,
+        vg_keccak_absorb_scratch = sym super::ed448::internal_keccak::vg_keccak_absorb_scratch,
+        vg_keccak_pad_scratch = sym super::ed448::internal_keccak::vg_keccak_pad_scratch,
+        vg_keccak_squeeze_scratch = sym super::ed448::internal_keccak::vg_keccak_squeeze_scratch,
+        vg_ed448_scalar_reduce = sym super::ed448::internal_ed448::vg_ed448_scalar_reduce,
+        vg_ed448_verify_equation = sym super::ed448::internal_ed448::vg_ed448_verify_equation,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_ed448_scalar_base.rs"]
-pub(crate) mod vg_ed448_scalar_base;
+#[path = "internal/internal_ed448.rs"]
+pub(crate) mod internal_ed448;
 
 #[rustfmt::skip]
-#[path = "internal/vg_ed448_scalar_mul_add.rs"]
-pub(crate) mod vg_ed448_scalar_mul_add;
+#[path = "internal/internal_gf448.rs"]
+pub(crate) mod internal_gf448;
 
 #[rustfmt::skip]
-#[path = "internal/vg_ed448_scalar_reduce.rs"]
-pub(crate) mod vg_ed448_scalar_reduce;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ed448_verify_equation.rs"]
-pub(crate) mod vg_ed448_verify_equation;
-
-#[rustfmt::skip]
-#[path = "internal/vg_gf448_r32_add.rs"]
-pub(crate) mod vg_gf448_r32_add;
-
-#[rustfmt::skip]
-#[path = "internal/vg_gf448_r32_mul.rs"]
-pub(crate) mod vg_gf448_r32_mul;
-
-#[rustfmt::skip]
-#[path = "internal/vg_gf448_r32_mul_a24.rs"]
-pub(crate) mod vg_gf448_r32_mul_a24;
-
-#[rustfmt::skip]
-#[path = "internal/vg_gf448_r32_sqr.rs"]
-pub(crate) mod vg_gf448_r32_sqr;
-
-#[rustfmt::skip]
-#[path = "internal/vg_gf448_r32_sub.rs"]
-pub(crate) mod vg_gf448_r32_sub;
-
-#[rustfmt::skip]
-#[path = "internal/vg_keccak_absorb_scratch.rs"]
-pub(crate) mod vg_keccak_absorb_scratch;
-
-#[rustfmt::skip]
-#[path = "internal/vg_keccak_f1600.rs"]
-pub(crate) mod vg_keccak_f1600;
-
-#[rustfmt::skip]
-#[path = "internal/vg_keccak_pad_scratch.rs"]
-pub(crate) mod vg_keccak_pad_scratch;
-
-#[rustfmt::skip]
-#[path = "internal/vg_keccak_squeeze_scratch.rs"]
-pub(crate) mod vg_keccak_squeeze_scratch;
+#[path = "internal/internal_keccak.rs"]
+pub(crate) mod internal_keccak;

@@ -29,7 +29,7 @@ pub(crate) unsafe extern "sysv64" fn vg_x448_exchange_adx(out: *mut [u8; 56], sc
 call {vg_x448_adx}
 .base64 "WkjHwQAAAAAPtgJICcEPtkIBSAnBD7ZCAkgJwQ+2QgNICcEPtkIESAnBD7ZCBUgJwQ+2QgZICcEPtkIHSAnBD7ZCCEgJwQ+2QglICcEPtkIKSAnBD7ZCC0gJwQ+2QgxICcEPtkINSAnBD7ZCDkgJwQ+2Qg9ICcEPtkIQSAnBD7ZCEUgJwQ+2QhJICcEPtkITSAnBD7ZCFEgJwQ+2QhVICcEPtkIWSAnBD7ZCF0gJwQ+2QhhICcEPtkIZSAnBD7ZCGkgJwQ+2QhtICcEPtkIcSAnBD7ZCHUgJwQ+2Qh5ICcEPtkIfSAnBD7ZCIEgJwQ+2QiFICcEPtkIiSAnBD7ZCI0gJwQ+2QiRICcEPtkIlSAnBD7ZCJkgJwQ+2QidICcEPtkIoSAnBD7ZCKUgJwQ+2QipICcEPtkIrSAnBD7ZCLEgJwQ+2Qi1ICcEPtkIuSAnBD7ZCL0gJwQ+2QjBICcEPtkIxSAnBD7ZCMkgJwQ+2QjNICcEPtkI0SAnBD7ZCNUgJwQ+2QjZICcEPtkI3SAnBSIPpAUjB6T9Ig/EBSInIZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCEyJHCRIg+wY8w9/RCQITIkcJEiDxBhIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_x448_adx = sym super::x448::vg_x448_adx::vg_x448_adx,
+        vg_x448_adx = sym super::x448::internal_x448::vg_x448_adx,
     )
 }
 
@@ -94,9 +94,9 @@ call {vg_gf448_r64_sqn_mul_adx}
 call {vg_gf448_r64_mul_adx}
 .base64 "TImHgAAAAEyJj4gAAABMiZeQAAAATImfmAAAAEyJp6AAAABMia+oAAAATIm3sAAAAGZID37zZkgPfv5BvwEAAABMi4eAAAAATIuPiAAAAEyLl5AAAABMi5+YAAAATIunoAAAAEyLr6gAAABMi7ewAAAATIn4SMHIIE0B+EmD0QBJg9IASRHDSYPUAEmD1QBJg9YATRn/SIuHgAAAAEkxwE0h+EkxwEiLh4gAAABJMcFNIflJMcFIi4eQAAAASTHCTSH6STHCSIuHmAAAAEkxw00h+0kxw0iLh6AAAABJMcRNIfxJMcRIi4eoAAAASTHFTSH9STHFSIuHsAAAAEkxxk0h/kkxxkyJBkyJTghMiVYQTIleGEyJZiBMiW4oTIl2MEiLH0iLbwhMi2cQTItvGEyLdyBMi38oZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCEyJHCRIg+wITIkcJEiDxAhIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_x448_ladder_adx = sym super::x448::vg_x448_ladder_adx::vg_x448_ladder_adx,
-        vg_gf448_r64_sqn_mul_adx = sym super::ed448::vg_gf448_r64_sqn_mul_adx::vg_gf448_r64_sqn_mul_adx,
-        vg_gf448_r64_mul_adx = sym super::ed448::vg_gf448_r64_mul_adx::vg_gf448_r64_mul_adx,
+        vg_x448_ladder_adx = sym super::x448::internal_x448::vg_x448_ladder_adx,
+        vg_gf448_r64_sqn_mul_adx = sym super::ed448::internal_gf448::vg_gf448_r64_sqn_mul_adx,
+        vg_gf448_r64_mul_adx = sym super::ed448::internal_gf448::vg_gf448_r64_mul_adx,
     )
 }
 
@@ -122,7 +122,7 @@ pub(crate) unsafe extern "sysv64" fn vg_x448_exchange(out: *mut [u8; 56], scalar
 call {vg_x448}
 .base64 "WkjHwQAAAAAPtgJICcEPtkIBSAnBD7ZCAkgJwQ+2QgNICcEPtkIESAnBD7ZCBUgJwQ+2QgZICcEPtkIHSAnBD7ZCCEgJwQ+2QglICcEPtkIKSAnBD7ZCC0gJwQ+2QgxICcEPtkINSAnBD7ZCDkgJwQ+2Qg9ICcEPtkIQSAnBD7ZCEUgJwQ+2QhJICcEPtkITSAnBD7ZCFEgJwQ+2QhVICcEPtkIWSAnBD7ZCF0gJwQ+2QhhICcEPtkIZSAnBD7ZCGkgJwQ+2QhtICcEPtkIcSAnBD7ZCHUgJwQ+2Qh5ICcEPtkIfSAnBD7ZCIEgJwQ+2QiFICcEPtkIiSAnBD7ZCI0gJwQ+2QiRICcEPtkIlSAnBD7ZCJkgJwQ+2QidICcEPtkIoSAnBD7ZCKUgJwQ+2QipICcEPtkIrSAnBD7ZCLEgJwQ+2Qi1ICcEPtkIuSAnBD7ZCL0gJwQ+2QjBICcEPtkIxSAnBD7ZCMkgJwQ+2QjNICcEPtkI0SAnBD7ZCNUgJwQ+2QjZICcEPtkI3SAnBSIPpAUjB6T9Ig/EBSInIZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCEyJHCRIg+wY8w9/RCQITIkcJEiDxBhIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_x448 = sym super::x448::vg_x448::vg_x448,
+        vg_x448 = sym super::x448::internal_x448::vg_x448,
     )
 }
 
@@ -183,24 +183,12 @@ call {vg_gf448_r64_sqn_mul}
 call {vg_gf448_r64_mul}
 .base64 "TImHgAAAAEyJj4gAAABMiZeQAAAATImfmAAAAEyJp6AAAABMia+oAAAATIm3sAAAAGZID37zZkgPfv5BvwEAAABMi4eAAAAATIuPiAAAAEyLl5AAAABMi5+YAAAATIunoAAAAEyLr6gAAABMi7ewAAAATIn4SMHIIE0B+EmD0QBJg9IASRHDSYPUAEmD1QBJg9YATRn/SIuHgAAAAEkxwE0h+EkxwEiLh4gAAABJMcFNIflJMcFIi4eQAAAASTHCTSH6STHCSIuHmAAAAEkxw00h+0kxw0iLh6AAAABJMcRNIfxJMcRIi4eoAAAASTHFTSH9STHFSIuHsAAAAEkxxk0h/kkxxkyJBkyJTghMiVYQTIleGEyJZiBMiW4oTIl2MEiLH0iLbwhMi2cQTItvGEyLdyBMi38oZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCEyJHCRIg+wITIkcJEiDxAhIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_x448_ladder = sym super::x448::vg_x448_ladder::vg_x448_ladder,
-        vg_gf448_r64_sqn_mul = sym super::ed448::vg_gf448_r64_sqn_mul::vg_gf448_r64_sqn_mul,
-        vg_gf448_r64_mul = sym super::ed448::vg_gf448_r64_mul::vg_gf448_r64_mul,
+        vg_x448_ladder = sym super::x448::internal_x448::vg_x448_ladder,
+        vg_gf448_r64_sqn_mul = sym super::ed448::internal_gf448::vg_gf448_r64_sqn_mul,
+        vg_gf448_r64_mul = sym super::ed448::internal_gf448::vg_gf448_r64_mul,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_x448.rs"]
-pub(crate) mod vg_x448;
-
-#[rustfmt::skip]
-#[path = "internal/vg_x448_adx.rs"]
-pub(crate) mod vg_x448_adx;
-
-#[rustfmt::skip]
-#[path = "internal/vg_x448_ladder.rs"]
-pub(crate) mod vg_x448_ladder;
-
-#[rustfmt::skip]
-#[path = "internal/vg_x448_ladder_adx.rs"]
-pub(crate) mod vg_x448_ladder_adx;
+#[path = "internal/internal_x448.rs"]
+pub(crate) mod internal_x448;

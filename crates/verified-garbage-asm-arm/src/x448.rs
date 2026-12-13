@@ -162,7 +162,7 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_x448_umaal = sym super::x448::vg_x448_umaal::vg_x448_umaal,
+        vg_x448_umaal = sym super::x448::internal_x448::vg_x448_umaal,
     )
 }
 
@@ -2403,10 +2403,10 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_gf448_r16_add = sym super::ed448::vg_gf448_r16_add::vg_gf448_r16_add,
-        vg_gf448_r16_mul_umaal = sym super::ed448::vg_gf448_r16_mul_umaal::vg_gf448_r16_mul_umaal,
-        vg_gf448_r16_sub = sym super::ed448::vg_gf448_r16_sub::vg_gf448_r16_sub,
-        vg_ed448_comb_select = sym super::ed448::vg_ed448_comb_select::vg_ed448_comb_select,
+        vg_gf448_r16_add = sym super::ed448::internal_gf448::vg_gf448_r16_add,
+        vg_gf448_r16_mul_umaal = sym super::ed448::internal_gf448::vg_gf448_r16_mul_umaal,
+        vg_gf448_r16_sub = sym super::ed448::internal_gf448::vg_gf448_r16_sub,
+        vg_ed448_comb_select = sym super::ed448::internal_ed448::vg_ed448_comb_select,
     )
 }
 
@@ -2563,7 +2563,7 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_x448 = sym super::x448::vg_x448::vg_x448,
+        vg_x448 = sym super::x448::internal_x448::vg_x448,
     )
 }
 
@@ -4798,25 +4798,13 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_gf448_r16_add = sym super::ed448::vg_gf448_r16_add::vg_gf448_r16_add,
-        vg_gf448_r16_mul = sym super::ed448::vg_gf448_r16_mul::vg_gf448_r16_mul,
-        vg_gf448_r16_sub = sym super::ed448::vg_gf448_r16_sub::vg_gf448_r16_sub,
-        vg_ed448_comb_select = sym super::ed448::vg_ed448_comb_select::vg_ed448_comb_select,
+        vg_gf448_r16_add = sym super::ed448::internal_gf448::vg_gf448_r16_add,
+        vg_gf448_r16_mul = sym super::ed448::internal_gf448::vg_gf448_r16_mul,
+        vg_gf448_r16_sub = sym super::ed448::internal_gf448::vg_gf448_r16_sub,
+        vg_ed448_comb_select = sym super::ed448::internal_ed448::vg_ed448_comb_select,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_gf448_r16_mul_a24.rs"]
-pub(crate) mod vg_gf448_r16_mul_a24;
-
-#[rustfmt::skip]
-#[path = "internal/vg_x448.rs"]
-pub(crate) mod vg_x448;
-
-#[rustfmt::skip]
-#[path = "internal/vg_x448_core.rs"]
-pub(crate) mod vg_x448_core;
-
-#[rustfmt::skip]
-#[path = "internal/vg_x448_umaal.rs"]
-pub(crate) mod vg_x448_umaal;
+#[path = "internal/internal_x448.rs"]
+pub(crate) mod internal_x448;

@@ -287,9 +287,5 @@ cbnz x10, 21b
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_poly1305_blocks.rs"]
-pub(crate) mod vg_poly1305_blocks;
-
-#[rustfmt::skip]
-#[path = "internal/vg_poly1305_finalize_scratch.rs"]
-pub(crate) mod vg_poly1305_finalize_scratch;
+#[path = "internal/internal_poly1305.rs"]
+pub(crate) mod internal_poly1305;

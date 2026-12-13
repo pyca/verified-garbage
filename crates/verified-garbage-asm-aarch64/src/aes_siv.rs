@@ -42,8 +42,8 @@ bl {vg_aes_expand_key_scratch_aes}
 cbnz x10, 20b
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x9108c3ff,0xd65f03c0
 .p2align 6",
-        vg_aes_expand_key_scratch_aes = sym super::aes::vg_aes_expand_key_scratch_aes::vg_aes_expand_key_scratch_aes,
-        vg_cmac_aes_subkeys_aes = sym super::cmac_aes::vg_cmac_aes_subkeys_aes::vg_cmac_aes_subkeys_aes,
+        vg_aes_expand_key_scratch_aes = sym super::aes::internal_aes::vg_aes_expand_key_scratch_aes,
+        vg_cmac_aes_subkeys_aes = sym super::aes_ccm::internal_cmac::vg_cmac_aes_subkeys_aes,
     )
 }
 
@@ -82,8 +82,8 @@ bl {vg_aes_expand_key_scratch}
 cbnz x10, 20b
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x9122c3ff,0xd65f03c0
 .p2align 6",
-        vg_aes_expand_key_scratch = sym super::aes::vg_aes_expand_key_scratch::vg_aes_expand_key_scratch,
-        vg_cmac_aes_subkeys = sym super::cmac_aes::vg_cmac_aes_subkeys::vg_cmac_aes_subkeys,
+        vg_aes_expand_key_scratch = sym super::aes::internal_aes::vg_aes_expand_key_scratch,
+        vg_cmac_aes_subkeys = sym super::aes_ccm::internal_cmac::vg_cmac_aes_subkeys,
     )
 }
 
@@ -213,9 +213,9 @@ cbnz x23, 212b
 cbnz x10, 217b
 .inst 0x3d80013f,0x910643ff,0xd65f03c0
 .p2align 6",
-        vg_cmac_aes_finalize_aes = sym super::cmac_aes::vg_cmac_aes_finalize_aes::vg_cmac_aes_finalize_aes,
-        vg_cmac_aes_update_aes = sym super::cmac_aes::vg_cmac_aes_update_aes::vg_cmac_aes_update_aes,
-        vg_aes_ctr32_aes = sym super::aes::vg_aes_ctr32_aes::vg_aes_ctr32_aes,
+        vg_cmac_aes_finalize_aes = sym super::aes_ccm::internal_cmac::vg_cmac_aes_finalize_aes,
+        vg_cmac_aes_update_aes = sym super::aes_ccm::internal_cmac::vg_cmac_aes_update_aes,
+        vg_aes_ctr32_aes = sym super::aes::internal_aes::vg_aes_ctr32_aes,
     )
 }
 
@@ -359,9 +359,9 @@ cbnz x8, 220b
 cbnz x10, 221b
 .inst 0x3d80013f,0x910643ff,0xd65f03c0
 .p2align 6",
-        vg_cmac_aes_finalize_aes = sym super::cmac_aes::vg_cmac_aes_finalize_aes::vg_cmac_aes_finalize_aes,
-        vg_cmac_aes_update_aes = sym super::cmac_aes::vg_cmac_aes_update_aes::vg_cmac_aes_update_aes,
-        vg_aes_ctr32_aes = sym super::aes::vg_aes_ctr32_aes::vg_aes_ctr32_aes,
+        vg_cmac_aes_finalize_aes = sym super::aes_ccm::internal_cmac::vg_cmac_aes_finalize_aes,
+        vg_cmac_aes_update_aes = sym super::aes_ccm::internal_cmac::vg_cmac_aes_update_aes,
+        vg_aes_ctr32_aes = sym super::aes::internal_aes::vg_aes_ctr32_aes,
     )
 }
 
@@ -487,9 +487,9 @@ cbnz x23, 212b
 cbnz x10, 217b
 .inst 0x3d80013f,0x912643ff,0xd65f03c0
 .p2align 6",
-        vg_cmac_aes_finalize = sym super::cmac_aes::vg_cmac_aes_finalize::vg_cmac_aes_finalize,
-        vg_cmac_aes_update = sym super::cmac_aes::vg_cmac_aes_update::vg_cmac_aes_update,
-        vg_aes_ctr32_neon = sym super::aes::vg_aes_ctr32_neon::vg_aes_ctr32_neon,
+        vg_cmac_aes_finalize = sym super::aes_ccm::internal_cmac::vg_cmac_aes_finalize,
+        vg_cmac_aes_update = sym super::aes_ccm::internal_cmac::vg_cmac_aes_update,
+        vg_aes_ctr32_neon = sym super::aes::internal_aes::vg_aes_ctr32_neon,
     )
 }
 
@@ -628,8 +628,8 @@ cbnz x8, 220b
 cbnz x10, 221b
 .inst 0x3d80013f,0x912643ff,0xd65f03c0
 .p2align 6",
-        vg_cmac_aes_finalize = sym super::cmac_aes::vg_cmac_aes_finalize::vg_cmac_aes_finalize,
-        vg_cmac_aes_update = sym super::cmac_aes::vg_cmac_aes_update::vg_cmac_aes_update,
-        vg_aes_ctr32_neon = sym super::aes::vg_aes_ctr32_neon::vg_aes_ctr32_neon,
+        vg_cmac_aes_finalize = sym super::aes_ccm::internal_cmac::vg_cmac_aes_finalize,
+        vg_cmac_aes_update = sym super::aes_ccm::internal_cmac::vg_cmac_aes_update,
+        vg_aes_ctr32_neon = sym super::aes::internal_aes::vg_aes_ctr32_neon,
     )
 }

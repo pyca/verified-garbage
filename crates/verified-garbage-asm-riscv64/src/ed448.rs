@@ -35,10 +35,10 @@ call {vg_ed448_scalar_base}
 bnez t2, 20b
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCEwEBUwFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
 .option pop"#,
-        vg_keccak_absorb = sym super::ed448::vg_keccak_absorb::vg_keccak_absorb,
-        vg_keccak_pad = sym super::ed448::vg_keccak_pad::vg_keccak_pad,
-        vg_keccak_squeeze = sym super::ed448::vg_keccak_squeeze::vg_keccak_squeeze,
-        vg_ed448_scalar_base = sym super::ed448::vg_ed448_scalar_base::vg_ed448_scalar_base,
+        vg_keccak_absorb = sym super::ed448::internal_keccak::vg_keccak_absorb,
+        vg_keccak_pad = sym super::ed448::internal_keccak::vg_keccak_pad,
+        vg_keccak_squeeze = sym super::ed448::internal_keccak::vg_keccak_squeeze,
+        vg_ed448_scalar_base = sym super::ed448::internal_ed448::vg_ed448_scalar_base,
     )
 }
 
@@ -111,12 +111,12 @@ call {vg_ed448_scalar_mul_add}
 bnez t2, 20b
 .base64 "IzBTACM0UwAjOFMAIzxTABMBAWoBRYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
 .option pop"#,
-        vg_keccak_absorb = sym super::ed448::vg_keccak_absorb::vg_keccak_absorb,
-        vg_keccak_pad = sym super::ed448::vg_keccak_pad::vg_keccak_pad,
-        vg_keccak_squeeze = sym super::ed448::vg_keccak_squeeze::vg_keccak_squeeze,
-        vg_ed448_scalar_reduce = sym super::ed448::vg_ed448_scalar_reduce::vg_ed448_scalar_reduce,
-        vg_ed448_scalar_base = sym super::ed448::vg_ed448_scalar_base::vg_ed448_scalar_base,
-        vg_ed448_scalar_mul_add = sym super::ed448::vg_ed448_scalar_mul_add::vg_ed448_scalar_mul_add,
+        vg_keccak_absorb = sym super::ed448::internal_keccak::vg_keccak_absorb,
+        vg_keccak_pad = sym super::ed448::internal_keccak::vg_keccak_pad,
+        vg_keccak_squeeze = sym super::ed448::internal_keccak::vg_keccak_squeeze,
+        vg_ed448_scalar_reduce = sym super::ed448::internal_ed448::vg_ed448_scalar_reduce,
+        vg_ed448_scalar_base = sym super::ed448::internal_ed448::vg_ed448_scalar_base,
+        vg_ed448_scalar_mul_add = sym super::ed448::internal_ed448::vg_ed448_scalar_mul_add,
     )
 }
 
@@ -170,62 +170,18 @@ call {vg_ed448_verify_equation}
 bnez t2, 22b
 .base64 "IzBTACM0UwATAQFlASWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPgoA="
 .option pop"#,
-        vg_keccak_absorb = sym super::ed448::vg_keccak_absorb::vg_keccak_absorb,
-        vg_keccak_pad = sym super::ed448::vg_keccak_pad::vg_keccak_pad,
-        vg_keccak_squeeze = sym super::ed448::vg_keccak_squeeze::vg_keccak_squeeze,
-        vg_ed448_scalar_reduce = sym super::ed448::vg_ed448_scalar_reduce::vg_ed448_scalar_reduce,
-        vg_ed448_verify_equation = sym super::ed448::vg_ed448_verify_equation::vg_ed448_verify_equation,
+        vg_keccak_absorb = sym super::ed448::internal_keccak::vg_keccak_absorb,
+        vg_keccak_pad = sym super::ed448::internal_keccak::vg_keccak_pad,
+        vg_keccak_squeeze = sym super::ed448::internal_keccak::vg_keccak_squeeze,
+        vg_ed448_scalar_reduce = sym super::ed448::internal_ed448::vg_ed448_scalar_reduce,
+        vg_ed448_verify_equation = sym super::ed448::internal_ed448::vg_ed448_verify_equation,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_ed448_comb_product.rs"]
-pub(crate) mod vg_ed448_comb_product;
+#[path = "internal/internal_ed448.rs"]
+pub(crate) mod internal_ed448;
 
 #[rustfmt::skip]
-#[path = "internal/vg_ed448_decode_core.rs"]
-pub(crate) mod vg_ed448_decode_core;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ed448_point_add.rs"]
-pub(crate) mod vg_ed448_point_add;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ed448_point_add_affine.rs"]
-pub(crate) mod vg_ed448_point_add_affine;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ed448_point_double.rs"]
-pub(crate) mod vg_ed448_point_double;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ed448_scalar_base.rs"]
-pub(crate) mod vg_ed448_scalar_base;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ed448_scalar_mul_add.rs"]
-pub(crate) mod vg_ed448_scalar_mul_add;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ed448_scalar_reduce.rs"]
-pub(crate) mod vg_ed448_scalar_reduce;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ed448_verify_equation.rs"]
-pub(crate) mod vg_ed448_verify_equation;
-
-#[rustfmt::skip]
-#[path = "internal/vg_keccak_absorb.rs"]
-pub(crate) mod vg_keccak_absorb;
-
-#[rustfmt::skip]
-#[path = "internal/vg_keccak_f1600.rs"]
-pub(crate) mod vg_keccak_f1600;
-
-#[rustfmt::skip]
-#[path = "internal/vg_keccak_pad.rs"]
-pub(crate) mod vg_keccak_pad;
-
-#[rustfmt::skip]
-#[path = "internal/vg_keccak_squeeze.rs"]
-pub(crate) mod vg_keccak_squeeze;
+#[path = "internal/internal_keccak.rs"]
+pub(crate) mod internal_keccak;

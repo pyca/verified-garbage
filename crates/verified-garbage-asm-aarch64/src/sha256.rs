@@ -107,7 +107,7 @@ cbz x24, 20b
 .inst 0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f,0x3d80293f,0x9102c3ff
 .inst 0xd65f03c0
 .p2align 6",
-        vg_sha256_compress_sha2 = sym super::sha256::vg_sha256_compress_sha2::vg_sha256_compress_sha2,
+        vg_sha256_compress_sha2 = sym super::sha256::internal_sha256::vg_sha256_compress_sha2,
     )
 }
 
@@ -188,7 +188,7 @@ bl {vg_sha256_compress_sha2}
 cbnz x10, 29b
 .inst 0x3d80013f,0x910443ff,0xd65f03c0
 .p2align 6",
-        vg_sha256_compress_sha2 = sym super::sha256::vg_sha256_compress_sha2::vg_sha256_compress_sha2,
+        vg_sha256_compress_sha2 = sym super::sha256::internal_sha256::vg_sha256_compress_sha2,
         VG_SHA224_H0 = sym super::consts::VG_SHA224_H0,
     )
 }
@@ -249,7 +249,7 @@ cbz x24, 20b
 .inst 0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f
 .inst 0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f,0x3d80293f,0x9102c3ff,0xd65f03c0
 .p2align 6",
-        vg_sha256_compress = sym super::sha256::vg_sha256_compress::vg_sha256_compress,
+        vg_sha256_compress = sym super::sha256::internal_sha256::vg_sha256_compress,
     )
 }
 
@@ -325,7 +325,7 @@ bl {vg_sha256_compress}
 cbnz x10, 29b
 .inst 0x3d80013f,0x910443ff,0xd65f03c0
 .p2align 6",
-        vg_sha256_compress = sym super::sha256::vg_sha256_compress::vg_sha256_compress,
+        vg_sha256_compress = sym super::sha256::internal_sha256::vg_sha256_compress,
         VG_SHA224_H0 = sym super::consts::VG_SHA224_H0,
     )
 }
@@ -435,7 +435,7 @@ cbnz x22, 21b
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f
 .inst 0x3d80213f,0x3d80253f,0x3d80293f,0x9102c3ff,0xd65f03c0
 .p2align 6",
-        vg_sha256_compress_sha2 = sym super::sha256::vg_sha256_compress_sha2::vg_sha256_compress_sha2,
+        vg_sha256_compress_sha2 = sym super::sha256::internal_sha256::vg_sha256_compress_sha2,
     )
 }
 
@@ -499,7 +499,7 @@ cbz x24, 20b
 .inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f,0x3d80293f
 .inst 0x9102c3ff,0xd65f03c0
 .p2align 6",
-        vg_sha256_compress_sha2 = sym super::sha256::vg_sha256_compress_sha2::vg_sha256_compress_sha2,
+        vg_sha256_compress_sha2 = sym super::sha256::internal_sha256::vg_sha256_compress_sha2,
     )
 }
 
@@ -579,7 +579,7 @@ bl {vg_sha256_compress_sha2}
 cbnz x10, 29b
 .inst 0x3d80013f,0x910443ff,0xd65f03c0
 .p2align 6",
-        vg_sha256_compress_sha2 = sym super::sha256::vg_sha256_compress_sha2::vg_sha256_compress_sha2,
+        vg_sha256_compress_sha2 = sym super::sha256::internal_sha256::vg_sha256_compress_sha2,
         VG_SHA256_H0 = sym super::consts::VG_SHA256_H0,
     )
 }
@@ -684,7 +684,7 @@ cbnz x22, 21b
 .inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f,0x3d80293f
 .inst 0x9102c3ff,0xd65f03c0
 .p2align 6",
-        vg_sha256_compress = sym super::sha256::vg_sha256_compress::vg_sha256_compress,
+        vg_sha256_compress = sym super::sha256::internal_sha256::vg_sha256_compress,
     )
 }
 
@@ -743,7 +743,7 @@ cbz x24, 20b
 .inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f,0x3d80293f
 .inst 0x9102c3ff,0xd65f03c0
 .p2align 6",
-        vg_sha256_compress = sym super::sha256::vg_sha256_compress::vg_sha256_compress,
+        vg_sha256_compress = sym super::sha256::internal_sha256::vg_sha256_compress,
     )
 }
 
@@ -818,35 +818,11 @@ bl {vg_sha256_compress}
 cbnz x10, 29b
 .inst 0x3d80013f,0x910443ff,0xd65f03c0
 .p2align 6",
-        vg_sha256_compress = sym super::sha256::vg_sha256_compress::vg_sha256_compress,
+        vg_sha256_compress = sym super::sha256::internal_sha256::vg_sha256_compress,
         VG_SHA256_H0 = sym super::consts::VG_SHA256_H0,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_sha256_compress.rs"]
-pub(crate) mod vg_sha256_compress;
-
-#[rustfmt::skip]
-#[path = "internal/vg_sha256_compress_sha2.rs"]
-pub(crate) mod vg_sha256_compress_sha2;
-
-#[rustfmt::skip]
-#[path = "internal/vg_sha256_finalize_scratch.rs"]
-pub(crate) mod vg_sha256_finalize_scratch;
-
-#[rustfmt::skip]
-#[path = "internal/vg_sha256_finalize_scratch_sha2.rs"]
-pub(crate) mod vg_sha256_finalize_scratch_sha2;
-
-#[rustfmt::skip]
-#[path = "internal/vg_sha256_state_digest.rs"]
-pub(crate) mod vg_sha256_state_digest;
-
-#[rustfmt::skip]
-#[path = "internal/vg_sha256_update_scratch.rs"]
-pub(crate) mod vg_sha256_update_scratch;
-
-#[rustfmt::skip]
-#[path = "internal/vg_sha256_update_scratch_sha2.rs"]
-pub(crate) mod vg_sha256_update_scratch_sha2;
+#[path = "internal/internal_sha256.rs"]
+pub(crate) mod internal_sha256;

@@ -60,8 +60,8 @@ bnez t2, 28b
 bnez t2, 29b
 .base64 "IzBTACM0UwBJYUEBEwEBf0EBEwEBfwFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
 .option pop"#,
-        vg_blowfish_modes_prepare = sym super::blowfish::vg_blowfish_modes_prepare::vg_blowfish_modes_prepare,
-        vg_blowfish_modes_crypt_encrypt = sym super::blowfish::vg_blowfish_modes_crypt_encrypt::vg_blowfish_modes_crypt_encrypt,
+        vg_blowfish_modes_prepare = sym super::blowfish::internal_blowfish::vg_blowfish_modes_prepare,
+        vg_blowfish_modes_crypt_encrypt = sym super::blowfish::internal_blowfish::vg_blowfish_modes_crypt_encrypt,
     )
 }
 
@@ -140,7 +140,7 @@ bnez t2, 214b
 bnez t2, 215b
 .base64 "IzBTACM0UwBJYUEBEwEBf0EBEwEBfwFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
 .option pop"#,
-        vg_blowfish_modes_prepare = sym super::blowfish::vg_blowfish_modes_prepare::vg_blowfish_modes_prepare,
-        vg_blowfish_modes_crypt_encrypt = sym super::blowfish::vg_blowfish_modes_crypt_encrypt::vg_blowfish_modes_crypt_encrypt,
+        vg_blowfish_modes_prepare = sym super::blowfish::internal_blowfish::vg_blowfish_modes_prepare,
+        vg_blowfish_modes_crypt_encrypt = sym super::blowfish::internal_blowfish::vg_blowfish_modes_crypt_encrypt,
     )
 }

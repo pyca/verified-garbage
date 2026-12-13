@@ -58,24 +58,12 @@ call {vg_p224_mul_mod_p}
 call {vg_p224_mul_mod_p}
 .base64 "WFhYWIuXQAQAACtXYIuXRAQAABtXZIuXSAQAABtXaIuXTAQAABtXbIuXUAQAABtXcIuXVAQAABtXdIuXWAQAABtXeIuXXAQAABtXfBnAicOLl0AEAAALl0QEAAALl0gEAAALl0wEAAALl1AEAAALl1QEAAALl1gEAAALl1wEAAC5AAAAACnRGdIh2ouHwAUAACHQiYfABQAAi5dAAgAAC5dEAgAAC5dIAgAAC5dMAgAAC5dQAgAAC5dUAgAAC5dYAgAAC5dcAgAAuQAAAAAp0RnSi4fABQAAIdCJh8AFAACLj8AFAACLXCQEuAQAAAAhyIgDi4egBAAAIcgPyIlDGYuHpAQAACHID8iJQxWLh6gEAAAhyA/IiUMRi4esBAAAIcgPyIlDDYuHsAQAACHID8iJQwmLh7QEAAAhyA/IiUMFi4e4BAAAIcgPyIlDAYuHoAUAACHID8iJQzWLh6QFAAAhyA/IiUMxi4eoBQAAIcgPyIlDLYuHrAUAACHID8iJQymLh7AFAAAhyA/IiUMli4e0BQAAIcgPyIlDIYuHuAUAACHID8iJQx2JyIPgAYn6ixqLcgSLagyLeghmD+/AuQAAAACNZCTo8w9/BCSJTCQQiUwkFI1kJBi6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
 .p2align 6"#,
-        vg_p224_comb = sym super::ec_p224::vg_p224_comb::vg_p224_comb,
-        vg_p224_mul_mod_p = sym super::ec_p224::vg_p224_mul_mod_p::vg_p224_mul_mod_p,
+        vg_p224_comb = sym super::ec_p224::internal_p224::vg_p224_comb,
+        vg_p224_mul_mod_p = sym super::ec_p224::internal_p224::vg_p224_mul_mod_p,
         VG_P224_COMB = sym super::consts::VG_P224_COMB,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_p224_add_mod_p.rs"]
-pub(crate) mod vg_p224_add_mod_p;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p224_comb.rs"]
-pub(crate) mod vg_p224_comb;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p224_mul_mod_p.rs"]
-pub(crate) mod vg_p224_mul_mod_p;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p224_sub_mod_p.rs"]
-pub(crate) mod vg_p224_sub_mod_p;
+#[path = "internal/internal_p224.rs"]
+pub(crate) mod internal_p224;

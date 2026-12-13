@@ -52,13 +52,9 @@ bnez s5, 21b
 bnez t2, 24b
 .base64 "IzBTACM0UwATAQE5AUWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPgoA="
 .option pop"#,
-        vg_hmac_sha1_init_core = sym super::hmac_sha1::vg_hmac_sha1_init_core::vg_hmac_sha1_init_core,
-        vg_sha1_update_core = sym super::sha1::vg_sha1_update_core::vg_sha1_update_core,
-        vg_hmac_sha1_finalize_core = sym super::hmac_sha1::vg_hmac_sha1_finalize_core::vg_hmac_sha1_finalize_core,
-        vg_pbkdf2_hmac_sha1_iterate = sym super::pbkdf2_sha1::vg_pbkdf2_hmac_sha1_iterate::vg_pbkdf2_hmac_sha1_iterate,
+        vg_hmac_sha1_init_core = sym super::ecdsa_brainpoolp224r1::internal_hmac::vg_hmac_sha1_init_core,
+        vg_sha1_update_core = sym super::sha1::internal_sha1::vg_sha1_update_core,
+        vg_hmac_sha1_finalize_core = sym super::ecdsa_brainpoolp224r1::internal_hmac::vg_hmac_sha1_finalize_core,
+        vg_pbkdf2_hmac_sha1_iterate = sym super::pbkdf2_md5::internal_pbkdf2::vg_pbkdf2_hmac_sha1_iterate,
     )
 }
-
-#[rustfmt::skip]
-#[path = "internal/vg_pbkdf2_hmac_sha1_iterate.rs"]
-pub(crate) mod vg_pbkdf2_hmac_sha1_iterate;

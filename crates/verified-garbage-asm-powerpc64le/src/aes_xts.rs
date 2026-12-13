@@ -38,7 +38,7 @@ bne %cr0, 21b
 bl {vg_aes_xts_encrypt}
 20:
 .base64 "0AgT6KAI0+moCPPpsAgT6rgIM+rACFPqyAhz6qYDCHwAAAA4AABgOAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAOcQEABDEDCEQxBRCEMQcYxDEJIQQxCylEMQ0xhDEPOcQxEQIEcRMKRHEVEoRxFxrEcRkjBHEbK0RxHTOEcR87xHEhBASxIwxEsSUUhLEnHMSIACATg==""#,
-        vg_aes_xts_encrypt = sym super::aes_xts::vg_aes_xts_encrypt::vg_aes_xts_encrypt,
+        vg_aes_xts_encrypt = sym super::aes::internal_aes::vg_aes_xts_encrypt,
     )
 }
 
@@ -83,15 +83,7 @@ b 21f
 bl {vg_aes_xts_decrypt}
 21:
 .base64 "0AgT6KAI0+moCPPpsAgT6rgIM+rACFPqyAhz6qYDCHwAAAA4AABgOAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAOcQEABDEDCEQxBRCEMQcYxDEJIQQxCylEMQ0xhDEPOcQxEQIEcRMKRHEVEoRxFxrEcRkjBHEbK0RxHTOEcR87xHEhBASxIwxEsSUUhLEnHMSIACATg==""#,
-        vg_aes_xts_encrypt = sym super::aes_xts::vg_aes_xts_encrypt::vg_aes_xts_encrypt,
-        vg_aes_xts_decrypt = sym super::aes_xts::vg_aes_xts_decrypt::vg_aes_xts_decrypt,
+        vg_aes_xts_encrypt = sym super::aes::internal_aes::vg_aes_xts_encrypt,
+        vg_aes_xts_decrypt = sym super::aes::internal_aes::vg_aes_xts_decrypt,
     )
 }
-
-#[rustfmt::skip]
-#[path = "internal/vg_aes_xts_decrypt.rs"]
-pub(crate) mod vg_aes_xts_decrypt;
-
-#[rustfmt::skip]
-#[path = "internal/vg_aes_xts_encrypt.rs"]
-pub(crate) mod vg_aes_xts_encrypt;

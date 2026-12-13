@@ -26,7 +26,7 @@ pub(crate) unsafe extern "C" fn vg_ec_brainpoolp224r1_compress_public_key(out: *
 call {vg_brainpoolp224r1_check_point}
 .base64 "ToSDOARcgzIETJPyEgCJArPyEgEjAFkAgzKER7PyEgET04IBowBpABPTAgEjAWkAE9OCAKMBaQAT0wIAIwJpAIMyBEez8hIBE9OCA6MCaQAT0wIDIwNpABPTggKjA2kAE9MCAiMEaQAT04IBowRpABPTAgEjBWkAE9OCAKMFaQAT0wIAIwZpAIMyhEaz8hIBE9OCA6MGaQAT0wIDIwdpABPTggKjB2kAE9MCAiMIaQAT04IBowhpABPTAgEjCWkAE9OCAKMJaQAT0wIAIwppAIMyBEaz8hIBE9OCA6MKaQAT0wIDIwtpABPTggKjC2kAE9MCAiMMaQAT04IBowxpABPTAgEjDWkAE9OCAKMNaQAT0wIAIw5pAAM1BFwFiYMwhAEDOQQBBGSDOQQCAGCBQgElgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
 .option pop"#,
-        vg_brainpoolp224r1_check_point = sym super::ec_brainpoolp224r1_compressed::vg_brainpoolp224r1_check_point::vg_brainpoolp224r1_check_point,
+        vg_brainpoolp224r1_check_point = sym super::ec_brainpoolp224r1::internal_brainpoolp224r1::vg_brainpoolp224r1_check_point,
     )
 }
 
@@ -79,12 +79,8 @@ call {vg_brainpoolp224r1_mul_mod_p}
 call {vg_brainpoolp224r1_sub_mod_p}
 .base64 "AU6DPgQ4M27eAYM+hDgzbt4Bgz4EOTNu3gGDPoQ5M27eAYFOs47OQbPuzgGT3v4Dk4j+/4MyBFyz8hIBIzBUXIMyBCoDMwQYs8JiAJPyEgABQ7MIU0CDMgQqAzMELDNDUwAzcxMBs8JiACMwVC6DMoQqAzOELDNDUwAzcxMBs8JiACM0VC6DMgQrAzMELTNDUwAzcxMBs8JiACM4VC6DMoQrAzOELTNDUwAzcxMBs8JiACM8VC6DMgQuAzMEGLPCYgCT8hIAk4jy/4MyBFyz8hIBIzBUXIM4BFyRQrPyEgEjAFkAgzKER7PyEgET04IBowBpABPTAgEjAWkAE9OCAKMBaQAT0wIAIwJpAIMyBEez8hIBE9OCA6MCaQAT0wIDIwNpABPTggKjA2kAE9MCAiMEaQAT04IBowRpABPTAgEjBWkAE9OCAKMFaQAT0wIAIwZpAIMyhEaz8hIBE9OCA6MGaQAT0wIDIwdpABPTggKjB2kAE9MCAiMIaQAT04IBowhpABPTAgEjCWkAE9OCAKMJaQAT0wIAIwppAIMyBEaz8hIBE9OCA6MKaQAT0wIDIwtpABPTggKjC2kAE9MCAiMMaQAT04IBowxpABPTAgEjDWkAE9OCAKMNaQAT0wIAIw5pAIMyhC+z8hIBE9OCAaMOaQAT0wIBIw9pABPTggCjD2kAE9MCACMAaQKDMgQvs/ISARPTggOjAGkCE9MCAyMBaQIT04ICowFpAhPTAgIjAmkCE9OCAaMCaQIT0wIBIwNpAhPTggCjA2kCE9MCACMEaQKDMoQus/ISARPTggOjBGkCE9MCAyMFaQIT04ICowVpAhPTAgIjBmkCE9OCAaMGaQIT0wIBIwdpAhPTggCjB2kCE9MCACMIaQKDMgQus/ISARPTggOjCGkCE9MCAyMJaQIT04ICowlpAhPTAgIjCmkCE9OCAaMKaQIT0wIBIwtpAhPTggCjC2kCE9MCACMMaQIDNQRcBYmDMIQBAzkEAQRkgzkEAgBggUIBJYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
 .option pop"#,
-        vg_brainpoolp224r1_mul_mod_p = sym super::ec_brainpoolp224r1::vg_brainpoolp224r1_mul_mod_p::vg_brainpoolp224r1_mul_mod_p,
-        vg_brainpoolp224r1_add_mod_p = sym super::ec_brainpoolp224r1::vg_brainpoolp224r1_add_mod_p::vg_brainpoolp224r1_add_mod_p,
-        vg_brainpoolp224r1_sub_mod_p = sym super::ec_brainpoolp224r1::vg_brainpoolp224r1_sub_mod_p::vg_brainpoolp224r1_sub_mod_p,
+        vg_brainpoolp224r1_mul_mod_p = sym super::ec_brainpoolp224r1::internal_brainpoolp224r1::vg_brainpoolp224r1_mul_mod_p,
+        vg_brainpoolp224r1_add_mod_p = sym super::ec_brainpoolp224r1::internal_brainpoolp224r1::vg_brainpoolp224r1_add_mod_p,
+        vg_brainpoolp224r1_sub_mod_p = sym super::ec_brainpoolp224r1::internal_brainpoolp224r1::vg_brainpoolp224r1_sub_mod_p,
     )
 }
-
-#[rustfmt::skip]
-#[path = "internal/vg_brainpoolp224r1_check_point.rs"]
-pub(crate) mod vg_brainpoolp224r1_check_point;

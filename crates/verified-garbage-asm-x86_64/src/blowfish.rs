@@ -199,9 +199,5 @@ jne 21b
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_blowfish_mode_decrypt.rs"]
-pub(crate) mod vg_blowfish_mode_decrypt;
-
-#[rustfmt::skip]
-#[path = "internal/vg_blowfish_mode_encrypt.rs"]
-pub(crate) mod vg_blowfish_mode_encrypt;
+#[path = "internal/internal_blowfish.rs"]
+pub(crate) mod internal_blowfish;

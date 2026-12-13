@@ -81,8 +81,8 @@ call {vg_aes_cbc_decrypt_unwiped_aesni}
 call {vg_zeroize_core}
 .base64 "i0QkGItUJByNZCQsZg/vwLkAAAAAjWQkuPMPfwQk8w9/RCQQ8w9/RCQg8w9/RCQwiUwkQIlMJESNZCRIuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
 .p2align 6"#,
-        vg_aes_cbc_decrypt_unwiped_aesni = sym super::aes_cbc::vg_aes_cbc_decrypt_unwiped_aesni::vg_aes_cbc_decrypt_unwiped_aesni,
-        vg_zeroize_core = sym super::zeroize::vg_zeroize_core::vg_zeroize_core,
+        vg_aes_cbc_decrypt_unwiped_aesni = sym super::aes::internal_aes::vg_aes_cbc_decrypt_unwiped_aesni,
+        vg_zeroize_core = sym super::zeroize::internal_zeroize::vg_zeroize_core,
     )
 }
 
@@ -115,8 +115,8 @@ call {vg_aes_cbc_encrypt_unwiped_ssse3}
 call {vg_zeroize_core}
 .base64 "i0QkGItUJByNZCQsZg/vwLkAAAAAjWQkuPMPfwQk8w9/RCQQ8w9/RCQg8w9/RCQwiUwkQIlMJESNZCRIuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
 .p2align 6"#,
-        vg_aes_cbc_encrypt_unwiped_ssse3 = sym super::aes_cbc::vg_aes_cbc_encrypt_unwiped_ssse3::vg_aes_cbc_encrypt_unwiped_ssse3,
-        vg_zeroize_core = sym super::zeroize::vg_zeroize_core::vg_zeroize_core,
+        vg_aes_cbc_encrypt_unwiped_ssse3 = sym super::aes::internal_aes::vg_aes_cbc_encrypt_unwiped_ssse3,
+        vg_zeroize_core = sym super::zeroize::internal_zeroize::vg_zeroize_core,
     )
 }
 
@@ -153,8 +153,8 @@ call {vg_zeroize_core}
 jne 20b
 .base64 "uQAAAACNpCSEBAAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
 .p2align 6"#,
-        vg_aes_cbc_decrypt_unwiped_ssse3 = sym super::aes_cbc::vg_aes_cbc_decrypt_unwiped_ssse3::vg_aes_cbc_decrypt_unwiped_ssse3,
-        vg_zeroize_core = sym super::zeroize::vg_zeroize_core::vg_zeroize_core,
+        vg_aes_cbc_decrypt_unwiped_ssse3 = sym super::aes::internal_aes::vg_aes_cbc_decrypt_unwiped_ssse3,
+        vg_zeroize_core = sym super::zeroize::internal_zeroize::vg_zeroize_core,
     )
 }
 
@@ -183,8 +183,8 @@ call {vg_aes_cbc_encrypt_unwiped}
 call {vg_zeroize_core}
 .base64 "i0QkGItUJByNZCQsZg/vwLkAAAAAjWQkuPMPfwQk8w9/RCQQ8w9/RCQg8w9/RCQwiUwkQIlMJESNZCRIuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
 .p2align 6"#,
-        vg_aes_cbc_encrypt_unwiped = sym super::aes_cbc::vg_aes_cbc_encrypt_unwiped::vg_aes_cbc_encrypt_unwiped,
-        vg_zeroize_core = sym super::zeroize::vg_zeroize_core::vg_zeroize_core,
+        vg_aes_cbc_encrypt_unwiped = sym super::aes::internal_aes::vg_aes_cbc_encrypt_unwiped,
+        vg_zeroize_core = sym super::zeroize::internal_zeroize::vg_zeroize_core,
     )
 }
 
@@ -217,27 +217,7 @@ call {vg_zeroize_core}
 jne 20b
 .base64 "uQAAAACNpCSEBAAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
 .p2align 6"#,
-        vg_aes_cbc_decrypt_unwiped = sym super::aes_cbc::vg_aes_cbc_decrypt_unwiped::vg_aes_cbc_decrypt_unwiped,
-        vg_zeroize_core = sym super::zeroize::vg_zeroize_core::vg_zeroize_core,
+        vg_aes_cbc_decrypt_unwiped = sym super::aes::internal_aes::vg_aes_cbc_decrypt_unwiped,
+        vg_zeroize_core = sym super::zeroize::internal_zeroize::vg_zeroize_core,
     )
 }
-
-#[rustfmt::skip]
-#[path = "internal/vg_aes_cbc_decrypt_unwiped.rs"]
-pub(crate) mod vg_aes_cbc_decrypt_unwiped;
-
-#[rustfmt::skip]
-#[path = "internal/vg_aes_cbc_decrypt_unwiped_aesni.rs"]
-pub(crate) mod vg_aes_cbc_decrypt_unwiped_aesni;
-
-#[rustfmt::skip]
-#[path = "internal/vg_aes_cbc_decrypt_unwiped_ssse3.rs"]
-pub(crate) mod vg_aes_cbc_decrypt_unwiped_ssse3;
-
-#[rustfmt::skip]
-#[path = "internal/vg_aes_cbc_encrypt_unwiped.rs"]
-pub(crate) mod vg_aes_cbc_encrypt_unwiped;
-
-#[rustfmt::skip]
-#[path = "internal/vg_aes_cbc_encrypt_unwiped_ssse3.rs"]
-pub(crate) mod vg_aes_cbc_encrypt_unwiped_ssse3;

@@ -133,8 +133,8 @@ jmp 222f
 jne 224b
 .base64 "8w9/RCQo8w9/RCQY8w9/RCQITIkcJEiBxDgKAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_cmac_aes_update_aesni = sym super::cmac_aes::vg_cmac_aes_update_aesni::vg_cmac_aes_update_aesni,
-        vg_aes_ctr32_aesni = sym super::aes::vg_aes_ctr32_aesni::vg_aes_ctr32_aesni,
+        vg_cmac_aes_update_aesni = sym super::aes_ccm::internal_cmac::vg_cmac_aes_update_aesni,
+        vg_aes_ctr32_aesni = sym super::aes::internal_aes::vg_aes_ctr32_aesni,
     )
 }
 
@@ -291,8 +291,8 @@ jne 230b
 jne 231b
 .base64 "8w9/RCQo8w9/RCQY8w9/RCQITIkcJEiBxDgKAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_aes_ctr32_aesni = sym super::aes::vg_aes_ctr32_aesni::vg_aes_ctr32_aesni,
-        vg_cmac_aes_update_aesni = sym super::cmac_aes::vg_cmac_aes_update_aesni::vg_cmac_aes_update_aesni,
+        vg_aes_ctr32_aesni = sym super::aes::internal_aes::vg_aes_ctr32_aesni,
+        vg_cmac_aes_update_aesni = sym super::aes_ccm::internal_cmac::vg_cmac_aes_update_aesni,
     )
 }
 
@@ -422,8 +422,8 @@ jmp 222f
 jne 224b
 .base64 "8w9/RCQo8w9/RCQY8w9/RCQITIkcJEiBxDgKAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_cmac_aes_update = sym super::cmac_aes::vg_cmac_aes_update::vg_cmac_aes_update,
-        vg_aes_ctr32 = sym super::aes::vg_aes_ctr32::vg_aes_ctr32,
+        vg_cmac_aes_update = sym super::aes_ccm::internal_cmac::vg_cmac_aes_update,
+        vg_aes_ctr32 = sym super::aes::internal_aes::vg_aes_ctr32,
     )
 }
 
@@ -576,7 +576,11 @@ jne 230b
 jne 231b
 .base64 "8w9/RCQo8w9/RCQY8w9/RCQITIkcJEiBxDgKAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_aes_ctr32 = sym super::aes::vg_aes_ctr32::vg_aes_ctr32,
-        vg_cmac_aes_update = sym super::cmac_aes::vg_cmac_aes_update::vg_cmac_aes_update,
+        vg_aes_ctr32 = sym super::aes::internal_aes::vg_aes_ctr32,
+        vg_cmac_aes_update = sym super::aes_ccm::internal_cmac::vg_cmac_aes_update,
     )
 }
+
+#[rustfmt::skip]
+#[path = "internal/internal_cmac.rs"]
+pub(crate) mod internal_cmac;

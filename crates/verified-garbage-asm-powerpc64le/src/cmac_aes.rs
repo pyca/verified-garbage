@@ -24,8 +24,8 @@ bl {vg_aes_expand_key_scratch}
 .base64 "eHPDfXiDBH7wAK44eHvmfQ=="
 bl {vg_cmac_aes_subkeys}
 .base64 "AAAgORABLvkYAS75WAAP6EAAz+lQAA/qSADv6aYDCHygACE4AAAAOGH/IfggAIE5AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+KAAITgAAGA4AACAOAAAoDgAAMA4AADgOAAAADkAACA5AABAOQAAYDkAAIA5xAQAEMQMIRDEFEIQxBxjEMQkhBDELKUQxDTGEMQ85xDERAgRxEwpEcSccxIgAIBO""#,
-        vg_aes_expand_key_scratch = sym super::aes::vg_aes_expand_key_scratch::vg_aes_expand_key_scratch,
-        vg_cmac_aes_subkeys = sym super::cmac_aes::vg_cmac_aes_subkeys::vg_cmac_aes_subkeys,
+        vg_aes_expand_key_scratch = sym super::aes::internal_aes::vg_aes_expand_key_scratch,
+        vg_cmac_aes_subkeys = sym super::aes_ccm::internal_cmac::vg_cmac_aes_subkeys,
     )
 }
 
@@ -88,7 +88,7 @@ beq %cr0, 29f
 bne %cr0, 210b
 29:
 .base64 "QAAT6EgA0+lQAPPpWAAT6mAAM+poAFPqcABz6qYDCHygACE4AAAAOGH/IfggAIE5AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+KAAITgAAGA4AACAOAAAoDgAAMA4AADgOAAAADkAACA5AABAOQAAYDkAAIA5xAQAEMQMIRDEFEIQxBxjEMQkhBDELKUQxDTGEMQ85xDERAgRxJxzEiAAgE4=""#,
-        vg_cmac_aes_update = sym super::cmac_aes::vg_cmac_aes_update::vg_cmac_aes_update,
+        vg_cmac_aes_update = sym super::aes_ccm::internal_cmac::vg_cmac_aes_update,
     )
 }
 
@@ -115,18 +115,6 @@ beq %cr0, 20f
 20:
 bl {vg_cmac_aes_finalize}
 .base64 "SAAO6EAAzummAwh8oAAhOAAAADhh/yH4IACBOQAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4cAAM+HgADPigACE4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDnEBAAQxAwhEMQUQhDEHGMQxCSEEMQspRDENMYQxDznEMRECBHEnHMSIACATg==""#,
-        vg_cmac_aes_finalize = sym super::cmac_aes::vg_cmac_aes_finalize::vg_cmac_aes_finalize,
+        vg_cmac_aes_finalize = sym super::aes_ccm::internal_cmac::vg_cmac_aes_finalize,
     )
 }
-
-#[rustfmt::skip]
-#[path = "internal/vg_cmac_aes_finalize.rs"]
-pub(crate) mod vg_cmac_aes_finalize;
-
-#[rustfmt::skip]
-#[path = "internal/vg_cmac_aes_subkeys.rs"]
-pub(crate) mod vg_cmac_aes_subkeys;
-
-#[rustfmt::skip]
-#[path = "internal/vg_cmac_aes_update.rs"]
-pub(crate) mod vg_cmac_aes_update;

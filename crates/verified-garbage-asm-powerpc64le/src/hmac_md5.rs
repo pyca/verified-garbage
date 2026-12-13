@@ -68,9 +68,9 @@ bl {vg_hmac_md5_init_scratch}
 .base64 "IAAB6DAAITimAwh8IACBOQAAADgAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4gAAM+IgADPiQAAz4mAAM+KAADPioAAz4sAAM+LgADPjAAAz4yAAM+NAADPjYAAz44AAM+OgADPjwAAz4+AAM+AABDPgIAQz4EAEM+BgBDPggAQz4KAEM+HABITg="
 b 21b"#,
         vg_md5_init = sym super::md5::vg_md5_init,
-        vg_md5_update_scratch = sym super::md5::vg_md5_update_scratch::vg_md5_update_scratch,
-        vg_md5_finalize_scratch = sym super::md5::vg_md5_finalize_scratch::vg_md5_finalize_scratch,
-        vg_hmac_md5_init_scratch = sym super::hmac_md5::vg_hmac_md5_init_scratch::vg_hmac_md5_init_scratch,
+        vg_md5_update_scratch = sym super::md5::internal_md5::vg_md5_update_scratch,
+        vg_md5_finalize_scratch = sym super::md5::internal_md5::vg_md5_finalize_scratch,
+        vg_hmac_md5_init_scratch = sym super::ecdsa_brainpoolp224r1::internal_hmac::vg_hmac_md5_init_scratch,
     )
 }
 
@@ -98,23 +98,7 @@ bl {vg_md5_update_scratch}
 .base64 "AAB0OFAAgDigALU4AADVOA=="
 bl {vg_md5_finalize_scratch}
 .base64 "oAAVgQAAF5GkABWBBAAXkagAFYEIABeRrAAVgQwAF5FwAJXqgADV6ogA9eqQABXrmAA163gAteogAAHoMAAhOKYDCHygASE4AAAAOAH+IfggAIE5AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAADPiIAAz4kAAM+JgADPigAAz4qAAM+LAADPi4AAz4wAAM+MgADPjQAAz42AAM+OAADPjoAAz48AAM+PgADPgAAQz4CAEM+BABDPgYAQz4IAEM+CgBDPgwAQz4OAEM+EABDPhIAQz4UAEM+FgBDPhgAQz4aAEM+HABDPh4AQz4gAEM+IgBDPiQAQz4mAEM+KABDPioAQz4sAEM+LgBDPjAAQz4yAEM+NABDPjYAQz4AAIhOAAAYDgAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDkgAIBO""#,
-        vg_md5_finalize_scratch = sym super::md5::vg_md5_finalize_scratch::vg_md5_finalize_scratch,
-        vg_md5_update_scratch = sym super::md5::vg_md5_update_scratch::vg_md5_update_scratch,
+        vg_md5_finalize_scratch = sym super::md5::internal_md5::vg_md5_finalize_scratch,
+        vg_md5_update_scratch = sym super::md5::internal_md5::vg_md5_update_scratch,
     )
 }
-
-#[rustfmt::skip]
-#[path = "internal/vg_hmac_md5_finalize_scratch.rs"]
-pub(crate) mod vg_hmac_md5_finalize_scratch;
-
-#[rustfmt::skip]
-#[path = "internal/vg_hmac_md5_init_any_scratch.rs"]
-pub(crate) mod vg_hmac_md5_init_any_scratch;
-
-#[rustfmt::skip]
-#[path = "internal/vg_hmac_md5_init_core.rs"]
-pub(crate) mod vg_hmac_md5_init_core;
-
-#[rustfmt::skip]
-#[path = "internal/vg_hmac_md5_init_scratch.rs"]
-pub(crate) mod vg_hmac_md5_init_scratch;

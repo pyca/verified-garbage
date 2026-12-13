@@ -153,7 +153,7 @@ jne 227b
 226:
 .base64 "McBIiYQkyAAAAEiJhCTQAAAASImEJNgAAABIiYQk4AAAAEiLVCQ4SIuEJJAAAABIiQJIi4QkwAAAAEiBxPgAAABmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wITIkcJEiB7EABAADzD3+EJDABAADzD3+EJCABAADzD3+EJBABAADzD3+EJAABAADzD3+EJPAAAADzD3+EJOAAAADzD3+EJNAAAADzD3+EJMAAAADzD3+EJLAAAADzD3+EJKAAAADzD3+EJJAAAADzD3+EJIAAAADzD39EJHDzD39EJGDzD39EJFDzD39EJEDzD39EJDDzD39EJCDzD39EJBDzD38EJEiBxEABAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_dsa_sign_prevalidated_adx = sym super::dsa::vg_dsa_sign_prevalidated_adx::vg_dsa_sign_prevalidated_adx,
+        vg_dsa_sign_prevalidated_adx = sym super::dsa::internal_dsa::vg_dsa_sign_prevalidated_adx,
     )
 }
 
@@ -184,9 +184,9 @@ lea rax, [rip + {vg_rsa_lazy_mont_mul_adx}]
 call {vg_dsa_validate_private_key_shared}
 .base64 "SIPEGGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhMiRwkSIPsIPMPf0QkEPMPfwQkSIPEIEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
 .p2align 6"#,
-        vg_dsa_validate_private_key_shared = sym super::dsa::vg_dsa_validate_private_key_shared::vg_dsa_validate_private_key_shared,
-        vg_rsa_mont_mul_adx = sym super::rsa::vg_rsa_mont_mul_adx::vg_rsa_mont_mul_adx,
-        vg_rsa_lazy_mont_mul_adx = sym super::rsa::vg_rsa_lazy_mont_mul_adx::vg_rsa_lazy_mont_mul_adx,
+        vg_dsa_validate_private_key_shared = sym super::dsa::internal_dsa::vg_dsa_validate_private_key_shared,
+        vg_rsa_mont_mul_adx = sym super::rsa::internal_rsa::vg_rsa_mont_mul_adx,
+        vg_rsa_lazy_mont_mul_adx = sym super::rsa::internal_rsa::vg_rsa_lazy_mont_mul_adx,
     )
 }
 
@@ -217,9 +217,9 @@ lea rax, [rip + {vg_rsa_lazy_mont_mul_adx}]
 call {vg_dsa_validate_public_key_shared}
 .base64 "SIPEGGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhMiRwkSIPsIPMPf0QkEPMPfwQkSIPEIEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
 .p2align 6"#,
-        vg_dsa_validate_public_key_shared = sym super::dsa::vg_dsa_validate_public_key_shared::vg_dsa_validate_public_key_shared,
-        vg_rsa_mont_mul_adx = sym super::rsa::vg_rsa_mont_mul_adx::vg_rsa_mont_mul_adx,
-        vg_rsa_lazy_mont_mul_adx = sym super::rsa::vg_rsa_lazy_mont_mul_adx::vg_rsa_lazy_mont_mul_adx,
+        vg_dsa_validate_public_key_shared = sym super::dsa::internal_dsa::vg_dsa_validate_public_key_shared,
+        vg_rsa_mont_mul_adx = sym super::rsa::internal_rsa::vg_rsa_mont_mul_adx,
+        vg_rsa_lazy_mont_mul_adx = sym super::rsa::internal_rsa::vg_rsa_lazy_mont_mul_adx,
     )
 }
 
@@ -254,9 +254,9 @@ lea rax, [rip + {vg_rsa_lazy_mont_mul_adx}]
 call {vg_dsa_verify_prevalidated_shared}
 .base64 "SIPEOGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhMiRwkSIPsQPMPf0QkMPMPf0QkIPMPf0QkEPMPfwQkSIPEQEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
 .p2align 6"#,
-        vg_dsa_verify_prevalidated_shared = sym super::dsa::vg_dsa_verify_prevalidated_shared::vg_dsa_verify_prevalidated_shared,
-        vg_rsa_mont_mul_adx = sym super::rsa::vg_rsa_mont_mul_adx::vg_rsa_mont_mul_adx,
-        vg_rsa_lazy_mont_mul_adx = sym super::rsa::vg_rsa_lazy_mont_mul_adx::vg_rsa_lazy_mont_mul_adx,
+        vg_dsa_verify_prevalidated_shared = sym super::dsa::internal_dsa::vg_dsa_verify_prevalidated_shared,
+        vg_rsa_mont_mul_adx = sym super::rsa::internal_rsa::vg_rsa_mont_mul_adx,
+        vg_rsa_lazy_mont_mul_adx = sym super::rsa::internal_rsa::vg_rsa_lazy_mont_mul_adx,
     )
 }
 
@@ -363,8 +363,8 @@ jne 223b
 222:
 .base64 "McBIiYQkyAAAAEiJhCTQAAAASImEJNgAAABIiYQk4AAAAEiLVCQ4SIuEJJAAAABIiQJIi4QkwAAAAEiBxPgAAABmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wITIkcJEiB7EABAADzD3+EJDABAADzD3+EJCABAADzD3+EJBABAADzD3+EJAABAADzD3+EJPAAAADzD3+EJOAAAADzD3+EJNAAAADzD3+EJMAAAADzD3+EJLAAAADzD3+EJKAAAADzD3+EJJAAAADzD3+EJIAAAADzD39EJHDzD39EJGDzD39EJFDzD39EJEDzD39EJDDzD39EJCDzD39EJBDzD38EJEiBxEABAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_dsa_check_parameters_adx = sym super::dsa::vg_dsa_check_parameters_adx::vg_dsa_check_parameters_adx,
-        vg_dsa_derive_key_checked_adx = sym super::dsa::vg_dsa_derive_key_checked_adx::vg_dsa_derive_key_checked_adx,
+        vg_dsa_check_parameters_adx = sym super::dsa::internal_dsa::vg_dsa_check_parameters_adx,
+        vg_dsa_derive_key_checked_adx = sym super::dsa::internal_dsa::vg_dsa_derive_key_checked_adx,
     )
 }
 
@@ -398,9 +398,9 @@ lea rax, [rip + {vg_rsa_lazy_mont_mul_adx}]
 call {vg_dsa_derive_key_shared}
 .base64 "SIPEKGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhMiRwkSIPsMPMPf0QkIPMPf0QkEPMPfwQkSIPEMEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
 .p2align 6"#,
-        vg_dsa_derive_key_shared = sym super::dsa::vg_dsa_derive_key_shared::vg_dsa_derive_key_shared,
-        vg_rsa_mont_mul_adx = sym super::rsa::vg_rsa_mont_mul_adx::vg_rsa_mont_mul_adx,
-        vg_rsa_lazy_mont_mul_adx = sym super::rsa::vg_rsa_lazy_mont_mul_adx::vg_rsa_lazy_mont_mul_adx,
+        vg_dsa_derive_key_shared = sym super::dsa::internal_dsa::vg_dsa_derive_key_shared,
+        vg_rsa_mont_mul_adx = sym super::rsa::internal_rsa::vg_rsa_mont_mul_adx,
+        vg_rsa_lazy_mont_mul_adx = sym super::rsa::internal_rsa::vg_rsa_lazy_mont_mul_adx,
     )
 }
 
@@ -513,7 +513,7 @@ jne 227b
 226:
 .base64 "McBIiYQkyAAAAEiJhCTQAAAASImEJNgAAABIiYQk4AAAAEiLVCQ4SIuEJJAAAABIiQJIi4QkwAAAAEiBxPgAAABmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wITIkcJEiB7EABAADzD3+EJDABAADzD3+EJCABAADzD3+EJBABAADzD3+EJAABAADzD3+EJPAAAADzD3+EJOAAAADzD3+EJNAAAADzD3+EJMAAAADzD3+EJLAAAADzD3+EJKAAAADzD3+EJJAAAADzD3+EJIAAAADzD39EJHDzD39EJGDzD39EJFDzD39EJEDzD39EJDDzD39EJCDzD39EJBDzD38EJEiBxEABAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_dsa_sign_prevalidated = sym super::dsa::vg_dsa_sign_prevalidated::vg_dsa_sign_prevalidated,
+        vg_dsa_sign_prevalidated = sym super::dsa::internal_dsa::vg_dsa_sign_prevalidated,
     )
 }
 
@@ -540,9 +540,9 @@ lea rax, [rip + {vg_rsa_lazy_mont_mul}]
 call {vg_dsa_validate_private_key_shared}
 .base64 "SIPEGGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhMiRwkSIPsIPMPf0QkEPMPfwQkSIPEIEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
 .p2align 6"#,
-        vg_dsa_validate_private_key_shared = sym super::dsa::vg_dsa_validate_private_key_shared::vg_dsa_validate_private_key_shared,
-        vg_rsa_mont_mul = sym super::rsa::vg_rsa_mont_mul::vg_rsa_mont_mul,
-        vg_rsa_lazy_mont_mul = sym super::rsa::vg_rsa_lazy_mont_mul::vg_rsa_lazy_mont_mul,
+        vg_dsa_validate_private_key_shared = sym super::dsa::internal_dsa::vg_dsa_validate_private_key_shared,
+        vg_rsa_mont_mul = sym super::rsa::internal_rsa::vg_rsa_mont_mul,
+        vg_rsa_lazy_mont_mul = sym super::rsa::internal_rsa::vg_rsa_lazy_mont_mul,
     )
 }
 
@@ -569,9 +569,9 @@ lea rax, [rip + {vg_rsa_lazy_mont_mul}]
 call {vg_dsa_validate_public_key_shared}
 .base64 "SIPEGGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhMiRwkSIPsIPMPf0QkEPMPfwQkSIPEIEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
 .p2align 6"#,
-        vg_dsa_validate_public_key_shared = sym super::dsa::vg_dsa_validate_public_key_shared::vg_dsa_validate_public_key_shared,
-        vg_rsa_mont_mul = sym super::rsa::vg_rsa_mont_mul::vg_rsa_mont_mul,
-        vg_rsa_lazy_mont_mul = sym super::rsa::vg_rsa_lazy_mont_mul::vg_rsa_lazy_mont_mul,
+        vg_dsa_validate_public_key_shared = sym super::dsa::internal_dsa::vg_dsa_validate_public_key_shared,
+        vg_rsa_mont_mul = sym super::rsa::internal_rsa::vg_rsa_mont_mul,
+        vg_rsa_lazy_mont_mul = sym super::rsa::internal_rsa::vg_rsa_lazy_mont_mul,
     )
 }
 
@@ -602,9 +602,9 @@ lea rax, [rip + {vg_rsa_lazy_mont_mul}]
 call {vg_dsa_verify_prevalidated_shared}
 .base64 "SIPEOGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhMiRwkSIPsQPMPf0QkMPMPf0QkIPMPf0QkEPMPfwQkSIPEQEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
 .p2align 6"#,
-        vg_dsa_verify_prevalidated_shared = sym super::dsa::vg_dsa_verify_prevalidated_shared::vg_dsa_verify_prevalidated_shared,
-        vg_rsa_mont_mul = sym super::rsa::vg_rsa_mont_mul::vg_rsa_mont_mul,
-        vg_rsa_lazy_mont_mul = sym super::rsa::vg_rsa_lazy_mont_mul::vg_rsa_lazy_mont_mul,
+        vg_dsa_verify_prevalidated_shared = sym super::dsa::internal_dsa::vg_dsa_verify_prevalidated_shared,
+        vg_rsa_mont_mul = sym super::rsa::internal_rsa::vg_rsa_mont_mul,
+        vg_rsa_lazy_mont_mul = sym super::rsa::internal_rsa::vg_rsa_lazy_mont_mul,
     )
 }
 
@@ -707,8 +707,8 @@ jne 223b
 222:
 .base64 "McBIiYQkyAAAAEiJhCTQAAAASImEJNgAAABIiYQk4AAAAEiLVCQ4SIuEJJAAAABIiQJIi4QkwAAAAEiBxPgAAABmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wITIkcJEiB7EABAADzD3+EJDABAADzD3+EJCABAADzD3+EJBABAADzD3+EJAABAADzD3+EJPAAAADzD3+EJOAAAADzD3+EJNAAAADzD3+EJMAAAADzD3+EJLAAAADzD3+EJKAAAADzD3+EJJAAAADzD3+EJIAAAADzD39EJHDzD39EJGDzD39EJFDzD39EJEDzD39EJDDzD39EJCDzD39EJBDzD38EJEiBxEABAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_dsa_check_parameters = sym super::dsa::vg_dsa_check_parameters::vg_dsa_check_parameters,
-        vg_dsa_derive_key_checked = sym super::dsa::vg_dsa_derive_key_checked::vg_dsa_derive_key_checked,
+        vg_dsa_check_parameters = sym super::dsa::internal_dsa::vg_dsa_check_parameters,
+        vg_dsa_derive_key_checked = sym super::dsa::internal_dsa::vg_dsa_derive_key_checked,
     )
 }
 
@@ -738,9 +738,9 @@ lea rax, [rip + {vg_rsa_lazy_mont_mul}]
 call {vg_dsa_derive_key_shared}
 .base64 "SIPEKGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhMiRwkSIPsMPMPf0QkIPMPf0QkEPMPfwQkSIPEMEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
 .p2align 6"#,
-        vg_dsa_derive_key_shared = sym super::dsa::vg_dsa_derive_key_shared::vg_dsa_derive_key_shared,
-        vg_rsa_mont_mul = sym super::rsa::vg_rsa_mont_mul::vg_rsa_mont_mul,
-        vg_rsa_lazy_mont_mul = sym super::rsa::vg_rsa_lazy_mont_mul::vg_rsa_lazy_mont_mul,
+        vg_dsa_derive_key_shared = sym super::dsa::internal_dsa::vg_dsa_derive_key_shared,
+        vg_rsa_mont_mul = sym super::rsa::internal_rsa::vg_rsa_mont_mul,
+        vg_rsa_lazy_mont_mul = sym super::rsa::internal_rsa::vg_rsa_lazy_mont_mul,
     )
 }
 
@@ -801,14 +801,14 @@ call {vg_dsa_parameter_search_1024}
 .base64 "SIPEOA=="
 jmp 21b
 .p2align 6"#,
-        vg_dsa_parameter_search_3072 = sym super::dsa::vg_dsa_parameter_search_3072::vg_dsa_parameter_search_3072,
-        vg_dsa_parameter_search_2048 = sym super::dsa::vg_dsa_parameter_search_2048::vg_dsa_parameter_search_2048,
-        vg_dsa_parameter_search_1024 = sym super::dsa::vg_dsa_parameter_search_1024::vg_dsa_parameter_search_1024,
-        vg_sha256_update_scratch_shani = sym super::sha256::vg_sha256_update_scratch_shani::vg_sha256_update_scratch_shani,
-        vg_sha256_finalize_scratch_shani = sym super::sha256::vg_sha256_finalize_scratch_shani::vg_sha256_finalize_scratch_shani,
-        vg_dsa_probable_prime_ifma = sym super::dsa::vg_dsa_probable_prime_ifma::vg_dsa_probable_prime_ifma,
-        vg_sha1_update_scratch_shani = sym super::sha1::vg_sha1_update_scratch_shani::vg_sha1_update_scratch_shani,
-        vg_sha1_finalize_scratch_shani = sym super::sha1::vg_sha1_finalize_scratch_shani::vg_sha1_finalize_scratch_shani,
+        vg_dsa_parameter_search_3072 = sym super::dsa::internal_dsa::vg_dsa_parameter_search_3072,
+        vg_dsa_parameter_search_2048 = sym super::dsa::internal_dsa::vg_dsa_parameter_search_2048,
+        vg_dsa_parameter_search_1024 = sym super::dsa::internal_dsa::vg_dsa_parameter_search_1024,
+        vg_sha256_update_scratch_shani = sym super::sha256::internal_sha256::vg_sha256_update_scratch_shani,
+        vg_sha256_finalize_scratch_shani = sym super::sha256::internal_sha256::vg_sha256_finalize_scratch_shani,
+        vg_dsa_probable_prime_ifma = sym super::dsa::internal_dsa::vg_dsa_probable_prime_ifma,
+        vg_sha1_update_scratch_shani = sym super::sha1::internal_sha1::vg_sha1_update_scratch_shani,
+        vg_sha1_finalize_scratch_shani = sym super::sha1::internal_sha1::vg_sha1_finalize_scratch_shani,
     )
 }
 
@@ -869,14 +869,14 @@ call {vg_dsa_parameter_search_1024}
 .base64 "SIPEOA=="
 jmp 21b
 .p2align 6"#,
-        vg_dsa_parameter_search_3072 = sym super::dsa::vg_dsa_parameter_search_3072::vg_dsa_parameter_search_3072,
-        vg_dsa_parameter_search_2048 = sym super::dsa::vg_dsa_parameter_search_2048::vg_dsa_parameter_search_2048,
-        vg_dsa_parameter_search_1024 = sym super::dsa::vg_dsa_parameter_search_1024::vg_dsa_parameter_search_1024,
-        vg_sha256_update_scratch_shani = sym super::sha256::vg_sha256_update_scratch_shani::vg_sha256_update_scratch_shani,
-        vg_sha256_finalize_scratch_shani = sym super::sha256::vg_sha256_finalize_scratch_shani::vg_sha256_finalize_scratch_shani,
-        vg_dsa_probable_prime_adx = sym super::dsa::vg_dsa_probable_prime_adx::vg_dsa_probable_prime_adx,
-        vg_sha1_update_scratch_shani = sym super::sha1::vg_sha1_update_scratch_shani::vg_sha1_update_scratch_shani,
-        vg_sha1_finalize_scratch_shani = sym super::sha1::vg_sha1_finalize_scratch_shani::vg_sha1_finalize_scratch_shani,
+        vg_dsa_parameter_search_3072 = sym super::dsa::internal_dsa::vg_dsa_parameter_search_3072,
+        vg_dsa_parameter_search_2048 = sym super::dsa::internal_dsa::vg_dsa_parameter_search_2048,
+        vg_dsa_parameter_search_1024 = sym super::dsa::internal_dsa::vg_dsa_parameter_search_1024,
+        vg_sha256_update_scratch_shani = sym super::sha256::internal_sha256::vg_sha256_update_scratch_shani,
+        vg_sha256_finalize_scratch_shani = sym super::sha256::internal_sha256::vg_sha256_finalize_scratch_shani,
+        vg_dsa_probable_prime_adx = sym super::dsa::internal_dsa::vg_dsa_probable_prime_adx,
+        vg_sha1_update_scratch_shani = sym super::sha1::internal_sha1::vg_sha1_update_scratch_shani,
+        vg_sha1_finalize_scratch_shani = sym super::sha1::internal_sha1::vg_sha1_finalize_scratch_shani,
     )
 }
 
@@ -937,14 +937,14 @@ call {vg_dsa_parameter_search_1024}
 .base64 "SIPEOA=="
 jmp 21b
 .p2align 6"#,
-        vg_dsa_parameter_search_3072 = sym super::dsa::vg_dsa_parameter_search_3072::vg_dsa_parameter_search_3072,
-        vg_dsa_parameter_search_2048 = sym super::dsa::vg_dsa_parameter_search_2048::vg_dsa_parameter_search_2048,
-        vg_dsa_parameter_search_1024 = sym super::dsa::vg_dsa_parameter_search_1024::vg_dsa_parameter_search_1024,
-        vg_sha256_update_scratch_shani = sym super::sha256::vg_sha256_update_scratch_shani::vg_sha256_update_scratch_shani,
-        vg_sha256_finalize_scratch_shani = sym super::sha256::vg_sha256_finalize_scratch_shani::vg_sha256_finalize_scratch_shani,
-        vg_dsa_probable_prime = sym super::dsa::vg_dsa_probable_prime::vg_dsa_probable_prime,
-        vg_sha1_update_scratch_shani = sym super::sha1::vg_sha1_update_scratch_shani::vg_sha1_update_scratch_shani,
-        vg_sha1_finalize_scratch_shani = sym super::sha1::vg_sha1_finalize_scratch_shani::vg_sha1_finalize_scratch_shani,
+        vg_dsa_parameter_search_3072 = sym super::dsa::internal_dsa::vg_dsa_parameter_search_3072,
+        vg_dsa_parameter_search_2048 = sym super::dsa::internal_dsa::vg_dsa_parameter_search_2048,
+        vg_dsa_parameter_search_1024 = sym super::dsa::internal_dsa::vg_dsa_parameter_search_1024,
+        vg_sha256_update_scratch_shani = sym super::sha256::internal_sha256::vg_sha256_update_scratch_shani,
+        vg_sha256_finalize_scratch_shani = sym super::sha256::internal_sha256::vg_sha256_finalize_scratch_shani,
+        vg_dsa_probable_prime = sym super::dsa::internal_dsa::vg_dsa_probable_prime,
+        vg_sha1_update_scratch_shani = sym super::sha1::internal_sha1::vg_sha1_update_scratch_shani,
+        vg_sha1_finalize_scratch_shani = sym super::sha1::internal_sha1::vg_sha1_finalize_scratch_shani,
     )
 }
 
@@ -1005,14 +1005,14 @@ call {vg_dsa_parameter_search_1024}
 .base64 "SIPEOA=="
 jmp 21b
 .p2align 6"#,
-        vg_dsa_parameter_search_3072 = sym super::dsa::vg_dsa_parameter_search_3072::vg_dsa_parameter_search_3072,
-        vg_dsa_parameter_search_2048 = sym super::dsa::vg_dsa_parameter_search_2048::vg_dsa_parameter_search_2048,
-        vg_dsa_parameter_search_1024 = sym super::dsa::vg_dsa_parameter_search_1024::vg_dsa_parameter_search_1024,
-        vg_sha256_update_scratch_avx2 = sym super::sha256::vg_sha256_update_scratch_avx2::vg_sha256_update_scratch_avx2,
-        vg_sha256_finalize_scratch_avx2 = sym super::sha256::vg_sha256_finalize_scratch_avx2::vg_sha256_finalize_scratch_avx2,
-        vg_dsa_probable_prime_ifma = sym super::dsa::vg_dsa_probable_prime_ifma::vg_dsa_probable_prime_ifma,
-        vg_sha1_update_scratch_avx_bmi = sym super::sha1::vg_sha1_update_scratch_avx_bmi::vg_sha1_update_scratch_avx_bmi,
-        vg_sha1_finalize_scratch_avx_bmi = sym super::sha1::vg_sha1_finalize_scratch_avx_bmi::vg_sha1_finalize_scratch_avx_bmi,
+        vg_dsa_parameter_search_3072 = sym super::dsa::internal_dsa::vg_dsa_parameter_search_3072,
+        vg_dsa_parameter_search_2048 = sym super::dsa::internal_dsa::vg_dsa_parameter_search_2048,
+        vg_dsa_parameter_search_1024 = sym super::dsa::internal_dsa::vg_dsa_parameter_search_1024,
+        vg_sha256_update_scratch_avx2 = sym super::sha256::internal_sha256::vg_sha256_update_scratch_avx2,
+        vg_sha256_finalize_scratch_avx2 = sym super::sha256::internal_sha256::vg_sha256_finalize_scratch_avx2,
+        vg_dsa_probable_prime_ifma = sym super::dsa::internal_dsa::vg_dsa_probable_prime_ifma,
+        vg_sha1_update_scratch_avx_bmi = sym super::sha1::internal_sha1::vg_sha1_update_scratch_avx_bmi,
+        vg_sha1_finalize_scratch_avx_bmi = sym super::sha1::internal_sha1::vg_sha1_finalize_scratch_avx_bmi,
     )
 }
 
@@ -1073,14 +1073,14 @@ call {vg_dsa_parameter_search_1024}
 .base64 "SIPEOA=="
 jmp 21b
 .p2align 6"#,
-        vg_dsa_parameter_search_3072 = sym super::dsa::vg_dsa_parameter_search_3072::vg_dsa_parameter_search_3072,
-        vg_dsa_parameter_search_2048 = sym super::dsa::vg_dsa_parameter_search_2048::vg_dsa_parameter_search_2048,
-        vg_dsa_parameter_search_1024 = sym super::dsa::vg_dsa_parameter_search_1024::vg_dsa_parameter_search_1024,
-        vg_sha256_update_scratch_avx2 = sym super::sha256::vg_sha256_update_scratch_avx2::vg_sha256_update_scratch_avx2,
-        vg_sha256_finalize_scratch_avx2 = sym super::sha256::vg_sha256_finalize_scratch_avx2::vg_sha256_finalize_scratch_avx2,
-        vg_dsa_probable_prime_adx = sym super::dsa::vg_dsa_probable_prime_adx::vg_dsa_probable_prime_adx,
-        vg_sha1_update_scratch_avx_bmi = sym super::sha1::vg_sha1_update_scratch_avx_bmi::vg_sha1_update_scratch_avx_bmi,
-        vg_sha1_finalize_scratch_avx_bmi = sym super::sha1::vg_sha1_finalize_scratch_avx_bmi::vg_sha1_finalize_scratch_avx_bmi,
+        vg_dsa_parameter_search_3072 = sym super::dsa::internal_dsa::vg_dsa_parameter_search_3072,
+        vg_dsa_parameter_search_2048 = sym super::dsa::internal_dsa::vg_dsa_parameter_search_2048,
+        vg_dsa_parameter_search_1024 = sym super::dsa::internal_dsa::vg_dsa_parameter_search_1024,
+        vg_sha256_update_scratch_avx2 = sym super::sha256::internal_sha256::vg_sha256_update_scratch_avx2,
+        vg_sha256_finalize_scratch_avx2 = sym super::sha256::internal_sha256::vg_sha256_finalize_scratch_avx2,
+        vg_dsa_probable_prime_adx = sym super::dsa::internal_dsa::vg_dsa_probable_prime_adx,
+        vg_sha1_update_scratch_avx_bmi = sym super::sha1::internal_sha1::vg_sha1_update_scratch_avx_bmi,
+        vg_sha1_finalize_scratch_avx_bmi = sym super::sha1::internal_sha1::vg_sha1_finalize_scratch_avx_bmi,
     )
 }
 
@@ -1141,14 +1141,14 @@ call {vg_dsa_parameter_search_1024}
 .base64 "SIPEOA=="
 jmp 21b
 .p2align 6"#,
-        vg_dsa_parameter_search_3072 = sym super::dsa::vg_dsa_parameter_search_3072::vg_dsa_parameter_search_3072,
-        vg_dsa_parameter_search_2048 = sym super::dsa::vg_dsa_parameter_search_2048::vg_dsa_parameter_search_2048,
-        vg_dsa_parameter_search_1024 = sym super::dsa::vg_dsa_parameter_search_1024::vg_dsa_parameter_search_1024,
-        vg_sha256_update_scratch_avx2 = sym super::sha256::vg_sha256_update_scratch_avx2::vg_sha256_update_scratch_avx2,
-        vg_sha256_finalize_scratch_avx2 = sym super::sha256::vg_sha256_finalize_scratch_avx2::vg_sha256_finalize_scratch_avx2,
-        vg_dsa_probable_prime = sym super::dsa::vg_dsa_probable_prime::vg_dsa_probable_prime,
-        vg_sha1_update_scratch_avx_bmi = sym super::sha1::vg_sha1_update_scratch_avx_bmi::vg_sha1_update_scratch_avx_bmi,
-        vg_sha1_finalize_scratch_avx_bmi = sym super::sha1::vg_sha1_finalize_scratch_avx_bmi::vg_sha1_finalize_scratch_avx_bmi,
+        vg_dsa_parameter_search_3072 = sym super::dsa::internal_dsa::vg_dsa_parameter_search_3072,
+        vg_dsa_parameter_search_2048 = sym super::dsa::internal_dsa::vg_dsa_parameter_search_2048,
+        vg_dsa_parameter_search_1024 = sym super::dsa::internal_dsa::vg_dsa_parameter_search_1024,
+        vg_sha256_update_scratch_avx2 = sym super::sha256::internal_sha256::vg_sha256_update_scratch_avx2,
+        vg_sha256_finalize_scratch_avx2 = sym super::sha256::internal_sha256::vg_sha256_finalize_scratch_avx2,
+        vg_dsa_probable_prime = sym super::dsa::internal_dsa::vg_dsa_probable_prime,
+        vg_sha1_update_scratch_avx_bmi = sym super::sha1::internal_sha1::vg_sha1_update_scratch_avx_bmi,
+        vg_sha1_finalize_scratch_avx_bmi = sym super::sha1::internal_sha1::vg_sha1_finalize_scratch_avx_bmi,
     )
 }
 
@@ -1209,14 +1209,14 @@ call {vg_dsa_parameter_search_1024}
 .base64 "SIPEOA=="
 jmp 21b
 .p2align 6"#,
-        vg_dsa_parameter_search_3072 = sym super::dsa::vg_dsa_parameter_search_3072::vg_dsa_parameter_search_3072,
-        vg_dsa_parameter_search_2048 = sym super::dsa::vg_dsa_parameter_search_2048::vg_dsa_parameter_search_2048,
-        vg_dsa_parameter_search_1024 = sym super::dsa::vg_dsa_parameter_search_1024::vg_dsa_parameter_search_1024,
-        vg_sha256_update_scratch = sym super::sha256::vg_sha256_update_scratch::vg_sha256_update_scratch,
-        vg_sha256_finalize_scratch = sym super::sha256::vg_sha256_finalize_scratch::vg_sha256_finalize_scratch,
-        vg_dsa_probable_prime_ifma = sym super::dsa::vg_dsa_probable_prime_ifma::vg_dsa_probable_prime_ifma,
-        vg_sha1_update_scratch = sym super::sha1::vg_sha1_update_scratch::vg_sha1_update_scratch,
-        vg_sha1_finalize_scratch = sym super::sha1::vg_sha1_finalize_scratch::vg_sha1_finalize_scratch,
+        vg_dsa_parameter_search_3072 = sym super::dsa::internal_dsa::vg_dsa_parameter_search_3072,
+        vg_dsa_parameter_search_2048 = sym super::dsa::internal_dsa::vg_dsa_parameter_search_2048,
+        vg_dsa_parameter_search_1024 = sym super::dsa::internal_dsa::vg_dsa_parameter_search_1024,
+        vg_sha256_update_scratch = sym super::sha256::internal_sha256::vg_sha256_update_scratch,
+        vg_sha256_finalize_scratch = sym super::sha256::internal_sha256::vg_sha256_finalize_scratch,
+        vg_dsa_probable_prime_ifma = sym super::dsa::internal_dsa::vg_dsa_probable_prime_ifma,
+        vg_sha1_update_scratch = sym super::sha1::internal_sha1::vg_sha1_update_scratch,
+        vg_sha1_finalize_scratch = sym super::sha1::internal_sha1::vg_sha1_finalize_scratch,
     )
 }
 
@@ -1277,14 +1277,14 @@ call {vg_dsa_parameter_search_1024}
 .base64 "SIPEOA=="
 jmp 21b
 .p2align 6"#,
-        vg_dsa_parameter_search_3072 = sym super::dsa::vg_dsa_parameter_search_3072::vg_dsa_parameter_search_3072,
-        vg_dsa_parameter_search_2048 = sym super::dsa::vg_dsa_parameter_search_2048::vg_dsa_parameter_search_2048,
-        vg_dsa_parameter_search_1024 = sym super::dsa::vg_dsa_parameter_search_1024::vg_dsa_parameter_search_1024,
-        vg_sha256_update_scratch = sym super::sha256::vg_sha256_update_scratch::vg_sha256_update_scratch,
-        vg_sha256_finalize_scratch = sym super::sha256::vg_sha256_finalize_scratch::vg_sha256_finalize_scratch,
-        vg_dsa_probable_prime_adx = sym super::dsa::vg_dsa_probable_prime_adx::vg_dsa_probable_prime_adx,
-        vg_sha1_update_scratch = sym super::sha1::vg_sha1_update_scratch::vg_sha1_update_scratch,
-        vg_sha1_finalize_scratch = sym super::sha1::vg_sha1_finalize_scratch::vg_sha1_finalize_scratch,
+        vg_dsa_parameter_search_3072 = sym super::dsa::internal_dsa::vg_dsa_parameter_search_3072,
+        vg_dsa_parameter_search_2048 = sym super::dsa::internal_dsa::vg_dsa_parameter_search_2048,
+        vg_dsa_parameter_search_1024 = sym super::dsa::internal_dsa::vg_dsa_parameter_search_1024,
+        vg_sha256_update_scratch = sym super::sha256::internal_sha256::vg_sha256_update_scratch,
+        vg_sha256_finalize_scratch = sym super::sha256::internal_sha256::vg_sha256_finalize_scratch,
+        vg_dsa_probable_prime_adx = sym super::dsa::internal_dsa::vg_dsa_probable_prime_adx,
+        vg_sha1_update_scratch = sym super::sha1::internal_sha1::vg_sha1_update_scratch,
+        vg_sha1_finalize_scratch = sym super::sha1::internal_sha1::vg_sha1_finalize_scratch,
     )
 }
 
@@ -1341,209 +1341,29 @@ call {vg_dsa_parameter_search_1024}
 .base64 "SIPEOA=="
 jmp 21b
 .p2align 6"#,
-        vg_dsa_parameter_search_3072 = sym super::dsa::vg_dsa_parameter_search_3072::vg_dsa_parameter_search_3072,
-        vg_dsa_parameter_search_2048 = sym super::dsa::vg_dsa_parameter_search_2048::vg_dsa_parameter_search_2048,
-        vg_dsa_parameter_search_1024 = sym super::dsa::vg_dsa_parameter_search_1024::vg_dsa_parameter_search_1024,
-        vg_sha256_update_scratch = sym super::sha256::vg_sha256_update_scratch::vg_sha256_update_scratch,
-        vg_sha256_finalize_scratch = sym super::sha256::vg_sha256_finalize_scratch::vg_sha256_finalize_scratch,
-        vg_dsa_probable_prime = sym super::dsa::vg_dsa_probable_prime::vg_dsa_probable_prime,
-        vg_sha1_update_scratch = sym super::sha1::vg_sha1_update_scratch::vg_sha1_update_scratch,
-        vg_sha1_finalize_scratch = sym super::sha1::vg_sha1_finalize_scratch::vg_sha1_finalize_scratch,
+        vg_dsa_parameter_search_3072 = sym super::dsa::internal_dsa::vg_dsa_parameter_search_3072,
+        vg_dsa_parameter_search_2048 = sym super::dsa::internal_dsa::vg_dsa_parameter_search_2048,
+        vg_dsa_parameter_search_1024 = sym super::dsa::internal_dsa::vg_dsa_parameter_search_1024,
+        vg_sha256_update_scratch = sym super::sha256::internal_sha256::vg_sha256_update_scratch,
+        vg_sha256_finalize_scratch = sym super::sha256::internal_sha256::vg_sha256_finalize_scratch,
+        vg_dsa_probable_prime = sym super::dsa::internal_dsa::vg_dsa_probable_prime,
+        vg_sha1_update_scratch = sym super::sha1::internal_sha1::vg_sha1_update_scratch,
+        vg_sha1_finalize_scratch = sym super::sha1::internal_sha1::vg_sha1_finalize_scratch,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_bignum_doubles_r2.rs"]
-pub(crate) mod vg_bignum_doubles_r2;
+#[path = "internal/internal_bignum.rs"]
+pub(crate) mod internal_bignum;
 
 #[rustfmt::skip]
-#[path = "internal/vg_bignum_r2_steps.rs"]
-pub(crate) mod vg_bignum_r2_steps;
+#[path = "internal/internal_dsa.rs"]
+pub(crate) mod internal_dsa;
 
 #[rustfmt::skip]
-#[path = "internal/vg_bignum_recip.rs"]
-pub(crate) mod vg_bignum_recip;
+#[path = "internal/internal_ifma.rs"]
+pub(crate) mod internal_ifma;
 
 #[rustfmt::skip]
-#[path = "internal/vg_bignum_tab_select.rs"]
-pub(crate) mod vg_bignum_tab_select;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_check_parameters.rs"]
-pub(crate) mod vg_dsa_check_parameters;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_check_parameters_adx.rs"]
-pub(crate) mod vg_dsa_check_parameters_adx;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_check_parameters_shared.rs"]
-pub(crate) mod vg_dsa_check_parameters_shared;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_derive_key_checked.rs"]
-pub(crate) mod vg_dsa_derive_key_checked;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_derive_key_checked_adx.rs"]
-pub(crate) mod vg_dsa_derive_key_checked_adx;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_derive_key_checked_shared.rs"]
-pub(crate) mod vg_dsa_derive_key_checked_shared;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_derive_key_shared.rs"]
-pub(crate) mod vg_dsa_derive_key_shared;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_domain_shape.rs"]
-pub(crate) mod vg_dsa_domain_shape;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_doubling_r2.rs"]
-pub(crate) mod vg_dsa_doubling_r2;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_generation_check_parameters.rs"]
-pub(crate) mod vg_dsa_generation_check_parameters;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_generator_power.rs"]
-pub(crate) mod vg_dsa_generator_power;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_load_1_16_17.rs"]
-pub(crate) mod vg_dsa_load_1_16_17;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_load_5_18_19.rs"]
-pub(crate) mod vg_dsa_load_5_18_19;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_parameter_search_1024.rs"]
-pub(crate) mod vg_dsa_parameter_search_1024;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_parameter_search_2048.rs"]
-pub(crate) mod vg_dsa_parameter_search_2048;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_parameter_search_3072.rs"]
-pub(crate) mod vg_dsa_parameter_search_3072;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_prime_setup.rs"]
-pub(crate) mod vg_dsa_prime_setup;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_prime_setup_adx.rs"]
-pub(crate) mod vg_dsa_prime_setup_adx;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_probable_prime.rs"]
-pub(crate) mod vg_dsa_probable_prime;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_probable_prime_adx.rs"]
-pub(crate) mod vg_dsa_probable_prime_adx;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_probable_prime_ifma.rs"]
-pub(crate) mod vg_dsa_probable_prime_ifma;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_range_mask.rs"]
-pub(crate) mod vg_dsa_range_mask;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_range_mask_above_one.rs"]
-pub(crate) mod vg_dsa_range_mask_above_one;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_sign_prevalidated.rs"]
-pub(crate) mod vg_dsa_sign_prevalidated;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_sign_prevalidated_adx.rs"]
-pub(crate) mod vg_dsa_sign_prevalidated_adx;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_sign_prevalidated_shared.rs"]
-pub(crate) mod vg_dsa_sign_prevalidated_shared;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_small_7_1.rs"]
-pub(crate) mod vg_dsa_small_7_1;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_store_6_20_21.rs"]
-pub(crate) mod vg_dsa_store_6_20_21;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_validate_private_key_shared.rs"]
-pub(crate) mod vg_dsa_validate_private_key_shared;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_validate_public_key_shared.rs"]
-pub(crate) mod vg_dsa_validate_public_key_shared;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_verify_prevalidated_shared.rs"]
-pub(crate) mod vg_dsa_verify_prevalidated_shared;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_workspaces.rs"]
-pub(crate) mod vg_dsa_workspaces;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ifma_mont_mul_1024.rs"]
-pub(crate) mod vg_ifma_mont_mul_1024;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ifma_mont_mul_1536.rs"]
-pub(crate) mod vg_ifma_mont_mul_1536;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ifma_mont_mul_2048.rs"]
-pub(crate) mod vg_ifma_mont_mul_2048;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ifma_mont_mul_3072.rs"]
-pub(crate) mod vg_ifma_mont_mul_3072;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ifma_mont_mul_4096.rs"]
-pub(crate) mod vg_ifma_mont_mul_4096;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ifma_to52_1024.rs"]
-pub(crate) mod vg_ifma_to52_1024;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ifma_to52_1536.rs"]
-pub(crate) mod vg_ifma_to52_1536;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ifma_to52_2048.rs"]
-pub(crate) mod vg_ifma_to52_2048;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ifma_to52_3072.rs"]
-pub(crate) mod vg_ifma_to52_3072;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ifma_to52_4096.rs"]
-pub(crate) mod vg_ifma_to52_4096;
-
-#[rustfmt::skip]
-#[path = "internal/vg_miller_rabin_round.rs"]
-pub(crate) mod vg_miller_rabin_round;
-
-#[rustfmt::skip]
-#[path = "internal/vg_miller_rabin_round_adx.rs"]
-pub(crate) mod vg_miller_rabin_round_adx;
-
-#[rustfmt::skip]
-#[path = "internal/vg_miller_rabin_round_ifma.rs"]
-pub(crate) mod vg_miller_rabin_round_ifma;
+#[path = "internal/internal_miller.rs"]
+pub(crate) mod internal_miller;

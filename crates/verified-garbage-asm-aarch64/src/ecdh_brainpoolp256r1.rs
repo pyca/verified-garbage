@@ -74,18 +74,10 @@ bl {vg_brainpoolp256r1_prod}
 .inst 0xd280000a,0xd280000b,0xd280000c,0xd280000d,0xd280000e,0xd280000f,0xd2800010,0xd2800011
 .inst 0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x11000000,0xd65f03c0
 .p2align 6",
-        vg_brainpoolp256r1_setup = sym super::ec_brainpoolp256r1::vg_brainpoolp256r1_setup::vg_brainpoolp256r1_setup,
-        vg_brainpoolp256r1_check_point = sym super::ec_brainpoolp256r1_compressed::vg_brainpoolp256r1_check_point::vg_brainpoolp256r1_check_point,
-        vg_brainpoolp256r1_mul = sym super::ecdh_brainpoolp256r1::vg_brainpoolp256r1_mul::vg_brainpoolp256r1_mul,
-        vg_inv4 = sym super::ec_brainpoolp224r1::vg_inv4::vg_inv4,
-        vg_brainpoolp256r1_prod = sym super::ec_brainpoolp256r1::vg_brainpoolp256r1_prod::vg_brainpoolp256r1_prod,
+        vg_brainpoolp256r1_setup = sym super::ec_brainpoolp256r1::internal_brainpoolp256r1::vg_brainpoolp256r1_setup,
+        vg_brainpoolp256r1_check_point = sym super::ec_brainpoolp256r1::internal_brainpoolp256r1::vg_brainpoolp256r1_check_point,
+        vg_brainpoolp256r1_mul = sym super::ec_brainpoolp256r1::internal_brainpoolp256r1::vg_brainpoolp256r1_mul,
+        vg_inv4 = sym super::ec_brainpoolp224r1::internal_inv4::vg_inv4,
+        vg_brainpoolp256r1_prod = sym super::ec_brainpoolp256r1::internal_brainpoolp256r1::vg_brainpoolp256r1_prod,
     )
 }
-
-#[rustfmt::skip]
-#[path = "internal/vg_brainpoolp256r1_mul.rs"]
-pub(crate) mod vg_brainpoolp256r1_mul;
-
-#[rustfmt::skip]
-#[path = "internal/vg_brainpoolp256r1_verify_add.rs"]
-pub(crate) mod vg_brainpoolp256r1_verify_add;

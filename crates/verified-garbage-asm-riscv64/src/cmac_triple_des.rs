@@ -32,7 +32,7 @@ bnez t2, 20b
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCEwEBYwFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
 .option pop"#,
         vg_triple_des_expand_key = sym super::triple_des::vg_triple_des_expand_key,
-        vg_triple_des_ecb_encrypt_serial = sym super::triple_des::vg_triple_des_ecb_encrypt_serial::vg_triple_des_ecb_encrypt_serial,
+        vg_triple_des_ecb_encrypt_serial = sym super::cmac_triple_des::internal_triple::vg_triple_des_ecb_encrypt_serial,
     )
 }
 
@@ -97,7 +97,7 @@ bnez t5, 211b
 bnez t2, 212b
 .base64 "IzBTACM0UwAjOFMAIzxTABMBAWYBRYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
 .option pop"#,
-        vg_triple_des_ecb_encrypt_serial = sym super::triple_des::vg_triple_des_ecb_encrypt_serial::vg_triple_des_ecb_encrypt_serial,
+        vg_triple_des_ecb_encrypt_serial = sym super::cmac_triple_des::internal_triple::vg_triple_des_ecb_encrypt_serial,
     )
 }
 
@@ -147,6 +147,10 @@ call {vg_triple_des_ecb_encrypt_serial}
 bnez t2, 26b
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCEwEBYwFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
 .option pop"#,
-        vg_triple_des_ecb_encrypt_serial = sym super::triple_des::vg_triple_des_ecb_encrypt_serial::vg_triple_des_ecb_encrypt_serial,
+        vg_triple_des_ecb_encrypt_serial = sym super::cmac_triple_des::internal_triple::vg_triple_des_ecb_encrypt_serial,
     )
 }
+
+#[rustfmt::skip]
+#[path = "internal/internal_triple.rs"]
+pub(crate) mod internal_triple;

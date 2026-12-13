@@ -78,12 +78,12 @@ cbnz x10, 26b
 b 21b
 .p2align 6",
         vg_sha1_init = sym super::sha1::vg_sha1_init,
-        vg_hmac_keys_20_64 = sym super::ecdsa_brainpoolp224r1::vg_hmac_keys_20_64::vg_hmac_keys_20_64,
-        vg_sha1_compress_sha2 = sym super::sha1::vg_sha1_compress_sha2::vg_sha1_compress_sha2,
-        vg_sha1_update_scratch_sha2 = sym super::sha1::vg_sha1_update_scratch_sha2::vg_sha1_update_scratch_sha2,
-        vg_sha1_finalize_scratch_sha2 = sym super::sha1::vg_sha1_finalize_scratch_sha2::vg_sha1_finalize_scratch_sha2,
-        vg_hmac_sha1_init_scratch_sha2 = sym super::hmac_sha1::vg_hmac_sha1_init_scratch_sha2::vg_hmac_sha1_init_scratch_sha2,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_hmac_keys_20_64 = sym super::ecdsa_brainpoolp224r1::internal_hmac::vg_hmac_keys_20_64,
+        vg_sha1_compress_sha2 = sym super::sha1::internal_sha1::vg_sha1_compress_sha2,
+        vg_sha1_update_scratch_sha2 = sym super::sha1::internal_sha1::vg_sha1_update_scratch_sha2,
+        vg_sha1_finalize_scratch_sha2 = sym super::sha1::internal_sha1::vg_sha1_finalize_scratch_sha2,
+        vg_hmac_sha1_init_scratch_sha2 = sym super::ecdsa_brainpoolp224r1::internal_hmac::vg_hmac_sha1_init_scratch_sha2,
+        vg_clear_regs = sym super::argon2::internal_clear::vg_clear_regs,
     )
 }
 
@@ -130,8 +130,8 @@ bl {vg_sha1_compress_sha2}
 cbnz x10, 20b
 .inst 0x910403ff,0xd65f03c0
 .p2align 6",
-        vg_sha1_finalize_scratch_sha2 = sym super::sha1::vg_sha1_finalize_scratch_sha2::vg_sha1_finalize_scratch_sha2,
-        vg_sha1_compress_sha2 = sym super::sha1::vg_sha1_compress_sha2::vg_sha1_compress_sha2,
+        vg_sha1_finalize_scratch_sha2 = sym super::sha1::internal_sha1::vg_sha1_finalize_scratch_sha2,
+        vg_sha1_compress_sha2 = sym super::sha1::internal_sha1::vg_sha1_compress_sha2,
     )
 }
 
@@ -206,12 +206,12 @@ cbnz x10, 26b
 b 21b
 .p2align 6",
         vg_sha1_init = sym super::sha1::vg_sha1_init,
-        vg_hmac_keys_20_64 = sym super::ecdsa_brainpoolp224r1::vg_hmac_keys_20_64::vg_hmac_keys_20_64,
-        vg_sha1_compress = sym super::sha1::vg_sha1_compress::vg_sha1_compress,
-        vg_sha1_update_scratch = sym super::sha1::vg_sha1_update_scratch::vg_sha1_update_scratch,
-        vg_sha1_finalize_scratch = sym super::sha1::vg_sha1_finalize_scratch::vg_sha1_finalize_scratch,
-        vg_hmac_sha1_init_scratch = sym super::hmac_sha1::vg_hmac_sha1_init_scratch::vg_hmac_sha1_init_scratch,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_hmac_keys_20_64 = sym super::ecdsa_brainpoolp224r1::internal_hmac::vg_hmac_keys_20_64,
+        vg_sha1_compress = sym super::sha1::internal_sha1::vg_sha1_compress,
+        vg_sha1_update_scratch = sym super::sha1::internal_sha1::vg_sha1_update_scratch,
+        vg_sha1_finalize_scratch = sym super::sha1::internal_sha1::vg_sha1_finalize_scratch,
+        vg_hmac_sha1_init_scratch = sym super::ecdsa_brainpoolp224r1::internal_hmac::vg_hmac_sha1_init_scratch,
+        vg_clear_regs = sym super::argon2::internal_clear::vg_clear_regs,
     )
 }
 
@@ -254,31 +254,7 @@ bl {vg_sha1_compress}
 cbnz x10, 20b
 .inst 0x910403ff,0xd65f03c0
 .p2align 6",
-        vg_sha1_finalize_scratch = sym super::sha1::vg_sha1_finalize_scratch::vg_sha1_finalize_scratch,
-        vg_sha1_compress = sym super::sha1::vg_sha1_compress::vg_sha1_compress,
+        vg_sha1_finalize_scratch = sym super::sha1::internal_sha1::vg_sha1_finalize_scratch,
+        vg_sha1_compress = sym super::sha1::internal_sha1::vg_sha1_compress,
     )
 }
-
-#[rustfmt::skip]
-#[path = "internal/vg_hmac_sha1_finalize_scratch.rs"]
-pub(crate) mod vg_hmac_sha1_finalize_scratch;
-
-#[rustfmt::skip]
-#[path = "internal/vg_hmac_sha1_finalize_scratch_sha2.rs"]
-pub(crate) mod vg_hmac_sha1_finalize_scratch_sha2;
-
-#[rustfmt::skip]
-#[path = "internal/vg_hmac_sha1_init_any_scratch.rs"]
-pub(crate) mod vg_hmac_sha1_init_any_scratch;
-
-#[rustfmt::skip]
-#[path = "internal/vg_hmac_sha1_init_any_scratch_sha2.rs"]
-pub(crate) mod vg_hmac_sha1_init_any_scratch_sha2;
-
-#[rustfmt::skip]
-#[path = "internal/vg_hmac_sha1_init_scratch.rs"]
-pub(crate) mod vg_hmac_sha1_init_scratch;
-
-#[rustfmt::skip]
-#[path = "internal/vg_hmac_sha1_init_scratch_sha2.rs"]
-pub(crate) mod vg_hmac_sha1_init_scratch_sha2;

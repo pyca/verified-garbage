@@ -157,18 +157,14 @@ call {vg_argon2_hprime}
 bnez t2, 225b
 .base64 "MWEBRYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
 .option pop"#,
-        vg_blake2b_init_core = sym super::blake2b::vg_blake2b_init_core::vg_blake2b_init_core,
-        vg_blake2b_update_scratch = sym super::blake2b::vg_blake2b_update_scratch::vg_blake2b_update_scratch,
-        vg_blake2b_finalize_scratch = sym super::blake2b::vg_blake2b_finalize_scratch::vg_blake2b_finalize_scratch,
-        vg_argon2_hprime = sym super::argon2::vg_argon2_hprime::vg_argon2_hprime,
-        vg_argon2_compress = sym super::argon2::vg_argon2_compress::vg_argon2_compress,
+        vg_blake2b_init_core = sym super::blake2b::internal_blake2b::vg_blake2b_init_core,
+        vg_blake2b_update_scratch = sym super::blake2b::internal_blake2b::vg_blake2b_update_scratch,
+        vg_blake2b_finalize_scratch = sym super::blake2b::internal_blake2b::vg_blake2b_finalize_scratch,
+        vg_argon2_hprime = sym super::argon2::internal_argon2::vg_argon2_hprime,
+        vg_argon2_compress = sym super::argon2::internal_argon2::vg_argon2_compress,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_argon2_compress.rs"]
-pub(crate) mod vg_argon2_compress;
-
-#[rustfmt::skip]
-#[path = "internal/vg_argon2_hprime.rs"]
-pub(crate) mod vg_argon2_hprime;
+#[path = "internal/internal_argon2.rs"]
+pub(crate) mod internal_argon2;

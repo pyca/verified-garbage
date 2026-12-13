@@ -124,8 +124,8 @@ jne 218b
 jne 219b
 .base64 "uQAAAACNpCRsCgAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
 .p2align 6"#,
-        vg_cmac_aes_update_aesni = sym super::cmac_aes::vg_cmac_aes_update_aesni::vg_cmac_aes_update_aesni,
-        vg_aes_ctr32_to_aesni = sym super::aes::vg_aes_ctr32_to_aesni::vg_aes_ctr32_to_aesni,
+        vg_cmac_aes_update_aesni = sym super::aes_ccm::internal_cmac::vg_cmac_aes_update_aesni,
+        vg_aes_ctr32_to_aesni = sym super::aes::internal_aes::vg_aes_ctr32_to_aesni,
     )
 }
 
@@ -277,8 +277,8 @@ jne 226b
 jne 227b
 .base64 "uQAAAACNpCRsCgAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
 .p2align 6"#,
-        vg_cmac_aes_update_aesni = sym super::cmac_aes::vg_cmac_aes_update_aesni::vg_cmac_aes_update_aesni,
-        vg_aes_ctr32_to_aesni = sym super::aes::vg_aes_ctr32_to_aesni::vg_aes_ctr32_to_aesni,
+        vg_cmac_aes_update_aesni = sym super::aes_ccm::internal_cmac::vg_cmac_aes_update_aesni,
+        vg_aes_ctr32_to_aesni = sym super::aes::internal_aes::vg_aes_ctr32_to_aesni,
     )
 }
 
@@ -399,8 +399,8 @@ jne 217b
 jne 218b
 .base64 "uQAAAACNpCRsCgAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
 .p2align 6"#,
-        vg_cmac_aes_update_ssse3 = sym super::cmac_aes::vg_cmac_aes_update_ssse3::vg_cmac_aes_update_ssse3,
-        vg_aes_ctr32_to_ssse3 = sym super::aes::vg_aes_ctr32_to_ssse3::vg_aes_ctr32_to_ssse3,
+        vg_cmac_aes_update_ssse3 = sym super::aes_ccm::internal_cmac::vg_cmac_aes_update_ssse3,
+        vg_aes_ctr32_to_ssse3 = sym super::aes::internal_aes::vg_aes_ctr32_to_ssse3,
     )
 }
 
@@ -548,8 +548,8 @@ jne 225b
 jne 226b
 .base64 "uQAAAACNpCRsCgAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
 .p2align 6"#,
-        vg_cmac_aes_update_ssse3 = sym super::cmac_aes::vg_cmac_aes_update_ssse3::vg_cmac_aes_update_ssse3,
-        vg_aes_ctr32_to_ssse3 = sym super::aes::vg_aes_ctr32_to_ssse3::vg_aes_ctr32_to_ssse3,
+        vg_cmac_aes_update_ssse3 = sym super::aes_ccm::internal_cmac::vg_cmac_aes_update_ssse3,
+        vg_aes_ctr32_to_ssse3 = sym super::aes::internal_aes::vg_aes_ctr32_to_ssse3,
     )
 }
 
@@ -666,8 +666,8 @@ jne 217b
 jne 218b
 .base64 "uQAAAACNpCRsCgAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
 .p2align 6"#,
-        vg_cmac_aes_update = sym super::cmac_aes::vg_cmac_aes_update::vg_cmac_aes_update,
-        vg_aes_ctr32_to = sym super::aes::vg_aes_ctr32_to::vg_aes_ctr32_to,
+        vg_cmac_aes_update = sym super::aes_ccm::internal_cmac::vg_cmac_aes_update,
+        vg_aes_ctr32_to = sym super::aes::internal_aes::vg_aes_ctr32_to,
     )
 }
 
@@ -811,7 +811,11 @@ jne 225b
 jne 226b
 .base64 "uQAAAACNpCRsCgAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
 .p2align 6"#,
-        vg_cmac_aes_update = sym super::cmac_aes::vg_cmac_aes_update::vg_cmac_aes_update,
-        vg_aes_ctr32_to = sym super::aes::vg_aes_ctr32_to::vg_aes_ctr32_to,
+        vg_cmac_aes_update = sym super::aes_ccm::internal_cmac::vg_cmac_aes_update,
+        vg_aes_ctr32_to = sym super::aes::internal_aes::vg_aes_ctr32_to,
     )
 }
+
+#[rustfmt::skip]
+#[path = "internal/internal_cmac.rs"]
+pub(crate) mod internal_cmac;

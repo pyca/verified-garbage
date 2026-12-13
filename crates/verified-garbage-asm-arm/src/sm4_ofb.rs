@@ -337,8 +337,8 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_sm4_prepare_keys = sym super::sm4::vg_sm4_prepare_keys::vg_sm4_prepare_keys,
-        vg_sm4_crypt8 = sym super::sm4::vg_sm4_crypt8::vg_sm4_crypt8,
+        vg_sm4_prepare_keys = sym super::sm4::internal_sm4::vg_sm4_prepare_keys,
+        vg_sm4_crypt8 = sym super::sm4::internal_sm4::vg_sm4_crypt8,
     )
 }
 
@@ -472,6 +472,6 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_sm4_ecb_encrypt_core = sym super::sm4::vg_sm4_ecb_encrypt_core::vg_sm4_ecb_encrypt_core,
+        vg_sm4_ecb_encrypt_core = sym super::sm4::internal_sm4::vg_sm4_ecb_encrypt_core,
     )
 }

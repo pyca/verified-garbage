@@ -26,9 +26,9 @@ call {vg_p384_peer}
 call {vg_p384_check_point}
 .base64 "SIuPgAgAAEiLlwAHAABIg+IBSIPCAkghyogWSIuHcAYAAEghyEgPyEiJRilIi4d4BgAASCHISA/ISIlGIUiLh4AGAABIIchID8hIiUYZSIuHiAYAAEghyEgPyEiJRhFIi4eQBgAASCHISA/ISIlGCUiLh5gGAABIIchID8hIiUYBSInISIPgAUiLH0iLbwhMi2cQTItvGEyLdyBMi38oZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCEyJHCRIg+wITIkcJEiDxAhIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_p384_setup = sym super::ec_p384::vg_p384_setup::vg_p384_setup,
-        vg_p384_peer = sym super::ec_p384_compressed::vg_p384_peer::vg_p384_peer,
-        vg_p384_check_point = sym super::ec_p384_compressed::vg_p384_check_point::vg_p384_check_point,
+        vg_p384_setup = sym super::ec_p384::internal_p384::vg_p384_setup,
+        vg_p384_peer = sym super::ec_p384::internal_p384::vg_p384_peer,
+        vg_p384_check_point = sym super::ec_p384::internal_p384::vg_p384_check_point,
     )
 }
 
@@ -75,8 +75,8 @@ call {vg_p384_mul_mod_p}
 call {vg_p384_mul_mod_p}
 .base64 "TInmTIuH8AcAAEyLj/gHAABMi5cACAAATIufCAgAAEyLpxAIAABMi68YCAAATCuHIAgAAEwbjygIAABMG5cwCAAATBufOAgAAEwbp0AIAABMG69ICAAASBnAicFIicJIweIgSInFSNHlSQHISRHRSRHqSRHDSRHESRHFTImHYAcAAEyJj2gHAABMiZdwBwAATImfeAcAAEyJp4AHAABMia+IBwAASIuXYAcAAEgLl2gHAABIC5dwBwAASAuXeAcAAEgLl4AHAABIC5eIBwAASIP6AUgZ0kiLh4AIAABIIdBIiYeACAAASIuXAAcAAEgzl0AGAABIg+IBMclIKdFIicpIg/L/SIuHgAgAAEgh0EiJh4AIAABIi4+ACAAAuAQAAABIIciIBkiLh3AGAABIIchID8hIiUYpSIuHeAYAAEghyEgPyEiJRiFIi4eABgAASCHISA/ISIlGGUiLh4gGAABIIchID8hIiUYRSIuHkAYAAEghyEgPyEiJRglIi4eYBgAASCHISA/ISIlGAUiLhwAHAABIIchID8hIiUZZSIuHCAcAAEghyEgPyEiJRlFIi4cQBwAASCHISA/ISIlGSUiLhxgHAABIIchID8hIiUZBSIuHIAcAAEghyEgPyEiJRjlIi4coBwAASCHISA/ISIlGMUiJyEiD4AFIix9Ii28ITItnEEyLbxhMi3cgTIt/KGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhMiRwkSIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
-        vg_p384_setup = sym super::ec_p384::vg_p384_setup::vg_p384_setup,
-        vg_p384_mul_mod_p = sym super::ec_p384::vg_p384_mul_mod_p::vg_p384_mul_mod_p,
+        vg_p384_setup = sym super::ec_p384::internal_p384::vg_p384_setup,
+        vg_p384_mul_mod_p = sym super::ec_p384::internal_p384::vg_p384_mul_mod_p,
     )
 }
 
@@ -107,9 +107,9 @@ call {vg_p384_peer}
 call {vg_p384_check_point_adx}
 .base64 "SIuPgAgAAEiLlwAHAABIg+IBSIPCAkghyogWSIuHcAYAAEghyEgPyEiJRilIi4d4BgAASCHISA/ISIlGIUiLh4AGAABIIchID8hIiUYZSIuHiAYAAEghyEgPyEiJRhFIi4eQBgAASCHISA/ISIlGCUiLh5gGAABIIchID8hIiUYBSInISIPgAUiLH0iLbwhMi2cQTItvGEyLdyBMi38oZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCEyJHCRIg+wITIkcJEiDxAhIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_p384_setup = sym super::ec_p384::vg_p384_setup::vg_p384_setup,
-        vg_p384_peer = sym super::ec_p384_compressed::vg_p384_peer::vg_p384_peer,
-        vg_p384_check_point_adx = sym super::ec_p384_compressed::vg_p384_check_point_adx::vg_p384_check_point_adx,
+        vg_p384_setup = sym super::ec_p384::internal_p384::vg_p384_setup,
+        vg_p384_peer = sym super::ec_p384::internal_p384::vg_p384_peer,
+        vg_p384_check_point_adx = sym super::ec_p384::internal_p384::vg_p384_check_point_adx,
     )
 }
 
@@ -160,19 +160,7 @@ call {vg_p384_mul_mod_p_adx}
 call {vg_p384_mul_mod_p_adx}
 .base64 "TInmTIuH8AcAAEyLj/gHAABMi5cACAAATIufCAgAAEyLpxAIAABMi68YCAAATCuHIAgAAEwbjygIAABMG5cwCAAATBufOAgAAEwbp0AIAABMG69ICAAASBnAicFIicJIweIgSInFSNHlSQHISRHRSRHqSRHDSRHESRHFTImHYAcAAEyJj2gHAABMiZdwBwAATImfeAcAAEyJp4AHAABMia+IBwAASIuXYAcAAEgLl2gHAABIC5dwBwAASAuXeAcAAEgLl4AHAABIC5eIBwAASIP6AUgZ0kiLh4AIAABIIdBIiYeACAAASIuXAAcAAEgzl0AGAABIg+IBMclIKdFIicpIg/L/SIuHgAgAAEgh0EiJh4AIAABIi4+ACAAAuAQAAABIIciIBkiLh3AGAABIIchID8hIiUYpSIuHeAYAAEghyEgPyEiJRiFIi4eABgAASCHISA/ISIlGGUiLh4gGAABIIchID8hIiUYRSIuHkAYAAEghyEgPyEiJRglIi4eYBgAASCHISA/ISIlGAUiLhwAHAABIIchID8hIiUZZSIuHCAcAAEghyEgPyEiJRlFIi4cQBwAASCHISA/ISIlGSUiLhxgHAABIIchID8hIiUZBSIuHIAcAAEghyEgPyEiJRjlIi4coBwAASCHISA/ISIlGMUiJyEiD4AFIix9Ii28ITItnEEyLbxhMi3cgTIt/KGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhMiRwkSIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
-        vg_p384_setup = sym super::ec_p384::vg_p384_setup::vg_p384_setup,
-        vg_p384_mul_mod_p_adx = sym super::ec_p384::vg_p384_mul_mod_p_adx::vg_p384_mul_mod_p_adx,
+        vg_p384_setup = sym super::ec_p384::internal_p384::vg_p384_setup,
+        vg_p384_mul_mod_p_adx = sym super::ec_p384::internal_p384::vg_p384_mul_mod_p_adx,
     )
 }
-
-#[rustfmt::skip]
-#[path = "internal/vg_p384_check_point.rs"]
-pub(crate) mod vg_p384_check_point;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p384_check_point_adx.rs"]
-pub(crate) mod vg_p384_check_point_adx;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p384_peer.rs"]
-pub(crate) mod vg_p384_peer;

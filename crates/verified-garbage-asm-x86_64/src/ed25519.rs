@@ -39,11 +39,11 @@ call {vg_ed25519_scalar_reduce}
 call {vg_ed25519_verify_equation_ifma}
 .base64 "QVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCEyJHCRIgeywAAAAxf5/hCSQAAAAxf5/RCRwxf5/RCRQxf5/RCQwxf5/RCQQ8w9/BCRIgcSwAAAASIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
-        vg_sha512_init_core = sym super::sha512::vg_sha512_init_core::vg_sha512_init_core,
-        vg_sha512_update_scratch_shani = sym super::sha512::vg_sha512_update_scratch_shani::vg_sha512_update_scratch_shani,
-        vg_sha512_finalize_scratch_shani = sym super::sha512::vg_sha512_finalize_scratch_shani::vg_sha512_finalize_scratch_shani,
-        vg_ed25519_scalar_reduce = sym super::ed25519::vg_ed25519_scalar_reduce::vg_ed25519_scalar_reduce,
-        vg_ed25519_verify_equation_ifma = sym super::ed25519::vg_ed25519_verify_equation_ifma::vg_ed25519_verify_equation_ifma,
+        vg_sha512_init_core = sym super::sha512::internal_sha512::vg_sha512_init_core,
+        vg_sha512_update_scratch_shani = sym super::sha512::internal_sha512::vg_sha512_update_scratch_shani,
+        vg_sha512_finalize_scratch_shani = sym super::sha512::internal_sha512::vg_sha512_finalize_scratch_shani,
+        vg_ed25519_scalar_reduce = sym super::ed25519::internal_ed25519::vg_ed25519_scalar_reduce,
+        vg_ed25519_verify_equation_ifma = sym super::ed25519::internal_ed25519::vg_ed25519_verify_equation_ifma,
     )
 }
 
@@ -98,12 +98,12 @@ call {vg_ed25519_scalar_reduce}
 call {vg_ed25519_scalar_mul_add}
 .base64 "McBIiQQkSIlEJAhIiUQkEEiJRCQYSIlEJCBIiUQkKEiJRCQwSIlEJDhIiUQkQEiJRCRISIlEJFBIiUQkWEiJRCRgSIlEJGhIiUQkcEiJRCR4SImEJIAAAABIiYQkiAAAAEiJhCSQAAAASImEJJgAAABIiYQkoAAAAEiJhCSoAAAASImEJLAAAABIiYQkuAAAAFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFjF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIg+wITIkcJEiB7AABAADF/n+EJOAAAADF/n+EJMAAAADF/n+EJKAAAADF/n+EJIAAAADF/n9EJGDF/n9EJEDF/n9EJCDF/n8EJEiBxAABAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_sha512_init_core = sym super::sha512::vg_sha512_init_core::vg_sha512_init_core,
-        vg_sha512_update_scratch_shani = sym super::sha512::vg_sha512_update_scratch_shani::vg_sha512_update_scratch_shani,
-        vg_sha512_finalize_scratch_shani = sym super::sha512::vg_sha512_finalize_scratch_shani::vg_sha512_finalize_scratch_shani,
-        vg_ed25519_scalar_reduce = sym super::ed25519::vg_ed25519_scalar_reduce::vg_ed25519_scalar_reduce,
-        vg_ed25519_scalar_base_ifma = sym super::ed25519::vg_ed25519_scalar_base_ifma::vg_ed25519_scalar_base_ifma,
-        vg_ed25519_scalar_mul_add = sym super::ed25519::vg_ed25519_scalar_mul_add::vg_ed25519_scalar_mul_add,
+        vg_sha512_init_core = sym super::sha512::internal_sha512::vg_sha512_init_core,
+        vg_sha512_update_scratch_shani = sym super::sha512::internal_sha512::vg_sha512_update_scratch_shani,
+        vg_sha512_finalize_scratch_shani = sym super::sha512::internal_sha512::vg_sha512_finalize_scratch_shani,
+        vg_ed25519_scalar_reduce = sym super::ed25519::internal_ed25519::vg_ed25519_scalar_reduce,
+        vg_ed25519_scalar_base_ifma = sym super::ed25519::internal_ed25519::vg_ed25519_scalar_base_ifma,
+        vg_ed25519_scalar_mul_add = sym super::ed25519::internal_ed25519::vg_ed25519_scalar_mul_add,
     )
 }
 
@@ -139,8 +139,8 @@ call {vg_ed25519_public_key_expanded_ifma}
 jne 20b
 .base64 "xf5/RCQ4xf5/RCQY8w9/RCQITIkcJEiBxFgGAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_sha512_digest_shani_core = sym super::sha512::vg_sha512_digest_shani_core::vg_sha512_digest_shani_core,
-        vg_ed25519_public_key_expanded_ifma = sym super::ed25519::vg_ed25519_public_key_expanded_ifma::vg_ed25519_public_key_expanded_ifma,
+        vg_sha512_digest_shani_core = sym super::sha512::internal_sha512::vg_sha512_digest_shani_core,
+        vg_ed25519_public_key_expanded_ifma = sym super::ed25519::internal_ed25519::vg_ed25519_public_key_expanded_ifma,
     )
 }
 
@@ -180,11 +180,11 @@ call {vg_ed25519_scalar_reduce}
 call {vg_ed25519_verify_equation_adx}
 .base64 "QVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCEyJHCRIgeywAAAAxf5/hCSQAAAAxf5/RCRwxf5/RCRQxf5/RCQwxf5/RCQQ8w9/BCRIgcSwAAAASIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
-        vg_sha512_init_core = sym super::sha512::vg_sha512_init_core::vg_sha512_init_core,
-        vg_sha512_update_scratch_shani = sym super::sha512::vg_sha512_update_scratch_shani::vg_sha512_update_scratch_shani,
-        vg_sha512_finalize_scratch_shani = sym super::sha512::vg_sha512_finalize_scratch_shani::vg_sha512_finalize_scratch_shani,
-        vg_ed25519_scalar_reduce = sym super::ed25519::vg_ed25519_scalar_reduce::vg_ed25519_scalar_reduce,
-        vg_ed25519_verify_equation_adx = sym super::ed25519::vg_ed25519_verify_equation_adx::vg_ed25519_verify_equation_adx,
+        vg_sha512_init_core = sym super::sha512::internal_sha512::vg_sha512_init_core,
+        vg_sha512_update_scratch_shani = sym super::sha512::internal_sha512::vg_sha512_update_scratch_shani,
+        vg_sha512_finalize_scratch_shani = sym super::sha512::internal_sha512::vg_sha512_finalize_scratch_shani,
+        vg_ed25519_scalar_reduce = sym super::ed25519::internal_ed25519::vg_ed25519_scalar_reduce,
+        vg_ed25519_verify_equation_adx = sym super::ed25519::internal_ed25519::vg_ed25519_verify_equation_adx,
     )
 }
 
@@ -239,12 +239,12 @@ call {vg_ed25519_scalar_reduce}
 call {vg_ed25519_scalar_mul_add}
 .base64 "McBIiQQkSIlEJAhIiUQkEEiJRCQYSIlEJCBIiUQkKEiJRCQwSIlEJDhIiUQkQEiJRCRISIlEJFBIiUQkWEiJRCRgSIlEJGhIiUQkcEiJRCR4SImEJIAAAABIiYQkiAAAAEiJhCSQAAAASImEJJgAAABIiYQkoAAAAEiJhCSoAAAASImEJLAAAABIiYQkuAAAAFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFjF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIg+wITIkcJEiB7AABAADF/n+EJOAAAADF/n+EJMAAAADF/n+EJKAAAADF/n+EJIAAAADF/n9EJGDF/n9EJEDF/n9EJCDF/n8EJEiBxAABAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_sha512_init_core = sym super::sha512::vg_sha512_init_core::vg_sha512_init_core,
-        vg_sha512_update_scratch_shani = sym super::sha512::vg_sha512_update_scratch_shani::vg_sha512_update_scratch_shani,
-        vg_sha512_finalize_scratch_shani = sym super::sha512::vg_sha512_finalize_scratch_shani::vg_sha512_finalize_scratch_shani,
-        vg_ed25519_scalar_reduce = sym super::ed25519::vg_ed25519_scalar_reduce::vg_ed25519_scalar_reduce,
-        vg_ed25519_scalar_base_adx = sym super::ed25519::vg_ed25519_scalar_base_adx::vg_ed25519_scalar_base_adx,
-        vg_ed25519_scalar_mul_add = sym super::ed25519::vg_ed25519_scalar_mul_add::vg_ed25519_scalar_mul_add,
+        vg_sha512_init_core = sym super::sha512::internal_sha512::vg_sha512_init_core,
+        vg_sha512_update_scratch_shani = sym super::sha512::internal_sha512::vg_sha512_update_scratch_shani,
+        vg_sha512_finalize_scratch_shani = sym super::sha512::internal_sha512::vg_sha512_finalize_scratch_shani,
+        vg_ed25519_scalar_reduce = sym super::ed25519::internal_ed25519::vg_ed25519_scalar_reduce,
+        vg_ed25519_scalar_base_adx = sym super::ed25519::internal_ed25519::vg_ed25519_scalar_base_adx,
+        vg_ed25519_scalar_mul_add = sym super::ed25519::internal_ed25519::vg_ed25519_scalar_mul_add,
     )
 }
 
@@ -280,8 +280,8 @@ call {vg_ed25519_public_key_expanded_adx}
 jne 20b
 .base64 "xf5/RCQ4xf5/RCQY8w9/RCQITIkcJEiBxFgGAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_sha512_digest_shani_core = sym super::sha512::vg_sha512_digest_shani_core::vg_sha512_digest_shani_core,
-        vg_ed25519_public_key_expanded_adx = sym super::ed25519::vg_ed25519_public_key_expanded_adx::vg_ed25519_public_key_expanded_adx,
+        vg_sha512_digest_shani_core = sym super::sha512::internal_sha512::vg_sha512_digest_shani_core,
+        vg_ed25519_public_key_expanded_adx = sym super::ed25519::internal_ed25519::vg_ed25519_public_key_expanded_adx,
     )
 }
 
@@ -321,11 +321,11 @@ call {vg_ed25519_scalar_reduce}
 call {vg_ed25519_verify_equation}
 .base64 "QVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCEyJHCRIgeywAAAAxf5/hCSQAAAAxf5/RCRwxf5/RCRQxf5/RCQwxf5/RCQQ8w9/BCRIgcSwAAAASIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
-        vg_sha512_init_core = sym super::sha512::vg_sha512_init_core::vg_sha512_init_core,
-        vg_sha512_update_scratch_shani = sym super::sha512::vg_sha512_update_scratch_shani::vg_sha512_update_scratch_shani,
-        vg_sha512_finalize_scratch_shani = sym super::sha512::vg_sha512_finalize_scratch_shani::vg_sha512_finalize_scratch_shani,
-        vg_ed25519_scalar_reduce = sym super::ed25519::vg_ed25519_scalar_reduce::vg_ed25519_scalar_reduce,
-        vg_ed25519_verify_equation = sym super::ed25519::vg_ed25519_verify_equation::vg_ed25519_verify_equation,
+        vg_sha512_init_core = sym super::sha512::internal_sha512::vg_sha512_init_core,
+        vg_sha512_update_scratch_shani = sym super::sha512::internal_sha512::vg_sha512_update_scratch_shani,
+        vg_sha512_finalize_scratch_shani = sym super::sha512::internal_sha512::vg_sha512_finalize_scratch_shani,
+        vg_ed25519_scalar_reduce = sym super::ed25519::internal_ed25519::vg_ed25519_scalar_reduce,
+        vg_ed25519_verify_equation = sym super::ed25519::internal_ed25519::vg_ed25519_verify_equation,
     )
 }
 
@@ -380,12 +380,12 @@ call {vg_ed25519_scalar_reduce}
 call {vg_ed25519_scalar_mul_add}
 .base64 "McBIiQQkSIlEJAhIiUQkEEiJRCQYSIlEJCBIiUQkKEiJRCQwSIlEJDhIiUQkQEiJRCRISIlEJFBIiUQkWEiJRCRgSIlEJGhIiUQkcEiJRCR4SImEJIAAAABIiYQkiAAAAEiJhCSQAAAASImEJJgAAABIiYQkoAAAAEiJhCSoAAAASImEJLAAAABIiYQkuAAAAFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFjF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIg+wITIkcJEiB7AABAADF/n+EJOAAAADF/n+EJMAAAADF/n+EJKAAAADF/n+EJIAAAADF/n9EJGDF/n9EJEDF/n9EJCDF/n8EJEiBxAABAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_sha512_init_core = sym super::sha512::vg_sha512_init_core::vg_sha512_init_core,
-        vg_sha512_update_scratch_shani = sym super::sha512::vg_sha512_update_scratch_shani::vg_sha512_update_scratch_shani,
-        vg_sha512_finalize_scratch_shani = sym super::sha512::vg_sha512_finalize_scratch_shani::vg_sha512_finalize_scratch_shani,
-        vg_ed25519_scalar_reduce = sym super::ed25519::vg_ed25519_scalar_reduce::vg_ed25519_scalar_reduce,
-        vg_ed25519_scalar_base = sym super::ed25519::vg_ed25519_scalar_base::vg_ed25519_scalar_base,
-        vg_ed25519_scalar_mul_add = sym super::ed25519::vg_ed25519_scalar_mul_add::vg_ed25519_scalar_mul_add,
+        vg_sha512_init_core = sym super::sha512::internal_sha512::vg_sha512_init_core,
+        vg_sha512_update_scratch_shani = sym super::sha512::internal_sha512::vg_sha512_update_scratch_shani,
+        vg_sha512_finalize_scratch_shani = sym super::sha512::internal_sha512::vg_sha512_finalize_scratch_shani,
+        vg_ed25519_scalar_reduce = sym super::ed25519::internal_ed25519::vg_ed25519_scalar_reduce,
+        vg_ed25519_scalar_base = sym super::ed25519::internal_ed25519::vg_ed25519_scalar_base,
+        vg_ed25519_scalar_mul_add = sym super::ed25519::internal_ed25519::vg_ed25519_scalar_mul_add,
     )
 }
 
@@ -421,8 +421,8 @@ call {vg_ed25519_public_key_expanded}
 jne 20b
 .base64 "xf5/RCQ4xf5/RCQY8w9/RCQITIkcJEiBxFgGAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_sha512_digest_shani_core = sym super::sha512::vg_sha512_digest_shani_core::vg_sha512_digest_shani_core,
-        vg_ed25519_public_key_expanded = sym super::ed25519::vg_ed25519_public_key_expanded::vg_ed25519_public_key_expanded,
+        vg_sha512_digest_shani_core = sym super::sha512::internal_sha512::vg_sha512_digest_shani_core,
+        vg_ed25519_public_key_expanded = sym super::ed25519::internal_ed25519::vg_ed25519_public_key_expanded,
     )
 }
 
@@ -462,11 +462,11 @@ call {vg_ed25519_scalar_reduce}
 call {vg_ed25519_verify_equation_ifma}
 .base64 "QVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCEyJHCRIgeywAAAAxf5/hCSQAAAAxf5/RCRwxf5/RCRQxf5/RCQwxf5/RCQQ8w9/BCRIgcSwAAAASIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
-        vg_sha512_init_core = sym super::sha512::vg_sha512_init_core::vg_sha512_init_core,
-        vg_sha512_update_scratch_avx2 = sym super::sha512::vg_sha512_update_scratch_avx2::vg_sha512_update_scratch_avx2,
-        vg_sha512_finalize_scratch_avx2 = sym super::sha512::vg_sha512_finalize_scratch_avx2::vg_sha512_finalize_scratch_avx2,
-        vg_ed25519_scalar_reduce = sym super::ed25519::vg_ed25519_scalar_reduce::vg_ed25519_scalar_reduce,
-        vg_ed25519_verify_equation_ifma = sym super::ed25519::vg_ed25519_verify_equation_ifma::vg_ed25519_verify_equation_ifma,
+        vg_sha512_init_core = sym super::sha512::internal_sha512::vg_sha512_init_core,
+        vg_sha512_update_scratch_avx2 = sym super::sha512::internal_sha512::vg_sha512_update_scratch_avx2,
+        vg_sha512_finalize_scratch_avx2 = sym super::sha512::internal_sha512::vg_sha512_finalize_scratch_avx2,
+        vg_ed25519_scalar_reduce = sym super::ed25519::internal_ed25519::vg_ed25519_scalar_reduce,
+        vg_ed25519_verify_equation_ifma = sym super::ed25519::internal_ed25519::vg_ed25519_verify_equation_ifma,
     )
 }
 
@@ -521,12 +521,12 @@ call {vg_ed25519_scalar_reduce}
 call {vg_ed25519_scalar_mul_add}
 .base64 "McBIiQQkSIlEJAhIiUQkEEiJRCQYSIlEJCBIiUQkKEiJRCQwSIlEJDhIiUQkQEiJRCRISIlEJFBIiUQkWEiJRCRgSIlEJGhIiUQkcEiJRCR4SImEJIAAAABIiYQkiAAAAEiJhCSQAAAASImEJJgAAABIiYQkoAAAAEiJhCSoAAAASImEJLAAAABIiYQkuAAAAFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFjF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIg+wITIkcJEiB7AABAADF/n+EJOAAAADF/n+EJMAAAADF/n+EJKAAAADF/n+EJIAAAADF/n9EJGDF/n9EJEDF/n9EJCDF/n8EJEiBxAABAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_sha512_init_core = sym super::sha512::vg_sha512_init_core::vg_sha512_init_core,
-        vg_sha512_update_scratch_avx2 = sym super::sha512::vg_sha512_update_scratch_avx2::vg_sha512_update_scratch_avx2,
-        vg_sha512_finalize_scratch_avx2 = sym super::sha512::vg_sha512_finalize_scratch_avx2::vg_sha512_finalize_scratch_avx2,
-        vg_ed25519_scalar_reduce = sym super::ed25519::vg_ed25519_scalar_reduce::vg_ed25519_scalar_reduce,
-        vg_ed25519_scalar_base_ifma = sym super::ed25519::vg_ed25519_scalar_base_ifma::vg_ed25519_scalar_base_ifma,
-        vg_ed25519_scalar_mul_add = sym super::ed25519::vg_ed25519_scalar_mul_add::vg_ed25519_scalar_mul_add,
+        vg_sha512_init_core = sym super::sha512::internal_sha512::vg_sha512_init_core,
+        vg_sha512_update_scratch_avx2 = sym super::sha512::internal_sha512::vg_sha512_update_scratch_avx2,
+        vg_sha512_finalize_scratch_avx2 = sym super::sha512::internal_sha512::vg_sha512_finalize_scratch_avx2,
+        vg_ed25519_scalar_reduce = sym super::ed25519::internal_ed25519::vg_ed25519_scalar_reduce,
+        vg_ed25519_scalar_base_ifma = sym super::ed25519::internal_ed25519::vg_ed25519_scalar_base_ifma,
+        vg_ed25519_scalar_mul_add = sym super::ed25519::internal_ed25519::vg_ed25519_scalar_mul_add,
     )
 }
 
@@ -562,8 +562,8 @@ call {vg_ed25519_public_key_expanded_ifma}
 jne 20b
 .base64 "xf5/RCQ4xf5/RCQY8w9/RCQITIkcJEiBxFgGAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_sha512_digest_avx2_core = sym super::sha512::vg_sha512_digest_avx2_core::vg_sha512_digest_avx2_core,
-        vg_ed25519_public_key_expanded_ifma = sym super::ed25519::vg_ed25519_public_key_expanded_ifma::vg_ed25519_public_key_expanded_ifma,
+        vg_sha512_digest_avx2_core = sym super::sha512::internal_sha512::vg_sha512_digest_avx2_core,
+        vg_ed25519_public_key_expanded_ifma = sym super::ed25519::internal_ed25519::vg_ed25519_public_key_expanded_ifma,
     )
 }
 
@@ -603,11 +603,11 @@ call {vg_ed25519_scalar_reduce}
 call {vg_ed25519_verify_equation_adx}
 .base64 "QVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCEyJHCRIgeywAAAAxf5/hCSQAAAAxf5/RCRwxf5/RCRQxf5/RCQwxf5/RCQQ8w9/BCRIgcSwAAAASIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
-        vg_sha512_init_core = sym super::sha512::vg_sha512_init_core::vg_sha512_init_core,
-        vg_sha512_update_scratch_avx2 = sym super::sha512::vg_sha512_update_scratch_avx2::vg_sha512_update_scratch_avx2,
-        vg_sha512_finalize_scratch_avx2 = sym super::sha512::vg_sha512_finalize_scratch_avx2::vg_sha512_finalize_scratch_avx2,
-        vg_ed25519_scalar_reduce = sym super::ed25519::vg_ed25519_scalar_reduce::vg_ed25519_scalar_reduce,
-        vg_ed25519_verify_equation_adx = sym super::ed25519::vg_ed25519_verify_equation_adx::vg_ed25519_verify_equation_adx,
+        vg_sha512_init_core = sym super::sha512::internal_sha512::vg_sha512_init_core,
+        vg_sha512_update_scratch_avx2 = sym super::sha512::internal_sha512::vg_sha512_update_scratch_avx2,
+        vg_sha512_finalize_scratch_avx2 = sym super::sha512::internal_sha512::vg_sha512_finalize_scratch_avx2,
+        vg_ed25519_scalar_reduce = sym super::ed25519::internal_ed25519::vg_ed25519_scalar_reduce,
+        vg_ed25519_verify_equation_adx = sym super::ed25519::internal_ed25519::vg_ed25519_verify_equation_adx,
     )
 }
 
@@ -662,12 +662,12 @@ call {vg_ed25519_scalar_reduce}
 call {vg_ed25519_scalar_mul_add}
 .base64 "McBIiQQkSIlEJAhIiUQkEEiJRCQYSIlEJCBIiUQkKEiJRCQwSIlEJDhIiUQkQEiJRCRISIlEJFBIiUQkWEiJRCRgSIlEJGhIiUQkcEiJRCR4SImEJIAAAABIiYQkiAAAAEiJhCSQAAAASImEJJgAAABIiYQkoAAAAEiJhCSoAAAASImEJLAAAABIiYQkuAAAAFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFjF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIg+wITIkcJEiB7AABAADF/n+EJOAAAADF/n+EJMAAAADF/n+EJKAAAADF/n+EJIAAAADF/n9EJGDF/n9EJEDF/n9EJCDF/n8EJEiBxAABAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_sha512_init_core = sym super::sha512::vg_sha512_init_core::vg_sha512_init_core,
-        vg_sha512_update_scratch_avx2 = sym super::sha512::vg_sha512_update_scratch_avx2::vg_sha512_update_scratch_avx2,
-        vg_sha512_finalize_scratch_avx2 = sym super::sha512::vg_sha512_finalize_scratch_avx2::vg_sha512_finalize_scratch_avx2,
-        vg_ed25519_scalar_reduce = sym super::ed25519::vg_ed25519_scalar_reduce::vg_ed25519_scalar_reduce,
-        vg_ed25519_scalar_base_adx = sym super::ed25519::vg_ed25519_scalar_base_adx::vg_ed25519_scalar_base_adx,
-        vg_ed25519_scalar_mul_add = sym super::ed25519::vg_ed25519_scalar_mul_add::vg_ed25519_scalar_mul_add,
+        vg_sha512_init_core = sym super::sha512::internal_sha512::vg_sha512_init_core,
+        vg_sha512_update_scratch_avx2 = sym super::sha512::internal_sha512::vg_sha512_update_scratch_avx2,
+        vg_sha512_finalize_scratch_avx2 = sym super::sha512::internal_sha512::vg_sha512_finalize_scratch_avx2,
+        vg_ed25519_scalar_reduce = sym super::ed25519::internal_ed25519::vg_ed25519_scalar_reduce,
+        vg_ed25519_scalar_base_adx = sym super::ed25519::internal_ed25519::vg_ed25519_scalar_base_adx,
+        vg_ed25519_scalar_mul_add = sym super::ed25519::internal_ed25519::vg_ed25519_scalar_mul_add,
     )
 }
 
@@ -703,8 +703,8 @@ call {vg_ed25519_public_key_expanded_adx}
 jne 20b
 .base64 "xf5/RCQ4xf5/RCQY8w9/RCQITIkcJEiBxFgGAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_sha512_digest_avx2_core = sym super::sha512::vg_sha512_digest_avx2_core::vg_sha512_digest_avx2_core,
-        vg_ed25519_public_key_expanded_adx = sym super::ed25519::vg_ed25519_public_key_expanded_adx::vg_ed25519_public_key_expanded_adx,
+        vg_sha512_digest_avx2_core = sym super::sha512::internal_sha512::vg_sha512_digest_avx2_core,
+        vg_ed25519_public_key_expanded_adx = sym super::ed25519::internal_ed25519::vg_ed25519_public_key_expanded_adx,
     )
 }
 
@@ -744,11 +744,11 @@ call {vg_ed25519_scalar_reduce}
 call {vg_ed25519_verify_equation}
 .base64 "QVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCEyJHCRIgeywAAAAxf5/hCSQAAAAxf5/RCRwxf5/RCRQxf5/RCQwxf5/RCQQ8w9/BCRIgcSwAAAASIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
-        vg_sha512_init_core = sym super::sha512::vg_sha512_init_core::vg_sha512_init_core,
-        vg_sha512_update_scratch_avx2 = sym super::sha512::vg_sha512_update_scratch_avx2::vg_sha512_update_scratch_avx2,
-        vg_sha512_finalize_scratch_avx2 = sym super::sha512::vg_sha512_finalize_scratch_avx2::vg_sha512_finalize_scratch_avx2,
-        vg_ed25519_scalar_reduce = sym super::ed25519::vg_ed25519_scalar_reduce::vg_ed25519_scalar_reduce,
-        vg_ed25519_verify_equation = sym super::ed25519::vg_ed25519_verify_equation::vg_ed25519_verify_equation,
+        vg_sha512_init_core = sym super::sha512::internal_sha512::vg_sha512_init_core,
+        vg_sha512_update_scratch_avx2 = sym super::sha512::internal_sha512::vg_sha512_update_scratch_avx2,
+        vg_sha512_finalize_scratch_avx2 = sym super::sha512::internal_sha512::vg_sha512_finalize_scratch_avx2,
+        vg_ed25519_scalar_reduce = sym super::ed25519::internal_ed25519::vg_ed25519_scalar_reduce,
+        vg_ed25519_verify_equation = sym super::ed25519::internal_ed25519::vg_ed25519_verify_equation,
     )
 }
 
@@ -803,12 +803,12 @@ call {vg_ed25519_scalar_reduce}
 call {vg_ed25519_scalar_mul_add}
 .base64 "McBIiQQkSIlEJAhIiUQkEEiJRCQYSIlEJCBIiUQkKEiJRCQwSIlEJDhIiUQkQEiJRCRISIlEJFBIiUQkWEiJRCRgSIlEJGhIiUQkcEiJRCR4SImEJIAAAABIiYQkiAAAAEiJhCSQAAAASImEJJgAAABIiYQkoAAAAEiJhCSoAAAASImEJLAAAABIiYQkuAAAAFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFjF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIg+wITIkcJEiB7AABAADF/n+EJOAAAADF/n+EJMAAAADF/n+EJKAAAADF/n+EJIAAAADF/n9EJGDF/n9EJEDF/n9EJCDF/n8EJEiBxAABAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_sha512_init_core = sym super::sha512::vg_sha512_init_core::vg_sha512_init_core,
-        vg_sha512_update_scratch_avx2 = sym super::sha512::vg_sha512_update_scratch_avx2::vg_sha512_update_scratch_avx2,
-        vg_sha512_finalize_scratch_avx2 = sym super::sha512::vg_sha512_finalize_scratch_avx2::vg_sha512_finalize_scratch_avx2,
-        vg_ed25519_scalar_reduce = sym super::ed25519::vg_ed25519_scalar_reduce::vg_ed25519_scalar_reduce,
-        vg_ed25519_scalar_base = sym super::ed25519::vg_ed25519_scalar_base::vg_ed25519_scalar_base,
-        vg_ed25519_scalar_mul_add = sym super::ed25519::vg_ed25519_scalar_mul_add::vg_ed25519_scalar_mul_add,
+        vg_sha512_init_core = sym super::sha512::internal_sha512::vg_sha512_init_core,
+        vg_sha512_update_scratch_avx2 = sym super::sha512::internal_sha512::vg_sha512_update_scratch_avx2,
+        vg_sha512_finalize_scratch_avx2 = sym super::sha512::internal_sha512::vg_sha512_finalize_scratch_avx2,
+        vg_ed25519_scalar_reduce = sym super::ed25519::internal_ed25519::vg_ed25519_scalar_reduce,
+        vg_ed25519_scalar_base = sym super::ed25519::internal_ed25519::vg_ed25519_scalar_base,
+        vg_ed25519_scalar_mul_add = sym super::ed25519::internal_ed25519::vg_ed25519_scalar_mul_add,
     )
 }
 
@@ -844,8 +844,8 @@ call {vg_ed25519_public_key_expanded}
 jne 20b
 .base64 "xf5/RCQ4xf5/RCQY8w9/RCQITIkcJEiBxFgGAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_sha512_digest_avx2_core = sym super::sha512::vg_sha512_digest_avx2_core::vg_sha512_digest_avx2_core,
-        vg_ed25519_public_key_expanded = sym super::ed25519::vg_ed25519_public_key_expanded::vg_ed25519_public_key_expanded,
+        vg_sha512_digest_avx2_core = sym super::sha512::internal_sha512::vg_sha512_digest_avx2_core,
+        vg_ed25519_public_key_expanded = sym super::ed25519::internal_ed25519::vg_ed25519_public_key_expanded,
     )
 }
 
@@ -885,11 +885,11 @@ call {vg_ed25519_scalar_reduce}
 call {vg_ed25519_verify_equation_ifma}
 .base64 "QVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCEyJHCRIgeywAAAAxf5/hCSQAAAAxf5/RCRwxf5/RCRQxf5/RCQwxf5/RCQQ8w9/BCRIgcSwAAAASIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
-        vg_sha512_init_core = sym super::sha512::vg_sha512_init_core::vg_sha512_init_core,
-        vg_sha512_update_scratch = sym super::sha512::vg_sha512_update_scratch::vg_sha512_update_scratch,
-        vg_sha512_finalize_scratch = sym super::sha512::vg_sha512_finalize_scratch::vg_sha512_finalize_scratch,
-        vg_ed25519_scalar_reduce = sym super::ed25519::vg_ed25519_scalar_reduce::vg_ed25519_scalar_reduce,
-        vg_ed25519_verify_equation_ifma = sym super::ed25519::vg_ed25519_verify_equation_ifma::vg_ed25519_verify_equation_ifma,
+        vg_sha512_init_core = sym super::sha512::internal_sha512::vg_sha512_init_core,
+        vg_sha512_update_scratch = sym super::sha512::internal_sha512::vg_sha512_update_scratch,
+        vg_sha512_finalize_scratch = sym super::sha512::internal_sha512::vg_sha512_finalize_scratch,
+        vg_ed25519_scalar_reduce = sym super::ed25519::internal_ed25519::vg_ed25519_scalar_reduce,
+        vg_ed25519_verify_equation_ifma = sym super::ed25519::internal_ed25519::vg_ed25519_verify_equation_ifma,
     )
 }
 
@@ -944,12 +944,12 @@ call {vg_ed25519_scalar_reduce}
 call {vg_ed25519_scalar_mul_add}
 .base64 "McBIiQQkSIlEJAhIiUQkEEiJRCQYSIlEJCBIiUQkKEiJRCQwSIlEJDhIiUQkQEiJRCRISIlEJFBIiUQkWEiJRCRgSIlEJGhIiUQkcEiJRCR4SImEJIAAAABIiYQkiAAAAEiJhCSQAAAASImEJJgAAABIiYQkoAAAAEiJhCSoAAAASImEJLAAAABIiYQkuAAAAFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFjF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIg+wITIkcJEiB7AABAADF/n+EJOAAAADF/n+EJMAAAADF/n+EJKAAAADF/n+EJIAAAADF/n9EJGDF/n9EJEDF/n9EJCDF/n8EJEiBxAABAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_sha512_init_core = sym super::sha512::vg_sha512_init_core::vg_sha512_init_core,
-        vg_sha512_update_scratch = sym super::sha512::vg_sha512_update_scratch::vg_sha512_update_scratch,
-        vg_sha512_finalize_scratch = sym super::sha512::vg_sha512_finalize_scratch::vg_sha512_finalize_scratch,
-        vg_ed25519_scalar_reduce = sym super::ed25519::vg_ed25519_scalar_reduce::vg_ed25519_scalar_reduce,
-        vg_ed25519_scalar_base_ifma = sym super::ed25519::vg_ed25519_scalar_base_ifma::vg_ed25519_scalar_base_ifma,
-        vg_ed25519_scalar_mul_add = sym super::ed25519::vg_ed25519_scalar_mul_add::vg_ed25519_scalar_mul_add,
+        vg_sha512_init_core = sym super::sha512::internal_sha512::vg_sha512_init_core,
+        vg_sha512_update_scratch = sym super::sha512::internal_sha512::vg_sha512_update_scratch,
+        vg_sha512_finalize_scratch = sym super::sha512::internal_sha512::vg_sha512_finalize_scratch,
+        vg_ed25519_scalar_reduce = sym super::ed25519::internal_ed25519::vg_ed25519_scalar_reduce,
+        vg_ed25519_scalar_base_ifma = sym super::ed25519::internal_ed25519::vg_ed25519_scalar_base_ifma,
+        vg_ed25519_scalar_mul_add = sym super::ed25519::internal_ed25519::vg_ed25519_scalar_mul_add,
     )
 }
 
@@ -985,8 +985,8 @@ call {vg_ed25519_public_key_expanded_ifma}
 jne 20b
 .base64 "xf5/RCQ4xf5/RCQY8w9/RCQITIkcJEiBxFgGAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_sha512_digest_core = sym super::sha512::vg_sha512_digest_core::vg_sha512_digest_core,
-        vg_ed25519_public_key_expanded_ifma = sym super::ed25519::vg_ed25519_public_key_expanded_ifma::vg_ed25519_public_key_expanded_ifma,
+        vg_sha512_digest_core = sym super::sha512::internal_sha512::vg_sha512_digest_core,
+        vg_ed25519_public_key_expanded_ifma = sym super::ed25519::internal_ed25519::vg_ed25519_public_key_expanded_ifma,
     )
 }
 
@@ -1026,11 +1026,11 @@ call {vg_ed25519_scalar_reduce}
 call {vg_ed25519_verify_equation_adx}
 .base64 "QVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCEyJHCRIgeywAAAA8w9/hCSgAAAA8w9/hCSQAAAA8w9/hCSAAAAA8w9/RCRw8w9/RCRg8w9/RCRQ8w9/RCRA8w9/RCQw8w9/RCQg8w9/RCQQ8w9/BCRIgcSwAAAASIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
-        vg_sha512_init_core = sym super::sha512::vg_sha512_init_core::vg_sha512_init_core,
-        vg_sha512_update_scratch = sym super::sha512::vg_sha512_update_scratch::vg_sha512_update_scratch,
-        vg_sha512_finalize_scratch = sym super::sha512::vg_sha512_finalize_scratch::vg_sha512_finalize_scratch,
-        vg_ed25519_scalar_reduce = sym super::ed25519::vg_ed25519_scalar_reduce::vg_ed25519_scalar_reduce,
-        vg_ed25519_verify_equation_adx = sym super::ed25519::vg_ed25519_verify_equation_adx::vg_ed25519_verify_equation_adx,
+        vg_sha512_init_core = sym super::sha512::internal_sha512::vg_sha512_init_core,
+        vg_sha512_update_scratch = sym super::sha512::internal_sha512::vg_sha512_update_scratch,
+        vg_sha512_finalize_scratch = sym super::sha512::internal_sha512::vg_sha512_finalize_scratch,
+        vg_ed25519_scalar_reduce = sym super::ed25519::internal_ed25519::vg_ed25519_scalar_reduce,
+        vg_ed25519_verify_equation_adx = sym super::ed25519::internal_ed25519::vg_ed25519_verify_equation_adx,
     )
 }
 
@@ -1085,12 +1085,12 @@ call {vg_ed25519_scalar_reduce}
 call {vg_ed25519_scalar_mul_add}
 .base64 "McBIiQQkSIlEJAhIiUQkEEiJRCQYSIlEJCBIiUQkKEiJRCQwSIlEJDhIiUQkQEiJRCRISIlEJFBIiUQkWEiJRCRgSIlEJGhIiUQkcEiJRCR4SImEJIAAAABIiYQkiAAAAEiJhCSQAAAASImEJJgAAABIiYQkoAAAAEiJhCSoAAAASImEJLAAAABIiYQkuAAAAFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFjF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIg+wITIkcJEiB7AABAADF/n+EJOAAAADF/n+EJMAAAADF/n+EJKAAAADF/n+EJIAAAADF/n9EJGDF/n9EJEDF/n9EJCDF/n8EJEiBxAABAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_sha512_init_core = sym super::sha512::vg_sha512_init_core::vg_sha512_init_core,
-        vg_sha512_update_scratch = sym super::sha512::vg_sha512_update_scratch::vg_sha512_update_scratch,
-        vg_sha512_finalize_scratch = sym super::sha512::vg_sha512_finalize_scratch::vg_sha512_finalize_scratch,
-        vg_ed25519_scalar_reduce = sym super::ed25519::vg_ed25519_scalar_reduce::vg_ed25519_scalar_reduce,
-        vg_ed25519_scalar_base_adx = sym super::ed25519::vg_ed25519_scalar_base_adx::vg_ed25519_scalar_base_adx,
-        vg_ed25519_scalar_mul_add = sym super::ed25519::vg_ed25519_scalar_mul_add::vg_ed25519_scalar_mul_add,
+        vg_sha512_init_core = sym super::sha512::internal_sha512::vg_sha512_init_core,
+        vg_sha512_update_scratch = sym super::sha512::internal_sha512::vg_sha512_update_scratch,
+        vg_sha512_finalize_scratch = sym super::sha512::internal_sha512::vg_sha512_finalize_scratch,
+        vg_ed25519_scalar_reduce = sym super::ed25519::internal_ed25519::vg_ed25519_scalar_reduce,
+        vg_ed25519_scalar_base_adx = sym super::ed25519::internal_ed25519::vg_ed25519_scalar_base_adx,
+        vg_ed25519_scalar_mul_add = sym super::ed25519::internal_ed25519::vg_ed25519_scalar_mul_add,
     )
 }
 
@@ -1126,8 +1126,8 @@ call {vg_ed25519_public_key_expanded_adx}
 jne 20b
 .base64 "xf5/RCQ4xf5/RCQY8w9/RCQITIkcJEiBxFgGAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_sha512_digest_core = sym super::sha512::vg_sha512_digest_core::vg_sha512_digest_core,
-        vg_ed25519_public_key_expanded_adx = sym super::ed25519::vg_ed25519_public_key_expanded_adx::vg_ed25519_public_key_expanded_adx,
+        vg_sha512_digest_core = sym super::sha512::internal_sha512::vg_sha512_digest_core,
+        vg_ed25519_public_key_expanded_adx = sym super::ed25519::internal_ed25519::vg_ed25519_public_key_expanded_adx,
     )
 }
 
@@ -1163,11 +1163,11 @@ call {vg_ed25519_scalar_reduce}
 call {vg_ed25519_verify_equation}
 .base64 "QVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCEyJHCRIgeywAAAA8w9/hCSgAAAA8w9/hCSQAAAA8w9/hCSAAAAA8w9/RCRw8w9/RCRg8w9/RCRQ8w9/RCRA8w9/RCQw8w9/RCQg8w9/RCQQ8w9/BCRIgcSwAAAASIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
-        vg_sha512_init_core = sym super::sha512::vg_sha512_init_core::vg_sha512_init_core,
-        vg_sha512_update_scratch = sym super::sha512::vg_sha512_update_scratch::vg_sha512_update_scratch,
-        vg_sha512_finalize_scratch = sym super::sha512::vg_sha512_finalize_scratch::vg_sha512_finalize_scratch,
-        vg_ed25519_scalar_reduce = sym super::ed25519::vg_ed25519_scalar_reduce::vg_ed25519_scalar_reduce,
-        vg_ed25519_verify_equation = sym super::ed25519::vg_ed25519_verify_equation::vg_ed25519_verify_equation,
+        vg_sha512_init_core = sym super::sha512::internal_sha512::vg_sha512_init_core,
+        vg_sha512_update_scratch = sym super::sha512::internal_sha512::vg_sha512_update_scratch,
+        vg_sha512_finalize_scratch = sym super::sha512::internal_sha512::vg_sha512_finalize_scratch,
+        vg_ed25519_scalar_reduce = sym super::ed25519::internal_ed25519::vg_ed25519_scalar_reduce,
+        vg_ed25519_verify_equation = sym super::ed25519::internal_ed25519::vg_ed25519_verify_equation,
     )
 }
 
@@ -1218,12 +1218,12 @@ call {vg_ed25519_scalar_reduce}
 call {vg_ed25519_scalar_mul_add}
 .base64 "McBIiQQkSIlEJAhIiUQkEEiJRCQYSIlEJCBIiUQkKEiJRCQwSIlEJDhIiUQkQEiJRCRISIlEJFBIiUQkWEiJRCRgSIlEJGhIiUQkcEiJRCR4SImEJIAAAABIiYQkiAAAAEiJhCSQAAAASImEJJgAAABIiYQkoAAAAEiJhCSoAAAASImEJLAAAABIiYQkuAAAAFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wITIkcJEiB7AABAADzD3+EJPAAAADzD3+EJOAAAADzD3+EJNAAAADzD3+EJMAAAADzD3+EJLAAAADzD3+EJKAAAADzD3+EJJAAAADzD3+EJIAAAADzD39EJHDzD39EJGDzD39EJFDzD39EJEDzD39EJDDzD39EJCDzD39EJBDzD38EJEiBxAABAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_sha512_init_core = sym super::sha512::vg_sha512_init_core::vg_sha512_init_core,
-        vg_sha512_update_scratch = sym super::sha512::vg_sha512_update_scratch::vg_sha512_update_scratch,
-        vg_sha512_finalize_scratch = sym super::sha512::vg_sha512_finalize_scratch::vg_sha512_finalize_scratch,
-        vg_ed25519_scalar_reduce = sym super::ed25519::vg_ed25519_scalar_reduce::vg_ed25519_scalar_reduce,
-        vg_ed25519_scalar_base = sym super::ed25519::vg_ed25519_scalar_base::vg_ed25519_scalar_base,
-        vg_ed25519_scalar_mul_add = sym super::ed25519::vg_ed25519_scalar_mul_add::vg_ed25519_scalar_mul_add,
+        vg_sha512_init_core = sym super::sha512::internal_sha512::vg_sha512_init_core,
+        vg_sha512_update_scratch = sym super::sha512::internal_sha512::vg_sha512_update_scratch,
+        vg_sha512_finalize_scratch = sym super::sha512::internal_sha512::vg_sha512_finalize_scratch,
+        vg_ed25519_scalar_reduce = sym super::ed25519::internal_ed25519::vg_ed25519_scalar_reduce,
+        vg_ed25519_scalar_base = sym super::ed25519::internal_ed25519::vg_ed25519_scalar_base,
+        vg_ed25519_scalar_mul_add = sym super::ed25519::internal_ed25519::vg_ed25519_scalar_mul_add,
     )
 }
 
@@ -1255,103 +1255,15 @@ call {vg_ed25519_public_key_expanded}
 jne 20b
 .base64 "8w9/RCQITIkcJEiBxFgGAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_sha512_digest_core = sym super::sha512::vg_sha512_digest_core::vg_sha512_digest_core,
-        vg_ed25519_public_key_expanded = sym super::ed25519::vg_ed25519_public_key_expanded::vg_ed25519_public_key_expanded,
+        vg_sha512_digest_core = sym super::sha512::internal_sha512::vg_sha512_digest_core,
+        vg_ed25519_public_key_expanded = sym super::ed25519::internal_ed25519::vg_ed25519_public_key_expanded,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_ed25519_decode_powers.rs"]
-pub(crate) mod vg_ed25519_decode_powers;
+#[path = "internal/internal_ed25519.rs"]
+pub(crate) mod internal_ed25519;
 
 #[rustfmt::skip]
-#[path = "internal/vg_ed25519_decode_powers_adx.rs"]
-pub(crate) mod vg_ed25519_decode_powers_adx;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ed25519_point_decode.rs"]
-pub(crate) mod vg_ed25519_point_decode;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ed25519_point_decode_adx.rs"]
-pub(crate) mod vg_ed25519_point_decode_adx;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ed25519_public_key_expanded.rs"]
-pub(crate) mod vg_ed25519_public_key_expanded;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ed25519_public_key_expanded_adx.rs"]
-pub(crate) mod vg_ed25519_public_key_expanded_adx;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ed25519_public_key_expanded_ifma.rs"]
-pub(crate) mod vg_ed25519_public_key_expanded_ifma;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ed25519_r64_add_affine_ext.rs"]
-pub(crate) mod vg_ed25519_r64_add_affine_ext;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ed25519_r64_add_affine_ext_adx.rs"]
-pub(crate) mod vg_ed25519_r64_add_affine_ext_adx;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ed25519_r64_add_cached_ext.rs"]
-pub(crate) mod vg_ed25519_r64_add_cached_ext;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ed25519_r64_add_cached_ext_adx.rs"]
-pub(crate) mod vg_ed25519_r64_add_cached_ext_adx;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ed25519_r64_add_cached_proj.rs"]
-pub(crate) mod vg_ed25519_r64_add_cached_proj;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ed25519_r64_add_cached_proj_adx.rs"]
-pub(crate) mod vg_ed25519_r64_add_cached_proj_adx;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ed25519_r64_double_ext.rs"]
-pub(crate) mod vg_ed25519_r64_double_ext;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ed25519_r64_double_ext_adx.rs"]
-pub(crate) mod vg_ed25519_r64_double_ext_adx;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ed25519_scalar_base.rs"]
-pub(crate) mod vg_ed25519_scalar_base;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ed25519_scalar_base_adx.rs"]
-pub(crate) mod vg_ed25519_scalar_base_adx;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ed25519_scalar_base_ifma.rs"]
-pub(crate) mod vg_ed25519_scalar_base_ifma;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ed25519_scalar_mul_add.rs"]
-pub(crate) mod vg_ed25519_scalar_mul_add;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ed25519_scalar_reduce.rs"]
-pub(crate) mod vg_ed25519_scalar_reduce;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ed25519_verify_equation.rs"]
-pub(crate) mod vg_ed25519_verify_equation;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ed25519_verify_equation_adx.rs"]
-pub(crate) mod vg_ed25519_verify_equation_adx;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ed25519_verify_equation_ifma.rs"]
-pub(crate) mod vg_ed25519_verify_equation_ifma;
-
-#[rustfmt::skip]
-#[path = "internal/vg_gf25519_r64_invert.rs"]
-pub(crate) mod vg_gf25519_r64_invert;
+#[path = "internal/internal_gf25519.rs"]
+pub(crate) mod internal_gf25519;

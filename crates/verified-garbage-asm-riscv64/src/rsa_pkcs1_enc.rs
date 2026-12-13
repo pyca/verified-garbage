@@ -72,7 +72,7 @@ bnez t2, 25b
 bnez t2, 26b
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCEwEBY0EBEwEBfwElgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
 .option pop"#,
-        vg_rsa_pkcs1_decrypt_precomputed_body = sym super::rsa::vg_rsa_pkcs1_decrypt_precomputed_body::vg_rsa_pkcs1_decrypt_precomputed_body,
+        vg_rsa_pkcs1_decrypt_precomputed_body = sym super::rsa::internal_rsa::vg_rsa_pkcs1_decrypt_precomputed_body,
     )
 }
 
@@ -179,6 +179,6 @@ bnez t2, 219b
 bnez t2, 220b
 .base64 "IzBTACM0UwBpYUEBEwEBf0EBEwEBfwElgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
 .option pop"#,
-        vg_rsa_pkcs1_encrypt_precomputed = sym super::rsa::vg_rsa_pkcs1_encrypt_precomputed::vg_rsa_pkcs1_encrypt_precomputed,
+        vg_rsa_pkcs1_encrypt_precomputed = sym super::rsa::internal_rsa::vg_rsa_pkcs1_encrypt_precomputed,
     )
 }

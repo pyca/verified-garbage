@@ -44,8 +44,8 @@ jne 22b
 jne 24b
 .base64 "TIkcJEiBxIgMAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_sm4_table_encrypt = sym super::sm4::vg_sm4_table_encrypt::vg_sm4_table_encrypt,
-        vg_sm4_crypt_prepared = sym super::sm4::vg_sm4_crypt_prepared::vg_sm4_crypt_prepared,
+        vg_sm4_table_encrypt = sym super::sm4::internal_sm4::vg_sm4_table_encrypt,
+        vg_sm4_crypt_prepared = sym super::sm4::internal_sm4::vg_sm4_crypt_prepared,
     )
 }
 
@@ -105,7 +105,7 @@ jne 22b
 jne 29b
 .base64 "TIkcJEiBxIgMAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_sm4_table_decrypt = sym super::sm4::vg_sm4_table_decrypt::vg_sm4_table_decrypt,
-        vg_sm4_crypt_prepared = sym super::sm4::vg_sm4_crypt_prepared::vg_sm4_crypt_prepared,
+        vg_sm4_table_decrypt = sym super::sm4::internal_sm4::vg_sm4_table_decrypt,
+        vg_sm4_crypt_prepared = sym super::sm4::internal_sm4::vg_sm4_crypt_prepared,
     )
 }

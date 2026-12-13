@@ -129,9 +129,9 @@ jne 23b
 jne 212b
 .base64 "8w9/BCRIgcSQDAAASIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
-        vg_camellia_table_encrypt_24 = sym super::camellia::vg_camellia_table_encrypt_24::vg_camellia_table_encrypt_24,
-        vg_camellia_table_encrypt_18 = sym super::camellia::vg_camellia_table_encrypt_18::vg_camellia_table_encrypt_18,
-        vg_camellia_crypt8 = sym super::camellia::vg_camellia_crypt8::vg_camellia_crypt8,
+        vg_camellia_table_encrypt_24 = sym super::camellia::internal_camellia::vg_camellia_table_encrypt_24,
+        vg_camellia_table_encrypt_18 = sym super::camellia::internal_camellia::vg_camellia_table_encrypt_18,
+        vg_camellia_crypt8 = sym super::camellia::internal_camellia::vg_camellia_crypt8,
     )
 }
 
@@ -198,32 +198,12 @@ jne 23b
 jne 212b
 .base64 "8w9/BCRIgcSQDAAASIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
-        vg_camellia_table_decrypt_24 = sym super::camellia::vg_camellia_table_decrypt_24::vg_camellia_table_decrypt_24,
-        vg_camellia_table_decrypt_18 = sym super::camellia::vg_camellia_table_decrypt_18::vg_camellia_table_decrypt_18,
-        vg_camellia_crypt8 = sym super::camellia::vg_camellia_crypt8::vg_camellia_crypt8,
+        vg_camellia_table_decrypt_24 = sym super::camellia::internal_camellia::vg_camellia_table_decrypt_24,
+        vg_camellia_table_decrypt_18 = sym super::camellia::internal_camellia::vg_camellia_table_decrypt_18,
+        vg_camellia_crypt8 = sym super::camellia::internal_camellia::vg_camellia_crypt8,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_camellia_crypt8.rs"]
-pub(crate) mod vg_camellia_crypt8;
-
-#[rustfmt::skip]
-#[path = "internal/vg_camellia_crypt_prepared.rs"]
-pub(crate) mod vg_camellia_crypt_prepared;
-
-#[rustfmt::skip]
-#[path = "internal/vg_camellia_table_decrypt_18.rs"]
-pub(crate) mod vg_camellia_table_decrypt_18;
-
-#[rustfmt::skip]
-#[path = "internal/vg_camellia_table_decrypt_24.rs"]
-pub(crate) mod vg_camellia_table_decrypt_24;
-
-#[rustfmt::skip]
-#[path = "internal/vg_camellia_table_encrypt_18.rs"]
-pub(crate) mod vg_camellia_table_encrypt_18;
-
-#[rustfmt::skip]
-#[path = "internal/vg_camellia_table_encrypt_24.rs"]
-pub(crate) mod vg_camellia_table_encrypt_24;
+#[path = "internal/internal_camellia.rs"]
+pub(crate) mod internal_camellia;

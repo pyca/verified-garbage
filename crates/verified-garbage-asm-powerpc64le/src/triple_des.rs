@@ -152,9 +152,9 @@ bne %cr0, 21b
 .base64 "MAJK6DgCyulAAurpSAIK6lACKupYAkrqYAJq6mgCiupwAqrqeALK6oAC6uqIAgrrkAIq65gCSuugAmrrqAKK67ACquu4AsrrwALq68gCCuimAwh8"
 20:
 .base64 "IACBOQAAADgAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHwAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4IAQhOAAAADgAAGA4AACAOAAAoDgAAMA4AADgOAAAADkAACA5AABAOQAAYDkAAIA5IACATg==""#,
-        vg_triple_des_transpose = sym super::triple_des::vg_triple_des_transpose::vg_triple_des_transpose,
-        vg_triple_des_pass_encrypt = sym super::triple_des::vg_triple_des_pass_encrypt::vg_triple_des_pass_encrypt,
-        vg_triple_des_pass_decrypt = sym super::triple_des::vg_triple_des_pass_decrypt::vg_triple_des_pass_decrypt,
+        vg_triple_des_transpose = sym super::cmac_triple_des::internal_triple::vg_triple_des_transpose,
+        vg_triple_des_pass_encrypt = sym super::cmac_triple_des::internal_triple::vg_triple_des_pass_encrypt,
+        vg_triple_des_pass_decrypt = sym super::cmac_triple_des::internal_triple::vg_triple_des_pass_decrypt,
     )
 }
 
@@ -212,36 +212,8 @@ bne %cr0, 21b
 .base64 "MAJK6DgCyulAAurpSAIK6lACKupYAkrqYAJq6mgCiupwAqrqeALK6oAC6uqIAgrrkAIq65gCSuugAmrrqAKK67ACquu4AsrrwALq68gCCuimAwh8"
 20:
 .base64 "IACBOQAAADgAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHwAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4IAQhOAAAADgAAGA4AACAOAAAoDgAAMA4AADgOAAAADkAACA5AABAOQAAYDkAAIA5IACATg==""#,
-        vg_triple_des_transpose = sym super::triple_des::vg_triple_des_transpose::vg_triple_des_transpose,
-        vg_triple_des_pass_decrypt = sym super::triple_des::vg_triple_des_pass_decrypt::vg_triple_des_pass_decrypt,
-        vg_triple_des_pass_encrypt = sym super::triple_des::vg_triple_des_pass_encrypt::vg_triple_des_pass_encrypt,
+        vg_triple_des_transpose = sym super::cmac_triple_des::internal_triple::vg_triple_des_transpose,
+        vg_triple_des_pass_decrypt = sym super::cmac_triple_des::internal_triple::vg_triple_des_pass_decrypt,
+        vg_triple_des_pass_encrypt = sym super::cmac_triple_des::internal_triple::vg_triple_des_pass_encrypt,
     )
 }
-
-#[rustfmt::skip]
-#[path = "internal/vg_triple_des_decrypt_block.rs"]
-pub(crate) mod vg_triple_des_decrypt_block;
-
-#[rustfmt::skip]
-#[path = "internal/vg_triple_des_ecb64_decrypt.rs"]
-pub(crate) mod vg_triple_des_ecb64_decrypt;
-
-#[rustfmt::skip]
-#[path = "internal/vg_triple_des_ecb64_encrypt.rs"]
-pub(crate) mod vg_triple_des_ecb64_encrypt;
-
-#[rustfmt::skip]
-#[path = "internal/vg_triple_des_encrypt_block.rs"]
-pub(crate) mod vg_triple_des_encrypt_block;
-
-#[rustfmt::skip]
-#[path = "internal/vg_triple_des_pass_decrypt.rs"]
-pub(crate) mod vg_triple_des_pass_decrypt;
-
-#[rustfmt::skip]
-#[path = "internal/vg_triple_des_pass_encrypt.rs"]
-pub(crate) mod vg_triple_des_pass_encrypt;
-
-#[rustfmt::skip]
-#[path = "internal/vg_triple_des_transpose.rs"]
-pub(crate) mod vg_triple_des_transpose;

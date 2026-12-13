@@ -152,7 +152,7 @@ bl {vg_idea_inverse}
 .inst 0x910001de,0xd3503c63,0xaa030129,0xf9003029,0xd2800003,0xd2800004,0xd2800005,0xd2800006
 .inst 0xd2800009,0xd280000b,0xd280000c,0xd65f03c0
 .p2align 6",
-        vg_idea_inverse = sym super::idea::vg_idea_inverse::vg_idea_inverse,
+        vg_idea_inverse = sym super::idea::internal_idea::vg_idea_inverse,
     )
 }
 
@@ -182,14 +182,10 @@ cbnz x2, 21b
 .inst 0xd2800003,0xd2800004,0xd2800005,0xd2800006,0xd2800007,0xd2800008,0xd2800009,0xd280000a
 .inst 0xd280000b,0xd280000c,0xd280000d,0xd280000e,0xd65f03c0
 .p2align 6",
-        vg_idea_crypt = sym super::idea::vg_idea_crypt::vg_idea_crypt,
+        vg_idea_crypt = sym super::idea::internal_idea::vg_idea_crypt,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_idea_crypt.rs"]
-pub(crate) mod vg_idea_crypt;
-
-#[rustfmt::skip]
-#[path = "internal/vg_idea_inverse.rs"]
-pub(crate) mod vg_idea_inverse;
+#[path = "internal/internal_idea.rs"]
+pub(crate) mod internal_idea;

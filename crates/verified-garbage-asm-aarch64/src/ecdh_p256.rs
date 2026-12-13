@@ -577,28 +577,12 @@ bl {vg_p256_mul4_mod_p}
 .inst 0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f
 .inst 0x11000000,0xd65f03c0
 .p2align 6",
-        vg_p256_check_point = sym super::ec_p256_compressed::vg_p256_check_point::vg_p256_check_point,
-        vg_p256_dblu = sym super::ecdh_p256::vg_p256_dblu::vg_p256_dblu,
-        vg_p256_zaddu = sym super::ecdh_p256::vg_p256_zaddu::vg_p256_zaddu,
-        vg_p256_cached_add_head = sym super::ecdh_p256::vg_p256_cached_add_head::vg_p256_cached_add_head,
-        vg_p256_cached_add_tail = sym super::ecdh_p256::vg_p256_cached_add_tail::vg_p256_cached_add_tail,
-        vg_inv4 = sym super::ec_brainpoolp224r1::vg_inv4::vg_inv4,
-        vg_p256_mul4_mod_p = sym super::ec_p256::vg_p256_mul4_mod_p::vg_p256_mul4_mod_p,
+        vg_p256_check_point = sym super::ec_p256::internal_p256::vg_p256_check_point,
+        vg_p256_dblu = sym super::ec_p256::internal_p256::vg_p256_dblu,
+        vg_p256_zaddu = sym super::ec_p256::internal_p256::vg_p256_zaddu,
+        vg_p256_cached_add_head = sym super::ec_p256::internal_p256::vg_p256_cached_add_head,
+        vg_p256_cached_add_tail = sym super::ec_p256::internal_p256::vg_p256_cached_add_tail,
+        vg_inv4 = sym super::ec_brainpoolp224r1::internal_inv4::vg_inv4,
+        vg_p256_mul4_mod_p = sym super::ec_p256::internal_p256::vg_p256_mul4_mod_p,
     )
 }
-
-#[rustfmt::skip]
-#[path = "internal/vg_p256_cached_add_head.rs"]
-pub(crate) mod vg_p256_cached_add_head;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p256_cached_add_tail.rs"]
-pub(crate) mod vg_p256_cached_add_tail;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p256_dblu.rs"]
-pub(crate) mod vg_p256_dblu;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p256_zaddu.rs"]
-pub(crate) mod vg_p256_zaddu;

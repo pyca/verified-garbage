@@ -21,7 +21,7 @@ pub(crate) unsafe extern "C" fn vg_sm4_expand_key(key: *const [u8; 16], schedule
         r#".base64 "QfMh+CAAoTimAgh8kAwF+A=="
 bl {vg_sm4_expand_key_core}
 .base64 "kAwF6KYDCHwgAIE5AAAAOAAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4cAAM+HgADPiAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHwAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4gAAM+IgADPiQAAz4mAAM+MAMITgAAAA4AACAOAAAoDgAAAA5AAAgOQAAQDkAAGA5AACAOSAAgE4=""#,
-        vg_sm4_expand_key_core = sym super::sm4::vg_sm4_expand_key_core::vg_sm4_expand_key_core,
+        vg_sm4_expand_key_core = sym super::sm4::internal_sm4::vg_sm4_expand_key_core,
     )
 }
 
@@ -73,8 +73,8 @@ bne %cr0, 27b
 bne %cr0, 21b
 20:
 .base64 "kAzH66AMB+imAwh8mAzn6yAAgTkAAAA4AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfAAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4cAAM+HgADPiAAAz4iAAM+JAADPiYAAz4oAAM+KgADPjQDCE4AAAAOAAAYDgAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDkgAIBO""#,
-        vg_sm4_prepare_keys = sym super::sm4::vg_sm4_prepare_keys::vg_sm4_prepare_keys,
-        vg_sm4_crypt_prepared = sym super::sm4::vg_sm4_crypt_prepared::vg_sm4_crypt_prepared,
+        vg_sm4_prepare_keys = sym super::sm4::internal_sm4::vg_sm4_prepare_keys,
+        vg_sm4_crypt_prepared = sym super::sm4::internal_sm4::vg_sm4_crypt_prepared,
     )
 }
 
@@ -126,35 +126,11 @@ bne %cr0, 27b
 bne %cr0, 21b
 20:
 .base64 "kAzH66AMB+imAwh8mAzn6yAAgTkAAAA4AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfAAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4cAAM+HgADPiAAAz4iAAM+JAADPiYAAz4oAAM+KgADPjQDCE4AAAAOAAAYDgAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDkgAIBO""#,
-        vg_sm4_prepare_keys = sym super::sm4::vg_sm4_prepare_keys::vg_sm4_prepare_keys,
-        vg_sm4_crypt_prepared = sym super::sm4::vg_sm4_crypt_prepared::vg_sm4_crypt_prepared,
+        vg_sm4_prepare_keys = sym super::sm4::internal_sm4::vg_sm4_prepare_keys,
+        vg_sm4_crypt_prepared = sym super::sm4::internal_sm4::vg_sm4_crypt_prepared,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_sm4_crypt_prepared.rs"]
-pub(crate) mod vg_sm4_crypt_prepared;
-
-#[rustfmt::skip]
-#[path = "internal/vg_sm4_expand_key_core.rs"]
-pub(crate) mod vg_sm4_expand_key_core;
-
-#[rustfmt::skip]
-#[path = "internal/vg_sm4_key_pairs_dec.rs"]
-pub(crate) mod vg_sm4_key_pairs_dec;
-
-#[rustfmt::skip]
-#[path = "internal/vg_sm4_key_pairs_enc.rs"]
-pub(crate) mod vg_sm4_key_pairs_enc;
-
-#[rustfmt::skip]
-#[path = "internal/vg_sm4_prepare_keys.rs"]
-pub(crate) mod vg_sm4_prepare_keys;
-
-#[rustfmt::skip]
-#[path = "internal/vg_sm4_serial_decrypt.rs"]
-pub(crate) mod vg_sm4_serial_decrypt;
-
-#[rustfmt::skip]
-#[path = "internal/vg_sm4_serial_encrypt.rs"]
-pub(crate) mod vg_sm4_serial_encrypt;
+#[path = "internal/internal_sm4.rs"]
+pub(crate) mod internal_sm4;

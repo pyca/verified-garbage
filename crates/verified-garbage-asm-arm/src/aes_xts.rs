@@ -115,7 +115,7 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_aes_xts_encrypt = sym super::aes_xts::vg_aes_xts_encrypt::vg_aes_xts_encrypt,
+        vg_aes_xts_encrypt = sym super::aes::internal_aes::vg_aes_xts_encrypt,
     )
 }
 
@@ -287,15 +287,7 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_aes_xts_encrypt = sym super::aes_xts::vg_aes_xts_encrypt::vg_aes_xts_encrypt,
-        vg_aes_xts_decrypt = sym super::aes_xts::vg_aes_xts_decrypt::vg_aes_xts_decrypt,
+        vg_aes_xts_encrypt = sym super::aes::internal_aes::vg_aes_xts_encrypt,
+        vg_aes_xts_decrypt = sym super::aes::internal_aes::vg_aes_xts_decrypt,
     )
 }
-
-#[rustfmt::skip]
-#[path = "internal/vg_aes_xts_decrypt.rs"]
-pub(crate) mod vg_aes_xts_decrypt;
-
-#[rustfmt::skip]
-#[path = "internal/vg_aes_xts_encrypt.rs"]
-pub(crate) mod vg_aes_xts_encrypt;

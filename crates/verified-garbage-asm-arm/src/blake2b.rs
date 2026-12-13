@@ -308,7 +308,7 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_blake2b_compress = sym super::blake2b::vg_blake2b_compress::vg_blake2b_compress,
+        vg_blake2b_compress = sym super::blake2b::internal_blake2b::vg_blake2b_compress,
     )
 }
 
@@ -454,22 +454,10 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_blake2b_compress = sym super::blake2b::vg_blake2b_compress::vg_blake2b_compress,
+        vg_blake2b_compress = sym super::blake2b::internal_blake2b::vg_blake2b_compress,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_blake2b_compress.rs"]
-pub(crate) mod vg_blake2b_compress;
-
-#[rustfmt::skip]
-#[path = "internal/vg_blake2b_finalize_scratch.rs"]
-pub(crate) mod vg_blake2b_finalize_scratch;
-
-#[rustfmt::skip]
-#[path = "internal/vg_blake2b_init_core.rs"]
-pub(crate) mod vg_blake2b_init_core;
-
-#[rustfmt::skip]
-#[path = "internal/vg_blake2b_update_scratch.rs"]
-pub(crate) mod vg_blake2b_update_scratch;
+#[path = "internal/internal_blake2b.rs"]
+pub(crate) mod internal_blake2b;

@@ -77,12 +77,12 @@ jne 24b
 23:
 .base64 "SYufkAAAAEmLr5gAAABNi6egAAAATYuvqAAAAE2Lt7AAAABNi7+4AAAASIHEqAMAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhMiRwkSIHsuAMAAPMPf4QkqAMAAPMPf4QkmAMAAPMPf4QkiAMAAPMPf4QkeAMAAPMPf4QkaAMAAPMPf4QkWAMAAPMPf4QkSAMAAPMPf4QkOAMAAPMPf4QkKAMAAPMPf4QkGAMAAPMPf4QkCAMAAPMPf4Qk+AIAAPMPf4Qk6AIAAPMPf4Qk2AIAAPMPf4QkyAIAAPMPf4QkuAIAAPMPf4QkqAIAAPMPf4QkmAIAAPMPf4QkiAIAAPMPf4QkeAIAAPMPf4QkaAIAAPMPf4QkWAIAAPMPf4QkSAIAAPMPf4QkOAIAAPMPf4QkKAIAAPMPf4QkGAIAAPMPf4QkCAIAAPMPf4Qk+AEAAPMPf4Qk6AEAAPMPf4Qk2AEAAPMPf4QkyAEAAPMPf4QkuAEAAPMPf4QkqAEAAPMPf4QkmAEAAPMPf4QkiAEAAPMPf4QkeAEAAPMPf4QkaAEAAPMPf4QkWAEAAPMPf4QkSAEAAPMPf4QkOAEAAPMPf4QkKAEAAPMPf4QkGAEAAPMPf4QkCAEAAPMPf4Qk+AAAAPMPf4Qk6AAAAPMPf4Qk2AAAAPMPf4QkyAAAAPMPf4QkuAAAAPMPf4QkqAAAAPMPf4QkmAAAAPMPf4QkiAAAAPMPf0QkePMPf0QkaPMPf0QkWPMPf0QkSPMPf0QkOPMPf0QkKPMPf0QkGPMPf0QkCEyJHCRIgcS4AwAASIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
-        vg_sha256_init_core = sym super::sha256::vg_sha256_init_core::vg_sha256_init_core,
-        vg_sha256_update_scratch_shani = sym super::sha256::vg_sha256_update_scratch_shani::vg_sha256_update_scratch_shani,
-        vg_sha256_finalize_scratch_shani = sym super::sha256::vg_sha256_finalize_scratch_shani::vg_sha256_finalize_scratch_shani,
-        vg_hmac_sha256_init_scratch_shani = sym super::hmac_sha256::vg_hmac_sha256_init_scratch_shani::vg_hmac_sha256_init_scratch_shani,
-        vg_hmac_sha256_finalize_scratch_shani = sym super::hmac_sha256::vg_hmac_sha256_finalize_scratch_shani::vg_hmac_sha256_finalize_scratch_shani,
-        vg_pbkdf2_hmac_sha256_iterate_shani = sym super::pbkdf2_sha256::vg_pbkdf2_hmac_sha256_iterate_shani::vg_pbkdf2_hmac_sha256_iterate_shani,
+        vg_sha256_init_core = sym super::sha256::internal_sha256::vg_sha256_init_core,
+        vg_sha256_update_scratch_shani = sym super::sha256::internal_sha256::vg_sha256_update_scratch_shani,
+        vg_sha256_finalize_scratch_shani = sym super::sha256::internal_sha256::vg_sha256_finalize_scratch_shani,
+        vg_hmac_sha256_init_scratch_shani = sym super::ecdsa_brainpoolp224r1::internal_hmac::vg_hmac_sha256_init_scratch_shani,
+        vg_hmac_sha256_finalize_scratch_shani = sym super::ecdsa_brainpoolp224r1::internal_hmac::vg_hmac_sha256_finalize_scratch_shani,
+        vg_pbkdf2_hmac_sha256_iterate_shani = sym super::pbkdf2_md5::internal_pbkdf2::vg_pbkdf2_hmac_sha256_iterate_shani,
     )
 }
 
@@ -164,12 +164,12 @@ jne 24b
 jne 210b
 .base64 "xf5/RCRIxf5/RCQoxf5/RCQITIkcJEiBxOgFAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_sha256_init_core = sym super::sha256::vg_sha256_init_core::vg_sha256_init_core,
-        vg_sha256_update_scratch_avx2 = sym super::sha256::vg_sha256_update_scratch_avx2::vg_sha256_update_scratch_avx2,
-        vg_sha256_finalize_scratch_avx2 = sym super::sha256::vg_sha256_finalize_scratch_avx2::vg_sha256_finalize_scratch_avx2,
-        vg_hmac_sha256_init_scratch_avx2 = sym super::hmac_sha256::vg_hmac_sha256_init_scratch_avx2::vg_hmac_sha256_init_scratch_avx2,
-        vg_hmac_sha256_finalize_scratch_avx2 = sym super::hmac_sha256::vg_hmac_sha256_finalize_scratch_avx2::vg_hmac_sha256_finalize_scratch_avx2,
-        vg_pbkdf2_hmac_sha256_iterate_avx2 = sym super::pbkdf2_sha256::vg_pbkdf2_hmac_sha256_iterate_avx2::vg_pbkdf2_hmac_sha256_iterate_avx2,
+        vg_sha256_init_core = sym super::sha256::internal_sha256::vg_sha256_init_core,
+        vg_sha256_update_scratch_avx2 = sym super::sha256::internal_sha256::vg_sha256_update_scratch_avx2,
+        vg_sha256_finalize_scratch_avx2 = sym super::sha256::internal_sha256::vg_sha256_finalize_scratch_avx2,
+        vg_hmac_sha256_init_scratch_avx2 = sym super::ecdsa_brainpoolp224r1::internal_hmac::vg_hmac_sha256_init_scratch_avx2,
+        vg_hmac_sha256_finalize_scratch_avx2 = sym super::ecdsa_brainpoolp224r1::internal_hmac::vg_hmac_sha256_finalize_scratch_avx2,
+        vg_pbkdf2_hmac_sha256_iterate_avx2 = sym super::pbkdf2_md5::internal_pbkdf2::vg_pbkdf2_hmac_sha256_iterate_avx2,
     )
 }
 
@@ -247,23 +247,11 @@ jne 24b
 jne 210b
 .base64 "8w9/RCQY8w9/RCQITIkcJEiBxCgEAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_sha256_init_core = sym super::sha256::vg_sha256_init_core::vg_sha256_init_core,
-        vg_sha256_update_scratch = sym super::sha256::vg_sha256_update_scratch::vg_sha256_update_scratch,
-        vg_sha256_finalize_scratch = sym super::sha256::vg_sha256_finalize_scratch::vg_sha256_finalize_scratch,
-        vg_hmac_sha256_init_scratch = sym super::hmac_sha256::vg_hmac_sha256_init_scratch::vg_hmac_sha256_init_scratch,
-        vg_hmac_sha256_finalize_scratch = sym super::hmac_sha256::vg_hmac_sha256_finalize_scratch::vg_hmac_sha256_finalize_scratch,
-        vg_pbkdf2_hmac_sha256_iterate = sym super::pbkdf2_sha256::vg_pbkdf2_hmac_sha256_iterate::vg_pbkdf2_hmac_sha256_iterate,
+        vg_sha256_init_core = sym super::sha256::internal_sha256::vg_sha256_init_core,
+        vg_sha256_update_scratch = sym super::sha256::internal_sha256::vg_sha256_update_scratch,
+        vg_sha256_finalize_scratch = sym super::sha256::internal_sha256::vg_sha256_finalize_scratch,
+        vg_hmac_sha256_init_scratch = sym super::ecdsa_brainpoolp224r1::internal_hmac::vg_hmac_sha256_init_scratch,
+        vg_hmac_sha256_finalize_scratch = sym super::ecdsa_brainpoolp224r1::internal_hmac::vg_hmac_sha256_finalize_scratch,
+        vg_pbkdf2_hmac_sha256_iterate = sym super::pbkdf2_md5::internal_pbkdf2::vg_pbkdf2_hmac_sha256_iterate,
     )
 }
-
-#[rustfmt::skip]
-#[path = "internal/vg_pbkdf2_hmac_sha256_iterate.rs"]
-pub(crate) mod vg_pbkdf2_hmac_sha256_iterate;
-
-#[rustfmt::skip]
-#[path = "internal/vg_pbkdf2_hmac_sha256_iterate_avx2.rs"]
-pub(crate) mod vg_pbkdf2_hmac_sha256_iterate_avx2;
-
-#[rustfmt::skip]
-#[path = "internal/vg_pbkdf2_hmac_sha256_iterate_shani.rs"]
-pub(crate) mod vg_pbkdf2_hmac_sha256_iterate_shani;

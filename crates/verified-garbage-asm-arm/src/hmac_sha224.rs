@@ -249,11 +249,11 @@ ldr lr, [r11, #860]
 ldr r11, [r11, #864]
 add sp, sp, #1632
 b 21b",
-        vg_sha224_init_core = sym super::ecdsa_brainpoolp224r1::vg_sha224_init_core::vg_sha224_init_core,
-        vg_sha256_compress = sym super::sha256::vg_sha256_compress::vg_sha256_compress,
-        vg_sha256_update_scratch = sym super::sha256::vg_sha256_update_scratch::vg_sha256_update_scratch,
-        vg_sha256_finalize_scratch = sym super::sha256::vg_sha256_finalize_scratch::vg_sha256_finalize_scratch,
-        vg_hmac_sha224_init_scratch = sym super::hmac_sha224::vg_hmac_sha224_init_scratch::vg_hmac_sha224_init_scratch,
+        vg_sha224_init_core = sym super::ecdsa_brainpoolp224r1::internal_sha224::vg_sha224_init_core,
+        vg_sha256_compress = sym super::sha256::internal_sha256::vg_sha256_compress,
+        vg_sha256_update_scratch = sym super::sha256::internal_sha256::vg_sha256_update_scratch,
+        vg_sha256_finalize_scratch = sym super::sha256::internal_sha256::vg_sha256_finalize_scratch,
+        vg_hmac_sha224_init_scratch = sym super::ecdsa_brainpoolp224r1::internal_hmac::vg_hmac_sha224_init_scratch,
     )
 }
 
@@ -416,19 +416,7 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_sha256_finalize_scratch = sym super::sha256::vg_sha256_finalize_scratch::vg_sha256_finalize_scratch,
-        vg_sha256_compress = sym super::sha256::vg_sha256_compress::vg_sha256_compress,
+        vg_sha256_finalize_scratch = sym super::sha256::internal_sha256::vg_sha256_finalize_scratch,
+        vg_sha256_compress = sym super::sha256::internal_sha256::vg_sha256_compress,
     )
 }
-
-#[rustfmt::skip]
-#[path = "internal/vg_hmac_sha224_finalize_scratch.rs"]
-pub(crate) mod vg_hmac_sha224_finalize_scratch;
-
-#[rustfmt::skip]
-#[path = "internal/vg_hmac_sha224_init_any_scratch.rs"]
-pub(crate) mod vg_hmac_sha224_init_any_scratch;
-
-#[rustfmt::skip]
-#[path = "internal/vg_hmac_sha224_init_scratch.rs"]
-pub(crate) mod vg_hmac_sha224_init_scratch;

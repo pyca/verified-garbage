@@ -205,14 +205,14 @@ bl {vg_sub4_mod}
 .inst 0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x11000000,0xd10143ff,0x6f00e41f
 .inst 0x910003e9,0xad007d3f,0xad017d3f,0x3d80113f,0x910143ff,0xd65f03c0
 .p2align 6",
-        vg_brainpoolp256r1_setup = sym super::ec_brainpoolp256r1::vg_brainpoolp256r1_setup::vg_brainpoolp256r1_setup,
-        vg_brainpoolp256r1_check_point = sym super::ec_brainpoolp256r1_compressed::vg_brainpoolp256r1_check_point::vg_brainpoolp256r1_check_point,
-        vg_brainpoolp256r1_mul4_mod_n = sym super::ecdsa_brainpoolp256r1::vg_brainpoolp256r1_mul4_mod_n::vg_brainpoolp256r1_mul4_mod_n,
-        vg_inv4 = sym super::ec_brainpoolp224r1::vg_inv4::vg_inv4,
-        vg_brainpoolp256r1_verify_add = sym super::ecdh_brainpoolp256r1::vg_brainpoolp256r1_verify_add::vg_brainpoolp256r1_verify_add,
-        vg_brainpoolp256r1_prod = sym super::ec_brainpoolp256r1::vg_brainpoolp256r1_prod::vg_brainpoolp256r1_prod,
-        vg_sub4_mod = sym super::ec_brainpoolp224r1::vg_sub4_mod::vg_sub4_mod,
-        vg_add4_mod = sym super::ec_brainpoolp224r1::vg_add4_mod::vg_add4_mod,
+        vg_brainpoolp256r1_setup = sym super::ec_brainpoolp256r1::internal_brainpoolp256r1::vg_brainpoolp256r1_setup,
+        vg_brainpoolp256r1_check_point = sym super::ec_brainpoolp256r1::internal_brainpoolp256r1::vg_brainpoolp256r1_check_point,
+        vg_brainpoolp256r1_mul4_mod_n = sym super::ec_brainpoolp256r1::internal_brainpoolp256r1::vg_brainpoolp256r1_mul4_mod_n,
+        vg_inv4 = sym super::ec_brainpoolp224r1::internal_inv4::vg_inv4,
+        vg_brainpoolp256r1_verify_add = sym super::ec_brainpoolp256r1::internal_brainpoolp256r1::vg_brainpoolp256r1_verify_add,
+        vg_brainpoolp256r1_prod = sym super::ec_brainpoolp256r1::internal_brainpoolp256r1::vg_brainpoolp256r1_prod,
+        vg_sub4_mod = sym super::ec_brainpoolp224r1::internal_sub4::vg_sub4_mod,
+        vg_add4_mod = sym super::ec_brainpoolp224r1::internal_add4::vg_add4_mod,
     )
 }
 
@@ -345,15 +345,7 @@ bl {vg_clear_regs}
 cbnz x10, 211b
 .inst 0x910a03ff,0xd65f03c0
 .p2align 6",
-        vg_ecdsa_brainpoolp256r1_sign_k = sym super::ecdsa_brainpoolp256r1::vg_ecdsa_brainpoolp256r1_sign_k::vg_ecdsa_brainpoolp256r1_sign_k,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_ecdsa_brainpoolp256r1_sign_k = sym super::ecdsa_brainpoolp224r1::internal_ecdsa::vg_ecdsa_brainpoolp256r1_sign_k,
+        vg_clear_regs = sym super::argon2::internal_clear::vg_clear_regs,
     )
 }
-
-#[rustfmt::skip]
-#[path = "internal/vg_brainpoolp256r1_mul4_mod_n.rs"]
-pub(crate) mod vg_brainpoolp256r1_mul4_mod_n;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ecdsa_brainpoolp256r1_sign_k.rs"]
-pub(crate) mod vg_ecdsa_brainpoolp256r1_sign_k;

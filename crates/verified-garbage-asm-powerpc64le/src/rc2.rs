@@ -45,18 +45,10 @@ bl {vg_rc2_expand_key}
 .base64 "AABgOAACGeimAwh8CAI56w=="
 26:
 .base64 "IACBOQAAADgAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4gACMOewHDHyAAIw57AcMfIAAjDnsBwx8AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAADPiIAAz4kAAM+JgADPigAAz4qAAM+LAADPi4AAz4YAIhOAAAADih/SH4IACBOQAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4cAAM+HgADPiAAIw57AcMfIAAjDnsBwx8gACMOewHDHwAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4gAAM+IgADPiQAAz4mAAM+KAADPioAAz4sAAM+LgADPhgAiE4xgdjeCIAY3gAAMA4AADgOAAAADkAACA5AABAOQAAYDkAAIA5xAQAEMQMIRDEFEIQxBxjEMQkhBDELKUQxDTGEMQ85xDERAgRxEwpEcRUShHEXGsRxGSMEcRsrREgAIBO""#,
-        vg_rc2_expand_key = sym super::rc2::vg_rc2_expand_key::vg_rc2_expand_key,
+        vg_rc2_expand_key = sym super::rc2::internal_rc2::vg_rc2_expand_key,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_rc2_decrypt_block.rs"]
-pub(crate) mod vg_rc2_decrypt_block;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rc2_encrypt_block.rs"]
-pub(crate) mod vg_rc2_encrypt_block;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rc2_expand_key.rs"]
-pub(crate) mod vg_rc2_expand_key;
+#[path = "internal/internal_rc2.rs"]
+pub(crate) mod internal_rc2;

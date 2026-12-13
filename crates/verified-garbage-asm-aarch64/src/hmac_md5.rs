@@ -73,12 +73,12 @@ cbnz x10, 26b
 b 21b
 .p2align 6",
         vg_md5_init = sym super::md5::vg_md5_init,
-        vg_hmac_keys_16_64 = sym super::ecdsa_brainpoolp224r1::vg_hmac_keys_16_64::vg_hmac_keys_16_64,
-        vg_md5_compress = sym super::md5::vg_md5_compress::vg_md5_compress,
-        vg_md5_update_scratch = sym super::md5::vg_md5_update_scratch::vg_md5_update_scratch,
-        vg_md5_finalize_scratch = sym super::md5::vg_md5_finalize_scratch::vg_md5_finalize_scratch,
-        vg_hmac_md5_init_scratch = sym super::hmac_md5::vg_hmac_md5_init_scratch::vg_hmac_md5_init_scratch,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_hmac_keys_16_64 = sym super::ecdsa_brainpoolp224r1::internal_hmac::vg_hmac_keys_16_64,
+        vg_md5_compress = sym super::md5::internal_md5::vg_md5_compress,
+        vg_md5_update_scratch = sym super::md5::internal_md5::vg_md5_update_scratch,
+        vg_md5_finalize_scratch = sym super::md5::internal_md5::vg_md5_finalize_scratch,
+        vg_hmac_md5_init_scratch = sym super::ecdsa_brainpoolp224r1::internal_hmac::vg_hmac_md5_init_scratch,
+        vg_clear_regs = sym super::argon2::internal_clear::vg_clear_regs,
     )
 }
 
@@ -116,19 +116,7 @@ bl {vg_md5_compress}
 .inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f,0x3d80293f
 .inst 0x3d802d3f,0x3d80313f,0x910343ff,0xd65f03c0
 .p2align 6",
-        vg_md5_finalize_scratch = sym super::md5::vg_md5_finalize_scratch::vg_md5_finalize_scratch,
-        vg_md5_compress = sym super::md5::vg_md5_compress::vg_md5_compress,
+        vg_md5_finalize_scratch = sym super::md5::internal_md5::vg_md5_finalize_scratch,
+        vg_md5_compress = sym super::md5::internal_md5::vg_md5_compress,
     )
 }
-
-#[rustfmt::skip]
-#[path = "internal/vg_hmac_md5_finalize_scratch.rs"]
-pub(crate) mod vg_hmac_md5_finalize_scratch;
-
-#[rustfmt::skip]
-#[path = "internal/vg_hmac_md5_init_any_scratch.rs"]
-pub(crate) mod vg_hmac_md5_init_any_scratch;
-
-#[rustfmt::skip]
-#[path = "internal/vg_hmac_md5_init_scratch.rs"]
-pub(crate) mod vg_hmac_md5_init_scratch;

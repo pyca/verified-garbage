@@ -4076,13 +4076,13 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_p521_mul_mod_p = sym super::ec_p521::vg_p521_mul_mod_p::vg_p521_mul_mod_p,
-        vg_p521_add_mod_p = sym super::ec_p521::vg_p521_add_mod_p::vg_p521_add_mod_p,
-        vg_p521_sub_mod_p = sym super::ec_p521::vg_p521_sub_mod_p::vg_p521_sub_mod_p,
-        vg_p521_mul_mod_n = sym super::ec_p521::vg_p521_mul_mod_n::vg_p521_mul_mod_n,
-        vg_p521_mul_g = sym super::ec_p521::vg_p521_mul_g::vg_p521_mul_g,
-        vg_p521_mul_public = sym super::ecdsa_p521::vg_p521_mul_public::vg_p521_mul_public,
-        vg_p521_sub_mod_n = sym super::ecdsa_p521::vg_p521_sub_mod_n::vg_p521_sub_mod_n,
+        vg_p521_mul_mod_p = sym super::ec_p521::internal_p521::vg_p521_mul_mod_p,
+        vg_p521_add_mod_p = sym super::ec_p521::internal_p521::vg_p521_add_mod_p,
+        vg_p521_sub_mod_p = sym super::ec_p521::internal_p521::vg_p521_sub_mod_p,
+        vg_p521_mul_mod_n = sym super::ec_p521::internal_p521::vg_p521_mul_mod_n,
+        vg_p521_mul_g = sym super::ec_p521::internal_p521::vg_p521_mul_g,
+        vg_p521_mul_public = sym super::ec_p521::internal_p521::vg_p521_mul_public,
+        vg_p521_sub_mod_n = sym super::ec_p521::internal_p521::vg_p521_sub_mod_n,
         VG_P521_FRAME_CONSTS = sym super::consts::VG_P521_FRAME_CONSTS,
     )
 }
@@ -8166,13 +8166,13 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_p521_mul_mod_p_umaal = sym super::ec_p521::vg_p521_mul_mod_p_umaal::vg_p521_mul_mod_p_umaal,
-        vg_p521_add_mod_p_umaal = sym super::ec_p521::vg_p521_add_mod_p_umaal::vg_p521_add_mod_p_umaal,
-        vg_p521_sub_mod_p_umaal = sym super::ec_p521::vg_p521_sub_mod_p_umaal::vg_p521_sub_mod_p_umaal,
-        vg_p521_mul_mod_n_umaal = sym super::ec_p521::vg_p521_mul_mod_n_umaal::vg_p521_mul_mod_n_umaal,
-        vg_p521_mul_g_umaal = sym super::ec_p521::vg_p521_mul_g_umaal::vg_p521_mul_g_umaal,
-        vg_p521_mul_public_umaal = sym super::ecdsa_p521::vg_p521_mul_public_umaal::vg_p521_mul_public_umaal,
-        vg_p521_sub_mod_n_umaal = sym super::ecdsa_p521::vg_p521_sub_mod_n_umaal::vg_p521_sub_mod_n_umaal,
+        vg_p521_mul_mod_p_umaal = sym super::ec_p521::internal_p521::vg_p521_mul_mod_p_umaal,
+        vg_p521_add_mod_p_umaal = sym super::ec_p521::internal_p521::vg_p521_add_mod_p_umaal,
+        vg_p521_sub_mod_p_umaal = sym super::ec_p521::internal_p521::vg_p521_sub_mod_p_umaal,
+        vg_p521_mul_mod_n_umaal = sym super::ec_p521::internal_p521::vg_p521_mul_mod_n_umaal,
+        vg_p521_mul_g_umaal = sym super::ec_p521::internal_p521::vg_p521_mul_g_umaal,
+        vg_p521_mul_public_umaal = sym super::ec_p521::internal_p521::vg_p521_mul_public_umaal,
+        vg_p521_sub_mod_n_umaal = sym super::ec_p521::internal_p521::vg_p521_sub_mod_n_umaal,
         VG_P521_FRAME_CONSTS = sym super::consts::VG_P521_FRAME_CONSTS,
     )
 }
@@ -8239,8 +8239,8 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_ecdsa_p521_sign_rfc6979 = sym super::ecdsa_p521::vg_ecdsa_p521_sign_rfc6979::vg_ecdsa_p521_sign_rfc6979,
-        vg_ecdsa_p521_sign_k = sym super::ecdsa_p521::vg_ecdsa_p521_sign_k::vg_ecdsa_p521_sign_k,
+        vg_ecdsa_p521_sign_rfc6979 = sym super::ecdsa_brainpoolp224r1::internal_ecdsa::vg_ecdsa_p521_sign_rfc6979,
+        vg_ecdsa_p521_sign_k = sym super::ecdsa_brainpoolp224r1::internal_ecdsa::vg_ecdsa_p521_sign_k,
     )
 }
 
@@ -8312,43 +8312,7 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_ecdsa_p521_sign_rfc6979 = sym super::ecdsa_p521::vg_ecdsa_p521_sign_rfc6979::vg_ecdsa_p521_sign_rfc6979,
-        vg_ecdsa_p521_sign_k_umaal = sym super::ecdsa_p521::vg_ecdsa_p521_sign_k_umaal::vg_ecdsa_p521_sign_k_umaal,
+        vg_ecdsa_p521_sign_rfc6979 = sym super::ecdsa_brainpoolp224r1::internal_ecdsa::vg_ecdsa_p521_sign_rfc6979,
+        vg_ecdsa_p521_sign_k_umaal = sym super::ecdsa_brainpoolp224r1::internal_ecdsa::vg_ecdsa_p521_sign_k_umaal,
     )
 }
-
-#[rustfmt::skip]
-#[path = "internal/vg_ecdsa_p521_sign_k.rs"]
-pub(crate) mod vg_ecdsa_p521_sign_k;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ecdsa_p521_sign_k_umaal.rs"]
-pub(crate) mod vg_ecdsa_p521_sign_k_umaal;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ecdsa_p521_sign_rfc6979.rs"]
-pub(crate) mod vg_ecdsa_p521_sign_rfc6979;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_add_mod_n.rs"]
-pub(crate) mod vg_p521_add_mod_n;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_add_mod_n_umaal.rs"]
-pub(crate) mod vg_p521_add_mod_n_umaal;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_mul_public.rs"]
-pub(crate) mod vg_p521_mul_public;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_mul_public_umaal.rs"]
-pub(crate) mod vg_p521_mul_public_umaal;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_sub_mod_n.rs"]
-pub(crate) mod vg_p521_sub_mod_n;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_sub_mod_n_umaal.rs"]
-pub(crate) mod vg_p521_sub_mod_n_umaal;

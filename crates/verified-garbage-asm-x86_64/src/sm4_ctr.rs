@@ -45,8 +45,8 @@ jne 21b
 jne 25b
 .base64 "TIkcJEiBxIgMAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_sm4_table_encrypt = sym super::sm4::vg_sm4_table_encrypt::vg_sm4_table_encrypt,
-        vg_sm4_crypt_prepared = sym super::sm4::vg_sm4_crypt_prepared::vg_sm4_crypt_prepared,
+        vg_sm4_table_encrypt = sym super::sm4::internal_sm4::vg_sm4_table_encrypt,
+        vg_sm4_crypt_prepared = sym super::sm4::internal_sm4::vg_sm4_crypt_prepared,
     )
 }
 
@@ -83,10 +83,6 @@ jne 21b
 jne 22b
 .base64 "8w9/RCQITIkcJEiBxNgMAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_sm4_ctr_core = sym super::sm4_ctr::vg_sm4_ctr_core::vg_sm4_ctr_core,
+        vg_sm4_ctr_core = sym super::sm4::internal_sm4::vg_sm4_ctr_core,
     )
 }
-
-#[rustfmt::skip]
-#[path = "internal/vg_sm4_ctr_core.rs"]
-pub(crate) mod vg_sm4_ctr_core;

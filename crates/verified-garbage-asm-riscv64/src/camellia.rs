@@ -124,7 +124,7 @@ bnez a3, 24b
 23:
 .base64 "A7QHKIO0hygDuQcpg7mHKQO6ByqDuocqA7sHK4O7hysDvAcsg7yHLAO9By2DvYctCo+BTyMw/wEjNP8BIzj/ASM8/wEjMP8DIzT/AyM4/wMjPP8DIzD/BSM0/wUjOP8FIzz/BSMw/wcjNP8HIzj/ByM8/wcjMP8JIzT/CSM4/wkjPP8JIzD/CyM0/wsjOP8LIzz/CyMw/w0jNP8NIzj/DSM8/w0jMP8PIzT/DyM4/w8jPP8PIzD/ESM0/xEjOP8RIzz/ESMw/xMjNP8TIzj/EyM8/xMjMP8VIzT/FSM4/xUjPP8VIzD/FyM0/xcjOP8XIzz/FyMw/xkjNP8ZIzj/GSM8/xkjMP8bIzT/GyM4/xsjPP8bIzD/HSM0/x0jOP8dIzz/HSMw/x8jNP8fIzj/HyM8/x8jMP8hIzT/ISM4/yEjPP8hIzD/IyM0/yMjOP8jIzz/IyMw/yUjNP8lIzj/JSM8/yUjMP8nIzT/JyM4/ycjPP8nIzD/KSM0/ykjOP8pIzz/KSMw/ysjNP8rIzj/KyM8/ysjMP8tIzT/LSM4/y0jPP8tIzD/LyM0/y8jOP8vIzz/LyMw/zEjNP8xIzj/MSM8/zEjMP8zIzT/MyM4/zMjPP8zIzD/NSM0/zUjOP81Izz/NSMw/zcjNP83Izj/NyM8/zcjMP85IzT/OSM4/zkjPP85IzD/OyM0/zsjOP87Izz/OyMw/z0jNP89Izj/PSM8/z0jMP8/IzT/PyM4/z8jPP8/IzD/QSM0/0EjOP9BIzz/QSMw/0MjNP9DIzj/QyM8/0MjMP9FIzT/RSM4/0UjPP9FIzD/RyM0/0cjOP9HIzz/RyMw/0kjNP9JIzj/SSM8/0kjMP9LIzT/SyM4/0sjPP9LIzD/TSM0/00jOP9NIzz/TSMw/08jNP9PIzj/TyM8/08jMP9RIzT/USM4/1EjPP9RIzD/UyM0/1MjOP9TIzz/UyMw/1UjNP9VIzj/VSM8/1UjMP9XIzT/VyM4/1cjPP9XIzD/WSM0/1kjOP9ZIzz/WSMw/1sjNP9bIzj/WyM8/1sjMP9dIzT/XSM4/10jPP9dIzD/XyM0/18jOP9fIzz/XyMw/2EjNP9hIzj/YSM8/2EjMP9jIzT/YyM4/2MjPP9jIzD/ZSM0/2UjOP9lIzz/ZSMw/2cjNP9nIzj/ZyM8/2cjMP9pIzT/aSM4/2kjPP9pIzD/ayM0/2sjOP9rIzz/ayMw/20jNP9tIzj/bSM8/20jMP9vIzT/byM4/28jPP9vIzD/cSM0/3EjOP9xIzz/cSMw/3MjNP9zIzj/cyM8/3MjMP91IzT/dSM4/3UjPP91IzD/dyM0/3cjOP93Izz/dyMw/3kjNP95Izj/eSM8/3kjMP97IzT/eyM4/3sjPP97IzD/fSM0/30jOP99Izz/fSMw/38jNP9/Izj/fyM8/38TDw9AEw8PQCMw/wEjNP8BIzj/ASM8/wEjMP8DIzT/AyM4/wMjPP8DIzD/BSM0/wUjOP8FIzz/BSMw/wcjNP8HIzj/ByM8/wcjMP8JIzT/CSM4/wkjPP8JIzD/CyM0/wsjOP8LIzz/CyMw/w0jNP8NIzj/DSM8/w0jMP8PIzT/DyM4/w8jPP8PIzD/ESM0/xEjOP8RIzz/ESMw/xMjNP8TIzj/EyM8/xMjMP8VIzT/FSM4/xUjPP8VIzD/FyM0/xcjOP8XIzz/FyMw/xkjNP8ZIzj/GSM8/xkjMP8bIzT/GyM4/xsjPP8bIzD/HSM0/x0jOP8dIzz/HSMw/x8jNP8fIzj/HyM8/x8jMP8hIzT/ISM4/yEjPP8hIzD/IyM0/yMjOP8jIzz/IyMw/yUjNP8lIzj/JSM8/yUjMP8nIzT/JyM4/ycjPP8nIzD/KSM0/ykjOP8pIzz/KSMw/ysjNP8rIzj/KyM8/ysjMP8tIzT/LSM4/y0jPP8tIzD/LyM0/y8jOP8vIzz/LyMw/zEjNP8xIzj/MSM8/zEjMP8zIzT/MyM4/zMjPP8zIzD/NSM0/zUjOP81Izz/NSMw/zcjNP83Izj/NyM8/zcjMP85IzT/OSM4/zkjPP85IzD/OyM0/zsjOP87Izz/OyMw/z0jNP89Izj/PSM8/z0jMP8/IzT/PyM4/z8jPP8/IzD/QSM0/0EjOP9BIzz/QSMw/0MjNP9DIzj/QyM8/0MjMP9FIzT/RSM4/0UjPP9FIzD/RyM0/0cjOP9HIzz/RxMBAUkTAQF/gUKBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPAUWCgA=="
 .option pop"#,
-        vg_camellia_crypt8 = sym super::camellia::vg_camellia_crypt8::vg_camellia_crypt8,
+        vg_camellia_crypt8 = sym super::camellia::internal_camellia::vg_camellia_crypt8,
     )
 }
 
@@ -189,34 +189,10 @@ bnez a3, 24b
 23:
 .base64 "A7QHKIO0hygDuQcpg7mHKQO6ByqDuocqA7sHK4O7hysDvAcsg7yHLAO9By2DvYctCo+BTyMw/wEjNP8BIzj/ASM8/wEjMP8DIzT/AyM4/wMjPP8DIzD/BSM0/wUjOP8FIzz/BSMw/wcjNP8HIzj/ByM8/wcjMP8JIzT/CSM4/wkjPP8JIzD/CyM0/wsjOP8LIzz/CyMw/w0jNP8NIzj/DSM8/w0jMP8PIzT/DyM4/w8jPP8PIzD/ESM0/xEjOP8RIzz/ESMw/xMjNP8TIzj/EyM8/xMjMP8VIzT/FSM4/xUjPP8VIzD/FyM0/xcjOP8XIzz/FyMw/xkjNP8ZIzj/GSM8/xkjMP8bIzT/GyM4/xsjPP8bIzD/HSM0/x0jOP8dIzz/HSMw/x8jNP8fIzj/HyM8/x8jMP8hIzT/ISM4/yEjPP8hIzD/IyM0/yMjOP8jIzz/IyMw/yUjNP8lIzj/JSM8/yUjMP8nIzT/JyM4/ycjPP8nIzD/KSM0/ykjOP8pIzz/KSMw/ysjNP8rIzj/KyM8/ysjMP8tIzT/LSM4/y0jPP8tIzD/LyM0/y8jOP8vIzz/LyMw/zEjNP8xIzj/MSM8/zEjMP8zIzT/MyM4/zMjPP8zIzD/NSM0/zUjOP81Izz/NSMw/zcjNP83Izj/NyM8/zcjMP85IzT/OSM4/zkjPP85IzD/OyM0/zsjOP87Izz/OyMw/z0jNP89Izj/PSM8/z0jMP8/IzT/PyM4/z8jPP8/IzD/QSM0/0EjOP9BIzz/QSMw/0MjNP9DIzj/QyM8/0MjMP9FIzT/RSM4/0UjPP9FIzD/RyM0/0cjOP9HIzz/RyMw/0kjNP9JIzj/SSM8/0kjMP9LIzT/SyM4/0sjPP9LIzD/TSM0/00jOP9NIzz/TSMw/08jNP9PIzj/TyM8/08jMP9RIzT/USM4/1EjPP9RIzD/UyM0/1MjOP9TIzz/UyMw/1UjNP9VIzj/VSM8/1UjMP9XIzT/VyM4/1cjPP9XIzD/WSM0/1kjOP9ZIzz/WSMw/1sjNP9bIzj/WyM8/1sjMP9dIzT/XSM4/10jPP9dIzD/XyM0/18jOP9fIzz/XyMw/2EjNP9hIzj/YSM8/2EjMP9jIzT/YyM4/2MjPP9jIzD/ZSM0/2UjOP9lIzz/ZSMw/2cjNP9nIzj/ZyM8/2cjMP9pIzT/aSM4/2kjPP9pIzD/ayM0/2sjOP9rIzz/ayMw/20jNP9tIzj/bSM8/20jMP9vIzT/byM4/28jPP9vIzD/cSM0/3EjOP9xIzz/cSMw/3MjNP9zIzj/cyM8/3MjMP91IzT/dSM4/3UjPP91IzD/dyM0/3cjOP93Izz/dyMw/3kjNP95Izj/eSM8/3kjMP97IzT/eyM4/3sjPP97IzD/fSM0/30jOP99Izz/fSMw/38jNP9/Izj/fyM8/38TDw9AEw8PQCMw/wEjNP8BIzj/ASM8/wEjMP8DIzT/AyM4/wMjPP8DIzD/BSM0/wUjOP8FIzz/BSMw/wcjNP8HIzj/ByM8/wcjMP8JIzT/CSM4/wkjPP8JIzD/CyM0/wsjOP8LIzz/CyMw/w0jNP8NIzj/DSM8/w0jMP8PIzT/DyM4/w8jPP8PIzD/ESM0/xEjOP8RIzz/ESMw/xMjNP8TIzj/EyM8/xMjMP8VIzT/FSM4/xUjPP8VIzD/FyM0/xcjOP8XIzz/FyMw/xkjNP8ZIzj/GSM8/xkjMP8bIzT/GyM4/xsjPP8bIzD/HSM0/x0jOP8dIzz/HSMw/x8jNP8fIzj/HyM8/x8jMP8hIzT/ISM4/yEjPP8hIzD/IyM0/yMjOP8jIzz/IyMw/yUjNP8lIzj/JSM8/yUjMP8nIzT/JyM4/ycjPP8nIzD/KSM0/ykjOP8pIzz/KSMw/ysjNP8rIzj/KyM8/ysjMP8tIzT/LSM4/y0jPP8tIzD/LyM0/y8jOP8vIzz/LyMw/zEjNP8xIzj/MSM8/zEjMP8zIzT/MyM4/zMjPP8zIzD/NSM0/zUjOP81Izz/NSMw/zcjNP83Izj/NyM8/zcjMP85IzT/OSM4/zkjPP85IzD/OyM0/zsjOP87Izz/OyMw/z0jNP89Izj/PSM8/z0jMP8/IzT/PyM4/z8jPP8/IzD/QSM0/0EjOP9BIzz/QSMw/0MjNP9DIzj/QyM8/0MjMP9FIzT/RSM4/0UjPP9FIzD/RyM0/0cjOP9HIzz/RxMBAUkTAQF/gUKBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPAUWCgA=="
 .option pop"#,
-        vg_camellia_crypt8 = sym super::camellia::vg_camellia_crypt8::vg_camellia_crypt8,
+        vg_camellia_crypt8 = sym super::camellia::internal_camellia::vg_camellia_crypt8,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_camellia_crypt8.rs"]
-pub(crate) mod vg_camellia_crypt8;
-
-#[rustfmt::skip]
-#[path = "internal/vg_camellia_modes_crypt_18.rs"]
-pub(crate) mod vg_camellia_modes_crypt_18;
-
-#[rustfmt::skip]
-#[path = "internal/vg_camellia_modes_crypt_24.rs"]
-pub(crate) mod vg_camellia_modes_crypt_24;
-
-#[rustfmt::skip]
-#[path = "internal/vg_camellia_modes_prepare_decrypt_18.rs"]
-pub(crate) mod vg_camellia_modes_prepare_decrypt_18;
-
-#[rustfmt::skip]
-#[path = "internal/vg_camellia_modes_prepare_decrypt_24.rs"]
-pub(crate) mod vg_camellia_modes_prepare_decrypt_24;
-
-#[rustfmt::skip]
-#[path = "internal/vg_camellia_modes_prepare_encrypt_18.rs"]
-pub(crate) mod vg_camellia_modes_prepare_encrypt_18;
-
-#[rustfmt::skip]
-#[path = "internal/vg_camellia_modes_prepare_encrypt_24.rs"]
-pub(crate) mod vg_camellia_modes_prepare_encrypt_24;
+#[path = "internal/internal_camellia.rs"]
+pub(crate) mod internal_camellia;

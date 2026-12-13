@@ -98,7 +98,7 @@ jne 28b
 27:
 .base64 "i0QkGIuYgAIAAIuwhAIAAIu4iAIAAIuojAIAAI2kJNgCAABmD+/AjaQkEP3///MPfwQk8w9/RCQQ8w9/RCQg8w9/RCQw8w9/RCRA8w9/RCRQ8w9/RCRg8w9/RCRw8w9/hCSAAAAA8w9/hCSQAAAA8w9/hCSgAAAA8w9/hCSwAAAA8w9/hCTAAAAA8w9/hCTQAAAA8w9/hCTgAAAA8w9/hCTwAAAA8w9/hCQAAQAA8w9/hCQQAQAA8w9/hCQgAQAA8w9/hCQwAQAA8w9/hCRAAQAA8w9/hCRQAQAA8w9/hCRgAQAA8w9/hCRwAQAA8w9/hCSAAQAA8w9/hCSQAQAA8w9/hCSgAQAA8w9/hCSwAQAA8w9/hCTAAQAA8w9/hCTQAQAA8w9/hCTgAQAA8w9/hCTwAQAA8w9/hCQAAgAA8w9/hCQQAgAA8w9/hCQgAgAA8w9/hCQwAgAA8w9/hCRAAgAA8w9/hCRQAgAA8w9/hCRgAgAA8w9/hCRwAgAA8w9/hCSAAgAA8w9/hCSQAgAA8w9/hCSgAgAA8w9/hCSwAgAA8w9/hCTAAgAA8w9/hCTQAgAA8w9/hCTgAgAAjaQk8AIAALgAAAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
 .p2align 6"#,
-        vg_cmac_triple_des_chain_ssse3 = sym super::cmac_triple_des::vg_cmac_triple_des_chain_ssse3::vg_cmac_triple_des_chain_ssse3,
+        vg_cmac_triple_des_chain_ssse3 = sym super::aes_ccm::internal_cmac::vg_cmac_triple_des_chain_ssse3,
     )
 }
 
@@ -249,7 +249,7 @@ jmp 24f
 call {vg_cmac_triple_des_chain_ssse3}
 .base64 "i5/YAQAAi7fcAQAAi0QkFIuYgAIAAIuwhAIAAIu4iAIAAIuojAIAAI2kJNQCAABmD+/AuQAAAACNpCQU/f//8w9/BCTzD39EJBDzD39EJCDzD39EJDDzD39EJEDzD39EJFDzD39EJGDzD39EJHDzD3+EJIAAAADzD3+EJJAAAADzD3+EJKAAAADzD3+EJLAAAADzD3+EJMAAAADzD3+EJNAAAADzD3+EJOAAAADzD3+EJPAAAADzD3+EJAABAADzD3+EJBABAADzD3+EJCABAADzD3+EJDABAADzD3+EJEABAADzD3+EJFABAADzD3+EJGABAADzD3+EJHABAADzD3+EJIABAADzD3+EJJABAADzD3+EJKABAADzD3+EJLABAADzD3+EJMABAADzD3+EJNABAADzD3+EJOABAADzD3+EJPABAADzD3+EJAACAADzD3+EJBACAADzD3+EJCACAADzD3+EJDACAADzD3+EJEACAADzD3+EJFACAADzD3+EJGACAADzD3+EJHACAADzD3+EJIACAADzD3+EJJACAADzD3+EJKACAADzD3+EJLACAADzD3+EJMACAADzD3+EJNACAACJjCTgAgAAiYwk5AIAAImMJOgCAACNpCTsAgAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
 .p2align 6"#,
-        vg_cmac_triple_des_chain_ssse3 = sym super::cmac_triple_des::vg_cmac_triple_des_chain_ssse3::vg_cmac_triple_des_chain_ssse3,
+        vg_cmac_triple_des_chain_ssse3 = sym super::aes_ccm::internal_cmac::vg_cmac_triple_des_chain_ssse3,
     )
 }
 
@@ -304,7 +304,3 @@ jne 27b
 .p2align 6"#,
     )
 }
-
-#[rustfmt::skip]
-#[path = "internal/vg_cmac_triple_des_chain_ssse3.rs"]
-pub(crate) mod vg_cmac_triple_des_chain_ssse3;

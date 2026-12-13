@@ -49,13 +49,13 @@ bl {vg_clear_regs}
 cbnz x10, 20b
 .inst 0x3d80013f,0x911a43ff,0xd65f03c0
 .p2align 6",
-        vg_pbkdf2_hmac_sha256_core = sym super::pbkdf2_sha256::vg_pbkdf2_hmac_sha256_core::vg_pbkdf2_hmac_sha256_core,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
-        vg_sha256_update_scratch_sha2 = sym super::sha256::vg_sha256_update_scratch_sha2::vg_sha256_update_scratch_sha2,
-        vg_sha256_finalize_scratch_sha2 = sym super::sha256::vg_sha256_finalize_scratch_sha2::vg_sha256_finalize_scratch_sha2,
-        vg_hmac_sha256_init_scratch_sha2 = sym super::hmac_sha256::vg_hmac_sha256_init_scratch_sha2::vg_hmac_sha256_init_scratch_sha2,
-        vg_hmac_sha256_finalize_scratch_sha2 = sym super::hmac_sha256::vg_hmac_sha256_finalize_scratch_sha2::vg_hmac_sha256_finalize_scratch_sha2,
-        vg_sha256_compress_sha2 = sym super::sha256::vg_sha256_compress_sha2::vg_sha256_compress_sha2,
+        vg_pbkdf2_hmac_sha256_core = sym super::pbkdf2_md5::internal_pbkdf2::vg_pbkdf2_hmac_sha256_core,
+        vg_clear_regs = sym super::argon2::internal_clear::vg_clear_regs,
+        vg_sha256_update_scratch_sha2 = sym super::sha256::internal_sha256::vg_sha256_update_scratch_sha2,
+        vg_sha256_finalize_scratch_sha2 = sym super::sha256::internal_sha256::vg_sha256_finalize_scratch_sha2,
+        vg_hmac_sha256_init_scratch_sha2 = sym super::ecdsa_brainpoolp224r1::internal_hmac::vg_hmac_sha256_init_scratch_sha2,
+        vg_hmac_sha256_finalize_scratch_sha2 = sym super::ecdsa_brainpoolp224r1::internal_hmac::vg_hmac_sha256_finalize_scratch_sha2,
+        vg_sha256_compress_sha2 = sym super::sha256::internal_sha256::vg_sha256_compress_sha2,
     )
 }
 
@@ -101,20 +101,12 @@ bl {vg_clear_regs}
 cbnz x10, 20b
 .inst 0x3d80013f,0x911a43ff,0xd65f03c0
 .p2align 6",
-        vg_pbkdf2_hmac_sha256_core = sym super::pbkdf2_sha256::vg_pbkdf2_hmac_sha256_core::vg_pbkdf2_hmac_sha256_core,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
-        vg_sha256_update_scratch = sym super::sha256::vg_sha256_update_scratch::vg_sha256_update_scratch,
-        vg_sha256_finalize_scratch = sym super::sha256::vg_sha256_finalize_scratch::vg_sha256_finalize_scratch,
-        vg_hmac_sha256_init_scratch = sym super::hmac_sha256::vg_hmac_sha256_init_scratch::vg_hmac_sha256_init_scratch,
-        vg_hmac_sha256_finalize_scratch = sym super::hmac_sha256::vg_hmac_sha256_finalize_scratch::vg_hmac_sha256_finalize_scratch,
-        vg_sha256_compress = sym super::sha256::vg_sha256_compress::vg_sha256_compress,
+        vg_pbkdf2_hmac_sha256_core = sym super::pbkdf2_md5::internal_pbkdf2::vg_pbkdf2_hmac_sha256_core,
+        vg_clear_regs = sym super::argon2::internal_clear::vg_clear_regs,
+        vg_sha256_update_scratch = sym super::sha256::internal_sha256::vg_sha256_update_scratch,
+        vg_sha256_finalize_scratch = sym super::sha256::internal_sha256::vg_sha256_finalize_scratch,
+        vg_hmac_sha256_init_scratch = sym super::ecdsa_brainpoolp224r1::internal_hmac::vg_hmac_sha256_init_scratch,
+        vg_hmac_sha256_finalize_scratch = sym super::ecdsa_brainpoolp224r1::internal_hmac::vg_hmac_sha256_finalize_scratch,
+        vg_sha256_compress = sym super::sha256::internal_sha256::vg_sha256_compress,
     )
 }
-
-#[rustfmt::skip]
-#[path = "internal/vg_pbkdf2_hmac_sha256_core.rs"]
-pub(crate) mod vg_pbkdf2_hmac_sha256_core;
-
-#[rustfmt::skip]
-#[path = "internal/vg_pbkdf2_hmac_sha256_iterate_core.rs"]
-pub(crate) mod vg_pbkdf2_hmac_sha256_iterate_core;

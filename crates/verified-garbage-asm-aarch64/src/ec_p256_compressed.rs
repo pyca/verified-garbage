@@ -64,7 +64,7 @@ bl {vg_p256_check_point}
 .inst 0xd2800007,0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c,0xd280000d,0xd280000e
 .inst 0xd280000f,0xd2800010,0xd2800011,0x6f00e41c,0xea01003f,0x11000000,0xd65f03c0
 .p2align 6",
-        vg_p256_check_point = sym super::ec_p256_compressed::vg_p256_check_point::vg_p256_check_point,
+        vg_p256_check_point = sym super::ec_p256::internal_p256::vg_p256_check_point,
     )
 }
 
@@ -202,14 +202,6 @@ bl {vg_p256_sqr_mul_mod_p}
 .inst 0xd280000c,0xd280000d,0xd280000e,0xd280000f,0xd2800010,0xd2800011,0x6f00e410,0x6f00e411
 .inst 0x6f00e41d,0xea01003f,0x11000000,0xd65f03c0
 .p2align 6",
-        vg_p256_sqr_mul_mod_p = sym super::ec_p256_compressed::vg_p256_sqr_mul_mod_p::vg_p256_sqr_mul_mod_p,
+        vg_p256_sqr_mul_mod_p = sym super::ec_p256::internal_p256::vg_p256_sqr_mul_mod_p,
     )
 }
-
-#[rustfmt::skip]
-#[path = "internal/vg_p256_check_point.rs"]
-pub(crate) mod vg_p256_check_point;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p256_sqr_mul_mod_p.rs"]
-pub(crate) mod vg_p256_sqr_mul_mod_p;

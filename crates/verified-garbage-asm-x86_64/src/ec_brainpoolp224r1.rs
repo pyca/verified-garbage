@@ -35,42 +35,18 @@ call {vg_brainpoolp224r1_mul_p}
 call {vg_brainpoolp224r1_mul_p}
 .base64 "TImnoAUAAEyJr6gFAABMiYewBQAATImPuAUAAEiLl0AEAABIK1dgSIuXSAQAAEgbV2hIi5dQBAAASBtXcEiLl1gEAABIG1d4SBnASInFSIuXQAQAAEgLl0gEAABIC5dQBAAASAuXWAQAADHJSCnRSBnSSCHqSIuHwAUAAEgh0EiJh8AFAABIi5dAAgAASAuXSAIAAEgLl1ACAABIC5dYAgAAMclIKdFIGdJIi4fABQAASCHQSImHwAUAAEiLj8AFAAC4BAAAAEghyIgGSIuHoAQAAEghyEgPyEiJRhVIi4eoBAAASCHISA/ISIlGDUiLh7AEAABIIchID8hIiUYFSIuHuAQAAEghyEiJwkjB6hiIVgFIicJIweoQiFYCSInCSMHqCIhWA0iJwohWBEiLh6AFAABIIchID8hIiUYxSIuHqAUAAEghyEgPyEiJRilIi4ewBQAASCHISA/ISIlGIUiLh7gFAABIIchIicJIweoYiFYdSInCSMHqEIhWHkiJwkjB6giIVh9IicKIViBIichIg+ABSIsfSItvCEyLZxBMi28YTIt3IEyLfyhmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wITIkcJEiD7AhMiRwkSIPECEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
 .p2align 6"#,
-        vg_brainpoolp224r1_setup = sym super::ec_brainpoolp224r1::vg_brainpoolp224r1_setup::vg_brainpoolp224r1_setup,
-        vg_brainpoolp224r1_comb_g = sym super::ec_brainpoolp224r1::vg_brainpoolp224r1_comb_g::vg_brainpoolp224r1_comb_g,
-        vg_brainpoolp224r1_inv_mod_p = sym super::ec_brainpoolp224r1::vg_brainpoolp224r1_inv_mod_p::vg_brainpoolp224r1_inv_mod_p,
-        vg_brainpoolp224r1_affine_x = sym super::ec_brainpoolp224r1::vg_brainpoolp224r1_affine_x::vg_brainpoolp224r1_affine_x,
-        vg_brainpoolp224r1_mul_p = sym super::ec_brainpoolp224r1::vg_brainpoolp224r1_mul_p::vg_brainpoolp224r1_mul_p,
+        vg_brainpoolp224r1_setup = sym super::ec_brainpoolp224r1::internal_brainpoolp224r1::vg_brainpoolp224r1_setup,
+        vg_brainpoolp224r1_comb_g = sym super::ec_brainpoolp224r1::internal_brainpoolp224r1::vg_brainpoolp224r1_comb_g,
+        vg_brainpoolp224r1_inv_mod_p = sym super::ec_brainpoolp224r1::internal_brainpoolp224r1::vg_brainpoolp224r1_inv_mod_p,
+        vg_brainpoolp224r1_affine_x = sym super::ec_brainpoolp224r1::internal_brainpoolp224r1::vg_brainpoolp224r1_affine_x,
+        vg_brainpoolp224r1_mul_p = sym super::ec_brainpoolp224r1::internal_brainpoolp224r1::vg_brainpoolp224r1_mul_p,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_brainpoolp224r1_affine_x.rs"]
-pub(crate) mod vg_brainpoolp224r1_affine_x;
+#[path = "internal/internal_brainpoolp224r1.rs"]
+pub(crate) mod internal_brainpoolp224r1;
 
 #[rustfmt::skip]
-#[path = "internal/vg_brainpoolp224r1_comb_g.rs"]
-pub(crate) mod vg_brainpoolp224r1_comb_g;
-
-#[rustfmt::skip]
-#[path = "internal/vg_brainpoolp224r1_inv_ab.rs"]
-pub(crate) mod vg_brainpoolp224r1_inv_ab;
-
-#[rustfmt::skip]
-#[path = "internal/vg_brainpoolp224r1_inv_fg.rs"]
-pub(crate) mod vg_brainpoolp224r1_inv_fg;
-
-#[rustfmt::skip]
-#[path = "internal/vg_brainpoolp224r1_inv_mod_p.rs"]
-pub(crate) mod vg_brainpoolp224r1_inv_mod_p;
-
-#[rustfmt::skip]
-#[path = "internal/vg_brainpoolp224r1_mul_p.rs"]
-pub(crate) mod vg_brainpoolp224r1_mul_p;
-
-#[rustfmt::skip]
-#[path = "internal/vg_brainpoolp224r1_setup.rs"]
-pub(crate) mod vg_brainpoolp224r1_setup;
-
-#[rustfmt::skip]
-#[path = "internal/vg_divsteps14.rs"]
-pub(crate) mod vg_divsteps14;
+#[path = "internal/internal_divsteps14.rs"]
+pub(crate) mod internal_divsteps14;

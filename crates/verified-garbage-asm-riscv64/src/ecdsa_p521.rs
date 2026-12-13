@@ -159,17 +159,17 @@ call {vg_p521_mul_mod_n}
 call {vg_p521_sub_mod_n}
 .base64 "AU6DPgRMM27eAYM+hEwzbt4Bgz4ETTNu3gGDPoRNM27eAYM+BE4zbt4Bgz6ETjNu3gGDPgRPM27eAYM+hE8zbt4Bgz4EUDNu3gGBTrOOzkGz7s4Bk97+A5OI/v+TyPj/kwL0f4OyEkqz8hIBEwT0f6MwVEoTBBSAAU6DPoRiM27eAYM+BGMzbt4Bgz6EYzNu3gGDPgRkM27eAYM+hGQzbt4Bgz4EZTNu3gGDPoRlM27eAYM+BGYzbt4Bgz6EZjNu3gGBTrOOzkGz7s4Bk97+A5OI/v+TAvR/g7ISSrPyEgETBPR/ozBUShMEFIATBfR/AzUVSgWJgzCEAQM5BAEEZIM5BAIAYGFhgUJdcQqDIzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwIjMFMEIzRTBGFhASWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPgoA="
 .option pop"#,
-        vg_p521_check_point = sym super::ec_p521_compressed::vg_p521_check_point::vg_p521_check_point,
-        vg_p521_mul_mod_n = sym super::ecdsa_p521::vg_p521_mul_mod_n::vg_p521_mul_mod_n,
-        vg_p521_inv_mod_n = sym super::ecdsa_p521::vg_p521_inv_mod_n::vg_p521_inv_mod_n,
-        vg_p521_mul = sym super::ecdh_p521::vg_p521_mul::vg_p521_mul,
-        vg_p521_mul_g = sym super::ec_p521::vg_p521_mul_g::vg_p521_mul_g,
-        vg_p521_mul_mod_p = sym super::ec_p521::vg_p521_mul_mod_p::vg_p521_mul_mod_p,
-        vg_p521_add_mod_p = sym super::ec_p521_compressed::vg_p521_add_mod_p::vg_p521_add_mod_p,
-        vg_p521_sub_mod_p = sym super::ec_p521_compressed::vg_p521_sub_mod_p::vg_p521_sub_mod_p,
-        vg_p521_inv_mod_p = sym super::ec_p521::vg_p521_inv_mod_p::vg_p521_inv_mod_p,
-        vg_p521_add_mod_n = sym super::ecdsa_p521::vg_p521_add_mod_n::vg_p521_add_mod_n,
-        vg_p521_sub_mod_n = sym super::ecdsa_p521::vg_p521_sub_mod_n::vg_p521_sub_mod_n,
+        vg_p521_check_point = sym super::ec_p521::internal_p521::vg_p521_check_point,
+        vg_p521_mul_mod_n = sym super::ec_p521::internal_p521::vg_p521_mul_mod_n,
+        vg_p521_inv_mod_n = sym super::ec_p521::internal_p521::vg_p521_inv_mod_n,
+        vg_p521_mul = sym super::ec_p521::internal_p521::vg_p521_mul,
+        vg_p521_mul_g = sym super::ec_p521::internal_p521::vg_p521_mul_g,
+        vg_p521_mul_mod_p = sym super::ec_p521::internal_p521::vg_p521_mul_mod_p,
+        vg_p521_add_mod_p = sym super::ec_p521::internal_p521::vg_p521_add_mod_p,
+        vg_p521_sub_mod_p = sym super::ec_p521::internal_p521::vg_p521_sub_mod_p,
+        vg_p521_inv_mod_p = sym super::ec_p521::internal_p521::vg_p521_inv_mod_p,
+        vg_p521_add_mod_n = sym super::ec_p521::internal_p521::vg_p521_add_mod_n,
+        vg_p521_sub_mod_n = sym super::ec_p521::internal_p521::vg_p521_sub_mod_n,
     )
 }
 
@@ -227,26 +227,6 @@ bnez t6, 21b
 bnez t2, 26b
 .base64 "EwEBQAElgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
 .option pop"#,
-        vg_ecdsa_p521_sign_k = sym super::ecdsa_p521::vg_ecdsa_p521_sign_k::vg_ecdsa_p521_sign_k,
+        vg_ecdsa_p521_sign_k = sym super::ecdsa_brainpoolp224r1::internal_ecdsa::vg_ecdsa_p521_sign_k,
     )
 }
-
-#[rustfmt::skip]
-#[path = "internal/vg_ecdsa_p521_sign_k.rs"]
-pub(crate) mod vg_ecdsa_p521_sign_k;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_add_mod_n.rs"]
-pub(crate) mod vg_p521_add_mod_n;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_inv_mod_n.rs"]
-pub(crate) mod vg_p521_inv_mod_n;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_mul_mod_n.rs"]
-pub(crate) mod vg_p521_mul_mod_n;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_sub_mod_n.rs"]
-pub(crate) mod vg_p521_sub_mod_n;

@@ -60,12 +60,12 @@ call {vg_rsa_pkcs1_decrypt_precomputed_shared}
 jne 20b
 .base64 "8w9/BCRIgcSQDwAASIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
-        vg_rsa_pkcs1_decrypt_precomputed_shared = sym super::rsa::vg_rsa_pkcs1_decrypt_precomputed_shared::vg_rsa_pkcs1_decrypt_precomputed_shared,
-        vg_rsa_private_checked_precomputed_ifma512 = sym super::rsa::vg_rsa_private_checked_precomputed_ifma512::vg_rsa_private_checked_precomputed_ifma512,
-        vg_sha256_update_scratch_shani = sym super::sha256::vg_sha256_update_scratch_shani::vg_sha256_update_scratch_shani,
-        vg_sha256_finalize_scratch_shani = sym super::sha256::vg_sha256_finalize_scratch_shani::vg_sha256_finalize_scratch_shani,
-        vg_hmac_sha256_init_scratch_shani = sym super::hmac_sha256::vg_hmac_sha256_init_scratch_shani::vg_hmac_sha256_init_scratch_shani,
-        vg_hmac_sha256_finalize_scratch_shani = sym super::hmac_sha256::vg_hmac_sha256_finalize_scratch_shani::vg_hmac_sha256_finalize_scratch_shani,
+        vg_rsa_pkcs1_decrypt_precomputed_shared = sym super::rsa::internal_rsa::vg_rsa_pkcs1_decrypt_precomputed_shared,
+        vg_rsa_private_checked_precomputed_ifma512 = sym super::rsa::internal_rsa::vg_rsa_private_checked_precomputed_ifma512,
+        vg_sha256_update_scratch_shani = sym super::sha256::internal_sha256::vg_sha256_update_scratch_shani,
+        vg_sha256_finalize_scratch_shani = sym super::sha256::internal_sha256::vg_sha256_finalize_scratch_shani,
+        vg_hmac_sha256_init_scratch_shani = sym super::ecdsa_brainpoolp224r1::internal_hmac::vg_hmac_sha256_init_scratch_shani,
+        vg_hmac_sha256_finalize_scratch_shani = sym super::ecdsa_brainpoolp224r1::internal_hmac::vg_hmac_sha256_finalize_scratch_shani,
     )
 }
 
@@ -126,12 +126,12 @@ call {vg_rsa_pkcs1_decrypt_precomputed_shared}
 jne 20b
 .base64 "8w9/BCRIgcSQDwAASIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
-        vg_rsa_pkcs1_decrypt_precomputed_shared = sym super::rsa::vg_rsa_pkcs1_decrypt_precomputed_shared::vg_rsa_pkcs1_decrypt_precomputed_shared,
-        vg_rsa_private_checked_precomputed_ifma = sym super::rsa::vg_rsa_private_checked_precomputed_ifma::vg_rsa_private_checked_precomputed_ifma,
-        vg_sha256_update_scratch_shani = sym super::sha256::vg_sha256_update_scratch_shani::vg_sha256_update_scratch_shani,
-        vg_sha256_finalize_scratch_shani = sym super::sha256::vg_sha256_finalize_scratch_shani::vg_sha256_finalize_scratch_shani,
-        vg_hmac_sha256_init_scratch_shani = sym super::hmac_sha256::vg_hmac_sha256_init_scratch_shani::vg_hmac_sha256_init_scratch_shani,
-        vg_hmac_sha256_finalize_scratch_shani = sym super::hmac_sha256::vg_hmac_sha256_finalize_scratch_shani::vg_hmac_sha256_finalize_scratch_shani,
+        vg_rsa_pkcs1_decrypt_precomputed_shared = sym super::rsa::internal_rsa::vg_rsa_pkcs1_decrypt_precomputed_shared,
+        vg_rsa_private_checked_precomputed_ifma = sym super::rsa::internal_rsa::vg_rsa_private_checked_precomputed_ifma,
+        vg_sha256_update_scratch_shani = sym super::sha256::internal_sha256::vg_sha256_update_scratch_shani,
+        vg_sha256_finalize_scratch_shani = sym super::sha256::internal_sha256::vg_sha256_finalize_scratch_shani,
+        vg_hmac_sha256_init_scratch_shani = sym super::ecdsa_brainpoolp224r1::internal_hmac::vg_hmac_sha256_init_scratch_shani,
+        vg_hmac_sha256_finalize_scratch_shani = sym super::ecdsa_brainpoolp224r1::internal_hmac::vg_hmac_sha256_finalize_scratch_shani,
     )
 }
 
@@ -192,12 +192,12 @@ call {vg_rsa_pkcs1_decrypt_precomputed_shared}
 jne 20b
 .base64 "8w9/BCRIgcSQDwAASIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
-        vg_rsa_pkcs1_decrypt_precomputed_shared = sym super::rsa::vg_rsa_pkcs1_decrypt_precomputed_shared::vg_rsa_pkcs1_decrypt_precomputed_shared,
-        vg_rsa_private_checked_precomputed_adx = sym super::rsa::vg_rsa_private_checked_precomputed_adx::vg_rsa_private_checked_precomputed_adx,
-        vg_sha256_update_scratch_shani = sym super::sha256::vg_sha256_update_scratch_shani::vg_sha256_update_scratch_shani,
-        vg_sha256_finalize_scratch_shani = sym super::sha256::vg_sha256_finalize_scratch_shani::vg_sha256_finalize_scratch_shani,
-        vg_hmac_sha256_init_scratch_shani = sym super::hmac_sha256::vg_hmac_sha256_init_scratch_shani::vg_hmac_sha256_init_scratch_shani,
-        vg_hmac_sha256_finalize_scratch_shani = sym super::hmac_sha256::vg_hmac_sha256_finalize_scratch_shani::vg_hmac_sha256_finalize_scratch_shani,
+        vg_rsa_pkcs1_decrypt_precomputed_shared = sym super::rsa::internal_rsa::vg_rsa_pkcs1_decrypt_precomputed_shared,
+        vg_rsa_private_checked_precomputed_adx = sym super::rsa::internal_rsa::vg_rsa_private_checked_precomputed_adx,
+        vg_sha256_update_scratch_shani = sym super::sha256::internal_sha256::vg_sha256_update_scratch_shani,
+        vg_sha256_finalize_scratch_shani = sym super::sha256::internal_sha256::vg_sha256_finalize_scratch_shani,
+        vg_hmac_sha256_init_scratch_shani = sym super::ecdsa_brainpoolp224r1::internal_hmac::vg_hmac_sha256_init_scratch_shani,
+        vg_hmac_sha256_finalize_scratch_shani = sym super::ecdsa_brainpoolp224r1::internal_hmac::vg_hmac_sha256_finalize_scratch_shani,
     )
 }
 
@@ -258,12 +258,12 @@ call {vg_rsa_pkcs1_decrypt_precomputed_shared}
 jne 20b
 .base64 "8w9/BCRIgcSQDwAASIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
-        vg_rsa_pkcs1_decrypt_precomputed_shared = sym super::rsa::vg_rsa_pkcs1_decrypt_precomputed_shared::vg_rsa_pkcs1_decrypt_precomputed_shared,
-        vg_rsa_private_checked_precomputed = sym super::rsa::vg_rsa_private_checked_precomputed::vg_rsa_private_checked_precomputed,
-        vg_sha256_update_scratch_shani = sym super::sha256::vg_sha256_update_scratch_shani::vg_sha256_update_scratch_shani,
-        vg_sha256_finalize_scratch_shani = sym super::sha256::vg_sha256_finalize_scratch_shani::vg_sha256_finalize_scratch_shani,
-        vg_hmac_sha256_init_scratch_shani = sym super::hmac_sha256::vg_hmac_sha256_init_scratch_shani::vg_hmac_sha256_init_scratch_shani,
-        vg_hmac_sha256_finalize_scratch_shani = sym super::hmac_sha256::vg_hmac_sha256_finalize_scratch_shani::vg_hmac_sha256_finalize_scratch_shani,
+        vg_rsa_pkcs1_decrypt_precomputed_shared = sym super::rsa::internal_rsa::vg_rsa_pkcs1_decrypt_precomputed_shared,
+        vg_rsa_private_checked_precomputed = sym super::rsa::internal_rsa::vg_rsa_private_checked_precomputed,
+        vg_sha256_update_scratch_shani = sym super::sha256::internal_sha256::vg_sha256_update_scratch_shani,
+        vg_sha256_finalize_scratch_shani = sym super::sha256::internal_sha256::vg_sha256_finalize_scratch_shani,
+        vg_hmac_sha256_init_scratch_shani = sym super::ecdsa_brainpoolp224r1::internal_hmac::vg_hmac_sha256_init_scratch_shani,
+        vg_hmac_sha256_finalize_scratch_shani = sym super::ecdsa_brainpoolp224r1::internal_hmac::vg_hmac_sha256_finalize_scratch_shani,
     )
 }
 
@@ -324,12 +324,12 @@ call {vg_rsa_pkcs1_decrypt_precomputed_shared}
 jne 20b
 .base64 "8w9/BCRIgcSQDwAASIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
-        vg_rsa_pkcs1_decrypt_precomputed_shared = sym super::rsa::vg_rsa_pkcs1_decrypt_precomputed_shared::vg_rsa_pkcs1_decrypt_precomputed_shared,
-        vg_rsa_private_checked_precomputed_ifma512 = sym super::rsa::vg_rsa_private_checked_precomputed_ifma512::vg_rsa_private_checked_precomputed_ifma512,
-        vg_sha256_update_scratch_avx2 = sym super::sha256::vg_sha256_update_scratch_avx2::vg_sha256_update_scratch_avx2,
-        vg_sha256_finalize_scratch_avx2 = sym super::sha256::vg_sha256_finalize_scratch_avx2::vg_sha256_finalize_scratch_avx2,
-        vg_hmac_sha256_init_scratch_avx2 = sym super::hmac_sha256::vg_hmac_sha256_init_scratch_avx2::vg_hmac_sha256_init_scratch_avx2,
-        vg_hmac_sha256_finalize_scratch_avx2 = sym super::hmac_sha256::vg_hmac_sha256_finalize_scratch_avx2::vg_hmac_sha256_finalize_scratch_avx2,
+        vg_rsa_pkcs1_decrypt_precomputed_shared = sym super::rsa::internal_rsa::vg_rsa_pkcs1_decrypt_precomputed_shared,
+        vg_rsa_private_checked_precomputed_ifma512 = sym super::rsa::internal_rsa::vg_rsa_private_checked_precomputed_ifma512,
+        vg_sha256_update_scratch_avx2 = sym super::sha256::internal_sha256::vg_sha256_update_scratch_avx2,
+        vg_sha256_finalize_scratch_avx2 = sym super::sha256::internal_sha256::vg_sha256_finalize_scratch_avx2,
+        vg_hmac_sha256_init_scratch_avx2 = sym super::ecdsa_brainpoolp224r1::internal_hmac::vg_hmac_sha256_init_scratch_avx2,
+        vg_hmac_sha256_finalize_scratch_avx2 = sym super::ecdsa_brainpoolp224r1::internal_hmac::vg_hmac_sha256_finalize_scratch_avx2,
     )
 }
 
@@ -390,12 +390,12 @@ call {vg_rsa_pkcs1_decrypt_precomputed_shared}
 jne 20b
 .base64 "8w9/BCRIgcSQDwAASIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
-        vg_rsa_pkcs1_decrypt_precomputed_shared = sym super::rsa::vg_rsa_pkcs1_decrypt_precomputed_shared::vg_rsa_pkcs1_decrypt_precomputed_shared,
-        vg_rsa_private_checked_precomputed_ifma = sym super::rsa::vg_rsa_private_checked_precomputed_ifma::vg_rsa_private_checked_precomputed_ifma,
-        vg_sha256_update_scratch_avx2 = sym super::sha256::vg_sha256_update_scratch_avx2::vg_sha256_update_scratch_avx2,
-        vg_sha256_finalize_scratch_avx2 = sym super::sha256::vg_sha256_finalize_scratch_avx2::vg_sha256_finalize_scratch_avx2,
-        vg_hmac_sha256_init_scratch_avx2 = sym super::hmac_sha256::vg_hmac_sha256_init_scratch_avx2::vg_hmac_sha256_init_scratch_avx2,
-        vg_hmac_sha256_finalize_scratch_avx2 = sym super::hmac_sha256::vg_hmac_sha256_finalize_scratch_avx2::vg_hmac_sha256_finalize_scratch_avx2,
+        vg_rsa_pkcs1_decrypt_precomputed_shared = sym super::rsa::internal_rsa::vg_rsa_pkcs1_decrypt_precomputed_shared,
+        vg_rsa_private_checked_precomputed_ifma = sym super::rsa::internal_rsa::vg_rsa_private_checked_precomputed_ifma,
+        vg_sha256_update_scratch_avx2 = sym super::sha256::internal_sha256::vg_sha256_update_scratch_avx2,
+        vg_sha256_finalize_scratch_avx2 = sym super::sha256::internal_sha256::vg_sha256_finalize_scratch_avx2,
+        vg_hmac_sha256_init_scratch_avx2 = sym super::ecdsa_brainpoolp224r1::internal_hmac::vg_hmac_sha256_init_scratch_avx2,
+        vg_hmac_sha256_finalize_scratch_avx2 = sym super::ecdsa_brainpoolp224r1::internal_hmac::vg_hmac_sha256_finalize_scratch_avx2,
     )
 }
 
@@ -456,12 +456,12 @@ call {vg_rsa_pkcs1_decrypt_precomputed_shared}
 jne 20b
 .base64 "8w9/BCRIgcSQDwAASIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
-        vg_rsa_pkcs1_decrypt_precomputed_shared = sym super::rsa::vg_rsa_pkcs1_decrypt_precomputed_shared::vg_rsa_pkcs1_decrypt_precomputed_shared,
-        vg_rsa_private_checked_precomputed_adx = sym super::rsa::vg_rsa_private_checked_precomputed_adx::vg_rsa_private_checked_precomputed_adx,
-        vg_sha256_update_scratch_avx2 = sym super::sha256::vg_sha256_update_scratch_avx2::vg_sha256_update_scratch_avx2,
-        vg_sha256_finalize_scratch_avx2 = sym super::sha256::vg_sha256_finalize_scratch_avx2::vg_sha256_finalize_scratch_avx2,
-        vg_hmac_sha256_init_scratch_avx2 = sym super::hmac_sha256::vg_hmac_sha256_init_scratch_avx2::vg_hmac_sha256_init_scratch_avx2,
-        vg_hmac_sha256_finalize_scratch_avx2 = sym super::hmac_sha256::vg_hmac_sha256_finalize_scratch_avx2::vg_hmac_sha256_finalize_scratch_avx2,
+        vg_rsa_pkcs1_decrypt_precomputed_shared = sym super::rsa::internal_rsa::vg_rsa_pkcs1_decrypt_precomputed_shared,
+        vg_rsa_private_checked_precomputed_adx = sym super::rsa::internal_rsa::vg_rsa_private_checked_precomputed_adx,
+        vg_sha256_update_scratch_avx2 = sym super::sha256::internal_sha256::vg_sha256_update_scratch_avx2,
+        vg_sha256_finalize_scratch_avx2 = sym super::sha256::internal_sha256::vg_sha256_finalize_scratch_avx2,
+        vg_hmac_sha256_init_scratch_avx2 = sym super::ecdsa_brainpoolp224r1::internal_hmac::vg_hmac_sha256_init_scratch_avx2,
+        vg_hmac_sha256_finalize_scratch_avx2 = sym super::ecdsa_brainpoolp224r1::internal_hmac::vg_hmac_sha256_finalize_scratch_avx2,
     )
 }
 
@@ -522,12 +522,12 @@ call {vg_rsa_pkcs1_decrypt_precomputed_shared}
 jne 20b
 .base64 "8w9/BCRIgcSQDwAASIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
-        vg_rsa_pkcs1_decrypt_precomputed_shared = sym super::rsa::vg_rsa_pkcs1_decrypt_precomputed_shared::vg_rsa_pkcs1_decrypt_precomputed_shared,
-        vg_rsa_private_checked_precomputed = sym super::rsa::vg_rsa_private_checked_precomputed::vg_rsa_private_checked_precomputed,
-        vg_sha256_update_scratch_avx2 = sym super::sha256::vg_sha256_update_scratch_avx2::vg_sha256_update_scratch_avx2,
-        vg_sha256_finalize_scratch_avx2 = sym super::sha256::vg_sha256_finalize_scratch_avx2::vg_sha256_finalize_scratch_avx2,
-        vg_hmac_sha256_init_scratch_avx2 = sym super::hmac_sha256::vg_hmac_sha256_init_scratch_avx2::vg_hmac_sha256_init_scratch_avx2,
-        vg_hmac_sha256_finalize_scratch_avx2 = sym super::hmac_sha256::vg_hmac_sha256_finalize_scratch_avx2::vg_hmac_sha256_finalize_scratch_avx2,
+        vg_rsa_pkcs1_decrypt_precomputed_shared = sym super::rsa::internal_rsa::vg_rsa_pkcs1_decrypt_precomputed_shared,
+        vg_rsa_private_checked_precomputed = sym super::rsa::internal_rsa::vg_rsa_private_checked_precomputed,
+        vg_sha256_update_scratch_avx2 = sym super::sha256::internal_sha256::vg_sha256_update_scratch_avx2,
+        vg_sha256_finalize_scratch_avx2 = sym super::sha256::internal_sha256::vg_sha256_finalize_scratch_avx2,
+        vg_hmac_sha256_init_scratch_avx2 = sym super::ecdsa_brainpoolp224r1::internal_hmac::vg_hmac_sha256_init_scratch_avx2,
+        vg_hmac_sha256_finalize_scratch_avx2 = sym super::ecdsa_brainpoolp224r1::internal_hmac::vg_hmac_sha256_finalize_scratch_avx2,
     )
 }
 
@@ -588,12 +588,12 @@ call {vg_rsa_pkcs1_decrypt_precomputed_shared}
 jne 20b
 .base64 "8w9/BCRIgcSQDwAASIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
-        vg_rsa_pkcs1_decrypt_precomputed_shared = sym super::rsa::vg_rsa_pkcs1_decrypt_precomputed_shared::vg_rsa_pkcs1_decrypt_precomputed_shared,
-        vg_rsa_private_checked_precomputed_ifma512 = sym super::rsa::vg_rsa_private_checked_precomputed_ifma512::vg_rsa_private_checked_precomputed_ifma512,
-        vg_sha256_update_scratch = sym super::sha256::vg_sha256_update_scratch::vg_sha256_update_scratch,
-        vg_sha256_finalize_scratch = sym super::sha256::vg_sha256_finalize_scratch::vg_sha256_finalize_scratch,
-        vg_hmac_sha256_init_scratch = sym super::hmac_sha256::vg_hmac_sha256_init_scratch::vg_hmac_sha256_init_scratch,
-        vg_hmac_sha256_finalize_scratch = sym super::hmac_sha256::vg_hmac_sha256_finalize_scratch::vg_hmac_sha256_finalize_scratch,
+        vg_rsa_pkcs1_decrypt_precomputed_shared = sym super::rsa::internal_rsa::vg_rsa_pkcs1_decrypt_precomputed_shared,
+        vg_rsa_private_checked_precomputed_ifma512 = sym super::rsa::internal_rsa::vg_rsa_private_checked_precomputed_ifma512,
+        vg_sha256_update_scratch = sym super::sha256::internal_sha256::vg_sha256_update_scratch,
+        vg_sha256_finalize_scratch = sym super::sha256::internal_sha256::vg_sha256_finalize_scratch,
+        vg_hmac_sha256_init_scratch = sym super::ecdsa_brainpoolp224r1::internal_hmac::vg_hmac_sha256_init_scratch,
+        vg_hmac_sha256_finalize_scratch = sym super::ecdsa_brainpoolp224r1::internal_hmac::vg_hmac_sha256_finalize_scratch,
     )
 }
 
@@ -654,12 +654,12 @@ call {vg_rsa_pkcs1_decrypt_precomputed_shared}
 jne 20b
 .base64 "8w9/BCRIgcSQDwAASIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
-        vg_rsa_pkcs1_decrypt_precomputed_shared = sym super::rsa::vg_rsa_pkcs1_decrypt_precomputed_shared::vg_rsa_pkcs1_decrypt_precomputed_shared,
-        vg_rsa_private_checked_precomputed_ifma = sym super::rsa::vg_rsa_private_checked_precomputed_ifma::vg_rsa_private_checked_precomputed_ifma,
-        vg_sha256_update_scratch = sym super::sha256::vg_sha256_update_scratch::vg_sha256_update_scratch,
-        vg_sha256_finalize_scratch = sym super::sha256::vg_sha256_finalize_scratch::vg_sha256_finalize_scratch,
-        vg_hmac_sha256_init_scratch = sym super::hmac_sha256::vg_hmac_sha256_init_scratch::vg_hmac_sha256_init_scratch,
-        vg_hmac_sha256_finalize_scratch = sym super::hmac_sha256::vg_hmac_sha256_finalize_scratch::vg_hmac_sha256_finalize_scratch,
+        vg_rsa_pkcs1_decrypt_precomputed_shared = sym super::rsa::internal_rsa::vg_rsa_pkcs1_decrypt_precomputed_shared,
+        vg_rsa_private_checked_precomputed_ifma = sym super::rsa::internal_rsa::vg_rsa_private_checked_precomputed_ifma,
+        vg_sha256_update_scratch = sym super::sha256::internal_sha256::vg_sha256_update_scratch,
+        vg_sha256_finalize_scratch = sym super::sha256::internal_sha256::vg_sha256_finalize_scratch,
+        vg_hmac_sha256_init_scratch = sym super::ecdsa_brainpoolp224r1::internal_hmac::vg_hmac_sha256_init_scratch,
+        vg_hmac_sha256_finalize_scratch = sym super::ecdsa_brainpoolp224r1::internal_hmac::vg_hmac_sha256_finalize_scratch,
     )
 }
 
@@ -720,12 +720,12 @@ call {vg_rsa_pkcs1_decrypt_precomputed_shared}
 jne 20b
 .base64 "8w9/BCRIgcSQDwAASIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
-        vg_rsa_pkcs1_decrypt_precomputed_shared = sym super::rsa::vg_rsa_pkcs1_decrypt_precomputed_shared::vg_rsa_pkcs1_decrypt_precomputed_shared,
-        vg_rsa_private_checked_precomputed_adx = sym super::rsa::vg_rsa_private_checked_precomputed_adx::vg_rsa_private_checked_precomputed_adx,
-        vg_sha256_update_scratch = sym super::sha256::vg_sha256_update_scratch::vg_sha256_update_scratch,
-        vg_sha256_finalize_scratch = sym super::sha256::vg_sha256_finalize_scratch::vg_sha256_finalize_scratch,
-        vg_hmac_sha256_init_scratch = sym super::hmac_sha256::vg_hmac_sha256_init_scratch::vg_hmac_sha256_init_scratch,
-        vg_hmac_sha256_finalize_scratch = sym super::hmac_sha256::vg_hmac_sha256_finalize_scratch::vg_hmac_sha256_finalize_scratch,
+        vg_rsa_pkcs1_decrypt_precomputed_shared = sym super::rsa::internal_rsa::vg_rsa_pkcs1_decrypt_precomputed_shared,
+        vg_rsa_private_checked_precomputed_adx = sym super::rsa::internal_rsa::vg_rsa_private_checked_precomputed_adx,
+        vg_sha256_update_scratch = sym super::sha256::internal_sha256::vg_sha256_update_scratch,
+        vg_sha256_finalize_scratch = sym super::sha256::internal_sha256::vg_sha256_finalize_scratch,
+        vg_hmac_sha256_init_scratch = sym super::ecdsa_brainpoolp224r1::internal_hmac::vg_hmac_sha256_init_scratch,
+        vg_hmac_sha256_finalize_scratch = sym super::ecdsa_brainpoolp224r1::internal_hmac::vg_hmac_sha256_finalize_scratch,
     )
 }
 
@@ -782,12 +782,12 @@ call {vg_rsa_pkcs1_decrypt_precomputed_shared}
 jne 20b
 .base64 "8w9/BCRIgcSQDwAASIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
-        vg_rsa_pkcs1_decrypt_precomputed_shared = sym super::rsa::vg_rsa_pkcs1_decrypt_precomputed_shared::vg_rsa_pkcs1_decrypt_precomputed_shared,
-        vg_rsa_private_checked_precomputed = sym super::rsa::vg_rsa_private_checked_precomputed::vg_rsa_private_checked_precomputed,
-        vg_sha256_update_scratch = sym super::sha256::vg_sha256_update_scratch::vg_sha256_update_scratch,
-        vg_sha256_finalize_scratch = sym super::sha256::vg_sha256_finalize_scratch::vg_sha256_finalize_scratch,
-        vg_hmac_sha256_init_scratch = sym super::hmac_sha256::vg_hmac_sha256_init_scratch::vg_hmac_sha256_init_scratch,
-        vg_hmac_sha256_finalize_scratch = sym super::hmac_sha256::vg_hmac_sha256_finalize_scratch::vg_hmac_sha256_finalize_scratch,
+        vg_rsa_pkcs1_decrypt_precomputed_shared = sym super::rsa::internal_rsa::vg_rsa_pkcs1_decrypt_precomputed_shared,
+        vg_rsa_private_checked_precomputed = sym super::rsa::internal_rsa::vg_rsa_private_checked_precomputed,
+        vg_sha256_update_scratch = sym super::sha256::internal_sha256::vg_sha256_update_scratch,
+        vg_sha256_finalize_scratch = sym super::sha256::internal_sha256::vg_sha256_finalize_scratch,
+        vg_hmac_sha256_init_scratch = sym super::ecdsa_brainpoolp224r1::internal_hmac::vg_hmac_sha256_init_scratch,
+        vg_hmac_sha256_finalize_scratch = sym super::ecdsa_brainpoolp224r1::internal_hmac::vg_hmac_sha256_finalize_scratch,
     )
 }
 
@@ -883,7 +883,7 @@ jne 215b
 jne 216b
 .base64 "xf5/RCRQxf5/RCQwxf5/RCQQ8w9/BCRIgcTwCAAASIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
-        vg_rsa_pkcs1_encrypt_precomputed_ifma = sym super::rsa::vg_rsa_pkcs1_encrypt_precomputed_ifma::vg_rsa_pkcs1_encrypt_precomputed_ifma,
+        vg_rsa_pkcs1_encrypt_precomputed_ifma = sym super::rsa::internal_rsa::vg_rsa_pkcs1_encrypt_precomputed_ifma,
     )
 }
 
@@ -979,7 +979,7 @@ jne 215b
 jne 216b
 .base64 "8w9/RCQg8w9/RCQQ8w9/BCRIgcTwCAAASIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
-        vg_rsa_pkcs1_encrypt_precomputed_adx = sym super::rsa::vg_rsa_pkcs1_encrypt_precomputed_adx::vg_rsa_pkcs1_encrypt_precomputed_adx,
+        vg_rsa_pkcs1_encrypt_precomputed_adx = sym super::rsa::internal_rsa::vg_rsa_pkcs1_encrypt_precomputed_adx,
     )
 }
 
@@ -1071,6 +1071,6 @@ jne 215b
 jne 216b
 .base64 "8w9/RCQg8w9/RCQQ8w9/BCRIgcTwCAAASIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
-        vg_rsa_pkcs1_encrypt_precomputed = sym super::rsa::vg_rsa_pkcs1_encrypt_precomputed::vg_rsa_pkcs1_encrypt_precomputed,
+        vg_rsa_pkcs1_encrypt_precomputed = sym super::rsa::internal_rsa::vg_rsa_pkcs1_encrypt_precomputed,
     )
 }

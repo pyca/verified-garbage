@@ -58,24 +58,12 @@ call {vg_p192_mul_mod_p}
 call {vg_p192_mul_mod_p}
 .base64 "WFhYWIuXQAMAACtXWIuXRAMAABtXXIuXSAMAABtXYIuXTAMAABtXZIuXUAMAABtXaIuXVAMAABtXbBnAicOLl0ADAAALl0QDAAALl0gDAAALl0wDAAALl1ADAAALl1QDAAC5AAAAACnRGdIh2ouHYAQAACHQiYdgBAAAi5fAAQAAC5fEAQAAC5fIAQAAC5fMAQAAC5fQAQAAC5fUAQAAuQAAAAAp0RnSi4dgBAAAIdCJh2AEAACLj2AEAACLXCQEuAQAAAAhyIgDi4eIAwAAIcgPyIlDFYuHjAMAACHID8iJQxGLh5ADAAAhyA/IiUMNi4eUAwAAIcgPyIlDCYuHmAMAACHID8iJQwWLh5wDAAAhyA/IiUMBi4dIBAAAIcgPyIlDLYuHTAQAACHID8iJQymLh1AEAAAhyA/IiUMli4dUBAAAIcgPyIlDIYuHWAQAACHID8iJQx2Lh1wEAAAhyA/IiUMZiciD4AGJ+osai3IEi2oMi3oIZg/vwLkAAAAAjWQk6PMPfwQkiUwkEIlMJBSNZCQYugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
 .p2align 6"#,
-        vg_p192_comb = sym super::ec_p192::vg_p192_comb::vg_p192_comb,
-        vg_p192_mul_mod_p = sym super::ec_p192::vg_p192_mul_mod_p::vg_p192_mul_mod_p,
+        vg_p192_comb = sym super::ec_p192::internal_p192::vg_p192_comb,
+        vg_p192_mul_mod_p = sym super::ec_p192::internal_p192::vg_p192_mul_mod_p,
         VG_P192_COMB = sym super::consts::VG_P192_COMB,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_p192_add_mod_p.rs"]
-pub(crate) mod vg_p192_add_mod_p;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p192_comb.rs"]
-pub(crate) mod vg_p192_comb;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p192_mul_mod_p.rs"]
-pub(crate) mod vg_p192_mul_mod_p;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p192_sub_mod_p.rs"]
-pub(crate) mod vg_p192_sub_mod_p;
+#[path = "internal/internal_p192.rs"]
+pub(crate) mod internal_p192;

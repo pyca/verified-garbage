@@ -52,7 +52,7 @@ jne 21b
 20:
 .base64 "i3QkDIuHaAIAAIkGi4dsAgAAiUYEi59QAgAAi7dUAgAAi69cAgAAi79YAgAAZg/vwLkAAAAA8w9/RCQc8w9/RCQs8w9/RCQ88w9/RCRM8w9/RCRc8w9/RCRs8w9/RCR88w9/hCSMAAAA8w9/hCScAAAA8w9/hCSsAAAA8w9/hCS8AAAA8w9/hCTMAAAA8w9/hCTcAAAA8w9/hCTsAAAA8w9/hCT8AAAA8w9/hCQMAQAA8w9/hCQcAQAA8w9/hCQsAQAA8w9/hCQ8AQAA8w9/hCRMAQAA8w9/hCRcAQAA8w9/hCRsAQAA8w9/hCR8AQAA8w9/hCSMAQAA8w9/hCScAQAA8w9/hCSsAQAA8w9/hCS8AQAA8w9/hCTMAQAA8w9/hCTcAQAA8w9/hCTsAQAA8w9/hCT8AQAA8w9/hCQMAgAA8w9/hCQcAgAA8w9/hCQsAgAA8w9/hCQ8AgAA8w9/hCRMAgAA8w9/hCRcAgAA8w9/hCRsAgAA8w9/hCR8AgAAiYwkjAIAAImMJJACAACNpCSYAgAAjaQkYP3//7kAAAAAiUwkBIlMJAiJTCQMiUwkEIlMJBSJTCQYiUwkHIlMJCCJjCScAgAAjaQkoAIAALgAAAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
 .p2align 6"#,
-        vg_cast5_lookup_ssse3 = sym super::cast5::vg_cast5_lookup_ssse3::vg_cast5_lookup_ssse3,
+        vg_cast5_lookup_ssse3 = sym super::cast5::internal_cast5::vg_cast5_lookup_ssse3,
     )
 }
 
@@ -85,7 +85,7 @@ jne 21b
 20:
 .base64 "i3QkDIuHIAEAAIkGi4ckAQAAiUYEi58IAQAAi7cMAQAAi68UAQAAi78QAQAAZg/vwLkAAAAA8w9/RCQc8w9/RCQs8w9/RCQ88w9/RCRM8w9/RCRc8w9/RCRs8w9/RCR88w9/hCSMAAAA8w9/hCScAAAA8w9/hCSsAAAA8w9/hCS8AAAA8w9/hCTMAAAA8w9/hCTcAAAA8w9/hCTsAAAA8w9/hCT8AAAA8w9/hCQMAQAA8w9/hCQcAQAA8w9/hCQsAQAA8w9/hCQ8AQAAjaQkTAEAAI2kJKz+//+5AAAAAIlMJASJTCQIiUwkDIlMJBCJTCQUiUwkGIlMJByJTCQgjaQkVAEAALgAAAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
 .p2align 6"#,
-        vg_cast5_modes_encrypt = sym super::cast5::vg_cast5_modes_encrypt::vg_cast5_modes_encrypt,
+        vg_cast5_modes_encrypt = sym super::cast5::internal_cast5::vg_cast5_modes_encrypt,
     )
 }
 
@@ -154,7 +154,7 @@ jne 29b
 28:
 .base64 "i3QkDIuHaAMAAIkGi4dsAwAAiUYEi59QAwAAi7dUAwAAi69cAwAAi79YAwAAZg/vwLkAAAAA8w9/RCQc8w9/RCQs8w9/RCQ88w9/RCRM8w9/RCRc8w9/RCRs8w9/RCR88w9/hCSMAAAA8w9/hCScAAAA8w9/hCSsAAAA8w9/hCS8AAAA8w9/hCTMAAAA8w9/hCTcAAAA8w9/hCTsAAAA8w9/hCT8AAAA8w9/hCQMAQAA8w9/hCQcAQAA8w9/hCQsAQAA8w9/hCQ8AQAA8w9/hCRMAQAA8w9/hCRcAQAA8w9/hCRsAQAA8w9/hCR8AQAA8w9/hCSMAQAA8w9/hCScAQAA8w9/hCSsAQAA8w9/hCS8AQAA8w9/hCTMAQAA8w9/hCTcAQAA8w9/hCTsAQAA8w9/hCT8AQAA8w9/hCQMAgAA8w9/hCQcAgAA8w9/hCQsAgAA8w9/hCQ8AgAA8w9/hCRMAgAA8w9/hCRcAgAA8w9/hCRsAgAA8w9/hCR8AgAA8w9/hCSMAgAA8w9/hCScAgAA8w9/hCSsAgAA8w9/hCS8AgAA8w9/hCTMAgAA8w9/hCTcAgAA8w9/hCTsAgAA8w9/hCT8AgAA8w9/hCQMAwAA8w9/hCQcAwAA8w9/hCQsAwAA8w9/hCQ8AwAA8w9/hCRMAwAA8w9/hCRcAwAA8w9/hCRsAwAA8w9/hCR8AwAAiYwkjAMAAImMJJADAACNpCSYAwAAjaQkYPz//7kAAAAAiUwkBIlMJAiJTCQMiUwkEIlMJBSJTCQYiUwkHIlMJCCJjCScAwAAjaQkoAMAALgAAAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
 .p2align 6"#,
-        vg_cast5_crypt_blocks16_ssse3 = sym super::cast5::vg_cast5_crypt_blocks16_ssse3::vg_cast5_crypt_blocks16_ssse3,
+        vg_cast5_crypt_blocks16_ssse3 = sym super::cast5::internal_cast5::vg_cast5_crypt_blocks16_ssse3,
     )
 }
 
@@ -187,7 +187,7 @@ jne 21b
 20:
 .base64 "i3QkDIuHIAEAAIkGi4ckAQAAiUYEi58IAQAAi7cMAQAAi68UAQAAi78QAQAAZg/vwLkAAAAA8w9/RCQc8w9/RCQs8w9/RCQ88w9/RCRM8w9/RCRc8w9/RCRs8w9/RCR88w9/hCSMAAAA8w9/hCScAAAA8w9/hCSsAAAA8w9/hCS8AAAA8w9/hCTMAAAA8w9/hCTcAAAA8w9/hCTsAAAA8w9/hCT8AAAA8w9/hCQMAQAA8w9/hCQcAQAA8w9/hCQsAQAA8w9/hCQ8AQAAjaQkTAEAAI2kJKz+//+5AAAAAIlMJASJTCQIiUwkDIlMJBCJTCQUiUwkGIlMJByJTCQgjaQkVAEAALgAAAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
 .p2align 6"#,
-        vg_cast5_modes_encrypt = sym super::cast5::vg_cast5_modes_encrypt::vg_cast5_modes_encrypt,
+        vg_cast5_modes_encrypt = sym super::cast5::internal_cast5::vg_cast5_modes_encrypt,
     )
 }
 
@@ -250,7 +250,7 @@ jne 21b
 20:
 .base64 "i3QkDIuHaAIAAIkGi4dsAgAAiUYEi59QAgAAi7dUAgAAi69cAgAAi79YAgAAZg/vwLkAAAAA8w9/RCQc8w9/RCQs8w9/RCQ88w9/RCRM8w9/RCRc8w9/RCRs8w9/RCR88w9/hCSMAAAA8w9/hCScAAAA8w9/hCSsAAAA8w9/hCS8AAAA8w9/hCTMAAAA8w9/hCTcAAAA8w9/hCTsAAAA8w9/hCT8AAAA8w9/hCQMAQAA8w9/hCQcAQAA8w9/hCQsAQAA8w9/hCQ8AQAA8w9/hCRMAQAA8w9/hCRcAQAA8w9/hCRsAQAA8w9/hCR8AQAA8w9/hCSMAQAA8w9/hCScAQAA8w9/hCSsAQAA8w9/hCS8AQAA8w9/hCTMAQAA8w9/hCTcAQAA8w9/hCTsAQAA8w9/hCT8AQAA8w9/hCQMAgAA8w9/hCQcAgAA8w9/hCQsAgAA8w9/hCQ8AgAA8w9/hCRMAgAA8w9/hCRcAgAA8w9/hCRsAgAA8w9/hCR8AgAAiYwkjAIAAImMJJACAACNpCSYAgAAjaQkYP3//7kAAAAAiUwkBIlMJAiJTCQMiUwkEIlMJBSJTCQYiUwkHIlMJCCJjCScAgAAjaQkoAIAALgAAAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
 .p2align 6"#,
-        vg_cast5_lookup_ssse3 = sym super::cast5::vg_cast5_lookup_ssse3::vg_cast5_lookup_ssse3,
+        vg_cast5_lookup_ssse3 = sym super::cast5::internal_cast5::vg_cast5_lookup_ssse3,
     )
 }
 
@@ -293,7 +293,7 @@ jne 21b
 20:
 .base64 "i3QkDIuHIAEAAIkGi4ckAQAAiUYEi58IAQAAi7cMAQAAi68UAQAAi78QAQAAZg/vwLkAAAAA8w9/RCQc8w9/RCQs8w9/RCQ88w9/RCRM8w9/RCRc8w9/RCRs8w9/RCR88w9/hCSMAAAA8w9/hCScAAAA8w9/hCSsAAAA8w9/hCS8AAAA8w9/hCTMAAAA8w9/hCTcAAAA8w9/hCTsAAAA8w9/hCT8AAAA8w9/hCQMAQAA8w9/hCQcAQAA8w9/hCQsAQAA8w9/hCQ8AQAAjaQkTAEAAI2kJKz+//+5AAAAAIlMJASJTCQIiUwkDIlMJBCJTCQUiUwkGIlMJByJTCQgjaQkVAEAALgAAAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
 .p2align 6"#,
-        vg_cast5_modes_encrypt = sym super::cast5::vg_cast5_modes_encrypt::vg_cast5_modes_encrypt,
+        vg_cast5_modes_encrypt = sym super::cast5::internal_cast5::vg_cast5_modes_encrypt,
     )
 }
 
@@ -356,7 +356,7 @@ jne 21b
 20:
 .base64 "i3QkDIuHaAIAAIkGi4dsAgAAiUYEi59QAgAAi7dUAgAAi69cAgAAi79YAgAAZg/vwLkAAAAA8w9/RCQc8w9/RCQs8w9/RCQ88w9/RCRM8w9/RCRc8w9/RCRs8w9/RCR88w9/hCSMAAAA8w9/hCScAAAA8w9/hCSsAAAA8w9/hCS8AAAA8w9/hCTMAAAA8w9/hCTcAAAA8w9/hCTsAAAA8w9/hCT8AAAA8w9/hCQMAQAA8w9/hCQcAQAA8w9/hCQsAQAA8w9/hCQ8AQAA8w9/hCRMAQAA8w9/hCRcAQAA8w9/hCRsAQAA8w9/hCR8AQAA8w9/hCSMAQAA8w9/hCScAQAA8w9/hCSsAQAA8w9/hCS8AQAA8w9/hCTMAQAA8w9/hCTcAQAA8w9/hCTsAQAA8w9/hCT8AQAA8w9/hCQMAgAA8w9/hCQcAgAA8w9/hCQsAgAA8w9/hCQ8AgAA8w9/hCRMAgAA8w9/hCRcAgAA8w9/hCRsAgAA8w9/hCR8AgAAiYwkjAIAAImMJJACAACNpCSYAgAAjaQkYP3//7kAAAAAiUwkBIlMJAiJTCQMiUwkEIlMJBSJTCQYiUwkHIlMJCCJjCScAgAAjaQkoAIAALgAAAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
 .p2align 6"#,
-        vg_cast5_lookup_ssse3 = sym super::cast5::vg_cast5_lookup_ssse3::vg_cast5_lookup_ssse3,
+        vg_cast5_lookup_ssse3 = sym super::cast5::internal_cast5::vg_cast5_lookup_ssse3,
     )
 }
 
@@ -399,6 +399,6 @@ jne 21b
 20:
 .base64 "i3QkDIuHIAEAAIkGi4ckAQAAiUYEi58IAQAAi7cMAQAAi68UAQAAi78QAQAAZg/vwLkAAAAA8w9/RCQc8w9/RCQs8w9/RCQ88w9/RCRM8w9/RCRc8w9/RCRs8w9/RCR88w9/hCSMAAAA8w9/hCScAAAA8w9/hCSsAAAA8w9/hCS8AAAA8w9/hCTMAAAA8w9/hCTcAAAA8w9/hCTsAAAA8w9/hCT8AAAA8w9/hCQMAQAA8w9/hCQcAQAA8w9/hCQsAQAA8w9/hCQ8AQAAjaQkTAEAAI2kJKz+//+5AAAAAIlMJASJTCQIiUwkDIlMJBCJTCQUiUwkGIlMJByJTCQgjaQkVAEAALgAAAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
 .p2align 6"#,
-        vg_cast5_modes_encrypt = sym super::cast5::vg_cast5_modes_encrypt::vg_cast5_modes_encrypt,
+        vg_cast5_modes_encrypt = sym super::cast5::internal_cast5::vg_cast5_modes_encrypt,
     )
 }

@@ -120,13 +120,5 @@ bnez t3, 21b
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_poly1305_finalize_core.rs"]
-pub(crate) mod vg_poly1305_finalize_core;
-
-#[rustfmt::skip]
-#[path = "internal/vg_poly1305_init_core.rs"]
-pub(crate) mod vg_poly1305_init_core;
-
-#[rustfmt::skip]
-#[path = "internal/vg_poly1305_update_core.rs"]
-pub(crate) mod vg_poly1305_update_core;
+#[path = "internal/internal_poly1305.rs"]
+pub(crate) mod internal_poly1305;

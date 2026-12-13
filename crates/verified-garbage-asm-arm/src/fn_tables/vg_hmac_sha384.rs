@@ -4,6 +4,6 @@
 
 /// The table of functions `VG_HMAC_SHA384` of the interface `Hmac`: `vg_hmac_sha384_init_any_scratch`, `vg_sha512_update_scratch`, `vg_hmac_sha384_finalize_scratch`, then the data 4, 48, 128.
 pub static VG_HMAC_SHA384: super::Hmac = super::Hmac {
-    fns: [crate::hmac_sha384::vg_hmac_sha384_init_any_scratch::vg_hmac_sha384_init_any_scratch as *const (), crate::sha512::vg_sha512_update_scratch::vg_sha512_update_scratch as *const (), crate::hmac_sha384::vg_hmac_sha384_finalize_scratch::vg_hmac_sha384_finalize_scratch as *const ()],
+    fns: [crate::ecdsa_brainpoolp224r1::internal_hmac::vg_hmac_sha384_init_any_scratch as *const (), crate::sha512::internal_sha512::vg_sha512_update_scratch as *const (), crate::ecdsa_brainpoolp224r1::internal_hmac::vg_hmac_sha384_finalize_scratch as *const ()],
     data: [4, 48, 128],
 };

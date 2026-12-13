@@ -191,13 +191,13 @@ call {vg_secp256k1_mul_mod_p}
 call {vg_secp256k1_sub_mod_p}
 .base64 "WFhYWIuXQAUAAAuXRAUAAAuXSAUAAAuXTAUAAAuXUAUAAAuXVAUAAAuXWAUAAAuXXAUAALkAAAAAKdEZ0oPy/4nTi5cgBAAAK1dgi5ckBAAAG1dki5coBAAAG1doi5csBAAAG1dsi5cwBAAAG1dwi5c0BAAAG1d0i5c4BAAAG1d4i5c8BAAAG1d8GcCLlwAFAAALlwQFAAALlwgFAAALlwwFAAALlxAFAAALlxQFAAALlxgFAAALlxwFAAC5AAAAACnRGdKD8v8hwgnai4fABQAAIdCJh8AFAACLl0ACAAALl0QCAAALl0gCAAALl0wCAAALl1ACAAALl1QCAAALl1gCAAALl1wCAAC5AAAAACnRGdKLh8AFAAAh0ImHwAUAAIuPwAUAAInIg+ABifqLGotyBItqDIt6CI1kJGxmD+/AuQAAAACNpCR8////8w9/BCTzD39EJBDzD39EJCDzD39EJDDzD39EJEDzD39EJFDzD39EJGDzD39EJHCJjCSAAAAAjaQkhAAAALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
 .p2align 6"#,
-        vg_secp256k1_mul_mod_p = sym super::ec_secp256k1::vg_secp256k1_mul_mod_p::vg_secp256k1_mul_mod_p,
-        vg_secp256k1_add_mod_p = sym super::ec_secp256k1::vg_secp256k1_add_mod_p::vg_secp256k1_add_mod_p,
-        vg_secp256k1_sub_mod_p = sym super::ec_secp256k1::vg_secp256k1_sub_mod_p::vg_secp256k1_sub_mod_p,
-        vg_secp256k1_mul_mod_n = sym super::ecdsa_secp256k1::vg_secp256k1_mul_mod_n::vg_secp256k1_mul_mod_n,
-        vg_secp256k1_inv_mod_n = sym super::ecdsa_secp256k1::vg_secp256k1_inv_mod_n::vg_secp256k1_inv_mod_n,
-        vg_secp256k1_comb = sym super::ec_secp256k1::vg_secp256k1_comb::vg_secp256k1_comb,
-        vg_secp256k1_window = sym super::ecdh_secp256k1::vg_secp256k1_window::vg_secp256k1_window,
+        vg_secp256k1_mul_mod_p = sym super::ec_secp256k1::internal_secp256k1::vg_secp256k1_mul_mod_p,
+        vg_secp256k1_add_mod_p = sym super::ec_secp256k1::internal_secp256k1::vg_secp256k1_add_mod_p,
+        vg_secp256k1_sub_mod_p = sym super::ec_secp256k1::internal_secp256k1::vg_secp256k1_sub_mod_p,
+        vg_secp256k1_mul_mod_n = sym super::ec_secp256k1::internal_secp256k1::vg_secp256k1_mul_mod_n,
+        vg_secp256k1_inv_mod_n = sym super::ec_secp256k1::internal_secp256k1::vg_secp256k1_inv_mod_n,
+        vg_secp256k1_comb = sym super::ec_secp256k1::internal_secp256k1::vg_secp256k1_comb,
+        vg_secp256k1_window = sym super::ec_secp256k1::internal_secp256k1::vg_secp256k1_window,
         VG_SECP256K1_COMB = sym super::consts::VG_SECP256K1_COMB,
     )
 }
@@ -272,22 +272,6 @@ jne 210b
 jne 24b
 .base64 "uQAAAACJDCSJTCQEiUwkCIlMJAyJTCQQiUwkFIlMJBiJTCQciUwkIIlMJCSJTCQoiUwkLIlMJDCJTCQ0iUwkOIlMJDyJTCRAiUwkRIlMJEiJTCRMiUwkUIlMJFSJTCRYiUwkXIlMJGCJTCRkiUwkaIlMJGyJTCRwiUwkdIlMJHiJTCR8iYwkmAAAAImMJJwAAACJjCSgAAAAiYwkpAAAAImMJKgAAACJjCSsAAAAiYwksAAAAImMJLQAAACJjCS4AAAAiYwkvAAAAImMJMAAAACJjCTEAAAAiYwkyAAAAImMJMwAAACJjCTQAAAAiYwk1AAAAImMJNgAAACJjCTcAAAAiYwk4AAAAImMJOQAAACJjCToAAAAiYwk7AAAAImMJPAAAACJjCT0AAAAiYwk+AAAAImMJPwAAACJjCQAAQAAiYwkBAEAAImMJAgBAACJjCQMAQAAiYwkEAEAAImMJBQBAACJjCQYAQAAiYwkHAEAAImMJCABAACJjCQkAQAAiYwkKAEAAImMJCwBAACJjCQwAQAAiYwkNAEAAImMJDgBAACJjCQ8AQAAiYwkQAEAAImMJEQBAACJjCRIAQAAiYwkTAEAAImMJFABAACJjCRUAQAAiYwkWAEAAImMJFwBAACJjCRgAQAAiYwkZAEAAImMJGgBAACJjCRsAQAAiYwkcAEAAImMJHQBAACJjCR4AQAAiYwkfAEAAImMJIABAACJjCSEAQAAiYwkiAEAAImMJIwBAACJjCSQAQAAiYwklAEAAImMJJgBAACJjCScAQAAiYwkoAEAAImMJKQBAACJjCSoAQAAiYwkrAEAAImMJLABAACJjCS0AQAAiYwkuAEAAImMJLwBAACJjCTAAQAAiYwkxAEAAImMJMgBAACJjCTMAQAAiYwk0AEAAImMJNQBAACJjCTYAQAAiYwk3AEAAImMJOABAACJjCTkAQAAiYwk6AEAAImMJOwBAACJjCTwAQAAiYwk9AEAAImMJPgBAACJjCT8AQAAi5wkgAAAAIu0JIQAAACLvCSIAAAAi6wkjAAAAI2kJAACAABmD+/AuQAAAACNpCSc/f//8w9/BCTzD39EJBDzD39EJCDzD39EJDDzD39EJEDzD39EJFDzD39EJGDzD39EJHDzD3+EJIAAAADzD3+EJJAAAADzD3+EJKAAAADzD3+EJLAAAADzD3+EJMAAAADzD3+EJNAAAADzD3+EJOAAAADzD3+EJPAAAADzD3+EJAABAADzD3+EJBABAADzD3+EJCABAADzD3+EJDABAADzD3+EJEABAADzD3+EJFABAADzD3+EJGABAADzD3+EJHABAADzD3+EJIABAADzD3+EJJABAADzD3+EJKABAADzD3+EJLABAADzD3+EJMABAADzD3+EJNABAADzD3+EJOABAADzD3+EJPABAADzD3+EJAACAADzD3+EJBACAADzD3+EJCACAADzD3+EJDACAADzD3+EJEACAADzD3+EJFACAACJjCRgAgAAjaQkZAIAALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
 .p2align 6"#,
-        vg_ecdsa_secp256k1_sign_k = sym super::ecdsa_secp256k1::vg_ecdsa_secp256k1_sign_k::vg_ecdsa_secp256k1_sign_k,
+        vg_ecdsa_secp256k1_sign_k = sym super::ecdsa_brainpoolp224r1::internal_ecdsa::vg_ecdsa_secp256k1_sign_k,
     )
 }
-
-#[rustfmt::skip]
-#[path = "internal/vg_ecdsa_secp256k1_sign_k.rs"]
-pub(crate) mod vg_ecdsa_secp256k1_sign_k;
-
-#[rustfmt::skip]
-#[path = "internal/vg_secp256k1_add_mod_n.rs"]
-pub(crate) mod vg_secp256k1_add_mod_n;
-
-#[rustfmt::skip]
-#[path = "internal/vg_secp256k1_inv_mod_n.rs"]
-pub(crate) mod vg_secp256k1_inv_mod_n;
-
-#[rustfmt::skip]
-#[path = "internal/vg_secp256k1_mul_mod_n.rs"]
-pub(crate) mod vg_secp256k1_mul_mod_n;

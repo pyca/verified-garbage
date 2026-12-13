@@ -160,7 +160,7 @@ cbz x24, 20b
 cbnz x10, 29b
 .inst 0x910b03ff,0xd65f03c0
 .p2align 6",
-        vg_sha512_compress_sha512 = sym super::sha512::vg_sha512_compress_sha512::vg_sha512_compress_sha512,
+        vg_sha512_compress_sha512 = sym super::sha512::internal_sha512::vg_sha512_compress_sha512,
     )
 }
 
@@ -244,7 +244,7 @@ bl {vg_sha512_compress_sha512}
 cbnz x10, 29b
 .inst 0x910e03ff,0xd65f03c0
 .p2align 6",
-        vg_sha512_compress_sha512 = sym super::sha512::vg_sha512_compress_sha512::vg_sha512_compress_sha512,
+        vg_sha512_compress_sha512 = sym super::sha512::internal_sha512::vg_sha512_compress_sha512,
     )
 }
 
@@ -307,7 +307,7 @@ cbz x24, 20b
 cbnz x10, 29b
 .inst 0x910b03ff,0xd65f03c0
 .p2align 6",
-        vg_sha512_compress = sym super::sha512::vg_sha512_compress::vg_sha512_compress,
+        vg_sha512_compress = sym super::sha512::internal_sha512::vg_sha512_compress,
     )
 }
 
@@ -386,7 +386,7 @@ bl {vg_sha512_compress}
 cbnz x10, 29b
 .inst 0x910e03ff,0xd65f03c0
 .p2align 6",
-        vg_sha512_compress = sym super::sha512::vg_sha512_compress::vg_sha512_compress,
+        vg_sha512_compress = sym super::sha512::internal_sha512::vg_sha512_compress,
     )
 }
 
@@ -498,7 +498,7 @@ cbnz x22, 21b
 cbnz x10, 227b
 .inst 0x910b03ff,0xd65f03c0
 .p2align 6",
-        vg_sha512_compress_sha512 = sym super::sha512::vg_sha512_compress_sha512::vg_sha512_compress_sha512,
+        vg_sha512_compress_sha512 = sym super::sha512::internal_sha512::vg_sha512_compress_sha512,
     )
 }
 
@@ -567,7 +567,7 @@ cbz x24, 20b
 cbnz x10, 29b
 .inst 0x910b03ff,0xd65f03c0
 .p2align 6",
-        vg_sha512_compress_sha512 = sym super::sha512::vg_sha512_compress_sha512::vg_sha512_compress_sha512,
+        vg_sha512_compress_sha512 = sym super::sha512::internal_sha512::vg_sha512_compress_sha512,
     )
 }
 
@@ -652,7 +652,7 @@ bl {vg_sha512_compress_sha512}
 cbnz x10, 29b
 .inst 0x910e03ff,0xd65f03c0
 .p2align 6",
-        vg_sha512_compress_sha512 = sym super::sha512::vg_sha512_compress_sha512::vg_sha512_compress_sha512,
+        vg_sha512_compress_sha512 = sym super::sha512::internal_sha512::vg_sha512_compress_sha512,
     )
 }
 
@@ -758,7 +758,7 @@ cbnz x22, 21b
 cbnz x10, 227b
 .inst 0x910b03ff,0xd65f03c0
 .p2align 6",
-        vg_sha512_compress = sym super::sha512::vg_sha512_compress::vg_sha512_compress,
+        vg_sha512_compress = sym super::sha512::internal_sha512::vg_sha512_compress,
     )
 }
 
@@ -822,7 +822,7 @@ cbz x24, 20b
 cbnz x10, 29b
 .inst 0x910b03ff,0xd65f03c0
 .p2align 6",
-        vg_sha512_compress = sym super::sha512::vg_sha512_compress::vg_sha512_compress,
+        vg_sha512_compress = sym super::sha512::internal_sha512::vg_sha512_compress,
     )
 }
 
@@ -902,7 +902,7 @@ bl {vg_sha512_compress}
 cbnz x10, 29b
 .inst 0x910e03ff,0xd65f03c0
 .p2align 6",
-        vg_sha512_compress = sym super::sha512::vg_sha512_compress::vg_sha512_compress,
+        vg_sha512_compress = sym super::sha512::internal_sha512::vg_sha512_compress,
     )
 }
 
@@ -970,7 +970,7 @@ cbz x24, 20b
 cbnz x10, 29b
 .inst 0x910b03ff,0xd65f03c0
 .p2align 6",
-        vg_sha512_compress_sha512 = sym super::sha512::vg_sha512_compress_sha512::vg_sha512_compress_sha512,
+        vg_sha512_compress_sha512 = sym super::sha512::internal_sha512::vg_sha512_compress_sha512,
     )
 }
 
@@ -1053,7 +1053,7 @@ bl {vg_sha512_compress_sha512}
 cbnz x10, 29b
 .inst 0x910e03ff,0xd65f03c0
 .p2align 6",
-        vg_sha512_compress_sha512 = sym super::sha512::vg_sha512_compress_sha512::vg_sha512_compress_sha512,
+        vg_sha512_compress_sha512 = sym super::sha512::internal_sha512::vg_sha512_compress_sha512,
     )
 }
 
@@ -1116,7 +1116,7 @@ cbz x24, 20b
 cbnz x10, 29b
 .inst 0x910b03ff,0xd65f03c0
 .p2align 6",
-        vg_sha512_compress = sym super::sha512::vg_sha512_compress::vg_sha512_compress,
+        vg_sha512_compress = sym super::sha512::internal_sha512::vg_sha512_compress,
     )
 }
 
@@ -1194,7 +1194,7 @@ bl {vg_sha512_compress}
 cbnz x10, 29b
 .inst 0x910e03ff,0xd65f03c0
 .p2align 6",
-        vg_sha512_compress = sym super::sha512::vg_sha512_compress::vg_sha512_compress,
+        vg_sha512_compress = sym super::sha512::internal_sha512::vg_sha512_compress,
     )
 }
 
@@ -1262,7 +1262,7 @@ cbz x24, 20b
 cbnz x10, 29b
 .inst 0x910b03ff,0xd65f03c0
 .p2align 6",
-        vg_sha512_compress_sha512 = sym super::sha512::vg_sha512_compress_sha512::vg_sha512_compress_sha512,
+        vg_sha512_compress_sha512 = sym super::sha512::internal_sha512::vg_sha512_compress_sha512,
     )
 }
 
@@ -1345,7 +1345,7 @@ bl {vg_sha512_compress_sha512}
 cbnz x10, 29b
 .inst 0x910e03ff,0xd65f03c0
 .p2align 6",
-        vg_sha512_compress_sha512 = sym super::sha512::vg_sha512_compress_sha512::vg_sha512_compress_sha512,
+        vg_sha512_compress_sha512 = sym super::sha512::internal_sha512::vg_sha512_compress_sha512,
     )
 }
 
@@ -1408,7 +1408,7 @@ cbz x24, 20b
 cbnz x10, 29b
 .inst 0x910b03ff,0xd65f03c0
 .p2align 6",
-        vg_sha512_compress = sym super::sha512::vg_sha512_compress::vg_sha512_compress,
+        vg_sha512_compress = sym super::sha512::internal_sha512::vg_sha512_compress,
     )
 }
 
@@ -1486,34 +1486,10 @@ bl {vg_sha512_compress}
 cbnz x10, 29b
 .inst 0x910e03ff,0xd65f03c0
 .p2align 6",
-        vg_sha512_compress = sym super::sha512::vg_sha512_compress::vg_sha512_compress,
+        vg_sha512_compress = sym super::sha512::internal_sha512::vg_sha512_compress,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_sha512_compress.rs"]
-pub(crate) mod vg_sha512_compress;
-
-#[rustfmt::skip]
-#[path = "internal/vg_sha512_compress_sha512.rs"]
-pub(crate) mod vg_sha512_compress_sha512;
-
-#[rustfmt::skip]
-#[path = "internal/vg_sha512_finalize_scratch.rs"]
-pub(crate) mod vg_sha512_finalize_scratch;
-
-#[rustfmt::skip]
-#[path = "internal/vg_sha512_finalize_scratch_sha512.rs"]
-pub(crate) mod vg_sha512_finalize_scratch_sha512;
-
-#[rustfmt::skip]
-#[path = "internal/vg_sha512_state_digest.rs"]
-pub(crate) mod vg_sha512_state_digest;
-
-#[rustfmt::skip]
-#[path = "internal/vg_sha512_update_scratch.rs"]
-pub(crate) mod vg_sha512_update_scratch;
-
-#[rustfmt::skip]
-#[path = "internal/vg_sha512_update_scratch_sha512.rs"]
-pub(crate) mod vg_sha512_update_scratch_sha512;
+#[path = "internal/internal_sha512.rs"]
+pub(crate) mod internal_sha512;

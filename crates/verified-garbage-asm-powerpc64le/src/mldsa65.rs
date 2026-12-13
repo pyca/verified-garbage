@@ -425,19 +425,19 @@ bl {vg_keccak_pad_scratch}
 .base64 "AACgOAAAfziIAIA4QADcOEAA4DjIAB85"
 bl {vg_keccak_squeeze_scratch}
 .base64 "AAB4OIgDH+imAwh8SAMf61ADP+tYA1/rYAN/62gDn+twA7/reAPf64AD/+sAAAA40f8h+CAAgTkAAAz4CAAM+DAAITjGB2N4IgBjeAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAOcQEABDEDCEQxBRCEMQcYxDEJIQQxCylEMQ0xhDEPOcQxEQIEcRMKRHEVEoRxFxrEcRkjBHEbK0RxHTOEcR87xHEhBASxIwxEsSUUhLEnHMS0AQA8NAMIfDQFELw0Bxj8NAkhPDQLKXw0DTG8NA85/DQRAjx0Ewp8dBUSvHQXGvx0GSM8SAAgE4=""#,
-        vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
-        vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
-        vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
-        vg_mldsa_rej_ntt_x2 = sym super::mldsa44::vg_mldsa_rej_ntt_x2::vg_mldsa_rej_ntt_x2,
-        vg_mldsa_rej_bounded_poly = sym super::mldsa44::vg_mldsa_rej_bounded_poly::vg_mldsa_rej_bounded_poly,
-        vg_mldsa_bit_pack = sym super::mldsa44::vg_mldsa_bit_pack::vg_mldsa_bit_pack,
-        vg_mldsa_ntt = sym super::mldsa44::vg_mldsa_ntt::vg_mldsa_ntt,
-        vg_mldsa_multiply_ntt = sym super::mldsa44::vg_mldsa_multiply_ntt::vg_mldsa_multiply_ntt,
-        vg_mldsa_multiply_add_ntt = sym super::mldsa44::vg_mldsa_multiply_add_ntt::vg_mldsa_multiply_add_ntt,
-        vg_mldsa_inv_ntt = sym super::mldsa44::vg_mldsa_inv_ntt::vg_mldsa_inv_ntt,
-        vg_mldsa_add = sym super::mldsa44::vg_mldsa_add::vg_mldsa_add,
-        vg_mldsa_power2round = sym super::mldsa44::vg_mldsa_power2round::vg_mldsa_power2round,
-        vg_mldsa_simple_bit_pack = sym super::mldsa44::vg_mldsa_simple_bit_pack::vg_mldsa_simple_bit_pack,
+        vg_keccak_absorb_scratch = sym super::ed448::internal_keccak::vg_keccak_absorb_scratch,
+        vg_keccak_pad_scratch = sym super::ed448::internal_keccak::vg_keccak_pad_scratch,
+        vg_keccak_squeeze_scratch = sym super::ed448::internal_keccak::vg_keccak_squeeze_scratch,
+        vg_mldsa_rej_ntt_x2 = sym super::mldsa44::internal_mldsa::vg_mldsa_rej_ntt_x2,
+        vg_mldsa_rej_bounded_poly = sym super::mldsa44::internal_mldsa::vg_mldsa_rej_bounded_poly,
+        vg_mldsa_bit_pack = sym super::mldsa44::internal_mldsa::vg_mldsa_bit_pack,
+        vg_mldsa_ntt = sym super::mldsa44::internal_mldsa::vg_mldsa_ntt,
+        vg_mldsa_multiply_ntt = sym super::mldsa44::internal_mldsa::vg_mldsa_multiply_ntt,
+        vg_mldsa_multiply_add_ntt = sym super::mldsa44::internal_mldsa::vg_mldsa_multiply_add_ntt,
+        vg_mldsa_inv_ntt = sym super::mldsa44::internal_mldsa::vg_mldsa_inv_ntt,
+        vg_mldsa_add = sym super::mldsa44::internal_mldsa::vg_mldsa_add,
+        vg_mldsa_power2round = sym super::mldsa44::internal_mldsa::vg_mldsa_power2round,
+        vg_mldsa_simple_bit_pack = sym super::mldsa44::internal_mldsa::vg_mldsa_simple_bit_pack,
     )
 }
 
@@ -465,9 +465,9 @@ bl {vg_keccak_pad_scratch}
 .base64 "AACgOAAAfziIAIA4AADcOEAA4DjIAB85"
 bl {vg_keccak_squeeze_scratch}
 .base64 "AAB4OIgDH+imAwh8SAMf61ADP+tYA1/rYAN/62gDn+twA7/reAPf64AD/+sAAAA40f8h+CAAgTkAAAz4CAAM+DAAITgAAGA4AACAOAAAoDgAAMA4AADgOAAAADkAACA5AABAOQAAYDkAAIA5IACATg==""#,
-        vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
-        vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
-        vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
+        vg_keccak_absorb_scratch = sym super::ed448::internal_keccak::vg_keccak_absorb_scratch,
+        vg_keccak_pad_scratch = sym super::ed448::internal_keccak::vg_keccak_pad_scratch,
+        vg_keccak_squeeze_scratch = sym super::ed448::internal_keccak::vg_keccak_squeeze_scratch,
     )
 }
 
@@ -517,8 +517,8 @@ bl {vg_mldsa_unpack_t1}
 .base64 "AABgPKAbY2AUGn58AACAPAAAhGAUIp98"
 bl {vg_mldsa_ntt}
 .base64 "IADh6zAAITggAMHrMAAhOCAAAegwACE4pgMIfAAAADhx/yH4IACBOQAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4kAAhOAAAYDgAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDnEBAAQxAwhEMQUQhDEHGMQxCSEEMQspRDENMYQxDznEMRECBHETCkRxFRKEcRcaxHEZIwRxGytEcR0zhHEfO8RxIQQEsSMMRLElFISxJxzEiAAgE4=""#,
-        vg_mldsa_unpack_t1 = sym super::mldsa44::vg_mldsa_unpack_t1::vg_mldsa_unpack_t1,
-        vg_mldsa_ntt = sym super::mldsa44::vg_mldsa_ntt::vg_mldsa_ntt,
+        vg_mldsa_unpack_t1 = sym super::mldsa44::internal_mldsa::vg_mldsa_unpack_t1,
+        vg_mldsa_ntt = sym super::mldsa44::internal_mldsa::vg_mldsa_ntt,
     )
 }
 
@@ -613,8 +613,8 @@ bl {vg_mldsa_bit_unpack}
 .base64 "AABgPMBPY2AUGn58AACAPAAAhGAUIp98"
 bl {vg_mldsa_ntt}
 .base64 "IADh6zAAITggAMHrMAAhOCAAAegwACE4pgMIfAAAADhx/yH4IACBOQAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4kAAhOAAAYDgAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDnEBAAQxAwhEMQUQhDEHGMQxCSEEMQspRDENMYQxDznEMRECBHETCkRxFRKEcRcaxHEZIwRxGytEcR0zhHEfO8RxIQQEsSMMRLElFISxJxzEiAAgE4=""#,
-        vg_mldsa_bit_unpack = sym super::mldsa44::vg_mldsa_bit_unpack::vg_mldsa_bit_unpack,
-        vg_mldsa_ntt = sym super::mldsa44::vg_mldsa_ntt::vg_mldsa_ntt,
+        vg_mldsa_bit_unpack = sym super::mldsa44::internal_mldsa::vg_mldsa_bit_unpack,
+        vg_mldsa_ntt = sym super::mldsa44::internal_mldsa::vg_mldsa_ntt,
     )
 }
 
@@ -642,7 +642,7 @@ pub(crate) unsafe extern "C" fn vg_mldsa65_sign(sk: *const [u8; 4032], mu: *cons
         r#".base64 "pgIIfNH/IfggAAH4AAADOQAAIDk="
 bl {vg_mldsa65_sign_with_cache}
 .base64 "IAAB6DAAITimAwh8AAAAOEH/IfggAIE5AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAADPiIAAz4kAAM+JgADPjAACE4xgdjeCIAY3gAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDnEBAAQxAwhEMQUQhDEHGMQxCSEEMQspRDENMYQxDznEMRECBHETCkRxFRKEcRcaxHEZIwRxGytEcR0zhHEfO8RxIQQEsSMMRLElFISxJxzEtAEAPDQDCHw0BRC8NAcY/DQJITw0Cyl8NA0xvDQPOfw0EQI8dBMKfHQVErx0Fxr8dBkjPEgAIBO""#,
-        vg_mldsa65_sign_with_cache = sym super::mldsa65::vg_mldsa65_sign_with_cache::vg_mldsa65_sign_with_cache,
+        vg_mldsa65_sign_with_cache = sym super::mldsa65::internal_mldsa65::vg_mldsa65_sign_with_cache,
     )
 }
 
@@ -671,7 +671,7 @@ pub(crate) unsafe extern "C" fn vg_mldsa65_sign_prepared(sk: *const [u8; 21440],
         r#".base64 "pgIIfNH/IfggAAH4wA8DOQBEIDk="
 bl {vg_mldsa65_sign_with_cache}
 .base64 "IAAB6DAAITimAwh8AAAAOEH/IfggAIE5AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAADPiIAAz4kAAM+JgADPjAACE4xgdjeCIAY3gAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDnEBAAQxAwhEMQUQhDEHGMQxCSEEMQspRDENMYQxDznEMRECBHETCkRxFRKEcRcaxHEZIwRxGytEcR0zhHEfO8RxIQQEsSMMRLElFISxJxzEtAEAPDQDCHw0BRC8NAcY/DQJITw0Cyl8NA0xvDQPOfw0EQI8dBMKfHQVErx0Fxr8dBkjPEgAIBO""#,
-        vg_mldsa65_sign_with_cache = sym super::mldsa65::vg_mldsa65_sign_with_cache::vg_mldsa65_sign_with_cache,
+        vg_mldsa65_sign_with_cache = sym super::mldsa65::internal_mldsa65::vg_mldsa65_sign_with_cache,
     )
 }
 
@@ -719,10 +719,10 @@ bl {vg_mldsa65_sign_core}
 .base64 "0AMe6IgD3uqQA/7qmAMe66ADPuuoA17rsAN+67gDnuvAA77ryAPe66YDCHw="
 21:
 .base64 "AAAAOEH/IfggAIE5AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAADPiIAAz4kAAM+JgADPjAACE4xgdjeCIAY3gAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDnEBAAQxAwhEMQUQhDEHGMQxCSEEMQspRDENMYQxDznEMRECBHETCkRxFRKEcRcaxHEZIwRxGytEcR0zhHEfO8RxIQQEsSMMRLElFISxJxzEtAEAPDQDCHw0BRC8NAcY/DQJITw0Cyl8NA0xvDQPOfw0EQI8dBMKfHQVErx0Fxr8dBkjPEgAIBO""#,
-        vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
-        vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
-        vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
-        vg_mldsa65_sign_core = sym super::mldsa65::vg_mldsa65_sign_core::vg_mldsa65_sign_core,
+        vg_keccak_absorb_scratch = sym super::ed448::internal_keccak::vg_keccak_absorb_scratch,
+        vg_keccak_pad_scratch = sym super::ed448::internal_keccak::vg_keccak_pad_scratch,
+        vg_keccak_squeeze_scratch = sym super::ed448::internal_keccak::vg_keccak_squeeze_scratch,
+        vg_mldsa65_sign_core = sym super::mldsa65::internal_mldsa65::vg_mldsa65_sign_core,
     )
 }
 
@@ -771,10 +771,10 @@ bl {vg_mldsa65_sign_prepared_core}
 .base64 "0AMe6IgD3uqQA/7qmAMe66ADPuuoA17rsAN+67gDnuvAA77ryAPe66YDCHw="
 21:
 .base64 "AAAAOEH/IfggAIE5AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAADPiIAAz4kAAM+JgADPjAACE4xgdjeCIAY3gAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDnEBAAQxAwhEMQUQhDEHGMQxCSEEMQspRDENMYQxDznEMRECBHETCkRxFRKEcRcaxHEZIwRxGytEcR0zhHEfO8RxIQQEsSMMRLElFISxJxzEtAEAPDQDCHw0BRC8NAcY/DQJITw0Cyl8NA0xvDQPOfw0EQI8dBMKfHQVErx0Fxr8dBkjPEgAIBO""#,
-        vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
-        vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
-        vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
-        vg_mldsa65_sign_prepared_core = sym super::mldsa65::vg_mldsa65_sign_prepared_core::vg_mldsa65_sign_prepared_core,
+        vg_keccak_absorb_scratch = sym super::ed448::internal_keccak::vg_keccak_absorb_scratch,
+        vg_keccak_pad_scratch = sym super::ed448::internal_keccak::vg_keccak_pad_scratch,
+        vg_keccak_squeeze_scratch = sym super::ed448::internal_keccak::vg_keccak_squeeze_scratch,
+        vg_mldsa65_sign_prepared_core = sym super::mldsa65::internal_mldsa65::vg_mldsa65_sign_prepared_core,
     )
 }
 
@@ -799,7 +799,7 @@ pub(crate) unsafe extern "C" fn vg_mldsa65_verify(pk: *const [u8; 1952], mu: *co
         r#".base64 "pgIIfNH/IfggAAH4AADjOAAAADk="
 bl {vg_mldsa65_verify_with_cache}
 .base64 "IAAB6DAAITimAwh8AAAAOEH/IfggAIE5AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAADPiIAAz4kAAM+JgADPjAACE4xgdjeCIAY3gAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDnEBAAQxAwhEMQUQhDEHGMQxCSEEMQspRDENMYQxDznEMRECBHETCkRxFRKEcRcaxHEZIwRxGytEcR0zhHEfO8RxIQQEsSMMRLElFISxJxzEtAEAPDQDCHw0BRC8NAcY/DQJITw0Cyl8NA0xvDQPOfw0EQI8dBMKfHQVErx0Fxr8dBkjPEgAIBO""#,
-        vg_mldsa65_verify_with_cache = sym super::mldsa65::vg_mldsa65_verify_with_cache::vg_mldsa65_verify_with_cache,
+        vg_mldsa65_verify_with_cache = sym super::mldsa65::internal_mldsa65::vg_mldsa65_verify_with_cache,
     )
 }
 
@@ -825,7 +825,7 @@ pub(crate) unsafe extern "C" fn vg_mldsa65_verify_prepared(pk: *const [u8; 8096]
         r#".base64 "pgIIfNH/IfggAAH4oAfjOAAYADk="
 bl {vg_mldsa65_verify_with_cache}
 .base64 "IAAB6DAAITimAwh8AAAAOEH/IfggAIE5AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAADPiIAAz4kAAM+JgADPjAACE4xgdjeCIAY3gAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDnEBAAQxAwhEMQUQhDEHGMQxCSEEMQspRDENMYQxDznEMRECBHETCkRxFRKEcRcaxHEZIwRxGytEcR0zhHEfO8RxIQQEsSMMRLElFISxJxzEtAEAPDQDCHw0BRC8NAcY/DQJITw0Cyl8NA0xvDQPOfw0EQI8dBMKfHQVErx0Fxr8dBkjPEgAIBO""#,
-        vg_mldsa65_verify_with_cache = sym super::mldsa65::vg_mldsa65_verify_with_cache::vg_mldsa65_verify_with_cache,
+        vg_mldsa65_verify_with_cache = sym super::mldsa65::internal_mldsa65::vg_mldsa65_verify_with_cache,
     )
 }
 
@@ -872,10 +872,10 @@ bl {vg_mldsa65_verify_core}
 .base64 "0AMe6IgD3uqQA/7qmAMe66ADPuuoA17rsAN+67gDnuvAA77ryAPe66YDCHw="
 21:
 .base64 "AAAAOEH/IfggAIE5AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAADPiIAAz4kAAM+JgADPjAACE4xgdjeCIAY3gAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDnEBAAQxAwhEMQUQhDEHGMQxCSEEMQspRDENMYQxDznEMRECBHETCkRxFRKEcRcaxHEZIwRxGytEcR0zhHEfO8RxIQQEsSMMRLElFISxJxzEtAEAPDQDCHw0BRC8NAcY/DQJITw0Cyl8NA0xvDQPOfw0EQI8dBMKfHQVErx0Fxr8dBkjPEgAIBO""#,
-        vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
-        vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
-        vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
-        vg_mldsa65_verify_core = sym super::mldsa65::vg_mldsa65_verify_core::vg_mldsa65_verify_core,
+        vg_keccak_absorb_scratch = sym super::ed448::internal_keccak::vg_keccak_absorb_scratch,
+        vg_keccak_pad_scratch = sym super::ed448::internal_keccak::vg_keccak_pad_scratch,
+        vg_keccak_squeeze_scratch = sym super::ed448::internal_keccak::vg_keccak_squeeze_scratch,
+        vg_mldsa65_verify_core = sym super::mldsa65::internal_mldsa65::vg_mldsa65_verify_core,
     )
 }
 
@@ -923,45 +923,13 @@ bl {vg_mldsa65_verify_prepared_core}
 .base64 "0AMe6IgD3uqQA/7qmAMe66ADPuuoA17rsAN+67gDnuvAA77ryAPe66YDCHw="
 21:
 .base64 "AAAAOEH/IfggAIE5AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAADPiIAAz4kAAM+JgADPjAACE4xgdjeCIAY3gAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDnEBAAQxAwhEMQUQhDEHGMQxCSEEMQspRDENMYQxDznEMRECBHETCkRxFRKEcRcaxHEZIwRxGytEcR0zhHEfO8RxIQQEsSMMRLElFISxJxzEtAEAPDQDCHw0BRC8NAcY/DQJITw0Cyl8NA0xvDQPOfw0EQI8dBMKfHQVErx0Fxr8dBkjPEgAIBO""#,
-        vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
-        vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
-        vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
-        vg_mldsa65_verify_prepared_core = sym super::mldsa65::vg_mldsa65_verify_prepared_core::vg_mldsa65_verify_prepared_core,
+        vg_keccak_absorb_scratch = sym super::ed448::internal_keccak::vg_keccak_absorb_scratch,
+        vg_keccak_pad_scratch = sym super::ed448::internal_keccak::vg_keccak_pad_scratch,
+        vg_keccak_squeeze_scratch = sym super::ed448::internal_keccak::vg_keccak_squeeze_scratch,
+        vg_mldsa65_verify_prepared_core = sym super::mldsa65::internal_mldsa65::vg_mldsa65_verify_prepared_core,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_mldsa65_sign_core.rs"]
-pub(crate) mod vg_mldsa65_sign_core;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mldsa65_sign_prepared_core.rs"]
-pub(crate) mod vg_mldsa65_sign_prepared_core;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mldsa65_sign_with_cache.rs"]
-pub(crate) mod vg_mldsa65_sign_with_cache;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mldsa65_verify_core.rs"]
-pub(crate) mod vg_mldsa65_verify_core;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mldsa65_verify_prepared_core.rs"]
-pub(crate) mod vg_mldsa65_verify_prepared_core;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mldsa65_verify_with_cache.rs"]
-pub(crate) mod vg_mldsa65_verify_with_cache;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mldsa_expand_mask_from_19.rs"]
-pub(crate) mod vg_mldsa_expand_mask_from_19;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mldsa_expand_mask_poly.rs"]
-pub(crate) mod vg_mldsa_expand_mask_poly;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mldsa_expand_mask_x2_19.rs"]
-pub(crate) mod vg_mldsa_expand_mask_x2_19;
+#[path = "internal/internal_mldsa65.rs"]
+pub(crate) mod internal_mldsa65;

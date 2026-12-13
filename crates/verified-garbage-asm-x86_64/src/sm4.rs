@@ -26,7 +26,7 @@ call {vg_sm4_expand_key_core}
 jne 20b
 .base64 "8w9/BCRIgcRQDAAASIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
-        vg_sm4_expand_key_core = sym super::sm4::vg_sm4_expand_key_core::vg_sm4_expand_key_core,
+        vg_sm4_expand_key_core = sym super::sm4::internal_sm4::vg_sm4_expand_key_core,
     )
 }
 
@@ -87,8 +87,8 @@ jne 21b
 jne 210b
 .base64 "SIHEQAwAAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
 .p2align 6"#,
-        vg_sm4_table_encrypt = sym super::sm4::vg_sm4_table_encrypt::vg_sm4_table_encrypt,
-        vg_sm4_crypt_prepared = sym super::sm4::vg_sm4_crypt_prepared::vg_sm4_crypt_prepared,
+        vg_sm4_table_encrypt = sym super::sm4::internal_sm4::vg_sm4_table_encrypt,
+        vg_sm4_crypt_prepared = sym super::sm4::internal_sm4::vg_sm4_crypt_prepared,
     )
 }
 
@@ -149,27 +149,11 @@ jne 21b
 jne 210b
 .base64 "SIHEQAwAAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
 .p2align 6"#,
-        vg_sm4_table_decrypt = sym super::sm4::vg_sm4_table_decrypt::vg_sm4_table_decrypt,
-        vg_sm4_crypt_prepared = sym super::sm4::vg_sm4_crypt_prepared::vg_sm4_crypt_prepared,
+        vg_sm4_table_decrypt = sym super::sm4::internal_sm4::vg_sm4_table_decrypt,
+        vg_sm4_crypt_prepared = sym super::sm4::internal_sm4::vg_sm4_crypt_prepared,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_sm4_crypt_prepared.rs"]
-pub(crate) mod vg_sm4_crypt_prepared;
-
-#[rustfmt::skip]
-#[path = "internal/vg_sm4_ctr32.rs"]
-pub(crate) mod vg_sm4_ctr32;
-
-#[rustfmt::skip]
-#[path = "internal/vg_sm4_expand_key_core.rs"]
-pub(crate) mod vg_sm4_expand_key_core;
-
-#[rustfmt::skip]
-#[path = "internal/vg_sm4_table_decrypt.rs"]
-pub(crate) mod vg_sm4_table_decrypt;
-
-#[rustfmt::skip]
-#[path = "internal/vg_sm4_table_encrypt.rs"]
-pub(crate) mod vg_sm4_table_encrypt;
+#[path = "internal/internal_sm4.rs"]
+pub(crate) mod internal_sm4;

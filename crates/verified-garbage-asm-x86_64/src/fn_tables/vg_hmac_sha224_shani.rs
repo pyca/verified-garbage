@@ -7,6 +7,6 @@ pub const VG_HMAC_SHA224_SHANI_FEATURES: verified_garbage_cpu::Features = verifi
 
 /// The table of functions `VG_HMAC_SHA224_SHANI` of the interface `Hmac`: `vg_hmac_sha224_init_any_scratch_shani`, `vg_sha256_update_scratch_shani`, `vg_hmac_sha224_finalize_scratch_shani`, then the data 2, 28, 64.
 pub static VG_HMAC_SHA224_SHANI: super::Hmac = super::Hmac {
-    fns: [crate::hmac_sha224::vg_hmac_sha224_init_any_scratch_shani::vg_hmac_sha224_init_any_scratch_shani as *const (), crate::sha256::vg_sha256_update_scratch_shani::vg_sha256_update_scratch_shani as *const (), crate::hmac_sha224::vg_hmac_sha224_finalize_scratch_shani::vg_hmac_sha224_finalize_scratch_shani as *const ()],
+    fns: [crate::ecdsa_brainpoolp224r1::internal_hmac::vg_hmac_sha224_init_any_scratch_shani as *const (), crate::sha256::internal_sha256::vg_sha256_update_scratch_shani as *const (), crate::ecdsa_brainpoolp224r1::internal_hmac::vg_hmac_sha224_finalize_scratch_shani as *const ()],
     data: [2, 28, 64],
 };

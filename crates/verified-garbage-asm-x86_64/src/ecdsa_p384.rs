@@ -143,24 +143,24 @@ call {vg_p384_joint}
 call {vg_ecdsa_p384_verify_tail_adx}
 .base64 "SIPEWMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7AhMiRwkSIPscMX+f0QkUMX+f0QkMMX+f0QkEPMPfwQkSIPEcEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
 .p2align 6"#,
-        vg_p384_setup = sym super::ec_p384::vg_p384_setup::vg_p384_setup,
-        vg_p384_peer = sym super::ec_p384_compressed::vg_p384_peer::vg_p384_peer,
-        vg_p384_check_point_adx = sym super::ec_p384_compressed::vg_p384_check_point_adx::vg_p384_check_point_adx,
-        vg_ecdsa_p384_verify_scalars_adx = sym super::ecdsa_p384::vg_ecdsa_p384_verify_scalars_adx::vg_ecdsa_p384_verify_scalars_adx,
-        vg_inv6 = sym super::ec_p384::vg_inv6::vg_inv6,
-        vg_ecdsa_p384_verify_uv_adx = sym super::ecdsa_p384::vg_ecdsa_p384_verify_uv_adx::vg_ecdsa_p384_verify_uv_adx,
-        vg_p384_mul_mod_p_adx = sym super::ec_p384::vg_p384_mul_mod_p_adx::vg_p384_mul_mod_p_adx,
-        vg_p384_consts_ifma = sym super::ecdh_p384::vg_p384_consts_ifma::vg_p384_consts_ifma,
-        vg_p384_table_double_ifma = sym super::ecdh_p384::vg_p384_table_double_ifma::vg_p384_table_double_ifma,
-        vg_p384_table_add_ifma = sym super::ecdh_p384::vg_p384_table_add_ifma::vg_p384_table_add_ifma,
-        vg_p384_table_z_ifma = sym super::ecdh_p384::vg_p384_table_z_ifma::vg_p384_table_z_ifma,
-        vg_p384_table_entry_ifma = sym super::ecdh_p384::vg_p384_table_entry_ifma::vg_p384_table_entry_ifma,
-        vg_p384_double_ifma = sym super::ecdh_p384::vg_p384_double_ifma::vg_p384_double_ifma,
-        vg_p384_add_or_set_ifma = sym super::ecdsa_p384::vg_p384_add_or_set_ifma::vg_p384_add_or_set_ifma,
-        vg_p384_mul4_ifma = sym super::ec_p384::vg_p384_mul4_ifma::vg_p384_mul4_ifma,
-        vg_p384_result_ifma = sym super::ecdh_p384::vg_p384_result_ifma::vg_p384_result_ifma,
-        vg_p384_joint = sym super::ecdsa_p384::vg_p384_joint::vg_p384_joint,
-        vg_ecdsa_p384_verify_tail_adx = sym super::ecdsa_p384::vg_ecdsa_p384_verify_tail_adx::vg_ecdsa_p384_verify_tail_adx,
+        vg_p384_setup = sym super::ec_p384::internal_p384::vg_p384_setup,
+        vg_p384_peer = sym super::ec_p384::internal_p384::vg_p384_peer,
+        vg_p384_check_point_adx = sym super::ec_p384::internal_p384::vg_p384_check_point_adx,
+        vg_ecdsa_p384_verify_scalars_adx = sym super::ecdsa_brainpoolp224r1::internal_ecdsa::vg_ecdsa_p384_verify_scalars_adx,
+        vg_inv6 = sym super::ec_p384::internal_inv6::vg_inv6,
+        vg_ecdsa_p384_verify_uv_adx = sym super::ecdsa_brainpoolp224r1::internal_ecdsa::vg_ecdsa_p384_verify_uv_adx,
+        vg_p384_mul_mod_p_adx = sym super::ec_p384::internal_p384::vg_p384_mul_mod_p_adx,
+        vg_p384_consts_ifma = sym super::ec_p384::internal_p384::vg_p384_consts_ifma,
+        vg_p384_table_double_ifma = sym super::ec_p384::internal_p384::vg_p384_table_double_ifma,
+        vg_p384_table_add_ifma = sym super::ec_p384::internal_p384::vg_p384_table_add_ifma,
+        vg_p384_table_z_ifma = sym super::ec_p384::internal_p384::vg_p384_table_z_ifma,
+        vg_p384_table_entry_ifma = sym super::ec_p384::internal_p384::vg_p384_table_entry_ifma,
+        vg_p384_double_ifma = sym super::ec_p384::internal_p384::vg_p384_double_ifma,
+        vg_p384_add_or_set_ifma = sym super::ec_p384::internal_p384::vg_p384_add_or_set_ifma,
+        vg_p384_mul4_ifma = sym super::ec_p384::internal_p384::vg_p384_mul4_ifma,
+        vg_p384_result_ifma = sym super::ec_p384::internal_p384::vg_p384_result_ifma,
+        vg_p384_joint = sym super::ec_p384::internal_p384::vg_p384_joint,
+        vg_ecdsa_p384_verify_tail_adx = sym super::ecdsa_brainpoolp224r1::internal_ecdsa::vg_ecdsa_p384_verify_tail_adx,
         VG_P384_GTAB = sym super::consts::VG_P384_GTAB,
     )
 }
@@ -305,24 +305,24 @@ call {vg_p384_joint}
 call {vg_ecdsa_p384_verify_tail}
 .base64 "SIPEWMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7AhMiRwkSIPscMX+f0QkUMX+f0QkMMX+f0QkEPMPfwQkSIPEcEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
 .p2align 6"#,
-        vg_p384_setup = sym super::ec_p384::vg_p384_setup::vg_p384_setup,
-        vg_p384_peer = sym super::ec_p384_compressed::vg_p384_peer::vg_p384_peer,
-        vg_p384_check_point = sym super::ec_p384_compressed::vg_p384_check_point::vg_p384_check_point,
-        vg_ecdsa_p384_verify_scalars = sym super::ecdsa_p384::vg_ecdsa_p384_verify_scalars::vg_ecdsa_p384_verify_scalars,
-        vg_inv6 = sym super::ec_p384::vg_inv6::vg_inv6,
-        vg_ecdsa_p384_verify_uv = sym super::ecdsa_p384::vg_ecdsa_p384_verify_uv::vg_ecdsa_p384_verify_uv,
-        vg_p384_mul_mod_p = sym super::ec_p384::vg_p384_mul_mod_p::vg_p384_mul_mod_p,
-        vg_p384_consts_avx2 = sym super::ecdh_p384::vg_p384_consts_avx2::vg_p384_consts_avx2,
-        vg_p384_table_double_avx2 = sym super::ecdh_p384::vg_p384_table_double_avx2::vg_p384_table_double_avx2,
-        vg_p384_table_add_avx2 = sym super::ecdh_p384::vg_p384_table_add_avx2::vg_p384_table_add_avx2,
-        vg_p384_table_z_avx2 = sym super::ecdh_p384::vg_p384_table_z_avx2::vg_p384_table_z_avx2,
-        vg_p384_table_entry_avx2 = sym super::ecdh_p384::vg_p384_table_entry_avx2::vg_p384_table_entry_avx2,
-        vg_p384_double_avx2 = sym super::ecdh_p384::vg_p384_double_avx2::vg_p384_double_avx2,
-        vg_p384_add_or_set_avx2 = sym super::ecdsa_p384::vg_p384_add_or_set_avx2::vg_p384_add_or_set_avx2,
-        vg_p384_mul4_avx2 = sym super::ec_p384::vg_p384_mul4_avx2::vg_p384_mul4_avx2,
-        vg_p384_result_avx2 = sym super::ecdh_p384::vg_p384_result_avx2::vg_p384_result_avx2,
-        vg_p384_joint = sym super::ecdsa_p384::vg_p384_joint::vg_p384_joint,
-        vg_ecdsa_p384_verify_tail = sym super::ecdsa_p384::vg_ecdsa_p384_verify_tail::vg_ecdsa_p384_verify_tail,
+        vg_p384_setup = sym super::ec_p384::internal_p384::vg_p384_setup,
+        vg_p384_peer = sym super::ec_p384::internal_p384::vg_p384_peer,
+        vg_p384_check_point = sym super::ec_p384::internal_p384::vg_p384_check_point,
+        vg_ecdsa_p384_verify_scalars = sym super::ecdsa_brainpoolp224r1::internal_ecdsa::vg_ecdsa_p384_verify_scalars,
+        vg_inv6 = sym super::ec_p384::internal_inv6::vg_inv6,
+        vg_ecdsa_p384_verify_uv = sym super::ecdsa_brainpoolp224r1::internal_ecdsa::vg_ecdsa_p384_verify_uv,
+        vg_p384_mul_mod_p = sym super::ec_p384::internal_p384::vg_p384_mul_mod_p,
+        vg_p384_consts_avx2 = sym super::ec_p384::internal_p384::vg_p384_consts_avx2,
+        vg_p384_table_double_avx2 = sym super::ec_p384::internal_p384::vg_p384_table_double_avx2,
+        vg_p384_table_add_avx2 = sym super::ec_p384::internal_p384::vg_p384_table_add_avx2,
+        vg_p384_table_z_avx2 = sym super::ec_p384::internal_p384::vg_p384_table_z_avx2,
+        vg_p384_table_entry_avx2 = sym super::ec_p384::internal_p384::vg_p384_table_entry_avx2,
+        vg_p384_double_avx2 = sym super::ec_p384::internal_p384::vg_p384_double_avx2,
+        vg_p384_add_or_set_avx2 = sym super::ec_p384::internal_p384::vg_p384_add_or_set_avx2,
+        vg_p384_mul4_avx2 = sym super::ec_p384::internal_p384::vg_p384_mul4_avx2,
+        vg_p384_result_avx2 = sym super::ec_p384::internal_p384::vg_p384_result_avx2,
+        vg_p384_joint = sym super::ec_p384::internal_p384::vg_p384_joint,
+        vg_ecdsa_p384_verify_tail = sym super::ecdsa_brainpoolp224r1::internal_ecdsa::vg_ecdsa_p384_verify_tail,
         VG_P384_GTAB = sym super::consts::VG_P384_GTAB,
     )
 }
@@ -407,14 +407,14 @@ call {vg_p384_joint}
 call {vg_ecdsa_p384_verify_tail}
 .base64 "SIPEWGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhMiRwkSIPscPMPf0QkYPMPf0QkUPMPf0QkQPMPf0QkMPMPf0QkIPMPf0QkEPMPfwQkSIPEcEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
 .p2align 6"#,
-        vg_p384_setup = sym super::ec_p384::vg_p384_setup::vg_p384_setup,
-        vg_p384_peer = sym super::ec_p384_compressed::vg_p384_peer::vg_p384_peer,
-        vg_p384_check_point = sym super::ec_p384_compressed::vg_p384_check_point::vg_p384_check_point,
-        vg_ecdsa_p384_verify_scalars = sym super::ecdsa_p384::vg_ecdsa_p384_verify_scalars::vg_ecdsa_p384_verify_scalars,
-        vg_inv6 = sym super::ec_p384::vg_inv6::vg_inv6,
-        vg_ecdsa_p384_verify_uv = sym super::ecdsa_p384::vg_ecdsa_p384_verify_uv::vg_ecdsa_p384_verify_uv,
-        vg_p384_joint = sym super::ecdsa_p384::vg_p384_joint::vg_p384_joint,
-        vg_ecdsa_p384_verify_tail = sym super::ecdsa_p384::vg_ecdsa_p384_verify_tail::vg_ecdsa_p384_verify_tail,
+        vg_p384_setup = sym super::ec_p384::internal_p384::vg_p384_setup,
+        vg_p384_peer = sym super::ec_p384::internal_p384::vg_p384_peer,
+        vg_p384_check_point = sym super::ec_p384::internal_p384::vg_p384_check_point,
+        vg_ecdsa_p384_verify_scalars = sym super::ecdsa_brainpoolp224r1::internal_ecdsa::vg_ecdsa_p384_verify_scalars,
+        vg_inv6 = sym super::ec_p384::internal_inv6::vg_inv6,
+        vg_ecdsa_p384_verify_uv = sym super::ecdsa_brainpoolp224r1::internal_ecdsa::vg_ecdsa_p384_verify_uv,
+        vg_p384_joint = sym super::ec_p384::internal_p384::vg_p384_joint,
+        vg_ecdsa_p384_verify_tail = sym super::ecdsa_brainpoolp224r1::internal_ecdsa::vg_ecdsa_p384_verify_tail,
     )
 }
 
@@ -480,9 +480,9 @@ call {vg_rfc6979_save}
 jne 21b
 .base64 "MclIiQwkSIlMJAhIiUwkEEiJTCQYSIlMJCBIiUwkKEiJTCQwSIlMJDhIiUwkQEiJTCRISIlMJFBIiUwkWEiJTCRgSIlMJGhIiUwkcEiJTCR4SImMJOgAAABIiYwk8AAAAEiJjCT4AAAASImMJAABAABIiYwkCAEAAEiJjCQQAQAASImMJBgBAABIiYwkIAEAAEiJjCQoAQAASImMJDABAABIiYwkOAEAAEiJjCRAAQAASImMJEgBAABIiYwkUAEAAEiJjCRYAQAASImMJGABAABIiYwkaAEAAEiJjCRwAQAASImMJHgBAABIiYwkgAEAAEiJjCSIAQAASImMJJABAABIiYwkmAEAAEiJjCSgAQAASImMJKgBAABIiYwksAEAAEiJjCS4AQAASImMJMABAABIiYwkyAEAAEiJjCTQAQAASImMJNgBAABIiYwk4AEAAEiJjCToAQAASImMJPABAABIiYwk+AEAAEiJjCQAAgAASImMJAgCAABIiYwkEAIAAEiJjCQYAgAASImMJCACAABIiYwkKAIAAEiJjCQwAgAASImMJDgCAABIiYwkQAIAAEiJjCRIAgAASImMJFACAABZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//YqH9QO/AYqH1QO/JYqHtQO/SYqHlQO/bYqHdQO/kYqHVQO/tYqHNQO/2YqHFQO//YgG9QO/AYgG1QO/JYgGtQO/SYgGlQO/bYgGdQO/kYgGVQO/tYgGNQO/2YgGFQO//RTHbSIPsCEyJHCRIgex4AgAAxf5/hCRYAgAAxf5/hCQ4AgAAxf5/hCQYAgAAxf5/hCT4AQAAxf5/hCTYAQAAxf5/hCS4AQAAxf5/hCSYAQAAxf5/hCR4AQAAxf5/hCRYAQAAxf5/hCQ4AQAAxf5/hCQYAQAAxf5/hCT4AAAAxf5/hCTYAAAAxf5/hCS4AAAAxf5/hCSYAAAAxf5/RCR4xf5/RCRYxf5/RCQ4xf5/RCQY8w9/RCQITIkcJEiBxHgCAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_rfc6979_save = sym super::ecdsa_brainpoolp224r1::vg_rfc6979_save::vg_rfc6979_save,
-        vg_rfc6979_restore = sym super::ecdsa_brainpoolp224r1::vg_rfc6979_restore::vg_rfc6979_restore,
-        vg_ecdsa_p384_sign_k_ifma = sym super::ecdsa_p384::vg_ecdsa_p384_sign_k_ifma::vg_ecdsa_p384_sign_k_ifma,
+        vg_rfc6979_save = sym super::ecdsa_brainpoolp224r1::internal_rfc6979::vg_rfc6979_save,
+        vg_rfc6979_restore = sym super::ecdsa_brainpoolp224r1::internal_rfc6979::vg_rfc6979_restore,
+        vg_ecdsa_p384_sign_k_ifma = sym super::ecdsa_brainpoolp224r1::internal_ecdsa::vg_ecdsa_p384_sign_k_ifma,
     )
 }
 
@@ -548,9 +548,9 @@ call {vg_rfc6979_save}
 jne 21b
 .base64 "MclIiQwkSIlMJAhIiUwkEEiJTCQYSIlMJCBIiUwkKEiJTCQwSIlMJDhIiUwkQEiJTCRISIlMJFBIiUwkWEiJTCRgSIlMJGhIiUwkcEiJTCR4SImMJOgAAABIiYwk8AAAAEiJjCT4AAAASImMJAABAABIiYwkCAEAAEiJjCQQAQAASImMJBgBAABIiYwkIAEAAEiJjCQoAQAASImMJDABAABIiYwkOAEAAEiJjCRAAQAASImMJEgBAABIiYwkUAEAAEiJjCRYAQAASImMJGABAABIiYwkaAEAAEiJjCRwAQAASImMJHgBAABIiYwkgAEAAEiJjCSIAQAASImMJJABAABIiYwkmAEAAEiJjCSgAQAASImMJKgBAABIiYwksAEAAEiJjCS4AQAASImMJMABAABIiYwkyAEAAEiJjCTQAQAASImMJNgBAABIiYwk4AEAAEiJjCToAQAASImMJPABAABIiYwk+AEAAEiJjCQAAgAASImMJAgCAABIiYwkEAIAAEiJjCQYAgAASImMJCACAABIiYwkKAIAAEiJjCQwAgAASImMJDgCAABIiYwkQAIAAEiJjCRIAgAASImMJFACAABZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCEyJHCRIgex4AgAAxf5/hCRYAgAAxf5/hCQ4AgAAxf5/hCQYAgAAxf5/hCT4AQAAxf5/hCTYAQAAxf5/hCS4AQAAxf5/hCSYAQAAxf5/hCR4AQAAxf5/hCRYAQAAxf5/hCQ4AQAAxf5/hCQYAQAAxf5/hCT4AAAAxf5/hCTYAAAAxf5/hCS4AAAAxf5/hCSYAAAAxf5/RCR4xf5/RCRYxf5/RCQ4xf5/RCQY8w9/RCQITIkcJEiBxHgCAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_rfc6979_save = sym super::ecdsa_brainpoolp224r1::vg_rfc6979_save::vg_rfc6979_save,
-        vg_rfc6979_restore = sym super::ecdsa_brainpoolp224r1::vg_rfc6979_restore::vg_rfc6979_restore,
-        vg_ecdsa_p384_sign_k_avx2_noadx = sym super::ecdsa_p384::vg_ecdsa_p384_sign_k_avx2_noadx::vg_ecdsa_p384_sign_k_avx2_noadx,
+        vg_rfc6979_save = sym super::ecdsa_brainpoolp224r1::internal_rfc6979::vg_rfc6979_save,
+        vg_rfc6979_restore = sym super::ecdsa_brainpoolp224r1::internal_rfc6979::vg_rfc6979_restore,
+        vg_ecdsa_p384_sign_k_avx2_noadx = sym super::ecdsa_brainpoolp224r1::internal_ecdsa::vg_ecdsa_p384_sign_k_avx2_noadx,
     )
 }
 
@@ -612,76 +612,8 @@ call {vg_rfc6979_save}
 jne 21b
 .base64 "MclIiQwkSIlMJAhIiUwkEEiJTCQYSIlMJCBIiUwkKEiJTCQwSIlMJDhIiUwkQEiJTCRISIlMJFBIiUwkWEiJTCRgSIlMJGhIiUwkcEiJTCR4SImMJOgAAABIiYwk8AAAAEiJjCT4AAAASImMJAABAABIiYwkCAEAAEiJjCQQAQAASImMJBgBAABIiYwkIAEAAEiJjCQoAQAASImMJDABAABIiYwkOAEAAEiJjCRAAQAASImMJEgBAABIiYwkUAEAAEiJjCRYAQAASImMJGABAABIiYwkaAEAAEiJjCRwAQAASImMJHgBAABIiYwkgAEAAEiJjCSIAQAASImMJJABAABIiYwkmAEAAEiJjCSgAQAASImMJKgBAABIiYwksAEAAEiJjCS4AQAASImMJMABAABIiYwkyAEAAEiJjCTQAQAASImMJNgBAABIiYwk4AEAAEiJjCToAQAASImMJPABAABIiYwk+AEAAEiJjCQAAgAASImMJAgCAABIiYwkEAIAAEiJjCQYAgAASImMJCACAABIiYwkKAIAAEiJjCQwAgAASImMJDgCAABIiYwkQAIAAEiJjCRIAgAASImMJFACAABZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCEyJHCRIgex4AgAA8w9/hCRoAgAA8w9/hCRYAgAA8w9/hCRIAgAA8w9/hCQ4AgAA8w9/hCQoAgAA8w9/hCQYAgAA8w9/hCQIAgAA8w9/hCT4AQAA8w9/hCToAQAA8w9/hCTYAQAA8w9/hCTIAQAA8w9/hCS4AQAA8w9/hCSoAQAA8w9/hCSYAQAA8w9/hCSIAQAA8w9/hCR4AQAA8w9/hCRoAQAA8w9/hCRYAQAA8w9/hCRIAQAA8w9/hCQ4AQAA8w9/hCQoAQAA8w9/hCQYAQAA8w9/hCQIAQAA8w9/hCT4AAAA8w9/hCToAAAA8w9/hCTYAAAA8w9/hCTIAAAA8w9/hCS4AAAA8w9/hCSoAAAA8w9/hCSYAAAA8w9/hCSIAAAA8w9/RCR48w9/RCRo8w9/RCRY8w9/RCRI8w9/RCQ48w9/RCQo8w9/RCQY8w9/RCQITIkcJEiBxHgCAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_rfc6979_save = sym super::ecdsa_brainpoolp224r1::vg_rfc6979_save::vg_rfc6979_save,
-        vg_rfc6979_restore = sym super::ecdsa_brainpoolp224r1::vg_rfc6979_restore::vg_rfc6979_restore,
-        vg_ecdsa_p384_sign_k = sym super::ecdsa_p384::vg_ecdsa_p384_sign_k::vg_ecdsa_p384_sign_k,
+        vg_rfc6979_save = sym super::ecdsa_brainpoolp224r1::internal_rfc6979::vg_rfc6979_save,
+        vg_rfc6979_restore = sym super::ecdsa_brainpoolp224r1::internal_rfc6979::vg_rfc6979_restore,
+        vg_ecdsa_p384_sign_k = sym super::ecdsa_brainpoolp224r1::internal_ecdsa::vg_ecdsa_p384_sign_k,
     )
 }
-
-#[rustfmt::skip]
-#[path = "internal/vg_ecdsa_p384_sign_k.rs"]
-pub(crate) mod vg_ecdsa_p384_sign_k;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ecdsa_p384_sign_k_avx2_noadx.rs"]
-pub(crate) mod vg_ecdsa_p384_sign_k_avx2_noadx;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ecdsa_p384_sign_k_ifma.rs"]
-pub(crate) mod vg_ecdsa_p384_sign_k_ifma;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ecdsa_p384_verify_scalars.rs"]
-pub(crate) mod vg_ecdsa_p384_verify_scalars;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ecdsa_p384_verify_scalars_adx.rs"]
-pub(crate) mod vg_ecdsa_p384_verify_scalars_adx;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ecdsa_p384_verify_tail.rs"]
-pub(crate) mod vg_ecdsa_p384_verify_tail;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ecdsa_p384_verify_tail_adx.rs"]
-pub(crate) mod vg_ecdsa_p384_verify_tail_adx;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ecdsa_p384_verify_uv.rs"]
-pub(crate) mod vg_ecdsa_p384_verify_uv;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ecdsa_p384_verify_uv_adx.rs"]
-pub(crate) mod vg_ecdsa_p384_verify_uv_adx;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p384_add_or_set_avx2.rs"]
-pub(crate) mod vg_p384_add_or_set_avx2;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p384_add_or_set_ifma.rs"]
-pub(crate) mod vg_p384_add_or_set_ifma;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p384_jac_add_affine.rs"]
-pub(crate) mod vg_p384_jac_add_affine;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p384_jac_add_cached.rs"]
-pub(crate) mod vg_p384_jac_add_cached;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p384_jac_add_tail.rs"]
-pub(crate) mod vg_p384_jac_add_tail;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p384_joint.rs"]
-pub(crate) mod vg_p384_joint;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p384_mul_mod_n.rs"]
-pub(crate) mod vg_p384_mul_mod_n;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p384_mul_mod_n_adx.rs"]
-pub(crate) mod vg_p384_mul_mod_n_adx;

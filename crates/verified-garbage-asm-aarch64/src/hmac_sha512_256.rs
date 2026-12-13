@@ -79,12 +79,12 @@ cbnz x10, 27b
 b 21b
 .p2align 6",
         vg_sha512_256_init = sym super::sha512::vg_sha512_256_init,
-        vg_hmac_keys_64_128 = sym super::ecdsa_brainpoolp224r1::vg_hmac_keys_64_128::vg_hmac_keys_64_128,
-        vg_sha512_compress_sha512 = sym super::sha512::vg_sha512_compress_sha512::vg_sha512_compress_sha512,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
-        vg_sha512_update_scratch_sha512 = sym super::sha512::vg_sha512_update_scratch_sha512::vg_sha512_update_scratch_sha512,
-        vg_sha512_finalize_scratch_sha512 = sym super::sha512::vg_sha512_finalize_scratch_sha512::vg_sha512_finalize_scratch_sha512,
-        vg_hmac_sha512_256_init_scratch_sha512 = sym super::hmac_sha512_256::vg_hmac_sha512_256_init_scratch_sha512::vg_hmac_sha512_256_init_scratch_sha512,
+        vg_hmac_keys_64_128 = sym super::ecdsa_brainpoolp224r1::internal_hmac::vg_hmac_keys_64_128,
+        vg_sha512_compress_sha512 = sym super::sha512::internal_sha512::vg_sha512_compress_sha512,
+        vg_clear_regs = sym super::argon2::internal_clear::vg_clear_regs,
+        vg_sha512_update_scratch_sha512 = sym super::sha512::internal_sha512::vg_sha512_update_scratch_sha512,
+        vg_sha512_finalize_scratch_sha512 = sym super::sha512::internal_sha512::vg_sha512_finalize_scratch_sha512,
+        vg_hmac_sha512_256_init_scratch_sha512 = sym super::ecdsa_brainpoolp224r1::internal_hmac::vg_hmac_sha512_256_init_scratch_sha512,
     )
 }
 
@@ -130,9 +130,9 @@ bl {vg_clear_regs}
 cbnz x10, 20b
 .inst 0x910d03ff,0xd65f03c0
 .p2align 6",
-        vg_sha512_finalize_scratch_sha512 = sym super::sha512::vg_sha512_finalize_scratch_sha512::vg_sha512_finalize_scratch_sha512,
-        vg_sha512_compress_sha512 = sym super::sha512::vg_sha512_compress_sha512::vg_sha512_compress_sha512,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_sha512_finalize_scratch_sha512 = sym super::sha512::internal_sha512::vg_sha512_finalize_scratch_sha512,
+        vg_sha512_compress_sha512 = sym super::sha512::internal_sha512::vg_sha512_compress_sha512,
+        vg_clear_regs = sym super::argon2::internal_clear::vg_clear_regs,
     )
 }
 
@@ -208,12 +208,12 @@ cbnz x10, 27b
 b 21b
 .p2align 6",
         vg_sha512_256_init = sym super::sha512::vg_sha512_256_init,
-        vg_hmac_keys_64_128 = sym super::ecdsa_brainpoolp224r1::vg_hmac_keys_64_128::vg_hmac_keys_64_128,
-        vg_sha512_compress = sym super::sha512::vg_sha512_compress::vg_sha512_compress,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
-        vg_sha512_update_scratch = sym super::sha512::vg_sha512_update_scratch::vg_sha512_update_scratch,
-        vg_sha512_finalize_scratch = sym super::sha512::vg_sha512_finalize_scratch::vg_sha512_finalize_scratch,
-        vg_hmac_sha512_256_init_scratch = sym super::hmac_sha512_256::vg_hmac_sha512_256_init_scratch::vg_hmac_sha512_256_init_scratch,
+        vg_hmac_keys_64_128 = sym super::ecdsa_brainpoolp224r1::internal_hmac::vg_hmac_keys_64_128,
+        vg_sha512_compress = sym super::sha512::internal_sha512::vg_sha512_compress,
+        vg_clear_regs = sym super::argon2::internal_clear::vg_clear_regs,
+        vg_sha512_update_scratch = sym super::sha512::internal_sha512::vg_sha512_update_scratch,
+        vg_sha512_finalize_scratch = sym super::sha512::internal_sha512::vg_sha512_finalize_scratch,
+        vg_hmac_sha512_256_init_scratch = sym super::ecdsa_brainpoolp224r1::internal_hmac::vg_hmac_sha512_256_init_scratch,
     )
 }
 
@@ -255,32 +255,8 @@ bl {vg_clear_regs}
 cbnz x10, 20b
 .inst 0x910d03ff,0xd65f03c0
 .p2align 6",
-        vg_sha512_finalize_scratch = sym super::sha512::vg_sha512_finalize_scratch::vg_sha512_finalize_scratch,
-        vg_sha512_compress = sym super::sha512::vg_sha512_compress::vg_sha512_compress,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_sha512_finalize_scratch = sym super::sha512::internal_sha512::vg_sha512_finalize_scratch,
+        vg_sha512_compress = sym super::sha512::internal_sha512::vg_sha512_compress,
+        vg_clear_regs = sym super::argon2::internal_clear::vg_clear_regs,
     )
 }
-
-#[rustfmt::skip]
-#[path = "internal/vg_hmac_sha512_256_finalize_scratch.rs"]
-pub(crate) mod vg_hmac_sha512_256_finalize_scratch;
-
-#[rustfmt::skip]
-#[path = "internal/vg_hmac_sha512_256_finalize_scratch_sha512.rs"]
-pub(crate) mod vg_hmac_sha512_256_finalize_scratch_sha512;
-
-#[rustfmt::skip]
-#[path = "internal/vg_hmac_sha512_256_init_any_scratch.rs"]
-pub(crate) mod vg_hmac_sha512_256_init_any_scratch;
-
-#[rustfmt::skip]
-#[path = "internal/vg_hmac_sha512_256_init_any_scratch_sha512.rs"]
-pub(crate) mod vg_hmac_sha512_256_init_any_scratch_sha512;
-
-#[rustfmt::skip]
-#[path = "internal/vg_hmac_sha512_256_init_scratch.rs"]
-pub(crate) mod vg_hmac_sha512_256_init_scratch;
-
-#[rustfmt::skip]
-#[path = "internal/vg_hmac_sha512_256_init_scratch_sha512.rs"]
-pub(crate) mod vg_hmac_sha512_256_init_scratch_sha512;

@@ -122,15 +122,7 @@ b 24f
 .base64 "UAA/6fz/KTkAACko"
 beq %cr0, 22b
 .base64 "IAAB6DAAITimAwh8EAC/6EAA3+gAAMX4UAB/6EgA/+uQACE4AAAAOMH7IfggAIE5AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAADPiIAAz4kAAM+JgADPhABCE4xgdjeCIAY3gAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDkUAAB8xAQAEMQMIRDEFEIQxBxjEMQkhBDELKUQxDTGEMQ85xDERAgRxEwpEcRUShEgAIBO""#,
-        vg_rsa_prime_search = sym super::rsa::vg_rsa_prime_search::vg_rsa_prime_search,
-        vg_rsa_keygen_key = sym super::rsa_keygen::vg_rsa_keygen_key::vg_rsa_keygen_key,
+        vg_rsa_prime_search = sym super::rsa::internal_rsa::vg_rsa_prime_search,
+        vg_rsa_keygen_key = sym super::rsa::internal_rsa::vg_rsa_keygen_key,
     )
 }
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_keygen_candidate.rs"]
-pub(crate) mod vg_rsa_keygen_candidate;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_keygen_key.rs"]
-pub(crate) mod vg_rsa_keygen_key;

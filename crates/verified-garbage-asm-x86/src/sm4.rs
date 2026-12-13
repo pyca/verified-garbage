@@ -56,7 +56,7 @@ pub(crate) unsafe extern "C" fn vg_sm4_expand_key(key: *const [u8; 16], schedule
 call {vg_sm4_expand_key_shared}
 .base64 "Zg/vwLkAAAAA8w9/RCQM8w9/RCQc8w9/RCQs8w9/RCQ88w9/RCRM8w9/RCRc8w9/RCRs8w9/RCR88w9/hCSMAAAA8w9/hCScAAAA8w9/hCSsAAAA8w9/hCS8AAAA8w9/hCTMAAAA8w9/hCTcAAAA8w9/hCTsAAAA8w9/hCT8AAAA8w9/hCQMAQAA8w9/hCQcAQAA8w9/hCQsAQAA8w9/hCQ8AQAA8w9/hCRMAQAA8w9/hCRcAQAA8w9/hCRsAQAA8w9/hCR8AQAA8w9/hCSMAQAA8w9/hCScAQAA8w9/hCSsAQAA8w9/hCS8AQAA8w9/hCTMAQAA8w9/hCTcAQAA8w9/hCTsAQAA8w9/hCT8AQAA8w9/hCQMAgAA8w9/hCQcAgAA8w9/hCQsAgAA8w9/hCQ8AgAA8w9/hCRMAgAA8w9/hCRcAgAA8w9/hCRsAgAA8w9/hCR8AgAA8w9/hCSMAgAA8w9/hCScAgAA8w9/hCSsAgAA8w9/hCS8AgAA8w9/hCTMAgAA8w9/hCTcAgAA8w9/hCTsAgAA8w9/hCT8AgAA8w9/hCQMAwAA8w9/hCQcAwAA8w9/hCQsAwAA8w9/hCQ8AwAA8w9/hCRMAwAA8w9/hCRcAwAA8w9/hCRsAwAA8w9/hCR8AwAA8w9/hCSMAwAA8w9/hCScAwAA8w9/hCSsAwAA8w9/hCS8AwAA8w9/hCTMAwAA8w9/hCTcAwAA8w9/hCTsAwAA8w9/hCT8AwAA8w9/hCQMBAAA8w9/hCQcBAAA8w9/hCQsBAAA8w9/hCQ8BAAA8w9/hCRMBAAA8w9/hCRcBAAA8w9/hCRsBAAA8w9/hCR8BAAA8w9/hCSMBAAA8w9/hCScBAAA8w9/hCSsBAAA8w9/hCS8BAAA8w9/hCTMBAAA8w9/hCTcBAAA8w9/hCTsBAAA8w9/hCT8BAAA8w9/hCQMBQAA8w9/hCQcBQAA8w9/hCQsBQAA8w9/hCQ8BQAA8w9/hCRMBQAA8w9/hCRcBQAA8w9/hCRsBQAA8w9/hCR8BQAA8w9/hCSMBQAAiYwknAUAAImMJKAFAACNpCSkBQAAjaQkWPr///MPfwQkjaQkqAUAALgAAAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
 .p2align 6"#,
-        vg_sm4_expand_key_shared = sym super::sm4::vg_sm4_expand_key_shared::vg_sm4_expand_key_shared,
+        vg_sm4_expand_key_shared = sym super::sm4::internal_sm4::vg_sm4_expand_key_shared,
     )
 }
 
@@ -178,7 +178,7 @@ jne 22b
 21:
 .base64 "i5+YBQAAi7ecBQAAi6+kBQAAi7+gBQAAZg/vwLkAAAAA8w9/RCQU8w9/RCQk8w9/RCQ08w9/RCRE8w9/RCRU8w9/RCRk8w9/RCR08w9/hCSEAAAA8w9/hCSUAAAA8w9/hCSkAAAA8w9/hCS0AAAA8w9/hCTEAAAA8w9/hCTUAAAA8w9/hCTkAAAA8w9/hCT0AAAA8w9/hCQEAQAA8w9/hCQUAQAA8w9/hCQkAQAA8w9/hCQ0AQAA8w9/hCREAQAA8w9/hCRUAQAA8w9/hCRkAQAA8w9/hCR0AQAA8w9/hCSEAQAA8w9/hCSUAQAA8w9/hCSkAQAA8w9/hCS0AQAA8w9/hCTEAQAA8w9/hCTUAQAA8w9/hCTkAQAA8w9/hCT0AQAA8w9/hCQEAgAA8w9/hCQUAgAA8w9/hCQkAgAA8w9/hCQ0AgAA8w9/hCREAgAA8w9/hCRUAgAA8w9/hCRkAgAA8w9/hCR0AgAA8w9/hCSEAgAA8w9/hCSUAgAA8w9/hCSkAgAA8w9/hCS0AgAA8w9/hCTEAgAA8w9/hCTUAgAA8w9/hCTkAgAA8w9/hCT0AgAA8w9/hCQEAwAA8w9/hCQUAwAA8w9/hCQkAwAA8w9/hCQ0AwAA8w9/hCREAwAA8w9/hCRUAwAA8w9/hCRkAwAA8w9/hCR0AwAA8w9/hCSEAwAA8w9/hCSUAwAA8w9/hCSkAwAA8w9/hCS0AwAA8w9/hCTEAwAA8w9/hCTUAwAA8w9/hCTkAwAA8w9/hCT0AwAA8w9/hCQEBAAA8w9/hCQUBAAA8w9/hCQkBAAA8w9/hCQ0BAAA8w9/hCREBAAA8w9/hCRUBAAA8w9/hCRkBAAA8w9/hCR0BAAA8w9/hCSEBAAA8w9/hCSUBAAA8w9/hCSkBAAA8w9/hCS0BAAA8w9/hCTEBAAA8w9/hCTUBAAA8w9/hCTkBAAA8w9/hCT0BAAA8w9/hCQEBQAA8w9/hCQUBQAA8w9/hCQkBQAA8w9/hCQ0BQAA8w9/hCREBQAA8w9/hCRUBQAA8w9/hCRkBQAA8w9/hCR0BQAA8w9/hCSEBQAA8w9/hCSUBQAA8w9/hCSkBQAA8w9/hCS0BQAA8w9/hCTEBQAAjaQk1AUAAI2kJBj6//+5AAAAAIkMJIlMJASJTCQIiUwkDIlMJBCJTCQUiUwkGIlMJByJTCQgiUwkJI2kJOgFAAC4AAAAALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
 .p2align 6"#,
-        vg_sm4_crypt_prepared = sym super::sm4::vg_sm4_crypt_prepared::vg_sm4_crypt_prepared,
+        vg_sm4_crypt_prepared = sym super::sm4::internal_sm4::vg_sm4_crypt_prepared,
     )
 }
 
@@ -300,34 +300,10 @@ jne 22b
 21:
 .base64 "i5+YBQAAi7ecBQAAi6+kBQAAi7+gBQAAZg/vwLkAAAAA8w9/RCQU8w9/RCQk8w9/RCQ08w9/RCRE8w9/RCRU8w9/RCRk8w9/RCR08w9/hCSEAAAA8w9/hCSUAAAA8w9/hCSkAAAA8w9/hCS0AAAA8w9/hCTEAAAA8w9/hCTUAAAA8w9/hCTkAAAA8w9/hCT0AAAA8w9/hCQEAQAA8w9/hCQUAQAA8w9/hCQkAQAA8w9/hCQ0AQAA8w9/hCREAQAA8w9/hCRUAQAA8w9/hCRkAQAA8w9/hCR0AQAA8w9/hCSEAQAA8w9/hCSUAQAA8w9/hCSkAQAA8w9/hCS0AQAA8w9/hCTEAQAA8w9/hCTUAQAA8w9/hCTkAQAA8w9/hCT0AQAA8w9/hCQEAgAA8w9/hCQUAgAA8w9/hCQkAgAA8w9/hCQ0AgAA8w9/hCREAgAA8w9/hCRUAgAA8w9/hCRkAgAA8w9/hCR0AgAA8w9/hCSEAgAA8w9/hCSUAgAA8w9/hCSkAgAA8w9/hCS0AgAA8w9/hCTEAgAA8w9/hCTUAgAA8w9/hCTkAgAA8w9/hCT0AgAA8w9/hCQEAwAA8w9/hCQUAwAA8w9/hCQkAwAA8w9/hCQ0AwAA8w9/hCREAwAA8w9/hCRUAwAA8w9/hCRkAwAA8w9/hCR0AwAA8w9/hCSEAwAA8w9/hCSUAwAA8w9/hCSkAwAA8w9/hCS0AwAA8w9/hCTEAwAA8w9/hCTUAwAA8w9/hCTkAwAA8w9/hCT0AwAA8w9/hCQEBAAA8w9/hCQUBAAA8w9/hCQkBAAA8w9/hCQ0BAAA8w9/hCREBAAA8w9/hCRUBAAA8w9/hCRkBAAA8w9/hCR0BAAA8w9/hCSEBAAA8w9/hCSUBAAA8w9/hCSkBAAA8w9/hCS0BAAA8w9/hCTEBAAA8w9/hCTUBAAA8w9/hCTkBAAA8w9/hCT0BAAA8w9/hCQEBQAA8w9/hCQUBQAA8w9/hCQkBQAA8w9/hCQ0BQAA8w9/hCREBQAA8w9/hCRUBQAA8w9/hCRkBQAA8w9/hCR0BQAA8w9/hCSEBQAA8w9/hCSUBQAA8w9/hCSkBQAA8w9/hCS0BQAA8w9/hCTEBQAAjaQk1AUAAI2kJBj6//+5AAAAAIkMJIlMJASJTCQIiUwkDIlMJBCJTCQUiUwkGIlMJByJTCQgiUwkJI2kJOgFAAC4AAAAALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
 .p2align 6"#,
-        vg_sm4_crypt_prepared = sym super::sm4::vg_sm4_crypt_prepared::vg_sm4_crypt_prepared,
+        vg_sm4_crypt_prepared = sym super::sm4::internal_sm4::vg_sm4_crypt_prepared,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_sm4_crypt_prepared.rs"]
-pub(crate) mod vg_sm4_crypt_prepared;
-
-#[rustfmt::skip]
-#[path = "internal/vg_sm4_ctr32.rs"]
-pub(crate) mod vg_sm4_ctr32;
-
-#[rustfmt::skip]
-#[path = "internal/vg_sm4_ctr32_aesni.rs"]
-pub(crate) mod vg_sm4_ctr32_aesni;
-
-#[rustfmt::skip]
-#[path = "internal/vg_sm4_expand_key_core.rs"]
-pub(crate) mod vg_sm4_expand_key_core;
-
-#[rustfmt::skip]
-#[path = "internal/vg_sm4_expand_key_core_aesni.rs"]
-pub(crate) mod vg_sm4_expand_key_core_aesni;
-
-#[rustfmt::skip]
-#[path = "internal/vg_sm4_expand_key_shared.rs"]
-pub(crate) mod vg_sm4_expand_key_shared;
-
-#[rustfmt::skip]
-#[path = "internal/vg_sm4_prepare_keys.rs"]
-pub(crate) mod vg_sm4_prepare_keys;
+#[path = "internal/internal_sm4.rs"]
+pub(crate) mod internal_sm4;

@@ -54,8 +54,8 @@ call {vg_mlkem1024_encaps_body}
 call {vg_zeroize_core}
 .base64 "i0QkFItUJBiNZCQcZg/vwLkAAAAAjWQkiPMPfwQk8w9/RCQQ8w9/RCQg8w9/RCQw8w9/RCRA8w9/RCRQ8w9/RCRgiUwkcIlMJHSNZCR4ugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
 .p2align 6"#,
-        vg_mlkem1024_encaps_body = sym super::mlkem1024::vg_mlkem1024_encaps_body::vg_mlkem1024_encaps_body,
-        vg_zeroize_core = sym super::zeroize::vg_zeroize_core::vg_zeroize_core,
+        vg_mlkem1024_encaps_body = sym super::mlkem1024::internal_mlkem1024::vg_mlkem1024_encaps_body,
+        vg_zeroize_core = sym super::zeroize::internal_zeroize::vg_zeroize_core,
     )
 }
 
@@ -90,8 +90,8 @@ call {vg_mlkem1024_encaps_h_body}
 call {vg_zeroize_core}
 .base64 "i0QkGItUJByNZCQsZg/vwLkAAAAAjaQkeP////MPfwQk8w9/RCQQ8w9/RCQg8w9/RCQw8w9/RCRA8w9/RCRQ8w9/RCRg8w9/RCRwiYwkgAAAAImMJIQAAACNpCSIAAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
 .p2align 6"#,
-        vg_mlkem1024_encaps_h_body = sym super::mlkem1024::vg_mlkem1024_encaps_h_body::vg_mlkem1024_encaps_h_body,
-        vg_zeroize_core = sym super::zeroize::vg_zeroize_core::vg_zeroize_core,
+        vg_mlkem1024_encaps_h_body = sym super::mlkem1024::internal_mlkem1024::vg_mlkem1024_encaps_h_body,
+        vg_zeroize_core = sym super::zeroize::internal_zeroize::vg_zeroize_core,
     )
 }
 
@@ -123,8 +123,8 @@ call {vg_mlkem1024_keygen_body}
 call {vg_zeroize_core}
 .base64 "i0QkEItUJBSNZCQcZg/vwLkAAAAAjWQkiPMPfwQk8w9/RCQQ8w9/RCQg8w9/RCQw8w9/RCRA8w9/RCRQ8w9/RCRgiUwkcIlMJHSNZCR4ugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
 .p2align 6"#,
-        vg_mlkem1024_keygen_body = sym super::mlkem1024::vg_mlkem1024_keygen_body::vg_mlkem1024_keygen_body,
-        vg_zeroize_core = sym super::zeroize::vg_zeroize_core::vg_zeroize_core,
+        vg_mlkem1024_keygen_body = sym super::mlkem1024::internal_mlkem1024::vg_mlkem1024_keygen_body,
+        vg_zeroize_core = sym super::zeroize::internal_zeroize::vg_zeroize_core,
     )
 }
 
@@ -155,75 +155,15 @@ call {vg_mlkem1024_decaps_body}
 call {vg_zeroize_core}
 .base64 "i0QkEItUJBSNZCQcZg/vwLkAAAAAjWQkiPMPfwQk8w9/RCQQ8w9/RCQg8w9/RCQw8w9/RCRA8w9/RCRQ8w9/RCRgiUwkcIlMJHSNZCR4ugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
 .p2align 6"#,
-        vg_mlkem1024_decaps_body = sym super::mlkem1024::vg_mlkem1024_decaps_body::vg_mlkem1024_decaps_body,
-        vg_zeroize_core = sym super::zeroize::vg_zeroize_core::vg_zeroize_core,
+        vg_mlkem1024_decaps_body = sym super::mlkem1024::internal_mlkem1024::vg_mlkem1024_decaps_body,
+        vg_zeroize_core = sym super::zeroize::internal_zeroize::vg_zeroize_core,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_mlkem1024_compress_encode.rs"]
-pub(crate) mod vg_mlkem1024_compress_encode;
+#[path = "internal/internal_mlkem.rs"]
+pub(crate) mod internal_mlkem;
 
 #[rustfmt::skip]
-#[path = "internal/vg_mlkem1024_decaps_body.rs"]
-pub(crate) mod vg_mlkem1024_decaps_body;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mlkem1024_decode_decompress.rs"]
-pub(crate) mod vg_mlkem1024_decode_decompress;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mlkem1024_encaps_body.rs"]
-pub(crate) mod vg_mlkem1024_encaps_body;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mlkem1024_encaps_h_body.rs"]
-pub(crate) mod vg_mlkem1024_encaps_h_body;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mlkem1024_keygen_body.rs"]
-pub(crate) mod vg_mlkem1024_keygen_body;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mlkem_add.rs"]
-pub(crate) mod vg_mlkem_add;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mlkem_cbd2.rs"]
-pub(crate) mod vg_mlkem_cbd2;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mlkem_compress_encode.rs"]
-pub(crate) mod vg_mlkem_compress_encode;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mlkem_decode12.rs"]
-pub(crate) mod vg_mlkem_decode12;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mlkem_decode_decompress.rs"]
-pub(crate) mod vg_mlkem_decode_decompress;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mlkem_encode12.rs"]
-pub(crate) mod vg_mlkem_encode12;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mlkem_inv_ntt.rs"]
-pub(crate) mod vg_mlkem_inv_ntt;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mlkem_multiply_ntts.rs"]
-pub(crate) mod vg_mlkem_multiply_ntts;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mlkem_ntt.rs"]
-pub(crate) mod vg_mlkem_ntt;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mlkem_sample_ntt.rs"]
-pub(crate) mod vg_mlkem_sample_ntt;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mlkem_sub.rs"]
-pub(crate) mod vg_mlkem_sub;
+#[path = "internal/internal_mlkem1024.rs"]
+pub(crate) mod internal_mlkem1024;

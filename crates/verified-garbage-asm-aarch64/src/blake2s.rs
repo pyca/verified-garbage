@@ -105,7 +105,7 @@ cbnz x11, 213b
 .inst 0xd2800011,0xea01003f,0xd2800000,0xd10203ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f
 .inst 0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x910203ff,0xd65f03c0
 .p2align 6",
-        vg_blake2s_compress = sym super::blake2s::vg_blake2s_compress::vg_blake2s_compress,
+        vg_blake2s_compress = sym super::blake2s::internal_blake2s::vg_blake2s_compress,
     )
 }
 
@@ -149,10 +149,10 @@ bl {vg_blake2s_compress}
 .inst 0xd2800011,0xea01003f,0xd2800000,0xd10203ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f
 .inst 0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x910203ff,0xd65f03c0
 .p2align 6",
-        vg_blake2s_compress = sym super::blake2s::vg_blake2s_compress::vg_blake2s_compress,
+        vg_blake2s_compress = sym super::blake2s::internal_blake2s::vg_blake2s_compress,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_blake2s_compress.rs"]
-pub(crate) mod vg_blake2s_compress;
+#[path = "internal/internal_blake2s.rs"]
+pub(crate) mod internal_blake2s;

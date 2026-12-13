@@ -1105,10 +1105,10 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_p224_mul_mod_p = sym super::ec_p224::vg_p224_mul_mod_p::vg_p224_mul_mod_p,
-        vg_p224_add_mod_p = sym super::ec_p224::vg_p224_add_mod_p::vg_p224_add_mod_p,
-        vg_p224_sub_mod_p = sym super::ec_p224::vg_p224_sub_mod_p::vg_p224_sub_mod_p,
-        vg_p224_mul = sym super::ecdh_p224::vg_p224_mul::vg_p224_mul,
+        vg_p224_mul_mod_p = sym super::ec_p224::internal_p224::vg_p224_mul_mod_p,
+        vg_p224_add_mod_p = sym super::ec_p224::internal_p224::vg_p224_add_mod_p,
+        vg_p224_sub_mod_p = sym super::ec_p224::internal_p224::vg_p224_sub_mod_p,
+        vg_p224_mul = sym super::ec_p224::internal_p224::vg_p224_mul,
         VG_P224_FRAME_CONSTS = sym super::consts::VG_P224_FRAME_CONSTS,
     )
 }
@@ -2221,18 +2221,10 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_p224_mul_mod_p_umaal = sym super::ec_p224::vg_p224_mul_mod_p_umaal::vg_p224_mul_mod_p_umaal,
-        vg_p224_add_mod_p_umaal = sym super::ec_p224::vg_p224_add_mod_p_umaal::vg_p224_add_mod_p_umaal,
-        vg_p224_sub_mod_p_umaal = sym super::ec_p224::vg_p224_sub_mod_p_umaal::vg_p224_sub_mod_p_umaal,
-        vg_p224_mul_umaal = sym super::ecdh_p224::vg_p224_mul_umaal::vg_p224_mul_umaal,
+        vg_p224_mul_mod_p_umaal = sym super::ec_p224::internal_p224::vg_p224_mul_mod_p_umaal,
+        vg_p224_add_mod_p_umaal = sym super::ec_p224::internal_p224::vg_p224_add_mod_p_umaal,
+        vg_p224_sub_mod_p_umaal = sym super::ec_p224::internal_p224::vg_p224_sub_mod_p_umaal,
+        vg_p224_mul_umaal = sym super::ec_p224::internal_p224::vg_p224_mul_umaal,
         VG_P224_FRAME_CONSTS = sym super::consts::VG_P224_FRAME_CONSTS,
     )
 }
-
-#[rustfmt::skip]
-#[path = "internal/vg_p224_mul.rs"]
-pub(crate) mod vg_p224_mul;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p224_mul_umaal.rs"]
-pub(crate) mod vg_p224_mul_umaal;

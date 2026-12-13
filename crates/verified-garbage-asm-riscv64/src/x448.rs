@@ -27,7 +27,7 @@ pub(crate) unsafe extern "C" fn vg_x448_exchange(out: *mut [u8; 56], scalar: *co
 call {vg_x448}
 .base64 "ioKDsgIAAUODwwIAM2NzAIPDEgAzY3MAg8MiADNjcwCDwzIAM2NzAIPDQgAzY3MAg8NSADNjcwCDw2IAM2NzAIPDcgAzY3MAg8OCADNjcwCDw5IAM2NzAIPDogAzY3MAg8OyADNjcwCDw8IAM2NzAIPD0gAzY3MAg8PiADNjcwCDw/IAM2NzAIPDAgEzY3MAg8MSATNjcwCDwyIBM2NzAIPDMgEzY3MAg8NCATNjcwCDw1IBM2NzAIPDYgEzY3MAg8NyATNjcwCDw4IBM2NzAIPDkgEzY3MAg8OiATNjcwCDw7IBM2NzAIPDwgEzY3MAg8PSATNjcwCDw+IBM2NzAIPD8gEzY3MAg8MCAjNjcwCDwxICM2NzAIPDIgIzY3MAg8MyAjNjcwCDw0ICM2NzAIPDUgIzY3MAg8NiAjNjcwCDw3ICM2NzAIPDggIzY3MAg8OSAjNjcwCDw6ICM2NzAIPDsgIzY3MAg8PCAjNjcwCDw9ICM2NzAIPD4gIzY3MAg8PyAjNjcwCDwwIDM2NzAIPDEgMzY3MAg8MiAzNjcwCDwzIDM2NzAIPDQgMzY3MAg8NSAzNjcwCDw2IDM2NzAIPDcgMzY3MAgUMztWMAomBBAYFCQREKgyMwUwAjNFMAQQEBJYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
 .option pop"#,
-        vg_x448 = sym super::x448::vg_x448::vg_x448,
+        vg_x448 = sym super::x448::internal_x448::vg_x448,
     )
 }
 
@@ -54,30 +54,10 @@ pub(crate) unsafe extern "C" fn vg_x448_base(out: *mut [u8; 56], scalar: *const 
 call {vg_x448_tail}
 .base64 "g7CGf4FCAUWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPgoA="
 .option pop"#,
-        vg_x448_tail = sym super::x448::vg_x448_tail::vg_x448_tail,
+        vg_x448_tail = sym super::x448::internal_x448::vg_x448_tail,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_x448.rs"]
-pub(crate) mod vg_x448;
-
-#[rustfmt::skip]
-#[path = "internal/vg_x448_chain223.rs"]
-pub(crate) mod vg_x448_chain223;
-
-#[rustfmt::skip]
-#[path = "internal/vg_x448_mul_run.rs"]
-pub(crate) mod vg_x448_mul_run;
-
-#[rustfmt::skip]
-#[path = "internal/vg_x448_square_run.rs"]
-pub(crate) mod vg_x448_square_run;
-
-#[rustfmt::skip]
-#[path = "internal/vg_x448_square_to.rs"]
-pub(crate) mod vg_x448_square_to;
-
-#[rustfmt::skip]
-#[path = "internal/vg_x448_tail.rs"]
-pub(crate) mod vg_x448_tail;
+#[path = "internal/internal_x448.rs"]
+pub(crate) mod internal_x448;

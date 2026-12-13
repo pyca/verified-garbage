@@ -4,6 +4,6 @@
 
 /// The table of functions `VG_HMAC_MD5` of the interface `Hmac`: `vg_hmac_md5_init_core`, `vg_md5_update_core`, `vg_hmac_md5_finalize_core`, then the data 0, 16, 64.
 pub static VG_HMAC_MD5: super::Hmac = super::Hmac {
-    fns: [crate::hmac_md5::vg_hmac_md5_init_core::vg_hmac_md5_init_core as *const (), crate::md5::vg_md5_update_core::vg_md5_update_core as *const (), crate::hmac_md5::vg_hmac_md5_finalize_core::vg_hmac_md5_finalize_core as *const ()],
+    fns: [crate::ecdsa_brainpoolp224r1::internal_hmac::vg_hmac_md5_init_core as *const (), crate::md5::internal_md5::vg_md5_update_core as *const (), crate::ecdsa_brainpoolp224r1::internal_hmac::vg_hmac_md5_finalize_core as *const ()],
     data: [0, 16, 64],
 };

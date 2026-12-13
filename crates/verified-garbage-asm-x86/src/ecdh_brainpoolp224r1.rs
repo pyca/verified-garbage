@@ -62,14 +62,10 @@ call {vg_brainpoolp224r1_mul_mod_p}
 call {vg_brainpoolp224r1_mul_mod_p}
 .base64 "WFhYWIuXQAQAACtXYIuXRAQAABtXZIuXSAQAABtXaIuXTAQAABtXbIuXUAQAABtXcIuXVAQAABtXdIuXWAQAABtXeIuXXAQAABtXfBnAicOLl0AEAAALl0QEAAALl0gEAAALl0wEAAALl1AEAAALl1QEAAALl1gEAAALl1wEAAC5AAAAACnRGdIh2ouHwAUAACHQiYfABQAAi5dAAgAAC5dEAgAAC5dIAgAAC5dMAgAAC5dQAgAAC5dUAgAAC5dYAgAAC5dcAgAAuQAAAAAp0RnSi4fABQAAIdCJh8AFAACLj8AFAACLXCQEi4egBAAAIcgPyIlDGIuHpAQAACHID8iJQxSLh6gEAAAhyA/IiUMQi4esBAAAIcgPyIlDDIuHsAQAACHID8iJQwiLh7QEAAAhyA/IiUMEi4e4BAAAIcgPyIkDiciD4AGJ+osai3IEi2oMi3oIZg/vwLkAAAAAjWQk5PMPfwQkiUwkEIlMJBSJTCQYjWQkHLoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
 .p2align 6"#,
-        vg_brainpoolp224r1_mul_mod_p = sym super::ec_brainpoolp224r1::vg_brainpoolp224r1_mul_mod_p::vg_brainpoolp224r1_mul_mod_p,
-        vg_brainpoolp224r1_add_mod_p = sym super::ec_brainpoolp224r1::vg_brainpoolp224r1_add_mod_p::vg_brainpoolp224r1_add_mod_p,
-        vg_brainpoolp224r1_sub_mod_p = sym super::ec_brainpoolp224r1::vg_brainpoolp224r1_sub_mod_p::vg_brainpoolp224r1_sub_mod_p,
-        vg_brainpoolp224r1_window = sym super::ecdh_brainpoolp224r1::vg_brainpoolp224r1_window::vg_brainpoolp224r1_window,
-        vg_brainpoolp224r1_inv_mod_p = sym super::ec_brainpoolp224r1::vg_brainpoolp224r1_inv_mod_p::vg_brainpoolp224r1_inv_mod_p,
+        vg_brainpoolp224r1_mul_mod_p = sym super::ec_brainpoolp224r1::internal_brainpoolp224r1::vg_brainpoolp224r1_mul_mod_p,
+        vg_brainpoolp224r1_add_mod_p = sym super::ec_brainpoolp224r1::internal_brainpoolp224r1::vg_brainpoolp224r1_add_mod_p,
+        vg_brainpoolp224r1_sub_mod_p = sym super::ec_brainpoolp224r1::internal_brainpoolp224r1::vg_brainpoolp224r1_sub_mod_p,
+        vg_brainpoolp224r1_window = sym super::ec_brainpoolp224r1::internal_brainpoolp224r1::vg_brainpoolp224r1_window,
+        vg_brainpoolp224r1_inv_mod_p = sym super::ec_brainpoolp224r1::internal_brainpoolp224r1::vg_brainpoolp224r1_inv_mod_p,
     )
 }
-
-#[rustfmt::skip]
-#[path = "internal/vg_brainpoolp224r1_window.rs"]
-pub(crate) mod vg_brainpoolp224r1_window;

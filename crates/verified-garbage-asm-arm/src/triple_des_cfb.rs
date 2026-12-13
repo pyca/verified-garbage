@@ -105,7 +105,7 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_triple_des_ecb_encrypt_core = sym super::triple_des::vg_triple_des_ecb_encrypt_core::vg_triple_des_ecb_encrypt_core,
+        vg_triple_des_ecb_encrypt_core = sym super::triple_des::internal_triple::vg_triple_des_ecb_encrypt_core,
     )
 }
 
@@ -243,8 +243,8 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_triple_des_transpose = sym super::triple_des::vg_triple_des_transpose::vg_triple_des_transpose,
-        vg_triple_des_passes_encrypt = sym super::triple_des::vg_triple_des_passes_encrypt::vg_triple_des_passes_encrypt,
+        vg_triple_des_transpose = sym super::triple_des::internal_triple::vg_triple_des_transpose,
+        vg_triple_des_passes_encrypt = sym super::triple_des::internal_triple::vg_triple_des_passes_encrypt,
     )
 }
 
@@ -366,7 +366,7 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_triple_des_ecb_encrypt_core = sym super::triple_des::vg_triple_des_ecb_encrypt_core::vg_triple_des_ecb_encrypt_core,
+        vg_triple_des_ecb_encrypt_core = sym super::triple_des::internal_triple::vg_triple_des_ecb_encrypt_core,
     )
 }
 
@@ -492,6 +492,6 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_triple_des_ecb_encrypt_core = sym super::triple_des::vg_triple_des_ecb_encrypt_core::vg_triple_des_ecb_encrypt_core,
+        vg_triple_des_ecb_encrypt_core = sym super::triple_des::internal_triple::vg_triple_des_ecb_encrypt_core,
     )
 }

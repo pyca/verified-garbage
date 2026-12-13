@@ -93,12 +93,12 @@ call {vg_inv4}
 call {vg_p192_mul_n}
 .base64 "TImnAAUAAEyJrwgFAABMiYcQBQAATImPGAUAAEyLhwAFAABMi48IBQAATIuXEAUAAEyLnxgFAABMK4cgBQAATBuPKAUAAEwblzAFAABMG584BQAASBnASItXYEghwkiJl4AAAABIi1doSCHCSImXiAAAAEiLV3BIIcJIiZeQAAAASItXeEghwkiJl5gAAABMA4eAAAAATBOPiAAAAEwTl5AAAABME5+YAAAATImHQAUAAEyJj0gFAABMiZdQBQAATImfWAUAAEiLl0ACAABIC5dIAgAASAuXUAIAAEgLl1gCAAAxyUgp0UgZ0kiLh8AFAABIIdBIiYfABQAASIuXQAUAAEgLl0gFAABIC5dQBQAASAuXWAUAAEiD+gFIGdJIi4fABQAASCHQSImHwAUAAEiLh8AFAABIg+ABSIsfSItvCEyLZxBMi28YTIt3IEyLfyhIg8RYZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCEyJHCRIg+xY8w9/RCRI8w9/RCQ48w9/RCQo8w9/RCQY8w9/RCQITIkcJEiDxFhIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_p192_setup = sym super::ec_p192::vg_p192_setup::vg_p192_setup,
-        vg_p192_peer = sym super::ec_p192_compressed::vg_p192_peer::vg_p192_peer,
-        vg_p192_check_point = sym super::ec_p192_compressed::vg_p192_check_point::vg_p192_check_point,
-        vg_p192_mul_n = sym super::ecdsa_p192::vg_p192_mul_n::vg_p192_mul_n,
-        vg_inv4 = sym super::ec_p192::vg_inv4::vg_inv4,
-        vg_p192_add_complete = sym super::ec_p192::vg_p192_add_complete::vg_p192_add_complete,
+        vg_p192_setup = sym super::ec_p192::internal_p192::vg_p192_setup,
+        vg_p192_peer = sym super::ec_p192::internal_p192::vg_p192_peer,
+        vg_p192_check_point = sym super::ec_p192::internal_p192::vg_p192_check_point,
+        vg_p192_mul_n = sym super::ec_p192::internal_p192::vg_p192_mul_n,
+        vg_inv4 = sym super::ec_p192::internal_inv4::vg_inv4,
+        vg_p192_add_complete = sym super::ec_p192::internal_p192::vg_p192_add_complete,
     )
 }
 
@@ -160,16 +160,8 @@ call {vg_rfc6979_save}
 jne 21b
 .base64 "MclIiQwkSIlMJAhIiUwkEEiJTCQYSIlMJCBIiUwkKEiJTCQwSIlMJDhIiUwkQEiJTCRISIlMJFBIiUwkWEiJTCRgSIlMJGhIiUwkcEiJTCR4SImMJOgAAABIiYwk8AAAAEiJjCT4AAAASImMJAABAABIiYwkCAEAAEiJjCQQAQAASImMJBgBAABIiYwkIAEAAEiJjCQoAQAASImMJDABAABIiYwkOAEAAEiJjCRAAQAASImMJEgBAABIiYwkUAEAAEiJjCRYAQAASImMJGABAABIiYwkaAEAAEiJjCRwAQAASImMJHgBAABIiYwkgAEAAEiJjCSIAQAASImMJJABAABIiYwkmAEAAEiJjCSgAQAASImMJKgBAABIiYwksAEAAEiJjCS4AQAASImMJMABAABIiYwkyAEAAEiJjCTQAQAASImMJNgBAABIiYwk4AEAAEiJjCToAQAASImMJPABAABIiYwk+AEAAEiJjCQAAgAASImMJAgCAABIiYwkEAIAAEiJjCQYAgAASImMJCACAABIiYwkKAIAAEiJjCQwAgAASImMJDgCAABIiYwkQAIAAEiJjCRIAgAASImMJFACAABZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCEyJHCRIgex4AgAA8w9/hCRoAgAA8w9/hCRYAgAA8w9/hCRIAgAA8w9/hCQ4AgAA8w9/hCQoAgAA8w9/hCQYAgAA8w9/hCQIAgAA8w9/hCT4AQAA8w9/hCToAQAA8w9/hCTYAQAA8w9/hCTIAQAA8w9/hCS4AQAA8w9/hCSoAQAA8w9/hCSYAQAA8w9/hCSIAQAA8w9/hCR4AQAA8w9/hCRoAQAA8w9/hCRYAQAA8w9/hCRIAQAA8w9/hCQ4AQAA8w9/hCQoAQAA8w9/hCQYAQAA8w9/hCQIAQAA8w9/hCT4AAAA8w9/hCToAAAA8w9/hCTYAAAA8w9/hCTIAAAA8w9/hCS4AAAA8w9/hCSoAAAA8w9/hCSYAAAA8w9/hCSIAAAA8w9/RCR48w9/RCRo8w9/RCRY8w9/RCRI8w9/RCQ48w9/RCQo8w9/RCQY8w9/RCQITIkcJEiBxHgCAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_rfc6979_save = sym super::ecdsa_brainpoolp224r1::vg_rfc6979_save::vg_rfc6979_save,
-        vg_rfc6979_restore = sym super::ecdsa_brainpoolp224r1::vg_rfc6979_restore::vg_rfc6979_restore,
-        vg_ecdsa_p192_sign_k = sym super::ecdsa_p192::vg_ecdsa_p192_sign_k::vg_ecdsa_p192_sign_k,
+        vg_rfc6979_save = sym super::ecdsa_brainpoolp224r1::internal_rfc6979::vg_rfc6979_save,
+        vg_rfc6979_restore = sym super::ecdsa_brainpoolp224r1::internal_rfc6979::vg_rfc6979_restore,
+        vg_ecdsa_p192_sign_k = sym super::ecdsa_brainpoolp224r1::internal_ecdsa::vg_ecdsa_p192_sign_k,
     )
 }
-
-#[rustfmt::skip]
-#[path = "internal/vg_ecdsa_p192_sign_k.rs"]
-pub(crate) mod vg_ecdsa_p192_sign_k;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p192_mul_n.rs"]
-pub(crate) mod vg_p192_mul_n;

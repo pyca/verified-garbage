@@ -106,7 +106,7 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_x25519 = sym super::x25519::vg_x25519::vg_x25519,
+        vg_x25519 = sym super::x25519::internal_x25519::vg_x25519,
     )
 }
 
@@ -219,7 +219,7 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_x25519_umaal = sym super::x25519::vg_x25519_umaal::vg_x25519_umaal,
+        vg_x25519_umaal = sym super::x25519::internal_x25519::vg_x25519_umaal,
     )
 }
 
@@ -1349,12 +1349,12 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_ed25519_comb_multiply_umaal = sym super::ed25519::vg_ed25519_comb_multiply_umaal::vg_ed25519_comb_multiply_umaal,
-        vg_gf25519_r16_mul_umaal = sym super::ed25519::vg_gf25519_r16_mul_umaal::vg_gf25519_r16_mul_umaal,
-        vg_gf25519_r16_sqr16_umaal = sym super::ed25519::vg_gf25519_r16_sqr16_umaal::vg_gf25519_r16_sqr16_umaal,
-        vg_gf25519_r16_sqr17_umaal = sym super::ed25519::vg_gf25519_r16_sqr17_umaal::vg_gf25519_r16_sqr17_umaal,
-        vg_gf25519_r16_sqr15_umaal = sym super::ed25519::vg_gf25519_r16_sqr15_umaal::vg_gf25519_r16_sqr15_umaal,
-        vg_gf25519_r16_freeze = sym super::ed25519::vg_gf25519_r16_freeze::vg_gf25519_r16_freeze,
+        vg_ed25519_comb_multiply_umaal = sym super::ed25519::internal_ed25519::vg_ed25519_comb_multiply_umaal,
+        vg_gf25519_r16_mul_umaal = sym super::ed25519::internal_gf25519::vg_gf25519_r16_mul_umaal,
+        vg_gf25519_r16_sqr16_umaal = sym super::ed25519::internal_gf25519::vg_gf25519_r16_sqr16_umaal,
+        vg_gf25519_r16_sqr17_umaal = sym super::ed25519::internal_gf25519::vg_gf25519_r16_sqr17_umaal,
+        vg_gf25519_r16_sqr15_umaal = sym super::ed25519::internal_gf25519::vg_gf25519_r16_sqr15_umaal,
+        vg_gf25519_r16_freeze = sym super::ed25519::internal_gf25519::vg_gf25519_r16_freeze,
     )
 }
 
@@ -2478,19 +2478,15 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_ed25519_comb_multiply = sym super::ed25519::vg_ed25519_comb_multiply::vg_ed25519_comb_multiply,
-        vg_gf25519_r16_mul = sym super::ed25519::vg_gf25519_r16_mul::vg_gf25519_r16_mul,
-        vg_gf25519_r16_sqr16 = sym super::ed25519::vg_gf25519_r16_sqr16::vg_gf25519_r16_sqr16,
-        vg_gf25519_r16_sqr17 = sym super::ed25519::vg_gf25519_r16_sqr17::vg_gf25519_r16_sqr17,
-        vg_gf25519_r16_sqr15 = sym super::ed25519::vg_gf25519_r16_sqr15::vg_gf25519_r16_sqr15,
-        vg_gf25519_r16_freeze = sym super::ed25519::vg_gf25519_r16_freeze::vg_gf25519_r16_freeze,
+        vg_ed25519_comb_multiply = sym super::ed25519::internal_ed25519::vg_ed25519_comb_multiply,
+        vg_gf25519_r16_mul = sym super::ed25519::internal_gf25519::vg_gf25519_r16_mul,
+        vg_gf25519_r16_sqr16 = sym super::ed25519::internal_gf25519::vg_gf25519_r16_sqr16,
+        vg_gf25519_r16_sqr17 = sym super::ed25519::internal_gf25519::vg_gf25519_r16_sqr17,
+        vg_gf25519_r16_sqr15 = sym super::ed25519::internal_gf25519::vg_gf25519_r16_sqr15,
+        vg_gf25519_r16_freeze = sym super::ed25519::internal_gf25519::vg_gf25519_r16_freeze,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_x25519.rs"]
-pub(crate) mod vg_x25519;
-
-#[rustfmt::skip]
-#[path = "internal/vg_x25519_umaal.rs"]
-pub(crate) mod vg_x25519_umaal;
+#[path = "internal/internal_x25519.rs"]
+pub(crate) mod internal_x25519;

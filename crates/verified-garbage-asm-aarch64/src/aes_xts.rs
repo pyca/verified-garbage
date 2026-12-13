@@ -52,7 +52,7 @@ bl {vg_aes_xts_encrypt_aes}
 .inst 0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f
 .inst 0xea01003f,0xd2800000,0xd65f03c0
 .p2align 6",
-        vg_aes_xts_encrypt_aes = sym super::aes_xts::vg_aes_xts_encrypt_aes::vg_aes_xts_encrypt_aes,
+        vg_aes_xts_encrypt_aes = sym super::aes::internal_aes::vg_aes_xts_encrypt_aes,
     )
 }
 
@@ -114,8 +114,8 @@ bl {vg_aes_xts_decrypt_aes}
 .inst 0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f
 .inst 0xea01003f,0xd2800000,0xd65f03c0
 .p2align 6",
-        vg_aes_xts_encrypt_aes = sym super::aes_xts::vg_aes_xts_encrypt_aes::vg_aes_xts_encrypt_aes,
-        vg_aes_xts_decrypt_aes = sym super::aes_xts::vg_aes_xts_decrypt_aes::vg_aes_xts_decrypt_aes,
+        vg_aes_xts_encrypt_aes = sym super::aes::internal_aes::vg_aes_xts_encrypt_aes,
+        vg_aes_xts_decrypt_aes = sym super::aes::internal_aes::vg_aes_xts_decrypt_aes,
     )
 }
 
@@ -164,7 +164,7 @@ bl {vg_aes_xts_encrypt}
 .inst 0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f
 .inst 0xea01003f,0xd2800000,0xd65f03c0
 .p2align 6",
-        vg_aes_xts_encrypt = sym super::aes_xts::vg_aes_xts_encrypt::vg_aes_xts_encrypt,
+        vg_aes_xts_encrypt = sym super::aes::internal_aes::vg_aes_xts_encrypt,
     )
 }
 
@@ -222,23 +222,7 @@ bl {vg_aes_xts_decrypt}
 .inst 0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f
 .inst 0xea01003f,0xd2800000,0xd65f03c0
 .p2align 6",
-        vg_aes_xts_encrypt = sym super::aes_xts::vg_aes_xts_encrypt::vg_aes_xts_encrypt,
-        vg_aes_xts_decrypt = sym super::aes_xts::vg_aes_xts_decrypt::vg_aes_xts_decrypt,
+        vg_aes_xts_encrypt = sym super::aes::internal_aes::vg_aes_xts_encrypt,
+        vg_aes_xts_decrypt = sym super::aes::internal_aes::vg_aes_xts_decrypt,
     )
 }
-
-#[rustfmt::skip]
-#[path = "internal/vg_aes_xts_decrypt.rs"]
-pub(crate) mod vg_aes_xts_decrypt;
-
-#[rustfmt::skip]
-#[path = "internal/vg_aes_xts_decrypt_aes.rs"]
-pub(crate) mod vg_aes_xts_decrypt_aes;
-
-#[rustfmt::skip]
-#[path = "internal/vg_aes_xts_encrypt.rs"]
-pub(crate) mod vg_aes_xts_encrypt;
-
-#[rustfmt::skip]
-#[path = "internal/vg_aes_xts_encrypt_aes.rs"]
-pub(crate) mod vg_aes_xts_encrypt_aes;

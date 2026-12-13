@@ -208,9 +208,9 @@ bl {vg_clear_regs}
 cbnz x10, 28b
 .inst 0x3d80013f,0x913443ff,0xd65f03c0
 .p2align 6",
-        vg_camellia_prepare_keys = sym super::camellia::vg_camellia_prepare_keys::vg_camellia_prepare_keys,
-        vg_camellia_crypt_prepared = sym super::camellia::vg_camellia_crypt_prepared::vg_camellia_crypt_prepared,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_camellia_prepare_keys = sym super::camellia::internal_camellia::vg_camellia_prepare_keys,
+        vg_camellia_crypt_prepared = sym super::camellia::internal_camellia::vg_camellia_crypt_prepared,
+        vg_clear_regs = sym super::argon2::internal_clear::vg_clear_regs,
     )
 }
 
@@ -273,40 +273,12 @@ bl {vg_clear_regs}
 cbnz x10, 28b
 .inst 0x3d80013f,0x913443ff,0xd65f03c0
 .p2align 6",
-        vg_camellia_prepare_keys = sym super::camellia::vg_camellia_prepare_keys::vg_camellia_prepare_keys,
-        vg_camellia_crypt_prepared = sym super::camellia::vg_camellia_crypt_prepared::vg_camellia_crypt_prepared,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_camellia_prepare_keys = sym super::camellia::internal_camellia::vg_camellia_prepare_keys,
+        vg_camellia_crypt_prepared = sym super::camellia::internal_camellia::vg_camellia_crypt_prepared,
+        vg_clear_regs = sym super::argon2::internal_clear::vg_clear_regs,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_camellia_crypt_prepared.rs"]
-pub(crate) mod vg_camellia_crypt_prepared;
-
-#[rustfmt::skip]
-#[path = "internal/vg_camellia_encrypt_prepared.rs"]
-pub(crate) mod vg_camellia_encrypt_prepared;
-
-#[rustfmt::skip]
-#[path = "internal/vg_camellia_f.rs"]
-pub(crate) mod vg_camellia_f;
-
-#[rustfmt::skip]
-#[path = "internal/vg_camellia_from_bs.rs"]
-pub(crate) mod vg_camellia_from_bs;
-
-#[rustfmt::skip]
-#[path = "internal/vg_camellia_prepare_encrypt_keys.rs"]
-pub(crate) mod vg_camellia_prepare_encrypt_keys;
-
-#[rustfmt::skip]
-#[path = "internal/vg_camellia_prepare_key.rs"]
-pub(crate) mod vg_camellia_prepare_key;
-
-#[rustfmt::skip]
-#[path = "internal/vg_camellia_prepare_keys.rs"]
-pub(crate) mod vg_camellia_prepare_keys;
-
-#[rustfmt::skip]
-#[path = "internal/vg_camellia_to_bs.rs"]
-pub(crate) mod vg_camellia_to_bs;
+#[path = "internal/internal_camellia.rs"]
+pub(crate) mod internal_camellia;

@@ -219,7 +219,7 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_sm3_compress = sym super::sm3::vg_sm3_compress::vg_sm3_compress,
+        vg_sm3_compress = sym super::sm3::internal_sm3::vg_sm3_compress,
     )
 }
 
@@ -364,10 +364,10 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_sm3_compress = sym super::sm3::vg_sm3_compress::vg_sm3_compress,
+        vg_sm3_compress = sym super::sm3::internal_sm3::vg_sm3_compress,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_sm3_compress.rs"]
-pub(crate) mod vg_sm3_compress;
+#[path = "internal/internal_sm3.rs"]
+pub(crate) mod internal_sm3;

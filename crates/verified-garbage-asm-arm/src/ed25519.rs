@@ -69,8 +69,8 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_sha512_digest_core = sym super::sha512::vg_sha512_digest_core::vg_sha512_digest_core,
-        vg_ed25519_public_key_expanded_umaal = sym super::ed25519::vg_ed25519_public_key_expanded_umaal::vg_ed25519_public_key_expanded_umaal,
+        vg_sha512_digest_core = sym super::sha512::internal_sha512::vg_sha512_digest_core,
+        vg_ed25519_public_key_expanded_umaal = sym super::ed25519::internal_ed25519::vg_ed25519_public_key_expanded_umaal,
     )
 }
 
@@ -550,12 +550,12 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_sha512_init_core = sym super::sha512::vg_sha512_init_core::vg_sha512_init_core,
-        vg_sha512_update_scratch = sym super::sha512::vg_sha512_update_scratch::vg_sha512_update_scratch,
-        vg_sha512_finalize_scratch = sym super::sha512::vg_sha512_finalize_scratch::vg_sha512_finalize_scratch,
-        vg_ed25519_scalar_reduce = sym super::ed25519::vg_ed25519_scalar_reduce::vg_ed25519_scalar_reduce,
-        vg_ed25519_scalar_base_umaal = sym super::ed25519::vg_ed25519_scalar_base_umaal::vg_ed25519_scalar_base_umaal,
-        vg_ed25519_scalar_mul_add = sym super::ed25519::vg_ed25519_scalar_mul_add::vg_ed25519_scalar_mul_add,
+        vg_sha512_init_core = sym super::sha512::internal_sha512::vg_sha512_init_core,
+        vg_sha512_update_scratch = sym super::sha512::internal_sha512::vg_sha512_update_scratch,
+        vg_sha512_finalize_scratch = sym super::sha512::internal_sha512::vg_sha512_finalize_scratch,
+        vg_ed25519_scalar_reduce = sym super::ed25519::internal_ed25519::vg_ed25519_scalar_reduce,
+        vg_ed25519_scalar_base_umaal = sym super::ed25519::internal_ed25519::vg_ed25519_scalar_base_umaal,
+        vg_ed25519_scalar_mul_add = sym super::ed25519::internal_ed25519::vg_ed25519_scalar_mul_add,
     )
 }
 
@@ -732,11 +732,11 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_sha512_init_core = sym super::sha512::vg_sha512_init_core::vg_sha512_init_core,
-        vg_sha512_update_scratch = sym super::sha512::vg_sha512_update_scratch::vg_sha512_update_scratch,
-        vg_sha512_finalize_scratch = sym super::sha512::vg_sha512_finalize_scratch::vg_sha512_finalize_scratch,
-        vg_ed25519_scalar_reduce = sym super::ed25519::vg_ed25519_scalar_reduce::vg_ed25519_scalar_reduce,
-        vg_ed25519_verify_equation_umaal = sym super::ed25519::vg_ed25519_verify_equation_umaal::vg_ed25519_verify_equation_umaal,
+        vg_sha512_init_core = sym super::sha512::internal_sha512::vg_sha512_init_core,
+        vg_sha512_update_scratch = sym super::sha512::internal_sha512::vg_sha512_update_scratch,
+        vg_sha512_finalize_scratch = sym super::sha512::internal_sha512::vg_sha512_finalize_scratch,
+        vg_ed25519_scalar_reduce = sym super::ed25519::internal_ed25519::vg_ed25519_scalar_reduce,
+        vg_ed25519_verify_equation_umaal = sym super::ed25519::internal_ed25519::vg_ed25519_verify_equation_umaal,
     )
 }
 
@@ -800,8 +800,8 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_sha512_digest_core = sym super::sha512::vg_sha512_digest_core::vg_sha512_digest_core,
-        vg_ed25519_public_key_expanded = sym super::ed25519::vg_ed25519_public_key_expanded::vg_ed25519_public_key_expanded,
+        vg_sha512_digest_core = sym super::sha512::internal_sha512::vg_sha512_digest_core,
+        vg_ed25519_public_key_expanded = sym super::ed25519::internal_ed25519::vg_ed25519_public_key_expanded,
     )
 }
 
@@ -1275,12 +1275,12 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_sha512_init_core = sym super::sha512::vg_sha512_init_core::vg_sha512_init_core,
-        vg_sha512_update_scratch = sym super::sha512::vg_sha512_update_scratch::vg_sha512_update_scratch,
-        vg_sha512_finalize_scratch = sym super::sha512::vg_sha512_finalize_scratch::vg_sha512_finalize_scratch,
-        vg_ed25519_scalar_reduce = sym super::ed25519::vg_ed25519_scalar_reduce::vg_ed25519_scalar_reduce,
-        vg_ed25519_scalar_base = sym super::ed25519::vg_ed25519_scalar_base::vg_ed25519_scalar_base,
-        vg_ed25519_scalar_mul_add = sym super::ed25519::vg_ed25519_scalar_mul_add::vg_ed25519_scalar_mul_add,
+        vg_sha512_init_core = sym super::sha512::internal_sha512::vg_sha512_init_core,
+        vg_sha512_update_scratch = sym super::sha512::internal_sha512::vg_sha512_update_scratch,
+        vg_sha512_finalize_scratch = sym super::sha512::internal_sha512::vg_sha512_finalize_scratch,
+        vg_ed25519_scalar_reduce = sym super::ed25519::internal_ed25519::vg_ed25519_scalar_reduce,
+        vg_ed25519_scalar_base = sym super::ed25519::internal_ed25519::vg_ed25519_scalar_base,
+        vg_ed25519_scalar_mul_add = sym super::ed25519::internal_ed25519::vg_ed25519_scalar_mul_add,
     )
 }
 
@@ -1451,102 +1451,18 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_sha512_init_core = sym super::sha512::vg_sha512_init_core::vg_sha512_init_core,
-        vg_sha512_update_scratch = sym super::sha512::vg_sha512_update_scratch::vg_sha512_update_scratch,
-        vg_sha512_finalize_scratch = sym super::sha512::vg_sha512_finalize_scratch::vg_sha512_finalize_scratch,
-        vg_ed25519_scalar_reduce = sym super::ed25519::vg_ed25519_scalar_reduce::vg_ed25519_scalar_reduce,
-        vg_ed25519_verify_equation = sym super::ed25519::vg_ed25519_verify_equation::vg_ed25519_verify_equation,
+        vg_sha512_init_core = sym super::sha512::internal_sha512::vg_sha512_init_core,
+        vg_sha512_update_scratch = sym super::sha512::internal_sha512::vg_sha512_update_scratch,
+        vg_sha512_finalize_scratch = sym super::sha512::internal_sha512::vg_sha512_finalize_scratch,
+        vg_ed25519_scalar_reduce = sym super::ed25519::internal_ed25519::vg_ed25519_scalar_reduce,
+        vg_ed25519_verify_equation = sym super::ed25519::internal_ed25519::vg_ed25519_verify_equation,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_ed25519_comb_multiply.rs"]
-pub(crate) mod vg_ed25519_comb_multiply;
+#[path = "internal/internal_ed25519.rs"]
+pub(crate) mod internal_ed25519;
 
 #[rustfmt::skip]
-#[path = "internal/vg_ed25519_comb_multiply_umaal.rs"]
-pub(crate) mod vg_ed25519_comb_multiply_umaal;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ed25519_public_key_expanded.rs"]
-pub(crate) mod vg_ed25519_public_key_expanded;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ed25519_public_key_expanded_umaal.rs"]
-pub(crate) mod vg_ed25519_public_key_expanded_umaal;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ed25519_r16_point_add.rs"]
-pub(crate) mod vg_ed25519_r16_point_add;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ed25519_r16_point_add_umaal.rs"]
-pub(crate) mod vg_ed25519_r16_point_add_umaal;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ed25519_r16_point_double.rs"]
-pub(crate) mod vg_ed25519_r16_point_double;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ed25519_r16_point_double_umaal.rs"]
-pub(crate) mod vg_ed25519_r16_point_double_umaal;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ed25519_scalar_base.rs"]
-pub(crate) mod vg_ed25519_scalar_base;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ed25519_scalar_base_umaal.rs"]
-pub(crate) mod vg_ed25519_scalar_base_umaal;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ed25519_scalar_mul_add.rs"]
-pub(crate) mod vg_ed25519_scalar_mul_add;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ed25519_scalar_reduce.rs"]
-pub(crate) mod vg_ed25519_scalar_reduce;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ed25519_verify_equation.rs"]
-pub(crate) mod vg_ed25519_verify_equation;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ed25519_verify_equation_umaal.rs"]
-pub(crate) mod vg_ed25519_verify_equation_umaal;
-
-#[rustfmt::skip]
-#[path = "internal/vg_gf25519_r16_freeze.rs"]
-pub(crate) mod vg_gf25519_r16_freeze;
-
-#[rustfmt::skip]
-#[path = "internal/vg_gf25519_r16_mul.rs"]
-pub(crate) mod vg_gf25519_r16_mul;
-
-#[rustfmt::skip]
-#[path = "internal/vg_gf25519_r16_mul_umaal.rs"]
-pub(crate) mod vg_gf25519_r16_mul_umaal;
-
-#[rustfmt::skip]
-#[path = "internal/vg_gf25519_r16_sqr15.rs"]
-pub(crate) mod vg_gf25519_r16_sqr15;
-
-#[rustfmt::skip]
-#[path = "internal/vg_gf25519_r16_sqr15_umaal.rs"]
-pub(crate) mod vg_gf25519_r16_sqr15_umaal;
-
-#[rustfmt::skip]
-#[path = "internal/vg_gf25519_r16_sqr16.rs"]
-pub(crate) mod vg_gf25519_r16_sqr16;
-
-#[rustfmt::skip]
-#[path = "internal/vg_gf25519_r16_sqr16_umaal.rs"]
-pub(crate) mod vg_gf25519_r16_sqr16_umaal;
-
-#[rustfmt::skip]
-#[path = "internal/vg_gf25519_r16_sqr17.rs"]
-pub(crate) mod vg_gf25519_r16_sqr17;
-
-#[rustfmt::skip]
-#[path = "internal/vg_gf25519_r16_sqr17_umaal.rs"]
-pub(crate) mod vg_gf25519_r16_sqr17_umaal;
+#[path = "internal/internal_gf25519.rs"]
+pub(crate) mod internal_gf25519;

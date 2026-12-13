@@ -178,18 +178,14 @@ jb 230b
 call {vg_argon2_hprime}
 .base64 "WFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhbXl9dZg/vwLkAAAAAjaQkDP////MPfwQk8w9/RCQQ8w9/RCQg8w9/RCQw8w9/RCRA8w9/RCRQ8w9/RCRg8w9/RCRw8w9/hCSAAAAA8w9/hCSQAAAA8w9/hCSgAAAA8w9/hCSwAAAA8w9/hCTAAAAA8w9/hCTQAAAA8w9/hCTgAAAAiYwk8AAAAI2kJPQAAAC4AAAAALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
 .p2align 6"#,
-        vg_blake2b_init_core = sym super::blake2b::vg_blake2b_init_core::vg_blake2b_init_core,
-        vg_blake2b_update_scratch = sym super::blake2b::vg_blake2b_update_scratch::vg_blake2b_update_scratch,
-        vg_blake2b_finalize_scratch = sym super::blake2b::vg_blake2b_finalize_scratch::vg_blake2b_finalize_scratch,
-        vg_argon2_hprime = sym super::argon2::vg_argon2_hprime::vg_argon2_hprime,
-        vg_argon2_compress = sym super::argon2::vg_argon2_compress::vg_argon2_compress,
+        vg_blake2b_init_core = sym super::blake2b::internal_blake2b::vg_blake2b_init_core,
+        vg_blake2b_update_scratch = sym super::blake2b::internal_blake2b::vg_blake2b_update_scratch,
+        vg_blake2b_finalize_scratch = sym super::blake2b::internal_blake2b::vg_blake2b_finalize_scratch,
+        vg_argon2_hprime = sym super::argon2::internal_argon2::vg_argon2_hprime,
+        vg_argon2_compress = sym super::argon2::internal_argon2::vg_argon2_compress,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_argon2_compress.rs"]
-pub(crate) mod vg_argon2_compress;
-
-#[rustfmt::skip]
-#[path = "internal/vg_argon2_hprime.rs"]
-pub(crate) mod vg_argon2_hprime;
+#[path = "internal/internal_argon2.rs"]
+pub(crate) mod internal_argon2;

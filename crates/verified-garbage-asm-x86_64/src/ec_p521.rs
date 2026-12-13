@@ -32,10 +32,10 @@ call {vg_inv9}
 call {vg_ec_p521_public_key_out_adx}
 .base64 "xfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//YqH9QO/AYqH1QO/JYqHtQO/SYqHlQO/bYqHdQO/kYqHVQO/tYqHNQO/2YqHFQO//YgG9QO/AYgG1QO/JYgGtQO/SYgGlQO/bYgGdQO/kYgGVQO/tYgGNQO/2YgGFQO//RTHbSIPsCEyJHCRIg+wITIkcJEiDxAhIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_p521_setup = sym super::ec_p521::vg_p521_setup::vg_p521_setup,
-        vg_p521_mul_base_ifma = sym super::ec_p521::vg_p521_mul_base_ifma::vg_p521_mul_base_ifma,
-        vg_inv9 = sym super::ec_p521::vg_inv9::vg_inv9,
-        vg_ec_p521_public_key_out_adx = sym super::ec_p521::vg_ec_p521_public_key_out_adx::vg_ec_p521_public_key_out_adx,
+        vg_p521_setup = sym super::ec_p521::internal_p521::vg_p521_setup,
+        vg_p521_mul_base_ifma = sym super::ec_p521::internal_p521::vg_p521_mul_base_ifma,
+        vg_inv9 = sym super::ec_p521::internal_inv9::vg_inv9,
+        vg_ec_p521_public_key_out_adx = sym super::ec_p521::internal_ec::vg_ec_p521_public_key_out_adx,
     )
 }
 
@@ -75,10 +75,10 @@ call {vg_p521_mul_mod_p}
 call {vg_p521_mul_mod_p}
 .base64 "TInmSIuXQAkAAEgrl4gAAABIi5dICQAASBuXkAAAAEiLl1AJAABIG5eYAAAASIuXWAkAAEgbl6AAAABIi5dgCQAASBuXqAAAAEiLl2gJAABIG5ewAAAASIuXcAkAAEgbl7gAAABIi5d4CQAASBuXwAAAAEiLl4AJAABIG5fIAAAASBnASInFSIuXQAkAAEgLl0gJAABIC5dQCQAASAuXWAkAAEgLl2AJAABIC5doCQAASAuXcAkAAEgLl3gJAABIC5eACQAAMclIKdFIGdJIIepIi4egDAAASCHQSImHoAwAAEiLl8AEAABIC5fIBAAASAuX0AQAAEgLl9gEAABIC5fgBAAASAuX6AQAAEgLl/AEAABIC5f4BAAASAuXAAUAADHJSCnRSBnSSIuHoAwAAEgh0EiJh6AMAABIi4+gDAAAuAQAAABIIciIBkiLhxgKAABIIchID8hIiUY7SIuHIAoAAEghyEgPyEiJRjNIi4coCgAASCHISA/ISIlGK0iLhzAKAABIIchID8hIiUYjSIuHOAoAAEghyEgPyEiJRhtIi4dACgAASCHISA/ISIlGE0iLh0gKAABIIchID8hIiUYLSIuHUAoAAEghyEgPyEiJRgNIi4dYCgAASCHISInCSMHqCIhWAUiJwohWAkiLh1gMAABIIchID8hIiUZ9SIuHYAwAAEghyEgPyEiJRnVIi4doDAAASCHISA/ISIlGbUiLh3AMAABIIchID8hIiUZlSIuHeAwAAEghyEgPyEiJRl1Ii4eADAAASCHISA/ISIlGVUiLh4gMAABIIchID8hIiUZNSIuHkAwAAEghyEgPyEiJRkVIi4eYDAAASCHISInCSMHqCIhWQ0iJwohWREiJyEiD4AFIix9Ii28ITItnEEyLbxhMi3cgTIt/KMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7AhMiRwkSIPsCEyJHCRIg8QISIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
-        vg_p521_setup = sym super::ec_p521::vg_p521_setup::vg_p521_setup,
-        vg_p521_mul_base_avx2_noadx = sym super::ec_p521::vg_p521_mul_base_avx2_noadx::vg_p521_mul_base_avx2_noadx,
-        vg_inv9 = sym super::ec_p521::vg_inv9::vg_inv9,
-        vg_p521_mul_mod_p = sym super::ec_p521::vg_p521_mul_mod_p::vg_p521_mul_mod_p,
+        vg_p521_setup = sym super::ec_p521::internal_p521::vg_p521_setup,
+        vg_p521_mul_base_avx2_noadx = sym super::ec_p521::internal_p521::vg_p521_mul_base_avx2_noadx,
+        vg_inv9 = sym super::ec_p521::internal_inv9::vg_inv9,
+        vg_p521_mul_mod_p = sym super::ec_p521::internal_p521::vg_p521_mul_mod_p,
     )
 }
 
@@ -114,69 +114,21 @@ call {vg_p521_mul_mod_p}
 call {vg_p521_mul_mod_p}
 .base64 "TInmSIuXQAkAAEgrl4gAAABIi5dICQAASBuXkAAAAEiLl1AJAABIG5eYAAAASIuXWAkAAEgbl6AAAABIi5dgCQAASBuXqAAAAEiLl2gJAABIG5ewAAAASIuXcAkAAEgbl7gAAABIi5d4CQAASBuXwAAAAEiLl4AJAABIG5fIAAAASBnASInFSIuXQAkAAEgLl0gJAABIC5dQCQAASAuXWAkAAEgLl2AJAABIC5doCQAASAuXcAkAAEgLl3gJAABIC5eACQAAMclIKdFIGdJIIepIi4egDAAASCHQSImHoAwAAEiLl8AEAABIC5fIBAAASAuX0AQAAEgLl9gEAABIC5fgBAAASAuX6AQAAEgLl/AEAABIC5f4BAAASAuXAAUAADHJSCnRSBnSSIuHoAwAAEgh0EiJh6AMAABIi4+gDAAAuAQAAABIIciIBkiLhxgKAABIIchID8hIiUY7SIuHIAoAAEghyEgPyEiJRjNIi4coCgAASCHISA/ISIlGK0iLhzAKAABIIchID8hIiUYjSIuHOAoAAEghyEgPyEiJRhtIi4dACgAASCHISA/ISIlGE0iLh0gKAABIIchID8hIiUYLSIuHUAoAAEghyEgPyEiJRgNIi4dYCgAASCHISInCSMHqCIhWAUiJwohWAkiLh1gMAABIIchID8hIiUZ9SIuHYAwAAEghyEgPyEiJRnVIi4doDAAASCHISA/ISIlGbUiLh3AMAABIIchID8hIiUZlSIuHeAwAAEghyEgPyEiJRl1Ii4eADAAASCHISA/ISIlGVUiLh4gMAABIIchID8hIiUZNSIuHkAwAAEghyEgPyEiJRkVIi4eYDAAASCHISInCSMHqCIhWQ0iJwohWREiJyEiD4AFIix9Ii28ITItnEEyLbxhMi3cgTIt/KGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhMiRwkSIPsCEyJHCRIg8QISIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
-        vg_p521_setup = sym super::ec_p521::vg_p521_setup::vg_p521_setup,
-        vg_p521_mul_base = sym super::ec_p521::vg_p521_mul_base::vg_p521_mul_base,
-        vg_inv9 = sym super::ec_p521::vg_inv9::vg_inv9,
-        vg_p521_mul_mod_p = sym super::ec_p521::vg_p521_mul_mod_p::vg_p521_mul_mod_p,
+        vg_p521_setup = sym super::ec_p521::internal_p521::vg_p521_setup,
+        vg_p521_mul_base = sym super::ec_p521::internal_p521::vg_p521_mul_base,
+        vg_inv9 = sym super::ec_p521::internal_inv9::vg_inv9,
+        vg_p521_mul_mod_p = sym super::ec_p521::internal_p521::vg_p521_mul_mod_p,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_ec_p521_public_key_out_adx.rs"]
-pub(crate) mod vg_ec_p521_public_key_out_adx;
+#[path = "internal/internal_ec.rs"]
+pub(crate) mod internal_ec;
 
 #[rustfmt::skip]
-#[path = "internal/vg_inv9.rs"]
-pub(crate) mod vg_inv9;
+#[path = "internal/internal_inv9.rs"]
+pub(crate) mod internal_inv9;
 
 #[rustfmt::skip]
-#[path = "internal/vg_p521_hcomb_point_avx2.rs"]
-pub(crate) mod vg_p521_hcomb_point_avx2;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_hcomb_point_ifma.rs"]
-pub(crate) mod vg_p521_hcomb_point_ifma;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_mul4_avx2.rs"]
-pub(crate) mod vg_p521_mul4_avx2;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_mul4_ifma.rs"]
-pub(crate) mod vg_p521_mul4_ifma;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_mul8_ifma.rs"]
-pub(crate) mod vg_p521_mul8_ifma;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_mul_base.rs"]
-pub(crate) mod vg_p521_mul_base;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_mul_base_avx2_noadx.rs"]
-pub(crate) mod vg_p521_mul_base_avx2_noadx;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_mul_base_ifma.rs"]
-pub(crate) mod vg_p521_mul_base_ifma;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_mul_mod_p.rs"]
-pub(crate) mod vg_p521_mul_mod_p;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_mul_mod_p_adx.rs"]
-pub(crate) mod vg_p521_mul_mod_p_adx;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_setup.rs"]
-pub(crate) mod vg_p521_setup;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_words_avx2.rs"]
-pub(crate) mod vg_p521_words_avx2;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_words_ifma.rs"]
-pub(crate) mod vg_p521_words_ifma;
+#[path = "internal/internal_p521.rs"]
+pub(crate) mod internal_p521;

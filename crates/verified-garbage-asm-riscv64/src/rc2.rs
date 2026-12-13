@@ -47,18 +47,10 @@ call {vg_rc2_expand_key}
 26:
 .base64 "Co+BTyMw/wEjNP8BIzj/ASM8/wEjMP8DIzT/AyM4/wMjPP8DIzD/BSM0/wUjOP8FIzz/BSMw/wcjNP8HIzj/ByM8/wcjMP8JIzT/CSM4/wkjPP8JIzD/CyM0/wsjOP8LIzz/CyMw/w0jNP8NIzj/DSM8/w0jMP8PIzT/DyM4/w8jPP8PIzD/ESM0/xEjOP8RIzz/ESMw/xMjNP8TIzj/EyM8/xMjMP8VIzT/FSM4/xUjPP8VIzD/FyM0/xcjOP8XIzz/FyMw/xkjNP8ZIzj/GSM8/xkjMP8bIzT/GyM4/xsjPP8bIzD/HSM0/x0jOP8dIzz/HSMw/x8jNP8fIzj/HyM8/x8jMP8hIzT/ISM4/yEjPP8hIzD/IyM0/yMjOP8jIzz/IxMBASaBQhMBAdoKgyMwUyQjNFMkIzhTJCM8UyQTAQEmgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BTwElgoA="
 .option pop"#,
-        vg_rc2_expand_key = sym super::rc2::vg_rc2_expand_key::vg_rc2_expand_key,
+        vg_rc2_expand_key = sym super::rc2::internal_rc2::vg_rc2_expand_key,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_rc2_decrypt_block.rs"]
-pub(crate) mod vg_rc2_decrypt_block;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rc2_encrypt_block.rs"]
-pub(crate) mod vg_rc2_encrypt_block;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rc2_expand_key.rs"]
-pub(crate) mod vg_rc2_expand_key;
+#[path = "internal/internal_rc2.rs"]
+pub(crate) mod internal_rc2;

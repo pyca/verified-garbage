@@ -40,9 +40,9 @@ bl {vg_clear_regs}
 cbnz x10, 22b
 .inst 0x3d80013f,0x910743ff,0xd65f03c0
 .p2align 6",
-        vg_triple_des_prep = sym super::triple_des::vg_triple_des_prep::vg_triple_des_prep,
-        vg_triple_des_crypt = sym super::triple_des::vg_triple_des_crypt::vg_triple_des_crypt,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_triple_des_prep = sym super::cmac_triple_des::internal_triple::vg_triple_des_prep,
+        vg_triple_des_crypt = sym super::cmac_triple_des::internal_triple::vg_triple_des_crypt,
+        vg_clear_regs = sym super::argon2::internal_clear::vg_clear_regs,
     )
 }
 
@@ -127,9 +127,9 @@ bl {vg_clear_regs}
 cbnz x10, 213b
 .inst 0x3d80013f,0x3d80053f,0x911183ff,0xd65f03c0
 .p2align 6",
-        vg_triple_des_batch = sym super::triple_des::vg_triple_des_batch::vg_triple_des_batch,
-        vg_triple_des_prep = sym super::triple_des::vg_triple_des_prep::vg_triple_des_prep,
-        vg_triple_des_crypt = sym super::triple_des::vg_triple_des_crypt::vg_triple_des_crypt,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_triple_des_batch = sym super::cmac_triple_des::internal_triple::vg_triple_des_batch,
+        vg_triple_des_prep = sym super::cmac_triple_des::internal_triple::vg_triple_des_prep,
+        vg_triple_des_crypt = sym super::cmac_triple_des::internal_triple::vg_triple_des_crypt,
+        vg_clear_regs = sym super::argon2::internal_clear::vg_clear_regs,
     )
 }

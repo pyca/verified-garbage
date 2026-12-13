@@ -1455,8 +1455,8 @@ jne 2445b
 21:
 .base64 "ix+LbwSLdwiLfwxmD+/AjWQkoPMPfwQk8w9/RCQQ8w9/RCQg8w9/RCQw8w9/RCRA8w9/RCRQjWQkYLoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
 .p2align 6"#,
-        vg_rsa_chain_sbb = sym super::rsa::vg_rsa_chain_sbb::vg_rsa_chain_sbb,
-        vg_rsa_chain_adc = sym super::rsa::vg_rsa_chain_adc::vg_rsa_chain_adc,
+        vg_rsa_chain_sbb = sym super::rsa::internal_rsa::vg_rsa_chain_sbb,
+        vg_rsa_chain_adc = sym super::rsa::internal_rsa::vg_rsa_chain_adc,
     )
 }
 
@@ -3480,7 +3480,7 @@ jne 2276b
 21:
 .base64 "ix+LbwSLdwiLfwxmD+/AuQAAAACNZCTM8w9/BCTzD39EJBDzD39EJCCJTCQwjWQkNLoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
 .p2align 6"#,
-        vg_rsa_keygen_inverse = sym super::rsa_keygen::vg_rsa_keygen_inverse::vg_rsa_keygen_inverse,
+        vg_rsa_keygen_inverse = sym super::rsa::internal_rsa::vg_rsa_keygen_inverse,
     )
 }
 
@@ -3586,7 +3586,7 @@ jne 219b
 21:
 .base64 "ix+LbwSLdwiLfwxmD+/AjWQkoPMPfwQk8w9/RCQQ8w9/RCQg8w9/RCQw8w9/RCRA8w9/RCRQjWQkYLoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
 .p2align 6"#,
-        vg_rsa_mont_mul_at = sym super::rsa::vg_rsa_mont_mul_at::vg_rsa_mont_mul_at,
+        vg_rsa_mont_mul_at = sym super::rsa::internal_rsa::vg_rsa_mont_mul_at,
     )
 }
 
@@ -3634,59 +3634,11 @@ jne 21b
 jne 22b
 .base64 "i0QkUI1kJGBmD+/AuQAAAACNpCQ8////8w9/BCTzD39EJBDzD39EJCDzD39EJDDzD39EJEDzD39EJFDzD39EJGDzD39EJHDzD3+EJIAAAADzD3+EJJAAAADzD3+EJKAAAADzD3+EJLAAAACJjCTAAAAAjaQkxAAAALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
 .p2align 6"#,
-        vg_rsa_public_precompute_core = sym super::rsa::vg_rsa_public_precompute_core::vg_rsa_public_precompute_core,
-        vg_rsa_private_precompute_primes = sym super::rsa::vg_rsa_private_precompute_primes::vg_rsa_private_precompute_primes,
+        vg_rsa_public_precompute_core = sym super::rsa::internal_rsa::vg_rsa_public_precompute_core,
+        vg_rsa_private_precompute_primes = sym super::rsa::internal_rsa::vg_rsa_private_precompute_primes,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_rsa_chain_adc.rs"]
-pub(crate) mod vg_rsa_chain_adc;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_chain_sbb.rs"]
-pub(crate) mod vg_rsa_chain_sbb;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_mont_mul.rs"]
-pub(crate) mod vg_rsa_mont_mul;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_mont_mul_at.rs"]
-pub(crate) mod vg_rsa_mont_mul_at;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_pkcs1_decrypt_precomputed_body.rs"]
-pub(crate) mod vg_rsa_pkcs1_decrypt_precomputed_body;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_pkcs1_decrypt_precomputed_body_sha256_shani.rs"]
-pub(crate) mod vg_rsa_pkcs1_decrypt_precomputed_body_sha256_shani;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_pkcs1_encrypt_precomputed.rs"]
-pub(crate) mod vg_rsa_pkcs1_encrypt_precomputed;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_prime_search.rs"]
-pub(crate) mod vg_rsa_prime_search;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_private_checked_precomputed.rs"]
-pub(crate) mod vg_rsa_private_checked_precomputed;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_private_crt_precomputed.rs"]
-pub(crate) mod vg_rsa_private_crt_precomputed;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_private_precompute_primes.rs"]
-pub(crate) mod vg_rsa_private_precompute_primes;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_public_precompute_core.rs"]
-pub(crate) mod vg_rsa_public_precompute_core;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_public_precomputed_checked.rs"]
-pub(crate) mod vg_rsa_public_precomputed_checked;
+#[path = "internal/internal_rsa.rs"]
+pub(crate) mod internal_rsa;

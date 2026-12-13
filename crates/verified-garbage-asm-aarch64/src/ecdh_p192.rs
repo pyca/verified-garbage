@@ -86,9 +86,9 @@ bl {vg_p192_mul4_mod_p}
 .inst 0xd280000d,0xd280000e,0xd280000f,0xd2800010,0xd2800011,0x6f00e41c,0x6f00e41d,0x6f00e41f
 .inst 0xea01003f,0x11000000,0xd65f03c0
 .p2align 6",
-        vg_p192_check_point = sym super::ec_p192_compressed::vg_p192_check_point::vg_p192_check_point,
-        vg_p192_mul = sym super::ec_p192::vg_p192_mul::vg_p192_mul,
-        vg_inv4 = sym super::ec_brainpoolp224r1::vg_inv4::vg_inv4,
-        vg_p192_mul4_mod_p = sym super::ec_p192::vg_p192_mul4_mod_p::vg_p192_mul4_mod_p,
+        vg_p192_check_point = sym super::ec_p192::internal_p192::vg_p192_check_point,
+        vg_p192_mul = sym super::ec_p192::internal_p192::vg_p192_mul,
+        vg_inv4 = sym super::ec_brainpoolp224r1::internal_inv4::vg_inv4,
+        vg_p192_mul4_mod_p = sym super::ec_p192::internal_p192::vg_p192_mul4_mod_p,
     )
 }

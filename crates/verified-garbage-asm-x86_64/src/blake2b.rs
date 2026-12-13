@@ -113,7 +113,7 @@ jne 217b
 22:
 .base64 "SYufAAIAAEmLrwgCAABNi6cQAgAATYuvGAIAAE2LtyACAABNi78oAgAASIHESAIAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7AhMiRwkSIHsSAIAAMX+f4QkKAIAAMX+f4QkCAIAAMX+f4Qk6AEAAMX+f4QkyAEAAMX+f4QkqAEAAMX+f4QkiAEAAMX+f4QkaAEAAMX+f4QkSAEAAMX+f4QkKAEAAMX+f4QkCAEAAMX+f4Qk6AAAAMX+f4QkyAAAAMX+f4QkqAAAAMX+f4QkiAAAAMX+f0QkaMX+f0QkSMX+f0QkKMX+f0QkCEiBxEgCAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_blake2b_compress_avx512 = sym super::blake2b::vg_blake2b_compress_avx512::vg_blake2b_compress_avx512,
+        vg_blake2b_compress_avx512 = sym super::blake2b::internal_blake2b::vg_blake2b_compress_avx512,
     )
 }
 
@@ -154,7 +154,7 @@ jne 23b
 call {vg_blake2b_compress_avx512}
 .base64 "SIn7TYnPSIsDSIlFAEiLQwhIiUUISItDEEiJRRBIi0MYSIlFGEiLQyBIiUUgSItDKEiJRShIi0MwSIlFMEiLQzhIiUU4SYufAAIAAEmLrwgCAABNi6cQAgAATYuvGAIAAE2LtyACAABNi78oAgAASIHESAIAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0iD7AhIgexIAgAASIHESAIAAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSRTHbww=="
 .p2align 6"#,
-        vg_blake2b_compress_avx512 = sym super::blake2b::vg_blake2b_compress_avx512::vg_blake2b_compress_avx512,
+        vg_blake2b_compress_avx512 = sym super::blake2b::internal_blake2b::vg_blake2b_compress_avx512,
     )
 }
 
@@ -240,7 +240,7 @@ jne 217b
 22:
 .base64 "SYufAAIAAEmLrwgCAABNi6cQAgAATYuvGAIAAE2LtyACAABNi78oAgAASIHESAIAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7AhMiRwkSIHsSAIAAMX+f4QkKAIAAMX+f4QkCAIAAMX+f4Qk6AEAAMX+f4QkyAEAAMX+f4QkqAEAAMX+f4QkiAEAAMX+f4QkaAEAAMX+f4QkSAEAAMX+f4QkKAEAAMX+f4QkCAEAAMX+f4Qk6AAAAMX+f4QkyAAAAMX+f4QkqAAAAMX+f4QkiAAAAMX+f0QkaMX+f0QkSMX+f0QkKMX+f0QkCEiBxEgCAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_blake2b_compress_avx2 = sym super::blake2b::vg_blake2b_compress_avx2::vg_blake2b_compress_avx2,
+        vg_blake2b_compress_avx2 = sym super::blake2b::internal_blake2b::vg_blake2b_compress_avx2,
     )
 }
 
@@ -281,7 +281,7 @@ jne 23b
 call {vg_blake2b_compress_avx2}
 .base64 "SIn7TYnPSIsDSIlFAEiLQwhIiUUISItDEEiJRRBIi0MYSIlFGEiLQyBIiUUgSItDKEiJRShIi0MwSIlFMEiLQzhIiUU4SYufAAIAAEmLrwgCAABNi6cQAgAATYuvGAIAAE2LtyACAABNi78oAgAASIHESAIAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0iD7AhIgexIAgAASIHESAIAAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSRTHbww=="
 .p2align 6"#,
-        vg_blake2b_compress_avx2 = sym super::blake2b::vg_blake2b_compress_avx2::vg_blake2b_compress_avx2,
+        vg_blake2b_compress_avx2 = sym super::blake2b::internal_blake2b::vg_blake2b_compress_avx2,
     )
 }
 
@@ -363,7 +363,7 @@ jne 217b
 22:
 .base64 "SYufAAIAAEmLrwgCAABNi6cQAgAATYuvGAIAAE2LtyACAABNi78oAgAASIHESAIAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhMiRwkSIHsSAIAAPMPf4QkOAIAAPMPf4QkKAIAAPMPf4QkGAIAAPMPf4QkCAIAAPMPf4Qk+AEAAPMPf4Qk6AEAAPMPf4Qk2AEAAPMPf4QkyAEAAPMPf4QkuAEAAPMPf4QkqAEAAPMPf4QkmAEAAPMPf4QkiAEAAPMPf4QkeAEAAPMPf4QkaAEAAPMPf4QkWAEAAPMPf4QkSAEAAPMPf4QkOAEAAPMPf4QkKAEAAPMPf4QkGAEAAPMPf4QkCAEAAPMPf4Qk+AAAAPMPf4Qk6AAAAPMPf4Qk2AAAAPMPf4QkyAAAAPMPf4QkuAAAAPMPf4QkqAAAAPMPf4QkmAAAAPMPf4QkiAAAAPMPf0QkePMPf0QkaPMPf0QkWPMPf0QkSPMPf0QkOPMPf0QkKPMPf0QkGPMPf0QkCEiBxEgCAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_blake2b_compress = sym super::blake2b::vg_blake2b_compress::vg_blake2b_compress,
+        vg_blake2b_compress = sym super::blake2b::internal_blake2b::vg_blake2b_compress,
     )
 }
 
@@ -400,46 +400,10 @@ jne 23b
 call {vg_blake2b_compress}
 .base64 "SIn7TYnPSIsDSIlFAEiLQwhIiUUISItDEEiJRRBIi0MYSIlFGEiLQyBIiUUgSItDKEiJRShIi0MwSIlFMEiLQzhIiUU4SYufAAIAAEmLrwgCAABNi6cQAgAATYuvGAIAAE2LtyACAABNi78oAgAASIHESAIAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhIgexIAgAA8w9/hCQIAQAA8w9/hCT4AAAA8w9/hCToAAAA8w9/hCTYAAAA8w9/hCTIAAAA8w9/hCSIAAAA8w9/RCR48w9/RCRo8w9/RCRY8w9/RCRI8w9/RCQ48w9/RCQo8w9/RCQY8w9/RCQISIHESAIAAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
 .p2align 6"#,
-        vg_blake2b_compress = sym super::blake2b::vg_blake2b_compress::vg_blake2b_compress,
+        vg_blake2b_compress = sym super::blake2b::internal_blake2b::vg_blake2b_compress,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_blake2b_compress.rs"]
-pub(crate) mod vg_blake2b_compress;
-
-#[rustfmt::skip]
-#[path = "internal/vg_blake2b_compress_avx2.rs"]
-pub(crate) mod vg_blake2b_compress_avx2;
-
-#[rustfmt::skip]
-#[path = "internal/vg_blake2b_compress_avx512.rs"]
-pub(crate) mod vg_blake2b_compress_avx512;
-
-#[rustfmt::skip]
-#[path = "internal/vg_blake2b_finalize_scratch.rs"]
-pub(crate) mod vg_blake2b_finalize_scratch;
-
-#[rustfmt::skip]
-#[path = "internal/vg_blake2b_finalize_scratch_avx2.rs"]
-pub(crate) mod vg_blake2b_finalize_scratch_avx2;
-
-#[rustfmt::skip]
-#[path = "internal/vg_blake2b_finalize_scratch_avx512.rs"]
-pub(crate) mod vg_blake2b_finalize_scratch_avx512;
-
-#[rustfmt::skip]
-#[path = "internal/vg_blake2b_init_core.rs"]
-pub(crate) mod vg_blake2b_init_core;
-
-#[rustfmt::skip]
-#[path = "internal/vg_blake2b_update_scratch.rs"]
-pub(crate) mod vg_blake2b_update_scratch;
-
-#[rustfmt::skip]
-#[path = "internal/vg_blake2b_update_scratch_avx2.rs"]
-pub(crate) mod vg_blake2b_update_scratch_avx2;
-
-#[rustfmt::skip]
-#[path = "internal/vg_blake2b_update_scratch_avx512.rs"]
-pub(crate) mod vg_blake2b_update_scratch_avx512;
+#[path = "internal/internal_blake2b.rs"]
+pub(crate) mod internal_blake2b;

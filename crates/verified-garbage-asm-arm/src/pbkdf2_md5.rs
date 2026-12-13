@@ -237,15 +237,15 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_md5_init_core = sym super::md5::vg_md5_init_core::vg_md5_init_core,
-        vg_md5_update_scratch = sym super::md5::vg_md5_update_scratch::vg_md5_update_scratch,
-        vg_md5_finalize_scratch = sym super::md5::vg_md5_finalize_scratch::vg_md5_finalize_scratch,
-        vg_hmac_md5_init_scratch = sym super::hmac_md5::vg_hmac_md5_init_scratch::vg_hmac_md5_init_scratch,
-        vg_hmac_md5_finalize_scratch = sym super::hmac_md5::vg_hmac_md5_finalize_scratch::vg_hmac_md5_finalize_scratch,
-        vg_pbkdf2_hmac_md5_iterate = sym super::pbkdf2_md5::vg_pbkdf2_hmac_md5_iterate::vg_pbkdf2_hmac_md5_iterate,
+        vg_md5_init_core = sym super::md5::internal_md5::vg_md5_init_core,
+        vg_md5_update_scratch = sym super::md5::internal_md5::vg_md5_update_scratch,
+        vg_md5_finalize_scratch = sym super::md5::internal_md5::vg_md5_finalize_scratch,
+        vg_hmac_md5_init_scratch = sym super::ecdsa_brainpoolp224r1::internal_hmac::vg_hmac_md5_init_scratch,
+        vg_hmac_md5_finalize_scratch = sym super::ecdsa_brainpoolp224r1::internal_hmac::vg_hmac_md5_finalize_scratch,
+        vg_pbkdf2_hmac_md5_iterate = sym super::pbkdf2_md5::internal_pbkdf2::vg_pbkdf2_hmac_md5_iterate,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_pbkdf2_hmac_md5_iterate.rs"]
-pub(crate) mod vg_pbkdf2_hmac_md5_iterate;
+#[path = "internal/internal_pbkdf2.rs"]
+pub(crate) mod internal_pbkdf2;

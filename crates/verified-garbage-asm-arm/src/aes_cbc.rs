@@ -63,8 +63,8 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_aes_cbc_encrypt_unwiped = sym super::aes_cbc::vg_aes_cbc_encrypt_unwiped::vg_aes_cbc_encrypt_unwiped,
-        vg_zeroize_core = sym super::zeroize::vg_zeroize_core::vg_zeroize_core,
+        vg_aes_cbc_encrypt_unwiped = sym super::aes::internal_aes::vg_aes_cbc_encrypt_unwiped,
+        vg_zeroize_core = sym super::zeroize::internal_zeroize::vg_zeroize_core,
     )
 }
 
@@ -128,15 +128,7 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_aes_cbc_decrypt_unwiped = sym super::aes_cbc::vg_aes_cbc_decrypt_unwiped::vg_aes_cbc_decrypt_unwiped,
-        vg_zeroize_core = sym super::zeroize::vg_zeroize_core::vg_zeroize_core,
+        vg_aes_cbc_decrypt_unwiped = sym super::aes::internal_aes::vg_aes_cbc_decrypt_unwiped,
+        vg_zeroize_core = sym super::zeroize::internal_zeroize::vg_zeroize_core,
     )
 }
-
-#[rustfmt::skip]
-#[path = "internal/vg_aes_cbc_decrypt_unwiped.rs"]
-pub(crate) mod vg_aes_cbc_decrypt_unwiped;
-
-#[rustfmt::skip]
-#[path = "internal/vg_aes_cbc_encrypt_unwiped.rs"]
-pub(crate) mod vg_aes_cbc_encrypt_unwiped;

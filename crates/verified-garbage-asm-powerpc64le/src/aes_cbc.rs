@@ -27,7 +27,7 @@ bl {vg_aes_cbc_encrypt_unwiped}
 .base64 "eBtrfHj7438AAIA4AACEZIAIhGB4W399"
 bl {vg_zeroize}
 .base64 "ePvjfygAgTkAAOzrIAAB6DAAITimAwh8AAAAONH/IfggAIE5AAAM+AgADPgwACE4AABgOAAAgDgAAKA4AADAOAAA4DgAACA5AABAOQAAYDkAAIA5xAQAEMQMIRDEFEIQxBxjEMQkhBDELKUQxDTGEMQ85xDERAgRxJxzEiAAgE4=""#,
-        vg_aes_cbc_encrypt_unwiped = sym super::aes_cbc::vg_aes_cbc_encrypt_unwiped::vg_aes_cbc_encrypt_unwiped,
+        vg_aes_cbc_encrypt_unwiped = sym super::aes::internal_aes::vg_aes_cbc_encrypt_unwiped,
         vg_zeroize = sym super::zeroize::vg_zeroize,
     )
 }
@@ -56,15 +56,7 @@ bl {vg_aes_cbc_decrypt_unwiped}
 .base64 "eBtrfHj7438AAIA4AACEZIAIhGB4W399"
 bl {vg_zeroize}
 .base64 "ePvjfygAgTkAAOzrIAAB6DAAITimAwh8AAAAONH/IfggAIE5AAAM+AgADPgwACE4AABgOAAAgDgAAKA4AADAOAAA4DgAACA5AABAOQAAYDkAAIA5xAQAEMQMIRDEFEIQxBxjEMQkhBDELKUQxDTGEMQ85xDERAgRxEwpEcSccxIgAIBO""#,
-        vg_aes_cbc_decrypt_unwiped = sym super::aes_cbc::vg_aes_cbc_decrypt_unwiped::vg_aes_cbc_decrypt_unwiped,
+        vg_aes_cbc_decrypt_unwiped = sym super::aes::internal_aes::vg_aes_cbc_decrypt_unwiped,
         vg_zeroize = sym super::zeroize::vg_zeroize,
     )
 }
-
-#[rustfmt::skip]
-#[path = "internal/vg_aes_cbc_decrypt_unwiped.rs"]
-pub(crate) mod vg_aes_cbc_decrypt_unwiped;
-
-#[rustfmt::skip]
-#[path = "internal/vg_aes_cbc_encrypt_unwiped.rs"]
-pub(crate) mod vg_aes_cbc_encrypt_unwiped;

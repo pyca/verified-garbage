@@ -600,8 +600,8 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_secp256k1_mul_g = sym super::ec_secp256k1::vg_secp256k1_mul_g::vg_secp256k1_mul_g,
-        vg_secp256k1_mul_mod_p = sym super::ec_secp256k1::vg_secp256k1_mul_mod_p::vg_secp256k1_mul_mod_p,
+        vg_secp256k1_mul_g = sym super::ec_secp256k1::internal_secp256k1::vg_secp256k1_mul_g,
+        vg_secp256k1_mul_mod_p = sym super::ec_secp256k1::internal_secp256k1::vg_secp256k1_mul_mod_p,
         VG_SECP256K1_FRAME_CONSTS = sym super::consts::VG_SECP256K1_FRAME_CONSTS,
     )
 }
@@ -1209,64 +1209,12 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_secp256k1_mul_g_umaal = sym super::ec_secp256k1::vg_secp256k1_mul_g_umaal::vg_secp256k1_mul_g_umaal,
-        vg_secp256k1_mul_mod_p_umaal = sym super::ec_secp256k1::vg_secp256k1_mul_mod_p_umaal::vg_secp256k1_mul_mod_p_umaal,
+        vg_secp256k1_mul_g_umaal = sym super::ec_secp256k1::internal_secp256k1::vg_secp256k1_mul_g_umaal,
+        vg_secp256k1_mul_mod_p_umaal = sym super::ec_secp256k1::internal_secp256k1::vg_secp256k1_mul_mod_p_umaal,
         VG_SECP256K1_FRAME_CONSTS = sym super::consts::VG_SECP256K1_FRAME_CONSTS,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_secp256k1_add_mod_p.rs"]
-pub(crate) mod vg_secp256k1_add_mod_p;
-
-#[rustfmt::skip]
-#[path = "internal/vg_secp256k1_add_mod_p_umaal.rs"]
-pub(crate) mod vg_secp256k1_add_mod_p_umaal;
-
-#[rustfmt::skip]
-#[path = "internal/vg_secp256k1_mul_g.rs"]
-pub(crate) mod vg_secp256k1_mul_g;
-
-#[rustfmt::skip]
-#[path = "internal/vg_secp256k1_mul_g_umaal.rs"]
-pub(crate) mod vg_secp256k1_mul_g_umaal;
-
-#[rustfmt::skip]
-#[path = "internal/vg_secp256k1_mul_mod_p.rs"]
-pub(crate) mod vg_secp256k1_mul_mod_p;
-
-#[rustfmt::skip]
-#[path = "internal/vg_secp256k1_mul_mod_p_umaal.rs"]
-pub(crate) mod vg_secp256k1_mul_mod_p_umaal;
-
-#[rustfmt::skip]
-#[path = "internal/vg_secp256k1_point_zdbla.rs"]
-pub(crate) mod vg_secp256k1_point_zdbla;
-
-#[rustfmt::skip]
-#[path = "internal/vg_secp256k1_point_zdbla_umaal.rs"]
-pub(crate) mod vg_secp256k1_point_zdbla_umaal;
-
-#[rustfmt::skip]
-#[path = "internal/vg_secp256k1_point_zmadd.rs"]
-pub(crate) mod vg_secp256k1_point_zmadd;
-
-#[rustfmt::skip]
-#[path = "internal/vg_secp256k1_point_zmadd_umaal.rs"]
-pub(crate) mod vg_secp256k1_point_zmadd_umaal;
-
-#[rustfmt::skip]
-#[path = "internal/vg_secp256k1_point_ztoh.rs"]
-pub(crate) mod vg_secp256k1_point_ztoh;
-
-#[rustfmt::skip]
-#[path = "internal/vg_secp256k1_point_ztoh_umaal.rs"]
-pub(crate) mod vg_secp256k1_point_ztoh_umaal;
-
-#[rustfmt::skip]
-#[path = "internal/vg_secp256k1_sub_mod_p.rs"]
-pub(crate) mod vg_secp256k1_sub_mod_p;
-
-#[rustfmt::skip]
-#[path = "internal/vg_secp256k1_sub_mod_p_umaal.rs"]
-pub(crate) mod vg_secp256k1_sub_mod_p_umaal;
+#[path = "internal/internal_secp256k1.rs"]
+pub(crate) mod internal_secp256k1;

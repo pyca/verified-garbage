@@ -31,7 +31,7 @@ jne 21b
 20:
 .base64 "i3QkCIuHpAAAAIkGi4eoAAAAiUYEi5+MAAAAi7eQAAAAi6+YAAAAi7+UAAAAZg/vwLkAAAAA8w9/RCQY8w9/RCQo8w9/RCQ48w9/RCRI8w9/RCRY8w9/RCRo8w9/RCR48w9/hCSIAAAA8w9/hCSYAAAA8w9/hCSoAAAA8w9/hCS4AAAAiYwkyAAAAImMJMwAAACNpCTQAAAAjaQkLP///7kAAAAAiQwkiUwkBIlMJAiJTCQMiUwkEIlMJBSJTCQYjaQk1AAAALgAAAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
 .p2align 6"#,
-        vg_idea_modes_crypt = sym super::idea::vg_idea_modes_crypt::vg_idea_modes_crypt,
+        vg_idea_modes_crypt = sym super::idea::internal_idea::vg_idea_modes_crypt,
     )
 }
 
@@ -63,7 +63,7 @@ jne 21b
 20:
 .base64 "i3QkCIuHpAAAAIkGi4eoAAAAiUYEi5+MAAAAi7eQAAAAi6+YAAAAi7+UAAAAZg/vwLkAAAAA8w9/RCQY8w9/RCQo8w9/RCQ48w9/RCRI8w9/RCRY8w9/RCRo8w9/RCR48w9/hCSIAAAA8w9/hCSYAAAA8w9/hCSoAAAA8w9/hCS4AAAAiYwkyAAAAImMJMwAAACNpCTQAAAAjaQkLP///7kAAAAAiQwkiUwkBIlMJAiJTCQMiUwkEIlMJBSJTCQYjaQk1AAAALgAAAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
 .p2align 6"#,
-        vg_idea_modes_crypt = sym super::idea::vg_idea_modes_crypt::vg_idea_modes_crypt,
+        vg_idea_modes_crypt = sym super::idea::internal_idea::vg_idea_modes_crypt,
     )
 }
 
@@ -105,7 +105,7 @@ jne 21b
 20:
 .base64 "i3QkCIuHpAAAAIkGi4eoAAAAiUYEi5+MAAAAi7eQAAAAi6+YAAAAi7+UAAAAZg/vwLkAAAAA8w9/RCQY8w9/RCQo8w9/RCQ48w9/RCRI8w9/RCRY8w9/RCRo8w9/RCR48w9/hCSIAAAA8w9/hCSYAAAA8w9/hCSoAAAA8w9/hCS4AAAAiYwkyAAAAImMJMwAAACNpCTQAAAAjaQkLP///7kAAAAAiQwkiUwkBIlMJAiJTCQMiUwkEIlMJBSJTCQYjaQk1AAAALgAAAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
 .p2align 6"#,
-        vg_idea_modes_crypt = sym super::idea::vg_idea_modes_crypt::vg_idea_modes_crypt,
+        vg_idea_modes_crypt = sym super::idea::internal_idea::vg_idea_modes_crypt,
     )
 }
 
@@ -147,6 +147,6 @@ jne 21b
 20:
 .base64 "i3QkCIuHpAAAAIkGi4eoAAAAiUYEi5+MAAAAi7eQAAAAi6+YAAAAi7+UAAAAZg/vwLkAAAAA8w9/RCQY8w9/RCQo8w9/RCQ48w9/RCRI8w9/RCRY8w9/RCRo8w9/RCR48w9/hCSIAAAA8w9/hCSYAAAA8w9/hCSoAAAA8w9/hCS4AAAAiYwkyAAAAImMJMwAAACNpCTQAAAAjaQkLP///7kAAAAAiQwkiUwkBIlMJAiJTCQMiUwkEIlMJBSJTCQYjaQk1AAAALgAAAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
 .p2align 6"#,
-        vg_idea_modes_crypt = sym super::idea::vg_idea_modes_crypt::vg_idea_modes_crypt,
+        vg_idea_modes_crypt = sym super::idea::internal_idea::vg_idea_modes_crypt,
     )
 }

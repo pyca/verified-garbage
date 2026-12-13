@@ -1951,7 +1951,7 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_triple_des_ecb_encrypt_core = sym super::triple_des::vg_triple_des_ecb_encrypt_core::vg_triple_des_ecb_encrypt_core,
+        vg_triple_des_ecb_encrypt_core = sym super::triple_des::internal_triple::vg_triple_des_ecb_encrypt_core,
     )
 }
 
@@ -2003,26 +2003,10 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_triple_des_ecb_decrypt_core = sym super::triple_des::vg_triple_des_ecb_decrypt_core::vg_triple_des_ecb_decrypt_core,
+        vg_triple_des_ecb_decrypt_core = sym super::triple_des::internal_triple::vg_triple_des_ecb_decrypt_core,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_triple_des_ecb_decrypt_core.rs"]
-pub(crate) mod vg_triple_des_ecb_decrypt_core;
-
-#[rustfmt::skip]
-#[path = "internal/vg_triple_des_ecb_encrypt_core.rs"]
-pub(crate) mod vg_triple_des_ecb_encrypt_core;
-
-#[rustfmt::skip]
-#[path = "internal/vg_triple_des_passes_decrypt.rs"]
-pub(crate) mod vg_triple_des_passes_decrypt;
-
-#[rustfmt::skip]
-#[path = "internal/vg_triple_des_passes_encrypt.rs"]
-pub(crate) mod vg_triple_des_passes_encrypt;
-
-#[rustfmt::skip]
-#[path = "internal/vg_triple_des_transpose.rs"]
-pub(crate) mod vg_triple_des_transpose;
+#[path = "internal/internal_triple.rs"]
+pub(crate) mod internal_triple;

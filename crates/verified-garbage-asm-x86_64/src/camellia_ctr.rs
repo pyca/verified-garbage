@@ -53,9 +53,9 @@ jne 23b
 jne 27b
 .base64 "8w9/BCRIgcTQDAAASIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
-        vg_camellia_table_encrypt_24 = sym super::camellia::vg_camellia_table_encrypt_24::vg_camellia_table_encrypt_24,
-        vg_camellia_table_encrypt_18 = sym super::camellia::vg_camellia_table_encrypt_18::vg_camellia_table_encrypt_18,
-        vg_camellia_crypt_prepared = sym super::camellia::vg_camellia_crypt_prepared::vg_camellia_crypt_prepared,
+        vg_camellia_table_encrypt_24 = sym super::camellia::internal_camellia::vg_camellia_table_encrypt_24,
+        vg_camellia_table_encrypt_18 = sym super::camellia::internal_camellia::vg_camellia_table_encrypt_18,
+        vg_camellia_crypt_prepared = sym super::camellia::internal_camellia::vg_camellia_crypt_prepared,
     )
 }
 
@@ -93,10 +93,6 @@ jne 21b
 jne 22b
 .base64 "8w9/RCQQ8w9/BCRIgcQgDQAASIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
-        vg_camellia_ctr_core = sym super::camellia_ctr::vg_camellia_ctr_core::vg_camellia_ctr_core,
+        vg_camellia_ctr_core = sym super::camellia::internal_camellia::vg_camellia_ctr_core,
     )
 }
-
-#[rustfmt::skip]
-#[path = "internal/vg_camellia_ctr_core.rs"]
-pub(crate) mod vg_camellia_ctr_core;

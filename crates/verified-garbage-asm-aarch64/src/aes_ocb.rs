@@ -40,8 +40,8 @@ bl {vg_aes_encrypt_blocks_aes}
 cbnz x10, 20b
 .inst 0x911003ff,0xd65f03c0
 .p2align 6",
-        vg_aes_expand_key_scratch_aes = sym super::aes::vg_aes_expand_key_scratch_aes::vg_aes_expand_key_scratch_aes,
-        vg_aes_encrypt_blocks_aes = sym super::aes::vg_aes_encrypt_blocks_aes::vg_aes_encrypt_blocks_aes,
+        vg_aes_expand_key_scratch_aes = sym super::aes::internal_aes::vg_aes_expand_key_scratch_aes,
+        vg_aes_encrypt_blocks_aes = sym super::aes::internal_aes::vg_aes_encrypt_blocks_aes,
     )
 }
 
@@ -255,7 +255,7 @@ cbnz x13, 232b
 cbnz x10, 233b
 .inst 0x3d80013f,0x3d80053f,0x910883ff,0xd65f03c0
 .p2align 6",
-        vg_aes_encrypt_blocks_aes = sym super::aes::vg_aes_encrypt_blocks_aes::vg_aes_encrypt_blocks_aes,
+        vg_aes_encrypt_blocks_aes = sym super::aes::internal_aes::vg_aes_encrypt_blocks_aes,
     )
 }
 
@@ -493,8 +493,8 @@ cbnz x24, 235b
 cbnz x10, 240b
 .inst 0x3d80013f,0x3d80053f,0x910883ff,0xd65f03c0
 .p2align 6",
-        vg_aes_encrypt_blocks_aes = sym super::aes::vg_aes_encrypt_blocks_aes::vg_aes_encrypt_blocks_aes,
-        vg_aes_decrypt_blocks_aes = sym super::aes::vg_aes_decrypt_blocks_aes::vg_aes_decrypt_blocks_aes,
+        vg_aes_encrypt_blocks_aes = sym super::aes::internal_aes::vg_aes_encrypt_blocks_aes,
+        vg_aes_decrypt_blocks_aes = sym super::aes::internal_aes::vg_aes_decrypt_blocks_aes,
     )
 }
 
@@ -531,8 +531,8 @@ bl {vg_aes_encrypt_blocks_neon}
 cbnz x10, 20b
 .inst 0x912803ff,0xd65f03c0
 .p2align 6",
-        vg_aes_expand_key_scratch = sym super::aes::vg_aes_expand_key_scratch::vg_aes_expand_key_scratch,
-        vg_aes_encrypt_blocks_neon = sym super::aes::vg_aes_encrypt_blocks_neon::vg_aes_encrypt_blocks_neon,
+        vg_aes_expand_key_scratch = sym super::aes::internal_aes::vg_aes_expand_key_scratch,
+        vg_aes_encrypt_blocks_neon = sym super::aes::internal_aes::vg_aes_encrypt_blocks_neon,
     )
 }
 
@@ -742,7 +742,7 @@ cbnz x13, 232b
 cbnz x10, 233b
 .inst 0x3d80013f,0x3d80053f,0x912883ff,0xd65f03c0
 .p2align 6",
-        vg_aes_encrypt_blocks_neon = sym super::aes::vg_aes_encrypt_blocks_neon::vg_aes_encrypt_blocks_neon,
+        vg_aes_encrypt_blocks_neon = sym super::aes::internal_aes::vg_aes_encrypt_blocks_neon,
     )
 }
 
@@ -976,7 +976,7 @@ cbnz x24, 235b
 cbnz x10, 240b
 .inst 0x3d80013f,0x3d80053f,0x912883ff,0xd65f03c0
 .p2align 6",
-        vg_aes_encrypt_blocks_neon = sym super::aes::vg_aes_encrypt_blocks_neon::vg_aes_encrypt_blocks_neon,
-        vg_aes_decrypt_blocks_neon = sym super::aes::vg_aes_decrypt_blocks_neon::vg_aes_decrypt_blocks_neon,
+        vg_aes_encrypt_blocks_neon = sym super::aes::internal_aes::vg_aes_encrypt_blocks_neon,
+        vg_aes_decrypt_blocks_neon = sym super::aes::internal_aes::vg_aes_decrypt_blocks_neon,
     )
 }

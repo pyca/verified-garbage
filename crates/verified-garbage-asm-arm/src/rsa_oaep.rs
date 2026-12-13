@@ -131,8 +131,8 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_rsa_oaep_decrypt_precomputed_body = sym super::rsa_oaep::vg_rsa_oaep_decrypt_precomputed_body::vg_rsa_oaep_decrypt_precomputed_body,
-        vg_rsa_private_checked_precomputed_umaal = sym super::rsa::vg_rsa_private_checked_precomputed_umaal::vg_rsa_private_checked_precomputed_umaal,
+        vg_rsa_oaep_decrypt_precomputed_body = sym super::rsa::internal_rsa::vg_rsa_oaep_decrypt_precomputed_body,
+        vg_rsa_private_checked_precomputed_umaal = sym super::rsa::internal_rsa::vg_rsa_private_checked_precomputed_umaal,
     )
 }
 
@@ -240,8 +240,8 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_rsa_oaep_encrypt_precomputed_body = sym super::rsa_oaep::vg_rsa_oaep_encrypt_precomputed_body::vg_rsa_oaep_encrypt_precomputed_body,
-        vg_rsa_public_precomputed_checked_umaal = sym super::rsa::vg_rsa_public_precomputed_checked_umaal::vg_rsa_public_precomputed_checked_umaal,
+        vg_rsa_oaep_encrypt_precomputed_body = sym super::rsa::internal_rsa::vg_rsa_oaep_encrypt_precomputed_body,
+        vg_rsa_public_precomputed_checked_umaal = sym super::rsa::internal_rsa::vg_rsa_public_precomputed_checked_umaal,
     )
 }
 
@@ -367,8 +367,8 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_rsa_oaep_decrypt_precomputed_body = sym super::rsa_oaep::vg_rsa_oaep_decrypt_precomputed_body::vg_rsa_oaep_decrypt_precomputed_body,
-        vg_rsa_private_checked_precomputed = sym super::rsa::vg_rsa_private_checked_precomputed::vg_rsa_private_checked_precomputed,
+        vg_rsa_oaep_decrypt_precomputed_body = sym super::rsa::internal_rsa::vg_rsa_oaep_decrypt_precomputed_body,
+        vg_rsa_private_checked_precomputed = sym super::rsa::internal_rsa::vg_rsa_private_checked_precomputed,
     )
 }
 
@@ -470,15 +470,7 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_rsa_oaep_encrypt_precomputed_body = sym super::rsa_oaep::vg_rsa_oaep_encrypt_precomputed_body::vg_rsa_oaep_encrypt_precomputed_body,
-        vg_rsa_public_precomputed_checked = sym super::rsa::vg_rsa_public_precomputed_checked::vg_rsa_public_precomputed_checked,
+        vg_rsa_oaep_encrypt_precomputed_body = sym super::rsa::internal_rsa::vg_rsa_oaep_encrypt_precomputed_body,
+        vg_rsa_public_precomputed_checked = sym super::rsa::internal_rsa::vg_rsa_public_precomputed_checked,
     )
 }
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_oaep_decrypt_precomputed_body.rs"]
-pub(crate) mod vg_rsa_oaep_decrypt_precomputed_body;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_oaep_encrypt_precomputed_body.rs"]
-pub(crate) mod vg_rsa_oaep_encrypt_precomputed_body;

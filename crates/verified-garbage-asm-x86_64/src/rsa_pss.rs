@@ -117,15 +117,15 @@ jne 219b
 jne 220b
 .base64 "xf5/RCQgxf5/BCRIgcRADgAASIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
-        vg_rsa_pss_sha512_256_encode = sym super::rsa_pss::vg_rsa_pss_sha512_256_encode::vg_rsa_pss_sha512_256_encode,
-        vg_rsa_pss_sha512_224_encode = sym super::rsa_pss::vg_rsa_pss_sha512_224_encode::vg_rsa_pss_sha512_224_encode,
-        vg_rsa_pss_sha512_encode = sym super::rsa_pss::vg_rsa_pss_sha512_encode::vg_rsa_pss_sha512_encode,
-        vg_rsa_pss_sha384_encode = sym super::rsa_pss::vg_rsa_pss_sha384_encode::vg_rsa_pss_sha384_encode,
-        vg_rsa_pss_sha256_encode = sym super::rsa_pss::vg_rsa_pss_sha256_encode::vg_rsa_pss_sha256_encode,
-        vg_rsa_pss_sha224_encode = sym super::rsa_pss::vg_rsa_pss_sha224_encode::vg_rsa_pss_sha224_encode,
-        vg_rsa_pss_sha1_encode = sym super::rsa_pss::vg_rsa_pss_sha1_encode::vg_rsa_pss_sha1_encode,
-        vg_rsa_pss_md5_encode = sym super::rsa_pss::vg_rsa_pss_md5_encode::vg_rsa_pss_md5_encode,
-        vg_rsa_private_checked_precomputed_ifma512 = sym super::rsa::vg_rsa_private_checked_precomputed_ifma512::vg_rsa_private_checked_precomputed_ifma512,
+        vg_rsa_pss_sha512_256_encode = sym super::rsa::internal_rsa::vg_rsa_pss_sha512_256_encode,
+        vg_rsa_pss_sha512_224_encode = sym super::rsa::internal_rsa::vg_rsa_pss_sha512_224_encode,
+        vg_rsa_pss_sha512_encode = sym super::rsa::internal_rsa::vg_rsa_pss_sha512_encode,
+        vg_rsa_pss_sha384_encode = sym super::rsa::internal_rsa::vg_rsa_pss_sha384_encode,
+        vg_rsa_pss_sha256_encode = sym super::rsa::internal_rsa::vg_rsa_pss_sha256_encode,
+        vg_rsa_pss_sha224_encode = sym super::rsa::internal_rsa::vg_rsa_pss_sha224_encode,
+        vg_rsa_pss_sha1_encode = sym super::rsa::internal_rsa::vg_rsa_pss_sha1_encode,
+        vg_rsa_pss_md5_encode = sym super::rsa::internal_rsa::vg_rsa_pss_md5_encode,
+        vg_rsa_private_checked_precomputed_ifma512 = sym super::rsa::internal_rsa::vg_rsa_private_checked_precomputed_ifma512,
     )
 }
 
@@ -243,15 +243,15 @@ jne 219b
 jne 220b
 .base64 "xf5/RCQgxf5/BCRIgcRADgAASIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
-        vg_rsa_pss_sha512_256_encode = sym super::rsa_pss::vg_rsa_pss_sha512_256_encode::vg_rsa_pss_sha512_256_encode,
-        vg_rsa_pss_sha512_224_encode = sym super::rsa_pss::vg_rsa_pss_sha512_224_encode::vg_rsa_pss_sha512_224_encode,
-        vg_rsa_pss_sha512_encode = sym super::rsa_pss::vg_rsa_pss_sha512_encode::vg_rsa_pss_sha512_encode,
-        vg_rsa_pss_sha384_encode = sym super::rsa_pss::vg_rsa_pss_sha384_encode::vg_rsa_pss_sha384_encode,
-        vg_rsa_pss_sha256_encode = sym super::rsa_pss::vg_rsa_pss_sha256_encode::vg_rsa_pss_sha256_encode,
-        vg_rsa_pss_sha224_encode = sym super::rsa_pss::vg_rsa_pss_sha224_encode::vg_rsa_pss_sha224_encode,
-        vg_rsa_pss_sha1_encode = sym super::rsa_pss::vg_rsa_pss_sha1_encode::vg_rsa_pss_sha1_encode,
-        vg_rsa_pss_md5_encode = sym super::rsa_pss::vg_rsa_pss_md5_encode::vg_rsa_pss_md5_encode,
-        vg_rsa_private_checked_precomputed_ifma = sym super::rsa::vg_rsa_private_checked_precomputed_ifma::vg_rsa_private_checked_precomputed_ifma,
+        vg_rsa_pss_sha512_256_encode = sym super::rsa::internal_rsa::vg_rsa_pss_sha512_256_encode,
+        vg_rsa_pss_sha512_224_encode = sym super::rsa::internal_rsa::vg_rsa_pss_sha512_224_encode,
+        vg_rsa_pss_sha512_encode = sym super::rsa::internal_rsa::vg_rsa_pss_sha512_encode,
+        vg_rsa_pss_sha384_encode = sym super::rsa::internal_rsa::vg_rsa_pss_sha384_encode,
+        vg_rsa_pss_sha256_encode = sym super::rsa::internal_rsa::vg_rsa_pss_sha256_encode,
+        vg_rsa_pss_sha224_encode = sym super::rsa::internal_rsa::vg_rsa_pss_sha224_encode,
+        vg_rsa_pss_sha1_encode = sym super::rsa::internal_rsa::vg_rsa_pss_sha1_encode,
+        vg_rsa_pss_md5_encode = sym super::rsa::internal_rsa::vg_rsa_pss_md5_encode,
+        vg_rsa_private_checked_precomputed_ifma = sym super::rsa::internal_rsa::vg_rsa_private_checked_precomputed_ifma,
     )
 }
 
@@ -369,15 +369,15 @@ jne 219b
 jne 220b
 .base64 "xf5/RCQgxf5/BCRIgcRADgAASIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
-        vg_rsa_pss_sha512_256_encode = sym super::rsa_pss::vg_rsa_pss_sha512_256_encode::vg_rsa_pss_sha512_256_encode,
-        vg_rsa_pss_sha512_224_encode = sym super::rsa_pss::vg_rsa_pss_sha512_224_encode::vg_rsa_pss_sha512_224_encode,
-        vg_rsa_pss_sha512_encode = sym super::rsa_pss::vg_rsa_pss_sha512_encode::vg_rsa_pss_sha512_encode,
-        vg_rsa_pss_sha384_encode = sym super::rsa_pss::vg_rsa_pss_sha384_encode::vg_rsa_pss_sha384_encode,
-        vg_rsa_pss_sha256_encode = sym super::rsa_pss::vg_rsa_pss_sha256_encode::vg_rsa_pss_sha256_encode,
-        vg_rsa_pss_sha224_encode = sym super::rsa_pss::vg_rsa_pss_sha224_encode::vg_rsa_pss_sha224_encode,
-        vg_rsa_pss_sha1_encode = sym super::rsa_pss::vg_rsa_pss_sha1_encode::vg_rsa_pss_sha1_encode,
-        vg_rsa_pss_md5_encode = sym super::rsa_pss::vg_rsa_pss_md5_encode::vg_rsa_pss_md5_encode,
-        vg_rsa_private_checked_precomputed_adx = sym super::rsa::vg_rsa_private_checked_precomputed_adx::vg_rsa_private_checked_precomputed_adx,
+        vg_rsa_pss_sha512_256_encode = sym super::rsa::internal_rsa::vg_rsa_pss_sha512_256_encode,
+        vg_rsa_pss_sha512_224_encode = sym super::rsa::internal_rsa::vg_rsa_pss_sha512_224_encode,
+        vg_rsa_pss_sha512_encode = sym super::rsa::internal_rsa::vg_rsa_pss_sha512_encode,
+        vg_rsa_pss_sha384_encode = sym super::rsa::internal_rsa::vg_rsa_pss_sha384_encode,
+        vg_rsa_pss_sha256_encode = sym super::rsa::internal_rsa::vg_rsa_pss_sha256_encode,
+        vg_rsa_pss_sha224_encode = sym super::rsa::internal_rsa::vg_rsa_pss_sha224_encode,
+        vg_rsa_pss_sha1_encode = sym super::rsa::internal_rsa::vg_rsa_pss_sha1_encode,
+        vg_rsa_pss_md5_encode = sym super::rsa::internal_rsa::vg_rsa_pss_md5_encode,
+        vg_rsa_private_checked_precomputed_adx = sym super::rsa::internal_rsa::vg_rsa_private_checked_precomputed_adx,
     )
 }
 
@@ -491,15 +491,15 @@ jne 219b
 jne 220b
 .base64 "SIHEQA4AAEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
 .p2align 6"#,
-        vg_rsa_pss_sha512_256_encode = sym super::rsa_pss::vg_rsa_pss_sha512_256_encode::vg_rsa_pss_sha512_256_encode,
-        vg_rsa_pss_sha512_224_encode = sym super::rsa_pss::vg_rsa_pss_sha512_224_encode::vg_rsa_pss_sha512_224_encode,
-        vg_rsa_pss_sha512_encode = sym super::rsa_pss::vg_rsa_pss_sha512_encode::vg_rsa_pss_sha512_encode,
-        vg_rsa_pss_sha384_encode = sym super::rsa_pss::vg_rsa_pss_sha384_encode::vg_rsa_pss_sha384_encode,
-        vg_rsa_pss_sha256_encode = sym super::rsa_pss::vg_rsa_pss_sha256_encode::vg_rsa_pss_sha256_encode,
-        vg_rsa_pss_sha224_encode = sym super::rsa_pss::vg_rsa_pss_sha224_encode::vg_rsa_pss_sha224_encode,
-        vg_rsa_pss_sha1_encode = sym super::rsa_pss::vg_rsa_pss_sha1_encode::vg_rsa_pss_sha1_encode,
-        vg_rsa_pss_md5_encode = sym super::rsa_pss::vg_rsa_pss_md5_encode::vg_rsa_pss_md5_encode,
-        vg_rsa_private_checked_precomputed = sym super::rsa::vg_rsa_private_checked_precomputed::vg_rsa_private_checked_precomputed,
+        vg_rsa_pss_sha512_256_encode = sym super::rsa::internal_rsa::vg_rsa_pss_sha512_256_encode,
+        vg_rsa_pss_sha512_224_encode = sym super::rsa::internal_rsa::vg_rsa_pss_sha512_224_encode,
+        vg_rsa_pss_sha512_encode = sym super::rsa::internal_rsa::vg_rsa_pss_sha512_encode,
+        vg_rsa_pss_sha384_encode = sym super::rsa::internal_rsa::vg_rsa_pss_sha384_encode,
+        vg_rsa_pss_sha256_encode = sym super::rsa::internal_rsa::vg_rsa_pss_sha256_encode,
+        vg_rsa_pss_sha224_encode = sym super::rsa::internal_rsa::vg_rsa_pss_sha224_encode,
+        vg_rsa_pss_sha1_encode = sym super::rsa::internal_rsa::vg_rsa_pss_sha1_encode,
+        vg_rsa_pss_md5_encode = sym super::rsa::internal_rsa::vg_rsa_pss_md5_encode,
+        vg_rsa_private_checked_precomputed = sym super::rsa::internal_rsa::vg_rsa_private_checked_precomputed,
     )
 }
 
@@ -594,15 +594,15 @@ jmp 21f
 21:
 .base64 "SIucJEgBAABIi6wkUAEAAEyLpCRYAQAASIHEiAEAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7AhMiRwkSIHsIAMAAMX+f4QkAAMAAMX+f4Qk4AIAAMX+f4QkwAIAAMX+f4QkoAIAAMX+f4QkgAIAAMX+f4QkYAIAAMX+f4QkQAIAAMX+f4QkIAIAAMX+f4QkAAIAAMX+f4Qk4AEAAMX+f4QkwAEAAMX+f4QkoAEAAMX+f4QkgAEAAMX+f4QkYAEAAMX+f4QkQAEAAMX+f4QkIAEAAMX+f4QkAAEAAMX+f4Qk4AAAAMX+f4QkwAAAAMX+f4QkoAAAAMX+f4QkgAAAAMX+f0QkYMX+f0QkQMX+f0QkIMX+fwQkSIHEIAMAAEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
 .p2align 6"#,
-        vg_rsa_public_precomputed_checked_ifma = sym super::rsa::vg_rsa_public_precomputed_checked_ifma::vg_rsa_public_precomputed_checked_ifma,
-        vg_rsa_pss_sha512_256_check_encoding = sym super::rsa_pss::vg_rsa_pss_sha512_256_check_encoding::vg_rsa_pss_sha512_256_check_encoding,
-        vg_rsa_pss_sha512_224_check_encoding = sym super::rsa_pss::vg_rsa_pss_sha512_224_check_encoding::vg_rsa_pss_sha512_224_check_encoding,
-        vg_rsa_pss_sha512_check_encoding = sym super::rsa_pss::vg_rsa_pss_sha512_check_encoding::vg_rsa_pss_sha512_check_encoding,
-        vg_rsa_pss_sha384_check_encoding = sym super::rsa_pss::vg_rsa_pss_sha384_check_encoding::vg_rsa_pss_sha384_check_encoding,
-        vg_rsa_pss_sha256_check_encoding = sym super::rsa_pss::vg_rsa_pss_sha256_check_encoding::vg_rsa_pss_sha256_check_encoding,
-        vg_rsa_pss_sha224_check_encoding = sym super::rsa_pss::vg_rsa_pss_sha224_check_encoding::vg_rsa_pss_sha224_check_encoding,
-        vg_rsa_pss_sha1_check_encoding = sym super::rsa_pss::vg_rsa_pss_sha1_check_encoding::vg_rsa_pss_sha1_check_encoding,
-        vg_rsa_pss_md5_check_encoding = sym super::rsa_pss::vg_rsa_pss_md5_check_encoding::vg_rsa_pss_md5_check_encoding,
+        vg_rsa_public_precomputed_checked_ifma = sym super::rsa::internal_rsa::vg_rsa_public_precomputed_checked_ifma,
+        vg_rsa_pss_sha512_256_check_encoding = sym super::rsa::internal_rsa::vg_rsa_pss_sha512_256_check_encoding,
+        vg_rsa_pss_sha512_224_check_encoding = sym super::rsa::internal_rsa::vg_rsa_pss_sha512_224_check_encoding,
+        vg_rsa_pss_sha512_check_encoding = sym super::rsa::internal_rsa::vg_rsa_pss_sha512_check_encoding,
+        vg_rsa_pss_sha384_check_encoding = sym super::rsa::internal_rsa::vg_rsa_pss_sha384_check_encoding,
+        vg_rsa_pss_sha256_check_encoding = sym super::rsa::internal_rsa::vg_rsa_pss_sha256_check_encoding,
+        vg_rsa_pss_sha224_check_encoding = sym super::rsa::internal_rsa::vg_rsa_pss_sha224_check_encoding,
+        vg_rsa_pss_sha1_check_encoding = sym super::rsa::internal_rsa::vg_rsa_pss_sha1_check_encoding,
+        vg_rsa_pss_md5_check_encoding = sym super::rsa::internal_rsa::vg_rsa_pss_md5_check_encoding,
     )
 }
 
@@ -697,15 +697,15 @@ jmp 21f
 21:
 .base64 "SIucJEgBAABIi6wkUAEAAEyLpCRYAQAASIHEiAEAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhMiRwkSIHsIAMAAPMPf4QkEAMAAPMPf4QkAAMAAPMPf4Qk8AIAAPMPf4Qk4AIAAPMPf4Qk0AIAAPMPf4QkwAIAAPMPf4QksAIAAPMPf4QkoAIAAPMPf4QkkAIAAPMPf4QkgAIAAPMPf4QkcAIAAPMPf4QkYAIAAPMPf4QkUAIAAPMPf4QkQAIAAPMPf4QkMAIAAPMPf4QkIAIAAPMPf4QkEAIAAPMPf4QkAAIAAPMPf4Qk8AEAAPMPf4Qk4AEAAPMPf4Qk0AEAAPMPf4QkwAEAAPMPf4QksAEAAPMPf4QkoAEAAPMPf4QkkAEAAPMPf4QkgAEAAPMPf4QkcAEAAPMPf4QkYAEAAPMPf4QkUAEAAPMPf4QkQAEAAPMPf4QkMAEAAPMPf4QkIAEAAPMPf4QkEAEAAPMPf4QkAAEAAPMPf4Qk8AAAAPMPf4Qk4AAAAPMPf4Qk0AAAAPMPf4QkwAAAAPMPf4QksAAAAPMPf4QkoAAAAPMPf4QkkAAAAPMPf4QkgAAAAPMPf0QkcPMPf0QkYPMPf0QkUPMPf0QkQPMPf0QkMPMPf0QkIPMPf0QkEPMPfwQkSIHEIAMAAEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
 .p2align 6"#,
-        vg_rsa_public_precomputed_checked_adx = sym super::rsa::vg_rsa_public_precomputed_checked_adx::vg_rsa_public_precomputed_checked_adx,
-        vg_rsa_pss_sha512_256_check_encoding = sym super::rsa_pss::vg_rsa_pss_sha512_256_check_encoding::vg_rsa_pss_sha512_256_check_encoding,
-        vg_rsa_pss_sha512_224_check_encoding = sym super::rsa_pss::vg_rsa_pss_sha512_224_check_encoding::vg_rsa_pss_sha512_224_check_encoding,
-        vg_rsa_pss_sha512_check_encoding = sym super::rsa_pss::vg_rsa_pss_sha512_check_encoding::vg_rsa_pss_sha512_check_encoding,
-        vg_rsa_pss_sha384_check_encoding = sym super::rsa_pss::vg_rsa_pss_sha384_check_encoding::vg_rsa_pss_sha384_check_encoding,
-        vg_rsa_pss_sha256_check_encoding = sym super::rsa_pss::vg_rsa_pss_sha256_check_encoding::vg_rsa_pss_sha256_check_encoding,
-        vg_rsa_pss_sha224_check_encoding = sym super::rsa_pss::vg_rsa_pss_sha224_check_encoding::vg_rsa_pss_sha224_check_encoding,
-        vg_rsa_pss_sha1_check_encoding = sym super::rsa_pss::vg_rsa_pss_sha1_check_encoding::vg_rsa_pss_sha1_check_encoding,
-        vg_rsa_pss_md5_check_encoding = sym super::rsa_pss::vg_rsa_pss_md5_check_encoding::vg_rsa_pss_md5_check_encoding,
+        vg_rsa_public_precomputed_checked_adx = sym super::rsa::internal_rsa::vg_rsa_public_precomputed_checked_adx,
+        vg_rsa_pss_sha512_256_check_encoding = sym super::rsa::internal_rsa::vg_rsa_pss_sha512_256_check_encoding,
+        vg_rsa_pss_sha512_224_check_encoding = sym super::rsa::internal_rsa::vg_rsa_pss_sha512_224_check_encoding,
+        vg_rsa_pss_sha512_check_encoding = sym super::rsa::internal_rsa::vg_rsa_pss_sha512_check_encoding,
+        vg_rsa_pss_sha384_check_encoding = sym super::rsa::internal_rsa::vg_rsa_pss_sha384_check_encoding,
+        vg_rsa_pss_sha256_check_encoding = sym super::rsa::internal_rsa::vg_rsa_pss_sha256_check_encoding,
+        vg_rsa_pss_sha224_check_encoding = sym super::rsa::internal_rsa::vg_rsa_pss_sha224_check_encoding,
+        vg_rsa_pss_sha1_check_encoding = sym super::rsa::internal_rsa::vg_rsa_pss_sha1_check_encoding,
+        vg_rsa_pss_md5_check_encoding = sym super::rsa::internal_rsa::vg_rsa_pss_md5_check_encoding,
     )
 }
 
@@ -796,78 +796,14 @@ jmp 21f
 21:
 .base64 "SIucJEgBAABIi6wkUAEAAEyLpCRYAQAASIHEiAEAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhMiRwkSIHsIAMAAPMPf4QkEAMAAPMPf4QkAAMAAPMPf4Qk8AIAAPMPf4Qk4AIAAPMPf4Qk0AIAAPMPf4QkwAIAAPMPf4QksAIAAPMPf4QkoAIAAPMPf4QkkAIAAPMPf4QkgAIAAPMPf4QkcAIAAPMPf4QkYAIAAPMPf4QkUAIAAPMPf4QkQAIAAPMPf4QkMAIAAPMPf4QkIAIAAPMPf4QkEAIAAPMPf4QkAAIAAPMPf4Qk8AEAAPMPf4Qk4AEAAPMPf4Qk0AEAAPMPf4QkwAEAAPMPf4QksAEAAPMPf4QkoAEAAPMPf4QkkAEAAPMPf4QkgAEAAPMPf4QkcAEAAPMPf4QkYAEAAPMPf4QkUAEAAPMPf4QkQAEAAPMPf4QkMAEAAPMPf4QkIAEAAPMPf4QkEAEAAPMPf4QkAAEAAPMPf4Qk8AAAAPMPf4Qk4AAAAPMPf4Qk0AAAAPMPf4QkwAAAAPMPf4QksAAAAPMPf4QkoAAAAPMPf4QkkAAAAPMPf4QkgAAAAPMPf0QkcPMPf0QkYPMPf0QkUPMPf0QkQPMPf0QkMPMPf0QkIPMPf0QkEPMPfwQkSIHEIAMAAEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
 .p2align 6"#,
-        vg_rsa_public_precomputed_checked = sym super::rsa::vg_rsa_public_precomputed_checked::vg_rsa_public_precomputed_checked,
-        vg_rsa_pss_sha512_256_check_encoding = sym super::rsa_pss::vg_rsa_pss_sha512_256_check_encoding::vg_rsa_pss_sha512_256_check_encoding,
-        vg_rsa_pss_sha512_224_check_encoding = sym super::rsa_pss::vg_rsa_pss_sha512_224_check_encoding::vg_rsa_pss_sha512_224_check_encoding,
-        vg_rsa_pss_sha512_check_encoding = sym super::rsa_pss::vg_rsa_pss_sha512_check_encoding::vg_rsa_pss_sha512_check_encoding,
-        vg_rsa_pss_sha384_check_encoding = sym super::rsa_pss::vg_rsa_pss_sha384_check_encoding::vg_rsa_pss_sha384_check_encoding,
-        vg_rsa_pss_sha256_check_encoding = sym super::rsa_pss::vg_rsa_pss_sha256_check_encoding::vg_rsa_pss_sha256_check_encoding,
-        vg_rsa_pss_sha224_check_encoding = sym super::rsa_pss::vg_rsa_pss_sha224_check_encoding::vg_rsa_pss_sha224_check_encoding,
-        vg_rsa_pss_sha1_check_encoding = sym super::rsa_pss::vg_rsa_pss_sha1_check_encoding::vg_rsa_pss_sha1_check_encoding,
-        vg_rsa_pss_md5_check_encoding = sym super::rsa_pss::vg_rsa_pss_md5_check_encoding::vg_rsa_pss_md5_check_encoding,
+        vg_rsa_public_precomputed_checked = sym super::rsa::internal_rsa::vg_rsa_public_precomputed_checked,
+        vg_rsa_pss_sha512_256_check_encoding = sym super::rsa::internal_rsa::vg_rsa_pss_sha512_256_check_encoding,
+        vg_rsa_pss_sha512_224_check_encoding = sym super::rsa::internal_rsa::vg_rsa_pss_sha512_224_check_encoding,
+        vg_rsa_pss_sha512_check_encoding = sym super::rsa::internal_rsa::vg_rsa_pss_sha512_check_encoding,
+        vg_rsa_pss_sha384_check_encoding = sym super::rsa::internal_rsa::vg_rsa_pss_sha384_check_encoding,
+        vg_rsa_pss_sha256_check_encoding = sym super::rsa::internal_rsa::vg_rsa_pss_sha256_check_encoding,
+        vg_rsa_pss_sha224_check_encoding = sym super::rsa::internal_rsa::vg_rsa_pss_sha224_check_encoding,
+        vg_rsa_pss_sha1_check_encoding = sym super::rsa::internal_rsa::vg_rsa_pss_sha1_check_encoding,
+        vg_rsa_pss_md5_check_encoding = sym super::rsa::internal_rsa::vg_rsa_pss_md5_check_encoding,
     )
 }
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_pss_md5_check_encoding.rs"]
-pub(crate) mod vg_rsa_pss_md5_check_encoding;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_pss_md5_encode.rs"]
-pub(crate) mod vg_rsa_pss_md5_encode;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_pss_sha1_check_encoding.rs"]
-pub(crate) mod vg_rsa_pss_sha1_check_encoding;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_pss_sha1_encode.rs"]
-pub(crate) mod vg_rsa_pss_sha1_encode;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_pss_sha224_check_encoding.rs"]
-pub(crate) mod vg_rsa_pss_sha224_check_encoding;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_pss_sha224_encode.rs"]
-pub(crate) mod vg_rsa_pss_sha224_encode;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_pss_sha256_check_encoding.rs"]
-pub(crate) mod vg_rsa_pss_sha256_check_encoding;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_pss_sha256_encode.rs"]
-pub(crate) mod vg_rsa_pss_sha256_encode;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_pss_sha384_check_encoding.rs"]
-pub(crate) mod vg_rsa_pss_sha384_check_encoding;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_pss_sha384_encode.rs"]
-pub(crate) mod vg_rsa_pss_sha384_encode;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_pss_sha512_224_check_encoding.rs"]
-pub(crate) mod vg_rsa_pss_sha512_224_check_encoding;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_pss_sha512_224_encode.rs"]
-pub(crate) mod vg_rsa_pss_sha512_224_encode;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_pss_sha512_256_check_encoding.rs"]
-pub(crate) mod vg_rsa_pss_sha512_256_check_encoding;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_pss_sha512_256_encode.rs"]
-pub(crate) mod vg_rsa_pss_sha512_256_encode;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_pss_sha512_check_encoding.rs"]
-pub(crate) mod vg_rsa_pss_sha512_check_encoding;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_pss_sha512_encode.rs"]
-pub(crate) mod vg_rsa_pss_sha512_encode;

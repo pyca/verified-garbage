@@ -177,10 +177,10 @@ cbnz x24, 28b
 cbnz x10, 212b
 .inst 0x913303ff,0xd65f03c0
 .p2align 6",
-        vg_sm4_prepare_keys = sym super::sm4::vg_sm4_prepare_keys::vg_sm4_prepare_keys,
-        vg_sm4_crypt_prepared = sym super::sm4::vg_sm4_crypt_prepared::vg_sm4_crypt_prepared,
-        vg_sm4_serial_prepare = sym super::sm4::vg_sm4_serial_prepare::vg_sm4_serial_prepare,
-        vg_sm4_serial_crypt = sym super::sm4::vg_sm4_serial_crypt::vg_sm4_serial_crypt,
+        vg_sm4_prepare_keys = sym super::sm4::internal_sm4::vg_sm4_prepare_keys,
+        vg_sm4_crypt_prepared = sym super::sm4::internal_sm4::vg_sm4_crypt_prepared,
+        vg_sm4_serial_prepare = sym super::sm4::internal_sm4::vg_sm4_serial_prepare,
+        vg_sm4_serial_crypt = sym super::sm4::internal_sm4::vg_sm4_serial_crypt,
     )
 }
 
@@ -228,7 +228,7 @@ cbnz x23, 21b
 cbnz x10, 22b
 .inst 0x3d80013f,0x913443ff,0xd65f03c0
 .p2align 6",
-        vg_sm4_ctr_sm4_core = sym super::sm4_ctr::vg_sm4_ctr_sm4_core::vg_sm4_ctr_sm4_core,
+        vg_sm4_ctr_sm4_core = sym super::sm4::internal_sm4::vg_sm4_ctr_sm4_core,
     )
 }
 
@@ -273,14 +273,6 @@ cbnz x23, 21b
 cbnz x10, 22b
 .inst 0x3d80013f,0x913443ff,0xd65f03c0
 .p2align 6",
-        vg_sm4_ctr_core = sym super::sm4_ctr::vg_sm4_ctr_core::vg_sm4_ctr_core,
+        vg_sm4_ctr_core = sym super::sm4::internal_sm4::vg_sm4_ctr_core,
     )
 }
-
-#[rustfmt::skip]
-#[path = "internal/vg_sm4_ctr_core.rs"]
-pub(crate) mod vg_sm4_ctr_core;
-
-#[rustfmt::skip]
-#[path = "internal/vg_sm4_ctr_sm4_core.rs"]
-pub(crate) mod vg_sm4_ctr_sm4_core;

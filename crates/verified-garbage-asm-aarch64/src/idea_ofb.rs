@@ -38,7 +38,7 @@ cbnz x24, 21b
 .inst 0xa90a4611,0xa90b4611,0xa90c4611,0x910343ff,0xd2800003,0xd2800004,0xd2800006,0xd2800007
 .inst 0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c,0xd280000d,0xd280000e,0xd65f03c0
 .p2align 6",
-        vg_idea_crypt = sym super::idea::vg_idea_crypt::vg_idea_crypt,
+        vg_idea_crypt = sym super::idea::internal_idea::vg_idea_crypt,
     )
 }
 
@@ -86,6 +86,6 @@ cbnz x24, 21b
 .inst 0xa90a4611,0xa90b4611,0xa90c4611,0x910343ff,0xd2800003,0xd2800004,0xd2800006,0xd2800007
 .inst 0xd2800009,0xd280000a,0xd280000b,0xd280000c,0xd280000d,0xd280000e,0xd65f03c0
 .p2align 6",
-        vg_idea_crypt = sym super::idea::vg_idea_crypt::vg_idea_crypt,
+        vg_idea_crypt = sym super::idea::internal_idea::vg_idea_crypt,
     )
 }

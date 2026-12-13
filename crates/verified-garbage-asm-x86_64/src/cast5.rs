@@ -403,13 +403,5 @@ jne 21b
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_cast5_mode_decrypt.rs"]
-pub(crate) mod vg_cast5_mode_decrypt;
-
-#[rustfmt::skip]
-#[path = "internal/vg_cast5_mode_encrypt.rs"]
-pub(crate) mod vg_cast5_mode_encrypt;
-
-#[rustfmt::skip]
-#[path = "internal/vg_cast5_mode_prepare.rs"]
-pub(crate) mod vg_cast5_mode_prepare;
+#[path = "internal/internal_cast5.rs"]
+pub(crate) mod internal_cast5;

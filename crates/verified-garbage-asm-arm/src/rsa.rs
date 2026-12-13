@@ -2428,7 +2428,7 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_rsa_inverse_umaal = sym super::rsa::vg_rsa_inverse_umaal::vg_rsa_inverse_umaal,
+        vg_rsa_inverse_umaal = sym super::rsa::internal_rsa::vg_rsa_inverse_umaal,
     )
 }
 
@@ -12002,7 +12002,7 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_rsa_inverse = sym super::rsa::vg_rsa_inverse::vg_rsa_inverse,
+        vg_rsa_inverse = sym super::rsa::internal_rsa::vg_rsa_inverse,
     )
 }
 
@@ -23029,7 +23029,7 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_rsa_check_key_div_umaal = sym super::rsa::vg_rsa_check_key_div_umaal::vg_rsa_check_key_div_umaal,
+        vg_rsa_check_key_div_umaal = sym super::rsa::internal_rsa::vg_rsa_check_key_div_umaal,
     )
 }
 
@@ -26858,7 +26858,7 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_rsa_check_key_div = sym super::rsa::vg_rsa_check_key_div::vg_rsa_check_key_div,
+        vg_rsa_check_key_div = sym super::rsa::internal_rsa::vg_rsa_check_key_div,
     )
 }
 
@@ -29953,8 +29953,8 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_rsa_mont_double_umaal = sym super::rsa::vg_rsa_mont_double_umaal::vg_rsa_mont_double_umaal,
-        vg_rsa_mont_mul_umaal = sym super::rsa::vg_rsa_mont_mul_umaal::vg_rsa_mont_mul_umaal,
+        vg_rsa_mont_double_umaal = sym super::rsa::internal_rsa::vg_rsa_mont_double_umaal,
+        vg_rsa_mont_mul_umaal = sym super::rsa::internal_rsa::vg_rsa_mont_mul_umaal,
     )
 }
 
@@ -33162,8 +33162,8 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_rsa_mont_double = sym super::rsa::vg_rsa_mont_double::vg_rsa_mont_double,
-        vg_rsa_mont_mul = sym super::rsa::vg_rsa_mont_mul::vg_rsa_mont_mul,
+        vg_rsa_mont_double = sym super::rsa::internal_rsa::vg_rsa_mont_double,
+        vg_rsa_mont_mul = sym super::rsa::internal_rsa::vg_rsa_mont_mul,
     )
 }
 
@@ -33764,8 +33764,8 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_rsa_mont_double_umaal = sym super::rsa::vg_rsa_mont_double_umaal::vg_rsa_mont_double_umaal,
-        vg_rsa_mont_mul_umaal = sym super::rsa::vg_rsa_mont_mul_umaal::vg_rsa_mont_mul_umaal,
+        vg_rsa_mont_double_umaal = sym super::rsa::internal_rsa::vg_rsa_mont_double_umaal,
+        vg_rsa_mont_mul_umaal = sym super::rsa::internal_rsa::vg_rsa_mont_mul_umaal,
     )
 }
 
@@ -34360,99 +34360,11 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_rsa_mont_double = sym super::rsa::vg_rsa_mont_double::vg_rsa_mont_double,
-        vg_rsa_mont_mul = sym super::rsa::vg_rsa_mont_mul::vg_rsa_mont_mul,
+        vg_rsa_mont_double = sym super::rsa::internal_rsa::vg_rsa_mont_double,
+        vg_rsa_mont_mul = sym super::rsa::internal_rsa::vg_rsa_mont_mul,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_rsa_check_key_div.rs"]
-pub(crate) mod vg_rsa_check_key_div;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_check_key_div_umaal.rs"]
-pub(crate) mod vg_rsa_check_key_div_umaal;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_inverse.rs"]
-pub(crate) mod vg_rsa_inverse;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_inverse_umaal.rs"]
-pub(crate) mod vg_rsa_inverse_umaal;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_mont_double.rs"]
-pub(crate) mod vg_rsa_mont_double;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_mont_double_umaal.rs"]
-pub(crate) mod vg_rsa_mont_double_umaal;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_mont_mul.rs"]
-pub(crate) mod vg_rsa_mont_mul;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_mont_mul_umaal.rs"]
-pub(crate) mod vg_rsa_mont_mul_umaal;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_pkcs1_decrypt_precomputed_body.rs"]
-pub(crate) mod vg_rsa_pkcs1_decrypt_precomputed_body;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_pkcs1_decrypt_precomputed_body_umaal.rs"]
-pub(crate) mod vg_rsa_pkcs1_decrypt_precomputed_body_umaal;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_pkcs1_encrypt_precomputed.rs"]
-pub(crate) mod vg_rsa_pkcs1_encrypt_precomputed;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_pkcs1_encrypt_precomputed_umaal.rs"]
-pub(crate) mod vg_rsa_pkcs1_encrypt_precomputed_umaal;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_pkcs1_recover_precomputed_body.rs"]
-pub(crate) mod vg_rsa_pkcs1_recover_precomputed_body;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_pkcs1_sign_precomputed_body.rs"]
-pub(crate) mod vg_rsa_pkcs1_sign_precomputed_body;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_pkcs1_verify_precomputed_body.rs"]
-pub(crate) mod vg_rsa_pkcs1_verify_precomputed_body;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_prime_search.rs"]
-pub(crate) mod vg_rsa_prime_search;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_prime_search_umaal.rs"]
-pub(crate) mod vg_rsa_prime_search_umaal;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_private_checked_precomputed.rs"]
-pub(crate) mod vg_rsa_private_checked_precomputed;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_private_checked_precomputed_umaal.rs"]
-pub(crate) mod vg_rsa_private_checked_precomputed_umaal;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_private_crt_precomputed.rs"]
-pub(crate) mod vg_rsa_private_crt_precomputed;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_private_crt_precomputed_umaal.rs"]
-pub(crate) mod vg_rsa_private_crt_precomputed_umaal;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_public_precomputed_checked.rs"]
-pub(crate) mod vg_rsa_public_precomputed_checked;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_public_precomputed_checked_umaal.rs"]
-pub(crate) mod vg_rsa_public_precomputed_checked_umaal;
+#[path = "internal/internal_rsa.rs"]
+pub(crate) mod internal_rsa;

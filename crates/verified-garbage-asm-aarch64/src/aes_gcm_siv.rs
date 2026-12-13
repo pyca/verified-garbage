@@ -199,11 +199,11 @@ cbnz x13, 230b
 cbnz x10, 231b
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x9123c3ff,0xd65f03c0
 .p2align 6",
-        vg_aes_ctr32_aes = sym super::aes::vg_aes_ctr32_aes::vg_aes_ctr32_aes,
-        vg_aes_expand_key_scratch_aes = sym super::aes::vg_aes_expand_key_scratch_aes::vg_aes_expand_key_scratch_aes,
-        vg_ghash_aes = sym super::aes_gcm_siv::vg_ghash_aes::vg_ghash_aes,
-        vg_aes_gcm_siv_table = sym super::aes_gcm_siv::vg_aes_gcm_siv_table::vg_aes_gcm_siv_table,
-        vg_aes_gcm_siv_ctr_batches_sha3 = sym super::aes_gcm_siv::vg_aes_gcm_siv_ctr_batches_sha3::vg_aes_gcm_siv_ctr_batches_sha3,
+        vg_aes_ctr32_aes = sym super::aes::internal_aes::vg_aes_ctr32_aes,
+        vg_aes_expand_key_scratch_aes = sym super::aes::internal_aes::vg_aes_expand_key_scratch_aes,
+        vg_ghash_aes = sym super::aes_gcm_siv::internal_ghash::vg_ghash_aes,
+        vg_aes_gcm_siv_table = sym super::aes::internal_aes::vg_aes_gcm_siv_table,
+        vg_aes_gcm_siv_ctr_batches_sha3 = sym super::aes::internal_aes::vg_aes_gcm_siv_ctr_batches_sha3,
     )
 }
 
@@ -553,11 +553,11 @@ cbnz x13, 240b
 cbnz x10, 241b
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x9123c3ff,0xd65f03c0
 .p2align 6",
-        vg_aes_ctr32_aes = sym super::aes::vg_aes_ctr32_aes::vg_aes_ctr32_aes,
-        vg_aes_expand_key_scratch_aes = sym super::aes::vg_aes_expand_key_scratch_aes::vg_aes_expand_key_scratch_aes,
-        vg_ghash_aes = sym super::aes_gcm_siv::vg_ghash_aes::vg_ghash_aes,
-        vg_aes_gcm_siv_table = sym super::aes_gcm_siv::vg_aes_gcm_siv_table::vg_aes_gcm_siv_table,
-        vg_aes_gcm_siv_ctr_batches_sha3 = sym super::aes_gcm_siv::vg_aes_gcm_siv_ctr_batches_sha3::vg_aes_gcm_siv_ctr_batches_sha3,
+        vg_aes_ctr32_aes = sym super::aes::internal_aes::vg_aes_ctr32_aes,
+        vg_aes_expand_key_scratch_aes = sym super::aes::internal_aes::vg_aes_expand_key_scratch_aes,
+        vg_ghash_aes = sym super::aes_gcm_siv::internal_ghash::vg_ghash_aes,
+        vg_aes_gcm_siv_table = sym super::aes::internal_aes::vg_aes_gcm_siv_table,
+        vg_aes_gcm_siv_ctr_batches_sha3 = sym super::aes::internal_aes::vg_aes_gcm_siv_ctr_batches_sha3,
     )
 }
 
@@ -759,11 +759,11 @@ cbnz x13, 230b
 cbnz x10, 231b
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x9123c3ff,0xd65f03c0
 .p2align 6",
-        vg_aes_ctr32_aes = sym super::aes::vg_aes_ctr32_aes::vg_aes_ctr32_aes,
-        vg_aes_expand_key_scratch_aes = sym super::aes::vg_aes_expand_key_scratch_aes::vg_aes_expand_key_scratch_aes,
-        vg_ghash_aes = sym super::aes_gcm_siv::vg_ghash_aes::vg_ghash_aes,
-        vg_aes_gcm_siv_table = sym super::aes_gcm_siv::vg_aes_gcm_siv_table::vg_aes_gcm_siv_table,
-        vg_aes_gcm_siv_ctr_batches = sym super::aes_gcm_siv::vg_aes_gcm_siv_ctr_batches::vg_aes_gcm_siv_ctr_batches,
+        vg_aes_ctr32_aes = sym super::aes::internal_aes::vg_aes_ctr32_aes,
+        vg_aes_expand_key_scratch_aes = sym super::aes::internal_aes::vg_aes_expand_key_scratch_aes,
+        vg_ghash_aes = sym super::aes_gcm_siv::internal_ghash::vg_ghash_aes,
+        vg_aes_gcm_siv_table = sym super::aes::internal_aes::vg_aes_gcm_siv_table,
+        vg_aes_gcm_siv_ctr_batches = sym super::aes::internal_aes::vg_aes_gcm_siv_ctr_batches,
     )
 }
 
@@ -1122,11 +1122,11 @@ cbnz x13, 240b
 cbnz x10, 241b
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x9123c3ff,0xd65f03c0
 .p2align 6",
-        vg_aes_ctr32_aes = sym super::aes::vg_aes_ctr32_aes::vg_aes_ctr32_aes,
-        vg_aes_expand_key_scratch_aes = sym super::aes::vg_aes_expand_key_scratch_aes::vg_aes_expand_key_scratch_aes,
-        vg_ghash_aes = sym super::aes_gcm_siv::vg_ghash_aes::vg_ghash_aes,
-        vg_aes_gcm_siv_table = sym super::aes_gcm_siv::vg_aes_gcm_siv_table::vg_aes_gcm_siv_table,
-        vg_aes_gcm_siv_ctr_batches = sym super::aes_gcm_siv::vg_aes_gcm_siv_ctr_batches::vg_aes_gcm_siv_ctr_batches,
+        vg_aes_ctr32_aes = sym super::aes::internal_aes::vg_aes_ctr32_aes,
+        vg_aes_expand_key_scratch_aes = sym super::aes::internal_aes::vg_aes_expand_key_scratch_aes,
+        vg_ghash_aes = sym super::aes_gcm_siv::internal_ghash::vg_ghash_aes,
+        vg_aes_gcm_siv_table = sym super::aes::internal_aes::vg_aes_gcm_siv_table,
+        vg_aes_gcm_siv_ctr_batches = sym super::aes::internal_aes::vg_aes_gcm_siv_ctr_batches,
     )
 }
 
@@ -1240,10 +1240,10 @@ cbnz x13, 212b
 cbnz x10, 213b
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x913bc3ff,0xd65f03c0
 .p2align 6",
-        vg_aes_ctr32_neon = sym super::aes::vg_aes_ctr32_neon::vg_aes_ctr32_neon,
-        vg_aes_expand_key_scratch = sym super::aes::vg_aes_expand_key_scratch::vg_aes_expand_key_scratch,
-        vg_aes_gcm_siv_chunk = sym super::aes_gcm_siv::vg_aes_gcm_siv_chunk::vg_aes_gcm_siv_chunk,
-        vg_ghash_neon = sym super::aes_gcm_siv::vg_ghash_neon::vg_ghash_neon,
+        vg_aes_ctr32_neon = sym super::aes::internal_aes::vg_aes_ctr32_neon,
+        vg_aes_expand_key_scratch = sym super::aes::internal_aes::vg_aes_expand_key_scratch,
+        vg_aes_gcm_siv_chunk = sym super::aes::internal_aes::vg_aes_gcm_siv_chunk,
+        vg_ghash_neon = sym super::aes_gcm_siv::internal_ghash::vg_ghash_neon,
     )
 }
 
@@ -1370,33 +1370,13 @@ cbnz x13, 216b
 cbnz x10, 217b
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x913bc3ff,0xd65f03c0
 .p2align 6",
-        vg_aes_ctr32_neon = sym super::aes::vg_aes_ctr32_neon::vg_aes_ctr32_neon,
-        vg_aes_expand_key_scratch = sym super::aes::vg_aes_expand_key_scratch::vg_aes_expand_key_scratch,
-        vg_aes_gcm_siv_chunk = sym super::aes_gcm_siv::vg_aes_gcm_siv_chunk::vg_aes_gcm_siv_chunk,
-        vg_ghash_neon = sym super::aes_gcm_siv::vg_ghash_neon::vg_ghash_neon,
+        vg_aes_ctr32_neon = sym super::aes::internal_aes::vg_aes_ctr32_neon,
+        vg_aes_expand_key_scratch = sym super::aes::internal_aes::vg_aes_expand_key_scratch,
+        vg_aes_gcm_siv_chunk = sym super::aes::internal_aes::vg_aes_gcm_siv_chunk,
+        vg_ghash_neon = sym super::aes_gcm_siv::internal_ghash::vg_ghash_neon,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_aes_gcm_siv_chunk.rs"]
-pub(crate) mod vg_aes_gcm_siv_chunk;
-
-#[rustfmt::skip]
-#[path = "internal/vg_aes_gcm_siv_ctr_batches.rs"]
-pub(crate) mod vg_aes_gcm_siv_ctr_batches;
-
-#[rustfmt::skip]
-#[path = "internal/vg_aes_gcm_siv_ctr_batches_sha3.rs"]
-pub(crate) mod vg_aes_gcm_siv_ctr_batches_sha3;
-
-#[rustfmt::skip]
-#[path = "internal/vg_aes_gcm_siv_table.rs"]
-pub(crate) mod vg_aes_gcm_siv_table;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ghash_aes.rs"]
-pub(crate) mod vg_ghash_aes;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ghash_neon.rs"]
-pub(crate) mod vg_ghash_neon;
+#[path = "internal/internal_ghash.rs"]
+pub(crate) mod internal_ghash;

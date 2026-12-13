@@ -50,8 +50,8 @@ bl {vg_clear_regs}
 cbnz x10, 24b
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x9116c3ff,0xd65f03c0
 .p2align 6",
-        vg_seed_serial_crypt = sym super::seed::vg_seed_serial_crypt::vg_seed_serial_crypt,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_seed_serial_crypt = sym super::seed::internal_seed::vg_seed_serial_crypt,
+        vg_clear_regs = sym super::argon2::internal_clear::vg_clear_regs,
     )
 }
 
@@ -171,8 +171,8 @@ bl {vg_clear_regs}
 cbnz x10, 220b
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x9116c3ff,0xd65f03c0
 .p2align 6",
-        vg_seed_blocks = sym super::seed::vg_seed_blocks::vg_seed_blocks,
-        vg_seed_serial_crypt = sym super::seed::vg_seed_serial_crypt::vg_seed_serial_crypt,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_seed_blocks = sym super::seed::internal_seed::vg_seed_blocks,
+        vg_seed_serial_crypt = sym super::seed::internal_seed::vg_seed_serial_crypt,
+        vg_clear_regs = sym super::argon2::internal_clear::vg_clear_regs,
     )
 }

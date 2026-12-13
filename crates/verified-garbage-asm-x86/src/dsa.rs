@@ -1825,18 +1825,18 @@ jne 2467b
 2466:
 .base64 "uAAAAACJRCRYiUQkXIlEJGCJRCRkiUQkaIlEJGyJRCRwiUQkdIuUJIQAAACLRCQ8iQK4AAAAAIlCBItcJCyLdCQwi3wkNItsJDiLRCRUjWQkeGYP78C5AAAAAI2kJBj////zD38EJPMPf0QkEPMPf0QkIPMPf0QkMPMPf0QkQPMPf0QkUPMPf0QkYPMPf0QkcPMPf4QkgAAAAPMPf4QkkAAAAPMPf4QkoAAAAPMPf4QksAAAAPMPf4QkwAAAAPMPf4Qk0AAAAImMJOAAAACJjCTkAAAAjaQk6AAAALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
 .p2align 6"#,
-        vg_dsa_reduce_3 = sym super::dsa::vg_dsa_reduce_3::vg_dsa_reduce_3,
-        vg_dsa_comb_prepare_32_5 = sym super::dsa::vg_dsa_comb_prepare_32_5::vg_dsa_comb_prepare_32_5,
-        vg_dsa_reduce_4 = sym super::dsa::vg_dsa_reduce_4::vg_dsa_reduce_4,
-        vg_dsa_comb_prepare_48_8 = sym super::dsa::vg_dsa_comb_prepare_48_8::vg_dsa_comb_prepare_48_8,
-        vg_dsa_comb_prepare_32_8 = sym super::dsa::vg_dsa_comb_prepare_32_8::vg_dsa_comb_prepare_32_8,
-        vg_dsa_comb_prepare_32_7 = sym super::dsa::vg_dsa_comb_prepare_32_7::vg_dsa_comb_prepare_32_7,
-        vg_dsa_comb_prepare_16_5 = sym super::dsa::vg_dsa_comb_prepare_16_5::vg_dsa_comb_prepare_16_5,
-        vg_dsa_comb_pow_32_5 = sym super::dsa::vg_dsa_comb_pow_32_5::vg_dsa_comb_pow_32_5,
-        vg_dsa_comb_pow_48_8 = sym super::dsa::vg_dsa_comb_pow_48_8::vg_dsa_comb_pow_48_8,
-        vg_dsa_comb_pow_32_8 = sym super::dsa::vg_dsa_comb_pow_32_8::vg_dsa_comb_pow_32_8,
-        vg_dsa_comb_pow_32_7 = sym super::dsa::vg_dsa_comb_pow_32_7::vg_dsa_comb_pow_32_7,
-        vg_dsa_comb_pow_16_5 = sym super::dsa::vg_dsa_comb_pow_16_5::vg_dsa_comb_pow_16_5,
+        vg_dsa_reduce_3 = sym super::dsa::internal_dsa::vg_dsa_reduce_3,
+        vg_dsa_comb_prepare_32_5 = sym super::dsa::internal_dsa::vg_dsa_comb_prepare_32_5,
+        vg_dsa_reduce_4 = sym super::dsa::internal_dsa::vg_dsa_reduce_4,
+        vg_dsa_comb_prepare_48_8 = sym super::dsa::internal_dsa::vg_dsa_comb_prepare_48_8,
+        vg_dsa_comb_prepare_32_8 = sym super::dsa::internal_dsa::vg_dsa_comb_prepare_32_8,
+        vg_dsa_comb_prepare_32_7 = sym super::dsa::internal_dsa::vg_dsa_comb_prepare_32_7,
+        vg_dsa_comb_prepare_16_5 = sym super::dsa::internal_dsa::vg_dsa_comb_prepare_16_5,
+        vg_dsa_comb_pow_32_5 = sym super::dsa::internal_dsa::vg_dsa_comb_pow_32_5,
+        vg_dsa_comb_pow_48_8 = sym super::dsa::internal_dsa::vg_dsa_comb_pow_48_8,
+        vg_dsa_comb_pow_32_8 = sym super::dsa::internal_dsa::vg_dsa_comb_pow_32_8,
+        vg_dsa_comb_pow_32_7 = sym super::dsa::internal_dsa::vg_dsa_comb_pow_32_7,
+        vg_dsa_comb_pow_16_5 = sym super::dsa::internal_dsa::vg_dsa_comb_pow_16_5,
     )
 }
 
@@ -3130,13 +3130,13 @@ jne 2317b
 23:
 .base64 "i59AIAAAi69EIAAAi7dIIAAAi79MIAAAZg/vwLkAAAAAjWQklPMPfwQk8w9/RCQQ8w9/RCQg8w9/RCQw8w9/RCRA8w9/RCRQiUwkYIlMJGSJTCRojWQkbLoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
 .p2align 6"#,
-        vg_dsa_reduce_3 = sym super::dsa::vg_dsa_reduce_3::vg_dsa_reduce_3,
-        vg_dsa_pow_32_5 = sym super::dsa::vg_dsa_pow_32_5::vg_dsa_pow_32_5,
-        vg_dsa_reduce_4 = sym super::dsa::vg_dsa_reduce_4::vg_dsa_reduce_4,
-        vg_dsa_pow_48_8 = sym super::dsa::vg_dsa_pow_48_8::vg_dsa_pow_48_8,
-        vg_dsa_pow_32_8 = sym super::dsa::vg_dsa_pow_32_8::vg_dsa_pow_32_8,
-        vg_dsa_pow_32_7 = sym super::dsa::vg_dsa_pow_32_7::vg_dsa_pow_32_7,
-        vg_dsa_pow_16_5 = sym super::dsa::vg_dsa_pow_16_5::vg_dsa_pow_16_5,
+        vg_dsa_reduce_3 = sym super::dsa::internal_dsa::vg_dsa_reduce_3,
+        vg_dsa_pow_32_5 = sym super::dsa::internal_dsa::vg_dsa_pow_32_5,
+        vg_dsa_reduce_4 = sym super::dsa::internal_dsa::vg_dsa_reduce_4,
+        vg_dsa_pow_48_8 = sym super::dsa::internal_dsa::vg_dsa_pow_48_8,
+        vg_dsa_pow_32_8 = sym super::dsa::internal_dsa::vg_dsa_pow_32_8,
+        vg_dsa_pow_32_7 = sym super::dsa::internal_dsa::vg_dsa_pow_32_7,
+        vg_dsa_pow_16_5 = sym super::dsa::internal_dsa::vg_dsa_pow_16_5,
     )
 }
 
@@ -4592,13 +4592,13 @@ jmp 2307f
 23:
 .base64 "i59AIAAAi69EIAAAi7dIIAAAi79MIAAAZg/vwLkAAAAAjWQklPMPfwQk8w9/RCQQ8w9/RCQg8w9/RCQw8w9/RCRA8w9/RCRQiUwkYIlMJGSJTCRojWQkbLoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
 .p2align 6"#,
-        vg_dsa_reduce_3 = sym super::dsa::vg_dsa_reduce_3::vg_dsa_reduce_3,
-        vg_dsa_pow_32_5 = sym super::dsa::vg_dsa_pow_32_5::vg_dsa_pow_32_5,
-        vg_dsa_reduce_4 = sym super::dsa::vg_dsa_reduce_4::vg_dsa_reduce_4,
-        vg_dsa_pow_48_8 = sym super::dsa::vg_dsa_pow_48_8::vg_dsa_pow_48_8,
-        vg_dsa_pow_32_8 = sym super::dsa::vg_dsa_pow_32_8::vg_dsa_pow_32_8,
-        vg_dsa_pow_32_7 = sym super::dsa::vg_dsa_pow_32_7::vg_dsa_pow_32_7,
-        vg_dsa_pow_16_5 = sym super::dsa::vg_dsa_pow_16_5::vg_dsa_pow_16_5,
+        vg_dsa_reduce_3 = sym super::dsa::internal_dsa::vg_dsa_reduce_3,
+        vg_dsa_pow_32_5 = sym super::dsa::internal_dsa::vg_dsa_pow_32_5,
+        vg_dsa_reduce_4 = sym super::dsa::internal_dsa::vg_dsa_reduce_4,
+        vg_dsa_pow_48_8 = sym super::dsa::internal_dsa::vg_dsa_pow_48_8,
+        vg_dsa_pow_32_8 = sym super::dsa::internal_dsa::vg_dsa_pow_32_8,
+        vg_dsa_pow_32_7 = sym super::dsa::internal_dsa::vg_dsa_pow_32_7,
+        vg_dsa_pow_16_5 = sym super::dsa::internal_dsa::vg_dsa_pow_16_5,
     )
 }
 
@@ -4767,7 +4767,7 @@ jne 245b
 244:
 .base64 "uAAAAACJRCRYiUQkXIlEJGCJRCRkiUQkaIlEJGyJRCRwiUQkdIuUJIQAAACLRCQ8iQK4AAAAAIlCBItcJCyLdCQwi3wkNItsJDiLRCRUjWQkeGYP78C5AAAAAI2kJBj////zD38EJPMPf0QkEPMPf0QkIPMPf0QkMPMPf0QkQPMPf0QkUPMPf0QkYPMPf0QkcPMPf4QkgAAAAPMPf4QkkAAAAPMPf4QkoAAAAPMPf4QksAAAAPMPf4QkwAAAAPMPf4Qk0AAAAImMJOAAAACJjCTkAAAAjaQk6AAAALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
 .p2align 6"#,
-        vg_dsa_sign_prevalidated = sym super::dsa::vg_dsa_sign_prevalidated::vg_dsa_sign_prevalidated,
+        vg_dsa_sign_prevalidated = sym super::dsa::internal_dsa::vg_dsa_sign_prevalidated,
     )
 }
 
@@ -6063,13 +6063,13 @@ jmp 2275f
 23:
 .base64 "i59AIAAAi69EIAAAi7dIIAAAi79MIAAAZg/vwLkAAAAAjWQklPMPfwQk8w9/RCQQ8w9/RCQg8w9/RCQw8w9/RCRA8w9/RCRQiUwkYIlMJGSJTCRojWQkbLoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
 .p2align 6"#,
-        vg_dsa_reduce_3 = sym super::dsa::vg_dsa_reduce_3::vg_dsa_reduce_3,
-        vg_dsa_pow_32_5 = sym super::dsa::vg_dsa_pow_32_5::vg_dsa_pow_32_5,
-        vg_dsa_reduce_4 = sym super::dsa::vg_dsa_reduce_4::vg_dsa_reduce_4,
-        vg_dsa_pow_48_8 = sym super::dsa::vg_dsa_pow_48_8::vg_dsa_pow_48_8,
-        vg_dsa_pow_32_8 = sym super::dsa::vg_dsa_pow_32_8::vg_dsa_pow_32_8,
-        vg_dsa_pow_32_7 = sym super::dsa::vg_dsa_pow_32_7::vg_dsa_pow_32_7,
-        vg_dsa_pow_16_5 = sym super::dsa::vg_dsa_pow_16_5::vg_dsa_pow_16_5,
+        vg_dsa_reduce_3 = sym super::dsa::internal_dsa::vg_dsa_reduce_3,
+        vg_dsa_pow_32_5 = sym super::dsa::internal_dsa::vg_dsa_pow_32_5,
+        vg_dsa_reduce_4 = sym super::dsa::internal_dsa::vg_dsa_reduce_4,
+        vg_dsa_pow_48_8 = sym super::dsa::internal_dsa::vg_dsa_pow_48_8,
+        vg_dsa_pow_32_8 = sym super::dsa::internal_dsa::vg_dsa_pow_32_8,
+        vg_dsa_pow_32_7 = sym super::dsa::internal_dsa::vg_dsa_pow_32_7,
+        vg_dsa_pow_16_5 = sym super::dsa::internal_dsa::vg_dsa_pow_16_5,
     )
 }
 
@@ -7964,14 +7964,14 @@ jmp 2367f
 23:
 .base64 "i59AIAAAi69EIAAAi7dIIAAAi79MIAAAZg/vwLkAAAAAjWQklPMPfwQk8w9/RCQQ8w9/RCQg8w9/RCQw8w9/RCRA8w9/RCRQiUwkYIlMJGSJTCRojWQkbLoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
 .p2align 6"#,
-        vg_dsa_pow_3_5 = sym super::dsa::vg_dsa_pow_3_5::vg_dsa_pow_3_5,
-        vg_dsa_reduce_3 = sym super::dsa::vg_dsa_reduce_3::vg_dsa_reduce_3,
-        vg_dsa_mulmod_3 = sym super::dsa::vg_dsa_mulmod_3::vg_dsa_mulmod_3,
-        vg_rsa_mont_mul_at = sym super::rsa::vg_rsa_mont_mul_at::vg_rsa_mont_mul_at,
-        vg_dsa_pow_4_8 = sym super::dsa::vg_dsa_pow_4_8::vg_dsa_pow_4_8,
-        vg_dsa_reduce_4 = sym super::dsa::vg_dsa_reduce_4::vg_dsa_reduce_4,
-        vg_dsa_mulmod_4 = sym super::dsa::vg_dsa_mulmod_4::vg_dsa_mulmod_4,
-        vg_dsa_pow_4_7 = sym super::dsa::vg_dsa_pow_4_7::vg_dsa_pow_4_7,
+        vg_dsa_pow_3_5 = sym super::dsa::internal_dsa::vg_dsa_pow_3_5,
+        vg_dsa_reduce_3 = sym super::dsa::internal_dsa::vg_dsa_reduce_3,
+        vg_dsa_mulmod_3 = sym super::dsa::internal_dsa::vg_dsa_mulmod_3,
+        vg_rsa_mont_mul_at = sym super::rsa::internal_rsa::vg_rsa_mont_mul_at,
+        vg_dsa_pow_4_8 = sym super::dsa::internal_dsa::vg_dsa_pow_4_8,
+        vg_dsa_reduce_4 = sym super::dsa::internal_dsa::vg_dsa_reduce_4,
+        vg_dsa_mulmod_4 = sym super::dsa::internal_dsa::vg_dsa_mulmod_4,
+        vg_dsa_pow_4_7 = sym super::dsa::internal_dsa::vg_dsa_pow_4_7,
     )
 }
 
@@ -9032,17 +9032,17 @@ jmp 2269f
 21:
 .base64 "izwki3QkBItsJAhbW1tbZg/vwLkAAAAAjaQkKP////MPfwQk8w9/RCQQ8w9/RCQg8w9/RCQw8w9/RCRA8w9/RCRQ8w9/RCRg8w9/RCRw8w9/hCSAAAAA8w9/hCSQAAAA8w9/hCSgAAAA8w9/hCSwAAAA8w9/hCTAAAAAiYwk0AAAAImMJNQAAACNpCTYAAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
 .p2align 6"#,
-        vg_sha256_compress_shani = sym super::sha256::vg_sha256_compress_shani::vg_sha256_compress_shani,
-        vg_dsa_probable_prime_256 = sym super::dsa::vg_dsa_probable_prime_256::vg_dsa_probable_prime_256,
-        vg_dsa_probable_prime_3072 = sym super::dsa::vg_dsa_probable_prime_3072::vg_dsa_probable_prime_3072,
-        vg_dsa_pow_48_89 = sym super::dsa::vg_dsa_pow_48_89::vg_dsa_pow_48_89,
-        vg_dsa_check_parameters = sym super::dsa::vg_dsa_check_parameters::vg_dsa_check_parameters,
-        vg_dsa_probable_prime_2048 = sym super::dsa::vg_dsa_probable_prime_2048::vg_dsa_probable_prime_2048,
-        vg_dsa_pow_32_57 = sym super::dsa::vg_dsa_pow_32_57::vg_dsa_pow_32_57,
-        vg_sha1_compress_shani = sym super::sha1::vg_sha1_compress_shani::vg_sha1_compress_shani,
-        vg_dsa_probable_prime_160 = sym super::dsa::vg_dsa_probable_prime_160::vg_dsa_probable_prime_160,
-        vg_dsa_probable_prime_1024 = sym super::dsa::vg_dsa_probable_prime_1024::vg_dsa_probable_prime_1024,
-        vg_dsa_pow_16_28 = sym super::dsa::vg_dsa_pow_16_28::vg_dsa_pow_16_28,
+        vg_sha256_compress_shani = sym super::sha256::internal_sha256::vg_sha256_compress_shani,
+        vg_dsa_probable_prime_256 = sym super::dsa::internal_dsa::vg_dsa_probable_prime_256,
+        vg_dsa_probable_prime_3072 = sym super::dsa::internal_dsa::vg_dsa_probable_prime_3072,
+        vg_dsa_pow_48_89 = sym super::dsa::internal_dsa::vg_dsa_pow_48_89,
+        vg_dsa_check_parameters = sym super::dsa::internal_dsa::vg_dsa_check_parameters,
+        vg_dsa_probable_prime_2048 = sym super::dsa::internal_dsa::vg_dsa_probable_prime_2048,
+        vg_dsa_pow_32_57 = sym super::dsa::internal_dsa::vg_dsa_pow_32_57,
+        vg_sha1_compress_shani = sym super::sha1::internal_sha1::vg_sha1_compress_shani,
+        vg_dsa_probable_prime_160 = sym super::dsa::internal_dsa::vg_dsa_probable_prime_160,
+        vg_dsa_probable_prime_1024 = sym super::dsa::internal_dsa::vg_dsa_probable_prime_1024,
+        vg_dsa_pow_16_28 = sym super::dsa::internal_dsa::vg_dsa_pow_16_28,
     )
 }
 
@@ -10061,148 +10061,24 @@ jmp 2269f
 21:
 .base64 "izwki3QkBItsJAhbW1tbZg/vwLkAAAAAjaQkKP////MPfwQk8w9/RCQQ8w9/RCQg8w9/RCQw8w9/RCRA8w9/RCRQ8w9/RCRg8w9/RCRw8w9/hCSAAAAA8w9/hCSQAAAA8w9/hCSgAAAA8w9/hCSwAAAA8w9/hCTAAAAAiYwk0AAAAImMJNQAAACNpCTYAAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
 .p2align 6"#,
-        vg_sha256_compress = sym super::sha256::vg_sha256_compress::vg_sha256_compress,
-        vg_dsa_probable_prime_256 = sym super::dsa::vg_dsa_probable_prime_256::vg_dsa_probable_prime_256,
-        vg_dsa_probable_prime_3072 = sym super::dsa::vg_dsa_probable_prime_3072::vg_dsa_probable_prime_3072,
-        vg_dsa_pow_48_89 = sym super::dsa::vg_dsa_pow_48_89::vg_dsa_pow_48_89,
-        vg_dsa_check_parameters = sym super::dsa::vg_dsa_check_parameters::vg_dsa_check_parameters,
-        vg_dsa_probable_prime_2048 = sym super::dsa::vg_dsa_probable_prime_2048::vg_dsa_probable_prime_2048,
-        vg_dsa_pow_32_57 = sym super::dsa::vg_dsa_pow_32_57::vg_dsa_pow_32_57,
-        vg_sha1_compress = sym super::sha1::vg_sha1_compress::vg_sha1_compress,
-        vg_dsa_probable_prime_160 = sym super::dsa::vg_dsa_probable_prime_160::vg_dsa_probable_prime_160,
-        vg_dsa_probable_prime_1024 = sym super::dsa::vg_dsa_probable_prime_1024::vg_dsa_probable_prime_1024,
-        vg_dsa_pow_16_28 = sym super::dsa::vg_dsa_pow_16_28::vg_dsa_pow_16_28,
+        vg_sha256_compress = sym super::sha256::internal_sha256::vg_sha256_compress,
+        vg_dsa_probable_prime_256 = sym super::dsa::internal_dsa::vg_dsa_probable_prime_256,
+        vg_dsa_probable_prime_3072 = sym super::dsa::internal_dsa::vg_dsa_probable_prime_3072,
+        vg_dsa_pow_48_89 = sym super::dsa::internal_dsa::vg_dsa_pow_48_89,
+        vg_dsa_check_parameters = sym super::dsa::internal_dsa::vg_dsa_check_parameters,
+        vg_dsa_probable_prime_2048 = sym super::dsa::internal_dsa::vg_dsa_probable_prime_2048,
+        vg_dsa_pow_32_57 = sym super::dsa::internal_dsa::vg_dsa_pow_32_57,
+        vg_sha1_compress = sym super::sha1::internal_sha1::vg_sha1_compress,
+        vg_dsa_probable_prime_160 = sym super::dsa::internal_dsa::vg_dsa_probable_prime_160,
+        vg_dsa_probable_prime_1024 = sym super::dsa::internal_dsa::vg_dsa_probable_prime_1024,
+        vg_dsa_pow_16_28 = sym super::dsa::internal_dsa::vg_dsa_pow_16_28,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_dsa_check_parameters.rs"]
-pub(crate) mod vg_dsa_check_parameters;
+#[path = "internal/internal_dsa.rs"]
+pub(crate) mod internal_dsa;
 
 #[rustfmt::skip]
-#[path = "internal/vg_dsa_comb_pow_16_5.rs"]
-pub(crate) mod vg_dsa_comb_pow_16_5;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_comb_pow_32_5.rs"]
-pub(crate) mod vg_dsa_comb_pow_32_5;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_comb_pow_32_7.rs"]
-pub(crate) mod vg_dsa_comb_pow_32_7;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_comb_pow_32_8.rs"]
-pub(crate) mod vg_dsa_comb_pow_32_8;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_comb_pow_48_8.rs"]
-pub(crate) mod vg_dsa_comb_pow_48_8;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_comb_prepare_16_5.rs"]
-pub(crate) mod vg_dsa_comb_prepare_16_5;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_comb_prepare_32_5.rs"]
-pub(crate) mod vg_dsa_comb_prepare_32_5;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_comb_prepare_32_7.rs"]
-pub(crate) mod vg_dsa_comb_prepare_32_7;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_comb_prepare_32_8.rs"]
-pub(crate) mod vg_dsa_comb_prepare_32_8;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_comb_prepare_48_8.rs"]
-pub(crate) mod vg_dsa_comb_prepare_48_8;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_mulmod_3.rs"]
-pub(crate) mod vg_dsa_mulmod_3;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_mulmod_4.rs"]
-pub(crate) mod vg_dsa_mulmod_4;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_pow_16_28.rs"]
-pub(crate) mod vg_dsa_pow_16_28;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_pow_16_5.rs"]
-pub(crate) mod vg_dsa_pow_16_5;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_pow_32_5.rs"]
-pub(crate) mod vg_dsa_pow_32_5;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_pow_32_57.rs"]
-pub(crate) mod vg_dsa_pow_32_57;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_pow_32_7.rs"]
-pub(crate) mod vg_dsa_pow_32_7;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_pow_32_8.rs"]
-pub(crate) mod vg_dsa_pow_32_8;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_pow_3_5.rs"]
-pub(crate) mod vg_dsa_pow_3_5;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_pow_48_8.rs"]
-pub(crate) mod vg_dsa_pow_48_8;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_pow_48_89.rs"]
-pub(crate) mod vg_dsa_pow_48_89;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_pow_4_7.rs"]
-pub(crate) mod vg_dsa_pow_4_7;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_pow_4_8.rs"]
-pub(crate) mod vg_dsa_pow_4_8;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_probable_prime_1024.rs"]
-pub(crate) mod vg_dsa_probable_prime_1024;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_probable_prime_160.rs"]
-pub(crate) mod vg_dsa_probable_prime_160;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_probable_prime_2048.rs"]
-pub(crate) mod vg_dsa_probable_prime_2048;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_probable_prime_256.rs"]
-pub(crate) mod vg_dsa_probable_prime_256;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_probable_prime_3072.rs"]
-pub(crate) mod vg_dsa_probable_prime_3072;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_reduce_3.rs"]
-pub(crate) mod vg_dsa_reduce_3;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_reduce_4.rs"]
-pub(crate) mod vg_dsa_reduce_4;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_sign_prevalidated.rs"]
-pub(crate) mod vg_dsa_sign_prevalidated;
-
-#[rustfmt::skip]
-#[path = "internal/vg_miller_rabin_round.rs"]
-pub(crate) mod vg_miller_rabin_round;
+#[path = "internal/internal_miller.rs"]
+pub(crate) mod internal_miller;
