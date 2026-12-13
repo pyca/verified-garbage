@@ -2,7 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.Ed448.HComb
 public import VerifiedGarbage.Impl.Ed448.HComb53
-import VerifiedGarbage.Proof.Ed448.SignedCombFacts
+import VerifiedGarbage.Proof.Ed448.HCombFacts
 public import VerifiedGarbage.Proof.Ed448.X86.BaseLit
 public import VerifiedGarbage.Proof.Ed448.X86.BaseMain
 public import VerifiedGarbage.Proof.Ed448.X86.CombTbl
@@ -361,7 +361,7 @@ def digStepCode (o : Nat) : List Instr :=
   [.alu .add .ecx (.reg .ecx), .movzx8 .eax (at_ .ebp o), .alu .xor .eax (.reg .ebx),
     .alu .xor .eax (.imm 1), .alu .add .ecx (.reg .eax)]
 
-theorem digitT_eq : digitT = [.movzx8 .ebx (at_ .ebp 124), .mov .ecx (.imm 0)] ++
+theorem digitT_eq : digitT = ([.movzx8 .ebx (at_ .ebp 124), .mov .ecx (.imm 0)] : List Instr) ++
     (digStepCode 93 ++ (digStepCode 62 ++ (digStepCode 31 ++ digStepCode 0))) := rfl
 
 theorem digStep_ok {s : State} {base : Addr} (hs : Scr s base) {d o : Nat} (hdo : d + o < 8192)
@@ -549,7 +549,7 @@ theorem entry_add (k c j : Nat) (p : Spec.Ed448.Point) :
     affAdd p (if decide (top 5 31 k c j = 0) then negAff (Impl.Ed448.HComb53.table c (HComb.idx 5 31 k c j))
       else Impl.Ed448.HComb53.table c (HComb.idx 5 31 k c j)) =
       addPt p (basePt (entry Impl.Ed448.HComb53.table 5 31 k c j)) := by
-  rw [VG.Proof.Ed448.affAdd_eq, entry]
+  rw [VG.Proof.Ed448.HComb.affAdd_basePt, entry]
   rcases (show top 5 31 k c j = 0 ∨ top 5 31 k c j = 1 by have : top 5 31 k c j < 2 := HComb.bit_lt _ _; omega_using [this])
     with h | h <;> simp [h]
 
@@ -685,8 +685,8 @@ theorem TblAt.out {base : Addr} {P : BitVec 32} {s t : State} (h : TblAt base P 
         rw [List.mem_singleton.mp hr]; exact hs.wr))
     (ho.word (Or.inl (by omega_using [h1])) (by decide))
 
-theorem combStep_eq : combStep = .seq combAdd (.block ([ld .eax BP, .alu .sub .eax (.imm 155), st .eax BP] ++
-    ([ld .eax TP, .alu .sub .eax (.imm 1792), st .eax TP] ++ [.alu .sub .esi (.imm 1)]))) := rfl
+theorem combStep_eq : combStep = .seq combAdd (.block (([ld .eax BP, .alu .sub .eax (.imm 155), st .eax BP] : List Instr) ++
+    (([ld .eax TP, .alu .sub .eax (.imm 1792), st .eax TP] : List Instr) ++ ([.alu .sub .esi (.imm 1)] : List Instr)))) := rfl
 
 /-- **A step**: comb `c`'s signed entry added, `BP`, `TP` and `esi` moved to comb `c - 1`. -/
 theorem combStep_ok {s₀ s : State} {base : Addr} {P : BitVec 32} {k c j : Nat} (hc3 : c < 3) (hj : j < 31)
@@ -741,8 +741,8 @@ theorem combStep_ok {s₀ s : State} {base : Addr} {P : BitVec 32} {k c j : Nat}
 
 /-! ## A column -/
 
-theorem combColumn_eq : combColumn = .seq (.block ([ld .eax JB, .alu .add .eax (.imm 310), st .eax BP] ++
-    ([ld .eax TPTR, .alu .add .eax (.imm 3584), st .eax TP] ++ [.mov .esi (.imm 3)]))) (.loop combStep .ne) := rfl
+theorem combColumn_eq : combColumn = .seq (.block (([ld .eax JB, .alu .add .eax (.imm 310), st .eax BP] : List Instr) ++
+    (([ld .eax TPTR, .alu .add .eax (.imm 3584), st .eax TP] : List Instr) ++ ([.mov .esi (.imm 3)] : List Instr)))) (.loop combStep .ne) := rfl
 
 private theorem ne_eval {t : State} {b : Bool} (h : t.zf = some b) : isa.eval .ne t = some (!b) := by
   simp only [eval, h, Option.map_some]
@@ -813,15 +813,15 @@ theorem combColumn_ok {s₀ s : State} {base : Addr} {P : BitVec 32} {k j : Nat}
 /-! ## The columns -/
 
 theorem combRounds_eq : combRounds =
-    .seq (.block ([.mov .eax (.reg .edi), .alu .add .eax (.imm (BitVec.ofNat 32 (BITS + 30))), st .eax JB] ++
-      [.mov .eax (.imm 30), st .eax JC])) (.seq combColumn
+    .seq (.block (([.mov .eax (.reg .edi), .alu .add .eax (.imm (BitVec.ofNat 32 (BITS + 30))), st .eax JB] : List Instr) ++
+      ([.mov .eax (.imm 30), st .eax JC] : List Instr))) (.seq combColumn
     (.loop (.seq (field doubleOps) <| .seq (.block [ld .eax JB, .alu .sub .eax (.imm 1), st .eax JB]) <|
       .seq combColumn (.block [ld .eax JC, .alu .sub .eax (.imm 1), st .eax JC])) .ne)) := rfl
 
 /-- `[JB] := edi + BITS + 30` and `[JC] := 30`. -/
 theorem roundsHead_ok {s : State} {base : Addr} (hs : Scr s base) :
-    WP isa (.block ([.mov .eax (.reg .edi), .alu .add .eax (.imm (BitVec.ofNat 32 (BITS + 30))), st .eax JB] ++
-      [.mov .eax (.imm 30), st .eax JC])) s fun t =>
+    WP isa (.block (([.mov .eax (.reg .edi), .alu .add .eax (.imm (BitVec.ofNat 32 (BITS + 30))), st .eax JB] : List Instr) ++
+      ([.mov .eax (.imm 30), st .eax JC] : List Instr))) s fun t =>
       word t.mem base JB = s.gpr .edi + BitVec.ofNat 32 (BITS + 30) ∧ word t.mem base JC = BitVec.ofNat 32 30 ∧
       Keeps [.eax] s t ∧ Outside base JB 8 s.mem t.mem := by
   simp only [List.cons_append, List.nil_append]
