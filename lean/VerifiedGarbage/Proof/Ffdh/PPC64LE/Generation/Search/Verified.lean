@@ -1442,11 +1442,10 @@ theorem pins_TE1 : Pins TE1 [.r12, .r31] := by
   · rw [a31, b31]
 
 /-- `phaseCall`'s first block leaks the same from the same working space. -/
-theorem phaseEntry_ct : RelCT isa (Two TCE)
-    (.block ([.mflr .r0, ldh .r11 hW, .lsl .r11 .r11 1] ++ lrSlot ++ [.store .d .r0 .r12 152])) (Two TC) := by
-  rw [show ([.mflr .r0, ldh .r11 hW, .lsl .r11 .r11 1] ++ lrSlot ++ [.store .d .r0 .r12 152] : List Instr) =
-    [.mflr .r0, ldh .r11 hW, .lsl .r11 .r11 1, ldh .r12 hWsLen] ++
-      [.lsl .r12 .r12 3, .add .r12 .r31 .r12, .subi .r12 .r12 saveBytes, .store .d .r0 .r12 152] from rfl]
+theorem phaseEntry_ct : RelCT isa (Two TCE) (.block phaseEntry) (Two TC) := by
+  rw [show phaseEntry = ([.mflr .r0, ldh .r11 hW, .lsl .r11 .r11 1, ldh .r12 hWsLen] : List Instr) ++
+      ([.lsl .r12 .r12 3, .add .r12 .r31 .r12, .subi .r12 .r12 saveBytes, .store .d .r0 .r12 152] : List Instr)
+    from rfl]
   refine two_post (RelCT.block_append (RelCT.seq (two_post (two_taint _ pins_TCE (by taint_decide)) (Ψ := TE1)
     fun d t ⟨s₀, ⟨sv, toc, h⟩, ht⟩ => ?_) (two_taint _ pins_TE1 (by taint_decide))))
     fun d t ⟨s₀, ⟨sv, toc, h⟩, ht⟩ => ?_
@@ -1480,9 +1479,10 @@ theorem pins_X12 : Pins X12 [.r12, .r31] := by
   · rw [a31, b31]
 
 /-- `phaseCall`'s last block leaks the same from the same working space. -/
-theorem phaseExit_ct : RelCT isa (Two ME) (.block (lrSlot ++ [.load .d .r0 .r12 152, .mtlr .r0])) (Two ME) := by
-  rw [show (lrSlot ++ [.load .d .r0 .r12 152, .mtlr .r0] : List Instr) = [ldh .r12 hWsLen] ++
-    [.lsl .r12 .r12 3, .add .r12 .r31 .r12, .subi .r12 .r12 saveBytes, .load .d .r0 .r12 152, .mtlr .r0] from rfl]
+theorem phaseExit_ct : RelCT isa (Two ME) (.block phaseExit) (Two ME) := by
+  rw [show phaseExit = ([ldh .r12 hWsLen] : List Instr) ++
+    ([.lsl .r12 .r12 3, .add .r12 .r31 .r12, .subi .r12 .r12 saveBytes, .load .d .r0 .r12 152, .mtlr .r0] : List Instr)
+    from rfl]
   refine two_post (RelCT.block_append (RelCT.seq (two_post (two_taint _ pins_ME (by taint_decide)) (Ψ := X12)
     fun a t ⟨sv, toc, h⟩ => ?_) (two_taint _ pins_X12 (by taint_decide)))) fun a t ⟨sv, toc, h⟩ =>
       WP.mono (phaseExit_ok h) fun _ ⟨_, h'⟩ => ⟨sv, toc, h'⟩

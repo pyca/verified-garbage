@@ -203,14 +203,20 @@ def phaseName (name : String) : String := "vg_ffdh_phase_run" ++ name.drop "vg_m
 /-- `r12 :=` the save area's address, as `exit` finds it. -/
 def lrSlot : List Instr := [ldh .r12 hWsLen, .lsl .r12 .r12 3, .add .r12 .r31 .r12, .subi .r12 .r12 saveBytes]
 
+/-- `phaseCall`'s first block: `r11 := 2 w` again (the call changes it), and
+the link register in the save area's last word. -/
+def phaseEntry : List Instr := [.mflr .r0, ldh .r11 hW, .lsl .r11 .r11 1] ++ lrSlot ++ [.store .d .r0 .r12 152]
+
+/-- `phaseCall`'s last block: the link register back. -/
+def phaseExit : List Instr := lrSlot ++ [.load .d .r0 .r12 152, .mtlr .r0]
+
 /-- A modulus's Montgomery constants and its witnesses, one function that
 every test calls: `r11 := 2 w` again (the call changes it), and the link
 register in the save area's last word, which `entry` leaves free and
 neither the working space nor the round changes. -/
 def phaseCall (name : String) (roundCode : Prog isa) : Prog isa :=
   .call (phaseName name)
-    (.seq (.block ([.mflr .r0, ldh .r11 hW, .lsl .r11 .r11 1] ++ lrSlot ++ [.store .d .r0 .r12 152]))
-      (.seq montPrep (.seq (millerRabin name roundCode) (.block (lrSlot ++ [.load .d .r0 .r12 152, .mtlr .r0])))))
+    (.seq (.block phaseEntry) (.seq montPrep (.seq (millerRabin name roundCode) (.block phaseExit))))
 
 /-- The test of q (in array 0) or of p (loaded again), its witness count
 `hChecks` changed by `adjust` once the working space is set. -/

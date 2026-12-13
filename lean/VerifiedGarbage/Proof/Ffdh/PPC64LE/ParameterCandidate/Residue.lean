@@ -275,8 +275,7 @@ theorem St.lwStep {p : PP} {s t : State} {regs : List Reg} (h : St p s)
 /-- `phaseCall`'s first block, from the call's entry: `r11 := 2 w` again and
 the link register in the save area's last word. -/
 theorem phaseEntry_ok {C : Nat} {p : PP} {mb N u : Nat} {s : State} (h : TCPre p mb N u C s) :
-    WP isa (.block ([.mflr .r0, ldh .r11 hW, .lsl .r11 .r11 1] ++ lrSlot ++ [.store .d .r0 .r12 152]))
-      s.callEntry fun t => TCPre p mb N u C t ∧ word t.mem p.B (8 * p.n - 8) = s.callEntry.lr := by
+    WP isa (.block phaseEntry) s.callEntry fun t => TCPre p mb N u C t ∧ word t.mem p.B (8 * p.n - 8) = s.callEntry.lr := by
   have hdn := h.st.dims.n
   have hb := h.st.dims.b1
   have hb2 := h.st.dims.b2
@@ -297,7 +296,7 @@ theorem phaseEntry_ok {C : Nat} {p : PP} {mb N u : Nat} {s : State} (h : TCPre p
   obtain h31 : s.callEntry.gpr .r31 = p.B := (State.callEntry_gpr s (by decide)).trans h.st.r31
   refine WP.mono (WP.keep [.r0, .r11, .r12] (Q := fun t => t.mem = s.mem.writeW (off p.B (8 * p.n - 160 + 152))
       s.callEntry.lr ∧ t.gpr .r11 = BitVec.ofNat 64 (2 * wOf mb))
-    (by simp only [lrSlot, ldh, hWsLen, hW, saveBytes]
+    (by simp only [phaseEntry, lrSlot, ldh, hWsLen, hW, saveBytes]
         prun [exec_mflr, State.callEntry_rd, State.callEntry_wr, State.callEntry_mem, h31, l0, w0, l48, w48,
           Pub.ofNat_shl3, Pub.ofNat_shl1, e1, s152])
     (by decide)) fun t ⟨⟨tm, t11⟩, kt⟩ => ?_
@@ -351,7 +350,7 @@ theorem MStL.setLr {C : Nat} {p : PP} {L : Option (BitVec 64)} {mb N : Nat} {t :
 /-- `phaseCall`'s last block: the link register back from the save area. -/
 theorem phaseExit_ok {C : Nat} {p : PP} {L : Option (BitVec 64)} {mb N : Nat} {res : Option (Bool × List Byte)}
     {t : State} (h : MrEndL p L mb N C res t) :
-    WP isa (.block (lrSlot ++ [.load .d .r0 .r12 152, .mtlr .r0])) t fun t' =>
+    WP isa (.block phaseExit) t fun t' =>
       (∀ v, L = some v → t'.lr = v) ∧ MrEnd p mb N C res t' := by
   obtain ⟨M, h0, h1⟩ := h
   have hdn := M.st.dims.n
@@ -366,8 +365,8 @@ theorem phaseExit_ok {C : Nat} {p : PP} {L : Option (BitVec 64)} {mb N : Nat} {r
   have w0 : t.mem.readW (p.B + BitVec.ofNat 64 0) 64 = BitVec.ofNat 64 p.n := M.st.args.wsLen
   obtain l152 : InRegions (t.rd ++ t.wr) (off p.B (8 * p.n - 160 + 152)) 8 :=
     M.st.scr.ld (by simp only [PP.Z]; omega_arith)
-  rw [show (lrSlot ++ [.load .d .r0 .r12 152, .mtlr .r0] : List Instr) = (lrSlot ++ [.load .d .r0 .r12 152]) ++
-    [.mtlr .r0] by rw [List.append_assoc]; rfl, WP.block_append_iff]
+  rw [show phaseExit = (lrSlot ++ ([.load .d .r0 .r12 152] : List Instr)) ++ ([.mtlr .r0] : List Instr) by
+    rw [List.append_assoc]; rfl, WP.block_append_iff]
   refine WP.mono (WP.keep [.r12, .r0] (Q := fun u => u.gpr .r0 = t.mem.readW (off p.B (8 * p.n - 160 + 152)) 64 ∧
       u.mem = t.mem)
     (by simp only [lrSlot, ldh, hWsLen, saveBytes]
