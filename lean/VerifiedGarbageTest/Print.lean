@@ -748,6 +748,23 @@ def jumped {M : ISA} : Prog M := .seq (.block []) (.block [])
     .alloc 4096, .free 4096].all (·.unencodable.isSome)
 #guard RISCV64.Instr.unencodable (.lla .a0 "VG_TABLE") == none
 #guard RISCV64.Instr.unencodable (.alloc 4064) == none
+-- RISC-V alignment padding: `.p2align k`, as text (the assembler lays out
+-- the padding with `nop` and `c.nop`), ahead of a loop's label, and refused
+-- for any `k` but 4, 5 and 6; a NOP in the model that requires no feature.
+-- The words are GNU as's (`riscv64-linux-gnu-as -march=rv64gc`).
+#guard textInsn (RISCV64.printer.function
+    (.seq (.block [.align 4]) (.loop (.block [.addi .a2 .a2 (-1)]) (.nonzero .a2)) : Prog RISCV64.isa)) ==
+  [".p2align 4", "20:", "// addi a2, a2, -1", ".insn 2, 0x167d", "bnez a2, 20b", "// ret", ".insn 2, 0x8082"]
+#guard RISCV64.Instr.asm (.align 4) == [".p2align 4"]
+#guard RISCV64.Instr.asm (.align 6) == [".p2align 6"]
+#guard RISCV64.Instr.encode (.align 5) == none
+#guard [4, 5, 6].all fun k => RISCV64.printer.unencodable (.align k) == none
+#guard RISCV64.printer.unencodable (.align 3) == some "`.p2align 3`: only 4, 5 and 6 are allowed"
+#guard RISCV64.printer.unencodable (.align 7) == some "`.p2align 7`: only 4, 5 and 6 are allowed"
+#guard (RISCV64.printer.unencodable (.align 0)).isSome
+#guard RISCV64.isa.requires (.align 5) == []
+example (s : RISCV64.State) : RISCV64.exec (.align 5) s = some s := rfl
+example (s : RISCV64.State) : RISCV64.addrs (.align 5) s = [] := rfl
 -- Every target's generated files are in its crate's `src/`, which it compiles.
 #guard ["riscv64", "aarch64", "powerpc64le", "x86", "x86_64", "arm"].all fun t =>
   Rust.codeDir t == s!"verified-garbage-asm-{t}/src"

@@ -27,6 +27,26 @@ whose operand is the static's symbol (`SymPart.bare`), which the assembler
 expands to `auipc` and `addi` with their relocations. `call` and the
 branches on zero are pseudoinstructions of one instruction each, but for
 `call`'s `auipc` and `jalr` (see `Isa.lean`).
+
+`align k` (`Isa.lean`) prints as `.p2align k`, which the assembler fills, in
+a code section, with NOPs (the GNU assembler's `.p2align`: "In a text
+section the fill is a no-op instruction"; on RISC-V `nop`, `addi x0, x0,
+0`, and with the C extension `c.nop`). So where the code before it falls
+through, the padding is executed, and `align` is a NOP in the model: RV32I,
+"NOP Instruction": "The NOP instruction does not change any architecturally
+visible state, except for advancing the pc and incrementing any applicable
+performance counters"; RVC, "NOP Instruction": "C.NOP is a CI-format
+instruction that does not change any user-visible state, except for
+advancing the pc and incrementing any applicable performance counters".
+`nop` is in RV64I, and the assembler uses `c.nop` only where the C
+extension is enabled, as it is in every function (`.option arch, +m, +c`),
+so `align` requires no feature beyond what the target already has. Every
+function starts on a 64-byte boundary (`funcAlign`), so `align k` places
+what follows it at a fixed offset in a cache line, whatever code precedes
+the function. The printer refuses any `k` but 4, 5 and 6 (16-, 32- and
+64-byte boundaries), as AArch64's, ARMv7's and x86's do: padding to more
+than a function's own 64-byte alignment would not align anything relative
+to it.
 -/
 
 @[expose] public section
@@ -84,10 +104,11 @@ def Instr.asm : Instr → List String
   | .addSp d imm => [s!"addi {d.name}, sp, {imm}"]
   | .lla d name => [s!"lla {d.name}, {name}"]
   | .jalr n => [s!"jalr ra, 0({n.name})"]
+  | .align k => [s!".p2align {k}"]
 
 /-- The lines of an instruction: each of its base instructions' text
 (`asm`) with the bytes of that instruction's word (`encode`, `insnBytes`),
-a `Line.code`; its text if it has no encoding (`lla`, printed by `symLines`, or an instruction that
+a `Line.code`; its text if it has no encoding (`align`, `lla`, printed by `symLines`, or an instruction that
 `unencodable` reports, which the emitter refuses). -/
 def Instr.code (i : Instr) : List Line :=
   match i.encode with
@@ -95,9 +116,11 @@ def Instr.code (i : Instr) : List Line :=
   | none => i.asm.map .text
 
 /-- Why `i` has no encoding (`encode`): an operand that does not fit its
-field; `none` for `lla`, which is text. -/
+field; `none` for `lla`, which is text, and for `align` with `k` 4, 5 or
+6, the only ones printed. -/
 def Instr.unencodable : Instr → Option String
   | .lla .. => none
+  | .align k => if k ∈ [4, 5, 6] then none else some s!"`.p2align {k}`: only 4, 5 and 6 are allowed"
   | i => if i.encode.isNone then some "an operand does not fit its field" else none
 
 def Cond.asm (c : Cond) (l : String) : String :=
