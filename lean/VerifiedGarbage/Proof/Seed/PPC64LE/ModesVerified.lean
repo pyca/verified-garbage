@@ -21,7 +21,8 @@ public import VerifiedGarbage.TCB.PPC64LE.Isa
 public import VerifiedGarbage.Proof.Seed.G
 public import VerifiedGarbage.Proof.Seed.Rounds
 import VerifiedGarbage.Proof.Framework.PPC64LE.Exec
-import VerifiedGarbage.Proof.Framework.PPC64LE.RegUpd
+public import VerifiedGarbage.Proof.Framework.PPC64LE.RegUpd
+import VerifiedGarbage.Proof.Framework.PPC64LE.CallOf
 import VerifiedGarbage.Proof.Framework.PPC64LE.Vector
 import VerifiedGarbage.Proof.Aes.Vector
 import VerifiedGarbage.Proof.Framework.Interleave
@@ -954,24 +955,19 @@ theorem loadT_run (s : State) (n : Nat) (hn : n ≤ 9) (h10 : s.gpr .r10 = s.sym
 theorem mask_eq : ((0x0f0f : BitVec 16) ++ (0 : BitVec 16)).signExtend 64 ||| (0x0f0f : BitVec 16).setWidth 64 =
     (0x0f0f0f0f : BitVec 64) := by decide
 
-theorem loadTables_run (s : State) :
+theorem loadTables_run (s : State) (h10 : s.gpr .r10 = s.syms tableSym) :
     ∃ t, runBlock isa loadTables s = some t ∧ Consts t ∧
       (∀ r, r ≠ .r10 → r ≠ .r11 → r ≠ .r12 → t.gpr r = s.gpr r) ∧
       t.mem = s.mem ∧ t.rd = s.rd ∧ t.wr = s.wr ∧ t.sp = s.sp ∧ t.syms = s.syms := by
-  let a : State := { s.write .r10 (s.syms tableSym) with lr := s.unknowns 0, unknowns := fun n => s.unknowns (n + 1) }
-  obtain a10 : a.gpr .r10 = a.syms tableSym := by
-    show (s.write .r10 (s.syms tableSym)).gpr .r10 = s.syms tableSym; exact gpr_write_self _ _ _
-  obtain ⟨b, be, bv, _, bg, bm, brd, bwr, bsp, bsy⟩ := loadT_run a 9 (by decide) a10
+  obtain ⟨b, be, bv, _, bg, bm, brd, bwr, bsp, bsy⟩ := loadT_run s 9 (by decide) h10
   let c := b.write .r12 (((0x0f0f : BitVec 16) ++ (0 : BitVec 16)).signExtend 64)
   let d := c.write .r12 (c.gpr .r12 ||| (0x0f0f : BitVec 16).setWidth 64)
-  refine ⟨d, ?_, ⟨fun k hk => ?_, ?_⟩, fun r h10 h11 h12 => ?_, bm, brd, bwr, bsp, bsy⟩
-  · rw [loadTables, List.cons_append, runBlock_cons]
-    simp only [exec, ne_eq, show ¬(Reg.r10 = .r0) by decide, not_false_eq_true, ↓reduceIte]
-    rw [runStep_some, VG.Interleave.runBlock_append, be, Option.bind_some, runBlock_cons, exec_lis, runStep_some,
+  refine ⟨d, ?_, ⟨fun k hk => ?_, ?_⟩, fun r _ h11 h12 => ?_, bm, brd, bwr, bsp, bsy⟩
+  · rw [loadTables, VG.Interleave.runBlock_append, be, Option.bind_some, runBlock_cons, exec_lis, runStep_some,
       runBlock_cons, exec_ori, runStep_some, runBlock_nil]
   · rw [show d.vpr (treg k) = b.vpr (treg k) from rfl, bv k (by omega_using [hk])]; exact tval_ok k hk
   · rw [gpr_write_self, gpr_write_self, mask_eq]
-  · rw [gpr_write_of_ne _ _ h12, gpr_write_of_ne _ _ h12, bg r h11]; exact gpr_write_of_ne _ _ h10
+  · rw [gpr_write_of_ne _ _ h12, gpr_write_of_ne _ _ h12, bg r h11]
 
 /-! ## The block -/
 
@@ -1118,20 +1114,20 @@ theorem dirCipher_bytes (dir : Direction) (k : Spec.Seed.Schedule) (m : Mem) (p 
   cases dir <;> simp only [Proof.Seed.dirCipher, Spec.Seed.cipher, Spec.Seed.invCipher, Proof.Seed.bytesAt_eq, e,
     Spec.Seed.encryptBlock, Spec.Seed.decryptBlock, keyIdx]
 
-/-- The core in the direction `dir` on the first block of the buffer of the
-blocks function's core on `g ≥ 1` blocks, whose key it keeps ready. -/
-theorem crypt_ok (dir : Direction) {g : Nat} (hg : 1 ≤ g) {s : State} {B : Addr} {ws : List Region}
-    {k : Spec.Seed.Schedule} (hB : s.gpr sb = B) (hs : ScrIn s B (bufSlot + 2 * g + 6)) (hk : Ready g s B ws k) :
-    WP isa (core dir).crypt s fun t => t.gpr sb = B ∧ (∀ r ∈ kept, t.gpr r = s.gpr r) ∧ Ready g t B ws k ∧
+/-- The core's code after its tables' address, in the direction `dir`, on
+the first block of the buffer of the blocks function's core on `g ≥ 1` blocks, whose key it keeps ready. -/
+theorem cryptRest_ok (dir : Direction) {g : Nat} (hg : 1 ≤ g) {s : State} {B : Addr} {ws : List Region}
+    {k : Spec.Seed.Schedule} (hB : s.gpr sb = B) (hs : ScrIn s B (bufSlot + 2 * g + 6)) (hk : Ready g s B ws k)
+    (h10 : s.gpr .r10 = s.syms tableSym) :
+    WP isa (.block (loadTables ++ loadBlock ++ rounds dir ++ storeBlock)) s fun t => t.gpr sb = B ∧ (∀ r ∈ kept, t.gpr r = s.gpr r) ∧ Ready g t B ws k ∧
       Frame [⟨B, 8 * (bufSlot + 2)⟩] s.mem t.mem ∧
       bytesAt t.mem (B + BitVec.ofNat 64 (8 * bufSlot)) 16 =
         Proof.Seed.dirCipher dir k (bytesAt s.mem (B + BitVec.ofNat 64 (8 * bufSlot)) 16) ∧
       t.rd = s.rd ∧ t.wr = s.wr := by
   have hwr : (⟨B, 8 * (bufSlot + 2 * g + 6)⟩ : Region) ∈ s.wr := hs.wr
   obtain ⟨⟨hsched, hin, _⟩, _⟩ := id hk
-  change WP isa (.block (loadTables ++ loadBlock ++ rounds dir ++ storeBlock)) s _
   rw [WP.block_append_iff, WP.block_append_iff, WP.block_append_iff]
-  obtain ⟨a, ae, ac, ag, am, ard, awr, _, _⟩ := loadTables_run s
+  obtain ⟨a, ae, ac, ag, am, ard, awr, _, _⟩ := loadTables_run s h10
   refine WP.of_runBlock ⟨a, ae, ?_⟩
   obtain ab : a.gpr sb = B := (ag _ (by decide) (by decide) (by decide)).trans hB
   obtain ar : ∀ i < 4, InRegions (a.rd ++ a.wr) (a.gpr sb + BitVec.ofNat 64 (woff i)) 4 := fun i hi => by
@@ -1201,6 +1197,74 @@ theorem crypt_ok (dir : Direction) {g : Nat} (hg : 1 ≤ g) {s : State} {B : Add
   · rw [output, dirCipher_bytes, Proof.Seed.crypt_eq]
   · rw [erd, dk.rd, brd, ard]
   · rw [ewr, dk.wr, bwr, awr]
+
+/-- The core's code writes the link register only around `adrSym`. -/
+theorem body_lrSafe (dir : Direction) : lrSafe (body dir) = true := by
+  have hg : ∀ x, ((gFn x).all fun i => !i.writesLr) = true := fun x => by
+    simp [gFn, nibbles, Instr.writesLr]
+  have hr : ∀ j, ((round dir j).all fun i => !i.writesLr) = true := fun j => by
+    unfold round fRound; split <;> simp only [List.all_append, List.all_cons, List.all_nil, hg] <;>
+      simp [Instr.writesLr]
+  have ht : lrSafeBlock tableAddr = true := by decide
+  unfold body
+  simp only [lrSafe, ht, Bool.true_and]
+  refine lrSafeBlock_of_all ?_
+  simp only [rounds, List.all_append, List.all_flatMap, hr]
+  simp [loadTables, loadBlock, storeBlock, Instr.writesLr]
+
+/-- The core's code, from any state: its tables' address, then the rest; it
+keeps the link register. -/
+theorem body_ok (dir : Direction) {g : Nat} (hg : 1 ≤ g) {s : State} {B : Addr} {ws : List Region}
+    {k : Spec.Seed.Schedule} (hB : s.gpr sb = B) (hs : ScrIn s B (bufSlot + 2 * g + 6)) (hk : Ready g s B ws k) :
+    WP isa (body dir) s fun t => t.lr = s.lr ∧ (t.gpr sb = B ∧ (∀ r ∈ kept, t.gpr r = s.gpr r) ∧
+      Ready g t B ws k ∧ Frame [⟨B, 8 * (bufSlot + 2)⟩] s.mem t.mem ∧
+      bytesAt t.mem (B + BitVec.ofNat 64 (8 * bufSlot)) 16 =
+        Proof.Seed.dirCipher dir k (bytesAt s.mem (B + BitVec.ofNat 64 (8 * bufSlot)) 16) ∧
+      t.rd = s.rd ∧ t.wr = s.wr) := by
+  refine WP.keepLr (body_lrSafe dir) ?_
+  let a₁ := s.write .r0 s.lr
+  let a₂ : State := { a₁.write .r10 (a₁.syms tableSym) with lr := a₁.unknowns 0, unknowns := fun n => a₁.unknowns (n + 1) }
+  let a : State := { a₂ with lr := a₂.gpr .r0 }
+  refine WP.seq (WP.of_runBlock ⟨a, by
+    rw [tableAddr, runBlock_cons, exec_mflr, runStep_some, runBlock_cons]
+    simp only [exec, ne_eq, show ¬(Reg.r10 = .r0) by decide, not_false_eq_true, ↓reduceIte]
+    rw [runStep_some, runBlock_cons, exec_mtlr, runStep_some, runBlock_nil], ?_⟩)
+  obtain ag : ∀ r, r ≠ .r0 → r ≠ .r10 → a.gpr r = s.gpr r := fun r h0 h10 => by
+    show (a₁.write .r10 _).gpr r = _
+    rw [gpr_write_of_ne _ _ h10]; exact gpr_write_of_ne _ _ h0
+  obtain a10 : a.gpr .r10 = a.syms tableSym := by
+    show (a₁.write .r10 (a₁.syms tableSym)).gpr .r10 = s.syms tableSym; exact gpr_write_self _ _ _
+  obtain am : a.mem = s.mem := rfl
+  obtain a3 : a.gpr .r3 = s.gpr .r3 := ag _ (by decide) (by decide)
+  refine WP.mono (cryptRest_ok dir hg (by rw [ag _ (by decide) (by decide)]; exact hB) ⟨hs.wr, hs.fit⟩
+      (VG.Proof.Seed.PPC64LE.Mode.ready_core hk a3 rfl (Frame.refl _ _)) a10)
+    fun t ⟨tb, tk, tr, tf, to, trd, twr⟩ => ⟨tb, fun r hr => ?_, tr, by rw [← am]; exact tf,
+      by rw [← am]; exact to, trd, twr⟩
+  obtain h := kept_ne r hr
+  rw [tk r hr, ag r h.2.2.2.2.1 h.2.1]
+
+/-- The core in the direction `dir` on the first block of the buffer of the
+blocks function's core on `g ≥ 1` blocks, whose key it keeps ready: a call
+of its code. -/
+theorem crypt_ok (dir : Direction) {g : Nat} (hg : 1 ≤ g) {s : State} {B : Addr} {ws : List Region}
+    {k : Spec.Seed.Schedule} (hB : s.gpr sb = B) (hs : ScrIn s B (bufSlot + 2 * g + 6)) (hk : Ready g s B ws k) :
+    WP isa (core dir).crypt s fun t => t.gpr sb = B ∧ (∀ r ∈ kept, t.gpr r = s.gpr r) ∧ Ready g t B ws k ∧
+      Frame [⟨B, 8 * (bufSlot + 2)⟩] s.mem t.mem ∧
+      bytesAt t.mem (B + BitVec.ofNat 64 (8 * bufSlot)) 16 =
+        Proof.Seed.dirCipher dir k (bytesAt s.mem (B + BitVec.ofNat 64 (8 * bufSlot)) 16) ∧
+      t.rd = s.rd ∧ t.wr = s.wr := by
+  obtain g' : ∀ r, r ∉ linkRegs → s.callEntry.gpr r = s.gpr r := fun r h => State.callEntry_gpr s h
+  have hw := body_ok dir hg (s := s.callEntry) (by rw [g' _ (by decide)]; exact hB) ⟨hs.wr, hs.fit⟩
+    (VG.Proof.Seed.PPC64LE.Mode.ready_core hk (g' _ (by decide)) rfl (Frame.refl _ _))
+  have hw' := WP.mono hw fun t ⟨tl, tb, tk, tr, tf, to, trd, twr⟩ =>
+      (⟨tl, tb, fun r hr => (tk r hr).trans (g' r (by revert hr; decide +revert)), tr, tf, to, trd, twr⟩ :
+        t.lr = s.callEntry.lr ∧ (t.gpr sb = B ∧ (∀ r ∈ kept, t.gpr r = s.gpr r) ∧ Ready g t B ws k ∧
+          Frame [⟨B, 8 * (bufSlot + 2)⟩] s.mem t.mem ∧
+          bytesAt t.mem (B + BitVec.ofNat 64 (8 * bufSlot)) 16 =
+            Proof.Seed.dirCipher dir k (bytesAt s.mem (B + BitVec.ofNat 64 (8 * bufSlot)) 16) ∧
+          t.rd = s.rd ∧ t.wr = s.wr))
+  show WP isa (cryptCall dir) s _
+  cases dir <;> exact WP.callOf hw'
 
 theorem blkAddr_zero (c : Impl.Modes.PPC64LE.Core) (hb : c.buf = bufSlot) (B : Addr) :
     blkAddr c B 0 = B + BitVec.ofNat 64 (8 * bufSlot) := by
