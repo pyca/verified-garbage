@@ -64,7 +64,7 @@ call {vg_p256_mul_p}
 .p2align 6"#,
         vg_p256_comb_madd = sym crate::ec_p256::vg_p256_comb_madd::vg_p256_comb_madd,
         vg_p256_comb_dbl = sym crate::ec_p256::vg_p256_comb_dbl::vg_p256_comb_dbl,
-        vg_p256_mul_p = sym crate::ec_p192_compressed::vg_p256_mul_p::vg_p256_mul_p,
+        vg_p256_mul_p = sym crate::ec_p192::vg_p256_mul_p::vg_p256_mul_p,
         VG_P256_COMB_TOP = sym crate::consts::VG_P256_COMB_TOP,
         VG_P256_COMB = sym crate::consts::VG_P256_COMB,
     )
