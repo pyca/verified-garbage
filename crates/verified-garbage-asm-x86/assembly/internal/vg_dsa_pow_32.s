@@ -1,10 +1,10 @@
-// The functions of `src/internal/vg_dsa_pow_48_8.rs` of `verified-garbage-asm-x86`, as text: generated from
+// The functions of `src/internal/vg_dsa_pow_32.rs` of `verified-garbage-asm-x86`, as text: generated from
 // Lean (`lean/VerifiedGarbage/TCB/Rust.lean`) with them, and not compiled.
 // Each instruction the printer encodes is here as its text, and in
 // `src/` as its machine code, which `lean/VerifiedGarbage/TCB/<ISA>/Encode.lean`
 // gives.
 
-vg_dsa_pow_48_8:
+vg_dsa_pow_32:
 	mov eax, DWORD PTR [esp+4]
 	mov DWORD PTR [eax+8], ebx
 	mov DWORD PTR [eax+12], esi
@@ -47,63 +47,63 @@ vg_dsa_pow_48_8:
 	mov eax, 0
 	mov ebp, edi
 20:
-	mov DWORD PTR [ebp+2392], eax
+	mov DWORD PTR [ebp+1624], eax
 	add ebp, 4
 	mov edx, edi
-	add edx, 384
+	add edx, 256
 	cmp ebp, edx
 	jne 20b
 	mov eax, 1
-	mov DWORD PTR [edi+2392], eax
-	mov eax, DWORD PTR [edi+444]
+	mov DWORD PTR [edi+1624], eax
+	mov eax, DWORD PTR [edi+316]
 	shr eax, 31
 	cmp eax, 1
 	je 21f
 	mov eax, 0
 	mov ebp, edi
 23:
-	mov DWORD PTR [ebp+3168], eax
+	mov DWORD PTR [ebp+2144], eax
 	add ebp, 4
 	mov edx, edi
-	add edx, 384
+	add edx, 256
 	cmp ebp, edx
 	jne 23b
 	mov eax, 1
-	mov DWORD PTR [edi+3168], eax
-	mov esi, 3120
+	mov DWORD PTR [edi+2144], eax
+	mov esi, 2080
 24:
 	mov ecx, 0
 	mov ebp, edi
 25:
-	mov eax, DWORD PTR [ebp+3168]
+	mov eax, DWORD PTR [ebp+2144]
 	mov edx, 0
 	cmp edx, ecx
-	adc eax, DWORD PTR [ebp+3168]
-	mov DWORD PTR [ebp+1616], eax
+	adc eax, DWORD PTR [ebp+2144]
+	mov DWORD PTR [ebp+1104], eax
 	sbb ecx, ecx
 	add ebp, 4
 	mov edx, edi
-	add edx, 384
+	add edx, 256
 	cmp ebp, edx
 	jne 25b
 	mov eax, 0
 	sub eax, ecx
-	mov DWORD PTR [edi+2000], eax
+	mov DWORD PTR [edi+1360], eax
 	mov ecx, 0
 	mov ebp, edi
 26:
-	mov eax, DWORD PTR [ebp+1616]
+	mov eax, DWORD PTR [ebp+1104]
 	mov edx, 0
 	cmp edx, ecx
 	sbb eax, DWORD PTR [ebp+64]
-	mov DWORD PTR [ebp+840], eax
+	mov DWORD PTR [ebp+584], eax
 	sbb ecx, ecx
 	add ebp, 4
 	mov edx, edi
-	add edx, 384
+	add edx, 256
 	cmp ebp, edx
 	jne 26b
-	mov eax, DWORD PTR [edi+2000]
+	mov eax, DWORD PTR [edi+1360]
 	mov edx, 0
 	cmp edx, ecx
 	sbb eax, 0
@@ -112,15 +112,15 @@ vg_dsa_pow_48_8:
 	mov ecx, eax
 	mov ebp, edi
 27:
-	mov eax, DWORD PTR [ebp+1616]
-	mov edx, DWORD PTR [ebp+840]
+	mov eax, DWORD PTR [ebp+1104]
+	mov edx, DWORD PTR [ebp+584]
 	xor edx, eax
 	and edx, ecx
 	xor eax, edx
-	mov DWORD PTR [ebp+3168], eax
+	mov DWORD PTR [ebp+2144], eax
 	add ebp, 4
 	mov edx, edi
-	add edx, 384
+	add edx, 256
 	cmp ebp, edx
 	jne 27b
 	sub esi, 1
@@ -131,48 +131,48 @@ vg_dsa_pow_48_8:
 	mov eax, 0
 	mov ebp, edi
 28:
-	mov DWORD PTR [ebp+3168], eax
+	mov DWORD PTR [ebp+2144], eax
 	add ebp, 4
 	mov edx, edi
-	add edx, 384
+	add edx, 256
 	cmp ebp, edx
 	jne 28b
 	mov eax, -2147483648
-	mov DWORD PTR [edi+3548], eax
-	mov esi, 49
+	mov DWORD PTR [edi+2396], eax
+	mov esi, 33
 29:
 	mov ecx, 0
 	mov ebp, edi
 210:
-	mov eax, DWORD PTR [ebp+3168]
+	mov eax, DWORD PTR [ebp+2144]
 	mov edx, 0
 	cmp edx, ecx
-	adc eax, DWORD PTR [ebp+3168]
-	mov DWORD PTR [ebp+1616], eax
+	adc eax, DWORD PTR [ebp+2144]
+	mov DWORD PTR [ebp+1104], eax
 	sbb ecx, ecx
 	add ebp, 4
 	mov edx, edi
-	add edx, 384
+	add edx, 256
 	cmp ebp, edx
 	jne 210b
 	mov eax, 0
 	sub eax, ecx
-	mov DWORD PTR [edi+2000], eax
+	mov DWORD PTR [edi+1360], eax
 	mov ecx, 0
 	mov ebp, edi
 211:
-	mov eax, DWORD PTR [ebp+1616]
+	mov eax, DWORD PTR [ebp+1104]
 	mov edx, 0
 	cmp edx, ecx
 	sbb eax, DWORD PTR [ebp+64]
-	mov DWORD PTR [ebp+840], eax
+	mov DWORD PTR [ebp+584], eax
 	sbb ecx, ecx
 	add ebp, 4
 	mov edx, edi
-	add edx, 384
+	add edx, 256
 	cmp ebp, edx
 	jne 211b
-	mov eax, DWORD PTR [edi+2000]
+	mov eax, DWORD PTR [edi+1360]
 	mov edx, 0
 	cmp edx, ecx
 	sbb eax, 0
@@ -181,15 +181,15 @@ vg_dsa_pow_48_8:
 	mov ecx, eax
 	mov ebp, edi
 212:
-	mov eax, DWORD PTR [ebp+1616]
-	mov edx, DWORD PTR [ebp+840]
+	mov eax, DWORD PTR [ebp+1104]
+	mov edx, DWORD PTR [ebp+584]
 	xor edx, eax
 	and edx, ecx
 	xor eax, edx
-	mov DWORD PTR [ebp+3168], eax
+	mov DWORD PTR [ebp+2144], eax
 	add ebp, 4
 	mov edx, edi
-	add edx, 384
+	add edx, 256
 	cmp ebp, edx
 	jne 212b
 	sub esi, 1
@@ -198,396 +198,400 @@ vg_dsa_pow_48_8:
 22:
 	lea esp, [esp-36]
 	mov DWORD PTR [esp], edi
-	mov eax, 881
+	mov eax, 593
 	mov DWORD PTR [esp+4], eax
-	mov eax, 48
+	mov eax, 32
 	mov DWORD PTR [esp+8], eax
 	mov eax, 64
 	mov DWORD PTR [esp+12], eax
 	mov eax, 0
 	mov DWORD PTR [esp+16], eax
-	mov eax, 840
+	mov eax, 584
 	mov DWORD PTR [esp+20], eax
-	mov eax, 3168
+	mov eax, 2144
 	mov DWORD PTR [esp+24], eax
-	mov eax, 3168
+	mov eax, 2144
 	mov DWORD PTR [esp+28], eax
-	mov eax, 3168
+	mov eax, 2144
 	mov DWORD PTR [esp+32], eax
 	call {vg_rsa_mont_mul_at}
 	lea esp, [esp+36]
 	lea esp, [esp-36]
 	mov DWORD PTR [esp], edi
-	mov eax, 881
+	mov eax, 593
 	mov DWORD PTR [esp+4], eax
-	mov eax, 48
+	mov eax, 32
 	mov DWORD PTR [esp+8], eax
 	mov eax, 64
 	mov DWORD PTR [esp+12], eax
 	mov eax, 0
 	mov DWORD PTR [esp+16], eax
-	mov eax, 840
+	mov eax, 584
 	mov DWORD PTR [esp+20], eax
-	mov eax, 3168
+	mov eax, 2144
 	mov DWORD PTR [esp+24], eax
-	mov eax, 3168
+	mov eax, 2144
 	mov DWORD PTR [esp+28], eax
-	mov eax, 3168
+	mov eax, 2144
 	mov DWORD PTR [esp+32], eax
 	call {vg_rsa_mont_mul_at}
 	lea esp, [esp+36]
 	lea esp, [esp-36]
 	mov DWORD PTR [esp], edi
-	mov eax, 881
+	mov eax, 593
 	mov DWORD PTR [esp+4], eax
-	mov eax, 48
+	mov eax, 32
 	mov DWORD PTR [esp+8], eax
 	mov eax, 64
 	mov DWORD PTR [esp+12], eax
 	mov eax, 0
 	mov DWORD PTR [esp+16], eax
-	mov eax, 840
+	mov eax, 584
 	mov DWORD PTR [esp+20], eax
-	mov eax, 3168
+	mov eax, 2144
 	mov DWORD PTR [esp+24], eax
-	mov eax, 3168
+	mov eax, 2144
 	mov DWORD PTR [esp+28], eax
-	mov eax, 3168
+	mov eax, 2144
 	mov DWORD PTR [esp+32], eax
 	call {vg_rsa_mont_mul_at}
 	lea esp, [esp+36]
 	lea esp, [esp-36]
 	mov DWORD PTR [esp], edi
-	mov eax, 881
+	mov eax, 593
 	mov DWORD PTR [esp+4], eax
-	mov eax, 48
+	mov eax, 32
 	mov DWORD PTR [esp+8], eax
 	mov eax, 64
 	mov DWORD PTR [esp+12], eax
 	mov eax, 0
 	mov DWORD PTR [esp+16], eax
-	mov eax, 840
+	mov eax, 584
 	mov DWORD PTR [esp+20], eax
-	mov eax, 3168
+	mov eax, 2144
 	mov DWORD PTR [esp+24], eax
-	mov eax, 3168
+	mov eax, 2144
 	mov DWORD PTR [esp+28], eax
-	mov eax, 3168
+	mov eax, 2144
 	mov DWORD PTR [esp+32], eax
 	call {vg_rsa_mont_mul_at}
 	lea esp, [esp+36]
 	lea esp, [esp-36]
 	mov DWORD PTR [esp], edi
-	mov eax, 881
+	mov eax, 593
 	mov DWORD PTR [esp+4], eax
-	mov eax, 48
+	mov eax, 32
 	mov DWORD PTR [esp+8], eax
 	mov eax, 64
 	mov DWORD PTR [esp+12], eax
 	mov eax, 0
 	mov DWORD PTR [esp+16], eax
-	mov eax, 840
+	mov eax, 584
 	mov DWORD PTR [esp+20], eax
-	mov eax, 3168
+	mov eax, 2144
 	mov DWORD PTR [esp+24], eax
-	mov eax, 3168
+	mov eax, 2144
 	mov DWORD PTR [esp+28], eax
-	mov eax, 3168
+	mov eax, 2144
 	mov DWORD PTR [esp+32], eax
 	call {vg_rsa_mont_mul_at}
 	lea esp, [esp+36]
 	lea esp, [esp-36]
 	mov DWORD PTR [esp], edi
-	mov eax, 881
+	mov eax, 593
 	mov DWORD PTR [esp+4], eax
-	mov eax, 48
+	mov eax, 32
 	mov DWORD PTR [esp+8], eax
 	mov eax, 64
 	mov DWORD PTR [esp+12], eax
 	mov eax, 0
 	mov DWORD PTR [esp+16], eax
-	mov eax, 840
+	mov eax, 584
 	mov DWORD PTR [esp+20], eax
-	mov eax, 3168
+	mov eax, 2144
 	mov DWORD PTR [esp+24], eax
-	mov eax, 3168
+	mov eax, 2144
 	mov DWORD PTR [esp+28], eax
-	mov eax, 3168
+	mov eax, 2144
 	mov DWORD PTR [esp+32], eax
 	call {vg_rsa_mont_mul_at}
 	lea esp, [esp+36]
 	mov ecx, 0
 	mov ebp, edi
 213:
-	mov eax, DWORD PTR [ebp+3944]
-	mov edx, DWORD PTR [ebp+3944]
+	mov eax, DWORD PTR [ebp+2664]
+	mov edx, DWORD PTR [ebp+2664]
 	xor edx, eax
 	and edx, ecx
 	xor eax, edx
-	mov DWORD PTR [ebp+5496], eax
+	mov DWORD PTR [ebp+3704], eax
 	add ebp, 4
 	mov edx, edi
-	add edx, 384
+	add edx, 256
 	cmp ebp, edx
 	jne 213b
 	lea esp, [esp-36]
 	mov DWORD PTR [esp], edi
-	mov eax, 881
+	mov eax, 593
 	mov DWORD PTR [esp+4], eax
-	mov eax, 48
+	mov eax, 32
 	mov DWORD PTR [esp+8], eax
 	mov eax, 64
 	mov DWORD PTR [esp+12], eax
 	mov eax, 0
 	mov DWORD PTR [esp+16], eax
-	mov eax, 840
+	mov eax, 584
 	mov DWORD PTR [esp+20], eax
-	mov eax, 3944
+	mov eax, 2664
 	mov DWORD PTR [esp+24], eax
-	mov eax, 3944
+	mov eax, 2664
 	mov DWORD PTR [esp+28], eax
-	mov eax, 3168
+	mov eax, 2144
 	mov DWORD PTR [esp+32], eax
 	call {vg_rsa_mont_mul_at}
 	lea esp, [esp+36]
 	lea esp, [esp-36]
 	mov DWORD PTR [esp], edi
-	mov eax, 881
+	mov eax, 593
 	mov DWORD PTR [esp+4], eax
-	mov eax, 48
+	mov eax, 32
 	mov DWORD PTR [esp+8], eax
 	mov eax, 64
 	mov DWORD PTR [esp+12], eax
 	mov eax, 0
 	mov DWORD PTR [esp+16], eax
-	mov eax, 840
+	mov eax, 584
 	mov DWORD PTR [esp+20], eax
-	mov eax, 5496
+	mov eax, 3704
 	mov DWORD PTR [esp+24], eax
-	mov eax, 5496
+	mov eax, 3704
 	mov DWORD PTR [esp+28], eax
-	mov eax, 3168
+	mov eax, 2144
 	mov DWORD PTR [esp+32], eax
 	call {vg_rsa_mont_mul_at}
 	lea esp, [esp+36]
 	mov eax, 0
 	mov ebp, edi
 214:
-	mov DWORD PTR [ebp+4720], eax
+	mov DWORD PTR [ebp+3184], eax
 	add ebp, 4
 	mov edx, edi
-	add edx, 384
+	add edx, 256
 	cmp ebp, edx
 	jne 214b
 	mov eax, 1
-	mov DWORD PTR [edi+4720], eax
+	mov DWORD PTR [edi+3184], eax
 	lea esp, [esp-36]
 	mov DWORD PTR [esp], edi
-	mov eax, 881
+	mov eax, 593
 	mov DWORD PTR [esp+4], eax
-	mov eax, 48
+	mov eax, 32
 	mov DWORD PTR [esp+8], eax
 	mov eax, 64
 	mov DWORD PTR [esp+12], eax
 	mov eax, 0
 	mov DWORD PTR [esp+16], eax
-	mov eax, 840
+	mov eax, 584
 	mov DWORD PTR [esp+20], eax
-	mov eax, 4720
+	mov eax, 3184
 	mov DWORD PTR [esp+24], eax
-	mov eax, 3168
+	mov eax, 2144
 	mov DWORD PTR [esp+28], eax
-	mov eax, 4720
+	mov eax, 3184
 	mov DWORD PTR [esp+32], eax
 	call {vg_rsa_mont_mul_at}
 	lea esp, [esp+36]
 	mov ecx, 0
 	mov ebp, edi
 215:
-	mov eax, DWORD PTR [ebp+4720]
-	mov edx, DWORD PTR [ebp+4720]
+	mov eax, DWORD PTR [ebp+3184]
+	mov edx, DWORD PTR [ebp+3184]
 	xor edx, eax
 	and edx, ecx
 	xor eax, edx
-	mov DWORD PTR [ebp+2392], eax
+	mov DWORD PTR [ebp+1624], eax
 	add ebp, 4
 	mov edx, edi
-	add edx, 384
+	add edx, 256
 	cmp ebp, edx
 	jne 215b
 	lea esp, [esp-36]
 	mov DWORD PTR [esp], edi
-	mov eax, 881
+	mov eax, 593
 	mov DWORD PTR [esp+4], eax
-	mov eax, 48
+	mov eax, 32
 	mov DWORD PTR [esp+8], eax
 	mov eax, 64
 	mov DWORD PTR [esp+12], eax
 	mov eax, 0
 	mov DWORD PTR [esp+16], eax
-	mov eax, 840
+	mov eax, 584
 	mov DWORD PTR [esp+20], eax
-	mov eax, 3168
+	mov eax, 2144
 	mov DWORD PTR [esp+24], eax
-	mov eax, 3944
+	mov eax, 2664
 	mov DWORD PTR [esp+28], eax
-	mov eax, 5496
+	mov eax, 3704
 	mov DWORD PTR [esp+32], eax
 	call {vg_rsa_mont_mul_at}
 	lea esp, [esp+36]
 	mov ecx, 0
 	mov ebp, edi
 216:
-	mov eax, DWORD PTR [ebp+3168]
-	mov edx, DWORD PTR [ebp+3168]
+	mov eax, DWORD PTR [ebp+2144]
+	mov edx, DWORD PTR [ebp+2144]
 	xor edx, eax
 	and edx, ecx
 	xor eax, edx
-	mov DWORD PTR [ebp+2776], eax
+	mov DWORD PTR [ebp+1880], eax
 	add ebp, 4
 	mov edx, edi
-	add edx, 384
+	add edx, 256
 	cmp ebp, edx
 	jne 216b
 	mov ecx, 0
 	mov ebp, edi
 217:
-	mov eax, DWORD PTR [ebp+5496]
-	mov edx, DWORD PTR [ebp+5496]
+	mov eax, DWORD PTR [ebp+3704]
+	mov edx, DWORD PTR [ebp+3704]
 	xor edx, eax
 	and edx, ecx
 	xor eax, edx
-	mov DWORD PTR [ebp+3168], eax
+	mov DWORD PTR [ebp+2144], eax
 	add ebp, 4
 	mov edx, edi
-	add edx, 384
+	add edx, 256
 	cmp ebp, edx
 	jne 217b
 	lea esp, [esp-36]
 	mov DWORD PTR [esp], edi
-	mov eax, 881
+	mov eax, 593
 	mov DWORD PTR [esp+4], eax
-	mov eax, 48
+	mov eax, 32
 	mov DWORD PTR [esp+8], eax
 	mov eax, 64
 	mov DWORD PTR [esp+12], eax
 	mov eax, 0
 	mov DWORD PTR [esp+16], eax
-	mov eax, 840
+	mov eax, 584
 	mov DWORD PTR [esp+20], eax
-	mov eax, 5496
+	mov eax, 3704
 	mov DWORD PTR [esp+24], eax
-	mov eax, 3168
+	mov eax, 2144
 	mov DWORD PTR [esp+28], eax
-	mov eax, 3944
+	mov eax, 2664
 	mov DWORD PTR [esp+32], eax
 	call {vg_rsa_mont_mul_at}
 	lea esp, [esp+36]
 	mov ecx, 0
 	mov ebp, edi
 218:
-	mov eax, DWORD PTR [ebp+5496]
-	mov edx, DWORD PTR [ebp+5496]
+	mov eax, DWORD PTR [ebp+3704]
+	mov edx, DWORD PTR [ebp+3704]
 	xor edx, eax
 	and edx, ecx
 	xor eax, edx
-	mov DWORD PTR [ebp+3168], eax
+	mov DWORD PTR [ebp+2144], eax
 	add ebp, 4
 	mov edx, edi
-	add edx, 384
+	add edx, 256
 	cmp ebp, edx
 	jne 218b
 	lea esp, [esp-36]
 	mov DWORD PTR [esp], edi
-	mov eax, 881
+	mov eax, 593
 	mov DWORD PTR [esp+4], eax
-	mov eax, 48
+	mov eax, 32
 	mov DWORD PTR [esp+8], eax
 	mov eax, 64
 	mov DWORD PTR [esp+12], eax
 	mov eax, 0
 	mov DWORD PTR [esp+16], eax
-	mov eax, 840
+	mov eax, 584
 	mov DWORD PTR [esp+20], eax
-	mov eax, 5496
+	mov eax, 3704
 	mov DWORD PTR [esp+24], eax
-	mov eax, 5496
+	mov eax, 3704
 	mov DWORD PTR [esp+28], eax
-	mov eax, 3944
+	mov eax, 2664
 	mov DWORD PTR [esp+32], eax
 	call {vg_rsa_mont_mul_at}
 	lea esp, [esp+36]
 	mov ecx, 0
 	mov ebp, edi
 219:
-	mov eax, DWORD PTR [ebp+5496]
-	mov edx, DWORD PTR [ebp+5496]
+	mov eax, DWORD PTR [ebp+3704]
+	mov edx, DWORD PTR [ebp+3704]
 	xor edx, eax
 	and edx, ecx
 	xor eax, edx
-	mov DWORD PTR [ebp+2776], eax
+	mov DWORD PTR [ebp+1880], eax
 	add ebp, 4
 	mov edx, edi
-	add edx, 384
+	add edx, 256
 	cmp ebp, edx
 	jne 219b
-	mov esi, 128
+	mov esi, DWORD PTR [esp+8]
+	add esi, esi
+	add esi, esi
 220:
 	lea esp, [esp-36]
 	mov DWORD PTR [esp], edi
-	mov eax, 881
+	mov eax, 593
 	mov DWORD PTR [esp+4], eax
-	mov eax, 48
+	mov eax, 32
 	mov DWORD PTR [esp+8], eax
 	mov eax, 64
 	mov DWORD PTR [esp+12], eax
 	mov eax, 0
 	mov DWORD PTR [esp+16], eax
-	mov eax, 840
+	mov eax, 584
 	mov DWORD PTR [esp+20], eax
-	mov eax, 4720
+	mov eax, 3184
 	mov DWORD PTR [esp+24], eax
-	mov eax, 4720
+	mov eax, 3184
 	mov DWORD PTR [esp+28], eax
-	mov eax, 4720
+	mov eax, 3184
 	mov DWORD PTR [esp+32], eax
 	call {vg_rsa_mont_mul_at}
 	lea esp, [esp+36]
 	lea esp, [esp-36]
 	mov DWORD PTR [esp], edi
-	mov eax, 881
+	mov eax, 593
 	mov DWORD PTR [esp+4], eax
-	mov eax, 48
+	mov eax, 32
 	mov DWORD PTR [esp+8], eax
 	mov eax, 64
 	mov DWORD PTR [esp+12], eax
 	mov eax, 0
 	mov DWORD PTR [esp+16], eax
-	mov eax, 840
+	mov eax, 584
 	mov DWORD PTR [esp+20], eax
-	mov eax, 4720
+	mov eax, 3184
 	mov DWORD PTR [esp+24], eax
-	mov eax, 4720
+	mov eax, 3184
 	mov DWORD PTR [esp+28], eax
-	mov eax, 4720
+	mov eax, 3184
 	mov DWORD PTR [esp+32], eax
 	call {vg_rsa_mont_mul_at}
 	lea esp, [esp+36]
-	mov eax, DWORD PTR [edi+6300]
+	mov eax, DWORD PTR [esp+8]
+	add eax, edi
+	mov eax, DWORD PTR [eax+4220]
 	shr eax, 30
 	mov DWORD PTR [edi+4], eax
 	mov ecx, 0
 	mov ebp, edi
 221:
-	mov eax, DWORD PTR [ebp+2392]
-	mov edx, DWORD PTR [ebp+2392]
+	mov eax, DWORD PTR [ebp+1624]
+	mov edx, DWORD PTR [ebp+1624]
 	xor edx, eax
 	and edx, ecx
 	xor eax, edx
-	mov DWORD PTR [ebp+5496], eax
+	mov DWORD PTR [ebp+3704], eax
 	add ebp, 4
 	mov edx, edi
-	add edx, 384
+	add edx, 256
 	cmp ebp, edx
 	jne 221b
 	mov eax, DWORD PTR [edi+4]
@@ -598,15 +602,15 @@ vg_dsa_pow_48_8:
 	sub ecx, eax
 	mov ebp, edi
 222:
-	mov eax, DWORD PTR [ebp+5496]
-	mov edx, DWORD PTR [ebp+3944]
+	mov eax, DWORD PTR [ebp+3704]
+	mov edx, DWORD PTR [ebp+2664]
 	xor edx, eax
 	and edx, ecx
 	xor eax, edx
-	mov DWORD PTR [ebp+5496], eax
+	mov DWORD PTR [ebp+3704], eax
 	add ebp, 4
 	mov edx, edi
-	add edx, 384
+	add edx, 256
 	cmp ebp, edx
 	jne 222b
 	mov eax, DWORD PTR [edi+4]
@@ -617,15 +621,15 @@ vg_dsa_pow_48_8:
 	sub ecx, eax
 	mov ebp, edi
 223:
-	mov eax, DWORD PTR [ebp+5496]
-	mov edx, DWORD PTR [ebp+3168]
+	mov eax, DWORD PTR [ebp+3704]
+	mov edx, DWORD PTR [ebp+2144]
 	xor edx, eax
 	and edx, ecx
 	xor eax, edx
-	mov DWORD PTR [ebp+5496], eax
+	mov DWORD PTR [ebp+3704], eax
 	add ebp, 4
 	mov edx, edi
-	add edx, 384
+	add edx, 256
 	cmp ebp, edx
 	jne 223b
 	mov eax, DWORD PTR [edi+4]
@@ -636,65 +640,65 @@ vg_dsa_pow_48_8:
 	sub ecx, eax
 	mov ebp, edi
 224:
-	mov eax, DWORD PTR [ebp+5496]
-	mov edx, DWORD PTR [ebp+2776]
+	mov eax, DWORD PTR [ebp+3704]
+	mov edx, DWORD PTR [ebp+1880]
 	xor edx, eax
 	and edx, ecx
 	xor eax, edx
-	mov DWORD PTR [ebp+5496], eax
+	mov DWORD PTR [ebp+3704], eax
 	add ebp, 4
 	mov edx, edi
-	add edx, 384
+	add edx, 256
 	cmp ebp, edx
 	jne 224b
 	lea esp, [esp-36]
 	mov DWORD PTR [esp], edi
-	mov eax, 881
+	mov eax, 593
 	mov DWORD PTR [esp+4], eax
-	mov eax, 48
+	mov eax, 32
 	mov DWORD PTR [esp+8], eax
 	mov eax, 64
 	mov DWORD PTR [esp+12], eax
 	mov eax, 0
 	mov DWORD PTR [esp+16], eax
-	mov eax, 840
+	mov eax, 584
 	mov DWORD PTR [esp+20], eax
-	mov eax, 4720
+	mov eax, 3184
 	mov DWORD PTR [esp+24], eax
-	mov eax, 4720
+	mov eax, 3184
 	mov DWORD PTR [esp+28], eax
-	mov eax, 5496
+	mov eax, 3704
 	mov DWORD PTR [esp+32], eax
 	call {vg_rsa_mont_mul_at}
 	lea esp, [esp+36]
 	mov ecx, 0
 	mov ebp, edi
+	mov edx, edi
+	add edx, DWORD PTR [esp+8]
 225:
-	mov eax, DWORD PTR [ebp+6272]
+	mov eax, DWORD PTR [ebp+4224]
 	mov ebx, eax
 	shr ebx, 31
 	add eax, eax
 	add eax, ecx
-	mov DWORD PTR [ebp+6272], eax
+	mov DWORD PTR [ebp+4224], eax
 	mov ecx, ebx
 	add ebp, 4
-	mov edx, edi
-	add edx, 32
 	cmp ebp, edx
 	jne 225b
 	mov ecx, 0
 	mov ebp, edi
+	mov edx, edi
+	add edx, DWORD PTR [esp+8]
 226:
-	mov eax, DWORD PTR [ebp+6272]
+	mov eax, DWORD PTR [ebp+4224]
 	mov ebx, eax
 	shr ebx, 31
 	add eax, eax
 	add eax, ecx
-	mov DWORD PTR [ebp+6272], eax
+	mov DWORD PTR [ebp+4224], eax
 	mov ecx, ebx
 	add ebp, 4
-	mov edx, edi
-	add edx, 32
 	cmp ebp, edx
 	jne 226b
 	sub esi, 1
@@ -703,31 +707,31 @@ vg_dsa_pow_48_8:
 	mov eax, 0
 	mov ebp, edi
 227:
-	mov DWORD PTR [ebp+5496], eax
+	mov DWORD PTR [ebp+3704], eax
 	add ebp, 4
 	mov edx, edi
-	add edx, 384
+	add edx, 256
 	cmp ebp, edx
 	jne 227b
 	mov eax, 1
-	mov DWORD PTR [edi+5496], eax
+	mov DWORD PTR [edi+3704], eax
 	lea esp, [esp-36]
 	mov DWORD PTR [esp], edi
-	mov eax, 881
+	mov eax, 593
 	mov DWORD PTR [esp+4], eax
-	mov eax, 48
+	mov eax, 32
 	mov DWORD PTR [esp+8], eax
 	mov eax, 64
 	mov DWORD PTR [esp+12], eax
 	mov eax, 0
 	mov DWORD PTR [esp+16], eax
-	mov eax, 840
+	mov eax, 584
 	mov DWORD PTR [esp+20], eax
-	mov eax, 4720
+	mov eax, 3184
 	mov DWORD PTR [esp+24], eax
-	mov eax, 4720
+	mov eax, 3184
 	mov DWORD PTR [esp+28], eax
-	mov eax, 5496
+	mov eax, 3704
 	mov DWORD PTR [esp+32], eax
 	call {vg_rsa_mont_mul_at}
 	lea esp, [esp+36]

@@ -3653,10 +3653,10 @@ vg_dsa_derive_key:
 	add edx, 236
 	cmp ebp, edx
 	jne 251b
-	mov eax, 593
+	mov eax, 20
 	push eax
 	push edi
-	call {vg_dsa_pow_32_5}
+	call {vg_dsa_pow_32}
 	pop eax
 	pop eax
 	mov esi, edi
@@ -3852,10 +3852,10 @@ vg_dsa_derive_key:
 	add edx, 236
 	cmp ebp, edx
 	jne 264b
-	mov eax, 593
+	mov eax, 20
 	push eax
 	push edi
-	call {vg_dsa_pow_32_5}
+	call {vg_dsa_pow_32}
 	pop eax
 	pop eax
 	mov esi, edi
@@ -4632,10 +4632,10 @@ vg_dsa_derive_key:
 	add edx, 352
 	cmp ebp, edx
 	jne 2117b
-	mov eax, 881
+	mov eax, 32
 	push eax
 	push edi
-	call {vg_dsa_pow_48_8}
+	call {vg_dsa_pow_48}
 	pop eax
 	pop eax
 	mov esi, edi
@@ -4827,10 +4827,10 @@ vg_dsa_derive_key:
 	add edx, 352
 	cmp ebp, edx
 	jne 2130b
-	mov eax, 881
+	mov eax, 32
 	push eax
 	push edi
-	call {vg_dsa_pow_48_8}
+	call {vg_dsa_pow_48}
 	pop eax
 	pop eax
 	mov esi, edi
@@ -5554,10 +5554,10 @@ vg_dsa_derive_key:
 	add edx, 224
 	cmp ebp, edx
 	jne 2179b
-	mov eax, 593
+	mov eax, 32
 	push eax
 	push edi
-	call {vg_dsa_pow_32_8}
+	call {vg_dsa_pow_32}
 	pop eax
 	pop eax
 	mov esi, edi
@@ -5749,10 +5749,10 @@ vg_dsa_derive_key:
 	add edx, 224
 	cmp ebp, edx
 	jne 2192b
-	mov eax, 593
+	mov eax, 32
 	push eax
 	push edi
-	call {vg_dsa_pow_32_8}
+	call {vg_dsa_pow_32}
 	pop eax
 	pop eax
 	mov esi, edi
@@ -6482,10 +6482,10 @@ vg_dsa_derive_key:
 	add edx, 228
 	cmp ebp, edx
 	jne 2241b
-	mov eax, 593
+	mov eax, 28
 	push eax
 	push edi
-	call {vg_dsa_pow_32_7}
+	call {vg_dsa_pow_32}
 	pop eax
 	pop eax
 	mov esi, edi
@@ -6681,10 +6681,10 @@ vg_dsa_derive_key:
 	add edx, 228
 	cmp ebp, edx
 	jne 2254b
-	mov eax, 593
+	mov eax, 28
 	push eax
 	push edi
-	call {vg_dsa_pow_32_7}
+	call {vg_dsa_pow_32}
 	pop eax
 	pop eax
 	mov esi, edi
@@ -7281,10 +7281,10 @@ vg_dsa_derive_key:
 	add edx, 108
 	cmp ebp, edx
 	jne 2293b
-	mov eax, 305
+	mov eax, 20
 	push eax
 	push edi
-	call {vg_dsa_pow_16_5}
+	call {vg_dsa_pow_16}
 	pop eax
 	pop eax
 	mov esi, edi
@@ -7480,10 +7480,10 @@ vg_dsa_derive_key:
 	add edx, 108
 	cmp ebp, edx
 	jne 2306b
-	mov eax, 305
+	mov eax, 20
 	push eax
 	push edi
-	call {vg_dsa_pow_16_5}
+	call {vg_dsa_pow_16}
 	pop eax
 	pop eax
 	mov esi, edi
@@ -8393,10 +8393,10 @@ vg_dsa_validate_private_key:
 	add edx, 236
 	cmp ebp, edx
 	jne 261b
-	mov eax, 593
+	mov eax, 20
 	push eax
 	push edi
-	call {vg_dsa_pow_32_5}
+	call {vg_dsa_pow_32}
 	pop eax
 	pop eax
 	mov esi, edi
@@ -8656,10 +8656,10 @@ vg_dsa_validate_private_key:
 	add edx, 236
 	cmp ebp, edx
 	jne 278b
-	mov eax, 593
+	mov eax, 20
 	push eax
 	push edi
-	call {vg_dsa_pow_32_5}
+	call {vg_dsa_pow_32}
 	pop eax
 	pop eax
 	mov esi, edi
@@ -9515,10 +9515,10 @@ vg_dsa_validate_private_key:
 	add edx, 352
 	cmp ebp, edx
 	jne 2135b
-	mov eax, 881
+	mov eax, 32
 	push eax
 	push edi
-	call {vg_dsa_pow_48_8}
+	call {vg_dsa_pow_48}
 	pop eax
 	pop eax
 	mov esi, edi
@@ -9770,10 +9770,10 @@ vg_dsa_validate_private_key:
 	add edx, 352
 	cmp ebp, edx
 	jne 2152b
-	mov eax, 881
+	mov eax, 32
 	push eax
 	push edi
-	call {vg_dsa_pow_48_8}
+	call {vg_dsa_pow_48}
 	pop eax
 	pop eax
 	mov esi, edi
@@ -10576,10 +10576,10 @@ vg_dsa_validate_private_key:
 	add edx, 224
 	cmp ebp, edx
 	jne 2205b
-	mov eax, 593
+	mov eax, 32
 	push eax
 	push edi
-	call {vg_dsa_pow_32_8}
+	call {vg_dsa_pow_32}
 	pop eax
 	pop eax
 	mov esi, edi
@@ -10831,10 +10831,10 @@ vg_dsa_validate_private_key:
 	add edx, 224
 	cmp ebp, edx
 	jne 2222b
-	mov eax, 593
+	mov eax, 32
 	push eax
 	push edi
-	call {vg_dsa_pow_32_8}
+	call {vg_dsa_pow_32}
 	pop eax
 	pop eax
 	mov esi, edi
@@ -11645,10 +11645,10 @@ vg_dsa_validate_private_key:
 	add edx, 228
 	cmp ebp, edx
 	jne 2275b
-	mov eax, 593
+	mov eax, 28
 	push eax
 	push edi
-	call {vg_dsa_pow_32_7}
+	call {vg_dsa_pow_32}
 	pop eax
 	pop eax
 	mov esi, edi
@@ -11908,10 +11908,10 @@ vg_dsa_validate_private_key:
 	add edx, 228
 	cmp ebp, edx
 	jne 2292b
-	mov eax, 593
+	mov eax, 28
 	push eax
 	push edi
-	call {vg_dsa_pow_32_7}
+	call {vg_dsa_pow_32}
 	pop eax
 	pop eax
 	mov esi, edi
@@ -12589,10 +12589,10 @@ vg_dsa_validate_private_key:
 	add edx, 108
 	cmp ebp, edx
 	jne 2335b
-	mov eax, 305
+	mov eax, 20
 	push eax
 	push edi
-	call {vg_dsa_pow_16_5}
+	call {vg_dsa_pow_16}
 	pop eax
 	pop eax
 	mov esi, edi
@@ -12852,10 +12852,10 @@ vg_dsa_validate_private_key:
 	add edx, 108
 	cmp ebp, edx
 	jne 2352b
-	mov eax, 305
+	mov eax, 20
 	push eax
 	push edi
-	call {vg_dsa_pow_16_5}
+	call {vg_dsa_pow_16}
 	pop eax
 	pop eax
 	mov esi, edi
@@ -14005,10 +14005,10 @@ vg_dsa_validate_public_key:
 	add edx, 236
 	cmp ebp, edx
 	jne 261b
-	mov eax, 593
+	mov eax, 20
 	push eax
 	push edi
-	call {vg_dsa_pow_32_5}
+	call {vg_dsa_pow_32}
 	pop eax
 	pop eax
 	mov esi, edi
@@ -14140,10 +14140,10 @@ vg_dsa_validate_public_key:
 	add edx, 236
 	cmp ebp, edx
 	jne 270b
-	mov eax, 593
+	mov eax, 20
 	push eax
 	push edi
-	call {vg_dsa_pow_32_5}
+	call {vg_dsa_pow_32}
 	pop eax
 	pop eax
 	mov esi, edi
@@ -14996,10 +14996,10 @@ vg_dsa_validate_public_key:
 	add edx, 352
 	cmp ebp, edx
 	jne 2127b
-	mov eax, 881
+	mov eax, 32
 	push eax
 	push edi
-	call {vg_dsa_pow_48_8}
+	call {vg_dsa_pow_48}
 	pop eax
 	pop eax
 	mov esi, edi
@@ -15131,10 +15131,10 @@ vg_dsa_validate_public_key:
 	add edx, 352
 	cmp ebp, edx
 	jne 2136b
-	mov eax, 881
+	mov eax, 32
 	push eax
 	push edi
-	call {vg_dsa_pow_48_8}
+	call {vg_dsa_pow_48}
 	pop eax
 	pop eax
 	mov esi, edi
@@ -15934,10 +15934,10 @@ vg_dsa_validate_public_key:
 	add edx, 224
 	cmp ebp, edx
 	jne 2189b
-	mov eax, 593
+	mov eax, 32
 	push eax
 	push edi
-	call {vg_dsa_pow_32_8}
+	call {vg_dsa_pow_32}
 	pop eax
 	pop eax
 	mov esi, edi
@@ -16069,10 +16069,10 @@ vg_dsa_validate_public_key:
 	add edx, 224
 	cmp ebp, edx
 	jne 2198b
-	mov eax, 593
+	mov eax, 32
 	push eax
 	push edi
-	call {vg_dsa_pow_32_8}
+	call {vg_dsa_pow_32}
 	pop eax
 	pop eax
 	mov esi, edi
@@ -16880,10 +16880,10 @@ vg_dsa_validate_public_key:
 	add edx, 228
 	cmp ebp, edx
 	jne 2251b
-	mov eax, 593
+	mov eax, 28
 	push eax
 	push edi
-	call {vg_dsa_pow_32_7}
+	call {vg_dsa_pow_32}
 	pop eax
 	pop eax
 	mov esi, edi
@@ -17015,10 +17015,10 @@ vg_dsa_validate_public_key:
 	add edx, 228
 	cmp ebp, edx
 	jne 2260b
-	mov eax, 593
+	mov eax, 28
 	push eax
 	push edi
-	call {vg_dsa_pow_32_7}
+	call {vg_dsa_pow_32}
 	pop eax
 	pop eax
 	mov esi, edi
@@ -17693,10 +17693,10 @@ vg_dsa_validate_public_key:
 	add edx, 108
 	cmp ebp, edx
 	jne 2303b
-	mov eax, 305
+	mov eax, 20
 	push eax
 	push edi
-	call {vg_dsa_pow_16_5}
+	call {vg_dsa_pow_16}
 	pop eax
 	pop eax
 	mov esi, edi
@@ -17828,10 +17828,10 @@ vg_dsa_validate_public_key:
 	add edx, 108
 	cmp ebp, edx
 	jne 2312b
-	mov eax, 305
+	mov eax, 20
 	push eax
 	push edi
-	call {vg_dsa_pow_16_5}
+	call {vg_dsa_pow_16}
 	pop eax
 	pop eax
 	mov esi, edi
@@ -26689,10 +26689,10 @@ vg_dsa_parameter_search_sha1_shani_sha256_shani:
 	add edx, 356
 	cmp ebp, edx
 	jne 270b
-	mov eax, 881
+	mov eax, 356
 	push eax
 	push edi
-	call {vg_dsa_pow_48_89}
+	call {vg_dsa_pow_48}
 	pop eax
 	pop eax
 	mov ecx, 0
@@ -27711,10 +27711,10 @@ vg_dsa_parameter_search_sha1_shani_sha256_shani:
 	add edx, 228
 	cmp ebp, edx
 	jne 2161b
-	mov eax, 593
+	mov eax, 228
 	push eax
 	push edi
-	call {vg_dsa_pow_32_57}
+	call {vg_dsa_pow_32}
 	pop eax
 	pop eax
 	mov ecx, 0
@@ -28716,10 +28716,10 @@ vg_dsa_parameter_search_sha1_shani_sha256_shani:
 	add edx, 112
 	cmp ebp, edx
 	jne 2252b
-	mov eax, 305
+	mov eax, 112
 	push eax
 	push edi
-	call {vg_dsa_pow_16_28}
+	call {vg_dsa_pow_16}
 	pop eax
 	pop eax
 	mov ecx, 0
@@ -29804,10 +29804,10 @@ vg_dsa_parameter_search:
 	add edx, 356
 	cmp ebp, edx
 	jne 270b
-	mov eax, 881
+	mov eax, 356
 	push eax
 	push edi
-	call {vg_dsa_pow_48_89}
+	call {vg_dsa_pow_48}
 	pop eax
 	pop eax
 	mov ecx, 0
@@ -30826,10 +30826,10 @@ vg_dsa_parameter_search:
 	add edx, 228
 	cmp ebp, edx
 	jne 2161b
-	mov eax, 593
+	mov eax, 228
 	push eax
 	push edi
-	call {vg_dsa_pow_32_57}
+	call {vg_dsa_pow_32}
 	pop eax
 	pop eax
 	mov ecx, 0
@@ -31831,10 +31831,10 @@ vg_dsa_parameter_search:
 	add edx, 112
 	cmp ebp, edx
 	jne 2252b
-	mov eax, 305
+	mov eax, 112
 	push eax
 	push edi
-	call {vg_dsa_pow_16_28}
+	call {vg_dsa_pow_16}
 	pop eax
 	pop eax
 	mov ecx, 0

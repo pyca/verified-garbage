@@ -7,6 +7,7 @@ import VerifiedGarbage.Proof.Framework.Mem
 import VerifiedGarbage.Proof.Framework.PlainSimp
 import VerifiedGarbage.Proof.Mont.Words
 import VerifiedGarbage.TCB.X86.State
+public import VerifiedGarbage.TCB.X86.Target
 
 /-! # Workspace frames that account for helper-call stack writes
 
@@ -28,6 +29,15 @@ def StackOuts (base : Addr) (sp : BitVec 32) (rs : List (Nat × Nat)) (m m' : Me
 calls of its Montgomery multiplications. -/
 def Pow.Room (sp : BitVec 32) (base : Addr) (size : Nat) : Prop :=
   108 ≤ sp.toNat ∧ (sp.toNat ≤ base.toNat ∨ base.toNat + size + 108 ≤ sp.toNat)
+
+/-- On entry to a helper, its second argument: the word `w` its caller passed,
+which it may read, and the 12 bytes of its arguments and return address,
+below 2³² and apart from every writable region. -/
+structure Arg1 (w : Nat) (v : State) : Prop where
+  val : arg v 1 = BitVec.ofNat 32 w
+  rd : InRegions (v.rd ++ v.wr) (argAddr v 1) 4
+  fit : (v.gpr .esp).toNat + 12 ≤ 2 ^ 32
+  apart : ∀ r ∈ v.wr, Region.Disjoint ⟨(v.gpr .esp).setWidth 64, 12⟩ r
 
 namespace StackOuts
 
