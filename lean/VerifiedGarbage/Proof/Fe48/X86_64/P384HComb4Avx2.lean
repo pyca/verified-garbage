@@ -1101,7 +1101,7 @@ theorem start_ok {xy : Nat → Nat → Fin p × Fin p} {X : Nat} {s : State} (hc
     have hj := lt_tK hj
     rcases (by omega : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 4 ∨ j = 5 ∨ j = 6 ∨ j = 7 ∨ j = 8 ∨ j = 9 ∨ j = 10 ∨ j = 11) with
       rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-      simp [outX, firstAO, firstO, evF, sxy, e4, accV, tV, eKN, u3K, accK, fin1, Fin.mul_one, Fin.one_mul, Fin.zero_add, t1]
+      simp [outX, firstAO, firstO, evF, sxy, e4, accV, tV, accK, fin1, Fin.one_mul, Fin.zero_add, t1]
   have lb' : l.gpr .rbx = BitVec.ofNat 64 30 := by rw [ll0.keep.gpr _ (by decide), kb', jb]
   refine WP.mono_syms (tail_ok rl (by decide) (by decide) lb' Hl') fun t ⟨kt, rt, tb, Ht⟩ st => ?_
   have lt := kt.mono (show ∀ q ∈ [Reg.rbx], q ∈ lpR by decide)
