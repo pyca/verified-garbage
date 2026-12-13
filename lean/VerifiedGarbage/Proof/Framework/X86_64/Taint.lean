@@ -41,8 +41,9 @@ first.
 The SSE registers are secret, but for those `movq xmm, r64` wrote from a
 public register (`xregs`), which `movq r64, xmm` reads back as public: a
 function can keep callee-saved registers in them without making its callers'
-registers secret. Any other write to the vector registers forgets them all
-(`noX`).
+registers secret. An SSE operation, or a 16-byte load, forgets only the
+register it writes (`eraseX`), so that SSE code between the two keeps them;
+any other write to the vector registers forgets them all (`noX`).
 
 The opmask registers `k0`–`k7` known to be public are `kregs`. `kmovw k, r32`
 gives `k` the taint of `r32`, `kmovw r32, k` gives `r32` the taint of `k`, and
@@ -112,6 +113,11 @@ def xpub (τ : T) (r : XReg) : Bool := τ.xregs.mem r
 
 def kpub (τ : T) (k : KReg) : Bool := τ.kregs.mem k
 
+/-- The register an SSE operation writes. -/
+def _root_.VG.X86_64.XOp.dst : XOp → XReg
+  | .bin _ d _ | .shift _ d _ | .pshufd d .. | .palignr d .. | .pblendw d .. | .sha256rnds2 d _
+  | .sha1rnds4 d .. | .movq d _ | .aeskeygenassist d .. | .pclmulqdq d .. => d
+
 /-- `τ` after a write to the vector registers other than `movq xmm, r64`. It
 does not look at `τ`, so the kernel does no more work on vector code than
 before SSE registers were tracked. -/
@@ -120,6 +126,13 @@ def noX (τ : T) : T := match τ with | ⟨rg, f, l, b, sl, lo, _, k⟩ => ⟨rg
 theorem noX_eq (τ : T) : noX τ = { τ with xregs := .empty } := rfl
 
 theorem noX_regs (τ : T) : (noX τ).regs = τ.regs := rfl
+
+/-- `τ` after a write to the SSE register `d` alone. -/
+def eraseX (τ : T) (d : XReg) : T := match τ with | ⟨rg, f, l, b, sl, lo, x, k⟩ => ⟨rg, f, l, b, sl, lo, x.erase d, k⟩
+
+theorem eraseX_eq (τ : T) (d : XReg) : eraseX τ d = { τ with xregs := τ.xregs.erase d } := rfl
+
+theorem eraseX_regs (τ : T) (d : XReg) : (eraseX τ d).regs = τ.regs := rfl
 
 /-- Writable region `i`. -/
 def region (s : State) (i : Nat) : Region := s.wr.getD i ⟨0, 0⟩
@@ -380,10 +393,11 @@ def step (τ : T) : Instr → Option T
     some { τ with regs := set τ d false, bases := kill τ d, lo := .empty, kregs := τ.kregs.insert .k1 }
   | .kmovwR d k => some { τ with regs := set τ d (kpub τ k), bases := kill τ d, lo := .empty }
   | .movqR d r => some { τ with regs := set τ d (xpub τ r), bases := kill τ d, lo := .empty }
-  | .movdquLoad _ m => if memPub τ m then some (noX τ) else none
+  | .movdquLoad d m => if memPub τ m then some (eraseX τ d) else none
   | .movdquStore m _ => storeStep τ m 16 false
   | .xop (.movq d r) => some { τ with xregs := setX τ d (pub τ r) }
-  | .xop _ | .vop _ => some (noX τ)
+  | .xop op => some (eraseX τ op.dst)
+  | .vop _ => some (noX τ)
   | .vmovdquLoad _ _ m | .vbroadcasti128 _ m | .vmovqLoad _ m | .vpbroadcastqLoad _ m | .vbinLoad _ _ _ _ m => if memPub τ m then some (noX τ) else none
   -- Words of a table of constants: secret, as every vector register the
   -- analysis does not track. Its offset in the table is observed.
@@ -954,6 +968,19 @@ instance : SpTest isa keepsSp where
 /-- An SSE instruction on registers changes only the SSE registers. -/
 theorem XOp.exec_eq (op : XOp) (s : State) : op.exec s = { s with xmm := (op.exec s).xmm } := by
   cases op <;> rfl
+
+theorem XOp.exec_xmm {op : XOp} {x : XReg} (h : op.dst ≠ x) (s : State) : (op.exec s).xmm x = s.xmm x := by
+  cases op <;> simp only [XOp.dst] at h <;>
+    simp only [XOp.exec, State.setXmm, Ne.symm h, ↓reduceIte]
+
+/-- Changing only the SSE register `d`. -/
+theorem Agree.withXmmErase {τ : T} {s₁ s₂ : State} (ha : Agree τ s₁ s₂) (d : XReg) (x₁ x₂ : XReg → BitVec 128)
+    (h₁ : ∀ r, r ≠ d → x₁ r = s₁.xmm r) (h₂ : ∀ r, r ≠ d → x₂ r = s₂.xmm r) :
+    Agree (eraseX τ d) { s₁ with xmm := x₁ } { s₂ with xmm := x₂ } :=
+  eraseX_eq τ d ▸ ha.keep ha.rf rfl rfl rfl rfl rfl rfl ha.wf₁.2 ha.wf₂.2 ha.lo (fun r hr => by
+    obtain ⟨hne, hr⟩ := RegSet.mem_erase.mp hr
+    show x₁ r = x₂ r
+    rw [h₁ r hne, h₂ r hne]; exact ha.xr r hr) ha.kr
 
 /-- An AVX instruction on registers changes only the vector registers. -/
 theorem VOp.exec_eq (op : VOp) (s : State) :
@@ -1537,7 +1564,9 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
     rename_i hok; cases hs
     simp only [reduceExec, Option.map_eq_some_iff] at e₁ e₂
     obtain ⟨v₁, -, rfl⟩ := e₁; obtain ⟨v₂, -, rfl⟩ := e₂
-    exact ⟨congrArg (fun a => [a]) (ha.ea hok), ha.withXmm _ _⟩
+    exact ⟨congrArg (fun a => [a]) (ha.ea hok), ha.withXmmErase d _ _
+      (fun r hr => by simp [hr])
+      (fun r hr => by simp [hr])⟩
   | movdquStore m r =>
     simp only [reduceStep, storeStep] at hs
     split at hs <;> [skip; cases hs]
@@ -1572,7 +1601,8 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
       simp only [hop, reduceStep, Option.some.injEq] at hs
       subst hs
       rw [← hop, XOp.exec_eq op s₁, XOp.exec_eq op s₂]
-      exact ha.withXmm _ _
+      exact ha.withXmmErase op.dst _ _ (fun r hr => XOp.exec_xmm (Ne.symm hr) s₁)
+        (fun r hr => XOp.exec_xmm (Ne.symm hr) s₂)
   | vop op =>
     simp only [reduceStep, Option.some.injEq] at hs
     subst hs
@@ -2728,10 +2758,11 @@ def stepK (τ : T) : Instr → Option T
     some { τ with regs := setK τ d false, bases := killK τ d, lo := .empty, kregs := τ.kregs.insert .k1 }
   | .kmovwR d k => some { τ with regs := setK τ d (kpub τ k), bases := killK τ d, lo := .empty }
   | .movqR d r => some { τ with regs := setK τ d (xpub τ r), bases := killK τ d, lo := .empty }
-  | .movdquLoad _ m => bif memPub τ m then some (noX τ) else none
+  | .movdquLoad d m => bif memPub τ m then some (eraseX τ d) else none
   | .movdquStore m _ => storeStepK τ m 16 false
   | .xop (.movq d r) => some { τ with xregs := setXK τ d (pub τ r) }
-  | .xop _ | .vop _ => some (noX τ)
+  | .xop op => some (eraseX τ op.dst)
+  | .vop _ => some (noX τ)
   | .vmovdquLoad _ _ m | .vbroadcasti128 _ m | .vmovqLoad _ m | .vpbroadcastqLoad _ m | .vbinLoad _ _ _ _ m => bif memPub τ m then some (noX τ) else none
   | .vmovdquTbl _ m .. | .vmovdqu32Tbl _ m .. => bif idxPub τ m then some (noX τ) else none
   | .movdquTbl _ m .. => bif idxPub τ m then some (noX τ) else none
@@ -2957,7 +2988,8 @@ match on every instruction. -/
 def xopStepFn : XOp → Step
   | .movq d r => ⟨fun τ => match τ with
     | ⟨rg, f, l, b, sl, lo, _, kr⟩ => some ⟨rg, f, l, b, sl, lo, setXK τ d (pub τ r), kr⟩⟩
-  | _ => ⟨fun τ => some (noX τ)⟩
+  | .bin _ d _ | .shift _ d _ | .pshufd d .. | .palignr d .. | .pblendw d .. | .sha256rnds2 d _
+  | .sha1rnds4 d .. | .aeskeygenassist d .. | .pclmulqdq d .. => ⟨fun τ => some (eraseX τ d)⟩
 
 /-- Classify an instruction before substituting its incoming taint, so the
 kernel can share the classification between checks from different taints.
@@ -3043,7 +3075,7 @@ def stepKDFn : Instr → Step
     | ⟨_, f, l, _, sl, _, x, kr⟩ => some ⟨setK τ d (kpub τ k), f, l, killK τ d, sl, .empty, x, kr⟩⟩
   | .movqR d r => ⟨fun τ => match τ with
     | ⟨_, f, l, _, sl, _, x, kr⟩ => some ⟨setK τ d (xpub τ r), f, l, killK τ d, sl, .empty, x, kr⟩⟩
-  | .movdquLoad _ m => ⟨fun τ => bif memPub τ m then some (noX τ) else none⟩
+  | .movdquLoad d m => ⟨fun τ => bif memPub τ m then some (eraseX τ d) else none⟩
   | .movdquStore m _ => ⟨fun τ => storeStepKD τ m 16 false⟩
   | .xop op => xopStepFn op
   | .vop _ => ⟨fun τ => some (noX τ)⟩

@@ -599,7 +599,7 @@ theorem _root_.VG.X86_64.Taint.step_lens {τ τ' : Taint.T} {i : Instr} (h : Tai
     cases l <;> simp only [Taint.reduceStep, storeStep, Option.ite_none_right_eq_some, Option.some.injEq] at h <;>
       obtain ⟨-, rfl⟩ := h <;> rfl
   case xop op =>
-    cases op <;> simp only [Taint.reduceStep, noX, Option.some.injEq] at h <;> subst h <;> rfl
+    cases op <;> simp only [Taint.reduceStep, Option.some.injEq] at h <;> subst h <;> rfl
   all_goals
     simp only [Taint.reduceStep, storeStep, aluStep, adxStep, cmovStep, mulStep, mulxStep, noX,
       Option.ite_none_right_eq_some, Option.some.injEq, reduceCtorEq] at h
