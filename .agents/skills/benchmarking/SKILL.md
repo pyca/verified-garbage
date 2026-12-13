@@ -129,6 +129,23 @@ measuring, naming its largest groups: every AES-GCM benchmark at once is
 over it. Narrow the run with `groups`, or split it into several runs; never
 raise the budget or trim a benchmark's sizes to fit.
 
+A run of every benchmark (`modules` empty) is sized by the planner from
+`ci/bench_estimates.json`, each benchmark's seconds by that same estimate
+(`bench_compare.py --estimates` rewrites it from a built binary when
+`FRESH_COPIES` or the benchmarks change much): each job gets as many shards
+(`shard` `i/n`) as keep it within 14 estimated minutes (8 on riscv64, whose
+runners measure slower and spend minutes listing the groups), and
+`bench_compare.py --shard` deals a job's groups out by their estimated
+seconds, so that a group run from copies counts 8 times. In such a run each
+architecture's configuration without a restriction runs every benchmark;
+another configuration runs only the modules it can choose other code of
+than that one, by the feature sets their code dispatches by
+(`full_configurations` in `ci/bench_arches.py`), and leaves out those it
+would run as the unrestricted one does (or as an earlier configuration, or
+`none`, does). The planner refuses a run of more than 256 jobs, a workflow
+matrix's limit, naming what to narrow. A targeted run (`modules` given) is
+still split by `BENCHMARKS_PER_JOB` benchmarks per job.
+
 `--ref` is the branch (or tag) measured, at its tip; `base_commit` is any
 commit to compare it with, as a full or abbreviated SHA, a branch or a tag,
 which the workflow resolves to the full SHA (empty to run the branch alone,
@@ -144,8 +161,8 @@ results are in each job's summary, and all of them in the run's
 
 Never run every benchmark (`modules` empty: leaving `arches`,
 `cpu_features` and `modules` all empty runs every benchmark of every
-architecture in about thirty jobs, and `arches` alone every benchmark of
-that architecture) unless the change truly needs it and cannot be measured
+architecture in about 240 jobs, and `arches` alone every benchmark of
+that architecture: dozens of jobs, holding runners CI waits for) unless the change truly needs it and cannot be measured
 otherwise: a change to the benchmarks' shared code or `bench/Cargo.lock`,
 whose architectures `bench_arches.py` names on stderr. Even then, run only
 the architectures it names, and prefer a module or two that show the

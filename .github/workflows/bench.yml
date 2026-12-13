@@ -134,8 +134,14 @@ jobs:
     # OpenSSL or aws-lc-rs reference in comparisons (bench_compare.py), take
     # about half, until running P-521's groups from fresh copies took some
     # x86-64 configurations past it again, and AES-GCM's from copies did once
-    # more: BENCHMARKS_PER_JOB (ci/bench_arches.py) splits a run of every
-    # benchmark into shards.
+    # more, and every block cipher's: ci/bench_arches.py splits a run of every
+    # benchmark into shards of at most 14 estimated minutes each (8 on
+    # riscv64), from each benchmark's estimate in ci/bench_estimates.json,
+    # which bench_compare.py --shard fills by estimated seconds; in it, a
+    # configuration with a restriction runs only the modules whose code it
+    # chooses otherwise than the one without, and a plan of more than 256
+    # jobs (a matrix's limit) is refused. A targeted run is split by
+    # BENCHMARKS_PER_JOB.
     timeout-minutes: 30
     # With an empty image the job runs directly on the runner.
     container:
