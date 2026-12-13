@@ -17,9 +17,10 @@ digits. Then `A₀ + 2 A₁` is every bit's term, `hHi 0` (`hamb4_two`).
 
 The mixed additions are safe. Before the quadrupling the sums, and they less
 the next comb's digit, are `Σ_{q<M} g_q 16^q` with `g_q ∈ [-1, 1]` and
-`g_0 = ±1` (`hamb4_up1`, `psum_ndvd_top`). After it, they are such sums with
+`g_0 = ±1` (`hamb4_up1`, `psum_ndvd_top`; for combs from the top down, its
+lowest nonzero term, `hamb4_up1T`). After it, they are such sums with
 `g_q ∈ [-5, 5]` and `g_0 ∈ {±3, ±4, ±5}`: nonzero, as `16 ∤ g_0`, and below
-`16^M / 3 < n` (`hamb4_up2`, `psum_ndvd_low`).
+`16^M / 3 < n` (`hamb4_up2`, `psum_ndvd_low`; from the top down, `hamb4_up2T`).
 
 The last addition, of the two sums, fails where `n ∣ A₀ - 2 A₁`. That
 difference is `Σ_q (ε_{4q} - 2 ε_{4q+1} + 4 ε_{4q+2} - 8 ε_{4q+3}) 16^q`,
@@ -149,6 +150,71 @@ theorem hamb4_up2 (ht : 1 ≤ t) (hnc : 1 ≤ nc) (hn : 2 ^ (nc * t * 4) < 2 * n
         -(if j * t ≤ q ∧ q < j * t + t then hEps B (q * 4 + i₀) else 0) ≤ 1 := by
       have := pm_bound (P := q < j * t) (Q := j * t ≤ q ∧ q < j * t + t) (hEps_pm B (q * 4 + i₀)) (hEps_pm B (q * 4 + i₀))
         fun ⟨a, b⟩ => by omega_using [a, b.1]
+      rw [← Int.sub_eq_add_neg]; exact this
+    refine psum_ndvd_low (K := 5) (by decide) (by decide) (fun q => ?_) ?_ hM hn
+    · rw [Int.add_assoc]; exact (four_eps (hEps_pm _ _) (hx q)).1
+    · rw [Int.add_assoc]; exact (four_eps (hEps_pm _ _) (hx 0)).2
+
+/-! ## The sums from comb `nc - 1` down -/
+
+/-- Before the quadrupling, combs from the top down: the sum of combs `j` to
+`nc - 1` (`j < nc`) of round `i` is no multiple of `n`, nor (`1 ≤ j`) is it
+less comb `j - 1`'s digit. -/
+theorem hamb4_up1T {s : Nat} (hs : 2 ≤ s) (ht : 1 ≤ t) (hn : 2 ^ (nc * t * s) < 2 * n) (i : Nat) {j : Nat}
+    (hj : j < nc) :
+    ¬ (n : Int) ∣ hPartT B t s nc i j ∧ (1 ≤ j → ¬ (n : Int) ∣ (hPartT B t s nc i j - hDig B t s (j - 1) i)) := by
+  have hjt : j * t + t ≤ nc * t := by
+    have := Nat.mul_le_mul_right t hj; rw [Nat.succ_mul] at this; exact this
+  refine ⟨?_, fun hj1 => ?_⟩
+  · rw [hPartT_rsum B t s nc i j (Nat.le_of_lt hj)]
+    refine psum_ndvd_top hs (a := j * t) (fun q => ?_) (fun q hq => ite_eq_right (by omega_using [hq]))
+      (by rw [ite_eq_left (Nat.le_refl _)]; exact hEps_pm _ _) (by omega_using [hjt, ht]) hn
+    split
+    · rcases hEps_pm B (q * s + i) with h | h <;> rw [h] <;> decide
+    · decide
+  · obtain ⟨j', rfl⟩ : ∃ j', j = j' + 1 := ⟨j - 1, by omega_using [hj1]⟩
+    rw [Nat.add_sub_cancel]
+    have hjt' : j' * t + t ≤ nc * t := by
+      have := Nat.mul_le_mul_right t (Nat.le_of_lt hj); rw [Nat.succ_mul] at this; omega_using [this]
+    rw [hPartT_rsum B t s nc i (j' + 1) (Nat.le_of_lt hj), hDig_rsumN B t s j' i hjt', Int.sub_eq_add_neg, ← psum_neg,
+      ← psum_add]
+    refine psum_ndvd_top hs (a := j' * t)
+      (fun q => pm_bound (hEps_pm _ _) (hEps_pm _ _) fun ⟨a, b⟩ => by rw [Nat.succ_mul] at a; omega_using [a, b.2])
+      (fun q hq => by
+        rw [ite_eq_right (by rw [Nat.succ_mul]; omega_using [hq]), ite_eq_right (by omega_using [hq]), Int.neg_zero,
+          Int.add_zero])
+      ?_ (by omega_using [hjt', ht]) hn
+    rw [ite_eq_right (by rw [Nat.succ_mul]; omega_using [ht]), ite_eq_left ⟨Nat.le_refl _, by omega_using [ht]⟩,
+      Int.zero_add]
+    rcases hEps_pm B (j' * t * s + i) with h | h <;> rw [h] <;> decide
+
+/-- After the quadrupling, combs from the top down: four times round `i₁`'s
+digits and the sum of combs `j` to `nc - 1` (`j ≤ nc`) of round `i₀` is no
+multiple of `n`, nor (`1 ≤ j`) is it less comb `j - 1`'s digit. -/
+theorem hamb4_up2T (ht : 1 ≤ t) (hnc : 1 ≤ nc) (hn : 2 ^ (nc * t * 4) < 2 * n) (i₁ i₀ : Nat) {j : Nat} (hj : j ≤ nc) :
+    ¬ (n : Int) ∣ (4 * hRound B t 4 nc i₁ + hPartT B t 4 nc i₀ j) ∧
+      (1 ≤ j → ¬ (n : Int) ∣ (4 * hRound B t 4 nc i₁ + hPartT B t 4 nc i₀ j - hDig B t 4 (j - 1) i₀)) := by
+  have hM : 1 ≤ nc * t := Nat.mul_pos hnc ht
+  rw [hRound_rsum, hPartT_rsum B t 4 nc i₀ j hj, ← psum_mul, ← psum_add]
+  refine ⟨psum_ndvd_low (K := 5) (by decide) (by decide) (fun q => (four_eps (hEps_pm _ _) ?_).1)
+    (four_eps (hEps_pm _ _) ?_).2 hM hn, fun hj1 => ?_⟩
+  · split
+    · rcases hEps_pm B (q * 4 + i₀) with h | h <;> rw [h] <;> decide
+    · decide
+  · split
+    · rcases hEps_pm B (0 * 4 + i₀) with h | h <;> rw [h] <;> decide
+    · decide
+  · obtain ⟨j', rfl⟩ : ∃ j', j = j' + 1 := ⟨j - 1, by omega_using [hj1]⟩
+    rw [Nat.add_sub_cancel]
+    have hjt' : j' * t + t ≤ nc * t := by
+      have := Nat.mul_le_mul_right t hj; rw [Nat.succ_mul] at this; exact this
+    rw [hDig_rsumN B t 4 j' i₀ hjt', Int.sub_eq_add_neg, ← psum_neg, ← psum_add]
+    have hx (q : Nat) : -1 ≤ (if (j' + 1) * t ≤ q then hEps B (q * 4 + i₀) else 0) +
+        -(if j' * t ≤ q ∧ q < j' * t + t then hEps B (q * 4 + i₀) else 0) ∧
+        (if (j' + 1) * t ≤ q then hEps B (q * 4 + i₀) else 0) +
+        -(if j' * t ≤ q ∧ q < j' * t + t then hEps B (q * 4 + i₀) else 0) ≤ 1 := by
+      have := pm_bound (P := (j' + 1) * t ≤ q) (Q := j' * t ≤ q ∧ q < j' * t + t) (hEps_pm B (q * 4 + i₀))
+        (hEps_pm B (q * 4 + i₀)) fun ⟨a, b⟩ => by rw [Nat.succ_mul] at a; omega_using [a, b.2]
       rw [← Int.sub_eq_add_neg]; exact this
     refine psum_ndvd_low (K := 5) (by decide) (by decide) (fun q => ?_) ?_ hM hn
     · rw [Int.add_assoc]; exact (four_eps (hEps_pm _ _) (hx q)).1
