@@ -428,8 +428,13 @@ theorem blends_ok (s : State) :
   apply WP.of_runBlock
   simp only [runBlock_cons, runStep_some, runBlock_nil, exec, Option.some.injEq, exists_eq_left']
   refine ⟨fun D hD => ?_, ⟨fun _ _ => rfl, rfl, rfl, rfl, fun r hr l => ?_⟩⟩
-  · simp only [dw_vpblendd _ _ _ _ _ _ hD, yr8', yr9, yr10, yr11, yr14]
-    rcases cases8 hD with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp (config := { decide := true }) <;> rfl
+  · have g12 : ∀ k < 8, (12 : BitVec 8).getLsbD k = decide (k = 2 ∨ k = 3) := by decide
+    have g48 : ∀ k < 8, (48 : BitVec 8).getLsbD k = decide (k = 4 ∨ k = 5) := by decide
+    have g192 : ∀ k < 8, (192 : BitVec 8).getLsbD k = decide (k = 6 ∨ k = 7) := by decide
+    simp only [dw_vpblendd _ _ _ _ _ _ hD, yr8', yr9, yr10, yr11, yr14, g12 D hD, g48 D hD, g192 D hD, reduceCtorEq,
+      ↓reduceIte]
+    rcases cases8 hD with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp only [Nat.reduceEqDiff, or_self, or_false,
+      or_true, decide_false, decide_true, Bool.false_eq_true, ↓reduceIte] <;> rfl
   · simp only [reduceVOpExec, State.lane_setV256, yr14, hr, ↓reduceIte]
 
 /-! ## The rows -/
@@ -513,9 +518,9 @@ theorem accV8 (m : Mem) (X : Addr) (a b j D : Nat) (ha1 : 1 ≤ a) (ha : a ≤ 3
 /-- The block's tail after its groups. -/
 theorem t4Blk_eq (b : Nat) : t4Blk b = (List.range 8).flatMap (t4Grp b) ++
     (((List.range 4).map fun j => .vop (.vpermd (yr (8 + j)) (yr 13) (yr (8 + j)))) ++
-    ([.vop (.vpblendd .l256 (yr 14) (yr 8) (yr 9) 12), .vop (.vpblendd .l256 (yr 14) (yr 14) (yr 10) 48),
-      .vop (.vpblendd .l256 (yr 14) (yr 14) (yr 11) 192)] ++
-    [.vmovdquStore .l256 (VG.Impl.Rsa.X86_64.CrtIfma.at_ .rdi (EN + 32 * b)) (yr 14)])) := rfl
+    (([.vop (.vpblendd .l256 (yr 14) (yr 8) (yr 9) 12), .vop (.vpblendd .l256 (yr 14) (yr 14) (yr 10) 48),
+      .vop (.vpblendd .l256 (yr 14) (yr 14) (yr 11) 192)] : List Instr) ++
+    ([.vmovdquStore .l256 (VG.Impl.Rsa.X86_64.CrtIfma.at_ .rdi (EN + 32 * b)) (yr 14)] : List Instr))) := rfl
 
 /-- Row `b` of the entry: columns `4 b` to `4 b + 3`. -/
 theorem blk_ok {base : Addr} {size : Nat} {X : Addr} {a b : Nat} (ha1 : 1 ≤ a) (ha : a ≤ 32) (hb : b < 3) (s : State)
@@ -582,13 +587,14 @@ theorem lane_vinserti128_1 (d a b : XReg) (s : State) (r : XReg) (l : Nat) :
 theorem dword_bcast (x : BitVec 32) {i : Nat} (hi : i < 4) : dword (bcast32 x) i = x := by
   rcases cases4 hi with rfl | rfl | rfl | rfl <;> simp
 
-theorem t4Pre_eq : t4Pre = [.vop (.vmovq .xmm13 .r8), .vop (.vpbroadcastd .l256 .xmm13 .xmm13)] ++ ([.mov32 .rcx (.imm 1)] ++
-    ([.vop (.vmovq .xmm12 .rcx), .vop (.vpbroadcastd .l256 .xmm12 .xmm12)] ++
-    ([.movImm64 .rax 0x100000001, .vop (.vmovq .xmm14 .rax), .movImm64 .rax 0x200000002, .vop (.vmovq .xmm9 .rax),
-      .vop (.vbin .vpunpcklqdq .l128 .xmm14 .xmm14 .xmm9)] ++
-    ([.movImm64 .rax 0x300000003, .vop (.vmovq .xmm10 .rax), .movImm64 .rax 0x400000004, .vop (.vmovq .xmm9 .rax),
-      .vop (.vbin .vpunpcklqdq .l128 .xmm10 .xmm10 .xmm9)] ++
-    [.vop (.vinserti128 .xmm14 .xmm14 .xmm10 1), .vop (.vshift .pslld .l256 .xmm12 .xmm12 2)])))) := rfl
+theorem t4Pre_eq : t4Pre = ([.vop (.vmovq .xmm13 .r8), .vop (.vpbroadcastd .l256 .xmm13 .xmm13)] : List Instr) ++
+    (([.mov32 .rcx (.imm 1)] : List Instr) ++
+    (([.vop (.vmovq .xmm12 .rcx), .vop (.vpbroadcastd .l256 .xmm12 .xmm12)] : List Instr) ++
+    (([.movImm64 .rax 0x100000001, .vop (.vmovq .xmm14 .rax), .movImm64 .rax 0x200000002, .vop (.vmovq .xmm9 .rax),
+      .vop (.vbin .vpunpcklqdq .l128 .xmm14 .xmm14 .xmm9)] : List Instr) ++
+    (([.movImm64 .rax 0x300000003, .vop (.vmovq .xmm10 .rax), .movImm64 .rax 0x400000004, .vop (.vmovq .xmm9 .rax),
+      .vop (.vbin .vpunpcklqdq .l128 .xmm10 .xmm10 .xmm9)] : List Instr) ++
+    ([.vop (.vinserti128 .xmm14 .xmm14 .xmm10 1), .vop (.vshift .pslld .l256 .xmm12 .xmm12 2)] : List Instr))))) := rfl
 
 /-- The magnitude, the step 4 and the first counter. -/
 theorem pre_ok (s : State) {a : Nat} (ha : a < 2 ^ 31) (h8 : s.gpr .r8 = BitVec.ofNat 64 a) :
