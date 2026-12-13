@@ -13,3 +13,4 @@ include!("vg_p384_mul_mod_n.rs");
 include!("vg_p384_mul_mod_p.rs");
 include!("vg_p384_sub_mod_n.rs");
 include!("vg_p384_sub_mod_p.rs");
+include!("vg_p384_window_add.rs");
