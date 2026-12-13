@@ -7,6 +7,7 @@ import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
 import VerifiedGarbage.Proof.Framework.X86_64.Exec
 import VerifiedGarbage.Proof.Framework.Block
 import VerifiedGarbage.Proof.Framework.GetElem
+import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Mem
 import VerifiedGarbage.Proof.Mont.X86_64.Row
 public import VerifiedGarbage.Proof.Mont.X86_64.Csub
@@ -1170,5 +1171,196 @@ theorem csubO_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {
     · have hx' : ofs base x < o ∨ o + 48 ≤ ofs base x := by omega_using [hx]
       rw [O₆ x (by simp only [hiRegs, List.length_cons, List.length_nil]; omega_using [hx']), k₅.2.1, k₄.2.1, k₃.2.1,
         O₂ x (by simp only [hiRegs, List.length_cons, List.length_nil]; omega_using [hx']), k₁.2.1]
+
+/-! ## A unit of the selection -/
+
+theorem xmm_setXmm' (s : State) (r r' : XReg) (v : BitVec 128) :
+    (s.setXmm r v).xmm r' = if r' = r then v else s.xmm r' := rfl
+
+theorem movdqa_eval (a b : BitVec 128) : XBinOp.eval .movdqa a b = b := rfl
+
+theorem writeW128_outside (m : Mem) (base : Addr) {d : Nat} (v : BitVec 128) (h : d + 16 ≤ 2 ^ 64) :
+    Outside base d 16 m (m.writeW (off base d) v) := by
+  intro x hx
+  simp only [Mem.writeW]
+  apply Mem.write_apply
+  rw [Offset.lt_iff x base (by omega_arith)]
+  simp only [ofs] at hx
+  omega_arith
+
+/-- A read of `w` bits at `a` past the bytes that changed. -/
+theorem outside_readW {base : Addr} {o n : Nat} {m m' : Mem} (h : Outside base o n m m') {a : Addr} {w : Nat}
+    (ha : ∀ i < w / 8, ofs base (a + BitVec.ofNat 64 i) < o ∨ o + n ≤ ofs base (a + BitVec.ofNat 64 i)) :
+    m'.readW a w = m.readW a w :=
+  Mem.readW_congr fun i hi => h _ (ha i hi)
+
+theorem selX_ne : ∀ q : Nat, q < 12 → selX q ≠ .xmm12 ∧ selX q ≠ .xmm13 ∧ selX q ≠ .xmm14 ∧ selX q ≠ .xmm15 := by
+  decide
+theorem selX_inj : ∀ q : Nat, q < 12 → ∀ q' : Nat, q' < 12 → selX q = selX q' → q = q' := by decide
+
+/-- The 16 bytes of column `q` (at `P + 256 q`) masked by `xmm13` and or-ed into `xmm_q`. -/
+theorem unitCol_ok (s : State) {q : Nat} (hq : q < 12) {P : Addr} (hp : s.gpr .rax = P)
+    (hrd : InRegions (s.rd ++ s.wr) (P + BitVec.ofNat 64 (256 * q)) 16) :
+    WP isa (.block [.movdquLoad .xmm12 { base := .rax, disp := 256 * q }, .xop (.bin .pand .xmm12 .xmm13),
+      .xop (.bin .por (selX q) .xmm12)]) s fun s' =>
+      s'.xmm (selX q) = XBinOp.eval .por (s.xmm (selX q))
+        (XBinOp.eval .pand (s.mem.readW (P + BitVec.ofNat 64 (256 * q)) 128) (s.xmm .xmm13)) ∧
+      (∀ x, x ≠ selX q → x ≠ .xmm12 → s'.xmm x = s.xmm x) ∧ s'.gpr = s.gpr ∧ s'.mem = s.mem ∧
+      s'.rd = s.rd ∧ s'.wr = s.wr := by
+  obtain ⟨n12, n13, -, -⟩ := selX_ne q hq
+  have hea : s.ea { base := .rax, disp := 256 * (q : Int) } = P + BitVec.ofNat 64 (256 * q) := by
+    simp only [State.ea, hp]
+    rw [show (256 : Int) * (q : Int) = ((256 * q : Nat) : Int) by omega_using [], BitVec.ofInt_natCast]
+  apply WP.of_runBlock
+  simp only [runBlock_cons, runStep_some, runBlock_nil, exec, hea, State.load128, hrd, ite_true, Option.map_some,
+    XOp.exec, XOp.exec, Option.some.injEq, exists_eq_left']
+  refine ⟨?_, fun x h1 h2 => ?_, rfl, rfl, rfl, rfl⟩
+  · simp [State.setXmm, n12]
+  · simp [State.setXmm, h1, h2]
+
+/-- Columns `0 … n - 1` of a unit. -/
+theorem unitCols_ok {P : Addr} {mk : BitVec 128} {acc : Nat → BitVec 128} {m : Mem} {R : List Region} :
+    ∀ n ≤ 12, ∀ s : State, s.gpr .rax = P → s.xmm .xmm13 = mk → s.mem = m → s.rd ++ s.wr = R →
+      (∀ q : Nat, q < 12 → InRegions R (P + BitVec.ofNat 64 (256 * q)) 16) →
+      (∀ q : Nat, q < 12 → s.xmm (selX q) = acc q) →
+      WP isa (.block ((List.range n).flatMap fun (q : Nat) =>
+        [.movdquLoad .xmm12 { base := .rax, disp := 256 * q }, .xop (.bin .pand .xmm12 .xmm13),
+          .xop (.bin .por (selX q) .xmm12)])) s fun s' =>
+        (∀ q : Nat, q < 12 → s'.xmm (selX q) = if q < n then XBinOp.eval .por (acc q)
+          (XBinOp.eval .pand (m.readW (P + BitVec.ofNat 64 (256 * q)) 128) mk) else acc q) ∧
+        s'.xmm .xmm13 = mk ∧ s'.xmm .xmm14 = s.xmm .xmm14 ∧ s'.xmm .xmm15 = s.xmm .xmm15 ∧
+        (∀ x, (∀ q : Nat, q < 12 → x ≠ selX q) → x ≠ .xmm12 → s'.xmm x = s.xmm x) ∧
+        s'.gpr = s.gpr ∧ s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr
+  | 0, _, s, _, h13, _, _, _, ha => WP.block_nil ⟨fun q hq => by simp [ha q hq], h13, rfl, rfl,
+      fun _ _ _ => rfl, rfl, rfl, rfl, rfl⟩
+  | n + 1, hn, s, hp, h13, hm, hR, hrd, ha => by
+    rw [List.range_succ, List.flatMap_append, List.flatMap_singleton, WP.block_append_iff]
+    refine WP.mono (unitCols_ok n (by omega_using [hn]) s hp h13 hm hR hrd ha)
+      fun s₁ ⟨a₁, x13, x14, x15, xo, g₁, m₁, rd₁, wr₁⟩ => ?_
+    refine WP.mono (unitCol_ok s₁ (q := n) (P := P) (by omega_using [hn]) (by rw [g₁]; exact hp)
+      (by rw [rd₁, wr₁, hR]; exact hrd n (by omega_using [hn]))) fun s₂ ⟨e₂, k₂, g₂, m₂, rd₂, wr₂⟩ => ?_
+    obtain ⟨n12, n13, n14, n15⟩ := selX_ne n (by omega_using [hn])
+    refine ⟨fun q hq => ?_, by rw [k₂ _ (Ne.symm n13) (by decide), x13], by rw [k₂ _ (Ne.symm n14) (by decide), x14],
+      by rw [k₂ _ (Ne.symm n15) (by decide), x15],
+      fun x hx h12 => by rw [k₂ x (hx n (by omega_using [hn])) h12, xo x hx h12],
+      g₂.trans g₁, m₂.trans m₁, rd₂.trans rd₁, wr₂.trans wr₁⟩
+    by_cases h : q = n
+    · subst h
+      rw [e₂, a₁ q hq, x13, m₁, hm]
+      simp
+    · have hne : selX q ≠ selX n := fun he => h (selX_inj q hq n (by omega_using [hn]) he)
+      rw [k₂ _ hne (selX_ne q hq).1, a₁ q hq]
+      by_cases hl : q < n
+      · simp [hl, show q < n + 1 by omega_using [hl]]
+      · simp [hl, show ¬ q < n + 1 by omega_using [hl, h]]
+
+/-- The selection's state: the accumulators, the counter and the column pointer. -/
+structure Sel where
+  acc : Nat → BitVec 128
+  ctr : BitVec 128
+  colp : BitVec 64
+
+/-- The state holds the selection `σ`, the index in `xmm15` and the counter's step in `xmm14`. -/
+structure SelAt (base : Addr) (idx inc : BitVec 128) (σ : Sel) (s : State) : Prop where
+  acc : ∀ q : Nat, q < 12 → s.xmm (selX q) = σ.acc q
+  ctr : s.mem.readW (off base CTR) 128 = σ.ctr
+  colp : word s.mem base COLP = σ.colp
+  idx : s.xmm .xmm15 = idx
+  inc : s.xmm .xmm14 = inc
+
+/-- A unit, on the table bytes of `m₀`. -/
+def unitStep (m₀ : Mem) (idx inc : BitVec 128) (σ : Sel) : Sel where
+  acc q := if q < 12 then XBinOp.eval .por (σ.acc q)
+    (XBinOp.eval .pand (m₀.readW (σ.colp + BitVec.ofNat 64 (256 * q)) 128) (XBinOp.eval .pcmpeqd σ.ctr idx))
+    else σ.acc q
+  ctr := XBinOp.eval .paddd σ.ctr inc
+  colp := σ.colp + 16
+
+/-- The bytes a unit reads from `P`: readable, as in `m₀`, and past the working space. -/
+def UnitRd (base : Addr) (size : Nat) (m₀ : Mem) (s : State) (P : Addr) : Prop :=
+  ∀ q : Nat, q < 12 → InRegions (s.rd ++ s.wr) (P + BitVec.ofNat 64 (256 * q)) 16 ∧
+    s.mem.readW (P + BitVec.ofNat 64 (256 * q)) 128 = m₀.readW (P + BitVec.ofNat 64 (256 * q)) 128 ∧
+    ∀ i < 16, size ≤ ofs base (P + BitVec.ofNat 64 (256 * q) + BitVec.ofNat 64 i)
+
+/-- The selection's words in the working space: the column pointer and the counter. -/
+def selW (y : Nat) : Prop := COLP ≤ y ∧ y < CTR + 16
+
+theorem selW_sz : CTR + 16 = 2024 := rfl
+
+/-- One unit. -/
+theorem selUnit_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) (hsz : CTR + 16 ≤ size)
+    {m₀ : Mem} {idx inc : BitVec 128} {σ : Sel} (hσ : SelAt base idx inc σ s) (hrd : UnitRd base size m₀ s σ.colp) :
+    WP isa (.block selUnit) s fun s' =>
+      SelAt base idx inc (unitStep m₀ idx inc σ) s' ∧ Fr [.rax] base selW s s' ∧
+      (∀ x, (∀ q : Nat, q < 12 → x ≠ selX q) → x ≠ .xmm12 → x ≠ .xmm13 → s'.xmm x = s.xmm x) := by
+  have hn := hs.nowrap
+  rw [selW_sz] at hsz
+  rw [selUnit, List.append_assoc, WP.block_append_iff]
+  have hctr : InRegions (s.rd ++ s.wr) (off base CTR) 16 :=
+    ⟨_, List.mem_append_right _ hs.wr, hs.contains (d := CTR) (by unfold CTR; omega_using [hsz]) (by decide)⟩
+  have hctrw : InRegions s.wr (off base CTR) 16 :=
+    ⟨_, hs.wr, hs.contains (d := CTR) (by unfold CTR; omega_using [hsz]) (by decide)⟩
+  refine WP.mono (show WP isa (.block [.mov .rax (.mem (sc COLP)), .movdquLoad .xmm12 (sc CTR),
+      .xop (.bin .movdqa .xmm13 .xmm12), .xop (.bin .pcmpeqd .xmm13 .xmm15), .xop (.bin .paddd .xmm12 .xmm14),
+      .movdquStore (sc CTR) .xmm12]) s fun s₁ =>
+      s₁.gpr .rax = σ.colp ∧ s₁.xmm .xmm13 = XBinOp.eval .pcmpeqd σ.ctr idx ∧
+      s₁.mem = s.mem.writeW (off base CTR) (XBinOp.eval .paddd σ.ctr inc) ∧
+      (∀ x, x ≠ .xmm12 → x ≠ .xmm13 → s₁.xmm x = s.xmm x) ∧ (∀ r, r ≠ .rax → s₁.gpr r = s.gpr r) ∧
+      s₁.rd = s.rd ∧ s₁.wr = s.wr by
+    apply WP.of_runBlock
+    simp only [runBlock_cons, runStep_some, runBlock_nil, exec, readSrc_sc hs (d := COLP) (by unfold COLP; omega_using [hsz]),
+      Option.map_some, ea_sc, RegUpd.gpr_setReg, RegUpd.gpr_setXmm, reduceCtorEq, ↓reduceIte, hs.rdi, State.load128,
+      RegUpd.rd_setReg, RegUpd.wr_setReg, RegUpd.mem_setReg, RegUpd.rd_setXmm, RegUpd.wr_setXmm, RegUpd.mem_setXmm,
+      hctr, hctrw, XOp.exec, State.store128, Option.some.injEq, exists_eq_left', xmm_setXmm',
+      RegUpd.xmm_setReg, movdqa_eval, hσ.ctr, hσ.idx, hσ.inc]
+    refine ⟨hσ.colp, trivial, trivial, fun x h1 h2 => ?_, fun r hr => ?_, trivial, trivial⟩
+    · simp only [h1, h2, ↓reduceIte]
+    · simp only [hr, ↓reduceIte]
+  ) fun s₁ ⟨p₁, m13, m₁, x₁, g₁, rd₁, wr₁⟩ => ?_
+  rw [WP.block_append_iff]
+  refine WP.mono (unitCols_ok (acc := σ.acc) (m := s₁.mem) (R := s₁.rd ++ s₁.wr) 12 (Nat.le_refl _) s₁ p₁ m13 rfl rfl
+    (fun q hq => by rw [rd₁, wr₁]; exact (hrd q hq).1) (fun q hq => by
+      obtain ⟨n12, n13, -, -⟩ := selX_ne q hq
+      rw [x₁ _ n12 n13]; exact hσ.acc q hq)) fun s₂ ⟨a₂, x13, x14, x15, xo, g₂, m₂, rd₂, wr₂⟩ => ?_
+  have hs₂ : Scr s₂ base size := ⟨by rw [g₂, g₁ _ (by decide)]; exact hs.rdi, by rw [wr₂, wr₁]; exact hs.wr, hn⟩
+  have hea : s₂.ea (sc COLP) = off base COLP := by rw [ea_sc, hs₂.rdi]
+  have hwr : InRegions s₂.wr (off base COLP) 8 := ⟨_, hs₂.wr, hs₂.contains (d := COLP) (by unfold COLP; omega_using [hsz]) (by decide)⟩
+  apply WP.of_runBlock
+  simp only [runBlock_cons, runStep_some, runBlock_nil, exec, execAlu, readSrc, Option.bind_some, ea_sc,
+    RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, reduceCtorEq, ↓reduceIte, hs₂.rdi, State.store64, RegUpd.wr_setReg,
+    RegUpd.wr_arithFlags, hwr, Option.some.injEq, exists_eq_left']
+  have O₁ : Outside base CTR 16 s.mem s₁.mem := by rw [m₁]; exact writeW128_outside _ _ _ (by unfold CTR; omega_using [hsz, hn])
+  have O₃ : Outside base COLP 8 s₂.mem (s₂.mem.writeW (off base COLP) (s₂.gpr .rax + BitVec.signExtend 64 (16 : BitVec 32))) :=
+    writeW_outside _ _ _ (by unfold COLP; omega_using [hsz, hn])
+  have hrax : s₂.gpr .rax + BitVec.signExtend 64 (16 : BitVec 32) = σ.colp + 16 := by rw [g₂, p₁]; rfl
+  refine ⟨⟨fun q hq => ?_, ?_, ?_, ?_, ?_⟩, ⟨fun r hr => ?_, fun x hx => ?_, ?_, ?_⟩, fun x hx h12 h13 => ?_⟩
+  · simp only [RegUpd.xmm_setReg, RegUpd.xmm_arithFlags]
+    rw [a₂ q hq]
+    simp only [unitStep, hq, ↓reduceIte]
+    rw [outside_readW O₁ (fun i hi => by
+      have := (hrd q hq).2.2 i (by omega_using [hi]); unfold CTR; omega_using [this, hsz]), (hrd q hq).2.1]
+  · dsimp only
+    simp only [RegUpd.mem_setReg, RegUpd.mem_arithFlags]
+    rw [outside_readW O₃ (fun i hi => by unfold COLP CTR; rw [ofs_off base (by omega_using [hsz, hn, hi])]; omega_using [hi]),
+      m₂, m₁, Mem.readW_writeW_self _ _ 16 _ (by decide)]
+    rfl
+  · dsimp only
+    simp only [RegUpd.mem_setReg, RegUpd.mem_arithFlags]
+    rw [word_writeW_self, hrax]; rfl
+  · simp only [RegUpd.xmm_setReg, RegUpd.xmm_arithFlags, x15]
+    rw [x₁ _ (by decide) (by decide)]; exact hσ.idx
+  · simp only [RegUpd.xmm_setReg, RegUpd.xmm_arithFlags, x14]
+    rw [x₁ _ (by decide) (by decide)]; exact hσ.inc
+  · simp only [List.mem_singleton] at hr
+    simp only [RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, hr, ↓reduceIte, g₂, g₁ r hr]
+  · unfold selW at hx
+    dsimp only
+    simp only [RegUpd.mem_setReg, RegUpd.mem_arithFlags]
+    simp only [COLP, CTR] at hx
+    rw [O₃ x (by unfold COLP; omega_using [hx]), m₂, O₁ x (by unfold CTR; omega_using [hx])]
+  · simp only [RegUpd.rd_setReg, RegUpd.rd_arithFlags, rd₂, rd₁]
+  · simp only [wr₂, wr₁]
+  · simp only [RegUpd.xmm_setReg, RegUpd.xmm_arithFlags]
+    rw [xo x hx h12, x₁ x h12 h13]
 
 end VG.Proof.P384.X86_64.Pairs
