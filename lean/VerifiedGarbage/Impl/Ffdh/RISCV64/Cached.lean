@@ -157,10 +157,13 @@ def main : Prog isa :=
   seqs [bound, width, .block metadata, r2, storePrefix, table, .block [.li .a0 1]]
 
 /-- `vg_ffdh_generate_key_precompute(ctx, ctx_len, domain, domain_len, p_len,
-scratch, scratch_len)`. -/
+scratch, scratch_len)`. `R² mod p`'s squares are calls (`PublicChecked.r2C`),
+which write `ra`, so the return address waits in the header's word at
+`PublicChecked.raOff`, after the saved registers. -/
 def code : Prog isa :=
-  .seq (.block front) (.seq VettedValidation.recognize (.seq (.block post)
-    (.seq loadP (.seq (.ite (.zero .s0) main (.block [.li .a0 0])) (.block restore)))))
+  .seq (.seq (.block front) (.block [.store .d .ra .s6 PublicChecked.raOff])) (.seq VettedValidation.recognize
+    (.seq (.block post) (.seq loadP (.seq (.ite (.zero .s0) main (.block [.li .a0 0]))
+      (.seq (.block [.load .d .ra .s6 PublicChecked.raOff]) (.block restore))))))
 
 end Precompute
 

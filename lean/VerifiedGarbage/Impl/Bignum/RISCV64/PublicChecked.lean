@@ -150,6 +150,16 @@ def tailFn : Prog isa := .seq (.block [.addi .t0 .a0 0, .addi .t1 .a1 0]) tail
 def tailCall : Prog isa :=
   .seq (.block [.addi .a0 .t0 0, .addi .a1 .t1 0]) (.call "vg_bignum_mont_tail" tailFn)
 
+/-- `Precompute.r2Sq` by a call of `MontMul.tail` (`tailCall`). -/
+def r2SqC : Prog isa := .seq (.block [.addi .a3 .a2 0, .addi .a4 .a2 0]) tailCall
+
+/-- Six squares by calls (`r2SqC`), counted in `s8`. -/
+def r2SquaresC : Prog isa :=
+  .seq (.block [.li .s8 6]) (.loop (.seq r2SqC (.block [.addi .s8 .s8 (-1)])) (.nonzero .s8))
+
+/-- `Precompute.r2` with its squares by calls (`r2SquaresC`). -/
+def r2C : Prog isa := .seq Precompute.r2HiDbl (.seq (.block Precompute.minv) r2SquaresC)
+
 /-- `montOp`, by a call of `vg_bignum_mont_tail`: for the multiplications
 that a common exponent (`2^k + 1`) does not run, whose copies the call saves
 without slowing its verifications. -/

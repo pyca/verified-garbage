@@ -651,7 +651,7 @@ theorem pcHdr_ok {s : State} {S : Addr} {Z : Nat} (hs : Scr s S Z) (hZ : 32 ≤ 
       (o2.mono (by omega_arith) (by omega_arith))).trans (o3.mono (by omega_arith) (by omega_arith))
 
 /-- What the front leaves. -/
-structure PF (s t : State) : Prop where
+structure PF0 (s t : State) : Prop where
   s6 : t.gpr .s6 = s.gpr .a5
   sav : ∀ i < 12, t.mem.readW (off (savW (s.gpr .a5)) (8 * i)) 64 = s.gpr (PublicChecked.saved i)
   w0 : word t.mem (s.gpr .a5) 0 = s.gpr .a0
@@ -667,6 +667,10 @@ structure PF (s t : State) : Prop where
   wr : t.wr = s.wr
   out : Outside (s.gpr .a5) 0 256 s.mem t.mem
   syms : t.syms = s.syms
+
+/-- What the front and the return address's store leave. -/
+structure PF (s t : State) : Prop extends PF0 s t where
+  ra : t.mem.readW (off (savW (s.gpr .a5)) (8 * 12)) 64 = s.gpr .ra
 
 theorem pcWords_eq (k : Nat) : Spec.Ffdh.generationPrecomputedWords k = ctxWords ((k + 7) / 8) := by
   simp only [Spec.Ffdh.generationPrecomputedWords, Spec.Rsa.FixedBaseComb.precomputedWords,
@@ -702,8 +706,8 @@ theorem pp_of {s : State} (h : pcContract.pre s) : PP s := by
     hdv, alC, alS, hc⟩
 
 /-- `front`. -/
-theorem pcFront_ok {s : State} (h : PP s) : WP isa (.block front) s (PF s) := by
-  suffices hw : WP isa (.block front) s fun t => t.syms = s.syms → PF s t from WP.mono_syms hw fun _ h₁ h₂ => h₁ h₂
+theorem pcFront_ok {s : State} (h : PP s) : WP isa (.block front) s (PF0 s) := by
+  suffices hw : WP isa (.block front) s fun t => t.syms = s.syms → PF0 s t from WP.mono_syms hw fun _ h₁ h₂ => h₁ h₂
   have hS : Scr s (s.gpr .a5) ((s.gpr .a6).toNat * 8) := Scr.of_mem (by rw [h.wr]; simp) h.nwS h.alS
   have hn := h.nwS
   unfold front
@@ -747,6 +751,36 @@ theorem pcFront_ok {s : State} (h : PP s) : WP isa (.block front) s (PF s) := by
   show s₂.mem.readW (off (s.gpr .a5) (128 + 8 * i)) 64 = _
   rw [← e, ← a0', hSv.saved i hi, k1.gpr fun h' => Pub.saved_ne_t0 i hi (List.mem_singleton.mp h')]
 
+/-- `front`, then the return address into the header's word after the saved
+registers. -/
+theorem pcFrontRa_ok {s : State} (h : PP s) :
+    WP isa (.seq (.block front) (.block [.store .d .ra .s6 PublicChecked.raOff])) s (PF s) := by
+  refine WP.seq (WP.mono (WP.keep [.t0, .s6, .t2, .a0, .a1, .a2] (pcFront_ok h) (by rfl)) fun t ⟨f, k⟩ => ?_)
+  have hsl := h.hsl
+  have hn := h.nwS
+  have ea : off (savW (s.gpr .a5)) (8 * 12) = off (s.gpr .a5) 224 := by rw [off, off, Offset.add_add]
+  have e6 : t.gpr .s6 + BitVec.ofNat 64 PublicChecked.raOff = off (s.gpr .a5) 224 := by
+    rw [f.s6, ← ea]; exact Pub.saveOff_eq _ 12
+  have hal : (off (s.gpr .a5) 224).toNat % 8 = 0 := by
+    rw [← ea]; exact Pub.sav_al' h.alS (by omega_arith) (by decide)
+  have hin : InRegions t.wr (off (s.gpr .a5) 224) 8 := by
+    rw [f.wr, h.wr]
+    exact ⟨_, List.mem_cons_of_mem _ (List.mem_singleton_self _),
+      Offset.contains_base _ (by omega_arith) (by omega_arith)⟩
+  refine Pub.raSave_ok e6 hal hin ?_
+  have ow := VG.Proof.Bignum.writeW_outside t.mem (s.gpr .a5) (d := 224) (t.gpr .ra) (by omega_arith)
+  have hw : ∀ d, d + 8 ≤ 224 → word (t.mem.writeW (off (s.gpr .a5) 224) (t.gpr .ra)) (s.gpr .a5) d =
+      word t.mem (s.gpr .a5) d := fun d hd => ow.word (Or.inl hd) (by omega_arith)
+  refine ⟨⟨f.s6, fun i hi => ?_, (hw 0 (by decide)).trans f.w0, (hw 8 (by decide)).trans f.w8,
+    (hw 16 (by decide)).trans f.w16, (hw 24 (by decide)).trans f.w24, f.a0, f.a1, f.a2, f.a3, f.a4, f.rd, f.wr,
+    f.out.trans (ow.mono (by omega_arith) (by omega_arith)), f.syms⟩, ?_⟩
+  · have e : off (savW (s.gpr .a5)) (8 * i) = off (s.gpr .a5) (128 + 8 * i) := by rw [off, off, Offset.add_add]
+    show (t.mem.writeW _ _).readW _ 64 = _
+    rw [e]
+    exact (hw (128 + 8 * i) (by omega_arith)).trans (by show t.mem.readW _ 64 = _; rw [← e]; exact f.sav i hi)
+  · show (t.mem.writeW _ _).readW _ 64 = _
+    rw [ea, Mem.readW_writeW_self64]; exact k.gpr (by decide)
+
 /-- The domain's octets after the front, apart from the working space. -/
 theorem pf_bytes {s t : State} (h : PP s) (hf : PF s t) {Q : Addr} {n : Nat}
     (hsep : ∀ i < n, ∀ x, ofs (s.gpr .a5) x < (s.gpr .a6).toNat * 8 → off Q i ≠ x) :
@@ -784,11 +818,11 @@ theorem recog_ok {s t : State} (h : PP s) (hf : PF s t) :
   refine WP.mono_syms (VettedValidation.recognize_val input table) fun u ⟨ua, um, uk⟩ usy => ⟨?_, ua⟩
   have g : ∀ r ∈ ([.s6, .a0, .a1, .a2, .a3, .a4] : List Reg), u.gpr r = t.gpr r :=
     fun r hr => uk.gpr (by revert r hr; decide)
-  exact ⟨(g .s6 (by decide)).trans hf.s6, fun i hi => by rw [um]; exact hf.sav i hi, by rw [um]; exact hf.w0,
+  exact ⟨⟨(g .s6 (by decide)).trans hf.s6, fun i hi => by rw [um]; exact hf.sav i hi, by rw [um]; exact hf.w0,
     by rw [um]; exact hf.w8, by rw [um]; exact hf.w16, by rw [um]; exact hf.w24, (g .a0 (by decide)).trans hf.a0,
     (g .a1 (by decide)).trans hf.a1, (g .a2 (by decide)).trans hf.a2, (g .a3 (by decide)).trans hf.a3,
     (g .a4 (by decide)).trans hf.a4, uk.2.1.trans hf.rd, uk.2.2.trans hf.wr, by rw [um]; exact hf.out,
-    usy.trans hf.syms⟩
+    usy.trans hf.syms⟩, by rw [um]; exact hf.ra⟩
 
 /-- `post`: `Base` of the precompute's data. -/
 theorem post_ok {s u : State} (h : PP s) (hf : PF s u) :
@@ -882,15 +916,15 @@ theorem pc_pres_saved : ∀ r ∈ preserved, ∃ i < 12, r = PublicChecked.saved
 theorem pc_correct (s : State) (h : pcContract.pre s) :
     ∃ tr t, Exec isa Precompute.code s tr t ∧ abiPreserved s t ∧ pcContract.post s t := by
   show WP isa Precompute.code s fun t => abiPreserved s t ∧ pcContract.post s t
-  suffices main : WP isa Precompute.code s fun t => (∀ r ∈ preserved, t.gpr r = s.gpr r) ∧ pcPost s t from
-    WP.mono (WP.rdwr (WP.keep pcNotRa main (by rfl))) fun t ⟨⟨⟨hp, hpost⟩, kra⟩, _, _, hsp⟩ =>
-      ⟨⟨hp, hsp, kra.gpr (by decide)⟩, hpost⟩
+  suffices main : WP isa Precompute.code s fun t =>
+      ((∀ r ∈ preserved, t.gpr r = s.gpr r) ∧ t.gpr .ra = s.gpr .ra) ∧ pcPost s t from
+    WP.mono (WP.rdwr main) fun t ⟨⟨⟨hp, hra⟩, hpost⟩, _, _, hsp⟩ => ⟨⟨hp, hsp, hra⟩, hpost⟩
   have hp := pp_of h
   have hsl := hp.hsl
   have hk := hp.k64
   have hn := hp.nwS
   unfold Precompute.code
-  refine WP.seq (WP.mono (pcFront_ok hp) fun t₁ f1 => ?_)
+  refine WP.seq (WP.mono (pcFrontRa_ok hp) fun t₁ f1 => ?_)
   refine WP.seq (WP.mono (recog_ok hp f1) fun t₂ ⟨f2, c2⟩ => ?_)
   refine WP.seq (WP.mono (post_ok hp f2) fun t₃ ⟨b3, a2, a3, a4, a5, m3, r3, w3⟩ => ?_)
   refine WP.seq (WP.mono (WP.rdwr (WP.keep [.a0, .s0, .t3, .t4, .t5] (loadP_X b3) (by rfl)))
@@ -926,12 +960,33 @@ theorem pc_correct (s : State) (h : pcContract.pre s) :
     have ar4' : Outside (s.gpr .a5) 256 ((s.gpr .a6).toNat * 8 - 256) t₃.mem t₄.mem := ar4
     rw [Outside.word o5 (Or.inl (by omega_arith)) (by omega_arith),
       Outside.word ar4' (Or.inl (by omega_arith)) (by omega_arith), m3]
-  refine WP.mono (Pub.restore_ok t₅ (S := s.gpr .a5) (v := fun i => s.gpr (PublicChecked.saved i)) t65 hin
-    (fun i hi => Pub.sav_al hp.alS (by omega_arith) hi) hsav) fun u ⟨urs, uot, um, _, _, _⟩ => ⟨fun r hr => ?_, ?_⟩
+  -- The return address back from the header.
+  have ea : off (savW (s.gpr .a5)) (8 * 12) = off (s.gpr .a5) 224 := by rw [off, off, Offset.add_add]
+  have hra5 : t₅.mem.readW (off (s.gpr .a5) 224) 64 = s.gpr .ra := by
+    have o5 : Outside (s.gpr .a5) 256 (2 ^ 64) t₄.mem t₅.mem := fun y hy => tf5 y (hy.elim id fun h' => by
+      have := (y - s.gpr .a5).isLt; simp only [ofs] at h'; omega_arith)
+    have ar4' : Outside (s.gpr .a5) 256 ((s.gpr .a6).toNat * 8 - 256) t₃.mem t₄.mem := ar4
+    show word t₅.mem (s.gpr .a5) 224 = _
+    rw [Outside.word o5 (Or.inl (by omega_arith)) (by omega_arith),
+      Outside.word ar4' (Or.inl (by omega_arith)) (by omega_arith), m3]
+    show t₂.mem.readW (off (s.gpr .a5) 224) 64 = _
+    rw [← ea]; exact f2.ra
+  refine WP.seq (Pub.raLoad_ok (Q := fun u => WP isa (.block VG.Impl.Bignum.RISCV64.PublicChecked.restore) u _)
+    (show t₅.gpr .s6 + BitVec.ofNat 64 PublicChecked.raOff = off (s.gpr .a5) 224 by
+      rw [t65, ← ea]; exact Pub.saveOff_eq _ 12)
+    (by rw [← ea]; exact Pub.sav_al' hp.alS (by omega_arith) (by decide))
+    (by
+      rw [w5, w4, w3, hp.wr]
+      exact ⟨_, List.mem_append_right _ (List.mem_cons_of_mem _ (List.mem_singleton_self _)),
+        Offset.contains_base _ (by omega_arith) (by omega_arith)⟩) ?_)
+  refine WP.mono (Pub.restore_ok (t₅.write .ra (t₅.mem.readW (off (s.gpr .a5) 224) 64)) (S := s.gpr .a5)
+    (v := fun i => s.gpr (PublicChecked.saved i)) (by rw [RegUpd.gpr_write_of_ne _ _ (by decide)]; exact t65) hin
+    (fun i hi => Pub.sav_al hp.alS (by omega_arith) hi) hsav) fun u ⟨urs, uot, um, _, _, _⟩ => ⟨⟨fun r hr => ?_, ?_⟩, ?_⟩
   · obtain ⟨i, hi, rfl⟩ := pc_pres_saved r hr
     exact urs i hi
-  refine ⟨by rw [uot .a0 (by decide), t05]; decide, ?_⟩
-  rw [um, show (s.gpr .a1).toNat = 3 + 34 * (pcx s).w by rw [hp.hcl]; rfl]
+  · rw [uot .ra (by decide), RegUpd.gpr_write_self, hra5]
+  refine ⟨by rw [uot .a0 (by decide), RegUpd.gpr_write_of_ne _ _ (by decide), t05]; decide, ?_⟩
+  rw [um, RegUpd.mem_write, show (s.gpr .a1).toNat = 3 + 34 * (pcx s).w by rw [hp.hcl]; rfl]
   have hlk : (s.gpr .a4).toNat ≤ (pcDom s).length := by
     simp only [pcDom, VG.Proof.Bignum.bytesAt_length]; have := hp.hL; omega_arith
   have tw5' : Spec.Rsa.wordsAt t₅.mem (s.gpr .a0) (3 + 34 * (pcx s).w) =
