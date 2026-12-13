@@ -79,15 +79,23 @@ def build : Prog isa :=
   .seq (.block (cp c (entry c 0) (c.pt ZERO ONEP ZERO) ++ cp c (entry c 1) (qP c) ++ cp c (pP c) (qP c) ++
     [.li .r31 14])) (.loop (buildBody c) more)
 
-/-- One entry of the scan, for `r8` counting down: `Q = entry r8` under the
-mask `r10` of `r9 = r8`, the entry's address `r5 = r3 + tblAt + 24 n r8`
-(through `r6`), every word through `r4` and `r6`. -/
-def scanBody : List Instr :=
+/-- `[q] = [q]` or `[r5 + o]`, `k` words, by the mask `r10`, through `r4` and
+`r6`. -/
+def selR : Nat → Nat → Nat → List Instr
+  | 0, _, _ => []
+  | k + 1, q, o => [.load .d .r4 wb q, .load .d .r6 .r5 o, .logic .xor .r6 .r6 .r4, .logic .and .r6 .r6 .r10,
+      .logic .xor .r4 .r4 .r6, .store .d .r4 wb q] ++ selR k (q + 8) (o + 8)
+
+/-- The mask `r10` of `r9 = r8` and the address `r5 = r3 + tblAt + 24 n r8`
+of entry `r8`, after `r8 -= 1` (through `r5` and `r6`). -/
+def scanHead : List Instr :=
   [.subi .r8 .r8 1, .logic .xor .r10 .r9 .r8, .subi .r10 .r10 1, .lsr .d .r10 .r10 63, .li .r5 0,
-    .sub .r10 .r5 .r10, .li .r6 (eb c), .mul .r6 .r6 .r8, .addi .r5 wb (tblAt c), .add .r5 .r5 .r6] ++
-  (List.range (3 * c.n)).flatMap fun i =>
-    [.load .d .r4 wb ((qP c).x + 8 * i), .load .d .r6 .r5 (8 * i), .logic .xor .r6 .r6 .r4,
-      .logic .and .r6 .r6 .r10, .logic .xor .r4 .r4 .r6, .store .d .r4 wb ((qP c).x + 8 * i)]
+    .sub .r10 .r5 .r10, .li .r6 (eb c), .mul .r6 .r6 .r8, .addi .r5 wb (tblAt c), .add .r5 .r5 .r6]
+
+/-- One entry of the scan, for `r8` counting down: `Q = entry r8` under the
+mask of `r9 = r8`. -/
+def scanBody : List Instr :=
+  scanHead c ++ (selR c.n (qP c).x 0 ++ (selR c.n (qP c).y (8 * c.n) ++ selR c.n (qP c).z (16 * c.n)))
 
 /-- `Q` = entry `r9`: a loop over the sixteen entries. -/
 def scan : Prog isa := .seq (.block [.li .r8 16]) (.loop (.block (scanBody c)) (.nonzero .d .r8))

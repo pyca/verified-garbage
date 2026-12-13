@@ -135,4 +135,182 @@ theorem ptOp_ok (hL : Law C) (dbl : Bool) {base : Addr} {s : State} (hw : WsReg 
     rw [fa, fb] at E
     exact Rep.add hL hPo hQo rP rQ E.symm
 
+
+/-! ## Loops over a counter in any register -/
+
+/-- A loop over the counter `r` from `n` down to 0, each iteration keeping
+`Inv` with the counter one less. -/
+theorem loopR_ok {r : Reg} {body : Prog isa} {Inv : Nat → State → Prop} {Q : State → Prop} {n : Nat}
+    (hr : ∀ j s, Inv j s → s.gpr r = BitVec.ofNat 64 j)
+    (hstep : ∀ j s, 1 ≤ j → j ≤ n → Inv j s → WP isa body s fun s' => Inv (j - 1) s')
+    (hQ : ∀ s, Inv 0 s → Q s) (hn : 1 ≤ n) (hn64 : n < 2 ^ 64) {s : State} (hs : Inv n s) :
+    WP isa (.loop body (.nonzero .d r)) s Q := by
+  refine WP.loop (M := isa) (fun j s => 1 ≤ j ∧ j ≤ n ∧ Inv j s) (fun j s ⟨h1, h2, hi⟩ => ?_) n s
+    ⟨hn, Nat.le_refl _, hs⟩
+  refine WP.mono (hstep j s h1 h2 hi) fun s' hi' => ?_
+  have he := eval_nonzero_ofNat (hr _ _ hi') (x := j - 1) (by omega_using [hn64, h2])
+  by_cases hj : j - 1 = 0
+  · exact .inl ⟨by rw [he]; simp [hj], hQ s' (by rw [hj] at hi'; exact hi')⟩
+  · exact .inr ⟨by rw [he]; simp [hj], j - 1, by omega_using [h1], by omega_using [hj], by omega_using [h2], hi'⟩
+
+/-! ## The scan -/
+
+/-- A word of `[q]` or `[r5 + o]` to `[q]` by the mask `r10`. -/
+theorem selRWord_ok {s : State} {base : Addr} (hs : Ws s base 8192) {K q o : Nat}
+    (h3 : At s base .r3 0) (h5 : At s base .r5 K) (hq4 : q % 4 = 0) (ho4 : o % 4 = 0) (hq : q + 8 ≤ 8192)
+    (ho : K + o + 8 ≤ 8192) :
+    WP isa (.block [.load .d .r4 wb q, .load .d .r6 .r5 o, .logic .xor .r6 .r6 .r4, .logic .and .r6 .r6 .r10,
+      .logic .xor .r4 .r4 .r6, .store .d .r4 wb q]) s fun u =>
+      u.mem = s.mem.writeW (off base q) (word s.mem base q ^^^
+        ((word s.mem base (K + o) ^^^ word s.mem base q) &&& s.gpr .r10)) ∧ Kp [.r4, .r6] s u := by
+  refine wp_step (ld0_ok hs h3 (by decide) hq4 hq) ?_
+  refine wp_step (ld_ok (hs.write _ _) (h5.write _) (by decide) ho4 ho) ?_
+  refine wp_step exec_logic ?_
+  refine wp_step exec_logic ?_
+  refine wp_step exec_logic ?_
+  refine wp_step (std0_ok ((((hs.write _ _).write _ _).write _ _).write _ _ |>.write _ _)
+    (((((h3.write _).write _).write _).write _).write _) (by decide) hq4 hq) (WP.block_nil ?_)
+  simp only [write_gpr, write_mem, reduceCtorEq, ite_false, ite_true]
+  refine ⟨trivial, fun r hr => ?_, rfl, rfl, rfl, rfl⟩
+  simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+  simp only [write_gpr, hr.1, hr.2, ite_false]
+
+/-- `[q] = [r5 + o]` if the mask `r10` is all ones (`b`), else `[q]`, for
+`[q]` apart from `[r5 + o]`. -/
+theorem selR_ok (b : Bool) : ∀ (k : Nat) {s : State} {base : Addr} {K q o : Nat},
+    Ws s base 8192 → At s base .r3 0 → At s base .r5 K → s.gpr .r10 = (if b then BitVec.allOnes 64 else 0) →
+    q % 4 = 0 → o % 4 = 0 → q + 8 * k ≤ 8192 → K + o + 8 * k ≤ 8192 → (q + 8 * k ≤ K + o ∨ K + o + 8 * k ≤ q) →
+    WP isa (.block (WindowP.Cfg.selR k q o)) s fun s' =>
+      wordsVal s'.mem base q k = (if b then wordsVal s.mem base (K + o) k else wordsVal s.mem base q k) ∧
+      Kp [.r4, .r6] s s' ∧ Outside base q (8 * k) s.mem s'.mem
+  | 0, _, _, _, _, _, _, _, _, _, _, _, _, _, _ => WP.block_nil ⟨by cases b <;> rfl, Kp.refl _ _, Outside.refl _ _ _ _⟩
+  | k + 1, s, base, K, q, o, hs, h3, h5, hc, hq4, ho4, hq, ho, hsep => by
+    have hn := hs.nowrap
+    rw [WindowP.Cfg.selR, show ∀ (x₁ x₂ x₃ x₄ x₅ x₆ : Instr) (l : List Instr), [x₁, x₂, x₃, x₄, x₅, x₆] ++ l =
+      [x₁, x₂, x₃, x₄, x₅, x₆] ++ l from fun _ _ _ _ _ _ _ => rfl]
+    refine WP.block_append (WP.mono (selRWord_ok hs h3 h5 hq4 ho4 (by omega_arith) (by omega_arith))
+      fun s₁ ⟨m₁, K₁⟩ => ?_)
+    have hmk : s.gpr .r10 = 0 ∨ s.gpr .r10 = BitVec.allOnes 64 := by
+      cases b
+      · exact .inl hc
+      · exact .inr hc
+    rw [Proof.Mont.PPC64LE.sel_mask _ _ hmk] at m₁
+    have O₁ : Outside base q 8 s.mem s₁.mem := by rw [m₁]; exact writeW_outside _ _ _ (by omega_arith)
+    refine WP.mono (selR_ok b k (K₁.ws hs) (K₁.at h3) (K₁.at h5) (by rw [K₁.g]; exact hc) (q := q + 8)
+      (o := o + 8) (by omega_arith) (by omega_arith) (by omega_arith) (by omega_arith) (by omega_arith))
+      fun s₂ ⟨e₂, K₂, O₂⟩ => ⟨?_, K₁.trans K₂,
+        (O₁.mono (Nat.le_refl _) (by omega_arith)).trans (O₂.mono (by omega_arith) (by omega_arith))⟩
+    have eq : wordsVal s₁.mem base (q + 8) k = wordsVal s.mem base (q + 8) k :=
+      O₁.wordsVal (by omega_arith) (by omega_arith)
+    have eo : wordsVal s₁.mem base (K + (o + 8)) k = wordsVal s.mem base (K + (o + 8)) k :=
+      O₁.wordsVal (by omega_arith) (by omega_arith)
+    rw [wordsVal, O₂.word (by omega_arith) (by omega_arith), e₂, eq, eo, m₁, word_writeW_self, hc]
+    cases b
+    · simp [wordsVal]
+    · simp only [↓reduceIte, wordsVal]
+      rw [show K + o + 8 = K + (o + 8) by omega_arith]
+      simp only [show BitVec.allOnes 64 ≠ 0 from by decide, ↓reduceIte]
+
+
+/-- The scan's head, for `r8 = m + 1` and `r9 = a`: `r8 = m`, the mask of
+`a = m` in `r10`, and `r5` at entry `m`. -/
+theorem scanHead_ok {s : State} {base : Addr} (hw : WsReg s base) {a m : Nat} (ha : a < 16) (hm : m < 16)
+    (h8 : s.gpr .r8 = BitVec.ofNat 64 (m + 1)) (h9 : s.gpr .r9 = BitVec.ofNat 64 a) :
+    WP isa (.block (WindowP.Cfg.scanHead p192)) s fun s' =>
+      s'.gpr .r8 = BitVec.ofNat 64 m ∧ s'.gpr .r10 = (if decide (a = m) then BitVec.allOnes 64 else 0) ∧
+      At s' base .r5 (4672 + 72 * m) ∧ Kp [.r5, .r6, .r8, .r10] s s' ∧ s'.mem = s.mem := by
+  rw [WindowP.Cfg.scanHead, show Window.Cfg.eb p192 = 72 from rfl, show Window.Cfg.tblAt p192 = 4672 from rfl]
+  refine wp_step (exec_subi (by decide) (by decide)) ?_
+  refine wp_step exec_logic ?_
+  refine wp_step (exec_subi (by decide) (by decide)) ?_
+  refine wp_step (exec_lsr_d (by decide)) ?_
+  refine wp_step (exec_li (by decide)) ?_
+  refine wp_step exec_sub ?_
+  refine wp_step (exec_li (by decide)) ?_
+  refine wp_step exec_mul ?_
+  refine wp_step (exec_addi (by decide) (by decide)) ?_
+  refine wp_step exec_add (WP.block_nil ⟨?_, ?_, ?_, ⟨fun r hr => ?_, rfl, rfl, rfl, rfl⟩, rfl⟩)
+  · simp only [write_gpr, reduceCtorEq, ite_false, ite_true, h8]
+    exact ofNat_pred64 (by omega_arith)
+  · simp only [write_gpr, reduceCtorEq, ite_false, ite_true, h8, h9, decide_eq_true_eq]
+    rw [ofNat_pred64 (by omega_arith)]
+    exact Window.eqm_eq a ha m hm
+  · simp only [At, write_gpr, reduceCtorEq, ite_false, ite_true, h8, hw.r3]
+    rw [ofNat_pred64 (by omega_arith), ← BitVec.ofNat_mul, BitVec.add_assoc, ← BitVec.ofNat_add]
+    simp only [Nat.add_sub_cancel]
+  · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+    simp only [write_gpr, hr.1, hr.2.1, hr.2.2.1, hr.2.2.2, ite_false]
+
+
+/-- One entry of the scan, for `r8 = m + 1` and `r9 = a`: `Q = entry m` if
+`a = m`, else `Q`. -/
+theorem scanBody_ok {s : State} {base : Addr} (hw : WsReg s base) {a m : Nat} (ha : a < 16) (hm : m < 16)
+    (h8 : s.gpr .r8 = BitVec.ofNat 64 (m + 1)) (h9 : s.gpr .r9 = BitVec.ofNat 64 a) :
+    WP isa (.block (WindowP.Cfg.scanBody p192)) s fun s' =>
+      s'.gpr .r8 = BitVec.ofNat 64 m ∧
+      (∀ i < 3, wordsVal s'.mem base (3576 + 24 * i) 3 =
+        if a = m then wordsVal s.mem base (4672 + 72 * m + 24 * i) 3 else wordsVal s.mem base (3576 + 24 * i) 3) ∧
+      Kp [.r4, .r5, .r6, .r8, .r10] s s' ∧ Unch base [(3576, 72)] s.mem s'.mem := by
+  have hn := hw.nowrap
+  rw [WindowP.Cfg.scanBody]
+  refine WP.block_append (WP.mono (scanHead_ok hw ha hm h8 h9) fun s₁ ⟨c₈, c₁₀, a₅, k₁, m₁⟩ => ?_)
+  obtain hs₁ := (hw.of_kp k₁).ws
+  obtain h3₁ := (hw.of_kp k₁).at3
+  have hb : s₁.gpr .r10 = (if decide (a = m) then BitVec.allOnes 64 else 0) := c₁₀
+  rw [show (WindowP.Cfg.qP p192).x = 3576 from rfl, show (WindowP.Cfg.qP p192).y = 3600 from rfl,
+    show (WindowP.Cfg.qP p192).z = 3624 from rfl, show p192.n = 3 from rfl]
+  refine WP.block_append (WP.mono (selR_ok (decide (a = m)) 3 hs₁ h3₁ a₅ hb (q := 3576) (o := 0) (by decide)
+    (by decide) (by decide) (by omega_arith) (by omega_arith)) fun s₂ ⟨e₂, k₂, O₂⟩ => ?_)
+  refine WP.block_append (WP.mono (selR_ok (decide (a = m)) 3 (k₂.ws hs₁) (k₂.at h3₁) (k₂.at a₅)
+    (by rw [k₂.g]; exact hb) (q := 3600) (o := 24) (by decide) (by decide) (by decide) (by omega_arith)
+    (by omega_arith)) fun s₃ ⟨e₃, k₃, O₃⟩ => ?_)
+  refine WP.mono (selR_ok (decide (a = m)) 3 (k₃.ws (k₂.ws hs₁)) (k₃.at (k₂.at h3₁)) (k₃.at (k₂.at a₅))
+    (by rw [k₃.g, k₂.g]; exact hb) (q := 3624) (o := 48) (by decide) (by decide) (by decide) (by omega_arith)
+    (by omega_arith)) fun s₄ ⟨e₄, k₄, O₄⟩ => ⟨?_, fun i hi => ?_, ?_, ?_⟩
+  · rw [k₄.g, k₃.g, k₂.g]; exact c₈
+  · have : i = 0 ∨ i = 1 ∨ i = 2 := by omega_arith
+    rw [← m₁]
+    rcases this with rfl | rfl | rfl
+    · rw [O₄.wordsVal (by omega_arith) (by omega_arith), O₃.wordsVal (by omega_arith) (by omega_arith), e₂]
+      by_cases h : a = m <;> simp [h]
+    · rw [O₄.wordsVal (by omega_arith) (by omega_arith), e₃, O₂.wordsVal (by omega_arith) (by omega_arith),
+        O₂.wordsVal (by omega_arith) (by omega_arith)]
+      by_cases h : a = m <;> simp [h]
+    · rw [e₄, O₃.wordsVal (by omega_arith) (by omega_arith), O₃.wordsVal (by omega_arith) (by omega_arith),
+        O₂.wordsVal (by omega_arith) (by omega_arith), O₂.wordsVal (by omega_arith) (by omega_arith)]
+      by_cases h : a = m <;> simp [h]
+  · exact ((k₁.mono (by decide)).trans (k₂.mono (by decide))).trans ((k₃.mono (by decide)).trans (k₄.mono (by decide)))
+  · rw [← m₁]
+    exact ((O₂.unch.trans O₃.unch).trans O₄.unch).cover (by decide)
+
+/-- The scan: `Q` = entry `a`, for `r9 = a`. -/
+theorem scan_ok {s : State} {base : Addr} (hw : WsReg s base) {a : Nat} (ha : a < 16)
+    (h9 : s.gpr .r9 = BitVec.ofNat 64 a) :
+    WP isa (WindowP.Cfg.scan p192) s fun s' =>
+      (∀ i < 3, wordsVal s'.mem base (3576 + 24 * i) 3 = wordsVal s.mem base (4672 + 72 * a + 24 * i) 3) ∧
+      Kp [.r4, .r5, .r6, .r8, .r10] s s' ∧ Unch base [(3576, 72)] s.mem s'.mem := by
+  have hn := hw.nowrap
+  rw [WindowP.Cfg.scan]
+  refine WP.seq (wp_step (exec_li (by decide)) (WP.block_nil ?_))
+  generalize hs₁ : s.write .r8 (BitVec.ofNat 64 16) = s₁
+  obtain k₁ : Kp [.r8] s s₁ := hs₁ ▸ Kp.write _ _ (by decide)
+  obtain m₁ : s₁.mem = s.mem := by rw [← hs₁]; rfl
+  refine loopR_ok (r := .r8) (n := 16)
+    (Inv := fun j t => WsReg t base ∧ t.gpr .r8 = BitVec.ofNat 64 j ∧ t.gpr .r9 = BitVec.ofNat 64 a ∧
+      Kp [.r4, .r5, .r6, .r8, .r10] s t ∧ Unch base [(3576, 72)] s.mem t.mem ∧
+      (j ≤ a → ∀ i < 3, wordsVal t.mem base (3576 + 24 * i) 3 = wordsVal s.mem base (4672 + 72 * a + 24 * i) 3))
+    (fun _ _ h => h.2.1) (fun j t h1 h2 ⟨w, c8, c9, K, U, V⟩ => ?_) (fun t ⟨_, _, _, K, U, V⟩ => ⟨V (Nat.zero_le _), K, U⟩)
+    (by decide) (by decide) ⟨hw.of_kp k₁, by rw [← hs₁, write_gpr]; simp, by rw [k₁.g]; exact h9, k₁.mono (by decide),
+      by rw [m₁]; exact Unch.refl _ _ _, fun h => absurd h (by omega_arith)⟩
+  refine WP.mono (scanBody_ok w ha (m := j - 1) (by omega_arith) (by rw [c8]; congr 1; omega_arith) c9)
+    fun t' ⟨c8', v', K', U'⟩ => ⟨w.of_kp K', c8', by rw [K'.g]; exact c9, K.trans K', (U.trans U').cover (by decide),
+      fun hj i hi => ?_⟩
+  rw [v' i hi]
+  by_cases h : a = j - 1
+  · subst h
+    simp only [↓reduceIte]
+    rw [U.wordsVal (by intro w hw; simp at hw; subst hw; simp; omega_arith) (by omega_arith)]
+  · simp only [h, ↓reduceIte]
+    exact V (by omega_arith) i hi
+
 end VG.Proof.Ecdsa.PPC64LE.WinP
