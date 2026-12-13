@@ -4,6 +4,8 @@ public import VerifiedGarbage.Proof.Camellia.X86.AesNiMaps
 public import VerifiedGarbage.Proof.Camellia.SerialPure
 public import VerifiedGarbage.Proof.Camellia.Words
 import VerifiedGarbage.Proof.Framework.Omega
+import VerifiedGarbage.Proof.Framework.X86.CallBody
+import VerifiedGarbage.Proof.Framework.X86.Align
 import VerifiedGarbage.Proof.Framework.X86.Sse
 import VerifiedGarbage.Proof.Framework.X86.SseDword
 import VerifiedGarbage.Proof.Framework.X86.SseLanes
@@ -974,6 +976,72 @@ theorem cryptHead_wp {B : BitVec 32} {R : Nat} (hB : s.gpr Impl.Modes.X86.sb = B
       a.key hf (by decide), a.key hf (by decide), Nat.mul_zero, Nat.zero_add, Nat.zero_add]
     exact ⟨rfl, rfl⟩
 
+/-- `cryptHeadF`, with the number of rounds `R` in `ecx`: as `cryptHead`. -/
+theorem cryptHeadF_wp {B : BitVec 32} {R : Nat} (hB : s.gpr Impl.Modes.X86.sb = B) (hs : ScrIn s B 136)
+    (hR : R = 18 ∨ R = 24) (hc : s.gpr .ecx = BitVec.ofNat 32 R)
+    (htab : s.mem.readW (B.setWidth 64) 32 = s.syms tableName) :
+    WP isa (.block cryptHeadF) s fun s' => At s B 0 s' ∧ (∀ q < 16, byte (s'.xmm m0) q = 0x0f#8) ∧
+      s'.gpr .ecx = BitVec.ofNat 32 (R / 6) ∧
+      ∀ q < 8, fd (s'.xmm .xmm0) q =
+          qT (isA (slot q)) (s.mem (B.setWidth 64 + BitVec.ofNat 64 (8 + bswq q))) ^^^ kAt s.mem B q ∧
+        fd (s'.xmm .xmm1) q =
+          qT (isA (slot q)) (s.mem (B.setWidth 64 + BitVec.ofNat 64 (8 + bswq (q + 8)))) ^^^ kAt s.mem B (q + 8) := by
+  have hf := hs.fit
+  have hw : InRegions (s.rd ++ s.wr) (addr B 0) 4 := ⟨_, List.mem_append_right _ hs.wr, by
+    rw [addr_eq (by omega_arith)]; exact Offset.contains_base _ (by omega_arith) (by omega_arith)⟩
+  show WP isa (.block (.mov tbr (.mem ⟨Impl.Modes.X86.sb, 0⟩) ::
+    .shift .shr .ecx 3 :: .alu .add .ecx (.imm 1) :: .mov kr (.reg Impl.Modes.X86.sb) :: .alu .add kr (.imm 24) ::
+    .movdquLoad .xmm0 ⟨Impl.Modes.X86.sb, 8⟩ :: headX)) s _
+  refine Wp.wp_ldm hB hw fun s₁ u₁ => ?_
+  refine Wp.wp_shr (by decide) fun s₃ u₃ _ => ?_
+  refine Wp.wp_addi fun s₄ u₄ => ?_
+  refine Wp.wp_mov fun s₅ u₅ => ?_
+  refine Wp.wp_addi fun s₆ u₆ => ?_
+  have e₆ : s₆.mem = s.mem := by rw [u₆.mem, u₅.mem, u₄.mem, u₃.mem, u₁.mem]
+  have b₆ : s₆.gpr Impl.Modes.X86.sb = B := by
+    rw [u₆.other _ (by decide), u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide), u₁.other _ (by decide), hB]
+  have r₆ : s₆.rd = s.rd := by rw [u₆.rd, u₅.rd, u₄.rd, u₃.rd, u₁.rd]
+  have w₆ : s₆.wr = s.wr := by rw [u₆.wr, u₅.wr, u₄.wr, u₃.wr, u₁.wr]
+  have hl : InRegions (s₆.rd ++ s₆.wr) (addr B 8) 16 := ⟨_, List.mem_append_right _ (by rw [w₆]; exact hs.wr), by
+    rw [addr_eq (by omega_arith)]; exact Offset.contains_base _ (by omega_arith) (by omega_arith)⟩
+  refine Wp.cons (s' := s₆.setXmm .xmm0 (s₆.mem.readW (addr B 8) 128)) ?_ ?_
+  · show (s₆.load128 (addr (s₆.gpr Impl.Modes.X86.sb) 8)).map _ = _
+    rw [b₆, State.load128, ite_eq_left hl]; rfl
+  have a : At s B 0 (s₆.setXmm .xmm0 (s₆.mem.readW (addr B 8) 128)) := by
+    refine ⟨b₆, ?_, e₆, r₆, w₆, ?_, ?_, ?_⟩
+    · show s₆.gpr .esp = _
+      rw [u₆.other _ (by decide), u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide),
+        u₁.other _ (by decide)]
+    · show s₆.syms = _
+      rw [u₆.syms, u₅.syms, u₄.syms, u₃.syms, u₁.syms]
+    · show s₆.gpr tbr = _
+      rw [u₆.other _ (by decide), u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide),
+        u₁.gpr, addr_eq (by omega_arith), BitVec.add_zero]
+      exact htab
+    · show s₆.gpr kr = _
+      rw [u₆.gpr, u₅.gpr, u₄.other _ (by decide), u₃.other _ (by decide),
+        u₁.other _ (by decide), hB]
+      rfl
+  have hn := a.krNat hf (by decide)
+  refine WP.mono (head_wp (by rw [a.tb, a.syms]) (by omega_arith) fun o ho =>
+    ⟨_, List.mem_append_right _ (by rw [a.wr]; exact hs.wr), by
+      rw [a.adr hf (by decide) (by omega_arith)]
+      exact Offset.contains_base _ (by omega_arith) (by omega_arith)⟩) fun s' ⟨e', hx, hm⟩ => ?_
+  have hbyte : ∀ k < 16, byte ((s₆.setXmm .xmm0 (s₆.mem.readW (addr B 8) 128)).xmm .xmm0) k =
+      s.mem (B.setWidth 64 + BitVec.ofNat 64 (8 + k)) := fun k hk => by
+    show (s₆.mem.readW (addr B 8) 128).extractLsb' (8 * k) 8 = _
+    rw [byte_readW _ _ (by omega_arith), addr_eq (by omega_arith), Offset.add_ofNat_add_ofNat, e₆]
+  refine ⟨a.same e', hm, ?_, fun q hq => ?_⟩
+  · obtain ⟨f, rfl⟩ := e'
+    show s₆.gpr .ecx = _
+    rw [u₆.other _ (by decide), u₅.other _ (by decide), u₄.gpr, u₃.gpr, u₁.other _ (by decide), hc]
+    rcases hR with rfl | rfl <;> rfl
+  · obtain ⟨x₀, x₁⟩ := hx q hq
+    rw [x₀, x₁, hbyte _ (bswq_lt (show q < 16 by omega_arith)), hbyte _ (bswq_lt (show q + 8 < 16 by omega_arith)),
+      a.key hf (by decide), a.key hf (by decide), Nat.mul_zero, Nat.zero_add, Nat.zero_add]
+    exact ⟨rfl, rfl⟩
+
+
 section
 variable {s₀ : State} {B : BitVec 32} {g i : Nat} {E : Nat → BitVec 64}
 
@@ -1205,6 +1273,57 @@ theorem crypt_wp {B : BitVec 32} {R : Nat} {ws : List (BitVec 64)} (hB : s.gpr I
       rw [(x₁ _ (slot_lt j)).2, slot_slot hj, (bswq_slot hj).2, (hk.kin0 j hj).2, (hb j hj).2, dq_xor, dq_xor]
       simp only [dq, BitVec.xor_assoc]
   refine WP.seq (WP.mono (loop_wp hs hk (by omega_arith) hI) fun s₂ ⟨a₂, m₂, x₂, y₂⟩ => ?_)
+  refine WP.mono (cryptTail_wp hs hk (by omega_arith) (by omega_arith) a₂ m₂ x₂ y₂)
+    fun s₃ ⟨b₃, e₃, r₃, w₃, y₃, f₃, v₃⟩ => ⟨b₃, e₃, r₃, w₃, y₃, f₃, ?_⟩
+  rw [Proof.Camellia.cipher_bytes hR, hg, ← hE, ← hblk]
+  refine List.ext_getElem (by simp [Spec.Aes.bytesAt]) fun q h₁ _ => ?_
+  have hq : q < 16 := by simpa [Spec.Aes.bytesAt] using h₁
+  subst hD₁ hD₂
+  rw [Vector.getElem_toList]
+  simp only [Proof.Camellia.cryptWords]
+  rw [Proof.Camellia.encodeBlock_getElem _ _ hq, ← v₃ q hq]
+  simp only [Spec.Aes.bytesAt, List.getElem_map, List.getElem_range]
+
+
+/-- `cryptFnA`, with the number of rounds in `ecx`: as `crypt`. -/
+theorem cryptFnA_wp {B : BitVec 32} {R : Nat} {ws : List (BitVec 64)} (hB : s.gpr Impl.Modes.X86.sb = B)
+    (hs : ScrIn s B 136) (hR : R = 18 ∨ R = 24) (hk : Keys s.mem B (R / 6) (fun i => ws.getD i 0))
+    (hc : s.gpr .ecx = BitVec.ofNat 32 R)
+    (htab : s.mem.readW (B.setWidth 64) 32 = s.syms tableName) :
+    WP isa cryptFnA s fun s' => s'.gpr Impl.Modes.X86.sb = B ∧ s'.gpr .esp = s.gpr .esp ∧ s'.rd = s.rd ∧
+      s'.wr = s.wr ∧ s'.syms = s.syms ∧ Frame [⟨B.setWidth 64 + BitVec.ofNat 64 8, 16⟩] s.mem s'.mem ∧
+      Spec.Aes.bytesAt s'.mem (B.setWidth 64 + BitVec.ofNat 64 8) 16 =
+        Spec.Camellia.cipher (Spec.Camellia.subkeysOfWords R ws)
+          (Spec.Aes.bytesAt s.mem (B.setWidth 64 + BitVec.ofNat 64 8) 16) := by
+  obtain ⟨g, hg⟩ : ∃ g, R / 6 = g := ⟨_, rfl⟩
+  have hg34 : g = 3 ∨ g = 4 := by omega_arith
+  rw [hg] at hk
+  obtain ⟨E, hE⟩ : ∃ E : Nat → BitVec 64, E = fun i => ws.getD i 0 := ⟨_, rfl⟩
+  rw [← hE] at hk
+  obtain ⟨blk, hblk⟩ : ∃ blk, blk = Spec.Camellia.blockAt s.mem (B.setWidth 64 + BitVec.ofNat 64 8) := ⟨_, rfl⟩
+  obtain ⟨D₁, hD₁⟩ : ∃ D₁, D₁ = (Spec.Camellia.decodeBlock blk >>> 64).setWidth 64 := ⟨_, rfl⟩
+  obtain ⟨D₂, hD₂⟩ : ∃ D₂, D₂ = (Spec.Camellia.decodeBlock blk).setWidth 64 := ⟨_, rfl⟩
+  have hb : ∀ j < 8, s.mem (B.setWidth 64 + BitVec.ofNat 64 (8 + (7 - j))) = bz D₁ j ∧
+      s.mem (B.setWidth 64 + BitVec.ofNat 64 (8 + (15 - j))) = bz D₂ j := fun j hj => by
+    rw [bz_byteOf _ hj, bz_byteOf _ hj, hD₁, hD₂, Proof.Camellia.byteOf_hi blk (by omega_arith),
+      Proof.Camellia.byteOf_lo blk (by omega_arith), hblk, blockAt_get _ _ (by omega_arith),
+      blockAt_get _ _ (by omega_arith), Offset.add_ofNat_add_ofNat, Offset.add_ofNat_add_ofNat,
+      show 8 + (8 + (7 - j)) = 8 + (15 - j) by omega_arith]
+    exact ⟨rfl, rfl⟩
+  show WP isa (.seq (.block cryptHeadF) (.seq (.seq (.block [.align 6])
+    (.loop (.seq (.block rounds) (.ite .e (.block []) (.block layer))) .ne)) (.block cryptTail))) s _
+  refine WP.seq (WP.mono (cryptHeadF_wp hB hs hR hc htab) fun s₁ ⟨a₁, m₁, c₁, x₁⟩ => ?_)
+  have hI : Inv s B g E (D₁ ^^^ E 0, D₂ ^^^ E 1) g s₁ := by
+    refine ⟨by omega_arith, Nat.le_refl _, by rw [Nat.sub_self]; exact a₁, m₁, by rw [c₁, hg], ?_⟩
+    rw [Nat.sub_self]
+    refine ⟨fun j hj => ?_, fun j hj => ?_⟩
+    · show fd (s₁.xmm .xmm0) (slot j) = dq (D₁ ^^^ E 0) j ^^^ dq (E 2) j ^^^ c5
+      rw [(x₁ _ (slot_lt j)).1, slot_slot hj, (bswq_slot hj).1, (hk.kin0 j hj).1, (hb j hj).1, dq_xor, dq_xor]
+      simp only [dq, BitVec.xor_assoc]
+    · show fd (s₁.xmm .xmm1) (slot j) = dq (D₂ ^^^ E 1) j ^^^ dq (E 3) j ^^^ c5 ^^^ gc j
+      rw [(x₁ _ (slot_lt j)).2, slot_slot hj, (bswq_slot hj).2, (hk.kin0 j hj).2, (hb j hj).2, dq_xor, dq_xor]
+      simp only [dq, BitVec.xor_assoc]
+  refine WP.seq (wp_align.mpr (WP.mono (loop_wp hs hk (by omega_arith) hI) fun s₂ ⟨a₂, m₂, x₂, y₂⟩ => ?_))
   refine WP.mono (cryptTail_wp hs hk (by omega_arith) (by omega_arith) a₂ m₂ x₂ y₂)
     fun s₃ ⟨b₃, e₃, r₃, w₃, y₃, f₃, v₃⟩ => ⟨b₃, e₃, r₃, w₃, y₃, f₃, ?_⟩
   rw [Proof.Camellia.cipher_bytes hR, hg, ← hE, ← hblk]
@@ -2104,10 +2223,23 @@ theorem keyArgs_congr {s s' : State} {rs : List Region} {k : Nat × List (BitVec
     have hl : 8 * i + 8 ≤ 272 := by simp only [Spec.Camellia.scheduleLength] at hi; omega_using [hRv, hi]
     exact (wordAt_frame hf fun r hr => (hdis r hr).sub_left (VG.Offset.sub_base _ hl)).symm
 
-/-- The key `k` is ready in the scratch buffer at `B`. -/
+/-- `KeyArgs`, and the four bytes below `esp`, where the call of the block
+function leaves its return address, apart from the regions `rs`. -/
+def KeyArgsS (s : State) (rs : List Region) (k : Nat × List (BitVec 64)) : Prop :=
+  KeyArgs s rs k ∧ ∀ r ∈ rs, Region.Disjoint (stkRegion (s.gpr .esp) 4) r
+
+theorem keyArgsS_congr {s s' : State} {rs : List Region} {k : Nat × List (BitVec 64)} (h : KeyArgsS s rs k)
+    (hesp : s'.gpr .esp = s.gpr .esp) (hrd : s'.rd = s.rd) (hwr : s'.wr = s.wr) (hf : Frame rs s.mem s'.mem) :
+    KeyArgsS s' rs k :=
+  ⟨keyArgs_congr h.1 hesp hrd hwr hf, by rw [hesp]; exact h.2⟩
+
+/-- The key `k` is ready in the scratch buffer at `B`; the four bytes below
+`esp` are apart from the scratch buffer and the second key argument. -/
 def Ready (s : State) (B : BitVec 32) (k : Nat × List (BitVec 64)) : Prop :=
   Keys s.mem B (k.1 / 6) (fun i => k.2.getD i 0) ∧ s.mem.readW (B.setWidth 64) 32 = s.syms tableName ∧
-    RArg s k.1 ∧ (k.1 = 18 ∨ k.1 = 24) ∧ B.toNat + 544 ≤ 2 ^ 32
+    RArg s k.1 ∧ (k.1 = 18 ∨ k.1 = 24) ∧ B.toNat + 544 ≤ 2 ^ 32 ∧
+    Region.Disjoint (stkRegion (s.gpr .esp) 4) ⟨B.setWidth 64, 544⟩ ∧
+    Region.Disjoint (stkRegion (s.gpr .esp) 4) ⟨s.ea (argOp 1), 4⟩
 
 /-- The 16 bytes at a byte of the keys, from the bytes. -/
 theorem wAt_congr {m m' : Mem} {B : BitVec 32} {o : Nat} (h : ∀ q < 16, kAt m' B (o + q) = kAt m B (o + q)) :
@@ -2150,14 +2282,15 @@ theorem ready_frame {s s' : State} {B : BitVec 32} {k : Nat × List (BitVec 64)}
     (h : Ready s B k) (hesp : s'.gpr .esp = s.gpr .esp) (hrd : s'.rd = s.rd) (hwr : s'.wr = s.wr)
     (hsy : s'.syms = s.syms) (hf : Frame rs s.mem s'.mem) (hs : ∀ r ∈ rs, ∃ r' ∈ s.wr, Region.Sub r r')
     (hd : ∀ r ∈ rs, Region.Disjoint (coreRegion core B) r ∨ Region.Sub r (blkRegion core B)) : Ready s' B k := by
-  obtain ⟨hk, ht, ha, hR, hfit⟩ := h
+  obtain ⟨hk, ht, ha, hR, hfit, hst, hs1⟩ := h
   have keep : ∀ {a n : Nat}, a + n ≤ 504 → (a + n ≤ 8 ∨ 24 ≤ a) → ∀ r ∈ rs,
       Region.Disjoint ⟨B.setWidth 64 + BitVec.ofNat 64 a, n⟩ r := fun {a n} h₁ h₂ r hr => by
     rcases hd r hr with h | h
     · exact h.sub_left (Offset.sub_base _ (by rw [core_slots]; omega_arith))
     · exact (Offset.disjoint (B.setWidth 64) (d := a) (n := n) (e := 4 * core.buf) (k := 4 * core.bw * core.G)
         (by show a + n ≤ 8 ∨ 8 + 16 ≤ a; omega_arith) (by omega_arith) (by decide)).sub_right h
-  refine ⟨hk.eqOn (by omega_arith) fun o ho => ?_, ?_, ha.frame hesp hrd hwr hf hs, hR, hfit⟩
+  refine ⟨hk.eqOn (by omega_arith) fun o ho => ?_, ?_, ha.frame hesp hrd hwr hf hs, hR, hfit, by rw [hesp]; exact hst,
+    by rw [hesp, ea_esp hesp]; exact hs1⟩
   · have := hf.bytes (R := ⟨B.setWidth 64 + BitVec.ofNat 64 (24 + o), 1⟩) (keep (by omega_arith) (.inr (by omega_arith)))
       (by show (1 : Nat) ≤ 2 ^ 64; decide) (i := 0) (show (0 : Nat) < 1 by decide)
     rw [BitVec.add_zero] at this
@@ -2169,18 +2302,20 @@ theorem ready_frame {s s' : State} {B : BitVec 32} {k : Nat × List (BitVec 64)}
 
 theorem prepare_ok {s : State} {B : BitVec 32} {rs : List Region} {k : Nat × List (BitVec 64)}
     (hB : s.gpr Impl.Modes.X86.sb = B) (hs : ScrIn s B core.total)
-    (hR : (⟨B.setWidth 64, 4 * core.total⟩ : Region) ∈ rs) (hk : KeyArgs s rs k)
+    (hR : (⟨B.setWidth 64, 4 * core.total⟩ : Region) ∈ rs) (hk : KeyArgsS s rs k)
     (hsp : core.stack ≤ (s.gpr .esp).toNat) :
     WP isa core.prepare s fun s' => Ready s' B k ∧ s'.gpr Impl.Modes.X86.sb = B ∧ s'.gpr .esp = s.gpr .esp ∧
       Frame [coreRegion core B, stkRegion (s.gpr .esp) core.stack] s.mem s'.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
   obtain ⟨R, ws⟩ := k
-  obtain ⟨p, hin0, hp, hin1, hRa, hRv, hws, hsch, hfit, hdis, hd0, hd1, hdw, hkS, h0S, h1S⟩ := hk
+  obtain ⟨⟨p, hin0, hp, hin1, hRa, hRv, hws, hsch, hfit, hdis, hd0, hd1, hdw, hkS, h0S, h1S⟩, hst⟩ := hk
   simp only at hRa hRv hws ⊢
   have he : PEnv s B p := ⟨hs, hsch, hfit, hdis _ hR⟩
   refine WP.mono (prepare_wp hB he hRv hsp hin0 hp (hd0 _ hR) hin1 hRa (hd1 _ hR) hkS h0S h1S)
     fun s' ⟨K, t, b, e, rd, wr, sy, f⟩ => ?_
   refine ⟨⟨K.congr (by omega_arith) fun i hi => ?_, by rw [t, sy], ⟨by rw [rd, wr, ea_esp e]; exact hin1, ?_,
-    by rw [wr, ea_esp e]; exact hdw⟩, hRv, hs.fit⟩, b, e, f, rd, wr⟩
+    by rw [wr, ea_esp e]; exact hdw⟩, hRv, hs.fit,
+    by rw [e]; exact (hst _ hR).sub_right (Region.sub_prefix (by decide)), by rw [e, ea_esp e]; exact h1S⟩,
+    b, e, f, rd, wr⟩
   · rw [hws, schedWords_getD _ _ (by simp only [Spec.Camellia.scheduleLength]; exact hi)]
     rfl
   · rw [ea_esp e, f.readW (Region.contains_self _ _) (fun r hr => ?_) (by decide), hRa]
@@ -2189,6 +2324,10 @@ theorem prepare_ok {s : State} {B : BitVec 32} {rs : List Region} {k : Nat × Li
     · exact (hd1 _ hR).sub_right (Region.sub_prefix (by decide))
     · exact h1S.symm
 
+/-- The core's crypt: the number of rounds into `ecx`, then the call of
+`cryptFnA`, whose code runs from the call's entry, where the return address
+takes the four bytes below `esp`, apart from the scratch buffer and the
+second key argument. -/
 theorem crypt_ok {s : State} {B : BitVec 32} {k : Nat × List (BitVec 64)} (hB : s.gpr Impl.Modes.X86.sb = B)
     (hs : ScrIn s B core.total) (hr : Ready s B k) :
     WP isa core.crypt s fun s' => s'.gpr Impl.Modes.X86.sb = B ∧ s'.gpr .esp = s.gpr .esp ∧ Ready s' B k ∧
@@ -2198,35 +2337,100 @@ theorem crypt_ok {s : State} {B : BitVec 32} {k : Nat × List (BitVec 64)} (hB :
           (Spec.Aes.bytesAt s.mem (blkAddr core B j) (4 * core.bw))) ∧
       s'.rd = s.rd ∧ s'.wr = s.wr := by
   obtain ⟨R, ws⟩ := k
-  obtain ⟨hk, ht, ha, hR, hfit⟩ := hr
-  refine WP.mono (crypt_wp hB hs hR hk ha.1 ha.2.1 ht) fun s' ⟨b, e, rd, wr, sy, f, v⟩ => ?_
+  obtain ⟨hk, ht, ha, hR, hfit, hst, hs1⟩ := hr
+  show WP isa (.seq (.block [.mov .ecx (.mem ⟨.esp, 4 + 4 * 1⟩)]) (.call "vg_camellia_crypt1_aesni" cryptFnA)) s _
+  refine WP.seq (Wp.wp_ldm rfl ha.1 fun s₁ u₁ => WP.block_nil ?_)
+  have b₁ : s₁.gpr Impl.Modes.X86.sb = B := by rw [u₁.other _ (by decide), hB]
+  have c₁ : s₁.gpr .ecx = BitVec.ofNat 32 R := by rw [u₁.gpr]; exact ha.2.1
+  have sp₁ : s₁.gpr .esp = s.gpr .esp := u₁.other _ (by decide)
+  have m₁ : s₁.mem = s.mem := u₁.mem
+  have hce : Frame [stkRegion (s.gpr .esp) 4] s.mem s₁.callEntry.mem := by
+    rw [State.callEntry_mem, m₁, sp₁]
+    exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Region.contains_self _ 4)
+  have hcs : ∀ {a n : Nat}, a + n ≤ 544 →
+      ∀ r ∈ [stkRegion (s.gpr .esp) 4], Region.Disjoint ⟨B.setWidth 64 + BitVec.ofNat 64 a, n⟩ r :=
+    fun h r hr => by
+      rw [List.mem_singleton] at hr; subst hr
+      exact (hst.sub_right (Offset.sub_base _ h)).symm
+  have hkc : Keys s₁.callEntry.mem B (R / 6) (fun i => ws.getD i 0) := hk.eqOn (by omega_arith) fun o ho => by
+    have := hce.bytes (R := ⟨B.setWidth 64 + BitVec.ofNat 64 (24 + o), 1⟩) (hcs (by omega_arith))
+      (show (1 : Nat) ≤ 2 ^ 64 by decide) (i := 0) (show (0 : Nat) < 1 by decide)
+    rw [BitVec.add_zero] at this
+    exact this
+  have htc : s₁.callEntry.mem.readW (B.setWidth 64) 32 = s₁.callEntry.syms tableName := by
+    have e := hce.readW (r := ⟨B.setWidth 64 + BitVec.ofNat 64 0, 4⟩) (a := B.setWidth 64 + BitVec.ofNat 64 0)
+      (w := 32) (Region.contains_self _ 4) (hcs (by decide)) (by decide)
+    rw [BitVec.add_zero] at e
+    rw [e, show s₁.callEntry.syms = s₁.syms from rfl, u₁.syms]; exact ht
+  have hblkc : Spec.Aes.bytesAt s₁.callEntry.mem (B.setWidth 64 + BitVec.ofNat 64 8) 16 =
+      Spec.Aes.bytesAt s.mem (B.setWidth 64 + BitVec.ofNat 64 8) 16 := by
+    simp only [Spec.Aes.bytesAt]
+    refine List.map_congr_left fun i hi => ?_
+    exact hce.bytes (R := ⟨B.setWidth 64 + BitVec.ofNat 64 8, 16⟩) (hcs (by decide))
+      (by show (16 : Nat) ≤ 2 ^ 64; decide) (List.mem_range.mp hi)
   have hblk : blkAddr core B 0 = B.setWidth 64 + BitVec.ofNat 64 8 := by
     show B.setWidth 64 + BitVec.ofNat 64 (4 * 2) + BitVec.ofNat 64 (4 * 4 * 0) = _
     rw [Offset.add_ofNat_add_ofNat]
-  refine ⟨b, e, ready_frame ⟨hk, ht, ha, hR, hfit⟩ e rd wr sy f (fun r hr => ?_) (fun r hr => ?_),
-    f.sub fun r hr => ?_, fun j hj => ?_, rd, wr⟩
-  · rw [List.mem_singleton] at hr; subst hr
-    exact ⟨_, hs.wr, Offset.sub_base _ (by decide)⟩
-  · rw [List.mem_singleton] at hr; subst hr
-    exact .inr fun _ h => h
-  · rw [List.mem_singleton] at hr; subst hr
-    exact ⟨_, List.mem_cons_self, Offset.sub_base _ (by decide)⟩
-  · have h0 : j = 0 := by
-      have : j < 1 := hj
-      omega_arith
-    subst h0
-    rw [hblk]
-    exact v
+  refine WP.callBody (WP.mono (cryptFnA_wp (by rw [State.callEntry_gpr _ (by decide)]; exact b₁)
+    ⟨by rw [State.callEntry_wr, u₁.wr]; exact hs.wr, hs.fit⟩ hR hkc (by rw [State.callEntry_gpr _ (by decide)]; exact c₁)
+    htc) fun u ⟨ub, ue, urd, uwr, usy, uf, v⟩ => ⟨by rw [ue, State.callEntry_esp], ?_, ?_⟩)
+  · have e := uf.readW (r := ⟨(s₁.gpr .esp - 4).setWidth 64, 4⟩) (a := (s₁.gpr .esp - 4).setWidth 64) (w := 32)
+      (Region.contains_self _ 4) (fun r hr => by
+        rw [List.mem_singleton] at hr; subst hr; rw [sp₁]
+        exact hst.sub_right (Offset.sub_base _ (by decide))) (by decide)
+    rw [e, State.callEntry_mem, Mem.readW_writeW_self32]
+  · have esp' : (u.setReg .esp (s₁.gpr .esp)).gpr .esp = s.gpr .esp := by simp [State.setReg, sp₁]
+    have uf' : Frame [stkRegion (s.gpr .esp) 4, ⟨B.setWidth 64 + BitVec.ofNat 64 8, 16⟩] s.mem u.mem :=
+      (hce.mono fun r hr => by rw [List.mem_singleton] at hr; subst hr; exact List.mem_cons_self).trans
+        (uf.mono fun r hr => by rw [List.mem_singleton] at hr; subst hr; exact List.mem_cons_of_mem _ List.mem_cons_self)
+    have rd' : (u.setReg .esp (s₁.gpr .esp)).rd = s.rd := urd.trans (by rw [State.callEntry_rd, u₁.rd])
+    have wr' : (u.setReg .esp (s₁.gpr .esp)).wr = s.wr := uwr.trans (by rw [State.callEntry_wr, u₁.wr])
+    have sy' : (u.setReg .esp (s₁.gpr .esp)).syms = s.syms := usy.trans (by rw [show s₁.callEntry.syms = s₁.syms from rfl, u₁.syms])
+    have hkU : Keys u.mem B (R / 6) (fun i => ws.getD i 0) := hkc.eqOn (by omega_arith) fun o ho => by
+      have := uf.bytes (R := ⟨B.setWidth 64 + BitVec.ofNat 64 (24 + o), 1⟩) (fun r hr => by
+        rw [List.mem_singleton] at hr; subst hr
+        exact Offset.disjoint _ (.inr (by omega_arith)) (by omega_arith) (by decide))
+        (show (1 : Nat) ≤ 2 ^ 64 by decide) (i := 0) (show (0 : Nat) < 1 by decide)
+      rw [BitVec.add_zero] at this
+      exact this
+    have htU : u.mem.readW (B.setWidth 64) 32 = u.syms tableName := by
+      rw [uf.readW (r := ⟨B.setWidth 64, 4⟩) (Region.contains_self _ 4) (fun r hr => by
+        rw [List.mem_singleton] at hr; subst hr
+        exact Offset.base_disjoint _ (by decide) (by decide)) (by decide), usy]
+      exact htc
+    have hea : (u.setReg .esp (s₁.gpr .esp)).ea (argOp 1) = s.ea (argOp 1) := ea_esp esp' 1
+    have haU : RArg (u.setReg .esp (s₁.gpr .esp)) R := by
+      refine ⟨by rw [rd', wr', hea]; exact ha.1, ?_, by rw [wr', hea]; exact ha.2.2⟩
+      rw [hea, show (u.setReg .esp (s₁.gpr .esp)).mem = u.mem from rfl, uf'.readW (Region.contains_self _ _)
+        (fun r hr => by
+          simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+          rcases hr with rfl | rfl
+          · exact hs1.symm
+          · exact (ha.2.2 _ hs.wr).sub_right (Offset.sub_base _ (by decide))) (by decide)]
+      exact ha.2.1
+    refine ⟨ub, esp', ⟨hkU, htU, haU, hR, hfit, by rw [esp']; exact hst, by rw [esp', hea]; exact hs1⟩,
+      uf'.sub fun r hr => ?_, fun j hj => ?_, rd', wr'⟩
+    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl
+      · exact ⟨_, List.mem_cons_of_mem _ List.mem_cons_self, fun _ h => h⟩
+      · exact ⟨_, List.mem_cons_self, Offset.sub_base _ (by decide)⟩
+    · have h0 : j = 0 := by
+        have : j < 1 := hj
+        omega_arith
+      subst h0
+      show Spec.Aes.bytesAt u.mem (blkAddr core B 0) 16 = _
+      rw [hblk, v, hblkc]
+      rfl
 
 /-- Camellia's core by the AES S-box meets what the modes need. -/
 def coreSpec : CoreSpec core where
   Key := Nat × List (BitVec 64)
   cipher k := Spec.Camellia.cipher (Spec.Camellia.subkeysOfWords k.1 k.2)
-  KeyArgs := KeyArgs
+  KeyArgs := KeyArgsS
   Ready := Ready
   cipher_len _ _ := by simp [Spec.Camellia.cipher, core]
   layout := ⟨by decide, .inr rfl, by decide, by decide⟩
-  keyArgs_congr h e r w _ f := keyArgs_congr h e r w f
+  keyArgs_congr h e r w _ f := keyArgsS_congr h e r w f
   ready_frame h e r w sy f hs hd := ready_frame h e r w sy f hs hd
   prepare_wp hB hs hR hk hsp := prepare_ok hB hs hR hk hsp
   crypt_wp hB hs hr _ := crypt_ok hB hs hr

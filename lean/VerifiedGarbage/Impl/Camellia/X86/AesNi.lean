@@ -229,6 +229,25 @@ def crypt : Prog isa :=
   .seq (.block cryptHead) (.seq
     (.loop (.seq (.block rounds) (.ite .e (.block []) (.block layer))) .ne) (.block cryptTail))
 
+/-- `setup` but its first instruction, the load of the second key argument
+into `ecx`, which the call of `cryptFnA` leaves to its caller (`esp` is four
+bytes lower in the callee). -/
+def setupRest : List Instr := [.shift .shr .ecx 3, .alu .add .ecx (.imm 1), .mov kr (.reg sb), .alu .add kr (.imm 24)]
+
+/-- `cryptHead` with the number of rounds already in `ecx`. -/
+def cryptHeadF : List Instr := [.mov tbr (.mem (at_ sb 0))] ++ setupRest ++ [ld .xmm0 sb 8] ++ headX
+
+/-- `crypt` as the internal function `vg_camellia_crypt1_aesni`: the number
+of rounds in `ecx`, and the loop on a 64-byte boundary (`align 6`). -/
+def cryptFnA : Prog isa :=
+  .seq (.block cryptHeadF) (.seq (.seq (.block [.align 6])
+    (.loop (.seq (.block rounds) (.ite .e (.block []) (.block layer))) .ne)) (.block cryptTail))
+
+/-- The core's crypt: the number of rounds from the second key argument, and
+the call of `cryptFnA`, which every mode calls. Its return address takes the
+four bytes below `esp`, the core's `stack`. -/
+def cryptCall : Prog isa := .seq (.block [.mov .ecx (.mem (argOp 1))]) (.call "vg_camellia_crypt1_aesni" cryptFnA)
+
 /-- The two words at `off` of the schedule (at `eax`) in the rounds' form,
 to `xmm2`. -/
 def pair (off : Nat) : List Instr :=
@@ -283,7 +302,7 @@ def slots : Nat := 126
 
 /-- The modes' core: one block at a time. -/
 def core : Core :=
-  { prepare := prepare, crypt := crypt, slots := slots, total := slots + 10, buf := 2, G := 1, bw := 4,
+  { prepare := prepare, crypt := cryptCall, slots := slots, total := slots + 10, buf := 2, G := 1, bw := 4,
     stack := 4, ka := 2 }
 
 end VG.Impl.Camellia.X86.AesNi

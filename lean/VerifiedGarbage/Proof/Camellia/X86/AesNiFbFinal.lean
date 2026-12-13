@@ -53,7 +53,7 @@ namespace VG.Proof.Camellia.X86.AesNi.FbFinal
 
 open VG VG.X86 VG.Impl.Camellia.X86.AesNi VG.Impl.Modes
 open VG.Proof.Modes.X86 (SeqPre byteMode argAddr_eq)
-open VG.Proof.Camellia.X86.AesNi (KeyArgs coreSpec)
+open VG.Proof.Camellia.X86.AesNi (KeyArgsS coreSpec)
 open VG.Proof.Camellia (schedWords)
 open VG.Proof.Camellia.X86.AesNi.Fb (ciph fbTaint frameSat stk_eq stk_ret modeSlots_sub scr_eq)
 
@@ -112,7 +112,7 @@ theorem seqPre_of {post : State → State → Prop} {s : State} (h : (finalX86 p
   · rw [stk_eq sE]; exact stk_ret s
 
 theorem keyArgs_of {post : State → State → Prop} {s : State} (h : (finalX86 post).pre s) :
-    KeyArgs s [Modes.X86.scrR s core]
+    KeyArgsS s [Modes.X86.scrR s core]
       ((arg s 1).toNat, schedWords s.mem ((arg s 0).setWidth 64) (arg s 1).toNat) := by
   obtain ⟨hrd, hwr, dKS, -, -, -, dAD, dAV, dAS, -, -, -, fK, -, -, -, fE, hRn, sD, sV, sS, sA, sK, sE⟩ := h
   have inA : ∀ i < 6, InRegions (s.rd ++ s.wr) (s.ea (VG.Impl.Modes.X86.argOp i)) 4 := fun i hi =>
@@ -124,8 +124,8 @@ theorem keyArgs_of {post : State → State → Prop} {s : State} (h : (finalX86 
     exact VG.Offset.sub_base _ (by omega_using [hi])
   have hstk : Proof.Modes.X86.stkRegion (s.gpr .esp) 4 = ⟨(s.gpr .esp).setWidth 64 - BitVec.ofNat 64 4, 4⟩ :=
     stk_eq sE
-  refine ⟨arg s 0, inA 0 (by decide), rfl, inA 1 (by decide), ?_, hRn, rfl, by rw [hrd]; simp, fK,
-    fun r hr => ?_, fun r hr => ?_, fun r hr => ?_, fun r hr => ?_, ?_, ?_, ?_⟩
+  refine ⟨⟨arg s 0, inA 0 (by decide), rfl, inA 1 (by decide), ?_, hRn, rfl, by rw [hrd]; simp, fK,
+    fun r hr => ?_, fun r hr => ?_, fun r hr => ?_, fun r hr => ?_, ?_, ?_, ?_⟩, fun r hr => ?_⟩
   · show arg s 1 = BitVec.ofNat 32 (arg s 1).toNat
     rw [BitVec.ofNat_toNat, BitVec.setWidth_eq]
   · simp only [List.mem_singleton] at hr; subst hr; rw [scr_eq]; exact dKS
@@ -142,6 +142,7 @@ theorem keyArgs_of {post : State → State → Prop} {s : State} (h : (finalX86 
   · rw [hstk]; exact sK
   · rw [hstk]; exact sA.sub_right (subA 0 (by decide))
   · rw [hstk]; exact sA.sub_right (subA 1 (by decide))
+  · simp only [List.mem_singleton] at hr; subst hr; rw [hstk, scr_eq]; exact sS
 
 theorem cfbEncryptFinal_wp {s₀ : State} (hp : (finalX86 encPost).pre s₀) :
     WP isa cfbEncryptFinal s₀ fun s' => abiPreserved s₀ s' ∧ (finalX86 encPost).post s₀ s' :=

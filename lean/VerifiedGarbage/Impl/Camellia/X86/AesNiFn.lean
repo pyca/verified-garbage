@@ -29,10 +29,10 @@ namespace VG.Impl.Camellia.X86.AesNi.Fn
 open VG.X86
 
 /-- The doublewords of the 580 bytes of stack below `esp` that the residue
-analysis finds each function may leave different in two runs: the header
-of its working space's frame, and the frame's last doubleword, which
-nothing writes. -/
-def modeWords : List Nat := [1, 2, 3, 4, 5, 6, 7, 144]
+analysis finds each function may leave different in two runs: where the
+core calls the block function, the header of its working space's frame,
+and the frame's last doubleword, which nothing writes. -/
+def modeWords : List Nat := [0, 1, 2, 3, 4, 5, 6, 7, 144]
 
 /-- `Spec.Camellia.cbcEncryptChainedApi`'s function as emitted. -/
 def cbcEncryptChained : Prog isa :=
