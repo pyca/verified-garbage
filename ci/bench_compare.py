@@ -196,13 +196,15 @@ FRESH_COPIES = re.compile(
     r"|pbkdf2-hmac-sha(?:384|512)|sha(?:384|512)(?:-224|-256)?$|mlkem(?:768|1024)_"
     r"|hmac-sha(?:384|512)(?:-224|-256)?(?:-verify)?$"
     r"|sha(?:224|256)$|(?:hmac|pbkdf2-hmac)-sha(?:224|256)(?:-verify)?$|x(?:25519|448)_(?:public_key|generate)$|ed(?:25519|448)_(?:keygen|sign)$"
-    r"|rsa_pkcs1_(?:sign|verify)$|dsa_(?:sign|verify)(?:_cold)?_q\d+$)")
+    r"|rsa_pkcs1_(?:sign|verify)$|dsa_(?:sign|verify)(?:_cold)?_q\d+$"
+    r"|ffdh_(?:exchange|from_private|private_from)$|rsa_from_(?:crt|primes|components)$|rsa_pkcs1_sign_once$"
+    r"|rsa_keygen_generate$)")
 # The `VG_BENCH_MODULES` of the copies' runs when the sides are not
 # interleaved (which select each benchmark by `VG_BENCHES`): the modules
 # whose benchmarks hold those groups. The binary sets up every selected
 # benchmark before criterion's filter applies (RSA keys of up to 4096 bits
 # among them), which took about 110 s of each copy's run with every module.
-FRESH_COPIES_MODULES = ("rsa_pkcs1_sig dsa chacha20poly1305 aes blowfish camellia cast5 idea rc2 seed sm4 triple_des cmac_triple_des sha512 mlkem sha256 x25519 ed25519 x448 ed448 ecdsa_p192"
+FRESH_COPIES_MODULES = ("rsa_pkcs1_sig dsa ffdh rsa rsa_keygen chacha20poly1305 aes blowfish camellia cast5 idea rc2 seed sm4 triple_des cmac_triple_des sha512 mlkem sha256 x25519 ed25519 x448 ed448 ecdsa_p192"
                         " ecdh_p192 ec_p192_compressed ecdsa_p224 ecdh_p224 ec_p224_compressed ecdsa_p256 ecdh_p256"
                         " ec_p256_compressed ecdsa_p384 ecdh_p384 ec_p384_compressed ecdsa_p521 ecdh_p521"
                         " ec_p521_compressed ecdsa_secp256k1 ecdh_secp256k1 ec_secp256k1_compressed"
