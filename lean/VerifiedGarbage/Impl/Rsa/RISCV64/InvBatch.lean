@@ -288,11 +288,23 @@ def csub (o x s : Nat) : Prog isa := seqs [
 /-- The new `f`, `g`, `a` and `b`. -/
 def update : Prog isa := .seq updateG updateAB
 
+/-- A batch's 59 divsteps from `start`, the code of a function of its own,
+`vg_rsa_divsteps59`, which leaves `d` and the matrix in registers. -/
+def stepsCode : List Instr := start ++ wsteps 59
+
+/-- `start`, the 59 divsteps (`stepsCode`, by a call) and `save`: the link
+register kept in the window's word `wU` around the call, which `start`
+does not read and `save` writes. -/
+def head : Prog isa := seqs [
+  .block (ptr .a4 aW ++ [.store .d .ra .a4 wU]),
+  .call "vg_rsa_divsteps59" (.block stepsCode),
+  .block ((ptr .a4 aW ++ [.load .d .ra .a4 wU]) ++ save)]
+
 /-- A batch, and the count of those left decremented. -/
-def batch : Prog isa := seqs [.block (start ++ wsteps 59 ++ save), update, .block [.addi .s7 .s7 (-1)]]
+def batch : Prog isa := seqs [head, update, .block [.addi .s7 .s7 (-1)]]
 
 /-- A batch of `f` and `g` alone. -/
-def batchG : Prog isa := seqs [.block (start ++ wsteps 59 ++ save), updateG, .block [.addi .s7 .s7 (-1)]]
+def batchG : Prog isa := seqs [head, updateG, .block [.addi .s7 .s7 (-1)]]
 
 /-! ## The start -/
 
