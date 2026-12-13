@@ -118,10 +118,6 @@ theorem fixed_mbW : FixedOk p384x mbW := by unfold FixedOk; decide
 theorem p_lt6 {n m : Nat} (hn : n = 6) (hm : m = p) (h : m < 2 ^ (64 * n)) : p < 2 ^ (64 * 6) := by
   subst hn hm; exact h
 
-theorem words6 {c : Cfg} (hn : c.n = 6) (hp : c.C.p = p) (d : CombData) : c.combWords d = tcombWords 6 (2 ^ (64 * 6)) p d.tbl := by
-  unfold Cfg.combWords Cfg.R
-  rw [hn, hp]
-
 theorem n6 : p384x.n = 6 := rfl
 theorem cp : p384x.C.p = p := rfl
 
@@ -264,7 +260,7 @@ theorem tabRep_of (hL : Law Spec.P384.curve) {T : Addr} {s : State} (hT : TblMem
 
 /-- The comb's tables at `VG_P384_HCOMB64`, by columns, plain. -/
 theorem wordsP : p384xs.combWords p384h4.d = tcombWordsCols 6 Impl.P384.hcomb64 := by
-  VG.Proof.Ecdsa.X86_64.combWords_cols (c := p384xs) rfl p384h4.d
+  exact VG.Proof.Ecdsa.X86_64.combWords_cols (c := p384xs) rfl p384h4.d
 
 theorem k1_eq : VG.Proof.P384.hk64 = Impl.Fe48.X86_64.P384.HComb.k1 := by decide +kernel
 
