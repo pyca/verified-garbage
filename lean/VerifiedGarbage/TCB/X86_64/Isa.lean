@@ -482,7 +482,7 @@ inductive Instr
   | kxorw (dst src1 src2 : KReg)
   /-- `vpblendmq zmm1 {k1}, zmm2, zmm3` (`EVEX.512.66.0F38.W1 64 /r`),
   with merging-masking, of any of `zmm0`–`zmm31`: each quadword of `src2`
-  that `mask` enables, else the quadword of `src1` (`blendQ`). `mask` is
+  that `mask` enables, else the quadword of `src1` (`maskBlendQ`). `mask` is
   one of `k1`–`k7`: with `k0` (no write mask) the model has no
   semantics for it. -/
   | vpblendmq (dst : VReg) (mask : KReg) (src1 src2 : VReg)
@@ -774,7 +774,7 @@ def kmovw (v : BitVec 64) : BitVec 64 := (v.setWidth 16).setWidth 64
 /-- Lane `i` (bits `128 i + 127 : 128 i`) of a masked quadword blend: each of
 its two quadwords, `2 i` and `2 i + 1`, from `b` if its bit of `mask` is 1,
 else from `a` (see `exec`). -/
-def blendQ (mask : BitVec 64) (a b : BitVec 128) (i : Nat) : BitVec 128 :=
+def maskBlendQ (mask : BitVec 64) (a b : BitVec 128) (i : Nat) : BitVec 128 :=
   (if mask.getLsbD (2 * i + 1) then b.extractLsb' 64 64 else a.extractLsb' 64 64) ++
     (if mask.getLsbD (2 * i) then b.extractLsb' 0 64 else a.extractLsb' 0 64)
 
@@ -1087,7 +1087,7 @@ def exec : Instr → State → Option State
   -- model does not have.
   | .vpblendmq _ .k0 _ _, _ => none
   | .vpblendmq d k a b, s =>
-    let f (i : Nat) := blendQ (s.kreg k) (s.vz a i) (s.vz b i) i
+    let f (i : Nat) := maskBlendQ (s.kreg k) (s.vz a i) (s.vz b i) i
     some (s.setVz d (f 0) (f 1) (f 2) (f 3))
   -- SDM Vol. 2, "VPBROADCAST—Load Integer and Broadcast", VPBROADCASTQ (EVEX
   -- encoded versions) with `(KL, VL) = (8, 512)`, a memory source and
@@ -1099,7 +1099,7 @@ def exec : Instr → State → Option State
   -- suppress the fault of a load all of whose elements are masked off.
   | .kBroadcastLoad _ .k0 _, _ => none
   | .kBroadcastLoad d k m, s => (s.load64 (s.ea m)).map fun q =>
-    let f (i : Nat) := blendQ (s.kreg k) (s.vz d i) (q ++ q) i
+    let f (i : Nat) := maskBlendQ (s.kreg k) (s.vz d i) (q ++ q) i
     s.setVz d (f 0) (f 1) (f 2) (f 3)
   -- SDM Vol. 2, "STMXCSR": `m32 := MXCSR`. "LDMXCSR": `MXCSR := m32`, with
   -- #GP(0) "for an attempt to set reserved bits in MXCSR", which are bits
