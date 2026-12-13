@@ -180,7 +180,7 @@ theorem tape_out {bits : Nat} {σ : State} (h : CIn bits σ) {i : Nat} (hi : i <
 /-- After `montPrep`: the blinded loop's context, no octets read, the tape,
 and memory changed only in the working space. -/
 theorem montPrep_ctx {bits : Nat} {σ s : State} (h : BIn bits σ s) :
-    WP isa montPrep s fun v =>
+    WP isa montPrepFn s fun v =>
       BCtx v (wsB σ) (keyWords bits) (words bits) (cand bits σ) (σ.gpr .r5) (σ.gpr .r6).toNat
         ((bits - 1) / 64) (topBits bits) (checks bits) ∧
       word v.mem (wsB σ) (8 * hUsed) = BitVec.ofNat 64 0 ∧
@@ -193,7 +193,7 @@ theorem montPrep_ctx {bits : Nat} {σ s : State} (h : BIn bits σ s) :
   have cin := h.cin
   obtain ⟨-, h3, hodd, hbl1⟩ := cand_facts h.hb cin
   have hch : checks bits < 2 ^ 63 := by rcases h.hb with rfl | rfl | rfl | rfl | rfl <;> decide
-  refine WP.mono (VG.Proof.MillerRabin.PPC64LE.Search.montPrep_ok e h.cand hodd h3)
+  refine WP.mono (VG.Proof.MillerRabin.PPC64LE.Search.montPrepFn_ok e h.cand hodd h3)
     fun v ⟨⟨ev, v0, vinv, _, _, v1, v9, v10, vE, vl, vO⟩, kv⟩ => ?_
   have hd : Hdr bits (σ.gpr .r3) (σ.gpr .r5) (σ.gpr .r6) v.mem :=
     h.hdr.keep fun d hdm => Frm.word_eq (fun x hx => vO x hx) (hdr_apart _ d hdm) (by
@@ -230,7 +230,7 @@ theorem montPrep_ctx {bits : Nat} {σ s : State} (h : BIn bits σ s) :
 /-- No small prime divides: `montPrep` and the blinded Miller–Rabin loop. -/
 theorem mr_ok (Ri : RoundImpl) {bits : Nat} {σ s : State} (h : BIn bits σ s)
     (hc : Spec.RsaKeyGen.obviouslyComposite bits (cand bits σ) = false) :
-    WP isa (.seq montPrep (VG.Impl.MillerRabin.PPC64LE.Blinded.millerRabin Ri.name Ri.code)) s (BOut bits σ s) := by
+    WP isa (.seq montPrepFn (VG.Impl.MillerRabin.PPC64LE.Blinded.millerRabin Ri.name Ri.code)) s (BOut bits σ s) := by
   have sh := shape_of h.hb
   have cin := h.cin
   obtain ⟨hbig, -, hodd, -⟩ := cand_facts h.hb cin

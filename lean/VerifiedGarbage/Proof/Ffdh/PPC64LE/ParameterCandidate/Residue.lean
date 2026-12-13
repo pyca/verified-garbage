@@ -176,7 +176,7 @@ open VG.Proof.MillerRabin.PPC64LE (Env arr RoundImpl)
 theorem montPrep_mst {C : Nat} {p : PP} {mb N : Nat} {s : State} (h : St p s) (hp : Ph p mb C s)
     (hm1 : 511 ≤ mb) (hm2 : mb ≤ p.bits) (hn : wv s.mem p.B (slot (wOf mb) 0) (wOf mb) = N)
     (hodd : N % 2 = 1) (hN3 : 3 ≤ N) :
-    WP isa montPrep s fun t => MSt p mb N C t ∧ Frm p.B (mutR p.n) s.mem t.mem ∧
+    WP isa montPrepFn s fun t => MSt p mb N C t ∧ Frm p.B (mutR p.n) s.mem t.mem ∧
       word t.mem p.B 152 = word s.mem p.B 152 := by
   have hdn := h.dims.n
   have hb2 := h.dims.b2
@@ -192,7 +192,7 @@ theorem montPrep_mst {C : Nat} {p : PP} {mb N : Nat} {s : State} (h : St p s) (h
     simp only [saveBytes, PP.Z]; omega_arith
   have env : Env s p.B (8 * p.n) (wOf mb) := ⟨h.scr, hp.r10, hp.r29, hp.r11, h.r31, by omega_arith, hw128, by simp only [PP.Z] at hZ; omega_arith⟩
   have harr : arr s.mem p.B (wOf mb) 0 = N := by rw [arr, Pre.val32_eq_wv]; exact hn
-  refine WP.mono (montPrep_ok env harr hodd hN3) fun t ⟨⟨envt, nt, inv, _, _, r1, r9, r10, e, l, outs⟩, k⟩ => ?_
+  refine WP.mono (montPrepFn_ok env harr hodd hN3) fun t ⟨⟨envt, nt, inv, _, _, r1, r9, r10, e, l, outs⟩, k⟩ => ?_
   have fo : Frm p.B (mpRanges (wOf mb)) s.mem t.mem := outs
   have hf : Frm p.B (mutR p.n) s.mem t.mem := Frm.toMut fo fun r hr => by
     simp only [mpRanges, List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -219,7 +219,7 @@ theorem testCore_ok {C : Nat} (R : RoundImpl) {p : PP} {mb N u : Nat} {s : State
     (hm1 : 511 ≤ mb) (hm2 : mb ≤ p.bits) (hn : wv s.mem p.B (slot (wOf mb) 0) (wOf mb) = N)
     (hbl : Spec.RsaKeyGen.bitLength (N - 1) = mb) (hodd : N % 2 = 1) (hN3 : 3 ≤ N)
     (hu : word s.mem p.B 152 = BitVec.ofNat 64 u) (hul : u ≤ p.r.length) :
-    WP isa (.seq montPrep (millerRabin R.name R.code)) s
+    WP isa (.seq montPrepFn (millerRabin R.name R.code)) s
       (MrEnd p mb N C (VG.Proof.Ffdh.ParameterCandidate.checkWitnesses N C (p.r.drop u))) :=
   WP.seq (WP.mono (montPrep_mst h hp hm1 hm2 hn hodd hN3) fun _ ⟨M, _, h152⟩ =>
     millerRabin_ok R hbl M (h152.trans hu) hul)
@@ -238,7 +238,7 @@ structure TCPre (p : PP) (mb N u C : Nat) (s : State) : Prop where
   ul : u ≤ p.r.length
 
 theorem TCPre.core {C : Nat} (R : RoundImpl) {p : PP} {mb N u : Nat} {s : State} (h : TCPre p mb N u C s) :
-    WP isa (.seq montPrep (millerRabin R.name R.code)) s
+    WP isa (.seq montPrepFn (millerRabin R.name R.code)) s
       (MrEnd p mb N C (VG.Proof.Ffdh.ParameterCandidate.checkWitnesses N C (p.r.drop u))) :=
   testCore_ok R h.st h.ph h.mb1 h.mb2 h.n h.bl h.odd h.n3 h.used h.ul
 

@@ -112,6 +112,15 @@ def montPrepWith (r2c : Prog isa) : Prog isa :=
 /-- `montPrepWith`, `R² mod N` by `128 w` doublings. -/
 def montPrep : Prog isa := montPrepWith Precompute.r2
 
+/-- `montPrep` as the function `vg_miller_rabin_mont_prep`, which DSA's and
+FFDH's prime searches call: the call enters it with `r11` and `r12` changed,
+and it computes `2 w` again from the arrays' size `r29 = 8 (w + 2)` (`montPrep`
+computes `−N⁻¹` itself). The caller's return address waits in `r21`, which
+`montPrep` does not write. -/
+def montPrepFn : Prog isa :=
+  .seq (.block [.mflr .r21]) (.seq (.call "vg_miller_rabin_mont_prep"
+    (.seq (.block [.lsr .d .r11 .r29 2, .subi .r11 .r11 4]) montPrep)) (.block [.mtlr .r21]))
+
 /-- `montPrepWith`, `R² mod N` by `Precompute.r2Hi`, for `N` above
 `2^(64 (w − 1))`. -/
 def montPrepHi : Prog isa := montPrepWith Precompute.r2Hi

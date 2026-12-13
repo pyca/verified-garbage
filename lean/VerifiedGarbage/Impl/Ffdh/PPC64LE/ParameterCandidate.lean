@@ -199,7 +199,7 @@ def halveQ : Prog isa :=
 /-- The test of q (in array 0) or of p (loaded again), its witness count
 `hChecks` changed by `adjust` once the working space is set. -/
 def test (q : Bool) (adjust : Prog isa) (name : String) (roundCode : Prog isa) : Prog isa :=
-  .seq (phase q) (.seq (if q then .block [] else shapeP) (.seq adjust (.seq montPrep (millerRabin name roundCode))))
+  .seq (phase q) (.seq (if q then .block [] else shapeP) (.seq adjust (.seq montPrepFn (millerRabin name roundCode))))
 
 /-- p's first witness alone: `hChecks := 1`. -/
 def firstCheck : Prog isa := .block [.li .r3 1, sth .r3 hChecks]

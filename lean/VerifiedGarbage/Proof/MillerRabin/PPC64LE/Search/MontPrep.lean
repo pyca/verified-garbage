@@ -9,6 +9,7 @@ import VerifiedGarbage.Proof.Bignum.PPC64LE.PreR2
 import VerifiedGarbage.Proof.Bignum.PPC64LE.PreR2Fast
 import VerifiedGarbage.Proof.Bignum.PPC64LE.PubPower
 import VerifiedGarbage.Proof.Bignum.PPC64LE.PubMont
+import VerifiedGarbage.Proof.Bignum.PPC64LE.WinPow
 import VerifiedGarbage.Proof.Bignum.PPC64LE.MontFinish
 import VerifiedGarbage.Proof.Bignum.PPC64LE.PreCore
 import VerifiedGarbage.Proof.Bignum.Math
@@ -24,7 +25,8 @@ import VerifiedGarbage.Proof.Framework.Omega
 way of array 6), `N − R mod N` in array 10, and Miller–Rabin's exponent in
 array 27 (`expSetup_ok`), `R = 2^(64 w)`, given a computation of `R² mod
 N` (`R2Ok`); `montPrep_ok` with `Precompute.r2` (`128 w` doublings), and
-`montPrepHi_ok` with `Precompute.r2Hi`, for `N` above `2^(64 (w − 1))`.
+`montPrepHi_ok` with `Precompute.r2Hi`, for `N` above `2^(64 (w − 1))`;
+`montPrepFn_ok`, `montPrep_ok` for its call (`montPrepFn`).
 -/
 
 @[expose] public section
@@ -330,5 +332,56 @@ theorem montPrepHi_ok {s : State} {B : Addr} {Z w N : Nat} (h : Env s B Z w) (hn
         t.mem.readW (off B (slot w aE + 8 * w)) 64 = BitVec.twoPow 64 (mrA N % 64) ∧
         Outs B (mpRanges w) s.mem t.mem) ∧ Keep mpRegs s t :=
   montPrepWith_ok r2Hi_r2Ok h hn hodd hN3 hNt
+
+/-- `montPrep_ok` for `montPrepFn`, the call of `montPrep`, which computes
+`r11` again: the same, and `r21` written. -/
+theorem montPrepFn_ok {s : State} {B : Addr} {Z w N : Nat} (h : Env s B Z w) (hn : arr s.mem B w 0 = N)
+    (hodd : N % 2 = 1) (hN3 : 3 ≤ N) :
+    WP isa montPrepFn s fun t =>
+      (Env t B Z w ∧ arr t.mem B w 0 = N ∧
+        ((word t.mem B (slot w 0)).toNat * (word t.mem B 56).toNat + 1) % 2 ^ 64 = 0 ∧
+        (t.gpr .r12).toNat < 2 ^ 32 ∧ (w32 t.mem B (slot w 0) * (t.gpr .r12).toNat + 1) % 2 ^ 32 = 0 ∧
+        arr t.mem B w 1 = 2 ^ (64 * w) * 2 ^ (64 * w) % N ∧ arr t.mem B w 9 = 2 ^ (64 * w) % N ∧
+        arr t.mem B w 10 = N - 2 ^ (64 * w) % N ∧ arr t.mem B w aE = mrE N ∧
+        t.mem.readW (off B (slot w aE + 8 * w)) 64 = BitVec.twoPow 64 (mrA N % 64) ∧
+        Outs B (mpRanges w) s.mem t.mem) ∧ Keep (mpRegs ++ ([.r21] : List Reg)) s t := by
+  unfold montPrepFn
+  refine WP.seq (WP.mono (WP.keep [.r21] (Q := fun t => t.gpr .r21 = s.lr ∧ t.mem = s.mem)
+    (by prun [exec_mflr]) (by decide)) fun s₁ ⟨⟨a21, m1⟩, k1⟩ => ?_)
+  obtain ce : ∀ r, r ∉ linkRegs → s₁.callEntry.gpr r = s₁.gpr r := fun r hr => State.callEntry_gpr s₁ hr
+  obtain me : s₁.callEntry.mem = s.mem := (State.callEntry_mem s₁).trans m1
+  -- The call: `2 w` again, then `montPrep`.
+  refine WP.seq (Pub.WP.callRaw (WP.seq ?_))
+  refine WP.mono (Win.twoW_ok (w := w) (by have := h.hw'; omega_arith)
+    ((ce _ (by decide)).trans ((k1.gpr _ (by decide)).trans h.h29))) fun s₂ ⟨⟨a11, m2⟩, k2⟩ => ?_
+  obtain hm2 : s₂.mem = s.mem := by rw [m2, me]
+  obtain g : ∀ r, r ∉ [Reg.r0, .r11, .r12, .r21] → s₂.gpr r = s.gpr r := fun r hr => by
+    rw [k2.gpr r fun h => hr (by simp only [List.mem_singleton] at h; simp [h]),
+      ce r (by
+        simp only [linkRegs, List.mem_cons, List.not_mem_nil, or_false]
+        intro h; apply hr; rcases h with h | h | h <;> simp [h]),
+      k1.gpr r fun h => hr (by simp only [List.mem_singleton] at h; simp [h])]
+  obtain e₂ : Env s₂ B Z w := ⟨h.hs.congr (k2.wr.trans ((State.callEntry_wr s₁).trans k1.wr)),
+    (g _ (by decide)).trans h.h10, (g _ (by decide)).trans h.h29, a11, (g _ (by decide)).trans h.h31,
+    h.hw, h.hw', h.hZ⟩
+  refine WP.mono (montPrep_ok e₂ (by rw [hm2]; exact hn) hodd hN3) fun t ⟨post, kt⟩ => ⟨kt.lr.trans k2.lr, ?_⟩
+  rw [hm2] at post
+  apply WP.of_runBlock
+  simp only [runBlock_cons, exec_mtlr, runStep_some, runBlock_nil]
+  obtain ⟨e, rest⟩ := post
+  refine ⟨_, rfl, ⟨⟨e.hs.congr rfl, e.h10, e.h29, e.h11, e.h31, e.hw, e.hw', e.hZ⟩, rest⟩, ⟨fun r hr => ?_, kt.rd.trans (k2.rd.trans ((State.callEntry_rd s₁).trans k1.rd)),
+    kt.wr.trans (k2.wr.trans ((State.callEntry_wr s₁).trans k1.wr)),
+    kt.sp.trans (k2.sp.trans ((State.callEntry_sp s₁).trans k1.sp)), ?_⟩⟩
+  · show t.gpr r = s.gpr r
+    by_cases e11 : r = .r11
+    · subst e11; rw [kt.gpr .r11 (by decide), a11, h.h11]
+    rw [kt.gpr r fun h => hr (List.mem_append_left _ h), g r fun h => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at h
+      rcases h with h | h | h | h
+      all_goals first
+        | exact e11 h
+        | exact hr (by rw [h]; decide)]
+  · show t.gpr .r21 = s.lr
+    rw [kt.gpr .r21 (by decide), k2.gpr .r21 (by decide), ce _ (by decide), a21]
 
 end VG.Proof.MillerRabin.PPC64LE.Search

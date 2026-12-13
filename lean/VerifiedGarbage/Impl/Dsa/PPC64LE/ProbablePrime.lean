@@ -148,7 +148,7 @@ def exit : Prog isa :=
 tests. -/
 def body (name : String) (roundCode : Prog isa) : Prog isa :=
   .seq (RsaKeyGen.PPC64LE.Trial.trial hCnt)
-    (.ite (.zero .d .r22) (.seq montPrep (MillerRabin.PPC64LE.Blinded.millerRabin name roundCode))
+    (.ite (.zero .d .r22) (.seq montPrepFn (MillerRabin.PPC64LE.Blinded.millerRabin name roundCode))
       (.block [.li .r3 2, sth .r3 hStat]))
 
 /-- `vg_dsa_probable_prime_{bits}`, calling the round `name`. -/
