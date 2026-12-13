@@ -75,7 +75,7 @@ ChaCha20-Poly1305's groups depend on the draw too, on AMD's Zen 3 and Zen 5
 copies of one binary on an EPYC 7763 sealed 4096 bytes in 2.05–2.51 µs and
 16384 in 7.15–9.21 µs, and one run of each side of an unchanged function
 reported it up to 46% slower, so they run from copies as well. So do
-AES-GCM's (not AES-GCM-SIV's): eight copies of one binary on an x86-64
+AES-GCM's: eight copies of one binary on an x86-64
 runner spread by up to 35% (`aes-256-gcm-tls-open` at 1025 bytes), 29%
 (`aes-128-gcm-encrypt-out-of-place` at 64) and 28% (the TLS seal at 4095).
 So do the SHA-512 family's digests and PBKDF2's: eight copies of one binary
@@ -122,7 +122,13 @@ left their code byte for byte the same measured `ec_brainpoolp224r1_public_key`
 `ecdsa_brainpoolp224r1_sha224_sign_prehashed` 13.8% slower on a Xeon 6973P-C;
 from 8 copies of each side, every such row was within 0.3%. X448's and
 Ed448's groups that read their comb table of 51–58 KiB (public keys, key
-generation, signing) run from copies for the same reason.
+generation, signing) run from copies for the same reason. So does every
+block cipher's group, in every mode (AES's, Blowfish's, Camellia's, CAST5's,
+IDEA's, RC2's, SEED's, SM4's and Triple DES's, CMAC's and QUIC's header
+protection with AES among them): on POWER10, two runs of the same `main`
+measured `blowfish-ofb` at 2.67 and 2.70 ms for 16384 bytes and 676.21 and
+684.04 µs for 1024, 1.1–1.2% apart, a draw as large as the changes to these
+ciphers' code being judged.
 
 `--modules` runs only the benchmarks of those library modules (see
 `bench_arches.py`), `--groups` only their groups (`<primitive>`s, e.g.
@@ -169,26 +175,34 @@ TARGET = pathlib.Path("bench-target").resolve()
 
 # The benchmark groups (`<primitive>`s) whose time depends on the physical
 # pages that hold the binary (see the module docstring): those that read a
-# comb's table of hundreds of kilobytes, ChaCha20-Poly1305's, AES-GCM's,
+# comb's table of hundreds of kilobytes, ChaCha20-Poly1305's,
 # the SHA-512 family's digests, HMAC's and PBKDF2's, ML-KEM's, and SHA-256's and
 # SHA-224's digests, HMACs and PBKDF2's, every elliptic-curve group (ECDSA,
 # ECDH, public keys, point validation and compression, `ec_`, `ecdh_` and
 # `ecdsa_`: one change to a curve's code moves the pages of every other
 # curve's tables and code, and their groups were measured up to 14% apart
 # from one copy and within 1% from copies), and the groups of X25519,
-# Ed25519, X448 and Ed448 that read a comb table.
+# Ed25519, X448 and Ed448 that read a comb table, and every block cipher's
+# groups (AES's, in every mode and with CMAC and QUIC's header protection,
+# Blowfish's, Camellia's, CAST5's, IDEA's, RC2's, SEED's, SM4's and Triple
+# DES's: one run of each side of the same code measured them more than 1%
+# apart), and RSA PKCS #1 signing and verification and DSA signing and
+# verification (not key or parameter generation, whose copies would run past
+# the job's 30 minutes).
 # They run from `--copies` copies of each binary.
 FRESH_COPIES = re.compile(
-    r"^(?:ec(?:dsa|dh)?_|chacha20poly1305|aes-(?:128|256)-gcm-(?!siv)"
+    r"^(?:ec(?:dsa|dh)?_|chacha20poly1305"
+    r"|(?:aes|blowfish|camellia|cast5|idea|rc2|seed|sm4|triple-des|3des|tdes|quic-hp-aes)-"
     r"|pbkdf2-hmac-sha(?:384|512)|sha(?:384|512)(?:-224|-256)?$|mlkem(?:768|1024)_"
     r"|hmac-sha(?:384|512)(?:-224|-256)?(?:-verify)?$"
-    r"|sha(?:224|256)$|(?:hmac|pbkdf2-hmac)-sha(?:224|256)(?:-verify)?$|x(?:25519|448)_(?:public_key|generate)$|ed(?:25519|448)_(?:keygen|sign)$)")
+    r"|sha(?:224|256)$|(?:hmac|pbkdf2-hmac)-sha(?:224|256)(?:-verify)?$|x(?:25519|448)_(?:public_key|generate)$|ed(?:25519|448)_(?:keygen|sign)$"
+    r"|rsa_pkcs1_(?:sign|verify)$|dsa_(?:sign|verify)(?:_cold)?_q\d+$)")
 # The `VG_BENCH_MODULES` of the copies' runs when the sides are not
 # interleaved (which select each benchmark by `VG_BENCHES`): the modules
 # whose benchmarks hold those groups. The binary sets up every selected
 # benchmark before criterion's filter applies (RSA keys of up to 4096 bits
 # among them), which took about 110 s of each copy's run with every module.
-FRESH_COPIES_MODULES = ("chacha20poly1305 aes_gcm sha512 mlkem sha256 x25519 ed25519 x448 ed448 ecdsa_p192"
+FRESH_COPIES_MODULES = ("rsa_pkcs1_sig dsa chacha20poly1305 aes blowfish camellia cast5 idea rc2 seed sm4 triple_des cmac_triple_des sha512 mlkem sha256 x25519 ed25519 x448 ed448 ecdsa_p192"
                         " ecdh_p192 ec_p192_compressed ecdsa_p224 ecdh_p224 ec_p224_compressed ecdsa_p256 ecdh_p256"
                         " ec_p256_compressed ecdsa_p384 ecdh_p384 ec_p384_compressed ecdsa_p521 ecdh_p521"
                         " ec_p521_compressed ecdsa_secp256k1 ecdh_secp256k1 ec_secp256k1_compressed"
