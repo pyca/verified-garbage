@@ -47,10 +47,150 @@ bne %cr0, 20b
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_seed_ecb_encrypt(schedule: *const [u8; 128], data: *mut [u8; 16], n: usize) {
     core::arch::naked_asm!(
-        r#".base64 "ofsh+CAAwTimAgh80f8h+CAAAfg="
-bl {vg_seed_encrypt_blocks}
-.base64 "IAAB6DAAITimAwh8IACBOQAAADgAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHwAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4gAAM+IgADPiQAAz4mAAM+KAADPioAAz4sAAM+LgADPhgBCE4AAAAOHH7IfggAIE5AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAADPiIAAz4kAAM+JgADPigAAz4qAAM+LAADPi4AAz4wAAM+MgADPjQAAz42AAM+OAADPjoAAz4kAQhOAAAYDgAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDkgAIBO""#,
-        vg_seed_encrypt_blocks = sym super::seed::vg_seed_encrypt_blocks::vg_seed_encrypt_blocks,
+        r#"stdu %r1, -1120(%r1)
+addi %r6, %r1, 32
+mflr %r0
+stdu %r1, -48(%r1)
+std %r0, 32(%r1)
+addi %r3, %r3, 0
+li %r7, 8
+bl {vg_seed_crypt_blocks}
+ld %r0, 32(%r1)
+addi %r1, %r1, 48
+mtlr %r0
+addi %r12, %r1, 32
+li %r0, 0
+std %r0, 0(%r12)
+std %r0, 8(%r12)
+std %r0, 16(%r12)
+std %r0, 24(%r12)
+std %r0, 32(%r12)
+std %r0, 40(%r12)
+std %r0, 48(%r12)
+std %r0, 56(%r12)
+std %r0, 64(%r12)
+std %r0, 72(%r12)
+std %r0, 80(%r12)
+std %r0, 88(%r12)
+std %r0, 96(%r12)
+std %r0, 104(%r12)
+std %r0, 112(%r12)
+std %r0, 120(%r12)
+addi %r12, %r12, 128
+dcbz %r12, %r0
+addi %r12, %r12, 128
+dcbz %r12, %r0
+addi %r12, %r12, 128
+dcbz %r12, %r0
+addi %r12, %r12, 128
+dcbz %r12, %r0
+addi %r12, %r12, 128
+dcbz %r12, %r0
+addi %r12, %r12, 128
+dcbz %r12, %r0
+addi %r12, %r12, 128
+dcbz %r12, %r0
+std %r0, 0(%r12)
+std %r0, 8(%r12)
+std %r0, 16(%r12)
+std %r0, 24(%r12)
+std %r0, 32(%r12)
+std %r0, 40(%r12)
+std %r0, 48(%r12)
+std %r0, 56(%r12)
+std %r0, 64(%r12)
+std %r0, 72(%r12)
+std %r0, 80(%r12)
+std %r0, 88(%r12)
+std %r0, 96(%r12)
+std %r0, 104(%r12)
+std %r0, 112(%r12)
+std %r0, 120(%r12)
+std %r0, 128(%r12)
+std %r0, 136(%r12)
+std %r0, 144(%r12)
+std %r0, 152(%r12)
+std %r0, 160(%r12)
+std %r0, 168(%r12)
+std %r0, 176(%r12)
+std %r0, 184(%r12)
+addi %r1, %r1, 1120
+li %r0, 0
+stdu %r1, -1168(%r1)
+addi %r12, %r1, 32
+std %r0, 0(%r12)
+std %r0, 8(%r12)
+std %r0, 16(%r12)
+std %r0, 24(%r12)
+std %r0, 32(%r12)
+std %r0, 40(%r12)
+std %r0, 48(%r12)
+std %r0, 56(%r12)
+std %r0, 64(%r12)
+std %r0, 72(%r12)
+std %r0, 80(%r12)
+std %r0, 88(%r12)
+std %r0, 96(%r12)
+std %r0, 104(%r12)
+std %r0, 112(%r12)
+std %r0, 120(%r12)
+addi %r12, %r12, 128
+dcbz %r12, %r0
+addi %r12, %r12, 128
+dcbz %r12, %r0
+addi %r12, %r12, 128
+dcbz %r12, %r0
+addi %r12, %r12, 128
+dcbz %r12, %r0
+addi %r12, %r12, 128
+dcbz %r12, %r0
+addi %r12, %r12, 128
+dcbz %r12, %r0
+addi %r12, %r12, 128
+dcbz %r12, %r0
+std %r0, 0(%r12)
+std %r0, 8(%r12)
+std %r0, 16(%r12)
+std %r0, 24(%r12)
+std %r0, 32(%r12)
+std %r0, 40(%r12)
+std %r0, 48(%r12)
+std %r0, 56(%r12)
+std %r0, 64(%r12)
+std %r0, 72(%r12)
+std %r0, 80(%r12)
+std %r0, 88(%r12)
+std %r0, 96(%r12)
+std %r0, 104(%r12)
+std %r0, 112(%r12)
+std %r0, 120(%r12)
+std %r0, 128(%r12)
+std %r0, 136(%r12)
+std %r0, 144(%r12)
+std %r0, 152(%r12)
+std %r0, 160(%r12)
+std %r0, 168(%r12)
+std %r0, 176(%r12)
+std %r0, 184(%r12)
+std %r0, 192(%r12)
+std %r0, 200(%r12)
+std %r0, 208(%r12)
+std %r0, 216(%r12)
+std %r0, 224(%r12)
+std %r0, 232(%r12)
+addi %r1, %r1, 1168
+li %r3, 0
+li %r4, 0
+li %r5, 0
+li %r6, 0
+li %r7, 0
+li %r8, 0
+li %r9, 0
+li %r10, 0
+li %r11, 0
+li %r12, 0
+blr"#,
+        vg_seed_crypt_blocks = sym crate::seed::vg_seed_crypt_blocks::vg_seed_crypt_blocks,
     )
 }
 
@@ -69,17 +209,157 @@ bl {vg_seed_encrypt_blocks}
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_seed_ecb_decrypt(schedule: *const [u8; 128], data: *mut [u8; 16], n: usize) {
     core::arch::naked_asm!(
-        r#".base64 "ofsh+CAAwTimAgh80f8h+CAAAfg="
-bl {vg_seed_decrypt_blocks}
-.base64 "IAAB6DAAITimAwh8IACBOQAAADgAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHwAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4gAAM+IgADPiQAAz4mAAM+KAADPioAAz4sAAM+LgADPhgBCE4AAAAOHH7IfggAIE5AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAADPiIAAz4kAAM+JgADPigAAz4qAAM+LAADPi4AAz4wAAM+MgADPjQAAz42AAM+OAADPjoAAz4kAQhOAAAYDgAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDkgAIBO""#,
-        vg_seed_decrypt_blocks = sym super::seed::vg_seed_decrypt_blocks::vg_seed_decrypt_blocks,
+        r#"stdu %r1, -1120(%r1)
+addi %r6, %r1, 32
+mflr %r0
+stdu %r1, -48(%r1)
+std %r0, 32(%r1)
+addi %r3, %r3, 120
+li %r7, -8
+bl {vg_seed_crypt_blocks}
+ld %r0, 32(%r1)
+addi %r1, %r1, 48
+mtlr %r0
+addi %r12, %r1, 32
+li %r0, 0
+std %r0, 0(%r12)
+std %r0, 8(%r12)
+std %r0, 16(%r12)
+std %r0, 24(%r12)
+std %r0, 32(%r12)
+std %r0, 40(%r12)
+std %r0, 48(%r12)
+std %r0, 56(%r12)
+std %r0, 64(%r12)
+std %r0, 72(%r12)
+std %r0, 80(%r12)
+std %r0, 88(%r12)
+std %r0, 96(%r12)
+std %r0, 104(%r12)
+std %r0, 112(%r12)
+std %r0, 120(%r12)
+addi %r12, %r12, 128
+dcbz %r12, %r0
+addi %r12, %r12, 128
+dcbz %r12, %r0
+addi %r12, %r12, 128
+dcbz %r12, %r0
+addi %r12, %r12, 128
+dcbz %r12, %r0
+addi %r12, %r12, 128
+dcbz %r12, %r0
+addi %r12, %r12, 128
+dcbz %r12, %r0
+addi %r12, %r12, 128
+dcbz %r12, %r0
+std %r0, 0(%r12)
+std %r0, 8(%r12)
+std %r0, 16(%r12)
+std %r0, 24(%r12)
+std %r0, 32(%r12)
+std %r0, 40(%r12)
+std %r0, 48(%r12)
+std %r0, 56(%r12)
+std %r0, 64(%r12)
+std %r0, 72(%r12)
+std %r0, 80(%r12)
+std %r0, 88(%r12)
+std %r0, 96(%r12)
+std %r0, 104(%r12)
+std %r0, 112(%r12)
+std %r0, 120(%r12)
+std %r0, 128(%r12)
+std %r0, 136(%r12)
+std %r0, 144(%r12)
+std %r0, 152(%r12)
+std %r0, 160(%r12)
+std %r0, 168(%r12)
+std %r0, 176(%r12)
+std %r0, 184(%r12)
+addi %r1, %r1, 1120
+li %r0, 0
+stdu %r1, -1168(%r1)
+addi %r12, %r1, 32
+std %r0, 0(%r12)
+std %r0, 8(%r12)
+std %r0, 16(%r12)
+std %r0, 24(%r12)
+std %r0, 32(%r12)
+std %r0, 40(%r12)
+std %r0, 48(%r12)
+std %r0, 56(%r12)
+std %r0, 64(%r12)
+std %r0, 72(%r12)
+std %r0, 80(%r12)
+std %r0, 88(%r12)
+std %r0, 96(%r12)
+std %r0, 104(%r12)
+std %r0, 112(%r12)
+std %r0, 120(%r12)
+addi %r12, %r12, 128
+dcbz %r12, %r0
+addi %r12, %r12, 128
+dcbz %r12, %r0
+addi %r12, %r12, 128
+dcbz %r12, %r0
+addi %r12, %r12, 128
+dcbz %r12, %r0
+addi %r12, %r12, 128
+dcbz %r12, %r0
+addi %r12, %r12, 128
+dcbz %r12, %r0
+addi %r12, %r12, 128
+dcbz %r12, %r0
+std %r0, 0(%r12)
+std %r0, 8(%r12)
+std %r0, 16(%r12)
+std %r0, 24(%r12)
+std %r0, 32(%r12)
+std %r0, 40(%r12)
+std %r0, 48(%r12)
+std %r0, 56(%r12)
+std %r0, 64(%r12)
+std %r0, 72(%r12)
+std %r0, 80(%r12)
+std %r0, 88(%r12)
+std %r0, 96(%r12)
+std %r0, 104(%r12)
+std %r0, 112(%r12)
+std %r0, 120(%r12)
+std %r0, 128(%r12)
+std %r0, 136(%r12)
+std %r0, 144(%r12)
+std %r0, 152(%r12)
+std %r0, 160(%r12)
+std %r0, 168(%r12)
+std %r0, 176(%r12)
+std %r0, 184(%r12)
+std %r0, 192(%r12)
+std %r0, 200(%r12)
+std %r0, 208(%r12)
+std %r0, 216(%r12)
+std %r0, 224(%r12)
+std %r0, 232(%r12)
+addi %r1, %r1, 1168
+li %r3, 0
+li %r4, 0
+li %r5, 0
+li %r6, 0
+li %r7, 0
+li %r8, 0
+li %r9, 0
+li %r10, 0
+li %r11, 0
+li %r12, 0
+blr"#,
+        vg_seed_crypt_blocks = sym crate::seed::vg_seed_crypt_blocks::vg_seed_crypt_blocks,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_seed_decrypt_blocks.rs"]
-pub(crate) mod vg_seed_decrypt_blocks;
+#[path = "internal/vg_seed_crypt1_encrypt.rs"]
+pub(crate) mod vg_seed_crypt1_encrypt;
 
 #[rustfmt::skip]
-#[path = "internal/vg_seed_encrypt_blocks.rs"]
-pub(crate) mod vg_seed_encrypt_blocks;
+#[path = "internal/vg_seed_crypt_blocks.rs"]
+pub(crate) mod vg_seed_crypt_blocks;

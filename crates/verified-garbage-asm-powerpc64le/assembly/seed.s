@@ -1030,7 +1030,9 @@ vg_seed_ecb_encrypt:
 	mflr %r0
 	stdu %r1, -48(%r1)
 	std %r0, 32(%r1)
-	bl {vg_seed_encrypt_blocks}
+	addi %r3, %r3, 0
+	li %r7, 8
+	bl {vg_seed_crypt_blocks}
 	ld %r0, 32(%r1)
 	addi %r1, %r1, 48
 	mtlr %r0
@@ -1173,7 +1175,9 @@ vg_seed_ecb_decrypt:
 	mflr %r0
 	stdu %r1, -48(%r1)
 	std %r0, 32(%r1)
-	bl {vg_seed_decrypt_blocks}
+	addi %r3, %r3, 120
+	li %r7, -8
+	bl {vg_seed_crypt_blocks}
 	ld %r0, 32(%r1)
 	addi %r1, %r1, 48
 	mtlr %r0
