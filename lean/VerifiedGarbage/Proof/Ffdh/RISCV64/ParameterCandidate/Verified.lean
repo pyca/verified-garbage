@@ -111,11 +111,11 @@ theorem reject_ok {p : PP} {c : Nat} {t : State} (st : St p t) (hL : p.L ≤ p.r
   omega_arith
 
 /-- `mainQ`, with p in array 0: q's shape, and the tests. -/
-theorem mainQ_ok {R : RoundImpl} {p : PP} {T : Addr} {c : Nat} {s : State}
+theorem mainQ_ok {R : RoundImpl} {pname : String} {p : PP} {T : Addr} {c : Nat} {s : State} (hlr : p.lr = none)
     (hc : c = Spec.Ffdh.candidateOf p.bits (Spec.Rsa.os2ip (p.r.take p.L))) (hL : p.L ≤ p.r.length)
     (h : MB p T c (goodRes p.g c ∧ VG.Proof.RsaKeyGen.trialPrefix c (trialN p.bits) = false) s)
     (hp : goodRes p.g c ∧ VG.Proof.RsaKeyGen.trialPrefix c (trialN p.bits) = false) :
-    WP isa (mainQ R.name R.code) s
+    WP isa (mainQ pname R.name R.code) s
       (CEnd p (if !shapeOk p c then some (none, p.r.drop p.L) else sievedTests c (p.r.drop p.L))) := by
   have hb1 := h.st.dims.b1
   have hb2 := h.st.dims.b2
@@ -133,16 +133,16 @@ theorem mainQ_ok {R : RoundImpl} {p : PP} {T : Addr} {c : Nat} {s : State}
     simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte]
     have hq : (c - 1) / 2 = c / 2 := by omega_arith
     rw [hc] at hq hqo ⊢
-    exact tests_ok M₃.st rfl (by rw [hq]; exact hqo) M₃.u hL
+    exact tests_ok M₃.st hlr rfl (by rw [hq]; exact hqo) M₃.u hL
   · refine reject_ok M₃.st hL M₃.u (Bool.eq_false_iff.mpr fun ht' => ?_)
     obtain ⟨a, b, d, e⟩ := hsh.mpr ht'
     have h0 : word t₂.mem p.B 200 = 0#64 := M₂.bad.mpr ⟨⟨⟨a, b⟩, d⟩, e⟩
     simp [h0] at hz
 
 /-- `main`: p, its shape, and the tests. -/
-theorem main_ok {R : RoundImpl} {p : PP} {T : Addr} {s : State} (h : St p s)
+theorem main_ok {R : RoundImpl} {pname : String} {p : PP} {T : Addr} {s : State} (h : St p s) (hlr : p.lr = none)
     (ht : TabIn p.B p.Z T s) (hU : word s.mem p.B 152 = BitVec.ofNat 64 p.L) (hL : p.L ≤ p.r.length) :
-    WP isa (main R.name R.code) s (CEnd p (Spec.Ffdh.sievedParameterCandidate p.bits p.g p.r)) := by
+    WP isa (main pname R.name R.code) s (CEnd p (Spec.Ffdh.sievedParameterCandidate p.bits p.g p.r)) := by
   have hb1 := h.dims.b1
   have hb2 := h.dims.b2
   rw [sieved_eq hL]
@@ -159,7 +159,7 @@ theorem main_ok {R : RoundImpl} {p : PP} {T : Addr} {s : State} (h : St p s)
   · refine WP.seq (WP.mono (trialSieve_ok M₄) fun t₅ M₅ => ?_)
     refine WP.seq (WP.mono M₅.badLoad fun t₆ ⟨M₆, t6⟩ => ?_)
     refine WP.ite (word t₅.mem p.B 200 == 0) (by rw [eval_zero, t6]) (fun hz' => ?_) (fun hz' => ?_)
-    · exact mainQ_ok hc' hL M₆ (M₅.bad.mp (beq_iff_eq.mp hz'))
+    · exact mainQ_ok hlr hc' hL M₆ (M₅.bad.mp (beq_iff_eq.mp hz'))
     · refine reject_ok M₆.st hL M₆.u (Bool.eq_false_iff.mpr fun ht' => ?_)
       obtain ⟨a, b, -⟩ := hsh.mpr ht'
       have h0 : word t₅.mem p.B 200 = 0#64 := M₅.bad.mpr ⟨a, b⟩
@@ -199,10 +199,10 @@ theorem lenChk_ok {p : PP} {t : State} (h : St p t) (hU : word t.mem p.B 152 = B
     (ka.trans kv).2.1⟩
 
 /-- The length check, then `main` or the status 0. -/
-theorem body_ok {R : RoundImpl} {p : PP} {T : Addr} {t : State} (h : St p t)
+theorem body_ok {R : RoundImpl} {pname : String} {p : PP} {T : Addr} {t : State} (h : St p t) (hlr : p.lr = none)
     (ht : TabIn p.B p.Z T t) (hU : word t.mem p.B 152 = BitVec.ofNat 64 p.L) :
     WP isa (.seq (.block (([ldh .t3 hRandLen, ldh .t4 hLen] : List Instr) ++ geFlag .t5 .t3 .t4))
-      (.ite (.zero .t5) (.block (finish 0)) (main R.name R.code))) t
+      (.ite (.zero .t5) (.block (finish 0)) (main pname R.name R.code))) t
       (CEnd p (Spec.Ffdh.sievedParameterCandidate p.bits p.g p.r)) := by
   refine WP.seq (WP.mono_syms (lenChk_ok h hU) fun v ⟨he, st, hUv, vm, vrd⟩ sy => ?_)
   refine WP.ite (decide ((if p.L ≤ p.r.length then 1 else 0) = 0)) he (fun hb => ?_) (fun hb => ?_)
@@ -212,7 +212,7 @@ theorem body_ok {R : RoundImpl} {p : PP} {T : Addr} {t : State} (h : St p t)
     exact finEnd st (r := 0) (Or.inl rfl) rfl rfl rfl hUv
   · have hl : p.L ≤ p.r.length := by
       by_contra hc; simp only [decide_eq_false_iff_not] at hb; exact hb (by rw [ite_eq_right (by omega)])
-    exact main_ok st (ht.step sy (rs := []) (by rw [vm]; exact Frm.refl _ _ _) (by simp) vrd) hUv hl
+    exact main_ok st hlr (ht.step sy (rs := []) (by rw [vm]; exact Frm.refl _ _ _) (by simp) vrd) hUv hl
 
 theorem preserved_cases : ∀ r ∈ preserved, ∃ i < 13, saved i = r := by decide
 
@@ -244,16 +244,16 @@ theorem front_tab (s : State) (h : pcPre s) :
     rw [Nat.mul_comm]; exact tdS
 
 /-- `vg_ffdh_parameter_candidate_sieved`. -/
-theorem code_correct {R : RoundImpl} (s : State) (h : pcContract.pre s) :
-    ∃ tr t, Exec isa (code R.name R.code) s tr t ∧ abiPreserved s t ∧ pcContract.post s t := by
-  show WP isa (code R.name R.code) s fun t => abiPreserved s t ∧ pcPost s t
+theorem code_correct {R : RoundImpl} {pname : String} (s : State) (h : pcContract.pre s) :
+    ∃ tr t, Exec isa (code pname R.name R.code) s tr t ∧ abiPreserved s t ∧ pcContract.post s t := by
+  show WP isa (code pname R.name R.code) s fun t => abiPreserved s t ∧ pcPost s t
   have hpre := h
   obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, hL, -, -, -⟩ := h
   have hLe : (s.gpr .a1).toNat = (ppOf s).L := hL
   have hlen : (ppOf s).r.length = (s.gpr .a6).toNat := VG.Proof.Bignum.bytesAt_length _ _ _
   unfold code
   refine WP.assoc (WP.seq (WP.mono (front_tab s hpre) fun t ⟨st, hU, ht⟩ => ?_))
-  refine WP.assoc (WP.seq (WP.mono (body_ok st ht hU) fun u hu => ?_))
+  refine WP.assoc (WP.seq (WP.mono (body_ok st rfl ht hU) fun u hu => ?_))
   obtain ⟨E, u3, uo, uu⟩ := hu
   refine WP.mono (exit_ok E) fun w ⟨wr, wm, wsp, wo⟩ => ⟨⟨fun r hr => ?_, ?_, ?_⟩, ?_⟩
   · obtain ⟨i, hi, rfl⟩ := preserved_cases r hr
@@ -343,8 +343,9 @@ theorem pins_s6 {α : Type} {Φ : α → State → Prop} (B : α → Addr) (h : 
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
   subst hr; rw [h a _ h₁, h a _ h₂]
 
-/-- `p`'s public data with a run's saved registers. -/
-def PP.with (p : PP) (sv : Nat → BitVec 64) : PP := { p with sv := sv }
+/-- `p`'s public data with a run's saved registers, keeping no return
+address. -/
+def PP.with (p : PP) (sv : Nat → BitVec 64) : PP := { p with sv := sv, lr := none }
 
 /-- In a modulus's working space, the registers `Ph` and `St` fix. -/
 theorem pins_ph {α : Type} {Φ : α → State → Prop} (q : α → PP) (mb : α → Nat)
@@ -654,6 +655,79 @@ theorem testCore_ct {R : RoundImpl} :
         ⟨⟨sv, M, h152.trans h.used⟩, h.ul, rfl, rfl, h.bl⟩)
     (two_map mrOf (fun _ _ h => h) millerRabin_ct)
 
+/-! ## `vg_ffdh_phase_run` -/
+
+/-- A call of code that leaks the same from both runs' entry states leaks the
+same: `call` and `ret` leak nothing of their own. -/
+private theorem two_callBody {α : Type} {Φ : α → State → Prop} {n : String} {b : Prog isa}
+    (hct : RelCT isa (Two fun a s => ∃ s₀, Φ a s₀ ∧ s = s₀.callEntry) b fun _ _ => True) :
+    RelCT isa (Two Φ) (.call n b) fun _ _ => True := by
+  intro s t ts tt s' t' hp es et
+  obtain ⟨a, h₁, h₂, hsp⟩ := hp
+  cases es with
+  | call hs eb hr =>
+    cases et with
+    | call ht eb' hr' =>
+      rw [call_callEntry, Option.some.injEq] at hs ht
+      subst hs ht
+      obtain ⟨he, _⟩ := hct _ _ _ _ _ _ ⟨a, ⟨s, h₁, rfl⟩, ⟨t, h₂, rfl⟩, hsp⟩ eb eb'
+      exact ⟨by rw [he], trivial⟩
+
+/-- At the call's entry. -/
+def TCE (d : TD) (s : State) : Prop := ∃ s₀, TC d s₀ ∧ s = s₀.callEntry
+
+theorem pins_TCE : Pins TCE [.s6] := pins_s6 (fun d : TD => d.q.B) fun _ _ ⟨s₀, ⟨_, h⟩, e⟩ => by
+  subst e; exact (State.callEntry_gpr s₀ (by decide)).trans h.st.s6
+
+/-- With the save area's last word's address in `t3`. -/
+def TC3 (d : TD) (s : State) : Prop := TC d s ∧ s.gpr .t3 = d.q.B + BitVec.ofNat 64 (8 * d.q.n - 8)
+
+theorem pins_TC3 : Pins TC3 [.t3, .s6] := by
+  rintro d s₁ s₂ ⟨⟨_, h₁⟩, a3⟩ ⟨⟨_, h₂⟩, b3⟩ r hr
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl
+  · rw [a3, b3]
+  · exact h₁.st.s6.trans h₂.st.s6.symm
+
+/-- After the witnesses, with the save area's last word's address in `t3`. -/
+def ME3 (a : MrD) (s : State) : Prop := ME a s ∧ s.gpr .t3 = a.q.B + BitVec.ofNat 64 (8 * a.q.n - 8)
+
+theorem pins_ME3 : Pins ME3 [.t3, .s6] := by
+  rintro a s₁ s₂ ⟨⟨_, h₁⟩, a3⟩ ⟨⟨_, h₂⟩, b3⟩ r hr
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl
+  · rw [a3, b3]
+  · exact h₁.1.st.s6.trans h₂.1.st.s6.symm
+
+/-- `vg_ffdh_phase_run`'s code: its return address stored and loaded at the
+save area's last word, whose address the public data fixes, around the
+Montgomery constants and the witnesses (`testCore_ct`). -/
+theorem phaseBody_ct {R : RoundImpl} :
+    RelCT isa (Two TCE) (phaseBody R.name R.code) fun _ _ => True := by
+  unfold phaseBody
+  refine RelCT.seq (two_post (two_taint _ pins_TCE (by taint_decide)) (Ψ := TC) fun d s ⟨s₀, ⟨sv, h⟩, e⟩ => by
+    subst e; exact WP.mono (phaseT0_ok h) fun _ ⟨ht, _⟩ => ⟨sv, ht⟩) ?_
+  refine RelCT.seq (two_post (two_taint _ pins_TC (by taint_decide)) (Ψ := TC3) fun d s ⟨sv, h⟩ =>
+    WP.mono (WP.rdwr (lrA_ok h.st.toE)) fun t ⟨⟨⟨t3, tm⟩, k⟩, _, _, tsp⟩ =>
+      ⟨⟨sv, h.keep k tm tsp (by decide) (k.gpr (by decide)) (k.gpr (by decide)) (k.gpr (by decide))⟩, t3⟩) ?_
+  refine RelCT.seq (two_post (two_taint _ pins_TC3 (by taint_decide)) (Ψ := TC) fun d s ⟨⟨sv, h⟩, h3⟩ =>
+    WP.mono (lrStore_ok h h3) fun t ht =>
+      ⟨sv, ht.relr (sv := sv) (o := none) (fun _ _ => rfl) (fun _ hv => by cases hv)⟩) ?_
+  refine RelCT.seq testCore_ct (RelCT.seq (two_post (two_taint _ (pins_s6 (fun a : MrD => a.q.B) fun _ _ ⟨_, h, _⟩ => h.st.s6)
+    (by taint_decide)) (Ψ := ME3)
+    fun a s ⟨sv, h⟩ => WP.mono (WP.rdwr (lrA_ok h.1.st.toE)) fun t ⟨⟨⟨t3, tm⟩, k⟩, _, _, tsp⟩ =>
+      ⟨⟨sv, h.keep k tm tsp (by decide) (k.gpr (by decide)) (k.gpr (by decide)) (k.gpr (by decide))
+        (k.gpr (by decide))⟩, t3⟩) (two_taint _ pins_ME3 (by taint_decide)))
+
+/-- A test once its working space is set, as the function `pname`, leaks the
+same in runs testing the same modulus from the same tape. -/
+theorem phaseRun_ct {R : RoundImpl} {pname : String} :
+    RelCT isa (Two TC) (phaseRun pname R.name R.code) (Two ME) := by
+  refine (two_post (Ψ := fun d => ME (mrOf d)) (two_callBody phaseBody_ct) fun d s ⟨sv, h⟩ =>
+    WP.mono (phaseRun_ok' h rfl) fun _ ht => ⟨sv, ht⟩).mono (fun _ _ h => h) ?_
+  rintro s t ⟨d, h₁, h₂, hsp⟩
+  exact ⟨mrOf d, h₁, h₂, hsp⟩
+
 /-- A test's public data: the candidate and the tape's offset. -/
 structure TQD where
   q : PP
@@ -667,8 +741,8 @@ def TQ (d : TQD) (s : State) : Prop :=
     word s.mem d.q.B 152 = BitVec.ofNat 64 d.u ∧ d.u ≤ d.q.r.length
 
 /-- q's test leaks the same from the same candidate and tape. -/
-theorem testQ_ct {R : RoundImpl} :
-    RelCT isa (Two TQ) (test true (.block []) R.name R.code) (Two ME) := by
+theorem testQ_ct {R : RoundImpl} {pname : String} :
+    RelCT isa (Two TQ) (test true (.block []) pname R.name R.code) (Two ME) := by
   unfold test
   simp only [↓reduceIte]
   refine RelCT.assoc (RelCT.seq (two_post ?_
@@ -677,7 +751,7 @@ theorem testQ_ct {R : RoundImpl} :
     (RelCT.seq (two_post (two_map _ (fun _ _ h => h) (two_taint _ pins_TC (by taint_decide)))
       (Ψ := fun d => TC ⟨d.q, d.q.bits - 1, (d.c - 1) / 2, d.u, Spec.Ffdh.primeChecks (d.q.bits - 1)⟩)
       fun _ _ h => WP.block_nil_iff.mpr h)
-    (two_map _ (fun _ _ h => h) testCore_ct)))
+    (two_map _ (fun _ _ h => h) phaseRun_ct)))
   exact two_map TQD.q (fun _ _ ⟨sv, h, _⟩ => ⟨sv, h⟩)
     (RelCT.seq (phasePA_ct true) (two_taint _ (pins_PA true) (by taint_decide)))
 
@@ -688,11 +762,11 @@ def TP (d : TQD) (s : State) : Prop :=
 
 /-- p's test, with `adjust` setting its count of witnesses to `Kf` of the
 default, leaks the same from the same candidate and tape. -/
-theorem testP_ct {R : RoundImpl} {adjust : Prog isa} (Kf : Nat → Nat)
+theorem testP_ct {R : RoundImpl} {pname : String} {adjust : Prog isa} (Kf : Nat → Nat)
     (hadj : ∀ {p : PP} {c u : Nat} {t : State}, TCPre p p.bits c u (Spec.Ffdh.primeChecks p.bits) t →
       WP isa adjust t (TCPre p p.bits c u (Kf (Spec.Ffdh.primeChecks p.bits))))
     (hct : RelCT isa (Two TC) adjust fun _ _ => True) :
-    RelCT isa (Two TP) (test false adjust R.name R.code) (Two ME) := by
+    RelCT isa (Two TP) (test false adjust pname R.name R.code) (Two ME) := by
   unfold test
   simp only [Bool.false_eq_true, ↓reduceIte]
   refine RelCT.assoc (RelCT.seq (two_post ?_
@@ -701,17 +775,17 @@ theorem testP_ct {R : RoundImpl} {adjust : Prog isa} (Kf : Nat → Nat)
     (RelCT.seq (two_post (two_map _ (fun _ _ h => h) hct)
       (Ψ := fun d => TC ⟨d.q, d.q.bits, d.c, d.u, Kf (Spec.Ffdh.primeChecks d.q.bits)⟩)
       fun _ _ ⟨sv, h⟩ => WP.mono (hadj h) fun _ ht => ⟨sv, ht⟩)
-    (two_map _ (fun _ _ h => h) testCore_ct)))
+    (two_map _ (fun _ _ h => h) phaseRun_ct)))
   exact two_map TQD.q (fun _ _ ⟨sv, h, _⟩ => ⟨sv, h⟩) (RelCT.seq (phasePA_ct false) shapeP_ct)
 
 /-- p's test of its first witness. -/
-theorem testP1_ct {R : RoundImpl} :
-    RelCT isa (Two TP) (test false firstCheck R.name R.code) (Two ME) :=
+theorem testP1_ct {R : RoundImpl} {pname : String} :
+    RelCT isa (Two TP) (test false firstCheck pname R.name R.code) (Two ME) :=
   testP_ct (fun _ => 1) (fun h => firstCheck_ok h) (two_taint _ pins_TC (by taint_decide))
 
 /-- p's test of its other witnesses. -/
-theorem testPR_ct {R : RoundImpl} :
-    RelCT isa (Two TP) (test false restChecks R.name R.code) (Two ME) :=
+theorem testPR_ct {R : RoundImpl} {pname : String} :
+    RelCT isa (Two TP) (test false restChecks pname R.name R.code) (Two ME) :=
   testP_ct (· - 1) (fun h => restChecks_ok h (by unfold Spec.Ffdh.primeChecks; split <;> decide))
     (two_taint _ pins_TC (by taint_decide))
 
@@ -933,8 +1007,8 @@ def d3 (d : TQD) : TQD := ⟨d.q, d.c, uAfter (E2 d).res d.q⟩
 def E3 (d : TQD) : MrD := mrOf ⟨d.q, d.q.bits, d.c, (d3 d).u, Spec.Ffdh.primeChecks d.q.bits - 1⟩
 
 /-- p's other witnesses and the result leak the same. -/
-theorem testRest_ct {R : RoundImpl} :
-    RelCT isa (Two fun d t => TE E2 d t ∧ statOf (E2 d).res = 1) (testRest R.name R.code) fun _ _ => True := by
+theorem testRest_ct {R : RoundImpl} {pname : String} :
+    RelCT isa (Two fun d t => TE E2 d t ∧ statOf (E2 d).res = 1) (testRest pname R.name R.code) fun _ _ => True := by
   unfold testRest
   have hp : ∀ d t, TE E2 d t ∧ statOf (E2 d).res = 1 → TP (d3 d) t := fun d t ⟨⟨hE, hc, hL, _⟩, h1⟩ => by
     obtain ⟨sv, M, hU, hu⟩ := hE.passed h1
@@ -942,30 +1016,30 @@ theorem testRest_ct {R : RoundImpl} :
   refine RelCT.seq (two_post ((two_map d3 hp testPR_ct).mono (fun _ _ h => h) fun _ _ _ => trivial)
     (Ψ := fun d => ME (E3 d)) fun d _ h => ?_) (two_map E3 (fun _ _ h => h) pResult_ct)
   obtain ⟨sv, st, hc, hU, hu, hL⟩ := hp d _ h
-  exact WP.mono (testPR_ok st hc hU hu hL) fun _ ht => ⟨sv, ht⟩
+  exact WP.mono (testPR_ok st rfl hc hU hu hL) fun _ ht => ⟨sv, ht⟩
 
 /-- q, from p, its test and the rest leak the same. -/
-theorem testQ_cts {R : RoundImpl} :
-    RelCT isa (Two fun d t => TE E1 d t ∧ statOf (E1 d).res = 1) (testQ R.name R.code) fun _ _ => True := by
+theorem testQ_cts {R : RoundImpl} {pname : String} :
+    RelCT isa (Two fun d t => TE E1 d t ∧ statOf (E1 d).res = 1) (testQ pname R.name R.code) fun _ _ => True := by
   unfold testQ
   have hh : RelCT isa (Two fun d t => TE E1 d t ∧ statOf (E1 d).res = 1) halveQ
       (Two fun d t => TQ (d2 d) t ∧ FX d) :=
     two_post (two_taint _ (pins_TE E1 fun _ _ h => h.1) (by taint_decide)) fun d _ ⟨⟨hE, hx⟩, h1⟩ => by
       obtain ⟨sv, M, hU, hu⟩ := hE.passed h1
       exact WP.mono (halveQ_from M hx.1 hU) fun _ ⟨st, hq, hU'⟩ => ⟨⟨sv, st, hx.1, hq, hx.2.2, hU', hu⟩, hx⟩
-  have hq : RelCT isa (Two fun d t => TQ (d2 d) t ∧ FX d) (test true (.block []) R.name R.code) (Two (TE E2)) :=
+  have hq : RelCT isa (Two fun d t => TQ (d2 d) t ∧ FX d) (test true (.block []) pname R.name R.code) (Two (TE E2)) :=
     two_post ((two_map d2 (fun _ _ h => h.1) testQ_ct).mono (fun _ _ h => h) fun _ _ _ => trivial)
       fun _ _ ⟨⟨sv, h, hc, hq, hqo, hu, hul⟩, hx⟩ =>
-        WP.mono (testQ_ok h hc hq hqo hu hul) fun _ ht => ⟨⟨sv, ht⟩, hx⟩
+        WP.mono (testQ_ok h rfl hc hq hqo hu hul) fun _ ht => ⟨⟨sv, ht⟩, hx⟩
   exact RelCT.seq hh (RelCT.seq hq (stage_ct E2 testRest_ct))
 
 /-- The tests leak the same from the same candidate and tape. -/
-theorem tests_ct {R : RoundImpl} : RelCT isa (Two TS) (tests R.name R.code) fun _ _ => True := by
+theorem tests_ct {R : RoundImpl} {pname : String} : RelCT isa (Two TS) (tests pname R.name R.code) fun _ _ => True := by
   unfold tests
-  have h1 : RelCT isa (Two TS) (test false firstCheck R.name R.code) (Two (TE E1)) :=
+  have h1 : RelCT isa (Two TS) (test false firstCheck pname R.name R.code) (Two (TE E1)) :=
     two_post ((two_mono (fun _ _ h => h.1) testP1_ct).mono (fun _ _ h => h) fun _ _ _ => trivial)
       fun _ _ ⟨⟨sv, h, hc, hu, hul, hL⟩, hqo⟩ =>
-        WP.mono (testP1_ok h hc hu hul hL) fun _ ht => ⟨⟨sv, ht⟩, hc, hL, hqo⟩
+        WP.mono (testP1_ok h rfl hc hu hul hL) fun _ ht => ⟨⟨sv, ht⟩, hc, hL, hqo⟩
   exact RelCT.seq h1 (stage_ct E1 testQ_cts)
 
 end VG.Proof.Ffdh.RISCV64.ParameterCandidate
@@ -1185,7 +1259,7 @@ theorem ts_of {a : PP × Addr} {s : State} (h : MnB (fun q => candOf q / 2) allO
   exact ⟨⟨sv, M.st, rfl, M.u, hL, hL⟩, by rw [hq]; exact ha.1.2⟩
 
 /-- `main` leaks the same from the same arguments, tape and table. -/
-theorem main_ct {R : RoundImpl} : RelCT isa (Two MnI) (main R.name R.code) fun _ _ => True := by
+theorem main_ct {R : RoundImpl} {pname : String} : RelCT isa (Two MnI) (main pname R.name R.code) fun _ _ => True := by
   unfold main
   refine RelCT.assoc (RelCT.seq mainA_ct (RelCT.seq residue_ct (RelCT.seq badLoad_ct
     (two_ite' (fun a => decide (goodRes a.1.g (candOf a.1))) (fun _ _ h => h.2) ?_
@@ -1222,7 +1296,7 @@ theorem entry_ok (s : State) (h : pcPre s) :
     hsw⟩ := h
   simp only [Spec.Rsa.scratchWords] at hsw
   have hn : stackArg s 0 = BitVec.ofNat 64 (stackArg s 0).toNat := (ofNat_toNat64 _).symm
-  have h80 : 104 ≤ 8 * (stackArg s 0).toNat := by omega
+  have h80 : 112 ≤ 8 * (stackArg s 0).toNat := by omega
   have hscr : Scr s (s.gpr .a7) (8 * (stackArg s 0).toNat) :=
     Scr.of_mem (by rw [hwr, Nat.mul_comm]; simp) (by omega) alS
   have hargs : InRegions (s.rd ++ s.wr) (stackArgAddr s 0) 8 :=
@@ -1341,12 +1415,12 @@ theorem lenChk_ct :
 /-- Before the exit. -/
 def XE (q : PP) (t : State) : Prop := ∃ sv, ESt (q.with sv) t
 
-theorem body_ct {R : RoundImpl} : RelCT isa (Two BI)
+theorem body_ct {R : RoundImpl} {pname : String} : RelCT isa (Two BI)
     (.seq (.block (([ldh .t3 hRandLen, ldh .t4 hLen] : List Instr) ++ geFlag .t5 .t3 .t4))
-      (.ite (.zero .t5) (.block (finish 0)) (main R.name R.code))) (Two fun (a : PP × Addr) => XE a.1) := by
+      (.ite (.zero .t5) (.block (finish 0)) (main pname R.name R.code))) (Two fun (a : PP × Addr) => XE a.1) := by
   refine two_post (RelCT.seq lenChk_ct (two_ite'
     (fun a : PP × Addr => decide ((if a.1.L ≤ a.1.r.length then 1 else 0) = 0))
-    (fun _ _ h => h.1) ?_ ?_)) fun _ _ ⟨sv, h, hU, ht⟩ => WP.mono (body_ok h ht hU) fun _ ht => ⟨sv, ht.1⟩
+    (fun _ _ h => h.1) ?_ ?_)) fun _ _ ⟨sv, h, hU, ht⟩ => WP.mono (body_ok h rfl ht hU) fun _ ht => ⟨sv, ht.1⟩
   · exact two_map Prod.fst (fun _ _ ⟨⟨_, _, h, _⟩, _⟩ => h.fs) (finish_ct (.inl rfl))
   · refine two_mono (fun q _ ⟨⟨_, sv, h, hU, ht⟩, hb⟩ => ⟨sv, h, ht, hU, ?_⟩) main_ct
     by_contra hc; simp only [decide_eq_false_iff_not] at hb; exact hb (by rw [ite_eq_right (by omega)])
@@ -1376,7 +1450,7 @@ theorem exit_ct : RelCT isa (Two XE) (.block exit) fun _ _ => True := by
 
 /-- `vg_ffdh_parameter_candidate_sieved` leaks the same from the same public
 arguments and tape. -/
-theorem code_rel {R : RoundImpl} : RelCT isa (Two CIT) (code R.name R.code) fun _ _ => True := by
+theorem code_rel {R : RoundImpl} {pname : String} : RelCT isa (Two CIT) (code pname R.name R.code) fun _ _ => True := by
   unfold code
   exact RelCT.assoc (RelCT.seq front_ct (RelCT.assoc (RelCT.seq body_ct (two_map Prod.fst (fun _ _ h => h)
     exit_ct))))
@@ -1388,8 +1462,8 @@ theorem qOf_pub {s t : State} (h : pcPub s t) : qOf s = qOf t := by
   simp only [qOf, PP.with, ppOf, hsp, h0, h2, h3, h4, h5, h7, hst, hr']
 
 /-- `vg_ffdh_parameter_candidate_sieved` in constant time. -/
-theorem code_ct {R : RoundImpl} :
-    ConstantTime isa pcContract.pre pcContract.pub (code R.name R.code) :=
+theorem code_ct {R : RoundImpl} {pname : String} :
+    ConstantTime isa pcContract.pre pcContract.pub (code pname R.name R.code) :=
   RelCT.constantTime (code_rel.mono (fun s _ ⟨hs, ht, hp⟩ =>
     ⟨(qOf s, s.syms VG.Impl.RsaKeyGen.TrialTable32.symbol), ⟨⟨hs, rfl⟩, rfl⟩,
       ⟨⟨ht, (qOf_pub hp).symm⟩, hp.2.2.2.2.2.2.2.2.2.2.2.symm⟩, hp.1⟩) fun _ _ h => h)
@@ -1404,14 +1478,14 @@ open VG.Impl.MillerRabin.RISCV64.Search (roundCall millerRabin draw round)
 open VG.Proof.MillerRabin.RISCV64 (RoundImpl)
 
 /-- The candidate calling the round `v`. -/
-abbrev candCode (v : RoundImpl) : Prog isa := code v.name v.code
+abbrev candCode (v : RoundImpl) : Prog isa := code ("vg_ffdh_phase_run" ++ v.suffix) v.name v.code
 
 theorem sdepth_of_noFrames {c : Prog isa} (h : c.noFrames = true) : sdepth c = 0 := by
   induction c <;> simp_all [Code.noFrames, sdepth]
 
 /-- The candidate uses the stack its round does. -/
 theorem candidate_stack (v : RoundImpl) : sdepth (candCode v) ≤ 96 := by
-  simp only [candCode, code, main, mainQ, tests, testQ, testRest, test, millerRabin, draw, round, roundCall, pResult,
+  simp only [candCode, code, main, mainQ, tests, testQ, testRest, test, phaseRun, phaseBody, millerRabin, draw, round, roundCall, pResult,
     qResult, ite_true,
     ite_false, Bool.false_eq_true, sdepth]
   simp (disch := decide) only [sdepth_of_noFrames, Nat.max_zero, Nat.zero_max, Nat.max_self]
