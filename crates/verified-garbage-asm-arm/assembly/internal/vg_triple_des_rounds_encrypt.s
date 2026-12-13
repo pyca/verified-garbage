@@ -5,6 +5,7 @@
 // gives.
 
 vg_triple_des_rounds_encrypt:
+	.p2align 6
 	str lr, [r3, #28]
 20:
 	ldr r0, [r3, #296]

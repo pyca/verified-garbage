@@ -358,9 +358,11 @@ def roundsLrOff : Nat := 28
 
 /-- `vg_triple_des_rounds_encrypt` and `vg_triple_des_rounds_decrypt`: a
 pass's rounds, which every pass of the direction calls, so that the passes of
-both directions hold no copy of them. -/
+both directions hold no copy of them. The function starts on a 64-byte
+boundary (`align 6`), so that its loop does at a fixed offset. -/
 def roundsFn (d : Direction) : Prog isa :=
-  .seq (.block [.str .lr base roundsLrOff]) (.seq (rounds d) (.block [.ldr .lr base roundsLrOff]))
+  .seq (.block [.align 6])
+    (.seq (.block [.str .lr base roundsLrOff]) (.seq (rounds d) (.block [.ldr .lr base roundsLrOff])))
 
 def roundsName : Direction → String
   | .encrypt => "vg_triple_des_rounds_encrypt"

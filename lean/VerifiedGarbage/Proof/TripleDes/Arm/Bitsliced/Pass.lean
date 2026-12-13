@@ -27,6 +27,7 @@ meta import VerifiedGarbage.Proof.TripleDes.Bitslice.Pass
 public import VerifiedGarbage.Proof.TripleDes.Arm.Bitsliced.SboxLit
 public import VerifiedGarbage.Proof.Framework.Arm.StraightNot
 public import VerifiedGarbage.Proof.TripleDes.SboxTables
+import VerifiedGarbage.Proof.Framework.Arm.Align
 meta import VerifiedGarbage.Proof.TripleDes.Arm.Bitsliced.SboxLit
 meta import VerifiedGarbage.Proof.Framework.Arm.StraightNot
 meta import VerifiedGarbage.Proof.TripleDes.SboxTables
@@ -1014,6 +1015,7 @@ theorem roundsFn_ok {s₀ : State} (h₀ : Room s₀) {Sb : BitVec 32} (hs₀ : 
       Frame [headR s₀ 76] s₀.mem s'.mem) ∧ s'.gpr .lr = u.gpr .lr ∧ fw s' 6 = fw u 6 := by
   have hu : Room u := h₀.congr I.base I.wr
   unfold roundsFn
+  rw [wp_align]
   apply WP.seq
   refine WP.of_runBlock ⟨stFw u 7 (u.gpr .lr), ?_, ?_⟩
   · rw [runBlock_cons, show base = .r3 from rfl,
