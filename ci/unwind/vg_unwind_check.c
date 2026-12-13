@@ -4,7 +4,11 @@
  * outside the program: it runs the program under ptrace, stops it at the
  * entry of the first calls of each function the symbol file lists, steps it
  * one instruction at a time until the function returns (the functions it
- * calls included), and at every instruction it has not checked before (the
+ * calls included, but those it has already stepped through to their return
+ * as often as `-c` says, which it runs at full speed to their return address:
+ * from inside them, the walk reads the caller's rules at the return address,
+ * which do not depend on the call), and at every instruction it has not
+ * checked before (the
  * rules at an address do not change) unwinds the stack with libunwind
  * (`libunwind-ptrace`) and checks that it finds the caller:
  *
@@ -54,6 +58,7 @@ struct fn {
   uint64_t start, end;
   char *name;
   long calls;   /* calls checked */
+  long done;    /* calls stepped through, entry to return */
   long points;  /* instructions checked */
   int armed;
   long orig;    /* the byte at `start` before the breakpoint */
@@ -68,42 +73,66 @@ static unw_addr_space_t as;
 
 static void die(const char *what);
 
-/* The addresses already checked: the rules at an address are the same at
- * every visit, so a loop's are checked once, and stepping on is cheap. */
-static uint64_t *seen;
-static size_t seen_cap, seen_n;
+/* A set of nonzero addresses. */
+struct set {
+  uint64_t *a;
+  size_t cap, n;
+};
 
-static int seen_add(uint64_t a) {
-  if (2 * (seen_n + 1) > seen_cap) {
-    size_t cap = seen_cap ? 2 * seen_cap : 1 << 16;
-    uint64_t *t = calloc(cap, sizeof *t), *old = seen;
+/* Adds `x`; returns whether it was not in the set. */
+static int set_add(struct set *s, uint64_t x) {
+  if (2 * (s->n + 1) > s->cap) {
+    size_t cap = s->cap ? 2 * s->cap : 1 << 16, old_cap = s->cap;
+    uint64_t *t = calloc(cap, sizeof *t), *old = s->a;
     if (!t) die("calloc");
-    seen = t, seen_cap = cap, seen_n = 0;
-    for (size_t i = 0; old && i < cap / 2; i++)
-      if (old[i]) seen_add(old[i]);
+    s->a = t, s->cap = cap, s->n = 0;
+    for (size_t i = 0; i < old_cap; i++)
+      if (old[i]) set_add(s, old[i]);
     free(old);
   }
-  size_t i = (a * 0x9e3779b97f4a7c15ULL) >> 20 & (seen_cap - 1);
-  for (; seen[i]; i = (i + 1) & (seen_cap - 1))
-    if (seen[i] == a) return 0;
-  seen[i] = a, seen_n++;
+  size_t i = (x * 0x9e3779b97f4a7c15ULL) >> 20 & (s->cap - 1);
+  for (; s->a[i]; i = (i + 1) & (s->cap - 1))
+    if (s->a[i] == x) return 0;
+  s->a[i] = x, s->n++;
   return 1;
 }
 
+static int set_has(struct set *s, uint64_t x) {
+  if (!s->cap) return 0;
+  size_t i = (x * 0x9e3779b97f4a7c15ULL) >> 20 & (s->cap - 1);
+  for (; s->a[i]; i = (i + 1) & (s->cap - 1))
+    if (s->a[i] == x) return 1;
+  return 0;
+}
+
+/* The addresses already checked: the rules at an address are the same at
+ * every visit, so a loop's are checked once, and stepping on is cheap. */
+static struct set seen;
+
 /* Return-address breakpoints already removed: a thread other than the one
  * checked may have stopped at one before it was. */
-static uint64_t stale[4096];
-static size_t nstale;
+static struct set stale;
 
 static void die(const char *what) {
   perror(what);
   exit(2);
 }
 
+/* `fns` is sorted by address, and its functions do not overlap. */
 static struct fn *find(uint64_t ip) {
-  for (size_t i = 0; i < nfns; i++)
-    if (fns[i].start <= ip && ip < fns[i].end) return &fns[i];
+  size_t lo = 0, hi = nfns;
+  while (lo < hi) {
+    size_t m = lo + (hi - lo) / 2;
+    if (ip < fns[m].start) hi = m;
+    else if (ip >= fns[m].end) lo = m + 1;
+    else return &fns[m];
+  }
   return NULL;
+}
+
+static int by_start(const void *a, const void *b) {
+  uint64_t x = ((const struct fn *)a)->start, y = ((const struct fn *)b)->start;
+  return x < y ? -1 : x > y;
 }
 
 static long peek(pid_t tid, uint64_t a) {
@@ -236,6 +265,39 @@ static int wait_tid(pid_t tid) {
   return st;
 }
 
+/* Runs the thread `tid` at full speed to the return address `ra` of the call
+ * whose stack pointer at entry was `sp`, with a breakpoint there. */
+static void run_to_return(pid_t tid, uint64_t ra, uint64_t sp, struct user_regs_struct *regs,
+                          int *sig) {
+  long orig = peek(tid, ra) & 0xff;
+  poke(tid, ra, (peek(tid, ra) & ~0xffL) | 0xcc);
+  for (;;) {
+    if (ptrace(PTRACE_CONT, tid, NULL, (void *)(long)*sig) == -1) die("PTRACE_CONT");
+    int st = wait_tid(tid);
+    *sig = WIFSTOPPED(st) && WSTOPSIG(st) != SIGTRAP ? WSTOPSIG(st) : 0;
+    if (*sig) continue;
+    getregs(tid, regs);
+    if (regs->rip - 1 != ra) continue;
+    regs->rip = ra;
+    setregs(tid, regs);
+    if (regs->rsp == sp + 8) break;
+    /* A deeper call returned there: step over the breakpoint. */
+    poke(tid, ra, (peek(tid, ra) & ~0xffL) | orig);
+    if (ptrace(PTRACE_SINGLESTEP, tid, NULL, NULL) == -1) die("PTRACE_SINGLESTEP");
+    st = wait_tid(tid);
+    *sig = WIFSTOPPED(st) && WSTOPSIG(st) != SIGTRAP ? WSTOPSIG(st) : 0;
+    poke(tid, ra, (peek(tid, ra) & ~0xffL) | 0xcc);
+  }
+  poke(tid, ra, (peek(tid, ra) & ~0xffL) | orig);
+  set_add(&stale, ra);
+}
+
+/* The calls of verified functions entered while one is stepped through. */
+struct frame {
+  struct fn *f;
+  uint64_t sp, ra;
+};
+
 /* The thread `tid` stopped at the breakpoint at the entry of `f`. */
 static void check_call(pid_t tid, struct fn *f, struct user_regs_struct *regs) {
   disarm(tid);
@@ -247,42 +309,48 @@ static void check_call(pid_t tid, struct fn *f, struct user_regs_struct *regs) {
   f->calls++, calls++;
   void *ui = _UPT_create(tid);
   if (!ui) die("_UPT_create");
+  static struct frame *stack;
+  static size_t stack_cap;
+  size_t depth = 0;
   int sig = 0;
   for (long steps = 0;; steps++) {
+    while (depth && regs->rip == stack[depth - 1].ra && regs->rsp == stack[depth - 1].sp + 8)
+      stack[--depth].f->done++;
+    if (regs->rip == e.ra && regs->rsp == e.sp + 8) {
+      f->done++;
+      goto done;
+    }
     struct fn *at = find(regs->rip);
-    if (regs->rip == e.ra && regs->rsp == e.sp + 8) goto done;
     if (!at) {
       fail(&e, regs->rip, "left the verified functions at 0x%llx", regs->rip);
       goto done;
     }
     if (steps == max_steps) break;
-    if (seen_add(regs->rip)) {
+    if (set_add(&seen, regs->rip)) {
       check(ui, &e, regs->rip);
       at->points++;
+    }
+    if (steps > 0 && regs->rip == at->start) {
+      /* A call, or a tail call, of a verified function. */
+      if (depth == stack_cap) {
+        stack_cap = stack_cap ? 2 * stack_cap : 64;
+        stack = realloc(stack, stack_cap * sizeof *stack);
+        if (!stack) die("realloc");
+      }
+      uint64_t ra = (uint64_t)peek(tid, regs->rsp);
+      stack[depth++] = (struct frame){at, regs->rsp, ra};
+      if (at->done >= max_calls) {
+        run_to_return(tid, ra, regs->rsp, regs, &sig);
+        continue;
+      }
     }
     if (ptrace(PTRACE_SINGLESTEP, tid, NULL, (void *)(long)sig) == -1) die("PTRACE_SINGLESTEP");
     int st = wait_tid(tid);
     sig = WIFSTOPPED(st) && WSTOPSIG(st) != SIGTRAP ? WSTOPSIG(st) : 0;
     getregs(tid, regs);
   }
-  /* Run the rest of the call unchecked, to a breakpoint at its return
-   * address. */
-  long orig = peek(tid, e.ra) & 0xff;
-  poke(tid, e.ra, (peek(tid, e.ra) & ~0xffL) | 0xcc);
-  for (;;) {
-    if (ptrace(PTRACE_CONT, tid, NULL, (void *)(long)sig) == -1) die("PTRACE_CONT");
-    int st = wait_tid(tid);
-    sig = WIFSTOPPED(st) && WSTOPSIG(st) != SIGTRAP ? WSTOPSIG(st) : 0;
-    if (sig) continue;
-    getregs(tid, regs);
-    if (regs->rip - 1 == e.ra) break;
-  }
-  poke(tid, e.ra, (peek(tid, e.ra) & ~0xffL) | orig);
-  if (nstale < sizeof stale / sizeof stale[0]) stale[nstale++] = e.ra;
-  regs->rip = e.ra;
-  setregs(tid, regs);
-  if (regs->rsp != e.sp + 8)
-    fail(&e, e.ra, "returned with the stack pointer 0x%llx", regs->rsp);
+  /* Run the rest of the call unchecked. */
+  run_to_return(tid, e.ra, e.sp, regs, &sig);
 done:
   _UPT_destroy(ui);
 }
@@ -333,6 +401,7 @@ static void read_syms(const char *path) {
     fns[nfns++] = (struct fn){.start = a, .end = a + n, .name = strdup(name)};
   }
   fclose(f);
+  qsort(fns, nfns, sizeof *fns, by_start);
   if (!nfns) {
     fprintf(stderr, "vg_unwind_check: no functions in %s\n", path);
     exit(2);
@@ -392,8 +461,7 @@ int main(int argc, char **argv) {
       struct user_regs_struct regs;
       getregs(tid, &regs);
       struct fn *f = find(regs.rip - 1);
-      int known = 0;
-      for (size_t i = 0; i < nstale; i++) known |= stale[i] == regs.rip - 1;
+      int known = set_has(&stale, regs.rip - 1);
       if (f && f->start == regs.rip - 1 && f->armed) {
         check_call(tid, f, &regs);
         arm(tid);
