@@ -680,9 +680,9 @@ private theorem signEntry_sd {name : String} {code : Prog isa} {p : Params}
       (Impl.MlDsa.AArch64.PreparedKey.Sign.entry name (.block []) p prepared) = true := by
     rcases hp with rfl | rfl | rfl <;> cases prepared <;> kernel_rfl
   refine ⟨?_, ?_⟩
-  · simp only [Impl.MlDsa.AArch64.PreparedKey.Sign.entry, sideAll, Bool.and_eq_true] at hb ⊢
+  · simp only [Impl.MlDsa.AArch64.PreparedKey.Sign.entry, Impl.StackScratch.AArch64.saving, sideAll, Bool.and_eq_true] at hb ⊢
     simp only [hb, h.1, and_self]
-  · simp only [Impl.MlDsa.AArch64.PreparedKey.Sign.entry, Code.aarch64Depth, Instr.frameUnits, Nat.zero_max]
+  · simp only [Impl.MlDsa.AArch64.PreparedKey.Sign.entry, Impl.StackScratch.AArch64.saving, Nat.max_zero, Code.aarch64Depth, Instr.frameUnits, Nat.zero_max]
     exact Nat.add_le_add_right h.2 1
 
 private theorem verifyEntry_sd {name : String} {code : Prog isa} {p : Params}
@@ -694,9 +694,9 @@ private theorem verifyEntry_sd {name : String} {code : Prog isa} {p : Params}
       (Impl.MlDsa.AArch64.PreparedKey.Verify.entry name (.block []) p prepared) = true := by
     rcases hp with rfl | rfl | rfl <;> cases prepared <;> kernel_rfl
   refine ⟨?_, ?_⟩
-  · simp only [Impl.MlDsa.AArch64.PreparedKey.Verify.entry, sideAll, Bool.and_eq_true] at hb ⊢
+  · simp only [Impl.MlDsa.AArch64.PreparedKey.Verify.entry, Impl.StackScratch.AArch64.saving, sideAll, Bool.and_eq_true] at hb ⊢
     simp only [hb, h.1, and_self]
-  · simp only [Impl.MlDsa.AArch64.PreparedKey.Verify.entry, Code.aarch64Depth, Instr.frameUnits, Nat.zero_max]
+  · simp only [Impl.MlDsa.AArch64.PreparedKey.Verify.entry, Impl.StackScratch.AArch64.saving, Nat.max_zero, Code.aarch64Depth, Instr.frameUnits, Nat.zero_max]
     exact Nat.add_le_add_right h.2 1
 
 /-- The depth of a function as emitted, in a frame of 96 bytes: its code's,
@@ -761,7 +761,7 @@ private theorem verifyEntry_nd (v : Proof.Sha3.AArch64.Permutation) (p : Params)
     (Impl.MlDsa.AArch64.PreparedKey.Verify.entry name
       (Impl.MlDsa.AArch64.PreparedKey.Verify.withCache v.callee
         (Impl.MlDsa.AArch64.KeyGen.primsWith v.callee) p) p prepared).all (fun i => !i.touchesDit) = true := by
-  simp only [Impl.MlDsa.AArch64.PreparedKey.Verify.entry, Code.all,
+  simp only [Impl.MlDsa.AArch64.PreparedKey.Verify.entry, Impl.StackScratch.AArch64.saving, Code.all,
     (Proof.MlDsa.AArch64.PreparedKey.verify_withCache_dle v p).nd, Bool.and_true]
   split <;> simp only [List.all_append, VG.Proof.MlDsa.AArch64.lea_noDit, VG.Proof.MlDsa.AArch64.movV_noDit,
     Bool.and_true] <;> rfl
@@ -1134,7 +1134,9 @@ private theorem verifyEntry_via (name : String) {p : Params} (hp : p = mlDsa44 �
   have hcore : Via (verifyAddrs c p) 48 (Impl.MlDsa.AArch64.PreparedKey.Verify.core c (primsWith c) p)
       (Impl.MlDsa.AArch64.PreparedKey.Verify.core c (primsWith c) p true 48) :=
     .seq .refl (.seq (.seq .refl (.ite (.seq .refl (.ite (.seq hsam hcomp) .refl)) .refl)) .refl)
-  exact .frame (.seq .refl (.call (.frame (.frame (.seq .refl hcore)))))
+  -- Each `saving` frame's body is its store, the code and its reload.
+  exact .frame (.seq .refl (.seq (.seq .refl (.call (.frame (.seq .refl (.seq
+    (.frame (.seq .refl (.seq (.seq .refl hcore) .refl))) .refl))))) .refl))
 
 end Via
 

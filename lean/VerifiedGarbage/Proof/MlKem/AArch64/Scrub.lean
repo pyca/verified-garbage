@@ -397,27 +397,6 @@ theorem encapsH_public (x2 : Proof.Sha3.AArch64.X2Permutation) (v : Proof.Sha3.A
       (Spec.MlKem.encapsHContract ((abi.withConsts constants).withFns (v.callee.name :: perms x2.sha3)) 192) :=
   Scrubbed.encapsH_public (encapsH_wiped x2 v)
 
-private theorem keyGen1024_ofK (sha3 : Bool) (v : Proof.Sha3.AArch64.Permutation) (sfx : String) {k : Contract isa}
-    (hv : Verified target (Impl.MlKem.AArch64.Wipe.keyGen1024 sfx v.callee.name (perms sha3) (Impl.MlKem.AArch64.Kem16P.keyGen (via := true) sha3 (fixedHash v.callee) v.callee Impl.MlKem1024.AArch64.lay1024)) k)
-    (hok : ScrubAllOk k 192 32)
-    (hsy : ∀ s₁ s₂, k.pub s₁ s₂ → ∀ m ∈ v.callee.name :: perms sha3, s₁.syms m = s₂.syms m) :
-    VerifiedScrubbed target (Impl.MlKem.AArch64.Fn.keyGen1024 sfx sha3 v.callee) k 32 := by
-  cases sha3
-  · exact verifiedScrubbedOfFillICD (n := v.callee.name)
-      (e := keyGen1024E false sfx v.callee.name)
-      hv hok (by kernel_rfl)
-      (sideAll_noDit_of_calleeSide v.scrub) v.depth
-      (noDits_spec false sfx v.callee.name).2.2.2.2.1
-      (by decide) (Nat.le_of_ble_eq_true (by kernel_rfl)) (by decide)
-      hsy
-  · exact verifiedScrubbedOfFillICD (n := v.callee.name)
-      (e := keyGen1024E true sfx v.callee.name)
-      hv hok (by kernel_rfl)
-      (sideAll_noDit_of_calleeSide v.scrub) v.depth
-      (noDits_spec true sfx v.callee.name).2.2.2.2.1
-      (by decide) (Nat.le_of_ble_eq_true (by kernel_rfl)) (by decide)
-      hsy
-
 private theorem encaps1024_of (sha3 : Bool) (v : Proof.Sha3.AArch64.Permutation) (sfx : String) :
     VerifiedScrubbed target (Impl.MlKem.AArch64.Fn.encaps1024 sfx sha3 v.callee)
       (Scrubbed.encaps1024Contract ((abi.withConsts constants).withFns (v.callee.name :: perms sha3)) 192) 32 := by
@@ -497,27 +476,6 @@ theorem encapsH1024_public (x2 : Proof.Sha3.AArch64.X2Permutation) (v : Proof.Sh
       v.callee)
       (Spec.MlKem1024.encapsHContract ((abi.withConsts constants).withFns (v.callee.name :: perms x2.sha3)) 192) :=
   Scrubbed.encapsH1024_public (encapsH1024_wiped x2 v)
-
-private theorem decaps1024_ofK (sha3 : Bool) (v : Proof.Sha3.AArch64.Permutation) (sfx : String) {k : Contract isa}
-    (hv : Verified target (Impl.MlKem.AArch64.Wipe.decaps1024 sfx v.callee.name (perms sha3) (Impl.MlKem.AArch64.Kem16P.decaps (via := true) sha3 (fixedHash v.callee) (prfW v.callee) Impl.MlKem1024.AArch64.lay1024)) k)
-    (hok : ScrubAllOk k 192 32)
-    (hsy : ∀ s₁ s₂, k.pub s₁ s₂ → ∀ m ∈ v.callee.name :: perms sha3, s₁.syms m = s₂.syms m) :
-    VerifiedScrubbed target (Impl.MlKem.AArch64.Fn.decaps1024 sfx sha3 v.callee) k 32 := by
-  cases sha3
-  · exact verifiedScrubbedOfFillICD (n := v.callee.name)
-      (e := decaps1024E false sfx v.callee.name)
-      hv hok (by kernel_rfl)
-      (sideAll_noDit_of_calleeSide v.scrub) v.depth
-      (noDits_spec false sfx v.callee.name).2.2.2.2.2.2.2.1
-      (by decide) (Nat.le_of_ble_eq_true (by kernel_rfl)) (by decide)
-      hsy
-  · exact verifiedScrubbedOfFillICD (n := v.callee.name)
-      (e := decaps1024E true sfx v.callee.name)
-      hv hok (by kernel_rfl)
-      (sideAll_noDit_of_calleeSide v.scrub) v.depth
-      (noDits_spec true sfx v.callee.name).2.2.2.2.2.2.2.1
-      (by decide) (Nat.le_of_ble_eq_true (by kernel_rfl)) (by decide)
-      hsy
 
 /-! ## Keeping the matrix
 

@@ -4,8 +4,6 @@ public import VerifiedGarbage.Proof.Bignum.Words
 public import VerifiedGarbage.Impl.Bignum.Arm.PublicFn
 public import VerifiedGarbage.Proof.Bignum.Arm.PdArithmetic
 public import VerifiedGarbage.Proof.Bignum.Arm.CallOp
-import VerifiedGarbage.Proof.Bignum.Arm.PdInputImport
-import VerifiedGarbage.Proof.Bignum.Arm.PdAccept
 import VerifiedGarbage.Proof.Bignum.Arm.PdFinish
 import VerifiedGarbage.Proof.Bignum.Arm.PdControls
 import VerifiedGarbage.Proof.Framework.Block

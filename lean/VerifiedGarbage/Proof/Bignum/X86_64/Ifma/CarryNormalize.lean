@@ -2,8 +2,6 @@ module
 
 -- separate module: changes to the final stores do not recheck the stride-row accumulation invariants.
 
-public import VerifiedGarbage.Proof.Bignum.X86_64.Ifma.CarryMask
-public import VerifiedGarbage.Proof.Bignum.X86_64.Ifma.CarryRegs
 public import VerifiedGarbage.Proof.Bignum.X86_64.Ifma.MaskSteps
 
 @[expose] public section

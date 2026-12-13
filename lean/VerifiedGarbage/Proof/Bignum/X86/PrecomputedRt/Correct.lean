@@ -1,9 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.Bignum.ExportEncoding
-public import VerifiedGarbage.Proof.Bignum.X86.PrecomputedExponentArgs
 public import VerifiedGarbage.Proof.Bignum.X86.PrecomputedInstalled
-public import VerifiedGarbage.Proof.Bignum.X86.PrecomputedPostFrame
 public import VerifiedGarbage.Proof.Bignum.X86.PrecomputedRt.Key
 public import VerifiedGarbage.Proof.Bignum.X86.PublicRt.Correct
 public import VerifiedGarbage.Proof.Bignum.X86.PublicRt.Double

@@ -22,6 +22,8 @@ import VerifiedGarbage.Proof.Framework.Arm.Keep
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Rsa.Arm.RdOps
 import VerifiedGarbage.Proof.Bignum.Arm.SubState
+import VerifiedGarbage.Proof.Rsa.Arm.Stage.ViaR5
+import VerifiedGarbage.Proof.Framework.Lit
 
 /-! # `vg_rsa_recover_primes_det` on ARMv7: the square root by words
 
@@ -1503,7 +1505,7 @@ theorem normX_vp {L LW LS : List Nat} {E : State → Prop} {A AW V : State → N
     simp only [xz]; split
     · exact Nat.one_lt_two_pow (by simp only [RP.W]; omega_using [])
     · exact e.2
-  simp only [normX, seqs]
+  simp only [normX, seqs, normStages]
   -- whether `X = 0`
   refine VP.seq (G := Dk P E' A L AW LW (fun σ => upd (V σ) sZ (if AW σ wR = 0 then 1 else 0)) (sZ :: LS) P.W 22)
     ((eqSW_vp (d := sZ) (a := wR) (b := wZ) (t := 18) hR hZ (by decide) (by decide)
@@ -1539,6 +1541,8 @@ theorem normX_vp {L LW LS : List Nat} {E : State → Prop} {A AW V : State → N
         by_cases c : j = wR
         · subst c; simp only [upd_self]
         · simp only [upd_ne _ _ c]⟩) (fun d hd => ⟨hd, rfl⟩), h.2.2⟩
+  refine VP.viaR5 ?_ (fun _ _ _ h r m => Dk.rest h r m) (fun _ _ _ h r m => Dk.rest h r m) (by lit_decide)
+    (by lit_decide)
   refine (st 1 (by decide) (by decide)).seq ((st 2 (by decide) (by decide)).seq ((st 3 (by decide) (by decide)).seq
     ((st 4 (by decide) (by decide)).seq ?_)))
   -- the word stages

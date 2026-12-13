@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.AArch64.StackScratch
 public import VerifiedGarbage.Proof.MlDsa.AArch64.PreparedKey.Entry
 public import VerifiedGarbage.Proof.MlDsa.AArch64.PreparedKey.Timing
 meta import VerifiedGarbage.TCB.Code
@@ -20,27 +21,8 @@ def PushRel (r : Reg) (P : State → State → Prop) (a b : State) : Prop :=
 
 theorem frame_tr {r : Reg} {body : Prog isa} {P R : State → State → Prop}
     (hsp : ∀ x y, P x y → x.sp = y.sp) (hbody : RelCT isa (PushRel r P) body R) :
-    RelCT isa P (.frame (.push r) body (.pop r)) fun _ _ => True := by
-  intro x y tx ty x' y' hp ex ey
-  have push_eq : ∀ {s a : State}, isa.push (.push r) s = some a → a = pushed r s := by
-    intro s a h
-    change push (.push r) s = some a at h
-    simp only [push] at h
-    split at h
-    · exact (Option.some.inj h).symm
-    · cases h
-  cases ex with
-  | frame px bx qx =>
-    cases ey with
-    | frame py by' qy =>
-      have ea := push_eq px
-      have eb := push_eq py
-      subst ea eb
-      obtain ⟨ht, _⟩ := hbody _ _ _ _ _ _ ⟨x, y, hp, rfl, rfl⟩ bx by'
-      have sx := (Exec.rdwr bx).2.2
-      have sy := (Exec.rdwr by').2.2
-      refine ⟨?_, trivial⟩
-      simp only [addrs, sx, sy, pushed, hsp x y hp, ht]
+    RelCT isa P (Impl.StackScratch.AArch64.saving r body) fun _ _ => True :=
+  RelCT.saving hsp hbody
 
 theorem pushRel_sp {r : Reg} {P : State → State → Prop}
     (hsp : ∀ x y, P x y → x.sp = y.sp) : ∀ x y, PushRel r P x y → x.sp = y.sp := by

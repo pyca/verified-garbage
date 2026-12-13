@@ -2,7 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.AesGcm.Rounds
 public import VerifiedGarbage.Impl.AesGcm.X86_64.Short
-import VerifiedGarbage.Proof.AesGcm.X86_64.Short.BoundedInput
+import VerifiedGarbage.Proof.AesGcm.X86_64.Short.BoundedSpans
 public import VerifiedGarbage.Impl.AesGcm.X86_64.BoundedSeal
 public import VerifiedGarbage.Impl.StackScratch.X86_64
 import VerifiedGarbage.Proof.AesGcm.X86_64.Prepared.Verified

@@ -28,7 +28,6 @@ import VerifiedGarbage.Proof.Gcm.X86_64.Lit
 import VerifiedGarbage.Proof.Gcm.X86_64.Ghash
 import VerifiedGarbage.Proof.Gcm.X86_64.Vpclmul.Ghash
 import VerifiedGarbage.Proof.Gcm.X86_64.Stitch.Ok
-import VerifiedGarbage.Proof.Gcm.X86_64.PrepareZ
 import VerifiedGarbage.Proof.Gcm.X86_64.PrepareAvx.Ok
 import VerifiedGarbage.Proof.Gcm.X86_64.Prepare16
 import VerifiedGarbage.Proof.Framework.SpecApis

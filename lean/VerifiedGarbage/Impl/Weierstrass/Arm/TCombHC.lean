@@ -33,12 +33,11 @@ variable (K : TCombCfg)
 /-- `selectSetup`, for the row in `r6` (`selectSetup` takes it from `r11`). -/
 def selectSetupR : List Instr :=
   [.adrSym .r8 K.tsym, .mov .r4 (.imm (BitVec.ofNat 32 (16 * K.L.M.n * K.H))),
-    .mul .r4 .r4 .r6, .dp .add .r8 .r8 (.reg .r4)] ++
-  setConst K.L.M.n K.Q.x 0 ++ setConst K.L.M.n K.Q.y 0 ++ [.mov .r7 (.imm 1)]
+    .mul .r4 .r4 .r6, .dp .add .r8 .r8 (.reg .r4)]
 
 /-- `select`, of the row in `r6`. -/
 def selectR : Prog isa :=
-  .seq (.block K.selectSetupR) (.seq (.loop (.block K.selectBody) .ne) (.block K.selectTail))
+  .seq (.block K.selectSetupR) (.seq K.scanSel (.block K.selectTail))
 
 /-- `hentry`, from the row in `r6`. -/
 def hentryR (hb s : Nat) : Prog isa :=

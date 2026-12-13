@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.Inverse
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.InverseTable
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.MontDot
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.W1
@@ -8,6 +9,7 @@ public import VerifiedGarbage.Impl.MlDsa.AArch64.PreparedKey.Verify
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Verify.Optimized
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Verify.Verify
 public import VerifiedGarbage.Impl.Sha3.AArch64.Sha3.Vector
+public import VerifiedGarbage.Proof.Framework.AArch64.TaintSym
 public import VerifiedGarbage.Proof.Framework.Contract
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Call.Call
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.InverseStaticCore
@@ -39,7 +41,6 @@ import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.AddSubVerified
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.InverseMemoryCorrect
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.InverseSpecPre
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.InverseTableWords
-import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.InverseTiming
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.NttCall
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.NttCallTiming
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.W1
@@ -50,6 +51,27 @@ import VerifiedGarbage.Proof.MlDsa.DecideAt
 import VerifiedGarbage.Proof.MlDsa.Verify.Mem
 import VerifiedGarbage.Proof.MlKem.AArch64.Common
 import VerifiedGarbage.Proof.MlKem.Arith
+meta import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.Inverse
+meta import VerifiedGarbage.Proof.Framework.AArch64.TaintSym
+
+/-! ## MlDsa.AArch64.Optimized.InverseTiming -/
+
+@[expose] public section
+
+namespace VG.Proof.MlDsa.AArch64.Optimized.Inverse
+open VG VG.AArch64
+open VG.Impl.MlDsa.AArch64.Optimized.Inverse
+
+/-- The static wrapper overwrites x1 with the public immutable table address;
+its unused scratch argument has no influence on the trace. -/
+theorem staticCode_ct : ConstantTime isa (fun _ => True)
+    (Taint.AgreeS ["VG_MLDSA_INV_FOLDED"] (Taint.ofRegs [.x0])) staticCode :=
+  VG.Taint.constantTime (A := taintS ["VG_MLDSA_INV_FOLDED"]) (Taint.ofRegs [.x0])
+    (fun _ _ _ _ h => h) (by taint_decide)
+
+end VG.Proof.MlDsa.AArch64.Optimized.Inverse
+
+end
 
 /-! ## From `InverseContract.lean` -/
 

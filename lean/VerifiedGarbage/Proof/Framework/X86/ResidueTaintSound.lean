@@ -1952,6 +1952,325 @@ theorem ret_sound {τ τ' : T} {a₁ a₂ b₁ b₂ c₁ c₂ : State} (ha : Agr
     (pub_esp (τ := τ) h (by simp [State.setReg, h.sp]) (hg _) (hg _)) h.fl h.px (wp_esp (τ := τ) h (hg _) (hg _))
     h.unk h.mm h.mmx h.mxcsr h.mcdt
 
+/-! ## Loops that zero a buffer (`loopK`) -/
+
+theorem execBlock_nilW (s : State) : execBlock isa [] s = some (s, []) := rfl
+
+theorem execBlock_cons_inv {i : Instr} {is : List Instr} {u x : State} {t : List Leak}
+    (h : execBlock isa (i :: is) u = some (x, t)) :
+    ∃ u₁ t', exec i u = some u₁ ∧ execBlock isa is u₁ = some (x, t') ∧
+      t = (addrs i u).map Leak.addr ++ t' := by
+  simp only [execBlock] at h
+  split at h
+  · cases h
+  · rename_i u₁ he
+    obtain ⟨⟨x', t'⟩, h', e⟩ := Option.map_eq_some_iff.mp h
+    simp only [Prod.mk.injEq] at e
+    obtain ⟨rfl, rfl⟩ := e
+    exact ⟨u₁, t', he, h', rfl⟩
+
+theorem execBlock_append_inv {a b : List Instr} {u x : State} {t : List Leak}
+    (h : execBlock isa (a ++ b) u = some (x, t)) :
+    ∃ w ta tb, execBlock isa a u = some (w, ta) ∧ execBlock isa b w = some (x, tb) ∧ t = ta ++ tb := by
+  rw [execBlock_append] at h
+  cases ha : execBlock isa a u with
+  | none => rw [ha] at h; cases h
+  | some p =>
+    rw [ha, Option.bind_some] at h
+    obtain ⟨⟨x', tb⟩, hb, e⟩ := Option.map_eq_some_iff.mp h
+    simp only [Prod.mk.injEq] at e
+    obtain ⟨rfl, rfl⟩ := e
+    exact ⟨p.1, p.2, tb, rfl, hb, rfl⟩
+
+/-- Two states that differ at most in `ecx` and the flags. -/
+structure XRel (u v : State) : Prop where
+  gpr : ∀ r, r ≠ .ecx → u.gpr r = v.gpr r
+  xmm : u.xmm = v.xmm
+  mem : u.mem = v.mem
+  rd : u.rd = v.rd
+  wr : u.wr = v.wr
+  uk : u.unknowns = v.unknowns
+  mm : u.mm = v.mm
+  mmx : u.mmx = v.mmx
+  mxcsr : u.mxcsr = v.mxcsr
+  mcdt : u.mcdt = v.mcdt
+  syms : u.syms = v.syms
+
+theorem XRel.refl (u : State) : XRel u u := ⟨fun _ _ => rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+
+/-- Two states that differ at most in `ecx` and the flags, and agree on those,
+are the same. -/
+theorem XRel.eq {u v : State} (h : XRel u v) (hc : u.gpr .ecx = v.gpr .ecx) (hcf : u.cf = v.cf)
+    (hzf : u.zf = v.zf) (hsf : u.sf = v.sf) (hof : u.of = v.of) : u = v := by
+  have hg : u.gpr = v.gpr := funext fun r => by
+    by_cases hr : r = .ecx
+    · subst hr; exact hc
+    · exact h.gpr r hr
+  cases u; cases v
+  simp only [State.mk.injEq]
+  exact ⟨hg, hcf, hzf, hsf, hof, h.xmm, h.mm, h.mmx, h.mxcsr, h.mcdt, h.mem, h.rd, h.wr, h.uk, h.syms⟩
+
+/-- A store of `xmm0` that succeeds from `u`, at the address that a store
+from `esp` with displacement `d'` takes from `v`, which differs from `u` at
+most in `ecx` and the flags: that store succeeds from `v`, with the same
+memory after, and the same address. -/
+theorem store_sim {m : MemOp} {d' : Nat} {u v u₁ : State} (h : exec (.movdquStore m .xmm0) u = some u₁)
+    (hr : XRel u v) (ha : u.ea m = v.ea ⟨.esp, d'⟩) :
+    exec (.movdquStore ⟨.esp, d'⟩ .xmm0) v = some { v with mem := u₁.mem } ∧
+      XRel u₁ { v with mem := u₁.mem } ∧ u₁.gpr = u.gpr ∧ u₁.cf = u.cf ∧ u₁.zf = u.zf ∧ u₁.sf = u.sf ∧
+      u₁.of = u.of ∧ addrs (.movdquStore m .xmm0) u = addrs (.movdquStore ⟨.esp, d'⟩ .xmm0) v := by
+  simp only [reduceExec, State.store128] at h ⊢
+  split at h
+  · rename_i hin
+    obtain rfl := (Option.some.inj h).symm
+    have hin' : InRegions v.wr (v.ea ⟨.esp, d'⟩) 16 := by rw [← ha, ← hr.wr]; exact hin
+    have hm : v.mem.writeW (v.ea ⟨.esp, d'⟩) (v.xmm .xmm0) = u.mem.writeW (u.ea m) (u.xmm .xmm0) := by
+      rw [← ha, hr.mem, hr.xmm]
+    refine ⟨by simp only [hin', ↓reduceIte, hm], ⟨hr.gpr, hr.xmm, rfl, hr.rd, hr.wr, hr.uk, hr.mm, hr.mmx,
+      hr.mxcsr, hr.mcdt, hr.syms⟩, rfl, rfl, rfl, rfl, rfl, ?_⟩
+    simp only [addrs, ha]
+  · cases h
+
+/-- The four stores of pass `j` of the loop of `wipeBody off`, from `esp`. -/
+def wipeStores4 (off j : Nat) : List Instr :=
+  [.movdquStore ⟨.esp, off + 64 * j⟩ .xmm0, .movdquStore ⟨.esp, off + 64 * j + 16⟩ .xmm0,
+   .movdquStore ⟨.esp, off + 64 * j + 32⟩ .xmm0, .movdquStore ⟨.esp, off + 64 * j + 48⟩ .xmm0]
+
+/-- What pass `j` of the loop of `wipeBody off` from `esp = E` leaks: the
+addresses of its stores. -/
+def wipeTr (E : BitVec 32) (off j : Nat) : List Leak :=
+  [.addr ((E + BitVec.ofNat 32 (64 * j) + BitVec.ofNat 32 off).setWidth 64),
+   .addr ((E + BitVec.ofNat 32 (64 * j) + BitVec.ofNat 32 (off + 16)).setWidth 64),
+   .addr ((E + BitVec.ofNat 32 (64 * j) + BitVec.ofNat 32 (off + 32)).setWidth 64),
+   .addr ((E + BitVec.ofNat 32 (64 * j) + BitVec.ofNat 32 (off + 48)).setWidth 64)]
+
+/-- What the loop of `wipeBody off` leaks from `ecx = E + 64 (j + 1)`,
+`esp = E`. -/
+def wipeLoopTr (E : BitVec 32) (off : Nat) : Nat → List Leak
+  | 0 => wipeTr E off 0 ++ [.branch false]
+  | j + 1 => wipeTr E off (j + 1) ++ .branch true :: wipeLoopTr E off j
+
+/-- What `wipePasses off j` leaks from `esp = E`. -/
+def wipePassesTr (E : BitVec 32) (off : Nat) : Nat → List Leak
+  | 0 => wipeTr E off 0
+  | j + 1 => wipeTr E off (j + 1) ++ wipePassesTr E off j
+
+/-- The address of a store at `ecx + d` with `ecx = E + 64 j` is that of a
+store at `esp + 64 j + d` with `esp = E`. -/
+theorem ea_pass {u v : State} {E : BitVec 32} {off j d : Nat} (hc : u.gpr .ecx = E + BitVec.ofNat 32 (64 * j))
+    (hs : v.gpr .esp = E) : u.ea ⟨.ecx, off + d⟩ = v.ea ⟨.esp, off + 64 * j + d⟩ := by
+  simp only [State.ea, hc, hs]
+  rw [BitVec.add_assoc, ← BitVec.ofNat_add, show 64 * j + (off + d) = off + 64 * j + d by omega]
+
+/-- A pass of the loop of `wipeBody off` that succeeds from `ecx = E + 64 (j + 1)`,
+`esp = E`, is matched by the four stores of pass `j` of `wipePasses` from a state
+that differs at most in `ecx` and the flags; it ends with the flags of `cmp`
+of `E + 64 j` and `E`. -/
+theorem body_sim (E : BitVec 32) (off j : Nat) (hj : 64 * (j + 1) < 2 ^ 32) {u v u₁ : State} {t₁ : List Leak}
+    (h : execBlock isa (wipeBody off) u = some (u₁, t₁)) (hsp : u.gpr .esp = E)
+    (hc : u.gpr .ecx = E + BitVec.ofNat 32 (64 * (j + 1))) (hr : XRel u v) :
+    t₁ = wipeTr E off j ∧ ∃ v₁, execBlock isa (wipeStores4 off j) v = some (v₁, wipeTr E off j) ∧ XRel u₁ v₁ ∧
+      u₁.gpr .ecx = E + BitVec.ofNat 32 (64 * j) ∧ u₁.gpr .esp = E ∧ u₁.zf = some (j == 0) ∧
+      u₁.cf = some (decide ((E + BitVec.ofNat 32 (64 * j)).toNat < E.toNat)) ∧
+      u₁.zf = some (E + BitVec.ofNat 32 (64 * j) - E == 0) ∧ u₁.sf = some (E + BitVec.ofNat 32 (64 * j) - E).msb ∧
+      u₁.of = some (subOverflow (E + BitVec.ofNat 32 (64 * j)) E (E + BitVec.ofNat 32 (64 * j) - E)) := by
+  have hvsp : v.gpr .esp = E := (hr.gpr .esp (by decide)).symm.trans hsp
+  obtain ⟨s₁, ta, e₁, h₁, rfl⟩ := execBlock_cons_inv h
+  have e₁' : exec (.alu .sub .ecx (.imm 64) : Instr) u = some
+      ((arithFlags u (u.gpr .ecx - 64) (decide ((u.gpr .ecx).toNat < (64 : BitVec 32).toNat))
+        (subOverflow (u.gpr .ecx) 64 (u.gpr .ecx - 64))).setReg .ecx (u.gpr .ecx - 64)) := by
+    simp only [reduceExec, execAlu, readSrc, Option.bind_some]
+  rw [e₁'] at e₁
+  have hs₁ := (Option.some.inj e₁).symm
+  have c₁ : s₁.gpr .ecx = E + BitVec.ofNat 32 (64 * j) := by
+    rw [hs₁, RegUpd.gpr_setReg_self, hc, show 64 * (j + 1) = 64 * j + 64 by omega, BitVec.ofNat_add,
+      ← BitVec.add_assoc]
+    exact BitVec.add_sub_cancel _ _
+  have r₁ : XRel s₁ v := by
+    subst hs₁
+    exact ⟨fun r hr' => by rw [RegUpd.gpr_setReg_of_ne _ _ hr']; exact hr.gpr r hr', hr.xmm,
+      hr.mem, hr.rd, hr.wr, hr.uk, hr.mm, hr.mmx, hr.mxcsr, hr.mcdt, hr.syms⟩
+  have sp₁ : s₁.gpr .esp = E := by rw [hs₁, RegUpd.gpr_setReg_of_ne _ _ (by decide)]; exact hsp
+  -- the four stores
+  obtain ⟨s₂, tb, e₂, h₂, rfl⟩ := execBlock_cons_inv h₁
+  obtain ⟨f₂, r₂, g₂, -, -, -, -, a₂⟩ := store_sim (d' := off + 64 * j) e₂ r₁
+    (by have := ea_pass (off := off) (d := 0) c₁ hvsp; simpa using this)
+  obtain ⟨s₃, tc, e₃, h₃, rfl⟩ := execBlock_cons_inv h₂
+  have c₂ : s₂.gpr .ecx = E + BitVec.ofNat 32 (64 * j) := by rw [g₂]; exact c₁
+  obtain ⟨f₃, r₃, g₃, -, -, -, -, a₃⟩ := store_sim (d' := off + 64 * j + 16) e₃ r₂
+    (ea_pass (d := 16) c₂ hvsp)
+  obtain ⟨s₄, td, e₄, h₄, rfl⟩ := execBlock_cons_inv h₃
+  have c₃ : s₃.gpr .ecx = E + BitVec.ofNat 32 (64 * j) := by rw [g₃]; exact c₂
+  obtain ⟨f₄, r₄, g₄, -, -, -, -, a₄⟩ := store_sim (d' := off + 64 * j + 32) e₄ r₃
+    (ea_pass (d := 32) c₃ hvsp)
+  obtain ⟨s₅, te, e₅, h₅, rfl⟩ := execBlock_cons_inv h₄
+  have c₄ : s₄.gpr .ecx = E + BitVec.ofNat 32 (64 * j) := by rw [g₄]; exact c₃
+  obtain ⟨f₅, r₅, g₅, -, -, -, -, a₅⟩ := store_sim (d' := off + 64 * j + 48) e₅ r₄
+    (ea_pass (d := 48) c₄ hvsp)
+  have c₅ : s₅.gpr .ecx = E + BitVec.ofNat 32 (64 * j) := by rw [g₅]; exact c₄
+  have sp₅ : s₅.gpr .esp = E := by rw [g₅, g₄, g₃, g₂]; exact sp₁
+  -- `cmp ecx, esp`
+  obtain ⟨s₆, tf, e₆, h₆, rfl⟩ := execBlock_cons_inv h₅
+  simp only [execBlock, Option.some.injEq, Prod.mk.injEq] at h₆
+  obtain ⟨rfl, rfl⟩ := h₆
+  have e₆' : exec (.alu .cmp .ecx (.reg .esp) : Instr) s₅ = some
+      (arithFlags s₅ (s₅.gpr .ecx - s₅.gpr .esp) (decide ((s₅.gpr .ecx).toNat < (s₅.gpr .esp).toNat))
+        (subOverflow (s₅.gpr .ecx) (s₅.gpr .esp) (s₅.gpr .ecx - s₅.gpr .esp))) := by
+    simp only [reduceExec, execAlu, readSrc, Option.bind_some]
+  rw [e₆'] at e₆
+  obtain rfl := (Option.some.inj e₆).symm
+  have hd : s₅.gpr .ecx - s₅.gpr .esp = BitVec.ofNat 32 (64 * j) := by
+    rw [c₅, sp₅, BitVec.add_comm E, BitVec.add_sub_cancel]
+  refine ⟨?_, _, ?_, ⟨fun r hr' => r₅.gpr r hr', r₅.xmm, r₅.mem, r₅.rd, r₅.wr, r₅.uk, r₅.mm, r₅.mmx,
+    r₅.mxcsr, r₅.mcdt, r₅.syms⟩, c₅, sp₅, ?_, ?_, ?_, ?_, ?_⟩
+  · simp only [addrs, List.map_nil, List.map_cons, List.nil_append, List.cons_append, List.append_nil,
+      wipeTr, State.ea, c₁, c₂, c₃, c₄]
+  · simp only [wipeStores4, execBlock, f₂, f₃, f₄, f₅, Option.map_some, addrs, List.map_cons,
+      List.map_nil, List.cons_append, List.nil_append, wipeTr, State.ea, hvsp,
+      Option.some.injEq, Prod.mk.injEq, List.cons.injEq, Leak.addr.injEq, true_and, and_true]
+    refine ⟨?_, ?_, ?_, ?_⟩ <;> (congr 1; rw [BitVec.add_assoc, ← BitVec.ofNat_add]; congr 2; omega)
+  · show some ((s₅.gpr .ecx - s₅.gpr .esp) == 0) = _
+    rw [hd]
+    rcases Nat.eq_zero_or_pos j with rfl | hpos
+    · rfl
+    · have hne : BitVec.ofNat 32 (64 * j) ≠ 0 := fun h => by
+        have e := congrArg BitVec.toNat h
+        rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)] at e
+        simp at e; omega
+      rw [beq_false_of_ne hne, beq_false_of_ne (Nat.pos_iff_ne_zero.mp hpos)]
+  · show some (decide ((s₅.gpr .ecx).toNat < (s₅.gpr .esp).toNat)) = _
+    rw [c₅, sp₅]
+  · show some ((s₅.gpr .ecx - s₅.gpr .esp) == 0) = _
+    rw [c₅, sp₅]
+  · show some ((s₅.gpr .ecx - s₅.gpr .esp).msb) = _
+    rw [c₅, sp₅]
+  · show some (subOverflow (s₅.gpr .ecx) (s₅.gpr .esp) (s₅.gpr .ecx - s₅.gpr .esp)) = _
+    rw [c₅, sp₅]
+/-- `mov ecx, esp; add ecx, k; cmp ecx, esp`, from a state that differs from
+`u` at most in `ecx` and the flags, where `u` has `ecx = esp + k` and the
+flags of that `cmp`: it ends in `u`. -/
+theorem tail_sim {u w : State} {E x : BitVec 32} {k : Nat} (r : XRel u w) (hx : x = E + BitVec.ofNat 32 k)
+    (hc : u.gpr .ecx = x) (hs : u.gpr .esp = E) (hcf : u.cf = some (decide (x.toNat < E.toNat)))
+    (hzf : u.zf = some (x - E == 0)) (hsf : u.sf = some (x - E).msb)
+    (hof : u.of = some (subOverflow x E (x - E))) :
+    execBlock isa [.mov .ecx (.reg .esp), .alu .add .ecx (.imm (BitVec.ofNat 32 k)), .alu .cmp .ecx (.reg .esp)] w =
+      some (u, []) := by
+  have hws : w.gpr .esp = E := (r.gpr .esp (by decide)).symm.trans hs
+  simp only [execBlock, isa, reduceExec, execAlu, readSrc, Option.map_some, Option.bind_some, addrs,
+    srcAddrs, List.map_nil, List.nil_append, RegUpd.gpr_setReg_self, RegUpd.gpr_arithFlags,
+    RegUpd.gpr_setReg_of_ne _ _ (show Reg.esp ≠ .ecx by decide), hws, ← hx,
+    Option.some.injEq, Prod.mk.injEq, and_true]
+  symm
+  refine XRel.eq ⟨fun r' hr => ?_, r.xmm, r.mem, r.rd, r.wr, r.uk, r.mm, r.mmx, r.mxcsr, r.mcdt, r.syms⟩
+    ?_ hcf hzf hsf hof
+  · rw [RegUpd.gpr_arithFlags, RegUpd.gpr_setReg_of_ne _ _ hr, RegUpd.gpr_arithFlags,
+      RegUpd.gpr_setReg_of_ne _ _ hr]
+    exact r.gpr r' hr
+  · rw [RegUpd.gpr_arithFlags, RegUpd.gpr_setReg_self, hc]
+
+/-- A pass of the loop of `wipeBody off` from `ecx = E + 64 (j + 1)`,
+`esp = E`, is a run of `wipePass off j` from a state that differs at most in
+`ecx` and the flags, with the same trace and the same end. -/
+theorem pass_sim (E : BitVec 32) (off j : Nat) (hj : 64 * (j + 1) < 2 ^ 32) {u v u₁ : State} {t₁ : List Leak}
+    (h : execBlock isa (wipeBody off) u = some (u₁, t₁)) (hsp : u.gpr .esp = E)
+    (hc : u.gpr .ecx = E + BitVec.ofNat 32 (64 * (j + 1))) (hr : XRel u v) :
+    t₁ = wipeTr E off j ∧ execBlock isa (wipePass off j) v = some (u₁, wipeTr E off j) ∧
+      u₁.gpr .ecx = E + BitVec.ofNat 32 (64 * j) ∧ u₁.gpr .esp = E ∧ u₁.zf = some (j == 0) := by
+  obtain ⟨rfl, v₁, ev, r₁, c₁, s₁, z₁, cf, zf, sf, of⟩ := body_sim E off j hj h hsp hc hr
+  refine ⟨rfl, ?_, c₁, s₁, z₁⟩
+  show execBlock isa (wipeStores4 off j ++ _) v = _
+  rw [execBlock_append, ev, Option.bind_some, tail_sim r₁ rfl c₁ s₁ cf zf sf of]
+  simp
+
+/-- A run of the loop of `wipeBody off` from `ecx = E + 64 (j + 1)`,
+`esp = E`, is a run of `wipePasses off j` that ends in the same state, its
+trace that of the loop without its branches. -/
+theorem loop_simB (E : BitVec 32) (off : Nat) : ∀ (j : Nat) {u u' : State} {t : List Leak},
+    64 * (j + 1) < 2 ^ 32 → Exec isa (.loop (.block (wipeBody off)) .ne) u t u' →
+    u.gpr .esp = E → u.gpr .ecx = E + BitVec.ofNat 32 (64 * (j + 1)) →
+    t = wipeLoopTr E off j ∧ execBlock isa (wipePasses off j) u = some (u', wipePassesTr E off j)
+  | 0, u, u', t, hj, hx, hsp, hc => by
+    cases hx with
+    | loopExit hb hcond =>
+      cases hb with
+      | block hb =>
+        obtain ⟨rfl, ev, -, -, -⟩ := pass_sim E off 0 hj hb hsp hc (XRel.refl _)
+        exact ⟨rfl, ev⟩
+    | loopNext hb hcond _ =>
+      cases hb with
+      | block hb =>
+        obtain ⟨-, -, -, -, z₁⟩ := pass_sim E off 0 hj hb hsp hc (XRel.refl _)
+        have h2 : Option.map (fun b => !b) (some (0 == 0)) = some true := by rw [← z₁]; exact hcond
+        cases h2
+  | j + 1, u, u', t, hj, hx, hsp, hc => by
+    cases hx with
+    | loopExit hb hcond =>
+      cases hb with
+      | block hb =>
+        obtain ⟨-, -, -, -, z₁⟩ := pass_sim E off (j + 1) hj hb hsp hc (XRel.refl _)
+        have h2 : Option.map (fun b => !b) (some (j + 1 == 0)) = some false := by rw [← z₁]; exact hcond
+        cases h2
+    | loopNext hb hcond hrest =>
+      cases hb with
+      | block hb =>
+        obtain ⟨rfl, ev, c₁, s₁, -⟩ := pass_sim E off (j + 1) hj hb hsp hc (XRel.refl _)
+        obtain ⟨rfl, ev'⟩ := loop_simB E off j (by omega) hrest s₁ c₁
+        refine ⟨rfl, ?_⟩
+        show execBlock isa (wipePass off (j + 1) ++ wipePasses off j) u = _
+        rw [execBlock_append, ev, Option.bind_some, ev']
+        rfl
+
+/-- `stepsK` is the analysis of a block. -/
+theorem stepsK_sound : ∀ {is : List Instr} {τ τ' : T} {s₁ s₂ s₁' s₂' : State} {t : List Leak},
+    stepsK τ is = some τ' → Agree τ s₁ s₂ → execBlock isa is s₁ = some (s₁', t) →
+    execBlock isa is s₂ = some (s₂', t) → Agree τ' s₁' s₂'
+  | [], τ, τ', s₁, s₂, s₁', s₂', t, h, ha, e₁, e₂ => by
+    simp only [stepsK, Option.some.injEq] at h
+    simp only [execBlock, Option.some.injEq, Prod.mk.injEq] at e₁ e₂
+    obtain ⟨rfl, -⟩ := e₁; obtain ⟨rfl, -⟩ := e₂; subst h; exact ha
+  | i :: is, τ, τ', s₁, s₂, s₁', s₂', t, h, ha, e₁, e₂ => by
+    simp only [stepsK, Option.bind_eq_some_iff] at h
+    obtain ⟨τ₁, hs, hr⟩ := h
+    obtain ⟨u₁, t₁', x₁, f₁, rfl⟩ := execBlock_cons_inv e₁
+    obtain ⟨u₂, t₂', x₂, f₂, ht⟩ := execBlock_cons_inv e₂
+    obtain ⟨hadd, rfl⟩ := List.append_inj ht (by
+      rw [List.length_map, List.length_map]
+      cases i <;> (try cases ‹Src›) <;> (try cases ‹MOp›) <;> (try cases ‹MSrc›) <;>
+        simp [addrs, srcAddrs, MOp.addrs, MSrc.addrs])
+    have hadd' : addrs i s₁ = addrs i s₂ := VG.TaintCT.map_addr_inj hadd
+    exact stepsK_sound hr (step_sound ha ((stepK_eq _ _).symm.trans hs) x₁ x₂ hadd') f₁ f₂
+
+/-- `loopK` is sound (`TaintCT.loop_sound`). -/
+theorem loopK_sound {τ τ' : T} {body : Prog isa} {c : Cond} {s₁ s₂ s₁' s₂' : State}
+    {t₁ t₂ r₁ r₂ : List Leak} (ha : Agree τ s₁ s₂) (h : loopK τ body c = some τ')
+    (e₁ : Exec isa (.loop body c) s₁ t₁ s₁') (e₂ : Exec isa (.loop body c) s₂ t₂ s₂')
+    (_ : t₁ ++ r₁ = t₂ ++ r₂) : t₁ = t₂ ∧ Agree τ' s₁' s₂' := by
+  unfold loopK at h
+  split at h
+  · rename_i v off o₂ o₃ o₄
+    split at h
+    · rename_i k hk
+      split at h
+      · rename_i hc
+        obtain ⟨hok, rfl, rfl, rfl, rfl, h64, hkW, hm⟩ := hc
+        have hA := ha hok
+        obtain ⟨hk₁, hk₂⟩ := hA.wpOf hk
+        obtain ⟨j, hj⟩ : ∃ j, (k - τ.sp) / 64 = j + 1 := ⟨(k - τ.sp) / 64 - 1, by omega⟩
+        rw [hj, Nat.add_sub_cancel] at h
+        have hkj : k = τ.sp + 64 * (j + 1) := by omega
+        have hW := hA.wbW
+        have hjb : 64 * (j + 1) < 2 ^ 32 := by omega
+        have hsp₁ : s₁.gpr .esp = wb τ s₁ + BitVec.ofNat 32 τ.sp := sp_eq
+        have hc₁ : s₁.gpr .ecx = s₁.gpr .esp + BitVec.ofNat 32 (64 * (j + 1)) := by
+          rw [hk₁, hsp₁, hkj, BitVec.ofNat_add, BitVec.add_assoc]
+        have hc₂ : s₂.gpr .ecx = s₁.gpr .esp + BitVec.ofNat 32 (64 * (j + 1)) := by rw [hk₂, hc₁]
+        obtain ⟨rfl, f₁⟩ := loop_simB _ off j hjb e₁ rfl hc₁
+        obtain ⟨rfl, f₂⟩ := loop_simB _ off j hjb e₂ hA.sp.symm hc₂
+        exact ⟨rfl, stepsK_sound h ha f₁ f₂⟩
+      · cases h
+    · cases h
+  · cases h
+
 end RTaint
 
 open RTaint in
@@ -1979,6 +2298,8 @@ def rtaint : VG.TaintCT isa where
   push_sound ha hs e₁ e₂ hadr := RTaint.push_sound ha ((RTaint.pushK_eq _ _).symm.trans hs) e₁ e₂ hadr
   pop := RTaint.popK
   pop_sound ha hs e₁ e₂ hadr := RTaint.pop_sound ha ((RTaint.popK_eq _ _).symm.trans hs) e₁ e₂ hadr
+  loop := RTaint.loopK
+  loop_sound := RTaint.loopK_sound
 
 kernel_fn VG.TaintCT.check rtaint
 

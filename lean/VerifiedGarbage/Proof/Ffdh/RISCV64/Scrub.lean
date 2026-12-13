@@ -1,25 +1,752 @@
 module
 
+public import VerifiedGarbage.Impl.Ffdh.RISCV64
+public import VerifiedGarbage.Impl.Ffdh.RISCV64.Cached
+public import VerifiedGarbage.Impl.Ffdh.RISCV64.CachedSearch
+public import VerifiedGarbage.Impl.Ffdh.RISCV64.Derive
 public import VerifiedGarbage.Impl.Ffdh.RISCV64.Fn
+public import VerifiedGarbage.Proof.Bignum.RISCV64.PreCT
 public import VerifiedGarbage.Proof.Ffdh.ParameterPublic
+public import VerifiedGarbage.Proof.Ffdh.RISCV64.CT
+public import VerifiedGarbage.Proof.Ffdh.RISCV64.Cached.AttemptCT
+public import VerifiedGarbage.Proof.Ffdh.RISCV64.Cached.AttemptCorrect
+public import VerifiedGarbage.Proof.Ffdh.RISCV64.Cached.PcCorrect
+public import VerifiedGarbage.Proof.Ffdh.RISCV64.Cached.SearchProof.Data
+public import VerifiedGarbage.Proof.Ffdh.RISCV64.CheckPrivate.Verified
+public import VerifiedGarbage.Proof.Ffdh.RISCV64.Derive.Body
+public import VerifiedGarbage.Proof.Ffdh.RISCV64.Domain.CheckPublic
+public import VerifiedGarbage.Proof.Ffdh.RISCV64.Generation.Init
+public import VerifiedGarbage.Proof.Ffdh.RISCV64.Generation.Search.Verified
+public import VerifiedGarbage.Proof.Ffdh.RISCV64.KeyGeneration.Init
+public import VerifiedGarbage.Proof.Ffdh.RISCV64.Out
+public import VerifiedGarbage.Proof.Ffdh.RISCV64.Power
+public import VerifiedGarbage.Proof.Ffdh.RISCV64.VettedValidation.Verified
+public import VerifiedGarbage.Proof.Framework.Contract
 public import VerifiedGarbage.Proof.Framework.RISCV64.ScrubCall
+public import VerifiedGarbage.Proof.Framework.RISCV64.Taint
+public import VerifiedGarbage.Proof.Framework.RISCV64.TaintSym
+public import VerifiedGarbage.Proof.Framework.RelCT
 public import VerifiedGarbage.Proof.Variants.MillerRabin.RISCV64
 public import VerifiedGarbage.Spec.Ffdh.CachedKeyGenerationContract
 public import VerifiedGarbage.Spec.Ffdh.Contract
 public import VerifiedGarbage.Spec.Ffdh.DerivePublicContract
 public import VerifiedGarbage.Spec.Ffdh.KeyGenerationContract
-public import VerifiedGarbage.Proof.Ffdh.RISCV64.Cached.PcCT
-public import VerifiedGarbage.Proof.Ffdh.RISCV64.Cached.SearchProof.Verified
-public import VerifiedGarbage.Proof.Ffdh.RISCV64.CheckPrivate.Verified
-public import VerifiedGarbage.Proof.Ffdh.RISCV64.Derive.Verified
-public import VerifiedGarbage.Proof.Ffdh.RISCV64.Domain.CheckPublic
-public import VerifiedGarbage.Proof.Ffdh.RISCV64.Generation.Init
-public import VerifiedGarbage.Proof.Ffdh.RISCV64.Generation.Search.Verified
-public import VerifiedGarbage.Proof.Ffdh.RISCV64.KeyGeneration.Init
-public import VerifiedGarbage.Proof.Ffdh.RISCV64.Verified
-public import VerifiedGarbage.Proof.Ffdh.RISCV64.VettedValidation.Verified
+public import VerifiedGarbage.TCB.RISCV64.Target
+import VerifiedGarbage.Proof.Bignum.Octets
+import VerifiedGarbage.Proof.Bignum.RISCV64.PubCorrect
+import VerifiedGarbage.Proof.Bignum.RISCV64.PubLoad
+import VerifiedGarbage.Proof.Ffdh.CachedSat
+import VerifiedGarbage.Proof.Ffdh.Domain
+import VerifiedGarbage.Proof.Ffdh.RISCV64.Cached.SearchProof.CT
+import VerifiedGarbage.Proof.Ffdh.RISCV64.Cached.SearchProof.Correct
+import VerifiedGarbage.Proof.Ffdh.RISCV64.Derive.CT
+import VerifiedGarbage.Proof.Ffdh.RISCV64.Derive.Correct
+import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.Lit
+import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.Omega
+import VerifiedGarbage.Proof.Framework.RelCTAssoc
 import VerifiedGarbage.Proof.Rsa.RISCV64.Scrub
+meta import VerifiedGarbage.Proof.Framework.Contract
+meta import VerifiedGarbage.Proof.Framework.RelCTAssoc
+meta import VerifiedGarbage.Spec.Ffdh.CachedKeyGenerationContract
+meta import VerifiedGarbage.TCB.RISCV64.Target
+public meta import VerifiedGarbage.Proof.Bignum.RISCV64.PreCT
+public meta import VerifiedGarbage.Proof.Bignum.RISCV64.Run
+public meta import VerifiedGarbage.Proof.Ffdh.RISCV64.CT
+public meta import VerifiedGarbage.Proof.Ffdh.RISCV64.Cached.PcCorrect
+public meta import VerifiedGarbage.Proof.Framework.RISCV64.Taint
+public meta import VerifiedGarbage.Proof.Framework.RISCV64.TaintSym
+public meta import VerifiedGarbage.Proof.Framework.RelCT
+
+/-!
+# `vg_ffdh_generate_key_precompute` on RISC-V: constant time, and verified
+
+The public data `PD`: the exchange's data of the precompute (`pcx`) and the
+table's address. Each predicate (`At Φ`) says that the state is one of a run
+from a state meeting the contract with that data, as `Φ` of that state says;
+the registers the code uses as addresses or counts are functions of the
+data there (`pins_*`), and where a piece computes from memory (`recognize`
+the width, `bound` the bound's bit length) the next predicate fixes the
+result, by correctness.
+-/
+
+@[expose] public section
+
+namespace VG.Proof.Ffdh.RISCV64.Cached
+
+open VG VG.RISCV64 VG.RISCV64.Taint VG.Proof.Mont VG.Impl.Bignum VG.Impl.Bignum.RISCV64
+  VG.Impl.Ffdh.RISCV64.Cached VG.Impl.Ffdh.RISCV64.Cached.Precompute
+open VG.Proof.Bignum.RISCV64
+open VG.Proof.Bignum (ofNat_toNat64)
+open VG.Proof.Ffdh.RISCV64
+open VG.Proof.Bignum.RISCV64.Pre (Two Pins two_post two_taint)
+open VG.Impl.Ffdh.RISCV64.VettedValidation (tableSym tableConsts)
+
+/-- The public data of a precompute. -/
+structure PD where
+  x : XD
+  sym : Addr
+
+def pdOf (s : State) : PD := ⟨pcx s, s.syms tableSym⟩
+
+/-- A state of a run from a state meeting the contract, with the data `d`. -/
+def At (Φ : State → State → Prop) (d : PD) (t : State) : Prop :=
+  ∃ s, pcContract.pre s ∧ pdOf s = d ∧ Φ s t
+
+theorem At.step {Φ Ψ : State → State → Prop} {c : Prog isa} (h : ∀ s t, pcContract.pre s → Φ s t → WP isa c t (Ψ s))
+    (d : PD) (t : State) (ht : At Φ d t) : WP isa c t (At Ψ d) :=
+  let ⟨s, hs, hd, hΦ⟩ := ht
+  WP.mono (h s t hs hΦ) fun _ hu => ⟨s, hs, hd, hu⟩
+
+/-- `Pins` from registers that the predicate fixes as functions of the data. -/
+theorem pins_at {Φ : State → State → Prop} {rs : List Reg} (f : PD → Reg → BitVec 64)
+    (h : ∀ s t, pcContract.pre s → Φ s t → ∀ r ∈ rs, t.gpr r = f (pdOf s) r) : Pins (At Φ) rs :=
+  pins_of f fun d t ⟨s, hs, hd, hΦ⟩ r hr => by rw [← hd]; exact h s t hs hΦ r hr
+
+/-! ## The predicates -/
+
+def Φ0 (s t : State) : Prop := t = s
+
+def Φ2 (s t : State) : Prop := PF s t ∧ t.gpr .a5 = BitVec.ofNat 64 (pcCap s)
+
+/-- The registers the body keeps from the front. -/
+def Ex (s t : State) : Prop :=
+  t.gpr .a2 = s.gpr .a2 ∧ t.gpr .a3 = s.gpr .a3 ∧ t.gpr .a4 = s.gpr .a4 ∧
+    t.gpr .a5 = BitVec.ofNat 64 (pcCap s) ∧ t.wr = s.wr
+
+theorem Ex.keep {s t u : State} (h : Ex s t) (k : Keep [.a0, .s0, .t3, .t4, .t5] t u) : Ex s u :=
+  ⟨(k.gpr (by decide)).trans h.1, (k.gpr (by decide)).trans h.2.1, (k.gpr (by decide)).trans h.2.2.1,
+    (k.gpr (by decide)).trans h.2.2.2.1, k.2.2.trans h.2.2.2.2⟩
+
+def Φ3 (s t : State) : Prop := Base (pcx s) t ∧ Ex s t
+def Φ4 (s t : State) : Prop := X2 (pcx s) t ∧ Ex s t
+def Φ5 (s t : State) : Prop := X3 (pcx s) t ∧ Ex s t
+def Φ6 (s t : State) : Prop := X4 (pcx s) t ∧ Ex s t
+def ΦM (s t : State) : Prop := MP (pcx s) t
+def Φ7 (s t : State) : Prop := MP (pcx s) t ∧ t.gpr .s3 = BitVec.ofNat 64 (blOf (pcx s))
+def Φ8 (s t : State) : Prop := t.gpr .s6 = s.gpr .a5
+
+/-! ## Pins -/
+
+theorem pins_Φ0 : Pins (At Φ0) [.a5] := pins_at (fun d _ => d.x.S) fun s t _ h r hr => by
+  rw [List.mem_singleton] at hr; subst hr; rw [h]; rfl
+
+theorem pins_Φ1 : Pins (At PF) [.a0, .a1, .a2] :=
+  pins_at (fun d r => if r = .a0 then d.x.D else if r = .a1 then BitVec.ofNat 64 d.x.L else BitVec.ofNat 64 d.x.k)
+    fun s t _ h r hr => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl | rfl
+      · exact h.a0
+      · rw [h.a1]; exact (ofNat_toNat64 _).symm
+      · rw [h.a2]; exact (ofNat_toNat64 _).symm
+
+theorem sym_Φ1 : ∀ d t₁ t₂, At PF d t₁ → At PF d t₂ → t₁.syms tableSym = t₂.syms tableSym := by
+  rintro d t₁ t₂ ⟨s₁, _, e₁, h₁⟩ ⟨s₂, _, e₂, h₂⟩
+  rw [h₁.syms, h₂.syms]
+  exact (congrArg PD.sym e₁).trans (congrArg PD.sym e₂).symm
+
+theorem pins_Φ2 : Pins (At Φ2) [.s6] := pins_at (fun d _ => d.x.S) fun s t _ h r hr => by
+  rw [List.mem_singleton] at hr; subst hr; exact h.1.s6
+
+theorem pins_atBase {Φ : State → State → Prop} (h : ∀ s t, Φ s t → Base (pcx s) t) : Pins (At Φ) baseRegs :=
+  fun d t₁ t₂ ⟨s₁, _, e₁, h₁⟩ ⟨s₂, _, e₂, h₂⟩ r hr => by
+    have := pins_base (Φ := fun x t => Base x t) (fun _ _ h => h) d.x t₁ t₂
+      (by rw [← e₁]; exact h _ _ h₁) (by rw [← e₂]; exact h _ _ h₂) r hr
+    exact this
+
+theorem pins_Φ5 : Pins (At Φ5) (baseRegs ++ ([.t4] : List Reg)) :=
+  fun d t₁ t₂ ⟨s₁, _, e₁, h₁⟩ ⟨s₂, _, e₂, h₂⟩ r hr =>
+    pins_X3 d.x t₁ t₂ (by rw [← e₁]; exact h₁.1) (by rw [← e₂]; exact h₂.1) r hr
+
+theorem pins_ΦM : Pins (At ΦM) (baseRegs ++ ([.a2, .a3, .a4] : List Reg)) := by
+  intro d t₁ t₂ h₁ h₂ r hr
+  rcases List.mem_append.mp hr with hr | hr
+  · exact pins_atBase (Φ := ΦM) (fun _ _ h => h.base) d t₁ t₂ h₁ h₂ r hr
+  · refine pins_at (Φ := ΦM) (rs := [.a2, .a3, .a4])
+      (fun d r => if r = .a2 then d.x.D else if r = .a3 then BitVec.ofNat 64 d.x.L else BitVec.ofNat 64 d.x.k)
+      (fun s t _ h r hr => ?_) d t₁ t₂ h₁ h₂ r hr
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl | rfl
+    exacts [h.a2, h.a3, h.a4]
+
+theorem pins_Φ7 : Pins (At Φ7) (baseRegs ++ ([.a5, .s3] : List Reg)) := by
+  intro d t₁ t₂ h₁ h₂ r hr
+  rcases List.mem_append.mp hr with hr | hr
+  · exact pins_atBase (Φ := Φ7) (fun _ _ h => h.1.base) d t₁ t₂ h₁ h₂ r hr
+  · refine pins_at (Φ := Φ7) (rs := [.a5, .s3])
+      (fun d r => if r = .a5 then BitVec.ofNat 64
+          (VG.Impl.Ffdh.VettedGroups.recognizeList VG.Impl.Ffdh.VettedGroups.groups d.x.k d.x.db)
+        else BitVec.ofNat 64 (blOf d.x))
+      (fun s t _ h r hr => ?_) d t₁ t₂ h₁ h₂ r hr
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl
+    exacts [h.1.a5, h.2]
+
+theorem pins_Φ8 : Pins (At Φ8) [.s6] := pins_at (fun d _ => d.x.S) fun s t _ h r hr => by
+  rw [List.mem_singleton] at hr; subst hr; exact h
+
+/-! ## The steps, by correctness -/
+
+theorem S0 (s t : State) (hs : pcContract.pre s) (h : Φ0 s t) : WP isa (.block front) t (PF s) := by
+  subst h; exact pcFront_ok (pp_of hs)
+
+theorem S1 (s t : State) (hs : pcContract.pre s) (h : PF s t) :
+    WP isa VG.Impl.Ffdh.RISCV64.VettedValidation.recognize t (Φ2 s) := recog_ok (pp_of hs) h
+
+theorem S2 (s t : State) (hs : pcContract.pre s) (h : Φ2 s t) : WP isa (.block post) t (Φ3 s) :=
+  WP.mono (post_ok (pp_of hs) h.1) fun _ ⟨b, a2, a3, a4, a5, _, _, w⟩ => ⟨b, a2, a3, a4, a5.trans h.2, w⟩
+
+theorem S3 (s t : State) (_ : pcContract.pre s) (h : Φ3 s t) : WP isa Precompute.loadN t (Φ4 s) :=
+  WP.mono (WP.keep [.a0, .s0, .t3, .t4, .t5] (loadN_X h.1) (by rfl)) fun _ ⟨⟨h', _⟩, k⟩ => ⟨h', h.2.keep k⟩
+
+theorem S4 (s t : State) (_ : pcContract.pre s) (h : Φ4 s t) : WP isa (.block Precompute.check1) t (Φ5 s) :=
+  WP.mono (WP.keep [.a0, .s0, .t3, .t4, .t5] (check1_X h.1) (by rfl)) fun _ ⟨⟨h', _⟩, k⟩ => ⟨h', h.2.keep k⟩
+
+theorem S5 (s t : State) (_ : pcContract.pre s) (h : Φ5 s t) : WP isa Precompute.check2 t (Φ6 s) :=
+  WP.mono (WP.keep [.a0, .s0, .t3, .t4, .t5] (check2_X h.1) (by rfl)) fun _ ⟨⟨h', _⟩, k⟩ => ⟨h', h.2.keep k⟩
+
+theorem valid_of {s : State} (hs : pcContract.pre s) : Spec.Rsa.modulusValid (pcx s).p (pcx s).k = true :=
+  Proof.Ffdh.domainValid_mod (pp_of hs).dv
+
+theorem SM (s t : State) (hs : pcContract.pre s) (h : Φ6 s t) : ΦM s t :=
+  mp_of (pp_of hs) h.1 h.2.2.2.2.2 h.2.1 h.2.2.1 h.2.2.2.1 h.2.2.2.2.1
+
+theorem SB (s t : State) (_ : pcContract.pre s) (h : ΦM s t) : WP isa bound t (Φ7 s) :=
+  WP.mono (bound_step h) fun _ ⟨h', _⟩ => h'
+
+theorem SR (s t : State) (_ : pcContract.pre s) (h : Φ7 s t) :
+    WP isa (.seq width (.seq (.block metadata) (.seq VG.Impl.Ffdh.RISCV64.r2 (.seq storePrefix
+      (.seq table (.block [.li .a0 1])))))) t (Φ8 s) :=
+  WP.mono (rest_ok h.1 h.2) fun _ ⟨_, _, h6, _⟩ => h6
+
+/-! ## Constant time -/
+
+/-- Code the taint analysis with the table's address public proves constant
+time. -/
+theorem two_taint_tbl {α : Type} {Φ : α → State → Prop} {c : Prog isa} (rs : List Reg) (hpin : Pins Φ rs)
+    (hsym : ∀ a s₁ s₂, Φ a s₁ → Φ a s₂ → s₁.syms tableSym = s₂.syms tableSym) {hc : VG.Taint.Hint T}
+    (h : (VG.Taint.check (taintSym [tableSym]) (ofRegs rs) c hc).isSome = true) :
+    RelCT isa (Two Φ) c fun _ _ => True :=
+  RelCT.taint (A := taintSym [tableSym]) (ofRegs rs) (fun _ _ ⟨a, h₁, h₂, hsp⟩ =>
+    ⟨⟨hsp, fun r hr => hpin a _ _ h₁ h₂ r (mem_ofRegs.mp hr)⟩, fun n hn => by
+      simp only [List.mem_singleton] at hn; subst hn; exact hsym a _ _ h₁ h₂⟩) h
+
+theorem main_rel : RelCT isa (Two (At ΦM)) main (Two (At Φ8)) := by
+  unfold main
+  simp only [seqs]
+  exact RelCT.seq (two_post (two_taint _ pins_ΦM (by taint_decide)) (At.step SB))
+    (two_post (two_taint _ pins_Φ7 (by taint_decide)) (At.step SR))
+
+theorem pc_rel : RelCT isa (Two (At Φ0)) Precompute.code fun _ _ => True := by
+  unfold Precompute.code
+  refine RelCT.seq (two_post (two_taint _ pins_Φ0 (by taint_decide)) (At.step S0))
+    (RelCT.seq (two_post (two_taint_tbl _ pins_Φ1 sym_Φ1 (by taint_decide)) (At.step S1))
+      (RelCT.seq (two_post (two_taint _ pins_Φ2 (by taint_decide)) (At.step S2))
+        (RelCT.seq (R := Two (At Φ6)) ?_
+          (RelCT.seq (R := Two (At Φ8)) ?_ (two_taint _ pins_Φ8 (by taint_decide))))))
+  · unfold VG.Impl.Ffdh.RISCV64.loadP Precompute.check
+    exact RelCT.seq (two_post (two_taint _ (pins_atBase (Φ := Φ3) fun _ _ h => h.1) (by taint_decide)) (At.step S3))
+      (RelCT.seq (two_post (two_taint _ (pins_atBase (Φ := Φ4) fun _ _ h => h.1.1) (by taint_decide)) (At.step S4))
+        (two_post (two_taint _ pins_Φ5 (by taint_decide)) (At.step S5)))
+  · refine RelCT.ite (fun s₁ s₂ ⟨d, ⟨u₁, hu₁, _, h₁⟩, ⟨u₂, hu₂, _, h₂⟩, _⟩ => ?_)
+      (RelCT.mono main_rel (fun s₁ s₂ ⟨⟨d, ⟨u₁, hu₁, e₁, h₁⟩, ⟨u₂, hu₂, e₂, h₂⟩, hsp⟩, _⟩ =>
+        ⟨d, ⟨u₁, hu₁, e₁, SM u₁ s₁ hu₁ h₁⟩, ⟨u₂, hu₂, e₂, SM u₂ s₂ hu₂ h₂⟩, hsp⟩) fun _ _ h => h)
+      (RelCT.of_false fun s₁ s₂ ⟨⟨d, ⟨u₁, hu₁, _, h₁⟩, _, _⟩, hc⟩ => by
+        rw [Steps.eval_zero, h₁.1.2.2.mpr (valid_of hu₁)] at hc
+        exact absurd hc (by decide))
+    rw [Steps.eval_zero, Steps.eval_zero, h₁.1.2.2.mpr (valid_of hu₁), h₂.1.2.2.mpr (valid_of hu₂)]
+
+theorem pdOf_eq {s t : State} (hp : pcContract.pub s t) : pdOf s = pdOf t := by
+  obtain ⟨⟨_, hb, h0, h1, h2, h3, h4, h5, h6⟩, hsym⟩ := hp
+  have eb : pcDom s = pcDom t := (List.map_inj_right (fun _ _ h => BitVec.eq_of_toNat_eq h)).mp hb
+  unfold pdOf pcx
+  simp only [pcDom] at eb
+  rw [eb, h0, h2, h3, h4, h5, h6, hsym]
+
+theorem pc_ct : ConstantTime isa pcContract.pre pcContract.pub Precompute.code :=
+  RelCT.constantTime (pc_rel.mono (fun s t ⟨hs, ht, hp⟩ =>
+    ⟨pdOf s, ⟨s, hs, rfl, rfl⟩, ⟨t, ht, (pdOf_eq hp).symm, rfl⟩, hp.1.1⟩) fun _ _ h => h)
+
+/-- `vg_ffdh_generate_key_precompute`, with the vetted groups' table. -/
+theorem pc_verified :
+    Verified target Precompute.code (Spec.Ffdh.generationPrecomputeContract (abi.withConsts tableConsts)) :=
+  Verified.of_correct pc_correct pc_ct pc_implies
+
+end VG.Proof.Ffdh.RISCV64.Cached
+
+end
+
+/-! # The verified cached key search (RISC-V)
+
+`keyContract` states the shared contract on the registers and the stack
+(`key_implies`); with correctness (`key_correct`) and constant time
+(`key_constantTime`), the cached key search is verified for any attempt that
+uses no stack of its own (`key_verified_of`), and for
+`vg_ffdh_generate_key_cached` (`cachedAttempt`, `search_verified`).
+-/
+
+@[expose] public section
+
+namespace VG.Proof.Ffdh.RISCV64.Cached.SearchProof
+
+open VG VG.RISCV64 VG.Spec.Ffdh
+
+theorem stackArgs_seven (s : State) : List.map (stackArg s) (List.range 7) =
+    [stackArg s 0, stackArg s 1, stackArg s 2, stackArg s 3, stackArg s 4, stackArg s 5, stackArg s 6] := rfl
+
+private theorem args_nowrap {s : State} (h : s.sp.toNat + 56 ≤ 2 ^ 64) :
+    (stackArgAddr s 0).toNat + 56 ≤ 2 ^ 64 := by
+  simp only [stackArgAddr, Nat.mul_zero, BitVec.add_zero]
+  exact h
+
+theorem key_implies_pre (s : State) (h : (cachedKeySearchContract RISCV64.abi stackUse).pre s) : keyContract.pre s := by
+  sig_pre [cachedKeySearchContract, cachedKeySearchSig, keySearchSig, Spec.Ffdh.generationContextAt, RISCV64.abi, argRegs, stackBelow, keyContract, keyPre,
+    inReads, inWrites, inX, inY, inUsed, inDom, inRand, inScr, inCtl, inContext, inArgs, stackArgs_seven,
+    List.append_eq] at h
+  sig_pre [cachedKeySearchContract, cachedKeySearchSig, keySearchSig, Spec.Ffdh.generationContextAt, RISCV64.abi, argRegs, stackBelow, keyContract, keyPre,
+    inReads, inWrites, inX, inY, inUsed, inDom, inRand, inScr, inCtl, inContext, inArgs, stackArgs_seven,
+    List.append_eq] at h
+  sig_split h
+  sig_reduce [cachedKeySearchContract, cachedKeySearchSig, keySearchSig, Spec.Ffdh.generationContextAt, RISCV64.abi, argRegs, stackBelow, keyContract, keyPre,
+    inReads, inWrites, inX, inY, inUsed, inDom, inRand, inScr, inCtl, inContext, inArgs, stackArgs_seven,
+    List.append_eq]
+  simp only [List.mem_cons, List.not_mem_nil, or_false,
+    forall_eq_or_imp, forall_eq, List.pairwise_cons, List.Pairwise.nil, and_true, false_implies,
+    implies_true]
+  sig_and_intros
+  sig_close
+  all_goals first
+    | (intro x hx; cases hx)
+    | exact True.intro
+    | with_reducible assumption
+    | with_reducible rfl
+    | omega
+    | with_reducible exact Region.Disjoint.symm ‹_›
+    | exact args_nowrap ‹_›
+
+theorem key_implies_post : ∀ s t, (cachedKeySearchContract RISCV64.abi stackUse).pre s →
+    keyContract.post s t → (cachedKeySearchContract RISCV64.abi stackUse).post s t := by
+  sig_implies_post [cachedKeySearchContract, cachedKeySearchSig, keySearchSig, Spec.Ffdh.generationContextAt, RISCV64.abi, argRegs, keyContract, keyPost, keyResult,
+    keyRand, keyA, keyDom, keyLen, keyRetries, stackArgs_seven, List.append_eq, BitVec.ofNat_toNat,
+    BitVec.setWidth_eq]
+
+theorem key_implies_pub (s t : State) (_hs : (cachedKeySearchContract RISCV64.abi stackUse).pre s)
+    (_ht : (cachedKeySearchContract RISCV64.abi stackUse).pre t) (h : (cachedKeySearchContract RISCV64.abi stackUse).pub s t) :
+    keyContract.pub s t := by
+  sig_pub [cachedKeySearchContract, cachedKeySearchSig, keySearchSig, Spec.Ffdh.generationContextAt, RISCV64.abi, argRegs, stackArgs_seven, List.append_eq] at h
+  simp only [List.getD_cons_succ, List.getD_cons_zero] at h
+  obtain ⟨hsp, hleak, r0, r1, r2, r3, r4, r5, r6, r7, a0, a1, a2, a3, a4, a5, a6⟩ := h
+  have hl1 : (List.map (fun x => BitVec.toNat x) (Spec.Rsa.bytesAt s.mem (s.gpr .a5) (s.gpr .a6).toNat)).length =
+      (List.map (fun x => BitVec.toNat x) (Spec.Rsa.bytesAt t.mem (t.gpr .a5) (t.gpr .a6).toNat)).length := by
+    simp only [List.length_map, Spec.Rsa.bytesAt, List.length_range, r6]
+  have hl2 : (List.map (fun x => x.toNat) (Spec.Rsa.wordsAt s.mem (stackArg s 4) 4)).length =
+      (List.map (fun x => x.toNat) (Spec.Rsa.wordsAt t.mem (stackArg t 4) 4)).length := by
+    simp only [List.length_map, Spec.Rsa.wordsAt, List.length_range]
+  obtain ⟨hab, hst⟩ := List.append_inj hleak (by simp only [List.length_append, hl1, hl2])
+  obtain ⟨hdom, hw⟩ := List.append_inj hab hl1
+  refine ⟨hsp, ?_, fun j hj => ?_,
+    (List.map_inj_right (fun _ _ h => BitVec.toNat_inj.1 h)).1 hdom,
+    (List.map_inj_right (fun _ _ h => BitVec.toNat_inj.1 h)).1 hw, hst⟩
+  · simp only [argRegs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
+    exact ⟨r0, r1, r2, r3, r4, r5, r6, r7⟩
+  match j, hj with
+  | 0, _ => exact a0
+  | 1, _ => exact a1
+  | 2, _ => exact a2
+  | 3, _ => exact a3
+  | 4, _ => exact a4
+  | 5, _ => exact a5
+  | 6, _ => exact a6
+  | _ + 7, h => omega
+
+/-- The stack's bytes: `rand` `0x7000`, `rand_len` 0, `scratch` `0x8000`,
+`scratch_len` 1056, `state` `0x4000`, `ctx` `0x100000` and `ctx_len` 275, at
+`0x6000`; the state's width 64; the domain of `CachedSat` at `0x3000`. -/
+private def keyBase (a : Addr) : Byte :=
+  if a = 0x6001 then 0x70 else if a = 0x6011 then 0x80 else if a = 0x6018 then 0x20
+  else if a = 0x6019 then 0x04 else if a = 0x6021 then 0x40 else if a = 0x602a then 0x10
+  else if a = 0x6030 then 0x13 else if a = 0x6031 then 0x01 else if a = 0x4010 then 0x40
+  else CachedSat.domainMem a
+
+/-- A state meeting the contract, with an empty tape and the domain's
+context at `0x100000`. -/
+private def keySat : State where
+  gpr r := match r with
+    | .a0 => 0x1000 | .a1 => 64 | .a2 => 0x2000 | .a3 => 64 | .a4 => 0x5000 | .a5 => 0x3000
+    | .a6 => 128 | .a7 => 64 | _ => 0
+  sp := 0x6000
+  mem := CachedSat.withContext keyBase
+  rd := [⟨0x3000, 128⟩, ⟨0x7000, 0⟩, ⟨0x100000, 2200⟩, ⟨0x6000, 56⟩]
+  wr := [⟨0x1000, 64⟩, ⟨0x2000, 64⟩, ⟨0x5000, 8⟩, ⟨0x8000, 1056 * 8⟩, ⟨0x4000, 128⟩]
+
+private theorem key_arg (i : Nat) (hi : i < 7) :
+    stackArg keySat i = Mem.readW keyBase (0x6000 + BitVec.ofNat 64 (8 * i)) 64 := by
+  unfold stackArg stackArgAddr
+  rw [show keySat.sp = 0x6000 from rfl]
+  refine CachedSat.readW_outside _ ?_
+  have small : ∀ i < 7, ((0x6000 : BitVec 64) + BitVec.ofNat 64 (8 * i)).toNat + 64 / 8 ≤ 0x100000 := by
+    decide
+  exact small i hi
+
+private theorem a0 : stackArg keySat 0 = 0x7000 := by rw [key_arg 0 (by decide)]; decide
+private theorem a1 : stackArg keySat 1 = 0 := by rw [key_arg 1 (by decide)]; decide
+private theorem a2 : stackArg keySat 2 = 0x8000 := by rw [key_arg 2 (by decide)]; decide
+private theorem a3 : stackArg keySat 3 = 1056 := by rw [key_arg 3 (by decide)]; decide
+private theorem a4 : stackArg keySat 4 = 0x4000 := by rw [key_arg 4 (by decide)]; decide
+private theorem a5 : stackArg keySat 5 = 0x100000 := by rw [key_arg 5 (by decide)]; decide
+private theorem a6 : stackArg keySat 6 = 275 := by rw [key_arg 6 (by decide)]; decide
+
+private theorem key_control (i : Nat) (hi : i < 3) : keySat.mem.readW (0x4000 + BitVec.ofNat 64 (8 * i)) 64 =
+    Mem.readW keyBase (0x4000 + BitVec.ofNat 64 (8 * i)) 64 := by
+  refine CachedSat.readW_outside _ ?_
+  have small : ∀ i < 3, ((0x4000 : Addr) + BitVec.ofNat 64 (8 * i)).toNat + 64 / 8 ≤ 0x100000 := by decide
+  exact small i hi
+
+private theorem key_domain : Spec.Rsa.bytesAt keySat.mem 0x3000 128 = CachedSat.domain := by
+  rw [show keySat.mem = CachedSat.withContext keyBase from rfl, CachedSat.domain_unchanged]
+  apply CachedSat.bytesAt_eq
+  have : ∀ i < 128, keyBase (0x3000 + BitVec.ofNat 64 i) = CachedSat.domainMem (0x3000 + BitVec.ofNat 64 i) := by
+    decide
+  exact this
+
+theorem key_sat : ∃ s, (cachedKeySearchContract RISCV64.abi stackUse).pre s := by
+  refine ⟨keySat, ?_⟩
+  sig_pre [cachedKeySearchContract, cachedKeySearchSig, keySearchSig, pLenValid, domainLenValid,
+    Spec.Ffdh.generationContextAt, RISCV64.abi, argRegs, stackArgs_seven]
+  simp only [a0, a1, a2, a3, a4, a5, a6]
+  repeat' apply And.intro
+  all_goals first
+    | rfl
+    | decide
+    | (apply Region.disjoint_of_sep; decide)
+    | (change Spec.Ffdh.domainValid 64 (Spec.Rsa.bytesAt keySat.mem 0x3000 128) = true
+       rw [key_domain]; exact CachedSat.domain_valid)
+    | (change Spec.Ffdh.generationPrecompute 64 (Spec.Rsa.bytesAt keySat.mem 0x3000 128) =
+          some (Spec.Rsa.wordsAt keySat.mem 0x100000 275)
+       rw [key_domain]; exact (CachedSat.canonical keyBase).2)
+    | (change (keySat.mem.readW 0x4000 64).toNat ≤ 128
+       rw [show (0x4000 : Addr) = 0x4000 + BitVec.ofNat 64 (8 * 0) from rfl, key_control 0 (by decide)]; decide)
+    | (change (keySat.mem.readW (0x4000 + 8) 64).toNat ≤ 128
+       rw [show (0x4000 + 8 : Addr) = 0x4000 + BitVec.ofNat 64 (8 * 1) from rfl, key_control 1 (by decide)]
+       decide)
+    | (change keySat.mem.readW (0x4000 + 16) 64 = BitVec.ofNat 64 64
+       rw [show (0x4000 + 16 : Addr) = 0x4000 + BitVec.ofNat 64 (8 * 2) from rfl, key_control 2 (by decide)]
+       decide)
+
+theorem key_implies : keyContract.Implies (cachedKeySearchContract RISCV64.abi stackUse) where
+  pre := key_implies_pre
+  post := key_implies_post
+  pub := key_implies_pub
+  sat := key_sat
+
+theorem key_verified_of (a : Attempt) :
+    Verified RISCV64.target (Impl.Ffdh.RISCV64.Cached.Search.code a.call)
+      (cachedKeySearchContract RISCV64.abi stackUse) :=
+  Verified.of_correct (key_correct a) (key_constantTime a) key_implies
+
+/-- `vg_ffdh_generate_key_cached`, which has no frames. -/
+def cachedAttempt : Attempt where
+  name := "vg_ffdh_generate_key_cached"
+  code := Impl.Ffdh.RISCV64.Cached.Generate.code
+  stack := by decide
+  correct := Cached.cg_correct
+  ct := Cached.cg_ct
+
+/-- The cached key search calling it. -/
+abbrev keyCode : Prog isa := Impl.Ffdh.RISCV64.Cached.Search.code cachedAttempt.call
+
+theorem search_verified :
+    Verified RISCV64.target keyCode (cachedKeySearchContract RISCV64.abi stackUse) :=
+  key_verified_of cachedAttempt
+
+end VG.Proof.Ffdh.RISCV64.Cached.SearchProof
+
+end
+
+/-!
+# `vg_ffdh_derive_public` on RISC-V: verified against the shared contract
+
+`dpContract` states the shared contract on the registers and the stack
+(`dp_implies`); with correctness (`dp_correct`) and constant time (`dp_ct`),
+`derivePublic` is verified (`derivePublic_verified`).
+-/
+
+@[expose] public section
+
+namespace VG.Proof.Ffdh.RISCV64.Derive
+
+open VG VG.RISCV64
+
+theorem dpStackArgs_one (s : State) : List.map (stackArg s) (List.range 1) = [stackArg s 0] := rfl
+
+/-- A state meeting `dpContract.pre`: a 512-bit p without q, `y` at `0x1000`,
+the domain at `0x2000`, x at `0x3000`, the working space at `0x4000`, and the
+stack argument at `0x9000`. -/
+def dpSatState : State where
+  gpr r := match r with
+    | .a0 => 0x1000 | .a1 => 64 | .a2 => 0x2000 | .a3 => 128 | .a4 => 64 | .a5 => 0x3000 | .a6 => 1
+    | .a7 => 0x4000 | _ => 0
+  sp := 0x9000
+  mem a := bif Nat.beq a.toNat 0x9000 then 0x20 else bif Nat.beq a.toNat 0x9001 then 0x04 else 0
+  rd := [⟨0x2000, 128⟩, ⟨0x3000, 1⟩, ⟨0x9000, 8⟩]
+  wr := [⟨0x1000, 64⟩, ⟨0x4000, 8448⟩]
+
+theorem dp_implies : dpContract.Implies (Spec.Ffdh.derivePublicContract RISCV64.abi) where
+  pre := by
+    intro s h
+    sig_pre [Spec.Ffdh.derivePublicContract, Spec.Ffdh.derivePublicSig, RISCV64.abi, RISCV64.argRegs, dpContract,
+      dpStackArgs_one, List.getD_cons_succ, List.getD_cons_zero, Spec.Ffdh.pLenValid, Spec.Ffdh.domainLenValid,
+      List.append_eq, List.filter_cons, List.filter_nil, List.map_cons, List.map_nil, List.filterMap_cons,
+      List.filterMap_nil, Sig.pairFacts, Sig.conj_cons, Sig.conj_append, List.cons_append, List.nil_append,
+      List.append_nil, Bool.not_true, Bool.not_false, Bool.cond_true, Bool.cond_false, Bool.or_true, Bool.or_false] at h
+    sig_split h
+    sig_reduce [Spec.Ffdh.derivePublicContract, Spec.Ffdh.derivePublicSig, RISCV64.abi, RISCV64.argRegs, dpContract,
+      dpStackArgs_one, List.getD_cons_succ, List.getD_cons_zero, Spec.Ffdh.pLenValid, Spec.Ffdh.domainLenValid,
+      List.append_eq, List.filter_cons, List.filter_nil, List.map_cons, List.map_nil, List.filterMap_cons,
+      List.filterMap_nil, Sig.pairFacts, Sig.conj_cons, Sig.conj_append, List.cons_append, List.nil_append,
+      List.append_nil, Bool.not_true, Bool.not_false, Bool.cond_true, Bool.cond_false, Bool.or_true, Bool.or_false]
+    sig_and_intros
+    sig_close
+    all_goals first
+      | with_reducible assumption
+      | sig_disjoint_symm
+      | omega
+      | (sig_simp_only [Nat.mul_comm] at *
+         first | with_reducible assumption | sig_disjoint_symm)
+      | (simp only [Sig.pairFacts, List.filterMap_cons, List.filterMap_nil, Bool.or_false,
+          Bool.cond_true, Sig.conj_cons, List.nil_append, List.cons_append] at *
+         simp_all only [dpStack])
+  post := by
+    sig_implies_post [Spec.Ffdh.derivePublicContract, Spec.Ffdh.derivePublicSig, RISCV64.abi, RISCV64.argRegs,
+      dpContract, dpStackArgs_one, List.getD_cons_succ, List.getD_cons_zero]
+  pub := by
+    sig_implies_pub [Spec.Ffdh.derivePublicContract, Spec.Ffdh.derivePublicSig, RISCV64.abi, RISCV64.argRegs,
+      dpContract, dpStackArgs_one, dpLeak, List.getD_cons_succ, List.getD_cons_zero]
+  sat := by
+    sig_implies_sat [Spec.Ffdh.derivePublicContract, Spec.Ffdh.derivePublicSig, RISCV64.abi, RISCV64.argRegs,
+      dpContract, dpStackArgs_one, List.append_eq, List.getD_cons_succ, List.getD_cons_zero, Sig.pairFacts,
+      List.filterMap_cons, List.filterMap_nil, Bool.cond_true, Bool.cond_false, Bool.or_true, Bool.or_false,
+      List.cons_append, List.nil_append, List.append_nil, Sig.conj_cons, Sig.conj_append, Spec.Ffdh.pLenValid,
+      Spec.Ffdh.domainLenValid] [dpSatState, stackArg, stackArgAddr, Mem.readW, Mem.read] using dpSatState
+
+/-- `vg_ffdh_derive_public`. -/
+theorem derivePublic_verified :
+    Verified RISCV64.target Impl.Ffdh.RISCV64.Derive.derivePublic (Spec.Ffdh.derivePublicContract RISCV64.abi 0) :=
+  Verified.of_correct dp_correct dp_ct dp_implies
+
+end VG.Proof.Ffdh.RISCV64.Derive
+
+end
+
+/-!
+# `vg_ffdh_exchange` on RISC-V: correctness
+
+`exchange` runs the front (`front_ok`), loads and checks p (`loadP_X`), and
+for a valid p computes `z = y^x mod p` (`exPre_split`) and writes it or
+zeros (`exOut_split`); then it restores the registers
+(`fn_correct`).
+-/
+
+@[expose] public section
+
+namespace VG.Proof.Ffdh.RISCV64
+
+open VG VG.RISCV64 VG.RISCV64.RegUpd VG.Proof.Mont VG.Impl.Bignum VG.Impl.Bignum.RISCV64
+  VG.Impl.Ffdh.RISCV64
+open VG.Proof.Bignum.RISCV64
+open VG.Proof.Bignum (slot)
+open VG.Impl.Dsa.RISCV64 (restore)
+
+/-- What the branch leaves, from `s` after p's check. -/
+def BrPost (x : XD) (s t : State) : Prop :=
+  (Spec.Rsa.modulusValid x.p x.k = true →
+    let z := Spec.Rsa.os2ip (Spec.Rsa.bytesAt s.mem x.Y x.k) ^ Spec.Rsa.os2ip (Spec.Rsa.bytesAt s.mem x.X x.xl) % x.p
+    Spec.Rsa.bytesAt t.mem x.O x.k = (if 1 < z ∧ z < x.p - 1 then Spec.Rsa.i2osp z x.k else List.replicate x.k 0) ∧
+      t.gpr .a0 = BitVec.ofNat 64 (if 1 < z ∧ z < x.p - 1 then 1 else 0)) ∧
+  t.gpr .s6 = x.S ∧ ∃ m, Arr x s.mem m ∧ Outside x.O 0 x.k m t.mem
+
+theorem branch_ok {x : XD} {s : State} (h : X4 x s) :
+    WP isa (.ite (.zero .s0) (.seq exPre (.seq ModExp.powWinFn exOut)) (.block [.li .a0 0])) s (BrPost x s) := by
+  refine WP.ite (s.gpr .s0 == 0) (Steps.eval_zero _ _) (fun hb => ?_) (fun hb => ?_)
+  · have hz : s.gpr .s0 = 0 := by simpa using hb
+    have hv := h.2.2.mp hz
+    have hf := VG.Proof.Bignum.valid_facts hv h.1.ctx.k64
+    have hpk : x.p < 256 ^ x.k := by
+      have := VG.Proof.Bignum.os2ip_lt (x.db.take x.k)
+      rwa [take_len h.1.ctx.hL.1 h.1.ctx] at this
+    unfold exPre exOut
+    refine WP.seq (WP.seq (WP.mono (exPre_split h hz) fun s₁ ⟨_, h1⟩ => WP.mono h1 fun s₅ ⟨_, h5⟩ =>
+      WP.seq (WP.mono h5 fun s₆ pp => ?_)))
+    refine WP.seq (WP.mono (exOut_split pp.ctx pp.regs pp.p hf.1 (by rw [pp.z]; exact Nat.mod_lt _ (by omega_arith))
+      hpk) fun s₇ ⟨_, h7⟩ => WP.seq (WP.mono h7 fun s₈ ⟨_, h8⟩ => WP.mono h8 fun t op => ?_))
+    obtain ⟨m, am, om⟩ := op.mem
+    refine ⟨fun _ => ?_, op.s6, m, pp.arr.trans am, om⟩
+    rw [op.out, op.a0, pp.z]
+    exact ⟨rfl, rfl⟩
+  · have hz : s.gpr .s0 ≠ 0 := by simpa using hb
+    refine WP.mono (WP.keep [.a0] (Q := fun t => t.mem = s.mem) (by brun [exec_li]) (by rfl) (by rfl))
+      fun t ⟨tm, kt⟩ => ⟨fun hv => absurd (h.2.2.mpr hv) hz, (kt.gpr (by decide)).trans h.1.s6, t.mem,
+        by rw [tm]; exact Outside.refl _ _ _ _, Outside.refl _ _ _ _⟩
+
+theorem ret_bv (c : Prop) [Decidable c] :
+    (BitVec.ofNat 64 (if c then 1 else 0)).setWidth 32 = if c then 1 else 0 := by
+  split <;> rfl
+
+theorem fn_correct (s : State) (h : fnContract.pre s) :
+    ∃ tr t, Exec isa exchange s tr t ∧ abiPreserved s t ∧ fnContract.post s t := by
+  show WP isa exchange s fun t => abiPreserved s t ∧ fnContract.post s t
+  refine abi_of ?_
+  have hpre := h
+  obtain ⟨hrd, hwr, dOD, dOX, dOP, dOS, dOA, dDS, dXS, dPS, dSA, nwO, nwD, nwX, nwP, nwS, ⟨hk, hk'⟩, hL,
+    hol, hpl, hx1, hxk, hsl, alS, alsp⟩ := h
+  simp only [Spec.Rsa.scratchWords] at hsl
+  have hLk : 2 * (s.gpr .a4).toNat ≤ (s.gpr .a3).toNat ∧ (s.gpr .a3).toNat ≤ 3 * (s.gpr .a4).toNat := by
+    simp only [Spec.Ffdh.domainLenValid] at hL; omega_arith
+  have hZ : 256 + 128 * (s.gpr .a4).toNat ≤ (stackArg s 2).toNat * 8 := by omega_arith
+  have sepSO : ∀ y, ofs (stackArg s 1) y < (stackArg s 2).toNat * 8 → (s.gpr .a1).toNat ≤ ofs (s.gpr .a0) y :=
+    Pub.sep_of_disjoint dOS.symm
+  rw [hol] at sepSO
+  unfold exchange
+  refine WP.seq (WP.mono (WP.rdwr (front_ok hpre)) fun s₃ ⟨⟨hb3, hsv, k3, o3⟩, r3, w3, _⟩ => ?_)
+  refine WP.seq (WP.mono (WP.rdwr (loadP_X hb3)) fun s₄ ⟨⟨h4, a4⟩, r4, w4, _⟩ => ?_)
+  refine WP.seq (WP.mono (WP.rdwr (branch_ok h4)) fun t₅ ⟨⟨tpost, t6, m, am, om⟩, r5, w5, _⟩ => ?_)
+  have hc := hb3.ctx
+  have hnS := hc.scr.nowrap
+  change Outside (stackArg s 1) 256 ((stackArg s 2).toNat * 8 - 256) s₃.mem s₄.mem at a4
+  change Outside (stackArg s 1) 256 ((stackArg s 2).toNat * 8 - 256) s₄.mem m at am
+  change Outside (s.gpr .a0) 0 (s.gpr .a4).toNat m t₅.mem at om
+  change (stackArg s 1).toNat + (stackArg s 2).toNat * 8 ≤ 2 ^ 64 at hnS
+  -- The saved registers' words.
+  have hsav : SavedAt (stackArg s 1) t₅.mem s := fun i hi => by
+    have e := ((hsv.mono a4 (Or.inr (by decide))).mono am (Or.inr (by decide))) i hi
+    rw [← e]
+    exact Pub.Outside.word_apart om sepSO (by omega_arith) (by omega_arith) hnS
+  have hs5 : Scr t₅ (stackArg s 1) ((stackArg s 2).toNat * 8) := hc.scr.congr (by rw [w5, w4])
+  refine WP.mono (restoreS_ok hs5 (by omega_arith) t6 hsav) fun u ⟨urs, u0, um⟩ => ⟨urs, ?_⟩
+  · intro hdv hpv
+    -- The memory apart from the working space, before the output.
+    have hOZ : Outside (stackArg s 1) 0 ((stackArg s 2).toNat * 8) s.mem s₄.mem :=
+      (o3.mono (Nat.le_refl _) (by omega_arith)).trans (a4.mono (by omega_arith) (by omega_arith))
+    have hZx : (xdOf s).Z = (stackArg s 2).toNat * 8 := rfl
+    have bY : Spec.Rsa.bytesAt s₄.mem (xdOf s).Y (xdOf s).k =
+        Spec.Rsa.bytesAt s.mem (s.gpr .a7) (stackArg s 0).toNat := by
+      rw [show (stackArg s 0).toNat = (xdOf s).k from hpl]
+      exact Pub.bytes_apart (o := 0) hOZ (by rw [hZx]; omega_arith) hc.sepY
+    have bX : Spec.Rsa.bytesAt s₄.mem (xdOf s).X (xdOf s).xl =
+        Spec.Rsa.bytesAt s.mem (s.gpr .a5) (s.gpr .a6).toNat :=
+      Pub.bytes_apart (o := 0) hOZ (by rw [hZx]; omega_arith) hc.sepX
+    have hmod := Proof.Ffdh.domainValid_mod hdv
+    have hpe : (Spec.Ffdh.domainOf (s.gpr .a4).toNat (Spec.Rsa.bytesAt s.mem (s.gpr .a2) (s.gpr .a3).toNat)).p =
+        (xdOf s).p := by
+      rw [Proof.Ffdh.domainOf_p _ _ hLk.1]
+      show _ = Spec.Rsa.os2ip ((Spec.Rsa.bytesAt s.mem (s.gpr .a2) (s.gpr .a3).toNat).take (s.gpr .a4).toNat)
+      rw [Proof.Ffdh.take_bytesAt _ _ (by omega_arith)]
+    rw [hpe] at hmod
+    have hlo : 256 ^ ((s.gpr .a4).toNat - 1) ≤ (xdOf s).p := by
+      simp only [Spec.Rsa.modulusValid, Bool.and_eq_true, decide_eq_true_eq] at hmod; exact hmod.2
+    have hpk : (xdOf s).p < 256 ^ (s.gpr .a4).toNat := by
+      have := VG.Proof.Bignum.os2ip_lt ((xdOf s).db.take (xdOf s).k)
+      rwa [take_len hc.hL.1 hc] at this
+    obtain ⟨tb, ta⟩ := tpost hmod
+    rw [bY, bX, show (xdOf s).O = s.gpr .a0 from rfl, show (xdOf s).k = (s.gpr .a4).toNat from rfl] at tb
+    rw [bY, bX] at ta
+    show Spec.Rsa.written u.mem (s.gpr .a0) (s.gpr .a1).toNat ((u.gpr .a0).setWidth 32) _
+    rw [Proof.Ffdh.exchangeOp_eq (k := (s.gpr .a4).toNat) hpv (by rw [hpe]; exact Nat.lt_of_lt_of_le (Nat.pow_pos (by decide)) hlo)
+      (by rw [hpe]; exact Proof.Ffdh.octets_bitLength (by omega_arith) hlo hpk), hpe, um, u0, ta,
+      ret_bv, hol]
+    generalize Spec.Rsa.os2ip (Spec.Rsa.bytesAt s.mem (s.gpr .a7) (stackArg s 0).toNat) ^
+      Spec.Rsa.os2ip (Spec.Rsa.bytesAt s.mem (s.gpr .a5) (s.gpr .a6).toNat) % (xdOf s).p = z at tb ⊢
+    by_cases hcd : 1 < z ∧ z < (xdOf s).p - 1
+    · simp only [hcd, and_self, ↓reduceIte, Spec.Rsa.written, true_and]
+      rw [tb]; simp only [hcd, and_self, ↓reduceIte]
+    · simp only [hcd, ↓reduceIte, Spec.Rsa.written, true_and]
+      rw [tb]; simp only [hcd, ↓reduceIte]
+
+end VG.Proof.Ffdh.RISCV64
+
+/-!
+## `vg_ffdh_exchange` on RISC-V: verified against the shared contract
+
+`fnContract` states the shared contract on the registers and the stack
+(`ex_implies`); with correctness (`fn_correct`) and constant time
+(`ex_ct`), `exchange` is verified (`exchange_verified`).
+-/
+
+namespace VG.Proof.Ffdh.RISCV64
+
+open VG VG.RISCV64
+
+theorem stackArgs_three (s : State) :
+    List.map (stackArg s) (List.range 3) = [stackArg s 0, stackArg s 1, stackArg s 2] := rfl
+
+/-- A state meeting `fnContract.pre`: a 512-bit p without q, `out` at
+`0x1000`, the domain at `0x2000`, x at `0x3000`, the peer at `0x3100`, the
+working space at `0x4000`, and the stack arguments at `0x9000`. -/
+def satState : State where
+  gpr r := match r with
+    | .a0 => 0x1000 | .a1 => 64 | .a2 => 0x2000 | .a3 => 128 | .a4 => 64 | .a5 => 0x3000 | .a6 => 1
+    | .a7 => 0x3100 | _ => 0
+  sp := 0x9000
+  mem a := bif Nat.beq a.toNat 0x9000 then 64 else bif Nat.beq a.toNat 0x9009 then 0x40 else
+    bif Nat.beq a.toNat 0x9010 then 0x20 else bif Nat.beq a.toNat 0x9011 then 0x04 else 0
+  rd := [⟨0x2000, 128⟩, ⟨0x3000, 1⟩, ⟨0x3100, 64⟩, ⟨0x9000, 24⟩]
+  wr := [⟨0x1000, 64⟩, ⟨0x4000, 8448⟩]
+
+theorem ex_implies : fnContract.Implies (Spec.Ffdh.exchangeContract RISCV64.abi) where
+  pre := by
+    intro s h
+    sig_pre [Spec.Ffdh.exchangeContract, Spec.Ffdh.exchangeSig, RISCV64.abi, RISCV64.argRegs, fnContract,
+      stackArgs_three, List.getD_cons_succ, List.getD_cons_zero, Spec.Ffdh.pLenValid, Spec.Ffdh.domainLenValid,
+      List.append_eq, List.filter_cons, List.filter_nil, List.map_cons, List.map_nil, List.filterMap_cons,
+      List.filterMap_nil, Sig.pairFacts, Sig.conj_cons, Sig.conj_append, List.cons_append, List.nil_append,
+      List.append_nil, Bool.not_true, Bool.not_false, Bool.cond_true, Bool.cond_false, Bool.or_true, Bool.or_false] at h
+    sig_split h
+    sig_reduce [Spec.Ffdh.exchangeContract, Spec.Ffdh.exchangeSig, RISCV64.abi, RISCV64.argRegs, fnContract,
+      stackArgs_three, List.getD_cons_succ, List.getD_cons_zero, Spec.Ffdh.pLenValid, Spec.Ffdh.domainLenValid,
+      List.append_eq, List.filter_cons, List.filter_nil, List.map_cons, List.map_nil, List.filterMap_cons,
+      List.filterMap_nil, Sig.pairFacts, Sig.conj_cons, Sig.conj_append, List.cons_append, List.nil_append,
+      List.append_nil, Bool.not_true, Bool.not_false, Bool.cond_true, Bool.cond_false, Bool.or_true, Bool.or_false]
+    sig_and_intros
+    sig_close
+    all_goals first
+      | with_reducible assumption
+      | sig_disjoint_symm
+      | omega
+      | (sig_simp_only [Nat.mul_comm] at *
+         first | with_reducible assumption | sig_disjoint_symm)
+      | (simp only [Sig.pairFacts, List.filterMap_cons, List.filterMap_nil, Bool.or_true, Bool.or_false,
+          Bool.cond_true, Bool.cond_false, Sig.conj_cons, List.nil_append, List.cons_append] at *
+         simp_all only [stackArgs])
+  post := by
+    sig_implies_post [Spec.Ffdh.exchangeContract, Spec.Ffdh.exchangeSig, RISCV64.abi, RISCV64.argRegs, fnContract,
+      stackArgs_three, List.getD_cons_succ, List.getD_cons_zero]
+  pub := by
+    sig_implies_pub [Spec.Ffdh.exchangeContract, Spec.Ffdh.exchangeSig, RISCV64.abi, RISCV64.argRegs, fnContract,
+      stackArgs_three, exLeak, List.getD_cons_succ, List.getD_cons_zero]
+  sat := by
+    sig_implies_sat [Spec.Ffdh.exchangeContract, Spec.Ffdh.exchangeSig, RISCV64.abi, RISCV64.argRegs, fnContract,
+      stackArgs_three, List.append_eq, List.getD_cons_succ, List.getD_cons_zero, Sig.pairFacts,
+      List.filterMap_cons, List.filterMap_nil, Bool.cond_true, Bool.cond_false, Bool.or_true, Bool.or_false,
+      List.cons_append, List.nil_append, List.append_nil, Sig.conj_cons, Sig.conj_append, Spec.Ffdh.pLenValid,
+      Spec.Ffdh.domainLenValid] [satState, stackArg, stackArgAddr, Mem.readW, Mem.read] using satState
+
+end VG.Proof.Ffdh.RISCV64
+
+/-! ## Verified -/
+
+namespace VG.Proof.Ffdh.RISCV64
+
+open VG VG.RISCV64
+
+/-- `vg_ffdh_exchange`. -/
+theorem exchange_verified :
+    Verified RISCV64.target Impl.Ffdh.RISCV64.exchange (Spec.Ffdh.exchangeContract RISCV64.abi 0) :=
+  Verified.of_correct fn_correct ex_ct ex_implies
+
+end VG.Proof.Ffdh.RISCV64
+
+end
 
 /-!
 # FFDH on RISC-V, without secret residue
@@ -186,7 +913,6 @@ theorem cachedKeySearchOut (stack : Nat) (cs : List (String × List (BitVec 64))
     rw [ex _ (by rw [← hp.2.2.1]; exact toNat_sw (ScrubAbi.consts cs) xLen), ey _ (by rw [← hp.2.2.2.1]; exact toNat_sw (ScrubAbi.consts cs) yLen),
       wordsAt_of hb.2.2.2.2.2.2.1, wordsAt_of hb.2.2.1]
     exact h
-
 
 /-! ## The functions as emitted -/
 

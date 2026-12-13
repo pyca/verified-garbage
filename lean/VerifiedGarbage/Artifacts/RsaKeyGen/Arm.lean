@@ -164,7 +164,6 @@ import VerifiedGarbage.Proof.Rsa.Arm.DivLoop
 import VerifiedGarbage.Proof.Rsa.Arm.DivReduceCT
 import VerifiedGarbage.Proof.Rsa.Arm.DivShift
 import VerifiedGarbage.Proof.Rsa.Arm.DivShiftArray
-import VerifiedGarbage.Proof.Rsa.Arm.DivShiftCT
 import VerifiedGarbage.Proof.Rsa.Arm.DivStep
 import VerifiedGarbage.Proof.Rsa.Arm.DivStepCT
 import VerifiedGarbage.Proof.Rsa.Arm.InvParts
@@ -221,7 +220,6 @@ import VerifiedGarbage.Proof.RsaKeyGen.Arm.Cand.Mont8
 import VerifiedGarbage.Proof.RsaKeyGen.Arm.Cand.Mont9
 import VerifiedGarbage.Proof.RsaKeyGen.Arm.Cand.Mr11
 import VerifiedGarbage.Proof.RsaKeyGen.Arm.Cand.Mr2
-import VerifiedGarbage.Proof.RsaKeyGen.Arm.Cand.Mr7
 import VerifiedGarbage.Proof.RsaKeyGen.Arm.Cand.Mr9
 import VerifiedGarbage.Proof.RsaKeyGen.Arm.Cand.Ops
 import VerifiedGarbage.Proof.RsaKeyGen.Arm.Cand.Seqs

@@ -14,6 +14,10 @@ public import VerifiedGarbage.Spec.MlKem.Contract
 public import VerifiedGarbage.Spec.MlKem.Contract1024
 public import VerifiedGarbage.Spec.MlKem.EncapsH
 public import VerifiedGarbage.Spec.MlKem.Matrix
+public import VerifiedGarbage.Spec.MlDsa.Contract
+public import VerifiedGarbage.Spec.MlDsa.PkTr
+public import VerifiedGarbage.Spec.MlDsa.PreparedKey
+public import VerifiedGarbage.Spec.MlDsa.CachedVerify
 import VerifiedGarbage.Artifacts.EcP384.AArch64
 import VerifiedGarbage.Artifacts.EcP521.AArch64
 import VerifiedGarbage.Artifacts.EcdhP384.AArch64
@@ -21,6 +25,7 @@ import VerifiedGarbage.Artifacts.EcdhP521.AArch64
 import VerifiedGarbage.Artifacts.EcdsaP384.AArch64
 import VerifiedGarbage.Artifacts.EcdsaP521.AArch64
 import VerifiedGarbage.Artifacts.MlKem.AArch64
+import VerifiedGarbage.Artifacts.MlDsa.AArch64
 import VerifiedGarbage.Proof.Framework.AArch64.Go.OfAapcs
 import VerifiedGarbage.Proof.Framework.SpecApis
 
@@ -36,10 +41,26 @@ public def artifacts : List (Artifact AArch64Go.target) :=
       Spec.MlKem.checkEkApi, Spec.MlKem.encapsApi, Spec.MlKem.encapsHApi,
       Spec.MlKem.keyGenMatrixApi, Spec.MlKem.decapsMatrixApi,
       Spec.MlKem1024.checkEkApi, Spec.MlKem1024.encapsApi, Spec.MlKem1024.encapsHApi,
-      Spec.MlKem1024.keyGenMatrixApi, Spec.MlKem1024.decapsMatrixApi]
+      Spec.MlKem1024.keyGenMatrixApi, Spec.MlKem1024.decapsMatrixApi,
+      Spec.MlDsa.keyGen44Api, Spec.MlDsa.pkTr44Api, Spec.MlDsa.preparePublicKey44Api,
+      Spec.MlDsa.prepareSecretKey44Api, Spec.MlDsa.preparedSign44Api,
+      Spec.MlDsa.preparedSignMessage44Api, Spec.MlDsa.preparedVerify44Api,
+      Spec.MlDsa.preparedVerifyMessage44Api, Spec.MlDsa.sign44Api, Spec.MlDsa.signMessage44Api,
+      Spec.MlDsa.verify44Api, Spec.MlDsa.verifyMessageCached44Api,
+      Spec.MlDsa.keyGen65Api, Spec.MlDsa.pkTr65Api, Spec.MlDsa.preparePublicKey65Api,
+      Spec.MlDsa.prepareSecretKey65Api, Spec.MlDsa.preparedSign65Api,
+      Spec.MlDsa.preparedSignMessage65Api, Spec.MlDsa.preparedVerify65Api,
+      Spec.MlDsa.preparedVerifyMessage65Api, Spec.MlDsa.sign65Api, Spec.MlDsa.signMessage65Api,
+      Spec.MlDsa.verify65Api, Spec.MlDsa.verifyMessageCached65Api,
+      Spec.MlDsa.keyGen87Api, Spec.MlDsa.pkTr87Api, Spec.MlDsa.preparePublicKey87Api,
+      Spec.MlDsa.prepareSecretKey87Api, Spec.MlDsa.preparedSign87Api,
+      Spec.MlDsa.preparedSignMessage87Api, Spec.MlDsa.preparedVerify87Api,
+      Spec.MlDsa.preparedVerifyMessage87Api, Spec.MlDsa.sign87Api, Spec.MlDsa.signMessage87Api,
+      Spec.MlDsa.verify87Api, Spec.MlDsa.verifyMessageCached87Api]
     (EcP384.AArch64.artifacts ++ EcP521.AArch64.artifacts ++
       EcdhP384.AArch64.artifacts ++ EcdhP521.AArch64.artifacts ++
-      EcdsaP384.AArch64.artifacts ++ EcdsaP521.AArch64.artifacts ++ MlKem.AArch64.artifacts)
+      EcdsaP384.AArch64.artifacts ++ EcdsaP521.AArch64.artifacts ++ MlKem.AArch64.artifacts ++
+      MlDsa.AArch64.artifacts)
 
 spec_apis artifacts
 

@@ -7,6 +7,7 @@ import VerifiedGarbage.Proof.Framework.Offset
 public import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.AArch64.Reduce
 import VerifiedGarbage.Proof.Framework.Block
+public import VerifiedGarbage.Proof.Framework.RelCT
 
 /-!
 # A scratch buffer on the stack (AArch64)
@@ -525,6 +526,76 @@ theorem WP.saving {r : Reg} {main : Prog isa} {s₀ : State} {Q : State → Prop
       simp [freed, State.write, State.withRegions, BitVec.sub_add_cancel]
     rw [e]
     exact hq m u f
+
+
+/-- The run of `saving r`'s store, from the frame `alloc 16` opened: the state
+`push r` would have left, and the slot's address. -/
+theorem saving_store {r : Reg} {a b : State} {t : List Leak}
+    (h : execBlock isa [.strSp r 0] (allocated 16 a) = some (b, t)) :
+    b = pushed r a ∧ t = [.addr (a.sp - 16)] := by
+  have hin : InRegions (allocated 16 a).wr ((allocated 16 a).sp + BitVec.ofNat 64 0) 8 :=
+    ⟨_, List.mem_cons_self .., by simp [allocated, Region.Contains]⟩
+  have he : exec (.strSp r 0) (allocated 16 a) = some (pushed r a) := by
+    simp only [reduceExec, State.store, hin, State.read, BitVec.setWidth_eq]
+    simp [allocated, pushed]
+  simp only [execBlock, isa, he, Option.map_some, Option.some.injEq, Prod.mk.injEq] at h
+  obtain ⟨rfl, rfl⟩ := h
+  refine ⟨rfl, ?_⟩
+  simp [addrs, allocated]
+
+/-- The run of `saving r`'s reload: its leak is the slot's address. -/
+theorem saving_load {r : Reg} {a b : State} {t : List Leak}
+    (h : execBlock isa [.ldrSp r 0] a = some (b, t)) : t = [.addr a.sp] := by
+  simp only [execBlock, isa] at h
+  split at h
+  · cases h
+  · simp only [Option.map_some, Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨-, rfl⟩ := h
+    simp [addrs]
+
+/-- `saving r body` leaks only `sp` (as `RelCT.pushFrame` for
+`.frame (.push r) body (.pop r)`): `body` runs from the states `push r` would
+have left. -/
+theorem RelCT.saving {r : Reg} {body : Prog isa} {P R : State → State → Prop}
+    (hsp : ∀ a b, P a b → a.sp = b.sp)
+    (hb : RelCT isa (fun a b => ∃ s t, P s t ∧ a = pushed r s ∧ b = pushed r t) body R) :
+    RelCT isa P (VG.Impl.StackScratch.AArch64.saving r body) fun _ _ => True := by
+  intro s t ts tt s' t' hp es et
+  have alloc_eq : ∀ {a b : State}, isa.push (.alloc 16) a = some b → b = allocated 16 a := by
+    intro a b h
+    simp only [isa, push] at h
+    split at h <;> cases h
+    rfl
+  cases es with
+  | frame ps bs qs =>
+    cases et with
+    | frame pt bt qt =>
+      have ea := alloc_eq ps
+      have eb := alloc_eq pt
+      subst ea eb
+      cases bs with
+      | seq b₁ b₂ =>
+        cases bt with
+        | seq c₁ c₂ =>
+          cases b₁ with
+          | block h₁ =>
+            cases c₁ with
+            | block k₁ =>
+              obtain ⟨rfl, rfl⟩ := saving_store h₁
+              obtain ⟨rfl, rfl⟩ := saving_store k₁
+              cases b₂ with
+              | seq b₃ b₄ =>
+                cases c₂ with
+                | seq c₃ c₄ =>
+                  cases b₄ with
+                  | block h₄ =>
+                    cases c₄ with
+                    | block k₄ =>
+                      obtain ⟨ht, _⟩ := hb _ _ _ _ _ _ ⟨s, t, hp, rfl, rfl⟩ b₃ c₃
+                      have hs := hsp s t hp
+                      rw [saving_load h₄, saving_load k₄, (Exec.rdwr b₃).2.2, (Exec.rdwr c₃).2.2, ht]
+                      refine ⟨?_, trivial⟩
+                      simp [addrs, pushed, hs]
 
 end
 

@@ -40,12 +40,11 @@ def topK (w' : Nat) : TCombCfg := { K with w := w', J := K.J + 1 }
 /-- `selectSetup` of the row at the byte offset `off` of the table: `r8` its
 address, `Q.x = Q.y = 0`, `r7 = 1`. -/
 def selectSetupT (off : Nat) : List Instr :=
-  [.adrSym .r8 K.tsym] ++ movImm off ++ [.dp .add .r8 .r8 (.reg .r4)] ++
-    setConst K.L.M.n K.Q.x 0 ++ setConst K.L.M.n K.Q.y 0 ++ [.mov .r7 (.imm 1)]
+  [.adrSym .r8 K.tsym] ++ movImm off ++ [.dp .add .r8 .r8 (.reg .r4)]
 
 /-- `select` of the row at the byte offset `off`. -/
 def selectT (off : Nat) : Prog isa :=
-  .seq (.block (K.selectSetupT off)) (.seq (.loop (.block K.selectBody) .ne) (.block K.selectTail))
+  .seq (.block (K.selectSetupT off)) (.seq K.scanSel (.block K.selectTail))
 
 /-- `hentry` of the row at the byte offset `off`. -/
 def hentryT (hb s off : Nat) : Prog isa :=

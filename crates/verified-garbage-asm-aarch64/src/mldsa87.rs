@@ -273,8 +273,8 @@ bl {vg_clear_regs}
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa87_prepare_verifying_key(pk: *const [u8; 2592], prepared: *mut [u8; 10784], scratch: *mut [u64; 128]) {
     core::arch::naked_asm!(
-        r".inst 0xf81f0ff9,0xf81f0ffa,0xf81f0ffb,0xf81f0ffe,0x91000019,0x9100003a,0x9100005b,0x91000340
-.inst 0x91000321,0xd2801442
+        r".inst 0xd10043ff,0xf90003f9,0xd10043ff,0xf90003fa,0xd10043ff,0xf90003fb,0xd10043ff,0xf90003fe
+.inst 0x91000019,0x9100003a,0x9100005b,0x91000340,0x91000321,0xd2801442
 20:
 .inst 0x3dc00020,0x3d800000,0x91004000,0x91004021,0xd1000442
 cbnz x2, 20b
@@ -310,7 +310,8 @@ bl {vg_mldsa_ntt}
 bl {vg_mldsa_unpack_t1}
 .inst 0xd284c400,0x8b000340,0x91000361
 bl {vg_mldsa_ntt}
-.inst 0xf84107fe,0xf84107fb,0xf84107fa,0xf84107f9,0x910003c9
+.inst 0xf94003fe,0x910043ff,0xf94003fb,0x910043ff,0xf94003fa,0x910043ff,0xf94003f9,0x910043ff
+.inst 0x910003c9
 bl {vg_clear_regs}
 .inst 0x9100013e,0xd2800000,0xd10143ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0x3d80113f
 .inst 0x910143ff,0xd65f03c0
@@ -339,8 +340,8 @@ bl {vg_clear_regs}
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa87_prepare_signing_key(sk: *const [u8; 4896], prepared: *mut [u8; 28448], scratch: *mut [u64; 128]) {
     core::arch::naked_asm!(
-        r".inst 0xf81f0ff9,0xf81f0ffa,0xf81f0ffb,0xf81f0ffe,0x91000019,0x9100003a,0x9100005b,0x91000340
-.inst 0x91000321,0xd2802642
+        r".inst 0xd10043ff,0xf90003f9,0xd10043ff,0xf90003fa,0xd10043ff,0xf90003fb,0xd10043ff,0xf90003fe
+.inst 0x91000019,0x9100003a,0x9100005b,0x91000340,0x91000321,0xd2802642
 20:
 .inst 0x3dc00020,0x3d800000,0x91004000,0x91004021,0xd1000442
 cbnz x2, 20b
@@ -436,7 +437,8 @@ bl {vg_mldsa_ntt}
 bl {vg_mldsa_bit_unpack}
 .inst 0xd28d6400,0x8b000340,0x91000361
 bl {vg_mldsa_ntt}
-.inst 0xf84107fe,0xf84107fb,0xf84107fa,0xf84107f9,0x910003c9
+.inst 0xf94003fe,0x910043ff,0xf94003fb,0x910043ff,0xf94003fa,0x910043ff,0xf94003f9,0x910043ff
+.inst 0x910003c9
 bl {vg_clear_regs}
 .inst 0x9100013e,0xd2800000,0xd10143ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0x3d80113f
 .inst 0x910143ff,0xd65f03c0
@@ -472,9 +474,9 @@ pub const VG_MLDSA87_SIGN_SHA3_FEATURES: verified_garbage_cpu::Features = verifi
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa87_sign_sha3(sk: *const [u8; 4896], mu: *const [u8; 64], rnd: *const [u8; 32], sig: *mut [u8; 4627], scratch: *mut [u64; 18048]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xf81f0ffe,0x91000005,0xd2800006
+        r".inst 0xd10043ff,0xf90003fe,0x91000005,0xd2800006
 bl {vg_mldsa87_sign_with_cache_sha3}
-.inst 0xf84107fe,0x910003c9
+.inst 0xf94003fe,0x910043ff,0x910003c9
 bl {vg_clear_regs_hi}
 .inst 0x9100013e,0x11000000,0xd10183ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0xad027d3f
 .inst 0x910183ff,0xd65f03c0
@@ -510,9 +512,9 @@ pub const VG_MLDSA87_SIGN_PREPARED_SHA3_FEATURES: verified_garbage_cpu::Features
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa87_sign_prepared_sha3(sk: *const [u8; 28448], mu: *const [u8; 64], rnd: *const [u8; 32], sig: *mut [u8; 4627], scratch: *mut [u64; 18048]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xf81f0ffe,0xd2826405,0x8b050005,0xd28b8006
+        r".inst 0xd10043ff,0xf90003fe,0xd2826405,0x8b050005,0xd28b8006
 bl {vg_mldsa87_sign_with_cache_sha3}
-.inst 0xf84107fe,0x910003c9
+.inst 0xf94003fe,0x910043ff,0x910003c9
 bl {vg_clear_regs_hi}
 .inst 0x9100013e,0x11000000,0xd10183ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0xad027d3f
 .inst 0x910183ff,0xd65f03c0
@@ -547,9 +549,9 @@ pub const VG_MLDSA87_SIGN_X2_SHA3_FEATURES: verified_garbage_cpu::Features = ver
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa87_sign_x2_sha3(sk: *const [u8; 4896], mu: *const [u8; 64], rnd: *const [u8; 32], sig: *mut [u8; 4627], scratch: *mut [u64; 18048]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xf81f0ffe,0x91000005,0xd2800006
+        r".inst 0xd10043ff,0xf90003fe,0x91000005,0xd2800006
 bl {vg_mldsa87_sign_with_cache_x2_sha3}
-.inst 0xf84107fe,0x910003c9
+.inst 0xf94003fe,0x910043ff,0x910003c9
 bl {vg_clear_regs_hi}
 .inst 0x9100013e,0x11000000,0xd10183ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0xad027d3f
 .inst 0x910183ff,0xd65f03c0
@@ -585,9 +587,9 @@ pub const VG_MLDSA87_SIGN_PREPARED_X2_SHA3_FEATURES: verified_garbage_cpu::Featu
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa87_sign_prepared_x2_sha3(sk: *const [u8; 28448], mu: *const [u8; 64], rnd: *const [u8; 32], sig: *mut [u8; 4627], scratch: *mut [u64; 18048]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xf81f0ffe,0xd2826405,0x8b050005,0xd28b8006
+        r".inst 0xd10043ff,0xf90003fe,0xd2826405,0x8b050005,0xd28b8006
 bl {vg_mldsa87_sign_with_cache_x2_sha3}
-.inst 0xf84107fe,0x910003c9
+.inst 0xf94003fe,0x910043ff,0x910003c9
 bl {vg_clear_regs_hi}
 .inst 0x9100013e,0x11000000,0xd10183ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0xad027d3f
 .inst 0x910183ff,0xd65f03c0
@@ -618,9 +620,9 @@ bl {vg_clear_regs_hi}
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa87_sign(sk: *const [u8; 4896], mu: *const [u8; 64], rnd: *const [u8; 32], sig: *mut [u8; 4627], scratch: *mut [u64; 18048]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xf81f0ffe,0x91000005,0xd2800006
+        r".inst 0xd10043ff,0xf90003fe,0x91000005,0xd2800006
 bl {vg_mldsa87_sign_with_cache}
-.inst 0xf84107fe,0x910003c9
+.inst 0xf94003fe,0x910043ff,0x910003c9
 bl {vg_clear_regs_hi}
 .inst 0x9100013e,0x11000000,0xd10183ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0xad027d3f
 .inst 0x910183ff,0xd65f03c0
@@ -652,9 +654,9 @@ bl {vg_clear_regs_hi}
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa87_sign_prepared(sk: *const [u8; 28448], mu: *const [u8; 64], rnd: *const [u8; 32], sig: *mut [u8; 4627], scratch: *mut [u64; 18048]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xf81f0ffe,0xd2826405,0x8b050005,0xd28b8006
+        r".inst 0xd10043ff,0xf90003fe,0xd2826405,0x8b050005,0xd28b8006
 bl {vg_mldsa87_sign_with_cache}
-.inst 0xf84107fe,0x910003c9
+.inst 0xf94003fe,0x910043ff,0x910003c9
 bl {vg_clear_regs_hi}
 .inst 0x9100013e,0x11000000,0xd10183ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0xad027d3f
 .inst 0x910183ff,0xd65f03c0

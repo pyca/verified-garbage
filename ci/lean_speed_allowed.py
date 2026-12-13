@@ -85,13 +85,12 @@ DECIDE_SIMP_ALLOWED = {
     "VerifiedGarbage/Proof/Curve448/AArch64/Neon/Macs.lean": 1,
     "VerifiedGarbage/Proof/Curve448/AArch64/Neon/Prep.lean": 2,
     "VerifiedGarbage/Proof/Dsa/Arm/Prime/Exp7.lean": 27,
-    "VerifiedGarbage/Proof/Dsa/Arm/Prime/Fin.lean": 16,
+    "VerifiedGarbage/Proof/Dsa/Arm/Prime/Fin.lean": 23,
     "VerifiedGarbage/Proof/Dsa/Arm/Prime/Load1.lean": 4,
     "VerifiedGarbage/Proof/Dsa/Arm/Prime/Mont10.lean": 3,
     "VerifiedGarbage/Proof/Dsa/Arm/Prime/Mont5.lean": 1,
     "VerifiedGarbage/Proof/Dsa/Arm/Prime/Mont8.lean": 1,
     "VerifiedGarbage/Proof/Dsa/Arm/Prime/Mr2.lean": 4,
-    "VerifiedGarbage/Proof/Dsa/Arm/Prime/Mr6.lean": 7,
     "VerifiedGarbage/Proof/Dsa/Arm/Prime/Stage.lean": 2,
     "VerifiedGarbage/Proof/Dsa/Arm/Prime/Trial2.lean": 2,
     "VerifiedGarbage/Proof/Ed448/X86_64/VerifyChecks.lean": 1,
@@ -183,8 +182,8 @@ DECIDE_SIMP_ALLOWED = {
     "VerifiedGarbage/Proof/RsaKeyGen/Arm/Cand/Mr11.lean": 12,
     "VerifiedGarbage/Proof/RsaKeyGen/Arm/Cand/Mr2.lean": 4,
     "VerifiedGarbage/Proof/RsaKeyGen/Arm/Cand/Mr6.lean": 7,
-    "VerifiedGarbage/Proof/RsaKeyGen/Arm/Cand/Mr7.lean": 2,
     "VerifiedGarbage/Proof/RsaKeyGen/Arm/Cand/Mr8.lean": 1,
+    "VerifiedGarbage/Proof/RsaKeyGen/Arm/Cand/Mr9.lean": 2,
     "VerifiedGarbage/Proof/RsaKeyGen/Arm/Cand/Trial2.lean": 3,
     "VerifiedGarbage/Proof/RsaKeyGen/Arm/Key/Front3.lean": 16,
     "VerifiedGarbage/Proof/RsaKeyGen/Arm/Key/Inv.lean": 5,
@@ -321,7 +320,7 @@ DEFAULT_CERT_ALLOWED = {
 }
 
 PLACEHOLDER_CHAIN_ALLOWED = {
-    "VerifiedGarbage/Proof/Aes/X86/AesNi/KeyPrologue.lean": 3,
+    "VerifiedGarbage/Proof/Aes/X86/AesNi/KeyBlocks.lean": 3,
     "VerifiedGarbage/Proof/Aes/X86/AesNi/Setup.lean": 2,
     "VerifiedGarbage/Proof/TripleDes/AArch64/Bitsliced/Step.lean": 20,
 }

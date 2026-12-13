@@ -12,7 +12,6 @@ import VerifiedGarbage.Proof.RsaPkcs1Sig.X86.SignEraseTiming
 import VerifiedGarbage.Proof.RsaPkcs1Sig.X86.SignBlocksTiming
 import VerifiedGarbage.Proof.RsaPkcs1Sig.X86.SignFnTiming
 import VerifiedGarbage.Proof.RsaPkcs1Sig.X86.SignEncArgs
-import VerifiedGarbage.Proof.RsaPkcs1Sig.X86.SignObservations
 import VerifiedGarbage.Proof.Rsa.X86.PrivSetupTiming
 import VerifiedGarbage.Proof.Rsa.X86.PrivReleaseTiming
 import VerifiedGarbage.Proof.Dsa.X86.TimingBlocks

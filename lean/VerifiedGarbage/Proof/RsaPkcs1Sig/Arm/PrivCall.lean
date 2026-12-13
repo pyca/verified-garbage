@@ -11,7 +11,6 @@ public import VerifiedGarbage.Proof.Rsa.Arm.PrivFnInput
 public import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Rsa.Arm.PrivRegions
 import VerifiedGarbage.Proof.Rsa.Arm.PrivFn
-import VerifiedGarbage.Proof.Rsa.Arm.PrivFnCT
 public import VerifiedGarbage.Proof.Rsa.Arm.PrivBody
 import VerifiedGarbage.Proof.Rsa.Arm.PrivBodyCT
 import VerifiedGarbage.Proof.Rsa.Arm.PrivCheck

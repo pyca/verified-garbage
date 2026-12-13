@@ -150,6 +150,20 @@ jobs:
       # implementations (see ci/bench_arches.py); empty restricts nothing.
       VG_CPU_FEATURES: ${{ matrix.cpu-features }}
     steps:
+      # The 32-bit Arm benchmarks run natively, never under QEMU (which the
+      # armv7-cross image's test runner, ci/arm32-run, falls back to): a
+      # runner whose CPU has no AArch32 (Neoverse V3, CPU part 0xd84, is in
+      # the ARM64 pool) refuses to exec them ("Exec format error"), so the
+      # job stops here, before building, saying so. The ARMv7 loader is the
+      # cheapest 32-bit program to try.
+      - name: Check that this CPU runs 32-bit Arm code
+        if: ${{ matrix.arch == 'arm' || matrix.arch == 'thumb' }}
+        run: |
+          if ! /lib/ld-linux-armhf.so.3 --version > /dev/null 2>&1; then
+            part=$(grep -m1 'CPU part' /proc/cpuinfo | awk '{print $NF}')
+            echo "::error::This runner's CPU (CPU part ${part:-unknown}) has no AArch32, so it cannot run the 32-bit Arm benchmarks; dispatch the run again for another runner."
+            exit 1
+          fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: head

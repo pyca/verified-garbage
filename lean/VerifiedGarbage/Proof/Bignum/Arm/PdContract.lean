@@ -7,9 +7,6 @@ public import VerifiedGarbage.Proof.Framework.Lit
 public import VerifiedGarbage.Spec.Rsa.Contract
 public import VerifiedGarbage.TCB.Arm.Target
 
-import VerifiedGarbage.Proof.Bignum.Arm.PdContractInput
-import VerifiedGarbage.Proof.Bignum.Arm.PdWritten
-import VerifiedGarbage.Proof.Bignum.Arm.PdFnCT
 import VerifiedGarbage.Proof.Bignum.Arm.PdFn
 import VerifiedGarbage.Proof.Bignum.ExportEncoding
 import VerifiedGarbage.Proof.Bignum.Octets

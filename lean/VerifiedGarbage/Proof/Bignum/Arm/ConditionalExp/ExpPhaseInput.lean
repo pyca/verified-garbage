@@ -2,7 +2,6 @@ module
 
 import VerifiedGarbage.Proof.Bignum.Arm.ConditionalExp.ExpInit
 public import VerifiedGarbage.Proof.Bignum.Arm.ConditionalExp.ExpByteState
-import VerifiedGarbage.Proof.Bignum.Arm.ConditionalExp.ExpBytes
 
 /-! # The complete inputs for native RSA exponentiation -/
 

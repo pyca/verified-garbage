@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.MlDsa.AArch64.PreparedKey.Copy
+public import VerifiedGarbage.Impl.StackScratch.AArch64
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Pack.Encode
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Arith.Neon.Ntt
 public import VerifiedGarbage.Spec.MlDsa.PreparedKey
@@ -15,7 +16,7 @@ open VG VG.AArch64 VG.Spec.MlDsa VG.Impl.MlDsa.AArch64.Call
 
 def prepareFrame (body : Prog isa) : Prog isa :=
   [Reg.x25, .x26, .x27, .x30].foldr
-    (fun r body => .frame (.push r) body (.pop r))
+    (fun r body => Impl.StackScratch.AArch64.saving r body)
     (.seq (.block [.addImm .x .x25 .x0 0, .addImm .x .x26 .x1 0,
       .addImm .x .x27 .x2 0]) body)
 

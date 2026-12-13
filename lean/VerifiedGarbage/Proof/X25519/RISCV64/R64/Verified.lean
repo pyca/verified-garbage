@@ -1,22 +1,51 @@
 module
 
+public import VerifiedGarbage.Impl.X25519.RISCV64.R64
+public import VerifiedGarbage.Proof.Framework.RISCV64.Taint
 public import VerifiedGarbage.Proof.X25519.Contract
-public import VerifiedGarbage.Proof.X25519.RISCV64.R64.Ladder
+public import VerifiedGarbage.Proof.X25519.RISCV64.Freeze
 public import VerifiedGarbage.Proof.X25519.RISCV64.Invert
+public import VerifiedGarbage.Proof.X25519.RISCV64.R64.Ladder
+public import VerifiedGarbage.Spec.X25519.Contract
 public import VerifiedGarbage.TCB.Artifact
 public import VerifiedGarbage.TCB.RISCV64.Isa
-public import VerifiedGarbage.Proof.X25519.RISCV64.Freeze
-import VerifiedGarbage.Proof.Framework.Offset
-import VerifiedGarbage.Proof.X25519.RISCV64.Mul
-import VerifiedGarbage.Proof.X25519.RISCV64.Bits
-public import VerifiedGarbage.Impl.X25519.RISCV64.R64
-public import VerifiedGarbage.Spec.X25519.Contract
-import VerifiedGarbage.Proof.X25519.RISCV64.R64.CT
-import VerifiedGarbage.Proof.Framework.Contract
 public import VerifiedGarbage.TCB.RISCV64.Target
+import VerifiedGarbage.Proof.Framework.Contract
+import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.RISCV64.Keep
 import VerifiedGarbage.Proof.Framework.RegionsSub
 import VerifiedGarbage.Proof.Framework.Taint
+import VerifiedGarbage.Proof.X25519.RISCV64.Bits
+import VerifiedGarbage.Proof.X25519.RISCV64.Mul
+meta import VerifiedGarbage.Impl.X25519.RISCV64.R64
+meta import VerifiedGarbage.Proof.Framework.RISCV64.Taint
+
+/-!
+# X25519 on RISC-V, 64-bit limbs: constant time
+
+Only the pointers in `a0`–`a3` are public; the taint analysis (`taint_decide`)
+finds that every branch and address depends on them and on the loop counters
+alone.
+-/
+
+@[expose] public section
+
+namespace VG.Proof.X25519.RISCV64.R64
+
+open VG VG.RISCV64
+
+theorem x25519_ct {Pre : State → Prop} {Pub : State → State → Prop}
+    (hpub : ∀ s₁ s₂, Pre s₁ → Pre s₂ → Pub s₁ s₂ →
+      s₁.sp = s₂.sp ∧ ∀ r ∈ [Reg.a0, .a1, .a2, .a3], s₁.gpr r = s₂.gpr r) :
+    ConstantTime isa Pre Pub Impl.X25519.RISCV64.R64.x25519 :=
+  VG.Taint.constantTime (A := taint) (Taint.ofRegs [.a0, .a1, .a2, .a3])
+    (fun s₁ s₂ h₁ h₂ hp => by
+      obtain ⟨hsp, hr⟩ := hpub s₁ s₂ h₁ h₂ hp
+      exact ⟨hsp, fun r h => hr r (by simpa using h)⟩) (by taint_decide)
+
+end VG.Proof.X25519.RISCV64.R64
+
+end
 
 /-! ### `X25519.RISCV64.Main`, which only this module used -/
 
@@ -85,7 +114,6 @@ end VG.Proof.X25519.RISCV64
 end
 
 end
-
 
 /-!
 # X25519 on RISC-V, 64-bit limbs: verified

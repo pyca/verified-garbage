@@ -37,9 +37,7 @@ import VerifiedGarbage.Proof.Bignum.Octets
 import VerifiedGarbage.Proof.Ffdh.Arm.Block
 import VerifiedGarbage.Proof.Ffdh.Arm.EntryStore
 import VerifiedGarbage.Proof.Ffdh.Arm.FrameCT
-import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.CTCandidateResult
 import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.CTExponentLoop
-import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.CTLimitedResult
 import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.CTLocal
 import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.CTPieces
 import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.CTQOdd

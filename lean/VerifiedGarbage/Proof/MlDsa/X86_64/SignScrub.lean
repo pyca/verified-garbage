@@ -54,7 +54,6 @@ public import VerifiedGarbage.Proof.MlDsa.X86_64.Pack.SimpleBitPack
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Pack.Unpack
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.BallCT
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Verify.CTCompute
-public import VerifiedGarbage.Proof.MlDsa.X86_64.Verify.CTSample
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Verify.CTStages
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Verify.Control
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Verify.Correct

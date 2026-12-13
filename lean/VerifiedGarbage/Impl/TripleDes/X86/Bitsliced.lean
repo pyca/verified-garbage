@@ -28,7 +28,8 @@ words between are the caller's.
 
 * Block `b`'s low word (its first four bytes, as a little-endian word) is
   copied to state word `b` and its high word to state word `32 + b`; each
-  half is transposed in place, so that word `j` holds bit `j` of every block
+  half is transposed in place (a call of `vg_triple_des_transpose`,
+  `transposeCall`, both ways), so that word `j` holds bit `j` of every block
   (`BitsliceLayout`, with 32-bit words); IP only renames words.
 * A round copies its key's two words into the working space and steps the
   key pointer. S-box `j`'s input `i` is key bit `inBit j i` as a mask (the
@@ -470,11 +471,15 @@ def loadState : List Instr :=
 def storeState : List Instr :=
   (List.range 64).flatMap fun j => [.mov .eax (.mem (ws (stSlot j))), .store (ws (bufWord j)) .eax]
 
+/-- `vg_triple_des_transpose`: the transposition, which both functions call
+both ways (4 bytes of stack, the return address). -/
+def transposeCall : Prog isa := .call "vg_triple_des_transpose" (.block transpose)
+
 /-- The blocks into the state words, through the transposition, the three
 passes of the direction `d` and the transposition back, and out again. -/
 def batch (d : Direction) : Prog isa :=
-  .seq (.block (enter ++ loadState)) (.seq (.block transpose) (.seq (passes d)
-    (.seq (.block transpose) (.block (storeState ++ leave)))))
+  .seq (.block (enter ++ loadState)) (.seq transposeCall (.seq (passes d)
+    (.seq transposeCall (.block (storeState ++ leave)))))
 
 def encryptBatch : Prog isa := batch .encrypt
 def decryptBatch : Prog isa := batch .decrypt

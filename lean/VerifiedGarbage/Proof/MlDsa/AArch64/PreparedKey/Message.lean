@@ -955,9 +955,9 @@ theorem message_sign_fn (v : Proof.Sha3.AArch64.Permutation) {p : Params} (hp : 
     (name : String) (prepared : Bool) : MessageSignFn p prepared (signCode v p name prepared) := by
   refine ⟨sign_entry_verified v hp name prepared,⟨?_, ?_⟩⟩
   · have hd := (sign_withCache_dle v hp).le
-    simpa only [signCode,Impl.MlDsa.AArch64.PreparedKey.Sign.entry,
+    simpa only [signCode,Impl.MlDsa.AArch64.PreparedKey.Sign.entry, Impl.StackScratch.AArch64.saving, Nat.max_zero,
       Code.aarch64Depth,Instr.frameUnits,Nat.zero_max] using Nat.add_le_add_right hd 1
-  · simp only [signCode,Impl.MlDsa.AArch64.PreparedKey.Sign.entry,Code.all,(sign_withCache_dle v hp).nd,Bool.and_true]
+  · simp only [signCode,Impl.MlDsa.AArch64.PreparedKey.Sign.entry, Impl.StackScratch.AArch64.saving,Code.all,(sign_withCache_dle v hp).nd,Bool.and_true]
     split <;> simp only [List.all_append, VG.Proof.MlDsa.AArch64.lea_noDit, VG.Proof.MlDsa.AArch64.movV_noDit,
       Bool.and_true] <;> rfl
 
