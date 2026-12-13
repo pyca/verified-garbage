@@ -37,7 +37,6 @@ import VerifiedGarbage.Proof.Framework.X86_64.ResidueTaintSound
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubChunks
 public import VerifiedGarbage.Proof.Variants.AesGcm.X86_64.AesNiPclmulAvx
 public import VerifiedGarbage.Proof.Variants.AesGcm.X86_64.VaesVpclmulAvx512
-public import VerifiedGarbage.Proof.AesGcm.X86_64.Blocks.Base
 import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
 import VerifiedGarbage.Proof.Framework.X86_64.Reduce
 import VerifiedGarbage.Proof.Framework.Semantics

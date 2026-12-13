@@ -6,7 +6,6 @@ public import VerifiedGarbage.Proof.MlDsa.AArch64.Call.Call
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.Representation
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResponseAdd
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResponseLoop
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResponseWord
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResponseZInit
 public import VerifiedGarbage.Proof.MlDsa.Arith.Mem
 public import VerifiedGarbage.Proof.MlDsa.ResponseZContract

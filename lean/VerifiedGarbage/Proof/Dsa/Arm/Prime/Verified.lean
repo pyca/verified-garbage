@@ -40,7 +40,6 @@ public import VerifiedGarbage.Impl.Dsa.Arm.ProbablePrime
 public import VerifiedGarbage.Proof.Dsa.Arm.Prime.Base
 public import VerifiedGarbage.Proof.Framework.Semantics
 public import VerifiedGarbage.TCB.Arm.Target
-import VerifiedGarbage.Proof.Dsa.Arm.Prime.Load1
 import VerifiedGarbage.Proof.Dsa.Arm.Prime.Trial2
 import VerifiedGarbage.Proof.Dsa.Arm.Prime.Seqs
 import VerifiedGarbage.Proof.RsaKeyGen.Arm.Key.St

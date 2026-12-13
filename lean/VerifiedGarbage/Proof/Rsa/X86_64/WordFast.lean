@@ -2,7 +2,6 @@ module
 
 public import VerifiedGarbage.Proof.Rsa.X86_64.WordInit
 import VerifiedGarbage.Proof.Bignum.X86_64.R2wStep
-public import VerifiedGarbage.Proof.Rsa.X86_64.WordSetup
 import VerifiedGarbage.Proof.Rsa.X86_64.Loops
 import VerifiedGarbage.Proof.Bignum.X86_64.R2wDiv
 import VerifiedGarbage.Proof.Bignum.X86_64.R2

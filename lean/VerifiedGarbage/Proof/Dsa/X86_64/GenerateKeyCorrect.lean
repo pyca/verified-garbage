@@ -26,7 +26,6 @@ public import VerifiedGarbage.Proof.Dsa.X86_64.RandomSignFrame
 public import VerifiedGarbage.Proof.Dsa.X86_64.RandomSignEnv
 import VerifiedGarbage.Proof.Bignum.X86_64.CrtSel
 public import VerifiedGarbage.Spec.Dsa.Generate
-public import VerifiedGarbage.Proof.Dsa.X86_64.RandomState
 import VerifiedGarbage.Proof.Bignum.X86_64.PubCode
 import VerifiedGarbage.Proof.Dsa.RandomEncoding
 import VerifiedGarbage.Proof.Framework.RegionsSub

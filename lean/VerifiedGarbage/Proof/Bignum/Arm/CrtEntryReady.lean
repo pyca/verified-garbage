@@ -61,7 +61,6 @@ import VerifiedGarbage.Proof.Bignum.Arm.PcEntry
 import VerifiedGarbage.Proof.Bignum.Arm.PcEntryMemory
 import VerifiedGarbage.Proof.Bignum.Arm.PublicPush
 import VerifiedGarbage.Proof.Bignum.Arm.ReduceOperand
-import VerifiedGarbage.Proof.Bignum.Arm.ReduceOperandCT
 import VerifiedGarbage.Proof.Bignum.Arm.SaveAcceptanceCT
 import VerifiedGarbage.Proof.Bignum.Arm.SavedOperandLayout
 import VerifiedGarbage.Proof.Bignum.Arm.SavedOperandLayoutCT

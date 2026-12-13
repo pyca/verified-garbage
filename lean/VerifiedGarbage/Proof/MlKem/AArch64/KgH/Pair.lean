@@ -38,7 +38,6 @@ public import VerifiedGarbage.Proof.MlKem.AArch64.Optimized.KemMatrixCall
 public import VerifiedGarbage.Proof.MlKem.AArch64.Paired.LastStart
 public import VerifiedGarbage.Proof.MlKem.AArch64.Paired.Resume
 public import VerifiedGarbage.Proof.MlKem.AArch64.Paired.FastFinish
-public import VerifiedGarbage.Proof.MlKem.AArch64.KgCommon
 
 /-! ### `MlKem.AArch64.Optimized.KeyGenMatrixLast`, which this module and modules that import it used -/
 

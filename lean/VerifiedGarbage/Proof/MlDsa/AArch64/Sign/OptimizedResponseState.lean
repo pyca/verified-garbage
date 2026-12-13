@@ -2,7 +2,6 @@ module
 
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedMasks
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.PhaseK
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.Windows
 import VerifiedGarbage.Proof.MlDsa.Sign.Mem
 
 /-! # ML-DSA signing on AArch64: what the checks of an iteration keep -/

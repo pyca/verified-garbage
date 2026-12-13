@@ -1,7 +1,6 @@
 module
 
 public import VerifiedGarbage.Impl.AesGcm.Arm.Contiguous
-public import VerifiedGarbage.Proof.AesGcm.Arm.ArgSlots
 public import VerifiedGarbage.Proof.AesGcm.Arm.CTOpen
 public import VerifiedGarbage.Proof.AesGcm.Arm.Contiguous.Body
 public import VerifiedGarbage.Proof.AesGcm.Arm.Scrub

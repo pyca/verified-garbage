@@ -4,7 +4,6 @@ public import VerifiedGarbage.Impl.Dsa.X86.GenerateKey
 public import VerifiedGarbage.Proof.Dsa.X86.KeyRandom.CTDefs
 public import VerifiedGarbage.Proof.Dsa.X86.KeyRandom.CheckCall
 public import VerifiedGarbage.Proof.Dsa.X86.KeyRandom.Finish
-public import VerifiedGarbage.Proof.Dsa.X86.KeyRandom.Invoke
 public import VerifiedGarbage.Proof.Dsa.X86.KeyRandom.InvokeTiming
 public import VerifiedGarbage.Proof.Dsa.X86.KeyRandom.Result
 public import VerifiedGarbage.Proof.Mont.Words32

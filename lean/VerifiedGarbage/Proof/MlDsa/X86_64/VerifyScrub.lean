@@ -41,7 +41,6 @@ public import VerifiedGarbage.Proof.MlDsa.X86_64.Message.SignVerified
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Message.SignCT
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Message.SignCorrect
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Verify.Instrs
-public import VerifiedGarbage.Proof.MlDsa.X86_64.Message.VerifyFn
 public import VerifiedGarbage.Proof.MlDsa.Verify.Bounds
 public import VerifiedGarbage.Proof.MlDsa.Verify.Mem
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.Same

@@ -28,7 +28,6 @@ public import VerifiedGarbage.Proof.Dsa.X86.RandomTwo
 public import VerifiedGarbage.Impl.Dsa.X86.Random
 meta import VerifiedGarbage.Proof.Dsa.X86.RandomTwo
 meta import VerifiedGarbage.Impl.Dsa.X86.Random
-public import VerifiedGarbage.Proof.Dsa.X86.RandomCandidate
 
 /-! ### `Dsa.X86.RandomCTDefs`, which only this module used -/
 

@@ -13,9 +13,7 @@ public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.InverseFinalSlice
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.InverseStaticCore
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.InverseTraversal
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.PairedEntryAccess
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.PairedFinalMemory
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.PairedFirstMemory
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.PairedKernelReady
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.PairedSaved
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.PairedTableMemory
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ProductLoad

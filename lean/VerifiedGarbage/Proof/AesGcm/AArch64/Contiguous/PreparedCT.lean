@@ -1,6 +1,5 @@
 module
 
-public import VerifiedGarbage.Proof.AesGcm.AArch64.Contiguous.Batches
 public import VerifiedGarbage.Proof.AesGcm.AArch64.Contiguous.PreparedSeal
 public import VerifiedGarbage.Proof.AesGcm.AArch64.Stitch.CT
 import VerifiedGarbage.Proof.AesGcm.AArch64.DirectGather.GenericAlignedCT

@@ -9,7 +9,6 @@ public import VerifiedGarbage.Proof.Dsa.Generation.QCandidate
 -- Proofs inside exposed definitions (structure values) use these: Lean needs them public.
 public import VerifiedGarbage.Proof.Bignum.Octets -- shake: keep
 public import VerifiedGarbage.Proof.Dsa.Encoding -- shake: keep
-public import VerifiedGarbage.Proof.Dsa.AArch64.Generation.PPrimalityPlan
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.Offset
 public import VerifiedGarbage.Proof.Dsa.AArch64.Generation.SearchPlan

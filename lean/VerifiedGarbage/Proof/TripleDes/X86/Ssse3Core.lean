@@ -11,8 +11,6 @@ import VerifiedGarbage.Proof.Framework.X86.Sse
 import VerifiedGarbage.Proof.Framework.X86.SymFrame
 import VerifiedGarbage.Proof.TripleDes.Word
 import VerifiedGarbage.Proof.TripleDes.Schedule
-import VerifiedGarbage.Proof.TripleDes.X86.Bytes
-import VerifiedGarbage.Proof.TripleDes.X86.WordStore
 
 /-!
 # Triple DES's core by `pshufb` on x86 (32-bit): what the code does

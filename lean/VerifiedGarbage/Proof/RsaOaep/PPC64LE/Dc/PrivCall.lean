@@ -1,7 +1,6 @@
 module
 
 public import VerifiedGarbage.Proof.Rsa.PPC64LE.PrivCorrect
-public import VerifiedGarbage.Proof.Rsa.PPC64LE.PrivPreCopy
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.AddrArith
 public import VerifiedGarbage.Proof.Rsa.PPC64LE.PrivPCT
