@@ -81,10 +81,13 @@ theorem rhoM_next {d : Nat} {L : Nat → Nat} {m m' : Mem} (h : Wide.RhoM 8 d L 
     (hW : ∀ w ∈ W, w.1 + w.2 ≤ d ∨ d + 64 ≤ w.1) (hd : d + 64 ≤ 8192) : Wide.RhoM 8 d L base m' := fun i hi => by
   rw [hU.word (fun w hw => by have := hW w hw; omega) (by omega)]; exact h i hi
 
-theorem comb4_sum {s : State} (hs : Scr s base 8192) (hT : HTab4 base T s) :
-    WP isa (.seq init4 (.seq set4.inline (.seq mid.inline (.seq passes.inline (hsum4 8 VG.Impl.Fe48.X86_64.P384.SLOTS VG.Impl.Fe48.X86_64.P384.mul4 W4 RI4 ONE).inline)))) s
-      fun t => P384.Comb.CR base t ∧ KeepRegs (.r10 :: stepR) s t ∧ Unch base combW s.mem t.mem ∧ t.syms = s.syms ∧
-        Holds 0 8 t one4 (sXk P384.Comb.rho ((accF s.mem T (Bk s.mem base) 0).add (accF s.mem T (Bk s.mem base) 1).dbl)) := by
+/-- What the comb leaves before `toR`. -/
+def SumPost (base T : Addr) (s t : State) : Prop :=
+  P384.Comb.CR base t ∧ KeepRegs (.r10 :: stepR) s t ∧ Unch base combW s.mem t.mem ∧ t.syms = s.syms ∧
+    Holds 0 8 t one4 (sXk P384.Comb.rho ((accF s.mem T (Bk s.mem base) 0).add (accF s.mem T (Bk s.mem base) 1).dbl))
+
+theorem comb4_sum {s : State} (hs : Scr s base 8192) (hT : HTab4 base T s) {c : Prog isa} {Q : State → Prop} (hc : ∀ t, SumPost base T s t → WP isa c t Q) :
+    WP isa (.seq init4 (.seq set4.inline (.seq mid.inline (.seq passes.inline (.seq (hsum4 8 VG.Impl.Fe48.X86_64.P384.SLOTS VG.Impl.Fe48.X86_64.P384.mul4 W4 RI4 ONE).inline c))))) s Q := by
   have nw := hs.nowrap
   refine WP.seq (WP.mono_syms (init4_ok hs) fun a ⟨Ra, Ba, B2a, sga, pa, onea, ria, ab, ka, Ua⟩ sa => ?_)
   have Ta : HTab4 base T a := hT.next ka sa
@@ -125,12 +128,36 @@ theorem comb4_sum {s : State} (hs : Scr s base 8192) (hT : HTab4 base T s) :
     have hi : i < 4 := hi
     rcases (by omega : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3) with rfl | rfl | rfl | rfl <;>
       simp only [vals, cX, accF, List.getD_cons_zero, List.getD_cons_succ, Fin.mul_one]
-  refine WP.mono_syms (Sum4.hsum4_ok Sum4.wokS Sum4.sokS Sum4.dokS (by decide) (mul4 := VG.Impl.Fe48.X86_64.P384.mul4) rfl P384.Comb.ri_l one_l (by rw [Fin.one_mul]; rfl) (d := 7680) (e := 8112)
+  refine WP.seq (WP.mono_syms (Sum4.hsum4_ok Sum4.wokS Sum4.sokS Sum4.dokS (by decide) (mul4 := VG.Impl.Fe48.X86_64.P384.mul4) rfl P384.Comb.ri_l one_l (by rw [Fin.one_mul]; rfl) (d := 7680) (e := 8112)
     (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rd (rhoM_next ria Uad (by decide) (by decide)) (rhoM_next onea Uad (by decide) (by decide)) hH)
-    fun t ⟨⟨kt, Ut⟩, Ht⟩ st => ?_
+    fun t ⟨⟨kt, Ut⟩, Ht⟩ st => hc t ?_)
   have CRd : P384.Comb.CR base d := ⟨Id.rd.scr, fun i hi => Id.rd.k i hi, Id.rd.r10⟩
   refine ⟨CRd.next kt (by decide) Ut (by decide), ?_, (Usd.trans Ut).cover (by decide), by rw [st, sd, sc', sb', sa], Ht⟩
   exact ((((ka.mono (by decide)).trans (kb.mono (by decide))).trans (kc.mono (by decide))).trans (kd.mono (by decide))).trans (kt.mono (by decide))
+
+
+/-- What the comb writes. -/
+def fW4 : List (Nat × Nat) := (736, 192) :: (4048, 48) :: combW
+
+theorem rho_ne : P384.Comb.rho ≠ 0 := fun h0 => P384.Comb.rho9 (by rw [h0, Fin.zero_mul])
+
+theorem out_sXk (hC : Law Cv) {A : J3 p} {Q : Spec.Weierstrass.Point Cv} (hJ : InvJ Cv A.X A.Y A.Z Q) (hQ : Q ≠ .infinity) {x y z : Fin p}
+    (ex : x = sXk P384.Comb.rho A 0 * P384.Comb.rho) (ey : y = sXk P384.Comb.rho A 1 * P384.Comb.rho) (ez : z = sXk P384.Comb.rho A 2) : Rep Cv x y z Q :=
+  OddComb.out_rep hC rho_ne hJ hQ (ex.trans (Fin.mul_comm _ _)) (ey.trans (Fin.mul_comm _ _)) ez
+
+/-- The comb, as code: its output represents what the sum of the accumulators does. -/
+theorem comb4_out {M : Impl.Mont.Mod} (h : P384.Comb.MP M) {s : State} (hs : Scr s base 8192) (hM : ModOkW M 8192 p s.mem base) (hT : HTab4 base T s) :
+    WP isa (comb4 M).inline s fun t => KeepRegs (powClob 6) s t ∧ Unch base fW4 s.mem t.mem ∧ ModOkW M 8192 p t.mem base ∧
+      (∀ a ∈ [736, 784, 832], wordsVal t.mem base a 6 < p) ∧
+      (Law Cv → ∀ Q : Spec.Weierstrass.Point Cv,
+        InvJ Cv ((accF s.mem T (Bk s.mem base) 0).add (accF s.mem T (Bk s.mem base) 1).dbl).X ((accF s.mem T (Bk s.mem base) 0).add (accF s.mem T (Bk s.mem base) 1).dbl).Y
+          ((accF s.mem T (Bk s.mem base) 0).add (accF s.mem T (Bk s.mem base) 1).dbl).Z Q → Q ≠ .infinity →
+        Rep Cv (P384.Comb.tm base t.mem 736) (P384.Comb.tm base t.mem 784) (P384.Comb.tm base t.mem 832) Q) := by
+  have nw := hs.nowrap
+  refine comb4_sum hs hT fun d ⟨Rd, kd, Ud, _, Hd⟩ => ?_
+  have Ud' : Unch base fW4 s.mem d.mem := Ud.cover (by decide)
+  refine WP.mono (P384.Comb.toR_ok h Rd (hM.unch Ud' (by rw [h.n, h.mo]; decide) nw) Hd) fun t ⟨Ft, Mt, lt, ex, ey, ez⟩ => ?_
+  refine ⟨(kd.mono (by decide)).trans (Ft.keep.mono (by decide)), (Ud'.trans Ft.unch).cover (by decide), Mt, lt, fun hC Q hJ hQ => out_sXk hC hJ hQ ex ey ez⟩
 
 end
 
