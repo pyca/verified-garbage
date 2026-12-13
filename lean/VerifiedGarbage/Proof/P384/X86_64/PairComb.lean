@@ -11,6 +11,7 @@ import VerifiedGarbage.Proof.Weierstrass.X86_64.HEntry
 import VerifiedGarbage.Proof.Weierstrass.X86_64.Copy
 import VerifiedGarbage.Proof.Weierstrass.X86_64.Loop
 import VerifiedGarbage.Proof.Weierstrass.HambPlanes
+import VerifiedGarbage.Proof.Weierstrass.HambTwo
 import VerifiedGarbage.Proof.Mont.X86_64.Ops
 
 -- separate module: the comb's loop, apart from the products' proofs (`PairsFn`), which it only calls
@@ -205,13 +206,12 @@ abbrev ρP (C : Curve) [NeZero C.p] : Fe C := rinv C.p (2 ^ (64 * 6))
 /-- The entry index of comb `j` (from 1). -/
 abbrev idxP (B j : Nat) : Nat := hIdx (planes B 4 (6 * 16)) 6 1 j 0 + 1
 
-/-- The loop's invariant at `rbx = j`, sum `z`: the registers but `pClob`, `rsi` at `RSIW`, the memory
+/-- The loop's invariant for comb `j` (`rbx = j` apart), sum `z`: the registers but `pClob`, `rsi` at `RSIW`, the memory
 but `CW`, `A` and `ZZZ` below `p`, XYZZ coordinates of `[z]P` with `ZZ`, `ZZZ` scaled by `R` where `g`
 holds, and the accumulators after the 16 units of the selection of comb `j - 1`. -/
 structure CInv (K : TCombCfg) (C : Curve) [NeZero C.p] (P : Point C) (base : Addr) (size B : Nat) (T : Addr)
     (s₀ s : State) (g : Prop) (z : Int) (j : Nat) : Prop where
   scr : Scr s base size
-  rbx : s.gpr .rbx = BitVec.ofNat 64 j
   gpr : ∀ r, r ∉ pClob → s.gpr r = s₀.gpr r
   rsi : word s.mem base RSIW = s₀.gpr .rsi
   mem : ∀ x, ¬ CW (ofs base x) → s.mem x = s₀.mem x
@@ -306,9 +306,11 @@ variable {K : TCombCfg} {tsym : String} {oneS : Nat} {C : Curve} {P : Point C} {
 /-- The head of step `j`: the entry of comb `j - 1` (negated for a clear top tooth) in `E.x`, `E.y`,
 `rbx = j - 1`, and the selection of comb `j - 2` (`0` for `j = 1`) set up. -/
 theorem headP_ok (hk : PK K oneS) (hF : CFix K tsym C P base size B T tbl s₀) [NeZero C.p] {g : Prop} {z : Int}
-    {j : Nat} {s : State} (h1 : 1 ≤ j) (hj : j < 64) (hI : CInv K C P base size B T s₀ s g z j) :
+    {j : Nat} {s : State} (h1 : 1 ≤ j) (hj : j < 64) (hI : CInv K C P base size B T s₀ s g z j)
+    (hb : s.gpr .rbx = BitVec.ofNat 64 j) :
     WP isa (.block (fold K ++ ([.alu .sub .rbx (.imm 1)] ++ (K.hnegY 1 0 ++ nextSel K tsym)))) s fun t =>
-      Scr t base size ∧ t.gpr .rbx = BitVec.ofNat 64 (j - 1) ∧ Fr pClob base Wh s t ∧ t.syms = s.syms ∧
+      Scr t base size ∧ t.gpr .rbx = BitVec.ofNat 64 (j - 1) ∧ word t.mem base RBXW = BitVec.ofNat 64 (j - 1) ∧
+      Fr pClob base Wh s t ∧ t.syms = s.syms ∧
       wordsVal t.mem base 1024 6 = (combAt tbl ((j - 1) % 16) (idxP B (j - 1) - 1)).1 ∧
       wordsVal t.mem base 1072 6 = (if hTop (planes B 4 (6 * 16)) 6 1 (j - 1) 0 then
         (combAt tbl ((j - 1) % 16) (idxP B (j - 1) - 1)).2
@@ -340,7 +342,7 @@ theorem headP_ok (hk : PK K oneS) (hF : CFix K tsym C P base size B T tbl s₀) 
   have hM₁ : ∀ x, ¬ CW (ofs base x) → t₁.mem x = s₀.mem x := fun x hx =>
     (m₁ x fun h => hx (Wh_CW (.inl h))).trans (M₀ x hx)
   rw [WP.block_append_iff]
-  refine WP.mono_syms (decRbx_ok t₁ h1 (by omega) (by rw [g₁.1]; exact hI.rbx)) fun t₂ ⟨b₂, k₂⟩ sy₂ => ?_
+  refine WP.mono_syms (decRbx_ok t₁ h1 (by omega) (by rw [g₁.1]; exact hb)) fun t₂ ⟨b₂, k₂⟩ sy₂ => ?_
   have hs₂ := hs₁.of_keeps k₂ (by decide)
   have hM₂ : ∀ x, ¬ CW (ofs base x) → t₂.mem x = s₀.mem x := fun x hx => by rw [k₂.2.1]; exact hM₁ x hx
   have hmod₂ : ModOkW K.M size C.p t₂.mem base := by
@@ -368,7 +370,7 @@ theorem headP_ok (hk : PK K oneS) (hF : CFix K tsym C P base size B T tbl s₀) 
   have hT₃ : t₃.syms tsym = T := by
     rw [sy₃, sy₂, sy₁, hI.syms]; exact hF.hT
   refine WP.mono (nextSel_ok K tsym hs₃ (by unfold RBXW; omega) hF.tb hk.w (by rw [hk.bits]; omega) hb₃ (by omega)
-    hbits₃ (by rw [hk.bits]; decide) (by rw [hk.bits]; decide) hT₃) fun t₄ ⟨a₄, b₄, f₄, y₄⟩ => ?_
+    hbits₃ (by rw [hk.bits]; decide) (by rw [hk.bits]; decide) hT₃) fun t₄ ⟨a₄, b₄, r₄, f₄, y₄⟩ => ?_
   rw [hk.w] at a₄
   have W4 : ∀ y, (selW y ∨ (RBXW ≤ y ∧ y < RBXW + 8)) → Wh y := fun y h => by
     rcases h with h | h
@@ -395,10 +397,161 @@ theorem headP_ok (hk : PK K oneS) (hF : CFix K tsym C P base size B T tbl s₀) 
       rcases h with h | h
       · exact .inr (.inr (.inl (tmp_selW h)))
       · exact .inr (.inr (.inr h)))
-  refine ⟨f₄.scr hs₃ (by decide), b₄, ((F₁.trans F₂).trans F₃).trans F₄, by rw [y₄, sy₃, sy₂, sy₁], ?_, ?_, a₄⟩
+  refine ⟨f₄.scr hs₃ (by decide), b₄, r₄, ((F₁.trans F₂).trans F₃).trans F₄, by rw [y₄, sy₃, sy₂, sy₁], ?_, ?_, a₄⟩
   · rw [wordsVal_fr F₂₄ (fun y h1 h2 h => by unfold Tmp P1L P2L O1W CTR P2H RBXW at h; omega) (by omega), k₂.2.1]
     exact x₁
   · rw [wordsVal_fr f₄ (fun y h1 h2 h => by unfold selW COLP CTR RBXW at h; omega) (by omega), v₃, hy₂]
+end
+
+section
+variable {K : TCombCfg} {tsym : String} {oneS : Nat} {C : Curve} {P : Point C} {base : Addr} {size B : Nat} {T : Addr}
+  {tbl : List (List (Nat × Nat))} {s₀ : State}
+
+theorem CFix.modAt (hk : PK K oneS) (hF : CFix K tsym C P base size B T tbl s₀) {t : State}
+    (hM : ∀ x, ¬ CW (ofs base x) → t.mem x = s₀.mem x) : ModOkW K.M size C.p t.mem base := by
+  obtain ⟨a, b, c, d, e, f, g'⟩ := hF.mod
+  refine ⟨a, b, c, d, ?_, f, g'⟩
+  rw [hk.mo, hk.n6, wv_s0 hM (fun y h1 h2 h => by have := CW_iv h; omega) (by decide)]
+  have := hF.mod.val; rw [hk.mo, hk.n6] at this; exact this
+
+theorem maddW : ∀ o ∈ maddI.map (pσ smC), o ∈ cWr := by decide
+theorem dblW : ∀ o ∈ dblI.map (pσ sdC), o ∈ cWr := by decide
+
+theorem PW_CW {L : List Nat} (hL : ∀ o ∈ L, o ∈ cWr) {y : Nat} (h : PW L y) : CW y := .inl (PW.mono hL h)
+
+theorem selV0 (m₀ : Mem) (B : Addr) (i : Nat) :
+    SelV m₀ B i (fun _ _ => 0) 0 (sel0 true (fun _ => 0) B) := by
+  refine ⟨rfl, by simp [sel0], fun q _ l _ => ?_⟩
+  simp only [sel0, ↓reduceIte, accW, Nat.not_lt_zero, and_false]
+  show (0 : BitVec 128).extractLsb' (64 * l) 64 = _
+  simp
+
+/-- A step's mixed addition: the sum plus the entry of comb `j - 1`, `rbx = j - 1` kept at `RBXW`. -/
+theorem maddStep_ok (hk : PK K oneS) (hF : CFix K tsym C P base size B T tbl s₀) [NeZero C.p] {g : Prop} {z : Int}
+    {j : Nat} {s : State} (h1 : 1 ≤ j) (hj : j < 64)
+    (hsafe : g → ¬ (C.n : Int) ∣ z ∧ ¬ (C.n : Int) ∣ (z - hDig B 6 4 ((j - 1) % 16) ((j - 1) / 16)))
+    (hI : CInv K C P base size B T s₀ s g z j) (hb : s.gpr .rbx = BitVec.ofNat 64 j) :
+    WP isa (.seq (.block (fold K ++ ([.alu .sub .rbx (.imm 1)] ++ (K.hnegY 1 0 ++ nextSel K tsym))))
+      (pprog K.M (maddP (sm K oneS))).inline) s fun t =>
+      CInv K C P base size B T s₀ t g (z + hDig B 6 4 ((j - 1) % 16) ((j - 1) / 16)) (j - 1) ∧
+        word t.mem base RBXW = BitVec.ofNat 64 (j - 1) := by
+  have hn := hI.scr.nowrap
+  have hsz4 := hF.ctx.sz
+  have hp := hF.hp
+  have hlen : (tcombWordsCols 6 tbl).length = 6144 := by
+    unfold tcombWordsCols
+    rw [List.length_flatMap, show (tbl.map fun t => ((List.range (2 * 6)).flatMap fun c => t.map fun e =>
+        wordOf (if c < 6 then e.1 else e.2) (c % 6)).length) = tbl.map fun _ => 384 from
+      List.map_congr_left fun t ht => by
+        simp only [List.length_flatMap, List.length_map, tbl_len hF.hamb t ht, List.map_const', List.length_range]
+        decide, sum_const, hF.hamb.len]
+  refine WP.seq (WP.mono_syms (headP_ok hk hF h1 hj hI hb) fun u ⟨hsu, _, wu, Fu, syu, xu, yu, au⟩ syu' => ?_)
+  have hMu : ∀ x, ¬ CW (ofs base x) → u.mem x = s₀.mem x := fun x hx =>
+    (Fu.mem x fun h => hx (Wh_CW h)).trans (hI.mem x hx)
+  have hAu : ∀ x ∈ [736, 784, 832, 1408], wordsVal u.mem base x 6 = wordsVal s.mem base x 6 := by
+    intro x hx
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+    rcases hx with rfl | rfl | rfl | rfl <;>
+      exact wordsVal_fr Fu (fun y h1 h2 h => by unfold Wh Tmp P1L P2L O1W CTR P2H RBXW at h; omega) (by omega)
+  have hc16 : (j - 1) % 16 < 16 := Nat.mod_lt _ (by decide)
+  have hidx := hIdx_lt (planes B 4 (6 * 16)) 6 1 (j - 1) 0
+  have h32 : 2 ^ (6 - 1) = 32 := rfl
+  rw [h32] at hidx
+  have hidx' := hIdx_lt (planes B 4 (6 * 16)) 6 1 (j - 1 - 1) 0
+  rw [h32] at hidx'
+  have hlt := hF.hamb.lt ((j - 1) % 16) hc16 (idxP B (j - 1) - 1) (by unfold idxP; omega)
+  have hxs : wordsVal u.mem base 1024 6 < C.p := by rw [xu]; exact hlt.1
+  have hys : wordsVal u.mem base 1072 6 < C.p := by
+    rw [yu]; split
+    · exact hlt.2
+    · exact Nat.mod_lt _ (by omega)
+  have Iu : Inv K.M base size C.p cSl [736, 784, 832, 1408, 1024, 1072] (tmv C 6 base u) u := by
+    refine ⟨hsu, hF.modAt hk hMu, fun x hx => ?_, fun x hx => ?_, fun x hx => by rw [hk.n6]⟩
+    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+      unfold cSl; rcases hx with rfl | rfl | rfl | rfl | rfl | rfl <;> simp
+    · rw [hk.n6]
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+      rcases hx with rfl | rfl | rfl | rfl | rfl | rfl
+      · rw [hAu _ (by simp)]; exact hI.lt _ (by simp)
+      · rw [hAu _ (by simp)]; exact hI.lt _ (by simp)
+      · rw [hAu _ (by simp)]; exact hI.lt _ (by simp)
+      · rw [hAu _ (by simp)]; exact hI.lt _ (by simp)
+      · exact hxs
+      · exact hys
+  have hσ : SelOk base size s₀.mem (bc32 (BitVec.ofNat 32 (idxP B (j - 1 - 1)))) (bc32 (BitVec.ofNat 32 2))
+      (sel0 true (fun _ => 0) (T + BitVec.ofNat 64 ((j - 1 - 1) % 16 * 3072))) (0 + 16) u :=
+    selOk_tbl (hF.tblAt hMu (Fu.rd.trans hI.rd) (Fu.wr.trans hI.wr)) hF.out (o := (j - 1 - 1) % 16 * 3072)
+      (by rw [hlen]; have := Nat.mod_lt (j - 1 - 1) (show 0 < 16 by decide); omega) (hF.far hMu) au rfl
+  rw [sm_eq hk]
+  refine WP.mono_syms (maddP_ok hF.ctx hp hF.unit (S := smC) (show (pAll smC).Nodup by decide) (fun x hx => by unfold cSl; exact hx) Iu (by simp [smC]) hσ)
+    fun v ⟨Fv, Iv, _, Sv, _⟩ syv => ?_
+  -- The selection after its 16 units.
+  have SV := SelV.steps (m₀ := s₀.mem) (B := T + BitVec.ofNat 64 ((j - 1 - 1) % 16 * 3072))
+    (i := idxP B (j - 1 - 1)) (ini := fun _ _ => 0) (by unfold idxP; omega) 16 (selV0 _ _ _) (by decide)
+  have hMv : ∀ x, ¬ CW (ofs base x) → v.mem x = s₀.mem x := fun x hx =>
+    (Fv.mem x fun h => hx (PW_CW maddW h)).trans (hMu x hx)
+  have Fsv : Fr pClob base CW s v := (Fu.mono (fun r h => h) fun _ h => Wh_CW h).trans
+    (Fv.mono (fun r h => h) fun _ h => PW_CW maddW h)
+  have nW : ∀ {y}, PW (maddI.map (pσ smC)) y → ¬ (2024 ≤ y ∧ y < 2032) ∧ ¬ (2608 ≤ y ∧ y < 2616) := by
+    intro y h
+    rcases h with h | ⟨o, ho, h⟩
+    · unfold Tmp P1L P2L O1W CTR P2H at h; omega
+    · simp only [maddI, pσ, pAll, smC, List.map_cons, List.map_nil, List.getD_cons_succ, List.getD_cons_zero,
+        List.mem_cons, List.not_mem_nil, or_false] at ho
+      omega
+  have hρ : ρP C * Fin.ofNat C.p (2 ^ (64 * 6)) = 1 := by
+    rw [Lean.Grind.CommSemiring.mul_comm]; exact mul_rinv hF.unit
+  refine ⟨⟨Iv.scr, fun r hr => (Fsv.gpr r hr).trans (hI.gpr r hr), ?_, hMv, Fsv.rd.trans hI.rd, Fsv.wr.trans hI.wr,
+    by rw [syv, syu', hI.syms], fun x hx => ?_, fun hg => ?_, fun q hq l hl => ?_⟩, ?_⟩
+  · rw [Fv.word (fun i hi h => by have := nW h; unfold RSIW at this; omega) (by decide),
+      Fu.word (fun i hi h => by unfold Wh Tmp P1L P2L O1W CTR P2H RBXW RSIW at h; omega) (by decide)]
+    exact hI.rsi
+  · have := Iv.lt x (by simp only [List.mem_cons, List.not_mem_nil, or_false] at hx ⊢; omega)
+    rwa [hk.n6] at this
+  · obtain ⟨hn0, hne⟩ := hsafe hg
+    have hv : ∀ x ∈ [736, 784, 832, 1408, 1024, 1072], tmv C 6 base v x =
+        runOps ((maddP smC).flatMap PStep.ops) (tmv C 6 base u) x := fun x hx => by
+      have := Iv.val x hx; rwa [hk.n6] at this
+    have hrun : (runOps ((maddP smC).flatMap PStep.ops) (tmv C 6 base u) 736,
+        runOps ((maddP smC).flatMap PStep.ops) (tmv C 6 base u) 784,
+        runOps ((maddP smC).flatMap PStep.ops) (tmv C 6 base u) 832,
+        runOps ((maddP smC).flatMap PStep.ops) (tmv C 6 base u) 1408) =
+        maddZF (tmv C 6 base u 736) (tmv C 6 base u 784) (tmv C 6 base u 832) (tmv C 6 base u 1024)
+          (tmv C 6 base u 1072) (tmv C 6 base u 1408) :=
+      maddP_run (S := smC) (show (pAll smC).Nodup by decide) (tmv C 6 base u)
+    have hu : ∀ x ∈ [736, 784, 832, 1408], tmv C 6 base u x = tmv C 6 base s x := fun x hx => by
+      show toM _ _ _ = toM _ _ _; rw [hAu x hx]
+    have hrep : InvZ C (tmv C 6 base u 736) (tmv C 6 base u 784) (tmv C 6 base u 832 * ρP C)
+        (tmv C 6 base u 1408 * ρP C) (zmul z P) := by
+      rw [hu _ (by simp), hu _ (by simp), hu _ (by simp), hu _ (by simp)]; exact hI.rep hg
+    have hR := entry_rep hF.law (hRows_of_hamb hF.hamb) (fun c hc m hm => (hF.hamb.lt c hc m hm).2) (B := B)
+      (j := j - 1) (by omega)
+    have e1 : tmv C 6 base u 1024 = Fin.ofNat C.p (combAt tbl ((j - 1) % 16) (hIdx (planes B 4 (6 * 16)) 6 1 (j - 1) 0)).1
+        * ρP C := by
+      show toM _ _ _ = _; rw [xu]; rfl
+    have e2 : tmv C 6 base u 1072 = Fin.ofNat C.p (if hTop (planes B 4 (6 * 16)) 6 1 (j - 1) 0 then
+        (combAt tbl ((j - 1) % 16) (hIdx (planes B 4 (6 * 16)) 6 1 (j - 1) 0)).2 else (0 + C.p -
+        (combAt tbl ((j - 1) % 16) (hIdx (planes B 4 (6 * 16)) 6 1 (j - 1) 0)).2) % C.p) * ρP C := by
+      show toM _ _ _ = _; rw [yu]; rfl
+    have hQa := Rep.eq_affine hF.law hR
+    have hQ0 : zmul z P ≠ .infinity := fun e => hn0 (by
+      have := hF.ord z 0 (by rw [e, zmul_zero']); simpa using this)
+    have hne' : zmul z P ≠ zmul (hDig B 6 4 ((j - 1) % 16) ((j - 1) / 16)) P := fun e => hne (hF.ord _ _ e)
+    have hon := hF.law.onCurve_zmul hF.hamb.onP (hDig B 6 4 ((j - 1) % 16) ((j - 1) / 16))
+    rw [hQa] at hon hne'
+    have h := invZ_madd hF.law hF.am3 hρ (hF.law.onCurve_zmul hF.hamb.onP z) hon hrep hQ0 hne'
+    rw [← hQa, hF.law.add_zmul hF.hamb.onP, ← e1, ← e2] at h
+    rw [hv 736 (by simp), hv 784 (by simp), hv 832 (by simp), hv 1408 (by simp)]
+    have k1 := congrArg Prod.fst hrun
+    have k2 := congrArg (fun q => q.2.1) hrun
+    have k3 := congrArg (fun q => q.2.2.1) hrun
+    have k4 := congrArg (fun q => q.2.2.2) hrun
+    dsimp only at k1 k2 k3 k4
+    rw [k1, k2, k3, k4]
+    exact h
+  · rw [Sv.at_.acc q hq]; exact SV.acc q hq l hl
+  · rw [Fv.word (fun i hi h => by have := nW h; unfold RBXW at this; omega) (by decide)]; exact wu
+
 end
 
 end VG.Proof.P384.X86_64.Pairs

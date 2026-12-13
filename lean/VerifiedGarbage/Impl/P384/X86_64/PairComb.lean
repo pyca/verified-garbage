@@ -92,16 +92,17 @@ def nextSel : List Instr := clamp ++ K.hdigit 1 0 ++ selBegin K tsym ++ [.mov .r
 def oneZero : List Instr := setConst 6 K.E.y 1 ++ zeroSel tsym
 
 /-- Comb `rbx - 1 = c + 16 r`: its entry from the accumulators, negated if its top tooth is clear,
-the next selection set up, the mixed addition (with the next selection's units), then `A`
-doubled where that was comb `0` of a round but round `0`, and `ZF` for `rbx = 0`. -/
+the next selection set up, the mixed addition (with the next selection's units), `rbx` back from
+`RBXW` (the products change it), then `A` doubled where that was comb `0` of a round but round `0`,
+and `ZF` for `rbx = 0`. -/
 def stepP : Prog isa :=
   .seq (.block (fold K ++ [.alu .sub .rbx (.imm 1)] ++ K.hnegY 1 0 ++ nextSel K tsym)) <|
   .seq (pprog K.M (maddP (sm K oneS))) <|
-  .seq (.block (TCombCfg.modNc 4 16 ++ [.alu .test .rax (.reg .rax)])) <|
+  .seq (.block (.mov .rbx (.mem (sc RBXW)) :: TCombCfg.modNc 4 16 ++ [.alu .test .rax (.reg .rax)])) <|
   .ite .ne (.block [.alu .test .rbx (.reg .rbx)])
     (.seq (.block [.alu .test .rbx (.reg .rbx)])
       (.ite .e (.block []) (.seq (.block (oneZero K tsym)) (.seq (pprog K.M (dblP (sd K oneS)))
-        (.block [.alu .test .rbx (.reg .rbx)])))))
+        (.block [.mov .rbx (.mem (sc RBXW)), .alu .test .rbx (.reg .rbx)])))))
 
 /-- The signed comb: `rsi` kept; `A` the entry of comb 15 of round 3 times `R²` (`X`, `Y`) and
 `R²` (`ZZ`, `ZZZ`); the next selection; the loop (`stepP`); `ZZ` and `ZZZ` unscaled, `A` in
@@ -112,7 +113,7 @@ def combP : Prog isa :=
   .seq selLoop <|
   .seq (.block (fold K ++ K.hnegY 1 0 ++ setConst 6 K.A.z rrP ++ copy 6 K.S.t5 K.A.z ++ zeroSel tsym)) <|
   .seq (pprog K.M [.mul2 K.A.x K.E.x K.A.z K.A.y K.E.y K.A.z]) <|
-  .seq (.block (nextSel K tsym)) <|
+  .seq (.block (.mov32 .rbx (.imm 63) :: nextSel K tsym)) <|
   .seq selLoop <|
   .seq (.loop (stepP K tsym oneS) .ne) <|
   .seq (.block (oneZero K tsym)) <|

@@ -546,7 +546,7 @@ theorem nextSel_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size)
     WP isa (.block (nextSel K tsym)) s fun t =>
       SelAt base (bc32 (BitVec.ofNat 32 (hIdx B K.w 1 (v - 1) 0 + 1))) (bc32 (BitVec.ofNat 32 2))
         (sel0 true (fun _ => 0) (T + BitVec.ofNat 64 ((v - 1) % 16 * 3072))) t ∧
-      t.gpr .rbx = BitVec.ofNat 64 v ∧
+      t.gpr .rbx = BitVec.ofNat 64 v ∧ word t.mem base RBXW = BitVec.ofNat 64 v ∧
       Fr [.rax, .rbx, .rcx, .rdx, .r8] base (fun y => selW y ∨ (RBXW ≤ y ∧ y < RBXW + 8)) s t ∧ t.syms = s.syms := by
   have hn := hs.nowrap
   simp only [nextSel, List.append_assoc]
@@ -574,7 +574,8 @@ theorem nextSel_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size)
     exact w₁
   simp only [runBlock_cons, runStep_some, runBlock_nil, exec, readSrc_sc hs₃ (d := RBXW) hsz, Option.map_some,
     RegUpd.gpr_setReg, ↓reduceIte, Option.some.injEq, exists_eq_left', hm₃]
-  refine ⟨⟨fun q hq => ?_, a₃.ctr, a₃.colp, a₃.idx, a₃.inc⟩, trivial, ⟨fun r hr => ?_, fun x hx => ?_, f₃.rd.trans
+  refine ⟨⟨fun q hq => ?_, a₃.ctr, a₃.colp, a₃.idx, a₃.inc⟩, trivial, by simpa [RegUpd.mem_setReg] using hm₃,
+    ⟨fun r hr => ?_, fun x hx => ?_, f₃.rd.trans
     (k₂.2.2.1.trans f₁.rd), f₃.wr.trans (k₂.2.2.2.trans f₁.wr)⟩, ?_⟩
   · rw [RegUpd.xmm_setReg, a₃.acc q hq]
     simp [sel0]
