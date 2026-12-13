@@ -182,7 +182,7 @@ theorem comb_acc (u : Bool) :
 /-- The comb's configuration: `comb_config`, the accumulator, and its XYZZ slots distinct. -/
 theorem comb_ucfg (hC : Law Spec.P521.curve) (u : Bool) :
     VG.Proof.Weierstrass.Arm.TCombUI.UCfgI (p521CombWith u) Spec.P521.curve
-      (ptN Spec.P521.curve Proof.P521.hcomb6P) VG.Impl.P521.hcomb6 (p521With u).hbW ((p521With u).sl ACC)
+      (ptN Spec.P521.curve Proof.P521.hcomb6P) VG.Impl.P521.hcomb6 2 (p521With u).hbW ((p521With u).sl ACC)
       (p521With u).accW where
   cfg := VG.Proof.P521.Arm.comb_config hC u
   acc := comb_acc u
@@ -191,7 +191,7 @@ theorem comb_ucfg (hC : Law Spec.P521.curve) (u : Bool) :
 /-- No addition of the comb is exceptional for any `k < n` (`Proof.P521.hcomb6Safe`). -/
 theorem comb_safe (u : Bool) : ∀ k < Spec.P521.curve.n,
     VG.Proof.Weierstrass.Arm.TCombUI.SafeU Spec.P521.curve
-      (k + (p521With u).hC0 (2 * ((p521CombWith u).w * (p521CombWith u).J))) (p521CombWith u).w (p521CombWith u).J := by
+      (k + (p521With u).hC0 (2 * ((p521CombWith u).w * (p521CombWith u).J))) (p521CombWith u).w (p521CombWith u).J 2 := by
   intro k hk
   obtain hc0 : (p521With u).hC0 (2 * ((p521CombWith u).w * (p521CombWith u).J)) = Proof.P521.hc0 := by
     cases u <;> rfl

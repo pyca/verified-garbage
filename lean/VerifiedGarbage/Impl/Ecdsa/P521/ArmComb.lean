@@ -40,7 +40,7 @@ def p521CombConsts : List (String × List (BitVec 64)) :=
 
 /-- The comb's code, from `k` in `K`: `vg_p521_mul_g`'s body. -/
 def combGeneratorP521With (u : Bool) : Prog VG.Arm.isa :=
-  (VG.Impl.Ecdsa.Arm.p521With u).hGenUW (p521CombWith u) VG.Impl.Ecdsa.Arm.K
+  (VG.Impl.Ecdsa.Arm.p521With u).hGenUW (p521CombWith u) 2 VG.Impl.Ecdsa.Arm.K
 
 /-- Where `vg_p521_mul_g` keeps the callee-saved registers: past `PT`'s first word, which the comb leaves alone (its accumulator is in the slots past the numbered ones). -/
 def mulGSaveP521With (u : Bool) : Nat := (VG.Impl.Ecdsa.Arm.p521With u).sl VG.Impl.Ecdsa.Arm.PT + 8
