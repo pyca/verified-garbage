@@ -1,8 +1,10 @@
 module
 
 public import VerifiedGarbage.Proof.Fe48.X86_64.Joint
+public import VerifiedGarbage.Proof.Fe48.X86_64.P384Joint
 public import VerifiedGarbage.Impl.Fe48.X86_64.P384HComb4
 import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.Mem
 import VerifiedGarbage.Proof.Framework.X86_64.Avx
@@ -24,7 +26,8 @@ quadwords of each `zmm` register are after each instruction (`Z1`), as `Q1` in
 namespace VG.Proof.Fe48.X86_64.P384.Pair
 
 open VG VG.X86_64
-open VG.Proof.Fe48.X86_64
+open VG.Proof.Fe48.X86_64 VG.Proof.Fe48.X86_64.P384
+open VG.Proof.Weierstrass (Unch)
 open VG.Proof.Mont VG.Proof.Mont.X86_64
 open VG.Proof.P256.X86_64.Ifma
 open VG.Proof.Bignum.X86_64.Ifma (qv qword_lane256 qword256_bcast vi vi_vreg)
@@ -188,6 +191,279 @@ theorem zst {r : Nat} {m : MemOp} (hr : InRegions s.wr (s.ea m) 64)
     (k : WP isa (.block is) (s.setMem (s.mem.writeW (s.ea m) (s.vz (v r) 3 ++ s.vz (v r) 2 ++ s.vz (v r) 1 ++ s.vz (v r) 0))) Q) :
     WP isa (.block (.e5Store m (v r) :: is)) s Q :=
   WP.block_cons_iff.2 ⟨_, by show s.store512 _ _ = _; rw [State.store512_eq, ite_eq_left hr], k⟩
+
+end
+
+/-! ## The conversion -/
+
+section
+variable {base : Addr} {s₀ : State} {bA bB : Bool}
+
+/-- Quadword `k` of limb `j` of slot `SN`: of the first entry, then of the second; lane 1 of each is `y`, the others `x`. -/
+def pv (m : Mem) (base : Addr) (bA bB : Bool) (j k : Nat) : BitVec 64 :=
+  if k < 4 then limL m (base + BitVec.ofNat 64 EN4) bA j (if k = 1 then 1 else 0)
+  else limL m (base + BitVec.ofNat 64 EN24) bB j (if k = 5 then 1 else 0)
+
+/-- After `i` limbs. -/
+structure PI (base : Addr) (s₀ : State) (bA bB : Bool) (i : Nat) (s : State) : Prop where
+  gpr : s.gpr = s₀.gpr
+  rd : s.rd = s₀.rd
+  wr : s.wr = s₀.wr
+  m29 : ∀ k < 8, zq s (v 29) k = if k = 1 ∨ k = 5 then BitVec.allOnes 64 else 0
+  m30 : ∀ k < 8, zq s (v 30) k = if k = 1 then sg bA else if k = 5 then sg bB else 0
+  mem : Unch base [(6144, 64 * i)] s₀.mem s.mem
+  out : ∀ j < i, ∀ k < 8, s.mem.readW (base + BitVec.ofNat 64 (6144 + 64 * j + 8 * k)) 64 = pv s₀.mem base bA bB j k
+
+theorem and48_shr (x : BitVec 64) : (x >>> 16) &&& BitVec.ofNat 64 (2 ^ 48 - 1) = x >>> 16 := by
+  apply BitVec.eq_of_toNat_eq
+  rw [and48, BitVec.toNat_ushiftRight, Nat.mod_eq_of_lt]
+  rw [Nat.shiftRight_eq_div_pow]
+  exact Nat.div_lt_of_lt_mul (by have := x.isLt; omega)
+
+
+theorem and48_shr' (x : BitVec 64) : (x >>> 16) &&& 281474976710655#64 = x >>> 16 := and48_shr x
+end
+
+section
+variable {base : Addr} {s₀ : State} {bA bB : Bool}
+
+theorem pi_read {i : Nat} {s : State} (hs : Scr s₀ base 8192) (h : PI base s₀ bA bB i s) {d : Nat} (hd : d + 8 ≤ 6144) :
+    s.mem.readW (base + BitVec.ofNat 64 d) 64 = s₀.mem.readW (base + BitVec.ofNat 64 d) 64 := by
+  have hn := hs.nowrap
+  refine Mem.readW_congr fun j hj => h.mem _ fun w hw => ?_
+  simp only [List.mem_singleton] at hw; subst hw
+  left
+  show VG.Proof.Mont.ofs base _ < 6144
+  rw [VG.Proof.Mont.ofs, BitVec.add_assoc, ← BitVec.ofNat_add, Mem.sub_ofNat_toNat _ (by omega)]
+  omega
+
+set_option linter.unusedSimpArgs false in
+theorem pairL_ok (hs : Scr s₀ base 8192) (h10 : s₀.gpr .r10 = base + BitVec.ofNat 64 3296)
+    (hm : s₀.mem.readW (base + BitVec.ofNat 64 (3296 + 96)) 64 = BitVec.ofNat 64 (2 ^ 48 - 1)) {i : Nat} (hi : i < 8) {s : State}
+    (h : PI base s₀ bA bB i s) : WP isa (.block (pairLimb i)) s (PI base s₀ bA bB (i + 1)) := by
+  have hn := hs.nowrap
+  have hdi : s.gpr .rdi = base := by rw [h.gpr, hs.rdi]
+  have ea (t : State) (ht : t.gpr = s.gpr) (d : Nat) : t.ea (at_ .rdi d) = base + BitVec.ofNat 64 d := by rw [ea_at, ht, hdi]
+  have rr (t : State) (ht : t.rd = s.rd ∧ t.wr = s.wr) {d n : Nat} (hd : d + n ≤ 8192) (hn0 : 0 < n) :
+      InRegions (t.rd ++ t.wr) (base + BitVec.ofNat 64 d) n := by rw [ht.1, ht.2, h.rd, h.wr]; exact in_rd hs hd hn0
+  unfold pairLimb
+  by_cases h7 : i = 7
+  · subst h7
+    simp only [ite_true, List.cons_append, List.nil_append]
+    refine zbcast (by decide) (by rw [ea s rfl]; exact rr s ⟨rfl, rfl⟩ (by unfold EN4; omega) (by decide)) fun s1 q1 => ?_
+    refine zbcast (by decide) (by rw [ea s1 q1.gpr]; exact rr s1 ⟨q1.rd, q1.wr⟩ (by unfold EN24; omega) (by decide)) fun s2 q2 => ?_
+    refine zins (by omega) fun s3 q3 => ?_
+    refine zbcast (by decide) (by rw [ea s3 (q3.gpr.trans (q2.gpr.trans q1.gpr))]; exact rr s3 ⟨q3.rd.trans (q2.rd.trans q1.rd), q3.wr.trans (q2.wr.trans q1.wr)⟩ (by unfold EN4; omega) (by decide)) fun s4 q4 => ?_
+    refine zbcast (by decide) (by rw [ea s4 (q4.gpr.trans (q3.gpr.trans (q2.gpr.trans q1.gpr)))]; exact rr s4 ⟨q4.rd.trans (q3.rd.trans (q2.rd.trans q1.rd)), q4.wr.trans (q3.wr.trans (q2.wr.trans q1.wr))⟩ (by unfold EN24; omega) (by decide)) fun s5 q5 => ?_
+    refine zins (by decide) fun s6 q6 => ?_
+    refine zbl (by omega) fun s7 q7 => ?_
+    have g7 : s7.gpr = s.gpr := q7.gpr.trans (q6.gpr.trans (q5.gpr.trans (q4.gpr.trans (q3.gpr.trans (q2.gpr.trans q1.gpr)))))
+    have r7 : s7.rd = s.rd ∧ s7.wr = s.wr := ⟨q7.rd.trans (q6.rd.trans (q5.rd.trans (q4.rd.trans (q3.rd.trans (q2.rd.trans q1.rd))))),
+      q7.wr.trans (q6.wr.trans (q5.wr.trans (q4.wr.trans (q3.wr.trans (q2.wr.trans q1.wr)))))⟩
+    have m7 : s7.mem = s.mem := q7.mem.trans (q6.mem.trans (q5.mem.trans (q4.mem.trans (q3.mem.trans (q2.mem.trans q1.mem)))))
+    refine zshr (by decide) (by decide) fun s8 q8 => ?_
+    refine zxor (by omega) fun s9 q9 => ?_
+    refine zsub (by omega) fun s10 q10 => ?_
+    have g10 : s10.gpr = s.gpr := q10.gpr.trans (q9.gpr.trans (q8.gpr.trans g7))
+    have r10' : s10.rd = s.rd ∧ s10.wr = s.wr := ⟨q10.rd.trans (q9.rd.trans (q8.rd.trans r7.1)), q10.wr.trans (q9.wr.trans (q8.wr.trans r7.2))⟩
+    have m10 : s10.mem = s.mem := q10.mem.trans (q9.mem.trans (q8.mem.trans m7))
+    have eS : s10.ea (at_ .rdi (W4 + (64 * 8 * SN + 64 * 7))) = base + BitVec.ofNat 64 (6144 + 64 * 7) := by
+      rw [ea_at, g10, hdi]; rfl
+    refine zst (r := 7) (m := at_ .rdi (W4 + (64 * 8 * SN + 64 * 7))) (by rw [eS, r10'.2, h.wr]; exact in_wr hs (by omega) (by decide)) (WP.block_nil ?_)
+    rw [eS]
+    -- the quadwords of the limb
+    have val : ∀ k < 8, zq s10 (v 7) k = pv s₀.mem base bA bB 7 k := by
+      have aA : s.mem.readW (s.ea (at_ .rdi (EN4 + 40))) 64 = s₀.mem.readW (base + BitVec.ofNat 64 EN4 + BitVec.ofNat 64 (0 + 40)) 64 := by
+        rw [ea s rfl, pi_read hs h (by unfold EN4; omega)]; rw [BitVec.add_assoc, ← BitVec.ofNat_add]
+      have aB : s1.mem.readW (s1.ea (at_ .rdi (EN24 + 40))) 64 = s₀.mem.readW (base + BitVec.ofNat 64 EN24 + BitVec.ofNat 64 (0 + 40)) 64 := by
+        rw [ea s1 q1.gpr, q1.mem, pi_read hs h (by unfold EN24; omega)]; rw [BitVec.add_assoc, ← BitVec.ofNat_add]
+      have yA : s3.mem.readW (s3.ea (at_ .rdi (EN4 + 48 + 40))) 64 = s₀.mem.readW (base + BitVec.ofNat 64 EN4 + BitVec.ofNat 64 (48 + 40)) 64 := by
+        rw [ea s3 (q3.gpr.trans (q2.gpr.trans q1.gpr)), q3.mem, q2.mem, q1.mem, pi_read hs h (by unfold EN4; omega)]
+        rw [BitVec.add_assoc, ← BitVec.ofNat_add, Nat.add_assoc]
+      have yB : s4.mem.readW (s4.ea (at_ .rdi (EN24 + 48 + 40))) 64 = s₀.mem.readW (base + BitVec.ofNat 64 EN24 + BitVec.ofNat 64 (48 + 40)) 64 := by
+        rw [ea s4 (q4.gpr.trans (q3.gpr.trans (q2.gpr.trans q1.gpr))), q4.mem, q3.mem, q2.mem, q1.mem, pi_read hs h (by unfold EN24; omega)]
+        rw [BitVec.add_assoc, ← BitVec.ofNat_add, Nat.add_assoc]
+      intro k hk
+      rw [q10.new k hk, q9.new k hk, q9.old 30 (by decide) (by omega) k hk, q8.new k hk, q8.old 30 (by decide) (by omega) k hk,
+        q7.new k hk, q7.old 30 (by decide) (by omega) k hk, q6.new k hk, q6.old 29 (by decide) (by decide) k hk,
+        q6.old 7 (by omega) (by omega) k hk, q6.old 30 (by decide) (by decide) k hk,
+        q5.old 29 (by decide) (by decide) k hk, q5.old 7 (by omega) (by omega) k hk, q5.old 30 (by decide) (by decide) k hk,
+        q4.old 29 (by decide) (by decide) k hk, q4.old 7 (by omega) (by omega) k hk, q4.old 30 (by decide) (by decide) k hk,
+        q3.new k hk, q3.old 29 (by decide) (by omega) k hk, q3.old 30 (by decide) (by omega) k hk,
+        q2.old 29 (by decide) (by decide) k hk, q2.old 30 (by decide) (by decide) k hk,
+        q1.old 29 (by decide) (by omega) k hk, q1.old 30 (by decide) (by omega) k hk, h.m29 k hk, h.m30 k hk]
+      have z17 : ∀ k < 4, zq s5 (v 17) k = s₀.mem.readW (base + BitVec.ofNat 64 EN4 + BitVec.ofNat 64 (48 + 40)) 64 := fun k hk => by
+        rw [q5.old 17 (by decide) (by decide) k (by omega), q4.new k (by omega), ite_eq_left hk, yA]
+      have z18 : ∀ k < 4, zq s5 (v 18) k = s₀.mem.readW (base + BitVec.ofNat 64 EN24 + BitVec.ofNat 64 (48 + 40)) 64 := fun k hk => by
+        rw [q5.new k (by omega), ite_eq_left hk, yB]
+      have zi : ∀ k < 4, zq s2 (v 7) k = s₀.mem.readW (base + BitVec.ofNat 64 EN4 + BitVec.ofNat 64 (0 + 40)) 64 := fun k hk => by
+        rw [q2.old 7 (by omega) (by omega) k (by omega), q1.new k (by omega), ite_eq_left hk, aA]
+      have z16 : ∀ k < 4, zq s2 (v 16) k = s₀.mem.readW (base + BitVec.ofNat 64 EN24 + BitVec.ofNat 64 (0 + 40)) 64 := fun k hk => by
+        rw [q2.new k (by omega), ite_eq_left hk, aB]
+      unfold pv limL rawL
+      rcases (by omega : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 ∨ k = 4 ∨ k = 5 ∨ k = 6 ∨ k = 7) with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+        simp (disch := decide) only [z17, z18, zi, z16, Nat.reduceLT, Nat.reduceSub, ite_true, ite_false, Nat.reduceEqDiff, or_true, true_or,
+          or_false, or_self, BitVec.allOnes_and, BitVec.not_allOnes, BitVec.zero_and, BitVec.or_zero, BitVec.zero_or, BitVec.not_zero,
+          BitVec.allOnes_and, BitVec.xor_zero, BitVec.sub_zero, reduceCtorEq] <;> simp [and48_shr] <;>
+        (try rw [show (18446744073709551615#64) = BitVec.allOnes 64 from rfl, BitVec.allOnes_and]) <;>
+        (try rw [and48_shr'])
+    refine ⟨g10.trans h.gpr, r10'.1.trans h.rd, r10'.2.trans h.wr, fun k hk => ?_, fun k hk => ?_, fun x hx => ?_, fun j hj k hk => ?_⟩
+    · show zq s10 (v 29) k = _
+      rw [q10.old 29 (by decide) (by omega) k hk, q9.old 29 (by decide) (by omega) k hk, q8.old 29 (by decide) (by omega) k hk,
+        q7.old 29 (by decide) (by omega) k hk, q6.old 29 (by decide) (by decide) k hk, q5.old 29 (by decide) (by decide) k hk,
+        q4.old 29 (by decide) (by decide) k hk, q3.old 29 (by decide) (by omega) k hk, q2.old 29 (by decide) (by decide) k hk,
+        q1.old 29 (by decide) (by omega) k hk, h.m29 k hk]
+    · show zq s10 (v 30) k = _
+      rw [q10.old 30 (by decide) (by omega) k hk, q9.old 30 (by decide) (by omega) k hk, q8.old 30 (by decide) (by omega) k hk,
+        q7.old 30 (by decide) (by omega) k hk, q6.old 30 (by decide) (by decide) k hk, q5.old 30 (by decide) (by decide) k hk,
+        q4.old 30 (by decide) (by decide) k hk, q3.old 30 (by decide) (by omega) k hk, q2.old 30 (by decide) (by decide) k hk,
+        q1.old 30 (by decide) (by omega) k hk, h.m30 k hk]
+    · have hx1 := hx _ List.mem_cons_self
+      show (s10.mem.writeW _ _) x = s₀.mem x
+      have hb : 64 ≤ (x - (base + BitVec.ofNat 64 (6144 + 64 * 7))).toNat := by
+        rw [Offset.sub_add_eq, Offset.toNat_sub_ofNat]
+        have := (x - base).isLt
+        simp only [VG.Proof.Mont.ofs] at hx1
+        rw [Nat.mod_eq_of_lt (show 6144 + 64 * 7 < 2 ^ 64 by omega)]
+        omega
+      rw [writeW_byte_off _ _ _ _ (by simpa using hb), m10]
+      exact h.mem x fun w hw => by
+        simp only [List.mem_singleton] at hw; subst hw; simp only at hx1 ⊢; omega
+    · show (s10.mem.writeW _ _).readW _ 64 = _
+      by_cases hji : j < 7
+      · rw [Mem.readW_writeW_sep (Offset.sep base (by omega) (by omega) (by omega)) (by decide), m10]
+        exact h.out j hji k hk
+      · obtain rfl : j = 7 := by omega
+        rw [show base + BitVec.ofNat 64 (6144 + 64 * 7 + 8 * k) = base + BitVec.ofNat 64 (6144 + 64 * 7) + BitVec.ofNat 64 (8 * k) by
+          rw [BitVec.add_assoc, ← BitVec.ofNat_add], zst_read _ _ _ _ hk]
+        exact val k hk
+  · simp only [h7, ite_false, List.cons_append, List.nil_append]
+    refine zbcast (by omega) (by rw [ea s rfl]; exact rr s ⟨rfl, rfl⟩ (by unfold EN4; omega) (by decide)) fun s1 q1 => ?_
+    refine zbcast (by decide) (by rw [ea s1 q1.gpr]; exact rr s1 ⟨q1.rd, q1.wr⟩ (by unfold EN24; omega) (by decide)) fun s2 q2 => ?_
+    refine zins (by omega) fun s3 q3 => ?_
+    refine zbcast (by decide) (by rw [ea s3 (q3.gpr.trans (q2.gpr.trans q1.gpr))]; exact rr s3 ⟨q3.rd.trans (q2.rd.trans q1.rd), q3.wr.trans (q2.wr.trans q1.wr)⟩ (by unfold EN4; omega) (by decide)) fun s4 q4 => ?_
+    refine zbcast (by decide) (by rw [ea s4 (q4.gpr.trans (q3.gpr.trans (q2.gpr.trans q1.gpr)))]; exact rr s4 ⟨q4.rd.trans (q3.rd.trans (q2.rd.trans q1.rd)), q4.wr.trans (q3.wr.trans (q2.wr.trans q1.wr))⟩ (by unfold EN24; omega) (by decide)) fun s5 q5 => ?_
+    refine zins (by decide) fun s6 q6 => ?_
+    refine zbl (by omega) fun s7 q7 => ?_
+    have g7 : s7.gpr = s.gpr := q7.gpr.trans (q6.gpr.trans (q5.gpr.trans (q4.gpr.trans (q3.gpr.trans (q2.gpr.trans q1.gpr)))))
+    have r7 : s7.rd = s.rd ∧ s7.wr = s.wr := ⟨q7.rd.trans (q6.rd.trans (q5.rd.trans (q4.rd.trans (q3.rd.trans (q2.rd.trans q1.rd))))),
+      q7.wr.trans (q6.wr.trans (q5.wr.trans (q4.wr.trans (q3.wr.trans (q2.wr.trans q1.wr)))))⟩
+    have m7 : s7.mem = s.mem := q7.mem.trans (q6.mem.trans (q5.mem.trans (q4.mem.trans (q3.mem.trans (q2.mem.trans q1.mem)))))
+    have e96 : s7.ea (at_ .r10 96) = base + BitVec.ofNat 64 (3296 + 96) := by
+      rw [ea_at, g7, h.gpr, h10, BitVec.add_assoc, ← BitVec.ofNat_add]
+    refine zand (by omega) (by rw [e96]; exact rr s7 r7 (by omega) (by decide)) fun s8 q8 => ?_
+    refine zxor (by omega) fun s9 q9 => ?_
+    refine zsub (by omega) fun s10 q10 => ?_
+    have g10 : s10.gpr = s.gpr := q10.gpr.trans (q9.gpr.trans (q8.gpr.trans g7))
+    have r10' : s10.rd = s.rd ∧ s10.wr = s.wr := ⟨q10.rd.trans (q9.rd.trans (q8.rd.trans r7.1)), q10.wr.trans (q9.wr.trans (q8.wr.trans r7.2))⟩
+    have m10 : s10.mem = s.mem := q10.mem.trans (q9.mem.trans (q8.mem.trans m7))
+    have eS : s10.ea (at_ .rdi (W4 + (64 * 8 * SN + 64 * i))) = base + BitVec.ofNat 64 (6144 + 64 * i) := by
+      rw [ea_at, g10, hdi]; congr 2; unfold W4 SN; omega
+    refine zst (r := i) (m := at_ .rdi (W4 + (64 * 8 * SN + 64 * i))) (by rw [eS, r10'.2, h.wr]; exact in_wr hs (by omega) (by decide)) (WP.block_nil ?_)
+    rw [eS]
+    -- the quadwords of the limb
+    have val : ∀ k < 8, zq s10 (v i) k = pv s₀.mem base bA bB i k := by
+      have aA : s.mem.readW (s.ea (at_ .rdi (EN4 + 6 * i))) 64 = rawL s₀.mem (base + BitVec.ofNat 64 EN4) 0 i := by
+        rw [ea s rfl, pi_read hs h (by unfold EN4; omega)]; unfold rawL; rw [ite_eq_right h7, BitVec.add_assoc, ← BitVec.ofNat_add, Nat.zero_add]
+      have aB : s1.mem.readW (s1.ea (at_ .rdi (EN24 + 6 * i))) 64 = rawL s₀.mem (base + BitVec.ofNat 64 EN24) 0 i := by
+        rw [ea s1 q1.gpr, q1.mem, pi_read hs h (by unfold EN24; omega)]; unfold rawL; rw [ite_eq_right h7, BitVec.add_assoc, ← BitVec.ofNat_add, Nat.zero_add]
+      have yA : s3.mem.readW (s3.ea (at_ .rdi (EN4 + 48 + 6 * i))) 64 = rawL s₀.mem (base + BitVec.ofNat 64 EN4) 48 i := by
+        rw [ea s3 (q3.gpr.trans (q2.gpr.trans q1.gpr)), q3.mem, q2.mem, q1.mem, pi_read hs h (by unfold EN4; omega)]; unfold rawL
+        rw [ite_eq_right h7, BitVec.add_assoc, ← BitVec.ofNat_add, Nat.add_assoc]
+      have yB : s4.mem.readW (s4.ea (at_ .rdi (EN24 + 48 + 6 * i))) 64 = rawL s₀.mem (base + BitVec.ofNat 64 EN24) 48 i := by
+        rw [ea s4 (q4.gpr.trans (q3.gpr.trans (q2.gpr.trans q1.gpr))), q4.mem, q3.mem, q2.mem, q1.mem, pi_read hs h (by unfold EN24; omega)]; unfold rawL
+        rw [ite_eq_right h7, BitVec.add_assoc, ← BitVec.ofNat_add, Nat.add_assoc]
+      have mM : s7.mem.readW (s7.ea (at_ .r10 96)) 64 = BitVec.ofNat 64 (2 ^ 48 - 1) := by
+        rw [e96, m7, pi_read hs h (by omega), hm]
+      intro k hk
+      have hi' : i < 16 := by omega
+      rw [q10.new k hk, q9.new k hk, q9.old 30 (by decide) (by omega) k hk, q8.new k hk, q8.old 30 (by decide) (by omega) k hk, mM,
+        q7.new k hk, q7.old 30 (by decide) (by omega) k hk, q6.new k hk, q6.old 29 (by decide) (by decide) k hk,
+        q6.old i (by omega) (by omega) k hk, q6.old 30 (by decide) (by decide) k hk,
+        q5.old 29 (by decide) (by decide) k hk, q5.old i (by omega) (by omega) k hk, q5.old 30 (by decide) (by decide) k hk,
+        q4.old 29 (by decide) (by decide) k hk, q4.old i (by omega) (by omega) k hk, q4.old 30 (by decide) (by decide) k hk,
+        q3.new k hk, q3.old 29 (by decide) (by omega) k hk, q3.old 30 (by decide) (by omega) k hk,
+        q2.old 29 (by decide) (by decide) k hk, q2.old 30 (by decide) (by decide) k hk,
+        q1.old 29 (by decide) (by omega) k hk, q1.old 30 (by decide) (by omega) k hk, h.m29 k hk, h.m30 k hk]
+      have z17 : ∀ k < 4, zq s5 (v 17) k = rawL s₀.mem (base + BitVec.ofNat 64 EN4) 48 i := fun k hk => by
+        rw [q5.old 17 (by decide) (by decide) k (by omega), q4.new k (by omega), ite_eq_left hk, yA]
+      have z18 : ∀ k < 4, zq s5 (v 18) k = rawL s₀.mem (base + BitVec.ofNat 64 EN24) 48 i := fun k hk => by
+        rw [q5.new k (by omega), ite_eq_left hk, yB]
+      have zi : ∀ k < 4, zq s2 (v i) k = rawL s₀.mem (base + BitVec.ofNat 64 EN4) 0 i := fun k hk => by
+        rw [q2.old i (by omega) (by omega) k (by omega), q1.new k (by omega), ite_eq_left hk, aA]
+      have z16 : ∀ k < 4, zq s2 (v 16) k = rawL s₀.mem (base + BitVec.ofNat 64 EN24) 0 i := fun k hk => by
+        rw [q2.new k (by omega), ite_eq_left hk, aB]
+      unfold pv limL
+      rcases (by omega : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 ∨ k = 4 ∨ k = 5 ∨ k = 6 ∨ k = 7) with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+        simp (disch := decide) only [z17, z18, zi, z16, Nat.reduceLT, Nat.reduceSub, ite_true, ite_false, Nat.reduceEqDiff, or_true, true_or,
+          or_false, or_self, BitVec.allOnes_and, BitVec.not_allOnes, BitVec.zero_and, BitVec.or_zero, BitVec.zero_or, BitVec.not_zero,
+          BitVec.allOnes_and, BitVec.xor_zero, BitVec.sub_zero, reduceCtorEq] <;> simp <;>
+        rw [show (18446744073709551615#64) = BitVec.allOnes 64 from rfl, BitVec.allOnes_and]
+    refine ⟨g10.trans h.gpr, r10'.1.trans h.rd, r10'.2.trans h.wr, fun k hk => ?_, fun k hk => ?_, fun x hx => ?_, fun j hj k hk => ?_⟩
+    · show zq s10 (v 29) k = _
+      rw [q10.old 29 (by decide) (by omega) k hk, q9.old 29 (by decide) (by omega) k hk, q8.old 29 (by decide) (by omega) k hk,
+        q7.old 29 (by decide) (by omega) k hk, q6.old 29 (by decide) (by decide) k hk, q5.old 29 (by decide) (by decide) k hk,
+        q4.old 29 (by decide) (by decide) k hk, q3.old 29 (by decide) (by omega) k hk, q2.old 29 (by decide) (by decide) k hk,
+        q1.old 29 (by decide) (by omega) k hk, h.m29 k hk]
+    · show zq s10 (v 30) k = _
+      rw [q10.old 30 (by decide) (by omega) k hk, q9.old 30 (by decide) (by omega) k hk, q8.old 30 (by decide) (by omega) k hk,
+        q7.old 30 (by decide) (by omega) k hk, q6.old 30 (by decide) (by decide) k hk, q5.old 30 (by decide) (by decide) k hk,
+        q4.old 30 (by decide) (by decide) k hk, q3.old 30 (by decide) (by omega) k hk, q2.old 30 (by decide) (by decide) k hk,
+        q1.old 30 (by decide) (by omega) k hk, h.m30 k hk]
+    · have hx1 := hx _ List.mem_cons_self
+      show (s10.mem.writeW _ _) x = s₀.mem x
+      have hb : 64 ≤ (x - (base + BitVec.ofNat 64 (6144 + 64 * i))).toNat := by
+        rw [Offset.sub_add_eq, Offset.toNat_sub_ofNat]
+        have := (x - base).isLt
+        simp only [VG.Proof.Mont.ofs] at hx1
+        rw [Nat.mod_eq_of_lt (show 6144 + 64 * i < 2 ^ 64 by omega)]
+        omega
+      rw [writeW_byte_off _ _ _ _ (by simpa using hb), m10]
+      exact h.mem x fun w hw => by
+        simp only [List.mem_singleton] at hw; subst hw; simp only at hx1 ⊢; omega
+    · show (s10.mem.writeW _ _).readW _ 64 = _
+      by_cases hji : j < i
+      · rw [Mem.readW_writeW_sep (Offset.sep base (by omega) (by omega) (by omega)) (by decide), m10]
+        exact h.out j hji k hk
+      · obtain rfl : j = i := by omega
+        rw [show base + BitVec.ofNat 64 (6144 + 64 * j + 8 * k) = base + BitVec.ofNat 64 (6144 + 64 * j) + BitVec.ofNat 64 (8 * k) by
+          rw [BitVec.add_assoc, ← BitVec.ofNat_add], zst_read _ _ _ _ hk]
+        exact val k hk
+
+end
+
+section
+variable {base : Addr} {s₀ : State} {bA bB : Bool}
+
+theorem pairLs_ok (hs : Scr s₀ base 8192) (h10 : s₀.gpr .r10 = base + BitVec.ofNat 64 3296)
+    (hm : s₀.mem.readW (base + BitVec.ofNat 64 (3296 + 96)) 64 = BitVec.ofNat 64 (2 ^ 48 - 1)) :
+    ∀ n ≤ 8, ∀ {s : State}, PI base s₀ bA bB 0 s → WP isa (.block ((List.range n).flatMap pairLimb)) s (PI base s₀ bA bB n)
+  | 0, _, _, h => WP.block_nil h
+  | n + 1, hn, s, h => by
+    rw [List.range_succ, List.flatMap_append, WP.block_append_iff]
+    refine WP.mono (pairLs_ok hs h10 hm n (by omega) h) fun t ht => ?_
+    rw [List.flatMap_singleton]
+    exact pairL_ok hs h10 hm (by omega) ht
+
+/-- The pair conversion: slot `SN`'s limbs, from the entries at `EN4` and `EN24` and the signs at `SG4`. -/
+theorem pairC_ok (hs : Scr s₀ base 8192) (h10 : s₀.gpr .r10 = base + BitVec.ofNat 64 3296)
+    (hm : s₀.mem.readW (base + BitVec.ofNat 64 (3296 + 96)) 64 = BitVec.ofNat 64 (2 ^ 48 - 1))
+    (hmk : ∀ j < 4, s₀.mem.readW (base + BitVec.ofNat 64 (3296 + 136 + 8 * j)) 64 = if j = 1 then BitVec.allOnes 64 else 0)
+    (hsg : ∀ k < 8, s₀.mem.readW (base + BitVec.ofNat 64 (SG4 + 8 * k)) 64 = if k = 1 then sg bA else if k = 5 then sg bB else 0) :
+    WP isa (.block pairC) s₀ (PI base s₀ bA bB 8) := by
+  have hn := hs.nowrap
+  unfold pairC
+  rw [WP.block_append_iff]
+  refine zld (d := 30) (by decide) (by rw [ea_at, hs.rdi]; exact in_rd hs (by unfold SG4; omega) (by decide)) fun s1 q1 => ?_
+  refine zms (d := 29) (by decide) (by rw [ea_at, q1.gpr, h10, BitVec.add_assoc, ← BitVec.ofNat_add]; exact q1.rd ▸ q1.wr ▸ in_rd hs (by show 3296 + (128 + 8 * 1) + 32 ≤ 8192; omega) (by decide))
+    fun s2 q2 => WP.block_nil ?_
+  refine pairLs_ok hs h10 hm 8 (Nat.le_refl _) ⟨q2.gpr.trans q1.gpr, q2.rd.trans q1.rd, q2.wr.trans q1.wr, fun k hk => ?_, fun k hk => ?_,
+    fun x _ => by rw [q2.mem, q1.mem], fun j hj => absurd hj (Nat.not_lt_zero j)⟩
+  · rw [q2.new k hk, ea_at, q1.gpr, h10, q1.mem, BitVec.add_assoc, BitVec.add_assoc, ← BitVec.ofNat_add, ← BitVec.ofNat_add]
+    have := hmk (k % 4) (Nat.mod_lt _ (by decide))
+    rw [show 3296 + (128 + 8 * maskAt 2 + 8 * (k % 4)) = 3296 + 136 + 8 * (k % 4) by show 3296 + (128 + 8 * 1 + _) = _; omega, this]
+    rcases (by omega : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 ∨ k = 4 ∨ k = 5 ∨ k = 6 ∨ k = 7) with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
+  · rw [q2.old 30 (by decide) (by decide) k hk, q1.new k hk, ea_at, hs.rdi, BitVec.add_assoc, ← BitVec.ofNat_add, hsg k hk]
 
 end
 
