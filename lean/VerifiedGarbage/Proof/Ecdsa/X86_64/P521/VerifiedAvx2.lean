@@ -99,9 +99,9 @@ theorem mulBaseAvx2_gMul (hI : InvSounds) (hL : Law Spec.P521.curve) (hO : Prime
   have hlen : (tcombWords 9 (2 ^ (64 * 9)) p p521h.d.tbl).length = 25344 := by
     have e := p521sW_length
     dsimp only [p521sW] at e
-    rw [words9 (c := p521s) rfl rfl p521h.d] at e
+    rw [words9 (c := p521s) rfl rfl rfl p521h.d] at e
     exact e
-  rw [words9 (c := p521s) rfl rfl p521h.d] at hTM₁ hout
+  rw [words9 (c := p521s) rfl rfl rfl p521h.d] at hTM₁ hout
   have hk : wordsVal s₁.mem base 2296 9 = kv p521s s₀ := (U₁.wordsVal (by decide) (by decide)).trans hS.k
   have hT6 := Proof.P521.hcomb6Ok hL
   refine WP.seq (WP.mono_syms (VG.Proof.Fe48.X86_64.P521.Avx2.HComb.comb_ok ⟨rfl, rfl, rfl⟩ hs₁ (modP_of hc F₁.mp)

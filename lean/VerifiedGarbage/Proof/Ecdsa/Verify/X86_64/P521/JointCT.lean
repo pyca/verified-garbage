@@ -347,7 +347,7 @@ theorem jointVerify_p521_public_ct :
   have hc := p521v_ok hI
   refine jointVerify_ct_of_pointsP pre_of hc.toBaseCfgOk joint_before_ct ?_ joint_after_ct
   intro s₀ t₀ ps pt pub
-  exact jointPointsS_relCT hc.toBaseCfgOk hL (hc.jdbl hL) (.ofGTab rfl hT (by decide) (by decide) rfl rfl rfl) rfl
+  exact jointPointsS_relCT hc.toBaseCfgOk hL (hc.jdbl hL) (.ofGTab rfl hT (by decide) (by decide) rfl rfl rfl rfl) rfl
     (by decide +kernel) (by decide) joint_add_layout joint_init_layout joint_prep_layout (joint_doubler hc hL)
     joint_mul_checks (fun h => absurd h (by decide)) (pre_of ps) (pre_of pt) (wr16 ps) (wr16 pt) (fit16 ps) pub
 
