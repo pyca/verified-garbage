@@ -905,7 +905,7 @@ theorem sl_below (h7 : c.n < 10) {i : Nat} (hi : i < 45) : c.sl i + 8 * c.n ≤ 
 theorem apart_gMulW {i : Nat} (hi : i < 45)
     (hl : i ∉ [RX, RY, RZ, ACC, PT, TX, TY, TZ, T0, T1, T2, T3, T4, T5, DX, DY, DZ, TMP])
     (hiA : i ≠ 54 ∧ i ≠ 61 ∧ i ≠ 82 := by first | decide | exact ⟨by omega_arith, by omega_arith⟩)
-    (h7 : c.n < 10 := by assumption) (h0 : 0 < c.n := by assumption) :
+    (h7 : c.n < 10) (h0 : 0 < c.n) :
     ∀ w ∈ gMulW c, c.sl i + 8 * c.n ≤ w.1 ∨ w.1 + w.2 ≤ c.sl i := by
   refine apart_append (apart_slW hl hiA) fun w hw => ?_
   have hl' : i < RX ∨ RY + 9 < i ∨ i = TMP := by
@@ -926,7 +926,7 @@ theorem flag_unch_gMulW {base : Addr} {l : List Nat} {m m' : Mem} (hu : Unch bas
     word m' base (c.sl FLAG) = word m base (c.sl FLAG) := by
   obtain hF := sl_le c h7 (i := FLAG) (by decide)
   refine hu.word (fun w hw => ?_) (by omega_arith)
-  rcases apart_append (apart_slW hl (by decide) hlA) (apart_gMulW (c := c) (i := FLAG) (by decide) (by decide)) w hw with
+  rcases apart_append (apart_slW hl (by decide) hlA) (apart_gMulW (c := c) (i := FLAG) (by decide) (by decide) (by decide) h7 h0) w hw with
     h | h
   · exact Or.inl (by omega_arith)
   · exact Or.inr h
