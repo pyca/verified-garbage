@@ -31,7 +31,7 @@ counted from the least significant).
 `encode` is `none` for an instruction whose operand does not fit its field,
 which the printer reports as unencodable (`Printer.unencodable`) and the
 emitter refuses (`Rust.checkEncodable`), rather than truncating it; and for
-`adrSym`, which is text.
+`adrSym` and `align`, which are text.
 
 A field is placed by a product, `v * 2 ^ k` (the value `v` from bit `k` up),
 not by a shift, `v <<< k`: the two are equal, and the compiled shift of
@@ -166,7 +166,7 @@ def VOp.encode : VOp → Option Nat
 open Enc in
 /-- The words of an instruction, in order: one for each instruction
 `Instr.asm` (`Print.lean`) names; `none` if an operand does not fit its
-field, or for `adrSym`, which is text. -/
+field, or for `adrSym` and `align`, which are text. -/
 def Instr.encode : Instr → Option (List Nat)
   | .vop op => op.encode.map ([·])
   -- "lxvd2x" (XX1, 844), "stxvd2x" (XX1, 972), "mtvsrd" (XX1, 179, `RB =
@@ -253,7 +253,7 @@ def Instr.encode : Instr → Option (List Nat)
   -- 00000`) and `RS = 12`, then "bcctr" (XL, 528) with `BO = 20`, `BI = 0`,
   -- `LK = 1`.
   | .bctrl => some [0x7C0003A6 ||| 12 * 2 ^ 21 ||| 9 * 2 ^ 16, 0x4C000420 ||| 20 * 2 ^ 21 ||| 1]
-  | .adrSym .. => none
+  | .adrSym .. | .align _ => none
 
 /-- The comparison of a branch's condition with zero: "cmpli" (D, 10) into
 `cr0` (`BF = 0`), `L = 0` (`cmplwi`) or `L = 1` (`cmpldi`), `UI = 0`. -/

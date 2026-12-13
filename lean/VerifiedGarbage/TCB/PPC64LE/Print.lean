@@ -19,7 +19,27 @@ bytes of each instruction's word with its text (`Line.code`): the emitter
 writes the bytes in the module's code and the text in its assembly file
 (`Rust.template`, `Rust.assembly`), so the assembler only copies the bytes. The
 branches (`beq`, `bne`, `b`), the call (`bl`) and the address of a static
-(`symLines`) are printed as text, for the assembler and linker to lay out.
+(`symLines`) are printed as text, for the assembler and linker to lay out,
+as is the alignment (`align`), whose padding depends on where it lands.
+
+`align k` (`Isa.lean`) prints as `.p2align k`, which the assembler fills, in
+a code section, with no-op instructions (the GNU assembler's `.p2align`: "In
+a text section the fill is a no-op instruction"). On PowerPC its fill is
+`ori 0,0,0` (`nop`) and, as the last word of a fill of more than one,
+`ori 2,2,0` (what `powerpc64le-linux-gnu-as` writes for `.p2align 4` after
+one instruction: `nop`, `nop`, `ori r2,r2,0`). So where the code before it
+falls through, the padding is executed, and `align` is a no-op in the model:
+Power ISA Version 3.1, Book I §3.3.13, "Fixed-Point Logical Instructions":
+"The preferred no-op (an instruction that does nothing) is: `ori 0,0,0`";
+and `ori RA,RS,UI` sets `RA ← (RS) | (48)0 || UI`, so with `RA = RS` and
+`UI = 0` either form writes its register its own value and changes nothing
+else. `ori` is in every version of the architecture, so `align` requires no
+feature (`requires`). PPC64LE
+functions have no alignment of their own: `.p2align k` also raises the
+alignment of the section that holds the function to `2 ^ k` bytes, so `align
+k` places what follows it on a `2 ^ k`-byte boundary in memory, whatever
+code precedes it. The printer refuses any `k` but 4, 5 and 6 (16-, 32- and
+64-byte boundaries), as AArch64's, ARMv7's, x86's and RISC-V's do.
 -/
 
 @[expose] public section
@@ -121,6 +141,7 @@ def Instr.asm : Instr → List String
   | .alloc bytes => [s!"stdu %r1, -{bytes}(%r1)"]
   | .free bytes => [s!"addi %r1, %r1, {bytes}"]
   | .addSp d imm => [s!"addi {d.name}, %r1, {imm}"]
+  | .align k => [s!".p2align {k}"]
 
 /-- The comparison with zero of a condition. -/
 def Cond.cmp : Cond → String
@@ -159,6 +180,7 @@ def printer : Printer isa where
     | _ => []
   unencodable
     | .adrSym .. => none
+    | .align k => if k ∈ [4, 5, 6] then none else some s!"`.p2align {k}`: only 4, 5 and 6 are allowed"
     | i => if i.encode.isNone then some "an operand does not fit its field" else none
 
 /-- What the emitter needs of the target (`Emitter`): its printer, its Rust `cfg`

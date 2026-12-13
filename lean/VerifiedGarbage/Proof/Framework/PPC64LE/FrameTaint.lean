@@ -83,6 +83,7 @@ def step (τ : T) : Instr → Option T
     else none
   | .mflr d => some (wr τ d false)
   | .mtlr _ => some τ
+  | .align _ => some τ
   | .push .. | .pop .. | .alloc .. | .free .. | .adrSym ..
   | .vop .. | .lxvd2x .. | .lxvd2xTbl .. | .stxvd2x .. | .mtvsrd .. | .mfvsrd .. | .dcbz .. | .bctrl | .xxlogic .. => none
 
@@ -205,6 +206,10 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
   cases i with
   | push | pop | alloc | free | bctrl | adrSym | vop | lxvd2x | lxvd2xTbl | stxvd2x | mtvsrd | mfvsrd | dcbz | xxlogic =>
     simp only [step, reduceCtorEq] at hs
+  | align k =>
+    simp only [step, Option.some.injEq] at hs; subst hs
+    simp only [exec, Option.some.injEq] at e₁ e₂; subst e₁ e₂
+    exact ⟨rfl, ha⟩
   | addSp d imm =>
     simp only [step, Option.some.injEq] at hs; subst hs
     simp only [reduceExec] at e₁ e₂

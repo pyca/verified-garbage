@@ -332,6 +332,12 @@ inductive Instr
   is changed. The operands are any of the modelled vector-scalar registers
   (`VSR`). Power ISA v2.06 (POWER7). -/
   | xxlogic (op : VLogic) (d n m : VSR)
+  /-- Padding to the next multiple of `2 ^ k` bytes with no-ops, printed as
+  `.p2align k` for `k` 4, 5 or 6 only: it has no effect and accesses no
+  memory (the assembler's fill is `ori 0,0,0` and `ori 2,2,0`, Book I
+  §3.3.13, "Fixed-Point Logical Instructions": `RA ← (RS) | UI`, the
+  register's own value; see `Print.lean`). -/
+  | align (k : Nat)
   deriving DecidableEq, Repr
 
 /-- Branch conditions: a comparison with zero into `CR0`, then the branch. -/
@@ -569,6 +575,7 @@ def exec : Instr → State → Option State
     (addrX s a b).bind fun ea => s.store ea 4 (rev32 (s.read .w t))
   | .storeRev .d t a b, s =>
     (addrX s a b).bind fun ea => s.store ea 8 (rev64 (s.gpr t))
+  | .align _, s => some s
   | .mflr d, s => some (s.write d s.lr)
   | .mtlr r, s => some { s with lr := s.gpr r }
   | .adrSym d name, s =>

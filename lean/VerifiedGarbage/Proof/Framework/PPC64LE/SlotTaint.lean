@@ -175,7 +175,7 @@ def step (τ : T) : Instr → Option T
   | .storeRev _ t a b =>
     if pub τ a && pub τ b then some { τ with slots := if pub τ t then τ.slots else [] } else none
   | .mflr d => some (wr τ d false)
-  | .mtlr _ => some τ
+  | .mtlr _ | .align _ => some τ
   -- The vector registers are not tracked: they are all secret.
   | .vop _ | .mtvsrd .. | .xxlogic .. => some τ
   | .mfvsrd d _ => some (wr τ d false)
@@ -590,6 +590,10 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
     addrs i s₁ = addrs i s₂ ∧ Agree τ' s₁' s₂' := by
   cases i with
   | push | pop | alloc | free | bctrl | lxvd2x | stxvd2x | dcbz => simp only [step, reduceCtorEq] at hs
+  | align k =>
+    simp only [step, Option.some.injEq] at hs; subst hs
+    simp only [exec, Option.some.injEq] at e₁ e₂; subst e₁ e₂
+    exact ⟨rfl, ha⟩
   | vop op =>
     simp only [step, Option.some.injEq] at hs; subst hs
     simp only [reduceExec, Option.map_eq_some_iff] at e₁ e₂
@@ -960,7 +964,7 @@ def stepK (τ : T) : Instr → Option T
   | .storeRev _ t a b =>
     bif pub τ a && pub τ b then some { τ with slots := bif pub τ t then τ.slots else [] } else none
   | .mflr d => some (wrK τ d false)
-  | .mtlr _ => some τ
+  | .mtlr _ | .align _ => some τ
   | .vop _ | .mtvsrd .. | .xxlogic .. => some τ
   | .mfvsrd d _ => some (wrK τ d false)
   | .lxvd2xTbl _ _ b .. => bif pub τ b then some τ else none

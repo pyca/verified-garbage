@@ -74,7 +74,7 @@ def dstOf : Instr → Option Reg
   | .logic _ d .. | .rotr _ d .. | .lsr _ d .. | .lsl d .. | .load _ d .. | .lbz d .. | .loadRev _ d ..
   | .mflr d | .pop d | .addSp d _ | .adrSym d _ | .mfvsrd d _ => some d
   | .store .. | .stb .. | .storeRev .. | .mtlr _ | .push _ | .alloc _ | .free _
-  | .vop .. | .lxvd2x .. | .lxvd2xTbl .. | .stxvd2x .. | .mtvsrd .. | .dcbz .. | .bctrl | .xxlogic .. => none
+  | .vop .. | .lxvd2x .. | .lxvd2xTbl .. | .stxvd2x .. | .mtvsrd .. | .dcbz .. | .bctrl | .xxlogic .. | .align _ => none
 
 section
 variable {s s' : State} {rd wr : List Region}
@@ -244,6 +244,7 @@ theorem exec_gpr {i : Instr} {r : Reg} (hi : dstOf i ≠ some r) (h : exec i s =
   | xxlogic op d n m =>
     simp only [reduceExec, Option.some.injEq] at h; subst h
     cases d <;> rfl
+  | align k => simp only [reduceExec, Option.some.injEq] at h; subst h; rfl
   | _ =>
     simp only [reduceExec] at h
     first

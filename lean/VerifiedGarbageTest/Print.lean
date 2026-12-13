@@ -765,6 +765,24 @@ def jumped {M : ISA} : Prog M := .seq (.block []) (.block [])
 #guard RISCV64.isa.requires (.align 5) == []
 example (s : RISCV64.State) : RISCV64.exec (.align 5) s = some s := rfl
 example (s : RISCV64.State) : RISCV64.addrs (.align 5) s = [] := rfl
+-- PPC64LE alignment padding: `.p2align k`, as text (the assembler lays out
+-- the padding with `nop`, `ori 0,0,0`), ahead of a loop's label, and refused
+-- for any `k` but 4, 5 and 6; a no-op in the model that requires no feature.
+-- The words are GNU as's (`powerpc64le-linux-gnu-as`).
+#guard textLong (PPC64LE.printer.function
+    (.seq (.block [.align 4]) (.loop (.block [.subi .r5 .r5 1]) (.nonzero .d .r5)) : Prog PPC64LE.isa)) ==
+  [".p2align 4", "20:", "// addi %r5, %r5, -1", ".long 0x38a5ffff", "// cmpldi %cr0, %r5, 0", ".long 0x28250000",
+    "bne %cr0, 20b", "// blr", ".long 0x4e800020"]
+#guard PPC64LE.Instr.asm (.align 4) == [".p2align 4"]
+#guard PPC64LE.Instr.asm (.align 6) == [".p2align 6"]
+#guard PPC64LE.Instr.encode (.align 5) == none
+#guard [4, 5, 6].all fun k => PPC64LE.printer.unencodable (.align k) == none
+#guard PPC64LE.printer.unencodable (.align 3) == some "`.p2align 3`: only 4, 5 and 6 are allowed"
+#guard PPC64LE.printer.unencodable (.align 7) == some "`.p2align 7`: only 4, 5 and 6 are allowed"
+#guard (PPC64LE.printer.unencodable (.align 0)).isSome
+#guard PPC64LE.isa.requires (.align 5) == []
+example (s : PPC64LE.State) : PPC64LE.exec (.align 5) s = some s := rfl
+example (s : PPC64LE.State) : PPC64LE.addrs (.align 5) s = [] := rfl
 -- Every target's generated files are in its crate's `src/`, which it compiles.
 #guard ["riscv64", "aarch64", "powerpc64le", "x86", "x86_64", "arm"].all fun t =>
   Rust.codeDir t == s!"verified-garbage-asm-{t}/src"
