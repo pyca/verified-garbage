@@ -1,5 +1,7 @@
 module
 
+-- separate module: the IFMA comb's selection, a leaf of its step whose proof need not rebuild with the comb's
+
 public import VerifiedGarbage.Proof.Fe48.X86_64.Comb
 public import VerifiedGarbage.Impl.Fe48.X86_64.P384SelKfrt
 import VerifiedGarbage.Proof.Framework.X86_64.Exec
