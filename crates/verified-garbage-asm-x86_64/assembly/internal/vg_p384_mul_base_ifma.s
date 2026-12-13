@@ -201,22 +201,30 @@ vg_p384_mul_base_ifma:
 	mov QWORD PTR [rdi+8168], rax
 	xor ebx, ebx
 	xor ebp, ebp
+	mov r11, rdi
+	add r11, 3136
 	call {vg_p384_hcomb_sel_ifma}
 	mov QWORD PTR [rdi+3704], r9
 	mov r13, r12
 	add rbx, 16
-	call {vg_p384_hcomb_sel2_ifma}
+	mov r11, rdi
+	add r11, 3008
+	call {vg_p384_hcomb_sel_ifma}
 	mov QWORD PTR [rdi+3736], r9
 	sub rbx, 16
 	mov r11, rdi
 	add r11, 5632
 	call {vg_p384_hcomb_pair_ifma}
 	add rbx, 1
+	mov r11, rdi
+	add r11, 3136
 	call {vg_p384_hcomb_sel_ifma}
 	mov QWORD PTR [rdi+3704], r9
 	mov r13, r12
 	add rbx, 16
-	call {vg_p384_hcomb_sel2_ifma}
+	mov r11, rdi
+	add r11, 3008
+	call {vg_p384_hcomb_sel_ifma}
 	mov QWORD PTR [rdi+3736], r9
 	sub rbx, 16
 	mov r11, rdi
@@ -315,11 +323,15 @@ vg_p384_mul_base_ifma:
 	mov r15, r13
 	mov r14, r12
 	add rbx, 1
+	mov r11, rdi
+	add r11, 3136
 	call {vg_p384_hcomb_sel_ifma}
 	mov QWORD PTR [rdi+3704], r9
 	mov r13, r12
 	add rbx, 16
-	call {vg_p384_hcomb_sel2_ifma}
+	mov r11, rdi
+	add r11, 3008
+	call {vg_p384_hcomb_sel_ifma}
 	mov QWORD PTR [rdi+3736], r9
 	sub rbx, 17
 	mov r11, rdi
@@ -391,11 +403,15 @@ vg_p384_mul_base_ifma:
 	cmp rbx, 15
 	jae 23f
 	add rbx, 1
+	mov r11, rdi
+	add r11, 3136
 	call {vg_p384_hcomb_sel_ifma}
 	mov QWORD PTR [rdi+3704], r9
 	mov r13, r12
 	add rbx, 16
-	call {vg_p384_hcomb_sel2_ifma}
+	mov r11, rdi
+	add r11, 3008
+	call {vg_p384_hcomb_sel_ifma}
 	mov QWORD PTR [rdi+3736], r9
 	sub rbx, 17
 	mov r11, rdi
@@ -754,11 +770,15 @@ vg_p384_mul_base_ifma:
 	vmovdqu64 zmm0, ZMMWORD PTR [rdi+7489]
 	vmovdqu64 ZMMWORD PTR [rdi+2944], zmm0
 	mov ebx, 0
+	mov r11, rdi
+	add r11, 3136
 	call {vg_p384_hcomb_sel_ifma}
 	mov QWORD PTR [rdi+3704], r9
 	mov r13, r12
 	add rbx, 16
-	call {vg_p384_hcomb_sel2_ifma}
+	mov r11, rdi
+	add r11, 3008
+	call {vg_p384_hcomb_sel_ifma}
 	mov QWORD PTR [rdi+3736], r9
 	sub rbx, 16
 	mov r11, rdi
@@ -1186,11 +1206,15 @@ vg_p384_mul_base_ifma:
 	sub rcx, 1
 	jne 25b
 	add rbx, 1
+	mov r11, rdi
+	add r11, 3136
 	call {vg_p384_hcomb_sel_ifma}
 	mov QWORD PTR [rdi+3704], r9
 	mov r13, r12
 	add rbx, 16
-	call {vg_p384_hcomb_sel2_ifma}
+	mov r11, rdi
+	add r11, 3008
+	call {vg_p384_hcomb_sel_ifma}
 	mov QWORD PTR [rdi+3736], r9
 	sub rbx, 17
 	mov r11, rdi

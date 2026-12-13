@@ -10,7 +10,7 @@ public import VerifiedGarbage.Impl.Fe48.X86_64.Comb
 Comb `c`'s table is 12 columns of 32 quadwords, entry `e`'s word `j` at `256 j + 8 e` from `rdx`. With `r8`'s low
 five bits `e`: every doubleword pair of `zmm10` is `(2 (e mod 16), 2 (e mod 16) + 1)`, `zmm11` is all ones iff
 `e ≥ 16`; for each column, `vpermt2d` takes word `e mod 16` of its first 16 entries, and of its last 16, into every
-quadword, `vpternlogq` the one that `zmm11` chooses, and a store of 32 bytes puts it at `en + 8 j` (ascending, so
+quadword, `vpternlogq` the one that `zmm11` chooses, and a store of 32 bytes puts it at `r11 + 8 j` (ascending, so
 that each store's last 24 bytes are the next one's first).
 -/
 
@@ -28,14 +28,14 @@ def selIdx : List Instr :=
     .mov .rax (.reg .r8), .shift .shr .rax 4, .alu .and .rax (.imm 1), .alu32 .xor .rcx (.reg .rcx), .alu .sub .rcx (.reg .rax),
     .vop (.vmovq .xmm11 .rcx), .zop (.vpbroadcastq .xmm11 .xmm11)]
 
-/-- Column `j`'s word of the entry, to `en + 8 j`. -/
-def selCol (en j : Nat) : List Instr :=
+/-- Column `j`'s word of the entry, to `r11 + 8 j`. -/
+def selCol (j : Nat) : List Instr :=
   [.e5Load (.lo .xmm0) (at_ .rdx (256 * j)), .e5Load (.lo .xmm1) (at_ .rdx (256 * j + 64)),
     .e5Load (.lo .xmm2) (at_ .rdx (256 * j + 128)), .e5Load (.lo .xmm3) (at_ .rdx (256 * j + 192)),
     .zop (.vpermt2d .xmm0 .xmm10 .xmm1), .zop (.vpermt2d .xmm2 .xmm10 .xmm3),
-    .e5op (.vpternlogq (.lo .xmm0) (.lo .xmm2) (.lo .xmm11) 216), .evStore (at_ .rdi (en + 8 * j)) (.lo .xmm0)]
+    .e5op (.vpternlogq (.lo .xmm0) (.lo .xmm2) (.lo .xmm11) 216), .evStore (at_ .r11 (8 * j)) (.lo .xmm0)]
 
-/-- The entry `r8 mod 32` of the table at `rdx` to the 12 words at `en` (and 24 bytes after them). -/
-def selK (en : Nat) : List Instr := selIdx ++ (List.range 12).flatMap (selCol en) ++ [.vop .vzeroupper]
+/-- The entry `r8 mod 32` of the table at `rdx` to the 12 words at `r11` (and 24 bytes after them). -/
+def selK : List Instr := selIdx ++ (List.range 12).flatMap selCol ++ [.vop .vzeroupper]
 
 end VG.Impl.Fe48.X86_64.P384.SelKfrt

@@ -71,7 +71,7 @@ vg_p384_hcomb_sel_ifma:
 	vpermt2d zmm0, zmm10, zmm1
 	vpermt2d zmm2, zmm10, zmm3
 	vpternlogq zmm0, zmm2, zmm11, 216
-	vmovdqu64 YMMWORD PTR [rdi+3136], ymm0
+	vmovdqu64 YMMWORD PTR [r11], ymm0
 	vmovdqu64 zmm0, ZMMWORD PTR [rdx+256]
 	vmovdqu64 zmm1, ZMMWORD PTR [rdx+320]
 	vmovdqu64 zmm2, ZMMWORD PTR [rdx+384]
@@ -79,7 +79,7 @@ vg_p384_hcomb_sel_ifma:
 	vpermt2d zmm0, zmm10, zmm1
 	vpermt2d zmm2, zmm10, zmm3
 	vpternlogq zmm0, zmm2, zmm11, 216
-	vmovdqu64 YMMWORD PTR [rdi+3144], ymm0
+	vmovdqu64 YMMWORD PTR [r11+8], ymm0
 	vmovdqu64 zmm0, ZMMWORD PTR [rdx+512]
 	vmovdqu64 zmm1, ZMMWORD PTR [rdx+576]
 	vmovdqu64 zmm2, ZMMWORD PTR [rdx+640]
@@ -87,7 +87,7 @@ vg_p384_hcomb_sel_ifma:
 	vpermt2d zmm0, zmm10, zmm1
 	vpermt2d zmm2, zmm10, zmm3
 	vpternlogq zmm0, zmm2, zmm11, 216
-	vmovdqu64 YMMWORD PTR [rdi+3152], ymm0
+	vmovdqu64 YMMWORD PTR [r11+16], ymm0
 	vmovdqu64 zmm0, ZMMWORD PTR [rdx+768]
 	vmovdqu64 zmm1, ZMMWORD PTR [rdx+832]
 	vmovdqu64 zmm2, ZMMWORD PTR [rdx+896]
@@ -95,7 +95,7 @@ vg_p384_hcomb_sel_ifma:
 	vpermt2d zmm0, zmm10, zmm1
 	vpermt2d zmm2, zmm10, zmm3
 	vpternlogq zmm0, zmm2, zmm11, 216
-	vmovdqu64 YMMWORD PTR [rdi+3160], ymm0
+	vmovdqu64 YMMWORD PTR [r11+24], ymm0
 	vmovdqu64 zmm0, ZMMWORD PTR [rdx+1024]
 	vmovdqu64 zmm1, ZMMWORD PTR [rdx+1088]
 	vmovdqu64 zmm2, ZMMWORD PTR [rdx+1152]
@@ -103,7 +103,7 @@ vg_p384_hcomb_sel_ifma:
 	vpermt2d zmm0, zmm10, zmm1
 	vpermt2d zmm2, zmm10, zmm3
 	vpternlogq zmm0, zmm2, zmm11, 216
-	vmovdqu64 YMMWORD PTR [rdi+3168], ymm0
+	vmovdqu64 YMMWORD PTR [r11+32], ymm0
 	vmovdqu64 zmm0, ZMMWORD PTR [rdx+1280]
 	vmovdqu64 zmm1, ZMMWORD PTR [rdx+1344]
 	vmovdqu64 zmm2, ZMMWORD PTR [rdx+1408]
@@ -111,7 +111,7 @@ vg_p384_hcomb_sel_ifma:
 	vpermt2d zmm0, zmm10, zmm1
 	vpermt2d zmm2, zmm10, zmm3
 	vpternlogq zmm0, zmm2, zmm11, 216
-	vmovdqu64 YMMWORD PTR [rdi+3176], ymm0
+	vmovdqu64 YMMWORD PTR [r11+40], ymm0
 	vmovdqu64 zmm0, ZMMWORD PTR [rdx+1536]
 	vmovdqu64 zmm1, ZMMWORD PTR [rdx+1600]
 	vmovdqu64 zmm2, ZMMWORD PTR [rdx+1664]
@@ -119,7 +119,7 @@ vg_p384_hcomb_sel_ifma:
 	vpermt2d zmm0, zmm10, zmm1
 	vpermt2d zmm2, zmm10, zmm3
 	vpternlogq zmm0, zmm2, zmm11, 216
-	vmovdqu64 YMMWORD PTR [rdi+3184], ymm0
+	vmovdqu64 YMMWORD PTR [r11+48], ymm0
 	vmovdqu64 zmm0, ZMMWORD PTR [rdx+1792]
 	vmovdqu64 zmm1, ZMMWORD PTR [rdx+1856]
 	vmovdqu64 zmm2, ZMMWORD PTR [rdx+1920]
@@ -127,7 +127,7 @@ vg_p384_hcomb_sel_ifma:
 	vpermt2d zmm0, zmm10, zmm1
 	vpermt2d zmm2, zmm10, zmm3
 	vpternlogq zmm0, zmm2, zmm11, 216
-	vmovdqu64 YMMWORD PTR [rdi+3192], ymm0
+	vmovdqu64 YMMWORD PTR [r11+56], ymm0
 	vmovdqu64 zmm0, ZMMWORD PTR [rdx+2048]
 	vmovdqu64 zmm1, ZMMWORD PTR [rdx+2112]
 	vmovdqu64 zmm2, ZMMWORD PTR [rdx+2176]
@@ -135,7 +135,7 @@ vg_p384_hcomb_sel_ifma:
 	vpermt2d zmm0, zmm10, zmm1
 	vpermt2d zmm2, zmm10, zmm3
 	vpternlogq zmm0, zmm2, zmm11, 216
-	vmovdqu64 YMMWORD PTR [rdi+3200], ymm0
+	vmovdqu64 YMMWORD PTR [r11+64], ymm0
 	vmovdqu64 zmm0, ZMMWORD PTR [rdx+2304]
 	vmovdqu64 zmm1, ZMMWORD PTR [rdx+2368]
 	vmovdqu64 zmm2, ZMMWORD PTR [rdx+2432]
@@ -143,7 +143,7 @@ vg_p384_hcomb_sel_ifma:
 	vpermt2d zmm0, zmm10, zmm1
 	vpermt2d zmm2, zmm10, zmm3
 	vpternlogq zmm0, zmm2, zmm11, 216
-	vmovdqu64 YMMWORD PTR [rdi+3208], ymm0
+	vmovdqu64 YMMWORD PTR [r11+72], ymm0
 	vmovdqu64 zmm0, ZMMWORD PTR [rdx+2560]
 	vmovdqu64 zmm1, ZMMWORD PTR [rdx+2624]
 	vmovdqu64 zmm2, ZMMWORD PTR [rdx+2688]
@@ -151,7 +151,7 @@ vg_p384_hcomb_sel_ifma:
 	vpermt2d zmm0, zmm10, zmm1
 	vpermt2d zmm2, zmm10, zmm3
 	vpternlogq zmm0, zmm2, zmm11, 216
-	vmovdqu64 YMMWORD PTR [rdi+3216], ymm0
+	vmovdqu64 YMMWORD PTR [r11+80], ymm0
 	vmovdqu64 zmm0, ZMMWORD PTR [rdx+2816]
 	vmovdqu64 zmm1, ZMMWORD PTR [rdx+2880]
 	vmovdqu64 zmm2, ZMMWORD PTR [rdx+2944]
@@ -159,7 +159,7 @@ vg_p384_hcomb_sel_ifma:
 	vpermt2d zmm0, zmm10, zmm1
 	vpermt2d zmm2, zmm10, zmm3
 	vpternlogq zmm0, zmm2, zmm11, 216
-	vmovdqu64 YMMWORD PTR [rdi+3224], ymm0
+	vmovdqu64 YMMWORD PTR [r11+88], ymm0
 	vzeroupper
 	ret
 	.p2align 6

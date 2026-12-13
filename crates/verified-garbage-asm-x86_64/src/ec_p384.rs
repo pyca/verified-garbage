@@ -153,10 +153,6 @@ pub(crate) mod vg_p384_hcomb_pair_ifma;
 pub(crate) mod vg_p384_hcomb_point_avx2;
 
 #[rustfmt::skip]
-#[path = "internal/vg_p384_hcomb_sel2_ifma.rs"]
-pub(crate) mod vg_p384_hcomb_sel2_ifma;
-
-#[rustfmt::skip]
 #[path = "internal/vg_p384_hcomb_sel_ifma.rs"]
 pub(crate) mod vg_p384_hcomb_sel_ifma;
 

@@ -155,17 +155,20 @@ def K4 : TCombCfg := { Ecdsa.X86_64.p384x.combCfgHJ Ecdsa.X86_64.p384h4 with bit
 def table4 : List Instr :=
   [.mov .rax (.reg .rbx), .alu .and .rax (.imm 15), .mov32 .rcx (.imm 3072), .mul .rcx, .leaSym .rdx Ecdsa.X86_64.p384h4.d.tsym, .alu .add .rdx (.reg .rax)]
 
-/-- The entry of digit `rbx` to `en` (`x`, then `y` not negated), `r9` all ones if its top tooth is clear (it is negated). -/
-def selBody (en : Nat) : Prog isa :=
-  .seq (.block (K4.hsignMask 4 0 ++ ([.mov .r9 (.reg .rcx)] : List Instr) ++ K4.hdigit 4 0 ++ index ++ table4)) (.block (P384.SelKfrt.selK en))
+/-- The entry of digit `rbx` to `r11` (`x`, then `y` not negated), `r9` all ones if its top tooth is clear (it is negated). -/
+def selBody : Prog isa :=
+  .seq (.block (K4.hsignMask 4 0 ++ ([.mov .r9 (.reg .rcx)] : List Instr) ++ K4.hdigit 4 0 ++ index ++ table4)) (.block P384.SelKfrt.selK)
 
-/-- The entry of the first accumulator's digit. -/
-def sel : Prog isa := .call "vg_p384_hcomb_sel_ifma" (selBody EN4)
-/-- The entry of the second's. -/
-def sel2 : Prog isa := .call "vg_p384_hcomb_sel2_ifma" (selBody EN24)
-/-- The entries of the digits `rbx` and `rbx + 16` into slot `f` (their signs at `SG4`), then `rbx` less `c - 16`. -/
+/-- A call of it. -/
+def sel : Prog isa := .call "vg_p384_hcomb_sel_ifma" selBody
+
+/-- `r11` at `rdi + d`. -/
+def enR (d : Nat) : List Instr := [.mov .r11 (.reg .rdi), .alu .add .r11 (.imm (BitVec.ofNat 32 d))]
+
+/-- The entries of the digits `rbx` and `rbx + 16` to `EN4` and `EN24`, then into slot `f` (their signs at `SG4`), then `rbx` less `c - 16`. -/
 def selPair (f c : Nat) : Prog isa :=
-  .seq sel <| .seq (.block [.store (at_ .rdi (SG4 + 8)) .r9, .mov .r13 (.reg .r12), .alu .add .rbx (.imm 16)]) <| .seq sel2 <|
+  .seq (.block (enR EN4)) <| .seq sel <|
+  .seq (.block (([.store (at_ .rdi (SG4 + 8)) .r9, .mov .r13 (.reg .r12), .alu .add .rbx (.imm 16)] : List Instr) ++ enR EN24)) <| .seq sel <|
   .seq (.block (([.store (at_ .rdi (SG4 + 40)) .r9, .alu .sub .rbx (.imm (BitVec.ofNat 32 c))] : List Instr) ++ ptr11 f)) pairFn
 
 /-- The entries of the digits `rbx + 1` and `rbx + 17` into slot `SN`, while an addition runs. -/

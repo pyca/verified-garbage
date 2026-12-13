@@ -235,6 +235,13 @@ theorem ptr11_ok (s : State) {f : Nat} (hf : f < 6) : WP isa (.block (ptr11 f)) 
   unfold ptr11
   xrun [i1]
 
+theorem enR_ok (s : State) {d : Nat} (hd : d < 2 ^ 31) : WP isa (.block (enR d)) s fun t =>
+    (t.gpr .r11 = s.gpr .rdi + BitVec.ofNat 64 d ∧ t.mem = s.mem) ∧ KeepRegs [.r11] s t := by
+  refine wpk _ ?_ rfl
+  have i1 := se_imm hd
+  unfold enR
+  xrun [i1]
+
 theorem selPair_ok {X : Nat} {s : State} (hs : Scr s base 8192) (h10 : s.gpr .r10 = base + BitVec.ofNat 64 3296) (hT : HTab4 base T s) (hB : Bits4 X base s.mem)
     {f cc j : Nat} (hf : f < 6) (hcc : cc ≤ j + 16) (hj : j + 16 < 32) (hb : s.gpr .rbx = BitVec.ofNat 64 j)
     (hm : s.mem.readW (base + BitVec.ofNat 64 (3296 + 96)) 64 = BitVec.ofNat 64 (2 ^ 48 - 1))
@@ -247,25 +254,39 @@ theorem selPair_ok {X : Nat} {s : State} (hs : Scr s base 8192) (h10 : s.gpr .r1
       ∀ h < 2, Holdsu U8 0 8 (view geo4 base h t) [⟨160 + 8 * f, 0, 1⟩, ⟨160 + 8 * f, 1, 1⟩]
         (fun i => if i = 0 then (tent s.mem T X (j + 16 * h)).1 else (tent s.mem T X (j + 16 * h)).2) := by
   have nw := hs.nowrap
-  have e0 : (selPair f cc).inline = .seq (selBody EN4)
-      (.seq (.block [.store (at_ .rdi (SG4 + 8)) .r9, .mov .r13 (.reg .r12), .alu .add .rbx (.imm (BitVec.ofNat 32 16))]) (.seq (selBody EN24)
-      (.seq (.block (([.store (at_ .rdi (SG4 + 40)) .r9, .alu .sub .rbx (.imm (BitVec.ofNat 32 cc))] : List Instr) ++ ptr11 f)) (.block pairP)))) := rfl
+  have e0 : (selPair f cc).inline = .seq (.block (enR EN4)) (.seq selBody
+      (.seq (.block (([.store (at_ .rdi (SG4 + 8)) .r9, .mov .r13 (.reg .r12), .alu .add .rbx (.imm (BitVec.ofNat 32 16))] : List Instr) ++ enR EN24))
+      (.seq selBody (.seq (.block (([.store (at_ .rdi (SG4 + 40)) .r9, .alu .sub .rbx (.imm (BitVec.ofNat 32 cc))] : List Instr) ++ ptr11 f))
+      (.block pairP))))) := rfl
   rw [e0]
-  have ha := hs
+  -- `r11` at `EN4`
+  refine WP.seq (WP.mono_syms (enR_ok s (d := EN4) (by decide)) fun a0 ⟨⟨a11, a0m⟩, ka0⟩ sa0 => ?_)
+  have ha := hs.of_keepRegs ka0 (by decide)
+  have Ta0 : HTab4 base T a0 := ⟨by rw [sa0]; exact hT.sym, by rw [ka0.rd, ka0.wr]; exact hT.rd, hT.far⟩
   -- the first entry
-  refine WP.seq (WP.mono_syms (selBody_ok ha (T := T) (X := X) hT hB
-    (en := EN4) (by decide) (j := j) (by omega) hb) fun b ⟨kb, ub, b12, b9, sb, wb⟩ sb' => ?_)
-  have hb' := ha.of_keepRegs kb (by decide)
-  -- its sign, and rbx + 16
+  refine WP.seq (WP.mono_syms (selBody_ok ha (T := T) (X := X) Ta0 (by rw [a0m]; exact hB)
+    (en := EN4) (by decide) (by rw [a11, hs.rdi]) (j := j) (by omega) (by rw [ka0.gpr _ (by decide)]; exact hb)) fun b ⟨kb1, ub, b12, b9, sb, wb⟩ sb' => ?_)
+  rw [a0m] at ub wb
+  rw [sa0] at sb'
+  have kb : KeepRegs midR s b := (ka0.mono (by decide)).trans (kb1.mono (by decide))
+  have hb' := hs.of_keepRegs kb (by decide)
+  -- its sign, rbx + 16 and `r11` at `EN24`
   refine WP.seq ?_
-  rw [show ([.store (at_ .rdi (SG4 + 8)) .r9, .mov .r13 (.reg .r12), .alu .add .rbx (.imm (BitVec.ofNat 32 16))] : List Instr) =
-    [.store (at_ .rdi (SG4 + 8)) .r9] ++ [.mov .r13 (.reg .r12)] ++ [.alu .add .rbx (.imm (BitVec.ofNat 32 16))] from rfl, WP.block_append_iff, WP.block_append_iff]
+  rw [show ([.store (at_ .rdi (SG4 + 8)) .r9, .mov .r13 (.reg .r12), .alu .add .rbx (.imm (BitVec.ofNat 32 16))] : List Instr) ++ enR EN24 =
+    [.store (at_ .rdi (SG4 + 8)) .r9] ++ ([.mov .r13 (.reg .r12)] ++ ([.alu .add .rbx (.imm (BitVec.ofNat 32 16))] ++ enR EN24)) from rfl, WP.block_append_iff]
   refine WP.mono_syms (store1_ok hb' (d := SG4 + 8) (by decide) .r9) fun c ⟨kc, uc, wc⟩ sc => ?_
   have hc := hb'.of_keepRegs kc (by decide)
+  rw [WP.block_append_iff]
   refine WP.mono_syms (mov1312_ok c) fun c' ⟨⟨c13, cm⟩, kc'⟩ sc' => ?_
   have hc' := hc.of_keepRegs kc' (by decide)
-  have cbx : c'.gpr .rbx = BitVec.ofNat 64 j := by rw [kc'.gpr _ (by decide), kc.gpr _ (by decide), kb.gpr _ (by decide), hb]
-  refine WP.mono_syms (addRbx_ok c' (c := 16) (by decide) cbx) fun d ⟨⟨db, dm⟩, kd⟩ sd => ?_
+  have cbx : c'.gpr .rbx = BitVec.ofNat 64 j := by rw [kc'.gpr _ (by decide), kc.gpr _ (by decide), kb1.gpr _ (by decide), ka0.gpr _ (by decide), hb]
+  rw [WP.block_append_iff]
+  refine WP.mono_syms (addRbx_ok c' (c := 16) (by decide) cbx) fun d1 ⟨⟨db1, dm1⟩, kd1⟩ sd1 => ?_
+  refine WP.mono_syms (enR_ok d1 (d := EN24) (by decide)) fun d ⟨⟨d11, dm2⟩, kd2⟩ sd2 => ?_
+  have kd : KeepRegs [.rbx, .r11] c' d := (kd1.mono (by decide)).trans (kd2.mono (by decide))
+  have dm : d.mem = c'.mem := dm2.trans dm1
+  have db : d.gpr .rbx = BitVec.ofNat 64 (j + 16) := by rw [kd2.gpr _ (by decide)]; exact db1
+  have sd : d.syms = c'.syms := by rw [sd2, sd1]
   have hd := hc'.of_keepRegs kd (by decide)
   -- what the second selection reads
   have Ubd : Unch base [(EN4, 120), (SG4 + 8, 8)] s.mem d.mem := by
@@ -278,7 +299,8 @@ theorem selPair_ok {X : Nat} {s : State} (hs : Scr s base 8192) (h10 : s.gpr .r1
       rw [Wide.ofs_off' base (by omega)]
       rcases hw with rfl | rfl <;> (dsimp only [SG4, EN4]; omega)]
     exact hB q hq
-  refine WP.seq (WP.mono_syms (selBody_ok hd Td Bd (en := EN24) (by decide) (j := j + 16) (by omega) (by rw [db])) fun e ⟨ke, ue, e12, e9, se, we⟩ se' => ?_)
+  refine WP.seq (WP.mono_syms (selBody_ok hd Td Bd (en := EN24) (by decide) (by rw [d11, kd1.gpr _ (by decide), hc'.rdi]) (j := j + 16) (by omega) (by rw [db]))
+    fun e ⟨ke, ue, e12, e9, se, we⟩ se' => ?_)
   have he := hd.of_keepRegs ke (by decide)
   refine WP.seq ?_
   rw [show ([.store (at_ .rdi (SG4 + 40)) .r9, .alu .sub .rbx (.imm (BitVec.ofNat 32 cc))] : List Instr) ++ ptr11 f =
