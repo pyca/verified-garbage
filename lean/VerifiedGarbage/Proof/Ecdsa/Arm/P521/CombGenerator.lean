@@ -17,8 +17,8 @@ import VerifiedGarbage.Proof.Framework.PlainSimp
 public import VerifiedGarbage.Proof.Framework.ConstMem
 public import VerifiedGarbage.TCB.Arm.Target
 import VerifiedGarbage.Proof.Weierstrass.TCombWords
-public import VerifiedGarbage.Proof.P521.HComb6
-import VerifiedGarbage.Proof.P521.HComb6Safe
+public import VerifiedGarbage.Proof.P521.HComb63
+import VerifiedGarbage.Proof.Weierstrass.HambDown
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Weierstrass.BytesLen
 
@@ -56,14 +56,14 @@ theorem comb_layout (u : Bool := false) : LayoutI (p521CombWith u) where
 set_option exponentiation.threshold 1024 in
 theorem comb_config (hC : Law Spec.P521.curve) (u : Bool := false) :
     HConfigI (p521CombWith u) Spec.P521.curve
-      (ptN Spec.P521.curve Proof.P521.hcomb6P) hcomb6 2
+      (ptN Spec.P521.curve Proof.P521.hcomb63P) hcomb63 3
       (VG.Impl.Ecdsa.Arm.p521With u).hbW ((VG.Impl.Ecdsa.Arm.p521With u).sl VG.Impl.Ecdsa.Arm.ACC) where
   layout := comb_layout u
   fieldK := rfl
   fieldM := rfl
   modulus := Mont.p521p_ok
   unit := unitMod_pow_two (by decide +kernel +revert) _
-  hamb := Proof.P521.hcomb6Ok hC
+  hamb := Proof.P521.hcomb63Ok hC
   one_lt := by decide +kernel +revert
   one := toM_one (unitMod_pow_two (by decide +kernel +revert) _)
   w2 := by decide +revert
@@ -89,9 +89,9 @@ theorem comb_config (hC : Law Spec.P521.curve) (u : Bool := false) :
   bZero := by decide +revert
 
 set_option exponentiation.threshold 1024 in
-theorem comb_words_length : p521CombWords.length = 25344 := by
+theorem comb_words_length : p521CombWords.length = 16704 := by
   unfold p521CombWords
-  rw [tcombWords_length (H := 32) (J := 44) (by rfl) (by decide)]
+  rw [tcombWords_length (H := 32) (J := 29) (by rfl) (by decide)]
 
 /-- The memory of the witnesses with the table: the table at `0x100000`
 (irreducible: unfolding it in a definitional check would evaluate the
@@ -107,7 +107,7 @@ def combSatState : State where
   c := false
   v := false
   mem := combSatMem
-  rd := [⟨0x12000,66⟩,⟨0x14000,66⟩,⟨0x16000,66⟩,⟨0x20000,4⟩,⟨0x100000,202752⟩]
+  rd := [⟨0x12000,66⟩,⟨0x14000,66⟩,⟨0x16000,66⟩,⟨0x20000,4⟩,⟨0x100000,133632⟩]
   wr := [⟨0x10000,132⟩,⟨0,8192⟩]
   syms _ := 0x100000
 
@@ -130,7 +130,7 @@ open VG.Proof.Mont VG.Proof.Mont.Arm VG.Proof.Weierstrass VG.Proof.Weierstrass.A
 open VG.Proof.Weierstrass.Arm.TComb
 
 theorem comb_words_eq (u : Bool) : tableWords (p521CombWith u) Spec.P521.curve
-    VG.Impl.P521.hcomb6 = p521CombWords := by
+    VG.Impl.P521.hcomb63 = p521CombWords := by
   unfold p521CombWords
   rfl
 
@@ -182,26 +182,37 @@ theorem comb_acc (u : Bool) :
 /-- The comb's configuration: `comb_config`, the accumulator, and its XYZZ slots distinct. -/
 theorem comb_ucfg (hC : Law Spec.P521.curve) (u : Bool) :
     VG.Proof.Weierstrass.Arm.TCombUI.UCfgI (p521CombWith u) Spec.P521.curve
-      (ptN Spec.P521.curve Proof.P521.hcomb6P) VG.Impl.P521.hcomb6 2 (p521With u).hbW ((p521With u).sl ACC)
+      (ptN Spec.P521.curve Proof.P521.hcomb63P) VG.Impl.P521.hcomb63 3 (p521With u).hbW ((p521With u).sl ACC)
       (p521With u).accW where
   cfg := VG.Proof.P521.Arm.comb_config hC u
   acc := comb_acc u
   zok := ⟨by cases u <;> decide, by cases u <;> decide, by cases u <;> decide, by cases u <;> decide⟩
 
-/-- No addition of the comb is exceptional for any `k < n` (`Proof.P521.hcomb6Safe`). -/
+/-- `B`'s offset for the comb's `522` bits. -/
+def combC0 : Nat := (2 ^ 522 - 1 - Spec.P521.curve.n) / 2
+
+/-- The incomplete additions of the combs from the top down are exact for every scalar from `1`
+to `n - 1` (`oneOk`, evaluated by the kernel). -/
+theorem comb_one : oneOk Spec.P521.curve.n 29 6 3 combC0 ((List.range 29).reverse) = true := by
+  decide +kernel
+
+/-- And for `0`. -/
+theorem comb_last0 : VG.Proof.Weierstrass.last0Ok Spec.P521.curve.n 6 3 = true := by
+  decide +kernel
+
+/-- No addition of the comb is exceptional for any `k < n`. -/
 theorem comb_safe (u : Bool) : ∀ k < Spec.P521.curve.n,
     VG.Proof.Weierstrass.Arm.TCombUI.SafeU Spec.P521.curve
-      (k + (p521With u).hC0 (2 * ((p521CombWith u).w * (p521CombWith u).J))) (p521CombWith u).w (p521CombWith u).J 2 := by
+      (k + (p521With u).hC0 (3 * ((p521CombWith u).w * (p521CombWith u).J))) (p521CombWith u).w
+      (p521CombWith u).J 3 := by
   intro k hk
-  obtain hc0 : (p521With u).hC0 (2 * ((p521CombWith u).w * (p521CombWith u).J)) = Proof.P521.hc0 := by
+  obtain hc0 : (p521With u).hC0 (3 * ((p521CombWith u).w * (p521CombWith u).J)) = combC0 := by
     cases u <;> rfl
-  obtain hlt : Proof.P521.hc0 + Spec.P521.curve.n ≤ 2 ^ 528 := by decide +kernel
   obtain hw : (p521CombWith u).w = 6 := by cases u <;> rfl
-  obtain hJ : (p521CombWith u).J = 44 := by cases u <;> rfl
-  have h := Proof.P521.hcomb6Safe hk
-  rw [Nat.mod_eq_of_lt (by omega_using [hk, hlt])] at h
+  obtain hJ : (p521CombWith u).J = 29 := by cases u <;> rfl
   rw [hc0, hw, hJ]
-  exact h
+  exact VG.Proof.Weierstrass.Arm.TCombUI.safeU_of_oneOk (by decide) (by decide) (by decide) (by decide) (by decide)
+    comb_one comb_last0 (by decide +kernel) rfl hk
 
 /-- The comb's code, from `k` in `K`, with the constants in place. -/
 theorem comb_body_ok (hC : Law Spec.P521.curve) {u : Bool} {s : State} {base T : Addr} {k : Nat}
@@ -218,7 +229,7 @@ theorem comb_body_ok (hC : Law Spec.P521.curve) {u : Bool} {s : State} {base T :
     (fun _ => by cases u <;> (unfold AM3; decide)) rfl rfl (comb_fixed u)
     (fun w hw => ⟨w, List.mem_append_left _ hw, Nat.le_refl _, Nat.le_refl _⟩)
     (fun w hw => ⟨w, List.mem_append_right _ hw, Nat.le_refl _, Nat.le_refl _⟩)
-    (by cases u <;> decide) (by cases u <;> decide) (by cases u <;> decide) (comb_safe u)
+    (by cases u <;> decide) (by cases u <;> decide) (by cases u <;> decide +kernel) (comb_safe u)
     hs hf F ht sym hd (by decide) (by decide) (comb_k_apart u) hk
 
 /-- The comb as a generator, by a call of `vg_p521_mul_g`, from `k` in `K`, with the constants in place. -/
