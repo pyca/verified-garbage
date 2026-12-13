@@ -1153,6 +1153,27 @@ class Executables(unittest.TestCase):
             with self.assertRaises(SystemExit):
                 bench_compare.check_arch(binary, 'arm')
 
+class Layouts(unittest.TestCase):
+    def test_layouts_are_paddings_or_numbers_of_modules(self):
+        self.assertEqual(bench_compare.parse_layouts('0 4 d1 d3'), ['0', '4', 'd1', 'd3'])
+        for bad in ['x', 'd0', 'd', '-4', '0 0']:
+            with self.assertRaises(SystemExit):
+                bench_compare.parse_layouts(bad)
+
+    def test_modules_are_added_to_every_generated_crate(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = pathlib.Path(d)
+            for arch in ('riscv64', 'x86'):
+                lib = root / f'crates/verified-garbage-asm-{arch}/src/lib.rs'
+                lib.parent.mkdir(parents=True)
+                lib.write_text('#![no_std]\n')
+            bench_compare.layout_modules(root, 2)
+            for arch in ('riscv64', 'x86'):
+                text = (root / f'crates/verified-garbage-asm-{arch}/src/lib.rs').read_text()
+                self.assertIn('pub mod zz_bench_layout0 {', text)
+                self.assertIn('pub static PAD: [u8; 5000] = [0; 5000];', text)
+                self.assertNotIn('zz_bench_layout2', text)
+                self.assertNotIn('asm!', text)
 
 
 if __name__ == '__main__':
