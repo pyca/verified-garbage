@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.ScrubSelWiped
 public import VerifiedGarbage.Proof.Framework.X86.ScrubProved
 public import VerifiedGarbage.Proof.Framework.X86.ScrubSel
 public import VerifiedGarbage.Proof.Framework.X86.ScrubCall
@@ -24,6 +25,7 @@ import VerifiedGarbage.Proof.Md5.X86.Lit
 import VerifiedGarbage.Proof.Sha1.X86.Lit
 import VerifiedGarbage.Proof.Sha256.X86.Lit
 import VerifiedGarbage.Proof.Sha512.X86.Lit
+meta import VerifiedGarbage.Proof.Framework.X86.ScrubSelWiped
 meta import VerifiedGarbage.Proof.Framework.X86.ScrubProved
 meta import VerifiedGarbage.Proof.Framework.X86.ScrubCall
 meta import VerifiedGarbage.Proof.Framework.Registration
@@ -331,7 +333,7 @@ theorem sha1_finSp (v : Proof.Sha1.X86.Variants.Backend) :
 theorem sha224_init_scrubbed (v : Proof.Sha256.X86.Variants.Backend) :
     VerifiedScrubbed X86.target (Impl.Hmac.X86.Fn.sha256Init v.M224 v.F224)
       (Spec.Hmac.sha224I.initAnyKeyContract X86.abi (76 + anyFrame Spec.Hmac.sha224I)) 0 :=
-  SelScrub.scrubbed (api := Spec.Hmac.sha224I.initAnyKeyApi)
+  SelScrubT.scrubbed (api := Spec.Hmac.sha224I.initAnyKeyApi)
     { suffix := v.suffix
       code := Impl.Hmac.X86.Fn.sha256InitBody v.M224 v.F224
       stack := 76 + anyFrame Spec.Hmac.sha224I
@@ -365,7 +367,7 @@ theorem sha224_finSp (v : Proof.Sha256.X86.Variants.Backend) :
 theorem sha256_init_scrubbed (v : Proof.Sha256.X86.Variants.Backend) :
     VerifiedScrubbed X86.target (Impl.Hmac.X86.Fn.sha256Init v.M v.F)
       (Spec.Hmac.sha256I.initAnyKeyContract X86.abi (76 + anyFrame Spec.Hmac.sha256I)) 0 :=
-  SelScrub.scrubbed (api := Spec.Hmac.sha256I.initAnyKeyApi)
+  SelScrubT.scrubbed (api := Spec.Hmac.sha256I.initAnyKeyApi)
     { suffix := v.suffix
       code := Impl.Hmac.X86.Fn.sha256InitBody v.M v.F
       stack := 76 + anyFrame Spec.Hmac.sha256I

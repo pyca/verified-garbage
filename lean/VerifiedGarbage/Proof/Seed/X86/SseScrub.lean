@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.Framework.X86.Scrub
 public import VerifiedGarbage.Proof.Framework.X86.ScrubSel
+public import VerifiedGarbage.Proof.Framework.X86.ScrubSelWiped
 public import VerifiedGarbage.Impl.Seed.X86.SseFn
 public import VerifiedGarbage.Proof.Framework.Registration
 public import VerifiedGarbage.Spec.Seed.Cbc
@@ -19,6 +20,7 @@ import VerifiedGarbage.Proof.Framework.X86.Lit
 import VerifiedGarbage.Proof.Framework.Lit
 meta import VerifiedGarbage.Proof.Framework.X86.Scrub
 meta import VerifiedGarbage.Proof.Framework.X86.ScrubSel
+meta import VerifiedGarbage.Proof.Framework.X86.ScrubSelWiped
 meta import VerifiedGarbage.Impl.Seed.X86.SseFn
 meta import VerifiedGarbage.Proof.Framework.Registration
 meta import VerifiedGarbage.Spec.Seed.Cbc
@@ -94,21 +96,21 @@ theorem cfbDecryptOut (stack : Nat) : PostOut (Spec.Seed.cfbDecryptContract X86.
 /-- The residue analyses of the functions' code, in one kernel evaluation
 (`taint_decide_ct_all`), which analyses the code they share once. -/
 theorem residue :
-    rtaint.Ends (RTaint.init 1868 0) Impl.Seed.X86.Sse.Fn.cbcEncryptChained (RTaint.done 0) ∧
-    rtaint.Ends (RTaint.init 1868 0) Impl.Seed.X86.Sse.Fn.ofb (RTaint.done 0) ∧
-    rtaint.Ends (RTaint.init 1868 0) Impl.Seed.X86.Sse.Fn.ofbFinal (RTaint.done 0) ∧
-    rtaint.Ends (RTaint.init 1868 0) Impl.Seed.X86.Sse.Fn.cfbEncrypt (RTaint.done 0) ∧
-    rtaint.Ends (RTaint.init 1868 0) Impl.Seed.X86.Sse.Fn.cfbEncryptFinal (RTaint.done 0) ∧
-    rtaint.Ends (RTaint.init 1868 0) Impl.Seed.X86.Sse.Fn.cfbDecryptFinal (RTaint.done 0) ∧
-    rtaint.Ends (RTaint.init 1868 0) Impl.Seed.X86.Sse.Fn.cbcDecryptChained (RTaint.done 0) ∧
-    rtaint.Ends (RTaint.init 1868 0) Impl.Seed.X86.Sse.Fn.cfbDecrypt (RTaint.done 0) := by
+    rtaint.Ends (RTaint.init 1868 0) (X86.Scrub.twin Impl.Seed.X86.Sse.Fn.cbcEncryptChained) (RTaint.done 0) ∧
+    rtaint.Ends (RTaint.init 1868 0) (X86.Scrub.twin Impl.Seed.X86.Sse.Fn.ofb) (RTaint.done 0) ∧
+    rtaint.Ends (RTaint.init 1868 0) (X86.Scrub.twin Impl.Seed.X86.Sse.Fn.ofbFinal) (RTaint.done 0) ∧
+    rtaint.Ends (RTaint.init 1868 0) (X86.Scrub.twin Impl.Seed.X86.Sse.Fn.cfbEncrypt) (RTaint.done 0) ∧
+    rtaint.Ends (RTaint.init 1868 0) (X86.Scrub.twin Impl.Seed.X86.Sse.Fn.cfbEncryptFinal) (RTaint.done 0) ∧
+    rtaint.Ends (RTaint.init 1868 0) (X86.Scrub.twin Impl.Seed.X86.Sse.Fn.cfbDecryptFinal) (RTaint.done 0) ∧
+    rtaint.Ends (RTaint.init 1868 0) (X86.Scrub.twin Impl.Seed.X86.Sse.Fn.cbcDecryptChained) (RTaint.done 0) ∧
+    rtaint.Ends (RTaint.init 1868 0) (X86.Scrub.twin Impl.Seed.X86.Sse.Fn.cfbDecrypt) (RTaint.done 0) := by
   taint_decide_ct_all
 
 /-- `Spec.Seed.cbcEncryptChainedApi` as emitted (`Impl.Seed.X86.Sse.Fn.cbcEncryptChained`) meets its contract in constant
 time and returns without secret residue. -/
 theorem cbcEncryptChained_scrubbed :
     VerifiedScrubbed X86.target Impl.Seed.X86.Sse.Fn.cbcEncryptChained (Spec.Seed.cbcEncryptChainedContract X86.abi 1868) 0 :=
-  verifiedScrubbedSel (api := Spec.Seed.cbcEncryptChainedApi) (W := 1868)
+  verifiedScrubbedSelT (api := Spec.Seed.cbcEncryptChainedApi) (W := 1868)
     { code := Impl.StackScratch.X86.withStackScratchWiped 1860 4 458 Impl.Seed.X86.Sse.cbcEncryptChained
       verified := Proof.Seed.X86.Sse.Modes.cbcEncryptChained_framed }
     Impl.Seed.X86.Sse.Fn.modeWords (cbcEncryptOut _) (by decide) residue.1
@@ -117,7 +119,7 @@ theorem cbcEncryptChained_scrubbed :
 time and returns without secret residue. -/
 theorem ofb_scrubbed :
     VerifiedScrubbed X86.target Impl.Seed.X86.Sse.Fn.ofb (Spec.Seed.ofbContract X86.abi 1868) 0 :=
-  verifiedScrubbedSel (api := Spec.Seed.ofbApi) (W := 1868)
+  verifiedScrubbedSelT (api := Spec.Seed.ofbApi) (W := 1868)
     { code := Impl.StackScratch.X86.withStackScratchWiped 1860 4 458 Impl.Seed.X86.Sse.ofb
       verified := Proof.Seed.X86.Sse.Modes.ofb_framed }
     Impl.Seed.X86.Sse.Fn.modeWords (ofbOut _) (by decide) residue.2.1
@@ -126,7 +128,7 @@ theorem ofb_scrubbed :
 time and returns without secret residue. -/
 theorem ofbFinal_scrubbed :
     VerifiedScrubbed X86.target Impl.Seed.X86.Sse.Fn.ofbFinal (Spec.Seed.ofbFinalContract X86.abi 1868) 0 :=
-  verifiedScrubbedSel (api := Spec.Seed.ofbFinalApi) (W := 1868)
+  verifiedScrubbedSelT (api := Spec.Seed.ofbFinalApi) (W := 1868)
     { code := Impl.StackScratch.X86.withStackScratchWiped 1860 4 458 Impl.Seed.X86.Sse.ofbFinal
       verified := Proof.Seed.X86.Sse.FbFinal.ofbFinal_framed }
     Impl.Seed.X86.Sse.Fn.modeWords (ofbFinalOut _) (by decide) residue.2.2.1
@@ -135,7 +137,7 @@ theorem ofbFinal_scrubbed :
 time and returns without secret residue. -/
 theorem cfbEncrypt_scrubbed :
     VerifiedScrubbed X86.target Impl.Seed.X86.Sse.Fn.cfbEncrypt (Spec.Seed.cfbEncryptContract X86.abi 1868) 0 :=
-  verifiedScrubbedSel (api := Spec.Seed.cfbEncryptApi) (W := 1868)
+  verifiedScrubbedSelT (api := Spec.Seed.cfbEncryptApi) (W := 1868)
     { code := Impl.StackScratch.X86.withStackScratchWiped 1860 4 458 Impl.Seed.X86.Sse.cfbEncrypt
       verified := Proof.Seed.X86.Sse.Modes.cfbEncrypt_framed }
     Impl.Seed.X86.Sse.Fn.modeWords (cfbEncryptOut _) (by decide) residue.2.2.2.1
@@ -144,7 +146,7 @@ theorem cfbEncrypt_scrubbed :
 time and returns without secret residue. -/
 theorem cfbEncryptFinal_scrubbed :
     VerifiedScrubbed X86.target Impl.Seed.X86.Sse.Fn.cfbEncryptFinal (Spec.Seed.cfbEncryptFinalContract X86.abi 1868) 0 :=
-  verifiedScrubbedSel (api := Spec.Seed.cfbEncryptFinalApi) (W := 1868)
+  verifiedScrubbedSelT (api := Spec.Seed.cfbEncryptFinalApi) (W := 1868)
     { code := Impl.StackScratch.X86.withStackScratchWiped 1860 4 458 Impl.Seed.X86.Sse.cfbEncryptFinal
       verified := Proof.Seed.X86.Sse.FbFinal.cfbEncryptFinal_framed }
     Impl.Seed.X86.Sse.Fn.modeWords (cfbEncryptFinalOut _) (by decide) residue.2.2.2.2.1
@@ -153,7 +155,7 @@ theorem cfbEncryptFinal_scrubbed :
 time and returns without secret residue. -/
 theorem cfbDecryptFinal_scrubbed :
     VerifiedScrubbed X86.target Impl.Seed.X86.Sse.Fn.cfbDecryptFinal (Spec.Seed.cfbDecryptFinalContract X86.abi 1868) 0 :=
-  verifiedScrubbedSel (api := Spec.Seed.cfbDecryptFinalApi) (W := 1868)
+  verifiedScrubbedSelT (api := Spec.Seed.cfbDecryptFinalApi) (W := 1868)
     { code := Impl.StackScratch.X86.withStackScratchWiped 1860 4 458 Impl.Seed.X86.Sse.cfbDecryptFinal
       verified := Proof.Seed.X86.Sse.FbFinal.cfbDecryptFinal_framed }
     Impl.Seed.X86.Sse.Fn.modeWords (cfbDecryptFinalOut _) (by decide) residue.2.2.2.2.2.1
@@ -163,7 +165,7 @@ contract in constant time and returns without secret residue. -/
 theorem cbcDecryptChained_scrubbed :
     VerifiedScrubbed X86.target Impl.Seed.X86.Sse.Fn.cbcDecryptChained
       (Spec.Seed.cbcDecryptChainedContract X86.abi 1868) 0 :=
-  verifiedScrubbedSel (api := Spec.Seed.cbcDecryptChainedApi) (W := 1868)
+  verifiedScrubbedSelT (api := Spec.Seed.cbcDecryptChainedApi) (W := 1868)
     { code := Impl.StackScratch.X86.withStackScratchWiped 1860 4 458 Impl.Seed.X86.Sse.cbcDecryptChained
       verified := Proof.Seed.X86.Sse.Modes.cbcDecryptChained_framed }
     Impl.Seed.X86.Sse.Fn.modeWords (cbcDecryptOut _) (by decide) residue.2.2.2.2.2.2.1
@@ -172,7 +174,7 @@ theorem cbcDecryptChained_scrubbed :
 constant time and returns without secret residue. -/
 theorem cfbDecrypt_scrubbed :
     VerifiedScrubbed X86.target Impl.Seed.X86.Sse.Fn.cfbDecrypt (Spec.Seed.cfbDecryptContract X86.abi 1868) 0 :=
-  verifiedScrubbedSel (api := Spec.Seed.cfbDecryptApi) (W := 1868)
+  verifiedScrubbedSelT (api := Spec.Seed.cfbDecryptApi) (W := 1868)
     { code := Impl.StackScratch.X86.withStackScratchWiped 1860 4 458 Impl.Seed.X86.Sse.cfbDecrypt
       verified := Proof.Seed.X86.Sse.Modes.cfbDecrypt_framed }
     Impl.Seed.X86.Sse.Fn.modeWords (cfbDecryptOut _) (by decide) residue.2.2.2.2.2.2.2

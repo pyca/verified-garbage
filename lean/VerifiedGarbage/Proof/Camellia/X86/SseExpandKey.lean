@@ -25,7 +25,9 @@ meta import VerifiedGarbage.Proof.Framework.X86.Lit
 meta import VerifiedGarbage.Proof.Framework.Lit
 meta import VerifiedGarbage.Proof.Framework.Taint
 public import VerifiedGarbage.Proof.Framework.X86.ScrubSel
+public import VerifiedGarbage.Proof.Framework.X86.ScrubSelWiped
 meta import VerifiedGarbage.Proof.Framework.X86.ScrubSel
+meta import VerifiedGarbage.Proof.Framework.X86.ScrubSelWiped
 public import VerifiedGarbage.Proof.Framework.X86.Scrub
 meta import VerifiedGarbage.Proof.Framework.X86.Scrub
 public import VerifiedGarbage.Proof.Framework.Registration
@@ -499,7 +501,7 @@ theorem expandKey_framed :
 in constant time and returns without secret residue. -/
 theorem expandKey_scrubbed :
     VerifiedScrubbed X86.target Impl.Camellia.X86.SseKey.Fn.expandKey (Spec.Camellia.expandKeyContract X86.abi 1508) 0 :=
-  X86.Scrub.verifiedScrubbedSel (api := Spec.Camellia.expandKeyApi) (W := 1508)
+  X86.Scrub.verifiedScrubbedSelT (api := Spec.Camellia.expandKeyApi) (W := 1508)
     { code := Impl.StackScratch.X86.withStackScratchWiped 1504 3 368 expandKey
       verified := expandKey_framed }
     Fn.words (X86.Scrub.postOut_of_local (leak := none) X86.Scrub.ScrubAbi.plain

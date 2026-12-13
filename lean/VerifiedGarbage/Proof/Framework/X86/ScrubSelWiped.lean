@@ -13,17 +13,16 @@ import VerifiedGarbage.Proof.Framework.Semantics
 `withStackScratchWiped bytes n words c` (`Impl/StackScratch/X86.lean`) wipes
 its buffer with a loop through `ecx` once it is 1 KiB or more (`wipeL`). The
 residue analysis (`X86.rtaint`) follows a store's address only as `esp` plus
-a constant, so it cannot follow that loop: it analyses instead
-`withStackScratchWipedR`, whose wipe (`wipeR`) makes the same stores in the
-same order, from `esp`, and leaves `ecx` and the flags as the loop leaves
-them. Any run of `wipeL` (from any state) is matched by a run of `wipeR` that
-ends in the same state, with the same addresses in its trace but none of the
-loop's branches (`wipeL_sim`); so any run of the function is matched by a
-run of the analysed code that ends in the same state, with the same trace
-but in the wipe (`code_sim`). The analysed code then meets the function's
-contract in constant time (`Verified.ofSim`), and the function returns
-without secret residue if the analysed code does (`verifiedScrubbedSelW`,
-the theorem a registration binds).
+a constant, so it cannot follow that loop: it analyses instead the code with
+each such wipe unrolled into passes from `esp` (`wipeT`,
+`withStackScratchWipedR`), each pass leaving `ecx` and the flags as the
+loop's does and then branching on the loop's condition to code that does
+nothing either way, so that every run of the code is a run of its twin, with
+the same trace and the same end (`Sub`, `wipeL_sub`, `wiped_sub`). The twin
+then meets the code's contract in constant time (`Verified.ofSub`), and the
+code returns without secret residue if the twin does (`NoResidue.ofSub`):
+`verifiedScrubbedSelW` and `SelScrubW.scrubbed`, the theorems a registration
+binds, take the residue analysis of the twin.
 -/
 
 @[expose] public section
@@ -109,20 +108,26 @@ theorem store_sim {m : MemOp} {d' : Nat} {u v u₁ : State} (h : exec (.movdquSt
     simp only [addrs, ha]
   · cases h
 
-/-! ## The loop and its twin -/
+/-! ## The twin of the wipe -/
 
-/-- The four stores of pass `j` of `wipeR`. -/
+/-- The four stores of pass `j` of `wipeL`'s loop, from `esp`. -/
 def passR (off j : Nat) : List Instr :=
   [.movdquStore ⟨.esp, off + 64 * j⟩ .xmm0, .movdquStore ⟨.esp, off + 64 * j + 16⟩ .xmm0,
    .movdquStore ⟨.esp, off + 64 * j + 32⟩ .xmm0, .movdquStore ⟨.esp, off + 64 * j + 48⟩ .xmm0]
 
-theorem passesR_succ (off j : Nat) : passesR off (j + 1) = passR off j ++ passesR off j := rfl
+/-- Pass `j` of `wipeL`'s loop, as the residue analysis can follow it: its
+stores from `esp`, then `ecx` and the flags as the pass leaves them
+(`ecx = esp + 64 j`, `cmp ecx, esp`), then a branch on its condition that
+does nothing either way, so that it leaks what the pass leaks. -/
+def passT (off j : Nat) : Prog isa :=
+  .seq (.block (passR off j ++ [.mov .ecx (.reg .esp), .alu .add .ecx (.imm (BitVec.ofNat 32 (64 * j))),
+      .alu .cmp .ecx (.reg .esp)]))
+    (.ite .ne (.block []) (.block []))
 
-/-- The trace of `passesR off q` from `esp = E`: the addresses of
-`loopTrW E off (q - 1)`, without its branches. -/
-def passesTr (E : BitVec 32) (off : Nat) : Nat → List Leak
-  | 0 => []
-  | j + 1 => bodyTrW E off j ++ passesTr E off j
+/-- Passes `j` down to `0`. -/
+def passesT (off : Nat) : Nat → Prog isa
+  | 0 => passT off 0
+  | j + 1 => .seq (passT off (j + 1)) (passesT off j)
 
 /-- The address of a store at `ecx + d` with `ecx = E + 64 j` is that of a
 store at `esp + 64 j + d` with `esp = E`. -/
@@ -132,14 +137,17 @@ theorem ea_pass {u v : State} {E : BitVec 32} {off j d : Nat} (hc : u.gpr .ecx =
   rw [BitVec.add_assoc, ← BitVec.ofNat_add, show 64 * j + (off + d) = off + 64 * j + d by omega]
 
 /-- A pass of `wipeL`'s loop that succeeds from `ecx = E + 64 (j + 1)`,
-`esp = E`, is matched by the four stores of pass `j` of `wipeR` from a state
-that differs at most in `ecx` and the flags. -/
+`esp = E`, is matched by the four stores of pass `j` of `wipeT` from a state
+that differs at most in `ecx` and the flags; it ends with the flags of `cmp`
+of `E + 64 j` and `E`. -/
 theorem body_sim (E : BitVec 32) (off j : Nat) (hj : 64 * (j + 1) < 2 ^ 32) {u v u₁ : State} {t₁ : List Leak}
     (h : execBlock isa (loopBody off) u = some (u₁, t₁)) (hsp : u.gpr .esp = E)
     (hc : u.gpr .ecx = E + BitVec.ofNat 32 (64 * (j + 1))) (hr : XRel u v) :
     t₁ = bodyTrW E off j ∧ ∃ v₁, execBlock isa (passR off j) v = some (v₁, bodyTrW E off j) ∧ XRel u₁ v₁ ∧
       u₁.gpr .ecx = E + BitVec.ofNat 32 (64 * j) ∧ u₁.gpr .esp = E ∧ u₁.zf = some (j == 0) ∧
-      (j = 0 → u₁.cf = some false ∧ u₁.of = some false ∧ u₁.sf = some false) := by
+      u₁.cf = some (decide ((E + BitVec.ofNat 32 (64 * j)).toNat < E.toNat)) ∧
+      u₁.zf = some (E + BitVec.ofNat 32 (64 * j) - E == 0) ∧ u₁.sf = some (E + BitVec.ofNat 32 (64 * j) - E).msb ∧
+      u₁.of = some (subOverflow (E + BitVec.ofNat 32 (64 * j)) E (E + BitVec.ofNat 32 (64 * j) - E)) := by
   have hvsp : v.gpr .esp = E := (hr.gpr .esp (by decide)).symm.trans hsp
   obtain ⟨s₁, ta, e₁, h₁, rfl⟩ := execBlock_cons_inv h
   have e₁' : exec (.alu .sub .ecx (.imm 64) : Instr) u = some
@@ -188,7 +196,7 @@ theorem body_sim (E : BitVec 32) (off j : Nat) (hj : 64 * (j + 1) < 2 ^ 32) {u v
   have hd : s₅.gpr .ecx - s₅.gpr .esp = BitVec.ofNat 32 (64 * j) := by
     rw [c₅, sp₅, BitVec.add_comm E, BitVec.add_sub_cancel]
   refine ⟨?_, _, ?_, ⟨fun r hr' => r₅.gpr r hr', r₅.xmm, r₅.mem, r₅.rd, r₅.wr, r₅.uk, r₅.mm, r₅.mmx,
-    r₅.mxcsr, r₅.mcdt, r₅.syms⟩, c₅, sp₅, ?_, fun hj0 => ?_⟩
+    r₅.mxcsr, r₅.mcdt, r₅.syms⟩, c₅, sp₅, ?_, ?_, ?_, ?_, ?_⟩
   · simp only [addrs, List.map_nil, List.map_cons, List.nil_append, List.cons_append, List.append_nil,
       bodyTrW, State.ea, c₁, c₂, c₃, c₄]
   · simp only [passR, execBlock, f₂, f₃, f₄, f₅, Option.map_some, addrs, List.map_cons,
@@ -204,40 +212,70 @@ theorem body_sim (E : BitVec 32) (off j : Nat) (hj : 64 * (j + 1) < 2 ^ 32) {u v
         rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)] at e
         simp at e; omega
       rw [beq_false_of_ne hne, beq_false_of_ne (Nat.pos_iff_ne_zero.mp hpos)]
-  · subst hj0
-    have he : s₅.gpr .ecx = s₅.gpr .esp := by rw [c₅, sp₅]; simp
-    refine ⟨?_, ?_, ?_⟩
-    · show some (decide ((s₅.gpr .ecx).toNat < (s₅.gpr .esp).toNat)) = some false
-      rw [he]; simp
-    · show some (subOverflow (s₅.gpr .ecx) (s₅.gpr .esp) (s₅.gpr .ecx - s₅.gpr .esp)) = some false
-      rw [he]; simp [subOverflow]
-    · show some ((s₅.gpr .ecx - s₅.gpr .esp).msb) = some false
-      rw [he]; simp
+  · show some (decide ((s₅.gpr .ecx).toNat < (s₅.gpr .esp).toNat)) = _
+    rw [c₅, sp₅]
+  · show some ((s₅.gpr .ecx - s₅.gpr .esp) == 0) = _
+    rw [c₅, sp₅]
+  · show some ((s₅.gpr .ecx - s₅.gpr .esp).msb) = _
+    rw [c₅, sp₅]
+  · show some (subOverflow (s₅.gpr .ecx) (s₅.gpr .esp) (s₅.gpr .ecx - s₅.gpr .esp)) = _
+    rw [c₅, sp₅]
+theorem execBlock_nilW (s : State) : execBlock isa [] s = some (s, []) := rfl
 
-/-- A run of `wipeL`'s loop from `ecx = E + 64 (j + 1)`, `esp = E`, is
-matched by `passesR off (j + 1)` from a state that differs at most in `ecx`
-and the flags; the loop ends with `ecx = esp` and the flags of `cmp` of
-equal values. -/
+/-- `mov ecx, esp; add ecx, k; cmp ecx, esp`, from a state that differs from
+`u` at most in `ecx` and the flags, where `u` has `ecx = esp + k` and the
+flags of that `cmp`: it ends in `u`. -/
+theorem tail_sim {u w : State} {E x : BitVec 32} {k : Nat} (r : XRel u w) (hx : x = E + BitVec.ofNat 32 k)
+    (hc : u.gpr .ecx = x) (hs : u.gpr .esp = E) (hcf : u.cf = some (decide (x.toNat < E.toNat)))
+    (hzf : u.zf = some (x - E == 0)) (hsf : u.sf = some (x - E).msb)
+    (hof : u.of = some (subOverflow x E (x - E))) :
+    execBlock isa [.mov .ecx (.reg .esp), .alu .add .ecx (.imm (BitVec.ofNat 32 k)), .alu .cmp .ecx (.reg .esp)] w =
+      some (u, []) := by
+  have hws : w.gpr .esp = E := (r.gpr .esp (by decide)).symm.trans hs
+  simp only [execBlock, isa, reduceExec, execAlu, readSrc, Option.map_some, Option.bind_some, addrs,
+    srcAddrs, List.map_nil, List.nil_append, RegUpd.gpr_setReg_self, RegUpd.gpr_arithFlags,
+    RegUpd.gpr_setReg_of_ne _ _ (show Reg.esp ≠ .ecx by decide), hws, ← hx,
+    Option.some.injEq, Prod.mk.injEq, and_true]
+  symm
+  refine XRel.eq ⟨fun r' hr => ?_, r.xmm, r.mem, r.rd, r.wr, r.uk, r.mm, r.mmx, r.mxcsr, r.mcdt, r.syms⟩
+    ?_ hcf hzf hsf hof
+  · rw [RegUpd.gpr_arithFlags, RegUpd.gpr_setReg_of_ne _ _ hr, RegUpd.gpr_arithFlags,
+      RegUpd.gpr_setReg_of_ne _ _ hr]
+    exact r.gpr r' hr
+  · rw [RegUpd.gpr_arithFlags, RegUpd.gpr_setReg_self, hc]
+
+/-- A pass of `wipeL`'s loop from `ecx = E + 64 (j + 1)`, `esp = E`, is a
+run of `passT off j`'s block from a state that differs at most in `ecx` and
+the flags, with the same trace and the same end. -/
+theorem pass_sim (E : BitVec 32) (off j : Nat) (hj : 64 * (j + 1) < 2 ^ 32) {u v u₁ : State} {t₁ : List Leak}
+    (h : execBlock isa (loopBody off) u = some (u₁, t₁)) (hsp : u.gpr .esp = E)
+    (hc : u.gpr .ecx = E + BitVec.ofNat 32 (64 * (j + 1))) (hr : XRel u v) :
+    execBlock isa (passR off j ++ [.mov .ecx (.reg .esp), .alu .add .ecx (.imm (BitVec.ofNat 32 (64 * j))),
+      .alu .cmp .ecx (.reg .esp)]) v = some (u₁, t₁) ∧
+      u₁.gpr .ecx = E + BitVec.ofNat 32 (64 * j) ∧ u₁.gpr .esp = E ∧ u₁.zf = some (j == 0) := by
+  obtain ⟨rfl, v₁, ev, r₁, c₁, s₁, z₁, cf, zf, sf, of⟩ := body_sim E off j hj h hsp hc hr
+  refine ⟨?_, c₁, s₁, z₁⟩
+  rw [execBlock_append, ev, Option.bind_some, tail_sim r₁ rfl c₁ s₁ cf zf sf of]
+  simp
+
+/-- A run of `wipeL`'s loop from `ecx = E + 64 (j + 1)`, `esp = E`, is a run
+of `passesT off j` from a state that differs at most in `ecx` and the flags,
+with the same trace and the same end. -/
 theorem loop_sim (E : BitVec 32) (off : Nat) : ∀ (j : Nat) {u v u' : State} {t : List Leak},
     64 * (j + 1) < 2 ^ 32 → Exec isa (.loop (.block (loopBody off)) .ne) u t u' →
     u.gpr .esp = E → u.gpr .ecx = E + BitVec.ofNat 32 (64 * (j + 1)) → XRel u v →
-    t = loopTrW E off j ∧ ∃ v', execBlock isa (passesR off (j + 1)) v = some (v', passesTr E off (j + 1)) ∧
-      XRel u' v' ∧ u'.gpr .ecx = E ∧ u'.gpr .esp = E ∧ u'.cf = some false ∧ u'.of = some false ∧
-      u'.zf = some true ∧ u'.sf = some false
+    Exec isa (passesT off j) v t u'
   | 0, u, v, u', t, hj, hx, hsp, hc, hr => by
     cases hx with
     | loopExit hb hcond =>
       cases hb with
       | block hb =>
-        obtain ⟨rfl, v₁, ev, r₁, c₁, s₁, z₁, f₁⟩ := body_sim E off 0 hj hb hsp hc hr
-        obtain ⟨cf, of, sf⟩ := f₁ rfl
-        refine ⟨rfl, v₁, ?_, r₁, by rw [c₁]; simp, s₁, cf, of, by rw [z₁]; rfl, sf⟩
-        rw [passesR_succ, execBlock_append, ev, Option.bind_some]
-        simp [passesR, execBlock, passesTr]
+        obtain ⟨ev, -, -, -⟩ := pass_sim E off 0 hj hb hsp hc hr
+        exact .seq (.block ev) (.iteF hcond (.block (execBlock_nilW _)))
     | loopNext hb hcond _ =>
       cases hb with
       | block hb =>
-        obtain ⟨-, -, -, -, -, -, z₁, -⟩ := body_sim E off 0 hj hb hsp hc hr
+        obtain ⟨-, -, -, z₁⟩ := pass_sim E off 0 hj hb hsp hc hr
         have h2 : Option.map (fun b => !b) (some (0 == 0)) = some true := by rw [← z₁]; exact hcond
         cases h2
   | j + 1, u, v, u', t, hj, hx, hsp, hc, hr => by
@@ -245,196 +283,170 @@ theorem loop_sim (E : BitVec 32) (off : Nat) : ∀ (j : Nat) {u v u' : State} {t
     | loopExit hb hcond =>
       cases hb with
       | block hb =>
-        obtain ⟨-, -, -, -, -, -, z₁, -⟩ := body_sim E off (j + 1) hj hb hsp hc hr
+        obtain ⟨-, -, -, z₁⟩ := pass_sim E off (j + 1) hj hb hsp hc hr
         have h2 : Option.map (fun b => !b) (some (j + 1 == 0)) = some false := by rw [← z₁]; exact hcond
         cases h2
     | loopNext hb hcond hrest =>
       cases hb with
       | block hb =>
-        obtain ⟨rfl, v₁, ev, r₁, c₁, s₁, -, -⟩ := body_sim E off (j + 1) hj hb hsp hc hr
-        obtain ⟨rfl, v', ev', r', c', s', cf, of, zf, sf⟩ := loop_sim E off j (by omega) hrest s₁ c₁ r₁
-        refine ⟨rfl, v', ?_, r', c', s', cf, of, zf, sf⟩
-        rw [passesR_succ, execBlock_append, ev, Option.bind_some, ev']
-        rfl
+        obtain ⟨ev, c₁, s₁, -⟩ := pass_sim E off (j + 1) hj hb hsp hc hr
+        rw [show ∀ a b : List Leak, a ++ .branch true :: b = (a ++ [.branch true]) ++ b by simp]
+        exact .seq (.seq (.block ev) (.iteT hcond (.block (execBlock_nilW _))))
+          (loop_sim E off j (by omega) hrest s₁ c₁ (XRel.refl _))
 
-/-- What `wipeR off words` leaks from `esp = E`, after the stores that
-`wipeL off words` makes first, when it loops. -/
-theorem passesTr_filter (E : BitVec 32) (off : Nat) : ∀ j,
-    (loopTrW E off j).filter (fun l => match l with | .addr _ => true | _ => false) = passesTr E off (j + 1)
-  | 0 => by simp [loopTrW, passesTr, bodyTrW]
-  | j + 1 => by
-    simp only [loopTrW, List.filter_append, List.filter_cons, passesTr_filter E off j]
-    simp [passesTr, bodyTrW]
+/-! ## Every run of the code is a run of its twin -/
 
-/-- A run of `wipeL off words` that loops, from any state, is matched by a run
-of `wipeR off words` that ends in the same state: they leak the same
-addresses `ta` first, then the loop's trace or its addresses
-(`passesTr_filter`). -/
-theorem wipeL_sim (off words : Nat) (hl : Impl.StackScratch.X86.loopMin ≤ words / 4 ∧ words < 2 ^ 20)
-    {u u' : State} {t : List Leak} (h : Exec isa (wipeL off words) u t u') :
-    ∃ ta E, t = ta ++ (loopTrW E off (words / 16 - 1) ++ []) ∧
-      execBlock isa (wipeR off words) u = some (u', ta ++ passesTr E off (words / 16)) := by
-  have hl' : 64 ≤ words / 4 := hl.1
-  obtain ⟨k, hk⟩ : ∃ k, words / 16 = k + 1 := ⟨words / 16 - 1, by omega⟩
-  have hq : 64 * (k + 1) < 2 ^ 32 := by have := hl.2; omega
-  rw [wipeL, ite_eq_left_of_eq_true _ _ (eq_true hl)] at h
-  cases h with | @seq _ _ _ sH _ tH tR hH hR =>
-  cases hR with | @seq _ _ _ sL _ tL tM hLp hM =>
-  cases hH with | block hH =>
-  cases hM with | block hM =>
-  -- the stores before the loop, which `wipeR` makes too
-  generalize hP0 : ([.xop (.bin .pxor .xmm0 .xmm0), .mov .ecx (.imm 0)] ++
-    (wipeStores16 (off + 64 * (words / 16)) (words / 4 % 4) ++ wipeStores (off + 16 * (words / 4)) (words % 4)) :
-      List Instr) = P0
-  have eHead : wipeHead off words = P0 ++
-      [.mov .ecx (.reg .esp), .alu .add .ecx (.imm (BitVec.ofNat 32 (64 * (words / 16))))] := by
-    rw [← hP0]; simp only [wipeHead, List.cons_append, List.nil_append, List.append_assoc]
-  have eR : wipeR off words = P0 ++
-      (passesR off (k + 1) ++ [.mov .ecx (.reg .esp), .alu .cmp .ecx (.reg .esp), .mov .ecx (.imm 0)]) := by
-    rw [← hP0, wipeR, ite_eq_left_of_eq_true _ _ (eq_true hl), hk]; simp only [List.cons_append, List.nil_append, List.append_assoc]
-  rw [eHead] at hH
-  obtain ⟨w, ta, tb, hP, hMA, rfl⟩ := execBlock_append_inv hH
-  generalize hE : w.gpr .esp = E
-  -- `mov ecx, esp; add ecx, 64 (k + 1)`
-  have e₃ : execBlock isa [.mov .ecx (.reg .esp), .alu .add .ecx (.imm (BitVec.ofNat 32 (64 * (words / 16))))] w =
-      some ((arithFlags (w.setReg .ecx (w.gpr .esp)) (w.gpr .esp + BitVec.ofNat 32 (64 * (words / 16)))
-        (decide (2 ^ 32 ≤ (w.gpr .esp).toNat + (BitVec.ofNat 32 (64 * (words / 16))).toNat))
-        (addOverflow (w.gpr .esp) (BitVec.ofNat 32 (64 * (words / 16)))
-          (w.gpr .esp + BitVec.ofNat 32 (64 * (words / 16))))).setReg .ecx
-        (w.gpr .esp + BitVec.ofNat 32 (64 * (words / 16))), []) := by
-    simp only [execBlock, isa, reduceExec, execAlu, readSrc, Option.map_some, Option.bind_some, addrs,
-      srcAddrs, List.map_nil, List.nil_append, RegUpd.gpr_setReg_self]
-  rw [e₃, Option.some.injEq, Prod.mk.injEq] at hMA
-  obtain ⟨rfl, rfl⟩ := hMA
-  have rH : XRel ((arithFlags (w.setReg .ecx (w.gpr .esp)) (w.gpr .esp + BitVec.ofNat 32 (64 * (words / 16)))
-        (decide (2 ^ 32 ≤ (w.gpr .esp).toNat + (BitVec.ofNat 32 (64 * (words / 16))).toNat))
-        (addOverflow (w.gpr .esp) (BitVec.ofNat 32 (64 * (words / 16)))
-          (w.gpr .esp + BitVec.ofNat 32 (64 * (words / 16))))).setReg .ecx
-        (w.gpr .esp + BitVec.ofNat 32 (64 * (words / 16)))) w :=
-    ⟨fun r hr => by rw [RegUpd.gpr_setReg_of_ne _ _ hr]; exact RegUpd.gpr_setReg_of_ne _ _ hr,
-      rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-  obtain ⟨rfl, v', ev', r', c', s', cf, of, zf, sf⟩ := loop_sim E off k hq hLp
-    (by rw [RegUpd.gpr_setReg_of_ne _ _ (by decide)]; exact hE)
-    (by rw [RegUpd.gpr_setReg_self, hE, hk]) rH
-  -- `mov ecx, 0`
-  have e₄ : execBlock isa [.mov .ecx (.imm 0)] sL = some (sL.setReg .ecx 0, []) := by
-    simp only [execBlock, isa, reduceExec, readSrc, Option.map_some, addrs, srcAddrs, List.map_nil,
-      List.nil_append]
-  rw [e₄, Option.some.injEq, Prod.mk.injEq] at hM
-  obtain ⟨rfl, rfl⟩ := hM
-  have hvsp : v'.gpr .esp = E := (r'.gpr .esp (by decide)).symm.trans s'
-  -- the end of `wipeR`
-  have e₅ : execBlock isa [.mov .ecx (.reg .esp), .alu .cmp .ecx (.reg .esp), .mov .ecx (.imm 0)] v' =
-      some (sL.setReg .ecx 0, []) := by
-    simp only [execBlock, isa, reduceExec, execAlu, readSrc, Option.map_some, Option.bind_some, addrs,
-      srcAddrs, List.map_nil, List.nil_append, RegUpd.gpr_setReg_self,
-      RegUpd.gpr_setReg_of_ne _ _ (show Reg.esp ≠ .ecx by decide), Option.some.injEq, Prod.mk.injEq, and_true]
-    symm
-    refine XRel.eq ⟨fun r hr => ?_, r'.xmm, r'.mem, r'.rd, r'.wr, r'.uk, r'.mm, r'.mmx, r'.mxcsr, r'.mcdt,
-      r'.syms⟩ (by simp [RegUpd.gpr_setReg_self]) ?_ ?_ ?_ ?_
-    · rw [RegUpd.gpr_setReg_of_ne _ _ hr, RegUpd.gpr_setReg_of_ne _ _ hr]
-      change sL.gpr r = (State.setReg v' Reg.ecx (v'.gpr Reg.esp)).gpr r
-      rw [RegUpd.gpr_setReg_of_ne _ _ hr]; exact r'.gpr r hr
-    · change sL.cf = some (decide ((v'.gpr .esp).toNat < (v'.gpr .esp).toNat)); rw [cf]; simp
-    · change sL.zf = some (v'.gpr .esp - v'.gpr .esp == 0); rw [zf]; simp
-    · change sL.sf = some ((v'.gpr .esp - v'.gpr .esp).msb); rw [sf]; simp
-    · change sL.of = some (subOverflow (v'.gpr .esp) (v'.gpr .esp) (v'.gpr .esp - v'.gpr .esp))
-      rw [of]; simp [subOverflow]
-  refine ⟨ta, E, by rw [hk]; simp, ?_⟩
-  rw [eR, execBlock_append, hP, Option.bind_some, execBlock_append, ev', Option.bind_some, e₅, hk]
-  simp
+/-- Every run of `L` is a run of `R`, with the same trace and the same end. -/
+def Sub (L R : Prog isa) : Prop := ∀ {s t u}, Exec isa L s t u → Exec isa R s t u
 
-theorem loopTrW_length (E E' : BitVec 32) (off : Nat) : ∀ j, (loopTrW E off j).length = (loopTrW E' off j).length
-  | 0 => by simp [loopTrW, bodyTrW]
-  | j + 1 => by simp [loopTrW, bodyTrW, loopTrW_length E E' off j]
+/-- `wipeL`'s loop, after the block `hd` that ends `mov ecx, esp; add ecx, v`
+(`wipeHead`), unrolled into passes the residue analysis can follow, if the
+loop is `wipeL`'s and `v` is a positive multiple of 64. -/
+def unrollW (hd b : List Instr) : Option (Prog isa) :=
+  match b, hd.reverse with
+  | [_, .movdquStore ⟨.ecx, off⟩ .xmm0, _, _, _, _], .alu .add .ecx (.imm v) :: .mov .ecx (.reg .esp) :: _ =>
+    if b = loopBody off ∧ 64 ≤ v.toNat ∧ v.toNat % 64 = 0 then
+      some (Code.seq (.block hd) (passesT off (v.toNat / 64 - 1)))
+    else none
+  | _, _ => none
 
-/-! ## The function and its analysed twin -/
+/-- `.seq a b`, if it is `wipeL`'s loop and what precedes it, unrolled
+(`unrollW`), followed by what follows it. -/
+def special : Prog isa → Prog isa → Option (Prog isa)
+  | .block hd, .seq (.loop (.block b) .ne) tl => (unrollW hd b).map (fun r => .seq r tl)
+  | _, _ => none
 
-/-- When `wipeL` does not loop, the analysed twin is the function itself. -/
-theorem wipedR_eq {bytes n words : Nat} {c : Prog isa}
-    (hl : ¬ (Impl.StackScratch.X86.loopMin ≤ words / 4 ∧ words < 2 ^ 20)) :
-    withStackScratchWipedR bytes n words c = withStackScratchWiped bytes n words c := by
-  simp only [withStackScratchWipedR, withStackScratchWiped, wipeL, wipeR, ite_eq_right_of_eq_false _ _ (eq_false hl)]
+/-- The code with every loop of `wipeL` (`withStackScratchWiped`'s wipe of a
+buffer of 1 KiB or more) unrolled into passes from `esp` (`passesT`), which
+the residue analysis can follow: every run of the code is a run of it, with
+the same trace and the same end (`twin_sub`). It is never emitted. -/
+def twin : Prog isa → Prog isa
+  | .block is => .block is
+  | .seq a b => (special a b).getD (.seq (twin a) (twin b))
+  | .ite c a b => .ite c (twin a) (twin b)
+  | .loop b c => .loop (twin b) c
+  | .call n b => .call n (twin b)
+  | .frame p b q => .frame p (twin b) q
+  | .icall i n b nx => .icall i n (twin b) (twin nx)
 
-/-- A run of the function, when its wipe loops, is matched by a run of the
-analysed twin that ends in the same state: they leak the same `P`, then the
-loop's trace or its addresses. -/
-theorem code_sim {bytes n words : Nat} {c : Prog isa}
-    (hl : Impl.StackScratch.X86.loopMin ≤ words / 4 ∧ words < 2 ^ 20)
-    {s u : State} {t : List Leak} (h : Exec isa (withStackScratchWiped bytes n words c) s t u) :
-    ∃ P E, t = P ++ loopTrW E (8 + 4 * n) (words / 16 - 1) ∧
-      Exec isa (withStackScratchWipedR bytes n words c) s (P ++ passesTr E (8 + 4 * n) (words / 16)) u := by
-  unfold withStackScratchWiped withStackScratch at h
-  cases h with | @frame _ _ _ _ s₁ s₂ _ tb hpush hb hpop =>
-  cases hb with | @seq _ _ _ sA _ tA tR hA hR =>
-  cases hR with | @seq _ _ _ sC _ tc tW hc hW =>
-  obtain ⟨ta, E, rfl, eR⟩ := wipeL_sim _ words hl hW
-  refine ⟨tA ++ (tc ++ ta), E, by simp [addrs], ?_⟩
-  have := Exec.frame (M := isa) hpush (.seq hA (.seq hc (.block eR))) hpop
-  simpa [addrs, withStackScratchWipedR, withStackScratch, List.append_assoc] using this
+theorem unroll_sub {hd b : List Instr} {r tl : Prog isa} (h : unrollW hd b = some r) {s u : State}
+    {t : List Leak} (hx : Exec isa (.seq (.block hd) (.seq (.loop (.block b) .ne) tl)) s t u) :
+    Exec isa (.seq r tl) s t u := by
+  revert hx
+  unfold unrollW at h
+  split at h
+  · rename_i off v rest e
+    split at h
+    · rename_i hc
+      obtain ⟨hb, h64, hm⟩ := hc
+      rw [hb]
+      intro hx
+      cases h
+      have ehd : hd = rest.reverse ++ [.mov .ecx (.reg .esp), .alu .add .ecx (.imm v)] := by
+        have := congrArg List.reverse e
+        simpa using this
+      obtain ⟨k, hk⟩ : ∃ k, v.toNat / 64 = k + 1 := ⟨v.toNat / 64 - 1, by omega⟩
+      have hq : 64 * (k + 1) < 2 ^ 32 := by have := v.isLt; omega
+      have hv : v = BitVec.ofNat 32 (64 * (k + 1)) := by
+        apply BitVec.eq_of_toNat_eq; rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt hq]; omega
+      cases hx with | @seq _ _ _ sH _ tH tR hH hR =>
+      cases hR with | @seq _ _ _ sL _ tL tM hLp hM =>
+      cases hH with | block hH =>
+      have hH' := hH
+      rw [ehd] at hH'
+      obtain ⟨w, ta, tb, -, hMA, -⟩ := execBlock_append_inv hH'
+      simp only [execBlock, isa, reduceExec, execAlu, readSrc, Option.map_some, Option.bind_some, addrs,
+        srcAddrs, List.map_nil, List.nil_append, RegUpd.gpr_setReg_self, Option.some.injEq,
+        Prod.mk.injEq] at hMA
+      obtain ⟨hsH, -⟩ := hMA
+      have hsp : sH.gpr .esp = w.gpr .esp := by
+        rw [← hsH, RegUpd.gpr_setReg_of_ne _ _ (by decide), RegUpd.gpr_arithFlags,
+          RegUpd.gpr_setReg_of_ne _ _ (by decide)]
+      have hc : sH.gpr .ecx = w.gpr .esp + BitVec.ofNat 32 (64 * (k + 1)) := by
+        rw [← hsH, RegUpd.gpr_setReg_self, hv]
+      rw [hk, Nat.add_sub_cancel, ← List.append_assoc]
+      exact .seq (.seq (.block hH) (loop_sim _ _ k hq hLp hsp hc (XRel.refl _))) hM
+    · cases h
+  · cases h
 
-/-- The analysed twin meets the function's contract in constant time. -/
-theorem Verified.wipedR {bytes n words : Nat} {c : Prog isa} {k : Contract isa}
-    (hv : Verified target (withStackScratchWiped bytes n words c) k) :
-    Verified target (withStackScratchWipedR bytes n words c) k := by
-  by_cases hl : Impl.StackScratch.X86.loopMin ≤ words / 4 ∧ words < 2 ^ 20
-  · refine ⟨fun s hs => ?_, fun s₁ s₂ t₁ t₂ u₁ u₂ p₁ p₂ hp e₁ e₂ => ?_, hv.2.2⟩
-    · obtain ⟨t, u, he, ha, hq⟩ := hv.1 s hs
-      obtain ⟨P, E, -, eR⟩ := code_sim hl he
-      exact ⟨_, u, eR, ha, hq⟩
-    · obtain ⟨_, _, f₁, -, -⟩ := hv.1 s₁ p₁
-      obtain ⟨_, _, f₂, -, -⟩ := hv.1 s₂ p₂
-      have hL := hv.2.1 s₁ s₂ _ _ _ _ p₁ p₂ hp f₁ f₂
-      obtain ⟨P₁, E₁, rfl, g₁⟩ := code_sim hl f₁
-      obtain ⟨P₂, E₂, rfl, g₂⟩ := code_sim hl f₂
-      rw [(Exec.det e₁ g₁).1, (Exec.det e₂ g₂).1]
-      obtain ⟨rfl, hW⟩ := List.append_inj hL
-        (by have := congrArg List.length hL; simp only [List.length_append] at this
-            rw [loopTrW_length E₁ E₂] at this; omega)
-      have hq : words / 16 = words / 16 - 1 + 1 := by have := hl.1; simp only [Impl.StackScratch.X86.loopMin] at this; omega
-      rw [hq, ← passesTr_filter E₁, ← passesTr_filter E₂, hW]
-  · rw [wipedR_eq hl]; exact hv
+theorem special_sub {a b r : Prog isa} (h : special a b = some r) {s u : State} {t : List Leak}
+    (hx : Exec isa (.seq a b) s t u) : Exec isa r s t u := by
+  unfold special at h
+  split at h
+  · obtain ⟨r', h', rfl⟩ := Option.map_eq_some_iff.mp h
+    exact unroll_sub h' hx
+  · cases h
 
-/-- The function returns without secret residue, followed by `scrubSel`'s
-clearing, if its analysed twin does. -/
-theorem noResidue_wipedR {rb n' bytes n words : Nat} {ws : List Nat} {c : Prog isa} {k : Contract isa}
-    (h : NoResidue (scrubSel rb n' ws (withStackScratchWipedR bytes n words c)) k rb) :
-    NoResidue (scrubSel rb n' ws (withStackScratchWiped bytes n words c)) k rb := by
-  by_cases hl : Impl.StackScratch.X86.loopMin ≤ words / 4 ∧ words < 2 ^ 20
-  · intro s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hp ho hu e₁ e₂
-    cases e₁ with | seq a₁ b₁ =>
-    cases e₂ with | seq a₂ b₂ =>
-    obtain ⟨_, _, -, a₁'⟩ := code_sim hl a₁
-    obtain ⟨_, _, -, a₂'⟩ := code_sim hl a₂
-    exact h _ _ _ _ _ _ h₁ h₂ hp ho hu (.seq a₁' b₁) (.seq a₂' b₂)
-  · rw [wipedR_eq hl] at h; exact h
+/-- Every run of the code is a run of its twin. -/
+theorem twin_sub (c : Prog isa) : Sub c (twin c) := by
+  intro s t u h
+  induction h with
+  | block h => exact .block h
+  | @seq a b _ _ _ _ _ ha hb iha ihb =>
+    show Exec isa ((special a b).getD _) _ _ _
+    cases e : special a b with
+    | none => exact .seq iha ihb
+    | some r => exact special_sub e (.seq ha hb)
+  | iteT hc _ ih => exact .iteT hc ih
+  | iteF hc _ ih => exact .iteF hc ih
+  | loopExit _ hc ih => exact .loopExit ih hc
+  | loopNext _ hc _ ih ih' => exact .loopNext ih hc ih'
+  | call h₁ _ h₃ ih => exact .call h₁ ih h₃
+  | frame h₁ _ h₃ ih => exact .frame h₁ ih h₃
+  | icall h₀ h₁ _ h₃ ih => exact .icall h₀ h₁ ih h₃
+  | icallNext h₀ h₁ _ ih => exact .icallNext h₀ h₁ ih
 
-/-- `verifiedScrubbedSel` for code that wipes its own scratch buffer
-(`withStackScratchWiped`), with the residue analysis (`hres`, which the
-kernel evaluates where the theorem is used: `⟨_, by taint_decide_ct⟩`) of its
-analysed twin (`withStackScratchWipedR`), which wipes its buffer as the
-analysis can follow: the theorem about the code that a registration binds. -/
-theorem verifiedScrubbedSelW {api : Api} (r : Unscrubbed api target) {n W rb bytes m words : Nat}
-    (ws : List Nat) {c : Prog isa} (hpost : PostOut r.contract (retBitsOf r)) (hs : selSide n ws W = true)
-    (hres : ∃ hc, (rtaint.check (RTaint.init W 0)
-      (scrubSel rb n ws (withStackScratchWipedR bytes m words c)) hc).any (RTaint.done rb) = true)
-    (hc : r.code = withStackScratchWiped bytes m words c := by rfl) (hW : r.stack = W := by rfl)
-    (hb : retBitsOf r = rb := by rfl) :
-    VerifiedScrubbed target (scrubSel rb n ws (withStackScratchWiped bytes m words c)) r.contract rb := by
-  subst hb
+/-- The twin meets the code's contract in constant time. -/
+theorem Verified.ofSub {L R : Prog isa} {k : Contract isa} (hv : Verified target L k) (h : Sub L R) :
+    Verified target R k := by
+  refine ⟨fun s hs => ?_, fun s₁ s₂ t₁ t₂ u₁ u₂ p₁ p₂ hp e₁ e₂ => ?_, hv.2.2⟩
+  · obtain ⟨t, u, he, ha, hq⟩ := hv.1 s hs
+    exact ⟨t, u, h he, ha, hq⟩
+  · obtain ⟨_, _, f₁, -, -⟩ := hv.1 s₁ p₁
+    obtain ⟨_, _, f₂, -, -⟩ := hv.1 s₂ p₂
+    rw [(Exec.det e₁ (h f₁)).1, (Exec.det e₂ (h f₂)).1]
+    exact hv.2.1 s₁ s₂ _ _ _ _ p₁ p₂ hp f₁ f₂
+
+/-- The code returns without secret residue if its twin does. -/
+theorem NoResidue.ofSub {L R : Prog isa} {k : Contract isa} {rb : Nat} (h : Sub L R)
+    (hR : NoResidue R k rb) : NoResidue L k rb :=
+  fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hp ho hu e₁ e₂ => hR s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hp ho hu (h e₁) (h e₂)
+
+/-- `verifiedScrubbedSel` with the residue analysis (`hres`, which the
+kernel evaluates where the theorem is used: `⟨_, by taint_decide_ct⟩`) of the
+code's twin (`twin`), for code that wipes a buffer of 1 KiB or more
+(`withStackScratchWiped`), itself or in a function it calls: the theorem
+about the code that a registration binds. -/
+theorem verifiedScrubbedSelT {api : Api} (r : Unscrubbed api target) {n W rb : Nat}
+    (ws : List Nat) {code : Prog isa} (hpost : PostOut r.contract (retBitsOf r)) (hs : selSide n ws W = true)
+    (hres : ∃ hc, (rtaint.check (RTaint.init W 0) (twin (scrubSel rb n ws code)) hc).any (RTaint.done rb) = true)
+    (hc : r.code = code := by rfl) (hW : r.stack = W := by rfl) (hb : retBitsOf r = rb := by rfl) :
+    VerifiedScrubbed target (scrubSel rb n ws code) r.contract rb := by
+  subst hc hb
   obtain ⟨hn, hns, hws⟩ := of_selSide hs
   rw [← hW] at hns hres
   obtain ⟨pre, post, leak, ec⟩ := r.ofSig
   have hv := r.verified
   have hp := hpost
-  rw [hc] at hv
   unfold retBitsOf at hp hres ⊢
   rw [ec] at hv hp ⊢
   have hA := ScrubAbi.of r.consts api.sig r.tables
   have hv' := Verified.scrubSel hA hv hn hns hws rfl hp
-  have hvR := Verified.scrubSel hA (Verified.wipedR hv) hn hns hws rfl hp
   have h0 : r.stack ≠ 0 := Nat.pos_iff_ne_zero.mp (Nat.lt_of_lt_of_le hn.1 hns)
-  exact ⟨hv', noResidue_wipedR (RTaint.noResidue_of_verified hvR (sel_pre hA (fun _ _ _ hn h => wf_top hn h) h0)
-    (fun _ _ _ _ _ _ _ hj => absurd hj (Nat.not_lt_zero _)) hres), fun ty _ h => by cases ty <;> cases h⟩
+  exact ⟨hv', NoResidue.ofSub (twin_sub _)
+    (RTaint.noResidue_of_verified (Verified.ofSub hv' (twin_sub _))
+      (sel_pre hA (fun _ _ _ hn h => wf_top hn h) h0)
+      (fun _ _ _ _ _ _ _ hj => absurd hj (Nat.not_lt_zero _)) hres), fun ty _ h => by cases ty <;> cases h⟩
+
+/-- `SelScrub` with the residue analysis of the code's twin (`twin`). -/
+def SelScrubT (W rb n : Nat) (ws : List Nat) (code : Prog isa) : Prop :=
+  selSide n ws W = true ∧
+    ∃ hc, (rtaint.check (RTaint.init W 0) (twin (scrubSel rb n ws code)) hc).any (RTaint.done rb) = true
+
+theorem SelScrubT.scrubbed {api : Api} (r : Unscrubbed api target) {n W rb : Nat} {ws : List Nat}
+    {code : Prog isa} (a : SelScrubT W rb n ws code) (hpost : PostOut r.contract (retBitsOf r))
+    (hc : r.code = code := by rfl) (hW : r.stack = W := by rfl) (hb : retBitsOf r = rb := by rfl) :
+    VerifiedScrubbed target (scrubSel rb n ws code) r.contract rb :=
+  verifiedScrubbedSelT r ws hpost a.1 a.2 hc hW hb
 
 end VG.X86.Scrub

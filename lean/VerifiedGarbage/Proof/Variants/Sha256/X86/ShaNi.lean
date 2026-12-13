@@ -1,7 +1,9 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.ScrubSelWiped
 public import VerifiedGarbage.Proof.Sha256.Contract
 public import VerifiedGarbage.Proof.Sha256.X86.Variants.Interface
+meta import VerifiedGarbage.Proof.Framework.X86.ScrubSelWiped
 meta import VerifiedGarbage.Proof.Sha256.X86.Variants.Interface
 public import VerifiedGarbage.Proof.Sha256.X86.Stream.Digest
 meta import VerifiedGarbage.Proof.Sha256.X86.Stream.Digest
@@ -158,9 +160,9 @@ theorem sels :
     (VG.X86.Scrub.SelScrub (48 + Impl.MdStream.X86.Digest.dframe (Proof.Pbkdf2.Stream.X86.sha224H stream)) 0
       (48 + Impl.MdStream.X86.Digest.dframe (Proof.Pbkdf2.Stream.X86.sha224H stream)) Impl.MdStream.X86.Digest.selWords
       (Impl.MdStream.X86.Digest.digest (Proof.Pbkdf2.Stream.X86.sha224H stream))) ∧
-    (VG.X86.Scrub.SelScrub 1700 0 1700 Impl.Hmac.X86.Fn.sha256InitWords
+    (VG.X86.Scrub.SelScrubT 1700 0 1700 Impl.Hmac.X86.Fn.sha256InitWords
       (Impl.Hmac.X86.Fn.sha256InitBody (sha256M stream cmpN cmpC) (pbkdf2Fns stream cmpN cmpC))) ∧
-    (VG.X86.Scrub.SelScrub 1700 0 1700 Impl.Hmac.X86.Fn.sha256InitWords
+    (VG.X86.Scrub.SelScrubT 1700 0 1700 Impl.Hmac.X86.Fn.sha256InitWords
       (Impl.Hmac.X86.Fn.sha256InitBody (sha224M stream cmpN cmpC) (pbkdf2Fns224 stream cmpN cmpC))) := by
   taint_decide_ct_all
 

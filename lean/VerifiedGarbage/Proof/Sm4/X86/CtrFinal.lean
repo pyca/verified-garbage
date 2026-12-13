@@ -10,6 +10,7 @@ public import VerifiedGarbage.Proof.Framework.X86.Spill
 public import VerifiedGarbage.Proof.Framework.X86.CallWith
 public import VerifiedGarbage.Proof.Framework.X86.ArgTaint
 public import VerifiedGarbage.Proof.Framework.X86.ScrubSel
+public import VerifiedGarbage.Proof.Framework.X86.ScrubSelWiped
 import VerifiedGarbage.Proof.Sm4.X86.CtrLit
 import VerifiedGarbage.Proof.Sm4.CtrCipher
 import VerifiedGarbage.Proof.Framework.Contract
@@ -36,6 +37,7 @@ meta import VerifiedGarbage.Proof.Framework.X86.Spill
 meta import VerifiedGarbage.Proof.Framework.X86.CallWith
 meta import VerifiedGarbage.Proof.Framework.X86.ArgTaint
 meta import VerifiedGarbage.Proof.Framework.X86.ScrubSel
+meta import VerifiedGarbage.Proof.Framework.X86.ScrubSelWiped
 meta import VerifiedGarbage.Proof.Sm4.X86.CtrLit
 meta import VerifiedGarbage.Proof.Sm4.CtrCipher
 meta import VerifiedGarbage.Proof.Framework.Contract
@@ -259,8 +261,8 @@ structure CtrImpl where
   which then ends without secret residue. -/
   words : List Nat
   wordsOk : X86.Scrub.selSide 1592 words 1592 = true
-  residue : ∃ hc, (rtaint.check (RTaint.init 1592 0) (Impl.Scrub.X86.scrubSel 0 1592 words
-    (Impl.StackScratch.X86.withStackScratchWiped 56 4 8 (ctrFinal name code))) hc).any (RTaint.done 0) = true
+  residue : ∃ hc, (rtaint.check (RTaint.init 1592 0) (X86.Scrub.twin (Impl.Scrub.X86.scrubSel 0 1592 words
+    (Impl.StackScratch.X86.withStackScratchWiped 56 4 8 (ctrFinal name code)))) hc).any (RTaint.done 0) = true
 
 variable {ci : CtrImpl}
 

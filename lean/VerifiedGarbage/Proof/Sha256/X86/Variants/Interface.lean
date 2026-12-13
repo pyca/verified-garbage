@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.ScrubSelWiped
 public import VerifiedGarbage.Proof.Pbkdf2.Contract
 public import VerifiedGarbage.Proof.Hmac.Contract
 public import VerifiedGarbage.TCB.Registration
@@ -13,6 +14,7 @@ public import VerifiedGarbage.Impl.Hmac.X86
 import VerifiedGarbage.Proof.Sha256.PostOut
 import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.X86.Lit
+meta import VerifiedGarbage.Proof.Framework.X86.ScrubSelWiped
 meta import VerifiedGarbage.Proof.Framework.X86.ScrubCall
 meta import VerifiedGarbage.Proof.Framework.X86.ScrubProved
 meta import VerifiedGarbage.Impl.Scrub.X86
@@ -929,13 +931,13 @@ structure Backend where
     (48 + Impl.MdStream.X86.Digest.dframe (Proof.Pbkdf2.Stream.X86.sha224H stream)) Impl.MdStream.X86.Digest.selWords
     (Impl.MdStream.X86.Digest.digest (Proof.Pbkdf2.Stream.X86.sha224H stream))
   /-- What the cleanup of HMAC's `init` over it needs of its code
-  (`X86.Scrub.SelScrub`): the residue analysis of `init` with this
+  (`X86.Scrub.SelScrubT`): the residue analysis of `init`'s twin with this
   implementation, both of its paths, evaluated where the implementation is
   defined, once. -/
-  hmacInitSel : VG.X86.Scrub.SelScrub 1700 0 1700 Impl.Hmac.X86.Fn.sha256InitWords
+  hmacInitSel : VG.X86.Scrub.SelScrubT 1700 0 1700 Impl.Hmac.X86.Fn.sha256InitWords
     (Impl.Hmac.X86.Fn.sha256InitBody (sha256M stream cmpN cmpC) (pbkdf2Fns stream cmpN cmpC))
   /-- The same of HMAC-SHA-224's. -/
-  hmacInit224Sel : VG.X86.Scrub.SelScrub 1700 0 1700 Impl.Hmac.X86.Fn.sha256InitWords
+  hmacInit224Sel : VG.X86.Scrub.SelScrubT 1700 0 1700 Impl.Hmac.X86.Fn.sha256InitWords
     (Impl.Hmac.X86.Fn.sha256InitBody (sha224M stream cmpN cmpC) (pbkdf2Fns224 stream cmpN cmpC))
 
 namespace Backend

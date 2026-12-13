@@ -7,6 +7,7 @@ public import VerifiedGarbage.Proof.Modes.X86.Ecb
 public import VerifiedGarbage.Proof.Framework.X86.TaintMono
 public import VerifiedGarbage.Proof.Framework.X86.Scrub
 public import VerifiedGarbage.Proof.Framework.X86.ScrubSel
+public import VerifiedGarbage.Proof.Framework.X86.ScrubSelWiped
 public import VerifiedGarbage.Proof.Framework.Registration
 public import VerifiedGarbage.Proof.Framework.Contract
 public import VerifiedGarbage.Impl.StackScratch.X86
@@ -28,6 +29,7 @@ meta import VerifiedGarbage.Proof.Modes.X86.Ecb
 meta import VerifiedGarbage.Proof.Framework.X86.TaintMono
 meta import VerifiedGarbage.Proof.Framework.X86.Scrub
 meta import VerifiedGarbage.Proof.Framework.X86.ScrubSel
+meta import VerifiedGarbage.Proof.Framework.X86.ScrubSelWiped
 meta import VerifiedGarbage.Proof.Framework.Registration
 meta import VerifiedGarbage.Proof.Framework.Contract
 meta import VerifiedGarbage.Impl.StackScratch.X86
@@ -383,8 +385,8 @@ theorem ecbOut (d : Direction) (stack : Nat) :
 /-- The residue analyses of the functions' code, in one kernel evaluation
 (`taint_decide_ct_all`), which analyses the code they share once. -/
 theorem residue :
-    rtaint.Ends (RTaint.init 1864 0) Impl.Seed.X86.Sse.Fn.ecbEncrypt (RTaint.done 0) ∧
-    rtaint.Ends (RTaint.init 1864 0) Impl.Seed.X86.Sse.Fn.ecbDecrypt (RTaint.done 0) := by
+    rtaint.Ends (RTaint.init 1864 0) (X86.Scrub.twin Impl.Seed.X86.Sse.Fn.ecbEncrypt) (RTaint.done 0) ∧
+    rtaint.Ends (RTaint.init 1864 0) (X86.Scrub.twin Impl.Seed.X86.Sse.Fn.ecbDecrypt) (RTaint.done 0) := by
   taint_decide_ct_all
 
 open VG.X86.Scrub in
@@ -393,7 +395,7 @@ constant time and returns without secret residue. -/
 theorem ecbEncrypt_scrubbed :
     VerifiedScrubbed X86.target Impl.Seed.X86.Sse.Fn.ecbEncrypt
       (Spec.Seed.ecbContract X86.abi .encrypt 1864) 0 :=
-  verifiedScrubbedSel (api := Spec.Seed.ecbEncryptApi) (W := 1864)
+  verifiedScrubbedSelT (api := Spec.Seed.ecbEncryptApi) (W := 1864)
     { code := Impl.StackScratch.X86.withStackScratchWiped 1856 3 458 (ecb .encrypt)
       verified := ecb_framed .encrypt }
     Impl.Seed.X86.Sse.Fn.ecbWords (ecbOut _ _) (by decide) residue.1
@@ -404,7 +406,7 @@ constant time and returns without secret residue. -/
 theorem ecbDecrypt_scrubbed :
     VerifiedScrubbed X86.target Impl.Seed.X86.Sse.Fn.ecbDecrypt
       (Spec.Seed.ecbContract X86.abi .decrypt 1864) 0 :=
-  verifiedScrubbedSel (api := Spec.Seed.ecbDecryptApi) (W := 1864)
+  verifiedScrubbedSelT (api := Spec.Seed.ecbDecryptApi) (W := 1864)
     { code := Impl.StackScratch.X86.withStackScratchWiped 1856 3 458 (ecb .decrypt)
       verified := ecb_framed .decrypt }
     Impl.Seed.X86.Sse.Fn.ecbWords (ecbOut _ _) (by decide) residue.2

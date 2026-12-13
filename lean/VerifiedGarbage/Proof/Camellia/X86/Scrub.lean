@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Proof.Framework.X86.Scrub
 public import VerifiedGarbage.Proof.Framework.X86.ScrubProved
 public import VerifiedGarbage.Proof.Framework.X86.ScrubSel
+public import VerifiedGarbage.Proof.Framework.X86.ScrubSelWiped
 public import VerifiedGarbage.Proof.Framework.X86.ScrubWiped
 public import VerifiedGarbage.Impl.Camellia.X86.Fn
 public import VerifiedGarbage.Proof.Framework.Registration
@@ -22,6 +23,7 @@ import VerifiedGarbage.Proof.Framework.Lit
 meta import VerifiedGarbage.Proof.Framework.X86.Scrub
 meta import VerifiedGarbage.Proof.Framework.X86.ScrubProved
 meta import VerifiedGarbage.Proof.Framework.X86.ScrubSel
+meta import VerifiedGarbage.Proof.Framework.X86.ScrubSelWiped
 meta import VerifiedGarbage.Proof.Framework.X86.ScrubWiped
 meta import VerifiedGarbage.Impl.Camellia.X86.Fn
 meta import VerifiedGarbage.Proof.Framework.Registration
@@ -197,7 +199,7 @@ without secret residue. -/
 theorem ctrFinal_scrubbed (c : CtrFinal.CtrImpl) :
     VerifiedScrubbed X86.target (Impl.Camellia.X86.Fn.ctrFinal c.name c.code c.words)
       (Spec.Camellia.ctrFinalContract X86.abi 1664) 0 :=
-  verifiedScrubbedSel (api := Spec.Camellia.ctrFinalApi) (W := 1664)
+  verifiedScrubbedSelT (api := Spec.Camellia.ctrFinalApi) (W := 1664)
     { code := Impl.StackScratch.X86.withStackScratchWiped 60 5 8 (Impl.Camellia.X86.ctrFinal c.name c.code)
       verified := Proof.Camellia.X86.CtrFinal.ctrFinal_framed c
       spSafe := Proof.Camellia.X86.CtrFinal.ctrFinal_framed_spSafe c }
