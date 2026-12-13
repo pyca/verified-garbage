@@ -52,11 +52,22 @@ def wideGroup (load store : Nat → List Instr) (crypt4 : Prog isa) : Prog isa :
         (.seq (.block [shrI t0 .a4 2])
           (.ite (.nonzero t0) (.block (wideStoreFull store)) (wideStoreTail store)))))
 
-/-- One group, by doublewords if the data's address is a multiple of 8. -/
+/-- The loads of a group, from `srli t0, a4, 2`. -/
+def wideLoadW (load : Nat → List Instr) : Prog isa :=
+  .seq (.block [shrI t0 .a4 2]) (.ite (.nonzero t0) (.block (wideLoadFull load)) (wideLoadTail load))
+
+/-- The stores of a group, from `srli t0, a4, 2`. -/
+def wideStoreW (store : Nat → List Instr) : Prog isa :=
+  .seq (.block [shrI t0 .a4 2]) (.ite (.nonzero t0) (.block (wideStoreFull store)) (wideStoreTail store))
+
+/-- One group, its loads and its stores by doublewords if the data's address
+is a multiple of 8, around one copy of `crypt4`. -/
 def wideGroupA (load store : Bool → Nat → List Instr) (crypt4 : Prog isa) : Prog isa :=
   .seq (.block [.logicImm .and t0 .a3 7])
-    (.ite (.zero t0) (wideGroup (load true) (store true) crypt4)
-      (wideGroup (load false) (store false) crypt4))
+    (.seq (.ite (.zero t0) (wideLoadW (load true)) (wideLoadW (load false)))
+      (.seq crypt4
+        (.seq (.block [.logicImm .and t0 .a3 7])
+          (.ite (.zero t0) (wideStoreW (store true)) (wideStoreW (store false))))))
 
 /-- The state between its registers and its slots. -/
 def wideIn : List Instr := [stS stLo (q 0), stS (stLo + 1) (q 4)]
