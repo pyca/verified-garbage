@@ -230,9 +230,10 @@ theorem quads_spec (d : Dir) (sch : Spec.Sm4.Schedule) (blk : Spec.Sm4.Block) :
 argument) holding the round keys `k` in the order of `d`. -/
 theorem cryptBody_wp {s₀ : State} {b : BitVec 32} (hw : ScrIn s₀.wr b)
     (harg : InRegions (s₀.rd ++ s₀.wr) (s₀.ea (argOp 0)) 4) (hb : s₀.mem.readW (s₀.ea (argOp 0)) 32 = b)
-    {k : Spec.Sm4.Schedule} {d : Dir} (hr : ReadyAt d s₀.mem b k) :
+    {k : Spec.Sm4.Schedule} {d : Dir} (hr : ReadyAt d s₀.mem b k)
+    (hst : Region.Disjoint (below (s₀.gpr .esp) 4) ⟨b.setWidth 64, 4 * slots⟩) :
     WP isa cryptPrepared s₀ fun s' => (∀ i < 4, s'.gpr (sreg i) = s₀.gpr (sreg i)) ∧ s'.gpr .esp = s₀.gpr .esp ∧
-      s'.rd = s₀.rd ∧ s'.wr = s₀.wr ∧ Frame [⟨b.setWidth 64, 4 * slots⟩] s₀.mem s'.mem ∧
+      s'.rd = s₀.rd ∧ s'.wr = s₀.wr ∧ Frame [⟨b.setWidth 64, 4 * slots⟩, below (s₀.gpr .esp) 4] s₀.mem s'.mem ∧
       (∀ w, tableSlot ≤ w → w < savedSlot → s'.mem.readW (wordAddr b w) 32 = s₀.mem.readW (wordAddr b w) 32) ∧
       ∀ j < 8, Spec.Sm4.blockAt s'.mem (b.setWidth 64 + BitVec.ofNat 64 (4 * tailSlot + 16 * j)) =
         Proof.Sm4.blockFn k (specDirX86 d) (Spec.Sm4.blockAt s₀.mem (b.setWidth 64 + BitVec.ofNat 64 (4 * tailSlot + 16 * j))) := by
@@ -243,16 +244,20 @@ theorem cryptBody_wp {s₀ : State} {b : BitVec 32} (hw : ScrIn s₀.wr b)
     { scr := by rw [b₁, wr₁]; exact hw
       keys := fun e he => (hr e he).congr fun j hj => by
         rw [b₁]; exact k₁ _ (by rw [savedSlot_eq, tableSlot_eq]; omega_using [he, hj]) }
+  have esp₁ : s₁.gpr .esp = s₀.gpr .esp := g₁ _ (by decide) (by decide)
+  have hs₁ : Stk s₁ := by unfold Stk; rw [esp₁, b₁]; exact hst
   refine WP.seq (WP.of_runBlock ⟨s₁, e₁, ?_⟩)
-  refine WP.seq (WP.mono (crypt8_wp hkey) fun s₂ ⟨c₂, o₂⟩ => ?_)
+  refine WP.seq (WP.mono (crypt8_wp hkey hs₁) fun s₂ ⟨c₂, o₂⟩ => ?_)
   have base₂ : s₂.gpr sb = b := by rw [c₂.base]; exact b₁
-  have f₂ : Frame [⟨b.setWidth 64, 4 * tableSlot⟩] s₁.mem s₂.mem := by
-    have := c₂.frame; rw [show s₁.gpr sb = b from b₁] at this; exact this
+  have f₂ : Frame [⟨b.setWidth 64, 4 * tableSlot⟩, below (s₀.gpr .esp) 4] s₁.mem s₂.mem := by
+    have := c₂.frame; rw [show s₁.gpr sb = b from b₁, esp₁] at this; exact this
   have keep₂ : ∀ w, tableSlot ≤ w → w < slots → s₂.mem.readW (wordAddr b w) 32 = s₁.mem.readW (wordAddr b w) 32 :=
     fun w h1 h2 => slot_keep hfit (lo := tableSlot) (hi := slots) (Nat.le_refl _) f₂
       (fun r hr => by
-        simp only [List.mem_singleton] at hr; subst hr
-        exact VG.Offset.disjoint_base _ (Nat.le_refl _) (by rw [tableSlot_eq, slots_eq]; decide)) h1 h2
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+        rcases hr with rfl | rfl
+        · exact VG.Offset.disjoint_base _ (Nat.le_refl _) (by rw [tableSlot_eq, slots_eq]; decide)
+        · exact (hst.sub_right (VG.Offset.sub_base _ (by rw [tableSlot_eq, slots_eq]))).symm) h1 h2
   have sv₂ : Saved s₀ b s₂.mem := fun i hi => by
     rw [← sv₁ i hi]; exact keep₂ _ (by rw [savedSlot_eq, tableSlot_eq]; omega_using []) (by rw [savedSlot_eq, slots_eq]; omega_using [hi])
   obtain ⟨s₃, e₃, rg₃, o₃, m₃, rd₃, wr₃⟩ := restore_ok (s₀ := s₀) (b := b) (by rw [c₂.wr, wr₁]; exact hw) base₂ sv₂
@@ -260,9 +265,11 @@ theorem cryptBody_wp {s₀ : State} {b : BitVec 32} (hw : ScrIn s₀.wr b)
   refine WP.of_runBlock ⟨s₃, e₃, rg₃, by rw [o₃ _ (fun i hi => by revert i; decide), esp₂],
     by rw [rd₃, c₂.rd, rd₁], by rw [wr₃, c₂.wr, wr₁], ?_, fun w h1 h2 => ?_, fun j hj => ?_⟩
   · rw [m₃]
-    exact f₁.trans (f₂.sub fun r hr => ⟨_, List.mem_singleton_self _, by
-      simp only [List.mem_singleton] at hr; subst hr
-      exact Region.sub_prefix (by rw [tableSlot_eq, slots_eq]; omega_using [])⟩)
+    refine (f₁.mono (by simp)).trans (f₂.sub fun r hr => ?_)
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl
+    · exact ⟨_, List.mem_cons_self, Region.sub_prefix (by rw [tableSlot_eq, slots_eq]; omega_using [])⟩
+    · exact ⟨_, List.mem_cons_of_mem _ List.mem_cons_self, fun _ h => h⟩
   · rw [m₃, keep₂ w h1 (by rw [savedSlot_eq] at h2; rw [slots_eq]; omega_using [h2]), k₁ w h2]
   · have := o₂ j hj
     simp only [tailBlock, base₂] at this
