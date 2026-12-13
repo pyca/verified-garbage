@@ -68,7 +68,7 @@ def joint : Prog isa :=
 /-- `vg_ecdsa_<curve>_verify(public = a0, digest = a1, sig = a2, scratch = a3)`,
 as `Verify.Cfg.verify`, with the joint ladder `joint`. -/
 def verify (FN : Field) (checkName : String) (checkCode : Prog isa) : Prog isa :=
-  .seq (.block (Verify.Cfg.setup c)) <|
+  .seq (Verify.Cfg.setup c) <|
   .seq (Ecdh.RISCV64.Cfg.wsCall checkName checkCode) <|
   .seq (.block ((Sign.Cfg.nConsts c).flatMap (fun (i, x) => Ecdh.RISCV64.setConst c.n (c.sl i) x))) <|
   .seq (Verify.Cfg.uv c FN) <|

@@ -80,11 +80,12 @@ def NW : Nat := 32 * c.n
 
 /-- The saves, the public key's point and the flag, the constants, `r`, `s`
 and `e`, and the masks of `r` and `s` in `[1, n-1]`. -/
-def setup : List Instr :=
-  Ecdh.RISCV64.Cfg.saveCode .a3 ++ loadNum c.n (c.sl CX) .a0 1 ++ loadNum c.n (c.sl CY) .a0 (1 + 8 * c.n) ++
-    leadMask .a0 ++ sdAt .a7 wb (c.sl FLAG) ++ Ecdh.RISCV64.Cfg.constCode c ++
+def setup : Prog isa :=
+  .seq (.block (Ecdh.RISCV64.Cfg.saveCode .a3 ++ loadNum c.n (c.sl CX) .a0 1 ++
+    loadNum c.n (c.sl CY) .a0 (1 + 8 * c.n) ++ leadMask .a0 ++ sdAt .a7 wb (c.sl FLAG)))
+  (.seq (Ecdh.RISCV64.Cfg.constsP c) (.block (
     loadNum c.n (c.sl VR) .a2 0 ++ loadNum c.n (c.sl VS) .a2 (8 * c.n) ++ loadNum c.n (c.sl VE) .a1 0 ++
-    Ecdh.RISCV64.Cfg.rangeOf c VR ++ Ecdh.RISCV64.Cfg.rangeOf c VS
+    Ecdh.RISCV64.Cfg.rangeOf c VR ++ Ecdh.RISCV64.Cfg.rangeOf c VS)))
 
 /-- `w = (s R)^(n-2)`, `u = e w` and `v = r w` modulo `n`. -/
 def uv : Prog isa :=

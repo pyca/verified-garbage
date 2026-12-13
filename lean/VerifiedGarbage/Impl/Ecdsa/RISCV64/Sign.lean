@@ -79,11 +79,11 @@ def invN : Prog isa := chainCall (FN.S.fn "inv") (chainN c) (c.sl ONEN) FN (Cfg.
 
 /-- The registers saved, the arguments read, the flag set, the constants
 stored, the mask of `d` in `[1, n-1]`, and `G` to `R`'s first two slots. -/
-def setup : List Instr :=
-  Cfg.saveCode .a4 ++ loadNum c.n (c.sl K) .a3 0 ++ loadNum c.n (c.sl DD) .a1 0 ++
-    loadNum c.n (c.sl EE) .a2 0 ++ [.li .t0 0, .addi .t0 .t0 (-1)] ++ sdAt .t0 wb (c.sl FLAG) ++
-    Cfg.constCode c ++ (nConsts c).flatMap (fun (i, x) => setConst c.n (c.sl i) x) ++
-    Cfg.rangeOf c DD ++ copy c.n (c.sl RX) (c.sl GX) ++ copy c.n (c.sl RY) (c.sl GY)
+def setup : Prog isa :=
+  .seq (.block (Cfg.saveCode .a4 ++ loadNum c.n (c.sl K) .a3 0 ++ loadNum c.n (c.sl DD) .a1 0 ++
+    loadNum c.n (c.sl EE) .a2 0 ++ [.li .t0 0, .addi .t0 .t0 (-1)] ++ sdAt .t0 wb (c.sl FLAG)))
+  (.seq (Cfg.constsP c) (.block ((nConsts c).flatMap (fun (i, x) => setConst c.n (c.sl i) x) ++
+    Cfg.rangeOf c DD ++ copy c.n (c.sl RX) (c.sl GX) ++ copy c.n (c.sl RY) (c.sl GY))))
 
 /-- `s = k^(n-2) (e + r d) mod n`, from `r` in `RR`, by the functions of `FN`. -/
 def scalars : Prog isa :=
@@ -111,7 +111,7 @@ def back : Prog isa :=
 with `tl` from `k`'s range to `x` (ECDH's `tail`, for some multiplication
 of `R = [k]G`). -/
 def signWith (tl : Prog isa) : Prog isa :=
-  .seq (.block (setup c)) (.seq tl (back c FN))
+  .seq (setup c) (.seq tl (back c FN))
 
 /-- With `R = [k]G` by a call of `vg_<curve>_mul` (`mulName`, its code `mulCode`). -/
 def sign (mulName : String) (mulCode : Prog isa) : Prog isa := signWith c FN (Cfg.tail c mulName mulCode)

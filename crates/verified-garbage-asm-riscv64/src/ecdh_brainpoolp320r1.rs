@@ -38,14 +38,10 @@ call {vg_brainpoolp320r1_mul_mod_p}
 .base64 "AU6DPgQsM27eAYM+hCwzbt4Bgz4ELTNu3gGDPoQtM27eAYM+BC4zbt4BgU6zjs5Bs+7OAZPe/gOTiP7/k8j4/4MyBHKz8hIBIzBUcoM4BHKDMgQzs/ISARPTggMjAGkAE9MCA6MAaQAT04ICIwFpABPTAgKjAWkAE9OCASMCaQAT0wIBowJpABPTggAjA2kAE9MCAKMDaQCDMoQys/ISARPTggMjBGkAE9MCA6MEaQAT04ICIwVpABPTAgKjBWkAE9OCASMGaQAT0wIBowZpABPTggAjB2kAE9MCAKMHaQCDMgQys/ISARPTggMjCGkAE9MCA6MIaQAT04ICIwlpABPTAgKjCWkAE9OCASMKaQAT0wIBowppABPTggAjC2kAE9MCAKMLaQCDMoQxs/ISARPTggMjDGkAE9MCA6MMaQAT04ICIw1pABPTAgKjDWkAE9OCASMOaQAT0wIBow5pABPTggAjD2kAE9MCAKMPaQCDMgQxs/ISARPTggMjAGkCE9MCA6MAaQIT04ICIwFpAhPTAgKjAWkCE9OCASMCaQIT0wIBowJpAhPTggAjA2kCE9MCAKMDaQIDNQRyBYmDMIQBAzkEAQRkgzkEAgBggUIBJYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
 .p2align 6
 .option pop"#,
-        vg_brainpoolp320r1_consts = sym super::ecdh_brainpoolp320r1::vg_brainpoolp320r1_consts::vg_brainpoolp320r1_consts,
+        vg_brainpoolp320r1_consts = sym super::ec_brainpoolp320r1::vg_brainpoolp320r1_consts::vg_brainpoolp320r1_consts,
         vg_brainpoolp320r1_check_point = sym super::ec_brainpoolp320r1_compressed::vg_brainpoolp320r1_check_point::vg_brainpoolp320r1_check_point,
         vg_brainpoolp320r1_mul = sym super::ec_brainpoolp320r1::vg_brainpoolp320r1_mul::vg_brainpoolp320r1_mul,
         vg_brainpoolp320r1_inv_mod_p = sym super::ec_brainpoolp320r1::vg_brainpoolp320r1_inv_mod_p::vg_brainpoolp320r1_inv_mod_p,
         vg_brainpoolp320r1_mul_mod_p = sym super::ec_brainpoolp320r1::vg_brainpoolp320r1_mul_mod_p::vg_brainpoolp320r1_mul_mod_p,
     )
 }
-
-#[rustfmt::skip]
-#[path = "internal/vg_brainpoolp320r1_consts.rs"]
-pub(crate) mod vg_brainpoolp320r1_consts;

@@ -38,14 +38,10 @@ call {vg_p192_mul_mod_p}
 .base64 "AU6DPgQkM27eAYM+hCQzbt4Bgz4EJTNu3gGDPoQlM27eAYFOs47OQbPuzgGT3v4Dk4j+/5PI+P+DMgRcs/ISASMwVFyDOARcgzIEKbPyEgET04IDIwBpABPTAgOjAGkAE9OCAiMBaQAT0wICowFpABPTggEjAmkAE9MCAaMCaQAT04IAIwNpABPTAgCjA2kAgzKEKLPyEgET04IDIwRpABPTAgOjBGkAE9OCAiMFaQAT0wICowVpABPTggEjBmkAE9MCAaMGaQAT04IAIwdpABPTAgCjB2kAgzIEKLPyEgET04IDIwhpABPTAgOjCGkAE9OCAiMJaQAT0wICowlpABPTggEjCmkAE9MCAaMKaQAT04IAIwtpABPTAgCjC2kAAzUEXAWJgzCEAQM5BAEEZIM5BAIAYIFCASWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPgoA="
 .p2align 6
 .option pop"#,
-        vg_p192_consts = sym super::ecdh_p192::vg_p192_consts::vg_p192_consts,
+        vg_p192_consts = sym super::ec_p192::vg_p192_consts::vg_p192_consts,
         vg_p192_check_point = sym super::ec_p192_compressed::vg_p192_check_point::vg_p192_check_point,
         vg_p192_mul = sym super::ec_p192::vg_p192_mul::vg_p192_mul,
         vg_p192_inv_mod_p = sym super::ec_p192::vg_p192_inv_mod_p::vg_p192_inv_mod_p,
         vg_p192_mul_mod_p = sym super::ec_p192::vg_p192_mul_mod_p::vg_p192_mul_mod_p,
     )
 }
-
-#[rustfmt::skip]
-#[path = "internal/vg_p192_consts.rs"]
-pub(crate) mod vg_p192_consts;

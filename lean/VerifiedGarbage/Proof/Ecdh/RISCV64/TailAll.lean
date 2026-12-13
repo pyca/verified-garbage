@@ -13,7 +13,7 @@ import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.RISCV64.Exec
 import VerifiedGarbage.Proof.Framework.RISCV64.Syms
-import VerifiedGarbage.Proof.Framework.RISCV64.CallAny
+public import VerifiedGarbage.Proof.Framework.RISCV64.CallAny
 import VerifiedGarbage.Proof.Weierstrass.Words
 import VerifiedGarbage.Proof.Weierstrass.PointFacts
 import VerifiedGarbage.Proof.Mont.Read
@@ -249,6 +249,19 @@ theorem wp_syms_frame {is : List Instr} {s : State} {R : State → Prop}
   · exact hx r h
   · simp only [List.mem_singleton] at h; subst h
     simp only [sdepth, Region.Contains]
+    omega_using []
+
+/-- `wp_syms_frame`, for code with calls but no frames. -/
+theorem wp_syms_frameP {p : Prog isa} (hd : sdepth p = 0) {s : State} {R : State → Prop}
+    (h : WP isa p s fun s' => s'.syms = s.syms → Frame s.wr s.mem s'.mem → R s') :
+    WP isa p s R := by
+  obtain ⟨t, s', he, hr⟩ := h
+  have hf := Exec.frameAny he (by rw [hd]; decide)
+  refine ⟨t, s', he, hr (Exec.syms he) fun x hx => hf x fun r hr' => ?_⟩
+  rcases List.mem_append.mp hr' with h | h
+  · exact hx r h
+  · simp only [List.mem_singleton] at h; subst h
+    simp only [hd, Region.Contains]
     omega_using []
 
 /-- The own working space of the field's functions is past every slot. -/

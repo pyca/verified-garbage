@@ -38,17 +38,13 @@ call {vg_p521_mul_mod_p}
 .base64 "AU6DPgRMM27eAYM+hEwzbt4Bgz4ETTNu3gGDPoRNM27eAYM+BE4zbt4Bgz6ETjNu3gGDPgRPM27eAYM+hE8zbt4Bgz4EUDNu3gGBTrOOzkGz7s4Bk97+A5OI/v+TyPj/kwL0f4OyEkqz8hIBEwT0f6MwVEoTBBSAkwj0f4O4GEqDMgRZs/ISARPTggAjAGkAE9MCAKMAaQCDMoRYs/ISARPTggMjAWkAE9MCA6MBaQAT04ICIwJpABPTAgKjAmkAE9OCASMDaQAT0wIBowNpABPTggAjBGkAE9MCAKMEaQCDMgRYs/ISARPTggMjBWkAE9MCA6MFaQAT04ICIwZpABPTAgKjBmkAE9OCASMHaQAT0wIBowdpABPTggAjCGkAE9MCAKMIaQCDMoRXs/ISARPTggMjCWkAE9MCA6MJaQAT04ICIwppABPTAgKjCmkAE9OCASMLaQAT0wIBowtpABPTggAjDGkAE9MCAKMMaQCDMgRXs/ISARPTggMjDWkAE9MCA6MNaQAT04ICIw5pABPTAgKjDmkAE9OCASMPaQAT0wIBow9pABPTggAjAGkCE9MCAKMAaQKDMoRWs/ISARPTggMjAWkCE9MCA6MBaQIT04ICIwJpAhPTAgKjAmkCE9OCASMDaQIT0wIBowNpAhPTggAjBGkCE9MCAKMEaQKDMgRWs/ISARPTggMjBWkCE9MCA6MFaQIT04ICIwZpAhPTAgKjBmkCE9OCASMHaQIT0wIBowdpAhPTggAjCGkCE9MCAKMIaQKDMoRVs/ISARPTggMjCWkCE9MCA6MJaQIT04ICIwppAhPTAgKjCmkCE9OCASMLaQIT0wIBowtpAhPTggAjDGkCE9MCAKMMaQKDMgRVs/ISARPTggMjDWkCE9MCA6MNaQIT04ICIw5pAhPTAgKjDmkCE9OCASMPaQIT0wIBow9pAhPTggAjAGkEE9MCAKMAaQQTBfR/AzUVSgWJgzCEAQM5BAEEZIM5BAIAYIFCASWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPgoA="
 .p2align 6
 .option pop"#,
-        vg_p521_consts = sym super::ecdh_p521::vg_p521_consts::vg_p521_consts,
+        vg_p521_consts = sym super::ec_p521::vg_p521_consts::vg_p521_consts,
         vg_p521_check_point = sym super::ec_p521_compressed::vg_p521_check_point::vg_p521_check_point,
         vg_p521_mul = sym super::ecdh_p521::vg_p521_mul::vg_p521_mul,
         vg_p521_inv_mod_p = sym super::ec_p521::vg_p521_inv_mod_p::vg_p521_inv_mod_p,
         vg_p521_mul_mod_p = sym super::ec_p521::vg_p521_mul_mod_p::vg_p521_mul_mod_p,
     )
 }
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_consts.rs"]
-pub(crate) mod vg_p521_consts;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p521_mul.rs"]

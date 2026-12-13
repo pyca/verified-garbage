@@ -267,23 +267,24 @@ theorem consts_apart (c : Cfg) : ∀ e ∈ consts c, ∀ w ∈ vsW c, c.sl e.1 +
 
 /-- The saves, the public key's point and the flag, the constants, `r`, `s` and `e`, and the masks of
 `r` and `s` in `[1, n-1]`: `Verify.Cfg.setup`, as the kit reads its numbers. -/
-def vsetup : List Instr :=
-  saveCode .a3 ++ Kt.load (Kt.c.sl CX) .a0 1 ++ Kt.load (Kt.c.sl CY) .a0 (1 + Kt.L) ++
-    leadMask .a0 ++ sdAt .a7 wb (Kt.c.sl FLAG) ++ constCode Kt.c ++
+def vsetup : Prog isa :=
+  .seq (.block (saveCode .a3 ++ Kt.load (Kt.c.sl CX) .a0 1 ++ Kt.load (Kt.c.sl CY) .a0 (1 + Kt.L) ++
+    leadMask .a0 ++ sdAt .a7 wb (Kt.c.sl FLAG)))
+  (.seq (constsP Kt.c) (.block (
     Kt.load (Kt.c.sl VR) .a2 0 ++ Kt.load (Kt.c.sl VS) .a2 Kt.L ++ Kt.load (Kt.c.sl VE) .a1 0 ++
-    rangeOf Kt.c VR ++ rangeOf Kt.c VS
+    rangeOf Kt.c VR ++ rangeOf Kt.c VS)))
 
 /-- `vsetup`. -/
-theorem vsetup_ok {s : State} (hs : Kt.VPre s) : WP isa (.block Kt.vsetup) s (Kt.VSetup (s.gpr .a3) s) := by
+theorem vsetup_ok {s : State} (hs : Kt.VPre s) : WP isa Kt.vsetup s (Kt.VSetup (s.gpr .a3) s) := by
   obtain ⟨hrdp, hrdd, hrds, hwr, hpd, hdd, hsd, hfp, hfd, hfg, hfs, hal⟩ := hs
   obtain hL := Kt.Ln
   obtain h9 := Kt.n9
   obtain h1 := Kt.toSKit.n1
   generalize hb : s.gpr .a3 = base at hwr hpd hdd hsd hfs hal
   obtain hwr' : (⟨base, 8192⟩ : Region) ∈ s.wr := by rw [hwr]; simp
-  rw [vsetup]
-  obtain e1 : ∀ (A B C D E F G H I J K : List Instr), A ++ B ++ C ++ D ++ E ++ F ++ G ++ H ++ I ++ J ++ K =
-      A ++ ((B ++ C ++ D ++ E ++ F) ++ (G ++ (H ++ (I ++ (J ++ K))))) := by intros; simp only [List.append_assoc]
+  rw [vsetup, WP.seq_iff]
+  obtain e1 : ∀ (A B C D E : List Instr), A ++ B ++ C ++ D ++ E = A ++ (B ++ C ++ D ++ E) := by
+    intros; simp only [List.append_assoc]
   rw [e1]
   refine WP.block_append (WP.mono (TKit.save_ok hb hwr' hfs hal)
     fun s₁ ⟨hw₁, h3₁, o₁, g₁, rd₁, wr₁, sp₁, U₁, w0, w1, w2, w3, w4⟩ => ?_)
@@ -294,8 +295,10 @@ theorem vsetup_ok {s : State} (hs : Kt.VPre s) : WP isa (.block Kt.vsetup) s (Kt
   obtain rdd : (⟨s.gpr .a1, Kt.L⟩ : Region) ∈ s.rd ++ s.wr := List.mem_append_left _ hrdd
   obtain rds : (⟨s.gpr .a2, 2 * Kt.L⟩ : Region) ∈ s.rd ++ s.wr := List.mem_append_left _ hrds
   -- The key's point, its first byte and the constants.
-  refine WP.block_append (WP.mono (Kt.toSKit.toKit.peerLoad_ok hw₁ (q := .a0) (by decide) (by rw [a0, rd₁, wr₁]; exact rdp)
-    (by rw [a0]; exact hpd) (by rw [a0]; exact hfp)) fun s₂ ⟨hw₂, r₂, U₂, x₂, y₂, f₂, c₂⟩ => ?_)
+  refine WP.mono (WP.seq_iff.mp (Kt.toSKit.toKit.peerLoadC_ok hw₁ (q := .a0) (by decide)
+    (by rw [a0, rd₁, wr₁]; exact rdp) (by rw [a0]; exact hpd) (by rw [a0]; exact hfp)))
+    fun _ h => WP.seq (WP.mono h fun s₂ ⟨hw₂, r₂, U₂, x₂, y₂, f₂, c₂⟩ => ?_)
+  simp only [List.append_assoc]
   obtain g₂ : ∀ r ∈ [Reg.a1, .a2], s₂.gpr r = s.gpr r := fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl
@@ -343,9 +346,9 @@ theorem vsetup_ok {s : State} (hs : Kt.VPre s) : WP isa (.block Kt.vsetup) s (Kt
     obtain h1 : r ∉ [Reg.t0, .t1] := fun h => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at h
       rcases h with rfl | rfl <;> exact absurd hr (by decide)
-    obtain h2 : r ∉ [Reg.t0, .t1, .a7] := fun h => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at h
-      rcases h with rfl | rfl | rfl <;> exact absurd hr (by decide)
+    obtain h2 : r ∉ Reg.a7 :: linkRegs := fun h => by
+      simp only [linkRegs, List.mem_cons, List.not_mem_nil, or_false] at h
+      rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> exact absurd hr (by decide)
     rw [K₇.gpr _ hr, K₆.gpr _ hr, r₅.gpr _ h1, r₄.gpr _ h1, r₃.gpr _ h1, r₂.gpr _ h2]
   obtain sv₅ : ∀ i, i < FLAG → sv Kt.c base s₇ i = sv Kt.c base s₅ i := fun i hi => by
     show wordsVal _ _ _ _ = _
@@ -720,7 +723,7 @@ abbrev vf (m : Mem) (pk digest sig : Addr) : Bool :=
 /-- `vg_ecdsa_<curve>_verify(public = a0, digest = a1, sig = a2, scratch = a3)`, as the kit reads its
 numbers, with `joint` for `[u]G + [v]Q`. -/
 def prog (joint : Prog isa) : Prog isa :=
-  .seq (.block Kt.vsetup) <|
+  .seq Kt.vsetup <|
   .seq (wsCall Kt.checkN Kt.checkC) <|
   .seq (.block ((Sign.Cfg.nConsts Kt.c).flatMap (fun (i, x) => setConst Kt.c.n (Kt.c.sl i) x))) <|
   .seq (Verify.Cfg.uv Kt.c Kt.FN) <|
@@ -777,7 +780,7 @@ theorem verify_ok (hL : Law Kt.c.C) {joint : Prog isa} {JW : List (Nat × Nat)} 
   obtain hp0 : 0 < Kt.c.C.p := Nat.pos_of_ne_zero (NeZero.ne _)
   obtain hwr := hs.wr
   rw [prog]
-  refine WP.seq (wp_syms_frame (WP.mono (Kt.vsetup_ok hs) fun s₁ S sy₁ F₁ => ?_))
+  refine WP.seq (VG.Proof.Ecdh.RISCV64.Kit.wp_syms_frameP (by simp [vsetup, sdepth, constsP]) (WP.mono (Kt.vsetup_ok hs) fun s₁ S sy₁ F₁ => ?_))
   obtain hT₁ := hT s₁ sy₁ S.rd F₁
   generalize hb : s.gpr .a3 = base at S hwr hTc hTu hj
   have Sx := S.x

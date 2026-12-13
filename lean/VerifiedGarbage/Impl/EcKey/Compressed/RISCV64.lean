@@ -101,9 +101,9 @@ def rootOps : List FOp :=
 
 /-- `vg_ec_<curve>_decompress_public_key(out = a0, public = a1, scratch = a2)`. -/
 def decompressFn : Prog isa :=
-  .seq (.block (saveCode .a2 ++ loadLen c.C.len (c.sl CX) .a1 1 ++ parCode c .a1 ++ tagMask .a1 ++
-    sdAt .a7 wb (c.sl FLAG) ++ constCode c ++ setConst c.n (c.sl EXPS) ((c.C.p + 1) / 4) ++
-    ltMask c.n (c.sl CX) (c.sl MP) ++ andFlag c)) <|
+  .seq (.seq (.block (saveCode .a2 ++ loadLen c.C.len (c.sl CX) .a1 1 ++ parCode c .a1 ++ tagMask .a1 ++
+    sdAt .a7 wb (c.sl FLAG))) (.seq (constsP c) (.block (setConst c.n (c.sl EXPS) ((c.C.p + 1) / 4) ++
+    ltMask c.n (c.sl CX) (c.sl MP) ++ andFlag c)))) <|
   .seq (fprog c.FP (rhsOps c)) <|
   .seq (pow (sqrtP c) c.FP) <|
   .seq (fprog c.FP (rootOps c)) <|

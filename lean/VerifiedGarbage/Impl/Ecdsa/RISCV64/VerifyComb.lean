@@ -67,7 +67,7 @@ def joint (mulName : String) (mulCode : Prog isa) (gName : String) (gCode : Prog
 as `Verify.Cfg.verify`, with `joint`. -/
 def verify (FN : Field) (checkName : String) (checkCode : Prog isa) (mulName : String) (mulCode : Prog isa)
     (gName : String) (gCode : Prog isa) : Prog isa :=
-  .seq (.block (Verify.Cfg.setup c)) <|
+  .seq (Verify.Cfg.setup c) <|
   .seq (Ecdh.RISCV64.Cfg.wsCall checkName checkCode) <|
   .seq (.block ((Sign.Cfg.nConsts c).flatMap (fun (i, x) => setConst c.n (c.sl i) x))) <|
   .seq (Verify.Cfg.uv c FN) <|

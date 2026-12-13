@@ -379,20 +379,20 @@ structure SetupS (base : Addr) (s s' : State) : Prop where
 
 /-- The registers saved, the arguments read, the flag set, the constants stored, the mask of `d` in
 `[1, n-1]`, and `G` to `R`'s first two slots: `Sign.Cfg.setup`, as the kit reads its numbers. -/
-def setup : List Instr :=
-  saveCode .a4 ++ Kt.load (Kt.c.sl K) .a3 0 ++ Kt.load (Kt.c.sl DD) .a1 0 ++
-    Kt.load (Kt.c.sl EE) .a2 0 ++ [.li .t0 0, .addi .t0 .t0 (-1)] ++ sdAt .t0 wb (Kt.c.sl FLAG) ++
-    constCode Kt.c ++ (Cfg.nConsts Kt.c).flatMap (fun (i, x) => setConst Kt.c.n (Kt.c.sl i) x) ++
-    rangeOf Kt.c DD ++ copy Kt.c.n (Kt.c.sl RX) (Kt.c.sl GX) ++ copy Kt.c.n (Kt.c.sl RY) (Kt.c.sl GY)
+def setup : Prog isa :=
+  .seq (.block (saveCode .a4 ++ Kt.load (Kt.c.sl K) .a3 0 ++ Kt.load (Kt.c.sl DD) .a1 0 ++
+    Kt.load (Kt.c.sl EE) .a2 0 ++ [.li .t0 0, .addi .t0 .t0 (-1)] ++ sdAt .t0 wb (Kt.c.sl FLAG)))
+  (.seq (constsP Kt.c) (.block ((Cfg.nConsts Kt.c).flatMap (fun (i, x) => setConst Kt.c.n (Kt.c.sl i) x) ++
+    rangeOf Kt.c DD ++ copy Kt.c.n (Kt.c.sl RX) (Kt.c.sl GX) ++ copy Kt.c.n (Kt.c.sl RY) (Kt.c.sl GY))))
 
 /-- `setup`: the saves, `k`, `d` and the digest, the flag set, the
 constants, the mask of `d` in `[1, n-1]`, and `G` to `R`'s first two slots. -/
-theorem setup_ok {s : State} (hs : Kt.Pre s) : WP isa (.block Kt.setup) s (Kt.SetupS (s.gpr .a4) s) := by
+theorem setup_ok {s : State} (hs : Kt.Pre s) : WP isa Kt.setup s (Kt.SetupS (s.gpr .a4) s) := by
   obtain ⟨hrdd, hrde, hrdk, hwr, hod, hdd, hed, hkd, hfo, hfd, hfe, hfk, hfs, hal⟩ := hs
   obtain hL := Kt.Ln
   obtain h9 := Kt.n9
   obtain h1 := Kt.n1
-  rw [setup]
+  rw [setup, WP.seq_iff]
   simp only [List.append_assoc]
   generalize hb : s.gpr .a4 = base at hwr hod hdd hed hkd hfs hal
   obtain hwr' : (⟨base, 8192⟩ : Region) ∈ s.wr := by rw [hwr]; simp
@@ -428,14 +428,13 @@ theorem setup_ok {s : State} (hs : Kt.Pre s) : WP isa (.block Kt.setup) s (Kt.Se
   refine WP.cons (exec_addi (by decide)) ?_
   obtain u₄b := Upd.write s₄a .t0 (s₄a.gpr .t0 + BitVec.ofInt 64 (-1))
   obtain hw₄b := (hw₄.of_kp (Kp.of_upd u₄a)).of_kp (Kp.of_upd u₄b)
-  refine sdAt_ws hw₄b (by decide) (d := Kt.c.sl FLAG) (sl_lt h1 h9 (by decide)) (sl8 _ _) fun s₅ u₅ => ?_
+  rw [← List.append_nil (sdAt _ _ _)]
+  refine sdAt_ws hw₄b (by decide) (d := Kt.c.sl FLAG) (sl_lt h1 h9 (by decide)) (sl8 _ _) fun s₅ u₅ => WP.block_nil ?_
   obtain hw₅ := hw₄b.of_kp (Kp.of_mupd u₅)
   obtain fl₅ : word s₅.mem base (Kt.c.sl FLAG) = maskOf true := by
     rw [u₅.mem, word_writeW_self, u₄b.gpr, u₄a.gpr]; decide
-  -- The constants.
-  rw [constCode_eq]
-  refine WP.block_append (WP.mono (TKit.consts_ok Kt.c h9 _ hw₅ (TKit.consts_le Kt.c) (consts_nodup Kt.c))
-    fun s₆ ⟨r₆, U₆, e₆⟩ => ?_)
+  -- The constants, by their function.
+  refine WP.seq (WP.mono (TKit.constsCall_ok Kt.c h9 hw₅) fun s₆ ⟨_, r₆, U₆, e₆⟩ => ?_)
   obtain hw₆ := hw₅.of_rest r₆
   refine WP.block_append (WP.mono (TKit.consts_ok Kt.c h9 _ hw₆ (nconsts_le Kt.c) (nconsts_nodup Kt.c))
     fun s₇ ⟨r₇, U₇, e₇⟩ => ?_)
@@ -484,7 +483,7 @@ theorem setup_ok {s : State} (hs : Kt.Pre s) : WP isa (.block Kt.setup) s (Kt.Se
     obtain h1 : r ∉ [Reg.t0, .t1] := fun h => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at h
       rcases h with rfl | rfl <;> exact absurd hr (by decide)
-    rw [r₁₀.gpr _ h0, r₉.gpr _ h0, K₈.gpr _ hr, r₇.gpr _ h1, r₆.gpr _ h1, u₅.gpr,
+    rw [r₁₀.gpr _ h0, r₉.gpr _ h0, K₈.gpr _ hr, r₇.gpr _ h1, r₆.gpr _ (preserved_not_link r hr), u₅.gpr,
       u₄b.other _ (by rintro rfl; exact absurd hr (by decide)),
       u₄a.other _ (by rintro rfl; exact absurd hr (by decide)), r₂₄.gpr _ h1]
   obtain sv₁₀ : ∀ i, i < 45 → i ≠ RX → i ≠ RY → sv Kt.c base s₁₀ i = sv Kt.c base s₈ i := fun i hi h1 h2 => by
@@ -912,7 +911,7 @@ abbrev sg (m : Mem) (d digest k : Addr) : Option (Nat × Nat) :=
 /-- `vg_ecdsa_<curve>_sign(out = a0, d = a1, digest = a2, k = a3, scratch = a4)`, as the kit reads
 and writes its numbers, with `tl` from `k`'s range to `x`. -/
 def prog (tl : Prog isa) : Prog isa :=
-  .seq (.block Kt.setup) (.seq tl
+  .seq Kt.setup (.seq tl
     (.seq (.seq (addCall Kt.FN (Kt.c.sl RR) (Kt.c.sl XO) (Kt.c.sl ZERO)) (Cfg.scalars Kt.c Kt.FN))
       (.block Kt.finish)))
 
@@ -935,7 +934,8 @@ theorem sign_ok (hL : Law Kt.c.C) {tl : Prog isa} {s : State} (hs : Kt.Pre s)
   obtain hod := hs.od
   obtain hfo := hs.fo
   rw [prog]
-  refine WP.seq (wp_syms_frame (WP.mono (Kt.setup_ok hs) fun s₁ S sy₁ F₁ => ?_))
+  refine WP.seq (VG.Proof.Ecdh.RISCV64.Kit.wp_syms_frameP (by simp [setup, sdepth, constsP])
+    (WP.mono (Kt.setup_ok hs) fun s₁ S sy₁ F₁ => ?_))
   obtain T := htl s₁ S sy₁ F₁
   generalize hb : s.gpr .a4 = base at S hwr hod T
   -- `k`'s range, `[k]G` and `x`.

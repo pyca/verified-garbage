@@ -289,9 +289,9 @@ def ecdhFn (checkName mulName : String) (checkCode mulCode : Prog isa) : Prog is
 
 /-- `vg_ec_<curve>_public_key(out = a0, d = a1, scratch = a2)`. -/
 def publicKeyFn (mulName : String) (mulCode : Prog isa) : Prog isa :=
-  .seq (.block (saveCode .a2 ++ loadLen c.C.len (c.sl K) .a1 0 ++
-    [.li .t0 0, .addi .t0 .t0 (-1)] ++ sdAt .t0 wb (c.sl FLAG) ++ constCode c ++
-    copy c.n (c.sl RX) (c.sl GX) ++ copy c.n (c.sl RY) (c.sl GY))) <|
+  .seq (.seq (.block (saveCode .a2 ++ loadLen c.C.len (c.sl K) .a1 0 ++
+    [.li .t0 0, .addi .t0 .t0 (-1)] ++ sdAt .t0 wb (c.sl FLAG)))
+    (.seq (constsP c) (.block (copy c.n (c.sl RX) (c.sl GX) ++ copy c.n (c.sl RY) (c.sl GY))))) <|
   .seq (tail c mulName mulCode) <|
   .seq (affineCoord c YM YO RY) <|
   .block (zCode c ++ pointOut c XO YO)

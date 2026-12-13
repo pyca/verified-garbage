@@ -42,9 +42,9 @@ def ecdhP224 : Prog isa :=
 /-- `vg_ec_p224_public_key(out = a0, d = a1, scratch = a2)`, with `[d]G` by
 the comb, `vg_p224_mul_g`. -/
 def publicKeyP224 : Prog isa :=
-  .seq (.block (Cfg.saveCode .a2 ++ loadNum4 3 (p224.sl K) .a1 0 ++
-    [.li .t0 0, .addi .t0 .t0 (-1)] ++ sdAt .t0 wb (p224.sl FLAG) ++ Cfg.constCode p224 ++
-    copy 4 (p224.sl RX) (p224.sl GX) ++ copy 4 (p224.sl RY) (p224.sl GY))) <|
+  .seq (.seq (.block (Cfg.saveCode .a2 ++ loadNum4 3 (p224.sl K) .a1 0 ++
+    [.li .t0 0, .addi .t0 .t0 (-1)] ++ sdAt .t0 wb (p224.sl FLAG)))
+    (.seq (Cfg.constsP p224) (.block (copy 4 (p224.sl RX) (p224.sl GX) ++ copy 4 (p224.sl RY) (p224.sl GY))))) <|
   .seq (Cfg.tail p224 Ecdsa.RISCV64.Comb.mulGP224Name Ecdsa.RISCV64.Comb.mulGP224) <|
   .seq (Cfg.affineCoord p224 YM YO RY) <|
   .block (Cfg.zCode p224 ++ pointOut224 XO YO)
