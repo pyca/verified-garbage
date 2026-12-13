@@ -37,6 +37,10 @@ def biasY : List Instr := biasZ.map narI
 def mulY : List Instr := (mulZ ++ carZ).map narI
 def mul8nY : List Instr := biasY ++ mulY
 
+/-- `mul8n` on `zmm` registers runs `mul8nY` in each half, whatever the slots. -/
+theorem mul8n_nar (g : Wide.Geo) : Wide.nar g mul8nZ = some mul8nY := by
+  kernel_rfl
+
 /-- The bounds of the elements that `mul8n` takes and gives. -/
 def U8 : Fu := ⟨0, 2 ^ 48 + 2 ^ 45, 7⟩
 
