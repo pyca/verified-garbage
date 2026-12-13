@@ -1,0 +1,21 @@
+adc m64[rsp+d], r64
+adc r32, r32
+adc r64, m64[rsp+d]
+add m64[rsp+d], r64
+cmovc r64, m64[b+d]
+cmovnz r64, r64
+cmovs r64, r64
+cmovz r64, r64
+cmp m64[rsp+d], imm8
+imul r64, m64[rsp+d], imm32
+imul r64, m64[rsp+d], imm8
+lea r64, m[b+d]
+lea r64, m[rip]
+lea r64, m[rsp+d]
+mov m64[rsp+d], imm8
+mov r32, imm32u
+mov r64, imm64
+mul m64[b+d]
+neg r64
+sbb r64, m64[rsp+d]
+sub m64[rsp+d], imm8

@@ -1,0 +1,80 @@
+    20	adc m64[rsp+d], r64		adc QWORD PTR [rsp+96], rax
+     4	adc r32, imm8		adc eax, 0
+    24	adc r32, r32		adc eax, eax
+   103	adc r64, imm8		adc r8,0x0
+    30	adc r64, m64[b+d]		adc r8,QWORD PTR [rdi+0x618]
+    25	adc r64, m64[rsp+d]		adc r9, QWORD PTR [rsp+368]
+   227	adc r64, r64		adc r9,rdx
+     2	add m64[rsp+d], r64		add QWORD PTR [rsp+88], rdx
+    15	add r64, imm8		add rbx,0x1
+     6	add r64, m64[b+d]		add r8,QWORD PTR [rdi+0x610]
+     7	add r64, m64[rsp+d]		add rcx, QWORD PTR [rsp+16]
+   194	add r64, r64		add rax,rax
+     1	add rsp, imm32		add rsp, 408
+     2	and r32, imm8		and edx, 31
+     9	and r64, imm8		and rdx,0x1
+    66	and r64, r64		and rax,rcx
+    16	call label		call 90f
+    24	cmovc r64, m64[b+d]		cmovc r13, QWORD PTR [rax+0]
+     1	cmovnz r64, r64		cmovnz rsi, rcx
+     1	cmovs r64, r64		cmovs rsi, r8
+     7	cmovz r64, r64		cmovz r10, rax
+     2	cmp m64[rsp+d], imm8		cmp QWORD PTR [rsp+8], 0
+     2	cmp r64, imm8		cmp rbx,0x30
+     2	imul r64, m64[rsp+d], imm32		imul rax, QWORD PTR [rsp+32], 3072
+     2	imul r64, m64[rsp+d], imm8		imul rcx, QWORD PTR [rsp+32], 24
+     1	je label		je 23f
+     1	jmp label		jmp 22b
+     4	jne label		jne 20b
+    91	lea r64, m[b+d]		lea rdx, [r9-1]
+     5	lea r64, m[rip]		lea rdx, [rip + {VG_P384_HCOMB4}]
+     5	lea r64, m[rsp+d]		lea rbp, [rsp+312]
+   324	mov m64[b+d], r64		mov QWORD PTR [rdi+0x5b0],rbx
+     4	mov m64[rsp+d], imm8		mov QWORD PTR [rsp+8], 15
+   101	mov m64[rsp+d], r64		mov QWORD PTR [rsp], rsi
+     8	mov m8[b+i*s], r8		mov BYTE PTR [rdi+rbx*8+0x8b0],dl
+    10	mov r32, imm32		mov ecx,0xc00
+    29	mov r32, imm32u		mov eax,0xffffffff
+    38	mov r32, imm8		mov ebx,0xf
+    17	mov r32, r32		mov ecx,eax
+     1	mov r64, imm32		mov rax,0xfffffffffffffd33
+     4	mov r64, imm64		mov rax, 0xfffffffe00000001
+     3	mov r64, imm8		mov rax, 0x1
+   354	mov r64, m64[b+d]		mov r8,QWORD PTR [rdi+0x370]
+    72	mov r64, m64[rsp+d]		mov rax, QWORD PTR [rsp+24]
+    96	mov r64, r64		mov rdx,rax
+    65	movabs r64, imm64		movabs rax,0x8989f34a999d6b46
+    16	movdqa xmm, xmm		movdqa xmm11,xmm12
+    12	movdqu m128[b+d], xmm		movdqu XMMWORD PTR [rdi+0x400],xmm0
+    78	movdqu xmm, m128[b+d]		movdqu xmm14,XMMWORD PTR [rdx]
+     6	movq xmm, r64		movq xmm13,r8
+    12	movzx r32, m8[b+d]		movzx eax, BYTE PTR [rdi+rcx+2240]
+     8	movzx r32, m8[b+i*s]		movzx eax,BYTE PTR [rdi+rbx*1+0x370]
+   102	mul m64[b+d]		mul QWORD PTR [rbp+0]
+    63	mul r64		mul rcx
+    10	neg r64		neg r8
+    27	or r64, m64[b+d]		or rax,QWORD PTR [rdi+0x430]
+    13	paddd xmm, xmm		paddd xmm11,xmm12
+    78	pand xmm, xmm		pand xmm14,xmm15
+    13	pcmpeqd xmm, xmm		pcmpeqd xmm15,xmm13
+    78	por xmm, xmm		por xmm0,xmm14
+     6	pshufd xmm, xmm, imm8		pshufd xmm13,xmm13,0x0
+    18	pxor xmm, xmm		pxor xmm0,xmm0
+     3	ret 		ret
+    80	sbb r64, imm8		sbb rax, 0
+   105	sbb r64, m64[b+d]		sbb r9,QWORD PTR [rdi+0x438]
+     5	sbb r64, m64[rsp+d]		sbb r9, QWORD PTR [rsp+368]
+    75	sbb r64, r64		sbb rcx,rcx
+    42	shl r64, imm8		shl rdx,0x20
+     7	shr r64, imm8		shr rdx,1
+     2	sub m64[rsp+d], imm8		sub QWORD PTR [rsp+8], 1
+     1	sub r32, imm8		sub ecx, 1
+     3	sub r64, imm8		sub rdx,0x1
+    21	sub r64, m64[b+d]		sub r8,QWORD PTR [rdi+0x430]
+     1	sub r64, m64[rsp+d]		sub r8, QWORD PTR [rsp+360]
+    27	sub r64, r64		sub rcx,rax
+     1	sub rsp, imm32		sub rsp, 408
+     3	test r64, r64		test r9, r9
+    66	xor r32, r32		xor eax,eax
+     2	xor r64, imm8		xor rcx,0xffffffffffffffff
+    99	xor r64, r64		xor rax,rdx

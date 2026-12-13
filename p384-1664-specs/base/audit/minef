@@ -1,0 +1,80 @@
+adc m64[rsp+d], r64
+adc r32, imm8
+adc r32, r32
+adc r64, imm8
+adc r64, m64[b+d]
+adc r64, m64[rsp+d]
+adc r64, r64
+add m64[rsp+d], r64
+add r64, imm8
+add r64, m64[b+d]
+add r64, m64[rsp+d]
+add r64, r64
+add rsp, imm32
+and r32, imm8
+and r64, imm8
+and r64, r64
+call label
+cmovc r64, m64[b+d]
+cmovnz r64, r64
+cmovs r64, r64
+cmovz r64, r64
+cmp m64[rsp+d], imm8
+cmp r64, imm8
+imul r64, m64[rsp+d], imm32
+imul r64, m64[rsp+d], imm8
+je label
+jmp label
+jne label
+lea r64, m[b+d]
+lea r64, m[rip]
+lea r64, m[rsp+d]
+mov m64[b+d], r64
+mov m64[rsp+d], imm8
+mov m64[rsp+d], r64
+mov m8[b+i*s], r8
+mov r32, imm32
+mov r32, imm32u
+mov r32, imm8
+mov r32, r32
+mov r64, imm32
+mov r64, imm64
+mov r64, imm8
+mov r64, m64[b+d]
+mov r64, m64[rsp+d]
+mov r64, r64
+movabs r64, imm64
+movdqa xmm, xmm
+movdqu m128[b+d], xmm
+movdqu xmm, m128[b+d]
+movq xmm, r64
+movzx r32, m8[b+d]
+movzx r32, m8[b+i*s]
+mul m64[b+d]
+mul r64
+neg r64
+or r64, m64[b+d]
+paddd xmm, xmm
+pand xmm, xmm
+pcmpeqd xmm, xmm
+por xmm, xmm
+pshufd xmm, xmm, imm8
+pxor xmm, xmm
+ret 
+sbb r64, imm8
+sbb r64, m64[b+d]
+sbb r64, m64[rsp+d]
+sbb r64, r64
+shl r64, imm8
+shr r64, imm8
+sub m64[rsp+d], imm8
+sub r32, imm8
+sub r64, imm8
+sub r64, m64[b+d]
+sub r64, m64[rsp+d]
+sub r64, r64
+sub rsp, imm32
+test r64, r64
+xor r32, r32
+xor r64, imm8
+xor r64, r64
