@@ -346,13 +346,13 @@ theorem col_scal (ra rb : Reg) (ts : Nat → List (Nat × Nat × Bool)) (dst : N
 /-! ## The columns, with other code between them -/
 
 /-- `Σ_{c<n} 2^(64 c) f c`. -/
-def hs (f : Nat → Nat) : Nat → Nat
+def hsm (f : Nat → Nat) : Nat → Nat
   | 0 => 0
-  | n + 1 => hs f n + 2 ^ (64 * n) * f n
+  | n + 1 => hsm f n + 2 ^ (64 * n) * f n
 
-theorem hs_congr {f g : Nat → Nat} : ∀ {n : Nat}, (∀ c < n, f c = g c) → hs f n = hs g n
+theorem hsm_congr {f g : Nat → Nat} : ∀ {n : Nat}, (∀ c < n, f c = g c) → hsm f n = hsm g n
   | 0, _ => rfl
-  | n + 1, h => by rw [hs, hs, hs_congr fun c hc => h c (by omega_using [hc]), h n (by omega_using [])]
+  | n + 1, h => by rw [hsm, hsm, hsm_congr fun c hc => h c (by omega_using [hc]), h n (by omega_using [])]
 
 /-- What the steps need of their operands and destinations. -/
 structure StepLay (size a b : Nat) (dst : Nat → Nat) (W : Nat → Prop) : Prop where
@@ -395,9 +395,9 @@ theorem steps_ok {size : Nat} {base : Addr} {ra rb : Reg} (hrb' : rb ≠ .rax)
       WP isa (.block ((List.range n).flatMap fun c => col ra rb ts dst c ++ ex c)) s fun s' =>
         Q n s' ∧ Fr ([.rax, .rdx, .rcx, .r8, .r9] ++ exRegs) base (fun y => (∃ c < n, at8 (dst c) y) ∨ W y) s s' ∧
         regsVal s' (accs n) < 2 ^ 130 ∧
-        hs (fun c => (word s'.mem base (dst c)).toNat) n + 2 ^ (64 * n) * regsVal s' (accs n) =
-          hs (fun c => cs A B (ts c)) n
-  | 0, _, s, _, _, _, _, h0, hq => WP.block_nil ⟨hq, Fr.refl _ _ _ _, by rw [h0]; decide, by simp [hs, h0]⟩
+        hsm (fun c => (word s'.mem base (dst c)).toNat) n + 2 ^ (64 * n) * regsVal s' (accs n) =
+          hsm (fun c => cs A B (ts c)) n
+  | 0, _, s, _, _, _, _, h0, hq => WP.block_nil ⟨hq, Fr.refl _ _ _ _, by rw [h0]; decide, by simp [hsm, h0]⟩
   | n + 1, hn, s, hs₀, hra, hrb, hops, h0, hq => by
     have hnw := hL.nw
     rw [List.range_succ, List.flatMap_append, List.flatMap_singleton, WP.block_append_iff]
@@ -458,8 +458,8 @@ theorem steps_ok {size : Nat} {base : Addr} {ra rb : Reg} (hrb' : rb ≠ .rax)
           unfold at8 at hw
           have := hL.ldd c (by omega_using [hc, hn]) n (by omega_using [hn]) (by omega_using [hc])
           omega_using [this, hw, hk]) (by have := hL.ldst c (by omega_using [hc, hn]); omega_using [this, hnw])
-      rw [hacc, hs, hs_congr (g := fun c => (word s₁.mem base (dst c)).toNat) (fun c hc => by
-        rw [hw3 c (by omega_using [hc]), hw2 c hc]), hw3 n (by omega_using []), hs, ← e₁]
+      rw [hacc, hsm, hsm_congr (g := fun c => (word s₁.mem base (dst c)).toNat) (fun c hc => by
+        rw [hw3 c (by omega_using [hc]), hw2 c hc]), hw3 n (by omega_using []), hsm, ← e₁]
       rw [show 64 * (n + 1) = 64 * n + 64 by omega_using [], Nat.pow_add]
       have : (2 : Nat) ^ (64 * n) * 2 ^ 64 * regsVal s₂ (accs (n + 1)) =
           2 ^ (64 * n) * (2 ^ 64 * regsVal s₂ (accs (n + 1))) := Nat.mul_assoc _ _ _
@@ -476,8 +476,8 @@ theorem sqrTerms_lt : ∀ c < 12, ∀ t ∈ sqrTerms c, t.1 < 6 ∧ t.2.1 < 6 :=
 theorem pow64k (k : Nat) : (2 : Nat) ^ (64 * k) = (2 ^ 64) ^ k := Nat.pow_mul 2 64 k
 
 /-- The product's twelve columns: `a b`. -/
-theorem hs_mul (A B : Nat → Nat) : hs (fun c => cs A B (mulTerms c)) 12 = hs A 6 * hs B 6 := by
-  simp only [hs, cs, mulTerms, tw, List.range, List.range.loop, List.filter_cons, List.filter_nil,
+theorem hsm_mul (A B : Nat → Nat) : hsm (fun c => cs A B (mulTerms c)) 12 = hsm A 6 * hsm B 6 := by
+  simp only [hsm, cs, mulTerms, tw, List.range, List.range.loop, List.filter_cons, List.filter_nil,
     decide_eq_true_eq, Nat.reduceLeDiff, Nat.reduceLT, Nat.reduceSub, and_true, and_false,
     ↓reduceIte, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, Nat.add_zero, Nat.zero_add,
     Bool.false_eq_true, Nat.one_mul, pow64k]
@@ -485,8 +485,8 @@ theorem hs_mul (A B : Nat → Nat) : hs (fun c => cs A B (mulTerms c)) 12 = hs A
   grind
 
 /-- The square's twelve columns: `a²`. -/
-theorem hs_sqr (A : Nat → Nat) : hs (fun c => cs A A (sqrTerms c)) 12 = hs A 6 * hs A 6 := by
-  simp only [hs, pow64k]
+theorem hsm_sqr (A : Nat → Nat) : hsm (fun c => cs A A (sqrTerms c)) 12 = hsm A 6 * hsm A 6 := by
+  simp only [hsm, pow64k]
   simp only [cs, sqrTerms, tw, List.range, List.range.loop, List.filter_cons, List.filter_nil,
     decide_eq_true_eq, Nat.reduceLT, Nat.reduceSub, Nat.reduceMul, Nat.reduceMod,
     Nat.reduceDiv, and_true, and_false, ↓reduceIte, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
@@ -1362,5 +1362,54 @@ theorem selUnit_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size)
   · simp only [wr₂, wr₁]
   · simp only [RegUpd.xmm_setReg, RegUpd.xmm_arithFlags]
     rw [xo x hx h12, x₁ x h12 h13]
+
+/-- The selection `σ` with `n` units to come, each reading the table bytes of `m₀`. -/
+structure SelOk (base : Addr) (size : Nat) (m₀ : Mem) (idx inc : BitVec 128) (σ : Sel) (n : Nat) (s : State) :
+    Prop where
+  at_ : SelAt base idx inc σ s
+  rd : ∀ j < n, UnitRd base size m₀ s (σ.colp + BitVec.ofNat 64 (16 * j))
+
+theorem UnitRd.of_fr {rs : List Reg} {base : Addr} {size : Nat} {W : Nat → Prop} {m₀ : Mem} {s s' : State}
+    {P : Addr} (h : UnitRd base size m₀ s P) (hf : Fr rs base W s s') (hW : ∀ y, W y → y < size) :
+    UnitRd base size m₀ s' P := fun q hq => by
+  obtain ⟨h1, h2, h3⟩ := h q hq
+  refine ⟨by rw [hf.rd, hf.wr]; exact h1, ?_, h3⟩
+  rw [← h2]
+  exact Mem.readW_congr fun i hi => hf.mem _ fun hw => by
+    have a1 := h3 i (by omega_using [hi]); have a2 := hW _ hw; omega_using [a1, a2]
+
+/-- The selection survives code that writes neither its words nor its registers. -/
+theorem SelOk.of_fr {rs : List Reg} {base : Addr} {size : Nat} {W : Nat → Prop} {m₀ : Mem} {idx inc : BitVec 128}
+    {σ : Sel} {n : Nat} {s s' : State} (h : SelOk base size m₀ idx inc σ n s) (hf : Fr rs base W s s')
+    (hW : ∀ y, W y → y < size ∧ ¬ selW y) (hn : base.toNat + size ≤ 2 ^ 64) (hsz : CTR + 16 ≤ size)
+    (hx : ∀ x, (∃ q, q < 12 ∧ x = selX q) ∨ x = .xmm14 ∨ x = .xmm15 → s'.xmm x = s.xmm x) :
+    SelOk base size m₀ idx inc σ n s' := by
+  rw [selW_sz] at hsz
+  refine ⟨⟨fun q hq => by rw [hx _ (.inl ⟨q, hq, rfl⟩)]; exact h.at_.acc q hq, ?_, ?_,
+    by rw [hx _ (.inr (.inr rfl))]; exact h.at_.idx, by rw [hx _ (.inr (.inl rfl))]; exact h.at_.inc⟩,
+    fun j hj => (h.rd j hj).of_fr hf fun y hy => (hW y hy).1⟩
+  · rw [← h.at_.ctr]
+    exact Mem.readW_congr fun i hi => hf.mem _ fun hw => (hW _ hw).2 (by
+      unfold selW COLP CTR; rw [ofs_off base (by omega_using [hsz, hn, hi])]
+      omega_using [hi])
+  · rw [← h.at_.colp]
+    exact hf.word (fun i hi hw => (hW _ hw).2 (by unfold selW COLP CTR; omega_using [hi]))
+      (by unfold COLP; omega_using [hsz, hn])
+
+/-- A unit, with the selection's invariant. -/
+theorem selUnitOk_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) (hsz : CTR + 16 ≤ size)
+    {m₀ : Mem} {idx inc : BitVec 128} {σ : Sel} {n : Nat} (hσ : SelOk base size m₀ idx inc σ (n + 1) s) :
+    WP isa (.block selUnit) s fun s' =>
+      SelOk base size m₀ idx inc (unitStep m₀ idx inc σ) n s' ∧ Fr [.rax] base selW s s' ∧
+      (∀ x, (∀ q : Nat, q < 12 → x ≠ selX q) → x ≠ .xmm12 → x ≠ .xmm13 → s'.xmm x = s.xmm x) := by
+  have hrd0 := hσ.rd 0 (by omega_using [])
+  rw [Nat.mul_zero, BitVec.add_zero] at hrd0
+  refine WP.mono (selUnit_ok hs hsz hσ.at_ hrd0) fun s' ⟨a', f', x'⟩ => ⟨⟨a', fun j hj => ?_⟩, f', x'⟩
+  have := (hσ.rd (j + 1) (by omega_using [hj])).of_fr f' fun y hy => by
+    unfold selW at hy; rw [selW_sz] at hsz; unfold CTR at hy; omega_using [hy, hsz]
+  simp only [unitStep]
+  rw [BitVec.add_assoc, show (16 : BitVec 64) + BitVec.ofNat 64 (16 * j) = BitVec.ofNat 64 (16 * (j + 1)) by
+    rw [show 16 * (j + 1) = 16 + 16 * j by omega_using [], BitVec.ofNat_add]; rfl]
+  exact this
 
 end VG.Proof.P384.X86_64.Pairs
