@@ -185,7 +185,7 @@ structure LinearLay (size u v acc a b tmp n k : Nat) : Prop where
 
 
 theorem linear_ok {s : State} {base : Addr} {size u v acc a b tmp n k : Nat}
-    (hs : Scr s base size) (L : LinearLay size u v acc a b tmp n k) :
+    {dd : Nat} (hs : Scr s base size dd) (L : LinearLay size u v acc a b tmp n k) :
     WP isa (.block (linear u v acc a b tmp n k)) s fun z =>
       Unch base [(acc, 4 * (n + 2)), (tmp, 4 * (k + 1))] s.mem z.mem ∧ Keeps clob s z ∧
       (val32 z.mem base acc (k + 2) : Int) % 2 ^ (32 * (k + 2)) =

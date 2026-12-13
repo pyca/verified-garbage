@@ -16,7 +16,7 @@ open VG.Proof.Mont.X86
 
 /-- The initialization writes exactly one, including when the buffer previously
 contained nonzero high words. -/
-theorem one_ok {s : State} {base : Addr} {size n out : Nat} (hs : Scr s base size)
+theorem one_ok {s : State} {base : Addr} {size n out : Nat} {dd : Nat} (hs : Scr s base size dd)
     (hn : 0 < n) (ho : out + 8 * n ≤ size) :
     WP isa (VG.Impl.Mont.X86.Dynamic.one n out) s fun t =>
       Outside base out (8 * n) s.mem t.mem ∧ wordsVal t.mem base out n = 1 ∧ Keeps [.eax, .ebp, .edx] s t := by

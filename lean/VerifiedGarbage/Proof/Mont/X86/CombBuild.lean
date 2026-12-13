@@ -176,7 +176,7 @@ private theorem indices : ∀ a < 32,
     (BitVec.ofNat 32 a - ((0#32-BitVec.ofNat 32 a) &&& BitVec.ofNat 32 a)).toNat = a-lowTooth a := by decide
 
 theorem subsetIndices_ok {s : State} {base : Addr} {size a : Nat}
-    (hs : Scr s base size) (hz : 32 ≤ size) (ha : a < 32) (count : s.gpr .esi = BitVec.ofNat 32 a) :
+    {dd : Nat} (hs : Scr s base size dd) (hz : 32 ≤ size) (ha : a < 32) (count : s.gpr .esi = BitVec.ofNat 32 a) :
     WP isa VG.Impl.Mont.X86.Comb.subsetIndices s fun t =>
       Outs base [(28,4),(4,4)] s.mem t.mem ∧ w32 t.mem base 28 = lowTooth a ∧
       w32 t.mem base 4 = a-lowTooth a ∧ Keeps [.eax,.edx] s t := by
@@ -204,7 +204,7 @@ theorem subsetIndices_ok {s : State} {base : Addr} {size a : Nat}
     exact (indices a ha).2
 
 theorem subsetLow_ok {s : State} {base : Addr} {size : Nat}
-    (hs : Scr s base size) (hz : 32 ≤ size) :
+    {dd : Nat} (hs : Scr s base size dd) (hz : 32 ≤ size) :
     WP isa VG.Impl.Mont.X86.Comb.subsetLow s fun t =>
       Outside base 4 4 s.mem t.mem ∧ w32 t.mem base 4 = w32 s.mem base 28 ∧ Keeps [.eax] s t := by
   unfold VG.Impl.Mont.X86.Comb.subsetLow VG.Impl.Mont.X86.Dynamic.windowOffset

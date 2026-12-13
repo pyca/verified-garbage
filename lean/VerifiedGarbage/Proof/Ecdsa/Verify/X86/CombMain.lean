@@ -108,6 +108,7 @@ theorem consts_tmv (hc : CfgOk c) {base : Addr} {g : Reg → BitVec 32} {s : Sta
 /-- `vg_ecdsa_<curve>_verify` returns whether the specification's
 verification holds, and restores the callee-saved registers. -/
 theorem verify_ok (hc : CfgOk c) (hC : Law c.C) (hcomb : c.comb = none)
+    (hu0 : stackUse (Impl.Weierstrass.X86.Mont.mulFn c.SP.k c.SP.m) = 0)
     (hsp : SpOk (Impl.Ecdsa.Verify.X86.Cfg.verify c) c.stk)
     {s₀ : State} (hp : VPre c s₀) :
     WP isa (Impl.Ecdsa.Verify.X86.Cfg.verify c) s₀ fun s' => VKeep c s₀ s' ∧ VPost c s₀ s' := by
@@ -138,7 +139,7 @@ theorem verify_ok (hc : CfgOk c) (hC : Law c.C) (hcomb : c.comb = none)
   have h0 : c.qA0 = true → (Fin.ofNat c.C.p c.C.a : Fe c.C) = 0 ∧
       tmv c.C c.n (ptr s₀ 3) s₂ (c.sl ONEP) = 1 := fun h =>
     ⟨by simp only [Impl.Ecdsa.X86.Cfg.qA0, Bool.and_eq_true, beq_iff_eq] at h; rw [h.2.1]; rfl, h1⟩
-  refine points_ok hc hM hA
+  refine points_ok hc hu0 hM hA
     (Q₁ := fun j X Y Z => Rep c.C X Y Z (mul (sv c (ptr s₀ 3) s₂ U >>> j) (G c.C)))
     (Q₂ := fun j X Y Z => Rep c.C X Y Z (mul (sv c (ptr s₀ 3) s₂ V >>> j) P))
     (step_rep' (L := c.ladderCfg) (base := ptr s₀ 3) (s := s₂) hC hc.onG ha hb hG h0)
@@ -235,10 +236,10 @@ theorem projectiveOps_run (hc : CfgOk c) (e : Nat → Fe c.C) :
 
 /-- The five field operations compute both projective differences. -/
 theorem projectiveOps_ok (hc : CfgOk c) {s : State} {base : Addr}
-    (hs : Scr s base size) (hM : ModOkW c.MP' size c.C.p s.mem base)
+    (hs : Scr s base size c.dep) (hM : ModOkW c.MP' size c.C.p s.mem base)
     (hlt : ∀ i ∈ projectiveReads, sv c base s i < c.C.p) :
     WP isa (fprog c.SP (projectiveOps c.sl)) s fun t =>
-      Scr t base size ∧ t.gpr .esp = s.gpr .esp ∧ Unch base (slWk c projectiveWrites) s.mem t.mem ∧
+      Scr t base size c.dep ∧ t.gpr .esp = s.gpr .esp ∧ Unch base (slWk c projectiveWrites) s.mem t.mem ∧
       sv c base t W < c.C.p ∧ sv c base t XN < c.C.p ∧
       toM c.C.p (2 ^ (64 * c.n)) (sv c base t W) =
         tmv c.C c.n base s (c.sl RX) - tmv c.C c.n base s (c.sl XM) * tmv c.C c.n base s (c.sl RZ) ∧
@@ -249,7 +250,7 @@ theorem projectiveOps_ok (hc : CfgOk c) {s : State} {base : Addr}
   obtain hW : WkOk c.SP c.MP' c.C.p size c.wk (· ∈ projectiveSlots.map c.sl) :=
     wkOk_map hc hc.fp (MP'_n c) (jm := MP) (by decide) rfl rfl (by decide)
   obtain I : Inv c.MP' base size c.C.p (· ∈ projectiveSlots.map c.sl) (projectiveReads.map c.sl)
-      (tmv c.C c.n base s) s := by
+      (tmv c.C c.n base s) s c.dep := by
     refine ⟨hs, hM, ?_, ?_, fun _ _ => rfl⟩
     · intro x hx
       obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hx
@@ -280,9 +281,9 @@ theorem projectiveOps_ok (hc : CfgOk c) {s : State} {base : Addr}
 abbrev projectivePrepareW : List Nat := [XM, ACC, MN]
 abbrev projectiveAllW : List Nat := [XM, ACC, MN, X, W, XN, TMP]
 
-theorem projectivePrepare_ok (hc : CfgOk c) {s : State} {base : Addr} (hs : Scr s base size) :
+theorem projectivePrepare_ok (hc : CfgOk c) {s : State} {base : Addr} (hs : Scr s base size c.dep) :
     WP isa (.block (Impl.Ecdsa.Verify.X86.Cfg.projectivePrepare c)) s fun t =>
-      Scr t base size ∧ t.gpr .esp = s.gpr .esp ∧ Unch base (slW c projectivePrepareW) s.mem t.mem ∧
+      Scr t base size c.dep ∧ t.gpr .esp = s.gpr .esp ∧ Unch base (slW c projectivePrepareW) s.mem t.mem ∧
       sv c base t XM = c.R * c.R % c.C.p ∧ sv c base t ACC = c.mont c.C.n ∧
       sv c base t MN = c.C.p - c.C.n := by
   have hp := hc.p_ge
@@ -307,12 +308,12 @@ theorem projectivePrepare_ok (hc : CfgOk c) {s : State} {base : Addr} (hs : Scr 
 
 /-- Prepare constants, convert `r`, and compute both differences. -/
 theorem projectiveArithmetic_ok (hc : CfgOk c) {s : State} {base : Addr}
-    (hs : Scr s base size) (hmp : sv c base s MP = c.C.p)
+    (hs : Scr s base size c.dep) (hmp : sv c base s MP = c.C.p)
     (hrx : sv c base s RX < c.C.p) (hrz : sv c base s RZ < c.C.p) :
     WP isa (.seq (.block (Impl.Ecdsa.Verify.X86.Cfg.projectivePrepare c))
       (.seq (Mont.mulCall c.SP (c.sl XM) (c.sl K) (c.sl XM))
         (fprog c.SP (projectiveOps c.sl)))) s fun t =>
-      Scr t base size ∧ t.gpr .esp = s.gpr .esp ∧ Unch base (slWk c projectiveAllW) s.mem t.mem ∧
+      Scr t base size c.dep ∧ t.gpr .esp = s.gpr .esp ∧ Unch base (slWk c projectiveAllW) s.mem t.mem ∧
       sv c base t MN = c.C.p - c.C.n ∧ sv c base t W < c.C.p ∧ sv c base t XN < c.C.p ∧
       toM c.C.p (2 ^ (64 * c.n)) (sv c base t W) =
         tmv c.C c.n base s (c.sl RX) - Fin.ofNat c.C.p (sv c base s K) * tmv c.C c.n base s (c.sl RZ) ∧
@@ -394,7 +395,7 @@ theorem projective_mask_or (p q : Prop) [Decidable p] [Decidable q] :
   by_cases hp : p <;> by_cases hq : q <;> simp [mask32, hp, hq]
 
 /-- Both equalities and the bound on the second lift, as one mask. -/
-theorem projectiveMatch_ok (hc : CfgOk c) {s : State} {base : Addr} (hs : Scr s base size) :
+theorem projectiveMatch_ok (hc : CfgOk c) {s : State} {base : Addr} (hs : Scr s base size c.dep) :
     WP isa (.block (Impl.Ecdsa.Verify.X86.Cfg.projectiveMatch c)) s fun t =>
       t.gpr .edx = mask32 (sv c base s W = 0 ∨
         (sv c base s K < sv c base s MN ∧ sv c base s XN = 0)) ∧
@@ -424,7 +425,7 @@ theorem projectiveMatch_ok (hc : CfgOk c) {s : State} {base : Addr} (hs : Scr s 
   · rw [u₈.mem, u₇.mem, u₆.mem, m₅, m₄, u₃.mem, u₂.mem, m₁]
 
 /-- The masks, return value, and restoration change only the flag word. -/
-theorem projectiveChecks_ok (hc : CfgOk c) {s : State} {base : Addr} (hs : Scr s base size)
+theorem projectiveChecks_ok (hc : CfgOk c) {s : State} {base : Addr} (hs : Scr s base size c.dep)
     {g : Reg → BitVec 32} (saved : ∀ rd ∈ Cfg.saved, s.mem.readW (off base rd.2) 32 = g rd.1)
     (A : Prop) [Decidable A] (hf : flagW c base s = mask32 A) :
     WP isa (.block (Impl.Ecdsa.Verify.X86.Cfg.projectiveChecks c)) s fun t =>
@@ -616,7 +617,7 @@ theorem verifyCombBody_ok (hc : CfgOk c) (hC : Law c.C) (hne : c.C.n < 2 ^ (8 * 
         size ≤ ofs (ptr s₀ 3) ((s₀.gpr .eax).setWidth 64 + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b)) ∧
       ∀ r ∈ s₀.wr ++ [below (s₀.gpr .esp) c.stk],
         Region.Disjoint ⟨(s₀.gpr .eax).setWidth 64, 8 * (c.combWords d).length⟩ r)
-    (h24 : c.stk = 24) (hspG : SpOk c.gMul c.stk) (hsp : SpOk (Impl.Ecdsa.Verify.X86.Cfg.verifyCombBody c) c.stk) :
+    (h24 : c.stk = 24 + c.dep) (hspG : SpOk c.gMul c.stk) (hsp : SpOk (Impl.Ecdsa.Verify.X86.Cfg.verifyCombBody c) c.stk) :
     WP isa (Impl.Ecdsa.Verify.X86.Cfg.verifyCombBody c) s₀ fun s' => VKeep c s₀ s' ∧ VPost c s₀ s' := by
   obtain hpR := unitMod_pow_two hc.p_odd (64 * c.n)
   obtain H := VCSp.of hsp

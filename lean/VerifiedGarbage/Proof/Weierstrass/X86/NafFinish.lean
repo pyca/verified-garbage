@@ -29,10 +29,10 @@ theorem nafDigit_ok {F : Impl.Weierstrass.Mont.Modulus} {K : WinCfg} {C : Curve}
     (hBitsWk : K.bits+260≤wk)
     (hm : UnitMod C.p (2^(64*K.M.n))) (hC : Law C) (ha : AM3 C) (hOne : K.one<C.p)
     (hj : j<257) {P : Point C} (hP : onCurve C P=true) {s : State}
-    (h : NafCore K C base size P (Naf5.byte k) (2*Naf5.residual k (j+1)) s)
+    (h : NafCore K C base size P (Naf5.byte k) (2*Naf5.residual k (j+1)) s (Mont.mulDepth F))
     (hc : s.gpr .esi=BitVec.ofNat 32 j) :
     WP isa (Naf.digit K F) s fun t => ProgKeep K.M base wk (winOther K) s t ∧
-      NafCore K C base size P (Naf5.byte k) (Naf5.residual k j) t := by
+      NafCore K C base size P (Naf5.byte k) (Naf5.residual k j) t (Mont.mulDepth F) := by
   rw [Naf.digit]
   apply WP.seq
   refine WP.mono (nafRead_ok h.field.scr (by have:=hL.bits; omega_using [hj, this]) hc (h.stable.bits j hj))
@@ -92,10 +92,10 @@ theorem nafStep_ok {F : Impl.Weierstrass.Mont.Modulus} {K : WinCfg} {C : Curve} 
     (hBitsWk : K.bits+260≤wk)
     (hm : UnitMod C.p (2^(64*K.M.n))) (hC : Law C) (ha : AM3 C) (hOne : K.one<C.p)
     (hj : j<256) {P : Point C} (hP : onCurve C P=true) {s : State}
-    (h : NafCore K C base size P (Naf5.byte k) (Naf5.residual k (j+1)) s)
+    (h : NafCore K C base size P (Naf5.byte k) (Naf5.residual k (j+1)) s (Mont.mulDepth F))
     (hc : s.gpr .esi=BitVec.ofNat 32 (j+1)) :
     WP isa (Naf.windowStep K F) s fun t => NafLoopKeep K base wk s t ∧
-      NafCore K C base size P (Naf5.byte k) (Naf5.residual k j) t ∧
+      NafCore K C base size P (Naf5.byte k) (Naf5.residual k j) t (Mont.mulDepth F) ∧
       t.gpr .esi=BitVec.ofNat 32 j ∧ t.zf=some (decide (j=0)) := by
   rw [Naf.windowStep]
   apply WP.seq
@@ -139,17 +139,17 @@ theorem nafLoop_ok {F : Impl.Weierstrass.Mont.Modulus} {K : WinCfg} {C : Curve} 
     (hBitsWk : K.bits+260≤wk)
     (hm : UnitMod C.p (2^(64*K.M.n))) (hC : Law C) (ha : AM3 C) (hOne : K.one<C.p)
     {P : Point C} (hP : onCurve C P=true) {s : State}
-    (h : NafCore K C base size P (Naf5.byte k) (Naf5.residual k 256) s)
+    (h : NafCore K C base size P (Naf5.byte k) (Naf5.residual k 256) s (Mont.mulDepth F))
     (hc : s.gpr .esi=256) :
     WP isa (.loop (Naf.windowStep K F) .ne) s fun t =>
-      NafLoopKeep K base wk s t ∧ NafCore K C base size P (Naf5.byte k) k t ∧ t.gpr .esi=0 := by
+      NafLoopKeep K base wk s t ∧ NafCore K C base size P (Naf5.byte k) k t (Mont.mulDepth F) ∧ t.gpr .esi=0 := by
   let I := fun j t => NafLoopKeep K base wk s t ∧
-    NafCore K C base size P (Naf5.byte k) (Naf5.residual k j) t ∧ t.gpr .esi=BitVec.ofNat 32 j
+    NafCore K C base size P (Naf5.byte k) (Naf5.residual k j) t (Mont.mulDepth F) ∧ t.gpr .esi=BitVec.ofNat 32 j
   apply countLoop_ok (Inv:=I) (n:=256)
   · intro j a hj1 hj256 hi
     obtain ⟨ka,ca,ac⟩ := hi
     have he : j-1+1=j := by omega_using [hj1]
-    have cp : NafCore K C base size P (Naf5.byte k) (Naf5.residual k (j-1+1)) a := he.symm ▸ ca
+    have cp : NafCore K C base size P (Naf5.byte k) (Naf5.residual k (j-1+1)) a (Mont.mulDepth F) := he.symm ▸ ca
     have ap : a.gpr .esi=BitVec.ofNat 32 (j-1+1) := he.symm ▸ ac
     refine WP.mono (nafStep_ok hL hJ hAcc hBitsWk hm hC ha hOne (by omega_using [hj256]) hP cp ap)
       fun t ⟨kt,ct,tc,tz⟩ => ⟨⟨ka.trans kt,ct,tc⟩,tz⟩
@@ -164,9 +164,9 @@ theorem nafRun_ok {F : Impl.Weierstrass.Mont.Modulus} {K : WinCfg} {C : Curve} {
     (hBitsWk : K.bits+260≤wk)
     (hm : UnitMod C.p (2^(64*K.M.n))) (hC : Law C) (ha : AM3 C) (hOne : K.one<C.p)
     (hk : k<2^256) {P : Point C} (hP : onCurve C P=true) {s : State}
-    (h : NafCore K C base size P (Naf5.byte k) 0 s) (hc : s.gpr .esi=256) :
+    (h : NafCore K C base size P (Naf5.byte k) 0 s (Mont.mulDepth F)) (hc : s.gpr .esi=256) :
     WP isa (.seq (Naf.digit K F) (.loop (Naf.windowStep K F) .ne)) s fun t =>
-      NafLoopKeep K base wk s t ∧ NafCore K C base size P (Naf5.byte k) k t ∧ t.gpr .esi=0 := by
+      NafLoopKeep K base wk s t ∧ NafCore K C base size P (Naf5.byte k) k t (Mont.mulDepth F) ∧ t.gpr .esi=0 := by
   have he : 2*Naf5.residual k (256+1)=0 := by rw [Naf5.residual_zero257 hk,Nat.mul_zero]
   apply WP.seq
   refine WP.mono (nafDigit_ok hL hJ hAcc hBitsWk hm hC ha hOne (by decide) hP (he.symm ▸ h) hc)
@@ -208,7 +208,7 @@ theorem nafWindow_init_ok {F : Impl.Weierstrass.Mont.Modulus} {K : WinCfg} {C : 
     (hBitsWk : K.bits+260≤wk)
     (hm : UnitMod C.p (2^(64*K.M.n))) (hC : Law C) (ha : AM3 C) (hOne : K.one<C.p)
     {P : Point C} (hP : onCurve C P=true) {s : State}
-    (hI : Inv K.M base size C.p (·∈nafSlots K) (winRo K) (tmv C K.M.n base s) s)
+    (hI : Inv K.M base size C.p (·∈nafSlots K) (winRo K) (tmv C K.M.n base s) s (Mont.mulDepth F))
     (hp : InvJ C (tmv C K.M.n base s K.P.x) (tmv C K.M.n base s K.P.y)
       (tmv C K.M.n base s K.P.z) P)
     (hz : wordsVal s.mem base K.zero K.M.n=0)
@@ -216,7 +216,7 @@ theorem nafWindow_init_ok {F : Impl.Weierstrass.Mont.Modulus} {K : WinCfg} {C : 
     WP isa (.seq (Naf.table K F)
       (.block (Jacobian.infinity K K.R ++ ([.mov .esi (.imm 256)] : List Instr)))) s fun t =>
       KeepRegs (nafTableClob K) s t ∧ Unch base (nafTableWrites K wk) s.mem t.mem ∧
-      NafCore K C base size P (Naf5.byte k) 0 t ∧ t.gpr .esi=256 := by
+      NafCore K C base size P (Naf5.byte k) 0 t (Mont.mulDepth F) ∧ t.gpr .esi=256 := by
   have rr : ∀ x∈rcbW K.S K.R,x∈winOther K := by
     intro x hx; simp only [rcbW,winOther,List.mem_append,List.mem_cons,List.not_mem_nil,or_false] at hx ⊢; grind
   have rs : ∀ x∈jacCoords K.R,x∈nafSlots K := fun x hx =>
@@ -248,7 +248,7 @@ theorem nafWindow_init_ok {F : Impl.Weierstrass.Mont.Modulus} {K : WinCfg} {C : 
     ⟨za,ia.table,ia.digits hL hBitsWk hb⟩
   rw [WP.block_append_iff]
   refine WP.mono (infinityPoint_ok hL.lay hAcc rs ia.field hOne) fun b ⟨eb,kb,ib,jb⟩ => ?_
-  have cb : NafCore K C base size P (Naf5.byte k) 0 b :=
+  have cb : NafCore K C base size P (Naf5.byte k) 0 b (Mont.mulDepth F) :=
     ⟨(ib.sub (fun _ hx => List.mem_append_right _ hx)).to_tmv,
       sa.keep hL hAcc hBitsWk ia.field.scr (kb.mono rr),by
         rw [show mul 0 P=Point.infinity from by rw [Spec.Weierstrass.mul]; simp]; exact ib.point_tmv (fun _ hx => List.mem_append_left _ hx) jb⟩
@@ -276,14 +276,14 @@ theorem nafWindow_ok {F : Impl.Weierstrass.Mont.Modulus} {K : WinCfg} {C : Curve
     (hBitsWk : K.bits+260≤wk)
     (hm : UnitMod C.p (2^(64*K.M.n))) (hC : Law C) (ha : AM3 C) (hOne : K.one<C.p)
     (hk : k<2^256) {P : Point C} (hP : onCurve C P=true) {s : State}
-    (hI : Inv K.M base size C.p (·∈nafSlots K) (winRo K) (tmv C K.M.n base s) s)
+    (hI : Inv K.M base size C.p (·∈nafSlots K) (winRo K) (tmv C K.M.n base s) s (Mont.mulDepth F))
     (hp : InvJ C (tmv C K.M.n base s K.P.x) (tmv C K.M.n base s K.P.y)
       (tmv C K.M.n base s K.P.z) P)
     (hz : wordsVal s.mem base K.zero K.M.n=0)
     (hb : ∀ i<257,s.mem (off base (K.bits+i))=Naf5.byte k i) :
     WP isa (Naf.window K F) s fun t =>
       KeepRegs (nafTableClob K) s t ∧ Unch base (nafTableWrites K wk) s.mem t.mem ∧
-      NafCore K C base size P (Naf5.byte k) k t := by
+      NafCore K C base size P (Naf5.byte k) k t (Mont.mulDepth F) := by
   unfold Naf.window
   apply WP.assoc
   apply WP.seq
@@ -315,7 +315,7 @@ theorem nafFinish_ok {F : Impl.Weierstrass.Mont.Modulus} {K : WinCfg} {C : Curve
     (hAcc : WkOk F K.M C.p size wk (·∈nafSlots K))
     (hm : UnitMod C.p (2^(64*K.M.n))) (hC : Law C) (hOne : K.one<C.p)
     (hOneM : toM C.p (2^(64*K.M.n)) K.one=1)
-    {P : Point C} {s : State} (h : NafCore K C base size P β e s) :
+    {P : Point C} {s : State} (h : NafCore K C base size P β e s (Mont.mulDepth F)) :
     WP isa (Naf.finish K F) s fun t =>
       ProgKeep K.M base wk (winOther K) s t ∧ ModOkW K.M size C.p t.mem base ∧
       (∀ x∈jacCoords K.R,wordsVal t.mem base x K.M.n<C.p) ∧
@@ -363,7 +363,7 @@ theorem nafFinish_ok {F : Impl.Weierstrass.Mont.Modulus} {K : WinCfg} {C : Curve
       simp only [hz,hz',↓reduceIte]
   let E := Fun.update (tmv C K.M.n base s) K.R.y
     (if tmv C K.M.n base s K.R.z=0 then 1 else tmv C K.M.n base s K.R.y)
-  have ia : Inv K.M base size C.p (·∈nafSlots K) (jacCoords K.R) E a :=
+  have ia : Inv K.M base size C.p (·∈nafSlots K) (jacCoords K.R) E a (Mont.mulDepth F) :=
     (h.field.update hL.lay hAcc (sl _ (by simp [jacCoords])) pa la ey).sub
       (fun x hx => List.mem_cons_of_mem _ (nafLive_R K x hx))
   have opsSl : ∀ op∈(VG.Impl.Weierstrass.X86.WinCfg.tc K F).outOps,∀ x∈op.out::op.ins,x∈nafSlots K := by

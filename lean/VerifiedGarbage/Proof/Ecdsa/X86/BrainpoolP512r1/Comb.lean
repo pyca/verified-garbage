@@ -129,7 +129,7 @@ theorem combCT : CombSLCT brainpoolp512r1Comb brainpoolp512r1d 42 4 where
     change RelCT isa _ tailCode _
     cases b <;> exact RelCT.taint (A := sseTaint) _ (fun _ _ h => h) (by native_taint_decide)
   sp := by
-    change SpOk scombCode 20
+    change SpOk scombCode (20 + _)
     exact ⟨NoSp.of_all (by lit_decide), by lit_decide⟩
   short := rfl
   woven := rfl

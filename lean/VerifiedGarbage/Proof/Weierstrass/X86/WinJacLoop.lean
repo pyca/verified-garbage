@@ -85,14 +85,14 @@ theorem coProg_ok {K : JacWinCfg} {C : Curve} {base : Addr} {size wk : Nat}
     (hL : Layout K size wk) (hW : WkOk K.F K.M C.p size wk (·∈slots K))
     (hm : UnitMod C.p (2^(64*K.M.n))) {N : List FOp}
     (hout : ∀ op∈N,op.out<18)
-    {V : List Nat} {E : Nat → Fe C} {s : State}
-    (hi : Inv K.M base size C.p (·∈slots K) V E s)
+    {V : List Nat} {E : Nat → Fe C} {s : State} {d : Nat}
+    (hi : Inv K.M base size C.p (·∈slots K) V E s d)
     (hr : readsOk (N.map (FOp.rename (coσ K))) V=true) :
     WP isa (fprog K.F (N.map (FOp.rename (coσ K)))) s fun t =>
       ProgKeep K.M base wk (work K) s t ∧
       Inv K.M base size C.p (·∈slots K)
         (validAfter (N.map (FOp.rename (coσ K))) V)
-        (runOps (N.map (FOp.rename (coσ K))) E) t ∧
+        (runOps (N.map (FOp.rename (coσ K))) E) t d ∧
       (∀ i,runOps (N.map (FOp.rename (coσ K))) E (coσ K i)=
         runOps N (fun j => E (coσ K j)) i) := by
   obtain hp := coP_readonly hL
@@ -156,7 +156,7 @@ private theorem coord_mem (K : JacWinCfg) {c : Nat} (hc : c<5) : K.T+32*c∈work
 /-- Copy affine XYZ and use its unit Z for both cached powers. -/
 theorem build_copy_ok {K : JacWinCfg} {C : Curve} {base : Addr} {size wk : Nat}
     (hL : Layout K size wk) (hW : WkOk K.F K.M C.p size wk (·∈slots K))
-    {s : State} (hI : Inv K.M base size C.p (·∈slots K) (ro K) (tmv C K.M.n base s) s)
+    {s : State} {d : Nat} (hI : Inv K.M base size C.p (·∈slots K) (ro K) (tmv C K.M.n base s) s d)
     {P : Point C} (hJ : InvJ C (tmv C K.M.n base s K.P.x) (tmv C K.M.n base s K.P.y)
       (tmv C K.M.n base s K.P.z) P) (hz : tmv C K.M.n base s K.P.z=1) (hC : Law C) :
     WP isa (.block (copyPt 4 K.E K.P++copy 8 K.z2 K.P.z++copy 8 K.z3 K.P.z)) s fun t =>
@@ -219,7 +219,7 @@ theorem build_copy_ok {K : JacWinCfg} {C : Curve} {base : Addr} {size wk : Nat}
 /-- The first packed entry is the input point, with no field multiplications. -/
 theorem build_init_ok {K : JacWinCfg} {C : Curve} {base : Addr} {size wk : Nat}
     (hL : Layout K size wk) (hW : WkOk K.F K.M C.p size wk (·∈slots K))
-    {s : State} (hI : Inv K.M base size C.p (·∈slots K) (ro K) (tmv C K.M.n base s) s)
+    {s : State} {d : Nat} (hI : Inv K.M base size C.p (·∈slots K) (ro K) (tmv C K.M.n base s) s d)
     {P : Point C} (hJ : InvJ C (tmv C K.M.n base s K.P.x) (tmv C K.M.n base s K.P.y)
       (tmv C K.M.n base s K.P.z) P) (hz : tmv C K.M.n base s K.P.z=1) (hC : Law C) :
     WP isa (.block (copyPt 4 K.E K.P++copy 8 K.z2 K.P.z++copy 8 K.z3 K.P.z++
@@ -280,10 +280,10 @@ theorem dbl_field_ok {K : JacWinCfg} {base : Addr} {size wk : Nat} {C : Curve} {
     (hL : Lay K.M size Sl) (hW : WkOk K.F K.M C.p size wk Sl)
     (hm : UnitMod C.p (2^(64*K.M.n)))
     {p : Pt} (hN : (rcbW K.S p).Nodup) (hA : K.S.a∉rcbW K.S p)
-    (hSl : ∀ x∈rcbW K.S p,Sl x) {V : List Nat} {E : Nat → Fe C} {s : State}
-    (hI : Inv K.M base size C.p Sl V E s) (hV : ∀ x∈[p.x,p.y,p.z],x∈V) :
+    (hSl : ∀ x∈rcbW K.S p,Sl x) {V : List Nat} {E : Nat → Fe C} {s : State} {d : Nat}
+    (hI : Inv K.M base size C.p Sl V E s d) (hV : ∀ x∈[p.x,p.y,p.z],x∈V) :
     WP isa (K.dbl p) s fun t => ProgKeep K.M base wk (rcbW K.S p) s t ∧
-      Inv K.M base size C.p Sl ([p.x,p.y,p.z]++V) (runOps (dblJMul K.S p p) E) t ∧
+      Inv K.M base size C.p Sl ([p.x,p.y,p.z]++V) (runOps (dblJMul K.S p p) E) t d ∧
       (runOps (dblJMul K.S p p) E p.x,runOps (dblJMul K.S p p) E p.y,
         runOps (dblJMul K.S p p) E p.z)=dblJF (E p.x) (E p.y) (E p.z) := by
   obtain hs : ∀ op∈dblJMul K.S p p,∀ x∈op.out::op.ins,Sl x := by
@@ -341,7 +341,7 @@ structure CoBuildInv (K : JacWinCfg) (C : Curve) (base : Addr) (size wk : Nat)
 
 /-- Saving an entry changes neither the live entry nor its shared-Z base point. -/
 theorem SharedZ.store {K : JacWinCfg} {C : Curve} {base : Addr} {size wk m : Nat}
-    (hL : Layout K size wk) {s t : State} (hs : Scr s base size)
+    (hL : Layout K size wk) {s t : State} {dd : Nat} (hs : Scr s base size dd)
     (hu : Unch base (storeW K m) s.mem t.mem) {P : Point C} (h : SharedZ K C base P s) :
     SharedZ K C base P t := by
   obtain ex := store_slot hL hs (show K.D.x∈slots K by simp [slots,work]) hu
@@ -378,7 +378,7 @@ theorem co_valid {K : JacWinCfg} {N : List FOp} {V : List Nat} {i : Nat}
 
 theorem co_cached {K : JacWinCfg} {C : Curve} {base : Addr} {size : Nat} {Sl : Nat → Prop}
     (hn : K.M.n=4) {N : List FOp} {V : List Nat} {E r : Nat → Fe C} {t : State}
-    (hi : Inv K.M base size C.p Sl (validAfter (N.map (FOp.rename (coσ K))) V) E t)
+    (hi : Inv K.M base size C.p Sl (validAfter (N.map (FOp.rename (coσ K))) V) E t d)
     (hv : ∀ i,E (coσ K i)=r i) (hout : ∀ i,12≤i → i≤16 → i∈N.map FOp.out)
     {Q : Point C} (hj : InvJ C (r 12) (r 13) (r 14) Q)
     (hz : r 14≠0) (h2 : r 15=r 14*r 14) (h3 : r 16=r 15*r 14) :
@@ -419,8 +419,8 @@ theorem zaddu_point_ok {K : JacWinCfg} {C : Curve} {base : Addr} {size wk m : Na
     (hL : Layout K size wk) (hW : WkOk K.F K.M C.p size wk (·∈slots K))
     (hm : UnitMod C.p (2^(64*K.M.n))) (hC : Law C) (ha : AM3 C) (hO : PrimeOrder C)
     (hn : 17≤C.n) {P : Point C} (hP : onCurve C P=true) (hP0 : P≠.infinity)
-    (h2 : 2≤m) (h15 : m≤15) {V : List Nat} {E : Nat → Fe C} {s : State}
-    (hi : Inv K.M base size C.p (·∈slots K) V E s)
+    (h2 : 2≤m) (h15 : m≤15) {V : List Nat} {E : Nat → Fe C} {s : State} {d : Nat}
+    (hi : Inv K.M base size C.p (·∈slots K) V E s d)
     (hV : ∀ x∈[K.D.x,K.D.y,K.E.x,K.E.y,K.E.z,K.z2],x∈V)
     (hD : InvJ C (E K.D.x) (E K.D.y) (E K.E.z) P)
     (hT : InvJ C (E K.E.x) (E K.E.y) (E K.E.z) (mul m P))
@@ -479,8 +479,8 @@ theorem dblu_point_ok {K : JacWinCfg} {C : Curve} {base : Addr} {size wk : Nat}
     (hL : Layout K size wk) (hW : WkOk K.F K.M C.p size wk (·∈slots K))
     (hm : UnitMod C.p (2^(64*K.M.n))) (hC : Law C) (ha : AM3 C) (hO : PrimeOrder C)
     (hn : 17≤C.n) {P : Point C} (hP : onCurve C P=true) (hP0 : P≠.infinity)
-    {V : List Nat} {E : Nat → Fe C} {s : State}
-    (hi : Inv K.M base size C.p (·∈slots K) V E s)
+    {V : List Nat} {E : Nat → Fe C} {s : State} {d : Nat}
+    (hi : Inv K.M base size C.p (·∈slots K) V E s d)
     (hV : ∀ x∈[K.P.x,K.P.y,K.P.z],x∈V)
     (hj : InvJ C (E K.P.x) (E K.P.y) 1 P) (hz : E K.P.z=1) :
     WP isa (fprog K.F K.dbluOps) s fun t =>
@@ -539,11 +539,11 @@ theorem co_ne {K : JacWinCfg} {size wk i j : Nat} (hL : Layout K size wk)
 
 theorem copy_shared_ok {K : JacWinCfg} {C : Curve} {base : Addr} {size wk : Nat}
     (hL : Layout K size wk) (hW : WkOk K.F K.M C.p size wk (·∈slots K))
-    {E : Nat → Fe C} {s : State}
-    (hi : Inv K.M base size C.p (·∈slots K) (K.S.t2::K.S.t3::live K) E s) :
+    {E : Nat → Fe C} {s : State} {d : Nat}
+    (hi : Inv K.M base size C.p (·∈slots K) (K.S.t2::K.S.t3::live K) E s d) :
     WP isa (.block (copy 8 K.D.x K.S.t3++copy 8 K.D.y K.S.t2)) s fun t => ∃ E',
       ProgKeep K.M base wk [K.D.x,K.D.y] s t ∧
-      Inv K.M base size C.p (·∈slots K) (K.D.y::K.D.x::K.S.t2::K.S.t3::live K) E' t ∧
+      Inv K.M base size C.p (·∈slots K) (K.D.y::K.D.x::K.S.t2::K.S.t3::live K) E' t d ∧
       E' K.D.x=E K.S.t3 ∧ E' K.D.y=E K.S.t2 ∧ ∀ x∈live K,E' x=E x := by
   obtain dxy : K.D.x≠K.D.y := co_ne hL (i:=9) (j:=10) (by decide) (by decide)
   obtain tdx : K.S.t2≠K.D.x := co_ne hL (i:=2) (j:=9) (by decide) (by decide)
@@ -633,7 +633,7 @@ theorem co_init_ok {K : JacWinCfg} {C : Curve} {base : Addr} {size wk : Nat}
     (hL : Layout K size wk) (hW : WkOk K.F K.M C.p size wk (·∈slots K))
     (hm : UnitMod C.p (2^(64*K.M.n))) (hC : Law C) (ha : AM3 C) (hO : PrimeOrder C)
     (hn : 17≤C.n) {P : Point C} (hP : onCurve C P=true) (hP0 : P≠.infinity)
-    {s₀ s : State} (h : BuildInv K C base size wk P s₀ 1 s)
+    {s₀ s : State} {d : Nat} (h : BuildInv K C base size wk P s₀ 1 s)
     (hro : ∀ x∈ro K,wordsVal s₀.mem base x K.M.n<C.p)
     (hJP : InvJ C (tmv C K.M.n base s₀ K.P.x) (tmv C K.M.n base s₀ K.P.y) 1 P)
     (hPz : tmv C K.M.n base s₀ K.P.z=1) :
@@ -655,7 +655,7 @@ theorem co_init_ok {K : JacWinCfg} {C : Curve} {base : Addr} {size wk : Nat}
   obtain tableA := h.table.field_keep hL h.frame.scr ka (fun _ hx => hx) (by decide)
   obtain ia := fa.inv_cached hL hW hro pa
   obtain ia' : Inv K.M base size C.p (·∈slots K) (K.S.t2::K.S.t3::live K)
-      (tmv C K.M.n base a) a := by
+      (tmv C K.M.n base a) a d := by
     refine ⟨ia.scr,ia.mod,?_,?_,fun _ _ => rfl⟩
     · intro x hx
       simp only [List.mem_cons] at hx
@@ -772,7 +772,7 @@ theorem co_step_ok {K : JacWinCfg} {C : Curve} {base : Addr} {size wk m : Nat}
     (hL : Layout K size wk) (hW : WkOk K.F K.M C.p size wk (·∈slots K))
     (hm : UnitMod C.p (2^(64*K.M.n))) (hC : Law C) (ha : AM3 C) (hO : PrimeOrder C)
     (hn : 17≤C.n) {P : Point C} (hP : onCurve C P=true) (hP0 : P≠.infinity)
-    (h2 : 2≤m) (h15 : m≤15) {s₀ s : State} (h : CoBuildInv K C base size wk P s₀ m s)
+    (h2 : 2≤m) (h15 : m≤15) {s₀ s : State} {d : Nat} (h : CoBuildInv K C base size wk P s₀ m s)
     (hro : ∀ x∈ro K,wordsVal s₀.mem base x K.M.n<C.p) :
     WP isa K.buildStep s fun t => CoBuildInv K C base size wk P s₀ (m+1) t ∧
       t.zf=some (decide (m+1=16)) := by
@@ -784,7 +784,7 @@ theorem co_step_ok {K : JacWinCfg} {C : Curve} {base : Addr} {size wk m : Nat}
   obtain da := h.shared.keeps ka
   obtain ia := fa.inv_cached hL hW hro pa
   obtain ia' : Inv K.M base size C.p (·∈slots K) (K.D.x::K.D.y::live K)
-      (tmv C K.M.n base a) a := by
+      (tmv C K.M.n base a) a d := by
     refine ⟨ia.scr,ia.mod,?_,?_,fun _ _ => rfl⟩
     · intro x hx
       simp only [List.mem_cons] at hx
@@ -839,7 +839,7 @@ theorem build_ok {K : JacWinCfg} {C : Curve} {base : Addr} {size wk : Nat}
     (hL : Layout K size wk) (hW : WkOk K.F K.M C.p size wk (·∈slots K))
     (hm : UnitMod C.p (2^(64*K.M.n))) (hC : Law C) (ha : AM3 C) (hO : PrimeOrder C)
     (hn : 17≤C.n) {P : Point C} (hP : onCurve C P=true) (hP0 : P≠.infinity)
-    {s : State} (hI : Inv K.M base size C.p (·∈slots K) (ro K) (tmv C K.M.n base s) s)
+    {s : State} {d : Nat} (hI : Inv K.M base size C.p (·∈slots K) (ro K) (tmv C K.M.n base s) s d)
     (hJ : InvJ C (tmv C K.M.n base s K.P.x) (tmv C K.M.n base s K.P.y)
       (tmv C K.M.n base s K.P.z) P) (hz : tmv C K.M.n base s K.P.z=1) :
     WP isa K.build s (BuildInv K C base size wk P s 16) := by
@@ -910,10 +910,10 @@ theorem rcb_R_nd {K : JacWinCfg} {size wk : Nat} (hL : Layout K size wk) :
   repeat first | exact List.Sublist.refl _ | apply List.Sublist.cons_cons | apply List.Sublist.cons
 
 theorem Accum.inv {K : JacWinCfg} {C : Curve} {base : Addr} {size wk k e : Nat}
-    {P : Point C} {s₀ s : State} (h : Accum K C base size wk P k s₀ e s)
+    {P : Point C} {s₀ s : State} {d : Nat} (h : Accum K C base size wk P k s₀ e s)
     (hL : Layout K size wk) (hW : WkOk K.F K.M C.p size wk (·∈slots K))
     (hro : ∀ x∈ro K,wordsVal s₀.mem base x K.M.n<C.p) :
-    Inv K.M base size C.p (·∈slots K) (ro K++[K.R.x,K.R.y,K.R.z]) (tmv C K.M.n base s) s := by
+    Inv K.M base size C.p (·∈slots K) (ro K++[K.R.x,K.R.y,K.R.z]) (tmv C K.M.n base s) s d := by
   refine ⟨h.frame.scr,h.frame.mod,?_,?_,fun _ _ => rfl⟩
   · intro x hx
     rcases List.mem_append.mp hx with hx|hx
@@ -976,11 +976,11 @@ open VG.Proof.Mont VG.Proof.Mont.X86 Spec.Weierstrass
 theorem choose_field_ok {F : Impl.Weierstrass.Mont.Modulus} {M : Mod} {base : Addr}
     {size wk m : Nat} [NeZero m] {Sl : Nat → Prop}
     (hL : Lay M size Sl) (hW : WkOk F M m size wk Sl) {V : List Nat} {E : Nat → Fin m} {s : State}
-    (hI : Inv M base size m Sl V E s) {o a b : Nat} (ho : Sl o) (ha : a∈V) (hb : b∈V)
+    (hI : Inv M base size m Sl V E s (Mont.mulDepth F)) {o a b : Nat} (ho : Sl o) (ha : a∈V) (hb : b∈V)
     (c : Bool) (hc : s.gpr .ecx=bmask c) :
     WP isa (.block (sel (2*M.n) o a b)) s fun t =>
       ProgKeep M base wk [o] s t ∧
-      Inv M base size m Sl (o::V) (Fun.update E o (if c then E b else E a)) t := by
+      Inv M base size m Sl (o::V) (Fun.update E o (if c then E b else E a)) t (Mont.mulDepth F) := by
   have sep (x : Nat) (hx : x∈V) : o≤x ∨ x+8*M.n≤o := by
     by_cases he : o=x
     · exact Or.inl (Nat.le_of_eq he)
@@ -1007,7 +1007,7 @@ theorem value_after {F : Impl.Weierstrass.Mont.Modulus} {M : Mod} {base : Addr}
     {size wk m : Nat} [NeZero m] {Sl : Nat → Prop}
     (hL : Lay M size Sl) (hW : WkOk F M m size wk Sl)
     {V V' W : List Nat} {E E' : Nat → Fin m} {s t : State}
-    (hi : Inv M base size m Sl V E s) (ht : Inv M base size m Sl V' E' t)
+    (hi : Inv M base size m Sl V E s (Mont.mulDepth F)) (ht : Inv M base size m Sl V' E' t (Mont.mulDepth F))
     (hk : ProgKeep M base wk W s t) (hw : ∀ x∈W,Sl x)
     {x : Nat} (hx : x∈V) (hx' : x∈V') (hn : x∉W) : E' x=E x := by
   rw [←ht.val x hx',hk.slot hL hW hi.scr hw (hi.sl x hx) hn,hi.val x hx]
@@ -1118,8 +1118,8 @@ structure Entry (K : JacWinCfg) (C : Curve) (base : Addr) (Q : Point C) (s : Sta
   z3 : tmv C K.M.n base s K.z3=tmv C K.M.n base s K.z2*tmv C K.M.n base s K.E.z
 
 theorem Entry.of_inv {K : JacWinCfg} {C : Curve} {base : Addr} {size : Nat}
-    {Sl : Nat → Prop} {V : List Nat} {E : Nat → Fe C} {s : State}
-    (hI : Inv K.M base size C.p Sl V E s) (hv : ∀ x∈coords K,x∈V)
+    {Sl : Nat → Prop} {V : List Nat} {E : Nat → Fe C} {s : State} {d : Nat}
+    (hI : Inv K.M base size C.p Sl V E s d) (hv : ∀ x∈coords K,x∈V)
     {Q : Point C} (hj : InvJ C (E K.E.x) (E K.E.y) (E K.E.z) Q)
     (h2 : E K.z2=E K.E.z*E K.E.z) (h3 : E K.z3=E K.z2*E K.E.z) : Entry K C base Q s := by
   have ev (x : Nat) (hx : x∈coords K) : tmv C K.M.n base s x=E x := hI.val x (hv x hx)
@@ -1168,7 +1168,7 @@ theorem selected_keep {K : JacWinCfg} {base : Addr} {wk : Nat} {s t : State} (hn
   omega_arith
 
 theorem select_entry_ok {K : JacWinCfg} {C : Curve} {base : Addr} {size wk a : Nat}
-    (hL : Layout K size wk) {s : State} (hs : Scr s base size) (ha : a≤16)
+    (hL : Layout K size wk) {s : State} {dd : Nat} (hs : Scr s base size dd) (ha : a≤16)
     (hb : s.gpr .ebx=BitVec.ofNat 32 a) {P : Point C} (ht : Table K C base P 16 s) :
     WP isa (.block K.select) s fun t => Entry K C base (mul a P) t ∧
       ProgKeep K.M base wk (coords K) s t := by
@@ -1234,10 +1234,10 @@ theorem entry_apart_R {K : JacWinCfg} {size wk : Nat} (hL : Layout K size wk) :
   exact fun x hx hy => hn.2.2 x hx x hy rfl
 
 theorem Accum.inv_entry {K : JacWinCfg} {C : Curve} {base : Addr} {size wk k e : Nat}
-    {P Q : Point C} {s₀ s : State} (h : Accum K C base size wk P k s₀ e s)
+    {P Q : Point C} {s₀ s : State} {d : Nat} (h : Accum K C base size wk P k s₀ e s)
     (hL : Layout K size wk) (hW : WkOk K.F K.M C.p size wk (·∈slots K))
     (hro : ∀ x∈ro K,wordsVal s₀.mem base x K.M.n<C.p) (he : Entry K C base Q s) :
-    Inv K.M base size C.p (·∈slots K) ((ro K++[K.R.x,K.R.y,K.R.z])++coords K) (tmv C K.M.n base s) s := by
+    Inv K.M base size C.p (·∈slots K) ((ro K++[K.R.x,K.R.y,K.R.z])++coords K) (tmv C K.M.n base s) s d := by
   obtain hi := h.inv hL hW hro
   refine ⟨hi.scr,hi.mod,?_,?_,fun _ _ => rfl⟩
   · intro x hx
@@ -1250,10 +1250,10 @@ theorem Accum.inv_entry {K : JacWinCfg} {C : Curve} {base : Addr} {size wk k e :
     · exact he.lt x hx
 
 theorem Frame.inv_entry {K : JacWinCfg} {C : Curve} {base : Addr} {size wk : Nat}
-    {Q : Point C} {s₀ s : State} (h : Frame K C base size wk s₀ s)
+    {Q : Point C} {s₀ s : State} {d : Nat} (h : Frame K C base size wk s₀ s)
     (hL : Layout K size wk) (hW : WkOk K.F K.M C.p size wk (·∈slots K))
     (hro : ∀ x∈JWin.ro K,wordsVal s₀.mem base x K.M.n<C.p) (he : Entry K C base Q s) :
-    Inv K.M base size C.p (·∈slots K) (JWin.ro K++coords K) (tmv C K.M.n base s) s := by
+    Inv K.M base size C.p (·∈slots K) (JWin.ro K++coords K) (tmv C K.M.n base s) s d := by
   refine ⟨h.scr,h.mod,?_,?_,fun _ _ => rfl⟩
   · intro x hx
     rcases List.mem_append.mp hx with hx|hx
@@ -1467,12 +1467,12 @@ theorem cadd_ok {K : JacWinCfg} {base : Addr} {size wk m : Nat} [NeZero m] {Sl :
     (hm : UnitMod m (2^(64*K.M.n))) (hA : RcbApart K.S K.R K.E K.D)
     (h2a : K.z2∉rcbW K.S K.D) (h3a : K.z3∉rcbW K.S K.D)
     (hSl : ∀ x∈(rcbW K.S K.D++rcbR K.S K.R K.E)++[K.z2,K.z3],Sl x)
-    {V : List Nat} {E : Nat → Fin m} {s : State} (hI : Inv K.M base size m Sl V E s)
+    {V : List Nat} {E : Nat → Fin m} {s : State} {d : Nat} (hI : Inv K.M base size m Sl V E s d)
     (hV : ∀ x∈rcbR K.S K.R K.E++[K.z2,K.z3],x∈V)
     (h2 : E K.z2=E K.E.z*E K.E.z) (h3 : E K.z3=E K.z2*E K.E.z) :
     WP isa (fprog K.F K.addOps) s fun t =>
       ProgKeep K.M base wk (rcbW K.S K.D) s t ∧
-      Inv K.M base size m Sl ([K.D.x,K.D.y,K.D.z]++V) (runOps K.addOps E) t ∧
+      Inv K.M base size m Sl ([K.D.x,K.D.y,K.D.z]++V) (runOps K.addOps E) t d ∧
       (runOps K.addOps E K.D.x,runOps K.addOps E K.D.y,runOps K.addOps E K.D.z)=
         jacAddF (E K.R.x) (E K.R.y) (E K.R.z) (E K.E.x) (E K.E.y) (E K.E.z) := by
   obtain e3 : K.z2+8*4=K.z3 := by simp only [JacWinCfg.z2,JacWinCfg.z3,Nat.add_assoc]
@@ -1565,12 +1565,12 @@ open VG.Proof.Mont VG.Proof.Mont.X86 Spec.Weierstrass
 theorem choose_point_ok {F : Impl.Weierstrass.Mont.Modulus} {M : Mod} {base : Addr}
     {size wk m : Nat} [NeZero m] {Sl : Nat → Prop}
     (hL : Lay M size Sl) (hW : WkOk F M m size wk Sl) {V : List Nat} {E : Nat → Fin m} {s : State}
-    (hI : Inv M base size m Sl V E s) {o a : Pt} (ho : (jacCoords o).Nodup)
+    (hI : Inv M base size m Sl V E s (Mont.mulDepth F)) {o a : Pt} (ho : (jacCoords o).Nodup)
     (hd : ∀ x∈jacCoords o,∀ y∈jacCoords a,x≠y)
     (hv : ∀ x∈jacCoords o++jacCoords a,x∈V) (c : Bool) (hc : s.gpr .ecx=bmask c) :
     WP isa (.block (selPt M.n o a o)) s fun t => ∃ E',
       ProgKeep M base wk (jacCoords o) s t ∧
-      Inv M base size m Sl (jacCoords o++V) E' t ∧
+      Inv M base size m Sl (jacCoords o++V) E' t (Mont.mulDepth F) ∧
       (E' o.x,E' o.y,E' o.z)=(if c then (E o.x,E o.y,E o.z) else (E a.x,E a.y,E a.z)) := by
   have os (x : Nat) (hx : x∈jacCoords o) : Sl x := hI.sl x (hv x (List.mem_append_left _ hx))
   have as (x : Nat) (hx : x∈jacCoords a) : Sl x := hI.sl x (hv x (List.mem_append_right _ hx))
@@ -1607,10 +1607,10 @@ theorem choose_point_ok {F : Impl.Weierstrass.Mont.Modulus} {M : Mod} {base : Ad
       hI.val _ (hv _ (by simp [jacCoords]))]
 
 theorem nz_field_ok {M : Mod} {base : Addr} {size m wk : Nat} [NeZero m] {Sl : Nat → Prop}
-    (hL : Lay M size Sl) (hm : UnitMod m (2^(64*M.n))) {V : List Nat} {E : Nat → Fin m} {s : State}
-    (hi : Inv M base size m Sl V E s) {z : Nat} (hz : z∈V) :
+    (hL : Lay M size Sl) (hm : UnitMod m (2^(64*M.n))) {V : List Nat} {E : Nat → Fin m} {s : State} {d : Nat}
+    (hi : Inv M base size m Sl V E s d) {z : Nat} (hz : z∈V) :
     WP isa (.block (nzMask M.n z)) s fun t =>
-      t.gpr .ecx=bmask (decide (E z≠0)) ∧ Inv M base size m Sl V E t ∧ ProgKeep M base wk [] s t := by
+      t.gpr .ecx=bmask (decide (E z≠0)) ∧ Inv M base size m Sl V E t d ∧ ProgKeep M base wk [] s t := by
   refine WP.mono (nzMask_ok hi.scr hi.mod.n0 (hL.le z (hi.sl z hz))) fun t ⟨ct,kt⟩ =>
     ⟨?_,hi.of_keeps kt (by decide),keep_of_ckeeps (kt.mono (by decide))⟩
   obtain he := toM_eq_zero_iff hm (hi.lt z hz)
@@ -1715,7 +1715,7 @@ theorem finish_ok {K : JacWinCfg} {C : Curve} {base : Addr} {size wk k e : Nat}
     (hL : Layout K size wk) (hAcc : WkOk K.F K.M C.p size wk (·∈slots K))
     (hm : UnitMod C.p (2^(64*K.M.n))) (hC : Law C) (hOne : K.one<C.p)
     (hOneM : toM C.p (2^(64*K.M.n)) K.one=1)
-    {P : Point C} {s₀ s : State} (h : Accum K C base size wk P k s₀ e s)
+    {P : Point C} {s₀ s : State} {d : Nat} (h : Accum K C base size wk P k s₀ e s)
     (hro : ∀ x∈ro K,wordsVal s₀.mem base x K.M.n<C.p)
     (hz : wordsVal s₀.mem base K.zero K.M.n=0) :
     WP isa K.finish s fun t =>
@@ -1769,7 +1769,7 @@ theorem finish_ok {K : JacWinCfg} {C : Curve} {base : Addr} {size wk k e : Nat}
       simp only [hz,hz',↓reduceIte]
   let E := Fun.update (tmv C K.M.n base s) K.R.y
     (if tmv C K.M.n base s K.R.z=0 then 1 else tmv C K.M.n base s K.R.y)
-  obtain ia : Inv K.M base size C.p (·∈slots K) (jacCoords K.R) E a :=
+  obtain ia : Inv K.M base size C.p (·∈slots K) (jacCoords K.R) E a d :=
     (hi.update hL.lay hAcc (sl _ (by simp [jacCoords])) pa la ey).sub
       (fun x hx => List.mem_cons_of_mem _ (vr0 x hx))
   obtain opsSl : ∀ op∈K.tc.outOps,∀ x∈op.out::op.ins,x∈slots K := by
@@ -1948,14 +1948,14 @@ open VG.Proof.Mont VG.Proof.Mont.X86 Spec.Weierstrass
 
 theorem repair_ok {K : JacWinCfg} {C : Curve} {base : Addr} {size wk v j : Nat}
     (hL : Layout K size wk) (hW : WkOk K.F K.M C.p size wk (·∈slots K))
-    (hm : UnitMod C.p (2^(64*K.M.n))) {V : List Nat} {E : Nat → Fe C} {s : State}
-    (hi : Inv K.M base size C.p (·∈slots K) V E s)
+    (hm : UnitMod C.p (2^(64*K.M.n))) {V : List Nat} {E : Nat → Fe C} {s : State} {d : Nat}
+    (hi : Inv K.M base size C.p (·∈slots K) V E s d)
     (hv : ∀ x∈jacCoords K.R++jacCoords K.D++jacCoords K.E,x∈V)
     (hj : j<52) (hc : s.gpr .esi=BitVec.ofNat 32 j)
     (hb : ∀ i<260,s.mem (off base (K.bits+i))=if v.testBit i then 1 else 0) :
     WP isa (.block (nzMask 4 K.R.z++selPt 4 K.D K.E K.D++K.tc.digit++eqMask 0++selPt 4 K.R K.D K.R))
       s fun t => ∃ E', ProgKeep K.M base wk (jacCoords K.D++jacCoords K.R) s t ∧
-      Inv K.M base size C.p (·∈slots K) (jacCoords K.R++(jacCoords K.D++V)) E' t ∧
+      Inv K.M base size C.p (·∈slots K) (jacCoords K.R++(jacCoords K.D++V)) E' t d ∧
       (E' K.R.x,E' K.R.y,E' K.R.z)=
         (if magH 16 (Window5.nib v j)=0 then (E K.R.x,E K.R.y,E K.R.z)
          else if E K.R.z=0 then (E K.E.x,E K.E.y,E K.E.z) else (E K.D.x,E K.D.y,E K.D.z)) := by
@@ -2212,7 +2212,7 @@ theorem window_ok {K : JacWinCfg} {C : Curve} {base : Addr} {size wk k : Nat}
     (hm : UnitMod C.p (2^(64*K.M.n))) (hC : Law C) (ha : AM3 C) (hO : PrimeOrder C)
     {P : Point C} (hP : onCurve C P=true) (hP0 : P≠.infinity) (hn17 : C.n%32=17) (hn64 : 64≤C.n)
     (hOne : K.one<C.p) (hOneM : toM C.p (2^(64*K.M.n)) K.one=1)
-    {s : State} (hi : Inv K.M base size C.p (·∈slots K) (ro K) (tmv C K.M.n base s) s)
+    {s : State} {d : Nat} (hi : Inv K.M base size C.p (·∈slots K) (ro K) (tmv C K.M.n base s) s d)
     (hJ : InvJ C (tmv C K.M.n base s K.P.x) (tmv C K.M.n base s K.P.y) (tmv C K.M.n base s K.P.z) P)
     (hz : tmv C K.M.n base s K.P.z=1) (h0 : wordsVal s.mem base K.zero K.M.n=0)
     (hb : ∀ i<260,s.mem (off base (K.bits+i))=if (k+16*Window5.geom K.J).testBit i then 1 else 0)

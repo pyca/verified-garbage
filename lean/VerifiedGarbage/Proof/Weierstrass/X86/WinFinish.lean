@@ -68,7 +68,7 @@ open VG.Proof.Mont.X86 VG.Proof.Mont VG.Proof.Weierstrass
 open Spec.Weierstrass
 
 /-- The `or`s of `nonzero`. -/
-theorem winOrs_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {a : Nat} :
+theorem winOrs_ok {s : State} {base : Addr} {size dd : Nat} (hs : Scr s base size dd) {a : Nat} :
     ∀ k, a + 4 * (k + 1) ≤ size →
     WP isa (.block ((List.range k).map fun j => .alu .or .edx (.mem (sc (a + 4 * (j + 1)))))) s fun s' =>
       (s'.gpr .edx = 0 ↔ s.gpr .edx = 0 ∧ ∀ j < k, w32 s.mem base (a + 4 * (j + 1)) = 0) ∧

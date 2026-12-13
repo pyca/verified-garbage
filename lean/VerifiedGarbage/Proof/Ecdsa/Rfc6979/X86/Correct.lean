@@ -535,7 +535,7 @@ theorem core_held (hL : L.Ok) (hk : CoreOk P L) {t : State} (hc : Ctx L g m₀ t
 
 theorem core_pre (hL : L.Ok) (hk : CoreOk P L) {t : State} (hc : Ctx L g m₀ t) (hr : CoreRegs P L t) :
     (coreK P.R.E).pre ((pushed core5 t).callEntry.withRegions (coreRd P L) (coreWr P L)) := by
-  obtain hst := VG.Proof.Ecdsa.X86.Cfg.stk_le P.R.E
+  obtain hst := P.R.stk28
   obtain fit := core_fit hL hc
   have nB := hL.nB
   have hq : L.q = P.R.E.C.len := hk.1
@@ -631,13 +631,13 @@ theorem core_ok (hL : L.Ok) (hk : CoreOk P L) {t : State} (hc : Ctx L g m₀ t) 
   have hq : L.q = P.Q := hk.1
   obtain hsp : Region.Sub (below (t.gpr .esp) (4 * core5.length + stackUse P.R.coreC + 4)) ⟨L.B, 76⟩ := by
     have hs := P.R.coreStack
-    have := VG.Proof.Ecdsa.X86.Cfg.stk_le P.R.E
+    have := P.R.stk28
     refine sub_trans (below_sub (b := 76) (by change 4 * 5 + _ + 4 ≤ 76; omega_arith) (by rw [hc.esp, hL.FN]; have := hL.e588; omega_arith)) ?_
     rw [hc.esp, hL.below_F]; exact sub_refl _
   obtain eW : coreWr P L = [L.OUT, L.SCR] := by simp only [coreWr, Lay.OUT, hq]
   obtain hd : 4 * core5.length + stackUse P.R.coreC + 4 ≤ (t.gpr .esp).toNat := by
     rw [hc.esp, hL.FN]; have := hL.e588; have := P.R.coreStack
-    have := VG.Proof.Ecdsa.X86.Cfg.stk_le P.R.E; change 4 * 5 + _ + 4 ≤ _; omega_arith
+    have := P.R.stk28; change 4 * 5 + _ + 4 ≤ _; omega_arith
   refine WP.of_syms ?_
   refine WP.callWithR (rs := core5) (k := coreK P.R.E) P.R.coreX P.R.coreNs (by decide) (by decide)
     (by decide) hd (core_callPre hL hk hc hr)

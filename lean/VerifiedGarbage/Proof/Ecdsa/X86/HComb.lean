@@ -107,7 +107,7 @@ theorem sub_add_ofNat (e : BitVec 32) {a b : Nat} (h : b ≤ a) (ha : a < 2 ^ 32
 /-- What `haddBody` leaves: byte `t = m - 1 - j` of `dst` is bit `0` of
 `x + y + q` (`x` the byte of `src`, if any, else `0`; `y` the byte of `dst`;
 `q` the carry `ecx`), and `ecx` the carry out. -/
-theorem haddBody_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {src : Option Nat}
+theorem haddBody_ok {s : State} {base : Addr} {size : Nat} {dd : Nat} (hs : Scr s base size dd) {src : Option Nat}
     {dst m j : Nat} (hj : j + 1 ≤ m) (hm : m < 2 ^ 31) (ht : s.gpr .esi = BitVec.ofNat 32 (j + 1))
     (hd : dst + m ≤ size) (hsrc : ∀ a, src = some a → a + m ≤ size)
     {xb yb : Bool} {q : Nat} (hq : q ≤ 1) (hc : s.gpr .ecx = BitVec.ofNat 32 q)
@@ -222,7 +222,7 @@ structure HAInv (base : Addr) (size dst m X Y cin : Nat) (s₀ s : State) (j : N
 /-- `hadd src dst m`: the `m` bytes at `dst`, the bits of `Y`, become those
 of `X mod 2^m + Y mod 2^m + cin` (`X`'s bits at `src`, or `X = 0`), the carry
 out in `ecx`. -/
-theorem hadd_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {src : Option Nat}
+theorem hadd_ok {s : State} {base : Addr} {size : Nat} {dd : Nat} (hs : Scr s base size dd) {src : Option Nat}
     {dst m X Y cin : Nat} (hm1 : 1 ≤ m) (hm : m < 2 ^ 31) (hd : dst + m ≤ size)
     (hsrc : ∀ a, src = some a → a + m ≤ size ∧ (a + m ≤ dst ∨ dst + m ≤ a))
     (hcin : cin ≤ 1) (hc : s.gpr .ecx = BitVec.ofNat 32 cin)
@@ -238,8 +238,8 @@ theorem hadd_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {s
   unfold hadd
   have h0 : WP isa (.block [.mov .esi (.imm (BitVec.ofNat 32 m))]) s fun s' =>
       HAInv base size dst m X Y cin s s' m :=
-    wp_movS rfl fun s₁ u₁ _ => WP.block_nil ⟨hs.of_keeps (u₁.keeps.mono
-      (rs' := [.eax, .ebx, .ecx, .edx, .esi]) (by decide)) (by decide), u₁.gpr, u₁.keeps.mono (by decide),
+    wp_movS rfl fun s₁ u₁ _ => WP.block_nil ⟨(hs.of_keeps (u₁.keeps.mono
+      (rs' := [.eax, .ebx, .ecx, .edx, .esi]) (by decide)) (by decide)).mono (Nat.zero_le _), u₁.gpr, u₁.keeps.mono (by decide),
       by rw [u₁.mem]; exact VG.Proof.Mont.Outside.refl _ _ _ _,
       by rw [u₁.other _ (by decide), Nat.sub_self, hS_zero, Nat.pow_zero, Nat.div_one]; exact hc,
       fun t ht => absurd ht (by omega_using []), fun t _ _ => by rw [u₁.mem]⟩
@@ -305,7 +305,7 @@ theorem hselBits (x y : Bool) {q : Nat} (hq : q ≤ 1) :
 
 /-- What `hselBody` leaves: byte `t = m - 1 - j` of `dst` is `x` (its own) if
 `ecx = q` is `1`, else `y` (`src`'s). -/
-theorem hselBody_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {src dst m j : Nat}
+theorem hselBody_ok {s : State} {base : Addr} {size : Nat} {dd : Nat} (hs : Scr s base size dd) {src dst m j : Nat}
     (hj : j + 1 ≤ m) (hm : m < 2 ^ 31) (ht : s.gpr .esi = BitVec.ofNat 32 (j + 1))
     (hd : dst + m ≤ size) (ha : src + m ≤ size)
     {xb yb : Bool} {q : Nat} (hq : q ≤ 1) (hc : s.gpr .ecx = BitVec.ofNat 32 q)
@@ -381,7 +381,7 @@ structure HSInv (base : Addr) (size dst m X Y q : Nat) (s₀ s : State) (j : Nat
 
 /-- `hsel src dst m`: the `m` bytes at `dst`, the bits of `X`, stay if `ecx`
 is `1`, else become those of `Y` (at `src`). -/
-theorem hsel_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {src dst m X Y q : Nat}
+theorem hsel_ok {s : State} {base : Addr} {size : Nat} {dd : Nat} (hs : Scr s base size dd) {src dst m X Y q : Nat}
     (hm1 : 1 ≤ m) (hm : m < 2 ^ 31) (hd : dst + m ≤ size) (ha : src + m ≤ size)
     (hsep : src + m ≤ dst ∨ dst + m ≤ src) (hq : q ≤ 1) (hc : s.gpr .ecx = BitVec.ofNat 32 q)
     (hX : ∀ t < m, s.mem (off base (dst + t)) = if X.testBit t then 1 else 0)
@@ -393,8 +393,8 @@ theorem hsel_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {s
   unfold hsel
   have h0 : WP isa (.block [.mov .esi (.imm (BitVec.ofNat 32 m))]) s fun s' =>
       HSInv base size dst m X Y q s s' m :=
-    wp_movS rfl fun s₁ u₁ _ => WP.block_nil ⟨hs.of_keeps (u₁.keeps.mono
-      (rs' := [.eax, .ebx, .edx, .esi]) (by decide)) (by decide), u₁.gpr, u₁.keeps.mono (by decide),
+    wp_movS rfl fun s₁ u₁ _ => WP.block_nil ⟨(hs.of_keeps (u₁.keeps.mono
+      (rs' := [.eax, .ebx, .edx, .esi]) (by decide)) (by decide)).mono (Nat.zero_le _), u₁.gpr, u₁.keeps.mono (by decide),
       by rw [u₁.mem]; exact VG.Proof.Mont.Outside.refl _ _ _ _,
       fun t ht => absurd ht (by omega_using []), fun t _ _ => by rw [u₁.mem]⟩
   refine WP.seq (WP.mono h0 fun s₁ h₁ => ?_)
@@ -523,7 +523,7 @@ theorem hC0_lt (c : Cfg) {N : Nat} (hN : 1 ≤ N) : c.hC0 N < 2 ^ (N - 1) := by
 (`hamN w` of them), from the table of `k`'s bits, writing only the working
 space and the bytes from the fourth table of bits. -/
 theorem hPrepPlain_ok (hc : CfgOk c) {w : Nat} (hw : 1 ≤ w ∧ w < 9) (hred : c.combRed = false)
-    (hsh : c.combShort = false) {s : State} {base : Addr} (hs : Scr s base size) {k : Nat} (hkl : k < 2 ^ (64 * c.n))
+    (hsh : c.combShort = false) {s : State} {base : Addr} (hs : Scr s base size c.dep) {k : Nat} (hkl : k < 2 ^ (64 * c.n))
     (ht₀ : ∀ t < 64 * c.n, s.mem (off base (bitsAt c.n 0 + t)) = if k.testBit t then 1 else 0) :
     WP isa (c.hPrep w) s fun s' =>
       (∀ t < c.hamN w, s'.mem (off base (c.hamBits w + t)) =
@@ -648,7 +648,7 @@ theorem hS_testBit (a b : Nat) {N t : Nat} (ht : t < N) : (hS a b 0 N).testBit t
 `k' = k - n` if `k ≥ n`, else `k`, from the table of `k`'s bits, writing only
 the working space and the bytes from the fourth table of bits. -/
 theorem prepRed_ok (hc : CfgOk c) {N : Nat} (hN1 : 1 ≤ N) (hNn : N ≤ 64 * c.n) (hn8 : c.n ≤ 8)
-    {s : State} {base : Addr} (hs : Scr s base size) {k : Nat} (hkl : k < 2 ^ (64 * c.n))
+    {s : State} {base : Addr} (hs : Scr s base size c.dep) {k : Nat} (hkl : k < 2 ^ (64 * c.n))
     (ht₀ : ∀ t < 64 * c.n, s.mem (off base (bitsAt c.n 0 + t)) = if k.testBit t then 1 else 0) :
     WP isa (c.prepRed N) s fun s' =>
       (∀ t < N, s'.mem (off base (c.sBits N + t)) =
@@ -780,7 +780,7 @@ theorem prepRed_ok (hc : CfgOk c) {N : Nat} (hN1 : 1 ≤ N) (hNn : N ≤ 64 * c.
 bits. -/
 theorem hPrepRed_ok (hc : CfgOk c) {w : Nat} (hw : 1 ≤ w ∧ w < 9) (hred : c.combRed = true)
     (hr : c.n ≤ 8 ∧ 8 * c.C.len + 2 * w ≤ 64 * c.n + 1)
-    {s : State} {base : Addr} (hs : Scr s base size) {k : Nat} (hkl : k < 2 ^ (64 * c.n))
+    {s : State} {base : Addr} (hs : Scr s base size c.dep) {k : Nat} (hkl : k < 2 ^ (64 * c.n))
     (ht₀ : ∀ t < 64 * c.n, s.mem (off base (bitsAt c.n 0 + t)) = if k.testBit t then 1 else 0) :
     WP isa (c.hPrep w) s fun s' =>
       (∀ t < c.hamN w, s'.mem (off base (c.hamBits w + t)) =
@@ -797,7 +797,7 @@ theorem hPrepRed_ok (hc : CfgOk c) {w : Nat} (hw : 1 ≤ w ∧ w < 9) (hred : c.
 /-- `Cfg.sPrep`: `prepRed_ok`'s `N` bits of `B`, and a zero past them: the
 bits of `B mod 2^N`. -/
 theorem sPrep_ok (hc : CfgOk c) {N : Nat} (hN1 : 1 ≤ N) (hNn : N ≤ 64 * c.n) (hn8 : c.n ≤ 8)
-    {s : State} {base : Addr} (hs : Scr s base size) {k : Nat} (hkl : k < 2 ^ (64 * c.n))
+    {s : State} {base : Addr} (hs : Scr s base size c.dep) {k : Nat} (hkl : k < 2 ^ (64 * c.n))
     (ht₀ : ∀ t < 64 * c.n, s.mem (off base (bitsAt c.n 0 + t)) = if k.testBit t then 1 else 0) :
     WP isa (c.sPrep N) s fun s' =>
       (∀ t < N + 1, s'.mem (off base (c.sBits N + t)) =
@@ -847,7 +847,7 @@ at `hamBits w` (`hamN w` of them), from the table of `k`'s bits, writing only
 the working space and the bytes from the fourth table of bits. -/
 theorem hPrepShort_ok (hc : CfgOk c) {w : Nat} (hw : 1 ≤ w ∧ w < 9) (hred : c.combRed = false)
     (hsh : c.combShort = true) (hlen : 8 * c.C.len + 2 * w ≤ 64 * c.n + 1)
-    {s : State} {base : Addr} (hs : Scr s base size) {k : Nat}
+    {s : State} {base : Addr} (hs : Scr s base size c.dep) {k : Nat}
     (ht₀ : ∀ t < 64 * c.n, s.mem (off base (bitsAt c.n 0 + t)) = if k.testBit t then 1 else 0) :
     WP isa (c.hPrep w) s fun s' =>
       (∀ t < c.hamN w, s'.mem (off base (c.hamBits w + t)) =
@@ -927,7 +927,7 @@ def hKv (c : Cfg) (k : Nat) : Nat := if c.combRed then (if c.C.n ≤ k then k - 
 and the bytes from the fourth table of bits. -/
 theorem hPrep_ok (hc : CfgOk c) {w : Nat} (hw : 1 ≤ w ∧ w < 9)
     (hsh : c.combShort = true → 8 * c.C.len + 2 * w ≤ 64 * c.n + 1) (hr : c.combRed = true → c.n ≤ 8)
-    {s : State} {base : Addr} (hs : Scr s base size) {k : Nat} (hkl : k < 2 ^ (64 * c.n))
+    {s : State} {base : Addr} (hs : Scr s base size c.dep) {k : Nat} (hkl : k < 2 ^ (64 * c.n))
     (ht₀ : ∀ t < 64 * c.n, s.mem (off base (bitsAt c.n 0 + t)) = if k.testBit t then 1 else 0) :
     WP isa (c.hPrep w) s fun s' =>
       (∀ t < c.hamN w, s'.mem (off base (c.hamBits w + t)) =
@@ -1079,7 +1079,7 @@ theorem hcombHLay {d : CombData} (hc : CfgOk c) (hw : 7 ≤ d.w ∧ d.w < 9) :
 /-- What the comb reads, after `Cfg.hPrep`: the comb's facts for `k`, with
 `B`'s bits where the signed comb reads them. -/
 theorem hFixed (hc : CfgOk c) {d : CombData} {base : Addr} {s₁ s₂ : State} {k B : Nat} {T : Addr}
-    {ws : List (BitVec 64)} (hs : Scr s₁ base size)
+    {ws : List (BitVec 64)} (hs : Scr s₁ base size c.dep)
     (hF : TCombFixed (c.combCfg d) c.C base size s₁ k T ws) (U : Unch base (hPrepW c) s₁.mem s₂.mem)
     (K : Keeps [.eax, .ebx, .ecx, .edx, .esi] s₁ s₂)
     (hB : ∀ t < c.hamN d.w, s₂.mem (off base (c.hamBits d.w + t)) = if B.testBit t then 1 else 0)
@@ -1186,11 +1186,11 @@ theorem hLay4 {K : TCombCfg} {sz nc : Nat} (H : HLay K sz 2 nc) (hev : nc % 2 = 
 else `combH`), from the bits of `B < 2^N`: `R = [k]G` for any `k` congruent to
 a `k'` with `B = k' + c₀`. -/
 theorem hcomb_ok (hc : CfgOk c) (hC : Law c.C) {d : CombData} (hw : 7 ≤ d.w ∧ d.w < 9)
-    (hHF : HFacts c d) {base : Addr} {s : State} (hs : Scr s base size)
+    (hHF : HFacts c d) {base : Addr} {s : State} (hs : Scr s base size c.dep)
     (hM : ModOkW c.MP' size c.C.p s.mem base) {B : Nat} (hnN : c.C.n ≤ 2 ^ c.hamN d.w) {T : Addr}
     (hF : TCombFixed (c.hcombCfg d) c.C base size s B T (c.combWords d))
     (hb3 : sv c base s EM = c.mont (c.combForm.b3 c.C.b))
-    (hsp : SpOk (c.hcomb d) 20) :
+    (hsp : SpOk (c.hcomb d) (20 + c.dep)) :
     WP isa (c.hcomb d) s fun s' => KeepRegs (powClob) s s' ∧
       Unch base (combWx (c.hcombCfg d)) s.mem s'.mem ∧ ModOkW c.MP' size c.C.p s'.mem base ∧
       (∀ x ∈ [c.sl RX, c.sl RY, c.sl RZ], wordsVal s'.mem base x c.n < c.C.p) ∧
@@ -1259,7 +1259,7 @@ theorem hcomb_ok (hc : CfgOk c) (hC : Law c.C) {d : CombData} (hw : 7 ≤ d.w �
       exact WP.mono (TCombB.combB_ok (hcombHLay hc hw) hC (hVof hP) hc.p_lt hS' hnc2 hs hM hF (formOk_ofA c.C) hb
         (by rw [hm]; exact hsp)) fun s' ⟨K', U', M', L', R'⟩ => post hP hN K' U' M' L' R'
     · rename_i hm
-      have hsp' : SpOk ((c.hcombCfg d).combH 2 (c.hamNc d.w) c.combForm) 20 := by
+      have hsp' : SpOk ((c.hcombCfg d).combH 2 (c.hamNc d.w) c.combForm) (20 + c.dep) := by
         revert hsp; split
         · rename_i h; exact absurd h (hm)
         · exact id

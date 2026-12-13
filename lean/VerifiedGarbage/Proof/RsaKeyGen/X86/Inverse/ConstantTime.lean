@@ -198,7 +198,7 @@ theorem Entry.stkOk {s : State} (A : Entry s) :
     omega_using [low]
   have bounds := VG.Proof.RsaKeyGen.X86.Key.disjoint_bounds (by decide : 0 < 36) (by omega_using [room]) A.stackWs
   rw [below36, A.base_toNat] at bounds
-  unfold StkOk
+  simp only [StkOk, StkOkD]
   rw [espU, A.base_toNat]
   omega_using [low, bounds]
 

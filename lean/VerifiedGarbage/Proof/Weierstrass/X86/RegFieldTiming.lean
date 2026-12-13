@@ -21,8 +21,8 @@ theorem regFieldProgram_relCT {counter counter' : BitVec 32}
     {Pre Post : State → Prop} {rs : List Reg} (hc : RegCT rs c)
     (hp : ∀ s t,FieldPair M base size m Sl V E counter s t → Pre s → Pre t →
       VG.X86.Taint.Agree (nafτ rs) s t)
-    (hw : ∀ s,Inv M base size m Sl V E s → s.gpr .esi=counter → Pre s →
-      WP isa c s (fun t => Keeps powClob s t ∧ Inv M base size m Sl W E' t ∧
+    (hw : ∀ s,Inv M base size m Sl V E s d → s.gpr .esi=counter → Pre s →
+      WP isa c s (fun t => Keeps powClob s t ∧ Inv M base size m Sl W E' t d ∧
         t.gpr .esi=counter' ∧ Post t)) :
     RelCT isa (fun s t => FieldPair M base size m Sl V E counter s t ∧ Pre s ∧ Pre t) c
       (fun s t => FieldPair M base size m Sl W E' counter' s t ∧ Post s ∧ Post t) := by
@@ -41,7 +41,7 @@ theorem keepsField_relCT {counter counter' : BitVec 32}
     (hws : ∀ r∈ws,r∈powClob) (hc : RegCT rs c)
     (hp : ∀ s t,FieldPair M base size m Sl V E counter s t → Pre s → Pre t →
       VG.X86.Taint.Agree (nafτ rs) s t)
-    (hw : ∀ s,Inv M base size m Sl V E s → s.gpr .esi=counter → Pre s →
+    (hw : ∀ s,Inv M base size m Sl V E s d → s.gpr .esi=counter → Pre s →
       WP isa c s (fun t => t.gpr .esi=counter' ∧ Post t ∧ CKeeps ws s t)) :
     RelCT isa (fun s t => FieldPair M base size m Sl V E counter s t ∧ Pre s ∧ Pre t) c
       (fun s t => FieldPair M base size m Sl V E counter' s t ∧ Post s ∧ Post t) :=

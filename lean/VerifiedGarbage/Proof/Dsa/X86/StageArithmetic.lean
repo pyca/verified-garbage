@@ -852,7 +852,7 @@ theorem entry_bodyIn {n m : Nat} {s : State} {base : Addr} {size sz : Nat} {p : 
         C.input.far, hdata⟩⟩
     show StkOk ((pushed pushes s).callEntry.gpr .esp) base sz
     have R := C.room
-    unfold StkOk Pow.Room at *
+    simp only [StkOk, StkOkD, Pow.Room] at *
     rw [callEntry_espNat fit]
     simp only [List.length_cons, List.length_nil]
     omega_using [hsz', R]

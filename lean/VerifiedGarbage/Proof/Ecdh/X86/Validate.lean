@@ -71,7 +71,7 @@ theorem curveN_out : ∀ op ∈ curveN, op.out ∈ [W0, W1, W2, W3, TMP] := by d
 
 /-- What the two multiplications by `R² mod p` leave. -/
 structure MontPost (c : Cfg) (base : Addr) (s s' : State) : Prop where
-  scr : Scr s' base size
+  scr : Scr s' base size c.dep
   gpr : ∀ r, r ∉ clob → s'.gpr r = s.gpr r
   rd : s'.rd = s.rd
   wr : s'.wr = s.wr
@@ -82,7 +82,7 @@ structure MontPost (c : Cfg) (base : Addr) (s s' : State) : Prop where
   y_lt : sv c base s' QYM < c.C.p
   y : toM c.C.p (2 ^ (64 * c.n)) (sv c base s' QYM) = Fin.ofNat c.C.p (sv c base s QY)
 
-theorem mont_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base size)
+theorem mont_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base size c.dep)
     (hM : ModOkW c.MP' size c.C.p s.mem base) (hr2 : sv c base s R2P = c.R * c.R % c.C.p)
     {rest : Prog isa} {Q : State → Prop} (h : ∀ s', MontPost c base s s' → WP isa rest s' Q) :
     WP isa (.seq (Mont.mulCall c.SP (c.sl QXM) (c.sl E) (c.sl R2P))
@@ -120,11 +120,11 @@ abbrev OnCurve (c : Cfg) (x y : Fe c.C) : Prop :=
   y * y - ((x * x * x + Fin.ofNat c.C.p c.C.a * x) + Fin.ofNat c.C.p c.C.b) = 0
 
 /-- `y² - (x³ + a x + b)` to `W1`, zero iff the point is on the curve. -/
-theorem curve_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base size)
+theorem curve_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base size c.dep)
     (hM : ModOkW c.MP' size c.C.p s.mem base) (hx : sv c base s QXM < c.C.p) (hy : sv c base s QYM < c.C.p)
     (hap : sv c base s AP = c.mont c.C.a) (hbp : sv c base s BP = c.mont c.C.b) :
     WP isa (fprog c.SP (Impl.Ecdh.X86.Cfg.curveOps c)) s fun s' =>
-      Scr s' base size ∧ (∀ r, r ∉ clob → s'.gpr r = s.gpr r) ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
+      Scr s' base size c.dep ∧ (∀ r, r ∉ clob → s'.gpr r = s.gpr r) ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
       Unch base (slWk c [W0, W1, W2, W3, TMP]) s.mem s'.mem ∧
       (sv c base s' W1 = 0 ↔ OnCurve c (toM c.C.p (2 ^ (64 * c.n)) (sv c base s QXM))
         (toM c.C.p (2 ^ (64 * c.n)) (sv c base s QYM))) := by
@@ -137,7 +137,7 @@ theorem curve_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base size)
     wkOk_map hc hc.fp rfl (jm := MP) (by decide) rfl rfl (by decide)
   obtain hmont : ∀ x, c.mont x < c.C.p := fun x => Nat.mod_lt _ (by omega_arith)
   obtain I : Inv c.MP' base size c.C.p (· ∈ curveSl.map c.sl) ([QXM, QYM, AP, BP].map c.sl)
-      (fun o => toM c.C.p (2 ^ (64 * c.n)) (wordsVal s.mem base o c.n)) s := by
+      (fun o => toM c.C.p (2 ^ (64 * c.n)) (wordsVal s.mem base o c.n)) s c.dep := by
     refine ⟨hs, hM, fun x hx => ?_, fun x hx => ?_, fun _ _ => rfl⟩
     · obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hx
       obtain sub : ∀ i ∈ [QXM, QYM, AP, BP], i ∈ curveSl := by decide
@@ -187,10 +187,10 @@ theorem select_eq (c : Cfg) : Impl.Ecdh.X86.Cfg.select c =
     (sel (2 * c.n) (c.sl PX) (c.sl GX) (c.sl QXM) ++ sel (2 * c.n) (c.sl PY) (c.sl GY) (c.sl QYM)) := by
   simp only [Impl.Ecdh.X86.Cfg.select, List.append_assoc]
 
-theorem select_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base size) {P : Prop} [Decidable P]
+theorem select_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base size c.dep) {P : Prop} [Decidable P]
     (hf : flagW c base s = mask32 P) :
     WP isa (.block (Impl.Ecdh.X86.Cfg.select c)) s fun s' =>
-      Scr s' base size ∧ Keeps [.eax, .ecx, .edx] s s' ∧ Unch base (slW c [PX, PY]) s.mem s'.mem ∧
+      Scr s' base size c.dep ∧ Keeps [.eax, .ecx, .edx] s s' ∧ Unch base (slW c [PX, PY]) s.mem s'.mem ∧
       sv c base s' PX = (if P then sv c base s QXM else sv c base s GX) ∧
       sv c base s' PY = (if P then sv c base s QYM else sv c base s GY) := by
   have h0 := hc.n0
@@ -244,12 +244,12 @@ theorem validate_eq (c : Cfg) : Impl.Ecdh.X86.Cfg.validate c =
       (.seq (fprog c.SP (Impl.Ecdh.X86.Cfg.curveOps c))
       (.block (Impl.Ecdh.X86.Cfg.checkZero c (c.sl W1) ++ Impl.Ecdh.X86.Cfg.select c)))) := rfl
 
-theorem validate_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base size)
+theorem validate_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base size c.dep)
     {g : Reg → BitVec 32} (F : Fixed c base g s.mem) (hr2 : sv c base s R2P = c.R * c.R % c.C.p)
     (hbp : sv c base s BP = c.mont c.C.b) {P₀ : Prop} [Decidable P₀]
     (hf : flagW c base s = mask32 P₀) :
     WP isa (Impl.Ecdh.X86.Cfg.validate c) s fun s' =>
-      Scr s' base size ∧ (∀ r, r ∉ clob → s'.gpr r = s.gpr r) ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
+      Scr s' base size c.dep ∧ (∀ r, r ∉ clob → s'.gpr r = s.gpr r) ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
       Unch base (slWk c [QXM, QYM, TMP, W0, W1, W2, W3, PY] ++ [(c.sl FLAG, 4)]) s.mem s'.mem ∧
       flagW c base s' = mask32 (PeerOk c base s P₀) ∧
       sv c base s' PX < c.C.p ∧ sv c base s' PY < c.C.p ∧
@@ -400,7 +400,7 @@ theorem ladWxQ_eq (c : Cfg) : ladWx (Impl.Ecdh.X86.Cfg.ladderQ c) c.wk = slW c [
 
 /-- What the multiplication and the power leave: `R` represents `[k]P`. -/
 structure LadPost (c : Cfg) (base : Addr) (k : Nat) (P : Point c.C) (s s' : State) : Prop where
-  scr : Scr s' base size
+  scr : Scr s' base size c.dep
   gpr : ∀ r, r ∉ powClob → s'.gpr r = s.gpr r
   rd : s'.rd = s.rd
   wr : s'.wr = s.wr
@@ -415,7 +415,7 @@ structure LadPost (c : Cfg) (base : Addr) (k : Nat) (P : Point c.C) (s s' : Stat
 at `PX`, `PY` and `k < 2^(8 len)` in table 0, then `Z^(p-2)`. -/
 theorem ladPow_ok (hc : CfgOk c) (hC : Law c.C) {s₀ : State} {base : Addr} {s : State} (K : Keep c s₀ base s)
     (hst : ∀ r ∈ s₀.wr, Region.Disjoint (below (s₀.gpr .esp) c.stk) r)
-    (hsp₁ : SpOk (c.ecdhMul PX PY) 24) (hsp₂ : SpOk c.pPow c.stk) {k : Nat} {P : Point c.C}
+    (hsp₁ : SpOk (c.ecdhMul PX PY) (24 + c.dep)) (hsp₂ : SpOk c.pPow c.stk) {k : Nat} {P : Point c.C}
     (hP : onCurve c.C P = true) (hk : k < 2 ^ (8 * c.C.len))
     (hpx : sv c base s PX < c.C.p) (hpy : sv c base s PY < c.C.p)
     (hG : Rep c.C (tmv c.C c.n base s (c.sl PX)) (tmv c.C c.n base s (c.sl PY)) 1 P)
@@ -430,13 +430,13 @@ theorem ladPow_ok (hc : CfgOk c) (hC : Law c.C) {s₀ : State} {base : Addr} {s 
   have h7 := hc.n10
   have hn := hs.nowrap
   have hlen := hc.len_hi
-  obtain s24 : Region.Sub (below (s₀.gpr .esp) 24) (below (s₀.gpr .esp) c.stk) :=
-    below_le_sub (Cfg.stk_ge24 c) K.sp_lo
-  refine WP.seq (K.withSp (hsp₁.le (Cfg.stk_ge24 c)) (WP.mono (ecdhMul_ok hc hC (px := PX) (py := PY)
+  obtain s24 : Region.Sub (below (s₀.gpr .esp) (24 + c.dep)) (below (s₀.gpr .esp) c.stk) :=
+    below_le_sub (Cfg.stk_ge24d c) K.sp_lo
+  refine WP.seq (K.withSp (hsp₁.le (Cfg.stk_ge24d c)) (WP.mono (ecdhMul_ok hc hC (px := PX) (py := PY)
     (by decide) (by decide) hs F.mp F.ap F.b3p F.zero F.onep hpx hpy hP hG hk
     (fun t ht => ht₀ t (Nat.lt_of_lt_of_le ht (by omega_using [hlen])))
     (fun r hr => by rw [K.wr] at hr; rw [K.esp]; exact (hst r hr).sub_left s24)
-    (by rw [K.esp]; exact Nat.le_trans (Cfg.stk_ge24 c) K.sp_lo) hsp₁)
+    (by rw [K.esp]; exact Nat.le_trans (Cfg.stk_ge24d c) K.sp_lo) hsp₁)
     fun s₅ ⟨K₅, U₅, L₅, R₅⟩ f₅ => ?_))
   obtain hs₅ := hs.of_keeps K₅ (by decide)
   obtain F₅ := F.unch h7 hn ((winW_winTW h7).fixedOk h7) U₅

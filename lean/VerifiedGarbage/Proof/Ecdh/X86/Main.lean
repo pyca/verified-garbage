@@ -49,7 +49,7 @@ theorem finish_eq (c : Cfg) : Impl.Ecdh.X86.Cfg.finish c =
   simp only [Impl.Ecdh.X86.Cfg.finish, List.append_assoc, List.cons_append, List.nil_append]
 
 /-- `x` or zeros, the return value and the callee-saved registers. -/
-theorem ecFinish_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base size) {o32 : BitVec 32}
+theorem ecFinish_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base size c.dep) {o32 : BitVec 32}
     (hout : readSrc s (.mem (Cfg.argOp 0)) = some o32) (hofit : o32.toNat + c.C.len ≤ 2 ^ 32)
     (hw : (⟨o32.setWidth 64, c.C.len⟩ : Region) ∈ s.wr)
     (hd : Region.Disjoint ⟨o32.setWidth 64, c.C.len⟩ ⟨base, size⟩)
@@ -284,7 +284,7 @@ theorem EPre.setup {s : State} (hp : EPre c s) : SetupPre c Args.ecdh s where
   d_fit := hp.d_fit
   e_fit := hp.d_fit
   sc_fit := hp.sc_fit
-  stk := stkOk_of (Cfg.stk_ge c) hp.sp_lo
+  stk := stkOkD_of (Cfg.stk_dep c) (Cfg.stk_ge c) hp.sp_lo
     (by rw [BitVec.toNat_setWidth, Nat.mod_eq_of_lt (by have := hp.sc_fit; omega_arith)]; exact hp.sc_fit)
     (by decide) hp.stk_sc
   sp_lo := hp.sp_lo
@@ -384,24 +384,24 @@ theorem exchange_eq' (c : Cfg) : Impl.Ecdh.X86.Cfg.exchange c =
 /-- The stack the parts of `exchange` use. -/
 structure ESp (c : Cfg) : Prop where
   validate : SpOk (Impl.Ecdh.X86.Cfg.validate c) c.stk
-  ladder : SpOk (c.ecdhMul PX PY) 24
+  ladder : SpOk (c.ecdhMul PX PY) (24 + c.dep)
   pPow : SpOk c.pPow c.stk
   ops : SpOk (ecOps c) c.stk
 
 /-- The stack of the parts, from the whole code's: 24 bytes, for the call of
 the windows. -/
-theorem ESp.of (h : SpOk (Impl.Ecdh.X86.Cfg.exchange c) 24) : ESp c := by
+theorem ESp.of (h : SpOk (Impl.Ecdh.X86.Cfg.exchange c) (24 + c.dep)) : ESp c := by
   rw [exchange_eq'] at h
   have h₁ := h.right.right
   have h₂ := h₁.right.right.right
   rw [middle_split] at h₂
-  have hs := Cfg.stk_ge24 c
+  have hs := Cfg.stk_ge24d c
   exact ⟨h₁.left.le hs, h₁.right.left, h₁.right.right.left.le hs, (SpOk.split _ _ _ h₂).1.le hs⟩
 
 /-- `vg_ecdh_<curve>` computes the specification's shared secret and restores
 the callee-saved registers. -/
 theorem exchange_ok (hc : CfgOk c) (hC : Law c.C)
-    (hsp : SpOk (Impl.Ecdh.X86.Cfg.exchange c) 24)
+    (hsp : SpOk (Impl.Ecdh.X86.Cfg.exchange c) (24 + c.dep))
     {s₀ : State} (hp : EPre c s₀) :
     WP isa (Impl.Ecdh.X86.Cfg.exchange c) s₀ fun s' => EKeep c s₀ s' ∧ EPost c s₀ s' := by
   obtain H := ESp.of hsp

@@ -34,7 +34,7 @@ theorem negative_lowBit (x : BitVec 32) :
     rfl
 
 theorem exponentMask_ok {s : State} {base : Addr} {size exp mask : Nat}
-    (hs : Scr s base size) (he : exp + 4 ≤ size) (hm : mask + 4 ≤ size) :
+    {dd : Nat} (hs : Scr s base size dd) (he : exp + 4 ≤ size) (hm : mask + 4 ≤ size) :
     WP isa (.block (VG.Impl.Mont.X86.Dynamic.exponentMask exp mask)) s fun t =>
       Outside base mask 4 s.mem t.mem ∧
       t.mem.readW (off base mask) 32 =
@@ -56,7 +56,7 @@ theorem exponentMask_ok {s : State} {base : Addr} {size exp mask : Nat}
       u₁.gpr, ite_eq_left rfl, negative_lowBit]
 
 theorem selectProduct_ok {s : State} {base : Addr} {size out product mask : Nat} {M : Mod}
-    (hs : Scr s base size) (ho : out + 8 * M.n ≤ size) (hp : product + 8 * M.n ≤ size)
+    {dd : Nat} (hs : Scr s base size dd) (ho : out + 8 * M.n ≤ size) (hp : product + 8 * M.n ≤ size)
     (hm : mask + 4 ≤ size) (sep : out = product ∨ out + 8 * M.n ≤ product ∨ product + 8 * M.n ≤ out)
     (bit : Bool) (hmask : s.mem.readW (off base mask) 32 = if bit then BitVec.allOnes 32 else 0)
     (hn : 0 < M.n) :

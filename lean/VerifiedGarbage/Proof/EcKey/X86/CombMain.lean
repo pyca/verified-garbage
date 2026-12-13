@@ -51,7 +51,7 @@ variable {c : Cfg}
 
 /-- What `middle`'s field operations leave. -/
 structure OpsPost (c : Cfg) (base : Addr) (s s' : State) : Prop where
-  scr : Scr s' base size
+  scr : Scr s' base size c.dep
   gpr : ∀ r, r ∉ clob → s'.gpr r = s.gpr r
   rd : s'.rd = s.rd
   wr : s'.wr = s.wr
@@ -64,7 +64,7 @@ structure OpsPost (c : Cfg) (base : Addr) (s s' : State) : Prop where
     toM c.C.p (2 ^ (64 * c.n)) (sv c base s RY) * toM c.C.p (2 ^ (64 * c.n)) (sv c base s ACC)
 
 /-- The four field operations of `middle`. -/
-theorem pkOps_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base size)
+theorem pkOps_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base size c.dep)
     (hMP : ModOkW c.MP' size c.C.p s.mem base) (hacc : sv c base s ACC < c.C.p) (hone : sv c base s ONE = 1)
     {rest : Prog isa} {Q : State → Prop} (h : ∀ s', OpsPost c base s s' → WP isa rest s' Q) :
     WP isa (.seq (Mont.mulCall c.SP (c.sl XM) (c.sl RX) (c.sl ACC))
@@ -256,7 +256,7 @@ theorem PkPre.setup {s : State} {extra : List Region} (hp : PkPre c s extra) : S
   d_fit := hp.d_fit
   e_fit := hp.d_fit
   sc_fit := hp.sc_fit
-  stk := stkOk_of (Cfg.stk_ge c) hp.sp_lo
+  stk := stkOkD_of (Cfg.stk_dep c) (Cfg.stk_ge c) hp.sp_lo
     (by rw [BitVec.toNat_setWidth, Nat.mod_eq_of_lt (by have := hp.sc_fit; omega_arith)]; exact hp.sc_fit)
     (by decide) hp.stk_sc
   sp_lo := hp.sp_lo
@@ -325,13 +325,14 @@ theorem PkSp.of (h : SpOk (Impl.EcKey.X86.Cfg.publicKey c) c.stk) : PkSp c := by
 /-- `vg_ec_<curve>_public_key` computes the specification's public key and
 restores the callee-saved registers. -/
 theorem publicKey_ok (hc : CfgOk c) (hC : Law c.C) (hcomb : c.comb = none)
+    (hu0 : stackUse (Impl.Weierstrass.X86.Mont.mulFn c.SP.k c.SP.m) = 0)
     (hsp : SpOk (Impl.EcKey.X86.Cfg.publicKey c) c.stk)
     {s₀ : State} (hp : PkPre c s₀) :
     WP isa (Impl.EcKey.X86.Cfg.publicKey c) s₀ fun s' => PkKeep c s₀ s' ∧ PkPost c s₀ s' := by
   obtain hpR := unitMod_pow_two hc.p_odd (64 * c.n)
   obtain H := PkSp.of hsp
   rw [publicKey_eq']
-  refine WP.seq (stage₁ hc hp.setup fun _ S₁ => stage₂ hc hC hcomb S₁ hp.stk_wr H.ladder H.pPow fun s₂ S₂ => WP.block_nil ?_)
+  refine WP.seq (stage₁ hc hp.setup fun _ S₁ => stage₂ hc hC hcomb hu0 S₁ hp.stk_wr H.ladder H.pPow fun s₂ S₂ => WP.block_nil ?_)
   obtain h3 : (s₀.gpr .esp).toNat + 4 + 4 * 3 ≤ 2 ^ 32 := by have := hp.sp_fit; omega_arith
   refine WP.mono (middle_ok hc S₂.toKeep S₂.acc_lt S₂.flag H.ops
     ⟨_, by rw [hp.rd]; simp, arg_containsN h3 (by decide)⟩ (pkArgs_disj hp)

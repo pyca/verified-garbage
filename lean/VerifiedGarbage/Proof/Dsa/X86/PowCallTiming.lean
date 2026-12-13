@@ -73,7 +73,7 @@ theorem bodyIn_of {n size m : Nat} {s : State} (h : CallIn n size m s) :
       simpa only [BitVec.add_zero] using Offset.contains_base ((s.gpr .esp - BitVec.ofNat 32 8).setWidth 64)
         (d := 0) (n := 4) (k := 8) (by decide) (by decide)
   · simp only [State.callEntry_wr, pushed_wr]; exact List.mem_cons_of_mem _ hs.wr
-  · unfold StkOk; rw [tsp]; constructor <;> omega_arith
+  · simp only [StkOk, StkOkD]; rw [tsp]; constructor <;> omega_arith
   · rw [tEsp] at h₁
     have h₁' := below_inner (sp := s.gpr .esp) (a := 96) (k := 12) (b := 108) (by decide) h108 x h₁
     have := zone_ofs' ⟨h108, sep⟩ nw (k := 108) (by decide) h₁'

@@ -27,7 +27,7 @@ open Spec.Weierstrass
 tables are where the digits and the selection read them. -/
 structure TCombJInv (K : TCombCfg) (C : Curve) (base : Addr) (size k : Nat) (T : Addr)
     (ws : List (BitVec 64)) (s₀ s : State) (j : Nat) : Prop where
-  scr : Scr s base size
+  scr : Scr s base size (Mont.mulDepth K.F)
   esi : s.gpr .esi = BitVec.ofNat 32 j
   keep : KeepRegs (powClob) s₀ s
   unch : Unch base (tcombW K) s₀.mem s.mem
@@ -62,7 +62,7 @@ open Spec.Weierstrass
 /-- After the selection and negation: `E` represents the signed entry of
 digit `i`, and only `E`, `-y` and the temporary area changed. -/
 structure TEntryPostJ (K : TCombCfg) (C : Curve) (base : Addr) (size k i : Nat) (s s' : State) : Prop where
-  scr : Scr s' base size
+  scr : Scr s' base size (Mont.mulDepth K.F)
   keep : KeepRegs (clob) s s'
   unch : Unch base [(K.E.x, 8 * K.M.n), (K.E.y, 8 * K.M.n), (K.E.z, 8 * K.M.n),
     (K.neg, 8 * K.M.n), (K.M.tmp, 8 * K.M.n), (K.wk, 64 * K.M.n), Mont.outW] s.mem s'.mem
@@ -77,7 +77,7 @@ structure TEntryPostJ (K : TCombCfg) (C : Curve) (base : Addr) (size k i : Nat) 
 negative digit. -/
 theorem tentryJ_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k i : Nat} {T : Addr}
     {tbl : List (List (Nat × Nat))} (hL : TCombLay K size) (hC : Law C)
-    (hV : TCombVals K C tbl) (hpn : C.p < 2 ^ (64 * K.M.n)) {s : State} (hs : Scr s base size)
+    (hV : TCombVals K C tbl) (hpn : C.p < 2 ^ (64 * K.M.n)) {s : State} (hs : Scr s base size (Mont.mulDepth K.F))
     (hM : ModOkW K.M size C.p s.mem base) (hi : i < K.J) (hx : s.gpr .esi = BitVec.ofNat 32 i)
     (hb1 : 1 ≤ K.bits) {c : Bool} (hc : (c = true ∧ 1 ≤ i) ∨ (c = false ∧ i = 0))
     (hbits : ∀ t < K.w * K.J, s.mem (off base (K.bits + t)) = if k.testBit t then 1 else 0)
@@ -208,7 +208,7 @@ theorem tentryJ_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k i : Nat} {T 
   refine WP.seq (WP.mono (subC_ok (hL.wkOk hV.fn).toCallCfg hs₂ (o := K.neg) (a := K.zero) (b := K.E.y)
     (hL.wsl _ (by tcomb_mem)) (hL.wsl _ (by tcomb_mem)) (hL.wsl _ (by tcomb_mem))
     (by rw [hz₂]; exact hp0) hEy₂) fun s₃ ⟨k₃, e₃⟩ => ?_)
-  have hs₃ : Scr s₃ base size := k₃.scr hs₂
+  have hs₃ : Scr s₃ base size _ := k₃.scr hs₂
   have U₃ := k₃.unch
   have hwkx := hL.wsl K.E.x (by tcomb_mem)
   have hwky := hL.wsl K.E.y (by tcomb_mem)

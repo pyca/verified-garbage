@@ -56,7 +56,7 @@ theorem finishWith_eq (c : Cfg) (x y : Nat) : Impl.EcKey.X86.Cfg.finishWith c x 
   simp only [Impl.EcKey.X86.Cfg.finishWith, List.append_assoc, List.cons_append, List.nil_append]
 
 /-- The result, the return value and the callee-saved registers. -/
-theorem pointFinish_ok (hc : CfgOk c) {x y : Nat} (hx : x < 45) (hy : y < 45) {base : Addr} {s : State} (hs : Scr s base size) {o32 : BitVec 32}
+theorem pointFinish_ok (hc : CfgOk c) {x y : Nat} (hx : x < 45) (hy : y < 45) {base : Addr} {s : State} (hs : Scr s base size c.dep) {o32 : BitVec 32}
     (hout : readSrc s (.mem (Cfg.argOp 0)) = some o32) (hofit : o32.toNat + (1 + 2 * c.C.len) ≤ 2 ^ 32)
     (hw : (⟨o32.setWidth 64, 1 + 2 * c.C.len⟩ : Region) ∈ s.wr)
     (hd : Region.Disjoint ⟨o32.setWidth 64, 1 + 2 * c.C.len⟩ ⟨base, size⟩)
@@ -176,7 +176,7 @@ theorem pointFinish_ok (hc : CfgOk c) {x y : Nat} (hx : x < 45) (hy : y < 45) {b
     exact ((O₅.mono (Nat.zero_le _) (by omega_arith)).trans ((O₆.shift (by omega_arith)).mono (Nat.zero_le _) (by omega_arith))).trans
       ((O₇.shift (by omega_arith)).mono (Nat.zero_le _) (by omega_arith))
 
-theorem pkFinish_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base size) {o32 : BitVec 32}
+theorem pkFinish_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base size c.dep) {o32 : BitVec 32}
     (hout : readSrc s (.mem (Cfg.argOp 0)) = some o32) (hofit : o32.toNat + (1 + 2 * c.C.len) ≤ 2 ^ 32)
     (hw : (⟨o32.setWidth 64, 1 + 2 * c.C.len⟩ : Region) ∈ s.wr)
     (hd : Region.Disjoint ⟨o32.setWidth 64, 1 + 2 * c.C.len⟩ ⟨base, size⟩)

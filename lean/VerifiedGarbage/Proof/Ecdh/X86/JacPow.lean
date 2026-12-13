@@ -19,7 +19,7 @@ variable {c : Cfg}
 abbrev ecJacW (c : Cfg) : List (Nat × Nat) := jwinW c ++ pwW c
 
 structure JacPost (c : Cfg) (base : Addr) (k : Nat) (P : Point c.C) (s s' : State) : Prop where
-  scr : Scr s' base size
+  scr : Scr s' base size c.dep
   gpr : ∀ r, r ∉ powClob → s'.gpr r = s.gpr r
   rd : s'.rd = s.rd
   wr : s'.wr = s.wr

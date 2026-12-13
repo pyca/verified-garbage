@@ -56,9 +56,9 @@ abbrev KeepRegs := VG.Proof.Mont.X86.Keeps
 theorem _root_.VG.Proof.Mont.X86.Keeps.gpr {rs : List Reg} {s t : State} (h : KeepRegs rs s t)
     (r : Reg) (hr : r ∉ rs) : t.gpr r = s.gpr r := h.1 r hr
 
-theorem _root_.VG.Proof.Mont.X86.Scr.of_keepRegs {rs : List Reg} {s t : State} {base : Addr} {size : Nat}
-    (h : Scr s base size) (k : KeepRegs rs s t) (hr : .edi ∉ rs) (hsp : .esp ∉ rs := by decide) :
-    Scr t base size := h.of_keeps k hr hsp
+theorem _root_.VG.Proof.Mont.X86.Scr.of_keepRegs {rs : List Reg} {s t : State} {base : Addr} {size dd : Nat}
+    (h : Scr s base size dd) (k : KeepRegs rs s t) (hr : .edi ∉ rs) (hsp : .esp ∉ rs := by decide) :
+    Scr t base size dd := h.of_keeps k hr hsp
 
 theorem _root_.VG.Proof.Mont.X86.Keeps.rd {rs : List Reg} {s t : State} (h : KeepRegs rs s t) : t.rd = s.rd := h.2.1
 
@@ -252,7 +252,7 @@ theorem clearAcc_ok : ∀ k ≤ 6, ∀ (s : State),
     · rw [RegUpd.xmm_setXmm_of_ne _ _ fun h => hr ⟨k, by omega_arith, h⟩, k₁.xmm r fun ⟨c, hc, h⟩ => hr ⟨c, by omega_arith, h⟩]
 
 /-- The accumulators `c < k` stored to the 16 bytes at `o + 16 c`. -/
-theorem storeAcc_ok {base : Addr} {size o : Nat} : ∀ k, ∀ (s : State), Scr s base size → o + 16 * k ≤ size →
+theorem storeAcc_ok {base : Addr} {size o dd : Nat} : ∀ k, ∀ (s : State), Scr s base size dd → o + 16 * k ≤ size →
     WP isa (.block ((List.range k).map fun c => .movdquStore (sc (o + 16 * c)) (selAcc c))) s fun t =>
       (∀ c < k, t.mem.readW (off base (o + 16 * c)) 128 = s.xmm (selAcc c)) ∧
       Outside base o (16 * k) s.mem t.mem ∧ t.gpr = s.gpr ∧ t.rd = s.rd ∧ t.wr = s.wr ∧ t.xmm = s.xmm
@@ -264,7 +264,7 @@ theorem storeAcc_ok {base : Addr} {size o : Nat} : ∀ k, ∀ (s : State), Scr s
     refine WP.mono (storeAcc_ok k s hs (by omega_arith)) fun s₁ ⟨a₁, O₁, g₁, r₁, w₁, x₁⟩ => ?_
     have hw : InRegions s₁.wr (off base (o + 16 * k)) 16 := by
       rw [w₁]; exact ⟨_, hs.wr, Scr.contains hs.nowrap (by omega_arith)⟩
-    have hs₁ : Scr s₁ base size := hs.of_eq (by rw [g₁]) (by rw [g₁]) w₁
+    have hs₁ : Scr s₁ base size _ := hs.of_eq (by rw [g₁]) (by rw [g₁]) w₁
     have hea : s₁.ea (sc (o + 16 * k)) = off base (o + 16 * k) := hs₁.ea (by omega_arith)
     apply WP.of_runBlock
     simp only [runBlock_cons, runStep_some, runBlock_nil, exec, hea, State.store128, hw,
@@ -280,7 +280,7 @@ theorem storeAcc_ok {base : Addr} {size o : Nat} : ∀ k, ∀ (s : State), Scr s
 /-- The accumulators cleared, the pieces `c₀ …` (`cnt` of them) of the entries `1 … H` of the
 table at `edx = X` kept under the masks of `ebx = a`, and stored to the `16 cnt` bytes at
 `E.x + 16 c₀`. -/
-theorem selPassAt_ok (K : TCombCfg) {s : State} {base : Addr} {size : Nat} (hs : Scr s base size)
+theorem selPassAt_ok (K : TCombCfg) {s : State} {base : Addr} {size : Nat} {dd : Nat} (hs : Scr s base size dd)
     {X : Addr} {a c₀ cnt : Nat} (hn : cnt ≤ 6) (hc : c₀ + cnt ≤ K.M.n) (hH : K.H < 2 ^ 31) (ha : a < 2 ^ 31)
     (h8 : s.gpr .ebx = BitVec.ofNat 32 a) (hx : (s.gpr .edx).setWidth 64 = X)
     (hr : ∀ e < K.H, ∀ c < K.M.n, InRegions (s.rd ++ s.wr) (X + BitVec.ofNat 64 (16 * K.M.n * e + 16 * c)) 16)
@@ -294,7 +294,7 @@ theorem selPassAt_ok (K : TCombCfg) {s : State} {base : Addr} {size : Nat} (hs :
   refine WP.mono (clearAcc_ok cnt hn s) fun s₁ ⟨a₁, k₁⟩ => ?_
   refine WP.mono (selEntriesAt_ok K (X := X) hn hc ha K.H hH s₁ (by rw [k₁.gpr _ List.not_mem_nil, h8])
     (by rw [k₁.gpr _ List.not_mem_nil, hx]) (by rw [k₁.rd, k₁.wr]; exact hr) hX a₁) fun s₂ ⟨a₂, k₂⟩ => ?_
-  have hs₂ : Scr s₂ base size :=
+  have hs₂ : Scr s₂ base size _ :=
     hs.of_eq (by rw [k₂.gpr _ (by decide), k₁.gpr _ List.not_mem_nil])
       (by rw [k₂.gpr _ (by decide), k₁.gpr _ List.not_mem_nil]) (by rw [k₂.wr, k₁.wr])
   refine WP.mono (storeAcc_ok (o := K.E.x + 16 * c₀) cnt s₂ hs₂ (by omega_using [hE, hc])) fun t ⟨a₃, O₃, g₃, r₃, w₃, _⟩ =>
@@ -326,7 +326,7 @@ theorem accVal_outside {mem mem' : Mem} {base X : Addr} {size o len n a H c : Na
 /-- The entry of the table at `edx = X` for the magnitude `ebx = a` stored to the `16 n` bytes
 at `E.x`: in one scan of the table, or in two for more than six pieces (when the table is to be
 past the working space, so that the first scan's stores leave it as it was). -/
-theorem selPass_ok (K : TCombCfg) {s : State} {base : Addr} {size : Nat} (hs : Scr s base size)
+theorem selPass_ok (K : TCombCfg) {s : State} {base : Addr} {size : Nat} {dd : Nat} (hs : Scr s base size dd)
     {X : Addr} {a : Nat} (hn : K.M.n ≤ 12) (hH : K.H < 2 ^ 31) (ha : a < 2 ^ 31)
     (h8 : s.gpr .ebx = BitVec.ofNat 32 a) (hx : (s.gpr .edx).setWidth 64 = X)
     (hr : ∀ e < K.H, ∀ c < K.M.n, InRegions (s.rd ++ s.wr) (X + BitVec.ofNat 64 (16 * K.M.n * e + 16 * c)) 16)
@@ -393,7 +393,7 @@ theorem isZero_ok (s : State) {a : Nat} (ha : a < 2 ^ 32) (hb : s.gpr .ebx = Bit
     simp only [RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, hr, ite_false]
 
 /-- Word selection, viewed as the shared 64-bit-word number. -/
-theorem selWords_ok {s : State} {base : Addr} {size n o a b : Nat} (hs : Scr s base size) (c : Bool)
+theorem selWords_ok {s : State} {base : Addr} {size n o a b : Nat} {dd : Nat} (hs : Scr s base size dd) (c : Bool)
     (hc : s.gpr .ecx = bmask c) (ho : o + 8 * n ≤ size) (ha : a + 8 * n ≤ size)
     (hb : b + 8 * n ≤ size) (hoa : o ≤ a ∨ a + 8 * n ≤ o) (hob : o ≤ b ∨ b + 8 * n ≤ o) :
     WP isa (.block (sel (2 * n) o a b)) s fun t =>
@@ -406,7 +406,7 @@ theorem selWords_ok {s : State} {base : Addr} {size n o a b : Nat} (hs : Scr s b
 
 /-- The neutral point's y coordinate is one and z is zero. All other
 magnitudes keep the selected y and receive z = one. -/
-theorem selOne_ok (K : TCombCfg) {s : State} {base : Addr} {size a : Nat} (hs : Scr s base size)
+theorem selOne_ok (K : TCombCfg) {s : State} {base : Addr} {size a : Nat} {dd : Nat} (hs : Scr s base size dd)
     (ha : a < 2 ^ 32) (hb : s.gpr .ebx = BitVec.ofNat 32 a)
     (hy : K.E.y + 8 * K.M.n ≤ size) (hz : K.E.z + 8 * K.M.n ≤ size)
     (hzero : K.zero + 8 * K.M.n ≤ size)

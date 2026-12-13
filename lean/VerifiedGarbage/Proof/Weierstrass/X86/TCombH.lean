@@ -161,7 +161,7 @@ private theorem teeth_lt {w st c i J : Nat} (hw : 1 ≤ w) (hi : i < st) (hc : c
 
 /-- The entry, from 1, of comb `c` in round `i` (`esi = c + 2²² i`) into
 `ebx`: `hIdx + 1`. -/
-theorem hdigit_ok (K : TCombCfg) {s : State} {base : Addr} {size : Nat} (hs : Scr s base size)
+theorem hdigit_ok (K : TCombCfg) {s : State} {dd : Nat} {base : Addr} {size : Nat} (hs : Scr s base size dd)
     {B st i c nc : Nat} (hw1 : 2 ≤ K.w) (hw : K.w < 9) (hws : K.w * st < 2 ^ 32)
     (hi : i < st) (hc : c < nc) (hN : K.bits + K.w * st * nc ≤ size) (hc8 : c < 256) (hi10 : i < 1024)
     (gc : s.gpr .esi = BitVec.ofNat 32 (TCombCfg.hctr c i))
@@ -239,7 +239,7 @@ theorem hdigit_ok (K : TCombCfg) {s : State} {base : Addr} {size : Nat} (hs : Sc
       exact (kb.1 r (by simp [hr'.1, hr'.2.2.1])).trans (ka.1 r (by simp [hr'.1, hr'.2.1, hr'.2.2.1]))
 
 /-- `ecx` all ones if the top tooth of comb `c` in round `i` (`esi = c + 2²² i`) is clear. -/
-theorem hsignMask_ok (K : TCombCfg) {s : State} {base : Addr} {size : Nat} (hs : Scr s base size)
+theorem hsignMask_ok (K : TCombCfg) {s : State} {dd : Nat} {base : Addr} {size : Nat} (hs : Scr s base size dd)
     {B st i c nc : Nat} (hw1 : 1 ≤ K.w) (hws : K.w * st < 2 ^ 32)
     (hi : i < st) (hc : c < nc) (hN : K.bits + K.w * st * nc ≤ size) (hc8 : c < 256) (hi10 : i < 1024)
     (gc : s.gpr .esi = BitVec.ofNat 32 (TCombCfg.hctr c i))
@@ -307,7 +307,7 @@ structure HVals (K : TCombCfg) (C : Curve) (P : Point C) (st nc : Nat) (tbl : Li
 area changed: after an entry, or `E = A`. -/
 structure EPost (K : TCombCfg) (C : Curve) (P : Point C) (base : Addr) (size : Nat) (z' : Int)
     (s s' : State) : Prop where
-  scr : Scr s' base size
+  scr : Scr s' base size (Mont.mulDepth K.F)
   keep : KeepRegs (clob) s s'
   unch : Unch base [(K.E.x, 8 * K.M.n), (K.E.y, 8 * K.M.n), (K.E.z, 8 * K.M.n),
     (K.neg, 8 * K.M.n), (K.M.tmp, 8 * K.M.n), (K.wk, 64 * K.M.n), Mont.outW] s.mem s'.mem
@@ -357,7 +357,7 @@ theorem hentryT_ok {K : TCombCfg} {C : Curve} {P : Point C} {base : Addr} {size 
     (hlt : ∀ c < nc, ∀ m < 2 ^ (K.w - 1), (combAt tbl c m).1 < C.p ∧ (combAt tbl c m).2 < C.p)
     (hunit : UnitMod C.p (2 ^ (64 * K.M.n))) (hone_lt : K.one < C.p)
     (hone : toM C.p (2 ^ (64 * K.M.n)) K.one = 1) (hfn : K.F.k = K.M.n ∧ K.F.m = C.p ∧ Mont.FnOk K.F)
-    (hpn : C.p < 2 ^ (64 * K.M.n)) {s : State} (hs : Scr s base size)
+    (hpn : C.p < 2 ^ (64 * K.M.n)) {s : State} (hs : Scr s base size (Mont.mulDepth K.F))
     (hM : ModOkW K.M size C.p s.mem base) (hi : i < st) (hc : c < nc)
     (hx : s.gpr .esi = BitVec.ofNat 32 (TCombCfg.hctr c i))
     (hrow : (if K.rowR then TCombCfg.hctr c i % 256 else TCombCfg.hctr c i) * K.tblBytes % 2 ^ 32 =
@@ -489,7 +489,7 @@ theorem hentryT_ok {K : TCombCfg} {C : Curve} {P : Point C} {base : Addr} {size 
   refine WP.seq (WP.mono (subC_ok (hL.wkOk hfn).toCallCfg hs₂ (o := K.neg) (a := K.zero) (b := K.E.y)
     (hL.wsl _ (by tcomb_mem)) (hL.wsl _ (by tcomb_mem)) (hL.wsl _ (by tcomb_mem))
     (by rw [hz₂]; exact hp0) hEy₂) fun s₃ ⟨k₃, e₃⟩ => ?_)
-  have hs₃ : Scr s₃ base size := k₃.scr hs₂
+  have hs₃ : Scr s₃ base size _ := k₃.scr hs₂
   have U₃ := k₃.unch
   have hwkx := hL.wsl K.E.x (by tcomb_mem)
   have hwky := hL.wsl K.E.y (by tcomb_mem)
@@ -615,7 +615,7 @@ theorem hentryT_ok {K : TCombCfg} {C : Curve} {P : Point C} {base : Addr} {size 
 from its table, and negated for a clear top tooth. -/
 theorem hentry_ok {K : TCombCfg} {C : Curve} {P : Point C} {base : Addr} {size B st nc i c : Nat} {T : Addr}
     {tbl : List (List (Nat × Nat))} (hH : HLay K size st nc) (hC : Law C)
-    (hV : HVals K C P st nc tbl) (hpn : C.p < 2 ^ (64 * K.M.n)) {s : State} (hs : Scr s base size)
+    (hV : HVals K C P st nc tbl) (hpn : C.p < 2 ^ (64 * K.M.n)) {s : State} (hs : Scr s base size (Mont.mulDepth K.F))
     (hM : ModOkW K.M size C.p s.mem base) (hi : i < st) (hc : c < nc)
     (hx : s.gpr .esi = BitVec.ofNat 32 (TCombCfg.hctr c i))
     (hbits : ∀ t < K.kbytes, s.mem (off base (K.bits + t)) = if B.testBit t then 1 else 0)
@@ -640,7 +640,7 @@ theorem EPost.flags {K : TCombCfg} {C : Curve} {P : Point C} {base : Addr} {size
 /-- What the rounds keep, before the first entry: the scratch, `esi = j`, and
 only `powClob` and `combWx` changed since `s₀`. -/
 structure HPre (K : TCombCfg) (base : Addr) (size : Nat) (s₀ : State) (j : Nat) (s : State) : Prop where
-  scr : Scr s base size
+  scr : Scr s base size (Mont.mulDepth K.F)
   esi : s.gpr .esi = BitVec.ofNat 32 j
   keep : KeepRegs (powClob) s₀ s
   unch : Unch base (combWx K) s₀.mem s.mem
@@ -758,7 +758,7 @@ theorem addH_ok {K : TCombCfg} {C : Curve} {P : Point C} {base : Addr} {size st 
     · exact E₃.lt _ (by simp)
     · exact E₃.lt _ (by simp)
     · exact E₃.lt _ (by simp)
-  obtain I₃ : Inv K.M base size C.p (· ∈ combSlots K.toComb) (rcbR K.S K.A K.E) (tmv C K.M.n base s₃) s₃ :=
+  obtain I₃ : Inv K.M base size C.p (· ∈ combSlots K.toComb) (rcbR K.S K.A K.E) (tmv C K.M.n base s₃) s₃ (Mont.mulDepth K.F) :=
     ⟨E₃.scr, hM₃, hSl, hlt₃, fun _ _ => rfl⟩
   obtain hSl' : ∀ x ∈ rcbW K.S K.D ++ rcbR K.S K.A K.E, x ∈ combSlots K.toComb := by
     intro x hx
@@ -915,7 +915,7 @@ theorem stepH_ok {K : TCombCfg} {C : Curve} {P : Point C} {base : Addr} {size st
     (hpn : C.p < 2 ^ (64 * K.M.n)) {s₀ : State} (hM : ModOkW K.M size C.p s₀.mem base)
     (hF : TCombFixed K C base size s₀ B T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl))
     {f : CombForm} (hf : FormOk C f) (hb3 : tmv C K.M.n base s₀ K.S.b3 = Fin.ofNat C.p (f.b3 C.b))
-    (hsp : SpOk (K.stepH st nc f) 20) {s : State} {c i : Nat} {z : Int}
+    (hsp : SpOk (K.stepH st nc f) (20 + Mont.mulDepth K.F)) {s : State} {c i : Nat} {z : Int}
     (I : HPre K base size s₀ (TCombCfg.hctr (c + 1) i) s)
     (tb : TblMem s T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl))
     (first : TCombCfg.hctr c i = TCombCfg.hctr (nc - 1) (st - 1) → z = 0)
@@ -973,7 +973,7 @@ theorem dblH_ok {K : TCombCfg} {C : Curve} {P : Point C} {base : Addr} {size st 
     {s₀ : State} (hM : ModOkW K.M size C.p s₀.mem base)
     (hF : TCombFixed K C base size s₀ B T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl))
     {f : CombForm} (hf : FormOk C f) (hb3 : tmv C K.M.n base s₀ K.S.b3 = Fin.ofNat C.p (f.b3 C.b))
-    (hsp : SpOk (K.dblH f) 20) {s : State} {z : Int} {j : Nat} (I : HCore K C P base size s₀ z j s)
+    (hsp : SpOk (K.dblH f) (20 + Mont.mulDepth K.F)) {s : State} {z : Int} {j : Nat} (I : HCore K C P base size s₀ z j s)
     (tb : TblMem s T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl)) :
     WP isa (K.dblH f) s fun t => HCore K C P base size s₀ (2 * z) j t ∧
       TblMem t T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl) := by
@@ -1035,7 +1035,7 @@ theorem stepLoop_ok {K : TCombCfg} {C : Curve} {P : Point C} {base : Addr} {size
     (hpn : C.p < 2 ^ (64 * K.M.n)) {s₀ : State} (hM : ModOkW K.M size C.p s₀.mem base)
     (hF : TCombFixed K C base size s₀ B T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl))
     {f : CombForm} (hf : FormOk C f) (hb3 : tmv C K.M.n base s₀ K.S.b3 = Fin.ofNat C.p (f.b3 C.b))
-    (hsp : SpOk (K.stepH st nc f) 20) {i : Nat} (hi : i < st) {z₀ : Int} {j : Nat} {s : State}
+    (hsp : SpOk (K.stepH st nc f) (20 + Mont.mulDepth K.F)) {i : Nat} (hi : i < st) {z₀ : Int} {j : Nat} {s : State}
     (h1 : 1 ≤ j) (h2 : j ≤ nc) (L : HLoop K C P base size B st nc T tbl s₀ i z₀ j s) :
     WP isa (K.stepH st nc f) s fun t =>
       HLoop K C P base size B st nc T tbl s₀ i z₀ (j - 1) t ∧ t.zf = some (decide (j - 1 = 0)) := by
@@ -1075,7 +1075,7 @@ theorem roundLoop_ok {K : TCombCfg} {C : Curve} {P : Point C} {base : Addr} {siz
     (hpn : C.p < 2 ^ (64 * K.M.n)) {s₀ : State} (hM : ModOkW K.M size C.p s₀.mem base)
     (hF : TCombFixed K C base size s₀ B T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl))
     {f : CombForm} (hf : FormOk C f) (hb3 : tmv C K.M.n base s₀ K.S.b3 = Fin.ofNat C.p (f.b3 C.b))
-    (hsp : SpOk (K.stepH st nc f) 20) {i : Nat} (hi : i < st) {z₀ : Int} {s : State}
+    (hsp : SpOk (K.stepH st nc f) (20 + Mont.mulDepth K.F)) {i : Nat} (hi : i < st) {z₀ : Int} {s : State}
     (I : HLoop K C P base size B st nc T tbl s₀ i z₀ nc s) :
     WP isa (.loop (K.stepH st nc f) .ne) s fun t =>
       HCore K C P base size s₀ (z₀ + hRound B K.w st nc i) (TCombCfg.hctr 0 i) t ∧
@@ -1121,7 +1121,7 @@ theorem roundH_ok {K : TCombCfg} {C : Curve} {P : Point C} {base : Addr} {size s
     (hpn : C.p < 2 ^ (64 * K.M.n)) {s₀ : State} (hM : ModOkW K.M size C.p s₀.mem base)
     (hF : TCombFixed K C base size s₀ B T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl))
     {f : CombForm} (hf : FormOk C f) (hb3 : tmv C K.M.n base s₀ K.S.b3 = Fin.ofNat C.p (f.b3 C.b))
-    (hsp : SpOk (K.roundH st nc f) 20) {k : Nat} (h1 : 1 ≤ k) (h2 : k ≤ st) {s : State}
+    (hsp : SpOk (K.roundH st nc f) (20 + Mont.mulDepth K.F)) {k : Nat} (h1 : 1 ≤ k) (h2 : k ≤ st) {s : State}
     (I : HRounds K C P base size B st nc T tbl s₀ k s) :
     WP isa (K.roundH st nc f) s fun t =>
       HRounds K C P base size B st nc T tbl s₀ (k - 1) t ∧ t.zf = some (decide (k - 1 = 0)) := by
@@ -1161,7 +1161,7 @@ theorem roundH_ok {K : TCombCfg} {C : Curve} {P : Point C} {base : Addr} {size s
 
 /-- The rounds' start: `esi = hctr nc (st - 1)`, before the first entry. -/
 theorem combHInit_ok {K : TCombCfg} {C : Curve} {P : Point C} {base : Addr} {size st nc B : Nat} {T : Addr}
-    {tbl : List (List (Nat × Nat))} (hH : HLay K size st nc) {s : State} (hs : Scr s base size)
+    {tbl : List (List (Nat × Nat))} (hH : HLay K size st nc) {s : State} (hs : Scr s base size (Mont.mulDepth K.F))
     (hF : TCombFixed K C base size s B T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl)) :
     WP isa (.block [.mov .esi (.imm (BitVec.ofNat 32 (TCombCfg.hctr nc (st - 1))))]) s
       (HRounds K C P base size B st nc T tbl s st) :=
@@ -1190,11 +1190,11 @@ theorem HRounds.done {K : TCombCfg} {C : Curve} {P : Point C} {base : Addr} {siz
 `combWx` changed. -/
 theorem combH_ok {K : TCombCfg} {C : Curve} {P : Point C} {base : Addr} {size st nc B : Nat} {T : Addr}
     {tbl : List (List (Nat × Nat))} (hH : HLay K size st nc) (hC : Law C) (hV : HVals K C P st nc tbl)
-    (hpn : C.p < 2 ^ (64 * K.M.n)) {s : State} (hs : Scr s base size)
+    (hpn : C.p < 2 ^ (64 * K.M.n)) {s : State} (hs : Scr s base size (Mont.mulDepth K.F))
     (hM : ModOkW K.M size C.p s.mem base)
     (hF : TCombFixed K C base size s B T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl))
     {f : CombForm} (hf : FormOk C f) (hb3 : tmv C K.M.n base s K.S.b3 = Fin.ofNat C.p (f.b3 C.b))
-    (hsp : SpOk (K.combH st nc f) 20) :
+    (hsp : SpOk (K.combH st nc f) (20 + Mont.mulDepth K.F)) :
     WP isa (K.combH st nc f) s fun s' => KeepRegs (powClob) s s' ∧ Unch base (combWx K) s.mem s'.mem ∧
       ModOkW K.M size C.p s'.mem base ∧
       (∀ x ∈ [K.A.x, K.A.y, K.A.z], wordsVal s'.mem base x K.M.n < C.p) ∧

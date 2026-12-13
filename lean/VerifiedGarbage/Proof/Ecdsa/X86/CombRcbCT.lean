@@ -33,8 +33,8 @@ structure CombRcbCT (c : Cfg) (d : CombData) : Prop where
   prep : RelCT isa (VG.X86.Taint.Agree (τr [.edi]))
     (.block (Impl.Weierstrass.X86.setConst c.n (c.sl EM) (c.mont (3 * c.C.b)))) (fun _ _ => True)
   init : RelCT isa (VG.X86.Taint.Agree (τr [.edi])) (.block (c.combCfg d).init) (fun _ _ => True)
-  step : ∀ b, RelCT isa (VG.X86.Taint.Agree (combτAt b)) (c.combCfg d).step (fun _ _ => True)
-  sp : SpOk (c.combCfg d).step 20
+  step : ∀ b, RelCT isa (VG.X86.Taint.Agree (combτAt b (20 + c.dep))) (c.combCfg d).step (fun _ _ => True)
+  sp : SpOk (c.combCfg d).step (20 + c.dep)
 
 /-- What is public on entry to every call of the field functions from an
 iteration of the comb, checked from `combτAt scratchSecond` (`CombRcbCT.step`):
@@ -50,11 +50,11 @@ variable {c : Cfg} {d : CombData} {scratchSecond : Bool}
 /-- The comb's invariant supplies the public values an iteration's taint
 check starts from, whatever the two scalars. -/
 theorem combRcbInv_agree {base T : Addr} {s₀ t₀ s t : State} {k₁ k₂ j : Nat}
-    (wf₁ : VG.X86.Taint.Wf (combτAt scratchSecond) s₀) (wf₂ : VG.X86.Taint.Wf (combτAt scratchSecond) t₀)
+    (wf₁ : VG.X86.Taint.Wf (combτAt scratchSecond (20 + c.dep)) s₀) (wf₂ : VG.X86.Taint.Wf (combτAt scratchSecond (20 + c.dep)) t₀)
     (hw : s₀.wr = t₀.wr) (he : s₀.gpr .esp = t₀.gpr .esp)
     (h₁ : TCombInv (c.combCfg d) c.C base size k₁ T (c.combWords d) s₀ s j)
     (h₂ : TCombInv (c.combCfg d) c.C base size k₂ T (c.combWords d) t₀ t j) :
-    VG.X86.Taint.Agree (combτAt scratchSecond) s t := by
+    VG.X86.Taint.Agree (combτAt scratchSecond (20 + c.dep)) s t := by
   have w₁ := combWf_keep wf₁ h₁.keep.wr (h₁.keep.gpr _ (by decide)) (h₁.keep.gpr _ (by decide))
   have w₂ := combWf_keep wf₂ h₂.keep.wr (h₂.keep.gpr _ (by decide)) (h₂.keep.gpr _ (by decide))
   refine combAgree w₁ w₂ (by rw [h₁.keep.wr, h₂.keep.wr, hw])
@@ -80,7 +80,7 @@ theorem combRcbLoop_rel (hL : TCombLay (c.combCfg d) size) (hT : TCombTop (c.com
     (hF₂ : TCombFixed (c.combCfg d) c.C base size t₀ k₂ T (c.combWords d))
     (hb₁ : tmv c.C (c.combCfg d).M.n base s₀ (c.combCfg d).S.b3 = Fin.ofNat c.C.p (3 * c.C.b))
     (hb₂ : tmv c.C (c.combCfg d).M.n base t₀ (c.combCfg d).S.b3 = Fin.ofNat c.C.p (3 * c.C.b))
-    (wf₁ : VG.X86.Taint.Wf (combτAt scratchSecond) s₀) (wf₂ : VG.X86.Taint.Wf (combτAt scratchSecond) t₀)
+    (wf₁ : VG.X86.Taint.Wf (combτAt scratchSecond (20 + c.dep)) s₀) (wf₂ : VG.X86.Taint.Wf (combτAt scratchSecond (20 + c.dep)) t₀)
     (hw : s₀.wr = t₀.wr) (he : s₀.gpr .esp = t₀.gpr .esp) (n : Nat) :
     RelCT isa (fun s t => 1 ≤ n ∧ n ≤ (c.combCfg d).J ∧
       TCombInv (c.combCfg d) c.C base size k₁ T (c.combWords d) s₀ s n ∧
@@ -128,7 +128,7 @@ theorem gMulRcb_rel (hc : CfgOk c) (hC : Law c.C) (hT : CombTbls c) (hcd : c.com
   have htop := hd.top hh hj
   have hL := tcombLay hc hd
   have hV := tcombVals hc hC ((hT d hcd).1 hh).1
-  have hedi : ∀ {x y : State}, Scr x base size → Scr y base size →
+  have hedi : ∀ {x y : State}, Scr x base size c.dep → Scr y base size c.dep →
       VG.X86.Taint.Agree (τr [.edi]) x y := fun hx hy =>
     agree_regs fun r hr => by
       rw [List.mem_singleton.mp hr]

@@ -164,7 +164,7 @@ theorem combCT : CombHamCT p521Comb p521d where
           native_taint_decide_sum [mulSumT, addSumT, subSumT]
         exact RelCT.taint (A := sseTaint) _ (fun _ _ h => h) hc
     sp := by
-      change SpOk hcombCode 20
+      change SpOk hcombCode (20 + _)
       exact ⟨NoSp.of_all (by lit_decide), by lit_decide⟩ }
 
 /-- The constant time of the comb, as the stages take it. -/

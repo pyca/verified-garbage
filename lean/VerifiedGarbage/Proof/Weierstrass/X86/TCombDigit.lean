@@ -79,7 +79,7 @@ theorem winIndex_ok (s : State) {w j : Nat} (hw : w < 2 ^ 32) (hj : j < 2 ^ 32)
       hr.1, hr.2.1, hr.2.2, ite_false]
 
 /-- The byte address is within the non-wrapping scratch region. -/
-theorem ea_winByte {s : State} {base : Addr} {size i d : Nat} (hs : Scr s base size)
+theorem ea_winByte {s : State} {base : Addr} {size i d : Nat} {dd : Nat} (hs : Scr s base size dd)
     (hc : s.gpr .ecx = s.gpr .edi + BitVec.ofNat 32 i) (hd : d + i < size) :
     s.ea (winByte d) = off base (d + i) := by
   change ((s.gpr .ecx + BitVec.ofNat 32 d).setWidth 64) = _
@@ -138,7 +138,7 @@ theorem magnitudeH_ok (s : State) {w v : Nat} (hw : w < 9) (hv : v < 2 ^ w)
 
 /-- The digit's magnitude into `eax` and `ebx`: `|k_j - H|` of window `j` of
 `k`, for `esi = j`, from its table of bits at `K.bits`. -/
-theorem digit_ok (K : TCombCfg) {s : State} {base : Addr} {size : Nat} (hs : Scr s base size)
+theorem digit_ok (K : TCombCfg) {s : State} {base : Addr} {size : Nat} {dd : Nat} (hs : Scr s base size dd)
     {k j N : Nat} (hw1 : 1 ≤ K.w) (hw : K.w < 9) (hj : K.w * j + K.w ≤ N) (hN : K.bits + N ≤ size)
     (hx : s.gpr .esi = BitVec.ofNat 32 j)
     (hbits : ∀ t < N, s.mem (off base (K.bits + t)) = if k.testBit t then 1 else 0) :
@@ -194,7 +194,7 @@ theorem eqMask_ok (s : State) {v a : Nat} (hv : v < 2 ^ 31) (ha : a < 2 ^ 31)
 
 /-- `ecx` all ones if digit `esi = j` is negative: if the top bit of its
 window is clear. -/
-theorem signMask_ok (K : TCombCfg) {s : State} {base : Addr} {size : Nat} (hs : Scr s base size)
+theorem signMask_ok (K : TCombCfg) {s : State} {base : Addr} {size : Nat} {dd : Nat} (hs : Scr s base size dd)
     {k j N : Nat} (hw1 : 1 ≤ K.w) (hw : K.w < 2 ^ 31) (hj : K.w * j + K.w ≤ N) (hN : K.bits + N ≤ size)
     (hx : s.gpr .esi = BitVec.ofNat 32 j)
     (hbits : ∀ t < N, s.mem (off base (K.bits + t)) = if k.testBit t then 1 else 0) :

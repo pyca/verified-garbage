@@ -60,11 +60,12 @@ theorem slCall {F : Impl.Weierstrass.Mont.Modulus} {M : Mod} {m : Nat} (hMn : M.
 /-- `[o] = [a] [b] R⁻¹ mod m`, on slots. -/
 theorem slMul_ok {F : Impl.Weierstrass.Mont.Modulus} {M : Mod} {m : Nat} (hMn : M.n = c.n)
     (hF : F.k = c.n ∧ F.m = m ∧ Mont.FnOk F) (h7 : c.n < 10) {base : Addr} {s : State}
-    (hs : Scr s base size) {o a b : Nat} (ho : o < 45)
-    (ha : a < 45) (hb : b < 45) (hB : sv c base s b < m) :
+    {d : Nat} (hs : Scr s base size d) {o a b : Nat} (ho : o < 45)
+    (ha : a < 45) (hb : b < 45) (hB : sv c base s b < m)
+    (hd : Mont.mulDepth F ≤ d := by cfg_dep) :
     WP isa (Mont.mulCall F (c.sl o) (c.sl a) (c.sl b)) s fun s' => CKeep M base c.wk (c.sl o) s s' ∧
       sv c base s' o < m ∧ sv c base s' o * 2 ^ (64 * c.n) % m = sv c base s a * sv c base s b % m := by
-  have := mulC_ok (slCall hMn hF) hs (by rw [hMn]; exact sl_below_wk c ho) (by rw [hMn]; exact sl_below_wk c ha)
+  have := mulC_ok (slCall hMn hF) (hs.mono hd) (by rw [hMn]; exact sl_below_wk c ho) (by rw [hMn]; exact sl_below_wk c ha)
     (by rw [hMn]; exact sl_below_wk c hb) (by rw [hMn]; exact hB)
   rw [hMn] at this
   exact this
@@ -72,7 +73,7 @@ theorem slMul_ok {F : Impl.Weierstrass.Mont.Modulus} {M : Mod} {m : Nat} (hMn : 
 /-- `[o] = ([a] + [b]) mod m`, on slots. -/
 theorem slAdd_ok {F : Impl.Weierstrass.Mont.Modulus} {M : Mod} {m : Nat} (hMn : M.n = c.n)
     (hF : F.k = c.n ∧ F.m = m ∧ Mont.FnOk F) (h7 : c.n < 10) {base : Addr} {s : State}
-    (hs : Scr s base size) {o a b : Nat} (ho : o < 45)
+    {d : Nat} (hs : Scr s base size d) {o a b : Nat} (ho : o < 45)
     (ha : a < 45) (hb : b < 45) (hAB : sv c base s a + sv c base s b < 2 * m) :
     WP isa (Mont.addCall F (c.sl o) (c.sl a) (c.sl b)) s fun s' => CKeep M base c.wk (c.sl o) s s' ∧
       sv c base s' o = (sv c base s a + sv c base s b) % m := by

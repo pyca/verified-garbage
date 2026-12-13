@@ -84,18 +84,18 @@ theorem pkKeepArgAgree {c : Cfg} {s₀ t₀ s t : State} {extra₁ extra₂ : Li
 
 /-- The static-table scan's scratch region is the second writable argument. -/
 theorem pkKeepCombWf {c : Cfg} {s₀ s : State} {extra : List Region} (hp : PkPre c s₀ extra)
-    (ks : Keep c s₀ (ptr s₀ 2) s) : VG.X86.Taint.Wf combτ s := by
+    (ks : Keep c s₀ (ptr s₀ 2) s) : VG.X86.Taint.Wf (combτAt true (20 + c.dep)) s := by
   refine VG.X86.Taint.Wf.entryRoom rfl ⟨?_, ?_, ?_, ?_, ?_⟩ fun _ => ⟨?_, ?_⟩
   rotate_right 2
-  · rw [ks.esp]; exact Nat.le_trans (Cfg.stk_ge c) hp.sp_lo
+  · rw [ks.esp]; exact Nat.le_trans (Cfg.stk_dep c) hp.sp_lo
   · rw [ks.esp, ks.wr, hp.wr]
     simp only [List.mem_cons, List.not_mem_nil, or_false]
     rintro r (rfl | rfl)
-    · exact hp.stk_out.sub_left (stk20_sub (Cfg.stk_ge c) hp.sp_lo)
-    · exact hp.stk_sc.sub_left (stk20_sub (Cfg.stk_ge c) hp.sp_lo)
+    · exact hp.stk_out.sub_left (stk20_sub (Cfg.stk_dep c) hp.sp_lo)
+    · exact hp.stk_sc.sub_left (stk20_sub (Cfg.stk_dep c) hp.sp_lo)
   · intro _
     rw [ks.wr, hp.wr]
-    refine ⟨by simp [combτ, combτAt, size], ?_, ?_⟩
+    refine ⟨by simp [combτAt, size], ?_, ?_⟩
     · simpa using hp.out_sc
     · simp only [List.mem_cons, List.not_mem_nil, or_false]
       rintro r (rfl | rfl)

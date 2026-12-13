@@ -23,8 +23,8 @@ namespace VG.Proof.Weierstrass.X86.Inv
 open VG VG.X86 VG.X86.Wp VG.Impl.Mont.X86 VG.Impl.Weierstrass.X86.Inv
   VG.Proof.Mont.X86 VG.Proof.Mont
 
-theorem maskCopy_ok {size : Nat} (c : Bool) : ∀ (k : Nat) {s : State} {base : Addr} {o a : Nat},
-    Scr s base size → s.gpr .ecx = (if c then BitVec.allOnes 32 else 0) →
+theorem maskCopy_ok {size dd : Nat} (c : Bool) : ∀ (k : Nat) {s : State} {base : Addr} {o a : Nat},
+    Scr s base size dd → s.gpr .ecx = (if c then BitVec.allOnes 32 else 0) →
     o + 4 * k ≤ size → a + 4 * k ≤ size → (o ≤ a ∨ a + 4 * k ≤ o) →
     WP isa (.block (maskCopy k o a)) s fun u =>
       val32 u.mem base o k = (if c then val32 s.mem base a k else 0) ∧
@@ -80,7 +80,7 @@ theorem signMask_eq (x : BitVec 32) :
   split <;> decide
 
 theorem maskOf_ok {s : State} {base : Addr} {size coefficient : Nat}
-    (hs : Scr s base size) (hc : coefficient + 4 ≤ size) :
+    {dd : Nat} (hs : Scr s base size dd) (hc : coefficient + 4 ≤ size) :
     WP isa (.block (maskOf coefficient)) s fun u =>
       u.gpr .ecx = (if 2 ^ 31 ≤ w32 s.mem base coefficient then BitVec.allOnes 32 else 0) ∧
       Keeps [.eax, .ecx] s u ∧ u.mem = s.mem := by
@@ -109,7 +109,7 @@ open VG VG.X86 VG.X86.Wp VG.Impl.Mont.X86 VG.Impl.Weierstrass.X86.Inv
   VG.Proof.Mont.X86 VG.Proof.Mont VG.Proof.Weierstrass
 
 theorem correction_ok {s : State} {base : Addr} {size coefficient acc src tmp k : Nat}
-    (hs : Scr s base size) (hc : coefficient + 4 ≤ size) (ha : acc + 4 * (k + 2) ≤ size)
+    {dd : Nat} (hs : Scr s base size dd) (hc : coefficient + 4 ≤ size) (ha : acc + 4 * (k + 2) ≤ size)
     (hb : src + 4 * (k + 1) ≤ size) (ht : tmp + 4 * (k + 1) ≤ size)
     (st : tmp + 4 * (k + 1) ≤ acc ∨ acc + 4 * (k + 2) ≤ tmp)
     (sb : tmp ≤ src ∨ src + 4 * (k + 1) ≤ tmp) :
@@ -161,7 +161,7 @@ theorem addInPlace_eq (dst src n : Nat) :
     addInPlace dst src n = chainK .add .adc dst dst src n := rfl
 
 theorem addIfNeg_ok {s : State} {base : Addr} {size acc modulus tmp n : Nat}
-    (hs : Scr s base size) (ha : acc + 4 * (n + 1) ≤ size) (hm : modulus + 4 * n ≤ size)
+    {dd : Nat} (hs : Scr s base size dd) (ha : acc + 4 * (n + 1) ≤ size) (hm : modulus + 4 * n ≤ size)
     (ht : tmp + 4 * (n + 1) ≤ size)
     (sta : tmp + 4 * (n + 1) ≤ acc ∨ acc + 4 * (n + 1) ≤ tmp)
     (stm : tmp + 4 * (n + 1) ≤ modulus ∨ modulus + 4 * n ≤ tmp) :
@@ -221,7 +221,7 @@ theorem shr_word32 (lo hi : BitVec 32) :
   omega_arith
 
 theorem shrTail_ok {s : State} {base : Addr} {size dst : Nat}
-    (hs : Scr s base size) (hd : dst + 4 ≤ size) :
+    {dd : Nat} (hs : Scr s base size dd) (hd : dst + 4 ≤ size) :
     WP isa (.block (shrTail dst)) s fun u =>
       w32 u.mem base dst = ((s.gpr .eax).toNat / 2 ^ 30 + 4 * (s.gpr .ebx).toNat) % 2 ^ 32 ∧
       Keeps [.eax, .ebx] s u ∧ Outside base dst 4 s.mem u.mem := by
@@ -244,7 +244,7 @@ theorem shrTail_ok {s : State} {base : Addr} {size dst : Nat}
     exact writeW32_outside _ _ _ (by omega_arith)
 
 theorem shrStep_ok {s : State} {base : Addr} {size dst src j : Nat}
-    (hs : Scr s base size) (hd : dst + 4 * j + 4 ≤ size) (ha : src + 4 * (j + 1) + 4 ≤ size) :
+    {dd : Nat} (hs : Scr s base size dd) (hd : dst + 4 * j + 4 ≤ size) (ha : src + 4 * (j + 1) + 4 ≤ size) :
     WP isa (.block (shrStep dst src j)) s fun u =>
       w32 u.mem base (dst + 4 * j) =
         (w32 s.mem base (src + 4 * j) / 2 ^ 30 + 4 * w32 s.mem base (src + 4 * (j + 1))) % 2 ^ 32 ∧
@@ -275,7 +275,7 @@ open VG VG.X86 VG.X86.Wp VG.Impl.Mont.X86 VG.Impl.Weierstrass.X86.Inv
   VG.Proof.Mont.X86 VG.Proof.Mont
 
 theorem shrRows_ok {s : State} {base : Addr} {size dst src n : Nat}
-    (hs : Scr s base size) (ha : src + 4 * n ≤ size) (hd : dst + 4 * n ≤ size)
+    {dd : Nat} (hs : Scr s base size dd) (ha : src + 4 * n ≤ size) (hd : dst + 4 * n ≤ size)
     (sep : dst + 4 * n ≤ src ∨ src + 4 * n ≤ dst) :
     ∀ j, j + 1 ≤ n → WP isa (.block ((List.range j).flatMap (shrStep dst src))) s fun u =>
       val32 u.mem base dst j = val32 s.mem base src (j + 1) / 2 ^ 30 % 2 ^ (32 * j) ∧
@@ -301,7 +301,7 @@ def sext32 (m : Mem) (base : Addr) (src n : Nat) : Nat :=
     (if 2 ^ 31 ≤ w32 m base (src + 4 * (n - 1)) then 2 ^ 32 - 1 else 0)
 
 theorem shr30_ok {s : State} {base : Addr} {size dst src n : Nat}
-    (hs : Scr s base size) (hn : 1 ≤ n) (ha : src + 4 * n ≤ size) (hd : dst + 4 * n ≤ size)
+    {dd : Nat} (hs : Scr s base size dd) (hn : 1 ≤ n) (ha : src + 4 * n ≤ size) (hd : dst + 4 * n ≤ size)
     (sep : dst + 4 * n ≤ src ∨ src + 4 * n ≤ dst) :
     WP isa (.block (shr30 dst src n)) s fun u =>
       val32 u.mem base dst n = sext32 s.mem base src n / 2 ^ 30 % 2 ^ (32 * n) ∧
