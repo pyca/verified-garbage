@@ -177,6 +177,8 @@ def partOf (P : Par) (st : List (Nat × T)) (m : MemOp) (w : Nat) : Option (T ×
 def bcT (x : T × Nat) : T := .perm x.1 (85 * x.2)
 def lo1T (x : T × Nat) : T := .mask (.perm x.1 x.2) 64 0 0 0
 def lo2T (x : T × Nat) : T := .mask (.perm x.1 (x.2 + 4 * (x.2 + 1))) 64 64 0 0
+/-- Two quadwords of memory, in both halves. -/
+def bi2T (x : T × Nat) : T := .perm x.1 (x.2 + 4 * (x.2 + 1) + 16 * x.2 + 64 * (x.2 + 1))
 
 /-- What a shift left by `w` does, for a `w` that is 0, 1 or at least 64: whether it shifts by one, and the bits it leaves. -/
 def cntBit (w : Nat) : Option (Nat × Nat) :=
@@ -306,6 +308,7 @@ def VSym.step (P : Par) (σ : VSym) : Instr → Option VSym
   | .vpbroadcastqLoad d m => (partOf P σ.st m 1).map fun x => σ.set (.lo d) (bcT x)
   | .vmovqLoad d m => (partOf P σ.st m 1).map fun x => σ.set (.lo d) (lo1T x)
   | .vmovdquLoad .l128 d m => (partOf P σ.st m 2).map fun x => σ.set (.lo d) (lo2T x)
+  | .vbroadcasti128 d m => (partOf P σ.st m 2).map fun x => σ.set (.lo d) (bi2T x)
   | .vmovdquStore .l128 m r => (baseOff m).bind fun bo =>
     if bo.1 = .rdi ∧ bo.2 % 32 = P.al ∧ bo.2 + 32 ≤ P.win ∧ inZ P.zs bo.2 = true then
       some { σ with st := (bo.2, .blend (look σ.st bo.2) (σ.get (.lo r)) 3) :: σ.st }
@@ -376,6 +379,7 @@ def VSym.act (P : Par) : Instr → Act T (List (Nat × T))
   | .vpbroadcastqLoad d m => .r0 (vi (.lo d)) fun st => (partOf P st m 1).map bcT
   | .vmovqLoad d m => .r0 (vi (.lo d)) fun st => (partOf P st m 1).map lo1T
   | .vmovdquLoad .l128 d m => .r0 (vi (.lo d)) fun st => (partOf P st m 2).map lo2T
+  | .vbroadcasti128 d m => .r0 (vi (.lo d)) fun st => (partOf P st m 2).map bi2T
   | .vmovdquStore .l128 m r => .s1 (vi (.lo r)) fun st x => (baseOff m).bind fun bo =>
     if bo.1 = .rdi ∧ bo.2 % 32 = P.al ∧ bo.2 + 32 ≤ P.win ∧ inZ P.zs bo.2 = true then some ((bo.2, .blend (look st bo.2) x 3) :: st) else none
   | _ => .bad
@@ -432,6 +436,7 @@ theorem VSym.step_act (P : Par) (g : Nat → T) (st : List (Nat × T)) (i : Inst
     cases baseOff _ with
     | none => rfl
     | some bo => simp only [Option.bind_some]; split <;> rfl
+  · simp only [Act.app, Option.map_map]; rfl
   · simp only [Act.app, Option.map_map]; rfl
   · simp only [Act.app, Option.map_map]; rfl
   · simp only [Act.app, Option.map_map]; rfl
@@ -667,6 +672,9 @@ theorem part_ok {P : Par} {s₀ : State} (hc : Ctx P s₀) {σ : VSym} {s : Stat
 theorem sel_bc : ∀ k < 4, ∀ j < 4, sel4 (85 * k) j = k := by decide
 
 theorem sel_lo2 : ∀ k < 3, ∀ j < 2, sel4 (k + 4 * (k + 1)) j = k + j := by decide
+
+theorem sel_bi2 : ∀ k < 3, sel4 (k + 4 * (k + 1) + 16 * k + 64 * (k + 1)) 0 = k ∧ sel4 (k + 4 * (k + 1) + 16 * k + 64 * (k + 1)) 1 = k + 1 ∧
+    sel4 (k + 4 * (k + 1) + 16 * k + 64 * (k + 1)) 2 = k ∧ sel4 (k + 4 * (k + 1) + 16 * k + 64 * (k + 1)) 3 = k + 1 := by decide
 
 theorem m64 (x : BitVec 64) : x &&& BitVec.ofNat 64 (2 ^ 64 - 1) = x := by
   rw [show BitVec.ofNat 64 (2 ^ 64 - 1) = BitVec.allOnes 64 by decide, BitVec.and_allOnes]
@@ -1359,6 +1367,22 @@ theorem sstep_ok {P : Par} {s₀ : State} (hc : Ctx P s₀) {σ σ' : VSym} {s :
       rw [qword, show 64 * i = 8 * (8 * i) by omega_using [], r1]
       exact (hq i hi).trans (congrArg (x.1.eval s₀) (sel_lo2 x.2 (by omega_using [hk]) i hi).symm)
     exact h.set (lo_ok (.inr ⟨rfl, q 1 (by decide)⟩) (q 0 (by decide)))
+  · rename_i d m
+    obtain ⟨x, hx, e⟩ := Option.map_eq_some_iff.1 e
+    cases e
+    obtain ⟨hk, hin, hq⟩ := part_ok hc h hx
+    refine ⟨_, by simp only [exec, State.load128, show InRegions (s.rd ++ s.wr) (s.ea m) 16 from hin, ite_true, Option.map_some]; rfl, ?_⟩
+    rw [setV_lo]
+    have q (i : Nat) (hi : i < 2) : qword (s.mem.readW (s.ea m) 128) i = x.1.eval s₀ (x.2 + i) := by
+      have r1 := readW_extract s.mem (s.ea m) (w := 128) (k := 8 * i) (n := 8) (by omega_using [hi])
+      rw [qword, show 64 * i = 8 * (8 * i) by omega_using [], r1]
+      exact hq i hi
+    refine h.set fun k hk' => ?_
+    rw [qword256_eq]
+    have e := sel_bi2 x.2 (by omega_using [hk])
+    rcases VG.X86_64.cases4 hk' with rfl | rfl | rfl | rfl <;>
+      simp only [Nat.reduceDiv, Nat.reduceMod, Nat.reduceMul, lane_app0, lane_app1, bi2T, T.eval, e.1, e.2.1, e.2.2.1, e.2.2.2] <;>
+      first | exact q 0 (by decide) | exact q 1 (by decide)
   · obtain ⟨s', e1, e2⟩ := store128_ok hc h e
     exact ⟨s', e1, e2⟩
   · cases e

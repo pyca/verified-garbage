@@ -26,6 +26,10 @@ def nb (i : Nat) : Nat := if i = 0 then 2 ^ 52 - 2 ^ 4 + 2 ^ 36 else if i = 2 th
 /-- The constants of `pool` and, from byte `256` on, `nb 0`, `nb 1` and `nb 2`. -/
 def poolN : List K4 := pool ++ [K4.all 0, K4.all (nb 0), K4.all (nb 1), K4.all (nb 2)]
 
+/-- Their words, and their number. -/
+def kwN : List Nat := poolN.flatMap fun k => [k.w0, k.w1, k.w2, k.w3]
+def knumN : Nat := kwN.foldr (fun w a => w + 2 ^ 64 * a) 0
+
 def kNB (i : Nat) : MemOp := at_ .r10 (if i = 0 then 256 else if i = 2 then 320 else 288)
 
 /-- `x`'s limbs plus `nb`, as halves: the low four limbs' into `ymm0`–`ymm7`, and the high four's into their slots. -/
