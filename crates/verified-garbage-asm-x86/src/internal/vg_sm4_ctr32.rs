@@ -50,6 +50,7 @@ jne 27b
 .base64 "g+lA8w9/QRjzD39BKPMPf0E48w9/QUg54Q=="
 jne 28b
 .base64 "uQAAAACNpCTYBQAAww=="
+.skip 768, 0xcc
 .p2align 6"#,
         vg_sm4_prepare_keys = sym crate::sm4::vg_sm4_prepare_keys::vg_sm4_prepare_keys,
         vg_sm4_crypt_prepared = sym crate::sm4::vg_sm4_crypt_prepared::vg_sm4_crypt_prepared,

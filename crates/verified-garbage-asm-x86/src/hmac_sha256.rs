@@ -66,6 +66,7 @@ call {vg_hmac_sha256_init_scratch_shani}
 jne 26b
 .base64 "uQAAAACNpCRYBgAA"
 jmp 21b
+.skip 832, 0xcc
 .p2align 6"#,
         vg_sha256_init_core = sym super::sha256::vg_sha256_init_core::vg_sha256_init_core,
         vg_sha256_compress_shani = sym super::sha256::vg_sha256_compress_shani::vg_sha256_compress_shani,
@@ -168,6 +169,7 @@ call {vg_hmac_sha256_init_scratch}
 jne 26b
 .base64 "uQAAAACNpCRYBgAA"
 jmp 21b
+.skip 832, 0xcc
 .p2align 6"#,
         vg_sha256_init_core = sym super::sha256::vg_sha256_init_core::vg_sha256_init_core,
         vg_sha256_compress = sym super::sha256::vg_sha256_compress::vg_sha256_compress,

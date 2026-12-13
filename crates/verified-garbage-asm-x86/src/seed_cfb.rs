@@ -92,6 +92,7 @@ jne 22b
 .base64 "g+lA8w9/QRjzD39BKPMPf0E48w9/QUg54Q=="
 jne 23b
 .base64 "uQAAAACNpCREBwAAjaQktPj//7kAAAAAiQwkiUwkBIlMJAiJTCQMiUwkEIlMJBSJTCQYiUwkHImMJEgHAACNpCRMBwAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
+.skip 960, 0xcc
 .p2align 6"#,
         vg_seed_crypt16_sse2 = sym super::seed::vg_seed_crypt16_sse2::vg_seed_crypt16_sse2,
         VG_SEED_SSE2 = sym super::consts::VG_SEED_SSE2,
@@ -239,6 +240,7 @@ jne 210b
 .base64 "g+lA8w9/QRjzD39BKPMPf0E48w9/QUg54Q=="
 jne 211b
 .base64 "uQAAAACNpCREBwAAjaQktPj//7kAAAAAiQwkiUwkBIlMJAiJTCQMiUwkEIlMJBSJTCQYiUwkHImMJEgHAACNpCRMBwAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
+.skip 960, 0xcc
 .p2align 6"#,
         vg_seed_crypt16_sse2 = sym super::seed::vg_seed_crypt16_sse2::vg_seed_crypt16_sse2,
         VG_SEED_SSE2 = sym super::consts::VG_SEED_SSE2,
@@ -354,6 +356,7 @@ jne 22b
 .base64 "g+lA8w9/QRjzD39BKPMPf0E48w9/QUg54Q=="
 jne 26b
 .base64 "uQAAAACNpCREBwAAjaQktPj//7kAAAAAiQwkiUwkBIlMJAiJTCQMiUwkEIlMJBSJTCQYiUwkHImMJEgHAACNpCRMBwAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
+.skip 960, 0xcc
 .p2align 6"#,
         vg_seed_crypt16_sse2 = sym super::seed::vg_seed_crypt16_sse2::vg_seed_crypt16_sse2,
         VG_SEED_SSE2 = sym super::consts::VG_SEED_SSE2,
@@ -469,6 +472,7 @@ jne 22b
 .base64 "g+lA8w9/QRjzD39BKPMPf0E48w9/QUg54Q=="
 jne 26b
 .base64 "uQAAAACNpCREBwAAjaQktPj//7kAAAAAiQwkiUwkBIlMJAiJTCQMiUwkEIlMJBSJTCQYiUwkHImMJEgHAACNpCRMBwAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
+.skip 960, 0xcc
 .p2align 6"#,
         vg_seed_crypt16_sse2 = sym super::seed::vg_seed_crypt16_sse2::vg_seed_crypt16_sse2,
         VG_SEED_SSE2 = sym super::consts::VG_SEED_SSE2,

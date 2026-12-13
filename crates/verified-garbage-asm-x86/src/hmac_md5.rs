@@ -66,6 +66,7 @@ call {vg_hmac_md5_init_scratch}
 jne 26b
 .base64 "uQAAAACNpCQYBAAA"
 jmp 21b
+.skip 512, 0xcc
 .p2align 6"#,
         vg_md5_init_core = sym super::md5::vg_md5_init_core::vg_md5_init_core,
         vg_md5_compress = sym super::md5::vg_md5_compress::vg_md5_compress,

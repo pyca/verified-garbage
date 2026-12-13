@@ -104,6 +104,7 @@ jmp 25f
 .base64 "g+lA8w9/QRTzD39BJPMPf0E08w9/QUQ54Q=="
 jne 26b
 .base64 "uQAAAACNpCTgBQAAjaQkHPr//7kAAAAAiUwkBIlMJAiJTCQMiUwkEIlMJBSJjCTYBQAAiYwk3AUAAImMJOAFAACNpCTkBQAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
+.skip 768, 0xcc
 .p2align 6"#,
         VG_CAMELLIA_SSE2 = sym super::consts::VG_CAMELLIA_SSE2,
     )
@@ -271,6 +272,7 @@ jne 212b
 .base64 "g+lA8w9/QRjzD39BKPMPf0E48w9/QUg54Q=="
 jne 213b
 .base64 "uQAAAACNpCQkBgAAjaQk2Pn//7kAAAAAiQwkiUwkBIlMJAiJTCQMiUwkEIlMJBSJTCQYiYwkJAYAAI2kJCgGAAC4AAAAALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
+.skip 832, 0xcc
 .p2align 6"#,
         vg_camellia_crypt16_sse2 = sym super::camellia::vg_camellia_crypt16_sse2::vg_camellia_crypt16_sse2,
         VG_CAMELLIA_SSE2 = sym super::consts::VG_CAMELLIA_SSE2,
@@ -447,6 +449,7 @@ jne 212b
 .base64 "g+lA8w9/QRjzD39BKPMPf0E48w9/QUg54Q=="
 jne 213b
 .base64 "uQAAAACNpCQkBgAAjaQk2Pn//7kAAAAAiQwkiUwkBIlMJAiJTCQMiUwkEIlMJBSJTCQYiYwkJAYAAI2kJCgGAAC4AAAAALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
+.skip 768, 0xcc
 .p2align 6"#,
         vg_camellia_crypt16_sse2 = sym super::camellia::vg_camellia_crypt16_sse2::vg_camellia_crypt16_sse2,
         VG_CAMELLIA_SSE2 = sym super::consts::VG_CAMELLIA_SSE2,

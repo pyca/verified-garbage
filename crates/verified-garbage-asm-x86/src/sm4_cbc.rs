@@ -84,6 +84,7 @@ jne 21b
 .base64 "g+lA8w9/QRjzD39BKPMPf0E48w9/QUg54Q=="
 jne 22b
 .base64 "uQAAAACNpCTYBQAAjaQkFPr//7kAAAAAiQwkiUwkBIlMJAiJTCQMiUwkEIlMJBSJTCQYiUwkHIlMJCCJTCQkiUwkKI2kJOwFAAC4AAAAALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
+.skip 768, 0xcc
 .p2align 6"#,
         vg_sm4_prepare_keys = sym super::sm4::vg_sm4_prepare_keys::vg_sm4_prepare_keys,
         vg_sm4_crypt_prepared = sym super::sm4::vg_sm4_crypt_prepared::vg_sm4_crypt_prepared,
@@ -215,6 +216,7 @@ jne 27b
 .base64 "g+lA8w9/QRjzD39BKPMPf0E48w9/QUg54Q=="
 jne 28b
 .base64 "uQAAAACNpCTYBQAAjaQkFPr//7kAAAAAiQwkiUwkBIlMJAiJTCQMiUwkEIlMJBSJTCQYiUwkHIlMJCCJTCQkiUwkKI2kJOwFAAC4AAAAALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
+.skip 768, 0xcc
 .p2align 6"#,
         vg_sm4_prepare_keys = sym super::sm4::vg_sm4_prepare_keys::vg_sm4_prepare_keys,
         vg_sm4_crypt_prepared = sym super::sm4::vg_sm4_crypt_prepared::vg_sm4_crypt_prepared,

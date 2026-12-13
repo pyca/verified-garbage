@@ -66,6 +66,7 @@ call {vg_hmac_sha512_init_scratch}
 jne 26b
 .base64 "uQAAAACNpCRoDQAA"
 jmp 21b
+.skip 1856, 0xcc
 .p2align 6"#,
         vg_sha512_init_core = sym super::sha512::vg_sha512_init_core::vg_sha512_init_core,
         vg_sha512_compress = sym super::sha512::vg_sha512_compress::vg_sha512_compress,

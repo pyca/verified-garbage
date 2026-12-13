@@ -181,6 +181,7 @@ jne 22b
 .base64 "g+lA8w9/QRTzD39BJPMPf0E08w9/QUQ54Q=="
 jne 28b
 .base64 "uQAAAACNpCTUBQAAjaQkGPr//7kAAAAAiQwkiUwkBIlMJAiJTCQMiUwkEIlMJBSJTCQYiUwkHIlMJCCJTCQkjaQk6AUAALgAAAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
+.skip 768, 0xcc
 .p2align 6"#,
         vg_sm4_crypt_prepared = sym super::sm4::vg_sm4_crypt_prepared::vg_sm4_crypt_prepared,
     )
@@ -307,6 +308,7 @@ jne 22b
 .base64 "g+lA8w9/QRTzD39BJPMPf0E08w9/QUQ54Q=="
 jne 28b
 .base64 "uQAAAACNpCTUBQAAjaQkGPr//7kAAAAAiQwkiUwkBIlMJAiJTCQMiUwkEIlMJBSJTCQYiUwkHIlMJCCJTCQkjaQk6AUAALgAAAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
+.skip 768, 0xcc
 .p2align 6"#,
         vg_sm4_crypt_prepared = sym super::sm4::vg_sm4_crypt_prepared::vg_sm4_crypt_prepared,
     )

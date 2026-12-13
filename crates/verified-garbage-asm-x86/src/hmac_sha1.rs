@@ -70,6 +70,7 @@ call {vg_hmac_sha1_init_scratch_shani}
 jne 26b
 .base64 "uQAAAACNpCR4BAAA"
 jmp 21b
+.skip 512, 0xcc
 .p2align 6"#,
         vg_sha1_init_core = sym super::sha1::vg_sha1_init_core::vg_sha1_init_core,
         vg_sha1_compress_shani = sym super::sha1::vg_sha1_compress_shani::vg_sha1_compress_shani,
@@ -176,6 +177,7 @@ call {vg_hmac_sha1_init_scratch}
 jne 26b
 .base64 "uQAAAACNpCR4BAAA"
 jmp 21b
+.skip 512, 0xcc
 .p2align 6"#,
         vg_sha1_init_core = sym super::sha1::vg_sha1_init_core::vg_sha1_init_core,
         vg_sha1_compress = sym super::sha1::vg_sha1_compress::vg_sha1_compress,

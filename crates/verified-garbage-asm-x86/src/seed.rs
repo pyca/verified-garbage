@@ -174,6 +174,7 @@ jne 210b
 .base64 "g+lA8w9/QRTzD39BJPMPf0E08w9/QUQ54Q=="
 jne 211b
 .base64 "uQAAAACNpCRABwAAjaQkuPj//7kAAAAAiQwkiUwkBIlMJAiJTCQMiUwkEIlMJBSJTCQYiYwkRAcAAI2kJEgHAAC4AAAAALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
+.skip 960, 0xcc
 .p2align 6"#,
         vg_seed_crypt16_sse2 = sym super::seed::vg_seed_crypt16_sse2::vg_seed_crypt16_sse2,
         VG_SEED_SSE2 = sym super::consts::VG_SEED_SSE2,
@@ -319,6 +320,7 @@ jne 210b
 .base64 "g+lA8w9/QRTzD39BJPMPf0E08w9/QUQ54Q=="
 jne 211b
 .base64 "uQAAAACNpCRABwAAjaQkuPj//7kAAAAAiQwkiUwkBIlMJAiJTCQMiUwkEIlMJBSJTCQYiYwkRAcAAI2kJEgHAAC4AAAAALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
+.skip 960, 0xcc
 .p2align 6"#,
         vg_seed_crypt16_sse2 = sym super::seed::vg_seed_crypt16_sse2::vg_seed_crypt16_sse2,
         VG_SEED_SSE2 = sym super::consts::VG_SEED_SSE2,
