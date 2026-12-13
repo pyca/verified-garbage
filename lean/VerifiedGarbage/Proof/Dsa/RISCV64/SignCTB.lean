@@ -1079,13 +1079,13 @@ theorem stSV {v : VD} {s : State} {c : Prog isa} {Q : State → Prop} (h : TS v 
   refine stINV h fun t K I h24 h4 r25 => ?_
   have hL := K.base.ok
   obtain hd : v.d < 2 ^ 16 := by show min v.dl 64 < 2 ^ 16; simp only [Nat.reducePow]; omega_using []
-  exact WP.seq (WP.mono (sValue_ok hL K.qs I (K.base.dig8 h.2.1.full) K.lens hqb hd
+  exact WP.seq (WP.mono (sValue_ok hL K.qs I (K.base.dig8 h.2.1.full) K.base.hsig K.lens hqb hd
       (K.base.hdg.take (Nat.min_le_left _ _)) K.os.key (by rw [K.q0]; omega_using [hq, hqo]) (by rw [K.q0]; exact hqo)
       (by rw [K.q0]; exact h24) (by rw [K.q0]; exact h4) (by rw [K.q0]; exact r25) (by rw [K.q0]; exact h.hz _))
     fun u ⟨⟨Q, _, _, _, qa⟩, k⟩ => hc u (K.withQ Q k qa))
 
-theorem pinsTl183 {Φ : VD → State → Prop} (hsem : ∀ v u, Φ v u → TS v u) :
-    Pins (At Φ FTl 183) [.s6, .s11, .ra, .a7, .s5, .t0, .s7, .s8] :=
+theorem pinsTl160 {Φ : VD → State → Prop} (hsem : ∀ v u, Φ v u → TS v u) :
+    Pins (At Φ FTl 160) [.s6, .s11, .ra, .a7, .s5, .t0, .s7, .s8] :=
   pins_at_fix (fun v => fixB v ++ envQ v ++ [(.s7, oOf v), (.s8, BitVec.ofNat 64 v.L.ql)]) (fun _ => rfl)
     fun v _ h => by
     refine WP.of_flat (c := .seq Sign.gk (.seq Sign.rRanges (.seq Verify.rrQ
@@ -1162,8 +1162,8 @@ theorem tail_rel {Ψ : VD → State → Prop} (runT : ∀ v s, Ψ v s → WP isa
   refine chain_cons runT (m := 96) (by decide) (two_taint _ (pinsTl93 hsem) (by taint_decide)) ?_
   refine chain_cons runT (m := 98) (by decide) (two_taint _ (pinsTl96 hsem) (by taint_decide)) ?_
   refine chain_cons runT (m := 112) (by decide) (two_taint _ (pinsTl98 hsem) (by taint_decide)) ?_
-  refine chain_cons runT (m := 183) (by decide) (two_taint _ (pinsTl112 hsem) (by taint_decide)) ?_
-  exact two_taint _ (pinsTl183 hsem) (by taint_decide)
+  refine chain_cons runT (m := 160) (by decide) (two_taint _ (pinsTl112 hsem) (by taint_decide)) ?_
+  exact two_taint _ (pinsTl160 hsem) (by taint_decide)
 
 theorem dropKP : FBs.drop 26 = FTl := by kernel_rfl
 

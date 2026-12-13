@@ -33,7 +33,7 @@ x, the nonce or the digest, only on their lengths and on the public key.
 namespace VG.Impl.Dsa.RISCV64.Sign
 
 open VG VG.RISCV64 VG.Impl.Bignum VG.Impl.Bignum.RISCV64 VG.Impl.Dsa.RISCV64
-open VG.Impl.Bignum.RISCV64.PublicChecked (base montOp)
+open VG.Impl.Bignum.RISCV64.PublicChecked (base montOp montOpC)
 
 /-- The header's byte offset of `out`. -/
 def hOut : Nat := 24
@@ -103,13 +103,15 @@ def sel (o a b : Nat) : Prog isa :=
   .seq (.block (base .a2 o ++ base .a5 a ++ base .a6 b)) selectAcc64
 
 /-- In the Q space, with w in array 4, `R² mod q` in array 24 and r in array
-25: `s = w (z + x r) mod q` into array 6. -/
+25: `s = w (z + x r) mod q` into array 6. The multiplications are calls of
+`vg_bignum_mont_tail`, which write `ra`, so the nonce's address back into
+`ra` from `hSig` after them. -/
 def sValue : Prog isa :=
   .seq Verify.scalar (.seq (zeroArr 7) (.seq (addMod 6 6 7)
     (.seq (.block (ptrX ++ [.addi .s9 .s7 0, .addi .s10 .s8 0])) (.seq ModArith.reduce64
       (.seq (copy 5 1) (.seq (copy 1 24)
-        (.seq (montOp 5 5 25) (.seq (montOp 5 5 1) (.seq (addMod 6 6 5) (.seq (montOp 6 6 4)
-          (montOp 6 6 1)))))))))))
+        (.seq (montOpC 5 5 25) (.seq (montOpC 5 5 1) (.seq (addMod 6 6 5) (.seq (montOpC 6 6 4)
+          (.seq (montOpC 6 6 1) (.block [.load .d .ra .s6 hSig]))))))))))))
 
 /-- r and s, selected with 0 by the mask (`hMask &=` the mask of `s ≠ 0`), to
 `out`; `a0 :=` the mask's low bit. -/
