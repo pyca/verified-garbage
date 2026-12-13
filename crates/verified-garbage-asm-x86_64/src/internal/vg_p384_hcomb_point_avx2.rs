@@ -47,8 +47,6 @@ xor    rax,rdx
 add    rax,0x1
 mov    r8,rax
 mov    r8,rax
-cmp    r8,0x1
-sbb    r12,r12
 mov    rax,rbx
 and    rax,0xf
 mov    ecx,0xc00
@@ -350,14 +348,14 @@ vpshufb ymm7,ymm13,YMMWORD PTR [rdi+5280]
 vpermq ymm7,ymm7,0xd8
 vpxor ymm7,ymm7,ymm10
 vpsubq ymm7,ymm7,ymm10
-vmovdqu YMMWORD PTR [rdi+2240],ymm0
-vmovdqu YMMWORD PTR [rdi+2272],ymm1
-vmovdqu YMMWORD PTR [rdi+2304],ymm2
-vmovdqu YMMWORD PTR [rdi+2336],ymm3
-vmovdqu YMMWORD PTR [rdi+2368],ymm4
-vmovdqu YMMWORD PTR [rdi+2400],ymm5
-vmovdqu YMMWORD PTR [rdi+2432],ymm6
-vmovdqu YMMWORD PTR [rdi+2464],ymm7
+vmovdqu YMMWORD PTR [r12+0],ymm0
+vmovdqu YMMWORD PTR [r12+32],ymm1
+vmovdqu YMMWORD PTR [r12+64],ymm2
+vmovdqu YMMWORD PTR [r12+96],ymm3
+vmovdqu YMMWORD PTR [r12+128],ymm4
+vmovdqu YMMWORD PTR [r12+160],ymm5
+vmovdqu YMMWORD PTR [r12+192],ymm6
+vmovdqu YMMWORD PTR [r12+224],ymm7
 xor    rbx,0x3f
 ret
 .p2align 6"#,
