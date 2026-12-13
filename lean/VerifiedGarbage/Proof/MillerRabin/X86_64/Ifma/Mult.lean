@@ -219,7 +219,7 @@ theorem MrOk.ends (hl : MrOk l) : (∀ j < 4, oT l j + l.NB ≤ size l) ∧ oS l
 
 section Sel
 
-private theorem gprK (s : State) (k : KReg) (v : BitVec 64) : (s.setK k v).gpr = s.gpr := rfl
+private theorem gprK (s : State) (k : KReg) (v : BitVec 64) (r : Reg) : (s.setK k v).gpr r = s.gpr r := rfl
 private theorem vyK (s : State) (k : KReg) (v : BitVec 64) (r : VReg) : (s.setK k v).vy r = s.vy r := by
   cases r <;> rfl
 
@@ -649,7 +649,8 @@ theorem eq2_ok (hl : MrOk l) {s : State} {B : Addr} {d : Reg} {a b : Nat} (hd : 
     · rw [hu]
       have hne : d ≠ .rax := by rcases hd with rfl | rfl <;> decide
       try simp only [gprK, vyK]
-      rw [State.setReg32, RegUpd.gpr_setReg_of_ne _ _ hne, State.setReg32, RegUpd.gpr_setReg_self, RegUpd.gpr_setReg_self]
+      rw [State.setReg32, RegUpd.gpr_setReg_of_ne _ _ hne, State.setReg32, RegUpd.gpr_setReg_self, gprK,
+        RegUpd.gpr_setReg_self]
       have hv : ((t.setReg d ((cmpUqMask true (t.vy (vreg 0)) (t.vy (vreg 4))).setWidth 64)).vy (vreg 1)) = t.vy (vreg 1) ∧
         ((t.setReg d ((cmpUqMask true (t.vy (vreg 0)) (t.vy (vreg 4))).setWidth 64)).vy (vreg 4)) = t.vy (vreg 4) := ⟨rfl, rfl⟩
       rw [hv.1, hv.2, decide_eq_decide.mpr (hM _ _ h0), decide_eq_decide.mpr (hM _ _ h1)]
@@ -657,7 +658,7 @@ theorem eq2_ok (hl : MrOk l) {s : State} {B : Addr} {d : Reg} {a b : Nat} (hd : 
       simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
       rw [ku.gpr (by simp [hr.1, hr.2.1])]
       try simp only [gprK]
-      rw [State.setReg32, RegUpd.gpr_setReg_of_ne _ _ hr.1, State.setReg32,
+      rw [State.setReg32, RegUpd.gpr_setReg_of_ne _ _ hr.1, State.setReg32, gprK,
         RegUpd.gpr_setReg_of_ne _ _ hr.2.1]
       exact k.gpr (by simp [hr.1, hr.2.2.1, hr.2.2.2.1, hr.2.2.2.2])
 
