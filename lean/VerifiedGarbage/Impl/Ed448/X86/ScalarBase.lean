@@ -33,8 +33,9 @@ others zero (`combVal`). Column `j`, from 30 down to 0 (`combRounds`), adds comb
 `c`'s signed entry for `c = 2, 1, 0` (`combColumn`, `combStep`): the index of its entry
 is its four low teeth's bits, each compared with the top tooth's (`digit`; the
 teeth are 31 bytes apart, from `BITS + j + 155 c`); the entry is selected into
-slots 8 and 9 from comb `c`'s 16 (`select` reads every entry of the table, and
-ORs in its words under the mask of its index being the digit's; the static
+slots 8 and 9 from comb `c`'s 16 (`scan`, a loop from entry 15 down to 0, reads
+every entry of the table, and ORs in its words under the mask of its index being
+the digit's; the static
 `combSym`, 3 tables of 1792 bytes, `Impl/Ed448/HComb53.lean`); its `x` is negated
 if the top tooth's bit is 0 (`negate`); and the affine point is added (`addAff`:
 RFC 8032 §5.2.4's addition). Every column but the last is followed by a
@@ -135,9 +136,10 @@ def baseEntry : Prog isa := .seq (.block (save 12)) (.seq (initSlots combVal) (.
 
 /-! ## Pieces of a selection -/
 
-/-- `ebx = -(ecx = i)`: the mask of entry `i`, for the index `ecx < 16`. -/
-def selMask (i : Nat) : List Instr :=
-  [.mov .eax (.reg .ecx), .alu .xor .eax (.imm (BitVec.ofNat 32 i)), .alu .sub .eax (.imm 1),
+/-- `ebx = -(ecx = edx)`: the mask of the entry `edx` counts, for `ecx` and `edx` the index and the
+entry, each plus one. -/
+def selMask : List Instr :=
+  [.mov .eax (.reg .ecx), .alu .xor .eax (.reg .edx), .alu .sub .eax (.imm 1),
     .shift .shr .eax 31, .mov .ebx (.imm 0), .alu .sub .ebx (.reg .eax)]
 
 /-- The slot at `o` zeroed (`eax` is zero). -/
@@ -202,16 +204,21 @@ def digitT : List Instr :=
 /-- The index from the bits at `[BP]`. -/
 def digit : List Instr := ld .ebp BP :: digitT
 
-/-- Entry `m` of the table at `ebp` ORed into slots 8 (`x`) and 9 (`y`) if it is the index's. -/
-def selEntry (m : Nat) : List Instr :=
-  selMask m ++ selCoordT (slot 8) (56 * m) ++ selCoordT (slot 9) (896 + 56 * m)
+/-- Slots 8 and 9 zeroed, the index plus one in `ecx`, 16 in `edx` and the last entry's address in
+`ebp`. -/
+def scanInit : List Instr :=
+  .mov .eax (.imm 0) :: zeroSlot (slot 8) ++ zeroSlot (slot 9) ++
+    [.alu .add .ecx (.imm 1), .mov .edx (.imm 16), .alu .add .ebp (.imm (15 * 56))]
 
-/-- The entry of index `ecx` of the table at `ebp` into slots 8 and 9, every entry read. -/
-def scan : List Instr :=
-  .mov .eax (.imm 0) :: zeroSlot (slot 8) ++ zeroSlot (slot 9) ++ (List.range 16).flatMap selEntry
+/-- Entry `edx - 1`, at `ebp`, ORed into slots 8 (`x`) and 9 (`y`) if it is the index's; `ebp` and
+`edx` moved to the entry before it. ZF is set after entry 0. -/
+def scanStep : List Instr :=
+  selMask ++ selCoordT (slot 8) 0 ++ selCoordT (slot 9) 896 ++
+    [.alu .sub .ebp (.imm 56), .alu .sub .edx (.imm 1)]
 
-/-- The entry of the index (`digit`) of the table at `[TP]` into slots 8 and 9. -/
-def select : List Instr := [ld .ebp BP] ++ (digitT ++ ([ld .ebp TP] ++ scan))
+/-- The entry of index `ecx` of the table at `ebp` into slots 8 and 9, every entry read, from entry
+15 down to 0. -/
+def scan : Prog isa := .seq (.block scanInit) (.loop (.block scanStep) .ne)
 
 /-- The entry's `x` negated if the top tooth's bit (at `ebp + 124`) is 0 (`ebx` = the bit less 1), by
 swapping slots 8 and 12, which holds `-x` (slot 21 is zero). -/
@@ -234,7 +241,7 @@ def addAff (x y z : Nat) : List Op := [
 /-- The signed entry of the comb at `[BP]` and `[TP]` added to the accumulator (slots 0–2): `select`,
 the negation and the addition, the pointers' loads blocks of their own. -/
 def combAdd : Prog isa :=
-  .seq (.block [ld .ebp BP]) <| .seq (.block digitT) <| .seq (.block [ld .ebp TP]) <| .seq (.block scan) <|
+  .seq (.block [ld .ebp BP]) <| .seq (.block digitT) <| .seq (.block [ld .ebp TP]) <| .seq scan <|
   .seq (ops [.sub (slot 12) (slot 21) (slot 8)]) <| .seq (.block [ld .ebp BP]) <| .seq (.block negateT) <|
     ops (addAff 0 1 2)
 

@@ -29,12 +29,12 @@ import VerifiedGarbage.Proof.X448.X86.Iter
 The signed comb of 3 combs of 5 teeth, 31 bits apart (`Proof/Ed448/HComb.lean`, the tables
 of `Impl/Ed448/HComb53.lean` in the static `combSym`).
 
-* `digit_ok`: the index of comb `c`'s entry at column `j`, from its teeth's bits (a byte each at
+* `combDigit_ok`: the index of comb `c`'s entry at column `j`, from its teeth's bits (a byte each at
   `BITS + j + 155 c + 31 m`, `[BP]` pointing at the first), and its top tooth's bit.
-* `select_ok`: the entry of that index into slots 8 and 9, scanning all 16 entries of comb `c`'s
-  table (`[TP]`), each entry's words halves of the static's 64-bit words (`tbl_word`), ORed in
-  under the mask of its index being the digit's.
-* `negate_ok`: its `x` negated if the top bit is 0.
+* `combSelect_ok`: the entry of that index into slots 8 and 9, scanning all 16 entries of comb
+  `c`'s table (`[TP]`) in a loop from entry 15 down (`selScan_ok`), each entry's words halves of
+  the static's 64-bit words (`tbl_word`), ORed in under the mask of its index being the digit's.
+* `combNegate_ok`: its `x` negated if the top bit is 0.
 * `combStep_ok`: the signed entry added to the accumulator by the field program `addAff`
   (`affAdd`), and `BP`, `TP` and `esi` moved to the next comb down; `combColumn_ok`: a column, the
   3 combs from 2 down; `combRounds_ok`: the 31 columns, a doubling between two. So `combBase_ok`
@@ -50,8 +50,8 @@ open VG.Proof.Ed448 (double pt affAdd)
 open VG.Proof.X448 (negAff addPt basePt)
 open VG.Proof.Ed448.HComb (bit top entry)
 open VG.Impl.Ed448 (doubleOps)
-open VG.Impl.Ed448.X86 (toOp field combSym TPTR BP TP JB JC digit selEntry select negate addAff combStep
-  combColumn combRounds tblSetup combBase combWord combWords selWordT selCoordT selMask zeroSlot combAdd scan negateT digitT)
+open VG.Impl.Ed448.X86 (toOp field combSym TPTR BP TP JB JC digit negate addAff combStep
+  combColumn combRounds tblSetup combBase combWord combWords selWordT selCoordT selMask zeroSlot combAdd scan scanInit scanStep negateT digitT)
 open VG.Impl.X448.X86 (BITS slot ACC ld st sc at_ cswap)
 open VG.Proof.X25519.X86 (num num_congr)
 
@@ -172,12 +172,6 @@ abbrev CombBits (base : Addr) (k : Nat) (m : Mem) : Prop :=
 /-- Word `j` of coordinate `co` of entry `i` of comb `c`. -/
 def tblLimb (c i co j : Nat) : Nat := coord co (Impl.Ed448.HComb53.table c i) / 2 ^ (32 * j) % 2 ^ 32
 
-/-- The selection so far: slots 8 and 9 hold the entry of index `d` if it is below `n`, and zero
-otherwise. -/
-def SelT (base : Addr) (c d n : Nat) (m : Mem) : Prop :=
-  ∀ co < 2, ∀ j < 14, word m base (slot (8 + co) + 4 * j) =
-    if d < n then BitVec.ofNat 32 (tblLimb c d co j) else 0
-
 theorem selWordT_ok {s : State} {base : Addr} (hs : Scr s base) {o j c : Nat} (ho : o + 56 ≤ 4096)
     (hj : j < 14) {V : Nat → Nat} (hv : Cands base (s.gpr .ebp) c V s) {b : Bool} (h4 : s.gpr .ebx = mask b) :
     WP isa (.block (selWordT o c j)) s fun t =>
@@ -229,130 +223,222 @@ theorem selCoordT_ok {s : State} {base : Addr} (hs : Scr s base) {o c : Nat} (ho
     fun t ⟨tf, _, tm, tk⟩ => ⟨tf, tm, tk⟩
   exact ⟨fun _ hj => absurd hj (Nat.not_lt_zero _), fun _ _ _ => rfl, Outside.refl _ _ _ _, Keeps.refl _ _⟩
 
-/-- The address of comb `c`'s table in `ebp`, its entries' words (`TblAt.cands`). -/
-def RowAt (base : Addr) (c : Nat) (s : State) : Prop :=
-  ∀ m < 16, ∀ co < 2, Cands base (s.gpr .ebp) (896 * co + 56 * m)
+theorem sub_ofNat (x : BitVec 32) (a b : Nat) : x + BitVec.ofNat 32 (a + b) - BitVec.ofNat 32 b = x + BitVec.ofNat 32 a := by
+  rw [BitVec.ofNat_add, ← BitVec.add_assoc, BitVec.add_sub_cancel]
+
+/-- Comb `c`'s table at `a`, its entries' words (`TblAt.cands`). -/
+def RowAt (base : Addr) (a : BitVec 32) (c : Nat) (s : State) : Prop :=
+  ∀ m < 16, ∀ co < 2, Cands base a (896 * co + 56 * m)
     (fun w => coord co (Impl.Ed448.HComb53.table c m) / 2 ^ (32 * w)) s
 
-theorem RowAt.keep {base : Addr} {c : Nat} {s t : State} (h : RowAt base c s) {o n : Nat} (hn : o + n ≤ 8192)
-    (ho : Outside base o n s.mem t.mem) {rs : List Reg} (hk : Keeps rs s t) (hp : .ebp ∉ rs) :
-    RowAt base c t := fun m hm co hco => by rw [hk.1 _ hp]; exact (h m hm co hco).keep hn ho hk
+theorem RowAt.keep {base : Addr} {a : BitVec 32} {c : Nat} {s t : State} (h : RowAt base a c s) {o n : Nat}
+    (hn : o + n ≤ 8192) (ho : Outside base o n s.mem t.mem) {rs : List Reg} (hk : Keeps rs s t) :
+    RowAt base a c t := fun m hm co hco => (h m hm co hco).keep hn ho hk
+
+/-- The words at `a + o + c` are those at `(a + o) + c`. -/
+theorem Cands.shift {base : Addr} {a : BitVec 32} {o c : Nat} {V : Nat → Nat} {s : State}
+    (h : Cands base a (o + c) V s) : Cands base (a + BitVec.ofNat 32 o) c V s := fun j hj => by
+  have e : addr (a + BitVec.ofNat 32 o) (c + 4 * j) = addr a (o + c + 4 * j) := by
+    simp only [addr, BitVec.add_assoc, add_ofNat, Nat.add_assoc]
+  rw [e]
+  exact h j hj
+
+/-- The selection after entries `n … 15`: slots 8 and 9 hold the entry of index `d` if `n ≤ d`, and
+zero otherwise. -/
+def SelT (base : Addr) (c d n : Nat) (m : Mem) : Prop :=
+  ∀ co < 2, ∀ j < 14, word m base (slot (8 + co) + 4 * j) =
+    if n ≤ d then BitVec.ofNat 32 (tblLimb c d co j) else 0
 
 /-- A word of the selection after entry `n`, whose words are not reduced. -/
 theorem selT_word {c d n co j : Nat} {w : BitVec 32}
-    (hw : w = if d < n then BitVec.ofNat 32 (tblLimb c d co j) else 0) :
+    (hw : w = if n + 1 ≤ d then BitVec.ofNat 32 (tblLimb c d co j) else 0) :
     (BitVec.ofNat 32 (coord co (Impl.Ed448.HComb53.table c n) / 2 ^ (32 * j)) &&& mask (decide (d = n))) ||| w =
-      if d < n + 1 then BitVec.ofNat 32 (tblLimb c d co j) else 0 := by
+      if n ≤ d then BitVec.ofNat 32 (tblLimb c d co j) else 0 := by
   have e : BitVec.ofNat 32 (coord co (Impl.Ed448.HComb53.table c n) / 2 ^ (32 * j)) =
       BitVec.ofNat 32 (tblLimb c n co j) := BitVec.eq_of_toNat_eq (by
     simp only [BitVec.toNat_ofNat, tblLimb, Nat.mod_mod])
   rw [e]
-  exact sel_word hw (fun h => by rw [h])
+  by_cases h : d = n
+  · subst h
+    rw [hw, ite_eq_right (by omega_using []), ite_eq_left (Nat.le_refl _), decide_eq_true rfl]
+    exact and_mask_true_or _
+  · rw [decide_eq_false h, and_mask_false_or, hw]
+    by_cases hlt : n + 1 ≤ d
+    · rw [ite_eq_left hlt, ite_eq_left (by omega_using [hlt])]
+    · rw [ite_eq_right hlt, ite_eq_right (by omega_using [hlt, h])]
 
-theorem selEntry_ok {s : State} {base : Addr} (hs : Scr s base) {c d m : Nat} (hd : d < 16) (hm : m < 16)
-    (h5 : s.gpr .ecx = BitVec.ofNat 32 d) (hrow : RowAt base c s) (hsel : SelT base c d m s.mem) :
-    WP isa (.block (selEntry m)) s fun t =>
-      SelT base c d (m + 1) t.mem ∧ Outside base (slot 8) 240 s.mem t.mem ∧ Keeps [.eax, .ebx] s t := by
+theorem decEdx_ok {s : State} {k : Nat} (hk : k < 2 ^ 16) (hb : s.gpr .edx = BitVec.ofNat 32 (k + 1)) :
+    WP isa (.block [.alu .sub .edx (.imm 1)]) s fun t =>
+      t.gpr .edx = BitVec.ofNat 32 k ∧ Keeps [.edx] s t ∧ t.mem = s.mem ∧ t.zf = some (decide (k = 0)) := by
+  have he : s.gpr .edx - (1 : BitVec 32) = BitVec.ofNat 32 k := by
+    change s.gpr .edx - BitVec.ofNat 32 1 = _
+    rw [hb, BitVec.ofNat_add, BitVec.add_sub_cancel]
+  refine wp_alu (Or.inr (Or.inl rfl)) rfl fun t ht hz => WP.block_nil
+    ⟨ht.gpr.trans he, ht.rest (by decide), ht.mem, ?_⟩
+  rw [hz]
+  change some (s.gpr .edx - (1 : BitVec 32) == 0) = _
+  rw [he, ofNat_beq_zero (by omega_using [hk])]
+
+/-- **One entry** of the scan: entry `n`, at `a + 56 n`, ORed in under its mask, and `ebp` and `edx`
+moved to the entry before it. -/
+theorem scanStep_ok {s : State} {base : Addr} (hs : Scr s base) {c d n : Nat} (hd : d < 16) (hn : n < 16)
+    (h5 : s.gpr .ecx = BitVec.ofNat 32 (d + 1)) (h6 : s.gpr .edx = BitVec.ofNat 32 (n + 1)) {a : BitVec 32}
+    (hp : s.gpr .ebp = a + BitVec.ofNat 32 (56 * n)) (hrow : RowAt base a c s) (hsel : SelT base c d (n + 1) s.mem) :
+    WP isa (.block scanStep) s fun t =>
+      SelT base c d n t.mem ∧ Outside base (slot 8) 240 s.mem t.mem ∧ Keeps [.eax, .ebx, .ebp, .edx] s t ∧
+      t.gpr .ebp = s.gpr .ebp - BitVec.ofNat 32 56 ∧ t.gpr .edx = BitVec.ofNat 32 n ∧
+      t.zf = some (decide (n = 0)) := by
   have h8 : slot 8 = 1088 := rfl
   have h9 : slot 9 = 1216 := rfl
-  unfold selEntry
-  rw [List.append_assoc, WP.block_append_iff]
-  refine WP.mono (selMask_ok s hd (i := m) hm h5) fun u ⟨u4, uk, um⟩ => ?_
+  unfold scanStep
+  rw [List.append_assoc, List.append_assoc, WP.block_append_iff]
+  refine WP.mono (selMask_ok s hd hn h5 h6) fun u ⟨u4, uk, um⟩ => ?_
   obtain hsu := hs.of_keeps uk (by decide)
-  obtain ru : RowAt base c u := hrow.keep (o := 0) (n := 0) (by decide) (by rw [um]; exact Outside.refl _ _ _ _) uk (by decide)
+  obtain ru : RowAt base a c u := hrow.keep (o := 0) (n := 0) (by decide) (by rw [um]; exact Outside.refl _ _ _ _) uk
   rw [WP.block_append_iff]
-  have r0 := ru m hm 0 (by decide)
-  rw [Nat.mul_zero, Nat.zero_add] at r0
-  refine WP.mono (selCoordT_ok hsu (o := slot 8) (by omega_using [h8]) rfl r0 u4)
+  have r0 : Cands base (a + BitVec.ofNat 32 (56 * n)) 0 _ u := Cands.shift (by
+    have r := ru n hn 0 (by decide)
+    rwa [show 896 * 0 + 56 * n = 56 * n + 0 by omega_using []] at r)
+  refine WP.mono (selCoordT_ok hsu (o := slot 8) (by omega_using [h8]) ((uk.1 _ (by decide)).trans hp) r0 u4)
     fun v ⟨vf, vm, vk⟩ => ?_
   obtain hsv := hsu.of_keeps vk (by decide)
-  obtain rv : RowAt base c v := ru.keep (by omega_using [h8]) vm vk (by decide)
-  have r1 := rv m hm 1 (by decide)
-  rw [Nat.mul_one] at r1
-  refine WP.mono (selCoordT_ok hsv (o := slot 9) (by omega_using [h9]) rfl r1
-    ((vk.1 _ (by decide)).trans u4)) fun w ⟨wf, wm, wk⟩ => ⟨?_, ?_, ?_⟩
+  obtain rv : RowAt base a c v := ru.keep (by omega_using [h8]) vm vk
+  have r1 : Cands base (a + BitVec.ofNat 32 (56 * n)) 896 _ v := Cands.shift (by
+    have r := rv n hn 1 (by decide)
+    rwa [show 896 * 1 + 56 * n = 56 * n + 896 by omega_using []] at r)
+  rw [WP.block_append_iff]
+  refine WP.mono (selCoordT_ok hsv (o := slot 9) (by omega_using [h9])
+    ((vk.1 _ (by decide)).trans ((uk.1 _ (by decide)).trans hp)) r1 ((vk.1 _ (by decide)).trans u4))
+    fun w ⟨wf, wm, wk⟩ => ?_
+  refine wp_alu (Or.inr (Or.inl rfl)) rfl fun x vx _ => ?_
+  refine WP.mono (decEdx_ok (k := n) (by omega_using [hn]) (by
+      rw [vx.other _ (by decide), wk.1 _ (by decide), vk.1 _ (by decide), uk.1 _ (by decide), h6]))
+    fun t ⟨te, tk, tm, tz⟩ => ⟨?_, ?_, ?_, ?_, te, tz⟩
   · intro co hco j hj
+    rw [tm, vx.mem]
     rcases (by omega_using [hco] : co = 0 ∨ co = 1) with rfl | rfl
     · rw [show slot (8 + 0) = slot 8 from rfl, wm.word (by omega_using [h8, h9, hj]) (by omega_using [h8, hj]), vf j hj, um]
       exact selT_word (hsel 0 (by decide) j hj)
     · rw [show slot (8 + 1) = slot 9 from rfl, wf j hj, vm.word (by omega_using [h8, h9, hj]) (by omega_using [h9, hj]), um]
       exact selT_word (hsel 1 (by decide) j hj)
-  · rw [← um]
+  · rw [tm, vx.mem, ← um]
     exact (vm.mono (by omega_using [h8]) (by omega_using [h8])).trans
       (wm.mono (by omega_using [h8, h9]) (by omega_using [h8, h9]))
-  · exact uk.trans ((vk.mono (by decide)).trans (wk.mono (by decide)))
+  · exact (uk.mono (by decide)).trans ((vk.mono (by decide)).trans ((wk.mono (by decide)).trans
+      ((vx.rest (by decide)).trans (tk.mono (by decide)))))
+  · rw [tk.1 .ebp (by decide), vx.gpr, wk.1 _ (by decide), vk.1 _ (by decide), uk.1 _ (by decide)]
+    rfl
 
 /-- The slots after a selection of entry `(x, y)`. -/
 def selEnvT (q : Spec.X448.Fe × Spec.X448.Fe) (e : Env) : Env :=
   Fun.update (Fun.update e 8 q.1) 9 q.2
 
-/-- The entry of index `d` of comb `c`'s table at `ebp` into slots 8 and 9. -/
-theorem selScan_ok {s : State} {base : Addr} (hs : Scr s base) {c d : Nat} (hd : d < 16)
-    (h5 : s.gpr .ecx = BitVec.ofNat 32 d) (hrow : RowAt base c s) :
-    WP isa (.block (.mov .eax (.imm 0) :: zeroSlot (slot 8) ++ zeroSlot (slot 9) ++
-      (List.range 16).flatMap selEntry)) s fun t => Keep base s t ∧
-      E t.mem base = selEnvT (Impl.Ed448.HComb53.table c d) (E s.mem base) := by
+/-- The scan's first block: slots 8 and 9 zeroed, `ecx`, `edx` and `ebp` set for entry 15. -/
+theorem scanInit_ok {s : State} {base : Addr} (hs : Scr s base) {c d : Nat} (hd : d < 16)
+    (h5 : s.gpr .ecx = BitVec.ofNat 32 d) :
+    WP isa (.block scanInit) s fun t =>
+      SelT base c d 16 t.mem ∧ Outside base (slot 8) 240 s.mem t.mem ∧ Keeps workRegs s t ∧
+      t.gpr .ecx = BitVec.ofNat 32 (d + 1) ∧ t.gpr .edx = BitVec.ofNat 32 (15 + 1) ∧
+      t.gpr .ebp = s.gpr .ebp + BitVec.ofNat 32 (56 * 15) := by
   have h8 : slot 8 = 1088 := rfl
   have h9 : slot 9 = 1216 := rfl
-  have hA : ACC = 3584 := rfl
+  unfold scanInit
   simp only [List.append_assoc, List.cons_append]
   refine wp_mov rfl fun u hu => ?_
-  obtain ku : Keeps [.eax, .ebx] s u := hu.rest (by decide)
+  obtain ku : Keeps [.eax] s u := hu.rest (by decide)
   obtain hsu := hs.of_keeps ku (by decide)
   refine WP.block_append_iff.mpr (WP.mono (zeroSlot_ok hsu (o := slot 8) (by omega_using [h8]) hu.gpr)
     fun v ⟨vf, vm, vk⟩ => ?_)
   obtain hsv := hsu.of_keeps vk (by decide)
   refine WP.block_append_iff.mpr (WP.mono (zeroSlot_ok hsv (o := slot 9) (by omega_using [h9])
     ((vk.1 _ (by decide)).trans hu.gpr)) fun w ⟨wf, wm, wk⟩ => ?_)
-  obtain kw : Keeps [.eax, .ebx] s w := ku.trans ((vk.mono (by simp)).trans (wk.mono (by simp)))
-  obtain ow : Outside base (slot 8) 240 s.mem w.mem := by
-    rw [← hu.mem]
-    exact (vm.mono (by omega_using [h8]) (by omega_using [h8])).trans
-      (wm.mono (by omega_using [h8, h9]) (by omega_using [h8, h9]))
-  obtain sel0 : SelT base c d 0 w.mem := by
-    intro co hco j hj
-    rw [ite_eq_right (Nat.not_lt_zero _)]
+  obtain kw : Keeps [.eax] s w := ku.trans ((vk.mono (by simp)).trans (wk.mono (by simp)))
+  refine wp_alu (Or.inl rfl) rfl fun x1 v1 _ => wp_mov rfl fun x2 v2 => wp_alu (Or.inl rfl) rfl fun t v3 _ =>
+    WP.block_nil ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+  · intro co hco j hj
+    rw [ite_eq_right (by omega_using [hd]), v3.mem, v2.mem, v1.mem]
     rcases (by omega_using [hco] : co = 0 ∨ co = 1) with rfl | rfl
     · rw [show slot (8 + 0) = slot 8 from rfl, wm.word (by omega_using [h8, h9, hj]) (by omega_using [h8, hj]), vf j hj]
     · exact wf j hj
-  let inv := fun n (t : State) =>
-    SelT base c d n t.mem ∧ Outside base (slot 8) 240 s.mem t.mem ∧ Keeps [.eax, .ebx] s t
-  obtain step : ∀ n t, n < 16 → inv n t → WP isa (.block (selEntry n)) t (inv (n + 1)) := by
-    intro n t hn ⟨ts, tm, tk⟩
-    exact WP.mono (selEntry_ok (hs.of_keeps tk (by decide)) hd hn ((tk.1 _ (by decide)).trans h5)
-      (hrow.keep (by omega_using [h8]) tm tk (by decide)) ts)
-      fun x ⟨xs, xm, xk⟩ => ⟨xs, tm.trans xm, tk.trans xk⟩
-  refine WP.mono (wp_range_flatMap (M := isa) (N := 16) inv step 16 (by decide) w ⟨sel0, ow, kw⟩)
-    fun t ⟨ts, tm, tk⟩ => ?_
-  obtain lx : ∀ j < 14, limbs t.mem base (slot 8) j = (Impl.Ed448.HComb53.table c d).1.val / 2 ^ (32 * j) % 2 ^ 32 :=
-    fun j hj => by
-      change (word t.mem base (slot (8 + 0) + 4 * j)).toNat = _
-      rw [ts 0 (by decide) j hj, ite_eq_left hd, BitVec.toNat_ofNat, tblLimb, Nat.mod_mod]
-      rfl
-  obtain ly : ∀ j < 14, limbs t.mem base (slot 9) j = (Impl.Ed448.HComb53.table c d).2.val / 2 ^ (32 * j) % 2 ^ 32 :=
-    fun j hj => by
-      change (word t.mem base (slot (8 + 1) + 4 * j)).toNat = _
-      rw [ts 1 (by decide) j hj, ite_eq_left hd, BitVec.toNat_ofNat, tblLimb, Nat.mod_mod]
-      rfl
-  obtain other : ∀ i : Index, i ≠ 8 → i ≠ 9 → ∀ j < 14,
-      limbs t.mem base (slot i.val) j = limbs s.mem base (slot i.val) j := fun i h8' h9' j hj => by
-    have e8 := slot_sep h8'
-    have e9 := slot_sep h9'
-    have hi := slot_bound i
-    change slot i.val + 56 ≤ 3584 at hi
-    exact tm.limbs (by change slot i.val + 56 ≤ slot 8 ∨ slot 8 + 56 ≤ slot i.val at e8
-                       change slot i.val + 56 ≤ slot 9 ∨ slot 9 + 56 ≤ slot i.val at e9
-                       simp only [slot] at e8 e9 ⊢
-                       omega_using [e8, e9]) (by omega_using [hi]) hj
-  refine ⟨⟨tk.mono (by decide), fun p _ hp _ => tm p (by omega_using [hp, h8])⟩, ?_⟩
-  funext i
-  by_cases i9 : i = 9
-  · subst i9; rw [selEnvT, Fun.update_self]; exact F_digits _ ly
-  · rw [selEnvT, Fun.update_of_ne i9]
-    by_cases i8 : i = 8
-    · subst i8; rw [Fun.update_self]; exact F_digits _ lx
-    · rw [Fun.update_of_ne i8]
-      exact congrArg Proof.X448.toFe (num_congr (other i i8 i9))
+  · rw [v3.mem, v2.mem, v1.mem, ← hu.mem]
+    exact (vm.mono (by omega_using [h8]) (by omega_using [h8])).trans
+      (wm.mono (by omega_using [h8, h9]) (by omega_using [h8, h9]))
+  · exact (kw.mono (by decide)).trans ((v1.rest (by decide)).trans ((v2.rest (by decide)).trans (v3.rest (by decide))))
+  · rw [v3.other _ (by decide), v2.other _ (by decide), v1.gpr, kw.1 _ (by decide), h5]
+    exact add_ofNat _ _
+  · rw [v3.other _ (by decide), v2.gpr]
+    rfl
+  · rw [v3.gpr, v2.other _ (by decide), v1.other _ (by decide), kw.1 _ (by decide)]
+    rfl
+
+/-- Code that writes only slots 8 and 9 keeps the working space but the slots. -/
+theorem sel_wsOut {base : Addr} {m m' : Mem} (h : Outside base (slot 8) 240 m m') : WsOut2 base 64 2816 ACC 512 m m' :=
+  fun p _ hp _ => h p (by have h8 : slot 8 = 1088 := rfl; omega_using [hp, h8])
+
+private theorem ne_evalS {t : State} {b : Bool} (h : t.zf = some b) : isa.eval .ne t = some (!b) := by
+  simp only [eval, h, Option.map_some]
+
+/-- **The scan**: the entry of index `d` of comb `c`'s table at `ebp` into slots 8 and 9, every entry
+read, from entry 15 down to 0. -/
+theorem selScan_ok {s : State} {base : Addr} (hs : Scr s base) {c d : Nat} (hd : d < 16)
+    (h5 : s.gpr .ecx = BitVec.ofNat 32 d) (hrow : RowAt base (s.gpr .ebp) c s) :
+    WP isa scan s fun t => Keep base s t ∧
+      E t.mem base = selEnvT (Impl.Ed448.HComb53.table c d) (E s.mem base) := by
+  have h8 : slot 8 = 1088 := rfl
+  unfold scan
+  rw [WP.seq_iff]
+  refine WP.mono (scanInit_ok (c := c) hs hd h5) fun w ⟨sel0, ow, kw, cw, dw, pw⟩ => ?_
+  let Q := fun t => Keep base s t ∧ E t.mem base = selEnvT (Impl.Ed448.HComb53.table c d) (E s.mem base)
+  have fin : ∀ t, SelT base c d 0 t.mem → Outside base (slot 8) 240 s.mem t.mem → Keeps workRegs s t → Q t := by
+    intro t ts tm tk
+    obtain lx : ∀ j < 14, limbs t.mem base (slot 8) j = (Impl.Ed448.HComb53.table c d).1.val / 2 ^ (32 * j) % 2 ^ 32 :=
+      fun j hj => by
+        change (word t.mem base (slot (8 + 0) + 4 * j)).toNat = _
+        rw [ts 0 (by decide) j hj, ite_eq_left (Nat.zero_le _), BitVec.toNat_ofNat, tblLimb, Nat.mod_mod]
+        rfl
+    obtain ly : ∀ j < 14, limbs t.mem base (slot 9) j = (Impl.Ed448.HComb53.table c d).2.val / 2 ^ (32 * j) % 2 ^ 32 :=
+      fun j hj => by
+        change (word t.mem base (slot (8 + 1) + 4 * j)).toNat = _
+        rw [ts 1 (by decide) j hj, ite_eq_left (Nat.zero_le _), BitVec.toNat_ofNat, tblLimb, Nat.mod_mod]
+        rfl
+    obtain other : ∀ i : Index, i ≠ 8 → i ≠ 9 → ∀ j < 14,
+        limbs t.mem base (slot i.val) j = limbs s.mem base (slot i.val) j := fun i h8' h9' j hj => by
+      have e8 := slot_sep h8'
+      have e9 := slot_sep h9'
+      have hi := slot_bound i
+      change slot i.val + 56 ≤ 3584 at hi
+      exact tm.limbs (by change slot i.val + 56 ≤ slot 8 ∨ slot 8 + 56 ≤ slot i.val at e8
+                         change slot i.val + 56 ≤ slot 9 ∨ slot 9 + 56 ≤ slot i.val at e9
+                         simp only [slot] at e8 e9 ⊢
+                         omega_using [e8, e9]) (by omega_using [hi]) hj
+    refine ⟨⟨tk, sel_wsOut tm⟩, ?_⟩
+    funext i
+    by_cases i9 : i = 9
+    · subst i9; rw [selEnvT, Fun.update_self]; exact F_digits _ ly
+    · rw [selEnvT, Fun.update_of_ne i9]
+      by_cases i8 : i = 8
+      · subst i8; rw [Fun.update_self]; exact F_digits _ lx
+      · rw [Fun.update_of_ne i8]
+        exact congrArg Proof.X448.toFe (num_congr (other i i8 i9))
+  refine WP.loop (M := isa) (body := .block scanStep) (c := .ne) (Q := Q)
+    (fun m (t : State) => m < 16 ∧ SelT base c d (m + 1) t.mem ∧ Outside base (slot 8) 240 s.mem t.mem ∧
+      Keeps workRegs s t ∧ t.gpr .ecx = BitVec.ofNat 32 (d + 1) ∧ t.gpr .edx = BitVec.ofNat 32 (m + 1) ∧
+      t.gpr .ebp = s.gpr .ebp + BitVec.ofNat 32 (56 * m) ∧ RowAt base (s.gpr .ebp) c t) ?_ 15 w
+    ⟨by decide, sel0, ow, kw, cw, dw, pw, hrow.keep (by omega_using [h8]) ow kw⟩
+  intro m t ⟨hm, ts, tm, tk, tc, te, tp, tr⟩
+  refine WP.mono (scanStep_ok (hs.of_keeps tk (by decide)) hd hm tc te tp tr ts)
+    fun u ⟨us, um, uk, up, ue, uz⟩ => ?_
+  rw [ne_evalS uz]
+  have ku : Keeps workRegs s u := tk.trans (uk.mono (by decide))
+  have mu : Outside base (slot 8) 240 s.mem u.mem := tm.trans um
+  by_cases hm0 : m = 0
+  · subst hm0
+    exact .inl ⟨rfl, fin u us mu ku⟩
+  · obtain ⟨m', rfl⟩ : ∃ m', m = m' + 1 := ⟨m - 1, by omega_using [hm0]⟩
+    refine .inr ⟨by simp, m', by omega_using [], by omega_using [hm], us, mu, ku,
+      (uk.1 _ (by decide)).trans tc, ue, ?_, tr.keep (by omega_using [h8]) um uk⟩
+    rw [up, tp, show 56 * (m' + 1) = 56 * m' + 56 by omega_using []]
+    exact sub_ofNat _ _ _
 
 /-! ## The digit -/
 
@@ -455,28 +541,28 @@ theorem combDigit_ok {s : State} {base : Addr} (hs : Scr s base) {k c j : Nat} (
   refine WP.mono (combDigitT_ok (k := k) (hs.of_upd v (by decide)) hc hj (by rw [v.gpr, v.other _ (by decide), hp])
     (by rw [v.mem]; exact hb)) fun t ⟨tc, tk, tm⟩ => ⟨tc, (v.rest (by decide)).trans (tk.mono (by simp)), by rw [tm, v.mem]⟩
 
-/-- **The selection**: comb `c`'s entry of the digit's index into slots 8 and 9. -/
+/-- **The selection**: the index from the bits at `[BP]`, the table at `[TP]`, and the scan of its
+entries, before the code `R`. -/
 theorem combSelect_ok {s : State} {base : Addr} {P : BitVec 32} (hs : Scr s base) (ht : TblAt base P s)
     {k c j : Nat} (hc : c < 3) (hj : j < 31)
     (hp : word s.mem base BP = s.gpr .edi + BitVec.ofNat 32 (BITS + j + 155 * c))
-    (htp : word s.mem base TP = P + BitVec.ofNat 32 (1792 * c)) (hb : CombBits base k s.mem) :
-    WP isa (.block select) s fun t => Keep base s t ∧
-      E t.mem base = selEnvT (Impl.Ed448.HComb53.table c (HComb.idx 5 31 k c j)) (E s.mem base) := by
-  have e : select = digit ++ (ld .ebp TP :: (.mov .eax (.imm 0) :: zeroSlot (slot 8) ++ zeroSlot (slot 9) ++
-      (List.range 16).flatMap selEntry)) := by
-    unfold select digit scan; simp only [List.append_assoc, List.cons_append, List.nil_append]
-  rw [e, WP.block_append_iff]
+    (htp : word s.mem base TP = P + BitVec.ofNat 32 (1792 * c)) (hb : CombBits base k s.mem)
+    {R : Prog isa} {Q : State → Prop}
+    (hR : ∀ t, Keep base s t →
+      E t.mem base = selEnvT (Impl.Ed448.HComb53.table c (HComb.idx 5 31 k c j)) (E s.mem base) → WP isa R t Q) :
+    WP isa (.seq (.block ([ld .ebp BP] ++ digitT ++ [ld .ebp TP])) (.seq scan R)) s Q := by
+  rw [WP.seq_iff, WP.block_append_iff]
   refine WP.mono (combDigit_ok hs hc hj hp hb) fun u ⟨uc, uk, um⟩ => ?_
   have hsu := hs.of_keeps uk (by decide)
-  refine load_ok hsu (by decide) fun v hv => ?_
+  refine load_ok hsu (by decide) fun v hv => WP.block_nil (WP.seq ?_)
   have kv : Keeps workRegs s v := (uk.mono (by decide)).trans (hv.rest (by decide))
   have mv : v.mem = s.mem := by rw [hv.mem, um]
   have pv : v.gpr .ebp = P + BitVec.ofNat 32 (1792 * c) := by rw [hv.gpr, um, htp]
-  have rv : RowAt base c v := fun m hm co hco => by
+  have rv : RowAt base (v.gpr .ebp) c v := fun m hm co hco => by
     rw [pv]
     exact (ht.cands hs hc hco hm).keep (o := 0) (n := 0) (by decide) (by rw [mv]; exact Outside.refl _ _ _ _) kv
   refine WP.mono (selScan_ok (hs.of_keeps kv (by decide)) (idx_lt' k c j) (by rw [hv.other _ (by decide), uc]) rv)
-    fun t ⟨kt, et⟩ => ⟨Keep.trans ⟨kv, by rw [mv]; exact WsOut2.refl _ _ _ _ _ _⟩ kt, by rw [et, mv]⟩
+    fun t ⟨kt, et⟩ => hR t (Keep.trans ⟨kv, by rw [mv]; exact WsOut2.refl _ _ _ _ _ _⟩ kt) (by rw [et, mv])
 where
   idx_lt' (k c j : Nat) : HComb.idx 5 31 k c j < 16 := VG.Proof.Ed448.HComb.idx_lt 5 31 k c j
 
@@ -560,9 +646,6 @@ theorem seq_blocks {a b : List Instr} {c : Prog isa} {s : State} {Q : State → 
   exact ⟨fun h => WP.seq (WP.block_append_iff.mpr (WP.mono (WP.seq_iff.mp h) fun _ ht => WP.seq_iff.mp ht)),
     fun h => WP.seq (WP.mono (WP.block_append_iff.mp (WP.seq_iff.mp h)) fun _ ht => WP.seq ht)⟩
 
-theorem sel_assoc : [ld .ebp BP] ++ digitT ++ [ld .ebp TP] ++ scan = select := by
-  simp only [select, List.append_assoc]
-
 
 theorem CombBits.keep {base : Addr} {k : Nat} {m m' : Mem} (h : CombBits base k m)
     (hm : WsOut2 base 64 2816 ACC 512 m m') : CombBits base k m' := fun t ht => by
@@ -582,9 +665,9 @@ theorem combAdd_ok {s : State} {base : Addr} {P : BitVec 32} (hs : Scr s base) (
       E t.mem base = digitEnv (Impl.Ed448.HComb53.table c (HComb.idx 5 31 k c j))
         (decide (top 5 31 k c j = 0)) (E s.mem base) := by
   unfold Impl.Ed448.X86.combAdd
-  refine seq_blocks.mpr (seq_blocks.mpr (seq_blocks.mpr ?_))
-  rw [sel_assoc, neg_impl, affFields_impl]
-  refine WP.seq (WP.mono (combSelect_ok hs ht hc3 hj hp htp hb) fun s1 ⟨k1, e1⟩ => ?_)
+  refine seq_blocks.mpr (seq_blocks.mpr ?_)
+  rw [neg_impl, affFields_impl]
+  refine combSelect_ok hs ht hc3 hj hp htp hb fun s1 k1 e1 => ?_
   have hs1 := k1.scr hs
   refine WP.seq (WP.mono (ops_ok hs1 (k1.ctx hc) [.sub 12 21 8]) fun s2 ⟨k2, e2⟩ => ?_)
   have k02 := k1.trans k2
@@ -625,9 +708,6 @@ theorem aluWord_ok {s : State} {base : Addr} (hs : Scr s base) {op : AluOp} (hop
   have m : t.mem = s.mem.writeW (off base b) (aluVal op (word s.mem base a) v) := by rw [ht.mem, v2.mem, v1.mem, g]
   refine ⟨by rw [m]; exact Mem.readW_writeW_self32 _ _ _, by rw [zt, z2, v1.gpr], ?_, by rw [m]; exact writeW_outside _ _ _ hb, m⟩
   exact (v1.rest (by decide)).trans ((v2.rest (by decide)).trans (ht.rest _))
-
-theorem sub_ofNat (x : BitVec 32) (a b : Nat) : x + BitVec.ofNat 32 (a + b) - BitVec.ofNat 32 b = x + BitVec.ofNat 32 a := by
-  rw [BitVec.ofNat_add, ← BitVec.add_assoc, BitVec.add_sub_cancel]
 
 theorem add_ofNat' (x : BitVec 32) (a b : Nat) : x + BitVec.ofNat 32 a + BitVec.ofNat 32 b = x + BitVec.ofNat 32 (a + b) := by
   rw [BitVec.add_assoc, add_ofNat]
