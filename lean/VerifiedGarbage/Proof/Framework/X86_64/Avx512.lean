@@ -49,6 +49,8 @@ variable (s : State) (k : KReg) (v : BitVec 64)
 @[simp] theorem State.setK_zlane (r : XReg) (l : Nat) : (s.setK k v).zlane r l = s.zlane r l := rfl
 @[simp] theorem State.setK_zmm (r : XReg) : (s.setK k v).zmm r = s.zmm r := rfl
 @[simp] theorem State.setK_vz (r : VReg) (l : Nat) : (s.setK k v).vz r l = s.vz r l := by cases r <;> rfl
+@[simp] theorem State.setK_vy (r : VReg) : (s.setK k v).vy r = s.vy r := by cases r <;> rfl
+@[simp] theorem State.setK_mxcsr : (s.setK k v).mxcsr = s.mxcsr := rfl
 end
 
 @[simp] theorem ZOp.exec_gpr (o : ZOp) (s : State) : (o.exec s).gpr = s.gpr := by
