@@ -173,4 +173,14 @@ theorem quadB2_ok {base : Addr} {s : State} (r : Rd4 base s) {z : Nat → Bool} 
   have hi' : i < 8 := hi
   rw [keep_val 192 qBB 8 (x h) _ qwf.1 (fun _ _ => rfl) i (by rw [qwf.2]; exact hi'), qwf.2]
 
+/-- `stepA_ok`, keeping slot `SN`'s elements `a h` and `c h` (listed twice). -/
+theorem stepA2_ok {base : Addr} {s : State} (r : Rd4 base s) {z : Nat → Bool} (hz : Mks geo4 base z s.mem) {x : Nat → Nat → Fin p} {a c : Nat → Fin p}
+    (hH : ∀ h < 2, Holdsu U8 0 8 (view geo4 base h s) (mK0 ++ sn2) (ext2 (x h) 8 (a h) (c h))) :
+    WP isa stepA.inline s fun t => Fr geo4 base s t ∧ ∀ h < 2, Holdsu U8 0 8 (view geo4 base h t) (mKA ++ sn2) (ext2 (nseqX (x h) mBA) 10 (a h) (c h)) := by
+  refine WP.mono (sim_run ((Sim.nar (by constructor <;> decide) nar_madd1).seq ((Sim.nar (by constructor <;> decide) (mul8n_nar geo4)).seq
+    (Sim.nar (by constructor <;> decide) nar_stSE))) r hz (l := keepB 192 8 mBA) (by rw [nseqC_keepB]; rfl) mrunA2 hH) fun t ⟨f, q⟩ => ⟨f, fun h hh => ?_⟩
+  refine holdsu_le (q h hh) (by decide) fun i hi => ?_
+  have hi' : i < 12 := hi
+  rw [keep_val 192 mBA 8 (x h) _ mawf.1 (fun _ _ => rfl) i (by rw [mawf.2]; exact hi'), mawf.2]
+
 end VG.Proof.Fe48.X86_64.P384.HComb4

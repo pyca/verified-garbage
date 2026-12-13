@@ -138,6 +138,8 @@ theorem mrunBk2 (k : Bool) (b : Nat) : decide (Runu (parQ (sgN k) b) 8 8 U8 [] (
 theorem mwf (k : Bool) : WfB 10 (mBBk k) = true ∧ lenB 10 (mBBk k) = 6 := by cases k <;> decide
 theorem runB2 (a b : Nat) : decide (Runu (parQ a b) 8 8 U8 [] (qKA ++ sn2) (keepB 192 8 qBB) (qKF ++ sn2)) = true := by kernel_rfl
 theorem qwf : WfB 8 qBB = true ∧ lenB 8 qBB = 6 := by decide
+theorem mrunA2 (a b : Nat) : decide (Runu (parQ a b) 8 8 U8 [] (mK0 ++ sn2) (keepB 192 8 mBA) (mKA ++ sn2)) = true := by kernel_rfl
+theorem mawf : WfB 8 mBA = true ∧ lenB 8 mBA = 10 := by decide
 
 /-! ## What the blocks compute -/
 
