@@ -74,11 +74,11 @@ def vals (v : Vals) : Nat → Nat :=
 abbrev bodySlots : List Nat := [sOdd, sB, sC, sF, sMask]
 
 /-- The registers the checks may change: all but `s5`, `s6` and `s9`–`s11`
-(`MontMul.tail`, `Precompute.minv` and `RecoverDet.mulLow` write the
-argument registers and `s0`–`s4`, `s8`, which hold nothing the checks read). -/
+(the calls of `vg_bignum_mont_tail`, `Precompute.minv` and `RecoverDet.mulLow` write
+the argument registers, `s0`–`s4`, `s8` and `ra`, which hold nothing the checks read). -/
 abbrev bodyRegs : List Reg :=
   [.t0, .t1, .t2, .t3, .t4, .t5, .t6, .a0, .a1, .a2, .a3, .a4, .a5, .a6, .a7, .s0, .s1, .s2, .s3, .s4,
-    .s7, .s8]
+    .s7, .s8, .ra]
 
 /-- Between the steps. -/
 structure Stg (g : Geo) (s0 : State) (A : Nat → Nat) (live : List Nat) (c : Bool) (s : State) : Prop where

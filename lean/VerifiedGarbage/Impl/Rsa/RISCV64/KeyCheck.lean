@@ -69,6 +69,9 @@ routines, 152 the check just computed and 160 the mask. -/
 def sF : Nat := 152
 def sMask : Nat := 160
 
+/-- The return address, which the calls of `mont` write. -/
+def sRa : Nat := 168
+
 /-! ## The arrays -/
 
 def aZ : Nat := 0
@@ -150,10 +153,11 @@ def mO : Nat := 21
 def mO2 : Nat := 22
 
 /-- `[o] := [a] [b] R⁻¹ mod [mM]`: `-[mM]⁻¹ mod 2⁶⁴` into `t1`
-(`Precompute.minv`), `w` into `t0`, the arrays' addresses, then `tail`. -/
+(`Precompute.minv`), `w` into `t0`, the arrays' addresses, then a call of
+`vg_bignum_mont_tail` (`PublicChecked.tailCall`), which writes `ra`. -/
 def mont (o a b : Nat) : Prog isa :=
   .seq (.block (ptr .a7 mM ++ Precompute.minv ++ [mov .t0 .s9] ++ ptr .a5 (mM + 2) ++ ptr .a6 (mM + 3) ++
-    ptr .a2 o ++ ptr .a3 a ++ ptr .a4 b)) tail
+    ptr .a2 o ++ ptr .a3 a ++ ptr .a4 b)) PublicChecked.tailCall
 
 /-- The low word of `[j]` or'ed with the slot `sl` shifted left by one. -/
 def orSlot2 (j sl : Nat) : List Instr :=
@@ -255,13 +259,13 @@ def ret : List Instr := [.load .d .a0 .s11 sMask]
 def ret0 : List Instr := [.li .a0 0]
 
 /-- A function: the entry (the working space the stack argument at `sp +
-oS`, the arguments kept by `moves`), then if `e` and `n` are valid the
-arrays set up, the numbers read by `loads` and the checks `body`, and the
-exit. -/
+oS`, the arguments kept by `moves`), the return address into the header's
+word `sRa`, then if `e` and `n` are valid the arrays set up, the numbers read
+by `loads` and the checks `body`, and the exit, with the return address back. -/
 def fn (oS : Nat) (moves : List Instr) (loads body : List (Prog isa)) : Prog isa :=
-  .seq (entry oS moves)
+  .seq (entry oS moves) (.seq (.block [.store .d .ra .s11 sRa])
     (.seq (.ite (.zero .t0) (seqs ([setup, .block eArr] ++ loads ++ body ++ [.block ret]))
         (.block ret0))
-      (.block restore))
+      (.seq (.block [.load .d .ra .s11 sRa]) (.block restore))))
 
 end VG.Impl.Rsa.RISCV64.KeyCheck

@@ -85,23 +85,32 @@ structure KPre (s0 : State) (B : Addr) (Z K oS na : Nat) : Prop where
   hoS : oS < na
   a1 : (s0.gpr .a1).toNat = K
 
-structure KBase (B : Addr) (Z : Nat) (s0 s : State) : Prop where
+/-- Before the return address is stored. -/
+structure KB0 (B : Addr) (Z : Nat) (s0 s : State) : Prop where
   rd : s.rd = s0.rd
   wr : s.wr = s0.wr
   frame : ∀ x, Z ≤ ofs B x → s.mem x = s0.mem x
   hdr : ∀ i < 12, word s.mem B (8 * i) = s0.gpr (saved i)
   s11 : s.gpr .s11 = B
 
-theorem KBase.of_regs {B : Addr} {Z : Nat} {s0 s t : State} (h : KBase B Z s0 s) {rs : List Reg}
-    (k : Keep rs s t) (hm : t.mem = s.mem) (hr : .s11 ∉ rs := by decide) : KBase B Z s0 t :=
+/-- `KB0`, and the return address in the header's word `sRa`. -/
+structure KBase (B : Addr) (Z : Nat) (s0 s : State) : Prop extends KB0 B Z s0 s where
+  ra : word s.mem B sRa = s0.gpr .ra
+
+theorem KB0.of_regs {B : Addr} {Z : Nat} {s0 s t : State} (h : KB0 B Z s0 s) {rs : List Reg}
+    (k : Keep rs s t) (hm : t.mem = s.mem) (hr : .s11 ∉ rs := by decide) : KB0 B Z s0 t :=
   ⟨k.2.1.trans h.rd, k.2.2.trans h.wr, fun x hx => by rw [hm]; exact h.frame x hx,
     fun i hi => by rw [hm]; exact h.hdr i hi, (k.gpr hr).trans h.s11⟩
 
-/-- A step that writes only arrays and slots from 96 on keeps `KBase`. -/
-theorem KBase.of_frame {B : Addr} {Z : Nat} {s0 s t : State} (h : KBase B Z s0 s) {w : Nat}
+theorem KBase.of_regs {B : Addr} {Z : Nat} {s0 s t : State} (h : KBase B Z s0 s) {rs : List Reg}
+    (k : Keep rs s t) (hm : t.mem = s.mem) (hr : .s11 ∉ rs := by decide) : KBase B Z s0 t :=
+  ⟨h.toKB0.of_regs k hm hr, by rw [hm]; exact h.ra⟩
+
+/-- A step that writes only arrays and slots from 96 on keeps `KB0`. -/
+theorem KB0.of_frame {B : Addr} {Z : Nat} {s0 s t : State} (h : KB0 B Z s0 s) {w : Nat}
     {js ds : List Nat} (k : Keys.Frame B w js ds s.mem t.mem)
     (hjs : ∀ j ∈ js, arr w j + S w ≤ Z) (hds : ∀ d ∈ ds, 96 ≤ d ∧ d + 8 ≤ Keys.hdr) (hZ : Keys.hdr ≤ Z)
-    {rs : List Reg} (kr : Keep rs s t) (hr : .s11 ∉ rs := by decide) : KBase B Z s0 t := by
+    {rs : List Reg} (kr : Keep rs s t) (hr : .s11 ∉ rs := by decide) : KB0 B Z s0 t := by
   refine ⟨kr.2.1.trans h.rd, kr.2.2.trans h.wr, fun x hx => ?_, fun i hi => ?_, (kr.gpr hr).trans h.s11⟩
   · rw [← h.frame x hx]
     exact k.out (Z := Z) hjs (fun d hd => by have := hds d hd; omega_using [hZ, this]) hx
@@ -110,6 +119,19 @@ theorem KBase.of_frame {B : Addr} {Z : Nat} {s0 s t : State} (h : KBase B Z s0 s
       (fun d hd => by have := hds d hd; omega_using [hi, this]) (by omega_using [hi])
     simp only [wordsVal, Nat.mul_zero, Nat.add_zero] at e
     exact BitVec.eq_of_toNat_eq e
+
+/-- A step that writes only arrays and slots from 96 on but `sRa` keeps `KBase`. -/
+theorem KBase.of_frame {B : Addr} {Z : Nat} {s0 s t : State} (h : KBase B Z s0 s) {w : Nat}
+    {js ds : List Nat} (k : Keys.Frame B w js ds s.mem t.mem)
+    (hjs : ∀ j ∈ js, arr w j + S w ≤ Z) (hds : ∀ d ∈ ds, 96 ≤ d ∧ d + 8 ≤ Keys.hdr) (hZ : Keys.hdr ≤ Z)
+    {rs : List Reg} (kr : Keep rs s t) (hr : .s11 ∉ rs := by decide)
+    (hra : ∀ d ∈ ds, d + 8 ≤ sRa ∨ sRa + 8 ≤ d := by decide) : KBase B Z s0 t := by
+  refine ⟨h.toKB0.of_frame k hjs hds hZ kr hr, ?_⟩
+  rw [← h.ra]
+  have e := k.words (d := sRa) (k := 1) (fun j _ => by have := hdr_le_arr w j; simp only [hdr_eq] at this; unfold sRa; omega_using [this])
+    (fun d hd => by have := hra d hd; omega_using [this]) (by unfold sRa; omega_using [])
+  simp only [wordsVal, Nat.mul_zero, Nat.add_zero] at e
+  exact BitVec.eq_of_toNat_eq e
 
 theorem past_of_disjoint {B : Addr} {Z : Nat} {r : Region} (hd : r.Disjoint ⟨B, Z⟩) {a : Addr}
     (ha : r.Contains a 1) : Z ≤ ofs B a := by
@@ -262,7 +284,7 @@ theorem LdS.of_setup {B : Addr} {Z K : Nat} {s0 t : State} (b : KBase B Z s0 t) 
     simp only [wordsVal, Nat.mul_zero, Nat.add_zero] at this
     exact BitVec.eq_of_toNat_eq (by simpa using this)
 
-theorem bytes_frame {B : Addr} {Z : Nat} {s0 t : State} (h : KBase B Z s0 t) {P : Addr} {L : Nat}
+theorem bytes_frame {B : Addr} {Z : Nat} {s0 t : State} (h : KB0 B Z s0 t) {P : Addr} {L : Nat}
     (hd : (⟨P, L⟩ : Region).Disjoint ⟨B, Z⟩) (hPw : P.toNat + L ≤ 2 ^ 64) :
     Spec.Rsa.bytesAt t.mem P L = Spec.Rsa.bytesAt s0.mem P L := by
   simp only [Spec.Rsa.bytesAt]
@@ -291,7 +313,7 @@ theorem ldStep_ok {B : Addr} {Z K : Nat} {s0 t : State} {A : Nat → Nat} (hI : 
       hv, fun i hi => ?_, fun i hi => ?_⟩, kv⟩
   · by_cases e : i = j
     · subst e
-      rw [upd_self, val, bytes_frame hI.base hd hPw]
+      rw [upd_self, val, bytes_frame hI.base.toKB0 hd hPw]
     · rw [upd_ne _ _ e, k.num (by simpa using Ne.symm e) (by simp) (fit _ (List.mem_range.mp hi))]
       exact hI.arrs.get hi
   · have fi := fit i hi
@@ -406,10 +428,40 @@ theorem ldSp_ok {u : State} (h0 : u.gpr .t0 = u.sp) {r : Reg} {i o : Nat} (ho : 
   rw [e]
   exact k
 
-/-- `save`'s state, as `KBase`. -/
-theorem KBase.of_saved {s0 u : State} {B : Addr} {Z : Nat} (h : Saved s0 B u) (hZ : 96 ≤ Z) :
-    KBase B Z s0 u :=
+/-- `save`'s state, as `KB0`. -/
+theorem KB0.of_saved {s0 u : State} {B : Addr} {Z : Nat} (h : Saved s0 B u) (hZ : 96 ≤ Z) :
+    KB0 B Z s0 u :=
   ⟨h.keep.2.1, h.keep.2.2, fun x hx => h.out x (Or.inr (by omega_using [hZ, hx])), h.saved, h.s11⟩
+
+/-- `ra` into the header's word `sRa`. -/
+theorem raSt_ok {s : State} {a : Addr} (e : s.gpr .s11 + BitVec.ofNat 64 sRa = a) (hal : a.toNat % 8 = 0)
+    (hin : InRegions s.wr a 8) {Q : State → Prop} (h : Q { s with mem := s.mem.writeW a (s.gpr .ra) }) :
+    WP isa (.block [.store .d .ra .s11 sRa]) s Q := by
+  apply WP.of_runBlock
+  simp only [runBlock_cons, runStep_some, runBlock_nil,
+    exec_store_d (show sRa < 2048 by decide) (e ▸ hal) (e ▸ hin), Option.some.injEq, exists_eq_left', e]
+  exact h
+
+/-- `ra` back from the header's word `sRa`. -/
+theorem raLd_ok {s : State} {a : Addr} (e : s.gpr .s11 + BitVec.ofNat 64 sRa = a) (hal : a.toNat % 8 = 0)
+    (hin : InRegions (s.rd ++ s.wr) a 8) {Q : State → Prop} (h : Q (s.write .ra (s.mem.readW a 64))) :
+    WP isa (.block [.load .d .ra .s11 sRa]) s Q := by
+  apply WP.of_runBlock
+  simp only [runBlock_cons, runStep_some, runBlock_nil,
+    exec_load_d (show sRa < 2048 by decide) (e ▸ hal) (e ▸ hin), Option.some.injEq, exists_eq_left', e]
+  exact h
+
+/-- `KB0` and the return address stored: `KBase`. -/
+theorem KB0.withRa {B : Addr} {Z : Nat} {s0 t : State} (h : KB0 B Z s0 t) (hZ : Keys.hdr ≤ Z)
+    (hn : B.toNat + Z ≤ 2 ^ 64) (hra : t.gpr .ra = s0.gpr .ra) :
+    KBase B Z s0 { t with mem := t.mem.writeW (off B sRa) (t.gpr .ra) } := by
+  simp only [hdr_eq] at hZ
+  have ow := VG.Proof.Bignum.writeW_outside t.mem B (d := sRa) (t.gpr .ra) (by unfold sRa; omega_using [hn, hZ])
+  refine ⟨⟨h.rd, h.wr, fun x hx => (ow x (Or.inr (by simp only [VG.Proof.Bignum.ofs, ofs] at hx ⊢; unfold sRa; omega_using [hx, hZ]))).trans (h.frame x hx),
+    fun i hi => (ow.word (Or.inl (by unfold sRa; omega_using [hi])) (by omega_using [hn, hZ, hi])).trans (h.hdr i hi),
+    h.s11⟩, ?_⟩
+  show (t.mem.writeW _ _).readW _ 64 = _
+  rw [Mem.readW_writeW_self64]; exact hra
 
 /-- The registers the code may change, but `ra`. -/
 abbrev fnRegs : List Reg := [.t0, .t1, .t2, .s0, .s1, .a0, .a1, .a2, .a3, .a4, .a5, .a6, .a7,
@@ -420,7 +472,7 @@ theorem fn_ok {s0 : State} {B : Addr} {Z K oS na : Nat} (hp : KPre s0 B Z K oS n
     {MV : State → Prop}
     (hm : ∀ u, Saved s0 B u → WP isa (.block moves) u fun v => MV v ∧ v.mem = u.mem ∧ v.rd = u.rd ∧
       v.wr = u.wr ∧ v.gpr .s11 = u.gpr .s11 ∧ v.gpr .a4 = off E 0 ∧ v.gpr .a5 = BitVec.ofNat 64 L ∧
-      v.gpr .s1 = off N 0 ∧ v.gpr .s2 = BitVec.ofNat 64 K)
+      v.gpr .s1 = off N 0 ∧ v.gpr .s2 = BitVec.ofNat 64 K ∧ v.gpr .ra = u.gpr .ra)
     (hL : 1 ≤ L) (hL' : L ≤ 1024) (hE : (⟨E, L⟩ : Region) ∈ s0.rd) (dE : (⟨E, L⟩ : Region).Disjoint ⟨B, Z⟩)
     (wE : E.toNat + L ≤ 2 ^ 64) (hN : (⟨N, K⟩ : Region) ∈ s0.rd) (dN : (⟨N, K⟩ : Region).Disjoint ⟨B, Z⟩)
     (wN : N.toNat + K ≤ 2 ^ 64)
@@ -433,8 +485,10 @@ theorem fn_ok {s0 : State} {B : Addr} {Z K oS na : Nat} (hp : KPre s0 B Z K oS n
       WP isa (seqs (([setup, .block eArr] : List (Prog isa)) ++ loads ++ body ++ ([.block ret] : List (Prog isa)))) t fun u =>
         KBase B Z s0 u ∧ u.gpr .a0 = BitVec.ofNat 64 (if ok then 1 else 0)) :
     WP isa (fn (8 * oS) moves loads body) s0 fun t =>
-      (∀ i < 12, t.gpr (saved i) = s0.gpr (saved i)) ∧ t.gpr .a0 = BitVec.ofNat 64 (if ok then 1 else 0) := by
+      ((∀ i < 12, t.gpr (saved i) = s0.gpr (saved i)) ∧ t.gpr .ra = s0.gpr .ra) ∧
+        t.gpr .a0 = BitVec.ofNat 64 (if ok then 1 else 0) := by
   have hZ : 96 ≤ Z := by have := hp.zk; omega_using [this]
+  have hZh : Keys.hdr ≤ Z := by simp only [hdr_eq]; have := hp.zk; omega_using [this]
   have hs : Scr s0 (stackArg s0 oS) Z := by rw [hp.base]; exact Scr.of_mem hp.wr hp.nowrap hp.al
   unfold fn
   rw [entry_eq]
@@ -442,9 +496,9 @@ theorem fn_ok {s0 : State} {B : Addr} {Z K oS na : Nat} (hp : KPre s0 B Z K oS n
   rw [WP.block_append_iff]
   refine WP.mono (save_ok s0 hoS (hp.arg_rd hp.hoS) (hp.arg_al hp.hoS) hs hZ) fun u hu => ?_
   rw [hp.base] at hu
-  have bu := KBase.of_saved hu hZ
-  refine WP.mono (hm u hu) fun v ⟨mv, vm, vrd, vwr, v11, v4, v5, v1, v2⟩ => ?_
-  have bv : KBase B Z s0 v := ⟨vrd.trans bu.rd, vwr.trans bu.wr, fun x hx => by rw [vm]; exact bu.frame x hx,
+  have bu := KB0.of_saved hu hZ
+  refine WP.mono (hm u hu) fun v ⟨mv, vm, vrd, vwr, v11, v4, v5, v1, v2, vra⟩ => ?_
+  have bv : KB0 B Z s0 v := ⟨vrd.trans bu.rd, vwr.trans bu.wr, fun x hx => by rw [vm]; exact bu.frame x hx,
     fun i hi => by rw [vm]; exact bu.hdr i hi, v11.trans bu.s11⟩
   have rdv : ∀ {P : Addr} {M : Nat}, (⟨P, M⟩ : Region) ∈ s0.rd → P.toNat + M ≤ 2 ^ 64 → ∀ i < M,
       InRegions (v.rd ++ v.wr) (off P i) 1 := fun hP wP i hi =>
@@ -455,26 +509,42 @@ theorem fn_ok {s0 : State} {B : Addr} {Z K oS na : Nat} (hp : KPre s0 B Z K oS n
   rw [bytes_frame bv dE wE] at t4
   have bt := bv.of_regs kt tm
   have fin : ∀ u, KBase B Z s0 u → u.gpr .a0 = BitVec.ofNat 64 (if ok then 1 else 0) →
-      WP isa (.block restore) u fun x =>
-        (∀ i < 12, x.gpr (saved i) = s0.gpr (saved i)) ∧ x.gpr .a0 = BitVec.ofNat 64 (if ok then 1 else 0) := by
+      WP isa (.seq (.block [.load .d .ra .s11 sRa]) (.block restore)) u fun x =>
+        ((∀ i < 12, x.gpr (saved i) = s0.gpr (saved i)) ∧ x.gpr .ra = s0.gpr .ra) ∧
+          x.gpr .a0 = BitVec.ofNat 64 (if ok then 1 else 0) := by
     intro u bu' a0
     have hsu : Scr u B Z := Scr.of_mem (by rw [bu'.wr]; exact hp.wr) hp.nowrap hp.al
-    refine WP.mono (restore_ok u hsu hZ bu'.s11 bu'.hdr) fun x ⟨xs, xo, _⟩ => ⟨xs, ?_⟩
-    rw [xo .a0 (by decide), a0]
+    have e : u.gpr .s11 + BitVec.ofNat 64 sRa = off B sRa := by rw [bu'.s11]
+    refine WP.seq (raLd_ok e (hsu.al8 (d := sRa) (by simp only [hdr_eq] at hZh; unfold sRa; omega_using [hZh]) (by decide))
+      (hsu.ld (d := sRa) (n := 8) (by simp only [hdr_eq] at hZh; unfold sRa; omega_using [hZh])) ?_)
+    have hsu' : Scr (u.write .ra (u.mem.readW (off B sRa) 64)) B Z := hsu.congr rfl
+    refine WP.mono (restore_ok _ hsu' hZ (by rw [gpr_write_of_ne _ _ (by decide)]; exact bu'.s11) bu'.hdr)
+      fun x ⟨xs, xo, _⟩ => ⟨⟨xs, ?_⟩, ?_⟩
+    · rw [xo .ra (by decide), gpr_write_self]; exact bu'.ra
+    · rw [xo .a0 (by decide), gpr_write_of_ne _ _ (by decide), a0]
+  have hst : t.gpr .s11 + BitVec.ofNat 64 sRa = off B sRa := by rw [bt.s11]
+  have hst' : Scr t B Z := Scr.of_mem (by rw [bt.wr]; exact hp.wr) hp.nowrap hp.al
+  refine WP.seq (raSt_ok hst (hst'.al8 (d := sRa) (by simp only [hdr_eq] at hZh; unfold sRa; omega_using [hZh]) (by decide))
+    (hst'.st (d := sRa) (n := 8) (by simp only [hdr_eq] at hZh; unfold sRa; omega_using [hZh])) ?_)
+  have bt' := bt.withRa hZh hp.nowrap (by rw [kt.gpr (by decide), vra, hu.keep.gpr (by decide)])
+  generalize ht' : ({ t with mem := t.mem.writeW (off B sRa) (t.gpr .ra) } : State) = t' at bt'
+  have t'0 : t'.gpr .t0 = t.gpr .t0 := by rw [← ht']
+  have t'4 : t'.gpr .a4 = t.gpr .a4 := by rw [← ht']
+  have kt' : Keep tailRegs v t' := by rw [← ht']; exact kt
   refine WP.seq ?_
-  refine WP.ite _ (Steps.eval_zero t .t0) (fun hz => ?_) (fun hz => ?_)
-  · have hz' : t.gpr .t0 = 0 := by simpa using hz
+  refine WP.ite _ (Steps.eval_zero t' .t0) (fun hz => ?_) (fun hz => ?_)
+  · have hz' : t.gpr .t0 = 0 := by rw [← t'0]; simpa using hz
     obtain ⟨ev, mv'⟩ := t0.mp hz'
-    exact WP.mono (hv v t mv kt bt t4 ev mv') fun u ⟨bu', a0⟩ => fin u bu' a0
-  · have hz' : t.gpr .t0 ≠ 0 := by simpa using hz
+    exact WP.mono (hv v t' mv kt' bt' (t'4.trans t4) ev mv') fun u ⟨bu', a0⟩ => fin u bu' a0
+  · have hz' : t.gpr .t0 ≠ 0 := by rw [← t'0]; simpa using hz
     have hok' : ok = false := by
       cases e : ok
       · rfl
       · exact absurd (t0.mpr (hok e)) hz'
-    refine WP.mono (WP.keep [.a0] (Q := fun u => u.gpr .a0 = BitVec.ofNat 64 0 ∧ u.mem = t.mem) (by
-      have e : exec (.li .a0 0) t = some (t.write .a0 (BitVec.ofNat 64 0)) := by
+    refine WP.mono (WP.keep [.a0] (Q := fun u => u.gpr .a0 = BitVec.ofNat 64 0 ∧ u.mem = t'.mem) (by
+      have e : exec (.li .a0 0) t' = some (t'.write .a0 (BitVec.ofNat 64 0)) := by
         rw [exec_li (by decide)]; rfl
-      brun [ret0, e]) (by rfl) (by rfl)) fun u ⟨⟨a0, um⟩, ku⟩ => fin u (bt.of_regs ku um) ?_
+      brun [ret0, e]) (by rfl) (by rfl)) fun u ⟨⟨a0, um⟩, ku⟩ => fin u (bt'.of_regs ku um) ?_
     rw [a0, hok']; rfl
 
 /-- The checks keep `KBase`. -/
@@ -619,8 +689,9 @@ def KC.C0 (a : β) (s : State) : Prop := F.Pre s ∧ F.D s = a
 
 /-- After the moves. -/
 def KC.M2 (s0 v : State) : Prop :=
-  F.MV s0 v ∧ KBase (F.B s0) (F.Z s0) s0 v ∧ v.gpr .a4 = off (F.E s0) 0 ∧
-    v.gpr .a5 = BitVec.ofNat 64 (F.L s0) ∧ v.gpr .s1 = off (F.N s0) 0 ∧ v.gpr .s2 = BitVec.ofNat 64 (F.K s0)
+  F.MV s0 v ∧ KB0 (F.B s0) (F.Z s0) s0 v ∧ v.gpr .a4 = off (F.E s0) 0 ∧
+    v.gpr .a5 = BitVec.ofNat 64 (F.L s0) ∧ v.gpr .s1 = off (F.N s0) 0 ∧
+    v.gpr .s2 = BitVec.ofNat 64 (F.K s0) ∧ v.gpr .ra = s0.gpr .ra
 
 def KC.S1 (a : β) (t : State) : Prop :=
   ∃ s0, F.C0 a s0 ∧ (t.gpr .t0 = F.B s0 ∧ t.mem = s0.mem ∧ t.sp = s0.sp) ∧ Keep [.t0] s0 t
@@ -649,6 +720,11 @@ def KC.S7 (a : β) (t : State) : Prop :=
   ∃ s0 v, F.C0 a s0 ∧ F.M2 s0 v ∧ ((t.gpr .t0 = 0 ↔ F.ev s0 ∧ F.mv s0) ∧
     t.gpr .a4 = BitVec.ofNat 64 (sat (F.eN s0)) <<< 31 ∧ t.mem = v.mem) ∧ Keep tailRegs v t
 
+/-- After the return address's store. -/
+def KC.S7r (a : β) (t : State) : Prop :=
+  ∃ s0 v, F.C0 a s0 ∧ F.M2 s0 v ∧ ((t.gpr .t0 = 0 ↔ F.ev s0 ∧ F.mv s0) ∧
+    t.gpr .a4 = BitVec.ofNat 64 (sat (F.eN s0)) <<< 31 ∧ KBase (F.B s0) (F.Z s0) s0 t) ∧ Keep tailRegs v t
+
 def KC.S8 (a : β) (u : State) : Prop := ∃ s0, F.C0 a s0 ∧ KBase (F.B s0) (F.Z s0) s0 u
 
 /-- What the function's own proofs give. -/
@@ -656,7 +732,8 @@ structure KC.Ok (oS na : Nat) (moves : List Instr) (T : List (Prog isa)) (mvRegs
   hk : ∀ s, F.Pre s → KPre s (F.B s) (F.Z s) (F.K s) oS na
   hm : ∀ s, F.Pre s → ∀ u, Saved s (F.B s) u → WP isa (.block moves) u fun v => F.MV s v ∧ v.mem = u.mem ∧
     v.rd = u.rd ∧ v.wr = u.wr ∧ v.gpr .s11 = u.gpr .s11 ∧ v.gpr .a4 = off (F.E s) 0 ∧
-    v.gpr .a5 = BitVec.ofNat 64 (F.L s) ∧ v.gpr .s1 = off (F.N s) 0 ∧ v.gpr .s2 = BitVec.ofNat 64 (F.K s)
+    v.gpr .a5 = BitVec.ofNat 64 (F.L s) ∧ v.gpr .s1 = off (F.N s) 0 ∧ v.gpr .s2 = BitVec.ofNat 64 (F.K s) ∧
+    v.gpr .ra = u.gpr .ra
   hL : ∀ s, F.Pre s → 1 ≤ F.L s ∧ F.L s ≤ 1024
   hE : ∀ s, F.Pre s → (⟨F.E s, F.L s⟩ : Region) ∈ s.rd ∧ (⟨F.E s, F.L s⟩ : Region).Disjoint ⟨F.B s, F.Z s⟩ ∧
     (F.E s).toNat + F.L s ≤ 2 ^ 64
@@ -672,7 +749,7 @@ structure KC.Ok (oS na : Nat) (moves : List Instr) (T : List (Prog isa)) (mvRegs
   hmr : ∀ r ∈ mvRegs, r ∉ tailRegs
 
 theorem KC.M2.base {F : KC β} {s0 v t : State} (h : F.M2 s0 v) (k : Keep tailRegs v t) (hm : t.mem = v.mem) :
-    KBase (F.B s0) (F.Z s0) s0 t := h.2.1.of_regs k hm
+    KB0 (F.B s0) (F.Z s0) s0 t := h.2.1.of_regs k hm
 
 theorem KC.M2.bytesE {F : KC β} {oS na : Nat} {moves : List Instr} {T : List (Prog isa)} {mvRegs : List Reg} {s0 v : State} (H : F.Ok oS na moves T mvRegs) (h0 : F.Pre s0) (h : F.M2 s0 v) :
     Spec.Rsa.bytesAt v.mem (F.E s0) (F.L s0) = Spec.Rsa.bytesAt s0.mem (F.E s0) (F.L s0) :=
@@ -707,7 +784,7 @@ theorem fn_rel {oS na : Nat} {moves : List Instr} {loads body : List (Prog isa)}
   obtain sameMv : ∀ {a : β} {x y : State}, F.C0 a x → F.C0 a y → (F.mv x ↔ F.mv y) := fun hx hy => by
     obtain ⟨-, -, -, -, hk, -, hn, -⟩ := same hx hy
     simp only [KC.mv, hk, hn]
-  obtain rdOf : ∀ {s0 v : State}, F.Pre s0 → KBase (F.B s0) (F.Z s0) s0 v → ∀ {P : Addr} {M : Nat},
+  obtain rdOf : ∀ {s0 v : State}, F.Pre s0 → KB0 (F.B s0) (F.Z s0) s0 v → ∀ {P : Addr} {M : Nat},
       (⟨P, M⟩ : Region) ∈ s0.rd → P.toNat + M ≤ 2 ^ 64 → ∀ i < M, InRegions (v.rd ++ v.wr) (off P i) 1 :=
     fun _ bv _ _ hP wP i hi =>
       ⟨_, List.mem_append_left _ (by rw [bv.rd]; exact hP), Offset.contains_base _ (by omega_using [hi]) (by omega_using [wP, hi])⟩
@@ -731,10 +808,11 @@ theorem fn_rel {oS na : Nat} {moves : List Instr} {loads body : List (Prog isa)}
     obtain hZ : 96 ≤ F.Z s0 := by have := hp.zk; omega_using [this]
     rw [WP.block_append_iff]
     refine WP.mono (save2_ok s0 (Scr.of_mem hp.wr hp.nowrap hp.al) hZ ht) fun u hu => ?_
-    obtain bu := KBase.of_saved hu hZ
-    exact WP.mono (H.hm s0 c0.1 u hu) fun v ⟨mv, vm, vrd, vwr, v11, v4, v5, v1, v2⟩ =>
+    obtain bu := KB0.of_saved hu hZ
+    exact WP.mono (H.hm s0 c0.1 u hu) fun v ⟨mv, vm, vrd, vwr, v11, v4, v5, v1, v2, vra⟩ =>
       ⟨s0, c0, mv, ⟨vrd.trans bu.rd, vwr.trans bu.wr, fun x hx => by rw [vm]; exact bu.frame x hx,
-        fun i hi => by rw [vm]; exact bu.hdr i hi, v11.trans bu.s11⟩, v4, v5, v1, v2⟩
+        fun i hi => by rw [vm]; exact bu.hdr i hi, v11.trans bu.s11⟩, v4, v5, v1, v2,
+        vra.trans (hu.keep.gpr (by decide))⟩
   · -- The tail.
     unfold tail
     rw [show VG.Impl.Bignum.RISCV64.Precompute.check =
@@ -760,9 +838,9 @@ theorem fn_rel {oS na : Nat} {moves : List Instr} {loads body : List (Prog isa)}
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
         rcases hr with rfl | rfl
         · rw [kx.gpr (by decide), ky.gpr (by decide), mx.2.2.2.2.1, my.2.2.2.2.1, hs.2.2.1]
-        · rw [kx.gpr (by decide), ky.gpr (by decide), mx.2.2.2.2.2, my.2.2.2.2.2, hs.2.2.2.2.1]
+        · rw [kx.gpr (by decide), ky.gpr (by decide), mx.2.2.2.2.2.1, my.2.2.2.2.2.1, hs.2.2.2.2.1]
       obtain hsat : sat (F.eN s0) ≤ 2 ^ 33 := by unfold sat; omega_using []
-      refine WP.mono (tB_ok u7 hsat ((ku.gpr (by decide)).trans m.2.2.2.2.1) ((ku.gpr (by decide)).trans m.2.2.2.2.2))
+      refine WP.mono (tB_ok u7 hsat ((ku.gpr (by decide)).trans m.2.2.2.2.1) ((ku.gpr (by decide)).trans m.2.2.2.2.2.1))
         fun y ⟨⟨y5, y4, y7, y8, ym⟩, ky⟩ => ⟨s0, v, c0, m, ⟨y5, y4, y7, y8, ym.trans um⟩, (ku.trans ky).mono (by decide)⟩
     · -- `check`'s first part.
       refine two_post (two_taint [.s7, .s8] ?_ (by taint_decide)) fun a y ⟨s0, v, c0, m, ⟨y5, y4, y7, y8, ym⟩, ky⟩ => ?_
@@ -808,22 +886,35 @@ theorem fn_rel {oS na : Nat} {moves : List Instr} {loads body : List (Prog isa)}
       refine WP.mono (tE_ok z) fun t ⟨⟨t0, tm⟩, kt⟩ => ⟨s0, v, c0, m, ⟨?_, by rw [kt.gpr (by decide), z4],
         tm.trans zm⟩, (kz.trans kt).mono (by decide)⟩
       rw [t0, z5, t0_iff _ _ z0, exponentValid_sat]
-  · -- The branch and the exit.
-    refine RelCT.seq (R := Two F.S8) (RelCT.ite ?_ ?_ ?_) ?_
+  · -- The return address's store, the branch and the exit.
+    refine RelCT.seq (R := Two F.S7r) ?_ (RelCT.seq (R := Two F.S8) (RelCT.ite ?_ ?_ ?_) ?_)
+    · refine two_post (two_taint [.s11] ?_ (by taint_decide)) fun a t ⟨s0, v, c0, m, ⟨t0, t4, tm⟩, kt⟩ => ?_
+      · rintro a s₁ s₂ ⟨x, vx, hx, mx, ⟨-, -, xm⟩, kx⟩ ⟨y, vy, hy, my, ⟨-, -, ym⟩, ky⟩ r hr
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+        subst hr
+        rw [(mx.base kx xm).s11, (my.base ky ym).s11, (same hx hy).1]
+      obtain hp := H.hk s0 c0.1
+      obtain bt := m.base kt tm
+      obtain hZh : Keys.hdr ≤ F.Z s0 := by simp only [hdr_eq]; have := hp.zk; omega_using [this]
+      obtain hs : Scr t (F.B s0) (F.Z s0) := Scr.of_mem (by rw [bt.wr]; exact hp.wr) hp.nowrap hp.al
+      refine raSt_ok (by rw [bt.s11]) (hs.al8 (d := sRa) (by simp only [hdr_eq] at hZh; unfold sRa; omega_using [hZh])
+        (by decide)) (hs.st (d := sRa) (n := 8) (by simp only [hdr_eq] at hZh; unfold sRa; omega_using [hZh]))
+        ⟨s0, v, c0, m, ⟨t0, t4, bt.withRa hZh hp.nowrap ?_⟩, kt⟩
+      rw [kt.gpr (by decide)]; exact m.2.2.2.2.2.2
     · rintro s₁ s₂ ⟨a, ⟨x, vx, hx, mx, ⟨x0, -, -⟩, -⟩, ⟨y, vy, hy, my, ⟨y0, -, -⟩, -⟩, -⟩
       rw [Steps.eval_zero, Steps.eval_zero]
       congr 1
       rw [Bool.eq_iff_iff, beq_iff_eq, beq_iff_eq, x0, y0, sameEv hx hy, sameMv hx hy]
     · -- The valid branch.
-      refine RelCT.mono (two_post (Φ := fun a s => F.S7 a s ∧ s.gpr .t0 = 0) (two_taint _ ?_ hT) ?_) ?_ fun _ _ h => h
-      · rintro a s₁ s₂ ⟨⟨x, vx, hx, mx, ⟨-, -, xm⟩, kx⟩, -⟩ ⟨⟨y, vy, hy, my, ⟨-, -, ym⟩, ky⟩, -⟩ r hr
+      refine RelCT.mono (two_post (Φ := fun a s => F.S7r a s ∧ s.gpr .t0 = 0) (two_taint _ ?_ hT) ?_) ?_ fun _ _ h => h
+      · rintro a s₁ s₂ ⟨⟨x, vx, hx, mx, ⟨-, -, xb⟩, kx⟩, -⟩ ⟨⟨y, vy, hy, my, ⟨-, -, yb⟩, ky⟩, -⟩ r hr
         rcases List.mem_cons.mp hr with rfl | hr
-        · rw [(mx.base kx xm).s11, (my.base ky ym).s11, (same hx hy).1]
+        · rw [xb.s11, yb.s11, (same hx hy).1]
         · rw [kx.gpr (H.hmr r hr), ky.gpr (H.hmr r hr)]
           exact H.hmv _ _ _ _ hx.1 hy.1 (hx.2.trans hy.2.symm) mx.1 my.1 r hr
-      · rintro a t ⟨⟨s0, v, c0, m, ⟨t0, t4, tm⟩, kt⟩, hz⟩
+      · rintro a t ⟨⟨s0, v, c0, m, ⟨t0, t4, tb⟩, kt⟩, hz⟩
         obtain ⟨ev, mv⟩ := t0.mp hz
-        exact WP.mono (H.hv s0 c0.1 v t m.1 kt (m.base kt tm) t4 ev mv) fun u hu => ⟨s0, c0, hu⟩
+        exact WP.mono (H.hv s0 c0.1 v t m.1 kt tb t4 ev mv) fun u hu => ⟨s0, c0, hu⟩
       · rintro s₁ s₂ ⟨⟨a, h₁, h₂, hsp⟩, hc⟩
         obtain z1 := zero_of_eval hc
         obtain ⟨x, vx, hx, mx, ⟨x0, x4, xm⟩, kx⟩ := h₁
@@ -833,15 +924,14 @@ theorem fn_rel {oS na : Nat} {moves : List Instr} {loads body : List (Prog isa)}
           ⟨⟨y, vy, hy, my, ⟨y0, y4, ym⟩, ky⟩,
             y0.mpr ⟨(sameEv hx hy).mp ev, (sameMv hx hy).mp mv⟩⟩, hsp⟩
     · -- The other branch.
-      refine RelCT.mono (two_post (Φ := F.S7) (two_taint [] (fun _ _ _ _ _ r hr => absurd hr List.not_mem_nil)
+      refine RelCT.mono (two_post (Φ := F.S7r) (two_taint [] (fun _ _ _ _ _ r hr => absurd hr List.not_mem_nil)
         (by taint_decide)) ?_) (fun _ _ h => h.1) fun _ _ h => h
-      rintro a t ⟨s0, v, c0, m, ⟨-, -, tm⟩, kt⟩
-      obtain bt := m.base kt tm
+      rintro a t ⟨s0, v, c0, m, ⟨-, -, bt⟩, kt⟩
       refine WP.mono (WP.keep [.a0] (Q := fun u => u.mem = t.mem) (by
         obtain e : exec (.li .a0 0) t = some (t.write .a0 (BitVec.ofNat 64 0)) := by
           rw [exec_li (by decide)]; rfl
         brun [ret0, e]) (by rfl) (by rfl)) fun u ⟨um, ku⟩ => ⟨s0, c0, bt.of_regs ku um⟩
-    · -- `restore`.
+    · -- The return address back, and `restore`.
       refine two_taint [.s11] ?_ (by taint_decide)
       rintro a s₁ s₂ ⟨x, hx, bx⟩ ⟨y, hy, by'⟩ r hr
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr

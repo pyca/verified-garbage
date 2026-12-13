@@ -558,7 +558,7 @@ theorem len_bytes (m : Mem) (p : Addr) (L : Nat) : (Spec.Rsa.bytesAt m p L).leng
 
 /-- The stack arguments, after `save`. -/
 theorem stackArg_saved {s0 u : State} {B : Addr} {Z K oS na : Nat} (hp : KPre s0 B Z K oS na)
-    (h : KBase B Z s0 u) (hsp : u.sp = s0.sp) {i : Nat} (hi : i < na) : stackArg u i = stackArg s0 i := by
+    (h : KB0 B Z s0 u) (hsp : u.sp = s0.sp) {i : Nat} (hi : i < na) : stackArg u i = stackArg s0 i := by
   have hs := hp.sp
   unfold stackArg
   rw [show stackArgAddr u i = stackArgAddr s0 i by simp only [stackArgAddr, hsp]]
@@ -597,9 +597,9 @@ theorem ck_moves_ok {s0 : State} (h0 : CkP s0) (u : State) (hu : Saved s0 (stack
     WP isa (.block VG.Impl.Rsa.RISCV64.CheckKey.moves) u fun v => CkRegs s0 v ∧ v.mem = u.mem ∧
       v.rd = u.rd ∧ v.wr = u.wr ∧ v.gpr .s11 = u.gpr .s11 ∧ v.gpr .a4 = off (s0.gpr .a2) 0 ∧
       v.gpr .a5 = BitVec.ofNat 64 (s0.gpr .a3).toNat ∧ v.gpr .s1 = off (s0.gpr .a0) 0 ∧
-      v.gpr .s2 = BitVec.ofNat 64 (s0.gpr .a1).toNat := by
+      v.gpr .s2 = BitVec.ofNat 64 (s0.gpr .a1).toNat ∧ v.gpr .ra = u.gpr .ra := by
   obtain hp := ck_kpre h0
-  obtain bu := KBase.of_saved (Z := (stackArg s0 9).toNat * 8) hu (by have := hp.zk; omega_using [this])
+  obtain bu := KB0.of_saved (Z := (stackArg s0 9).toNat * 8) hu (by have := hp.zk; omega_using [this])
   obtain g : ∀ r, r ≠ .t0 → r ≠ .s11 → u.gpr r = s0.gpr r := fun r h1 h2 =>
     hu.keep.gpr (by simp [h1, h2])
   obtain sa : ∀ i < 10, stackArg u i = stackArg s0 i := fun i hi => stackArg_saved hp bu hu.sp hi
@@ -642,12 +642,13 @@ theorem ck_moves_ok {s0 : State} (h0 : CkP s0) (u : State) (hu : Saved s0 (stack
   refine WP.block_nil ?_
   simp only [y1, y2, y3, y4, stackArg_write, sx, sa _ (by decide : 0 < 10), sa _ (by decide : 1 < 10), sa _ (by decide : 2 < 10),
     sa _ (by decide : 4 < 10), sa _ (by decide : 6 < 10)]
-  refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, xm, kx.2.1, kx.2.2, ?_, ?_, ?_, ?_, ?_⟩ <;>
+  refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, xm, kx.2.1, kx.2.2, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
     simp only [gpr_write, reduceCtorEq, x1, x2, x3, x4, x0', x1', x4', x5',
       g .a0 (by decide) (by decide), g .a1 (by decide) (by decide), g .a2 (by decide) (by decide),
       g .a3 (by decide) (by decide), g .a4 (by decide) (by decide), g .a5 (by decide) (by decide),
       g .a6 (by decide) (by decide), g .a7 (by decide) (by decide), ↓reduceIte,
-      kx.gpr (r := .s11) (by decide), add_ofNat_zero', BitVec.ofNat_toNat, BitVec.setWidth_eq] <;> rfl
+      kx.gpr (r := .s11) (by decide), kx.gpr (r := .ra) (by decide), add_ofNat_zero', BitVec.ofNat_toNat,
+      BitVec.setWidth_eq] <;> rfl
 
 /-- `checkKey` of the arguments. -/
 abbrev ckOk (s0 : State) : Bool :=
@@ -836,7 +837,8 @@ theorem ckOk_valid {s0 : State} (h : ckOk s0 = true) :
 /-- `vg_rsa_check_key`: the registers restored, and `checkKey` returned. -/
 theorem ck_main {s0 : State} (h0 : CkP s0) :
     WP isa VG.Impl.Rsa.RISCV64.CheckKey.code s0 fun t =>
-      (∀ i < 12, t.gpr (saved i) = s0.gpr (saved i)) ∧ t.gpr .a0 = BitVec.ofNat 64 (if ckOk s0 then 1 else 0) := by
+      ((∀ i < 12, t.gpr (saved i) = s0.gpr (saved i)) ∧ t.gpr .ra = s0.gpr .ra) ∧
+        t.gpr .a0 = BitVec.ofNat 64 (if ckOk s0 then 1 else 0) := by
   obtain hp := ck_kpre h0
   have hk := hp.k1024
   have e2 := h0.e2
@@ -854,8 +856,8 @@ def ckPost (s s' : State) : Prop := (s'.gpr .a0).setWidth 32 = if ckOk s then 1 
 theorem ck_correct (s : State) (hpre : (Spec.Rsa.checkKeyContract RISCV64.abi).pre s) :
     ∃ tr t, Exec isa VG.Impl.Rsa.RISCV64.CheckKey.code s tr t ∧ abiPreserved s t ∧ ckPost s t := by
   show WP isa VG.Impl.Rsa.RISCV64.CheckKey.code s fun t => abiPreserved s t ∧ ckPost s t
-  refine WP.mono (WP.rdwr (WP.keep fnRegs (ck_main (ckP_of hpre)) (by rfl) (by rfl)))
-    fun t ⟨⟨⟨hs, ha⟩, k⟩, _, _, hsp⟩ => ⟨⟨fun r hr => ?_, hsp, k.gpr (by decide)⟩, ?_⟩
+  refine WP.mono (WP.rdwr (ck_main (ckP_of hpre)))
+    fun t ⟨⟨⟨hs, hra⟩, ha⟩, _, _, hsp⟩ => ⟨⟨fun r hr => ?_, hsp, hra⟩, ?_⟩
   · obtain ⟨i, hi, rfl⟩ := pres_saved r hr
     exact hs i hi
   · unfold ckPost

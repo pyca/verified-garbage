@@ -13,6 +13,7 @@ import VerifiedGarbage.Proof.Bignum.CrtFrame
 public import VerifiedGarbage.Impl.Rsa.RISCV64.MulMod
 import VerifiedGarbage.Proof.Rsa.MulModArithmetic
 import VerifiedGarbage.Proof.Bignum.RISCV64.MontFinish64
+import VerifiedGarbage.Proof.Bignum.RISCV64.PubMont
 
 /-! ### `Rsa.RISCV64.KeyChkOps`, which this module and modules that import it used -/
 
@@ -818,10 +819,10 @@ theorem Stg.mont_ok {g : Geo} {s0 s : State} {A : Nat → Nat} {live : List Nat}
       Mont.word s.mem g.B (arr g.w mM) := by
     simp only [Mont.word]; rw [addr 0, um]; rfl
   have nM : num s.mem g.B g.w (16 + 0) = A mM := h.arrs.get hM
-  refine WP.mono (tail_ok hsu (o := o') (a := a') (b := b') o8 a8 b8 o2 o3 a2 b2 hw2
+  refine WP.mono (Pub.tailCallN_ok hsu (n := 8) (o := o') (a := a') (b := b') (by decide) o8 a8 b8 o2 o3 a2 b2 hw2
     (by have := W.wle; omega_using [this]) hZ (by rw [u2]; exact (addr o').symm) (by rw [u3]; exact (addr a').symm)
     (by rw [u4]; exact (addr b').symm) (by rw [u5]; exact (addr 2).symm) (by rw [u6]; exact (addr 3).symm)
-    (by rw [u7]; exact (addr 0).symm) u0 (by rw [w0]; exact uinv)
+    (by rw [u7]; exact (addr 0).symm) u0 (by show ((Mont.word u.mem _ _).toNat * _ + 1) % 2 ^ 64 = 0; rw [w0]; exact uinv)
     (by rw [wv, wv, um, h.arrs.get hb', nM]; exact hlt))
     fun t ⟨⟨r1, r2, ar⟩, kt⟩ => ?_
   rw [wv, wv, um, nM] at r1
