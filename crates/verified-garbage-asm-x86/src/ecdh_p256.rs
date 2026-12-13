@@ -235,9 +235,11 @@ call {vg_p256_mul_mod_p}
 call {vg_p256_mul_mod_p}
 .base64 "WFhYWLhAAgAAuSADAAC6QAIAAFBRUlc="
 call {vg_p256_mul_mod_p}
-.base64 "WFhYWA=="
-call {vg_p256_inv_mod_p}
-.base64 "uOADAAC5AAIAALqABAAAUFFSVw=="
+.base64 "WFhYWLgBAAAAiYcgBwAAuAAYAACJhyQHAAC4AAoAAImHKAcAALgA/f//iYcsBwAAuP/f//+JhzAHAAC4/+3//4mHNAcAALj//P//iYc4BwAAuP/t//+JhzwHAAC4/xgAAImHQAcAALj/5///iYdEBwAAuP/1//+Jh0gHAAC4/wIAAImHTAcAALgBIAAAiYdQBwAAuAASAACJh1QHAAC4AAMAAImHWAcAALgBEgAAiYdcBwAAuP/m//+Jh2AHAAA="
+call {vg_inv256_mod_p}
+.base64 "uGgGAAC5KAYAALrgAwAAUFFSVw=="
+call {vg_p256_mul_mod_p}
+.base64 "WFhYWLjgAwAAuQACAAC6gAQAAFBRUlc="
 call {vg_p256_mul_mod_p}
 .base64 "WFhYWLjAAAAAuYAEAAC6oAQAAFBRUlc="
 call {vg_p256_mul_mod_p}
@@ -246,6 +248,6 @@ call {vg_p256_mul_mod_p}
         vg_p256_mul_mod_p = sym super::ec_p256::vg_p256_mul_mod_p::vg_p256_mul_mod_p,
         vg_p256_add_mod_p = sym super::ec_p256::vg_p256_add_mod_p::vg_p256_add_mod_p,
         vg_p256_sub_mod_p = sym super::ec_p256::vg_p256_sub_mod_p::vg_p256_sub_mod_p,
-        vg_p256_inv_mod_p = sym super::ec_p256::vg_p256_inv_mod_p::vg_p256_inv_mod_p,
+        vg_inv256_mod_p = sym super::ec_brainpoolp224r1::vg_inv256_mod_p::vg_inv256_mod_p,
     )
 }

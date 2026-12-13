@@ -1,10 +1,10 @@
-// The functions of `src/internal/vg_brainpoolp256r1_inv_mod_n.rs` of `verified-garbage-asm-x86`, as text: generated from
+// The functions of `src/internal/vg_inv256_mod_n.rs` of `verified-garbage-asm-x86`, as text: generated from
 // Lean (`lean/VerifiedGarbage/TCB/Rust.lean`) with them, and not compiled.
 // Each instruction the printer encodes is here as its text, and in
 // `src/` as its machine code, which `lean/VerifiedGarbage/TCB/<ISA>/Encode.lean`
 // gives.
 
-vg_brainpoolp256r1_inv_mod_n:
+vg_inv256_mod_n:
 	mov eax, DWORD PTR [edi+96]
 	mov DWORD PTR [edi+1504], eax
 	mov eax, DWORD PTR [edi+100]
@@ -1131,7 +1131,7 @@ vg_brainpoolp256r1_inv_mod_n:
 	mov eax, 0
 	mov DWORD PTR [edi+1748], eax
 	mov eax, DWORD PTR [edi+1712]
-	mov ecx, -877392151
+	mov ecx, DWORD PTR [edi+1824]
 	mul ecx
 	mov DWORD PTR [edi+1756], eax
 	mov ecx, DWORD PTR [edi+1756]
@@ -1612,7 +1612,7 @@ vg_brainpoolp256r1_inv_mod_n:
 	mov eax, 0
 	mov DWORD PTR [edi+1748], eax
 	mov eax, DWORD PTR [edi+1712]
-	mov ecx, -877392151
+	mov ecx, DWORD PTR [edi+1824]
 	mul ecx
 	mov DWORD PTR [edi+1756], eax
 	mov ecx, DWORD PTR [edi+1756]
@@ -1845,37 +1845,37 @@ vg_brainpoolp256r1_inv_mod_n:
 	mov DWORD PTR [edi+1820], esi
 	test esi, esi
 	jne 20b
-	mov eax, -545608076
+	mov eax, DWORD PTR [edi+1828]
 	mov DWORD PTR [edi+1640], eax
-	mov eax, 1443593074
+	mov eax, DWORD PTR [edi+1832]
 	mov DWORD PTR [edi+1644], eax
-	mov eax, 1942766782
+	mov eax, DWORD PTR [edi+1836]
 	mov DWORD PTR [edi+1648], eax
-	mov eax, -245870502
+	mov eax, DWORD PTR [edi+1840]
 	mov DWORD PTR [edi+1652], eax
-	mov eax, -1105617045
+	mov eax, DWORD PTR [edi+1844]
 	mov DWORD PTR [edi+1656], eax
-	mov eax, -361589482
+	mov eax, DWORD PTR [edi+1848]
 	mov DWORD PTR [edi+1660], eax
-	mov eax, 588245468
+	mov eax, DWORD PTR [edi+1852]
 	mov DWORD PTR [edi+1664], eax
-	mov eax, 902285683
+	mov eax, DWORD PTR [edi+1856]
 	mov DWORD PTR [edi+1668], eax
-	mov eax, -1211258829
+	mov eax, DWORD PTR [edi+1860]
 	mov DWORD PTR [edi+1676], eax
-	mov eax, 974295823
+	mov eax, DWORD PTR [edi+1864]
 	mov DWORD PTR [edi+1680], eax
-	mov eax, 1100309049
+	mov eax, DWORD PTR [edi+1868]
 	mov DWORD PTR [edi+1684], eax
-	mov eax, -1696519607
+	mov eax, DWORD PTR [edi+1872]
 	mov DWORD PTR [edi+1688], eax
-	mov eax, -546705915
+	mov eax, DWORD PTR [edi+1876]
 	mov DWORD PTR [edi+1692], eax
-	mov eax, 1408464249
+	mov eax, DWORD PTR [edi+1880]
 	mov DWORD PTR [edi+1696], eax
-	mov eax, 2128527327
+	mov eax, DWORD PTR [edi+1884]
 	mov DWORD PTR [edi+1700], eax
-	mov eax, 1949535848
+	mov eax, DWORD PTR [edi+1888]
 	mov DWORD PTR [edi+1704], eax
 	mov eax, DWORD PTR [edi+1504]
 	shr eax, 31
@@ -1929,17 +1929,5 @@ vg_brainpoolp256r1_inv_mod_n:
 	and edx, ecx
 	xor eax, edx
 	mov DWORD PTR [edi+1668], eax
-	mov eax, 1640
-	mov ecx, 1576
-	mov edx, 992
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_brainpoolp256r1_mul_mod_n}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
 	ret
 	.p2align 6

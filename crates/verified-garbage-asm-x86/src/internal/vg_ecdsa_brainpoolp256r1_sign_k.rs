@@ -29,8 +29,11 @@ jne 21b
 .base64 "g+4BifgB8A+2gOABAACJ8wHbAdsB2wH7icKD4gGIkwgSAACJwtHqg+IBiJMJEgAAicLB6gKD4gGIkwoSAACJwsHqA4PiAYiTCxIAAInCweoEg+IBiJMMEgAAicLB6gWD4gGIkw0SAACJwsHqBoPiAYiTDhIAAInCweoHg+IBiJMPEgAAhfY="
 jne 22b
 call {vg_brainpoolp256r1_comb}
-call {vg_brainpoolp256r1_inv_mod_p}
-.base64 "uOADAAC5AAIAALqABAAAUFFSVw=="
+.base64 "uLmJ/c6JhyAHAAC4J2Ns94mHJAcAALhdRP+UiYcoBwAAuIgNNjmJhywHAAC46NW3nomHMAcAALh7/4RViYc0BwAAuAQ6CrWJhzgHAAC4v3RvlImHPAcAALhNisCAiYdABwAAuFDwASiJh0QHAAC4vwMUi4mHSAcAALifEvCbiYdMBwAAuDsghM+Jh1AHAAC49o3+R4mHVAcAALiM0FuJiYdYBwAAuPw0fw2Jh1wHAAC4js06KYmHYAcAAA=="
+call {vg_inv256_mod_p}
+.base64 "uGgGAAC5KAYAALrgAwAAUFFSVw=="
+call {vg_brainpoolp256r1_mul_mod_p}
+.base64 "WFhYWLjgAwAAuQACAAC6gAQAAFBRUlc="
 call {vg_brainpoolp256r1_mul_mod_p}
 .base64 "WFhYWLjAAAAAuYAEAAC6oAQAAFBRUlc="
 call {vg_brainpoolp256r1_mul_mod_p}
@@ -38,9 +41,11 @@ call {vg_brainpoolp256r1_mul_mod_p}
 call {vg_brainpoolp256r1_add_mod_n}
 .base64 "WFhYWLiAAQAAuSAEAAC64AQAAFBRUlc="
 call {vg_brainpoolp256r1_mul_mod_n}
-.base64 "WFhYWIuXQAQAACtXYIuXRAQAABtXZIuXSAQAABtXaIuXTAQAABtXbIuXUAQAABtXcIuXVAQAABtXdIuXWAQAABtXeIuXXAQAABtXfBnAicOLl0AEAAALl0QEAAALl0gEAAALl0wEAAALl1AEAAALl1QEAAALl1gEAAALl1wEAAC5AAAAACnRGdIh2ouHwAUAACHQiYfABQAAi5cgBAAAK1dgi5ckBAAAG1dki5coBAAAG1doi5csBAAAG1dsi5cwBAAAG1dwi5c0BAAAG1d0i5c4BAAAG1d4i5c8BAAAG1d8GcCJw4uXIAQAAAuXJAQAAAuXKAQAAAuXLAQAAAuXMAQAAAuXNAQAAAuXOAQAAAuXPAQAALkAAAAAKdEZ0iHai4fABQAAIdCJh8AFAACLl8AEAAALl8QEAAALl8gEAAALl8wEAAALl9AEAAALl9QEAAALl9gEAAALl9wEAAC5AAAAACnRGdKLh8AFAAAh0ImHwAUAAA=="
-call {vg_brainpoolp256r1_inv_mod_n}
-.base64 "uIABAAC5wAQAALoABQAAUFFSVw=="
+.base64 "WFhYWIuXQAQAACtXYIuXRAQAABtXZIuXSAQAABtXaIuXTAQAABtXbIuXUAQAABtXcIuXVAQAABtXdIuXWAQAABtXeIuXXAQAABtXfBnAicOLl0AEAAALl0QEAAALl0gEAAALl0wEAAALl1AEAAALl1QEAAALl1gEAAALl1wEAAC5AAAAACnRGdIh2ouHwAUAACHQiYfABQAAi5cgBAAAK1dgi5ckBAAAG1dki5coBAAAG1doi5csBAAAG1dsi5cwBAAAG1dwi5c0BAAAG1d0i5c4BAAAG1d4i5c8BAAAG1d8GcCJw4uXIAQAAAuXJAQAAAuXKAQAAAuXLAQAAAuXMAQAAAuXNAQAAAuXOAQAAAuXPAQAALkAAAAAKdEZ0iHai4fABQAAIdCJh8AFAACLl8AEAAALl8QEAAALl8gEAAALl8wEAAALl9AEAAALl9QEAAALl9gEAAALl9wEAAC5AAAAACnRGdKLh8AFAAAh0ImHwAUAALjpDrTLiYcgBwAAuHSuet+JhyQHAAC4cnsLVomHKAcAALi+RMxziYcsBwAAuFpQWPGJhzAHAAC4a58ZvomHNAcAALgWlXLqiYc4BwAAuNzpDyOJhzwHAAC4c8nHNYmHQAcAALgzqM23iYdEBwAAuA+TEjqJh0gHAAC4OWKVQYmHTAcAALhJKuGaiYdQBwAAuAXuad+Jh1QHAAC4eXXzU4mHWAcAALjfv95+iYdcBwAAuGiOM3SJh2AHAAA="
+call {vg_inv256_mod_n}
+.base64 "uGgGAAC5KAYAALrgAwAAUFFSVw=="
+call {vg_brainpoolp256r1_mul_mod_n}
+.base64 "WFhYWLiAAQAAucAEAAC6AAUAAFBRUlc="
 call {vg_brainpoolp256r1_mul_mod_n}
 .base64 "WFhYWLiAAQAAuUAEAAC6IAUAAFBRUlc="
 call {vg_brainpoolp256r1_mul_mod_n}
@@ -57,11 +62,11 @@ call {vg_brainpoolp256r1_mul_mod_n}
 .base64 "WFhYWIuXoAUAAAuXpAUAAAuXqAUAAAuXrAUAAAuXsAUAAAuXtAUAAAuXuAUAAAuXvAUAALkAAAAAKdEZ0ouHwAUAACHQiYfABQAAi4/ABQAAi1wkBIuHwAQAACHID8iJQxyLh8QEAAAhyA/IiUMYi4fIBAAAIcgPyIlDFIuHzAQAACHID8iJQxCLh9AEAAAhyA/IiUMMi4fUBAAAIcgPyIlDCIuH2AQAACHID8iJQwSLh9wEAAAhyA/IiQOLh6AFAAAhyA/IiUM8i4ekBQAAIcgPyIlDOIuHqAUAACHID8iJQzSLh6wFAAAhyA/IiUMwi4ewBQAAIcgPyIlDLIuHtAUAACHID8iJQyiLh7gFAAAhyA/IiUMki4e8BQAAIcgPyIlDIInIg+ABifqLGotyBItqDIt6CMM="
 .p2align 6"#,
         vg_brainpoolp256r1_comb = sym crate::ec_brainpoolp256r1::vg_brainpoolp256r1_comb::vg_brainpoolp256r1_comb,
-        vg_brainpoolp256r1_inv_mod_p = sym crate::ec_brainpoolp256r1::vg_brainpoolp256r1_inv_mod_p::vg_brainpoolp256r1_inv_mod_p,
+        vg_inv256_mod_p = sym crate::ec_brainpoolp224r1::vg_inv256_mod_p::vg_inv256_mod_p,
         vg_brainpoolp256r1_mul_mod_p = sym crate::ec_brainpoolp256r1::vg_brainpoolp256r1_mul_mod_p::vg_brainpoolp256r1_mul_mod_p,
         vg_brainpoolp256r1_add_mod_n = sym crate::ecdsa_brainpoolp256r1::vg_brainpoolp256r1_add_mod_n::vg_brainpoolp256r1_add_mod_n,
         vg_brainpoolp256r1_mul_mod_n = sym crate::ecdsa_brainpoolp256r1::vg_brainpoolp256r1_mul_mod_n::vg_brainpoolp256r1_mul_mod_n,
-        vg_brainpoolp256r1_inv_mod_n = sym crate::ecdsa_brainpoolp256r1::vg_brainpoolp256r1_inv_mod_n::vg_brainpoolp256r1_inv_mod_n,
+        vg_inv256_mod_n = sym crate::ecdsa_brainpoolp224r1::vg_inv256_mod_n::vg_inv256_mod_n,
         VG_BRAINPOOLP256R1_COMB = sym crate::consts::VG_BRAINPOOLP256R1_COMB,
     )
 }
