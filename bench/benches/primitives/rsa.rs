@@ -130,7 +130,9 @@ pub fn bench(c: &mut Criterion) {
         let cell = OnceCell::new();
         let values = || {
             cell.get_or_init(|| {
+                let t = std::time::Instant::now();
                 let key = Rsa::generate(bits).unwrap();
+                eprintln!("TIMING keygen {bits}: {:?}", t.elapsed());
                 let v = [
                     key.n(),
                     key.e(),

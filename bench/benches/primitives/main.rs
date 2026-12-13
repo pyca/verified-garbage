@@ -773,6 +773,7 @@ benches! {
 /// `$VG_BENCH_NAMES` set, each benchmark's name is printed before it, as
 /// `<name>: bench`, so that `--list` tells which one has each group.
 fn all(c: &mut Criterion) {
+    eprintln!("TIMING start");
     let modules = std::env::var("VG_BENCH_MODULES").unwrap_or_default();
     let modules: Vec<&str> = modules.split_whitespace().collect();
     let used = |m: &&str| BENCHES.iter().any(|(_, uses, _)| uses.contains(m));
@@ -796,7 +797,9 @@ fn all(c: &mut Criterion) {
             if announce {
                 println!("{name}: bench");
             }
+            let t = std::time::Instant::now();
             bench(c);
+            eprintln!("TIMING bench {name}: {:?}", t.elapsed());
         }
     }
 }
