@@ -11,11 +11,2880 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_sm4_crypt_prepared() {
     core::arch::naked_asm!(
-        r#".base64 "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"
+        r#"	mov r9, rdi
+	mov QWORD PTR [r9+3072], rbx
+	mov QWORD PTR [r9+3080], rbp
+	mov QWORD PTR [r9+3088], r12
+	mov QWORD PTR [r9+3096], r13
+	mov QWORD PTR [r9+3104], r14
+	mov QWORD PTR [r9+3112], r15
+	mov rdi, r9
+	add rdi, 3072
+	movabs r14, 4294901760
+	mov QWORD PTR [r9+8], r14
+	movabs r14, 280375465148160
+	mov QWORD PTR [r9+16], r14
+	movabs r14, 71777214294589695
+	mov QWORD PTR [r9+24], r14
+	movabs r14, 6148914691236517205
+	mov QWORD PTR [r9+32], r14
+	movabs r14, 3689348814741910323
+	mov QWORD PTR [r9+40], r14
+	movabs r14, 1085102592571150095
+	mov QWORD PTR [r9+48], r14
+	mov rax, QWORD PTR [r9+768]
+	mov r10, QWORD PTR [r9+896]
+	mov rbx, QWORD PTR [r9+784]
+	mov r11, QWORD PTR [r9+912]
+	mov rcx, QWORD PTR [r9+800]
+	mov r12, QWORD PTR [r9+928]
+	mov rbp, QWORD PTR [r9+816]
+	mov r13, QWORD PTR [r9+944]
+	mov r14, rax
+	shr r14, 16
+	xor r14, rax
+	and r14, QWORD PTR [r9+8]
+	xor rax, r14
+	ror r14, 48
+	xor rax, r14
+	mov r14, rbx
+	shr r14, 16
+	xor r14, rbx
+	and r14, QWORD PTR [r9+8]
+	xor rbx, r14
+	ror r14, 48
+	xor rbx, r14
+	mov r14, rcx
+	shr r14, 16
+	xor r14, rcx
+	and r14, QWORD PTR [r9+8]
+	xor rcx, r14
+	ror r14, 48
+	xor rcx, r14
+	mov r14, rbp
+	shr r14, 16
+	xor r14, rbp
+	and r14, QWORD PTR [r9+8]
+	xor rbp, r14
+	ror r14, 48
+	xor rbp, r14
+	mov r14, r10
+	shr r14, 16
+	xor r14, r10
+	and r14, QWORD PTR [r9+8]
+	xor r10, r14
+	ror r14, 48
+	xor r10, r14
+	mov r14, r11
+	shr r14, 16
+	xor r14, r11
+	and r14, QWORD PTR [r9+8]
+	xor r11, r14
+	ror r14, 48
+	xor r11, r14
+	mov r14, r12
+	shr r14, 16
+	xor r14, r12
+	and r14, QWORD PTR [r9+8]
+	xor r12, r14
+	ror r14, 48
+	xor r12, r14
+	mov r14, r13
+	shr r14, 16
+	xor r14, r13
+	and r14, QWORD PTR [r9+8]
+	xor r13, r14
+	ror r14, 48
+	xor r13, r14
+	mov r14, rax
+	shr r14, 8
+	xor r14, rax
+	and r14, QWORD PTR [r9+16]
+	xor rax, r14
+	ror r14, 56
+	xor rax, r14
+	mov r14, rbx
+	shr r14, 8
+	xor r14, rbx
+	and r14, QWORD PTR [r9+16]
+	xor rbx, r14
+	ror r14, 56
+	xor rbx, r14
+	mov r14, rcx
+	shr r14, 8
+	xor r14, rcx
+	and r14, QWORD PTR [r9+16]
+	xor rcx, r14
+	ror r14, 56
+	xor rcx, r14
+	mov r14, rbp
+	shr r14, 8
+	xor r14, rbp
+	and r14, QWORD PTR [r9+16]
+	xor rbp, r14
+	ror r14, 56
+	xor rbp, r14
+	mov r14, r10
+	shr r14, 8
+	xor r14, r10
+	and r14, QWORD PTR [r9+16]
+	xor r10, r14
+	ror r14, 56
+	xor r10, r14
+	mov r14, r11
+	shr r14, 8
+	xor r14, r11
+	and r14, QWORD PTR [r9+16]
+	xor r11, r14
+	ror r14, 56
+	xor r11, r14
+	mov r14, r12
+	shr r14, 8
+	xor r14, r12
+	and r14, QWORD PTR [r9+16]
+	xor r12, r14
+	ror r14, 56
+	xor r12, r14
+	mov r14, r13
+	shr r14, 8
+	xor r14, r13
+	and r14, QWORD PTR [r9+16]
+	xor r13, r14
+	ror r14, 56
+	xor r13, r14
+	mov r14, rax
+	shr r14, 8
+	xor r14, r10
+	and r14, QWORD PTR [r9+24]
+	xor r10, r14
+	ror r14, 56
+	xor rax, r14
+	mov r14, rbx
+	shr r14, 8
+	xor r14, r11
+	and r14, QWORD PTR [r9+24]
+	xor r11, r14
+	ror r14, 56
+	xor rbx, r14
+	mov r14, rcx
+	shr r14, 8
+	xor r14, r12
+	and r14, QWORD PTR [r9+24]
+	xor r12, r14
+	ror r14, 56
+	xor rcx, r14
+	mov r14, rbp
+	shr r14, 8
+	xor r14, r13
+	and r14, QWORD PTR [r9+24]
+	xor r13, r14
+	ror r14, 56
+	xor rbp, r14
+	mov QWORD PTR [r9+768], rax
+	mov QWORD PTR [r9+896], r10
+	mov QWORD PTR [r9+784], rbx
+	mov QWORD PTR [r9+912], r11
+	mov QWORD PTR [r9+800], rcx
+	mov QWORD PTR [r9+928], r12
+	mov QWORD PTR [r9+816], rbp
+	mov QWORD PTR [r9+944], r13
+	mov rax, QWORD PTR [r9+832]
+	mov r10, QWORD PTR [r9+960]
+	mov rbx, QWORD PTR [r9+848]
+	mov r11, QWORD PTR [r9+976]
+	mov rcx, QWORD PTR [r9+864]
+	mov r12, QWORD PTR [r9+992]
+	mov rbp, QWORD PTR [r9+880]
+	mov r13, QWORD PTR [r9+1008]
+	mov r14, rax
+	shr r14, 16
+	xor r14, rax
+	and r14, QWORD PTR [r9+8]
+	xor rax, r14
+	ror r14, 48
+	xor rax, r14
+	mov r14, rbx
+	shr r14, 16
+	xor r14, rbx
+	and r14, QWORD PTR [r9+8]
+	xor rbx, r14
+	ror r14, 48
+	xor rbx, r14
+	mov r14, rcx
+	shr r14, 16
+	xor r14, rcx
+	and r14, QWORD PTR [r9+8]
+	xor rcx, r14
+	ror r14, 48
+	xor rcx, r14
+	mov r14, rbp
+	shr r14, 16
+	xor r14, rbp
+	and r14, QWORD PTR [r9+8]
+	xor rbp, r14
+	ror r14, 48
+	xor rbp, r14
+	mov r14, r10
+	shr r14, 16
+	xor r14, r10
+	and r14, QWORD PTR [r9+8]
+	xor r10, r14
+	ror r14, 48
+	xor r10, r14
+	mov r14, r11
+	shr r14, 16
+	xor r14, r11
+	and r14, QWORD PTR [r9+8]
+	xor r11, r14
+	ror r14, 48
+	xor r11, r14
+	mov r14, r12
+	shr r14, 16
+	xor r14, r12
+	and r14, QWORD PTR [r9+8]
+	xor r12, r14
+	ror r14, 48
+	xor r12, r14
+	mov r14, r13
+	shr r14, 16
+	xor r14, r13
+	and r14, QWORD PTR [r9+8]
+	xor r13, r14
+	ror r14, 48
+	xor r13, r14
+	mov r14, rax
+	shr r14, 8
+	xor r14, rax
+	and r14, QWORD PTR [r9+16]
+	xor rax, r14
+	ror r14, 56
+	xor rax, r14
+	mov r14, rbx
+	shr r14, 8
+	xor r14, rbx
+	and r14, QWORD PTR [r9+16]
+	xor rbx, r14
+	ror r14, 56
+	xor rbx, r14
+	mov r14, rcx
+	shr r14, 8
+	xor r14, rcx
+	and r14, QWORD PTR [r9+16]
+	xor rcx, r14
+	ror r14, 56
+	xor rcx, r14
+	mov r14, rbp
+	shr r14, 8
+	xor r14, rbp
+	and r14, QWORD PTR [r9+16]
+	xor rbp, r14
+	ror r14, 56
+	xor rbp, r14
+	mov r14, r10
+	shr r14, 8
+	xor r14, r10
+	and r14, QWORD PTR [r9+16]
+	xor r10, r14
+	ror r14, 56
+	xor r10, r14
+	mov r14, r11
+	shr r14, 8
+	xor r14, r11
+	and r14, QWORD PTR [r9+16]
+	xor r11, r14
+	ror r14, 56
+	xor r11, r14
+	mov r14, r12
+	shr r14, 8
+	xor r14, r12
+	and r14, QWORD PTR [r9+16]
+	xor r12, r14
+	ror r14, 56
+	xor r12, r14
+	mov r14, r13
+	shr r14, 8
+	xor r14, r13
+	and r14, QWORD PTR [r9+16]
+	xor r13, r14
+	ror r14, 56
+	xor r13, r14
+	mov r14, rax
+	shr r14, 8
+	xor r14, r10
+	and r14, QWORD PTR [r9+24]
+	xor r10, r14
+	ror r14, 56
+	xor rax, r14
+	mov r14, rbx
+	shr r14, 8
+	xor r14, r11
+	and r14, QWORD PTR [r9+24]
+	xor r11, r14
+	ror r14, 56
+	xor rbx, r14
+	mov r14, rcx
+	shr r14, 8
+	xor r14, r12
+	and r14, QWORD PTR [r9+24]
+	xor r12, r14
+	ror r14, 56
+	xor rcx, r14
+	mov r14, rbp
+	shr r14, 8
+	xor r14, r13
+	and r14, QWORD PTR [r9+24]
+	xor r13, r14
+	ror r14, 56
+	xor rbp, r14
+	mov QWORD PTR [r9+832], rax
+	mov QWORD PTR [r9+960], r10
+	mov QWORD PTR [r9+848], rbx
+	mov QWORD PTR [r9+976], r11
+	mov QWORD PTR [r9+864], rcx
+	mov QWORD PTR [r9+992], r12
+	mov QWORD PTR [r9+880], rbp
+	mov QWORD PTR [r9+1008], r13
+	mov rax, QWORD PTR [r9+776]
+	mov r10, QWORD PTR [r9+904]
+	mov rbx, QWORD PTR [r9+792]
+	mov r11, QWORD PTR [r9+920]
+	mov rcx, QWORD PTR [r9+808]
+	mov r12, QWORD PTR [r9+936]
+	mov rbp, QWORD PTR [r9+824]
+	mov r13, QWORD PTR [r9+952]
+	mov r14, rax
+	shr r14, 16
+	xor r14, rax
+	and r14, QWORD PTR [r9+8]
+	xor rax, r14
+	ror r14, 48
+	xor rax, r14
+	mov r14, rbx
+	shr r14, 16
+	xor r14, rbx
+	and r14, QWORD PTR [r9+8]
+	xor rbx, r14
+	ror r14, 48
+	xor rbx, r14
+	mov r14, rcx
+	shr r14, 16
+	xor r14, rcx
+	and r14, QWORD PTR [r9+8]
+	xor rcx, r14
+	ror r14, 48
+	xor rcx, r14
+	mov r14, rbp
+	shr r14, 16
+	xor r14, rbp
+	and r14, QWORD PTR [r9+8]
+	xor rbp, r14
+	ror r14, 48
+	xor rbp, r14
+	mov r14, r10
+	shr r14, 16
+	xor r14, r10
+	and r14, QWORD PTR [r9+8]
+	xor r10, r14
+	ror r14, 48
+	xor r10, r14
+	mov r14, r11
+	shr r14, 16
+	xor r14, r11
+	and r14, QWORD PTR [r9+8]
+	xor r11, r14
+	ror r14, 48
+	xor r11, r14
+	mov r14, r12
+	shr r14, 16
+	xor r14, r12
+	and r14, QWORD PTR [r9+8]
+	xor r12, r14
+	ror r14, 48
+	xor r12, r14
+	mov r14, r13
+	shr r14, 16
+	xor r14, r13
+	and r14, QWORD PTR [r9+8]
+	xor r13, r14
+	ror r14, 48
+	xor r13, r14
+	mov r14, rax
+	shr r14, 8
+	xor r14, rax
+	and r14, QWORD PTR [r9+16]
+	xor rax, r14
+	ror r14, 56
+	xor rax, r14
+	mov r14, rbx
+	shr r14, 8
+	xor r14, rbx
+	and r14, QWORD PTR [r9+16]
+	xor rbx, r14
+	ror r14, 56
+	xor rbx, r14
+	mov r14, rcx
+	shr r14, 8
+	xor r14, rcx
+	and r14, QWORD PTR [r9+16]
+	xor rcx, r14
+	ror r14, 56
+	xor rcx, r14
+	mov r14, rbp
+	shr r14, 8
+	xor r14, rbp
+	and r14, QWORD PTR [r9+16]
+	xor rbp, r14
+	ror r14, 56
+	xor rbp, r14
+	mov r14, r10
+	shr r14, 8
+	xor r14, r10
+	and r14, QWORD PTR [r9+16]
+	xor r10, r14
+	ror r14, 56
+	xor r10, r14
+	mov r14, r11
+	shr r14, 8
+	xor r14, r11
+	and r14, QWORD PTR [r9+16]
+	xor r11, r14
+	ror r14, 56
+	xor r11, r14
+	mov r14, r12
+	shr r14, 8
+	xor r14, r12
+	and r14, QWORD PTR [r9+16]
+	xor r12, r14
+	ror r14, 56
+	xor r12, r14
+	mov r14, r13
+	shr r14, 8
+	xor r14, r13
+	and r14, QWORD PTR [r9+16]
+	xor r13, r14
+	ror r14, 56
+	xor r13, r14
+	mov r14, rax
+	shr r14, 8
+	xor r14, r10
+	and r14, QWORD PTR [r9+24]
+	xor r10, r14
+	ror r14, 56
+	xor rax, r14
+	mov r14, rbx
+	shr r14, 8
+	xor r14, r11
+	and r14, QWORD PTR [r9+24]
+	xor r11, r14
+	ror r14, 56
+	xor rbx, r14
+	mov r14, rcx
+	shr r14, 8
+	xor r14, r12
+	and r14, QWORD PTR [r9+24]
+	xor r12, r14
+	ror r14, 56
+	xor rcx, r14
+	mov r14, rbp
+	shr r14, 8
+	xor r14, r13
+	and r14, QWORD PTR [r9+24]
+	xor r13, r14
+	ror r14, 56
+	xor rbp, r14
+	mov QWORD PTR [r9+776], rax
+	mov QWORD PTR [r9+904], r10
+	mov QWORD PTR [r9+792], rbx
+	mov QWORD PTR [r9+920], r11
+	mov QWORD PTR [r9+808], rcx
+	mov QWORD PTR [r9+936], r12
+	mov QWORD PTR [r9+824], rbp
+	mov QWORD PTR [r9+952], r13
+	mov rax, QWORD PTR [r9+840]
+	mov r10, QWORD PTR [r9+968]
+	mov rbx, QWORD PTR [r9+856]
+	mov r11, QWORD PTR [r9+984]
+	mov rcx, QWORD PTR [r9+872]
+	mov r12, QWORD PTR [r9+1000]
+	mov rbp, QWORD PTR [r9+888]
+	mov r13, QWORD PTR [r9+1016]
+	mov r14, rax
+	shr r14, 16
+	xor r14, rax
+	and r14, QWORD PTR [r9+8]
+	xor rax, r14
+	ror r14, 48
+	xor rax, r14
+	mov r14, rbx
+	shr r14, 16
+	xor r14, rbx
+	and r14, QWORD PTR [r9+8]
+	xor rbx, r14
+	ror r14, 48
+	xor rbx, r14
+	mov r14, rcx
+	shr r14, 16
+	xor r14, rcx
+	and r14, QWORD PTR [r9+8]
+	xor rcx, r14
+	ror r14, 48
+	xor rcx, r14
+	mov r14, rbp
+	shr r14, 16
+	xor r14, rbp
+	and r14, QWORD PTR [r9+8]
+	xor rbp, r14
+	ror r14, 48
+	xor rbp, r14
+	mov r14, r10
+	shr r14, 16
+	xor r14, r10
+	and r14, QWORD PTR [r9+8]
+	xor r10, r14
+	ror r14, 48
+	xor r10, r14
+	mov r14, r11
+	shr r14, 16
+	xor r14, r11
+	and r14, QWORD PTR [r9+8]
+	xor r11, r14
+	ror r14, 48
+	xor r11, r14
+	mov r14, r12
+	shr r14, 16
+	xor r14, r12
+	and r14, QWORD PTR [r9+8]
+	xor r12, r14
+	ror r14, 48
+	xor r12, r14
+	mov r14, r13
+	shr r14, 16
+	xor r14, r13
+	and r14, QWORD PTR [r9+8]
+	xor r13, r14
+	ror r14, 48
+	xor r13, r14
+	mov r14, rax
+	shr r14, 8
+	xor r14, rax
+	and r14, QWORD PTR [r9+16]
+	xor rax, r14
+	ror r14, 56
+	xor rax, r14
+	mov r14, rbx
+	shr r14, 8
+	xor r14, rbx
+	and r14, QWORD PTR [r9+16]
+	xor rbx, r14
+	ror r14, 56
+	xor rbx, r14
+	mov r14, rcx
+	shr r14, 8
+	xor r14, rcx
+	and r14, QWORD PTR [r9+16]
+	xor rcx, r14
+	ror r14, 56
+	xor rcx, r14
+	mov r14, rbp
+	shr r14, 8
+	xor r14, rbp
+	and r14, QWORD PTR [r9+16]
+	xor rbp, r14
+	ror r14, 56
+	xor rbp, r14
+	mov r14, r10
+	shr r14, 8
+	xor r14, r10
+	and r14, QWORD PTR [r9+16]
+	xor r10, r14
+	ror r14, 56
+	xor r10, r14
+	mov r14, r11
+	shr r14, 8
+	xor r14, r11
+	and r14, QWORD PTR [r9+16]
+	xor r11, r14
+	ror r14, 56
+	xor r11, r14
+	mov r14, r12
+	shr r14, 8
+	xor r14, r12
+	and r14, QWORD PTR [r9+16]
+	xor r12, r14
+	ror r14, 56
+	xor r12, r14
+	mov r14, r13
+	shr r14, 8
+	xor r14, r13
+	and r14, QWORD PTR [r9+16]
+	xor r13, r14
+	ror r14, 56
+	xor r13, r14
+	mov r14, rax
+	shr r14, 8
+	xor r14, r10
+	and r14, QWORD PTR [r9+24]
+	xor r10, r14
+	ror r14, 56
+	xor rax, r14
+	mov r14, rbx
+	shr r14, 8
+	xor r14, r11
+	and r14, QWORD PTR [r9+24]
+	xor r11, r14
+	ror r14, 56
+	xor rbx, r14
+	mov r14, rcx
+	shr r14, 8
+	xor r14, r12
+	and r14, QWORD PTR [r9+24]
+	xor r12, r14
+	ror r14, 56
+	xor rcx, r14
+	mov r14, rbp
+	shr r14, 8
+	xor r14, r13
+	and r14, QWORD PTR [r9+24]
+	xor r13, r14
+	ror r14, 56
+	xor rbp, r14
+	mov QWORD PTR [r9+840], rax
+	mov QWORD PTR [r9+968], r10
+	mov QWORD PTR [r9+856], rbx
+	mov QWORD PTR [r9+984], r11
+	mov QWORD PTR [r9+872], rcx
+	mov QWORD PTR [r9+1000], r12
+	mov QWORD PTR [r9+888], rbp
+	mov QWORD PTR [r9+1016], r13
+	mov rax, QWORD PTR [r9+768]
+	mov rbx, QWORD PTR [r9+784]
+	mov rcx, QWORD PTR [r9+800]
+	mov rbp, QWORD PTR [r9+816]
+	mov r10, QWORD PTR [r9+832]
+	mov r11, QWORD PTR [r9+848]
+	mov r12, QWORD PTR [r9+864]
+	mov r13, QWORD PTR [r9+880]
+	mov r14, rax
+	shr r14, 4
+	xor r14, r10
+	and r14, QWORD PTR [r9+48]
+	xor r10, r14
+	ror r14, 60
+	xor rax, r14
+	mov r14, rbx
+	shr r14, 4
+	xor r14, r11
+	and r14, QWORD PTR [r9+48]
+	xor r11, r14
+	ror r14, 60
+	xor rbx, r14
+	mov r14, rcx
+	shr r14, 4
+	xor r14, r12
+	and r14, QWORD PTR [r9+48]
+	xor r12, r14
+	ror r14, 60
+	xor rcx, r14
+	mov r14, rbp
+	shr r14, 4
+	xor r14, r13
+	and r14, QWORD PTR [r9+48]
+	xor r13, r14
+	ror r14, 60
+	xor rbp, r14
+	mov r14, rax
+	shr r14, 2
+	xor r14, rcx
+	and r14, QWORD PTR [r9+40]
+	xor rcx, r14
+	ror r14, 62
+	xor rax, r14
+	mov r14, rbx
+	shr r14, 2
+	xor r14, rbp
+	and r14, QWORD PTR [r9+40]
+	xor rbp, r14
+	ror r14, 62
+	xor rbx, r14
+	mov r14, r10
+	shr r14, 2
+	xor r14, r12
+	and r14, QWORD PTR [r9+40]
+	xor r12, r14
+	ror r14, 62
+	xor r10, r14
+	mov r14, r11
+	shr r14, 2
+	xor r14, r13
+	and r14, QWORD PTR [r9+40]
+	xor r13, r14
+	ror r14, 62
+	xor r11, r14
+	mov r14, rax
+	shr r14, 1
+	xor r14, rbx
+	and r14, QWORD PTR [r9+32]
+	xor rbx, r14
+	ror r14, 63
+	xor rax, r14
+	mov r14, rcx
+	shr r14, 1
+	xor r14, rbp
+	and r14, QWORD PTR [r9+32]
+	xor rbp, r14
+	ror r14, 63
+	xor rcx, r14
+	mov r14, r10
+	shr r14, 1
+	xor r14, r11
+	and r14, QWORD PTR [r9+32]
+	xor r11, r14
+	ror r14, 63
+	xor r10, r14
+	mov r14, r12
+	shr r14, 1
+	xor r14, r13
+	and r14, QWORD PTR [r9+32]
+	xor r13, r14
+	ror r14, 63
+	xor r12, r14
+	mov QWORD PTR [r9+512], rax
+	mov QWORD PTR [r9+520], rbx
+	mov QWORD PTR [r9+528], rcx
+	mov QWORD PTR [r9+536], rbp
+	mov QWORD PTR [r9+544], r10
+	mov QWORD PTR [r9+552], r11
+	mov QWORD PTR [r9+560], r12
+	mov QWORD PTR [r9+568], r13
+	mov rax, QWORD PTR [r9+896]
+	mov rbx, QWORD PTR [r9+912]
+	mov rcx, QWORD PTR [r9+928]
+	mov rbp, QWORD PTR [r9+944]
+	mov r10, QWORD PTR [r9+960]
+	mov r11, QWORD PTR [r9+976]
+	mov r12, QWORD PTR [r9+992]
+	mov r13, QWORD PTR [r9+1008]
+	mov r14, rax
+	shr r14, 4
+	xor r14, r10
+	and r14, QWORD PTR [r9+48]
+	xor r10, r14
+	ror r14, 60
+	xor rax, r14
+	mov r14, rbx
+	shr r14, 4
+	xor r14, r11
+	and r14, QWORD PTR [r9+48]
+	xor r11, r14
+	ror r14, 60
+	xor rbx, r14
+	mov r14, rcx
+	shr r14, 4
+	xor r14, r12
+	and r14, QWORD PTR [r9+48]
+	xor r12, r14
+	ror r14, 60
+	xor rcx, r14
+	mov r14, rbp
+	shr r14, 4
+	xor r14, r13
+	and r14, QWORD PTR [r9+48]
+	xor r13, r14
+	ror r14, 60
+	xor rbp, r14
+	mov r14, rax
+	shr r14, 2
+	xor r14, rcx
+	and r14, QWORD PTR [r9+40]
+	xor rcx, r14
+	ror r14, 62
+	xor rax, r14
+	mov r14, rbx
+	shr r14, 2
+	xor r14, rbp
+	and r14, QWORD PTR [r9+40]
+	xor rbp, r14
+	ror r14, 62
+	xor rbx, r14
+	mov r14, r10
+	shr r14, 2
+	xor r14, r12
+	and r14, QWORD PTR [r9+40]
+	xor r12, r14
+	ror r14, 62
+	xor r10, r14
+	mov r14, r11
+	shr r14, 2
+	xor r14, r13
+	and r14, QWORD PTR [r9+40]
+	xor r13, r14
+	ror r14, 62
+	xor r11, r14
+	mov r14, rax
+	shr r14, 1
+	xor r14, rbx
+	and r14, QWORD PTR [r9+32]
+	xor rbx, r14
+	ror r14, 63
+	xor rax, r14
+	mov r14, rcx
+	shr r14, 1
+	xor r14, rbp
+	and r14, QWORD PTR [r9+32]
+	xor rbp, r14
+	ror r14, 63
+	xor rcx, r14
+	mov r14, r10
+	shr r14, 1
+	xor r14, r11
+	and r14, QWORD PTR [r9+32]
+	xor r11, r14
+	ror r14, 63
+	xor r10, r14
+	mov r14, r12
+	shr r14, 1
+	xor r14, r13
+	and r14, QWORD PTR [r9+32]
+	xor r13, r14
+	ror r14, 63
+	xor r12, r14
+	mov QWORD PTR [r9+576], rax
+	mov QWORD PTR [r9+584], rbx
+	mov QWORD PTR [r9+592], rcx
+	mov QWORD PTR [r9+600], rbp
+	mov QWORD PTR [r9+608], r10
+	mov QWORD PTR [r9+616], r11
+	mov QWORD PTR [r9+624], r12
+	mov QWORD PTR [r9+632], r13
+	mov rax, QWORD PTR [r9+776]
+	mov rbx, QWORD PTR [r9+792]
+	mov rcx, QWORD PTR [r9+808]
+	mov rbp, QWORD PTR [r9+824]
+	mov r10, QWORD PTR [r9+840]
+	mov r11, QWORD PTR [r9+856]
+	mov r12, QWORD PTR [r9+872]
+	mov r13, QWORD PTR [r9+888]
+	mov r14, rax
+	shr r14, 4
+	xor r14, r10
+	and r14, QWORD PTR [r9+48]
+	xor r10, r14
+	ror r14, 60
+	xor rax, r14
+	mov r14, rbx
+	shr r14, 4
+	xor r14, r11
+	and r14, QWORD PTR [r9+48]
+	xor r11, r14
+	ror r14, 60
+	xor rbx, r14
+	mov r14, rcx
+	shr r14, 4
+	xor r14, r12
+	and r14, QWORD PTR [r9+48]
+	xor r12, r14
+	ror r14, 60
+	xor rcx, r14
+	mov r14, rbp
+	shr r14, 4
+	xor r14, r13
+	and r14, QWORD PTR [r9+48]
+	xor r13, r14
+	ror r14, 60
+	xor rbp, r14
+	mov r14, rax
+	shr r14, 2
+	xor r14, rcx
+	and r14, QWORD PTR [r9+40]
+	xor rcx, r14
+	ror r14, 62
+	xor rax, r14
+	mov r14, rbx
+	shr r14, 2
+	xor r14, rbp
+	and r14, QWORD PTR [r9+40]
+	xor rbp, r14
+	ror r14, 62
+	xor rbx, r14
+	mov r14, r10
+	shr r14, 2
+	xor r14, r12
+	and r14, QWORD PTR [r9+40]
+	xor r12, r14
+	ror r14, 62
+	xor r10, r14
+	mov r14, r11
+	shr r14, 2
+	xor r14, r13
+	and r14, QWORD PTR [r9+40]
+	xor r13, r14
+	ror r14, 62
+	xor r11, r14
+	mov r14, rax
+	shr r14, 1
+	xor r14, rbx
+	and r14, QWORD PTR [r9+32]
+	xor rbx, r14
+	ror r14, 63
+	xor rax, r14
+	mov r14, rcx
+	shr r14, 1
+	xor r14, rbp
+	and r14, QWORD PTR [r9+32]
+	xor rbp, r14
+	ror r14, 63
+	xor rcx, r14
+	mov r14, r10
+	shr r14, 1
+	xor r14, r11
+	and r14, QWORD PTR [r9+32]
+	xor r11, r14
+	ror r14, 63
+	xor r10, r14
+	mov r14, r12
+	shr r14, 1
+	xor r14, r13
+	and r14, QWORD PTR [r9+32]
+	xor r13, r14
+	ror r14, 63
+	xor r12, r14
+	mov QWORD PTR [r9+640], rax
+	mov QWORD PTR [r9+648], rbx
+	mov QWORD PTR [r9+656], rcx
+	mov QWORD PTR [r9+664], rbp
+	mov QWORD PTR [r9+672], r10
+	mov QWORD PTR [r9+680], r11
+	mov QWORD PTR [r9+688], r12
+	mov QWORD PTR [r9+696], r13
+	mov rax, QWORD PTR [r9+904]
+	mov rbx, QWORD PTR [r9+920]
+	mov rcx, QWORD PTR [r9+936]
+	mov rbp, QWORD PTR [r9+952]
+	mov r10, QWORD PTR [r9+968]
+	mov r11, QWORD PTR [r9+984]
+	mov r12, QWORD PTR [r9+1000]
+	mov r13, QWORD PTR [r9+1016]
+	mov r14, rax
+	shr r14, 4
+	xor r14, r10
+	and r14, QWORD PTR [r9+48]
+	xor r10, r14
+	ror r14, 60
+	xor rax, r14
+	mov r14, rbx
+	shr r14, 4
+	xor r14, r11
+	and r14, QWORD PTR [r9+48]
+	xor r11, r14
+	ror r14, 60
+	xor rbx, r14
+	mov r14, rcx
+	shr r14, 4
+	xor r14, r12
+	and r14, QWORD PTR [r9+48]
+	xor r12, r14
+	ror r14, 60
+	xor rcx, r14
+	mov r14, rbp
+	shr r14, 4
+	xor r14, r13
+	and r14, QWORD PTR [r9+48]
+	xor r13, r14
+	ror r14, 60
+	xor rbp, r14
+	mov r14, rax
+	shr r14, 2
+	xor r14, rcx
+	and r14, QWORD PTR [r9+40]
+	xor rcx, r14
+	ror r14, 62
+	xor rax, r14
+	mov r14, rbx
+	shr r14, 2
+	xor r14, rbp
+	and r14, QWORD PTR [r9+40]
+	xor rbp, r14
+	ror r14, 62
+	xor rbx, r14
+	mov r14, r10
+	shr r14, 2
+	xor r14, r12
+	and r14, QWORD PTR [r9+40]
+	xor r12, r14
+	ror r14, 62
+	xor r10, r14
+	mov r14, r11
+	shr r14, 2
+	xor r14, r13
+	and r14, QWORD PTR [r9+40]
+	xor r13, r14
+	ror r14, 62
+	xor r11, r14
+	mov r14, rax
+	shr r14, 1
+	xor r14, rbx
+	and r14, QWORD PTR [r9+32]
+	xor rbx, r14
+	ror r14, 63
+	xor rax, r14
+	mov r14, rcx
+	shr r14, 1
+	xor r14, rbp
+	and r14, QWORD PTR [r9+32]
+	xor rbp, r14
+	ror r14, 63
+	xor rcx, r14
+	mov r14, r10
+	shr r14, 1
+	xor r14, r11
+	and r14, QWORD PTR [r9+32]
+	xor r11, r14
+	ror r14, 63
+	xor r10, r14
+	mov r14, r12
+	shr r14, 1
+	xor r14, r13
+	and r14, QWORD PTR [r9+32]
+	xor r13, r14
+	ror r14, 63
+	xor r12, r14
+	mov QWORD PTR [r9+704], rax
+	mov QWORD PTR [r9+712], rbx
+	mov QWORD PTR [r9+720], rcx
+	mov QWORD PTR [r9+728], rbp
+	mov QWORD PTR [r9+736], r10
+	mov QWORD PTR [r9+744], r11
+	mov QWORD PTR [r9+752], r12
+	mov QWORD PTR [r9+760], r13
+	mov rsi, r9
+	add rsi, 1024
 20:
-.base64 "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"
-jne 20b
-.base64 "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"
-.p2align 6"#,
+	mov rax, QWORD PTR [r9+576]
+	xor rax, QWORD PTR [r9+640]
+	xor rax, QWORD PTR [r9+704]
+	xor rax, QWORD PTR [rsi]
+	mov rbx, QWORD PTR [r9+584]
+	xor rbx, QWORD PTR [r9+648]
+	xor rbx, QWORD PTR [r9+712]
+	xor rbx, QWORD PTR [rsi+8]
+	mov rcx, QWORD PTR [r9+592]
+	xor rcx, QWORD PTR [r9+656]
+	xor rcx, QWORD PTR [r9+720]
+	xor rcx, QWORD PTR [rsi+16]
+	mov rbp, QWORD PTR [r9+600]
+	xor rbp, QWORD PTR [r9+664]
+	xor rbp, QWORD PTR [r9+728]
+	xor rbp, QWORD PTR [rsi+24]
+	mov r10, QWORD PTR [r9+608]
+	xor r10, QWORD PTR [r9+672]
+	xor r10, QWORD PTR [r9+736]
+	xor r10, QWORD PTR [rsi+32]
+	mov r11, QWORD PTR [r9+616]
+	xor r11, QWORD PTR [r9+680]
+	xor r11, QWORD PTR [r9+744]
+	xor r11, QWORD PTR [rsi+40]
+	mov r12, QWORD PTR [r9+624]
+	xor r12, QWORD PTR [r9+688]
+	xor r12, QWORD PTR [r9+752]
+	xor r12, QWORD PTR [rsi+48]
+	mov r13, QWORD PTR [r9+632]
+	xor r13, QWORD PTR [r9+696]
+	xor r13, QWORD PTR [r9+760]
+	xor r13, QWORD PTR [rsi+56]
+	call 77f
+	mov r14, r12
+	ror r14, 16
+	mov r15, r14
+	ror r15, 16
+	xor r14, r15
+	ror r15, 16
+	xor r14, r15
+	xor r14, rax
+	mov r15, rax
+	ror r15, 48
+	xor r14, r15
+	xor r14, QWORD PTR [r9+512]
+	mov QWORD PTR [r9+512], r14
+	mov r14, r13
+	ror r14, 16
+	mov r15, r14
+	ror r15, 16
+	xor r14, r15
+	ror r15, 16
+	xor r14, r15
+	xor r14, rbx
+	mov r15, rbx
+	ror r15, 48
+	xor r14, r15
+	xor r14, QWORD PTR [r9+520]
+	mov QWORD PTR [r9+520], r14
+	mov r14, rax
+	mov r15, r14
+	ror r15, 16
+	xor r14, r15
+	ror r15, 16
+	xor r14, r15
+	xor r14, rcx
+	mov r15, rcx
+	ror r15, 48
+	xor r14, r15
+	xor r14, QWORD PTR [r9+528]
+	mov QWORD PTR [r9+528], r14
+	mov r14, rbx
+	mov r15, r14
+	ror r15, 16
+	xor r14, r15
+	ror r15, 16
+	xor r14, r15
+	xor r14, rbp
+	mov r15, rbp
+	ror r15, 48
+	xor r14, r15
+	xor r14, QWORD PTR [r9+536]
+	mov QWORD PTR [r9+536], r14
+	mov r14, rcx
+	mov r15, r14
+	ror r15, 16
+	xor r14, r15
+	ror r15, 16
+	xor r14, r15
+	xor r14, r10
+	mov r15, r10
+	ror r15, 48
+	xor r14, r15
+	xor r14, QWORD PTR [r9+544]
+	mov QWORD PTR [r9+544], r14
+	mov r14, rbp
+	mov r15, r14
+	ror r15, 16
+	xor r14, r15
+	ror r15, 16
+	xor r14, r15
+	xor r14, r11
+	mov r15, r11
+	ror r15, 48
+	xor r14, r15
+	xor r14, QWORD PTR [r9+552]
+	mov QWORD PTR [r9+552], r14
+	mov r14, r10
+	mov r15, r14
+	ror r15, 16
+	xor r14, r15
+	ror r15, 16
+	xor r14, r15
+	xor r14, r12
+	mov r15, r12
+	ror r15, 48
+	xor r14, r15
+	xor r14, QWORD PTR [r9+560]
+	mov QWORD PTR [r9+560], r14
+	mov r14, r11
+	mov r15, r14
+	ror r15, 16
+	xor r14, r15
+	ror r15, 16
+	xor r14, r15
+	xor r14, r13
+	mov r15, r13
+	ror r15, 48
+	xor r14, r15
+	xor r14, QWORD PTR [r9+568]
+	mov QWORD PTR [r9+568], r14
+	mov rax, QWORD PTR [r9+640]
+	xor rax, QWORD PTR [r9+704]
+	xor rax, QWORD PTR [r9+512]
+	xor rax, QWORD PTR [rsi+64]
+	mov rbx, QWORD PTR [r9+648]
+	xor rbx, QWORD PTR [r9+712]
+	xor rbx, QWORD PTR [r9+520]
+	xor rbx, QWORD PTR [rsi+72]
+	mov rcx, QWORD PTR [r9+656]
+	xor rcx, QWORD PTR [r9+720]
+	xor rcx, QWORD PTR [r9+528]
+	xor rcx, QWORD PTR [rsi+80]
+	mov rbp, QWORD PTR [r9+664]
+	xor rbp, QWORD PTR [r9+728]
+	xor rbp, QWORD PTR [r9+536]
+	xor rbp, QWORD PTR [rsi+88]
+	mov r10, QWORD PTR [r9+672]
+	xor r10, QWORD PTR [r9+736]
+	xor r10, QWORD PTR [r9+544]
+	xor r10, QWORD PTR [rsi+96]
+	mov r11, QWORD PTR [r9+680]
+	xor r11, QWORD PTR [r9+744]
+	xor r11, QWORD PTR [r9+552]
+	xor r11, QWORD PTR [rsi+104]
+	mov r12, QWORD PTR [r9+688]
+	xor r12, QWORD PTR [r9+752]
+	xor r12, QWORD PTR [r9+560]
+	xor r12, QWORD PTR [rsi+112]
+	mov r13, QWORD PTR [r9+696]
+	xor r13, QWORD PTR [r9+760]
+	xor r13, QWORD PTR [r9+568]
+	xor r13, QWORD PTR [rsi+120]
+	call 77f
+	mov r14, r12
+	ror r14, 16
+	mov r15, r14
+	ror r15, 16
+	xor r14, r15
+	ror r15, 16
+	xor r14, r15
+	xor r14, rax
+	mov r15, rax
+	ror r15, 48
+	xor r14, r15
+	xor r14, QWORD PTR [r9+576]
+	mov QWORD PTR [r9+576], r14
+	mov r14, r13
+	ror r14, 16
+	mov r15, r14
+	ror r15, 16
+	xor r14, r15
+	ror r15, 16
+	xor r14, r15
+	xor r14, rbx
+	mov r15, rbx
+	ror r15, 48
+	xor r14, r15
+	xor r14, QWORD PTR [r9+584]
+	mov QWORD PTR [r9+584], r14
+	mov r14, rax
+	mov r15, r14
+	ror r15, 16
+	xor r14, r15
+	ror r15, 16
+	xor r14, r15
+	xor r14, rcx
+	mov r15, rcx
+	ror r15, 48
+	xor r14, r15
+	xor r14, QWORD PTR [r9+592]
+	mov QWORD PTR [r9+592], r14
+	mov r14, rbx
+	mov r15, r14
+	ror r15, 16
+	xor r14, r15
+	ror r15, 16
+	xor r14, r15
+	xor r14, rbp
+	mov r15, rbp
+	ror r15, 48
+	xor r14, r15
+	xor r14, QWORD PTR [r9+600]
+	mov QWORD PTR [r9+600], r14
+	mov r14, rcx
+	mov r15, r14
+	ror r15, 16
+	xor r14, r15
+	ror r15, 16
+	xor r14, r15
+	xor r14, r10
+	mov r15, r10
+	ror r15, 48
+	xor r14, r15
+	xor r14, QWORD PTR [r9+608]
+	mov QWORD PTR [r9+608], r14
+	mov r14, rbp
+	mov r15, r14
+	ror r15, 16
+	xor r14, r15
+	ror r15, 16
+	xor r14, r15
+	xor r14, r11
+	mov r15, r11
+	ror r15, 48
+	xor r14, r15
+	xor r14, QWORD PTR [r9+616]
+	mov QWORD PTR [r9+616], r14
+	mov r14, r10
+	mov r15, r14
+	ror r15, 16
+	xor r14, r15
+	ror r15, 16
+	xor r14, r15
+	xor r14, r12
+	mov r15, r12
+	ror r15, 48
+	xor r14, r15
+	xor r14, QWORD PTR [r9+624]
+	mov QWORD PTR [r9+624], r14
+	mov r14, r11
+	mov r15, r14
+	ror r15, 16
+	xor r14, r15
+	ror r15, 16
+	xor r14, r15
+	xor r14, r13
+	mov r15, r13
+	ror r15, 48
+	xor r14, r15
+	xor r14, QWORD PTR [r9+632]
+	mov QWORD PTR [r9+632], r14
+	mov rax, QWORD PTR [r9+704]
+	xor rax, QWORD PTR [r9+512]
+	xor rax, QWORD PTR [r9+576]
+	xor rax, QWORD PTR [rsi+128]
+	mov rbx, QWORD PTR [r9+712]
+	xor rbx, QWORD PTR [r9+520]
+	xor rbx, QWORD PTR [r9+584]
+	xor rbx, QWORD PTR [rsi+136]
+	mov rcx, QWORD PTR [r9+720]
+	xor rcx, QWORD PTR [r9+528]
+	xor rcx, QWORD PTR [r9+592]
+	xor rcx, QWORD PTR [rsi+144]
+	mov rbp, QWORD PTR [r9+728]
+	xor rbp, QWORD PTR [r9+536]
+	xor rbp, QWORD PTR [r9+600]
+	xor rbp, QWORD PTR [rsi+152]
+	mov r10, QWORD PTR [r9+736]
+	xor r10, QWORD PTR [r9+544]
+	xor r10, QWORD PTR [r9+608]
+	xor r10, QWORD PTR [rsi+160]
+	mov r11, QWORD PTR [r9+744]
+	xor r11, QWORD PTR [r9+552]
+	xor r11, QWORD PTR [r9+616]
+	xor r11, QWORD PTR [rsi+168]
+	mov r12, QWORD PTR [r9+752]
+	xor r12, QWORD PTR [r9+560]
+	xor r12, QWORD PTR [r9+624]
+	xor r12, QWORD PTR [rsi+176]
+	mov r13, QWORD PTR [r9+760]
+	xor r13, QWORD PTR [r9+568]
+	xor r13, QWORD PTR [r9+632]
+	xor r13, QWORD PTR [rsi+184]
+	call 77f
+	mov r14, r12
+	ror r14, 16
+	mov r15, r14
+	ror r15, 16
+	xor r14, r15
+	ror r15, 16
+	xor r14, r15
+	xor r14, rax
+	mov r15, rax
+	ror r15, 48
+	xor r14, r15
+	xor r14, QWORD PTR [r9+640]
+	mov QWORD PTR [r9+640], r14
+	mov r14, r13
+	ror r14, 16
+	mov r15, r14
+	ror r15, 16
+	xor r14, r15
+	ror r15, 16
+	xor r14, r15
+	xor r14, rbx
+	mov r15, rbx
+	ror r15, 48
+	xor r14, r15
+	xor r14, QWORD PTR [r9+648]
+	mov QWORD PTR [r9+648], r14
+	mov r14, rax
+	mov r15, r14
+	ror r15, 16
+	xor r14, r15
+	ror r15, 16
+	xor r14, r15
+	xor r14, rcx
+	mov r15, rcx
+	ror r15, 48
+	xor r14, r15
+	xor r14, QWORD PTR [r9+656]
+	mov QWORD PTR [r9+656], r14
+	mov r14, rbx
+	mov r15, r14
+	ror r15, 16
+	xor r14, r15
+	ror r15, 16
+	xor r14, r15
+	xor r14, rbp
+	mov r15, rbp
+	ror r15, 48
+	xor r14, r15
+	xor r14, QWORD PTR [r9+664]
+	mov QWORD PTR [r9+664], r14
+	mov r14, rcx
+	mov r15, r14
+	ror r15, 16
+	xor r14, r15
+	ror r15, 16
+	xor r14, r15
+	xor r14, r10
+	mov r15, r10
+	ror r15, 48
+	xor r14, r15
+	xor r14, QWORD PTR [r9+672]
+	mov QWORD PTR [r9+672], r14
+	mov r14, rbp
+	mov r15, r14
+	ror r15, 16
+	xor r14, r15
+	ror r15, 16
+	xor r14, r15
+	xor r14, r11
+	mov r15, r11
+	ror r15, 48
+	xor r14, r15
+	xor r14, QWORD PTR [r9+680]
+	mov QWORD PTR [r9+680], r14
+	mov r14, r10
+	mov r15, r14
+	ror r15, 16
+	xor r14, r15
+	ror r15, 16
+	xor r14, r15
+	xor r14, r12
+	mov r15, r12
+	ror r15, 48
+	xor r14, r15
+	xor r14, QWORD PTR [r9+688]
+	mov QWORD PTR [r9+688], r14
+	mov r14, r11
+	mov r15, r14
+	ror r15, 16
+	xor r14, r15
+	ror r15, 16
+	xor r14, r15
+	xor r14, r13
+	mov r15, r13
+	ror r15, 48
+	xor r14, r15
+	xor r14, QWORD PTR [r9+696]
+	mov QWORD PTR [r9+696], r14
+	mov rax, QWORD PTR [r9+512]
+	xor rax, QWORD PTR [r9+576]
+	xor rax, QWORD PTR [r9+640]
+	xor rax, QWORD PTR [rsi+192]
+	mov rbx, QWORD PTR [r9+520]
+	xor rbx, QWORD PTR [r9+584]
+	xor rbx, QWORD PTR [r9+648]
+	xor rbx, QWORD PTR [rsi+200]
+	mov rcx, QWORD PTR [r9+528]
+	xor rcx, QWORD PTR [r9+592]
+	xor rcx, QWORD PTR [r9+656]
+	xor rcx, QWORD PTR [rsi+208]
+	mov rbp, QWORD PTR [r9+536]
+	xor rbp, QWORD PTR [r9+600]
+	xor rbp, QWORD PTR [r9+664]
+	xor rbp, QWORD PTR [rsi+216]
+	mov r10, QWORD PTR [r9+544]
+	xor r10, QWORD PTR [r9+608]
+	xor r10, QWORD PTR [r9+672]
+	xor r10, QWORD PTR [rsi+224]
+	mov r11, QWORD PTR [r9+552]
+	xor r11, QWORD PTR [r9+616]
+	xor r11, QWORD PTR [r9+680]
+	xor r11, QWORD PTR [rsi+232]
+	mov r12, QWORD PTR [r9+560]
+	xor r12, QWORD PTR [r9+624]
+	xor r12, QWORD PTR [r9+688]
+	xor r12, QWORD PTR [rsi+240]
+	mov r13, QWORD PTR [r9+568]
+	xor r13, QWORD PTR [r9+632]
+	xor r13, QWORD PTR [r9+696]
+	xor r13, QWORD PTR [rsi+248]
+	call 77f
+	mov r14, r12
+	ror r14, 16
+	mov r15, r14
+	ror r15, 16
+	xor r14, r15
+	ror r15, 16
+	xor r14, r15
+	xor r14, rax
+	mov r15, rax
+	ror r15, 48
+	xor r14, r15
+	xor r14, QWORD PTR [r9+704]
+	mov QWORD PTR [r9+704], r14
+	mov r14, r13
+	ror r14, 16
+	mov r15, r14
+	ror r15, 16
+	xor r14, r15
+	ror r15, 16
+	xor r14, r15
+	xor r14, rbx
+	mov r15, rbx
+	ror r15, 48
+	xor r14, r15
+	xor r14, QWORD PTR [r9+712]
+	mov QWORD PTR [r9+712], r14
+	mov r14, rax
+	mov r15, r14
+	ror r15, 16
+	xor r14, r15
+	ror r15, 16
+	xor r14, r15
+	xor r14, rcx
+	mov r15, rcx
+	ror r15, 48
+	xor r14, r15
+	xor r14, QWORD PTR [r9+720]
+	mov QWORD PTR [r9+720], r14
+	mov r14, rbx
+	mov r15, r14
+	ror r15, 16
+	xor r14, r15
+	ror r15, 16
+	xor r14, r15
+	xor r14, rbp
+	mov r15, rbp
+	ror r15, 48
+	xor r14, r15
+	xor r14, QWORD PTR [r9+728]
+	mov QWORD PTR [r9+728], r14
+	mov r14, rcx
+	mov r15, r14
+	ror r15, 16
+	xor r14, r15
+	ror r15, 16
+	xor r14, r15
+	xor r14, r10
+	mov r15, r10
+	ror r15, 48
+	xor r14, r15
+	xor r14, QWORD PTR [r9+736]
+	mov QWORD PTR [r9+736], r14
+	mov r14, rbp
+	mov r15, r14
+	ror r15, 16
+	xor r14, r15
+	ror r15, 16
+	xor r14, r15
+	xor r14, r11
+	mov r15, r11
+	ror r15, 48
+	xor r14, r15
+	xor r14, QWORD PTR [r9+744]
+	mov QWORD PTR [r9+744], r14
+	mov r14, r10
+	mov r15, r14
+	ror r15, 16
+	xor r14, r15
+	ror r15, 16
+	xor r14, r15
+	xor r14, r12
+	mov r15, r12
+	ror r15, 48
+	xor r14, r15
+	xor r14, QWORD PTR [r9+752]
+	mov QWORD PTR [r9+752], r14
+	mov r14, r11
+	mov r15, r14
+	ror r15, 16
+	xor r14, r15
+	ror r15, 16
+	xor r14, r15
+	xor r14, r13
+	mov r15, r13
+	ror r15, 48
+	xor r14, r15
+	xor r14, QWORD PTR [r9+760]
+	mov QWORD PTR [r9+760], r14
+	add rsi, 256
+	cmp rsi, rdi
+	jne 20b
+	movabs r14, 4294901760
+	mov QWORD PTR [r9+8], r14
+	movabs r14, 280375465148160
+	mov QWORD PTR [r9+16], r14
+	movabs r14, 71777214294589695
+	mov QWORD PTR [r9+24], r14
+	movabs r14, 6148914691236517205
+	mov QWORD PTR [r9+32], r14
+	movabs r14, 3689348814741910323
+	mov QWORD PTR [r9+40], r14
+	movabs r14, 1085102592571150095
+	mov QWORD PTR [r9+48], r14
+	mov rax, QWORD PTR [r9+704]
+	mov rbx, QWORD PTR [r9+712]
+	mov rcx, QWORD PTR [r9+720]
+	mov rbp, QWORD PTR [r9+728]
+	mov r10, QWORD PTR [r9+736]
+	mov r11, QWORD PTR [r9+744]
+	mov r12, QWORD PTR [r9+752]
+	mov r13, QWORD PTR [r9+760]
+	mov r14, rax
+	shr r14, 4
+	xor r14, r10
+	and r14, QWORD PTR [r9+48]
+	xor r10, r14
+	ror r14, 60
+	xor rax, r14
+	mov r14, rbx
+	shr r14, 4
+	xor r14, r11
+	and r14, QWORD PTR [r9+48]
+	xor r11, r14
+	ror r14, 60
+	xor rbx, r14
+	mov r14, rcx
+	shr r14, 4
+	xor r14, r12
+	and r14, QWORD PTR [r9+48]
+	xor r12, r14
+	ror r14, 60
+	xor rcx, r14
+	mov r14, rbp
+	shr r14, 4
+	xor r14, r13
+	and r14, QWORD PTR [r9+48]
+	xor r13, r14
+	ror r14, 60
+	xor rbp, r14
+	mov r14, rax
+	shr r14, 2
+	xor r14, rcx
+	and r14, QWORD PTR [r9+40]
+	xor rcx, r14
+	ror r14, 62
+	xor rax, r14
+	mov r14, rbx
+	shr r14, 2
+	xor r14, rbp
+	and r14, QWORD PTR [r9+40]
+	xor rbp, r14
+	ror r14, 62
+	xor rbx, r14
+	mov r14, r10
+	shr r14, 2
+	xor r14, r12
+	and r14, QWORD PTR [r9+40]
+	xor r12, r14
+	ror r14, 62
+	xor r10, r14
+	mov r14, r11
+	shr r14, 2
+	xor r14, r13
+	and r14, QWORD PTR [r9+40]
+	xor r13, r14
+	ror r14, 62
+	xor r11, r14
+	mov r14, rax
+	shr r14, 1
+	xor r14, rbx
+	and r14, QWORD PTR [r9+32]
+	xor rbx, r14
+	ror r14, 63
+	xor rax, r14
+	mov r14, rcx
+	shr r14, 1
+	xor r14, rbp
+	and r14, QWORD PTR [r9+32]
+	xor rbp, r14
+	ror r14, 63
+	xor rcx, r14
+	mov r14, r10
+	shr r14, 1
+	xor r14, r11
+	and r14, QWORD PTR [r9+32]
+	xor r11, r14
+	ror r14, 63
+	xor r10, r14
+	mov r14, r12
+	shr r14, 1
+	xor r14, r13
+	and r14, QWORD PTR [r9+32]
+	xor r13, r14
+	ror r14, 63
+	xor r12, r14
+	mov QWORD PTR [r9+768], rax
+	mov QWORD PTR [r9+784], rbx
+	mov QWORD PTR [r9+800], rcx
+	mov QWORD PTR [r9+816], rbp
+	mov QWORD PTR [r9+832], r10
+	mov QWORD PTR [r9+848], r11
+	mov QWORD PTR [r9+864], r12
+	mov QWORD PTR [r9+880], r13
+	mov rax, QWORD PTR [r9+640]
+	mov rbx, QWORD PTR [r9+648]
+	mov rcx, QWORD PTR [r9+656]
+	mov rbp, QWORD PTR [r9+664]
+	mov r10, QWORD PTR [r9+672]
+	mov r11, QWORD PTR [r9+680]
+	mov r12, QWORD PTR [r9+688]
+	mov r13, QWORD PTR [r9+696]
+	mov r14, rax
+	shr r14, 4
+	xor r14, r10
+	and r14, QWORD PTR [r9+48]
+	xor r10, r14
+	ror r14, 60
+	xor rax, r14
+	mov r14, rbx
+	shr r14, 4
+	xor r14, r11
+	and r14, QWORD PTR [r9+48]
+	xor r11, r14
+	ror r14, 60
+	xor rbx, r14
+	mov r14, rcx
+	shr r14, 4
+	xor r14, r12
+	and r14, QWORD PTR [r9+48]
+	xor r12, r14
+	ror r14, 60
+	xor rcx, r14
+	mov r14, rbp
+	shr r14, 4
+	xor r14, r13
+	and r14, QWORD PTR [r9+48]
+	xor r13, r14
+	ror r14, 60
+	xor rbp, r14
+	mov r14, rax
+	shr r14, 2
+	xor r14, rcx
+	and r14, QWORD PTR [r9+40]
+	xor rcx, r14
+	ror r14, 62
+	xor rax, r14
+	mov r14, rbx
+	shr r14, 2
+	xor r14, rbp
+	and r14, QWORD PTR [r9+40]
+	xor rbp, r14
+	ror r14, 62
+	xor rbx, r14
+	mov r14, r10
+	shr r14, 2
+	xor r14, r12
+	and r14, QWORD PTR [r9+40]
+	xor r12, r14
+	ror r14, 62
+	xor r10, r14
+	mov r14, r11
+	shr r14, 2
+	xor r14, r13
+	and r14, QWORD PTR [r9+40]
+	xor r13, r14
+	ror r14, 62
+	xor r11, r14
+	mov r14, rax
+	shr r14, 1
+	xor r14, rbx
+	and r14, QWORD PTR [r9+32]
+	xor rbx, r14
+	ror r14, 63
+	xor rax, r14
+	mov r14, rcx
+	shr r14, 1
+	xor r14, rbp
+	and r14, QWORD PTR [r9+32]
+	xor rbp, r14
+	ror r14, 63
+	xor rcx, r14
+	mov r14, r10
+	shr r14, 1
+	xor r14, r11
+	and r14, QWORD PTR [r9+32]
+	xor r11, r14
+	ror r14, 63
+	xor r10, r14
+	mov r14, r12
+	shr r14, 1
+	xor r14, r13
+	and r14, QWORD PTR [r9+32]
+	xor r13, r14
+	ror r14, 63
+	xor r12, r14
+	mov QWORD PTR [r9+896], rax
+	mov QWORD PTR [r9+912], rbx
+	mov QWORD PTR [r9+928], rcx
+	mov QWORD PTR [r9+944], rbp
+	mov QWORD PTR [r9+960], r10
+	mov QWORD PTR [r9+976], r11
+	mov QWORD PTR [r9+992], r12
+	mov QWORD PTR [r9+1008], r13
+	mov rax, QWORD PTR [r9+576]
+	mov rbx, QWORD PTR [r9+584]
+	mov rcx, QWORD PTR [r9+592]
+	mov rbp, QWORD PTR [r9+600]
+	mov r10, QWORD PTR [r9+608]
+	mov r11, QWORD PTR [r9+616]
+	mov r12, QWORD PTR [r9+624]
+	mov r13, QWORD PTR [r9+632]
+	mov r14, rax
+	shr r14, 4
+	xor r14, r10
+	and r14, QWORD PTR [r9+48]
+	xor r10, r14
+	ror r14, 60
+	xor rax, r14
+	mov r14, rbx
+	shr r14, 4
+	xor r14, r11
+	and r14, QWORD PTR [r9+48]
+	xor r11, r14
+	ror r14, 60
+	xor rbx, r14
+	mov r14, rcx
+	shr r14, 4
+	xor r14, r12
+	and r14, QWORD PTR [r9+48]
+	xor r12, r14
+	ror r14, 60
+	xor rcx, r14
+	mov r14, rbp
+	shr r14, 4
+	xor r14, r13
+	and r14, QWORD PTR [r9+48]
+	xor r13, r14
+	ror r14, 60
+	xor rbp, r14
+	mov r14, rax
+	shr r14, 2
+	xor r14, rcx
+	and r14, QWORD PTR [r9+40]
+	xor rcx, r14
+	ror r14, 62
+	xor rax, r14
+	mov r14, rbx
+	shr r14, 2
+	xor r14, rbp
+	and r14, QWORD PTR [r9+40]
+	xor rbp, r14
+	ror r14, 62
+	xor rbx, r14
+	mov r14, r10
+	shr r14, 2
+	xor r14, r12
+	and r14, QWORD PTR [r9+40]
+	xor r12, r14
+	ror r14, 62
+	xor r10, r14
+	mov r14, r11
+	shr r14, 2
+	xor r14, r13
+	and r14, QWORD PTR [r9+40]
+	xor r13, r14
+	ror r14, 62
+	xor r11, r14
+	mov r14, rax
+	shr r14, 1
+	xor r14, rbx
+	and r14, QWORD PTR [r9+32]
+	xor rbx, r14
+	ror r14, 63
+	xor rax, r14
+	mov r14, rcx
+	shr r14, 1
+	xor r14, rbp
+	and r14, QWORD PTR [r9+32]
+	xor rbp, r14
+	ror r14, 63
+	xor rcx, r14
+	mov r14, r10
+	shr r14, 1
+	xor r14, r11
+	and r14, QWORD PTR [r9+32]
+	xor r11, r14
+	ror r14, 63
+	xor r10, r14
+	mov r14, r12
+	shr r14, 1
+	xor r14, r13
+	and r14, QWORD PTR [r9+32]
+	xor r13, r14
+	ror r14, 63
+	xor r12, r14
+	mov QWORD PTR [r9+776], rax
+	mov QWORD PTR [r9+792], rbx
+	mov QWORD PTR [r9+808], rcx
+	mov QWORD PTR [r9+824], rbp
+	mov QWORD PTR [r9+840], r10
+	mov QWORD PTR [r9+856], r11
+	mov QWORD PTR [r9+872], r12
+	mov QWORD PTR [r9+888], r13
+	mov rax, QWORD PTR [r9+512]
+	mov rbx, QWORD PTR [r9+520]
+	mov rcx, QWORD PTR [r9+528]
+	mov rbp, QWORD PTR [r9+536]
+	mov r10, QWORD PTR [r9+544]
+	mov r11, QWORD PTR [r9+552]
+	mov r12, QWORD PTR [r9+560]
+	mov r13, QWORD PTR [r9+568]
+	mov r14, rax
+	shr r14, 4
+	xor r14, r10
+	and r14, QWORD PTR [r9+48]
+	xor r10, r14
+	ror r14, 60
+	xor rax, r14
+	mov r14, rbx
+	shr r14, 4
+	xor r14, r11
+	and r14, QWORD PTR [r9+48]
+	xor r11, r14
+	ror r14, 60
+	xor rbx, r14
+	mov r14, rcx
+	shr r14, 4
+	xor r14, r12
+	and r14, QWORD PTR [r9+48]
+	xor r12, r14
+	ror r14, 60
+	xor rcx, r14
+	mov r14, rbp
+	shr r14, 4
+	xor r14, r13
+	and r14, QWORD PTR [r9+48]
+	xor r13, r14
+	ror r14, 60
+	xor rbp, r14
+	mov r14, rax
+	shr r14, 2
+	xor r14, rcx
+	and r14, QWORD PTR [r9+40]
+	xor rcx, r14
+	ror r14, 62
+	xor rax, r14
+	mov r14, rbx
+	shr r14, 2
+	xor r14, rbp
+	and r14, QWORD PTR [r9+40]
+	xor rbp, r14
+	ror r14, 62
+	xor rbx, r14
+	mov r14, r10
+	shr r14, 2
+	xor r14, r12
+	and r14, QWORD PTR [r9+40]
+	xor r12, r14
+	ror r14, 62
+	xor r10, r14
+	mov r14, r11
+	shr r14, 2
+	xor r14, r13
+	and r14, QWORD PTR [r9+40]
+	xor r13, r14
+	ror r14, 62
+	xor r11, r14
+	mov r14, rax
+	shr r14, 1
+	xor r14, rbx
+	and r14, QWORD PTR [r9+32]
+	xor rbx, r14
+	ror r14, 63
+	xor rax, r14
+	mov r14, rcx
+	shr r14, 1
+	xor r14, rbp
+	and r14, QWORD PTR [r9+32]
+	xor rbp, r14
+	ror r14, 63
+	xor rcx, r14
+	mov r14, r10
+	shr r14, 1
+	xor r14, r11
+	and r14, QWORD PTR [r9+32]
+	xor r11, r14
+	ror r14, 63
+	xor r10, r14
+	mov r14, r12
+	shr r14, 1
+	xor r14, r13
+	and r14, QWORD PTR [r9+32]
+	xor r13, r14
+	ror r14, 63
+	xor r12, r14
+	mov QWORD PTR [r9+904], rax
+	mov QWORD PTR [r9+920], rbx
+	mov QWORD PTR [r9+936], rcx
+	mov QWORD PTR [r9+952], rbp
+	mov QWORD PTR [r9+968], r10
+	mov QWORD PTR [r9+984], r11
+	mov QWORD PTR [r9+1000], r12
+	mov QWORD PTR [r9+1016], r13
+	mov rax, QWORD PTR [r9+768]
+	mov r10, QWORD PTR [r9+896]
+	mov rbx, QWORD PTR [r9+784]
+	mov r11, QWORD PTR [r9+912]
+	mov rcx, QWORD PTR [r9+800]
+	mov r12, QWORD PTR [r9+928]
+	mov rbp, QWORD PTR [r9+816]
+	mov r13, QWORD PTR [r9+944]
+	mov r14, rax
+	shr r14, 8
+	xor r14, r10
+	and r14, QWORD PTR [r9+24]
+	xor r10, r14
+	ror r14, 56
+	xor rax, r14
+	mov r14, rbx
+	shr r14, 8
+	xor r14, r11
+	and r14, QWORD PTR [r9+24]
+	xor r11, r14
+	ror r14, 56
+	xor rbx, r14
+	mov r14, rcx
+	shr r14, 8
+	xor r14, r12
+	and r14, QWORD PTR [r9+24]
+	xor r12, r14
+	ror r14, 56
+	xor rcx, r14
+	mov r14, rbp
+	shr r14, 8
+	xor r14, r13
+	and r14, QWORD PTR [r9+24]
+	xor r13, r14
+	ror r14, 56
+	xor rbp, r14
+	mov r14, rax
+	shr r14, 8
+	xor r14, rax
+	and r14, QWORD PTR [r9+16]
+	xor rax, r14
+	ror r14, 56
+	xor rax, r14
+	mov r14, rbx
+	shr r14, 8
+	xor r14, rbx
+	and r14, QWORD PTR [r9+16]
+	xor rbx, r14
+	ror r14, 56
+	xor rbx, r14
+	mov r14, rcx
+	shr r14, 8
+	xor r14, rcx
+	and r14, QWORD PTR [r9+16]
+	xor rcx, r14
+	ror r14, 56
+	xor rcx, r14
+	mov r14, rbp
+	shr r14, 8
+	xor r14, rbp
+	and r14, QWORD PTR [r9+16]
+	xor rbp, r14
+	ror r14, 56
+	xor rbp, r14
+	mov r14, r10
+	shr r14, 8
+	xor r14, r10
+	and r14, QWORD PTR [r9+16]
+	xor r10, r14
+	ror r14, 56
+	xor r10, r14
+	mov r14, r11
+	shr r14, 8
+	xor r14, r11
+	and r14, QWORD PTR [r9+16]
+	xor r11, r14
+	ror r14, 56
+	xor r11, r14
+	mov r14, r12
+	shr r14, 8
+	xor r14, r12
+	and r14, QWORD PTR [r9+16]
+	xor r12, r14
+	ror r14, 56
+	xor r12, r14
+	mov r14, r13
+	shr r14, 8
+	xor r14, r13
+	and r14, QWORD PTR [r9+16]
+	xor r13, r14
+	ror r14, 56
+	xor r13, r14
+	mov r14, rax
+	shr r14, 16
+	xor r14, rax
+	and r14, QWORD PTR [r9+8]
+	xor rax, r14
+	ror r14, 48
+	xor rax, r14
+	mov r14, rbx
+	shr r14, 16
+	xor r14, rbx
+	and r14, QWORD PTR [r9+8]
+	xor rbx, r14
+	ror r14, 48
+	xor rbx, r14
+	mov r14, rcx
+	shr r14, 16
+	xor r14, rcx
+	and r14, QWORD PTR [r9+8]
+	xor rcx, r14
+	ror r14, 48
+	xor rcx, r14
+	mov r14, rbp
+	shr r14, 16
+	xor r14, rbp
+	and r14, QWORD PTR [r9+8]
+	xor rbp, r14
+	ror r14, 48
+	xor rbp, r14
+	mov r14, r10
+	shr r14, 16
+	xor r14, r10
+	and r14, QWORD PTR [r9+8]
+	xor r10, r14
+	ror r14, 48
+	xor r10, r14
+	mov r14, r11
+	shr r14, 16
+	xor r14, r11
+	and r14, QWORD PTR [r9+8]
+	xor r11, r14
+	ror r14, 48
+	xor r11, r14
+	mov r14, r12
+	shr r14, 16
+	xor r14, r12
+	and r14, QWORD PTR [r9+8]
+	xor r12, r14
+	ror r14, 48
+	xor r12, r14
+	mov r14, r13
+	shr r14, 16
+	xor r14, r13
+	and r14, QWORD PTR [r9+8]
+	xor r13, r14
+	ror r14, 48
+	xor r13, r14
+	mov QWORD PTR [r9+768], rax
+	mov QWORD PTR [r9+896], r10
+	mov QWORD PTR [r9+784], rbx
+	mov QWORD PTR [r9+912], r11
+	mov QWORD PTR [r9+800], rcx
+	mov QWORD PTR [r9+928], r12
+	mov QWORD PTR [r9+816], rbp
+	mov QWORD PTR [r9+944], r13
+	mov rax, QWORD PTR [r9+832]
+	mov r10, QWORD PTR [r9+960]
+	mov rbx, QWORD PTR [r9+848]
+	mov r11, QWORD PTR [r9+976]
+	mov rcx, QWORD PTR [r9+864]
+	mov r12, QWORD PTR [r9+992]
+	mov rbp, QWORD PTR [r9+880]
+	mov r13, QWORD PTR [r9+1008]
+	mov r14, rax
+	shr r14, 8
+	xor r14, r10
+	and r14, QWORD PTR [r9+24]
+	xor r10, r14
+	ror r14, 56
+	xor rax, r14
+	mov r14, rbx
+	shr r14, 8
+	xor r14, r11
+	and r14, QWORD PTR [r9+24]
+	xor r11, r14
+	ror r14, 56
+	xor rbx, r14
+	mov r14, rcx
+	shr r14, 8
+	xor r14, r12
+	and r14, QWORD PTR [r9+24]
+	xor r12, r14
+	ror r14, 56
+	xor rcx, r14
+	mov r14, rbp
+	shr r14, 8
+	xor r14, r13
+	and r14, QWORD PTR [r9+24]
+	xor r13, r14
+	ror r14, 56
+	xor rbp, r14
+	mov r14, rax
+	shr r14, 8
+	xor r14, rax
+	and r14, QWORD PTR [r9+16]
+	xor rax, r14
+	ror r14, 56
+	xor rax, r14
+	mov r14, rbx
+	shr r14, 8
+	xor r14, rbx
+	and r14, QWORD PTR [r9+16]
+	xor rbx, r14
+	ror r14, 56
+	xor rbx, r14
+	mov r14, rcx
+	shr r14, 8
+	xor r14, rcx
+	and r14, QWORD PTR [r9+16]
+	xor rcx, r14
+	ror r14, 56
+	xor rcx, r14
+	mov r14, rbp
+	shr r14, 8
+	xor r14, rbp
+	and r14, QWORD PTR [r9+16]
+	xor rbp, r14
+	ror r14, 56
+	xor rbp, r14
+	mov r14, r10
+	shr r14, 8
+	xor r14, r10
+	and r14, QWORD PTR [r9+16]
+	xor r10, r14
+	ror r14, 56
+	xor r10, r14
+	mov r14, r11
+	shr r14, 8
+	xor r14, r11
+	and r14, QWORD PTR [r9+16]
+	xor r11, r14
+	ror r14, 56
+	xor r11, r14
+	mov r14, r12
+	shr r14, 8
+	xor r14, r12
+	and r14, QWORD PTR [r9+16]
+	xor r12, r14
+	ror r14, 56
+	xor r12, r14
+	mov r14, r13
+	shr r14, 8
+	xor r14, r13
+	and r14, QWORD PTR [r9+16]
+	xor r13, r14
+	ror r14, 56
+	xor r13, r14
+	mov r14, rax
+	shr r14, 16
+	xor r14, rax
+	and r14, QWORD PTR [r9+8]
+	xor rax, r14
+	ror r14, 48
+	xor rax, r14
+	mov r14, rbx
+	shr r14, 16
+	xor r14, rbx
+	and r14, QWORD PTR [r9+8]
+	xor rbx, r14
+	ror r14, 48
+	xor rbx, r14
+	mov r14, rcx
+	shr r14, 16
+	xor r14, rcx
+	and r14, QWORD PTR [r9+8]
+	xor rcx, r14
+	ror r14, 48
+	xor rcx, r14
+	mov r14, rbp
+	shr r14, 16
+	xor r14, rbp
+	and r14, QWORD PTR [r9+8]
+	xor rbp, r14
+	ror r14, 48
+	xor rbp, r14
+	mov r14, r10
+	shr r14, 16
+	xor r14, r10
+	and r14, QWORD PTR [r9+8]
+	xor r10, r14
+	ror r14, 48
+	xor r10, r14
+	mov r14, r11
+	shr r14, 16
+	xor r14, r11
+	and r14, QWORD PTR [r9+8]
+	xor r11, r14
+	ror r14, 48
+	xor r11, r14
+	mov r14, r12
+	shr r14, 16
+	xor r14, r12
+	and r14, QWORD PTR [r9+8]
+	xor r12, r14
+	ror r14, 48
+	xor r12, r14
+	mov r14, r13
+	shr r14, 16
+	xor r14, r13
+	and r14, QWORD PTR [r9+8]
+	xor r13, r14
+	ror r14, 48
+	xor r13, r14
+	mov QWORD PTR [r9+832], rax
+	mov QWORD PTR [r9+960], r10
+	mov QWORD PTR [r9+848], rbx
+	mov QWORD PTR [r9+976], r11
+	mov QWORD PTR [r9+864], rcx
+	mov QWORD PTR [r9+992], r12
+	mov QWORD PTR [r9+880], rbp
+	mov QWORD PTR [r9+1008], r13
+	mov rax, QWORD PTR [r9+776]
+	mov r10, QWORD PTR [r9+904]
+	mov rbx, QWORD PTR [r9+792]
+	mov r11, QWORD PTR [r9+920]
+	mov rcx, QWORD PTR [r9+808]
+	mov r12, QWORD PTR [r9+936]
+	mov rbp, QWORD PTR [r9+824]
+	mov r13, QWORD PTR [r9+952]
+	mov r14, rax
+	shr r14, 8
+	xor r14, r10
+	and r14, QWORD PTR [r9+24]
+	xor r10, r14
+	ror r14, 56
+	xor rax, r14
+	mov r14, rbx
+	shr r14, 8
+	xor r14, r11
+	and r14, QWORD PTR [r9+24]
+	xor r11, r14
+	ror r14, 56
+	xor rbx, r14
+	mov r14, rcx
+	shr r14, 8
+	xor r14, r12
+	and r14, QWORD PTR [r9+24]
+	xor r12, r14
+	ror r14, 56
+	xor rcx, r14
+	mov r14, rbp
+	shr r14, 8
+	xor r14, r13
+	and r14, QWORD PTR [r9+24]
+	xor r13, r14
+	ror r14, 56
+	xor rbp, r14
+	mov r14, rax
+	shr r14, 8
+	xor r14, rax
+	and r14, QWORD PTR [r9+16]
+	xor rax, r14
+	ror r14, 56
+	xor rax, r14
+	mov r14, rbx
+	shr r14, 8
+	xor r14, rbx
+	and r14, QWORD PTR [r9+16]
+	xor rbx, r14
+	ror r14, 56
+	xor rbx, r14
+	mov r14, rcx
+	shr r14, 8
+	xor r14, rcx
+	and r14, QWORD PTR [r9+16]
+	xor rcx, r14
+	ror r14, 56
+	xor rcx, r14
+	mov r14, rbp
+	shr r14, 8
+	xor r14, rbp
+	and r14, QWORD PTR [r9+16]
+	xor rbp, r14
+	ror r14, 56
+	xor rbp, r14
+	mov r14, r10
+	shr r14, 8
+	xor r14, r10
+	and r14, QWORD PTR [r9+16]
+	xor r10, r14
+	ror r14, 56
+	xor r10, r14
+	mov r14, r11
+	shr r14, 8
+	xor r14, r11
+	and r14, QWORD PTR [r9+16]
+	xor r11, r14
+	ror r14, 56
+	xor r11, r14
+	mov r14, r12
+	shr r14, 8
+	xor r14, r12
+	and r14, QWORD PTR [r9+16]
+	xor r12, r14
+	ror r14, 56
+	xor r12, r14
+	mov r14, r13
+	shr r14, 8
+	xor r14, r13
+	and r14, QWORD PTR [r9+16]
+	xor r13, r14
+	ror r14, 56
+	xor r13, r14
+	mov r14, rax
+	shr r14, 16
+	xor r14, rax
+	and r14, QWORD PTR [r9+8]
+	xor rax, r14
+	ror r14, 48
+	xor rax, r14
+	mov r14, rbx
+	shr r14, 16
+	xor r14, rbx
+	and r14, QWORD PTR [r9+8]
+	xor rbx, r14
+	ror r14, 48
+	xor rbx, r14
+	mov r14, rcx
+	shr r14, 16
+	xor r14, rcx
+	and r14, QWORD PTR [r9+8]
+	xor rcx, r14
+	ror r14, 48
+	xor rcx, r14
+	mov r14, rbp
+	shr r14, 16
+	xor r14, rbp
+	and r14, QWORD PTR [r9+8]
+	xor rbp, r14
+	ror r14, 48
+	xor rbp, r14
+	mov r14, r10
+	shr r14, 16
+	xor r14, r10
+	and r14, QWORD PTR [r9+8]
+	xor r10, r14
+	ror r14, 48
+	xor r10, r14
+	mov r14, r11
+	shr r14, 16
+	xor r14, r11
+	and r14, QWORD PTR [r9+8]
+	xor r11, r14
+	ror r14, 48
+	xor r11, r14
+	mov r14, r12
+	shr r14, 16
+	xor r14, r12
+	and r14, QWORD PTR [r9+8]
+	xor r12, r14
+	ror r14, 48
+	xor r12, r14
+	mov r14, r13
+	shr r14, 16
+	xor r14, r13
+	and r14, QWORD PTR [r9+8]
+	xor r13, r14
+	ror r14, 48
+	xor r13, r14
+	mov QWORD PTR [r9+776], rax
+	mov QWORD PTR [r9+904], r10
+	mov QWORD PTR [r9+792], rbx
+	mov QWORD PTR [r9+920], r11
+	mov QWORD PTR [r9+808], rcx
+	mov QWORD PTR [r9+936], r12
+	mov QWORD PTR [r9+824], rbp
+	mov QWORD PTR [r9+952], r13
+	mov rax, QWORD PTR [r9+840]
+	mov r10, QWORD PTR [r9+968]
+	mov rbx, QWORD PTR [r9+856]
+	mov r11, QWORD PTR [r9+984]
+	mov rcx, QWORD PTR [r9+872]
+	mov r12, QWORD PTR [r9+1000]
+	mov rbp, QWORD PTR [r9+888]
+	mov r13, QWORD PTR [r9+1016]
+	mov r14, rax
+	shr r14, 8
+	xor r14, r10
+	and r14, QWORD PTR [r9+24]
+	xor r10, r14
+	ror r14, 56
+	xor rax, r14
+	mov r14, rbx
+	shr r14, 8
+	xor r14, r11
+	and r14, QWORD PTR [r9+24]
+	xor r11, r14
+	ror r14, 56
+	xor rbx, r14
+	mov r14, rcx
+	shr r14, 8
+	xor r14, r12
+	and r14, QWORD PTR [r9+24]
+	xor r12, r14
+	ror r14, 56
+	xor rcx, r14
+	mov r14, rbp
+	shr r14, 8
+	xor r14, r13
+	and r14, QWORD PTR [r9+24]
+	xor r13, r14
+	ror r14, 56
+	xor rbp, r14
+	mov r14, rax
+	shr r14, 8
+	xor r14, rax
+	and r14, QWORD PTR [r9+16]
+	xor rax, r14
+	ror r14, 56
+	xor rax, r14
+	mov r14, rbx
+	shr r14, 8
+	xor r14, rbx
+	and r14, QWORD PTR [r9+16]
+	xor rbx, r14
+	ror r14, 56
+	xor rbx, r14
+	mov r14, rcx
+	shr r14, 8
+	xor r14, rcx
+	and r14, QWORD PTR [r9+16]
+	xor rcx, r14
+	ror r14, 56
+	xor rcx, r14
+	mov r14, rbp
+	shr r14, 8
+	xor r14, rbp
+	and r14, QWORD PTR [r9+16]
+	xor rbp, r14
+	ror r14, 56
+	xor rbp, r14
+	mov r14, r10
+	shr r14, 8
+	xor r14, r10
+	and r14, QWORD PTR [r9+16]
+	xor r10, r14
+	ror r14, 56
+	xor r10, r14
+	mov r14, r11
+	shr r14, 8
+	xor r14, r11
+	and r14, QWORD PTR [r9+16]
+	xor r11, r14
+	ror r14, 56
+	xor r11, r14
+	mov r14, r12
+	shr r14, 8
+	xor r14, r12
+	and r14, QWORD PTR [r9+16]
+	xor r12, r14
+	ror r14, 56
+	xor r12, r14
+	mov r14, r13
+	shr r14, 8
+	xor r14, r13
+	and r14, QWORD PTR [r9+16]
+	xor r13, r14
+	ror r14, 56
+	xor r13, r14
+	mov r14, rax
+	shr r14, 16
+	xor r14, rax
+	and r14, QWORD PTR [r9+8]
+	xor rax, r14
+	ror r14, 48
+	xor rax, r14
+	mov r14, rbx
+	shr r14, 16
+	xor r14, rbx
+	and r14, QWORD PTR [r9+8]
+	xor rbx, r14
+	ror r14, 48
+	xor rbx, r14
+	mov r14, rcx
+	shr r14, 16
+	xor r14, rcx
+	and r14, QWORD PTR [r9+8]
+	xor rcx, r14
+	ror r14, 48
+	xor rcx, r14
+	mov r14, rbp
+	shr r14, 16
+	xor r14, rbp
+	and r14, QWORD PTR [r9+8]
+	xor rbp, r14
+	ror r14, 48
+	xor rbp, r14
+	mov r14, r10
+	shr r14, 16
+	xor r14, r10
+	and r14, QWORD PTR [r9+8]
+	xor r10, r14
+	ror r14, 48
+	xor r10, r14
+	mov r14, r11
+	shr r14, 16
+	xor r14, r11
+	and r14, QWORD PTR [r9+8]
+	xor r11, r14
+	ror r14, 48
+	xor r11, r14
+	mov r14, r12
+	shr r14, 16
+	xor r14, r12
+	and r14, QWORD PTR [r9+8]
+	xor r12, r14
+	ror r14, 48
+	xor r12, r14
+	mov r14, r13
+	shr r14, 16
+	xor r14, r13
+	and r14, QWORD PTR [r9+8]
+	xor r13, r14
+	ror r14, 48
+	xor r13, r14
+	mov QWORD PTR [r9+840], rax
+	mov QWORD PTR [r9+968], r10
+	mov QWORD PTR [r9+856], rbx
+	mov QWORD PTR [r9+984], r11
+	mov QWORD PTR [r9+872], rcx
+	mov QWORD PTR [r9+1000], r12
+	mov QWORD PTR [r9+888], rbp
+	mov QWORD PTR [r9+1016], r13
+	mov rbx, QWORD PTR [r9+3072]
+	mov rbp, QWORD PTR [r9+3080]
+	mov r12, QWORD PTR [r9+3088]
+	mov r13, QWORD PTR [r9+3096]
+	mov r14, QWORD PTR [r9+3104]
+	mov r15, QWORD PTR [r9+3112]
+	ret
+	.p2align 6
+77:
+	mov r14, -1
+	mov QWORD PTR [r9], r14
+	mov r14, r10
+	xor r14, rcx
+	mov r15, rbp
+	xor r15, rax
+	mov QWORD PTR [r9+8], rax
+	mov rax, rbx
+	xor rax, r15
+	mov QWORD PTR [r9+16], r15
+	mov r15, r13
+	xor r15, r14
+	mov QWORD PTR [r9+24], rbx
+	mov rbx, r11
+	xor rbx, rax
+	mov QWORD PTR [r9+32], rax
+	mov rax, r12
+	xor rax, rcx
+	xor r10, r13
+	mov QWORD PTR [r9+40], rcx
+	mov rcx, r11
+	xor rcx, r15
+	mov QWORD PTR [r9+48], rax
+	mov rax, r12
+	xor rax, rcx
+	mov QWORD PTR [r9+56], rax
+	mov rax, r13
+	xor rax, rbp
+	mov QWORD PTR [r9+64], r13
+	mov r13, r12
+	xor r13, r10
+	mov QWORD PTR [r9+72], r10
+	mov r10, r11
+	xor r10, r14
+	xor rcx, QWORD PTR [r9+24]
+	xor rcx, QWORD PTR [r9]
+	mov QWORD PTR [r9+80], rcx
+	mov rcx, QWORD PTR [r9+16]
+	xor rcx, r15
+	mov QWORD PTR [r9+88], r11
+	mov r11, QWORD PTR [r9+8]
+	xor r11, r13
+	xor r13, rbx
+	mov QWORD PTR [r9+96], r13
+	mov r13, QWORD PTR [r9+24]
+	xor r13, QWORD PTR [r9+48]
+	xor r12, rcx
+	mov rcx, QWORD PTR [r9+8]
+	xor rcx, r15
+	xor rcx, QWORD PTR [r9]
+	mov QWORD PTR [r9+8], r15
+	mov r15, QWORD PTR [r9+24]
+	xor r15, rax
+	xor rbp, r10
+	xor rbp, QWORD PTR [r9]
+	mov QWORD PTR [r9+104], rcx
+	mov rcx, QWORD PTR [r9+32]
+	xor rcx, QWORD PTR [r9+72]
+	mov QWORD PTR [r9+72], rcx
+	mov rcx, r14
+	xor rcx, rbx
+	mov QWORD PTR [r9+112], rcx
+	mov rcx, rbx
+	xor rcx, QWORD PTR [r9+48]
+	mov QWORD PTR [r9+120], rcx
+	mov rcx, QWORD PTR [r9+64]
+	xor rcx, QWORD PTR [r9+40]
+	xor rcx, QWORD PTR [r9]
+	xor r11, QWORD PTR [r9+24]
+	xor r11, QWORD PTR [r9]
+	xor r10, QWORD PTR [r9+16]
+	xor rax, QWORD PTR [r9+88]
+	xor rax, QWORD PTR [r9]
+	mov QWORD PTR [r9+88], r11
+	mov r11, QWORD PTR [r9+24]
+	xor r11, QWORD PTR [r9+56]
+	xor r14, QWORD PTR [r9+32]
+	xor r14, QWORD PTR [r9]
+	mov QWORD PTR [r9+16], rcx
+	mov rcx, QWORD PTR [r9+64]
+	xor rcx, QWORD PTR [r9+32]
+	xor rcx, QWORD PTR [r9]
+	mov QWORD PTR [r9+32], rcx
+	mov rcx, r11
+	and rcx, QWORD PTR [r9+80]
+	mov QWORD PTR [r9+64], r11
+	mov r11, rbx
+	and r11, rbp
+	xor r11, rcx
+	mov QWORD PTR [r9+40], rbx
+	mov rbx, r12
+	and rbx, r15
+	xor rbx, rcx
+	mov rcx, QWORD PTR [r9+24]
+	and rcx, r10
+	mov QWORD PTR [r9+128], r12
+	mov r12, QWORD PTR [r9+48]
+	and r12, rax
+	xor r12, rcx
+	mov QWORD PTR [r9+136], rax
+	mov rax, r13
+	and rax, QWORD PTR [r9+104]
+	xor rax, rcx
+	mov rcx, QWORD PTR [r9+72]
+	and rcx, r14
+	mov QWORD PTR [r9+144], r13
+	mov r13, QWORD PTR [r9+56]
+	and r13, QWORD PTR [r9+32]
+	xor r13, rcx
+	mov QWORD PTR [r9+152], r14
+	mov r14, QWORD PTR [r9+120]
+	and r14, QWORD PTR [r9+8]
+	xor r14, rcx
+	xor r11, r13
+	xor rbx, r14
+	xor r12, r13
+	xor rax, r14
+	xor r11, QWORD PTR [r9+16]
+	xor rbx, QWORD PTR [r9+96]
+	xor r12, QWORD PTR [r9+112]
+	xor rax, QWORD PTR [r9+88]
+	mov r14, r11
+	xor r14, rbx
+	and r11, r12
+	mov r13, rax
+	xor r13, r11
+	mov rcx, r14
+	and rcx, r13
+	xor rcx, rbx
+	mov QWORD PTR [r9+88], r10
+	mov r10, r12
+	xor r10, rax
+	xor rbx, r11
+	and rbx, r10
+	xor rbx, rax
+	xor r12, rbx
+	mov r10, r13
+	xor r10, rbx
+	and rax, r10
+	xor r12, rax
+	xor r13, rax
+	and r13, rcx
+	xor r14, r13
+	mov r13, r14
+	xor r13, r12
+	mov rax, rcx
+	xor rax, rbx
+	mov r10, rcx
+	xor r10, r14
+	mov r11, rbx
+	xor r11, r12
+	mov QWORD PTR [r9+112], rcx
+	mov rcx, rax
+	xor rcx, r13
+	mov QWORD PTR [r9+96], r13
+	mov r13, r11
+	and r13, QWORD PTR [r9+80]
+	and rbp, r12
+	and r15, rbx
+	mov QWORD PTR [r9+80], r15
+	mov r15, r10
+	and r15, QWORD PTR [r9+88]
+	mov QWORD PTR [r9+88], r15
+	mov r15, r14
+	and r15, QWORD PTR [r9+136]
+	mov QWORD PTR [r9+136], r15
+	mov r15, QWORD PTR [r9+112]
+	and r15, QWORD PTR [r9+104]
+	mov QWORD PTR [r9+104], rbp
+	mov rbp, rax
+	and rbp, QWORD PTR [r9+152]
+	mov QWORD PTR [r9+152], r15
+	mov r15, rcx
+	and r15, QWORD PTR [r9+32]
+	mov QWORD PTR [r9+32], r15
+	mov r15, QWORD PTR [r9+96]
+	and r15, QWORD PTR [r9+8]
+	and r11, QWORD PTR [r9+64]
+	and r12, QWORD PTR [r9+40]
+	and rbx, QWORD PTR [r9+128]
+	and r10, QWORD PTR [r9+24]
+	and r14, QWORD PTR [r9+48]
+	mov QWORD PTR [r9+48], r10
+	mov r10, QWORD PTR [r9+112]
+	and r10, QWORD PTR [r9+144]
+	and rax, QWORD PTR [r9+72]
+	and rcx, QWORD PTR [r9+56]
+	mov QWORD PTR [r9+56], rcx
+	mov rcx, QWORD PTR [r9+96]
+	and rcx, QWORD PTR [r9+120]
+	xor r11, rax
+	xor rbp, r12
+	mov QWORD PTR [r9+120], r12
+	mov r12, r13
+	xor r12, QWORD PTR [r9+152]
+	mov QWORD PTR [r9+152], r13
+	mov r13, r14
+	xor r13, rbp
+	xor r10, r13
+	xor r15, QWORD PTR [r9+104]
+	mov r13, QWORD PTR [r9+32]
+	xor r13, r10
+	xor rcx, r11
+	mov QWORD PTR [r9+96], r10
+	mov r10, QWORD PTR [r9+136]
+	xor r10, r12
+	mov QWORD PTR [r9+72], rbp
+	mov rbp, r13
+	xor rbp, rcx
+	mov QWORD PTR [r9+144], rbp
+	mov rbp, rbx
+	xor rbp, r10
+	mov QWORD PTR [r9+112], r13
+	mov r13, QWORD PTR [r9+56]
+	xor r13, r15
+	xor r11, r13
+	xor r12, QWORD PTR [r9+88]
+	xor r12, r11
+	xor rbx, rcx
+	xor r14, QWORD PTR [r9+56]
+	xor rax, QWORD PTR [r9+48]
+	xor r10, QWORD PTR [r9+72]
+	xor r15, rbp
+	xor r15, QWORD PTR [r9+96]
+	xor r15, QWORD PTR [r9]
+	xor r12, QWORD PTR [r9+120]
+	mov rcx, QWORD PTR [r9+80]
+	xor rcx, QWORD PTR [r9+112]
+	xor r12, QWORD PTR [r9+32]
+	xor r12, QWORD PTR [r9]
+	xor r14, rax
+	xor r14, QWORD PTR [r9]
+	mov rax, QWORD PTR [r9+152]
+	xor rax, QWORD PTR [r9+104]
+	mov r13, QWORD PTR [r9+88]
+	xor r13, QWORD PTR [r9+144]
+	xor rax, QWORD PTR [r9+144]
+	xor rbp, rcx
+	xor rbp, QWORD PTR [r9]
+	xor r13, QWORD PTR [r9+136]
+	xor r11, r10
+	xor r11, QWORD PTR [r9]
+	mov QWORD PTR [r9+136], r13
+	mov r13, r14
+	mov QWORD PTR [r9+144], r12
+	mov r12, rbp
+	mov QWORD PTR [r9+88], r11
+	mov r11, rax
+	mov r10, QWORD PTR [r9+88]
+	mov rbp, rbx
+	mov rcx, QWORD PTR [r9+136]
+	mov rbx, r15
+	mov rax, QWORD PTR [r9+144]
+	ret
+"#,
     )
 }
