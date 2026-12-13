@@ -173,3 +173,9 @@ pub use vg_sha512_ppc64le_k::VG_SHA512_PPC64LE_K;
 #[rustfmt::skip]
 mod vg_sm4_ppc64le_affine;
 pub use vg_sm4_ppc64le_affine::VG_SM4_PPC64LE_AFFINE;
+mod vg_p256_ec256_imm;
+pub use vg_p256_ec256_imm::VG_P256_EC256_IMM;
+mod vg_secp256k1_ec256_imm;
+pub use vg_secp256k1_ec256_imm::VG_SECP256K1_EC256_IMM;
+mod vg_brainpoolp256r1_ec256_imm;
+pub use vg_brainpoolp256r1_ec256_imm::VG_BRAINPOOLP256R1_EC256_IMM;

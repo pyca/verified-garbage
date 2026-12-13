@@ -21,173 +21,99 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ecdsa_secp256k1_verify(public: *const [u8; 65], digest: *const u8, digest_len: usize, sig: *const [u8; 64], scratch: *mut [u64; 1024]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "kf8h+CAAATkgAGA5UCiLfXhiq3w4YGx94A+MeQAALCg="
-bne %cr0, 20f
-.base64 "AAAkiQAAKJkBACSJAQAomQIAJIkCACiZAwAkiQMAKJkEACSJBAAomQUAJIkFACiZBgAkiQYAKJkHACSJBwAomQgAJIkIACiZCQAkiQkAKJkKACSJCgAomQsAJIkLACiZDAAkiQwAKJkNACSJDQAomQ4AJIkOACiZDwAkiQ8AKJkQACSJEAAomREAJIkRACiZEgAkiRIAKJkTACSJEwAomRQAJIkUACiZFQAkiRUAKJkWACSJFgAomRcAJIkXACiZGAAkiRgAKJkZACSJGQAomRoAJIkaACiZGwAkiRsAKJkcACSJHAAomR0AJIkdACiZHgAkiR4AKJkfACSJHwAomQ=="
-b 21f
-20:
-.base64 "AAAgOQAAKJkBACiZAgAomQMAKJkEACiZBQAomQYAKJkHACiZCAAomQkAKJkKACiZCwAomQwAKJkNACiZDgAomQ8AKJkQACiZEQAomRIAKJkTACiZFAAomRUAKJkWACiZFwAomRgAKJkZACiZGgAomRsAKJkcACiZHQAomR4AKJkfACiZIAAomSEAKJkiACiZIwAomSQAKJklACiZJgAomScAKJkoACiZKQAomSoAKJkrACiZLAAomS0AKJkuACiZLwAomTAAKJkxACiZMgAomTMAKJk0ACiZNQAomTYAKJk3ACiZOAAomTkAKJk6ACiZOwAomTwAKJk9ACiZPgAomT8AKJlAACiZQQAomUIAKJlDACiZRAAomUUAKJlGACiZRwAomSAASDlQUEV9AAAlKA=="
-beq %cr0, 22f
-23:
-.base64 "AAAkiQAAKpkBAIQ4AQBKOf//pTgAACUo"
-bne %cr0, 23b
-22:
-21:
-.base64 "eEMEfXgzxXx4O+Z8AADG+QgA5vumAgh8EAAG+Hgbbnx4M8N8GAAgOShMBX0gBAP5EAAgOShMBX0oBAP5CAAgOShMBX0wBAP5AAAgOShMBX04BAP5GAAgOShMBH1ABAP5EAAgOShMBH1IBAP5CAAgOShMBH1QBAP5AAAgOShMBH1YBAP5GAAgOShMBH1gBAP5EAAgOShMBH1oBAP5CAAgOShMBH1wBAP5AAAgOShMBH14BAP5pgJofQ=="
-bcl 20, 31, 2f
+        r#"	mflr %r0
+	stdu %r1, -48(%r1)
+	std %r0, 32(%r1)
+	bcl 20, 31, 2f
 2:
-mflr %r4
-addis %r4, %r4, ({VG_SECP256K1_FRAME_CONSTS} - 2b)@ha
-addi %r4, %r4, ({VG_SECP256K1_FRAME_CONSTS} - 2b)@l
-.base64 "pgNofREA4DsAACM5"
-24:
-.base64 "////OwAAZOlAAGn5CABk6UgAafkQAGTpUABp+RgAZOlYAGn5IACEOCAAKTkAAD8o"
-bne %cr0, 24b
-.base64 "AACAOP//hDjABYP4eCusfCAA4Ds="
-25:
-.base64 "////OxT6g3wgBISIJB/lexQqo3wBAOA4ODiGfAAQxZhC+IZ4ODjGfAEQxZiC8IZ4ODjGfAIQxZjC6IZ4ODjGfAMQxZgC4YZ4ODjGfAQQxZhC2YZ4ODjGfAUQxZiC0YZ4ODjGfAYQxZjCyYZ4ODjGfAcQxZgAAD8o"
-bne %cr0, 25b
-.base64 "IADgOw=="
-26:
-.base64 "////OxT6g3zAAYSIJB/lexQqo3wBAOA4ODiGfAARxZhC+IZ4ODjGfAERxZiC8IZ4ODjGfAIRxZjC6IZ4ODjGfAMRxZgC4YZ4ODjGfAQRxZhC2YZ4ODjGfAURxZiC0YZ4ODjGfAYRxZjCyYZ4ODjGfAcRxZgAAD8o"
-bne %cr0, 26b
-.base64 "IADgOw=="
-27:
-.base64 "////OxT6g3zgAYSIJB/lexQqo3wBAOA4ODiGfAASxZhC+IZ4ODjGfAESxZiC8IZ4ODjGfAISxZjC6IZ4ODjGfAMSxZgC4YZ4ODjGfAQSxZhC2YZ4ODjGfAUSxZiC0YZ4ODjGfAYSxZjCyYZ4ODjGfAcSxZgAAD8o"
-bne %cr0, 27b
-.base64 "IADMOBgAIDkoTAZ9AAQD+RAAIDkoTAZ9CAQD+QgAIDkoTAZ9EAQD+QAAIDkoTAZ9GAQD+Q4AYD2hkGthIAVjkQAAYD2iB2thJAVjkQAAYD0BAGthKAVjkQAAYD0AAGthLAVjkQAAYD0AAGthMAVjkQAAYD0AAGthNAVjkQAAYD0AAGthOAVjkQAAYD0AAGthPAVjkQAAYD23GmthQAVjkQAAYD0HAGthRAVjkQAAYD0AAGthSAVjkQAAYD0AAGthTAVjkQAAYD0AAGthUAVjkQAAYD0AAGthVAVjkQAAYD0AAGthWAVjkQAAYD0AAGthXAVjkQEAzjgYACA5KEwGfWAEA/kQACA5KEwGfWgEA/kIACA5KEwGfXAEA/kAACA5KEwGfXgEA/kgAMY4GAAgOShMBn3ABAP5EAAgOShMBn3IBAP5CAAgOShMBn3QBAP5AAAgOShMBn3YBAP5AACOiAQA4Dh4OoR8//+EOOAPhHgAAKA4UCikfMAFg+g4KIR8wAWD+AAAADj//wBg//8AZAEAwDhgBOOAQAADgRQC53xQOOh8FDLnfCIA5nhkBOOARAADgRQC53xQOOh8FDLnfCIA5nhoBOOASAADgRQC53xQOOh8FDLnfCIA5nhsBOOATAADgRQC53xQOOh8FDLnfCIA5nhwBOOAUAADgRQC53xQOOh8FDLnfCIA5nh0BOOAVAADgRQC53xQOOh8FDLnfCIA5nh4BOOAWAADgRQC53xQOOh8FDLnfCIA5nh8BOOAXAADgRQC53xQOOh8FDLnfCIA5nj//6Y4wAWD6DgohHzABYP4AAAAOP//AGD//wBkAQDAOMAE44BAAAOBFALnfFA46HwUMud8IgDmeMQE44BEAAOBFALnfFA46HwUMud8IgDmeMgE44BIAAOBFALnfFA46HwUMud8IgDmeMwE44BMAAOBFALnfFA46HwUMud8IgDmeNAE44BQAAOBFALnfFA46HwUMud8IgDmeNQE44BUAAOBFALnfFA46HwUMud8IgDmeNgE44BYAAOBFALnfFA46HwUMud8IgDmeNwE44BcAAOBFALnfFA46HwUMud8IgDmeP//pjjABYPoOCiEfMAFg/g="
-bl {vg_secp256k1_validate}
-.base64 "AAAAOP//AGD//wBkAQDAOCAE44BgAAOBFALnfFA46HwUMud8IgDmeCQE44BkAAOBFALnfFA46HwUMud8IgDmeCgE44BoAAOBFALnfFA46HwUMud8IgDmeCwE44BsAAOBFALnfFA46HwUMud8IgDmeDAE44BwAAOBFALnfFA46HwUMud8IgDmeDQE44B0AAOBFALnfFA46HwUMud8IgDmeDgE44B4AAOBFALnfFA46HwUMud8IgDmeDwE44B8AAOBFALnfFA46HwUMud8IgDmeP//pjh4K6l8IASj6CgEg+h4I6V8MASD6HgjpXw4BIPoeCOlfAAAgDhQIIV8eCuEfOAPhHgAAKA4UCikfDhIpXzABYPoOCiEfMAFg/gAAAA4//8AYP//AGQBAMA4AATjgGAAA4EUAud8UDjofBQy53wiAOZ4BATjgGQAA4EUAud8UDjofBQy53wiAOZ4CATjgGgAA4EUAud8UDjofBQy53wiAOZ4DATjgGwAA4EUAud8UDjofBQy53wiAOZ4EATjgHAAA4EUAud8UDjofBQy53wiAOZ4FATjgHQAA4EUAud8UDjofBQy53wiAOZ4GATjgHgAA4EUAud8UDjofBQy53wiAOZ4HATjgHwAA4EUAud8UDjofBQy53wiAOZ4//+mOHgrqXwABKPoCASD6HgjpXwQBIPoeCOlfBgEg+h4I6V8AACAOFAghXx4K4R84A+EeAAAoDhQKKR8OEilfMAFg+g4KIR8wAWD+OAEgDgABKA4gAHAOA=="
-bl {vg_secp256k1_mul_mod_n}
-bl {vg_secp256k1_inv_mod_n}
-.base64 "QAWAOEAEoDiAAcA4"
-bl {vg_secp256k1_mul_mod_n}
-.base64 "IAWAOCAEoDiAAcA4"
-bl {vg_secp256k1_mul_mod_n}
-.base64 "YAWAOEAFoDjgA8A4"
-bl {vg_secp256k1_mul_mod_n}
-.base64 "gAWAOCAFoDjgA8A4"
-bl {vg_secp256k1_mul_mod_n}
-.base64 "gASAOGAFoDjAAMA4"
-bl {vg_secp256k1_mul_mod_n}
-.base64 "oASAOIAFoDjAAMA4"
-bl {vg_secp256k1_mul_mod_n}
-.base64 "IADgOw=="
-28:
-.base64 "////OxT6g3yABISIJB/lexQqo3wBAOA4ODiGfAAQxZhC+IZ4ODjGfAEQxZiC8IZ4ODjGfAIQxZjC6IZ4ODjGfAMQxZgC4YZ4ODjGfAQQxZhC2YZ4ODjGfAUQxZiC0YZ4ODjGfAYQxZjCyYZ4ODjGfAcQxZgAAD8o"
-bne %cr0, 28b
-.base64 "AABgPbcaa2FABWORAABgPQcAa2FEBWORAABgPQAAa2FIBWORAABgPQAAa2FMBWORAABgPQAAa2FQBWORAABgPQAAa2FUBWORAABgPQAAa2FYBWORAABgPQAAa2FcBWORgASD6GACg/iIBIPoaAKD+JAEg+hwAoP4mASD6HgCg/gAAGA5gAJj+QAEgzhgAOM4YAJj6QAAh+kQWGx9gABj+WgCY+kIAIfpEFlsfYgAY/lwAmPpEACH6RBZbH2QAGP5eAJj6RgAh+kQWWx9mABj+YACY+mUAUt9AABgOVBYSn1gAmPpgACD6XhajH04UIx9eGJrfQAAZPloAmPpiACD6XhajH04UIx9eGJrfQgAZPlwAmPpkACD6XhajH04UIx9eGJrfRAAZPl4AmPpmACD6XhajH04UIx9eGJrfRgAZPnkl2A9X99rYWACY5EWIGA9udBrYWQCY5FbqGA94q9rYWgCY5GoomA9jJFrYWwCY5EAAGA9AABrYXACY5EAAGA9AABrYXQCY5EAAGA9AABrYXgCY5EAAGA9AABrYXwCY5EAAGA9AABrYYACY5EAAGA9AABrYYQCY5EABGPpYAKD6RRga33gA2P5CARj6WgCg+kUYWt96ANj+RAEY+lwAoPpFGFrffADY/kYBGPpeAKD6RRha334A2P5gAJj6ZQBa30ABGP5KADgOw=="
-29:
-.base64 "////OxT6g3zgA4SIJB/lexQqo3wBAOA4ODiGfGACxZhC+IZ4ODjGfGECxZiC8IZ4ODjGfGICxZjC6IZ4ODjGfGMCxZgC4YZ4ODjGfGQCxZhC2YZ4ODjGfGUCxZiC0YZ4ODjGfGYCxZjCyYZ4ODjGfGcCxZgAAD8o"
-bne %cr0, 29b
-bl {vg_secp256k1_mul_g}
-.base64 "AAKD6GAFg/gIAoPoaAWD+BACg+hwBYP4GAKD6HgFg/ggAoPogAWD+CgCg+iIBYP4MAKD6JAFg/g4AoPomAWD+EACg+jgBIP4SAKD6OgEg/hQAoPo8ASD+FgCg+j4BIP4AABgPQAAa2EAAmORAABgPQAAa2EEAmORAABgPQAAa2EIAmORAABgPQAAa2EMAmORAABgPQAAa2EQAmORAABgPQAAa2EUAmORAABgPQAAa2EYAmORAABgPQAAa2EcAmORAABgPdEDa2EgAmORAABgPQEAa2EkAmORAABgPQAAa2EoAmORAABgPQAAa2EsAmORAABgPQAAa2EwAmORAABgPQAAa2E0AmORAABgPQAAa2E4AmORAABgPQAAa2E8AmORAABgPQAAa2FAAmORAABgPQAAa2FEAmORAABgPQAAa2FIAmORAABgPQAAa2FMAmORAABgPQAAa2FQAmORAABgPQAAa2FUAmORAABgPQAAa2FYAmORAABgPQAAa2FcAmORIADgOw=="
-210:
-.base64 "////OxT6g3ygBISIJB/lexQqo3wBAOA4ODiGfAAQxZhC+IZ4ODjGfAEQxZiC8IZ4ODjGfAIQxZjC6IZ4ODjGfAMQxZgC4YZ4ODjGfAQQxZhC2YZ4ODjGfAUQxZiC0YZ4ODjGfAYQxZjCyYZ4ODjGfAcQxZgAAD8o"
-bne %cr0, 210b
-bl {vg_secp256k1_windows}
-.base64 "IAOAOGAFoDgAAsA4"
-bl {vg_secp256k1_mul_mod_p}
-.base64 "QAOAOIAFoDggAsA4"
-bl {vg_secp256k1_mul_mod_p}
-.base64 "YAOAOOAEoDhAAsA4"
-bl {vg_secp256k1_mul_mod_p}
-.base64 "gAOAOGAFoDiABcA4"
-bl {vg_secp256k1_add_mod_p}
-.base64 "oAOAOAACoDggAsA4"
-bl {vg_secp256k1_add_mod_p}
-.base64 "gAOAOIADoDigA8A4"
-bl {vg_secp256k1_mul_mod_p}
-.base64 "oAOAOCADoDhAA8A4"
-bl {vg_secp256k1_add_mod_p}
-.base64 "gAOAOIADoDigA8A4"
-bl {vg_secp256k1_sub_mod_p}
-.base64 "oAOAOGAFoDjgBMA4"
-bl {vg_secp256k1_add_mod_p}
-.base64 "wAOAOAACoDhAAsA4"
-bl {vg_secp256k1_add_mod_p}
-.base64 "oAOAOKADoDjAA8A4"
-bl {vg_secp256k1_mul_mod_p}
-.base64 "wAOAOCADoDhgA8A4"
-bl {vg_secp256k1_add_mod_p}
-.base64 "oAOAOKADoDjAA8A4"
-bl {vg_secp256k1_sub_mod_p}
-.base64 "wAOAOIAFoDjgBMA4"
-bl {vg_secp256k1_add_mod_p}
-.base64 "YAKAOCACoDhAAsA4"
-bl {vg_secp256k1_add_mod_p}
-.base64 "wAOAOMADoDhgAsA4"
-bl {vg_secp256k1_mul_mod_p}
-.base64 "YAKAOEADoDhgA8A4"
-bl {vg_secp256k1_add_mod_p}
-.base64 "wAOAOMADoDhgAsA4"
-bl {vg_secp256k1_sub_mod_p}
-.base64 "oAKAOAABoDigA8A4"
-bl {vg_secp256k1_mul_mod_p}
-.base64 "YAKAOCABoDhgA8A4"
-bl {vg_secp256k1_mul_mod_p}
-.base64 "oAKAOGACoDigAsA4"
-bl {vg_secp256k1_add_mod_p}
-.base64 "YAKAOEADoDigAsA4"
-bl {vg_secp256k1_sub_mod_p}
-.base64 "oAKAOEADoDigAsA4"
-bl {vg_secp256k1_add_mod_p}
-.base64 "gAKAOGACoDigAsA4"
-bl {vg_secp256k1_mul_mod_p}
-.base64 "QAOAOCADoDggA8A4"
-bl {vg_secp256k1_add_mod_p}
-.base64 "QAOAOEADoDggA8A4"
-bl {vg_secp256k1_add_mod_p}
-.base64 "YAOAOAABoDhgA8A4"
-bl {vg_secp256k1_mul_mod_p}
-.base64 "oAOAOCABoDigA8A4"
-bl {vg_secp256k1_mul_mod_p}
-.base64 "QAOAOEADoDhgA8A4"
-bl {vg_secp256k1_add_mod_p}
-.base64 "YAOAOCADoDhgA8A4"
-bl {vg_secp256k1_sub_mod_p}
-.base64 "YAOAOAABoDhgA8A4"
-bl {vg_secp256k1_mul_mod_p}
-.base64 "oAOAOKADoDhgA8A4"
-bl {vg_secp256k1_add_mod_p}
-.base64 "IAOAOEADoDigA8A4"
-bl {vg_secp256k1_mul_mod_p}
-.base64 "gAKAOIACoDggA8A4"
-bl {vg_secp256k1_add_mod_p}
-.base64 "IAOAOMADoDigA8A4"
-bl {vg_secp256k1_mul_mod_p}
-.base64 "YAKAOIADoDhgAsA4"
-bl {vg_secp256k1_mul_mod_p}
-.base64 "YAKAOGACoDggA8A4"
-bl {vg_secp256k1_sub_mod_p}
-.base64 "IAOAOIADoDhAA8A4"
-bl {vg_secp256k1_mul_mod_p}
-.base64 "oAKAOMADoDigAsA4"
-bl {vg_secp256k1_mul_mod_p}
-.base64 "oAKAOKACoDggA8A4"
-bl {vg_secp256k1_add_mod_p}
-.base64 "YAKD6AACg/hoAoPoCAKD+HACg+gQAoP4eAKD6BgCg/iAAoPoIAKD+IgCg+goAoP4kAKD6DACg/iYAoPoOAKD+KACg+hAAoP4qAKD6EgCg/iwAoPoUAKD+LgCg+hYAoP4"
-bl {vg_secp256k1_inv_mod_p}
-.base64 "gASAOAACoDjgA8A4"
-bl {vg_secp256k1_mul_mod_p}
-.base64 "oASAOIAEoDjAAMA4"
-bl {vg_secp256k1_mul_mod_p}
-.base64 "AAWAOKAEoDiAAcA4"
-bl {vg_secp256k1_mul_mod_n}
-.base64 "QAWAOAAFoDggBcA4"
-bl {vg_secp256k1_sub_mod_n}
-.base64 "QAKj6EgCg+h4I6V8UAKD6HgjpXxYAoPoeCOlfAAAgDhQIIV8eCuEfOAPhHgAAKA4UCikfMAFg+g4KIR8wAWD+EAFo+hIBYPoeCOlfFAFg+h4I6V8WAWD6HgjpXwAAIA4UCCFfHgrhHzgD4R4AACgOFAopHwAAIA4UCClfP//pTjABYPoOCiEfMAFg/jABUPpAQCAODggRH0QAAPopgMIfAAAw+kIAOPreCODfHAAITgAAAA4kf8h+CAAgTkAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4cAAhOMYHY3giAGN4AACAOAAAoDgAAMA4AADgOAAAADkAACA5AABAOQAAYDkAAIA5FAAAfMQEABDEDCEQxBRCEMQcYxDElFISxJxzEiAAgE4=""#,
-        vg_secp256k1_validate = sym super::ec_secp256k1_compressed::vg_secp256k1_validate::vg_secp256k1_validate,
-        vg_secp256k1_mul_mod_n = sym super::ecdsa_secp256k1::vg_secp256k1_mul_mod_n::vg_secp256k1_mul_mod_n,
-        vg_secp256k1_inv_mod_n = sym super::ecdsa_secp256k1::vg_secp256k1_inv_mod_n::vg_secp256k1_inv_mod_n,
-        vg_secp256k1_mul_g = sym super::ec_secp256k1::vg_secp256k1_mul_g::vg_secp256k1_mul_g,
-        vg_secp256k1_windows = sym super::ecdh_secp256k1::vg_secp256k1_windows::vg_secp256k1_windows,
-        vg_secp256k1_mul_mod_p = sym super::ec_secp256k1::vg_secp256k1_mul_mod_p::vg_secp256k1_mul_mod_p,
-        vg_secp256k1_add_mod_p = sym super::ec_secp256k1::vg_secp256k1_add_mod_p::vg_secp256k1_add_mod_p,
-        vg_secp256k1_sub_mod_p = sym super::ec_secp256k1::vg_secp256k1_sub_mod_p::vg_secp256k1_sub_mod_p,
-        vg_secp256k1_inv_mod_p = sym super::ec_secp256k1::vg_secp256k1_inv_mod_p::vg_secp256k1_inv_mod_p,
-        vg_secp256k1_sub_mod_n = sym super::ecdsa_secp256k1::vg_secp256k1_sub_mod_n::vg_secp256k1_sub_mod_n,
-        VG_SECP256K1_FRAME_CONSTS = sym super::consts::VG_SECP256K1_FRAME_CONSTS,
+	mflr %r11
+	addis %r11, %r11, ({VG_SECP256K1_EC256_IMM} - 2b)@ha
+	addi %r11, %r11, ({VG_SECP256K1_EC256_IMM} - 2b)@l
+	std %r11, 8000(%r7)
+	bcl 20, 31, 2f
+2:
+	mflr %r11
+	addis %r11, %r11, ({VG_SECP256K1_FRAME_CONSTS} - 2b)@ha
+	addi %r11, %r11, ({VG_SECP256K1_FRAME_CONSTS} - 2b)@l
+	std %r11, 8008(%r7)
+	bcl 20, 31, 2f
+2:
+	mflr %r11
+	addis %r11, %r11, ({vg_secp256k1_validate} - 2b)@ha
+	addi %r11, %r11, ({vg_secp256k1_validate} - 2b)@l
+	std %r11, 8016(%r7)
+	bcl 20, 31, 2f
+2:
+	mflr %r11
+	addis %r11, %r11, ({vg_secp256k1_mul_mod_n} - 2b)@ha
+	addi %r11, %r11, ({vg_secp256k1_mul_mod_n} - 2b)@l
+	std %r11, 8024(%r7)
+	bcl 20, 31, 2f
+2:
+	mflr %r11
+	addis %r11, %r11, ({vg_secp256k1_inv_mod_n} - 2b)@ha
+	addi %r11, %r11, ({vg_secp256k1_inv_mod_n} - 2b)@l
+	std %r11, 8032(%r7)
+	bcl 20, 31, 2f
+2:
+	mflr %r11
+	addis %r11, %r11, ({vg_secp256k1_mul_g} - 2b)@ha
+	addi %r11, %r11, ({vg_secp256k1_mul_g} - 2b)@l
+	std %r11, 8040(%r7)
+	bcl 20, 31, 2f
+2:
+	mflr %r11
+	addis %r11, %r11, ({vg_secp256k1_windows} - 2b)@ha
+	addi %r11, %r11, ({vg_secp256k1_windows} - 2b)@l
+	std %r11, 8048(%r7)
+	bcl 20, 31, 2f
+2:
+	mflr %r11
+	addis %r11, %r11, ({vg_secp256k1_mul_mod_p} - 2b)@ha
+	addi %r11, %r11, ({vg_secp256k1_mul_mod_p} - 2b)@l
+	std %r11, 8056(%r7)
+	bcl 20, 31, 2f
+2:
+	mflr %r11
+	addis %r11, %r11, ({vg_secp256k1_add_mod_p} - 2b)@ha
+	addi %r11, %r11, ({vg_secp256k1_add_mod_p} - 2b)@l
+	std %r11, 8064(%r7)
+	bcl 20, 31, 2f
+2:
+	mflr %r11
+	addis %r11, %r11, ({vg_secp256k1_sub_mod_p} - 2b)@ha
+	addi %r11, %r11, ({vg_secp256k1_sub_mod_p} - 2b)@l
+	std %r11, 8072(%r7)
+	bcl 20, 31, 2f
+2:
+	mflr %r11
+	addis %r11, %r11, ({vg_secp256k1_inv_mod_p} - 2b)@ha
+	addi %r11, %r11, ({vg_secp256k1_inv_mod_p} - 2b)@l
+	std %r11, 8080(%r7)
+	bcl 20, 31, 2f
+2:
+	mflr %r11
+	addis %r11, %r11, ({vg_secp256k1_sub_mod_n} - 2b)@ha
+	addi %r11, %r11, ({vg_secp256k1_sub_mod_n} - 2b)@l
+	std %r11, 8088(%r7)
+	bl {vg_ec256_verify_body}
+	ld %r0, 32(%r1)
+	mtlr %r0
+	addi %r1, %r1, 48
+	blr"#,
+        VG_SECP256K1_EC256_IMM = sym crate::consts::VG_SECP256K1_EC256_IMM,
+        VG_SECP256K1_FRAME_CONSTS = sym crate::consts::VG_SECP256K1_FRAME_CONSTS,
+        vg_secp256k1_validate = sym crate::ec_secp256k1_compressed::vg_secp256k1_validate::vg_secp256k1_validate,
+        vg_secp256k1_mul_mod_n = sym crate::ecdsa_secp256k1::vg_secp256k1_mul_mod_n::vg_secp256k1_mul_mod_n,
+        vg_secp256k1_inv_mod_n = sym crate::ecdsa_secp256k1::vg_secp256k1_inv_mod_n::vg_secp256k1_inv_mod_n,
+        vg_secp256k1_mul_g = sym crate::ec_secp256k1::vg_secp256k1_mul_g::vg_secp256k1_mul_g,
+        vg_secp256k1_windows = sym crate::ecdh_secp256k1::vg_secp256k1_windows::vg_secp256k1_windows,
+        vg_secp256k1_mul_mod_p = sym crate::ec_secp256k1::vg_secp256k1_mul_mod_p::vg_secp256k1_mul_mod_p,
+        vg_secp256k1_add_mod_p = sym crate::ec_secp256k1::vg_secp256k1_add_mod_p::vg_secp256k1_add_mod_p,
+        vg_secp256k1_sub_mod_p = sym crate::ec_secp256k1::vg_secp256k1_sub_mod_p::vg_secp256k1_sub_mod_p,
+        vg_secp256k1_inv_mod_p = sym crate::ec_secp256k1::vg_secp256k1_inv_mod_p::vg_secp256k1_inv_mod_p,
+        vg_secp256k1_sub_mod_n = sym crate::ecdsa_secp256k1::vg_secp256k1_sub_mod_n::vg_secp256k1_sub_mod_n,
+        vg_ec256_verify_body = sym crate::ecdsa_p256::vg_ec256_verify_body::vg_ec256_verify_body,
     )
 }
 
@@ -213,75 +139,74 @@ bl {vg_secp256k1_sub_mod_n}
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ecdsa_secp256k1_sign(out: *mut [u8; 64], d: *const [u8; 32], digest: *const u8, digest_len: usize, scratch: *mut [u64; 1024], hmac: *const [usize; 6]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "pgIIfNH/IfggAAH4sf0h+AAAYTnIAGv4wACL+LgAq/iwAOv44AAL+SAAKOnQACv5KAAo6dgAK/kAAGE5AAAgOTABK/k4ASv5QAEr+UgBK/lQASv5WAEr+WABK/loASv5cAEr+dAAy+ggACA5EDBJfRBRSn14Ssx8OFCMfXhiJn1QAaE4UCimfLgAi+g="
-20:
-.base64 "AADkiAAA5ZgBAIQ4AQClOP//xjgAACYo"
-bne %cr0, 20b
-.base64 "AABhOTABITkAAAA4//8AYP//AGQBAEA5HAAAOSxE6XxgAOuQNtCAPUFBjGE4AIx9FALnfFA47HwUUud8IADrkCIA6ngYAAA5LETpfGQA65DSv4A9jF6MYTgAjH0UAud8UDjsfBRS53wkAOuQIgDqeBQAADksROl8aADrkEivgD07oIxhOACMfRQC53xQOOx8FFLnfCgA65AiAOp4EAAAOSxE6XxsAOuQrrqAPebcjGE4AIx9FALnfFA47HwUUud8LADrkCIA6ngMAAA5LETpfHAA65D//4A9/v+MYTgAjH0UAud8UDjsfBRS53wwAOuQIgDqeAgAADksROl8dADrkP//gD3//4xhOACMfRQC53xQOOx8FFLnfDQA65AiAOp4BAAAOSxE6Xx4AOuQ//+APf//jGE4AIx9FALnfFA47HwUUud8OADrkCIA6ngAAAA5LETpfHwA65D//4A9//+MYTgAjH0UAud8UDjsfBRS53w8AOuQIgDqeAAAgDlQYEp9YADrgCAAC4F4Ogh9OFAIfXhC53wEAYA5LGXrfGQA64AkAAuBeDoIfThQCH14Qud8AAGAOSxl63xoAOuAKAALgXg6CH04UAh9eELnfPwAgDksZet8bADrgCwAC4F4Ogh9OFAIfXhC53z4AIA5LGXrfHAA64AwAAuBeDoIfThQCH14Qud89ACAOSxl63x0AOuANAALgXg6CH04UAh9eELnfPAAgDksZet8eADrgDgAC4F4Ogh9OFAIfXhC53zsAIA5LGXrfHwA64A8AAuBeDoIfThQCH14Qud86ACAOSxl63xgAIE4QACgOAEAwDg="
-21:
-.base64 "AADEmAEAhDj//6U4AAAlKA=="
-bne %cr0, 21b
-.base64 "IACBOEAAoDgAAMA4"
-22:
-.base64 "AADEmAEAhDj//6U4AAAlKA=="
-bne %cr0, 22b
-.base64 "AABhObAAK+nAAEvpAAAAOdAICZkAAAqB0QgJkQQACoHVCAmRCAAKgdkICZEMAAqB3QgJkRAACoHhCAmRFAAKgeUICZEYAAqB6QgJkRwACoHtCAmR6AALgfEICZHsAAuB9QgJkfAAC4H5CAmR9AALgf0ICZH4AAuBAQkJkfwAC4EFCQmRAAELgQkJCZEEAQuBDQkJkQAAYTmwAGvowACDOCAAoTjQAMvogAHjOOAAi+kAAIzppgOJfSEEgE4AAGE5sABr6NgAi+hgAKE40ADL6IAB4zjgAIvpCACM6aYDiX0hBIBOAABhObAAa+jYAIvo0ADL6BQyhHzQCKM4QQDAOIAB4zjgAIvpCACM6aYDiX0hBIBOAABhObAAa+jAAIM42ACr6NAAy+gUMqV8QQClOCAAwTiAAeM44ACL6RAAjOmmA4l9IQSATgAAYTmwAGvowACDOCAAoTjQAMvogAHjOOAAi+kAAIzppgOJfSEEgE4AAGE5sACL6QAAjDgADKw4gAHAOA=="
-23:
-.base64 "AADkiAAA5ZgBAIQ4AQClOP//xjgAACYo"
-bne %cr0, 23b
-.base64 "AABhObAAa+jYAIvoYAChONAAy+iAAeM44ACL6QgAjOmmA4l9IQSATgAAYTmwAGvowACDONgAq+jQAMvoFDKlfAAApThgAME4gAHjOOAAi+kQAIzppgOJfSEEgE4AAGE5sAAr6cAAS+kBAAA50AgJmQAAYTmwAIvpAAyMOAAArDiAAcA4"
-24:
-.base64 "AADkiAAA5ZgBAIQ4AQClOP//xjgAACYo"
-bne %cr0, 24b
-.base64 "AABhObAAa+jYAIvoYAChONAAy+iAAeM44ACL6QgAjOmmA4l9IQSATgAAYTmwAGvo2ACL6NAAy+gUMoR80AijOEEAwDiAAeM44ACL6QgAjOmmA4l9IQSATgAAYTmwAGvowACDONgAq+jQAMvoFDKlfEEApTggAME4gAHjOOAAi+kQAIzppgOJfSEEgE4AAGE5sABr6MAAgzggAKE40ADL6IAB4zjgAIvpAACM6aYDiX0hBIBOAABhObAAi+kAAIw4AAysOIABwDg="
-25:
-.base64 "AADkiAAA5ZgBAIQ4AQClOP//xjgAACYo"
-bne %cr0, 25b
-.base64 "AABhObAAa+jYAIvoYAChONAAy+iAAeM44ACL6QgAjOmmA4l9IQSATgAAYTmwAGvowACDONgAq+jQAMvoFDKlfAAApThgAME4gAHjOOAAi+kQAIzppgOJfSEEgE4IACA5AABhOagAK/k="
-26:
-.base64 "AAAgOQAAYTmgACv5"
-27:
-.base64 "AABhObAAi+kADIw4AACsOIABwDg="
-28:
-.base64 "AADkiAAA5ZgBAIQ4AQClOP//xjgAACYo"
-bne %cr0, 28b
-.base64 "AABhObAAa+jYAIvoYAChONAAy+iAAeM44ACL6QgAjOmmA4l9IQSATgAAYTmwAGvowACDONgAq+jQAMvoFDKlfAAApThgAME4gAHjOOAAi+kQAIzppgOJfSEEgE4AAGE5YACBOMABoTigACvpFEqlfNAAy+g="
-29:
-.base64 "AADkiAAA5ZgBAIQ4AQClOP//xjgAACYo"
-bne %cr0, 29b
-.base64 "AABhOaAAK+nQAEvpFFIpfaAAK/kgAEA5EEiKfRBhjH0AACwo"
-bne %cr0, 27b
-.base64 "AABhOcgAa+jAAIvoMAGhOMABwTiwAOvo"
-bl {vg_ecdsa_secp256k1_sign_k}
-.base64 "AABhOagAK+n//yk5qAAr+QEAQDk4UGh8UEAKfThIDH0AACwo"
-bne %cr0, 210f
-.base64 "AACAOQ=="
-b 211f
-210:
-.base64 "AABhObAAK+nAAEvpAAAAOdAICZkAAGE5sABr6MAAgzggAKE40ADL6IAB4zjgAIvpAACM6aYDiX0hBIBOAABhObAAa+jYAIvoYAChONAAy+iAAeM44ACL6QgAjOmmA4l9IQSATgAAYTmwAGvo2ACL6NAAy+gUMoR80AijOAEAwDiAAeM44ACL6QgAjOmmA4l9IQSATgAAYTmwAGvowACDONgAq+jQAMvoFDKlfAEApTggAME4gAHjOOAAi+kQAIzppgOJfSEEgE4AAGE5sABr6MAAgzggAKE40ADL6IAB4zjgAIvpAACM6aYDiX0hBIBOAABhObAAi+kAAIw4AAysOIABwDg="
-212:
-.base64 "AADkiAAA5ZgBAIQ4AQClOP//xjgAACYo"
-bne %cr0, 212b
-.base64 "AABhObAAa+jYAIvoYAChONAAy+iAAeM44ACL6QgAjOmmA4l9IQSATgAAYTmwAGvowACDONgAq+jQAMvoFDKlfAAApThgAME4gAHjOOAAi+kQAIzppgOJfSEEgE4BAIA5"
-211:
-.base64 "AAAsKA=="
-bne %cr0, 26b
-.base64 "IACBOIAAoDgAAMA4"
-213:
-.base64 "AADEmAEAhDj//6U4AAAlKA=="
-bne %cr0, 213b
-.base64 "6ACBOGgBoDgAAMA4"
-214:
-.base64 "AADEmAEAhDj//6U4AAAlKA=="
-bne %cr0, 214b
-.base64 "UAIhOCAAAegwACE4pgMIfAAAADjx/CH4IACBOQAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4cAAM+HgADPiAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfAAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4cAAM+HgADPiAAAz4iAAM+JAADPiYAAz4oAAM+KgADPiwAAz4uAAM+MAADPjIAAz40AAM+NgADPjgAAz46AAM+BADITjGB2N4IgBjeAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAORQAAHzEBAAQxAwhEMQUQhDEHGMQxCSEEMQspRDENMYQxDznEMRECBHETCkRxFRKEcRcaxHEZIwRxGytEcR0zhHEfO8RxIQQEsSMMRLElFISxJxzEtAEAPDQDCHw0BRC8NAcY/DQJITw0Cyl8NA0xvDQPOfw0EQI8dBMKfHQVErx0Fxr8dBkjPHQbK3xIACATg==""#,
-        vg_ecdsa_secp256k1_sign_k = sym super::ecdsa_secp256k1::vg_ecdsa_secp256k1_sign_k::vg_ecdsa_secp256k1_sign_k,
+        r#"	mflr %r0
+	stdu %r1, -48(%r1)
+	std %r0, 32(%r1)
+	bcl 20, 31, 2f
+2:
+	mflr %r11
+	addis %r11, %r11, ({VG_SECP256K1_EC256_IMM} - 2b)@ha
+	addi %r11, %r11, ({VG_SECP256K1_EC256_IMM} - 2b)@l
+	std %r11, 8000(%r7)
+	bcl 20, 31, 2f
+2:
+	mflr %r11
+	addis %r11, %r11, ({VG_SECP256K1_FRAME_CONSTS} - 2b)@ha
+	addi %r11, %r11, ({VG_SECP256K1_FRAME_CONSTS} - 2b)@l
+	std %r11, 8008(%r7)
+	bcl 20, 31, 2f
+2:
+	mflr %r11
+	addis %r11, %r11, ({vg_secp256k1_mul_mod_n} - 2b)@ha
+	addi %r11, %r11, ({vg_secp256k1_mul_mod_n} - 2b)@l
+	std %r11, 8024(%r7)
+	bcl 20, 31, 2f
+2:
+	mflr %r11
+	addis %r11, %r11, ({vg_secp256k1_inv_mod_n} - 2b)@ha
+	addi %r11, %r11, ({vg_secp256k1_inv_mod_n} - 2b)@l
+	std %r11, 8032(%r7)
+	bcl 20, 31, 2f
+2:
+	mflr %r11
+	addis %r11, %r11, ({vg_secp256k1_mul_g} - 2b)@ha
+	addi %r11, %r11, ({vg_secp256k1_mul_g} - 2b)@l
+	std %r11, 8040(%r7)
+	bcl 20, 31, 2f
+2:
+	mflr %r11
+	addis %r11, %r11, ({vg_secp256k1_mul_mod_p} - 2b)@ha
+	addi %r11, %r11, ({vg_secp256k1_mul_mod_p} - 2b)@l
+	std %r11, 8056(%r7)
+	bcl 20, 31, 2f
+2:
+	mflr %r11
+	addis %r11, %r11, ({vg_secp256k1_inv_mod_p} - 2b)@ha
+	addi %r11, %r11, ({vg_secp256k1_inv_mod_p} - 2b)@l
+	std %r11, 8080(%r7)
+	bcl 20, 31, 2f
+2:
+	mflr %r11
+	addis %r11, %r11, ({vg_secp256k1_add_mod_n} - 2b)@ha
+	addi %r11, %r11, ({vg_secp256k1_add_mod_n} - 2b)@l
+	std %r11, 8096(%r7)
+	bl {vg_ec256_sign_body}
+	ld %r0, 32(%r1)
+	mtlr %r0
+	addi %r1, %r1, 48
+	blr"#,
+        VG_SECP256K1_EC256_IMM = sym crate::consts::VG_SECP256K1_EC256_IMM,
+        VG_SECP256K1_FRAME_CONSTS = sym crate::consts::VG_SECP256K1_FRAME_CONSTS,
+        vg_secp256k1_mul_mod_n = sym crate::ecdsa_secp256k1::vg_secp256k1_mul_mod_n::vg_secp256k1_mul_mod_n,
+        vg_secp256k1_inv_mod_n = sym crate::ecdsa_secp256k1::vg_secp256k1_inv_mod_n::vg_secp256k1_inv_mod_n,
+        vg_secp256k1_mul_g = sym crate::ec_secp256k1::vg_secp256k1_mul_g::vg_secp256k1_mul_g,
+        vg_secp256k1_mul_mod_p = sym crate::ec_secp256k1::vg_secp256k1_mul_mod_p::vg_secp256k1_mul_mod_p,
+        vg_secp256k1_inv_mod_p = sym crate::ec_secp256k1::vg_secp256k1_inv_mod_p::vg_secp256k1_inv_mod_p,
+        vg_secp256k1_add_mod_n = sym crate::ecdsa_secp256k1::vg_secp256k1_add_mod_n::vg_secp256k1_add_mod_n,
+        vg_ec256_sign_body = sym crate::ecdsa_p256::vg_ec256_sign_body::vg_ec256_sign_body,
     )
 }
 
-#[rustfmt::skip]
-#[path = "internal/vg_ecdsa_secp256k1_sign_k.rs"]
-pub(crate) mod vg_ecdsa_secp256k1_sign_k;
 
 #[rustfmt::skip]
 #[path = "internal/vg_secp256k1_add_mod_n.rs"]
