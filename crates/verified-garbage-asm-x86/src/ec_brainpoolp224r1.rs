@@ -77,3 +77,7 @@ pub(crate) mod vg_brainpoolp224r1_mul_mod_p;
 #[rustfmt::skip]
 #[path = "internal/vg_brainpoolp224r1_sub_mod_p.rs"]
 pub(crate) mod vg_brainpoolp224r1_sub_mod_p;
+
+#[rustfmt::skip]
+#[path = "internal/vg_brainpoolp224r1_mul_mod.rs"]
+pub(crate) mod vg_brainpoolp224r1_mul_mod;
