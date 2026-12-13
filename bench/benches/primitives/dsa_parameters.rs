@@ -12,9 +12,8 @@ pub const USES: &[&str] = &["dsa", "rsa_mont", "miller_rabin", "sha1", "sha256"]
     target_arch = "riscv64"
 ))]
 pub fn bench(c: &mut Criterion) {
-    use crate::{BenchDyn, OPENSSL, VG, fixed_tape};
+    use crate::{BenchDyn, VG, fixed_tape};
     use criterion::BenchmarkId;
-    use openssl::dsa::Dsa;
     use std::hint::black_box;
     use verified_garbage::dsa::Parameters;
 
@@ -29,12 +28,8 @@ pub fn bench(c: &mut Criterion) {
     // its tape, and draws from its own generator.
     let mut group = c.benchmark_group("dsa_generate_parameters");
     group.sample_size(10);
-    for (bits, seed) in [(1024, 1027), (2048, 2050), (3072, 3075)] {
-        // The legacy API used by rust-openssl chooses 160/256-bit q, unlike
-        // the provider's default. Verify the comparison sizes before timing.
-        let check = Dsa::generate_params(bits as u32).unwrap();
-        assert_eq!(check.p().num_bits(), bits as i32);
-        assert_eq!(check.q().num_bits(), if bits == 1024 { 160 } else { 256 });
+    // BENCH BRANCH ONLY: one job's worth of sizes, without OpenSSL's setup.
+    for (bits, seed) in [(1024, 1027), (2048, 2050)] {
         group.bench(BenchmarkId::new(VG, bits), |b| {
             b.iter(|| {
                 let mut tape = fixed_tape(seed);
@@ -44,9 +39,6 @@ pub fn bench(c: &mut Criterion) {
                 })
                 .unwrap()
             })
-        });
-        group.bench(BenchmarkId::new(OPENSSL, bits), |b| {
-            b.iter(|| Dsa::generate_params(black_box(bits as u32)).unwrap())
         });
     }
     group.finish();
