@@ -13,8 +13,8 @@ hash, mgf1)`, the last seventeen on the stack, with the label's hash function
 that of the table `hash` (its stack argument 15) and MGF1 over that of the
 table `mgf1` (its stack argument 16), which it calls, with
 `vg_rsa_private_checked`. The steps are those of AArch64
-(`Impl/RsaOaep/AArch64.lean`): after the private operation, the digest
-length of `hash` selects the code for that length (`byLen`).
+(`Impl/RsaOaep/AArch64.lean`): one body for every hash function, which
+reads the digest length of `hash` (its word 6, `lenLoad`) where it uses it.
 
 It runs in the frame of encryption (`Impl/RsaOaep/PPC64LE.lean`, `save` and
 `restore`), with the same part of `scratch` and its MGF1 (`mgfXorT`,
@@ -61,7 +61,7 @@ open VG VG.PPC64LE
 open VG.Impl.AesGcm.PPC64LE (mov)
 open VG.Impl.Hmac.Stream.PPC64LE (Hash)
 open VG.Impl.RsaOaep.PPC64LE (frameBytes arg save restore copyLoop zeroLoop zeroOut oEm oSt oDig oW oRsa mgfXorT
-  seedArgs dbArgs Fns hashLabelT lenLoad lens ofLen byLen)
+  seedArgs dbArgs Fns hashLabelT lenLoad)
 
 /-! ## More of our part of `scratch` -/
 
@@ -119,12 +119,12 @@ def priv (pc : Bool) : Prog isa :=
   .seq (.frame (.alloc privBytes) (.seq (.block (privArgs ++ preArgs pc)) (privCall pc)) (.free privBytes))
     (.block [.lsr .w .r20 .r3 0])
 
-variable (H : Hash)
+
 
 /-! ## Failing -/
 
 /-- In `r3`, 1 if `k < 2 hLen + 2`, 0 if not. -/
-def chkK : List Instr := [.li .r3 (2 * H.D + 2), .sub .r3 .r15 .r3, .lsr .d .r3 .r3 63]
+def chkK : List Instr := [.add .r3 .r3 .r3, .addi .r3 .r3 2, .sub .r3 .r15 .r3, .lsr .d .r3 .r3 63]
 
 /-- `r3 := (r = 2) ? 2 : 0`, for `r < 2⁶³`. -/
 def faultBit : List Instr :=
@@ -137,12 +137,13 @@ def decFail : Prog isa := .seq zeroOut (.block ([.store .d .r6 .r17 0] ++ faultB
 
 /-- `acc := EM[0] ∨ ⋁ (lHash'[i] ⊕ lHash[i])`, in `r24`. -/
 def accLh : Prog isa :=
-  .seq (.block [.addi .r4 .r14 (oEm + 1 + H.D), .addi .r5 .r14 oDig, .lbz .r24 .r14 oEm, .li .r6 H.D])
+  .seq (.block [.addi .r4 .r14 (oEm + 1), .add .r4 .r4 .r3, .addi .r5 .r14 oDig, .lbz .r24 .r14 oEm, mov .r6 .r3])
     (.loop (.block [.lbz .r7 .r4 0, .lbz .r8 .r5 0, .logic .xor .r7 .r7 .r8, .logic .or .r24 .r24 .r7,
       .addi .r4 .r4 1, .addi .r5 .r5 1, .subi .r6 .r6 1]) (.nonzero .d .r6))
 
 /-- `T`'s address in `r4` and its length `t = k - 2 hLen - 1` in `r5`. -/
-def tArgs : List Instr := [.addi .r4 .r14 (oEm + 1 + 2 * H.D), .subi .r5 .r15 (2 * H.D + 1)]
+def tArgs : List Instr :=
+  [.addi .r4 .r14 (oEm + 1), .add .r4 .r4 .r3, .add .r4 .r4 .r3, .add .r3 .r3 .r3, .addi .r3 .r3 1, .sub .r5 .r15 .r3]
 
 /-- A byte `b` of `T` (at `r4`, `r5` left, its index in `r6`): with
 `z = (b = 0)` and `o = (b = 1)`, `acc ∨= looking ∧ ((z ∨ o) - 1)`,
@@ -156,14 +157,14 @@ def scanBody : List Instr :=
 
 /-- The scan of `T`, then `acc ∨= looking`. -/
 def scan : Prog isa :=
-  .seq (.block (tArgs H ++ [.li .r6 0, .li .r7 0, .subi .r7 .r7 1, .li .r25 0]))
+  .seq (.block (tArgs ++ [.li .r6 0, .li .r7 0, .subi .r7 .r7 1, .li .r25 0]))
     (.seq (.loop (.block scanBody) (.nonzero .d .r5)) (.block [.logic .or .r24 .r24 .r7]))
 
 /-- The buffer's 2048 bytes cleared. -/
 def clearBuf : Prog isa := .seq (.block [.addi .r4 .r14 oBuf, .li .r5 2048, .li .r6 0]) zeroLoop
 
-/-- `T` to the buffer. -/
-def copyT : Prog isa := .seq (.block (tArgs H ++ [mov .r6 .r5, .addi .r5 .r14 oBuf])) copyLoop
+/-- `T` to the buffer, and its length `t` to `r27` for `decRet`. -/
+def copyT : Prog isa := .seq (.block (tArgs ++ [mov .r6 .r5, mov .r27 .r5, .addi .r5 .r14 oBuf])) copyLoop
 
 /-- A pass: each of the buffer's first `k` bytes replaced by the one `d`
 (`r9`) bytes after it if bit 0 of `a` (`r8`) is set. -/
@@ -192,31 +193,33 @@ def outLoop : Prog isa :=
     (.loop (.block [.lbz .r7 .r4 0, .logic .and .r7 .r7 .r26, .stb .r7 .r5 0, .addi .r4 .r4 1, .addi .r5 .r5 1,
       .subi .r6 .r6 1]) (.nonzero .d .r6))
 
-/-- `*msg_len := (t - idx - 1) ∧ ok`, and the result
+/-- `*msg_len := (t - idx - 1) ∧ ok` (`t` in `r27`, from `copyT`), and the result
 `(ok ∧ 1) ∨ ((r = 2) ? 2 : 0)`. -/
 def decRet : List Instr :=
-  [.subi .r4 .r15 (2 * H.D + 2), .sub .r4 .r4 .r25, .logic .and .r4 .r4 .r26, .store .d .r4 .r17 0] ++
+  [.subi .r4 .r27 1, .sub .r4 .r4 .r25, .logic .and .r4 .r4 .r26, .store .d .r4 .r17 0] ++
     faultBit ++ [.li .r4 1, .logic .and .r4 .r26 .r4, .logic .or .r3 .r3 .r4]
 
 /-- After the private operation and the check of `k`: the decoding, with
 MGF1's hash function the table `mgf1` (our stack argument 16) and the
 label's the table `hash` (15). -/
 def decMain (f : Fns) : Prog isa :=
-  .seq (.block (seedArgs H)) (.seq (mgfXorT f 16) (.seq (.block (dbArgs H)) (.seq (mgfXorT f 16)
+  .seq (.block (lenLoad 15)) (.seq (.block seedArgs) (.seq (mgfXorT f 16) (.seq (.block (lenLoad 15))
+  (.seq (.block dbArgs) (.seq (mgfXorT f 16)
   (.seq (hashLabelT f 15 .r18 .r19)
-  (.seq (accLh H) (.seq (scan H) (.seq clearBuf (.seq (copyT H) (.seq shift (.seq (.block okMask) (.seq outLoop
-  (.block (decRet H)))))))))))))
+  (.seq (.block (lenLoad 15)) (.seq accLh (.seq (.block (lenLoad 15)) (.seq scan (.seq clearBuf
+  (.seq (.block (lenLoad 15)) (.seq copyT (.seq shift (.seq (.block okMask) (.seq outLoop
+  (.block decRet)))))))))))))))))
 
 /-! ## The function -/
 
 /-- The check of `k`, then zeros or the decoding. -/
-def decTail (f : Fns) : Prog isa := .seq (.block (chkK H)) (.ite (.nonzero .d .r3) (decFail) (decMain H f))
+def decTail (f : Fns) : Prog isa :=
+  .seq (.block (lenLoad 15)) (.seq (.block chkK) (.ite (.nonzero .d .r3) (decFail) (decMain f)))
 
 /-- The frame's body: the private operation, the digest length of the table
 `hash` (our stack argument 15) to `r3`, then the tail for that length. -/
 def body (pc : Bool) (f : Fns) : Prog isa :=
-  .seq (.block (save ++ prologue)) (.seq (priv pc) (.seq (.block (lenLoad 15))
-    (.seq (byLen (fun d => decTail (ofLen d) f) lens) (.block restore))))
+  .seq (.block (save ++ prologue)) (.seq (priv pc) (.seq (decTail f) (.block restore)))
 
 /-- `vg_rsa_oaep_decrypt`, or with `pc` `vg_rsa_oaep_decrypt_precomputed`,
 with the label's hash function the table that is its stack argument 15

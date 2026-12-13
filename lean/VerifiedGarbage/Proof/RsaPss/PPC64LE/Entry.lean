@@ -7,13 +7,11 @@ public import VerifiedGarbage.Impl.RsaPss.PPC64LE
 public import VerifiedGarbage.Proof.RsaOaep.PPC64LE.Base
 public import VerifiedGarbage.Proof.RsaPkcs1Sig.PPC64LE.Two
 public import VerifiedGarbage.Proof.RsaPkcs1Sig.PPC64LE.Wp
-import VerifiedGarbage.Proof.RsaOaep.PPC64LE.ByLen
 import VerifiedGarbage.Proof.Framework.PPC64LE.Syms
 meta import VerifiedGarbage.Proof.RsaPkcs1Sig.PPC64LE.Two
 meta import VerifiedGarbage.Proof.RsaPkcs1Sig.PPC64LE.Wp
 meta import VerifiedGarbage.Impl.RsaPss.PPC64LE
 meta import VerifiedGarbage.Proof.RsaOaep.PPC64LE.Base
-meta import VerifiedGarbage.Proof.RsaOaep.PPC64LE.ByLen
 meta import VerifiedGarbage.Proof.RsaOaep.PPC64LE.Entry
 meta import VerifiedGarbage.Proof.Framework.PPC64LE.Syms
 meta import VerifiedGarbage.Proof.Framework.Offset
@@ -132,8 +130,7 @@ function's table (its word 5), loaded on entry, after the frame's push
 (`twordA_ok`); `byIdx b is` with the index `i` in `r11`, one of `is`, runs
 `b i` (`byIdx_ok`), and two runs with the same index leak alike
 (`byIdx_ct`): each comparison is `r11 - i` into `r12`, by the taint analysis
-with `r11` public (`idxs_certs`), and its branch on a public value; as
-RSAES-OAEP's choice by the digest length (`Proof/RsaOaep/PPC64LE/ByLen.lean`).
+with `r11` public (`idxs_certs`), and its branch on a public value.
 -/
 
 @[expose] public section
@@ -142,8 +139,19 @@ namespace VG.Proof.RsaPss.PPC64LE
 
 open VG VG.PPC64LE VG.Impl.RsaPss.PPC64LE VG.Proof.RsaPkcs1Sig.PPC64LE
 open VG.Impl.RsaOaep.PPC64LE (frameBytes arg tword)
-open VG.Proof.RsaOaep.PPC64LE (kR fb ofNat_sub_beq64 allocated_rd allocated_mem allocated_gpr allocated_sp frame_contains
+open VG.Proof.RsaOaep.PPC64LE (kR fb allocated_rd allocated_mem allocated_gpr allocated_sp frame_contains
   stackArgAddr_fb)
+
+theorem ofNat_sub_beq64 {j N : Nat} (hj : j < 2 ^ 64) (hN : N < 2 ^ 64) :
+    (BitVec.ofNat 64 j - BitVec.ofNat 64 N == 0) = decide (j = N) := by
+  by_cases h : j = N
+  · subst h; simp
+  · simp only [h, decide_false, beq_eq_false_iff_ne, ne_eq]
+    intro e
+    have := congrArg BitVec.toNat e
+    have h0 : (0 : BitVec 64).toNat = 0 := rfl
+    simp only [BitVec.toNat_sub, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hj, Nat.mod_eq_of_lt hN, h0] at this
+    omega_using [hj, hN, h, this]
 
 /-- The table's word `k`, through our stack argument `j`, into `r11`, from
 the state after the frame's push. -/

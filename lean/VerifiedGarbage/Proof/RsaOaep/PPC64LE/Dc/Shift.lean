@@ -89,45 +89,55 @@ theorem clearBuf_ok {t : State} (h : Base (SD s) (VD s rc) (withMem s m) t) :
   · rfl
 
 /-- `T` (`k - 2 D - 1` bytes at `1 + 2 D`) to the buffer. -/
-theorem copyT_ok {H : Hash} {D : Nat} (hD : H.D = D) (hD64 : D ≤ 64) (hk : 2 * D + 2 ≤ kk s) {t : State}
-    (h : Base (SD s) (VD s rc) (withMem s m) t) :
-    WP isa (copyT H) t fun t' => Base (SD s) (VD s rc) (withMem s m) t' ∧
+theorem copyT_ok {D : Nat} (hD64 : D ≤ 64) (hk : 2 * D + 2 ≤ kk s) {t : State}
+    (h : Base (SD s) (VD s rc) (withMem s m) t) (h3 : t.gpr .r3 = BitVec.ofNat 64 D) :
+    WP isa copyT t fun t' => Base (SD s) (VD s rc) (withMem s m) t' ∧
       (∀ r ∈ Reg.r14 :: fx ++ hiRegs ++ [Reg.r24, .r25], t'.gpr r = t.gpr r) ∧
-      ∀ o < oRsa, view t'.mem (Sd s) o = if oBuf ≤ o ∧ o < oBuf + (kk s - (2 * D + 1)) then
-        view t.mem (Sd s) (1 + 2 * D + (o - oBuf)) else view t.mem (Sd s) o := by
+      (∀ o < oRsa, view t'.mem (Sd s) o = if oBuf ≤ o ∧ o < oBuf + (kk s - (2 * D + 1)) then
+        view t.mem (Sd s) (1 + 2 * D + (o - oBuf)) else view t.mem (Sd s) o) ∧
+      t'.gpr .r27 = BitVec.ofNat 64 (kk s - (2 * D + 1)) := by
   obtain ⟨hE, hSt, hDg, hW, hB, hRs⟩ := offs'
   have hk2 := P.k2
   have ek : kk s = (s.gpr .r7).toNat := rfl
   have PF := fitsM (m := m) P
-  subst hD
-  refine WP.seq (wp_addi (h := by unfold oEm; omega_using [hD64]) fun t₁ o₁ e₁ => wp_subi (h := by omega_using [hD64]) fun t₂ o₂ e₂ =>
-    wp_mov fun t₃ o₃ e₃ => wp_addi fun t₄ o₄ e₄ => wp_nil ?_)
-  have k₄ : Only [.r4, .r5, .r6] t t₄ := (o₁.trans (o₂.trans (o₃.trans o₄))).mono
-  have hn : t₄.gpr .r6 = BitVec.ofNat 64 (kk s - (2 * H.D + 1)) := by
-    rw [o₄.get .r6, e₃, e₂, o₁.get .r15, Base.r15 h, sub_ofNat (by omega_using [ek, hk])]
-  refine WP.mono (copy_ok (q := off (Sd s) (1 + 2 * H.D)) (p := off (Sd s) oBuf) (n := kk s - (2 * H.D + 1))
-    (by omega_using [hk]) (by omega_using [ek]) (by rw [o₄.get .r4, o₃.get .r4, o₂.get .r4, e₁, h.r14, hE, Nat.zero_add])
-    (by rw [e₄, o₃.get .r14, o₂.get .r14, o₁.get .r14, h.r14]) hn
+  refine WP.seq (wp_addi fun t₁ o₁ e₁ => wp_add fun t₂ o₂ e₂ => wp_add fun t₃ o₃ e₃ =>
+    wp_add fun t₅ o₅ e₅ => wp_addi fun t₆ o₆ e₆ => wp_sub fun t₇ o₇ e₇ =>
+    wp_mov fun t₈ o₈ e₈ => wp_mov fun t₉ o₉ e₉ => wp_addi fun t₄ o₄ e₄ => wp_nil ?_)
+  have k₄ : Only [.r3, .r4, .r5, .r6, .r27] t t₄ :=
+    (o₁.trans (o₂.trans (o₃.trans (o₅.trans (o₆.trans (o₇.trans (o₈.trans (o₉.trans o₄)))))))).mono
+  have h3' : t₆.gpr .r3 = BitVec.ofNat 64 (2 * D + 1) := by
+    rw [e₆, e₅, o₃.get .r3, o₂.get .r3, o₁.get .r3, h3, BitVec.ofNat_add_ofNat, BitVec.ofNat_add_ofNat,
+      show D + D + 1 = 2 * D + 1 by omega]
+  have hn : t₄.gpr .r6 = BitVec.ofNat 64 (kk s - (2 * D + 1)) := by
+    rw [o₄.get .r6, o₉.get .r6, e₈, e₇, h3', o₆.get .r15, o₅.get .r15, o₃.get .r15, o₂.get .r15, o₁.get .r15, Base.r15 h,
+      sub_ofNat (by omega_using [ek, hk])]
+  have h4 : t₄.gpr .r4 = off (Sd s) (1 + 2 * D) := by
+    rw [o₄.get .r4, o₉.get .r4, o₈.get .r4, o₇.get .r4, o₆.get .r4, o₅.get .r4, e₃, e₂, o₂.get .r3, o₁.get .r3, h3, e₁, h.r14,
+      BitVec.add_assoc, BitVec.add_assoc, BitVec.ofNat_add_ofNat, BitVec.ofNat_add_ofNat, hE,
+      show 0 + 1 + (D + D) = 1 + 2 * D by omega]
+  refine WP.mono (copy_ok (q := off (Sd s) (1 + 2 * D)) (p := off (Sd s) oBuf) (n := kk s - (2 * D + 1))
+    (by omega_using [hk]) (by omega_using [ek]) h4
+    (by rw [e₄, o₉.get .r14, o₈.get .r14, o₇.get .r14, o₆.get .r14, o₅.get .r14, o₃.get .r14, o₂.get .r14, o₁.get .r14, h.r14]) hn
     (fun j hj => by
       rw [k₄.rd, k₄.wr, h.wr]
-      show InRegions _ (off (off (Sd s) (1 + 2 * H.D)) j) 1
+      show InRegions _ (off (off (Sd s) (1 + 2 * D)) j) 1
       rw [off_off]; exact sc_inR PF (by omega_using [hRs, hk2, ek, hj]) _)
     (sc_w PF (by rw [k₄.wr, h.wr]) (by omega_using [hB, hRs, hk2, ek]))
     (fun j hj i hi => by
-      show off (off (Sd s) (1 + 2 * H.D)) j ≠ off (off (Sd s) oBuf) i
+      show off (off (Sd s) (1 + 2 * D)) j ≠ off (off (Sd s) oBuf) i
       rw [off_off, off_off]
       exact Offset.add_ofNat_ne _ (by omega_using [ek, hj]) (by omega_using [hB, hk2, ek, hi]) (by omega_using [hB, hk2, ek, hj]))) fun t' ⟨hk', hm⟩ => ?_
-  have hK : Keep [.r4, .r5, .r6, .r7] t t' := (k₄.keep.trans hk').mono
+  have hK : Keep [.r3, .r4, .r5, .r6, .r7, .r27] t t' := (k₄.keep.trans hk').mono
   have hm' : t'.mem = writeBytes t.mem (off (Sd s) oBuf)
-      (Spec.Rsa.bytesAt t.mem (off (Sd s) (1 + 2 * H.D)) (kk s - (2 * H.D + 1))) := by rw [hm, k₄.mem]
+      (Spec.Rsa.bytesAt t.mem (off (Sd s) (1 + 2 * D)) (kk s - (2 * D + 1))) := by rw [hm, k₄.mem]
   refine ⟨h.wb PF hK (by rw [bytesAt_length]; omega_using [hB, hRs, hk2, ek]) hm', fun r hr => hK.gpr r (by revert r; decide),
-    fun o ho => ?_⟩
+    fun o ho => ?_, by rw [hk'.gpr .r27 (by decide), o₄.get .r27, e₉, o₈.get .r5, ← e₈, ← o₉.get .r6, ← o₄.get .r6, hn]⟩
   rw [hm', view_wb _ _ (by rw [bytesAt_length]; omega_using [hB, hRs, hk2, ek]) ho, bytesAt_length]
   split
   · rename_i hc
     simp only [Spec.Rsa.bytesAt, List.getD_eq_getElem?_getD, List.getElem?_map,
-      List.getElem?_range (show o - oBuf < kk s - (2 * H.D + 1) by omega_using [hc]), Option.map_some, Option.getD_some]
-    show t.mem (off (off (Sd s) (1 + 2 * H.D)) (o - oBuf)) = _
+      List.getElem?_range (show o - oBuf < kk s - (2 * D + 1) by omega_using [hc]), Option.map_some, Option.getD_some]
+    show t.mem (off (off (Sd s) (1 + 2 * D)) (o - oBuf)) = _
     rw [off_off]; rfl
   · rfl
 

@@ -121,38 +121,27 @@ variable {α : Type} {Φ : α → State → Prop} (H G : Hash)
 theorem entry_taint (h : Pins Φ []) : RelCT isa (Two Φ) (.block (save ++ prologue)) fun _ _ => True :=
   two_taint [] h (by taint_decide)
 
-theorem chkK_taint (h : Pins Φ []) : RelCT isa (Two Φ) (.block (chkK H)) fun _ _ => True :=
-  two_taint [] h (isSome_check_of_zImm (τ := VG.PPC64LE.Taint.ofRegs [])
-    (c := .block (chkK H)) (c' := .block (chkK Hd))
-    (by rfl) (by taint_decide))
+theorem chkK_taint (h : Pins Φ []) : RelCT isa (Two Φ) (.block chkK) fun _ _ => True :=
+  two_taint [] h (by taint_decide)
 
-theorem chkMsg_taint (h : Pins Φ []) : RelCT isa (Two Φ) (.block (chkMsg H)) fun _ _ => True :=
-  two_taint [] h (isSome_check_of_zImm (τ := VG.PPC64LE.Taint.ofRegs [])
-    (c := .block (chkMsg H)) (c' := .block (chkMsg Hd))
-    (by rfl) (by taint_decide))
+theorem chkMsg_taint (h : Pins Φ []) : RelCT isa (Two Φ) (.block chkMsg) fun _ _ => True :=
+  two_taint [] h (by taint_decide)
 
 theorem fail_taint (h : Pins Φ [.r15, .r16]) : RelCT isa (Two Φ) encFail fun _ _ => True :=
   two_taint [.r15, .r16] h (by taint_decide)
 
-theorem encEm_taint (h : Pins Φ [.r9, .r10, .r11, .r14, .r15]) : RelCT isa (Two Φ) (encEm H) fun _ _ => True :=
-  two_taint [.r9, .r10, .r11, .r14, .r15] h (isSome_check_of_zImm (τ := VG.PPC64LE.Taint.ofRegs [.r9, .r10, .r11, .r14, .r15])
-    (c := encEm H) (c' := encEm Hd)
-    (by rfl) (by taint_decide))
+/-- `EM` before masking, with `hLen` in `r3` (`lenLoad`). -/
+theorem encEm_taint (h : Pins Φ [.r3, .r9, .r10, .r11, .r14, .r15]) : RelCT isa (Two Φ) encEm fun _ _ => True :=
+  two_taint [.r3, .r9, .r10, .r11, .r14, .r15] h (by taint_decide)
 
-theorem copyLh_taint (h : Pins Φ [.r14]) : RelCT isa (Two Φ) (copyLh H) fun _ _ => True :=
-  two_taint [.r14] h (isSome_check_of_zImm (τ := VG.PPC64LE.Taint.ofRegs [.r14])
-    (c := copyLh H) (c' := copyLh Hd)
-    (by rfl) (by taint_decide))
+theorem copyLh_taint (h : Pins Φ [.r3, .r14]) : RelCT isa (Two Φ) copyLh fun _ _ => True :=
+  two_taint [.r3, .r14] h (by taint_decide)
 
-theorem dbArgs_taint (h : Pins Φ []) : RelCT isa (Two Φ) (.block (dbArgs H)) fun _ _ => True :=
-  two_taint [] h (isSome_check_of_zImm (τ := VG.PPC64LE.Taint.ofRegs [])
-    (c := .block (dbArgs H)) (c' := .block (dbArgs Hd))
-    (by rfl) (by taint_decide))
+theorem dbArgs_taint (h : Pins Φ []) : RelCT isa (Two Φ) (.block dbArgs) fun _ _ => True :=
+  two_taint [] h (by taint_decide)
 
-theorem seedArgs_taint (h : Pins Φ []) : RelCT isa (Two Φ) (.block (seedArgs H)) fun _ _ => True :=
-  two_taint [] h (isSome_check_of_zImm (τ := VG.PPC64LE.Taint.ofRegs [])
-    (c := .block (seedArgs H)) (c' := .block (seedArgs Hd))
-    (by rfl) (by taint_decide))
+theorem seedArgs_taint (h : Pins Φ []) : RelCT isa (Two Φ) (.block seedArgs) fun _ _ => True :=
+  two_taint [] h (by taint_decide)
 
 theorem st_taint (h : Pins Φ []) : RelCT isa (Two Φ) (.block [.addi .r3 .r14 oSt]) fun _ _ => True :=
   two_taint [] h (by taint_decide)

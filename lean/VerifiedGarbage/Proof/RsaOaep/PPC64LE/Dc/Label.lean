@@ -94,15 +94,16 @@ theorem clear_ok {t : State} (h : Base S vO s t) :
   exact ⟨h.wb P.fits hK (by rw [List.length_replicate]; decide) hm', hK, hm'⟩
 
 /-- `copySeed`: the seed's `D` bytes to `S + 1`. -/
-theorem seed_ok {H : Impl.Hmac.Stream.PPC64LE.Hash} (hD : H.D = D) (hD0 : 0 < D) (hD64 : D ≤ 64) {t : State}
-    (h : Base S vO s t) (h11 : t.gpr .r11 = stackArg s 2) :
-    WP isa (copySeed H) t fun t' => Base S vO s t' ∧ Keep [.r4, .r5, .r6, .r7] t t' ∧
+theorem seed_ok (hD0 : 0 < D) (hD64 : D ≤ 64) {t : State}
+    (h : Base S vO s t) (h11 : t.gpr .r11 = stackArg s 2) (h3 : t.gpr .r3 = BitVec.ofNat 64 D) :
+    WP isa copySeed t fun t' => Base S vO s t' ∧ Keep [.r4, .r5, .r6, .r7] t t' ∧
       t'.mem = writeBytes t.mem (off (S s) 1) (Spec.Rsa.bytesAt s.mem (stackArg s 2) D) := by
-  refine WP.seq (wp_mov fun t₁ o₁ e₁ => wp_addi fun t₂ o₂ e₂ => wp_li (by omega_arith) fun t₃ o₃ e₃ => wp_nil ?_)
+  refine WP.seq (wp_mov fun t₁ o₁ e₁ => wp_addi fun t₂ o₂ e₂ => wp_mov fun t₃ o₃ e₃ => wp_nil ?_)
   have k₃ : Only [.r4, .r5, .r6] t t₃ := (o₁.trans (o₂.trans o₃)).mono
   have hsd : sdR D s ∈ s.rd := by rw [P.hrd]; simp
   refine WP.mono (copy_ok (q := stackArg s 2) (p := off (S s) 1) (n := D) hD0 (by omega_arith)
-    (by rw [o₃.get .r4, o₂.get .r4, e₁, h11]) (by rw [o₃.get .r5, e₂, o₁.get .r14, h.r14]; rfl) (by rw [e₃, hD])
+    (by rw [o₃.get .r4, o₂.get .r4, e₁, h11]) (by rw [o₃.get .r5, e₂, o₁.get .r14, h.r14]; rfl)
+    (by rw [e₃, o₂.get .r3, o₁.get .r3, h3])
     (rd_in (by rw [k₃.rd, h.rd]) hsd P.wsd (Nat.le_refl _))
     (sc_w P.fits (by rw [k₃.wr, h.wr]) (d := 1) (by unfold oRsa; omega_arith))
     (fun j hj i hi => ne_of_dis P.sds (Offset.contains_base _ (by omega_arith) (by omega_arith))
@@ -178,13 +179,13 @@ theorem putMsg_ok {t : State} (h : Base S vO s t) (h9 : t.gpr .r9 = stackArg s 0
     rw [m₈]; simp [Spec.Rsa.bytesAt, writeBytes_nil]
 
 /-- `encEm`: `EM` before masking, but for `lHash`. -/
-theorem encEm_ok {H : Impl.Hmac.Stream.PPC64LE.Hash} (hD : H.D = D) (hD0 : 0 < D) (hD64 : D ≤ 64) {t : State}
-    (E : Entered s t) (hk : 2 * D + 2 + (stackArg s 1).toNat ≤ (s.gpr .r6).toNat) :
-    WP isa (encEm H) t fun t' => Base S vO s t' ∧
+theorem encEm_ok (hD0 : 0 < D) (hD64 : D ≤ 64) {t : State}
+    (E : Entered s t) (hk : 2 * D + 2 + (stackArg s 1).toNat ≤ (s.gpr .r6).toNat) (h3 : t.gpr .r3 = BitVec.ofNat 64 D) :
+    WP isa encEm t fun t' => Base S vO s t' ∧
       EmPart (view t'.mem (S s)) (s.gpr .r6).toNat D (Spec.Rsa.bytesAt s.mem (stackArg s 2) D)
         (Spec.Rsa.bytesAt s.mem (stackArg s 0) (stackArg s 1).toNat) (stackArg s 1).toNat := by
   refine WP.seq (WP.mono (clear_ok P E.base) fun t₁ ⟨b₁, k₁, m₁⟩ => WP.seq (WP.mono
-    (seed_ok P hD hD0 hD64 b₁ (by rw [k₁.get .r11]; exact E.r11)) fun t₂ ⟨b₂, k₂, m₂⟩ => WP.mono
+    (seed_ok P hD0 hD64 b₁ (by rw [k₁.get .r11]; exact E.r11) (by rw [k₁.get .r3]; exact h3)) fun t₂ ⟨b₂, k₂, m₂⟩ => WP.mono
     (putMsg_ok P b₂ (by rw [k₂.get .r9, k₁.get .r9]; exact E.r9) (by rw [k₂.get .r10, k₁.get .r10]; exact E.r10)
       (by omega_arith)) fun t₃ ⟨b₃, m₃⟩ => ⟨b₃, ?_⟩))
   rw [m₃, m₂, m₁]
@@ -216,7 +217,7 @@ namespace VG.Proof.RsaOaep.PPC64LE
 open VG VG.PPC64LE VG.Impl.RsaOaep.PPC64LE VG.WriteBytes
 open VG.Impl.Hmac.Stream.PPC64LE (Hash)
 open VG.Proof.Hmac.Stream.PPC64LE (HashOK)
-open VG.Proof.RsaPkcs1Sig.PPC64LE (Only Keep MemTo wp_li wp_addi wp_mov wp_nil)
+open VG.Proof.RsaPkcs1Sig.PPC64LE (Only Keep MemTo wp_li wp_addi wp_add wp_mov wp_nil)
 open VG.Proof.RsaPkcs1Sig (bytesAt_length)
 open VG.Proof.Mgf1 (ifp ifn)
 open VG.Impl.RsaOaep.PPC64LE (Fns hashLabelT)
@@ -282,8 +283,9 @@ theorem hashLabelT_ok {H : Hash} (hH : HashOK H) {f : Fns} {j : Nat} {p : Addr} 
       (by rw [g4, bytesAt_length, BitVec.ofNat_toNat, BitVec.setWidth_eq])
 
 /-- `copyLh`: the first `hLen` bytes at `S + oDig` to `EM + 1 + hLen`. -/
-theorem copyLh_ok {H : Hash} (hH : HashOK H) (hD : H.D = D) {t : State} (h : Base S vO s t) :
-    WP isa (copyLh H) t fun t' => Base S vO s t' ∧ (∀ r ∈ preserved, t'.gpr r = t.gpr r) ∧
+theorem copyLh_ok {H : Hash} (hH : HashOK H) (hD : H.D = D) {t : State} (h : Base S vO s t)
+    (h3 : t.gpr .r3 = BitVec.ofNat 64 D) :
+    WP isa copyLh t fun t' => Base S vO s t' ∧ (∀ r ∈ preserved, t'.gpr r = t.gpr r) ∧
       t'.mem = writeBytes t.mem (off (S s) (1 + D)) (Spec.Rsa.bytesAt t.mem (off (S s) oDig) D) := by
   have F := hfits hH
   obtain ⟨_, _, _, _, _, _⟩ := offs
@@ -291,11 +293,13 @@ theorem copyLh_ok {H : Hash} (hH : HashOK H) (hD : H.D = D) {t : State} (h : Bas
   have hD64 := hH.hD64
   subst hD
   refine WP.seq (wp_addi fun t₁ o₁ e₁ => wp_addi (h := by unfold oEm; omega_arith) fun t₂ o₂ e₂ =>
-    wp_li (by omega_arith) fun t₃ o₃ e₃ => wp_nil ?_)
-  have k₃ : Only [.r4, .r5, .r6] t t₃ := (o₁.trans (o₂.trans o₃)).mono
+    wp_add fun t₂' o₂' e₂' => wp_mov fun t₃ o₃ e₃ => wp_nil ?_)
+  have k₃ : Only [.r4, .r5, .r6] t t₃ := (o₁.trans (o₂.trans (o₂'.trans o₃))).mono
   refine WP.mono (copy_ok (q := off (S s) oDig) (p := off (S s) (1 + H.D)) (n := H.D) hD0 (by omega_arith)
-    (by rw [o₃.get .r4, o₂.get .r4, e₁, h.r14]) (by rw [o₃.get .r5, e₂, o₁.get .r14, h.r14]; show off (S s) (oEm + 1 + H.D) = _; congr 2)
-    (by rw [e₃]) (fun j hj => by
+    (by rw [o₃.get .r4, o₂'.get .r4, o₂.get .r4, e₁, h.r14])
+    (by rw [o₃.get .r5, e₂', e₂, o₂.get .r3, o₁.get .r3, h3, o₁.get .r14, h.r14]; show off (S s) (oEm + 1) + _ = _
+        rw [off, off, BitVec.add_assoc, BitVec.ofNat_add_ofNat]; rfl)
+    (by rw [e₃, o₂'.get .r3, o₂.get .r3, o₁.get .r3, h3]) (fun j hj => by
       rw [k₃.rd, k₃.wr, h.wr]
       show InRegions _ (off (off (S s) oDig) j) 1
       rw [off_off]; exact sc_inR P.fits (by omega_arith) _)

@@ -14,10 +14,10 @@ ten on the stack, with the label's hash function that of the table `hash`
 and MGF1 over that of the table `mgf1`, both of the interface `MdHash`
 (`Spec/MdHashTable.lean`), which it calls, with
 `vg_rsa_public_precomputed_checked`. The steps are those of AArch64
-(`Impl/RsaOaep/AArch64.lean`): the digest length of `hash` (its word 6)
-selects the code for that length (`byLen`, among `lens`), which is all that
-code uses of the hash function's shape (`ofLen`), and every call of a hash
-function is through its table (`tcall`).
+(`Impl/RsaOaep/AArch64.lean`): the code reads the digest length of `hash`
+(its word 6) into `r3` before each piece that uses it (`lenLoad`), which is
+all it uses of the hash function's shape, and every call of a hash function
+is through its table (`tcall`).
 
 If `k < 2 hLen + 2` or `msg_len > k - 2 hLen - 2` (`k = n_len`, public), it
 writes zeros to `out` and returns 0. Otherwise it writes
@@ -119,18 +119,18 @@ def zeroOut : Prog isa := .seq (.block [mov .r4 .r16, mov .r5 .r15, .li .r6 0]) 
 /-- Zeros to `out`, and 0. -/
 def encFail : Prog isa := .seq zeroOut (.block [.li .r3 0])
 
-variable (H : Hash)
+
 
 /-! ## The checks -/
 
-/-- In `r3`, 1 if `k < 2 hLen + 2`, 0 if not. -/
-def chkK : List Instr := [.li .r3 (2 * H.D + 2), .sub .r3 .r15 .r3, .lsr .d .r3 .r3 63]
+/-- In `r3`, 1 if `k < 2 hLen + 2`, 0 if not, from `hLen` in `r3` (`lenLoad`). -/
+def chkK : List Instr := [.add .r3 .r3 .r3, .addi .r3 .r3 2, .sub .r3 .r15 .r3, .lsr .d .r3 .r3 63]
 
 /-- In `r3`, nonzero exactly when `msg_len > k - 2 hLen - 2`, for
 `k ≥ 2 hLen + 2`: the top bit of `msg_len`, or of
 `(k - 2 hLen - 2) - msg_len`. -/
 def chkMsg : List Instr :=
-  [.li .r3 (2 * H.D + 2), .sub .r4 .r15 .r3, .sub .r4 .r4 .r10, .lsr .d .r4 .r4 63, .lsr .d .r3 .r10 63,
+  [.add .r3 .r3 .r3, .addi .r3 .r3 2, .sub .r4 .r15 .r3, .sub .r4 .r4 .r10, .lsr .d .r4 .r4 63, .lsr .d .r3 .r10 63,
     .logic .or .r3 .r3 .r4]
 
 /-! ## `EM` before masking -/
@@ -139,7 +139,7 @@ def chkMsg : List Instr :=
 def clearEm : Prog isa := .seq (.block [.addi .r4 .r14 oEm, .li .r5 1024, .li .r6 0]) zeroLoop
 
 /-- The seed to `EM + 1`. -/
-def copySeed : Prog isa := .seq (.block [mov .r4 .r11, .addi .r5 .r14 (oEm + 1), .li .r6 H.D]) copyLoop
+def copySeed : Prog isa := .seq (.block [mov .r4 .r11, .addi .r5 .r14 (oEm + 1), mov .r6 .r3]) copyLoop
 
 /-- `0x01` at `EM + k - mLen - 1`, and the message after it, if it is not
 empty. -/
@@ -150,7 +150,7 @@ def putMsg : Prog isa :=
 
 /-- `lHash` (the digest at `scratch + oDig`) to `EM + 1 + hLen`. -/
 def copyLh : Prog isa :=
-  .seq (.block [.addi .r4 .r14 oDig, .addi .r5 .r14 (oEm + 1 + H.D), .li .r6 H.D]) copyLoop
+  .seq (.block [.addi .r4 .r14 oDig, .addi .r5 .r14 (oEm + 1), .add .r5 .r5 .r3, mov .r6 .r3]) copyLoop
 
 /-! ## MGF1
 
@@ -235,24 +235,13 @@ def hashLabelT (lab len : Reg) : Prog isa :=
 /-! ## The hash function's digest length -/
 
 /-- The digest length of the table that is our stack argument `j` (its word
-4), to `r3`. -/
+6), to `r3`. -/
 def lenLoad : List Instr := tword .r3 j 6
 
 /-- The digest lengths of the hash functions whose tables the functions take
 (SHA-1, SHA-224 and SHA-512/224, SHA-256 and SHA-512/256, SHA-384,
 SHA-512). -/
 def lens : List Nat := [16, 20, 28, 32, 48, 64]
-
-/-- The shape of a hash function with only the digest length `d`, which is
-all the code with the hash function's calls through a table uses of it. -/
-def ofLen (d : Nat) : Hash := ⟨0, 0, d, 0, 0, "", .block [], "", .block [], "", .block [], ""⟩
-
-/-- `b d` for the digest length `d` in `r3`, among `ds`: the last if it is
-none of the others. -/
-def byLen (b : Nat → Prog isa) : List Nat → Prog isa
-  | [] => .block []
-  | [d] => b d
-  | d :: ds => .seq (.block [.subi .r4 .r3 d]) (.ite (.zero .d .r4) (b d) (byLen b ds))
 
 /-! MGF1 with a hash function `G` given at compile time, as RSASSA-PSS
 (`Impl/RsaPss/PPC64LE.lean`) calls it. -/
@@ -291,11 +280,13 @@ end Fixed
 /-- MGF1's registers for masking `DB` (`k - hLen - 1` bytes at
 `EM + 1 + hLen`) with the seed (`hLen` bytes at `EM + 1`). -/
 def dbArgs : List Instr :=
-  [.addi .r24 .r14 (oEm + 1), .li .r25 H.D, .addi .r26 .r14 (oEm + 1 + H.D), .subi .r27 .r15 (H.D + 1)]
+  [.addi .r24 .r14 (oEm + 1), mov .r25 .r3, .addi .r26 .r14 (oEm + 1), .add .r26 .r26 .r3, .sub .r27 .r15 .r3,
+    .subi .r27 .r27 1]
 
 /-- MGF1's registers for masking the seed with `maskedDB`. -/
 def seedArgs : List Instr :=
-  [.addi .r24 .r14 (oEm + 1 + H.D), .subi .r25 .r15 (H.D + 1), .addi .r26 .r14 (oEm + 1), .li .r27 H.D]
+  [.addi .r24 .r14 (oEm + 1), .add .r24 .r24 .r3, .sub .r25 .r15 .r3, .subi .r25 .r25 1, .addi .r26 .r14 (oEm + 1),
+    mov .r27 .r3]
 
 /-! ## The public operation -/
 
@@ -310,28 +301,27 @@ def pubArgs : List Instr :=
 /-! ## The function -/
 
 /-- `EM` before masking, but for `lHash`; the code before the first call. -/
-def encEm : Prog isa := .seq clearEm (.seq (copySeed H) (putMsg))
+def encEm : Prog isa := .seq clearEm (.seq copySeed putMsg)
 
 variable (f : Fns)
 
 /-- After the checks: the label's hash with the table `hash`, our stack
 argument 8, and MGF1 with the table `mgf1`, our stack argument 9. -/
 def encMain : Prog isa :=
-  .seq (encEm H) (.seq (hashLabelT f 8 .r19 .r20) (.seq (copyLh H)
-  (.seq (.block (dbArgs H)) (.seq (mgfXorT f 9)
-  (.seq (.block (seedArgs H)) (.seq (mgfXorT f 9)
-  (.seq (.block pubArgs) Impl.RsaPkcs1Sig.PPC64LE.pubCall)))))))
+  .seq (.block (lenLoad 8)) (.seq encEm (.seq (hashLabelT f 8 .r19 .r20) (.seq (.block (lenLoad 8)) (.seq copyLh
+  (.seq (.block (lenLoad 8)) (.seq (.block dbArgs) (.seq (mgfXorT f 9)
+  (.seq (.block (lenLoad 8)) (.seq (.block seedArgs) (.seq (mgfXorT f 9)
+  (.seq (.block pubArgs) Impl.RsaPkcs1Sig.PPC64LE.pubCall)))))))))))
 
 /-- The checks, then `encMain`. -/
 def checks : Prog isa :=
-  .seq (.block (chkK H)) (.ite (.nonzero .d .r3) encFail
-    (.seq (.block (chkMsg H)) (.ite (.nonzero .d .r3) encFail (encMain H f))))
+  .seq (.block (lenLoad 8)) (.seq (.block chkK) (.ite (.nonzero .d .r3) encFail
+    (.seq (.block (lenLoad 8)) (.seq (.block chkMsg) (.ite (.nonzero .d .r3) encFail (encMain f))))))
 
-/-- The frame's body: the digest length of the table `hash` (our stack
-argument 8) to `r3`, then the checks for that length. -/
-def body : Prog isa :=
-  .seq (.block (save ++ prologue)) (.seq (.block (lenLoad 8))
-    (.seq (byLen (fun d => checks (ofLen d) f) lens) (.block restore)))
+/-- The frame's body: the checks and the rest, which read the digest length
+of the table `hash` (our stack argument 8) where they use it (`lenLoad`), so
+that the code is the same for every hash function. -/
+def body : Prog isa := .seq (.block (save ++ prologue)) (.seq (checks f) (.block restore))
 
 /-- `vg_rsa_oaep_encrypt_precomputed`, with the label's hash function the
 table that is its stack argument 8 (`hash`) and MGF1's the table that is its

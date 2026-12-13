@@ -83,7 +83,7 @@ structure Link (H : Impl.Hmac.Stream.PPC64LE.Hash) where
   mem : G ∈ labelHashes
 
 /-- The digest length of a hash function the label may be hashed with is
-one `byLen` takes. -/
+one of `lens`. -/
 theorem Link.lens_mem {H : Impl.Hmac.Stream.PPC64LE.Hash} (l : Link H) : H.D ∈ Impl.RsaOaep.PPC64LE.lens := by
   rw [← l.len]
   exact (show ∀ G ∈ labelHashes, G.len ∈ Impl.RsaOaep.PPC64LE.lens by decide) _ l.mem
