@@ -29,9 +29,12 @@ section
 namespace VG.Proof.Rsa.X86.InvTiming
 open VG VG.X86 VG.Proof.Mont VG.Proof.Mont.X86 VG.Proof.Bignum.X86
 
- def τ : VG.X86.Taint.T := {regs:=.ofList [.edi,.esp],flags:=false,argLen:=68}
+ def τ : VG.X86.Taint.T := {regs:=.ofList [.edi,.esp],flags:=false,argLen:=68,room:=4}
+ /-- The return address and the arguments apart from every writable region, and the word below
+ `esp` that a call's return address takes. -/
  def ArgsOk (s : State) : Prop :=
-  (s.gpr .esp).toNat+68≤2^32 ∧ ∀ r∈s.wr,Region.Disjoint ⟨(s.gpr .esp).setWidth 64,68⟩ r
+  ((s.gpr .esp).toNat+68≤2^32 ∧ ∀ r∈s.wr,Region.Disjoint ⟨(s.gpr .esp).setWidth 64,68⟩ r) ∧
+    4 ≤ (s.gpr .esp).toNat ∧ ∀ r ∈ s.wr, Region.Disjoint ⟨(s.gpr .esp).setWidth 64 - BitVec.ofNat 64 4, 4⟩ r
  structure Public (args : Nat → BitVec 32) (base : Addr) (size : Nat) (sp : BitVec 32) (s : State) : Prop where
   argsOk : ArgsOk s
   stack : s.gpr .esp=sp
@@ -41,15 +44,19 @@ open VG VG.X86 VG.Proof.Mont VG.Proof.Mont.X86 VG.Proof.Bignum.X86
     (h : Public args base size sp s) (K : Keeps regs s t) (keepSp : .esp∉regs)
     (O : Outside base 0 size s.mem t.mem) : Public args base size sp t := by
   have esp := K.1 .esp keepSp
-  refine ⟨⟨?_,?_⟩,esp.trans h.stack,fun i hi => (h.arguments i hi).keep K keepSp O⟩
-  · rw [esp]; exact h.argsOk.1
+  refine ⟨⟨⟨?_,?_⟩,?_,?_⟩,esp.trans h.stack,fun i hi => (h.arguments i hi).keep K keepSp O⟩
+  · rw [esp]; exact h.argsOk.1.1
   · intro r hr
     rw [esp]
-    exact h.argsOk.2 r (K.2.2 ▸ hr)
+    exact h.argsOk.1.2 r (K.2.2 ▸ hr)
+  · rw [esp]; exact h.argsOk.2.1
+  · intro r hr
+    rw [esp]
+    exact h.argsOk.2.2 r (K.2.2 ▸ hr)
 
  theorem wf {s : State} (A : ArgsOk s) : VG.X86.Taint.Wf τ s :=
-  VG.X86.Taint.Wf.entry rfl rfl ⟨fun h => absurd rfl h,fun _ h => (List.not_mem_nil h).elim,
-    fun _ h => (List.not_mem_nil h).elim,fun _ => A,fun _ h => (List.not_mem_nil h).elim⟩
+  VG.X86.Taint.Wf.entryRoom rfl ⟨fun h => absurd rfl h,fun _ h => (List.not_mem_nil h).elim,
+    fun _ h => (List.not_mem_nil h).elim,fun _ => A.1,fun _ h => (List.not_mem_nil h).elim⟩ fun _ => A.2
 
  theorem agree {args : Nat → BitVec 32} {base : Addr} {size : Nat} {sp : BitVec 32} {s t : State}
     (hs : Scr s base size) (ht : Scr t base size) (ps : Public args base size sp s) (pt : Public args base size sp t) :
@@ -64,7 +71,7 @@ open VG VG.X86 VG.Proof.Mont VG.Proof.Mont.X86 VG.Proof.Bignum.X86
   · intro k h4 hk
     simp only [τ] at hk
     rw [show VG.X86.Taint.depth τ.stk=0 from rfl,Nat.zero_add,
-      VG.X86.Taint.argByte_eq ps.argsOk.1 h4 hk,VG.X86.Taint.argByte_eq pt.argsOk.1 h4 hk,
+      VG.X86.Taint.argByte_eq ps.argsOk.1.1 h4 hk,VG.X86.Taint.argByte_eq pt.argsOk.1.1 h4 hk,
       Mem.readW_byte s.mem _ (Nat.mod_lt _ (by decide)),Mem.readW_byte t.mem _ (Nat.mod_lt _ (by decide))]
     exact congrArg _ ((ps.arguments _ (by omega_using [hk])).value.trans (pt.arguments _ (by omega_using [hk])).value.symm)
 

@@ -444,23 +444,6 @@ theorem callEntry_outsS {s : State} {B : Addr} (low : 52 ≤ (s.gpr .esp).toNat)
   intro c
   exact hz (below_sub (by decide : 4 ≤ 52) low x c)
 
-/-- What a run that stores a call's return address `k` bytes below `sp` keeps (`KeepR`), it keeps
-but on the stack below `sp` (`OutsS`). -/
-theorem OutsS.of_keepR {B : Addr} {sp sp' : BitVec 32} {w : Nat} {js ds : List Nat} {m m' : Mem} {k : Nat}
-    (h : VG.Proof.Rsa.X86.Keys.KeepR B w js ds sp' m m') (e : sp' = sp - BitVec.ofNat 32 k) (hk : k + 4 ≤ 52)
-    (low : 52 ≤ sp.toNat) : OutsS B sp (VG.Proof.Rsa.X86.Keys.ranges w js ds) m m' := by
-  intro x hx hz
-  apply h x
-  intro r hr
-  rcases List.mem_append.mp hr with hr | hr
-  · exact hx r hr
-  · obtain rfl := List.mem_singleton.mp hr
-    subst e
-    by_contra c
-    apply hz
-    simp only [ofs, Region.Contains] at c ⊢
-    bv_omega
-
 /-- Two return addresses, of a call and of a call from its callee. -/
 private theorem ret_ret_disjoint {sp : BitVec 32} (low : 8 ≤ sp.toNat) :
     Region.Disjoint ⟨(sp - 4).setWidth 64, 4⟩ ⟨((sp - 4) - 4).setWidth 64, 4⟩ := by

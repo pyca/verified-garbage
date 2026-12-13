@@ -906,8 +906,8 @@ theorem dispatch_relCT {args : Nat → BitVec 32} {base : Addr} {size len P Q P'
       rw [hs.2.2] at yes
       exact of_decide_eq_true (Option.some.inj yes)
     refine ⟨(VG.Proof.Rsa.X86.InvBatchRt.Time.relBody (fits hs.1 good) _ _ _ _ _ _
-      ⟨⟨hs.1.ws, by decide, ⟨hs.2.1.argsOk, hs.2.1.stack, hs.2.1.arguments⟩⟩,
-        ⟨ht.1.ws, by decide, ⟨ht.2.1.argsOk, ht.2.1.stack, ht.2.1.arguments⟩⟩⟩ es et).1, trivial⟩
+      ⟨⟨hs.1.ws, by decide, ⟨hs.2.1.argsOk.1, hs.2.1.stack, hs.2.1.arguments⟩⟩,
+        ⟨ht.1.ws, by decide, ⟨ht.2.1.argsOk.1, ht.2.1.stack, ht.2.1.arguments⟩⟩⟩ es et).1, trivial⟩
   · exact (fallback_relCT (args := args) (base := base) (size := size) (len := len) (sp := sp)).mono
       (fun _ _ h => ⟨⟨h.1.1.1, h.1.1.2.1⟩, h.1.2.1, h.1.2.2.1⟩) (fun _ _ h => h)
 
@@ -1311,9 +1311,11 @@ theorem firstDiv_relCT {g : CallGeometry} {sp : BitVec 32} (ck : CvCk) :
 theorem checksA_relCT {g : CallGeometry} {sp : BitVec 32} (ck : CvCk) :
     RelCT isa (Both₃ g (S2 g sp)) (VG.Impl.Rsa.X86.Keys.seqs checksPrefix) (Both₃ g (S3 g sp)) :=
   taintLift ck.checksA (fun _ _ h => h.1) fun x t ⟨r, hc, hg⟩ =>
-    WP.mono (checksA_ok hc) fun t' ⟨hi, k, R⟩ =>
-      ⟨r.frame R (by decide) (by decide) (keep_outside hc.ws.ws k (by decide) (by decide)), hi, by
-        obtain e : slot t'.mem g.base sG = slot t.mem g.base sG := k.slot (e := sG) (by decide) (by decide)
+    WP.mono (checksA_ok hc (inputsGate r.1 x.mem).room) fun t' ⟨hi, k, R⟩ =>
+      ⟨r.frameBelow R (by decide) (by decide) (VG.Proof.RsaKeyGen.X86.KeyRuntime.OutsS.toFrame
+        (fun _ _ o => scratchFrame r.1 (keep_outside hc.ws.ws o (by decide) (by decide))) k), hi, by
+        obtain e : slot t'.mem g.base sG = slot t.mem g.base sG :=
+          outsS_slot k (inputsGate r.1 x.mem).room (e := sG) (by decide) hc.ws.ws.hdr_le (by decide)
         rw [e]; exact hg⟩
 
 theorem inverse_relCT [VG.Proof.Rsa.X86.BatchLaw] {g : CallGeometry} {sp : BitVec 32} :
@@ -1467,10 +1469,16 @@ theorem branch_relCT {g : CallGeometry} {sp : BitVec 32} (ck : CvCk) :
         (fun t₁ t₂ ⟨⟨_, _, _, ⟨g₁, _⟩, ⟨g₂, _⟩⟩, _⟩ => ⟨g₁.1, g₂.1⟩) fun _ _ h => h) ?_).mono (fun _ _ h => h)
       fun _ _ h => h.2
     rintro t₁ t₂ ⟨⟨x₁, x₂, _, ⟨⟨r₁, d₁, _⟩, _⟩, ⟨⟨r₂, d₂, _⟩, _⟩⟩, _⟩
-    exact ⟨WP.mono (divRems_ok d₁) fun t' ⟨_, k, K⟩ =>
-        r₁.frame K (by decide) (by decide) (keep_outside d₁.ws.ws k (by decide) (by decide)),
-      WP.mono (divRems_ok d₂) fun t' ⟨_, k, K⟩ =>
-        r₂.frame K (by decide) (by decide) (keep_outside d₂.ws.ws k (by decide) (by decide))⟩
+    obtain room₁ := (inputsGate r₁.1 x₁.mem).room
+    obtain room₂ := (inputsGate r₂.1 x₂.mem).room
+    exact ⟨WP.mono (divRems_ok d₁ room₁.rtTop) fun t' ⟨_, k, K⟩ =>
+        r₁.frameBelow K (by decide) (by decide) (VG.Proof.RsaKeyGen.X86.KeyRuntime.OutsS.toFrame
+          (fun _ _ o => scratchFrame r₁.1 (keep_outside d₁.ws.ws o (by decide) (by decide)))
+          (VG.Proof.RsaKeyGen.X86.KeyRuntime.OutsS.of_keepR k (k := 0) (by simp) (by decide) room₁.1)),
+      WP.mono (divRems_ok d₂ room₂.rtTop) fun t' ⟨_, k, K⟩ =>
+        r₂.frameBelow K (by decide) (by decide) (VG.Proof.RsaKeyGen.X86.KeyRuntime.OutsS.toFrame
+          (fun _ _ o => scratchFrame r₂.1 (keep_outside d₂.ws.ws o (by decide) (by decide)))
+          (VG.Proof.RsaKeyGen.X86.KeyRuntime.OutsS.of_keepR k (k := 0) (by simp) (by decide) room₂.1))⟩
 
 /-- Two runs of `sized` with the same `n` leak the same trace. -/
 theorem sized_relCT [VG.Proof.Rsa.X86.BatchLaw] (g : CallGeometry) (len : Lengths g) (sp : BitVec 32) :

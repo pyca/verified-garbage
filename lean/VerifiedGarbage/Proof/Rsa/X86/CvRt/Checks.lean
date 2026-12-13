@@ -17,6 +17,7 @@ public import VerifiedGarbage.Proof.Rsa.X86.InvGate
 import VerifiedGarbage.Proof.Weierstrass.X86.Fprog
 import VerifiedGarbage.Proof.Bignum.X86.CrtRt.SelectX
 import VerifiedGarbage.Proof.Bignum.X86.PublicRt.Ptr
+import VerifiedGarbage.Proof.Bignum.MemoryFrame
 import VerifiedGarbage.Proof.Mont.X86.Instr
 public import VerifiedGarbage.Impl.Rsa.X86.KeyRt
 public import VerifiedGarbage.Proof.Framework.Semantics
@@ -144,6 +145,32 @@ theorem outsS_slot {sp : BitVec 32} {w : Nat} {js ds : List Nat} {m m' : Mem}
     · exact hd d hd'
   · obtain rfl := List.mem_singleton.mp hr; dsimp only; omega_using [he, hZ]
 
+/-- An `OutsS` frame of the working space's arrays and header words, as a frame of regions. -/
+theorem outsS_frame {s : State} {N : Nat} (h : RtWs lay s B Z len N) {sp : BitVec 32} {js ds : List Nat}
+    {m m' : Mem} (O : OutsS B sp (ranges (kw len) js ds) m m') (hj : ∀ j ∈ js, j < N)
+    (hd : ∀ d ∈ ds, d + 4 ≤ hdr) : Frame [⟨B, Z⟩, below sp 52] m m' :=
+  O.toFrame (R := [⟨B, Z⟩]) fun _ _ O' => by
+    obtain F := VG.Proof.Bignum.outside_frame (VG.Proof.Rsa.X86.KeyRt.keep_outside h.ws O' hj hd)
+      (by have := h.ws.workspace.nowrap; omega_using [this])
+    simpa only [off, BitVec.add_zero] using F
+
+/-- The gate through code that writes the working space and the stack below `esp`. -/
+theorem InvGate.keepBelow {args : Nat → BitVec 32} {base : Addr} {size P Q : Nat} {s t : State} {regs : List Reg}
+    (h : InvGate args base size P Q s) (K : Keeps regs s t) (sp : .esp ∉ regs)
+    (F : Frame [⟨base, size⟩, below (s.gpr .esp) 52] s.mem t.mem) : InvGate args base size P Q t :=
+  have r := h.room
+  ⟨VG.Proof.RsaKeyGen.X86.KeyRuntime.argument_keepBelow h.nArg K sp F r.1 (by omega_using [r.2.1]),
+    VG.Proof.RsaKeyGen.X86.KeyRuntime.argument_keepBelow h.pArg K sp F r.1 (by omega_using [r.2.1]),
+    VG.Proof.RsaKeyGen.X86.KeyRuntime.argument_keepBelow h.qArg K sp F r.1 (by omega_using [r.2.1]),
+    h.pBound, h.qBound, (K.1 .esp sp) ▸ h.room⟩
+
+/-- The chain's call fits the room the gate keeps below `esp`. -/
+theorem Room.rtTop {s : State} (r : Room (s.gpr .esp) B Z) : VG.Proof.Rsa.X86.KeyRt.RtTop lay s := by
+  unfold VG.Proof.Rsa.X86.KeyRt.RtTop
+  have := r.2.1
+  change _ + 4 + 4 * 7 + 4 ≤ _ ∧ _ + 4 + 4 * 14 + 4 ≤ _
+  omega_using [this]
+
 /-! ## The modulus made more than 1 -/
 
 /-- `[j]`'s low word plus twice the header word `sl`, for the word a bit, and `[j] = 1` where it
@@ -184,9 +211,9 @@ theorem addLowTwice_ok {s : State} {N : Nat} (h : RtWs lay s B Z len N) {j sl : 
 `aM`, and `2^(32 w) - m` in `aNM`. -/
 theorem modulusAbove_ok {s : State} {N : Nat} (h : RtWs lay s B Z len N) (hN : 15 ≤ N)
     (odd : num s.mem B (kw len) aM % 2 = 1) (two : num s.mem B (kw len) 2 = 1)
-    (zero : num s.mem B (kw len) aZero = 0) :
+    (zero : num s.mem B (kw len) aZero = 0) (tp : VG.Proof.Rsa.X86.KeyRt.RtTop lay s) :
     WP isa (seqs modulusAbove) s fun t => RtWs lay t B Z len N ∧
-      Keep B (kw len) [1, aM, aNM] [sOne] s.mem t.mem ∧ Keeps [.eax, .ebx, .ecx, .edx, .ebp] s t ∧
+      VG.Proof.Rsa.X86.Keys.KeepR B (kw len) [1, aM, aNM] [sOne] (s.gpr .esp) s.mem t.mem ∧ Keeps [.eax, .ebx, .ecx, .edx, .ebp] s t ∧
       num t.mem B (kw len) aM = (if num s.mem B (kw len) aM = 1 then 3 else num s.mem B (kw len) aM) ∧
       num t.mem B (kw len) 1 = num t.mem B (kw len) aM ∧
       num t.mem B (kw len) aNM + num t.mem B (kw len) aM = 2 ^ (32 * kw len) := by
@@ -214,17 +241,20 @@ theorem modulusAbove_ok {s : State} {N : Nat} (h : RtWs lay s B Z len N) (hN : 1
     rw [kw'.num (by decide) (by decide) (fit _ (by unfold aZero; omega_using [hN])),
       kv.num (by decide) (by decide) (fit _ (by unfold aZero; omega_using [hN])),
       ku.num (by decide) (by decide) (fit _ (by unfold aZero; omega_using [hN])), zero]
+  obtain spW : w.gpr .esp = s.gpr .esp :=
+    (rw'.1 .esp (by decide)).trans ((rv.1 .esp (by decide)).trans (ru.1 .esp (by decide)))
   refine WP.mono (VG.Proof.Rsa.X86.KeyRt.sub3_ok hw (o := aNM) (a := aZero) (b := aM) (by unfold aNM; omega_using [hN])
-    (by unfold aZero; omega_using [hN]) (by unfold aM; omega_using [hN])) fun t ⟨ht, kt, et, bt, rt⟩ => ?_
+    (by unfold aZero; omega_using [hN]) (by unfold aM; omega_using [hN]) (tp.of_esp spW))
+    fun t ⟨ht, kt, et, bt, rt⟩ => ?_
   obtain mt : num t.mem B (kw len) aM = num w.mem B (kw len) aM :=
-    kt.num (by decide) (by decide) (fit _ (by unfold aM; omega_using [hN]))
+    kt.numW hw (by decide) (by decide) (by unfold aM; omega_using [hN])
   obtain one : num t.mem B (kw len) 1 = num w.mem B (kw len) 1 :=
-    kt.num (by decide) (by decide) (fit _ (by omega_using [hN]))
+    kt.numW hw (by decide) (by decide) (by omega_using [hN])
   obtain pos : 0 < num w.mem B (kw len) aM := by rw [mw, mv]; split <;> omega_arith
   refine ⟨ht, ?_, ((ru.mono (by decide)).trans ((rv.mono (by decide)).trans (rw'.mono (by decide)))).trans rt,
     by rw [mt, mw, mv], by rw [one, ew, mt, mw], ?_⟩
-  · exact (ku.mono (by decide) (by decide)).trans ((kv.mono (by decide) (by decide)).trans
-      ((kw'.mono (by decide) (by decide)).trans (kt.mono (by decide) (by decide))))
+  · exact (ku.keepR.mono (by decide) (by decide)).trans ((kv.keepR.mono (by decide) (by decide)).trans
+      ((kw'.keepR.mono (by decide) (by decide)).trans ((kt.sp spW).mono (by decide) (by decide))))
   · rw [mt]
     rw [zw, Nat.zero_add] at et
     have : (t.gpr .ebx).toNat = 1 := by
@@ -386,7 +416,7 @@ theorem call_ok {a : Nat} {u : State} (C : CallAt B Z len a u) :
   have size := C.size
   have A := C.args
   refine WP.callWith VG.Proof.RsaKeyGen.X86.Inverse.verified.1 code_noSp (by decide : invArgs ≠ [])
-    (by decide : Reg.esp ∉ invArgs) (by rw [code_stack]; change 32 ≤ _; omega_using [lowSp]) C.callPre ?_
+    (by decide : Reg.esp ∉ invArgs) (by rw [code_stack]; change 36 ≤ _; omega_using [lowSp]) C.callPre ?_
   intro t rdT wrT saved frame post
   obtain ⟨e₂, mem₂, post⟩ := post
   rw [CallAt.entry_eq B a u] at post
@@ -526,6 +556,7 @@ open VG.Impl.Rsa.X86.Keys (aM aNM aZero)
 open VG.Impl.Rsa.X86.CrtValuesRt (lay)
 open VG.Impl.Rsa.X86.CrtValues (nArr)
 open VG.Proof.Weierstrass.X86.Inv (wordClob)
+open VG.Proof.RsaKeyGen.X86.KeyRuntime (OutsS)
 
  def inverseM (P : Nat) := 2*(P/2)+1
  structure InvInput (args : Nat → BitVec 32) (base : Addr) (size len P Q : Nat) (s : State) : Prop where
@@ -563,7 +594,7 @@ open VG.Proof.Weierstrass.X86.Inv (wordClob)
     (h : InvInput args base size len P Q s) :
     WP isa VG.Impl.Rsa.X86.CrtValuesRt.callSetup s fun v =>
       CallAt base size len (args 7).toNat v ∧ v.gpr .esp = s.gpr .esp ∧
-      Keep base (kw len) [1, aM, aNM] [VG.Impl.Rsa.X86.CrtValuesRt.sOne] s.mem v.mem ∧
+      OutsS base (s.gpr .esp) (ranges (kw len) [1, aM, aNM] [VG.Impl.Rsa.X86.CrtValuesRt.sOne]) s.mem v.mem ∧
       Keeps [.eax, .ebx, .ecx, .edx, .ebp] s v ∧
       num v.mem base (kw len) aM = (if inverseM P = 1 then 3 else inverseM P) ∧
       num v.mem base (kw len) 0 = Q := by
@@ -573,11 +604,16 @@ open VG.Proof.Weierstrass.X86.Inv (wordClob)
   obtain ⟨b0, -, b2, b3⟩ := b
   have odd : num s.mem base (kw len) aM % 2 = 1 := by rw [h.m]; unfold inverseM; omega
   unfold VG.Impl.Rsa.X86.CrtValuesRt.callSetup
-  refine WP.seq (WP.mono (modulusAbove_ok h.ws (by decide) odd b2 h.zero) fun u ⟨hu, ku, ru, mu, vu, nu⟩ => ?_)
+  have room := h.gate.room
+  refine WP.seq (WP.mono (modulusAbove_ok h.ws (by decide) odd b2 h.zero room.rtTop)
+    fun u ⟨hu, ku, ru, mu, vu, nu⟩ => ?_)
+  obtain Ou : OutsS base (s.gpr .esp) (ranges (kw len) [1, aM, aNM] [VG.Impl.Rsa.X86.CrtValuesRt.sOne])
+      s.mem u.mem := OutsS.of_keepR ku (k := 0) (by simp) (by decide) room.1
   obtain ⟨a, ha, hka, LA⟩ := hu.lenArg
   change kw a = kw len at hka
   have ga : a = (args 7).toNat := by
-    have nArg := h.gate.nArg.keep ru (by decide) (VG.Proof.Rsa.X86.KeyRt.keep_outside h.ws.ws ku (by decide) (by decide))
+    have nArg := VG.Proof.RsaKeyGen.X86.KeyRuntime.argument_keepBelow h.gate.nArg ru (by decide)
+      (outsS_frame h.ws Ou (by decide) (by decide)) room.1 (by have := room.2.1; omega_using [this])
     have eq : BitVec.ofNat 32 a = args 7 := Option.some.inj (LA.readSrc.symm.trans nArg.readSrc)
     have ae := congrArg BitVec.toNat eq
     rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)] at ae
@@ -591,11 +627,11 @@ open VG.Proof.Weierstrass.X86.Inv (wordClob)
   have kept {j : Nat} (hj : j < nArr) (out : j ∉ [1, aM, aNM]) :
       num v.mem base (kw len) j = num s.mem base (kw len) j := by
     rw [mv]
-    exact ku.num (fun k hk e => out (e ▸ hk)) (by decide) (fit j hj)
+    exact ku.numW h.ws (fun k hk e => out (e ▸ hk)) (by decide) hj
   have mV : num v.mem base (kw len) aM = (if inverseM P = 1 then 3 else inverseM P) := by rw [mv, mu, h.m]
   refine ⟨⟨hv, espV ▸ h.gate.room, ha, hka, eax, ecx, ?_, ?_, by rw [mv]; exact vu,
       by rw [kept (by decide) (by decide), b2], by rw [kept (by decide) (by decide), b3], by rw [mv]; exact nu,
-      by rw [kept (by decide) (by decide), h.zero]⟩, espV, mv ▸ ku, ru.trans (Kv.mono (by decide)), mV,
+      by rw [kept (by decide) (by decide), h.zero]⟩, espV, mv ▸ Ou, ru.trans (Kv.mono (by decide)), mV,
     by rw [kept (by decide) (by decide), b0]⟩
   · rw [mV]; unfold inverseM; split <;> omega
   · rw [mV]; unfold inverseM; split <;> omega
@@ -608,7 +644,7 @@ open VG.Proof.Weierstrass.X86.Inv (wordClob)
   refine WP.mono (call_ok C) fun t ⟨ht, O, G, Bz, Lt, Kt⟩ => ?_
   rw [espV] at O
   refine ⟨ht, ?_, (rv.mono (by decide)).trans (Kt.mono (by decide)), ?_⟩
-  · exact (VG.Proof.RsaKeyGen.X86.KeyRuntime.OutsS.of_outs kv).mono (ranges_sub (by decide) (by decide)) |>.trans
+  · exact kv.mono (ranges_sub (by decide) (by decide)) |>.trans
       (O.mono (ranges_sub (by decide) (by decide)))
   · intro large
     have mM : num v.mem base (kw len) aM = inverseM P := by rw [mV, ite_eq_right_iff.mpr (by omega)]
@@ -929,6 +965,8 @@ open VG.Impl.Rsa.X86.KeyRt (Lay)
 open VG.Impl.Rsa.X86.CrtValues (sPodd sE1 sE2 sE3 sMask aOne aQ aP aDQ aDR aDD aDT aDR2 aDR3 aD nArr)
 open VG.Impl.Rsa.X86.CrtValuesRt
 open VG.Proof.Rsa.X86.Keys (Ws Keep arr num S slot wp_seqs_cons wp_seqs_append bank invArrs invSlots rtSlots)
+open VG.Proof.RsaKeyGen.X86.KeyRuntime (OutsS)
+open VG.Proof.Rsa.X86.Keys (ranges)
 open VG.Proof.Rsa.X86.KeyRt
 
 /-- The values the arithmetic works on. -/
@@ -977,10 +1015,11 @@ structure StI (g : Geometry) (len : Nat) (s : State) : Prop where
   zero : num s.mem g.base (kw len) aZero = 0
   one : num s.mem g.base (kw len) aOne = 1
 
-theorem checksA_ok {g : Geometry} {len : Nat} {s : State} (h : StC g len s) :
+theorem checksA_ok {g : Geometry} {len : Nat} {s : State} (h : StC g len s)
+    (room : Room (s.gpr .esp) g.base g.size) :
     WP isa (seqs (checksA)) s fun t =>
       StI g len t ∧
-      Keep g.base (kw len) [aT1, 0, aM, 1, 2, aOne, aNM] [sT, sE1, sE2] s.mem t.mem ∧
+      OutsS g.base (s.gpr .esp) (ranges (kw len) [aT1, 0, aM, 1, 2, aOne, aNM] [sT, sE1, sE2]) s.mem t.mem ∧
       Keeps [.eax, .ecx, .edx, .ebp, .ebx] s t := by
   have h1 := h.ws
   unfold checksA invSetup
@@ -1006,10 +1045,19 @@ theorem checksA_ok {g : Geometry} {len : Nat} {s : State} (h : StC g len s) :
   rw [wp_seqs_cons (List.cons_ne_nil _ _)]
   refine WP.block_append (WP.mono (setOne_ok h7 (j := 2) (by decide)) fun t8' ⟨h8', k8', e8', r8'⟩ => ?_)
   refine WP.mono (setOne_ok h8' (j := aOne) (by decide)) fun t8 ⟨h8, k8, e8, r8⟩ => ?_
-  refine WP.mono (sub3_ok h8 (o := aNM) (a := aZero) (b := aM) (by decide) (by decide) (by decide)) fun t ⟨ht, k9, e9, b9, r9⟩ => ?_
-  obtain K : Keep g.base (kw len) [aT1, 0, aM, 1, 2, aOne, aNM] [sT, sE1, sE2] s.mem t.mem :=
+  obtain sp8 : t8.gpr .esp = s.gpr .esp :=
+    (r8.1 .esp (by decide)).trans ((r8'.1 .esp (by decide)).trans ((r7.1 .esp (by decide)).trans
+      ((r6.1 .esp (by decide)).trans ((r5.1 .esp (by decide)).trans ((r4.1 .esp (by decide)).trans
+        (r3.1 .esp (by decide)))))))
+  refine WP.mono (sub3_ok h8 (o := aNM) (a := aZero) (b := aM) (by decide) (by decide) (by decide)
+    (room.rtTop.of_esp sp8)) fun t ⟨ht, k9, e9, b9, r9⟩ => ?_
+  obtain K8 : Keep g.base (kw len) [aT1, 0, aM, 1, 2, aOne, aNM] [sT, sE1, sE2] s.mem t8.mem :=
     k2.mono.trans (k3.mono.trans (k4.mono.trans (k5.mono.trans (k6.mono.trans (k7.mono.trans
-      (k8'.mono.trans (k8.mono.trans k9.mono)))))))
+      (k8'.mono.trans k8.mono))))))
+  obtain KR : VG.Proof.Rsa.X86.Keys.KeepR g.base (kw len) [aT1, 0, aM, 1, 2, aOne, aNM] [sT, sE1, sE2]
+      (s.gpr .esp) s.mem t.mem := K8.keepR.trans ((k9.sp sp8).mono)
+  obtain K := OutsS.of_keepR KR (k := 0) (by simp) (by decide) room.1
+  have far : VG.Proof.Rsa.X86.Keys.RetFar g.base (s.gpr .esp) g.size := h1.retFar
   obtain R : Keeps [.eax, .ecx, .edx, .ebp, .ebx] s t :=
     (r2.mono (by decide)).trans ((r3.mono (by decide)).trans ((r4.mono (by decide)).trans ((r5.mono (by decide)).trans
       ((r6.mono (by decide)).trans ((r7.mono (by decide)).trans ((r8'.mono (by decide)).trans
@@ -1017,7 +1065,7 @@ theorem checksA_ok {g : Geometry} {len : Nat} {s : State} (h : StC g len s) :
   obtain z0 : ∀ j ∈ zeroCk, num s.mem g.base (kw len) j = 0 := fun j hj => h.zeros j hj
   obtain K1 : ∀ j, j < nArr → j ∉ [aT1, 0, aM, 1, 2, aOne, aNM] →
       num t.mem g.base (kw len) j = num s.mem g.base (kw len) j := fun j hj hn => by
-    rw [K.num (fun k hk e => hn (by subst e; exact hk)) (by decide) (fit j hj)]
+    rw [KR.numW h1 (fun k hk e => hn (by subst e; exact hk)) (by decide) hj]
   -- `M`.
   obtain M5 : num t5.mem g.base (kw len) aM = g.P := by
     rw [e5, k4.num (by decide) (by simp) (fit _ (by decide)), k3.num (by decide) (by decide) (fit _ (by decide)),
@@ -1034,34 +1082,34 @@ theorem checksA_ok {g : Geometry} {len : Nat} {s : State} (h : StC g len s) :
       z0 _ (by decide)]
   refine ⟨?_, K, R⟩
   refine ⟨ht, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [K.slot (by decide) (by decide), h.podd]
-  · rw [k9.slot (by decide) (by simp), k8.slot (by decide) (by simp), k8'.slot (by decide) (by simp),
+  · rw [KR.slotW h1 (by decide) (by decide), h.podd]
+  · rw [k9.slotW h8 (by decide) (by simp), k8.slot (by decide) (by simp), k8'.slot (by decide) (by simp),
       k7.slot (by decide) (by simp), k6.slot (by decide) (by simp), k5.slot (by decide) (by simp),
       k4.slot (by decide) (by simp), e3, h.prod, h.n]
   · rw [K1 _ (by decide) (by decide), h.p]
   · rw [K1 _ (by decide) (by decide), h.q]
   · rw [K1 _ (by decide) (by decide), h.d]
-  · rw [K.word (by simp only [S]; omega_arith) (by decide) (by decide) (fit _ (by decide)), h.ddTop]
-  · rw [k9.num (by decide) (by simp) (fit _ (by decide)), k8.num (by decide) (by simp) (fit _ (by decide)),
+  · rw [KR.wordW h1 (by simp only [S]; omega_arith) (by decide) (by decide) (by decide), h.ddTop]
+  · rw [k9.numW h8 (by decide) (by simp) (by decide), k8.num (by decide) (by simp) (fit _ (by decide)),
       k8'.num (by decide) (by simp) (fit _ (by decide)), k7.num (by decide) (by simp) (fit _ (by decide)),
       k6.num (by decide) (by simp) (fit _ (by decide)), k5.num (by decide) (by simp) (fit _ (by decide)), e4,
       k3.num (by decide) (by decide) (fit _ (by decide)), k2.num (by decide) (by decide) (fit _ (by decide)),
       h.q]
-  · rw [k9.num (by decide) (by simp) (fit _ (by decide)), k8.num (by decide) (by simp) (fit _ (by decide)),
+  · rw [k9.numW h8 (by decide) (by simp) (by decide), k8.num (by decide) (by simp) (fit _ (by decide)),
       k8'.num (by decide) (by simp) (fit _ (by decide)), e7, M6]
-  · rw [k9.num (by decide) (by simp) (fit _ (by decide)), k8.num (by decide) (by simp) (fit _ (by decide)), e8',
+  · rw [k9.numW h8 (by decide) (by simp) (by decide), k8.num (by decide) (by simp) (fit _ (by decide)), e8',
       k7.num (by decide) (by simp) (fit _ (by decide)), k6.num (by decide) (by simp) (fit _ (by decide)),
       k5.num (by decide) (by simp) (fit _ (by decide)), k4.num (by decide) (by simp) (fit _ (by decide)),
       k3.num (by decide) (by decide) (fit _ (by decide)), k2.num (by decide) (by decide) (fit _ (by decide)),
       z0 _ (by decide)]
   · rw [K1 _ (by decide) (by decide)]; exact z0 _ (by decide)
-  · rw [k9.num (by decide) (by simp) (fit _ (by decide)), M8]
+  · rw [k9.numW h8 (by decide) (by simp) (by decide), M8]
   · rw [Z8, M8] at e9
     have : 0 < g.M := by unfold Geometry.M; omega_arith
     obtain l := val32_lt t.mem g.base (arr (kw len) aNM) (kw len)
     rcases (by omega_arith : (t.gpr .ebx).toNat = 0 ∨ (t.gpr .ebx).toNat = 1) with e | e <;> rw [e] at e9 <;> omega_arith
   · rw [K1 _ (by decide) (by decide)]; exact z0 _ (by decide)
-  · rw [k9.num (by decide) (by simp) (fit _ (by decide)), e8, k8'.num (by decide) (by simp) (fit _ (by decide)),
+  · rw [k9.numW h8 (by decide) (by simp) (by decide), e8, k8'.num (by decide) (by simp) (fit _ (by decide)),
       k7.num (by decide) (by simp) (fit _ (by decide)), k6.num (by decide) (by simp) (fit _ (by decide)),
       k5.num (by decide) (by simp) (fit _ (by decide)), k4.num (by decide) (by simp) (fit _ (by decide)),
       k3.num (by decide) (by decide) (fit _ (by decide)), k2.num (by decide) (by decide) (fit _ (by decide)),
@@ -1111,8 +1159,9 @@ theorem checksB_ok [VG.Proof.Rsa.X86.BatchLaw] {g : Geometry} {len : Nat} {s : S
       (g.M : Int)∣(num t1.mem g.base (kw len) 3 : Int)*g.Q-num t1.mem g.base (kw len) 1 ∧
       num t1.mem g.base (kw len) 3<g.M := inv
   rw [wp_seqs_cons (List.cons_ne_nil _ _)]
+  obtain sp1 : t1.gpr .esp = s.gpr .esp := r1.1 .esp (by decide)
   refine WP.mono (eqS_ok h1 (d := sE3) (a := 1) (b := aOne) (t := aT1) (by decide) (by decide) (by decide)
-    (by decide) (by decide) (by decide)) fun t2 ⟨h2, k2, e2, r2⟩ => ?_
+    (by decide) (by decide) (by decide) (room.rtTop.of_esp sp1)) fun t2 ⟨h2, k2, e2, r2⟩ => ?_
   obtain one1 : num t1.mem g.base (kw len) aOne = 1 := by
     rw [outsS_num k1 room (by decide) (by decide) (inside _ (by decide)) nowrap, h.one]
   rw [one1] at e2
@@ -1120,7 +1169,7 @@ theorem checksB_ok [VG.Proof.Rsa.X86.BatchLaw] {g : Geometry} {len : Nat} {s : S
       slot t2.mem g.base d = slot s.mem g.base d := fun d hd h4 h100 hn => by
     simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hn
     simp only [sT, sE3, sOdd, sB, sC, hdr] at hn hd
-    rw [k2.slot (by simp only [hdr]; omega_arith) (by simp only [sT, sE3]; simp; omega_arith),
+    rw [k2.slotW h1 (by simp only [hdr]; omega_arith) (by simp only [sT, sE3]; simp; omega_arith),
       outsS_slot k1 room (by simp only [hdr]; omega_arith) hdrLe
         (by simp only [invSlots, rtSlots, sOdd, sB, sC]; simp; omega_arith)]
   rw [wp_seqs_cons (List.cons_ne_nil _ _), List.append_assoc]
@@ -1145,11 +1194,13 @@ theorem checksB_ok [VG.Proof.Rsa.X86.BatchLaw] {g : Geometry} {len : Nat} {s : S
     fun t5 ⟨h5, k5, e5, r5, top5⟩ => ?_
   refine WP.mono (clrLow_ok h5 (by decide)) fun t ⟨h6, k6, e6, r6, top6⟩ => ?_
   -- The count, through every step.
-  obtain K₂ : Keep g.base (kw len) (invOut ++ [aDQ, aDD]) (invSlots ++ rtSlots ++ [sT, sE3, sMask]) t1.mem t.mem :=
-    k2.mono.trans (K3.mono.trans (k4.mono.trans (k5.mono.trans k6.mono)))
+  obtain K₂R : VG.Proof.Rsa.X86.Keys.KeepR g.base (kw len) (invOut ++ [aDQ, aDD])
+      (invSlots ++ rtSlots ++ [sT, sE3, sMask]) (s.gpr .esp) t1.mem t.mem :=
+    (k2.sp sp1).mono.trans (K3.keepR.mono.trans (k4.keepR.mono.trans (k5.keepR.mono.trans k6.keepR.mono)))
+  obtain K₂ := OutsS.of_keepR K₂R (k := 0) (by simp) (by decide) room.1
   obtain K : VG.Proof.RsaKeyGen.X86.KeyRuntime.OutsS g.base (s.gpr .esp)
       (VG.Proof.Rsa.X86.Keys.ranges (kw len) (invOut ++ [aDQ, aDD]) (invSlots ++ rtSlots ++ [sT, sE3, sMask])) s.mem t.mem :=
-    (k1.mono (ranges_sub (by decide) (by decide))).trans (VG.Proof.RsaKeyGen.X86.KeyRuntime.OutsS.of_outs K₂)
+    (k1.mono (ranges_sub (by decide) (by decide))).trans K₂
   obtain R : Keeps [.eax, .ecx, .edx, .ebp, .ebx, .esi] s t :=
     (r1.mono (by decide)).trans ((r2.mono (by decide)).trans ((r3a.mono (by decide)).trans ((r3b.mono (by decide)).trans
       ((r3.mono (by decide)).trans ((r4.mono (by decide)).trans ((r5.mono (by decide)).trans (r6.mono (by decide))))))))
@@ -1164,18 +1215,18 @@ theorem checksB_ok [VG.Proof.Rsa.X86.BatchLaw] {g : Geometry} {len : Nat} {s : S
   · rw [tr _ (by decide) (by decide), h.d]
   · rw [top6, top5,
       k4.word (by omega_arith) (by decide) (by simp) fDD, K3.word (by omega_arith) (by simp) (by decide) fDD,
-      k2.word (by omega_arith) (by decide) (by decide) fDD, outsS_word k1 room (by omega_arith) (by decide) (by decide) (inside _ (by decide)) nowrap, h.ddTop]
+      k2.wordW h1 (by omega_arith) (by decide) (by decide) (by decide), outsS_word k1 room (by omega_arith) (by decide) (by decide) (inside _ (by decide)) nowrap, h.ddTop]
   · rw [k6.num (by decide) (by simp) (fit _ (by decide)),
       k5.num (by decide) (by simp) (fit _ (by decide)), e4, K3.num (by simp) (by decide) (fit _ (by decide)),
-      k2.num (by decide) (by decide) (fit _ (by decide)),
+      k2.numW h1 (by decide) (by decide) (by decide),
       outsS_num k1 room (by decide) (by decide) (inside _ (by decide)) nowrap, h.d]
   · rw [e6, e5, k4.num (by decide) (by simp) (fit _ (by decide)),
-      K3.num (by simp) (by decide) (fit _ (by decide)), k2.num (by decide) (by decide) (fit _ (by decide)),
+      K3.num (by simp) (by decide) (fit _ (by decide)), k2.numW h1 (by decide) (by decide) (by decide),
       outsS_num k1 room (by decide) (by decide) (inside _ (by decide)) nowrap, h.p]
   · have x3 : num t.mem g.base (kw len) 3 = num t1.mem g.base (kw len) 3 := by
       rw [k6.num (by decide) (by simp) (fit _ (by decide)),
         k5.num (by decide) (by simp) (fit _ (by decide)), k4.num (by decide) (by simp) (fit _ (by decide)),
-        K3.num (by simp) (by decide) (fit _ (by decide)), k2.num (by decide) (by decide) (fit _ (by decide))]
+        K3.num (by simp) (by decide) (fit _ (by decide)), k2.numW h1 (by decide) (by decide) (by decide)]
     refine ⟨num t1.mem g.base (kw len) 1, ?_, fun hM => by rw [x3]; exact I hM⟩
     rw [k6.slot (by decide) (by simp), k5.slot (by decide) (by simp),
       k4.slot (by decide) (by simp), m3, m3b, k3a.slot (e := sE3) (by decide) (by decide), e2,

@@ -129,6 +129,18 @@ theorem InverseResult.frame {g : Geometry} {len : Nat} {m m' : Mem} {js ds : Lis
   · rw [keep.slot (by decide) mask]; exact hv
   · rw [keep.num hj hd fit]; exact hi
 
+/-- `InverseResult.frame` through a run that also stores a call's return address below `sp`. -/
+theorem InverseResult.frameR {g : Geometry} {len : Nat} {m m' : Mem} {js ds : List Nat} {sp : BitVec 32}
+    (h : InverseResult g len m) (keep : VG.Proof.Rsa.X86.Keys.KeepR g.base (kw len) js ds sp m m')
+    (far : VG.Proof.Rsa.X86.Keys.RetFar g.base sp g.size) (hZ : hdr ≤ g.size)
+    (hj : ∀ j ∈ js, j ≠ 3) (hd : ∀ d ∈ ds, d + 4 ≤ hdr)
+    (mask : ∀ d ∈ ds, sMask + 4 ≤ d ∨ d + 4 ≤ sMask) (inside : arr (kw len) 3 + S (kw len) ≤ g.size) :
+    InverseResult g len m' := by
+  obtain ⟨v, hv, hi⟩ := h
+  refine ⟨v, ?_, ?_⟩
+  · rw [keep.slot far (by decide) hZ mask]; exact hv
+  · rw [keep.num far hj hd inside]; exact hi
+
 structure StE (g : Geometry) (len : Nat) (s : State) : Prop where
   ws : RtWs lay s g.base g.size len nArr
   q : num s.mem g.base (kw len) aQ = g.Q
@@ -137,25 +149,26 @@ structure StE (g : Geometry) (len : Nat) (s : State) : Prop where
   remP : 0 < 2 * (g.P / 2) → num s.mem g.base (kw len) aDR2 = g.D % (2 * (g.P / 2))
   mask : InverseResult g len s.mem
 
-theorem divP_ok {g : Geometry} {len : Nat} {s : State} (h : StD g len s) :
+theorem divP_ok {g : Geometry} {len : Nat} {s : State} (h : StD g len s) (tp : RtTop lay s) :
     WP isa (div aDR2) s fun t => StE g len t ∧
-      Keep g.base (kw len) [aDQ, aDR2, aDT] [sCy, sQb] s.mem t.mem ∧
+      VG.Proof.Rsa.X86.Keys.KeepR g.base (kw len) [aDQ, aDR2, aDT] [sCy, sQb] (s.gpr .esp) s.mem t.mem ∧
       Keeps [.eax, .ecx, .edx, .ebp, .ebx, .esi] s t := by
   obtain fit := fun j (hj : j < nArr) => h.ws.ws.fit64 (j := j) hj
   refine WP.mono (div_ok h.ws (q := aDQ) (r := aDR2) (d := aDD) (t := aDT) (by decide) (by decide) (by decide) (by decide)
-    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) h.ddTop) ?_
+    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) h.ddTop tp) ?_
   rintro t ⟨ht, kt, rt, vt⟩
   refine ⟨⟨ht, ?_, ?_, ?_, ?_, ?_⟩, kt, rt.mono (by decide)⟩
-  · rw [kt.num (by decide) (by decide) (fit _ (by decide)), h.q]
-  · rw [kt.num (by decide) (by decide) (fit _ (by decide)), h.d]
-  · rw [kt.word (by unfold S; omega_using []) (by decide) (by decide) (fit _ (by decide)), h.ddTop]
+  · rw [kt.numW h.ws (by decide) (by decide) (by decide), h.q]
+  · rw [kt.numW h.ws (by decide) (by decide) (by decide), h.d]
+  · rw [kt.wordW h.ws (by unfold S; omega_using []) (by decide) (by decide) (by decide), h.ddTop]
   · intro pos
     obtain positive : 0 < num s.mem g.base (kw len) aDD := by rw [h.dd]; exact pos
     obtain rem := (vt positive).2
     change num t.mem g.base (kw len) aDR2 = num s.mem g.base (kw len) aDQ % num s.mem g.base (kw len) aDD at rem
     rw [h.dq, h.dd] at rem
     exact rem
-  · exact h.mask.frame kt (by decide) (by decide) (by decide) (fit _ (by decide))
+  · exact h.mask.frameR kt h.ws.retFar h.ws.ws.hdr_le (by decide) (by decide) (by decide)
+      (h.ws.ws.arr_fit (by decide))
 
 /-- After the remainders: known where `p q = n`. -/
 structure Computed (g : Geometry) (len : Nat) (s : State) : Prop where
@@ -164,10 +177,10 @@ structure Computed (g : Geometry) (len : Nat) (s : State) : Prop where
   remQ : g.P * g.Q = g.N → 0 < 2 * (g.Q / 2) → num s.mem g.base (kw len) aDR3 = g.D % (2 * (g.Q / 2))
   mask : InverseResult g len s.mem
 
-theorem divQ_ok {g : Geometry} {len : Nat} {s : State} (h : StE g len s) :
+theorem divQ_ok {g : Geometry} {len : Nat} {s : State} (h : StE g len s) (tp : RtTop lay s) :
     WP isa (seqs [VG.Impl.Rsa.X86.KeyRt.copy lay aDQ aD, VG.Impl.Rsa.X86.KeyRt.copy lay aDD aQ,
       .block (VG.Impl.Rsa.X86.KeyRt.clrLow lay aDD), div aDR3]) s fun t => Computed g len t ∧
-      Keep g.base (kw len) [aDQ, aDD, aDR3, aDT] [sCy, sQb] s.mem t.mem ∧
+      VG.Proof.Rsa.X86.Keys.KeepR g.base (kw len) [aDQ, aDD, aDR3, aDT] [sCy, sQb] (s.gpr .esp) s.mem t.mem ∧
       Keeps [.eax, .ecx, .edx, .ebp, .ebx, .esi] s t := by
   obtain fit := fun j (hj : j < nArr) => h.ws.ws.fit64 (j := j) hj
   rw [wp_seqs_cons (List.cons_ne_nil _ _)]
@@ -178,14 +191,18 @@ theorem divQ_ok {g : Geometry} {len : Nat} {s : State} (h : StE g len s) :
   refine WP.mono (clrLow_ok hv (j := aDD) (by decide)) fun z ⟨hz, kz, vz, rz, topz⟩ => ?_
   obtain top : w32 z.mem g.base (arr (kw len) aDD + 4 * (kw len)) = 0 := by
     rw [topz, topv, ku.word (by unfold S; omega_using []) (by decide) (by decide) (fit _ (by decide)), h.ddTop]
+  obtain spz : z.gpr .esp = s.gpr .esp :=
+    (rz.1 .esp (by decide)).trans ((rv.1 .esp (by decide)).trans (ru.1 .esp (by decide)))
   refine WP.mono (div_ok hz (q := aDQ) (r := aDR3) (d := aDD) (t := aDT) (by decide) (by decide) (by decide) (by decide)
-    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) top) fun t ⟨ht, kt, rt, vt⟩ => ?_
-  obtain K : Keep g.base (kw len) [aDQ, aDD, aDR3, aDT] [sCy, sQb] s.mem t.mem :=
-    ku.mono.trans (kv.mono.trans (kz.mono.trans (kt.mono (by decide) (by decide))))
+    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) top (tp.of_esp spz))
+    fun t ⟨ht, kt, rt, vt⟩ => ?_
+  obtain K : VG.Proof.Rsa.X86.Keys.KeepR g.base (kw len) [aDQ, aDD, aDR3, aDT] [sCy, sQb] (s.gpr .esp) s.mem t.mem :=
+    ku.keepR.mono.trans (kv.keepR.mono.trans (kz.keepR.mono.trans ((kt.sp spz).mono (by decide) (by decide))))
   obtain R : Keeps [.eax, .ecx, .edx, .ebp, .ebx, .esi] s t :=
     (ru.mono (by decide)).trans ((rv.mono (by decide)).trans ((rz.mono (by decide)).trans (rt.mono (by decide))))
-  refine ⟨⟨ht, ?_, ?_, h.mask.frame K (by decide) (by decide) (by decide) (fit _ (by decide))⟩, K, R⟩
-  · intro _; rw [K.num (by decide) (by decide) (fit _ (by decide))]; exact h.remP
+  refine ⟨⟨ht, ?_, ?_, h.mask.frameR K h.ws.retFar h.ws.ws.hdr_le (by decide) (by decide) (by decide)
+    (h.ws.ws.arr_fit (by decide))⟩, K, R⟩
+  · intro _; rw [K.numW h.ws (by decide) (by decide) (by decide)]; exact h.remP
   · have divisor : num z.mem g.base (kw len) aDD = 2 * (g.Q / 2) := by
       rw [vz, vv, ku.num (by decide) (by decide) (fit _ (by decide)), h.q]
     obtain numerator : num z.mem g.base (kw len) aDQ = g.D := by
@@ -198,14 +215,16 @@ theorem divQ_ok {g : Geometry} {len : Nat} {s : State} (h : StE g len s) :
     exact rem
 
 /-- The remainders bit by bit. -/
-theorem divRems_ok {g : Geometry} {len : Nat} {s : State} (h : StD g len s) :
+theorem divRems_ok {g : Geometry} {len : Nat} {s : State} (h : StD g len s) (tp : RtTop lay s) :
     WP isa divRems s fun t => Computed g len t ∧
-      Keep g.base (kw len) [aDQ, aDR2, aDD, aDR3, aDT] [sCy, sQb] s.mem t.mem ∧
+      VG.Proof.Rsa.X86.Keys.KeepR g.base (kw len) [aDQ, aDR2, aDD, aDR3, aDT] [sCy, sQb] (s.gpr .esp) s.mem t.mem ∧
       Keeps [.eax, .ecx, .edx, .ebp, .ebx, .esi] s t := by
   unfold divRems rems
   rw [wp_seqs_cons (List.cons_ne_nil _ _)]
-  exact WP.mono (divP_ok h) fun d ⟨hd, kd, rd⟩ => WP.mono (divQ_ok hd) fun t ⟨ht, kt, rt⟩ =>
-    ⟨ht, kd.mono.trans kt.mono, rd.trans rt⟩
+  exact WP.mono (divP_ok h tp) fun d ⟨hd, kd, rd⟩ =>
+    have spd : d.gpr .esp = s.gpr .esp := rd.1 .esp (by decide)
+    WP.mono (divQ_ok hd (tp.of_esp spd)) fun t ⟨ht, kt, rt⟩ =>
+      ⟨ht, kd.mono.trans (kt.sp spd).mono, rd.trans rt⟩
 
 /-- The header words the word steps write. -/
 abbrev wordSlots : List Nat := [VG.Impl.Rsa.X86.WordModRt.oD, VG.Impl.Rsa.X86.WordModRt.oD1,
@@ -295,22 +314,25 @@ theorem core_ok [VG.Proof.Rsa.X86.BatchLaw] {g : Geometry} {len : Nat} {s : Stat
   refine WP.seq ?_
   change WP isa (seqs (checksA ++ checksB)) a _
   rw [wp_seqs_append (by unfold checksA; exact List.cons_ne_nil _ _) (by unfold checksB; exact List.cons_ne_nil _ _)]
-  refine WP.mono (checksA_ok ha) fun b ⟨hb, kb, rb⟩ => ?_
   obtain ga := gate.keep ra (by decide) (keep_outside h.ws.ws ka (by decide) (by decide))
-  obtain gb := ga.keep rb (by decide) (keep_outside ha.ws.ws kb (by decide) (by decide))
+  refine WP.mono (checksA_ok ha ga.room) fun b ⟨hb, kb, rb⟩ => ?_
+  obtain gb := ga.keepBelow rb (by decide) (outsS_frame ha.ws kb (by decide) (by decide))
   refine WP.mono (checksB_ok hb gb) fun c ⟨hc, kc, rc⟩ => ?_
-  obtain spb : b.gpr .esp = s.gpr .esp := (rb.1 .esp (by decide)).trans (ra.1 .esp (by decide))
+  obtain spa : a.gpr .esp = s.gpr .esp := ra.1 .esp (by decide)
+  obtain spb : b.gpr .esp = s.gpr .esp := (rb.1 .esp (by decide)).trans spa
   rw [spb] at kc
+  rw [spa] at kb
   obtain Kc : VG.Proof.RsaKeyGen.X86.KeyRuntime.OutsS g.base (s.gpr .esp)
       (VG.Proof.Rsa.X86.Keys.ranges (kw len) coreArrays coreSlots) s.mem c.mem :=
-    (VG.Proof.RsaKeyGen.X86.KeyRuntime.OutsS.of_outs
-      ((ka.mono (by decide) (by decide)).trans (kb.mono (by decide) (by decide)))).trans
-      (kc.mono (ranges_sub (by decide) (by decide)))
+    ((VG.Proof.RsaKeyGen.X86.KeyRuntime.OutsS.of_outs ka).mono
+      (ranges_sub (by decide) (by decide))).trans
+      ((kb.mono (ranges_sub (by decide) (by decide))).trans (kc.mono (ranges_sub (by decide) (by decide))))
   obtain Rc : Keeps [.eax, .ecx, .edx, .ebp, .ebx, .esi] s c := ra.trans ((rb.mono (by decide)).trans rc)
   obtain nowrap : g.size ≤ 2 ^ 64 := by have := h.ws.ws.workspace.nowrap; omega_using [this]
   -- The guard, through the checks.
   obtain sc : slot c.mem g.base sG = slot a.mem g.base sG := by
-    rw [outsS_slot kc gate.room (by decide) hc.ws.ws.hdr_le (by decide), kb.slot (by decide) (by decide)]
+    rw [outsS_slot kc gate.room (by decide) hc.ws.ws.hdr_le (by decide),
+      outsS_slot kb gate.room (by decide) hb.ws.ws.hdr_le (by decide)]
   obtain topN : 2 ^ 31 ≤ mw s.mem g.base (kw len) aDQ (kw len - 1) ↔ 2 ^ (32 * kw len - 1) ≤ g.N := by
     rw [← h.n]; exact VG.Proof.Rsa.X86.WordRt.top_iff h.ws.kw_pos
   obtain post : ∀ t, Computed g len t →
@@ -341,9 +363,11 @@ theorem core_ok [VG.Proof.Rsa.X86.BatchLaw] {g : Geometry} {len : Nat} {s : Stat
       fun t ⟨ht, kt, rt⟩ => post t ht ?_ ((Ku.mono (by decide)).trans (rt.mono (by decide)))
     rw [← Mu]
     exact VG.Proof.RsaKeyGen.X86.KeyRuntime.OutsS.of_outs (kt.mono (by decide) (by decide))
-  · refine WP.mono (divRems_ok (hc.mem hu Mu)) fun t ⟨ht, kt, rt⟩ =>
+  · obtain spu : u.gpr .esp = s.gpr .esp := (Ku.1 .esp (by decide)).trans (Rc.1 .esp (by decide))
+    refine WP.mono (divRems_ok (hc.mem hu Mu) (gate.room.rtTop.of_esp spu)) fun t ⟨ht, kt, rt⟩ =>
       post t ht ?_ ((Ku.mono (by decide)).trans rt)
     rw [← Mu]
-    exact VG.Proof.RsaKeyGen.X86.KeyRuntime.OutsS.of_outs (kt.mono (by decide) (by decide))
+    exact VG.Proof.RsaKeyGen.X86.KeyRuntime.OutsS.of_keepR ((kt.sp spu).mono (by decide) (by decide)) (k := 0)
+      (by simp) (by decide) gate.room.1
 
 end VG.Proof.Rsa.X86.CrtValuesRt

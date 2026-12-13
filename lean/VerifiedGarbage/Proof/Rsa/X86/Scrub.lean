@@ -39,6 +39,7 @@ public import VerifiedGarbage.Spec.Rsa.RecoverDet
 public import VerifiedGarbage.Spec.RsaKeyGen
 public import VerifiedGarbage.TCB.X86.Isa
 import VerifiedGarbage.Proof.Bignum.MemoryFrame
+import VerifiedGarbage.Proof.Bignum.X86.ArgumentFrame
 import VerifiedGarbage.Proof.Bignum.Octets
 import VerifiedGarbage.Proof.Bignum.Words
 import VerifiedGarbage.Proof.Bignum.X86.ExponentCheck
@@ -228,7 +229,60 @@ theorem pLen_ok {g : CallGeometry} {t : State} (h : Inputs g t) (m : Mem) :
   argLen_ok h m (i := if g.full then 3 else 2) (by cases g.full <;> decide) (by cases g.full <;> rfl)
     (by cases g.full <;> decide)
 
-theorem loads_ok {g : CallGeometry} {s : State} (h : Inputs g s) (len : Lengths g) :
+/-- The stack arguments the chain's call stays below, from those the function reads. -/
+theorem rtTop_of_span {full : Bool} {s : State}
+    (fit : (s.gpr .esp).toNat + VG.Proof.Rsa.X86.KeyCheck.argSpan full ≤ 2 ^ 32) :
+    VG.Proof.Rsa.X86.KeyRt.RtTop (VG.Impl.Rsa.X86.KeyCheckRt.lay full) s := by
+  unfold VG.Proof.Rsa.X86.KeyRt.RtTop
+  simp only [VG.Proof.Rsa.X86.KeyCheck.argSpan, VG.Impl.Rsa.X86.KeyCheckRt.lay] at fit ⊢
+  constructor <;> omega_using [fit]
+
+/-- `Inputs.after`, through a run that also stores a call's return address below `esp`. -/
+theorem Inputs.afterR {g : CallGeometry} {s t : State} {regs : List Reg} (h : Inputs g s)
+    (rest : Keeps regs s t) (di : .edi ∉ regs) (sp : .esp ∉ regs)
+    (fit : (s.gpr .esp).toNat + VG.Proof.Rsa.X86.KeyCheck.argSpan g.full ≤ 2 ^ 32)
+    (frame : Frame (g.writes ++ [⟨(s.gpr .esp - 4).setWidth 64, 4⟩]) s.mem t.mem) : Inputs g t := by
+  have sp4 : 4 ≤ (s.gpr .esp).toNat := (VG.Proof.Rsa.X86.KeyRt.Scr.room4 h.ws.workspace).1
+  refine ⟨h.ws.rest rest di sp, h.lower, h.upper, ?_, ?_, h.inputPositive, h.inputBound,
+    h.inputFit, ?_, h.inputApart⟩
+  · refine fun i hi => (h.arguments i hi).frame rest sp frame fun r hr => ?_
+    rcases List.mem_append.mp hr with hr | hr
+    · exact h.stackApart i hi r hr
+    · obtain rfl := List.mem_singleton.mp hr
+      exact VG.Proof.Rsa.X86.KeyRt.stackArg_ret sp4 (by
+        simp only [VG.Proof.Rsa.X86.KeyCheck.argSpan] at fit; omega_using [fit, hi])
+  · intro i hi r hr
+    rw [show VG.Proof.Dsa.X86.stackAddress t i = VG.Proof.Dsa.X86.stackAddress s i by
+      simp only [VG.Proof.Dsa.X86.stackAddress, rest.1 _ sp]]
+    exact h.stackApart i hi r hr
+  · intro j hj; rw [rest.2.1, rest.2.2]; exact h.inputRead j hj
+
+/-- A frame of the body's arrays and header words and a return address, as one of the bytes from
+16 on of the working space and the return address. -/
+theorem keepR_body {B : Addr} {Z w : Nat} {js ds : List Nat} {sp : BitVec 32} {m m' : Mem}
+    (header : hdr ≤ Z) (k : KeepR B w js ds sp m m') (hj : ∀ j ∈ js, arr w j + S w ≤ Z)
+    (hd : ∀ d ∈ ds, 16 ≤ d ∧ d + 4 ≤ hdr) : VG.Proof.Mont.Outs B [(16, Z - 16), retR B sp] m m' := by
+  intro a ha
+  apply k a
+  intro r hr
+  have h16 := ha _ (List.mem_cons_self ..)
+  rcases List.mem_append.mp hr with hr | hr
+  · simp only [ranges, List.mem_append, List.mem_map] at hr
+    rcases hr with ⟨j, jm, rfl⟩ | ⟨d, dm, rfl⟩
+    · have bound := hj j jm
+      have lower : hdr ≤ arr w j := Nat.le_add_right _ _
+      dsimp only at h16 ⊢
+      unfold hdr at header lower
+      omega_using [h16, bound, lower, header]
+    · have bound := hd d dm
+      dsimp only at h16 ⊢
+      unfold hdr at bound header
+      omega_using [header, h16, bound]
+  · obtain rfl := List.mem_singleton.mp hr
+    exact ha _ (by simp)
+
+theorem loads_ok {g : CallGeometry} {s : State} (h : Inputs g s) (len : Lengths g)
+    (fit : (s.gpr .esp).toNat + VG.Proof.Rsa.X86.KeyCheck.argSpan g.full ≤ 2 ^ 32) :
     WP isa (VG.Impl.Rsa.X86.KeyCheckRt.loads g.full) s fun t => Inputs g t ∧
       BodyIn (geometry g) (numbers g s.mem) t ∧
       Outside g.base 16 (g.size - 16) s.mem t.mem ∧
@@ -261,9 +315,10 @@ theorem loads_ok {g : CallGeometry} {s : State} (h : Inputs g s) (len : Lengths 
     fun t ⟨ht, kt, vt, tt, rt⟩ => ?_
   rw [loadValues_frame h Oz _ _ (fun p hp => (inputs_fit _ p hp).1), loaded_values] at vt
   have kt' : Keep g.base (2 * g.n) (List.range nArr) [] z.mem t.mem := by rw [← kwEq]; exact kt
-  exact ⟨ht, ⟨inputsRt ht len, vt, tt, qLen_ok ht s.mem, pLen_ok ht s.mem⟩,
-    Bz.trans (hz.keepBody kt' (fun j hj => List.mem_range.mp hj) (by simp)),
-    (kz.mono (by decide)).trans rt⟩
+  have K : Keeps [.eax, .ebx, .ecx, .edx, .ebp, .esi] s t := (kz.mono (by decide)).trans rt
+  exact ⟨ht, ⟨inputsRt ht len, vt, tt, qLen_ok ht s.mem, pLen_ok ht s.mem,
+      rtTop_of_span (by rw [K.1 .esp (by decide)]; exact fit)⟩,
+    Bz.trans (hz.keepBody kt' (fun j hj => List.mem_range.mp hj) (by simp)), K⟩
 end VG.Proof.Rsa.X86.KeyCheck
 
 end
@@ -521,21 +576,25 @@ open VG.Proof.Rsa.X86.Keys
 theorem sized_ok {g : CallGeometry} {s : State} (h : Inputs g s) (len : Lengths g)
     (b : Bounds (geometry g) (g.args 1).toNat (numbers g s.mem))
     (hm : Spec.Rsa.modulusValid (numbers g s.mem).n (g.args 1).toNat = true)
-    (he : Spec.Rsa.exponentValid (numbers g s.mem).e = true) :
+    (he : Spec.Rsa.exponentValid (numbers g s.mem).e = true)
+    (fit : (s.gpr .esp).toNat + VG.Proof.Rsa.X86.KeyCheck.argSpan g.full ≤ 2 ^ 32) :
     WP isa (VG.Impl.Rsa.X86.KeyCheckRt.sized g.full) s fun t => Inputs g t ∧
       t.gpr .eax = BitVec.ofNat 32 (validity g.full (g.args 1).toNat (numbers g s.mem)).toNat ∧
-      Outside g.base 16 (g.size - 16) s.mem t.mem ∧
+      VG.Proof.Mont.Outs g.base [(16, g.size - 16), retR g.base (t.gpr .esp)] s.mem t.mem ∧
       Keeps [.eax, .ebx, .ecx, .edx, .ebp, .esi] s t := by
   have kwEq : VG.Proof.Rsa.X86.KeyRt.kw (g.args 1).toNat = 2 * g.n := by rw [len.width]
   unfold VG.Impl.Rsa.X86.KeyCheckRt.sized
   rw [wp_seqs_cons (List.cons_ne_nil _ _)]
-  refine WP.mono (loads_ok h len) fun u ⟨hu, bu, fu, ru⟩ => ?_
+  refine WP.mono (loads_ok h len fit) fun u ⟨hu, bu, fu, ru⟩ => ?_
   rw [wp_seqs_cons (List.cons_ne_nil _ _)]
   refine WP.mono (checks_ok bu b hm he) fun v ⟨A, live, hv⟩ => ?_
-  have full := VG.Proof.Rsa.X86.KeyRt.keep_outside bu.ws.ws hv.keep (fun j hj => List.mem_range.mp hj) (by decide)
-  have keep' : Keep g.base (2 * g.n) (List.range nArr) bodySlots u.mem v.mem := by rw [← kwEq]; exact hv.keep
-  have body := hu.keepBody keep' (fun j hj => List.mem_range.mp hj) (by decide)
-  have iv := hu.after hv.rest (by decide) (by decide) (hu.scratchFrame full)
+  have espU : u.gpr .esp = s.gpr .esp := ru.1 .esp (by decide)
+  have espV : v.gpr .esp = u.gpr .esp := hv.rest.1 .esp (by decide)
+  have hdZ := bu.ws.ws.hdr_le
+  have F := hv.keep.frame bu.ws.retFar (fun j hj => bu.ws.ws.arr_fit (List.mem_range.mp hj))
+    (fun d hd => Nat.le_trans (bodySlots_hdr d hd) hdZ)
+  have body := keepR_body hdZ hv.keep (fun j hj => bu.ws.ws.arr_fit (List.mem_range.mp hj)) (by decide)
+  have iv := hu.afterR hv.rest (by decide) (by decide) (by rw [espU]; exact fit) F
   refine wp_movS (readSrc_sc iv.ws.workspace (by have := iv.ws.hdr_le; unfold sMask hdr at *; omega_using [this]))
     fun t T _ => WP.block_nil ?_
   refine ⟨iv.after T.keeps (by decide) (by decide) (by rw [T.mem]; exact Frame.refl _ _), ?_, ?_, ?_⟩
@@ -543,7 +602,9 @@ theorem sized_ok {g : CallGeometry} {s : State} (h : Inputs g s) (len : Lengths 
     rw [T.gpr]
     change slot v.mem (geometry g).B sMask = _
     rw [hv.mask, show (geometry g).full = g.full from rfl]; cases validity g.full (g.args 1).toNat (numbers g s.mem) <;> rfl
-  · rw [T.mem]; exact fu.trans body
+  · rw [T.mem, T.keeps.1 .esp (by decide), espV]
+    intro x hx
+    exact (body x hx).trans (fu x (hx _ (List.mem_cons_self ..)))
   · exact ru.trans ((hv.rest.mono (by decide)).trans (T.keeps.mono (by decide)))
 /-- The checks run, whatever the numbers. -/
 theorem bodies_ok {g : Geo} {v : Vals} {s : State} (h : BodyIn g v s) :
@@ -555,15 +616,18 @@ theorem bodies_ok {g : Geo} {v : Vals} {s : State} (h : BodyIn g v s) :
   · exact WP.mono (keyBody_ok h) fun _ ⟨_, _, _, _, _, _, _, A, live, ht⟩ => ⟨A, live, _, ht⟩
 
 /-- `sized` runs from `Inputs`, whatever the numbers. -/
-theorem sized_wp {g : CallGeometry} {s : State} (h : Inputs g s) (len : Lengths g) :
+theorem sized_wp {g : CallGeometry} {s : State} (h : Inputs g s) (len : Lengths g)
+    (fit : (s.gpr .esp).toNat + VG.Proof.Rsa.X86.KeyCheck.argSpan g.full ≤ 2 ^ 32) :
     WP isa (VG.Impl.Rsa.X86.KeyCheckRt.sized g.full) s fun t => Inputs g t := by
   unfold VG.Impl.Rsa.X86.KeyCheckRt.sized
   rw [wp_seqs_cons (List.cons_ne_nil _ _)]
-  refine WP.mono (loads_ok h len) fun u ⟨hu, bu, _, _⟩ => ?_
+  refine WP.mono (loads_ok h len fit) fun u ⟨hu, bu, _, ru⟩ => ?_
   rw [wp_seqs_cons (List.cons_ne_nil _ _)]
   refine WP.mono (bodies_ok bu) fun v ⟨A, live, c, hv⟩ => ?_
-  have full := VG.Proof.Rsa.X86.KeyRt.keep_outside bu.ws.ws hv.keep (fun j hj => List.mem_range.mp hj) (by decide)
-  have iv := hu.after hv.rest (by decide) (by decide) (hu.scratchFrame full)
+  have espU : u.gpr .esp = s.gpr .esp := ru.1 .esp (by decide)
+  have F := hv.keep.frame bu.ws.retFar (fun j hj => bu.ws.ws.arr_fit (List.mem_range.mp hj))
+    (fun d hd => Nat.le_trans (bodySlots_hdr d hd) bu.ws.ws.hdr_le)
+  have iv := hu.afterR hv.rest (by decide) (by decide) (by rw [espU]; exact fit) F
   refine wp_movS (readSrc_sc iv.ws.workspace (by have := iv.ws.hdr_le; unfold sMask hdr at *; omega_using [this]))
     fun t T _ => WP.block_nil ?_
   exact iv.after T.keeps (by decide) (by decide) (by rw [T.mem]; exact Frame.refl _ _)
@@ -584,11 +648,12 @@ open VG.Impl.Rsa.X86.KeyCheck
 
 def Post (g : CallGeometry) (m : Mem) (t : State) : Prop := Inputs g t ∧
   t.gpr .eax = BitVec.ofNat 32 (validity g.full (g.args 1).toNat (numbers g m)).toNat ∧
-  Outside g.base 16 (g.size - 16) m t.mem
+  VG.Proof.Mont.Outs g.base [(16, g.size - 16), VG.Proof.Rsa.X86.Keys.retR g.base (t.gpr .esp)] m t.mem
 
 theorem checkExponent_ok {g : CallGeometry} {s : State} (h : Inputs g s) (len : Lengths g)
     (b : Bounds (geometry g) (g.args 1).toNat (numbers g s.mem))
-    (hm : Spec.Rsa.modulusValid (numbers g s.mem).n (g.args 1).toNat = true) :
+    (hm : Spec.Rsa.modulusValid (numbers g s.mem).n (g.args 1).toNat = true)
+    (fit : (s.gpr .esp).toNat + VG.Proof.Rsa.X86.KeyCheck.argSpan g.full ≤ 2 ^ 32) :
     WP isa (VG.Impl.Rsa.X86.KeyCheckRt.checkExponent g.full) s fun t => Post g s.mem t ∧
       Keeps [.eax, .ebx, .ecx, .edx, .ebp, .esi] s t := by
   unfold VG.Impl.Rsa.X86.KeyCheckRt.checkExponent
@@ -603,15 +668,17 @@ theorem checkExponent_ok {g : CallGeometry} {s : State} (h : Inputs g s) (len : 
     refine WP.mono (failure_ok hv) fun t ⟨ht, zero, mt, rt⟩ => ?_
     refine ⟨⟨ht, ?_, ?_⟩, rest.trans (rt.mono (by decide))⟩
     · rw [invalid_exponent _ _ _ invalid]; exact zero
-    · rw [mt, mem]; exact Outside.refl _ _ _ _
+    · rw [mt, mem]; exact VG.Proof.Mont.Outs.refl _ _ _
   · intro good
     have accepted : Spec.Rsa.exponentValid (numbers g s.mem).e = true := by simpa using good
-    refine WP.mono (sized_ok hv len (mem ▸ b) (mem ▸ hm) (mem ▸ accepted))
+    refine WP.mono (sized_ok hv len (mem ▸ b) (mem ▸ hm) (mem ▸ accepted)
+      (by rw [rest.1 .esp (by decide)]; exact fit))
       fun t ⟨ht, value, frame, rt⟩ => ?_
     exact ⟨⟨ht, mem ▸ value, mem ▸ frame⟩, rest.trans rt⟩
 
 theorem body_ok {g : CallGeometry} {s : State} (h : Inputs g s) (len : Lengths g)
-    (b : Bounds (geometry g) (g.args 1).toNat (numbers g s.mem)) :
+    (b : Bounds (geometry g) (g.args 1).toNat (numbers g s.mem))
+    (fit : (s.gpr .esp).toNat + VG.Proof.Rsa.X86.KeyCheck.argSpan g.full ≤ 2 ^ 32) :
     WP isa (VG.Impl.Rsa.X86.KeyCheckRt.body g.full) s fun t => Post g s.mem t ∧
       Keeps [.eax, .ebx, .ecx, .edx, .ebp, .esi] s t := by
   unfold VG.Impl.Rsa.X86.KeyCheckRt.body
@@ -619,13 +686,14 @@ theorem body_ok {g : CallGeometry} {s : State} (h : Inputs g s) (len : Lengths g
   have hu := h.after rest (by decide) (by decide) (by rw [mem]; exact Frame.refl _ _)
   refine WP.ite (Spec.Rsa.modulusValid (numbers g s.mem).n (g.args 1).toNat) flag ?_ ?_
   · intro accepted
-    refine WP.mono (checkExponent_ok hu len (mem ▸ b) (mem ▸ accepted)) fun t ⟨post, rt⟩ => ?_
+    refine WP.mono (checkExponent_ok hu len (mem ▸ b) (mem ▸ accepted)
+      (by rw [rest.1 .esp (by decide)]; exact fit)) fun t ⟨post, rt⟩ => ?_
     exact ⟨mem ▸ post, rest.trans rt⟩
   · intro rejected
     refine WP.mono (failure_ok hu) fun t ⟨ht, zero, mt, rt⟩ => ?_
     refine ⟨⟨ht, ?_, ?_⟩, rest.trans (rt.mono (by decide))⟩
     · rw [invalid_modulus _ _ _ rejected]; exact zero
-    · rw [mt, mem]; exact Outside.refl _ _ _ _
+    · rw [mt, mem]; exact VG.Proof.Mont.Outs.refl _ _ _
 end VG.Proof.Rsa.X86.KeyCheck
 
 end
@@ -765,6 +833,13 @@ theorem Run.frame {g : CallGeometry} {sp : BitVec 32} {u t : State} (h : Run g s
   ⟨h.1.after K di spn (h.1.scratchFrame O), ⟨⟨by rw [K.1 _ spn]; exact h.2.1.1.1, by rw [K.2.2, K.1 _ spn]; exact h.2.1.1.2⟩,
     by rw [K.1 _ spn]; exact h.2.1.2.1, by rw [K.2.2, K.1 _ spn]; exact h.2.1.2.2⟩, (K.1 _ spn).trans h.2.2⟩
 
+/-- A run through a frame of the working space and a call's return address. -/
+theorem Run.frameR {g : CallGeometry} {sp : BitVec 32} {u t : State} (h : Run g sp u) {rs : List Reg}
+    (K : Keeps rs u t) (di : .edi ∉ rs) (spn : .esp ∉ rs)
+    (F : Frame (g.writes ++ [⟨(u.gpr .esp - 4).setWidth 64, 4⟩]) u.mem t.mem) : Run g sp t :=
+  ⟨h.1.afterR K di spn h.2.1.1.1 F, ⟨⟨by rw [K.1 _ spn]; exact h.2.1.1.1, by rw [K.2.2, K.1 _ spn]; exact h.2.1.1.2⟩,
+    by rw [K.1 _ spn]; exact h.2.1.2.1, by rw [K.2.2, K.1 _ spn]; exact h.2.1.2.2⟩, (K.1 _ spn).trans h.2.2⟩
+
 theorem Run.agree {g : CallGeometry} {sp : BitVec 32} {t₁ t₂ : State} (h₁ : Run g sp t₁) (h₂ : Run g sp t₂) :
     VG.X86.Taint.Agree (τV g.full) t₁ t₂ :=
   agreeV h₁.1 h₂.1 h₁.2.1 h₂.2.1 (h₁.2.2.trans h₂.2.2.symm)
@@ -774,38 +849,69 @@ theorem Run.agree {g : CallGeometry} {sp : BitVec 32} {t₁ t₂ : State} (h₁ 
 /-- The frame of the checks, from the state `u` they start from: `Stg` without the values. -/
 structure Fm (G : Geo) (u t : State) : Prop where
   ws : VG.Proof.Rsa.X86.KeyRt.RtWs G.L t G.B G.Z G.len nArr
-  keep : Keep G.B G.w (List.range nArr) bodySlots u.mem t.mem
+  keep : KeepR G.B G.w (List.range nArr) bodySlots (u.gpr .esp) u.mem t.mem
   rest : Keeps bodyRegs u t
   mask : slot t.mem G.B sMask ≤ 1
+  tp : VG.Proof.Rsa.X86.KeyRt.RtTop G.L u
 
 theorem Stg.fm {G : Geo} {u t : State} {A : Nat → Nat} {live : List Nat} {c : Bool} (h : Stg G u A live c t) :
-    Fm G u t := ⟨h.ws, h.keep, h.rest, bit_le h.mask⟩
+    Fm G u t := ⟨h.ws, h.keep, h.rest, bit_le h.mask, h.tp⟩
+
+theorem Fm.esp {G : Geo} {u t : State} (h : Fm G u t) : t.gpr .esp = u.gpr .esp := h.rest.1 .esp (by decide)
 
 theorem Fm.next {G : Geo} {u s t : State} (h : Fm G u s) {js ds : List Nat} {rs : List Reg}
     (hw : VG.Proof.Rsa.X86.KeyRt.RtWs G.L t G.B G.Z G.len nArr)
     (k : Keep G.B G.w js ds s.mem t.mem) (hjs : ∀ j ∈ js, j < nArr) (hds : ∀ d ∈ ds, d ∈ bodySlots)
     (r : Keeps rs s t) (hrs : ∀ x ∈ rs, x ∈ bodyRegs) (mk : slot t.mem G.B sMask ≤ 1) : Fm G u t :=
-  ⟨hw, h.keep.trans (k.mono (fun j hj => List.mem_range.2 (hjs j hj)) hds), h.rest.trans (r.mono hrs), mk⟩
+  ⟨hw, h.keep.trans (k.keepR.mono (fun j hj => List.mem_range.2 (hjs j hj)) hds), h.rest.trans (r.mono hrs), mk,
+    h.tp⟩
+
+/-- `Fm.next` through a call's return address. -/
+theorem Fm.nextR {G : Geo} {u s t : State} (h : Fm G u s) {js ds : List Nat} {rs : List Reg}
+    (hw : VG.Proof.Rsa.X86.KeyRt.RtWs G.L t G.B G.Z G.len nArr)
+    (k : KeepR G.B G.w js ds (s.gpr .esp) s.mem t.mem) (hjs : ∀ j ∈ js, j < nArr) (hds : ∀ d ∈ ds, d ∈ bodySlots)
+    (r : Keeps rs s t) (hrs : ∀ x ∈ rs, x ∈ bodyRegs) (mk : slot t.mem G.B sMask ≤ 1) : Fm G u t :=
+  ⟨hw, h.keep.trans ((k.sp h.esp).mono (fun j hj => List.mem_range.2 (hjs j hj)) hds), h.rest.trans (r.mono hrs),
+    mk, h.tp⟩
+
+theorem Fm.mask_keepR {G : Geo} {u s : State} (h : Fm G u s) {js ds : List Nat} {m' : Mem}
+    (k : KeepR G.B G.w js ds (s.gpr .esp) s.mem m') (hd : ∀ d ∈ ds, sMask + 4 ≤ d ∨ d + 4 ≤ sMask) :
+    slot m' G.B sMask ≤ 1 := by
+  rw [k.slot h.ws.retFar (by decide) h.ws.ws.hdr_le hd]; exact h.mask
 
 theorem Fm.mask_keep {G : Geo} {u s : State} (h : Fm G u s) {js ds : List Nat} {m' : Mem}
     (k : Keep G.B G.w js ds s.mem m') (hd : ∀ d ∈ ds, sMask + 4 ≤ d ∨ d + 4 ≤ sMask) :
     slot m' G.B sMask ≤ 1 := by
   rw [k.slot (by decide) hd]; exact h.mask
 
+/-- An argument from where the checks started. -/
+theorem Fm.arg {G : Geo} {u t : State} (h : Fm G u t) {i : Nat} {x : BitVec 32}
+    (a : VG.Proof.Bignum.X86.CallArgument u G.B G.Z i x) (hi : i ≤ G.L.ws) :
+    VG.Proof.Bignum.X86.CallArgument t G.B G.Z i x := by
+  have far : RetFar G.B (u.gpr .esp) G.Z := by rw [← h.esp]; exact h.ws.retFar
+  have sp4 : 4 ≤ (u.gpr .esp).toNat := by have := h.ws.ws.workspace.stk.1; rw [h.esp] at this; omega_using [this]
+  refine a.frame h.rest (by decide) (h.keep.frame far (fun j hj => h.ws.ws.arr_fit (List.mem_range.mp hj))
+    (fun d hd => Nat.le_trans (bodySlots_hdr d hd) h.ws.ws.hdr_le)) fun r hr => ?_
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl
+  · exact a.stack.apart
+  · exact VG.Proof.Rsa.X86.KeyRt.stackArg_ret sp4 (by have := h.tp.2; omega_using [this, hi])
+
 /-- A run's frame from its start. -/
 theorem Fm.run {g : CallGeometry} {sp : BitVec 32} {u t : State} (h : Fm (geometry g) u t) (r : Run g sp u) :
-    Run g sp t :=
-  r.frame h.rest (by decide) (by decide)
-    (VG.Proof.Rsa.X86.KeyRt.keep_outside h.ws.ws h.keep (fun j hj => List.mem_range.mp hj) (by decide))
+    Run g sp t := by
+  have far : RetFar g.base (u.gpr .esp) g.size := by rw [← h.esp]; exact h.ws.retFar
+  exact r.frameR h.rest (by decide) (by decide) (h.keep.frame far (fun j hj => h.ws.ws.arr_fit (List.mem_range.mp hj))
+    (fun d hd => Nat.le_trans (bodySlots_hdr d hd) h.ws.ws.hdr_le))
 
 /-! ## The frame through the pieces of the word steps -/
 
 theorem fm_ltA {G : Geo} {u t : State} (h : Fm G u t) {a b : Nat} (ha : a < nArr) (hb : b < nArr) :
     WP isa (seqs (ltA G.full a b)) t (Fm G u) := by
   rw [ltA, wp_seqs_cons (by simp)]
-  refine WP.mono (VG.Proof.Rsa.X86.KeyRt.sub3_ok h.ws (o := aW) (a := a) (b := b) (by decide) ha hb)
-    fun t1 ⟨h1, k1, _, b1, r1⟩ => ?_
-  have f1 := h.next h1 k1 (by decide) (by simp) r1 subRegs_body (h.mask_keep k1 (by simp))
+  refine WP.mono (VG.Proof.Rsa.X86.KeyRt.sub3_ok h.ws (o := aW) (a := a) (b := b) (by decide) ha hb
+    (h.tp.of_esp h.esp)) fun t1 ⟨h1, k1, _, b1, r1⟩ => ?_
+  have f1 := h.nextR h1 k1 (by decide) (by simp) r1 subRegs_body (h.mask_keepR k1 (by simp))
   rw [wp_seqs_cons (by simp)]
   refine WP.mono (VG.Proof.Rsa.X86.KeyRt.storeSlot_ok h1 (d := sF) (by decide) .ebx) fun t2 ⟨h2, k2, e2, r2⟩ => ?_
   have f2 := f1.next h2 k2 (by simp) (by decide) r2 (by simp) (f1.mask_keep k2 (by decide))
@@ -820,8 +926,8 @@ theorem fm_eqA {G : Geo} {u t : State} (h : Fm G u t) {a b : Nat} (ha : a < nArr
     WP isa (seqs (eqA G.full a b)) t (Fm G u) := by
   rw [eqA, wp_seqs_cons (by simp)]
   refine WP.mono (VG.Proof.Rsa.X86.KeyRt.eqS_ok h.ws (d := sF) (a := a) (b := b) (t := aW) (by decide) ha hb haW hbW
-    (by decide)) fun t1 ⟨h1, k1, e1, r1⟩ => ?_
-  have f1 := h.next h1 k1 (by decide) (by decide) r1 opRegs_body (h.mask_keep k1 (by decide))
+    (by decide) (h.tp.of_esp h.esp)) fun t1 ⟨h1, k1, e1, r1⟩ => ?_
+  have f1 := h.nextR h1 k1 (by decide) (by decide) r1 opRegs_body (h.mask_keepR k1 (by decide))
   show WP isa (.block acc) t1 _
   unfold acc
   refine WP.mono (VG.Proof.Rsa.X86.KeyRt.andS_ok h1 (d := sMask) (a := sMask) (b := sF) (by decide) (by decide)
@@ -865,8 +971,7 @@ theorem WIn.run {g : CallGeometry} {sp : BitVec 32} {a : Nat} {u t : State} (h :
 
 theorem WIn.mlen {g : CallGeometry} {sp : BitVec 32} {a : Nat} {u t : State} (h : WIn g sp a u t) :
     MLen t g.base g.size (pLenArg g.full) a :=
-  h.2.2.1.keep h.2.1.rest (by decide)
-    (VG.Proof.Rsa.X86.KeyRt.keep_outside h.2.1.ws.ws h.2.1.keep (fun j hj => List.mem_range.mp hj) (by decide))
+  ⟨h.2.1.arg h.2.2.1.1 (pLen_le_ws _), h.2.2.1.2⟩
 
 theorem τV_regs (full : Bool) : ∀ r ∈ [Reg.edi, .esp], (τV full).regs.mem r = true := by
   intro r hr
@@ -1066,7 +1171,7 @@ theorem startBal_ok {g : CallGeometry} {sp : BitVec 32} {x : Vals × State} {t :
   obtain ⟨aq, -, haq, -, qarg⟩ := b.qLen
   have ep := r.1.arg parg hap (pLen_lt g.full)
   have eq := r.1.arg qarg haq (qLen_lt g.full)
-  refine WP.mono (h6.balanced_ok (h6.arg parg) (h6.arg qarg) hap haq (by decide))
+  refine WP.mono (h6.balanced_ok (h6.arg parg (pLen_le_ws _)) (h6.arg qarg (qLen_le_ws _)) hap haq (by decide))
     fun t7 ⟨h7, an, han, cn, _, hg⟩ => ⟨⟨r, b⟩, h7, ?_⟩
   have ea := (stg_run r h6).1.arg cn han (nLen_lt g.full)
   have nv : num t.mem g.base (geometry g).w aN = x.1.n := h6.arrs.get (by decide)
@@ -1198,7 +1303,7 @@ theorem guardPre_ok {g : CallGeometry} {sp : BitVec 32} {x : Vals × State} {t :
   rw [wp_seqs_cons (by simp)]
   refine WP.mono (h5.clrLow_ok (j := aM2) (by decide)) fun t6 h6 => ?_
   have h6' : Stg (geometry g) x.2 (aFin x.1) liveFin _ t6 := h6.congr rfl
-  refine WP.mono (h6'.balanced_ok (h6'.arg parg) (h6'.arg qarg) hap haq (by decide))
+  refine WP.mono (h6'.balanced_ok (h6'.arg parg (pLen_le_ws _)) (h6'.arg qarg (qLen_le_ws _)) hap haq (by decide))
     fun t7 ⟨h7, an, han, cn, _, hg⟩ => ⟨⟨r, b⟩, ⟨_, h7⟩, ?_⟩
   have ea := (stg_run r h6').1.arg cn han (nLen_lt g.full)
   have nv : num t6.mem g.base (geometry g).w aN = x.1.n := h6'.arrs.get (by decide)
@@ -1286,7 +1391,8 @@ theorem body_eq (full : Bool) : (if full then keyBody full else crtBody full) =
 
 theorem loads_run {g : CallGeometry} {sp : BitVec 32} {s t : State} (h : Run g sp s) (it : Inputs g t)
     (K : Keeps [.eax, .ebx, .ecx, .edx, .ebp, .esi] s t) : Run g sp t :=
-  ⟨it, ⟨by rw [K.1 _ (by decide)]; exact h.2.1.1, by rw [K.2.2, K.1 _ (by decide)]; exact h.2.1.2⟩,
+  ⟨it, ⟨⟨by rw [K.1 _ (by decide)]; exact h.2.1.1.1, by rw [K.2.2, K.1 _ (by decide)]; exact h.2.1.1.2⟩,
+    by rw [K.1 _ (by decide)]; exact h.2.1.2.1, by rw [K.2.2, K.1 _ (by decide)]; exact h.2.1.2.2⟩,
     (K.1 _ (by decide)).trans h.2.2⟩
 
 /-- Two runs of `sized` with the same `n` leak the same trace. -/
@@ -1302,8 +1408,8 @@ theorem sized_relCT (g : CallGeometry) (len : Lengths g) (sp : BitVec 32) :
       (P := fun s₁ s₂ => (Run g sp s₁ ∧ Run g sp s₂) ∧ inputBytes g s₁.mem 0 = inputBytes g s₂.mem 0)
       (fun t₁ t₂ h => h.1.1.agree h.1.2) hc)
       (F := fun (σ t : State) => Run g sp t ∧ BodyIn (geometry g) (numbers g σ.mem) t) fun s₁ s₂ h =>
-        ⟨WP.mono (loads_ok h.1.1.1 len) fun t ⟨it, b, _, K⟩ => ⟨loads_run h.1.1 it K, b⟩,
-          WP.mono (loads_ok h.1.2.1 len) fun t ⟨it, b, _, K⟩ => ⟨loads_run h.1.2 it K, b⟩⟩
+        ⟨WP.mono (loads_ok h.1.1.1 len h.1.1.2.1.1.1) fun t ⟨it, b, _, K⟩ => ⟨loads_run h.1.1 it K, b⟩,
+          WP.mono (loads_ok h.1.2.1 len h.1.2.2.1.1.1) fun t ⟨it, b, _, K⟩ => ⟨loads_run h.1.2 it K, b⟩⟩
     refine T.mono (fun _ _ h => h) ?_
     rintro t₁ t₂ ⟨_, σ₁, σ₂, hp, ⟨r₁, b₁⟩, ⟨r₂, b₂⟩⟩
     refine ⟨(numbers g σ₁.mem, t₁), (numbers g σ₂.mem, t₂), ?_, ⟨⟨r₁, b₁⟩, rfl⟩, ⟨⟨r₂, b₂⟩, rfl⟩⟩
@@ -1361,7 +1467,7 @@ theorem sizedNarrow_relCT (g : CallGeometry) (len : Lengths g) (sp : BitVec 32) 
     exact Covers.of_mem (by simpa using S.1.ws.workspace.wr)
   have wp : ∀ {s : State}, SizedAt g sp s →
       ∃ F, WP isa (sized g.full) (s.withRegions (s.rd ++ s.wr) g.writes) F :=
-    fun S => ⟨_, sized_wp (narrow_inputs S.1) len⟩
+    fun S => ⟨_, sized_wp (narrow_inputs S.1) len (by rw [State.withRegions_gpr, S.2.1]; exact S.2.2.1)⟩
   exact ⟨Covers.append_left (Covers.refl _) (Covers.right (cov S₁)), cov S₁,
     Covers.append_left (Covers.refl _) (Covers.right (cov S₂)), cov S₂, wp S₁, wp S₂,
     ⟨narrow_run S₁, narrow_run S₂⟩, hn⟩
@@ -1740,8 +1846,9 @@ theorem operation_trace {full : Bool} {s t : State} (a : ABI full s) (b : ABI fu
             exact VG.X86.Taint.frame_disjoint (by have := a.stackBound; omega_using [this]) a.retApart a.argsApart
           have eq2 := (body_relCT (caller full s) len _ fit apart _ _ _ _ _ _
             ⟨⟨pair, rfl⟩, same 0 (by cases full <;> decide) modulus, same 1 (by cases full <;> decide) exponent⟩ e2 f2).1
-          obtain ⟨hx, kx⟩ := wp_result (body_ok hs len (a.numberBounds u.mem)) e2
-          obtain ⟨hy, ky⟩ := wp_result (body_ok hv len (a.numberBounds v.mem)) f2
+          obtain ⟨hx, kx⟩ := wp_result (body_ok hs len (a.numberBounds u.mem) fit) e2
+          obtain ⟨hy, ky⟩ := wp_result (body_ok hv len (a.numberBounds v.mem)
+            (by rw [← ((ks.1 _ (by decide)).trans (sp.trans (kt.1 _ (by decide)).symm))]; exact fit)) f2
           have next := pair.after hx.1 hy.1 kx ky (by decide)
           have eq3 := (publicRestore_relCT _ _ _ _ _ _ next.workspace e3 f3).1
           rw [eq1, eq2, eq3]
@@ -1773,21 +1880,25 @@ open VG.Proof.Bignum hiding off Outside
 open VG.Proof.Bignum.X86 VG.Impl.Bignum.X86
 open VG.Impl.Rsa.X86.KeyCheck
 
-theorem body_saved {g : CallGeometry} {s : State} {m m' : Mem} {regs : Reg → BitVec 32}
-    (h : Inputs g s) (f : Outside g.base 16 (g.size - 16) m m')
+theorem body_saved {g : CallGeometry} {s : State} {m m' : Mem} {regs : Reg → BitVec 32} {sp : BitVec 32}
+    (h : Inputs g s)
+    (f : VG.Proof.Mont.Outs g.base [(16, g.size - 16), VG.Proof.Rsa.X86.Keys.retR g.base sp] m m')
+    (far : VG.Proof.Rsa.X86.Keys.RetFar g.base sp g.size)
     (saved : Saved m (off g.base) regs PublicFn.savedRegisters) :
     Saved m' (off g.base) regs PublicFn.savedRegisters := by
   have low : 16 ≤ g.size := by have := h.ws.hdr_le; unfold VG.Impl.Rsa.X86.Keys.hdr at this; omega
-  have high : g.size ≤ 2 ^ 64 := by have := h.ws.workspace.nowrap; omega
-  have frame := outside_frame f (by omega)
   intro p hp
   have bound : p.2 + 4 ≤ 16 := by
     simp only [PublicFn.savedRegisters, List.mem_cons, List.not_mem_nil, or_false] at hp
     rcases hp with rfl | rfl | rfl | rfl <;> decide
-  refine (frame.readW (r := ⟨g.base, 16⟩) (Offset.contains_base _ bound (by omega)) ?_ (by decide)).trans (saved p hp)
+  refine Eq.trans (Mem.readW_congr fun i hi => ?_) (saved p hp)
+  have hi4 : i < 4 := by omega
+  apply f
+  rw [VG.Proof.Mont.ofs_off g.base (by omega)]
   intro r hr
-  obtain rfl := List.mem_singleton.mp hr
-  exact Offset.base_disjoint g.base (Nat.le_refl 16) (by omega)
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+  have := far.1
+  rcases hr with rfl | rfl <;> dsimp only <;> omega
 
 theorem operation_ok {full : Bool} {s : State} (a : ABI full s) :
     WP isa (VG.Impl.Rsa.X86.KeyCheckRt.code full) s fun t =>
@@ -1797,15 +1908,37 @@ theorem operation_ok {full : Bool} {s : State} (a : ABI full s) :
   have high : (caller full s).size ≤ 2 ^ 64 := by have := a.scratchBound; omega
   unfold VG.Impl.Rsa.X86.KeyCheckRt.code
   refine WP.seq (WP.mono (installed_ok a) fun u ⟨inputs, saved, ku, ou⟩ => ?_)
-  refine WP.seq (WP.mono (body_ok inputs a.lengths_ok (a.numberBounds u.mem))
+  have espU : u.gpr .esp = s.gpr .esp := ku.1 _ (by decide)
+  have span : argSpan full = 4 + 4 * (scratchArg full + 2) := by unfold argSpan; omega_using []
+  have fitU : (u.gpr .esp).toNat + argSpan (caller full s).full ≤ 2 ^ 32 := by
+    rw [espU]; change _ + argSpan full ≤ _; have := a.stackBound; omega_using [span, this]
+  refine WP.seq (WP.mono (body_ok inputs a.lengths_ok (a.numberBounds u.mem) fitU)
     fun v ⟨⟨iv, value, frame⟩, kv⟩ => ?_)
-  have saveV := body_saved inputs frame saved
-  have whole : Frame [⟨(caller full s).base, (caller full s).size⟩] s.mem v.mem := by
-    have f := outside_frame (ou.trans (frame.mono (by omega) (by omega))) (by omega)
-    simpa only [off, BitVec.ofNat_eq_ofNat, BitVec.add_zero] using f
-  have ret : v.mem.readW ((s.gpr .esp).setWidth 64) 32 = s.mem.readW ((s.gpr .esp).setWidth 64) 32 :=
-    whole.readW (Region.contains_self _ 4) (fun r hr => by
-      obtain rfl := List.mem_singleton.mp hr; exact a.retApart) (by decide)
+  have espV : v.gpr .esp = s.gpr .esp := (kv.1 _ (by decide)).trans espU
+  have far : VG.Proof.Rsa.X86.Keys.RetFar (caller full s).base (v.gpr .esp) (caller full s).size := by
+    rw [espV, ← espU]; exact VG.Proof.Rsa.X86.KeyRt.Scr.retFar inputs.ws.workspace
+  have saveV := body_saved inputs frame far saved
+  have sp4 : 4 ≤ (s.gpr .esp).toNat := by
+    have := (VG.Proof.Rsa.X86.KeyRt.Scr.room4 inputs.ws.workspace).1; rw [espU] at this; exact this
+  have ret : v.mem.readW ((s.gpr .esp).setWidth 64) 32 = s.mem.readW ((s.gpr .esp).setWidth 64) 32 := by
+    refine Mem.readW_congr fun i hi => ?_
+    have hi4 : i < 4 := by omega
+    have outW : ¬ (⟨(caller full s).base, (caller full s).size⟩ : Region).Contains
+        ((s.gpr .esp).setWidth 64 + BitVec.ofNat 64 i) 1 :=
+      fun c => a.retApart _ (by simp only [Region.Contains] at c ⊢; bv_omega) c
+    have o1 : (caller full s).size ≤ VG.Proof.Mont.ofs (caller full s).base ((s.gpr .esp).setWidth 64 + BitVec.ofNat 64 i) := by
+      simp only [Region.Contains] at outW; unfold VG.Proof.Mont.ofs; omega
+    rw [frame _ ?_, ou _ (.inr (by omega))]
+    intro r hr
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl
+    · dsimp only; omega
+    · rw [espV]
+      simp only [VG.Proof.Mont.ofs]
+      have := far.2
+      rw [espV] at this
+      simp only [VG.Proof.Mont.ofs] at this
+      bv_omega
   refine WP.mono (entryRestore_ok iv.ws.workspace low saveV) fun t restored => ?_
   refine ⟨?_, publicRestored_abi restored ((kv.1 _ (by decide)).trans (ku.1 _ (by decide))) ret⟩
   rw [numbers_entry a ou] at value
@@ -2145,13 +2278,27 @@ theorem recoverPrimesDet_scrubbed :
     spSafe := Proof.Rsa.X86.RtShape.recoverDet_spSafe }
     (recoverPrimesDetOut _)
 
+/-- `vg_rsa_check_key`'s postcondition reads only its result. -/
+theorem checkKeyOut (stack : Nat) :
+    PostOut (Spec.Rsa.checkKeyContract abi stack) (Spec.Rsa.checkKeySig.retBits 32) :=
+  postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ r hl => by
+      revert vs; refine forall_length (n := 18) ?_
+      intro _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ h
+      change @Curry.apply (Mem → Mem → BitVec _ → Prop)
+        [_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _] _ _ _ m₁ r at h
+      change @Curry.apply (Mem → Mem → BitVec _ → Prop)
+        [_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _] _ _ _ m₂ r
+      dsimp only [Curry.apply] at h ⊢
+      exact h
+
 /-- `vg_rsa_check_key`, with its cleanup, returns without secret residue. -/
 theorem checkKey_scrubbed :
     VerifiedScrubbed target Impl.Rsa.X86.Fn.checkKey (Proof.Rsa.X86.KeyCheck.contract true) 32 :=
-  verifiedScrubbed (api := Spec.Rsa.checkKeyApi) {
+  verifiedScrubbedAll (api := Spec.Rsa.checkKeyApi) {
     code := Impl.Rsa.X86.KeyCheckRt.code true
     verified := Proof.Rsa.X86.KeyCheck.verified true
     spSafe := Proof.Rsa.X86.RtShape.check_spSafe true }
+    (checkKeyOut 20)
 
 /-- `vg_rsa_crt_values`, with its cleanup, returns without secret residue. -/
 theorem crtValues_scrubbed :

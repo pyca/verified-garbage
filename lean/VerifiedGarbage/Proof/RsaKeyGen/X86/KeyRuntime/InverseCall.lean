@@ -4,6 +4,7 @@ public import VerifiedGarbage.Impl.RsaKeyGen.X86.KeyRuntime
 public import VerifiedGarbage.Proof.RsaKeyGen.X86.KeyRuntime.Workspace
 public import VerifiedGarbage.Proof.RsaKeyGen.X86.Inverse.ConstantTime
 public import VerifiedGarbage.Proof.Rsa.X86.InvLoop
+public import VerifiedGarbage.Proof.Rsa.X86.KeyWs
 public import VerifiedGarbage.Proof.Framework.X86.Call
 public import VerifiedGarbage.Proof.Framework.X86.CallWith
 public import VerifiedGarbage.Proof.RsaKeyGen.X86.KeyInverseFrame
@@ -177,6 +178,23 @@ theorem toFrame {R : List Region} (f : ∀ m m' : Mem, Outs B rs m m' → Frame 
     have := f _ _ moved x (fun r hr => hx r (List.mem_append_left _ hr))
     simp only [↓reduceIte] at this
     exact absurd this (by bv_omega)
+
+/-- What a run that stores a call's return address `k` bytes below `sp` keeps (`KeepR`), it keeps
+but on the stack below `sp` (`OutsS`). -/
+theorem of_keepR {sp' : BitVec 32} {w : Nat} {js ds : List Nat} {m m' : Mem} {k : Nat}
+    (h : VG.Proof.Rsa.X86.Keys.KeepR B w js ds sp' m m') (e : sp' = sp - BitVec.ofNat 32 k) (hk : k + 4 ≤ 52)
+    (low : 52 ≤ sp.toNat) : OutsS B sp (VG.Proof.Rsa.X86.Keys.ranges w js ds) m m' := by
+  intro x hx hz
+  apply h x
+  intro r hr
+  rcases List.mem_append.mp hr with hr | hr
+  · exact hx r hr
+  · obtain rfl := List.mem_singleton.mp hr
+    subst e
+    by_contra c
+    apply hz
+    simp only [ofs, Region.Contains] at c ⊢
+    bv_omega
 
 /-- Within the workspace, the changes are those of `Outs`. -/
 theorem outs {Z : Nat} (h : OutsS B sp rs m₁ m₂) (D : DeepStk sp B Z) (nowrap : B.toNat + Z ≤ 2 ^ 32) :

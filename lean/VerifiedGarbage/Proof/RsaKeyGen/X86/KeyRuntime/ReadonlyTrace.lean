@@ -239,7 +239,7 @@ theorem context_argumentWindow {s : State} {B : Addr} {Z : Nat} {p : BitVec 32} 
 address, lie outside the working space. -/
 theorem context_roomWindow {s : State} {B : Addr} {Z : Nat} {p : BitVec 32} {args : Nat → BitVec 32}
     (C : Context B Z p args s) (large : 160 ≤ Z) :
-    (⟨VG.X86.Taint.argByte s 16 - BitVec.ofNat 64 20, 20⟩ : Region).Disjoint ⟨B, Z⟩ := by
+    (⟨VG.X86.Taint.argByte s 16 - BitVec.ofNat 64 24, 24⟩ : Region).Disjoint ⟨B, Z⟩ := by
   have fit := C.fit
   have nowrap := C.scratch.nowrap
   have nat20 : (argsRegion p).base.toNat = p.toNat + 20 := by
@@ -254,24 +254,24 @@ theorem context_roomWindow {s : State} {B : Addr} {Z : Nat} {p : BitVec 32} {arg
   rw [nat20] at bounds
   have stack := C.scratch.stk
   rw [C.sp] at stack
-  have nat4 : (VG.X86.Taint.argByte s 16 - BitVec.ofNat 64 20).toNat = p.toNat - 4 := by
+  have nat4 : (VG.X86.Taint.argByte s 16 - BitVec.ofNat 64 24).toNat = p.toNat - 8 := by
     rw [BitVec.toNat_sub, nat16, BitVec.toNat_ofNat]
     have bound := p.isLt
     omega_using [stack.1]
   rcases stack.2 with before | after
   · have above : p.toNat + 92 ≤ B.toNat := by omega_using [large, bounds, before]
     apply Offset.disjoint_of_le
-    · change (VG.X86.Taint.argByte s 16 - BitVec.ofNat 64 20).toNat + 20 ≤ B.toNat
+    · change (VG.X86.Taint.argByte s 16 - BitVec.ofNat 64 24).toNat + 24 ≤ B.toNat
       rw [nat4]
       omega_using [above, stack.1]
     · change B.toNat + Z ≤ 2 ^ 64
       omega_using [nowrap]
   · apply Region.Disjoint.symm
     apply Offset.disjoint_of_le
-    · change B.toNat + Z ≤ (VG.X86.Taint.argByte s 16 - BitVec.ofNat 64 20).toNat
+    · change B.toNat + Z ≤ (VG.X86.Taint.argByte s 16 - BitVec.ofNat 64 24).toNat
       rw [nat4]
       omega_using [after]
-    · change (VG.X86.Taint.argByte s 16 - BitVec.ofNat 64 20).toNat + 20 ≤ 2 ^ 64
+    · change (VG.X86.Taint.argByte s 16 - BitVec.ofNat 64 24).toNat + 24 ≤ 2 ^ 64
       rw [nat4]
       omega_using [fit]
 
@@ -299,12 +299,12 @@ theorem readonly_wf {s : State} {B : Addr} {Z : Nat} {p : BitVec 32} {args : Nat
   · change (s.gpr .esp).toNat + 16 < 2 ^ 32
     rw [C.sp]
     omega_using [fit]
-  · change 20 ≤ (s.gpr .esp).toNat + 16
+  · change 24 ≤ (s.gpr .esp).toNat + 16
     have low := C.scratch.stk.1
     omega_using [low]
   · intro r hr
     obtain rfl := List.mem_singleton.mp hr
-    change (⟨VG.X86.Taint.argByte s 16 - BitVec.ofNat 64 20, 20⟩ : Region).Disjoint ⟨B, Z⟩
+    change (⟨VG.X86.Taint.argByte s 16 - BitVec.ofNat 64 24, 24⟩ : Region).Disjoint ⟨B, Z⟩
     exact context_roomWindow C large
 
 theorem readonly_agree {s t : State} {B : Addr} {Z : Nat} {p : BitVec 32} {args : Nat → BitVec 32}
