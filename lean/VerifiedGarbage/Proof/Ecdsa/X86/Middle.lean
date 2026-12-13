@@ -31,7 +31,7 @@ theorem middle_eq (c : Cfg) : c.middle = .seq (Mont.mulCall c.SP (c.sl XM) (c.sl
 
 /-- What `middle`'s field operations leave. -/
 structure MidPost (c : Cfg) (base : Addr) (s s' : State) : Prop where
-  scr : Scr s' base size
+  scr : Scr s' base size c.dep
   gpr : ∀ r, r ∉ clob → s'.gpr r = s.gpr r
   rd : s'.rd = s.rd
   wr : s'.wr = s.wr
@@ -58,7 +58,7 @@ theorem unch_slots {base : Addr} {m₁ m₂ : Mem} {o : Nat} {l : List Nat} {M :
     · exact List.mem_append_right _ (by simp [wkW])
 
 /-- The four field operations of `middle`. -/
-theorem midOps_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base size)
+theorem midOps_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base size c.dep)
     (hMP : ModOkW c.MP' size c.C.p s.mem base) (hMN : ModOkW c.MN' size c.C.n s.mem base)
     (hacc : sv c base s ACC < c.C.p) (hone : sv c base s ONE = 1) (hzero : sv c base s ZERO = 0)
     (hr2 : sv c base s R2N = 2 ^ (64 * c.n) * 2 ^ (64 * c.n) % c.C.n) {rest : Prog isa}

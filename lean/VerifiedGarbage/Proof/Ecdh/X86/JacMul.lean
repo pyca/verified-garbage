@@ -91,7 +91,7 @@ variable {c : Impl.Ecdsa.X86.Cfg}
 
 /-- Recoding preserves the original scalar and all existing arithmetic slots. -/
 theorem jwinPrep_ok (h4 : c.n = 4) {s : State} {base : Addr}
-    (hs : Scr s base size) :
+    {dd : Nat} (hs : Scr s base size dd) :
     WP isa (Impl.Ecdh.X86.Cfg.jwinPrep c) s fun u =>
       (∀ t < 260, u.mem (off base (Impl.Ecdh.X86.Cfg.windowBits + t)) =
         if (sv c base s K + JacWinCfg.offset 52).testBit t then 1 else 0) ∧
@@ -180,9 +180,9 @@ open VG.Proof.Ecdsa.X86 VG.Proof.Ecdsa.Verify.X86 Spec.Weierstrass
 variable {c : Impl.Ecdsa.X86.Cfg}
 
 /-- The Jacobian product is canonical for every scalar and correct for valid scalars. -/
-theorem jwinMul_ok (hc : CfgOk c) (h4 : c.n = 4) (hC : Law c.C) (hM3 : AM3 c.C)
+theorem jwinMul_ok (hc : CfgOk c) (h4 : c.n = 4) (h0 : c.dep = 0) (hC : Law c.C) (hM3 : AM3 c.C)
     (hO : PrimeOrder c.C) (hn17 : c.C.n % 32 = 17) (hn64 : 64 ≤ c.C.n)
-    {s : State} {base : Addr} {g : Reg → BitVec 32} (hs : Scr s base size) (F : Fixed c base g s.mem)
+    {s : State} {base : Addr} {g : Reg → BitVec 32} (hs : Scr s base size c.dep) (F : Fixed c base g s.mem)
     {P : Point c.C} (hP : onCurve c.C P = true) (hP0 : P ≠ .infinity)
     (hpx : sv c base s PX < c.C.p) (hpy : sv c base s PY < c.C.p)
     (hQ : Rep c.C (tmv c.C c.n base s (c.sl PX)) (tmv c.C c.n base s (c.sl PY))
@@ -259,8 +259,8 @@ theorem jwinMul_ok (hc : CfgOk c) (h4 : c.n = 4) (hC : Law c.C) (hM3 : AM3 c.C)
     rw [h4]; exact wordsVal_lt _ _ _ 4
   obtain hi : Inv c.MP' base size c.C.p (·∈JWin.slots (Impl.Ecdh.X86.Cfg.jwinCfg c))
       (JWin.ro (Impl.Ecdh.X86.Cfg.jwinCfg c)) (tmv c.C c.n base s₂) s₂ :=
-    ⟨hs₂,modP_of hc F₂.mp,fun _ hx => List.mem_append_left _ hx,hlt,fun _ _ => rfl⟩
-  refine WP.mono (JWin.window_ok (jwinLay h4) (jwinWk hc h4)
+    ⟨hs₂.mono (Nat.zero_le _),modP_of hc F₂.mp,fun _ hx => List.mem_append_left _ hx,hlt,fun _ _ => rfl⟩
+  refine WP.mono (JWin.window_ok (jwinLay h4 h0) (jwinWk hc h4)
     (unitMod_pow_two hc.p_odd _) hC hM3 hO hP hP0 hn17 hn64 (hmont 1)
     (by change toM c.C.p (2^(64*c.n)) (c.mont 1)=1; exact toM_cmont hc 1)
     hi hJ hz F₂.zero hb hrec) fun u ⟨fu,Lu,qu⟩ => ?_

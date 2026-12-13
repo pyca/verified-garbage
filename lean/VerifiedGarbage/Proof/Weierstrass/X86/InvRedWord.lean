@@ -45,7 +45,7 @@ open VG VG.X86 VG.X86.Wp VG.Impl.Mont.X86 VG.Impl.Weierstrass.X86.Inv
   VG.Proof.Mont.X86 VG.Proof.Mont
 
 theorem quotientWord_ok {s : State} {base : Addr} {size src dst : Nat} (minv : BitVec 32)
-    (hs : Scr s base size) (ha : src + 4 ≤ size) (hd : dst + 4 ≤ size) :
+    {dd : Nat} (hs : Scr s base size dd) (ha : src + 4 ≤ size) (hd : dst + 4 ≤ size) :
     WP isa (.block (quotientWord src dst minv)) s fun u =>
       w32 u.mem base dst = w32 s.mem base src * minv.toNat % 2 ^ 32 ∧
       Keeps [.eax, .ecx, .edx] s u ∧ Outside base dst 4 s.mem u.mem := by
@@ -65,7 +65,7 @@ theorem quotientWord_ok {s : State} {base : Addr} {size src dst : Nat} (minv : B
     exact writeW32_outside _ _ _ (by omega_using [hd, hn])
 
 theorem addSignWord_ok {s : State} {base : Addr} {size dst : Nat}
-    (hs : Scr s base size) (hd : dst + 4 ≤ size) :
+    {dd : Nat} (hs : Scr s base size dd) (hd : dst + 4 ≤ size) :
     WP isa (.block (addSignWord dst)) s fun u =>
       w32 u.mem base dst = (w32 s.mem base dst + (s.gpr .esi).toNat) % 2 ^ 32 ∧
       Keeps [.eax] s u ∧ Outside base dst 4 s.mem u.mem := by

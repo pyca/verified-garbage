@@ -76,7 +76,7 @@ theorem wp_store8 {r : Reg8} {m : MemOp} {a : Addr} (ha : s.ea m = a)
 end
 
 /-- `[r + d]` where `r = edi + k`, in the working space. -/
-theorem _root_.VG.Proof.Mont.X86.Scr.ea_reg {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {r : Reg} {k d : Nat}
+theorem _root_.VG.Proof.Mont.X86.Scr.ea_reg {s : State} {base : Addr} {size dd : Nat} (hs : Scr s base size dd) {r : Reg} {k d : Nat}
     (hr : s.gpr r = s.gpr .edi + BitVec.ofNat 32 k) (hd : k + d < size) :
     s.ea (at_ r d) = off base (k + d) := by
   change ((s.gpr r + BitVec.ofNat 32 d).setWidth 64) = _

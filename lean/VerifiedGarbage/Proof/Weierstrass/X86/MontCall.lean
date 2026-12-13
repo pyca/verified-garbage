@@ -899,10 +899,11 @@ theorem Pre.readArg' (hp : Pre k s) {t : State} (hsp : t.gpr .esp = s.gpr .esp) 
 theorem own_mem (k : Nat) (s : State) : (own k, 64 * k) ∈ outs k s := by simp
 theorem o_mem (k : Nat) (s : State) : ((arg s 1).toNat, 8 * k) ∈ outs k s := by simp
 
-/-- `vg_<curve>_mul_mod_<p|n>`: `[o] = [a] [b] R⁻¹ mod m`. -/
-theorem mulFn_ok {m : Nat} (hM : MulOk k m) (hp : Pre k s)
+/-- `vg_<curve>_mul_mod_<p|n>` with the modulus as immediates:
+`[o] = [a] [b] R⁻¹ mod m`. -/
+theorem mulFnI_ok {m : Nat} (hM : MulOk k m) (hp : Pre k s)
     (hB : val32 s.mem (wsOf s) (arg s 3).toNat (2 * k) < m) :
-    WP isa (mulFn k m) s fun u => abiPreserved s u ∧ Outs (wsOf s) (outs k s) s.mem u.mem ∧
+    WP isa (mulFnI k m) s fun u => abiPreserved s u ∧ Outs (wsOf s) (outs k s) s.mem u.mem ∧
       val32 u.mem (wsOf s) (arg s 1).toNat (2 * k) < m ∧
       val32 u.mem (wsOf s) (arg s 1).toNat (2 * k) * 2 ^ (64 * k) % m =
         val32 s.mem (wsOf s) (arg s 2).toNat (2 * k) * val32 s.mem (wsOf s) (arg s 3).toNat (2 * k) % m := by
@@ -911,7 +912,7 @@ theorem mulFn_ok {m : Nat} (hM : MulOk k m) (hp : Pre k s)
   have := hp.fo; have := hp.fa; have := hp.fb
   obtain hsv' : saveAt k = own k + 24 * k + 4 := by simp only [saveAt, tmpAt]; omega_arith
   obtain htmp : tmpAt k = own k + 16 * k + 4 := by simp only [tmpAt]; omega_arith
-  simp only [mulFn, csubOut, List.append_assoc]
+  simp only [mulFnI, csubOut, List.append_assoc]
   refine WP.seq (WP.mono (mulEntry_ok hp) fun s₁ ⟨bx₁, pb₁, pa₁, K₁, esp₁, O₁, v₁, v₂, v₃, v₄⟩ => ?_)
   have hn := bx₁.nowrap
   obtain hB₁ : val32 s₁.mem (wsOf s) (arg s 3).toNat (2 * k) < m := by
@@ -1315,6 +1316,64 @@ end VG.Proof.Weierstrass.X86.Mont
 
 end
 
+/-! ## The product's function -/
+
+@[expose] public section
+
+namespace VG.Proof.Weierstrass.X86.Mont
+
+open VG VG.X86 VG.X86.Wp VG.Impl.Mont VG.Impl.Mont.X86 VG.Impl.Weierstrass.X86.Mont
+open VG.Proof.Mont VG.Proof.Mont.X86
+
+/-- Memory outside the ranges `rs` of the working space at `base` and the `d`
+bytes of stack below `sp` (the return addresses of a function's own calls). -/
+def OutsSp (base : Addr) (rs : List (Nat × Nat)) (sp : BitVec 32) (d : Nat) (m m' : Mem) : Prop :=
+  ∀ x, (∀ r ∈ rs, ofs base x < r.1 ∨ r.1 + r.2 ≤ ofs base x) → ¬ (below sp d).Contains x 1 → m' x = m x
+
+/-- No byte is among the 0 bytes below `sp`. -/
+theorem not_below_zero (sp : BitVec 32) (x : Addr) : ¬ (below sp 0).Contains x 1 := fun h => by
+  simp only [Region.Contains] at h
+  omega_arith
+
+/-- The 0 bytes below `sp` are apart from any region. -/
+theorem below_zero_disjoint (sp : BitVec 32) (r : Region) : Region.Disjoint (below sp 0) r :=
+  fun x h _ => not_below_zero sp x h
+
+theorem OutsSp.outs0 {base : Addr} {rs : List (Nat × Nat)} {sp : BitVec 32} {m m' : Mem}
+    (h : OutsSp base rs sp 0 m m') : Outs base rs m m' := fun x hx => h x hx (not_below_zero sp x)
+
+theorem Outs.outsSp {base : Addr} {rs : List (Nat × Nat)} {m m' : Mem} (h : Outs base rs m m') (sp : BitVec 32)
+    (d : Nat) : OutsSp base rs sp d m m' := fun x hx _ => h x hx
+
+/-- `vg_<curve>_mul_mod_<p|n>` makes no call of its own. -/
+theorem mulFn_stackUse (k m : Nat) : stackUse (mulFn k m) = 0 := by
+  unfold mulFn mulFnI mulBody
+  split <;> [rfl; (split <;> rfl)]
+
+section
+variable {k : Nat} {s : State}
+
+/-- `vg_<curve>_mul_mod_<p|n>`: `[o] = [a] [b] R⁻¹ mod m`, changing memory
+outside `[o]` and its own working space only in the stack below `esp` that
+it uses. -/
+theorem mulFn_ok {m : Nat} (hM : MulOk k m) (hp : Pre k s) (_hns : NoSp (mulFn k m))
+    (_hstk : stackUse (mulFn k m) ≤ (s.gpr .esp).toNat)
+    (_hsd : Region.Disjoint (below (s.gpr .esp) (stackUse (mulFn k m))) ⟨wsOf s, 8192⟩)
+    (hB : val32 s.mem (wsOf s) (arg s 3).toNat (2 * k) < m) :
+    WP isa (mulFn k m) s fun u => abiPreserved s u ∧
+      OutsSp (wsOf s) (outs k s) (s.gpr .esp) (stackUse (mulFn k m)) s.mem u.mem ∧
+      val32 u.mem (wsOf s) (arg s 1).toNat (2 * k) < m ∧
+      val32 u.mem (wsOf s) (arg s 1).toNat (2 * k) * 2 ^ (64 * k) % m =
+        val32 s.mem (wsOf s) (arg s 2).toNat (2 * k) * val32 s.mem (wsOf s) (arg s 3).toNat (2 * k) % m := by
+  rw [mulFn_stackUse]
+  exact WP.mono (mulFnI_ok hM hp hB) fun u ⟨A, O, L, C⟩ => ⟨A, Outs.outsSp O _ _, L, C⟩
+
+end
+
+end VG.Proof.Weierstrass.X86.Mont
+
+end
+
 /-!
 # Calls of the Montgomery arithmetic's functions, on x86 (32-bit)
 
@@ -1369,32 +1428,49 @@ theorem zone_ofs (hs : Scr s base 8192) {x : Addr} (hx : (below (s.gpr .esp) 20)
   bv_omega
 
 /-- Memory that changed only in the stack a call uses keeps the working space. -/
-theorem frame_val32 (hs : Scr s base 8192) {m m' : Mem} (hF : Frame [below (s.gpr .esp) 20] m m')
+theorem frame_val32 {dd : Nat} (hs : Scr s base 8192 dd) {m m' : Mem} (hF : Frame [below (s.gpr .esp) 20] m m')
     {d n : Nat} (h : d + 4 * n ≤ 8192) : val32 m' base d n = val32 m base d n := by
   have hn := hs.nowrap
   refine val32_congr fun j hj => congrArg BitVec.toNat (Mem.readW_congr fun i hi => hF _ fun r hr hc => ?_)
   rw [List.mem_singleton.mp hr] at hc
-  have := zone_ofs hs hc
+  have := zone_ofs (hs.mono (Nat.zero_le _)) hc
   rw [ofs_off base (by omega_arith)] at this
   omega_arith
+
+/-- The stack a call uses, and its callee's calls, is past the working space. -/
+theorem zone_ofsD {D : Nat} (hs : Scr s base 8192 D) {x : Addr} (hx : (below (s.gpr .esp) (20 + D)).Contains x 1) :
+    8192 ≤ ofs base x := by
+  obtain ⟨h20, hz⟩ := hs.stk
+  have hn := hs.nowrap
+  obtain hsp := (s.gpr .esp).isLt
+  simp only [Region.Contains] at hx
+  simp only [ofs]
+  obtain e : ((s.gpr .esp - BitVec.ofNat 32 (20 + D)).setWidth 64).toNat = (s.gpr .esp).toNat - (20 + D) := by
+    rw [BitVec.toNat_setWidth, sub_toNat h20]
+    exact Nat.mod_eq_of_lt (by omega_arith)
+  generalize ((s.gpr .esp - BitVec.ofNat 32 (20 + D)).setWidth 64) = z at hx e
+  bv_omega
 
 /-- A call of `body`, which from the working space at `edi` and the offsets
 `o`, `a` and `b` as its arguments changes only `[o]` and its own working
 space, preserves the callee-saved registers, and relates the memory before
 and after by `V`, which does not read the call's stack once it returns
 (`hV`): its frame of arguments is lost. -/
-theorem callOp_ok {f : String} {body : Prog isa} (hsp : NoSp body) (hst : stackUse body = 0) {k : Nat}
-    (hk0 : 0 < k) (hk9 : k ≤ 9) (hs : Scr s base 8192) {o a b : Nat} (ho : o + 8 * k ≤ own k)
+theorem callOp_ok {f : String} {body : Prog isa} (hsp : NoSp body) {k : Nat}
+    (hk0 : 0 < k) (hk9 : k ≤ 9) (hs : Scr s base 8192 (stackUse body)) {o a b : Nat} (ho : o + 8 * k ≤ own k)
     (ha : a + 8 * k ≤ own k) (hb : b + 8 * k ≤ own k) {V : Mem → Mem → Prop}
     (hbody : ∀ t, Pre k t → wsOf t = base → (arg t 1).toNat = o → (arg t 2).toNat = a →
       (arg t 3).toNat = b → Frame [below (s.gpr .esp) 20] s.mem t.mem →
-      WP isa body t fun t' => abiPreserved t t' ∧ Outs base (outs k t) t.mem t'.mem ∧ V t.mem t'.mem)
+      stackUse body ≤ (t.gpr .esp).toNat → Region.Disjoint (below (t.gpr .esp) (stackUse body)) ⟨base, 8192⟩ →
+      WP isa body t fun t' => abiPreserved t t' ∧
+        OutsSp base (outs k t) (t.gpr .esp) (stackUse body) t.mem t'.mem ∧ V t.mem t'.mem)
     (hV : ∀ m m₁ m₂, Frame [below (s.gpr .esp) 20] m₁ m₂ → V m m₁ → V m m₂) :
     WP isa (callOp f body o a b) s fun s' => CallKeep k base o s s' ∧
       ∃ m, Frame [below (s.gpr .esp) 20] s.mem m ∧ V m s'.mem := by
   obtain hown := (saveAt_le hk0 hk9).2
   have hn := hs.nowrap
-  obtain ⟨h20, hz⟩ := hs.stk
+  obtain ⟨h20', hz⟩ := hs.stk
+  obtain h20 : 20 ≤ (s.gpr .esp).toNat := by omega_arith
   obtain hspN := (s.gpr .esp).isLt
   rw [callOp]
   refine WP.seq (wp_movS rfl fun s₁ u₁ _ => wp_movS rfl fun s₂ u₂ _ => wp_movS rfl fun s₃ u₃ _ =>
@@ -1412,6 +1488,8 @@ theorem callOp_ok {f : String} {body : Prog isa} (hsp : NoSp body) (hst : stackU
   obtain ecx₃ : s₃.gpr .ecx = BitVec.ofNat 32 a := by rw [u₃.other _ (by decide), u₂.gpr]
   have edx₃ : s₃.gpr .edx = BitVec.ofNat 32 o := u₃.gpr
   obtain hfit : 4 * [Reg.eax, .ecx, .edx, .edi].length + 4 ≤ (s₃.gpr .esp).toNat := by
+    rw [esp₃]; simp only [List.length_cons, List.length_nil]; omega_arith
+  obtain hfit' : 4 * [Reg.eax, .ecx, .edx, .edi].length + stackUse body + 4 ≤ (s₃.gpr .esp).toNat := by
     rw [esp₃]; simp only [List.length_cons, List.length_nil]; omega_arith
   -- The callee's view.
   let t := ((pushed [Reg.eax, .ecx, .edx, .edi] s₃).callEntry).withRegions
@@ -1448,16 +1526,28 @@ theorem callOp_ok {f : String} {body : Prog isa} (hsp : NoSp body) (hst : stackU
       Region.disjoint_of_le (by simp only; rw [retN, hwsT]; omega_arith) (by simp only; rw [retN]; omega_arith)
         (by simp only; rw [hwsT]; omega_arith),
       hk0, hk9, by rw [a1]; exact ho, by rw [a2]; exact ha, by rw [a3]; exact hb⟩
+  obtain espB : t.gpr .esp = s.gpr .esp - BitVec.ofNat 32 20 := by
+    show ((pushed _ s₃).callEntry.gpr .esp) = _
+    rw [callEntry_esp', esp₃]; rfl
+  obtain hstT : stackUse body ≤ (t.gpr .esp).toNat := by rw [espT]; omega_arith
+  obtain hsub : Region.Sub (below (t.gpr .esp) (stackUse body)) (below (s.gpr .esp) (20 + stackUse body)) := by
+    rw [espB]; exact below_inner (by omega_arith) h20'
+  obtain hdT : Region.Disjoint (below (t.gpr .esp) (stackUse body)) ⟨base, 8192⟩ := fun x h1 h2 => by
+    have := zone_ofsD hs (hsub x h1)
+    simp only [Region.Contains] at h2
+    simp only [ofs] at this
+    omega_arith
   let K : Contract isa :=
     { pre := fun u => Pre k u ∧ wsOf u = base ∧ (arg u 1).toNat = o ∧ (arg u 2).toNat = a ∧
-        (arg u 3).toNat = b ∧ Frame [below (s.gpr .esp) 20] s.mem u.mem
-      post := fun u u' => Outs base (outs k u) u.mem u'.mem ∧ V u.mem u'.mem
+        (arg u 3).toNat = b ∧ Frame [below (s.gpr .esp) 20] s.mem u.mem ∧ u = t
+      post := fun u u' => OutsSp base (outs k u) (u.gpr .esp) (stackUse body) u.mem u'.mem ∧ V u.mem u'.mem
       pub := fun _ _ => True }
-  refine WP.callWith (k := K) (fun u ⟨h1, h2, h3, h4, h5, h6⟩ => by
-      obtain ⟨tr, u', he, A, O, W⟩ := hbody u h1 h2 h3 h4 h5 h6
+  refine WP.callWith (k := K) (fun u ⟨h1, h2, h3, h4, h5, h6, h7⟩ => by
+      subst h7
+      obtain ⟨tr, u', he, A, O, W⟩ := hbody _ h1 h2 h3 h4 h5 h6 hstT hdT
       exact ⟨tr, u', he, A, O, W⟩) hsp (by decide) (by decide)
-    (by rw [hst]; exact hfit) (rd := [below (s₃.gpr .esp) 16]) (wr := [⟨base, 8192⟩])
-    ⟨⟨hpre, hws, a1, a2, a3, fr⟩, ?_, ?_⟩ ?_
+    hfit' (rd := [below (s₃.gpr .esp) 16]) (wr := [⟨base, 8192⟩])
+    ⟨⟨hpre, hws, a1, a2, a3, fr, rfl⟩, ?_, ?_⟩ ?_
   · refine Covers.append_left (Covers.of_mem fun r hr => ?_) (Covers.of_mem fun r hr => ?_)
     · rw [List.mem_singleton.mp hr]; simp
     · rw [List.mem_singleton.mp hr, wr₃]; exact List.mem_append_right _ (List.mem_cons_of_mem _ hs.wr)
@@ -1472,34 +1562,47 @@ theorem callOp_ok {f : String} {body : Prog isa} (hsp : NoSp body) (hst : stackU
     simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
     obtain ⟨h1, h2, h3⟩ := hr
     revert h1 h2 h3; cases r <;> decide
-  · by_cases hzx : (below (s.gpr .esp) 20).Contains x 1
-    · have h1 := zone_ofs hs hzx
+  · by_cases hzx : (below (s.gpr .esp) (20 + stackUse body)).Contains x 1
+    · have h1 := zone_ofsD hs hzx
       obtain h2 := hx outW (by simp)
       obtain h3 : ofs base x < 2 ^ 64 := (x - base).isLt
       simp only at h2
       omega_arith
-    · rw [fL x fun r hr => by rw [List.mem_singleton.mp hr]; exact hzx, O₂ x fun r hr => ?_]
-      · exact fr x fun r hr => by rw [List.mem_singleton.mp hr]; exact hzx
+    · obtain hz20 : ¬ (below (s.gpr .esp) 20).Contains x 1 := fun h =>
+        hzx (below_sub (sp := s.gpr .esp) (a := 20) (b := 20 + stackUse body) (Nat.le_add_right _ _) h20' x h)
+      rw [fL x fun r hr => by rw [List.mem_singleton.mp hr]; exact hz20, O₂ x (fun r hr => ?_)
+        (fun h => hzx (hsub x h))]
+      · exact fr x fun r hr => by rw [List.mem_singleton.mp hr]; exact hz20
       simp only [outs, List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl
       · rw [a1]; exact hx _ (List.mem_cons_self ..)
       · exact hx _ (List.mem_cons_of_mem _ (List.mem_cons_self ..))
 
+/-- The bytes of stack below `esp` that a call of `vg_<curve>_mul_mod_<p|n>`
+uses beyond the 20 of its arguments and return address: none, as it makes no
+call of its own (`mulFn_stackUse`); `FnOk.dep` checks it is the code's
+(`stackUse`). -/
+abbrev mulDepth (_S : Impl.Weierstrass.Mont.Modulus) : Nat := 0
+
 /-- What the calls need of a modulus: the product's facts (`MulOk`), at
-most nine 64-bit words, and code that never writes `esp`. -/
+most nine 64-bit words, code that never writes `esp`, and the stack the
+product's call uses (`mulDepth`). -/
 structure FnOk (S : Impl.Weierstrass.Mont.Modulus) : Prop where
   mul : MulOk S.k S.m
   k9 : S.k ≤ 9
   nsMul : NoSp (mulFn S.k S.m)
   nsAdd : NoSp (addFn S.k S.m)
   nsSub : NoSp (subFn S.k S.m)
+  dep : stackUse (mulFn S.k S.m) = mulDepth S := by rw [mulFn_stackUse]
 
-theorem mulFn_stackUse (k m : Nat) : stackUse (mulFn k m) = 0 := by
-  unfold mulFn mulBody
-  split <;> [rfl; (split <;> rfl)]
+/-- `mulDepth` is the stack the function's own call uses. -/
+theorem stackUse_mulFn {S : Impl.Weierstrass.Mont.Modulus} (hF : FnOk S) : stackUse (mulFn S.k S.m) = mulDepth S :=
+  hF.dep
+
+theorem mulDepth_ge (S : Impl.Weierstrass.Mont.Modulus) : 0 ≤ mulDepth S := Nat.zero_le _
 
 /-- `[o] = [a] [b] R⁻¹ mod m` by a call of `vg_<curve>_mul_mod_<p|n>`. -/
-theorem mulCall_ok {S : Impl.Weierstrass.Mont.Modulus} (hF : FnOk S) (hs : Scr s base 8192) {o a b : Nat}
+theorem mulCall_ok {S : Impl.Weierstrass.Mont.Modulus} (hF : FnOk S) (hs : Scr s base 8192 (mulDepth S)) {o a b : Nat}
     (ho : o + 8 * S.k ≤ own S.k) (ha : a + 8 * S.k ≤ own S.k) (hb : b + 8 * S.k ≤ own S.k)
     (hB : wordsVal s.mem base b S.k < S.m) :
     WP isa (mulCall S o a b) s fun s' => CallKeep S.k base o s s' ∧
@@ -1507,19 +1610,20 @@ theorem mulCall_ok {S : Impl.Weierstrass.Mont.Modulus} (hF : FnOk S) (hs : Scr s
       wordsVal s'.mem base o S.k * 2 ^ (64 * S.k) % S.m =
         wordsVal s.mem base a S.k * wordsVal s.mem base b S.k % S.m := by
   obtain hown := (saveAt_le hF.mul.k0 hF.k9).2
-  refine WP.mono (callOp_ok hF.nsMul (mulFn_stackUse _ _) hF.mul.k0 hF.k9 hs ho ha hb
+  have hs₂₀ := hs.mono (mulDepth_ge S)
+  refine WP.mono (callOp_ok hF.nsMul hF.mul.k0 hF.k9 ((stackUse_mulFn hF).symm ▸ hs) ho ha hb
     (V := fun m m' => val32 m' base o (2 * S.k) < S.m ∧
       val32 m' base o (2 * S.k) * 2 ^ (64 * S.k) % S.m =
         val32 m base a (2 * S.k) * val32 m base b (2 * S.k) % S.m)
-    (fun t hp hws h1 h2 h3 hfr => ?_)
-    (fun m m₁ m₂ hF h => by rw [frame_val32 hs hF (by omega_arith)]; exact h)) fun s' ⟨K, m, hm, V₁, V₂⟩ => ?_
-  · refine WP.mono (mulFn_ok hF.mul hp (by
-      rw [hws, h3, frame_val32 hs hfr (by omega_arith), ← wordsVal_eq_val32]; exact hB))
+    (fun t hp hws h1 h2 h3 hfr hst hd => ?_)
+    (fun m m₁ m₂ hF h => by rw [frame_val32 hs₂₀ hF (by omega_arith)]; exact h)) fun s' ⟨K, m, hm, V₁, V₂⟩ => ?_
+  · refine WP.mono (mulFn_ok hF.mul hp hF.nsMul hst (by rw [hws]; exact hd) (by
+      rw [hws, h3, frame_val32 hs₂₀ hfr (by omega_arith), ← wordsVal_eq_val32]; exact hB))
       fun t' ⟨A, O, L, C⟩ => ⟨A, hws ▸ O, ?_⟩
     rw [hws, h1] at L
     rw [hws, h1, h2, h3] at C
     exact ⟨L, C⟩
-  · rw [frame_val32 hs hm (by omega_arith), frame_val32 hs hm (by omega_arith)] at V₂
+  · rw [frame_val32 hs₂₀ hm (by omega_arith), frame_val32 hs₂₀ hm (by omega_arith)] at V₂
     refine ⟨K, ?_, ?_⟩
     · rw [wordsVal_eq_val32]; exact V₁
     · rw [wordsVal_eq_val32, wordsVal_eq_val32, wordsVal_eq_val32]; exact V₂
@@ -1531,14 +1635,14 @@ theorem addCall_ok {S : Impl.Weierstrass.Mont.Modulus} (hF : FnOk S) (hs : Scr s
     WP isa (addCall S o a b) s fun s' => CallKeep S.k base o s s' ∧
       wordsVal s'.mem base o S.k = (wordsVal s.mem base a S.k + wordsVal s.mem base b S.k) % S.m := by
   obtain hown := (saveAt_le hF.mul.k0 hF.k9).2
-  refine WP.mono (callOp_ok hF.nsAdd rfl hF.mul.k0 hF.k9 hs ho ha hb
+  refine WP.mono (callOp_ok hF.nsAdd hF.mul.k0 hF.k9 (by rw [show stackUse (addFn S.k S.m) = 0 from rfl]; exact hs) ho ha hb
     (V := fun m m' => val32 m' base o (2 * S.k) = (val32 m base a (2 * S.k) + val32 m base b (2 * S.k)) % S.m)
-    (fun t hp hws h1 h2 h3 hfr => ?_)
-    (fun m m₁ m₂ hF h => by rw [frame_val32 hs hF (by omega_arith)]; exact h)) fun s' ⟨K, m, hm, V⟩ => ?_
+    (fun t hp hws h1 h2 h3 hfr _ _ => ?_)
+    (fun m m₁ m₂ hF h => by rw [frame_val32 hs hF (by omega_arith)]; exact h) (base := base)) fun s' ⟨K, m, hm, V⟩ => ?_
   · refine WP.mono (addFn_ok hF.mul hp (by
       rw [hws, h2, h3, frame_val32 hs hfr (by omega_arith), frame_val32 hs hfr (by omega_arith), ← wordsVal_eq_val32,
         ← wordsVal_eq_val32]; exact hAB))
-      fun t' ⟨A, O, L⟩ => ⟨A, hws ▸ O, ?_⟩
+      fun t' ⟨A, O, L⟩ => ⟨A, hws ▸ Outs.outsSp O _ _, ?_⟩
     rw [hws, h1, h2, h3] at L
     exact L
   · rw [frame_val32 hs hm (by omega_arith), frame_val32 hs hm (by omega_arith)] at V
@@ -1552,15 +1656,15 @@ theorem subCall_ok {S : Impl.Weierstrass.Mont.Modulus} (hF : FnOk S) (hs : Scr s
     WP isa (subCall S o a b) s fun s' => CallKeep S.k base o s s' ∧
       wordsVal s'.mem base o S.k = (wordsVal s.mem base a S.k + S.m - wordsVal s.mem base b S.k) % S.m := by
   obtain hown := (saveAt_le hF.mul.k0 hF.k9).2
-  refine WP.mono (callOp_ok hF.nsSub rfl hF.mul.k0 hF.k9 hs ho ha hb
+  refine WP.mono (callOp_ok hF.nsSub hF.mul.k0 hF.k9 (by rw [show stackUse (subFn S.k S.m) = 0 from rfl]; exact hs) ho ha hb
     (V := fun m m' => val32 m' base o (2 * S.k) =
       (val32 m base a (2 * S.k) + S.m - val32 m base b (2 * S.k)) % S.m)
-    (fun t hp hws h1 h2 h3 hfr => ?_)
-    (fun m m₁ m₂ hF h => by rw [frame_val32 hs hF (by omega_arith)]; exact h)) fun s' ⟨K, m, hm, V⟩ => ?_
+    (fun t hp hws h1 h2 h3 hfr _ _ => ?_)
+    (fun m m₁ m₂ hF h => by rw [frame_val32 hs hF (by omega_arith)]; exact h) (base := base)) fun s' ⟨K, m, hm, V⟩ => ?_
   · refine WP.mono (subFn_ok hF.mul hp
       (by rw [hws, h2, frame_val32 hs hfr (by omega_arith), ← wordsVal_eq_val32]; exact hA)
       (by rw [hws, h3, frame_val32 hs hfr (by omega_arith), ← wordsVal_eq_val32]; exact hB))
-      fun t' ⟨A, O, L⟩ => ⟨A, hws ▸ O, ?_⟩
+      fun t' ⟨A, O, L⟩ => ⟨A, hws ▸ Outs.outsSp O _ _, ?_⟩
     rw [hws, h1, h2, h3] at L
     exact L
   · rw [frame_val32 hs hm (by omega_arith), frame_val32 hs hm (by omega_arith)] at V

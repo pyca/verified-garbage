@@ -43,7 +43,7 @@ theorem val32_halve (m m' : Mem) (base : Addr) : ∀ (k out : Nat),
       omega_using []
 
 /-- The `k` words at `out` (`2 ≤ k`) halved. -/
-theorem shiftDown_ok {s : State} {base : Addr} {size k out : Nat} (hs : Scr s base size)
+theorem shiftDown_ok {s : State} {base : Addr} {size k out : Nat} {dd : Nat} (hs : Scr s base size dd)
     (hk : 2 ≤ k) (ho : out + 4 * k ≤ size) :
     WP isa (shiftDown k out) s fun t =>
       Outside base out (4 * k) s.mem t.mem ∧

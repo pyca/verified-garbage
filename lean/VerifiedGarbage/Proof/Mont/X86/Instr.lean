@@ -140,13 +140,13 @@ theorem wp_storeS {r : Reg} {m : MemOp} {a : Addr} (ha : s.ea m = a) (hw : InReg
 end
 
 /-- A load of the working space through `edi`. -/
-theorem readSrc_sc {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {d : Nat}
+theorem readSrc_sc {s : State} {base : Addr} {size dd : Nat} (hs : Scr s base size dd) {d : Nat}
     (hd : d + 4 ≤ size) : readSrc s (.mem (sc d)) = some (s.mem.readW (off base d) 32) := by
   show s.load32 (s.ea (sc d)) = _
   rw [hs.ea (by omega_using [hd]), State.load32, ite_eq_left_iff.mpr fun h => absurd (hs.read hd) h]
 
 /-- A load of the working space through `ebp`, at `4i` bytes into it. -/
-theorem readSrc_at {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {i d : Nat}
+theorem readSrc_at {s : State} {base : Addr} {size dd : Nat} (hs : Scr s base size dd) {i d : Nat}
     (hp : s.gpr .ebp = s.gpr .edi + BitVec.ofNat 32 (4 * i)) (hd : 4 * i + d + 4 ≤ size) :
     readSrc s (.mem (at_ .ebp d)) = some (s.mem.readW (off base (4 * i + d)) 32) := by
   show s.load32 (s.ea (at_ .ebp d)) = _

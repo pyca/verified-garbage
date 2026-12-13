@@ -35,12 +35,12 @@ theorem jacDouble_ok {F : Impl.Weierstrass.Mont.Modulus} {M : Mod} {base : Addr}
     (hm : UnitMod C.p (2^(64*M.n))) (hC : Law C) (ha : AM3 C)
     {S : RcbSlots} {p o : Pt} (hA : RcbApart S p p o)
     (hSl : ∀ x ∈ rcbW S o ++ rcbR S p p, Sl x)
-    {V : List Nat} {E : Nat → Fe C} {s : State} (hI : Inv M base size C.p Sl V E s)
+    {V : List Nat} {E : Nat → Fe C} {s : State} (hI : Inv M base size C.p Sl V E s (Mont.mulDepth F))
     (hV : ∀ x ∈ rcbR S p p, x ∈ V) {P : Point C}
     (hP : onCurve C P = true) (hJ : InvJ C (E p.x) (E p.y) (E p.z) P) :
     WP isa (fprog F (dblJMul S p o)) s fun t =>
       ProgKeep M base wk (rcbW S o) s t ∧
-      Inv M base size C.p Sl ([o.x,o.y,o.z]++V) (runOps (dblJMul S p o) E) t ∧
+      Inv M base size C.p Sl ([o.x,o.y,o.z]++V) (runOps (dblJMul S p o) E) t (Mont.mulDepth F) ∧
       InvJ C (runOps (dblJMul S p o) E o.x) (runOps (dblJMul S p o) E o.y)
         (runOps (dblJMul S p o) E o.z) (Spec.Weierstrass.add P P) := by
   have he : dblJMul S p o = ofN (dblJChoiceN true) S p p o := dblJChoice_eq true S p o
@@ -66,8 +66,8 @@ namespace VG.Proof.Weierstrass.X86
 open VG VG.X86 VG.Impl.Mont.X86 VG.Impl.Mont VG.Impl.Weierstrass.X86
 open VG.Impl.Weierstrass VG.Proof.Mont.X86 VG.Proof.Mont
 
-theorem zeroTest_ok {s : State} {base : Addr} {size n a : Nat}
-    (hs : Scr s base size) (hn : 0 < n) (ha : a + 8*n ≤ size) :
+theorem zeroTest_ok {s : State} {base : Addr} {size n a dd : Nat}
+    (hs : Scr s base size dd) (hn : 0 < n) (ha : a + 8*n ≤ size) :
     WP isa (.block (Jacobian.zeroTest n a)) s fun t =>
       t.zf = some (decide (wordsVal s.mem base a n = 0)) ∧ CKeeps [.edx] s t := by
   simp only [Jacobian.zeroTest, List.cons_append, List.nil_append]
@@ -99,17 +99,17 @@ theorem zeroTest_ok {s : State} {base : Addr} {size n a : Nat}
   · rw [RegUpd.wr_arithFlags, k₂.2.2, u₁.wr]
 
 theorem Inv.of_keeps {M : Mod} {base : Addr} {size m : Nat} [NeZero m]
-    {Sl : Nat → Prop} {V : List Nat} {E : Nat → Fin m} {s t : State} {rs : List Reg}
-    (h : Inv M base size m Sl V E s) (hk : CKeeps rs s t) (h0 : Reg.edi ∉ rs) (hsp : Reg.esp∉rs := by decide) :
-    Inv M base size m Sl V E t :=
+    {Sl : Nat → Prop} {V : List Nat} {E : Nat → Fin m} {s t : State} {rs : List Reg} {d : Nat}
+    (h : Inv M base size m Sl V E s d) (hk : CKeeps rs s t) (h0 : Reg.edi ∉ rs) (hsp : Reg.esp∉rs := by decide) :
+    Inv M base size m Sl V E t d :=
   ⟨h.scr.of_keeps hk.keeps h0 hsp,hk.2.1 ▸ h.mod,h.sl,hk.2.1 ▸ h.lt,hk.2.1 ▸ h.val⟩
 
 theorem zeroField_ok {M : Mod} {base : Addr} {size m wk : Nat} [NeZero m]
     {Sl : Nat → Prop} (hL : Lay M size Sl)
-    (hm : UnitMod m (2^(64*M.n))) {V : List Nat} {E : Nat → Fin m} {s : State}
-    (hI : Inv M base size m Sl V E s) {a : Nat} (ha : a ∈ V) :
+    (hm : UnitMod m (2^(64*M.n))) {V : List Nat} {E : Nat → Fin m} {s : State} {d : Nat}
+    (hI : Inv M base size m Sl V E s d) {a : Nat} (ha : a ∈ V) :
     WP isa (.block (Jacobian.zeroTest M.n a)) s fun t =>
-      t.zf = some (decide (E a = 0)) ∧ Inv M base size m Sl V E t ∧
+      t.zf = some (decide (E a = 0)) ∧ Inv M base size m Sl V E t d ∧
       ProgKeep M base wk [] s t := by
   refine WP.mono (zeroTest_ok hI.scr hI.mod.n0 (hL.le a (hI.sl a ha)))
     fun t ⟨hz,hk⟩ => ⟨?_,hI.of_keeps hk (by decide),?_⟩
@@ -125,11 +125,11 @@ theorem zeroField_ok {M : Mod} {base : Addr} {size m wk : Nat} [NeZero m]
 
 theorem fieldBranch_ok {M : Mod} {base : Addr} {size m wk : Nat} [NeZero m]
     {Sl : Nat → Prop} (hL : Lay M size Sl)
-    (hm : UnitMod m (2^(64*M.n))) {V : List Nat} {E : Nat → Fin m} {s : State}
-    (hI : Inv M base size m Sl V E s) {a : Nat} (ha : a ∈ V)
+    (hm : UnitMod m (2^(64*M.n))) {V : List Nat} {E : Nat → Fin m} {s : State} {d : Nat}
+    (hI : Inv M base size m Sl V E s d) {a : Nat} (ha : a ∈ V)
     {yes no : Prog isa} {Q : State → Prop}
-    (hy : ∀ t, Inv M base size m Sl V E t → ProgKeep M base wk [] s t → E a = 0 → WP isa yes t Q)
-    (hn : ∀ t, Inv M base size m Sl V E t → ProgKeep M base wk [] s t → E a ≠ 0 → WP isa no t Q) :
+    (hy : ∀ t, Inv M base size m Sl V E t d → ProgKeep M base wk [] s t → E a = 0 → WP isa yes t Q)
+    (hn : ∀ t, Inv M base size m Sl V E t d → ProgKeep M base wk [] s t → E a ≠ 0 → WP isa no t Q) :
     WP isa (.seq (.block (Jacobian.zeroTest M.n a)) (.ite .e yes no)) s Q := by
   refine WP.seq (WP.mono (zeroField_ok (wk := wk) hL hm hI ha) fun t ⟨he,hi,hk⟩ => ?_)
   exact WP.ite (decide (E a = 0)) he
@@ -171,12 +171,12 @@ theorem ofN_partial_ok {F : Impl.Weierstrass.Mont.Modulus} {M : Mod} {base : Add
     (hN : ∀ op ∈ N, op.out < 9) {S : RcbSlots} {p q o : Pt}
     (hA : RcbApart S p q o) (hSl : ∀ x ∈ rcbW S o ++ rcbR S p q, Sl x)
     {V : List Nat} {E : Nat → Fin m} {s : State}
-    (hI : Inv M base size m Sl V E s)
+    (hI : Inv M base size m Sl V E s (Mont.mulDepth F))
     (hR : readsOk (ofN N S p q o) V = true) :
     WP isa (fprog F (ofN N S p q o)) s fun s' =>
       ProgKeep M base wk (rcbW S o) s s' ∧
       Inv M base size m Sl (validAfter (ofN N S p q o) V)
-        (runOps (ofN N S p q o) E) s' ∧
+        (runOps (ofN N S p q o) E) s' (Mont.mulDepth F) ∧
       ∀ i, runOps (ofN N S p q o) E (rcbσ S p q o i) =
         runOps N (fun j => E (rcbσ S p q o j)) i := by
   refine WP.mono (fprog_ok hL hW hm _ hI
@@ -198,11 +198,11 @@ theorem jacHead_ok {F : Impl.Weierstrass.Mont.Modulus} {M : Mod} {base : Addr} {
     (hm : UnitMod m (2 ^ (64 * M.n))) {S : RcbSlots} {p q o : Pt}
     (hA : RcbApart S p q o) (hSl : ∀ x ∈ rcbW S o ++ rcbR S p q, Sl x)
     {V : List Nat} {E : Nat → Fin m} {s : State}
-    (hI : Inv M base size m Sl V E s) (hV : ∀ x ∈ rcbR S p q, x ∈ V) :
+    (hI : Inv M base size m Sl V E s (Mont.mulDepth F)) (hV : ∀ x ∈ rcbR S p q, x ∈ V) :
     WP isa (fprog F (jacHead S p q)) s fun s' =>
       ProgKeep M base wk (rcbW S o) s s' ∧
       Inv M base size m Sl (validAfter (jacHead S p q) V)
-        (runOps (jacHead S p q) E) s' ∧
+        (runOps (jacHead S p q) E) s' (Mont.mulDepth F) ∧
       runOps (jacHead S p q) E S.t3 = E q.x * (E p.z * E p.z) - E p.x * (E q.z * E q.z) ∧
       runOps (jacHead S p q) E S.t5 = E q.y * E p.z * (E p.z * E p.z) -
         E p.y * E q.z * (E q.z * E q.z) := by
@@ -235,11 +235,11 @@ theorem jacTail_ok {F : Impl.Weierstrass.Mont.Modulus} {M : Mod} {base : Addr} {
     (hA : RcbApart S p q o) (hSl : ∀ x ∈ rcbW S o ++ rcbR S p q, Sl x)
     {V : List Nat} {E : Nat → Fin m} {s : State}
     (hI : Inv M base size m Sl (validAfter (jacHead S p q) V)
-      (runOps (jacHead S p q) E) s) (hV : ∀ x ∈ rcbR S p q, x ∈ V) :
+      (runOps (jacHead S p q) E) s (Mont.mulDepth F)) (hV : ∀ x ∈ rcbR S p q, x ∈ V) :
     WP isa (fprog F (jacTail S p q o)) s fun s' =>
       ProgKeep M base wk (rcbW S o) s s' ∧
       Inv M base size m Sl ([o.x,o.y,o.z] ++ V)
-        (runOps (jacHead S p q ++ jacTail S p q o) E) s' ∧
+        (runOps (jacHead S p q ++ jacTail S p q o) E) s' (Mont.mulDepth F) ∧
       (runOps (jacHead S p q ++ jacTail S p q o) E o.x,
        runOps (jacHead S p q ++ jacTail S p q o) E o.y,
        runOps (jacHead S p q ++ jacTail S p q o) E o.z) =
@@ -276,21 +276,21 @@ theorem jacTail_ok {F : Impl.Weierstrass.Mont.Modulus} {M : Mod} {base : Addr} {
 
 /-- A point operation's frame, canonical field values, and represented point. -/
 def JacPost (M : Mod) (S : RcbSlots) (base : Addr) (size wk : Nat) (C : Curve)
-    (Sl : Nat → Prop) (V : List Nat) (o : Pt) (P : Point C) (s t : State) : Prop :=
-  ∃ E, ProgKeep M base wk (rcbW S o) s t ∧ Inv M base size C.p Sl ([o.x,o.y,o.z]++V) E t ∧
+    (Sl : Nat → Prop) (V : List Nat) (o : Pt) (P : Point C) (d : Nat) (s t : State) : Prop :=
+  ∃ E, ProgKeep M base wk (rcbW S o) s t ∧ Inv M base size C.p Sl ([o.x,o.y,o.z]++V) E t d ∧
     InvJ C (E o.x) (E o.y) (E o.z) P
 
 theorem JacPost.prefix {M : Mod} {S : RcbSlots} {base : Addr} {size wk : Nat} {C : Curve}
-    {Sl : Nat → Prop} {V : List Nat} {o : Pt} {P : Point C} {s t u : State}
-    (h : JacPost M S base size wk C Sl V o P t u) (hk : ProgKeep M base wk (rcbW S o) s t) :
-    JacPost M S base size wk C Sl V o P s u := by
+    {Sl : Nat → Prop} {V : List Nat} {o : Pt} {P : Point C} {s t u : State} {d : Nat}
+    (h : JacPost M S base size wk C Sl V o P d t u) (hk : ProgKeep M base wk (rcbW S o) s t) :
+    JacPost M S base size wk C Sl V o P d s u := by
   obtain ⟨E,k,i,j⟩ := h
   exact ⟨E,hk.trans k,i,j⟩
 
 theorem JacPost.sub {M : Mod} {S : RcbSlots} {base : Addr} {size wk : Nat} {C : Curve}
-    {Sl : Nat → Prop} {V W : List Nat} {o : Pt} {P : Point C} {s t : State}
-    (h : JacPost M S base size wk C Sl V o P s t) (hV : ∀ x ∈ W, x ∈ V) :
-    JacPost M S base size wk C Sl W o P s t := by
+    {Sl : Nat → Prop} {V W : List Nat} {o : Pt} {P : Point C} {s t : State} {d : Nat}
+    (h : JacPost M S base size wk C Sl V o P d s t) (hV : ∀ x ∈ W, x ∈ V) :
+    JacPost M S base size wk C Sl W o P d s t := by
   obtain ⟨E,k,i,j⟩ := h
   refine ⟨E,k,i.sub ?_,j⟩
   intro x hx
@@ -303,9 +303,9 @@ theorem copyPointJ_ok {F : Impl.Weierstrass.Mont.Modulus} {M : Mod} {base : Addr
     {S : RcbSlots} {p q o : Pt} (hA : RcbApart S p q o)
     (hSl : ∀ x ∈ rcbW S o ++ rcbR S p q, Sl x)
     {V : List Nat} {E : Nat → Fe C} {s : State}
-    (hI : Inv M base size C.p Sl V E s) (hV : ∀ x ∈ rcbR S p q, x ∈ V)
+    (hI : Inv M base size C.p Sl V E s (Mont.mulDepth F)) (hV : ∀ x ∈ rcbR S p q, x ∈ V)
     {Q : Point C} (hJ : InvJ C (E q.x) (E q.y) (E q.z) Q) :
-    WP isa (.block (copyPt M.n o q)) s (JacPost M S base size wk C Sl V o Q s) := by
+    WP isa (.block (copyPt M.n o q)) s (JacPost M S base size wk C Sl V o Q (Mont.mulDepth F) s) := by
   refine WP.mono (copyPoint_ok hL hW hA hSl hI hV) fun t ⟨E',hk,hi,he⟩ => ⟨E',hk,hi,?_⟩
   simp only [Prod.mk.injEq] at he
   rw [he.1,he.2.1,he.2.2]
@@ -328,11 +328,11 @@ theorem jacAdd_ok {F : Impl.Weierstrass.Mont.Modulus} {K : WinCfg} {base : Addr}
     {p q o : Pt} (hA : RcbApart K.S p q o)
     (hSl : ∀ x ∈ rcbW K.S o ++ rcbR K.S p q, Sl x)
     {V : List Nat} {E : Nat → Fe C} {s : State}
-    (hI : Inv K.M base size C.p Sl V E s) (hV : ∀ x ∈ rcbR K.S p q, x ∈ V)
+    (hI : Inv K.M base size C.p Sl V E s (Mont.mulDepth F)) (hV : ∀ x ∈ rcbR K.S p q, x ∈ V)
     (hOne : K.one < C.p) {P Q : Point C} (hP : onCurve C P = true) (hQ : onCurve C Q = true)
     (hJP : InvJ C (E p.x) (E p.y) (E p.z) P) (hJQ : InvJ C (E q.x) (E q.y) (E q.z) Q) :
     WP isa (Jacobian.jacAdd K F p q o) s
-      (JacPost K.M K.S base size wk C Sl V o (Spec.Weierstrass.add P Q) s) := by
+      (JacPost K.M K.S base size wk C Sl V o (Spec.Weierstrass.add P Q) (Mont.mulDepth F) s) := by
   rw [Jacobian.jacAdd]
   apply fieldBranch_ok hL hm hI (hV p.z (by simp [rcbR]))
   · intro a ia ka hz

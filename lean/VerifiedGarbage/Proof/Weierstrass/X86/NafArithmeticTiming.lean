@@ -50,7 +50,7 @@ theorem nafDouble_relCT {counter : BitVec 32} {F : Impl.Weierstrass.Mont.Modulus
     (hL : NafLay K size) (hW : WkOk F K.M C.p size wk (·∈nafSlots K))
     (hm : UnitMod C.p (2^(64*K.M.n)))
     (hd : ScratchCT (fprog F (dblJMul K.S K.R K.D)))
-    (hcp : ScratchCT (.block (copyPt K.M.n K.R K.D))) :
+    (hcp : ScratchCT (.block (copyPt K.M.n K.R K.D))) (h0 : Mont.mulDepth F = 0) :
     RelCT isa (FieldPair K.M base size C.p (·∈nafSlots K) (nafLive K) E counter)
       (.seq (fprog F (dblJMul K.S K.R K.D)) (.block (copyPt 4 K.R K.D)))
       (fun s t => ∃ E',FieldPair K.M base size C.p (·∈nafSlots K) (nafLive K) E' counter s t) := by
@@ -63,7 +63,7 @@ theorem nafDouble_relCT {counter : BitVec 32} {F : Impl.Weierstrass.Mont.Modulus
     intro x hx
     simp only [rcbR,List.mem_cons,List.not_mem_nil,or_false] at hx
     rcases hx with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> jmem
-  apply RelCT.seq (doubleFieldPlain_relCT hL.lay hW hm sl vr hd)
+  apply RelCT.seq (doubleFieldPlain_relCT hL.lay hW hm sl vr hd h0)
   rw [←hL.n]
   have rs : ∀ x∈jacCoords K.R,x∈nafSlots K := by
     intro x hx

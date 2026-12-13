@@ -39,7 +39,7 @@ theorem vfinish_eq (c : Cfg) : Impl.Ecdsa.Verify.X86.Cfg.finish c =
       (([.mov .eax (.reg .ecx), .alu .and .eax (.imm 1)] : List Instr) ++ Cfg.restore) := rfl
 
 /-- The return value and the callee-saved registers. -/
-theorem vfinish_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base size)
+theorem vfinish_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base size c.dep)
     {g : Reg → BitVec 32} (hsv : ∀ rd ∈ Cfg.saved, s.mem.readW (off base rd.2) 32 = g rd.1) (b : Bool)
     (hf : flagW c base s = mask32 (b = true)) :
     WP isa (.block (Impl.Ecdsa.Verify.X86.Cfg.finish c)) s fun s' =>
@@ -150,7 +150,7 @@ theorem vtail_ok (hc : CfgOk c) {s₀ : State} {base : Addr}
   obtain rm₄ : sv c base s₄ RM' = sv c base s RM' := by
     rw [v₄ (by decide) (by decide) (by decide), v₃ (by decide) (by decide) (by decide),
       v₂ (by decide) (by decide) (by decide), e₁ (by decide) (by decide)]
-  refine WP.seq (WP.mono (slSub_ok (MN'_n c) hc.fn h7 hs₄ (o := W) (a := XN) (b := RM')
+  refine WP.seq (WP.mono (slSub_ok (MN'_n c) hc.fn h7 (hs₄.mono (Nat.zero_le _)) (o := W) (a := XN) (b := RM')
     (by decide) (by decide) (by decide) lt₄ (by rw [rm₄]; exact hP.rm_lt)) fun s₅ ⟨k₅, e₅⟩ => ?_)
   obtain hs₅ := k₅.scr hs₄
   obtain v₅ : ∀ {i}, i < 45 → i ≠ W → i ≠ TMP → sv c base s₅ i = sv c base s₄ i := fun hi h₁ h₂ =>

@@ -50,7 +50,7 @@ theorem nafShiftWord_value (lo hi : BitVec 32) :
   omega_using []
 
 theorem nafShiftWord_ok {s : State} {base : Addr} {size work i : Nat}
-    (hs : Scr s base size) (ha : work+4*(i+1)+4≤size) :
+    {dd : Nat} (hs : Scr s base size dd) (ha : work+4*(i+1)+4≤size) :
     WP isa (.block (Naf.shiftWord work i)) s fun u =>
       w32 u.mem base (work+4*i) =
         (w32 s.mem base (work+4*i)/2+2^31*w32 s.mem base (work+4*(i+1)))%2^32 ∧
@@ -105,7 +105,7 @@ theorem nafShift_arith (j V s t : Nat) (hV : V<2^(32*j)) :
     ←Nat.div_div_eq_div_mul,e2]
 
 theorem nafShiftRows_ok {s : State} {base : Addr} {size work n : Nat}
-    (hs : Scr s base size) (ha : work+4*n≤size) :
+    {dd : Nat} (hs : Scr s base size dd) (ha : work+4*n≤size) :
     ∀ j, j+1≤n → WP isa (.block ((List.range j).flatMap (Naf.shiftWord work))) s fun u =>
       val32 u.mem base work j=val32 s.mem base work (j+1)/2%2^(32*j) ∧
       Keeps [.eax,.edx] s u ∧ Outside base work (4*j) s.mem u.mem
@@ -126,7 +126,7 @@ theorem nafShiftRows_ok {s : State} {base : Addr} {size work n : Nat}
       rw [O₂ x (by omega_using [hx]),O₁ x (by omega_using [hx])]
 
 theorem nafShiftTop_ok {s : State} {base : Addr} {size work : Nat}
-    (hs : Scr s base size) (ha : work+36≤size) :
+    {dd : Nat} (hs : Scr s base size dd) (ha : work+36≤size) :
     WP isa (.block [.mov .eax (.mem (sc (work+32))),.shift .shr .eax 1,
       .store (sc (work+32)) .eax]) s fun u =>
       w32 u.mem base (work+32)=w32 s.mem base (work+32)/2 ∧
@@ -143,7 +143,7 @@ theorem nafShiftTop_ok {s : State} {base : Addr} {size work : Nat}
     exact writeW32_outside _ _ _ (by omega_using [ha, hn])
 
 theorem nafShift_ok {s : State} {base : Addr} {size work : Nat}
-    (hs : Scr s base size) (ha : work+36≤size) :
+    {dd : Nat} (hs : Scr s base size dd) (ha : work+36≤size) :
     WP isa (.block (Naf.shift work)) s fun u =>
       val32 u.mem base work 9=val32 s.mem base work 9/2 ∧
       Keeps [.eax,.edx] s u ∧ Outside base work 36 s.mem u.mem := by
@@ -173,7 +173,7 @@ open VG VG.X86 VG.X86.Wp VG.Impl.Mont.X86 VG.Impl.Weierstrass.X86
   VG.Proof.Mont.X86 VG.Proof.Mont
 
 theorem nafSubWord_ok {s : State} {base : Addr} {size work i : Nat}
-    (hs : Scr s base size) (ha : work+4*i+4≤size) {r : Reg} (hr : r≠.eax)
+    {dd : Nat} (hs : Scr s base size dd) (ha : work+4*i+4≤size) {r : Reg} (hr : r≠.eax)
     {op : AluOp} {cin : Bool}
     (hop : (op=.sub ∧ cin=false) ∨ (op=.sbb ∧ s.cf=some cin)) :
     WP isa (.block (Naf.subWord op work i r)) s fun u =>
@@ -225,7 +225,7 @@ def nafDigitVal (d e : BitVec 32) : Nat → Nat
   | k+1 => nafDigitVal d e k + 2^(32*(k+1))*e.toNat
 
 theorem nafSubChain_ok {s : State} {base : Addr} {size work : Nat}
-    (hs : Scr s base size) : ∀ k, work+4*(k+1)≤size →
+    {dd : Nat} (hs : Scr s base size dd) : ∀ k, work+4*(k+1)≤size →
     WP isa (.block (Naf.subWord .sub work 0 .ecx ++
       (List.range k).flatMap fun i => Naf.subWord .sbb work (i+1) .edx)) s fun u =>
       Outside base work (4*(k+1)) s.mem u.mem ∧
@@ -349,7 +349,7 @@ private theorem ea_congr {s t : State} (h : t.gpr=s.gpr) (m : MemOp) : t.ea m=s.
   simp only [State.ea,h]
 
 theorem nafCopyPiece_ok {s : State} {base : Addr} {size a o : Nat} {src dst : MemOp}
-    (hs : Scr s base size) (ha : a+16≤size) (ho : o+16≤size)
+    {dd : Nat} (hs : Scr s base size dd) (ha : a+16≤size) (ho : o+16≤size)
     (ea : s.ea src=off base a) (eo : s.ea dst=off base o) (r : XReg) :
     WP isa (.block [.movdquLoad r src,.movdquStore dst r]) s fun t =>
       t.mem.readW (off base o) 128=s.mem.readW (off base a) 128 ∧
@@ -364,8 +364,8 @@ theorem nafCopyPiece_ok {s : State} {base : Addr} {size a o : Nat} {src dst : Me
   exact ⟨Mem.readW_writeW_self (n:=16) _ _ _ (by decide),
     writeW128_out s.mem base (s.mem.readW (off base a) 128) (by have:=hs.nowrap; omega_arith),rfl,rfl,trivial⟩
 
-theorem nafCopyPieces_ok {base : Addr} {size a o : Nat} {src dst : Nat → MemOp} :
-    ∀ n (s : State), Scr s base size → a+16*n≤size → o+16*n≤size →
+theorem nafCopyPieces_ok {base : Addr} {size a o dd : Nat} {src dst : Nat → MemOp} :
+    ∀ n (s : State), Scr s base size dd → a+16*n≤size → o+16*n≤size →
       (o+16*n≤a ∨ a+16*n≤o) →
       (∀ i<n,s.ea (src i)=off base (a+16*i)) →
       (∀ i<n,s.ea (dst i)=off base (o+16*i)) →
@@ -378,7 +378,7 @@ theorem nafCopyPieces_ok {base : Addr} {size a o : Nat} {src dst : Nat → MemOp
     rw [Naf.copyPieces,List.range_succ,List.flatMap_append,List.flatMap_singleton,WP.block_append_iff]
     refine WP.mono (nafCopyPieces_ok n s hs (by omega_arith) (by omega_arith) (by omega_arith)
       (fun i hi => ea i (by omega_arith)) (fun i hi => eo i (by omega_arith))) fun u ⟨eu,ou,gu,ru,wu⟩ => ?_
-    have su : Scr u base size := hs.of_eq (congrFun gu .edi) (congrFun gu .esp) wu
+    have su : Scr u base size _ := hs.of_eq (congrFun gu .edi) (congrFun gu .esp) wu
     refine WP.mono (nafCopyPiece_ok su (a:=a+16*n) (o:=o+16*n) (by omega_arith) (by omega_arith)
       (by rw [ea_congr gu]; exact ea n (by omega_arith))
       (by rw [ea_congr gu]; exact eo n (by omega_arith)) (selAcc n)) fun t ⟨et,ot,gt,rt,wt⟩ => ?_
@@ -442,7 +442,7 @@ open VG VG.X86 VG.Impl.Weierstrass.X86 VG.Impl.Weierstrass
   VG.Proof.Mont.X86 VG.Proof.Mont
 
 theorem nafAddress_ok {s : State} {base : Addr} {size tbl j : Nat}
-    (hs : Scr s base size) (hj : s.gpr .eax=BitVec.ofNat 32 j)
+    {dd : Nat} (hs : Scr s base size dd) (hj : s.gpr .eax=BitVec.ofNat 32 j)
     (ht : tbl+96*j<size) :
     WP isa (.block (Naf.tableAddress tbl)) s fun t =>
       (t.gpr .edx).setWidth 64=off base (tbl+96*j) ∧ CKeeps [.eax,.ecx,.edx] s t := by
@@ -499,11 +499,11 @@ open VG.Proof.Mont.X86 VG.Proof.Mont Spec.Weierstrass
 memory. Bounds on changed slots and the frame preserve every initialized slot. -/
 theorem Inv.of_progKeep {F : Impl.Weierstrass.Mont.Modulus} {M : Mod} {base : Addr} {size m wk : Nat} [NeZero m]
     {Sl : Nat → Prop} (hL : Lay M size Sl) (hAcc : WkOk F M m size wk Sl) {V W : List Nat}
-    {E : Nat → Fin m} {s t : State} (hI : Inv M base size m Sl V E s)
+    {E : Nat → Fin m} {s t : State} {d : Nat} (hI : Inv M base size m Sl V E s d)
     (hk : ProgKeep M base wk W s t) (hW : ∀ x ∈ W, Sl x)
     (hlt : ∀ x ∈ W, wordsVal t.mem base x M.n < m) :
     Inv M base size m Sl (W++V)
-      (fun x => toM m (2^(64*M.n)) (wordsVal t.mem base x M.n)) t := by
+      (fun x => toM m (2^(64*M.n)) (wordsVal t.mem base x M.n)) t d := by
   have hM := hI.mod
   refine ⟨hk.scr hI.scr,⟨hM.n0,hM.mo,hM.tmp,hM.sep,?_,hM.inv,hM.red⟩,?_,?_,fun _ _ => rfl⟩
   · rw [hk.wordsVal hI.scr.nowrap hM.mo (fun w hw => (hL.mo w (hW w hw)).symm)
@@ -526,7 +526,7 @@ theorem Inv.of_progKeep {F : Impl.Weierstrass.Mont.Modulus} {M : Mod} {base : Ad
 def jacCoords (p : Pt) : List Nat := [p.x,p.y,p.z]
 
 theorem ProgKeep.slot {F : Impl.Weierstrass.Mont.Modulus} {M : Mod} {base : Addr} {size wk m : Nat} {Sl : Nat → Prop}
-    {s t : State} {W : List Nat} (hL : Lay M size Sl) (hAcc : WkOk F M m size wk Sl) (hs : Scr s base size)
+    {s t : State} {W : List Nat} (hL : Lay M size Sl) (hAcc : WkOk F M m size wk Sl) {dd : Nat} (hs : Scr s base size dd)
     (hk : ProgKeep M base wk W s t) (hW : ∀ x∈W, Sl x) {x : Nat}
     (hx : Sl x) (hn : x∉W) : VG.Proof.Mont.wordsVal t.mem base x M.n=VG.Proof.Mont.wordsVal s.mem base x M.n := by
   exact hk.wordsVal hs.nowrap (hL.le x hx)
@@ -536,13 +536,13 @@ theorem ProgKeep.slot {F : Impl.Weierstrass.Mont.Modulus} {M : Mod} {base : Addr
 /-- An initialized environment can always be represented by the current
 memory function, avoiding artificial relationships between temporary environments. -/
 theorem Inv.to_tmv {M : Mod} {base : Addr} {size : Nat} {C : Curve}
-    {Sl : Nat → Prop} {V : List Nat} {E : Nat → Fe C} {s : State}
-    (h : Inv M base size C.p Sl V E s) : Inv M base size C.p Sl V (tmv C M.n base s) s :=
+    {Sl : Nat → Prop} {V : List Nat} {E : Nat → Fe C} {s : State} {d : Nat}
+    (h : Inv M base size C.p Sl V E s d) : Inv M base size C.p Sl V (tmv C M.n base s) s d :=
   ⟨h.scr,h.mod,h.sl,h.lt,fun _ _ => rfl⟩
 
 theorem Inv.point_tmv {M : Mod} {base : Addr} {size : Nat} {C : Curve}
-    {Sl : Nat → Prop} {V : List Nat} {E : Nat → Fe C} {s : State}
-    (h : Inv M base size C.p Sl V E s) {p : Pt} {P : Point C}
+    {Sl : Nat → Prop} {V : List Nat} {E : Nat → Fe C} {s : State} {d : Nat}
+    (h : Inv M base size C.p Sl V E s d) {p : Pt} {P : Point C}
     (hp : ∀ x ∈ [p.x,p.y,p.z], x ∈ V) (hJ : InvJ C (E p.x) (E p.y) (E p.z) P) :
     InvJ C (tmv C M.n base s p.x) (tmv C M.n base s p.y) (tmv C M.n base s p.z) P := by
   unfold tmv
@@ -554,11 +554,11 @@ theorem copyPointFields_ok {F : Impl.Weierstrass.Mont.Modulus} {M : Mod} {base :
     {q o : Pt} (hN : (jacCoords o).Nodup)
     (hqa : ∀ x∈jacCoords q, ∀ y∈jacCoords o, x≠y)
     (hO : ∀ x∈jacCoords o, Sl x)
-    {V : List Nat} {E : Nat → Fin m} {s : State}
-    (hI : Inv M base size m Sl V E s) (hV : ∀ x∈jacCoords q, x∈V) :
+    {V : List Nat} {E : Nat → Fin m} {s : State} {d : Nat}
+    (hI : Inv M base size m Sl V E s d) (hV : ∀ x∈jacCoords q, x∈V) :
     WP isa (.block (copyPt M.n o q)) s fun t =>
       ∃ E', ProgKeep M base wk (jacCoords o) s t ∧
-      Inv M base size m Sl (jacCoords o ++ V) E' t ∧
+      Inv M base size m Sl (jacCoords o ++ V) E' t d ∧
       (E' o.x,E' o.y,E' o.z)=(E q.x,E q.y,E q.z) := by
   have hn := hN
   simp only [jacCoords,List.nodup_cons,List.mem_cons,List.not_mem_nil,
@@ -588,7 +588,7 @@ theorem copyPointFields_ok {F : Impl.Weierstrass.Mont.Modulus} {M : Mod} {base :
       Fun.update_of_ne (hqa q.z (by simp [jacCoords]) o.y (by simp [jacCoords]))]
 
 theorem ProgKeep.invJ {F : Impl.Weierstrass.Mont.Modulus} {M : Mod} {base : Addr} {size wk : Nat} {C : Curve}
-    {Sl : Nat → Prop} {s t : State} {W : List Nat} (hL : Lay M size Sl) (hAcc : WkOk F M C.p size wk Sl) (hs : Scr s base size)
+    {Sl : Nat → Prop} {s t : State} {W : List Nat} (hL : Lay M size Sl) (hAcc : WkOk F M C.p size wk Sl) {dd : Nat} (hs : Scr s base size dd)
     (hk : ProgKeep M base wk W s t) (hW : ∀ x∈W, Sl x) {p : Pt}
     (hp : ∀ x∈jacCoords p, Sl x) (hDisj : ∀ x∈jacCoords p, x∉W) {P : Point C}
     (hJ : InvJ C (tmv C M.n base s p.x) (tmv C M.n base s p.y) (tmv C M.n base s p.z) P) :
@@ -674,7 +674,7 @@ theorem nafSign_ok (s : State) :
   · rw [U₄.wr,U₃.wr,U₂.wr,U₁.wr]
 
 theorem nafSubtract_ok {s : State} {base : Addr} {size work k j : Nat}
-    (hs : Scr s base size) (ha : work+36≤size)
+    {dd : Nat} (hs : Scr s base size dd) (ha : work+36≤size)
     (hx : s.gpr .ecx=BitVec.ofInt 32 (Naf5.digit k j))
     (hv : val32 s.mem base work 9=Naf5.residual k j)
     (hb : Naf5.residual k j≤2^256) :
@@ -711,7 +711,7 @@ open VG VG.X86 VG.X86.Wp VG.Impl.Mont.X86 VG.Impl.Weierstrass.X86
   VG.Proof.Mont.X86 VG.Proof.Mont
 
 theorem nafAdjust_ok {s : State} {base : Addr} {size work k j : Nat}
-    (hs : Scr s base size) (ha : work+36≤size)
+    {dd : Nat} (hs : Scr s base size dd) (ha : work+36≤size)
     (hv : val32 s.mem base work 9=Naf5.residual k j)
     (hb : Naf5.residual k j≤2^256) :
     WP isa (Naf.adjust work) s fun t =>

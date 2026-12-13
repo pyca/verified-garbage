@@ -20,7 +20,7 @@ open VG.Proof.Ecdsa.X86 Spec.Weierstrass
 variable {c : Impl.Ecdsa.X86.Cfg}
 
 theorem windowMulQ_setup_ok (hc : CfgOk c) (h4 : c.n = 4) (hC : Law c.C)
-    {s : State} {base : Addr} {g : Reg → BitVec 32} (hs : Scr s base size) (F : Fixed c base g s.mem)
+    {s : State} {base : Addr} {g : Reg → BitVec 32} (hs : Scr s base size c.dep) (F : Fixed c base g s.mem)
     {P : Point c.C}
     (hpx : sv c base s PX < c.C.p) (hpy : sv c base s PY < c.C.p)
     (hQ : Rep c.C (tmv c.C c.n base s (c.sl PX)) (tmv c.C c.n base s (c.sl PY))
@@ -28,7 +28,7 @@ theorem windowMulQ_setup_ok (hc : CfgOk c) (h4 : c.n = 4) (hC : Law c.C)
     WP isa (.seq (.block (setConst c.n (c.sl EM) (c.mont c.C.b))) (Naf.prep 3580 (c.sl V) 3520)) s fun u =>
       Keeps powClob s u ∧ Unch base (windowW c) s.mem u.mem ∧ Fixed c base g u.mem ∧
       Inv (Cfg.nafQ c).M base size c.C.p (·∈nafSlots (Cfg.nafQ c)) (winRo (Cfg.nafQ c))
-        (tmv c.C c.n base u) u ∧ NafInput (Cfg.nafQ c) c.C base P (sv c base s V) u ∧
+        (tmv c.C c.n base u) u c.dep ∧ NafInput (Cfg.nafQ c) c.C base P (sv c base s V) u ∧
       sv c base u PX=sv c base s PX ∧ sv c base u PY=sv c base s PY ∧
       sv c base u EM=c.mont c.C.b ∧ u.gpr .esi=257 := by
   have hn := hs.nowrap
@@ -89,7 +89,7 @@ theorem windowMulQ_setup_ok (hc : CfgOk c) (h4 : c.n = 4) (hC : Law c.C)
     · change sv c base s₂ PY < _
       rw [e₂ (by decide),e₁ (by decide) (by decide)]; exact hpy
     · rw [F₂.onep]; exact Nat.mod_lt _ (by omega_using [hpx])
-  obtain hI : Inv K.M base size c.C.p (·∈nafSlots K) (winRo K) (tmv c.C c.n base s₂) s₂ :=
+  obtain hI : Inv K.M base size c.C.p (·∈nafSlots K) (winRo K) (tmv c.C c.n base s₂) s₂ c.dep :=
     ⟨hs₂,modP_of hc F₂.mp,hSl,hlt,fun _ _ => rfl⟩
   obtain hone : tmv c.C c.n base s₂ (c.sl ONEP)=1 := by
     unfold tmv

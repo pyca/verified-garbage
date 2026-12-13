@@ -32,7 +32,7 @@ namespace VG.Proof.Weierstrass.X86.Inv
 open VG VG.X86 VG.X86.Wp VG.Impl.Mont.X86 VG.Impl.Weierstrass.X86
 open VG.Proof.Mont VG.Proof.Mont.X86
 theorem setWord_ok {s : State} {base : Addr} {size dst : Nat} (x : BitVec 32)
-    (hs : Scr s base size) (hd : dst + 4 ≤ size) :
+    {dd : Nat} (hs : Scr s base size dd) (hd : dst + 4 ≤ size) :
     WP isa (.block (setWord dst x)) s fun u =>
       w32 u.mem base dst = x.toNat ∧ Keeps [.eax] s u ∧ Outside base dst 4 s.mem u.mem := by
   have hn := hs.nowrap
@@ -77,7 +77,7 @@ open VG VG.X86 VG.X86.Wp VG.Impl.Mont.X86 VG.Impl.Weierstrass.X86
   VG.Proof.Mont.X86 VG.Proof.Mont
 
 theorem copyPad_ok {s : State} {base : Addr} {size dst src : Nat}
-    (hs : Scr s base size) (hd : dst + 36 ≤ size) (ha : src + 32 ≤ size)
+    {dd : Nat} (hs : Scr s base size dd) (hd : dst + 36 ≤ size) (ha : src + 32 ≤ size)
     (sep : dst ≤ src ∨ src + 32 ≤ dst) :
     WP isa (.block (copyPad dst src)) s fun z =>
       val32 z.mem base dst 9 = val32 s.mem base src 8 ∧
@@ -95,7 +95,7 @@ theorem copyPad_ok {s : State} {base : Addr} {size dst src : Nat}
     rw [O₂ x (by omega_using [hx]), O₁ x (by omega_using [hx])]
 
 theorem one8_ok {s : State} {base : Addr} {size dst : Nat}
-    (hs : Scr s base size) (hd : dst + 32 ≤ size) :
+    {dd : Nat} (hs : Scr s base size dd) (hd : dst + 32 ≤ size) :
     WP isa (.block (one8 dst)) s fun z =>
       val32 z.mem base dst 8 = 1 ∧ Keeps [.eax] s z ∧ Outside base dst 32 s.mem z.mem := by
   have hn := hs.nowrap
@@ -126,7 +126,7 @@ open VG VG.X86 VG.X86.Wp VG.Impl.Mont.X86 VG.Impl.Weierstrass.X86.Inv
   VG.Proof.Mont.X86 VG.Proof.Mont
 
 theorem shrSigned_ok {s : State} {base : Addr} {size dst src n : Nat}
-    (hs : Scr s base size) (hn : 1 ≤ n) (ha : src + 4 * n ≤ size) (hd : dst + 4 * n ≤ size)
+    {dd : Nat} (hs : Scr s base size dd) (hn : 1 ≤ n) (ha : src + 4 * n ≤ size) (hd : dst + 4 * n ≤ size)
     (sep : dst + 4 * n ≤ src ∨ src + 4 * n ≤ dst) {y z : Int}
     (hy : (val32 s.mem base src n : Int) % ((2 ^ (32 * n) : Nat) : Int) =
       y % ((2 ^ (32 * n) : Nat) : Int))
@@ -162,7 +162,7 @@ open VG VG.X86 VG.X86.Wp VG.Impl.Mont.X86 VG.Impl.Weierstrass.X86.Inv
   VG.Proof.Mont.X86 VG.Proof.Mont VG.Proof.Weierstrass
 
 theorem fHalf_ok {s : State} {base : Addr} {size u v acc a b tmp dst k p : Nat} {cu cv f g : Int}
-    (hs : Scr s base size) (L : LinearLay size u v acc a b tmp (k + 2) k)
+    {dd : Nat} (hs : Scr s base size dd) (L : LinearLay size u v acc a b tmp (k + 2) k)
     (hd : dst + 4 * (k + 2) ≤ size)
     (sep : dst + 4 * (k + 2) ≤ acc ∨ acc + 4 * (k + 2) ≤ dst)
     (hu : s.mem.readW (off base u) 32 = BitVec.ofInt 32 cu)

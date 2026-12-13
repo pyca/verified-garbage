@@ -135,7 +135,7 @@ open VG.Proof.Ecdsa.X86 VG.Proof.Mont VG.Proof.Mont.X86
 open VG.Proof.Weierstrass VG.Proof.Weierstrass.X86
 
 theorem tonelliSetup_ok {c : Cfg} (hc : CfgOk c) {base : Addr} {s : State}
-    (hs : Scr s base size) (hr : sv c base s T5 < c.C.p) (ht : sv c base s ACC < c.C.p) :
+    (hs : Scr s base size c.dep) (hr : sv c base s T5 < c.C.p) (ht : sv c base s ACC < c.C.p) :
     WP isa (.block (Impl.EcKey.Compressed.X86.tonelliSetup c)) s fun t =>
       Keeps [.eax] s t ∧ Unch base (slW c [T0, ACC, T1, T2]) s.mem t.mem ∧
       (∀ i ∈ [ACC, T0, T1], sv c base t i < c.C.p) ∧
@@ -236,7 +236,7 @@ abbrev tonelliPowerWrites (c : Cfg) :=
   rootPowerWrites c 1 ++ slW c [T5] ++ rootPowerWrites c 2
 
 theorem tonelliPowers_ok {c : Cfg} (hc : CfgOk c)
-    {base : Addr} {s : State} (hs : Scr s base size)
+    {base : Addr} {s : State} (hs : Scr s base size c.dep)
     (hM : ModOkW c.MP' size c.C.p s.mem base) (hB : sv c base s W2 < c.C.p)
     (hO : sv c base s ONEP = 2 ^ (64 * c.n) % c.C.p) :
     WP isa (Impl.EcKey.Compressed.X86.tonelliPowers c) s fun t =>
@@ -320,7 +320,7 @@ theorem testCounter_ok {j : Nat} (s : State) (hj : j < 2 ^ 32)
   wp_testCounter hj hb fun _ f hz => WP.block_nil ⟨hz, ⟨fun r _ => congrFun f.gpr r, f.rd, f.wr⟩, f.mem⟩
 
 theorem descentCounter_ok {c : Cfg} {base : Addr} {s : State} {j : Nat}
-    (hs : Scr s base size) (hd : c.sl T2 + 4 ≤ size) (hj : 1 ≤ j) (hj' : j < 2 ^ 32)
+    (hs : Scr s base size c.dep) (hd : c.sl T2 + 4 ≤ size) (hj : 1 ≤ j) (hj' : j < 2 ^ 32)
     (hw : s.mem.readW (off base (c.sl T2)) 32 = BitVec.ofNat 32 j) :
     WP isa (.block (Impl.EcKey.Compressed.X86.descentCounter c)) s fun t =>
       t.mem.readW (off base (c.sl T2)) 32 = BitVec.ofNat 32 (j - 1) ∧
@@ -365,7 +365,7 @@ open VG.Proof.Ecdsa.X86 VG.Proof.Mont.X86 VG.Proof.Mont
 open VG.Proof.Weierstrass VG.Proof.Weierstrass.X86
 
 structure SquareInv (c : Cfg) (base : Addr) (count : Nat) (s₀ s : State) (j : Nat) : Prop where
-  scr : Scr s base size
+  scr : Scr s base size c.dep
   mod : ModOkW c.MP' size c.C.p s.mem base
   counter : s.gpr .esi = BitVec.ofNat 32 j
   keep : Keeps powClob s₀ s
@@ -415,7 +415,7 @@ theorem squareStep_ok {c : Cfg} (hc : CfgOk c) {base : Addr} {count j : Nat}
     exact I.val
 
 theorem squareLoop_ok {c : Cfg} (hc : CfgOk c) {base : Addr} {count : Nat} {s : State}
-    (hs : Scr s base size) (hM : ModOkW c.MP' size c.C.p s.mem base)
+    (hs : Scr s base size c.dep) (hM : ModOkW c.MP' size c.C.p s.mem base)
     (hlt : sv c base s T3 < c.C.p) (hb : s.gpr .esi = BitVec.ofNat 32 count)
     (hcount : count < 2 ^ 31) (hpos : 1 ≤ count) :
     WP isa (.loop (Impl.EcKey.Compressed.X86.squareStep c) .ne) s fun s' =>
@@ -432,7 +432,7 @@ theorem squareLoop_ok {c : Cfg} (hc : CfgOk c) {base : Addr} {count : Nat} {s : 
   · exact ⟨hs, hM, hb, Keeps.refl _ _, Unch.refl _ _ _, hlt, rfl⟩
 
 theorem squarePower_ok {c : Cfg} (hc : CfgOk c) {base : Addr} {count : Nat} {s : State}
-    (hs : Scr s base size) (hM : ModOkW c.MP' size c.C.p s.mem base)
+    (hs : Scr s base size c.dep) (hM : ModOkW c.MP' size c.C.p s.mem base)
     (hlt : sv c base s T3 < c.C.p) (hb : s.gpr .esi = BitVec.ofNat 32 count)
     (hcount : count < 2 ^ 31) :
     WP isa (Impl.EcKey.Compressed.X86.squarePower c) s fun s' =>
@@ -474,7 +474,7 @@ open VG.Proof.Weierstrass VG.Proof.Weierstrass.X86
 open VG.X86.Wp
 
 theorem descentPower_ok {c : Cfg} (hc : CfgOk c) {base : Addr} {s : State} {j : Nat}
-    (hs : Scr s base size) (hM : ModOkW c.MP' size c.C.p s.mem base)
+    (hs : Scr s base size c.dep) (hM : ModOkW c.MP' size c.C.p s.mem base)
     (hlt : sv c base s T0 < c.C.p) (hj : 1 ≤ j) (hj' : j < 2 ^ 31)
     (hword : s.mem.readW (off base (c.sl T2)) 32 = BitVec.ofNat 32 j) :
     WP isa (Impl.EcKey.Compressed.X86.descentPower c) s fun t =>
@@ -541,7 +541,7 @@ open VG.Proof.Ecdsa.X86 VG.Proof.Mont VG.Proof.Mont.X86
 open VG.Proof.Weierstrass VG.Proof.Weierstrass.X86 VG.Proof.Ecdh.X86
 open VG.X86.Wp
 
-theorem zero_ok {c : Cfg} {s : State} {base : Addr} {a : Nat} (hs : Scr s base size) (h0 : 0 < c.n)
+theorem zero_ok {c : Cfg} {s : State} {base : Addr} {a : Nat} (hs : Scr s base size c.dep) (h0 : 0 < c.n)
     (ha : a + 8 * c.n ≤ size) :
     WP isa (.block (Impl.EcKey.Compressed.X86.zeroMask c a)) s fun t =>
       t.gpr .edx = mask32 (wordsVal s.mem base a c.n = 0) ∧
@@ -561,7 +561,7 @@ theorem zero_ok {c : Cfg} {s : State} {base : Addr} {a : Nat} (hs : Scr s base s
   · rw [u₅.mem, u₄.mem, u₃.mem, u₂.mem, m₁]
 
 theorem descentChoose_ok {c : Cfg} (hc : CfgOk c) {base : Addr} {s : State}
-    (hs : Scr s base size) (_hM : ModOkW c.MP' size c.C.p s.mem base)
+    (hs : Scr s base size c.dep) (_hM : ModOkW c.MP' size c.C.p s.mem base)
     (ht : sv c base s T3 < c.C.p) (hcval : sv c base s T1 < c.C.p)
     (hOne : sv c base s ONEP = 2 ^ (64 * c.n) % c.C.p) :
     WP isa (Impl.EcKey.Compressed.X86.descentChoose c) s fun t =>
@@ -672,7 +672,7 @@ theorem descentN_slots : ∀ op ∈ descentN, ∀ x ∈ op.out :: op.ins, x ∈ 
 theorem descentN_out : ∀ op ∈ descentN, op.out ∈ descentWritten := by decide
 
 structure DescentUpdatePost (c : Cfg) (base : Addr) (s s' : State) : Prop where
-  scr : Scr s' base size
+  scr : Scr s' base size c.dep
   keep : Keeps clob s s'
   unch : Unch base (slWk c descentWritten) s.mem s'.mem
   lt : ∀ i ∈ [ACC, T0, T1], sv c base s' i < c.C.p
@@ -685,7 +685,7 @@ structure DescentUpdatePost (c : Cfg) (base : Addr) (s s' : State) : Prop where
     toM c.C.p (2 ^ (64 * c.n)) (sv c base s T1) * toM c.C.p (2 ^ (64 * c.n)) (sv c base s T1)
 
 theorem descentUpdate_ok {c : Cfg} (hc : CfgOk c) {base : Addr} {s : State}
-    (hs : Scr s base size) (hM : ModOkW c.MP' size c.C.p s.mem base)
+    (hs : Scr s base size c.dep) (hM : ModOkW c.MP' size c.C.p s.mem base)
     (hlt : ∀ i ∈ descentFields, sv c base s i < c.C.p) :
     WP isa (Impl.Weierstrass.X86.fprog c.SP
       (Impl.EcKey.Compressed.X86.descentOps c)) s (DescentUpdatePost c base s) := by
@@ -698,7 +698,7 @@ theorem descentUpdate_ok {c : Cfg} (hc : CfgOk c) {base : Addr} {s : State}
     obtain H : ∀ i ∈ descentFields, i < 45 := by decide
     exact sl_below_wk c (H i hi)
   obtain I : Inv c.MP' base size c.C.p (· ∈ descentFields.map c.sl) (descentFields.map c.sl)
-      (fun o => toM c.C.p (2 ^ (64 * c.n)) (wordsVal s.mem base o c.n)) s := by
+      (fun o => toM c.C.p (2 ^ (64 * c.n)) (wordsVal s.mem base o c.n)) s c.dep := by
     refine ⟨hs, hM, fun _ h => h, ?_, fun _ _ => rfl⟩
     intro x hx
     obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hx
@@ -763,7 +763,7 @@ abbrev fieldAt (c : Cfg) (base : Addr) (s : State) (i : Nat) :=
   toM c.C.p (2 ^ (64 * c.n)) (sv c base s i)
 
 structure DescentRoundPost (c : Cfg) (base : Addr) (j : Nat) (s s' : State) : Prop where
-  scr : Scr s' base size
+  scr : Scr s' base size c.dep
   keep : Keeps powClob s s'
   unch : Unch base (slWk c roundSlots) s.mem s'.mem
   lt : ∀ i ∈ [ACC, T0, T1], sv c base s' i < c.C.p
@@ -773,7 +773,7 @@ structure DescentRoundPost (c : Cfg) (base : Addr) (j : Nat) (s s' : State) : Pr
     rootDescent j (fieldAt c base s ACC) (fieldAt c base s T0) (fieldAt c base s T1)
 
 theorem descentRound_ok {c : Cfg} (hc : CfgOk c) {base : Addr} {s : State} {j : Nat}
-    (hs : Scr s base size) (hM : ModOkW c.MP' size c.C.p s.mem base)
+    (hs : Scr s base size c.dep) (hM : ModOkW c.MP' size c.C.p s.mem base)
     (hlt : ∀ i ∈ [ACC, T0, T1], sv c base s i < c.C.p)
     (hOne : sv c base s ONEP = 2 ^ (64 * c.n) % c.C.p)
     (hj : 1 ≤ j) (hj' : j < 2 ^ 31)
@@ -872,7 +872,7 @@ open VG.Proof.Weierstrass VG.Proof.Weierstrass.X86
 open VG.Impl.EcKey.Compressed (rootDescent)
 
 structure DescentInv (c : Cfg) (base : Addr) (count : Nat) (s₀ s : State) (j : Nat) : Prop where
-  scr : Scr s base size
+  scr : Scr s base size c.dep
   mod : ModOkW c.MP' size c.C.p s.mem base
   one : sv c base s ONEP = 2 ^ (64 * c.n) % c.C.p
   counter : s.mem.readW (off base (c.sl T2)) 32 = BitVec.ofNat 32 j
@@ -883,7 +883,7 @@ structure DescentInv (c : Cfg) (base : Addr) (count : Nat) (s₀ s : State) (j :
     rootDescent count (fieldAt c base s₀ ACC) (fieldAt c base s₀ T0) (fieldAt c base s₀ T1)
 
 theorem descentLoop_ok {c : Cfg} (hc : CfgOk c) {base : Addr} {s : State} {count : Nat}
-    (hs : Scr s base size) (hM : ModOkW c.MP' size c.C.p s.mem base)
+    (hs : Scr s base size c.dep) (hM : ModOkW c.MP' size c.C.p s.mem base)
     (hOne : sv c base s ONEP = 2 ^ (64 * c.n) % c.C.p)
     (hlt : ∀ i ∈ [ACC, T0, T1], sv c base s i < c.C.p)
     (hcount : 1 ≤ count) (hcount' : count < 2 ^ 31)
@@ -1022,7 +1022,7 @@ open VG.X86.Wp
 
 def rootT (c : Cfg) : VG.X86.Taint.T :=
   { regs := .ofList [.esp, .edi], flags := false,
-    lens := [2 * c.C.len + 1, 8192], bases := [(.edi, 1, 0)], room := 28 }
+    lens := [2 * c.C.len + 1, 8192], bases := [(.edi, 1, 0)], room := 28 + c.dep }
 
 def RootPublic (c : Cfg) (s t : State) : Prop :=
   VG.X86.Taint.Wf (rootT c) s ∧ VG.X86.Taint.Wf (rootT c) t ∧
@@ -1039,7 +1039,7 @@ def descentKeeps (c : Cfg) : Prog isa :=
       (.block (Impl.EcKey.Compressed.X86.descentCounter c)))
 
 structure LoopState (c : Cfg) (base : Addr) (j : Nat) (s : State) : Prop where
-  scr : Scr s base size
+  scr : Scr s base size c.dep
   mod : ModOkW c.MP' size c.C.p s.mem base
   one : sv c base s ONEP = 2 ^ (64 * c.n) % c.C.p
   lt : ∀ i ∈ [ACC, T0, T1], sv c base s i < c.C.p
@@ -1077,7 +1077,7 @@ theorem rel_of_ct {c : Prog isa} {P : State → State → Prop}
   fun _ _ _ _ _ _ hp e₁ e₂ => ⟨h _ _ _ _ _ _ trivial trivial hp e₁ e₂, trivial⟩
 
 theorem descentPrefix_ok {c : Cfg} (hc : CfgOk c) {base : Addr} {j : Nat} {s : State}
-    (hs : Scr s base size) (hj : 1 ≤ j)
+    (hs : Scr s base size c.dep) (hj : 1 ≤ j)
     (hw : s.mem.readW (off base (c.sl T2)) 32 = BitVec.ofNat 32 j) :
     WP isa (descentPrefix c) s fun t =>
       t.gpr .esi = BitVec.ofNat 32 (j - 1) ∧ Keeps powClob s t := by
@@ -1179,7 +1179,7 @@ def prepareRoot (c : Cfg) : Prog isa :=
   .seq (Impl.EcKey.Compressed.X86.tonelliPowers c) (.block (Impl.EcKey.Compressed.X86.tonelliSetup c))
 
 structure RootInput (c : Cfg) (base : Addr) (s : State) : Prop where
-  scr : Scr s base size
+  scr : Scr s base size c.dep
   mod : ModOkW c.MP' size c.C.p s.mem base
   rhs : sv c base s Impl.Ecdh.X86.W2 < c.C.p
   one : sv c base s ONEP = 2 ^ (64 * c.n) % c.C.p
@@ -1255,12 +1255,12 @@ section
 namespace VG.Proof.EcKey.Compressed.X86
 open VG VG.X86 VG.Impl.Ecdsa.X86 VG.Proof.Ecdsa.X86
 
- theorem codec_args_frame {il ol : Nat} {s t : State} (hp : codecPre il ol false s)
-    (he : t.gpr .esp = s.gpr .esp) (W : Frame (s.wr ++ [below (s.gpr .esp) 28]) s.mem t.mem) :
+ theorem codec_args_frame {il ol stk : Nat} {s t : State} (hp : codecPre il ol false stk s)
+    (he : t.gpr .esp = s.gpr .esp) (W : Frame (s.wr ++ [below (s.gpr .esp) stk]) s.mem t.mem) :
     ∀ i, i < 3 → arg t i = arg s i := by
   obtain ⟨_, hwr, _, _, _, hao, haw, _, _, _, _, _, hsf, hlo, _, _⟩ := hp
   intro i hi
-  have hd : ∀ r ∈ s.wr ++ [below (s.gpr .esp) 28], Region.Disjoint ⟨argAddr s i, 4⟩ r := by
+  have hd : ∀ r ∈ s.wr ++ [below (s.gpr .esp) stk], Region.Disjoint ⟨argAddr s i, 4⟩ r := by
     intro r hr
     rw [hwr] at hr
     simp only [Bool.false_eq_true, ite_false, List.cons_append, List.nil_append,
@@ -1274,9 +1274,9 @@ open VG VG.X86 VG.Impl.Ecdsa.X86 VG.Proof.Ecdsa.X86
   rw [show argAddr t i = argAddr s i by simp only [argAddr, he]]
   exact W.readW (Region.contains_self _ _) hd (by decide)
 
- theorem codec_pre_frame {il ol : Nat} {s t : State} (hp : codecPre il ol false s)
+ theorem codec_pre_frame {il ol stk : Nat} {s t : State} (hp : codecPre il ol false stk s)
     (he : t.gpr .esp = s.gpr .esp) (hr : t.rd = s.rd) (hw : t.wr = s.wr)
-    (W : Frame (s.wr ++ [below (s.gpr .esp) 28]) s.mem t.mem) : codecPre il ol false t := by
+    (W : Frame (s.wr ++ [below (s.gpr .esp) stk]) s.mem t.mem) : codecPre il ol false stk t := by
   have ha := codec_args_frame hp he W
   simpa only [codecPre, ptr, argAddr, he, ha 0 (by decide), ha 1 (by decide), ha 2 (by decide), hr, hw]
     using hp
@@ -1320,8 +1320,8 @@ open VG.Proof.Mont VG.Proof.Mont.X86 VG.Proof.Weierstrass VG.Proof.Weierstrass.X
   · exact hp.2
 
  theorem root_wf {c : Cfg} {s t : State}
-    (hp : codecPre (c.C.len + 1) (2 * c.C.len + 1) false s)
-    (hs : Scr t (ptr s 2) size) (he : t.gpr .esp = s.gpr .esp) (hw : t.wr = s.wr) :
+    (hp : codecPre (c.C.len + 1) (2 * c.C.len + 1) false (28 + c.dep) s)
+    {dd : Nat} (hs : Scr t (ptr s 2) size dd) (he : t.gpr .esp = s.gpr .esp) (hw : t.wr = s.wr) :
     VG.X86.Taint.Wf (rootT c) t where
   lens h := by rw [hw]; exact (codec_wf hp).lens h
   bases p h := by
@@ -1339,11 +1339,11 @@ open VG.Proof.Mont VG.Proof.Mont.X86 VG.Proof.Weierstrass VG.Proof.Weierstrass.X
       Nat.add_zero, List.drop_zero, VG.X86.Taint.argByte, BitVec.add_zero, he, hw] using (codec_wf hp).room h
 
  def finishT (c : Cfg) : VG.X86.Taint.T :=
-  { codecT (2 * c.C.len + 1) with regs := .ofList [.esp, .edi], bases := [(.edi, 1, 0)] }
+  { codecT (2 * c.C.len + 1) (28 + c.dep) with regs := .ofList [.esp, .edi], bases := [(.edi, 1, 0)] }
 
  theorem finish_agree {c : Cfg} {s t : State}
-    (hs : codecPre (c.C.len + 1) (2 * c.C.len + 1) false s)
-    (ht : codecPre (c.C.len + 1) (2 * c.C.len + 1) false t)
+    (hs : codecPre (c.C.len + 1) (2 * c.C.len + 1) false (28 + c.dep) s)
+    (ht : codecPre (c.C.len + 1) (2 * c.C.len + 1) false (28 + c.dep) t)
     (hp : RootPublic c s t)
     (ha : s.gpr .esp = t.gpr .esp ∧ arg s 0 = arg t 0 ∧ arg s 1 = arg t 1 ∧ arg s 2 = arg t 2) :
     VG.X86.Taint.Agree (finishT c) s t := by
@@ -1384,21 +1384,21 @@ theorem rel_assoc_left {a b c : Prog isa} {P Q : State → State → Prop}
  theorem decompress_tonelli_ct {c : Cfg} (hc : CfgOk c) (hp : c.C.p % 4 ≠ 3)
     {root : Spec.Weierstrass.Fe c.C → Spec.Weierstrass.Fe c.C}
     (hroot : CandidateCorrect c root)
-    (hsp : SpOk (Impl.EcKey.Compressed.X86.decompress c) 28)
-    (hfront : ConstantTime isa (decompressContract c.C root).pre (decompressContract c.C root).pub (conversionFront c))
+    (hsp : SpOk (Impl.EcKey.Compressed.X86.decompress c) (28 + c.dep))
+    (hfront : ConstantTime isa (decompressContract c.C root false (28 + c.dep)).pre (decompressContract c.C root false (28 + c.dep)).pub (conversionFront c))
     (hprepare : ConstantTime isa (fun _ => True) (RootPublic c) (prepareRoot c))
     (hprefix : ConstantTime isa (fun _ => True) (RootPublic c) (descentPrefix c))
     (hsquare : ConstantTime isa (fun _ => True) (PowerPublic c) (Impl.EcKey.Compressed.X86.squarePower c))
     (hrest : ConstantTime isa (fun _ => True) (RootPublic c) (descentKeeps c))
     (hmiddle : ConstantTime isa (fun _ => True) (RootPublic c)
       (.seq (Impl.EcKey.Compressed.X86.selectRoot c) (Impl.EcKey.Compressed.X86.checkRoot c)))
-    (hfinish : ConstantTime isa (decompressContract c.C root).pre
-      (fun s t => RootPublic c s t ∧ (decompressContract c.C root).pub s t)
+    (hfinish : ConstantTime isa (decompressContract c.C root false (28 + c.dep)).pre
+      (fun s t => RootPublic c s t ∧ (decompressContract c.C root false (28 + c.dep)).pub s t)
       (.block (Impl.EcKey.Compressed.X86.decompressFinish c))) :
-    ConstantTime isa (decompressContract c.C root).pre (decompressContract c.C root).pub
+    ConstantTime isa (decompressContract c.C root false (28 + c.dep)).pre (decompressContract c.C root false (28 + c.dep)).pub
       (Impl.EcKey.Compressed.X86.decompress c) := by
-  let P := fun s t => (decompressContract c.C root).pre s ∧
-    (decompressContract c.C root).pre t ∧ (decompressContract c.C root).pub s t
+  let P := fun s t => (decompressContract c.C root false (28 + c.dep)).pre s ∧
+    (decompressContract c.C root false (28 + c.dep)).pre t ∧ (decompressContract c.C root false (28 + c.dep)).pub s t
   have Hfront : RelCT isa P (conversionFront c) (RootPair c) := by
     have H : RelCT isa P (conversionFront c) (fun _ _ => True) :=
       fun _ _ _ _ _ _ ⟨hs, ht, hp⟩ es et => ⟨hfront _ _ _ _ _ _ hs ht hp es et, trivial⟩
@@ -1420,10 +1420,10 @@ theorem rel_assoc_left {a b c : Prog isa} {P Q : State → State → Prop}
   have Hbody : RelCT isa P (decompressBody c) (fun _ _ => True) :=
     RelCT.assoc (RelCT.assoc (RelCT.seq Hfront
       (RelCT.seq (rootCandidate_rel hc hp hprepare hprefix hsquare hrest) (rel_of_ct hmiddle))))
-  have hbody : SpOk (decompressBody c) 28 :=
+  have hbody : SpOk (decompressBody c) (28 + c.dep) :=
     hsp.left.seq (hsp.right.left.seq (hsp.right.right.left.seq hsp.right.right.right.left))
   have Hbody' := Hbody.wpDep (F := fun (s t : State) => DecompressChecked c root s t ∧
-      Frame (s.wr ++ [below (s.gpr .esp) 28]) s.mem t.mem) (by
+      Frame (s.wr ++ [below (s.gpr .esp) (28 + c.dep)]) s.mem t.mem) (by
     rintro s t ⟨hs, ht, _⟩
     exact ⟨WP.spFrame hbody hs.2.2.2.2.2.2.2.2.2.2.2.2.2.1 (decompressBody_ok hc hroot
         (by simpa only [Nat.add_comm] using codec_input (c := c) hs)),
@@ -1445,7 +1445,7 @@ theorem rel_assoc_left {a b c : Prog isa} {P Q : State → State → Prop}
   have hv := codec_pre_frame ht G.esp G.rd G.wr V
   have as_ := codec_args_frame hs F.esp W
   have at_ := codec_args_frame ht G.esp V
-  have ha : (decompressContract c.C root).pub u v := by
+  have ha : (decompressContract c.C root false (28 + c.dep)).pub u v := by
     refine ⟨by rw [F.esp, G.esp, hp.1], ?_, ?_, ?_⟩
     · rw [as_ 0 (by decide), at_ 0 (by decide), hp.2.1]
     · rw [as_ 1 (by decide), at_ 1 (by decide), hp.2.2.1]

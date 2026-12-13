@@ -29,11 +29,11 @@ open VG.Proof.Weierstrass.X86 VG.Proof.Weierstrass Spec.Weierstrass
 
 def combRegion (scratchSecond : Bool) : Nat := if scratchSecond then 1 else 0
 
-def combτAt (scratchSecond : Bool) : VG.X86.Taint.T :=
+def combτAt (scratchSecond : Bool) (room : Nat := 20) : VG.X86.Taint.T :=
   { regs := .ofList [.esi, .edi, .esp], flags := false,
     lens := if scratchSecond then [0, 8192] else [8192],
     bases := [(.edi, combRegion scratchSecond, 0)],
-    slots := [(combRegion scratchSecond, 60, 4)], room := 20 }
+    slots := [(combRegion scratchSecond, 60, 4)], room := room }
 
 abbrev combτ := combτAt true
 
@@ -41,12 +41,12 @@ variable {scratchSecond : Bool}
 
 /-- The loop's taint well-formedness only needs the scratch base and the
 unchanged region metadata. -/
-theorem combWf_keep {s t : State} (h : VG.X86.Taint.Wf (combτAt scratchSecond) s)
+theorem combWf_keep {s t : State} {rm : Nat} (h : VG.X86.Taint.Wf (combτAt scratchSecond rm) s)
     (hw : t.wr = s.wr) (he : t.gpr .edi = s.gpr .edi) (hsp : t.gpr .esp = s.gpr .esp) :
-    VG.X86.Taint.Wf (combτAt scratchSecond) t := by
-  have hroom : 0 < (combτAt scratchSecond).room → (combτAt scratchSecond).room ≤ (t.gpr .esp).toNat ∧
-      ∀ r ∈ t.wr, Region.Disjoint ⟨(t.gpr .esp).setWidth 64 - BitVec.ofNat 64 (combτAt scratchSecond).room,
-        (combτAt scratchSecond).room⟩ r := fun hpos => by
+    VG.X86.Taint.Wf (combτAt scratchSecond rm) t := by
+  have hroom : 0 < (combτAt scratchSecond rm).room → (combτAt scratchSecond rm).room ≤ (t.gpr .esp).toNat ∧
+      ∀ r ∈ t.wr, Region.Disjoint ⟨(t.gpr .esp).setWidth 64 - BitVec.ofNat 64 (combτAt scratchSecond rm).room,
+        (combτAt scratchSecond rm).room⟩ r := fun hpos => by
     have := h.room hpos
     simp only [combτAt, VG.X86.Taint.depth, VG.X86.Taint.nframes, List.drop_zero, VG.X86.Taint.argByte,
       Nat.add_zero, BitVec.add_zero] at this ⊢
@@ -64,11 +64,11 @@ theorem combWf_keep {s t : State} (h : VG.X86.Taint.Wf (combτAt scratchSecond) 
   · intro p hp; cases hp
 
 /-- Re-establish the public table word from the functional invariant. -/
-theorem combAgree {s t : State} (hs : VG.X86.Taint.Wf (combτAt scratchSecond) s) (ht : VG.X86.Taint.Wf (combτAt scratchSecond) t)
+theorem combAgree {s t : State} {rm : Nat} (hs : VG.X86.Taint.Wf (combτAt scratchSecond rm) s) (ht : VG.X86.Taint.Wf (combτAt scratchSecond rm) t)
     (hw : s.wr = t.wr) (hi : s.gpr .esi = t.gpr .esi) (hd : s.gpr .edi = t.gpr .edi)
     (hsp : s.gpr .esp = t.gpr .esp)
     (hp : s.mem.readW (VG.X86.Taint.byteAddr s (combRegion scratchSecond) 60) 32 =
-      t.mem.readW (VG.X86.Taint.byteAddr t (combRegion scratchSecond) 60) 32) : VG.X86.Taint.Agree (combτAt scratchSecond) s t := by
+      t.mem.readW (VG.X86.Taint.byteAddr t (combRegion scratchSecond) 60) 32) : VG.X86.Taint.Agree (combτAt scratchSecond rm) s t := by
   refine ⟨⟨?_, fun h => by cases h⟩, fun _ => hw, hs, ht, ?_, ?_, ?_, ?_⟩
   · intro r hr
     simp only [combτAt, RegSet.mem_ofList, List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -78,9 +78,9 @@ theorem combAgree {s t : State} (hs : VG.X86.Taint.Wf (combτAt scratchSecond) s
     · exact hsp
   · refine VG.X86.Taint.slotsOk_of_list rfl fun p hp => ?_
     have : p = (combRegion scratchSecond, 60, 4) := List.mem_singleton.mp hp
-    subst p; cases scratchSecond <;> decide
+    subst p; cases scratchSecond <;> simp only [combτAt, combRegion] <;> decide
   · intro i k hk
-    rw [show (combτAt scratchSecond).slots = VG.Slots.ofList [(combRegion scratchSecond, 60, 4)] from rfl,
+    rw [show (combτAt scratchSecond rm).slots = VG.Slots.ofList [(combRegion scratchSecond, 60, 4)] from rfl,
       VG.Slots.has_ofList] at hk
     obtain ⟨p, hmem, rfl, hlo, hhi⟩ := hk
     have : p = (combRegion scratchSecond, 60, 4) := List.mem_singleton.mp hmem
@@ -96,14 +96,14 @@ theorem combAgree {s t : State} (hs : VG.X86.Taint.Wf (combτAt scratchSecond) s
   · intro k hlo hhi; have : k < 0 := hhi; omega_arith
 
 
-def combStartτAt (scratchSecond : Bool) : VG.X86.Taint.T :=
-  { combτAt scratchSecond with regs := .ofList [.edi, .esp] }
+def combStartτAt (scratchSecond : Bool) (room : Nat := 20) : VG.X86.Taint.T :=
+  { combτAt scratchSecond room with regs := .ofList [.edi, .esp] }
 
 /-- Re-establish the public table word from the functional invariant. -/
-theorem combStartAgree {s t : State} (hs : VG.X86.Taint.Wf (combτAt scratchSecond) s) (ht : VG.X86.Taint.Wf (combτAt scratchSecond) t)
+theorem combStartAgree {rm : Nat} {s t : State} (hs : VG.X86.Taint.Wf (combτAt scratchSecond rm) s) (ht : VG.X86.Taint.Wf (combτAt scratchSecond rm) t)
     (hw : s.wr = t.wr) (hd : s.gpr .edi = t.gpr .edi) (hsp : s.gpr .esp = t.gpr .esp)
     (hp : s.mem.readW (VG.X86.Taint.byteAddr s (combRegion scratchSecond) 60) 32 =
-      t.mem.readW (VG.X86.Taint.byteAddr t (combRegion scratchSecond) 60) 32) : VG.X86.Taint.Agree (combStartτAt scratchSecond) s t := by
+      t.mem.readW (VG.X86.Taint.byteAddr t (combRegion scratchSecond) 60) 32) : VG.X86.Taint.Agree (combStartτAt scratchSecond rm) s t := by
   refine ⟨⟨?_, fun h => by cases h⟩, fun _ => hw, ⟨hs.lens, hs.bases, hs.wbases, hs.args, hs.argBases, hs.stk, hs.frames, hs.room⟩,
     ⟨ht.lens, ht.bases, ht.wbases, ht.args, ht.argBases, ht.stk, ht.frames, ht.room⟩, ?_, ?_, ?_, ?_⟩
   · intro r hr
@@ -113,9 +113,9 @@ theorem combStartAgree {s t : State} (hs : VG.X86.Taint.Wf (combτAt scratchSeco
     · exact hsp
   · refine VG.X86.Taint.slotsOk_of_list rfl fun p hp => ?_
     have : p = (combRegion scratchSecond, 60, 4) := List.mem_singleton.mp hp
-    subst p; cases scratchSecond <;> decide
+    subst p; cases scratchSecond <;> simp only [combStartτAt, combτAt, combRegion] <;> decide
   · intro i k hk
-    rw [show (combStartτAt scratchSecond).slots = VG.Slots.ofList [(combRegion scratchSecond, 60, 4)] from rfl,
+    rw [show (combStartτAt scratchSecond rm).slots = VG.Slots.ofList [(combRegion scratchSecond, 60, 4)] from rfl,
       VG.Slots.has_ofList] at hk
     obtain ⟨p, hmem, rfl, hlo, hhi⟩ := hk
     have : p = (combRegion scratchSecond, 60, 4) := List.mem_singleton.mp hmem
@@ -142,7 +142,7 @@ whose working space, tables and stack are where the other's are, whatever their 
 additions). -/
 def GMulRelB (c : Cfg) (d : CombData) (scratchSecond : Bool) : Prop :=
   ∀ {base : Addr} {g₁ g₂ : Reg → BitVec 32} {s₀ t₀ : State} {k₁ k₂ : Nat},
-    Scr s₀ base size → Scr t₀ base size →
+    Scr s₀ base size c.dep → Scr t₀ base size c.dep →
     Fixed c base g₁ s₀.mem → Fixed c base g₂ t₀.mem →
     k₁ < 2 ^ (64 * c.n) → k₂ < 2 ^ (64 * c.n) →
     (∀ t < 64 * c.n, s₀.mem (off base (bitsAt c.n 0 + t)) = if k₁.testBit t then 1 else 0) →
@@ -151,12 +151,12 @@ def GMulRelB (c : Cfg) (d : CombData) (scratchSecond : Bool) : Prop :=
     TblMem t₀ ((g₂ .eax).setWidth 64) (c.combWords d) →
     (∀ i < (c.combWords d).length, ∀ b < 8,
       size ≤ ofs base ((g₁ .eax).setWidth 64 + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b)) →
-    (∀ r ∈ s₀.wr ++ [below (s₀.gpr .esp) 20],
+    (∀ r ∈ s₀.wr ++ [below (s₀.gpr .esp) (20 + c.dep)],
       Region.Disjoint ⟨(g₁ .eax).setWidth 64, 8 * (c.combWords d).length⟩ r) →
-    (∀ r ∈ t₀.wr ++ [below (t₀.gpr .esp) 20],
+    (∀ r ∈ t₀.wr ++ [below (t₀.gpr .esp) (20 + c.dep)],
       Region.Disjoint ⟨(g₂ .eax).setWidth 64, 8 * (c.combWords d).length⟩ r) →
-    20 ≤ (s₀.gpr .esp).toNat → 20 ≤ (t₀.gpr .esp).toNat → g₁ .eax = g₂ .eax →
-    VG.X86.Taint.Wf (combτAt scratchSecond) s₀ → VG.X86.Taint.Wf (combτAt scratchSecond) t₀ →
+    20 + c.dep ≤ (s₀.gpr .esp).toNat → 20 + c.dep ≤ (t₀.gpr .esp).toNat → g₁ .eax = g₂ .eax →
+    VG.X86.Taint.Wf (combτAt scratchSecond (20 + c.dep)) s₀ → VG.X86.Taint.Wf (combτAt scratchSecond (20 + c.dep)) t₀ →
     s₀.wr = t₀.wr → s₀.gpr .esp = t₀.gpr .esp →
     RelCT isa (fun s t => s = s₀ ∧ t = t₀) (c.combBody d) (fun _ _ => True)
 
@@ -167,7 +167,7 @@ function that multiplies `G` take of the comb's constant time (`GMulRel.of_body`
 code's, `GMulRelB`). -/
 def GMulRel (c : Cfg) (d : CombData) (scratchSecond : Bool) : Prop :=
   ∀ {base : Addr} {g₁ g₂ : Reg → BitVec 32} {s₀ t₀ : State} {k₁ k₂ : Nat},
-    Scr s₀ base size → Scr t₀ base size →
+    Scr s₀ base size c.dep → Scr t₀ base size c.dep →
     Fixed c base g₁ s₀.mem → Fixed c base g₂ t₀.mem →
     k₁ < 2 ^ (64 * c.n) → k₂ < 2 ^ (64 * c.n) →
     (∀ t < 64 * c.n, s₀.mem (off base (bitsAt c.n 0 + t)) = if k₁.testBit t then 1 else 0) →
@@ -183,25 +183,25 @@ def GMulRel (c : Cfg) (d : CombData) (scratchSecond : Bool) : Prop :=
     (∀ r ∈ s₀.wr, Region.Disjoint (below (s₀.gpr .esp) c.stk) r) →
     (∀ r ∈ t₀.wr, Region.Disjoint (below (t₀.gpr .esp) c.stk) r) →
     c.stk ≤ (s₀.gpr .esp).toNat → c.stk ≤ (t₀.gpr .esp).toNat → g₁ .eax = g₂ .eax →
-    VG.X86.Taint.Wf (combτAt scratchSecond) s₀ → VG.X86.Taint.Wf (combτAt scratchSecond) t₀ →
+    VG.X86.Taint.Wf (combτAt scratchSecond (20 + c.dep)) s₀ → VG.X86.Taint.Wf (combτAt scratchSecond (20 + c.dep)) t₀ →
     s₀.wr = t₀.wr → s₀.gpr .esp = t₀.gpr .esp →
     RelCT isa (fun s t => s = s₀ ∧ t = t₀) c.gMul (fun _ _ => True)
 
 /-- The comb's taint holds in the state a call of the comb leaves, whose 24
 bytes of stack below `esp` are apart from the writable regions. -/
-theorem combWf_callEntry {s : State} (h : VG.X86.Taint.Wf (combτAt scratchSecond) s)
-    (h24 : 24 ≤ (s.gpr .esp).toNat)
-    (hst : ∀ r ∈ s.wr, Region.Disjoint (below (s.gpr .esp) 24) r) :
-    VG.X86.Taint.Wf (combτAt scratchSecond) s.callEntry := by
+theorem combWf_callEntry {s : State} {rm e : Nat} (h : VG.X86.Taint.Wf (combτAt scratchSecond rm) s)
+    (h24 : 24 + e ≤ (s.gpr .esp).toNat)
+    (hst : ∀ r ∈ s.wr, Region.Disjoint (below (s.gpr .esp) (24 + e)) r) :
+    VG.X86.Taint.Wf (combτAt scratchSecond (20 + e)) s.callEntry := by
   obtain e4 : (s.gpr .esp - 4 : BitVec 32) = s.gpr .esp - BitVec.ofNat 32 4 := rfl
   have hesp : (s.callEntry.gpr .esp).toNat = (s.gpr .esp).toNat - 4 := by
     rw [State.callEntry_esp, e4, X86.sub_toNat (by omega_using [h24])]
-  have s20 : Region.Sub (below (s.callEntry.gpr .esp) 20) (below (s.gpr .esp) 24) := by
-    rw [State.callEntry_esp, e4]; exact below_inner (by decide) h24
-  have hroom : 0 < (combτAt scratchSecond).room → (combτAt scratchSecond).room ≤
+  have s20 : Region.Sub (below (s.callEntry.gpr .esp) (20 + e)) (below (s.gpr .esp) (24 + e)) := by
+    rw [State.callEntry_esp, e4]; exact below_inner (by omega_arith) h24
+  have hroom : 0 < (combτAt scratchSecond (20 + e)).room → (combτAt scratchSecond (20 + e)).room ≤
       (s.callEntry.gpr .esp).toNat ∧
       ∀ r ∈ s.callEntry.wr, Region.Disjoint ⟨(s.callEntry.gpr .esp).setWidth 64 -
-        BitVec.ofNat 64 (combτAt scratchSecond).room, (combτAt scratchSecond).room⟩ r := fun _ => by
+        BitVec.ofNat 64 (combτAt scratchSecond (20 + e)).room, (combτAt scratchSecond (20 + e)).room⟩ r := fun _ => by
     refine ⟨by simp only [combτAt]; omega_using [hesp, h24], fun r hr => ?_⟩
     rw [State.callEntry_wr] at hr
     have := (hst r hr).sub_left s20
@@ -308,14 +308,14 @@ theorem argAgree {rs : List Reg} {n room : Nat} {s t : State}
     Mem.readW_byte t.mem _ (Nat.mod_lt _ (by decide))]
   exact congrArg _ (ha ((k - 4) / 4) (by omega_using [hlo, hhi]))
 
-theorem scratchArgWf {n room : Nat} {second : Bool} {s : State}
-    (a : VG.X86.Taint.Wf (argτ [.esp, .edi] n room) s) (b : VG.X86.Taint.Wf (combτAt second) s) :
+theorem scratchArgWf {rm : Nat} {n room : Nat} {second : Bool} {s : State}
+    (a : VG.X86.Taint.Wf (argτ [.esp, .edi] n room) s) (b : VG.X86.Taint.Wf (combτAt second rm) s) :
     VG.X86.Taint.Wf (scratchArgτ n second room) s :=
   ⟨b.lens, b.bases, fun _ h => (List.not_mem_nil h).elim, a.args, a.argBases, a.stk, a.frames, a.room⟩
 
-theorem scratchArgAgree {n room : Nat} {second : Bool} {s t : State}
+theorem scratchArgAgree {rm : Nat} {n room : Nat} {second : Bool} {s t : State}
     (a : VG.X86.Taint.Agree (argτ [.esp, .edi] n room) s t)
-    (ws : VG.X86.Taint.Wf (combτAt second) s) (wt : VG.X86.Taint.Wf (combτAt second) t)
+    (ws : VG.X86.Taint.Wf (combτAt second rm) s) (wt : VG.X86.Taint.Wf (combτAt second rm) t)
     (hw : s.wr = t.wr) : VG.X86.Taint.Agree (scratchArgτ n second room) s t :=
   ⟨a.rf, fun _ => hw, scratchArgWf a.wf₁ ws, scratchArgWf a.wf₂ wt, (VG.X86.Taint.slotsOk_empty), a.slots, a.sp, a.argMem⟩
 
@@ -338,26 +338,26 @@ theorem keepArgAgree {c : Cfg} {s₀ t₀ s t : State} {extra₁ extra₂ : List
     rw [ks.arg hp hj, kt.arg hq hj, ha j hj]
 
 /-- The 20 bytes of stack the comb's calls use are among those the function may use. -/
-theorem stk20_sub {sp : BitVec 32} {z : Nat} (hz : 20 ≤ z) (hsp : z ≤ sp.toNat) :
-    Region.Sub ⟨sp.setWidth 64 - BitVec.ofNat 64 20, 20⟩ ⟨sp.setWidth 64 - BitVec.ofNat 64 z, z⟩ := by
+theorem stk20_sub {sp : BitVec 32} {a z : Nat} (hz : a ≤ z) (hsp : z ≤ sp.toNat) :
+    Region.Sub ⟨sp.setWidth 64 - BitVec.ofNat 64 a, a⟩ ⟨sp.setWidth 64 - BitVec.ofNat 64 z, z⟩ := by
   have h := below_le_sub (sp := sp) hz hsp
   unfold below at h
   rwa [VG.X86.Taint.sub_setWidth (Nat.le_trans hz hsp), VG.X86.Taint.sub_setWidth hsp] at h
 
 /-- The static-table scan's scratch region is the second writable argument. -/
 theorem keepCombWf {c : Cfg} {s₀ s : State} {extra : List Region} (hp : Pre c s₀ extra)
-    (ks : Keep c s₀ (ptr s₀ 4) s) : VG.X86.Taint.Wf combτ s := by
+    (ks : Keep c s₀ (ptr s₀ 4) s) : VG.X86.Taint.Wf (combτAt true (20 + c.dep)) s := by
   refine VG.X86.Taint.Wf.entryRoom rfl ⟨?_, ?_, ?_, ?_, ?_⟩ fun _ => ⟨?_, ?_⟩
   rotate_right 2
-  · rw [ks.esp]; exact Nat.le_trans (Cfg.stk_ge c) hp.sp_lo
+  · rw [ks.esp]; exact Nat.le_trans (Cfg.stk_dep c) hp.sp_lo
   · rw [ks.esp, ks.wr, hp.wr]
     simp only [List.mem_cons, List.not_mem_nil, or_false]
     rintro r (rfl | rfl)
-    · exact hp.stk_out.sub_left (stk20_sub (Cfg.stk_ge c) hp.sp_lo)
-    · exact hp.stk_sc.sub_left (stk20_sub (Cfg.stk_ge c) hp.sp_lo)
+    · exact hp.stk_out.sub_left (stk20_sub (Cfg.stk_dep c) hp.sp_lo)
+    · exact hp.stk_sc.sub_left (stk20_sub (Cfg.stk_dep c) hp.sp_lo)
   · intro _
     rw [ks.wr, hp.wr]
-    refine ⟨by simp [combτ, combτAt, outR, scR, size], ?_, ?_⟩
+    refine ⟨by simp [combτAt, outR, scR, size], ?_, ?_⟩
     · simpa using hp.out_sc
     · simp only [List.mem_cons, List.not_mem_nil, or_false]
       rintro r (rfl | rfl)

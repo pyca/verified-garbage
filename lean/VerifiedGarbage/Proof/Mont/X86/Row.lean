@@ -32,7 +32,7 @@ theorem steps_succ (acc b k : Nat) : steps acc b (k + 1) = steps acc b k ++ mulS
     List.append_nil]
 
 /-- The window's low `k` words `+= ecx · [b] + ebx`, the carry word to `ebx`. -/
-theorem steps_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {acc b i w : Nat}
+theorem steps_ok {s : State} {base : Addr} {size : Nat} {dd : Nat} (hs : Scr s base size dd) {acc b i w : Nat}
     (hp : s.gpr .ebp = s.gpr .edi + BitVec.ofNat 32 (4 * i)) (hw : 4 * i + acc = w) :
     ∀ {k : Nat}, b + 4 * k ≤ size → w + 4 * k ≤ size → (b + 4 * k ≤ w ∨ w + 4 * k ≤ b) →
     WP isa (.block (steps acc b k)) s fun u =>
@@ -75,7 +75,7 @@ theorem steps_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {
 
 /-- The carry word `ebx` added to the window's words `N` and `N + 1`, when
 the sum fits them. -/
-theorem carryUp_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {acc i w N : Nat}
+theorem carryUp_ok {s : State} {base : Addr} {size : Nat} {dd : Nat} (hs : Scr s base size dd) {acc i w N : Nat}
     (hp : s.gpr .ebp = s.gpr .edi + BitVec.ofNat 32 (4 * i)) (hw : 4 * i + acc = w)
     (hN : w + 4 * N + 8 ≤ size)
     (hlt : val32 s.mem base (w + 4 * N) 2 + (s.gpr .ebx).toNat < 2 ^ 64) :
@@ -151,7 +151,7 @@ theorem pow32_add (a b : Nat) : 2 ^ (32 * (a + b)) = 2 ^ (32 * a) * 2 ^ (32 * b)
 
 /-- The window `+= ecx · [b]` (`N` words), when the sum fits its `N + 2`
 words. -/
-theorem mulRow_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {acc b i w N : Nat}
+theorem mulRow_ok {s : State} {base : Addr} {size : Nat} {dd : Nat} (hs : Scr s base size dd) {acc b i w N : Nat}
     (hp : s.gpr .ebp = s.gpr .edi + BitVec.ofNat 32 (4 * i)) (hw : 4 * i + acc = w)
     (hb : b + 4 * N ≤ size) (hwN : w + 4 * N + 8 ≤ size) (hsep : b + 4 * N ≤ w ∨ w + 4 * N + 8 ≤ b)
     (hlt : val32 s.mem base w (N + 2) + (s.gpr .ecx).toNat * val32 s.mem base b N < 2 ^ (32 * (N + 2))) :

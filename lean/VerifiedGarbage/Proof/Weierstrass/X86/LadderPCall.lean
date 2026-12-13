@@ -268,20 +268,21 @@ variable {enc : Nat → Nat} {S : Impl.Weierstrass.Mont.Modulus} (hF : FnOk S) {
 include hF hs ho ha hb
 
 /-- `[o] = [a] [b] R⁻¹ mod m` by a call of `vg_<curve>_mul_mod_<p|n>`. -/
-theorem mulCallB_ok (hB : wordsVal s.mem base (enc b) S.k < S.m) :
+theorem mulCallB_ok (hB : wordsVal s.mem base (enc b) S.k < S.m) (hu0 : stackUse (mulFn S.k S.m) = 0) :
     WP isa (callB enc (S.fn "mul") (mulFn S.k S.m) o a b) s fun s' => CallKeepB S.k base (enc o) s s' ∧
       wordsVal s'.mem base (enc o) S.k < S.m ∧
       wordsVal s'.mem base (enc o) S.k * 2 ^ (64 * S.k) % S.m =
         wordsVal s.mem base (enc a) S.k * wordsVal s.mem base (enc b) S.k % S.m := by
   obtain hown := (saveAt_le hF.mul.k0 hF.k9).2
-  refine WP.mono (callB_ok hF.nsMul (mulFn_stackUse _ _) hF.mul.k0 hF.k9 hs ho ha hb
+  refine WP.mono (callB_ok hF.nsMul hu0 hF.mul.k0 hF.k9 hs ho ha hb
     (V := fun m m' => val32 m' base (enc o) (2 * S.k) < S.m ∧
       val32 m' base (enc o) (2 * S.k) * 2 ^ (64 * S.k) % S.m =
         val32 m base (enc a) (2 * S.k) * val32 m base (enc b) (2 * S.k) % S.m)
     fun t hp hws h1 h2 h3 hfr => ?_) fun s' ⟨K, m, m', hm, ⟨V₁, V₂⟩, hm'⟩ => ?_
-  · refine WP.mono (mulFn_ok hF.mul hp (by
+  · refine WP.mono (mulFn_ok hF.mul hp hF.nsMul (by rw [hu0]; omega_arith)
+      (by rw [hu0]; exact below_zero_disjoint _ _) (by
       rw [hws, h3, frame_val32P hs hfr (by omega_arith), ← wordsVal_eq_val32]; exact hB))
-      fun t' ⟨A, O, L, C⟩ => ⟨A, hws ▸ O, ?_⟩
+      fun t' ⟨A, O, L, C⟩ => ⟨A, hws ▸ OutsSp.outs0 (hu0 ▸ O), ?_⟩
     rw [hws, h1] at L
     rw [hws, h1, h2, h3] at C
     exact ⟨L, C⟩
@@ -463,7 +464,7 @@ theorem InvR.update {k N : Nat} {σ : Nat → Nat} {base : Addr} {m : Nat} [NeZe
 
 /-- One operation. -/
 theorem fopB_ok {k N : Nat} {σ : Nat → Nat} {base : Addr} {S : Impl.Weierstrass.Mont.Modulus}
-    [NeZero S.m] (hF : FnOk S) (hk : S.k = k) {W : List Nat} (hL : LayR k N W σ)
+    [NeZero S.m] (hF : FnOk S) (hu0 : stackUse (mulFn S.k S.m) = 0) (hk : S.k = k) {W : List Nat} (hL : LayR k N W σ)
     (hm : UnitMod S.m (2 ^ (64 * k))) {V : List Nat} {E : Nat → Fin S.m} {s : State}
     (hI : InvR k N σ base S.m V E s) {op : FOp} (hW : op.out ∈ W) (hN : ∀ x ∈ op.out :: op.ins, x < N)
     (hR : ∀ x ∈ op.ins, x ∈ V) :
@@ -475,7 +476,7 @@ theorem fopB_ok {k N : Nat} {σ : Nat → Nat} {base : Addr} {S : Impl.Weierstra
     simp only [FOp.out, FOp.ins, List.mem_cons, List.not_mem_nil, or_false,
       forall_eq_or_imp, forall_eq] at hW hN hR
     refine WP.mono (mulCallB_ok (enc := σ) hF hI.scr (hL.le o hN.1) (hL.le a hN.2.1) (hL.le b hN.2.2)
-        (hI.lt b hR.2))
+        (hI.lt b hR.2) hu0)
       fun s' ⟨K, hlt, heq⟩ => ?_
     refine ⟨.of_call K, hI.update hL hW hN.1 (.of_call K) hlt ?_⟩
     rw [toM_mul hm heq, hI.val a hR.1, hI.val b hR.2]
@@ -504,7 +505,7 @@ theorem fopB_ok {k N : Nat} {σ : Nat → Nat} {base : Addr} {S : Impl.Weierstra
 
 /-- A field program. -/
 theorem fprogB_ok {k N : Nat} {σ : Nat → Nat} {base : Addr} {S : Impl.Weierstrass.Mont.Modulus}
-    [NeZero S.m] (hF : FnOk S) (hk : S.k = k) {W : List Nat} (hL : LayR k N W σ)
+    [NeZero S.m] (hF : FnOk S) (hu0 : stackUse (mulFn S.k S.m) = 0) (hk : S.k = k) {W : List Nat} (hL : LayR k N W σ)
     (hm : UnitMod S.m (2 ^ (64 * k))) :
     ∀ (ops : List FOp) {V : List Nat} {E : Nat → Fin S.m} {s : State},
       InvR k N σ base S.m V E s → (∀ op ∈ ops, op.out ∈ W ∧ ∀ x ∈ op.out :: op.ins, x < N) →
@@ -515,8 +516,8 @@ theorem fprogB_ok {k N : Nat} {σ : Nat → Nat} {base : Addr} {S : Impl.Weierst
   | op :: ops, V, E, s, hI, hS, hR => by
     simp only [readsOk, Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq] at hR
     obtain hop := hS op (List.mem_cons_self ..)
-    refine progs_wp _ _ (WP.mono (fopB_ok hF hk hL hm hI hop.1 hop.2 hR.1) fun s₁ ⟨k₁, I₁⟩ => ?_)
-    refine WP.mono (fprogB_ok hF hk hL hm ops I₁ (fun op' h => hS op' (List.mem_cons_of_mem _ h)) hR.2)
+    refine progs_wp _ _ (WP.mono (fopB_ok hF hu0 hk hL hm hI hop.1 hop.2 hR.1) fun s₁ ⟨k₁, I₁⟩ => ?_)
+    refine WP.mono (fprogB_ok hF hu0 hk hL hm ops I₁ (fun op' h => hS op' (List.mem_cons_of_mem _ h)) hR.2)
       fun s₂ ⟨k₂, I₂⟩ => ⟨(k₁.mono fun w hw => ?_).trans (k₂.mono fun w hw => ?_), I₂⟩
     · simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
       simp [hw]
@@ -542,12 +543,12 @@ structure OpsOk (ops : List FOp) : Prop where
 /-- A formula on the slots numbered as the function numbers them, from a
 state holding `E` in the slots it reads. -/
 theorem opsB_ok {k : Nat} {σ : Nat → Nat} {base : Addr} {S : Impl.Weierstrass.Mont.Modulus}
-    [NeZero S.m] (hF : FnOk S) (hk : S.k = k) (hL : LayR k 17 wIds σ)
+    [NeZero S.m] (hF : FnOk S) (hu0 : stackUse (mulFn S.k S.m) = 0) (hk : S.k = k) (hL : LayR k 17 wIds σ)
     (hm : UnitMod S.m (2 ^ (64 * k))) {ops : List FOp} (hO : OpsOk ops)
     {E : Nat → Fin S.m} {s : State} (hI : InvR k 17 σ base S.m rIds E s) :
     WP isa (fprogB σ S ops) s fun s' => KeepR k σ base wIds s s' ∧
       InvR k 17 σ base S.m (validAfter ops rIds) (runOps ops E) s' := by
-  refine WP.mono (fprogB_ok hF hk hL hm _ hI hO.slots hO.reads) fun s' ⟨hk', hI'⟩ =>
+  refine WP.mono (fprogB_ok hF hu0 hk hL hm _ hI hO.slots hO.reads) fun s' ⟨hk', hI'⟩ =>
     ⟨hk'.mono fun w hw => ?_, hI'⟩
   obtain ⟨op, hop, rfl⟩ := List.mem_map.mp hw
   exact (hO.slots op hop).1
@@ -693,7 +694,7 @@ callee-saved registers and the return address kept, the working space
 changed only at `O` and in the own working space, and `O`'s coordinates
 below the prime, standing for what `ops` computes from what the slots
 stand for. -/
-theorem fnOps_ok {S : Impl.Weierstrass.Mont.Modulus} [NeZero S.m] (hF : FnOk S) (hodd : S.m % 2 = 1)
+theorem fnOps_ok {S : Impl.Weierstrass.Mont.Modulus} [NeZero S.m] (hF : FnOk S) (hu0 : stackUse (mulFn S.k S.m) = 0) (hodd : S.m % 2 = 1)
     {dbl : Bool} {ops : List FOp} (hO : OpsOk ops) {s : State} (hp : PrePt S.k S.m dbl s) :
     WP isa (Impl.Weierstrass.X86.Point.fnOps S dbl ops) s fun s' => abiPreserved s s' ∧
       Outs (wsOf s) [(Impl.Weierstrass.Point.oAt S.k, 3 * Impl.Weierstrass.Point.elemBytes S.k),
@@ -752,7 +753,7 @@ theorem fnOps_ok {S : Impl.Weierstrass.Mont.Modulus} [NeZero S.m] (hF : FnOk S) 
         (by have := hR x hx; omega_arith)
     exact ⟨hs₁, rIds_lt, fun x hx => by rw [heq x hx]; exact hp.lt x hx,
       fun x hx => by rw [heq x hx]; rfl⟩
-  refine WP.seq (WP.mono (opsB_ok hF rfl (enc_lay hp.k3 hp.k6 dbl) (unitMod_pow_two hodd _) hO hI)
+  refine WP.seq (WP.mono (opsB_ok hF hu0 rfl (enc_lay hp.k3 hp.k6 dbl) (unitMod_pow_two hodd _) hO hI)
     fun s₃ ⟨K, I₂⟩ => ?_)
   -- `edi` restored.
   have hs₂ := I₂.scr
@@ -847,7 +848,7 @@ open VG.Impl.Weierstrass VG.Impl.Weierstrass.X86 VG.Impl.Weierstrass.X86.Point
 open VG.Proof.Mont VG.Proof.Mont.X86 VG.Proof.Weierstrass VG.Proof.Weierstrass.X86
   VG.Proof.Weierstrass.X86.Mont
 
-theorem copyPt_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {n : Nat} {o a : Pt}
+theorem copyPt_ok {s : State} {base : Addr} {size : Nat} {dd : Nat} (hs : Scr s base size dd) {n : Nat} {o a : Pt}
     (hin : ∀ d ∈ [o.x, o.y, o.z, a.x, a.y, a.z], d + 8 * n ≤ size)
     (hoo : (o.x + 8 * n ≤ o.y ∨ o.y + 8 * n ≤ o.x) ∧ (o.x + 8 * n ≤ o.z ∨ o.z + 8 * n ≤ o.x) ∧
       (o.y + 8 * n ≤ o.z ∨ o.z + 8 * n ≤ o.y))
@@ -939,19 +940,19 @@ theorem fnOps_noSp {S : Impl.Weierstrass.Mont.Modulus} (hF : FnOk S) (dbl : Bool
     rw [hi]; rfl
 
 /-- A point function's calls use 20 bytes of stack. -/
-theorem fnOps_stackUse (S : Impl.Weierstrass.Mont.Modulus) (dbl : Bool) (ops : List FOp) :
+theorem fnOps_stackUse (S : Impl.Weierstrass.Mont.Modulus) (hu0 : stackUse (mulFn S.k S.m) = 0) (dbl : Bool) (ops : List FOp) :
     stackUse (fnOps S dbl ops) ≤ 20 := by
   simp only [fnOps, stackUse, Nat.zero_max, Nat.max_zero]
   refine stackUse_progs_le _ fun p hp => ?_
   obtain ⟨op, -, rfl⟩ := List.mem_map.mp hp
   cases op with
-  | mul => exact Nat.le_of_eq (stackUse_callB (mulFn_stackUse _ _))
+  | mul => exact Nat.le_of_eq (stackUse_callB hu0)
   | add => exact Nat.le_of_eq (stackUse_callB rfl)
   | sub => exact Nat.le_of_eq (stackUse_callB rfl)
 
 /-- The 8 bytes below `esp` (a push and a return address) are past the
 working space, given 28 bytes below `esp` apart from it. -/
-theorem zone8 {s : State} {base : Addr} (hs : Scr s base 8192) (h28 : 28 ≤ (s.gpr .esp).toNat)
+theorem zone8 {s : State} {base : Addr} {dd : Nat} (hs : Scr s base 8192 dd) (h28 : 28 ≤ (s.gpr .esp).toNat)
     (hz : (s.gpr .esp).toNat ≤ base.toNat ∨ base.toNat + 8192 + 28 ≤ (s.gpr .esp).toNat) {x : Addr}
     (hx : (below (s.gpr .esp) 8).Contains x 1) : 8192 ≤ ofs base x := by
   have hn := hs.nowrap
@@ -965,7 +966,7 @@ theorem zone8 {s : State} {base : Addr} (hs : Scr s base 8192) (h28 : 28 ≤ (s.
   bv_omega
 
 /-- Memory that changed only in the 8 bytes below `esp` keeps the working space. -/
-theorem frame_val32P' {s : State} {base : Addr} (hs : Scr s base 8192) {m m' : Mem}
+theorem frame_val32P' {s : State} {base : Addr} {dd : Nat} (hs : Scr s base 8192 dd) {m m' : Mem}
     (hF : Frame [below (s.gpr .esp) 8] m m') (h28 : 28 ≤ (s.gpr .esp).toNat := by omega)
     (hz : (s.gpr .esp).toNat ≤ base.toNat ∨ base.toNat + 8192 + 28 ≤ (s.gpr .esp).toNat := by omega)
     {d n : Nat} (h : d + 4 * n ≤ 8192) : val32 m' base d n = val32 m base d n := by
@@ -1010,7 +1011,7 @@ is also the caller's argument at `[esp + arg]`, with 28 bytes of stack below
 `esp` apart from the working space: only `eax`, `ecx`, `edx`, `O`, the own
 working space and the stack below `esp` change, and `O` holds `rcbAdd` of
 what the constants and the operands stood for. -/
-theorem ptCall_ok {S : Impl.Weierstrass.Mont.Modulus} {m k : Nat} [NeZero m] (hF : FnOk S) (hm : S.m = m)
+theorem ptCall_ok {S : Impl.Weierstrass.Mont.Modulus} {m k : Nat} [NeZero m] (hF : FnOk S) (hu0 : stackUse (mulFn S.k S.m) = 0) (hm : S.m = m)
     (hk : S.k = k) (hodd : m % 2 = 1) (hk3 : 3 ≤ k) (hk6 : k ≤ 6) (dbl : Bool) {a0 : Bool} {ao : Nat} {s : State}
     {base : Addr} (hs : Scr s base 8192) (h28 : 28 ≤ (s.gpr .esp).toNat)
     (hz : (s.gpr .esp).toNat ≤ base.toNat ∨ base.toNat + 8192 + 28 ≤ (s.gpr .esp).toNat)
@@ -1033,7 +1034,7 @@ theorem ptCall_ok {S : Impl.Weierstrass.Mont.Modulus} {m k : Nat} [NeZero m] (hF
   obtain hspN := (s.gpr .esp).isLt
   have hedi := hs.edi_toNat
   obtain hl := lay_nums hk3 hk6
-  obtain hst := fnOps_stackUse ⟨c, w, m', k', d⟩ dbl (ptOps a0 dbl)
+  obtain hst := fnOps_stackUse ⟨c, w, m', k', d⟩ hu0 dbl (ptOps a0 dbl)
   obtain hfit : 4 * [Reg.edi].length + 4 ≤ (s.gpr .esp).toNat := by simp only [List.length_cons, List.length_nil]; omega_arith
   -- The callee's view.
   let t := ((pushed [Reg.edi] s).callEntry).withRegions [below (s.gpr .esp) 4] [⟨base, 8192⟩]
@@ -1074,7 +1075,7 @@ theorem ptCall_ok {S : Impl.Weierstrass.Mont.Modulus} {m k : Nat} [NeZero m] (hF
       pub := fun _ _ => True }
   rw [ptCall]
   refine WP.seq (WP.callWith (k := K) (fun u ⟨h1, _, _⟩ => by
-      obtain ⟨tr, u', he, A, O, L, E⟩ := fnOps_ok (S := ⟨c, w, m', k', d⟩) hF hodd (ptOps_opsOk a0 dbl) h1
+      obtain ⟨tr, u', he, A, O, L, E⟩ := fnOps_ok (S := ⟨c, w, m', k', d⟩) hF hu0 hodd (ptOps_opsOk a0 dbl) h1
       exact ⟨tr, u', he, A, O, L, E.trans (ptOps_run _ a0 dbl)⟩) (fnOps_noSp hF dbl _) (by decide) (by decide)
     (by simp only [List.length_cons, List.length_nil]; omega_arith) (rd := [below (s.gpr .esp) 4])
     (wr := [⟨base, 8192⟩]) ⟨⟨hpre, hws, fr⟩, ?_, ?_⟩ ?_)

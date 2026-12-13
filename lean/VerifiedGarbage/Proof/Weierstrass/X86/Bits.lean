@@ -32,7 +32,7 @@ open VG VG.X86 VG.X86.Wp VG.Impl.Mont.X86 VG.Impl.Mont VG.Impl.Weierstrass.X86 V
 /-! ## Masks -/
 
 /-- `ecx = -[edi + esi + d]`, the byte zero-extended. -/
-theorem bitMask_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {d t : Nat}
+theorem bitMask_ok {s : State} {base : Addr} {size dd : Nat} (hs : Scr s base size dd) {d t : Nat}
     (ht : s.gpr .esi = BitVec.ofNat 32 t) (hd : d + t + 1 ≤ size) :
     WP isa (.block (bitMask d)) s fun s' =>
       s'.gpr .ecx = 0 - (s.mem (off base (d + t))).setWidth 32 ∧ Keeps [.eax, .ecx] s s' ∧ s'.mem = s.mem := by
@@ -55,7 +55,7 @@ theorem neg_bit (c : Bool) :
   cases c <;> decide
 
 /-- The mask of a byte that is 0 or 1. -/
-theorem bitMask_bool_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {d t : Nat}
+theorem bitMask_bool_ok {s : State} {base : Addr} {size dd : Nat} (hs : Scr s base size dd) {d t : Nat}
     (ht : s.gpr .esi = BitVec.ofNat 32 t) (hd : d + t + 1 ≤ size) {c : Bool}
     (hc : s.mem (off base (d + t)) = if c then 1 else 0) :
     WP isa (.block (bitMask d)) s fun s' =>
@@ -85,7 +85,7 @@ theorem bit_byte0 : ∀ b : BitVec 8,
   rw [← BitVec.ushiftRight_zero (b.setWidth 32)]; exact bitByte_getLsbD 32 (by decide) b 0
 
 /-- Byte `j` of the eight at `ebx + dst`: bit `j` of the byte in `eax`. -/
-theorem bitJ_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {i : Nat}
+theorem bitJ_ok {s : State} {base : Addr} {size dd : Nat} (hs : Scr s base size dd) {i : Nat}
     (hb : s.gpr .ebx = s.gpr .edi + BitVec.ofNat 32 (8 * i)) {b : BitVec 8} (ha : s.gpr .eax = b.setWidth 32)
     {dst j : Nat} (hj : j < 8) (hd : dst + (8 * i + j) + 1 ≤ size) :
     WP isa (.block (bitJ dst j)) s fun s' => Keeps [.edx] s s' ∧
@@ -125,7 +125,7 @@ theorem bitJ_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {i
     exact bit_byte b j hj
 
 /-- The first `k` bits of the byte in `eax`. -/
-theorem bitJs_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {i : Nat}
+theorem bitJs_ok {s : State} {base : Addr} {size dd : Nat} (hs : Scr s base size dd) {i : Nat}
     (hb : s.gpr .ebx = s.gpr .edi + BitVec.ofNat 32 (8 * i)) {b : BitVec 8} (ha : s.gpr .eax = b.setWidth 32)
     {dst : Nat} (hd : dst + 8 * i + 8 ≤ size) : ∀ k ≤ 8,
     WP isa (.block ((List.range k).flatMap (bitJ dst))) s fun s' => Keeps [.edx] s s' ∧
@@ -159,7 +159,7 @@ theorem rowAddr (e x : BitVec 32) (i : Nat) (hx : x = BitVec.ofNat 32 i) :
 
 /-- One byte of the number at `src`, the one below `esi = i + 1`: its bits to
 the table at `dst`. -/
-theorem bitsBody_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {src dst i : Nat}
+theorem bitsBody_ok {s : State} {base : Addr} {size : Nat} {dd : Nat} (hs : Scr s base size dd) {src dst i : Nat}
     (ht : s.gpr .esi = BitVec.ofNat 32 (i + 1)) (hi : i + 1 < 2 ^ 32)
     (hsrc : src + i + 1 ≤ size) (hd : dst + 8 * i + 8 ≤ size) :
     WP isa (.block (bitsBody src dst)) s fun s' =>
@@ -221,7 +221,7 @@ structure BInv (base : Addr) (size src dst n : Nat) (s₀ s : State) (i : Nat) :
 
 /-- `bits src dst (8 n)`: byte `t` of the table at `dst` is bit `t` of the
 `n`-word number at `src`. -/
-theorem bits_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {n src dst : Nat}
+theorem bits_ok {s : State} {base : Addr} {size : Nat} {dd : Nat} (hs : Scr s base size dd) {n src dst : Nat}
     (hn0 : 0 < n) (hsrc : src + 8 * n ≤ size) (hdst : dst + 64 * n ≤ size)
     (hsep : src + 8 * n ≤ dst ∨ dst + 64 * n ≤ src) :
     WP isa (bits src dst (8 * n)) s fun s' =>
@@ -232,8 +232,8 @@ theorem bits_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {n
   rw [bits_eq]
   have h0 : WP isa (.block [.mov .esi (.imm (BitVec.ofNat 32 (8 * n)))]) s fun s' =>
       BInv base size src dst n s s' (8 * n) :=
-    wp_movS rfl fun s₁ u₁ _ => WP.block_nil ⟨hs.of_keeps (u₁.keeps.mono (rs' := [.eax, .ebx, .edx, .esi])
-      (by decide)) (by decide), u₁.gpr, u₁.keeps.mono (by decide),
+    wp_movS rfl fun s₁ u₁ _ => WP.block_nil ⟨(hs.of_keeps (u₁.keeps.mono (rs' := [.eax, .ebx, .edx, .esi])
+      (by decide)) (by decide)).mono (Nat.zero_le _), u₁.gpr, u₁.keeps.mono (by decide),
       by rw [u₁.mem]; exact VG.Proof.Mont.Outside.refl _ _ _ _, fun t ht ht' => absurd ht' (by omega_arith)⟩
   refine WP.seq (WP.mono h0 fun s₁ h₁ => ?_)
   refine countLoop_ok (Inv := fun j s' => BInv base size src dst n s s' j) (n := 8 * n)

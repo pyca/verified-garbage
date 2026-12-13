@@ -31,8 +31,8 @@ open VG.Proof.Weierstrass.X86.TCombH VG.X86.Wp VG.Impl.Mont.X86
 variable {c : Cfg} {d : CombData} {scratchSecond : Bool}
 
 /-- The comb's taint with the word at `p` public too. -/
-def combSτAt (scratchSecond : Bool) (p : Nat) : VG.X86.Taint.T :=
-  { combτAt scratchSecond with slots := [(combRegion scratchSecond, 60, 4), (combRegion scratchSecond, p, 4)] }
+def combSτAt (scratchSecond : Bool) (p : Nat) (room : Nat := 20) : VG.X86.Taint.T :=
+  { combτAt scratchSecond room with slots := [(combRegion scratchSecond, 60, 4), (combRegion scratchSecond, p, 4)] }
 
 theorem slot_agree {s t : State} {r q k : Nat} (hk : k < q + 4 ∧ q ≤ k)
     (hq : s.mem.readW (VG.X86.Taint.byteAddr s r q) 32 = t.mem.readW (VG.X86.Taint.byteAddr t r q) 32) :
@@ -45,15 +45,15 @@ theorem slot_agree {s t : State} {r q k : Nat} (hk : k < q + 4 ∧ q ≤ k)
   rw [e s, e t, Mem.readW_byte s.mem _ (by omega_arith), Mem.readW_byte t.mem _ (by omega_arith), hq]
 
 /-- Agreement in the comb's taint with the word at `p` public. -/
-theorem combSAgree {p : Nat} (hp : p + 4 ≤ 8192) {s t : State} (hs : VG.X86.Taint.Wf (combτAt scratchSecond) s)
-    (ht : VG.X86.Taint.Wf (combτAt scratchSecond) t)
+theorem combSAgree {rm : Nat} {p : Nat} (hp : p + 4 ≤ 8192) {s t : State} (hs : VG.X86.Taint.Wf (combτAt scratchSecond rm) s)
+    (ht : VG.X86.Taint.Wf (combτAt scratchSecond rm) t)
     (hw : s.wr = t.wr) (hi : s.gpr .esi = t.gpr .esi) (hd : s.gpr .edi = t.gpr .edi)
     (hsp : s.gpr .esp = t.gpr .esp)
     (h60 : s.mem.readW (VG.X86.Taint.byteAddr s (combRegion scratchSecond) 60) 32 =
       t.mem.readW (VG.X86.Taint.byteAddr t (combRegion scratchSecond) 60) 32)
     (hpp : s.mem.readW (VG.X86.Taint.byteAddr s (combRegion scratchSecond) p) 32 =
       t.mem.readW (VG.X86.Taint.byteAddr t (combRegion scratchSecond) p) 32) :
-    VG.X86.Taint.Agree (combSτAt scratchSecond p) s t := by
+    VG.X86.Taint.Agree (combSτAt scratchSecond p rm) s t := by
   refine ⟨⟨?_, fun h => by cases h⟩, fun _ => hw, ⟨hs.lens, hs.bases, hs.wbases, hs.args, hs.argBases, hs.stk,
     hs.frames, hs.room⟩, ⟨ht.lens, ht.bases, ht.wbases, ht.args, ht.argBases, ht.stk, ht.frames, ht.room⟩,
     ?_, ?_, ?_, ?_⟩
@@ -73,7 +73,7 @@ theorem combSAgree {p : Nat} (hp : p + 4 ≤ 8192) {s t : State} (hs : VG.X86.Ta
       · show p + 4 ≤ 8192; exact hp
       · show p + 4 ≤ 8192; exact hp
   · intro i k hk
-    rw [show (combSτAt scratchSecond p).slots =
+    rw [show (combSτAt scratchSecond p rm).slots =
       VG.Slots.ofList [(combRegion scratchSecond, 60, 4), (combRegion scratchSecond, p, 4)] from rfl,
       VG.Slots.has_ofList] at hk
     obtain ⟨sl, hmem, rfl, hlo, hhi⟩ := hk
@@ -85,7 +85,7 @@ theorem combSAgree {p : Nat} (hp : p + 4 ≤ 8192) {s t : State} (hs : VG.X86.Ta
   · intro k hlo hhi; have : k < 0 := hhi; omega_arith
 
 /-- The words at `60` and `p` of the working space, as the comb's taint reads them. -/
-theorem byteWord {s : State} {base : Addr} (hs : Scr s base size) (wf : VG.X86.Taint.Wf (combτAt scratchSecond) s)
+theorem byteWord {rm : Nat} {s : State} {base : Addr} {dd : Nat} (hs : Scr s base size dd) (wf : VG.X86.Taint.Wf (combτAt scratchSecond rm) s)
     (q : Nat) : VG.X86.Taint.byteAddr s (combRegion scratchSecond) q = off base q := by
   have b := wf.bases (.edi, combRegion scratchSecond, 0) (List.mem_singleton_self _)
   change addr (s.gpr .edi) 0 = (VG.X86.Taint.region s (combRegion scratchSecond)).base at b
@@ -98,24 +98,24 @@ structure CombSCT (c : Cfg) (d : CombData) (J w' : Nat) : Prop where
   prep : RelCT isa (VG.X86.Taint.Agree (τr [.edi]))
     (.block (Impl.Weierstrass.X86.setConst c.n (c.sl EM) (c.mont (c.combForm.b3 c.C.b)))) (fun _ _ => True)
   sprep : RelCT isa (VG.X86.Taint.Agree (τr [.edi])) (c.sPrep (Cfg.sN d.w J w')) (fun _ _ => True)
-  init : ∀ b, RelCT isa (VG.X86.Taint.Agree (combτAt b)) (.block ((c.scombCfg d J w').topPtr J c.sPtr))
+  init : ∀ b, RelCT isa (VG.X86.Taint.Agree (combτAt b (20 + c.dep))) (.block ((c.scombCfg d J w').topPtr J c.sPtr))
     (fun _ _ => True)
-  top1 : ∀ b, RelCT isa (VG.X86.Taint.Agree (combSτAt b c.sPtr)) ((c.scombCfg d J w').topS J w' 1 c.sPtr true)
+  top1 : ∀ b, RelCT isa (VG.X86.Taint.Agree (combSτAt b c.sPtr (20 + c.dep))) ((c.scombCfg d J w').topS J w' 1 c.sPtr true)
     (fun _ _ => True)
-  top0 : ∀ b, RelCT isa (VG.X86.Taint.Agree (combSτAt b c.sPtr)) ((c.scombCfg d J w').topS J w' 0 c.sPtr false)
+  top0 : ∀ b, RelCT isa (VG.X86.Taint.Agree (combSτAt b c.sPtr (20 + c.dep))) ((c.scombCfg d J w').topS J w' 0 c.sPtr false)
     (fun _ _ => True)
-  mov1 : ∀ b, RelCT isa (VG.X86.Taint.Agree (combSτAt b c.sPtr))
+  mov1 : ∀ b, RelCT isa (VG.X86.Taint.Agree (combSτAt b c.sPtr (20 + c.dep)))
     (.block [.mov .esi (.imm (BitVec.ofNat 32 (TCombCfg.hctr J 1)))]) (fun _ _ => True)
-  mov0 : ∀ b, RelCT isa (VG.X86.Taint.Agree (combSτAt b c.sPtr))
+  mov0 : ∀ b, RelCT isa (VG.X86.Taint.Agree (combSτAt b c.sPtr (20 + c.dep)))
     (.block [.mov .esi (.imm (BitVec.ofNat 32 (TCombCfg.hctr J 0)))]) (fun _ _ => True)
-  step : ∀ b, RelCT isa (VG.X86.Taint.Agree (combSτAt b c.sPtr)) (c.scombCfg d J w').stepS (fun _ _ => True)
-  dbl : ∀ b, RelCT isa (VG.X86.Taint.Agree (combSτAt b c.sPtr))
+  step : ∀ b, RelCT isa (VG.X86.Taint.Agree (combSτAt b c.sPtr (20 + c.dep))) (c.scombCfg d J w').stepS (fun _ _ => True)
+  dbl : ∀ b, RelCT isa (VG.X86.Taint.Agree (combSτAt b c.sPtr (20 + c.dep)))
     (fprog (c.scombCfg d J w').F (Impl.Weierstrass.dblZAIP (c.scombCfg d J w').S (c.scombCfg d J w').A
       (c.scombCfg d J w').D.x)) (fun _ _ => True)
-  tail : ∀ b, RelCT isa (VG.X86.Taint.Agree (combSτAt b c.sPtr))
+  tail : ∀ b, RelCT isa (VG.X86.Taint.Agree (combSτAt b c.sPtr (20 + c.dep)))
     (.seq (fprog (c.scombCfg d J w').F (Impl.Weierstrass.ztohIP (c.scombCfg d J w').A (c.scombCfg d J w').D.x))
       (.block (c.scombCfg d J w').outFix)) (fun _ _ => True)
-  sp : SpOk ((c.scombCfg d J w').combS J w' c.sPtr) 20
+  sp : SpOk ((c.scombCfg d J w').combS J w' c.sPtr) (20 + c.dep)
   short : c.short = some (J, w')
   /-- The comb of `TCombCfg.combS`, not the woven one. -/
   woven : c.woven = false
@@ -135,7 +135,7 @@ variable {J w' : Nat} {base T : Addr} {s₁ t₁ : State} {B₁ B₂ : Nat} {P :
 
 /-- What a run holds after the top comb's row's address is stored: `TCombS.afterPtr_ok`. -/
 structure SAfter (c : Cfg) (d : CombData) (J w' : Nat) (base T : Addr) (B : Nat) (s : State) : Prop where
-  scr : Scr s base size
+  scr : Scr s base size c.dep
   mod : ModOkW c.MP' size c.C.p s.mem base
   fix : TCombFixed (c.scombCfg d J w') c.C base size s (B % 2 ^ (c.scombCfg d J w').kbytes) T (c.combWords d)
   bits : ∀ t < 2 * ((c.scombCfg d J w').w * J + w') + 1,
@@ -163,7 +163,7 @@ theorem sround_rel (hc : CfgOk c) (hC : Law c.C) (hSF : SFacts c d J w') (hR : G
     (top : RelCT isa A ((c.scombCfg d J w').topS J w' i c.sPtr fst) (fun _ _ => True))
     (mov : RelCT isa A (.block [.mov .esi (.imm (BitVec.ofNat 32 (TCombCfg.hctr J i)))]) (fun _ _ => True))
     (step : RelCT isa A (c.scombCfg d J w').stepS (fun _ _ => True))
-    (hsp : SpOk ((c.scombCfg d J w').roundS J w' i c.sPtr fst) 20) :
+    (hsp : SpOk ((c.scombCfg d J w').roundS J w' i c.sPtr fst) (20 + c.dep)) :
     RelCT isa (fun u v =>
       (HPre (c.scombCfg d J w') base size s₁ j₀ u ∧ TblMem u T (c.combWords d) ∧
         (fst = false → ∀ x ∈ [c.sl RX, c.sl RY, c.sl RZ, c.sl DX], wordsVal u.mem base x c.n < c.C.p)) ∧
@@ -198,7 +198,7 @@ theorem sround_rel (hc : CfgOk c) (hC : Law c.C) (hSF : SFacts c d J w') (hR : G
   refine RelCT.seq ((mov.mono (fun u v h => ag h.2.1.1 h.2.2.1) (fun _ _ h => h)).wpDep
     (fun u v _ => ⟨movEsiAll (K := c.scombCfg d J w') (base := base) (TCombCfg.hctr J i),
       movEsiAll (K := c.scombCfg d J w') (base := base) (TCombCfg.hctr J i)⟩)) ?_
-  have hspS : SpOk (c.scombCfg d J w').stepS 20 := TCombB.spOk_ofLoop hsp.right.right
+  have hspS : SpOk (c.scombCfg d J w').stepS (20 + c.dep) := TCombB.spOk_ofLoop hsp.right.right
   have stepW : ∀ {s₀ : State} {B : Nat}, SAfter c d J w' base T B s₀ → ∀ j u, 1 ≤ j → j ≤ J →
       (∃ z, SInv (c.scombCfg d J w') c.C P base size T (c.combWords d) s₀ i False z j u) →
       WP isa (c.scombCfg d J w').stepS u fun u' =>
@@ -222,10 +222,10 @@ theorem sround_rel (hc : CfgOk c) (hC : Law c.C) (hSF : SFacts c d J w') (hR : G
 /-- The comb after the top comb's row's address is stored, in two runs. -/
 theorem srest_rel (hc : CfgOk c) (hC : Law c.C) (hSF : SFacts c d J w') (hR : GRows c.C P (sSpec d.w J w') d.tbl)
     (ct : CombSCT c d J w') (b : Bool) (H₁ : SAfter c d J w' base T B₁ s₁) (H₂ : SAfter c d J w' base T B₂ t₁)
-    (wf₁ : VG.X86.Taint.Wf (combτAt b) s₁) (wf₂ : VG.X86.Taint.Wf (combτAt b) t₁)
+    (wf₁ : VG.X86.Taint.Wf (combτAt b (20 + c.dep)) s₁) (wf₂ : VG.X86.Taint.Wf (combτAt b (20 + c.dep)) t₁)
     (hw : s₁.wr = t₁.wr) (hd : s₁.gpr .edi = t₁.gpr .edi) (he : s₁.gpr .esp = t₁.gpr .esp)
     (e₁ : s₁.gpr .esi = 0) (e₂ : t₁.gpr .esi = 0)
-    (hsp : SpOk ((c.scombCfg d J w').combS J w' c.sPtr) 20) :
+    (hsp : SpOk ((c.scombCfg d J w').combS J w' c.sPtr) (20 + c.dep)) :
     RelCT isa (fun u v => u = s₁ ∧ v = t₁)
       (.seq ((c.scombCfg d J w').roundS J w' 1 c.sPtr true) <|
         .seq (fprog (c.scombCfg d J w').F (Impl.Weierstrass.dblZAIP (c.scombCfg d J w').S (c.scombCfg d J w').A
@@ -244,7 +244,7 @@ theorem srest_rel (hc : CfgOk c) (hC : Law c.C) (hSF : SFacts c d J w') (hR : GR
   obtain hsq := sq hc
   -- Both runs agree wherever both are before a piece.
   have ag : ∀ {j u v}, HPre (c.scombCfg d J w') base size s₁ j u →
-      HPre (c.scombCfg d J w') base size t₁ j v → VG.X86.Taint.Agree (combSτAt b c.sPtr) u v := by
+      HPre (c.scombCfg d J w') base size t₁ j v → VG.X86.Taint.Agree (combSτAt b c.sPtr (20 + c.dep)) u v := by
     intro j u v Iu Iv
     have nd : Reg.edi ∉ powClob := by decide
     have ne : Reg.esp ∉ powClob := by decide
@@ -277,7 +277,7 @@ theorem srest_rel (hc : CfgOk c) (hC : Law c.C) (hSF : SFacts c d J w') (hR : GR
         (by show toM _ _ _ = _; rw [hro _ (by simp [combRo, TCombCfg.toComb])]; exact Hs.fix.a)
         False.elim) fun t ⟨Pt, kt, bt, _⟩ fr => ⟨Pt, Hs.fix.tblAt I.pre.keep.2.2 hsp₀ I.tab (by rw [kt.rd, kt.wr]) fr,
           fun _ => bt⟩)
-  have pre₀ : ∀ {s : State}, Scr s base size → s.gpr .esi = 0 → HPre (c.scombCfg d J w') base size s 0 s :=
+  have pre₀ : ∀ {s : State}, Scr s base size c.dep → s.gpr .esi = 0 → HPre (c.scombCfg d J w') base size s 0 s :=
     fun hs e => ⟨hs, e, Keeps.refl _ _, Unch.refl _ _ _⟩
   -- Round `1`.
   refine RelCT.seq ((sround_rel hc hC hSF hR H₁ H₂ ag (i := 1) (by decide) (fst := true) 0 (ct.top1 b) (ct.mov1 b)
@@ -323,7 +323,7 @@ theorem gMulS_rel (hc : CfgOk c) (hC : Law c.C) (hT : CombTbls c) (hcd : c.comb 
   have hout₂ : ∀ i < (c.combWords d).length, ∀ b < 8,
       size ≤ ofs base ((g₂ .eax).setWidth 64 + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b) := by
     rw [← hg]; exact hout
-  have hedi : ∀ {x y : State}, Scr x base size → Scr y base size →
+  have hedi : ∀ {x y : State}, Scr x base size c.dep → Scr y base size c.dep →
       VG.X86.Taint.Agree (τr [.edi]) x y := fun hx hy =>
     agree_regs fun r hr => by
       rw [List.mem_singleton.mp hr]
@@ -350,7 +350,7 @@ theorem gMulS_rel (hc : CfgOk c) (hC : Law c.C) (hT : CombTbls c) (hcd : c.comb 
   have G₂ := sFixed hc S₂ T₂ U₂ L₂ B₂
   have X₁ := S₁.of_keeps L₁ (by decide)
   have X₂ := S₂.of_keeps L₂ (by decide)
-  have MM : ∀ {u v : State}, Scr u base size → ModOkW c.MP' size c.C.p u.mem base →
+  have MM : ∀ {u v : State}, Scr u base size c.dep → ModOkW c.MP' size c.C.p u.mem base →
       Unch base (hPrepW c) u.mem v.mem → ModOkW c.MP' size c.C.p v.mem base := fun hu M U =>
     M.unch U (apart_hPrepW hc (i := MP) (by decide))
       (by have := sl_le c h7 (i := MP) (by decide); have := hu.nowrap; omega_arith)
@@ -368,7 +368,7 @@ theorem gMulS_rel (hc : CfgOk c) (hC : Law c.C) (hT : CombTbls c) (hcd : c.comb 
   have qy : y.gpr .esp = t₀.gpr .esp := by rw [L₂.1 _ ne, K₂.1 _ ne']
   have eS : c.scomb d J w' = (c.scombCfg d J w').combS J w' c.sPtr := by
     unfold Cfg.scomb; rw [ct.woven, ct.looped, ct.folded]; rfl
-  have spS : SpOk (c.scomb d J w') 20 := by rw [eS]; exact ct.sp
+  have spS : SpOk (c.scomb d J w') (20 + c.dep) := by rw [eS]; exact ct.sp
   have combRel : RelCT isa (fun u v => u = x ∧ v = y) (c.scomb d J w') (fun _ _ => True) := by
     intro u₀ v₀ tu tv u₁ v₁ huv g₁ g₂
     obtain ⟨hx, hy⟩ := huv
@@ -399,7 +399,7 @@ theorem gMulS_rel (hc : CfgOk c) (hC : Law c.C) (hT : CombTbls c) (hcd : c.comb 
   · intro f₁ f₂
     exact combRel _ _ _ _ _ _ ⟨rfl, rfl⟩ f₁ f₂
   · intro f₁ f₂
-    refine (RelCT.seq (combRel.wp (F₁ := fun u => Scr u base size) (F₂ := fun v => Scr v base size)
+    refine (RelCT.seq (combRel.wp (F₁ := fun u => Scr u base size c.dep) (F₂ := fun v => Scr v base size c.dep)
       (fun u v h => by
         rcases h with ⟨rfl, rfl⟩
         exact ⟨WP.mono (scomb_ok hc hC hSF hN4 hSF.ev X₁ N₁ G₁ B₁ spS) fun t ht => X₁.of_keeps ht.1 (by decide),

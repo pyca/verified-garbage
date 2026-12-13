@@ -23,8 +23,8 @@ open VG VG.X86 VG.X86.Wp VG.Impl.Mont.X86 VG.Impl.Mont VG.Impl.Weierstrass.X86 V
   VG.Proof.Mont.X86 VG.Proof.Mont VG.Proof.Weierstrass
 
 structure PowerState (P : PowCfg) (base : Addr) (size m : Nat) [NeZero m]
-    (B : Fin m) (a t : Nat) (s : State) : Prop where
-  scr : Scr s base size
+    (B : Fin m) (a t : Nat) (s : State) (d : Nat := 0) : Prop where
+  scr : Scr s base size d
   mod : ModOkW P.M size m s.mem base
   base_lt : wordsVal s.mem base P.base P.M.n < m
   base_val : toM m (2 ^ (64 * P.M.n)) (wordsVal s.mem base P.base P.M.n) = B
@@ -56,15 +56,15 @@ theorem powWx_base {P : PowCfg} {F : Impl.Weierstrass.Mont.Modulus} {m size wk :
     exact .inl (by simp only; omega_arith)
 
 theorem PowerState.rebuild {P : PowCfg} {F : Impl.Weierstrass.Mont.Modulus} {base : Addr}
-    {size wk m a t a' t' : Nat} [NeZero m]
-    {B : Fin m} {s u : State} (I : PowerState P base size m B a t s)
+    {size wk m a t a' t' d : Nat} [NeZero m]
+    {B : Fin m} {s u : State} (I : PowerState P base size m B a t s d)
     (hL : PowLay P size) (hW : PowWk P F m size wk)
-    (hs : Scr u base size) (U : Unch base (powWx P wk) s.mem u.mem)
+    (hs : Scr u base size d) (U : Unch base (powWx P wk) s.mem u.mem)
     (ha : wordsVal u.mem base P.acc P.M.n < m)
     (va : toM m (2 ^ (64 * P.M.n)) (wordsVal u.mem base P.acc P.M.n) = B ^ a')
     (ht : wordsVal u.mem base P.tmp P.M.n < m)
     (vt : toM m (2 ^ (64 * P.M.n)) (wordsVal u.mem base P.tmp P.M.n) = B ^ t') :
-    PowerState P base size m B a' t' u := by
+    PowerState P base size m B a' t' u d := by
   have hn := I.scr.nowrap
   have hmo := I.mod.mo
   have hbase := hL.base
@@ -73,11 +73,11 @@ theorem PowerState.rebuild {P : PowCfg} {F : Impl.Weierstrass.Mont.Modulus} {bas
   exact ⟨hs, ⟨I.mod.n0, I.mod.mo, I.mod.tmp, I.mod.sep, em.trans I.mod.val, I.mod.inv, I.mod.red⟩,
     eb ▸ I.base_lt, by rw [eb]; exact I.base_val, ha, va, ht, vt⟩
 
-theorem PowerState.regs {P : PowCfg} {base : Addr} {size m a t : Nat} [NeZero m]
-    {B : Fin m} {s u : State} (I : PowerState P base size m B a t s)
+theorem PowerState.regs {P : PowCfg} {base : Addr} {size m a t d : Nat} [NeZero m]
+    {B : Fin m} {s u : State} (I : PowerState P base size m B a t s d)
     {rs : List Reg} (K : Keeps rs s u) (he : Reg.edi ∉ rs) (hm : u.mem = s.mem)
     (hsp : Reg.esp ∉ rs := by decide) :
-    PowerState P base size m B a t u := by
+    PowerState P base size m B a t u d := by
   refine ⟨I.scr.of_keeps K he hsp, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> rw [hm]
   · exact I.mod
   · exact I.base_lt
@@ -101,13 +101,13 @@ open VG VG.X86 VG.X86.Wp VG.Impl.Mont.X86 VG.Impl.Mont VG.Impl.Weierstrass.X86 V
   VG.Proof.Mont.X86 VG.Proof.Mont VG.Proof.Weierstrass
 
 theorem powerMul_ok {P : PowCfg} {F : Impl.Weierstrass.Mont.Modulus} {base : Addr} {size wk m a t b e : Nat}
-    [NeZero m] {B : Fin m} {s : State} (I : PowerState P base size m B a t s)
+    [NeZero m] {B : Fin m} {s : State} (I : PowerState P base size m B a t s (Mont.mulDepth F))
     (hL : PowLay P size) (hW : PowWk P F m size wk) (hm : UnitMod m (2 ^ (64 * P.M.n)))
     (hbw : b + 8 * P.M.n ≤ wk)
     (hblt : wordsVal s.mem base b P.M.n < m)
     (hbval : toM m (2 ^ (64 * P.M.n)) (wordsVal s.mem base b P.M.n) = B ^ e) :
     WP isa (Mont.mulCall F P.acc P.acc b) s fun u =>
-      PowerState P base size m B (a + e) t u ∧ Keeps clob s u ∧
+      PowerState P base size m B (a + e) t u (Mont.mulDepth F) ∧ Keeps clob s u ∧
       Unch base (powWx P wk) s.mem u.mem := by
   have hn := I.scr.nowrap
   have htmp := hL.tmp
@@ -128,11 +128,11 @@ theorem powerMul_ok {P : PowCfg} {F : Impl.Weierstrass.Mont.Modulus} {base : Add
   · rw [toM_mul hm V, I.acc_val, hbval, Lean.Grind.Semiring.pow_add]
   · rw [et]; exact I.tmp_val
 
-theorem powerSave_ok {P : PowCfg} {F : Impl.Weierstrass.Mont.Modulus} {base : Addr} {size wk m a t : Nat}
-    [NeZero m] {B : Fin m} {s : State} (I : PowerState P base size m B a t s)
+theorem powerSave_ok {P : PowCfg} {F : Impl.Weierstrass.Mont.Modulus} {base : Addr} {size wk m a t d : Nat}
+    [NeZero m] {B : Fin m} {s : State} (I : PowerState P base size m B a t s d)
     (hL : PowLay P size) (hW : PowWk P F m size wk) :
     WP isa (.block (copy (2 * P.M.n) P.tmp P.acc)) s fun u =>
-      PowerState P base size m B a a u ∧ Keeps [.eax] s u ∧ Unch base (powWx P wk) s.mem u.mem := by
+      PowerState P base size m B a a u d ∧ Keeps [.eax] s u ∧ Unch base (powWx P wk) s.mem u.mem := by
   have hn := I.scr.nowrap
   have ha := hL.acc
   have ht := hL.tmp
@@ -165,10 +165,10 @@ open VG VG.X86 VG.X86.Wp VG.Impl.Mont.X86 VG.Impl.Mont VG.Impl.Weierstrass.X86 V
   VG.Proof.Mont.X86 VG.Proof.Mont VG.Proof.Weierstrass
 
 theorem squareRun_ok {P : PowCfg} {F : Impl.Weierstrass.Mont.Modulus} {base : Addr} {size wk m a t : Nat} [NeZero m]
-    {B : Fin m} {s : State} (I : PowerState P base size m B a t s)
+    {B : Fin m} {s : State} (I : PowerState P base size m B a t s (Mont.mulDepth F))
     (hL : PowLay P size) (hW : PowWk P F m size wk) (hm : UnitMod m (2 ^ (64 * P.M.n))) :
     ∀ n, n < 2 ^ 32 → WP isa (squareRun P F n) s fun u =>
-      PowerState P base size m B (a * 2 ^ n) t u ∧ Keeps powClob s u ∧
+      PowerState P base size m B (a * 2 ^ n) t u (Mont.mulDepth F) ∧ Keeps powClob s u ∧
       Unch base (powWx P wk) s.mem u.mem
   | 0, _ => by
     simp only [squareRun, Nat.pow_zero, Nat.mul_one]
@@ -176,7 +176,7 @@ theorem squareRun_ok {P : PowCfg} {F : Impl.Weierstrass.Mont.Modulus} {base : Ad
   | n + 1, hn => by
     unfold squareRun
     refine WP.seq (wp_movS rfl fun s₁ u₁ _ => WP.block_nil ?_)
-    let Inv := fun j u => PowerState P base size m B (a * 2 ^ (n + 1 - j)) t u ∧
+    let Inv := fun j u => PowerState P base size m B (a * 2 ^ (n + 1 - j)) t u (Mont.mulDepth F) ∧
       u.gpr .esi = BitVec.ofNat 32 j ∧ Keeps powClob s u ∧ Unch base (powWx P wk) s.mem u.mem
     refine countLoop_ok (Inv := Inv) (n := n + 1) ?_ ?_ (by omega_using []) ?_
     · intro j v hj hjn hI
@@ -232,11 +232,11 @@ def powerOpBound : PowerOp → Prop
   | _ => True
 
 theorem powerOp_ok {P : PowCfg} {F : Impl.Weierstrass.Mont.Modulus} {base : Addr} {size wk m a t : Nat} [NeZero m]
-    {B : Fin m} {s : State} (I : PowerState P base size m B a t s)
+    {B : Fin m} {s : State} (I : PowerState P base size m B a t s (Mont.mulDepth F))
     (hL : PowLay P size) (hW : PowWk P F m size wk) (hm : UnitMod m (2 ^ (64 * P.M.n)))
     (op : PowerOp) (h : powerOpBound op) :
     WP isa (powerOp P F op) s fun u =>
-      PowerState P base size m B (powerExponents op (a, t)).1 (powerExponents op (a, t)).2 u ∧
+      PowerState P base size m B (powerExponents op (a, t)).1 (powerExponents op (a, t)).2 u (Mont.mulDepth F) ∧
       Keeps powClob s u ∧ Unch base (powWx P wk) s.mem u.mem := by
   cases op with
   | save => exact WP.mono (powerSave_ok I hL hW) fun u ⟨Iu, K, U⟩ => ⟨Iu, K.mono (by decide), U⟩
@@ -253,9 +253,9 @@ theorem powerOp_ok {P : PowCfg} {F : Impl.Weierstrass.Mont.Modulus} {base : Addr
 theorem powerChain_ok {P : PowCfg} {F : Impl.Weierstrass.Mont.Modulus} {base : Addr} {size wk m : Nat} [NeZero m]
     (hL : PowLay P size) (hW : PowWk P F m size wk) (hm : UnitMod m (2 ^ (64 * P.M.n)))
     (ops : List PowerOp) (h : ∀ op ∈ ops, powerOpBound op) {B : Fin m} {s : State} {v : Nat × Nat}
-    (I : PowerState P base size m B v.1 v.2 s) :
+    (I : PowerState P base size m B v.1 v.2 s (Mont.mulDepth F)) :
     WP isa (powerChain P F ops) s fun u =>
-      PowerState P base size m B (chainExponents ops v).1 (chainExponents ops v).2 u ∧
+      PowerState P base size m B (chainExponents ops v).1 (chainExponents ops v).2 u (Mont.mulDepth F) ∧
       Keeps powClob s u ∧ Unch base (powWx P wk) s.mem u.mem := by
   induction ops generalizing s v with
   | nil => exact WP.block_nil ⟨I, Keeps.refl .., Unch.refl base (powWx P wk) s.mem⟩
@@ -280,12 +280,12 @@ namespace VG.Proof.Weierstrass.X86
 open VG VG.X86 VG.X86.Wp VG.Impl.Mont.X86 VG.Impl.Mont VG.Impl.Weierstrass.X86 VG.Impl.Weierstrass
   VG.Proof.Mont.X86 VG.Proof.Mont VG.Proof.Weierstrass
 
-theorem powerInit_ok {P : PowCfg} {F : Impl.Weierstrass.Mont.Modulus} {base : Addr} {size wk m : Nat} [NeZero m]
-    (hL : PowLay P size) (hW : PowWk P F m size wk) {s : State} (hs : Scr s base size)
+theorem powerInit_ok {P : PowCfg} {F : Impl.Weierstrass.Mont.Modulus} {base : Addr} {size wk m d : Nat} [NeZero m]
+    (hL : PowLay P size) (hW : PowWk P F m size wk) {s : State} (hs : Scr s base size d)
     (hM : ModOkW P.M size m s.mem base) (hB : wordsVal s.mem base P.base P.M.n < m) :
     WP isa (.block (copy (2 * P.M.n) P.acc P.base ++ copy (2 * P.M.n) P.tmp P.base)) s fun u =>
       PowerState P base size m
-        (toM m (2 ^ (64 * P.M.n)) (wordsVal s.mem base P.base P.M.n)) 1 1 u ∧
+        (toM m (2 ^ (64 * P.M.n)) (wordsVal s.mem base P.base P.M.n)) 1 1 u d ∧
       Keeps [.eax] s u ∧ Unch base (powWx P wk) s.mem u.mem := by
   have hn := hs.nowrap
   have ha := hL.acc
@@ -328,7 +328,7 @@ theorem p256Power_bound : ∀ op ∈ p256PowerOps, powerOpBound op := by
 
 theorem p256Power_ok {P : PowCfg} {F : Impl.Weierstrass.Mont.Modulus} {base : Addr} {size wk m : Nat} [NeZero m]
     (hL : PowLay P size) (hW : PowWk P F m size wk) (hm : UnitMod m (2 ^ (64 * P.M.n)))
-    {s : State} (hs : Scr s base size) (hM : ModOkW P.M size m s.mem base)
+    {s : State} (hs : Scr s base size (Mont.mulDepth F)) (hM : ModOkW P.M size m s.mem base)
     (hB : wordsVal s.mem base P.base P.M.n < m) :
     WP isa (p256Power P F) s fun u => Keeps powClob s u ∧ Unch base (powWx P wk) s.mem u.mem ∧
       wordsVal u.mem base P.acc P.M.n < m ∧
@@ -344,7 +344,7 @@ theorem chainPower_ok {P : PowCfg} {F : Impl.Weierstrass.Mont.Modulus} {base : A
     (hL : PowLay P size) (hW : PowWk P F m size wk) (hm : UnitMod m (2 ^ (64 * P.M.n)))
     (ops : List PowerOp) (hb : ∀ op ∈ ops, powerOpBound op) {e t : Nat}
     (he : chainExponents ops (1, 1) = (e, t))
-    {s : State} (hs : Scr s base size) (hM : ModOkW P.M size m s.mem base)
+    {s : State} (hs : Scr s base size (Mont.mulDepth F)) (hM : ModOkW P.M size m s.mem base)
     (hB : wordsVal s.mem base P.base P.M.n < m) :
     WP isa (chainPower P F ops) s fun u => Keeps powClob s u ∧ Unch base (powWx P wk) s.mem u.mem ∧
       wordsVal u.mem base P.acc P.M.n < m ∧
@@ -366,7 +366,7 @@ theorem p521Power_bound : ∀ op ∈ p521PowerOps, powerOpBound op := by
 
 theorem powField_ok {P : PowCfg} {F : Impl.Weierstrass.Mont.Modulus} {base : Addr} {size wk m : Nat} [NeZero m]
     (hL : PowLay P size) (hW : PowWk P F m size wk) (hm : UnitMod m (2 ^ (64 * P.M.n)))
-    {s : State} (hs : Scr s base size) (hM : ModOkW P.M size m s.mem base)
+    {s : State} (hs : Scr s base size (Mont.mulDepth F)) (hM : ModOkW P.M size m s.mem base)
     (hB : wordsVal s.mem base P.base P.M.n < m)
     (hO : wordsVal s.mem base P.one P.M.n = 2 ^ (64 * P.M.n) % m)
     (hbits : ∀ t < P.nbits, s.mem (off base (P.bits + t)) = if (m - 2).testBit t then 1 else 0)

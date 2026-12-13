@@ -109,9 +109,9 @@ open VG VG.X86 VG.X86.Wp VG.Impl.Mont.X86 VG.Impl.Mont.X86.Dynamic VG.Impl.Mont 
 abbrev cmask (c : Bool) : BitVec 32 := if c then BitVec.allOnes 32 else 0
 
 /-- The working space ends below `2³²` (the stack is above it or below it). -/
-theorem Scr.size_lt {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) : size < 2 ^ 32 := by
+theorem Scr.size_lt {s : State} {base : Addr} {size : Nat} {dd : Nat} (hs : Scr s base size dd) : size < 2 ^ 32 := by
   have := hs.nowrap; have := hs.stk; have := (s.gpr .esp).isLt
-  simp only [StkOk] at *
+  simp only [StkOkD] at *
   omega_arith
 
 /-- `restore`: the carry flag from the mask in `ecx`. -/
@@ -125,12 +125,12 @@ theorem wp_restore {is : List Instr} {s : State} {Q : State → Prop} {c : Bool}
     cases c <;> rfl
 
 /-- `[ebp + d]`, at word `j` of the loop. -/
-theorem Scr.ea_at' {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {j d : Nat}
+theorem Scr.ea_at' {s : State} {base : Addr} {size dd : Nat} (hs : Scr s base size dd) {j d : Nat}
     (hp : s.gpr .ebp = s.gpr .edi + BitVec.ofNat 32 (4 * j)) (hd : d + 4 * j < size) :
     s.ea (at_ .ebp d) = off base (d + 4 * j) := by
   rw [hs.ea_at hp (by omega_arith), Nat.add_comm]
 
-theorem readSrc_at' {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {j d : Nat}
+theorem readSrc_at' {s : State} {base : Addr} {size : Nat} {dd : Nat} (hs : Scr s base size dd) {j d : Nat}
     (hp : s.gpr .ebp = s.gpr .edi + BitVec.ofNat 32 (4 * j)) (hd : d + 4 * j + 4 ≤ size) :
     readSrc s (.mem (at_ .ebp d)) = some (s.mem.readW (off base (d + 4 * j)) 32) := by
   rw [readSrc_at hs hp (by omega_arith), Nat.add_comm]
@@ -144,7 +144,7 @@ theorem val32_store {m : Mem} {base : Addr} {size o j : Nat} (hn : base.toNat + 
 
 /-! ## Zeros -/
 
-theorem zerosW_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {o k : Nat}
+theorem zerosW_ok {s : State} {base : Addr} {size : Nat} {dd : Nat} (hs : Scr s base size dd) {o k : Nat}
     (hk : 0 < k) (hsz : o + 4 * k ≤ size) :
     WP isa (zerosW o k) s fun u =>
       Outside base o (4 * k) s.mem u.mem ∧ val32 u.mem base o k = 0 ∧ Keeps [.eax, .ebp, .edx] s u := by
@@ -211,7 +211,7 @@ theorem chain_stable {s : State} {o k : Nat} {base : Addr} (R : Nat → Mem → 
 
 /-- One word of a chain: `[o + 4j] = [a + 4j] op' [b + 4j]` with the carry
 `c` in, the carry `c'` out. -/
-theorem chainStep_ok {t : State} {base : Addr} {size : Nat} (ht : Scr t base size) {op' : AluOp}
+theorem chainStep_ok {t : State} {base : Addr} {size : Nat} {dd : Nat} (ht : Scr t base size dd) {op' : AluOp}
     (hop : op' = .adc ∨ op' = .sbb) {o a b j : Nat} {c : Bool}
     (hp : t.gpr .ebp = t.gpr .edi + BitVec.ofNat 32 (4 * j)) (hc : t.gpr .ecx = cmask c)
     (ho : o + 4 * j + 4 ≤ size) (ha : a + 4 * j + 4 ≤ size) (hb : b + 4 * j + 4 ≤ size) :
@@ -257,7 +257,7 @@ theorem chainStep_ok {t : State} {base : Addr} {size : Nat} (ht : Scr t base siz
     · exact ((K₂.widen u₃.keeps).widen (m₄.keeps [])).widen u₅.keeps
 
 /-- `[o] = [a] + [b]` (`k` words), and the carry, as a mask in `ecx`. -/
-theorem chainAddW_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {k o a b : Nat}
+theorem chainAddW_ok {s : State} {base : Addr} {size : Nat} {dd : Nat} (hs : Scr s base size dd) {k o a b : Nat}
     (hk : 0 < k) (ho : o + 4 * k ≤ size) (ha : a + 4 * k ≤ size) (hb : b + 4 * k ≤ size)
     (hoa : o + 4 * k ≤ a ∨ a + 4 * k ≤ o) (hob : o + 4 * k ≤ b ∨ b + 4 * k ≤ o) :
     WP isa (chainW .adc k o a b) s fun u =>
@@ -289,7 +289,7 @@ theorem chainAddW_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base siz
     exact chain_add_step V h
 
 /-- `[o] = [a] - [b]` (`k` words), and the borrow, as a mask in `ecx`. -/
-theorem chainSubW_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {k o a b : Nat}
+theorem chainSubW_ok {s : State} {base : Addr} {size : Nat} {dd : Nat} (hs : Scr s base size dd) {k o a b : Nat}
     (hk : 0 < k) (ho : o + 4 * k ≤ size) (ha : a + 4 * k ≤ size) (hb : b + 4 * k ≤ size)
     (hoa : o + 4 * k ≤ a ∨ a + 4 * k ≤ o) (hob : o + 4 * k ≤ b ∨ b + 4 * k ≤ o) :
     WP isa (chainW .sbb k o a b) s fun u =>
@@ -324,7 +324,7 @@ theorem chainSubW_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base siz
 
 /-- `[o] = [tmp]` if `k`, else `[src]`, under the mask `eax` (`n` words).
 `[o]` may be `[src]` or `[tmp]`. -/
-theorem selectsW_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {src o tmp n : Nat}
+theorem selectsW_ok {s : State} {base : Addr} {size : Nat} {dd : Nat} (hs : Scr s base size dd) {src o tmp n : Nat}
     (k : Bool) (hm : s.gpr .ecx = if k then BitVec.allOnes 32 else 0) (hn0 : 0 < n)
     (hsrc : src + 4 * n ≤ size) (htmp : tmp + 4 * n ≤ size) (ho : o + 4 * n ≤ size)
     (hso : o = src ∨ o + 4 * n ≤ src ∨ src + 4 * n ≤ o) (hto : o = tmp ∨ o + 4 * n ≤ tmp ∨ tmp + 4 * n ≤ o) :
@@ -382,7 +382,7 @@ theorem selectsW_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size
 
 /-- `[o] = T mod m` for the number `T < 2m` at `[src]` (`N` words and the
 top word), through `[tmp]`. -/
-theorem csubW_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {M : Mod} {N src o m : Nat}
+theorem csubW_ok {s : State} {base : Addr} {size : Nat} {dd : Nat} (hs : Scr s base size dd) {M : Mod} {N src o m : Nat}
     (hNw : words M = N) (hN : 0 < N) (hsrc : src + 4 * (N + 1) ≤ size) (ho : o + 4 * N ≤ size)
     (htmp : M.tmp + 4 * N ≤ size) (hmo : M.mo + 4 * N ≤ size)
     (hts : M.tmp + 4 * N ≤ src ∨ src + 4 * (N + 1) ≤ M.tmp) (htm : M.tmp + 4 * N ≤ M.mo ∨ M.mo + 4 * N ≤ M.tmp)

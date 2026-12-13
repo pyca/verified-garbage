@@ -30,14 +30,14 @@ namespace VG.Proof.Mont.X86
 open VG VG.X86 VG.X86.Wp VG.Impl.Mont.X86 VG.Impl.Mont.X86.Dynamic VG.Impl.Mont VG.Proof.Mont
 
 /-- `[r + d]`, with `r` at `4i` bytes into the working space. -/
-theorem Scr.ea_regAt {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {r : Reg} {i d : Nat}
+theorem Scr.ea_regAt {s : State} {base : Addr} {size dd : Nat} (hs : Scr s base size dd) {r : Reg} {i d : Nat}
     (hp : s.gpr r = s.gpr .edi + BitVec.ofNat 32 (4 * i)) (hd : 4 * i + d < size) :
     s.ea (at_ r d) = off base (4 * i + d) := by
   change ((s.gpr r + BitVec.ofNat 32 d).setWidth 64) = _
   rw [hp, Offset.add_add]
   exact hs.ea hd
 
-theorem readSrc_regAt {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {r : Reg} {i d : Nat}
+theorem readSrc_regAt {s : State} {base : Addr} {size : Nat} {dd : Nat} (hs : Scr s base size dd) {r : Reg} {i d : Nat}
     (hp : s.gpr r = s.gpr .edi + BitVec.ofNat 32 (4 * i)) (hd : 4 * i + d + 4 ≤ size) :
     readSrc s (.mem (at_ r d)) = some (s.mem.readW (off base (4 * i + d)) 32) := by
   show s.load32 (s.ea (at_ r d)) = _
@@ -45,7 +45,7 @@ theorem readSrc_regAt {s : State} {base : Addr} {size : Nat} (hs : Scr s base si
 
 /-- One word of the row: `[ebp + acc + d] += [mult] · [ecx + b + d] + ebx`,
 the carry word to `ebx`, at the byte `o` of the row. -/
-theorem macW_ok {t : State} {base : Addr} {size : Nat} (hs : Scr t base size) {acc b i j d o w mult : Nat}
+theorem macW_ok {t : State} {base : Addr} {size : Nat} {dd : Nat} (hs : Scr t base size dd) {acc b i j d o w mult : Nat}
     (hecx : t.gpr .ecx = t.gpr .edi + BitVec.ofNat 32 (4 * j))
     (hp : t.gpr .ebp = t.gpr .edi + BitVec.ofNat 32 (4 * (i + j))) (hw : 4 * i + acc = w)
     (ho : 4 * j + d = o) (hb : b + o + 4 ≤ size) (ht : w + o + 4 ≤ size) (hm : mult + 4 ≤ size) :
@@ -120,7 +120,7 @@ theorem macW_ok {t : State} {base : Addr} {size : Nat} (hs : Scr t base size) {a
 /-- One word of the row, as a step of the row's invariant: the window's low
 `j` words and the carry word hold the window's start plus `[mult] · [b]`'s
 low `j` words. -/
-theorem macW_inv {s t : State} {base : Addr} {size : Nat} (hs : Scr t base size)
+theorem macW_inv {s t : State} {base : Addr} {size : Nat} {dd : Nat} (hs : Scr t base size dd)
     {acc b i jc d j w N mult : Nat}
     (hecx : t.gpr .ecx = t.gpr .edi + BitVec.ofNat 32 (4 * jc))
     (hp : t.gpr .ebp = t.gpr .edi + BitVec.ofNat 32 (4 * (i + jc))) (hw : 4 * i + acc = w)
@@ -203,7 +203,7 @@ theorem stepCtl_ok {t : State} {i j N : Nat}
 
 /-- The window `+= [mult] · [b]` (`N` words), when the sum fits its `N + 2`
 words; `ecx` is used and `ebp` restored. -/
-theorem mulRowW_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {acc b i w N : Nat}
+theorem mulRowW_ok {s : State} {base : Addr} {size : Nat} {dd : Nat} (hs : Scr s base size dd) {acc b i w N : Nat}
     (hN : 0 < N) (hE : N % 2 = 0) (hp : s.gpr .ebp = s.gpr .edi + BitVec.ofNat 32 (4 * i))
     (hw : 4 * i + acc = w) (hb : b + 4 * N ≤ size) (hwN : w + 4 * N + 8 ≤ size)
     (hsep : b + 4 * N ≤ w ∨ w + 4 * N + 8 ≤ b)

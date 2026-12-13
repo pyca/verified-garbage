@@ -16,10 +16,10 @@ open VG.Impl.Weierstrass VG.Proof.Mont.X86 VG.Proof.Mont Spec.Weierstrass
 /-- A field copy updates the same environment used by arithmetic operations. -/
 theorem copyField_ok {F : Impl.Weierstrass.Mont.Modulus} {M : Mod} {base : Addr} {size m wk : Nat} [NeZero m]
     {Sl : Nat → Prop} (hL : Lay M size Sl) (hW : WkOk F M m size wk Sl)
-    {V : List Nat} {E : Nat → Fin m} {s : State}
-    (hI : Inv M base size m Sl V E s) {o a : Nat} (ho : Sl o) (ha : a ∈ V) :
+    {V : List Nat} {E : Nat → Fin m} {s : State} {d : Nat}
+    (hI : Inv M base size m Sl V E s d) {o a : Nat} (ho : Sl o) (ha : a ∈ V) :
     WP isa (.block (copy (2 * M.n) o a)) s fun t =>
-      CKeep M base wk o s t ∧ Inv M base size m Sl (o :: V) (Fun.update E o (E a)) t := by
+      CKeep M base wk o s t ∧ Inv M base size m Sl (o :: V) (Fun.update E o (E a)) t d := by
   have hap : o ≤ a ∨ a + 8 * M.n ≤ o := by
     by_cases he : o = a
     · exact Or.inl (by omega_using [he])
@@ -39,12 +39,12 @@ theorem copyField_ok {F : Impl.Weierstrass.Mont.Modulus} {M : Mod} {base : Addr}
 /-- Setting a canonical field constant also uses the arithmetic environment. -/
 theorem setField_ok {F : Impl.Weierstrass.Mont.Modulus} {M : Mod} {base : Addr} {size m wk : Nat} [NeZero m]
     {Sl : Nat → Prop} (hL : Lay M size Sl) (hW : WkOk F M m size wk Sl)
-    {V : List Nat} {E : Nat → Fin m} {s : State}
-    (hI : Inv M base size m Sl V E s) {o v : Nat} (ho : Sl o) (hv : v < m)
+    {V : List Nat} {E : Nat → Fin m} {s : State} {d : Nat}
+    (hI : Inv M base size m Sl V E s d) {o v : Nat} (ho : Sl o) (hv : v < m)
     (hR : m < 2 ^ (64 * M.n)) :
     WP isa (.block (setConst M.n o v)) s fun t =>
       CKeep M base wk o s t ∧ Inv M base size m Sl (o :: V)
-        (Fun.update E o (toM m (2 ^ (64 * M.n)) v)) t := by
+        (Fun.update E o (toM m (2 ^ (64 * M.n)) v)) t d := by
   refine WP.mono (setConst_ok hI.scr (hL.le o ho) (Nat.lt_trans hv hR))
     fun t ⟨he,hk,hO⟩ => ?_
   have hkeep : CKeep M base wk o s t :=
@@ -65,11 +65,11 @@ theorem copyPoint_ok {F : Impl.Weierstrass.Mont.Modulus} {M : Mod} {base : Addr}
     {Sl : Nat → Prop} (hL : Lay M size Sl) (hW : WkOk F M m size wk Sl)
     {S : RcbSlots} {p q o : Pt} (hA : RcbApart S p q o)
     (hSl : ∀ x ∈ rcbW S o ++ rcbR S p q, Sl x)
-    {V : List Nat} {E : Nat → Fin m} {s : State}
-    (hI : Inv M base size m Sl V E s) (hV : ∀ x ∈ rcbR S p q, x ∈ V) :
+    {V : List Nat} {E : Nat → Fin m} {s : State} {d : Nat}
+    (hI : Inv M base size m Sl V E s d) (hV : ∀ x ∈ rcbR S p q, x ∈ V) :
     WP isa (.block (copyPt M.n o q)) s fun t =>
       ∃ E', ProgKeep M base wk (rcbW S o) s t ∧
-      Inv M base size m Sl ([o.x,o.y,o.z] ++ V) E' t ∧
+      Inv M base size m Sl ([o.x,o.y,o.z] ++ V) E' t d ∧
       (E' o.x,E' o.y,E' o.z) = (E q.x,E q.y,E q.z) := by
   have hn : [o.x,o.y,o.z].Nodup := hA.nodup.drop (i := 6)
   simp only [List.nodup_cons,List.mem_cons,List.not_mem_nil,
@@ -111,11 +111,11 @@ theorem copyPoint_ok {F : Impl.Weierstrass.Mont.Modulus} {M : Mod} {base : Addr}
 theorem infinityPoint_ok {F : Impl.Weierstrass.Mont.Modulus} {K : WinCfg} {C : Spec.Weierstrass.Curve} {base : Addr} {size wk : Nat}
     {Sl : Nat → Prop} (hL : Lay K.M size Sl) (hW : WkOk F K.M C.p size wk Sl)
     {o : Pt} (hSl : ∀ x ∈ [o.x,o.y,o.z], Sl x)
-    {V : List Nat} {E : Nat → Fe C} {s : State}
-    (hI : Inv K.M base size C.p Sl V E s) (hOne : K.one < C.p) :
+    {V : List Nat} {E : Nat → Fe C} {s : State} {d : Nat}
+    (hI : Inv K.M base size C.p Sl V E s d) (hOne : K.one < C.p) :
     WP isa (.block (Jacobian.infinity K o)) s fun t =>
       ∃ E', ProgKeep K.M base wk (rcbW K.S o) s t ∧
-      Inv K.M base size C.p Sl ([o.x,o.y,o.z] ++ V) E' t ∧
+      Inv K.M base size C.p Sl ([o.x,o.y,o.z] ++ V) E' t d ∧
       InvJ C (E' o.x) (E' o.y) (E' o.z) .infinity := by
   have hR := wordsVal_lt s.mem base K.M.mo K.M.n
   rw [hI.mod.val] at hR

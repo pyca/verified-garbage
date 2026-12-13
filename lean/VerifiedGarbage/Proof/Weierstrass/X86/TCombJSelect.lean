@@ -41,7 +41,7 @@ theorem orAll_eq_zero (f : Nat → BitVec 32) : ∀ m, orAll f m = 0 ↔ ∀ i <
       exact BitVec.or_eq_zero_iff.mpr ⟨ih.mpr fun i hi => h i (by omega_arith), h m (by omega_arith)⟩
 
 /-- `eax |= [z + 4 (i + 1)]` for `i < m`, from `eax = [z]`. -/
-theorem orChain_ok {base : Addr} {size z : Nat} : ∀ m, ∀ (s : State), Scr s base size → z + 4 * (m + 1) ≤ size →
+theorem orChain_ok {base : Addr} {size z dd : Nat} : ∀ m, ∀ (s : State), Scr s base size dd → z + 4 * (m + 1) ≤ size →
     s.gpr .eax = orAll (fun i => s.mem.readW (off base (z + 4 * i)) 32) 1 →
     WP isa (.block ((List.range m).map fun i => .alu .or .eax (.mem (sc (z + 4 * (i + 1)))))) s fun t =>
       t.gpr .eax = orAll (fun i => s.mem.readW (off base (z + 4 * i)) 32) (m + 1) ∧ CKeeps [.eax] s t
@@ -62,7 +62,7 @@ theorem orChain_ok {base : Addr} {size z : Nat} : ∀ m, ∀ (s : State), Scr s 
 
 /-- `ecx` all ones if the `2 n` 32-bit words at `z` are not all zero (`n ≥ 1`), through
 `eax`. -/
-theorem nzMask_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {n z : Nat} (hn1 : 1 ≤ n)
+theorem nzMask_ok {s : State} {base : Addr} {size : Nat} {dd : Nat} (hs : Scr s base size dd) {n z : Nat} (hn1 : 1 ≤ n)
     (hz : z + 8 * n ≤ size) :
     WP isa (.block (nzMask n z)) s fun t =>
       t.gpr .ecx = bmask (decide (wordsVal s.mem base z n ≠ 0)) ∧ CKeeps [.eax, .ecx] s t := by
@@ -127,7 +127,7 @@ def orConstWord (y v i : Nat) : List Instr :=
   [.mov .eax (.imm (BitVec.ofNat 32 (v / 2 ^ (32 * i)))), .alu .and .eax (.reg .ecx),
     .alu .or .eax (.mem (sc (y + 4 * i))), .store (sc (y + 4 * i)) .eax]
 
-theorem orConstWord_ok {s : State} {base : Addr} {size y v i : Nat} (hs : Scr s base size)
+theorem orConstWord_ok {s : State} {base : Addr} {size y v i : Nat} {dd : Nat} (hs : Scr s base size dd)
     {M : BitVec 32} (hc : s.gpr .ecx = M) (hy : y + 4 * i + 4 ≤ size) :
     WP isa (.block (orConstWord y v i)) s fun t =>
       t.mem = s.mem.writeW (off base (y + 4 * i))
@@ -145,7 +145,7 @@ theorem orConstWord_ok {s : State} {base : Addr} {size y v i : Nat} (hs : Scr s 
   · exact ((u₁.keeps.trans u₂.keeps).trans u₃.keeps).trans (u₄.keeps _)
 
 /-- The masked constant, word by word, without changing the mask. -/
-theorem orConstWords_ok {s : State} {base : Addr} {size y v : Nat} (hs : Scr s base size)
+theorem orConstWords_ok {s : State} {base : Addr} {size y v : Nat} {dd : Nat} (hs : Scr s base size dd)
     {M : BitVec 32} (hc : s.gpr .ecx = M) : ∀ k, y + 4 * k ≤ size →
     WP isa (.block ((List.range k).flatMap (orConstWord y v))) s fun t =>
       (∀ i < k, t.mem.readW (off base (y + 4 * i)) 32 =
@@ -181,7 +181,7 @@ theorem notMask_ok (s : State) {b : Bool} (hc : s.gpr .ecx = bmask b) :
     simp only [RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, hr, ite_false]
 
 /-- Restore Montgomery one in Y where the Jacobian accumulator is infinity. -/
-theorem outFix_ok (K : TCombCfg) {s : State} {base : Addr} {size : Nat} (hs : Scr s base size)
+theorem outFix_ok (K : TCombCfg) {s : State} {base : Addr} {size : Nat} {dd : Nat} (hs : Scr s base size dd)
     (hn1 : 1 ≤ K.M.n) (hone : K.one < 2 ^ (64 * K.M.n)) (hy : K.A.y + 8 * K.M.n ≤ size)
     (hz : K.A.z + 8 * K.M.n ≤ size) (hzero : K.zero + 8 * K.M.n ≤ size)
     (hy0 : K.A.y + 8 * K.M.n ≤ K.zero ∨ K.zero + 8 * K.M.n ≤ K.A.y)
@@ -243,7 +243,7 @@ open VG.Proof.Mont.X86 VG.Proof.Mont VG.Proof.Weierstrass
 
 /-- `o = a` unless `c`, in place: `selPt n o a o`, for `o`'s words apart from
 each other and from `a`'s. -/
-theorem selPtKeep_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) (c : Bool)
+theorem selPtKeep_ok {s : State} {base : Addr} {size : Nat} {dd : Nat} (hs : Scr s base size dd) (c : Bool)
     (hc : s.gpr .ecx = (if c then BitVec.allOnes 32 else 0)) {n : Nat} {o a : Pt}
     (hin : ∀ d ∈ [o.x, o.y, o.z, a.x, a.y, a.z], d + 8 * n ≤ size)
     (hoo : (o.x + 8 * n ≤ o.y ∨ o.y + 8 * n ≤ o.x) ∧ (o.x + 8 * n ≤ o.z ∨ o.z + 8 * n ≤ o.x) ∧

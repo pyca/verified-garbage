@@ -265,7 +265,7 @@ theorem wordsVal_zeros {m : Mem} {b : Addr} {o k : Nat} (h : ∀ i < k, word m b
 
 /-- Load the retained public table pointer and add the window offset. -/
 theorem selSetup_ok (K : TCombCfg) {s : State} {base : Addr} {size v j : Nat} {T : BitVec 32}
-    (hs : Scr s base size) (hptr : K.ptr + 4 ≤ size)
+    {dd : Nat} (hs : Scr s base size dd) (hptr : K.ptr + 4 ≤ size)
     (hb : s.gpr .esi = BitVec.ofNat 32 v) (hrow : v * K.tblBytes % 2 ^ 32 = j * K.tblBytes % 2 ^ 32) (hT : s.mem.readW (off base K.ptr) 32 = T)
     (htb : K.tblBytes < 2 ^ 32) :
     WP isa (.block K.selSetup) s fun t => t.gpr .edx = T + BitVec.ofNat 32 (j * K.tblBytes) ∧
@@ -292,7 +292,7 @@ theorem selSetup_ok (K : TCombCfg) {s : State} {base : Addr} {size v j : Nat} {T
 
 /-- `selSetupR`: `selSetup`'s, with the row of `esi`'s low byte when `rowR`. -/
 theorem selSetupR_ok (K : TCombCfg) {s : State} {base : Addr} {size v j : Nat} {T : BitVec 32}
-    (hs : Scr s base size) (hptr : K.ptr + 4 ≤ size) (hb : s.gpr .esi = BitVec.ofNat 32 v)
+    {dd : Nat} (hs : Scr s base size dd) (hptr : K.ptr + 4 ≤ size) (hb : s.gpr .esi = BitVec.ofNat 32 v)
     (hrow : (if K.rowR then v % 256 else v) * K.tblBytes % 2 ^ 32 = j * K.tblBytes % 2 ^ 32)
     (hT : s.mem.readW (off base K.ptr) 32 = T) (htb : K.tblBytes < 2 ^ 32) :
     WP isa (.block K.selSetupR) s fun t => t.gpr .edx = T + BitVec.ofNat 32 (j * K.tblBytes) ∧
@@ -327,7 +327,7 @@ theorem selSetupR_ok (K : TCombCfg) {s : State} {base : Addr} {size v j : Nat} {
 /-- The retained table pointer addresses every entry; the scalar magnitude
 only controls masks. The selected point is neutral when its magnitude is zero.
 For any setup that sets `edx` to the table's address. -/
-theorem selectWith_ok (K : TCombCfg) {setup : List Instr} {s : State} {base : Addr} {size : Nat} (hs : Scr s base size)
+theorem selectWith_ok (K : TCombCfg) {setup : List Instr} {s : State} {base : Addr} {size : Nat} {dd : Nat} (hs : Scr s base size dd)
     (hn : 1 ≤ K.M.n ∧ K.M.n ≤ 12) (hH : K.H < 2 ^ 31) (htb : K.tblBytes < 2 ^ 32)
     (hexy : K.E.y = K.E.x + 8 * K.M.n)
     (hy : K.E.y + 8 * K.M.n ≤ size) (hz : K.E.z + 8 * K.M.n ≤ size)
@@ -400,7 +400,7 @@ theorem selectWith_ok (K : TCombCfg) {setup : List Instr} {s : State} {base : Ad
       rcases hw with h | h | h | h <;> simp [h]
 
 /-- `select`: `selectWith_ok` for `selSetup`. -/
-theorem select_ok (K : TCombCfg) {s : State} {base : Addr} {size : Nat} (hs : Scr s base size)
+theorem select_ok (K : TCombCfg) {s : State} {base : Addr} {size : Nat} {dd : Nat} (hs : Scr s base size dd)
     (hn : 1 ≤ K.M.n ∧ K.M.n ≤ 12) (hH : K.H < 2 ^ 31) (htb : K.tblBytes < 2 ^ 32)
     (hptr : K.ptr + 4 ≤ size) (hexy : K.E.y = K.E.x + 8 * K.M.n)
     (hy : K.E.y + 8 * K.M.n ≤ size) (hz : K.E.z + 8 * K.M.n ≤ size)
@@ -421,7 +421,7 @@ theorem select_ok (K : TCombCfg) {s : State} {base : Addr} {size : Nat} (hs : Sc
     h8 ha hreg hX hout
 
 /-- `selectR`: `selectWith_ok` for `selSetupR`. -/
-theorem selectR_ok (K : TCombCfg) {s : State} {base : Addr} {size : Nat} (hs : Scr s base size)
+theorem selectR_ok (K : TCombCfg) {s : State} {base : Addr} {size : Nat} {dd : Nat} (hs : Scr s base size dd)
     (hn : 1 ≤ K.M.n ∧ K.M.n ≤ 12) (hH : K.H < 2 ^ 31) (htb : K.tblBytes < 2 ^ 32)
     (hptr : K.ptr + 4 ≤ size) (hexy : K.E.y = K.E.x + 8 * K.M.n)
     (hy : K.E.y + 8 * K.M.n ≤ size) (hz : K.E.z + 8 * K.M.n ≤ size)
@@ -528,15 +528,15 @@ structure TCombFixed (K : TCombCfg) (C : Curve) (base : Addr) (size : Nat) (s₀
   tbl : TblMem s₀ T ws
   out : ∀ i < ws.length, ∀ b < 8, size ≤ ofs base (T + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b)
   /-- The tables are apart from the writable regions and the stack the calls use. -/
-  apart : ∀ r ∈ s₀.wr ++ [below (s₀.gpr .esp) 20], Region.Disjoint ⟨T, 8 * ws.length⟩ r
-  sp_lo : 20 ≤ (s₀.gpr .esp).toNat
+  apart : ∀ r ∈ s₀.wr ++ [below (s₀.gpr .esp) (20 + Mont.mulDepth K.F)], Region.Disjoint ⟨T, 8 * ws.length⟩ r
+  sp_lo : (20 + Mont.mulDepth K.F) ≤ (s₀.gpr .esp).toNat
 
 /-- The tables survive code from a state that keeps the regions and `esp` of
 `s₀` and uses 20 bytes of stack. -/
 theorem TCombFixed.tblAt {K : TCombCfg} {C : Curve} {base : Addr} {size : Nat} {s₀ : State} {k : Nat}
     {T : Addr} {ws : List (BitVec 64)} (hF : TCombFixed K C base size s₀ k T ws) {s s' : State}
     (hwr : s.wr = s₀.wr) (hsp : s.gpr .esp = s₀.gpr .esp) (h : TblMem s T ws)
-    (hrd : s'.rd ++ s'.wr = s.rd ++ s.wr) (hf : Frame (s.wr ++ [below (s.gpr .esp) 20]) s.mem s'.mem) :
+    (hrd : s'.rd ++ s'.wr = s.rd ++ s.wr) (hf : Frame (s.wr ++ [below (s.gpr .esp) (20 + Mont.mulDepth K.F)]) s.mem s'.mem) :
     TblMem s' T ws :=
   h.of_frame hrd hf (by rw [hwr, hsp]; exact hF.apart)
 
@@ -596,7 +596,7 @@ theorem unch_read32 {base : Addr} {W : List (Nat × Nat)} {m m' : Mem} (h : Unch
   rw [off, Offset.add_add]
   exact h.byte (fun w hw => by have := hW w hw; omega_arith) (by omega_arith)
 
-theorem copyWords_ok {s : State} {base : Addr} {size n o a : Nat} (hs : Scr s base size)
+theorem copyWords_ok {s : State} {base : Addr} {size n o a dd : Nat} (hs : Scr s base size dd)
     (ho : o + 8 * n ≤ size) (ha : a + 8 * n ≤ size) (hsep : o ≤ a ∨ a + 8 * n ≤ o) :
     WP isa (.block (copy (2 * n) o a)) s fun t =>
       wordsVal t.mem base o n = wordsVal s.mem base a n ∧ Keeps [.eax] s t ∧
@@ -605,7 +605,7 @@ theorem copyWords_ok {s : State} {base : Addr} {size n o a : Nat} (hs : Scr s ba
     ⟨by simpa only [wordsVal_eq_val32] using v, k, by simpa only [show 4 * (2 * n) = 8 * n by omega_arith] using O⟩
 
 /-- `o = a`, a point, for `o`'s slots apart from each other and from `a`'s. -/
-theorem copyPt_ok {s : State} {base : Addr} {size n : Nat} (hs : Scr s base size) {o a : Pt}
+theorem copyPt_ok {s : State} {base : Addr} {size n : Nat} {dd : Nat} (hs : Scr s base size dd) {o a : Pt}
     (hle : ∀ x ∈ [o.x, o.y, o.z, a.x, a.y, a.z], x + 8 * n ≤ size)
     (hap : ∀ x ∈ [o.x, o.y, o.z], ∀ y ∈ [o.x, o.y, o.z, a.x, a.y, a.z], x ≠ y →
       x + 8 * n ≤ y ∨ y + 8 * n ≤ x)
@@ -665,7 +665,7 @@ theorem tcombW_ptr {K : TCombCfg} {size : Nat} (hL : TCombLay K size) :
     have := hL.ptr_bits; dsimp only; omega_arith
 
 /-- Zero stored to the `m` words at `o`, from `rax = 0`. -/
-theorem zstores_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) (hz : s.gpr .eax = 0)
+theorem zstores_ok {s : State} {base : Addr} {size : Nat} {dd : Nat} (hs : Scr s base size dd) (hz : s.gpr .eax = 0)
     {o : Nat} : ∀ m, o + 4 * m ≤ size →
     WP isa (.block ((List.range m).map fun i => .store (sc (o + 4 * i)) .eax)) s fun s' =>
       KeepRegs [] s s' ∧ Outside base o (4 * m) s.mem s'.mem ∧
@@ -720,7 +720,7 @@ open Spec.Weierstrass
 
 /-- Save the table address in the scratch header before initializing the comb. -/
 theorem savePtr_ok {K : TCombCfg} {s : State} {base : Addr} {size : Nat}
-    (hs : Scr s base size) (hL : TCombLay K size) :
+    {dd : Nat} (hs : Scr s base size dd) (hL : TCombLay K size) :
     WP isa (.block [.store (sc K.ptr) .eax]) s fun t =>
       t.mem.readW (off base K.ptr) 32 = s.gpr .eax ∧ Keeps [] s t ∧
         Outside base K.ptr 4 s.mem t.mem := by

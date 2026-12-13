@@ -43,7 +43,7 @@ theorem shifted_word (x y : BitVec 32) :
   omega_using []
 
 /-- Only the current word changes; the next word is read before it shifts. -/
-theorem shiftWord_ok {s : State} {base : Addr} {size out : Nat} (hs : Scr s base size)
+theorem shiftWord_ok {s : State} {base : Addr} {size out : Nat} {dd : Nat} (hs : Scr s base size dd)
     (last : Bool) (ho : out + 4 ≤ size) (hn : last = false → out + 8 ≤ size) :
     WP isa (.block (VG.Impl.Mont.X86.Dynamic.shiftWord out last)) s fun t =>
       Outside base out 4 s.mem t.mem ∧

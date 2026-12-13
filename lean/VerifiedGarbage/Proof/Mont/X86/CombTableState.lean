@@ -19,7 +19,7 @@ def TableAt (n context m g bits : Nat) (base : Addr) (known : Nat → Prop) (mem
   ∀ j < 32, known j → wordsVal mem base (entry n (context+16*n) j) n = tableValue n m g bits j
 
 theorem TableAt.outside {n context size m g bits d len : Nat} {base : Addr} {known : Nat → Prop} {s t : State}
-    (T : TableAt n context m g bits base known s.mem) (L : Layout n context size) (hs : Scr s base size)
+    (T : TableAt n context m g bits base known s.mem) (L : Layout n context size) {dd : Nat} (hs : Scr s base size dd)
     (O : Outside base d len s.mem t.mem) (sep : d+len ≤ context+16*n ∨ context+272*n ≤ d) :
     TableAt n context m g bits base known t.mem := by
   intro j hj hk
@@ -30,7 +30,7 @@ theorem TableAt.outside {n context size m g bits d len : Nat} {base : Addr} {kno
   exact T j hj hk
 
 theorem TableAt.outs {n context size m g bits : Nat} {base : Addr} {known : Nat → Prop} {s t : State}
-    (T : TableAt n context m g bits base known s.mem) (L : Layout n context size) (hs : Scr s base size)
+    (T : TableAt n context m g bits base known s.mem) (L : Layout n context size) {dd : Nat} (hs : Scr s base size dd)
     {ranges : List (Nat × Nat)} (O : Outs base ranges s.mem t.mem)
     (sep : ∀ r ∈ ranges, r.1+r.2 ≤ context+16*n ∨ context+272*n ≤ r.1) :
     TableAt n context m g bits base known t.mem := by

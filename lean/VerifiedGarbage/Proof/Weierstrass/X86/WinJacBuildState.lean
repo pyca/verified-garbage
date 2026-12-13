@@ -46,6 +46,8 @@ structure Layout (K : JacWinCfg) (size wk : Nat) : Prop where
   bits_tmp : K.M.tmp+32≤K.bits
   bits_wk : wk+256≤K.bits
   J : 2≤K.J ∧ K.J≤52
+  /-- The multiplication's calls use no stack beyond their 20 bytes. -/
+  dep0 : Mont.mulDepth K.F = 0
 
 theorem entry_bounds {K : JacWinCfg} {m c : Nat} (hm : m<16) (hc : c<5) :
     K.tbl≤K.entry m c ∧ K.entry m c+32≤K.tbl+2560 := by
@@ -54,7 +56,7 @@ theorem entry_bounds {K : JacWinCfg} {m c : Nat} (hm : m<16) (hc : c<5) :
 
 /-- A field program cannot modify a cached table coordinate above its workspace. -/
 theorem field_keep_entry {K : JacWinCfg} {base : Addr} {size wk : Nat} (hL : Layout K size wk)
-    {s t : State} {W : List Nat} (hs : Scr s base size) (hk : ProgKeep K.M base wk W s t)
+    {s t : State} {W : List Nat} {dd : Nat} (hs : Scr s base size dd) (hk : ProgKeep K.M base wk W s t)
     (hW : ∀ x∈W,x∈work K) {m c : Nat} (hm : m<16) (hc : c<5) :
     wordsVal t.mem base (K.entry m c) 4=wordsVal s.mem base (K.entry m c) 4 := by
   have he := entry_bounds (K:=K) hm hc
@@ -93,7 +95,7 @@ open VG VG.X86 VG.Impl.Weierstrass VG.Impl.Weierstrass.X86 VG.Impl.Mont
 open VG.Proof.Mont VG.Proof.Mont.X86
 
 theorem tablePtr_ok {s : State} {base : Addr} {size tbl : Nat}
-    (hs : Scr s base size) (ht : tbl<size) :
+    {dd : Nat} (hs : Scr s base size dd) (ht : tbl<size) :
     WP isa (.block (JacWinCfg.tablePtr tbl)) s fun t =>
       (t.gpr .edx).setWidth 64=off base tbl ∧ CKeeps [.edx] s t := by
   apply WP.of_runBlock
@@ -106,7 +108,7 @@ theorem tablePtr_ok {s : State} {base : Addr} {size tbl : Nat}
 
 /-- Read every entry, retaining entry `a` by masks, or zero for `a = 0`. -/
 theorem scanPart_ok (K : TCombCfg) {s : State} {base : Addr} {size tbl a : Nat}
-    (hs : Scr s base size) (hn : 1≤K.M.n ∧ K.M.n≤6) (hH : K.H=16)
+    {dd : Nat} (hs : Scr s base size dd) (hn : 1≤K.M.n ∧ K.M.n≤6) (hH : K.H=16)
     (ha : a≤16) (hb : s.gpr .ebx=BitVec.ofNat 32 a)
     (ht : tbl+16*K.M.n*16≤size) (ho : K.E.x+16*K.M.n≤size) :
     WP isa (.block (JacWinCfg.tablePtr tbl ++ K.selPass)) s fun t =>
@@ -166,7 +168,7 @@ theorem scan_coord {mem mem' : Mem} {base : Addr} {tbl o n a c : Nat} (ha : a≤
 
 /-- A packed part of the table, as 256-bit coordinates. -/
 theorem selectPart_ok {K : JacWinCfg} {s : State} {base : Addr} {size a : Nat} (cache : Bool)
-    (hs : Scr s base size) (ha : a≤16) (hb : s.gpr .ebx=BitVec.ofNat 32 a)
+    {dd : Nat} (hs : Scr s base size dd) (ha : a≤16) (hb : s.gpr .ebx=BitVec.ofNat 32 a)
     (ht : K.tbl+2560≤size) (ho : K.T+160≤size) :
     WP isa (.block (K.selectPart cache)) s fun t =>
       (∀ c<(if cache then 2 else 3),
@@ -203,7 +205,7 @@ open VG VG.X86 VG.Impl.Weierstrass VG.Impl.Weierstrass.X86 VG.Impl.Mont
 open VG.Proof.Mont VG.Proof.Mont.X86
 
 theorem select_ok {K : JacWinCfg} {s : State} {base : Addr} {size a : Nat}
-    (hs : Scr s base size) (ha : a≤16) (hb : s.gpr .ebx=BitVec.ofNat 32 a)
+    {dd : Nat} (hs : Scr s base size dd) (ha : a≤16) (hb : s.gpr .ebx=BitVec.ofNat 32 a)
     (ht : K.tbl+2560≤size) (ho : K.T+160≤size) (hsep : K.T+160≤K.tbl) :
     WP isa (.block K.select) s fun t =>
       (∀ c<5,wordsVal t.mem base (K.T+32*c) 4=
@@ -265,8 +267,8 @@ theorem Cached.congr {C : Curve} {base : Addr} {s t : State} {o p : Nat → Nat}
 
 /-- Turn an arithmetic environment into the memory predicate used by table IO. -/
 theorem Cached.of_inv {K : JacWinCfg} {C : Curve} {base : Addr} {size : Nat}
-    {Sl : Nat → Prop} {V : List Nat} {E : Nat → Fe C} {s : State}
-    (hn : K.M.n=4) (hI : Inv K.M base size C.p Sl V E s)
+    {Sl : Nat → Prop} {V : List Nat} {E : Nat → Fe C} {s : State} {d : Nat}
+    (hn : K.M.n=4) (hI : Inv K.M base size C.p Sl V E s d)
     (hv : ∀ c<5,K.T+32*c∈V)
     {Q : Point C} (hJ : InvJ C (E K.E.x) (E K.E.y) (E K.E.z) Q)
     (hz : E K.E.z≠0) (h2 : E K.z2=E K.E.z*E K.E.z)
@@ -288,7 +290,7 @@ def Table (K : JacWinCfg) (C : Curve) (base : Addr) (P : Point C) (M : Nat) (s :
   ∀ m,1≤m → m≤M → Cached C base s (K.entry (m-1)) (mul m P)
 
 theorem Table.field_keep {K : JacWinCfg} {C : Curve} {base : Addr} {size wk M : Nat}
-    (hL : Layout K size wk) {s t : State} {W : List Nat} (hs : Scr s base size)
+    (hL : Layout K size wk) {s t : State} {W : List Nat} {dd : Nat} (hs : Scr s base size dd)
     (hk : ProgKeep K.M base wk W s t) (hW : ∀ x∈W,x∈work K)
     {P : Point C} (hT : Table K C base P M s) (hM : M≤16) : Table K C base P M t := by
   intro m h1 hm
@@ -308,7 +310,7 @@ open VG VG.X86 VG.Impl.Weierstrass VG.Impl.Weierstrass.X86 VG.Impl.Mont
 open VG.Proof.Mont VG.Proof.Mont.X86
 
 theorem entryAddr_ok {K : JacWinCfg} {s : State} {base : Addr} {size j : Nat} (cache : Bool)
-    (hs : Scr s base size) (h1 : 1≤j) (h16 : j≤16)
+    {dd : Nat} (hs : Scr s base size dd) (h1 : 1≤j) (h16 : j≤16)
     (hb : s.gpr .esi=BitVec.ofNat 32 j) (ht : K.tbl+2560≤size) :
     WP isa (.block (K.entryAddr cache)) s fun t =>
       (t.gpr .edx).setWidth 64=
@@ -335,7 +337,7 @@ theorem entryAddr_ok {K : JacWinCfg} {s : State} {base : Addr} {size j : Nat} (c
       hr.1,hr.2.1,hr.2.2,ite_false]
 
 theorem storePart_ok {K : JacWinCfg} {s : State} {base : Addr} {size j : Nat} (cache : Bool)
-    (hs : Scr s base size) (h1 : 1≤j) (h16 : j≤16)
+    {dd : Nat} (hs : Scr s base size dd) (h1 : 1≤j) (h16 : j≤16)
     (hb : s.gpr .esi=BitVec.ofNat 32 j) (ht : K.tbl+2560≤size) (hT : K.T+160≤K.tbl) :
     WP isa (.block (K.storePart cache)) s fun t =>
       (∀ c<(if cache then 2 else 3),
@@ -370,7 +372,7 @@ def storeW (K : JacWinCfg) (m : Nat) : List (Nat × Nat) :=
   [(K.tbl+96*m,96),(K.tbl+1536+64*m,64)]
 
 theorem storeEntry_ok {K : JacWinCfg} {s : State} {base : Addr} {size j : Nat}
-    (hs : Scr s base size) (h1 : 1≤j) (h16 : j≤16)
+    {dd : Nat} (hs : Scr s base size dd) (h1 : 1≤j) (h16 : j≤16)
     (hb : s.gpr .esi=BitVec.ofNat 32 j) (ht : K.tbl+2560≤size) (hT : K.T+160≤K.tbl) :
     WP isa (.block K.storeEntry) s fun t =>
       (∀ c<5,wordsVal t.mem base (K.entry (j-1) c) 4=wordsVal s.mem base (K.T+32*c) 4) ∧
@@ -413,7 +415,7 @@ theorem store_apart {K : JacWinCfg} {i j c : Nat} (hi : i<16) (hj : j<16) (hc : 
   rcases hw with rfl|rfl <;> dsimp only <;> unfold JacWinCfg.entry <;> split <;> omega_arith
 
 theorem store_table_ok {K : JacWinCfg} {C : Curve} {base : Addr} {size M : Nat}
-    {s : State} (hs : Scr s base size) (hM : M<16)
+    {s : State} {dd : Nat} (hs : Scr s base size dd) (hM : M<16)
     (hb : s.gpr .esi=BitVec.ofNat 32 (M+1)) (ht : K.tbl+2560≤size) (hT : K.T+160≤K.tbl)
     {P : Point C} (hOld : Table K C base P M s)
     (hNew : Cached C base s (fun c => K.T+32*c) (mul (M+1) P)) :
@@ -618,7 +620,7 @@ theorem live_slots (K : JacWinCfg) : ∀ x∈live K,x∈slots K := by
 
 /-- The table stores leave every initialized arithmetic slot intact. -/
 theorem store_slot {K : JacWinCfg} {base : Addr} {size wk m x : Nat} {s t : State}
-    (hL : Layout K size wk) (hs : Scr s base size) (hx : x∈slots K)
+    (hL : Layout K size wk) {dd : Nat} (hs : Scr s base size dd) (hx : x∈slots K)
     (hu : Unch base (storeW K m) s.mem t.mem) :
     wordsVal t.mem base x K.M.n=wordsVal s.mem base x K.M.n := by
   have hl := hL.low x hx
@@ -629,7 +631,7 @@ theorem store_slot {K : JacWinCfg} {base : Addr} {size wk m x : Nat} {s t : Stat
   rcases hw with rfl|rfl <;> dsimp only <;> rw [hL.n] <;> omega_arith
 
 theorem Cached.store {K : JacWinCfg} {C : Curve} {base : Addr} {size wk m : Nat} {s t : State}
-    (hL : Layout K size wk) (hs : Scr s base size) (hu : Unch base (storeW K m) s.mem t.mem)
+    (hL : Layout K size wk) {dd : Nat} (hs : Scr s base size dd) (hu : Unch base (storeW K m) s.mem t.mem)
     {Q : Point C} (h : Cached C base s (fun c => K.T+32*c) Q) :
     Cached C base t (fun c => K.T+32*c) Q := by
   apply h.congr

@@ -47,7 +47,7 @@ def nafNegative (b : BitVec 8) : Bool := decide (128≤b.toNat)
 private theorem nafRead_zero : ∀ b : BitVec 8, (b.setWidth 32==0)=decide (b=0) := by decide +kernel
 
 theorem nafRead_ok {K : WinCfg} {s : State} {base : Addr} {size j : Nat} {b : BitVec 8}
-    (hs : Scr s base size) (hj : K.bits+j<size)
+    {dd : Nat} (hs : Scr s base size dd) (hj : K.bits+j<size)
     (hc : s.gpr .esi=BitVec.ofNat 32 j) (hm : s.mem (off base (K.bits+j))=b) :
     WP isa (.block (Naf.digitRead K)) s fun t =>
       t.gpr .ebx=b.setWidth 32 ∧ t.zf=some (decide (b=0)) ∧ CKeeps [.ecx,.ebx] s t := by
@@ -136,7 +136,7 @@ theorem nafRo_slots (K : WinCfg) : ∀ x∈winRo K,x∈nafSlots K :=
 theorem NafStable.keep {F : Impl.Weierstrass.Mont.Modulus} {K : WinCfg} {C : Curve} {base : Addr} {size wk : Nat}
     {P : Point C} {β : Nat → BitVec 8} {s t : State}
     (hL : NafLay K size) (hAcc : WkOk F K.M C.p size wk (·∈nafSlots K))
-    (hBitsWk : K.bits+260≤wk) (hs : Scr s base size)
+    (hBitsWk : K.bits+260≤wk) {dd : Nat} (hs : Scr s base size dd)
     (h : NafStable K C base P β s) (hk : ProgKeep K.M base wk (winOther K) s t) :
     NafStable K C base P β t := by
   have hn := hs.nowrap
@@ -165,8 +165,8 @@ theorem NafStable.keep {F : Impl.Weierstrass.Mont.Modulus} {K : WinCfg} {C : Cur
       dsimp only [Mont.outW]; omega_arith
 
 structure NafCore (K : WinCfg) (C : Curve) (base : Addr) (size : Nat)
-    (P : Point C) (β : Nat → BitVec 8) (e : Nat) (s : State) : Prop where
-  field : Inv K.M base size C.p (·∈nafSlots K) (nafLive K) (tmv C K.M.n base s) s
+    (P : Point C) (β : Nat → BitVec 8) (e : Nat) (s : State) (d : Nat := 0) : Prop where
+  field : Inv K.M base size C.p (·∈nafSlots K) (nafLive K) (tmv C K.M.n base s) s d
   stable : NafStable K C base P β s
   point : InvJ C (tmv C K.M.n base s K.R.x) (tmv C K.M.n base s K.R.y)
     (tmv C K.M.n base s K.R.z) (mul e P)
@@ -174,17 +174,17 @@ structure NafCore (K : WinCfg) (C : Curve) (base : Addr) (size : Nat)
 theorem NafCore.next {F : Impl.Weierstrass.Mont.Modulus} {K : WinCfg} {C : Curve} {base : Addr} {size wk : Nat}
     {P : Point C} {β : Nat → BitVec 8} {e e' : Nat} {s t : State}
     (hL : NafLay K size) (hAcc : WkOk F K.M C.p size wk (·∈nafSlots K)) (hBitsWk : K.bits+260≤wk)
-    (h : NafCore K C base size P β e s) {E : Nat → Fe C}
+    (h : NafCore K C base size P β e s (Mont.mulDepth F)) {E : Nat → Fe C}
     (hk : ProgKeep K.M base wk (winOther K) s t)
-    (hi : Inv K.M base size C.p (·∈nafSlots K) (nafLive K) E t)
+    (hi : Inv K.M base size C.p (·∈nafSlots K) (nafLive K) E t (Mont.mulDepth F))
     (hp : InvJ C (E K.R.x) (E K.R.y) (E K.R.z) (mul e' P)) :
-    NafCore K C base size P β e' t :=
+    NafCore K C base size P β e' t (Mont.mulDepth F) :=
   ⟨hi.to_tmv,h.stable.keep hL hAcc hBitsWk h.field.scr hk,hi.point_tmv (nafLive_R K) hp⟩
 
 theorem NafCore.of_keeps {K : WinCfg} {C : Curve} {base : Addr} {size e : Nat}
     {β : Nat → BitVec 8} {P : Point C} {s t : State} {rs : List Reg}
-    (h : NafCore K C base size P β e s) (hk : CKeeps rs s t) (h0 : Reg.edi∉rs) (hsp : Reg.esp∉rs := by decide) :
-    NafCore K C base size P β e t := by
+    {d : Nat} (h : NafCore K C base size P β e s d) (hk : CKeeps rs s t) (h0 : Reg.edi∉rs) (hsp : Reg.esp∉rs := by decide) :
+    NafCore K C base size P β e t d := by
   have hm : tmv C K.M.n base t=tmv C K.M.n base s := by
     funext x; unfold tmv; rw [hk.2.1]
   refine ⟨?_,?_,?_⟩
@@ -208,13 +208,18 @@ namespace VG.Proof.Weierstrass.X86
 open VG VG.X86 VG.Impl.Mont VG.Impl.Weierstrass VG.Impl.Weierstrass.X86
   VG.Proof.Mont VG.Proof.Mont.X86 Spec.Weierstrass
 
+/-- `NafCore` at an equal depth. -/
+theorem NafCore.depth {K : WinCfg} {C : Curve} {base : Addr} {size : Nat} {P : Point C} {β : Nat → BitVec 8}
+    {e : Nat} {s : State} {d d' : Nat} (h : NafCore K C base size P β e s d) (h' : d = d') :
+    NafCore K C base size P β e s d' := h' ▸ h
+
 theorem nafDoubleCore_ok {F : Impl.Weierstrass.Mont.Modulus} {K : WinCfg} {C : Curve} {base : Addr} {size wk e : Nat}
     {β : Nat → BitVec 8} (hL : NafLay K size)
     (hAcc : WkOk F K.M C.p size wk (·∈nafSlots K)) (hBitsWk : K.bits+260≤wk) (hJ : K.J=65)
     (hm : UnitMod C.p (2^(64*K.M.n))) (hC : Law C) (ha : AM3 C)
-    {P : Point C} (hP : onCurve C P=true) {s : State} (h : NafCore K C base size P β e s) :
+    {P : Point C} (hP : onCurve C P=true) {s : State} (h : NafCore K C base size P β e s (Mont.mulDepth F)) :
     WP isa (.seq (fprog F (dblJMul K.S K.R K.D)) (.block (copyPt 4 K.R K.D))) s fun t =>
-      ProgKeep K.M base wk (winOther K) s t ∧ NafCore K C base size P β (2*e) t := by
+      ProgKeep K.M base wk (winOther K) s t ∧ NafCore K C base size P β (2*e) t (Mont.mulDepth F) := by
   have old := hL.toWinLay hJ
   have sl (p o : Pt) (hp : p=K.R ∨ p=K.D) (ho : o=K.R ∨ o=K.D) :
       ∀ x∈rcbW K.S o++rcbR K.S p p,x∈nafSlots K := by
@@ -263,13 +268,13 @@ open VG.Proof.Mont.X86 VG.Proof.Mont Spec.Weierstrass
 theorem nafNeg_ok {F : Impl.Weierstrass.Mont.Modulus} {K : WinCfg} {C : Curve} {base : Addr} {size wk : Nat}
     {Sl : Nat → Prop} (hL : Lay K.M size Sl) (hAcc : WkOk F K.M C.p size wk Sl)
     (hm : UnitMod C.p (2^(64*K.M.n))) {V : List Nat} {E : Nat → Fe C} {s : State}
-    (hi : Inv K.M base size C.p Sl V E s)
+    (hi : Inv K.M base size C.p Sl V E s (Mont.mulDepth F))
     (hV : ∀ x∈[K.E.x,K.E.y,K.E.z,K.zero],x∈V)
     (hxy : K.E.x≠K.E.y) (hzy : K.E.z≠K.E.y) (hz : E K.zero=0)
     {P : Point C} (hp : InvJ C (E K.E.x) (E K.E.y) (E K.E.z) P) :
     WP isa (opCode F (.sub K.E.y K.zero K.E.y)) s fun t =>
       ProgKeep K.M base wk [K.E.y] s t ∧
-      Inv K.M base size C.p Sl V (Fun.update E K.E.y (-E K.E.y)) t ∧
+      Inv K.M base size C.p Sl V (Fun.update E K.E.y (-E K.E.y)) t (Mont.mulDepth F) ∧
       InvJ C ((Fun.update E K.E.y (-E K.E.y)) K.E.x)
         ((Fun.update E K.E.y (-E K.E.y)) K.E.y)
         ((Fun.update E K.E.y (-E K.E.y)) K.E.z) (negPt P) := by
@@ -304,16 +309,16 @@ open VG VG.X86 VG.Impl.Mont VG.Impl.Weierstrass VG.Impl.Weierstrass.X86
   VG.Proof.Mont VG.Proof.Mont.X86 Spec.Weierstrass
 
 def NafPointPost (M : Mod) (base : Addr) (size wk : Nat) (C : Curve) (Sl : Nat → Prop)
-    (V : List Nat) (p : Pt) (P : Point C) (s t : State) : Prop :=
+    (V : List Nat) (p : Pt) (P : Point C) (d : Nat) (s t : State) : Prop :=
   ProgKeep M base wk (jacCoords p) s t ∧
-  Inv M base size C.p Sl (jacCoords p++V) (tmv C M.n base t) t ∧
+  Inv M base size C.p Sl (jacCoords p++V) (tmv C M.n base t) t d ∧
   InvJ C (tmv C M.n base t p.x) (tmv C M.n base t p.y) (tmv C M.n base t p.z) P
 
 theorem NafPointPost.prefix {M : Mod} {base : Addr} {size wk : Nat} {C : Curve}
     {Sl : Nat → Prop} {V : List Nat} {p : Pt} {P : Point C} {s t u : State}
-    (h : NafPointPost M base size wk C Sl V p P t u)
+    {d : Nat} (h : NafPointPost M base size wk C Sl V p P d t u)
     (hk : ProgKeep M base wk (jacCoords p) s t) :
-    NafPointPost M base size wk C Sl V p P s u := ⟨hk.trans h.1,h.2⟩
+    NafPointPost M base size wk C Sl V p P d s u := ⟨hk.trans h.1,h.2⟩
 
 theorem nafPrefix_keep {M : Mod} {base : Addr} {wk : Nat} {W : List Nat} {s t : State}
     {rs : List Reg} (hk : CKeeps rs s t) (hr : ∀ r∈rs,r∈clob) :
@@ -326,15 +331,15 @@ theorem nafSignedEntry_of_lookup {F : Impl.Weierstrass.Mont.Modulus} {K : WinCfg
     (hm : UnitMod C.p (2^(64*K.M.n)))
     (hy : K.E.y=K.E.x+32) (hz : K.E.z=K.E.x+64)
     {V : List Nat} {E : Nat → Fe C} {s : State}
-    (hI : Inv K.M base size C.p Sl V E s)
+    (hI : Inv K.M base size C.p Sl V E s (Mont.mulDepth F))
     (hZero : K.zero∈V) (heZero : E K.zero=0) (hZeroApart : K.zero∉jacCoords K.E)
     {b : BitVec 8} (h8 : s.gpr .ebx=b.setWidth 32) {P : Point C}
-    (hLookup : ∀ u,Inv K.M base size C.p Sl V E u →
+    (hLookup : ∀ u,Inv K.M base size C.p Sl V E u (Mont.mulDepth F) →
       u.gpr .ebx=BitVec.ofNat 32 (nafMagnitude b) →
       WP isa (.block (Naf.publicEntry K)) u
-        (NafPointPost K.M base size wk C Sl V K.E P u)) :
+        (NafPointPost K.M base size wk C Sl V K.E P (Mont.mulDepth F) u)) :
     WP isa (Naf.signedEntry K F) s
-      (NafPointPost K.M base size wk C Sl V K.E (if b.toNat<128 then P else negPt P) s) := by
+      (NafPointPost K.M base size wk C Sl V K.E (if b.toNat<128 then P else negPt P) (Mont.mulDepth F) s) := by
   rw [Naf.signedEntry]
   apply WP.seq
   refine WP.mono (nafDigitSign_ok s h8) fun u ⟨hu,ku⟩ => ?_
@@ -374,7 +379,7 @@ theorem nafSignedEntry_of_lookup {F : Impl.Weierstrass.Mont.Modulus} {K : WinCfg
       · exact List.mem_append_left _ (by simp [jacCoords])
       · exact List.mem_append_right _ hZero)
       (by omega_arith) (by omega_arith) hz0 pw) fun t ⟨kt,it,jt⟩ => ?_
-    have post : NafPointPost K.M base size wk C Sl V K.E (negPt P) w t :=
+    have post : NafPointPost K.M base size wk C Sl V K.E (negPt P) (Mont.mulDepth F) w t :=
       ⟨kt.mono (by simp [jacCoords]),it.to_tmv,it.point_tmv
         (fun _ hx => List.mem_append_left _ hx) jt⟩
     exact (post.prefix kw).prefix (pu.trans pv)
@@ -405,10 +410,10 @@ theorem nafLive_table (K : WinCfg) (hn : K.M.n=4) {a : Nat} (ha : 1≤a) (h8 : a
 theorem NafCore.of_write {F : Impl.Weierstrass.Mont.Modulus} {K : WinCfg} {C : Curve} {base : Addr} {size wk e : Nat}
     {β : Nat → BitVec 8} {P : Point C} {s t : State} {W : List Nat}
     (hL : NafLay K size) (hAcc : WkOk F K.M C.p size wk (·∈nafSlots K)) (hBitsWk : K.bits+260≤wk)
-    (h : NafCore K C base size P β e s) (hk : ProgKeep K.M base wk W s t)
+    (h : NafCore K C base size P β e s (Mont.mulDepth F)) (hk : ProgKeep K.M base wk W s t)
     (hw : ∀ x∈W,x∈winOther K) (hn : ∀ x∈jacCoords K.R,x∉W)
-    (hi : Inv K.M base size C.p (·∈nafSlots K) (nafLive K) (tmv C K.M.n base t) t) :
-    NafCore K C base size P β e t :=
+    (hi : Inv K.M base size C.p (·∈nafSlots K) (nafLive K) (tmv C K.M.n base t) t (Mont.mulDepth F)) :
+    NafCore K C base size P β e t (Mont.mulDepth F) :=
   ⟨hi,h.stable.keep hL hAcc hBitsWk h.field.scr (hk.mono hw),
     hk.invJ hL.lay hAcc h.field.scr (fun x hx => nafOther_slots K x (hw x hx))
       (fun x hx => h.field.sl x (nafLive_R K x hx)) hn h.point⟩
@@ -418,11 +423,11 @@ theorem nafEntry_ok {F : Impl.Weierstrass.Mont.Modulus} {K : WinCfg} {C : Curve}
     (hAcc : WkOk F K.M C.p size wk (·∈nafSlots K)) (hBitsWk : K.bits+260≤wk)
     (hm : UnitMod C.p (2^(64*K.M.n)))
     (hmag : 1≤nafMagnitude b) (hmag15 : nafMagnitude b≤15) (hodd : nafMagnitude b%2=1)
-    {P : Point C} {s : State} (h : NafCore K C base size P β e s)
+    {P : Point C} {s : State} (h : NafCore K C base size P β e s (Mont.mulDepth F))
     (h8 : s.gpr .ebx=b.setWidth 32) :
     WP isa (Naf.signedEntry K F) s fun t =>
-      ProgKeep K.M base wk (winOther K) s t ∧ NafCore K C base size P β e t ∧
-      Inv K.M base size C.p (·∈nafSlots K) (jacCoords K.E++nafLive K) (tmv C K.M.n base t) t ∧
+      ProgKeep K.M base wk (winOther K) s t ∧ NafCore K C base size P β e t (Mont.mulDepth F) ∧
+      Inv K.M base size C.p (·∈nafSlots K) (jacCoords K.E++nafLive K) (tmv C K.M.n base t) t (Mont.mulDepth F) ∧
       InvJ C (tmv C K.M.n base t K.E.x) (tmv C K.M.n base t K.E.y) (tmv C K.M.n base t K.E.z)
         (if nafNegative b then negPt (mul (nafMagnitude b) P) else mul (nafMagnitude b) P) := by
   let a := (nafMagnitude b-1)/2+1
@@ -488,12 +493,12 @@ theorem nafAdd_ok {F : Impl.Weierstrass.Mont.Modulus} {K : WinCfg} {C : Curve} {
     (hm : UnitMod C.p (2^(64*K.M.n))) (hC : Law C) (ha : AM3 C) (hOne : K.one<C.p)
     {P Q : Point C} (hP : onCurve C P=true) (hQ : onCurve C Q=true)
     (heq : add (mul e P) Q=mul e' P) {s : State}
-    (h : NafCore K C base size P β e s)
-    (hI : Inv K.M base size C.p (·∈nafSlots K) ([K.E.x,K.E.y,K.E.z]++nafLive K) (tmv C K.M.n base s) s)
+    (h : NafCore K C base size P β e s (Mont.mulDepth F))
+    (hI : Inv K.M base size C.p (·∈nafSlots K) ([K.E.x,K.E.y,K.E.z]++nafLive K) (tmv C K.M.n base s) s (Mont.mulDepth F))
     (hE : InvJ C (tmv C K.M.n base s K.E.x) (tmv C K.M.n base s K.E.y)
       (tmv C K.M.n base s K.E.z) Q) :
     WP isa (.seq (Jacobian.jacAdd K F K.R K.E K.D) (.block (copyPt 4 K.R K.D))) s fun t =>
-      ProgKeep K.M base wk (winOther K) s t ∧ NafCore K C base size P β e' t := by
+      ProgKeep K.M base wk (winOther K) s t ∧ NafCore K C base size P β e' t (Mont.mulDepth F) := by
   have old := hL.toWinLay hJ
   have sl : ∀ x ∈ rcbW K.S K.D ++ rcbR K.S K.R K.E, x ∈ nafSlots K := by
     intro x hx

@@ -94,8 +94,8 @@ def Step (L : LadderCfg) (C : Curve) (base : Addr) (s : State) (k : Nat)
 
 /-- The loop's invariant at `esi = j`: `Q j` accepts what `R` holds. -/
 structure LadInv (L : LadderCfg) (wk : Nat) (C : Curve) (base : Addr) (size : Nat)
-    (Q : Nat → Fe C → Fe C → Fe C → Prop) (s₀ s : State) (j : Nat) : Prop where
-  scr : Scr s base size
+    (Q : Nat → Fe C → Fe C → Fe C → Prop) (s₀ s : State) (j : Nat) (d : Nat := 0) : Prop where
+  scr : Scr s base size d
   esi : s.gpr .esi = BitVec.ofNat 32 j
   keep : Keeps powClob s₀ s
   unch : Unch base (ladWx L wk) s₀.mem s.mem
@@ -105,8 +105,8 @@ structure LadInv (L : LadderCfg) (wk : Nat) (C : Curve) (base : Addr) (size : Na
 
 /-- After both additions: `D` and `T` hold `R + R` and `D + G`. -/
 structure AddsPost (L : LadderCfg) (wk : Nat) (C : Curve) (base : Addr) (size : Nat) (E : Nat → Fe C)
-    (s s' : State) : Prop where
-  scr : Scr s' base size
+    (s s' : State) (d : Nat := 0) : Prop where
+  scr : Scr s' base size d
   mod : ModOkW L.M size C.p s'.mem base
   keep : Keeps clob s s'
   unch : Unch base (ladWx L wk) s.mem s'.mem
@@ -126,8 +126,8 @@ theorem ProgKeep.keeps {M : Mod} {base : Addr} {wk : Nat} {W : List Nat} {s s' :
 /-- The two additions, from a state holding `E` in the slots `ladR`. -/
 theorem ladAdds_ok {L : LadderCfg} {F : Impl.Weierstrass.Mont.Modulus} {wk : Nat} {C : Curve} {base : Addr} {size : Nat} (hL : LadLay L size)
     (hW : LadWk L F C.p size wk) (hp : UnitMod C.p (2 ^ (64 * L.M.n))) {E : Nat → Fe C} {s : State}
-    (hI : Inv L.M base size C.p (· ∈ ladSlots L) (ladR L) E s) {rest : Prog isa}
-    {Q : State → Prop} (h : ∀ s', AddsPost L wk C base size E s s' → WP isa rest s' Q) :
+    (hI : Inv L.M base size C.p (· ∈ ladSlots L) (ladR L) E s (Mont.mulDepth F)) {rest : Prog isa}
+    {Q : State → Prop} (h : ∀ s', AddsPost L wk C base size E s s' (Mont.mulDepth F) → WP isa rest s' Q) :
     WP isa (.seq (fprog F (rcb L.S L.R L.R L.D)) (.seq (fprog F (rcb L.S L.D L.G L.T)) rest))
       s Q := by
   refine WP.seq (WP.mono (rcb_ok hL.lay hW.wk hp hL.a1 (ladR_S₁ L) hI (ladR_V₁ L))
@@ -161,11 +161,11 @@ theorem ladAdds_ok {L : LadderCfg} {F : Impl.Weierstrass.Mont.Modulus} {wk : Nat
 
 /-- The mask of the bit, and `R = D` or `T` by it. -/
 theorem ladSel_ok {L : LadderCfg} {F : Impl.Weierstrass.Mont.Modulus} {wk m : Nat} {base : Addr} {size : Nat} (hL : LadLay L size)
-    (hW : LadWk L F m size wk) {s : State} (hs : Scr s base size) {t : Nat} (ht : t < L.nbits)
+    (hW : LadWk L F m size wk) {s : State} {dd : Nat} (hs : Scr s base size dd) {t : Nat} (ht : t < L.nbits)
     (hesi : s.gpr .esi = BitVec.ofNat 32 t)
     {c : Bool} (hc : s.mem (off base (L.bits + t)) = if c then 1 else 0) :
     WP isa (.block (bitMask L.bits ++ selPt L.M.n L.R L.D L.T)) s
-      fun s' => Scr s' base size ∧ s'.gpr .esi = BitVec.ofNat 32 t ∧
+      fun s' => Scr s' base size dd ∧ s'.gpr .esi = BitVec.ofNat 32 t ∧
         Keeps [.eax, .ecx, .edx] s s' ∧
         Unch base [(L.R.x, 8 * L.M.n), (L.R.y, 8 * L.M.n), (L.R.z, 8 * L.M.n)] s.mem s'.mem ∧
         wordsVal s'.mem base L.R.x L.M.n =
@@ -201,9 +201,10 @@ theorem ladderBody_ok {L : LadderCfg} {F : Impl.Weierstrass.Mont.Modulus} {wk : 
     {s₀ : State} (hlt₀ : ∀ x ∈ ladRo L, wordsVal s₀.mem base x L.M.n < C.p)
     (hstep : Step L C base s₀ k Q)
     (hbits : ∀ t < L.nbits, s₀.mem (off base (L.bits + t)) = if k.testBit t then 1 else 0)
-    {j : Nat} {s : State} (hj : 1 ≤ j) (hjn : j ≤ L.nbits) (hI : LadInv L wk C base size Q s₀ s j) :
+    {j : Nat} {s : State} (hj : 1 ≤ j) (hjn : j ≤ L.nbits)
+    (hI : LadInv L wk C base size Q s₀ s j (Mont.mulDepth F)) :
     WP isa (ladderBody L F) s fun s' =>
-      LadInv L wk C base size Q s₀ s' (j - 1) ∧ s'.zf = some (decide (j - 1 = 0)) := by
+      LadInv L wk C base size Q s₀ s' (j - 1) (Mont.mulDepth F) ∧ s'.zf = some (decide (j - 1 = 0)) := by
   have hn := hI.scr.nowrap
   have hnb := hL.nbits
   -- The slots read only hold what they held at the start.
@@ -216,7 +217,7 @@ theorem ladderBody_ok {L : LadderCfg} {F : Impl.Weierstrass.Mont.Modulus} {wk : 
   -- `esi -= 1`.
   rw [ladderBody]
   refine WP.seq (wp_decCounter hj hI.esi fun s₁ b₁ k₁ hm₁ => WP.block_nil ?_)
-  have I₁ : Inv L.M base size C.p (· ∈ ladSlots L) (ladR L) (tmv C L.M.n base s) s₁ := by
+  have I₁ : Inv L.M base size C.p (· ∈ ladSlots L) (ladR L) (tmv C L.M.n base s) s₁ (Mont.mulDepth F) := by
     refine ⟨hI.scr.of_keeps k₁ (by decide), hm₁ ▸ hI.mod, ladR_slots L, fun x hx => ?_,
       fun x _ => by rw [tmv, hm₁]⟩
     rw [hm₁]
@@ -304,7 +305,8 @@ whose bits are the table at `L.bits`; only `powClob` and `ladWx` change. -/
 theorem ladder_ok {L : LadderCfg} {F : Impl.Weierstrass.Mont.Modulus} {wk : Nat} {C : Curve} {base : Addr} {size k : Nat}
     {Q : Nat → Fe C → Fe C → Fe C → Prop} (hL : LadLay L size) (hW : LadWk L F C.p size wk)
     (hp : UnitMod C.p (2 ^ (64 * L.M.n)))
-    {s : State} (hs : Scr s base size) (hM : ModOkW L.M size C.p s.mem base)
+    {s : State} (hs : Scr s base size (Mont.mulDepth F))
+    (hM : ModOkW L.M size C.p s.mem base)
     (hlt : ∀ x ∈ ladR L, wordsVal s.mem base x L.M.n < C.p) (hstep : Step L C base s k Q)
     (hR : Q L.nbits (tmv C L.M.n base s L.R.x) (tmv C L.M.n base s L.R.y) (tmv C L.M.n base s L.R.z))
     (hbits : ∀ t < L.nbits, s.mem (off base (L.bits + t)) = if k.testBit t then 1 else 0) :
@@ -316,7 +318,7 @@ theorem ladder_ok {L : LadderCfg} {F : Impl.Weierstrass.Mont.Modulus} {wk : Nat}
   rw [ladder]
   refine WP.seq (wp_movS rfl fun s₁ u₁ _ => WP.block_nil ?_)
   have hm₁ : s₁.mem = s.mem := u₁.mem
-  refine countLoop_ok (Inv := fun j s' => LadInv L wk C base size Q s s' j) (n := L.nbits)
+  refine countLoop_ok (Inv := fun j s' => LadInv L wk C base size Q s s' j (Mont.mulDepth F)) (n := L.nbits)
     (fun j s' h1 h2 hi => ladderBody_ok hL hW hp (fun x hx => hlt x (mem_ladRo_ladR hx))
       hstep hbits h1 h2 hi)
     (fun s' hi => ⟨hi.keep, hi.unch, hi.mod, hi.lt, hi.q⟩)

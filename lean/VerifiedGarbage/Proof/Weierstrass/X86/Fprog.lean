@@ -43,16 +43,21 @@ structure WkOk (F : Impl.Weierstrass.Mont.Modulus) (M : Mod) (m size wk : Nat) (
 /-- The state holds the environment `E` in Montgomery's form in the slots
 `V`, below `m`, with the modulus in place. -/
 structure Inv (M : Mod) (base : Addr) (size m : Nat) [NeZero m] (Sl : Nat → Prop) (V : List Nat)
-    (E : Nat → Fin m) (s : State) : Prop where
-  scr : Scr s base size
+    (E : Nat → Fin m) (s : State) (d : Nat := 0) : Prop where
+  scr : Scr s base size d
   mod : ModOkW M size m s.mem base
   sl : ∀ x ∈ V, Sl x
   lt : ∀ x ∈ V, wordsVal s.mem base x M.n < m
   val : ∀ x ∈ V, toM m (2 ^ (64 * M.n)) (wordsVal s.mem base x M.n) = E x
 
+/-- `Inv` at an equal depth. -/
+theorem Inv.depth {M : Mod} {base : Addr} {size m : Nat} [NeZero m] {Sl : Nat → Prop} {V : List Nat}
+    {E : Nat → Fin m} {s : State} {d d' : Nat} (h : Inv M base size m Sl V E s d) (e : d = d') :
+    Inv M base size m Sl V E s d' := e ▸ h
+
 theorem Inv.sub {M : Mod} {base : Addr} {size m : Nat} [NeZero m] {Sl : Nat → Prop} {V V' : List Nat}
-    {E : Nat → Fin m} {s : State} (h : Inv M base size m Sl V E s) (hV : ∀ x ∈ V', x ∈ V) :
-    Inv M base size m Sl V' E s :=
+    {E : Nat → Fin m} {s : State} {d : Nat} (h : Inv M base size m Sl V E s d) (hV : ∀ x ∈ V', x ∈ V) :
+    Inv M base size m Sl V' E s d :=
   ⟨h.scr, h.mod, fun x hx => h.sl x (hV x hx), fun x hx => h.lt x (hV x hx),
     fun x hx => h.val x (hV x hx)⟩
 
@@ -92,8 +97,8 @@ theorem ProgKeep.trans {M : Mod} {base : Addr} {wk : Nat} {W : List Nat} {s₁ s
 
 theorem edi_not_clob : Reg.edi ∉ clob := by decide
 
-theorem ProgKeep.scr {M : Mod} {base : Addr} {wk : Nat} {W : List Nat} {s s' : State} {size : Nat}
-    (h : ProgKeep M base wk W s s') (hs : Scr s base size) : Scr s' base size :=
+theorem ProgKeep.scr {M : Mod} {base : Addr} {wk : Nat} {W : List Nat} {s s' : State} {size d : Nat}
+    (h : ProgKeep M base wk W s s') (hs : Scr s base size d) : Scr s' base size d :=
   hs.of_eq (h.gpr _ edi_not_clob) (h.gpr _ (by decide)) h.wr
 
 theorem Outs.unch {base : Addr} {rs : List (Nat × Nat)} {m m' : Mem} (h : Outs base rs m m') :
@@ -136,10 +141,10 @@ theorem ProgKeep.wordsVal {M : Mod} {base : Addr} {wk : Nat} {W : List Nat} {s s
 /-- An operation writing `o`, which then holds `v`, keeps the invariant. -/
 theorem Inv.update {F : Impl.Weierstrass.Mont.Modulus} {M : Mod} {base : Addr} {size m wk : Nat} [NeZero m]
     {Sl : Nat → Prop} (hL : Lay M size Sl) (hW : WkOk F M m size wk Sl)
-    {V : List Nat} {E : Nat → Fin m} {s s' : State} (hI : Inv M base size m Sl V E s) {o : Nat}
+    {V : List Nat} {E : Nat → Fin m} {s s' : State} {d : Nat} (hI : Inv M base size m Sl V E s d) {o : Nat}
     (ho : Sl o) (hk : ProgKeep M base wk [o] s s') (hr : wordsVal s'.mem base o M.n < m) {v : Fin m}
     (hv : toM m (2 ^ (64 * M.n)) (wordsVal s'.mem base o M.n) = v) :
-    Inv M base size m Sl (o :: V) (Fun.update E o v) s' := by
+    Inv M base size m Sl (o :: V) (Fun.update E o v) s' d := by
   have hn := hI.scr.nowrap
   have hM := hI.mod
   have heq : ∀ x, Sl x → x ≠ o → wordsVal s'.mem base x M.n = wordsVal s.mem base x M.n :=
@@ -175,10 +180,10 @@ theorem Inv.update {F : Impl.Weierstrass.Mont.Modulus} {M : Mod} {base : Addr} {
 theorem fop_ok {F : Impl.Weierstrass.Mont.Modulus} {M : Mod} {base : Addr} {size m wk : Nat} [NeZero m]
     {Sl : Nat → Prop} (hL : Lay M size Sl) (hW : WkOk F M m size wk Sl) (hm : UnitMod m (2 ^ (64 * M.n)))
     {V : List Nat} {E : Nat → Fin m} {s : State}
-    (hI : Inv M base size m Sl V E s) {op : FOp} (hS : ∀ x ∈ op.out :: op.ins, Sl x)
+    (hI : Inv M base size m Sl V E s (Mont.mulDepth F)) {op : FOp} (hS : ∀ x ∈ op.out :: op.ins, Sl x)
     (hR : ∀ x ∈ op.ins, x ∈ V) :
     WP isa (opCode F op) s fun s' =>
-      ProgKeep M base wk [op.out] s s' ∧ Inv M base size m Sl (op.out :: V) (op.run E) s' := by
+      ProgKeep M base wk [op.out] s s' ∧ Inv M base size m Sl (op.out :: V) (op.run E) s' (Mont.mulDepth F) := by
   cases op with
   | mul o a b =>
     simp only [FOp.out, FOp.ins, List.mem_cons, List.not_mem_nil, or_false,
@@ -191,7 +196,7 @@ theorem fop_ok {F : Impl.Weierstrass.Mont.Modulus} {M : Mod} {base : Addr} {size
       forall_eq_or_imp, forall_eq] at hS hR
     have hA := hI.lt a hR.1
     have hB := hI.lt b hR.2
-    refine WP.mono (addC_ok hW.toCallCfg hI.scr (hW.sl o hS.1) (hW.sl a hS.2.1) (hW.sl b hS.2.2)
+    refine WP.mono (addC_ok hW.toCallCfg (hI.scr.mono (Mont.mulDepth_ge F)) (hW.sl o hS.1) (hW.sl a hS.2.1) (hW.sl b hS.2.2)
       (by omega_using [hA, hB])) fun s' ⟨hk, heq⟩ => ⟨.of_op hk, hI.update hL hW hS.1 (.of_op hk) ?_ ?_⟩
     · rw [heq]; exact Nat.mod_lt _ (by omega_using [hA])
     · rw [heq, toM_add, hI.val a hR.1, hI.val b hR.2]
@@ -200,7 +205,7 @@ theorem fop_ok {F : Impl.Weierstrass.Mont.Modulus} {M : Mod} {base : Addr} {size
       forall_eq_or_imp, forall_eq] at hS hR
     have hA := hI.lt a hR.1
     have hB := hI.lt b hR.2
-    refine WP.mono (subC_ok hW.toCallCfg hI.scr (hW.sl o hS.1) (hW.sl a hS.2.1) (hW.sl b hS.2.2) hA hB)
+    refine WP.mono (subC_ok hW.toCallCfg (hI.scr.mono (Mont.mulDepth_ge F)) (hW.sl o hS.1) (hW.sl a hS.2.1) (hW.sl b hS.2.2) hA hB)
       fun s' ⟨hk, heq⟩ => ⟨.of_op hk, hI.update hL hW hS.1 (.of_op hk) ?_ ?_⟩
     · rw [heq]; exact Nat.mod_lt _ (by omega_using [hA])
     · rw [heq, toM_sub (by omega_using [hB]), hI.val a hR.1, hI.val b hR.2]
@@ -215,10 +220,10 @@ theorem progs_wp (p : Prog isa) (ps : List (Prog isa)) {s : State} {Q : State �
 theorem fprog_ok {F : Impl.Weierstrass.Mont.Modulus} {M : Mod} {base : Addr} {size m wk : Nat} [NeZero m]
     {Sl : Nat → Prop} (hL : Lay M size Sl) (hW : WkOk F M m size wk Sl) (hm : UnitMod m (2 ^ (64 * M.n))) :
     ∀ (ops : List FOp) {V : List Nat} {E : Nat → Fin m} {s : State},
-      Inv M base size m Sl V E s → (∀ op ∈ ops, ∀ x ∈ op.out :: op.ins, Sl x) →
+      Inv M base size m Sl V E s (Mont.mulDepth F) → (∀ op ∈ ops, ∀ x ∈ op.out :: op.ins, Sl x) →
       readsOk ops V = true →
       WP isa (fprog F ops) s fun s' => ProgKeep M base wk (ops.map FOp.out) s s' ∧
-        Inv M base size m Sl (validAfter ops V) (runOps ops E) s'
+        Inv M base size m Sl (validAfter ops V) (runOps ops E) s' (Mont.mulDepth F)
   | [], _, _, s, hI, _, _ => WP.block_nil ⟨ProgKeep.refl _ _ _ _ s, hI⟩
   | op :: ops, V, E, s, hI, hS, hR => by
     simp only [readsOk, Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq] at hR
@@ -241,9 +246,9 @@ theorem rcb_ok {F : Impl.Weierstrass.Mont.Modulus} {M : Mod} {base : Addr} {size
     (hW : WkOk F M m size wk Sl) (hm : UnitMod m (2 ^ (64 * M.n))) {S : RcbSlots} {p q o : Pt}
     (hA : RcbApart S p q o)
     (hSl : ∀ x ∈ rcbW S o ++ rcbR S p q, Sl x) {V : List Nat} {E : Nat → Fin m} {s : State}
-    (hI : Inv M base size m Sl V E s) (hV : ∀ x ∈ rcbR S p q, x ∈ V) :
+    (hI : Inv M base size m Sl V E s (Mont.mulDepth F)) (hV : ∀ x ∈ rcbR S p q, x ∈ V) :
     WP isa (fprog F (rcb S p q o)) s fun s' => ProgKeep M base wk (rcbW S o) s s' ∧
-      Inv M base size m Sl (rcbW S o ++ V) (runOps (rcb S p q o) E) s' ∧
+      Inv M base size m Sl (rcbW S o ++ V) (runOps (rcb S p q o) E) s' (Mont.mulDepth F) ∧
       (runOps (rcb S p q o) E o.x, runOps (rcb S p q o) E o.y, runOps (rcb S p q o) E o.z) =
         VG.Proof.Weierstrass.rcbAdd (E S.a) (E S.b3) (E p.x) (E p.y) (E p.z) (E q.x) (E q.y)
           (E q.z) ∧

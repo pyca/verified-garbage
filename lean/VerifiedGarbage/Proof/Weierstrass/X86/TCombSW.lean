@@ -44,11 +44,11 @@ open VG.Proof.Weierstrass VG.Proof.Weierstrass.X86
 /-- A field call keeps the registers but `eax`, `ecx` and `edx`. -/
 theorem fopRegs_ok {F : Impl.Weierstrass.Mont.Modulus} {M : Mod} {base : Addr} {size m wk : Nat} [NeZero m]
     {Sl : Nat → Prop} (hW : WkOk F M m size wk Sl) {V : List Nat} {E : Nat → Fin m} {s : State}
-    (hI : Inv M base size m Sl V E s) {op : FOp} (hS : ∀ x ∈ op.out :: op.ins, Sl x)
+    (hI : Inv M base size m Sl V E s (Mont.mulDepth F)) {op : FOp} (hS : ∀ x ∈ op.out :: op.ins, Sl x)
     (hR : ∀ x ∈ op.ins, x ∈ V) :
     WP isa (opCode F op) s fun t => ∀ r, r ∉ [Reg.eax, .ecx, .edx] → t.gpr r = s.gpr r := by
   have hk := hW.k; have hfm := hW.fm; have hwk := hW.own
-  have hs : Scr s base 8192 := hW.size ▸ hI.scr
+  have hs : Scr s base 8192 _ := hW.size ▸ hI.scr
   cases op with
   | mul o a b =>
     simp only [FOp.out, FOp.ins, List.mem_cons, List.not_mem_nil, or_false,
@@ -61,13 +61,13 @@ theorem fopRegs_ok {F : Impl.Weierstrass.Mont.Modulus} {M : Mod} {base : Addr} {
       forall_eq_or_imp, forall_eq] at hS hR
     have hA := hI.lt a hR.1
     have hB := hI.lt b hR.2
-    refine WP.mono (Mont.addCall_ok hW.fn hs (by rw [hk, ← hwk]; exact hW.sl o hS.1)
+    refine WP.mono (Mont.addCall_ok hW.fn (hs.mono (Nat.zero_le _)) (by rw [hk, ← hwk]; exact hW.sl o hS.1)
       (by rw [hk, ← hwk]; exact hW.sl a hS.2.1) (by rw [hk, ← hwk]; exact hW.sl b hS.2.2)
       (by rw [hk, hfm]; omega_using [hA, hB])) fun _ h => h.1.gpr
   | sub o a b =>
     simp only [FOp.out, FOp.ins, List.mem_cons, List.not_mem_nil, or_false,
       forall_eq_or_imp, forall_eq] at hS hR
-    refine WP.mono (Mont.subCall_ok hW.fn hs (by rw [hk, ← hwk]; exact hW.sl o hS.1)
+    refine WP.mono (Mont.subCall_ok hW.fn (hs.mono (Nat.zero_le _)) (by rw [hk, ← hwk]; exact hW.sl o hS.1)
       (by rw [hk, ← hwk]; exact hW.sl a hS.2.1) (by rw [hk, ← hwk]; exact hW.sl b hS.2.2)
       (by rw [hk, hfm]; exact hI.lt a hR.1) (by rw [hk, hfm]; exact hI.lt b hR.2)) fun _ h => h.1.gpr
 
@@ -76,13 +76,13 @@ registers, and the memory outside the writable regions and the stack it uses. -/
 theorem fcall_ok {F : Impl.Weierstrass.Mont.Modulus} {M : Mod} {base : Addr} {size m wk : Nat} [NeZero m]
     {Sl : Nat → Prop} (hL : Lay M size Sl) (hW : WkOk F M m size wk Sl) (hm : UnitMod m (2 ^ (64 * M.n)))
     {V : List Nat} {E : Nat → Fin m} {s : State}
-    (hI : Inv M base size m Sl V E s) {op : FOp} (hS : ∀ x ∈ op.out :: op.ins, Sl x)
-    (hR : ∀ x ∈ op.ins, x ∈ V) (hsc : scalarP (opCode F op) = true) (hsp : SpOk (opCode F op) 20)
-    (hlo : 20 ≤ (s.gpr .esp).toNat) :
+    (hI : Inv M base size m Sl V E s (Mont.mulDepth F)) {op : FOp} (hS : ∀ x ∈ op.out :: op.ins, Sl x)
+    (hR : ∀ x ∈ op.ins, x ∈ V) (hsc : scalarP (opCode F op) = true) (hsp : SpOk (opCode F op) (20 + Mont.mulDepth F))
+    (hlo : (20 + Mont.mulDepth F) ≤ (s.gpr .esp).toNat) :
     WP isa (opCode F op) s fun t =>
-      (ProgKeep M base wk [op.out] s t ∧ Inv M base size m Sl (op.out :: V) (op.run E) t) ∧
+      (ProgKeep M base wk [op.out] s t ∧ Inv M base size m Sl (op.out :: V) (op.run E) t (Mont.mulDepth F)) ∧
       (∀ r, r ∉ [Reg.eax, .ecx, .edx] → t.gpr r = s.gpr r) ∧ t.xmm = s.xmm ∧
-      Frame (s.wr ++ [below (s.gpr .esp) 20]) s.mem t.mem :=
+      Frame (s.wr ++ [below (s.gpr .esp) (20 + Mont.mulDepth F)]) s.mem t.mem :=
   WP.mono (WP.spFrame hsp hlo (WP.keepX hsc (WP.both (fop_ok hL hW hm hI hS hR) (fopRegs_ok hW hI hS hR))))
     fun _ ⟨⟨⟨a, b⟩, x⟩, f⟩ => ⟨a, b, x, f⟩
 
@@ -147,7 +147,7 @@ theorem selEntriesFrom_ok (K : TCombCfg) {X : Addr} {a lo : Nat} (hn : K.M.n ≤
       ⟨fun c hc' => by rw [a₂ c hc', k₁.mem, Nat.zero_add, Nat.add_assoc], k₁.trans k₂⟩
 
 /-- `edx = [tslot]`. -/
-theorem movT_ok {s : State} {base : Addr} {size tslot : Nat} (hs : Scr s base size) (ht : tslot + 4 ≤ size) :
+theorem movT_ok {s : State} {base : Addr} {size tslot : Nat} {dd : Nat} (hs : Scr s base size dd) (ht : tslot + 4 ≤ size) :
     WP isa (.block [.mov .edx (.mem (sc tslot))]) s fun t =>
       t.gpr .edx = s.mem.readW (off base tslot) 32 ∧ XKeep [.edx] (fun _ => False) s t := by
   have hea := hs.ea (d := tslot) (by omega_using [ht])
@@ -162,8 +162,8 @@ abbrev selX (K : TCombCfg) : XReg → Prop := fun r => (∃ c < K.M.n, r = selAc
 
 /-- Chunk `i` of the selection: the accumulators then hold the pieces of the entries `1 …
 (i + 1) H / L` of the table whose address is at `tslot`, for the magnitude `ebx = a`. -/
-theorem chunk_ok (K : TCombCfg) (hn : K.M.n ≤ 6) {s : State} {base : Addr} {size tslot L i : Nat} {X : Addr}
-    {a : Nat} (hs : Scr s base size) (ht : tslot + 4 ≤ size) (hi : i < L)
+theorem chunk_ok (K : TCombCfg) (hn : K.M.n ≤ 6) {s : State} {dd : Nat} {base : Addr} {size tslot L i : Nat} {X : Addr}
+    {a : Nat} (hs : Scr s base size dd) (ht : tslot + 4 ≤ size) (hi : i < L)
     (hT : (s.mem.readW (off base tslot) 32).setWidth 64 = X) (h8 : s.gpr .ebx = BitVec.ofNat 32 a)
     (ha : a < 2 ^ 31) (hH : K.H < 2 ^ 31)
     (hr : ∀ e < K.H, ∀ c < K.M.n, InRegions (s.rd ++ s.wr) (X + BitVec.ofNat 64 (16 * K.M.n * e + 16 * c)) 16)
@@ -183,7 +183,7 @@ theorem chunk_ok (K : TCombCfg) (hn : K.M.n ≤ 6) {s : State} {base : Addr} {si
         (fun k => K.selEntryAt 0 K.M.n (i * K.H / L + k + 1)))) u fun t =>
         (∀ c < K.M.n, t.xmm (selAcc c) = accVal s.mem X K.M.n a ((i + 1) * K.H / L) c) ∧
         XKeep [.ecx, .edx] (selX K) s t := fun u hu ku => by
-    have hsu : Scr u base size := hs.of_eq (ku.gpr _ (by decide)) (ku.gpr _ (by decide)) ku.wr
+    have hsu : Scr u base size _ := hs.of_eq (ku.gpr _ (by decide)) (ku.gpr _ (by decide)) ku.wr
     rw [← List.singleton_append, WP.block_append_iff]
     refine WP.mono (movT_ok hsu ht) fun v ⟨e₁, k₁⟩ => ?_
     have kv : XKeep [.ecx, .edx] (selX K) s v :=
@@ -209,8 +209,8 @@ theorem chunk_ok (K : TCombCfg) (hn : K.M.n ≤ 6) {s : State} {base : Addr} {si
 /-! ## A field program woven with blocks -/
 
 theorem Inv.of_xkeep {M : Mod} {base : Addr} {size m : Nat} [NeZero m] {Sl : Nat → Prop} {V : List Nat}
-    {E : Nat → Fin m} {s t : State} {xs : XReg → Prop} (hI : Inv M base size m Sl V E s)
-    (k : XKeep [.ecx, .edx] xs s t) : Inv M base size m Sl V E t :=
+    {E : Nat → Fin m} {s t : State} {xs : XReg → Prop} {d : Nat} (hI : Inv M base size m Sl V E s d)
+    (k : XKeep [.ecx, .edx] xs s t) : Inv M base size m Sl V E t d :=
   ⟨hI.scr.of_eq (k.gpr _ (by decide)) (k.gpr _ (by decide)) k.wr, by rw [k.mem]; exact hI.mod, hI.sl,
     fun x hx => by rw [k.mem]; exact hI.lt x hx, fun x hx => by rw [k.mem]; exact hI.val x hx⟩
 
@@ -224,15 +224,15 @@ theorem wprog_ok {F : Impl.Weierstrass.Mont.Modulus} {M : Mod} {base : Addr} {si
     {Sl : Nat → Prop} (hL : Lay M size Sl) (hW : WkOk F M m size wk Sl) (hm : UnitMod m (2 ^ (64 * M.n)))
     (cs : List (List Instr)) (fin : List Instr) (xs : XReg → Prop) (S : Nat → State → Prop) (Wall : List Nat)
     (hS1 : ∀ k (s t : State), S k s → Scr s base size → (∀ r, r ∉ [Reg.eax, .ecx, .edx] → t.gpr r = s.gpr r) →
-      t.xmm = s.xmm → t.rd = s.rd → t.wr = s.wr → Frame (s.wr ++ [below (s.gpr .esp) 20]) s.mem t.mem →
+      t.xmm = s.xmm → t.rd = s.rd → t.wr = s.wr → Frame (s.wr ++ [below (s.gpr .esp) (20 + Mont.mulDepth F)]) s.mem t.mem →
       Outs base (progW M wk Wall) s.mem t.mem → S k t)
     (hS2 : ∀ k (hk : k < cs.length) (s : State), S k s → Scr s base size →
       WP isa (.block (cs[k]'hk)) s fun t => S (k + 1) t ∧ XKeep [.ecx, .edx] xs s t) :
     ∀ (ops : List FOp) (k : Nat) {V : List Nat} {E : Nat → Fin m} {s : State} {Q : State → Prop},
-      k + ops.length = cs.length → Inv M base size m Sl V E s → S k s →
+      k + ops.length = cs.length → Inv M base size m Sl V E s (Mont.mulDepth F) → S k s →
       (∀ op ∈ ops, ∀ x ∈ op.out :: op.ins, Sl x) → (∀ op ∈ ops, op.out ∈ Wall) → readsOk ops V = true →
-      (∀ op ∈ ops, scalarP (opCode F op) = true ∧ SpOk (opCode F op) 20) → 20 ≤ (s.gpr .esp).toNat →
-      (∀ t, Inv M base size m Sl (validAfter ops V) (runOps ops E) t → ProgKeep M base wk (ops.map FOp.out) s t →
+      (∀ op ∈ ops, scalarP (opCode F op) = true ∧ SpOk (opCode F op) (20 + Mont.mulDepth F)) → (20 + Mont.mulDepth F) ≤ (s.gpr .esp).toNat →
+      (∀ t, Inv M base size m Sl (validAfter ops V) (runOps ops E) t (Mont.mulDepth F) → ProgKeep M base wk (ops.map FOp.out) s t →
         S cs.length t → (∀ r, r ∉ [Reg.eax, .ecx, .edx] → t.gpr r = s.gpr r) → WP isa (.block fin) t Q) →
       WP isa (progs (TCombCfg.interleave (ops.map fun op => opCode F op) (cs.drop k) ++ ([.block fin] : List (Prog isa)))) s Q
   | [], k, V, E, s, Q, hk, hI, hS, _, _, _, _, _, hQ => by
@@ -247,9 +247,9 @@ theorem wprog_ok {F : Impl.Weierstrass.Mont.Modulus} {M : Mod} {base : Addr} {si
     obtain ⟨sc₁, sp₁⟩ := hsc op (List.mem_cons_self ..)
     refine progs_wp _ _ (WP.mono (fcall_ok hL hW hm hI (hSl op (List.mem_cons_self ..)) hR.1 sc₁ sp₁ hlo)
       fun s₁ ⟨⟨k₁, I₁⟩, g₁, x₁, f₁⟩ => ?_)
-    have S₁ := hS1 k s s₁ hS hI.scr g₁ x₁ k₁.rd k₁.wr f₁ (k₁.mem.mono (progW_mono fun w hw => by
+    have S₁ := hS1 k s s₁ hS (hI.scr.mono (Nat.zero_le _)) g₁ x₁ k₁.rd k₁.wr f₁ (k₁.mem.mono (progW_mono fun w hw => by
       rw [List.mem_singleton.mp hw]; exact hWa op (List.mem_cons_self ..)))
-    refine progs_wp _ _ (WP.mono (hS2 k hk' s₁ S₁ I₁.scr) fun s₂ ⟨S₂, k₂⟩ => ?_)
+    refine progs_wp _ _ (WP.mono (hS2 k hk' s₁ S₁ (I₁.scr.mono (Nat.zero_le _))) fun s₂ ⟨S₂, k₂⟩ => ?_)
     have I₂ := Inv.of_xkeep I₁ k₂
     have esp₂ : s₂.gpr .esp = s.gpr .esp := by rw [k₂.gpr _ (by decide), g₁ _ (by decide)]
     refine wprog_ok hL hW hm cs fin xs S Wall hS1 hS2 ops (k + 1)
@@ -331,11 +331,11 @@ def SelS (K : TCombCfg) (base : Addr) (M : Mod) (wk : Nat) (Wall : List Nat) (Tb
     (k ≠ 0 → ∀ c < K.M.n, u.xmm (selAcc c) = accVal s.mem (Tb + BitVec.ofNat 64 R) K.M.n a (k * K.H / L) c)
 
 theorem selS_call {K : TCombCfg} {base : Addr} {M : Mod} {wk : Nat} {Wall : List Nat} {Tb : Addr}
-    {wsb : List (BitVec 64)} {R a L : Nat} {s : State} {k : Nat} {u t : State} {size : Nat}
-    (hap : ∀ r ∈ s.wr ++ [below (s.gpr .esp) 20], Region.Disjoint ⟨Tb, 8 * wsb.length⟩ r)
+    {wsb : List (BitVec 64)} {R a L : Nat} {s : State} {k : Nat} {u t : State} {size n : Nat}
+    (hap : ∀ r ∈ s.wr ++ [below (s.gpr .esp) n], Region.Disjoint ⟨Tb, 8 * wsb.length⟩ r)
     (h : SelS K base M wk Wall Tb wsb R a L s k u) (_ : Scr u base size)
     (g : ∀ r, r ∉ [Reg.eax, .ecx, .edx] → t.gpr r = u.gpr r) (x : t.xmm = u.xmm) (r : t.rd = u.rd)
-    (w : t.wr = u.wr) (f : Frame (u.wr ++ [below (u.gpr .esp) 20]) u.mem t.mem)
+    (w : t.wr = u.wr) (f : Frame (u.wr ++ [below (u.gpr .esp) n]) u.mem t.mem)
     (o : Outs base (progW M wk Wall) u.mem t.mem) : SelS K base M wk Wall Tb wsb R a L s k t := by
   obtain ⟨g₁, r₁, w₁, o₁, t₁, x₁⟩ := h
   refine ⟨fun q hq => by rw [g q hq, g₁ q hq], by rw [r, r₁], by rw [w, w₁], o₁.trans o,
@@ -382,17 +382,17 @@ theorem wsel_ok {F : Impl.Weierstrass.Mont.Modulus} {M : Mod} {base : Addr} {siz
     (K : TCombCfg) (hn : K.M.n ≤ 6) (hH : K.H < 2 ^ 31) {tslot : Nat} (ht : tslot + 4 ≤ size)
     {ops : List FOp} (hL0 : 0 < ops.length) {Wall : List Nat} (hout : ∀ op ∈ ops, op.out ∈ Wall)
     (htW : ∀ w ∈ progW M wk Wall, tslot + 4 ≤ w.1 ∨ w.1 + w.2 ≤ tslot)
-    {V : List Nat} {E : Nat → Fin m} {s : State} (hI : Inv M base size m Sl V E s)
+    {V : List Nat} {E : Nat → Fin m} {s : State} (hI : Inv M base size m Sl V E s (Mont.mulDepth F))
     (hSl : ∀ op ∈ ops, ∀ x ∈ op.out :: op.ins, Sl x) (hR : readsOk ops V = true)
-    (hops : ∀ op ∈ ops, scalarP (opCode F op) = true ∧ SpOk (opCode F op) 20) (hlo : 20 ≤ (s.gpr .esp).toNat)
+    (hops : ∀ op ∈ ops, scalarP (opCode F op) = true ∧ SpOk (opCode F op) (20 + Mont.mulDepth F)) (hlo : (20 + Mont.mulDepth F) ≤ (s.gpr .esp).toNat)
     {Tb : Addr} {wsb : List (BitVec 64)} (tb : TblMem s Tb wsb)
-    (hap : ∀ r ∈ s.wr ++ [below (s.gpr .esp) 20], Region.Disjoint ⟨Tb, 8 * wsb.length⟩ r)
+    (hap : ∀ r ∈ s.wr ++ [below (s.gpr .esp) (20 + Mont.mulDepth F)], Region.Disjoint ⟨Tb, 8 * wsb.length⟩ r)
     {R : Nat} (hRow : R + 16 * K.M.n * K.H ≤ 8 * wsb.length)
     (hT : (s.mem.readW (off base tslot) 32).setWidth 64 = Tb + BitVec.ofNat 64 R)
     {a : Nat} (h8 : s.gpr .ebx = BitVec.ofNat 32 a) (ha : a < 2 ^ 31) (hE : K.E.x + 16 * K.M.n ≤ size) :
     WP isa (progs (TCombCfg.interleave (ops.map fun op => opCode F op) (K.selChunks tslot ops.length) ++
       ([.block K.selStores] : List (Prog isa)))) s fun t => ∃ u : State,
-      Inv M base size m Sl (validAfter ops V) (runOps ops E) u ∧ ProgKeep M base wk (ops.map FOp.out) s u ∧
+      Inv M base size m Sl (validAfter ops V) (runOps ops E) u (Mont.mulDepth F) ∧ ProgKeep M base wk (ops.map FOp.out) s u ∧
       (∀ r, r ∉ [Reg.eax, .ecx, .edx] → u.gpr r = s.gpr r) ∧ TblMem u Tb wsb ∧
       (∀ c < K.M.n, t.mem.readW (off base (K.E.x + 16 * c)) 128 =
         accVal s.mem (Tb + BitVec.ofNat 64 R) K.M.n a K.H c) ∧
@@ -404,7 +404,7 @@ theorem wsel_ok {F : Impl.Weierstrass.Mont.Modulus} {M : Mod} {base : Addr} {siz
     (SelS K base M wk Wall Tb wsb R a ops.length s) Wall (fun _ _ _ => selS_call hap)
     (fun _ hk _ => selS_chunk hn hH ht htW tb hRow hT h8 ha hk) ops 0
     (Q := fun t => ∃ u : State,
-      Inv M base size m Sl (validAfter ops V) (runOps ops E) u ∧ ProgKeep M base wk (ops.map FOp.out) s u ∧
+      Inv M base size m Sl (validAfter ops V) (runOps ops E) u (Mont.mulDepth F) ∧ ProgKeep M base wk (ops.map FOp.out) s u ∧
       (∀ r, r ∉ [Reg.eax, .ecx, .edx] → u.gpr r = s.gpr r) ∧ TblMem u Tb wsb ∧
       (∀ c < K.M.n, t.mem.readW (off base (K.E.x + 16 * c)) 128 =
         accVal s.mem (Tb + BitVec.ofNat 64 R) K.M.n a K.H c) ∧
@@ -434,22 +434,22 @@ theorem wprog_rel {F : Impl.Weierstrass.Mont.Modulus} {M : Mod} {base : Addr} {s
     (cs : List (List Instr)) (fin : List Instr) (xs : XReg → Prop) (S₁ S₂ : Nat → State → Prop) (Wall : List Nat)
     (hS1 : ∀ S : Nat → State → Prop, (S = S₁ ∨ S = S₂) → ∀ k (s t : State), S k s → Scr s base size →
       (∀ r, r ∉ [Reg.eax, .ecx, .edx] → t.gpr r = s.gpr r) →
-      t.xmm = s.xmm → t.rd = s.rd → t.wr = s.wr → Frame (s.wr ++ [below (s.gpr .esp) 20]) s.mem t.mem →
+      t.xmm = s.xmm → t.rd = s.rd → t.wr = s.wr → Frame (s.wr ++ [below (s.gpr .esp) (20 + Mont.mulDepth F)]) s.mem t.mem →
       Outs base (progW M wk Wall) s.mem t.mem → S k t)
     (hS2 : ∀ S : Nat → State → Prop, (S = S₁ ∨ S = S₂) → ∀ k (hk : k < cs.length) (s : State), S k s →
       Scr s base size → WP isa (.block (cs[k]'hk)) s fun t => S (k + 1) t ∧ XKeep [.ecx, .edx] xs s t)
     (A : State → State → Prop)
-    (hA : ∀ k (V : List Nat) (E₁ E₂ : Nat → Fin m) (u v : State), Inv M base size m Sl V E₁ u → S₁ k u →
-      Inv M base size m Sl V E₂ v → S₂ k v → A u v)
+    (hA : ∀ k (V : List Nat) (E₁ E₂ : Nat → Fin m) (u v : State), Inv M base size m Sl V E₁ u (Mont.mulDepth F) → S₁ k u →
+      Inv M base size m Sl V E₂ v (Mont.mulDepth F) → S₂ k v → A u v)
     (hch : ∀ k (hk : k < cs.length), RelCT isa A (.block (cs[k]'hk)) (fun _ _ => True))
     (hfin : RelCT isa A (.block fin) (fun _ _ => True)) :
     ∀ (ops : List FOp) (k : Nat) {V : List Nat} {E₁ E₂ : Nat → Fin m} {s₁ s₂ : State},
-      k + ops.length = cs.length → Inv M base size m Sl V E₁ s₁ → S₁ k s₁ → Inv M base size m Sl V E₂ s₂ →
+      k + ops.length = cs.length → Inv M base size m Sl V E₁ s₁ (Mont.mulDepth F) → S₁ k s₁ → Inv M base size m Sl V E₂ s₂ (Mont.mulDepth F) →
       S₂ k s₂ → (∀ op ∈ ops, ∀ x ∈ op.out :: op.ins, Sl x) → (∀ op ∈ ops, op.out ∈ Wall) →
       readsOk ops V = true →
-      (∀ op ∈ ops, scalarP (opCode F op) = true ∧ SpOk (opCode F op) 20 ∧
+      (∀ op ∈ ops, scalarP (opCode F op) = true ∧ SpOk (opCode F op) (20 + Mont.mulDepth F) ∧
         RelCT isa A (opCode F op) (fun _ _ => True)) →
-      20 ≤ (s₁.gpr .esp).toNat → 20 ≤ (s₂.gpr .esp).toNat →
+      (20 + Mont.mulDepth F) ≤ (s₁.gpr .esp).toNat → (20 + Mont.mulDepth F) ≤ (s₂.gpr .esp).toNat →
       RelCT isa (fun u v => u = s₁ ∧ v = s₂)
         (progs (TCombCfg.interleave (ops.map fun op => opCode F op) (cs.drop k) ++ ([.block fin] : List (Prog isa)))) (fun _ _ => True)
   | [], k, V, E₁, E₂, s₁, s₂, hk, I₁, T₁, I₂, T₂, _, _, _, _, _, _ => by
@@ -474,12 +474,12 @@ theorem wprog_rel {F : Impl.Weierstrass.Mont.Modulus} {M : Mod} {base : Addr} {s
       rw [List.mem_singleton.mp hw]; exact hWa op (List.mem_cons_self ..))
     have hm₂ := k₂.mem.mono (progW_mono fun w hw => by
       rw [List.mem_singleton.mp hw]; exact hWa op (List.mem_cons_self ..))
-    have U₁ := hS1 S₁ (.inl rfl) k s₁ u₀ T₁ I₁.scr g₁ x₁ k₁.rd k₁.wr f₁ hm₁
-    have U₂ := hS1 S₂ (.inr rfl) k s₂ v₀ T₂ I₂.scr g₂ x₂ k₂.rd k₂.wr f₂ hm₂
+    have U₁ := hS1 S₁ (.inl rfl) k s₁ u₀ T₁ (I₁.scr.mono (Nat.zero_le _)) g₁ x₁ k₁.rd k₁.wr f₁ hm₁
+    have U₂ := hS1 S₂ (.inr rfl) k s₂ v₀ T₂ (I₂.scr.mono (Nat.zero_le _)) g₂ x₂ k₂.rd k₂.wr f₂ hm₂
     refine (RelCT.seq (Q := fun _ _ => True) (((hch k hk').mono (P' := fun u v => u = u₀ ∧ v = v₀) (fun u v ⟨e₁, e₂⟩ => by
         subst e₁; subst e₂; exact hA _ _ _ _ _ _ J₁ U₁ J₂ U₂) fun _ _ h => h).wp fun u v ⟨e₁, e₂⟩ => by
         subst e₁; subst e₂
-        exact ⟨hS2 S₁ (.inl rfl) k hk' _ U₁ J₁.scr, hS2 S₂ (.inr rfl) k hk' _ U₂ J₂.scr⟩) ?_) _ _ _ _ _ _
+        exact ⟨hS2 S₁ (.inl rfl) k hk' _ U₁ (J₁.scr.mono (Nat.zero_le _)), hS2 S₂ (.inr rfl) k hk' _ U₂ (J₂.scr.mono (Nat.zero_le _))⟩) ?_) _ _ _ _ _ _
       ⟨rfl, rfl⟩ e₁ e₂
     intro u v tu' tv' u' v' h' e₁' e₂'
     obtain ⟨_, ⟨W₁, y₁⟩, ⟨W₂, y₂⟩⟩ := h'
@@ -498,23 +498,23 @@ theorem wsel_rel {F : Impl.Weierstrass.Mont.Modulus} {M : Mod} {base : Addr} {si
     (K : TCombCfg) (hn : K.M.n ≤ 6) (hH : K.H < 2 ^ 31) {tslot : Nat} (ht : tslot + 4 ≤ size)
     {ops : List FOp} {Wall : List Nat} (hout : ∀ op ∈ ops, op.out ∈ Wall)
     (htW : ∀ w ∈ progW M wk Wall, tslot + 4 ≤ w.1 ∨ w.1 + w.2 ≤ tslot)
-    {V : List Nat} {E₁ E₂ : Nat → Fin m} {s₁ s₂ : State} (hI₁ : Inv M base size m Sl V E₁ s₁)
-    (hI₂ : Inv M base size m Sl V E₂ s₂)
+    {V : List Nat} {E₁ E₂ : Nat → Fin m} {s₁ s₂ : State} (hI₁ : Inv M base size m Sl V E₁ s₁ (Mont.mulDepth F))
+    (hI₂ : Inv M base size m Sl V E₂ s₂ (Mont.mulDepth F))
     (hSl : ∀ op ∈ ops, ∀ x ∈ op.out :: op.ins, Sl x) (hR : readsOk ops V = true)
     (A : State → State → Prop)
-    (hops : ∀ op ∈ ops, scalarP (opCode F op) = true ∧ SpOk (opCode F op) 20 ∧
+    (hops : ∀ op ∈ ops, scalarP (opCode F op) = true ∧ SpOk (opCode F op) (20 + Mont.mulDepth F) ∧
       RelCT isa A (opCode F op) (fun _ _ => True))
-    (hlo₁ : 20 ≤ (s₁.gpr .esp).toNat) (hlo₂ : 20 ≤ (s₂.gpr .esp).toNat)
+    (hlo₁ : (20 + Mont.mulDepth F) ≤ (s₁.gpr .esp).toNat) (hlo₂ : (20 + Mont.mulDepth F) ≤ (s₂.gpr .esp).toNat)
     {Tb : Addr} {wsb : List (BitVec 64)} (tb₁ : TblMem s₁ Tb wsb) (tb₂ : TblMem s₂ Tb wsb)
-    (hap₁ : ∀ r ∈ s₁.wr ++ [below (s₁.gpr .esp) 20], Region.Disjoint ⟨Tb, 8 * wsb.length⟩ r)
-    (hap₂ : ∀ r ∈ s₂.wr ++ [below (s₂.gpr .esp) 20], Region.Disjoint ⟨Tb, 8 * wsb.length⟩ r)
+    (hap₁ : ∀ r ∈ s₁.wr ++ [below (s₁.gpr .esp) (20 + Mont.mulDepth F)], Region.Disjoint ⟨Tb, 8 * wsb.length⟩ r)
+    (hap₂ : ∀ r ∈ s₂.wr ++ [below (s₂.gpr .esp) (20 + Mont.mulDepth F)], Region.Disjoint ⟨Tb, 8 * wsb.length⟩ r)
     {R : Nat} (hRow : R + 16 * K.M.n * K.H ≤ 8 * wsb.length)
     (hT₁ : (s₁.mem.readW (off base tslot) 32).setWidth 64 = Tb + BitVec.ofNat 64 R)
     (hT₂ : (s₂.mem.readW (off base tslot) 32).setWidth 64 = Tb + BitVec.ofNat 64 R)
     {a₁ a₂ : Nat} (h8₁ : s₁.gpr .ebx = BitVec.ofNat 32 a₁) (h8₂ : s₂.gpr .ebx = BitVec.ofNat 32 a₂)
     (ha₁ : a₁ < 2 ^ 31) (ha₂ : a₂ < 2 ^ 31)
-    (hAg : ∀ k u v, SelS K base M wk Wall Tb wsb R a₁ ops.length s₁ k u → Scr u base size →
-      SelS K base M wk Wall Tb wsb R a₂ ops.length s₂ k v → Scr v base size → A u v)
+    (hAg : ∀ k u v, SelS K base M wk Wall Tb wsb R a₁ ops.length s₁ k u → Scr u base size (Mont.mulDepth F) →
+      SelS K base M wk Wall Tb wsb R a₂ ops.length s₂ k v → Scr v base size (Mont.mulDepth F) → A u v)
     (hch : ∀ k (hk : k < (K.selChunks tslot ops.length).length),
       RelCT isa A (.block ((K.selChunks tslot ops.length)[k]'hk)) (fun _ _ => True))
     (hfin : RelCT isa A (.block K.selStores) (fun _ _ => True)) :
@@ -589,10 +589,10 @@ theorem wmadd_ok (hL : TCombLay K size) (hC : Law C) (hunit : UnitMod C.p (2 ^ (
       A ≠ .infinity ∧ A ≠ .affine (tmv C K.M.n base s K.E.x) (tmv C K.M.n base s K.E.y))
     (hn6 : K.M.n ≤ 6)
     (hops : ∀ op ∈ maddZIP K.S K.A K.E K.D.x, scalarP (opCode K.F op) = true) {tslot : Nat}
-    (hspm : SpOk (K.wMadd tslot) 20) (hlo : 20 ≤ (s.gpr .esp).toNat) (ht : tslot + 4 ≤ size)
+    (hspm : SpOk (K.wMadd tslot) (20 + Mont.mulDepth K.F)) (hlo : (20 + Mont.mulDepth K.F) ≤ (s.gpr .esp).toNat) (ht : tslot + 4 ≤ size)
     (htW : ∀ w ∈ progW K.M K.wk (zW K.S K.A K.D.x), tslot + 4 ≤ w.1 ∨ w.1 + w.2 ≤ tslot)
     {Tb : Addr} {wsb : List (BitVec 64)} (tb : TblMem s Tb wsb)
-    (hap : ∀ r ∈ s.wr ++ [below (s.gpr .esp) 20], Region.Disjoint ⟨Tb, 8 * wsb.length⟩ r)
+    (hap : ∀ r ∈ s.wr ++ [below (s.gpr .esp) (20 + Mont.mulDepth K.F)], Region.Disjoint ⟨Tb, 8 * wsb.length⟩ r)
     {R : Nat} (hRow : R + 16 * K.M.n * K.H ≤ 8 * wsb.length)
     (hT : (s.mem.readW (off base tslot) 32).setWidth 64 = Tb + BitVec.ofNat 64 R)
     (htout : ∀ i < wsb.length, ∀ b < 8, size ≤ ofs base (Tb + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b))
@@ -619,7 +619,7 @@ theorem wmadd_ok (hL : TCombLay K size) (hC : Law C) (hunit : UnitMod C.p (2 ^ (
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
     rcases hx with rfl | rfl | rfl | rfl | rfl | rfl <;> tcomb_mem
   obtain I₀ : Inv K.M base size C.p (· ∈ combSlots K.toComb) [K.A.x, K.A.y, K.A.z, K.D.x, K.E.x, K.E.y]
-      (tmv C K.M.n base s) s := ⟨I.scr, I.mod hL hM, hV, hlt, fun _ _ => rfl⟩
+      (tmv C K.M.n base s) s (Mont.mulDepth K.F) := ⟨I.scr, I.mod hL hM, hV, hlt, fun _ _ => rfl⟩
   have hsl := maddZIP_slots K.S K.A K.E K.D.x
   show WP isa (progs (TCombCfg.interleave ((maddZIP K.S K.A K.E K.D.x).map fun op => opCode K.F op)
     (K.selChunks tslot (maddZIP K.S K.A K.E K.D.x).length) ++ [.block K.selStores])) s _
@@ -698,18 +698,18 @@ theorem wmadd_rel (hL : TCombLay K size) (hunit : UnitMod C.p (2 ^ (64 * K.M.n))
     (hlt₁ : ∀ x ∈ [K.A.x, K.A.y, K.A.z, K.D.x, K.E.x, K.E.y], wordsVal s₁.mem base x K.M.n < C.p)
     (hlt₂ : ∀ x ∈ [K.A.x, K.A.y, K.A.z, K.D.x, K.E.x, K.E.y], wordsVal s₂.mem base x K.M.n < C.p)
     (hn6 : K.M.n ≤ 6) (hops : ∀ op ∈ maddZIP K.S K.A K.E K.D.x, scalarP (opCode K.F op) = true) {tslot : Nat}
-    (hspm : SpOk (K.wMadd tslot) 20) (hlo₁ : 20 ≤ (s₁.gpr .esp).toNat) (hlo₂ : 20 ≤ (s₂.gpr .esp).toNat)
+    (hspm : SpOk (K.wMadd tslot) (20 + Mont.mulDepth K.F)) (hlo₁ : (20 + Mont.mulDepth K.F) ≤ (s₁.gpr .esp).toNat) (hlo₂ : (20 + Mont.mulDepth K.F) ≤ (s₂.gpr .esp).toNat)
     (ht : tslot + 4 ≤ size) (htW : ∀ w ∈ progW K.M K.wk (zW K.S K.A K.D.x), tslot + 4 ≤ w.1 ∨ w.1 + w.2 ≤ tslot)
     {Tb : Addr} {wsb : List (BitVec 64)} (tb₁ : TblMem s₁ Tb wsb) (tb₂ : TblMem s₂ Tb wsb)
-    (hap₁ : ∀ r ∈ s₁.wr ++ [below (s₁.gpr .esp) 20], Region.Disjoint ⟨Tb, 8 * wsb.length⟩ r)
-    (hap₂ : ∀ r ∈ s₂.wr ++ [below (s₂.gpr .esp) 20], Region.Disjoint ⟨Tb, 8 * wsb.length⟩ r)
+    (hap₁ : ∀ r ∈ s₁.wr ++ [below (s₁.gpr .esp) (20 + Mont.mulDepth K.F)], Region.Disjoint ⟨Tb, 8 * wsb.length⟩ r)
+    (hap₂ : ∀ r ∈ s₂.wr ++ [below (s₂.gpr .esp) (20 + Mont.mulDepth K.F)], Region.Disjoint ⟨Tb, 8 * wsb.length⟩ r)
     {R : Nat} (hRow : R + 16 * K.M.n * K.H ≤ 8 * wsb.length)
     (hT₁ : (s₁.mem.readW (off base tslot) 32).setWidth 64 = Tb + BitVec.ofNat 64 R)
     (hT₂ : (s₂.mem.readW (off base tslot) 32).setWidth 64 = Tb + BitVec.ofNat 64 R)
     {a₁ a₂ : Nat} (h8₁ : s₁.gpr .ebx = BitVec.ofNat 32 a₁) (h8₂ : s₂.gpr .ebx = BitVec.ofNat 32 a₂)
     (ha₁ : a₁ < 2 ^ 31) (ha₂ : a₂ < 2 ^ 31) (A : State → State → Prop)
-    (hAg : ∀ k u v, SelS K base K.M K.wk (zW K.S K.A K.D.x) Tb wsb R a₁ 17 s₁ k u → Scr u base size →
-      SelS K base K.M K.wk (zW K.S K.A K.D.x) Tb wsb R a₂ 17 s₂ k v → Scr v base size → A u v)
+    (hAg : ∀ k u v, SelS K base K.M K.wk (zW K.S K.A K.D.x) Tb wsb R a₁ 17 s₁ k u → Scr u base size (Mont.mulDepth K.F) →
+      SelS K base K.M K.wk (zW K.S K.A K.D.x) Tb wsb R a₂ 17 s₂ k v → Scr v base size (Mont.mulDepth K.F) → A u v)
     (hrel : ∀ op ∈ maddZIP K.S K.A K.E K.D.x, RelCT isa A (opCode K.F op) (fun _ _ => True))
     (hch : ∀ k (hk : k < (K.selChunks tslot 17).length),
       RelCT isa A (.block ((K.selChunks tslot 17)[k]'hk)) (fun _ _ => True))
@@ -750,7 +750,7 @@ stored its pieces in `E`'s `x` and `y` (the woven step's selection, `hacc`): `y 
 (`selOne`), then `y = -y` for a clear top tooth, which gives `EPost`, then `rest`. -/
 theorem wtail_ok {K : TCombCfg} {C : Curve} {P : Point C} {base : Addr} {size B st nc i c : Nat} {T : Addr}
     {tbl : List (List (Nat × Nat))} (hH : HLay K size st nc) (hC : Law C)
-    (hV : HVals K C P st nc tbl) (hpn : C.p < 2 ^ (64 * K.M.n)) {s : State} (hs : Scr s base size)
+    (hV : HVals K C P st nc tbl) (hpn : C.p < 2 ^ (64 * K.M.n)) {s : State} (hs : Scr s base size (Mont.mulDepth K.F))
     (hM : ModOkW K.M size C.p s.mem base) (hi : i < st) (hc : c < nc)
     (hx : s.gpr .esi = BitVec.ofNat 32 (TCombCfg.hctr c i))
     (hbits : ∀ t < K.kbytes, s.mem (off base (K.bits + t)) = if B.testBit t then 1 else 0)
@@ -862,7 +862,7 @@ theorem wtail_ok {K : TCombCfg} {C : Curve} {P : Point C} {base : Addr} {size B 
   refine WP.seq (WP.mono (subC_ok (hL.wkOk hfn).toCallCfg hs₂ (o := K.neg) (a := K.zero) (b := K.E.y)
     (hL.wsl _ (by tcomb_mem)) (hL.wsl _ (by tcomb_mem)) (hL.wsl _ (by tcomb_mem))
     (by rw [hz₂]; exact hp0) hEy₂) fun s₃ ⟨k₃, e₃⟩ => ?_)
-  have hs₃ : Scr s₃ base size := k₃.scr hs₂
+  have hs₃ : Scr s₃ base size _ := k₃.scr hs₂
   have U₃ := k₃.unch
   have hwkx := hL.wsl K.E.x (by tcomb_mem)
   have hwky := hL.wsl K.E.y (by tcomb_mem)
@@ -995,7 +995,7 @@ structure TSlot (K : TCombCfg) (size tslot nb : Nat) : Prop where
 
 /-- `HPre`, with `tslot` written too. -/
 structure HPreT (K : TCombCfg) (base : Addr) (size tslot : Nat) (s₀ : State) (j : Nat) (s : State) : Prop where
-  scr : Scr s base size
+  scr : Scr s base size (Mont.mulDepth K.F)
   esi : s.gpr .esi = BitVec.ofNat 32 j
   keep : KeepRegs (powClob) s₀ s
   unch : Unch base (combWx K ++ [(tslot, 4)]) s₀.mem s.mem
@@ -1070,7 +1070,7 @@ end Derived
 /-- The head of a woven step from comb `j` of round `i`: `esi -= 1`, comb `j - 1`'s digit in
 `ebx`, its row's address to `tslot`. -/
 theorem whead_ok {K : TCombCfg} {base : Addr} {size J nb tslot : Nat} (hH : HLay K size 2 J)
-    (hT : TSlot K size tslot nb) {s : State} (hs : Scr s base size) {B i j : Nat} {Tt : Addr} (hi : i < 2)
+    (hT : TSlot K size tslot nb) {s : State} {dd : Nat} (hs : Scr s base size dd) {B i j : Nat} {Tt : Addr} (hi : i < 2)
     (h1 : 1 ≤ j) (hj : j ≤ J) (hx : s.gpr .esi = BitVec.ofNat 32 (TCombCfg.hctr j i))
     (hbits : ∀ t < K.kbytes, s.mem (off base (K.bits + t)) = if B.testBit t then 1 else 0)
     (hTs : (s.mem.readW (off base K.ptr) 32).setWidth 64 = Tt) (hbound : Tt.toNat + J * K.tblBytes ≤ 2 ^ 32) :
@@ -1162,7 +1162,7 @@ theorem wstep_ok (hH : HLay K size 2 J) (hC : Law C) (hV : HVals K C P 2 J (tbl.
     (hF : TCombFixed K C base size s₀ (B % 2 ^ K.kbytes) T ws) (hT : TSlot K size tslot nb)
     (hnb : K.kbytes ≤ nb) (hn6 : K.M.n ≤ 6)
     (hops : ∀ op ∈ maddZIP K.S K.A K.E K.D.x, scalarP (opCode K.F op) = true)
-    (hsp : SpOk (K.wStep tslot) 20) {i : Nat} (hi : i < 2) {j : Nat} (h1 : 1 ≤ j) (hj : j < J)
+    (hsp : SpOk (K.wStep tslot) (20 + Mont.mulDepth K.F)) {i : Nat} (hi : i < 2) {j : Nat} (h1 : 1 ≤ j) (hj : j < J)
     {z : Int} {Q Q' : Prop} {s : State} (I : WInv K C P base size tslot B T ws s₀ i Q z j s) (hQ : Q' → Q)
     (hs : Q' → zmul z P ≠ .infinity ∧ zmul z P ≠ zmul (hDig B K.w 2 j i) P) :
     WP isa (K.wStep tslot) s fun t =>
@@ -1351,15 +1351,15 @@ theorem wstep_rel (hH : HLay K size 2 J) (hC : Law C) (hV : HVals K C P 2 J (tbl
     (hF₂ : TCombFixed K C base size s₀₂ (B₂ % 2 ^ K.kbytes) T ws) (hT : TSlot K size tslot nb)
     (hnb : K.kbytes ≤ nb) (hn6 : K.M.n ≤ 6)
     (hops : ∀ op ∈ maddZIP K.S K.A K.E K.D.x, scalarP (opCode K.F op) = true)
-    (hsp : SpOk (K.wStep tslot) 20) {i : Nat} (hi : i < 2) {j : Nat} (h1 : 1 ≤ j) (hj : j < J)
+    (hsp : SpOk (K.wStep tslot) (20 + Mont.mulDepth K.F)) {i : Nat} (hi : i < 2) {j : Nat} (h1 : 1 ≤ j) (hj : j < J)
     (A₀ A₁ : State → State → Prop)
     (hag₀ : ∀ j' u v, HPreT K base size tslot s₀₁ j' u → HPreT K base size tslot s₀₂ j' v → A₀ u v)
     (hag₁ : ∀ u₃ v₃ k a₁ a₂ u v, HPreT K base size tslot s₀₁ (TCombCfg.hctr (j - 1) i) u₃ →
       HPreT K base size tslot s₀₂ (TCombCfg.hctr (j - 1) i) v₃ →
       (u₃.mem.readW (off base tslot) 32).setWidth 64 = T + BitVec.ofNat 64 ((j - 1) * K.tblBytes) →
       (v₃.mem.readW (off base tslot) 32).setWidth 64 = T + BitVec.ofNat 64 ((j - 1) * K.tblBytes) →
-      SelS K base K.M K.wk (zW K.S K.A K.D.x) T ws ((j - 1) * K.tblBytes) a₁ 17 u₃ k u → Scr u base size →
-      SelS K base K.M K.wk (zW K.S K.A K.D.x) T ws ((j - 1) * K.tblBytes) a₂ 17 v₃ k v → Scr v base size →
+      SelS K base K.M K.wk (zW K.S K.A K.D.x) T ws ((j - 1) * K.tblBytes) a₁ 17 u₃ k u → Scr u base size (Mont.mulDepth K.F) →
+      SelS K base K.M K.wk (zW K.S K.A K.D.x) T ws ((j - 1) * K.tblBytes) a₂ 17 v₃ k v → Scr v base size (Mont.mulDepth K.F) →
       A₁ u v)
     (chead : RelCT isa A₀ (.block (([decCounter] : List Instr) ++ K.hdigit 2 ++ K.selSetupR ++ ([.store (sc tslot) .edx] : List Instr)))
       (fun _ _ => True))
@@ -1473,7 +1473,7 @@ theorem ltop_ok (hH : HLay K size 2 J) (hEt : ELay (K.topK J w' 0 ptrT) size) (h
       T + BitVec.ofNat 64 (8 * (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p (tbl.take J)).length))
     (hpW : ∀ w ∈ combWx K, ptrT + 4 ≤ w.1 ∨ w.1 + w.2 ≤ ptrT)
     (hT : TSlot K size tslot nb) (hnbB : 2 * (K.w * J + w') + 1 ≤ nb) (hpt : ptrT + 4 ≤ tslot ∨ tslot + 4 ≤ ptrT)
-    {i : Nat} (hi : i < 2) (hsp : SpOk (K.lTop J w' ptrT) 20)
+    {i : Nat} (hi : i < 2) (hsp : SpOk (K.lTop J w' ptrT) (20 + Mont.mulDepth K.F))
     {s : State} {z : Int} {Qt : Prop} (I : HPreT K base size tslot s₀ (TCombCfg.hctr J i) s) (tb : TblMem s T ws)
     (hacc : i = 0 → (∀ x ∈ [K.A.x, K.A.y, K.A.z, K.D.x], wordsVal s.mem base x K.M.n < C.p) ∧
       (Qt → ZA K C base s (zmul z P) ∧ zmul z P ≠ .infinity ∧ zmul z P ≠ zmul (gDig B (J * K.w) w' i) P)) :
@@ -1562,7 +1562,7 @@ theorem ltop_ok (hH : HLay K size 2 J) (hEt : ELay (K.topK J w' 0 ptrT) size) (h
       f₄.keeps _, by rw [f₄.mem]; exact Unch.refl _ _ _⟩
   obtain m₄ : s₄.mem = s₃.mem := f₄.mem
   obtain fin : ∀ {t : State}, HPreT K base size tslot s₀ (TCombCfg.hctr 0 i) t →
-      Frame (s.wr ++ [below (s.gpr .esp) 20]) s.mem t.mem → TblMem t T ws := fun {t} It fr =>
+      Frame (s.wr ++ [below (s.gpr .esp) (20 + Mont.mulDepth K.F)]) s.mem t.mem → TblMem t T ws := fun {t} It fr =>
     hF.tblAt hwr₀ hsp₀ tb (by rw [It.keep.2.1, It.keep.2.2, I.keep.2.1, I.keep.2.2]) fr
   have hnd := hL.comb.nodup
   dsimp only [TCombCfg.toComb] at hnd
@@ -1679,7 +1679,7 @@ theorem lround_ok (hH : HLay K size 2 J) (hEt : ELay (K.topK J w' 0 ptrT) size) 
     (hT : TSlot K size tslot nb) (hnb : K.kbytes ≤ nb) (hnbB : 2 * (K.w * J + w') + 1 ≤ nb)
     (hpt : ptrT + 4 ≤ tslot ∨ tslot + 4 ≤ ptrT) (hn6 : K.M.n ≤ 6)
     (hops : ∀ op ∈ maddZIP K.S K.A K.E K.D.x, scalarP (opCode K.F op) = true)
-    (hJ2 : 2 ≤ J) {i : Nat} (hi : i < 2) (hsp : SpOk (K.lRound J w' ptrT tslot) 20)
+    (hJ2 : 2 ≤ J) {i : Nat} (hi : i < 2) (hsp : SpOk (K.lRound J w' ptrT tslot) (20 + Mont.mulDepth K.F))
     {s : State} {z : Int} (I : HPreT K base size tslot s₀ (TCombCfg.hctr J i) s) (tb : TblMem s T ws)
     (Q : Nat → Prop)
     (hacc : i = 0 → (∀ x ∈ [K.A.x, K.A.y, K.A.z, K.D.x], wordsVal s.mem base x K.M.n < C.p) ∧
@@ -1849,7 +1849,7 @@ theorem lent_ok (hH : HLay K size 2 J) (hC : Law C) (hV : HVals K C P 2 J (tbl.t
     (hws : ws = tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p (tbl.take J) ++
       tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p [tbl.getD J []])
     (hF : TCombFixed K C base size s₀ (B % 2 ^ K.kbytes) T ws) (hT : TSlot K size tslot nb)
-    (hnb : K.kbytes ≤ nb) (hJ2 : 2 ≤ J) {i : Nat} (hi : i < 2) (hsp : SpOk (K.hentry 2) 20) {s : State}
+    (hnb : K.kbytes ≤ nb) (hJ2 : 2 ≤ J) {i : Nat} (hi : i < 2) (hsp : SpOk (K.hentry 2) (20 + Mont.mulDepth K.F)) {s : State}
     (I : HPreT K base size tslot s₀ (TCombCfg.hctr (J - 1) i) s) (tb : TblMem s T ws)
     (bnd : ∀ x ∈ [K.A.x, K.A.y, K.A.z, K.D.x], wordsVal s.mem base x K.M.n < C.p) :
     WP isa (K.hentry 2) s (WInv K C P base size tslot B T ws s₀ i False 0 (J - 1)) := by
@@ -1876,7 +1876,7 @@ theorem lent_ok (hH : HLay K size 2 J) (hC : Law C) (hV : HVals K C P 2 J (tbl.t
 /-- Comb `0`'s addition, after the woven steps. -/
 theorem lmadd_ok (hH : HLay K size 2 J) (hC : Law C) (hV : HVals K C P 2 J (tbl.take J)) {s₀ : State}
     (hM : ModOkW K.M size C.p s₀.mem base) (hF : TCombFixed K C base size s₀ (B % 2 ^ K.kbytes) T ws)
-    (hT : TSlot K size tslot nb) {i : Nat} (hsp : SpOk K.maddS 20) {z : Int} {s : State}
+    (hT : TSlot K size tslot nb) {i : Nat} (hsp : SpOk K.maddS (20 + Mont.mulDepth K.F)) {z : Int} {s : State}
     (W : WInv K C P base size tslot B T ws s₀ i False z 0 s) :
     WP isa K.maddS s fun t => HPreT K base size tslot s₀ (TCombCfg.hctr 0 i) t ∧ TblMem t T ws ∧
       (∀ x ∈ [K.A.x, K.A.y, K.A.z, K.D.x], wordsVal t.mem base x K.M.n < C.p) := by
@@ -1901,7 +1901,7 @@ theorem lrtail_ok (hH : HLay K size 2 J) (hC : Law C) (hV : HVals K C P 2 J (tbl
     (hT : TSlot K size tslot nb) {i : Nat} (hi : i < 2)
     (hsp : SpOk (.seq (.block [testCounter]) <| .ite .e (.block []) <| .seq (fprog K.F (dblZAIP K.S K.A K.D.x)) <|
       .block [.alu .sub .esi (.imm (BitVec.ofNat 32 4194304)), .alu .add .esi (.imm (BitVec.ofNat 32 J)),
-        testCounter]) 20) {s : State}
+        testCounter]) (20 + Mont.mulDepth K.F)) {s : State}
     (I : HPreT K base size tslot s₀ (TCombCfg.hctr 0 i) s) (tb : TblMem s T ws)
     (bnd : ∀ x ∈ [K.A.x, K.A.y, K.A.z, K.D.x], wordsVal s.mem base x K.M.n < C.p) :
     WP isa (.seq (.block [testCounter]) <| .ite .e (.block []) <| .seq (fprog K.F (dblZAIP K.S K.A K.D.x)) <|
@@ -1988,7 +1988,7 @@ theorem lstep_ok (hH : HLay K size 2 J) (hC : Law C) (hV : HVals K C P 2 J (tbl.
     (hws : ws = tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p (tbl.take J) ++
       tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p [tbl.getD J []])
     (hF : TCombFixed K C base size s₀ (B % 2 ^ K.kbytes) T ws) (hT : TSlot K size tslot nb)
-    (hnb : K.kbytes ≤ nb) (hsp : SpOk K.stepS 20)
+    (hnb : K.kbytes ≤ nb) (hsp : SpOk K.stepS (20 + Mont.mulDepth K.F))
     {i : Nat} (hi : i < 2) {j : Nat} (h1 : 1 ≤ j) (hj : j ≤ J) {z : Int} {Q Q' : Prop} {s : State}
     (I : LInv K C P base size tslot T ws s₀ i Q z j s) (hQ : Q' → Q)
     (hs : Q' → zmul z P ≠ .infinity ∧ zmul z P ≠ zmul (hDig B K.w 2 (j - 1) i) P) :
@@ -2064,7 +2064,7 @@ theorem lroundL_ok (hH : HLay K size 2 J) (hEt : ELay (K.topK J w' 0 ptrT) size)
       T + BitVec.ofNat 64 (8 * (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p (tbl.take J)).length))
     (hpW : ∀ w ∈ combWx K, ptrT + 4 ≤ w.1 ∨ w.1 + w.2 ≤ ptrT)
     (hT : TSlot K size tslot nb) (hnb : K.kbytes ≤ nb) (hnbB : 2 * (K.w * J + w') + 1 ≤ nb)
-    (hpt : ptrT + 4 ≤ tslot ∨ tslot + 4 ≤ ptrT) {i : Nat} (hi : i < 2) (hsp : SpOk (K.lRoundL J w' ptrT) 20)
+    (hpt : ptrT + 4 ≤ tslot ∨ tslot + 4 ≤ ptrT) {i : Nat} (hi : i < 2) (hsp : SpOk (K.lRoundL J w' ptrT) (20 + Mont.mulDepth K.F))
     {s : State} {z : Int} (I : HPreT K base size tslot s₀ (TCombCfg.hctr J i) s) (tb : TblMem s T ws)
     (Q : Nat → Prop)
     (hacc : i = 0 → (∀ x ∈ [K.A.x, K.A.y, K.A.z, K.D.x], wordsVal s.mem base x K.M.n < C.p) ∧
@@ -2177,7 +2177,7 @@ variable {K : TCombCfg} {C : Curve} {P : Point C} {base : Addr} {size J w' B ptr
 /-- The comb of `TCombCfg.combSW`: `combS_ok`'s, with the row's address at `tslot` too. -/
 theorem combSW_ok (hH : HLay K size 2 J) (hEt : ELay (K.topK J w' 0 ptrT) size) (hC : Law C)
     (hR : GRows C P (sSpec K.w J w') tbl) (hV : HVals K C P 2 J (tbl.take J)) (hw' : 2 ≤ w')
-    (hpn : C.p < 2 ^ (64 * K.M.n)) (hS : SSafe C (2 * (K.w * J + w'))) {s : State} (hs : Scr s base size)
+    (hpn : C.p < 2 ^ (64 * K.M.n)) (hS : SSafe C (2 * (K.w * J + w'))) {s : State} (hs : Scr s base size (Mont.mulDepth K.F))
     (hM : ModOkW K.M size C.p s.mem base)
     (hws : ws = tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p (tbl.take J) ++
       tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p [tbl.getD J []])
@@ -2191,7 +2191,7 @@ theorem combSW_ok (hH : HLay K size 2 J) (hEt : ELay (K.topK J w' 0 ptrT) size) 
     (hT : TSlot K size tslot nb) (hnb : K.kbytes ≤ nb) (hnbB : 2 * (K.w * J + w') + 1 ≤ nb)
     (hpt : ptrT + 4 ≤ tslot ∨ tslot + 4 ≤ ptrT) (hn6 : K.M.n ≤ 6)
     (hops : ∀ op ∈ maddZIP K.S K.A K.E K.D.x, scalarP (opCode K.F op) = true)
-    (hJ2 : 2 ≤ J) (hsp : SpOk (K.combSW J w' ptrT tslot) 20) :
+    (hJ2 : 2 ≤ J) (hsp : SpOk (K.combSW J w' ptrT tslot) (20 + Mont.mulDepth K.F)) :
     WP isa (K.combSW J w' ptrT tslot) s fun s' => KeepRegs (powClob) s s' ∧
       Unch base (combWx K ++ [(ptrT, 4), (tslot, 4)]) s.mem s'.mem ∧ ModOkW K.M size C.p s'.mem base ∧
       (∀ x ∈ [K.A.x, K.A.y, K.A.z], wordsVal s'.mem base x K.M.n < C.p) ∧
@@ -2230,7 +2230,7 @@ theorem combSW_ok (hH : HLay K size 2 J) (hEt : ELay (K.topK J w' 0 ptrT) size) 
   obtain hpT₂ : (s₂.mem.readW (off base ptrT) 32).setWidth 64 =
       T + BitVec.ofNat 64 (8 * (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p (tbl.take J)).length) := by
     rw [u₂.mem]; exact hpT
-  obtain hs₂ : Scr s₂ base size := hs₁.of_keeps u₂.keeps (by decide) (by decide)
+  obtain hs₂ : Scr s₂ base size _ := hs₁.of_keeps u₂.keeps (by decide) (by decide)
   obtain I₀ : HPreT K base size tslot s₂ (TCombCfg.hctr J 1) s₂ :=
     ⟨hs₂, u₂.gpr, Keeps.refl _ _, Unch.refl _ _ _⟩
   -- The rounds' facts.
@@ -2356,7 +2356,7 @@ theorem combSW_ok (hH : HLay K size 2 J) (hEt : ELay (K.topK J w' 0 ptrT) size) 
 /-- The comb of `TCombCfg.combSL`: `combSW_ok`'s, its rounds `lroundL_ok`. -/
 theorem combSL_ok (hH : HLay K size 2 J) (hEt : ELay (K.topK J w' 0 ptrT) size) (hC : Law C)
     (hR : GRows C P (sSpec K.w J w') tbl) (hV : HVals K C P 2 J (tbl.take J)) (hw' : 2 ≤ w')
-    (hpn : C.p < 2 ^ (64 * K.M.n)) (hS : SSafe C (2 * (K.w * J + w'))) {s : State} (hs : Scr s base size)
+    (hpn : C.p < 2 ^ (64 * K.M.n)) (hS : SSafe C (2 * (K.w * J + w'))) {s : State} (hs : Scr s base size (Mont.mulDepth K.F))
     (hM : ModOkW K.M size C.p s.mem base)
     (hws : ws = tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p (tbl.take J) ++
       tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p [tbl.getD J []])
@@ -2368,7 +2368,7 @@ theorem combSL_ok (hH : HLay K size 2 J) (hEt : ELay (K.topK J w' 0 ptrT) size) 
     (hpr : ∀ x ∈ K.M.mo :: combRo K.toComb, ptrT + 4 ≤ x ∨ x + 8 * K.M.n ≤ ptrT)
     (hpp : K.ptr + 4 ≤ ptrT) (hq : ptrT + 4 ≤ size)
     (hT : TSlot K size tslot nb) (hnb : K.kbytes ≤ nb) (hnbB : 2 * (K.w * J + w') + 1 ≤ nb)
-    (hpt : ptrT + 4 ≤ tslot ∨ tslot + 4 ≤ ptrT) (hsp : SpOk (K.combSL J w' ptrT) 20) :
+    (hpt : ptrT + 4 ≤ tslot ∨ tslot + 4 ≤ ptrT) (hsp : SpOk (K.combSL J w' ptrT) (20 + Mont.mulDepth K.F)) :
     WP isa (K.combSL J w' ptrT) s fun s' => KeepRegs (powClob) s s' ∧
       Unch base (combWx K ++ [(ptrT, 4), (tslot, 4)]) s.mem s'.mem ∧ ModOkW K.M size C.p s'.mem base ∧
       (∀ x ∈ [K.A.x, K.A.y, K.A.z], wordsVal s'.mem base x K.M.n < C.p) ∧
@@ -2407,7 +2407,7 @@ theorem combSL_ok (hH : HLay K size 2 J) (hEt : ELay (K.topK J w' 0 ptrT) size) 
   obtain hpT₂ : (s₂.mem.readW (off base ptrT) 32).setWidth 64 =
       T + BitVec.ofNat 64 (8 * (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p (tbl.take J)).length) := by
     rw [u₂.mem]; exact hpT
-  obtain hs₂ : Scr s₂ base size := hs₁.of_keeps u₂.keeps (by decide) (by decide)
+  obtain hs₂ : Scr s₂ base size _ := hs₁.of_keeps u₂.keeps (by decide) (by decide)
   obtain I₀ : HPreT K base size tslot s₂ (TCombCfg.hctr J 1) s₂ :=
     ⟨hs₂, u₂.gpr, Keeps.refl _ _, Unch.refl _ _ _⟩
   -- The rounds' facts.

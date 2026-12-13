@@ -59,7 +59,7 @@ theorem finish_eq (c : Cfg) : c.finish = .mov .ecx (.mem (sc (c.sl FLAG))) :: .m
   simp only [Cfg.finish, List.append_assoc, List.cons_append, List.nil_append]
 
 /-- `r = [edx + d]`, with `edx = edi`. -/
-theorem restoreLd {s : State} {base : Addr} {size : Nat} (hs : Scr s base size)
+theorem restoreLd {s : State} {base : Addr} {size : Nat} {dd : Nat} (hs : Scr s base size dd)
     (hx : s.gpr .edx = s.gpr .edi) {d : Nat} (hd : d + 4 ≤ size) :
     readSrc s (.mem (at_ .edx d)) = some (s.mem.readW (off base d) 32) := by
   show s.load32 _ = _
@@ -68,7 +68,7 @@ theorem restoreLd {s : State} {base : Addr} {size : Nat} (hs : Scr s base size)
 
 /-- The flag's low bit (the mask in `ecx`) to `eax`, and the callee-saved
 registers restored from the working space. -/
-theorem tail_ok {base : Addr} {s : State} (hs : Scr s base size) {g : Reg → BitVec 32}
+theorem tail_ok {base : Addr} {s : State} {dd : Nat} (hs : Scr s base size dd) {g : Reg → BitVec 32}
     (hsv : ∀ rd ∈ Cfg.saved, s.mem.readW (off base rd.2) 32 = g rd.1) (b : Bool)
     (hc : s.gpr .ecx = mask32 (b = true)) :
     WP isa (.block (([.mov .eax (.reg .ecx), .alu .and .eax (.imm 1)] : List Instr) ++ Cfg.restore)) s
@@ -125,7 +125,7 @@ theorem tail_ok {base : Addr} {s : State} (hs : Scr s base size) {g : Reg → Bi
     rw [u₁₁.other _ h5, u₁₀.other _ h6, u₉.other _ h4, u₈.other _ h2, u₇.other _ h3, k₆.1 _ (by simp [h1])]
 
 /-- The result, the return value and the callee-saved registers. -/
-theorem finish_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base size) {o32 : BitVec 32}
+theorem finish_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base size c.dep) {o32 : BitVec 32}
     (hout : readSrc s (.mem (Cfg.argOp 0)) = some o32) (hofit : o32.toNat + 2 * c.C.len ≤ 2 ^ 32)
     (hw : (⟨o32.setWidth 64, 2 * c.C.len⟩ : Region) ∈ s.wr)
     (hd : Region.Disjoint ⟨o32.setWidth 64, 2 * c.C.len⟩ ⟨base, size⟩)

@@ -120,7 +120,7 @@ theorem combCT : CombHamCT p192Comb p192d where
       change RelCT isa _ hsumCode _
       cases b <;> exact RelCT.taint (A := sseTaint) _ (fun _ _ h => h) (by native_taint_decide)
     sp := by
-      change SpOk hcombCode 20
+      change SpOk hcombCode (20 + _)
       exact ⟨NoSp.of_all (by lit_decide), by lit_decide⟩ }
 
 /-- The constant time of the comb, as the stages take it. -/

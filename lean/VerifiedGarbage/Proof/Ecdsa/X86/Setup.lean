@@ -117,7 +117,7 @@ theorem setupSaves_ok {s : State} {base : Addr} (hb : (s.gpr .eax).setWidth 64 =
 /-- The `len` bytes at `p` (readable, outside the working space, and so
 unchanged since `s`) to slot `i`. -/
 theorem setupLoad_ok {c : Cfg} (hc : CfgOk c) {s t : State} {base : Addr} {i : Nat} {p : BitVec 32}
-    (hs : Scr t base size) (hi : i < 45) (hp : t.gpr .ebx = p) (hfit : p.toNat + c.C.len ≤ 2 ^ 32)
+    (hs : Scr t base size c.dep) (hi : i < 45) (hp : t.gpr .ebx = p) (hfit : p.toNat + c.C.len ≤ 2 ^ 32)
     (hin : ∀ e, e + 4 ≤ c.C.len → InRegions (t.rd ++ t.wr) (p.setWidth 64 + BitVec.ofNat 64 e) 4)
     (hd : Region.Disjoint ⟨p.setWidth 64, c.C.len⟩ ⟨base, size⟩) (ho : Outside base 0 size s.mem t.mem) :
     WP isa (.block (loadBytes c.C.len c.n (c.sl i) .ebx)) t fun t' =>
@@ -140,7 +140,7 @@ theorem setupLoad_ok {c : Cfg} (hc : CfgOk c) {s t : State} {base : Addr} {i : N
 /-- The shift of slot `hs`, if any, by the bits of a hash that are not
 `e`'s: only the slots of `k`, `d` and the hash change. -/
 theorem setupShift_ok {c : Cfg} (hc : CfgOk c) {hs : Option Nat} (hhs : ShiftOk hs) {t : State}
-    {base : Addr} (hs' : Scr t base size) :
+    {base : Addr} (hs' : Scr t base size c.dep) :
     WP isa (.block (c.shiftCode hs)) t fun t' =>
       wordsVal t'.mem base (c.sl K) c.n = wordsVal t.mem base (c.sl K) c.n >>> shAt c hs K ∧
       wordsVal t'.mem base (c.sl D) c.n = wordsVal t.mem base (c.sl D) c.n >>> shAt c hs D ∧
@@ -185,8 +185,8 @@ theorem setupShift_ok {c : Cfg} (hc : CfgOk c) {hs : Option Nat} (hhs : ShiftOk 
 
 /-- The constants of `l`, apart slots below `17`, each in its slot; only their
 slots change. -/
-theorem setupConsts_ok {c : Cfg} (hc : CfgOk c) {base : Addr} : ∀ (l : List (Nat × Nat)) {t : State},
-    Scr t base size → (∀ ix ∈ l, ix.1 < 17 ∧ ix.2 < 2 ^ (64 * c.n)) → (l.map Prod.fst).Nodup →
+theorem setupConsts_ok {c : Cfg} (hc : CfgOk c) {base : Addr} {dd : Nat} : ∀ (l : List (Nat × Nat)) {t : State},
+    Scr t base size dd → (∀ ix ∈ l, ix.1 < 17 ∧ ix.2 < 2 ^ (64 * c.n)) → (l.map Prod.fst).Nodup →
     WP isa (.block (l.flatMap (fun (i, x) => setConst c.n (c.sl i) x))) t fun t' =>
       (∀ ix ∈ l, wordsVal t'.mem base (c.sl ix.1) c.n = ix.2) ∧ Keeps [.eax] t t' ∧
       Unch base (l.map fun ix => (c.sl ix.1, 8 * c.n)) t.mem t'.mem
@@ -306,7 +306,7 @@ theorem setup_ok {c : Cfg} (hc : CfgOk c) {A : Args} {s : State} (hp : SetupPre 
   refine wp_movS rfl fun s₃ u₃ _ => ?_
   obtain esp₃ : s₃.gpr .esp = s.gpr .esp := by
     rw [u₃.other _ (by decide), g₂, u₁.other _ (by decide), kP.1 _ (by decide)]
-  obtain hs₃ : Scr s₃ (ptr s A.sc) size := ⟨by rw [u₃.gpr, g₂, u₁.gpr], by rw [u₃.wr, wr₂, u₁.wr, kP.2.2]; exact hw,
+  obtain hs₃ : Scr s₃ (ptr s A.sc) size c.dep := ⟨by rw [u₃.gpr, g₂, u₁.gpr], by rw [u₃.wr, wr₂, u₁.wr, kP.2.2]; exact hw,
     by rw [hbn]; exact hfit, by rw [esp₃]; exact hp.stk⟩
   obtain RW₃ : s₃.rd ++ s₃.wr = s.rd ++ s.wr := by rw [u₃.rd, u₃.wr, rd₂, wr₂, u₁.rd, u₁.wr, kP.2.1, kP.2.2]
   obtain O₃ : Outside (ptr s A.sc) 0 size s.mem s₃.mem := by

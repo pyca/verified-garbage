@@ -71,9 +71,19 @@ structure CfgOk (c : Cfg) : Prop where
   /-- The functions of the arithmetic modulo `p` and `n`. -/
   fp : c.SP.k = c.n ∧ c.SP.m = c.C.p ∧ Mont.FnOk c.SP
   fn : c.SN.k = c.n ∧ c.SN.m = c.C.n ∧ Mont.FnOk c.SN
+  /-- A call of the multiplication modulo `n` uses no more stack than one
+  modulo `p` (`Cfg.dep`). -/
+  depN : VG.Proof.Weierstrass.X86.Mont.mulDepth c.SN ≤ VG.Proof.Weierstrass.X86.Mont.mulDepth c.SP := by
+    decide
 
 /-- Where the field arithmetic's functions keep their own working space. -/
 abbrev _root_.VG.Impl.Ecdsa.X86.Cfg.wk (c : Cfg) : Nat := Mont.own c.n
+
+/-- The bytes of stack below `esp` that a call of the field arithmetic's
+multiplications modulo `p` uses beyond the call's 20 (`Mont.mulDepth`):
+none, or the return address of a function the multiplication calls. Those
+modulo `n` use no more (`CfgOk.depN`). -/
+abbrev _root_.VG.Impl.Ecdsa.X86.Cfg.dep (c : Cfg) : Nat := Mont.mulDepth c.SP
 
 /-- The bytes of stack below the return address that the code uses: 24, for
 the calls of the comb (`vg_<curve>_comb`) and of the windows
@@ -82,9 +92,24 @@ the calls of the comb (`vg_<curve>_comb`) and of the windows
 frame, which reads the table's address, holds no call), or 28 where the
 ladder calls the point functions (coordinates of at most 6 words, without a
 comb), or the code calls `vg_<curve>_mul` (`Cfg.mul`): their argument and
-return address, and their own calls' 20. -/
+return address, and their own calls' 20; each with what the field
+arithmetic's calls use beyond 20 (`Cfg.dep`). -/
 abbrev _root_.VG.Impl.Ecdsa.X86.Cfg.stk (c : Cfg) : Nat :=
-  if c.comb.isNone ∧ (c.n ≤ 6 ∨ c.mul.isSome) then 28 else 24
+  (if c.comb.isNone ∧ (c.n ≤ 6 ∨ c.mul.isSome) then 28 else 24) + c.dep
+
+
+/-- Where the multiplication modulo `p` makes no call of its own, its calls use
+20 bytes of stack. -/
+theorem Cfg.dep_zero {c : Cfg} (hc : CfgOk c) (hu0 : stackUse (Impl.Weierstrass.X86.Mont.mulFn c.SP.k c.SP.m) = 0) :
+    c.dep = 0 :=
+  (Mont.stackUse_mulFn hc.fp.2.2).symm.trans hu0
+
+/-- `Cfg.dep`, which `decide` evaluates for a curve without the code. -/
+theorem Cfg.dep_eq (c : Cfg) : c.dep = 0 :=
+  rfl
+
+theorem Cfg.dep_cases (c : Cfg) : c.dep = 0 ∨ c.dep = 4 :=
+  .inl rfl
 
 theorem Cfg.stk_ge (c : Cfg) : 20 ≤ c.stk := by
   unfold Cfg.stk; split <;> omega_arith
@@ -92,16 +117,23 @@ theorem Cfg.stk_ge (c : Cfg) : 20 ≤ c.stk := by
 theorem Cfg.stk_ge24 (c : Cfg) : 24 ≤ c.stk := by
   unfold Cfg.stk; split <;> omega_arith
 
-theorem Cfg.stk_le (c : Cfg) : c.stk ≤ 28 := by
+theorem Cfg.stk_ge24d (c : Cfg) : 24 + c.dep ≤ c.stk := by
   unfold Cfg.stk; split <;> omega_arith
 
-/-- A curve with a comb uses 24 bytes of stack: the call of its comb. -/
-theorem Cfg.stk_comb {c : Cfg} {d : CombData} (hcd : c.comb = some d) : c.stk = 24 := by
+theorem Cfg.stk_dep (c : Cfg) : 20 + c.dep ≤ c.stk := by
+  unfold Cfg.stk; split <;> omega_arith
+
+theorem Cfg.stk_le (c : Cfg) : c.stk ≤ 28 + c.dep := by
+  unfold Cfg.stk; split <;> omega_arith
+
+/-- A curve with a comb uses 24 bytes of stack, and what the field arithmetic's
+calls use beyond 20 (`Cfg.dep`): the call of its comb. -/
+theorem Cfg.stk_comb {c : Cfg} {d : CombData} (hcd : c.comb = some d) : c.stk = 24 + c.dep := by
   simp [Cfg.stk, hcd]
 
 theorem Cfg.stk_28 {c : Cfg} (hc : c.comb = none) (h6 : c.n ≤ 6 ∨ c.mul.isSome) : 28 ≤ c.stk := by
   have h : c.comb.isNone ∧ (c.n ≤ 6 ∨ c.mul.isSome) := ⟨by rw [hc]; rfl, h6⟩
-  unfold Cfg.stk; rw [ite_eq_left h]
+  unfold Cfg.stk; rw [ite_eq_left h]; omega_arith
 
 /-- The stack of `qMul`'s calls. -/
 theorem Cfg.stk_28q {c : Cfg} (hc : c.comb = none) (h : c.mul.isSome ∨ 3 ≤ c.n ∧ c.n ≤ 6) : 28 ≤ c.stk :=
@@ -109,6 +141,10 @@ theorem Cfg.stk_28q {c : Cfg} (hc : c.comb = none) (h : c.mul.isSome ∨ 3 ≤ c
 
 /-- Finds `c.n < 10` among the hypotheses, or in `CfgOk c`. -/
 tactic_template "n10" : tactic => `(tactic| first | with_reducible assumption | exact CfgOk.n10 (by with_reducible assumption))
+
+/-- Finds that a call of the multiplication modulo `p` or `n` uses no more of the
+stack than `Cfg.dep` says. -/
+tactic_template "cfg_dep" : tactic => `(tactic| first | exact Nat.le_refl _ | exact CfgOk.depN (by with_reducible assumption) | exact Nat.zero_le _)
 
 section
 variable (c : Cfg) (s : State)
@@ -259,7 +295,7 @@ structure SetupPre (c : Cfg) (A : Args) (s : State) : Prop where
   d_fit : (arg s A.d).toNat + c.C.len ≤ 2 ^ 32
   e_fit : (arg s A.e).toNat + c.C.len ≤ 2 ^ 32
   sc_fit : (arg s A.sc).toNat + size ≤ 2 ^ 32
-  stk : StkOk (s.gpr .esp) (ptr s A.sc) size
+  stk : StkOkD (20 + c.dep) (s.gpr .esp) (ptr s A.sc) size
   sp_lo : c.stk ≤ (s.gpr .esp).toNat
   stk_sc : Region.Disjoint ⟨(s.gpr .esp).setWidth 64 - BitVec.ofNat 64 c.stk, c.stk⟩ ⟨ptr s A.sc, size⟩
 
@@ -288,7 +324,7 @@ theorem Pre.setup {c : Cfg} {s : State} {extra : List Region} (hp : Pre c s extr
   d_fit := hp.d_fit
   e_fit := hp.digest_fit
   sc_fit := hp.sc_fit
-  stk := stkOk_of (Cfg.stk_ge c) hp.sp_lo
+  stk := stkOkD_of (Cfg.stk_dep c) (Cfg.stk_ge c) hp.sp_lo
     (by rw [BitVec.toNat_setWidth, Nat.mod_eq_of_lt (by have := hp.sc_fit; omega_arith)]; exact hp.sc_fit)
     (by decide) hp.stk_sc
   sp_lo := hp.sp_lo
@@ -313,7 +349,7 @@ working space at `base`, the argument `A.sc`: `edi = base`, `ebx`, `esi`,
 `A.hs` shifted, `shAt`), the constants in theirs, and the flag all ones; only
 `eax`, `ebx`, `edx` and `edi` and the working space changed. -/
 structure SetupPost (c : Cfg) (A : Args) (s₀ : State) (base : Addr) (s : State) : Prop where
-  scr : Scr s base size
+  scr : Scr s base size c.dep
   keep : Keeps [.eax, .ebx, .edx, .edi] s₀ s
   unch : Unch base [(0, size)] s₀.mem s.mem
   saved : ∀ rd ∈ Cfg.saved, s.mem.readW (off base rd.2) 32 = s₀.gpr rd.1

@@ -94,7 +94,7 @@ theorem pairShift_ok (s : State) (matrix : Bool) :
     exact wp_addS rfl fun u U _ => WP.block_nil
       ⟨U.gpr, U.other _ (by decide), U.keeps.mono (by decide), U.mem⟩
 
-theorem storePair_ok {s : State} {base : Addr} {size left right : Nat} (hs : Scr s base size)
+theorem storePair_ok {s : State} {base : Addr} {size left right : Nat} {dd : Nat} (hs : Scr s base size dd)
     (hl : left + 4 ≤ size) (hr : right + 4 ≤ size) (sep : left + 4 ≤ right ∨ right + 4 ≤ left) :
     WP isa (.block [.store (sc left) .ebx, .store (sc right) .eax]) s fun u =>
       u.mem.readW (off base left) 32 = s.gpr .ebx ∧
@@ -116,7 +116,7 @@ theorem storePair_ok {s : State} {base : Addr} {size left right : Nat} (hs : Scr
     intro x hx
     rw [U₂.mem, O₂ x (hx (right, 4) (by simp)), U₁.mem, O₁ x (hx (left, 4) (by simp))]
 
-theorem pair_ok {s : State} {base : Addr} {size left right : Nat} (hs : Scr s base size)
+theorem pair_ok {s : State} {base : Addr} {size left right : Nat} {dd : Nat} (hs : Scr s base size dd)
     (hl : left + 4 ≤ size) (hr : right + 4 ≤ size) (sep : left + 4 ≤ right ∨ right + 4 ≤ left)
     (matrix : Bool) :
     let L := s.mem.readW (off base left) 32
@@ -160,7 +160,7 @@ namespace VG.Proof.Weierstrass.X86.Inv
 open VG VG.X86 VG.X86.Wp VG.Impl.Mont.X86 VG.Impl.Weierstrass.X86.Inv
   VG.Proof.Mont.X86 VG.Proof.Mont
 
-theorem masks_ok {s : State} {base : Addr} {size t : Nat} (hs : Scr s base size)
+theorem masks_ok {s : State} {base : Addr} {size t : Nat} {dd : Nat} (hs : Scr s base size dd)
     (ht : t + 12 ≤ size) :
     let D := s.mem.readW (off base t) 32
     let G := s.mem.readW (off base (t + 8)) 32
@@ -228,7 +228,7 @@ theorem mask_away {base : Addr} {t j : Nat} {m m' : Mem}
   apply BitVec.eq_of_toNat_eq
   exact U.w32 (by omega_arith) (by omega_arith)
 
-theorem wordStep_ok {s : State} {base : Addr} {size t : Nat} (hs : Scr s base size)
+theorem wordStep_ok {s : State} {base : Addr} {size t : Nat} {dd : Nat} (hs : Scr s base size dd)
     (ht : t + 28 ≤ size) :
     WP isa (.block (wordStep t)) s fun u =>
       wordState u.mem base t = Divstep.W32.wstep (wordState s.mem base t) ∧
@@ -320,7 +320,7 @@ open VG VG.X86 VG.X86.Wp VG.Impl.Mont.X86 VG.Impl.Weierstrass.X86.Inv
 
 
 
-theorem wordSteps_ok {s : State} {base : Addr} {size t n : Nat} (hs : Scr s base size)
+theorem wordSteps_ok {s : State} {base : Addr} {size t n : Nat} {dd : Nat} (hs : Scr s base size dd)
     (ht : t + 28 ≤ size) (hn : 1 ≤ n) (hn32 : n < 2 ^ 32) :
     WP isa (wordSteps t n) s fun u =>
       wordState u.mem base t = Divstep.W32.wsteps n (wordState s.mem base t) ∧
@@ -348,7 +348,7 @@ theorem wordSteps_ok {s : State} {base : Addr} {size t n : Nat} (hs : Scr s base
       rw [F.mem, O₂ x hx, M₁, Ov x hx]
   · intro u ⟨_, _, W, K, O⟩
     exact ⟨by simpa only [Nat.sub_zero] using W, K, O⟩
-  · refine ⟨hs.of_keeps U₁.keeps (by decide), U₁.gpr, ?_, U₁.keeps.mono (by decide), ?_⟩
+  · refine ⟨(hs.of_keeps U₁.keeps (by decide)).mono (Nat.zero_le _), U₁.gpr, ?_, U₁.keeps.mono (by decide), ?_⟩
     · rw [U₁.mem, Nat.sub_self]; rfl
     · rw [U₁.mem]; exact fun _ _ => rfl
 

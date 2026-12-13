@@ -44,7 +44,7 @@ theorem tag32_byte (m : Mem) (base : Addr) (a n : Nat) (hn : 0 < n) (b : Bool) :
   rcases Nat.mod_two_eq_zero_or_one (wordsVal m base a n) with h | h <;>
     cases b <;> simp [h, mask32] <;> decide
 
-theorem tag_ok {c : Cfg} {s : State} {base : Addr} (hs : Scr s base size)
+theorem tag_ok {c : Cfg} {s : State} {base : Addr} (hs : Scr s base size c.dep)
     (hy : c.sl Impl.Ecdh.X86.QY + 4 ≤ size) {o : BitVec 32}
     (hout : s.gpr .ebx = o) (hw : InRegions s.wr (o.setWidth 64) 1) (b : Bool)
     (hf : s.gpr .ecx = mask32 (b = true)) (hn : 0 < c.n) :
@@ -92,7 +92,7 @@ theorem finish_eq (c : Cfg) : Impl.EcKey.Compressed.X86.compressFinish c =
     (([.mov .eax (.reg .ecx), .alu .and .eax (.imm 1)] : List Instr) ++ Cfg.restore))) := by
   simp only [Impl.EcKey.Compressed.X86.compressFinish, List.append_assoc, List.cons_append, List.nil_append]
 
-theorem finish_ok {c : Cfg} (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base size)
+theorem finish_ok {c : Cfg} (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base size c.dep)
     {o : BitVec 32} (hout : readSrc s (.mem (Cfg.argOp 0)) = some o)
     (hofit : o.toNat + (1 + c.C.len) ≤ 2 ^ 32)
     (hw : (⟨o.setWidth 64, 1 + c.C.len⟩ : Region) ∈ s.wr)
@@ -223,16 +223,16 @@ theorem compressFront_ok {c : Cfg} (hc : CfgOk c) {s : State}
   simpa only [compressFront, WP.seq_iff (M := isa), WP.block_nil_iff (M := isa)] using h
 
 theorem compress_correct (c : Cfg) (hc : CfgOk c)
-    (hsp : SpOk (Impl.EcKey.Compressed.X86.compress c) 28)
-    (s : State) (hs : (compressContract c.C).pre s) :
+    (hsp : SpOk (Impl.EcKey.Compressed.X86.compress c) (28 + c.dep))
+    (s : State) (hs : (compressContract c.C false (28 + c.dep)).pre s) :
     ∃ t s', Exec isa (Impl.EcKey.Compressed.X86.compress c) s t s' ∧
-      abiPreserved s s' ∧ (compressContract c.C).post s s' := by
+      abiPreserved s s' ∧ (compressContract c.C false (28 + c.dep)).post s s' := by
   obtain hp := codec_input (c := c) hs
   obtain ⟨hrd, hwr, how, hpo, hpw, hao, haw, hro, hrw, hfit, hpk, hws, hsf, hlo, hso, hsw⟩ := hs
   simp only [Bool.false_eq_true, ite_false] at hrd hwr
-  obtain hfront : SpOk (compressFront c) 28 := hsp.left.seq (hsp.right.left.seq hsp.right.right.left)
+  obtain hfront : SpOk (compressFront c) (28 + c.dep) := hsp.left.seq (hsp.right.left.seq hsp.right.right.left)
   obtain hrun : WP isa (Impl.EcKey.Compressed.X86.compress c) s fun u =>
-      (compressContract c.C).post s u ∧
+      (compressContract c.C false (28 + c.dep)).post s u ∧
       (∀ rd ∈ Cfg.saved, u.gpr rd.1 = s.gpr rd.1) ∧ u.gpr .esp = s.gpr .esp := by
     change WP isa ([.block (c.setupWith Impl.EcKey.Compressed.X86.args),
       .block (Impl.Ecdh.X86.Cfg.peerAt c 1)].foldr .seq
@@ -242,7 +242,7 @@ theorem compress_correct (c : Cfg) (hc : CfgOk c)
       (by simpa only [Nat.add_comm] using hp))) fun t ⟨F, W⟩ => ?_)
     obtain hin : InRegions (s.rd ++ s.wr) (argAddr s 0) 4 :=
       ⟨_, by rw [hrd, hwr]; simp, arg_containsN (k := 3) (by omega) (by decide)⟩
-    obtain hdarg : ∀ r ∈ s.wr ++ [below (s.gpr .esp) 28], Region.Disjoint ⟨argAddr s 0, 4⟩ r := by
+    obtain hdarg : ∀ r ∈ s.wr ++ [below (s.gpr .esp) (28 + c.dep)], Region.Disjoint ⟨argAddr s 0, 4⟩ r := by
       intro r hr
       rw [hwr] at hr
       simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -296,19 +296,19 @@ open VG VG.X86 VG.Impl.Ecdsa.X86 VG.Proof.Ecdsa.X86
 open VG.Proof.Weierstrass.X86
 
 theorem compress_verified {c : Cfg} (hc : CfgOk c) (I : Spec.EcKey.Instance) (hC : c.C = I.curve)
-    (hsp : SpOk (Impl.EcKey.Compressed.X86.compress c) 28)
-    (hct : ConstantTime isa (compressContract c.C).pre (compressContract c.C).pub
+    (hsp : SpOk (Impl.EcKey.Compressed.X86.compress c) (28 + c.dep))
+    (hct : ConstantTime isa (compressContract c.C false (28 + c.dep)).pre (compressContract c.C false (28 + c.dep)).pub
       (Impl.EcKey.Compressed.X86.compress c))
-    (hsig : ∃ s, (I.compressPublicKeyContract abi 28).pre s) :
-    Verified target (Impl.EcKey.Compressed.X86.compress c) (I.compressPublicKeyContract abi 28) := by
-  obtain himp := compress_implies I hsig
+    (hsig : ∃ s, (I.compressPublicKeyContract abi (28 + c.dep)).pre s) :
+    Verified target (Impl.EcKey.Compressed.X86.compress c) (I.compressPublicKeyContract abi (28 + c.dep)) := by
+  obtain himp := compress_implies I ((Cfg.dep_cases c).imp (fun h => by rw [h]) (fun h => by rw [h])) hsig
   have hsat := himp.sat_left
-  obtain localSat : ∃ s, (compressContract c.C).pre s := by
+  obtain localSat : ∃ s, (compressContract c.C false (28 + c.dep)).pre s := by
     obtain ⟨s, hs⟩ := hsat
     refine ⟨s.withRegions (codecRd (2 * I.curve.len + 1) s) (codecWr (I.curve.len + 1) s), ?_⟩
     rw [hC]
     exact codecWide_pre hs
-  obtain localVerified : Verified target (Impl.EcKey.Compressed.X86.compress c) (compressContract I.curve) := by
+  obtain localVerified : Verified target (Impl.EcKey.Compressed.X86.compress c) (compressContract I.curve false (28 + c.dep)) := by
     rw [← hC]
     exact Verified.of_correct (compress_correct c hc hsp) hct (.refl localSat)
   apply Verified.of_implies (Verified.narrowTo localVerified

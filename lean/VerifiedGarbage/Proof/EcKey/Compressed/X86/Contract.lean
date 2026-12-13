@@ -13,22 +13,22 @@ namespace VG.Proof.EcKey.Compressed.X86
 
 open VG VG.X86
 
-def codecPre (inputLen outputLen : Nat) (wide : Bool) (s : State) : Prop :=
+def codecPre (inputLen outputLen : Nat) (wide : Bool) (stk : Nat := 28) (s : State) : Prop :=
   let out : Region := ⟨(arg s 0).setWidth 64, outputLen⟩
   let pk : Region := ⟨(arg s 1).setWidth 64, inputLen⟩
   let ws : Region := ⟨(arg s 2).setWidth 64, 8192⟩
   let args : Region := ⟨argAddr s 0, 12⟩
   let ret : Region := ⟨(s.gpr .esp).setWidth 64, 4⟩
-  let stack : Region := ⟨(s.gpr .esp).setWidth 64 - BitVec.ofNat 64 28, 28⟩
+  let stack : Region := ⟨(s.gpr .esp).setWidth 64 - BitVec.ofNat 64 stk, stk⟩
   s.rd = (if wide then [pk] else [pk, args]) ∧ s.wr = (if wide then [out, ws, args] else [out, ws]) ∧
     out.Disjoint ws ∧ out.Disjoint pk ∧ pk.Disjoint ws ∧
     args.Disjoint out ∧ args.Disjoint ws ∧ ret.Disjoint out ∧ ret.Disjoint ws ∧
     (arg s 0).toNat + outputLen ≤ 2 ^ 32 ∧ (arg s 1).toNat + inputLen ≤ 2 ^ 32 ∧
     (arg s 2).toNat + 8192 ≤ 2 ^ 32 ∧ (s.gpr .esp).toNat + 16 ≤ 2 ^ 32 ∧
-    28 ≤ (s.gpr .esp).toNat ∧ stack.Disjoint out ∧ stack.Disjoint ws
+    stk ≤ (s.gpr .esp).toNat ∧ stack.Disjoint out ∧ stack.Disjoint ws
 
-def compressContract (C : Spec.Weierstrass.Curve) (wide : Bool := false) : Contract isa where
-  pre := codecPre (2 * C.len + 1) (C.len + 1) wide
+def compressContract (C : Spec.Weierstrass.Curve) (wide : Bool := false) (stk : Nat := 28) : Contract isa where
+  pre := codecPre (2 * C.len + 1) (C.len + 1) wide stk
   post s t := match Spec.EcKey.compressPublicKey C
       (Spec.EcKey.bytesAt s.mem ((arg s 1).setWidth 64) (2 * C.len + 1)) with
     | some bs => (t.gpr .edx ++ t.gpr .eax).setWidth 32 = 1 ∧
@@ -43,16 +43,17 @@ def codecRd (inputLen : Nat) (s : State) : List Region :=
 def codecWr (outputLen : Nat) (s : State) : List Region :=
   [⟨(arg s 0).setWidth 64, outputLen⟩, ⟨(arg s 2).setWidth 64, 8192⟩]
 
-theorem codecWide_pre {inputLen outputLen : Nat} {s : State} (h : codecPre inputLen outputLen true s) :
-    codecPre inputLen outputLen false (s.withRegions (codecRd inputLen s) (codecWr outputLen s)) := by
+theorem codecWide_pre {inputLen outputLen stk : Nat} {s : State} (h : codecPre inputLen outputLen true stk s) :
+    codecPre inputLen outputLen false stk (s.withRegions (codecRd inputLen s) (codecWr outputLen s)) := by
   simp only [codecPre, codecRd, codecWr, arg_withRegions, argAddr_withRegions,
     State.withRegions_gpr, State.withRegions_rd, State.withRegions_wr]
   exact ⟨rfl, rfl, h.2.2⟩
 
-theorem compress_implies (I : Spec.EcKey.Instance)
-    (hsat : ∃ s, (I.compressPublicKeyContract abi 28).pre s) :
-    (compressContract I.curve true).Implies (I.compressPublicKeyContract abi 28) where
+theorem compress_implies (I : Spec.EcKey.Instance) {stk : Nat} (hstk : stk = 28 ∨ stk = 32)
+    (hsat : ∃ s, (I.compressPublicKeyContract abi stk).pre s) :
+    (compressContract I.curve true stk).Implies (I.compressPublicKeyContract abi stk) where
   pre := by
+    rcases hstk with rfl | rfl <;>
     sig_implies_pre [Spec.EcKey.Instance.compressPublicKeyContract, Spec.EcKey.Instance.compressPublicKeySig,
       Spec.EcKey.scratchWords, abi, argSlots, argVal, argBytes, stackBelow, compressContract, codecPre]
   post := by

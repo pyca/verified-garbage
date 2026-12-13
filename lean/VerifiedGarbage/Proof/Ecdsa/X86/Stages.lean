@@ -46,7 +46,7 @@ theorem dv_eq {s₀ : State} (h : shAt c A.hs D = 0) :
 constants and the saved registers; and they change memory only in the
 writable regions and the stack below `esp` that the calls use. -/
 structure Keep (c : Cfg) (s₀ : State) (base : Addr) (s : State) : Prop where
-  scr : Scr s base size
+  scr : Scr s base size c.dep
   esp : s.gpr .esp = s₀.gpr .esp
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
@@ -65,16 +65,16 @@ theorem Keep.withSp {s₀ : State} {base : Addr} {s : State} (hK : Keep c s₀ b
 
 /-- The existing caller stack budget includes an internal call and its 20-byte body. -/
 theorem Keep.sp24 {s₀ s : State} {base : Addr} (K : Keep c s₀ base s) :
-    24 ≤ (s.gpr .esp).toNat := by
-  rw [K.esp]; exact Nat.le_trans (Cfg.stk_ge24 c) K.sp_lo
+    24 + c.dep ≤ (s.gpr .esp).toNat := by
+  rw [K.esp]; exact Nat.le_trans (Cfg.stk_ge24d c) K.sp_lo
 
 theorem Keep.stack24 {s₀ s : State} {base : Addr} (K : Keep c s₀ base s)
     (hst : ∀ r ∈ s₀.wr, Region.Disjoint (below (s₀.gpr .esp) c.stk) r) :
-    ∀ r ∈ s.wr, Region.Disjoint (below (s.gpr .esp) 24) r := by
+    ∀ r ∈ s.wr, Region.Disjoint (below (s.gpr .esp) (24 + c.dep)) r := by
   intro r hr
   rw [K.wr] at hr
   rw [K.esp]
-  exact (hst r hr).sub_left (below_le_sub (Cfg.stk_ge24 c) K.sp_lo)
+  exact (hst r hr).sub_left (below_le_sub (Cfg.stk_ge24d c) K.sp_lo)
 
 /-- The argument holding the working space, for the ladder's calls of the
 point functions, after code that changed memory only where the stages may. -/
