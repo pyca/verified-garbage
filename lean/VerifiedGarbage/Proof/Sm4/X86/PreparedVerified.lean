@@ -150,8 +150,10 @@ def cryptX86 : Contract X86.isa where
     let ws : Region := ⟨(arg s 0).setWidth 64, (arg s 1).toNat * 8⟩
     let args : Region := ⟨argAddr s 0, 8⟩
     let ret : Region := ⟨(s.gpr .esp).setWidth 64, 4⟩
-    s.rd = [args] ∧ s.wr = [ws] ∧ args.Disjoint ws ∧ ret.Disjoint ws ∧
+    let stack := below (s.gpr .esp) 4
+    s.rd = [args] ∧ s.wr = [ws] ∧ args.Disjoint ws ∧ ret.Disjoint ws ∧ stack.Disjoint ws ∧
       (arg s 0).toNat + (arg s 1).toNat * 8 ≤ 2 ^ 32 ∧ (s.gpr .esp).toNat + 12 ≤ 2 ^ 32 ∧
+      4 ≤ (s.gpr .esp).toNat ∧
       layout.size ≤ 8 * (arg s 1).toNat ∧ ∃ k d, Holds layout s.mem ((arg s 0).setWidth 64) k d
   post s s' :=
     (∀ k d, Holds layout s.mem ((arg s 0).setWidth 64) k d →
@@ -174,7 +176,7 @@ theorem blocks_of (B : Addr) {m m' : Mem} {k : Spec.Sm4.Schedule} {d : Spec.Sm4.
 
 theorem crypt_correct (s : State) (hs : cryptX86.pre s) :
     ∃ t s', Exec isa cryptPrepared s t s' ∧ abiPreserved s s' ∧ cryptX86.post s s' := by
-  obtain ⟨hrd, hwr, dAW, dRW, fitW, fitE, hsz, k₀, d₀, hH⟩ := hs
+  obtain ⟨hrd, hwr, dAW, dRW, dSW, fitW, fitE, hlo, hsz, k₀, d₀, hH⟩ := hs
   rw [size_eq] at hsz
   let b := arg s 0
   have hw : ScrIn s.wr b := scrIn_of (L := (arg s 1).toNat) (by rw [hwr]; simp [b]) fitW (by omega_using [hsz])
@@ -183,14 +185,18 @@ theorem crypt_correct (s : State) (hs : cryptX86.pre s) :
     rw [ea_argOp rfl, hrd]; exact ⟨_, List.mem_append_left _ (List.mem_singleton_self _),
       arg_in s (n := 2) (by omega_using [fitE]) (by omega_using [])⟩
   have hb : s.mem.readW (s.ea (argOp 0)) 32 = b := by rw [ea_argOp rfl]; rfl
+  have hst : Region.Disjoint (below (s.gpr .esp) 4) ⟨b.setWidth 64, 4 * slots⟩ :=
+    dSW.sub_right (Region.sub_prefix (by omega_using [hsz]))
   obtain ⟨t, s', he, h₁, hesp, -, -, hf, hkeep, -⟩ :=
-    cryptBody_wp hw harg hb (readyAt_of_words (words_of_holds hw.fit hH))
+    cryptBody_wp hw harg hb (readyAt_of_words (words_of_holds hw.fit hH)) hst
   refine ⟨t, s', he, abi_of h₁ hesp ?_, fun k d hk => ?_, fun i hi hout => ?_⟩
   · exact hf.readW (Region.contains_self _ _) (fun r hr => by
-      simp only [List.mem_singleton] at hr; subst hr; exact dRW.sub_right (Region.sub_prefix (by omega_using [hsz])))
-      (by decide)
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl
+      · exact dRW.sub_right (Region.sub_prefix (by omega_using [hsz]))
+      · exact ret_below s hlo) (by decide)
   · obtain ⟨t₂, s₂, he₂, -, -, -, -, -, -, hB₂⟩ :=
-      cryptBody_wp hw harg hb (readyAt_of_words (words_of_holds hw.fit hk))
+      cryptBody_wp hw harg hb (readyAt_of_words (words_of_holds hw.fit hk)) hst
     obtain ⟨-, rfl⟩ := Exec.det he he₂
     refine blocks_of _ fun j hj => ?_
     have := hB₂ j hj
@@ -204,7 +210,11 @@ theorem crypt_correct (s : State) (hs : cryptX86.pre s) :
     · rw [table_byte hw.fit (by rw [tableEnd_eq]; omega_using [ht]), Mem.readW_byte s'.mem _ (by omega_using []),
         Mem.readW_byte s.mem _ (by omega_using []), hkeep _ (by rw [tableSlot_eq]; omega_using [hout]) (by rw [savedSlot_eq]; omega_using [ht])]
     · refine hf _ fun r hr hc => ?_
-      simp only [List.mem_singleton] at hr; subst hr
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl
+      swap
+      · exact dSW ((arg s 0).setWidth 64 + BitVec.ofNat 64 i) hc
+          (VG.Offset.contains_base _ (by omega_using [hi]) (by omega_using [hi]))
       simp only [Region.Contains, slots_eq] at hc
       rw [Mem.sub_ofNat_toNat _ (by omega_using [hi])] at hc
       omega_using [hout, ht, hc]

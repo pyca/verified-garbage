@@ -324,15 +324,20 @@ def lineTail (l : Line) : List Instr :=
     | some (a, q) => [.mov .ecx (.mem (at_ .esi (off a + 4 * q))), .bswap .ecx, .alu .xor .eax (.reg .ecx)]
     | none => [])
 
+/-- The scan of `VG_CAST5_S5678_STEPS`, called: key expansion's one copy of
+it. The call stores its return address in the word below `esp`, and the scan
+the table's address in the one below that. -/
+def scan5678 : Prog isa := .call "vg_cast5_scan5678" (scan x5678Sym)
+
 /-- A line, into `eax`. -/
 def line (l : Line) : Prog isa :=
-  .seq (.block (gather l.main.1 l.main.2.1 l.main.2.2.1 l.main.2.2.2)) (.seq (scan x5678Sym)
+  .seq (.block (gather l.main.1 l.main.2.1 l.main.2.2.1 l.main.2.2.2)) (.seq scan5678
     (.block (lineTail l)))
 
 /-- The extra lookups of a group: `S5[a], S6[b], S7[c], S8[d]`, to the lanes
 3, 2, 1, 0 at `esi + 48`. -/
 def extras (a b c d : Pos) : Prog isa :=
-  .seq (.block (gather a b c d)) (.seq (scan x5678Sym)
+  .seq (.block (gather a b c d)) (.seq scan5678
     (.block [.movdquStore (at_ .esi extraOff) .xmm1]))
 
 /-- Four lines, after their extra lookups, each followed by its store `st k`. -/

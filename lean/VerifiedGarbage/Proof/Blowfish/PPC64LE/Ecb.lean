@@ -13,6 +13,9 @@ public import VerifiedGarbage.Proof.Framework.PPC64LE.Vector
 public import VerifiedGarbage.Proof.Framework.PPC64LE.Run
 public meta import VerifiedGarbage.Proof.Framework.PPC64LE.Run
 public import VerifiedGarbage.Proof.Framework.PPC64LE.Inline
+public import VerifiedGarbage.Proof.Framework.PPC64LE.RegUpd
+import VerifiedGarbage.Proof.Framework.PPC64LE.CallOf
+import VerifiedGarbage.Proof.Framework.PPC64LE.Step
 public import VerifiedGarbage.Proof.Framework.Semantics
 public import VerifiedGarbage.Spec.Blowfish
 public import VerifiedGarbage.TCB.PPC64LE.Isa
@@ -785,6 +788,41 @@ theorem cipher_run {s : State} (E : LookEnv s) (up : Bool) :
   refine ⟨?_, (V.keep.trans tk).mono (by decide), by rw [tm, V.mem]⟩
   rw [t4, t5, feistel_eq, ← V.halves, BitVec.xor_comm]
 
+/-- The block function calls nothing and never writes the link register. -/
+theorem blockBody_lrSafe (up : Bool) : lrSafe (blockBody up) = true := by
+  cases up <;> decide
+
+/-- A call of the block function (`blockCall`) does what `cipher` does: the
+call changes `r0`, `r11`, `r12` and the link register, and the function sets
+`r0` to zero again, which it was. -/
+theorem blockCall_run {s : State} (E : LookEnv s) (up : Bool) :
+    WP isa (blockCall up) s fun t =>
+      (lo (t.gpr .r4), lo (t.gpr .r5)) =
+        feistel (scheduleAt s.mem (s.gpr .r3)) (ord up) (lo (s.gpr .r4)) (lo (s.gpr .r5)) ∧
+      Keep cRegs s t ∧ t.mem = s.mem := by
+  refine WP.callSafe (blockBody_lrSafe up) (WP.seq (wp_li (d := .r0) (imm := 0) (by decide)
+    fun u hu => WP.block_nil ?_))
+  obtain hg : ∀ r, r ∉ linkRegs → u.gpr r = s.gpr r := fun r hr => by
+    rw [hu.other r (fun e => hr (e ▸ by decide))]
+    exact State.callEntry_gpr s hr
+  obtain hm : u.mem = s.mem := hu.mem
+  obtain hrd : u.rd = s.rd := hu.rd
+  obtain hwr : u.wr = s.wr := hu.wr
+  obtain h0 : u.gpr .r0 = s.gpr .r0 := by rw [hu.gpr, E.zero]
+  have Eu : LookEnv u := by
+    refine ⟨fun o n ho => ?_, h0.trans E.zero⟩
+    rw [hg .r3 (by decide), hrd, hwr]; exact E.rd o n ho
+  refine WP.mono (cipher_run Eu up) fun t ⟨hc, hk, htm⟩ => ⟨?_, ⟨fun r hr => ?_, ?_, ?_⟩, by rw [htm, hm]⟩
+  · rw [hc, hm, hg .r3 (by decide), hg .r4 (by decide), hg .r5 (by decide)]
+  · rw [hk.gpr hr]
+    by_cases e : r = .r0
+    · subst e; exact h0
+    · exact hg r (by
+        simp only [linkRegs, List.mem_cons, List.not_mem_nil, or_false, not_or]
+        exact ⟨e, fun e' => hr (e' ▸ by decide), fun e' => hr (e' ▸ by decide)⟩)
+  · rw [hk.2.1, hrd]
+  · rw [hk.2.2, hwr]
+
 end VG.Proof.Blowfish.PPC64LE
 
 end
@@ -922,7 +960,7 @@ structure EInv (S D : Addr) (n : Nat) (up : Bool) (s₀ : State) (k : Nat) (u : 
 
 theorem ecb_step {S D : Addr} {n : Nat} {up : Bool} {s₀ : State} (L : LoopEnv S D n s₀) {k : Nat}
     (hk : k < n) {u : State} (I : EInv S D n up s₀ k u) :
-    WP isa (.seq (.block loadBlock) (.seq (cipher up) (.block storeBlock))) u
+    WP isa (.seq (.block loadBlock) (.seq (blockCall up) (.block storeBlock))) u
       (fun u' => EInv S D n up s₀ (k + 1) u' ∧ u'.gpr .r17 = BitVec.ofNat 64 (n - (k + 1))) := by
   have fit := L.fit
   have hrd : u.rd ++ u.wr = s₀.rd ++ s₀.wr := by rw [I.keep.2.1, I.keep.2.2]
@@ -946,7 +984,7 @@ theorem ecb_step {S D : Addr} {n : Nat} {up : Bool} {s₀ : State} (L : LoopEnv 
     rw [Ku₁.gpr (by decide), L.r3, Ku₁.2.1, Ku₁.2.2]
     exact ⟨_, L.key, Offset.contains_base S ho (by omega_arith)⟩
   apply WP.seq
-  refine WP.mono (cipher_run E up) fun u₂ ⟨c₂, k₂, m₂⟩ => ?_
+  refine WP.mono (blockCall_run E up) fun u₂ ⟨c₂, k₂, m₂⟩ => ?_
   have Ku₂ : Keep loopRegs s₀ u₂ := (Ku₁.trans k₂).mono (by decide)
   have wr₂ : u₂.wr = u.wr := by rw [k₂.2.2, k₁.2.2]
   have p₂ : u₂.gpr .r16 = wAt D k := by rw [k₂.gpr (by decide), k₁.gpr (by decide), I.ptr]
@@ -984,7 +1022,7 @@ theorem ecb_step {S D : Addr} {n : Nat} {up : Bool} {s₀ : State} (L : LoopEnv 
 
 theorem loop_run {S D : Addr} {n : Nat} {up : Bool} {s₀ : State} (L : LoopEnv S D n s₀) (hn : 0 < n)
     {u : State} (I : EInv S D n up s₀ 0 u) :
-    WP isa (.loop (.seq (.block loadBlock) (.seq (cipher up) (.block storeBlock))) (.nonzero .d cnt)) u
+    WP isa (.loop (.seq (.block loadBlock) (.seq (blockCall up) (.block storeBlock))) (.nonzero .d cnt)) u
       (EInv S D n up s₀ n) := by
   refine WP.loop (M := isa) (Q := EInv S D n up s₀ n)
     (fun m v => ∃ k, k < n ∧ m = n - k ∧ EInv S D n up s₀ k v) ?_ n u ⟨0, hn, rfl, I⟩
@@ -1020,28 +1058,105 @@ structure EcbPost (up : Bool) (s s' : State) : Prop where
   done : ∀ b < (s.gpr .r5).toNat, blockAt s'.mem (wAt (s.gpr .r4) b) =
     blockOut (scheduleAt s.mem (s.gpr .r3)) up (blockAt s.mem (wAt (s.gpr .r4) b))
   saved : ∀ r ∈ saved.map Prod.fst, s'.gpr r = s.gpr r
+  lr : s'.lr = s.lr
+
+/-- The link register's slot, after our caller's registers. -/
+def lrSlot : List (Reg × Nat) := [(tmp, lrOff)]
+
+theorem saveLr_eq : saveLr = .mflr tmp :: Spill.saveCode .r6 lrSlot := rfl
+theorem restoreLr_eq : restoreLr = Spill.restoreCode .r6 lrSlot ++ ([.mtlr tmp] : List Instr) := rfl
+theorem lrSlot_fits : ∀ p ∈ lrSlot, p.2 % 8 = 0 ∧ p.2 < 32768 := by decide
+
+/-- Our caller's registers and the link register, saved in the working space
+at `B` over `m` (`save`, then `saveLr`): their slots hold them, and only the
+first 40 bytes changed. -/
+structure SavedLr (B : Addr) (s : State) (m m' : Mem) : Prop where
+  saved : Spill.Saved B s.gpr saved m'
+  lr : Spill.Saved B (s.write tmp s.lr).gpr lrSlot m'
+  frame : Frame [⟨B, 40⟩] m m'
+
+/-- `save` and `saveLr`, then `rest`. -/
+theorem saveAll_ok {rest : List Instr} {s : State} {Q : State → Prop}
+    (hin : ∀ o, o + 8 ≤ 40 → InRegions s.wr (s.gpr .r6 + BitVec.ofNat 64 o) 8)
+    (k : ∀ m', SavedLr (s.gpr .r6) s s.mem m' →
+      WP isa (.block rest) { s.write tmp s.lr with mem := m' } Q) :
+    WP isa (.block (save ++ saveLr ++ rest)) s Q := by
+  rw [save_eq, List.append_assoc, saveLr_eq, List.cons_append]
+  refine Spill.save_ok (by decide) saved_fits (fun p hp => hin p.2 (by have := saved_lt p hp; omega_arith)) ?_
+  let M₀ := Spill.saveMem s.mem (s.gpr .r6) s.gpr saved
+  refine WP.cons exec_mflr ?_
+  have h6 : ({ s with mem := M₀ }.write tmp s.lr).gpr .r6 = s.gpr .r6 := rfl
+  refine Spill.save_ok (by decide) lrSlot_fits (fun p hp => by
+    simp only [lrSlot, List.mem_singleton] at hp; subst hp; exact hin 32 (by decide)) ?_
+  let g := ({ s with mem := M₀ }.write tmp s.lr).gpr
+  have hg : g = (s.write tmp s.lr).gpr := rfl
+  let M₁ := Spill.saveMem M₀ (s.gpr .r6) g lrSlot
+  have F₀ : Frame [⟨s.gpr .r6, 32⟩] s.mem M₀ :=
+    Spill.saveMem_frame_base (fun p hp => saved_lt p hp) (by decide) _ _ _
+  have F₁ : Frame [⟨s.gpr .r6 + BitVec.ofNat 64 32, 8⟩] M₀ M₁ :=
+    Spill.saveMem_frame (lo := 32) (n := 8) (fun p hp => by
+      simp only [lrSlot, List.mem_singleton] at hp; subst hp; decide) (by decide) _ _ _
+  have sub₀ : Region.Sub ⟨s.gpr .r6, 32⟩ ⟨s.gpr .r6, 40⟩ := Region.sub_prefix (by decide)
+  have sub₁ : Region.Sub ⟨s.gpr .r6 + BitVec.ofNat 64 32, 8⟩ ⟨s.gpr .r6, 40⟩ :=
+    Offset.sub_base _ (by decide)
+  have sv₀ : Spill.Saved (s.gpr .r6) s.gpr saved M₀ := Spill.saveMem_saved (by decide) _ _ _
+  refine k M₁ ⟨sv₀.frame F₁ fun p hp r hr => ?_, hg ▸ Spill.saveMem_saved (by decide) _ _ _,
+    (F₀.sub fun r hr => ?_).trans (F₁.sub fun r hr => ?_)⟩
+  · simp only [List.mem_singleton] at hr; subst hr
+    exact Offset.disjoint _ (.inl (by have := saved_lt p hp; omega_arith)) (by have := saved_lt p hp; omega_arith)
+      (by decide)
+  · simp only [List.mem_singleton] at hr; subst hr; exact ⟨_, List.mem_cons_self, sub₀⟩
+  · simp only [List.mem_singleton] at hr; subst hr; exact ⟨_, List.mem_cons_self, sub₁⟩
+
+/-- `restoreLr` and `restore`, from slots that `SavedLr` describes and that
+kept them. -/
+theorem restoreAll_wp {s u : State} (h6 : u.gpr .r6 = s.gpr .r6)
+    (hin : ∀ o, o + 8 ≤ 40 → InRegions (u.rd ++ u.wr) (s.gpr .r6 + BitVec.ofNat 64 o) 8)
+    (hsv : Spill.Saved (s.gpr .r6) s.gpr saved u.mem)
+    (hlr : Spill.Saved (s.gpr .r6) (s.write tmp s.lr).gpr lrSlot u.mem) :
+    WP isa (.block (restoreLr ++ restore)) u fun s' =>
+      s'.mem = u.mem ∧ s'.lr = s.lr ∧ (∀ r ∈ saved.map Prod.fst, s'.gpr r = s.gpr r) ∧
+      (∀ r, r ∉ tmp :: saved.map Prod.fst → s'.gpr r = u.gpr r) := by
+  rw [restoreLr_eq, List.append_assoc]
+  refine Spill.restore_ok (by decide) h6 lrSlot_fits (by decide) (fun p hp => by
+    simp only [lrSlot, List.mem_singleton] at hp; subst hp; exact hin 32 (by decide)) hlr fun v V => ?_
+  refine WP.cons exec_mtlr ?_
+  rw [restore_eq]
+  have v6 : ({ v with lr := v.gpr tmp } : State).gpr .r6 = s.gpr .r6 := by
+    show v.gpr .r6 = _; rw [V.other _ (by decide), h6]
+  have vlr : v.gpr tmp = s.lr := by
+    rw [V.gpr (tmp, lrOff) (by decide)]; rfl
+  refine WP.mono (Spill.restore_wp (by decide) v6 saved_fits (by decide) (fun p hp => ?_)
+    (by show Spill.Saved _ _ _ v.mem; rw [V.mem]; exact hsv)) fun s' R => ⟨?_, ?_, fun r hr => ?_, fun r hr => ?_⟩
+  · have := hin p.2 (by have := saved_lt p hp; omega_arith)
+    show InRegions (v.rd ++ v.wr) _ 8
+    rw [V.rd, V.wr]; exact this
+  · rw [R.mem]; exact V.mem
+  · rw [R.lr]; exact vlr
+  · obtain ⟨p, hp, rfl⟩ := List.mem_map.mp hr
+    exact R.gpr p hp
+  · rw [R.other r fun h => hr (List.mem_cons_of_mem _ h)]
+    show v.gpr r = _
+    exact V.other r fun h => hr (by simp only [lrSlot, List.map_cons, List.map_nil, List.mem_singleton] at h; subst h; exact List.mem_cons_self)
 
 theorem ecb_wp (up : Bool) {s : State} (h : EcbPre s) :
     WP isa (Impl.Blowfish.PPC64LE.ecb up) s (EcbPost up s) := by
   have fit := h.fit
   have bR : (⟨s.gpr .r6, 256⟩ : Region) ∈ s.wr := by rw [h.wr]; simp
-  have slot : ∀ p ∈ saved, Region.Sub ⟨s.gpr .r6 + BitVec.ofNat 64 p.2, 8⟩ ⟨s.gpr .r6, 256⟩ := fun p hp =>
-    Offset.sub_base _ (by have := saved_lt p hp; omega_arith)
+  have sub40 : Region.Sub ⟨s.gpr .r6, 40⟩ ⟨s.gpr .r6, 256⟩ := Region.sub_prefix (by decide)
+  have slotIn : ∀ o, o + 8 ≤ 40 → (⟨s.gpr .r6, 256⟩ : Region).Contains (s.gpr .r6 + BitVec.ofNat 64 o) 8 :=
+    fun o ho => Offset.contains_base _ (by omega_arith) (by omega_arith)
   unfold Impl.Blowfish.PPC64LE.ecb
   apply WP.seq
-  rw [save_eq]
-  refine Spill.save_ok (by decide) saved_fits (fun p hp =>
-    ⟨_, bR, Offset.contains_base _ (by have := saved_lt p hp; omega_arith) (by have := saved_lt p hp; omega_arith)⟩) ?_
-  let M₀ := Spill.saveMem s.mem (s.gpr .r6) s.gpr saved
+  refine saveAll_ok (fun o ho => ⟨_, bR, slotIn o ho⟩) fun M₁ SV => ?_
   refine WP.mono (WP.keep [.r0, .r16, .r17] (Q := fun t => t.gpr .r0 = 0#64 ∧ t.gpr .r16 = s.gpr .r4 ∧
-      t.gpr .r17 = s.gpr .r5 ∧ t.mem = M₀) (by brun [BitVec.or_self]; rfl) (by decide) rfl)
+      t.gpr .r17 = s.gpr .r5 ∧ t.mem = M₁) (by brun [BitVec.or_self, State.write]) (by decide) rfl)
     fun s₀ ⟨⟨z₀, p₀, c₀, m₀⟩, k₀⟩ => ?_
-  have F₀ : Frame [⟨s.gpr .r6, 32⟩] s.mem M₀ :=
-    Spill.saveMem_frame_base (fun p hp => saved_lt p hp) (by decide) _ _ _
+  have g₀ : ∀ r, r ∉ [Reg.r0, .r16, .r17] → r ≠ tmp → s₀.gpr r = s.gpr r := fun r hr ht => by
+    rw [k₀.gpr hr]; show (s.write tmp s.lr).gpr r = _; simp [State.write, ht]
   have r₀ : s₀.rd = s.rd ∧ s₀.wr = s.wr := ⟨k₀.2.1, k₀.2.2⟩
-  have sub32 : Region.Sub ⟨s.gpr .r6, 32⟩ ⟨s.gpr .r6, 256⟩ := Region.sub_prefix (by decide)
   have L : LoopEnv (s.gpr .r3) (s.gpr .r4) (s.gpr .r5).toNat s₀ := by
-    refine ⟨by rw [k₀.gpr (by decide)], z₀, ?_, ?_, h.keyData, fit⟩
+    refine ⟨g₀ _ (by decide) (by decide), z₀, ?_, ?_, h.keyData, fit⟩
     · rw [r₀.1, r₀.2, h.rd]; simp
     · rw [r₀.2, h.wr]; simp
   have I0 : EInv (s.gpr .r3) (s.gpr .r4) (s.gpr .r5).toNat up s₀ 0 s₀ :=
@@ -1058,27 +1173,30 @@ theorem ecb_wp (up : Bool) {s : State} (h : EcbPre s) :
         have : (s.gpr .r5).toNat ≠ 0 := fun e => this (BitVec.eq_of_toNat_eq e)
         omega_arith
       exact loop_run L hn I0
-  · rw [restore_eq]
-    have r6 : u.gpr .r6 = s.gpr .r6 := by rw [U.keep.gpr (by decide), k₀.gpr (by decide)]
+  · have r6 : u.gpr .r6 = s.gpr .r6 := by rw [U.keep.gpr (by decide), g₀ _ (by decide) (by decide)]
+    have dS : ∀ r ∈ [(⟨s.gpr .r4, 8 * (s.gpr .r5).toNat⟩ : Region)], Region.Disjoint ⟨s.gpr .r6, 40⟩ r :=
+      fun r hr => by
+        simp only [List.mem_singleton] at hr; subst hr; exact h.dataBuf.symm.sub_left sub40
+    have dSlot : ∀ (l : List (Reg × Nat)), (∀ p ∈ l, p.2 + 8 ≤ 40) →
+        ∀ p ∈ l, ∀ r ∈ [(⟨s.gpr .r4, 8 * (s.gpr .r5).toNat⟩ : Region)],
+          Region.Disjoint ⟨s.gpr .r6 + BitVec.ofNat 64 p.2, 8⟩ r := fun l hl p hp r hr =>
+      (dS r hr).sub_left (Offset.sub_base _ (hl p hp))
     have hsv : Spill.Saved (s.gpr .r6) s.gpr saved u.mem := by
-      have : Spill.Saved (s.gpr .r6) s.gpr saved s₀.mem := by
-        rw [m₀]; exact Spill.saveMem_saved (by decide) s.mem (s.gpr .r6) s.gpr
-      exact this.frame U.frame fun p hp r hr => by
-        simp only [List.mem_singleton] at hr; subst hr
-        exact (h.dataBuf.symm.sub_left (slot p hp))
-    refine WP.mono (Spill.restore_wp (by decide) r6 saved_fits (by decide) (fun p hp => ?_) hsv)
-      fun s' R => ⟨fun b hb => ?_, fun r hr => ?_⟩
+      rw [← m₀] at SV
+      exact SV.saved.frame U.frame (dSlot saved fun p hp => by have := saved_lt p hp; omega_arith)
+    have hlr : Spill.Saved (s.gpr .r6) (s.write tmp s.lr).gpr lrSlot u.mem := by
+      rw [← m₀] at SV
+      exact SV.lr.frame U.frame (dSlot lrSlot (by decide))
+    refine WP.mono (restoreAll_wp r6 (fun o ho => ?_) hsv hlr) fun s' ⟨R₁, R₂, R₃, _⟩ => ⟨fun b hb => ?_, R₃, R₂⟩
     · rw [U.keep.2.1, U.keep.2.2, r₀.1, r₀.2]
-      exact ⟨_, List.mem_append_right _ bR, Offset.contains_base _ (by have := saved_lt p hp; omega_arith)
-        (by have := saved_lt p hp; omega_arith)⟩
-    · have dK : ∀ r ∈ [(⟨s.gpr .r6, 32⟩ : Region)], (⟨s.gpr .r3, 4168⟩ : Region).Disjoint r := fun r hr => by
-        simp only [List.mem_singleton] at hr; subst hr; exact h.keyBuf.sub_right sub32
-      have dB : ∀ r ∈ [(⟨s.gpr .r6, 32⟩ : Region)], (⟨wAt (s.gpr .r4) b, 8⟩ : Region).Disjoint r :=
+      exact ⟨_, List.mem_append_right _ bR, slotIn o ho⟩
+    · have sub40' : Region.Sub ⟨s.gpr .r6, 40⟩ ⟨s.gpr .r6, 256⟩ := sub40
+      have dK : ∀ r ∈ [(⟨s.gpr .r6, 40⟩ : Region)], (⟨s.gpr .r3, 4168⟩ : Region).Disjoint r := fun r hr => by
+        simp only [List.mem_singleton] at hr; subst hr; exact h.keyBuf.sub_right sub40'
+      have dB : ∀ r ∈ [(⟨s.gpr .r6, 40⟩ : Region)], (⟨wAt (s.gpr .r4) b, 8⟩ : Region).Disjoint r :=
         fun r hr => by
           simp only [List.mem_singleton] at hr; subst hr
-          exact (h.dataBuf.sub_left (Offset.sub_base _ (by omega_arith))).sub_right sub32
-      rw [R.mem, U.done b hb, m₀, scheduleAt_eq_of_frame _ F₀ dK, blockAt_frame F₀ dB]
-    · obtain ⟨p, hp, rfl⟩ := List.mem_map.mp hr
-      exact R.gpr p hp
+          exact (h.dataBuf.sub_left (Offset.sub_base _ (by omega_arith))).sub_right sub40'
+      rw [R₁, U.done b hb, m₀, scheduleAt_eq_of_frame _ SV.frame dK, blockAt_frame SV.frame dB]
 
 end VG.Proof.Blowfish.PPC64LE

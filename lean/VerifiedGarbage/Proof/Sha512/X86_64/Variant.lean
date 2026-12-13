@@ -1102,7 +1102,7 @@ def τ2 : X86_64.Taint.T := { regs := .ofList [.rdi, .rsi, .rdx, .rcx, .r8], fla
 theorem agree2 {s₁ s₂ : State} (h : compress2X86_64.pub s₁ s₂) : taint.Agree τ2 s₁ s₂ := by
   obtain ⟨e1, e2, e3, e4, e5⟩ := h
   refine ⟨⟨fun r hr' => ?_, fun h => by cases h⟩, fun h => absurd rfl h, ⟨fun h => absurd rfl h, ?_⟩,
-    ⟨fun h => absurd rfl h, ?_⟩, ?_, ?_, X86_64.Taint.noLo, X86_64.Taint.noXr⟩
+    ⟨fun h => absurd rfl h, ?_⟩, ?_, ?_, X86_64.Taint.noLo, X86_64.Taint.noXr, X86_64.Taint.noKr⟩
   · simp only [τ2, RegSet.mem_ofList, List.mem_cons, List.not_mem_nil, or_false] at hr'
     rcases hr' with rfl | rfl | rfl | rfl | rfl <;> with_reducible assumption
   · intro p hp; simp [τ2] at hp

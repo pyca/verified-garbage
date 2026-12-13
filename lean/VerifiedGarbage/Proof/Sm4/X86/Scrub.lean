@@ -145,11 +145,11 @@ theorem ctrFinalOut (stack : Nat) :
 /-- `Spec.Sm4.expandKeyApi`'s function as emitted (`Impl.Sm4.X86.Fn.expandKey`) meets its contract
 in constant time and returns without secret residue. -/
 theorem expandKey_scrubbed :
-    VerifiedScrubbed X86.target Impl.Sm4.X86.Fn.expandKey (Spec.Sm4.expandKeyContract X86.abi 1448) 0 :=
-  verifiedScrubbedSel (api := Spec.Sm4.expandKeyApi) (W := 1448)
+    VerifiedScrubbed X86.target Impl.Sm4.X86.Fn.expandKey (Spec.Sm4.expandKeyContract X86.abi 1452) 0 :=
+  verifiedScrubbedSel (api := Spec.Sm4.expandKeyApi) (W := 1452)
     { code := Impl.Sm4.X86.expandKeyClean
       verified := Proof.Sm4.X86.KeyCall.clean_verified }
-    []
+    [0]
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Sm4.expandKeyPostOut_local _))
     (by decide) (by taint_decide_ct_all)
 

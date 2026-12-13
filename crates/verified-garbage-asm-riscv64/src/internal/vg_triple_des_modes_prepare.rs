@@ -13,10 +13,18 @@ pub(crate) unsafe extern "C" fn vg_triple_des_modes_prepare() {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "kwIKI6qDkw4AGA=="
+.base64 "qoOTAgojwU4="
 20:
-.base64 "A8MDACOAYgCFA4UC/R4="
+.base64 "A8MDAAPOEwAiDjNjwwEDziMAQg4zY8MBA84zAGIOM2PDAQPPQwADzlMAIg4zb88BA85jAEIOM2/PAQPOcwBiDjNvzwECHzNj4wEjsGIAoQOhAv0e"
 bnez t4, 20b
+.base64 "kwKKMsFO"
+21:
+.base64 "A8MDAAPOEwAiDjNjwwEDziMAQg4zY8MBA84zAGIOM2PDAQPPQwADzlMAIg4zb88BA85jAEIOM2/PAQPOcwBiDjNvzwECHzNj4wEjsGIAoQPhEv0e"
+bnez t4, 21b
+.base64 "kwIKM8FO"
+22:
+.base64 "A8MDAAPOEwAiDjNjwwEDziMAQg4zY8MBA84zAGIOM2PDAQPPQwADzlMAIg4zb88BA85jAEIOM2/PAQPOcwBiDjNvzwECHzNj4wEjsGIAoQOhAv0e"
+bnez t4, 22b
 .base64 "Io8TBAoDtwIAAIUighI3AwAAfTOakiMwVDjBYv0yghJBY30zmpIjNFQ4twL/AJuC8g+CEjcD/wAbA/MPmpIjOFQ4txIPD5uC8vCCEjcTDw8bA/PwmpIjPFQ4tzIzM5uCMjOCEjczMzMbAzMzmpIjMFQ6t1JVVZuCUlWCEjdTVVUbA1NVmpIjNFQ6eoSCgA=="
 .p2align 6
 .option pop"#,

@@ -122,8 +122,8 @@ def ctrFinalX86_64 : Contract isa where
     let data : Region := ⟨s.gpr .rdx, (s.gpr .rcx).toNat⟩
     let sv : Region := ⟨s.gpr .r8, 64⟩
     let ret : Region := ⟨s.gpr .rsp, 8⟩
-    let stack := below (s.gpr .rsp) 3224
-    3224 ≤ (s.gpr .rsp).toNat ∧ s.rd = [sched] ∧ s.wr = [ctr, data, sv] ∧
+    let stack := below (s.gpr .rsp) 3232
+    3232 ≤ (s.gpr .rsp).toNat ∧ s.rd = [sched] ∧ s.wr = [ctr, data, sv] ∧
       sched.Disjoint ctr ∧ sched.Disjoint data ∧ sched.Disjoint sv ∧ ctr.Disjoint data ∧ ctr.Disjoint sv ∧
       data.Disjoint sv ∧
       ret.Disjoint sched ∧ ret.Disjoint ctr ∧ ret.Disjoint data ∧ ret.Disjoint sv ∧
@@ -138,11 +138,11 @@ def ctrFinalX86_64 : Contract isa where
       s₁.gpr .rcx = s₂.gpr .rcx ∧ s₁.gpr .r8 = s₂.gpr .r8 ∧ s₁.gpr .rsp = s₂.gpr .rsp ∧ s₁.mxcsr = s₂.mxcsr
 
 /-- The contract the frame needs: the shared one, with `save`, 64 bytes, as a
-fifth argument, and 3224 bytes of stack (the return address of `vg_sm4_ctr`,
+fifth argument, and 3232 bytes of stack (the return address of `vg_sm4_ctr`,
 and its frame and calls). -/
 abbrev ctrFinalScratchContract : Contract isa :=
   Sig.scratchContract X86_64.abi Spec.Sm4.ctrFinalSig "save" .u64 8 (Curry.const (fun _ => True) _)
-    (Proof.Sm4.ctrFinalPost X86_64.abi.ptrBits) true 3224
+    (Proof.Sm4.ctrFinalPost X86_64.abi.ptrBits) true 3232
 
 /-- A state satisfying the precondition (no data). -/
 def ctrFinalSat : State where
@@ -168,11 +168,11 @@ theorem ctrFramed_spSafe : SpSafe ctrFramed := SpSafe.of_all (Code.all_of_spTest
 
 theorem ctrFramed_mx : ctrFramed.allInstrs (fun i => !loadsMxcsr i) = true := by lit_decide
 
-theorem ctrFramed_depth : ctrFramed.x86_64Depth = 3216 := by lit_decide
+theorem ctrFramed_depth : ctrFramed.x86_64Depth = 3224 := by lit_decide
 
 /-- The callee's contract at a call. -/
 abbrev calleeK : Contract isa :=
-  Spec.Sm4.ctrSig.contract X86_64.abi (post := Proof.Sm4.ctrPost X86_64.abi.ptrBits) (writeArgs := true) (stack := 3216)
+  Spec.Sm4.ctrSig.contract X86_64.abi (post := Proof.Sm4.ctrPost X86_64.abi.ptrBits) (writeArgs := true) (stack := 3224)
 
 /-- `vg_sm4_ctr` meets its contract. -/
 theorem ctrFramed_ok : Verified X86_64.target ctrFramed calleeK := ctr_framed
@@ -193,19 +193,19 @@ theorem callee_bufs (W C D : Addr) {n : Nat} (hn : n < 2 ^ 64) :
 
 theorem callee_pre {s : State} {W C D : Addr} {n : Nat} (hrdi : s.gpr .rdi = W) (hrsi : s.gpr .rsi = C)
     (hrdx : s.gpr .rdx = D) (hrcx : s.gpr .rcx = BitVec.ofNat 64 n) (hn : n < 2 ^ 64)
-    (hsp : 3224 ≤ (s.gpr .rsp).toNat)
+    (hsp : 3232 ≤ (s.gpr .rsp).toNat)
     (dWC : (⟨W, 128⟩ : Region).Disjoint ⟨C, 16⟩) (dWD : (⟨W, 128⟩ : Region).Disjoint ⟨D, 16 * n⟩)
     (dCD : (⟨C, 16⟩ : Region).Disjoint ⟨D, 16 * n⟩)
-    (hstk : ∀ r ∈ ([⟨W, 128⟩, ⟨C, 16⟩, ⟨D, 16 * n⟩] : List Region), (below (s.gpr .rsp) 3224).Disjoint r)
+    (hstk : ∀ r ∈ ([⟨W, 128⟩, ⟨C, 16⟩, ⟨D, 16 * n⟩] : List Region), (below (s.gpr .rsp) 3232).Disjoint r)
     (fW : W.toNat + 128 ≤ 2 ^ 64) (fC : C.toNat + 16 ≤ 2 ^ 64) (fD : D.toNat + 16 * n ≤ 2 ^ 64) :
     calleeK.pre (s.callEntry.withRegions [⟨W, 128⟩] [⟨C, 16⟩, ⟨D, 16 * n⟩]) := by
   unfold calleeK
   rw [pre_regs (by decide) (by decide), callee_args hrdi hrsi hrdx hrcx, callee_bufs W C D hn]
   obtain hsp8 : (s.gpr .rsp - 8).toNat = (s.gpr .rsp).toNat - 8 := by
     rw [BitVec.toNat_sub_of_le (by rw [BitVec.le_def]; simp; omega_using [hsp])]; rfl
-  obtain hret : Region.Sub ⟨s.gpr .rsp - 8, 8⟩ (below (s.gpr .rsp) 3224) :=
+  obtain hret : Region.Sub ⟨s.gpr .rsp - 8, 8⟩ (below (s.gpr .rsp) 3232) :=
     Offset.sub_below _ (by decide) (by decide)
-  obtain hcal : Region.Sub (below (s.gpr .rsp - 8) 3216) (below (s.gpr .rsp) 3224) := below_callee _ 3216
+  obtain hcal : Region.Sub (below (s.gpr .rsp - 8) 3224) (below (s.gpr .rsp) 3232) := below_callee _ 3224
   refine ⟨.inr (by rw [State.withRegions_gpr, State.callEntry_rsp, hsp8]; omega_using [hsp]), rfl, rfl, ?_, ?_, ?_, ?_⟩
   · simp only [List.pairwise_cons, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq,
       List.Pairwise.nil, Bool.true_or, Bool.false_or, forall_const, and_true]
@@ -262,7 +262,7 @@ abbrev kSv : Region := ⟨kV s₀, 64⟩
 abbrev kBk : Addr := kV s₀ + BitVec.ofNat 64 48
 abbrev kBlk : Region := ⟨kBk s₀, 16⟩
 /-- The stack the calls use. -/
-abbrev kStk : Region := below (fSp s₀) 3224
+abbrev kStk : Region := below (fSp s₀) 3232
 /-- The registers' values once `save` is in `rax`, and the memory once they
 are saved. -/
 abbrev kG : Reg → BitVec 64 := (s₀.setReg .rax (kV s₀)).gpr
@@ -283,7 +283,7 @@ end
 
 /-- The precondition, by name. -/
 structure KPre (s₀ : State) : Prop where
-  sp : 3224 ≤ (fSp s₀).toNat
+  sp : 3232 ≤ (fSp s₀).toNat
   rd : s₀.rd = [kSch s₀]
   wr : s₀.wr = [kIv s₀, fData s₀, kSv s₀]
   sch_iv : (kSch s₀).Disjoint (kIv s₀)
@@ -1021,7 +1021,7 @@ theorem final_ct : ConstantTime isa ctrFinalX86_64.pre ctrFinalX86_64.pub ctrFin
 
 theorem ctrFinal_spSafe : ctrFinal.all (fun i => !X86_64.isa.writesSp i) = true := Code.all_of_spTest (by lit_decide)
 
-theorem ctrFinal_xdepth : ctrFinal.x86_64Depth ≤ 3224 := by lit_decide
+theorem ctrFinal_xdepth : ctrFinal.x86_64Depth ≤ 3232 := by lit_decide
 
 theorem ctrFinal_verified : Verified X86_64.target ctrFinal ctrFinalScratchContract :=
   Verified.of_correct final_correct final_ct ctrFinal_implies
@@ -1031,13 +1031,13 @@ theorem ctrFinal_verified : Verified X86_64.target ctrFinal ctrFinalScratchContr
 `vg_sm4_ctr_final` has four argument words, so `save` is passed in `r8`: it
 runs its code in a frame of 72 bytes (`withStackScratch`), the quadword
 standing for the return address and `save`'s 64 bytes (the registers, then
-the block that held the last output block), which the cleanup zeroes. The code's calls use 3224 bytes below it, so 3296 in all. -/
+the block that held the last output block), which the cleanup zeroes. The code's calls use 3232 bytes below it, so 3304 in all. -/
 
 theorem ctrFinal_framed :
     Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratch 72 .r8 ctrFinal)
-      (Spec.Sm4.ctrFinalContract X86_64.abi 3296) :=
+      (Spec.Sm4.ctrFinalContract X86_64.abi 3304) :=
   X86_64.Verified.stackScratch (sig := Spec.Sm4.ctrFinalSig) (nm := "save") (e := .u64)
-    (n := 8) (post := Proof.Sm4.ctrFinalPost X86_64.abi.ptrBits) (wa := true) (stack := 3224)
+    (n := 8) (post := Proof.Sm4.ctrFinalPost X86_64.abi.ptrBits) (wa := true) (stack := 3232)
     (bytes := 72) ctrFinal_verified (by decide) (by decide) (by decide) ctrFinal_spSafe ctrFinal_xdepth
     (Proof.Sm4.ctrFinalPostOut_local _)
     (X86_64.sat_regs (by decide) (by decide) (by lit_decide) (by rw [Curry.apply_const]; trivial))

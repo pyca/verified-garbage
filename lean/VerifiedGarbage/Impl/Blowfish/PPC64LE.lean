@@ -30,6 +30,12 @@ pointer in `r15`, with `v0`–`v17`. ECB keeps the data pointer in `r16` and
 the blocks left in `r17`; key expansion, the pointer to the next entries in
 `r16` and the encryptions left in `r17`. The caller's `r14`–`r17` are kept
 in the working space, at `r6`.
+
+Every function calls the block function (`cipher`) as an internal function
+per direction, `vg_blowfish_encrypt_block` and `vg_blowfish_decrypt_block`
+(`blockCall`), rather than inline it. ECB and key expansion, which call
+nothing else, keep the link register in the working space after our
+caller's registers (`saveLr`, `restoreLr`).
 -/
 
 @[expose] public section
@@ -197,11 +203,32 @@ def storeBlock : List Instr :=
   [.storeRev .w xL ptr zero, .addi tmp ptr 4, .storeRev .w xR tmp zero, .addi ptr ptr 8,
    .subi cnt cnt 1]
 
+/-- The block function as the internal function that every function calls
+(`blockCall`): it sets `zero` again, since a call may change `r0`, then runs
+`cipher`. It calls nothing, so the link register keeps the return address. -/
+def blockBody (up : Bool) : Prog isa := .seq (.block [.li zero 0]) (cipher up)
+
+/-- The internal function's name. -/
+def blockName (up : Bool) : String := if up then "vg_blowfish_encrypt_block" else "vg_blowfish_decrypt_block"
+
+/-- A call of the block function. -/
+def blockCall (up : Bool) : Prog isa := .call (blockName up) (blockBody up)
+
+/-- Where ECB and key expansion keep the link register: the slot after our
+caller's registers in the working space, at `r6`. -/
+def lrOff : Nat := 32
+
+/-- The link register to its slot, through `r12`. -/
+def saveLr : List Instr := [.mflr tmp, .store .d tmp .r6 lrOff]
+
+/-- The link register back from its slot, through `r12`. -/
+def restoreLr : List Instr := [.load .d tmp .r6 lrOff, .mtlr tmp]
+
 def ecb (up : Bool) : Prog isa :=
-  .seq (.block (save ++ [.li zero 0, .logic .or ptr .r4 .r4, .logic .or cnt .r5 .r5]))
+  .seq (.block (save ++ saveLr ++ [.li zero 0, .logic .or ptr .r4 .r4, .logic .or cnt .r5 .r5]))
     (.seq (.ite (.zero .d cnt) (.block [])
-        (.loop (.seq (.block loadBlock) (.seq (cipher up) (.block storeBlock))) (.nonzero .d cnt)))
-      (.block restore))
+        (.loop (.seq (.block loadBlock) (.seq (blockCall up) (.block storeBlock))) (.nonzero .d cnt)))
+      (.block (restoreLr ++ restore)))
 
 def encrypt : Prog isa := ecb true
 def decrypt : Prog isa := ecb false
@@ -248,7 +275,7 @@ def storeP : List Instr :=
 
 /-- The first nine encryptions replace the P-array, a pair of entries each. -/
 def encryptP : Prog isa :=
-  .seq (.block [.addi ptr sch pOff, .li cnt 9]) (.loop (.seq (cipher true) (.block storeP)) (.nonzero .d cnt))
+  .seq (.block [.addi ptr sch pOff, .li cnt 9]) (.loop (.seq (blockCall true) (.block storeP)) (.nonzero .d cnt))
 
 /-- The bytes of the word in `x` into the planes of the S-box entry at
 `ptr + e`. -/
@@ -266,11 +293,11 @@ def storeS : Prog isa :=
 
 /-- The other 512 replace the S-boxes. -/
 def encryptS : Prog isa :=
-  .seq (.block [.logic .or ptr sch sch, .li cnt 512]) (.loop (.seq (cipher true) storeS) (.nonzero .d cnt))
+  .seq (.block [.logic .or ptr sch sch, .li cnt 512]) (.loop (.seq (blockCall true) storeS) (.nonzero .d cnt))
 
 def expandKey : Prog isa :=
-  .seq (.block (save ++ initSchedule)) (.seq keyP
+  .seq (.block (save ++ saveLr ++ initSchedule)) (.seq keyP
     (.seq (.block [.li zero 0, .logic .or sch .r5 .r5, .li xL 0, .li xR 0])
-      (.seq encryptP (.seq encryptS (.block restore)))))
+      (.seq encryptP (.seq encryptS (.block (restoreLr ++ restore))))))
 
 end VG.Impl.Blowfish.PPC64LE

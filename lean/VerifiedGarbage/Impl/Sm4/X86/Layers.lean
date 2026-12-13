@@ -136,6 +136,17 @@ def round (l : Lin) (e a b c d : Nat) : List Instr := preX e b c d ++ sboxCode +
 def rounds4 (l : Lin) : List Instr :=
   round l 0 0 1 2 3 ++ round l 1 1 2 3 0 ++ round l 2 2 3 0 1 ++ round l 3 3 0 1 2
 
+/-- The S-box, an internal function every round calls. -/
+def sboxFn : Prog isa := .block sboxCode
+
+/-- A round, calling the S-box. -/
+def roundP (l : Lin) (e a b c d : Nat) : Prog isa :=
+  .seq (.block (preX e b c d)) (.seq (.call "vg_sm4_sbox" sboxFn) (.block (lin l a)))
+
+/-- Four rounds, calling the S-box. -/
+def rounds4P (l : Lin) : Prog isa :=
+  .seq (roundP l 0 0 1 2 3) (.seq (roundP l 1 1 2 3 0) (.seq (roundP l 2 2 3 0 1) (roundP l 3 3 0 1 2)))
+
 /-! ## The round keys' planes -/
 
 /-- The round key at `ecx`, its bytes reversed (the word's bytes are

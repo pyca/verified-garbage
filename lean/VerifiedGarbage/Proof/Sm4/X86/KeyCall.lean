@@ -67,19 +67,21 @@ structure FramePre (s : State) : Prop where
   retSchedule : Region.Disjoint ⟨(s.gpr .esp).setWidth 64,4⟩ ⟨(arg s 1).setWidth 64,128⟩
   frameKey : (below (s.gpr .esp) 1448).Disjoint ⟨(arg s 0).setWidth 64,16⟩
   frameSchedule : (below (s.gpr .esp) 1448).Disjoint ⟨(arg s 1).setWidth 64,128⟩
+  sp4 : 1452 ≤ (s.gpr .esp).toNat
 
-theorem framePre_of {s : State} (hs : (Spec.Sm4.expandKeyContract abi 1448).pre s) : FramePre s := by
+theorem framePre_of {s : State} (hs : (Spec.Sm4.expandKeyContract abi 1452).pre s) : FramePre s := by
   sig_pre [Spec.Sm4.expandKeyContract, Spec.Sm4.expandKeySig, abi, argVal,
     argBytes, ↓reduceIte, Nat.reduceEqDiff, Nat.reduceDiv, List.sum_cons, List.sum_nil,
     Nat.reduceAdd, Nat.reduceMul] at hs
   obtain ⟨h1,h2,h3,h4,_,_,_,h8,_,h10,h11,_,_,_⟩ := hs
-  have hb : below (s.gpr .esp) 1448 = ⟨(s.gpr .esp).setWidth 64 - 1448#64,1448⟩ :=
-    congrArg (fun a : Addr => (⟨a,1448⟩ : Region))
-      (Taint.sub_setWidth (e := s.gpr .esp) (m := 1448) h1)
-  refine ⟨h1,?_,h3,h4,h8,?_,?_⟩
+  have hb : below (s.gpr .esp) 1452 = ⟨(s.gpr .esp).setWidth 64 - 1452#64,1452⟩ :=
+    congrArg (fun a : Addr => (⟨a,1452⟩ : Region))
+      (Taint.sub_setWidth (e := s.gpr .esp) (m := 1452) h1)
+  have hs : Region.Sub (below (s.gpr .esp) 1448) (below (s.gpr .esp) 1452) := below_sub (by decide) h1
+  refine ⟨by omega_using [h1],?_,h3,h4,h8,?_,?_,h1⟩
   · omega_using [h2]
-  · rw [hb]; exact h10
-  · rw [hb]; exact h11
+  · exact (show (below (s.gpr .esp) 1452).Disjoint _ by rw [hb]; exact h10).sub_left hs
+  · exact (show (below (s.gpr .esp) 1452).Disjoint _ by rw [hb]; exact h11).sub_left hs
 
 
 open VG.Impl.StackScratch.X86
@@ -206,10 +208,10 @@ theorem setupArgs_run {bytes : Nat} {u : State}
 
 
 theorem scratch_pre_congr {s t : State}
-    (hs : (Proof.Sm4.expandKeyScratchContract abi 179).pre s)
+    (hs : (Proof.Sm4.expandKeyScratchContract abi 179 4).pre s)
     (he : t.gpr .esp = s.gpr .esp) (ha : ∀ j < 3, arg t j = arg s j)
     (hr : t.rd = s.rd) (hw : t.wr = s.wr) :
-    (Proof.Sm4.expandKeyScratchContract abi 179).pre t := by
+    (Proof.Sm4.expandKeyScratchContract abi 179 4).pre t := by
   sig_pre [Proof.Sm4.expandKeyScratchContract,Proof.Sm4.expandKeyScratchSig,
     Spec.Sm4.expandKeySig,abi,argVal,argBytes,↓reduceIte,Nat.reduceEqDiff,
     Nat.reduceDiv,List.sum_cons,List.sum_nil,Nat.reduceAdd,Nat.reduceMul] at hs ⊢
@@ -268,23 +270,23 @@ theorem frame_setup_run {s : State} (hs : FramePre s) :
 
 def oldEntry (s : State) : State := narrow Spec.Sm4.expandKeySig .u64 179 1448 false s
 
-theorem oldEntry_facts {s : State} (hs : (Spec.Sm4.expandKeyContract abi 1448).pre s) :
-    (Proof.Sm4.expandKeyScratchContract abi 179).pre (oldEntry s) ∧
+theorem oldEntry_facts {s : State} (hs : (Spec.Sm4.expandKeyContract abi 1452).pre s) :
+    (Proof.Sm4.expandKeyScratchContract abi 179 4).pre (oldEntry s) ∧
     (oldEntry s).gpr .esp = s.gpr .esp - 1448#32 ∧
     (∀ j < 2, arg (oldEntry s) j = arg s j) ∧
     arg (oldEntry s) 2 = s.gpr .esp - 1448#32 + 16#32 := by
-  have hpre : (Proof.Sm4.expandKeyScratchContract abi 179).pre (oldEntry s) :=
+  have hpre : (Proof.Sm4.expandKeyScratchContract abi 179 4).pre (oldEntry s) :=
     narrow_pre (sig := Spec.Sm4.expandKeySig) (nm := "scratch") (e := .u64) (n := 179)
-      (bytes := 1448) (stack := 0)
+      (bytes := 1448) (stack := 4)
       (pre := Curry.const (fun _ : Mem => True) (Spec.Sm4.expandKeySig.words abi.ptrBits)) (by decide)
       (fun _ _ _ _ _ _ _ => by rw [Curry.apply_const]; trivial) hs
   have nf := narrow_facts (sig := Spec.Sm4.expandKeySig) (nm := "scratch") (e := .u64) (n := 179)
-    (bytes := 1448) (stack := 0) (by decide) hs
+    (bytes := 1448) (stack := 4) (by decide) hs
   obtain ⟨_,_,_,_,_,ha,hb⟩ := argsState_run (sig := Spec.Sm4.expandKeySig) (e := .u64) (n := 179)
-    (bytes := 1448) (stack := 0) hs (by decide)
+    (bytes := 1448) (stack := 4) hs (by decide)
   exact ⟨hpre,nf.1,fun j hj => ha j hj,hb⟩
 
-theorem oldEntry_regions {s : State} (hs : (Spec.Sm4.expandKeyContract abi 1448).pre s) :
+theorem oldEntry_regions {s : State} (hs : (Spec.Sm4.expandKeyContract abi 1452).pre s) :
     (oldEntry s).rd = [⟨(arg s 0).setWidth 64,16⟩,⟨(s.gpr .esp - 1444#32).setWidth 64,12⟩] ∧
     (oldEntry s).wr = [⟨(arg s 1).setWidth 64,128⟩,⟨(s.gpr .esp - 1432#32).setWidth 64,1432⟩] := by
   obtain ⟨hp,he,ha,hb⟩ := oldEntry_facts hs
@@ -300,22 +302,22 @@ theorem oldEntry_regions {s : State} (hs : (Spec.Sm4.expandKeyContract abi 1448)
     exact (VG.Offset.sub_ofNat_eq (s.gpr .esp) (a := 1444) (b := 1448) (by decide)).symm
   have hB : s.gpr .esp - 1448#32 + 16#32 = s.gpr .esp - 1432#32 := by
     exact (VG.Offset.sub_ofNat_eq (s.gpr .esp) (a := 1432) (b := 1448) (by decide)).symm
-  exact ⟨by rw [hp.2.1,h0,hA],by rw [hp.2.2.1,h1,hb,hB]⟩
+  exact ⟨by rw [hp.2.2.1,h0,hA],by rw [hp.2.2.2.1,h1,hb,hB]⟩
 
 
-theorem shared_call_pre {s w : State} (hs : (Spec.Sm4.expandKeyContract abi 1448).pre s)
+theorem shared_call_pre {s w : State} (hs : (Spec.Sm4.expandKeyContract abi 1452).pre s)
     (he : w.gpr .esp = s.gpr .esp - 1444#32)
     (ha : ∀ j < 2, arg w.callEntry j = arg s j)
     (hb : arg w.callEntry 2 = s.gpr .esp - 1444#32 + 12#32)
     (hr : w.rd = s.rd) (hw : w.wr = (allocFrame 1444 s).wr) :
     let n := oldEntry s
-    (Proof.Sm4.expandKeyScratchContract abi 179).pre (w.callEntry.withRegions n.rd n.wr) ∧
+    (Proof.Sm4.expandKeyScratchContract abi 179 4).pre (w.callEntry.withRegions n.rd n.wr) ∧
     Covers (n.rd ++ n.wr) (w.rd ++ w.wr) ∧ Covers n.wr w.wr := by
   intro n
   obtain ⟨np,ne,na,nb⟩ := oldEntry_facts hs
   obtain ⟨nr,nw⟩ := oldEntry_regions hs
   have hp := framePre_of hs
-  have p : (Proof.Sm4.expandKeyScratchContract abi 179).pre (w.callEntry.withRegions n.rd n.wr) := by
+  have p : (Proof.Sm4.expandKeyScratchContract abi 179 4).pre (w.callEntry.withRegions n.rd n.wr) := by
     refine scratch_pre_congr np ?_ ?_ rfl rfl
     · rw [State.withRegions_gpr,State.callEntry_esp,he,ne,BitVec.sub_sub]
       rfl
@@ -365,7 +367,7 @@ theorem shared_call_pre {s w : State} (hs : (Spec.Sm4.expandKeyContract abi 1448
   · exact Covers.right write_cover
 
 
-theorem scratch_post {s t : State} (hp : (Proof.Sm4.expandKeyScratchContract abi 179).post s t) :
+theorem scratch_post {s t : State} (hp : (Proof.Sm4.expandKeyScratchContract abi 179 4).post s t) :
     Spec.Sm4.scheduleAt t.mem ((arg s 1).setWidth 64) =
       Spec.Sm4.expandKey (Spec.Sm4.blockAt s.mem ((arg s 0).setWidth 64)) := by
   sig_post [Proof.Sm4.expandKeyScratchContract,Proof.Sm4.expandKeyScratchSig,
@@ -376,7 +378,7 @@ theorem scratch_post {s t : State} (hp : (Proof.Sm4.expandKeyScratchContract abi
 theorem public_post {s t : State}
     (h : Spec.Sm4.scheduleAt t.mem ((arg s 1).setWidth 64) =
       Spec.Sm4.expandKey (Spec.Sm4.blockAt s.mem ((arg s 0).setWidth 64))) :
-    (Spec.Sm4.expandKeyContract abi 1448).post s t := by
+    (Spec.Sm4.expandKeyContract abi 1452).post s t := by
   sig_post [Spec.Sm4.expandKeyContract,Spec.Sm4.expandKeySig,abi,argVal,argBytes,↓reduceIte,Nat.reduceEqDiff,
     Nat.reduceDiv,List.sum_cons,List.sum_nil,Nat.reduceAdd,Nat.reduceMul]
   exact h
@@ -413,7 +415,9 @@ def keyBody : Prog isa := .seq (.block (setupArgs 1448))
     (.block (wipe 12 358)))
 
 theorem raw_nosp : NoSp Impl.Sm4.X86.expandKey := NoSp.of_all (by lit_decide)
-theorem raw_depth : stackUse Impl.Sm4.X86.expandKey = 0 := rfl
+theorem raw_depth : stackUse Impl.Sm4.X86.expandKey = 4 := by
+  simp [Impl.Sm4.X86.expandKey, Impl.Sm4.X86.keyBody, Impl.Sm4.X86.rounds4P, Impl.Sm4.X86.roundP,
+    Impl.Sm4.X86.sboxFn, stackUse]
 
 theorem keyBody_nosp : NoSp keyBody := by
   intro i hi
@@ -423,8 +427,8 @@ theorem keyBody_nosp : NoSp keyBody := by
   · exact raw_nosp i hi
   · exact wipe_noSp 12 358 i hi
 
-theorem keyBody_depth : stackUse keyBody = 4 := by
-  show max 0 (max (stackUse Impl.Sm4.X86.expandKey + 4) 0) = 4
+theorem keyBody_depth : stackUse keyBody = 8 := by
+  show max 0 (max (stackUse Impl.Sm4.X86.expandKey + 4) 0) = 8
   rw [raw_depth]
   rfl
 
@@ -440,7 +444,7 @@ theorem framed_nosp : NoSp Impl.Sm4.X86.expandKeyFramed := by
   · exact keyBody_nosp i hi
   · rfl
 
-theorem framed_depth : stackUse Impl.Sm4.X86.expandKeyFramed = 1448 := by
+theorem framed_depth : stackUse Impl.Sm4.X86.expandKeyFramed = 1452 := by
   rw [framed_code,stackUse,keyBody_depth]
   rfl
 
@@ -507,7 +511,7 @@ theorem wipe_finish {s u : State} (hp : FramePre s)
       exact dS),hs]
 
 
-theorem framed_wp {s : State} (hs : (Spec.Sm4.expandKeyContract abi 1448).pre s) :
+theorem framed_wp {s : State} (hs : (Spec.Sm4.expandKeyContract abi 1452).pre s) :
     WP isa Impl.Sm4.X86.expandKeyFramed s (Finished s) := by
   have hp := framePre_of hs
   rw [framed_code]
@@ -526,7 +530,7 @@ theorem framed_wp {s : State} (hs : (Spec.Sm4.expandKeyContract abi 1448).pre s)
   have noAx : ∀ r ∈ calleeSaved,r ≠ Reg.eax := by decide
   have hd : stackUse Impl.Sm4.X86.expandKey + 4 ≤ (w.gpr .esp).toNat := by
     rw [raw_depth,he,sub_toNat (by omega_using [hp.sp])]
-    omega_using [hp.sp]
+    omega_using [hp.sp4]
   unfold keyBody
   refine WP.seq ⟨t,w,Exec.block e,?_⟩
   refine WP.seq (WP.call Proof.Sm4.X86.expandKey_verified.1 raw_nosp hd pre cov covw ?_)
@@ -540,12 +544,12 @@ theorem framed_wp {s : State} (hs : (Spec.Sm4.expandKeyContract abi 1448).pre s)
   rw [vm,a 1 (by decide),a 0 (by decide),ki] at sched
   exact wipe_finish hp heU hwU hgU sched
 
-theorem framed_correct (s : State) (hs : (Spec.Sm4.expandKeyContract abi 1448).pre s) :
+theorem framed_correct (s : State) (hs : (Spec.Sm4.expandKeyContract abi 1452).pre s) :
     ∃ t u, Exec isa Impl.Sm4.X86.expandKeyFramed s t u ∧ abiPreserved s u ∧
-      (Spec.Sm4.expandKeyContract abi 1448).post s u := by
+      (Spec.Sm4.expandKeyContract abi 1452).post s u := by
   obtain ⟨t,u,he,hg,hp⟩ := framed_wp hs
   have hs' := framePre_of hs
-  have ff := Exec.frameSp he framed_nosp (by rw [framed_depth]; exact hs'.sp)
+  have ff := Exec.frameSp he framed_nosp (by rw [framed_depth]; exact hs'.sp4)
   rw [framed_depth,hs'.wr] at ff
   refine ⟨t,u,he,⟨hg,?_⟩,public_post hp⟩
   apply ff.readW (r := ⟨(s.gpr .esp).setWidth 64,4⟩) (Region.contains_self _ _) ?_ (by decide)
@@ -553,10 +557,10 @@ theorem framed_correct (s : State) (hs : (Spec.Sm4.expandKeyContract abi 1448).p
   simp only [List.cons_append,List.nil_append,List.mem_cons,List.not_mem_nil,or_false] at hr
   rcases hr with rfl | rfl
   · exact hs'.retSchedule
-  · exact Scrub.ret_slot_disjoint hs'.sp _ (List.mem_singleton_self _)
+  · exact Scrub.ret_slot_disjoint hs'.sp4 _ (List.mem_singleton_self _)
 
 
-theorem framed_pub {s t : State} (hp : (Spec.Sm4.expandKeyContract abi 1448).pub s t) :
+theorem framed_pub {s t : State} (hp : (Spec.Sm4.expandKeyContract abi 1452).pub s t) :
     s.gpr .esp = t.gpr .esp ∧ ∀ j < 2,arg s j = arg t j := by
   sig_pub [Spec.Sm4.expandKeyContract,Spec.Sm4.expandKeySig,abi,argVal,argBytes,↓reduceIte,Nat.reduceEqDiff,
     Nat.reduceDiv,List.sum_cons,List.sum_nil,Nat.reduceAdd,Nat.reduceMul] at hp
@@ -575,16 +579,16 @@ structure CallSetup (s w : State) : Prop where
   wr : w.wr = (allocFrame 1444 s).wr
 
 theorem scratch_pub_of {s t : State} (he : s.gpr .esp = t.gpr .esp)
-    (ha : ∀ j < 3,arg s j = arg t j) : (Proof.Sm4.expandKeyScratchContract abi 179).pub s t := by
+    (ha : ∀ j < 3,arg s j = arg t j) : (Proof.Sm4.expandKeyScratchContract abi 179 4).pub s t := by
   sig_pub [Proof.Sm4.expandKeyScratchContract,Proof.Sm4.expandKeyScratchSig,
     Spec.Sm4.expandKeySig,abi,argVal,argBytes,↓reduceIte,Nat.reduceEqDiff,
     Nat.reduceDiv,List.sum_cons,List.sum_nil,Nat.reduceAdd,Nat.reduceMul]
   exact ⟨he,ha 0 (by decide),ha 1 (by decide),ha 2 (by decide)⟩
 
 theorem shared_call_ct {s t a b : State}
-    (hs : (Spec.Sm4.expandKeyContract abi 1448).pre s)
-    (ht : (Spec.Sm4.expandKeyContract abi 1448).pre t)
-    (hp : (Spec.Sm4.expandKeyContract abi 1448).pub s t)
+    (hs : (Spec.Sm4.expandKeyContract abi 1452).pre s)
+    (ht : (Spec.Sm4.expandKeyContract abi 1452).pre t)
+    (hp : (Spec.Sm4.expandKeyContract abi 1452).pub s t)
     (hA : CallSetup s a) (hB : CallSetup t b) :
     RelCT isa (fun x y => x = a ∧ y = b)
       (.call "vg_sm4_expand_key_shared" Impl.Sm4.X86.expandKey) (fun _ _ => True) := by
@@ -598,7 +602,7 @@ theorem shared_call_ct {s t a b : State}
   rw [er,ew] at pb cb
   rw [ew] at wb
   have esp : a.gpr .esp = b.gpr .esp := by rw [hA.sp,hB.sp,he]
-  have pub : (Proof.Sm4.expandKeyScratchContract abi 179).pub
+  have pub : (Proof.Sm4.expandKeyScratchContract abi 179 4).pub
       (a.callEntry.withRegions (oldEntry s).rd (oldEntry s).wr)
       (b.callEntry.withRegions (oldEntry s).rd (oldEntry s).wr) := by
     apply scratch_pub_of
@@ -617,8 +621,8 @@ theorem shared_call_ct {s t a b : State}
   exact ⟨pa,pb,pub,ca,wa,cb,wb,esp⟩
 
 
-theorem framed_ct : ConstantTime isa (Spec.Sm4.expandKeyContract abi 1448).pre
-    (Spec.Sm4.expandKeyContract abi 1448).pub Impl.Sm4.X86.expandKeyFramed := by
+theorem framed_ct : ConstantTime isa (Spec.Sm4.expandKeyContract abi 1452).pre
+    (Spec.Sm4.expandKeyContract abi 1452).pub Impl.Sm4.X86.expandKeyFramed := by
   apply RelCT.constantTime
   rw [framed_code]
   apply RelCT.frameAlloc (R := fun _ _ => True)
@@ -664,8 +668,8 @@ theorem framed_ct : ConstantTime isa (Spec.Sm4.expandKeyContract abi 1448).pre
           have ptrace := tr1.trans ((congrArg (setupTrace 1448) ea).trans tr2.symm)
           exact ⟨by rw [ptrace,ctrace,wtrace],trivial⟩
 
-public theorem framed_verified : Verified target Impl.Sm4.X86.expandKeyFramed (Spec.Sm4.expandKeyContract abi 1448) :=
-  ⟨framed_correct,framed_ct,Proof.Sm4.X86.expandKeyFrameSat_pre⟩
+public theorem framed_verified : Verified target Impl.Sm4.X86.expandKeyFramed (Spec.Sm4.expandKeyContract abi 1452) :=
+  ⟨framed_correct,framed_ct,Proof.Sm4.X86.expandKeyFrameSat_pre1452⟩
 
 def headerStore : Prog isa := .block [.movdquStore ⟨.esp,0⟩ .xmm0]
 
@@ -721,20 +725,20 @@ theorem header_wp {s u : State} (hp : FramePre s) (hu : Finished s u) :
       exact hp.frameSchedule.symm)]
     exact hu.2
 
-theorem clean_wp {s : State} (hs : (Spec.Sm4.expandKeyContract abi 1448).pre s) :
+theorem clean_wp {s : State} (hs : (Spec.Sm4.expandKeyContract abi 1452).pre s) :
     WP isa Impl.Sm4.X86.expandKeyClean s (Finished s) := by
   exact WP.seq (WP.mono (framed_wp hs) fun _ hu => header_wp (framePre_of hs) hu)
 
-theorem clean_depth : stackUse Impl.Sm4.X86.expandKeyClean = 1448 := by
+theorem clean_depth : stackUse Impl.Sm4.X86.expandKeyClean = 1452 := by
   rw [Impl.Sm4.X86.expandKeyClean,stackUse,framed_depth]
   rfl
 
-theorem clean_correct (s : State) (hs : (Spec.Sm4.expandKeyContract abi 1448).pre s) :
+theorem clean_correct (s : State) (hs : (Spec.Sm4.expandKeyContract abi 1452).pre s) :
     ∃ t u, Exec isa Impl.Sm4.X86.expandKeyClean s t u ∧ abiPreserved s u ∧
-      (Spec.Sm4.expandKeyContract abi 1448).post s u := by
+      (Spec.Sm4.expandKeyContract abi 1452).post s u := by
   obtain ⟨t,u,he,hg,hp⟩ := clean_wp hs
   have hs' := framePre_of hs
-  have ff := Exec.frameSp he clean_nosp (by rw [clean_depth]; exact hs'.sp)
+  have ff := Exec.frameSp he clean_nosp (by rw [clean_depth]; exact hs'.sp4)
   rw [clean_depth,hs'.wr] at ff
   refine ⟨t,u,he,⟨hg,?_⟩,public_post hp⟩
   apply ff.readW (r := ⟨(s.gpr .esp).setWidth 64,4⟩) (Region.contains_self _ _) ?_ (by decide)
@@ -742,7 +746,7 @@ theorem clean_correct (s : State) (hs : (Spec.Sm4.expandKeyContract abi 1448).pr
   simp only [List.cons_append,List.nil_append,List.mem_cons,List.not_mem_nil,or_false] at hr
   rcases hr with rfl | rfl
   · exact hs'.retSchedule
-  · exact Scrub.ret_slot_disjoint hs'.sp _ (List.mem_singleton_self _)
+  · exact Scrub.ret_slot_disjoint hs'.sp4 _ (List.mem_singleton_self _)
 
 theorem header_ct : RelCT isa (fun s t => s.gpr .esp = t.gpr .esp)
     (.frame (.alloc 1448) headerStore (.free 1448)) (fun _ _ => True) := by
@@ -763,8 +767,8 @@ theorem header_ct : RelCT isa (fun s t => s.gpr .esp = t.gpr .esp)
           exact ee.2.symm
       exact ⟨(trace ea).trans (by rw [trace eb,allocFrame_esp,allocFrame_esp,he]),trivial⟩
 
-theorem clean_ct : ConstantTime isa (Spec.Sm4.expandKeyContract abi 1448).pre
-    (Spec.Sm4.expandKeyContract abi 1448).pub Impl.Sm4.X86.expandKeyClean := by
+theorem clean_ct : ConstantTime isa (Spec.Sm4.expandKeyContract abi 1452).pre
+    (Spec.Sm4.expandKeyContract abi 1452).pub Impl.Sm4.X86.expandKeyClean := by
   intro s t ts tt us ut ps pt pub es et
   cases es with
   | seq es1 es2 =>
@@ -775,7 +779,7 @@ theorem clean_ct : ConstantTime isa (Spec.Sm4.expandKeyContract abi 1448).pre
       have e2 := (header_ct _ _ _ _ _ _ sp es2 et2).1
       rw [e1,e2]
 
-public theorem clean_verified : Verified target Impl.Sm4.X86.expandKeyClean (Spec.Sm4.expandKeyContract abi 1448) :=
-  ⟨clean_correct,clean_ct,Proof.Sm4.X86.expandKeyFrameSat_pre⟩
+public theorem clean_verified : Verified target Impl.Sm4.X86.expandKeyClean (Spec.Sm4.expandKeyContract abi 1452) :=
+  ⟨clean_correct,clean_ct,Proof.Sm4.X86.expandKeyFrameSat_pre1452⟩
 
 end VG.Proof.Sm4.X86.KeyCall

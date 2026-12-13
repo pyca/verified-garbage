@@ -14,17 +14,17 @@
 /// * `key` must be valid for reads of 16 bytes.
 /// * `schedule` must be valid for reads and writes of 128 bytes.
 /// * `schedule` must not overlap `key` (distinct Rust objects never do).
-/// * Neither `key` nor `schedule` may overlap the return address on the stack or the 3160 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * Neither `key` nor `schedule` may overlap the return address on the stack or the 3168 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_sm4_expand_key(key: *const [u8; 16], schedule: *mut [u8; 128]) {
     core::arch::naked_asm!(
         r#".base64 "SIPsCA=="
 call {vg_sm4_expand_key_core}
-.base64 "SIPECGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhMiRwkSIHsUAwAALlADAAA"
+.base64 "SIPECGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhMiRwkSIHsWAwAALlADAAA"
 20:
-.base64 "8w9/BAzzD39EDPDzD39EDODzD39EDNCD6UA="
+.base64 "8w9/RAwI8w9/RAz48w9/RAzo8w9/RAzYg+lA"
 jne 20b
-.base64 "8w9/BCRIgcRQDAAASIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
+.base64 "8w9/RCQITIkcJEiBxFgMAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_sm4_expand_key_core = sym super::sm4::vg_sm4_expand_key_core::vg_sm4_expand_key_core,
     )
@@ -165,6 +165,10 @@ pub(crate) mod vg_sm4_ctr32;
 #[rustfmt::skip]
 #[path = "internal/vg_sm4_expand_key_core.rs"]
 pub(crate) mod vg_sm4_expand_key_core;
+
+#[rustfmt::skip]
+#[path = "internal/vg_sm4_sbox.rs"]
+pub(crate) mod vg_sm4_sbox;
 
 #[rustfmt::skip]
 #[path = "internal/vg_sm4_table_decrypt.rs"]
