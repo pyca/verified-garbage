@@ -179,3 +179,10 @@ DOIT: VPERMT2Q 0x7e, VPERMT2D 0x7e, VPERMI2Q 0x76 listed in Intel's DOIT Table 1
 | kfrt0 | same | | -8.64% | -4.82/-4.70/+0.29 | EMR 8573C | 49063349887 | |
 | kfrt (reference) | p384-ifma-kfrt | -35,712 | -8.63 / -6.53 / -7.84% | EMR / GNR / Zen4 | | 49061054413 / 49061276295 / 49061546609 | 20,393 (corrected: kfrt's 20,825 counted vmovq stores as p5) |
 Local: main 8807, kfrt 8182, kfrt0 8170.
+
+## Round 7 (kfr0) - cancelled by the coordinator
+Built bench/p384-ifma-kfr0 (fe982bfb, pushed): kfr's ternlog-tree selection on the entry layout + kfrt0's no-TCB avoidances.
+Checks done: cargo test p384 (IFMA config) passes; form audit 115 forms, only the same 3 E5Op register combinations as kfrt0;
+mul8n interval tables identical (0 violations); Python model of the tree selection text matches the plain table (300 cases).
+Local only: main 8806, kfr 8637, kfr0 8522 (-3.2%), kfrt0 8138. Port model 21,005. Code 31,296 B (net -36,352).
+CI run 49064983731 cancelled before measuring. Spec written anyway: agent-ifma-scratch/kfr0_spec.md.
