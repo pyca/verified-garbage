@@ -344,8 +344,9 @@ end
 /-!
 # A round of bitsliced Camellia on ARMv7
 
-`round_ok`: with the half `D1` (or `D2`) in its slots, the other half in
-its slots and the subkey's planes at `kp`, `round off src dst` leaves
+`roundG_wp`: with the half `D1` (or `D2`) in its slots, the other half in
+its slots and the subkey's planes at `kp`, a round whose S-boxes are steps
+that `SboxPost` describes (`roundK`'s calls) leaves
 `d2 ^ F(d1, k)` in the other half's slots, keeping the first half's and
 writing only the slots below the table. The layers are composed from their
 checks (`Linear.lean`, `Sbox.lean`) and `W32.round_rel`.
@@ -470,13 +471,6 @@ def SboxPost (s s' : State) : Prop :=
     (s'.gpr (q j)).getLsbD p = (Spec.Camellia.sbox1 (W32.bsByte (fun k => s.gpr (q k)) p)).getLsbD j) ∧
   s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp ∧ (∀ r, r ∉ layerWrites → s'.gpr r = s.gpr r) ∧
   Frame [⟨State.addr (s.gpr sb), 4 * 32⟩] s.mem s'.mem
-
-/-- The inline S-box, as an S-box step. -/
-theorem sbox_step {s : State} (hok : Ok layerCfg s) : WP isa (.block Impl.Camellia.Arm.sboxCode) s (SboxPost s) := by
-  obtain ⟨s', h, sx, rd, wr, sp, o, f⟩ := sbox_ok (ok_sbox hok)
-  exact WP.of_runBlock ⟨s', h, sx, rd, wr, sp, o, f.sub fun r hr => by
-    simp only [List.mem_singleton] at hr; subst hr
-    exact ⟨_, List.mem_singleton_self _, by simp only [slotRegion, sboxCfg]; exact Region.sub_prefix (by decide)⟩⟩
 
 /-- A round, with the subkey at word `off` of `kp`, its S-boxes the step `S`. -/
 theorem roundG_wp (S : Prog isa) (hS : ∀ t, Ok layerCfg t → WP isa S t (SboxPost t)) {off src dst : Nat}
@@ -692,43 +686,5 @@ theorem roundG_wp (S : Prog isa) (hS : ∀ t, Ok layerCfg t → WP isa S t (Sbox
     obtain g₄ : Frame [slotRegion layerCfg s] s₃.mem s₄.mem := f₄.sub (sbs b₃)
     obtain g₅ : Frame [slotRegion layerCfg s] s₄.mem s₅.mem := by rw [← e₄]; exact f₅
     exact f₁.trans (g₂.trans (g₃.trans (g₄.trans g₅)))
-
-theorem runBlock_of_wp {is : List Instr} {s : State} {Q : State → Prop} (h : WP isa (.block is) s Q) :
-    ∃ s', runBlock isa is s = some s' ∧ Q s' := by
-  induction is generalizing s with
-  | nil => exact ⟨s, rfl, WP.block_nil_iff.mp h⟩
-  | cons i is ih =>
-    obtain ⟨s₁, h₁, h'⟩ := WP.block_cons_iff.mp h
-    obtain ⟨s', h₂, hq⟩ := ih h'
-    exact ⟨s', by rw [show runBlock isa (i :: is) s = (isa.exec i s).bind (runBlock isa is) from rfl, h₁,
-      Option.bind_some, h₂], hq⟩
-
-/-- A round, with the subkey at word `off` of `kp`, its S-boxes inline. -/
-theorem round_ok {off src dst : Nat}
-    (hA : check (lanes 32 11) layerCfg (linExt 32) (preL off src) preEnv
-      (linPostG 11 (qOuts (preG off src)) [] halvesSlots preEnv) = true)
-    (hC : check (lanes 32 12) layerCfg (linExt 40) (midLR off src) midEnv
-      (linPostG 12 (qOuts (midG off src)) ylOuts halvesSlots midEnv) = true)
-    (hE : check (lanes 32 11) linCfg (linExt 48) (postP dst) postEnv
-      (linPostG 11 [] (postOuts dst) (otherSlots dst) postEnv) = true)
-    (hall : (layerKeep.all fun r =>
-      (preL off src ++ midLR off src ++ postP dst).all fun i => !clobbers i r) = true)
-    (hcase : RoundCase off src dst)
-    {s : State} (hok : Ok layerCfg s) {d1 d2 : Nat → BitVec 64} {k : BitVec 64}
-    (hQ : W32.HalfRel (half s src) d1) (hK : W32.HalfRel (fun i => keyW s (off + i)) fun _ => k)
-    (hR : W32.HalfRel (half s dst) d2) :
-    ∃ s', runBlock isa (round off src dst) s = some s' ∧
-      W32.HalfRel (half s' dst) (fun b => d2 b ^^^ Spec.Camellia.f (d1 b) k) ∧
-      (∀ i < 16, slotW s' (src + i) = slotW s (src + i)) ∧
-      s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp ∧ (∀ r, r ∉ layerWrites → s'.gpr r = s.gpr r) ∧
-      Frame [slotRegion layerCfg s] s.mem s'.mem := by
-  refine runBlock_of_wp ?_
-  have hw := roundG_wp (.block Impl.Camellia.Arm.sboxCode) (fun _ ht => sbox_step ht) hA hC hE hall hcase hok hQ hK hR
-  rw [round]
-  simp only [List.append_assoc]
-  refine WP.block_append_iff.mpr (WP.mono (WP.seq_iff.mp hw) fun _ h => ?_)
-  refine WP.block_append_iff.mpr (WP.mono (WP.seq_iff.mp h) fun _ h => ?_)
-  refine WP.block_append_iff.mpr (WP.mono (WP.seq_iff.mp h) fun _ h => ?_)
-  exact WP.block_append_iff.mpr (WP.seq_iff.mp h)
 
 end VG.Proof.Camellia.Arm

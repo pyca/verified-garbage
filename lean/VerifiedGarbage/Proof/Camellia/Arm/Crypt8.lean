@@ -4,6 +4,7 @@ public import VerifiedGarbage.Proof.Camellia.Layout32
 import VerifiedGarbage.Proof.Camellia.Common
 import VerifiedGarbage.Proof.Framework.Arm.RegUpd
 import VerifiedGarbage.Proof.Framework.Arm.Exec
+import VerifiedGarbage.Proof.Framework.Arm.CallBody
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.PlainSimp
 public import VerifiedGarbage.Proof.Framework.Arm.Inline
@@ -578,7 +579,8 @@ With the table of bitsliced subkeys `E 0 … E (8 g + 1)` in the scratch
 buffer (`CorePre`), the groups of rounds of `crypt8` take the halves in
 their slots through `groups g E`. They write only the rounds' working space
 below the table and the slot of the group's end (`Ctx`). The rounds are
-`round_ok`, FL and FLINV `fl_ok` and `flinv_ok`; the pairs of rounds and the
+`roundK_wp`, whose S-boxes are calls of one function (`sboxCall_step`),
+FL and FLINV `fl_ok` and `flinv_ok`; the pairs of rounds and the
 groups of six are loops around them, whose invariants are the
 specification's `pair` and `group` (`Proof/Camellia/Words.lean`).
 -/
@@ -762,37 +764,6 @@ theorem addKp_ok (s : State) (n : Nat) (he : encodable (BitVec.ofNat 32 n) = tru
       some (s.setReg kp (s.gpr kp + BitVec.ofNat 32 n)) := by
   simp only [runBlock_cons, exec, Op2.eval, he, ↓reduceIte, Option.map_some, runStep_some, runBlock_nil]
 
-/-- A round, under `Ctx`, with the subkey at entry `m + off / 16`. -/
-theorem round_step {s₀ s : State} {nk : Nat} {E : Nat → BitVec 64} (hp : KeyCtx s₀ nk E) (hc : Ctx s₀ s)
-    {off src dst m : Nat}
-    (hA : check (lanes 32 11) layerCfg (linExt 32) (preL off src) preEnv
-      (linPostG 11 (qOuts (preG off src)) [] halvesSlots preEnv) = true)
-    (hC : check (lanes 32 12) layerCfg (linExt 40) (midLR off src) midEnv
-      (linPostG 12 (qOuts (midG off src)) ylOuts halvesSlots midEnv) = true)
-    (hE : check (lanes 32 11) linCfg (linExt 48) (postP dst) postEnv
-      (linPostG 11 [] (postOuts dst) (otherSlots dst) postEnv) = true)
-    (hcase : RoundCase off src dst)
-    (hk : AtEntry s (s₀.gpr sb) m) (hme : m + off / 16 < nk) (hm34 : m + 2 ≤ 34)
-    {X Y : Nat → BitVec 64} (hQ : W32.HalfRel (half s src) X) (hR : W32.HalfRel (half s dst) Y) :
-    ∃ s', runBlock isa (round off src dst) s = some s' ∧ Ctx s₀ s' ∧ s'.gpr kp = s.gpr kp ∧
-      W32.HalfRel (half s' dst) (fun b => Y b ^^^ Spec.Camellia.f (X b) (E (m + off / 16))) ∧
-      (∀ i < 16, slotW s' (src + i) = slotW s (src + i)) ∧
-      (∀ k, keySlot ≤ k → k < slots → slotW s' k = slotW s k) := by
-  have hK : W32.HalfRel (fun j => keyW s (off + j)) fun _ => E (m + off / 16) := by
-    have := hc.keyRel hp hk (e := off / 16) hme
-    rcases hcase with ⟨rfl, -⟩ | ⟨rfl, -⟩ <;> exact this
-  have hok := hc.ok hp hk hm34
-  obtain ⟨s', h', hD, hsrc, rd', wr', sp', o', f'⟩ :=
-    round_ok hA hC hE (round_all off src dst hcase) hcase hok hQ hK hR
-  have hfit := hp.scr.fit
-  rw [slots_eq] at hfit
-  refine ⟨s', h', hc.stepL rd' wr' (fun r h1 _ => o' r h1) f', o' _ (by decide), hD, hsrc, fun k h1 h2 => ?_⟩
-  simp only [slotW, o' sb (by decide)]
-  refine f'.readW (r := ⟨wordAddr (s.gpr sb) k, 4⟩) (Region.contains_self _ _) (fun r hr => ?_) (by decide)
-  simp only [List.mem_singleton] at hr; subst hr
-  simp only [slotRegion, layerCfg]
-  rw [hc.base]
-  exact slot_disjoint_base (by rw [slots_eq]; omega_arith) h2 h1
 
 theorem entry_beq (b : BitVec 32) {x y : Nat} (hx : x < 2 ^ 32) (hy : y < 2 ^ 32) :
     (b + BitVec.ofNat 32 x - (b + BitVec.ofNat 32 y) == 0) = decide (x = y) := by
@@ -821,22 +792,116 @@ theorem AtEntry.add {s s' : State} {b : BitVec 32} {m n : Nat} (hk : AtEntry s b
     (h : s'.gpr kp = s.gpr kp + BitVec.ofNat 32 (64 * n)) : AtEntry s' b (m + n) := by
   rw [AtEntry, h, hk, add_ofNat_ofNat]; congr 2; omega_arith
 
+/-- The S-box function, called: an S-box step. It keeps `lr` in `lrSlot`,
+which the S-box's spills (`sboxCfg`, slots 0–21) leave alone. -/
+theorem sboxCall_step {s : State} (hok : Ok layerCfg s) : WP isa sboxCall s (SboxPost s) := by
+  have hsb : s.callEntry.gpr sb = s.gpr sb := State.callEntry_gpr _ (by decide)
+  have hkp : s.callEntry.gpr kp = s.gpr kp := State.callEntry_gpr _ (by decide)
+  have hokc : Ok layerCfg s.callEntry := hok.congr hsb hkp rfl rfl
+  have hfit := hokc.slots
+  simp only [layerCfg, keySlot] at hfit
+  let a : Addr := wordAddr (s.callEntry.gpr sb) lrSlot
+  have ha : a = State.addr (s.callEntry.gpr sb) + BitVec.ofNat 64 (4 * lrSlot) :=
+    VG.Arm.addr_add (by unfold lrSlot; omega_arith)
+  let c₁ : State := { s.callEntry with mem := s.callEntry.mem.writeW a (s.callEntry.gpr .lr) }
+  have e₁ : exec (stS lrSlot .lr) s.callEntry = some c₁ :=
+    exec_str (by decide) (hokc.slotIn lrSlot (by decide))
+  have hok₁ : Ok layerCfg c₁ := hokc.congr rfl rfl rfl rfl
+  obtain ⟨c₂, h₂, sx₂, rd₂, wr₂, sp₂, o₂, f₂⟩ := sbox_ok (ok_sbox hok₁)
+  have b₂ : c₂.gpr sb = s.callEntry.gpr sb := o₂ sb (by decide)
+  have hld : c₂.mem.readW a 32 = s.callEntry.gpr .lr := by
+    rw [f₂.readW (r := ⟨a, 4⟩) (Region.contains_self _ _) (fun r hr => by
+      simp only [List.mem_singleton] at hr; subst hr
+      simp only [slotRegion, sboxCfg]
+      rw [ha, show c₁.gpr sb = s.callEntry.gpr sb from rfl]
+      exact Offset.disjoint_base _ (by decide) (by decide)) (by decide)]
+    exact Mem.readW_writeW_self32 _ _ _
+  let c₃ := c₂.setReg .lr (c₂.mem.readW a 32)
+  have e₃ : exec (ldS .lr lrSlot) c₂ = some c₃ := by
+    have := exec_ldr (s := c₂) (t := .lr) (n := sb) (off := 4 * lrSlot) (by decide) (by
+      obtain ⟨r, hr, hc⟩ := hok₁.slotIn lrSlot (by decide)
+      exact ⟨r, List.mem_append_right _ (by rw [wr₂]; exact hr), by rw [b₂]; exact hc⟩)
+    show exec (.ldr .lr sb (4 * lrSlot)) c₂ = some c₃
+    rw [this, b₂]
+  unfold sboxCall sboxFn
+  refine WP.callBody (WP.of_runBlock ⟨c₃, ?_, ?_, ?_⟩)
+  · rw [runBlock_app, runBlock_app, runBlock_cons, e₁, runStep_some, runBlock_nil, Option.bind_some, h₂,
+      Option.bind_some, runBlock_cons, e₃, runStep_some, runBlock_nil]
+  · rw [RegUpd.gpr_setReg_self, hld]
+  · have link : ∀ r, r ∉ layerWrites → r ∉ linkRegs := fun r h => by revert h; cases r <;> decide
+    refine ⟨fun j hj p hp => ?_, rd₂, wr₂, sp₂, fun r hr => ?_, ?_⟩
+    · rw [show c₃.gpr (q j) = c₂.gpr (q j) from RegUpd.gpr_setReg_of_ne _ _ (by unfold q; split <;> decide),
+        sx₂ j hj p hp]
+      congr 3
+      funext k
+      exact State.callEntry_gpr _ (by unfold q; split <;> decide)
+    · rw [show c₃.gpr r = c₂.gpr r from RegUpd.gpr_setReg_of_ne _ _ (fun e => hr (by rw [e]; decide)),
+        o₂ r hr]
+      exact State.callEntry_gpr _ (link r hr)
+    · show Frame _ s.mem c₂.mem
+      have g₁ : Frame [⟨State.addr (s.gpr sb), 4 * 32⟩] s.mem c₁.mem := by
+        show Frame _ s.callEntry.mem _
+        refine (Frame.refl _ _).writeW (List.mem_singleton_self _) _ ?_
+        show Region.Contains _ a 4
+        rw [ha, hsb]
+        exact Offset.contains_base _ (by decide) (by decide)
+      refine g₁.trans (f₂.sub fun r hr => ?_)
+      simp only [List.mem_singleton] at hr; subst hr
+      exact ⟨_, List.mem_singleton_self _, by
+        simp only [slotRegion, sboxCfg]; rw [show c₁.gpr sb = s.gpr sb from hsb]
+        exact Region.sub_prefix (by decide)⟩
+
+/-- A round of the key schedule, under `Ctx`, with the subkey at entry `m + off / 16`. -/
+theorem roundK_wp {s₀ s : State} {nk : Nat} {E : Nat → BitVec 64} (hp : KeyCtx s₀ nk E) (hc : Ctx s₀ s)
+    {off src dst m : Nat}
+    (hA : check (lanes 32 11) layerCfg (linExt 32) (preL off src) preEnv
+      (linPostG 11 (qOuts (preG off src)) [] halvesSlots preEnv) = true)
+    (hC : check (lanes 32 12) layerCfg (linExt 40) (midLR off src) midEnv
+      (linPostG 12 (qOuts (midG off src)) ylOuts halvesSlots midEnv) = true)
+    (hE : check (lanes 32 11) linCfg (linExt 48) (postP dst) postEnv
+      (linPostG 11 [] (postOuts dst) (otherSlots dst) postEnv) = true)
+    (hcase : RoundCase off src dst)
+    (hk : AtEntry s (s₀.gpr sb) m) (hme : m + off / 16 < nk) (hm34 : m + 2 ≤ 34)
+    {X Y : Nat → BitVec 64} (hQ : W32.HalfRel (half s src) X) (hR : W32.HalfRel (half s dst) Y) :
+    WP isa (roundK off src dst) s fun s' => Ctx s₀ s' ∧ s'.gpr kp = s.gpr kp ∧
+      W32.HalfRel (half s' dst) (fun b => Y b ^^^ Spec.Camellia.f (X b) (E (m + off / 16))) ∧
+      (∀ i < 16, slotW s' (src + i) = slotW s (src + i)) ∧
+      (∀ k, keySlot ≤ k → k < slots → slotW s' k = slotW s k) := by
+  have hK : W32.HalfRel (fun j => keyW s (off + j)) fun _ => E (m + off / 16) := by
+    have := hc.keyRel hp hk (e := off / 16) hme
+    rcases hcase with ⟨rfl, -⟩ | ⟨rfl, -⟩ <;> exact this
+  have hok := hc.ok hp hk hm34
+  refine WP.mono (roundG_wp sboxCall (fun _ h => sboxCall_step h) hA hC hE (round_all off src dst hcase) hcase hok
+    hQ hK hR) fun s' ⟨hD, hsrc, rd', wr', sp', o', f'⟩ => ?_
+  have hfit := hp.scr.fit
+  rw [slots_eq] at hfit
+  refine ⟨hc.stepL rd' wr' (fun r h1 _ => o' r h1) f', o' _ (by decide), hD, hsrc, fun k h1 h2 => ?_⟩
+  simp only [slotW, o' sb (by decide)]
+  refine f'.readW (r := ⟨wordAddr (s.gpr sb) k, 4⟩) (Region.contains_self _ _) (fun r hr => ?_) (by decide)
+  simp only [List.mem_singleton] at hr; subst hr
+  simp only [slotRegion, layerCfg]
+  rw [hc.base]
+  exact slot_disjoint_base (by rw [slots_eq]; omega_arith) h2 h1
+
 /-- The two rounds of a pair, `kp += 128` and the comparison of `kp` with the
 group's end. -/
-theorem pair_step {s₀ s : State} {nk : Nat} {E : Nat → BitVec 64} (hp : KeyCtx s₀ nk E) (hc : Ctx s₀ s)
+theorem pair_wp {s₀ s : State} {nk : Nat} {E : Nat → BitVec 64} (hp : KeyCtx s₀ nk E) (hc : Ctx s₀ s)
     {m : Nat} (hk : AtEntry s (s₀.gpr sb) m) (hm : m + 1 < nk) (hm34 : m + 2 ≤ 34)
     {S : Nat → BitVec 64 × BitVec 64} (hS : Halves s S) :
-    ∃ s', runBlock isa pairBody s = some s' ∧ Ctx s₀ s' ∧ AtEntry s' (s₀.gpr sb) (m + 2) ∧
+    WP isa pairBody s fun s' => Ctx s₀ s' ∧ AtEntry s' (s₀.gpr sb) (m + 2) ∧
       Halves s' (fun b => pair (E m) (E (m + 1)) (S b)) ∧
       s'.z = (s'.gpr kp - slotW s grpSlot == 0) ∧
       (∀ k, keySlot ≤ k → k < slots → slotW s' k = slotW s k) := by
   obtain ⟨h1, h2⟩ := hS
-  obtain ⟨s₁, e₁, c₁, k₁, d₁, o₁, a₁⟩ := round_step hp hc (off := 0) (src := d1Slot) (dst := d2Slot)
-    preL0_check mid0_check post2_check (.inl ⟨rfl, rfl, rfl⟩) hk (by omega_arith) hm34 h1 h2
+  unfold pairBody
+  refine WP.seq (WP.mono (roundK_wp hp hc (off := 0) (src := d1Slot) (dst := d2Slot)
+    preL0_check mid0_check post2_check (.inl ⟨rfl, rfl, rfl⟩) hk (by omega_arith) hm34 h1 h2)
+    fun s₁ ⟨c₁, k₁, d₁, o₁, a₁⟩ => ?_)
   have hk₁ : AtEntry s₁ (s₀.gpr sb) m := by rw [AtEntry, k₁]; exact hk
   have h1' : W32.HalfRel (half s₁ d1Slot) (fun b => (S b).1) := h1.congr fun i hi => o₁ i hi
-  obtain ⟨s₂, e₂, c₂, k₂, d₂, o₂, a₂⟩ := round_step hp c₁ (off := 16) (src := d2Slot) (dst := d1Slot)
-    preL16_check mid16_check post1_check (.inr ⟨rfl, rfl, rfl⟩) hk₁ (by omega_arith) hm34 d₁ h1'
+  refine WP.seq (WP.mono (roundK_wp hp c₁ (off := 16) (src := d2Slot) (dst := d1Slot)
+    preL16_check mid16_check post1_check (.inr ⟨rfl, rfl, rfl⟩) hk₁ (by omega_arith) hm34 d₁ h1')
+    fun s₂ ⟨c₂, k₂, d₂, o₂, a₂⟩ => ?_)
   have d₂' : W32.HalfRel (half s₂ d2Slot) (fun b => (S b).2 ^^^ Spec.Camellia.f (S b).1 (E (m + 0 / 16))) :=
     d₁.congr fun i hi => o₂ i hi
   let s₃ := s₂.setReg kp (s₂.gpr kp + BitVec.ofNat 32 128)
@@ -857,10 +922,9 @@ theorem pair_step {s₀ s : State} {nk : Nat} {E : Nat → BitVec 64} (hp : KeyC
   have kp₄ : (subFlags (s₃.setReg t0 (slotW s₃ grpSlot)) (s₃.gpr kp) (slotW s₃ grpSlot)).gpr kp =
       s.gpr kp + BitVec.ofNat 32 128 := by
     rw [subFlags_gpr, RegUpd.gpr_setReg_of_ne _ _ (by decide), RegUpd.gpr_setReg_self, k₂, k₁]
-  refine ⟨subFlags (s₃.setReg t0 (slotW s₃ grpSlot)) (s₃.gpr kp) (slotW s₃ grpSlot), ?_, ?_, ?_, ⟨?_, ?_⟩, ?_,
-    fun k h1 h2 => ?_⟩
-  · rw [pairBody, runBlock_app, runBlock_app, e₁, Option.bind_some, e₂, Option.bind_some,
-      show ([.dp .add kp kp (.imm 128), ldS t0 grpSlot, .cmp kp (.reg t0)] : List Instr) =
+  refine WP.of_runBlock ⟨subFlags (s₃.setReg t0 (slotW s₃ grpSlot)) (s₃.gpr kp) (slotW s₃ grpSlot), ?_, ?_, ?_,
+    ⟨?_, ?_⟩, ?_, fun k h1 h2 => ?_⟩
+  · rw [show ([.dp .add kp kp (.imm 128), ldS t0 grpSlot, .cmp kp (.reg t0)] : List Instr) =
         [.dp .add kp kp (.imm (BitVec.ofNat 32 128))] ++ [ldS t0 grpSlot, .cmp kp (.reg t0)] from rfl,
       runBlock_app, addKp_ok _ _ encodable_128, Option.bind_some,
       cmpSlot_ok ok₃ (by rw [grpSlot_eq, slots_eq]; decide) (by rw [grpSlot_eq]; decide)]
@@ -1011,8 +1075,8 @@ theorem group_wp {s₀ s : State} {g : Nat} {E : Nat → BitVec 64} (hp : CorePr
   refine WP.seq (WP.mono (Q := Mid) (WP.loop Inv (fun n s' hs' => ?_) 3 s₁
     ⟨0, rfl, by omega_arith, c₁, by simpa using hk₁, rfl, by simpa [pairsN] using hS₁⟩) fun s₂ h₂ => ?_)
   · obtain ⟨p, rfl, hp3, hc', hk', hg', hS'⟩ := hs'
-    obtain ⟨s'', e'', c'', k'', S'', z'', a''⟩ := pair_step hp.toKeyCtx hc' hk' (by omega_arith) (by omega_arith) hS'
-    refine WP.of_runBlock ⟨s'', e'', ?_⟩
+    refine WP.mono (pair_wp hp.toKeyCtx hc' hk' (by omega_arith) (by omega_arith) hS')
+      fun s'' ⟨c'', k'', S'', z'', a''⟩ => ?_
     have hz : s''.z = decide (p + 1 = 3) := by
       rw [z'', show s''.gpr kp = _ from k'', hg', hv₁, entry_beq b (by rw [keySlot_eq]; omega_arith)
         (by rw [keySlot_eq]; omega_arith)]

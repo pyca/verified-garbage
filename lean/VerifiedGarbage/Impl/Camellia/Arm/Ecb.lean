@@ -114,9 +114,9 @@ def head : List Instr :=
 
 /-- Two rounds: `D2 ^= F(D1, k)`, `D1 ^= F(D2, k')`; Z when `kp` reaches the
 group's end (in its slot). -/
-def pairBody : List Instr :=
-  round 0 d1Slot d2Slot ++ round 16 d2Slot d1Slot ++
-  [.dp .add kp kp (.imm 128), ldS t0 grpSlot, .cmp kp (.reg t0)]
+def pairBody : Prog isa :=
+  .seq (roundK 0 d1Slot d2Slot) (.seq (roundK 16 d2Slot d1Slot)
+    (.block [.dp .add kp kp (.imm 128), ldS t0 grpSlot, .cmp kp (.reg t0)]))
 
 /-- Z when `kp` is at the postwhitening's entry. -/
 def atEnd : List Instr := [ldS t0 endSlot, .cmp kp (.reg t0)]
@@ -125,7 +125,7 @@ def atEnd : List Instr := [ldS t0 endSlot, .cmp kp (.reg t0)]
 at the postwhitening's entry. -/
 def groupBody : Prog isa :=
   .seq (.block [.dp .add t0 kp (.imm 384), stS grpSlot t0])
-    (.seq (.loop (.block pairBody) .ne)
+    (.seq (.loop pairBody .ne)
       (.seq (.block atEnd) (.seq (.ite .ne (.block flLayer) (.block [])) (.block atEnd))))
 
 /-- Output word `w` of the eight blocks (to the tail buffer, through `sb`,

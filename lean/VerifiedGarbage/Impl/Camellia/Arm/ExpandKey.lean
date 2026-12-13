@@ -66,20 +66,6 @@ def loadKey : Prog isa :=
             stS (krSlot + 2) t0, .ldr t0 .r0 20, eorR t0 t0 u7, stS (krSlot + 3) t0])
           (.block [.ldr t0 .r0 24, stS (krSlot + 2) t0, .ldr t0 .r0 28, stS (krSlot + 3) t0]))))
 
-/-- The slot where the S-box function keeps `lr`, which its code uses: above
-the slots the S-box spills to (0–21), below those of the rounds. -/
-def lrSlot : Nat := 31
-
-/-- The S-box (`sboxCode`) as a function: the key schedule's one copy of it. -/
-def sboxFn : Prog isa := .block ([stS lrSlot .lr] ++ sboxCode ++ [ldS .lr lrSlot])
-
-/-- A call of the S-box function. -/
-def sboxCall : Prog isa := .call "vg_camellia_sbox" sboxFn
-
-/-- A round of the key schedule (`round`), its two S-boxes called. -/
-def roundK (off src dst : Nat) : Prog isa :=
-  .seq (.block (preL off src)) (.seq sboxCall (.seq (.block (midLR off src)) (.seq sboxCall (.block (postP dst)))))
-
 /-- The running value's words in all eight lanes, bitsliced. -/
 def pairIn : List Instr :=
   (List.range 4).flatMap fun w =>

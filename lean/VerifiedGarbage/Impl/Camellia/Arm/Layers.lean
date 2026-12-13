@@ -128,9 +128,21 @@ def pPlane (dst j : Nat) : List Instr :=
 the half at slot `dst`. -/
 def postP (dst : Nat) : List Instr := outSelR ++ (List.range 8).flatMap (pPlane dst)
 
-/-- A round: `D_dst ^= F(D_src, k)`, the subkey's planes at word `off` of `kp`. -/
-def round (off src dst : Nat) : List Instr :=
-  preL off src ++ sboxCode ++ midLR off src ++ sboxCode ++ postP dst
+/-- The slot where the S-box function keeps `lr`, which its code uses: above
+the slots the S-box spills to (0–21), below those of the rounds. -/
+def lrSlot : Nat := 31
+
+/-- The S-box (`sboxCode`) as a function, which the rounds call. -/
+def sboxFn : Prog isa := .block ([stS lrSlot .lr] ++ sboxCode ++ [ldS .lr lrSlot])
+
+/-- A call of the S-box function. -/
+def sboxCall : Prog isa := .call "vg_camellia_sbox" sboxFn
+
+/-- A round: the left word's S-box input (`preL`), the S-box, the right
+word's (`midLR`), the S-box, and the output selection, the P-function and
+the XOR into the other half (`postP`). -/
+def roundK (off src dst : Nat) : Prog isa :=
+  .seq (.block (preL off src)) (.seq sboxCall (.seq (.block (midLR off src)) (.seq sboxCall (.block (postP dst)))))
 
 /-! ## FL and FLINV -/
 
