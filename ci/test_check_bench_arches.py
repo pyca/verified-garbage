@@ -1209,7 +1209,7 @@ class FreshCopies(unittest.TestCase):
                       '3des-ecb-encrypt-24', 'triple-des-cbc-decrypt', 'triple-des-cfb8-encrypt',
                       'triple-des-cfb64-decrypt', 'triple-des-ofb', 'tdes-cmac', 'tdes-cmac-verify',
                       'rsa_pkcs1_sign', 'rsa_pkcs1_verify', 'dsa_sign_q160', 'dsa_verify_q256',
-                      'dsa_verify_cold_q224']:
+                      'dsa_verify_cold_q224', 'dsa_sign_cold_q160']:
             self.assertTrue(bench_compare.FRESH_COPIES.match(group), group)
         for group in ['x25519', 'ed25519_verify', 'x448', 'ed448_verify',
                       'chacha20', 'poly1305', 'xchacha20poly1305', 'rc4', 'quic-hp-chacha20', 'gcm-ghash',
