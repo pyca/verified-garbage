@@ -23,6 +23,6 @@ open VG.X86_64
 open VG.Impl.Scrub.X86_64 (scrubAll)
 
 /-- `vg_ec_p384_public_key_avx2` without ADX, as emitted: its code, then its cleanup. -/
-def publicKeyP384Avx2NoAdx : Prog isa := scrubAll .avx 32 24 _root_.VG.Impl.EcKey.X86_64.publicKeyP384Avx2NoAdx
+def publicKeyP384Avx2NoAdx : Prog isa := scrubAll .avx 32 32 _root_.VG.Impl.EcKey.X86_64.publicKeyP384Avx2NoAdx
 
 end VG.Impl.EcKey.X86_64.Fn

@@ -68,8 +68,8 @@ namespace VG.Impl.Fe48.X86_64.P384
 open VG VG.X86_64
 
 /-- `ymm0`–`ymm7` squared, for limbs below `2^51`. -/
-def sqr4n : Prog isa := .call "vg_p384_sqr4n_avx2" (.block (Avx2.sqrSplitN ++ Avx2.sqrTiles ++ Avx2.carN))
+def sqr4n : Prog isa := .call "vg_p384_sqr4n_avx2" (.seq (.block Avx2.sqrSplitN) (.seq Avx2.sqrT (.block Avx2.carN)))
 /-- `ymm0`–`ymm7` by the second factors, for limbs below `2^51`. -/
-def mul4n : Prog isa := .call "vg_p384_mul4n_avx2" (.block (Avx2.mulSplitN ++ Avx2.mulTiles ++ Avx2.carN))
+def mul4n : Prog isa := .call "vg_p384_mul4n_avx2" (.seq (.block Avx2.mulSplitN) (.seq Avx2.mulT (.block Avx2.carN)))
 
 end VG.Impl.Fe48.X86_64.P384

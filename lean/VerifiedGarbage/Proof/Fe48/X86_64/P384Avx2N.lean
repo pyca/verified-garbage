@@ -5,6 +5,7 @@ module
 public import VerifiedGarbage.Proof.Fe48.X86_64.P384Loop
 public import VerifiedGarbage.Proof.Fe48.X86_64.FldA
 public import VerifiedGarbage.Impl.Fe48.X86_64.P384Avx2N
+public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
 import VerifiedGarbage.Proof.Framework.PowLit
 import all Init.Data.Nat.Bitwise.Basic
 
@@ -119,5 +120,17 @@ theorem prodsN {zs0 : List (Nat × Nat)} (hs : SubZ zs0 Avx2.zones) : ProdsA { p
         refine (ofI_dvd hY).trans (Eq.trans (congrArg (ofI p) ?_) (hY0 k hk).val)
         exact sumL_congr fun j hj => (hV j (List.mem_range.1 hj)).trans (pl_mem (by decide)).symm
       exact (ofI_dvd hR).trans ((ofI_mul X Y).trans (by rw [e1, e2]))
+
+/-- `sqr4n`, its tiles called, does what the block `sqN` does. -/
+theorem sqN_P (s : State) (Q : State → Prop) (h : WP isa (.block sqN) s Q) : WP isa Impl.Fe48.X86_64.P384.sqr4n.inlineAll s Q := by
+  show WP isa (.seq (.block Avx2.sqrSplitN) (.seq (.block Avx2.sqrTiles) (.block Avx2.carN))) s Q
+  rw [sqN, List.append_assoc, WP.block_append_iff] at h
+  exact WP.seq (WP.mono h fun t ht => WP.seq ((WP.block_append_iff).1 ht))
+
+/-- `mul4n`, its tiles called, does what the block `mlN` does. -/
+theorem mlN_P (s : State) (Q : State → Prop) (h : WP isa (.block mlN) s Q) : WP isa Impl.Fe48.X86_64.P384.mul4n.inlineAll s Q := by
+  show WP isa (.seq (.block Avx2.mulSplitN) (.seq (.block Avx2.mulTiles) (.block Avx2.carN))) s Q
+  rw [mlN, List.append_assoc, WP.block_append_iff] at h
+  exact WP.seq (WP.mono h fun t ht => WP.seq ((WP.block_append_iff).1 ht))
 
 end VG.Proof.Fe48.X86_64.P384.Avx2N

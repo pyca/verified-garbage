@@ -246,7 +246,7 @@ theorem mulBaseAvx2_gMul (hI : InvSounds) (hL : Law Spec.P384.curve) (hO : Prime
     exact this
 
 /-- `InlineOk`, checked once for every theorem that needs it. -/
-theorem sign_inlineOk_avx2 : signP384Avx2NoAdx.InlineOkN 3 = true := by lit_decide
+theorem sign_inlineOk_avx2 : signP384Avx2NoAdx.InlineOkN 4 = true := by lit_decide
 
 theorem sign_inlineAll_avx2 : signP384Avx2NoAdx.inlineAll = signP p384s mulBaseP384Avx2NoAdx.inlineAll := by kernel_rfl
 
@@ -292,57 +292,57 @@ theorem sign_ct_avx2 : ConstantTime isa signX86_64S.pre signX86_64S.pub signP384
       · exact h5
       · exact h0, fun n hn => by simp only [List.mem_singleton] at hn; subst hn; exact hsy⟩
 
-theorem post_patchS3 (s b : State) (hv : Mem) (u : Nat → BitVec 64) (hs : signX86_64S.pre s)
-    (hc : Clear (holeN (s.gpr .rsp) 3) s) (hp : signX86_64S.post s b) :
-    signX86_64S.post s (b.patch (holeN (s.gpr .rsp) 3) hv u) := by
+theorem post_patchS4 (s b : State) (hv : Mem) (u : Nat → BitVec 64) (hs : signX86_64S.pre s)
+    (hc : Clear (holeN (s.gpr .rsp) 4) s) (hp : signX86_64S.post s b) :
+    signX86_64S.post s (b.patch (holeN (s.gpr .rsp) 4) hv u) := by
   have hb := Clear.wr_bytes hc (p := s.gpr .rdi) (n := 96) (by rw [hs.2.1]; simp) (by decide)
   simpa only [signX86_64S, signX86_64, State.patch_gpr, bytesAt_patch hb] using hp
 
-/-- `sign_call_x86` with AVX2: its calls nest three deep (the comb's steps call the selection and the products), so it
-needs the 24 bytes below `rsp`. -/
+/-- `sign_call_x86` with AVX2: its calls nest four deep (the comb's steps call the selection and the products, which
+call their tiles), so it needs the 32 bytes below `rsp`. -/
 theorem sign_call_x86_avx2 (hL : Law Spec.P384.curve) (hO : PrimeOrder Spec.P384.curve)
-    (hI : InvSounds) (s : State) (hs : signX86_64S.pre s) (hc : Clear (holeN (s.gpr .rsp) 3) s) :
+    (hI : InvSounds) (s : State) (hs : signX86_64S.pre s) (hc : Clear (holeN (s.gpr .rsp) 4) s) :
     ∃ t s', Exec isa signP384Avx2NoAdx s t s' ∧ abiPreserved s s' ∧ signX86_64S.post s s' :=
   ok_of_inlineAll (k := signX86_64S) sign_inlineOk_avx2 (by decide) (sign_x86_avx2 hL hO hI)
-    (fun s b hv u hs hc hp => post_patchS3 s b hv u hs hc hp) s ⟨hs, hc⟩
+    (fun s b hv u hs hc hp => post_patchS4 s b hv u hs hc hp) s ⟨hs, hc⟩
 
-/-! ## 24 bytes of stack, for calls three deep -/
+/-! ## Stack for calls nested deep -/
 
-theorem abi_wf0_24 (ws : List Nat) (s : State) (h : abi.wf ws 24 s) : abi.wf ws 0 s := by
+theorem abi_wf0_n {n : Nat} (ws : List Nat) (s : State) (h : abi.wf ws n s) : abi.wf ws 0 s := by
   simp only [abi] at h ⊢
   split at h
   · rename_i hl; simp only [hl, ite_true]
   · rename_i hl; simp only [hl, ite_false]; exact ⟨trivial, h.2⟩
 
-/-- A contract with 24 bytes of stack asks more than the same with none. -/
-theorem pre_stack0_24 {c : String × List (BitVec 64)} {cs : List (String × List (BitVec 64))}
+/-- A contract with `n` bytes of stack asks more than the same with none. -/
+theorem pre_stack0_n {n : Nat} {c : String × List (BitVec 64)} {cs : List (String × List (BitVec 64))}
     {sig : Sig} {pre : Curry (sig.words (abi.withConsts (c :: cs)).ptrBits) (Mem → Prop)}
     {post : sig.Post (abi.withConsts (c :: cs)).ptrBits} {wa : Bool}
     {leak : Option (Curry (sig.words (abi.withConsts (c :: cs)).ptrBits) (Mem → List Nat))} {s : State}
-    (h : (sig.contract (abi.withConsts (c :: cs)) pre post wa 24 leak).pre s) :
+    (h : (sig.contract (abi.withConsts (c :: cs)) pre post wa n leak).pre s) :
     (sig.contract (abi.withConsts (c :: cs)) pre post wa 0 leak).pre s := by
   simp only [Sig.contract] at h ⊢
   split at h
   · exact h.elim
   · obtain ⟨⟨hw, hdrop, hheld, hct, hal⟩, hrd, hwr, hpw, hres, hb, hp⟩ := h
-    have hsub : ∀ r ∈ (abi.withConsts (c :: cs)).reserved 0 s, r ∈ (abi.withConsts (c :: cs)).reserved 24 s := by
+    have hsub : ∀ r ∈ (abi.withConsts (c :: cs)).reserved 0 s, r ∈ (abi.withConsts (c :: cs)).reserved n s := by
       intro r hr; simp only [abi, Abi.withConsts, stackBelow, List.mem_cons, List.not_mem_nil, or_false] at hr ⊢
       exact .inl hr
     refine ⟨⟨?_, hdrop, hheld, fun t ht => ⟨(hct t ht).1, (hct t ht).2.1, fun r hr => (hct t ht).2.2 r (hsub r hr)⟩, hal⟩,
       hrd, hwr, hpw, fun r hr => hres r (hsub r hr), hb, hp⟩
-    exact abi_wf0_24 _ s hw
+    exact abi_wf0_n _ s hw
 
-/-- A contract that implies the one with no stack implies the one with 24
+/-- A contract that implies the one with no stack implies the one with `n`
 bytes of stack, if that one can be met. -/
-theorem implies_stack24 {c : String × List (BitVec 64)} {cs : List (String × List (BitVec 64))}
+theorem implies_stack {n : Nat} {c : String × List (BitVec 64)} {cs : List (String × List (BitVec 64))}
     {sig : Sig} {pre : Curry (sig.words (abi.withConsts (c :: cs)).ptrBits) (Mem → Prop)}
     {post : sig.Post (abi.withConsts (c :: cs)).ptrBits} {wa : Bool}
     {leak : Option (Curry (sig.words (abi.withConsts (c :: cs)).ptrBits) (Mem → List Nat))} {k₀ : Contract isa}
     (h : k₀.Implies (sig.contract (abi.withConsts (c :: cs)) pre post wa 0 leak))
-    (hsat : ∃ s, (sig.contract (abi.withConsts (c :: cs)) pre post wa 24 leak).pre s) :
-    k₀.Implies (sig.contract (abi.withConsts (c :: cs)) pre post wa 24 leak) :=
-  ⟨fun s hs => h.pre s (pre_stack0_24 hs), fun s s' hs hp => h.post s s' (pre_stack0_24 hs) hp,
-    fun s₁ s₂ h₁ h₂ hp => h.pub s₁ s₂ (pre_stack0_24 h₁) (pre_stack0_24 h₂) hp, hsat⟩
+    (hsat : ∃ s, (sig.contract (abi.withConsts (c :: cs)) pre post wa n leak).pre s) :
+    k₀.Implies (sig.contract (abi.withConsts (c :: cs)) pre post wa n leak) :=
+  ⟨fun s hs => h.pre s (pre_stack0_n hs), fun s s' hs hp => h.post s s' (pre_stack0_n hs) hp,
+    fun s₁ s₂ h₁ h₂ hp => h.pub s₁ s₂ (pre_stack0_n h₁) (pre_stack0_n h₂) hp, hsat⟩
 
 end NoAdx
 

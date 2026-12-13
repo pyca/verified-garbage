@@ -144,4 +144,9 @@ def sqrTiles : List Instr :=
   tiles (fun t k => (List.range 8).filterMap fun i => let a := 8 * t + i
     if 2 * a = k then some (i, none) else if 2 * a < k ∧ k < a + 16 then some (i, some (yh (k - a))) else none) ++ reduce
 
+/-- `mulTiles`, the function that the products' splits call. -/
+def mulT : Prog isa := .call "vg_p384_mul_tiles_avx2" (.block mulTiles)
+/-- `sqrTiles`, the function that the squares' splits call. -/
+def sqrT : Prog isa := .call "vg_p384_sqr_tiles_avx2" (.block sqrTiles)
+
 end VG.Impl.Fe48.X86_64.P384.Avx2
