@@ -118,6 +118,13 @@ def printer : Printer isa where
   symLines
     | .lla d name => some [.sym s!"lla {d.name}, " .bare name]
     | _ => none
+  /- Every function starts on a 64-byte boundary, a cache line, as on
+  AArch64, x86 and x86-64. So where a function's code, and its loops, lie
+  relative to the fetch blocks and cache lines is fixed by the function
+  alone: a change to other code cannot move them, and with them its
+  performance. On the riscv64 benchmark runner, moving the whole library by
+  8 bytes made identical ECDH code up to 4.5% slower or faster. -/
+  funcAlign := [".p2align 6"]
   unencodable := Instr.unencodable
 
 /-- What the emitter needs of the target (`Emitter`): its printer, its Rust `cfg`
