@@ -126,9 +126,9 @@ end VG.Impl.Ed448.X86_64.SignCached
 namespace VG.Impl.Ed448.X86_64.SignCached.Fn
 
 open VG.X86_64
-open VG.Impl.Scrub.X86_64 (scrubAll)
+open VG.Impl.Scrub.X86_64 (scrubAllOnce)
 
 /-- `vg_ed448_sign_cached`, with the field arithmetic `v`, as emitted: its code, then its cleanup. -/
-def signCached (v : Impl.Ed448.X86_64.FieldVariant) : Prog isa := scrubAll .sse 0 472 (_root_.VG.Impl.Ed448.X86_64.SignCached.signCachedFor v)
+def signCached (v : Impl.Ed448.X86_64.FieldVariant) : Prog isa := scrubAllOnce .sse 0 472 (_root_.VG.Impl.Ed448.X86_64.SignCached.signCachedFor v)
 
 end VG.Impl.Ed448.X86_64.SignCached.Fn

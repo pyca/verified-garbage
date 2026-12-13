@@ -85,18 +85,56 @@ def zeroLoop (n : Nat) : Prog isa :=
   .seq (.block [.mov .ecx (.reg .esp), .alu .add .ecx (.imm (BitVec.ofNat 32 (64 * n)))])
     (.seq (.loop (.block loopBody) .ne) (.block [.mov .ecx (.imm 0)]))
 
-/-- `zeroFrame b`, but a frame of at least `loopMin` granules is zeroed by
+/-- Whether `c` calls a function, directly or indirectly. -/
+def hasCall : Prog isa → Bool
+  | .block _ => false
+  | .seq a b => hasCall a || hasCall b
+  | .ite _ t e => hasCall t || hasCall e
+  | .loop b _ => hasCall b
+  | .call _ _ => true
+  | .frame _ b _ => hasCall b
+  | .icall .. => true
+
+/-- The instructions of `c` itself, not of the functions it calls. -/
+def ownLen : Prog isa → Nat
+  | .block is => is.length
+  | .seq a b => ownLen a + ownLen b
+  | .ite _ t e => ownLen t + ownLen e
+  | .loop b _ => ownLen b
+  | .call _ _ => 1
+  | .frame _ b _ => ownLen b + 2
+  | .icall _ _ _ n => ownLen n + 1
+
+/-- Whether code is long enough, or calls functions, that a loop in its
+cleanup costs it little: it calls a function or has at least 1000
+instructions of its own. -/
+def oncePerOp (c : Prog isa) : Bool := hasCall c || decide (1000 ≤ ownLen c)
+
+/-- The fewest 16-byte granules of a frame (256 bytes) that a loop zeroes
+in the cleanup of a function run once per operation (`oncePerOp`). -/
+def onceMin : Nat := 16
+
+/-- The fewest granules of a frame that the cleanup of `c`, a function of a
+family that runs once per operation (signatures, RSA, DSA, key agreement,
+KEMs), not per block or update, zeroes in a loop: `onceMin` if `c` calls a
+function or is long (`oncePerOp`), whose code then dwarfs the loop's few
+cycles, otherwise `loopMin`. -/
+def loopMinOnce (c : Prog isa) : Nat :=
+  if oncePerOp c then onceMin else loopMin
+
+/-- `zeroFrame b`, but a frame of at least `max 4 lm` granules is zeroed by
 `zeroLoop`, all but its top `b % 64` bytes, which it zeroes first. -/
-def zeroFrameP (b : Nat) : Prog isa :=
-  if loopMin ≤ b / 16 then
+def zeroFrameP (lm b : Nat) : Prog isa :=
+  if max 4 lm ≤ b / 16 then
     .seq (.block (stores16 (4 * (b / 64)) (b % 64 / 16) ++ stores4 (4 * (b / 16)) (b % 16 / 4)))
       (zeroLoop (b / 64))
   else .block (zeroFrame b)
 
-/-- Zero the stack below `esp` in nested frames of the sizes `cs`. -/
-def wipe : List Nat → Prog isa
+/-- Zero the stack below `esp` in nested frames of the sizes `cs`, frames of
+at least `lm` granules in loops. -/
+def wipe (lm : Nat) : List Nat → Prog isa
   | [] => .block []
-  | b :: bs => .frame (.alloc b) (.seq (zeroFrameP b) (wipe bs)) (.free b)
+  | b :: bs => .frame (.alloc b) (.seq (zeroFrameP lm b) (wipe lm bs)) (.free b)
 
 /-- Frames of at most 4080 bytes (`fuel` of them at most) summing to `n`. -/
 def chunksAux : Nat → Nat → List Nat
@@ -111,9 +149,14 @@ def zeroRegs (cs : List Nat) : List Instr :=
   .xop (.bin .pxor .xmm0 .xmm0) :: if cs.all (· % 16 == 0) then [] else [.mov .ecx (.imm 0)]
 
 /-- Zero the `n` bytes below `esp`, in nested frames of the sizes `chunks n`. -/
-def wipeBelow (n : Nat) : Prog isa := .seq (.block (zeroRegs (chunks n))) (wipe (chunks n))
+def wipeBelow (n : Nat) (lm : Nat := loopMin) : Prog isa :=
+  .seq (.block (zeroRegs (chunks n))) (wipe lm (chunks n))
 
 /-- `c`, then the `n` bytes below `esp` zeroed, then `tail rb`. -/
-def scrubAll (rb n : Nat) (c : Prog isa) : Prog isa := .seq c (.seq (wipeBelow n) (.block (tail rb)))
+def scrubAll (rb n : Nat) (c : Prog isa) (lm : Nat := loopMin) : Prog isa :=
+  .seq c (.seq (wipeBelow n lm) (.block (tail rb)))
+
+/-- `scrubAll`, for a function run once per operation (`loopMinOnce`). -/
+abbrev scrubAllOnce (rb n : Nat) (c : Prog isa) : Prog isa := scrubAll rb n c (loopMinOnce c)
 
 end VG.Impl.Scrub.X86

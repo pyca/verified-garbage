@@ -20,9 +20,9 @@ end VG.Impl.EcKey.X86_64
 namespace VG.Impl.EcKey.X86_64.Fn
 
 open VG.X86_64
-open VG.Impl.Scrub.X86_64 (scrubAll)
+open VG.Impl.Scrub.X86_64 (scrubAllOnce)
 
 /-- `vg_ec_p521_public_key_avx2` without ADX, as emitted: its code, then its cleanup. -/
-def publicKeyP521Avx2NoAdx : Prog isa := scrubAll .avx 32 16 _root_.VG.Impl.EcKey.X86_64.publicKeyP521Avx2NoAdx
+def publicKeyP521Avx2NoAdx : Prog isa := scrubAllOnce .avx 32 16 _root_.VG.Impl.EcKey.X86_64.publicKeyP521Avx2NoAdx
 
 end VG.Impl.EcKey.X86_64.Fn

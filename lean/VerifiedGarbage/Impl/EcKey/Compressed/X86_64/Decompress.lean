@@ -150,9 +150,9 @@ end VG.Impl.EcKey.Compressed.X86_64
 namespace VG.Impl.EcKey.Compressed.X86_64.Fn
 
 open VG.X86_64
-open VG.Impl.Scrub.X86_64 (scrubAll)
+open VG.Impl.Scrub.X86_64 (scrubAllOnce)
 
 /-- `vg_ec_<curve>_decompress_public_key` as emitted, with the configuration `c`: its code, then its cleanup. -/
-def decompress (c : VG.Impl.Ecdsa.X86_64.Cfg) : Prog isa := scrubAll .sse 32 8 (_root_.VG.Impl.EcKey.Compressed.X86_64.decompress c)
+def decompress (c : VG.Impl.Ecdsa.X86_64.Cfg) : Prog isa := scrubAllOnce .sse 32 8 (_root_.VG.Impl.EcKey.Compressed.X86_64.decompress c)
 
 end VG.Impl.EcKey.Compressed.X86_64.Fn

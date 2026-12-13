@@ -124,7 +124,11 @@ jmp 24f
 24:
 .base64 "g/sE"
 je 22b
-.base64 "i1QkHIkyuQAAAACJSgSJ2Is8JIt0JASLbCQIW1tbW2YP78C5AAAAAI2kJOT+///zD38EJPMPf0QkEPMPf0QkIPMPf0QkMPMPf0QkQPMPf0QkUPMPf0QkYPMPf0QkcPMPf4QkgAAAAPMPf4QkkAAAAPMPf4QkoAAAAPMPf4QksAAAAPMPf4QkwAAAAPMPf4Qk0AAAAPMPf4Qk4AAAAPMPf4Qk8AAAAPMPf4QkAAEAAImMJBABAACJjCQUAQAAiYwkGAEAAI2kJBwBAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
+.base64 "i1QkHIkyuQAAAACJSgSJ2Is8JIt0JASLbCQIW1tbW2YP78C5AAAAAI2kJOT+///zD3+EJAABAACJjCQQAQAAiYwkFAEAAImMJBgBAACJ4YHBAAEAAA=="
+220:
+.base64 "g+lA8w9/AfMPf0EQ8w9/QSDzD39BMDnh"
+jne 220b
+.base64 "uQAAAACNpCQcAQAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
 .p2align 6"#,
         vg_rsa_prime_search = sym super::rsa::vg_rsa_prime_search::vg_rsa_prime_search,
         vg_rsa_keygen_key = sym super::rsa_keygen::vg_rsa_keygen_key::vg_rsa_keygen_key,

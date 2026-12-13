@@ -52,7 +52,7 @@ verified against the same contract, and without secret residue, if the
 postcondition reads the memory on return only within the buffers (`hpost`)
 and the code leaves the same bytes in both runs in the rest of that stack
 (`hres`, which `RTaint` derives from its analysis). -/
-theorem Verified.scrubU {c : Prog isa} {v : VecLevel} {xs : List XReg} {ps gs : List Reg} {ks cs : List Nat}
+theorem Verified.scrubU {lm : Nat} {c : Prog isa} {v : VecLevel} {xs : List XReg} {ps gs : List Reg} {ks cs : List Nat}
     (hA : ScrubAbi A)
     (h : Verified target c (sig.contract A pre post wa stack leak))
     (hsp : SpSafe c) (hd : c.x86_64Depth ≤ stack) (hcs : cs.sum = stack) (hst : stack + 8 < 2 ^ 64)
@@ -72,9 +72,9 @@ theorem Verified.scrubU {c : Prog isa} {v : VecLevel} {xs : List XReg} {ps gs : 
     (hgk : ∀ r ∈ scratchRegs, r ∉ gs → r ∉ ps → ∀ i ∈ instrs c, Taint.clobbers i r = false)
     (hsy : ∀ s₁ s₂, (sig.contract A pre post wa stack leak).pub s₁ s₂ →
       ∀ n ∈ UpperLock.inames c, s₁.syms n = s₂.syms n) :
-    Verified target (Impl.Scrub.X86_64.scrubWith v (sig.retBits A.ptrBits) xs ps gs ks cs c)
+    Verified target (Impl.Scrub.X86_64.scrubWith v (sig.retBits A.ptrBits) xs ps gs ks cs c (lm := lm))
         (sig.contract A pre post wa stack leak) ∧
-      NoResidue (Impl.Scrub.X86_64.scrubWith v (sig.retBits A.ptrBits) xs ps gs ks cs c)
+      NoResidue (Impl.Scrub.X86_64.scrubWith v (sig.retBits A.ptrBits) xs ps gs ks cs c (lm := lm))
         (sig.contract A pre post wa stack leak) (sig.retBits A.ptrBits) := by
   have hnps : ∀ r, r ∉ scratchRegs → r ∉ ps := fun r h h' => h (ht.psOk r h')
   have hngs : ∀ r, r ∉ scratchRegs → r ∉ gs := fun r h h' => h (ht.gsOk r h')
@@ -93,14 +93,14 @@ theorem Verified.scrubU {c : Prog isa} {v : VecLevel} {xs : List XReg} {ps gs : 
     · rw [hcs, hr]; exact h0
   -- The clearing's run.
   have tail : ∀ s t u s' t', (sig.contract A pre post wa stack leak).pre s → Exec isa c s t u →
-      Exec isa (Impl.Scrub.X86_64.scrubTail v (sig.retBits A.ptrBits) xs ps gs ks cs) u t' s' →
-      ∃ m', t' = tailTr v gs ks cs (s.gpr .rsp) ∧
+      Exec isa (Impl.Scrub.X86_64.scrubTail v (sig.retBits A.ptrBits) xs ps gs ks cs (lm := lm)) u t' s' →
+      ∃ m', t' = tailTr v gs ks cs (s.gpr .rsp) (lm := lm) ∧
         s' = finState v (sig.retBits A.ptrBits) xs ps gs m' (fun n => u.unknowns (n + wipeK cs + mxK v)) u ∧
         (∀ x, ¬ (⟨s.gpr .rsp - BitVec.ofNat 64 stack, stack⟩ : Region).Contains x 1 → m' x = u.mem x) ∧
         (∀ x, m' x = tailMem v ks cs (s.gpr .rsp) u.unknowns u.mem x) := by
     intro s t u s' t' hs he het
     obtain ⟨-, -, hr, hl⟩ := run s t u hs he
-    obtain ⟨m', e, hm⟩ := tail_run v (sig.retBits A.ptrBits) cs ht u hv hl (hev _ hl)
+    obtain ⟨m', e, hm⟩ := tail_run v (sig.retBits A.ptrBits) cs ht u hv hl (hev _ hl) lm
     obtain ⟨rfl, rfl⟩ := Exec.det het e
     rw [hr] at hm
     have ho : ∀ x, ¬ (⟨s.gpr .rsp - BitVec.ofNat 64 stack, stack⟩ : Region).Contains x 1 → m' x = u.mem x :=
@@ -121,7 +121,7 @@ theorem Verified.scrubU {c : Prog isa} {v : VecLevel} {xs : List XReg} {ps gs : 
   · -- Correctness.
     obtain ⟨t, u, he, -⟩ := hcor s hs
     obtain ⟨ha, hq, hr, hl⟩ := run s t u hs he
-    obtain ⟨m', et, hm⟩ := tail_run v (sig.retBits A.ptrBits) cs ht u hv hl (hev _ hl)
+    obtain ⟨m', et, hm⟩ := tail_run v (sig.retBits A.ptrBits) cs ht u hv hl (hev _ hl) lm
     rw [hr] at hm
     have hmo : ∀ x, ¬ (⟨s.gpr .rsp - BitVec.ofNat 64 stack, stack⟩ : Region).Contains x 1 → m' x = u.mem x :=
       fun x h => (hm x).trans (tailMem_frame v ks cs (s.gpr .rsp) u.unknowns u.mem

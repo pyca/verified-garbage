@@ -26,9 +26,9 @@ end VG.Impl.Ecdh.X86_64
 namespace VG.Impl.Ecdh.X86_64.Fn
 
 open VG.X86_64
-open VG.Impl.Scrub.X86_64 (scrubAll)
+open VG.Impl.Scrub.X86_64 (scrubAllOnce)
 
 /-- `vg_ecdh_p256_ifma` as emitted: its code, then its cleanup. -/
-def exchangeP256Ifma : Prog isa := scrubAll .evex 32 16 _root_.VG.Impl.Ecdh.X86_64.exchangeP256Ifma
+def exchangeP256Ifma : Prog isa := scrubAllOnce .evex 32 16 _root_.VG.Impl.Ecdh.X86_64.exchangeP256Ifma
 
 end VG.Impl.Ecdh.X86_64.Fn

@@ -19,9 +19,9 @@ end VG.Impl.EcKey.X86_64
 namespace VG.Impl.EcKey.X86_64.Fn
 
 open VG.X86_64
-open VG.Impl.Scrub.X86_64 (scrubAll)
+open VG.Impl.Scrub.X86_64 (scrubAllOnce)
 
 /-- `vg_ec_secp256k1_public_key` as emitted: its code, then its cleanup. -/
-def publicKeySecp256k1 : Prog isa := scrubAll .sse 32 24 _root_.VG.Impl.EcKey.X86_64.publicKeySecp256k1
+def publicKeySecp256k1 : Prog isa := scrubAllOnce .sse 32 24 _root_.VG.Impl.EcKey.X86_64.publicKeySecp256k1
 
 end VG.Impl.EcKey.X86_64.Fn

@@ -60,15 +60,34 @@ def gsAll (ks : List Nat) : List Reg := if ks = [] then scratchRegs else scratch
 /-- `c`, then the clearing of every vector register at the level `v`, of
 the granules `ks` of the `n` bytes below the stack pointer (`chunksA n`),
 and of every caller-saved register but the `rb` bits of the result. -/
-def scrubKs (v : VecLevel) (rb n : Nat) (ks : List Nat) (c : Prog isa) : Prog isa :=
-  scrubWith v rb xregs (psOf ks) (gsAll ks) ks (chunksA n) c .avx
+def scrubKs (v : VecLevel) (rb n : Nat) (ks : List Nat) (c : Prog isa) (lm : Nat := loopMin) : Prog isa :=
+  scrubWith v rb xregs (psOf ks) (gsAll ks) ks (chunksA n) c .avx lm
 
 /-- `scrubKs`, wiping only the runs of granules `rs`. -/
-def scrubSel (v : VecLevel) (rb n : Nat) (rs : List (Nat × Nat)) (c : Prog isa) : Prog isa :=
-  scrubKs v rb n (runKs rs) c
+def scrubSel (v : VecLevel) (rb n : Nat) (rs : List (Nat × Nat)) (c : Prog isa) (lm : Nat := loopMin) :
+    Prog isa :=
+  scrubKs v rb n (runKs rs) c lm
 
 /-- `scrubKs`, wiping every granule of the `n` bytes. -/
-def scrubAll (v : VecLevel) (rb n : Nat) (c : Prog isa) : Prog isa :=
-  scrubKs v rb n (wipeKs (chunksA n)) c
+def scrubAll (v : VecLevel) (rb n : Nat) (c : Prog isa) (lm : Nat := loopMin) : Prog isa :=
+  scrubKs v rb n (wipeKs (chunksA n)) c lm
+
+/-! ## Functions run once per operation
+
+The cleanups of the functions of the families that run once per operation
+(signatures, RSA, DSA, key agreement, KEMs), not per block or update: their
+long runs of granules zeroed in loops from `loopMinOnce` granules. -/
+
+/-- `scrubKs`, for a function run once per operation. -/
+abbrev scrubKsOnce (v : VecLevel) (rb n : Nat) (ks : List Nat) (c : Prog isa) : Prog isa :=
+  scrubKs v rb n ks c (loopMinOnce c)
+
+/-- `scrubSel`, for a function run once per operation. -/
+abbrev scrubSelOnce (v : VecLevel) (rb n : Nat) (rs : List (Nat × Nat)) (c : Prog isa) : Prog isa :=
+  scrubSel v rb n rs c (loopMinOnce c)
+
+/-- `scrubAll`, for a function run once per operation. -/
+abbrev scrubAllOnce (v : VecLevel) (rb n : Nat) (c : Prog isa) : Prog isa :=
+  scrubAll v rb n c (loopMinOnce c)
 
 end VG.Impl.Scrub.X86_64

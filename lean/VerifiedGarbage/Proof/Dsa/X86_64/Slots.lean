@@ -58,7 +58,7 @@ theorem scrubAbi_fns (x : String) (xs : List String) : ScrubAbi (abi.withFns (x 
 addresses of the functions it calls indirectly (`Abi.withFns`), with its
 whole stack wiped: no secret residue, as two runs agree on where every
 function it calls indirectly is (`Verified.scrubM`). -/
-theorem scrubbedFns {sig : Sig} {pre : Curry (sig.words abi.ptrBits) (Mem → Prop)} {post : sig.Post abi.ptrBits}
+theorem scrubbedFns {lm : Nat} {sig : Sig} {pre : Curry (sig.words abi.ptrBits) (Mem → Prop)} {post : sig.Post abi.ptrBits}
     {wa : Bool} {leak : Option (Curry (sig.words abi.ptrBits) (Mem → List Nat))} {c : Prog isa} {x : String}
     {xs : List String} (v : VecLevel) (stack : Nat)
     (h : Verified target c (sig.contract (abi.withFns (x :: xs)) pre post wa stack leak))
@@ -66,7 +66,7 @@ theorem scrubbedFns {sig : Sig} {pre : Curry (sig.words abi.ptrBits) (Mem → Pr
     (hins : c.allInstrs (Ins v.level) = true) (hin : ∀ n ∈ UpperLock.inames c, n ∈ x :: xs)
     (hl : litSide stack 32 = true) (hrb : sig.retBits 64 = 32)
     (hpost : PostOut (sig.contract (abi.withFns (x :: xs)) pre post wa stack leak) 32) :
-    VerifiedScrubbed target (scrubAll v 32 stack c) (sig.contract (abi.withFns (x :: xs)) pre post wa stack leak)
+    VerifiedScrubbed target (scrubAll v 32 stack c lm) (sig.contract (abi.withFns (x :: xs)) pre post wa stack leak)
       32 := by
   have hl' := hl
   simp only [litSide, Bool.and_eq_true, beq_iff_eq] at hl'
@@ -97,7 +97,7 @@ theorem scrubbedFns {sig : Sig} {pre : Curry (sig.words abi.ptrBits) (Mem → Pr
     ((gsAll_cover ks q hq).elim (fun h => absurd h hg) (fun h => absurd h hp))
   have hrb' : sig.retBits (abi.withFns (x :: xs)).ptrBits = 32 := hrb
   rw [← hrb'] at ht hpost ⊢
-  have key := Verified.scrubM (f := .avx) (scrubAbi_fns x xs) h (SpSafe.of_all hsp) hd
+  have key := Verified.scrubM (lm := lm) (f := .avx) (scrubAbi_fns x xs) h (SpSafe.of_all hsp) hd
     hcs hst hcv' hlv' (fun _ => mxSame_of_noLoad hmx) (.inl (by rw [hrb'])) hpost hres ht (.inl mem_xregs)
     (fun _ => mem_xregs) (fun _ _ e => absurd e (by decide)) hgk
   exact ⟨key.1, key.2 fun s₁ s₂ hp n hn => (pub_withFns.mp hp).2 n (hin n hn), fun ty _ h => by cases ty <;> cases h⟩

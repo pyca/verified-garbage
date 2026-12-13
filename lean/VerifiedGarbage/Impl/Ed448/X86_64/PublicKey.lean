@@ -128,9 +128,9 @@ end VG.Impl.Ed448.X86_64
 namespace VG.Impl.Ed448.X86_64.Fn
 
 open VG.X86_64
-open VG.Impl.Scrub.X86_64 (scrubAll)
+open VG.Impl.Scrub.X86_64 (scrubAllOnce)
 
 /-- `vg_ed448_public_key`, with the field arithmetic `v`, as emitted: its code, then its cleanup. -/
-def publicKey (v : FieldVariant) : Prog isa := scrubAll .sse 0 112 (_root_.VG.Impl.Ed448.X86_64.publicKeyFor v)
+def publicKey (v : FieldVariant) : Prog isa := scrubAllOnce .sse 0 112 (_root_.VG.Impl.Ed448.X86_64.publicKeyFor v)
 
 end VG.Impl.Ed448.X86_64.Fn

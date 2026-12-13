@@ -97,20 +97,20 @@ end VG.Impl.Ecdsa.X86_64.VerifyHash
 namespace VG.Impl.Ecdsa.X86_64.VerifyHash.Fn
 
 open VG.X86_64
-open VG.Impl.Scrub.X86_64 (scrubAll)
+open VG.Impl.Scrub.X86_64 (scrubAllOnce)
 
 /-- `vg_ecdsa_<curve>_verify`, with the verification `core` of a hash of `len` bytes, as emitted: its code, then its cleanup
 of the `stack` bytes below `rsp` it uses (`bufBytes` and the core's 8, or 16 for a core whose calls call). -/
 def verifyHash (len : Nat) (wide : Bool) (core : Prog isa) (stack : Nat := 96) : Prog isa :=
-  scrubAll .sse 32 stack (_root_.VG.Impl.Ecdsa.X86_64.VerifyHash.verifyHash len wide core)
+  scrubAllOnce .sse 32 stack (_root_.VG.Impl.Ecdsa.X86_64.VerifyHash.verifyHash len wide core)
 
 /-- `Fn.verifyHash` for a `core` with AVX2 instructions, clearing the upper halves of `ymm0`–`ymm15` too, as emitted: its code,
 then its cleanup. -/
 def verifyHashAvx (len : Nat) (wide : Bool) (core : Prog isa) (stack : Nat := 96) : Prog isa :=
-  scrubAll .avx 32 stack (_root_.VG.Impl.Ecdsa.X86_64.VerifyHash.verifyHash len wide core)
+  scrubAllOnce .avx 32 stack (_root_.VG.Impl.Ecdsa.X86_64.VerifyHash.verifyHash len wide core)
 
 /-- `Fn.verifyHash` for a `core` with EVEX instructions, clearing `zmm16`–`zmm31` too, as emitted: its code, then its cleanup. -/
 def verifyHashEvex (len : Nat) (wide : Bool) (core : Prog isa) (stack : Nat := 96) : Prog isa :=
-  scrubAll .evex 32 stack (_root_.VG.Impl.Ecdsa.X86_64.VerifyHash.verifyHash len wide core)
+  scrubAllOnce .evex 32 stack (_root_.VG.Impl.Ecdsa.X86_64.VerifyHash.verifyHash len wide core)
 
 end VG.Impl.Ecdsa.X86_64.VerifyHash.Fn

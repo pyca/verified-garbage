@@ -48,15 +48,15 @@ end VG.Impl.X25519.X86_64.Base
 namespace VG.Impl.X25519.X86_64.Base.Fn
 
 open VG.X86_64
-open VG.Impl.Scrub.X86_64 (scrubAll)
+open VG.Impl.Scrub.X86_64 (scrubAllOnce)
 
 /-- `vg_x25519_base` as emitted: its code, then its cleanup. -/
-def x25519Base : Prog isa := scrubAll .sse 0 8 (_root_.VG.Impl.X25519.X86_64.Base.x25519Base VG.Impl.X25519.X86_64.baseline)
+def x25519Base : Prog isa := scrubAllOnce .sse 0 8 (_root_.VG.Impl.X25519.X86_64.Base.x25519Base VG.Impl.X25519.X86_64.baseline)
 
 /-- `vg_x25519_base_adx` as emitted: its code, then its cleanup. -/
-def x25519BaseAdx : Prog isa := scrubAll .avx 0 8 _root_.VG.Impl.X25519.X86_64.Base.x25519BaseAdx
+def x25519BaseAdx : Prog isa := scrubAllOnce .avx 0 8 _root_.VG.Impl.X25519.X86_64.Base.x25519BaseAdx
 
 /-- `vg_x25519_base_ifma` as emitted: its code, then its cleanup. -/
-def x25519BaseIfma : Prog isa := scrubAll .avx 0 8 _root_.VG.Impl.X25519.X86_64.Base.x25519BaseIfma
+def x25519BaseIfma : Prog isa := scrubAllOnce .avx 0 8 _root_.VG.Impl.X25519.X86_64.Base.x25519BaseIfma
 
 end VG.Impl.X25519.X86_64.Base.Fn

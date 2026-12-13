@@ -248,10 +248,10 @@ theorem chunk_agrees (f : AlignedWipe.Frame) (s : State) (hr : ⟨s.gpr .rsp,f.i
   exact ⟨_,hn,hw⟩
 def wipeTrace (f : AlignedWipe.Frame) (sp : Addr) := [.addr (sp-8)] ++ alignedTr f (sp-8-f.inner)
 theorem wipe_refines (f : AlignedWipe.Frame) {s t : State} {oldTr : List Leak}
-    (run : Exec isa (wipe false true (ks f) [8,f.inner]) s oldTr t) (hx : s.xmm .xmm0=0)
+    (run : Exec isa (wipe loopMin false true (ks f) [8,f.inner]) s oldTr t) (hx : s.xmm .xmm0=0)
     (hh : s.ymmHi .xmm0=0) (hg : s.gpr .r11=0) :
     Exec isa (wipeWhole f) s (wipeTrace f (s.gpr .rsp)) t := by
-  have structureEq : wipe false true (ks f) [8,f.inner] =
+  have structureEq : wipe loopMin false true (ks f) [8,f.inner] =
     .frame (.subRsp 8) (.seq (.block save8) (.frame (.subRsp f.inner)
       (.seq (.block (chunkStores true (ks f) 0 f.inner)) (.block [])) (.addRsp f.inner))) (.addRsp 8) := by cases f <;> rfl
   rw [structureEq] at run
@@ -296,9 +296,9 @@ theorem tail_refinesL (f : AlignedWipe.Frame) {s t : State} {l : List Leak}
     (run : Exec isa (scrubTail .evex 0 xregs (psOf (ks f)) (gsAll (ks f)) (ks f) [8,f.inner] .avx false) s l t) :
     Exec isa (AlignedWipe.tail f) s (wipeTrace f (s.gpr .rsp)) t := by
   have same : scrubTail .evex 0 xregs (psOf (ks f)) (gsAll (ks f)) (ks f) [8,f.inner] .avx false =
-      .seq (.block preCode) (.seq (.block []) (.seq (wipe false true (ks f) [8,f.inner]) (.block postCode))) := by cases f <;> rfl
+      .seq (.block preCode) (.seq (.block []) (.seq (wipe loopMin false true (ks f) [8,f.inner]) (.block postCode))) := by cases f <;> rfl
   rw [same] at run
-  change Exec isa (.seq (.block preCode) (.seq (.block []) (.seq (wipe false true (ks f) [8,f.inner]) (.block postCode)))) s l t at run
+  change Exec isa (.seq (.block preCode) (.seq (.block []) (.seq (wipe loopMin false true (ks f) [8,f.inner]) (.block postCode)))) s l t at run
   cases run with
   | seq pre rest =>
    cases pre with
@@ -330,7 +330,7 @@ theorem tail_bound (f : AlignedWipe.Frame) {s t : State} {l : List Leak}
     [8,f.inner].sum ≤ (s.gpr .rsp).toNat := by
   have same : scrubTail .evex 0 xregs (psOf (ks f)) (gsAll (ks f)) (ks f) [8,f.inner] .avx =
       .seq (.block preCode) (.seq (.block []) (.seq (.frame (.subRsp 8) (.seq (.block save8)
-        (.frame (.subRsp f.inner) (.seq (chunk true true (ks f) 0 f.inner) (.block [])) (.addRsp f.inner))) (.addRsp 8))
+        (.frame (.subRsp f.inner) (.seq (chunk loopMin true true (ks f) 0 f.inner) (.block [])) (.addRsp f.inner))) (.addRsp 8))
         (.block postCode))) := by cases f <;> rfl
   rw [same] at run
   cases run with

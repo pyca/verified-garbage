@@ -945,7 +945,11 @@ jmp 2211f
 .base64 "uAAAAAA="
 2211:
 21:
-.base64 "jaQkkAAAAIs8JIt0JASLbCQIW1tbW2YP78C5AAAAAI2kJPz+///zD38EJPMPf0QkEPMPf0QkIPMPf0QkMPMPf0QkQPMPf0QkUPMPf0QkYPMPf0QkcPMPf4QkgAAAAPMPf4QkkAAAAPMPf4QkoAAAAPMPf4QksAAAAPMPf4QkwAAAAPMPf4Qk0AAAAPMPf4Qk4AAAAPMPf4Qk8AAAAImMJAABAACNpCQEAQAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
+.base64 "jaQkkAAAAIs8JIt0JASLbCQIW1tbW2YP78C5AAAAAI2kJPz+//+JjCQAAQAAieGBwQABAAA="
+2238:
+.base64 "g+lA8w9/AfMPf0EQ8w9/QSDzD39BMDnh"
+jne 2238b
+.base64 "uQAAAACNpCQEAQAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
 .p2align 6"#,
         vg_rsa_public_precomputed_checked = sym super::rsa::vg_rsa_public_precomputed_checked::vg_rsa_public_precomputed_checked,
     )

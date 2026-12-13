@@ -40,12 +40,12 @@ end VG.Impl.Ecdh.X86_64
 namespace VG.Impl.Ecdh.X86_64.Fn
 
 open VG.X86_64
-open VG.Impl.Scrub.X86_64 (scrubAll)
+open VG.Impl.Scrub.X86_64 (scrubAllOnce)
 
 /-- `vg_ecdh_p521_ifma` as emitted: its code, then its cleanup. -/
-def exchangeP521Ifma : Prog isa := scrubAll .evex 32 16 _root_.VG.Impl.Ecdh.X86_64.exchangeP521Ifma
+def exchangeP521Ifma : Prog isa := scrubAllOnce .evex 32 16 _root_.VG.Impl.Ecdh.X86_64.exchangeP521Ifma
 
 /-- `exchangeP521Avx2NoAdx` as emitted: its code, then its cleanup. -/
-def exchangeP521Avx2NoAdx : Prog isa := scrubAll .avx 32 16 _root_.VG.Impl.Ecdh.X86_64.exchangeP521Avx2NoAdx
+def exchangeP521Avx2NoAdx : Prog isa := scrubAllOnce .avx 32 16 _root_.VG.Impl.Ecdh.X86_64.exchangeP521Avx2NoAdx
 
 end VG.Impl.Ecdh.X86_64.Fn

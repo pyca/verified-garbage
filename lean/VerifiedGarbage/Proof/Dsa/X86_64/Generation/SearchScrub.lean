@@ -222,7 +222,7 @@ theorem scrubbedFns {c : Prog isa} {x : String} {xs : List String} (v : VecLevel
     (h : Verified target c (Proof.Dsa.parameterSearchAskedContract (abi.withFns (x :: xs)) 632))
     (hsp : c.all (fun i => !isa.writesSp i) = true) (hd : c.x86_64Depth ≤ 632)
     (hins : c.allInstrs (Ins v.level) = true) (hin : ∀ n ∈ UpperLock.inames c, n ∈ x :: xs) :
-    VerifiedScrubbed target (scrubAll v 32 632 c) (Proof.Dsa.parameterSearchAskedContract (abi.withFns (x :: xs)) 632)
+    VerifiedScrubbed target (scrubAllOnce v 32 632 c) (Proof.Dsa.parameterSearchAskedContract (abi.withFns (x :: xs)) 632)
       32 := by
   obtain ⟨hlv, hmx⟩ := allInstrs_level (Nat.le_refl _) hins
   exact verifiedScrubbedAllFns v h (Proof.Dsa.X86_64.Scrub.parameterSearchOut 632) hsp hd hlv

@@ -144,10 +144,10 @@ followed by the zeroing of its `W` bytes of stack below `esp` and `tail rb`
 residue, given that its postcondition reads the memory on return only within
 the buffers (`hpost`): the theorem about the code that a registration
 binds. -/
-theorem verifiedScrubbedAll {api : Api} (r : Unscrubbed api target) (hpost : PostOut r.contract (retBitsOf r))
+theorem verifiedScrubbedAll {lm : Nat} {api : Api} (r : Unscrubbed api target) (hpost : PostOut r.contract (retBitsOf r))
     {W rb : Nat} (hs : scrubFSide r.code r.tables W = true := by (try dsimp only); lit_decide)
     (hW : r.stack = W := by rfl) (hb : retBitsOf r = rb := by rfl) :
-    VerifiedScrubbed target (scrubAll rb W r.code) r.contract rb := by
+    VerifiedScrubbed target (scrubAll rb W r.code lm) r.contract rb := by
   subst hb hW
   obtain ⟨hd, htc, hm, hn⟩ := of_scrubFSide hs
   obtain ⟨pre, post, leak, e⟩ := r.ofSig
@@ -155,7 +155,7 @@ theorem verifiedScrubbedAll {api : Api} (r : Unscrubbed api target) (hpost : Pos
   have hp := hpost
   unfold retBitsOf at hp ⊢
   rw [e] at hv hp ⊢
-  have h := Verified.scrubAllT (ScrubAbi.of r.consts api.sig r.tables) hv (noSp_of_all r.spSafe) hd
+  have h := Verified.scrubAllT (lm := lm) (ScrubAbi.of r.consts api.sig r.tables) hv (noSp_of_all r.spSafe) hd
     (tablesCall_fnAddr htc) hm hn rfl hp
   exact ⟨h.1, h.2, fun ty _ h => by cases ty <;> cases h⟩
 
@@ -169,10 +169,10 @@ theorem scrub_spSafe {rb : Nat} {c : Prog isa} (h : c.all (fun i => !isa.writesS
 
 /-- The code as emitted, `c` and then its cleanup (`scrubAll`), writes `esp`
 only in its frames and calls, as `c` does. -/
-theorem scrubAll_spSafe {rb W : Nat} {c : Prog isa} (h : c.all (fun i => !isa.writesSp i) = true) :
-    (scrubAll rb W c).all (fun i => !isa.writesSp i) = true := by
+theorem scrubAll_spSafe {rb W lm : Nat} {c : Prog isa} (h : c.all (fun i => !isa.writesSp i) = true) :
+    (scrubAll rb W c lm).all (fun i => !isa.writesSp i) = true := by
   simp only [scrubAll, wipeBelow, Code.all, h, zeroRegs_all, tail_all, Bool.true_and, Bool.and_true]
-  exact wipe_all _
+  exact wipe_all _ _
 
 /-- `c` writes `esp` only in its frames and calls, from `NoSp c`. -/
 theorem writesSp_of_noSp {c : Prog isa} (h : NoSp c) : c.all (fun i => !isa.writesSp i) = true := by
@@ -185,7 +185,7 @@ theorem writesSp_of_noSp {c : Prog isa} (h : NoSp c) : c.all (fun i => !isa.writ
   exact Taint.dst_ne_of_clobbers (h i hi)
 
 /-- The code as emitted, `c` and then its cleanup, for `sp_safe`. -/
-theorem spSafe_scrubAll {rb W : Nat} {c : Prog isa} (h : NoSp c) : SpSafeCode (scrubAll rb W c) :=
+theorem spSafe_scrubAll {rb W lm : Nat} {c : Prog isa} (h : NoSp c) : SpSafeCode (scrubAll rb W c lm) :=
   ⟨scrubAll_spSafe (writesSp_of_noSp h)⟩
 
 /-- `postOut_of_local`, for a postcondition that reads the memory on return

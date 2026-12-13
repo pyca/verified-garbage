@@ -112,7 +112,7 @@ end VG.Impl.RsaPkcs1Enc.X86_64.Front
 namespace VG.Impl.RsaPkcs1Enc.X86_64.Fn
 
 open VG.X86_64
-open VG.Impl.Scrub.X86_64 (VecLevel scrubAll)
+open VG.Impl.Scrub.X86_64 (VecLevel scrubAllOnce)
 
 /-- The call through the slot of function `i` of `shared` from the frame of
 `vg_rsa_pkcs1_decrypt_precomputed_body`: above that frame and its return
@@ -137,7 +137,7 @@ calls `shared` with the addresses of the functions it calls, then
 its cleanup at the level `v`: the 3992 bytes of stack its frame (200), its
 call (8) and `shared` (3784) use zeroed. -/
 def decryptPrecomputed (v : VecLevel) (H : Impl.Pbkdf2.Md.X86_64.Hash) (privN : String) (priv : Prog isa) : Prog isa :=
-  scrubAll v 32 3992 (Impl.ForwardCall.X86_64.forwardS 200 19 (fns H privN) "vg_rsa_pkcs1_decrypt_precomputed_shared"
+  scrubAllOnce v 32 3992 (Impl.ForwardCall.X86_64.forwardS 200 19 (fns H privN) "vg_rsa_pkcs1_decrypt_precomputed_shared"
     (shared H privN priv))
 
 end VG.Impl.RsaPkcs1Enc.X86_64.Fn

@@ -1329,23 +1329,23 @@ theorem zeroLoop_run (q : BitVec 32) (b k : Nat) (hq : q.toNat + b ≤ 2 ^ 32) (
     rw [hm]; congr 1; rw [← hs]; rfl
 
 /-- The trace of `zeroFrameP b` from `esp = q`. -/
-def frameTrP (q : BitVec 32) (b : Nat) : List Leak :=
-  if loopMin ≤ b / 16 then
+def frameTrP (lm : Nat) (q : BitVec 32) (b : Nat) : List Leak :=
+  if max 4 lm ≤ b / 16 then
     (tr16 q (4 * (b / 64)) (b % 64 / 16) ++ tr4 q (4 * (b / 16)) (b % 16 / 4)) ++
       ([] ++ (loopTr q (b / 64 - 1) ++ []))
   else frameTr q b
 
 /-- `zeroFrameP b` zeroes the frame of `b` bytes at `esp = q`, and leaves
 `ecx` zero or as it was. -/
-theorem zeroFrameP_run (q : BitVec 32) (b : Nat) (hq : q.toNat + b ≤ 2 ^ 32) (hb : b % 4 = 0) (u : State)
+theorem zeroFrameP_run (lm : Nat) (q : BitVec 32) (b : Nat) (hq : q.toNat + b ≤ 2 ^ 32) (hb : b % 4 = 0) (u : State)
     (h0 : u.xmm .xmm0 = 0) (h2 : b % 16 ≠ 0 → u.gpr .ecx = 0) (h1 : u.gpr .esp = q)
     (hw : (⟨q.setWidth 64, b⟩ : Region) ∈ u.wr) :
-    ∃ u', Exec isa (zeroFrameP b) u (frameTrP q b) u' ∧ u'.mem = zeroOn (q.setWidth 64) 0 b u.mem ∧
+    ∃ u', Exec isa (zeroFrameP lm b) u (frameTrP lm q b) u' ∧ u'.mem = zeroOn (q.setWidth 64) 0 b u.mem ∧
       WKeep u u' ∧ (u'.gpr .ecx = 0 ∨ u'.gpr .ecx = u.gpr .ecx) := by
   unfold zeroFrameP frameTrP
   split
   · rename_i hl
-    have hl' : 64 ≤ b / 16 := hl
+    have hl' : 4 ≤ b / 16 := Nat.le_trans (Nat.le_max_left 4 lm) hl
     obtain ⟨k, hk⟩ : ∃ k, b / 64 = k + 1 := ⟨b / 64 - 1, by omega_using [hl']⟩
     have hA := stores16_run q b hq (b % 64 / 16) (4 * (b / 64)) u (by omega_using []) h0 h1 hw
     have hB := stores4_run q b hq (b % 16 / 4) (4 * (b / 16))
@@ -1372,9 +1372,9 @@ theorem zeroFrameP_run (q : BitVec 32) (b : Nat) (hq : q.toNat + b ≤ 2 ^ 32) (
   · exact ⟨_, .block (zeroFrame_run q b hq hb u h0 h2 h1 hw), rfl, WKeep.mem u _, .inr rfl⟩
 
 /-- The trace of `wipe cs` from `esp = p`. -/
-def wipeTr : List Nat → BitVec 32 → List Leak
+def wipeTr (lm : Nat) : List Nat → BitVec 32 → List Leak
   | [], _ => []
-  | b :: bs, p => frameTrP (p - BitVec.ofNat 32 b) b ++ wipeTr bs (p - BitVec.ofNat 32 b)
+  | b :: bs, p => frameTrP lm (p - BitVec.ofNat 32 b) b ++ wipeTr lm bs (p - BitVec.ofNat 32 b)
 
 /-- How many unknowns the frames of `wipe cs` use when they are released. -/
 def wipeK : List Nat → Nat
@@ -1434,9 +1434,9 @@ structure WipeOk (cs : List Nat) (u u' : State) : Prop where
 /-- `wipe cs` leaves `wipeMem` in memory, uses `wipeK cs` unknowns, and
 changes nothing else but `ecx` and the flags, with `xmm0` zero, and `ecx`
 too if a frame is not a multiple of 16 bytes. -/
-theorem wipe_run : ∀ (cs : List Nat) (u : State), (∀ b ∈ cs, 0 < b ∧ b < 4096 ∧ b % 4 = 0) →
+theorem wipe_run (lm : Nat) : ∀ (cs : List Nat) (u : State), (∀ b ∈ cs, 0 < b ∧ b < 4096 ∧ b % 4 = 0) →
     cs.sum ≤ (u.gpr .esp).toNat → u.xmm .xmm0 = 0 → (∀ b ∈ cs, b % 16 ≠ 0 → u.gpr .ecx = 0) →
-    ∃ u', Exec isa (wipe cs) u (wipeTr cs (u.gpr .esp)) u' ∧ WipeOk cs u u'
+    ∃ u', Exec isa (wipe lm cs) u (wipeTr lm cs (u.gpr .esp)) u' ∧ WipeOk cs u u'
   | [], u, _, _, _, _ => by
     refine ⟨u, .block rfl, ⟨by simp only [wipeMem_nil], by simp only [wipeK, Nat.add_zero], rfl, rfl,
       fun _ _ => rfl, rfl, rfl, rfl, rfl, rfl⟩⟩
@@ -1450,13 +1450,13 @@ theorem wipe_run : ∀ (cs : List Nat) (u : State), (∀ b ∈ cs, 0 < b ∧ b <
     have hpush : isa.push (.alloc b) u = some (allocFrame b u) := by
       simp only [isa, push, hb0, hb1, hb4, show b ≤ (u.gpr .esp).toNat by omega_using [hs], and_self, ite_true]
       rfl
-    obtain ⟨s₂, hblk, m₂, k₂, c₂⟩ := zeroFrameP_run (u.gpr .esp - BitVec.ofNat 32 b) b
+    obtain ⟨s₂, hblk, m₂, k₂, c₂⟩ := zeroFrameP_run lm (u.gpr .esp - BitVec.ofNat 32 b) b
       (by omega_using [hq, hp, hs]) hb4 (allocFrame b u) h0
       (fun h => (allocFrame_gpr b u (by decide)).trans (h2 b List.mem_cons_self h))
       (allocFrame_esp b u) List.mem_cons_self
     have hs₂sp : s₂.gpr .esp = u.gpr .esp - BitVec.ofNat 32 b := by
       rw [k₂.gpr .esp (by decide)]; exact allocFrame_esp b u
-    obtain ⟨s₃, he, ok₃⟩ := wipe_run bs s₂ (fun b' h => hv b' (List.mem_cons_of_mem _ h))
+    obtain ⟨s₃, he, ok₃⟩ := wipe_run lm bs s₂ (fun b' h => hv b' (List.mem_cons_of_mem _ h))
       (by rw [hs₂sp, hq]; omega_using [hs]) (by rw [k₂.xmm]; exact h0)
       (fun b' h' h => by
         rcases c₂ with c | c
@@ -1547,13 +1547,13 @@ theorem zeroRegs_run (cs : List Nat) (w : State) :
 
 /-- `wipeBelow n` from `w` leaves `wipeMem` in the memory and changes
 nothing else that `Ends` reads, with a trace of `esp` alone. -/
-theorem wipeBelow_run {n : Nat} (hn : FrameOk n) (w : State) (hsp : n ≤ (w.gpr .esp).toNat) :
-    ∃ u, Exec isa (wipeBelow n) w ([] ++ wipeTr (chunks n) (w.gpr .esp)) u ∧
+theorem wipeBelow_run {n : Nat} (lm : Nat) (hn : FrameOk n) (w : State) (hsp : n ≤ (w.gpr .esp).toNat) :
+    ∃ u, Exec isa (wipeBelow n lm) w ([] ++ wipeTr lm (chunks n) (w.gpr .esp)) u ∧
       u.rd = w.rd ∧ u.wr = w.wr ∧ (∀ r, r ≠ .ecx → u.gpr r = w.gpr r) ∧
       u.mm = w.mm ∧ u.mmx = w.mmx ∧ u.mxcsr = w.mxcsr ∧ u.mcdt = w.mcdt ∧
       u.mem = wipeMem (chunks n) ((w.gpr .esp).setWidth 64) w.unknowns w.mem := by
   obtain ⟨w₀, hb, m, rd, wr, uk, g, mm, mmx, mx, mc, x0, cx⟩ := zeroRegs_run (chunks n) w
-  obtain ⟨u, he, ok⟩ := wipe_run (chunks n) w₀ (chunks_valid hn.2)
+  obtain ⟨u, he, ok⟩ := wipe_run lm (chunks n) w₀ (chunks_valid hn.2)
     (by rw [chunks_sum, g .esp (by decide)]; exact hsp) x0 cx
   rw [g .esp (by decide)] at he
   refine ⟨u, .seq (.block hb) he, ok.rd.trans rd, ok.wr.trans wr,
@@ -1595,15 +1595,15 @@ structure ScrubFOk (rb n : Nat) (s w v' u : State) : Prop where
 
 /-- A run of `scrubAll rb n c` from `s`, after `c`'s run to `w`: what it leaks
 after `c`'s trace is the wipe's, a function of `esp` alone. -/
-theorem scrubAll_run {rb n : Nat} (hrb : rb = 0 ∨ rb = 32 ∨ rb = 64) (hn : FrameOk n) {c : Prog isa}
+theorem scrubAll_run {rb n : Nat} (lm : Nat) (hrb : rb = 0 ∨ rb = 32 ∨ rb = 64) (hn : FrameOk n) {c : Prog isa}
     (hns : NoSp c) (hd : stackUse c ≤ n) {s w : State} {t : List Leak} (hsp : n ≤ (s.gpr .esp).toNat)
     (he : Exec isa c s t w) :
-    ∃ v' u, Exec isa (scrubAll rb n c) s (t ++ (([] ++ wipeTr (chunks n) (s.gpr .esp)) ++ [])) u ∧
+    ∃ v' u, Exec isa (scrubAll rb n c lm) s (t ++ (([] ++ wipeTr lm (chunks n) (s.gpr .esp)) ++ [])) u ∧
       ScrubFOk rb n s w v' u := by
   obtain ⟨hrd, hwr⟩ := Exec.rdwr he
   have hp : w.gpr .esp = s.gpr .esp := Exec.gpr hns he
   have hfs := Frame.below_mono (Exec.frameSp he hns (Nat.le_trans hd hsp)) hd hsp
-  obtain ⟨v', hv, vrd, vwr, vreg, vk₁, vk₂, vk₃, vk₄, vm⟩ := wipeBelow_run hn w (hp ▸ hsp)
+  obtain ⟨v', hv, vrd, vwr, vreg, vk₁, vk₂, vk₃, vk₄, vm⟩ := wipeBelow_run lm hn w (hp ▸ hsp)
   obtain ⟨u, hb, ok⟩ := tail_run hrb v'
   rw [hp] at hv vm
   exact ⟨v', u, .seq he (.seq hv (.block hb)), ⟨ok, vrd.trans hrd, vwr.trans hwr, vreg, ⟨vk₁, vk₂, vk₃, vk₄⟩, vm,
@@ -1615,7 +1615,7 @@ bytes the contract reserves, which never writes `esp`, calls indirectly only
 functions whose addresses two runs that agree on what is public agree on
 (`hni`), has no MMX instruction, and whose postcondition reads the memory on
 return only within the buffers, and returns without secret residue. -/
-theorem Verified.scrubAllT {A : Abi isa} (hA : ScrubAbi A) {sig : Sig}
+theorem Verified.scrubAllT {lm : Nat} {A : Abi isa} (hA : ScrubAbi A) {sig : Sig}
     {pre : Curry (sig.words A.ptrBits) (Mem → Prop)}
     {post : sig.Post A.ptrBits} {wa : Bool} {stack : Nat}
     {leak : Option (Curry (sig.words A.ptrBits) (Mem → List Nat))} {c : Prog isa}
@@ -1625,20 +1625,20 @@ theorem Verified.scrubAllT {A : Abi isa} (hA : ScrubAbi A) {sig : Sig}
     (hm : c.allInstrs (fun i => !i.isMmx) = true)
     (hn : FrameOk stack) {rb : Nat} (e : rb = sig.retBits A.ptrBits)
     (hpost : PostOut (sig.contract A pre post wa stack leak) rb) :
-    Verified target (Impl.Scrub.X86.scrubAll rb stack c) (sig.contract A pre post wa stack leak) ∧
-      NoResidue (Impl.Scrub.X86.scrubAll rb stack c) (sig.contract A pre post wa stack leak) rb := by
+    Verified target (Impl.Scrub.X86.scrubAll rb stack c lm) (sig.contract A pre post wa stack leak) ∧
+      NoResidue (Impl.Scrub.X86.scrubAll rb stack c lm) (sig.contract A pre post wa stack leak) rb := by
   have hrb : rb = 0 ∨ rb = 32 ∨ rb = 64 := by rw [e, hA.ptrBits]; exact retBits_cases sig
   have h0 : stack ≠ 0 := by have := hn.1; omega
   -- Every run is `c`'s run, then the wipe and the tail.
   have run : ∀ {s u : State} {T : List Leak}, (sig.contract A pre post wa stack leak).pre s →
-      Exec isa (Impl.Scrub.X86.scrubAll rb stack c) s T u → ∃ t w v', Exec isa c s t w ∧
-        T = t ++ (([] ++ wipeTr (chunks stack) (s.gpr .esp)) ++ []) ∧
+      Exec isa (Impl.Scrub.X86.scrubAll rb stack c lm) s T u → ∃ t w v', Exec isa c s t w ∧
+        T = t ++ (([] ++ wipeTr lm (chunks stack) (s.gpr .esp)) ++ []) ∧
         ScrubFOk rb stack s w v' u := by
     intro s u T hs h
     cases h with
     | seq a b =>
       rename_i w t₁ t₂
-      obtain ⟨v', u', hu', facts⟩ := scrubAll_run hrb hn hns hd (contract_pre_scrub hA hs h0).1 a
+      obtain ⟨v', u', hu', facts⟩ := scrubAll_run lm hrb hn hns hd (contract_pre_scrub hA hs h0).1 a
       obtain ⟨hT, rfl⟩ := Exec.det (Exec.seq a b) hu'
       exact ⟨t₁, w, v', a, hT, facts⟩
   -- The calling convention, from `c`'s.
@@ -1654,7 +1654,7 @@ theorem Verified.scrubAllT {A : Abi isa} (hA : ScrubAbi A) {sig : Sig}
   refine ⟨⟨fun s hs => ?_, fun s₁ s₂ t₁ t₂ u₁ u₂ p₁ p₂ hp e₁ e₂ => ?_, hv.2.2⟩, ?_⟩
   · obtain ⟨t, w, he, habi, hq⟩ := hv.1 s hs
     obtain ⟨hsp, hdis⟩ := contract_pre_scrub hA hs h0
-    obtain ⟨v', u, hu, ok⟩ := scrubAll_run hrb hn hns hd hsp he
+    obtain ⟨v', u, hu, ok⟩ := scrubAll_run lm hrb hn hns hd hsp he
     refine ⟨_, u, hu, abi_of hsp habi ok, hpost s w u hs hq (fun x ⟨r, hr, hx⟩ => ?_) ?_⟩
     · rw [ok.tail.mem, ok.mem]; exact wipeMem_frame hsp _ _ x fun r' hr' hb => by
         rw [List.mem_singleton.mp hr'] at hb; exact hdis r hr x hb hx
@@ -1702,7 +1702,7 @@ theorem Verified.scrubAllT {A : Abi isa} (hA : ScrubAbi A) {sig : Sig}
       exact ho.2.2.2.2.2.2.2.2.2.2.2.2.2 x hx
 
 /-- `Verified.scrubAllT` for code that makes no indirect call. -/
-theorem Verified.scrubAll {A : Abi isa} (hA : ScrubAbi A) {sig : Sig}
+theorem Verified.scrubAll {lm : Nat} {A : Abi isa} (hA : ScrubAbi A) {sig : Sig}
     {pre : Curry (sig.words A.ptrBits) (Mem → Prop)}
     {post : sig.Post A.ptrBits} {wa : Bool} {stack : Nat}
     {leak : Option (Curry (sig.words A.ptrBits) (Mem → List Nat))} {c : Prog isa}
@@ -1710,8 +1710,8 @@ theorem Verified.scrubAll {A : Abi isa} (hA : ScrubAbi A) {sig : Sig}
     (hd : stackUse c ≤ stack) (hni : noIcall c = true) (hm : c.allInstrs (fun i => !i.isMmx) = true)
     (hn : FrameOk stack) {rb : Nat} (e : rb = sig.retBits A.ptrBits)
     (hpost : PostOut (sig.contract A pre post wa stack leak) rb) :
-    Verified target (Impl.Scrub.X86.scrubAll rb stack c) (sig.contract A pre post wa stack leak) ∧
-      NoResidue (Impl.Scrub.X86.scrubAll rb stack c) (sig.contract A pre post wa stack leak) rb :=
+    Verified target (Impl.Scrub.X86.scrubAll rb stack c lm) (sig.contract A pre post wa stack leak) ∧
+      NoResidue (Impl.Scrub.X86.scrubAll rb stack c lm) (sig.contract A pre post wa stack leak) rb :=
   Verified.scrubAllT hA hv hns hd (fun _ _ _ n hn => by rw [inames_of_noIcall hni] at hn; cases hn) hm hn e hpost
 
 /-- The functions of the tables have the same addresses in two runs that
@@ -1748,17 +1748,17 @@ theorem stores4_all : ∀ k n, (stores4 k n).all (fun i => !isa.writesSp i) = tr
   | _, 0 => rfl
   | k, n + 1 => by simp only [stores4, List.all_cons, stores4_all (k + 1) n, Bool.and_true]; rfl
 
-theorem zeroFrameP_all (b : Nat) : (zeroFrameP b).all (fun i => !isa.writesSp i) = true := by
+theorem zeroFrameP_all (lm b : Nat) : (zeroFrameP lm b).all (fun i => !isa.writesSp i) = true := by
   unfold zeroFrameP
   split
   · simp only [Code.all, zeroLoop, List.all_append, stores16_all, stores4_all, Bool.true_and]
     rfl
   · simp only [Code.all, zeroFrame, List.all_append, stores16_all, stores4_all, Bool.and_true]
 
-theorem wipe_all : ∀ cs, (wipe cs).all (fun i => !isa.writesSp i) = true
+theorem wipe_all (lm : Nat) : ∀ cs, (wipe lm cs).all (fun i => !isa.writesSp i) = true
   | [] => rfl
   | b :: bs => by
-    rw [wipe, Code.all, Code.all, zeroFrameP_all, wipe_all bs]
+    rw [wipe, Code.all, Code.all, zeroFrameP_all, wipe_all lm bs]
     rfl
 
 theorem zeroRegs_all (cs : List Nat) : (zeroRegs cs).all (fun i => !isa.writesSp i) = true := by

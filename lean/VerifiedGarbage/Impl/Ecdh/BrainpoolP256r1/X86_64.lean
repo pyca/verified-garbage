@@ -20,9 +20,9 @@ end VG.Impl.Ecdh.X86_64
 namespace VG.Impl.Ecdh.X86_64.Fn
 
 open VG.X86_64
-open VG.Impl.Scrub.X86_64 (scrubAll)
+open VG.Impl.Scrub.X86_64 (scrubAllOnce)
 
 /-- `vg_ecdh_brainpoolp256r1` as emitted: its code, then its cleanup. -/
-def exchangeBrainpoolP256r1 : Prog isa := scrubAll .sse 32 24 _root_.VG.Impl.Ecdh.X86_64.exchangeBrainpoolP256r1
+def exchangeBrainpoolP256r1 : Prog isa := scrubAllOnce .sse 32 24 _root_.VG.Impl.Ecdh.X86_64.exchangeBrainpoolP256r1
 
 end VG.Impl.Ecdh.X86_64.Fn

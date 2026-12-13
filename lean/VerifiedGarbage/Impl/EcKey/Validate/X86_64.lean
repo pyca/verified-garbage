@@ -41,13 +41,13 @@ end VG.Impl.EcKey.Validate.X86_64
 namespace VG.Impl.EcKey.Validate.X86_64.Fn
 
 open VG.X86_64
-open VG.Impl.Scrub.X86_64 (scrubAll)
+open VG.Impl.Scrub.X86_64 (scrubAllOnce)
 
 /-- `vg_ec_<curve>_validate_public_key` as emitted, with the configuration `c`: its code, then its cleanup. -/
-def validate (c : VG.Impl.Ecdsa.X86_64.Cfg) : Prog isa := scrubAll .sse 32 8 (_root_.VG.Impl.EcKey.Validate.X86_64.validate c)
+def validate (c : VG.Impl.Ecdsa.X86_64.Cfg) : Prog isa := scrubAllOnce .sse 32 8 (_root_.VG.Impl.EcKey.Validate.X86_64.validate c)
 
 /-- `validate`, for a configuration whose functions call others (`Cfg.fns`). -/
 def validateF (c : VG.Impl.Ecdsa.X86_64.Cfg) : Prog isa :=
-  scrubAll .sse 32 16 (_root_.VG.Impl.EcKey.Validate.X86_64.validate c)
+  scrubAllOnce .sse 32 16 (_root_.VG.Impl.EcKey.Validate.X86_64.validate c)
 
 end VG.Impl.EcKey.Validate.X86_64.Fn

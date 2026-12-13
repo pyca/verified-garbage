@@ -20,9 +20,9 @@ end VG.Impl.Ecdh.X86_64
 namespace VG.Impl.Ecdh.X86_64.Fn
 
 open VG.X86_64
-open VG.Impl.Scrub.X86_64 (scrubAll)
+open VG.Impl.Scrub.X86_64 (scrubAllOnce)
 
 /-- `vg_ecdh_p224` as emitted: its code, then its cleanup. -/
-def exchangeP224 : Prog isa := scrubAll .sse 32 8 _root_.VG.Impl.Ecdh.X86_64.exchangeP224
+def exchangeP224 : Prog isa := scrubAllOnce .sse 32 8 _root_.VG.Impl.Ecdh.X86_64.exchangeP224
 
 end VG.Impl.Ecdh.X86_64.Fn

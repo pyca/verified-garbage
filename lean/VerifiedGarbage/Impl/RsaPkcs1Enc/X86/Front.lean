@@ -118,6 +118,6 @@ calling `vg_rsa_pkcs1_decrypt_precomputed_body`'s code `callee` by `name`, then
 its cleanup: the 3732 bytes of stack its push (16), its frame (144), its
 call (4) and the callee (3568) use zeroed. -/
 def decryptPrecomputed (name : String) (callee : Prog isa) : Prog isa :=
-  Impl.Scrub.X86.scrubAll 32 3732 (Front.code name callee)
+  Impl.Scrub.X86.scrubAllOnce 32 3732 (Front.code name callee)
 
 end VG.Impl.RsaPkcs1Enc.X86.Fn

@@ -176,32 +176,69 @@ def loopG (w : Bool) : Nat := if w then 8 else 4
 little more code as stores, and no branch. -/
 def loopMin : Nat := 64
 
-/-- `stores16`, but runs of at least `loopMin` granules are zeroed by
+/-- Whether `c` calls a function, directly or indirectly. -/
+def hasCall : Prog isa → Bool
+  | .block _ => false
+  | .seq a b => hasCall a || hasCall b
+  | .ite _ t e => hasCall t || hasCall e
+  | .loop b _ => hasCall b
+  | .call _ _ => true
+  | .frame _ b _ => hasCall b
+  | .icall .. => true
+
+/-- The instructions of `c` itself, not of the functions it calls. -/
+def ownLen : Prog isa → Nat
+  | .block is => is.length
+  | .seq a b => ownLen a + ownLen b
+  | .ite _ t e => ownLen t + ownLen e
+  | .loop b _ => ownLen b
+  | .call _ _ => 1
+  | .frame _ b _ => ownLen b + 2
+  | .icall _ _ _ n => ownLen n + 1
+
+/-- Whether code is long enough, or calls functions, that a loop in its
+cleanup costs it little: it calls a function or has at least 1000
+instructions of its own. -/
+def oncePerOp (c : Prog isa) : Bool := hasCall c || decide (1000 ≤ ownLen c)
+
+/-- The fewest granules in a row (256 bytes) that a loop zeroes in the
+cleanup of a function run once per operation (`oncePerOp`). -/
+def onceMin : Nat := 16
+
+/-- The fewest granules in a row that the cleanup of `c`, a function of a
+family that runs once per operation (signatures, RSA, DSA, key agreement,
+KEMs), not per block or update, loops over: `onceMin` if `c` calls a
+function or is long (`oncePerOp`), whose code then dwarfs the loop's few
+cycles, otherwise `loopMin`. -/
+def loopMinOnce (c : Prog isa) : Nat :=
+  if oncePerOp c then onceMin else loopMin
+
+/-- `stores16`, but runs of at least `max 8 lm` granules are zeroed by
 `zeroLoop`, all but the last few. `f` bounds the pieces. -/
-def zeroRuns (w : Bool) (ks : List Nat) (off base : Nat) : Nat → Nat → Prog isa
+def zeroRuns (lm : Nat) (w : Bool) (ks : List Nat) (off base : Nat) : Nat → Nat → Prog isa
   | 0, k => .block (stores16 w ks off base k)
   | f + 1, k =>
     let r := runLen ks (off + base) k
     if k = 0 then .block []
-    else if loopMin ≤ r then
+    else if max 8 lm ≤ r then
       let j := k - r / loopG w * loopG w
-      .seq (zeroLoop w (base + 16 * j) (r / loopG w)) (zeroRuns w ks off base f j)
+      .seq (zeroLoop w (base + 16 * j) (r / loopG w)) (zeroRuns lm w ks off base f j)
     else
       let j := k - max 1 r
-      .seq (.block (stores16 w ks off (base + 16 * j) (k - j))) (zeroRuns w ks off base f j)
+      .seq (.block (stores16 w ks off (base + 16 * j) (k - j))) (zeroRuns lm w ks off base f j)
 
-/-- `chunkStores`, with loops for the long runs of granules if `lp`, which
-leave `rcx` zero. -/
-def chunk (lp w : Bool) (ks : List Nat) (off b : Nat) : Prog isa :=
-  if lp && loopMin ≤ b / 16 then
-    .seq (zeroRuns w ks off (b % 16) (b / 16) (b / 16)) (.block (store8s ks off b))
+/-- `chunkStores`, with loops for the runs of at least `lm` granules if
+`lp`, which leave `rcx` zero. -/
+def chunk (lm : Nat) (lp w : Bool) (ks : List Nat) (off b : Nat) : Prog isa :=
+  if lp && lm ≤ b / 16 then
+    .seq (zeroRuns lm w ks off (b % 16) (b / 16) (b / 16)) (.block (store8s ks off b))
   else .block (chunkStores w ks off b)
 
 /-- Zero the granules `ks` of the stack below `rsp`, in nested frames of the
-sizes `cs`, with loops (`chunk`) if `lp`. -/
-def wipe (lp w : Bool) (ks : List Nat) : List Nat → Prog isa
+sizes `cs`, with loops (`chunk lm`) if `lp`. -/
+def wipe (lm : Nat) (lp w : Bool) (ks : List Nat) : List Nat → Prog isa
   | [] => .block []
-  | b :: bs => .frame (.subRsp b) (.seq (chunk lp w ks bs.sum b) (wipe lp w ks bs)) (.addRsp b)
+  | b :: bs => .frame (.subRsp b) (.seq (chunk lm lp w ks bs.sum b) (wipe lm lp w ks bs)) (.addRsp b)
 
 /-- Chunks of at most 4080 bytes (`fuel` of them at most) summing to `n`. -/
 def chunksAux : Nat → Nat → List Nat
@@ -215,19 +252,20 @@ def chunks (n : Nat) : List Nat := chunksAux (n / 4080 + 1) n
 too, and the general-purpose registers
 `ps` (`xmm0` and `r11`, which the wipe stores, if it stores any), at the
 level `f` `evex` (by default `v`) MXCSR's status flags, the stack, with loops
-if `lp` (by default if `gs` has `rcx`, in which they count),
+if `lp` (by default if `gs` has `rcx`, in which they count) for runs of at
+least `lm` granules,
 then the result's upper bits and the general-purpose registers `gs`. Code
 that leaves the same MXCSR in two runs along the same path needs no `mxFix`
 (`f` below `evex`), even if it writes `zmm16`–`zmm31`. -/
 def scrubTail (v : VecLevel) (retBits : Nat) (xs : List XReg) (ps gs : List Reg) (ks cs : List Nat)
-    (f : VecLevel := v) (lp : Bool := gs.contains .rcx) : Prog isa :=
+    (f : VecLevel := v) (lp : Bool := gs.contains .rcx) (lm : Nat := loopMin) : Prog isa :=
   .seq (.block (xs.map (zeroX v) ++ clearHigh v ++ ps.map zeroR))
-    (.seq (mxFix f) (.seq (wipe lp v.wide ks cs) (.block (retFix retBits ++ gs.map zeroR))))
+    (.seq (mxFix f) (.seq (wipe lm lp v.wide ks cs) (.block (retFix retBits ++ gs.map zeroR))))
 
 /-- `c`, then the clearing. -/
 def scrubWith (v : VecLevel) (retBits : Nat) (xs : List XReg) (ps gs : List Reg) (ks cs : List Nat) (c : Prog isa)
-    (f : VecLevel := v) : Prog isa :=
-  .seq c (scrubTail v retBits xs ps gs ks cs f)
+    (f : VecLevel := v) (lm : Nat := loopMin) : Prog isa :=
+  .seq c (scrubTail v retBits xs ps gs ks cs f (lm := lm))
 
 /-! ## What to clear
 

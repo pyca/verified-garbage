@@ -470,15 +470,15 @@ end VG.Impl.Ecdsa.Rfc6979.X86_64
 namespace VG.Impl.Ecdsa.Rfc6979.X86_64.Fn
 
 open VG.X86_64
-open VG.Impl.Scrub.X86_64 (scrubAll)
+open VG.Impl.Scrub.X86_64 (scrubAllOnce)
 
 /-- `vg_ecdsa_<curve>_sign`, with the configuration `c`, as emitted: its code, then its cleanup. -/
-def sign (c : Cfg) : Prog isa := scrubAll .sse 32 640 (_root_.VG.Impl.Ecdsa.Rfc6979.X86_64.signCode c)
+def sign (c : Cfg) : Prog isa := scrubAllOnce .sse 32 640 (_root_.VG.Impl.Ecdsa.Rfc6979.X86_64.signCode c)
 
 /-- `sign`, for a signature that uses `EVEX` instructions. -/
-def signEvex (c : Cfg) : Prog isa := scrubAll .evex 32 640 (_root_.VG.Impl.Ecdsa.Rfc6979.X86_64.signCode c)
+def signEvex (c : Cfg) : Prog isa := scrubAllOnce .evex 32 640 (_root_.VG.Impl.Ecdsa.Rfc6979.X86_64.signCode c)
 
 /-- `sign`, for a signature that uses `VEX.256` instructions. -/
-def signAvx (c : Cfg) : Prog isa := scrubAll .avx 32 640 (_root_.VG.Impl.Ecdsa.Rfc6979.X86_64.signCode c)
+def signAvx (c : Cfg) : Prog isa := scrubAllOnce .avx 32 640 (_root_.VG.Impl.Ecdsa.Rfc6979.X86_64.signCode c)
 
 end VG.Impl.Ecdsa.Rfc6979.X86_64.Fn

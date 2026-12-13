@@ -12,7 +12,7 @@ public import VerifiedGarbage.Impl.ForwardCall.X86_64Slots
 
 /-! # RSA key generation on x86-64: the functions as emitted
 
-Each function, then its cleanup (`Impl.Scrub.X86_64.scrubAll v rb n`): every
+Each function, then its cleanup (`Impl.Scrub.X86_64.scrubAllOnce v rb n`): every
 vector register at the level `v` and every caller-saved register but the `rb`
 bits of the result cleared, and the `n` bytes of stack its frames use zeroed.
 -/
@@ -22,10 +22,10 @@ bits of the result cleared, and the `n` bytes of stack its frames use zeroed.
 namespace VG.Impl.RsaKeyGen.X86_64.Fn
 
 open VG.X86_64
-open VG.Impl.Scrub.X86_64 (VecLevel scrubAll)
+open VG.Impl.Scrub.X86_64 (VecLevel scrubAllOnce)
 
 /-- `Spec.RsaKeyGen.keyInitApi`'s function as emitted. -/
-def keyInit : Prog isa := scrubAll .sse 32 0 KeyInit.init
+def keyInit : Prog isa := scrubAllOnce .sse 32 0 KeyInit.init
 
 /-- A call of the function `n`, whose code is `c`, through the slot `d`
 bytes above the stack pointer. -/
@@ -57,7 +57,7 @@ their addresses. Its frame (40 bytes), its call (8) and `keySearchShared`
 (552) use 600 bytes of stack. -/
 def keySearchVia (v : VecLevel) (mulName : String) (mul : Prog isa) (roundName : String) (round : Prog isa) :
     Prog isa :=
-  scrubAll v 32 600 (ForwardCall.X86_64.forwardS 40 2 [mulName, roundName] "vg_rsa_generate_shared"
+  scrubAllOnce v 32 600 (ForwardCall.X86_64.forwardS 40 2 [mulName, roundName] "vg_rsa_generate_shared"
     (keySearchShared mulName mul roundName round))
 
 end VG.Impl.RsaKeyGen.X86_64.Fn
