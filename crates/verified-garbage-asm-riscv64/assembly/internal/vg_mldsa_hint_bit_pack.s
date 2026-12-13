@@ -39,4 +39,5 @@ vg_mldsa_hint_bit_pack:
 	addi a6, a6, -1
 	bnez a6, 21b
 	ret
+	.p2align 6
 	.option pop

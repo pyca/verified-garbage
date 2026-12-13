@@ -1286,4 +1286,5 @@ vg_p384_inv_mod_p:
 	addi ra, s0, 2047
 	ld ra, 177(ra)
 	ret
+	.p2align 6
 	.option pop

@@ -1847,4 +1847,5 @@ vg_ecdh_p521:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
+	.p2align 6
 	.option pop

@@ -103,4 +103,5 @@ vg_keccak_absorb:
 	ld s6, 40(t0)
 	addi sp, sp, 48
 	ret
+	.p2align 6
 	.option pop

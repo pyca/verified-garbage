@@ -374,6 +374,7 @@ vg_rsa_public_precompute:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
+	.p2align 6
 	.option pop
 
 vg_rsa_private_precompute:
@@ -4474,6 +4475,7 @@ vg_rsa_private_precompute:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
+	.p2align 6
 	.option pop
 
 vg_rsa_crt_values:
@@ -6996,6 +6998,7 @@ vg_rsa_crt_values:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
+	.p2align 6
 	.option pop
 
 vg_rsa_check_key:
@@ -11837,6 +11840,7 @@ vg_rsa_check_key:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
+	.p2align 6
 	.option pop
 
 vg_rsa_recover_primes_det:
@@ -18481,4 +18485,5 @@ vg_rsa_recover_primes_det:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
+	.p2align 6
 	.option pop

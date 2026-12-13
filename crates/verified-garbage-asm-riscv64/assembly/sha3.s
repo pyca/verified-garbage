@@ -148,6 +148,7 @@ vg_sha3_224_update:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
+	.p2align 6
 	.option pop
 
 vg_sha3_224_finalize:
@@ -228,6 +229,7 @@ vg_sha3_224_finalize:
 	addi t6, zero, 0
 	addi a0, zero, 0
 	ret
+	.p2align 6
 	.option pop
 
 vg_sha3_256_update:
@@ -374,6 +376,7 @@ vg_sha3_256_update:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
+	.p2align 6
 	.option pop
 
 vg_sha3_256_finalize:
@@ -454,6 +457,7 @@ vg_sha3_256_finalize:
 	addi t6, zero, 0
 	addi a0, zero, 0
 	ret
+	.p2align 6
 	.option pop
 
 vg_sha3_384_update:
@@ -600,6 +604,7 @@ vg_sha3_384_update:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
+	.p2align 6
 	.option pop
 
 vg_sha3_384_finalize:
@@ -680,6 +685,7 @@ vg_sha3_384_finalize:
 	addi t6, zero, 0
 	addi a0, zero, 0
 	ret
+	.p2align 6
 	.option pop
 
 vg_sha3_512_update:
@@ -826,6 +832,7 @@ vg_sha3_512_update:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
+	.p2align 6
 	.option pop
 
 vg_sha3_512_finalize:
@@ -906,6 +913,7 @@ vg_sha3_512_finalize:
 	addi t6, zero, 0
 	addi a0, zero, 0
 	ret
+	.p2align 6
 	.option pop
 
 vg_shake128_update:
@@ -1052,6 +1060,7 @@ vg_shake128_update:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
+	.p2align 6
 	.option pop
 
 vg_shake128_finalize:
@@ -1118,6 +1127,7 @@ vg_shake128_finalize:
 	addi t6, zero, 0
 	addi a0, zero, 0
 	ret
+	.p2align 6
 	.option pop
 
 vg_shake128_squeeze:
@@ -1251,6 +1261,7 @@ vg_shake128_squeeze:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
+	.p2align 6
 	.option pop
 
 vg_shake256_finalize:
@@ -1317,6 +1328,7 @@ vg_shake256_finalize:
 	addi t6, zero, 0
 	addi a0, zero, 0
 	ret
+	.p2align 6
 	.option pop
 
 vg_shake256_squeeze:
@@ -1450,4 +1462,5 @@ vg_shake256_squeeze:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
+	.p2align 6
 	.option pop

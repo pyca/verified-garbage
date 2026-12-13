@@ -24,6 +24,7 @@ call {vg_sha256_compress}
 bnez s6, 21b
 20:
 .base64 "gzAJBYM0iQWDOYkGAzoJB4M6iQcDOwkIAzkJBoKA"
+.p2align 6
 .option pop"#,
         vg_sha256_compress = sym crate::sha256::vg_sha256_compress::vg_sha256_compress,
     )

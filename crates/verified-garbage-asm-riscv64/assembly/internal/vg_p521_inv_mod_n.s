@@ -2449,4 +2449,5 @@ vg_p521_inv_mod_n:
 	addi ra, s0, 2047
 	ld ra, 1257(ra)
 	ret
+	.p2align 6
 	.option pop

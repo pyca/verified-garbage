@@ -6141,4 +6141,5 @@ vg_p521_mul_g:
 	addi s0, s0, 2047
 	ld s0, 1257(s0)
 	ret
+	.p2align 6
 	.option pop

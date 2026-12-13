@@ -38,6 +38,7 @@ call {vg_scrypt_blockmix_bytes}
 .base64 "/Rs="
 bnez s7, 23b
 .base64 "gzANAAM6jQCDOg0BAzuNAYM7DQIDPI0CgzwNAwM9jQOCgA=="
+.p2align 6
 .option pop"#,
         vg_scrypt_blockmix_bytes = sym crate::scrypt::vg_scrypt_blockmix_bytes::vg_scrypt_blockmix_bytes,
     )

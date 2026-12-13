@@ -190,6 +190,7 @@ j 237f
 223:
 21:
 .base64 "ToUDtAZAg7SGQAO5BkGDuYZBA7oGQoO6hkIDuwZDg7uGQwO8BkSDvIZEA70GRYO9hkWDsAZGgoA="
+.p2align 6
 .option pop"#,
         vg_gf25519_r32_mul = sym crate::ed25519::vg_gf25519_r32_mul::vg_gf25519_r32_mul,
         vg_gf25519_r32_pow250 = sym crate::ed25519::vg_gf25519_r32_pow250::vg_gf25519_r32_pow250,

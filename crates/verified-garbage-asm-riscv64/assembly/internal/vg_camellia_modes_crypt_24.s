@@ -50,4 +50,5 @@ vg_camellia_modes_crypt_24:
 	ld ra, 736(a5)
 	ld a0, 744(a5)
 	ret
+	.p2align 6
 	.option pop

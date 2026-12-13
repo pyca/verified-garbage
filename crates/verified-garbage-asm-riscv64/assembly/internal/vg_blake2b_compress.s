@@ -3143,4 +3143,5 @@ vg_blake2b_compress:
 	ld s5, 40(a5)
 	ld s6, 48(a5)
 	ret
+	.p2align 6
 	.option pop

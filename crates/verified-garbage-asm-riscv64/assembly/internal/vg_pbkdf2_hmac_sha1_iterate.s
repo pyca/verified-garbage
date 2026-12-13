@@ -2950,4 +2950,5 @@ vg_pbkdf2_hmac_sha1_iterate:
 	ld s10, 88(a4)
 	ld s11, 96(a4)
 	ret
+	.p2align 6
 	.option pop

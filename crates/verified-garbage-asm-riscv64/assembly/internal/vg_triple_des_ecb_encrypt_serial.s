@@ -1311,4 +1311,5 @@ vg_triple_des_ecb_encrypt_serial:
 	addi sp, sp, 944
 20:
 	ret
+	.p2align 6
 	.option pop

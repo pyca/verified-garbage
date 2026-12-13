@@ -554,4 +554,5 @@ vg_mlkem768_decaps_body:
 	ld s10, 1344(s11)
 	ld s11, 1352(s11)
 	ret
+	.p2align 6
 	.option pop

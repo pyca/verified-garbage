@@ -16,6 +16,7 @@ pub(crate) unsafe extern "C" fn vg_camellia_modes_crypt_18() {
 .base64 "kwIKAyM4GjAjPKowJobKhs6AlocjsIcoI7SXKCO4JykjvDcpI7BHKyO0VysjuGcrI7x3KyOwhy0jtJctI7inLSO8ty0ThwdgEwcHQAaF"
 call {vg_camellia_crypt8}
 .base64 "qoADtAcog7SHKAO5BymDuYcpA7oHKoO6hyoDuwcrg7uHKwO8ByyDvIcsA70HLYO9hy2yhDaJhokTigf9g7AHLgO1hy6CgA=="
+.p2align 6
 .option pop"#,
         vg_camellia_crypt8 = sym crate::camellia::vg_camellia_crypt8::vg_camellia_crypt8,
     )

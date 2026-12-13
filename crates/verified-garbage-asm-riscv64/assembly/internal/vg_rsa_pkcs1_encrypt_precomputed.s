@@ -104,4 +104,5 @@ vg_rsa_pkcs1_encrypt_precomputed:
 	addi sp, sp, 96
 	addi sp, sp, 2032
 	ret
+	.p2align 6
 	.option pop

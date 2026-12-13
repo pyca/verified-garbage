@@ -861,4 +861,5 @@ vg_secp256k1_inv_mod_n:
 	call {vg_secp256k1_mul_mod_n}
 	ld ra, 1504(s0)
 	ret
+	.p2align 6
 	.option pop

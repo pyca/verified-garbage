@@ -30,6 +30,7 @@ bnez t5, 21b
 .base64 "g0UOAPWNI4CzAAFGIwDOAIUDBQ59Hw=="
 bnez t5, 22b
 .base64 "ioKDsAIJg7QCBgO5ggaDuQIHA7qCB4O6AggDu4IIEwEBTBMBAX+CgA=="
+.p2align 6
 .option pop"#,
         vg_rsa_private_crt_precomputed = sym crate::rsa::vg_rsa_private_crt_precomputed::vg_rsa_private_crt_precomputed,
         vg_rsa_public_precomputed_checked = sym crate::rsa::vg_rsa_public_precomputed_checked::vg_rsa_public_precomputed_checked,

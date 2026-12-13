@@ -6525,4 +6525,5 @@ vg_gf25519_r32_pow250:
 	sd t5, 560(a3)
 	sd t6, 568(a3)
 	ret
+	.p2align 6
 	.option pop

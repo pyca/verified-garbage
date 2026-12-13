@@ -18,6 +18,7 @@ pub(crate) unsafe extern "C" fn vg_mlkem_cbd2() {
 .base64 "g0YFAPoW+ZIT2BYAs4YGQQNHBQByF3mTE1gXADMHB0GZjhPX9kN9j7qWlMGDRgUA6hb5khPYFgCzhgZBA0cFAGIXeZMTWBcAMwcHQZmOE9f2Q32PupbUwQUFoQV9Fg=="
 bnez a2, 20b
 .base64 "goA="
+.p2align 6
 .option pop"#,
     )
 }

@@ -988,4 +988,5 @@ vg_brainpoolp320r1_inv_mod_n:
 	call {vg_brainpoolp320r1_mul_mod_n}
 	ld ra, 1864(s0)
 	ret
+	.p2align 6
 	.option pop

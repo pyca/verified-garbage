@@ -302,4 +302,5 @@ vg_chacha20_poly1305_seal_core:
 	sd t6, 616(t5)
 	addi sp, sp, 624
 	ret
+	.p2align 6
 	.option pop

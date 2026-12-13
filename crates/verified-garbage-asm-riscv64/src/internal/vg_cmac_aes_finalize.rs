@@ -29,6 +29,7 @@ j 21f
 .base64 "hUYmhw=="
 call {vg_aes_encrypt_blocks}
 .base64 "k4L0f6ECk/KC/4OwAgGDtIIBgoA="
+.p2align 6
 .option pop"#,
         vg_aes_encrypt_blocks = sym crate::aes::vg_aes_encrypt_blocks::vg_aes_encrypt_blocks,
     )

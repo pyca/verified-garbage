@@ -149,6 +149,7 @@ call {vg_brainpoolp224r1_add_mod_n}
 .base64 "IoWTBQAuEwYAKpMGACw="
 call {vg_brainpoolp224r1_sub_mod_n}
 .base64 "AU6DPgQkM27eAYM+hCQzbt4Bgz4EJTNu3gGDPoQlM27eAYFOs47OQbPuzgGT3v4Dk4j+/5PI+P+DMgRcs/ISASMwVFwBToM+BC4zbt4Bgz6ELjNu3gGDPgQvM27eAYM+hC8zbt4BgU6zjs5Bs+7OAZPe/gOTiP7/gzIEXLPyEgEjMFRcAzUEXAWJgzCEAQM5BAEEZIM5BAIAYGFhgUJdcQqDIzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwIjMFMEIzRTBGFhASWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPgoA="
+.p2align 6
 .option pop"#,
         vg_brainpoolp224r1_check_point = sym super::ec_brainpoolp224r1_compressed::vg_brainpoolp224r1_check_point::vg_brainpoolp224r1_check_point,
         vg_brainpoolp224r1_mul_mod_n = sym super::ecdsa_brainpoolp224r1::vg_brainpoolp224r1_mul_mod_n::vg_brainpoolp224r1_mul_mod_n,
@@ -219,6 +220,7 @@ bnez t6, 21b
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 26b
 .base64 "EwEBQAElgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
+.p2align 6
 .option pop"#,
         vg_brainpoolp224r1_add_mod_n = sym super::ecdsa_brainpoolp224r1::vg_brainpoolp224r1_add_mod_n::vg_brainpoolp224r1_add_mod_n,
         vg_ecdsa_brainpoolp224r1_sign_k = sym super::ecdsa_brainpoolp224r1::vg_ecdsa_brainpoolp224r1_sign_k::vg_ecdsa_brainpoolp224r1_sign_k,

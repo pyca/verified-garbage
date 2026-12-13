@@ -252,4 +252,5 @@ vg_brainpoolp512r1_add_mod_n:
 	xor t0, t0, a6
 	sd t0, 56(t2)
 	ret
+	.p2align 6
 	.option pop

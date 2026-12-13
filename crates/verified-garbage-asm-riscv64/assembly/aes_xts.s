@@ -148,6 +148,7 @@ vg_aes_xts_encrypt_unit:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
+	.p2align 6
 	.option pop
 
 vg_aes_xts_decrypt_unit:
@@ -435,4 +436,5 @@ vg_aes_xts_decrypt_unit:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
+	.p2align 6
 	.option pop

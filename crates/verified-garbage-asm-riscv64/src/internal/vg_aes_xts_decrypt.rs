@@ -16,6 +16,7 @@ pub(crate) unsafe extern "C" fn vg_aes_xts_decrypt() {
 .base64 "k4L3f6ECk/KC/yO4EgAjvJIAvoQ="
 call {vg_aes_xts_dec_wide}
 .base64 "k4L0f6ECk/KC/4OwAgGDtIIBgoA="
+.p2align 6
 .option pop"#,
         vg_aes_xts_dec_wide = sym crate::aes_xts::vg_aes_xts_dec_wide::vg_aes_xts_dec_wide,
     )

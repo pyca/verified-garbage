@@ -516,6 +516,7 @@ bnez t5, 2140b
 bnez t5, 2141b
 21:
 .base64 "goA="
+.p2align 6
 .option pop"#,
     )
 }

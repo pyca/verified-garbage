@@ -382,6 +382,7 @@ bnez s1, 249b
 .base64 "IoWTBQA+EwYAPpMGAG4="
 call {vg_p256_mul_mod_n}
 .base64 "gzAEXoKA"
+.p2align 6
 .option pop"#,
         vg_p256_mul_mod_n = sym crate::ecdsa_p256::vg_p256_mul_mod_n::vg_p256_mul_mod_n,
     )

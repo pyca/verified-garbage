@@ -201,6 +201,7 @@ vg_cmac_triple_des_stream_init:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
+	.p2align 6
 	.option pop
 
 vg_cmac_triple_des_absorb:
@@ -405,6 +406,7 @@ vg_cmac_triple_des_absorb:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
+	.p2align 6
 	.option pop
 
 vg_cmac_triple_des_finish:
@@ -601,4 +603,5 @@ vg_cmac_triple_des_finish:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
+	.p2align 6
 	.option pop

@@ -29,6 +29,7 @@ bnez t3, 23b
 .base64 "doU="
 21:
 .base64 "goA="
+.p2align 6
 .option pop"#,
     )
 }

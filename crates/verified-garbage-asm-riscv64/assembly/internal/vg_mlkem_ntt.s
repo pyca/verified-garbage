@@ -459,4 +459,5 @@ vg_mlkem_ntt:
 	addi a2, a2, 16
 	bne a2, a0, 212b
 	ret
+	.p2align 6
 	.option pop

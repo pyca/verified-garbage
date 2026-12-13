@@ -551,6 +551,7 @@ vg_sm4_expand_key:
 	addi t6, zero, 0
 	addi a0, zero, 0
 	ret
+	.p2align 6
 	.option pop
 
 vg_sm4_ecb_encrypt:
@@ -3856,6 +3857,7 @@ vg_sm4_ecb_encrypt:
 	addi t6, zero, 0
 	addi a0, zero, 0
 	ret
+	.p2align 6
 	.option pop
 
 vg_sm4_ecb_decrypt:
@@ -7162,4 +7164,5 @@ vg_sm4_ecb_decrypt:
 	addi t6, zero, 0
 	addi a0, zero, 0
 	ret
+	.p2align 6
 	.option pop

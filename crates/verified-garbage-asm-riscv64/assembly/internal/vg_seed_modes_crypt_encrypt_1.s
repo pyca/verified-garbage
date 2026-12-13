@@ -2496,4 +2496,5 @@ vg_seed_modes_crypt_encrypt_1:
 	ld ra, 1048(a5)
 	addi s4, a5, -48
 	ret
+	.p2align 6
 	.option pop

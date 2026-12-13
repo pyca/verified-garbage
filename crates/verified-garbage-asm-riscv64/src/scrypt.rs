@@ -50,6 +50,7 @@ call {vg_pbkdf2_hmac_sha256_core}
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 24b
 .base64 "IzBTACM0UwAjOFMAIzxTABMBAU4BRYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
+.p2align 6
 .option pop"#,
         vg_pbkdf2_hmac_sha256_core = sym super::scrypt::vg_pbkdf2_hmac_sha256_core::vg_pbkdf2_hmac_sha256_core,
         vg_scrypt_romix_bytes = sym super::scrypt::vg_scrypt_romix_bytes::vg_scrypt_romix_bytes,

@@ -3540,6 +3540,7 @@ vg_mldsa87_keygen:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
+	.p2align 6
 	.option pop
 
 vg_mldsa87_pk_tr:
@@ -3654,6 +3655,7 @@ vg_mldsa87_pk_tr:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
+	.p2align 6
 	.option pop
 
 vg_mldsa87_prepare_verifying_key:
@@ -4098,6 +4100,7 @@ vg_mldsa87_prepare_verifying_key:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
+	.p2align 6
 	.option pop
 
 vg_mldsa87_prepare_signing_key:
@@ -5115,6 +5118,7 @@ vg_mldsa87_prepare_signing_key:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
+	.p2align 6
 	.option pop
 
 vg_mldsa87_sign:
@@ -5164,6 +5168,7 @@ vg_mldsa87_sign:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
+	.p2align 6
 	.option pop
 
 vg_mldsa87_sign_prepared:
@@ -5216,6 +5221,7 @@ vg_mldsa87_sign_prepared:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
+	.p2align 6
 	.option pop
 
 vg_mldsa87_sign_message:
@@ -5366,6 +5372,7 @@ vg_mldsa87_sign_message:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
+	.p2align 6
 	.option pop
 
 vg_mldsa87_sign_message_prepared:
@@ -5516,6 +5523,7 @@ vg_mldsa87_sign_message_prepared:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
+	.p2align 6
 	.option pop
 
 vg_mldsa87_verify:
@@ -5565,6 +5573,7 @@ vg_mldsa87_verify:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
+	.p2align 6
 	.option pop
 
 vg_mldsa87_verify_prepared:
@@ -5617,6 +5626,7 @@ vg_mldsa87_verify_prepared:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
+	.p2align 6
 	.option pop
 
 vg_mldsa87_verify_message_cached:
@@ -5766,6 +5776,7 @@ vg_mldsa87_verify_message_cached:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
+	.p2align 6
 	.option pop
 
 vg_mldsa87_verify_message_prepared:
@@ -5915,4 +5926,5 @@ vg_mldsa87_verify_message_prepared:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
+	.p2align 6
 	.option pop

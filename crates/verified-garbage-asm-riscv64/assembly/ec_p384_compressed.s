@@ -947,6 +947,7 @@ vg_ec_p384_compress_public_key:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
+	.p2align 6
 	.option pop
 
 vg_ec_p384_decompress_public_key:
@@ -2151,4 +2152,5 @@ vg_ec_p384_decompress_public_key:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
+	.p2align 6
 	.option pop

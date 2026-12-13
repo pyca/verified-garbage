@@ -210,4 +210,5 @@ vg_p521_sub_mod_n:
 	add a5, a5, t3
 	sd t0, 64(t2)
 	ret
+	.p2align 6
 	.option pop

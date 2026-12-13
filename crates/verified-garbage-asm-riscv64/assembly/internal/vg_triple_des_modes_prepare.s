@@ -63,4 +63,5 @@ vg_triple_des_modes_prepare:
 	sd t0, 936(s0)
 	addi s0, t5, 0
 	ret
+	.p2align 6
 	.option pop

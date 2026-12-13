@@ -1134,4 +1134,5 @@ vg_md5_compress:
 	bnez a2, 21b
 20:
 	ret
+	.p2align 6
 	.option pop

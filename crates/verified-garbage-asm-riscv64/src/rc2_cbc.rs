@@ -30,6 +30,7 @@ call {vg_rc2_encrypt_block}
 bnez s4, 21b
 20:
 .base64 "g7QKEAO5ihCDuQoRA7qKEQO7ihKDsAoTg7oKEgqPgU8jMP8BIzT/ASM4/wEjPP8BIzD/AyM0/wMjOP8DIzz/AyMw/wUjNP8FIzj/BSM8/wUjMP8HIzT/ByM4/wcjPP8HIzD/CSM0/wkjOP8JIzz/CSMw/wsjNP8LIzj/CyM8/wsjMP8NIzT/DSM4/w0jPP8NIzD/DyM0/w8jOP8PIzz/DyMw/xEjNP8RIzj/ESM8/xEjMP8TIzT/EyM4/xMjPP8TIzD/FSM0/xUjOP8VIzz/FSMw/xcjNP8XIzj/FyM8/xcjMP8ZIzT/GSM4/xkjPP8ZIzD/GyM0/xsjOP8bIzz/GyMw/x0jNP8dIzj/HSM8/x0jMP8fIzT/HyM4/x8jPP8fEwEBIIFCgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BTwFFgoA="
+.p2align 6
 .option pop"#,
         vg_rc2_encrypt_block = sym super::rc2::vg_rc2_encrypt_block::vg_rc2_encrypt_block,
     )
@@ -62,6 +63,7 @@ call {vg_rc2_decrypt_block}
 bnez s4, 21b
 20:
 .base64 "g7QKEAO5ihCDuQoRA7qKEQO7ihKDsAoTg7oKEgqPgU8jMP8BIzT/ASM4/wEjPP8BIzD/AyM0/wMjOP8DIzz/AyMw/wUjNP8FIzj/BSM8/wUjMP8HIzT/ByM4/wcjPP8HIzD/CSM0/wkjOP8JIzz/CSMw/wsjNP8LIzj/CyM8/wsjMP8NIzT/DSM4/w0jPP8NIzD/DyM0/w8jOP8PIzz/DyMw/xEjNP8RIzj/ESM8/xEjMP8TIzT/EyM4/xMjPP8TIzD/FSM0/xUjOP8VIzz/FSMw/xcjNP8XIzj/FyM8/xcjMP8ZIzT/GSM4/xkjPP8ZIzD/GyM0/xsjOP8bIzz/GyMw/x0jNP8dIzj/HSM8/x0jMP8fIzT/HyM4/x8jPP8fEwEBIIFCgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BTwFFgoA="
+.p2align 6
 .option pop"#,
         vg_rc2_decrypt_block = sym super::rc2::vg_rc2_decrypt_block::vg_rc2_decrypt_block,
     )

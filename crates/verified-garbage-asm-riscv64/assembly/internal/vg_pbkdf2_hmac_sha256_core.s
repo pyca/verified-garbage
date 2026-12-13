@@ -347,4 +347,5 @@ vg_pbkdf2_hmac_sha256_core:
 	addi sp, sp, 432
 	addi sp, sp, 240
 	ret
+	.p2align 6
 	.option pop

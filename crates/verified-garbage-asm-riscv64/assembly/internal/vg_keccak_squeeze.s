@@ -90,4 +90,5 @@ vg_keccak_squeeze:
 	ld s6, 40(t0)
 	addi sp, sp, 48
 	ret
+	.p2align 6
 	.option pop

@@ -30,4 +30,5 @@ vg_mldsa_power2round:
 	addi a3, a3, -1
 	bnez a3, 20b
 	ret
+	.p2align 6
 	.option pop

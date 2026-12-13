@@ -226,4 +226,5 @@ vg_sha256_finalize_core:
 	ld s2, 96(s2)
 	addi sp, sp, 144
 	ret
+	.p2align 6
 	.option pop

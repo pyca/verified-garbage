@@ -183,4 +183,5 @@ vg_poly1305_finalize_core:
 	srli a1, a4, 24
 	sb a1, 15(a2)
 	ret
+	.p2align 6
 	.option pop

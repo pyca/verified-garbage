@@ -182,6 +182,7 @@ vg_chacha20_init:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
+	.p2align 6
 	.option pop
 
 vg_chacha20_set_nonce:
@@ -297,6 +298,7 @@ vg_chacha20_set_nonce:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
+	.p2align 6
 	.option pop
 
 vg_chacha20_apply:
@@ -597,4 +599,5 @@ vg_chacha20_apply:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
+	.p2align 6
 	.option pop

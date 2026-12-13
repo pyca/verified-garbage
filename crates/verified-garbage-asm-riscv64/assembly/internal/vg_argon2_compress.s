@@ -1892,4 +1892,5 @@ vg_argon2_compress:
 	ld s5, 48(t0)
 	ld s6, 56(t0)
 	ret
+	.p2align 6
 	.option pop

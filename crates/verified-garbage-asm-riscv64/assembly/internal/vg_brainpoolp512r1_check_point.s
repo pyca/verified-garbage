@@ -412,4 +412,5 @@ vg_brainpoolp512r1_check_point:
 	ld ra, 200(s0)
 	ld s0, 192(s0)
 	ret
+	.p2align 6
 	.option pop

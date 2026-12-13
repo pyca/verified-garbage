@@ -371,4 +371,5 @@ vg_secp256k1_mul_mod_p:
 	ld s7, 1800(a3)
 	ld s8, 1808(a3)
 	ret
+	.p2align 6
 	.option pop

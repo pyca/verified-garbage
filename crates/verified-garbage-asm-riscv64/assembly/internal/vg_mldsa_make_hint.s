@@ -113,4 +113,5 @@ vg_mldsa_make_hint:
 	addi a0, t4, 0
 21:
 	ret
+	.p2align 6
 	.option pop

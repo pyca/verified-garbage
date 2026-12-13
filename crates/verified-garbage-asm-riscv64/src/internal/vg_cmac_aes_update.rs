@@ -16,6 +16,7 @@ pub(crate) unsafe extern "C" fn vg_cmac_aes_update() {
 .base64 "k4L3f6ECk/KC/yO4EgAjvJIAvoQ="
 call {vg_aes_mac_chain}
 .base64 "k4L0f6ECk/KC/4OwAgGDtIIBgoA="
+.p2align 6
 .option pop"#,
         vg_aes_mac_chain = sym crate::aes::vg_aes_mac_chain::vg_aes_mac_chain,
     )
