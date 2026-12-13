@@ -129,8 +129,7 @@ def mlP (A : Vec := .ifma) : Prog isa := (mul4 A).inlineAll
 theorem sqP_of (s : State) (Q : State → Prop) (h : WP isa (.block (sqC A)) s Q) : WP isa (sqP A) s Q := by
   cases A
   · exact h
-  · show WP isa (.seq (.block Avx2.sqrSplit) (.block Avx2.sqrTiles)) s Q
-    exact WP.seq ((WP.block_append_iff).1 h)
+  · exact h
 
 theorem mlP_of (s : State) (Q : State → Prop) (h : WP isa (.block (mlC A)) s Q) : WP isa (mlP A) s Q := by
   cases A
