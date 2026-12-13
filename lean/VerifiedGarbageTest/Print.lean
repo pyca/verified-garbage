@@ -847,7 +847,8 @@ def jumped {M : ISA} : Prog M := .seq (.block []) (.block [])
 
 -- Every RISC-V function's text enables the M and C extensions for itself alone
 -- (`Rust.funcOptions`): `.option push` and `.option arch, +m, +c` are its first
--- lines and `.option pop` its last, after its labels, branches and return
+-- lines and `.option pop` its last, after its labels, branches, return and
+-- 64-byte alignment (`Printer.funcAlign`)
 -- (`vg_ct_eq`, the code of `crates/verified-garbage-asm-riscv64/src/ct.rs`). Other targets' functions
 -- get no such directives.
 #guard Rust.funcOptions RISCV64.target.name ==
@@ -870,6 +871,7 @@ bnez a7, 23b
 .base64 \"fRcTVfcD\"
 21:
 .base64 \"gUIBJYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA==\"
+.p2align 6
 .option pop\"#,
     )
 }
