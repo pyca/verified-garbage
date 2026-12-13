@@ -7,6 +7,7 @@ import VerifiedGarbage.Proof.Weierstrass.HambSafeTwo
 public import VerifiedGarbage.Impl.P384.HComb64Table
 public import VerifiedGarbage.Proof.P384.HComb
 public import VerifiedGarbage.Proof.Weierstrass.HambCheck
+public import VerifiedGarbage.Proof.Weierstrass.HambFour
 public import VerifiedGarbage.Spec.P384
 
 /-! # p384: kernel-checked certificate of the signed comb's tables of 6 teeth, in 4 rounds
@@ -18,6 +19,10 @@ for `Impl.P384.hcomb64`. The comb's first digit `d`, of the bits `0, 4, …, 20`
 of `k + c₀` (`strideBits`), is never `k mod n` for `k < n` (`hcomb64Safe`): unlike
 two rounds' (`Proof/P384/HComb6.lean`), the comb's last addition fails for no
 scalar, and the code sets none after it.
+
+With two sums (`Proof/Weierstrass/HambFour.lean`: half `h` sums rounds
+`2 + h` and `h`, then `A₀ + 2 A₁`), the last addition fails for two scalars,
+`k₁` (`hk64`) and `n - k₁` (`hdiff64`).
 -/
 
 @[expose] public section
@@ -264,5 +269,42 @@ theorem hcomb64Safe : ∀ k < Spec.P384.curve.n,
   rcases hm01 with rfl | rfl
   · exact hcomb64Lo k (by omega)
   · exact hi (by omega)
+
+/-! ## Two sums -/
+
+/-- `c₀ = (2^384 - 1 - n) / 2`: the comb reads `B = k + c₀`. -/
+def hc64 : Nat := 694062309031186191973521007654973366310363626097168182086
+
+theorem hcn64 : 2 * hc64 + 1 + Spec.P384.curve.n = 2 ^ (16 * 6 * 4) := by decide +kernel
+
+/-- The scalar whose two sums' last addition, `A₀ + 2 A₁`, doubles: `A₀ = 2 A₁`. -/
+def hk64 : Nat := 0x5555555555555555555555555555555555555555555555552cccb32b4accd334b2b4b34cb34b4cd55352b2d5332ad2cd
+
+theorem hk64_lt : hk64 < Spec.P384.curve.n := by decide +kernel
+theorem hk64_pos : 0 < hk64 := by decide
+theorem hbad64a : 2 * hW4 (hk64 + hc64) (16 * 6) = Spec.P384.curve.n - 5 * hS4 (16 * 6) := by decide +kernel
+theorem hbad64b : 2 * hW4 (Spec.P384.curve.n - hk64 + hc64) (16 * 6) = -Spec.P384.curve.n - 5 * hS4 (16 * 6) := by
+  decide +kernel
+
+/-- `W` determines `k < n`. -/
+theorem hinj64 {k k' : Nat} (hk : k < Spec.P384.curve.n) (hk' : k' < Spec.P384.curve.n)
+    (h : hW4 (k + hc64) (16 * 6) = hW4 (k' + hc64) (16 * 6)) : k = k' := by
+  have e := hW4_inj _ _ _ h
+  have c := hcn64
+  generalize Spec.P384.curve.n = n at hk hk' c
+  generalize 2 ^ (16 * 6 * 4) = M at c e
+  rw [Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)] at e
+  omega
+
+/-- The two sums' last addition is of distinct points for every scalar but
+`k₁` and `n - k₁`. -/
+theorem hdiff64 {k : Nat} (hk : k < Spec.P384.curve.n) (h1 : k ≠ hk64) (h2 : k ≠ Spec.P384.curve.n - hk64) :
+    ¬ (Spec.P384.curve.n : Int) ∣ (hHalf (k + hc64) 6 16 0 - 2 * hHalf (k + hc64) 6 16 1) := fun d => by
+  have hn : 2 ^ (16 * 6 * 4) ≤ 2 * Spec.P384.curve.n := by decide +kernel
+  have hodd : Spec.P384.curve.n % 2 = 1 := by decide +kernel
+  rcases hamb4_bad (by decide) hn hodd d with b | b
+  · exact h1 (hinj64 hk hk64_lt (Int.eq_of_mul_eq_mul_left (by decide) (b.trans hbad64a.symm)))
+  · exact h2 (hinj64 hk (Nat.sub_lt (Nat.lt_of_le_of_lt (Nat.zero_le _) hk64_lt) hk64_pos)
+      (Int.eq_of_mul_eq_mul_left (by decide) (b.trans hbad64b.symm)))
 
 end VG.Proof.P384
