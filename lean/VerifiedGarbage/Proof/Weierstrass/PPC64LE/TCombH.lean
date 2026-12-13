@@ -193,6 +193,104 @@ theorem hsignMask_ok (K : TCombCfg) {s : State} {base : Addr} {B hb st i c : Nat
       omega_using [], hbits _ htq, top_index, ← hTop]
   cases hTop B K.w st c i <;> rfl
 
+/-! ### The round at run time -/
+
+/-- `r4 = r3 + w s c + (i + 1)`, for `c` in `r31` and `i + 1` in `r30`. -/
+theorem hwinR_ok (K : TCombCfg) {s : State} {base : Addr} {st c i : Nat}
+    (h3 : At s base .r3 0) (hws : K.w * st < 2 ^ 15) (gc : s.gpr .r31 = BitVec.ofNat 64 c)
+    (g30 : s.gpr .r30 = BitVec.ofNat 64 (i + 1)) :
+    WP isa (.block (K.hwinR st)) s fun t =>
+      At t base .r4 (K.w * st * c + (i + 1)) ∧ Kp [.r4] s t ∧ t.mem = s.mem := by
+  unfold TCombCfg.hwinR
+  refine wp_append (WP.mono (hwin_ok K h3 hws gc) fun a ⟨a4, ka, ma⟩ => ?_)
+  refine wp_step exec_add (WP.block_nil ?_)
+  refine ⟨?_, ka.trans (Kp.write _ _ (by decide)), by rw [← ma]; rfl⟩
+  simp only [At, write_gpr, ite_true]
+  rw [a4, ka.g (by decide), g30, off, off, BitVec.add_assoc, ← BitVec.ofNat_add]
+
+/-- `hdigit_ok` for round `i` from `r30 = i + 1` (`hdigitR`, `hb ≥ 1`). -/
+theorem hdigitR_ok (K : TCombCfg) {s : State} {base : Addr} {B hb st i c : Nat}
+    (hs : Ws s base 8192) (h3 : At s base .r3 0) (hw1 : 2 ≤ K.w) (hw : K.w < 9) (hws : K.w * st < 2 ^ 15)
+    (hi : i < st) (hc : c < K.J) (hN : hb + K.w * st * K.J ≤ 8192) (hb1 : 1 ≤ hb)
+    (gc : s.gpr .r31 = BitVec.ofNat 64 c) (g30 : s.gpr .r30 = BitVec.ofNat 64 (i + 1))
+    (hbits : ∀ q < K.w * st * K.J, s.mem (off base (hb + q)) = if B.testBit q then 1 else 0) :
+    WP isa (.block (K.hdigitR hb st)) s fun t =>
+      t.gpr .r9 = BitVec.ofNat 64 (hIdx B K.w st c i + 1) ∧ Kp [.r4, .r5, .r9, .r10] s t ∧ t.mem = s.mem := by
+  obtain ⟨htq, hcl⟩ := teeth_lt (w := K.w) (J := K.J) (by omega_using [hw1]) hi hc
+  rw [TCombCfg.hdigitR, List.append_assoc]
+  refine wp_append (WP.mono (hwinR_ok K h3 hws gc g30) fun a ⟨a4, ka, ma⟩ => ?_)
+  obtain hv : ∀ q, (fun q => hBitN B (q - (hb - 1) + i + K.w * st * c)) q ≤ 1 := fun _ => hBitN_le _ _
+  obtain hjb : ∀ j < K.w - 1, i + j * st < K.w * st := fun j hj => by
+    have := Nat.mul_le_mul_right st (show j + 1 ≤ K.w - 1 by omega_using [hj])
+    have e : (K.w - 1) * st + st = K.w * st := by
+      rw [← Nat.add_one_mul, Nat.sub_add_cancel (by omega_using [hw1] : 1 ≤ K.w)]
+    rw [Nat.add_one_mul] at this; omega_using [this, e, hi]
+  refine wp_append (WP.mono (hhorner_ok hv st (K.w - 1) (hb - 1) a (ka.ws hs) a4 (by omega_using [hw])
+    fun j hj => ?_) fun b ⟨b9, kb, mb⟩ => ?_)
+  · obtain hj' := hjb j hj
+    refine ⟨by omega_using [hj', hcl, hN, hb1], ?_⟩
+    rw [ma, show K.w * st * c + (i + 1) + (hb - 1 + j * st) = hb + (i + j * st + K.w * st * c) by
+        omega_using [hb1], hbits _ (by omega_using [hj', hcl]),
+      show hb - 1 + j * st - (hb - 1) + i + K.w * st * c = i + j * st + K.w * st * c by omega_using [], hBitN]
+    cases B.testBit (i + j * st + K.w * st * c) <;> rfl
+  · obtain hlow : hornerS (fun q => hBitN B (q - (hb - 1) + i + K.w * st * c)) st (hb - 1) (K.w - 1) =
+        hLow B K.w st c i := by
+      unfold hLow
+      refine hornerS_congr fun j _ => ?_
+      show hBitN B _ = hBitN B _
+      rw [mul3 c K.w st]
+      congr 1
+      omega_using []
+    rw [hlow] at b9
+    obtain hl := hLow_lt B K.w st c i
+    have hbs := kb.ws (ka.ws hs)
+    have hb4 := kb.at a4
+    refine wp_step (lbz_ok hbs hb4 (by decide) (d := hb - 1 + (K.w - 1) * st) (by omega_using [htq, hN, hb1])) ?_
+    refine wp_step (exec_subi (by decide) (by decide)) ?_
+    refine wp_step (exec_lsr_d (by omega_using [hw1])) ?_
+    refine wp_step exec_logic ?_
+    refine wp_step (exec_addi (by decide) (by decide)) (WP.block_nil ?_)
+    obtain byte : s.mem (off base (K.w * st * c + (i + 1) + (hb - 1 + (K.w - 1) * st))) =
+        BitVec.ofNat 8 (if hTop B K.w st c i then 1 else 0) := by
+      rw [show K.w * st * c + (i + 1) + (hb - 1 + (K.w - 1) * st) = hb + (i + (K.w - 1) * st + K.w * st * c) by
+          omega_using [hb1], hbits _ htq, top_index, hTop]
+      cases B.testBit (c * K.w * st + i + (K.w - 1) * st) <;> rfl
+    simp only [write_gpr, write_mem, ite_true, reduceCtorEq, ite_false]
+    refine ⟨?_, ?_, by rw [mb, ma]⟩
+    · rw [b9, mb, ma, byte]
+      have hf := hidx_fact K.w hw hw1 (hLow B K.w st c i) hl (if hTop B K.w st c i then 1 else 0)
+        (by split <;> decide)
+      have hidx : (if (if hTop B K.w st c i = true then 1 else 0) = 1 then hLow B K.w st c i
+          else 2 ^ (K.w - 1) - 1 - hLow B K.w st c i) = hIdx B K.w st c i := by
+        unfold hIdx; split <;> simp_all
+      rw [hidx] at hf
+      rw [← hf]
+      congr 3
+      cases hTop B K.w st c i <;> rfl
+    · exact ((ka.mono (by decide)).trans (kb.mono (by decide))).trans
+        (((((Kp.write _ _ (by decide)).trans (Kp.write _ _ (by decide))).trans (Kp.write _ _ (by decide))).trans
+          (Kp.write _ _ (by decide))).trans (Kp.write _ _ (by decide)))
+
+/-- `hsignMask_ok` for round `i` from `r30 = i + 1` (`hsignMaskR`, `hb ≥ 1`). -/
+theorem hsignMaskR_ok (K : TCombCfg) {s : State} {base : Addr} {B hb st i c : Nat}
+    (hs : Ws s base 8192) (h3 : At s base .r3 0) (hw1 : 1 ≤ K.w) (hws : K.w * st < 2 ^ 15)
+    (hi : i < st) (hc : c < K.J) (hN : hb + K.w * st * K.J ≤ 8192) (hb1 : 1 ≤ hb)
+    (gc : s.gpr .r31 = BitVec.ofNat 64 c) (g30 : s.gpr .r30 = BitVec.ofNat 64 (i + 1))
+    (hbits : ∀ q < K.w * st * K.J, s.mem (off base (hb + q)) = if B.testBit q then 1 else 0) :
+    WP isa (.block (K.hsignMaskR hb st)) s fun t =>
+      t.gpr .r10 = (if hTop B K.w st c i then 0 else BitVec.allOnes 64) ∧ Kp [.r4, .r10] s t ∧
+        t.mem = s.mem := by
+  obtain ⟨htq, -⟩ := teeth_lt (w := K.w) (J := K.J) hw1 hi hc
+  unfold TCombCfg.hsignMaskR
+  refine wp_append (WP.mono (hwinR_ok K h3 hws gc g30) fun a ⟨a4, ka, ma⟩ => ?_)
+  refine wp_step (lbz_ok (ka.ws hs) a4 (by decide) (d := hb - 1 + (K.w - 1) * st) (by omega_using [htq, hN, hb1])) ?_
+  refine wp_step (exec_subi (by decide) (by decide)) (WP.block_nil ?_)
+  simp only [write_gpr, ite_true, reduceCtorEq, ite_false]
+  refine ⟨?_, (ka.mono (by decide)).trans ((Kp.write _ _ (by decide)).trans (Kp.write _ _ (by decide))), ma⟩
+  rw [ma, show K.w * st * c + (i + 1) + (hb - 1 + (K.w - 1) * st) = hb + (i + (K.w - 1) * st + K.w * st * c) by
+      omega_using [hb1], hbits _ htq, top_index, ← hTop]
+  cases hTop B K.w st c i <;> rfl
+
 /-! ## The configuration, and what the additions keep -/
 
 private theorem layH_lin {k : Nat} (hk3 : 3 ≤ k) (hk6 : k ≤ 6) :

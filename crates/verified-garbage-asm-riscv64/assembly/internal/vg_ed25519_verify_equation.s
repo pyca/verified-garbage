@@ -190,187 +190,19 @@ vg_ed25519_verify_equation:
 	j 21f
 20:
 	addi a4, zero, 0
-	sw a4, 64(a3)
-	sw a4, 68(a3)
-	sw a4, 72(a3)
-	sw a4, 76(a3)
-	sw a4, 80(a3)
-	sw a4, 84(a3)
-	sw a4, 88(a3)
-	sw a4, 92(a3)
-	sw a4, 96(a3)
-	sw a4, 100(a3)
-	sw a4, 104(a3)
-	sw a4, 108(a3)
-	sw a4, 112(a3)
-	sw a4, 116(a3)
-	sw a4, 120(a3)
-	sw a4, 124(a3)
-	sw a4, 128(a3)
-	sw a4, 132(a3)
-	sw a4, 136(a3)
-	sw a4, 140(a3)
-	sw a4, 144(a3)
-	sw a4, 148(a3)
-	sw a4, 152(a3)
-	sw a4, 156(a3)
-	sw a4, 160(a3)
-	sw a4, 164(a3)
-	sw a4, 168(a3)
-	sw a4, 172(a3)
-	sw a4, 176(a3)
-	sw a4, 180(a3)
-	sw a4, 184(a3)
-	sw a4, 188(a3)
-	sw a4, 192(a3)
-	sw a4, 196(a3)
-	sw a4, 200(a3)
-	sw a4, 204(a3)
-	sw a4, 208(a3)
-	sw a4, 212(a3)
-	sw a4, 216(a3)
-	sw a4, 220(a3)
-	sw a4, 224(a3)
-	sw a4, 228(a3)
-	sw a4, 232(a3)
-	sw a4, 236(a3)
-	sw a4, 240(a3)
-	sw a4, 244(a3)
-	sw a4, 248(a3)
-	sw a4, 252(a3)
-	sw a4, 256(a3)
-	sw a4, 260(a3)
-	sw a4, 264(a3)
-	sw a4, 268(a3)
-	sw a4, 272(a3)
-	sw a4, 276(a3)
-	sw a4, 280(a3)
-	sw a4, 284(a3)
-	sw a4, 288(a3)
-	sw a4, 292(a3)
-	sw a4, 296(a3)
-	sw a4, 300(a3)
-	sw a4, 304(a3)
-	sw a4, 308(a3)
-	sw a4, 312(a3)
-	sw a4, 316(a3)
-	sw a4, 320(a3)
-	sw a4, 324(a3)
-	sw a4, 328(a3)
-	sw a4, 332(a3)
-	sw a4, 336(a3)
-	sw a4, 340(a3)
-	sw a4, 344(a3)
-	sw a4, 348(a3)
-	sw a4, 352(a3)
-	sw a4, 356(a3)
-	sw a4, 360(a3)
-	sw a4, 364(a3)
-	sw a4, 368(a3)
-	sw a4, 372(a3)
-	sw a4, 376(a3)
-	sw a4, 380(a3)
-	sw a4, 384(a3)
-	sw a4, 388(a3)
-	sw a4, 392(a3)
-	sw a4, 396(a3)
-	sw a4, 400(a3)
-	sw a4, 404(a3)
-	sw a4, 408(a3)
-	sw a4, 412(a3)
-	sw a4, 416(a3)
-	sw a4, 420(a3)
-	sw a4, 424(a3)
-	sw a4, 428(a3)
-	sw a4, 432(a3)
-	sw a4, 436(a3)
-	sw a4, 440(a3)
-	sw a4, 444(a3)
-	sw a4, 448(a3)
-	sw a4, 452(a3)
-	sw a4, 456(a3)
-	sw a4, 460(a3)
-	sw a4, 464(a3)
-	sw a4, 468(a3)
-	sw a4, 472(a3)
-	sw a4, 476(a3)
-	sw a4, 480(a3)
-	sw a4, 484(a3)
-	sw a4, 488(a3)
-	sw a4, 492(a3)
-	sw a4, 496(a3)
-	sw a4, 500(a3)
-	sw a4, 504(a3)
-	sw a4, 508(a3)
-	sw a4, 512(a3)
-	sw a4, 516(a3)
-	sw a4, 520(a3)
-	sw a4, 524(a3)
-	sw a4, 528(a3)
-	sw a4, 532(a3)
-	sw a4, 536(a3)
-	sw a4, 540(a3)
-	sw a4, 544(a3)
-	sw a4, 548(a3)
-	sw a4, 552(a3)
-	sw a4, 556(a3)
-	sw a4, 560(a3)
-	sw a4, 564(a3)
-	sw a4, 568(a3)
-	sw a4, 572(a3)
-	sw a4, 576(a3)
-	sw a4, 580(a3)
-	sw a4, 584(a3)
-	sw a4, 588(a3)
-	sw a4, 592(a3)
-	sw a4, 596(a3)
-	sw a4, 600(a3)
-	sw a4, 604(a3)
-	sw a4, 608(a3)
-	sw a4, 612(a3)
-	sw a4, 616(a3)
-	sw a4, 620(a3)
-	sw a4, 624(a3)
-	sw a4, 628(a3)
-	sw a4, 632(a3)
-	sw a4, 636(a3)
-	sw a4, 640(a3)
-	sw a4, 644(a3)
-	sw a4, 648(a3)
-	sw a4, 652(a3)
-	sw a4, 656(a3)
-	sw a4, 660(a3)
-	sw a4, 664(a3)
-	sw a4, 668(a3)
-	sw a4, 672(a3)
-	sw a4, 676(a3)
-	sw a4, 680(a3)
-	sw a4, 684(a3)
-	sw a4, 688(a3)
-	sw a4, 692(a3)
-	sw a4, 696(a3)
-	sw a4, 700(a3)
-	sw a4, 704(a3)
-	sw a4, 708(a3)
-	sw a4, 712(a3)
-	sw a4, 716(a3)
-	sw a4, 720(a3)
-	sw a4, 724(a3)
-	sw a4, 728(a3)
-	sw a4, 732(a3)
-	sw a4, 736(a3)
-	sw a4, 740(a3)
-	sw a4, 744(a3)
-	sw a4, 748(a3)
-	sw a4, 752(a3)
-	sw a4, 756(a3)
-	sw a4, 760(a3)
-	sw a4, 764(a3)
+	addi a5, a3, 704
+22:
+	addi a5, a5, -32
+	sd a4, 64(a5)
+	sd a4, 72(a5)
+	sd a4, 80(a5)
+	sd a4, 88(a5)
+	bne a5, a3, 22b
 	addi s7, s9, 0
 	lui s8, 2
 	addiw s8, s8, -416
 	addi s4, zero, 1
-22:
+23:
 	addi s0, s7, 0
 	lbu a4, 0(s0)
 	lbu a5, 1(s0)
@@ -642,10 +474,10 @@ vg_ed25519_verify_equation:
 	lwu a5, 892(a3)
 	xor a4, a4, a5
 	or a2, a2, a4
-	beqz a2, 23f
+	beqz a2, 24f
 	addi s3, zero, 0
-	j 24f
-23:
+	j 25f
+24:
 	lui a4, 79256
 	addiw a4, a4, -1885
 	sw a4, 576(a3)
@@ -842,7 +674,7 @@ vg_ed25519_verify_equation:
 	call {vg_gf25519_r32_pow250}
 	addi a3, a0, 0
 	addi t1, zero, 2
-25:
+26:
 	ld t3, 544(a3)
 	ld t4, 552(a3)
 	ld t5, 560(a3)
@@ -1075,7 +907,7 @@ vg_ed25519_verify_equation:
 	sd t5, 560(a3)
 	sd t6, 568(a3)
 	addi t1, t1, -1
-	bnez t1, 25b
+	bnez t1, 26b
 	addi a0, a3, 0
 	addi a1, zero, 544
 	addi a2, zero, 544
@@ -1386,7 +1218,7 @@ vg_ed25519_verify_equation:
 	add a2, a2, a4
 	lwu a4, 892(a3)
 	add a2, a2, a4
-	beqz a2, 26f
+	beqz a2, 27f
 	ld t3, 416(a3)
 	ld a7, 448(a3)
 	sltu a5, t3, a7
@@ -1595,10 +1427,10 @@ vg_ed25519_verify_equation:
 	add a2, a2, a4
 	lwu a4, 892(a3)
 	add a2, a2, a4
-	beqz a2, 28f
+	beqz a2, 29f
 	addi s3, zero, 0
-	j 29f
-28:
+	j 210f
+29:
 	lui a4, 303338
 	addiw a4, a4, 176
 	sw a4, 640(a3)
@@ -1789,7 +1621,7 @@ vg_ed25519_verify_equation:
 	add a2, a2, a4
 	lwu a4, 892(a3)
 	add a2, a2, a4
-	beqz a2, 210f
+	beqz a2, 211f
 	lwu a4, 64(a3)
 	sw a4, 864(a3)
 	lwu a4, 68(a3)
@@ -1938,7 +1770,7 @@ vg_ed25519_verify_equation:
 	srli a4, a4, 63
 	lwu a5, 24(a3)
 	xor a2, a4, a5
-	beqz a2, 212f
+	beqz a2, 213f
 	lui a4, 0
 	addiw a4, a4, 0
 	sw a4, 224(a3)
@@ -2011,303 +1843,303 @@ vg_ed25519_verify_equation:
 	sd t4, 72(a3)
 	sd t5, 80(a3)
 	sd t6, 88(a3)
-212:
-	lui a4, 0
-	addiw a4, a4, 1
-	sw a4, 128(a3)
-	lui a4, 0
-	addiw a4, a4, 0
-	sw a4, 132(a3)
-	lui a4, 0
-	addiw a4, a4, 0
-	sw a4, 136(a3)
-	lui a4, 0
-	addiw a4, a4, 0
-	sw a4, 140(a3)
-	lui a4, 0
-	addiw a4, a4, 0
-	sw a4, 144(a3)
-	lui a4, 0
-	addiw a4, a4, 0
-	sw a4, 148(a3)
-	lui a4, 0
-	addiw a4, a4, 0
-	sw a4, 152(a3)
-	lui a4, 0
-	addiw a4, a4, 0
-	sw a4, 156(a3)
-	addi a0, a3, 0
-	addi a1, zero, 160
-	addi a2, zero, 64
-	addi a3, zero, 96
-	call {vg_gf25519_r32_mul}
-	addi a3, a0, 0
-	addi s3, zero, 1
-	j 211f
-210:
-	lwu a2, 24(a3)
-	bnez a2, 213f
-	lwu a4, 64(a3)
-	sw a4, 864(a3)
-	lwu a4, 68(a3)
-	sw a4, 868(a3)
-	lwu a4, 72(a3)
-	sw a4, 872(a3)
-	lwu a4, 76(a3)
-	sw a4, 876(a3)
-	lwu a4, 80(a3)
-	sw a4, 880(a3)
-	lwu a4, 84(a3)
-	sw a4, 884(a3)
-	lwu a4, 88(a3)
-	sw a4, 888(a3)
-	lwu a4, 92(a3)
-	sw a4, 892(a3)
-	lwu a4, 892(a3)
-	srli a5, a4, 31
-	slli a4, a4, 33
-	srli a4, a4, 33
-	sw a4, 892(a3)
-	addi a2, zero, 19
-	mul a5, a5, a2
-	lwu a4, 864(a3)
-	add a4, a4, a5
-	sw a4, 864(a3)
-	srli a5, a4, 32
-	lwu a4, 868(a3)
-	add a4, a4, a5
-	sw a4, 868(a3)
-	srli a5, a4, 32
-	lwu a4, 872(a3)
-	add a4, a4, a5
-	sw a4, 872(a3)
-	srli a5, a4, 32
-	lwu a4, 876(a3)
-	add a4, a4, a5
-	sw a4, 876(a3)
-	srli a5, a4, 32
-	lwu a4, 880(a3)
-	add a4, a4, a5
-	sw a4, 880(a3)
-	srli a5, a4, 32
-	lwu a4, 884(a3)
-	add a4, a4, a5
-	sw a4, 884(a3)
-	srli a5, a4, 32
-	lwu a4, 888(a3)
-	add a4, a4, a5
-	sw a4, 888(a3)
-	srli a5, a4, 32
-	lwu a4, 892(a3)
-	add a4, a4, a5
-	sw a4, 892(a3)
-	srli a5, a4, 32
-	addi a5, zero, 19
-	lwu a4, 864(a3)
-	add a4, a4, a5
-	sw a4, 896(a3)
-	srli a5, a4, 32
-	lwu a4, 868(a3)
-	add a4, a4, a5
-	sw a4, 900(a3)
-	srli a5, a4, 32
-	lwu a4, 872(a3)
-	add a4, a4, a5
-	sw a4, 904(a3)
-	srli a5, a4, 32
-	lwu a4, 876(a3)
-	add a4, a4, a5
-	sw a4, 908(a3)
-	srli a5, a4, 32
-	lwu a4, 880(a3)
-	add a4, a4, a5
-	sw a4, 912(a3)
-	srli a5, a4, 32
-	lwu a4, 884(a3)
-	add a4, a4, a5
-	sw a4, 916(a3)
-	srli a5, a4, 32
-	lwu a4, 888(a3)
-	add a4, a4, a5
-	sw a4, 920(a3)
-	srli a5, a4, 32
-	lwu a4, 892(a3)
-	add a4, a4, a5
-	sw a4, 924(a3)
-	srli a5, a4, 32
-	lwu a4, 924(a3)
-	srli t0, a4, 31
-	addi a1, zero, 0
-	sub t0, a1, t0
-	slli a4, a4, 33
-	srli a4, a4, 33
-	sw a4, 924(a3)
-	lwu a4, 864(a3)
-	lwu a2, 896(a3)
-	xor a2, a2, a4
-	and a2, a2, t0
-	xor a4, a4, a2
-	sw a4, 864(a3)
-	lwu a4, 868(a3)
-	lwu a2, 900(a3)
-	xor a2, a2, a4
-	and a2, a2, t0
-	xor a4, a4, a2
-	sw a4, 868(a3)
-	lwu a4, 872(a3)
-	lwu a2, 904(a3)
-	xor a2, a2, a4
-	and a2, a2, t0
-	xor a4, a4, a2
-	sw a4, 872(a3)
-	lwu a4, 876(a3)
-	lwu a2, 908(a3)
-	xor a2, a2, a4
-	and a2, a2, t0
-	xor a4, a4, a2
-	sw a4, 876(a3)
-	lwu a4, 880(a3)
-	lwu a2, 912(a3)
-	xor a2, a2, a4
-	and a2, a2, t0
-	xor a4, a4, a2
-	sw a4, 880(a3)
-	lwu a4, 884(a3)
-	lwu a2, 916(a3)
-	xor a2, a2, a4
-	and a2, a2, t0
-	xor a4, a4, a2
-	sw a4, 884(a3)
-	lwu a4, 888(a3)
-	lwu a2, 920(a3)
-	xor a2, a2, a4
-	and a2, a2, t0
-	xor a4, a4, a2
-	sw a4, 888(a3)
-	lwu a4, 892(a3)
-	lwu a2, 924(a3)
-	xor a2, a2, a4
-	and a2, a2, t0
-	xor a4, a4, a2
-	sw a4, 892(a3)
-	lwu a4, 864(a3)
-	slli a4, a4, 63
-	srli a4, a4, 63
-	lwu a5, 24(a3)
-	xor a2, a4, a5
-	beqz a2, 215f
-	lui a4, 0
-	addiw a4, a4, 0
-	sw a4, 224(a3)
-	lui a4, 0
-	addiw a4, a4, 0
-	sw a4, 228(a3)
-	lui a4, 0
-	addiw a4, a4, 0
-	sw a4, 232(a3)
-	lui a4, 0
-	addiw a4, a4, 0
-	sw a4, 236(a3)
-	lui a4, 0
-	addiw a4, a4, 0
-	sw a4, 240(a3)
-	lui a4, 0
-	addiw a4, a4, 0
-	sw a4, 244(a3)
-	lui a4, 0
-	addiw a4, a4, 0
-	sw a4, 248(a3)
-	lui a4, 0
-	addiw a4, a4, 0
-	sw a4, 252(a3)
-	ld t3, 224(a3)
-	ld a7, 64(a3)
-	sltu a5, t3, a7
-	sub t3, t3, a7
-	ld t4, 232(a3)
-	ld a7, 72(a3)
-	sltu a6, t4, a7
-	sub t4, t4, a7
-	sltu a7, t4, a5
-	sub t4, t4, a5
-	add a5, a6, a7
-	ld t5, 240(a3)
-	ld a7, 80(a3)
-	sltu a6, t5, a7
-	sub t5, t5, a7
-	sltu a7, t5, a5
-	sub t5, t5, a5
-	add a5, a6, a7
-	ld t6, 248(a3)
-	ld a7, 88(a3)
-	sltu a6, t6, a7
-	sub t6, t6, a7
-	sltu a7, t6, a5
-	sub t6, t6, a5
-	add a5, a6, a7
-	addi a4, zero, 38
-	mul a7, a5, a4
-	sltu t0, t3, a7
-	sub t3, t3, a7
-	sltu a7, t4, t0
-	sub t4, t4, t0
-	sltu t0, t5, a7
-	sub t5, t5, a7
-	sltu a5, t6, t0
-	sub t6, t6, t0
-	mul a7, a5, a4
-	sltu t0, t3, a7
-	sub t3, t3, a7
-	sltu a7, t4, t0
-	sub t4, t4, t0
-	sltu t0, t5, a7
-	sub t5, t5, a7
-	sltu a5, t6, t0
-	sub t6, t6, t0
-	sd t3, 64(a3)
-	sd t4, 72(a3)
-	sd t5, 80(a3)
-	sd t6, 88(a3)
-215:
-	lui a4, 0
-	addiw a4, a4, 1
-	sw a4, 128(a3)
-	lui a4, 0
-	addiw a4, a4, 0
-	sw a4, 132(a3)
-	lui a4, 0
-	addiw a4, a4, 0
-	sw a4, 136(a3)
-	lui a4, 0
-	addiw a4, a4, 0
-	sw a4, 140(a3)
-	lui a4, 0
-	addiw a4, a4, 0
-	sw a4, 144(a3)
-	lui a4, 0
-	addiw a4, a4, 0
-	sw a4, 148(a3)
-	lui a4, 0
-	addiw a4, a4, 0
-	sw a4, 152(a3)
-	lui a4, 0
-	addiw a4, a4, 0
-	sw a4, 156(a3)
-	addi a0, a3, 0
-	addi a1, zero, 160
-	addi a2, zero, 64
-	addi a3, zero, 96
-	call {vg_gf25519_r32_mul}
-	addi a3, a0, 0
-	addi s3, zero, 1
-	j 214f
 213:
-	addi s3, zero, 0
-214:
+	lui a4, 0
+	addiw a4, a4, 1
+	sw a4, 128(a3)
+	lui a4, 0
+	addiw a4, a4, 0
+	sw a4, 132(a3)
+	lui a4, 0
+	addiw a4, a4, 0
+	sw a4, 136(a3)
+	lui a4, 0
+	addiw a4, a4, 0
+	sw a4, 140(a3)
+	lui a4, 0
+	addiw a4, a4, 0
+	sw a4, 144(a3)
+	lui a4, 0
+	addiw a4, a4, 0
+	sw a4, 148(a3)
+	lui a4, 0
+	addiw a4, a4, 0
+	sw a4, 152(a3)
+	lui a4, 0
+	addiw a4, a4, 0
+	sw a4, 156(a3)
+	addi a0, a3, 0
+	addi a1, zero, 160
+	addi a2, zero, 64
+	addi a3, zero, 96
+	call {vg_gf25519_r32_mul}
+	addi a3, a0, 0
+	addi s3, zero, 1
+	j 212f
 211:
-29:
-	j 27f
-26:
+	lwu a2, 24(a3)
+	bnez a2, 214f
+	lwu a4, 64(a3)
+	sw a4, 864(a3)
+	lwu a4, 68(a3)
+	sw a4, 868(a3)
+	lwu a4, 72(a3)
+	sw a4, 872(a3)
+	lwu a4, 76(a3)
+	sw a4, 876(a3)
+	lwu a4, 80(a3)
+	sw a4, 880(a3)
+	lwu a4, 84(a3)
+	sw a4, 884(a3)
+	lwu a4, 88(a3)
+	sw a4, 888(a3)
+	lwu a4, 92(a3)
+	sw a4, 892(a3)
+	lwu a4, 892(a3)
+	srli a5, a4, 31
+	slli a4, a4, 33
+	srli a4, a4, 33
+	sw a4, 892(a3)
+	addi a2, zero, 19
+	mul a5, a5, a2
+	lwu a4, 864(a3)
+	add a4, a4, a5
+	sw a4, 864(a3)
+	srli a5, a4, 32
+	lwu a4, 868(a3)
+	add a4, a4, a5
+	sw a4, 868(a3)
+	srli a5, a4, 32
+	lwu a4, 872(a3)
+	add a4, a4, a5
+	sw a4, 872(a3)
+	srli a5, a4, 32
+	lwu a4, 876(a3)
+	add a4, a4, a5
+	sw a4, 876(a3)
+	srli a5, a4, 32
+	lwu a4, 880(a3)
+	add a4, a4, a5
+	sw a4, 880(a3)
+	srli a5, a4, 32
+	lwu a4, 884(a3)
+	add a4, a4, a5
+	sw a4, 884(a3)
+	srli a5, a4, 32
+	lwu a4, 888(a3)
+	add a4, a4, a5
+	sw a4, 888(a3)
+	srli a5, a4, 32
+	lwu a4, 892(a3)
+	add a4, a4, a5
+	sw a4, 892(a3)
+	srli a5, a4, 32
+	addi a5, zero, 19
+	lwu a4, 864(a3)
+	add a4, a4, a5
+	sw a4, 896(a3)
+	srli a5, a4, 32
+	lwu a4, 868(a3)
+	add a4, a4, a5
+	sw a4, 900(a3)
+	srli a5, a4, 32
+	lwu a4, 872(a3)
+	add a4, a4, a5
+	sw a4, 904(a3)
+	srli a5, a4, 32
+	lwu a4, 876(a3)
+	add a4, a4, a5
+	sw a4, 908(a3)
+	srli a5, a4, 32
+	lwu a4, 880(a3)
+	add a4, a4, a5
+	sw a4, 912(a3)
+	srli a5, a4, 32
+	lwu a4, 884(a3)
+	add a4, a4, a5
+	sw a4, 916(a3)
+	srli a5, a4, 32
+	lwu a4, 888(a3)
+	add a4, a4, a5
+	sw a4, 920(a3)
+	srli a5, a4, 32
+	lwu a4, 892(a3)
+	add a4, a4, a5
+	sw a4, 924(a3)
+	srli a5, a4, 32
+	lwu a4, 924(a3)
+	srli t0, a4, 31
+	addi a1, zero, 0
+	sub t0, a1, t0
+	slli a4, a4, 33
+	srli a4, a4, 33
+	sw a4, 924(a3)
+	lwu a4, 864(a3)
+	lwu a2, 896(a3)
+	xor a2, a2, a4
+	and a2, a2, t0
+	xor a4, a4, a2
+	sw a4, 864(a3)
+	lwu a4, 868(a3)
+	lwu a2, 900(a3)
+	xor a2, a2, a4
+	and a2, a2, t0
+	xor a4, a4, a2
+	sw a4, 868(a3)
+	lwu a4, 872(a3)
+	lwu a2, 904(a3)
+	xor a2, a2, a4
+	and a2, a2, t0
+	xor a4, a4, a2
+	sw a4, 872(a3)
+	lwu a4, 876(a3)
+	lwu a2, 908(a3)
+	xor a2, a2, a4
+	and a2, a2, t0
+	xor a4, a4, a2
+	sw a4, 876(a3)
+	lwu a4, 880(a3)
+	lwu a2, 912(a3)
+	xor a2, a2, a4
+	and a2, a2, t0
+	xor a4, a4, a2
+	sw a4, 880(a3)
+	lwu a4, 884(a3)
+	lwu a2, 916(a3)
+	xor a2, a2, a4
+	and a2, a2, t0
+	xor a4, a4, a2
+	sw a4, 884(a3)
+	lwu a4, 888(a3)
+	lwu a2, 920(a3)
+	xor a2, a2, a4
+	and a2, a2, t0
+	xor a4, a4, a2
+	sw a4, 888(a3)
+	lwu a4, 892(a3)
+	lwu a2, 924(a3)
+	xor a2, a2, a4
+	and a2, a2, t0
+	xor a4, a4, a2
+	sw a4, 892(a3)
+	lwu a4, 864(a3)
+	slli a4, a4, 63
+	srli a4, a4, 63
+	lwu a5, 24(a3)
+	xor a2, a4, a5
+	beqz a2, 216f
+	lui a4, 0
+	addiw a4, a4, 0
+	sw a4, 224(a3)
+	lui a4, 0
+	addiw a4, a4, 0
+	sw a4, 228(a3)
+	lui a4, 0
+	addiw a4, a4, 0
+	sw a4, 232(a3)
+	lui a4, 0
+	addiw a4, a4, 0
+	sw a4, 236(a3)
+	lui a4, 0
+	addiw a4, a4, 0
+	sw a4, 240(a3)
+	lui a4, 0
+	addiw a4, a4, 0
+	sw a4, 244(a3)
+	lui a4, 0
+	addiw a4, a4, 0
+	sw a4, 248(a3)
+	lui a4, 0
+	addiw a4, a4, 0
+	sw a4, 252(a3)
+	ld t3, 224(a3)
+	ld a7, 64(a3)
+	sltu a5, t3, a7
+	sub t3, t3, a7
+	ld t4, 232(a3)
+	ld a7, 72(a3)
+	sltu a6, t4, a7
+	sub t4, t4, a7
+	sltu a7, t4, a5
+	sub t4, t4, a5
+	add a5, a6, a7
+	ld t5, 240(a3)
+	ld a7, 80(a3)
+	sltu a6, t5, a7
+	sub t5, t5, a7
+	sltu a7, t5, a5
+	sub t5, t5, a5
+	add a5, a6, a7
+	ld t6, 248(a3)
+	ld a7, 88(a3)
+	sltu a6, t6, a7
+	sub t6, t6, a7
+	sltu a7, t6, a5
+	sub t6, t6, a5
+	add a5, a6, a7
+	addi a4, zero, 38
+	mul a7, a5, a4
+	sltu t0, t3, a7
+	sub t3, t3, a7
+	sltu a7, t4, t0
+	sub t4, t4, t0
+	sltu t0, t5, a7
+	sub t5, t5, a7
+	sltu a5, t6, t0
+	sub t6, t6, t0
+	mul a7, a5, a4
+	sltu t0, t3, a7
+	sub t3, t3, a7
+	sltu a7, t4, t0
+	sub t4, t4, t0
+	sltu t0, t5, a7
+	sub t5, t5, a7
+	sltu a5, t6, t0
+	sub t6, t6, t0
+	sd t3, 64(a3)
+	sd t4, 72(a3)
+	sd t5, 80(a3)
+	sd t6, 88(a3)
+216:
+	lui a4, 0
+	addiw a4, a4, 1
+	sw a4, 128(a3)
+	lui a4, 0
+	addiw a4, a4, 0
+	sw a4, 132(a3)
+	lui a4, 0
+	addiw a4, a4, 0
+	sw a4, 136(a3)
+	lui a4, 0
+	addiw a4, a4, 0
+	sw a4, 140(a3)
+	lui a4, 0
+	addiw a4, a4, 0
+	sw a4, 144(a3)
+	lui a4, 0
+	addiw a4, a4, 0
+	sw a4, 148(a3)
+	lui a4, 0
+	addiw a4, a4, 0
+	sw a4, 152(a3)
+	lui a4, 0
+	addiw a4, a4, 0
+	sw a4, 156(a3)
+	addi a0, a3, 0
+	addi a1, zero, 160
+	addi a2, zero, 64
+	addi a3, zero, 96
+	call {vg_gf25519_r32_mul}
+	addi a3, a0, 0
+	addi s3, zero, 1
+	j 215f
+214:
+	addi s3, zero, 0
+215:
+212:
+210:
+	j 28f
+27:
 	lwu a4, 64(a3)
 	sw a4, 864(a3)
 	lwu a4, 68(a3)
@@ -2468,7 +2300,7 @@ vg_ed25519_verify_equation:
 	add a2, a2, a4
 	lwu a4, 892(a3)
 	add a2, a2, a4
-	beqz a2, 216f
+	beqz a2, 217f
 	lwu a4, 64(a3)
 	sw a4, 864(a3)
 	lwu a4, 68(a3)
@@ -2617,7 +2449,7 @@ vg_ed25519_verify_equation:
 	srli a4, a4, 63
 	lwu a5, 24(a3)
 	xor a2, a4, a5
-	beqz a2, 218f
+	beqz a2, 219f
 	lui a4, 0
 	addiw a4, a4, 0
 	sw a4, 224(a3)
@@ -2690,302 +2522,302 @@ vg_ed25519_verify_equation:
 	sd t4, 72(a3)
 	sd t5, 80(a3)
 	sd t6, 88(a3)
-218:
-	lui a4, 0
-	addiw a4, a4, 1
-	sw a4, 128(a3)
-	lui a4, 0
-	addiw a4, a4, 0
-	sw a4, 132(a3)
-	lui a4, 0
-	addiw a4, a4, 0
-	sw a4, 136(a3)
-	lui a4, 0
-	addiw a4, a4, 0
-	sw a4, 140(a3)
-	lui a4, 0
-	addiw a4, a4, 0
-	sw a4, 144(a3)
-	lui a4, 0
-	addiw a4, a4, 0
-	sw a4, 148(a3)
-	lui a4, 0
-	addiw a4, a4, 0
-	sw a4, 152(a3)
-	lui a4, 0
-	addiw a4, a4, 0
-	sw a4, 156(a3)
-	addi a0, a3, 0
-	addi a1, zero, 160
-	addi a2, zero, 64
-	addi a3, zero, 96
-	call {vg_gf25519_r32_mul}
-	addi a3, a0, 0
-	addi s3, zero, 1
-	j 217f
-216:
-	lwu a2, 24(a3)
-	bnez a2, 219f
-	lwu a4, 64(a3)
-	sw a4, 864(a3)
-	lwu a4, 68(a3)
-	sw a4, 868(a3)
-	lwu a4, 72(a3)
-	sw a4, 872(a3)
-	lwu a4, 76(a3)
-	sw a4, 876(a3)
-	lwu a4, 80(a3)
-	sw a4, 880(a3)
-	lwu a4, 84(a3)
-	sw a4, 884(a3)
-	lwu a4, 88(a3)
-	sw a4, 888(a3)
-	lwu a4, 92(a3)
-	sw a4, 892(a3)
-	lwu a4, 892(a3)
-	srli a5, a4, 31
-	slli a4, a4, 33
-	srli a4, a4, 33
-	sw a4, 892(a3)
-	addi a2, zero, 19
-	mul a5, a5, a2
-	lwu a4, 864(a3)
-	add a4, a4, a5
-	sw a4, 864(a3)
-	srli a5, a4, 32
-	lwu a4, 868(a3)
-	add a4, a4, a5
-	sw a4, 868(a3)
-	srli a5, a4, 32
-	lwu a4, 872(a3)
-	add a4, a4, a5
-	sw a4, 872(a3)
-	srli a5, a4, 32
-	lwu a4, 876(a3)
-	add a4, a4, a5
-	sw a4, 876(a3)
-	srli a5, a4, 32
-	lwu a4, 880(a3)
-	add a4, a4, a5
-	sw a4, 880(a3)
-	srli a5, a4, 32
-	lwu a4, 884(a3)
-	add a4, a4, a5
-	sw a4, 884(a3)
-	srli a5, a4, 32
-	lwu a4, 888(a3)
-	add a4, a4, a5
-	sw a4, 888(a3)
-	srli a5, a4, 32
-	lwu a4, 892(a3)
-	add a4, a4, a5
-	sw a4, 892(a3)
-	srli a5, a4, 32
-	addi a5, zero, 19
-	lwu a4, 864(a3)
-	add a4, a4, a5
-	sw a4, 896(a3)
-	srli a5, a4, 32
-	lwu a4, 868(a3)
-	add a4, a4, a5
-	sw a4, 900(a3)
-	srli a5, a4, 32
-	lwu a4, 872(a3)
-	add a4, a4, a5
-	sw a4, 904(a3)
-	srli a5, a4, 32
-	lwu a4, 876(a3)
-	add a4, a4, a5
-	sw a4, 908(a3)
-	srli a5, a4, 32
-	lwu a4, 880(a3)
-	add a4, a4, a5
-	sw a4, 912(a3)
-	srli a5, a4, 32
-	lwu a4, 884(a3)
-	add a4, a4, a5
-	sw a4, 916(a3)
-	srli a5, a4, 32
-	lwu a4, 888(a3)
-	add a4, a4, a5
-	sw a4, 920(a3)
-	srli a5, a4, 32
-	lwu a4, 892(a3)
-	add a4, a4, a5
-	sw a4, 924(a3)
-	srli a5, a4, 32
-	lwu a4, 924(a3)
-	srli t0, a4, 31
-	addi a1, zero, 0
-	sub t0, a1, t0
-	slli a4, a4, 33
-	srli a4, a4, 33
-	sw a4, 924(a3)
-	lwu a4, 864(a3)
-	lwu a2, 896(a3)
-	xor a2, a2, a4
-	and a2, a2, t0
-	xor a4, a4, a2
-	sw a4, 864(a3)
-	lwu a4, 868(a3)
-	lwu a2, 900(a3)
-	xor a2, a2, a4
-	and a2, a2, t0
-	xor a4, a4, a2
-	sw a4, 868(a3)
-	lwu a4, 872(a3)
-	lwu a2, 904(a3)
-	xor a2, a2, a4
-	and a2, a2, t0
-	xor a4, a4, a2
-	sw a4, 872(a3)
-	lwu a4, 876(a3)
-	lwu a2, 908(a3)
-	xor a2, a2, a4
-	and a2, a2, t0
-	xor a4, a4, a2
-	sw a4, 876(a3)
-	lwu a4, 880(a3)
-	lwu a2, 912(a3)
-	xor a2, a2, a4
-	and a2, a2, t0
-	xor a4, a4, a2
-	sw a4, 880(a3)
-	lwu a4, 884(a3)
-	lwu a2, 916(a3)
-	xor a2, a2, a4
-	and a2, a2, t0
-	xor a4, a4, a2
-	sw a4, 884(a3)
-	lwu a4, 888(a3)
-	lwu a2, 920(a3)
-	xor a2, a2, a4
-	and a2, a2, t0
-	xor a4, a4, a2
-	sw a4, 888(a3)
-	lwu a4, 892(a3)
-	lwu a2, 924(a3)
-	xor a2, a2, a4
-	and a2, a2, t0
-	xor a4, a4, a2
-	sw a4, 892(a3)
-	lwu a4, 864(a3)
-	slli a4, a4, 63
-	srli a4, a4, 63
-	lwu a5, 24(a3)
-	xor a2, a4, a5
-	beqz a2, 221f
-	lui a4, 0
-	addiw a4, a4, 0
-	sw a4, 224(a3)
-	lui a4, 0
-	addiw a4, a4, 0
-	sw a4, 228(a3)
-	lui a4, 0
-	addiw a4, a4, 0
-	sw a4, 232(a3)
-	lui a4, 0
-	addiw a4, a4, 0
-	sw a4, 236(a3)
-	lui a4, 0
-	addiw a4, a4, 0
-	sw a4, 240(a3)
-	lui a4, 0
-	addiw a4, a4, 0
-	sw a4, 244(a3)
-	lui a4, 0
-	addiw a4, a4, 0
-	sw a4, 248(a3)
-	lui a4, 0
-	addiw a4, a4, 0
-	sw a4, 252(a3)
-	ld t3, 224(a3)
-	ld a7, 64(a3)
-	sltu a5, t3, a7
-	sub t3, t3, a7
-	ld t4, 232(a3)
-	ld a7, 72(a3)
-	sltu a6, t4, a7
-	sub t4, t4, a7
-	sltu a7, t4, a5
-	sub t4, t4, a5
-	add a5, a6, a7
-	ld t5, 240(a3)
-	ld a7, 80(a3)
-	sltu a6, t5, a7
-	sub t5, t5, a7
-	sltu a7, t5, a5
-	sub t5, t5, a5
-	add a5, a6, a7
-	ld t6, 248(a3)
-	ld a7, 88(a3)
-	sltu a6, t6, a7
-	sub t6, t6, a7
-	sltu a7, t6, a5
-	sub t6, t6, a5
-	add a5, a6, a7
-	addi a4, zero, 38
-	mul a7, a5, a4
-	sltu t0, t3, a7
-	sub t3, t3, a7
-	sltu a7, t4, t0
-	sub t4, t4, t0
-	sltu t0, t5, a7
-	sub t5, t5, a7
-	sltu a5, t6, t0
-	sub t6, t6, t0
-	mul a7, a5, a4
-	sltu t0, t3, a7
-	sub t3, t3, a7
-	sltu a7, t4, t0
-	sub t4, t4, t0
-	sltu t0, t5, a7
-	sub t5, t5, a7
-	sltu a5, t6, t0
-	sub t6, t6, t0
-	sd t3, 64(a3)
-	sd t4, 72(a3)
-	sd t5, 80(a3)
-	sd t6, 88(a3)
-221:
-	lui a4, 0
-	addiw a4, a4, 1
-	sw a4, 128(a3)
-	lui a4, 0
-	addiw a4, a4, 0
-	sw a4, 132(a3)
-	lui a4, 0
-	addiw a4, a4, 0
-	sw a4, 136(a3)
-	lui a4, 0
-	addiw a4, a4, 0
-	sw a4, 140(a3)
-	lui a4, 0
-	addiw a4, a4, 0
-	sw a4, 144(a3)
-	lui a4, 0
-	addiw a4, a4, 0
-	sw a4, 148(a3)
-	lui a4, 0
-	addiw a4, a4, 0
-	sw a4, 152(a3)
-	lui a4, 0
-	addiw a4, a4, 0
-	sw a4, 156(a3)
-	addi a0, a3, 0
-	addi a1, zero, 160
-	addi a2, zero, 64
-	addi a3, zero, 96
-	call {vg_gf25519_r32_mul}
-	addi a3, a0, 0
-	addi s3, zero, 1
-	j 220f
 219:
-	addi s3, zero, 0
-220:
+	lui a4, 0
+	addiw a4, a4, 1
+	sw a4, 128(a3)
+	lui a4, 0
+	addiw a4, a4, 0
+	sw a4, 132(a3)
+	lui a4, 0
+	addiw a4, a4, 0
+	sw a4, 136(a3)
+	lui a4, 0
+	addiw a4, a4, 0
+	sw a4, 140(a3)
+	lui a4, 0
+	addiw a4, a4, 0
+	sw a4, 144(a3)
+	lui a4, 0
+	addiw a4, a4, 0
+	sw a4, 148(a3)
+	lui a4, 0
+	addiw a4, a4, 0
+	sw a4, 152(a3)
+	lui a4, 0
+	addiw a4, a4, 0
+	sw a4, 156(a3)
+	addi a0, a3, 0
+	addi a1, zero, 160
+	addi a2, zero, 64
+	addi a3, zero, 96
+	call {vg_gf25519_r32_mul}
+	addi a3, a0, 0
+	addi s3, zero, 1
+	j 218f
 217:
-27:
-24:
+	lwu a2, 24(a3)
+	bnez a2, 220f
+	lwu a4, 64(a3)
+	sw a4, 864(a3)
+	lwu a4, 68(a3)
+	sw a4, 868(a3)
+	lwu a4, 72(a3)
+	sw a4, 872(a3)
+	lwu a4, 76(a3)
+	sw a4, 876(a3)
+	lwu a4, 80(a3)
+	sw a4, 880(a3)
+	lwu a4, 84(a3)
+	sw a4, 884(a3)
+	lwu a4, 88(a3)
+	sw a4, 888(a3)
+	lwu a4, 92(a3)
+	sw a4, 892(a3)
+	lwu a4, 892(a3)
+	srli a5, a4, 31
+	slli a4, a4, 33
+	srli a4, a4, 33
+	sw a4, 892(a3)
+	addi a2, zero, 19
+	mul a5, a5, a2
+	lwu a4, 864(a3)
+	add a4, a4, a5
+	sw a4, 864(a3)
+	srli a5, a4, 32
+	lwu a4, 868(a3)
+	add a4, a4, a5
+	sw a4, 868(a3)
+	srli a5, a4, 32
+	lwu a4, 872(a3)
+	add a4, a4, a5
+	sw a4, 872(a3)
+	srli a5, a4, 32
+	lwu a4, 876(a3)
+	add a4, a4, a5
+	sw a4, 876(a3)
+	srli a5, a4, 32
+	lwu a4, 880(a3)
+	add a4, a4, a5
+	sw a4, 880(a3)
+	srli a5, a4, 32
+	lwu a4, 884(a3)
+	add a4, a4, a5
+	sw a4, 884(a3)
+	srli a5, a4, 32
+	lwu a4, 888(a3)
+	add a4, a4, a5
+	sw a4, 888(a3)
+	srli a5, a4, 32
+	lwu a4, 892(a3)
+	add a4, a4, a5
+	sw a4, 892(a3)
+	srli a5, a4, 32
+	addi a5, zero, 19
+	lwu a4, 864(a3)
+	add a4, a4, a5
+	sw a4, 896(a3)
+	srli a5, a4, 32
+	lwu a4, 868(a3)
+	add a4, a4, a5
+	sw a4, 900(a3)
+	srli a5, a4, 32
+	lwu a4, 872(a3)
+	add a4, a4, a5
+	sw a4, 904(a3)
+	srli a5, a4, 32
+	lwu a4, 876(a3)
+	add a4, a4, a5
+	sw a4, 908(a3)
+	srli a5, a4, 32
+	lwu a4, 880(a3)
+	add a4, a4, a5
+	sw a4, 912(a3)
+	srli a5, a4, 32
+	lwu a4, 884(a3)
+	add a4, a4, a5
+	sw a4, 916(a3)
+	srli a5, a4, 32
+	lwu a4, 888(a3)
+	add a4, a4, a5
+	sw a4, 920(a3)
+	srli a5, a4, 32
+	lwu a4, 892(a3)
+	add a4, a4, a5
+	sw a4, 924(a3)
+	srli a5, a4, 32
+	lwu a4, 924(a3)
+	srli t0, a4, 31
+	addi a1, zero, 0
+	sub t0, a1, t0
+	slli a4, a4, 33
+	srli a4, a4, 33
+	sw a4, 924(a3)
+	lwu a4, 864(a3)
+	lwu a2, 896(a3)
+	xor a2, a2, a4
+	and a2, a2, t0
+	xor a4, a4, a2
+	sw a4, 864(a3)
+	lwu a4, 868(a3)
+	lwu a2, 900(a3)
+	xor a2, a2, a4
+	and a2, a2, t0
+	xor a4, a4, a2
+	sw a4, 868(a3)
+	lwu a4, 872(a3)
+	lwu a2, 904(a3)
+	xor a2, a2, a4
+	and a2, a2, t0
+	xor a4, a4, a2
+	sw a4, 872(a3)
+	lwu a4, 876(a3)
+	lwu a2, 908(a3)
+	xor a2, a2, a4
+	and a2, a2, t0
+	xor a4, a4, a2
+	sw a4, 876(a3)
+	lwu a4, 880(a3)
+	lwu a2, 912(a3)
+	xor a2, a2, a4
+	and a2, a2, t0
+	xor a4, a4, a2
+	sw a4, 880(a3)
+	lwu a4, 884(a3)
+	lwu a2, 916(a3)
+	xor a2, a2, a4
+	and a2, a2, t0
+	xor a4, a4, a2
+	sw a4, 884(a3)
+	lwu a4, 888(a3)
+	lwu a2, 920(a3)
+	xor a2, a2, a4
+	and a2, a2, t0
+	xor a4, a4, a2
+	sw a4, 888(a3)
+	lwu a4, 892(a3)
+	lwu a2, 924(a3)
+	xor a2, a2, a4
+	and a2, a2, t0
+	xor a4, a4, a2
+	sw a4, 892(a3)
+	lwu a4, 864(a3)
+	slli a4, a4, 63
+	srli a4, a4, 63
+	lwu a5, 24(a3)
+	xor a2, a4, a5
+	beqz a2, 222f
+	lui a4, 0
+	addiw a4, a4, 0
+	sw a4, 224(a3)
+	lui a4, 0
+	addiw a4, a4, 0
+	sw a4, 228(a3)
+	lui a4, 0
+	addiw a4, a4, 0
+	sw a4, 232(a3)
+	lui a4, 0
+	addiw a4, a4, 0
+	sw a4, 236(a3)
+	lui a4, 0
+	addiw a4, a4, 0
+	sw a4, 240(a3)
+	lui a4, 0
+	addiw a4, a4, 0
+	sw a4, 244(a3)
+	lui a4, 0
+	addiw a4, a4, 0
+	sw a4, 248(a3)
+	lui a4, 0
+	addiw a4, a4, 0
+	sw a4, 252(a3)
+	ld t3, 224(a3)
+	ld a7, 64(a3)
+	sltu a5, t3, a7
+	sub t3, t3, a7
+	ld t4, 232(a3)
+	ld a7, 72(a3)
+	sltu a6, t4, a7
+	sub t4, t4, a7
+	sltu a7, t4, a5
+	sub t4, t4, a5
+	add a5, a6, a7
+	ld t5, 240(a3)
+	ld a7, 80(a3)
+	sltu a6, t5, a7
+	sub t5, t5, a7
+	sltu a7, t5, a5
+	sub t5, t5, a5
+	add a5, a6, a7
+	ld t6, 248(a3)
+	ld a7, 88(a3)
+	sltu a6, t6, a7
+	sub t6, t6, a7
+	sltu a7, t6, a5
+	sub t6, t6, a5
+	add a5, a6, a7
+	addi a4, zero, 38
+	mul a7, a5, a4
+	sltu t0, t3, a7
+	sub t3, t3, a7
+	sltu a7, t4, t0
+	sub t4, t4, t0
+	sltu t0, t5, a7
+	sub t5, t5, a7
+	sltu a5, t6, t0
+	sub t6, t6, t0
+	mul a7, a5, a4
+	sltu t0, t3, a7
+	sub t3, t3, a7
+	sltu a7, t4, t0
+	sub t4, t4, t0
+	sltu t0, t5, a7
+	sub t5, t5, a7
+	sltu a5, t6, t0
+	sub t6, t6, t0
+	sd t3, 64(a3)
+	sd t4, 72(a3)
+	sd t5, 80(a3)
+	sd t6, 88(a3)
+222:
+	lui a4, 0
+	addiw a4, a4, 1
+	sw a4, 128(a3)
+	lui a4, 0
+	addiw a4, a4, 0
+	sw a4, 132(a3)
+	lui a4, 0
+	addiw a4, a4, 0
+	sw a4, 136(a3)
+	lui a4, 0
+	addiw a4, a4, 0
+	sw a4, 140(a3)
+	lui a4, 0
+	addiw a4, a4, 0
+	sw a4, 144(a3)
+	lui a4, 0
+	addiw a4, a4, 0
+	sw a4, 148(a3)
+	lui a4, 0
+	addiw a4, a4, 0
+	sw a4, 152(a3)
+	lui a4, 0
+	addiw a4, a4, 0
+	sw a4, 156(a3)
+	addi a0, a3, 0
+	addi a1, zero, 160
+	addi a2, zero, 64
+	addi a3, zero, 96
+	call {vg_gf25519_r32_mul}
+	addi a3, a0, 0
+	addi s3, zero, 1
+	j 221f
+220:
+	addi s3, zero, 0
+221:
+218:
+28:
+25:
 	and s4, s4, s3
 	add s0, a3, s8
 	lwu a4, 64(a3)
@@ -3249,11 +3081,11 @@ vg_ed25519_verify_equation:
 	lui a4, 2
 	addiw a4, a4, -160
 	sub a4, s8, a4
-	bnez a4, 22b
-	bnez s4, 222f
+	bnez a4, 23b
+	bnez s4, 223f
 	addi s3, zero, 0
-	j 223f
-222:
+	j 224f
+223:
 	lui s0, 2
 	addiw s0, s0, -416
 	add s0, a3, s0
@@ -4486,7 +4318,7 @@ vg_ed25519_verify_equation:
 	ld a4, 120(s0)
 	sd a4, 312(a3)
 	addi s2, zero, 1
-224:
+225:
 	call {vg_ed25519_verify_add_cached}
 	lwu a4, 64(a3)
 	sw a4, 608(a3)
@@ -5304,7 +5136,7 @@ vg_ed25519_verify_equation:
 	sw a4, 188(a3)
 	addi s2, s2, 1
 	addi a4, s2, -15
-	bnez a4, 224b
+	bnez a4, 225b
 	lla s5, {VG_ED25519_VERIFY_NEG_BASE}
 	lui a4, 0
 	addiw a4, a4, 0
@@ -5467,13 +5299,13 @@ vg_ed25519_verify_equation:
 	or a4, a4, a5
 	lbu a5, 63(s11)
 	or a4, a4, a5
-	beqz a4, 225f
+	beqz a4, 226f
 	addi s1, zero, 128
-	j 226f
-225:
-	addi s1, zero, 64
+	j 227f
 226:
+	addi s1, zero, 64
 227:
+228:
 	addi s1, s1, -1
 	call {vg_ed25519_verify_double_xyz}
 	call {vg_ed25519_verify_double_xyz}
@@ -5719,9 +5551,9 @@ vg_ed25519_verify_equation:
 	slli t0, t0, 2
 	srl a2, a2, t0
 	andi a2, a2, 15
-	bnez a2, 228f
-	j 229f
-228:
+	bnez a2, 229f
+	j 230f
+229:
 	addi s2, a2, -1
 	lui s0, 0
 	addiw s0, s0, 1632
@@ -5761,12 +5593,12 @@ vg_ed25519_verify_equation:
 	ld a4, 120(s0)
 	sd a4, 312(a3)
 	call {vg_ed25519_verify_add_cached}
-229:
+230:
 	addi a4, zero, 64
 	sltu a4, s1, a4
-	bnez a4, 230f
-	j 231f
-230:
+	bnez a4, 231f
+	j 232f
+231:
 	srli a1, s1, 1
 	add a1, s10, a1
 	lbu a2, 32(a1)
@@ -5774,9 +5606,9 @@ vg_ed25519_verify_equation:
 	slli t0, t0, 2
 	srl a2, a2, t0
 	andi a2, a2, 15
-	bnez a2, 232f
-	j 233f
-232:
+	bnez a2, 233f
+	j 234f
+233:
 	addi a4, a2, -1
 	slli a4, a4, 7
 	add s0, s5, a4
@@ -5813,9 +5645,9 @@ vg_ed25519_verify_equation:
 	ld a4, 120(s0)
 	sd a4, 312(a3)
 	call {vg_ed25519_verify_add_cached}
-233:
-231:
-	bnez s1, 227b
+234:
+232:
+	bnez s1, 228b
 	lui s0, 2
 	addiw s0, s0, -288
 	add s0, a3, s0
@@ -6203,10 +6035,10 @@ vg_ed25519_verify_equation:
 	add a2, a2, a4
 	lwu a4, 892(a3)
 	add a2, a2, a4
-	beqz a2, 234f
+	beqz a2, 235f
 	addi s3, zero, 0
-	j 235f
-234:
+	j 236f
+235:
 	ld t3, 384(a3)
 	ld a7, 416(a3)
 	sltu a5, t3, a7
@@ -6415,14 +6247,14 @@ vg_ed25519_verify_equation:
 	add a2, a2, a4
 	lwu a4, 892(a3)
 	add a2, a2, a4
-	beqz a2, 236f
+	beqz a2, 237f
 	addi s3, zero, 0
-	j 237f
-236:
-	addi s3, zero, 1
+	j 238f
 237:
-235:
-223:
+	addi s3, zero, 1
+238:
+236:
+224:
 21:
 	addi a0, s3, 0
 	ld s0, 1024(a3)

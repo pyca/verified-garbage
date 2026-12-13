@@ -128,7 +128,7 @@ and it calls nothing indirectly. -/
 theorem parameterCandidate_side (v : RoundImpl) :
     sideAll (fun i => !i.writesDit)
       (Impl.Ffdh.AArch64.Fn.parameterCandidate v.suffix v.mont.mm v.roundMont.mm) = true := by
-  simp only [Impl.Ffdh.AArch64.Fn.parameterCandidate, code, main, mainQ, mainP, tests, testQ, testRest, test,
+  simp only [Impl.Ffdh.AArch64.Fn.parameterCandidate, code, main, mainQ, mainP, tests, testQ, testRest, test, phaseTail,
     firstCheck, restChecks, phase, shapeP, residue, sieve, halveQ, montPrep, millerRabin, draw, round, pResult,
     qResult, Impl.Rsa.AArch64.Keys.loadA,
     Impl.RsaKeyGen.AArch64.Candidate.halfPass, Impl.RsaKeyGen.AArch64.Candidate.subA,

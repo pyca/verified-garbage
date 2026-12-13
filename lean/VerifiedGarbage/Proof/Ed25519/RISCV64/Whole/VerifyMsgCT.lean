@@ -479,7 +479,7 @@ theorem verifyBody_ct (hRC : RhsCT) :
       ⟨⟨h.1.frame rt (by decide) ft hFA, h.2.1.of_frame rt.rd ft hFA, by rw [sy]; exact h.2.2⟩,
         by rw [et, ← Proof.Ed25519.signatureBytes_drop, h.1.2.2.2.1]⟩
   refine RelCT.seq h1 (RelCT.ite (fun _ _ h => eval_zero_agree h.1.2 h.2.2) ?_ ?_)
-  · have h2 := ctBoth (ctRegs [.a3] (A := VCS b sp pk sig ch T PK SG CH) (c := .block initFields)
+  · have h2 := ctBoth (ctRegs [.a3] (A := VCS b sp pk sig ch T PK SG CH) (c := initFields)
       (fun _ _ h₁ h₂ => ⟨h₁.1.2.1.trans h₂.1.2.1.symm, fun x hx => by
         rw [List.mem_singleton.mp hx, h₁.1.1.ctx.a3, h₂.1.1.ctx.a3]⟩) (by taint_decide))
       (B := VCS b sp pk sig ch T PK SG CH) fun s h => WP.mono_syms (initFields_ok h.1.1.ctx.ctx)

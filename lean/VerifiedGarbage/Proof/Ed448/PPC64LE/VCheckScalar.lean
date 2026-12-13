@@ -386,7 +386,7 @@ def CQ : List Nat := [DXX, DV, DU, DY, DK, DTMP]
 section
 variable {b : Addr}
 
-theorem decodeCheck_eq : decodeCheck = opsCode [.mul DTMP DXX DXX, .mul DTMP DV DTMP]
+theorem decodeCheck_eq : decodeCheck = opsCodeW Impl.X448.PPC64LE.mulC [.mul DTMP DXX DXX, .mul DTMP DV DTMP]
     (.block (Impl.X448.PPC64LE.sub X2 DTMP DU ++ freeze ++ outZero ++ copy X2 DXX ++ freeze ++ outOr ++
       ([.subi .r10 .r10 1, .lsr .d .r10 .r10 63, .lbz .r7 .r6 SIGN, .logic .and .r8 .r10 .r7] : List Instr) ++
         orBad .r8)) := rfl
@@ -405,7 +405,7 @@ theorem decodeCheck_ok {s : State} (hc : VCtx b s) {x v u : Fe} (hx : FS s.mem b
   have hY : Y = 896 := rfl
   obtain h0 : Cur b s (s.gpr .r0) (s.gpr .r12) CQ (FS s.mem b) s := ⟨hc.ctx, Stp.refl _ _, rfl, rfl, fun _ _ => rfl⟩
   rw [decodeCheck_eq]
-  refine ops_ok _ CQ _ s (by decide) h0 fun s1 h1 => ?_
+  refine ops_okW (by decide) mulCur_mulC _ CQ _ s (by decide) h0 fun s1 h1 => ?_
   simp only [outZero, copy, List.append_assoc, List.cons_append, List.nil_append]
   obtain hc1 : VCtx b s1 := hc.of_rest h1.stp.rest (by decide) (by decide)
   -- `v x² - u` into `X2`.
@@ -948,7 +948,7 @@ def xOps : List FOp :=
   [.mul DYY DY DY, .sub DU DYY DON, .mul DV DK DYY, .sub DV DV DON, .mul DT DU DU, .mul DT DT DU,
     .mul DT DT DV, .mul DW DU DV, .mul DW DW DW, .mul Z2 DT DW]
 
-theorem decodeX_eq : decodeX = opsCode xOps (.seq root (Impl.X448.PPC64LE.mul DXX DT R)) := rfl
+theorem decodeX_eq : decodeX = opsCodeW Impl.X448.PPC64LE.mulC xOps (.seq root (Impl.X448.PPC64LE.mulC DXX DT R)) := rfl
 
 /-- The slots `decodeX` reads, and `R` and `Z2`. -/
 def XQ : List Nat := [DY, DON, DK, R, Z2]
@@ -974,10 +974,10 @@ theorem decodeX_ok {s : State} (hc : Ctx b s) {y : Fe} (hy : FS s.mem b DY = y) 
   have hd' : FS s.mem b 336 = Spec.Ed448.d := hd
   obtain h0 : Cur b s (s.gpr .r0) (s.gpr .r12) XQ (FS s.mem b) s := ⟨hc, Stp.refl _ _, rfl, rfl, fun _ _ => rfl⟩
   rw [decodeX_eq]
-  refine ops_ok xOps XQ _ s xOps_ok h0 fun s1 h1 => ?_
+  refine ops_okW (by decide) mulCur_mulC xOps XQ _ s xOps_ok h0 fun s1 h1 => ?_
   refine WP.seq (WP.mono (rootQ_ok (qs := outsQ xOps XQ) (by decide) (by decide) (by decide) h1.ctx
     (fun q hq _ => h1.slots q hq) h1.r0) fun s2 ⟨hst2, hc2, hS2⟩ => ?_)
-  refine WP.mono (mulS (o := DXX) (x := DT) (y := R) (by decide) (by decide) (by decide) (by decide)
+  refine WP.mono (mulCS (o := DXX) (x := DT) (y := R) (by decide) (by decide) (by decide) (by decide)
     (by decide) (by decide) (by decide) hc2 hS2)
     fun t ⟨hrt, hft, hSt⟩ => ?_
   refine ⟨h1.stp.trans (hst2.trans ⟨hrt.mono (by decide), hft⟩), hc2.of_rest hrt (by decide), ?_, ?_, ?_, ?_, ?_⟩

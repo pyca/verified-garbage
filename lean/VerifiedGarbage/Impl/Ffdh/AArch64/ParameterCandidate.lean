@@ -50,6 +50,11 @@ nor the shared Miller–Rabin round changes.
    the start of `rand` for each of its tests, `q` halved again from it, and
    `p` written to `out` when it passes.
 
+The three tests share their Montgomery setup, exponent and witnesses as one
+internal function, `vg_ffdh_phase_run` (`phaseTail`), which keeps the
+working space's header and calls the round; the candidate keeps its own
+return address in header slot `fLr` around the call.
+
 `used` is written at the end: the octets read, or 0 for the result 0.
 Every value is public: the code branches on the tape's contents.
 -/
@@ -67,12 +72,14 @@ Besides the RSA candidate's `kOut`, `kUsedP`, `kLen` (`sK`, the current
 modulus's length in octets), `kRand`, `kRandLen`, `kUsed` and `kStat`: the
 uniform witnesses needed (`fChecks`), the top word's mask (`fTop`), the
 passing witnesses so far (`fIdx`), the flag of a rejected shape (`fBad`),
+the candidate's return address while it calls `vg_ffdh_phase_run` (`fLr`),
 `bits`, the generator and `out_len`. -/
 
 def fChecks : Nat := 0
 def fTop : Nat := 2
 def fIdx : Nat := 3
 def fBad : Nat := 4
+def fLr : Nat := 5
 def fBits : Nat := sFn 3
 def fGen : Nat := sFn 4
 def fLen : Nat := sFn 5
@@ -244,11 +251,18 @@ def millerRabin (mul : Nat → Nat → Nat → Prog isa) (roundCode : List (Prog
     .ite (.zero .x .x5) (.block [movi .x3 0, sth .x3 kStat]) (seqs (draw mul roundCode)),
     .block [ldh .x3 kStat, .subImm .x .x3 .x3 4]]) (.zero .x .x3)]
 
+/-- A test once its working space is set: the Montgomery setup, the
+exponent and the witnesses, as the function `name` (`vg_ffdh_phase_run`),
+which the three tests share; the candidate's `x30` is kept in `fLr`. -/
+def phaseTail (name : String) (mul : Nat → Nat → Nat → Prog isa) (roundCode : List (Prog isa)) : Prog isa :=
+  seqs [.block [sth .x30 fLr], .call name (seqs (montPrep mul ++ expSetup ++ millerRabin mul roundCode)),
+    .block [ldh .x30 fLr]]
+
 /-- The test of `q` (with `q` in `aN`) or of `p` (loaded again), its
 witness count `fChecks` changed by `adjust` once the working space is set. -/
-def test (q : Bool) (adjust : List (Prog isa)) (mul : Nat → Nat → Nat → Prog isa) (roundCode : List (Prog isa)) :
-    List (Prog isa) :=
-  phase q ++ (if q then [] else shapeP) ++ adjust ++ montPrep mul ++ expSetup ++ millerRabin mul roundCode
+def test (name : String) (q : Bool) (adjust : List (Prog isa)) (mul : Nat → Nat → Nat → Prog isa)
+    (roundCode : List (Prog isa)) : List (Prog isa) :=
+  phase q ++ (if q then [] else shapeP) ++ adjust ++ [phaseTail name mul roundCode]
 
 /-- `p`'s first witness alone: `fChecks := 1`. -/
 def firstCheck : Prog isa := .block [movi .x3 1, sth .x3 fChecks]
@@ -267,45 +281,45 @@ def pResult : Prog isa :=
 def qResult : Prog isa := .seq (.block [ldh .x3 kStat]) (.ite (.zero .x .x3) finNone (finUsed 2))
 
 /-- After `q` passed: `p`'s other witnesses. -/
-def testRest (mul : Nat → Nat → Nat → Prog isa) (roundCode : List (Prog isa)) : Prog isa :=
-  seqs (test false [restChecks] mul roundCode ++ [pResult])
+def testRest (name : String) (mul : Nat → Nat → Nat → Prog isa) (roundCode : List (Prog isa)) : Prog isa :=
+  seqs (test name false [restChecks] mul roundCode ++ [pResult])
 
 /-- After `p`'s first witness passed: `q` from `p` in `aN`, and its test. -/
-def testQ (mul : Nat → Nat → Nat → Prog isa) (roundCode : List (Prog isa)) : Prog isa :=
-  seqs (halveQ ++ test true [] mul roundCode ++ [.block [ldh .x3 kStat, .subImm .x .x3 .x3 1],
-    .ite (.zero .x .x3) (testRest mul roundCode) qResult])
+def testQ (name : String) (mul : Nat → Nat → Nat → Prog isa) (roundCode : List (Prog isa)) : Prog isa :=
+  seqs (halveQ ++ test name true [] mul roundCode ++ [.block [ldh .x3 kStat, .subImm .x .x3 .x3 1],
+    .ite (.zero .x .x3) (testRest name mul roundCode) qResult])
 
 /-- The tests, once the shape passed: one witness of `p`, then all of `q`'s,
 then `p`'s others (`Spec.Ffdh.screenedParameterWitnesses`). -/
-def tests (mul : Nat → Nat → Nat → Prog isa) (roundCode : List (Prog isa)) : Prog isa :=
-  seqs (test false [firstCheck] mul roundCode ++ [.block [ldh .x3 kStat, .subImm .x .x3 .x3 1],
-    .ite (.zero .x .x3) (testQ mul roundCode) qResult])
+def tests (name : String) (mul : Nat → Nat → Nat → Prog isa) (roundCode : List (Prog isa)) : Prog isa :=
+  seqs (test name false [firstCheck] mul roundCode ++ [.block [ldh .x3 kStat, .subImm .x .x3 .x3 1],
+    .ite (.zero .x .x3) (testQ name mul roundCode) qResult])
 
 /-- Once `q` passed its sieve: `p` again in `aN`, its whole sieve, and the
 tests. -/
-def mainP (mul : Nat → Nat → Nat → Prog isa) (roundCode : List (Prog isa)) : Prog isa :=
-  seqs (shapeP ++ sieve false ++ [.block [ldh .x5 fBad], .ite (.zero .x .x5) (tests mul roundCode) (finUsed 2)])
+def mainP (name : String) (mul : Nat → Nat → Nat → Prog isa) (roundCode : List (Prog isa)) : Prog isa :=
+  seqs (shapeP ++ sieve false ++ [.block [ldh .x5 fBad], .ite (.zero .x .x5) (tests name mul roundCode) (finUsed 2)])
 
 /-- Once `p` passed the table's first words: `q`, rejected at once if it is
 even; then the whole table, and its sieve, rejected before `p`'s whole one (`mainP`). -/
-def mainQ (mul : Nat → Nat → Nat → Prog isa) (roundCode : List (Prog isa)) : Prog isa :=
+def mainQ (name : String) (mul : Nat → Nat → Nat → Prog isa) (roundCode : List (Prog isa)) : Prog isa :=
   seqs (halveQ ++ [.block [ldh .x5 fBad], .ite (.zero .x .x5)
-    (seqs ([tableWrite] ++ sieve false ++ [.block [ldh .x5 fBad], .ite (.zero .x .x5) (mainP mul roundCode) (finUsed 2)]))
+    (seqs ([tableWrite] ++ sieve false ++ [.block [ldh .x5 fBad], .ite (.zero .x .x5) (mainP name mul roundCode) (finUsed 2)]))
     (finUsed 2)])
 
 /-- Once `rand` holds the candidate's octets: `p`, its congruence, rejected
 before any other check (most candidates fail it); then the sieve of `p` by
 the table's first words, rejected before `q` (`mainQ`), whose checks come
 before `p`'s whole sieve. -/
-def main (mul : Nat → Nat → Nat → Prog isa) (roundCode : List (Prog isa)) : Prog isa :=
+def main (name : String) (mul : Nat → Nat → Nat → Prog isa) (roundCode : List (Prog isa)) : Prog isa :=
   seqs (phase false ++ shapeP ++ residue ++ [.block [ldh .x5 fBad], .ite (.zero .x .x5)
     (seqs ([firstWrite] ++ sieve true ++
-      [.block [ldh .x5 fBad], .ite (.zero .x .x5) (mainQ mul roundCode) (finUsed 2)]))
+      [.block [ldh .x5 fBad], .ite (.zero .x .x5) (mainQ name mul roundCode) (finUsed 2)]))
     (finUsed 2)])
 
 /-- `vg_ffdh_parameter_candidate_sieved`. -/
-def code (mul : Nat → Nat → Nat → Prog isa) (roundCode : List (Prog isa)) : Prog isa :=
+def code (name : String) (mul : Nat → Nat → Nat → Prog isa) (roundCode : List (Prog isa)) : Prog isa :=
   seqs [.block entry, zeroOut kOut kLen, .block ([ldh .x3 kRandLen, ldh .x4 kLen] ++ geFlag),
-    .ite (.zero .x .x5) finNone (main mul roundCode)]
+    .ite (.zero .x .x5) finNone (main name mul roundCode)]
 
 end VG.Impl.Ffdh.AArch64.ParameterCandidate

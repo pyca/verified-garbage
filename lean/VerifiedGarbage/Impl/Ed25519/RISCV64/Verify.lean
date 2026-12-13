@@ -86,7 +86,7 @@ def verifyDecode : Prog isa :=
   .seq decodeBoth (.ite (.nonzero .s4) verifyEquationPoints recoverInvalid)
 
 def verifyBody : Prog isa :=
-  .seq (.block verifyScalar) (.ite (.zero .a5) (.seq (.block initFields) verifyDecode) recoverInvalid)
+  .seq (.block verifyScalar) (.ite (.zero .a5) (.seq initFields verifyDecode) recoverInvalid)
 
 def verifySetup : List Instr := regsSave ++ [.addi .s9 .a0 0, .addi .s10 .a1 0, .addi .s11 .a2 0]
 

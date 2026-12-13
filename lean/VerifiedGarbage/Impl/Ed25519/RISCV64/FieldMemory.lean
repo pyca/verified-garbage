@@ -25,7 +25,11 @@ def restorePointOps : List FieldOp := [.copy 0 17, .copy 1 18, .copy 2 19, .copy
 
 def restorePoint : Prog isa := fieldCode restorePointOps
 
-/-- Initialize every working field limb to zero. -/
-def initFields : List Instr := [.li .a4 0] ++ storeN .a4 64 176
+/-- The 704 bytes of the field slots from byte 64 cleared: 22 passes of four stores of the zero
+in `a4`, from the top, through the pointer in `a5`, which ends at `a3`. -/
+def initFields : Prog isa :=
+  .seq (.block [.li .a4 0, .addi .a5 .a3 704])
+    (.loop (.block [.addi .a5 .a5 (-32), .store .d .a4 .a5 64, .store .d .a4 .a5 72, .store .d .a4 .a5 80,
+      .store .d .a4 .a5 88]) (.ne .a5 .a3))
 
 end VG.Impl.Ed25519.RISCV64

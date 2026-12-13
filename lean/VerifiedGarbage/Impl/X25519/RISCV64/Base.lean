@@ -44,7 +44,7 @@ def uOps : List FieldOp := [.add 0 2 1, .sub 2 2 1]
 /-- The u-coordinate `(Z + Y) / (Z - Y)`, frozen at `FR`. -/
 def uEncode : Prog isa := .seq (fieldCode uOps) (.seq pointAffine (.block (Impl.Ed25519.RISCV64.freeze 0)))
 
-def engine : Prog isa := .seq (.block initFields) (.seq combClamped uEncode)
+def engine : Prog isa := .seq initFields (.seq combClamped uEncode)
 
 def x25519Base : Prog isa :=
   .seq (.block scalarBaseSetup) (.seq engine (.block scalarBaseFinish))

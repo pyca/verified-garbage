@@ -99,6 +99,30 @@ def hentry (hb s i : Nat) : Prog isa :=
   .seq (subCall K.F K.neg K.zero K.Q.y) <|
   .seq (.block (K.hsignMask hb s i)) (.block (sel K.L.M.n K.Q.y K.Q.y K.neg))
 
+/-! ### The round at run time
+
+For a loop over the rounds: `r30` holds the round plus one, which `hwinR` adds to `r4`, so
+that the digits read the bits from `hb - 1` (`hb ≥ 1`) rather than `hb + i`. -/
+
+/-- `r4 = r3 + w s r31 + r30`. -/
+def hwinR (s : Nat) : List Instr := K.hwin s ++ [.add .r4 .r4 .r30]
+
+/-- `hdigit` of round `r30 - 1`. -/
+def hdigitR (hb s : Nat) : List Instr :=
+  K.hwinR s ++ hhorner s (hb - 1) (K.w - 1) ++
+  [.lbz .r10 .r4 (hb - 1 + (K.w - 1) * s), .subi .r10 .r10 1, .lsr .d .r10 .r10 (65 - K.w),
+    .logic .xor .r9 .r9 .r10, .addi .r9 .r9 1]
+
+/-- `hsignMask` of round `r30 - 1`. -/
+def hsignMaskR (hb s : Nat) : List Instr :=
+  K.hwinR s ++ [.lbz .r4 .r4 (hb - 1 + (K.w - 1) * s), .subi .r10 .r4 1]
+
+/-- `hentry` of round `r30 - 1`. -/
+def hentry30 (hb s : Nat) : Prog isa :=
+  .seq (.block (K.hdigitR hb s)) <| .seq K.select <|
+  .seq (subCall K.F K.neg K.zero K.Q.y) <|
+  .seq (.block (K.hsignMaskR hb s)) (.block (sel K.L.M.n K.Q.y K.Q.y K.neg))
+
 /-- Comb `r31 - 1` of round `i`: `r31 -= 1`, its signed entry added to `R`. -/
 def stepH (hb s i : Nat) (f : CombForm) : Prog isa :=
   .seq (.block [decCounter]) (.seq (K.hentry hb s i) (K.addF f true))

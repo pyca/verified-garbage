@@ -100,8 +100,8 @@ theorem scrubbedFns {sig : Sig} {pre : Curry (sig.words abi.ptrBits) (Mem → Pr
   have key := Verified.scrubM (f := .avx) (scrubAbi_fns x xs) h (SpSafe.of_all hsp) hd
     hcs hst hcv' hlv' (fun _ => mxSame_of_noLoad hmx) (.inl (by rw [hrb'])) hpost hres ht (.inl mem_xregs)
     (fun _ => mem_xregs) (fun _ _ e => absurd e (by decide)) hgk
-  exact VerifiedScrubbed.kSeq ⟨key.1, key.2 fun s₁ s₂ hp n hn => (pub_withFns.mp hp).2 n (hin n hn),
-    fun ty _ h => by cases ty <;> cases h⟩ hpost _
+  exact VerifiedScrubbed.kSeq key.1 (key.2 fun s₁ s₂ hp n hn => (pub_withFns.mp hp).2 n (hin n hn))
+    (fun ty _ h => by cases ty <;> cases h) hpost
 
 /-! ## What the contracts read of memory
 

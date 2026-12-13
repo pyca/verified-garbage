@@ -6,6 +6,7 @@ public import VerifiedGarbage.Proof.Mont.Words32
 import VerifiedGarbage.Proof.Bignum.PPC64LE.PreCore
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.PPC64LE.Step
+import VerifiedGarbage.Proof.Framework.PPC64LE.CallOf
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.PowLit
@@ -211,7 +212,7 @@ theorem montPrep_mst {C : Nat} {p : PP} {mb N : Nat} {s : State} (h : St p s) (h
     (ew _ (by simp only [hChecks]; omega_arith)).trans hp.checksW, hp.k1, hp.k2, (ew _ (by simp only [hTop]; omega_arith)).trans hp.topW⟩
   refine ⟨⟨st, ph, ⟨envt, (ew 0 (by omega_arith)).trans h.args.wsLen, (ew 48 (by omega_arith)).trans hp.wW,
     (ew 224 (by omega_arith)).trans hp.strideW, fun j hj => (ew _ (by omega_arith)).trans (hp.arrW j hj), nt, hN3, hodd,
-    inv, r1, r9, r10, e, l⟩, hm1, hm2⟩, hf, ew 152 (by omega_arith)⟩
+    inv, r1, r9, r10, e, l⟩, hm1, hm2, fun _ hn => nomatch hn⟩, hf, ew 152 (by omega_arith)⟩
 
 /-- The test of the modulus `N` of `mb` bits in array 0, from octet `u` of
 the tape. -/
@@ -241,6 +242,158 @@ theorem TCPre.core {C : Nat} (R : RoundImpl) {p : PP} {mb N u : Nat} {s : State}
     WP isa (.seq montPrep (millerRabin R.name R.code)) s
       (MrEnd p mb N C (VG.Proof.Ffdh.ParameterCandidate.checkWitnesses N C (p.r.drop u))) :=
   testCore_ok R h.st h.ph h.mb1 h.mb2 h.n h.bl h.odd h.n3 h.used h.ul
+
+/-! ### `phaseCall`: the same, as a function of its own -/
+
+/-- `St` survives a write of the save area's last word, which it does not
+read. -/
+theorem St.lwStep {p : PP} {s t : State} {regs : List Reg} (h : St p s)
+    (hf : Frm p.B [(8 * p.n - 8, 8)] s.mem t.mem) (hg : ∀ r, r ∉ regs → t.gpr r = s.gpr r)
+    (hrd : t.rd = s.rd) (hwr : t.wr = s.wr) (hsp : t.sp = s.sp) (h31 : Reg.r31 ∉ regs := by decide)
+    (h2 : Reg.r2 ∉ regs := by decide) : St p t := by
+  have hn := h.dims.n
+  have hb := h.dims.b1
+  have hn' := h.dims.n'
+  have hL : p.L = (p.bits + 7) / 8 := rfl
+  have ew : ∀ d, d + 8 ≤ 8 * p.n - 8 → word t.mem p.B d = word s.mem p.B d := fun d hd =>
+    hf.word_eq (fun r hr => by rw [List.mem_singleton.mp hr]; exact .inl hd) (by omega_arith)
+  have eh : ∀ d, d + 8 ≤ 256 → word t.mem p.B d = word s.mem p.B d := fun d hd => ew d (by omega_arith)
+  have hr : ∀ r ∈ [(8 * p.n - 8, 8)], r.1 + r.2 ≤ p.Z := fun r hr => by
+    rw [List.mem_singleton.mp hr]; dsimp only [PP.Z]; omega_arith
+  have ha := h.args
+  refine ⟨h.scr.congr hwr, (hg .r31 h31).trans h.r31, ⟨(eh _ (by decide)).trans ha.wsLen,
+    (eh _ (by decide)).trans ha.out, (eh _ (by decide)).trans ha.len, (eh _ (by decide)).trans ha.usedP,
+    (eh _ (by decide)).trans ha.bits, (eh _ (by decide)).trans ha.gen, (eh _ (by decide)).trans ha.rand,
+    (eh _ (by decide)).trans ha.rlen⟩, ⟨by rw [hrd, hwr]; exact h.bufs.rdR, h.bufs.sepR,
+    by rw [bytes_frm hf hr h.bufs.sepR]; exact h.bufs.bR,
+    by rw [out_frm hf hr h.bufs.sepO (by have := h.bufs.scrO.nowrap; omega_arith)]; exact h.bufs.bO,
+    h.bufs.scrO.congr hwr, h.bufs.sepO, h.bufs.scrU.congr hwr, h.bufs.sepU, h.bufs.stkR, h.bufs.stkO, h.bufs.stkU,
+    h.bufs.dOU⟩, h.dims, by rw [hwr]; exact h.ws, hsp.trans h.sp, h.stk, h.stkB, fun i hi => ?_,
+    (hg .r2 h2).trans h.r2⟩
+  exact (ew _ (by simp only [saveBytes]; omega_arith)).trans (h.save i hi)
+
+/-- `phaseCall`'s first block, from the call's entry: `r11 := 2 w` again and
+the link register in the save area's last word. -/
+theorem phaseEntry_ok {C : Nat} {p : PP} {mb N u : Nat} {s : State} (h : TCPre p mb N u C s) :
+    WP isa (.block phaseEntry) s.callEntry fun t => TCPre p mb N u C t ∧ word t.mem p.B (8 * p.n - 8) = s.callEntry.lr := by
+  have hdn := h.st.dims.n
+  have hb := h.st.dims.b1
+  have hb2 := h.st.dims.b2
+  have hn' := h.st.dims.n'
+  have hm1 := h.mb1
+  have hm2 := h.mb2
+  have hLe : p.L = (p.bits + 7) / 8 := rfl
+  have hsl : slot (wOf mb) 0 = 256 := by simp [slot, hdrBytes]
+  obtain h8n : 160 ≤ 8 * p.n := by omega_arith
+  obtain e8 : 8 * p.n - 160 + 152 = 8 * p.n - 8 := by omega_arith
+  obtain e1 : p.B + BitVec.ofNat 64 (8 * p.n) - BitVec.ofNat 64 160 = off p.B (8 * p.n - 160) :=
+    VG.Offset.add_ofNat_sub p.B h8n
+  obtain l0 : InRegions (s.rd ++ s.wr) (p.B + BitVec.ofNat 64 0) 8 := h.st.ld (d := 0) (by decide)
+  obtain l48 : InRegions (s.rd ++ s.wr) (p.B + BitVec.ofNat 64 48) 8 := h.st.ld (d := 48) (by decide)
+  have w0 : s.mem.readW (p.B + BitVec.ofNat 64 0) 64 = BitVec.ofNat 64 p.n := h.st.args.wsLen
+  have w48 : s.mem.readW (p.B + BitVec.ofNat 64 48) 64 = BitVec.ofNat 64 (wOf mb) := h.ph.wW
+  obtain s152 : InRegions s.wr (off p.B (8 * p.n - 160 + 152)) 8 := h.st.scr.st (by simp only [PP.Z]; omega_arith)
+  obtain h31 : s.callEntry.gpr .r31 = p.B := (State.callEntry_gpr s (by decide)).trans h.st.r31
+  refine WP.mono (WP.keep [.r0, .r11, .r12] (Q := fun t => t.mem = s.mem.writeW (off p.B (8 * p.n - 160 + 152))
+      s.callEntry.lr ∧ t.gpr .r11 = BitVec.ofNat 64 (2 * wOf mb))
+    (by simp only [phaseEntry, lrSlot, ldh, hWsLen, hW, saveBytes]
+        prun [exec_mflr, State.callEntry_rd, State.callEntry_wr, State.callEntry_mem, h31, l0, w0, l48, w48,
+          Pub.ofNat_shl3, Pub.ofNat_shl1, e1, s152])
+    (by decide)) fun t ⟨⟨tm, t11⟩, kt⟩ => ?_
+  rw [e8] at tm
+  have hf : Frm p.B [(8 * p.n - 8, 8)] s.mem t.mem := by
+    rw [tm]; exact frm_writeW (Frm.refl _ _ _) _ ⟨_, List.mem_singleton_self _, Nat.le_refl _, Nat.le_refl _⟩
+      (by omega_arith)
+  have hg : ∀ r, r ∉ [.r0, .r11, .r12] → t.gpr r = s.gpr r := fun r hr =>
+    (kt.gpr r hr).trans (State.callEntry_gpr s hr)
+  have st : St p t := h.st.lwStep hf hg kt.rd kt.wr kt.sp
+  have hw8 : 8 ≤ wOf mb := by simp only [wOf]; omega_arith
+  have hw128 : wOf mb ≤ 128 := by simp only [wOf]; omega_arith
+  have es : ∀ j, slot (wOf mb) j = 256 + j * (8 * (wOf mb + 2)) := fun _ => rfl
+  have e28 := es 28
+  have hZ : slot (wOf mb) 28 + saveBytes ≤ p.Z := by
+    have hwd : wOf mb = (mb + 63) / 64 := rfl
+    simp only [saveBytes, PP.Z]; omega_arith
+  have ew : ∀ d, d + 8 ≤ slot (wOf mb) 28 → word t.mem p.B d = word s.mem p.B d := fun d hd =>
+    hf.word_eq (fun r hr => by
+      rw [List.mem_singleton.mp hr]; exact .inl (by simp only [saveBytes, PP.Z] at hZ; omega_arith))
+      (by omega_arith)
+  have hp := h.ph
+  have ph : Ph p mb C t := ⟨(hg .r10 (by decide)).trans hp.r10, t11, (hg .r29 (by decide)).trans hp.r29,
+    (ew _ (by simp only [hMb]; omega_arith)).trans hp.mbW,
+    (ew _ (by simp only [Impl.MillerRabin.PPC64LE.Search.hK]; omega_arith)).trans hp.kW,
+    (ew _ (by simp only [hW]; omega_arith)).trans hp.wW, (ew _ (by simp only [hStride]; omega_arith)).trans hp.strideW,
+    fun j hj => (ew _ (by omega_arith)).trans (hp.arrW j hj),
+    (ew _ (by simp only [hChecks]; omega_arith)).trans hp.checksW, hp.k1, hp.k2,
+    (ew _ (by simp only [hTop]; omega_arith)).trans hp.topW⟩
+  refine ⟨⟨st, ph, h.mb1, h.mb2, ?_, h.bl, h.odd, h.n3, (ew 152 (by omega_arith)).trans h.used, h.ul⟩, ?_⟩
+  · rw [hf.wv_eq (fun r hr => by
+      rw [List.mem_singleton.mp hr, hsl]; exact .inl (by simp only [saveBytes, PP.Z] at hZ; omega_arith))
+      (by rw [hsl]; omega_arith)]
+    exact h.n
+  · show t.mem.readW (off p.B (8 * p.n - 8)) 64 = _
+    rw [tm, rw_self]
+
+/-- `MStL` does not read the link register. -/
+theorem MStL.setLr {C : Nat} {p : PP} {L : Option (BitVec 64)} {mb N : Nat} {t : State} (M : MStL p L mb N C t)
+    (v : BitVec 64) : MStL p L mb N C { t with lr := v } :=
+  have b := M.st.bufs
+  have ph := M.ph
+  have pr := M.prep
+  have en := M.prep.env
+  ⟨⟨M.st.scr.congr rfl, M.st.r31, M.st.args, ⟨b.rdR, b.sepR, b.bR, b.bO, b.scrO.congr rfl, b.sepO, b.scrU.congr rfl,
+      b.sepU, b.stkR, b.stkO, b.stkU, b.dOU⟩, M.st.dims, M.st.ws, M.st.sp, M.st.stk, M.st.stkB, M.st.save, M.st.r2⟩,
+    ⟨ph.r10, ph.r11, ph.r29, ph.mbW, ph.kW, ph.wW, ph.strideW, ph.arrW, ph.checksW, ph.k1, ph.k2, ph.topW⟩,
+    ⟨⟨en.hs.congr rfl, en.h10, en.h29, en.h11, en.h31, en.hw, en.hw', en.hZ⟩, pr.len, pr.wW, pr.strideW, pr.arrW,
+      pr.n, pr.c3, pr.odd, pr.inv, pr.r1, pr.r9, pr.r10, pr.e, pr.l⟩, M.mb1, M.mb2, M.lw⟩
+
+/-- `phaseCall`'s last block: the link register back from the save area. -/
+theorem phaseExit_ok {C : Nat} {p : PP} {L : Option (BitVec 64)} {mb N : Nat} {res : Option (Bool × List Byte)}
+    {t : State} (h : MrEndL p L mb N C res t) :
+    WP isa (.block phaseExit) t fun t' =>
+      (∀ v, L = some v → t'.lr = v) ∧ MrEnd p mb N C res t' := by
+  obtain ⟨M, h0, h1⟩ := h
+  have hdn := M.st.dims.n
+  have hb := M.st.dims.b1
+  have hn' := M.st.dims.n'
+  have hLe : p.L = (p.bits + 7) / 8 := rfl
+  obtain h8n : 160 ≤ 8 * p.n := by omega_arith
+  obtain e8 : 8 * p.n - 160 + 152 = 8 * p.n - 8 := by omega_arith
+  obtain e1 : p.B + BitVec.ofNat 64 (8 * p.n) - BitVec.ofNat 64 160 = off p.B (8 * p.n - 160) :=
+    VG.Offset.add_ofNat_sub p.B h8n
+  obtain l0 : InRegions (t.rd ++ t.wr) (p.B + BitVec.ofNat 64 0) 8 := M.st.ld (d := 0) (by decide)
+  have w0 : t.mem.readW (p.B + BitVec.ofNat 64 0) 64 = BitVec.ofNat 64 p.n := M.st.args.wsLen
+  obtain l152 : InRegions (t.rd ++ t.wr) (off p.B (8 * p.n - 160 + 152)) 8 :=
+    M.st.scr.ld (by simp only [PP.Z]; omega_arith)
+  rw [show phaseExit = (lrSlot ++ ([.load .d .r0 .r12 152] : List Instr)) ++ ([.mtlr .r0] : List Instr) by
+    rw [List.append_assoc]; rfl, WP.block_append_iff]
+  refine WP.mono (WP.keep [.r12, .r0] (Q := fun u => u.gpr .r0 = t.mem.readW (off p.B (8 * p.n - 160 + 152)) 64 ∧
+      u.mem = t.mem)
+    (by simp only [lrSlot, ldh, hWsLen, saveBytes]
+        prun [M.st.r31, l0, w0, Pub.ofNat_shl3, e1, l152])
+    (by decide)) fun u ⟨⟨u0, um⟩, ku⟩ => ?_
+  apply WP.of_runBlock
+  simp only [runBlock_cons, runStep_some, runBlock_nil, exec_mtlr, Option.some.injEq, exists_eq_left']
+  rw [u0]
+  have Mu : MStL p L mb N C u := M.frm (rs := []) (by rw [um]; exact Frm.refl _ _ _) (by simp) ku (by decide)
+    (ku.gpr _ (by decide)) (ku.gpr _ (by decide)) (ku.gpr _ (by decide))
+  have Mu' := Mu.setLr (t.mem.readW (off p.B (8 * p.n - 160 + 152)) 64)
+  refine ⟨fun v hv => by rw [e8]; exact M.lw v hv, ⟨Mu'.st, Mu'.ph, Mu'.prep, Mu'.mb1, Mu'.mb2, fun _ hn => nomatch hn⟩, fun hr => ?_, fun b rest hr => ?_⟩
+  · show u.mem.readW _ 64 = _; rw [um]; exact h0 hr
+  · obtain ⟨a, ⟨k, hk, hr', hk'⟩⟩ := h1 b rest hr
+    exact ⟨by show u.mem.readW _ 64 = _; rw [um]; exact a, k, hk, hr', by show u.mem.readW _ 64 = _; rw [um]; exact hk'⟩
+
+/-- `phaseCall`: the test of a modulus, as a function of its own. -/
+theorem TCPre.coreCall {C : Nat} (R : RoundImpl) {p : PP} {mb N u : Nat} {s : State} (h : TCPre p mb N u C s) :
+    WP isa (phaseCall R.name R.code) s
+      (MrEnd p mb N C (VG.Proof.Ffdh.ParameterCandidate.checkWitnesses N C (p.r.drop u))) := by
+  unfold phaseCall
+  refine WP.callOf (WP.seq (WP.mono (phaseEntry_ok h) fun t ⟨ht, hlr⟩ => ?_))
+  refine WP.seq (WP.mono (montPrep_mst ht.st ht.ph ht.mb1 ht.mb2 ht.n ht.odd ht.n3) fun t₂ ⟨M, hf, h152⟩ => ?_)
+  have ML : MStL p (some s.callEntry.lr) mb N C t₂ := ⟨M.st, M.ph, M.prep, M.mb1, M.mb2, fun v hv => by
+    obtain rfl := Option.some.inj hv; exact (ht.st.lwFrm hf).trans hlr⟩
+  exact WP.seq (WP.mono (millerRabin_ok R ht.bl ML (h152.trans ht.used) ht.ul) fun _ hE =>
+    WP.mono (phaseExit_ok hE) fun _ ⟨hl, h'⟩ => ⟨hl _ rfl, h'⟩)
 
 end VG.Proof.Ffdh.PPC64LE.ParameterCandidate
 
@@ -341,7 +494,7 @@ theorem testQ_ok (R : RoundImpl) {p : PP} {s : State} {c u : Nat} (h : St p s)
   unfold test
   simp only [↓reduceIte]
   exact WP.assoc (WP.seq (WP.mono (qPrep_ok h hc hq hqo hu hul) fun _ ht =>
-    WP.seq (WP.block_nil_iff.mpr (ht.core R))))
+    WP.seq (WP.block_nil_iff.mpr (ht.coreCall R))))
 
 /-- The set-up of p's test: its working space, and p from the tape. -/
 theorem pPrep_ok {p : PP} {s : State} {c u : Nat} (h : St p s)
@@ -439,7 +592,7 @@ theorem testP_of {K : Nat} (R : RoundImpl) {adjust : Prog isa} {p : PP} {s : Sta
   unfold test
   simp only [Bool.false_eq_true, ↓reduceIte]
   exact WP.assoc (WP.seq (WP.mono (pPrep_ok h hc hu hul hL) fun _ ht =>
-    WP.seq (WP.mono (hadj ht) fun _ ht' => ht'.core R)))
+    WP.seq (WP.mono (hadj ht) fun _ ht' => ht'.coreCall R)))
 
 /-- The test of p's first witness. -/
 theorem testP1_ok (R : RoundImpl) {p : PP} {s : State} {c u : Nat} (h : St p s)

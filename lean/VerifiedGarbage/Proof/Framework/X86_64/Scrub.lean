@@ -1861,6 +1861,44 @@ theorem Exec.unknowns_agree {c : Prog isa} {s₁ s₁' : State} {t₁ : List Lea
       apply hne₁
       rw [ht.1]; exact (hf _ (List.mem_cons_self ..)).symm
 
+/-- `Outside`, but for the opmask registers. -/
+def OutsideNK (retBits : Nat) (s₁ s₂ : State) : Prop :=
+  s₁.rd = s₂.rd ∧ s₁.wr = s₂.wr ∧
+  (∀ r, r ≠ .rax → s₁.gpr r = s₂.gpr r) ∧
+  s₁.gpr .rax >>> retBits = s₂.gpr .rax >>> retBits ∧
+  s₁.cf = s₂.cf ∧ s₁.zf = s₂.zf ∧ s₁.sf = s₂.sf ∧ s₁.of = s₂.of ∧
+  s₁.xmm = s₂.xmm ∧ s₁.ymmHi = s₂.ymmHi ∧ s₁.zmmHi = s₂.zmmHi ∧
+  s₁.ymmH = s₂.ymmH ∧ s₁.zmmHiH = s₂.zmmHiH ∧ s₁.mxcsr = s₂.mxcsr ∧
+  ∀ x, (∀ r ∈ s₁.rd ++ s₁.wr, ¬ r.Contains x 1) → s₁.mem x = s₂.mem x
+
+theorem Outside.nk {r : Nat} {s₁ s₂ : State} (h : Outside r s₁ s₂) : OutsideNK r s₁ s₂ :=
+  let ⟨a, b, c, d, e, f, g, i, j, k, l, m, n, o, _, q⟩ := h
+  ⟨a, b, c, d, e, f, g, i, j, k, l, m, n, o, q⟩
+
+theorem Outside.kreg {r : Nat} {s₁ s₂ : State} (h : Outside r s₁ s₂) : s₁.kreg = s₂.kreg :=
+  h.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+
+theorem OutsideNK.withK {r : Nat} {s₁ s₂ : State} (h : OutsideNK r s₁ s₂) (hk : s₁.kreg = s₂.kreg) :
+    Outside r s₁ s₂ :=
+  let ⟨a, b, c, d, e, f, g, i, j, k, l, m, n, o, q⟩ := h
+  ⟨a, b, c, d, e, f, g, i, j, k, l, m, n, o, hk, q⟩
+
+/-- `NoResidue`, but for the opmask registers `kc`, which the two runs may
+end with different: those `kSeq` then zeroes. -/
+def NoResidueBut (kc : List KReg) (c : Prog isa) (k : Contract isa) (retBits : Nat) : Prop :=
+  ∀ s₁ s₂ t₁ t₂ s₁' s₂', k.pre s₁ → k.pre s₂ → k.pub s₁ s₂ → Outside 0 s₁ s₂ →
+    s₁.unknowns = s₂.unknowns →
+    Exec isa c s₁ t₁ s₁' → Exec isa c s₂ t₂ s₂' →
+      OutsideNK retBits s₁' s₂' ∧ (∀ q, q ∉ kc → s₁'.kreg q = s₂'.kreg q) ∧ FlagsDefined s₁'
+
+/-- `NoResidueBut` of no opmask register is `NoResidue`. -/
+theorem NoResidueBut.noResidue {c : Prog isa} {k : Contract isa} {rb : Nat} {kc : List KReg}
+    (h : NoResidueBut kc c k rb) (hkc : kc = []) : NoResidue c k rb := by
+  subst hkc
+  intro s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hp ho hu e₁ e₂
+  obtain ⟨hout, hk, hf⟩ := h s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hp ho hu e₁ e₂
+  exact ⟨hout.withK (funext fun q => hk q List.not_mem_nil), hf⟩
+
 /-- Two runs of `c` leave the same bytes in the `stack` bytes below the stack
 pointer on entry but those `wipe ks cs` zeroes, from states whose functions
 `c` calls indirectly have the same addresses (as `NoResidue` is asked of
@@ -1909,7 +1947,7 @@ theorem Verified.scrubM {c : Prog isa} {v f : VecLevel} {xs : List XReg} {ps gs 
     Verified target (Impl.Scrub.X86_64.scrubWith v (sig.retBits A.ptrBits) xs ps gs ks cs c f)
         (sig.contract A pre post wa stack leak) ∧
       ((∀ s₁ s₂, (sig.contract A pre post wa stack leak).pub s₁ s₂ → ∀ n ∈ UpperLock.inames c, s₁.syms n = s₂.syms n) →
-        NoResidue (Impl.Scrub.X86_64.scrubWith v (sig.retBits A.ptrBits) xs ps gs ks cs c f)
+        NoResidueBut (Impl.Scrub.X86_64.kRegsOf c) (Impl.Scrub.X86_64.scrubWith v (sig.retBits A.ptrBits) xs ps gs ks cs c f)
         (sig.contract A pre post wa stack leak) (sig.retBits A.ptrBits)) := by
   have hnps : ∀ r, r ∉ scratchRegs → r ∉ ps := fun r h h' => h (ht.psOk r h')
   have hngs : ∀ r, r ∉ scratchRegs → r ∉ gs := fun r h h' => h (ht.gsOk r h')
@@ -2000,7 +2038,7 @@ theorem Verified.scrubM {c : Prog isa} {v f : VecLevel} {xs : List XReg} {ps gs 
     obtain ⟨ha₁, -, -, -⟩ := run s₁ _ _ h₁ a₁
     obtain ⟨ha₂, -, -, -⟩ := run s₂ _ _ h₂ a₂
     have ho' := ho
-    obtain ⟨hrd, hwr, hg, -, -, -, -, -, hxm, hy, hz, hyH, hzH, hmx', hm⟩ := ho
+    obtain ⟨hrd, hwr, hg, -, -, -, -, -, hxm, hy, hz, hyH, hzH, hmx', hk', hm⟩ := ho
     have hsp' : s₁.gpr .rsp = s₂.gpr .rsp := hg .rsp (by decide)
     have rw₁ := Exec.rdwr a₁
     have rw₂ := Exec.rdwr a₂
@@ -2046,7 +2084,9 @@ theorem Verified.scrubM {c : Prog isa} {v f : VecLevel} {xs : List XReg} {ps gs 
       rw [k₁.2.2.1, k₂.2.2.1, k₁.2.2.2, k₂.2.2.2, hy, hz]
       exact ⟨rfl, rfl⟩
     refine ⟨⟨?_, ?_, fun r hr => ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, fun x hx => ?_⟩,
-      finState_flags⟩
+      fun q hq => ?_, finState_flags⟩
+    rotate_right
+    · rw [finState_kreg, finState_kreg, Exec.kregKeepOf hq a₁, Exec.kregKeepOf hq a₂, hk']
     · rw [finState_other.2.1, finState_other.2.1, rw₁.1, rw₂.1, hrd]
     · rw [finState_other.2.2.1, finState_other.2.2.1, rw₁.2, rw₂.2, hwr]
     · by_cases hs : r ∈ scratchRegs
@@ -2143,7 +2183,7 @@ theorem Verified.scrubWith {c : Prog isa} {v : VecLevel} {xs : List XReg} {ps gs
     Verified target (Impl.Scrub.X86_64.scrubWith v (sig.retBits A.ptrBits) xs ps gs ks cs c)
         (sig.contract A pre post wa stack leak) ∧
       ((∀ s₁ s₂, (sig.contract A pre post wa stack leak).pub s₁ s₂ → ∀ n ∈ UpperLock.inames c, s₁.syms n = s₂.syms n) →
-        NoResidue (Impl.Scrub.X86_64.scrubWith v (sig.retBits A.ptrBits) xs ps gs ks cs c)
+        NoResidueBut (Impl.Scrub.X86_64.kRegsOf c) (Impl.Scrub.X86_64.scrubWith v (sig.retBits A.ptrBits) xs ps gs ks cs c)
         (sig.contract A pre post wa stack leak) (sig.retBits A.ptrBits)) :=
   Verified.scrubM hA h hsp hd hcs hst hv (fun i hi => Nat.le_trans (vecLevelR_le i) (hlv i hi))
     (fun hne => MxSame.of_fun ⟨id, fun _ _ _ he => Exec.mxcsr (fun i hi => noLoad_of_vecLevel (by
@@ -2456,6 +2496,17 @@ theorem kZeroed_eq : ∀ (kc : List KReg) (u : State), kZeroed kc u = { u with k
   | [], _ => rfl
   | k :: kc, u => by rw [kZeroed, kZeroed_eq kc (u.setK k 0)]; rfl
 
+theorem kZeroed_kreg : ∀ (kc : List KReg) (u : State) (q : KReg),
+    (kZeroed kc u).kreg q = if q ∈ kc then 0 else u.kreg q
+  | [], _, _ => by simp [kZeroed]
+  | k :: kc, u, q => by
+    rw [kZeroed, kZeroed_kreg kc (u.setK k 0) q]
+    by_cases h : q = k
+    · subst h; simp [State.setK]
+    · by_cases h' : q ∈ kc
+      · simp [h']
+      · simp [State.setK, h, h']
+
 /-- What `kxorw k, k, k` of each of `kc` does: zero them, and leak nothing. -/
 theorem execBlock_kClear : ∀ (kc : List KReg) (u : State),
     execBlock isa (kClear kc) u = some (kZeroed kc u, [])
@@ -2495,14 +2546,15 @@ theorem kSeq_of_exec {c : Prog isa} (kc : List KReg) {s u : State} {t : List Lea
     rw [← List.append_nil t]
     exact .seq h (.block (execBlock_kClear _ _))
 
-/-- Code followed by the zeroing of opmask registers proves what the code
-proves, of a contract whose postcondition reads the state on return only in
-the memory of the buffers and the result's bits (`PostOut`). -/
-theorem VerifiedScrubbed.kSeq {c : Prog isa} {k : Contract isa} {rb : Nat}
-    (h : VerifiedScrubbed target c k rb) (hpost : PostOut k rb) (kc : List KReg) :
+/-- Code followed by the zeroing of the opmask registers `kc` proves what
+the code proves, of a contract whose postcondition reads the state on return
+only in the memory of the buffers and the result's bits (`PostOut`), and
+returns without secret residue if the code does but for those registers
+(`NoResidueBut kc`), which both runs then end with zero. -/
+theorem VerifiedScrubbed.kSeq {c : Prog isa} {k : Contract isa} {rb : Nat} {kc : List KReg}
+    (hv : Verified target c k) (hnr : NoResidueBut kc c k rb) (hret : RetAbi target c k) (hpost : PostOut k rb) :
     VerifiedScrubbed target (Impl.Scrub.X86_64.kSeq c kc) k rb := by
-  obtain ⟨⟨hcor, hct, hsat⟩, hnr, hret⟩ := h
-  have hnr : NoResidue c k rb := hnr
+  obtain ⟨hcor, hct, hsat⟩ := hv
   refine ⟨⟨fun s hs => ?_, fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hp e₁ e₂ => ?_, hsat⟩, ?_, ?_⟩
   · obtain ⟨t, u, he, ha, hq⟩ := hcor s hs
     refine ⟨t, kZeroed kc u, kSeq_of_exec kc he, ?_, ?_⟩
@@ -2515,8 +2567,16 @@ theorem VerifiedScrubbed.kSeq {c : Prog isa} {k : Contract isa} {rb : Nat}
     intro s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hp ho hu e₁ e₂
     obtain ⟨u₁, a₁, rfl⟩ := exec_kSeq e₁
     obtain ⟨u₂, a₂, rfl⟩ := exec_kSeq e₂
-    rw [kZeroed_eq kc u₁, kZeroed_eq kc u₂]
-    exact hnr s₁ s₂ t₁ t₂ u₁ u₂ h₁ h₂ hp ho hu a₁ a₂
+    obtain ⟨hout, hk, hf⟩ := hnr s₁ s₂ t₁ t₂ u₁ u₂ h₁ h₂ hp ho hu a₁ a₂
+    refine ⟨?_, by rw [kZeroed_eq kc u₁]; exact hf⟩
+    have hk' : (kZeroed kc u₁).kreg = (kZeroed kc u₂).kreg := funext fun q => by
+      rw [kZeroed_kreg, kZeroed_kreg]
+      by_cases hq : q ∈ kc
+      · simp only [hq, ↓reduceIte]
+      · simp only [hq, ↓reduceIte]; exact hk q hq
+    rw [kZeroed_eq kc u₁, kZeroed_eq kc u₂] at hk' ⊢
+    exact OutsideNK.withK (s₁ := { u₁ with kreg := (kZeroed kc u₁).kreg })
+      (s₂ := { u₂ with kreg := (kZeroed kc u₂).kreg }) hout hk'
   · intro ty f h₁ h₂ s t s' hs e
     obtain ⟨u, a, rfl⟩ := exec_kSeq e
     rw [kZeroed_eq kc u]

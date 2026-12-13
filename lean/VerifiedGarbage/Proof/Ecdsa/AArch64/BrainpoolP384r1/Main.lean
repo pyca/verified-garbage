@@ -34,7 +34,7 @@ theorem stage₂ (hc : BaseCfgOk brainpoolp384r1) (hC : Law brainpoolp384r1.C)
       i ∉ [EXPP, RX, RY, RZ, ACC, PT, TX, TY, TZ, T0, T1, T2, T3, T4, T5, DX, DY, DZ, TMP] →
       sv brainpoolp384r1 base s₆ i = sv brainpoolp384r1 base s i := fun hi h₁ h₂ =>
     (sv_unch U₆ h7 hn hi (apart_chainWc hc hi h₁)).trans (sv_unch U₅ h7 hn hi
-      (apart_append (apart_slW (fun h => h₂ (by simp_all))) (apart_gMulW hi (fun h => h₂ (by simp_all)))))
+      (apart_append (apart_slW (fun h => h₂ (by simp_all))) (apart_gMulW hi (fun h => h₂ (by simp_all)) ⟨by omega_arith, by omega_arith⟩ h7 h0)))
   have r₆ : ∀ {i}, i < 45 → i ∉ [ACC, TMP] → sv brainpoolp384r1 base s₆ i = sv brainpoolp384r1 base s₅ i := fun hi h₁ =>
     sv_unch U₆ h7 hn hi (apart_chainWc hc hi h₁)
   refine ⟨⟨hs₅.of_keepRegs K₆ (x0_not_powClob h7), ?_, by rw [K₆.wr, K₅.wr, hS.wr],

@@ -13,6 +13,8 @@ import VerifiedGarbage.Proof.Ffdh.ParameterCandidate.Shape
 import VerifiedGarbage.Proof.Bignum.AArch64.PcMain
 import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
 import VerifiedGarbage.Proof.Framework.AArch64.Exec
+import VerifiedGarbage.Proof.Framework.AArch64.Call
+import VerifiedGarbage.Proof.Bignum.AArch64.Called
 import VerifiedGarbage.Proof.Rsa.AArch64.Div
 public import VerifiedGarbage.Proof.Ffdh.AArch64.ParameterCandidate.Base
 import VerifiedGarbage.Proof.RsaKeyGen.AArch64.TrialTable
@@ -214,31 +216,130 @@ theorem restChecks_ok {p : PP} {mb N u K : Nat} {s : State} (h : TT p mb N u K s
     rw [hm]; exact Frm.of_outside (writeW_outside _ _ _ (by simp only [fChecks]; omega_arith)) (by simp)
   exact InScr.of_frm f (fun r hr => by rw [List.mem_singleton.mp hr]; simp only [fChecks]; omega_arith)
 
-theorem test_true (M : Mont) (R : Kernel) :
-    test true [] M.mm R.run = phase true ++
-      (montPrep M.mm ++ expSetup ++ VG.Impl.Ffdh.AArch64.ParameterCandidate.millerRabin M.mm R.run) := by
-  simp only [test, ↓reduceIte, List.append_nil, List.append_assoc]
+/-! ## The test's tail, as the function `vg_ffdh_phase_run` -/
 
-theorem test_false' (M : Mont) (R : Kernel) (adjust : Prog isa) :
-    test false [adjust] M.mm R.run = (phase false ++ shapeP) ++ ([adjust] ++
-      (montPrep M.mm ++ expSetup ++ VG.Impl.Ffdh.AArch64.ParameterCandidate.millerRabin M.mm R.run)) := by
+/-- `MrFix` of `p`, which keeps no return address, from `MrFix` of `p` keeping one. -/
+theorem MrFix.ofWithLr {p : PP} {w N mb K : Nat} {s : State} {o : Option (BitVec 64)}
+    (h : MrFix (p.withLr o) w N mb K s) (hlr : p.lr = none) : MrFix p w N mb K s :=
+  ⟨h.st.ofWithLr hlr, h.ctx, h.ex, h.r2, h.len, h.top, h.chk, h.msk⟩
+
+/-- `fLr := v`: the test's data stay, with the return address `o` (none, or `v`). -/
+theorem TT.setLr {p : PP} {mb N u K : Nat} {s t : State} (h : TT p mb N u K s) {v : BitVec 64}
+    (hm : t.mem = s.mem.writeW (off p.B (8 * fLr)) v) {regs : List Reg} (k : Keep regs s t) (h0 : .x0 ∉ regs)
+    {o : Option (BitVec 64)} (ho : ∀ x, o = some x → x = v) : TT (p.withLr o) mb N u K t := by
+  have hws := h.st.ws
+  have hn := hws.scr.nowrap
+  have h256 := hws.h256
+  have hZ := hws.hZ
+  have sN := hws.sl (show aN < 16 by decide)
+  have f : Frm p.B [(8 * fLr, 8)] s.mem t.mem := by
+    rw [hm]; exact Frm.of_outside (writeW_outside _ _ _ (by simp only [fLr]; omega_arith)) (by simp)
+  have hH : ∀ {i : Nat}, i ≠ fLr → i < 32 → word t.mem p.B (8 * i) = word s.mem p.B (8 * i) := fun {i} hi hi' =>
+    f.word_eq (fun r hr => by rw [List.mem_singleton.mp hr]; simp only [fLr] at hi ⊢; omega_arith) (by omega_arith)
+  have ws : Ws t p.B p.Z (mW mb) :=
+    hws.congr' f (fun r hr => by rw [List.mem_singleton.mp hr]; exact KMut.hdr (by decide)) k h0
+  have a := h.st.args
+  have st : PSt (p.withLr o) (mW mb) t :=
+    ⟨ws, ⟨by rw [hH (by decide) (by decide)]; exact a.out, by rw [hH (by decide) (by decide)]; exact a.usedP,
+      by rw [hH (by decide) (by decide)]; exact a.len, by rw [hH (by decide) (by decide)]; exact a.bits,
+      by rw [hH (by decide) (by decide)]; exact a.gen, by rw [hH (by decide) (by decide)]; exact a.rand,
+      by rw [hH (by decide) (by decide)]; exact a.rlen, fun x hx => by rw [hm, word_writeW_self, ho x hx]⟩,
+      h.st.src.congrK (InScr.of_frm f fun r hr => by rw [List.mem_singleton.mp hr]; simp only [fLr]; omega_arith) k,
+      h.st.ou.congr k.wr, h.st.dims.withLr o⟩
+  exact ⟨st, h.mb1, h.mb2, h.eZ, by rw [hH (by decide) (by decide)]; exact h.len,
+    by rw [hH (by decide) (by decide)]; exact h.top, by rw [hH (by decide) (by decide)]; exact h.chk, h.k1, h.k2,
+    by rw [hH (by decide) (by decide)]; exact h.msk,
+    by rw [f.wv_eq (fun r hr => by rw [List.mem_singleton.mp hr]; exact .inr (by simp only [slot, hdrBytes, fLr]; omega_arith))
+      (by omega_arith)]; exact h.n, h.odd, h.lo, h.bl,
+    by rw [hH (by simp only [kUsed, fLr, sFn]; omega_arith) (by simp only [kUsed, sFn]; omega_arith)]; exact h.used,
+    h.ul, h.hL, h.mbb⟩
+
+/-- A called function's entry keeps the test's data. -/
+theorem TT.callEntry {p : PP} {mb N u K : Nat} {s : State} (h : TT p mb N u K s) : TT p mb N u K s.callEntry :=
+  ⟨h.st.step (h.st.ws.congr' (rs := []) (Frm.refl _ _ _) (by simp) (keep_callEntry s) (by decide)) (rs := []) (Frm.refl _ _ _)
+    (by simp) (by simp) (keep_callEntry s), h.mb1, h.mb2, h.eZ, h.len, h.top, h.chk, h.k1, h.k2, h.msk, h.n, h.odd,
+    h.lo, h.bl, h.used, h.ul, h.hL, h.mbb⟩
+
+/-- `fLr := x30`. -/
+theorem lrStore_ok {p : PP} {mb N u K : Nat} {s : State} (h : TT p mb N u K s) :
+    WP isa (.block [sth .x30 fLr]) s fun t => t.mem = s.mem.writeW (off p.B (8 * fLr)) (s.gpr .x30) ∧ Keep [] s t := by
+  have hws := h.st.ws
+  have hn := hws.scr.nowrap
+  have h256 := hws.h256
+  exact WP.keep [] (Q := fun t => t.mem = s.mem.writeW (off p.B (8 * fLr)) (s.gpr .x30))
+    (by brun [hws.x0, hdr_enc (show fLr < 32 by decide),
+      hws.scr.st (d := 8 * fLr) (by simp only [fLr]; omega_arith)])
+    (by decide) (by decide) (by decide +kernel)
+
+/-- `x30 := fLr`. -/
+theorem lrLoad_ok {s : State} {B : Addr} {Z w : Nat} (h : Ws s B Z w) :
+    WP isa (.block [ldh .x30 fLr]) s fun t =>
+      t.gpr .x30 = word s.mem B (8 * fLr) ∧ t.mem = s.mem ∧ Keep [.x30] s t := by
+  have hn := h.scr.nowrap
+  have h256 := h.h256
+  refine WP.mono (WP.keep [.x30] (Q := fun t => t.gpr .x30 = word s.mem B (8 * fLr) ∧ t.mem = s.mem) (by
+    brun [h.x0, hdr_enc (show fLr < 32 by decide), h.scr.ld (d := 8 * fLr) (by simp only [fLr]; omega_arith)])
+    (by decide) (by decide) (by decide +kernel)) fun t ⟨⟨h30, hm⟩, k⟩ => ⟨h30, hm, k⟩
+
+/-- The test's tail, called: the candidate keeps its `x30` in `fLr`, which
+the tail does not change. -/
+theorem phaseTail_ok (M : Mont) (R : Kernel) (name : String) {p : PP} {mb N u K : Nat} {s : State}
+    (hlr : p.lr = none) (h : TT p mb N u K s) :
+    WP isa (phaseTail name M.mm R.run) s (MrEnd p (mW mb) N mb K s (checkWitnesses N K (p.r.drop u))) := by
+  have hws := h.st.ws
+  have hn := hws.scr.nowrap
+  have h256 := hws.h256
+  have hZ := hws.hZ
+  unfold phaseTail
+  simp only [seqs]
+  refine WP.seq (WP.mono (lrStore_ok h) fun t₁ ⟨hm₁, k₁⟩ => ?_)
+  have ht₁ := (h.setLr hm₁ k₁ (by decide) (o := some (s.gpr .x30)) fun x hx => (Option.some.inj hx).symm).callEntry
+  have f₁ : Frm p.B [(8 * fLr, 8)] s.mem t₁.mem := by
+    rw [hm₁]; exact Frm.of_outside (writeW_outside _ _ _ (by simp only [fLr]; omega_arith)) (by simp)
+  obtain ⟨tr, t₂, he, e₂⟩ := testTail_ok M R ht₁
+  obtain ⟨fix₂, hs₂, hr₂, isc₂, k₂⟩ := e₂
+  have h30 : t₂.gpr .x30 = t₁.callEntry.gpr .x30 := k₂.gpr .x30 (by decide)
+  refine WP.seq ⟨_, t₂, Exec.call (call_callEntry t₁) he (by simp only [isa, ret, h30, ↓reduceIte]), ?_⟩
+  refine WP.mono (lrLoad_ok fix₂.st.ws) fun t₃ ⟨h30₃, hm₃, k₃⟩ => ?_
+  have hlr₂ : word t₂.mem p.B (8 * fLr) = s.gpr .x30 := fix₂.st.args.lr _ rfl
+  refine ⟨(fix₂.ofWithLr hlr).same h.eZ hm₃ k₃ (by decide), by rw [hm₃]; exact hs₂, by rw [hm₃]; exact hr₂,
+    by rw [hm₃]; exact (InScr.of_frm f₁ fun r hr => by rw [List.mem_singleton.mp hr]; simp only [fLr]; omega_arith).trans isc₂,
+    ⟨fun r hr => ?_, k₃.rd.trans (k₂.rd.trans k₁.rd), k₃.wr.trans (k₂.wr.trans k₁.wr), k₃.sp.trans (k₂.sp.trans k₁.sp),
+      fun r hr => (k₃.vcs r hr).trans ((k₂.vcs r hr).trans (k₁.vcs r hr))⟩⟩
+  by_cases hr30 : r = .x30
+  · rw [hr30, h30₃, hlr₂]
+  · have hl : r ∉ linkRegs := by
+      intro hm
+      simp only [linkRegs, List.mem_cons, List.not_mem_nil, or_false] at hm
+      rcases hm with rfl | rfl | rfl <;> first | exact hr30 rfl | exact hr (by decide)
+    rw [k₃.gpr r (by simpa using hr30), k₂.gpr r hr, State.callEntry_gpr t₁ hl, k₁.gpr r (by simp)]
+
+theorem test_true (M : Mont) (R : Kernel) (name : String) :
+    test name true [] M.mm R.run = phase true ++ [phaseTail name M.mm R.run] := by
+  simp only [test, ↓reduceIte, List.append_nil]
+
+theorem test_false' (M : Mont) (R : Kernel) (name : String) (adjust : Prog isa) :
+    test name false [adjust] M.mm R.run = (phase false ++ shapeP) ++ ([adjust] ++ [phaseTail name M.mm R.run]) := by
   simp only [test, Bool.false_eq_true, ↓reduceIte, List.append_assoc, List.cons_append, List.nil_append]
 
 /-- The test of `q`. -/
-theorem testQ_ok (M : Mont) (R : Kernel) {p : PP} {s : State} {c u : Nat} (h : PSt p (mW p.bits) s)
+theorem testQ_ok (M : Mont) (R : Kernel) (name : String) {p : PP} {s : State} {c u : Nat} (hlr : p.lr = none)
+    (h : PSt p (mW p.bits) s)
     (hc : c = Spec.Ffdh.candidateOf p.bits (Spec.Rsa.os2ip (p.r.take p.L)))
     (hq : wv s.mem p.B (slot (mW p.bits) aN) (mW p.bits) = (c - 1) / 2) (hqo : ((c - 1) / 2) % 2 = 1)
     (hU : word s.mem p.B (8 * kUsed) = BitVec.ofNat 64 u) (hul : u ≤ p.r.length) (hL : p.L ≤ p.r.length) :
-    WP isa (seqs (test true [] M.mm R.run)) s
+    WP isa (seqs (test name true [] M.mm R.run)) s
       (MrEnd p (mW (p.bits - 1)) ((c - 1) / 2) (p.bits - 1) (Spec.Ffdh.primeChecks (p.bits - 1)) s
         (checkWitnesses ((c - 1) / 2) (Spec.Ffdh.primeChecks (p.bits - 1)) (p.r.drop u))) := by
   rw [test_true]
-  refine wp_seqs_append (by simp [phase]) (by simp [montPrep]) ?_
+  refine wp_seqs_append (by simp [phase]) (by simp) ?_
   refine WP.mono (qPhase_ok h hc hq hqo hU hul hL) fun t ⟨ht, i₁, k₁⟩ => ?_
-  exact WP.mono (testTail_ok M R ht) fun t' ⟨a, b, c, d, e⟩ => ⟨a, b, c, i₁.trans d, (k₁.trans e).mono (by decide)⟩
+  rw [seqs_one]
+  exact WP.mono (phaseTail_ok M R name hlr ht) fun t' ⟨a, b, c, d, e⟩ =>
+    ⟨a, b, c, i₁.trans d, (k₁.trans e).mono (by decide)⟩
 
 /-- A test of `p`, loaded again, with its witness count changed by `adjust`. -/
-theorem testP_of (M : Mont) (R : Kernel) {p : PP} {adjust : Prog isa} {K : Nat}
+theorem testP_of (M : Mont) (R : Kernel) (name : String) {p : PP} {adjust : Prog isa} {K : Nat} (hlr : p.lr = none)
     (hadj : ∀ {u : Nat} {s : State}, TT p p.bits (Spec.Ffdh.candidateOf p.bits (Spec.Rsa.os2ip (p.r.take p.L))) u
       (Spec.Ffdh.primeChecks p.bits) s →
       WP isa adjust s fun t => TT p p.bits (Spec.Ffdh.candidateOf p.bits (Spec.Rsa.os2ip (p.r.take p.L))) u K t ∧
@@ -246,34 +347,37 @@ theorem testP_of (M : Mont) (R : Kernel) {p : PP} {adjust : Prog isa} {K : Nat}
     {s : State} {w c u : Nat} (h : PSt p w s)
     (hc : c = Spec.Ffdh.candidateOf p.bits (Spec.Rsa.os2ip (p.r.take p.L)))
     (hU : word s.mem p.B (8 * kUsed) = BitVec.ofNat 64 u) (hul : u ≤ p.r.length) (hL : p.L ≤ p.r.length) :
-    WP isa (seqs (test false [adjust] M.mm R.run)) s
+    WP isa (seqs (test name false [adjust] M.mm R.run)) s
       (MrEnd p (mW p.bits) c p.bits K s (checkWitnesses c K (p.r.drop u))) := by
   subst hc
   rw [test_false']
   refine wp_seqs_append (by simp [phase]) (by simp) ?_
   refine WP.mono (pPhase_ok h.ph rfl hU hul hL) fun t ⟨ht, i₁, k₁⟩ => ?_
-  refine wp_seqs_append (by simp) (by simp [montPrep]) ?_
+  refine wp_seqs_append (by simp) (by simp) ?_
   rw [seqs_one]
   refine WP.mono (hadj ht) fun t₂ ⟨ht₂, i₂, k₂⟩ => ?_
-  exact WP.mono (testTail_ok M R ht₂) fun t' ⟨a, b, c, d, e⟩ =>
+  rw [seqs_one]
+  exact WP.mono (phaseTail_ok M R name hlr ht₂) fun t' ⟨a, b, c, d, e⟩ =>
     ⟨a, b, c, (i₁.trans i₂).trans d, ((k₁.trans k₂).trans e).mono (by decide)⟩
 
 /-- The test of `p`'s first witness. -/
-theorem testP1_ok (M : Mont) (R : Kernel) {p : PP} {s : State} {w c u : Nat} (h : PSt p w s)
+theorem testP1_ok (M : Mont) (R : Kernel) (name : String) {p : PP} {s : State} {w c u : Nat} (hlr : p.lr = none)
+    (h : PSt p w s)
     (hc : c = Spec.Ffdh.candidateOf p.bits (Spec.Rsa.os2ip (p.r.take p.L)))
     (hU : word s.mem p.B (8 * kUsed) = BitVec.ofNat 64 u) (hul : u ≤ p.r.length) (hL : p.L ≤ p.r.length) :
-    WP isa (seqs (test false [firstCheck] M.mm R.run)) s
+    WP isa (seqs (test name false [firstCheck] M.mm R.run)) s
       (MrEnd p (mW p.bits) c p.bits 1 s (checkWitnesses c 1 (p.r.drop u))) :=
-  testP_of M R (fun ht => firstCheck_ok ht) h hc hU hul hL
+  testP_of M R name hlr (fun ht => firstCheck_ok ht) h hc hU hul hL
 
 /-- The test of `p`'s other witnesses. -/
-theorem testPR_ok (M : Mont) (R : Kernel) {p : PP} {s : State} {w c u : Nat} (h : PSt p w s)
+theorem testPR_ok (M : Mont) (R : Kernel) (name : String) {p : PP} {s : State} {w c u : Nat} (hlr : p.lr = none)
+    (h : PSt p w s)
     (hc : c = Spec.Ffdh.candidateOf p.bits (Spec.Rsa.os2ip (p.r.take p.L)))
     (hU : word s.mem p.B (8 * kUsed) = BitVec.ofNat 64 u) (hul : u ≤ p.r.length) (hL : p.L ≤ p.r.length) :
-    WP isa (seqs (test false [restChecks] M.mm R.run)) s
+    WP isa (seqs (test name false [restChecks] M.mm R.run)) s
       (MrEnd p (mW p.bits) c p.bits (Spec.Ffdh.primeChecks p.bits - 1) s
         (checkWitnesses c (Spec.Ffdh.primeChecks p.bits - 1) (p.r.drop u))) :=
-  testP_of M R (fun ht => restChecks_ok ht (by unfold Spec.Ffdh.primeChecks; split <;> decide)) h hc hU hul hL
+  testP_of M R name hlr (fun ht => restChecks_ok ht (by unfold Spec.Ffdh.primeChecks; split <;> decide)) h hc hU hul hL
 
 end VG.Proof.Ffdh.AArch64.ParameterCandidate
 
@@ -1036,10 +1140,11 @@ theorem stage_ok {p : PP} {w N mb K : Nat} {s s₀ t₁ : State} {res : Option (
       exact hcont u t₂ hul hQ fix₂ hm kk (by rw [hm]; exact hUu)
 
 /-- The tests, once the shape passed. -/
-theorem tests_ok (M : Mont) (R : Kernel) {p : PP} {s : State} {c : Nat} (h : PSt p (mW p.bits) s)
+theorem tests_ok (M : Mont) (R : Kernel) (name : String) {p : PP} {s : State} {c : Nat} (hlr : p.lr = none)
+    (h : PSt p (mW p.bits) s)
     (hc : c = Spec.Ffdh.candidateOf p.bits (Spec.Rsa.os2ip (p.r.take p.L))) (hqo : ((c - 1) / 2) % 2 = 1)
     (hU : word s.mem p.B (8 * kUsed) = BitVec.ofNat 64 p.L) (hL : p.L ≤ p.r.length) :
-    WP isa (tests M.mm R.run) s fun t => PEnd s t p (sievedTests c (p.r.drop p.L)) := by
+    WP isa (tests name M.mm R.run) s fun t => PEnd s t p (sievedTests c (p.r.drop p.L)) := by
   have hb1 := h.dims.b1
   have hb2 := h.dims.b2
   have h256 := h.ws.h256
@@ -1063,7 +1168,7 @@ theorem tests_ok (M : Mont) (R : Kernel) {p : PP} {s : State} {c : Nat} (h : PSt
   unfold tests
   refine wp_seqs_append (by simp [test, phase]) (by simp) ?_
   -- `p`'s first witness.
-  refine WP.mono (testP1_ok M R h hc hU hL hL) fun t₁ e₁ => ?_
+  refine WP.mono (testP1_ok M R name hlr h hc hU hL hL) fun t₁ e₁ => ?_
   refine stage_ok e₁ hEZp (hout e₁.2.2.2.1) e₁.2.2.2.2 fun u₁ t₂ hu₁ _ fix₂ hm₂ k₂ hU₂ => ?_
   obtain isc₂ : InScr p.B p.Z s.mem t₂.mem := by rw [hm₂]; exact e₁.2.2.2.1
   obtain kk₂ : Keep mmRegs s t₂ := (e₁.2.2.2.2.trans k₂).mono (by decide)
@@ -1090,14 +1195,14 @@ theorem tests_ok (M : Mont) (R : Kernel) {p : PP} {s : State} {c : Nat} (h : PSt
       · exact .inr (by decide)) (by simp only [kUsed, sFn]; omega_arith)]
     exact hU₂
   refine wp_seqs_append (by simp [test, phase]) (by simp) ?_
-  refine WP.mono (testQ_ok M R st₃ hc (by rw [hq₃, hq]) hqo hU₃ hu₁ hL) fun t₄ e₄ => ?_
+  refine WP.mono (testQ_ok M R name hlr st₃ hc (by rw [hq₃, hq]) hqo hU₃ hu₁ hL) fun t₄ e₄ => ?_
   obtain isc₄ : InScr p.B p.Z s.mem t₄.mem := isc₃.trans e₄.2.2.2.1
   obtain kk₄ : Keep mmRegs s t₄ := ((kk₂.trans k₃).trans e₄.2.2.2.2).mono (by decide)
   refine stage_ok e₄ hEZq (hout isc₄) kk₄ fun u₂ t₅ hu₂ _ fix₅ hm₅ k₅ hU₅ => ?_
   -- `p`'s other witnesses.
   unfold testRest
   refine wp_seqs_append (by simp [test, phase]) (by simp) ?_
-  refine WP.mono (testPR_ok M R fix₅.st hc hU₅ hu₂ hL) fun t₆ e₆ => ?_
+  refine WP.mono (testPR_ok M R name hlr fix₅.st hc hU₅ hu₂ hL) fun t₆ e₆ => ?_
   obtain stp := MrEnd.stat e₆
   obtain ⟨fix₆, -, -, isc₆, k₆⟩ := e₆
   rw [seqs_one]
@@ -1332,20 +1437,21 @@ theorem qOdd_of_shape {p : PP} (hd : PDims p) (hz : shapeFlag p.g (mW p.bits) (c
   exact hqs.1.2
 
 /-- The tests, once the shape's flag is zero. -/
-theorem stgTests_ok (M : Mont) (R : Kernel) {p : PP} {s t : State} {n : Nat} (hs : PH p s) (h : Stg p n t)
+theorem stgTests_ok (M : Mont) (R : Kernel) (name : String) {p : PP} {s t : State} {n : Nat} (hlr : p.lr = none)
+    (hs : PH p s) (h : Stg p n t)
     (hz : shapeFlag p.g (mW p.bits) (cOf p) = 0) (i : InScr p.B p.Z s.mem t.mem) (k : Keep mmRegs s t) :
-    WP isa (tests M.mm R.run) t fun t' => PEnd s t' p (Spec.Ffdh.sievedParameterCandidate p.bits p.g p.r) := by
+    WP isa (tests name M.mm R.run) t fun t' => PEnd s t' p (Spec.Ffdh.sievedParameterCandidate p.bits p.g p.r) := by
   have hL := h.hl
   obtain hshape := (shapeFlag_zero (x := Spec.Rsa.os2ip (p.r.take p.L)) h.st.dims.b1 h.st.dims.b2 h.st.dims.g).mp hz
   rw [sieved_eq hL, hshape]
   simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte]
-  exact WP.mono (tests_ok M R (c := cOf p) h.st rfl (qOdd_of_shape h.st.dims hz) h.used hL) fun t' ht =>
+  exact WP.mono (tests_ok M R name (c := cOf p) hlr h.st rfl (qOdd_of_shape h.st.dims hz) h.used hL) fun t' ht =>
     PEnd.trans_pre ht (outBytes_inScr i hs.ou.outZ) k
 
 /-- `main`: `p`, its shape, and the tests. -/
-theorem main_ok (M : Mont) (R : Kernel) {p : PP} {s : State} (h : PH p s)
+theorem main_ok (M : Mont) (R : Kernel) (name : String) {p : PP} {s : State} (hlr : p.lr = none) (h : PH p s)
     (hU : word s.mem p.B (8 * kUsed) = BitVec.ofNat 64 p.L) (hL : p.L ≤ p.r.length) :
-    WP isa (main M.mm R.run) s fun t => PEnd s t p (Spec.Ffdh.sievedParameterCandidate p.bits p.g p.r) := by
+    WP isa (main name M.mm R.run) s fun t => PEnd s t p (Spec.Ffdh.sievedParameterCandidate p.bits p.g p.r) := by
   obtain nz : ∀ {x : BitVec 64}, (x == 0) = false → x ≠ 0 := fun h => by simpa using h
   obtain ez : ∀ {x : BitVec 64}, (x == 0) = true → x = 0 := fun h => by simpa using h
   unfold main
@@ -1408,7 +1514,7 @@ theorem main_ok (M : Mont) (R : Kernel) {p : PP} {s : State} (h : PH p s)
   obtain i₁₃ : InScr p.B p.Z s.mem t₁₃.mem := by rw [hm₁₃]; exact (i₁₀.trans i₁₁).trans i₁₂
   obtain kk₁₃ : Keep mmRegs s t₁₃ := (((kk₁₀.trans k₁₁).trans k₁₂).trans k₁₃).mono (by decide)
   refine WP.ite (scr5 p.g (mW p.bits) (cOf p) == 0) (by rw [eval_zero, h5₁₃])
-    (fun hb => stgTests_ok M R h g₁₃.1 (scr5_zero.mp (ez hb)) i₁₃ kk₁₃)
+    (fun hb => stgTests_ok M R name hlr h g₁₃.1 (scr5_zero.mp (ez hb)) i₁₃ kk₁₃)
     (fun hb => stgReject_ok g₁₃.1 (shape_ne (.inr (.inr (.inr (.inr (nz hb)))))) i₁₃ kk₁₃)
 
 end VG.Proof.Ffdh.AArch64.ParameterCandidate

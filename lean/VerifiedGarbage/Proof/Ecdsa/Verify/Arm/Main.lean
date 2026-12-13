@@ -145,7 +145,7 @@ theorem loadS_eq (c : Cfg) : Impl.Ecdsa.Verify.Arm.Cfg.loadS c =
 theorem front_ok (hc : CfgOk c) {s₀ : State} {extra : List Region} (hp : VPre c s₀ extra) {rest : Prog isa} {Q : State → Prop}
     (h : ∀ s, Front c s₀ (ptr s₀ .r3) s → WP isa rest s Q) :
     WP isa (.seq (Impl.Ecdsa.Verify.Arm.Cfg.prefix' c) (.seq (.block (Impl.Ecdsa.Verify.Arm.Cfg.loadS c))
-      (.seq (.block (Impl.Ecdh.Arm.Cfg.peerAt c .r0)) (.seq (Impl.Ecdh.Arm.Cfg.validate c) rest)))) s₀ Q := by
+      (.seq (Impl.Ecdh.Arm.Cfg.peerAt c .r0) (.seq (Impl.Ecdh.Arm.Cfg.validate c) rest)))) s₀ Q := by
   have h0 := hc.n0
   have h7 := hc.n10
   have hl8 := hc.len8

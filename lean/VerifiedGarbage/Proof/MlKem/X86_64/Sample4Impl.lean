@@ -1585,18 +1585,18 @@ def avx2 : Sample4Impl where
   mxcsr := (codeChecks_spec scalar_checks).2.2.1
   spSafe := (codeChecks_spec scalar_checks).2.2.2
   s16 := fun _ _ h => by injection h with h; cases h; exact ntt4C_s16 (fast := false) (c := false) (by decide)
-  prfs_ok := fun L hcs => prfsAvx2_ok L hcs
-  prfs_tr := fun hcs => prfsAvx2_tr hcs
-  prfs_ctl := prfsAvx2_ctl
-  prfs_sp := prfsAvx2_sp
-  prfs_xd := prfsAvx2_xd
+  prfs_ok := fun L hcs => prfsAvx2C_ok L hcs
+  prfs_tr := fun hcs => prfsAvx2C_tr hcs
+  prfs_ctl := prfsAvx2C_ctl
+  prfs_sp := prfsAvx2C_sp
+  prfs_xd := prfsAvx2C_xd
   arith := ArithOk.sse16
   batchH16 := fun _ h => Option.some.inj h ▸ sampleH16_ok (fast := false) (c := false) (by decide)
   batchHM16 := fun _ h m hm => Option.some.inj h ▸ sampleHM16_ok (fast := false) (c := false) (by decide) hm
   batchP16 := fun _ h => Option.some.inj h ▸ sampleP16_ok (fast := false) (c := false) (by decide)
   batchG16 := fun _ h => Option.some.inj h ▸ sampleG16_ok (fast := false) (c := false) (by decide)
   suffix := "_avx2"
-  prfsDoc := "four at a time, with AVX2 (and the first one or two of `4k + 1` or `4k + 2` on their own)"
+  prfsDoc := "four at a time, with AVX2, in a function of their own (and the first one or two of `4k + 1` or `4k + 2` on their own)"
   features := ["avx", "avx2"]
   level := .avx
   ksides := avx2_ksides

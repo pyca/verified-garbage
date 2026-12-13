@@ -29,7 +29,11 @@ def restorePoint : Prog isa := fieldCode restorePointOps
 
 def copyPointToQ : Prog isa := fieldCode copyPointToQOps
 
-/-- Initialize every working field limb to zero. -/
-def initFields : List Instr := [.li .r7 0] ++ storeN .r7 64 176
+/-- The 704 bytes of the field slots from byte 64 cleared: 22 passes of four stores of the zero
+in `r7`, from the top, to `r6 + r8`, the offset `r8` counted down to zero. -/
+def initFields : Prog isa :=
+  .seq (.block [.li .r7 0, .li .r8 704])
+    (.loop (.block [.subi .r8 .r8 32, .add .r9 .r6 .r8, .store .d .r7 .r9 64, .store .d .r7 .r9 72,
+      .store .d .r7 .r9 80, .store .d .r7 .r9 88]) (.nonzero .d .r8))
 
 end VG.Impl.Ed25519.PPC64LE

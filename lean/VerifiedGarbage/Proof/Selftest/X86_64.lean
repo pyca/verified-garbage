@@ -61,7 +61,7 @@ theorem addScrubbed_run (s : State) : ∃ s', Exec isa addScrubbed s [] s' ∧
     (∀ r, s'.gpr r = if r = .r11 then 0 else if r = .rax then s.gpr .rdi + s.gpr .rsi else s.gpr r) ∧
     s'.cf = some false ∧ s'.zf = some true ∧ s'.sf = some false ∧ s'.of = some false ∧
     s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.xmm = s.xmm ∧ s'.ymmHi = s.ymmHi ∧
-    s'.zmmHi = s.zmmHi ∧ s'.ymmH = s.ymmH ∧ s'.zmmHiH = s.zmmHiH ∧ s'.mxcsr = s.mxcsr := by
+    s'.zmmHi = s.zmmHi ∧ s'.ymmH = s.ymmH ∧ s'.zmmHiH = s.zmmHiH ∧ s'.mxcsr = s.mxcsr ∧ s'.kreg = s.kreg := by
   have e : Exec isa addScrubbed s ([] ++ ([] ++ ([] ++ ([] ++ [])))) _ :=
     .seq (.block rfl) (.seq (.block rfl) (.seq (.block rfl) (.seq (.block rfl) (.block rfl))))
   refine ⟨_, e, fun r => ?_, ?_⟩
@@ -70,7 +70,7 @@ theorem addScrubbed_run (s : State) : ∃ s', Exec isa addScrubbed s [] s' ∧
 
 theorem addScrubbed_correct (s : State) (_ : Proof.Selftest.addX86_64.pre s) :
     ∃ t s', Exec isa addScrubbed s t s' ∧ abiPreserved s s' ∧ Proof.Selftest.addX86_64.post s s' := by
-  obtain ⟨s', e, hg, -, -, -, -, hm, -, -, -, -, -, -, -, hmx⟩ := addScrubbed_run s
+  obtain ⟨s', e, hg, -, -, -, -, hm, -, -, -, -, -, -, -, hmx, -⟩ := addScrubbed_run s
   refine ⟨_, s', e, ⟨fun r hr => ?_, by rw [hm], by rw [hmx]⟩, by rw [hg]; rfl, hm⟩
   rw [hg]
   have : r ≠ .r11 ∧ r ≠ .rax := by revert hr; revert r; decide
@@ -91,16 +91,16 @@ end, but on the result. -/
 theorem addScrubbed_noResidue :
     NoResidue addScrubbed (Spec.Selftest.addContract X86_64.abi) 64 := by
   intro s₁ s₂ t₁ t₂ s₁' s₂' _ _ _ ho _ e₁ e₂
-  obtain ⟨u₁, a₁, g₁, c₁, z₁, f₁, o₁, m₁, r₁, w₁, x₁, y₁, h₁, yH₁, zH₁, mx₁⟩ := addScrubbed_run s₁
-  obtain ⟨u₂, a₂, g₂, c₂, z₂, f₂, o₂, m₂, r₂, w₂, x₂, y₂, h₂, yH₂, zH₂, mx₂⟩ := addScrubbed_run s₂
+  obtain ⟨u₁, a₁, g₁, c₁, z₁, f₁, o₁, m₁, r₁, w₁, x₁, y₁, h₁, yH₁, zH₁, mx₁, k₁⟩ := addScrubbed_run s₁
+  obtain ⟨u₂, a₂, g₂, c₂, z₂, f₂, o₂, m₂, r₂, w₂, x₂, y₂, h₂, yH₂, zH₂, mx₂, k₂⟩ := addScrubbed_run s₂
   obtain ⟨-, rfl⟩ := Exec.det e₁ a₁
   obtain ⟨-, rfl⟩ := Exec.det e₂ a₂
-  obtain ⟨hrd, hwr, hg, hax, -, -, -, -, hx, hy, hz, hyH, hzH, hmx, hm⟩ := ho
+  obtain ⟨hrd, hwr, hg, hax, -, -, -, -, hx, hy, hz, hyH, hzH, hmx, hk, hm⟩ := ho
   have hdi := hg .rdi (by decide)
   have hsi := hg .rsi (by decide)
   refine ⟨⟨by rw [r₁, r₂, hrd], by rw [w₁, w₂, hwr], fun r hr => ?_, ?_, by rw [c₁, c₂], by rw [z₁, z₂],
     by rw [f₁, f₂], by rw [o₁, o₂], by rw [x₁, x₂, hx], by rw [y₁, y₂, hy], by rw [h₁, h₂, hz],
-    by rw [yH₁, yH₂, hyH], by rw [zH₁, zH₂, hzH], by rw [mx₁, mx₂, hmx], fun x hx' => ?_⟩,
+    by rw [yH₁, yH₂, hyH], by rw [zH₁, zH₂, hzH], by rw [mx₁, mx₂, hmx], by rw [k₁, k₂, hk], fun x hx' => ?_⟩,
     by rw [c₁]; exact Option.some_ne_none _, by rw [z₁]; exact Option.some_ne_none _,
     by rw [f₁]; exact Option.some_ne_none _, by rw [o₁]; exact Option.some_ne_none _⟩
   · rw [g₁, g₂, hdi, hsi, hg r hr]

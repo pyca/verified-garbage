@@ -223,7 +223,7 @@ theorem combVerifyWith_ct (hC : Law Spec.BrainpoolP224r1.curve) (um : Bool) (L :
 theorem combVerify_ct (hC : Law Spec.BrainpoolP224r1.curve) :
     ConstantTime isa (combVerifyPre false) (combVerifyPub false) verifyBrainpoolP224r1Comb :=
   combVerifyWith_ct hC false pubLeaves
-    (RelCT.taint (A := taintSym [brainpoolp224r1Comb.tsym, (brainpoolp224r1With false).constSym]) (c := piece ctPieces 26)
+    (RelCT.taint (A := taintSym [brainpoolp224r1Comb.tsym, (brainpoolp224r1With false).constSym]) (c := piece ctPieces 27)
       (Taint.ofRegs [.r0, .r1, .r2, .r3])
       (fun _ _ h => ⟨Taint.agree_ofRegs (by
         obtain ⟨⟨⟨_, h0, h1, h2, h3⟩, _⟩, _⟩ := h.2.2
@@ -234,12 +234,12 @@ theorem combVerify_ct (hC : Law Spec.BrainpoolP224r1.curve) :
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hn
         rcases hn with rfl | rfl
         exacts [h.2.2.1.2.1, h.2.2.1.2.2]⟩) (by native_taint_decide))
-    (LeafCT.check (p := piece ctPieces 27) (by native_taint_decide))
+    (LeafCT.check (p := piece ctPieces 28) (by native_taint_decide))
 
 theorem combVerifyU_ct (hC : Law Spec.BrainpoolP224r1.curve) :
     ConstantTime isa (combVerifyPre true) (combVerifyPub true) verifyBrainpoolP224r1CombU :=
   combVerifyWith_ct hC true pubLeavesU
-    (RelCT.taint (A := taintSymU [brainpoolp224r1Comb.tsym, (brainpoolp224r1With true).constSym]) (c := piece ctPiecesU 26)
+    (RelCT.taint (A := taintSymU [brainpoolp224r1Comb.tsym, (brainpoolp224r1With true).constSym]) (c := piece ctPiecesU 27)
       (Taint.ofRegs [.r0, .r1, .r2, .r3])
       (fun _ _ h => ⟨Taint.agree_ofRegs (by
         obtain ⟨⟨⟨_, h0, h1, h2, h3⟩, _⟩, _⟩ := h.2.2
@@ -250,7 +250,7 @@ theorem combVerifyU_ct (hC : Law Spec.BrainpoolP224r1.curve) :
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hn
         rcases hn with rfl | rfl
         exacts [h.2.2.1.2.1, h.2.2.1.2.2]⟩) (by native_taint_decide))
-    (LeafCT.checkU (p := piece ctPiecesU 27) (by native_taint_decide))
+    (LeafCT.checkU (p := piece ctPiecesU 28) (by native_taint_decide))
 
 open VG.Proof.BrainpoolP224r1.Arm in
 /-- A state satisfying the precondition without the tables, which it holds

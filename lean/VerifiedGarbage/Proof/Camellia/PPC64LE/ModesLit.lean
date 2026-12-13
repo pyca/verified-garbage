@@ -23,5 +23,11 @@ materialize_code Impl.Camellia.PPC64LE.ofb
 materialize_code Impl.Camellia.PPC64LE.cfbEncrypt
 materialize_code Impl.Camellia.PPC64LE.cfbDecrypt
 materialize_code Impl.Camellia.PPC64LE.ctr
-
 end VG
+
+namespace VG.Proof.Camellia.PPC64LE
+
+materialize_code ecbEncrypt := Impl.Camellia.PPC64LE.ecb .encrypt
+materialize_code ecbDecrypt := Impl.Camellia.PPC64LE.ecb .decrypt
+
+end VG.Proof.Camellia.PPC64LE
