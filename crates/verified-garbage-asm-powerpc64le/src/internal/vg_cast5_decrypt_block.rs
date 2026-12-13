@@ -11,7 +11,9 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_cast5_decrypt_block() {
     core::arch::naked_asm!(
-        r#".base64 "AAAAOCwEBX0EAAU7LAQ4fWQXmHgUwkN9/P9KOXgji3yC8Jh4/f+YOQ=="
+        r#".base64 "AAAAOCwEBX0EAAU7LAQ4fWQXmHgUwkN9/P9KOXgji3w="
+.p2align 6
+.base64 "gvCYeP3/mDk="
 20:
 .base64 "AAAsKA=="
 beq %cr0, 21f

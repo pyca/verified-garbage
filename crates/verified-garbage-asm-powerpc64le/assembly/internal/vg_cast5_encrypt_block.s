@@ -10,6 +10,7 @@ vg_cast5_encrypt_block:
 	addi %r24, %r5, 4
 	lwbrx %r9, %r24, %r0
 	or %r10, %r3, %r3
+	.p2align 6
 	or %r11, %r4, %r4
 	li %r12, 1
 20:

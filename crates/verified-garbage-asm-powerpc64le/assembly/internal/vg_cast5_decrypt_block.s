@@ -13,6 +13,7 @@ vg_cast5_decrypt_block:
 	add %r10, %r3, %r24
 	addi %r10, %r10, -4
 	or %r11, %r4, %r4
+	.p2align 6
 	rldicl %r24, %r4, 62, 2
 	addi %r12, %r24, -3
 20:
