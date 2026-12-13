@@ -17,6 +17,7 @@ import VerifiedGarbage.Proof.Weierstrass.X86_64.HEntry
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.Mem
+import VerifiedGarbage.Proof.Framework.X86_64.Syms
 public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
 
 /-!
@@ -658,6 +659,105 @@ theorem tail_ok {s : State} (hc : CRN base s) {i : Nat} (h1 : 1 ≤ i) (hi : i <
   have k := ka.trans (.regs kt tm)
   have ht := hc.ck k (by decide)
   refine ⟨k, ht, tb, holdsA_mem hca.cr.scr.rdi ht.cr.scr.rdi tm accK_slots Ha⟩
+
+theorem hent4_next {xy : Nat → Nat → Fin p × Fin p} {X : Nat} {s t : State} (h : HEnt4 base T xy X s) {rs : List Reg} (k : KeepRegs rs s t)
+    {W : List (Nat × Nat)} (hU : Unch base W s.mem t.mem) (hW : ∀ w ∈ W, w.1 + w.2 ≤ 8192 ∧ (7808 ≤ w.1 ∨ w.1 + w.2 ≤ 6272)) (hs : t.syms = s.syms) :
+    HEnt4 base T xy X t :=
+  ⟨h.tab.next k hU (fun w hw => (hW w hw).1) hs, fun q hq => by
+    rw [hU _ (by rw [Wide.ofs_off' base (by omega)]; exact fun w hw => by have := (hW w hw).2; omega)]
+    exact h.bits q hq⟩
+
+theorem cWN_hent : ∀ w ∈ cWN, w.1 + w.2 ≤ 8192 ∧ (7808 ≤ w.1 ∨ w.1 + w.2 ≤ 6272) := by decide
+
+/-- The registers that the comb changes. -/
+def lpR : List Reg := [.rax, .rcx, .rdx, .rbx, .r8, .r9, .r11, .r12]
+
+theorem g0_chk : linChkA parG 8 40 stK g0O Impl.Fe48.X86_64.P384.Avx2.HComb4.g0 = some () := by decide +kernel
+theorem g0_args : ArgsA parG.al 8 63 7 Avx2.zones 8 (outKA stK g0O) := by decide +kernel
+theorem g0_le : LeKA (one4A ++ (outKA stK g0O).drop 8) tK := by decide +kernel
+
+theorem cpO_x (x : Nat → Fin p) {j : Nat} (hj : j < 10) : outX x cpO j = x j := by
+  unfold outX cpO
+  rw [List.getD_eq_getElem?_getD]
+  by_cases h : j < 2
+  · rcases (by omega : j = 0 ∨ j = 1) with rfl | rfl <;> exact one_term _ _
+  · rw [List.getElem?_append_right (by simp only [List.length_cons, List.length_nil]; omega), List.getElem?_map,
+      List.getElem?_range (by simp only [List.length_cons, List.length_nil]; omega)]
+    simp only [List.length_cons, List.length_nil, Nat.reduceAdd, Option.map_some, Option.getD_some]
+    show evF x [⟨2 + (j - 2), 1, false⟩] = _
+    rw [one_term]; congr 1; omega
+
+theorem g0X (A B : J3 p) (xa ya xb yb : Fin p) : ∀ i < 12, (Blk.mul.val (Blk.val (stV A B xa ya xb yb) (.lin g0O Impl.Fe48.X86_64.P384.Avx2.HComb4.g0)) i) =
+    tV A B (A.Z * A.Z * xa) (A.Z * A.Z * A.Z * ya) (B.Z * B.Z * xb) (B.Z * B.Z * B.Z * yb) i := by
+  intro i hi
+  obtain ⟨X, Y, Z⟩ := A
+  obtain ⟨X1, Y1, Z1⟩ := B
+  rcases (by omega : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 ∨ i = 7 ∨ i = 8 ∨ i = 9 ∨ i = 10 ∨ i = 11) with
+    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  all_goals simp only [Blk.val, outX, g0O, evF, ml4, List.getD_cons_zero, List.getD_cons_succ, stV, tV, accV, Bool.cond_false, fin1, Fin.zero_add, Fin.one_mul]
+  all_goals grind -lia
+
+theorem lt_u3 {j : Nat} (hj : j < (u3K ++ accK).length) : j < 10 := by simp only [u3K, accK, List.length_append, List.length_cons, List.length_nil] at hj; omega
+theorem lt_tK {j : Nat} (hj : j < tK.length) : j < 12 := by simp only [tK, accK, List.length_append, List.length_cons, List.length_nil] at hj; omega
+
+/-- A step: both chains' entries selected, chain A's of digit `63 - r` and chain B's of digit `79 - r`, and added. -/
+theorem step_ok {xy : Nat → Nat → Fin p × Fin p} {X : Nat} {s : State} (hc : CRN base s) (hI : HEnt4 base T xy X s) {r : Nat} (h16 : 16 ≤ r)
+    (h64 : r < 64) (hb : s.gpr .rbx = BitVec.ofNat 64 r) {A B : J3 p} (hH : HoldsA U 0 8 s accK (accV A B)) :
+    WP isa Impl.Fe48.X86_64.P384.Avx2.HComb4.step.inlineAll s fun t => CKN base lpR s t ∧ CRN base t ∧ HEnt4 base T xy X t ∧
+      t.gpr .rbx = BitVec.ofNat 64 (r - 1) ∧ ∃ xa ya xb yb : Fin p, xa * tenc = (hpt4 xy X (63 - r)).1 ∧ ya * tenc = (hpt4 xy X (63 - r)).2 ∧
+        xb * tenc = (hpt4 xy X (79 - r)).1 ∧ yb * tenc = (hpt4 xy X (79 - r)).2 ∧
+        HoldsA U 0 8 t accK (accV (A.next (A.Z * A.Z * A.Z * ya - A.Y) (A.Z * A.Z * xa - A.X)) (B.next (B.Z * B.Z * B.Z * yb - B.Y) (B.Z * B.Z * xb - B.X))) := by
+  have e0 : Impl.Fe48.X86_64.P384.Avx2.HComb4.step.inlineAll = .seq (.block [.alu .sub .rbx (.imm (BitVec.ofNat 32 16))])
+      (.seq (.block Impl.Fe48.X86_64.P384.Avx2.HComb4.pointCode) (.seq (.block [.alu .add .rbx (.imm (BitVec.ofNat 32 16))])
+      (.seq (.block Impl.Fe48.X86_64.P384.Avx2.HComb4.copyB) (.seq (.block Impl.Fe48.X86_64.P384.Avx2.HComb4.pointCode)
+      (.seq (.block Impl.Fe48.X86_64.P384.Avx2.HComb4.g0) (.seq (.block Avx2N.mlN) Impl.Fe48.X86_64.P384.Avx2.HComb4.tail.inlineAll)))))) := rfl
+  have hs := hc.cr.scr
+  refine WP.of_syms ?_
+  rw [e0]
+  refine WP.seq (WP.mono_syms (subRbx_ok s (k := 16) (by decide) h16 (by omega) hb) fun a ⟨⟨ab, am⟩, ka⟩ sa => ?_)
+  have la : CKN base lpR s a := .regs (ka.mono (by decide)) am
+  have ra := hc.ck la (by decide)
+  have Ea := hent4_next hI la.keep la.unch cWN_hent sa
+  have Ha := holdsA_mem hs.rdi ra.cr.scr.rdi am accK_slots hH
+  refine WP.seq (WP.mono_syms (sel4_ok ra Ea (i := r - 16) (by omega) ab (K := accK) (by decide) sel1_chk sel1_le Ha)
+    fun b ⟨kb, bb, xb, yb, Hb, exb, eyb⟩ sb => ?_)
+  have lb := kb.mono (show ∀ q ∈ Reg.rbx :: VG.Proof.Fe48.X86_64.P384.Avx2.Comb.ptR, q ∈ lpR by decide)
+  have rb := ra.ck lb (by decide)
+  refine WP.seq (WP.mono_syms (addRbx_ok b (i := r - 16) (k := 16) (by decide) (by rw [bb]; exact ab)) fun c ⟨⟨cb, cm⟩, kc⟩ sc => ?_)
+  have lc : CKN base lpR b c := .regs (kc.mono (by decide)) cm
+  have rc := rb.ck lc (by decide)
+  have Hc := holdsA_mem rb.cr.scr.rdi rc.cr.scr.rdi cm (by decide) Hb
+  refine WP.seq (WP.mono_syms (lin_okA hX40 (by decide) rc.ctx Hc cp_chk) fun d ⟨⟨_, rd'⟩, Hd⟩ sd => ?_)
+  have ld0 : CKN base [] c d := .vs rc.cr.scr.rdi (rd'.vs rc.ctx.small)
+  have ld : CKN base lpR c d := ld0.mono (by simp)
+  have rd := rc.ck ld (by decide)
+  have Hd' : HoldsA U 0 8 d (u3K ++ accK) (sxy xb yb (accV A B)) := holds_leA Hd cp_le fun j hj => cpO_x _ (lt_u3 hj)
+  have Ed := hent4_next Ea ((lb.trans lc).trans ld).keep ((lb.trans lc).trans ld).unch cWN_hent (sd.trans (sc.trans sb))
+  have db : d.gpr .rbx = BitVec.ofNat 64 r := by rw [ld0.keep.gpr _ (by decide), cb]; congr 1; omega
+  refine WP.seq (WP.mono_syms (sel4_ok rd Ed (i := r) (by omega) db (K := u3K ++ accK) (by decide) sel2_chk sel2_le Hd')
+    fun e ⟨ke, eb, xa, ya, He, exa, eya⟩ sE => ?_)
+  have le := ke.mono (show ∀ q ∈ Reg.rbx :: VG.Proof.Fe48.X86_64.P384.Avx2.Comb.ptR, q ∈ lpR by decide)
+  have re := rd.ck le (by decide)
+  have He' : HoldsA U 0 8 e stK (stV A B xa ya xb yb) := He.congr fun j hj => by
+    have hj : j < 12 := hj
+    rcases (by omega : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 4 ∨ j = 5 ∨ j = 6 ∨ j = 7 ∨ j = 8 ∨ j = 9 ∨ j = 10 ∨ j = 11) with
+      rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
+  refine WP.seq (WP.mono_syms (blk_okA prodsG hX40 (by decide) re.ctx He' (b := .lin g0O Impl.Fe48.X86_64.P384.Avx2.HComb4.g0) g0_chk)
+    fun f ⟨vf, cf, Hf⟩ sf => ?_)
+  refine WP.seq (WP.mono_syms (blk_okA prodsG hX40 (by decide) cf Hf (b := .mul) g0_args) fun g ⟨vg, cg, Hg⟩ sg => ?_)
+  have lf0 : CKN base [] e g := .vs re.cr.scr.rdi (vf.trans vg)
+  have lf : CKN base lpR e g := lf0.mono (by simp)
+  have rg := re.ck lf (by decide)
+  have Hg' : HoldsA U 0 8 g tK (tV A B (A.Z * A.Z * xa) (A.Z * A.Z * A.Z * ya) (B.Z * B.Z * xb) (B.Z * B.Z * B.Z * yb)) :=
+    holds_leA Hg g0_le fun j hj => g0X A B xa ya xb yb j (lt_tK hj)
+  have gb : g.gpr .rbx = BitVec.ofNat 64 r := by rw [lf0.keep.gpr _ (by decide), eb, db]
+  refine WP.mono_syms (tail_ok rg (by omega) (by omega) gb Hg') fun t ⟨kt, rt, tb, Ht⟩ st => ?_
+  have lt := kt.mono (show ∀ q ∈ [Reg.rbx], q ∈ lpR by decide)
+  have L : CKN base lpR s t := ((((la.trans lb).trans lc).trans ld).trans ((le.trans lf).trans lt))
+  refine fun _ => ⟨L, rt, hent4_next hI L.keep L.unch cWN_hent (st.trans (sg.trans (sf.trans (sE.trans (sd.trans (sc.trans (sb.trans sa))))))),
+    tb, xa, ya, xb, yb, exa, eya, ?_, ?_, Ht⟩
+  · rw [show 79 - r = 63 - (r - 16) by omega]; exact exb
+  · rw [show 79 - r = 63 - (r - 16) by omega]; exact eyb
 end
 
 end VG.Proof.Fe48.X86_64.P384.Avx2.HComb4
