@@ -312,7 +312,8 @@ vg_seed_cbc_decrypt_chained:
 	addi %r4, %r5, 1088
 	or %r6, %r5, %r5
 	li %r5, 16
-	bl {vg_seed_decrypt_blocks}
+	li %r7, 120
+	bl {vg_seed_blocks}
 	or %r5, %r8, %r8
 	addi %r3, %r3, -120
 	lwz %r8, 1088(%r5)

@@ -1,12 +1,16 @@
-// The functions of `src/internal/vg_seed_encrypt_blocks.rs` of `verified-garbage-asm-powerpc64le`, as text: generated from
+// The functions of `src/internal/vg_seed_blocks.rs` of `verified-garbage-asm-powerpc64le`, as text: generated from
 // Lean (`lean/VerifiedGarbage/TCB/Rust.lean`) with them, and not compiled.
 // Each instruction the printer encodes is here as its text, and in
 // `src/` as its machine code, which `lean/VerifiedGarbage/TCB/<ISA>/Encode.lean`
 // gives.
 
-vg_seed_encrypt_blocks:
+vg_seed_blocks:
 	or %r8, %r6, %r6
-	addi %r3, %r3, 0
+	add %r3, %r3, %r7
+	rldicl %r9, %r7, 58, 6
+	rldicr %r9, %r9, 4, 59
+	li %r12, 8
+	subf %r12, %r9, %r12
 	cmpldi %cr0, %r5, 0
 	beq %cr0, 20f
 21:
@@ -56,6 +60,7 @@ vg_seed_encrypt_blocks:
 	std %r29, 1016(%r8)
 	std %r30, 1024(%r8)
 	std %r31, 1032(%r8)
+	or %r6, %r12, %r12
 	li %r7, 16
 25:
 	lwz %r11, 0(%r3)
@@ -2502,11 +2507,13 @@ vg_seed_encrypt_blocks:
 	ld %r10, 888(%r8)
 	std %r10, 760(%r8)
 	std %r9, 888(%r8)
-	addi %r3, %r3, 8
+	add %r3, %r3, %r6
 	addi %r7, %r7, -1
 	cmpldi %cr0, %r7, 0
 	bne %cr0, 25b
-	addi %r3, %r3, -128
+	rldicr %r12, %r6, 4, 59
+	subf %r3, %r12, %r3
+	or %r12, %r6, %r6
 	ld %r14, 896(%r8)
 	ld %r15, 904(%r8)
 	ld %r16, 912(%r8)

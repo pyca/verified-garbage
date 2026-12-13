@@ -153,23 +153,29 @@ def blocksCall (d : Direction) : Contract isa where
   pub := (contract d 1088).pub
 
 theorem blocks_correct (d : Direction) (s : State) (hs : (blocksCall d).pre s) :
-    ∃ t s', Exec isa (ecb d) s t s' ∧ abiPreserved s s' ∧ (blocksCall d).post s s' := by
+    ∃ t s', Exec isa blocks s t s' ∧ abiPreserved s s' ∧ (blocksCall d).post s s' := by
   obtain ⟨t, s', he, ha, -, hp⟩ := ecb_correct' d (n := 1088) (by decide) s hs
   exact ⟨t, s', he, ha, hp⟩
 
+/-- The state of the call: `keyStart d` in `r7`. -/
+abbrev withStart (d : Direction) (s : State) : State := s.write .r7 (BitVec.ofNat 64 (keyStart d))
+
+theorem preserved_ne_r7 : ∀ r ∈ preserved, r ≠ .r7 := by decide
+
 /-- A call of the blocks function in the direction `d`. -/
 theorem blockCall_wp (d : Direction) {s : State} {rd wr : List Region}
-    (hpre : (blocksCall d).pre (s.callEntry.withRegions rd wr))
+    (hpre : (blocksCall d).pre ((withStart d s).callEntry.withRegions rd wr))
     (hc : Covers (rd ++ wr) (s.rd ++ s.wr)) (hw : Covers wr s.wr) {Q : State → Prop}
     (hQ : ∀ s', s'.rd = s.rd → s'.wr = s.wr → s'.sp = s.sp → Frame wr s.mem s'.mem →
       (∀ r ∈ preserved, s'.gpr r = s.gpr r) →
-      (blocksCall d).post (s.callEntry.withRegions rd wr) (s'.withRegions rd wr) → Q s') :
+      (blocksCall d).post ((withStart d s).callEntry.withRegions rd wr) (s'.withRegions rd wr) → Q s') :
     WP isa (blockCall d) s Q := by
-  cases d
-  · exact WP.call (blocks_correct .encrypt) hpre hc hw (fun s' a b c e f _ g => hQ s' a b c e f g)
-      (by lit_decide)
-  · exact WP.call (blocks_correct .decrypt) hpre hc hw (fun s' a b c e f _ g => hQ s' a b c e f g)
-      (by lit_decide)
+  refine WP.seq (WP.of_runBlock ⟨withStart d s, by
+    rw [runBlock_cons, exec_li (by cases d <;> decide), runStep_some, runBlock_nil], ?_⟩)
+  exact WP.call (blocks_correct d) hpre hc hw
+    (fun s' a b c e f _ g => hQ s' a b c e
+      (fun r hr => (f r hr).trans (gpr_write_of_ne _ _ (preserved_ne_r7 r hr))) g)
+    (by lit_decide)
 
 theorem not_head : ∀ r ∈ kept, r ≠ .r3 → r ≠ .r4 ∧ r ≠ .r5 ∧ r ≠ .r6 ∧ r ∈ preserved := by decide
 
@@ -204,13 +210,19 @@ theorem crypt_ok (d : Direction) {g : Nat} (hg : 0 < g ∧ g ≤ 16) {s : State}
   have wr₃ : s₃.wr = s.wr := by rw [u₃.wr, u₂.wr, u₁.wr]
   -- The call, on the buffer's blocks, with the working space in the first 136 slots.
   let wr : List Region := [⟨bufA B, 16 * g⟩, ⟨B, 1088⟩]
-  let E := s₃.callEntry.withRegions [keyR s] wr
-  have c3 : E.gpr .r3 = s.gpr .r3 := by rw [State.withRegions_gpr, State.callEntry_gpr _ (by decide), r3₃]
-  have c4 : E.gpr .r4 = bufA B := by rw [State.withRegions_gpr, State.callEntry_gpr _ (by decide), r4₃]
+  let E := (withStart d s₃).callEntry.withRegions [keyR s] wr
+  have c3 : E.gpr .r3 = s.gpr .r3 := by
+    rw [State.withRegions_gpr, State.callEntry_gpr _ (by decide), gpr_write_of_ne _ _ (by decide), r3₃]
+  have c4 : E.gpr .r4 = bufA B := by
+    rw [State.withRegions_gpr, State.callEntry_gpr _ (by decide), gpr_write_of_ne _ _ (by decide), r4₃]
   have c5 : (E.gpr .r5).toNat = g := by
-    rw [State.withRegions_gpr, State.callEntry_gpr _ (by decide), r5₃, BitVec.toNat_ofNat]; omega_using [hg]
-  have c6 : E.gpr .r6 = B := by rw [State.withRegions_gpr, State.callEntry_gpr _ (by decide), r6₃]
-  have cm : E.mem = s.mem := by rw [State.withRegions_mem, State.callEntry_mem, m₃]
+    rw [State.withRegions_gpr, State.callEntry_gpr _ (by decide), gpr_write_of_ne _ _ (by decide), r5₃,
+      BitVec.toNat_ofNat]; omega_using [hg]
+  have c6 : E.gpr .r6 = B := by
+    rw [State.withRegions_gpr, State.callEntry_gpr _ (by decide), gpr_write_of_ne _ _ (by decide), r6₃]
+  have c7 : E.gpr .r7 = BitVec.ofNat 64 (keyStart d) := by
+    rw [State.withRegions_gpr, State.callEntry_gpr _ (by decide), gpr_write_self]
+  have cm : E.mem = s.mem := by rw [State.withRegions_mem, State.callEntry_mem, mem_write, m₃]
   have hP : (bufA B).toNat = B.toNat + 8 * bufSlot := by
     rw [BitVec.toNat_add, BitVec.toNat_ofNat]; omega_using [hfit]
   have hcov : Covers wr s.wr := Covers.of_sub fun r hr => by
@@ -223,7 +235,7 @@ theorem crypt_ok (d : Direction) {g : Nat} (hg : 0 < g ∧ g ≤ 16) {s : State}
       simp only [List.mem_singleton] at hr; subst hr; rw [rd₃]; exact hkin))
       (Covers.right (by rw [wr₃]; exact hcov))) (by rw [wr₃]; exact hcov)
     (fun s' rd' wr' _ hf hp hpost => ?_))
-  · refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+  · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, c7⟩
     · simp only [State.withRegions_rd]; rw [c3]
     · simp only [State.withRegions_wr]; rw [c4, c5, c6]
     · rw [c3, c4, c5]

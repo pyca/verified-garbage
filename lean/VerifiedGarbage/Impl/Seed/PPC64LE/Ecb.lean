@@ -6,7 +6,8 @@ public import VerifiedGarbage.Spec.Seed
 /-!
 # SEED ECB on PPC64LE
 
-`vg_seed_ecb_{en,de}crypt(schedule = r3, data = r4, n = r5, scratch = r6)`.
+`vg_seed_blocks(schedule = r3, data = r4, n = r5, scratch = r6, start = r7)`,
+which `vg_seed_ecb_{en,de}crypt` and the modes call in either direction.
 As on AArch64 (`Impl/Seed/AArch64/Ecb.lean`) and x86-64
 (`Impl/Seed/X86_64/Ecb.lean`): sixteen blocks at a time (fewer in the last
 batch), each round's three `G`s computed for all of them at once by `g16`.
@@ -29,12 +30,14 @@ callee-saved registers `r14`–`r31`, which `g16` uses.
   64-bit `add`s of the zero-extended words, of which `stw` keeps the low
   32 bits.
 * Encryption steps through the round keys from the first, decryption from
-  the last (`keyStart`); the key pointer is moved back after the sixteen
-  rounds.
-* The key pointer (`r3`), the data pointer (`r4`), the blocks left (`r5`)
-  and the rounds left (`r7`) stay in registers that `g16` does not write.
-  Every address and branch depends only on them, the scratch base and the
-  copy loops' cursors and counter (`r6`, `r7`, `r10`).
+  the last: the caller passes the first round's key's offset in the
+  schedule (`r7`, `keyStart`), from which the step follows (`r12`,
+  `keySetup`). The key pointer is moved back after the sixteen rounds.
+* The key pointer (`r3`), the data pointer (`r4`), the blocks left (`r5`),
+  the step (`r6` during the rounds, `r12` outside them, where the rounds
+  load the round keys) and the rounds left (`r7`) stay in registers that
+  `g16` does not write. Every address and branch depends only on them, the
+  scratch base and the copy loops' cursors and counter (`r6`, `r7`, `r10`).
 * Each batch saves `r14`–`r31` after its copy in and restores them before
   its copy out, so that between the two the code stores only at known
   offsets of the scratch buffer. The copy loops store through pointers
@@ -110,26 +113,22 @@ def keyStart : Direction → Nat
   | .encrypt => 0
   | .decrypt => 120
 
-/-- Moves the key pointer to the next round's key. -/
-def keyNext : Direction → Instr
-  | .encrypt => .addi .r3 .r3 8
-  | .decrypt => .subi .r3 .r3 8
-
-/-- Moves the key pointer back by sixteen rounds' keys. -/
-def keyBack : Direction → Instr
-  | .encrypt => .subi .r3 .r3 128
-  | .decrypt => .addi .r3 .r3 128
-
-/-- One round, with its key at `r3`; advances `r3` and counts down `r7`. -/
-def round (d : Direction) : List Instr :=
+/-- One round, with its key at `r3`; advances `r3` by the step (`r6`) and
+counts down `r7`. -/
+def round : List Instr :=
   ([.load .w .r11 .r3 0, .load .w .r12 .r3 4] : List Instr) ++
   lanes16 step1 ++ g16 ++ lanes16 step2 ++ g16 ++ lanes16 step3 ++ g16 ++ lanes16 step4 ++
-  swapHalves ++ [keyNext d, .subi .r7 .r7 1]
+  swapHalves ++ [.add .r3 .r3 .r6, .subi .r7 .r7 1]
 
-/-- Sixteen rounds, then the key pointer back to the first round's key. -/
-def rounds (d : Direction) : Prog isa :=
-  .seq (.block [.li .r7 16])
-    (.seq (.loop (.block (round d)) (.nonzero .d .r7)) (.block [keyBack d]))
+/-- Moves the key pointer back by sixteen steps, and the step back to `r12`,
+where the copy loops leave it. -/
+def keyBack : List Instr := [.lsl .r12 .r6 4, .sub .r3 .r3 .r12, movR .r12 .r6]
+
+/-- Sixteen rounds, with the step (from `r12`) in `r6`, which `g16` does not
+write; then the key pointer back to the first round's key. -/
+def rounds : Prog isa :=
+  .seq (.block [movR .r6 .r12, .li .r7 16])
+    (.seq (.loop (.block round) (.nonzero .d .r7)) (.block keyBack))
 
 /-! ## Batches -/
 
@@ -166,18 +165,23 @@ def saveRegs : List Instr := savedRegs.map fun (r, k) => stS k r
 def restore : List Instr := savedRegs.map fun (r, k) => ldS r k
 
 /-- The rounds, between `r14`–`r31` saved and restored. -/
-def roundsSaved (d : Direction) : Prog isa := .seq (.block saveRegs) (.seq (rounds d) (.block restore))
+def roundsSaved : Prog isa := .seq (.block saveRegs) (.seq rounds (.block restore))
 
-def batch (d : Direction) : Prog isa := .seq copyIn (.seq (roundsSaved d) copyOut)
+def batch : Prog isa := .seq copyIn (.seq roundsSaved copyOut)
 
 /-! ## The function -/
 
-def setup (d : Direction) : List Instr := [movR sb .r6, .addi .r3 .r3 (keyStart d)]
+/-- The first round's key, `keyStart` (in `r7`) past the schedule, and the
+step from it, `8 - 16 * (r7 >> 6)` (8, or -8 where the first is the last of
+the schedule), in `r12`. -/
+def keySetup : List Instr :=
+  [.add .r3 .r3 .r7, .lsr .d .r9 .r7 6, .lsl .r9 .r9 4, .li .r12 8, .sub .r12 .r12 .r9]
 
-def ecb (d : Direction) : Prog isa :=
-  .seq (.block (setup d)) (.ite (.zero .d .r5) (.block []) (.loop (batch d) (.nonzero .d .r5)))
+def setup : List Instr := [movR sb .r6] ++ keySetup
 
-def encrypt : Prog isa := ecb .encrypt
-def decrypt : Prog isa := ecb .decrypt
+/-- ECB in either direction, with the first round's key at `r3 + r7`
+(`keyStart`). -/
+def blocks : Prog isa :=
+  .seq (.block setup) (.ite (.zero .d .r5) (.block []) (.loop batch (.nonzero .d .r5)))
 
 end VG.Impl.Seed.PPC64LE
