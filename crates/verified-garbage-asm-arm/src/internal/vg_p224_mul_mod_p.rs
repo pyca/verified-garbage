@@ -85,6 +85,7 @@ movw r6, #65535
 mov r0, r12
 mov r1, r1
 mov r9, #8
+.p2align 6
 20:
 ldr r8, [r1, #0]
 and r2, r8, r6
