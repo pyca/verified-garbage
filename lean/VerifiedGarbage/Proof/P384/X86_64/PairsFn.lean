@@ -804,10 +804,41 @@ theorem body_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) (h
 
 theorem hsm_wA (m : Mem) (base : Addr) (a : Nat) : hsm (wA m base a) 6 = wordsVal m base a 6 := hsm_words m base a 6
 
-/-- `vg_p384_mul2`: `[o₁] = [a₁] [b₁] R⁻¹` and `[o₂] = [a₂] [b₂] R⁻¹ mod p`, the offsets in `esi`, `ebp`, `ebx`,
-`r14d`, `r15d`, `r13d`, and three units of the selection. -/
+/-- `test rbp, rbp`: `ZF` for `rbp = 0`. -/
+theorem testRbp_ok (s : State) {j : Nat} (hj' : j < 2 ^ 64) (hb : s.gpr .rbp = BitVec.ofNat 64 j) :
+    WP isa (.block [.alu .test .rbp (.reg .rbp)]) s fun s' =>
+      s'.zf = some (decide (j = 0)) ∧ Keeps [] s s' := by
+  apply WP.of_runBlock
+  simp only [runBlock_cons, runStep_some, runBlock_nil, exec, execAlu, readSrc, Option.bind_some,
+    Option.some.injEq, exists_eq_left', RegUpd.zf_arithFlags, hb, BitVec.and_self]
+  refine ⟨?_, fun r _ => rfl, rfl, rfl, rfl⟩
+  congr 1
+  by_cases h : j = 0
+  · subst h; rfl
+  · have hne : BitVec.ofNat 64 j ≠ 0 := fun e => h (by
+      have := congrArg BitVec.toNat e
+      simpa [Nat.mod_eq_of_lt hj'] using this)
+    simp only [h, decide_false, beq_eq_false_iff_ne, ne_eq]
+    exact hne
+
+/-- `vg_p384_mul2` from the state after its test, which kept everything but the flags: the branch `hd`, then
+product 2's reduction. -/
+theorem mul2Body_of {s : State} {base : Addr} {j : Nat} (hj : j < 2 ^ 64)
+    (hb : s.gpr .rbp = BitVec.ofNat 64 j) {Q : State → Prop}
+    (h : ∀ t, Fr [] base (fun _ => False) s t → t.xmm = s.xmm →
+      WP isa (.seq (if decide (j = 0) then sqrHead else mulHead) (.block (phase3 2))) t Q) :
+    WP isa mul2Body s Q := by
+  refine WP.seq (WP.mono (WP.vecKeep (by decide) (testRbp_ok s hj hb)) fun t ⟨⟨z, k⟩, hx, _⟩ => ?_)
+  have ht : Fr [] base (fun _ => False) s t := Fr.of_keeps k
+  have H := WP.seq_iff.mp (h t ht hx)
+  refine WP.seq (WP.ite (decide (j = 0)) z (fun e => ?_) (fun e => ?_))
+  · rw [e] at H; exact H
+  · rw [e] at H; exact H
+
+/-- `vg_p384_mul2` where `b₁ ≠ 0`: `[o₁] = [a₁] [b₁] R⁻¹` and `[o₂] = [a₂] [b₂] R⁻¹ mod p`, the offsets in `esi`,
+`ebp`, `ebx`, `r14d`, `r15d`, `r13d`, and three units of the selection. -/
 theorem mul2_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) (hsz : 4096 ≤ size)
-    {a1 b1 o1 a2 b2 o2 : Nat}
+    {a1 b1 o1 a2 b2 o2 : Nat} (hb0 : b1 ≠ 0)
     (g1 : s.gpr .rsi = BitVec.ofNat 64 a1) (g2 : s.gpr .rbp = BitVec.ofNat 64 b1) (g3 : s.gpr .rbx = BitVec.ofNat 64 o1)
     (g4 : s.gpr .r14 = BitVec.ofNat 64 a2) (g5 : s.gpr .r15 = BitVec.ofNat 64 b2) (g6 : s.gpr .r13 = BitVec.ofNat 64 o2)
     (l1 : a1 + 48 ≤ size) (l2 : b1 + 48 ≤ size) (l3 : o1 + 48 ≤ size) (l4 : a2 + 48 ≤ size) (l5 : b2 + 48 ≤ size)
@@ -826,16 +857,33 @@ theorem mul2_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) (h
       wordsVal s'.mem base o2 6 * 2 ^ (64 * 6) % p384 = wordsVal s.mem base a2 6 * wordsVal s.mem base b2 6 % p384 ∧
       SelOk base size m₀ idx inc (stepN m₀ idx inc 3 σ) n s' ∧
       Fr (([.rax, .rdx, .rcx, .r8, .r9] : List Reg) ++ (.rax :: .rdx :: winRegs)) base
-        (fun y => Tmp y ∨ (o1 ≤ y ∧ y < o1 + 48) ∨ (o2 ≤ y ∧ y < o2 + 48)) s s' ∧ XKeep s s' :=
-  body_ok (ra1 := .rsi) (rb1 := .rbp) (ra2 := .r14) (rb2 := .r15) (us := [5]) hs hsz (by decide) (by decide)
-    mulTerms_cnt mulTerms_lt (by decide) (by decide) g1 g2 g3 g4 g5 g6 l1 l2 l3 l4 l5 l6 t1 t2 t3 t4 t5 t6 p1 p2 p3 m1 m2
-    hmod (by rw [hsm_mul, hsm_wA, hsm_wA]) (by rw [hsm_mul, hsm_wA, hsm_wA]) hA1 hB1 hA2 hB2 hσ
+        (fun y => Tmp y ∨ (o1 ≤ y ∧ y < o1 + 48) ∨ (o2 ≤ y ∧ y < o2 + 48)) s s' ∧ XKeep s s' := by
+  have hn := hs.nowrap
+  refine mul2Body_of (base := base) (j := b1) (by omega) g2 fun t ht hx => ?_
+  rw [show decide (b1 = 0) = false from decide_eq_false hb0]
+  have em : t.mem = s.mem := funext fun x => ht.mem x id
+  have kg : ∀ r, t.gpr r = s.gpr r := fun r => ht.gpr r List.not_mem_nil
+  have hσt := SelOk.of_fr hσ ht (fun _ h => h.elim) hn (by unfold CTR; omega) fun x _ => by rw [hx]
+  have B := body_ok (ra1 := .rsi) (rb1 := .rbp) (ra2 := .r14) (rb2 := .r15) (us := [5]) (u1 := 5) (u3 := 2) (ht.scr hs (by decide)) hsz
+    (by decide) (by decide) mulTerms_cnt mulTerms_lt (by decide) (by decide) ((kg _).trans g1) ((kg _).trans g2)
+    ((kg _).trans g3) ((kg _).trans g4) ((kg _).trans g5) ((kg _).trans g6) l1 l2 l3 l4 l5 l6 t1 t2 t3 t4 t5 t6
+    p1 p2 p3 m1 m2 (by rw [em]; exact hmod) (by rw [hsm_mul, hsm_wA, hsm_wA]) (by rw [hsm_mul, hsm_wA, hsm_wA])
+    (by rw [em]; exact hA1) (by rw [em]; exact hB1) (by rw [em]; exact hA2) (by rw [em]; exact hB2) hσt
+  rw [WP.seq_iff] at B
+  show WP isa (.seq (.seq (.block _) (.block _)) (.block _)) t _
+  rw [WP.seq_iff, WP.seq_iff]
+  refine WP.mono B fun u hu => ?_
+  rw [WP.seq_iff] at hu
+  refine WP.mono hu fun v hv => WP.mono hv fun s' ⟨r1, e1, r2, e2, σ', f, x'⟩ => ?_
+  rw [em] at e1 e2
+  exact ⟨r1, e1, r2, e2, σ', (ht.mono (fun r h => absurd h List.not_mem_nil) fun _ h => h.elim).trans f,
+    (XKeep.of_eq hx).trans x'⟩
 
-/-- `vg_p384_sqr2`: `[o₁] = [a₁]² R⁻¹` and `[o₂] = [a₂]² R⁻¹ mod p`, the offsets in `esi`, `ebx`, `r14d`, `r13d`,
-and four units of the selection. -/
+/-- `vg_p384_mul2` where `rbp = 0`: `[o₁] = [a₁]² R⁻¹` and `[o₂] = [a₂]² R⁻¹ mod p`, the offsets in `esi`, `ebx`,
+`r14d`, `r13d`, and four units of the selection. -/
 theorem sqr2_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) (hsz : 4096 ≤ size)
     {a1 o1 a2 o2 : Nat}
-    (g1 : s.gpr .rsi = BitVec.ofNat 64 a1) (g3 : s.gpr .rbx = BitVec.ofNat 64 o1)
+    (g1 : s.gpr .rsi = BitVec.ofNat 64 a1) (g2 : s.gpr .rbp = BitVec.ofNat 64 0) (g3 : s.gpr .rbx = BitVec.ofNat 64 o1)
     (g4 : s.gpr .r14 = BitVec.ofNat 64 a2) (g6 : s.gpr .r13 = BitVec.ofNat 64 o2)
     (l1 : a1 + 48 ≤ size) (l3 : o1 + 48 ≤ size) (l4 : a2 + 48 ≤ size) (l6 : o2 + 48 ≤ size)
     (t1 : Out a1) (t3 : Out o1) (t4 : Out a2) (t6 : Out o2)
@@ -844,16 +892,33 @@ theorem sqr2_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) (h
     (hmod : wordsVal s.mem base modOff 6 = p384)
     (hA1 : wordsVal s.mem base a1 6 < p384) (hA2 : wordsVal s.mem base a2 6 < p384)
     {m₀ : Mem} {idx inc : BitVec 128} {σ : Sel} {n : Nat} (hσ : SelOk base size m₀ idx inc σ (n + 4) s) :
-    WP isa sqr2Body s fun s' =>
+    WP isa mul2Body s fun s' =>
       wordsVal s'.mem base o1 6 < p384 ∧
       wordsVal s'.mem base o1 6 * 2 ^ (64 * 6) % p384 = wordsVal s.mem base a1 6 * wordsVal s.mem base a1 6 % p384 ∧
       wordsVal s'.mem base o2 6 < p384 ∧
       wordsVal s'.mem base o2 6 * 2 ^ (64 * 6) % p384 = wordsVal s.mem base a2 6 * wordsVal s.mem base a2 6 % p384 ∧
       SelOk base size m₀ idx inc (stepN m₀ idx inc 4 σ) n s' ∧
       Fr (([.rax, .rdx, .rcx, .r8, .r9] : List Reg) ++ (.rax :: .rdx :: winRegs)) base
-        (fun y => Tmp y ∨ (o1 ≤ y ∧ y < o1 + 48) ∨ (o2 ≤ y ∧ y < o2 + 48)) s s' ∧ XKeep s s' :=
-  body_ok (ra1 := .rsi) (rb1 := .rsi) (ra2 := .r14) (rb2 := .r14) (us := [3, 8]) hs hsz (by decide) (by decide)
-    sqrTerms_cnt sqrTerms_lt (by decide) (by decide) g1 g1 g3 g4 g4 g6 l1 l1 l3 l4 l4 l6 t1 t1 t3 t4 t4 t6 p1 p1 p3 m1 m2
-    hmod (by rw [hsm_sqr, hsm_wA]) (by rw [hsm_sqr, hsm_wA]) hA1 hA1 hA2 hA2 hσ
+        (fun y => Tmp y ∨ (o1 ≤ y ∧ y < o1 + 48) ∨ (o2 ≤ y ∧ y < o2 + 48)) s s' ∧ XKeep s s' := by
+  have hn := hs.nowrap
+  refine mul2Body_of (base := base) (j := 0) (by decide) g2 fun t ht hx => ?_
+  rw [show decide ((0 : Nat) = 0) = true from rfl]
+  have em : t.mem = s.mem := funext fun x => ht.mem x id
+  have kg : ∀ r, t.gpr r = s.gpr r := fun r => ht.gpr r List.not_mem_nil
+  have hσt := SelOk.of_fr hσ ht (fun _ h => h.elim) hn (by unfold CTR; omega) fun x _ => by rw [hx]
+  have B := body_ok (ra1 := .rsi) (rb1 := .rsi) (ra2 := .r14) (rb2 := .r14) (us := [3, 8]) (u1 := 5) (u3 := 2) (ht.scr hs (by decide)) hsz
+    (by decide) (by decide) sqrTerms_cnt sqrTerms_lt (by decide) (by decide) ((kg _).trans g1) ((kg _).trans g1)
+    ((kg _).trans g3) ((kg _).trans g4) ((kg _).trans g4) ((kg _).trans g6) l1 l1 l3 l4 l4 l6 t1 t1 t3 t4 t4 t6
+    p1 p1 p3 m1 m2 (by rw [em]; exact hmod) (by rw [hsm_sqr, hsm_wA]) (by rw [hsm_sqr, hsm_wA])
+    (by rw [em]; exact hA1) (by rw [em]; exact hA1) (by rw [em]; exact hA2) (by rw [em]; exact hA2) hσt
+  rw [WP.seq_iff] at B
+  show WP isa (.seq (.seq (.block _) (.block _)) (.block _)) t _
+  rw [WP.seq_iff, WP.seq_iff]
+  refine WP.mono B fun u hu => ?_
+  rw [WP.seq_iff] at hu
+  refine WP.mono hu fun v hv => WP.mono hv fun s' ⟨r1, e1, r2, e2, σ', f, x'⟩ => ?_
+  rw [em] at e1 e2
+  exact ⟨r1, e1, r2, e2, σ', (ht.mono (fun r h => absurd h List.not_mem_nil) fun _ h => h.elim).trans f,
+    (XKeep.of_eq hx).trans x'⟩
 
 end VG.Proof.P384.X86_64.Pairs

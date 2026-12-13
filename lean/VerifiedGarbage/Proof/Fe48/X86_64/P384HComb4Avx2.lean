@@ -45,9 +45,10 @@ open VG VG.X86_64
 open VG.Proof.P256.X86_64.Ifma
 open VG.Impl.Fe48.X86_64 VG.Impl.Fe48.X86_64.P384
 open VG.Proof.Fe48.X86_64 VG.Proof.Fe48.X86_64.P384 VG.Proof.Fe48.X86_64.P384.Avx2N
-open VG.Impl.Fe48.X86_64.P384.Avx2.HComb4 (g0 g1 g2 g3 g4 g5 d0 d1 d2 d3 d4 d5 q0 q1 q2 q3 acc first)
+open VG.Impl.Fe48.X86_64.P384.Avx2.HComb4 (g0 g1 g2 g3 g4 g5 d0 d1 d2 d3 d4 d5 acc)
 open VG.Spec.P384 (p)
 open VG.Proof.Weierstrass.OddComb (J3)
+open VG.Proof.Fe48.X86_64.Comb (t1)
 
 attribute [local irreducible] VG.Spec.P384.p
 
@@ -140,30 +141,64 @@ theorem dblX (A B : J3 p) : ∀ i < 8, seqX (dV A B) dblB i = accV A.dbl B.dbl i
       Fin.one_mul]
   all_goals grind -lia
 
-/-- A doubling of the second accumulator. -/
-def q0O : List Out := [⟨0, 0, [⟨6, 2, false⟩]⟩, ⟨0, 1, [⟨4, 1, true⟩, ⟨7, 1, false⟩]⟩, ⟨0, 2, [⟨6, 2, false⟩]⟩, ⟨0, 3, [⟨7, 2, false⟩]⟩, ⟨63, 0, [⟨6, 2, false⟩]⟩, ⟨63, 1, [⟨4, 1, false⟩, ⟨7, 1, false⟩]⟩, ⟨63, 2, [⟨6, 2, false⟩]⟩, ⟨63, 3, [⟨7, 2, false⟩]⟩, ⟨110, 0, [⟨0, 1, false⟩]⟩, ⟨110, 1, [⟨1, 1, false⟩]⟩, ⟨110, 2, [⟨2, 1, false⟩]⟩, ⟨110, 3, [⟨3, 1, false⟩]⟩, ⟨118, 0, [⟨4, 1, false⟩]⟩, ⟨118, 1, [⟨5, 1, false⟩]⟩, ⟨118, 2, [⟨6, 1, false⟩]⟩, ⟨118, 3, [⟨7, 1, false⟩]⟩]
-def q1O : List Out := [⟨0, 0, [⟨11, 1, false⟩]⟩, ⟨0, 1, [⟨10, 2, false⟩]⟩, ⟨0, 2, [⟨8, 1, false⟩]⟩, ⟨0, 3, [⟨1, 3, false⟩]⟩, ⟨63, 0, [⟨0, 1, false⟩]⟩, ⟨63, 1, [⟨0, 1, false⟩]⟩, ⟨63, 2, [⟨0, 1, false⟩]⟩, ⟨63, 3, [⟨1, 3, false⟩]⟩, ⟨102, 2, [⟨1, 3, false⟩]⟩, ⟨110, 0, [⟨4, 1, false⟩]⟩, ⟨110, 1, [⟨5, 1, false⟩]⟩, ⟨110, 2, [⟨6, 1, false⟩]⟩, ⟨110, 3, [⟨7, 1, false⟩]⟩, ⟨118, 1, [⟨9, 1, false⟩]⟩, ⟨118, 2, [⟨10, 1, false⟩]⟩]
-def q2O : List Out := [⟨0, 0, [⟨1, 1, false⟩]⟩, ⟨0, 1, [⟨1, 1, false⟩]⟩, ⟨0, 2, [⟨4, 1, false⟩]⟩, ⟨0, 3, [⟨1, 1, false⟩]⟩, ⟨63, 0, [⟨9, 1, false⟩]⟩, ⟨63, 1, [⟨10, 1, false⟩]⟩, ⟨63, 2, [⟨0, 3, false⟩, ⟨3, 1, true⟩]⟩, ⟨63, 3, [⟨9, 1, false⟩]⟩, ⟨110, 0, [⟨5, 1, false⟩]⟩, ⟨110, 1, [⟨6, 1, false⟩]⟩, ⟨110, 2, [⟨7, 1, false⟩]⟩, ⟨110, 3, [⟨8, 1, false⟩]⟩, ⟨118, 0, [⟨2, 1, false⟩]⟩, ⟨118, 3, [⟨0, 2, true⟩, ⟨3, 1, false⟩]⟩]
-def q3O : List Out := [⟨110, 0, [⟨4, 1, false⟩]⟩, ⟨110, 1, [⟨5, 1, false⟩]⟩, ⟨110, 2, [⟨6, 1, false⟩]⟩, ⟨110, 3, [⟨7, 1, false⟩]⟩, ⟨118, 0, [⟨8, 1, false⟩]⟩, ⟨118, 1, [⟨0, 1, false⟩]⟩, ⟨118, 2, [⟨1, 1, true⟩, ⟨2, 1, false⟩]⟩, ⟨118, 3, [⟨9, 1, false⟩]⟩]
+/-- Chain A's accumulator, copied to slot `ST`. -/
+def aK : List EntN := [⟨126, 0, 1, 0⟩, ⟨126, 1, 1, 0⟩, ⟨126, 2, 1, 1⟩, ⟨126, 3, 1, 3⟩]
 
-def dbl3B : List Blk := [.lin q0O q0, .mul, .lin q1O q1, .mul, .lin q2O q2, .mul, .lin q3O q3]
+/-- The copy: the accumulators and `1` kept, and chain A's accumulator to slot `ST`. -/
+def saveO : List Out := [⟨110, 0, t1 0⟩, ⟨110, 1, t1 1⟩, ⟨110, 2, t1 2⟩, ⟨110, 3, t1 3⟩, ⟨118, 0, t1 4⟩, ⟨118, 1, t1 5⟩, ⟨118, 2, t1 6⟩,
+  ⟨118, 3, t1 7⟩, ⟨192, 0, t1 8⟩, ⟨126, 0, t1 0⟩, ⟨126, 1, t1 1⟩, ⟨126, 2, t1 2⟩, ⟨126, 3, t1 3⟩]
+def saveB : List Blk := [.lin saveO Impl.Fe48.X86_64.P384.Avx2.HComb4.saveA]
 
-theorem dbl3_run : RunA parG 8 63 7 40 Avx2.zones accK dbl3B accK := by decide +kernel
+theorem save_run : RunA parG 8 63 7 40 Avx2.zones dK saveB (dK ++ aK) := by decide +kernel
 
-theorem dbl3X (A B : J3 p) : ∀ i < 8, seqX (accV A B) dbl3B i = accV A B.dbl i := by
+/-- `O`, and the copy of chain A's accumulator, at `j`, kept. -/
+def carryO (O : List Out) (j : Nat) : List Out := O ++ [⟨126, 0, t1 j⟩, ⟨126, 1, t1 (j + 1)⟩, ⟨126, 2, t1 (j + 2)⟩, ⟨126, 3, t1 (j + 3)⟩]
+
+/-- The joint doubling, with the copy kept. -/
+def dblC : List Blk := [.lin (carryO d0O 9) d0, .mul, .lin (carryO d1O 12) d1, .mul, .lin (carryO d2O 12) d2, .mul, .lin (carryO d3O 12) d3, .mul,
+  .lin (carryO d4O 14) d4, .mul, .lin (carryO d5O 10) d5]
+
+theorem dblC_run : RunA parG 8 63 7 40 Avx2.zones (dK ++ aK) dblC (accK ++ aK) := by decide +kernel
+
+/-- Chain A's accumulator back from the copy, and chain B's kept. -/
+def restO : List Out := [⟨110, 0, t1 8⟩, ⟨110, 1, t1 9⟩, ⟨110, 2, t1 10⟩, ⟨110, 3, t1 11⟩, ⟨118, 0, t1 4⟩, ⟨118, 1, t1 5⟩, ⟨118, 2, t1 6⟩,
+  ⟨118, 3, t1 7⟩]
+def restB : List Blk := [.lin restO Impl.Fe48.X86_64.P384.Avx2.HComb4.restA]
+
+theorem rest_run : RunA parG 8 63 7 40 Avx2.zones (accK ++ aK) restB accK := by decide +kernel
+
+/-- The values after the copy. -/
+def sV (A B : J3 p) (i : Nat) : Fin p := if i < 9 then dV A B i else accV A B (i - 9)
+/-- The values after the joint doubling. -/
+def cV (A B : J3 p) (i : Nat) : Fin p := if i < 8 then accV A.dbl B.dbl i else accV A B (i - 8)
+
+theorem saveX (A B : J3 p) : ∀ i < 13, seqX (dV A B) saveB i = sV A B i := by
+  intro i hi
+  rcases (by omega : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 ∨ i = 7 ∨ i = 8 ∨ i = 9 ∨ i = 10 ∨ i = 11 ∨ i = 12) with
+    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  all_goals simp only [saveB, seqX, Blk.val, outX, saveO, t1, evF, List.getD_cons_zero, List.getD_cons_succ, sV, dV, Bool.cond_false, Nat.reduceLT,
+    ite_true, ite_false, Nat.reduceSub, fin1, Fin.zero_add, Fin.one_mul]
+
+theorem dblCX (A B : J3 p) : ∀ i < 12, seqX (sV A B) dblC i = cV A B i := by
   intro i hi
   obtain ⟨X, Y, Z⟩ := A
   obtain ⟨X1, Y1, Z1⟩ := B
-  rcases (by omega : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 ∨ i = 7) with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  all_goals simp only [dbl3B, seqX, Blk.val, outX, q0O, q1O, q2O, q3O, evF, ml4, List.getD_cons_zero, List.getD_cons_succ, accV,
-      J3.dbl, VG.Proof.Weierstrass.dblJF, Bool.cond_true, Bool.cond_false, Nat.reduceLT, ite_true, ite_false, Nat.reduceSub, Nat.reduceAdd, fin1,
-      fin2, fin3, Fin.zero_add, Fin.one_mul]
+  rcases (by omega : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 ∨ i = 7 ∨ i = 8 ∨ i = 9 ∨ i = 10 ∨ i = 11) with
+    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  all_goals simp only [dblC, carryO, t1, List.cons_append, List.nil_append, seqX, Blk.val, outX, d0O, d1O, d2O, d3O, d4O, d5O, evF, ml4,
+      List.getD_cons_zero, List.getD_cons_succ, sV, cV, dV, accV, J3.dbl, VG.Proof.Weierstrass.dblJF, Bool.cond_true, Bool.cond_false, Nat.reduceLT,
+      ite_true, ite_false, Nat.reduceSub, Nat.reduceAdd, fin1, fin2, fin3, Fin.zero_add, Fin.one_mul]
   all_goals grind -lia
+
+theorem restX (A B : J3 p) : ∀ i < 8, seqX (cV A B) restB i = accV A B.dbl i := by
+  intro i hi
+  rcases (by omega : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 ∨ i = 7) with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  all_goals simp only [restB, seqX, Blk.val, outX, restO, t1, evF, List.getD_cons_zero, List.getD_cons_succ, cV, accV, J3.dbl, Bool.cond_false,
+    Nat.reduceLT, ite_true, ite_false, Nat.reduceSub, fin1, Fin.zero_add, Fin.one_mul]
 
 /-! ## The first entries -/
 
 def accO : List Out := [⟨118, 0, [⟨2, 1, false⟩]⟩, ⟨118, 1, [⟨2, 1, false⟩]⟩, ⟨118, 2, [⟨1, 1, false⟩]⟩, ⟨118, 3, [⟨0, 1, false⟩]⟩]
-def firstO : List Out := [⟨0, 0, [⟨0, 1, false⟩]⟩, ⟨0, 1, [⟨1, 1, false⟩]⟩, ⟨0, 2, [⟨2, 1, false⟩]⟩, ⟨0, 3, [⟨3, 1, false⟩]⟩]
 
 /-- An entry `(x, y)` in slot `SE`, and `1`. -/
 def eK : List EntN := [⟨102, 0, 1, 0⟩, ⟨102, 1, 1, 1⟩, ⟨192, 0, 1, 0⟩]
@@ -173,12 +208,7 @@ theorem acc_chk : linChkA parG 8 40 eK (accO.map fun o => { o with b := 118 }) (
 theorem accA_chk : linChkA parG 8 40 eK (accO.map fun o => { o with b := 110 }) (acc Impl.Fe48.X86_64.P384.Avx2.HComb4.SA) = some () := by
   decide +kernel
 
-/-- Both entries, chain A's in slot `SE` and chain B's in slot `U3`. -/
-def fK : List EntN := [⟨102, 0, 1, 0⟩, ⟨102, 1, 1, 1⟩, ⟨184, 0, 1, 0⟩, ⟨184, 1, 1, 1⟩]
-
-theorem first_chk : linChkA parG 8 40 fK firstO first = some () := by decide +kernel
-
-/-- The first madds' factors, `[x_A, y_A, x_B, y_B]`, and the accumulators. -/
+/-- The first products of a step, `[U₂_A, S₂_A, U₂_B, S₂_B]`, and the accumulators. -/
 def tK : List EntN := [⟨0, 0, 1, 0⟩, ⟨0, 1, 1, 1⟩, ⟨0, 2, 1, 0⟩, ⟨0, 3, 1, 1⟩] ++ accK
 
 theorem tail_run : RunA parG 8 63 7 40 Avx2.zones tK tailB accK := by decide +kernel
@@ -686,7 +716,7 @@ theorem accK_slots : ∀ j < accK.length, 32 ≤ (accK.getD j .zero).b ∧ (accK
 /-- A step's products from its second, and `rbx` down by one. -/
 theorem tail_ok {s : State} (hc : CRN base s) {i : Nat} (h1 : 1 ≤ i) (hi : i < 2 ^ 31) (hb : s.gpr .rbx = BitVec.ofNat 64 i) {A B : J3 p}
     {ua sa ub sb : Fin p} (hH : HoldsA U 0 8 s tK (tV A B ua sa ub sb)) :
-    WP isa Impl.Fe48.X86_64.P384.Avx2.HComb4.tail.inlineAll s fun t => CKN base [.rbx] s t ∧ CRN base t ∧ t.gpr .rbx = BitVec.ofNat 64 (i - 1) ∧
+    WP isa Impl.Fe48.X86_64.P384.Avx2.HComb4.tailB.inlineAll s fun t => CKN base [.rbx] s t ∧ CRN base t ∧ t.gpr .rbx = BitVec.ofNat 64 (i - 1) ∧
       HoldsA U 0 8 t accK (accV (A.next (sa - A.Y) (ua - A.X)) (B.next (sb - B.Y) (ub - B.X))) := by
   show WP isa (.seq Impl.Fe48.X86_64.P384.Avx2.HComb4.tailG.inlineAll (.block [.alu .sub .rbx (.imm 1)])) s _
   rw [tailG_eq]
@@ -748,7 +778,7 @@ theorem step_ok {xy : Nat → Nat → Fin p × Fin p} {X : Nat} {s : State} (hc 
   have e0 : Impl.Fe48.X86_64.P384.Avx2.HComb4.step.inlineAll = .seq (.block [.alu .sub .rbx (.imm (BitVec.ofNat 32 16))])
       (.seq (.block Impl.Fe48.X86_64.P384.Avx2.HComb4.pointCode) (.seq (.block [.alu .add .rbx (.imm (BitVec.ofNat 32 16))])
       (.seq (.block Impl.Fe48.X86_64.P384.Avx2.HComb4.copyB) (.seq (.block Impl.Fe48.X86_64.P384.Avx2.HComb4.pointCode)
-      (.seq (.block Impl.Fe48.X86_64.P384.Avx2.HComb4.g0) (.seq (.block Avx2N.mlN) Impl.Fe48.X86_64.P384.Avx2.HComb4.tail.inlineAll)))))) := rfl
+      (.seq (.block Impl.Fe48.X86_64.P384.Avx2.HComb4.g0) (.seq (.block Avx2N.mlN) Impl.Fe48.X86_64.P384.Avx2.HComb4.tailB.inlineAll)))))) := rfl
   have hs := hc.cr.scr
   refine WP.of_syms ?_
   rw [e0]
@@ -825,7 +855,8 @@ theorem holdsA_dK {s : State} (hc : CRN base s) {A B : J3 p} (h : HoldsA U 0 8 s
     exact one_hold hc
 
 theorem dbl2_eq : Impl.Fe48.X86_64.P384.Avx2.HComb4.dbl2.inlineAll = seqC Avx2N.sqN Avx2N.mlN dblB := rfl
-theorem dbl3_eq : Impl.Fe48.X86_64.P384.Avx2.HComb4.dbl3.inlineAll = seqC Avx2N.sqN Avx2N.mlN dbl3B := rfl
+theorem dbl3_eq : Impl.Fe48.X86_64.P384.Avx2.HComb4.dbl3.inlineAll =
+    .seq (seqC Avx2N.sqN Avx2N.mlN saveB) (.seq (seqC Avx2N.sqN Avx2N.mlN dblC) (seqC Avx2N.sqN Avx2N.mlN restB)) := rfl
 
 /-- Both accumulators doubled. -/
 theorem dbl2_ok {s : State} (hc : CRN base s) {A B : J3 p} (hH : HoldsA U 0 8 s accK (accV A B)) :
@@ -839,8 +870,14 @@ theorem dbl2_ok {s : State} (hc : CRN base s) {A B : J3 p} (hH : HoldsA U 0 8 s 
 theorem dbl3_ok {s : State} (hc : CRN base s) {A B : J3 p} (hH : HoldsA U 0 8 s accK (accV A B)) :
     WP isa Impl.Fe48.X86_64.P384.Avx2.HComb4.dbl3.inlineAll s fun t => CKN base [] s t ∧ CRN base t ∧ HoldsA U 0 8 t accK (accV A B.dbl) := by
   rw [dbl3_eq]
-  refine WP.mono (run_okA prodsG hX40 (by decide) dbl3_run hc.ctx hH (dbl3X A B)) fun t ⟨vt, _, Ht⟩ => ?_
-  have k : CKN base [] s t := .vs hc.cr.scr.rdi vt
+  refine WP.seq (WP.mono (run_okA prodsG hX40 (by decide) save_run hc.ctx (holdsA_dK hc hH) (saveX A B)) fun a ⟨va, _, Ha⟩ => ?_)
+  have ka : CKN base [] s a := .vs hc.cr.scr.rdi va
+  have hca := hc.ck ka (by decide)
+  refine WP.seq (WP.mono (run_okA prodsG hX40 (by decide) dblC_run hca.ctx Ha (dblCX A B)) fun b ⟨vb, _, Hb⟩ => ?_)
+  have kb : CKN base [] a b := .vs hca.cr.scr.rdi vb
+  have hcb := hca.ck kb (by decide)
+  refine WP.mono (run_okA prodsG hX40 (by decide) rest_run hcb.ctx Hb (restX A B)) fun t ⟨vt, _, Ht⟩ => ?_
+  have k : CKN base [] s t := (ka.trans kb).trans (.vs hcb.cr.scr.rdi vt)
   exact ⟨k, hc.ck k (by decide), Ht⟩
 end
 
@@ -1021,21 +1058,12 @@ theorem accAB_le : LeKA (outKA ((eKN ++ sbK) ++ [⟨192, 0, 1, 0⟩]) accAO) acc
 theorem sel3_chk : linChkA parG 8 40 (pK ++ sbK) (selON sbK) (saveE .avx2) = some () := by decide +kernel
 theorem sel3_le : LeKA (outKA (pK ++ sbK) (selON sbK)) (eKN ++ sbK) := by decide +kernel
 
-/-- The first madds' factors, and the accumulators kept. -/
-def firstAO : List Out := firstO ++ (List.range 8).map fun j => ⟨(accK.getD j .zero).b, (accK.getD j .zero).k, t1 (4 + j)⟩
-
-theorem firstA_chk : linChkA parG 8 40 (fK ++ accK) firstAO Impl.Fe48.X86_64.P384.Avx2.HComb4.first = some () := by decide +kernel
-theorem firstA_le : LeKA (outKA (fK ++ accK) firstAO) tK := by decide +kernel
-
 theorem acc_eq : Impl.Fe48.X86_64.P384.Avx2.HComb4.start.inlineAll = .seq (.block [.mov32 .rbx (.imm (BitVec.ofNat 32 15))])
     (.seq (.block Impl.Fe48.X86_64.P384.Avx2.HComb4.pointCode)
     (.seq (.block (Impl.Fe48.X86_64.P384.Avx2.HComb4.acc Impl.Fe48.X86_64.P384.Avx2.HComb4.SB ++ ([.mov32 .rbx (.imm (BitVec.ofNat 32 31))] : List Instr)))
     (.seq (.block Impl.Fe48.X86_64.P384.Avx2.HComb4.pointCode)
-    (.seq (.block (Impl.Fe48.X86_64.P384.Avx2.HComb4.acc Impl.Fe48.X86_64.P384.Avx2.HComb4.SA ++ ([.mov32 .rbx (.imm (BitVec.ofNat 32 14))] : List Instr)))
-    (.seq (.block Impl.Fe48.X86_64.P384.Avx2.HComb4.pointCode)
-    (.seq (.block (Impl.Fe48.X86_64.P384.Avx2.HComb4.copyB ++ ([.mov32 .rbx (.imm (BitVec.ofNat 32 30))] : List Instr)))
-    (.seq (.block Impl.Fe48.X86_64.P384.Avx2.HComb4.pointCode)
-    (.seq (.block Impl.Fe48.X86_64.P384.Avx2.HComb4.first) Impl.Fe48.X86_64.P384.Avx2.HComb4.tail.inlineAll)))))))) := rfl
+    (.seq (.block (Impl.Fe48.X86_64.P384.Avx2.HComb4.acc Impl.Fe48.X86_64.P384.Avx2.HComb4.SA ++ ([.mov32 .rbx (.imm (BitVec.ofNat 32 30))] : List Instr)))
+    Impl.Fe48.X86_64.P384.Avx2.HComb4.step.inlineAll)))) := rfl
 
 /-- The point `(x, y)`, with `Z = 1`. -/
 def jp (x y : Fin p) : J3 p := ⟨x, y, 1⟩
@@ -1094,50 +1122,18 @@ theorem start_ok {xy : Nat → Nat → Fin p × Fin p} {X : Nat} {s : State} (hc
     have hi : i < 8 := hi
     rcases (by omega : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 ∨ i = 7) with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
       simp [outX, accAO, evF, sxy, e4, accV, jp, eKN, sbK, fin1, Fin.mul_one, Fin.one_mul, Fin.zero_add, t1]
-  refine WP.mono_syms (movRbx_ok f (k := 14) (by decide)) fun g ⟨⟨gb, gm⟩, kg⟩ sg => ?_
+  refine WP.mono_syms (movRbx_ok f (k := 30) (by decide)) fun g ⟨⟨gb, gm⟩, kg⟩ sg => ?_
   have lg : CKN base lpR f g := .regs (kg.mono (by decide)) gm
   have rg := rf.ck lg (by decide)
   have Hg := holdsA_mem rf.cr.scr.rdi rg.cr.scr.rdi gm accK_slots Hf'
   have Eg := hent4_next Ed ((le.trans lf).trans lg).keep ((le.trans lf).trans lg).unch cWN_hent (sg.trans (sf.trans sE))
-  -- the second entries
-  refine WP.seq (WP.mono_syms (sel4_ok rg Eg (i := 14) (by decide) gb (K := accK) (by decide) sel1_chk sel1_le Hg)
-    fun h ⟨kh, hb, xb', yb', Hh, exb', eyb'⟩ sh => ?_)
-  have lh := kh.mono (show ∀ q ∈ Reg.rbx :: VG.Proof.Fe48.X86_64.P384.Avx2.Comb.ptR, q ∈ lpR by decide)
-  have rh := rg.ck lh (by decide)
-  refine WP.seq ?_
-  rw [WP.block_append_iff]
-  refine WP.mono_syms (lin_okA hX40 (by decide) rh.ctx Hh cp_chk) fun i ⟨⟨_, ri'⟩, Hi⟩ si => ?_
-  have li0 : CKN base [] h i := .vs rh.cr.scr.rdi (ri'.vs rh.ctx.small)
-  have li : CKN base lpR h i := li0.mono (by simp)
-  have ri := rh.ck li (by decide)
-  have Hi' : HoldsA U 0 8 i (u3K ++ accK) (sxy xb' yb' (accV (jp xa ya) (jp xb yb))) := holds_leA Hi cp_le fun j hj => cpO_x _ (lt_u3 hj)
-  refine WP.mono_syms (movRbx_ok i (k := 30) (by decide)) fun j ⟨⟨jb, jm⟩, kj⟩ sj => ?_
-  have lj : CKN base lpR i j := .regs (kj.mono (by decide)) jm
-  have rj := ri.ck lj (by decide)
-  have Hj := holdsA_mem ri.cr.scr.rdi rj.cr.scr.rdi jm (by decide) Hi'
-  have Ej := hent4_next Eg (((lh.trans li).trans lj)).keep ((lh.trans li).trans lj).unch cWN_hent (sj.trans (si.trans sh))
-  refine WP.seq (WP.mono_syms (sel4_ok rj Ej (i := 30) (by decide) jb (K := u3K ++ accK) (by decide) sel2_chk sel2_le Hj)
-    fun k ⟨kk, kb', xa', ya', Hk, exa', eya'⟩ sk => ?_)
-  have lk := kk.mono (show ∀ q ∈ Reg.rbx :: VG.Proof.Fe48.X86_64.P384.Avx2.Comb.ptR, q ∈ lpR by decide)
-  have rk := rj.ck lk (by decide)
-  -- the first madds, from their second product
-  refine WP.seq (WP.mono_syms (lin_okA hX40 (by decide) rk.ctx Hk firstA_chk) fun l ⟨⟨_, rl'⟩, Hl⟩ sl => ?_)
-  have ll0 : CKN base [] k l := .vs rk.cr.scr.rdi (rl'.vs rk.ctx.small)
-  have ll : CKN base lpR k l := ll0.mono (by simp)
-  have rl := rk.ck ll (by decide)
-  have Hl' : HoldsA U 0 8 l tK (tV (jp xa ya) (jp xb yb) xa' ya' xb' yb') := holds_leA Hl firstA_le fun j hj => by
-    have hj := lt_tK hj
-    rcases (by omega : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 4 ∨ j = 5 ∨ j = 6 ∨ j = 7 ∨ j = 8 ∨ j = 9 ∨ j = 10 ∨ j = 11) with
-      rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-      simp [outX, firstAO, firstO, evF, sxy, e4, accV, tV, accK, fin1, Fin.one_mul, Fin.zero_add, t1]
-  have lb' : l.gpr .rbx = BitVec.ofNat 64 30 := by rw [ll0.keep.gpr _ (by decide), kb', jb]
-  refine WP.mono_syms (tail_ok rl (by decide) (by decide) lb' Hl') fun t ⟨kt, rt, tb, Ht⟩ st => ?_
-  have lt := kt.mono (show ∀ q ∈ [Reg.rbx], q ∈ lpR by decide)
-  have L : CKN base lpR s t := ((((((la.trans lb).trans lc).trans ld).trans ((le.trans lf).trans lg)).trans
-    (((lh.trans li).trans lj).trans lk)).trans (ll.trans lt))
-  refine fun _ => ⟨L, rt, hent4_next hI L.keep L.unch cWN_hent (st.trans (sl.trans (sk.trans (sj.trans (si.trans (sh.trans (sg.trans
-    (sf.trans (sE.trans (sd.trans (sc.trans (sb.trans sa)))))))))))), by rw [tb], xa, ya, xb, yb, xa', ya', xb', yb', exa, eya, exb, eyb, exa', eya',
-    exb', eyb', Ht⟩
+  -- the second entries, added by a step
+  refine WP.mono_syms (step_ok rg Eg (r := 30) (by decide) (by decide) gb Hg)
+    fun t ⟨lt, rt, Et, tb, xa', ya', xb', yb', exa', eya', exb', eyb', Ht⟩ st => ?_
+  have L : CKN base lpR s t := ((((la.trans lb).trans lc).trans ld).trans ((le.trans lf).trans lg)).trans lt
+  simp only [jp, Fin.one_mul] at Ht
+  exact fun _ => ⟨L, rt, hent4_next hI L.keep L.unch cWN_hent (st.trans (sg.trans (sf.trans (sE.trans (sd.trans (sc.trans
+    (sb.trans sa))))))), by rw [tb], xa, ya, xb, yb, xa', ya', xb', yb', exa, eya, exb, eyb, exa', eya', exb', eyb', Ht⟩
 
 end
 
@@ -1147,9 +1143,9 @@ section
 variable {base : Addr}
 open VG.Proof.Mont VG.Proof.Mont.X86_64
 open VG.Proof.Weierstrass (Unch)
-open VG.Proof.Weierstrass.X86_64 (addConst_ok bits_ok copy_ok setConst_ok)
+open VG.Proof.Weierstrass.X86_64 (addConst_ok bits_ok setConst_ok ea_tbl)
 open VG.Impl.Fe48.X86_64.P384.HComb (c0)
-open VG.Impl.Weierstrass.X86_64 (setConst)
+open VG.Impl.Weierstrass.X86_64 (setConst tbl)
 open VG.Proof.Fe48.X86_64.P384.Avx2.Comb (CR)
 
 /-- `B mod 2^w`, and above it `⌊B / 2^r⌋ mod 2^w` for `r = 1, 2, 3`. -/
@@ -1229,6 +1225,137 @@ theorem mkNum_words : ∀ j < 24, Impl.Fe48.X86_64.P384.Avx2.HComb4.mkNum / 2 ^ 
     Impl.Fe48.X86_64.P384.Avx2.HComb4.mkW j % 2 ^ 64 := by decide +kernel
 theorem mkNum_lt : Impl.Fe48.X86_64.P384.Avx2.HComb4.mkNum < 2 ^ (64 * 24) := by decide +kernel
 
+/-- `rbx` down a word. -/
+theorem sub8_eq : ∀ i < 48, BitVec.ofNat 64 (8 * (i + 1)) - 8 = BitVec.ofNat 64 (8 * i) ∧
+    (BitVec.ofNat 64 (8 * (i + 1)) - 8 == 0) = decide (i = 0) := by decide
+
+/-- A word from byte `rbx` of the table at `d` to that at `o`. -/
+theorem shPair_ok {s : State} (hs : Scr s base 8192) {t : Nat} (ht : s.gpr .rbx = BitVec.ofNat 64 t) {d o : Nat}
+    (hd : d + t + 8 ≤ 8192) (ho : o + t + 8 ≤ 8192) :
+    WP isa (.block [.mov .rax (.mem (tbl d)), .store (tbl o) .rax]) s
+      fun s₁ => s₁.mem = s.mem.writeW (off base (o + t)) (word s.mem base (d + t)) ∧ KeepRegs [.rax] s s₁ := by
+  have hn := hs.nowrap
+  rw [show [Instr.mov .rax (.mem (tbl d)), .store (tbl o) .rax] = [Instr.mov .rax (.mem (tbl d))] ++ [.store (tbl o) .rax] from rfl,
+    WP.block_append_iff]
+  refine WP.mono (show WP isa (.block [.mov .rax (.mem (tbl d))]) s (fun s₁ =>
+      s₁.gpr .rax = word s.mem base (d + t) ∧ s₁.mem = s.mem ∧ KeepRegs [.rax] s s₁) by
+    apply WP.of_runBlock
+    simp only [runBlock_cons, runStep_some, runBlock_nil, exec, readSrc, Option.map_some,
+      State.load64, ea_tbl hs.rdi ht, ld_sc hs (d := d + t) hd, ite_true, Option.some.injEq, exists_eq_left',
+      RegUpd.gpr_setReg_self, RegUpd.mem_setReg]
+    refine ⟨trivial, trivial, ⟨fun r hr => ?_, rfl, rfl⟩⟩
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    simp only [RegUpd.gpr_setReg, hr, ite_false]) fun s₁ ⟨a₁, m₁, k₁⟩ => ?_
+  have hs₁ := hs.of_keepRegs k₁ (by decide)
+  have ht₁ : s₁.gpr .rbx = BitVec.ofNat 64 t := by rw [k₁.gpr _ (by decide), ht]
+  apply WP.of_runBlock
+  simp only [runBlock_cons, runStep_some, runBlock_nil, exec, State.store64, ea_tbl hs₁.rdi ht₁, st_sc hs₁ (d := o + t) ho, ite_true,
+    Option.some.injEq, exists_eq_left', a₁, m₁]
+  exact ⟨trivial, ⟨k₁.gpr, k₁.rd, k₁.wr⟩⟩
+
+theorem shSub_ok {s : State} {i : Nat} (hi : i < 48) (hb : s.gpr .rbx = BitVec.ofNat 64 (8 * (i + 1))) :
+    WP isa (.block [.alu .sub .rbx (.imm 8)]) s fun t => (t.gpr .rbx = BitVec.ofNat 64 (8 * i) ∧ t.zf = some (decide (i = 0)) ∧ t.mem = s.mem) ∧
+      KeepRegs [.rbx] s t := by
+  refine wpk _ ?_ rfl
+  xrun [hb]
+  exact sub8_eq i hi
+
+/-- `shifts`' loop invariant, `rbx = 8 i`: the words from `i` on of each copy made. -/
+structure SInv (base : Addr) (s₀ s : State) (i : Nat) : Prop where
+  scr : Scr s base 8192
+  rbx : s.gpr .rbx = BitVec.ofNat 64 (8 * i)
+  keep : KeepRegs [.rax, .rbx] s₀ s
+  unch : Unch base [(6656 + 8 * i, 384 - 8 * i), (7040 + 8 * i, 384 - 8 * i), (7424 + 8 * i, 384 - 8 * i)] s₀.mem s.mem
+  v1 : wordsVal s.mem base (6656 + 8 * i) (48 - i) = wordsVal s₀.mem base (6273 + 8 * i) (48 - i)
+  v2 : wordsVal s.mem base (7040 + 8 * i) (48 - i) = wordsVal s₀.mem base (6274 + 8 * i) (48 - i)
+  v3 : wordsVal s.mem base (7424 + 8 * i) (48 - i) = wordsVal s₀.mem base (6275 + 8 * i) (48 - i)
+
+/-- `shBody`, as three copies and the step of `rbx`. -/
+theorem shBody_eq : Impl.Fe48.X86_64.P384.Avx2.HComb4.shBody = ([.mov .rax (.mem (tbl 6265)), .store (tbl 6648) .rax] : List Instr) ++
+    (([.mov .rax (.mem (tbl 6266)), .store (tbl 7032) .rax] : List Instr) ++ (([.mov .rax (.mem (tbl 6267)), .store (tbl 7416) .rax] : List Instr) ++
+    ([.alu .sub .rbx (.imm 8)] : List Instr))) := rfl
+
+/-- A round of `shifts`. -/
+theorem shStep_ok {s₀ s : State} {i : Nat} (hi : i < 48) (I : SInv base s₀ s (i + 1)) :
+    WP isa (.block Impl.Fe48.X86_64.P384.Avx2.HComb4.shBody) s fun t => SInv base s₀ t i ∧ t.zf = some (decide (i = 0)) := by
+  have hn := I.scr.nowrap
+  rw [shBody_eq, WP.block_append_iff]
+  refine WP.mono (shPair_ok I.scr I.rbx (d := 6265) (o := 6648) (by omega) (by omega)) fun s₁ ⟨m₁, k₁⟩ => ?_
+  have hs₁ := I.scr.of_keepRegs k₁ (by decide)
+  have b₁ : s₁.gpr .rbx = BitVec.ofNat 64 (8 * (i + 1)) := by rw [k₁.gpr _ (by decide), I.rbx]
+  rw [WP.block_append_iff]
+  refine WP.mono (shPair_ok hs₁ b₁ (d := 6266) (o := 7032) (by omega) (by omega)) fun s₂ ⟨m₂, k₂⟩ => ?_
+  have hs₂ := hs₁.of_keepRegs k₂ (by decide)
+  have b₂ : s₂.gpr .rbx = BitVec.ofNat 64 (8 * (i + 1)) := by rw [k₂.gpr _ (by decide), b₁]
+  rw [WP.block_append_iff]
+  refine WP.mono (shPair_ok hs₂ b₂ (d := 6267) (o := 7416) (by omega) (by omega)) fun s₃ ⟨m₃, k₃⟩ => ?_
+  have hs₃ := hs₂.of_keepRegs k₃ (by decide)
+  have b₃ : s₃.gpr .rbx = BitVec.ofNat 64 (8 * (i + 1)) := by rw [k₃.gpr _ (by decide), b₂]
+  refine WP.mono (shSub_ok hi b₃) fun t ⟨⟨bt, zt, mt⟩, kt⟩ => ?_
+  rw [show 6648 + 8 * (i + 1) = 6656 + 8 * i by omega, show 6265 + 8 * (i + 1) = 6273 + 8 * i by omega] at m₁
+  rw [show 7032 + 8 * (i + 1) = 7040 + 8 * i by omega, show 6266 + 8 * (i + 1) = 6274 + 8 * i by omega] at m₂
+  rw [show 7416 + 8 * (i + 1) = 7424 + 8 * i by omega, show 6267 + 8 * (i + 1) = 6275 + 8 * i by omega] at m₃
+  have O₁ : Outside base (6656 + 8 * i) 8 s.mem s₁.mem := by rw [m₁]; exact writeW_outside _ _ _ (by omega)
+  have O₂ : Outside base (7040 + 8 * i) 8 s₁.mem s₂.mem := by rw [m₂]; exact writeW_outside _ _ _ (by omega)
+  have O₃ : Outside base (7424 + 8 * i) 8 s₂.mem t.mem := by rw [mt, m₃]; exact writeW_outside _ _ _ (by omega)
+  have O : Unch base [(6656 + 8 * i, 8), (7040 + 8 * i, 8), (7424 + 8 * i, 8)] s.mem t.mem :=
+    (O₁.unch.trans O₂.unch).trans O₃.unch
+  -- The words written, from `s₀`'s.
+  have w₁ : word t.mem base (6656 + 8 * i) = word s₀.mem base (6273 + 8 * i) := by
+    rw [O₃.word (by omega) (by omega), O₂.word (by omega) (by omega), m₁, word_writeW_self,
+      I.unch.word (fun w hw => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hw; rcases hw with rfl | rfl | rfl <;> dsimp only <;> omega)
+        (by omega)]
+  have w₂ : word t.mem base (7040 + 8 * i) = word s₀.mem base (6274 + 8 * i) := by
+    rw [O₃.word (by omega) (by omega), m₂, word_writeW_self, O₁.word (by omega) (by omega),
+      I.unch.word (fun w hw => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hw; rcases hw with rfl | rfl | rfl <;> dsimp only <;> omega)
+        (by omega)]
+  have w₃ : word t.mem base (7424 + 8 * i) = word s₀.mem base (6275 + 8 * i) := by
+    rw [mt, m₃, word_writeW_self, O₂.word (by omega) (by omega), O₁.word (by omega) (by omega),
+      I.unch.word (fun w hw => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hw; rcases hw with rfl | rfl | rfl <;> dsimp only <;> omega)
+        (by omega)]
+  have e48 : 48 - i = 48 - (i + 1) + 1 := by omega
+  refine ⟨⟨hs₃.of_keepRegs kt (by decide), bt, I.keep.trans ((((k₁.trans k₂).trans k₃).mono (by decide)).trans (kt.mono (by decide))), ?_, ?_, ?_, ?_⟩,
+    zt⟩
+  · refine (I.unch.trans O).cover fun w hw => ?_
+    simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hw
+    rcases hw with rfl | rfl | rfl | rfl | rfl | rfl
+    · exact ⟨_, List.mem_cons_self .., by dsimp only; omega, by dsimp only; omega⟩
+    · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_self ..), by dsimp only; omega, by dsimp only; omega⟩
+    · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..)), by dsimp only; omega, by dsimp only; omega⟩
+    · exact ⟨_, List.mem_cons_self .., by dsimp only; omega, by dsimp only; omega⟩
+    · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_self ..), by dsimp only; omega, by dsimp only; omega⟩
+    · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..)), by dsimp only; omega, by dsimp only; omega⟩
+  · rw [e48, wordsVal, wordsVal, w₁, show 6656 + 8 * i + 8 = 6656 + 8 * (i + 1) by omega, show 6273 + 8 * i + 8 = 6273 + 8 * (i + 1) by omega,
+      O.wordsVal (fun w hw => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hw; rcases hw with rfl | rfl | rfl <;> dsimp only <;> omega)
+        (by omega), I.v1]
+  · rw [e48, wordsVal, wordsVal, w₂, show 7040 + 8 * i + 8 = 7040 + 8 * (i + 1) by omega, show 6274 + 8 * i + 8 = 6274 + 8 * (i + 1) by omega,
+      O.wordsVal (fun w hw => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hw; rcases hw with rfl | rfl | rfl <;> dsimp only <;> omega)
+        (by omega), I.v2]
+  · rw [e48, wordsVal, wordsVal, w₃, show 7424 + 8 * i + 8 = 7424 + 8 * (i + 1) by omega, show 6275 + 8 * i + 8 = 6275 + 8 * (i + 1) by omega,
+      O.wordsVal (fun w hw => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hw; rcases hw with rfl | rfl | rfl <;> dsimp only <;> omega)
+        (by omega), I.v3]
+
+theorem shLoop_ok {s₀ : State} : ∀ i s, i < 48 → SInv base s₀ s (i + 1) →
+    WP isa (.loop (.block Impl.Fe48.X86_64.P384.Avx2.HComb4.shBody) .ne) s fun t => SInv base s₀ t 0 := by
+  intro i s hi I
+  refine WP.loop (M := isa) (body := .block Impl.Fe48.X86_64.P384.Avx2.HComb4.shBody) (c := .ne)
+    (Q := fun t => SInv base s₀ t 0) (fun m (s : State) => m < 48 ∧ SInv base s₀ s (m + 1)) ?_ i s ⟨hi, I⟩
+  rintro m s ⟨hm, I⟩
+  refine WP.mono (shStep_ok hm I) fun t ⟨It, zt⟩ => ?_
+  simp only [eval, zt, Option.map_some]
+  rcases m with _ | m
+  · exact .inl ⟨rfl, It⟩
+  · exact .inr ⟨rfl, m, by omega, by omega, It⟩
+
+/-- The three copies of the table of bits. -/
+theorem shifts_ok {s : State} (hs : Scr s base 8192) : WP isa Impl.Fe48.X86_64.P384.Avx2.HComb4.shifts s fun t =>
+    wordsVal t.mem base 6656 48 = wordsVal s.mem base 6273 48 ∧ wordsVal t.mem base 7040 48 = wordsVal s.mem base 6274 48 ∧
+    wordsVal t.mem base 7424 48 = wordsVal s.mem base 6275 48 ∧ KeepRegs [.rax, .rbx] s t ∧ Outside base 6656 1152 s.mem t.mem := by
+  refine WP.seq (WP.mono (show WP isa (.block [.mov32 .rbx (.imm 384)]) s fun t => (t.gpr .rbx = BitVec.ofNat 64 384 ∧ t.mem = s.mem) ∧
+      KeepRegs [.rbx] s t from wpk _ (by xrun) rfl) fun a ⟨⟨ra, ma⟩, ka⟩ => ?_)
+  have I : SInv base s a (47 + 1) := ⟨hs.of_keepRegs ka (by decide), ra, ka.mono (by decide), fun x _ => by rw [ma], rfl, rfl, rfl⟩
+  refine WP.mono (shLoop_ok 47 a (by decide) I) fun t It => ⟨It.v1, It.v2, It.v3, It.keep, It.unch.outside (by decide)⟩
+
 theorem init4_ok {s : State} (hs : Scr s base 8192) : WP isa Impl.Fe48.X86_64.P384.Avx2.HComb4.init s fun t => CRN base t ∧
     KeepRegs [.rax, .rdx, .r8, .r10, .rbx] s t ∧ Unch base iW s.mem t.mem ∧
     ∀ q < 1536, t.mem (off base (6272 + q)) = if (hX4 (wordsVal s.mem base 1552 6 + c0)).testBit q then 1 else 0 := by
@@ -1240,19 +1367,9 @@ theorem init4_ok {s : State} (hs : Scr s base 8192) : WP isa Impl.Fe48.X86_64.P3
   refine WP.seq (WP.mono (bits_ok ha (n := 7) (src := 3776) (dst := 6272) (by decide) (by decide) (by decide) (by decide) (by decide)) fun b ⟨bv, kb, Ob⟩ => ?_)
   rw [av] at bv
   have hb := ha.of_keepRegs kb (by decide)
+  refine WP.seq (WP.mono (shifts_ok hb) fun f ⟨v1, v2, v3, kf, Of⟩ => ?_)
+  have hf := hb.of_keepRegs kf (by decide)
   simp only [List.append_assoc]
-  rw [WP.block_append_iff]
-  refine WP.mono (copy_ok 48 hb (o := 7424) (a := 6275) (by decide) (by decide) (Or.inr (by decide))) fun c ⟨cv, kc, Oc⟩ => ?_
-  have hc := hb.of_keepRegs kc (by decide)
-  rw [WP.block_append_iff]
-  refine WP.mono (copy_ok 48 hc (o := 7040) (a := 6274) (by decide) (by decide) (Or.inr (by decide))) fun d ⟨dv, kd, Od⟩ => ?_
-  have hd := hc.of_keepRegs kd (by decide)
-  rw [WP.block_append_iff]
-  refine WP.mono (copy_ok 1 hd (o := 7032) (a := 6649) (by decide) (by decide) (Or.inr (by decide))) fun e ⟨ev, ke, Oe⟩ => ?_
-  have he := hd.of_keepRegs ke (by decide)
-  rw [WP.block_append_iff]
-  refine WP.mono (copy_ok 47 he (o := 6656) (a := 6273) (by decide) (by decide) (Or.inr (by decide))) fun f ⟨fv, kf, Of⟩ => ?_
-  have hf := he.of_keepRegs kf (by decide)
   rw [WP.block_append_iff]
   refine WP.mono (setConst_ok hf (n := 32) (o := 5120) (x := 1) (by decide) (by decide)) fun g ⟨gv, kg, Og⟩ => ?_
   have hg := hf.of_keepRegs kg (by decide)
@@ -1264,8 +1381,8 @@ theorem init4_ok {s : State} (hs : Scr s base 8192) : WP isa Impl.Fe48.X86_64.P3
     fun h2 ⟨mv, kh2, Oh2⟩ => ?_
   have hh2 := hh.of_keepRegs kh2 (by decide)
   refine WP.mono (ptr4_ok h2) fun t ⟨⟨t10, tm⟩, kt⟩ => ?_
-  have K : KeepRegs [.rax, .rdx, .r8, .r10, .rbx] s t := ((((ka.mono (by decide)).trans (kb.mono (by decide))).trans ((kc.mono (by decide)).trans
-    (kd.mono (by decide)))).trans (((ke.mono (by decide)).trans (kf.mono (by decide))).trans ((kg.mono (by decide)).trans (kh.mono (by decide))))).trans
+  have K : KeepRegs [.rax, .rdx, .r8, .r10, .rbx] s t := (((ka.mono (by decide)).trans (kb.mono (by decide))).trans
+    ((kf.mono (by decide)).trans ((kg.mono (by decide)).trans (kh.mono (by decide))))).trans
     ((kh2.mono (by decide)).trans (kt.mono (by decide)))
   have kw (i : Nat) (hi : i < 44) : word t.mem base (3296 + 8 * i) = BitVec.ofNat 64 (cstN.getD i 0) := by
     apply BitVec.eq_of_toNat_eq
@@ -1289,7 +1406,7 @@ theorem init4_ok {s : State} (hs : Scr s base 8192) : WP isa Impl.Fe48.X86_64.P3
   refine ⟨⟨⟨hs.of_keepRegs K (by decide), fun i hi => (kw i (by omega)).trans (congrArg _ (k28 i (len28 ▸ hi))), by rw [t10, hh2.rdi]⟩,
     fun i hi => ?_, ow, mk⟩, K, ?_, fun q hq => ?_⟩
   · rw [show 3520 + 8 * i = 3296 + 8 * (28 + i) by omega]; exact kw _ (by omega)
-  · rw [tm]; exact ((((Oa.unch.trans Ob.unch).trans (Oc.unch.trans Od.unch)).trans (Oe.unch.trans Of.unch)).trans ((Og.unch.trans Oh.unch).trans Oh2.unch)).cover
+  · rw [tm]; exact (((Oa.unch.trans Ob.unch).trans Of.unch).trans ((Og.unch.trans Oh.unch).trans Oh2.unch)).cover
       (by decide)
   · have Ugh := (Og.unch.trans Oh.unch).trans Oh2.unch
     have tq : t.mem (off base (6272 + q)) = f.mem (off base (6272 + q)) := by
@@ -1297,29 +1414,18 @@ theorem init4_ok {s : State} (hs : Scr s base 8192) : WP isa Impl.Fe48.X86_64.P3
     have bq (x : Nat) (hx : x < 448) : b.mem (off base (6272 + x)) = if (wordsVal s.mem base 1552 6 + c0).testBit x then 1 else 0 := bv x (by omega)
     rw [tq, hX4_bit _ hq]
     by_cases h1 : q < 384
-    · rw [ub Of.unch (by omega) (by simp; omega), ub Oe.unch (by omega) (by simp; omega), ub Od.unch (by omega) (by simp; omega),
-        ub Oc.unch (by omega) (by simp; omega), bq q (by omega), Nat.mod_eq_of_lt h1, Nat.div_eq_of_lt h1, Nat.add_zero]
-    by_cases h2 : q < 760
-    · have := copy_byte (base := base) fv (i := q - 384) (by omega)
-      rw [show 6656 + (q - 384) = 6272 + q by omega] at this
-      rw [this, ub Oe.unch (by omega) (by simp; omega), ub Od.unch (by omega) (by simp; omega), ub Oc.unch (by omega) (by simp; omega),
-        show 6273 + (q - 384) = 6272 + (q - 384 + 1) by omega, bq _ (by omega), show q % 384 + q / 384 = q - 384 + 1 by omega]
-    by_cases h3 : q < 768
-    · rw [ub Of.unch (by omega) (by simp; omega)]
-      have := copy_byte (base := base) ev (i := q - 760) (by omega)
-      rw [show 7032 + (q - 760) = 6272 + q by omega] at this
-      rw [this, ub Od.unch (by omega) (by simp; omega), ub Oc.unch (by omega) (by simp; omega),
-        show 6649 + (q - 760) = 6272 + (q - 384 + 1) by omega, bq _ (by omega), show q % 384 + q / 384 = q - 384 + 1 by omega]
-    by_cases h4 : q < 1152
-    · rw [ub Of.unch (by omega) (by simp; omega), ub Oe.unch (by omega) (by simp; omega)]
-      have := copy_byte (base := base) dv (i := q - 768) (by omega)
-      rw [show 7040 + (q - 768) = 6272 + q by omega] at this
-      rw [this, ub Oc.unch (by omega) (by simp; omega), show 6274 + (q - 768) = 6272 + (q - 768 + 2) by omega, bq _ (by omega),
-        show q % 384 + q / 384 = q - 768 + 2 by omega]
-    · rw [ub Of.unch (by omega) (by simp; omega), ub Oe.unch (by omega) (by simp; omega), ub Od.unch (by omega) (by simp; omega)]
-      have := copy_byte (base := base) cv (i := q - 1152) (by omega)
-      rw [show 7424 + (q - 1152) = 6272 + q by omega] at this
-      rw [this, show 6275 + (q - 1152) = 6272 + (q - 1152 + 3) by omega, bq _ (by omega), show q % 384 + q / 384 = q - 1152 + 3 by omega]
+    · rw [ub Of.unch (by omega) (by simp; omega), bq q (by omega), Nat.mod_eq_of_lt h1, Nat.div_eq_of_lt h1, Nat.add_zero]
+    by_cases h2 : q < 768
+    · have := copy_byte (base := base) v1 (i := q - 384) (by omega)
+      rw [show 6656 + (q - 384) = 6272 + q by omega, show 6273 + (q - 384) = 6272 + (q - 384 + 1) by omega] at this
+      rw [this, bq _ (by omega), show q % 384 + q / 384 = q - 384 + 1 by omega]
+    by_cases h3 : q < 1152
+    · have := copy_byte (base := base) v2 (i := q - 768) (by omega)
+      rw [show 7040 + (q - 768) = 6272 + q by omega, show 6274 + (q - 768) = 6272 + (q - 768 + 2) by omega] at this
+      rw [this, bq _ (by omega), show q % 384 + q / 384 = q - 768 + 2 by omega]
+    · have := copy_byte (base := base) v3 (i := q - 1152) (by omega)
+      rw [show 7424 + (q - 1152) = 6272 + q by omega, show 6275 + (q - 1152) = 6272 + (q - 1152 + 3) by omega] at this
+      rw [this, bq _ (by omega), show q % 384 + q / 384 = q - 1152 + 3 by omega]
 end
 
 /-! ## The digits -/

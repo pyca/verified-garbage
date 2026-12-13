@@ -17,7 +17,7 @@ import VerifiedGarbage.Proof.X25519.X86_64.Ifma.Sym
 /-!
 # P-384 on x86-64 with AVX512_IFMA: the pair of entries into slot `SN`
 
-`pairC` (`Impl/Fe48/X86_64/P384HComb4.lean`) converts the two entries selected,
+`pairP` (`Impl/Fe48/X86_64/P384HComb4.lean`) converts the two entries selected,
 each 96 bytes of `x` and `y`, into limbs in the halves of slot `SN`: what the
 quadwords of each `zmm` register are after each instruction (`Z1`), as `Q1` in
 `Joint.lean` for `ymm` registers.
@@ -241,14 +241,14 @@ theorem pi_read {i : Nat} {s : State} (hs : Scr s₀ base 8192) (h : PI f base s
 
 set_option linter.unusedSimpArgs false in
 theorem pairL_ok (hf : f < 6) (hs : Scr s₀ base 8192) (h10 : s₀.gpr .r10 = base + BitVec.ofNat 64 3296)
-    (hm : s₀.mem.readW (base + BitVec.ofNat 64 (3296 + 96)) 64 = BitVec.ofNat 64 (2 ^ 48 - 1)) {i : Nat} (hi : i < 8) {s : State}
-    (h : PI f base s₀ bA bB i s) : WP isa (.block (pairLimbT f i)) s (PI f base s₀ bA bB (i + 1)) := by
+    (hm : s₀.mem.readW (base + BitVec.ofNat 64 (3296 + 96)) 64 = BitVec.ofNat 64 (2 ^ 48 - 1)) (h11 : s₀.gpr .r11 = base + BitVec.ofNat 64 (4096 + 512 * f)) {i : Nat} (hi : i < 8) {s : State}
+    (h : PI f base s₀ bA bB i s) : WP isa (.block (pairLimb i)) s (PI f base s₀ bA bB (i + 1)) := by
   have hn := hs.nowrap
   have hdi : s.gpr .rdi = base := by rw [h.gpr, hs.rdi]
   have ea (t : State) (ht : t.gpr = s.gpr) (d : Nat) : t.ea (at_ .rdi d) = base + BitVec.ofNat 64 d := by rw [ea_at, ht, hdi]
   have rr (t : State) (ht : t.rd = s.rd ∧ t.wr = s.wr) {d n : Nat} (hd : d + n ≤ 8192) (hn0 : 0 < n) :
       InRegions (t.rd ++ t.wr) (base + BitVec.ofNat 64 d) n := by rw [ht.1, ht.2, h.rd, h.wr]; exact in_rd hs hd hn0
-  unfold pairLimbT
+  unfold pairLimb
   by_cases h7 : i = 7
   · subst h7
     simp only [ite_true, List.cons_append, List.nil_append]
@@ -269,9 +269,9 @@ theorem pairL_ok (hf : f < 6) (hs : Scr s₀ base 8192) (h10 : s₀.gpr .r10 = b
     have g10 : s10.gpr = s.gpr := q10.gpr.trans (q9.gpr.trans (q8.gpr.trans g7))
     have r10' : s10.rd = s.rd ∧ s10.wr = s.wr := ⟨q10.rd.trans (q9.rd.trans (q8.rd.trans r7.1)), q10.wr.trans (q9.wr.trans (q8.wr.trans r7.2))⟩
     have m10 : s10.mem = s.mem := q10.mem.trans (q9.mem.trans (q8.mem.trans m7))
-    have eS : s10.ea (at_ .rdi (W4 + (64 * 8 * f + 64 * 7))) = base + BitVec.ofNat 64 ((4096 + 512 * f) + 64 * 7) := by
-      rw [ea_at, g10, hdi, show W4 + (64 * 8 * f + 64 * 7) = 4096 + 512 * f + 64 * 7 by unfold W4; omega]
-    refine zst (r := 7) (m := at_ .rdi (W4 + (64 * 8 * f + 64 * 7))) (by rw [eS, r10'.2, h.wr]; exact in_wr hs (by omega) (by decide)) (WP.block_nil ?_)
+    have eS : s10.ea (at_ .r11 (64 * 7)) = base + BitVec.ofNat 64 ((4096 + 512 * f) + 64 * 7) := by
+      rw [ea_at, g10, h.gpr, h11, BitVec.add_assoc, ← BitVec.ofNat_add]
+    refine zst (r := 7) (m := at_ .r11 (64 * 7)) (by rw [eS, r10'.2, h.wr]; exact in_wr hs (by omega) (by decide)) (WP.block_nil ?_)
     rw [eS]
     -- the quadwords of the limb
     have val : ∀ k < 8, zq s10 (v 7) k = pv s₀.mem base bA bB 7 k := by
@@ -359,9 +359,9 @@ theorem pairL_ok (hf : f < 6) (hs : Scr s₀ base 8192) (h10 : s₀.gpr .r10 = b
     have g10 : s10.gpr = s.gpr := q10.gpr.trans (q9.gpr.trans (q8.gpr.trans g7))
     have r10' : s10.rd = s.rd ∧ s10.wr = s.wr := ⟨q10.rd.trans (q9.rd.trans (q8.rd.trans r7.1)), q10.wr.trans (q9.wr.trans (q8.wr.trans r7.2))⟩
     have m10 : s10.mem = s.mem := q10.mem.trans (q9.mem.trans (q8.mem.trans m7))
-    have eS : s10.ea (at_ .rdi (W4 + (64 * 8 * f + 64 * i))) = base + BitVec.ofNat 64 ((4096 + 512 * f) + 64 * i) := by
-      rw [ea_at, g10, hdi]; congr 2; unfold W4; omega
-    refine zst (r := i) (m := at_ .rdi (W4 + (64 * 8 * f + 64 * i))) (by rw [eS, r10'.2, h.wr]; exact in_wr hs (by omega) (by decide)) (WP.block_nil ?_)
+    have eS : s10.ea (at_ .r11 (64 * i)) = base + BitVec.ofNat 64 ((4096 + 512 * f) + 64 * i) := by
+      rw [ea_at, g10, h.gpr, h11, BitVec.add_assoc, ← BitVec.ofNat_add]
+    refine zst (r := i) (m := at_ .r11 (64 * i)) (by rw [eS, r10'.2, h.wr]; exact in_wr hs (by omega) (by decide)) (WP.block_nil ?_)
     rw [eS]
     -- the quadwords of the limb
     have val : ∀ k < 8, zq s10 (v i) k = pv s₀.mem base bA bB i k := by
@@ -438,28 +438,29 @@ section
 variable {base : Addr} {s₀ : State} {bA bB : Bool} {f : Nat}
 
 theorem pairLs_ok (hf : f < 6) (hs : Scr s₀ base 8192) (h10 : s₀.gpr .r10 = base + BitVec.ofNat 64 3296)
-    (hm : s₀.mem.readW (base + BitVec.ofNat 64 (3296 + 96)) 64 = BitVec.ofNat 64 (2 ^ 48 - 1)) :
-    ∀ n ≤ 8, ∀ {s : State}, PI f base s₀ bA bB 0 s → WP isa (.block ((List.range n).flatMap (pairLimbT f))) s (PI f base s₀ bA bB n)
+    (hm : s₀.mem.readW (base + BitVec.ofNat 64 (3296 + 96)) 64 = BitVec.ofNat 64 (2 ^ 48 - 1)) (h11 : s₀.gpr .r11 = base + BitVec.ofNat 64 (4096 + 512 * f)) :
+    ∀ n ≤ 8, ∀ {s : State}, PI f base s₀ bA bB 0 s → WP isa (.block ((List.range n).flatMap pairLimb)) s (PI f base s₀ bA bB n)
   | 0, _, _, h => WP.block_nil h
   | n + 1, hn, s, h => by
     rw [List.range_succ, List.flatMap_append, WP.block_append_iff]
-    refine WP.mono (pairLs_ok hf hs h10 hm n (by omega) h) fun t ht => ?_
+    refine WP.mono (pairLs_ok hf hs h10 hm h11 n (by omega) h) fun t ht => ?_
     rw [List.flatMap_singleton]
-    exact pairL_ok hf hs h10 hm (by omega) ht
+    exact pairL_ok hf hs h10 hm h11 (by omega) ht
 
-/-- The pair conversion: slot `SN`'s limbs, from the entries at `EN4` and `EN24` and the signs at `SG4`. -/
-theorem pairCT_ok (hf : f < 6) (hs : Scr s₀ base 8192) (h10 : s₀.gpr .r10 = base + BitVec.ofNat 64 3296)
+/-- The pair conversion: the limbs of slot `f`, at `r11`, from the entries at `EN4` and `EN24` and the signs at `SG4`. -/
+theorem pairP_ok (hf : f < 6) (hs : Scr s₀ base 8192) (h10 : s₀.gpr .r10 = base + BitVec.ofNat 64 3296)
     (hm : s₀.mem.readW (base + BitVec.ofNat 64 (3296 + 96)) 64 = BitVec.ofNat 64 (2 ^ 48 - 1))
     (hmk : ∀ j < 4, s₀.mem.readW (base + BitVec.ofNat 64 (3296 + 136 + 8 * j)) 64 = if j = 1 then BitVec.allOnes 64 else 0)
-    (hsg : ∀ k < 8, s₀.mem.readW (base + BitVec.ofNat 64 (SG4 + 8 * k)) 64 = if k = 1 then sg bA else if k = 5 then sg bB else 0) :
-    WP isa (.block (pairCT f)) s₀ (PI f base s₀ bA bB 8) := by
+    (hsg : ∀ k < 8, s₀.mem.readW (base + BitVec.ofNat 64 (SG4 + 8 * k)) 64 = if k = 1 then sg bA else if k = 5 then sg bB else 0)
+    (h11 : s₀.gpr .r11 = base + BitVec.ofNat 64 (4096 + 512 * f)) :
+    WP isa (.block pairP) s₀ (PI f base s₀ bA bB 8) := by
   have hn := hs.nowrap
-  unfold pairCT
+  unfold pairP
   rw [WP.block_append_iff]
   refine zld (d := 30) (by decide) (by rw [ea_at, hs.rdi]; exact in_rd hs (by unfold SG4; omega) (by decide)) fun s1 q1 => ?_
   refine zms (d := 29) (by decide) (by rw [ea_at, q1.gpr, h10, BitVec.add_assoc, ← BitVec.ofNat_add]; exact q1.rd ▸ q1.wr ▸ in_rd hs (by show 3296 + (128 + 8 * 1) + 32 ≤ 8192; omega) (by decide))
     fun s2 q2 => WP.block_nil ?_
-  refine pairLs_ok hf hs h10 hm 8 (Nat.le_refl _) ⟨q2.gpr.trans q1.gpr, q2.rd.trans q1.rd, q2.wr.trans q1.wr, fun k hk => ?_, fun k hk => ?_,
+  refine pairLs_ok hf hs h10 hm h11 8 (Nat.le_refl _) ⟨q2.gpr.trans q1.gpr, q2.rd.trans q1.rd, q2.wr.trans q1.wr, fun k hk => ?_, fun k hk => ?_,
     fun x _ => by rw [q2.mem, q1.mem], fun j hj => absurd hj (Nat.not_lt_zero j)⟩
   · rw [q2.new k hk, ea_at, q1.gpr, h10, q1.mem, BitVec.add_assoc, BitVec.add_assoc, ← BitVec.ofNat_add, ← BitVec.ofNat_add]
     have := hmk (k % 4) (Nat.mod_lt _ (by decide))

@@ -203,10 +203,6 @@ def tailG : Prog isa :=
 /-- And `rbx` down by one. -/
 def tailB : Prog isa := .seq tailG (.block [.alu .sub .rbx (.imm 1)])
 
-/-- `tailB` as a function, for the first entries; the step has it inline, so that calls nest no deeper than three in the
-signature (the step's products). -/
-def tail : Prog isa := .call "vg_p384_hcomb4_steptail_avx2" tailB
-
 def step : Prog isa := .call "vg_p384_hcomb4_step_avx2" <|
   .seq (.block [.alu .sub .rbx (.imm 16)]) <| .seq point <| .seq (.block [.alu .add .rbx (.imm 16)]) <| .seq (.block copyB) <|
   .seq point <| .seq (.block g0) <| .seq mul4n tailB
@@ -217,14 +213,11 @@ def step : Prog isa := .call "vg_p384_hcomb4_step_avx2" <|
 def acc (o : Nat) : List Instr := (List.range 8).flatMap fun i =>
   [ld 15 (sl SE i), pm 8 15 16, bq 9 (lq ONE i 0), bd 8 8 9 15, st (sl o i) 8]
 
-/-- `[x_A, y_A, x_B, y_B]`, the first factors of the madd with `ZZ = ZZZ = 1`. -/
-def first : List Instr := (List.range 8).flatMap fun i => [ld 8 (sl SE i), bc2 15 (sl U3 i), bd i 8 15 240]
-
-/-- The first phase's first entries (digits 48 and 32) as the accumulators, and its second (digits 49 and 33) added. -/
+/-- The first phase's first entries (digits 48 and 32) as the accumulators, with `ZZ = ZZZ = 1`, and its second (digits
+49 and 33) added by a step. -/
 def start : Prog isa :=
   .seq (.block ([.mov32 .rbx (.imm 15)] : List Instr)) <| .seq point <| .seq (.block (acc SB ++ ([.mov32 .rbx (.imm 31)] : List Instr))) <|
-  .seq point <| .seq (.block (acc SA ++ ([.mov32 .rbx (.imm 14)] : List Instr))) <| .seq point <|
-  .seq (.block (copyB ++ ([.mov32 .rbx (.imm 30)] : List Instr))) <| .seq point <| .seq (.block first) tail
+  .seq point <| .seq (.block (acc SA ++ ([.mov32 .rbx (.imm 30)] : List Instr))) step
 
 /-! ## The doublings
 
@@ -272,28 +265,12 @@ def dbl2 : Prog isa := .call "vg_p384_hcomb4_dbl2_avx2" <|
   .seq (.block d0) <| .seq mul4n <| .seq (.block d1) <| .seq mul4n <| .seq (.block d2) <| .seq mul4n <| .seq (.block d3) <|
   .seq mul4n <| .seq (.block d4) <| .seq mul4n (.block d5)
 
-/-- `[2 Y, X - ZZ, 2 Y, 2 X]` by `[2 Y, X + ZZ, 2 Y, 2 X]`, of slot `SB`. -/
-def q0 : List Instr := (List.range 8).flatMap fun i =>
-  [ld 9 (sl SB i), pm 10 9 238, pm 11 9 0, add 12 10 10, sub 13 10 11, add 14 10 11, mv i 12, bd i i 13 12, mv 8 12, bd 8 8 14 12,
-    st (sl YS i) 8]
+/-- Chain A's accumulator to slot `ST`, and back. -/
+def saveA : List Instr := (List.range 8).flatMap fun i => [ld 8 (sl SA i), st (sl ST i) 8]
+def restA : List Instr := (List.range 8).flatMap fun i => [ld 8 (sl ST i), st (sl SA i) 8]
 
-/-- After `[V, M / 3, _, _]`: `M` to slot `SE`, and `[X, 2 Y, ZZ, M]` by `[V, V, V, M]`. -/
-def q1 : List Instr := (List.range 8).flatMap fun i =>
-  [add 9 i i, add 9 9 i, pm 9 9 85, st (sl SE i) 9, ld 10 (sl SB i), pm 11 10 15, pm 12 10 170, add 12 12 12, bd 11 11 12 12,
-    bd 11 11 9 192, pm 8 i 0, bd 8 8 9 192, mv i 11, st (sl YS i) 8]
-
-/-- After `[S, W, ZZ', M²]`, to slot `ST`: `X'` and `ZZ'` into slot `SB`, and `[W, W, M, W]` by `[ZZZ, Y, S - X', ZZZ]`. -/
-def q2 : List Instr := (List.range 8).flatMap fun i =>
-  [st (sl ST i) i, pm 9 i 0, pm 10 i 255, sub 10 10 9, sub 10 10 9, sub 11 9 10, ld 12 (sl SB i), pm 13 i 170, bd 12 12 13 3,
-    bd 12 12 10 192, st (sl SB i) 12, pm 13 i 85, ld 14 (sl SE i), bd 13 13 14 48, pm 8 12 89, bd 8 8 11 48, mv i 13, st (sl YS i) 8]
-
-/-- After `[ZZZ', W Y, M (S - X'), _]`: `ZZZ'` and `Y'` into slot `SB`. -/
-def q3 : List Instr := (List.range 8).flatMap fun i =>
-  [pm 9 i 170, sub 9 9 i, pm 9 9 85, ld 10 (sl SB i), pm 11 i 0, bd 10 10 11 12, bd 10 10 9 48, st (sl SB i) 10]
-
-/-- The second accumulator doubled. -/
-def dbl3 : Prog isa :=
-  .seq (.block q0) <| .seq mul4n <| .seq (.block q1) <| .seq mul4n <| .seq (.block q2) <| .seq mul4n (.block q3)
+/-- The second accumulator doubled: both doubled, and the first put back. -/
+def dbl3 : Prog isa := .seq (.block saveA) <| .seq dbl2 (.block restA)
 
 /-! ## The comb -/
 
@@ -308,11 +285,20 @@ def sum : Prog isa :=
   .seq (.seq (.block (HComb.sum0 8 SLOTS)) <| .seq mul4n <| .seq (.block (HComb.sum1 8 SLOTS)) mul4n) <| .seq (.block riO) <|
   .seq (.block (HComb.sum2 8 SLOTS)) <| .seq mul4n <| .seq (.block (HComb.sum3 8 SLOTS)) <| .seq mul4n <| .seq (.block (HComb.sum4 8 SLOTS)) mul4n
 
+/-- One word of each of the copies of `shifts`, below `rbx`. -/
+def shBody : List Instr :=
+  [.mov .rax (.mem (tbl (TB + 1 - 8))), .store (tbl (TB + 384 - 8)) .rax, .mov .rax (.mem (tbl (TB + 2 - 8))), .store (tbl (TB + 768 - 8)) .rax,
+    .mov .rax (.mem (tbl (TB + 3 - 8))), .store (tbl (TB + 1152 - 8)) .rax, .alu .sub .rbx (.imm 8)]
+
+/-- The table of bits from bit `r` on, at `TB + 384 r`, for `r = 1, 2, 3`: copies of its bytes from `TB + r`, a word of each a round,
+from the top down, so that each reads the bytes from `TB + 384` before the first copy writes them. -/
+def shifts : Prog isa :=
+  .seq (.block [.mov32 .rbx (.imm 384)]) (.loop (.block shBody) .ne)
+
 /-- `B`, the table of its bits and its bits from the second, third and fourth on, and the constants. -/
 def init : Prog isa :=
-  .seq (.block (WinCfg.addConst 6 KS KD c0)) <| .seq (bits KD TB 56) <|
-  .block (copy 48 (TB + 1152) (TB + 3) ++ copy 48 (TB + 768) (TB + 2) ++ copy 1 (TB + 760) (TB + 377) ++ copy 47 (TB + 384) (TB + 1) ++
-    one ++ setConst 44 KC Avx2.knumN ++ setConst 24 MK mkNum ++
+  .seq (.block (WinCfg.addConst 6 KS KD c0)) <| .seq (bits KD TB 56) <| .seq shifts <|
+  .block (one ++ setConst 44 KC Avx2.knumN ++ setConst 24 MK mkNum ++
     ([.mov .r10 (.reg .rdi), .alu .add .r10 (.imm (BitVec.ofNat 32 KC))] : List Instr))
 
 /-- `R` from the sum: its coordinates carried and packed, and `Z` reduced. -/

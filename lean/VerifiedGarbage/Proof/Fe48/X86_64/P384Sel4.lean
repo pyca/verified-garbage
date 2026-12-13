@@ -104,10 +104,10 @@ theorem mov9 (s : State) : WP isa (.block [.mov .r9 (.reg .rcx)]) s fun t => (t.
   refine wpk _ ?_ rfl
   xrun []
 
-/-- The entry of digit `j` to `en`: entry `hIdx X 6 4 j 0` of comb `j mod 16`, and `r9` the mask of its top tooth's being clear. -/
+/-- The entry of digit `j` to `en`, at `r11`: entry `hIdx X 6 4 j 0` of comb `j mod 16`, and `r9` the mask of its top tooth's being clear. -/
 theorem selBody_ok {X : Nat} {s : State} (hs : Scr s base 8192) (hT : HTab4 base T s) (hB : Bits4 X base s.mem) {en : Nat}
-    (hen' : en + 120 ≤ 8192) {j : Nat} (hj : j < 32) (hb : s.gpr .rbx = BitVec.ofNat 64 j) :
-    WP isa (selBody en) s fun t => KeepRegs Wide.eR s t ∧ Unch base [(en, 120)] s.mem t.mem ∧ t.gpr .r12 = sg false ∧
+    (hen' : en + 120 ≤ 8192) (h11 : s.gpr .r11 = base + BitVec.ofNat 64 en) {j : Nat} (hj : j < 32) (hb : s.gpr .rbx = BitVec.ofNat 64 j) :
+    WP isa selBody s fun t => KeepRegs Wide.eR s t ∧ Unch base [(en, 120)] s.mem t.mem ∧ t.gpr .r12 = sg false ∧
       t.gpr .r9 = bmask (!hTop X 6 4 j 0) ∧ t.syms = s.syms ∧
       ∀ i < 12, word t.mem base (en + 8 * i) = s.mem.readW (T + BitVec.ofNat 64 (3072 * (j % 16) + 256 * i + 8 * hIdx X 6 4 j 0)) 64 := by
   have nw := hs.nowrap
@@ -132,7 +132,8 @@ theorem selBody_ok {X : Nat} {s : State} (hs : Scr s base 8192) (hT : HTab4 base
   have hc' := hs.of_keepRegs k0 (by decide)
   have o16 : 3072 * (j % 16) + 3072 ≤ 49152 := by have := Nat.mod_lt j (show 16 > 0 by decide); omega
   rw [sd, sc, sb, sa, hT.sym] at fd
-  refine WP.mono_syms (P384.SelKfrt.selK_ok hc' hen' he (by rw [kf.gpr _ (by decide)]; exact d8) fd (sub_in (by rw [k0.rd, k0.wr]; exact hT.rd) o16)
+  refine WP.mono_syms (P384.SelKfrt.selK_ok hc' hen'
+    (by rw [kf.gpr _ (by decide), kd.gpr _ (by decide), kc.1 _ (by decide), kb.gpr _ (by decide), ka.1 _ (by decide)]; exact h11) he (by rw [kf.gpr _ (by decide)]; exact d8) fd (sub_in (by rw [k0.rd, k0.wr]; exact hT.rd) o16)
     fun i hi => by rw [Offset.add_add]; exact hT.far _ (by omega)) fun g ⟨kg, ug, wg⟩ sg' => ?_
   refine ⟨k0.trans (kg.mono (by decide)), by rw [← m0]; exact ug, by rw [kg.gpr _ (by decide), kf.gpr _ (by decide)]; exact d12,
     by rw [kg.gpr _ (by decide), kf.gpr _ (by decide), kd.gpr _ (by decide), kc.1 _ (by decide), b9, a1, kw4], by rw [sg', sf, sd, sc, sb, sa], fun i hi => ?_⟩
