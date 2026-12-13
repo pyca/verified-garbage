@@ -10,6 +10,7 @@ import VerifiedGarbage.Proof.Framework.X86.Sse
 import VerifiedGarbage.Proof.Framework.X86.SseDword
 import VerifiedGarbage.Proof.Framework.X86.SseRegUpd
 import VerifiedGarbage.Proof.Framework.X86.CallBody
+import VerifiedGarbage.Proof.Framework.X86.Align
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Sm4.CtrCipher
@@ -664,22 +665,25 @@ abbrev blkAt (m : Mem) (B : BitVec 32) (l : Nat) : Spec.Sm4.Block :=
 
 /-- The block function enciphers the four blocks at byte 624 of the scratch
 buffer, under the round keys in their places, and changes nothing else but
-the ring. -/
-theorem cryptFn_wp (hB : s.gpr Impl.Modes.X86.sb = B) (hs : ScrIn s B 182)
+the ring, with `L` (the loop, or the loop after `align`) between the head and
+the tail. -/
+theorem cryptMid_wp {L : Prog isa}
+    (hL : ∀ {s : State} {Q : State → Prop}, WP isa (.loop (.block turn) .ne) s Q → WP isa L s Q)
+    (hB : s.gpr Impl.Modes.X86.sb = B) (hs : ScrIn s B 182)
     (htab : s.mem.readW (B.setWidth 64) 32 = s.syms tableName) (hk : ∀ i < 32, KeyAt s.mem B i (rk i)) :
-    WP isa cryptFn s fun s' => s'.gpr Impl.Modes.X86.sb = B ∧ s'.gpr .esp = s.gpr .esp ∧ s'.rd = s.rd ∧
+    WP isa (.seq (.block cryptHead) (.seq L (.block cryptTail))) s fun s' =>
+      s'.gpr Impl.Modes.X86.sb = B ∧ s'.gpr .esp = s.gpr .esp ∧ s'.rd = s.rd ∧
       s'.wr = s.wr ∧ s'.syms = s.syms ∧
       Frame [⟨B.setWidth 64 + BitVec.ofNat 64 624, 64⟩, ⟨B.setWidth 64 + BitVec.ofNat 64 32, 64⟩] s.mem s'.mem ∧
       (∀ i < 32, KeyAt s'.mem B i (rk i)) ∧
       ∀ l < 4, Spec.Aes.bytesAt s'.mem (B.setWidth 64 + BitVec.ofNat 64 (624 + 16 * l)) 16 =
         (Spec.Sm4.crypt rk (blkAt s.mem B l)).toList := by
-  show WP isa (.seq (.block cryptHead) (.seq (.loop (.block turn) .ne) (.block cryptTail))) s _
   refine WP.seq (WP.mono (cryptHead_wp hB hs htab hk) fun s₁ ⟨a₁, m₁, c₁, f₁, k₁, w₁, x₁, y₁⟩ => ?_)
   have hI : Inv s B rk (blkAt s.mem B) 8 s₁ :=
     ⟨Nat.le_refl _, a₁, m₁, c₁, f₁, k₁, bwd s.mem B 0, bwd s.mem B 1, bwd s.mem B 2, bwd s.mem B 3, fun _ => rfl,
       w₁ 0 (by decide), w₁ 1 (by decide), w₁ 2 (by decide), w₁ 3 (by decide), x₁, fun _ => y₁⟩
-  refine WP.seq (WP.mono (loop_wp hs (by decide) hI)
-    fun s₂ ⟨_, a₂, m₂, _, f₂, k₂, x0, x1, x2, x3, h32, v0, v1, v2, v3, _, _⟩ => ?_)
+  refine WP.seq (hL (WP.mono (loop_wp hs (by decide) hI)
+    fun s₂ ⟨_, a₂, m₂, _, f₂, k₂, x0, x1, x2, x3, h32, v0, v1, v2, v3, _, _⟩ => ?_))
   have hw : ∀ w < 4, WordAt s₂.mem B w (fun l => [x0 l, x1 l, x2 l, x3 l].getD w 0) := fun w hw4 => by
     rcases (show w = 0 ∨ w = 1 ∨ w = 2 ∨ w = 3 by omega_using [hw4]) with rfl | rfl | rfl | rfl
     · exact v0
@@ -714,6 +718,29 @@ theorem cryptFn_wp (hB : s.gpr Impl.Modes.X86.sb = B) (hs : ScrIn s B 182)
     rw [sAt, ← Offset.add_ofNat_add_ofNat] at this
     rw [this]
     rcases (show q / 4 = 0 ∨ q / 4 = 1 ∨ q / 4 = 2 ∨ q / 4 = 3 by omega_using [hq]) with h | h | h | h <;> rw [h] <;> rfl
+
+/-- The block function's body, inlined. -/
+theorem cryptFn_wp (hB : s.gpr Impl.Modes.X86.sb = B) (hs : ScrIn s B 182)
+    (htab : s.mem.readW (B.setWidth 64) 32 = s.syms tableName) (hk : ∀ i < 32, KeyAt s.mem B i (rk i)) :
+    WP isa cryptFn s fun s' => s'.gpr Impl.Modes.X86.sb = B ∧ s'.gpr .esp = s.gpr .esp ∧ s'.rd = s.rd ∧
+      s'.wr = s.wr ∧ s'.syms = s.syms ∧
+      Frame [⟨B.setWidth 64 + BitVec.ofNat 64 624, 64⟩, ⟨B.setWidth 64 + BitVec.ofNat 64 32, 64⟩] s.mem s'.mem ∧
+      (∀ i < 32, KeyAt s'.mem B i (rk i)) ∧
+      ∀ l < 4, Spec.Aes.bytesAt s'.mem (B.setWidth 64 + BitVec.ofNat 64 (624 + 16 * l)) 16 =
+        (Spec.Sm4.crypt rk (blkAt s.mem B l)).toList :=
+  cryptMid_wp id hB hs htab hk
+
+/-- The block function as called: `cryptFn` with `align 6` before the loop. -/
+theorem cryptFnA_wp (hB : s.gpr Impl.Modes.X86.sb = B) (hs : ScrIn s B 182)
+    (htab : s.mem.readW (B.setWidth 64) 32 = s.syms tableName) (hk : ∀ i < 32, KeyAt s.mem B i (rk i)) :
+    WP isa cryptFnA s fun s' => s'.gpr Impl.Modes.X86.sb = B ∧ s'.gpr .esp = s.gpr .esp ∧ s'.rd = s.rd ∧
+      s'.wr = s.wr ∧ s'.syms = s.syms ∧
+      Frame [⟨B.setWidth 64 + BitVec.ofNat 64 624, 64⟩, ⟨B.setWidth 64 + BitVec.ofNat 64 32, 64⟩] s.mem s'.mem ∧
+      (∀ i < 32, KeyAt s'.mem B i (rk i)) ∧
+      ∀ l < 4, Spec.Aes.bytesAt s'.mem (B.setWidth 64 + BitVec.ofNat 64 (624 + 16 * l)) 16 =
+        (Spec.Sm4.crypt rk (blkAt s.mem B l)).toList :=
+  cryptMid_wp (fun h => wp_align.mpr h) hB hs htab hk
+
 
 
 /-- `crypt`, a call of the block function, enciphers the four blocks at
@@ -756,7 +783,7 @@ theorem crypt_wp (hB : s.gpr Impl.Modes.X86.sb = B) (hs : ScrIn s B 182)
     have hi := i.isLt
     exact hce.bytes (R := ⟨B.setWidth 64 + BitVec.ofNat 64 (624 + 16 * l), 16⟩) (hcs (by omega_using [hl]))
       (by show (16 : Nat) ≤ 2 ^ 64; decide) hi
-  refine WP.callBody (WP.mono (cryptFn_wp (rk := rk) (by rw [State.callEntry_gpr _ (by decide)]; exact hB)
+  refine WP.callBody (WP.mono (cryptFnA_wp (rk := rk) (by rw [State.callEntry_gpr _ (by decide)]; exact hB)
     ⟨by rw [State.callEntry_wr]; exact hs.wr, hf⟩ htc hkc) fun u ⟨ub, ue, urd, uwr, usy, uf, uk, v⟩ =>
       ⟨by rw [ue, State.callEntry_esp], ?_, ?_⟩)
   · have e := uf.readW (r := ⟨(s.gpr .esp - 4).setWidth 64, 4⟩) (a := (s.gpr .esp - 4).setWidth 64) (w := 32)

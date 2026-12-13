@@ -75,6 +75,7 @@ vg_sm4_crypt4_aesni:
 	movdqu XMMWORD PTR [edi+80], xmm1
 	movdqu xmm0, XMMWORD PTR [esi]
 	pxor xmm0, xmm2
+	.p2align 6
 20:
 	movdqu xmm2, XMMWORD PTR [esi+16]
 	movdqu xmm6, XMMWORD PTR [edi+64]
