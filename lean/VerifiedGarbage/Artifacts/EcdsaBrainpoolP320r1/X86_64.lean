@@ -104,7 +104,7 @@ open VG.Proof.BrainpoolP320r1.X86_64 (hasLaw)
 
 public def artifacts : List (Artifact X86_64.target) := [
   Spec.Ecdsa.BrainpoolP320r1.verifyHashApi.artifact X86_64.target
-    { code := Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHash Spec.Ecdsa.BrainpoolP320r1.inst.curve.len false Impl.Ecdsa.Verify.X86_64.verifyBrainpoolP320r1 104
+    { code := Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHash Spec.Ecdsa.BrainpoolP320r1.inst.curve.len false Impl.Ecdsa.Verify.X86_64.verifyBrainpoolP320r1 112
       verified := Proof.Ecdsa.Verify.X86_64.BrainpoolP320r1.verifyHash_scrubbed hasLaw.law hasLaw.inv
       spSafe := Proof.Ecdsa.Verify.X86_64.BrainpoolP320r1.verifyHash_spSafe }] ++
   Rfc6979.artifacts

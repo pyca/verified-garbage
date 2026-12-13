@@ -15,6 +15,7 @@ meta import VerifiedGarbage.Proof.Framework.X86_64.ResidueScrub
 meta import VerifiedGarbage.Proof.Framework.Registration
 meta import VerifiedGarbage.Spec.Ecdh.BrainpoolP512r1
 public import VerifiedGarbage.Proof.Ecdh.X86_64.Main
+import VerifiedGarbage.Proof.Ecdh.X86_64.WindowA
 public import VerifiedGarbage.Proof.Ecdh.X86_64.BrainpoolP512r1.Contract
 import VerifiedGarbage.Proof.Ecdsa.X86_64.BrainpoolP512r1.Verified
 public import VerifiedGarbage.Proof.Framework.X86_64.TaintErase
@@ -25,6 +26,7 @@ public import VerifiedGarbage.Impl.Ecdh.BrainpoolP512r1.X86_64
 import VerifiedGarbage.Proof.Framework.LitShare
 import VerifiedGarbage.Proof.Ecdsa.X86_64.BrainpoolP512r1.Lit
 meta import VerifiedGarbage.Proof.Ecdh.X86_64.Main
+meta import VerifiedGarbage.Proof.Ecdh.X86_64.WindowA
 meta import VerifiedGarbage.Proof.Ecdh.X86_64.BrainpoolP512r1.Contract
 meta import VerifiedGarbage.Proof.Ecdsa.X86_64.BrainpoolP512r1.Verified
 meta import VerifiedGarbage.Proof.Framework.X86_64.TaintErase
@@ -75,17 +77,18 @@ theorem post_of {s s' : State} (h : EPost brainpoolp512r1 s s') : ecdhX86_64.pos
       (Spec.Ecdsa.bytesAt s.mem (s.gpr .rdx) (1 + 2 * brainpoolp512r1.C.len)) = ex s.mem (s.gpr .rsi) (s.gpr .rdx) from rfl, hq]
   rcases q with _ | z <;> exact id
 
-/-- `InlineOkN`, calls nested two deep (`vg_brainpoolp512r1_add_complete` calls `vg_brainpoolp512r1_mul_p`). -/
-theorem ecdh_inlineOk : exchangeBrainpoolP512r1.InlineOkN 2 = true := by lit_decide
+/-- `InlineOkN`, calls nested three deep (`vg_brainpoolp512r1_window` calls `vg_brainpoolp512r1_add_complete`,
+which calls `vg_brainpoolp512r1_mul_p`). -/
+theorem ecdh_inlineOk : exchangeBrainpoolP512r1.InlineOkN 3 = true := by lit_decide
 
 /-- Inlined at every depth, the code the proofs run. -/
-private theorem ecdh_inlineAll : (Impl.Ecdh.X86_64.Cfg.exchange brainpoolp512r1F).joinCalls.inlineAll =
-    (Impl.Ecdh.X86_64.Cfg.exchange brainpoolp512r1).inline := by kernel_rfl
+private theorem ecdh_inlineAll : (Impl.Ecdh.X86_64.Cfg.exchangeA brainpoolp512r1F).joinCalls.inlineAll =
+    (Impl.Ecdh.X86_64.Cfg.exchangeA brainpoolp512r1).inline := by kernel_rfl
 
 theorem ecdh_x86 (hL : Weierstrass.Law Spec.BrainpoolP512r1.curve) (hI : Weierstrass.X86_64.InvSounds) (s : State) (hs : ecdhX86_64.pre s) :
     ∃ t s', Exec isa exchangeBrainpoolP512r1.inlineAll s t s' ∧ abiPreserved s s' ∧ ecdhX86_64.post s s' := by
-  obtain ⟨t, s', he, hsv, hpost⟩ := exchange_ok (brainpoolp512r1_ok hI) hL (pre_of hs) brainpoolp512r1_mulBase.2.1
-  change Exec isa (Impl.Ecdh.X86_64.Cfg.exchange brainpoolp512r1).inline s t s' at he
+  obtain ⟨t, s', he, hsv, hpost⟩ := exchangeA_ok (brainpoolp512r1_ok hI) hL (by decide) (by decide) rfl (pre_of hs)
+  change Exec isa (Impl.Ecdh.X86_64.Cfg.exchangeA brainpoolp512r1).inline s t s' at he
   replace he := SameRuns.of_joinCalls ecdh_inlineAll _ _ _ he
   have hsp := Code.clobbers_rsp_of_inlineOkN ecdh_inlineOk
   have F := (Exec.regions he (Code.noCalls_inlineAll ecdh_inlineOk)).2.2
@@ -128,26 +131,26 @@ theorem ecdh_ct : ConstantTime isa ecdhX86_64.pre ecdhX86_64.pub exchangeBrainpo
   · exact h4
   · exact h0
 
-/-- The contract with 16 bytes of stack, for the calls' return addresses. -/
-theorem implies16 : ecdhX86_64.Implies (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.BrainpoolP512r1.inst X86_64.abi 16) :=
-  implies.stack16_abi (by
+/-- The contract with 24 bytes of stack, for the calls' return addresses. -/
+theorem implies24 : ecdhX86_64.Implies (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.BrainpoolP512r1.inst X86_64.abi 24) :=
+  implies.stackS_abi (by
     sig_implies_sat [Spec.EcKey.BrainpoolP512r1.inst, Spec.Ecdh.Instance.exchangeContract,
       Spec.Ecdh.Instance.exchangeSig, Spec.BrainpoolP512r1.curve, Spec.EcKey.scratchWords, X86_64.abi,
       X86_64.argRegs, satState] [satState] using satState)
 
 /-- The output is apart from the calls' return addresses. -/
 theorem ecdh_patch (s b : State) (hv : Mem) (u : Nat → BitVec 64)
-    (hs : (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.BrainpoolP512r1.inst X86_64.abi 16).pre s)
-    (hp : ecdhX86_64.post s b) : ecdhX86_64.post s (b.patch (holeN (s.gpr .rsp) 2) hv u) := by
-  obtain ⟨-, hwr, -⟩ := implies16.pre s hs
-  have hb := Clear.wr_bytes (Sig.clearN_of_pre (d := 1) hs) (p := s.gpr .rdi) (n := 64)
+    (hs : (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.BrainpoolP512r1.inst X86_64.abi 24).pre s)
+    (hp : ecdhX86_64.post s b) : ecdhX86_64.post s (b.patch (holeN (s.gpr .rsp) 3) hv u) := by
+  obtain ⟨-, hwr, -⟩ := implies24.pre s hs
+  have hb := Clear.wr_bytes (Sig.clearN_of_pre (d := 2) hs) (p := s.gpr .rdi) (n := 64)
     (by rw [hwr]; simp) (by decide)
   simpa only [ecdhX86_64, State.patch_gpr, EcKey.bytesAt_patch hb] using hp
 
 theorem ecdh_verified (hL : Weierstrass.Law Spec.BrainpoolP512r1.curve) (hI : Weierstrass.X86_64.InvSounds) :
-    Verified X86_64.target exchangeBrainpoolP512r1 (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.BrainpoolP512r1.inst X86_64.abi 16) :=
-  Verified.of_inlineAll_ct ecdh_inlineOk (by decide) (ecdh_x86 hL hI) ecdh_ct implies16
-    (fun _ h => Sig.clearN_of_pre (d := 1) h) ecdh_patch
+    Verified X86_64.target exchangeBrainpoolP512r1 (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.BrainpoolP512r1.inst X86_64.abi 24) :=
+  Verified.of_inlineAll_ct ecdh_inlineOk (by decide) (ecdh_x86 hL hI) ecdh_ct implies24
+    (fun _ h => Sig.clearN_of_pre (d := 2) h) ecdh_patch
 
 /-! ## Without secret residue -/
 
@@ -157,10 +160,10 @@ theorem exchange_codeSp : exchangeBrainpoolP512r1.all (fun i => !VG.X86_64.isa.w
 /-- `vg_ecdh_brainpoolp512r1` as emitted (`Impl.Ecdh.X86_64.Fn.exchangeBrainpoolP512r1`), its cleanup included,
 meets its contract in constant time and returns without secret residue. -/
 theorem exchange_scrubbed (hL : Weierstrass.Law Spec.BrainpoolP512r1.curve) (hI : Weierstrass.X86_64.InvSounds) :
-    VerifiedScrubbed X86_64.target Impl.Ecdh.X86_64.Fn.exchangeBrainpoolP512r1 (Spec.Ecdh.BrainpoolP512r1.exchangeApi.contract X86_64.abi 16) 32 :=
+    VerifiedScrubbed X86_64.target Impl.Ecdh.X86_64.Fn.exchangeBrainpoolP512r1 (Spec.Ecdh.BrainpoolP512r1.exchangeApi.contract X86_64.abi 24) 32 :=
   X86_64.Scrub.verifiedScrubbedAll (api := Spec.Ecdh.BrainpoolP512r1.exchangeApi)
     { code := exchangeBrainpoolP512r1
-      stack := 16
+      stack := 24
       verified := ecdh_verified hL hI
       spSafe := exchange_codeSp } .sse (VG.Proof.EcKey.X86_64.Scrub.exchangeOut _ _)
 

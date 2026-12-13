@@ -5,6 +5,7 @@ public import VerifiedGarbage.Impl.Weierstrass.X86_64.WinJacA
 public import VerifiedGarbage.Impl.Weierstrass.X86_64.WinJacOdd
 public import VerifiedGarbage.Impl.Weierstrass.X86_64.WinJacOddP
 public import VerifiedGarbage.Impl.Weierstrass.X86_64.WindowJ
+public import VerifiedGarbage.Impl.Weierstrass.X86_64.WindowGeneral
 
 /-!
 # ECDH on x86-64
@@ -346,6 +347,33 @@ def exchangeJ4 : Prog isa := exchangeWith c (mulQJ4 c)
 
 /-- `vg_ecdh_<curve>`. -/
 def exchange : Prog isa := exchangeWith c (mulQ c)
+
+/-- The window method for any `a` (`WinCfg.windowA`) on the point at `PX`, `PY`:
+`[k]P` into `R` for the bits of `k + offset J` at `winBits`, with `3 b R mod p`
+for its complete additions, calls of `vg_<curve>_add_complete`. -/
+def winABody : Prog isa :=
+  WinCfg.windowA (c.winCfg PX PY B3P) (c.mont (3 * c.C.b)) c.addCompleteFn
+
+/-- The name of the function that runs `winABody`. -/
+def winAFn : String :=
+  match c.mul with
+  | some C => s!"vg_{C.curve}_window"
+  | none => "vg_window"
+
+/-- `winABody`: a call of `vg_<curve>_window` where the products are calls
+(`fns`, as emitted), so that ECDH and the verification share one copy; inline
+otherwise (the configuration the proofs run, whose code is the emitted code's
+with its calls inlined). -/
+def winACall : Prog isa :=
+  if c.fns.isSome then .call (winAFn c) (winABody c) else winABody c
+
+/-- `[d]P` into `R`, for `d` at `K` and `P` at `PX`, `PY`, `ONEP`, by the window
+method for any `a` (`winACall`), `d` reduced below `2^nbits` first. -/
+def mulQA : Prog isa :=
+  .seq (.block (maskK c)) (.seq (c.winPrep (c.sl K)) (winACall c))
+
+/-- `vg_ecdh_<curve>` by the window method for any `a` (`mulQA`). -/
+def exchangeA : Prog isa := exchangeWith c (mulQA c)
 
 end Cfg
 
