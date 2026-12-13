@@ -1510,6 +1510,14 @@ pub(crate) mod vg_ed25519_r16_point_double;
 pub(crate) mod vg_ed25519_r16_point_double_umaal;
 
 #[rustfmt::skip]
+#[path = "internal/vg_ed25519_r16_point_from_table.rs"]
+pub(crate) mod vg_ed25519_r16_point_from_table;
+
+#[rustfmt::skip]
+#[path = "internal/vg_ed25519_r16_point_to_table.rs"]
+pub(crate) mod vg_ed25519_r16_point_to_table;
+
+#[rustfmt::skip]
 #[path = "internal/vg_ed25519_scalar_base.rs"]
 pub(crate) mod vg_ed25519_scalar_base;
 
