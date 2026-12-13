@@ -123,10 +123,11 @@ theorem Pre.sv {s₀ : State} (hp : Pre P s₀) : SV P + 48 ≤ kL P 3 := by
 theorem pre_of (hP : P.Wf) {s₀ : State} (h : (keyGenAArch64 P).pre s₀) : Pre P s₀ := by
   obtain ⟨rd, wr, d01, d02, d03, d12, d13, d23, sp48, k0, k1, k2, k3⟩ := h
   refine ⟨by rw [rd]; exact List.mem_singleton_self _, wr, ⟨fun b hb c hc hbc => ?_, fun b hb => ?_, fun b hb => ?_⟩, sp48, hP⟩
-  · have e : ∀ {x y : Region}, x.Disjoint y → y.Disjoint x := fun h => h.symm
-    rcases (by omega_using [hb] : b = 0 ∨ b = 1 ∨ b = 2 ∨ b = 3) with rfl | rfl | rfl | rfl <;>
+  · rcases (by omega_using [hb] : b = 0 ∨ b = 1 ∨ b = 2 ∨ b = 3) with rfl | rfl | rfl | rfl <;>
     rcases (by omega_using [hc] : c = 0 ∨ c = 1 ∨ c = 2 ∨ c = 3) with rfl | rfl | rfl | rfl <;>
-    first | exact absurd rfl hbc | with_reducible assumption | exact e ‹_›
+      try exact absurd rfl hbc
+    exacts [d01, d02, d03, d01.symm, d12, d13, d02.symm, d12.symm, d23,
+      d03.symm, d13.symm, d23.symm]
   · exact kL_le hP b
   · rcases (by omega_using [hb] : b = 0 ∨ b = 1 ∨ b = 2 ∨ b = 3) with rfl | rfl | rfl | rfl
     exacts [k0, k1, k2, k3]
