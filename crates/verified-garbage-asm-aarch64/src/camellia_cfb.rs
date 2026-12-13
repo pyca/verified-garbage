@@ -42,9 +42,9 @@ bl {vg_clear_regs}
 cbnz x10, 22b
 .inst 0x3d80013f,0x913443ff,0xd65f03c0
 .p2align 6",
-        vg_camellia_prepare_encrypt_keys = sym super::camellia::vg_camellia_prepare_encrypt_keys::vg_camellia_prepare_encrypt_keys,
-        vg_camellia_encrypt_prepared = sym super::camellia::vg_camellia_encrypt_prepared::vg_camellia_encrypt_prepared,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_camellia_prepare_encrypt_keys = sym super::camellia::internal_camellia::vg_camellia_prepare_encrypt_keys,
+        vg_camellia_encrypt_prepared = sym super::camellia::internal_camellia::vg_camellia_encrypt_prepared,
+        vg_clear_regs = sym super::argon2::internal_clear::vg_clear_regs,
     )
 }
 
@@ -138,11 +138,11 @@ bl {vg_clear_regs}
 cbnz x10, 214b
 .inst 0x3d80013f,0x913443ff,0xd65f03c0
 .p2align 6",
-        vg_camellia_prepare_keys = sym super::camellia::vg_camellia_prepare_keys::vg_camellia_prepare_keys,
-        vg_camellia_crypt_prepared = sym super::camellia::vg_camellia_crypt_prepared::vg_camellia_crypt_prepared,
-        vg_camellia_prepare_encrypt_keys = sym super::camellia::vg_camellia_prepare_encrypt_keys::vg_camellia_prepare_encrypt_keys,
-        vg_camellia_encrypt_prepared = sym super::camellia::vg_camellia_encrypt_prepared::vg_camellia_encrypt_prepared,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_camellia_prepare_keys = sym super::camellia::internal_camellia::vg_camellia_prepare_keys,
+        vg_camellia_crypt_prepared = sym super::camellia::internal_camellia::vg_camellia_crypt_prepared,
+        vg_camellia_prepare_encrypt_keys = sym super::camellia::internal_camellia::vg_camellia_prepare_encrypt_keys,
+        vg_camellia_encrypt_prepared = sym super::camellia::internal_camellia::vg_camellia_encrypt_prepared,
+        vg_clear_regs = sym super::argon2::internal_clear::vg_clear_regs,
     )
 }
 
@@ -194,9 +194,9 @@ bl {vg_clear_regs}
 cbnz x10, 25b
 .inst 0x3d80013f,0x913443ff,0xd65f03c0
 .p2align 6",
-        vg_camellia_prepare_encrypt_keys = sym super::camellia::vg_camellia_prepare_encrypt_keys::vg_camellia_prepare_encrypt_keys,
-        vg_camellia_encrypt_prepared = sym super::camellia::vg_camellia_encrypt_prepared::vg_camellia_encrypt_prepared,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_camellia_prepare_encrypt_keys = sym super::camellia::internal_camellia::vg_camellia_prepare_encrypt_keys,
+        vg_camellia_encrypt_prepared = sym super::camellia::internal_camellia::vg_camellia_encrypt_prepared,
+        vg_clear_regs = sym super::argon2::internal_clear::vg_clear_regs,
     )
 }
 
@@ -249,8 +249,8 @@ bl {vg_clear_regs}
 cbnz x10, 25b
 .inst 0x3d80013f,0x913443ff,0xd65f03c0
 .p2align 6",
-        vg_camellia_prepare_encrypt_keys = sym super::camellia::vg_camellia_prepare_encrypt_keys::vg_camellia_prepare_encrypt_keys,
-        vg_camellia_encrypt_prepared = sym super::camellia::vg_camellia_encrypt_prepared::vg_camellia_encrypt_prepared,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_camellia_prepare_encrypt_keys = sym super::camellia::internal_camellia::vg_camellia_prepare_encrypt_keys,
+        vg_camellia_encrypt_prepared = sym super::camellia::internal_camellia::vg_camellia_encrypt_prepared,
+        vg_clear_regs = sym super::argon2::internal_clear::vg_clear_regs,
     )
 }

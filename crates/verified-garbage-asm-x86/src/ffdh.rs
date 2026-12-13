@@ -338,10 +338,10 @@ jmp 251f
 251:
 .base64 "Zg/vwLkAAAAAjaQkBP////MPfwQk8w9/RCQQ8w9/RCQg8w9/RCQw8w9/RCRA8w9/RCRQ8w9/RCRg8w9/RCRw8w9/hCSAAAAA8w9/hCSQAAAA8w9/hCSgAAAA8w9/hCSwAAAA8w9/hCTAAAAA8w9/hCTQAAAA8w9/hCTgAAAAiYwk8AAAAImMJPQAAACJjCT4AAAAjaQk/AAAALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
 .p2align 6"#,
-        vg_ffdh_prepare_wide = sym super::ffdh::vg_ffdh_prepare_wide::vg_ffdh_prepare_wide,
-        vg_rsa_mont_mul_at = sym super::rsa::vg_rsa_mont_mul_at::vg_rsa_mont_mul_at,
-        vg_ffdh_prepare_public_wide = sym super::ffdh::vg_ffdh_prepare_public_wide::vg_ffdh_prepare_public_wide,
-        vg_ffdh_window_q_wide = sym super::ffdh::vg_ffdh_window_q_wide::vg_ffdh_window_q_wide,
+        vg_ffdh_prepare_wide = sym super::ffdh::internal_ffdh::vg_ffdh_prepare_wide,
+        vg_rsa_mont_mul_at = sym super::rsa::internal_rsa::vg_rsa_mont_mul_at,
+        vg_ffdh_prepare_public_wide = sym super::ffdh::internal_ffdh::vg_ffdh_prepare_public_wide,
+        vg_ffdh_window_q_wide = sym super::ffdh::internal_ffdh::vg_ffdh_window_q_wide,
         VG_FFDH_VETTED_GROUPS_X86 = sym super::consts::VG_FFDH_VETTED_GROUPS_X86,
     )
 }
@@ -448,8 +448,8 @@ jmp 211f
 211:
 .base64 "jWQkTItfIItvJIt3KIt/LGYP78C5AAAAAI2kJAT////zD38EJPMPf0QkEPMPf0QkIPMPf0QkMPMPf0QkQPMPf0QkUPMPf0QkYPMPf0QkcPMPf4QkgAAAAPMPf4QkkAAAAPMPf4QkoAAAAPMPf4QksAAAAPMPf4QkwAAAAPMPf4Qk0AAAAPMPf4Qk4AAAAImMJPAAAACJjCT0AAAAiYwk+AAAAI2kJPwAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
 .p2align 6"#,
-        vg_ffdh_prepare_public_wide = sym super::ffdh::vg_ffdh_prepare_public_wide::vg_ffdh_prepare_public_wide,
-        vg_ffdh_window_q_wide = sym super::ffdh::vg_ffdh_window_q_wide::vg_ffdh_window_q_wide,
+        vg_ffdh_prepare_public_wide = sym super::ffdh::internal_ffdh::vg_ffdh_prepare_public_wide,
+        vg_ffdh_window_q_wide = sym super::ffdh::internal_ffdh::vg_ffdh_window_q_wide,
     )
 }
 
@@ -629,9 +629,9 @@ jmp 222f
 222:
 .base64 "jWQkTItfIItvJIt3KIt/LGYP78C5AAAAAI2kJAT////zD38EJPMPf0QkEPMPf0QkIPMPf0QkMPMPf0QkQPMPf0QkUPMPf0QkYPMPf0QkcPMPf4QkgAAAAPMPf4QkkAAAAPMPf4QkoAAAAPMPf4QksAAAAPMPf4QkwAAAAPMPf4Qk0AAAAPMPf4Qk4AAAAImMJPAAAACJjCT0AAAAiYwk+AAAAI2kJPwAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
 .p2align 6"#,
-        vg_ffdh_prepare_public_wide = sym super::ffdh::vg_ffdh_prepare_public_wide::vg_ffdh_prepare_public_wide,
-        vg_ffdh_ladder_two_wide = sym super::ffdh::vg_ffdh_ladder_two_wide::vg_ffdh_ladder_two_wide,
-        vg_ffdh_window_top_wide = sym super::ffdh::vg_ffdh_window_top_wide::vg_ffdh_window_top_wide,
+        vg_ffdh_prepare_public_wide = sym super::ffdh::internal_ffdh::vg_ffdh_prepare_public_wide,
+        vg_ffdh_ladder_two_wide = sym super::ffdh::internal_ffdh::vg_ffdh_ladder_two_wide,
+        vg_ffdh_window_top_wide = sym super::ffdh::internal_ffdh::vg_ffdh_window_top_wide,
     )
 }
 
@@ -731,8 +731,8 @@ jne 214b
 jne 215b
 .base64 "i0cIg+ABjWQkTItfIItvJIt3KIt/LGYP78C5AAAAAI2kJAT////zD38EJPMPf0QkEPMPf0QkIPMPf0QkMPMPf0QkQPMPf0QkUPMPf0QkYPMPf0QkcPMPf4QkgAAAAPMPf4QkkAAAAPMPf4QkoAAAAPMPf4QksAAAAPMPf4QkwAAAAPMPf4Qk0AAAAPMPf4Qk4AAAAImMJPAAAACJjCT0AAAAiYwk+AAAAI2kJPwAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
 .p2align 6"#,
-        vg_ffdh_prepare_wide = sym super::ffdh::vg_ffdh_prepare_wide::vg_ffdh_prepare_wide,
-        vg_ffdh_window_top_wide = sym super::ffdh::vg_ffdh_window_top_wide::vg_ffdh_window_top_wide,
+        vg_ffdh_prepare_wide = sym super::ffdh::internal_ffdh::vg_ffdh_prepare_wide,
+        vg_ffdh_window_top_wide = sym super::ffdh::internal_ffdh::vg_ffdh_window_top_wide,
     )
 }
 
@@ -916,9 +916,9 @@ jne 237b
 220:
 .base64 "jWQkTItfIItvJIt3KIt/LGYP78C5AAAAAI2kJAT////zD38EJPMPf0QkEPMPf0QkIPMPf0QkMPMPf0QkQPMPf0QkUPMPf0QkYPMPf0QkcPMPf4QkgAAAAPMPf4QkkAAAAPMPf4QkoAAAAPMPf4QksAAAAPMPf4QkwAAAAPMPf4Qk0AAAAPMPf4Qk4AAAAImMJPAAAACJjCT0AAAAiYwk+AAAAI2kJPwAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
 .p2align 6"#,
-        vg_ffdh_prepare_public_wide = sym super::ffdh::vg_ffdh_prepare_public_wide::vg_ffdh_prepare_public_wide,
-        vg_ffdh_ladder_two_wide = sym super::ffdh::vg_ffdh_ladder_two_wide::vg_ffdh_ladder_two_wide,
-        vg_ffdh_window_top_wide = sym super::ffdh::vg_ffdh_window_top_wide::vg_ffdh_window_top_wide,
+        vg_ffdh_prepare_public_wide = sym super::ffdh::internal_ffdh::vg_ffdh_prepare_public_wide,
+        vg_ffdh_ladder_two_wide = sym super::ffdh::internal_ffdh::vg_ffdh_ladder_two_wide,
+        vg_ffdh_window_top_wide = sym super::ffdh::internal_ffdh::vg_ffdh_window_top_wide,
     )
 }
 
@@ -1515,8 +1515,8 @@ call {vg_rsa_mont_mul_at}
 jne 2128b
 .base64 "i3wkRLgBAAAAjWQkTItfIItvJIt3KIt/LGYP78C5AAAAAI2kJAT////zD38EJPMPf0QkEPMPf0QkIPMPf0QkMPMPf0QkQPMPf0QkUPMPf0QkYPMPf0QkcPMPf4QkgAAAAPMPf4QkkAAAAPMPf4QkoAAAAPMPf4QksAAAAPMPf4QkwAAAAPMPf4Qk0AAAAPMPf4Qk4AAAAImMJPAAAACJjCT0AAAAiYwk+AAAAI2kJPwAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
 .p2align 6"#,
-        vg_ffdh_prepare_wide = sym super::ffdh::vg_ffdh_prepare_wide::vg_ffdh_prepare_wide,
-        vg_rsa_mont_mul_at = sym super::rsa::vg_rsa_mont_mul_at::vg_rsa_mont_mul_at,
+        vg_ffdh_prepare_wide = sym super::ffdh::internal_ffdh::vg_ffdh_prepare_wide,
+        vg_rsa_mont_mul_at = sym super::rsa::internal_rsa::vg_rsa_mont_mul_at,
         VG_FFDH_VETTED_GROUPS_X86 = sym super::consts::VG_FFDH_VETTED_GROUPS_X86,
     )
 }
@@ -1623,7 +1623,7 @@ jne 220b
 je 20b
 .base64 "i05Mi0Y8iQG4AAAAAIlBBItGSIt2IGYP78C5AAAAAI2kJMz+///zD38EJPMPf0QkEPMPf0QkIPMPf0QkMPMPf0QkQPMPf0QkUPMPf0QkYPMPf0QkcPMPf4QkgAAAAPMPf4QkkAAAAPMPf4QkoAAAAPMPf4QksAAAAPMPf4QkwAAAAPMPf4Qk0AAAAPMPf4Qk4AAAAPMPf4Qk8AAAAPMPf4QkAAEAAPMPf4QkEAEAAPMPf4QkIAEAAImMJDABAACNpCQ0AQAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
 .p2align 6"#,
-        vg_ffdh_generate_key_cached = sym super::ffdh::vg_ffdh_generate_key_cached::vg_ffdh_generate_key_cached,
+        vg_ffdh_generate_key_cached = sym super::ffdh::internal_ffdh::vg_ffdh_generate_key_cached,
     )
 }
 
@@ -1742,38 +1742,10 @@ jne 214b
 je 20b
 .base64 "i04oi0ZIiQG4AAAAAIlBBItGRIt2IGYP78C5AAAAAI2kJNz+///zD38EJPMPf0QkEPMPf0QkIPMPf0QkMPMPf0QkQPMPf0QkUPMPf0QkYPMPf0QkcPMPf4QkgAAAAPMPf4QkkAAAAPMPf4QkoAAAAPMPf4QksAAAAPMPf4QkwAAAAPMPf4Qk0AAAAPMPf4Qk4AAAAPMPf4Qk8AAAAPMPf4QkAAEAAPMPf4QkEAEAAImMJCABAACNpCQkAQAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
 .p2align 6"#,
-        vg_ffdh_parameter_candidate_sieved = sym super::ffdh::vg_ffdh_parameter_candidate_sieved::vg_ffdh_parameter_candidate_sieved,
+        vg_ffdh_parameter_candidate_sieved = sym super::ffdh::internal_ffdh::vg_ffdh_parameter_candidate_sieved,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_ffdh_generate_key_cached.rs"]
-pub(crate) mod vg_ffdh_generate_key_cached;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ffdh_ladder_two_wide.rs"]
-pub(crate) mod vg_ffdh_ladder_two_wide;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ffdh_parameter_candidate_sieved.rs"]
-pub(crate) mod vg_ffdh_parameter_candidate_sieved;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ffdh_prepare_public_wide.rs"]
-pub(crate) mod vg_ffdh_prepare_public_wide;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ffdh_prepare_wide.rs"]
-pub(crate) mod vg_ffdh_prepare_wide;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ffdh_window_q_wide.rs"]
-pub(crate) mod vg_ffdh_window_q_wide;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ffdh_window_top_wide.rs"]
-pub(crate) mod vg_ffdh_window_top_wide;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ffdh_window_wide.rs"]
-pub(crate) mod vg_ffdh_window_wide;
+#[path = "internal/internal_ffdh.rs"]
+pub(crate) mod internal_ffdh;

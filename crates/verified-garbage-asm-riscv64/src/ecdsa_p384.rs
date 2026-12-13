@@ -156,17 +156,17 @@ call {vg_p384_add_mod_n}
 call {vg_p384_sub_mod_n}
 .base64 "AU6DPgQ0M27eAYM+hDQzbt4Bgz4ENTNu3gGDPoQ1M27eAYM+BDYzbt4Bgz6ENjNu3gGBTrOOzkGz7s4Bk97+A5OI/v+TyPj/kwL0f4OyEgiz8hIBEwT0f6MwVAgTBBSAAU6DPgRDM27eAYM+hEMzbt4Bgz4ERDNu3gGDPoREM27eAYM+BEUzbt4Bgz6ERTNu3gGBTrOOzkGz7s4Bk97+A5OI/v+TAvR/g7ISCLPyEgETBPR/ozBUCBMEFIATBfR/AzUVCAWJgzCEAQM5BAEEZIM5BAIAYGFhgUJdcQqDIzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwIjMFMEIzRTBGFhASWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPgoA="
 .option pop"#,
-        vg_p384_check_point = sym super::ec_p384_compressed::vg_p384_check_point::vg_p384_check_point,
-        vg_p384_mul_mod_n = sym super::ecdsa_p384::vg_p384_mul_mod_n::vg_p384_mul_mod_n,
-        vg_p384_inv_mod_n = sym super::ecdsa_p384::vg_p384_inv_mod_n::vg_p384_inv_mod_n,
-        vg_p384_mul = sym super::ecdh_p384::vg_p384_mul::vg_p384_mul,
-        vg_p384_mul_g = sym super::ec_p384::vg_p384_mul_g::vg_p384_mul_g,
-        vg_p384_mul_mod_p = sym super::ec_p384::vg_p384_mul_mod_p::vg_p384_mul_mod_p,
-        vg_p384_add_mod_p = sym super::ec_p384::vg_p384_add_mod_p::vg_p384_add_mod_p,
-        vg_p384_sub_mod_p = sym super::ec_p384::vg_p384_sub_mod_p::vg_p384_sub_mod_p,
-        vg_p384_inv_mod_p = sym super::ec_p384::vg_p384_inv_mod_p::vg_p384_inv_mod_p,
-        vg_p384_add_mod_n = sym super::ecdsa_p384::vg_p384_add_mod_n::vg_p384_add_mod_n,
-        vg_p384_sub_mod_n = sym super::ecdsa_p384::vg_p384_sub_mod_n::vg_p384_sub_mod_n,
+        vg_p384_check_point = sym super::ec_p384::internal_p384::vg_p384_check_point,
+        vg_p384_mul_mod_n = sym super::ec_p384::internal_p384::vg_p384_mul_mod_n,
+        vg_p384_inv_mod_n = sym super::ec_p384::internal_p384::vg_p384_inv_mod_n,
+        vg_p384_mul = sym super::ec_p384::internal_p384::vg_p384_mul,
+        vg_p384_mul_g = sym super::ec_p384::internal_p384::vg_p384_mul_g,
+        vg_p384_mul_mod_p = sym super::ec_p384::internal_p384::vg_p384_mul_mod_p,
+        vg_p384_add_mod_p = sym super::ec_p384::internal_p384::vg_p384_add_mod_p,
+        vg_p384_sub_mod_p = sym super::ec_p384::internal_p384::vg_p384_sub_mod_p,
+        vg_p384_inv_mod_p = sym super::ec_p384::internal_p384::vg_p384_inv_mod_p,
+        vg_p384_add_mod_n = sym super::ec_p384::internal_p384::vg_p384_add_mod_n,
+        vg_p384_sub_mod_n = sym super::ec_p384::internal_p384::vg_p384_sub_mod_n,
     )
 }
 
@@ -226,27 +226,11 @@ bnez t6, 21b
 bnez t2, 26b
 .base64 "EwEBQAElgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
 .option pop"#,
-        vg_p384_add_mod_n = sym super::ecdsa_p384::vg_p384_add_mod_n::vg_p384_add_mod_n,
-        vg_ecdsa_p384_sign_k = sym super::ecdsa_p384::vg_ecdsa_p384_sign_k::vg_ecdsa_p384_sign_k,
+        vg_p384_add_mod_n = sym super::ec_p384::internal_p384::vg_p384_add_mod_n,
+        vg_ecdsa_p384_sign_k = sym super::ecdsa_p384::internal_ecdsa_p384::vg_ecdsa_p384_sign_k,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_ecdsa_p384_sign_k.rs"]
-pub(crate) mod vg_ecdsa_p384_sign_k;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p384_add_mod_n.rs"]
-pub(crate) mod vg_p384_add_mod_n;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p384_inv_mod_n.rs"]
-pub(crate) mod vg_p384_inv_mod_n;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p384_mul_mod_n.rs"]
-pub(crate) mod vg_p384_mul_mod_n;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p384_sub_mod_n.rs"]
-pub(crate) mod vg_p384_sub_mod_n;
+#[path = "internal/internal_ecdsa_p384.rs"]
+pub(crate) mod internal_ecdsa_p384;

@@ -26,7 +26,7 @@ pub(crate) unsafe extern "C" fn vg_ec_p256_compress_public_key(out: *mut [u8; 33
 call {vg_p256_check_point}
 .base64 "ToSDOARcgzIETJPyEgCJArPyEgEjAFkAgzKER7PyEgET04IDowBpABPTAgMjAWkAE9OCAqMBaQAT0wICIwJpABPTggGjAmkAE9MCASMDaQAT04IAowNpABPTAgAjBGkAgzIER7PyEgET04IDowRpABPTAgMjBWkAE9OCAqMFaQAT0wICIwZpABPTggGjBmkAE9MCASMHaQAT04IAowdpABPTAgAjCGkAgzKERrPyEgET04IDowhpABPTAgMjCWkAE9OCAqMJaQAT0wICIwppABPTggGjCmkAE9MCASMLaQAT04IAowtpABPTAgAjDGkAgzIERrPyEgET04IDowxpABPTAgMjDWkAE9OCAqMNaQAT0wICIw5pABPTggGjDmkAE9MCASMPaQAT04IAow9pABPTAgAjAGkCAzUEXAWJgzCEAQM5BAEEZIM5BAIAYIFCASWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPgoA="
 .option pop"#,
-        vg_p256_check_point = sym super::ec_p256_compressed::vg_p256_check_point::vg_p256_check_point,
+        vg_p256_check_point = sym super::ec_p256::internal_p256::vg_p256_check_point,
     )
 }
 
@@ -79,12 +79,8 @@ call {vg_p256_mul_mod_p}
 call {vg_p256_sub_mod_p}
 .base64 "AU6DPgQ4M27eAYM+hDgzbt4Bgz4EOTNu3gGDPoQ5M27eAYFOs47OQbPuzgGT3v4Dk4j+/4MyBFyz8hIBIzBUXIMyBCoDMwQYs8JiAJPyEgABQ7MIU0CDMgQqAzMELDNDUwAzcxMBs8JiACMwVC6DMoQqAzOELDNDUwAzcxMBs8JiACM0VC6DMgQrAzMELTNDUwAzcxMBs8JiACM4VC6DMoQrAzOELTNDUwAzcxMBs8JiACM8VC6DMgQuAzMEGLPCYgCT8hIAk4jy/4MyBFyz8hIBIzBUXIM4BFyRQrPyEgEjAFkAgzKER7PyEgET04IDowBpABPTAgMjAWkAE9OCAqMBaQAT0wICIwJpABPTggGjAmkAE9MCASMDaQAT04IAowNpABPTAgAjBGkAgzIER7PyEgET04IDowRpABPTAgMjBWkAE9OCAqMFaQAT0wICIwZpABPTggGjBmkAE9MCASMHaQAT04IAowdpABPTAgAjCGkAgzKERrPyEgET04IDowhpABPTAgMjCWkAE9OCAqMJaQAT0wICIwppABPTggGjCmkAE9MCASMLaQAT04IAowtpABPTAgAjDGkAgzIERrPyEgET04IDowxpABPTAgMjDWkAE9OCAqMNaQAT0wICIw5pABPTggGjDmkAE9MCASMPaQAT04IAow9pABPTAgAjAGkCgzKEL7PyEgET04IDowBpAhPTAgMjAWkCE9OCAqMBaQIT0wICIwJpAhPTggGjAmkCE9MCASMDaQIT04IAowNpAhPTAgAjBGkCgzIEL7PyEgET04IDowRpAhPTAgMjBWkCE9OCAqMFaQIT0wICIwZpAhPTggGjBmkCE9MCASMHaQIT04IAowdpAhPTAgAjCGkCgzKELrPyEgET04IDowhpAhPTAgMjCWkCE9OCAqMJaQIT0wICIwppAhPTggGjCmkCE9MCASMLaQIT04IAowtpAhPTAgAjDGkCgzIELrPyEgET04IDowxpAhPTAgMjDWkCE9OCAqMNaQIT0wICIw5pAhPTggGjDmkCE9MCASMPaQIT04IAow9pAhPTAgAjAGkEAzUEXAWJgzCEAQM5BAEEZIM5BAIAYIFCASWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPgoA="
 .option pop"#,
-        vg_p256_mul_mod_p = sym super::ec_p256::vg_p256_mul_mod_p::vg_p256_mul_mod_p,
-        vg_p256_add_mod_p = sym super::ec_p256::vg_p256_add_mod_p::vg_p256_add_mod_p,
-        vg_p256_sub_mod_p = sym super::ec_p256::vg_p256_sub_mod_p::vg_p256_sub_mod_p,
+        vg_p256_mul_mod_p = sym super::ec_p256::internal_p256::vg_p256_mul_mod_p,
+        vg_p256_add_mod_p = sym super::ec_p256::internal_p256::vg_p256_add_mod_p,
+        vg_p256_sub_mod_p = sym super::ec_p256::internal_p256::vg_p256_sub_mod_p,
     )
 }
-
-#[rustfmt::skip]
-#[path = "internal/vg_p256_check_point.rs"]
-pub(crate) mod vg_p256_check_point;

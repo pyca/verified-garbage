@@ -83,16 +83,12 @@ bl {vg_secp256k1_mul4_mod_p}
 .inst 0xd2800007,0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c,0xd280000d,0xd280000e
 .inst 0xd280000f,0xd2800010,0xd2800011,0x6f00e41d,0x6f00e41f,0xea01003f,0x11000000,0xd65f03c0
 .p2align 6",
-        vg_secp256k1_mul = sym super::ec_secp256k1::vg_secp256k1_mul::vg_secp256k1_mul,
-        vg_inv4 = sym super::ec_brainpoolp224r1::vg_inv4::vg_inv4,
-        vg_secp256k1_mul4_mod_p = sym super::ec_secp256k1::vg_secp256k1_mul4_mod_p::vg_secp256k1_mul4_mod_p,
+        vg_secp256k1_mul = sym super::ec_secp256k1::internal_secp256k1::vg_secp256k1_mul,
+        vg_inv4 = sym super::ec_brainpoolp224r1::internal_inv4::vg_inv4,
+        vg_secp256k1_mul4_mod_p = sym super::ec_secp256k1::internal_secp256k1::vg_secp256k1_mul4_mod_p,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_secp256k1_mul.rs"]
-pub(crate) mod vg_secp256k1_mul;
-
-#[rustfmt::skip]
-#[path = "internal/vg_secp256k1_mul4_mod_p.rs"]
-pub(crate) mod vg_secp256k1_mul4_mod_p;
+#[path = "internal/internal_secp256k1.rs"]
+pub(crate) mod internal_secp256k1;

@@ -186,14 +186,14 @@ cbnz x3, 228b
 .inst 0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41d,0x6f00e41e,0x6f00e41f
 .inst 0xea01003f,0x11000000,0xd65f03c0
 .p2align 6",
-        vg_mont_r2_pub = sym super::ffdh::vg_mont_r2_pub::vg_mont_r2_pub,
-        vg_mont_r2_norm = sym super::ffdh::vg_mont_r2_norm::vg_mont_r2_norm,
-        vg_mont_r2_start = sym super::dsa::vg_mont_r2_start::vg_mont_r2_start,
-        vg_rsa_square_4_4 = sym super::rsa::vg_rsa_square_4_4::vg_rsa_square_4_4,
-        vg_rsa_mul_6_4_7 = sym super::rsa::vg_rsa_mul_6_4_7::vg_rsa_mul_6_4_7,
-        vg_rsa_mul_5_1_4 = sym super::rsa::vg_rsa_mul_5_1_4::vg_rsa_mul_5_1_4,
-        vg_rsa_square_6_6 = sym super::rsa::vg_rsa_square_6_6::vg_rsa_square_6_6,
-        vg_rsa_mul_6_5_1 = sym super::rsa::vg_rsa_mul_6_5_1::vg_rsa_mul_6_5_1,
+        vg_mont_r2_pub = sym super::dsa::internal_mont::vg_mont_r2_pub,
+        vg_mont_r2_norm = sym super::dsa::internal_mont::vg_mont_r2_norm,
+        vg_mont_r2_start = sym super::dsa::internal_mont::vg_mont_r2_start,
+        vg_rsa_square_4_4 = sym super::rsa::internal_rsa::vg_rsa_square_4_4,
+        vg_rsa_mul_6_4_7 = sym super::rsa::internal_rsa::vg_rsa_mul_6_4_7,
+        vg_rsa_mul_5_1_4 = sym super::rsa::internal_rsa::vg_rsa_mul_5_1_4,
+        vg_rsa_square_6_6 = sym super::rsa::internal_rsa::vg_rsa_square_6_6,
+        vg_rsa_mul_6_5_1 = sym super::rsa::internal_rsa::vg_rsa_mul_6_5_1,
         VG_FFDH_VETTED_GROUPS_A64 = sym super::consts::VG_FFDH_VETTED_GROUPS_A64,
     )
 }
@@ -311,7 +311,7 @@ cbz x9, 20b
 .inst 0x6f00e419,0x6f00e41a,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x11000000,0xd10103ff
 .inst 0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0x910103ff,0xd65f03c0
 .p2align 6",
-        vg_ffdh_generate_key_cached = sym super::ffdh::vg_ffdh_generate_key_cached::vg_ffdh_generate_key_cached,
+        vg_ffdh_generate_key_cached = sym super::ffdh::internal_ffdh::vg_ffdh_generate_key_cached,
     )
 }
 
@@ -462,10 +462,10 @@ b 21f
 .inst 0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e
 .inst 0x6f00e41f,0xea01003f,0x11000000,0xd65f03c0
 .p2align 6",
-        vg_mont_r2 = sym super::dsa::vg_mont_r2::vg_mont_r2,
-        vg_mont_r2_start = sym super::dsa::vg_mont_r2_start::vg_mont_r2_start,
-        vg_rsa_square_4_4 = sym super::rsa::vg_rsa_square_4_4::vg_rsa_square_4_4,
-        vg_ffdh_pow = sym super::ffdh::vg_ffdh_pow::vg_ffdh_pow,
+        vg_mont_r2 = sym super::dsa::internal_mont::vg_mont_r2,
+        vg_mont_r2_start = sym super::dsa::internal_mont::vg_mont_r2_start,
+        vg_rsa_square_4_4 = sym super::rsa::internal_rsa::vg_rsa_square_4_4,
+        vg_ffdh_pow = sym super::ffdh::internal_ffdh::vg_ffdh_pow,
     )
 }
 
@@ -784,11 +784,11 @@ b 27f
 .inst 0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e
 .inst 0x6f00e41f,0xea01003f,0x11000000,0xd65f03c0
 .p2align 6",
-        vg_mont_mul_words = sym super::dsa::vg_mont_mul_words::vg_mont_mul_words,
-        vg_mont_r2 = sym super::dsa::vg_mont_r2::vg_mont_r2,
-        vg_mont_r2_start = sym super::dsa::vg_mont_r2_start::vg_mont_r2_start,
-        vg_rsa_square_4_4 = sym super::rsa::vg_rsa_square_4_4::vg_rsa_square_4_4,
-        vg_ffdh_pow = sym super::ffdh::vg_ffdh_pow::vg_ffdh_pow,
+        vg_mont_mul_words = sym super::dsa::internal_mont::vg_mont_mul_words,
+        vg_mont_r2 = sym super::dsa::internal_mont::vg_mont_r2,
+        vg_mont_r2_start = sym super::dsa::internal_mont::vg_mont_r2_start,
+        vg_rsa_square_4_4 = sym super::rsa::internal_rsa::vg_rsa_square_4_4,
+        vg_ffdh_pow = sym super::ffdh::internal_ffdh::vg_ffdh_pow,
         VG_FFDH_VETTED_GROUPS_A64 = sym super::consts::VG_FFDH_VETTED_GROUPS_A64,
     )
 }
@@ -922,10 +922,10 @@ b 21f
 .inst 0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e
 .inst 0x6f00e41f,0xea01003f,0x11000000,0xd65f03c0
 .p2align 6",
-        vg_mont_r2 = sym super::dsa::vg_mont_r2::vg_mont_r2,
-        vg_mont_r2_start = sym super::dsa::vg_mont_r2_start::vg_mont_r2_start,
-        vg_rsa_square_4_4 = sym super::rsa::vg_rsa_square_4_4::vg_rsa_square_4_4,
-        vg_ffdh_pow = sym super::ffdh::vg_ffdh_pow::vg_ffdh_pow,
+        vg_mont_r2 = sym super::dsa::internal_mont::vg_mont_r2,
+        vg_mont_r2_start = sym super::dsa::internal_mont::vg_mont_r2_start,
+        vg_rsa_square_4_4 = sym super::rsa::internal_rsa::vg_rsa_square_4_4,
+        vg_ffdh_pow = sym super::ffdh::internal_ffdh::vg_ffdh_pow,
     )
 }
 
@@ -1136,10 +1136,10 @@ b 21f
 .inst 0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e
 .inst 0x6f00e41f,0xea01003f,0x11000000,0xd65f03c0
 .p2align 6",
-        vg_mont_r2 = sym super::dsa::vg_mont_r2::vg_mont_r2,
-        vg_mont_r2_start = sym super::dsa::vg_mont_r2_start::vg_mont_r2_start,
-        vg_rsa_square_4_4 = sym super::rsa::vg_rsa_square_4_4::vg_rsa_square_4_4,
-        vg_ffdh_pow = sym super::ffdh::vg_ffdh_pow::vg_ffdh_pow,
+        vg_mont_r2 = sym super::dsa::internal_mont::vg_mont_r2,
+        vg_mont_r2_start = sym super::dsa::internal_mont::vg_mont_r2_start,
+        vg_rsa_square_4_4 = sym super::rsa::internal_rsa::vg_rsa_square_4_4,
+        vg_ffdh_pow = sym super::ffdh::internal_ffdh::vg_ffdh_pow,
     )
 }
 
@@ -1330,10 +1330,10 @@ b 21f
 .inst 0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e
 .inst 0x6f00e41f,0xea01003f,0x11000000,0xd65f03c0
 .p2align 6",
-        vg_mont_r2 = sym super::dsa::vg_mont_r2::vg_mont_r2,
-        vg_mont_r2_start = sym super::dsa::vg_mont_r2_start::vg_mont_r2_start,
-        vg_rsa_square_4_4 = sym super::rsa::vg_rsa_square_4_4::vg_rsa_square_4_4,
-        vg_ffdh_pow = sym super::ffdh::vg_ffdh_pow::vg_ffdh_pow,
+        vg_mont_r2 = sym super::dsa::internal_mont::vg_mont_r2,
+        vg_mont_r2_start = sym super::dsa::internal_mont::vg_mont_r2_start,
+        vg_rsa_square_4_4 = sym super::rsa::internal_rsa::vg_rsa_square_4_4,
+        vg_ffdh_pow = sym super::ffdh::internal_ffdh::vg_ffdh_pow,
     )
 }
 
@@ -1457,34 +1457,14 @@ cbz x9, 20b
 .inst 0x6f00e419,0x6f00e41a,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x11000000,0xd10083ff
 .inst 0x6f00e41f,0x910003e9,0xad007d3f,0x910083ff,0xd65f03c0
 .p2align 6",
-        vg_ffdh_parameter_candidate_sieved = sym super::ffdh::vg_ffdh_parameter_candidate_sieved::vg_ffdh_parameter_candidate_sieved,
+        vg_ffdh_parameter_candidate_sieved = sym super::ffdh::internal_ffdh::vg_ffdh_parameter_candidate_sieved,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_ffdh_generate_key_cached.rs"]
-pub(crate) mod vg_ffdh_generate_key_cached;
+#[path = "internal/internal_ffdh.rs"]
+pub(crate) mod internal_ffdh;
 
 #[rustfmt::skip]
-#[path = "internal/vg_ffdh_parameter_candidate_sieved.rs"]
-pub(crate) mod vg_ffdh_parameter_candidate_sieved;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ffdh_pow.rs"]
-pub(crate) mod vg_ffdh_pow;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ffdh_sieve.rs"]
-pub(crate) mod vg_ffdh_sieve;
-
-#[rustfmt::skip]
-#[path = "internal/vg_miller_rabin_round.rs"]
-pub(crate) mod vg_miller_rabin_round;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mont_r2_norm.rs"]
-pub(crate) mod vg_mont_r2_norm;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mont_r2_pub.rs"]
-pub(crate) mod vg_mont_r2_pub;
+#[path = "internal/internal_miller.rs"]
+pub(crate) mod internal_miller;

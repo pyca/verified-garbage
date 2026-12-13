@@ -36,28 +36,12 @@ call {vg_p384_mul_mod_p}
 call {vg_p384_mul_mod_p}
 .base64 "AU6DPgQ0M27eAYM+hDQzbt4Bgz4ENTNu3gGDPoQ1M27eAYM+BDYzbt4Bgz6ENjNu3gGBTrOOzkGz7s4Bk97+A5OI/v+TyPj/kwL0f4OyEgiz8hIBEwT0f6MwVAgTBBSAkwj0f4O4GAiRQrPyEgEjAFkAgzKEPLPyEgET04IDowBpABPTAgMjAWkAE9OCAqMBaQAT0wICIwJpABPTggGjAmkAE9MCASMDaQAT04IAowNpABPTAgAjBGkAgzIEPLPyEgET04IDowRpABPTAgMjBWkAE9OCAqMFaQAT0wICIwZpABPTggGjBmkAE9MCASMHaQAT04IAowdpABPTAgAjCGkAgzKEO7PyEgET04IDowhpABPTAgMjCWkAE9OCAqMJaQAT0wICIwppABPTggGjCmkAE9MCASMLaQAT04IAowtpABPTAgAjDGkAgzIEO7PyEgET04IDowxpABPTAgMjDWkAE9OCAqMNaQAT0wICIw5pABPTggGjDmkAE9MCASMPaQAT04IAow9pABPTAgAjAGkCgzKEOrPyEgET04IDowBpAhPTAgMjAWkCE9OCAqMBaQIT0wICIwJpAhPTggGjAmkCE9MCASMDaQIT04IAowNpAhPTAgAjBGkCgzIEOrPyEgET04IDowRpAhPTAgMjBWkCE9OCAqMFaQIT0wICIwZpAhPTggGjBmkCE9MCASMHaQIT04IAowdpAhPTAgAjCGkCgzKEQrPyEgET04IDowhpAhPTAgMjCWkCE9OCAqMJaQIT0wICIwppAhPTggGjCmkCE9MCASMLaQIT04IAowtpAhPTAgAjDGkCgzIEQrPyEgET04IDowxpAhPTAgMjDWkCE9OCAqMNaQIT0wICIw5pAhPTggGjDmkCE9MCASMPaQIT04IAow9pAhPTAgAjAGkEgzKEQbPyEgET04IDowBpBBPTAgMjAWkEE9OCAqMBaQQT0wICIwJpBBPTggGjAmkEE9MCASMDaQQT04IAowNpBBPTAgAjBGkEgzIEQbPyEgET04IDowRpBBPTAgMjBWkEE9OCAqMFaQQT0wICIwZpBBPTggGjBmkEE9MCASMHaQQT04IAowdpBBPTAgAjCGkEgzKEQLPyEgET04IDowhpBBPTAgMjCWkEE9OCAqMJaQQT0wICIwppBBPTggGjCmkEE9MCASMLaQQT04IAowtpBBPTAgAjDGkEgzIEQLPyEgET04IDowxpBBPTAgMjDWkEE9OCAqMNaQQT0wICIw5pBBPTggGjDmkEE9MCASMPaQQT04IAow9pBBPTAgAjAGkGEwX0fwM1FQgFiYMwhAEDOQQBBGSDOQQCAGCBQgElgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
 .option pop"#,
-        vg_p384_mul_g = sym super::ec_p384::vg_p384_mul_g::vg_p384_mul_g,
-        vg_p384_inv_mod_p = sym super::ec_p384::vg_p384_inv_mod_p::vg_p384_inv_mod_p,
-        vg_p384_mul_mod_p = sym super::ec_p384::vg_p384_mul_mod_p::vg_p384_mul_mod_p,
+        vg_p384_mul_g = sym super::ec_p384::internal_p384::vg_p384_mul_g,
+        vg_p384_inv_mod_p = sym super::ec_p384::internal_p384::vg_p384_inv_mod_p,
+        vg_p384_mul_mod_p = sym super::ec_p384::internal_p384::vg_p384_mul_mod_p,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_p384_add_mod_p.rs"]
-pub(crate) mod vg_p384_add_mod_p;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p384_inv_mod_p.rs"]
-pub(crate) mod vg_p384_inv_mod_p;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p384_mul_g.rs"]
-pub(crate) mod vg_p384_mul_g;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p384_mul_mod_p.rs"]
-pub(crate) mod vg_p384_mul_mod_p;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p384_sub_mod_p.rs"]
-pub(crate) mod vg_p384_sub_mod_p;
+#[path = "internal/internal_p384.rs"]
+pub(crate) mod internal_p384;

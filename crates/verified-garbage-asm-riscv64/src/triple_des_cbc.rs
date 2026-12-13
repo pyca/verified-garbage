@@ -52,8 +52,8 @@ bnez t2, 26b
 bnez t2, 27b
 .base64 "EwEBPAFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
 .option pop"#,
-        vg_triple_des_prepare = sym super::triple_des::vg_triple_des_prepare::vg_triple_des_prepare,
-        vg_triple_des_block_encrypt = sym super::triple_des::vg_triple_des_block_encrypt::vg_triple_des_block_encrypt,
+        vg_triple_des_prepare = sym super::triple_des::internal_triple_des::vg_triple_des_prepare,
+        vg_triple_des_block_encrypt = sym super::triple_des::internal_triple_des::vg_triple_des_block_encrypt,
     )
 }
 
@@ -266,8 +266,8 @@ bnez t2, 246b
 bnez t2, 247b
 .base64 "IzBTACM0UwAjOFMAIzxTABMBAUYBRYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
 .option pop"#,
-        vg_triple_des_modes_prepare = sym super::triple_des::vg_triple_des_modes_prepare::vg_triple_des_modes_prepare,
-        vg_triple_des_modes_crypt_decrypt = sym super::triple_des::vg_triple_des_modes_crypt_decrypt::vg_triple_des_modes_crypt_decrypt,
-        vg_triple_des_block_decrypt = sym super::triple_des::vg_triple_des_block_decrypt::vg_triple_des_block_decrypt,
+        vg_triple_des_modes_prepare = sym super::triple_des::internal_triple_des::vg_triple_des_modes_prepare,
+        vg_triple_des_modes_crypt_decrypt = sym super::triple_des::internal_triple_des::vg_triple_des_modes_crypt_decrypt,
+        vg_triple_des_block_decrypt = sym super::triple_des::internal_triple_des::vg_triple_des_block_decrypt,
     )
 }

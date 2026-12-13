@@ -52,14 +52,10 @@ bl {vg_brainpoolp320r1_mul_mod_p}
 .base64 "uAWAOJAFoDjgAMA4"
 bl {vg_brainpoolp320r1_mul_mod_p}
 .base64 "AAAAOP//AGD//wBkAQDAOEAF44BoAAOBFALnfFA46HwUMud8IgDmeEQF44BsAAOBFALnfFA46HwUMud8IgDmeEgF44BwAAOBFALnfFA46HwUMud8IgDmeEwF44B0AAOBFALnfFA46HwUMud8IgDmeFAF44B4AAOBFALnfFA46HwUMud8IgDmeFQF44B8AAOBFALnfFA46HwUMud8IgDmeFgF44CAAAOBFALnfFA46HwUMud8IgDmeFwF44CEAAOBFALnfFA46HwUMud8IgDmeGAF44CIAAOBFALnfFA46HwUMud8IgDmeGQF44CMAAOBFALnfFA46HwUMud8IgDmeP//pjh4K6l8QAWj6EgFg+h4I6V8UAWD6HgjpXxYBYPoeCOlfGAFg+h4I6V8AACAOFAghXx4K4R84A+EeAAAoDhQKKR8OEilfCAHg+g4KIR8IAeD+MACo+jIAoPoeCOlfNACg+h4I6V82AKD6HgjpXzgAoPoeCOlfAAAgDhQIIV8eCuEfOAPhHgAAKA4UCikfCAHg+g4KIR8IAeD+CAHQ+m4BYPoOFCEfCAAwDgoNY58wAWD6DhQhHwYAMA4KDWOfMgFg+g4UIR8EADAOCg1jnzQBYPoOFCEfAgAwDgoNY582AWD6DhQhHwAAMA4KDWOfAEAgDg4IER9EAAD6KYDCHwAAMPpCADj63gjg3wAAAA4xgdjeCIAY3gAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDkUAAB8IACATg==""#,
-        vg_brainpoolp320r1_validate = sym super::ec_brainpoolp320r1_compressed::vg_brainpoolp320r1_validate::vg_brainpoolp320r1_validate,
-        vg_brainpoolp320r1_windows = sym super::ecdh_brainpoolp320r1::vg_brainpoolp320r1_windows::vg_brainpoolp320r1_windows,
-        vg_brainpoolp320r1_inv_mod_p = sym super::ec_brainpoolp320r1::vg_brainpoolp320r1_inv_mod_p::vg_brainpoolp320r1_inv_mod_p,
-        vg_brainpoolp320r1_mul_mod_p = sym super::ec_brainpoolp320r1::vg_brainpoolp320r1_mul_mod_p::vg_brainpoolp320r1_mul_mod_p,
+        vg_brainpoolp320r1_validate = sym super::ec_brainpoolp320r1::internal_brainpoolp320r1::vg_brainpoolp320r1_validate,
+        vg_brainpoolp320r1_windows = sym super::ec_brainpoolp320r1::internal_brainpoolp320r1::vg_brainpoolp320r1_windows,
+        vg_brainpoolp320r1_inv_mod_p = sym super::ec_brainpoolp320r1::internal_brainpoolp320r1::vg_brainpoolp320r1_inv_mod_p,
+        vg_brainpoolp320r1_mul_mod_p = sym super::ec_brainpoolp320r1::internal_brainpoolp320r1::vg_brainpoolp320r1_mul_mod_p,
         VG_BRAINPOOLP320R1_FRAME_CONSTS = sym super::consts::VG_BRAINPOOLP320R1_FRAME_CONSTS,
     )
 }
-
-#[rustfmt::skip]
-#[path = "internal/vg_brainpoolp320r1_windows.rs"]
-pub(crate) mod vg_brainpoolp320r1_windows;

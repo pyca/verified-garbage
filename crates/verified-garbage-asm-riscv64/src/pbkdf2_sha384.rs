@@ -52,13 +52,9 @@ bnez s5, 21b
 bnez t2, 24b
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCEwEBZwFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
 .option pop"#,
-        vg_hmac_sha384_init_core = sym super::hmac_sha384::vg_hmac_sha384_init_core::vg_hmac_sha384_init_core,
-        vg_sha512_update_core = sym super::sha512::vg_sha512_update_core::vg_sha512_update_core,
-        vg_hmac_sha384_finalize_core = sym super::hmac_sha384::vg_hmac_sha384_finalize_core::vg_hmac_sha384_finalize_core,
-        vg_pbkdf2_hmac_sha384_iterate = sym super::pbkdf2_sha384::vg_pbkdf2_hmac_sha384_iterate::vg_pbkdf2_hmac_sha384_iterate,
+        vg_hmac_sha384_init_core = sym super::hmac_sha384::internal_hmac_sha384::vg_hmac_sha384_init_core,
+        vg_sha512_update_core = sym super::sha512::internal_sha512::vg_sha512_update_core,
+        vg_hmac_sha384_finalize_core = sym super::hmac_sha384::internal_hmac_sha384::vg_hmac_sha384_finalize_core,
+        vg_pbkdf2_hmac_sha384_iterate = sym super::pbkdf2_md5::internal_pbkdf2::vg_pbkdf2_hmac_sha384_iterate,
     )
 }
-
-#[rustfmt::skip]
-#[path = "internal/vg_pbkdf2_hmac_sha384_iterate.rs"]
-pub(crate) mod vg_pbkdf2_hmac_sha384_iterate;

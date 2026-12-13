@@ -63,8 +63,8 @@ cbnz x24, 21b
 cbnz x10, 25b
 .inst 0x3d80013f,0x913443ff,0xd65f03c0
 .p2align 6",
-        vg_camellia_prepare_keys = sym super::camellia::vg_camellia_prepare_keys::vg_camellia_prepare_keys,
-        vg_camellia_crypt_prepared = sym super::camellia::vg_camellia_crypt_prepared::vg_camellia_crypt_prepared,
+        vg_camellia_prepare_keys = sym super::camellia::internal_camellia::vg_camellia_prepare_keys,
+        vg_camellia_crypt_prepared = sym super::camellia::internal_camellia::vg_camellia_crypt_prepared,
     )
 }
 
@@ -108,10 +108,10 @@ cbnz x23, 21b
 cbnz x10, 22b
 .inst 0x3d80013f,0x3d80053f,0x913583ff,0xd65f03c0
 .p2align 6",
-        vg_camellia_ctr_core = sym super::camellia_ctr::vg_camellia_ctr_core::vg_camellia_ctr_core,
+        vg_camellia_ctr_core = sym super::camellia_ctr::internal_camellia_ctr::vg_camellia_ctr_core,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_camellia_ctr_core.rs"]
-pub(crate) mod vg_camellia_ctr_core;
+#[path = "internal/internal_camellia_ctr.rs"]
+pub(crate) mod internal_camellia_ctr;

@@ -68,9 +68,9 @@ bl {vg_hmac_sha512_init_scratch}
 .base64 "IAAB6DAAITimAwh8IACBOQAAADgAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4gACMOewHDHyAAIw57AcMfIAAjDnsBwx8AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAADPiIAAz4kAAM+JgADPigAAz4qAAM+LAADPi4AAz4QAchOA=="
 b 21b"#,
         vg_sha512_init = sym super::sha512::vg_sha512_init,
-        vg_sha512_update_scratch = sym super::sha512::vg_sha512_update_scratch::vg_sha512_update_scratch,
-        vg_sha512_finalize_scratch = sym super::sha512::vg_sha512_finalize_scratch::vg_sha512_finalize_scratch,
-        vg_hmac_sha512_init_scratch = sym super::hmac_sha512::vg_hmac_sha512_init_scratch::vg_hmac_sha512_init_scratch,
+        vg_sha512_update_scratch = sym super::sha512::internal_sha512::vg_sha512_update_scratch,
+        vg_sha512_finalize_scratch = sym super::sha512::internal_sha512::vg_sha512_finalize_scratch,
+        vg_hmac_sha512_init_scratch = sym super::hmac_sha512::internal_hmac_sha512::vg_hmac_sha512_init_scratch,
     )
 }
 
@@ -98,23 +98,11 @@ bl {vg_sha512_update_scratch}
 .base64 "AAB0OMAAgDgQAbU4AADVOA=="
 bl {vg_sha512_finalize_scratch}
 .base64 "EAEVgQAAF5EUARWBBAAXkRgBFYEIABeRHAEVgQwAF5EgARWBEAAXkSQBFYEUABeRKAEVgRgAF5EsARWBHAAXkTABFYEgABeRNAEVgSQAF5E4ARWBKAAXkTwBFYEsABeRQAEVgTAAF5FEARWBNAAXkUgBFYE4ABeRTAEVgTwAF5HgAJXq8ADV6vgA9eoAARXrCAE16+gAteogAAHoMAAhOKYDCHxwByE4AAAAOGH4IfggAIE5AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHwAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4oAchOAAAYDgAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDnEBAAQxAwhEMQUQhDEHGMQxCSEEMQspRDENMYQxDznEMRECBHETCkRxFRKEcRcaxHEZIwRxGytEcR0zhHEfO8RxIQQEsSMMRLElFISxJxzEiAAgE4=""#,
-        vg_sha512_finalize_scratch = sym super::sha512::vg_sha512_finalize_scratch::vg_sha512_finalize_scratch,
-        vg_sha512_update_scratch = sym super::sha512::vg_sha512_update_scratch::vg_sha512_update_scratch,
+        vg_sha512_finalize_scratch = sym super::sha512::internal_sha512::vg_sha512_finalize_scratch,
+        vg_sha512_update_scratch = sym super::sha512::internal_sha512::vg_sha512_update_scratch,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_hmac_sha512_finalize_scratch.rs"]
-pub(crate) mod vg_hmac_sha512_finalize_scratch;
-
-#[rustfmt::skip]
-#[path = "internal/vg_hmac_sha512_init_any_scratch.rs"]
-pub(crate) mod vg_hmac_sha512_init_any_scratch;
-
-#[rustfmt::skip]
-#[path = "internal/vg_hmac_sha512_init_core.rs"]
-pub(crate) mod vg_hmac_sha512_init_core;
-
-#[rustfmt::skip]
-#[path = "internal/vg_hmac_sha512_init_scratch.rs"]
-pub(crate) mod vg_hmac_sha512_init_scratch;
+#[path = "internal/internal_hmac_sha512.rs"]
+pub(crate) mod internal_hmac_sha512;

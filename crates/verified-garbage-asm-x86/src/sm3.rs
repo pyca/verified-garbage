@@ -99,7 +99,7 @@ call {vg_sm3_compress}
 jne 20b
 .base64 "i0QkGItYcItwdIt4eItofI2kJLwAAABmD+/AjaQkMP////MPfwQk8w9/RCQQ8w9/RCQg8w9/RCQw8w9/RCRA8w9/RCRQ8w9/RCRg8w9/RCRw8w9/hCSAAAAA8w9/hCSQAAAA8w9/hCSgAAAA8w9/hCSwAAAA8w9/hCTAAAAAjaQk0AAAALgAAAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
 .p2align 6"#,
-        vg_sm3_compress = sym super::sm3::vg_sm3_compress::vg_sm3_compress,
+        vg_sm3_compress = sym super::sm3::internal_sm3::vg_sm3_compress,
     )
 }
 
@@ -152,10 +152,10 @@ call {vg_sm3_compress}
 je 22b
 .base64 "i4WIAAAAiwsPyYkIi0sED8mJSASLSwgPyYlICItLDA/JiUgMi0sQD8mJSBCLSxQPyYlIFItLGA/JiUgYi0scD8mJSByLXXCLdXSLfXiLbXyNpCS4AAAAZg/vwLkAAAAAjaQkNP////MPfwQk8w9/RCQQ8w9/RCQg8w9/RCQw8w9/RCRA8w9/RCRQ8w9/RCRg8w9/RCRw8w9/hCSAAAAA8w9/hCSQAAAA8w9/hCSgAAAA8w9/hCSwAAAAiYwkwAAAAImMJMQAAACJjCTIAAAAjaQkzAAAALgAAAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
 .p2align 6"#,
-        vg_sm3_compress = sym super::sm3::vg_sm3_compress::vg_sm3_compress,
+        vg_sm3_compress = sym super::sm3::internal_sm3::vg_sm3_compress,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_sm3_compress.rs"]
-pub(crate) mod vg_sm3_compress;
+#[path = "internal/internal_sm3.rs"]
+pub(crate) mod internal_sm3;

@@ -281,10 +281,10 @@ bnez t2, 264b
 bnez t2, 265b
 .base64 "EwEBTEEBEwEBfwFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
 .option pop"#,
-        vg_camellia_modes_prepare_encrypt_24 = sym super::camellia::vg_camellia_modes_prepare_encrypt_24::vg_camellia_modes_prepare_encrypt_24,
-        vg_camellia_modes_crypt_24 = sym super::camellia::vg_camellia_modes_crypt_24::vg_camellia_modes_crypt_24,
-        vg_camellia_modes_prepare_encrypt_18 = sym super::camellia::vg_camellia_modes_prepare_encrypt_18::vg_camellia_modes_prepare_encrypt_18,
-        vg_camellia_modes_crypt_18 = sym super::camellia::vg_camellia_modes_crypt_18::vg_camellia_modes_crypt_18,
+        vg_camellia_modes_prepare_encrypt_24 = sym super::camellia::internal_camellia::vg_camellia_modes_prepare_encrypt_24,
+        vg_camellia_modes_crypt_24 = sym super::camellia::internal_camellia::vg_camellia_modes_crypt_24,
+        vg_camellia_modes_prepare_encrypt_18 = sym super::camellia::internal_camellia::vg_camellia_modes_prepare_encrypt_18,
+        vg_camellia_modes_crypt_18 = sym super::camellia::internal_camellia::vg_camellia_modes_crypt_18,
     )
 }
 

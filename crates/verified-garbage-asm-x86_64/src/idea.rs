@@ -76,7 +76,7 @@ call {vg_idea_inverse}
 call {vg_idea_inverse}
 .base64 "SMHiMEkJ0kyJVmBmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9Ig+wISIPECDHAMckx0jH2Mf9FMcBFMclFMdJFMdvD"
 .p2align 6"#,
-        vg_idea_inverse = sym super::idea::vg_idea_inverse::vg_idea_inverse,
+        vg_idea_inverse = sym super::idea::internal_idea::vg_idea_inverse,
     )
 }
 
@@ -109,13 +109,5 @@ jne 21b
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_idea_inverse.rs"]
-pub(crate) mod vg_idea_inverse;
-
-#[rustfmt::skip]
-#[path = "internal/vg_idea_mode_crypt.rs"]
-pub(crate) mod vg_idea_mode_crypt;
-
-#[rustfmt::skip]
-#[path = "internal/vg_idea_mode_prepare.rs"]
-pub(crate) mod vg_idea_mode_prepare;
+#[path = "internal/internal_idea.rs"]
+pub(crate) mod internal_idea;

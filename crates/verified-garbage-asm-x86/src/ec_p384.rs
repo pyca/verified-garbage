@@ -58,24 +58,12 @@ call {vg_p384_mul_mod_p}
 call {vg_p384_mul_mod_p}
 .base64 "WFhYWIuXQAYAACtXcIuXRAYAABtXdIuXSAYAABtXeIuXTAYAABtXfIuXUAYAABuXgAAAAIuXVAYAABuXhAAAAIuXWAYAABuXiAAAAIuXXAYAABuXjAAAAIuXYAYAABuXkAAAAIuXZAYAABuXlAAAAIuXaAYAABuXmAAAAIuXbAYAABuXnAAAABnAicOLl0AGAAALl0QGAAALl0gGAAALl0wGAAALl1AGAAALl1QGAAALl1gGAAALl1wGAAALl2AGAAALl2QGAAALl2gGAAALl2wGAAC5AAAAACnRGdIh2ouHgAgAACHQiYeACAAAi5dAAwAAC5dEAwAAC5dIAwAAC5dMAwAAC5dQAwAAC5dUAwAAC5dYAwAAC5dcAwAAC5dgAwAAC5dkAwAAC5doAwAAC5dsAwAAuQAAAAAp0RnSi4eACAAAIdCJh4AIAACLj4AIAACLXCQEuAQAAAAhyIgDi4fQBgAAIcgPyIlDLYuH1AYAACHID8iJQymLh9gGAAAhyA/IiUMli4fcBgAAIcgPyIlDIYuH4AYAACHID8iJQx2Lh+QGAAAhyA/IiUMZi4foBgAAIcgPyIlDFYuH7AYAACHID8iJQxGLh/AGAAAhyA/IiUMNi4f0BgAAIcgPyIlDCYuH+AYAACHID8iJQwWLh/wGAAAhyA/IiUMBi4dQCAAAIcgPyIlDXYuHVAgAACHID8iJQ1mLh1gIAAAhyA/IiUNVi4dcCAAAIcgPyIlDUYuHYAgAACHID8iJQ02Lh2QIAAAhyA/IiUNJi4doCAAAIcgPyIlDRYuHbAgAACHID8iJQ0GLh3AIAAAhyA/IiUM9i4d0CAAAIcgPyIlDOYuHeAgAACHID8iJQzWLh3wIAAAhyA/IiUMxiciD4AGJ+osai3IEi2oMi3oIZg/vwLkAAAAAjWQk6PMPfwQkiUwkEIlMJBSNZCQYugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
 .p2align 6"#,
-        vg_p384_comb = sym super::ec_p384::vg_p384_comb::vg_p384_comb,
-        vg_p384_mul_mod_p = sym super::ec_p384::vg_p384_mul_mod_p::vg_p384_mul_mod_p,
+        vg_p384_comb = sym super::ec_p384::internal_p384::vg_p384_comb,
+        vg_p384_mul_mod_p = sym super::ec_p384::internal_p384::vg_p384_mul_mod_p,
         VG_P384_COMB = sym super::consts::VG_P384_COMB,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_p384_add_mod_p.rs"]
-pub(crate) mod vg_p384_add_mod_p;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p384_comb.rs"]
-pub(crate) mod vg_p384_comb;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p384_mul_mod_p.rs"]
-pub(crate) mod vg_p384_mul_mod_p;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p384_sub_mod_p.rs"]
-pub(crate) mod vg_p384_sub_mod_p;
+#[path = "internal/internal_p384.rs"]
+pub(crate) mod internal_p384;

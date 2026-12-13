@@ -36,28 +36,12 @@ call {vg_brainpoolp256r1_mul_mod_p}
 call {vg_brainpoolp256r1_mul_mod_p}
 .base64 "AU6DPgQkM27eAYM+hCQzbt4Bgz4EJTNu3gGDPoQlM27eAYFOs47OQbPuzgGT3v4Dk4j+/5PI+P+DMgRcs/ISASMwVFyDOARckUKz8hIBIwBZAIMyhCmz8hIBE9OCA6MAaQAT0wIDIwFpABPTggKjAWkAE9MCAiMCaQAT04IBowJpABPTAgEjA2kAE9OCAKMDaQAT0wIAIwRpAIMyBCmz8hIBE9OCA6MEaQAT0wIDIwVpABPTggKjBWkAE9MCAiMGaQAT04IBowZpABPTAgEjB2kAE9OCAKMHaQAT0wIAIwhpAIMyhCiz8hIBE9OCA6MIaQAT0wIDIwlpABPTggKjCWkAE9MCAiMKaQAT04IBowppABPTAgEjC2kAE9OCAKMLaQAT0wIAIwxpAIMyBCiz8hIBE9OCA6MMaQAT0wIDIw1pABPTggKjDWkAE9MCAiMOaQAT04IBow5pABPTAgEjD2kAE9OCAKMPaQAT0wIAIwBpAoMyhC2z8hIBE9OCA6MAaQIT0wIDIwFpAhPTggKjAWkCE9MCAiMCaQIT04IBowJpAhPTAgEjA2kCE9OCAKMDaQIT0wIAIwRpAoMyBC2z8hIBE9OCA6MEaQIT0wIDIwVpAhPTggKjBWkCE9MCAiMGaQIT04IBowZpAhPTAgEjB2kCE9OCAKMHaQIT0wIAIwhpAoMyhCyz8hIBE9OCA6MIaQIT0wIDIwlpAhPTggKjCWkCE9MCAiMKaQIT04IBowppAhPTAgEjC2kCE9OCAKMLaQIT0wIAIwxpAoMyBCyz8hIBE9OCA6MMaQIT0wIDIw1pAhPTggKjDWkCE9MCAiMOaQIT04IBow5pAhPTAgEjD2kCE9OCAKMPaQIT0wIAIwBpBAM1BFwFiYMwhAEDOQQBBGSDOQQCAGCBQgElgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
 .option pop"#,
-        vg_brainpoolp256r1_mul_g = sym super::ec_brainpoolp256r1::vg_brainpoolp256r1_mul_g::vg_brainpoolp256r1_mul_g,
-        vg_brainpoolp256r1_inv_mod_p = sym super::ec_brainpoolp256r1::vg_brainpoolp256r1_inv_mod_p::vg_brainpoolp256r1_inv_mod_p,
-        vg_brainpoolp256r1_mul_mod_p = sym super::ec_brainpoolp256r1::vg_brainpoolp256r1_mul_mod_p::vg_brainpoolp256r1_mul_mod_p,
+        vg_brainpoolp256r1_mul_g = sym super::ec_brainpoolp256r1::internal_brainpoolp256r1::vg_brainpoolp256r1_mul_g,
+        vg_brainpoolp256r1_inv_mod_p = sym super::ec_brainpoolp256r1::internal_brainpoolp256r1::vg_brainpoolp256r1_inv_mod_p,
+        vg_brainpoolp256r1_mul_mod_p = sym super::ec_brainpoolp256r1::internal_brainpoolp256r1::vg_brainpoolp256r1_mul_mod_p,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_brainpoolp256r1_add_mod_p.rs"]
-pub(crate) mod vg_brainpoolp256r1_add_mod_p;
-
-#[rustfmt::skip]
-#[path = "internal/vg_brainpoolp256r1_inv_mod_p.rs"]
-pub(crate) mod vg_brainpoolp256r1_inv_mod_p;
-
-#[rustfmt::skip]
-#[path = "internal/vg_brainpoolp256r1_mul_g.rs"]
-pub(crate) mod vg_brainpoolp256r1_mul_g;
-
-#[rustfmt::skip]
-#[path = "internal/vg_brainpoolp256r1_mul_mod_p.rs"]
-pub(crate) mod vg_brainpoolp256r1_mul_mod_p;
-
-#[rustfmt::skip]
-#[path = "internal/vg_brainpoolp256r1_sub_mod_p.rs"]
-pub(crate) mod vg_brainpoolp256r1_sub_mod_p;
+#[path = "internal/internal_brainpoolp256r1.rs"]
+pub(crate) mod internal_brainpoolp256r1;

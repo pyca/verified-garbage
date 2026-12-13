@@ -95,7 +95,7 @@ bne %cr0, 213b
 211:
 22:
 .base64 "aABb63gAm+uAALvriADb65AA++twAHvrIAAB6DAAITimAwh8wAAhOAAAADgR/yH4IACBOQAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4cAAM+HgADPiAAAz4iAAM+JAADPiYAAz4oAAM+KgADPiwAAz4uAAM+MAADPjIAAz48AAhOAAAYDgAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDkgAIBO""#,
-        vg_blake2s_compress = sym super::blake2s::vg_blake2s_compress::vg_blake2s_compress,
+        vg_blake2s_compress = sym super::blake2s::internal_blake2s::vg_blake2s_compress,
     )
 }
 
@@ -131,10 +131,10 @@ bne %cr0, 23b
 .base64 "AAB6OCAAmjgBAKA4AADfOAEA4DgAABs5"
 bl {vg_blake2s_compress}
 .base64 "AAA66QAAPPkIADrpCAA8+RAAOukQADz5GAA66RgAPPloAFvreACb64AAu+uIANvrkAD763AAe+sgAAHoMAAhOKYDCHzAACE4AAAAOBH/IfggAIE5AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAADPiIAAz4kAAM+JgADPigAAz4qAAM+LAADPi4AAz4wAAM+MgADPjwACE4AABgOAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAOSAAgE4=""#,
-        vg_blake2s_compress = sym super::blake2s::vg_blake2s_compress::vg_blake2s_compress,
+        vg_blake2s_compress = sym super::blake2s::internal_blake2s::vg_blake2s_compress,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_blake2s_compress.rs"]
-pub(crate) mod vg_blake2s_compress;
+#[path = "internal/internal_blake2s.rs"]
+pub(crate) mod internal_blake2s;

@@ -128,7 +128,7 @@ cbnz x22, 21b
 .inst 0x3d80053f,0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x910203ff
 .inst 0xd65f03c0
 .p2align 6",
-        vg_sm3_compress_sm3 = sym super::sm3::vg_sm3_compress_sm3::vg_sm3_compress_sm3,
+        vg_sm3_compress_sm3 = sym super::sm3::internal_sm3::vg_sm3_compress_sm3,
     )
 }
 
@@ -192,7 +192,7 @@ cbz x24, 20b
 .inst 0x6f00e416,0xea01003f,0xd2800000,0xd10203ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f
 .inst 0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x910203ff,0xd65f03c0
 .p2align 6",
-        vg_sm3_compress_sm3 = sym super::sm3::vg_sm3_compress_sm3::vg_sm3_compress_sm3,
+        vg_sm3_compress_sm3 = sym super::sm3::internal_sm3::vg_sm3_compress_sm3,
     )
 }
 
@@ -294,7 +294,7 @@ cbnz x22, 21b
 .inst 0xd2800011,0xea01003f,0xd2800000,0xd10203ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f
 .inst 0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x910203ff,0xd65f03c0
 .p2align 6",
-        vg_sm3_compress = sym super::sm3::vg_sm3_compress::vg_sm3_compress,
+        vg_sm3_compress = sym super::sm3::internal_sm3::vg_sm3_compress,
     )
 }
 
@@ -353,14 +353,10 @@ cbz x24, 20b
 .inst 0xd2800011,0xea01003f,0xd2800000,0xd10203ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f
 .inst 0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x910203ff,0xd65f03c0
 .p2align 6",
-        vg_sm3_compress = sym super::sm3::vg_sm3_compress::vg_sm3_compress,
+        vg_sm3_compress = sym super::sm3::internal_sm3::vg_sm3_compress,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_sm3_compress.rs"]
-pub(crate) mod vg_sm3_compress;
-
-#[rustfmt::skip]
-#[path = "internal/vg_sm3_compress_sm3.rs"]
-pub(crate) mod vg_sm3_compress_sm3;
+#[path = "internal/internal_sm3.rs"]
+pub(crate) mod internal_sm3;

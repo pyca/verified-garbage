@@ -105,7 +105,7 @@ jne 29b
 28:
 .base64 "SYsfSYtvCE2LZxBNi28YTYt3IE2LfyhIgcSIAAAAxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//SIPsCEiB7JgAAABIgcSYAAAASIPECDHAMckx0jH2Mf9FMcBFMclFMdJFMdvD"
 .p2align 6"#,
-        vg_poly1305_blocks_ifma = sym super::poly1305::vg_poly1305_blocks_ifma::vg_poly1305_blocks_ifma,
+        vg_poly1305_blocks_ifma = sym super::poly1305::internal_poly1305::vg_poly1305_blocks_ifma,
     )
 }
 
@@ -162,7 +162,7 @@ jne 29b
 28:
 .base64 "SYsfSYtvCE2LZxBNi28YTYt3IE2LfyhIgcSIAAAAxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//SIPsCEiB7JgAAABIgcSYAAAASIPECDHAMckx0jH2Mf9FMcBFMclFMdJFMdvD"
 .p2align 6"#,
-        vg_poly1305_blocks_avx512 = sym super::poly1305::vg_poly1305_blocks_avx512::vg_poly1305_blocks_avx512,
+        vg_poly1305_blocks_avx512 = sym super::poly1305::internal_poly1305::vg_poly1305_blocks_avx512,
     )
 }
 
@@ -219,7 +219,7 @@ jne 29b
 28:
 .base64 "SYsfSYtvCE2LZxBNi28YTYt3IE2LfyhIgcSIAAAAxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//SIPsCEiB7JgAAABIgcSYAAAASIPECDHAMckx0jH2Mf9FMcBFMclFMdJFMdvD"
 .p2align 6"#,
-        vg_poly1305_blocks_avx2 = sym super::poly1305::vg_poly1305_blocks_avx2::vg_poly1305_blocks_avx2,
+        vg_poly1305_blocks_avx2 = sym super::poly1305::internal_poly1305::vg_poly1305_blocks_avx2,
     )
 }
 
@@ -272,30 +272,10 @@ jne 29b
 28:
 .base64 "SYsfSYtvCE2LZxBNi28YTYt3IE2LfyhIgcSIAAAAZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//SIPsCEiB7JgAAABIgcSYAAAASIPECDHAMckx0jH2Mf9FMcBFMclFMdJFMdvD"
 .p2align 6"#,
-        vg_poly1305_blocks = sym super::poly1305::vg_poly1305_blocks::vg_poly1305_blocks,
+        vg_poly1305_blocks = sym super::poly1305::internal_poly1305::vg_poly1305_blocks,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_poly1305_blocks.rs"]
-pub(crate) mod vg_poly1305_blocks;
-
-#[rustfmt::skip]
-#[path = "internal/vg_poly1305_blocks_avx2.rs"]
-pub(crate) mod vg_poly1305_blocks_avx2;
-
-#[rustfmt::skip]
-#[path = "internal/vg_poly1305_blocks_avx512.rs"]
-pub(crate) mod vg_poly1305_blocks_avx512;
-
-#[rustfmt::skip]
-#[path = "internal/vg_poly1305_blocks_ifma.rs"]
-pub(crate) mod vg_poly1305_blocks_ifma;
-
-#[rustfmt::skip]
-#[path = "internal/vg_poly1305_finalize_scratch.rs"]
-pub(crate) mod vg_poly1305_finalize_scratch;
-
-#[rustfmt::skip]
-#[path = "internal/vg_poly1305_init_core.rs"]
-pub(crate) mod vg_poly1305_init_core;
+#[path = "internal/internal_poly1305.rs"]
+pub(crate) mod internal_poly1305;

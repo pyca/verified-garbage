@@ -35,7 +35,7 @@ jne 21b
 20:
 .base64 "i3QkCIuHmAEAAIkGi4ecAQAAiUYEi5+AAQAAi7eEAQAAi6+MAQAAi7+IAQAAZg/vwLkAAAAA8w9/RCQY8w9/RCQo8w9/RCQ48w9/RCRI8w9/RCRY8w9/RCRo8w9/RCR48w9/hCSIAAAA8w9/hCSYAAAA8w9/hCSoAAAA8w9/hCS4AAAA8w9/hCTIAAAA8w9/hCTYAAAA8w9/hCToAAAA8w9/hCT4AAAA8w9/hCQIAQAA8w9/hCQYAQAA8w9/hCQoAQAA8w9/hCQ4AQAA8w9/hCRIAQAA8w9/hCRYAQAA8w9/hCRoAQAA8w9/hCR4AQAA8w9/hCSIAQAA8w9/hCSYAQAA8w9/hCSoAQAAiYwkuAEAAImMJLwBAACNpCTEAQAAjaQkNP7//7kAAAAAiUwkBIlMJAiJTCQMiUwkEIlMJBSJTCQYiUwkHImMJMgBAACNpCTMAQAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
 .p2align 6"#,
-        vg_blowfish_encrypt_block_ssse3 = sym super::blowfish::vg_blowfish_encrypt_block_ssse3::vg_blowfish_encrypt_block_ssse3,
+        vg_blowfish_encrypt_block_ssse3 = sym super::blowfish::internal_blowfish::vg_blowfish_encrypt_block_ssse3,
     )
 }
 
@@ -152,7 +152,7 @@ jne 29b
 28:
 .base64 "i3QkCIuHaAMAAIkGi4dsAwAAiUYEi59QAwAAi7dUAwAAi69cAwAAi79YAwAAZg/vwLkAAAAA8w9/RCQY8w9/RCQo8w9/RCQ48w9/RCRI8w9/RCRY8w9/RCRo8w9/RCR48w9/hCSIAAAA8w9/hCSYAAAA8w9/hCSoAAAA8w9/hCS4AAAA8w9/hCTIAAAA8w9/hCTYAAAA8w9/hCToAAAA8w9/hCT4AAAA8w9/hCQIAQAA8w9/hCQYAQAA8w9/hCQoAQAA8w9/hCQ4AQAA8w9/hCRIAQAA8w9/hCRYAQAA8w9/hCRoAQAA8w9/hCR4AQAA8w9/hCSIAQAA8w9/hCSYAQAA8w9/hCSoAQAA8w9/hCS4AQAA8w9/hCTIAQAA8w9/hCTYAQAA8w9/hCToAQAA8w9/hCT4AQAA8w9/hCQIAgAA8w9/hCQYAgAA8w9/hCQoAgAA8w9/hCQ4AgAA8w9/hCRIAgAA8w9/hCRYAgAA8w9/hCRoAgAA8w9/hCR4AgAA8w9/hCSIAgAA8w9/hCSYAgAA8w9/hCSoAgAA8w9/hCS4AgAA8w9/hCTIAgAA8w9/hCTYAgAA8w9/hCToAgAA8w9/hCT4AgAA8w9/hCQIAwAA8w9/hCQYAwAA8w9/hCQoAwAA8w9/hCQ4AwAA8w9/hCRIAwAA8w9/hCRYAwAA8w9/hCRoAwAA8w9/hCR4AwAAiYwkiAMAAImMJIwDAACNpCSUAwAAjaQkZPz//7kAAAAAiUwkBIlMJAiJTCQMiUwkEIlMJBSJTCQYiUwkHImMJJgDAACNpCScAwAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
 .p2align 6"#,
-        vg_blowfish_crypt_blocks16_ssse3 = sym super::blowfish::vg_blowfish_crypt_blocks16_ssse3::vg_blowfish_crypt_blocks16_ssse3,
+        vg_blowfish_crypt_blocks16_ssse3 = sym super::blowfish::internal_blowfish::vg_blowfish_crypt_blocks16_ssse3,
     )
 }
 
@@ -247,7 +247,7 @@ jne 21b
 20:
 .base64 "i3QkCIuHmAEAAIkGi4ecAQAAiUYEi5+AAQAAi7eEAQAAi6+MAQAAi7+IAQAAZg/vwLkAAAAA8w9/RCQY8w9/RCQo8w9/RCQ48w9/RCRI8w9/RCRY8w9/RCRo8w9/RCR48w9/hCSIAAAA8w9/hCSYAAAA8w9/hCSoAAAA8w9/hCS4AAAA8w9/hCTIAAAA8w9/hCTYAAAA8w9/hCToAAAA8w9/hCT4AAAA8w9/hCQIAQAA8w9/hCQYAQAA8w9/hCQoAQAA8w9/hCQ4AQAA8w9/hCRIAQAA8w9/hCRYAQAA8w9/hCRoAQAA8w9/hCR4AQAA8w9/hCSIAQAA8w9/hCSYAQAA8w9/hCSoAQAAiYwkuAEAAImMJLwBAACNpCTEAQAAjaQkNP7//7kAAAAAiUwkBIlMJAiJTCQMiUwkEIlMJBSJTCQYiUwkHImMJMgBAACNpCTMAQAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
 .p2align 6"#,
-        vg_blowfish_encrypt_block_ssse3 = sym super::blowfish::vg_blowfish_encrypt_block_ssse3::vg_blowfish_encrypt_block_ssse3,
+        vg_blowfish_encrypt_block_ssse3 = sym super::blowfish::internal_blowfish::vg_blowfish_encrypt_block_ssse3,
     )
 }
 
@@ -352,7 +352,7 @@ jne 21b
 20:
 .base64 "i3QkCIuHmAEAAIkGi4ecAQAAiUYEi5+AAQAAi7eEAQAAi6+MAQAAi7+IAQAAZg/vwLkAAAAA8w9/RCQY8w9/RCQo8w9/RCQ48w9/RCRI8w9/RCRY8w9/RCRo8w9/RCR48w9/hCSIAAAA8w9/hCSYAAAA8w9/hCSoAAAA8w9/hCS4AAAA8w9/hCTIAAAA8w9/hCTYAAAA8w9/hCToAAAA8w9/hCT4AAAA8w9/hCQIAQAA8w9/hCQYAQAA8w9/hCQoAQAA8w9/hCQ4AQAA8w9/hCRIAQAA8w9/hCRYAQAA8w9/hCRoAQAA8w9/hCR4AQAA8w9/hCSIAQAA8w9/hCSYAQAA8w9/hCSoAQAAiYwkuAEAAImMJLwBAACNpCTEAQAAjaQkNP7//7kAAAAAiUwkBIlMJAiJTCQMiUwkEIlMJBSJTCQYiUwkHImMJMgBAACNpCTMAQAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
 .p2align 6"#,
-        vg_blowfish_encrypt_block_ssse3 = sym super::blowfish::vg_blowfish_encrypt_block_ssse3::vg_blowfish_encrypt_block_ssse3,
+        vg_blowfish_encrypt_block_ssse3 = sym super::blowfish::internal_blowfish::vg_blowfish_encrypt_block_ssse3,
     )
 }
 

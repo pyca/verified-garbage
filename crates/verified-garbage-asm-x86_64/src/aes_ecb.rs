@@ -30,8 +30,8 @@ call {vg_aes_decrypt_blocks_vaes}
 call {vg_zeroize_avx_core}
 .base64 "SIsEJEiDxBDF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIg+wITIkcJEiD7BDzD38EJEiDxBBIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_aes_decrypt_blocks_vaes = sym super::aes::vg_aes_decrypt_blocks_vaes::vg_aes_decrypt_blocks_vaes,
-        vg_zeroize_avx_core = sym super::zeroize::vg_zeroize_avx_core::vg_zeroize_avx_core,
+        vg_aes_decrypt_blocks_vaes = sym super::aes::internal_aes::vg_aes_decrypt_blocks_vaes,
+        vg_zeroize_avx_core = sym super::zeroize::internal_zeroize::vg_zeroize_avx_core,
     )
 }
 
@@ -127,8 +127,8 @@ call {vg_aes_decrypt_blocks_aesni}
 call {vg_zeroize_avx_core}
 .base64 "SIsEJEiDxBDF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIg+wITIkcJEiD7BDzD38EJEiDxBBIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_aes_decrypt_blocks_aesni = sym super::aes::vg_aes_decrypt_blocks_aesni::vg_aes_decrypt_blocks_aesni,
-        vg_zeroize_avx_core = sym super::zeroize::vg_zeroize_avx_core::vg_zeroize_avx_core,
+        vg_aes_decrypt_blocks_aesni = sym super::aes::internal_aes::vg_aes_decrypt_blocks_aesni,
+        vg_zeroize_avx_core = sym super::zeroize::internal_zeroize::vg_zeroize_avx_core,
     )
 }
 
@@ -211,8 +211,8 @@ call {vg_aes_decrypt_blocks_aesni}
 call {vg_zeroize_core}
 .base64 "SIsEJEiDxBBmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wITIkcJEiD7BDzD38EJEiDxBBIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_aes_decrypt_blocks_aesni = sym super::aes::vg_aes_decrypt_blocks_aesni::vg_aes_decrypt_blocks_aesni,
-        vg_zeroize_core = sym super::zeroize::vg_zeroize_core::vg_zeroize_core,
+        vg_aes_decrypt_blocks_aesni = sym super::aes::internal_aes::vg_aes_decrypt_blocks_aesni,
+        vg_zeroize_core = sym super::zeroize::internal_zeroize::vg_zeroize_core,
     )
 }
 
@@ -243,8 +243,8 @@ call {vg_aes_encrypt_blocks}
 call {vg_zeroize_avx_core}
 .base64 "SIsEJEiDxBDF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIg+wITIkcJEiD7BDzD38EJEiDxBBIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_aes_encrypt_blocks = sym super::aes::vg_aes_encrypt_blocks::vg_aes_encrypt_blocks,
-        vg_zeroize_avx_core = sym super::zeroize::vg_zeroize_avx_core::vg_zeroize_avx_core,
+        vg_aes_encrypt_blocks = sym super::aes::internal_aes::vg_aes_encrypt_blocks,
+        vg_zeroize_avx_core = sym super::zeroize::internal_zeroize::vg_zeroize_avx_core,
     )
 }
 
@@ -275,8 +275,8 @@ call {vg_aes_decrypt_blocks}
 call {vg_zeroize_avx_core}
 .base64 "SIsEJEiDxBDF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIg+wITIkcJEiD7BDzD38EJEiDxBBIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_aes_decrypt_blocks = sym super::aes::vg_aes_decrypt_blocks::vg_aes_decrypt_blocks,
-        vg_zeroize_avx_core = sym super::zeroize::vg_zeroize_avx_core::vg_zeroize_avx_core,
+        vg_aes_decrypt_blocks = sym super::aes::internal_aes::vg_aes_decrypt_blocks,
+        vg_zeroize_avx_core = sym super::zeroize::internal_zeroize::vg_zeroize_avx_core,
     )
 }
 
@@ -303,8 +303,8 @@ call {vg_aes_encrypt_blocks}
 call {vg_zeroize_core}
 .base64 "SIsEJEiDxBBmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wITIkcJEiD7BDzD38EJEiDxBBIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_aes_encrypt_blocks = sym super::aes::vg_aes_encrypt_blocks::vg_aes_encrypt_blocks,
-        vg_zeroize_core = sym super::zeroize::vg_zeroize_core::vg_zeroize_core,
+        vg_aes_encrypt_blocks = sym super::aes::internal_aes::vg_aes_encrypt_blocks,
+        vg_zeroize_core = sym super::zeroize::internal_zeroize::vg_zeroize_core,
     )
 }
 
@@ -331,7 +331,7 @@ call {vg_aes_decrypt_blocks}
 call {vg_zeroize_core}
 .base64 "SIsEJEiDxBBmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wITIkcJEiD7BDzD38EJEiDxBBIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_aes_decrypt_blocks = sym super::aes::vg_aes_decrypt_blocks::vg_aes_decrypt_blocks,
-        vg_zeroize_core = sym super::zeroize::vg_zeroize_core::vg_zeroize_core,
+        vg_aes_decrypt_blocks = sym super::aes::internal_aes::vg_aes_decrypt_blocks,
+        vg_zeroize_core = sym super::zeroize::internal_zeroize::vg_zeroize_core,
     )
 }

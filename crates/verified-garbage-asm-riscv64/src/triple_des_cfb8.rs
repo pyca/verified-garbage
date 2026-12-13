@@ -41,8 +41,8 @@ bnez t2, 22b
 bnez t2, 23b
 .base64 "EwEBPAFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
 .option pop"#,
-        vg_triple_des_prepare = sym super::triple_des::vg_triple_des_prepare::vg_triple_des_prepare,
-        vg_triple_des_block_encrypt = sym super::triple_des::vg_triple_des_block_encrypt::vg_triple_des_block_encrypt,
+        vg_triple_des_prepare = sym super::triple_des::internal_triple_des::vg_triple_des_prepare,
+        vg_triple_des_block_encrypt = sym super::triple_des::internal_triple_des::vg_triple_des_block_encrypt,
     )
 }
 
@@ -84,7 +84,7 @@ bnez t2, 22b
 bnez t2, 23b
 .base64 "EwEBPAFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
 .option pop"#,
-        vg_triple_des_prepare = sym super::triple_des::vg_triple_des_prepare::vg_triple_des_prepare,
-        vg_triple_des_block_encrypt = sym super::triple_des::vg_triple_des_block_encrypt::vg_triple_des_block_encrypt,
+        vg_triple_des_prepare = sym super::triple_des::internal_triple_des::vg_triple_des_prepare,
+        vg_triple_des_block_encrypt = sym super::triple_des::internal_triple_des::vg_triple_des_block_encrypt,
     )
 }

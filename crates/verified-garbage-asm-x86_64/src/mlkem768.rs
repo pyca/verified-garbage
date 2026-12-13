@@ -88,8 +88,8 @@ call {vg_mlkem768_encaps_h_body_vbmi2}
 call {vg_zeroize_avx_core}
 .base64 "SIsEJEiDxBDF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9iof1A78BiofVA78lioe1A79JioeVA79tiod1A7+RiodVA7+1ioc1A7/ZiocVA7/9iAb1A78BiAbVA78liAa1A79JiAaVA79tiAZ1A7+RiAZVA7+1iAY1A7/ZiAYVA7/9FMdtIg+wITIkcJEiD7DDF/n9EJBDzD38EJEiDxDBIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_mlkem768_encaps_h_body_vbmi2 = sym super::mlkem768::vg_mlkem768_encaps_h_body_vbmi2::vg_mlkem768_encaps_h_body_vbmi2,
-        vg_zeroize_avx_core = sym super::zeroize::vg_zeroize_avx_core::vg_zeroize_avx_core,
+        vg_mlkem768_encaps_h_body_vbmi2 = sym super::mlkem768::internal_mlkem768::vg_mlkem768_encaps_h_body_vbmi2,
+        vg_zeroize_avx_core = sym super::zeroize::internal_zeroize::vg_zeroize_avx_core,
     )
 }
 
@@ -124,8 +124,8 @@ call {vg_mlkem768_encaps_body_vbmi2}
 call {vg_zeroize_avx_core}
 .base64 "SIsEJEiDxBDF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9iof1A78BiofVA78lioe1A79JioeVA79tiod1A7+RiodVA7+1ioc1A7/ZiocVA7/9iAb1A78BiAbVA78liAa1A79JiAaVA79tiAZ1A7+RiAZVA7+1iAY1A7/ZiAYVA7/9FMdtIg+wITIkcJEiD7DDF/n9EJBDzD38EJEiDxDBIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_mlkem768_encaps_body_vbmi2 = sym super::mlkem768::vg_mlkem768_encaps_body_vbmi2::vg_mlkem768_encaps_body_vbmi2,
-        vg_zeroize_avx_core = sym super::zeroize::vg_zeroize_avx_core::vg_zeroize_avx_core,
+        vg_mlkem768_encaps_body_vbmi2 = sym super::mlkem768::internal_mlkem768::vg_mlkem768_encaps_body_vbmi2,
+        vg_zeroize_avx_core = sym super::zeroize::internal_zeroize::vg_zeroize_avx_core,
     )
 }
 
@@ -159,8 +159,8 @@ call {vg_mlkem768_keygen_matrix_body_vbmi2}
 call {vg_zeroize_avx_core}
 .base64 "SIsEJEiDxBDF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9iof1A78BiofVA78lioe1A79JioeVA79tiod1A7+RiodVA7+1ioc1A7/ZiocVA7/9iAb1A78BiAbVA78liAa1A79JiAaVA79tiAZ1A7+RiAZVA7+1iAY1A7/ZiAYVA7/9FMdtIg+wITIkcJEiD7DDF/n9EJBDzD38EJEiDxDBIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_mlkem768_keygen_matrix_body_vbmi2 = sym super::mlkem768::vg_mlkem768_keygen_matrix_body_vbmi2::vg_mlkem768_keygen_matrix_body_vbmi2,
-        vg_zeroize_avx_core = sym super::zeroize::vg_zeroize_avx_core::vg_zeroize_avx_core,
+        vg_mlkem768_keygen_matrix_body_vbmi2 = sym super::mlkem768::internal_mlkem768::vg_mlkem768_keygen_matrix_body_vbmi2,
+        vg_zeroize_avx_core = sym super::zeroize::internal_zeroize::vg_zeroize_avx_core,
     )
 }
 
@@ -193,8 +193,8 @@ call {vg_mlkem768_decaps_matrix_body_vbmi2}
 call {vg_zeroize_avx_core}
 .base64 "SIsEJEiDxBDF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9iof1A78BiofVA78lioe1A79JioeVA79tiod1A7+RiodVA7+1ioc1A7/ZiocVA7/9iAb1A78BiAbVA78liAa1A79JiAaVA79tiAZ1A7+RiAZVA7+1iAY1A7/ZiAYVA7/9FMdtIg+wITIkcJEiD7DDF/n9EJBDzD38EJEiDxDBIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_mlkem768_decaps_matrix_body_vbmi2 = sym super::mlkem768::vg_mlkem768_decaps_matrix_body_vbmi2::vg_mlkem768_decaps_matrix_body_vbmi2,
-        vg_zeroize_avx_core = sym super::zeroize::vg_zeroize_avx_core::vg_zeroize_avx_core,
+        vg_mlkem768_decaps_matrix_body_vbmi2 = sym super::mlkem768::internal_mlkem768::vg_mlkem768_decaps_matrix_body_vbmi2,
+        vg_zeroize_avx_core = sym super::zeroize::internal_zeroize::vg_zeroize_avx_core,
     )
 }
 
@@ -231,8 +231,8 @@ call {vg_mlkem768_encaps_h_body_avx512}
 call {vg_zeroize_avx_core}
 .base64 "SIsEJEiDxBDF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9iof1A78BiofVA78lioe1A79JioeVA79tiod1A7+RiodVA7+1ioc1A7/ZiocVA7/9iAb1A78BiAbVA78liAa1A79JiAaVA79tiAZ1A7+RiAZVA7+1iAY1A7/ZiAYVA7/9FMdtIg+wITIkcJEiD7DDF/n9EJBDzD38EJEiDxDBIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_mlkem768_encaps_h_body_avx512 = sym super::mlkem768::vg_mlkem768_encaps_h_body_avx512::vg_mlkem768_encaps_h_body_avx512,
-        vg_zeroize_avx_core = sym super::zeroize::vg_zeroize_avx_core::vg_zeroize_avx_core,
+        vg_mlkem768_encaps_h_body_avx512 = sym super::mlkem768::internal_mlkem768::vg_mlkem768_encaps_h_body_avx512,
+        vg_zeroize_avx_core = sym super::zeroize::internal_zeroize::vg_zeroize_avx_core,
     )
 }
 
@@ -267,8 +267,8 @@ call {vg_mlkem768_encaps_body_avx512}
 call {vg_zeroize_avx_core}
 .base64 "SIsEJEiDxBDF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9iof1A78BiofVA78lioe1A79JioeVA79tiod1A7+RiodVA7+1ioc1A7/ZiocVA7/9iAb1A78BiAbVA78liAa1A79JiAaVA79tiAZ1A7+RiAZVA7+1iAY1A7/ZiAYVA7/9FMdtIg+wITIkcJEiD7DDF/n9EJBDzD38EJEiDxDBIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_mlkem768_encaps_body_avx512 = sym super::mlkem768::vg_mlkem768_encaps_body_avx512::vg_mlkem768_encaps_body_avx512,
-        vg_zeroize_avx_core = sym super::zeroize::vg_zeroize_avx_core::vg_zeroize_avx_core,
+        vg_mlkem768_encaps_body_avx512 = sym super::mlkem768::internal_mlkem768::vg_mlkem768_encaps_body_avx512,
+        vg_zeroize_avx_core = sym super::zeroize::internal_zeroize::vg_zeroize_avx_core,
     )
 }
 
@@ -302,8 +302,8 @@ call {vg_mlkem768_keygen_matrix_body_avx512}
 call {vg_zeroize_avx_core}
 .base64 "SIsEJEiDxBDF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9iof1A78BiofVA78lioe1A79JioeVA79tiod1A7+RiodVA7+1ioc1A7/ZiocVA7/9iAb1A78BiAbVA78liAa1A79JiAaVA79tiAZ1A7+RiAZVA7+1iAY1A7/ZiAYVA7/9FMdtIg+wITIkcJEiD7DDF/n9EJBDzD38EJEiDxDBIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_mlkem768_keygen_matrix_body_avx512 = sym super::mlkem768::vg_mlkem768_keygen_matrix_body_avx512::vg_mlkem768_keygen_matrix_body_avx512,
-        vg_zeroize_avx_core = sym super::zeroize::vg_zeroize_avx_core::vg_zeroize_avx_core,
+        vg_mlkem768_keygen_matrix_body_avx512 = sym super::mlkem768::internal_mlkem768::vg_mlkem768_keygen_matrix_body_avx512,
+        vg_zeroize_avx_core = sym super::zeroize::internal_zeroize::vg_zeroize_avx_core,
     )
 }
 
@@ -336,8 +336,8 @@ call {vg_mlkem768_decaps_matrix_body_avx512}
 call {vg_zeroize_avx_core}
 .base64 "SIsEJEiDxBDF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9iof1A78BiofVA78lioe1A79JioeVA79tiod1A7+RiodVA7+1ioc1A7/ZiocVA7/9iAb1A78BiAbVA78liAa1A79JiAaVA79tiAZ1A7+RiAZVA7+1iAY1A7/ZiAYVA7/9FMdtIg+wITIkcJEiD7DDF/n9EJBDzD38EJEiDxDBIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_mlkem768_decaps_matrix_body_avx512 = sym super::mlkem768::vg_mlkem768_decaps_matrix_body_avx512::vg_mlkem768_decaps_matrix_body_avx512,
-        vg_zeroize_avx_core = sym super::zeroize::vg_zeroize_avx_core::vg_zeroize_avx_core,
+        vg_mlkem768_decaps_matrix_body_avx512 = sym super::mlkem768::internal_mlkem768::vg_mlkem768_decaps_matrix_body_avx512,
+        vg_zeroize_avx_core = sym super::zeroize::internal_zeroize::vg_zeroize_avx_core,
     )
 }
 
@@ -374,8 +374,8 @@ call {vg_mlkem768_encaps_h_body_avx2}
 call {vg_zeroize_avx_core}
 .base64 "SIsEJEiDxBDF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIg+wITIkcJEiD7DDF/n9EJBDzD38EJEiDxDBIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_mlkem768_encaps_h_body_avx2 = sym super::mlkem768::vg_mlkem768_encaps_h_body_avx2::vg_mlkem768_encaps_h_body_avx2,
-        vg_zeroize_avx_core = sym super::zeroize::vg_zeroize_avx_core::vg_zeroize_avx_core,
+        vg_mlkem768_encaps_h_body_avx2 = sym super::mlkem768::internal_mlkem768::vg_mlkem768_encaps_h_body_avx2,
+        vg_zeroize_avx_core = sym super::zeroize::internal_zeroize::vg_zeroize_avx_core,
     )
 }
 
@@ -410,8 +410,8 @@ call {vg_mlkem768_encaps_body_avx2}
 call {vg_zeroize_avx_core}
 .base64 "SIsEJEiDxBDF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIg+wITIkcJEiD7DDF/n9EJBDzD38EJEiDxDBIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_mlkem768_encaps_body_avx2 = sym super::mlkem768::vg_mlkem768_encaps_body_avx2::vg_mlkem768_encaps_body_avx2,
-        vg_zeroize_avx_core = sym super::zeroize::vg_zeroize_avx_core::vg_zeroize_avx_core,
+        vg_mlkem768_encaps_body_avx2 = sym super::mlkem768::internal_mlkem768::vg_mlkem768_encaps_body_avx2,
+        vg_zeroize_avx_core = sym super::zeroize::internal_zeroize::vg_zeroize_avx_core,
     )
 }
 
@@ -445,8 +445,8 @@ call {vg_mlkem768_keygen_matrix_body_avx2}
 call {vg_zeroize_avx_core}
 .base64 "SIsEJEiDxBDF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIg+wITIkcJEiD7DDF/n9EJBDzD38EJEiDxDBIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_mlkem768_keygen_matrix_body_avx2 = sym super::mlkem768::vg_mlkem768_keygen_matrix_body_avx2::vg_mlkem768_keygen_matrix_body_avx2,
-        vg_zeroize_avx_core = sym super::zeroize::vg_zeroize_avx_core::vg_zeroize_avx_core,
+        vg_mlkem768_keygen_matrix_body_avx2 = sym super::mlkem768::internal_mlkem768::vg_mlkem768_keygen_matrix_body_avx2,
+        vg_zeroize_avx_core = sym super::zeroize::internal_zeroize::vg_zeroize_avx_core,
     )
 }
 
@@ -479,8 +479,8 @@ call {vg_mlkem768_decaps_matrix_body_avx2}
 call {vg_zeroize_avx_core}
 .base64 "SIsEJEiDxBDF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIg+wITIkcJEiD7DDF/n9EJBDzD38EJEiDxDBIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_mlkem768_decaps_matrix_body_avx2 = sym super::mlkem768::vg_mlkem768_decaps_matrix_body_avx2::vg_mlkem768_decaps_matrix_body_avx2,
-        vg_zeroize_avx_core = sym super::zeroize::vg_zeroize_avx_core::vg_zeroize_avx_core,
+        vg_mlkem768_decaps_matrix_body_avx2 = sym super::mlkem768::internal_mlkem768::vg_mlkem768_decaps_matrix_body_avx2,
+        vg_zeroize_avx_core = sym super::zeroize::internal_zeroize::vg_zeroize_avx_core,
     )
 }
 
@@ -517,8 +517,8 @@ call {vg_mlkem768_encaps_h_body}
 call {vg_zeroize_avx_core}
 .base64 "SIsEJEiDxBDF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIg+wITIkcJEiD7DDF/n9EJBDzD38EJEiDxDBIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_mlkem768_encaps_h_body = sym super::mlkem768::vg_mlkem768_encaps_h_body::vg_mlkem768_encaps_h_body,
-        vg_zeroize_avx_core = sym super::zeroize::vg_zeroize_avx_core::vg_zeroize_avx_core,
+        vg_mlkem768_encaps_h_body = sym super::mlkem768::internal_mlkem768::vg_mlkem768_encaps_h_body,
+        vg_zeroize_avx_core = sym super::zeroize::internal_zeroize::vg_zeroize_avx_core,
     )
 }
 
@@ -553,8 +553,8 @@ call {vg_mlkem768_encaps_body}
 call {vg_zeroize_avx_core}
 .base64 "SIsEJEiDxBDF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIg+wITIkcJEiD7DDF/n9EJBDzD38EJEiDxDBIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_mlkem768_encaps_body = sym super::mlkem768::vg_mlkem768_encaps_body::vg_mlkem768_encaps_body,
-        vg_zeroize_avx_core = sym super::zeroize::vg_zeroize_avx_core::vg_zeroize_avx_core,
+        vg_mlkem768_encaps_body = sym super::mlkem768::internal_mlkem768::vg_mlkem768_encaps_body,
+        vg_zeroize_avx_core = sym super::zeroize::internal_zeroize::vg_zeroize_avx_core,
     )
 }
 
@@ -588,8 +588,8 @@ call {vg_mlkem768_keygen_body}
 call {vg_zeroize_avx_core}
 .base64 "SIsEJEiDxBDF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIg+wITIkcJEiD7DDF/n9EJBDzD38EJEiDxDBIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_mlkem768_keygen_body = sym super::mlkem768::vg_mlkem768_keygen_body::vg_mlkem768_keygen_body,
-        vg_zeroize_avx_core = sym super::zeroize::vg_zeroize_avx_core::vg_zeroize_avx_core,
+        vg_mlkem768_keygen_body = sym super::mlkem768::internal_mlkem768::vg_mlkem768_keygen_body,
+        vg_zeroize_avx_core = sym super::zeroize::internal_zeroize::vg_zeroize_avx_core,
     )
 }
 
@@ -622,8 +622,8 @@ call {vg_mlkem768_decaps_body}
 call {vg_zeroize_avx_core}
 .base64 "SIsEJEiDxBDF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIg+wITIkcJEiD7DDF/n9EJBDzD38EJEiDxDBIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_mlkem768_decaps_body = sym super::mlkem768::vg_mlkem768_decaps_body::vg_mlkem768_decaps_body,
-        vg_zeroize_avx_core = sym super::zeroize::vg_zeroize_avx_core::vg_zeroize_avx_core,
+        vg_mlkem768_decaps_body = sym super::mlkem768::internal_mlkem768::vg_mlkem768_decaps_body,
+        vg_zeroize_avx_core = sym super::zeroize::internal_zeroize::vg_zeroize_avx_core,
     )
 }
 
@@ -656,8 +656,8 @@ call {vg_mlkem768_encaps_h_body}
 call {vg_zeroize_core}
 .base64 "SIsEJEiDxBBmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wITIkcJEiD7DDzD39EJCDzD39EJBDzD38EJEiDxDBIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_mlkem768_encaps_h_body = sym super::mlkem768::vg_mlkem768_encaps_h_body::vg_mlkem768_encaps_h_body,
-        vg_zeroize_core = sym super::zeroize::vg_zeroize_core::vg_zeroize_core,
+        vg_mlkem768_encaps_h_body = sym super::mlkem768::internal_mlkem768::vg_mlkem768_encaps_h_body,
+        vg_zeroize_core = sym super::zeroize::internal_zeroize::vg_zeroize_core,
     )
 }
 
@@ -688,8 +688,8 @@ call {vg_mlkem768_encaps_body}
 call {vg_zeroize_core}
 .base64 "SIsEJEiDxBBmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wITIkcJEiD7DDzD39EJCDzD39EJBDzD38EJEiDxDBIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_mlkem768_encaps_body = sym super::mlkem768::vg_mlkem768_encaps_body::vg_mlkem768_encaps_body,
-        vg_zeroize_core = sym super::zeroize::vg_zeroize_core::vg_zeroize_core,
+        vg_mlkem768_encaps_body = sym super::mlkem768::internal_mlkem768::vg_mlkem768_encaps_body,
+        vg_zeroize_core = sym super::zeroize::internal_zeroize::vg_zeroize_core,
     )
 }
 
@@ -719,8 +719,8 @@ call {vg_mlkem768_keygen_body}
 call {vg_zeroize_core}
 .base64 "SIsEJEiDxBBmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wITIkcJEiD7DDzD39EJCDzD39EJBDzD38EJEiDxDBIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_mlkem768_keygen_body = sym super::mlkem768::vg_mlkem768_keygen_body::vg_mlkem768_keygen_body,
-        vg_zeroize_core = sym super::zeroize::vg_zeroize_core::vg_zeroize_core,
+        vg_mlkem768_keygen_body = sym super::mlkem768::internal_mlkem768::vg_mlkem768_keygen_body,
+        vg_zeroize_core = sym super::zeroize::internal_zeroize::vg_zeroize_core,
     )
 }
 
@@ -749,147 +749,11 @@ call {vg_mlkem768_decaps_body}
 call {vg_zeroize_core}
 .base64 "SIsEJEiDxBBmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wITIkcJEiD7DDzD39EJCDzD39EJBDzD38EJEiDxDBIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_mlkem768_decaps_body = sym super::mlkem768::vg_mlkem768_decaps_body::vg_mlkem768_decaps_body,
-        vg_zeroize_core = sym super::zeroize::vg_zeroize_core::vg_zeroize_core,
+        vg_mlkem768_decaps_body = sym super::mlkem768::internal_mlkem768::vg_mlkem768_decaps_body,
+        vg_zeroize_core = sym super::zeroize::internal_zeroize::vg_zeroize_core,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_mlkem16_sample8_squeeze_g_avx512.rs"]
-pub(crate) mod vg_mlkem16_sample8_squeeze_g_avx512;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mlkem16_sample_g_avx2.rs"]
-pub(crate) mod vg_mlkem16_sample_g_avx2;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mlkem16_sample_hash2_avx2.rs"]
-pub(crate) mod vg_mlkem16_sample_hash2_avx2;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mlkem16_sample_hash2_avx512.rs"]
-pub(crate) mod vg_mlkem16_sample_hash2_avx512;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mlkem16_sample_hash2_vbmi2.rs"]
-pub(crate) mod vg_mlkem16_sample_hash2_vbmi2;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mlkem16_sample_prf_avx2.rs"]
-pub(crate) mod vg_mlkem16_sample_prf_avx2;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mlkem16_sample_prf_avx512.rs"]
-pub(crate) mod vg_mlkem16_sample_prf_avx512;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mlkem16_sample_prf_vbmi2.rs"]
-pub(crate) mod vg_mlkem16_sample_prf_vbmi2;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mlkem768_decaps_body.rs"]
-pub(crate) mod vg_mlkem768_decaps_body;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mlkem768_decaps_matrix_body_avx2.rs"]
-pub(crate) mod vg_mlkem768_decaps_matrix_body_avx2;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mlkem768_decaps_matrix_body_avx512.rs"]
-pub(crate) mod vg_mlkem768_decaps_matrix_body_avx512;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mlkem768_decaps_matrix_body_vbmi2.rs"]
-pub(crate) mod vg_mlkem768_decaps_matrix_body_vbmi2;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mlkem768_decrypt_mul.rs"]
-pub(crate) mod vg_mlkem768_decrypt_mul;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mlkem768_encaps_body.rs"]
-pub(crate) mod vg_mlkem768_encaps_body;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mlkem768_encaps_body_avx2.rs"]
-pub(crate) mod vg_mlkem768_encaps_body_avx2;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mlkem768_encaps_body_avx512.rs"]
-pub(crate) mod vg_mlkem768_encaps_body_avx512;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mlkem768_encaps_body_vbmi2.rs"]
-pub(crate) mod vg_mlkem768_encaps_body_vbmi2;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mlkem768_encaps_h_body.rs"]
-pub(crate) mod vg_mlkem768_encaps_h_body;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mlkem768_encaps_h_body_avx2.rs"]
-pub(crate) mod vg_mlkem768_encaps_h_body_avx2;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mlkem768_encaps_h_body_avx512.rs"]
-pub(crate) mod vg_mlkem768_encaps_h_body_avx512;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mlkem768_encaps_h_body_vbmi2.rs"]
-pub(crate) mod vg_mlkem768_encaps_h_body_vbmi2;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mlkem768_encrypt_mul.rs"]
-pub(crate) mod vg_mlkem768_encrypt_mul;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mlkem768_keygen_body.rs"]
-pub(crate) mod vg_mlkem768_keygen_body;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mlkem768_keygen_matrix_body_avx2.rs"]
-pub(crate) mod vg_mlkem768_keygen_matrix_body_avx2;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mlkem768_keygen_matrix_body_avx512.rs"]
-pub(crate) mod vg_mlkem768_keygen_matrix_body_avx512;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mlkem768_keygen_matrix_body_vbmi2.rs"]
-pub(crate) mod vg_mlkem768_keygen_matrix_body_vbmi2;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mlkem768_keygen_mul.rs"]
-pub(crate) mod vg_mlkem768_keygen_mul;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mlkem768_kpke_decrypt.rs"]
-pub(crate) mod vg_mlkem768_kpke_decrypt;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mlkem768_kpke_decrypt_avx512.rs"]
-pub(crate) mod vg_mlkem768_kpke_decrypt_avx512;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mlkem768_kpke_encrypt.rs"]
-pub(crate) mod vg_mlkem768_kpke_encrypt;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mlkem768_kpke_encrypt_avx512.rs"]
-pub(crate) mod vg_mlkem768_kpke_encrypt_avx512;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mlkem768_kpke_keygen_ntt.rs"]
-pub(crate) mod vg_mlkem768_kpke_keygen_ntt;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mlkem768_kpke_keygen_ntt_avx512.rs"]
-pub(crate) mod vg_mlkem768_kpke_keygen_ntt_avx512;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mlkem768_kpke_keygen_row.rs"]
-pub(crate) mod vg_mlkem768_kpke_keygen_row;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mlkem768_kpke_keygen_row_avx512.rs"]
-pub(crate) mod vg_mlkem768_kpke_keygen_row_avx512;
+#[path = "internal/internal_mlkem768.rs"]
+pub(crate) mod internal_mlkem768;

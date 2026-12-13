@@ -36,28 +36,12 @@ call {vg_p192_mul_mod_p}
 call {vg_p192_mul_mod_p}
 .base64 "AU6DPgQkM27eAYM+hCQzbt4Bgz4EJTNu3gGDPoQlM27eAYFOs47OQbPuzgGT3v4Dk4j+/5PI+P+DMgRcs/ISASMwVFyDOARckUKz8hIBIwBZAIMyBCmz8hIBE9OCA6MAaQAT0wIDIwFpABPTggKjAWkAE9MCAiMCaQAT04IBowJpABPTAgEjA2kAE9OCAKMDaQAT0wIAIwRpAIMyhCiz8hIBE9OCA6MEaQAT0wIDIwVpABPTggKjBWkAE9MCAiMGaQAT04IBowZpABPTAgEjB2kAE9OCAKMHaQAT0wIAIwhpAIMyBCiz8hIBE9OCA6MIaQAT0wIDIwlpABPTggKjCWkAE9MCAiMKaQAT04IBowppABPTAgEjC2kAE9OCAKMLaQAT0wIAIwxpAIMyBC2z8hIBE9OCA6MMaQAT0wIDIw1pABPTggKjDWkAE9MCAiMOaQAT04IBow5pABPTAgEjD2kAE9OCAKMPaQAT0wIAIwBpAoMyhCyz8hIBE9OCA6MAaQIT0wIDIwFpAhPTggKjAWkCE9MCAiMCaQIT04IBowJpAhPTAgEjA2kCE9OCAKMDaQIT0wIAIwRpAoMyBCyz8hIBE9OCA6MEaQIT0wIDIwVpAhPTggKjBWkCE9MCAiMGaQIT04IBowZpAhPTAgEjB2kCE9OCAKMHaQIT0wIAIwhpAgM1BFwFiYMwhAEDOQQBBGSDOQQCAGCBQgElgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
 .option pop"#,
-        vg_p192_mul = sym super::ec_p192::vg_p192_mul::vg_p192_mul,
-        vg_p192_inv_mod_p = sym super::ec_p192::vg_p192_inv_mod_p::vg_p192_inv_mod_p,
-        vg_p192_mul_mod_p = sym super::ec_p192::vg_p192_mul_mod_p::vg_p192_mul_mod_p,
+        vg_p192_mul = sym super::ec_p192::internal_p192::vg_p192_mul,
+        vg_p192_inv_mod_p = sym super::ec_p192::internal_p192::vg_p192_inv_mod_p,
+        vg_p192_mul_mod_p = sym super::ec_p192::internal_p192::vg_p192_mul_mod_p,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_p192_add_mod_p.rs"]
-pub(crate) mod vg_p192_add_mod_p;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p192_inv_mod_p.rs"]
-pub(crate) mod vg_p192_inv_mod_p;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p192_mul.rs"]
-pub(crate) mod vg_p192_mul;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p192_mul_mod_p.rs"]
-pub(crate) mod vg_p192_mul_mod_p;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p192_sub_mod_p.rs"]
-pub(crate) mod vg_p192_sub_mod_p;
+#[path = "internal/internal_p192.rs"]
+pub(crate) mod internal_p192;

@@ -108,7 +108,7 @@ bnez s4, 21b
 bnez t2, 221b
 .base64 "IzBTACM0UwBJYQFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
 .option pop"#,
-        vg_md5_compress = sym super::md5::vg_md5_compress::vg_md5_compress,
+        vg_md5_compress = sym super::md5::internal_md5::vg_md5_compress,
     )
 }
 
@@ -159,26 +159,10 @@ beqz s6, 20b
 bnez t2, 27b
 .base64 "IzBTACM0UwBJYQFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
 .option pop"#,
-        vg_md5_compress = sym super::md5::vg_md5_compress::vg_md5_compress,
+        vg_md5_compress = sym super::md5::internal_md5::vg_md5_compress,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_md5_compress.rs"]
-pub(crate) mod vg_md5_compress;
-
-#[rustfmt::skip]
-#[path = "internal/vg_md5_finalize_core.rs"]
-pub(crate) mod vg_md5_finalize_core;
-
-#[rustfmt::skip]
-#[path = "internal/vg_md5_init_core.rs"]
-pub(crate) mod vg_md5_init_core;
-
-#[rustfmt::skip]
-#[path = "internal/vg_md5_state_digest.rs"]
-pub(crate) mod vg_md5_state_digest;
-
-#[rustfmt::skip]
-#[path = "internal/vg_md5_update_core.rs"]
-pub(crate) mod vg_md5_update_core;
+#[path = "internal/internal_md5.rs"]
+pub(crate) mod internal_md5;

@@ -313,11 +313,11 @@ ldr lr, [r11, #1900]
 ldr r11, [r11, #1904]
 add sp, sp, #3424
 b 21b",
-        vg_sha384_init_core = sym super::ecdsa_brainpoolp224r1::vg_sha384_init_core::vg_sha384_init_core,
-        vg_sha512_compress = sym super::sha512::vg_sha512_compress::vg_sha512_compress,
-        vg_sha512_update_scratch = sym super::sha512::vg_sha512_update_scratch::vg_sha512_update_scratch,
-        vg_sha512_finalize_scratch = sym super::sha512::vg_sha512_finalize_scratch::vg_sha512_finalize_scratch,
-        vg_hmac_sha384_init_scratch = sym super::hmac_sha384::vg_hmac_sha384_init_scratch::vg_hmac_sha384_init_scratch,
+        vg_sha384_init_core = sym super::ecdsa_brainpoolp224r1::internal_sha384::vg_sha384_init_core,
+        vg_sha512_compress = sym super::sha512::internal_sha512::vg_sha512_compress,
+        vg_sha512_update_scratch = sym super::sha512::internal_sha512::vg_sha512_update_scratch,
+        vg_sha512_finalize_scratch = sym super::sha512::internal_sha512::vg_sha512_finalize_scratch,
+        vg_hmac_sha384_init_scratch = sym super::hmac_sha384::internal_hmac_sha384::vg_hmac_sha384_init_scratch,
     )
 }
 
@@ -545,19 +545,11 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_sha512_finalize_scratch = sym super::sha512::vg_sha512_finalize_scratch::vg_sha512_finalize_scratch,
-        vg_sha512_compress = sym super::sha512::vg_sha512_compress::vg_sha512_compress,
+        vg_sha512_finalize_scratch = sym super::sha512::internal_sha512::vg_sha512_finalize_scratch,
+        vg_sha512_compress = sym super::sha512::internal_sha512::vg_sha512_compress,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_hmac_sha384_finalize_scratch.rs"]
-pub(crate) mod vg_hmac_sha384_finalize_scratch;
-
-#[rustfmt::skip]
-#[path = "internal/vg_hmac_sha384_init_any_scratch.rs"]
-pub(crate) mod vg_hmac_sha384_init_any_scratch;
-
-#[rustfmt::skip]
-#[path = "internal/vg_hmac_sha384_init_scratch.rs"]
-pub(crate) mod vg_hmac_sha384_init_scratch;
+#[path = "internal/internal_hmac_sha384.rs"]
+pub(crate) mod internal_hmac_sha384;

@@ -49,18 +49,10 @@ b 21f
 .inst 0xd2800003,0xd2800008,0x6f00e400,0x6f00e401,0x6f00e402,0x6f00e403,0xd10943ff,0x6f00e41f
 .inst 0x910003e9,0x3d80013f,0x910943ff,0xd65f03c0
 .p2align 6",
-        vg_rc2_expand_key = sym super::rc2::vg_rc2_expand_key::vg_rc2_expand_key,
+        vg_rc2_expand_key = sym super::rc2::internal_rc2::vg_rc2_expand_key,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_rc2_decrypt_block.rs"]
-pub(crate) mod vg_rc2_decrypt_block;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rc2_encrypt_block.rs"]
-pub(crate) mod vg_rc2_encrypt_block;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rc2_expand_key.rs"]
-pub(crate) mod vg_rc2_expand_key;
+#[path = "internal/internal_rc2.rs"]
+pub(crate) mod internal_rc2;

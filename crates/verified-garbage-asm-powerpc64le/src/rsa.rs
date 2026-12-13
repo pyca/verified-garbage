@@ -612,7 +612,7 @@ bne %cr0, 2129b
 .base64 "AAAO6DjQAHwAAA74CADOOf//MToAADEo"
 bne %cr0, 2130b
 .base64 "AQBgODjQY3xwANfpeAD36YAAF+qIADfqkABX6pgAd+qgAJfqqAC36rAA1+q4ABfrwAA368gAV+vQAHfr2ACX6+AAt+voANfr8AD36/gA9+oAAAA4xgdjeCIAY3gAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDkUAAB8xAQAEMQMIRDEFEIQxBxjEMQkhBDELKUQxDTGEMQ85xDERAgRxEwpEcRUShEgAIBO""#,
-        vg_rsa_mont_kernel = sym super::rsa::vg_rsa_mont_kernel::vg_rsa_mont_kernel,
+        vg_rsa_mont_kernel = sym super::rsa::internal_rsa::vg_rsa_mont_kernel,
     )
 }
 
@@ -1360,7 +1360,7 @@ bne %cr0, 2199b
 .base64 "mAB/gA=="
 25:
 .base64 "AADf6QgA/+kQAB/qGAA/6iAAX+ooAH/qMACf6jgAv+pAAN/qSAD/6lAAH+tYAL/rYADf62gA/+sAAAA4xgdjeCIAY3gAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDkUAAB8IACATg==""#,
-        vg_rsa_inv_batch = sym super::rsa::vg_rsa_inv_batch::vg_rsa_inv_batch,
+        vg_rsa_inv_batch = sym super::rsa::internal_rsa::vg_rsa_inv_batch,
     )
 }
 
@@ -3751,33 +3751,5 @@ bne %cr0, 2287b
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_rsa_inv_batch.rs"]
-pub(crate) mod vg_rsa_inv_batch;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_mont_kernel.rs"]
-pub(crate) mod vg_rsa_mont_kernel;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_pkcs1_decrypt_precomputed_body.rs"]
-pub(crate) mod vg_rsa_pkcs1_decrypt_precomputed_body;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_pkcs1_encrypt_precomputed.rs"]
-pub(crate) mod vg_rsa_pkcs1_encrypt_precomputed;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_prime_search.rs"]
-pub(crate) mod vg_rsa_prime_search;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_private_checked_precomputed.rs"]
-pub(crate) mod vg_rsa_private_checked_precomputed;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_private_crt_precomputed.rs"]
-pub(crate) mod vg_rsa_private_crt_precomputed;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_public_precomputed_checked.rs"]
-pub(crate) mod vg_rsa_public_precomputed_checked;
+#[path = "internal/internal_rsa.rs"]
+pub(crate) mod internal_rsa;

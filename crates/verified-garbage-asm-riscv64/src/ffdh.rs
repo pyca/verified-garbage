@@ -218,7 +218,7 @@ j 218f
 27:
 .base64 "AzQLCIM0iwgDOQsJgzmLCQM6CwqDOosKgzsLCwM8iwuDPAsMAz2LDIM9Cw2DMIsNAzsLDoFCASWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPgoA="
 .option pop"#,
-        vg_bignum_pow_win = sym super::dsa::vg_bignum_pow_win::vg_bignum_pow_win,
+        vg_bignum_pow_win = sym super::dsa::internal_bignum::vg_bignum_pow_win,
     )
 }
 
@@ -618,7 +618,7 @@ j 231f
 231:
 .base64 "gUIBJYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
 .option pop"#,
-        vg_bignum_pow_win = sym super::dsa::vg_bignum_pow_win::vg_bignum_pow_win,
+        vg_bignum_pow_win = sym super::dsa::internal_bignum::vg_bignum_pow_win,
         VG_FFDH_VETTED_GROUPS_RISCV = sym super::consts::VG_FFDH_VETTED_GROUPS_RISCV,
     )
 }
@@ -768,7 +768,7 @@ bnez t5, 230b
 27:
 .base64 "AzQLCIM0iwgDOQsJgzmLCQM6CwqDOosKgzsLCwM8iwuDPAsMAz2LDIM9Cw2DMIsNAzsLDoFCASWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPgoA="
 .option pop"#,
-        vg_bignum_pow_win = sym super::dsa::vg_bignum_pow_win::vg_bignum_pow_win,
+        vg_bignum_pow_win = sym super::dsa::internal_bignum::vg_bignum_pow_win,
     )
 }
 
@@ -963,7 +963,7 @@ bnez t5, 243b
 27:
 .base64 "AzQLCIM0iwgDOQsJgzmLCQM6CwqDOosKgzsLCwM8iwuDPAsMAz2LDIM9Cw2DMIsNAzsLDoFCASWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPgoA="
 .option pop"#,
-        vg_bignum_pow_win = sym super::dsa::vg_bignum_pow_win::vg_bignum_pow_win,
+        vg_bignum_pow_win = sym super::dsa::internal_bignum::vg_bignum_pow_win,
     )
 }
 
@@ -1162,7 +1162,7 @@ j 219f
 27:
 .base64 "AzQLCIM0iwgDOQsJgzmLCQM6CwqDOosKgzsLCwM8iwuDPAsMAz2LDIM9Cw2DMIsNAzsLDoFCASWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPgoA="
 .option pop"#,
-        vg_bignum_pow_win = sym super::dsa::vg_bignum_pow_win::vg_bignum_pow_win,
+        vg_bignum_pow_win = sym super::dsa::internal_bignum::vg_bignum_pow_win,
     )
 }
 
@@ -1662,7 +1662,7 @@ bnez t1, 220b
 beqz t0, 20b
 .base64 "omBBAYMyhAcDM4QFKHgjsGIAAHCBQjlxCoMjMFMAIzRTACM4UwAjPFMAIzBTAiM0UwIjOFMCIzxTAiFhASWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPgoA="
 .option pop"#,
-        vg_ffdh_generate_key_cached = sym super::ffdh::vg_ffdh_generate_key_cached::vg_ffdh_generate_key_cached,
+        vg_ffdh_generate_key_cached = sym super::ffdh::internal_ffdh::vg_ffdh_generate_key_cached,
     )
 }
 
@@ -1731,14 +1731,10 @@ beqz t0, 20b
 bnez t2, 211b
 .base64 "CWEBJYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
 .option pop"#,
-        vg_ffdh_parameter_candidate_sieved = sym super::ffdh::vg_ffdh_parameter_candidate_sieved::vg_ffdh_parameter_candidate_sieved,
+        vg_ffdh_parameter_candidate_sieved = sym super::ffdh::internal_ffdh::vg_ffdh_parameter_candidate_sieved,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_ffdh_generate_key_cached.rs"]
-pub(crate) mod vg_ffdh_generate_key_cached;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ffdh_parameter_candidate_sieved.rs"]
-pub(crate) mod vg_ffdh_parameter_candidate_sieved;
+#[path = "internal/internal_ffdh.rs"]
+pub(crate) mod internal_ffdh;

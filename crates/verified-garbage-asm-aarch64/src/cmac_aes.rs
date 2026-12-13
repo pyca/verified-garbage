@@ -73,7 +73,7 @@ cbnz x8, 210b
 .inst 0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f
 .inst 0xd2800000,0xd10103ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0x910103ff,0xd65f03c0
 .p2align 6",
-        vg_cmac_aes_update_aes = sym super::cmac_aes::vg_cmac_aes_update_aes::vg_cmac_aes_update_aes,
+        vg_cmac_aes_update_aes = sym super::cmac_aes::internal_cmac_aes::vg_cmac_aes_update_aes,
     )
 }
 
@@ -148,7 +148,7 @@ cbnz x8, 210b
 cbnz x10, 211b
 .inst 0x912303ff,0xd65f03c0
 .p2align 6",
-        vg_cmac_aes_update = sym super::cmac_aes::vg_cmac_aes_update::vg_cmac_aes_update,
+        vg_cmac_aes_update = sym super::cmac_aes::internal_cmac_aes::vg_cmac_aes_update,
     )
 }
 
@@ -189,8 +189,8 @@ bl {vg_cmac_aes_subkeys_aes}
 cbnz x10, 20b
 .inst 0x3d80013f,0x3d80053f,0x910883ff,0xd65f03c0
 .p2align 6",
-        vg_aes_expand_key_scratch_aes = sym super::aes::vg_aes_expand_key_scratch_aes::vg_aes_expand_key_scratch_aes,
-        vg_cmac_aes_subkeys_aes = sym super::cmac_aes::vg_cmac_aes_subkeys_aes::vg_cmac_aes_subkeys_aes,
+        vg_aes_expand_key_scratch_aes = sym super::aes::internal_aes::vg_aes_expand_key_scratch_aes,
+        vg_cmac_aes_subkeys_aes = sym super::cmac_aes::internal_cmac_aes::vg_cmac_aes_subkeys_aes,
     )
 }
 
@@ -229,7 +229,7 @@ bl {vg_cmac_aes_finalize_aes}
 .inst 0xea01003f,0xd2800000,0xd10243ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f
 .inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x910243ff,0xd65f03c0
 .p2align 6",
-        vg_cmac_aes_finalize_aes = sym super::cmac_aes::vg_cmac_aes_finalize_aes::vg_cmac_aes_finalize_aes,
+        vg_cmac_aes_finalize_aes = sym super::cmac_aes::internal_cmac_aes::vg_cmac_aes_finalize_aes,
     )
 }
 
@@ -266,8 +266,8 @@ bl {vg_cmac_aes_subkeys}
 cbnz x10, 20b
 .inst 0x3d80013f,0x3d80053f,0x912283ff,0xd65f03c0
 .p2align 6",
-        vg_aes_expand_key_scratch = sym super::aes::vg_aes_expand_key_scratch::vg_aes_expand_key_scratch,
-        vg_cmac_aes_subkeys = sym super::cmac_aes::vg_cmac_aes_subkeys::vg_cmac_aes_subkeys,
+        vg_aes_expand_key_scratch = sym super::aes::internal_aes::vg_aes_expand_key_scratch,
+        vg_cmac_aes_subkeys = sym super::cmac_aes::internal_cmac_aes::vg_cmac_aes_subkeys,
     )
 }
 
@@ -305,30 +305,10 @@ bl {vg_cmac_aes_finalize}
 cbnz x10, 21b
 .inst 0x3d80013f,0x912243ff,0xd65f03c0
 .p2align 6",
-        vg_cmac_aes_finalize = sym super::cmac_aes::vg_cmac_aes_finalize::vg_cmac_aes_finalize,
+        vg_cmac_aes_finalize = sym super::cmac_aes::internal_cmac_aes::vg_cmac_aes_finalize,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_cmac_aes_finalize.rs"]
-pub(crate) mod vg_cmac_aes_finalize;
-
-#[rustfmt::skip]
-#[path = "internal/vg_cmac_aes_finalize_aes.rs"]
-pub(crate) mod vg_cmac_aes_finalize_aes;
-
-#[rustfmt::skip]
-#[path = "internal/vg_cmac_aes_subkeys.rs"]
-pub(crate) mod vg_cmac_aes_subkeys;
-
-#[rustfmt::skip]
-#[path = "internal/vg_cmac_aes_subkeys_aes.rs"]
-pub(crate) mod vg_cmac_aes_subkeys_aes;
-
-#[rustfmt::skip]
-#[path = "internal/vg_cmac_aes_update.rs"]
-pub(crate) mod vg_cmac_aes_update;
-
-#[rustfmt::skip]
-#[path = "internal/vg_cmac_aes_update_aes.rs"]
-pub(crate) mod vg_cmac_aes_update_aes;
+#[path = "internal/internal_cmac_aes.rs"]
+pub(crate) mod internal_cmac_aes;

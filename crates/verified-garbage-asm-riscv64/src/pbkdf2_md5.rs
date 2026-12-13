@@ -52,13 +52,13 @@ bnez s5, 21b
 bnez t2, 24b
 .base64 "IzBTACM0UwAjOFMAIzxTABMBATYBRYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
 .option pop"#,
-        vg_hmac_md5_init_core = sym super::hmac_md5::vg_hmac_md5_init_core::vg_hmac_md5_init_core,
-        vg_md5_update_core = sym super::md5::vg_md5_update_core::vg_md5_update_core,
-        vg_hmac_md5_finalize_core = sym super::hmac_md5::vg_hmac_md5_finalize_core::vg_hmac_md5_finalize_core,
-        vg_pbkdf2_hmac_md5_iterate = sym super::pbkdf2_md5::vg_pbkdf2_hmac_md5_iterate::vg_pbkdf2_hmac_md5_iterate,
+        vg_hmac_md5_init_core = sym super::hmac_md5::internal_hmac_md5::vg_hmac_md5_init_core,
+        vg_md5_update_core = sym super::md5::internal_md5::vg_md5_update_core,
+        vg_hmac_md5_finalize_core = sym super::hmac_md5::internal_hmac_md5::vg_hmac_md5_finalize_core,
+        vg_pbkdf2_hmac_md5_iterate = sym super::pbkdf2_md5::internal_pbkdf2::vg_pbkdf2_hmac_md5_iterate,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_pbkdf2_hmac_md5_iterate.rs"]
-pub(crate) mod vg_pbkdf2_hmac_md5_iterate;
+#[path = "internal/internal_pbkdf2.rs"]
+pub(crate) mod internal_pbkdf2;

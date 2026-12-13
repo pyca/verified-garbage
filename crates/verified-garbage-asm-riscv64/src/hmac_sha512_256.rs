@@ -69,9 +69,9 @@ call {vg_sha512_update_core}
 bnez t2, 29b
 .base64 "IzBTACM0UwAKgyM4UxojPFMaIzBTHCM0UxwjOFMcIzxTHD1hgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BTwFFgoA="
 .option pop"#,
-        vg_sha512_256_init_core = sym super::sha512::vg_sha512_256_init_core::vg_sha512_256_init_core,
-        vg_sha512_update_core = sym super::sha512::vg_sha512_update_core::vg_sha512_update_core,
-        vg_sha512_256_finalize_core = sym super::sha512::vg_sha512_256_finalize_core::vg_sha512_256_finalize_core,
+        vg_sha512_256_init_core = sym super::sha512::internal_sha512::vg_sha512_256_init_core,
+        vg_sha512_update_core = sym super::sha512::internal_sha512::vg_sha512_update_core,
+        vg_sha512_256_finalize_core = sym super::sha512::internal_sha512::vg_sha512_256_finalize_core,
     )
 }
 
@@ -106,15 +106,11 @@ call {vg_sha512_256_finalize_core}
 bnez t2, 20b
 .base64 "IzBTACM0UwAjOFMAIzxTABVhAUWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPgoA="
 .option pop"#,
-        vg_sha512_256_finalize_core = sym super::sha512::vg_sha512_256_finalize_core::vg_sha512_256_finalize_core,
-        vg_sha512_update_core = sym super::sha512::vg_sha512_update_core::vg_sha512_update_core,
+        vg_sha512_256_finalize_core = sym super::sha512::internal_sha512::vg_sha512_256_finalize_core,
+        vg_sha512_update_core = sym super::sha512::internal_sha512::vg_sha512_update_core,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_hmac_sha512_256_finalize_core.rs"]
-pub(crate) mod vg_hmac_sha512_256_finalize_core;
-
-#[rustfmt::skip]
-#[path = "internal/vg_hmac_sha512_256_init_core.rs"]
-pub(crate) mod vg_hmac_sha512_256_init_core;
+#[path = "internal/internal_hmac_sha512_256.rs"]
+pub(crate) mod internal_hmac_sha512_256;

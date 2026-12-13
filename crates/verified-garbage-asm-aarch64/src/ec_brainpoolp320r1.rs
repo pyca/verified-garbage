@@ -71,33 +71,25 @@ bl {vg_brainpoolp320r1_prod}
 .inst 0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c
 .inst 0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x11000000,0xd65f03c0
 .p2align 6",
-        vg_brainpoolp320r1_setup = sym super::ec_brainpoolp320r1::vg_brainpoolp320r1_setup::vg_brainpoolp320r1_setup,
-        vg_brainpoolp320r1_comb = sym super::ec_brainpoolp320r1::vg_brainpoolp320r1_comb::vg_brainpoolp320r1_comb,
-        vg_inv5 = sym super::ec_brainpoolp320r1::vg_inv5::vg_inv5,
-        vg_brainpoolp320r1_prod = sym super::ec_brainpoolp320r1::vg_brainpoolp320r1_prod::vg_brainpoolp320r1_prod,
+        vg_brainpoolp320r1_setup = sym super::ec_brainpoolp320r1::internal_brainpoolp320r1::vg_brainpoolp320r1_setup,
+        vg_brainpoolp320r1_comb = sym super::ec_brainpoolp320r1::internal_brainpoolp320r1::vg_brainpoolp320r1_comb,
+        vg_inv5 = sym super::ec_brainpoolp320r1::internal_inv5::vg_inv5,
+        vg_brainpoolp320r1_prod = sym super::ec_brainpoolp320r1::internal_brainpoolp320r1::vg_brainpoolp320r1_prod,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_add5_mod.rs"]
-pub(crate) mod vg_add5_mod;
+#[path = "internal/internal_add5.rs"]
+pub(crate) mod internal_add5;
 
 #[rustfmt::skip]
-#[path = "internal/vg_brainpoolp320r1_comb.rs"]
-pub(crate) mod vg_brainpoolp320r1_comb;
+#[path = "internal/internal_brainpoolp320r1.rs"]
+pub(crate) mod internal_brainpoolp320r1;
 
 #[rustfmt::skip]
-#[path = "internal/vg_brainpoolp320r1_prod.rs"]
-pub(crate) mod vg_brainpoolp320r1_prod;
+#[path = "internal/internal_inv5.rs"]
+pub(crate) mod internal_inv5;
 
 #[rustfmt::skip]
-#[path = "internal/vg_brainpoolp320r1_setup.rs"]
-pub(crate) mod vg_brainpoolp320r1_setup;
-
-#[rustfmt::skip]
-#[path = "internal/vg_inv5.rs"]
-pub(crate) mod vg_inv5;
-
-#[rustfmt::skip]
-#[path = "internal/vg_sub5_mod.rs"]
-pub(crate) mod vg_sub5_mod;
+#[path = "internal/internal_sub5.rs"]
+pub(crate) mod internal_sub5;

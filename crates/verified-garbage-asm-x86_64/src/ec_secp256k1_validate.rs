@@ -25,8 +25,8 @@ call {vg_secp256k1_peer}
 call {vg_secp256k1_check_point}
 .base64 "SIuPwAUAAEiJyEiD4AFIix9Ii28ITItnEEyLbxhMi3cgTIt/KGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhMiRwkSIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
-        vg_secp256k1_setup = sym super::ec_secp256k1::vg_secp256k1_setup::vg_secp256k1_setup,
-        vg_secp256k1_peer = sym super::ec_secp256k1_compressed::vg_secp256k1_peer::vg_secp256k1_peer,
-        vg_secp256k1_check_point = sym super::ec_secp256k1_compressed::vg_secp256k1_check_point::vg_secp256k1_check_point,
+        vg_secp256k1_setup = sym super::ec_secp256k1::internal_secp256k1::vg_secp256k1_setup,
+        vg_secp256k1_peer = sym super::ec_secp256k1::internal_secp256k1::vg_secp256k1_peer,
+        vg_secp256k1_check_point = sym super::ec_secp256k1::internal_secp256k1::vg_secp256k1_check_point,
     )
 }

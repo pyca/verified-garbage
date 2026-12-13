@@ -30,7 +30,7 @@ call {vg_aes_cbc_encrypt_unwiped}
 call {vg_zeroize}
 .base64 "ioIDtQIBg7ACAAVhgUIBEQqDIzBTACM0UwAjOFMAIzxTAAVhAUWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPgoA="
 .option pop"#,
-        vg_aes_cbc_encrypt_unwiped = sym super::aes_cbc::vg_aes_cbc_encrypt_unwiped::vg_aes_cbc_encrypt_unwiped,
+        vg_aes_cbc_encrypt_unwiped = sym super::aes_cbc::internal_aes_cbc::vg_aes_cbc_encrypt_unwiped,
         vg_zeroize = sym super::zeroize::vg_zeroize,
     )
 }
@@ -62,23 +62,11 @@ call {vg_aes_cbc_decrypt_unwiped}
 call {vg_zeroize}
 .base64 "ioIDtQIBg7ACAAVhgUIBEQqDIzBTACM0UwAjOFMAIzxTAAVhAUWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPgoA="
 .option pop"#,
-        vg_aes_cbc_decrypt_unwiped = sym super::aes_cbc::vg_aes_cbc_decrypt_unwiped::vg_aes_cbc_decrypt_unwiped,
+        vg_aes_cbc_decrypt_unwiped = sym super::aes_cbc::internal_aes_cbc::vg_aes_cbc_decrypt_unwiped,
         vg_zeroize = sym super::zeroize::vg_zeroize,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_aes_cbc_chain.rs"]
-pub(crate) mod vg_aes_cbc_chain;
-
-#[rustfmt::skip]
-#[path = "internal/vg_aes_cbc_dec_wide.rs"]
-pub(crate) mod vg_aes_cbc_dec_wide;
-
-#[rustfmt::skip]
-#[path = "internal/vg_aes_cbc_decrypt_unwiped.rs"]
-pub(crate) mod vg_aes_cbc_decrypt_unwiped;
-
-#[rustfmt::skip]
-#[path = "internal/vg_aes_cbc_encrypt_unwiped.rs"]
-pub(crate) mod vg_aes_cbc_encrypt_unwiped;
+#[path = "internal/internal_aes_cbc.rs"]
+pub(crate) mod internal_aes_cbc;

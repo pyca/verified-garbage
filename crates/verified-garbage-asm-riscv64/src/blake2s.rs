@@ -101,7 +101,7 @@ bnez t3, 213b
 bnez t2, 214b
 .base64 "IzBTACM0UwBxYQFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
 .option pop"#,
-        vg_blake2s_compress = sym super::blake2s::vg_blake2s_compress::vg_blake2s_compress,
+        vg_blake2s_compress = sym super::blake2s::internal_blake2s::vg_blake2s_compress,
     )
 }
 
@@ -144,10 +144,10 @@ call {vg_blake2s_compress}
 bnez t2, 24b
 .base64 "IzBTACM0UwBxYQFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
 .option pop"#,
-        vg_blake2s_compress = sym super::blake2s::vg_blake2s_compress::vg_blake2s_compress,
+        vg_blake2s_compress = sym super::blake2s::internal_blake2s::vg_blake2s_compress,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_blake2s_compress.rs"]
-pub(crate) mod vg_blake2s_compress;
+#[path = "internal/internal_blake2s.rs"]
+pub(crate) mod internal_blake2s;

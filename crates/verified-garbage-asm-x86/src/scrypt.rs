@@ -42,8 +42,8 @@ jne 20b
 call {vg_pbkdf2_hmac_sha256_scratch_shani}
 .base64 "WFhYWFhYWFhYZg/vwLkAAAAAjWQkjPMPfwQk8w9/RCQQ8w9/RCQg8w9/RCQw8w9/RCRA8w9/RCRQ8w9/RCRgiUwkcI1kJHS4AAAAALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
 .p2align 6"#,
-        vg_pbkdf2_hmac_sha256_scratch_shani = sym super::scrypt::vg_pbkdf2_hmac_sha256_scratch_shani::vg_pbkdf2_hmac_sha256_scratch_shani,
-        vg_scrypt_romix = sym super::scrypt::vg_scrypt_romix::vg_scrypt_romix,
+        vg_pbkdf2_hmac_sha256_scratch_shani = sym super::pbkdf2_md5::internal_pbkdf2::vg_pbkdf2_hmac_sha256_scratch_shani,
+        vg_scrypt_romix = sym super::scrypt::internal_scrypt::vg_scrypt_romix,
     )
 }
 
@@ -82,27 +82,15 @@ jne 20b
 call {vg_pbkdf2_hmac_sha256_scratch}
 .base64 "WFhYWFhYWFhYZg/vwLkAAAAAjWQkjPMPfwQk8w9/RCQQ8w9/RCQg8w9/RCQw8w9/RCRA8w9/RCRQ8w9/RCRgiUwkcI1kJHS4AAAAALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
 .p2align 6"#,
-        vg_pbkdf2_hmac_sha256_scratch = sym super::scrypt::vg_pbkdf2_hmac_sha256_scratch::vg_pbkdf2_hmac_sha256_scratch,
-        vg_scrypt_romix = sym super::scrypt::vg_scrypt_romix::vg_scrypt_romix,
+        vg_pbkdf2_hmac_sha256_scratch = sym super::pbkdf2_md5::internal_pbkdf2::vg_pbkdf2_hmac_sha256_scratch,
+        vg_scrypt_romix = sym super::scrypt::internal_scrypt::vg_scrypt_romix,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_pbkdf2_hmac_sha256_scratch.rs"]
-pub(crate) mod vg_pbkdf2_hmac_sha256_scratch;
+#[path = "internal/internal_salsa20.rs"]
+pub(crate) mod internal_salsa20;
 
 #[rustfmt::skip]
-#[path = "internal/vg_pbkdf2_hmac_sha256_scratch_shani.rs"]
-pub(crate) mod vg_pbkdf2_hmac_sha256_scratch_shani;
-
-#[rustfmt::skip]
-#[path = "internal/vg_salsa20_8.rs"]
-pub(crate) mod vg_salsa20_8;
-
-#[rustfmt::skip]
-#[path = "internal/vg_scrypt_blockmix.rs"]
-pub(crate) mod vg_scrypt_blockmix;
-
-#[rustfmt::skip]
-#[path = "internal/vg_scrypt_romix.rs"]
-pub(crate) mod vg_scrypt_romix;
+#[path = "internal/internal_scrypt.rs"]
+pub(crate) mod internal_scrypt;

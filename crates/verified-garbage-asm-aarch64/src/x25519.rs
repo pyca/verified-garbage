@@ -40,7 +40,7 @@ bl {vg_x25519}
 .inst 0x4e181c6a,0x4e181c6b,0x4e181c6c,0x4e181c6d,0x4e181c6e,0x4e181c6f,0x11000000,0xd10043ff
 .inst 0x6f00e41f,0x910003e9,0x3d80013f,0x910043ff,0xd65f03c0
 .p2align 6",
-        vg_x25519 = sym super::x25519::vg_x25519::vg_x25519,
+        vg_x25519 = sym super::x25519::internal_x25519::vg_x25519,
     )
 }
 
@@ -132,11 +132,11 @@ bl {vg_gf25519_r64_invert}
 .inst 0xd2800005,0xd2800006,0xd2800007,0xd2800008,0xd2800009,0xd280000c,0xd280000d,0xd280000e
 .inst 0xd280000f,0xd2800010,0xd2800011,0x6f00e400,0xea01003f,0xd65f03c0
 .p2align 6",
-        vg_ed25519_comb = sym super::ed25519::vg_ed25519_comb::vg_ed25519_comb,
-        vg_gf25519_r64_invert = sym super::ed25519::vg_gf25519_r64_invert::vg_gf25519_r64_invert,
+        vg_ed25519_comb = sym super::ed25519::internal_ed25519::vg_ed25519_comb,
+        vg_gf25519_r64_invert = sym super::ed25519::internal_gf25519::vg_gf25519_r64_invert,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_x25519.rs"]
-pub(crate) mod vg_x25519;
+#[path = "internal/internal_x25519.rs"]
+pub(crate) mod internal_x25519;

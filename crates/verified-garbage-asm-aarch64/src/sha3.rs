@@ -73,8 +73,8 @@ cbnz x24, 23b
 cbnz x10, 210b
 .inst 0x3d80013f,0x910a43ff,0xd65f03c0
 .p2align 6",
-        vg_keccak_absorb_blocks_sha3 = sym super::ed448::vg_keccak_absorb_blocks_sha3::vg_keccak_absorb_blocks_sha3,
-        vg_keccak_f1600_sha3 = sym super::ed448::vg_keccak_f1600_sha3::vg_keccak_f1600_sha3,
+        vg_keccak_absorb_blocks_sha3 = sym super::ed448::internal_keccak::vg_keccak_absorb_blocks_sha3,
+        vg_keccak_f1600_sha3 = sym super::ed448::internal_keccak::vg_keccak_f1600_sha3,
     )
 }
 
@@ -116,8 +116,8 @@ bl {vg_keccak_squeeze_scratch_sha3}
 cbnz x10, 20b
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x910ac3ff,0xd65f03c0
 .p2align 6",
-        vg_keccak_pad_scratch_sha3 = sym super::ed448::vg_keccak_pad_scratch_sha3::vg_keccak_pad_scratch_sha3,
-        vg_keccak_squeeze_scratch_sha3 = sym super::ed448::vg_keccak_squeeze_scratch_sha3::vg_keccak_squeeze_scratch_sha3,
+        vg_keccak_pad_scratch_sha3 = sym super::ed448::internal_keccak::vg_keccak_pad_scratch_sha3,
+        vg_keccak_squeeze_scratch_sha3 = sym super::ed448::internal_keccak::vg_keccak_squeeze_scratch_sha3,
     )
 }
 
@@ -191,8 +191,8 @@ cbnz x24, 23b
 cbnz x10, 210b
 .inst 0x3d80013f,0x910a43ff,0xd65f03c0
 .p2align 6",
-        vg_keccak_absorb_blocks_sha3 = sym super::ed448::vg_keccak_absorb_blocks_sha3::vg_keccak_absorb_blocks_sha3,
-        vg_keccak_f1600_sha3 = sym super::ed448::vg_keccak_f1600_sha3::vg_keccak_f1600_sha3,
+        vg_keccak_absorb_blocks_sha3 = sym super::ed448::internal_keccak::vg_keccak_absorb_blocks_sha3,
+        vg_keccak_f1600_sha3 = sym super::ed448::internal_keccak::vg_keccak_f1600_sha3,
     )
 }
 
@@ -234,8 +234,8 @@ bl {vg_keccak_squeeze_scratch_sha3}
 cbnz x10, 20b
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x910ac3ff,0xd65f03c0
 .p2align 6",
-        vg_keccak_pad_scratch_sha3 = sym super::ed448::vg_keccak_pad_scratch_sha3::vg_keccak_pad_scratch_sha3,
-        vg_keccak_squeeze_scratch_sha3 = sym super::ed448::vg_keccak_squeeze_scratch_sha3::vg_keccak_squeeze_scratch_sha3,
+        vg_keccak_pad_scratch_sha3 = sym super::ed448::internal_keccak::vg_keccak_pad_scratch_sha3,
+        vg_keccak_squeeze_scratch_sha3 = sym super::ed448::internal_keccak::vg_keccak_squeeze_scratch_sha3,
     )
 }
 
@@ -309,8 +309,8 @@ cbnz x24, 23b
 cbnz x10, 210b
 .inst 0x3d80013f,0x910a43ff,0xd65f03c0
 .p2align 6",
-        vg_keccak_absorb_blocks_sha3 = sym super::ed448::vg_keccak_absorb_blocks_sha3::vg_keccak_absorb_blocks_sha3,
-        vg_keccak_f1600_sha3 = sym super::ed448::vg_keccak_f1600_sha3::vg_keccak_f1600_sha3,
+        vg_keccak_absorb_blocks_sha3 = sym super::ed448::internal_keccak::vg_keccak_absorb_blocks_sha3,
+        vg_keccak_f1600_sha3 = sym super::ed448::internal_keccak::vg_keccak_f1600_sha3,
     )
 }
 
@@ -352,8 +352,8 @@ bl {vg_keccak_squeeze_scratch_sha3}
 cbnz x10, 20b
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x910ac3ff,0xd65f03c0
 .p2align 6",
-        vg_keccak_pad_scratch_sha3 = sym super::ed448::vg_keccak_pad_scratch_sha3::vg_keccak_pad_scratch_sha3,
-        vg_keccak_squeeze_scratch_sha3 = sym super::ed448::vg_keccak_squeeze_scratch_sha3::vg_keccak_squeeze_scratch_sha3,
+        vg_keccak_pad_scratch_sha3 = sym super::ed448::internal_keccak::vg_keccak_pad_scratch_sha3,
+        vg_keccak_squeeze_scratch_sha3 = sym super::ed448::internal_keccak::vg_keccak_squeeze_scratch_sha3,
     )
 }
 
@@ -427,8 +427,8 @@ cbnz x24, 23b
 cbnz x10, 210b
 .inst 0x3d80013f,0x910a43ff,0xd65f03c0
 .p2align 6",
-        vg_keccak_absorb_blocks_sha3 = sym super::ed448::vg_keccak_absorb_blocks_sha3::vg_keccak_absorb_blocks_sha3,
-        vg_keccak_f1600_sha3 = sym super::ed448::vg_keccak_f1600_sha3::vg_keccak_f1600_sha3,
+        vg_keccak_absorb_blocks_sha3 = sym super::ed448::internal_keccak::vg_keccak_absorb_blocks_sha3,
+        vg_keccak_f1600_sha3 = sym super::ed448::internal_keccak::vg_keccak_f1600_sha3,
     )
 }
 
@@ -470,8 +470,8 @@ bl {vg_keccak_squeeze_scratch_sha3}
 cbnz x10, 20b
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x910ac3ff,0xd65f03c0
 .p2align 6",
-        vg_keccak_pad_scratch_sha3 = sym super::ed448::vg_keccak_pad_scratch_sha3::vg_keccak_pad_scratch_sha3,
-        vg_keccak_squeeze_scratch_sha3 = sym super::ed448::vg_keccak_squeeze_scratch_sha3::vg_keccak_squeeze_scratch_sha3,
+        vg_keccak_pad_scratch_sha3 = sym super::ed448::internal_keccak::vg_keccak_pad_scratch_sha3,
+        vg_keccak_squeeze_scratch_sha3 = sym super::ed448::internal_keccak::vg_keccak_squeeze_scratch_sha3,
     )
 }
 
@@ -545,8 +545,8 @@ cbnz x24, 23b
 cbnz x10, 210b
 .inst 0x3d80013f,0x910a43ff,0xd65f03c0
 .p2align 6",
-        vg_keccak_absorb_blocks_sha3 = sym super::ed448::vg_keccak_absorb_blocks_sha3::vg_keccak_absorb_blocks_sha3,
-        vg_keccak_f1600_sha3 = sym super::ed448::vg_keccak_f1600_sha3::vg_keccak_f1600_sha3,
+        vg_keccak_absorb_blocks_sha3 = sym super::ed448::internal_keccak::vg_keccak_absorb_blocks_sha3,
+        vg_keccak_f1600_sha3 = sym super::ed448::internal_keccak::vg_keccak_f1600_sha3,
     )
 }
 
@@ -584,7 +584,7 @@ bl {vg_keccak_f1600_sha3}
 cbnz x10, 20b
 .inst 0x3d80013f,0x910a43ff,0xd65f03c0
 .p2align 6",
-        vg_keccak_f1600_sha3 = sym super::ed448::vg_keccak_f1600_sha3::vg_keccak_f1600_sha3,
+        vg_keccak_f1600_sha3 = sym super::ed448::internal_keccak::vg_keccak_f1600_sha3,
     )
 }
 
@@ -641,7 +641,7 @@ cbnz x24, 21b
 cbnz x10, 26b
 .inst 0x3d80013f,0x910a43ff,0xd65f03c0
 .p2align 6",
-        vg_keccak_f1600_sha3 = sym super::ed448::vg_keccak_f1600_sha3::vg_keccak_f1600_sha3,
+        vg_keccak_f1600_sha3 = sym super::ed448::internal_keccak::vg_keccak_f1600_sha3,
     )
 }
 
@@ -679,7 +679,7 @@ bl {vg_keccak_f1600_sha3}
 cbnz x10, 20b
 .inst 0x3d80013f,0x910a43ff,0xd65f03c0
 .p2align 6",
-        vg_keccak_f1600_sha3 = sym super::ed448::vg_keccak_f1600_sha3::vg_keccak_f1600_sha3,
+        vg_keccak_f1600_sha3 = sym super::ed448::internal_keccak::vg_keccak_f1600_sha3,
     )
 }
 
@@ -736,7 +736,7 @@ cbnz x24, 21b
 cbnz x10, 26b
 .inst 0x3d80013f,0x910a43ff,0xd65f03c0
 .p2align 6",
-        vg_keccak_f1600_sha3 = sym super::ed448::vg_keccak_f1600_sha3::vg_keccak_f1600_sha3,
+        vg_keccak_f1600_sha3 = sym super::ed448::internal_keccak::vg_keccak_f1600_sha3,
     )
 }
 
@@ -806,8 +806,8 @@ cbnz x24, 23b
 cbnz x10, 210b
 .inst 0x3d80013f,0x910a43ff,0xd65f03c0
 .p2align 6",
-        vg_keccak_absorb_blocks = sym super::ed448::vg_keccak_absorb_blocks::vg_keccak_absorb_blocks,
-        vg_keccak_f1600 = sym super::ed448::vg_keccak_f1600::vg_keccak_f1600,
+        vg_keccak_absorb_blocks = sym super::ed448::internal_keccak::vg_keccak_absorb_blocks,
+        vg_keccak_f1600 = sym super::ed448::internal_keccak::vg_keccak_f1600,
     )
 }
 
@@ -845,8 +845,8 @@ bl {vg_keccak_squeeze_scratch}
 cbnz x10, 20b
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x910ac3ff,0xd65f03c0
 .p2align 6",
-        vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
-        vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
+        vg_keccak_pad_scratch = sym super::ed448::internal_keccak::vg_keccak_pad_scratch,
+        vg_keccak_squeeze_scratch = sym super::ed448::internal_keccak::vg_keccak_squeeze_scratch,
     )
 }
 
@@ -916,8 +916,8 @@ cbnz x24, 23b
 cbnz x10, 210b
 .inst 0x3d80013f,0x910a43ff,0xd65f03c0
 .p2align 6",
-        vg_keccak_absorb_blocks = sym super::ed448::vg_keccak_absorb_blocks::vg_keccak_absorb_blocks,
-        vg_keccak_f1600 = sym super::ed448::vg_keccak_f1600::vg_keccak_f1600,
+        vg_keccak_absorb_blocks = sym super::ed448::internal_keccak::vg_keccak_absorb_blocks,
+        vg_keccak_f1600 = sym super::ed448::internal_keccak::vg_keccak_f1600,
     )
 }
 
@@ -955,8 +955,8 @@ bl {vg_keccak_squeeze_scratch}
 cbnz x10, 20b
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x910ac3ff,0xd65f03c0
 .p2align 6",
-        vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
-        vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
+        vg_keccak_pad_scratch = sym super::ed448::internal_keccak::vg_keccak_pad_scratch,
+        vg_keccak_squeeze_scratch = sym super::ed448::internal_keccak::vg_keccak_squeeze_scratch,
     )
 }
 
@@ -1026,8 +1026,8 @@ cbnz x24, 23b
 cbnz x10, 210b
 .inst 0x3d80013f,0x910a43ff,0xd65f03c0
 .p2align 6",
-        vg_keccak_absorb_blocks = sym super::ed448::vg_keccak_absorb_blocks::vg_keccak_absorb_blocks,
-        vg_keccak_f1600 = sym super::ed448::vg_keccak_f1600::vg_keccak_f1600,
+        vg_keccak_absorb_blocks = sym super::ed448::internal_keccak::vg_keccak_absorb_blocks,
+        vg_keccak_f1600 = sym super::ed448::internal_keccak::vg_keccak_f1600,
     )
 }
 
@@ -1065,8 +1065,8 @@ bl {vg_keccak_squeeze_scratch}
 cbnz x10, 20b
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x910ac3ff,0xd65f03c0
 .p2align 6",
-        vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
-        vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
+        vg_keccak_pad_scratch = sym super::ed448::internal_keccak::vg_keccak_pad_scratch,
+        vg_keccak_squeeze_scratch = sym super::ed448::internal_keccak::vg_keccak_squeeze_scratch,
     )
 }
 
@@ -1136,8 +1136,8 @@ cbnz x24, 23b
 cbnz x10, 210b
 .inst 0x3d80013f,0x910a43ff,0xd65f03c0
 .p2align 6",
-        vg_keccak_absorb_blocks = sym super::ed448::vg_keccak_absorb_blocks::vg_keccak_absorb_blocks,
-        vg_keccak_f1600 = sym super::ed448::vg_keccak_f1600::vg_keccak_f1600,
+        vg_keccak_absorb_blocks = sym super::ed448::internal_keccak::vg_keccak_absorb_blocks,
+        vg_keccak_f1600 = sym super::ed448::internal_keccak::vg_keccak_f1600,
     )
 }
 
@@ -1175,8 +1175,8 @@ bl {vg_keccak_squeeze_scratch}
 cbnz x10, 20b
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x910ac3ff,0xd65f03c0
 .p2align 6",
-        vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
-        vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
+        vg_keccak_pad_scratch = sym super::ed448::internal_keccak::vg_keccak_pad_scratch,
+        vg_keccak_squeeze_scratch = sym super::ed448::internal_keccak::vg_keccak_squeeze_scratch,
     )
 }
 
@@ -1246,8 +1246,8 @@ cbnz x24, 23b
 cbnz x10, 210b
 .inst 0x3d80013f,0x910a43ff,0xd65f03c0
 .p2align 6",
-        vg_keccak_absorb_blocks = sym super::ed448::vg_keccak_absorb_blocks::vg_keccak_absorb_blocks,
-        vg_keccak_f1600 = sym super::ed448::vg_keccak_f1600::vg_keccak_f1600,
+        vg_keccak_absorb_blocks = sym super::ed448::internal_keccak::vg_keccak_absorb_blocks,
+        vg_keccak_f1600 = sym super::ed448::internal_keccak::vg_keccak_f1600,
     )
 }
 
@@ -1281,7 +1281,7 @@ bl {vg_keccak_f1600}
 cbnz x10, 20b
 .inst 0x3d80013f,0x910a43ff,0xd65f03c0
 .p2align 6",
-        vg_keccak_f1600 = sym super::ed448::vg_keccak_f1600::vg_keccak_f1600,
+        vg_keccak_f1600 = sym super::ed448::internal_keccak::vg_keccak_f1600,
     )
 }
 
@@ -1334,7 +1334,7 @@ cbnz x24, 21b
 cbnz x10, 26b
 .inst 0x3d80013f,0x910a43ff,0xd65f03c0
 .p2align 6",
-        vg_keccak_f1600 = sym super::ed448::vg_keccak_f1600::vg_keccak_f1600,
+        vg_keccak_f1600 = sym super::ed448::internal_keccak::vg_keccak_f1600,
     )
 }
 
@@ -1368,7 +1368,7 @@ bl {vg_keccak_f1600}
 cbnz x10, 20b
 .inst 0x3d80013f,0x910a43ff,0xd65f03c0
 .p2align 6",
-        vg_keccak_f1600 = sym super::ed448::vg_keccak_f1600::vg_keccak_f1600,
+        vg_keccak_f1600 = sym super::ed448::internal_keccak::vg_keccak_f1600,
     )
 }
 
@@ -1421,6 +1421,6 @@ cbnz x24, 21b
 cbnz x10, 26b
 .inst 0x3d80013f,0x910a43ff,0xd65f03c0
 .p2align 6",
-        vg_keccak_f1600 = sym super::ed448::vg_keccak_f1600::vg_keccak_f1600,
+        vg_keccak_f1600 = sym super::ed448::internal_keccak::vg_keccak_f1600,
     )
 }

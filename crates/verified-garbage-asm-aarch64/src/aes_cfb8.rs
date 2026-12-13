@@ -44,7 +44,7 @@ cbnz x23, 21b
 .inst 0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b
 .inst 0x6f00e41c,0x6f00e41d,0x6f00e41e,0xea01003f,0xd2800000,0xd65f03c0
 .p2align 6",
-        vg_aes_encrypt_blocks_aes = sym super::aes::vg_aes_encrypt_blocks_aes::vg_aes_encrypt_blocks_aes,
+        vg_aes_encrypt_blocks_aes = sym super::aes::internal_aes::vg_aes_encrypt_blocks_aes,
     )
 }
 
@@ -89,7 +89,7 @@ cbnz x23, 21b
 .inst 0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b
 .inst 0x6f00e41c,0x6f00e41d,0x6f00e41e,0xea01003f,0xd2800000,0xd65f03c0
 .p2align 6",
-        vg_aes_encrypt_blocks_aes = sym super::aes::vg_aes_encrypt_blocks_aes::vg_aes_encrypt_blocks_aes,
+        vg_aes_encrypt_blocks_aes = sym super::aes::internal_aes::vg_aes_encrypt_blocks_aes,
     )
 }
 
@@ -131,7 +131,7 @@ cbnz x23, 21b
 .inst 0x6f00e41a,0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0xd2800000
 .inst 0xd65f03c0
 .p2align 6",
-        vg_aes_encrypt_blocks_neon = sym super::aes::vg_aes_encrypt_blocks_neon::vg_aes_encrypt_blocks_neon,
+        vg_aes_encrypt_blocks_neon = sym super::aes::internal_aes::vg_aes_encrypt_blocks_neon,
     )
 }
 
@@ -173,6 +173,6 @@ cbnz x23, 21b
 .inst 0x6f00e41a,0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0xd2800000
 .inst 0xd65f03c0
 .p2align 6",
-        vg_aes_encrypt_blocks_neon = sym super::aes::vg_aes_encrypt_blocks_neon::vg_aes_encrypt_blocks_neon,
+        vg_aes_encrypt_blocks_neon = sym super::aes::internal_aes::vg_aes_encrypt_blocks_neon,
     )
 }

@@ -224,7 +224,7 @@ j 21f
 bnez t2, 259b
 .base64 "XXEKgyMwUwAjNFMAIzhTACM8UwAjMFMCIzRTAiM4UwIjPFMCIzBTBCM0UwRhYUEBEwEBfwElgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
 .option pop"#,
-        vg_rsa_public_precomputed_checked = sym super::rsa::vg_rsa_public_precomputed_checked::vg_rsa_public_precomputed_checked,
+        vg_rsa_public_precomputed_checked = sym super::rsa::internal_rsa::vg_rsa_public_precomputed_checked,
     )
 }
 
@@ -466,7 +466,7 @@ bnez t5, 262b
 bnez t2, 263b
 .base64 "XXEKgyMwUwAjNFMAIzhTACM8UwAjMFMCIzRTAiM4UwIjPFMCIzBTBCM0UwRhYUEBEwEBfwElgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
 .option pop"#,
-        vg_rsa_public_precomputed_checked = sym super::rsa::vg_rsa_public_precomputed_checked::vg_rsa_public_precomputed_checked,
+        vg_rsa_public_precomputed_checked = sym super::rsa::internal_rsa::vg_rsa_public_precomputed_checked,
     )
 }
 
@@ -698,6 +698,6 @@ bnez t2, 259b
 bnez t2, 260b
 .base64 "IzBTACM0UwBxYUEBEwEBf0EBEwEBfwElgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
 .option pop"#,
-        vg_rsa_private_checked_precomputed = sym super::rsa::vg_rsa_private_checked_precomputed::vg_rsa_private_checked_precomputed,
+        vg_rsa_private_checked_precomputed = sym super::rsa::internal_rsa::vg_rsa_private_checked_precomputed,
     )
 }

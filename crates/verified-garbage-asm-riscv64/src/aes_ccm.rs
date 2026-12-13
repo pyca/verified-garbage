@@ -133,8 +133,8 @@ bnez t2, 223b
 bnez t2, 224b
 .base64 "IzBTACM0UwAjOFMAIzxTABMBASJBARMBAX8BRYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
 .option pop"#,
-        vg_cmac_aes_update = sym super::cmac_aes::vg_cmac_aes_update::vg_cmac_aes_update,
-        vg_aes_ctr32 = sym super::aes::vg_aes_ctr32::vg_aes_ctr32,
+        vg_cmac_aes_update = sym super::cmac_aes::internal_cmac_aes::vg_cmac_aes_update,
+        vg_aes_ctr32 = sym super::aes::internal_aes::vg_aes_ctr32,
     )
 }
 
@@ -278,7 +278,7 @@ bnez t2, 226b
 bnez t2, 227b
 .base64 "IzBTACM0UwAjOFMAIzxTABMBASJBARMBAX8BJYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
 .option pop"#,
-        vg_aes_ctr32 = sym super::aes::vg_aes_ctr32::vg_aes_ctr32,
-        vg_cmac_aes_update = sym super::cmac_aes::vg_cmac_aes_update::vg_cmac_aes_update,
+        vg_aes_ctr32 = sym super::aes::internal_aes::vg_aes_ctr32,
+        vg_cmac_aes_update = sym super::cmac_aes::internal_cmac_aes::vg_cmac_aes_update,
     )
 }

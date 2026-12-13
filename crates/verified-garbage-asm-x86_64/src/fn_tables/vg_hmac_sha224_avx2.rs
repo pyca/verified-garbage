@@ -7,6 +7,6 @@ pub const VG_HMAC_SHA224_AVX2_FEATURES: verified_garbage_cpu::Features = verifie
 
 /// The table of functions `VG_HMAC_SHA224_AVX2` of the interface `Hmac`: `vg_hmac_sha224_init_any_scratch_avx2`, `vg_sha256_update_scratch_avx2`, `vg_hmac_sha224_finalize_scratch_avx2`, then the data 2, 28, 64.
 pub static VG_HMAC_SHA224_AVX2: super::Hmac = super::Hmac {
-    fns: [crate::hmac_sha224::vg_hmac_sha224_init_any_scratch_avx2::vg_hmac_sha224_init_any_scratch_avx2 as *const (), crate::sha256::vg_sha256_update_scratch_avx2::vg_sha256_update_scratch_avx2 as *const (), crate::hmac_sha224::vg_hmac_sha224_finalize_scratch_avx2::vg_hmac_sha224_finalize_scratch_avx2 as *const ()],
+    fns: [crate::hmac_sha224::internal_hmac_sha224::vg_hmac_sha224_init_any_scratch_avx2 as *const (), crate::sha256::internal_sha256::vg_sha256_update_scratch_avx2 as *const (), crate::hmac_sha224::internal_hmac_sha224::vg_hmac_sha224_finalize_scratch_avx2 as *const ()],
     data: [2, 28, 64],
 };

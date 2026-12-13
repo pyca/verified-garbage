@@ -1224,7 +1224,7 @@ bnez t3, 2105b
 25:
 .base64 "A7QNAIO0jQADuQ0Bg7mNAQO6DQKDuo0CA7sNA4O7jQMDvA0Eg7yNBAO9DQWDvY0FgUIBJYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
 .option pop"#,
-        vg_rsa_inverse_divsteps = sym super::rsa::vg_rsa_inverse_divsteps::vg_rsa_inverse_divsteps,
+        vg_rsa_inverse_divsteps = sym super::rsa::internal_rsa::vg_rsa_inverse_divsteps,
     )
 }
 
@@ -2961,29 +2961,5 @@ bnez t3, 2258b
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_rsa_inverse_divsteps.rs"]
-pub(crate) mod vg_rsa_inverse_divsteps;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_pkcs1_decrypt_precomputed_body.rs"]
-pub(crate) mod vg_rsa_pkcs1_decrypt_precomputed_body;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_pkcs1_encrypt_precomputed.rs"]
-pub(crate) mod vg_rsa_pkcs1_encrypt_precomputed;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_prime_search.rs"]
-pub(crate) mod vg_rsa_prime_search;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_private_checked_precomputed.rs"]
-pub(crate) mod vg_rsa_private_checked_precomputed;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_private_crt_precomputed.rs"]
-pub(crate) mod vg_rsa_private_crt_precomputed;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_public_precomputed_checked.rs"]
-pub(crate) mod vg_rsa_public_precomputed_checked;
+#[path = "internal/internal_rsa.rs"]
+pub(crate) mod internal_rsa;

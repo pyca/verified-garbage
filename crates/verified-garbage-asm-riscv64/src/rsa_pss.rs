@@ -999,7 +999,7 @@ j 2239f
 bnez t2, 2270b
 .base64 "IzBTACM0UwBxYQElgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
 .option pop"#,
-        vg_rsa_public_precomputed_checked = sym super::rsa::vg_rsa_public_precomputed_checked::vg_rsa_public_precomputed_checked,
+        vg_rsa_public_precomputed_checked = sym super::rsa::internal_rsa::vg_rsa_public_precomputed_checked,
     )
 }
 
@@ -1715,6 +1715,6 @@ bnez t2, 2190b
 bnez t2, 2191b
 .base64 "IzBTACM0UwAjOFMAIzxTABMBAVpBARMBAX8BJYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
 .option pop"#,
-        vg_rsa_private_checked_precomputed = sym super::rsa::vg_rsa_private_checked_precomputed::vg_rsa_private_checked_precomputed,
+        vg_rsa_private_checked_precomputed = sym super::rsa::internal_rsa::vg_rsa_private_checked_precomputed,
     )
 }

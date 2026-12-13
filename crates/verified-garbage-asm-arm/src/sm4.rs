@@ -47,7 +47,7 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_sm4_expand_key_core = sym super::sm4::vg_sm4_expand_key_core::vg_sm4_expand_key_core,
+        vg_sm4_expand_key_core = sym super::sm4::internal_sm4::vg_sm4_expand_key_core,
     )
 }
 
@@ -100,7 +100,7 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_sm4_ecb = sym super::sm4::vg_sm4_ecb::vg_sm4_ecb,
+        vg_sm4_ecb = sym super::sm4::internal_sm4::vg_sm4_ecb,
     )
 }
 
@@ -153,30 +153,10 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_sm4_ecb = sym super::sm4::vg_sm4_ecb::vg_sm4_ecb,
+        vg_sm4_ecb = sym super::sm4::internal_sm4::vg_sm4_ecb,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_sm4_crypt8.rs"]
-pub(crate) mod vg_sm4_crypt8;
-
-#[rustfmt::skip]
-#[path = "internal/vg_sm4_ctr32.rs"]
-pub(crate) mod vg_sm4_ctr32;
-
-#[rustfmt::skip]
-#[path = "internal/vg_sm4_ecb.rs"]
-pub(crate) mod vg_sm4_ecb;
-
-#[rustfmt::skip]
-#[path = "internal/vg_sm4_ecb_encrypt_core.rs"]
-pub(crate) mod vg_sm4_ecb_encrypt_core;
-
-#[rustfmt::skip]
-#[path = "internal/vg_sm4_expand_key_core.rs"]
-pub(crate) mod vg_sm4_expand_key_core;
-
-#[rustfmt::skip]
-#[path = "internal/vg_sm4_prepare_keys.rs"]
-pub(crate) mod vg_sm4_prepare_keys;
+#[path = "internal/internal_sm4.rs"]
+pub(crate) mod internal_sm4;

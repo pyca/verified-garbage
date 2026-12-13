@@ -62,7 +62,7 @@ jne 29b
 28:
 .base64 "SYufgAgAAEmLr4gIAABNi6eQCAAATYuvmAgAAE2Lt6AIAABNi7+oCAAASIPEOGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhMiRwkSIPsQPMPf0QkMPMPf0QkIPMPf0QkEPMPfwQkSIPEQEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
 .p2align 6"#,
-        vg_cmac_aes_update_aesni = sym super::cmac_aes::vg_cmac_aes_update_aesni::vg_cmac_aes_update_aesni,
+        vg_cmac_aes_update_aesni = sym super::cmac_aes::internal_cmac_aes::vg_cmac_aes_update_aesni,
     )
 }
 
@@ -125,7 +125,7 @@ jne 29b
 jne 210b
 .base64 "8w9/BCRIgcQQBwAASIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
-        vg_cmac_aes_update = sym super::cmac_aes::vg_cmac_aes_update::vg_cmac_aes_update,
+        vg_cmac_aes_update = sym super::cmac_aes::internal_cmac_aes::vg_cmac_aes_update,
     )
 }
 
@@ -155,8 +155,8 @@ call {vg_aes_expand_key_scratch_aesni}
 call {vg_cmac_aes_subkeys_vaes}
 .base64 "McBIiYMQAQAASImDGAEAAEiLnYAIAABMi6WQCAAASIutiAgAAEiBxKgAAADF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIg+wITIkcJEiB7LAAAADF/n+EJJAAAADF/n9EJHDF/n9EJFDF/n9EJDDF/n9EJBDzD38EJEiBxLAAAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_aes_expand_key_scratch_aesni = sym super::aes::vg_aes_expand_key_scratch_aesni::vg_aes_expand_key_scratch_aesni,
-        vg_cmac_aes_subkeys_vaes = sym super::cmac_aes::vg_cmac_aes_subkeys_vaes::vg_cmac_aes_subkeys_vaes,
+        vg_aes_expand_key_scratch_aesni = sym super::aes::internal_aes::vg_aes_expand_key_scratch_aesni,
+        vg_cmac_aes_subkeys_vaes = sym super::cmac_aes::internal_cmac_aes::vg_cmac_aes_subkeys_vaes,
     )
 }
 
@@ -188,7 +188,7 @@ je 20f
 call {vg_cmac_aes_finalize_vaes}
 .base64 "SIPEGMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7AhMiRwkSIPsIMX+fwQkSIPEIEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
 .p2align 6"#,
-        vg_cmac_aes_finalize_vaes = sym super::cmac_aes::vg_cmac_aes_finalize_vaes::vg_cmac_aes_finalize_vaes,
+        vg_cmac_aes_finalize_vaes = sym super::cmac_aes::internal_cmac_aes::vg_cmac_aes_finalize_vaes,
     )
 }
 
@@ -218,8 +218,8 @@ call {vg_aes_expand_key_scratch_aesni}
 call {vg_cmac_aes_subkeys_aesni}
 .base64 "McBIiYMQAQAASImDGAEAAEiLnYAIAABMi6WQCAAASIutiAgAAEiBxKgAAABmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wITIkcJEiB7LAAAADzD3+EJKAAAADzD3+EJJAAAADzD3+EJIAAAADzD39EJHDzD39EJGDzD39EJFDzD39EJEDzD39EJDDzD39EJCDzD39EJBDzD38EJEiBxLAAAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_aes_expand_key_scratch_aesni = sym super::aes::vg_aes_expand_key_scratch_aesni::vg_aes_expand_key_scratch_aesni,
-        vg_cmac_aes_subkeys_aesni = sym super::cmac_aes::vg_cmac_aes_subkeys_aesni::vg_cmac_aes_subkeys_aesni,
+        vg_aes_expand_key_scratch_aesni = sym super::aes::internal_aes::vg_aes_expand_key_scratch_aesni,
+        vg_cmac_aes_subkeys_aesni = sym super::cmac_aes::internal_cmac_aes::vg_cmac_aes_subkeys_aesni,
     )
 }
 
@@ -251,7 +251,7 @@ je 20f
 call {vg_cmac_aes_finalize_aesni}
 .base64 "SIPEGGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhMiRwkSIPsIPMPf0QkEPMPfwQkSIPEIEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
 .p2align 6"#,
-        vg_cmac_aes_finalize_aesni = sym super::cmac_aes::vg_cmac_aes_finalize_aesni::vg_cmac_aes_finalize_aesni,
+        vg_cmac_aes_finalize_aesni = sym super::cmac_aes::internal_cmac_aes::vg_cmac_aes_finalize_aesni,
     )
 }
 
@@ -281,8 +281,8 @@ call {vg_cmac_aes_subkeys}
 jne 20b
 .base64 "8w9/BCRIgcQQBwAASIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
-        vg_aes_expand_key_scratch = sym super::aes::vg_aes_expand_key_scratch::vg_aes_expand_key_scratch,
-        vg_cmac_aes_subkeys = sym super::cmac_aes::vg_cmac_aes_subkeys::vg_cmac_aes_subkeys,
+        vg_aes_expand_key_scratch = sym super::aes::internal_aes::vg_aes_expand_key_scratch,
+        vg_cmac_aes_subkeys = sym super::cmac_aes::internal_cmac_aes::vg_cmac_aes_subkeys,
     )
 }
 
@@ -314,38 +314,10 @@ call {vg_cmac_aes_finalize}
 jne 21b
 .base64 "8w9/BCRIgcQQBwAASIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
-        vg_cmac_aes_finalize = sym super::cmac_aes::vg_cmac_aes_finalize::vg_cmac_aes_finalize,
+        vg_cmac_aes_finalize = sym super::cmac_aes::internal_cmac_aes::vg_cmac_aes_finalize,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_cmac_aes_finalize.rs"]
-pub(crate) mod vg_cmac_aes_finalize;
-
-#[rustfmt::skip]
-#[path = "internal/vg_cmac_aes_finalize_aesni.rs"]
-pub(crate) mod vg_cmac_aes_finalize_aesni;
-
-#[rustfmt::skip]
-#[path = "internal/vg_cmac_aes_finalize_vaes.rs"]
-pub(crate) mod vg_cmac_aes_finalize_vaes;
-
-#[rustfmt::skip]
-#[path = "internal/vg_cmac_aes_subkeys.rs"]
-pub(crate) mod vg_cmac_aes_subkeys;
-
-#[rustfmt::skip]
-#[path = "internal/vg_cmac_aes_subkeys_aesni.rs"]
-pub(crate) mod vg_cmac_aes_subkeys_aesni;
-
-#[rustfmt::skip]
-#[path = "internal/vg_cmac_aes_subkeys_vaes.rs"]
-pub(crate) mod vg_cmac_aes_subkeys_vaes;
-
-#[rustfmt::skip]
-#[path = "internal/vg_cmac_aes_update.rs"]
-pub(crate) mod vg_cmac_aes_update;
-
-#[rustfmt::skip]
-#[path = "internal/vg_cmac_aes_update_aesni.rs"]
-pub(crate) mod vg_cmac_aes_update_aesni;
+#[path = "internal/internal_cmac_aes.rs"]
+pub(crate) mod internal_cmac_aes;

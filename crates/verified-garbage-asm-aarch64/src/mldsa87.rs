@@ -51,14 +51,14 @@ bl {vg_clear_regs_hi}
 .inst 0x9100013e,0x11000000,0xd10143ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0x3d80113f
 .inst 0x910143ff,0xd65f03c0
 .p2align 6",
-        vg_mldsa87_keygen_core = sym super::mldsa87::vg_mldsa87_keygen_core::vg_mldsa87_keygen_core,
-        vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
-        vg_mldsa_mask3_sha3 = sym super::mldsa44::vg_mldsa_mask3_sha3::vg_mldsa_mask3_sha3,
-        vg_mldsa_rej_ntt_poly3_sha3 = sym super::mldsa44::vg_mldsa_rej_ntt_poly3_sha3::vg_mldsa_rej_ntt_poly3_sha3,
-        vg_keccak_absorb_scratch_sha3 = sym super::ed448::vg_keccak_absorb_scratch_sha3::vg_keccak_absorb_scratch_sha3,
-        vg_keccak_pad_scratch_sha3 = sym super::ed448::vg_keccak_pad_scratch_sha3::vg_keccak_pad_scratch_sha3,
-        vg_keccak_squeeze_scratch_sha3 = sym super::ed448::vg_keccak_squeeze_scratch_sha3::vg_keccak_squeeze_scratch_sha3,
-        vg_mldsa_rej_ntt_poly_sha3 = sym super::mldsa44::vg_mldsa_rej_ntt_poly_sha3::vg_mldsa_rej_ntt_poly_sha3,
+        vg_mldsa87_keygen_core = sym super::mldsa87::internal_mldsa87::vg_mldsa87_keygen_core,
+        vg_clear_regs_hi = sym super::argon2::internal_clear::vg_clear_regs_hi,
+        vg_mldsa_mask3_sha3 = sym super::mldsa44::internal_mldsa::vg_mldsa_mask3_sha3,
+        vg_mldsa_rej_ntt_poly3_sha3 = sym super::mldsa44::internal_mldsa::vg_mldsa_rej_ntt_poly3_sha3,
+        vg_keccak_absorb_scratch_sha3 = sym super::ed448::internal_keccak::vg_keccak_absorb_scratch_sha3,
+        vg_keccak_pad_scratch_sha3 = sym super::ed448::internal_keccak::vg_keccak_pad_scratch_sha3,
+        vg_keccak_squeeze_scratch_sha3 = sym super::ed448::internal_keccak::vg_keccak_squeeze_scratch_sha3,
+        vg_mldsa_rej_ntt_poly_sha3 = sym super::mldsa44::internal_mldsa::vg_mldsa_rej_ntt_poly_sha3,
     )
 }
 
@@ -110,14 +110,14 @@ bl {vg_clear_regs_hi}
 .inst 0x9100013e,0x11000000,0xd10143ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0x3d80113f
 .inst 0x910143ff,0xd65f03c0
 .p2align 6",
-        vg_mldsa87_keygen_core = sym super::mldsa87::vg_mldsa87_keygen_core::vg_mldsa87_keygen_core,
-        vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
-        vg_mldsa_mask3_sha3 = sym super::mldsa44::vg_mldsa_mask3_sha3::vg_mldsa_mask3_sha3,
-        vg_mldsa_rej_ntt_poly3_sha3 = sym super::mldsa44::vg_mldsa_rej_ntt_poly3_sha3::vg_mldsa_rej_ntt_poly3_sha3,
-        vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
-        vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
-        vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
-        vg_mldsa_rej_ntt_poly = sym super::mldsa44::vg_mldsa_rej_ntt_poly::vg_mldsa_rej_ntt_poly,
+        vg_mldsa87_keygen_core = sym super::mldsa87::internal_mldsa87::vg_mldsa87_keygen_core,
+        vg_clear_regs_hi = sym super::argon2::internal_clear::vg_clear_regs_hi,
+        vg_mldsa_mask3_sha3 = sym super::mldsa44::internal_mldsa::vg_mldsa_mask3_sha3,
+        vg_mldsa_rej_ntt_poly3_sha3 = sym super::mldsa44::internal_mldsa::vg_mldsa_rej_ntt_poly3_sha3,
+        vg_keccak_absorb_scratch = sym super::ed448::internal_keccak::vg_keccak_absorb_scratch,
+        vg_keccak_pad_scratch = sym super::ed448::internal_keccak::vg_keccak_pad_scratch,
+        vg_keccak_squeeze_scratch = sym super::ed448::internal_keccak::vg_keccak_squeeze_scratch,
+        vg_mldsa_rej_ntt_poly = sym super::mldsa44::internal_mldsa::vg_mldsa_rej_ntt_poly,
     )
 }
 
@@ -165,14 +165,14 @@ bl {vg_clear_regs_hi}
 .inst 0x9100013e,0x11000000,0xd10143ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0x3d80113f
 .inst 0x910143ff,0xd65f03c0
 .p2align 6",
-        vg_mldsa87_keygen_core = sym super::mldsa87::vg_mldsa87_keygen_core::vg_mldsa87_keygen_core,
-        vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
-        vg_mldsa_mask3 = sym super::mldsa44::vg_mldsa_mask3::vg_mldsa_mask3,
-        vg_mldsa_rej_ntt_poly3 = sym super::mldsa44::vg_mldsa_rej_ntt_poly3::vg_mldsa_rej_ntt_poly3,
-        vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
-        vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
-        vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
-        vg_mldsa_rej_ntt_poly = sym super::mldsa44::vg_mldsa_rej_ntt_poly::vg_mldsa_rej_ntt_poly,
+        vg_mldsa87_keygen_core = sym super::mldsa87::internal_mldsa87::vg_mldsa87_keygen_core,
+        vg_clear_regs_hi = sym super::argon2::internal_clear::vg_clear_regs_hi,
+        vg_mldsa_mask3 = sym super::mldsa44::internal_mldsa::vg_mldsa_mask3,
+        vg_mldsa_rej_ntt_poly3 = sym super::mldsa44::internal_mldsa::vg_mldsa_rej_ntt_poly3,
+        vg_keccak_absorb_scratch = sym super::ed448::internal_keccak::vg_keccak_absorb_scratch,
+        vg_keccak_pad_scratch = sym super::ed448::internal_keccak::vg_keccak_pad_scratch,
+        vg_keccak_squeeze_scratch = sym super::ed448::internal_keccak::vg_keccak_squeeze_scratch,
+        vg_mldsa_rej_ntt_poly = sym super::mldsa44::internal_mldsa::vg_mldsa_rej_ntt_poly,
     )
 }
 
@@ -210,10 +210,10 @@ bl {vg_keccak_squeeze_scratch_sha3}
 bl {vg_clear_regs_hi}
 .inst 0x9100013e,0xd2800000,0xd10043ff,0x6f00e41f,0x910003e9,0x3d80013f,0x910043ff,0xd65f03c0
 .p2align 6",
-        vg_keccak_absorb_scratch_sha3 = sym super::ed448::vg_keccak_absorb_scratch_sha3::vg_keccak_absorb_scratch_sha3,
-        vg_keccak_pad_scratch_sha3 = sym super::ed448::vg_keccak_pad_scratch_sha3::vg_keccak_pad_scratch_sha3,
-        vg_keccak_squeeze_scratch_sha3 = sym super::ed448::vg_keccak_squeeze_scratch_sha3::vg_keccak_squeeze_scratch_sha3,
-        vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
+        vg_keccak_absorb_scratch_sha3 = sym super::ed448::internal_keccak::vg_keccak_absorb_scratch_sha3,
+        vg_keccak_pad_scratch_sha3 = sym super::ed448::internal_keccak::vg_keccak_pad_scratch_sha3,
+        vg_keccak_squeeze_scratch_sha3 = sym super::ed448::internal_keccak::vg_keccak_squeeze_scratch_sha3,
+        vg_clear_regs_hi = sym super::argon2::internal_clear::vg_clear_regs_hi,
     )
 }
 
@@ -247,10 +247,10 @@ bl {vg_keccak_squeeze_scratch}
 bl {vg_clear_regs}
 .inst 0x9100013e,0xd2800000,0xd10043ff,0x6f00e41f,0x910003e9,0x3d80013f,0x910043ff,0xd65f03c0
 .p2align 6",
-        vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
-        vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
-        vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_keccak_absorb_scratch = sym super::ed448::internal_keccak::vg_keccak_absorb_scratch,
+        vg_keccak_pad_scratch = sym super::ed448::internal_keccak::vg_keccak_pad_scratch,
+        vg_keccak_squeeze_scratch = sym super::ed448::internal_keccak::vg_keccak_squeeze_scratch,
+        vg_clear_regs = sym super::argon2::internal_clear::vg_clear_regs,
     )
 }
 
@@ -313,9 +313,9 @@ bl {vg_clear_regs}
 .inst 0x9100013e,0xd2800000,0xd10143ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0x3d80113f
 .inst 0x910143ff,0xd65f03c0
 .p2align 6",
-        vg_mldsa_unpack_t1 = sym super::mldsa44::vg_mldsa_unpack_t1::vg_mldsa_unpack_t1,
-        vg_mldsa_ntt = sym super::mldsa44::vg_mldsa_ntt::vg_mldsa_ntt,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_mldsa_unpack_t1 = sym super::mldsa44::internal_mldsa::vg_mldsa_unpack_t1,
+        vg_mldsa_ntt = sym super::mldsa44::internal_mldsa::vg_mldsa_ntt,
+        vg_clear_regs = sym super::argon2::internal_clear::vg_clear_regs,
     )
 }
 
@@ -439,9 +439,9 @@ bl {vg_clear_regs}
 .inst 0x9100013e,0xd2800000,0xd10143ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0x3d80113f
 .inst 0x910143ff,0xd65f03c0
 .p2align 6",
-        vg_mldsa_bit_unpack = sym super::mldsa44::vg_mldsa_bit_unpack::vg_mldsa_bit_unpack,
-        vg_mldsa_ntt = sym super::mldsa44::vg_mldsa_ntt::vg_mldsa_ntt,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_mldsa_bit_unpack = sym super::mldsa44::internal_mldsa::vg_mldsa_bit_unpack,
+        vg_mldsa_ntt = sym super::mldsa44::internal_mldsa::vg_mldsa_ntt,
+        vg_clear_regs = sym super::argon2::internal_clear::vg_clear_regs,
     )
 }
 
@@ -477,8 +477,8 @@ bl {vg_clear_regs_hi}
 .inst 0x9100013e,0x11000000,0xd10103ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0x910103ff
 .inst 0xd65f03c0
 .p2align 6",
-        vg_mldsa87_sign_with_cache_sha3 = sym super::mldsa87::vg_mldsa87_sign_with_cache_sha3::vg_mldsa87_sign_with_cache_sha3,
-        vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
+        vg_mldsa87_sign_with_cache_sha3 = sym super::mldsa87::internal_mldsa87::vg_mldsa87_sign_with_cache_sha3,
+        vg_clear_regs_hi = sym super::argon2::internal_clear::vg_clear_regs_hi,
     )
 }
 
@@ -515,8 +515,8 @@ bl {vg_clear_regs_hi}
 .inst 0x9100013e,0x11000000,0xd10103ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0x910103ff
 .inst 0xd65f03c0
 .p2align 6",
-        vg_mldsa87_sign_with_cache_sha3 = sym super::mldsa87::vg_mldsa87_sign_with_cache_sha3::vg_mldsa87_sign_with_cache_sha3,
-        vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
+        vg_mldsa87_sign_with_cache_sha3 = sym super::mldsa87::internal_mldsa87::vg_mldsa87_sign_with_cache_sha3,
+        vg_clear_regs_hi = sym super::argon2::internal_clear::vg_clear_regs_hi,
     )
 }
 
@@ -552,8 +552,8 @@ bl {vg_clear_regs_hi}
 .inst 0x9100013e,0x11000000,0xd10103ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0x910103ff
 .inst 0xd65f03c0
 .p2align 6",
-        vg_mldsa87_sign_with_cache_x2_sha3 = sym super::mldsa87::vg_mldsa87_sign_with_cache_x2_sha3::vg_mldsa87_sign_with_cache_x2_sha3,
-        vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
+        vg_mldsa87_sign_with_cache_x2_sha3 = sym super::mldsa87::internal_mldsa87::vg_mldsa87_sign_with_cache_x2_sha3,
+        vg_clear_regs_hi = sym super::argon2::internal_clear::vg_clear_regs_hi,
     )
 }
 
@@ -590,8 +590,8 @@ bl {vg_clear_regs_hi}
 .inst 0x9100013e,0x11000000,0xd10103ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0x910103ff
 .inst 0xd65f03c0
 .p2align 6",
-        vg_mldsa87_sign_with_cache_x2_sha3 = sym super::mldsa87::vg_mldsa87_sign_with_cache_x2_sha3::vg_mldsa87_sign_with_cache_x2_sha3,
-        vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
+        vg_mldsa87_sign_with_cache_x2_sha3 = sym super::mldsa87::internal_mldsa87::vg_mldsa87_sign_with_cache_x2_sha3,
+        vg_clear_regs_hi = sym super::argon2::internal_clear::vg_clear_regs_hi,
     )
 }
 
@@ -623,8 +623,8 @@ bl {vg_clear_regs_hi}
 .inst 0x9100013e,0x11000000,0xd10103ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0x910103ff
 .inst 0xd65f03c0
 .p2align 6",
-        vg_mldsa87_sign_with_cache = sym super::mldsa87::vg_mldsa87_sign_with_cache::vg_mldsa87_sign_with_cache,
-        vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
+        vg_mldsa87_sign_with_cache = sym super::mldsa87::internal_mldsa87::vg_mldsa87_sign_with_cache,
+        vg_clear_regs_hi = sym super::argon2::internal_clear::vg_clear_regs_hi,
     )
 }
 
@@ -657,8 +657,8 @@ bl {vg_clear_regs_hi}
 .inst 0x9100013e,0x11000000,0xd10103ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0x910103ff
 .inst 0xd65f03c0
 .p2align 6",
-        vg_mldsa87_sign_with_cache = sym super::mldsa87::vg_mldsa87_sign_with_cache::vg_mldsa87_sign_with_cache,
-        vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
+        vg_mldsa87_sign_with_cache = sym super::mldsa87::internal_mldsa87::vg_mldsa87_sign_with_cache,
+        vg_clear_regs_hi = sym super::argon2::internal_clear::vg_clear_regs_hi,
     )
 }
 
@@ -707,11 +707,11 @@ bl {vg_clear_regs_hi}
 .inst 0x9100013e,0x11000000,0xd101c3ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0xad027d3f
 .inst 0x3d80193f,0x9101c3ff,0xd65f03c0
 .p2align 6",
-        vg_mldsa87_sign_message_core = sym super::mldsa87::vg_mldsa87_sign_message_core::vg_mldsa87_sign_message_core,
-        vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
-        vg_keccak_absorb_scratch_sha3 = sym super::ed448::vg_keccak_absorb_scratch_sha3::vg_keccak_absorb_scratch_sha3,
-        vg_keccak_pad_scratch_sha3 = sym super::ed448::vg_keccak_pad_scratch_sha3::vg_keccak_pad_scratch_sha3,
-        vg_keccak_squeeze_scratch_sha3 = sym super::ed448::vg_keccak_squeeze_scratch_sha3::vg_keccak_squeeze_scratch_sha3,
+        vg_mldsa87_sign_message_core = sym super::mldsa87::internal_mldsa87::vg_mldsa87_sign_message_core,
+        vg_clear_regs_hi = sym super::argon2::internal_clear::vg_clear_regs_hi,
+        vg_keccak_absorb_scratch_sha3 = sym super::ed448::internal_keccak::vg_keccak_absorb_scratch_sha3,
+        vg_keccak_pad_scratch_sha3 = sym super::ed448::internal_keccak::vg_keccak_pad_scratch_sha3,
+        vg_keccak_squeeze_scratch_sha3 = sym super::ed448::internal_keccak::vg_keccak_squeeze_scratch_sha3,
         vg_mldsa87_sign_sha3 = sym super::mldsa87::vg_mldsa87_sign_sha3,
     )
 }
@@ -762,11 +762,11 @@ bl {vg_clear_regs_hi}
 .inst 0x9100013e,0x11000000,0xd101c3ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0xad027d3f
 .inst 0x3d80193f,0x9101c3ff,0xd65f03c0
 .p2align 6",
-        vg_mldsa87_sign_message_core = sym super::mldsa87::vg_mldsa87_sign_message_core::vg_mldsa87_sign_message_core,
-        vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
-        vg_keccak_absorb_scratch_sha3 = sym super::ed448::vg_keccak_absorb_scratch_sha3::vg_keccak_absorb_scratch_sha3,
-        vg_keccak_pad_scratch_sha3 = sym super::ed448::vg_keccak_pad_scratch_sha3::vg_keccak_pad_scratch_sha3,
-        vg_keccak_squeeze_scratch_sha3 = sym super::ed448::vg_keccak_squeeze_scratch_sha3::vg_keccak_squeeze_scratch_sha3,
+        vg_mldsa87_sign_message_core = sym super::mldsa87::internal_mldsa87::vg_mldsa87_sign_message_core,
+        vg_clear_regs_hi = sym super::argon2::internal_clear::vg_clear_regs_hi,
+        vg_keccak_absorb_scratch_sha3 = sym super::ed448::internal_keccak::vg_keccak_absorb_scratch_sha3,
+        vg_keccak_pad_scratch_sha3 = sym super::ed448::internal_keccak::vg_keccak_pad_scratch_sha3,
+        vg_keccak_squeeze_scratch_sha3 = sym super::ed448::internal_keccak::vg_keccak_squeeze_scratch_sha3,
         vg_mldsa87_sign_prepared_sha3 = sym super::mldsa87::vg_mldsa87_sign_prepared_sha3,
     )
 }
@@ -816,11 +816,11 @@ bl {vg_clear_regs_hi}
 .inst 0x9100013e,0x11000000,0xd101c3ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0xad027d3f
 .inst 0x3d80193f,0x9101c3ff,0xd65f03c0
 .p2align 6",
-        vg_mldsa87_sign_message_core = sym super::mldsa87::vg_mldsa87_sign_message_core::vg_mldsa87_sign_message_core,
-        vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
-        vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
-        vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
-        vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
+        vg_mldsa87_sign_message_core = sym super::mldsa87::internal_mldsa87::vg_mldsa87_sign_message_core,
+        vg_clear_regs_hi = sym super::argon2::internal_clear::vg_clear_regs_hi,
+        vg_keccak_absorb_scratch = sym super::ed448::internal_keccak::vg_keccak_absorb_scratch,
+        vg_keccak_pad_scratch = sym super::ed448::internal_keccak::vg_keccak_pad_scratch,
+        vg_keccak_squeeze_scratch = sym super::ed448::internal_keccak::vg_keccak_squeeze_scratch,
         vg_mldsa87_sign_x2_sha3 = sym super::mldsa87::vg_mldsa87_sign_x2_sha3,
     )
 }
@@ -871,11 +871,11 @@ bl {vg_clear_regs_hi}
 .inst 0x9100013e,0x11000000,0xd101c3ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0xad027d3f
 .inst 0x3d80193f,0x9101c3ff,0xd65f03c0
 .p2align 6",
-        vg_mldsa87_sign_message_core = sym super::mldsa87::vg_mldsa87_sign_message_core::vg_mldsa87_sign_message_core,
-        vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
-        vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
-        vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
-        vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
+        vg_mldsa87_sign_message_core = sym super::mldsa87::internal_mldsa87::vg_mldsa87_sign_message_core,
+        vg_clear_regs_hi = sym super::argon2::internal_clear::vg_clear_regs_hi,
+        vg_keccak_absorb_scratch = sym super::ed448::internal_keccak::vg_keccak_absorb_scratch,
+        vg_keccak_pad_scratch = sym super::ed448::internal_keccak::vg_keccak_pad_scratch,
+        vg_keccak_squeeze_scratch = sym super::ed448::internal_keccak::vg_keccak_squeeze_scratch,
         vg_mldsa87_sign_prepared_x2_sha3 = sym super::mldsa87::vg_mldsa87_sign_prepared_x2_sha3,
     )
 }
@@ -921,11 +921,11 @@ bl {vg_clear_regs_hi}
 .inst 0x9100013e,0x11000000,0xd101c3ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0xad027d3f
 .inst 0x3d80193f,0x9101c3ff,0xd65f03c0
 .p2align 6",
-        vg_mldsa87_sign_message_core = sym super::mldsa87::vg_mldsa87_sign_message_core::vg_mldsa87_sign_message_core,
-        vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
-        vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
-        vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
-        vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
+        vg_mldsa87_sign_message_core = sym super::mldsa87::internal_mldsa87::vg_mldsa87_sign_message_core,
+        vg_clear_regs_hi = sym super::argon2::internal_clear::vg_clear_regs_hi,
+        vg_keccak_absorb_scratch = sym super::ed448::internal_keccak::vg_keccak_absorb_scratch,
+        vg_keccak_pad_scratch = sym super::ed448::internal_keccak::vg_keccak_pad_scratch,
+        vg_keccak_squeeze_scratch = sym super::ed448::internal_keccak::vg_keccak_squeeze_scratch,
         vg_mldsa87_sign = sym super::mldsa87::vg_mldsa87_sign,
     )
 }
@@ -972,11 +972,11 @@ bl {vg_clear_regs_hi}
 .inst 0x9100013e,0x11000000,0xd101c3ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0xad027d3f
 .inst 0x3d80193f,0x9101c3ff,0xd65f03c0
 .p2align 6",
-        vg_mldsa87_sign_message_core = sym super::mldsa87::vg_mldsa87_sign_message_core::vg_mldsa87_sign_message_core,
-        vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
-        vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
-        vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
-        vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
+        vg_mldsa87_sign_message_core = sym super::mldsa87::internal_mldsa87::vg_mldsa87_sign_message_core,
+        vg_clear_regs_hi = sym super::argon2::internal_clear::vg_clear_regs_hi,
+        vg_keccak_absorb_scratch = sym super::ed448::internal_keccak::vg_keccak_absorb_scratch,
+        vg_keccak_pad_scratch = sym super::ed448::internal_keccak::vg_keccak_pad_scratch,
+        vg_keccak_squeeze_scratch = sym super::ed448::internal_keccak::vg_keccak_squeeze_scratch,
         vg_mldsa87_sign_prepared = sym super::mldsa87::vg_mldsa87_sign_prepared,
     )
 }
@@ -1028,14 +1028,14 @@ bl {vg_clear_regs_hi}
 .inst 0x9100013e,0x11000000,0xd10203ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f
 .inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x910203ff,0xd65f03c0
 .p2align 6",
-        vg_mldsa87_verify_core = sym super::mldsa87::vg_mldsa87_verify_core::vg_mldsa87_verify_core,
-        vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
-        vg_mldsa_sample_in_ball_sha3 = sym super::mldsa44::vg_mldsa_sample_in_ball_sha3::vg_mldsa_sample_in_ball_sha3,
-        vg_mldsa_rej_ntt_poly3_sha3 = sym super::mldsa44::vg_mldsa_rej_ntt_poly3_sha3::vg_mldsa_rej_ntt_poly3_sha3,
-        vg_keccak_absorb_scratch_sha3 = sym super::ed448::vg_keccak_absorb_scratch_sha3::vg_keccak_absorb_scratch_sha3,
-        vg_keccak_pad_scratch_sha3 = sym super::ed448::vg_keccak_pad_scratch_sha3::vg_keccak_pad_scratch_sha3,
-        vg_keccak_squeeze_scratch_sha3 = sym super::ed448::vg_keccak_squeeze_scratch_sha3::vg_keccak_squeeze_scratch_sha3,
-        vg_mldsa_rej_ntt_poly_sha3 = sym super::mldsa44::vg_mldsa_rej_ntt_poly_sha3::vg_mldsa_rej_ntt_poly_sha3,
+        vg_mldsa87_verify_core = sym super::mldsa87::internal_mldsa87::vg_mldsa87_verify_core,
+        vg_clear_regs_hi = sym super::argon2::internal_clear::vg_clear_regs_hi,
+        vg_mldsa_sample_in_ball_sha3 = sym super::mldsa44::internal_mldsa::vg_mldsa_sample_in_ball_sha3,
+        vg_mldsa_rej_ntt_poly3_sha3 = sym super::mldsa44::internal_mldsa::vg_mldsa_rej_ntt_poly3_sha3,
+        vg_keccak_absorb_scratch_sha3 = sym super::ed448::internal_keccak::vg_keccak_absorb_scratch_sha3,
+        vg_keccak_pad_scratch_sha3 = sym super::ed448::internal_keccak::vg_keccak_pad_scratch_sha3,
+        vg_keccak_squeeze_scratch_sha3 = sym super::ed448::internal_keccak::vg_keccak_squeeze_scratch_sha3,
+        vg_mldsa_rej_ntt_poly_sha3 = sym super::mldsa44::internal_mldsa::vg_mldsa_rej_ntt_poly_sha3,
     )
 }
 
@@ -1087,14 +1087,14 @@ bl {vg_clear_regs_hi}
 .inst 0x9100013e,0x11000000,0xd10203ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f
 .inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x910203ff,0xd65f03c0
 .p2align 6",
-        vg_mldsa87_verify_prepared_core = sym super::mldsa87::vg_mldsa87_verify_prepared_core::vg_mldsa87_verify_prepared_core,
-        vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
-        vg_mldsa_sample_in_ball_sha3 = sym super::mldsa44::vg_mldsa_sample_in_ball_sha3::vg_mldsa_sample_in_ball_sha3,
-        vg_mldsa_rej_ntt_poly3_sha3 = sym super::mldsa44::vg_mldsa_rej_ntt_poly3_sha3::vg_mldsa_rej_ntt_poly3_sha3,
-        vg_keccak_absorb_scratch_sha3 = sym super::ed448::vg_keccak_absorb_scratch_sha3::vg_keccak_absorb_scratch_sha3,
-        vg_keccak_pad_scratch_sha3 = sym super::ed448::vg_keccak_pad_scratch_sha3::vg_keccak_pad_scratch_sha3,
-        vg_keccak_squeeze_scratch_sha3 = sym super::ed448::vg_keccak_squeeze_scratch_sha3::vg_keccak_squeeze_scratch_sha3,
-        vg_mldsa_rej_ntt_poly_sha3 = sym super::mldsa44::vg_mldsa_rej_ntt_poly_sha3::vg_mldsa_rej_ntt_poly_sha3,
+        vg_mldsa87_verify_prepared_core = sym super::mldsa87::internal_mldsa87::vg_mldsa87_verify_prepared_core,
+        vg_clear_regs_hi = sym super::argon2::internal_clear::vg_clear_regs_hi,
+        vg_mldsa_sample_in_ball_sha3 = sym super::mldsa44::internal_mldsa::vg_mldsa_sample_in_ball_sha3,
+        vg_mldsa_rej_ntt_poly3_sha3 = sym super::mldsa44::internal_mldsa::vg_mldsa_rej_ntt_poly3_sha3,
+        vg_keccak_absorb_scratch_sha3 = sym super::ed448::internal_keccak::vg_keccak_absorb_scratch_sha3,
+        vg_keccak_pad_scratch_sha3 = sym super::ed448::internal_keccak::vg_keccak_pad_scratch_sha3,
+        vg_keccak_squeeze_scratch_sha3 = sym super::ed448::internal_keccak::vg_keccak_squeeze_scratch_sha3,
+        vg_mldsa_rej_ntt_poly_sha3 = sym super::mldsa44::internal_mldsa::vg_mldsa_rej_ntt_poly_sha3,
     )
 }
 
@@ -1145,14 +1145,14 @@ bl {vg_clear_regs_hi}
 .inst 0x9100013e,0x11000000,0xd10203ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f
 .inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x910203ff,0xd65f03c0
 .p2align 6",
-        vg_mldsa87_verify_core = sym super::mldsa87::vg_mldsa87_verify_core::vg_mldsa87_verify_core,
-        vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
-        vg_mldsa_sample_in_ball = sym super::mldsa44::vg_mldsa_sample_in_ball::vg_mldsa_sample_in_ball,
-        vg_mldsa_rej_ntt_poly3_sha3 = sym super::mldsa44::vg_mldsa_rej_ntt_poly3_sha3::vg_mldsa_rej_ntt_poly3_sha3,
-        vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
-        vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
-        vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
-        vg_mldsa_rej_ntt_poly = sym super::mldsa44::vg_mldsa_rej_ntt_poly::vg_mldsa_rej_ntt_poly,
+        vg_mldsa87_verify_core = sym super::mldsa87::internal_mldsa87::vg_mldsa87_verify_core,
+        vg_clear_regs_hi = sym super::argon2::internal_clear::vg_clear_regs_hi,
+        vg_mldsa_sample_in_ball = sym super::mldsa44::internal_mldsa::vg_mldsa_sample_in_ball,
+        vg_mldsa_rej_ntt_poly3_sha3 = sym super::mldsa44::internal_mldsa::vg_mldsa_rej_ntt_poly3_sha3,
+        vg_keccak_absorb_scratch = sym super::ed448::internal_keccak::vg_keccak_absorb_scratch,
+        vg_keccak_pad_scratch = sym super::ed448::internal_keccak::vg_keccak_pad_scratch,
+        vg_keccak_squeeze_scratch = sym super::ed448::internal_keccak::vg_keccak_squeeze_scratch,
+        vg_mldsa_rej_ntt_poly = sym super::mldsa44::internal_mldsa::vg_mldsa_rej_ntt_poly,
     )
 }
 
@@ -1204,14 +1204,14 @@ bl {vg_clear_regs_hi}
 .inst 0x9100013e,0x11000000,0xd10203ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f
 .inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x910203ff,0xd65f03c0
 .p2align 6",
-        vg_mldsa87_verify_prepared_core = sym super::mldsa87::vg_mldsa87_verify_prepared_core::vg_mldsa87_verify_prepared_core,
-        vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
-        vg_mldsa_sample_in_ball = sym super::mldsa44::vg_mldsa_sample_in_ball::vg_mldsa_sample_in_ball,
-        vg_mldsa_rej_ntt_poly3_sha3 = sym super::mldsa44::vg_mldsa_rej_ntt_poly3_sha3::vg_mldsa_rej_ntt_poly3_sha3,
-        vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
-        vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
-        vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
-        vg_mldsa_rej_ntt_poly = sym super::mldsa44::vg_mldsa_rej_ntt_poly::vg_mldsa_rej_ntt_poly,
+        vg_mldsa87_verify_prepared_core = sym super::mldsa87::internal_mldsa87::vg_mldsa87_verify_prepared_core,
+        vg_clear_regs_hi = sym super::argon2::internal_clear::vg_clear_regs_hi,
+        vg_mldsa_sample_in_ball = sym super::mldsa44::internal_mldsa::vg_mldsa_sample_in_ball,
+        vg_mldsa_rej_ntt_poly3_sha3 = sym super::mldsa44::internal_mldsa::vg_mldsa_rej_ntt_poly3_sha3,
+        vg_keccak_absorb_scratch = sym super::ed448::internal_keccak::vg_keccak_absorb_scratch,
+        vg_keccak_pad_scratch = sym super::ed448::internal_keccak::vg_keccak_pad_scratch,
+        vg_keccak_squeeze_scratch = sym super::ed448::internal_keccak::vg_keccak_squeeze_scratch,
+        vg_mldsa_rej_ntt_poly = sym super::mldsa44::internal_mldsa::vg_mldsa_rej_ntt_poly,
     )
 }
 
@@ -1258,14 +1258,14 @@ bl {vg_clear_regs_hi}
 .inst 0x9100013e,0x11000000,0xd10203ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f
 .inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x910203ff,0xd65f03c0
 .p2align 6",
-        vg_mldsa87_verify_core = sym super::mldsa87::vg_mldsa87_verify_core::vg_mldsa87_verify_core,
-        vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
-        vg_mldsa_sample_in_ball = sym super::mldsa44::vg_mldsa_sample_in_ball::vg_mldsa_sample_in_ball,
-        vg_mldsa_rej_ntt_poly3 = sym super::mldsa44::vg_mldsa_rej_ntt_poly3::vg_mldsa_rej_ntt_poly3,
-        vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
-        vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
-        vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
-        vg_mldsa_rej_ntt_poly = sym super::mldsa44::vg_mldsa_rej_ntt_poly::vg_mldsa_rej_ntt_poly,
+        vg_mldsa87_verify_core = sym super::mldsa87::internal_mldsa87::vg_mldsa87_verify_core,
+        vg_clear_regs_hi = sym super::argon2::internal_clear::vg_clear_regs_hi,
+        vg_mldsa_sample_in_ball = sym super::mldsa44::internal_mldsa::vg_mldsa_sample_in_ball,
+        vg_mldsa_rej_ntt_poly3 = sym super::mldsa44::internal_mldsa::vg_mldsa_rej_ntt_poly3,
+        vg_keccak_absorb_scratch = sym super::ed448::internal_keccak::vg_keccak_absorb_scratch,
+        vg_keccak_pad_scratch = sym super::ed448::internal_keccak::vg_keccak_pad_scratch,
+        vg_keccak_squeeze_scratch = sym super::ed448::internal_keccak::vg_keccak_squeeze_scratch,
+        vg_mldsa_rej_ntt_poly = sym super::mldsa44::internal_mldsa::vg_mldsa_rej_ntt_poly,
     )
 }
 
@@ -1313,14 +1313,14 @@ bl {vg_clear_regs_hi}
 .inst 0x9100013e,0x11000000,0xd10203ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f
 .inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x910203ff,0xd65f03c0
 .p2align 6",
-        vg_mldsa87_verify_prepared_core = sym super::mldsa87::vg_mldsa87_verify_prepared_core::vg_mldsa87_verify_prepared_core,
-        vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
-        vg_mldsa_sample_in_ball = sym super::mldsa44::vg_mldsa_sample_in_ball::vg_mldsa_sample_in_ball,
-        vg_mldsa_rej_ntt_poly3 = sym super::mldsa44::vg_mldsa_rej_ntt_poly3::vg_mldsa_rej_ntt_poly3,
-        vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
-        vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
-        vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
-        vg_mldsa_rej_ntt_poly = sym super::mldsa44::vg_mldsa_rej_ntt_poly::vg_mldsa_rej_ntt_poly,
+        vg_mldsa87_verify_prepared_core = sym super::mldsa87::internal_mldsa87::vg_mldsa87_verify_prepared_core,
+        vg_clear_regs_hi = sym super::argon2::internal_clear::vg_clear_regs_hi,
+        vg_mldsa_sample_in_ball = sym super::mldsa44::internal_mldsa::vg_mldsa_sample_in_ball,
+        vg_mldsa_rej_ntt_poly3 = sym super::mldsa44::internal_mldsa::vg_mldsa_rej_ntt_poly3,
+        vg_keccak_absorb_scratch = sym super::ed448::internal_keccak::vg_keccak_absorb_scratch,
+        vg_keccak_pad_scratch = sym super::ed448::internal_keccak::vg_keccak_pad_scratch,
+        vg_keccak_squeeze_scratch = sym super::ed448::internal_keccak::vg_keccak_squeeze_scratch,
+        vg_mldsa_rej_ntt_poly = sym super::mldsa44::internal_mldsa::vg_mldsa_rej_ntt_poly,
     )
 }
 
@@ -1378,15 +1378,15 @@ bl {vg_clear_regs_hi}
 .inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f,0x3d80293f
 .inst 0x3d802d3f,0x3d80313f,0x910343ff,0xd65f03c0
 .p2align 6",
-        vg_mldsa87_verify_message_core = sym super::mldsa87::vg_mldsa87_verify_message_core::vg_mldsa87_verify_message_core,
-        vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
-        vg_keccak_absorb_scratch_sha3 = sym super::ed448::vg_keccak_absorb_scratch_sha3::vg_keccak_absorb_scratch_sha3,
-        vg_keccak_pad_scratch_sha3 = sym super::ed448::vg_keccak_pad_scratch_sha3::vg_keccak_pad_scratch_sha3,
-        vg_keccak_squeeze_scratch_sha3 = sym super::ed448::vg_keccak_squeeze_scratch_sha3::vg_keccak_squeeze_scratch_sha3,
+        vg_mldsa87_verify_message_core = sym super::mldsa87::internal_mldsa87::vg_mldsa87_verify_message_core,
+        vg_clear_regs_hi = sym super::argon2::internal_clear::vg_clear_regs_hi,
+        vg_keccak_absorb_scratch_sha3 = sym super::ed448::internal_keccak::vg_keccak_absorb_scratch_sha3,
+        vg_keccak_pad_scratch_sha3 = sym super::ed448::internal_keccak::vg_keccak_pad_scratch_sha3,
+        vg_keccak_squeeze_scratch_sha3 = sym super::ed448::internal_keccak::vg_keccak_squeeze_scratch_sha3,
         vg_mldsa87_verify_sha3 = sym super::mldsa87::vg_mldsa87_verify_sha3,
-        vg_mldsa_sample_in_ball_sha3 = sym super::mldsa44::vg_mldsa_sample_in_ball_sha3::vg_mldsa_sample_in_ball_sha3,
-        vg_mldsa_rej_ntt_poly3_sha3 = sym super::mldsa44::vg_mldsa_rej_ntt_poly3_sha3::vg_mldsa_rej_ntt_poly3_sha3,
-        vg_mldsa_rej_ntt_poly_sha3 = sym super::mldsa44::vg_mldsa_rej_ntt_poly_sha3::vg_mldsa_rej_ntt_poly_sha3,
+        vg_mldsa_sample_in_ball_sha3 = sym super::mldsa44::internal_mldsa::vg_mldsa_sample_in_ball_sha3,
+        vg_mldsa_rej_ntt_poly3_sha3 = sym super::mldsa44::internal_mldsa::vg_mldsa_rej_ntt_poly3_sha3,
+        vg_mldsa_rej_ntt_poly_sha3 = sym super::mldsa44::internal_mldsa::vg_mldsa_rej_ntt_poly_sha3,
     )
 }
 
@@ -1445,15 +1445,15 @@ bl {vg_clear_regs_hi}
 .inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f,0x3d80293f
 .inst 0x3d802d3f,0x3d80313f,0x910343ff,0xd65f03c0
 .p2align 6",
-        vg_mldsa87_verify_message_core = sym super::mldsa87::vg_mldsa87_verify_message_core::vg_mldsa87_verify_message_core,
-        vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
-        vg_keccak_absorb_scratch_sha3 = sym super::ed448::vg_keccak_absorb_scratch_sha3::vg_keccak_absorb_scratch_sha3,
-        vg_keccak_pad_scratch_sha3 = sym super::ed448::vg_keccak_pad_scratch_sha3::vg_keccak_pad_scratch_sha3,
-        vg_keccak_squeeze_scratch_sha3 = sym super::ed448::vg_keccak_squeeze_scratch_sha3::vg_keccak_squeeze_scratch_sha3,
+        vg_mldsa87_verify_message_core = sym super::mldsa87::internal_mldsa87::vg_mldsa87_verify_message_core,
+        vg_clear_regs_hi = sym super::argon2::internal_clear::vg_clear_regs_hi,
+        vg_keccak_absorb_scratch_sha3 = sym super::ed448::internal_keccak::vg_keccak_absorb_scratch_sha3,
+        vg_keccak_pad_scratch_sha3 = sym super::ed448::internal_keccak::vg_keccak_pad_scratch_sha3,
+        vg_keccak_squeeze_scratch_sha3 = sym super::ed448::internal_keccak::vg_keccak_squeeze_scratch_sha3,
         vg_mldsa87_verify_prepared_sha3 = sym super::mldsa87::vg_mldsa87_verify_prepared_sha3,
-        vg_mldsa_sample_in_ball_sha3 = sym super::mldsa44::vg_mldsa_sample_in_ball_sha3::vg_mldsa_sample_in_ball_sha3,
-        vg_mldsa_rej_ntt_poly3_sha3 = sym super::mldsa44::vg_mldsa_rej_ntt_poly3_sha3::vg_mldsa_rej_ntt_poly3_sha3,
-        vg_mldsa_rej_ntt_poly_sha3 = sym super::mldsa44::vg_mldsa_rej_ntt_poly_sha3::vg_mldsa_rej_ntt_poly_sha3,
+        vg_mldsa_sample_in_ball_sha3 = sym super::mldsa44::internal_mldsa::vg_mldsa_sample_in_ball_sha3,
+        vg_mldsa_rej_ntt_poly3_sha3 = sym super::mldsa44::internal_mldsa::vg_mldsa_rej_ntt_poly3_sha3,
+        vg_mldsa_rej_ntt_poly_sha3 = sym super::mldsa44::internal_mldsa::vg_mldsa_rej_ntt_poly_sha3,
     )
 }
 
@@ -1511,15 +1511,15 @@ bl {vg_clear_regs_hi}
 .inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f,0x3d80293f
 .inst 0x3d802d3f,0x3d80313f,0x910343ff,0xd65f03c0
 .p2align 6",
-        vg_mldsa87_verify_message_core = sym super::mldsa87::vg_mldsa87_verify_message_core::vg_mldsa87_verify_message_core,
-        vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
-        vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
-        vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
-        vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
+        vg_mldsa87_verify_message_core = sym super::mldsa87::internal_mldsa87::vg_mldsa87_verify_message_core,
+        vg_clear_regs_hi = sym super::argon2::internal_clear::vg_clear_regs_hi,
+        vg_keccak_absorb_scratch = sym super::ed448::internal_keccak::vg_keccak_absorb_scratch,
+        vg_keccak_pad_scratch = sym super::ed448::internal_keccak::vg_keccak_pad_scratch,
+        vg_keccak_squeeze_scratch = sym super::ed448::internal_keccak::vg_keccak_squeeze_scratch,
         vg_mldsa87_verify_x2_sha3 = sym super::mldsa87::vg_mldsa87_verify_x2_sha3,
-        vg_mldsa_sample_in_ball = sym super::mldsa44::vg_mldsa_sample_in_ball::vg_mldsa_sample_in_ball,
-        vg_mldsa_rej_ntt_poly3_sha3 = sym super::mldsa44::vg_mldsa_rej_ntt_poly3_sha3::vg_mldsa_rej_ntt_poly3_sha3,
-        vg_mldsa_rej_ntt_poly = sym super::mldsa44::vg_mldsa_rej_ntt_poly::vg_mldsa_rej_ntt_poly,
+        vg_mldsa_sample_in_ball = sym super::mldsa44::internal_mldsa::vg_mldsa_sample_in_ball,
+        vg_mldsa_rej_ntt_poly3_sha3 = sym super::mldsa44::internal_mldsa::vg_mldsa_rej_ntt_poly3_sha3,
+        vg_mldsa_rej_ntt_poly = sym super::mldsa44::internal_mldsa::vg_mldsa_rej_ntt_poly,
     )
 }
 
@@ -1578,15 +1578,15 @@ bl {vg_clear_regs_hi}
 .inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f,0x3d80293f
 .inst 0x3d802d3f,0x3d80313f,0x910343ff,0xd65f03c0
 .p2align 6",
-        vg_mldsa87_verify_message_core = sym super::mldsa87::vg_mldsa87_verify_message_core::vg_mldsa87_verify_message_core,
-        vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
-        vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
-        vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
-        vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
+        vg_mldsa87_verify_message_core = sym super::mldsa87::internal_mldsa87::vg_mldsa87_verify_message_core,
+        vg_clear_regs_hi = sym super::argon2::internal_clear::vg_clear_regs_hi,
+        vg_keccak_absorb_scratch = sym super::ed448::internal_keccak::vg_keccak_absorb_scratch,
+        vg_keccak_pad_scratch = sym super::ed448::internal_keccak::vg_keccak_pad_scratch,
+        vg_keccak_squeeze_scratch = sym super::ed448::internal_keccak::vg_keccak_squeeze_scratch,
         vg_mldsa87_verify_prepared_x2_sha3 = sym super::mldsa87::vg_mldsa87_verify_prepared_x2_sha3,
-        vg_mldsa_sample_in_ball = sym super::mldsa44::vg_mldsa_sample_in_ball::vg_mldsa_sample_in_ball,
-        vg_mldsa_rej_ntt_poly3_sha3 = sym super::mldsa44::vg_mldsa_rej_ntt_poly3_sha3::vg_mldsa_rej_ntt_poly3_sha3,
-        vg_mldsa_rej_ntt_poly = sym super::mldsa44::vg_mldsa_rej_ntt_poly::vg_mldsa_rej_ntt_poly,
+        vg_mldsa_sample_in_ball = sym super::mldsa44::internal_mldsa::vg_mldsa_sample_in_ball,
+        vg_mldsa_rej_ntt_poly3_sha3 = sym super::mldsa44::internal_mldsa::vg_mldsa_rej_ntt_poly3_sha3,
+        vg_mldsa_rej_ntt_poly = sym super::mldsa44::internal_mldsa::vg_mldsa_rej_ntt_poly,
     )
 }
 
@@ -1640,15 +1640,15 @@ bl {vg_clear_regs_hi}
 .inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f,0x3d80293f
 .inst 0x3d802d3f,0x3d80313f,0x910343ff,0xd65f03c0
 .p2align 6",
-        vg_mldsa87_verify_message_core = sym super::mldsa87::vg_mldsa87_verify_message_core::vg_mldsa87_verify_message_core,
-        vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
-        vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
-        vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
-        vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
+        vg_mldsa87_verify_message_core = sym super::mldsa87::internal_mldsa87::vg_mldsa87_verify_message_core,
+        vg_clear_regs_hi = sym super::argon2::internal_clear::vg_clear_regs_hi,
+        vg_keccak_absorb_scratch = sym super::ed448::internal_keccak::vg_keccak_absorb_scratch,
+        vg_keccak_pad_scratch = sym super::ed448::internal_keccak::vg_keccak_pad_scratch,
+        vg_keccak_squeeze_scratch = sym super::ed448::internal_keccak::vg_keccak_squeeze_scratch,
         vg_mldsa87_verify = sym super::mldsa87::vg_mldsa87_verify,
-        vg_mldsa_sample_in_ball = sym super::mldsa44::vg_mldsa_sample_in_ball::vg_mldsa_sample_in_ball,
-        vg_mldsa_rej_ntt_poly3 = sym super::mldsa44::vg_mldsa_rej_ntt_poly3::vg_mldsa_rej_ntt_poly3,
-        vg_mldsa_rej_ntt_poly = sym super::mldsa44::vg_mldsa_rej_ntt_poly::vg_mldsa_rej_ntt_poly,
+        vg_mldsa_sample_in_ball = sym super::mldsa44::internal_mldsa::vg_mldsa_sample_in_ball,
+        vg_mldsa_rej_ntt_poly3 = sym super::mldsa44::internal_mldsa::vg_mldsa_rej_ntt_poly3,
+        vg_mldsa_rej_ntt_poly = sym super::mldsa44::internal_mldsa::vg_mldsa_rej_ntt_poly,
     )
 }
 
@@ -1703,58 +1703,18 @@ bl {vg_clear_regs_hi}
 .inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f,0x3d80293f
 .inst 0x3d802d3f,0x3d80313f,0x910343ff,0xd65f03c0
 .p2align 6",
-        vg_mldsa87_verify_message_core = sym super::mldsa87::vg_mldsa87_verify_message_core::vg_mldsa87_verify_message_core,
-        vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
-        vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
-        vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
-        vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
+        vg_mldsa87_verify_message_core = sym super::mldsa87::internal_mldsa87::vg_mldsa87_verify_message_core,
+        vg_clear_regs_hi = sym super::argon2::internal_clear::vg_clear_regs_hi,
+        vg_keccak_absorb_scratch = sym super::ed448::internal_keccak::vg_keccak_absorb_scratch,
+        vg_keccak_pad_scratch = sym super::ed448::internal_keccak::vg_keccak_pad_scratch,
+        vg_keccak_squeeze_scratch = sym super::ed448::internal_keccak::vg_keccak_squeeze_scratch,
         vg_mldsa87_verify_prepared = sym super::mldsa87::vg_mldsa87_verify_prepared,
-        vg_mldsa_sample_in_ball = sym super::mldsa44::vg_mldsa_sample_in_ball::vg_mldsa_sample_in_ball,
-        vg_mldsa_rej_ntt_poly3 = sym super::mldsa44::vg_mldsa_rej_ntt_poly3::vg_mldsa_rej_ntt_poly3,
-        vg_mldsa_rej_ntt_poly = sym super::mldsa44::vg_mldsa_rej_ntt_poly::vg_mldsa_rej_ntt_poly,
+        vg_mldsa_sample_in_ball = sym super::mldsa44::internal_mldsa::vg_mldsa_sample_in_ball,
+        vg_mldsa_rej_ntt_poly3 = sym super::mldsa44::internal_mldsa::vg_mldsa_rej_ntt_poly3,
+        vg_mldsa_rej_ntt_poly = sym super::mldsa44::internal_mldsa::vg_mldsa_rej_ntt_poly,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_mldsa87_keygen_core.rs"]
-pub(crate) mod vg_mldsa87_keygen_core;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mldsa87_sign_message_core.rs"]
-pub(crate) mod vg_mldsa87_sign_message_core;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mldsa87_sign_with_cache.rs"]
-pub(crate) mod vg_mldsa87_sign_with_cache;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mldsa87_sign_with_cache_sha3.rs"]
-pub(crate) mod vg_mldsa87_sign_with_cache_sha3;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mldsa87_sign_with_cache_x2_sha3.rs"]
-pub(crate) mod vg_mldsa87_sign_with_cache_x2_sha3;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mldsa87_verify_core.rs"]
-pub(crate) mod vg_mldsa87_verify_core;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mldsa87_verify_message_core.rs"]
-pub(crate) mod vg_mldsa87_verify_message_core;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mldsa87_verify_prepared_core.rs"]
-pub(crate) mod vg_mldsa87_verify_prepared_core;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mldsa87_verify_with_cache.rs"]
-pub(crate) mod vg_mldsa87_verify_with_cache;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mldsa_dot_inverse7.rs"]
-pub(crate) mod vg_mldsa_dot_inverse7;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mldsa_montgomery_dot8.rs"]
-pub(crate) mod vg_mldsa_montgomery_dot8;
+#[path = "internal/internal_mldsa87.rs"]
+pub(crate) mod internal_mldsa87;

@@ -1944,5 +1944,5 @@ bx lr",
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_idea_ecb_entry.rs"]
-pub(crate) mod vg_idea_ecb_entry;
+#[path = "internal/internal_idea.rs"]
+pub(crate) mod internal_idea;

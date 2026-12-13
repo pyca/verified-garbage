@@ -418,7 +418,7 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_seed_g8 = sym super::seed::vg_seed_g8::vg_seed_g8,
+        vg_seed_g8 = sym super::seed::internal_seed::vg_seed_g8,
     )
 }
 
@@ -472,7 +472,7 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_seed_ecb_encrypt_core = sym super::seed::vg_seed_ecb_encrypt_core::vg_seed_ecb_encrypt_core,
+        vg_seed_ecb_encrypt_core = sym super::seed::internal_seed::vg_seed_ecb_encrypt_core,
     )
 }
 
@@ -526,18 +526,10 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_seed_ecb_decrypt_core = sym super::seed::vg_seed_ecb_decrypt_core::vg_seed_ecb_decrypt_core,
+        vg_seed_ecb_decrypt_core = sym super::seed::internal_seed::vg_seed_ecb_decrypt_core,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_seed_ecb_decrypt_core.rs"]
-pub(crate) mod vg_seed_ecb_decrypt_core;
-
-#[rustfmt::skip]
-#[path = "internal/vg_seed_ecb_encrypt_core.rs"]
-pub(crate) mod vg_seed_ecb_encrypt_core;
-
-#[rustfmt::skip]
-#[path = "internal/vg_seed_g8.rs"]
-pub(crate) mod vg_seed_g8;
+#[path = "internal/internal_seed.rs"]
+pub(crate) mod internal_seed;

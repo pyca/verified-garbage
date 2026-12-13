@@ -2099,13 +2099,13 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_secp256k1_mul_mod_p = sym super::ec_secp256k1::vg_secp256k1_mul_mod_p::vg_secp256k1_mul_mod_p,
-        vg_secp256k1_add_mod_p = sym super::ec_secp256k1::vg_secp256k1_add_mod_p::vg_secp256k1_add_mod_p,
-        vg_secp256k1_sub_mod_p = sym super::ec_secp256k1::vg_secp256k1_sub_mod_p::vg_secp256k1_sub_mod_p,
-        vg_secp256k1_mul_mod_n = sym super::ecdsa_secp256k1::vg_secp256k1_mul_mod_n::vg_secp256k1_mul_mod_n,
-        vg_secp256k1_mul_g = sym super::ec_secp256k1::vg_secp256k1_mul_g::vg_secp256k1_mul_g,
-        vg_secp256k1_mul_public = sym super::ecdsa_secp256k1::vg_secp256k1_mul_public::vg_secp256k1_mul_public,
-        vg_secp256k1_sub_mod_n = sym super::ecdsa_secp256k1::vg_secp256k1_sub_mod_n::vg_secp256k1_sub_mod_n,
+        vg_secp256k1_mul_mod_p = sym super::ec_secp256k1::internal_secp256k1::vg_secp256k1_mul_mod_p,
+        vg_secp256k1_add_mod_p = sym super::ec_secp256k1::internal_secp256k1::vg_secp256k1_add_mod_p,
+        vg_secp256k1_sub_mod_p = sym super::ec_secp256k1::internal_secp256k1::vg_secp256k1_sub_mod_p,
+        vg_secp256k1_mul_mod_n = sym super::ec_secp256k1::internal_secp256k1::vg_secp256k1_mul_mod_n,
+        vg_secp256k1_mul_g = sym super::ec_secp256k1::internal_secp256k1::vg_secp256k1_mul_g,
+        vg_secp256k1_mul_public = sym super::ec_secp256k1::internal_secp256k1::vg_secp256k1_mul_public,
+        vg_secp256k1_sub_mod_n = sym super::ec_secp256k1::internal_secp256k1::vg_secp256k1_sub_mod_n,
         VG_SECP256K1_FRAME_CONSTS = sym super::consts::VG_SECP256K1_FRAME_CONSTS,
     )
 }
@@ -4212,13 +4212,13 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_secp256k1_mul_mod_p_umaal = sym super::ec_secp256k1::vg_secp256k1_mul_mod_p_umaal::vg_secp256k1_mul_mod_p_umaal,
-        vg_secp256k1_add_mod_p_umaal = sym super::ec_secp256k1::vg_secp256k1_add_mod_p_umaal::vg_secp256k1_add_mod_p_umaal,
-        vg_secp256k1_sub_mod_p_umaal = sym super::ec_secp256k1::vg_secp256k1_sub_mod_p_umaal::vg_secp256k1_sub_mod_p_umaal,
-        vg_secp256k1_mul_mod_n_umaal = sym super::ecdsa_secp256k1::vg_secp256k1_mul_mod_n_umaal::vg_secp256k1_mul_mod_n_umaal,
-        vg_secp256k1_mul_g_umaal = sym super::ec_secp256k1::vg_secp256k1_mul_g_umaal::vg_secp256k1_mul_g_umaal,
-        vg_secp256k1_mul_public_umaal = sym super::ecdsa_secp256k1::vg_secp256k1_mul_public_umaal::vg_secp256k1_mul_public_umaal,
-        vg_secp256k1_sub_mod_n_umaal = sym super::ecdsa_secp256k1::vg_secp256k1_sub_mod_n_umaal::vg_secp256k1_sub_mod_n_umaal,
+        vg_secp256k1_mul_mod_p_umaal = sym super::ec_secp256k1::internal_secp256k1::vg_secp256k1_mul_mod_p_umaal,
+        vg_secp256k1_add_mod_p_umaal = sym super::ec_secp256k1::internal_secp256k1::vg_secp256k1_add_mod_p_umaal,
+        vg_secp256k1_sub_mod_p_umaal = sym super::ec_secp256k1::internal_secp256k1::vg_secp256k1_sub_mod_p_umaal,
+        vg_secp256k1_mul_mod_n_umaal = sym super::ec_secp256k1::internal_secp256k1::vg_secp256k1_mul_mod_n_umaal,
+        vg_secp256k1_mul_g_umaal = sym super::ec_secp256k1::internal_secp256k1::vg_secp256k1_mul_g_umaal,
+        vg_secp256k1_mul_public_umaal = sym super::ec_secp256k1::internal_secp256k1::vg_secp256k1_mul_public_umaal,
+        vg_secp256k1_sub_mod_n_umaal = sym super::ec_secp256k1::internal_secp256k1::vg_secp256k1_sub_mod_n_umaal,
         VG_SECP256K1_FRAME_CONSTS = sym super::consts::VG_SECP256K1_FRAME_CONSTS,
     )
 }
@@ -4285,8 +4285,8 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_ecdsa_secp256k1_sign_rfc6979 = sym super::ecdsa_secp256k1::vg_ecdsa_secp256k1_sign_rfc6979::vg_ecdsa_secp256k1_sign_rfc6979,
-        vg_ecdsa_secp256k1_sign_k = sym super::ecdsa_secp256k1::vg_ecdsa_secp256k1_sign_k::vg_ecdsa_secp256k1_sign_k,
+        vg_ecdsa_secp256k1_sign_rfc6979 = sym super::ecdsa_secp256k1::internal_ecdsa_secp256k1::vg_ecdsa_secp256k1_sign_rfc6979,
+        vg_ecdsa_secp256k1_sign_k = sym super::ecdsa_secp256k1::internal_ecdsa_secp256k1::vg_ecdsa_secp256k1_sign_k,
     )
 }
 
@@ -4358,51 +4358,11 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_ecdsa_secp256k1_sign_rfc6979 = sym super::ecdsa_secp256k1::vg_ecdsa_secp256k1_sign_rfc6979::vg_ecdsa_secp256k1_sign_rfc6979,
-        vg_ecdsa_secp256k1_sign_k_umaal = sym super::ecdsa_secp256k1::vg_ecdsa_secp256k1_sign_k_umaal::vg_ecdsa_secp256k1_sign_k_umaal,
+        vg_ecdsa_secp256k1_sign_rfc6979 = sym super::ecdsa_secp256k1::internal_ecdsa_secp256k1::vg_ecdsa_secp256k1_sign_rfc6979,
+        vg_ecdsa_secp256k1_sign_k_umaal = sym super::ecdsa_secp256k1::internal_ecdsa_secp256k1::vg_ecdsa_secp256k1_sign_k_umaal,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_ecdsa_secp256k1_sign_k.rs"]
-pub(crate) mod vg_ecdsa_secp256k1_sign_k;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ecdsa_secp256k1_sign_k_umaal.rs"]
-pub(crate) mod vg_ecdsa_secp256k1_sign_k_umaal;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ecdsa_secp256k1_sign_rfc6979.rs"]
-pub(crate) mod vg_ecdsa_secp256k1_sign_rfc6979;
-
-#[rustfmt::skip]
-#[path = "internal/vg_secp256k1_add_mod_n.rs"]
-pub(crate) mod vg_secp256k1_add_mod_n;
-
-#[rustfmt::skip]
-#[path = "internal/vg_secp256k1_add_mod_n_umaal.rs"]
-pub(crate) mod vg_secp256k1_add_mod_n_umaal;
-
-#[rustfmt::skip]
-#[path = "internal/vg_secp256k1_mul_mod_n.rs"]
-pub(crate) mod vg_secp256k1_mul_mod_n;
-
-#[rustfmt::skip]
-#[path = "internal/vg_secp256k1_mul_mod_n_umaal.rs"]
-pub(crate) mod vg_secp256k1_mul_mod_n_umaal;
-
-#[rustfmt::skip]
-#[path = "internal/vg_secp256k1_mul_public.rs"]
-pub(crate) mod vg_secp256k1_mul_public;
-
-#[rustfmt::skip]
-#[path = "internal/vg_secp256k1_mul_public_umaal.rs"]
-pub(crate) mod vg_secp256k1_mul_public_umaal;
-
-#[rustfmt::skip]
-#[path = "internal/vg_secp256k1_sub_mod_n.rs"]
-pub(crate) mod vg_secp256k1_sub_mod_n;
-
-#[rustfmt::skip]
-#[path = "internal/vg_secp256k1_sub_mod_n_umaal.rs"]
-pub(crate) mod vg_secp256k1_sub_mod_n_umaal;
+#[path = "internal/internal_ecdsa_secp256k1.rs"]
+pub(crate) mod internal_ecdsa_secp256k1;

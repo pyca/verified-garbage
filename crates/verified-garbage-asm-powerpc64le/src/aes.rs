@@ -75,37 +75,5 @@ bne %cr0, 27b
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_aes_cfb128_decrypt_core.rs"]
-pub(crate) mod vg_aes_cfb128_decrypt_core;
-
-#[rustfmt::skip]
-#[path = "internal/vg_aes_cfb128_encrypt_core.rs"]
-pub(crate) mod vg_aes_cfb128_encrypt_core;
-
-#[rustfmt::skip]
-#[path = "internal/vg_aes_ctr32.rs"]
-pub(crate) mod vg_aes_ctr32;
-
-#[rustfmt::skip]
-#[path = "internal/vg_aes_decrypt_blocks.rs"]
-pub(crate) mod vg_aes_decrypt_blocks;
-
-#[rustfmt::skip]
-#[path = "internal/vg_aes_encrypt_blocks.rs"]
-pub(crate) mod vg_aes_encrypt_blocks;
-
-#[rustfmt::skip]
-#[path = "internal/vg_aes_expand_key_scratch.rs"]
-pub(crate) mod vg_aes_expand_key_scratch;
-
-#[rustfmt::skip]
-#[path = "internal/vg_aes_gcm_decrypt_blocks_to.rs"]
-pub(crate) mod vg_aes_gcm_decrypt_blocks_to;
-
-#[rustfmt::skip]
-#[path = "internal/vg_aes_gcm_encrypt_blocks_buffers.rs"]
-pub(crate) mod vg_aes_gcm_encrypt_blocks_buffers;
-
-#[rustfmt::skip]
-#[path = "internal/vg_aes_gcm_open_split.rs"]
-pub(crate) mod vg_aes_gcm_open_split;
+#[path = "internal/internal_aes.rs"]
+pub(crate) mod internal_aes;

@@ -65,7 +65,7 @@ bl {vg_p224_check_point}
 .inst 0xd280000b,0xd280000c,0xd280000d,0xd2800010,0xd2800011,0x6f00e41c,0xea01003f,0x11000000
 .inst 0xd65f03c0
 .p2align 6",
-        vg_p224_check_point = sym super::ec_p224_compressed::vg_p224_check_point::vg_p224_check_point,
+        vg_p224_check_point = sym super::ec_p224::internal_p224::vg_p224_check_point,
     )
 }
 
@@ -264,15 +264,7 @@ bl {vg_p224_sqr_mul_mod_p}
 .inst 0xd280000f,0xd2800010,0xd2800011,0x6f00e410,0x6f00e411,0x6f00e41b,0x6f00e41d,0xea01003f
 .inst 0x11000000,0xd65f03c0
 .p2align 6",
-        vg_p224_sqr_mul_mod_p = sym super::ec_p224_compressed::vg_p224_sqr_mul_mod_p::vg_p224_sqr_mul_mod_p,
-        vg_p224_mul4_mod_p = sym super::ec_p224::vg_p224_mul4_mod_p::vg_p224_mul4_mod_p,
+        vg_p224_sqr_mul_mod_p = sym super::ec_p224::internal_p224::vg_p224_sqr_mul_mod_p,
+        vg_p224_mul4_mod_p = sym super::ec_p224::internal_p224::vg_p224_mul4_mod_p,
     )
 }
-
-#[rustfmt::skip]
-#[path = "internal/vg_p224_check_point.rs"]
-pub(crate) mod vg_p224_check_point;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p224_sqr_mul_mod_p.rs"]
-pub(crate) mod vg_p224_sqr_mul_mod_p;

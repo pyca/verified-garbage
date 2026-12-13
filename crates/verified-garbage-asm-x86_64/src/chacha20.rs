@@ -114,8 +114,8 @@ jmp 21f
 21:
 .base64 "xfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCEyJHCRIg+wQ8w9/BCRIg8QQSIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
-        vg_chacha20_xor_avx512vl = sym super::chacha20::vg_chacha20_xor_avx512vl::vg_chacha20_xor_avx512vl,
-        vg_chacha20_block = sym super::chacha20::vg_chacha20_block::vg_chacha20_block,
+        vg_chacha20_xor_avx512vl = sym super::chacha20::internal_chacha20::vg_chacha20_xor_avx512vl,
+        vg_chacha20_block = sym super::chacha20::internal_chacha20::vg_chacha20_block,
     )
 }
 
@@ -189,8 +189,8 @@ jmp 21f
 21:
 .base64 "xfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCEyJHCRIg+wQ8w9/BCRIg8QQSIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
-        vg_chacha20_xor_avx512 = sym super::chacha20::vg_chacha20_xor_avx512::vg_chacha20_xor_avx512,
-        vg_chacha20_block = sym super::chacha20::vg_chacha20_block::vg_chacha20_block,
+        vg_chacha20_xor_avx512 = sym super::chacha20::internal_chacha20::vg_chacha20_xor_avx512,
+        vg_chacha20_block = sym super::chacha20::internal_chacha20::vg_chacha20_block,
     )
 }
 
@@ -264,8 +264,8 @@ jmp 21f
 21:
 .base64 "xfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCEyJHCRIg+wQ8w9/BCRIg8QQSIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
-        vg_chacha20_xor_avx2 = sym super::chacha20::vg_chacha20_xor_avx2::vg_chacha20_xor_avx2,
-        vg_chacha20_block = sym super::chacha20::vg_chacha20_block::vg_chacha20_block,
+        vg_chacha20_xor_avx2 = sym super::chacha20::internal_chacha20::vg_chacha20_xor_avx2,
+        vg_chacha20_block = sym super::chacha20::internal_chacha20::vg_chacha20_block,
     )
 }
 
@@ -339,8 +339,8 @@ jmp 21f
 21:
 .base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCEyJHCRIg+wQ8w9/BCRIg8QQSIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
-        vg_chacha20_xor_ssse3 = sym super::chacha20::vg_chacha20_xor_ssse3::vg_chacha20_xor_ssse3,
-        vg_chacha20_block = sym super::chacha20::vg_chacha20_block::vg_chacha20_block,
+        vg_chacha20_xor_ssse3 = sym super::chacha20::internal_chacha20::vg_chacha20_xor_ssse3,
+        vg_chacha20_block = sym super::chacha20::internal_chacha20::vg_chacha20_block,
     )
 }
 
@@ -410,227 +410,11 @@ jmp 21f
 21:
 .base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCEyJHCRIg+wQ8w9/BCRIg8QQSIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
-        vg_chacha20_xor = sym super::chacha20::vg_chacha20_xor::vg_chacha20_xor,
-        vg_chacha20_block = sym super::chacha20::vg_chacha20_block::vg_chacha20_block,
+        vg_chacha20_xor = sym super::chacha20::internal_chacha20::vg_chacha20_xor,
+        vg_chacha20_block = sym super::chacha20::internal_chacha20::vg_chacha20_block,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_chacha20_block.rs"]
-pub(crate) mod vg_chacha20_block;
-
-#[rustfmt::skip]
-#[path = "internal/vg_chacha20_poly1305_enter.rs"]
-pub(crate) mod vg_chacha20_poly1305_enter;
-
-#[rustfmt::skip]
-#[path = "internal/vg_chacha20_poly1305_finish.rs"]
-pub(crate) mod vg_chacha20_poly1305_finish;
-
-#[rustfmt::skip]
-#[path = "internal/vg_chacha20_poly1305_finish_open.rs"]
-pub(crate) mod vg_chacha20_poly1305_finish_open;
-
-#[rustfmt::skip]
-#[path = "internal/vg_chacha20_poly1305_finish_open_three.rs"]
-pub(crate) mod vg_chacha20_poly1305_finish_open_three;
-
-#[rustfmt::skip]
-#[path = "internal/vg_chacha20_poly1305_finish_open_two.rs"]
-pub(crate) mod vg_chacha20_poly1305_finish_open_two;
-
-#[rustfmt::skip]
-#[path = "internal/vg_chacha20_poly1305_finish_store.rs"]
-pub(crate) mod vg_chacha20_poly1305_finish_store;
-
-#[rustfmt::skip]
-#[path = "internal/vg_chacha20_poly1305_open_body.rs"]
-pub(crate) mod vg_chacha20_poly1305_open_body;
-
-#[rustfmt::skip]
-#[path = "internal/vg_chacha20_poly1305_open_body_avx2.rs"]
-pub(crate) mod vg_chacha20_poly1305_open_body_avx2;
-
-#[rustfmt::skip]
-#[path = "internal/vg_chacha20_poly1305_open_body_avx512.rs"]
-pub(crate) mod vg_chacha20_poly1305_open_body_avx512;
-
-#[rustfmt::skip]
-#[path = "internal/vg_chacha20_poly1305_open_body_avx512vl.rs"]
-pub(crate) mod vg_chacha20_poly1305_open_body_avx512vl;
-
-#[rustfmt::skip]
-#[path = "internal/vg_chacha20_poly1305_open_body_avx512vl_large.rs"]
-pub(crate) mod vg_chacha20_poly1305_open_body_avx512vl_large;
-
-#[rustfmt::skip]
-#[path = "internal/vg_chacha20_poly1305_open_body_ifma.rs"]
-pub(crate) mod vg_chacha20_poly1305_open_body_ifma;
-
-#[rustfmt::skip]
-#[path = "internal/vg_chacha20_poly1305_open_body_ssse3.rs"]
-pub(crate) mod vg_chacha20_poly1305_open_body_ssse3;
-
-#[rustfmt::skip]
-#[path = "internal/vg_chacha20_poly1305_rounds0_avx2.rs"]
-pub(crate) mod vg_chacha20_poly1305_rounds0_avx2;
-
-#[rustfmt::skip]
-#[path = "internal/vg_chacha20_poly1305_rounds0_avx512vl.rs"]
-pub(crate) mod vg_chacha20_poly1305_rounds0_avx512vl;
-
-#[rustfmt::skip]
-#[path = "internal/vg_chacha20_poly1305_rounds0_three.rs"]
-pub(crate) mod vg_chacha20_poly1305_rounds0_three;
-
-#[rustfmt::skip]
-#[path = "internal/vg_chacha20_poly1305_rounds0_two.rs"]
-pub(crate) mod vg_chacha20_poly1305_rounds0_two;
-
-#[rustfmt::skip]
-#[path = "internal/vg_chacha20_poly1305_rounds3_avx2.rs"]
-pub(crate) mod vg_chacha20_poly1305_rounds3_avx2;
-
-#[rustfmt::skip]
-#[path = "internal/vg_chacha20_poly1305_rounds3_avx512vl.rs"]
-pub(crate) mod vg_chacha20_poly1305_rounds3_avx512vl;
-
-#[rustfmt::skip]
-#[path = "internal/vg_chacha20_poly1305_rounds3_one.rs"]
-pub(crate) mod vg_chacha20_poly1305_rounds3_one;
-
-#[rustfmt::skip]
-#[path = "internal/vg_chacha20_poly1305_rounds3_two.rs"]
-pub(crate) mod vg_chacha20_poly1305_rounds3_two;
-
-#[rustfmt::skip]
-#[path = "internal/vg_chacha20_poly1305_rounds4_avx2.rs"]
-pub(crate) mod vg_chacha20_poly1305_rounds4_avx2;
-
-#[rustfmt::skip]
-#[path = "internal/vg_chacha20_poly1305_rounds4_avx512vl.rs"]
-pub(crate) mod vg_chacha20_poly1305_rounds4_avx512vl;
-
-#[rustfmt::skip]
-#[path = "internal/vg_chacha20_poly1305_rounds4_one.rs"]
-pub(crate) mod vg_chacha20_poly1305_rounds4_one;
-
-#[rustfmt::skip]
-#[path = "internal/vg_chacha20_poly1305_rounds4_three.rs"]
-pub(crate) mod vg_chacha20_poly1305_rounds4_three;
-
-#[rustfmt::skip]
-#[path = "internal/vg_chacha20_poly1305_rounds4_two.rs"]
-pub(crate) mod vg_chacha20_poly1305_rounds4_two;
-
-#[rustfmt::skip]
-#[path = "internal/vg_chacha20_poly1305_seal_avx2_core.rs"]
-pub(crate) mod vg_chacha20_poly1305_seal_avx2_core;
-
-#[rustfmt::skip]
-#[path = "internal/vg_chacha20_poly1305_seal_avx512_core.rs"]
-pub(crate) mod vg_chacha20_poly1305_seal_avx512_core;
-
-#[rustfmt::skip]
-#[path = "internal/vg_chacha20_poly1305_seal_avx512vl_core.rs"]
-pub(crate) mod vg_chacha20_poly1305_seal_avx512vl_core;
-
-#[rustfmt::skip]
-#[path = "internal/vg_chacha20_poly1305_seal_body.rs"]
-pub(crate) mod vg_chacha20_poly1305_seal_body;
-
-#[rustfmt::skip]
-#[path = "internal/vg_chacha20_poly1305_seal_body_avx2.rs"]
-pub(crate) mod vg_chacha20_poly1305_seal_body_avx2;
-
-#[rustfmt::skip]
-#[path = "internal/vg_chacha20_poly1305_seal_body_avx512.rs"]
-pub(crate) mod vg_chacha20_poly1305_seal_body_avx512;
-
-#[rustfmt::skip]
-#[path = "internal/vg_chacha20_poly1305_seal_body_avx512vl.rs"]
-pub(crate) mod vg_chacha20_poly1305_seal_body_avx512vl;
-
-#[rustfmt::skip]
-#[path = "internal/vg_chacha20_poly1305_seal_body_ifma.rs"]
-pub(crate) mod vg_chacha20_poly1305_seal_body_ifma;
-
-#[rustfmt::skip]
-#[path = "internal/vg_chacha20_poly1305_seal_body_ssse3.rs"]
-pub(crate) mod vg_chacha20_poly1305_seal_body_ssse3;
-
-#[rustfmt::skip]
-#[path = "internal/vg_chacha20_poly1305_seal_core.rs"]
-pub(crate) mod vg_chacha20_poly1305_seal_core;
-
-#[rustfmt::skip]
-#[path = "internal/vg_chacha20_poly1305_seal_ifma_core.rs"]
-pub(crate) mod vg_chacha20_poly1305_seal_ifma_core;
-
-#[rustfmt::skip]
-#[path = "internal/vg_chacha20_poly1305_seal_rest_avx2.rs"]
-pub(crate) mod vg_chacha20_poly1305_seal_rest_avx2;
-
-#[rustfmt::skip]
-#[path = "internal/vg_chacha20_poly1305_seal_rest_avx512vl.rs"]
-pub(crate) mod vg_chacha20_poly1305_seal_rest_avx512vl;
-
-#[rustfmt::skip]
-#[path = "internal/vg_chacha20_poly1305_seal_split_avx512.rs"]
-pub(crate) mod vg_chacha20_poly1305_seal_split_avx512;
-
-#[rustfmt::skip]
-#[path = "internal/vg_chacha20_poly1305_seal_split_avx512vl.rs"]
-pub(crate) mod vg_chacha20_poly1305_seal_split_avx512vl;
-
-#[rustfmt::skip]
-#[path = "internal/vg_chacha20_poly1305_seal_split_ifma.rs"]
-pub(crate) mod vg_chacha20_poly1305_seal_split_ifma;
-
-#[rustfmt::skip]
-#[path = "internal/vg_chacha20_poly1305_seal_ssse3_core.rs"]
-pub(crate) mod vg_chacha20_poly1305_seal_ssse3_core;
-
-#[rustfmt::skip]
-#[path = "internal/vg_chacha20_poly1305_setup.rs"]
-pub(crate) mod vg_chacha20_poly1305_setup;
-
-#[rustfmt::skip]
-#[path = "internal/vg_chacha20_poly1305_setup_one.rs"]
-pub(crate) mod vg_chacha20_poly1305_setup_one;
-
-#[rustfmt::skip]
-#[path = "internal/vg_chacha20_poly1305_setup_three.rs"]
-pub(crate) mod vg_chacha20_poly1305_setup_three;
-
-#[rustfmt::skip]
-#[path = "internal/vg_chacha20_poly1305_setup_two.rs"]
-pub(crate) mod vg_chacha20_poly1305_setup_two;
-
-#[rustfmt::skip]
-#[path = "internal/vg_chacha20_poly1305_xor_last.rs"]
-pub(crate) mod vg_chacha20_poly1305_xor_last;
-
-#[rustfmt::skip]
-#[path = "internal/vg_chacha20_xor.rs"]
-pub(crate) mod vg_chacha20_xor;
-
-#[rustfmt::skip]
-#[path = "internal/vg_chacha20_xor_avx2.rs"]
-pub(crate) mod vg_chacha20_xor_avx2;
-
-#[rustfmt::skip]
-#[path = "internal/vg_chacha20_xor_avx512.rs"]
-pub(crate) mod vg_chacha20_xor_avx512;
-
-#[rustfmt::skip]
-#[path = "internal/vg_chacha20_xor_avx512vl.rs"]
-pub(crate) mod vg_chacha20_xor_avx512vl;
-
-#[rustfmt::skip]
-#[path = "internal/vg_chacha20_xor_split_avx512.rs"]
-pub(crate) mod vg_chacha20_xor_split_avx512;
-
-#[rustfmt::skip]
-#[path = "internal/vg_chacha20_xor_ssse3.rs"]
-pub(crate) mod vg_chacha20_xor_ssse3;
+#[path = "internal/internal_chacha20.rs"]
+pub(crate) mod internal_chacha20;

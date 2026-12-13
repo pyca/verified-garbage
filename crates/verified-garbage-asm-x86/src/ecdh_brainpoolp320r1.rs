@@ -69,13 +69,9 @@ call {vg_brainpoolp320r1_mul_mod_p}
 call {vg_brainpoolp320r1_mul_mod_p}
 .base64 "WFhYWIuXQAUAACtXaIuXRAUAABtXbIuXSAUAABtXcIuXTAUAABtXdIuXUAUAABtXeIuXVAUAABtXfIuXWAUAABuXgAAAAIuXXAUAABuXhAAAAIuXYAUAABuXiAAAAIuXZAUAABuXjAAAABnAicOLl0AFAAALl0QFAAALl0gFAAALl0wFAAALl1AFAAALl1QFAAALl1gFAAALl1wFAAALl2AFAAALl2QFAAC5AAAAACnRGdIh2ouHIAcAACHQiYcgBwAAi5fAAgAAC5fEAgAAC5fIAgAAC5fMAgAAC5fQAgAAC5fUAgAAC5fYAgAAC5fcAgAAC5fgAgAAC5fkAgAAuQAAAAAp0RnSi4cgBwAAIdCJhyAHAACLjyAHAACLXCQEi4e4BQAAIcgPyIlDJIuHvAUAACHID8iJQyCLh8AFAAAhyA/IiUMci4fEBQAAIcgPyIlDGIuHyAUAACHID8iJQxSLh8wFAAAhyA/IiUMQi4fQBQAAIcgPyIlDDIuH1AUAACHID8iJQwiLh9gFAAAhyA/IiUMEi4fcBQAAIcgPyIkDiciD4AGJ+osai3IEi2oMi3oIZg/vwLkAAAAAjWQk5PMPfwQkiUwkEIlMJBSJTCQYjWQkHLoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
 .p2align 6"#,
-        vg_brainpoolp320r1_mul_mod_p = sym super::ec_brainpoolp320r1::vg_brainpoolp320r1_mul_mod_p::vg_brainpoolp320r1_mul_mod_p,
-        vg_brainpoolp320r1_add_mod_p = sym super::ec_brainpoolp320r1::vg_brainpoolp320r1_add_mod_p::vg_brainpoolp320r1_add_mod_p,
-        vg_brainpoolp320r1_sub_mod_p = sym super::ec_brainpoolp320r1::vg_brainpoolp320r1_sub_mod_p::vg_brainpoolp320r1_sub_mod_p,
-        vg_brainpoolp320r1_window = sym super::ecdh_brainpoolp320r1::vg_brainpoolp320r1_window::vg_brainpoolp320r1_window,
+        vg_brainpoolp320r1_mul_mod_p = sym super::ec_brainpoolp320r1::internal_brainpoolp320r1::vg_brainpoolp320r1_mul_mod_p,
+        vg_brainpoolp320r1_add_mod_p = sym super::ec_brainpoolp320r1::internal_brainpoolp320r1::vg_brainpoolp320r1_add_mod_p,
+        vg_brainpoolp320r1_sub_mod_p = sym super::ec_brainpoolp320r1::internal_brainpoolp320r1::vg_brainpoolp320r1_sub_mod_p,
+        vg_brainpoolp320r1_window = sym super::ec_brainpoolp320r1::internal_brainpoolp320r1::vg_brainpoolp320r1_window,
     )
 }
-
-#[rustfmt::skip]
-#[path = "internal/vg_brainpoolp320r1_window.rs"]
-pub(crate) mod vg_brainpoolp320r1_window;

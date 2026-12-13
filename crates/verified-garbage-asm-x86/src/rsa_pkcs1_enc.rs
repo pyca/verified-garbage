@@ -96,7 +96,7 @@ jne 216b
 jne 217b
 .base64 "uQAAAACNpCT4CAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
 .p2align 6"#,
-        vg_rsa_pkcs1_encrypt_precomputed = sym super::rsa::vg_rsa_pkcs1_encrypt_precomputed::vg_rsa_pkcs1_encrypt_precomputed,
+        vg_rsa_pkcs1_encrypt_precomputed = sym super::rsa::internal_rsa::vg_rsa_pkcs1_encrypt_precomputed,
     )
 }
 
@@ -169,7 +169,7 @@ jne 24b
 jne 25b
 .base64 "uQAAAACNpCSUDgAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
 .p2align 6"#,
-        vg_rsa_pkcs1_decrypt_precomputed_body_sha256_shani = sym super::rsa::vg_rsa_pkcs1_decrypt_precomputed_body_sha256_shani::vg_rsa_pkcs1_decrypt_precomputed_body_sha256_shani,
+        vg_rsa_pkcs1_decrypt_precomputed_body_sha256_shani = sym super::rsa::internal_rsa::vg_rsa_pkcs1_decrypt_precomputed_body_sha256_shani,
     )
 }
 
@@ -238,6 +238,6 @@ jne 24b
 jne 25b
 .base64 "uQAAAACNpCSUDgAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
 .p2align 6"#,
-        vg_rsa_pkcs1_decrypt_precomputed_body = sym super::rsa::vg_rsa_pkcs1_decrypt_precomputed_body::vg_rsa_pkcs1_decrypt_precomputed_body,
+        vg_rsa_pkcs1_decrypt_precomputed_body = sym super::rsa::internal_rsa::vg_rsa_pkcs1_decrypt_precomputed_body,
     )
 }

@@ -115,8 +115,8 @@ b 21f
 .inst 0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e
 .inst 0x6f00e41f,0xea01003f,0x4e181c28,0x4e181c29,0x11000000,0xd65f03c0
 .p2align 6",
-        vg_chacha20_xor_sve2 = sym super::chacha20::vg_chacha20_xor_sve2::vg_chacha20_xor_sve2,
-        vg_chacha20_block = sym super::chacha20::vg_chacha20_block::vg_chacha20_block,
+        vg_chacha20_xor_sve2 = sym super::chacha20::internal_chacha20::vg_chacha20_xor_sve2,
+        vg_chacha20_block = sym super::chacha20::internal_chacha20::vg_chacha20_block,
     )
 }
 
@@ -181,39 +181,11 @@ b 21f
 .inst 0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e
 .inst 0x6f00e41f,0xea01003f,0x4e181c28,0x4e181c29,0x11000000,0xd65f03c0
 .p2align 6",
-        vg_chacha20_xor_neon = sym super::chacha20::vg_chacha20_xor_neon::vg_chacha20_xor_neon,
-        vg_chacha20_block = sym super::chacha20::vg_chacha20_block::vg_chacha20_block,
+        vg_chacha20_xor_neon = sym super::chacha20::internal_chacha20::vg_chacha20_xor_neon,
+        vg_chacha20_block = sym super::chacha20::internal_chacha20::vg_chacha20_block,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_chacha20_block.rs"]
-pub(crate) mod vg_chacha20_block;
-
-#[rustfmt::skip]
-#[path = "internal/vg_chacha20_finish.rs"]
-pub(crate) mod vg_chacha20_finish;
-
-#[rustfmt::skip]
-#[path = "internal/vg_chacha20_keystream8.rs"]
-pub(crate) mod vg_chacha20_keystream8;
-
-#[rustfmt::skip]
-#[path = "internal/vg_chacha20_keystream8_sve2.rs"]
-pub(crate) mod vg_chacha20_keystream8_sve2;
-
-#[rustfmt::skip]
-#[path = "internal/vg_chacha20_poly1305_open_core.rs"]
-pub(crate) mod vg_chacha20_poly1305_open_core;
-
-#[rustfmt::skip]
-#[path = "internal/vg_chacha20_poly1305_open_core_sve2.rs"]
-pub(crate) mod vg_chacha20_poly1305_open_core_sve2;
-
-#[rustfmt::skip]
-#[path = "internal/vg_chacha20_xor_neon.rs"]
-pub(crate) mod vg_chacha20_xor_neon;
-
-#[rustfmt::skip]
-#[path = "internal/vg_chacha20_xor_sve2.rs"]
-pub(crate) mod vg_chacha20_xor_sve2;
+#[path = "internal/internal_chacha20.rs"]
+pub(crate) mod internal_chacha20;

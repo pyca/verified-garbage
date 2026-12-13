@@ -88,8 +88,8 @@ jne 21b
 20:
 .base64 "i0QkHIsYi3AEi3gIi2gMZg/vwLkAAAAA8w9/RCQgjWQkMGYP78C5AAAAAI1kJJzzD38EJPMPf0QkEPMPf0QkIPMPf0QkMPMPf0QkQPMPf0QkUIlMJGCNZCRkuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
 .p2align 6"#,
-        vg_aes_ofb_aesni_core = sym super::aes_ofb::vg_aes_ofb_aesni_core::vg_aes_ofb_aesni_core,
-        vg_aes_encrypt_blocks_aesni = sym super::aes::vg_aes_encrypt_blocks_aesni::vg_aes_encrypt_blocks_aesni,
+        vg_aes_ofb_aesni_core = sym super::aes_ofb::internal_aes_ofb::vg_aes_ofb_aesni_core,
+        vg_aes_encrypt_blocks_aesni = sym super::aes::internal_aes::vg_aes_encrypt_blocks_aesni,
     )
 }
 
@@ -173,8 +173,8 @@ jne 21b
 20:
 .base64 "i0QkHIsYi3AEi3gIi2gMZg/vwLkAAAAA8w9/RCQgjWQkMGYP78C5AAAAAI1kJJzzD38EJPMPf0QkEPMPf0QkIPMPf0QkMPMPf0QkQPMPf0QkUIlMJGCNZCRkuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
 .p2align 6"#,
-        vg_aes_ofb_ssse3_core = sym super::aes_ofb::vg_aes_ofb_ssse3_core::vg_aes_ofb_ssse3_core,
-        vg_aes_encrypt_blocks_ssse3 = sym super::aes::vg_aes_encrypt_blocks_ssse3::vg_aes_encrypt_blocks_ssse3,
+        vg_aes_ofb_ssse3_core = sym super::aes_ofb::internal_aes_ofb::vg_aes_ofb_ssse3_core,
+        vg_aes_encrypt_blocks_ssse3 = sym super::aes::internal_aes::vg_aes_encrypt_blocks_ssse3,
     )
 }
 
@@ -207,7 +207,7 @@ jne 21b
 20:
 .base64 "i0QkGIuYEAgAAIuwFAgAAIu4GAgAAIuoHAgAAGYP78C5AAAAAI1kJOjzD38EJIlMJBCJTCQUjWQkGLgAAAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
 .p2align 6"#,
-        vg_aes_encrypt_blocks = sym super::aes::vg_aes_encrypt_blocks::vg_aes_encrypt_blocks,
+        vg_aes_encrypt_blocks = sym super::aes::internal_aes::vg_aes_encrypt_blocks,
     )
 }
 
@@ -243,19 +243,11 @@ jne 21b
 20:
 .base64 "i0QkHIsYi3AEi3gIi2gMZg/vwLkAAAAA8w9/RCQgjWQkMGYP78C5AAAAAI1kJJzzD38EJPMPf0QkEPMPf0QkIPMPf0QkMPMPf0QkQPMPf0QkUIlMJGCNZCRkuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
 .p2align 6"#,
-        vg_aes_ofb_core = sym super::aes_ofb::vg_aes_ofb_core::vg_aes_ofb_core,
-        vg_aes_encrypt_blocks = sym super::aes::vg_aes_encrypt_blocks::vg_aes_encrypt_blocks,
+        vg_aes_ofb_core = sym super::aes_ofb::internal_aes_ofb::vg_aes_ofb_core,
+        vg_aes_encrypt_blocks = sym super::aes::internal_aes::vg_aes_encrypt_blocks,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_aes_ofb_aesni_core.rs"]
-pub(crate) mod vg_aes_ofb_aesni_core;
-
-#[rustfmt::skip]
-#[path = "internal/vg_aes_ofb_core.rs"]
-pub(crate) mod vg_aes_ofb_core;
-
-#[rustfmt::skip]
-#[path = "internal/vg_aes_ofb_ssse3_core.rs"]
-pub(crate) mod vg_aes_ofb_ssse3_core;
+#[path = "internal/internal_aes_ofb.rs"]
+pub(crate) mod internal_aes_ofb;

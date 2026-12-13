@@ -99,7 +99,7 @@ call {vg_md5_compress}
 jne 20b
 .base64 "i0QkGItYQItwRIt4SItoTI2kJIwAAABmD+/AjaQkYP////MPfwQk8w9/RCQQ8w9/RCQg8w9/RCQw8w9/RCRA8w9/RCRQ8w9/RCRg8w9/RCRw8w9/hCSAAAAA8w9/hCSQAAAAjaQkoAAAALgAAAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
 .p2align 6"#,
-        vg_md5_compress = sym super::md5::vg_md5_compress::vg_md5_compress,
+        vg_md5_compress = sym super::md5::internal_md5::vg_md5_compress,
     )
 }
 
@@ -152,26 +152,10 @@ call {vg_md5_compress}
 je 22b
 .base64 "i0VYiwuJCItLBIlIBItLCIlICItLDIlIDItdQIt1RIt9SIttTI2kJIgAAABmD+/AuQAAAACNpCRk////8w9/BCTzD39EJBDzD39EJCDzD39EJDDzD39EJEDzD39EJFDzD39EJGDzD39EJHDzD3+EJIAAAACJjCSQAAAAiYwklAAAAImMJJgAAACNpCScAAAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
 .p2align 6"#,
-        vg_md5_compress = sym super::md5::vg_md5_compress::vg_md5_compress,
+        vg_md5_compress = sym super::md5::internal_md5::vg_md5_compress,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_md5_compress.rs"]
-pub(crate) mod vg_md5_compress;
-
-#[rustfmt::skip]
-#[path = "internal/vg_md5_finalize_scratch.rs"]
-pub(crate) mod vg_md5_finalize_scratch;
-
-#[rustfmt::skip]
-#[path = "internal/vg_md5_init_core.rs"]
-pub(crate) mod vg_md5_init_core;
-
-#[rustfmt::skip]
-#[path = "internal/vg_md5_state_digest.rs"]
-pub(crate) mod vg_md5_state_digest;
-
-#[rustfmt::skip]
-#[path = "internal/vg_md5_update_scratch.rs"]
-pub(crate) mod vg_md5_update_scratch;
+#[path = "internal/internal_md5.rs"]
+pub(crate) mod internal_md5;

@@ -510,8 +510,8 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_p192_mul_g = sym super::ec_p192::vg_p192_mul_g::vg_p192_mul_g,
-        vg_p192_mul_mod_p = sym super::ec_p192::vg_p192_mul_mod_p::vg_p192_mul_mod_p,
+        vg_p192_mul_g = sym super::ec_p192::internal_p192::vg_p192_mul_g,
+        vg_p192_mul_mod_p = sym super::ec_p192::internal_p192::vg_p192_mul_mod_p,
         VG_P192_FRAME_CONSTS = sym super::consts::VG_P192_FRAME_CONSTS,
     )
 }
@@ -1029,64 +1029,12 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_p192_mul_g_umaal = sym super::ec_p192::vg_p192_mul_g_umaal::vg_p192_mul_g_umaal,
-        vg_p192_mul_mod_p_umaal = sym super::ec_p192::vg_p192_mul_mod_p_umaal::vg_p192_mul_mod_p_umaal,
+        vg_p192_mul_g_umaal = sym super::ec_p192::internal_p192::vg_p192_mul_g_umaal,
+        vg_p192_mul_mod_p_umaal = sym super::ec_p192::internal_p192::vg_p192_mul_mod_p_umaal,
         VG_P192_FRAME_CONSTS = sym super::consts::VG_P192_FRAME_CONSTS,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_p192_add_mod_p.rs"]
-pub(crate) mod vg_p192_add_mod_p;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p192_add_mod_p_umaal.rs"]
-pub(crate) mod vg_p192_add_mod_p_umaal;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p192_mul_g.rs"]
-pub(crate) mod vg_p192_mul_g;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p192_mul_g_umaal.rs"]
-pub(crate) mod vg_p192_mul_g_umaal;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p192_mul_mod_p.rs"]
-pub(crate) mod vg_p192_mul_mod_p;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p192_mul_mod_p_umaal.rs"]
-pub(crate) mod vg_p192_mul_mod_p_umaal;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p192_point_zdbl.rs"]
-pub(crate) mod vg_p192_point_zdbl;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p192_point_zdbl_umaal.rs"]
-pub(crate) mod vg_p192_point_zdbl_umaal;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p192_point_zmadd.rs"]
-pub(crate) mod vg_p192_point_zmadd;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p192_point_zmadd_umaal.rs"]
-pub(crate) mod vg_p192_point_zmadd_umaal;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p192_point_ztoh.rs"]
-pub(crate) mod vg_p192_point_ztoh;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p192_point_ztoh_umaal.rs"]
-pub(crate) mod vg_p192_point_ztoh_umaal;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p192_sub_mod_p.rs"]
-pub(crate) mod vg_p192_sub_mod_p;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p192_sub_mod_p_umaal.rs"]
-pub(crate) mod vg_p192_sub_mod_p_umaal;
+#[path = "internal/internal_p192.rs"]
+pub(crate) mod internal_p192;

@@ -126,7 +126,7 @@ cbnz x22, 21b
 .inst 0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f
 .inst 0x3d80293f,0x9102c3ff,0xd65f03c0
 .p2align 6",
-        vg_sha1_compress_sha2 = sym super::sha1::vg_sha1_compress_sha2::vg_sha1_compress_sha2,
+        vg_sha1_compress_sha2 = sym super::sha1::internal_sha1::vg_sha1_compress_sha2,
     )
 }
 
@@ -190,7 +190,7 @@ cbz x24, 20b
 .inst 0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f,0x3d80293f,0x9102c3ff
 .inst 0xd65f03c0
 .p2align 6",
-        vg_sha1_compress_sha2 = sym super::sha1::vg_sha1_compress_sha2::vg_sha1_compress_sha2,
+        vg_sha1_compress_sha2 = sym super::sha1::internal_sha1::vg_sha1_compress_sha2,
     )
 }
 
@@ -268,7 +268,7 @@ bl {vg_sha1_compress_sha2}
 cbnz x10, 29b
 .inst 0x3d80013f,0x910443ff,0xd65f03c0
 .p2align 6",
-        vg_sha1_compress_sha2 = sym super::sha1::vg_sha1_compress_sha2::vg_sha1_compress_sha2,
+        vg_sha1_compress_sha2 = sym super::sha1::internal_sha1::vg_sha1_compress_sha2,
     )
 }
 
@@ -371,7 +371,7 @@ cbnz x22, 21b
 .inst 0xd102c3ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x3d80113f
 .inst 0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f,0x3d80293f,0x9102c3ff,0xd65f03c0
 .p2align 6",
-        vg_sha1_compress = sym super::sha1::vg_sha1_compress::vg_sha1_compress,
+        vg_sha1_compress = sym super::sha1::internal_sha1::vg_sha1_compress,
     )
 }
 
@@ -430,7 +430,7 @@ cbz x24, 20b
 .inst 0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f
 .inst 0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f,0x3d80293f,0x9102c3ff,0xd65f03c0
 .p2align 6",
-        vg_sha1_compress = sym super::sha1::vg_sha1_compress::vg_sha1_compress,
+        vg_sha1_compress = sym super::sha1::internal_sha1::vg_sha1_compress,
     )
 }
 
@@ -504,34 +504,10 @@ bl {vg_sha1_compress}
 cbnz x10, 29b
 .inst 0x3d80013f,0x910443ff,0xd65f03c0
 .p2align 6",
-        vg_sha1_compress = sym super::sha1::vg_sha1_compress::vg_sha1_compress,
+        vg_sha1_compress = sym super::sha1::internal_sha1::vg_sha1_compress,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_sha1_compress.rs"]
-pub(crate) mod vg_sha1_compress;
-
-#[rustfmt::skip]
-#[path = "internal/vg_sha1_compress_sha2.rs"]
-pub(crate) mod vg_sha1_compress_sha2;
-
-#[rustfmt::skip]
-#[path = "internal/vg_sha1_finalize_scratch.rs"]
-pub(crate) mod vg_sha1_finalize_scratch;
-
-#[rustfmt::skip]
-#[path = "internal/vg_sha1_finalize_scratch_sha2.rs"]
-pub(crate) mod vg_sha1_finalize_scratch_sha2;
-
-#[rustfmt::skip]
-#[path = "internal/vg_sha1_state_digest.rs"]
-pub(crate) mod vg_sha1_state_digest;
-
-#[rustfmt::skip]
-#[path = "internal/vg_sha1_update_scratch.rs"]
-pub(crate) mod vg_sha1_update_scratch;
-
-#[rustfmt::skip]
-#[path = "internal/vg_sha1_update_scratch_sha2.rs"]
-pub(crate) mod vg_sha1_update_scratch_sha2;
+#[path = "internal/internal_sha1.rs"]
+pub(crate) mod internal_sha1;

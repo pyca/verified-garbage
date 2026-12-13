@@ -38,7 +38,7 @@ jne 22b
 21:
 .base64 "SYuZiAMAAEmLqZADAABNi6GYAwAATYupoAMAAE2LsagDAABNi7mwAwAAZg/vwEG7AAAAAPMPf0QkCPMPf0QkGPMPf0QkKPMPf0QkOPMPf0QkSPMPf0QkWPMPf0QkaPMPf0QkePMPf4QkiAAAAPMPf4QkmAAAAPMPf4QkqAAAAPMPf4QkuAAAAPMPf4QkyAAAAPMPf4Qk2AAAAPMPf4Qk6AAAAPMPf4Qk+AAAAPMPf4QkCAEAAPMPf4QkGAEAAPMPf4QkKAEAAPMPf4QkOAEAAPMPf4QkSAEAAPMPf4QkWAEAAPMPf4QkaAEAAPMPf4QkeAEAAPMPf4QkiAEAAPMPf4QkmAEAAPMPf4QkqAEAAPMPf4QkuAEAAPMPf4QkyAEAAPMPf4Qk2AEAAPMPf4Qk6AEAAPMPf4Qk+AEAAPMPf4QkCAIAAPMPf4QkGAIAAPMPf4QkKAIAAPMPf4QkOAIAAPMPf4QkSAIAAPMPf4QkWAIAAPMPf4QkaAIAAPMPf4QkeAIAAPMPf4QkiAIAAPMPf4QkmAIAAPMPf4QkqAIAAPMPf4QkuAIAAPMPf4QkyAIAAPMPf4Qk2AIAAPMPf4Qk6AIAAPMPf4Qk+AIAAPMPf4QkCAMAAPMPf4QkGAMAAPMPf4QkKAMAAPMPf4QkOAMAAPMPf4QkSAMAAPMPf4QkWAMAAPMPf4QkaAMAAPMPf4QkeAMAAPMPf4QkiAMAAPMPf4QkmAMAAPMPf4QkqAMAAPMPf4QkuAMAAEyJnCTIAwAASIHE0AMAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhIgezQAwAA8w9/BCRIgcTQAwAASIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
-        vg_triple_des_encrypt_block = sym super::triple_des::vg_triple_des_encrypt_block::vg_triple_des_encrypt_block,
+        vg_triple_des_encrypt_block = sym super::triple_des::internal_triple_des::vg_triple_des_encrypt_block,
     )
 }
 
@@ -100,7 +100,7 @@ jne 22b
 jne 29b
 .base64 "xf5/RCRIxf5/RCQoxf5/RCQITIkcJEiBxGgMAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_triple_des_ecb_decrypt_avx512_core = sym super::triple_des::vg_triple_des_ecb_decrypt_avx512_core::vg_triple_des_ecb_decrypt_avx512_core,
+        vg_triple_des_ecb_decrypt_avx512_core = sym super::triple_des::internal_triple_des::vg_triple_des_ecb_decrypt_avx512_core,
     )
 }
 
@@ -162,7 +162,7 @@ jne 22b
 jne 29b
 .base64 "xf5/RCRIxf5/RCQoxf5/RCQITIkcJEiBxGgMAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_triple_des_ecb_decrypt_avx2_core = sym super::triple_des::vg_triple_des_ecb_decrypt_avx2_core::vg_triple_des_ecb_decrypt_avx2_core,
+        vg_triple_des_ecb_decrypt_avx2_core = sym super::triple_des::internal_triple_des::vg_triple_des_ecb_decrypt_avx2_core,
     )
 }
 
@@ -220,6 +220,6 @@ jne 22b
 jne 29b
 .base64 "8w9/RCQY8w9/RCQITIkcJEiBxGgMAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_triple_des_ecb_decrypt_core = sym super::triple_des::vg_triple_des_ecb_decrypt_core::vg_triple_des_ecb_decrypt_core,
+        vg_triple_des_ecb_decrypt_core = sym super::triple_des::internal_triple_des::vg_triple_des_ecb_decrypt_core,
     )
 }

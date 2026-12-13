@@ -63,11 +63,11 @@ call {vg_hmac_sha256_init_scratch_shani}
 .base64 "WFhYWFiJ6IuYQAMAAIuwRAMAAIu4SAMAAIuoTAMAAGYP78C5AAAAAPMPf0QkGPMPf0QkKPMPf0QkOPMPf0QkSPMPf0QkWPMPf0QkaPMPf0QkePMPf4QkiAAAAPMPf4QkmAAAAPMPf4QkqAAAAPMPf4QkuAAAAPMPf4QkyAAAAPMPf4Qk2AAAAPMPf4Qk6AAAAPMPf4Qk+AAAAPMPf4QkCAEAAPMPf4QkGAEAAPMPf4QkKAEAAPMPf4QkOAEAAPMPf4QkSAEAAPMPf4QkWAEAAPMPf4QkaAEAAPMPf4QkeAEAAPMPf4QkiAEAAPMPf4QkmAEAAPMPf4QkqAEAAPMPf4QkuAEAAPMPf4QkyAEAAPMPf4Qk2AEAAPMPf4Qk6AEAAPMPf4Qk+AEAAPMPf4QkCAIAAPMPf4QkGAIAAPMPf4QkKAIAAPMPf4QkOAIAAPMPf4QkSAIAAPMPf4QkWAIAAPMPf4QkaAIAAPMPf4QkeAIAAPMPf4QkiAIAAPMPf4QkmAIAAPMPf4QkqAIAAPMPf4QkuAIAAPMPf4QkyAIAAPMPf4Qk2AIAAPMPf4Qk6AIAAPMPf4Qk+AIAAPMPf4QkCAMAAPMPf4QkGAMAAPMPf4QkKAMAAPMPf4QkOAMAAPMPf4QkSAMAAPMPf4QkWAMAAPMPf4QkaAMAAPMPf4QkeAMAAPMPf4QkiAMAAPMPf4QkmAMAAPMPf4QkqAMAAPMPf4QkuAMAAPMPf4QkyAMAAPMPf4Qk2AMAAPMPf4Qk6AMAAPMPf4Qk+AMAAPMPf4QkCAQAAPMPf4QkGAQAAPMPf4QkKAQAAPMPf4QkOAQAAPMPf4QkSAQAAPMPf4QkWAQAAPMPf4QkaAQAAPMPf4QkeAQAAPMPf4QkiAQAAPMPf4QkmAQAAPMPf4QkqAQAAPMPf4QkuAQAAPMPf4QkyAQAAPMPf4Qk2AQAAPMPf4Qk6AQAAPMPf4Qk+AQAAPMPf4QkCAUAAPMPf4QkGAUAAPMPf4QkKAUAAPMPf4QkOAUAAPMPf4QkSAUAAPMPf4QkWAUAAPMPf4QkaAUAAPMPf4QkeAUAAPMPf4QkiAUAAPMPf4QkmAUAAPMPf4QkqAUAAPMPf4QkuAUAAPMPf4QkyAUAAPMPf4Qk2AUAAPMPf4Qk6AUAAPMPf4Qk+AUAAPMPf4QkCAYAAPMPf4QkGAYAAPMPf4QkKAYAAPMPf4QkOAYAAPMPf4QkSAYAAI2kJFgGAAA="
 jmp 21b
 .p2align 6"#,
-        vg_sha256_init_core = sym super::sha256::vg_sha256_init_core::vg_sha256_init_core,
-        vg_sha256_compress_shani = sym super::sha256::vg_sha256_compress_shani::vg_sha256_compress_shani,
-        vg_sha256_update_scratch_shani = sym super::sha256::vg_sha256_update_scratch_shani::vg_sha256_update_scratch_shani,
-        vg_sha256_finalize_scratch_shani = sym super::sha256::vg_sha256_finalize_scratch_shani::vg_sha256_finalize_scratch_shani,
-        vg_hmac_sha256_init_scratch_shani = sym super::hmac_sha256::vg_hmac_sha256_init_scratch_shani::vg_hmac_sha256_init_scratch_shani,
+        vg_sha256_init_core = sym super::sha256::internal_sha256::vg_sha256_init_core,
+        vg_sha256_compress_shani = sym super::sha256::internal_sha256::vg_sha256_compress_shani,
+        vg_sha256_update_scratch_shani = sym super::sha256::internal_sha256::vg_sha256_update_scratch_shani,
+        vg_sha256_finalize_scratch_shani = sym super::sha256::internal_sha256::vg_sha256_finalize_scratch_shani,
+        vg_hmac_sha256_init_scratch_shani = sym super::hmac_sha256::internal_hmac_sha256::vg_hmac_sha256_init_scratch_shani,
     )
 }
 
@@ -100,8 +100,8 @@ call {vg_sha256_finalize_scratch_shani}
 call {vg_sha256_compress_shani}
 .base64 "WFhYWIn4iwsPyYkIi0sED8mJSASLSwgPyYlICItLDA/JiUgMi0sQD8mJSBCLSxQPyYlIFItLGA/JiUgYi0scD8mJSByJ6IuYoAAAAIuwpAAAAIu4qAAAAIuorAAAAI2kJBwBAABmD+/AuQAAAACNpCS0/v//8w9/BCTzD39EJBDzD39EJCDzD39EJDDzD39EJEDzD39EJFDzD39EJGDzD39EJHDzD3+EJIAAAADzD3+EJJAAAADzD3+EJKAAAADzD3+EJLAAAADzD3+EJMAAAADzD3+EJNAAAADzD3+EJOAAAADzD3+EJPAAAADzD3+EJAABAADzD3+EJBABAADzD3+EJCABAADzD3+EJDABAACJjCRAAQAAiYwkRAEAAImMJEgBAACNpCRMAQAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
 .p2align 6"#,
-        vg_sha256_finalize_scratch_shani = sym super::sha256::vg_sha256_finalize_scratch_shani::vg_sha256_finalize_scratch_shani,
-        vg_sha256_compress_shani = sym super::sha256::vg_sha256_compress_shani::vg_sha256_compress_shani,
+        vg_sha256_finalize_scratch_shani = sym super::sha256::internal_sha256::vg_sha256_finalize_scratch_shani,
+        vg_sha256_compress_shani = sym super::sha256::internal_sha256::vg_sha256_compress_shani,
     )
 }
 
@@ -161,11 +161,11 @@ call {vg_hmac_sha256_init_scratch}
 .base64 "WFhYWFiJ6IuYQAMAAIuwRAMAAIu4SAMAAIuoTAMAAGYP78C5AAAAAPMPf0QkGPMPf0QkKPMPf0QkOPMPf0QkSPMPf0QkWPMPf0QkaPMPf0QkePMPf4QkiAAAAPMPf4QkmAAAAPMPf4QkqAAAAPMPf4QkuAAAAPMPf4QkyAAAAPMPf4Qk2AAAAPMPf4Qk6AAAAPMPf4Qk+AAAAPMPf4QkCAEAAPMPf4QkGAEAAPMPf4QkKAEAAPMPf4QkOAEAAPMPf4QkSAEAAPMPf4QkWAEAAPMPf4QkaAEAAPMPf4QkeAEAAPMPf4QkiAEAAPMPf4QkmAEAAPMPf4QkqAEAAPMPf4QkuAEAAPMPf4QkyAEAAPMPf4Qk2AEAAPMPf4Qk6AEAAPMPf4Qk+AEAAPMPf4QkCAIAAPMPf4QkGAIAAPMPf4QkKAIAAPMPf4QkOAIAAPMPf4QkSAIAAPMPf4QkWAIAAPMPf4QkaAIAAPMPf4QkeAIAAPMPf4QkiAIAAPMPf4QkmAIAAPMPf4QkqAIAAPMPf4QkuAIAAPMPf4QkyAIAAPMPf4Qk2AIAAPMPf4Qk6AIAAPMPf4Qk+AIAAPMPf4QkCAMAAPMPf4QkGAMAAPMPf4QkKAMAAPMPf4QkOAMAAPMPf4QkSAMAAPMPf4QkWAMAAPMPf4QkaAMAAPMPf4QkeAMAAPMPf4QkiAMAAPMPf4QkmAMAAPMPf4QkqAMAAPMPf4QkuAMAAPMPf4QkyAMAAPMPf4Qk2AMAAPMPf4Qk6AMAAPMPf4Qk+AMAAPMPf4QkCAQAAPMPf4QkGAQAAPMPf4QkKAQAAPMPf4QkOAQAAPMPf4QkSAQAAPMPf4QkWAQAAPMPf4QkaAQAAPMPf4QkeAQAAPMPf4QkiAQAAPMPf4QkmAQAAPMPf4QkqAQAAPMPf4QkuAQAAPMPf4QkyAQAAPMPf4Qk2AQAAPMPf4Qk6AQAAPMPf4Qk+AQAAPMPf4QkCAUAAPMPf4QkGAUAAPMPf4QkKAUAAPMPf4QkOAUAAPMPf4QkSAUAAPMPf4QkWAUAAPMPf4QkaAUAAPMPf4QkeAUAAPMPf4QkiAUAAPMPf4QkmAUAAPMPf4QkqAUAAPMPf4QkuAUAAPMPf4QkyAUAAPMPf4Qk2AUAAPMPf4Qk6AUAAPMPf4Qk+AUAAPMPf4QkCAYAAPMPf4QkGAYAAPMPf4QkKAYAAPMPf4QkOAYAAPMPf4QkSAYAAI2kJFgGAAA="
 jmp 21b
 .p2align 6"#,
-        vg_sha256_init_core = sym super::sha256::vg_sha256_init_core::vg_sha256_init_core,
-        vg_sha256_compress = sym super::sha256::vg_sha256_compress::vg_sha256_compress,
-        vg_sha256_update_scratch = sym super::sha256::vg_sha256_update_scratch::vg_sha256_update_scratch,
-        vg_sha256_finalize_scratch = sym super::sha256::vg_sha256_finalize_scratch::vg_sha256_finalize_scratch,
-        vg_hmac_sha256_init_scratch = sym super::hmac_sha256::vg_hmac_sha256_init_scratch::vg_hmac_sha256_init_scratch,
+        vg_sha256_init_core = sym super::sha256::internal_sha256::vg_sha256_init_core,
+        vg_sha256_compress = sym super::sha256::internal_sha256::vg_sha256_compress,
+        vg_sha256_update_scratch = sym super::sha256::internal_sha256::vg_sha256_update_scratch,
+        vg_sha256_finalize_scratch = sym super::sha256::internal_sha256::vg_sha256_finalize_scratch,
+        vg_hmac_sha256_init_scratch = sym super::hmac_sha256::internal_hmac_sha256::vg_hmac_sha256_init_scratch,
     )
 }
 
@@ -194,31 +194,11 @@ call {vg_sha256_finalize_scratch}
 call {vg_sha256_compress}
 .base64 "WFhYWIn4iwsPyYkIi0sED8mJSASLSwgPyYlICItLDA/JiUgMi0sQD8mJSBCLSxQPyYlIFItLGA/JiUgYi0scD8mJSByJ6IuYoAAAAIuwpAAAAIu4qAAAAIuorAAAAI2kJBwBAABmD+/AuQAAAACNpCS0/v//8w9/BCTzD39EJBDzD39EJCDzD39EJDDzD39EJEDzD39EJFDzD39EJGDzD39EJHDzD3+EJIAAAADzD3+EJJAAAADzD3+EJKAAAADzD3+EJLAAAADzD3+EJMAAAADzD3+EJNAAAADzD3+EJOAAAADzD3+EJPAAAADzD3+EJAABAADzD3+EJBABAADzD3+EJCABAADzD3+EJDABAACJjCRAAQAAiYwkRAEAAImMJEgBAACNpCRMAQAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
 .p2align 6"#,
-        vg_sha256_finalize_scratch = sym super::sha256::vg_sha256_finalize_scratch::vg_sha256_finalize_scratch,
-        vg_sha256_compress = sym super::sha256::vg_sha256_compress::vg_sha256_compress,
+        vg_sha256_finalize_scratch = sym super::sha256::internal_sha256::vg_sha256_finalize_scratch,
+        vg_sha256_compress = sym super::sha256::internal_sha256::vg_sha256_compress,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_hmac_sha256_finalize_scratch.rs"]
-pub(crate) mod vg_hmac_sha256_finalize_scratch;
-
-#[rustfmt::skip]
-#[path = "internal/vg_hmac_sha256_finalize_scratch_shani.rs"]
-pub(crate) mod vg_hmac_sha256_finalize_scratch_shani;
-
-#[rustfmt::skip]
-#[path = "internal/vg_hmac_sha256_init_any_scratch.rs"]
-pub(crate) mod vg_hmac_sha256_init_any_scratch;
-
-#[rustfmt::skip]
-#[path = "internal/vg_hmac_sha256_init_any_scratch_shani.rs"]
-pub(crate) mod vg_hmac_sha256_init_any_scratch_shani;
-
-#[rustfmt::skip]
-#[path = "internal/vg_hmac_sha256_init_scratch.rs"]
-pub(crate) mod vg_hmac_sha256_init_scratch;
-
-#[rustfmt::skip]
-#[path = "internal/vg_hmac_sha256_init_scratch_shani.rs"]
-pub(crate) mod vg_hmac_sha256_init_scratch_shani;
+#[path = "internal/internal_hmac_sha256.rs"]
+pub(crate) mod internal_hmac_sha256;

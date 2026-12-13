@@ -719,9 +719,9 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_secp256k1_mul_mod_p = sym super::ec_secp256k1::vg_secp256k1_mul_mod_p::vg_secp256k1_mul_mod_p,
-        vg_secp256k1_add_mod_p = sym super::ec_secp256k1::vg_secp256k1_add_mod_p::vg_secp256k1_add_mod_p,
-        vg_secp256k1_sub_mod_p = sym super::ec_secp256k1::vg_secp256k1_sub_mod_p::vg_secp256k1_sub_mod_p,
+        vg_secp256k1_mul_mod_p = sym super::ec_secp256k1::internal_secp256k1::vg_secp256k1_mul_mod_p,
+        vg_secp256k1_add_mod_p = sym super::ec_secp256k1::internal_secp256k1::vg_secp256k1_add_mod_p,
+        vg_secp256k1_sub_mod_p = sym super::ec_secp256k1::internal_secp256k1::vg_secp256k1_sub_mod_p,
         VG_SECP256K1_FRAME_CONSTS = sym super::consts::VG_SECP256K1_FRAME_CONSTS,
     )
 }
@@ -1458,9 +1458,9 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_secp256k1_mul_mod_p = sym super::ec_secp256k1::vg_secp256k1_mul_mod_p::vg_secp256k1_mul_mod_p,
-        vg_secp256k1_add_mod_p = sym super::ec_secp256k1::vg_secp256k1_add_mod_p::vg_secp256k1_add_mod_p,
-        vg_secp256k1_sub_mod_p = sym super::ec_secp256k1::vg_secp256k1_sub_mod_p::vg_secp256k1_sub_mod_p,
+        vg_secp256k1_mul_mod_p = sym super::ec_secp256k1::internal_secp256k1::vg_secp256k1_mul_mod_p,
+        vg_secp256k1_add_mod_p = sym super::ec_secp256k1::internal_secp256k1::vg_secp256k1_add_mod_p,
+        vg_secp256k1_sub_mod_p = sym super::ec_secp256k1::internal_secp256k1::vg_secp256k1_sub_mod_p,
         VG_SECP256K1_FRAME_CONSTS = sym super::consts::VG_SECP256K1_FRAME_CONSTS,
     )
 }
@@ -2187,9 +2187,9 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_secp256k1_mul_mod_p_umaal = sym super::ec_secp256k1::vg_secp256k1_mul_mod_p_umaal::vg_secp256k1_mul_mod_p_umaal,
-        vg_secp256k1_add_mod_p_umaal = sym super::ec_secp256k1::vg_secp256k1_add_mod_p_umaal::vg_secp256k1_add_mod_p_umaal,
-        vg_secp256k1_sub_mod_p_umaal = sym super::ec_secp256k1::vg_secp256k1_sub_mod_p_umaal::vg_secp256k1_sub_mod_p_umaal,
+        vg_secp256k1_mul_mod_p_umaal = sym super::ec_secp256k1::internal_secp256k1::vg_secp256k1_mul_mod_p_umaal,
+        vg_secp256k1_add_mod_p_umaal = sym super::ec_secp256k1::internal_secp256k1::vg_secp256k1_add_mod_p_umaal,
+        vg_secp256k1_sub_mod_p_umaal = sym super::ec_secp256k1::internal_secp256k1::vg_secp256k1_sub_mod_p_umaal,
         VG_SECP256K1_FRAME_CONSTS = sym super::consts::VG_SECP256K1_FRAME_CONSTS,
     )
 }
@@ -2932,9 +2932,9 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_secp256k1_mul_mod_p_umaal = sym super::ec_secp256k1::vg_secp256k1_mul_mod_p_umaal::vg_secp256k1_mul_mod_p_umaal,
-        vg_secp256k1_add_mod_p_umaal = sym super::ec_secp256k1::vg_secp256k1_add_mod_p_umaal::vg_secp256k1_add_mod_p_umaal,
-        vg_secp256k1_sub_mod_p_umaal = sym super::ec_secp256k1::vg_secp256k1_sub_mod_p_umaal::vg_secp256k1_sub_mod_p_umaal,
+        vg_secp256k1_mul_mod_p_umaal = sym super::ec_secp256k1::internal_secp256k1::vg_secp256k1_mul_mod_p_umaal,
+        vg_secp256k1_add_mod_p_umaal = sym super::ec_secp256k1::internal_secp256k1::vg_secp256k1_add_mod_p_umaal,
+        vg_secp256k1_sub_mod_p_umaal = sym super::ec_secp256k1::internal_secp256k1::vg_secp256k1_sub_mod_p_umaal,
         VG_SECP256K1_FRAME_CONSTS = sym super::consts::VG_SECP256K1_FRAME_CONSTS,
     )
 }

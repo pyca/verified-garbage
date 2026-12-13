@@ -95,21 +95,21 @@ call {vg_p384_mul_mod_p_adx}
 call {vg_p384_mul_mod_p_adx}
 .base64 "TInmSIuXQAYAAEgrV3BIi5dIBgAASBtXeEiLl1AGAABIG5eAAAAASIuXWAYAAEgbl4gAAABIi5dgBgAASBuXkAAAAEiLl2gGAABIG5eYAAAASBnASInFSIuXQAYAAEgLl0gGAABIC5dQBgAASAuXWAYAAEgLl2AGAABIC5doBgAAMclIKdFIGdJIIepIi4eACAAASCHQSImHgAgAAEiLl0ADAABIC5dIAwAASAuXUAMAAEgLl1gDAABIC5dgAwAASAuXaAMAADHJSCnRSBnSSIuHgAgAAEgh0EiJh4AIAABIi4+ACAAASIuH0AYAAEghyEgPyEiJRihIi4fYBgAASCHISA/ISIlGIEiLh+AGAABIIchID8hIiUYYSIuH6AYAAEghyEgPyEiJRhBIi4fwBgAASCHISA/ISIlGCEiLh/gGAABIIchID8hIiQZIichIg+ABSIsfSItvCEyLZxBMi28YTIt3IEyLfyjF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9iof1A78BiofVA78lioe1A79JioeVA79tiod1A7+RiodVA7+1ioc1A7/ZiocVA7/9iAb1A78BiAbVA78liAa1A79JiAaVA79tiAZ1A7+RiAZVA7+1iAY1A7/ZiAYVA7/9FMdtIg+wITIkcJEiD7AhMiRwkSIPECEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
 .p2align 6"#,
-        vg_p384_setup = sym super::ec_p384::vg_p384_setup::vg_p384_setup,
-        vg_p384_peer = sym super::ec_p384_compressed::vg_p384_peer::vg_p384_peer,
-        vg_p384_check_point_adx = sym super::ec_p384_compressed::vg_p384_check_point_adx::vg_p384_check_point_adx,
-        vg_p384_mul_mod_p_adx = sym super::ec_p384::vg_p384_mul_mod_p_adx::vg_p384_mul_mod_p_adx,
-        vg_p384_consts_ifma = sym super::ecdh_p384::vg_p384_consts_ifma::vg_p384_consts_ifma,
-        vg_p384_table_double_ifma = sym super::ecdh_p384::vg_p384_table_double_ifma::vg_p384_table_double_ifma,
-        vg_p384_table_add_ifma = sym super::ecdh_p384::vg_p384_table_add_ifma::vg_p384_table_add_ifma,
-        vg_p384_table_z_ifma = sym super::ecdh_p384::vg_p384_table_z_ifma::vg_p384_table_z_ifma,
-        vg_inv6 = sym super::ec_p384::vg_inv6::vg_inv6,
-        vg_p384_table_entry_ifma = sym super::ecdh_p384::vg_p384_table_entry_ifma::vg_p384_table_entry_ifma,
-        vg_p384_sqr4_ifma = sym super::ecdh_p384::vg_p384_sqr4_ifma::vg_p384_sqr4_ifma,
-        vg_p384_win_select = sym super::ecdh_p384::vg_p384_win_select::vg_p384_win_select,
-        vg_p384_double_ifma = sym super::ecdh_p384::vg_p384_double_ifma::vg_p384_double_ifma,
-        vg_p384_add_ifma = sym super::ecdh_p384::vg_p384_add_ifma::vg_p384_add_ifma,
-        vg_p384_result_ifma = sym super::ecdh_p384::vg_p384_result_ifma::vg_p384_result_ifma,
+        vg_p384_setup = sym super::ec_p384::internal_p384::vg_p384_setup,
+        vg_p384_peer = sym super::ec_p384::internal_p384::vg_p384_peer,
+        vg_p384_check_point_adx = sym super::ec_p384::internal_p384::vg_p384_check_point_adx,
+        vg_p384_mul_mod_p_adx = sym super::ec_p384::internal_p384::vg_p384_mul_mod_p_adx,
+        vg_p384_consts_ifma = sym super::ec_p384::internal_p384::vg_p384_consts_ifma,
+        vg_p384_table_double_ifma = sym super::ec_p384::internal_p384::vg_p384_table_double_ifma,
+        vg_p384_table_add_ifma = sym super::ec_p384::internal_p384::vg_p384_table_add_ifma,
+        vg_p384_table_z_ifma = sym super::ec_p384::internal_p384::vg_p384_table_z_ifma,
+        vg_inv6 = sym super::ec_p384::internal_inv6::vg_inv6,
+        vg_p384_table_entry_ifma = sym super::ec_p384::internal_p384::vg_p384_table_entry_ifma,
+        vg_p384_sqr4_ifma = sym super::ec_p384::internal_p384::vg_p384_sqr4_ifma,
+        vg_p384_win_select = sym super::ec_p384::internal_p384::vg_p384_win_select,
+        vg_p384_double_ifma = sym super::ec_p384::internal_p384::vg_p384_double_ifma,
+        vg_p384_add_ifma = sym super::ec_p384::internal_p384::vg_p384_add_ifma,
+        vg_p384_result_ifma = sym super::ec_p384::internal_p384::vg_p384_result_ifma,
     )
 }
 
@@ -205,21 +205,21 @@ call {vg_p384_mul_mod_p}
 call {vg_p384_mul_mod_p}
 .base64 "TInmSIuXQAYAAEgrV3BIi5dIBgAASBtXeEiLl1AGAABIG5eAAAAASIuXWAYAAEgbl4gAAABIi5dgBgAASBuXkAAAAEiLl2gGAABIG5eYAAAASBnASInFSIuXQAYAAEgLl0gGAABIC5dQBgAASAuXWAYAAEgLl2AGAABIC5doBgAAMclIKdFIGdJIIepIi4eACAAASCHQSImHgAgAAEiLl0ADAABIC5dIAwAASAuXUAMAAEgLl1gDAABIC5dgAwAASAuXaAMAADHJSCnRSBnSSIuHgAgAAEgh0EiJh4AIAABIi4+ACAAASIuH0AYAAEghyEgPyEiJRihIi4fYBgAASCHISA/ISIlGIEiLh+AGAABIIchID8hIiUYYSIuH6AYAAEghyEgPyEiJRhBIi4fwBgAASCHISA/ISIlGCEiLh/gGAABIIchID8hIiQZIichIg+ABSIsfSItvCEyLZxBMi28YTIt3IEyLfyjF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIg+wITIkcJEiD7AhMiRwkSIPECEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
 .p2align 6"#,
-        vg_p384_setup = sym super::ec_p384::vg_p384_setup::vg_p384_setup,
-        vg_p384_peer = sym super::ec_p384_compressed::vg_p384_peer::vg_p384_peer,
-        vg_p384_check_point = sym super::ec_p384_compressed::vg_p384_check_point::vg_p384_check_point,
-        vg_p384_mul_mod_p = sym super::ec_p384::vg_p384_mul_mod_p::vg_p384_mul_mod_p,
-        vg_p384_consts_avx2 = sym super::ecdh_p384::vg_p384_consts_avx2::vg_p384_consts_avx2,
-        vg_p384_table_double_avx2 = sym super::ecdh_p384::vg_p384_table_double_avx2::vg_p384_table_double_avx2,
-        vg_p384_table_add_avx2 = sym super::ecdh_p384::vg_p384_table_add_avx2::vg_p384_table_add_avx2,
-        vg_p384_table_z_avx2 = sym super::ecdh_p384::vg_p384_table_z_avx2::vg_p384_table_z_avx2,
-        vg_inv6 = sym super::ec_p384::vg_inv6::vg_inv6,
-        vg_p384_table_entry_avx2 = sym super::ecdh_p384::vg_p384_table_entry_avx2::vg_p384_table_entry_avx2,
-        vg_p384_sqr4_avx2 = sym super::ecdh_p384::vg_p384_sqr4_avx2::vg_p384_sqr4_avx2,
-        vg_p384_win_select = sym super::ecdh_p384::vg_p384_win_select::vg_p384_win_select,
-        vg_p384_double_avx2 = sym super::ecdh_p384::vg_p384_double_avx2::vg_p384_double_avx2,
-        vg_p384_add_avx2 = sym super::ecdh_p384::vg_p384_add_avx2::vg_p384_add_avx2,
-        vg_p384_result_avx2 = sym super::ecdh_p384::vg_p384_result_avx2::vg_p384_result_avx2,
+        vg_p384_setup = sym super::ec_p384::internal_p384::vg_p384_setup,
+        vg_p384_peer = sym super::ec_p384::internal_p384::vg_p384_peer,
+        vg_p384_check_point = sym super::ec_p384::internal_p384::vg_p384_check_point,
+        vg_p384_mul_mod_p = sym super::ec_p384::internal_p384::vg_p384_mul_mod_p,
+        vg_p384_consts_avx2 = sym super::ec_p384::internal_p384::vg_p384_consts_avx2,
+        vg_p384_table_double_avx2 = sym super::ec_p384::internal_p384::vg_p384_table_double_avx2,
+        vg_p384_table_add_avx2 = sym super::ec_p384::internal_p384::vg_p384_table_add_avx2,
+        vg_p384_table_z_avx2 = sym super::ec_p384::internal_p384::vg_p384_table_z_avx2,
+        vg_inv6 = sym super::ec_p384::internal_inv6::vg_inv6,
+        vg_p384_table_entry_avx2 = sym super::ec_p384::internal_p384::vg_p384_table_entry_avx2,
+        vg_p384_sqr4_avx2 = sym super::ec_p384::internal_p384::vg_p384_sqr4_avx2,
+        vg_p384_win_select = sym super::ec_p384::internal_p384::vg_p384_win_select,
+        vg_p384_double_avx2 = sym super::ec_p384::internal_p384::vg_p384_double_avx2,
+        vg_p384_add_avx2 = sym super::ec_p384::internal_p384::vg_p384_add_avx2,
+        vg_p384_result_avx2 = sym super::ec_p384::internal_p384::vg_p384_result_avx2,
     )
 }
 
@@ -560,91 +560,11 @@ call {vg_p384_mul_mod_p}
 call {vg_p384_mul_mod_p}
 .base64 "TInmSIuXQAYAAEgrV3BIi5dIBgAASBtXeEiLl1AGAABIG5eAAAAASIuXWAYAAEgbl4gAAABIi5dgBgAASBuXkAAAAEiLl2gGAABIG5eYAAAASBnASInFSIuXQAYAAEgLl0gGAABIC5dQBgAASAuXWAYAAEgLl2AGAABIC5doBgAAMclIKdFIGdJIIepIi4eACAAASCHQSImHgAgAAEiLl0ADAABIC5dIAwAASAuXUAMAAEgLl1gDAABIC5dgAwAASAuXaAMAADHJSCnRSBnSSIuHgAgAAEgh0EiJh4AIAABIi4+ACAAASIuH0AYAAEghyEgPyEiJRihIi4fYBgAASCHISA/ISIlGIEiLh+AGAABIIchID8hIiUYYSIuH6AYAAEghyEgPyEiJRhBIi4fwBgAASCHISA/ISIlGCEiLh/gGAABIIchID8hIiQZIichIg+ABSIsfSItvCEyLZxBMi28YTIt3IEyLfyhmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wITIkcJEiD7AhMiRwkSIPECEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
 .p2align 6"#,
-        vg_p384_setup = sym super::ec_p384::vg_p384_setup::vg_p384_setup,
-        vg_p384_peer = sym super::ec_p384_compressed::vg_p384_peer::vg_p384_peer,
-        vg_p384_check_point = sym super::ec_p384_compressed::vg_p384_check_point::vg_p384_check_point,
-        vg_p384_mul_mod_p = sym super::ec_p384::vg_p384_mul_mod_p::vg_p384_mul_mod_p,
-        vg_inv6 = sym super::ec_p384::vg_inv6::vg_inv6,
-        vg_p384_double_in = sym super::ecdh_p384::vg_p384_double_in::vg_p384_double_in,
+        vg_p384_setup = sym super::ec_p384::internal_p384::vg_p384_setup,
+        vg_p384_peer = sym super::ec_p384::internal_p384::vg_p384_peer,
+        vg_p384_check_point = sym super::ec_p384::internal_p384::vg_p384_check_point,
+        vg_p384_mul_mod_p = sym super::ec_p384::internal_p384::vg_p384_mul_mod_p,
+        vg_inv6 = sym super::ec_p384::internal_inv6::vg_inv6,
+        vg_p384_double_in = sym super::ec_p384::internal_p384::vg_p384_double_in,
     )
 }
-
-#[rustfmt::skip]
-#[path = "internal/vg_p384_add_avx2.rs"]
-pub(crate) mod vg_p384_add_avx2;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p384_add_ifma.rs"]
-pub(crate) mod vg_p384_add_ifma;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p384_consts_avx2.rs"]
-pub(crate) mod vg_p384_consts_avx2;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p384_consts_ifma.rs"]
-pub(crate) mod vg_p384_consts_ifma;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p384_double_avx2.rs"]
-pub(crate) mod vg_p384_double_avx2;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p384_double_ifma.rs"]
-pub(crate) mod vg_p384_double_ifma;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p384_double_in.rs"]
-pub(crate) mod vg_p384_double_in;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p384_result_avx2.rs"]
-pub(crate) mod vg_p384_result_avx2;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p384_result_ifma.rs"]
-pub(crate) mod vg_p384_result_ifma;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p384_sqr4_avx2.rs"]
-pub(crate) mod vg_p384_sqr4_avx2;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p384_sqr4_ifma.rs"]
-pub(crate) mod vg_p384_sqr4_ifma;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p384_table_add_avx2.rs"]
-pub(crate) mod vg_p384_table_add_avx2;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p384_table_add_ifma.rs"]
-pub(crate) mod vg_p384_table_add_ifma;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p384_table_double_avx2.rs"]
-pub(crate) mod vg_p384_table_double_avx2;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p384_table_double_ifma.rs"]
-pub(crate) mod vg_p384_table_double_ifma;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p384_table_entry_avx2.rs"]
-pub(crate) mod vg_p384_table_entry_avx2;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p384_table_entry_ifma.rs"]
-pub(crate) mod vg_p384_table_entry_ifma;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p384_table_z_avx2.rs"]
-pub(crate) mod vg_p384_table_z_avx2;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p384_table_z_ifma.rs"]
-pub(crate) mod vg_p384_table_z_ifma;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p384_win_select.rs"]
-pub(crate) mod vg_p384_win_select;

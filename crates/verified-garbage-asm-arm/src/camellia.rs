@@ -3528,7 +3528,7 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_camellia_ecb_encrypt_core = sym super::camellia::vg_camellia_ecb_encrypt_core::vg_camellia_ecb_encrypt_core,
+        vg_camellia_ecb_encrypt_core = sym super::camellia::internal_camellia::vg_camellia_ecb_encrypt_core,
     )
 }
 
@@ -3581,26 +3581,10 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_camellia_ecb_decrypt_core = sym super::camellia::vg_camellia_ecb_decrypt_core::vg_camellia_ecb_decrypt_core,
+        vg_camellia_ecb_decrypt_core = sym super::camellia::internal_camellia::vg_camellia_ecb_decrypt_core,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_camellia_crypt8.rs"]
-pub(crate) mod vg_camellia_crypt8;
-
-#[rustfmt::skip]
-#[path = "internal/vg_camellia_ecb_decrypt_core.rs"]
-pub(crate) mod vg_camellia_ecb_decrypt_core;
-
-#[rustfmt::skip]
-#[path = "internal/vg_camellia_ecb_encrypt_core.rs"]
-pub(crate) mod vg_camellia_ecb_encrypt_core;
-
-#[rustfmt::skip]
-#[path = "internal/vg_camellia_ecb_encrypt_keys.rs"]
-pub(crate) mod vg_camellia_ecb_encrypt_keys;
-
-#[rustfmt::skip]
-#[path = "internal/vg_camellia_ecb_keyed.rs"]
-pub(crate) mod vg_camellia_ecb_keyed;
+#[path = "internal/internal_camellia.rs"]
+pub(crate) mod internal_camellia;

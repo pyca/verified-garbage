@@ -50,8 +50,8 @@ bl {vg_brainpoolp512r1_check_point}
 .inst 0xd280000b,0xd280000c,0xd280000d,0xd280000e,0xd280000f,0xd2800010,0xd2800011,0x6f00e418
 .inst 0x6f00e419,0x6f00e41a,0x6f00e41c,0x6f00e41e,0x6f00e41f,0xea01003f,0x11000000,0xd65f03c0
 .p2align 6",
-        vg_brainpoolp512r1_setup = sym super::ec_brainpoolp512r1::vg_brainpoolp512r1_setup::vg_brainpoolp512r1_setup,
-        vg_brainpoolp512r1_check_point = sym super::ec_brainpoolp512r1_compressed::vg_brainpoolp512r1_check_point::vg_brainpoolp512r1_check_point,
+        vg_brainpoolp512r1_setup = sym super::ec_brainpoolp512r1::internal_brainpoolp512r1::vg_brainpoolp512r1_setup,
+        vg_brainpoolp512r1_check_point = sym super::ec_brainpoolp512r1::internal_brainpoolp512r1::vg_brainpoolp512r1_check_point,
     )
 }
 
@@ -253,20 +253,8 @@ bl {vg_brainpoolp512r1_sqr_mul_mod_p}
 .inst 0xd2800010,0xd2800011,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e41d,0xea01003f
 .inst 0x11000000,0xd65f03c0
 .p2align 6",
-        vg_brainpoolp512r1_setup = sym super::ec_brainpoolp512r1::vg_brainpoolp512r1_setup::vg_brainpoolp512r1_setup,
-        vg_brainpoolp512r1_sqr_mul_mod_p = sym super::ec_brainpoolp512r1_compressed::vg_brainpoolp512r1_sqr_mul_mod_p::vg_brainpoolp512r1_sqr_mul_mod_p,
-        vg_brainpoolp512r1_sqr_muls_mod_p = sym super::ec_brainpoolp512r1_compressed::vg_brainpoolp512r1_sqr_muls_mod_p::vg_brainpoolp512r1_sqr_muls_mod_p,
+        vg_brainpoolp512r1_setup = sym super::ec_brainpoolp512r1::internal_brainpoolp512r1::vg_brainpoolp512r1_setup,
+        vg_brainpoolp512r1_sqr_mul_mod_p = sym super::ec_brainpoolp512r1::internal_brainpoolp512r1::vg_brainpoolp512r1_sqr_mul_mod_p,
+        vg_brainpoolp512r1_sqr_muls_mod_p = sym super::ec_brainpoolp512r1::internal_brainpoolp512r1::vg_brainpoolp512r1_sqr_muls_mod_p,
     )
 }
-
-#[rustfmt::skip]
-#[path = "internal/vg_brainpoolp512r1_check_point.rs"]
-pub(crate) mod vg_brainpoolp512r1_check_point;
-
-#[rustfmt::skip]
-#[path = "internal/vg_brainpoolp512r1_sqr_mul_mod_p.rs"]
-pub(crate) mod vg_brainpoolp512r1_sqr_mul_mod_p;
-
-#[rustfmt::skip]
-#[path = "internal/vg_brainpoolp512r1_sqr_muls_mod_p.rs"]
-pub(crate) mod vg_brainpoolp512r1_sqr_muls_mod_p;

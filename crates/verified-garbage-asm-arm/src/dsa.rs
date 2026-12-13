@@ -444,7 +444,7 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_dsa_sign_prevalidated_umaal = sym super::dsa::vg_dsa_sign_prevalidated_umaal::vg_dsa_sign_prevalidated_umaal,
+        vg_dsa_sign_prevalidated_umaal = sym super::dsa::internal_dsa::vg_dsa_sign_prevalidated_umaal,
     )
 }
 
@@ -5576,16 +5576,16 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_dsa_parameters_256_20_umaal = sym super::dsa::vg_dsa_parameters_256_20_umaal::vg_dsa_parameters_256_20_umaal,
-        vg_dsa_pow_32_5_umaal = sym super::dsa::vg_dsa_pow_32_5_umaal::vg_dsa_pow_32_5_umaal,
-        vg_dsa_parameters_384_32_umaal = sym super::dsa::vg_dsa_parameters_384_32_umaal::vg_dsa_parameters_384_32_umaal,
-        vg_dsa_pow_48_8_umaal = sym super::dsa::vg_dsa_pow_48_8_umaal::vg_dsa_pow_48_8_umaal,
-        vg_dsa_parameters_256_32_umaal = sym super::dsa::vg_dsa_parameters_256_32_umaal::vg_dsa_parameters_256_32_umaal,
-        vg_dsa_pow_32_8_umaal = sym super::dsa::vg_dsa_pow_32_8_umaal::vg_dsa_pow_32_8_umaal,
-        vg_dsa_parameters_256_28_umaal = sym super::dsa::vg_dsa_parameters_256_28_umaal::vg_dsa_parameters_256_28_umaal,
-        vg_dsa_pow_32_7_umaal = sym super::dsa::vg_dsa_pow_32_7_umaal::vg_dsa_pow_32_7_umaal,
-        vg_dsa_parameters_128_20_umaal = sym super::dsa::vg_dsa_parameters_128_20_umaal::vg_dsa_parameters_128_20_umaal,
-        vg_dsa_pow_16_5_umaal = sym super::dsa::vg_dsa_pow_16_5_umaal::vg_dsa_pow_16_5_umaal,
+        vg_dsa_parameters_256_20_umaal = sym super::dsa::internal_dsa::vg_dsa_parameters_256_20_umaal,
+        vg_dsa_pow_32_5_umaal = sym super::dsa::internal_dsa::vg_dsa_pow_32_5_umaal,
+        vg_dsa_parameters_384_32_umaal = sym super::dsa::internal_dsa::vg_dsa_parameters_384_32_umaal,
+        vg_dsa_pow_48_8_umaal = sym super::dsa::internal_dsa::vg_dsa_pow_48_8_umaal,
+        vg_dsa_parameters_256_32_umaal = sym super::dsa::internal_dsa::vg_dsa_parameters_256_32_umaal,
+        vg_dsa_pow_32_8_umaal = sym super::dsa::internal_dsa::vg_dsa_pow_32_8_umaal,
+        vg_dsa_parameters_256_28_umaal = sym super::dsa::internal_dsa::vg_dsa_parameters_256_28_umaal,
+        vg_dsa_pow_32_7_umaal = sym super::dsa::internal_dsa::vg_dsa_pow_32_7_umaal,
+        vg_dsa_parameters_128_20_umaal = sym super::dsa::internal_dsa::vg_dsa_parameters_128_20_umaal,
+        vg_dsa_pow_16_5_umaal = sym super::dsa::internal_dsa::vg_dsa_pow_16_5_umaal,
     )
 }
 
@@ -9526,16 +9526,16 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_dsa_parameters_256_20_umaal = sym super::dsa::vg_dsa_parameters_256_20_umaal::vg_dsa_parameters_256_20_umaal,
-        vg_dsa_pow_32_5_umaal = sym super::dsa::vg_dsa_pow_32_5_umaal::vg_dsa_pow_32_5_umaal,
-        vg_dsa_parameters_384_32_umaal = sym super::dsa::vg_dsa_parameters_384_32_umaal::vg_dsa_parameters_384_32_umaal,
-        vg_dsa_pow_48_8_umaal = sym super::dsa::vg_dsa_pow_48_8_umaal::vg_dsa_pow_48_8_umaal,
-        vg_dsa_parameters_256_32_umaal = sym super::dsa::vg_dsa_parameters_256_32_umaal::vg_dsa_parameters_256_32_umaal,
-        vg_dsa_pow_32_8_umaal = sym super::dsa::vg_dsa_pow_32_8_umaal::vg_dsa_pow_32_8_umaal,
-        vg_dsa_parameters_256_28_umaal = sym super::dsa::vg_dsa_parameters_256_28_umaal::vg_dsa_parameters_256_28_umaal,
-        vg_dsa_pow_32_7_umaal = sym super::dsa::vg_dsa_pow_32_7_umaal::vg_dsa_pow_32_7_umaal,
-        vg_dsa_parameters_128_20_umaal = sym super::dsa::vg_dsa_parameters_128_20_umaal::vg_dsa_parameters_128_20_umaal,
-        vg_dsa_pow_16_5_umaal = sym super::dsa::vg_dsa_pow_16_5_umaal::vg_dsa_pow_16_5_umaal,
+        vg_dsa_parameters_256_20_umaal = sym super::dsa::internal_dsa::vg_dsa_parameters_256_20_umaal,
+        vg_dsa_pow_32_5_umaal = sym super::dsa::internal_dsa::vg_dsa_pow_32_5_umaal,
+        vg_dsa_parameters_384_32_umaal = sym super::dsa::internal_dsa::vg_dsa_parameters_384_32_umaal,
+        vg_dsa_pow_48_8_umaal = sym super::dsa::internal_dsa::vg_dsa_pow_48_8_umaal,
+        vg_dsa_parameters_256_32_umaal = sym super::dsa::internal_dsa::vg_dsa_parameters_256_32_umaal,
+        vg_dsa_pow_32_8_umaal = sym super::dsa::internal_dsa::vg_dsa_pow_32_8_umaal,
+        vg_dsa_parameters_256_28_umaal = sym super::dsa::internal_dsa::vg_dsa_parameters_256_28_umaal,
+        vg_dsa_pow_32_7_umaal = sym super::dsa::internal_dsa::vg_dsa_pow_32_7_umaal,
+        vg_dsa_parameters_128_20_umaal = sym super::dsa::internal_dsa::vg_dsa_parameters_128_20_umaal,
+        vg_dsa_pow_16_5_umaal = sym super::dsa::internal_dsa::vg_dsa_pow_16_5_umaal,
     )
 }
 
@@ -9874,8 +9874,8 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_dsa_check_parameters_umaal = sym super::dsa::vg_dsa_check_parameters_umaal::vg_dsa_check_parameters_umaal,
-        vg_dsa_derive_key_checked_umaal = sym super::dsa::vg_dsa_derive_key_checked_umaal::vg_dsa_derive_key_checked_umaal,
+        vg_dsa_check_parameters_umaal = sym super::dsa::internal_dsa::vg_dsa_check_parameters_umaal,
+        vg_dsa_derive_key_checked_umaal = sym super::dsa::internal_dsa::vg_dsa_derive_key_checked_umaal,
     )
 }
 
@@ -12165,11 +12165,11 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_dsa_public_validate_256_20_umaal = sym super::dsa::vg_dsa_public_validate_256_20_umaal::vg_dsa_public_validate_256_20_umaal,
-        vg_dsa_public_validate_384_32_umaal = sym super::dsa::vg_dsa_public_validate_384_32_umaal::vg_dsa_public_validate_384_32_umaal,
-        vg_dsa_public_validate_256_32_umaal = sym super::dsa::vg_dsa_public_validate_256_32_umaal::vg_dsa_public_validate_256_32_umaal,
-        vg_dsa_public_validate_256_28_umaal = sym super::dsa::vg_dsa_public_validate_256_28_umaal::vg_dsa_public_validate_256_28_umaal,
-        vg_dsa_public_validate_128_20_umaal = sym super::dsa::vg_dsa_public_validate_128_20_umaal::vg_dsa_public_validate_128_20_umaal,
+        vg_dsa_public_validate_256_20_umaal = sym super::dsa::internal_dsa::vg_dsa_public_validate_256_20_umaal,
+        vg_dsa_public_validate_384_32_umaal = sym super::dsa::internal_dsa::vg_dsa_public_validate_384_32_umaal,
+        vg_dsa_public_validate_256_32_umaal = sym super::dsa::internal_dsa::vg_dsa_public_validate_256_32_umaal,
+        vg_dsa_public_validate_256_28_umaal = sym super::dsa::internal_dsa::vg_dsa_public_validate_256_28_umaal,
+        vg_dsa_public_validate_128_20_umaal = sym super::dsa::internal_dsa::vg_dsa_public_validate_128_20_umaal,
     )
 }
 
@@ -22165,20 +22165,20 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_dsa_pow_3_5_umaal = sym super::dsa::vg_dsa_pow_3_5_umaal::vg_dsa_pow_3_5_umaal,
-        vg_dsa_reduce_3 = sym super::dsa::vg_dsa_reduce_3::vg_dsa_reduce_3,
-        vg_dsa_mulmod_3_umaal = sym super::dsa::vg_dsa_mulmod_3_umaal::vg_dsa_mulmod_3_umaal,
-        vg_dsa_context_32_umaal = sym super::dsa::vg_dsa_context_32_umaal::vg_dsa_context_32_umaal,
-        vg_dsa_table2_32_umaal = sym super::dsa::vg_dsa_table2_32_umaal::vg_dsa_table2_32_umaal,
-        vg_dsa_pow2_32_8_umaal = sym super::dsa::vg_dsa_pow2_32_8_umaal::vg_dsa_pow2_32_8_umaal,
-        vg_dsa_pow_4_8_umaal = sym super::dsa::vg_dsa_pow_4_8_umaal::vg_dsa_pow_4_8_umaal,
-        vg_dsa_reduce_4 = sym super::dsa::vg_dsa_reduce_4::vg_dsa_reduce_4,
-        vg_dsa_mulmod_4_umaal = sym super::dsa::vg_dsa_mulmod_4_umaal::vg_dsa_mulmod_4_umaal,
-        vg_dsa_context_48_umaal = sym super::dsa::vg_dsa_context_48_umaal::vg_dsa_context_48_umaal,
-        vg_dsa_mul_48_umaal = sym super::dsa::vg_dsa_mul_48_umaal::vg_dsa_mul_48_umaal,
-        vg_dsa_pow_4_7_umaal = sym super::dsa::vg_dsa_pow_4_7_umaal::vg_dsa_pow_4_7_umaal,
-        vg_dsa_context_16_umaal = sym super::dsa::vg_dsa_context_16_umaal::vg_dsa_context_16_umaal,
-        vg_dsa_mul_16_umaal = sym super::dsa::vg_dsa_mul_16_umaal::vg_dsa_mul_16_umaal,
+        vg_dsa_pow_3_5_umaal = sym super::dsa::internal_dsa::vg_dsa_pow_3_5_umaal,
+        vg_dsa_reduce_3 = sym super::dsa::internal_dsa::vg_dsa_reduce_3,
+        vg_dsa_mulmod_3_umaal = sym super::dsa::internal_dsa::vg_dsa_mulmod_3_umaal,
+        vg_dsa_context_32_umaal = sym super::dsa::internal_dsa::vg_dsa_context_32_umaal,
+        vg_dsa_table2_32_umaal = sym super::dsa::internal_dsa::vg_dsa_table2_32_umaal,
+        vg_dsa_pow2_32_8_umaal = sym super::dsa::internal_dsa::vg_dsa_pow2_32_8_umaal,
+        vg_dsa_pow_4_8_umaal = sym super::dsa::internal_dsa::vg_dsa_pow_4_8_umaal,
+        vg_dsa_reduce_4 = sym super::dsa::internal_dsa::vg_dsa_reduce_4,
+        vg_dsa_mulmod_4_umaal = sym super::dsa::internal_dsa::vg_dsa_mulmod_4_umaal,
+        vg_dsa_context_48_umaal = sym super::dsa::internal_dsa::vg_dsa_context_48_umaal,
+        vg_dsa_mul_48_umaal = sym super::dsa::internal_dsa::vg_dsa_mul_48_umaal,
+        vg_dsa_pow_4_7_umaal = sym super::dsa::internal_dsa::vg_dsa_pow_4_7_umaal,
+        vg_dsa_context_16_umaal = sym super::dsa::internal_dsa::vg_dsa_context_16_umaal,
+        vg_dsa_mul_16_umaal = sym super::dsa::internal_dsa::vg_dsa_mul_16_umaal,
     )
 }
 
@@ -22528,7 +22528,7 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_dsa_sign_prevalidated = sym super::dsa::vg_dsa_sign_prevalidated::vg_dsa_sign_prevalidated,
+        vg_dsa_sign_prevalidated = sym super::dsa::internal_dsa::vg_dsa_sign_prevalidated,
     )
 }
 
@@ -27654,16 +27654,16 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_dsa_parameters_256_20 = sym super::dsa::vg_dsa_parameters_256_20::vg_dsa_parameters_256_20,
-        vg_dsa_pow_32_5 = sym super::dsa::vg_dsa_pow_32_5::vg_dsa_pow_32_5,
-        vg_dsa_parameters_384_32 = sym super::dsa::vg_dsa_parameters_384_32::vg_dsa_parameters_384_32,
-        vg_dsa_pow_48_8 = sym super::dsa::vg_dsa_pow_48_8::vg_dsa_pow_48_8,
-        vg_dsa_parameters_256_32 = sym super::dsa::vg_dsa_parameters_256_32::vg_dsa_parameters_256_32,
-        vg_dsa_pow_32_8 = sym super::dsa::vg_dsa_pow_32_8::vg_dsa_pow_32_8,
-        vg_dsa_parameters_256_28 = sym super::dsa::vg_dsa_parameters_256_28::vg_dsa_parameters_256_28,
-        vg_dsa_pow_32_7 = sym super::dsa::vg_dsa_pow_32_7::vg_dsa_pow_32_7,
-        vg_dsa_parameters_128_20 = sym super::dsa::vg_dsa_parameters_128_20::vg_dsa_parameters_128_20,
-        vg_dsa_pow_16_5 = sym super::dsa::vg_dsa_pow_16_5::vg_dsa_pow_16_5,
+        vg_dsa_parameters_256_20 = sym super::dsa::internal_dsa::vg_dsa_parameters_256_20,
+        vg_dsa_pow_32_5 = sym super::dsa::internal_dsa::vg_dsa_pow_32_5,
+        vg_dsa_parameters_384_32 = sym super::dsa::internal_dsa::vg_dsa_parameters_384_32,
+        vg_dsa_pow_48_8 = sym super::dsa::internal_dsa::vg_dsa_pow_48_8,
+        vg_dsa_parameters_256_32 = sym super::dsa::internal_dsa::vg_dsa_parameters_256_32,
+        vg_dsa_pow_32_8 = sym super::dsa::internal_dsa::vg_dsa_pow_32_8,
+        vg_dsa_parameters_256_28 = sym super::dsa::internal_dsa::vg_dsa_parameters_256_28,
+        vg_dsa_pow_32_7 = sym super::dsa::internal_dsa::vg_dsa_pow_32_7,
+        vg_dsa_parameters_128_20 = sym super::dsa::internal_dsa::vg_dsa_parameters_128_20,
+        vg_dsa_pow_16_5 = sym super::dsa::internal_dsa::vg_dsa_pow_16_5,
     )
 }
 
@@ -31598,16 +31598,16 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_dsa_parameters_256_20 = sym super::dsa::vg_dsa_parameters_256_20::vg_dsa_parameters_256_20,
-        vg_dsa_pow_32_5 = sym super::dsa::vg_dsa_pow_32_5::vg_dsa_pow_32_5,
-        vg_dsa_parameters_384_32 = sym super::dsa::vg_dsa_parameters_384_32::vg_dsa_parameters_384_32,
-        vg_dsa_pow_48_8 = sym super::dsa::vg_dsa_pow_48_8::vg_dsa_pow_48_8,
-        vg_dsa_parameters_256_32 = sym super::dsa::vg_dsa_parameters_256_32::vg_dsa_parameters_256_32,
-        vg_dsa_pow_32_8 = sym super::dsa::vg_dsa_pow_32_8::vg_dsa_pow_32_8,
-        vg_dsa_parameters_256_28 = sym super::dsa::vg_dsa_parameters_256_28::vg_dsa_parameters_256_28,
-        vg_dsa_pow_32_7 = sym super::dsa::vg_dsa_pow_32_7::vg_dsa_pow_32_7,
-        vg_dsa_parameters_128_20 = sym super::dsa::vg_dsa_parameters_128_20::vg_dsa_parameters_128_20,
-        vg_dsa_pow_16_5 = sym super::dsa::vg_dsa_pow_16_5::vg_dsa_pow_16_5,
+        vg_dsa_parameters_256_20 = sym super::dsa::internal_dsa::vg_dsa_parameters_256_20,
+        vg_dsa_pow_32_5 = sym super::dsa::internal_dsa::vg_dsa_pow_32_5,
+        vg_dsa_parameters_384_32 = sym super::dsa::internal_dsa::vg_dsa_parameters_384_32,
+        vg_dsa_pow_48_8 = sym super::dsa::internal_dsa::vg_dsa_pow_48_8,
+        vg_dsa_parameters_256_32 = sym super::dsa::internal_dsa::vg_dsa_parameters_256_32,
+        vg_dsa_pow_32_8 = sym super::dsa::internal_dsa::vg_dsa_pow_32_8,
+        vg_dsa_parameters_256_28 = sym super::dsa::internal_dsa::vg_dsa_parameters_256_28,
+        vg_dsa_pow_32_7 = sym super::dsa::internal_dsa::vg_dsa_pow_32_7,
+        vg_dsa_parameters_128_20 = sym super::dsa::internal_dsa::vg_dsa_parameters_128_20,
+        vg_dsa_pow_16_5 = sym super::dsa::internal_dsa::vg_dsa_pow_16_5,
     )
 }
 
@@ -31940,8 +31940,8 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_dsa_check_parameters = sym super::dsa::vg_dsa_check_parameters::vg_dsa_check_parameters,
-        vg_dsa_derive_key_checked = sym super::dsa::vg_dsa_derive_key_checked::vg_dsa_derive_key_checked,
+        vg_dsa_check_parameters = sym super::dsa::internal_dsa::vg_dsa_check_parameters,
+        vg_dsa_derive_key_checked = sym super::dsa::internal_dsa::vg_dsa_derive_key_checked,
     )
 }
 
@@ -34225,11 +34225,11 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_dsa_public_validate_256_20 = sym super::dsa::vg_dsa_public_validate_256_20::vg_dsa_public_validate_256_20,
-        vg_dsa_public_validate_384_32 = sym super::dsa::vg_dsa_public_validate_384_32::vg_dsa_public_validate_384_32,
-        vg_dsa_public_validate_256_32 = sym super::dsa::vg_dsa_public_validate_256_32::vg_dsa_public_validate_256_32,
-        vg_dsa_public_validate_256_28 = sym super::dsa::vg_dsa_public_validate_256_28::vg_dsa_public_validate_256_28,
-        vg_dsa_public_validate_128_20 = sym super::dsa::vg_dsa_public_validate_128_20::vg_dsa_public_validate_128_20,
+        vg_dsa_public_validate_256_20 = sym super::dsa::internal_dsa::vg_dsa_public_validate_256_20,
+        vg_dsa_public_validate_384_32 = sym super::dsa::internal_dsa::vg_dsa_public_validate_384_32,
+        vg_dsa_public_validate_256_32 = sym super::dsa::internal_dsa::vg_dsa_public_validate_256_32,
+        vg_dsa_public_validate_256_28 = sym super::dsa::internal_dsa::vg_dsa_public_validate_256_28,
+        vg_dsa_public_validate_128_20 = sym super::dsa::internal_dsa::vg_dsa_public_validate_128_20,
     )
 }
 
@@ -45199,20 +45199,20 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_dsa_pow_3_5 = sym super::dsa::vg_dsa_pow_3_5::vg_dsa_pow_3_5,
-        vg_dsa_reduce_3 = sym super::dsa::vg_dsa_reduce_3::vg_dsa_reduce_3,
-        vg_dsa_mulmod_3 = sym super::dsa::vg_dsa_mulmod_3::vg_dsa_mulmod_3,
-        vg_dsa_context_32 = sym super::dsa::vg_dsa_context_32::vg_dsa_context_32,
-        vg_dsa_table2_32 = sym super::dsa::vg_dsa_table2_32::vg_dsa_table2_32,
-        vg_dsa_pow2_32_8 = sym super::dsa::vg_dsa_pow2_32_8::vg_dsa_pow2_32_8,
-        vg_dsa_pow_4_8 = sym super::dsa::vg_dsa_pow_4_8::vg_dsa_pow_4_8,
-        vg_dsa_reduce_4 = sym super::dsa::vg_dsa_reduce_4::vg_dsa_reduce_4,
-        vg_dsa_mulmod_4 = sym super::dsa::vg_dsa_mulmod_4::vg_dsa_mulmod_4,
-        vg_dsa_context_48 = sym super::dsa::vg_dsa_context_48::vg_dsa_context_48,
-        vg_dsa_mul_48 = sym super::dsa::vg_dsa_mul_48::vg_dsa_mul_48,
-        vg_dsa_pow_4_7 = sym super::dsa::vg_dsa_pow_4_7::vg_dsa_pow_4_7,
-        vg_dsa_context_16 = sym super::dsa::vg_dsa_context_16::vg_dsa_context_16,
-        vg_dsa_mul_16 = sym super::dsa::vg_dsa_mul_16::vg_dsa_mul_16,
+        vg_dsa_pow_3_5 = sym super::dsa::internal_dsa::vg_dsa_pow_3_5,
+        vg_dsa_reduce_3 = sym super::dsa::internal_dsa::vg_dsa_reduce_3,
+        vg_dsa_mulmod_3 = sym super::dsa::internal_dsa::vg_dsa_mulmod_3,
+        vg_dsa_context_32 = sym super::dsa::internal_dsa::vg_dsa_context_32,
+        vg_dsa_table2_32 = sym super::dsa::internal_dsa::vg_dsa_table2_32,
+        vg_dsa_pow2_32_8 = sym super::dsa::internal_dsa::vg_dsa_pow2_32_8,
+        vg_dsa_pow_4_8 = sym super::dsa::internal_dsa::vg_dsa_pow_4_8,
+        vg_dsa_reduce_4 = sym super::dsa::internal_dsa::vg_dsa_reduce_4,
+        vg_dsa_mulmod_4 = sym super::dsa::internal_dsa::vg_dsa_mulmod_4,
+        vg_dsa_context_48 = sym super::dsa::internal_dsa::vg_dsa_context_48,
+        vg_dsa_mul_48 = sym super::dsa::internal_dsa::vg_dsa_mul_48,
+        vg_dsa_pow_4_7 = sym super::dsa::internal_dsa::vg_dsa_pow_4_7,
+        vg_dsa_context_16 = sym super::dsa::internal_dsa::vg_dsa_context_16,
+        vg_dsa_mul_16 = sym super::dsa::internal_dsa::vg_dsa_mul_16,
     )
 }
 
@@ -50803,13 +50803,13 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_sha256_compress = sym super::sha256::vg_sha256_compress::vg_sha256_compress,
-        vg_dsa_probable_prime_umaal = sym super::dsa::vg_dsa_probable_prime_umaal::vg_dsa_probable_prime_umaal,
-        vg_dsa_pow_48_89_umaal = sym super::dsa::vg_dsa_pow_48_89_umaal::vg_dsa_pow_48_89_umaal,
-        vg_dsa_check_parameters_umaal = sym super::dsa::vg_dsa_check_parameters_umaal::vg_dsa_check_parameters_umaal,
-        vg_dsa_pow_32_57_umaal = sym super::dsa::vg_dsa_pow_32_57_umaal::vg_dsa_pow_32_57_umaal,
-        vg_sha1_compress = sym super::sha1::vg_sha1_compress::vg_sha1_compress,
-        vg_dsa_pow_16_28_umaal = sym super::dsa::vg_dsa_pow_16_28_umaal::vg_dsa_pow_16_28_umaal,
+        vg_sha256_compress = sym super::sha256::internal_sha256::vg_sha256_compress,
+        vg_dsa_probable_prime_umaal = sym super::dsa::internal_dsa::vg_dsa_probable_prime_umaal,
+        vg_dsa_pow_48_89_umaal = sym super::dsa::internal_dsa::vg_dsa_pow_48_89_umaal,
+        vg_dsa_check_parameters_umaal = sym super::dsa::internal_dsa::vg_dsa_check_parameters_umaal,
+        vg_dsa_pow_32_57_umaal = sym super::dsa::internal_dsa::vg_dsa_pow_32_57_umaal,
+        vg_sha1_compress = sym super::sha1::internal_sha1::vg_sha1_compress,
+        vg_dsa_pow_16_28_umaal = sym super::dsa::internal_dsa::vg_dsa_pow_16_28_umaal,
     )
 }
 
@@ -56394,324 +56394,20 @@ mov r3, #0
 mov r12, #0
 cmp r2, r2
 bx lr",
-        vg_sha256_compress = sym super::sha256::vg_sha256_compress::vg_sha256_compress,
-        vg_dsa_probable_prime = sym super::dsa::vg_dsa_probable_prime::vg_dsa_probable_prime,
-        vg_dsa_pow_48_89 = sym super::dsa::vg_dsa_pow_48_89::vg_dsa_pow_48_89,
-        vg_dsa_check_parameters = sym super::dsa::vg_dsa_check_parameters::vg_dsa_check_parameters,
-        vg_dsa_pow_32_57 = sym super::dsa::vg_dsa_pow_32_57::vg_dsa_pow_32_57,
-        vg_sha1_compress = sym super::sha1::vg_sha1_compress::vg_sha1_compress,
-        vg_dsa_pow_16_28 = sym super::dsa::vg_dsa_pow_16_28::vg_dsa_pow_16_28,
+        vg_sha256_compress = sym super::sha256::internal_sha256::vg_sha256_compress,
+        vg_dsa_probable_prime = sym super::dsa::internal_dsa::vg_dsa_probable_prime,
+        vg_dsa_pow_48_89 = sym super::dsa::internal_dsa::vg_dsa_pow_48_89,
+        vg_dsa_check_parameters = sym super::dsa::internal_dsa::vg_dsa_check_parameters,
+        vg_dsa_pow_32_57 = sym super::dsa::internal_dsa::vg_dsa_pow_32_57,
+        vg_sha1_compress = sym super::sha1::internal_sha1::vg_sha1_compress,
+        vg_dsa_pow_16_28 = sym super::dsa::internal_dsa::vg_dsa_pow_16_28,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_dsa_check_parameters.rs"]
-pub(crate) mod vg_dsa_check_parameters;
+#[path = "internal/internal_dsa.rs"]
+pub(crate) mod internal_dsa;
 
 #[rustfmt::skip]
-#[path = "internal/vg_dsa_check_parameters_umaal.rs"]
-pub(crate) mod vg_dsa_check_parameters_umaal;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_context_16.rs"]
-pub(crate) mod vg_dsa_context_16;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_context_16_umaal.rs"]
-pub(crate) mod vg_dsa_context_16_umaal;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_context_3.rs"]
-pub(crate) mod vg_dsa_context_3;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_context_32.rs"]
-pub(crate) mod vg_dsa_context_32;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_context_32_umaal.rs"]
-pub(crate) mod vg_dsa_context_32_umaal;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_context_3_umaal.rs"]
-pub(crate) mod vg_dsa_context_3_umaal;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_context_4.rs"]
-pub(crate) mod vg_dsa_context_4;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_context_48.rs"]
-pub(crate) mod vg_dsa_context_48;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_context_48_umaal.rs"]
-pub(crate) mod vg_dsa_context_48_umaal;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_context_4_umaal.rs"]
-pub(crate) mod vg_dsa_context_4_umaal;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_derive_key_checked.rs"]
-pub(crate) mod vg_dsa_derive_key_checked;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_derive_key_checked_umaal.rs"]
-pub(crate) mod vg_dsa_derive_key_checked_umaal;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_mul_16.rs"]
-pub(crate) mod vg_dsa_mul_16;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_mul_16_umaal.rs"]
-pub(crate) mod vg_dsa_mul_16_umaal;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_mul_32.rs"]
-pub(crate) mod vg_dsa_mul_32;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_mul_32_umaal.rs"]
-pub(crate) mod vg_dsa_mul_32_umaal;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_mul_48.rs"]
-pub(crate) mod vg_dsa_mul_48;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_mul_48_umaal.rs"]
-pub(crate) mod vg_dsa_mul_48_umaal;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_mulmod_3.rs"]
-pub(crate) mod vg_dsa_mulmod_3;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_mulmod_3_umaal.rs"]
-pub(crate) mod vg_dsa_mulmod_3_umaal;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_mulmod_4.rs"]
-pub(crate) mod vg_dsa_mulmod_4;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_mulmod_4_umaal.rs"]
-pub(crate) mod vg_dsa_mulmod_4_umaal;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_parameters_128_20.rs"]
-pub(crate) mod vg_dsa_parameters_128_20;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_parameters_128_20_umaal.rs"]
-pub(crate) mod vg_dsa_parameters_128_20_umaal;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_parameters_256_20.rs"]
-pub(crate) mod vg_dsa_parameters_256_20;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_parameters_256_20_umaal.rs"]
-pub(crate) mod vg_dsa_parameters_256_20_umaal;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_parameters_256_28.rs"]
-pub(crate) mod vg_dsa_parameters_256_28;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_parameters_256_28_umaal.rs"]
-pub(crate) mod vg_dsa_parameters_256_28_umaal;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_parameters_256_32.rs"]
-pub(crate) mod vg_dsa_parameters_256_32;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_parameters_256_32_umaal.rs"]
-pub(crate) mod vg_dsa_parameters_256_32_umaal;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_parameters_384_32.rs"]
-pub(crate) mod vg_dsa_parameters_384_32;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_parameters_384_32_umaal.rs"]
-pub(crate) mod vg_dsa_parameters_384_32_umaal;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_pow2_32_8.rs"]
-pub(crate) mod vg_dsa_pow2_32_8;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_pow2_32_8_umaal.rs"]
-pub(crate) mod vg_dsa_pow2_32_8_umaal;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_pow_16_28.rs"]
-pub(crate) mod vg_dsa_pow_16_28;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_pow_16_28_umaal.rs"]
-pub(crate) mod vg_dsa_pow_16_28_umaal;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_pow_16_5.rs"]
-pub(crate) mod vg_dsa_pow_16_5;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_pow_16_5_umaal.rs"]
-pub(crate) mod vg_dsa_pow_16_5_umaal;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_pow_32_5.rs"]
-pub(crate) mod vg_dsa_pow_32_5;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_pow_32_57.rs"]
-pub(crate) mod vg_dsa_pow_32_57;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_pow_32_57_umaal.rs"]
-pub(crate) mod vg_dsa_pow_32_57_umaal;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_pow_32_5_umaal.rs"]
-pub(crate) mod vg_dsa_pow_32_5_umaal;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_pow_32_7.rs"]
-pub(crate) mod vg_dsa_pow_32_7;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_pow_32_7_umaal.rs"]
-pub(crate) mod vg_dsa_pow_32_7_umaal;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_pow_32_8.rs"]
-pub(crate) mod vg_dsa_pow_32_8;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_pow_32_8_umaal.rs"]
-pub(crate) mod vg_dsa_pow_32_8_umaal;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_pow_3_5.rs"]
-pub(crate) mod vg_dsa_pow_3_5;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_pow_3_5_umaal.rs"]
-pub(crate) mod vg_dsa_pow_3_5_umaal;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_pow_48_8.rs"]
-pub(crate) mod vg_dsa_pow_48_8;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_pow_48_89.rs"]
-pub(crate) mod vg_dsa_pow_48_89;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_pow_48_89_umaal.rs"]
-pub(crate) mod vg_dsa_pow_48_89_umaal;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_pow_48_8_umaal.rs"]
-pub(crate) mod vg_dsa_pow_48_8_umaal;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_pow_4_7.rs"]
-pub(crate) mod vg_dsa_pow_4_7;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_pow_4_7_umaal.rs"]
-pub(crate) mod vg_dsa_pow_4_7_umaal;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_pow_4_8.rs"]
-pub(crate) mod vg_dsa_pow_4_8;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_pow_4_8_umaal.rs"]
-pub(crate) mod vg_dsa_pow_4_8_umaal;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_probable_prime.rs"]
-pub(crate) mod vg_dsa_probable_prime;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_probable_prime_umaal.rs"]
-pub(crate) mod vg_dsa_probable_prime_umaal;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_public_validate_128_20.rs"]
-pub(crate) mod vg_dsa_public_validate_128_20;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_public_validate_128_20_umaal.rs"]
-pub(crate) mod vg_dsa_public_validate_128_20_umaal;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_public_validate_256_20.rs"]
-pub(crate) mod vg_dsa_public_validate_256_20;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_public_validate_256_20_umaal.rs"]
-pub(crate) mod vg_dsa_public_validate_256_20_umaal;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_public_validate_256_28.rs"]
-pub(crate) mod vg_dsa_public_validate_256_28;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_public_validate_256_28_umaal.rs"]
-pub(crate) mod vg_dsa_public_validate_256_28_umaal;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_public_validate_256_32.rs"]
-pub(crate) mod vg_dsa_public_validate_256_32;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_public_validate_256_32_umaal.rs"]
-pub(crate) mod vg_dsa_public_validate_256_32_umaal;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_public_validate_384_32.rs"]
-pub(crate) mod vg_dsa_public_validate_384_32;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_public_validate_384_32_umaal.rs"]
-pub(crate) mod vg_dsa_public_validate_384_32_umaal;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_reduce_3.rs"]
-pub(crate) mod vg_dsa_reduce_3;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_reduce_4.rs"]
-pub(crate) mod vg_dsa_reduce_4;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_sign_prevalidated.rs"]
-pub(crate) mod vg_dsa_sign_prevalidated;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_sign_prevalidated_umaal.rs"]
-pub(crate) mod vg_dsa_sign_prevalidated_umaal;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_table2_32.rs"]
-pub(crate) mod vg_dsa_table2_32;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_table2_32_umaal.rs"]
-pub(crate) mod vg_dsa_table2_32_umaal;
-
-#[rustfmt::skip]
-#[path = "internal/vg_miller_rabin_round.rs"]
-pub(crate) mod vg_miller_rabin_round;
-
-#[rustfmt::skip]
-#[path = "internal/vg_miller_rabin_round_umaal.rs"]
-pub(crate) mod vg_miller_rabin_round_umaal;
+#[path = "internal/internal_miller.rs"]
+pub(crate) mod internal_miller;

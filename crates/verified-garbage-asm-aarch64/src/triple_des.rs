@@ -180,10 +180,10 @@ bl {vg_clear_regs}
 cbnz x10, 212b
 .inst 0x911003ff,0xd65f03c0
 .p2align 6",
-        vg_triple_des_batch = sym super::triple_des::vg_triple_des_batch::vg_triple_des_batch,
-        vg_triple_des_prep = sym super::triple_des::vg_triple_des_prep::vg_triple_des_prep,
-        vg_triple_des_crypt = sym super::triple_des::vg_triple_des_crypt::vg_triple_des_crypt,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_triple_des_batch = sym super::triple_des::internal_triple_des::vg_triple_des_batch,
+        vg_triple_des_prep = sym super::triple_des::internal_triple_des::vg_triple_des_prep,
+        vg_triple_des_crypt = sym super::triple_des::internal_triple_des::vg_triple_des_crypt,
+        vg_clear_regs = sym super::argon2::internal_clear::vg_clear_regs,
     )
 }
 
@@ -256,21 +256,13 @@ bl {vg_clear_regs}
 cbnz x10, 212b
 .inst 0x911003ff,0xd65f03c0
 .p2align 6",
-        vg_triple_des_batch = sym super::triple_des::vg_triple_des_batch::vg_triple_des_batch,
-        vg_triple_des_prep = sym super::triple_des::vg_triple_des_prep::vg_triple_des_prep,
-        vg_triple_des_crypt = sym super::triple_des::vg_triple_des_crypt::vg_triple_des_crypt,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_triple_des_batch = sym super::triple_des::internal_triple_des::vg_triple_des_batch,
+        vg_triple_des_prep = sym super::triple_des::internal_triple_des::vg_triple_des_prep,
+        vg_triple_des_crypt = sym super::triple_des::internal_triple_des::vg_triple_des_crypt,
+        vg_clear_regs = sym super::argon2::internal_clear::vg_clear_regs,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_triple_des_batch.rs"]
-pub(crate) mod vg_triple_des_batch;
-
-#[rustfmt::skip]
-#[path = "internal/vg_triple_des_crypt.rs"]
-pub(crate) mod vg_triple_des_crypt;
-
-#[rustfmt::skip]
-#[path = "internal/vg_triple_des_prep.rs"]
-pub(crate) mod vg_triple_des_prep;
+#[path = "internal/internal_triple_des.rs"]
+pub(crate) mod internal_triple_des;

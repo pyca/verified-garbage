@@ -130,7 +130,7 @@ jne 227b
 21:
 .base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCEyJHCRIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_rsa_mont_mul = sym super::rsa::vg_rsa_mont_mul::vg_rsa_mont_mul,
+        vg_rsa_mont_mul = sym super::rsa::internal_rsa::vg_rsa_mont_mul,
     )
 }
 
@@ -295,7 +295,7 @@ jne 239b
 21:
 .base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCEyJHCRIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_rsa_mont_mul_adx = sym super::rsa::vg_rsa_mont_mul_adx::vg_rsa_mont_mul_adx,
+        vg_rsa_mont_mul_adx = sym super::rsa::internal_rsa::vg_rsa_mont_mul_adx,
     )
 }
 
@@ -329,8 +329,8 @@ lea rax, [rip + {vg_rsa_mont_mul}]
 call {vg_rsa_private_precompute_shared}
 .base64 "SIPEKGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhMiRwkSIPsMPMPf0QkIPMPf0QkEPMPfwQkSIPEMEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
 .p2align 6"#,
-        vg_rsa_private_precompute_shared = sym super::rsa::vg_rsa_private_precompute_shared::vg_rsa_private_precompute_shared,
-        vg_rsa_mont_mul = sym super::rsa::vg_rsa_mont_mul::vg_rsa_mont_mul,
+        vg_rsa_private_precompute_shared = sym super::rsa::internal_rsa::vg_rsa_private_precompute_shared,
+        vg_rsa_mont_mul = sym super::rsa::internal_rsa::vg_rsa_mont_mul,
     )
 }
 
@@ -368,8 +368,8 @@ lea rax, [rip + {vg_rsa_mont_mul_adx}]
 call {vg_rsa_private_precompute_shared}
 .base64 "SIPEKGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhMiRwkSIPsMPMPf0QkIPMPf0QkEPMPfwQkSIPEMEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
 .p2align 6"#,
-        vg_rsa_private_precompute_shared = sym super::rsa::vg_rsa_private_precompute_shared::vg_rsa_private_precompute_shared,
-        vg_rsa_mont_mul_adx = sym super::rsa::vg_rsa_mont_mul_adx::vg_rsa_mont_mul_adx,
+        vg_rsa_private_precompute_shared = sym super::rsa::internal_rsa::vg_rsa_private_precompute_shared,
+        vg_rsa_mont_mul_adx = sym super::rsa::internal_rsa::vg_rsa_mont_mul_adx,
     )
 }
 
@@ -635,40 +635,40 @@ jne 221b
 21:
 .base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCEyJHCRIg+wITIkcJEiDxAhIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_rsa_zero_0 = sym super::rsa::vg_rsa_zero_0::vg_rsa_zero_0,
-        vg_rsa_load_be = sym super::rsa::vg_rsa_load_be::vg_rsa_load_be,
-        vg_rsa_zero_1 = sym super::rsa::vg_rsa_zero_1::vg_rsa_zero_1,
-        vg_rsa_zero_4 = sym super::rsa::vg_rsa_zero_4::vg_rsa_zero_4,
-        vg_rsa_zero_5 = sym super::rsa::vg_rsa_zero_5::vg_rsa_zero_5,
-        vg_rsa_word_guard = sym super::rsa::vg_rsa_word_guard::vg_rsa_word_guard,
-        vg_rsa_clear_19 = sym super::rsa::vg_rsa_clear_19::vg_rsa_clear_19,
-        vg_rsa_clear_20 = sym super::rsa::vg_rsa_clear_20::vg_rsa_clear_20,
-        vg_rsa_clear_21 = sym super::rsa::vg_rsa_clear_21::vg_rsa_clear_21,
-        vg_rsa_clear_22 = sym super::rsa::vg_rsa_clear_22::vg_rsa_clear_22,
-        vg_rsa_clear_23 = sym super::rsa::vg_rsa_clear_23::vg_rsa_clear_23,
-        vg_rsa_clear_24 = sym super::rsa::vg_rsa_clear_24::vg_rsa_clear_24,
-        vg_rsa_clear_25 = sym super::rsa::vg_rsa_clear_25::vg_rsa_clear_25,
-        vg_rsa_copy_words = sym super::rsa::vg_rsa_copy_words::vg_rsa_copy_words,
-        vg_rsa_set_odd = sym super::rsa::vg_rsa_set_odd::vg_rsa_set_odd,
-        vg_rsa_inverse = sym super::rsa::vg_rsa_inverse::vg_rsa_inverse,
-        vg_rsa_addm_words = sym super::rsa::vg_rsa_addm_words::vg_rsa_addm_words,
-        vg_rsa_divsteps = sym super::rsa::vg_rsa_divsteps::vg_rsa_divsteps,
-        vg_rsa_sub_words = sym super::rsa::vg_rsa_sub_words::vg_rsa_sub_words,
-        vg_rsa_select_words = sym super::rsa::vg_rsa_select_words::vg_rsa_select_words,
-        vg_rsa_zero_9 = sym super::rsa::vg_rsa_zero_9::vg_rsa_zero_9,
-        vg_rsa_xor_words = sym super::rsa::vg_rsa_xor_words::vg_rsa_xor_words,
-        vg_rsa_zero_10 = sym super::rsa::vg_rsa_zero_10::vg_rsa_zero_10,
-        vg_rsa_normalize = sym super::rsa::vg_rsa_normalize::vg_rsa_normalize,
-        vg_rsa_zero_3 = sym super::rsa::vg_rsa_zero_3::vg_rsa_zero_3,
-        vg_rsa_recip_setup = sym super::rsa::vg_rsa_recip_setup::vg_rsa_recip_setup,
-        vg_rsa_recip = sym super::rsa::vg_rsa_recip::vg_rsa_recip,
-        vg_rsa_divide_words = sym super::rsa::vg_rsa_divide_words::vg_rsa_divide_words,
-        vg_rsa_zero_7 = sym super::rsa::vg_rsa_zero_7::vg_rsa_zero_7,
-        vg_rsa_zero_2 = sym super::rsa::vg_rsa_zero_2::vg_rsa_zero_2,
-        vg_rsa_zero_words = sym super::rsa::vg_rsa_zero_words::vg_rsa_zero_words,
-        vg_rsa_divide_2_3_9_8 = sym super::rsa::vg_rsa_divide_2_3_9_8::vg_rsa_divide_2_3_9_8,
-        vg_rsa_zero_6 = sym super::rsa::vg_rsa_zero_6::vg_rsa_zero_6,
-        vg_rsa_store_be = sym super::rsa::vg_rsa_store_be::vg_rsa_store_be,
+        vg_rsa_zero_0 = sym super::rsa::internal_rsa::vg_rsa_zero_0,
+        vg_rsa_load_be = sym super::rsa::internal_rsa::vg_rsa_load_be,
+        vg_rsa_zero_1 = sym super::rsa::internal_rsa::vg_rsa_zero_1,
+        vg_rsa_zero_4 = sym super::rsa::internal_rsa::vg_rsa_zero_4,
+        vg_rsa_zero_5 = sym super::rsa::internal_rsa::vg_rsa_zero_5,
+        vg_rsa_word_guard = sym super::rsa::internal_rsa::vg_rsa_word_guard,
+        vg_rsa_clear_19 = sym super::rsa::internal_rsa::vg_rsa_clear_19,
+        vg_rsa_clear_20 = sym super::rsa::internal_rsa::vg_rsa_clear_20,
+        vg_rsa_clear_21 = sym super::rsa::internal_rsa::vg_rsa_clear_21,
+        vg_rsa_clear_22 = sym super::rsa::internal_rsa::vg_rsa_clear_22,
+        vg_rsa_clear_23 = sym super::rsa::internal_rsa::vg_rsa_clear_23,
+        vg_rsa_clear_24 = sym super::rsa::internal_rsa::vg_rsa_clear_24,
+        vg_rsa_clear_25 = sym super::rsa::internal_rsa::vg_rsa_clear_25,
+        vg_rsa_copy_words = sym super::rsa::internal_rsa::vg_rsa_copy_words,
+        vg_rsa_set_odd = sym super::rsa::internal_rsa::vg_rsa_set_odd,
+        vg_rsa_inverse = sym super::rsa::internal_rsa::vg_rsa_inverse,
+        vg_rsa_addm_words = sym super::rsa::internal_rsa::vg_rsa_addm_words,
+        vg_rsa_divsteps = sym super::rsa::internal_rsa::vg_rsa_divsteps,
+        vg_rsa_sub_words = sym super::rsa::internal_rsa::vg_rsa_sub_words,
+        vg_rsa_select_words = sym super::rsa::internal_rsa::vg_rsa_select_words,
+        vg_rsa_zero_9 = sym super::rsa::internal_rsa::vg_rsa_zero_9,
+        vg_rsa_xor_words = sym super::rsa::internal_rsa::vg_rsa_xor_words,
+        vg_rsa_zero_10 = sym super::rsa::internal_rsa::vg_rsa_zero_10,
+        vg_rsa_normalize = sym super::rsa::internal_rsa::vg_rsa_normalize,
+        vg_rsa_zero_3 = sym super::rsa::internal_rsa::vg_rsa_zero_3,
+        vg_rsa_recip_setup = sym super::rsa::internal_rsa::vg_rsa_recip_setup,
+        vg_rsa_recip = sym super::rsa::internal_rsa::vg_rsa_recip,
+        vg_rsa_divide_words = sym super::rsa::internal_rsa::vg_rsa_divide_words,
+        vg_rsa_zero_7 = sym super::rsa::internal_rsa::vg_rsa_zero_7,
+        vg_rsa_zero_2 = sym super::rsa::internal_rsa::vg_rsa_zero_2,
+        vg_rsa_zero_words = sym super::rsa::internal_rsa::vg_rsa_zero_words,
+        vg_rsa_divide_2_3_9_8 = sym super::rsa::internal_rsa::vg_rsa_divide_2_3_9_8,
+        vg_rsa_zero_6 = sym super::rsa::internal_rsa::vg_rsa_zero_6,
+        vg_rsa_store_be = sym super::rsa::internal_rsa::vg_rsa_store_be,
     )
 }
 
@@ -1572,47 +1572,47 @@ jne 2102b
 21:
 .base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCEyJHCRIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_rsa_zero_0 = sym super::rsa::vg_rsa_zero_0::vg_rsa_zero_0,
-        vg_rsa_load_be = sym super::rsa::vg_rsa_load_be::vg_rsa_load_be,
-        vg_rsa_zero_1 = sym super::rsa::vg_rsa_zero_1::vg_rsa_zero_1,
-        vg_rsa_zero_8 = sym super::rsa::vg_rsa_zero_8::vg_rsa_zero_8,
-        vg_rsa_zero_9 = sym super::rsa::vg_rsa_zero_9::vg_rsa_zero_9,
-        vg_rsa_or2_words = sym super::rsa::vg_rsa_or2_words::vg_rsa_or2_words,
-        vg_rsa_zero_14 = sym super::rsa::vg_rsa_zero_14::vg_rsa_zero_14,
-        vg_rsa_copy_words = sym super::rsa::vg_rsa_copy_words::vg_rsa_copy_words,
-        vg_rsa_select_7_14 = sym super::rsa::vg_rsa_select_7_14::vg_rsa_select_7_14,
-        vg_rsa_select_6_14 = sym super::rsa::vg_rsa_select_6_14::vg_rsa_select_6_14,
-        vg_rsa_zero_15 = sym super::rsa::vg_rsa_zero_15::vg_rsa_zero_15,
-        vg_rsa_select_wide_4_14 = sym super::rsa::vg_rsa_select_wide_4_14::vg_rsa_select_wide_4_14,
-        vg_rsa_shr_words = sym super::rsa::vg_rsa_shr_words::vg_rsa_shr_words,
-        vg_rsa_shl_words = sym super::rsa::vg_rsa_shl_words::vg_rsa_shl_words,
-        vg_rsa_or_words = sym super::rsa::vg_rsa_or_words::vg_rsa_or_words,
-        vg_rsa_clear_19 = sym super::rsa::vg_rsa_clear_19::vg_rsa_clear_19,
-        vg_rsa_clear_20 = sym super::rsa::vg_rsa_clear_20::vg_rsa_clear_20,
-        vg_rsa_clear_21 = sym super::rsa::vg_rsa_clear_21::vg_rsa_clear_21,
-        vg_rsa_clear_22 = sym super::rsa::vg_rsa_clear_22::vg_rsa_clear_22,
-        vg_rsa_clear_23 = sym super::rsa::vg_rsa_clear_23::vg_rsa_clear_23,
-        vg_rsa_clear_24 = sym super::rsa::vg_rsa_clear_24::vg_rsa_clear_24,
-        vg_rsa_clear_25 = sym super::rsa::vg_rsa_clear_25::vg_rsa_clear_25,
-        vg_rsa_set_odd = sym super::rsa::vg_rsa_set_odd::vg_rsa_set_odd,
-        vg_rsa_addm_words = sym super::rsa::vg_rsa_addm_words::vg_rsa_addm_words,
-        vg_rsa_divsteps = sym super::rsa::vg_rsa_divsteps::vg_rsa_divsteps,
-        vg_rsa_sub_words = sym super::rsa::vg_rsa_sub_words::vg_rsa_sub_words,
-        vg_rsa_select_words = sym super::rsa::vg_rsa_select_words::vg_rsa_select_words,
-        vg_rsa_zero_11 = sym super::rsa::vg_rsa_zero_11::vg_rsa_zero_11,
-        vg_rsa_zero_12 = sym super::rsa::vg_rsa_zero_12::vg_rsa_zero_12,
-        vg_rsa_zero_13 = sym super::rsa::vg_rsa_zero_13::vg_rsa_zero_13,
-        vg_rsa_recip = sym super::rsa::vg_rsa_recip::vg_rsa_recip,
-        vg_rsa_recover_divide = sym super::rsa::vg_rsa_recover_divide::vg_rsa_recover_divide,
-        vg_rsa_zero_6 = sym super::rsa::vg_rsa_zero_6::vg_rsa_zero_6,
-        vg_rsa_zero_5 = sym super::rsa::vg_rsa_zero_5::vg_rsa_zero_5,
-        vg_rsa_zero_2 = sym super::rsa::vg_rsa_zero_2::vg_rsa_zero_2,
-        vg_rsa_zero_3 = sym super::rsa::vg_rsa_zero_3::vg_rsa_zero_3,
-        vg_rsa_select_2_3 = sym super::rsa::vg_rsa_select_2_3::vg_rsa_select_2_3,
-        vg_rsa_select_5_3 = sym super::rsa::vg_rsa_select_5_3::vg_rsa_select_5_3,
-        vg_rsa_zero_4 = sym super::rsa::vg_rsa_zero_4::vg_rsa_zero_4,
-        vg_rsa_select_7_6 = sym super::rsa::vg_rsa_select_7_6::vg_rsa_select_7_6,
-        vg_rsa_select_2_6 = sym super::rsa::vg_rsa_select_2_6::vg_rsa_select_2_6,
+        vg_rsa_zero_0 = sym super::rsa::internal_rsa::vg_rsa_zero_0,
+        vg_rsa_load_be = sym super::rsa::internal_rsa::vg_rsa_load_be,
+        vg_rsa_zero_1 = sym super::rsa::internal_rsa::vg_rsa_zero_1,
+        vg_rsa_zero_8 = sym super::rsa::internal_rsa::vg_rsa_zero_8,
+        vg_rsa_zero_9 = sym super::rsa::internal_rsa::vg_rsa_zero_9,
+        vg_rsa_or2_words = sym super::rsa::internal_rsa::vg_rsa_or2_words,
+        vg_rsa_zero_14 = sym super::rsa::internal_rsa::vg_rsa_zero_14,
+        vg_rsa_copy_words = sym super::rsa::internal_rsa::vg_rsa_copy_words,
+        vg_rsa_select_7_14 = sym super::rsa::internal_rsa::vg_rsa_select_7_14,
+        vg_rsa_select_6_14 = sym super::rsa::internal_rsa::vg_rsa_select_6_14,
+        vg_rsa_zero_15 = sym super::rsa::internal_rsa::vg_rsa_zero_15,
+        vg_rsa_select_wide_4_14 = sym super::rsa::internal_rsa::vg_rsa_select_wide_4_14,
+        vg_rsa_shr_words = sym super::rsa::internal_rsa::vg_rsa_shr_words,
+        vg_rsa_shl_words = sym super::rsa::internal_rsa::vg_rsa_shl_words,
+        vg_rsa_or_words = sym super::rsa::internal_rsa::vg_rsa_or_words,
+        vg_rsa_clear_19 = sym super::rsa::internal_rsa::vg_rsa_clear_19,
+        vg_rsa_clear_20 = sym super::rsa::internal_rsa::vg_rsa_clear_20,
+        vg_rsa_clear_21 = sym super::rsa::internal_rsa::vg_rsa_clear_21,
+        vg_rsa_clear_22 = sym super::rsa::internal_rsa::vg_rsa_clear_22,
+        vg_rsa_clear_23 = sym super::rsa::internal_rsa::vg_rsa_clear_23,
+        vg_rsa_clear_24 = sym super::rsa::internal_rsa::vg_rsa_clear_24,
+        vg_rsa_clear_25 = sym super::rsa::internal_rsa::vg_rsa_clear_25,
+        vg_rsa_set_odd = sym super::rsa::internal_rsa::vg_rsa_set_odd,
+        vg_rsa_addm_words = sym super::rsa::internal_rsa::vg_rsa_addm_words,
+        vg_rsa_divsteps = sym super::rsa::internal_rsa::vg_rsa_divsteps,
+        vg_rsa_sub_words = sym super::rsa::internal_rsa::vg_rsa_sub_words,
+        vg_rsa_select_words = sym super::rsa::internal_rsa::vg_rsa_select_words,
+        vg_rsa_zero_11 = sym super::rsa::internal_rsa::vg_rsa_zero_11,
+        vg_rsa_zero_12 = sym super::rsa::internal_rsa::vg_rsa_zero_12,
+        vg_rsa_zero_13 = sym super::rsa::internal_rsa::vg_rsa_zero_13,
+        vg_rsa_recip = sym super::rsa::internal_rsa::vg_rsa_recip,
+        vg_rsa_recover_divide = sym super::rsa::internal_rsa::vg_rsa_recover_divide,
+        vg_rsa_zero_6 = sym super::rsa::internal_rsa::vg_rsa_zero_6,
+        vg_rsa_zero_5 = sym super::rsa::internal_rsa::vg_rsa_zero_5,
+        vg_rsa_zero_2 = sym super::rsa::internal_rsa::vg_rsa_zero_2,
+        vg_rsa_zero_3 = sym super::rsa::internal_rsa::vg_rsa_zero_3,
+        vg_rsa_select_2_3 = sym super::rsa::internal_rsa::vg_rsa_select_2_3,
+        vg_rsa_select_5_3 = sym super::rsa::internal_rsa::vg_rsa_select_5_3,
+        vg_rsa_zero_4 = sym super::rsa::internal_rsa::vg_rsa_zero_4,
+        vg_rsa_select_7_6 = sym super::rsa::internal_rsa::vg_rsa_select_7_6,
+        vg_rsa_select_2_6 = sym super::rsa::internal_rsa::vg_rsa_select_2_6,
     )
 }
 
@@ -1932,432 +1932,28 @@ jmp 22f
 22:
 .base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCEyJHCRIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_rsa_load_be = sym super::rsa::vg_rsa_load_be::vg_rsa_load_be,
-        vg_rsa_zero_arr_1 = sym super::rsa::vg_rsa_zero_arr_1::vg_rsa_zero_arr_1,
-        vg_rsa_lt_words = sym super::rsa::vg_rsa_lt_words::vg_rsa_lt_words,
-        vg_rsa_zero_arr_6 = sym super::rsa::vg_rsa_zero_arr_6::vg_rsa_zero_arr_6,
-        vg_rsa_mul_rows = sym super::rsa::vg_rsa_mul_rows::vg_rsa_mul_rows,
-        vg_rsa_zero_arr_4 = sym super::rsa::vg_rsa_zero_arr_4::vg_rsa_zero_arr_4,
-        vg_rsa_dec_words = sym super::rsa::vg_rsa_dec_words::vg_rsa_dec_words,
-        vg_rsa_zero_arr_3 = sym super::rsa::vg_rsa_zero_arr_3::vg_rsa_zero_arr_3,
-        vg_rsa_zero_words = sym super::rsa::vg_rsa_zero_words::vg_rsa_zero_words,
-        vg_rsa_mul_add_row = sym super::rsa::vg_rsa_mul_add_row::vg_rsa_mul_add_row,
-        vg_rsa_copy_words = sym super::rsa::vg_rsa_copy_words::vg_rsa_copy_words,
-        vg_rsa_check_reduce = sym super::rsa::vg_rsa_check_reduce::vg_rsa_check_reduce,
-        vg_rsa_xor_words = sym super::rsa::vg_rsa_xor_words::vg_rsa_xor_words,
-        vg_rsa_zero_arr_5 = sym super::rsa::vg_rsa_zero_arr_5::vg_rsa_zero_arr_5,
-        vg_rsa_normalize = sym super::rsa::vg_rsa_normalize::vg_rsa_normalize,
-        vg_rsa_zero_3 = sym super::rsa::vg_rsa_zero_3::vg_rsa_zero_3,
-        vg_rsa_recip_setup = sym super::rsa::vg_rsa_recip_setup::vg_rsa_recip_setup,
-        vg_rsa_recip = sym super::rsa::vg_rsa_recip::vg_rsa_recip,
-        vg_rsa_divide_words = sym super::rsa::vg_rsa_divide_words::vg_rsa_divide_words,
+        vg_rsa_load_be = sym super::rsa::internal_rsa::vg_rsa_load_be,
+        vg_rsa_zero_arr_1 = sym super::rsa::internal_rsa::vg_rsa_zero_arr_1,
+        vg_rsa_lt_words = sym super::rsa::internal_rsa::vg_rsa_lt_words,
+        vg_rsa_zero_arr_6 = sym super::rsa::internal_rsa::vg_rsa_zero_arr_6,
+        vg_rsa_mul_rows = sym super::rsa::internal_rsa::vg_rsa_mul_rows,
+        vg_rsa_zero_arr_4 = sym super::rsa::internal_rsa::vg_rsa_zero_arr_4,
+        vg_rsa_dec_words = sym super::rsa::internal_rsa::vg_rsa_dec_words,
+        vg_rsa_zero_arr_3 = sym super::rsa::internal_rsa::vg_rsa_zero_arr_3,
+        vg_rsa_zero_words = sym super::rsa::internal_rsa::vg_rsa_zero_words,
+        vg_rsa_mul_add_row = sym super::rsa::internal_rsa::vg_rsa_mul_add_row,
+        vg_rsa_copy_words = sym super::rsa::internal_rsa::vg_rsa_copy_words,
+        vg_rsa_check_reduce = sym super::rsa::internal_rsa::vg_rsa_check_reduce,
+        vg_rsa_xor_words = sym super::rsa::internal_rsa::vg_rsa_xor_words,
+        vg_rsa_zero_arr_5 = sym super::rsa::internal_rsa::vg_rsa_zero_arr_5,
+        vg_rsa_normalize = sym super::rsa::internal_rsa::vg_rsa_normalize,
+        vg_rsa_zero_3 = sym super::rsa::internal_rsa::vg_rsa_zero_3,
+        vg_rsa_recip_setup = sym super::rsa::internal_rsa::vg_rsa_recip_setup,
+        vg_rsa_recip = sym super::rsa::internal_rsa::vg_rsa_recip,
+        vg_rsa_divide_words = sym super::rsa::internal_rsa::vg_rsa_divide_words,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_rsa_addm_words.rs"]
-pub(crate) mod vg_rsa_addm_words;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_amm_core_ifma512.rs"]
-pub(crate) mod vg_rsa_amm_core_ifma512;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_amm_ifma.rs"]
-pub(crate) mod vg_rsa_amm_ifma;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_amm_ifma512.rs"]
-pub(crate) mod vg_rsa_amm_ifma512;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_check_reduce.rs"]
-pub(crate) mod vg_rsa_check_reduce;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_clear_19.rs"]
-pub(crate) mod vg_rsa_clear_19;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_clear_20.rs"]
-pub(crate) mod vg_rsa_clear_20;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_clear_21.rs"]
-pub(crate) mod vg_rsa_clear_21;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_clear_22.rs"]
-pub(crate) mod vg_rsa_clear_22;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_clear_23.rs"]
-pub(crate) mod vg_rsa_clear_23;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_clear_24.rs"]
-pub(crate) mod vg_rsa_clear_24;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_clear_25.rs"]
-pub(crate) mod vg_rsa_clear_25;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_copy_words.rs"]
-pub(crate) mod vg_rsa_copy_words;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_crt_ifma_3072.rs"]
-pub(crate) mod vg_rsa_crt_ifma_3072;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_crt_ifma_3072_amm.rs"]
-pub(crate) mod vg_rsa_crt_ifma_3072_amm;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_crt_ifma_4096.rs"]
-pub(crate) mod vg_rsa_crt_ifma_4096;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_crt_ifma_4096_amm.rs"]
-pub(crate) mod vg_rsa_crt_ifma_4096_amm;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_crt_ifma_rest.rs"]
-pub(crate) mod vg_rsa_crt_ifma_rest;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_cswap_words.rs"]
-pub(crate) mod vg_rsa_cswap_words;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_dec_words.rs"]
-pub(crate) mod vg_rsa_dec_words;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_divide_2_3_9_8.rs"]
-pub(crate) mod vg_rsa_divide_2_3_9_8;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_divide_words.rs"]
-pub(crate) mod vg_rsa_divide_words;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_divsteps.rs"]
-pub(crate) mod vg_rsa_divsteps;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_generate_shared.rs"]
-pub(crate) mod vg_rsa_generate_shared;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_inverse.rs"]
-pub(crate) mod vg_rsa_inverse;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_key_const_0.rs"]
-pub(crate) mod vg_rsa_key_const_0;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_key_const_1.rs"]
-pub(crate) mod vg_rsa_key_const_1;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_key_const_2.rs"]
-pub(crate) mod vg_rsa_key_const_2;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_key_const_3.rs"]
-pub(crate) mod vg_rsa_key_const_3;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_lazy_mont_mul.rs"]
-pub(crate) mod vg_rsa_lazy_mont_mul;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_lazy_mont_mul_adx.rs"]
-pub(crate) mod vg_rsa_lazy_mont_mul_adx;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_load_be.rs"]
-pub(crate) mod vg_rsa_load_be;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_lt_words.rs"]
-pub(crate) mod vg_rsa_lt_words;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_mont_mul.rs"]
-pub(crate) mod vg_rsa_mont_mul;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_mont_mul_adx.rs"]
-pub(crate) mod vg_rsa_mont_mul_adx;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_mul_add_row.rs"]
-pub(crate) mod vg_rsa_mul_add_row;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_mul_rows.rs"]
-pub(crate) mod vg_rsa_mul_rows;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_normalize.rs"]
-pub(crate) mod vg_rsa_normalize;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_or2_words.rs"]
-pub(crate) mod vg_rsa_or2_words;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_or_words.rs"]
-pub(crate) mod vg_rsa_or_words;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_pkcs1_decrypt_precomputed_body.rs"]
-pub(crate) mod vg_rsa_pkcs1_decrypt_precomputed_body;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_pkcs1_decrypt_precomputed_shared.rs"]
-pub(crate) mod vg_rsa_pkcs1_decrypt_precomputed_shared;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_pkcs1_encrypt_precomputed.rs"]
-pub(crate) mod vg_rsa_pkcs1_encrypt_precomputed;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_pkcs1_encrypt_precomputed_adx.rs"]
-pub(crate) mod vg_rsa_pkcs1_encrypt_precomputed_adx;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_pkcs1_encrypt_precomputed_ifma.rs"]
-pub(crate) mod vg_rsa_pkcs1_encrypt_precomputed_ifma;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_pkcs1_recover_precomputed_shared.rs"]
-pub(crate) mod vg_rsa_pkcs1_recover_precomputed_shared;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_pkcs1_sign_precomputed_shared.rs"]
-pub(crate) mod vg_rsa_pkcs1_sign_precomputed_shared;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_pkcs1_verify_precomputed_shared.rs"]
-pub(crate) mod vg_rsa_pkcs1_verify_precomputed_shared;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_prime_search_shared.rs"]
-pub(crate) mod vg_rsa_prime_search_shared;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_private_checked_precomputed.rs"]
-pub(crate) mod vg_rsa_private_checked_precomputed;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_private_checked_precomputed_adx.rs"]
-pub(crate) mod vg_rsa_private_checked_precomputed_adx;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_private_checked_precomputed_ifma.rs"]
-pub(crate) mod vg_rsa_private_checked_precomputed_ifma;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_private_checked_precomputed_ifma512.rs"]
-pub(crate) mod vg_rsa_private_checked_precomputed_ifma512;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_private_crt_precomputed.rs"]
-pub(crate) mod vg_rsa_private_crt_precomputed;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_private_crt_precomputed_adx.rs"]
-pub(crate) mod vg_rsa_private_crt_precomputed_adx;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_private_crt_precomputed_ifma.rs"]
-pub(crate) mod vg_rsa_private_crt_precomputed_ifma;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_private_crt_precomputed_ifma512.rs"]
-pub(crate) mod vg_rsa_private_crt_precomputed_ifma512;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_private_precompute_shared.rs"]
-pub(crate) mod vg_rsa_private_precompute_shared;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_public_precomputed_checked.rs"]
-pub(crate) mod vg_rsa_public_precomputed_checked;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_public_precomputed_checked_adx.rs"]
-pub(crate) mod vg_rsa_public_precomputed_checked_adx;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_public_precomputed_checked_ifma.rs"]
-pub(crate) mod vg_rsa_public_precomputed_checked_ifma;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_recip.rs"]
-pub(crate) mod vg_rsa_recip;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_recip_setup.rs"]
-pub(crate) mod vg_rsa_recip_setup;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_recover_divide.rs"]
-pub(crate) mod vg_rsa_recover_divide;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_select_2_3.rs"]
-pub(crate) mod vg_rsa_select_2_3;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_select_2_6.rs"]
-pub(crate) mod vg_rsa_select_2_6;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_select_5_3.rs"]
-pub(crate) mod vg_rsa_select_5_3;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_select_6_14.rs"]
-pub(crate) mod vg_rsa_select_6_14;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_select_7_14.rs"]
-pub(crate) mod vg_rsa_select_7_14;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_select_7_6.rs"]
-pub(crate) mod vg_rsa_select_7_6;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_select_wide_4_14.rs"]
-pub(crate) mod vg_rsa_select_wide_4_14;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_select_words.rs"]
-pub(crate) mod vg_rsa_select_words;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_set_odd.rs"]
-pub(crate) mod vg_rsa_set_odd;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_shl_words.rs"]
-pub(crate) mod vg_rsa_shl_words;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_shr_words.rs"]
-pub(crate) mod vg_rsa_shr_words;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_store_be.rs"]
-pub(crate) mod vg_rsa_store_be;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_sub_words.rs"]
-pub(crate) mod vg_rsa_sub_words;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_subm_words.rs"]
-pub(crate) mod vg_rsa_subm_words;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_word_guard.rs"]
-pub(crate) mod vg_rsa_word_guard;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_xor_words.rs"]
-pub(crate) mod vg_rsa_xor_words;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_zero_0.rs"]
-pub(crate) mod vg_rsa_zero_0;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_zero_1.rs"]
-pub(crate) mod vg_rsa_zero_1;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_zero_10.rs"]
-pub(crate) mod vg_rsa_zero_10;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_zero_11.rs"]
-pub(crate) mod vg_rsa_zero_11;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_zero_12.rs"]
-pub(crate) mod vg_rsa_zero_12;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_zero_13.rs"]
-pub(crate) mod vg_rsa_zero_13;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_zero_14.rs"]
-pub(crate) mod vg_rsa_zero_14;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_zero_15.rs"]
-pub(crate) mod vg_rsa_zero_15;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_zero_2.rs"]
-pub(crate) mod vg_rsa_zero_2;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_zero_3.rs"]
-pub(crate) mod vg_rsa_zero_3;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_zero_4.rs"]
-pub(crate) mod vg_rsa_zero_4;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_zero_5.rs"]
-pub(crate) mod vg_rsa_zero_5;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_zero_6.rs"]
-pub(crate) mod vg_rsa_zero_6;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_zero_7.rs"]
-pub(crate) mod vg_rsa_zero_7;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_zero_8.rs"]
-pub(crate) mod vg_rsa_zero_8;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_zero_9.rs"]
-pub(crate) mod vg_rsa_zero_9;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_zero_arr_1.rs"]
-pub(crate) mod vg_rsa_zero_arr_1;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_zero_arr_3.rs"]
-pub(crate) mod vg_rsa_zero_arr_3;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_zero_arr_4.rs"]
-pub(crate) mod vg_rsa_zero_arr_4;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_zero_arr_5.rs"]
-pub(crate) mod vg_rsa_zero_arr_5;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_zero_arr_6.rs"]
-pub(crate) mod vg_rsa_zero_arr_6;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_zero_words.rs"]
-pub(crate) mod vg_rsa_zero_words;
+#[path = "internal/internal_rsa.rs"]
+pub(crate) mod internal_rsa;

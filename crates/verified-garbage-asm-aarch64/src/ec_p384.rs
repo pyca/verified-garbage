@@ -101,64 +101,12 @@ bl {vg_p384_mul_mod_p}
 .inst 0x6f00e415,0x6f00e416,0x6f00e418,0x6f00e41b,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f
 .inst 0x11000000,0xd65f03c0
 .p2align 6",
-        vg_p384_comb = sym super::ec_p384::vg_p384_comb::vg_p384_comb,
-        vg_inv6 = sym super::ec_brainpoolp384r1::vg_inv6::vg_inv6,
-        vg_p384_mul_mod_p = sym super::ec_p384::vg_p384_mul_mod_p::vg_p384_mul_mod_p,
+        vg_p384_comb = sym super::ec_p384::internal_p384::vg_p384_comb,
+        vg_inv6 = sym super::ec_brainpoolp384r1::internal_inv6::vg_inv6,
+        vg_p384_mul_mod_p = sym super::ec_p384::internal_p384::vg_p384_mul_mod_p,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_p384_comb.rs"]
-pub(crate) mod vg_p384_comb;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p384_comb_point.rs"]
-pub(crate) mod vg_p384_comb_point;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p384_mul_mod_p.rs"]
-pub(crate) mod vg_p384_mul_mod_p;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p384_plain_add.rs"]
-pub(crate) mod vg_p384_plain_add;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p384_plain_mul.rs"]
-pub(crate) mod vg_p384_plain_mul;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p384_plain_mul_3_2.rs"]
-pub(crate) mod vg_p384_plain_mul_3_2;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p384_plain_mul_add.rs"]
-pub(crate) mod vg_p384_plain_mul_add;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p384_plain_mul_neg.rs"]
-pub(crate) mod vg_p384_plain_mul_neg;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p384_plain_mul_neg_select.rs"]
-pub(crate) mod vg_p384_plain_mul_neg_select;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p384_plain_mul_select.rs"]
-pub(crate) mod vg_p384_plain_mul_select;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p384_plain_mul_wide.rs"]
-pub(crate) mod vg_p384_plain_mul_wide;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p384_plain_sqr.rs"]
-pub(crate) mod vg_p384_plain_sqr;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p384_plain_sqr_add.rs"]
-pub(crate) mod vg_p384_plain_sqr_add;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p384_plain_sub.rs"]
-pub(crate) mod vg_p384_plain_sub;
+#[path = "internal/internal_p384.rs"]
+pub(crate) mod internal_p384;
