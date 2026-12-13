@@ -1192,9 +1192,11 @@ class FreshCopies(unittest.TestCase):
                       'ed25519_keygen', 'ed25519_sign', 'ec_secp256k1_public_key', 'ecdsa_secp256k1_sha256_sign',
                       'ecdsa_secp256k1_sha256_sign_prehashed', 'ec_brainpoolp224r1_public_key',
                       'ecdsa_brainpoolp256r1_sha256_sign', 'ecdsa_brainpoolp320r1_sha384_sign_prehashed', 'x448_public_key', 'x448_generate',
-                      'ed448_keygen', 'ed448_sign']:
+                      'ed448_keygen', 'ed448_sign', 'ecdh_p521', 'ecdh_secp256k1',
+                      'ecdh_brainpoolp224r1', 'ecdh_p384', 'ec_p256_public_key', 'ec_validate_p256',
+                      'ec_compressed_p256_decompress']:
             self.assertTrue(bench_compare.FRESH_COPIES.match(group), group)
-        for group in ['ecdh_p521', 'ecdh_secp256k1', 'ecdh_brainpoolp224r1', 'x25519', 'ed25519_verify', 'x448', 'ed448_verify', 'ecdh_p384', 'ec_p256_public_key',
+        for group in ['x25519', 'ed25519_verify', 'x448', 'ed448_verify',
                       'chacha20', 'poly1305', 'xchacha20poly1305',
                       'aes-128-gcm-siv-encrypt', 'aes-128-gcm-siv-decrypt', 'aes-128-ctr', 'gcm-ghash',
                       'sha512-256-hash', 'sha512-verify', 'mldsa65_sign', 'sha1', 'hmac-sha1',
@@ -1219,7 +1221,8 @@ class FreshCopies(unittest.TestCase):
                 'sha512_224', 'sha512_256', 'sha224', 'sha256', 'hmac_sha224', 'hmac_sha256',
                 'pbkdf2_sha224', 'pbkdf2_sha256', 'ecdsa_p192', 'ecdsa_p224', 'ecdsa_p256', 'ecdsa_p384',
                 'ecdsa_secp256k1', 'ecdsa_brainpoolp224r1', 'ecdsa_brainpoolp256r1', 'ecdsa_brainpoolp320r1',
-                'x25519', 'ed25519', 'x448', 'ed448']
+                'x25519', 'ed25519', 'x448', 'ed448',
+                'ecdh_p192', 'ec_compressed_p192', 'ecdh_p224', 'ec_compressed_p224', 'ecdh_p256', 'ec_compressed_p256', 'ecdh_p384', 'ec_compressed_p384', 'ecdh_p521', 'ec_compressed_p521', 'ecdh_secp256k1', 'ec_compressed_secp256k1', 'ecdh_brainpoolp224r1', 'ec_compressed_brainpoolp224r1', 'ecdh_brainpoolp256r1', 'ec_compressed_brainpoolp256r1', 'ecdh_brainpoolp320r1', 'ec_compressed_brainpoolp320r1', 'ecdh_brainpoolp384r1', 'ec_compressed_brainpoolp384r1', 'ecdh_brainpoolp512r1', 'ec_compressed_brainpoolp512r1', 'ecdsa_brainpoolp384r1', 'ecdsa_brainpoolp512r1']
         self.assertLessEqual(set(held), set(selected))
         for name in set(selected) - set(held):
             self.assertTrue('sha512' in catalog[name] or 'sha256' in catalog[name], name)

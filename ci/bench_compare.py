@@ -171,23 +171,32 @@ TARGET = pathlib.Path("bench-target").resolve()
 # pages that hold the binary (see the module docstring): those that read a
 # comb's table of hundreds of kilobytes, ChaCha20-Poly1305's, AES-GCM's,
 # the SHA-512 family's digests, HMAC's and PBKDF2's, ML-KEM's, and SHA-256's and
-# SHA-224's digests, HMACs and PBKDF2's, every curve's ECDSA verification,
-# the groups of X25519, Ed25519, X448 and Ed448 that read a comb table, and
-# P-384's signatures and public keys, which read its AArch64 comb's table.
+# SHA-224's digests, HMACs and PBKDF2's, every elliptic-curve group (ECDSA,
+# ECDH, public keys, point validation and compression, `ec_`, `ecdh_` and
+# `ecdsa_`: one change to a curve's code moves the pages of every other
+# curve's tables and code, and their groups were measured up to 14% apart
+# from one copy and within 1% from copies), and the groups of X25519,
+# Ed25519, X448 and Ed448 that read a comb table.
 # They run from `--copies` copies of each binary.
 FRESH_COPIES = re.compile(
-    r"^(?:ec_p521_public_key|ecdsa_p521_|ec_p384_public_key|ecdsa_p384_|chacha20poly1305|aes-(?:128|256)-gcm-(?!siv)"
+    r"^(?:ec(?:dsa|dh)?_|chacha20poly1305|aes-(?:128|256)-gcm-(?!siv)"
     r"|pbkdf2-hmac-sha(?:384|512)|sha(?:384|512)(?:-224|-256)?$|mlkem(?:768|1024)_"
-    r"|ecdsa_brainpoolp(?:384|512)r1_.*_sign|hmac-sha(?:384|512)(?:-224|-256)?(?:-verify)?$"
-    r"|sha(?:224|256)$|(?:hmac|pbkdf2-hmac)-sha(?:224|256)(?:-verify)?$|ecdsa_\w+_verify(?:_prehashed)?$|x(?:25519|448)_(?:public_key|generate)$|ed(?:25519|448)_(?:keygen|sign)$|ec_secp256k1_public_key|ecdsa_secp256k1_\w+_sign(?:_prehashed)?$|ec_brainpoolp\d+r1_public_key|ecdsa_brainpoolp\d+r1_\w+_sign(?:_prehashed)?$)")
+    r"|hmac-sha(?:384|512)(?:-224|-256)?(?:-verify)?$"
+    r"|sha(?:224|256)$|(?:hmac|pbkdf2-hmac)-sha(?:224|256)(?:-verify)?$|x(?:25519|448)_(?:public_key|generate)$|ed(?:25519|448)_(?:keygen|sign)$)")
 # The `VG_BENCH_MODULES` of the copies' runs when the sides are not
 # interleaved (which select each benchmark by `VG_BENCHES`): the modules
 # whose benchmarks hold those groups. The binary sets up every selected
 # benchmark before criterion's filter applies (RSA keys of up to 4096 bits
 # among them), which took about 110 s of each copy's run with every module.
-FRESH_COPIES_MODULES = ("ecdsa_p521 ecdsa_brainpoolp384r1 ecdsa_brainpoolp512r1 chacha20poly1305 aes_gcm sha512 mlkem sha256"
-                        " ecdsa_p192 ecdsa_p224 ecdsa_p256 ecdsa_p384 ecdsa_secp256k1 ecdsa_brainpoolp224r1"
-                        " ecdsa_brainpoolp256r1 ecdsa_brainpoolp320r1 x25519 ed25519 x448 ed448")
+FRESH_COPIES_MODULES = ("chacha20poly1305 aes_gcm sha512 mlkem sha256 x25519 ed25519 x448 ed448 ecdsa_p192"
+                        " ecdh_p192 ec_p192_compressed ecdsa_p224 ecdh_p224 ec_p224_compressed ecdsa_p256 ecdh_p256"
+                        " ec_p256_compressed ecdsa_p384 ecdh_p384 ec_p384_compressed ecdsa_p521 ecdh_p521"
+                        " ec_p521_compressed ecdsa_secp256k1 ecdh_secp256k1 ec_secp256k1_compressed"
+                        " ecdsa_brainpoolp224r1 ecdh_brainpoolp224r1 ec_brainpoolp224r1_compressed"
+                        " ecdsa_brainpoolp256r1 ecdh_brainpoolp256r1 ec_brainpoolp256r1_compressed"
+                        " ecdsa_brainpoolp320r1 ecdh_brainpoolp320r1 ec_brainpoolp320r1_compressed"
+                        " ecdsa_brainpoolp384r1 ecdh_brainpoolp384r1 ec_brainpoolp384r1_compressed"
+                        " ecdsa_brainpoolp512r1 ecdh_brainpoolp512r1 ec_brainpoolp512r1_compressed")
 
 # The seconds one run of one benchmark id takes, with the default 0.1 s
 # warm-up and 0.3 s measurement and Criterion's analysis: a shard of 48
