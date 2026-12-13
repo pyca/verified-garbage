@@ -342,6 +342,7 @@ call {vg_brainpoolp384r1_add_mod_p}
 .base64 "gzIEQCMwVC6DMoRAIzRULoMyBEEjOFQugzKEQSM8VC6DMgRCIzBUMIMyhEIjNFQwgzIEQyM4VDCDMoRDIzxUMIMyBEQjMFQygzKERCM0VDKDMgRFIzhUMoMyhEUjPFQygzIERiMwVDSDMoRGIzRUNIMyBEcjOFQ0gzKERyM8VDSDMgRIIzBUNoMyhEgjNFQ2"
 bnez s1, 20b
 .base64 "kwD0f4OwEAyTBPR/g7SUCxME9H8DNBQLgoA="
+.skip 12208
 .option pop"#,
         vg_brainpoolp384r1_window_add = sym crate::ec_brainpoolp384r1::vg_brainpoolp384r1_window_add::vg_brainpoolp384r1_window_add,
         vg_brainpoolp384r1_mul_mod_p = sym crate::ec_brainpoolp384r1::vg_brainpoolp384r1_mul_mod_p::vg_brainpoolp384r1_mul_mod_p,

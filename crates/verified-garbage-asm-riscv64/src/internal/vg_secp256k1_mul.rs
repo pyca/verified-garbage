@@ -310,6 +310,7 @@ call {vg_secp256k1_add_mod_p}
 .base64 "gzIELCMwVCCDMoQsIzRUIIMyBC0jOFQggzKELSM8VCCDMgQuIzBUIoMyhC4jNFQigzIELyM4VCKDMoQvIzxUIoMyBDAjMFQkgzKEMCM0VCSDMgQxIzhUJIMyhDEjPFQk"
 bnez s1, 20b
 .base64 "gzAEX4M0hF4DNARegoA="
+.skip 12208
 .option pop"#,
         vg_secp256k1_window_add = sym crate::ecdh_secp256k1::vg_secp256k1_window_add::vg_secp256k1_window_add,
         vg_secp256k1_mul_mod_p = sym crate::ec_secp256k1::vg_secp256k1_mul_mod_p::vg_secp256k1_mul_mod_p,
