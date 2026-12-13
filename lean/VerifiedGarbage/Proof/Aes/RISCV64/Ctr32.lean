@@ -643,8 +643,7 @@ theorem xorFull_eq : xorFull o wd = xorBlock o wd 0 ++ xorBlock o wd 1 ++ xorBlo
     List.flatMap_cons, List.flatMap_nil, List.append_nil, List.append_assoc, List.cons_append]
 
 theorem xorPhase_wp (hp : XPre o wd m₀ S D n g ks s₃) :
-    WP isa (.seq (.block [shrI t0 .a4 2]) (.ite (.nonzero t0) (.block (xorFull o wd)) (xorTail o wd)))
-      s₃ (XDone o m₀ S D n g ks s₃) := by
+    WP isa (xorPhase o wd) s₃ (XDone o m₀ S D n g ks s₃) := by
   have hg := hp.hg
   have hn := hp.hn
   refine shr2_wp (k := n - 4 * g) (by omega_arith) hp.a4 fun s₄ u₄ ev₄ => ?_
@@ -962,13 +961,55 @@ theorem GInvK.of_t0 {o : Bool} {m₀ : Mem} {s₂ : State} {b S D : Addr}
     by rw [u.other _ (by decide)]; exact h.ra, u.rd.trans h.rd, u.wr.trans h.wr, u.sp.trans h.sp,
     u.mem ▸ h.frame, by rw [u.mem]; exact h.num, u.mem ▸ h.data⟩
 
+/-- `t0` zero iff the data's addresses are multiples of 8. -/
+theorem alignTest_wp {o : Bool} {s : State} {S D : Addr} (hd : s.gpr .a3 = D)
+    (hs : s.gpr (srcReg o) = S) (hin : o = false → S = D) {P : State → Prop}
+    (h : ∀ s' v, Upd s s' t0 v →
+      isa.eval (.zero t0) s' = some (decide (D.toNat % 8 = 0 ∧ S.toNat % 8 = 0)) → P s') :
+    WP isa (.block (alignTest o)) s P := by
+  cases o with
+  | false =>
+    simp only [alignTest, Bool.false_eq_true, ite_false]
+    refine wp_andi (imm := 7) (by decide) fun s' u => WP.block_nil (h s' _ u ?_)
+    rw [Steps.eval_zero, u.gpr, hd, and7, Steps.ofNat_beq_zero (by omega_using []), hin rfl]
+    simp only [and_self]
+  | true =>
+    simp only [alignTest, ite_true]
+    refine wp_or fun s₁ u₁ => wp_andi (imm := 7) (by decide) fun s₂ u₂ => WP.block_nil (h s₂ _
+      ⟨u₂.gpr, fun r hr => (u₂.other r hr).trans (u₁.other r hr), u₂.mem.trans u₁.mem,
+        u₂.rd.trans u₁.rd, u₂.wr.trans u₁.wr, u₂.sp.trans u₁.sp⟩ ?_)
+    have hs' : s.gpr .a2 = S := hs
+    rw [Steps.eval_zero, u₂.gpr, u₁.gpr, and7, Steps.ofNat_beq_zero (by omega_using []), hd, hs',
+      BitVec.toNat_or, show (8 : Nat) = 2 ^ 3 from rfl, Nat.or_mod_two_pow]
+    simp only [Nat.or_eq_zero_iff]
+
+theorem XPre.of_t0 {o wd : Bool} {m₀ : Mem} {S D : Addr} {n g : Nat} {ks : Nat → Byte} {s s' : State}
+    {v : BitVec 64} (h : XPre o wd m₀ S D n g ks s) (u : Upd s s' t0 v) : XPre o wd m₀ S D n g ks s' :=
+  { h with
+    dat := by rw [u.wr]; exact h.dat
+    src := by rw [u.rd, u.wr]; exact h.src
+    a3 := by rw [u.other _ (by decide)]; exact h.a3
+    sr := by rw [u.other _ (srcReg_keep o).1]; exact h.sr
+    a4 := by rw [u.other _ (by decide)]; exact h.a4
+    data := by rw [u.mem]; exact h.data
+    ks := fun c hc t ht => by
+      rw [u.other _ (q_ne_t0' (c + 4 * (t / 8)) (by omega_arith)).1]; exact h.ks c hc t ht }
+
+theorem XDone.of_t0 {o : Bool} {m₀ : Mem} {S D : Addr} {n g : Nat} {ks : Nat → Byte} {s₃ s₇ s : State}
+    {v : BitVec 64} (u : Upd s₃ s₇ t0 v) (h : XDone o m₀ S D n g ks s₇ s) : XDone o m₀ S D n g ks s₃ s :=
+  ⟨by rw [← u.mem]; exact h.1, fun r h0 h1 h2 h3 h4 h5 => (h.2.1 r h0 h1 h2 h3 h4 h5).trans (u.other r h0),
+    h.2.2.1.trans u.rd, h.2.2.2.1.trans u.wr, h.2.2.2.2.1.trans u.sp, h.2.2.2.2.2⟩
+
+theorem toNat_add64_mod8 (A : Addr) (g : Nat) :
+    (A + BitVec.ofNat 64 (64 * g)).toNat % 8 = A.toNat % 8 := by
+  rw [BitVec.toNat_add, BitVec.toNat_ofNat]; omega_using []
+
 /-- One group: from before group `g`, to after the last group (`a4 = 0`) or
 before group `g + 1`. -/
 theorem groupK_ok {o : Bool} {m₀ : Mem} {crypt : Prog isa} {s₂ : State} {X b S D : Addr} {n R : Nat} {w : List Byte}
-    {icb : Spec.Gcm.Block} (hs : GSetupK crypt s₂ X b S D n R w icb) {wd : Bool}
-    (hal : wd = true → D.toNat % 8 = 0 ∧ S.toNat % 8 = 0)
+    {icb : Spec.Gcm.Block} (hs : GSetupK crypt s₂ X b S D n R w icb)
     {g : Nat} {s : State} (hi : GInvK o m₀ s₂ b S D n R w icb g s) :
-    WP isa (group crypt o wd) s fun s' =>
+    WP isa (group crypt o) s fun s' =>
       (isa.eval (.nonzero .a4) s' = some false ∧ GDone m₀ s₂ b S D n R w icb s') ∨
       (isa.eval (.nonzero .a4) s' = some true ∧ GInvK o m₀ s₂ b S D n R w icb (g + 1) s') := by
   have hn := hs.hn
@@ -994,7 +1035,8 @@ theorem groupK_ok {o : Bool} {m₀ : Mem} {crypt : Prog isa} {s₂ : State} {X b
     (rd₁.trans hi.rd) (wr₁.trans hi.wr) hf₁ _ hin) fun s₃ ⟨hc₃, hin₃⟩ => ?_)
   have fr₃ := hc₃.frame
   rw [hb₁] at fr₃
-  obtain hx : XPre o wd m₀ S D n g (keyStream R w icb) s₃ :=
+  have hx : ∀ wd, (wd = true → D.toNat % 8 = 0 ∧ S.toNat % 8 = 0) →
+      XPre o wd m₀ S D n g (keyStream R w icb) s₃ := fun wd hal =>
     { hg := hi.hg, hn := hn, al := hal, alias := hs.alias
       dat := by rw [hc₃.wr, wr₁, hi.wr]; exact hs.dat
       src := by rw [hc₃.rd, hc₃.wr, rd₁, wr₁, hi.rd, hi.wr]; exact hs.src
@@ -1005,7 +1047,15 @@ theorem groupK_ok {o : Bool} {m₀ : Mem} {crypt : Prog isa} {s₂ : State} {X b
         (dataInv_frame f₁ (by simpa using hs.dat_disj (by omega_arith))
           (by simpa using hs.src_disj (by omega_arith)) hn hi.data)
       ks := fun c hc t ht => ks_of_inRel hin₃ hc ht }
-  refine WP.mono (xorPhase_wp hx) fun s' ⟨f', o', rd', wr', sp', hz⟩ => ?_
+  have hx₀ := hx false fun h => Bool.noConfusion h
+  refine WP.seq (alignTest_wp hx₀.a3 hx₀.sr (fun ho => by subst ho; exact hx₀.sr.symm.trans hx₀.a3)
+    fun s₇ v u₇ ev => ?_)
+  have xp : ∀ wd, (wd = true → D.toNat % 8 = 0 ∧ S.toNat % 8 = 0) →
+      WP isa (xorPhase o wd) s₇ (XDone o m₀ S D n g (keyStream R w icb) s₃) := fun wd hal =>
+    WP.mono (xorPhase_wp ((hx wd hal).of_t0 u₇)) fun _ h => h.of_t0 u₇
+  refine WP.mono (WP.ite _ ev (fun h => xp true fun _ => by
+      simpa only [toNat_add64_mod8, decide_eq_true_eq] using h)
+    (fun _ => xp false fun h => Bool.noConfusion h)) fun s' ⟨f', o', rd', wr', sp', hz⟩ => ?_
   obtain keep : ∀ r, r ∉ sboxWrites → r ≠ kp → r ≠ .a3 → r ≠ .a4 → r ≠ .a2 → s'.gpr r = s.gpr r :=
     fun r h1 h2 h4 h5 h6 => (o' r (fun h => h1 (h ▸ by decide)) (fun h => h1 (h ▸ by decide))
       (fun h => h1 (h ▸ by decide)) h4 h5 h6).trans ((hc₃.keep r h1 h2).trans (o₁ r h1))
@@ -1035,12 +1085,11 @@ theorem groupK_ok {o : Bool} {m₀ : Mem} {crypt : Prog isa} {s₂ : State} {X b
 
 /-- The loop over the groups. -/
 theorem groupsK_ok {o : Bool} {m₀ : Mem} {crypt : Prog isa} {s₂ : State} {X b S D : Addr} {n R : Nat} {w : List Byte}
-    {icb : Spec.Gcm.Block} (hs : GSetupK crypt s₂ X b S D n R w icb) {wd : Bool}
-    (hal : wd = true → D.toNat % 8 = 0 ∧ S.toNat % 8 = 0)
+    {icb : Spec.Gcm.Block} (hs : GSetupK crypt s₂ X b S D n R w icb)
     {s : State} (hi : GInvK o m₀ s₂ b S D n R w icb 0 s) :
-    WP isa (.loop (group crypt o wd) (.nonzero .a4)) s (GDone m₀ s₂ b S D n R w icb) := by
+    WP isa (ctrGroups crypt o) s (GDone m₀ s₂ b S D n R w icb) := by
   refine WP.loop (M := isa) (fun k s => ∃ g, k = n - 4 * g ∧ GInvK o m₀ s₂ b S D n R w icb g s)
-    (fun k s ⟨g, hk, hg⟩ => WP.mono (groupK_ok hs hal hg) fun s' h => ?_) n s ⟨0, by omega_arith, hi⟩
+    (fun k s ⟨g, hk, hg⟩ => WP.mono (groupK_ok hs hg) fun s' h => ?_) n s ⟨0, by omega_arith, hi⟩
   rcases h with ⟨z, d⟩ | ⟨z, d⟩
   · exact .inl ⟨z, d⟩
   · exact .inr ⟨z, n - 4 * (g + 1), by have := hg.hg; omega_arith, g + 1, rfl, d⟩
@@ -1067,11 +1116,10 @@ theorem GSetup.toK {s₂ : State} {X b S D : Addr} {n R : Nat} {w : List Byte} {
 
 theorem groups_ok {o : Bool} {m₀ : Mem} {s₂ : State} {X b S D : Addr} {n R : Nat} {w : List Byte}
     {icb : Spec.Gcm.Block} (hs : GSetup s₂ X b S D n R w icb)
-    (a0 : s₂.gpr .a0 = b + BitVec.ofNat 64 (1920 - 64 * R)) {wd : Bool}
-    (hal : wd = true → D.toNat % 8 = 0 ∧ S.toNat % 8 = 0)
+    (a0 : s₂.gpr .a0 = b + BitVec.ofNat 64 (1920 - 64 * R))
     {s : State} (hi : GInv o m₀ s₂ b S D n R w icb 0 s) :
-    WP isa (.loop (group encrypt4 o wd) (.nonzero .a4)) s (GDone m₀ s₂ b S D n R w icb) :=
-  groupsK_ok (hs.toK a0) hal ⟨hi.hg, hi.a3, hi.sr, hi.a4, hi.base, hi.a0.trans a0.symm,
+    WP isa (ctrGroups encrypt4 o) s (GDone m₀ s₂ b S D n R w icb) :=
+  groupsK_ok (hs.toK a0) ⟨hi.hg, hi.a3, hi.sr, hi.a4, hi.base, hi.a0.trans a0.symm,
     hi.ra, hi.rd, hi.wr, hi.sp, hi.frame, hi.num, hi.data⟩
 
 end VG.Proof.Aes.RISCV64
@@ -1453,28 +1501,6 @@ structure CPre (o : Bool) (s₀ : State) (S : Addr) : Prop where
   alias : Alias S (s₀.gpr .a3) (s₀.gpr .a4).toNat
   rounds : (s₀.gpr .a1).toNat = 10 ∨ (s₀.gpr .a1).toNat = 12 ∨ (s₀.gpr .a1).toNat = 14
 
-/-- `t0` zero iff the data's addresses are multiples of 8. -/
-theorem alignTest_wp {o : Bool} {s : State} {S D : Addr} (hd : s.gpr .a3 = D)
-    (hs : s.gpr (srcReg o) = S) (hin : o = false → S = D) {P : State → Prop}
-    (h : ∀ s' v, Upd s s' t0 v →
-      isa.eval (.zero t0) s' = some (decide (D.toNat % 8 = 0 ∧ S.toNat % 8 = 0)) → P s') :
-    WP isa (.block (alignTest o)) s P := by
-  cases o with
-  | false =>
-    simp only [alignTest, Bool.false_eq_true, ite_false]
-    refine wp_andi (imm := 7) (by decide) fun s' u => WP.block_nil (h s' _ u ?_)
-    rw [Steps.eval_zero, u.gpr, hd, and7, Steps.ofNat_beq_zero (by omega_using []), hin rfl]
-    simp only [and_self]
-  | true =>
-    simp only [alignTest, ite_true]
-    refine wp_or fun s₁ u₁ => wp_andi (imm := 7) (by decide) fun s₂ u₂ => WP.block_nil (h s₂ _
-      ⟨u₂.gpr, fun r hr => (u₂.other r hr).trans (u₁.other r hr), u₂.mem.trans u₁.mem,
-        u₂.rd.trans u₁.rd, u₂.wr.trans u₁.wr, u₂.sp.trans u₁.sp⟩ ?_)
-    have hs' : s.gpr .a2 = S := hs
-    rw [Steps.eval_zero, u₂.gpr, u₁.gpr, and7, Steps.ofNat_beq_zero (by omega_using []), hd, hs',
-      BitVec.toNat_or, show (8 : Nat) = 2 ^ 3 from rfl, Nat.or_mod_two_pow]
-    simp only [Nat.or_eq_zero_iff]
-
 /-- The slot of our return address out of place. -/
 abbrev raSlotAddr (b : Addr) : Addr := b + BitVec.ofNat 64 (8 * 62)
 
@@ -1826,13 +1852,7 @@ theorem correctWith {o : Bool} {s₀ : State} {S : Addr} (hp : CPre o s₀ S) :
       obtain hi₆ : GInv o s₀.mem s₆ b S D n R w icb 0 s₆ :=
         ⟨by omega_arith, by rw [a3₆]; simp, by rw [hsr]; simp, by rw [a4₆]; simp [n], hb₆, hK0, rfl, rfl,
           rfl, rfl, Frame.refl _ _, by rw [num₆, icb_lo]; simp [icb], data₆⟩
-      -- By doublewords if the data's addresses are aligned.
-      unfold ctrGroups
-      refine WP.seq (alignTest_wp a3₆ hsr hp.inPlace fun s₇ v u₇ ev => ?_)
-      obtain hi₇ := hi₆.of_t0 u₇
-      exact WP.ite _ ev
-        (fun h => groups_ok hs hK0 (fun _ => by simpa using h) hi₇)
-        (fun _ => groups_ok hs hK0 (fun h => Bool.noConfusion h) hi₇)
+      exact groups_ok hs hK0 hi₆
   -- The epilogue.
   obtain sv : Spill.Saved b s₁.gpr savedOffs s₇.mem := by
     obtain dS : ∀ r ∈ [(⟨b + BitVec.ofNat 64 416, 48⟩ : Region), ⟨b + BitVec.ofNat 64 512, 96⟩],
