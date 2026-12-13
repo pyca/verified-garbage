@@ -19,7 +19,7 @@ open VG.AArch64 VG.Impl.Weierstrass VG.Impl.Weierstrass.AArch64
 /-- P-224 as the code has it, its table that of Hamburg's signed comb of 5 teeth
 (`Impl.P224.hcomb5`). -/
 def p224 : Cfg := ⟨4, Spec.P224.curve, Impl.P224.hcomb5, (0, 0), "VG_P224_HCOMB", true,
-  some Impl.Weierstrass.Inverse.p224, some Impl.Weierstrass.PointOps.p224⟩
+  some Impl.Weierstrass.Inverse.p224, some Impl.Weierstrass.PointOps.p224, none⟩
 
 /-- The complete additions' function, `vg_p224_proj_add` (`Cfg.padd`). -/
 def paddP224 : Weierstrass.AArch64.AddFn :=

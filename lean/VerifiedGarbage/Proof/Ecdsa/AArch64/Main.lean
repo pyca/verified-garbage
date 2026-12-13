@@ -67,9 +67,10 @@ def CombCorrect (c : Cfg) (code : Prog isa) : Prop :=
         (tmv c.C c.combCfg.M.n base s' c.combCfg.A.z) (mul k (G c.C)))
 
 theorem combCorrect (hc : CfgOk c) (hC : Law c.C)
-    (hT : CombOkW c.C Cfg.combW (Cfg.combJ c.n) c.tbl c.start) :
+    (hT : CombOkW c.C Cfg.combW (Cfg.combJ c.n) c.tbl c.start) (hw : c.words = none := by rfl) :
     CombCorrect c c.combP := by
   intro base k T s hs hm hf _
+  rw [Cfg.combWords, hw, Option.getD_none] at hf
   obtain hpa := combAddOk hc.toBaseCfgOk
   unfold Cfg.combP
   split
@@ -98,7 +99,7 @@ theorem combCorrect (hc : CfgOk c) (hC : Law c.C)
     obtain hW₁ : ∀ w ∈ slW c [EM], w.1 + w.2 ≤ size := fun w hw => by
       rw [List.mem_singleton.mp hw]; exact sl_le c h7 (i := EM) (by decide)
     obtain hb := bitsAt0_le c h7
-    obtain hf₁ : TCombFixed c.combCfg c.C base size s₁ k T c.combWords := by
+    obtain hf₁ : TCombFixed c.combCfg c.C base size s₁ k T (tcombWords c.n c.R c.C.p c.tbl) := by
       refine ⟨(tv AP (by decide) (by decide)).trans hf.a, (tv BM (by decide) (by decide)).trans hf.b,
         fun x hx => ?_, (svu ZERO (by decide) (by decide)).trans hf.zero, fun t ht => ?_, hf.k_lt,
         by rw [sy₁]; exact hf.tsym, TblMem.of_unch hf.tbl (by rw [k₁.rd, k₁.wr]) U₁ hW₁ hf.out, hf.out⟩
@@ -199,10 +200,10 @@ theorem stage₂_with (hc : BaseCfgOk c) (comb : Prog isa) (hcomb : CombCorrect 
   stage₂_keep hc comb hcomb hTP hS fun s' S _ => h s' S
 
 theorem stage₂ (hc : CfgOk c) (hC : Law c.C) (hT : CombOkW c.C Cfg.combW (Cfg.combJ c.n) c.tbl c.start)
-    {s₀ : State} {base : Addr} (hTP : TblPre c s₀ (s₀.syms c.tsym) base) {hs : Option Nat} {s : State} (hS : St₁ c hs s₀ base s)
+    (hw : c.words = none) {s₀ : State} {base : Addr} (hTP : TblPre c s₀ (s₀.syms c.tsym) base) {hs : Option Nat} {s : State} (hS : St₁ c hs s₀ base s)
     {rest : Prog isa} {Q : State → Prop} (h : ∀ s', St₂ c hs s₀ base s' → WP isa rest s' Q) :
     WP isa (.seq c.combP (.seq c.pPow rest)) s Q :=
-  stage₂_with hc _ (combCorrect hc hC hT) hTP hS h
+  stage₂_with hc _ (combCorrect hc hC hT hw) hTP hS h
 
 /-- After `x`, `r`, the checks and `k^(n-2)`. -/
 structure St₃ (c : Cfg) (s₀ : State) (base : Addr) (s : State) : Prop extends Keep c s₀ base s where
@@ -374,10 +375,10 @@ theorem signWith_keep (hc : BaseCfgOk c) (hC : Law c.C) (comb : Prog isa)
 /-- `vg_ecdsa_<curve>_sign` computes the specification's signature and
 restores the callee-saved registers. -/
 theorem sign_ok (hc : CfgOk c) (hC : Law c.C) (hT : CombOkW c.C Cfg.combW (Cfg.combJ c.n) c.tbl c.start)
-    {s₀ : State} (hp : Pre c s₀) :
+    {s₀ : State} (hp : Pre c s₀) (hw : c.words = none := by rfl) :
     WP isa c.sign s₀ fun s' => (∀ r ∈ Cfg.saved.map Prod.fst, s'.gpr r = s₀.gpr r) ∧ SignPost c s₀ s' := by
   rw [sign_eq]
-  exact stage₁ hc (.inr (.inr rfl)) (hp.setup hc) fun _ S₁ => stage₂ hc hC hT hp.tbl S₁ fun _ S₂ => stage₃ hc S₂ fun _ S₃ =>
+  exact stage₁ hc (.inr (.inr rfl)) (hp.setup hc) fun _ S₁ => stage₂ hc hC hT hw hp.tbl S₁ fun _ S₂ => stage₃ hc S₂ fun _ S₃ =>
     stage₄ hc hC hp rfl S₃
 
 end VG.Proof.Ecdsa.AArch64

@@ -13,7 +13,7 @@ open VG VG.AArch64 VG.Impl.Weierstrass VG.Impl.Weierstrass.AArch64
 
 /-- Five-word arithmetic without a precomputed comb table. -/
 def brainpoolp320r1 : Cfg := ⟨5, Spec.BrainpoolP320r1.curve, [], (0, 0), "", true,
-  some Impl.Weierstrass.Inverse.brainpoolp320r1, none⟩
+  some Impl.Weierstrass.Inverse.brainpoolp320r1, none, none⟩
 
 namespace BrainpoolP320r1
 

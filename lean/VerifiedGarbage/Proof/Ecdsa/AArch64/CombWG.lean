@@ -205,6 +205,8 @@ structure CombWOk (c : Cfg) (w nf t : Nat) (P : Point c.C) : Prop where
   nle : c.C.n ≤ 2 ^ (2 * (nf * w + t))
   n8 : c.n ≤ 8
   npr : IsPrime c.C.n
+  /-- The table in memory is `tcombWords`'s. -/
+  words : c.words = none := by rfl
 
 /-- `CombW.comb c src w nf t` computes `[k]G` for the scalar `k` at `src`, where its last addition
 is of distinct points (`n ∤ k - d`, `d` its last digit), and keeps `k` at `src`; it writes only
@@ -309,7 +311,7 @@ theorem combWG_ok (hc : BaseCfgOk c) (hC : Law c.C) {w nf t : Nat} {P : Point c.
   obtain hlenF := tcombWords_length (n := c.n) (R := c.R) (p := c.C.p) h.hamb.len h.hamb.lenH
   obtain hsplit : c.combWords = tcombWords c.n c.R c.C.p (c.tbl.take nf) ++
       tcombWords c.n c.R c.C.p [c.tbl.getD nf []] := by
-    rw [Cfg.combWords, ← tcombWords_append, ← take_append_getD h.len]
+    rw [Cfg.combWords, h.words, Option.getD_none, ← tcombWords_append, ← take_append_getD h.len]
   obtain hrT : (CombW.cfg c w nf).topRow 2 t * ((CombW.cfg c w nf).topCfg 2 t).tblBytes =
       8 * (tcombWords c.n c.R c.C.p (c.tbl.take nf)).length := by
     rw [hlenF]

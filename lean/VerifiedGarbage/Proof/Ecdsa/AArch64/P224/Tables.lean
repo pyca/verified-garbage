@@ -50,7 +50,7 @@ theorem p224_tbl_entries : (Impl.P224.hcomb5.map List.length).sum = 354 := by de
 
 /-- `p224.combWords` has `(22 · 16 + 2) · 8` words. -/
 theorem p224_combWords_length : p224.combWords.length = 2832 := by
-  rw [Impl.Ecdsa.AArch64.Cfg.combWords, tcombWords_length_sum]
+  rw [Impl.Ecdsa.AArch64.Cfg.combWords, show p224.words = none from rfl, Option.getD_none, tcombWords_length_sum]
   show 2 * 4 * (Impl.P224.hcomb5.map List.length).sum = 2832
   rw [p224_tbl_entries]
 

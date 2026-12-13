@@ -15,7 +15,7 @@ open VG VG.AArch64 VG.Impl.Weierstrass VG.Impl.Weierstrass.AArch64
 encodings are read into and written from four words (`loadBytes`,
 `storeBytes`). -/
 def brainpoolp224r1 : Cfg := ⟨4, Spec.BrainpoolP224r1.curve, [], (0, 0), "", true,
-  some Impl.Weierstrass.Inverse.brainpoolp224r1, none⟩
+  some Impl.Weierstrass.Inverse.brainpoolp224r1, none, none⟩
 
 namespace BrainpoolP224r1
 

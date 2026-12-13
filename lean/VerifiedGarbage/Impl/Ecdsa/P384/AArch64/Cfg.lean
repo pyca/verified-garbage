@@ -24,6 +24,6 @@ def p384Plain : List (List (Nat × Nat)) :=
 
 /-- P-384 as the code has it. -/
 def p384 : Cfg := ⟨6, Spec.P384.curve, p384Plain, Impl.P384.p384Comb7Start, "VG_P384_COMB", true,
-  some Impl.Weierstrass.Inverse.p384, none⟩
+  some Impl.Weierstrass.Inverse.p384, none, none⟩
 
 end VG.Impl.Ecdsa.AArch64

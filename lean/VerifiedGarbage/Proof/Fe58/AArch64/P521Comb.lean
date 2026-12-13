@@ -468,8 +468,11 @@ theorem ent_ok {m : M} (h0 : m.g .x0 = b) :
       exact ⟨(ite_eq_right (by omega)).trans (ite_eq_left rfl), ite_eq_left rfl⟩
     · exact ⟨(ite_eq_right (by omega)).trans ((ite_eq_right (by omega)).trans (q n (by omega)).1), (ite_eq_right (by omega)).trans ((ite_eq_right (by omega)).trans (q n (by omega)).2)⟩
 
-/-- The number at `u` in the table. -/
-abbrev tw (C : Curve) (E : Env) (τ : Addr) (u : Nat) : Fe C := Fin.ofNat C.p (wnum fun i => (E.o.readW (τ + BitVec.ofNat 64 (u + 8 * i)) 64).toNat)
+/-- The number at `u` in the table, in nine limbs of 58 bits. -/
+abbrev tw (C : Curve) (E : Env) (τ : Addr) (u : Nat) : Fe C := Fin.ofNat C.p (num fun i => (E.o.readW (τ + BitVec.ofNat 64 (u + 8 * i)) 64).toNat)
+
+/-- The table's words at `τ` are limbs, of 58 bits. -/
+def Lt (E : Env) (τ : Addr) : Prop := ∀ e < 64, ∀ i < 18, (E.o.readW (τ + BitVec.ofNat 64 (144 * e + 8 * i)) 64).toNat < 2 ^ 58
 
 theorem tq_w {E : Env} {τ : Addr} {x : BitVec 64} {e i : Nat} (h : x.toNat < e) :
     vdword (tq E τ x e i) 0 = E.o.readW (τ + BitVec.ofNat 64 (144 * x.toNat + 8 * (2 * i))) 64 ∧
@@ -481,25 +484,19 @@ theorem tq_w {E : Env} {τ : Addr} {x : BitVec 64} {e i : Nat} (h : x.toNat < e)
 /-- The entry `u` of table `τ`, in slots 13 and 14, negated for bit `7` of `d`. -/
 structure Entry (C : Curve) (τ : Addr) (u d : Nat) (m m' : M) : Prop where
   bd : Bd [13, 14] m'
-  x : ev C.p m' 13 * R55 C = tw C m.e τ (144 * u)
-  y : ∃ y, ev C.p m' 14 = sgn (decide (d / 128 = 1)) y ∧ y * R55 C = tw C m.e τ (144 * u + 72)
+  x : ev C.p m' 13 = tw C m.e τ (144 * u)
+  y : ∃ y, ev C.p m' 14 = sgn (decide (d / 128 = 1)) y ∧ y = tw C m.e τ (144 * u + 72)
   kp : Kp dgR entW m m'
 
-theorem finish_ok (H : Crv C) {m : M} (c : Cx b m) {τ : Addr} {d : Nat} (hd : d < 256) (hw : m.w 190 = BitVec.ofNat 64 d)
+theorem finish_ok (H : Crv C) {m : M} (c : Cx b m) {τ : Addr} (hL : Lt m.e τ) {d : Nat} (hd : d < 256) (hw : m.w 190 = BitVec.ofNat 64 d)
     {u : Nat} (hu : u < 64) (hq : ∀ i < 9, m.v (Q i) = tq m.e τ (BitVec.ofNat 64 u) 64 i) : T b (.block finish) m (Entry C τ u d m) := by
   unfold finish
   simp only [List.append_assoc]
   rw [← List.append_assoc]
-  refine T.app (T.mono (ent_ok c.x0) fun m1 ⟨q1, k1⟩ => ?_)
-  have c1 := c.kp k1 (by decide)
-  refine T.app (T.mono (limbs_ok c1.x0 (n := 13) (o := 13) (by decide) (by decide)) fun m2 ⟨q2, k2⟩ => ?_)
-  have c2 := c1.kp k2 (by decide)
-  refine T.app (T.mono (limbs_ok c2.x0 (n := 14) (o := 14) (by decide) (by decide)) fun m3 ⟨q3, k3⟩ => ?_)
-  have c3 := c2.kp k3 (by decide)
-  have e2 := limbs_ev H q2
-  have e3 := limbs_ev H q3
+  refine T.app (T.mono (ent_ok c.x0) fun m3 ⟨q1, k1⟩ => ?_)
+  have c3 := c.kp k1 (by decide)
   have hx : (BitVec.ofNat 64 u).toNat = u := by rw [BitVec.toNat_ofNat]; omega
-  have l1 (i : Nat) (hi : i < 18) : m1.w (117 + i) = m.e.o.readW (τ + BitVec.ofNat 64 (144 * u + 8 * i)) 64 := by
+  have l1 (i : Nat) (hi : i < 18) : m3.w (117 + i) = m.e.o.readW (τ + BitVec.ofNat 64 (144 * u + 8 * i)) 64 := by
     have q := q1 (i / 2) (by omega)
     rw [hq _ (by omega)] at q
     have w := tq_w (E := m.e) (τ := τ) (x := BitVec.ofNat 64 u) (e := 64) (i := i / 2) (by omega)
@@ -507,15 +504,18 @@ theorem finish_ok (H : Crv C) {m : M} (c : Cx b m) {τ : Addr} {d : Nat} (hd : d
     by_cases h2 : i = 2 * (i / 2)
     · rw [h2]; exact q.1.trans w.1
     · rw [show i = 2 * (i / 2) + 1 by omega]; exact q.2.trans w.2
-  have x3 : ev C.p m3 13 * R55 C = tw C m.e τ (144 * u) := by
-    refine (congrArg (· * R55 C) (k3.sm (n := 13) (by omega)).ev).trans (e2.1.trans (congrArg (Fin.ofNat C.p) (wnum_congr fun i hi => ?_)))
-    exact congrArg BitVec.toNat (l1 i (by omega))
-  have y3 : ev C.p m3 14 * R55 C = tw C m.e τ (144 * u + 72) := by
-    refine e3.1.trans (congrArg (Fin.ofNat C.p) (wnum_congr fun i hi => ?_))
-    refine congrArg BitVec.toNat ((k2.w _ (by omega)).trans ((congrArg m1.w (by omega)).trans ((l1 (9 + i) (by omega)).trans ?_)))
-    rw [Nat.add_assoc, Nat.mul_add]
-  have l3 : ∀ i < 9, m3.sl 13 i < 2 ^ 59 := fun i hi => (k3.sm (n := 13) (by omega)).lt e2.2 i hi
-  have ks : Kp dgR entW m m3 := (((k1.mono (rs' := dgR) (by decide) fun _ h => h).trans k2 (by decide) fun j hj => ⟨hj.1, by omega⟩).trans k3 (by decide) fun j hj => ⟨by omega, hj.2⟩)
+  have sl13 (i : Nat) (hi : i < 9) : m3.sl 13 i = (m.e.o.readW (τ + BitVec.ofNat 64 (144 * u + 8 * i)) 64).toNat :=
+    congrArg BitVec.toNat (l1 i (by omega))
+  have sl14 (i : Nat) (hi : i < 9) : m3.sl 14 i = (m.e.o.readW (τ + BitVec.ofNat 64 (144 * u + 72 + 8 * i)) 64).toNat := by
+    refine congrArg BitVec.toNat ((congrArg m3.w (by omega)).trans ((l1 (9 + i) (by omega)).trans ?_))
+    rw [Nat.mul_add, ← Nat.add_assoc]
+  have x3 : ev C.p m3 13 = tw C m.e τ (144 * u) := congrArg (Fin.ofNat C.p) (num_congr sl13)
+  have y3 : ev C.p m3 14 = tw C m.e τ (144 * u + 72) := congrArg (Fin.ofNat C.p) (num_congr sl14)
+  have l3 : ∀ i < 9, m3.sl 13 i < 2 ^ 59 := fun i hi => by rw [sl13 i hi]; exact Nat.lt_trans (hL u hu i (by omega)) (by decide)
+  have l4 : ∀ i < 9, m3.sl 14 i < 2 ^ 59 := fun i hi => by
+    rw [sl14 i hi, show 144 * u + 72 + 8 * i = 144 * u + 8 * (9 + i) by omega]
+    exact Nat.lt_trans (hL u hu (9 + i) (by omega)) (by decide)
+  have ks : Kp dgR entW m m3 := k1.mono (rs' := dgR) (by decide) fun _ h => h
   obtain ⟨m4, hm⟩ : ∃ m4, ((((m3.set T0 (BitVec.ofNat 64 d)).set T0 (BitVec.ofNat 64 d >>> 7)).set T1 1#64).set T0 (1#64 - BitVec.ofNat 64 d >>> 7)).set (B 0) ((1#64 - BitVec.ofNat 64 d >>> 7) <<< 3) = m4 := ⟨_, rfl⟩
   have eb : ∀ d < 256, (1#64 - BitVec.ofNat 64 d >>> 7) <<< 3 = BitVec.ofNat 64 (if d / 128 = 1 then 0 else 8) := by decide +kernel
   have w3 : m3.w 190 = BitVec.ofNat 64 d := (ks.w _ (by omega)).trans hw
@@ -533,9 +533,9 @@ theorem finish_ok (H : Crv C) {m : M} (c : Cx b m) {τ : Addr} {d : Nat} (hd : d
   clear hm
   have c4 := c3.kp k4 (by decide)
   have s4 (n : Nat) : Sm m4 n m3 n := fun i _ => k4.w _ id
-  refine T.mono (neg_ok H c4.x0 (by split <;> decide) b4 ((s4 14).lt e3.2)) fun m5 ⟨l5, e5, k5⟩ => ?_
+  refine T.mono (neg_ok H c4.x0 (by split <;> decide) b4 ((s4 14).lt l4)) fun m5 ⟨l5, e5, k5⟩ => ?_
   have s5 : Sm m5 13 m3 13 := (k5.sm (n := 13) (by omega)).trans (s4 13)
-  refine ⟨fun n hn i hi => ?_, (congrArg (· * R55 C) s5.ev).trans x3, ⟨ev C.p m3 14, ?_, y3⟩, (ks.trans k4 (by decide) fun _ h => absurd h id).trans k5 (by decide) fun j hj => ⟨by omega, hj.2⟩⟩
+  refine ⟨fun n hn i hi => ?_, s5.ev.trans x3, ⟨ev C.p m3 14, ?_, y3⟩, (ks.trans k4 (by decide) fun _ h => absurd h id).trans k5 (by decide) fun j hj => ⟨by omega, hj.2⟩⟩
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at hn
     rcases hn with rfl | rfl
     · exact s5.lt l3 i hi
@@ -578,8 +578,8 @@ abbrev ptW : Nat → Prop := fun j => entW j ∨ hdW j
 /-- The digit's point, in slots 13 and 14. -/
 structure Pt (b : Addr) (C : Curve) (v cb : Nat) (m m' : M) : Prop where
   bd : Bd [13, 14] m'
-  x : ev C.p m' 13 * R55 C = tw C m.e (tau m.e cb) (144 * (v % 64))
-  y : ∃ y, ev C.p m' 14 = sgn (decide (v / 128 = 1)) y ∧ y * R55 C = tw C m.e (tau m.e cb) (144 * (v % 64) + 72)
+  x : ev C.p m' 13 = tw C m.e (tau m.e cb) (144 * (v % 64))
+  y : ∃ y, ev C.p m' 14 = sgn (decide (v / 128 = 1)) y ∧ y = tw C m.e (tau m.e cb) (144 * (v % 64) + 72)
   e : m'.e = m.e
   kp : Kv ptR (.v24 :: spV) ptW m m'
 
@@ -611,7 +611,7 @@ theorem selL_ok {τ : Addr} {x : BitVec 64} {m2 : M} (hTn : Tn 9216 b m2.e τ) (
     · rw [g4]
       exact (by decide : ∀ i < 7, BitVec.ofNat 64 i = 0 ↔ i = 0) i (by omega)
 
-theorem point_ok (H : Crv C) {m : M} (h0 : m.g .x0 = b) (hT : ∀ j < 15, Tn 9216 b m.e (tau m.e j)) {c : Nat} (hc : 1 ≤ c ∧ c ≤ 76)
+theorem point_ok (H : Crv C) {m : M} (h0 : m.g .x0 = b) (hT : ∀ j < 15, Tn 9216 b m.e (tau m.e j)) (hL : ∀ j < 15, Lt m.e (tau m.e j)) {c : Nat} (hc : 1 ≤ c ∧ c ≤ 76)
     (hl : m.ln 0 = BitVec.ofNat 64 c) {v f g : Nat} (hv : v < 256) (hf : f < 2) (hg : g < 2 ^ 16) (hw : m.w (351 - c) = BitVec.ofNat 64 (v + 256 * (f + 256 * g)))
     {cb : Nat} (hcbe : (76 - c) % 15 = cb) : T b point m (Pt b C v cb m) := by
   have hcb : cb < 15 := hcbe ▸ Nat.mod_lt _ (by decide)
@@ -653,7 +653,7 @@ theorem point_ok (H : Crv C) {m : M} (h0 : m.g .x0 = b) (hT : ∀ j < 15, Tn 921
   have f1 : Kv ptR (.v24 :: spV) hdW n m2 := (k1.mono' (rs' := ptR) (fun _ h => .tail _ h) fun _ h => h).trans k2 (by decide) (by decide) fun _ h => absurd h id
   have f2 : Kv ptR (.v24 :: spV) hdW n m4 := (f1.trans k3 (by decide) (fun _ h => .tail _ (.tail _ h)) fun _ h => absurd h id).trans (k4.kv []) (by decide) (by simp) fun _ h => absurd h id
   have w4 (j : Nat) : m4.w j = m1.w j := (k4.w _ id).trans ((k3.w _ id).trans (k2.w _ id))
-  refine T.mono (T.env' (finish_ok H (d := v) (τ := τ) (u := v % 64) ((cx.kp k0 (by decide)).kv f2 (by decide)) hv ((w4 _).trans w1) (Nat.mod_lt _ (by decide))
+  refine T.mono (T.env' (finish_ok H (d := v) (τ := τ) (u := v % 64) ((cx.kp k0 (by decide)).kv f2 (by decide)) (by rw [e4, ← hτ, en]; exact hL _ hcb) hv ((w4 _).trans w1) (Nat.mod_lt _ (by decide))
     fun i hi => ?_)) fun m5 ⟨r, e5⟩ =>
     ⟨(r.kp.g _ (by decide)).trans g4, r.bd, ?_, ?_, e5.trans (e4.trans en), ?_⟩
   · rw [k4.v, hx, e4, ← e3]; exact S3.q i hi
@@ -666,8 +666,9 @@ theorem point_ok (H : Crv C) {m : M} (h0 : m.g .x0 = b) (hT : ∀ j < 15, Tn 921
 /-- The comb's tables, with the entries `xy`. -/
 structure Tbs (b : Addr) (C : Curve) (xy : Nat → Nat → Fe C × Fe C) (E : Env) : Prop where
   tn : ∀ j < 15, Tn 9216 b E (tau E j)
-  x : ∀ j < 15, ∀ e < 64, tw C E (tau E j) (144 * e) = (xy j e).1 * R55 C
-  y : ∀ j < 15, ∀ e < 64, tw C E (tau E j) (144 * e + 72) = (xy j e).2 * R55 C
+  x : ∀ j < 15, ∀ e < 64, tw C E (tau E j) (144 * e) = (xy j e).1
+  y : ∀ j < 15, ∀ e < 64, tw C E (tau E j) (144 * e + 72) = (xy j e).2
+  lt : ∀ j < 15, Lt E (tau E j)
 
 /-- What the multiplication needs of the curve, of `P` and of the table's entries `xy`. -/
 structure Hy (C : Curve) (P : Point C) (xy : Nat → Nat → Fe C × Fe C) : Prop where
@@ -682,17 +683,17 @@ theorem ord_lt : ∀ x < 15, ord.getD x 0 < 15 := by decide
 theorem ord_zero : ord.getD 0 0 = 0 := rfl
 
 /-- The point of a digit of comb `c`, from its word, in the table at `x`, `c`'s place in the round. -/
-theorem ent_r (H : Crv C) {P : Point C} {xy : Nat → Nat → Fe C × Fe C} (h : Hy C P xy) {E : Env} (t : Tbs b C xy E) (B : Nat) {x c r : Nat} (hx : x < 15)
+theorem ent_r {P : Point C} {xy : Nat → Nat → Fe C × Fe C} (h : Hy C P xy) {E : Env} (t : Tbs b C xy E) (B : Nat) {x c r : Nat} (hx : x < 15)
     (hcx : ord.getD x 0 = c) {X Y : Fe C}
-    (hX : X * R55 C = tw C E (tau E x) (144 * ((hIdx B 7 5 c r + 128 * (if hTop B 7 5 c r then 0 else 1)) % 64)))
+    (hX : X = tw C E (tau E x) (144 * ((hIdx B 7 5 c r + 128 * (if hTop B 7 5 c r then 0 else 1)) % 64)))
     (hY : ∃ y, Y = sgn (decide ((hIdx B 7 5 c r + 128 * (if hTop B 7 5 c r then 0 else 1)) / 128 = 1)) y ∧
-      y * R55 C = tw C E (tau E x) (144 * ((hIdx B 7 5 c r + 128 * (if hTop B 7 5 c r then 0 else 1)) % 64) + 72)) :
+      y = tw C E (tau E x) (144 * ((hIdx B 7 5 c r + 128 * (if hTop B 7 5 c r then 0 else 1)) % 64) + 72)) :
     Rep C X Y 1 (zmul (hDig B 7 5 c r) P) := by
   rw [hW_v_idx] at hX hY
   have hi : hIdx B 7 5 c r < 64 := hIdx_lt B 7 5 c r
   obtain ⟨y, e1, e2⟩ := hY
   have e := h.rep x hx _ hi
-  rw [hcx, ← r55 H (hX.trans (t.x x hx _ hi)), ← r55 H (e2.trans (t.y x hx _ hi))] at e
+  rw [hcx, ← hX.trans (t.x x hx _ hi), ← e2.trans (t.y x hx _ hi)] at e
   rw [hDig_eq (by decide), e1]
   have hn := hW_v_neg B 5 c r
   cases ht : hTop B 7 5 c r
@@ -853,7 +854,7 @@ theorem body_ok (H : Crv C) {P : Point C} {xy : Nat → Nat → Fe C × Fe C} {V
   have q5 (n : Nat) (hn : n < 9) : m4.v (Q n) = tq m4.e (tau m.e cb) (BitVec.ofNat 64 (v % 64)) 64 n := by
     have := I4.s.q n hn
     rwa [e2'] at this
-  refine T.app (T.mono (T.env' (finish_ok H (τ := tau m.e cb) (u := v % 64) c4 hv dg5 (Nat.mod_lt _ (by decide)) q5)) fun m6 ⟨F, e6⟩ => ?_)
+  refine T.app (T.mono (T.env' (finish_ok H (τ := tau m.e cb) (u := v % 64) c4 (by rw [e5', em]; exact t.lt _ hcb) hv dg5 (Nat.mod_lt _ (by decide)) q5)) fun m6 ⟨F, e6⟩ => ?_)
   have c6 := c4.kp F.kp (by decide)
   have v6 : m6.v .v30 = m.v .v30 := (congrFun F.kp.v _).trans ((k4.v _ (by decide)).trans ((h3.kp.v _ (by decide)).trans (congrFun v2 _)))
   have l6 : m6.ln 0 = BitVec.ofNat 64 (i + 1) := (congrArg (BitVec.extractLsb' (64 * 0) 64) v6).trans I.l0
@@ -874,7 +875,7 @@ theorem body_ok (H : Crv C) {P : Point C} {xy : Nat → Nat → Fe C × Fe C} {V
     have rv := hd (by omega)
     rw [show 76 - (i + 1) = 75 - i by omega] at rv hcbe
     rw [(s7 13).ev, (s7 14).ev]
-    refine ent_r H hy t _ hcb (by rw [← hcbe]) ?_ ?_
+    refine ent_r hy t _ hcb (by rw [← hcbe]) ?_ ?_
     · rw [← rv]; have := F.x; rwa [e5', em] at this
     · rw [← rv]; have := F.y; rwa [e5', em] at this
   · have f1 := ((I.fr.trans (k1.kv []) (by decide) (by simp) fun _ h => absurd h id).trans (k2.kv []) (by decide) (by simp) (by omega)).trans h3.kp (by decide) (by decide) (by omega)
@@ -890,7 +891,7 @@ theorem init_ok (H : Crv C) {P : Point C} {xy : Nat → Nat → Fe C × Fe C} {V
   obtain ⟨v, f, g, hw, hv, hf, hg, hd⟩ := word_of D (c := 76) (by decide)
   have rv : v = hIdx (K + c0) 7 5 (ord.getD 0 0) 4 + 128 * (if hTop (K + c0) 7 5 (ord.getD 0 0) 4 then 0 else 1) := hd (by decide)
   subst rv
-  refine T.seq (T.mono (point_ok H cx.x0 t.tn (c := 76) (by decide) l0 hv hf hg hw (cb := 0) rfl) fun m1 p1 => ?_)
+  refine T.seq (T.mono (point_ok H cx.x0 t.tn t.lt (c := 76) (by decide) l0 hv hf hg hw (cb := 0) rfl) fun m1 p1 => ?_)
   have c1 := cx.kv p1.kp (by decide)
   refine T.seq (T.app (T.mono (T.env' (cp_ok c1.x0 (n := 13) (o := 4) (by decide) (by decide))) fun m2 ⟨⟨s2, k2⟩, e2⟩ => ?_))
   have c2 := c1.kp k2 (by decide)
@@ -934,7 +935,7 @@ theorem init_ok (H : Crv C) {P : Point C} {xy : Nat → Nat → Fe C × Fe C} {V
   subst rv'
   have hw6 : m6.w (351 - 75) = _ := (k6.w _ id).trans ((k5.w _ (by omega)).trans ((k4.w _ (by simp only [slW]; omega)).trans ((k3.w _ (by simp only [slW]; omega)).trans
     ((k2.w _ (by simp only [slW]; omega)).trans ((p1.kp.w _ (by omega)).trans hw')))))
-  refine T.seq (T.mono (point_ok H c6.x0 (by rw [em6]; exact t.tn) (c := 75) (by decide) n0 hv' hf' hg' hw6 (cb := 1) rfl) fun m7 p7 => ?_)
+  refine T.seq (T.mono (point_ok H c6.x0 (by rw [em6]; exact t.tn) (by rw [em6]; exact t.lt) (c := 75) (by decide) n0 hv' hf' hg' hw6 (cb := 1) rfl) fun m7 p7 => ?_)
   have c7 := c6.kv p7.kp (by decide)
   have v7 : m7.v .v30 = m6.v .v30 := p7.kp.v _ (by decide)
   refine T.seq (T.mono (T.env' (next_ok m7 (k := 74) ((congrArg (BitVec.extractLsb' (64 * 0) 64) v7).trans n0) (by decide))) fun m8 ⟨⟨o0, o1', _, k8⟩, e8⟩ => hQ m8 ?_)
@@ -944,7 +945,7 @@ theorem init_ok (H : Crv C) {P : Point C} {xy : Nat → Nat → Fe C × Fe C} {V
   · exact o1'.trans ((congrArg (BitVec.extractLsb' (64 * 1) 64) v7).trans (n1.trans (congrArg (BitVec.extractLsb' (64 * 1) 64) v5')))
   · exact e8.trans (p7.e.trans em6)
   · obtain ⟨hy, -, -⟩ := hV hv''
-    have R := ent_r H hy t (K + c0) (x := 0) (c := ord.getD 0 0) (r := 4) (by decide) rfl (X := ev C.p m1 13) (Y := ev C.p m1 14) p1.x p1.y
+    have R := ent_r hy t (K + c0) (x := 0) (c := ord.getD 0 0) (r := 4) (by decide) rfl (X := ev C.p m1 13) (Y := ev C.p m1 14) p1.x p1.y
     have := InvJ.of_rep hy.one.law R
     rw [show (75 - 74 : Nat) = 1 from rfl, hAccN_one ord _ 7 5 15 (by decide)]
     simpa only [Lean.Grind.Semiring.mul_one] using this
@@ -953,7 +954,7 @@ theorem init_ok (H : Crv C) {P : Point C} {xy : Nat → Nat → Fe C × Fe C} {V
     have p7y := p7.y
     rw [em6] at p7x p7y
     rw [(s8 13).ev, (s8 14).ev]
-    exact ent_r H hy t (K + c0) (x := 1) (c := ord.getD 1 0) (r := 4) (by decide) rfl p7x p7y
+    exact ent_r hy t (K + c0) (x := 1) (c := ord.getD 1 0) (r := 4) (by decide) rfl p7x p7y
   · have w4 : ∀ n < 12, ∀ j, slW n j → bdW j := fun n hn j hj => by simp only [slW] at hj; omega
     have f0 : Kv stepR bdV bdW m m1 := ⟨fun r hr => p1.kp.g r fun c => hr ((by decide : ∀ r ∈ ptR, r ∈ stepR) r c), fun r hr => p1.kp.v r fun c => hr (.tail _ (.tail _ c)), fun j hj => p1.kp.w j (by omega)⟩
     have f1 := ((f0.trans (k2.kv []) (by decide) (by simp) (w4 4 (by decide))).trans (k3.kv []) (by decide) (by simp) (w4 6 (by decide))).trans (k4.kv []) (by decide) (by simp) (w4 7 (by decide))

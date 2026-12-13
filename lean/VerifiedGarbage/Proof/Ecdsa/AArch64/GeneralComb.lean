@@ -121,7 +121,7 @@ theorem hselOk (hc : BaseCfgOk c) (hn8 : c.n ≤ 8) (nc : Nat) (pub : Bool) :
 theorem hprep_ok (hc : BaseCfgOk c) {nc : Nat} (hN : 14 * nc ≤ 64 * c.n + 64)
     {src : Nat} (hsrc : src = K ∨ src = XM) {base : Addr} {k : Nat} {T : Addr} {s : State}
     (hs : Scr s base size) (hm : ModOkA c.combCfg.M size c.C.p s.mem base)
-    (hf : HFixed c base s T) (hk : sv c base s src = k) :
+    (hf : HFixed c base s T) (hk : sv c base s src = k) (hw : c.words = none := by rfl) :
     WP isa (.block (WinCfg.addConst c.n (c.sl src) (c.sl T0) (GeneralSum.hcombC0 c nc))) s fun s₁ =>
       Scr s₁ base size ∧ s₁.sp = s.sp ∧ WP isa (bits (c.sl T0) (bitsAt c.n 0) (8 * (c.n + 1))) s₁ fun s₂ =>
         Scr s₂ base size ∧ KeepRegs (tcombClob c.combCfg.M.n) s s₂ ∧ Unch base (hPrepW c) s.mem s₂.mem ∧
@@ -129,6 +129,10 @@ theorem hprep_ok (hc : BaseCfgOk c) {nc : Nat} (hN : 14 * nc ≤ 64 * c.n + 64)
         TCombFixed (GeneralSum.hcombCfg c nc) c.C base size s₂ ((k + GeneralSum.hcombC0 c nc) % 2 ^ (14 * nc))
           T (tcombWords (GeneralSum.hcombCfg c nc).M.n (2 ^ (64 * (GeneralSum.hcombCfg c nc).M.n)) c.C.p c.tbl) := by
   replace hk : wordsVal s.mem base (c.sl src) c.n = k := hk
+  obtain e : c.combWords = tcombWords (GeneralSum.hcombCfg c nc).M.n (2 ^ (64 * (GeneralSum.hcombCfg c nc).M.n)) c.C.p c.tbl := by
+    rw [Cfg.combWords, hw, Option.getD_none]; rfl
+  obtain htb := e ▸ hf.tbl
+  obtain hout := e ▸ hf.out
   have h0 := hc.n0
   have h7 := hc.n10
   have hn := hs.nowrap
@@ -187,7 +191,7 @@ theorem hprep_ok (hc : BaseCfgOk c) {nc : Nat} (hN : 14 * nc ≤ 64 * c.n + 64)
     exact (k₁.mono fun r hr => hcl c.n h7 r (List.mem_append_left _ hr)).trans
       (k₂.mono fun r hr => hcl c.n h7 r (List.mem_append_right _ hr))
   · refine ⟨?_, ?_, fun x hx => ?_, ?_, fun t ht => ?_, Nat.mod_lt _ (Nat.two_pow_pos _),
-      by rw [sy₂, sy₁]; exact hf.tsym, hf.tbl.of_unch (by rw [k₂.rd, k₂.wr, k₁.rd, k₁.wr]) U₂ hW₂ hf.out, hf.out⟩
+      by rw [sy₂, sy₁]; exact hf.tsym, htb.of_unch (by rw [k₂.rd, k₂.wr, k₁.rd, k₁.wr]) U₂ hW₂ hout, hout⟩
     · show toM c.C.p (2 ^ (64 * c.n)) (wordsVal s₂.mem base (c.sl AP) c.n) = _
       rw [hro AP (by decide)]; exact hf.a
     · show toM c.C.p (2 ^ (64 * c.n)) (wordsVal s₂.mem base (c.sl BM) c.n) = _
@@ -227,7 +231,7 @@ theorem hcombWith_ok (hc : BaseCfgOk c) (hC : Law c.C) (hn8 : c.n ≤ 8) {nc : N
     {base : Addr} {k : Nat} {T : Addr} {s : State}
     (hs : Scr s base size) (hm : ModOkA c.combCfg.M size c.C.p s.mem base)
     (hf : HFixed c base s T)
-    (hk : sv c base s src = k) (hR : R base s) :
+    (hk : sv c base s src = k) (hR : R base s) (hw : c.words = none := by rfl) :
     WP isa (GeneralSum.hcombWith c nc src pub add dbl) s fun s' =>
       KeepRegs (tcombClob c.combCfg.M.n) s s' ∧
       Unch base (hPrepW c ++ tcombW (GeneralSum.hcombCfg c nc)) s.mem s'.mem ∧
@@ -241,7 +245,7 @@ theorem hcombWith_ok (hc : BaseCfgOk c) (hC : Law c.C) (hn8 : c.n ≤ 8) {nc : N
   have h7 := hc.n10
   have hn := hs.nowrap
   have hc0 : GeneralSum.hcombC0 c nc = (2 ^ (14 * nc) - 1 - c.C.n) / 2 := rfl
-  refine WP.seq (WP.mono (hprep_ok hc hN hsrc hs hm hf hk) fun s₁ h₁ =>
+  refine WP.seq (WP.mono (hprep_ok hc hN hsrc hs hm hf hk hw) fun s₁ h₁ =>
     WP.seq (WP.mono_syms h₁.2.2 fun s₂ ⟨hs₂, K₂, U₂, hM₂, hF⟩ _ => ?_))
   refine WP.mono (combH_ok (K := GeneralSum.hcombCfg c nc) ⟨hcombLay hc (by omega_arith) hN, hcombA hc nc, hC,
       hc.p_lt, rfl, by show 7 * 2 < 65536; decide, hn8, combCfg_exy c⟩ (hselOk hc hn8 nc pub) (hValsH hc hT) hs₂ hM₂ hF
@@ -417,7 +421,8 @@ theorem hcombM3Correct (hc : BaseCfgOk c) (hC : Law c.C) (h3 : AM3 c.C) (hn8 : c
     (hpresV : (f.codeM (GeneralSum.hcombCfg c nc).M (GeneralSum.hcombCfg c nc).S
       (GeneralSum.hcombCfg c nc).A (GeneralSum.hcombCfg c nc).E (GeneralSum.hcombCfg c nc).D).allInstrs keepsV = true)
     (hnf : (f.codeM (GeneralSum.hcombCfg c nc).M (GeneralSum.hcombCfg c nc).S
-      (GeneralSum.hcombCfg c nc).A (GeneralSum.hcombCfg c nc).E (GeneralSum.hcombCfg c nc).D).noFrames = true) :
+      (GeneralSum.hcombCfg c nc).A (GeneralSum.hcombCfg c nc).E (GeneralSum.hcombCfg c nc).D).noFrames = true)
+    (hw : c.words = none := by rfl) :
     CombCorrect c (GeneralSum.hcombM3 c nc K false f) := by
   intro base k T s hs hm hf ⟨hk, _⟩
   have hpa := hAddOk hc nc hpf
@@ -483,7 +488,7 @@ theorem hcombM3Correct (hc : BaseCfgOk c) (hC : Law c.C) (h3 : AM3 c.C) (hn8 : c
     (fun hr hU => hr.unch hpa hbS (by decide) hU hfar)
     (fun hF hU hr => hm3AddAt hc hC h3 (by omega_arith) hN hfm hF hU hr)
     (fun hF hU hr => hm3DblAt hc hC h3 (by omega_arith) hN hpf hF hU hr)
-    hs₁ hm₁ hf₁.hfixed (by rw [← hk]; exact svu K (by decide) (by decide)) hr₁)
+    hs₁ hm₁ hf₁.hfixed (by rw [← hk]; exact svu K (by decide) (by decide)) hr₁ hw)
     fun s' ⟨K', U', M', L', R', _⟩ => ⟨(k₁.mono fun r hr => ?_).trans K',
       (U₁.trans (hcombW_cover hN U')).mono fun w hw => ?_, M', L', fun _ => R'⟩
   · simp only [List.mem_singleton] at hr; subst hr; simp [tcombClob, combClob, maskRegs]
@@ -526,7 +531,8 @@ theorem hcombM3V_ok (hc : BaseCfgOk c) (hC : Law c.C) (h3 : AM3 c.C) (hn8 : c.n 
     (hpresV : (f.codeM (GeneralSum.hcombCfg c nc).M (GeneralSum.hcombCfg c nc).S
       (GeneralSum.hcombCfg c nc).A (GeneralSum.hcombCfg c nc).E (GeneralSum.hcombCfg c nc).D).allInstrs keepsV = true)
     (hnf : (f.codeM (GeneralSum.hcombCfg c nc).M (GeneralSum.hcombCfg c nc).S
-      (GeneralSum.hcombCfg c nc).A (GeneralSum.hcombCfg c nc).E (GeneralSum.hcombCfg c nc).D).noFrames = true) :
+      (GeneralSum.hcombCfg c nc).A (GeneralSum.hcombCfg c nc).E (GeneralSum.hcombCfg c nc).D).noFrames = true)
+    (hw : c.words = none := by rfl) :
     GMulOk c (GeneralSum.hcombWith c nc XM true (GeneralSum.hm3Add c nc (GeneralSum.affFn f))
       (GeneralSum.hm3Dbl c nc f)) := by
   intro base T s hs hm hf hr
@@ -556,7 +562,7 @@ theorem hcombM3V_ok (hc : BaseCfgOk c) (hC : Law c.C) (h3 : AM3 c.C) (hn8 : c.n 
     (fun hr hU => hr.unch hpa hbS (by decide) hU hfar)
     (fun hF hU hr => hm3AddAt hc hC h3 (by omega_arith) hN hfm hF hU hr)
     (fun hF hU hr => hm3DblAt hc hC h3 (by omega_arith) hN hpf hF hU hr)
-    hs hm hf rfl hr)
+    hs hm hf rfl hr hw)
     fun s' ⟨K', U', M', L', R', r'⟩ => ⟨K', hcombW_GW hN U', M', L', R', r'⟩
 
 /-- The verification's `[u]G` for `a = -3` (`hcombM3V_ok`'s) takes as long
@@ -577,7 +583,7 @@ theorem hcombM3V_ct (hc : BaseCfgOk c) (hC : Law c.C) (h3 : AM3 c.C) (hn8 : c.n 
     (hcB : ConstantTime isa (fun _ => True) (AArch64.Taint.Agree (Taint.ofRegs [.x0]))
       (bits (c.sl T0) (bitsAt c.n 0) (8 * (c.n + 1))))
     (hcH : HPubChecks (GeneralSum.hcombCfg c nc) 2 (GeneralSum.hm3Add c nc (GeneralSum.affFn f))
-      (GeneralSum.hm3Dbl c nc f)) :
+      (GeneralSum.hm3Dbl c nc f)) (hw : c.words = none := by rfl) :
     GMulCT c (GeneralSum.hcombWith c nc XM true (GeneralSum.hm3Add c nc (GeneralSum.affFn f))
       (GeneralSum.hm3Dbl c nc f)) := by
   intro base T s₁ s₂ t₁ t₂ s₁' s₂' ⟨hs₁, hs₂, hsp, hm₁, hm₂, hf₁, hf₂, hr₁, hr₂, hu⟩ e₁ e₂
@@ -620,8 +626,8 @@ theorem hcombM3V_ct (hc : BaseCfgOk c) (hC : Law c.C) (h3 : AM3 c.C) (hn8 : c.n 
       (F₂ := fun (u : State) => Scr u base size ∧ u.sp = s₂.sp ∧ WP isa (bits (c.sl T0) (bitsAt c.n 0) (8 * (c.n + 1))) u (Fp s₂))
       fun a b ⟨ea, eb⟩ => by
         subst ea eb
-        exact ⟨WP.mono (hprep_ok hc hN (.inr rfl) hs₁ hm₁ hf₁ hu') fun _ h => h,
-          WP.mono (hprep_ok hc hN (.inr rfl) hs₂ hm₂ hf₂ rfl) fun _ h => h⟩) ?_
+        exact ⟨WP.mono (hprep_ok hc hN (.inr rfl) hs₁ hm₁ hf₁ hu' hw) fun _ h => h,
+          WP.mono (hprep_ok hc hN (.inr rfl) hs₂ hm₂ hf₂ rfl hw) fun _ h => h⟩) ?_
     refine RelCT.seq ((ct_rel hcB fun a b ⟨_, ⟨sa, pa, _⟩, ⟨sb, pb, _⟩⟩ =>
         ⟨pa.trans (hsp.trans pb.symm), fun r hr => by rw [List.mem_singleton.mp hr, sa.x0, sb.x0]⟩).wp
       (F₁ := Fp s₁) (F₂ := Fp s₂) fun a b ⟨_, ⟨_, _, wa⟩, ⟨_, _, wb⟩⟩ => ⟨wa, wb⟩) ?_
