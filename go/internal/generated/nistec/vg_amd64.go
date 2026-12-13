@@ -83,7 +83,7 @@ func vgECP384PublicKeyIFMA(out *[97]byte, d *[48]byte, scratch *[1024]uint64) (r
 //   - out and scratch must not overlap each other or d (distinct Go objects
 //     never do).
 //   - None of out, d and scratch may overlap the return address on the stack or
-//     the 16 bytes of stack below it, or wrap around the end of the address
+//     the 24 bytes of stack below it, or wrap around the end of the address
 //     space (no Go object does).
 //   - The CPU must support the avx and avx2 CPU features.
 //
@@ -715,7 +715,7 @@ func vgECDSAP521Verify(public *[133]byte, digest []byte, sig *[132]byte, scratch
 //   - out and scratch must not overlap each other or d (distinct Go objects
 //     never do).
 //   - None of out, d and scratch may overlap the return address on the stack or
-//     the 16 bytes of stack below it, or wrap around the end of the address
+//     the 24 bytes of stack below it, or wrap around the end of the address
 //     space (no Go object does).
 //
 //go:noinline

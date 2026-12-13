@@ -381,7 +381,8 @@ theorem p521s_hfacts (hL : Law Spec.P521.curve) (hO : PrimeOrder Spec.P521.curve
     HCombJFacts p521s p521h (ptN Spec.P521.curve Proof.P521.hcomb6P) where
   hamb := by rw [p521s_nc]; exact Proof.P521.hcomb6Ok hL
   gtab := rfl
-  s2 := rfl
+  s2 := by decide
+  sa := by decide
   w := by decide
   nc := by rw [p521s_nc]; decide
   N := by decide +kernel

@@ -235,6 +235,17 @@ macro "rfcT_decide" : tactic => `(tactic| exact
     iFinM := by decide +kernel, iTStep := by decide +kernel, iCandTop := by decide +kernel,
     iCoreArgs := by decide +kernel, iXcArgs := by decide +kernel, iConvC := by decide +kernel })
 
+/-- `RfcCurve.coreCT` from constant time under the whole precondition. -/
+theorem coreCT_of {k : Contract isa} {c : Prog isa} (h : ConstantTime isa k.pre k.pub c) :
+    ConstantTime isa (k.clearN 3).pre k.pub c :=
+  fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ => h s₁ s₂ t₁ t₂ s₁' s₂' h₁.1 h₂.1
+
+/-- `RfcCurve.coreCT` from constant time where the 16 bytes below `rsp` are apart from the buffers (code whose
+calls nest two deep, proven inlined: `ct_of_inlineAll`). -/
+theorem coreCT_of2 {k : Contract isa} {c : Prog isa} (h : ConstantTime isa (k.clearN 2).pre k.pub c) :
+    ConstantTime isa (k.clearN 3).pre k.pub c :=
+  fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ => h s₁ s₂ t₁ t₂ s₁' s₂' ⟨h₁.1, Clear.holeN2_of3 h₁.2⟩ ⟨h₂.1, Clear.holeN2_of3 h₂.2⟩
+
 /-- A curve, for RFC 6979 on x86-64. -/
 structure RfcCurve where
   /-- The curve, as the code of `vg_ecdsa_<curve>_sign` has it. -/
@@ -263,7 +274,7 @@ structure RfcCurve where
   coreC : Prog isa
   coreX : ∀ s, (coreK E).pre s → Clear (holeN (s.gpr .rsp) 3) s →
     ∃ t s', Exec isa coreC s t s' ∧ abiPreserved s s' ∧ (coreK E).post s s'
-  coreCT : ConstantTime isa (coreK E).pre (coreK E).pub coreC
+  coreCT : ConstantTime isa ((coreK E).clearN 3).pre (coreK E).pub coreC
   /-- Its instructions: none writes `rsp` (or loads MXCSR), and its calls
   nested at most two deep. -/
   coreNs : coreC.allInstrs (fun i => !Taint.clobbers i .rsp) = true

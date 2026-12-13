@@ -3,6 +3,9 @@ module
 public import VerifiedGarbage.Impl.P384.HComb64Table
 public import VerifiedGarbage.Proof.Weierstrass.HambCheck
 public import VerifiedGarbage.Spec.P384
+public import VerifiedGarbage.Proof.Weierstrass.HambFour
+import VerifiedGarbage.Proof.Framework.Omega
+import VerifiedGarbage.Proof.Weierstrass.HambSafeTwo
 
 /-! # p384: kernel-checked certificate of the 6-tooth signed comb's tables in 4 rounds
 
@@ -10,6 +13,13 @@ public import VerifiedGarbage.Spec.P384
 (`hcomb64Pw`, rows of `24`) and the partial sums of each comb's entry `0`
 (`hcomb64Zs`): `hambChecks` (`Proof/Weierstrass/HambCheck.lean`), evaluated by
 the kernel, gives `HambOk` for `Impl.P384.hcomb64`.
+
+The comb's first digit `d`, of the bits `0, 4, …, 20` of `k + c₀`
+(`strideBits`), is never `k mod n` for `k < n` (`hcomb64Safe`): with one sum,
+the comb's last addition fails for no scalar. With two sums
+(`Proof/Weierstrass/HambFour.lean`: half `h` sums rounds `2 + h` and `h`, then
+`A₀ + 2 A₁`), the last addition fails for two scalars, `k₁` (`hk64`) and
+`n - k₁` (`hdiff64`).
 -/
 
 -- separate module: the tables' certificate, the curve's and not the target's, which other targets' combs
@@ -580,5 +590,138 @@ theorem hcomb64Checks : hambChecks Spec.P384.curve 16 6 4 384 hcomb64P hcomb64Pw
 theorem hcomb64Ok (hL : Law Spec.P384.curve) :
     HambOk Spec.P384.curve (ptN Spec.P384.curve hcomb64P) 16 6 4 Impl.P384.hcomb64 :=
   hambOk_of_check hL hcomb64Checks
+
+/-! ## The first digit
+
+The comb's first digit is that of bits `0, s, …, (t - 1) s` of `B`
+(`strideBits`): `Proof/Weierstrass/HambDec.lean`'s `evBits`, `evDig` and
+`firstDigit_ne` for any stride `s`, not only `2`. -/
+
+/-- The bits `0, s, 2 s, …` of `B`, `L` of them. -/
+def strideBits (s : Nat) : Nat → Nat → Nat
+  | 0, _ => 0
+  | L + 1, B => B % 2 + 2 * strideBits s L (B / 2 ^ s)
+
+theorem strideBits_lt (s : Nat) : ∀ L B, strideBits s L B < 2 ^ L
+  | 0, _ => Nat.one_pos
+  | L + 1, B => by
+    have := strideBits_lt s L (B / 2 ^ s)
+    rw [strideBits, Nat.pow_succ]
+    omega_using [this]
+
+theorem testBit_strideBits (s : Nat) : ∀ L B m, m < L → (strideBits s L B).testBit m = B.testBit (m * s)
+  | 0, _, _, h => absurd h (Nat.not_lt_zero _)
+  | L + 1, B, 0, _ => by
+    rw [strideBits, Nat.zero_mul, Nat.testBit_zero, Nat.testBit_zero,
+      show (B % 2 + 2 * strideBits s L (B / 2 ^ s)) % 2 = B % 2 by omega_using []]
+  | L + 1, B, m + 1, h => by
+    rw [strideBits, Nat.testBit_add_one,
+      show (B % 2 + 2 * strideBits s L (B / 2 ^ s)) / 2 = strideBits s L (B / 2 ^ s) by omega_using [],
+      testBit_strideBits s L (B / 2 ^ s) m (by omega_using [h]), Nat.testBit_div_two_pow,
+      show m * s + s = (m + 1) * s from (Nat.succ_mul m s).symm]
+
+/-- Comb `c`'s digit in round `0`, with `t` teeth `s` apart, from the bits
+`c t, …, c t + t - 1` of `e` (those `strideBits` gives). -/
+def strideDig (t s c e : Nat) : Int :=
+  isum (fun j => (if e.testBit (c * t + j) then 1 else -1) * 2 ^ ((c * t + j) * s)) t
+
+theorem hDig_strideBits {t s c L : Nat} (B : Nat) (h : c * t + t ≤ L) :
+    hDig B t s c 0 = strideDig t s c (strideBits s L B) := by
+  unfold hDig strideDig
+  refine isum_congr fun j hj => ?_
+  rw [testBit_strideBits s L B (c * t + j) (by omega_using [h, hj]), Nat.add_zero]
+  rfl
+
+/-- If the first digit of `k + c₀` is `k - base`, its value `d` determines
+`k = d + base`: check the possible digits by their `t` bits instead of
+enumerating the whole interval of scalars. -/
+theorem firstDigit_neS {t s c0 k : Nat} (base : Nat) (allowed : Int → Prop)
+    (check : ∀ e < 2 ^ t, let d := strideDig t s 0 e
+      0 ≤ d + base → strideBits s t ((d + base).toNat + c0) = e → allowed d)
+    (exclude : ¬ allowed ((k : Int) - base)) :
+    hDig (k + c0) t s 0 0 ≠ (k : Int) - base := by
+  rw [hDig_strideBits (L := t) _ (by omega_using [])]
+  intro he
+  have h := check _ (strideBits_lt s t (k + c0))
+  dsimp only at h
+  rw [he, Int.sub_add_cancel, Int.toNat_natCast] at h
+  exact exclude (h (Int.natCast_nonneg _) rfl)
+
+/-- The first digit of a comb of 6 teeth 4 bits apart is at most `1118481`. -/
+theorem hDig64_le (B : Nat) : -1118481 ≤ hDig B 6 4 0 0 ∧ hDig B 6 4 0 0 ≤ 1118481 := by
+  have e0 := hEps_pm B ((0 * 6 + 0) * 4 + 0)
+  have e1 := hEps_pm B ((0 * 6 + 1) * 4 + 0)
+  have e2 := hEps_pm B ((0 * 6 + 2) * 4 + 0)
+  have e3 := hEps_pm B ((0 * 6 + 3) * 4 + 0)
+  have e4 := hEps_pm B ((0 * 6 + 4) * 4 + 0)
+  have e5 := hEps_pm B ((0 * 6 + 5) * 4 + 0)
+  simp only [hDig, isum]
+  omega
+
+/-- The comb's first digit `d` (of `B = k + c₀`, `c₀ = (2^384 - 1 - n) / 2`)
+is never `k`, ... -/
+theorem hcomb64Lo : ∀ k, hDig (k + 694062309031186191973521007654973366310363626097168182086) 6 4 0 0 ≠ (k : Int) := by
+  intro k
+  rw [← Int.sub_zero (k : Int)]
+  exact firstDigit_neS 0 (fun _ => False) (by decide +kernel) not_false
+
+/-- ... nor `k - n` for `k < n`: the one digit `d` of `B = n + d + c₀` is
+`d = 1110255`, for `k = n + d` past `n`. -/
+theorem hcomb64Hi : ∀ j,
+    hDig (Spec.P384.curve.n - 1 - j + 694062309031186191973521007654973366310363626097168182086) 6 4 0 0 ≠ ((Spec.P384.curve.n - 1 - j : Nat) : Int) - Spec.P384.curve.n := by
+  intro j
+  exact firstDigit_neS Spec.P384.curve.n (fun d => d = 1110255) (by decide +kernel) (by omega)
+
+/-- The signed comb's last addition is of distinct points for every scalar
+(`HCombJFacts.hsafe`): the first digit `d`, at most `1118481`, is `k mod n` for no `k < n`. -/
+theorem hcomb64Safe : ∀ k < Spec.P384.curve.n,
+    ¬ (Spec.P384.curve.n : Int) ∣ ((k : Int) - hDig (k + 694062309031186191973521007654973366310363626097168182086) 6 4 0 0) := by
+  intro k hk ⟨m, hm⟩
+  have hi := hcomb64Hi (Spec.P384.curve.n - 1 - k)
+  rw [show Spec.P384.curve.n - 1 - (Spec.P384.curve.n - 1 - k) = k by omega] at hi
+  have en : Spec.P384.curve.n = 39402006196394479212279040100143613805079739270465446667946905279627659399113263569398956308152294913554433653942643 := by decide +kernel
+  rw [en] at hk hm hi
+  obtain ⟨b1, b2⟩ := hDig64_le (k + 694062309031186191973521007654973366310363626097168182086)
+  have hm01 : m = 0 ∨ m = 1 := by omega
+  rcases hm01 with rfl | rfl
+  · exact hcomb64Lo k (by omega)
+  · exact hi (by omega)
+
+/-! ## Two sums -/
+
+/-- `c₀ = (2^384 - 1 - n) / 2`: the comb reads `B = k + c₀`. -/
+def hc64 : Nat := 694062309031186191973521007654973366310363626097168182086
+
+theorem hcn64 : 2 * hc64 + 1 + Spec.P384.curve.n = 2 ^ (16 * 6 * 4) := by decide +kernel
+
+/-- The scalar whose two sums' last addition, `A₀ + 2 A₁`, doubles: `A₀ = 2 A₁`. -/
+def hk64 : Nat := 0x5555555555555555555555555555555555555555555555552cccb32b4accd334b2b4b34cb34b4cd55352b2d5332ad2cd
+
+theorem hk64_lt : hk64 < Spec.P384.curve.n := by decide +kernel
+theorem hk64_pos : 0 < hk64 := by decide
+theorem hbad64a : 2 * hW4 (hk64 + hc64) (16 * 6) = Spec.P384.curve.n - 5 * hS4 (16 * 6) := by decide +kernel
+theorem hbad64b : 2 * hW4 (Spec.P384.curve.n - hk64 + hc64) (16 * 6) = -Spec.P384.curve.n - 5 * hS4 (16 * 6) := by
+  decide +kernel
+
+/-- `W` determines `k < n`. -/
+theorem hinj64 {k k' : Nat} (hk : k < Spec.P384.curve.n) (hk' : k' < Spec.P384.curve.n)
+    (h : hW4 (k + hc64) (16 * 6) = hW4 (k' + hc64) (16 * 6)) : k = k' := by
+  have e := hW4_inj _ _ _ h
+  have c := hcn64
+  generalize Spec.P384.curve.n = n at hk hk' c
+  generalize 2 ^ (16 * 6 * 4) = M at c e
+  rw [Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)] at e
+  omega
+
+/-- The two sums' last addition is of distinct points for every scalar but
+`k₁` and `n - k₁`. -/
+theorem hdiff64 {k : Nat} (hk : k < Spec.P384.curve.n) (h1 : k ≠ hk64) (h2 : k ≠ Spec.P384.curve.n - hk64) :
+    ¬ (Spec.P384.curve.n : Int) ∣ (hHalf (k + hc64) 6 16 0 - 2 * hHalf (k + hc64) 6 16 1) := fun d => by
+  have hn : 2 ^ (16 * 6 * 4) ≤ 2 * Spec.P384.curve.n := by decide +kernel
+  have hodd : Spec.P384.curve.n % 2 = 1 := by decide +kernel
+  rcases hamb4_bad (by decide) hn hodd d with b | b
+  · exact h1 (hinj64 hk hk64_lt (Int.eq_of_mul_eq_mul_left (by decide) (b.trans hbad64a.symm)))
+  · exact h2 (hinj64 hk (Nat.sub_lt (Nat.lt_of_le_of_lt (Nat.zero_le _) hk64_lt) hk64_pos)
+      (Int.eq_of_mul_eq_mul_left (by decide) (b.trans hbad64b.symm)))
 
 end VG.Proof.P384

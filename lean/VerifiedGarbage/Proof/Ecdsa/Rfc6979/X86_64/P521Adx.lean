@@ -91,7 +91,7 @@ def p521 (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstrass.PrimeOrder Spe
   coreN := "vg_ecdsa_p521_sign_k"
   coreC := Impl.Ecdsa.X86_64.signP521
   coreX := by rw [coreK_p521s]; exact coreX_of2 (Proof.Ecdsa.X86_64.P521.sign_call_x86 hL hO hI)
-  coreCT := by rw [coreK_p521s]; exact Proof.Ecdsa.X86_64.P521.sign_ct
+  coreCT := by rw [coreK_p521s]; exact coreCT_of Proof.Ecdsa.X86_64.P521.sign_ct
   coreNs := Code.noRsp_of_bits rfl p521_bits
   coreSp := Code.sp_of_bits rfl p521_bits
   coreMx := Code.noMx_of_bits rfl p521_bits
@@ -147,7 +147,7 @@ def p521x (hL : Weierstrass.Law Spec.P521.curve)
   coreN := "vg_ecdsa_p521_sign_k" ++ "_adx"
   coreC := Impl.Ecdsa.X86_64.signP521Adx
   coreX := by rw [coreK_p521x]; exact coreX_of2 (Proof.Ecdsa.X86_64.P521.sign_call_x86_adx hL hT hI)
-  coreCT := by rw [coreK_p521x]; exact Proof.Ecdsa.X86_64.P521.sign_ct_adx
+  coreCT := by rw [coreK_p521x]; exact coreCT_of Proof.Ecdsa.X86_64.P521.sign_ct_adx
   coreNs := Code.noRsp_of_bits rfl p521x_bits
   coreSp := Code.sp_of_bits rfl p521x_bits
   coreMx := Code.noMx_of_bits rfl p521x_bits

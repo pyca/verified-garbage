@@ -2,11 +2,10 @@ module
 
 public import VerifiedGarbage.Proof.Ecdsa.X86_64.Main
 public import VerifiedGarbage.Impl.Ecdsa.P384.X86_64.Avx2
-public import VerifiedGarbage.Proof.Fe48.X86_64.P384HCombAvx2
+public import VerifiedGarbage.Proof.Fe48.X86_64.P384HComb4Avx2
 import VerifiedGarbage.Proof.Ecdsa.X86_64.MulBaseH
-import VerifiedGarbage.Proof.P384.HComb6
+import VerifiedGarbage.Proof.P384.HComb64
 import VerifiedGarbage.Proof.P384.HCombK1
-public import VerifiedGarbage.Proof.Ecdsa.X86_64.P384.VerifiedIfma
 public import VerifiedGarbage.Proof.Ecdsa.X86_64.P384.Verified
 import VerifiedGarbage.Proof.Ecdsa.X86_64.P384.VerifiedAdx
 import VerifiedGarbage.Proof.Weierstrass.TCombWords
@@ -53,14 +52,14 @@ open VG.Proof.Mont.X86_64 VG.Proof.Mont VG.Proof.Weierstrass.X86_64 VG.Proof.Wei
 open VG.Proof.Fe48.X86_64.P384 (Cv)
 open VG.Proof.Weierstrass.OddComb (Hyp)
 open VG.Proof.Fe48.X86_64.P384.Comb (MP tm Tab)
-open VG.Proof.Fe48.X86_64.P384.Avx2.HComb (fW comb_ok)
+open VG.Proof.Fe48.X86_64.P384.Avx2.HComb4 (fW4 comb4_ok HTab4)
 open VG.Spec.P384 (p)
 
 attribute [local irreducible] VG.Spec.P384.p
 
 /-- What `vg_p384_mul_base_avx2_noadx` writes: the comb's, the slots of the
 results it sets after it, and where it keeps the callee-saved registers. -/
-abbrev mbWA : List (Nat × Nat) := (6080, 48) :: fW ++ slW p384s [DX, DY, TX, TY, TZ, RX, RY, RZ]
+abbrev mbWA : List (Nat × Nat) := (6080, 48) :: fW4 ++ slW p384s [DX, DY, TX, TY, TZ, RX, RY, RZ]
 
 theorem saved_atA : ∀ q ∈ mulBaseSavedP384Avx2, 6080 ≤ q.2 ∧ q.2 + 8 ≤ 6128 := by decide
 
@@ -74,6 +73,95 @@ theorem n6 : p384s.n = 6 := rfl
 
 theorem fixed_mbWA : FixedOk p384s mbWA := by unfold FixedOk; decide
 
+private theorem tbl_at {m : Mem} {T : Addr} (a b : Nat) : wordsVal m (T + BitVec.ofNat 64 a) b 6 = wordsVal m T (a + b) 6 :=
+  VG.Proof.Fe48.X86_64.Comb.words_eq 6 b (a + b) fun i _ => by
+    unfold Mont.word off
+    rw [Offset.add_add, Nat.add_assoc]
+
+private theorem p_lt6 {n m : Nat} (hn : n = 6) (hm : m = p) (h : m < 2 ^ (64 * n)) : p < 2 ^ (64 * 6) := by
+  subst hn hm; exact h
+
+private theorem tm6 {n : Nat} (hn : n = 6) {base : Addr} {s : State} {x : Nat} : tmv Cv n base s x = tm base s.mem x := by
+  subst hn; rfl
+
+/-- The signed comb's entries. -/
+def xyS4 (c e : Nat) : Fin p × Fin p := (Fin.ofNat p (combAt Impl.P384.hcomb64 c e).1, Fin.ofNat p (combAt Impl.P384.hcomb64 c e).2)
+
+theorem hcomb64_shape : Impl.P384.hcomb64.length = 16 ∧ ∀ c < 16, (Impl.P384.hcomb64.getD c []).length = 32 :=
+  Proof.Weierstrass.hamb_shape_of_check Proof.P384.hcomb64Checks
+
+theorem colsVal_of_shifts (m : Mem) (T : Addr) : ∀ (d n x : Nat), x < 2 ^ (64 * n) →
+    (∀ j < n, m.readW (T + BitVec.ofNat 64 (d + 256 * j)) 64 = BitVec.ofNat 64 (x >>> (64 * j))) →
+    VG.Proof.Fe48.X86_64.P384.Avx2.HComb4.colsVal m T d n = x
+  | _, 0, x, hx, _ => by simp only [Nat.mul_zero, Nat.pow_zero] at hx; simp only [VG.Proof.Fe48.X86_64.P384.Avx2.HComb4.colsVal]; omega
+  | d, n + 1, x, hx, h => by
+    have h0 := h 0 (by omega)
+    simp only [Nat.mul_zero, Nat.add_zero, Nat.shiftRight_zero] at h0
+    have hr := colsVal_of_shifts m T (d + 256) n (x >>> 64) (by
+        rw [Nat.shiftRight_eq_div_pow]
+        rw [show 64 * (n + 1) = 64 + 64 * n by omega, Nat.pow_add] at hx
+        exact Nat.div_lt_of_lt_mul hx) fun j hj => by
+      rw [show d + 256 + 256 * j = d + 256 * (j + 1) by omega, h (j + 1) (by omega), ← Nat.shiftRight_add,
+        show 64 + 64 * j = 64 * (j + 1) by omega]
+    rw [VG.Proof.Fe48.X86_64.P384.Avx2.HComb4.colsVal, hr, h0, BitVec.toNat_ofNat, Nat.shiftRight_eq_div_pow]
+    have := Nat.mod_add_div x (2 ^ 64)
+    omega
+
+/-- Word `j` of column `c` of table `t`: word `c mod n` of the entry's `x` (`c < n`) or `y`. -/
+theorem tcombWordsCols_getD {n H J : Nat} {tbl : List (List (Nat × Nat))} (hJ : tbl.length = J)
+    (hH : ∀ j < J, (tbl.getD j []).length = H) {j c m : Nat} (hj : j < J) (hc : c < 2 * n) (hm : m < H) :
+    (tcombWordsCols n tbl).getD (j * (2 * n * H) + (c * H + m)) 0 =
+      wordOf (if c < n then (combAt tbl j m).1 else (combAt tbl j m).2) (c % n) := by
+  unfold tcombWordsCols
+  have hl : ∀ t ∈ tbl, ((List.range (2 * n)).flatMap fun c => t.map fun e => wordOf (if c < n then e.1 else e.2) (c % n)).length =
+      2 * n * H := fun t ht => by
+    obtain ⟨j', hj', rfl⟩ := List.getElem_of_mem ht
+    have := hH j' (by omega)
+    rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hj'] at this
+    simp only [Option.getD_some] at this
+    rw [length_flatMap_uniform _ H _ fun c _ => by rw [List.length_map, this]]
+    simp
+  rw [getD_flatMap_uniform _ (2 * n * H) 0 tbl [] hl j (by omega) _ (by
+      have := Nat.mul_le_mul_right H (show c + 1 ≤ 2 * n from hc); rw [Nat.succ_mul] at this; omega)]
+  have hr : (List.range (2 * n)).getD c 0 = c := by rw [List.getD_eq_getElem?_getD, List.getElem?_range hc]; rfl
+  have hm' : m < (tbl.getD j []).length := by rw [hH j hj]; exact hm
+  rw [getD_flatMap_uniform _ H 0 _ 0 (fun c _ => by rw [List.length_map, hH j hj]) c (by simp; exact hc) m hm,
+    List.getD_eq_getElem?_getD, List.getElem?_map, hr, List.getElem?_eq_getElem hm']
+  simp only [Option.map_some, Option.getD_some, combAt]
+  rw [show (tbl.getD j []).getD m (0, 0) = (tbl.getD j [])[m] by rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hm']; rfl]
+
+/-- The tables stored by columns, plain. -/
+theorem htab4_of {base T : Addr} {s : State} (hs : s.syms "VG_P384_HCOMB64" = T) (hok : HambOk Cv (ptN Cv Proof.P384.hcomb64P) 16 6 4 Impl.P384.hcomb64)
+    (hT : TblMem s T (tcombWordsCols 6 Impl.P384.hcomb64))
+    (hlen : (tcombWordsCols 6 Impl.P384.hcomb64).length = 6144)
+    (hout : ∀ i < (tcombWordsCols 6 Impl.P384.hcomb64).length, ∀ b < 8, 8192 ≤ ofs base (T + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b)) :
+    HTab4 base T xyS4 s := by
+  rw [hlen] at hout
+  refine ⟨hs, by have := hT.rd; rw [hlen] at this; exact this, fun i hi => ?_, fun j hj e he => ?_⟩
+  · have := hout (i / 8) (by omega) (i % 8) (by omega)
+    rw [Offset.add_add, Nat.div_add_mod] at this
+    exact this
+  · have hp : p < 2 ^ (64 * 6) := by decide +kernel
+    have hlt := hok.lt j hj e (by decide +revert)
+    have wd : ∀ k < 12, s.mem.readW (T + BitVec.ofNat 64 (3072 * j + 8 * e + 256 * k)) 64 =
+        wordOf (if k < 6 then (combAt Impl.P384.hcomb64 j e).1 else (combAt Impl.P384.hcomb64 j e).2) (k % 6) := fun k hk => by
+      have := hT.val (j * (2 * 6 * 32) + (k * 32 + e)) (by rw [hlen]; omega)
+      rw [tcombWordsCols_getD hok.len (fun c hc => hok.lenH c hc) hj (by omega) he] at this
+      rw [← this]
+      exact congrArg (fun x => s.mem.readW (T + BitVec.ofNat 64 x) 64) (by omega)
+    have cx := colsVal_of_shifts s.mem T (3072 * j + 8 * e) 6 _ (Nat.lt_trans hlt.1 hp) fun k hk => by
+      rw [wd k (by omega), ifT hk, Nat.mod_eq_of_lt hk]; rfl
+    have cy := colsVal_of_shifts s.mem T (3072 * j + 8 * e + 1536) 6 _ (Nat.lt_trans hlt.2 hp) fun k hk => by
+      rw [show 3072 * j + 8 * e + 1536 + 256 * k = 3072 * j + 8 * e + 256 * (6 + k) by omega, wd (6 + k) (by omega),
+        ifF (by omega), show (6 + k) % 6 = k by omega]; rfl
+    rw [cx, cy, VG.Proof.Fe48.X86_64.P384.Avx2.HComb4.tenc, Fin.mul_one, Fin.mul_one]
+    rfl
+
+theorem hent4_of (hL : Law Spec.P384.curve) : ∀ c < 16, ∀ e < 32,
+    Rep Cv (xyS4 c e).1 (xyS4 c e).2 1 (zmul (hVal 6 4 c e) (ptN Cv Proof.P384.hcomb64P)) := fun c hc e he => by
+  rw [(Proof.P384.hcomb64Ok hL).entry c hc e (by decide +revert)]
+  exact rep_affine' hL _ _
+
 theorem fix_okA (hL : Law Spec.P384.curve) : ∀ f ∈ Impl.Fe48.X86_64.P384.HComb.fix,
     f.1 < p384s.C.n ∧ f.2.1 < p384s.C.p ∧ f.2.2 < p384s.C.p ∧ mul f.1 (G p384s.C) = ptN p384s.C f.2 := fun f hf => by
   simp only [Impl.Fe48.X86_64.P384.HComb.fix, List.mem_cons, List.not_mem_nil, or_false] at hf
@@ -81,17 +169,23 @@ theorem fix_okA (hL : Law Spec.P384.curve) : ∀ f ∈ Impl.Fe48.X86_64.P384.HCo
   · exact ⟨by decide +kernel, by decide +kernel, by decide +kernel, Proof.P384.mulK1 hL⟩
   · exact ⟨by decide +kernel, by decide +kernel, by decide +kernel, Proof.P384.mulNK1 hL⟩
 
+/-- The comb's tables at `VG_P384_HCOMB64`, plain. -/
+theorem wordsP : p384s.combWords p384h4.d = tcombWordsCols 6 Impl.P384.hcomb64 := by
+  exact VG.Proof.Ecdsa.X86_64.combWords_cols (c := p384s) rfl p384h4.d
+
+theorem fprog_inlineOk : (fprogB p384s.MP' [.mul 832 832 880]).InlineOk = true := by decide +kernel
+
 theorem mulBaseAvx2_gMul (hI : InvSounds) (hL : Law Spec.P384.curve) (hO : PrimeOrder Spec.P384.curve) :
-    GMul p384s true mulBaseP384Avx2NoAdx.inline mbWA := by
+    GMul p384s true mulBaseP384Avx2NoAdx.inlineAll mbWA := by
   have hc := (p384s_ok hI).toBaseCfgOk
   refine ⟨fixed_mbWA, by decide, fun {hs s₀} hp {s} hS => ?_⟩
-  obtain ⟨hTM, hout⟩ := tbl_of_gtab (d := p384h.d) rfl hp hS.rd hS.unch
+  obtain ⟨hTM, hout⟩ := tbl_of_gtab (d := p384h4.d) rfl hp hS.rd hS.unch
   rw [← hS.syms] at hTM hout
   generalize hb : s₀.gpr .r8 = base at *
   have hs := hS.scr
   have hn := hs.nowrap
   have hsz : size = 8192 := rfl
-  show WP isa (.seq (.block (Spill.saveCode .rdi mulBaseSavedP384Avx2)) (.seq (Impl.Fe48.X86_64.P384.Avx2.HComb.comb p384s.MP').inline
+  show WP isa (.seq (.block (Spill.saveCode .rdi mulBaseSavedP384Avx2)) (.seq (Impl.Fe48.X86_64.P384.Avx2.HComb4.comb p384s.MP').inlineAll
     (.block (Impl.Fe48.X86_64.P384.HComb.fix.flatMap p384s.hfixOne ++ Spill.restoreCode .rdi mulBaseSavedP384Avx2)))) s _
   refine WP.seq (WP.mono_syms (Spill.save_ok .rdi mulBaseSavedP384Avx2 s fun q hq => ?_) fun s₁ ⟨g₁, rd₁, wr₁, m₁⟩ sy₁ => ?_)
   · rw [hs.rdi]
@@ -105,17 +199,13 @@ theorem mulBaseAvx2_gMul (hI : InvSounds) (hL : Law Spec.P384.curve) (hO : Prime
   have hs₁ : Scr s₁ base size := ⟨by rw [g₁]; exact hs.rdi, by rw [wr₁]; exact hs.wr, hn⟩
   have F₁ := hS.fixed.unch hc.n10 hn (by unfold FixedOk; decide) U₁
   have hTM₁ := hTM.of_unch (s' := s₁) (by rw [rd₁, wr₁]) U₁ (by decide) hout
-  have hlen : (tcombWords 6 (2 ^ (64 * 6)) p p384h.d.tbl).length = 12288 := by
-    have e := p384sW_length
-    dsimp only [p384sW] at e
-    rw [words6 (c := p384s) rfl rfl p384h.d] at e
-    exact e
-  rw [words6 (c := p384s) rfl rfl p384h.d] at hTM₁ hout
+  have hlen : (tcombWordsCols 6 Impl.P384.hcomb64).length = 6144 := by decide +kernel
+  rw [wordsP] at hTM₁ hout
   have hk : wordsVal s₁.mem base 1552 6 = kv p384s s₀ := (U₁.wordsVal (by decide) (by decide)).trans hS.k
-  have hT6 := Proof.P384.hcomb6Ok hL
-  refine WP.seq (WP.mono_syms (comb_ok ⟨rfl, rfl, rfl⟩ hs₁ (modP_of hc F₁.mp)
-    (htab_of (by rw [sy₁]; rfl) (by decide +kernel) (p_lt6 (n := p384s.n) (m := p384s.C.p) rfl rfl hc.p_lt) hTM₁ hlen hout)
-    hL (p384s_ok hI).am3 hO hT6.onP (fun h => by unfold ptN at h; cases h) hT6.dbl hT6.ord (hent_of hL) hk) fun s₂ ⟨K₂, U₂, M₂, L₂, R₂⟩ sy₂ => ?_)
+  have hT6 := Proof.P384.hcomb64Ok hL
+  refine WP.seq (WP.mono_syms (comb4_ok ⟨rfl, rfl, rfl⟩ fprog_inlineOk hs₁ (modP_of hc F₁.mp)
+    (htab4_of (by rw [sy₁]; rfl) hT6 hTM₁ hlen hout)
+    hL (p384s_ok hI).am3 hO hT6.onP (fun h => by unfold ptN at h; cases h) hT6.dbl hT6.ord (hent4_of hL) hk) fun s₂ ⟨K₂, U₂, M₂, L₂, R₂⟩ sy₂ => ?_)
   have hs₂ : Scr s₂ base size := hs₁.of_keepRegs K₂ (by decide)
   have hk₂ : wordsVal s₂.mem base (p384s.sl K) p384s.n = kv p384s s₀ := (U₂.wordsVal (by decide) (by decide)).trans hk
   rw [WP.block_append_iff]
@@ -131,7 +221,7 @@ theorem mulBaseAvx2_gMul (hI : InvSounds) (hL : Law Spec.P384.curve) (hO : Prime
       ((U₂.word (d := q.2) (fun w hw => ?_) (by omega_using [hn, this])).trans (sv₁ q hq))
     · have ap : 6128 ≤ w.1 ∨ w.1 + w.2 ≤ 6080 := (by decide : ∀ w ∈ slW p384s [DX, DY, TX, TY, TZ, RX, RY, RZ], 6128 ≤ w.1 ∨ w.1 + w.2 ≤ 6080) w hw
       omega_using [ap, this]
-    · have ap : 6128 ≤ w.1 ∨ w.1 + w.2 ≤ 6080 := (by decide : ∀ w ∈ fW, 6128 ≤ w.1 ∨ w.1 + w.2 ≤ 6080) w hw
+    · have ap : 6128 ≤ w.1 ∨ w.1 + w.2 ≤ 6080 := (by decide : ∀ w ∈ fW4, 6128 ≤ w.1 ∨ w.1 + w.2 ≤ 6080) w hw
       omega_using [ap, this]
   have K₂₃ : KeepRegs (powClob 6) s₁ s₃ := K₂.trans (K₃.mono (by decide))
   have rdi₃ : s₃.gpr .rdi = base := by rw [K₂₃.gpr _ (by decide), g₁, hs.rdi]
@@ -156,9 +246,9 @@ theorem mulBaseAvx2_gMul (hI : InvSounds) (hL : Law Spec.P384.curve) (hO : Prime
     exact this
 
 /-- `InlineOk`, checked once for every theorem that needs it. -/
-theorem sign_inlineOk_avx2 : signP384Avx2NoAdx.InlineOkN 2 = true := by lit_decide
+theorem sign_inlineOk_avx2 : signP384Avx2NoAdx.InlineOkN 3 = true := by lit_decide
 
-theorem sign_inlineAll_avx2 : signP384Avx2NoAdx.inlineAll = signP p384s mulBaseP384Avx2NoAdx.inline := by kernel_rfl
+theorem sign_inlineAll_avx2 : signP384Avx2NoAdx.inlineAll = signP p384s mulBaseP384Avx2NoAdx.inlineAll := by kernel_rfl
 
 theorem sign_x86_avx2 (hL : Law Spec.P384.curve) (hO : PrimeOrder Spec.P384.curve)
     (hI : InvSounds) (s : State)
@@ -190,7 +280,7 @@ theorem sign_x86_avx2 (hL : Law Spec.P384.curve) (hO : PrimeOrder Spec.P384.curv
       · exact hrs) (by decide)
 
 theorem sign_ct_avx2 : ConstantTime isa signX86_64S.pre signX86_64S.pub signP384Avx2NoAdx := by
-  refine VG.Taint.constantTime (A := taintSym ["VG_P384_HCOMB6"])
+  refine VG.Taint.constantTime (A := taintSym ["VG_P384_HCOMB64"])
     (Taint.ofRegs [.rdi, .rsi, .rdx, .rcx, .r8, .rsp]) ?_ (by taint_decide)
   exact fun _ _ _ _ ⟨h0, h1, h2, h3, h4, h5, hsy⟩ => ⟨Taint.agree_ofRegs fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -202,12 +292,57 @@ theorem sign_ct_avx2 : ConstantTime isa signX86_64S.pre signX86_64S.pub signP384
       · exact h5
       · exact h0, fun n hn => by simp only [List.mem_singleton] at hn; subst hn; exact hsy⟩
 
-/-- `sign_call_x86` with AVX2. -/
+theorem post_patchS3 (s b : State) (hv : Mem) (u : Nat → BitVec 64) (hs : signX86_64S.pre s)
+    (hc : Clear (holeN (s.gpr .rsp) 3) s) (hp : signX86_64S.post s b) :
+    signX86_64S.post s (b.patch (holeN (s.gpr .rsp) 3) hv u) := by
+  have hb := Clear.wr_bytes hc (p := s.gpr .rdi) (n := 96) (by rw [hs.2.1]; simp) (by decide)
+  simpa only [signX86_64S, signX86_64, State.patch_gpr, bytesAt_patch hb] using hp
+
+/-- `sign_call_x86` with AVX2: its calls nest three deep (the comb's steps call the selection and the products), so it
+needs the 24 bytes below `rsp`. -/
 theorem sign_call_x86_avx2 (hL : Law Spec.P384.curve) (hO : PrimeOrder Spec.P384.curve)
-    (hI : InvSounds) (s : State) (hs : signX86_64S.pre s) (hc : Clear (holeN (s.gpr .rsp) 2) s) :
+    (hI : InvSounds) (s : State) (hs : signX86_64S.pre s) (hc : Clear (holeN (s.gpr .rsp) 3) s) :
     ∃ t s', Exec isa signP384Avx2NoAdx s t s' ∧ abiPreserved s s' ∧ signX86_64S.post s s' :=
   ok_of_inlineAll (k := signX86_64S) sign_inlineOk_avx2 (by decide) (sign_x86_avx2 hL hO hI)
-    (fun s b hv u hs hc hp => post_patchS s b hv u hs hc hp) s ⟨hs, hc⟩
+    (fun s b hv u hs hc hp => post_patchS3 s b hv u hs hc hp) s ⟨hs, hc⟩
+
+/-! ## 24 bytes of stack, for calls three deep -/
+
+theorem abi_wf0_24 (ws : List Nat) (s : State) (h : abi.wf ws 24 s) : abi.wf ws 0 s := by
+  simp only [abi] at h ⊢
+  split at h
+  · rename_i hl; simp only [hl, ite_true]
+  · rename_i hl; simp only [hl, ite_false]; exact ⟨trivial, h.2⟩
+
+/-- A contract with 24 bytes of stack asks more than the same with none. -/
+theorem pre_stack0_24 {c : String × List (BitVec 64)} {cs : List (String × List (BitVec 64))}
+    {sig : Sig} {pre : Curry (sig.words (abi.withConsts (c :: cs)).ptrBits) (Mem → Prop)}
+    {post : sig.Post (abi.withConsts (c :: cs)).ptrBits} {wa : Bool}
+    {leak : Option (Curry (sig.words (abi.withConsts (c :: cs)).ptrBits) (Mem → List Nat))} {s : State}
+    (h : (sig.contract (abi.withConsts (c :: cs)) pre post wa 24 leak).pre s) :
+    (sig.contract (abi.withConsts (c :: cs)) pre post wa 0 leak).pre s := by
+  simp only [Sig.contract] at h ⊢
+  split at h
+  · exact h.elim
+  · obtain ⟨⟨hw, hdrop, hheld, hct, hal⟩, hrd, hwr, hpw, hres, hb, hp⟩ := h
+    have hsub : ∀ r ∈ (abi.withConsts (c :: cs)).reserved 0 s, r ∈ (abi.withConsts (c :: cs)).reserved 24 s := by
+      intro r hr; simp only [abi, Abi.withConsts, stackBelow, List.mem_cons, List.not_mem_nil, or_false] at hr ⊢
+      exact .inl hr
+    refine ⟨⟨?_, hdrop, hheld, fun t ht => ⟨(hct t ht).1, (hct t ht).2.1, fun r hr => (hct t ht).2.2 r (hsub r hr)⟩, hal⟩,
+      hrd, hwr, hpw, fun r hr => hres r (hsub r hr), hb, hp⟩
+    exact abi_wf0_24 _ s hw
+
+/-- A contract that implies the one with no stack implies the one with 24
+bytes of stack, if that one can be met. -/
+theorem implies_stack24 {c : String × List (BitVec 64)} {cs : List (String × List (BitVec 64))}
+    {sig : Sig} {pre : Curry (sig.words (abi.withConsts (c :: cs)).ptrBits) (Mem → Prop)}
+    {post : sig.Post (abi.withConsts (c :: cs)).ptrBits} {wa : Bool}
+    {leak : Option (Curry (sig.words (abi.withConsts (c :: cs)).ptrBits) (Mem → List Nat))} {k₀ : Contract isa}
+    (h : k₀.Implies (sig.contract (abi.withConsts (c :: cs)) pre post wa 0 leak))
+    (hsat : ∃ s, (sig.contract (abi.withConsts (c :: cs)) pre post wa 24 leak).pre s) :
+    k₀.Implies (sig.contract (abi.withConsts (c :: cs)) pre post wa 24 leak) :=
+  ⟨fun s hs => h.pre s (pre_stack0_24 hs), fun s s' hs hp => h.post s s' (pre_stack0_24 hs) hp,
+    fun s₁ s₂ h₁ h₂ hp => h.pub s₁ s₂ (pre_stack0_24 h₁) (pre_stack0_24 h₂) hp, hsat⟩
 
 end NoAdx
 

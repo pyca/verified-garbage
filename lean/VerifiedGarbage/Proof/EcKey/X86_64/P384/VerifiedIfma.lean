@@ -107,7 +107,7 @@ theorem pk_x86_ifma (hL : Weierstrass.Law Spec.P384.curve) (hO : Weierstrass.Pri
       · exact hrs) (by decide)
 
 theorem pk_ct_ifma : ConstantTime isa pkX86_64S.pre pkX86_64S.pub publicKeyP384Ifma := by
-  refine VG.Taint.constantTime (A := taintSym ["VG_P384_HCOMB6"]) (Taint.ofRegs [.rdi, .rsi, .rdx, .rsp]) ?_ (by taint_decide)
+  refine VG.Taint.constantTime (A := taintSym ["VG_P384_HCOMB64"]) (Taint.ofRegs [.rdi, .rsi, .rdx, .rsp]) ?_ (by taint_decide)
   exact fun _ _ _ _ ⟨h0, h1, h2, h3, hsy⟩ => ⟨Taint.agree_ofRegs fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl
