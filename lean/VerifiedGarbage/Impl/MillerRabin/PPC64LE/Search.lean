@@ -20,7 +20,7 @@ and 16 are the caller's.
   iteration, `R² mod N`, `R mod N`, `N − R mod N`) and Miller–Rabin's
   exponent (`expSetup`); `montPrepHi`, for a modulus whose top word is not
   zero, `R² mod N` by `64 + w` doublings and six Montgomery squares
-  (`Precompute.r2Hi`) rather than `128 w` doublings (`Precompute.r2`).
+  (`Precompute.r2HiLoopIn`) rather than `128 w` doublings (`Precompute.r2`).
 * `millerRabin`: witnesses drawn from the tape, `hK` octets each cut by
   `hTop`, the round called for those in range, until one fails (`hStat :=
   2`), `hChecks` pass (`hStat := 1`) or the tape runs out (`hStat := 0`).
@@ -112,9 +112,9 @@ def montPrepWith (r2c : Prog isa) : Prog isa :=
 /-- `montPrepWith`, `R² mod N` by `128 w` doublings. -/
 def montPrep : Prog isa := montPrepWith Precompute.r2
 
-/-- `montPrepWith`, `R² mod N` by `Precompute.r2Hi`, for `N` above
-`2^(64 (w − 1))`. -/
-def montPrepHi : Prog isa := montPrepWith Precompute.r2Hi
+/-- `montPrepWith`, `R² mod N` by `Precompute.r2HiLoopIn` (its squares
+counted in `r21`), for `N` above `2^(64 (w − 1))`. -/
+def montPrepHi : Prog isa := montPrepWith (Precompute.r2HiLoopIn .r21)
 
 /-- An accepted witness (array 4) in Montgomery form into array 5 (with
 `−N⁻¹`'s low half from the header in `r12`), and the round called; its

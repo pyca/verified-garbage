@@ -6,7 +6,7 @@ public import VerifiedGarbage.Proof.MillerRabin.PPC64LE.Sel
 import VerifiedGarbage.Proof.MillerRabin.PPC64LE.Search.Minv
 import VerifiedGarbage.Proof.MillerRabin.PPC64LE.Search.Copy
 import VerifiedGarbage.Proof.Bignum.PPC64LE.PreR2
-import VerifiedGarbage.Proof.Bignum.PPC64LE.PreR2Fast
+import VerifiedGarbage.Proof.Bignum.PPC64LE.PreR2Prime
 import VerifiedGarbage.Proof.Bignum.PPC64LE.PubPower
 import VerifiedGarbage.Proof.Bignum.PPC64LE.PubMont
 import VerifiedGarbage.Proof.Bignum.PPC64LE.MontFinish
@@ -24,7 +24,7 @@ import VerifiedGarbage.Proof.Framework.Omega
 way of array 6), `N − R mod N` in array 10, and Miller–Rabin's exponent in
 array 27 (`expSetup_ok`), `R = 2^(64 w)`, given a computation of `R² mod
 N` (`R2Ok`); `montPrep_ok` with `Precompute.r2` (`128 w` doublings), and
-`montPrepHi_ok` with `Precompute.r2Hi`, for `N` above `2^(64 (w − 1))`.
+`montPrepHi_ok` with `Precompute.r2HiLoopIn`, for `N` above `2^(64 (w − 1))`.
 -/
 
 @[expose] public section
@@ -44,7 +44,7 @@ def mpRanges (w : Nat) : List (Nat × Nat) :=
 
 /-- The registers `montPrep` writes. -/
 def mpRegs : List Reg :=
-  [.r0, .r3, .r4, .r5, .r6, .r7, .r8, .r9, .r10, .r12, .r14, .r15, .r16, .r17, .r18, .r19, .r20, .r22]
+  [.r0, .r3, .r4, .r5, .r6, .r7, .r8, .r9, .r10, .r12, .r14, .r15, .r16, .r17, .r18, .r19, .r20, .r21, .r22]
 
 /-- Numbers of equal words at different offsets are equal. -/
 theorem wv_shift {m m' : Mem} {B : Addr} {d d' w : Nat}
@@ -57,7 +57,7 @@ theorem wv_shift {m m' : Mem} {B : Addr} {d d' w : Nat}
 /-- The registers `montPrep`'s computation of `R² mod N` may write: not
 `Env`'s, nor `r12`. -/
 def r2Regs : List Reg :=
-  [.r0, .r3, .r4, .r5, .r6, .r7, .r8, .r9, .r14, .r15, .r16, .r17, .r18, .r19, .r20, .r22]
+  [.r0, .r3, .r4, .r5, .r6, .r7, .r8, .r9, .r14, .r15, .r16, .r17, .r18, .r19, .r20, .r21, .r22]
 
 /-- A computation of `R² mod N` into array 1 for `montPrepWith`, for an odd
 `N ≥ 3` in array 0 with `P w N`: from the bases of arrays 1–3 in `r5`, `r8`
@@ -297,13 +297,13 @@ theorem r2_r2Ok : R2Ok Precompute.r2 fun _ _ => True := by
   refine WP.mono (r2_ok h.hs h8 h9 h.h10 h5 h.h11 (by have := h.hw; omega_arith) (by have := h.hw'; omega_arith)
     (by simp only [es] at hZ ⊢; omega_arith) (by omega_arith)) fun t ⟨r, o, k⟩ => ⟨by rw [r, hN], o, k.mono (by decide)⟩
 
-/-- `Precompute.r2Hi`: `64 + w` doublings and six Montgomery squares, for `N`
-above `2^(64 (w − 1))`. -/
-theorem r2Hi_r2Ok : R2Ok Precompute.r2Hi fun w N => 2 ^ (64 * (w - 1)) < N := by
+/-- `Precompute.r2HiLoopIn .r21`: `64 + w` doublings and six Montgomery
+squares, for `N` above `2^(64 (w − 1))`. -/
+theorem r2Hi_r2Ok : R2Ok (Precompute.r2HiLoopIn .r21) fun w N => 2 ^ (64 * (w - 1)) < N := by
   intro s B Z w N h h5 h8 h9 i12 iinv hN hodd _ hNt
   obtain es : ∀ j, slot w j = 256 + j * (8 * (w + 2)) := fun _ => rfl
   have hZ := h.hZ
-  exact WP.mono (Pre.r2Hi_ok h.hs h8 h9 h.h10 h5 h.h11 (by have := h.hw; omega_arith) (by have := h.hw'; omega_arith)
+  exact WP.mono (Pre.r2HiLoopIn_ok (by decide) h.hs h8 h9 h.h10 h5 h.h11 (by have := h.hw; omega_arith) (by have := h.hw'; omega_arith)
     (by simp only [es] at hZ ⊢; omega_arith) i12 iinv hN hNt hodd) fun t ⟨r, o, k⟩ => ⟨r, o, k.mono (by decide)⟩
 
 theorem montPrep_ok {s : State} {B : Addr} {Z w N : Nat} (h : Env s B Z w) (hn : arr s.mem B w 0 = N)
