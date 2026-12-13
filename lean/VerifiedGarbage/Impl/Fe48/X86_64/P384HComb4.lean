@@ -76,6 +76,16 @@ def stSE : List Instr := (List.range 8).map fun i => stq SE i i
 def madd2L : List Instr := limbs 8 [ms true 31 1, ms true 30 8] fun i => let t := (16 + ·)
   [ldq i SE i, pmq (8 + i) i 3 3 3 3, ldq (t 0) SA i, pmq (t 0) (t 0) 0 0 3 0, ldq (t 1) SB i, bdq (t 0) (t 1) 30, bdq (t 0) i 31, mvq i (t 0)]
 
+/-- The pair of entries selected, `(x, y)` from `EN4` and from `EN24`, as limbs into lanes 0 and 1 of slot `SN`'s halves (and `x` into lanes 2
+and 3), each `y` negated where its sign at `SG4` (lanes 1 and 5) is all ones. -/
+def pairC : List Instr := [.e5Load (v 30) (at_ .rdi SG4), ms true 29 2] ++ (List.range 8).flatMap fun i =>
+  let o := if i = 7 then 40 else 6 * i
+  [.evBroadcastLoad (v i) (at_ .rdi (EN4 + o)), .evBroadcastLoad (v 16) (at_ .rdi (EN24 + o)), .e5op (.vinserti64x4 (v i) (v i) (v 16) 1),
+    .evBroadcastLoad (v 17) (at_ .rdi (EN4 + 48 + o)), .evBroadcastLoad (v 18) (at_ .rdi (EN24 + 48 + o)),
+    .e5op (.vinserti64x4 (v 17) (v 17) (v 18) 1), bdq i 17 29] ++
+  (if i = 7 then [.e5op (.shift .vpsrlq (v 7) (v 7) 16)] else [.zbcst .vpandq (xr i) (xr i) (at_ .r10 96)]) ++
+  [.e5op (.bin .vpxorq (v i) (v i) (v 30)), .e5op (.bin .vpsubq (v i) (v i) (v 30)), stq SN i i]
+
 /-! ## The quadrupling
 
 Of `[ZZ, ZZZ, Y, X]` in slot `SA`, and the entry `(x, y)` in lanes 0 and 1 of slot `SE`. The first doubling's `V = 4 Y²`,
