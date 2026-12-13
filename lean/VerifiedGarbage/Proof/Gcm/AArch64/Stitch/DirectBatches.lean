@@ -23,7 +23,6 @@ public import VerifiedGarbage.Proof.Gcm.AArch64.Stitch.Weave
 public import VerifiedGarbage.Proof.Framework.AArch64.InterleaveFootprints
 import all Init.Data.Nat.Bitwise.Basic
 public import VerifiedGarbage.Proof.Gcm.AArch64.Stitch.Ok
-import VerifiedGarbage.Proof.Gcm.AArch64.Stitch.Loop
 public import VerifiedGarbage.Proof.Gcm.AArch64.Stitch.SealBuffers
 public import VerifiedGarbage.Impl.AesGcm.AArch64.DirectGather
 public import VerifiedGarbage.Proof.AesGcm.AArch64.Stitch.Tbl

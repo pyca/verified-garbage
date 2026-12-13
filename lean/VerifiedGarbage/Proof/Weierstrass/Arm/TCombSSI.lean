@@ -718,6 +718,7 @@ structure TConfigI (K : TCombCfg) (C : Curve) (st hb bAt : Nat) : Prop where
   bitsLow : 4096 ≤ hb
   bitsEnd : hb + K.w * st * K.J ≤ 8192
   encWs : encodable (BitVec.ofNat 32 (K.w * st)) = true
+  encRow : encodable (BitVec.ofNat 32 (16 * K.L.M.n * K.H)) = true
   encEntry : encodable (BitVec.ofNat 32 (16 * K.L.M.n)) = true
   encH : encodable (BitVec.ofNat 32 (K.H + 1)) = true
   bLe : bAt + 8 * K.L.M.n ≤ own K.L.M.n
@@ -822,7 +823,7 @@ theorem hentryTF_ok (K : TCombCfg) {C : Curve} {P : Point C} {F : List (List (Na
     (by omega_using [hqz, qz, hown]) (by omega_using [zr, hown]) qzr
     (Nat.lt_of_lt_of_le h.one_lt hfit) iu.zero
     (by have := h.modulus.n3; omega_using [this]) h.halfBound (by omega_using [hidx, hHd]) gu
-    hoff htFu iu.symbol hFl hFr hj hp hfit hdF h.encEntry h.encH) fun v ⟨xv, yv, zv, kv, ov⟩ syv => ?_)
+    hoff htFu iu.symbol hFl hFr hj hp hfit hdF h.encRow h.encEntry h.encH) fun v ⟨xv, yv, zv, kv, ov⟩ syv => ?_)
   simp only [Nat.add_one_ne_zero, ↓reduceIte, Nat.add_sub_cancel] at xv yv zv
   obtain ouv : Unch base (ladWx K.L (own K.L.M.n)) u.mem v.mem :=
     (unch_three ov.unch).cover fun w hw => h.layout.entry_cover w (List.mem_append_right _ hw)

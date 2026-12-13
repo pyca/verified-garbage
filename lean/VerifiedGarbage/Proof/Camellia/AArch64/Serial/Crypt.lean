@@ -18,7 +18,6 @@ import VerifiedGarbage.Proof.Framework.Interleave
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Sm4.AArch64.Imm
 import VerifiedGarbage.Proof.Sm4.AArch64.Serial.Load
-import VerifiedGarbage.Proof.Sm4.AArch64.Serial.Lookup
 
 /-! # Loading and whitening the serial core's two 64-bit halves -/
 

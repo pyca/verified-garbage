@@ -14,7 +14,10 @@ meta import VerifiedGarbage.Spec.Ecdsa.Verify.P192
 meta import VerifiedGarbage.Impl.Ecdsa.X86_64.VerifyHash
 public import VerifiedGarbage.Proof.Ecdsa.Verify.Contract
 meta import VerifiedGarbage.Proof.Ecdsa.Verify.Contract
-import VerifiedGarbage.Proof.Ecdsa.Verify.X86_64.Main
+public import VerifiedGarbage.Proof.Ecdsa.Verify.X86_64.Main
+public import VerifiedGarbage.Proof.Ecdsa.Verify.X86_64.PointsWin
+public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
+import VerifiedGarbage.Proof.Framework.KernelRfl
 import VerifiedGarbage.Proof.Ecdsa.X86_64.P192.Verified
 public import VerifiedGarbage.Proof.Framework.X86_64.TaintErase
 public import VerifiedGarbage.Proof.Ecdsa.Verify.X86_64.Front
@@ -153,15 +156,22 @@ def verifyP192Erased : Prog isa := Code.erase verifyP192
 
 materialize_shared verifyP192Erased
 
-theorem verify_inlineOk : verifyP192.InlineOk = true :=
-  Code.inlineOk_of_erase (show verifyP192Erased.InlineOk = true by lit_decide)
+theorem verify_inlineOk : verifyP192.InlineOkN 3 = true := by lit_decide
+
+/-- The verification inlined at every depth is the code the proofs run: its
+points by `vg_p192_mul`'s windows and their sum by `vg_p192_add3`. -/
+theorem verify_inlineAll : verifyP192.inlineAll = verifyPts p192 (pointsWP p192).inline := by kernel_rfl
 
 theorem verify_x86 (hL : Weierstrass.Law Spec.P192.curve) (hI : Weierstrass.X86_64.InvSounds) (s : State) (hs : verifyX86_64.pre s) :
-    ∃ t s', Exec isa verifyP192.inline s t s' ∧ abiPreserved s s' ∧ verifyX86_64.post s s' := by
-  obtain ⟨t, s', he, hsv, hpost⟩ := verify_ok (p192_ok hI) hL p192_tbls (pre_of hs) p192_mulBase.2.1
-  obtain ⟨hsp, hmx⟩ := rsp_mxcsr (c := verifyP192)
-    (Code.rspMxcsr_of_erase (show verifyP192Erased.allInstrs _ = true by lit_decide))
-  have F := (Exec.regions he (Code.noCalls_inline verify_inlineOk)).2.2
+    ∃ t s', Exec isa verifyP192.inlineAll s t s' ∧ abiPreserved s s' ∧ verifyX86_64.post s s' := by
+  obtain hc := p192_ok hI
+  obtain ⟨t, s', he, hsv, hpost⟩ := verifyPts_ok hc hL (pre_of hs) (pts := (pointsWP p192).inline)
+    (fun hM _ hPc hQ _ _ h => pointsWP_ok rfl hc hL ⟨by decide, p192_am3⟩ hM hPc hQ h)
+  rw [← verify_inlineAll] at he
+  have hsp := Code.clobbers_rsp_of_inlineOkN verify_inlineOk
+  have hmx : verifyP192.inlineAll.allInstrs (fun i => !loadsMxcsr i) = true :=
+    Code.allInstrs_inlineAll (by lit_decide)
+  have F := (Exec.regions he (Code.noCalls_inlineAll verify_inlineOk)).2.2
   obtain ⟨-, hwr, -, -, -, hrs, -⟩ := hs
   refine ⟨t, s', he, abiPreserved_of_exec hmx he
     ⟨fun r hr => ?_, ?_⟩, hpost⟩
@@ -193,35 +203,78 @@ theorem verify_ct : ConstantTime isa verifyX86_64.pre verifyX86_64.pub verifyP19
   · exact h4
   · exact h0
 
-/-- The contract with 8 bytes of stack, for the calls' return address. -/
-theorem implies8 : verifyX86_64.Implies (Proof.Ecdsa.verifyContract Spec.Ecdsa.P192.inst X86_64.abi 8) :=
-  implies.stack8_abi (by
+/-- The contract with 24 bytes of stack, for the return addresses of the
+calls three deep (`vg_p192_mul`, `vg_p192_add3`, `vg_p256_mul_p`). -/
+theorem implies24 : verifyX86_64.Implies (Proof.Ecdsa.verifyContract Spec.Ecdsa.P192.inst X86_64.abi 24) :=
+  implies.stackS_abi (by
     sig_implies_sat [Spec.Ecdsa.P192.inst, Proof.Ecdsa.verifyContract,
       Proof.Ecdsa.verifySig, Spec.P192.curve, Spec.Ecdsa.scratchWords, X86_64.abi,
       X86_64.argRegs, satState] [satState] using satState)
 
 theorem verify_verified (hL : Weierstrass.Law Spec.P192.curve) (hI : Weierstrass.X86_64.InvSounds) :
-    Verified X86_64.target verifyP192 (Proof.Ecdsa.verifyContract Spec.Ecdsa.P192.inst X86_64.abi 8) :=
-  Verified.of_inline_ct verify_inlineOk (verify_x86 hL hI) verify_ct implies8
-    (fun _ h => Sig.clear_of_pre h) fun _ _ _ _ _ hp => hp
+    Verified X86_64.target verifyP192 (Proof.Ecdsa.verifyContract Spec.Ecdsa.P192.inst X86_64.abi 24) :=
+  Verified.of_inlineAll_ct verify_inlineOk (by decide) (verify_x86 hL hI) verify_ct implies24
+    (fun _ h => Sig.clearN_of_pre (d := 2) h) fun _ _ _ _ _ hp => hp
 
-/-- `satState` satisfies the precondition with 8 bytes of stack. -/
-theorem verify_pre8 : (Proof.Ecdsa.verifyContract Spec.Ecdsa.P192.inst X86_64.abi 8).pre satState := by
+/-- `satState` satisfies the precondition with 24 bytes of stack. -/
+theorem verify_pre24 : (Proof.Ecdsa.verifyContract Spec.Ecdsa.P192.inst X86_64.abi 24).pre satState := by
   sig_pre [Spec.Ecdsa.P192.inst, Proof.Ecdsa.verifyContract, Proof.Ecdsa.verifySig,
     Spec.P192.curve, Spec.Ecdsa.scratchWords, X86_64.abi, X86_64.argRegs, satState]
   repeat' (first | exact Region.disjoint_of_sep (by decide) | decide | rfl | constructor)
 
+section
+open Proof.Ecdsa.Verify.X86_64.Hash
+
+/-- `coreR_nil` for 24 bytes of stack. -/
+private theorem coreR_nil24 {I : Spec.Ecdsa.Instance} {W : Nat} {core : Prog isa}
+    (h : Verified target core (Proof.Ecdsa.verifyContract I abi 24 W)) :
+    (∀ s, (coreR I W [] 24).pre s → ∃ t s', Exec isa core s t s' ∧ abiPreserved s s' ∧ (coreR I W [] 24).post s s') ∧
+      ConstantTime isa (coreR I W [] 24).pre (coreR I W [] 24).pub core := by
+  obtain ⟨hc, hct, -⟩ := h
+  obtain hp : ∀ s, (coreR I W [] 24).pre s → (Proof.Ecdsa.verifyContract I abi 24 W).pre s := fun s hs => by
+    have := hs.1; rw [stripConsts_nil] at this; exact core_pre (Or.inr (Or.inr (Or.inl rfl))) this
+  refine ⟨fun s hs => ?_, fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hpub e₁ e₂ => ?_⟩
+  · obtain ⟨t, s', he, ha, hq⟩ := hc s (hp s hs)
+    exact ⟨t, s', he, ha, core_post hq⟩
+  · obtain ⟨psp, pm, p0, p1, p2, p3, pl, -⟩ := hpub
+    exact hct _ _ _ _ _ _ (hp _ h₁) (hp _ h₂) (core_pub ⟨psp, pm, p0, p1, p2, p3, pl⟩) e₁ e₂
+
+/-- `verifyHash_verified_nil` for a verification with 24 bytes of stack. -/
+private theorem verifyHash_verified_nil24 {I : Spec.Ecdsa.Instance} {W : Nat} {wide : Bool} {core : Prog isa}
+    (hL : 8 * I.curve.len = Spec.Ecdsa.nBits I.curve + if wide then 7 else 0) (h66 : I.curve.len ≤ 66)
+    (hcore : Verified target core (Proof.Ecdsa.verifyContract I abi 24 W))
+    (hsp : core.all (fun i => !isa.writesSp i) = true) (hd : core.x86_64Depth ≤ 24) {hc : Taint.Hint taint.T}
+    (htc : (taint.check (Taint.ofRegs [.rdi, .rsi, .rdx, .rcx, .r8, .r9]) (_root_.VG.Impl.Ecdsa.X86_64.VerifyHash.convert I.curve.len wide) hc).isSome = true)
+    (hsat : ∃ s, (I.verifyHashContract abi (24 + _root_.VG.Impl.Ecdsa.X86_64.VerifyHash.bufBytes) W).pre s) :
+    Verified target (Impl.Ecdsa.X86_64.VerifyHash.verifyHash I.curve.len wide core)
+      (I.verifyHashContract abi (24 + _root_.VG.Impl.Ecdsa.X86_64.VerifyHash.bufBytes) W) := by
+  obtain ⟨s₀, h₀⟩ := hsat
+  obtain ⟨hcv, hct⟩ := coreR_nil24 hcore
+  obtain hin : Verified target (_root_.VG.Impl.Ecdsa.X86_64.VerifyHash.hashed I.curve.len wide core) (innerA (I := I) (W := W) 24) :=
+    Verified.of_correct (T := target) (k := hashR I W [] 24) (k' := innerA (I := I) (W := W) 24)
+      (hashed_correct I hL h66 hcv) (hashed_ct hL h66 hcv hct htc)
+      ⟨fun s hs => ⟨by rw [stripConsts_nil]; exact inner_ipre hs, constsOk_nil 24 s⟩,
+        fun s s' _ h => inner_post h, fun s₁ s₂ _ _ h => inner_pub h fun _ h => absurd h List.not_mem_nil,
+        ⟨_, narrow_pre (nm := "buf") hashSig_lt frame_bytes (by decide) (pre_leak.mp h₀) rfl⟩⟩
+  exact stackScratchL (sig := (I.verifyHashSig W)) (nm := "buf") (e := .u8) (n := 80)
+    (pre := Curry.const (fun _ => True) _) (post := hPost I) (wa := true) (stack := 24) (bytes := _root_.VG.Impl.Ecdsa.X86_64.VerifyHash.bufBytes)
+    hin hashSig_lt frame_bytes (by decide) (hashed_spSafe hsp) (by rw [hashed_depth]; exact hd) hPost_out
+    ⟨s₀, h₀⟩ rfl
+
+end
+
 /-- `vg_ecdsa_p192_verify`, taking the hash function's output: the
-verification above, run on the `len` bytes of the hash (`verifyHash_verified_nil`). -/
+verification above, run on the `len` bytes of the hash. -/
 theorem verifyHash_verified (hL : Weierstrass.Law Spec.P192.curve) (hI : Weierstrass.X86_64.InvSounds) :
     Verified X86_64.target
       (Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.P192.inst.curve.len false verifyP192)
-      (Spec.Ecdsa.P192.inst.verifyHashContract X86_64.abi 96) :=
-  Proof.Ecdsa.Verify.X86_64.Hash.verifyHash_verified_nil Proof.Ecdsa.Verify.p192_len (by decide)
+      (Spec.Ecdsa.P192.inst.verifyHashContract X86_64.abi 112) :=
+  verifyHash_verified_nil24 Proof.Ecdsa.Verify.p192_len (by decide)
     (verify_verified hL hI) (Code.all_of_spTest (by lit_decide)) (by lit_decide) (by taint_decide)
-    (Proof.Ecdsa.Verify.X86_64.Hash.hashSat_nil (by decide) verify_pre8 (by decide) fun r hr => by
-      simp only [satState, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl | rfl <;> exact Region.disjoint_of_sep (by decide))
+    ⟨_, Proof.Ecdsa.Verify.X86_64.Hash.hashSat_abi (st := 24) (by decide) (by decide) verify_pre24 (by decide)
+      fun r hr => by
+        simp only [satState, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
+        rcases hr with rfl | rfl | rfl | rfl <;> exact Region.disjoint_of_sep (by decide)⟩
 
 /-! ## Without secret residue -/
 
@@ -235,15 +288,15 @@ theorem verifyHash_codeSp : (Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.
 /-- `vg_ecdsa_p192_verify` as emitted (`Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHash`), its cleanup included,
 meets its contract in constant time and returns without secret residue. -/
 theorem verifyHash_scrubbed (hL : Weierstrass.Law Spec.P192.curve) (hI : Weierstrass.X86_64.InvSounds) :
-    VerifiedScrubbed X86_64.target (Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHash Spec.Ecdsa.P192.inst.curve.len false Impl.Ecdsa.Verify.X86_64.verifyP192)
-      (Spec.Ecdsa.P192.verifyHashApi.contract X86_64.abi 96) 32 :=
+    VerifiedScrubbed X86_64.target (Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHash Spec.Ecdsa.P192.inst.curve.len false Impl.Ecdsa.Verify.X86_64.verifyP192 112)
+      (Spec.Ecdsa.P192.verifyHashApi.contract X86_64.abi 112) 32 :=
   X86_64.Scrub.verifiedScrubbedAll (api := Spec.Ecdsa.P192.verifyHashApi)
     { code := Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.P192.inst.curve.len false Impl.Ecdsa.Verify.X86_64.verifyP192
-      stack := 96
+      stack := 112
       verified := verifyHash_verified hL hI
-      spSafe := verifyHash_codeSp } .sse (VG.Proof.EcKey.X86_64.Scrub.verifyHashOut _ _)
+      spSafe := verifyHash_codeSp } .sse (VG.Proof.EcKey.X86_64.Scrub.verifyHashOut 112 _)
 
-theorem verifyHash_spSafe : (Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHash Spec.Ecdsa.P192.inst.curve.len false Impl.Ecdsa.Verify.X86_64.verifyP192).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
+theorem verifyHash_spSafe : (Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHash Spec.Ecdsa.P192.inst.curve.len false Impl.Ecdsa.Verify.X86_64.verifyP192 112).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
   X86_64.Scrub.scrubKs_spSafe verifyHash_codeSp
 
 end VG.Proof.Ecdsa.Verify.X86_64.P192

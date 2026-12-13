@@ -1,28 +1,60 @@
 module
 
+public import VerifiedGarbage.Impl.Bignum.Arm.CrtFinishRecombine
 public import VerifiedGarbage.Impl.Bignum.Arm.CrtFn
-public import VerifiedGarbage.Proof.Bignum.Arm.RoundState
-public import VerifiedGarbage.Proof.Bignum.Arm.SanitizeModulusCT
+public import VerifiedGarbage.Proof.Bignum.Arm.CrtAddWide
+public import VerifiedGarbage.Proof.Bignum.Arm.CrtPadModulusArgs
 public import VerifiedGarbage.Proof.Bignum.Arm.CrtSharedState
 public import VerifiedGarbage.Proof.Bignum.Arm.CrtValidationGeometry
-import VerifiedGarbage.Proof.Bignum.Arm.CrtSharedWorkspace
-import VerifiedGarbage.Proof.Bignum.Arm.CrtStorage
-import VerifiedGarbage.Proof.Bignum.Arm.RestoreBase
-import VerifiedGarbage.Proof.Framework.Block
+public import VerifiedGarbage.Proof.Bignum.Arm.RoundState
+public import VerifiedGarbage.Proof.Bignum.Arm.SanitizeModulusCT
 import VerifiedGarbage.Impl.Bignum.Arm.CrtRecombine
 import VerifiedGarbage.Proof.Bignum.Arm.CrtLayout
+import VerifiedGarbage.Proof.Bignum.Arm.CrtSharedFrame
+import VerifiedGarbage.Proof.Bignum.Arm.CrtSharedWorkspace
+import VerifiedGarbage.Proof.Bignum.Arm.CrtStorage
 import VerifiedGarbage.Proof.Bignum.Arm.HeaderBridge
-public import VerifiedGarbage.Proof.Bignum.Arm.CrtPadModulusArgs
-public import VerifiedGarbage.Impl.Bignum.Arm.CrtFinishRecombine
-public import VerifiedGarbage.Proof.Bignum.Arm.CrtAddWide
-import VerifiedGarbage.Proof.Bignum.Arm.SetSmallFn
-import VerifiedGarbage.Proof.Rsa.MontContract
-import VerifiedGarbage.Proof.Mont.Words32
-import VerifiedGarbage.Proof.Framework.PlainSimp
-import VerifiedGarbage.Proof.Bignum.Arm.CrtQSource
-import VerifiedGarbage.Proof.Bignum.Arm.TransferArray
-import VerifiedGarbage.Proof.Bignum.Arm.LayoutFrameReady
 import VerifiedGarbage.Proof.Bignum.Arm.KeepsLayout
+import VerifiedGarbage.Proof.Bignum.Arm.LayoutFrameReady
+import VerifiedGarbage.Proof.Bignum.Arm.RestoreBase
+import VerifiedGarbage.Proof.Bignum.Arm.SetSmallFn
+import VerifiedGarbage.Proof.Bignum.Arm.Stack
+import VerifiedGarbage.Proof.Bignum.Arm.TransferArray
+import VerifiedGarbage.Proof.Framework.Arm.Exec
+import VerifiedGarbage.Proof.Framework.Block
+import VerifiedGarbage.Proof.Framework.PlainSimp
+import VerifiedGarbage.Proof.Mont.Words32
+import VerifiedGarbage.Proof.Rsa.MontContract
+
+
+/-! # Read the q-workspace pointer without modifying the active workspace -/
+
+@[expose] public section
+
+namespace VG.Proof.Bignum.Arm
+open VG VG.Arm VG.Impl.Bignum.Arm VG.Impl.Bignum.Arm.Crt VG.Proof.Mont
+open VG.Proof.X25519.Arm (Rest wp_ldr)
+
+theorem CrtShared.of_mem {s t : State} {g : CrtGeometry} {bs : Fin 7 → List Byte} {rs : List Reg}
+    (h : CrtShared g bs s) (mem : t.mem = s.mem) (rest : Rest rs s t) : CrtShared g bs t := by
+  apply h.after_external (regions := []) (by rw [mem]; exact Frame.refl _ _) rest
+  · simp
+  · simp
+
+theorem crt_qSource_ok (s : State) {g : CrtGeometry} {bs : Fin 7 → List Byte} (h : CrtShared g bs s) :
+    WP isa (.block CrtFn.qSource) s fun t => t.gpr .r1 = crtQ g.base g.words ∧
+      t.mem = s.mem ∧ Rest [.r1] s t := by
+  unfold CrtFn.qSource
+  refine wp_loadStack (a := off (State.addr s.sp) 8) (by decide)
+    (addr_add (by have := h.stack.nowrap; omega_using [this])) (h.stack.read (by decide)) fun u a => ?_
+  refine wp_ldr (a := off (State.addr g.base) 228) (by decide)
+    (by rw [a.gpr, h.savedMain]; exact addr_add (by have := h.buffers.context.main.nowrap; have := h.buffers.context.size; omega_arith))
+    (by rw [a.rd, a.wr]; exact h.buffers.context.main.read (by have := h.buffers.context.size; omega_using [this])) fun t b => WP.block_nil ?_
+  exact ⟨by rw [b.gpr, a.mem]; exact h.main.q, b.mem.trans a.mem, (a.rest (by simp)).trans (b.rest (by simp))⟩
+
+end VG.Proof.Bignum.Arm
+
+end
 
 /-! ### `Bignum.Arm.CrtImportFinalResidue`, which this module and modules that import it used -/
 

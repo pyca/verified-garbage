@@ -6,7 +6,6 @@ public import VerifiedGarbage.Proof.Dsa.X86_64.Generation.SearchEntry
 public import VerifiedGarbage.Proof.Dsa.X86_64.Generation.SearchControl
 public import VerifiedGarbage.Proof.Dsa.X86_64.Generation.PPrimalityPlan
 public import VerifiedGarbage.Proof.Dsa.X86_64.Generation.HeaderCT
-public import VerifiedGarbage.Proof.Dsa.X86_64.Generation.PConstructPlan
 public import VerifiedGarbage.Proof.Dsa.Encoding
 public import VerifiedGarbage.Proof.Dsa.Generation.PCandidate
 public import VerifiedGarbage.Proof.Dsa.X86_64.Generation.HashPlan
@@ -51,7 +50,6 @@ meta import VerifiedGarbage.Proof.Dsa.X86_64.Generation.ArgumentBlocksCT
 meta import VerifiedGarbage.Proof.RsaKeyGen.Table
 public import VerifiedGarbage.Proof.RsaOaep.X86_64.LabelCT
 public import VerifiedGarbage.Impl.Dsa.X86_64.Generation.PHash
-import VerifiedGarbage.Proof.Dsa.X86_64.Generation.PHashArgs
 public import VerifiedGarbage.Impl.Dsa.X86_64.Generation.SeedAdd
 public import VerifiedGarbage.Proof.Bignum.X86_64.Mont
 meta import VerifiedGarbage.Impl.Dsa.X86_64.Generation.SeedAdd

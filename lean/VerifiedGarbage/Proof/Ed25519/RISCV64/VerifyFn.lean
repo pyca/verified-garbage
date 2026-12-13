@@ -10,7 +10,6 @@ import VerifiedGarbage.Proof.X25519.RISCV64.Instr
 import VerifiedGarbage.Proof.X25519.RISCV64.Invert
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.AddrArith
-public import VerifiedGarbage.Proof.Ed25519.RISCV64.Field
 import VerifiedGarbage.Proof.Framework.RISCV64.Syms
 public import VerifiedGarbage.Proof.Framework.RISCV64.Spill
 public import VerifiedGarbage.TCB.RISCV64.Target

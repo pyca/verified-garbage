@@ -11,7 +11,7 @@ import VerifiedGarbage.Proof.Framework.Apart
 # `vg_brainpoolp384r1_mul` by four-bit windows on RISC-V: the body
 
 The curve's kit for `Proof/Ecdsa/RISCV64/WindowAll.lean`, and what that proof
-gives of `vg_brainpoolp384r1_mul`'s body: `WindowA.Cfg.body brainpoolp384r1 dblJa` leaves in `R` a
+gives of `vg_brainpoolp384r1_mul`'s body: `WindowA.Cfg.bodyU brainpoolp384r1 dblJa` leaves in `R` a
 representative of `[k]Q` (`body_ok`), for `k` at `K`'s slot and `Q` affine in
 `R`'s first two. What stays here is what the kit takes of the curve: the
 steps of `R = 16 R` on the field's programs (`toJStep_ok`, the doubling's
@@ -178,9 +178,9 @@ abbrev bodyW : List (Nat × Nat) := [(736, 720), (2848, 144), (4096, 2304), (371
 
 /-- `R = [k]Q`, for `k` at `K`'s slot and `Q` affine in `R`'s first two. -/
 theorem body_ok (hL : Law W) {base : Addr} {s : State} (hp : WPre base s) :
-    WP isa (Cfg.body c dblJa) s fun s' => Kc s s' ∧ Unch base bodyW s.mem s'.mem ∧
+    WP isa (Cfg.bodyU c dblJa) s fun s' => Kc s s' ∧ Unch base bodyW s.mem s'.mem ∧
       PtOk base s' (c.pt RX RY RZ) (mul (wordsVal s.mem base (c.sl K) 6) (qOf base s)) :=
-  WP.mono (kit.body_ok hL ⟨hp.ws, ⟨hp.kc.ap, hp.kc.bp, hp.kc.zero, hp.kc.onep⟩, hp.x, hp.y, hp.on⟩)
+  WP.mono (kit.bodyU_ok hL ⟨hp.ws, ⟨hp.kc.ap, hp.kc.bp, hp.kc.zero, hp.kc.onep⟩, hp.x, hp.y, hp.on⟩)
     fun _ ⟨k, u, p⟩ => ⟨k, u, ⟨p.rep, p.x, p.y, p.z⟩⟩
 
 end VG.Proof.Ecdsa.RISCV64.BrainpoolP384r1.Window

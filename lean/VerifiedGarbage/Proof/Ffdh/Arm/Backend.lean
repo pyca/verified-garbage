@@ -13,7 +13,6 @@ public import Init.Data.BitVec.Basic
 public import VerifiedGarbage.Spec.Rsa.Contract
 public import VerifiedGarbage.Proof.Ffdh.Arm.VettedGroupsEnvironment
 public import VerifiedGarbage.Proof.Ffdh.Arm.DomainSpec
-public import VerifiedGarbage.Proof.Ffdh.Arm.VettedGroupsState
 import VerifiedGarbage.Proof.Ffdh.Arm.Block
 import VerifiedGarbage.Proof.Framework.Arm.Syms
 import VerifiedGarbage.Proof.Ffdh.Arm.VettedGroupsCT

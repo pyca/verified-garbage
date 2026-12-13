@@ -2,7 +2,6 @@ module
 
 import VerifiedGarbage.Proof.Framework.KernelRfl
 
-public import VerifiedGarbage.Proof.AesGcm.AArch64.Contiguous.LeafContract
 public import VerifiedGarbage.Proof.AesGcm.AArch64.Contiguous.PreparedFrame
 public import VerifiedGarbage.Proof.AesGcm.AArch64.Contiguous.Medium
 public import VerifiedGarbage.Proof.AesGcm.AArch64.Contiguous.ShortCT

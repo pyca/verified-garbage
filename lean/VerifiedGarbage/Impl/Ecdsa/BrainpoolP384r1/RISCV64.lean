@@ -34,7 +34,8 @@ def brainpoolp384r1 : Cfg :=
   { n := 6, C := Spec.BrainpoolP384r1.curve, FP := brainpoolp384r1Field, jt := 4096, am3 := false }
 
 /-- `vg_brainpoolp384r1_mul`, by four-bit windows with the Jacobian doubling for
-any `a` (`Impl/Ecdsa/RISCV64/WindowA.lean`). -/
-def mulBrainpoolP384r1 : Prog isa := WindowA.Cfg.mulFn brainpoolp384r1 Impl.Weierstrass.dblJa
+any `a` (`Impl/Ecdsa/RISCV64/WindowA.lean`), the table's additions unrolled:
+in a loop, verification measured up to 1.3% slower. -/
+def mulBrainpoolP384r1 : Prog isa := WindowA.Cfg.mulFnU brainpoolp384r1 Impl.Weierstrass.dblJa
 
 end VG.Impl.Ecdsa.RISCV64

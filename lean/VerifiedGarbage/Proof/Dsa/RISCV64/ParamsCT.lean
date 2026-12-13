@@ -140,7 +140,7 @@ abbrev ΦR0c (v : VD) (u : State) : Prop := At ΦX2c FX2c 12 v u ∧ u.gpr .a0 =
 abbrev ΦR1c (v : VD) (u : State) : Prop := At ΦR0c FR0c 1 v u ∧ u.gpr .a0 = 0
 abbrev ΦR2c (v : VD) (u : State) : Prop := At ΦR1c FR1c 1 v u ∧ u.gpr .a0 = 0
 abbrev ΦR3c (v : VD) (u : State) : Prop := At ΦR2c FR2c 23 v u ∧ u.gpr .a0 = 0
-abbrev ΦEgc (v : VD) (u : State) : Prop := At ΦR3c FR3c 45 v u ∧ u.gpr .a0 = 0
+abbrev ΦEgc (v : VD) (u : State) : Prop := At ΦR3c FR3c 30 v u ∧ u.gpr .a0 = 0
 
 theorem hFTc : (FTc.drop 5).take 1 = [.ite (.zero .a0) X1c fail0] := rfl
 theorem hFX1c : (FX1c.drop 5).take 1 = [.ite (.zero .a0) X2c fail0] := rfl
@@ -148,8 +148,8 @@ theorem hFX2c : (FX2c.drop 12).take 1 = [.ite (.zero .a0) R0c fail0] := rfl
 theorem hFR0c : (FR0c.drop 1).take 1 = [.ite (.zero .a0) R1c fail0] := rfl
 theorem hFR1c : (FR1c.drop 1).take 1 = [.ite (.zero .a0) R2c fail0] := rfl
 theorem hFR2c : (FR2c.drop 23).take 1 = [.ite (.zero .a0) R3c fail0] := rfl
-theorem hFR3gc : (FR3c.drop 45).take 1 = [.ite (.zero .a0) elemOrder (.block [])] := rfl
-theorem hFR3c : (FR3c.drop 46).take 1 = [.ite (.zero .a0) ok1 fail0] := rfl
+theorem hFR3gc : (FR3c.drop 30).take 1 = [.ite (.zero .a0) elemOrder (.block [])] := rfl
+theorem hFR3c : (FR3c.drop 31).take 1 = [.ite (.zero .a0) ok1 fail0] := rfl
 
 theorem runTc : ∀ v s, C0c v s → WP isa (Code.seqL FTc) s fun _ => True := fun _ s h =>
   let ⟨tr, t, e, _⟩ := checkParameters_correct s h.1
@@ -173,15 +173,14 @@ theorem onR3c : ∀ v u, ΦR3c v u → SR3 v u := fun _ _ h => semR3 onR2c ⟨at
 /-! ## The levels' relations -/
 
 theorem R3c_rel : RelCT isa (Two ΦR3c) R3c fun _ _ => True := by
-  refine chain_start (chain_cons runR3c (m := 2) (by decide)
-    (two_taint _ (pinsL rfl (pinsR3_0 onR3c)) (by taint_decide)) ?_)
-  refine chain_cons runR3c (m := 9) (by decide) (two_taint _ (pinsL rfl (pinsR3_2 onR3c)) (by taint_decide)) ?_
-  refine chain_cons runR3c (m := 17) (by decide) (relL rfl rfl (relR3_9 onR3c)) ?_
-  refine chain_cons runR3c (m := 18) (by decide) (two_taint _ (pinsL rfl (pinsR3_17 onR3c)) (by taint_decide)) ?_
-  refine chain_cons runR3c (m := 45) (by decide) (two_taint _ (pinsL rfl (pinsR3_18 onR3c)) (by taint_decide)) ?_
-  refine chain_cons runR3c (m := 46) (by decide) (rel_ite_at hFR3gc (zeroL rfl (zeroEg onR3c))
+  refine chain_start (chain_cons runR3c (m := 1) (by decide)
+    (relL rfl rfl (relR3_0 onR3c)) ?_)
+  refine chain_cons runR3c (m := 2) (by decide) (two_taint _ (pinsL rfl (pinsR3_1 onR3c)) (by taint_decide)) ?_
+  refine chain_cons runR3c (m := 3) (by decide) (two_taint _ (pinsL rfl (pinsR3_2 onR3c)) (by taint_decide)) ?_
+  refine chain_cons runR3c (m := 30) (by decide) (two_taint _ (pinsL rfl (pinsR3_3 onR3c)) (by taint_decide)) ?_
+  refine chain_cons runR3c (m := 31) (by decide) (rel_ite_at hFR3gc (zeroL rfl (zeroEg onR3c))
     (eo_rel runEgc fun _ _ h => semEg onR3c ⟨atL rfl h.1, h.2⟩) nil_rel) ?_
-  exact chain_cons runR3c (m := 47) (by decide) (rel_ite_at hFR3c (zeroL rfl (zeroR3 onR3c)) ok_rel fail_rel)
+  exact chain_cons runR3c (m := 32) (by decide) (rel_ite_at hFR3c (zeroL rfl (zeroR3 onR3c)) ok_rel fail_rel)
     nil_rel
 
 theorem R2c_rel : RelCT isa (Two ΦR2c) R2c fun _ _ => True := by

@@ -3,7 +3,6 @@ module
 public import VerifiedGarbage.Proof.Rsa.Arm.PrivEntryReady
 import VerifiedGarbage.Proof.Rsa.Arm.PrivContractInput
 import VerifiedGarbage.Proof.Rsa.Arm.PrivFn
-import VerifiedGarbage.Proof.Rsa.Arm.PrivFnCT
 public import VerifiedGarbage.Proof.Rsa.Contract
 
 /-! # Checked private RSA implements the shared contract and its permitted leakage -/

@@ -676,24 +676,6 @@ open VG.Proof.Aes.X86.AesNi.Ecb (bAddr orig sch Lanes regs_nodup regs_len keys_o
 section
 variable {is : List Instr} {s : State} {Q : State → Prop}
 
-/-- `sub d, [b + o]` -/
-private theorem wp_subm {d b : Reg} {B : BitVec 32} {o : Nat} (hb : s.gpr b = B)
-    (hin : InRegions (s.rd ++ s.wr) (addr B o) 4)
-    (k : ∀ s', Upd s s' d (s.gpr d - s.mem.readW (addr B o) 32) → WP isa (.block is) s' Q) :
-    WP isa (.block (.alu .sub d (.mem ⟨b, o⟩) :: is)) s Q :=
-  cons (by simp [reduceExec, execAlu, readSrc_mem hb hin]; rfl) (k _ (Upd.flags _ _ _ _ _ _))
-
-/-- `cmp d, [b + o]`: CF is `d < [b + o]` (unsigned). -/
-private theorem wp_cmpm {d b : Reg} {B : BitVec 32} {o : Nat} (hb : s.gpr b = B)
-    (hin : InRegions (s.rd ++ s.wr) (addr B o) 4)
-    (k : ∀ s', s'.gpr = s.gpr → s'.mem = s.mem → s'.rd = s.rd → s'.wr = s.wr →
-      s'.cf = some (decide ((s.gpr d).toNat < (s.mem.readW (addr B o) 32).toNat)) → WP isa (.block is) s' Q) :
-    WP isa (.block (.alu .cmp d (.mem ⟨b, o⟩) :: is)) s Q :=
-  cons (s' := arithFlags s (s.gpr d - s.mem.readW (addr B o) 32)
-      (decide ((s.gpr d).toNat < (s.mem.readW (addr B o) 32).toNat))
-      (subOverflow (s.gpr d) (s.mem.readW (addr B o) 32) (s.gpr d - s.mem.readW (addr B o) 32)))
-    (by simp [reduceExec, execAlu, readSrc_mem hb hin]) (k _ rfl rfl rfl rfl rfl)
-
 /-- `mov d, [b + o]`, which keeps CF. -/
 private theorem wp_ldm' {d b : Reg} {B : BitVec 32} {o : Nat} (hb : s.gpr b = B)
     (hin : InRegions (s.rd ++ s.wr) (addr B o) 4)

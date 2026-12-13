@@ -8,7 +8,6 @@ public import VerifiedGarbage.Proof.Framework.X86_64.Scrub
 public import VerifiedGarbage.Proof.Framework.X86_64.ResidueScrub
 public import VerifiedGarbage.Proof.Framework.Registration
 public import VerifiedGarbage.Proof.Gcm.X86_64.PrepareCT
-public import VerifiedGarbage.Proof.Gcm.X86_64.PrepareZ
 public import VerifiedGarbage.Proof.Gcm.X86_64.Prepare16
 public import VerifiedGarbage.Proof.Gcm.X86_64.PrepareAvx.Ok
 import VerifiedGarbage.Proof.Framework.Offset

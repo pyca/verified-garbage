@@ -56,9 +56,7 @@ public import Init.Prelude
 meta import Init.Prelude
 import VerifiedGarbage.Proof.Framework.Arm.Taint
 public import VerifiedGarbage.Proof.Bignum.Arm.CombScanState
-import VerifiedGarbage.Proof.Bignum.Arm.CombScanControl
 public import VerifiedGarbage.Impl.Bignum.Arm.WindowExp
-import VerifiedGarbage.Proof.Bignum.Arm.WindowSelect
 import VerifiedGarbage.Proof.Bignum.Arm.SmallConst
 import VerifiedGarbage.Proof.Bignum.Arm.WindowBuild
 public import VerifiedGarbage.Proof.Framework.RelCT

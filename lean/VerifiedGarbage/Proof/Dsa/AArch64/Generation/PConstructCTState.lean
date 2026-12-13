@@ -63,7 +63,6 @@ meta import VerifiedGarbage.Impl.Dsa.AArch64.Generation.Arguments
 public import VerifiedGarbage.Impl.Dsa.AArch64.Generation.PHash
 public import VerifiedGarbage.Proof.Bignum.AArch64.MontCore
 import VerifiedGarbage.Proof.RsaOaep.AArch64.LabelCT
-import VerifiedGarbage.Proof.Dsa.AArch64.Generation.PHashArgs
 public import VerifiedGarbage.Impl.Dsa.AArch64.Generation.SeedAdd
 meta import VerifiedGarbage.Impl.Dsa.AArch64.Generation.SeedAdd
 meta import VerifiedGarbage.Proof.Bignum.AArch64.MontCore

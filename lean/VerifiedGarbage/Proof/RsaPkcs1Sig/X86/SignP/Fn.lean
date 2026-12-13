@@ -2,7 +2,6 @@ module
 
 public import VerifiedGarbage.Proof.RsaPkcs1Sig.X86.SignP.Pre
 public import VerifiedGarbage.Proof.RsaPkcs1Sig.X86.SignPrivateCall
-import VerifiedGarbage.Proof.RsaPkcs1Sig.X86.SignWipe
 import VerifiedGarbage.Proof.RsaPkcs1Sig.X86.SignZero
 public import VerifiedGarbage.Spec.RsaPkcs1Sig.Contract
 public import VerifiedGarbage.Proof.RsaPkcs1Sig.X86.SignEncoding

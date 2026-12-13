@@ -7,6 +7,8 @@ import VerifiedGarbage.Proof.Rsa.Arm.Stage.Ops
 import VerifiedGarbage.Proof.Rsa.Arm.Stage.Ops2
 import VerifiedGarbage.Proof.Rsa.Arm.Stage.Slots
 import VerifiedGarbage.Proof.Rsa.Arm.RdTwos
+import VerifiedGarbage.Proof.Rsa.Arm.Stage.ViaR5
+import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Rsa.Arm.KeyWs
 import VerifiedGarbage.Proof.Framework.PlainSimp
 import VerifiedGarbage.Proof.Rsa.RecoverDetWords
@@ -1042,7 +1044,7 @@ variable {P : RP}
 theorem twosW_vp {f : Nat × Nat × Nat → Nat × Nat × Nat} (hf : TwoF P f) {E : State → Prop} (hn2 : 2 ≤ P.n) :
     VP (Dk P E (fun _ => AN P) [aN] (AW1 P) [wX, wOne, wZ] (V1 P) [sOkDE] P.W 22) twos
       (fun σ s => E σ ∧ TI P f σ (32 * P.w) s) := by
-  simp only [twos, seqs]
+  simp only [twos, seqs, twosStages]
   refine VP.seq (G := Dk P E (fun σ => AT P f σ 0) LT (fun σ => AWT P f σ 0) LWT (V1 P) [sOkDE] P.w nArr)
     (VP.dctx twosInit_taint (fun _ _ h => h.2.2) fun σ s ⟨e, h, hv⟩ =>
       WP.mono (twosInit_ok h hv) fun t ⟨ht, hvt⟩ => ⟨e, ht, hvt⟩) ?_
@@ -1081,6 +1083,8 @@ theorem twosW_vp {f : Nat × Nat × Nat → Nat × Nat × Nat} (hf : TwoF P f) {
     · rw [upd_self]; exact (Nat.mod_eq_of_lt this).symm
     · rd_up
     · rd_up
+  refine VP.viaR5 ?_ (fun _ _ _ h r m => Dk.rest h r m) (fun _ _ _ h r m => ⟨h.1, h.2.rest r m⟩)
+    (by lit_decide) (by lit_decide)
   refine (bitStageB_vp (i := 0) (by decide) (by simp) (by decide) (fun σ _ => by rd_up) (fun σ _ => by rd_up)).seq
     ((bitStageB_vp (i := 1) (by decide) (by simp) (by decide) (fun σ _ => by rd_up) (fun σ _ => by rd_up)).seq
     ((bitStageB_vp (i := 2) (by decide) (by simp) (by decide) (fun σ _ => by rd_up) (fun σ _ => by rd_up)).seq

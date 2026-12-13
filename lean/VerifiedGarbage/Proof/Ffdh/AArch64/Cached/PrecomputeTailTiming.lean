@@ -11,7 +11,6 @@ meta import VerifiedGarbage.Proof.Bignum.AArch64.MontCore
 public import VerifiedGarbage.Proof.Bignum.AArch64.CrtCTDefs
 import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
 public import VerifiedGarbage.Impl.Ffdh.AArch64.Cached.Precompute
-public import VerifiedGarbage.Proof.Ffdh.AArch64.Cached.ContextBuild
 public import VerifiedGarbage.Proof.Ffdh.AArch64.Cached.WorkspaceState
 public import VerifiedGarbage.Proof.Bignum.AArch64.Copy
 import VerifiedGarbage.Proof.Bignum.Octets
@@ -23,10 +22,7 @@ import VerifiedGarbage.Proof.Rsa.FixedBaseCombTable
 import Mathlib.Tactic.Ring
 public import VerifiedGarbage.Proof.Ffdh.AArch64.Cached.MontgomeryOne
 public import VerifiedGarbage.Proof.Ffdh.AArch64.Cached.BuildFrame
-public import VerifiedGarbage.Proof.Ffdh.AArch64.Cached.Basis
 import VerifiedGarbage.Proof.Bignum.Math
-import VerifiedGarbage.Proof.Ffdh.AArch64.Cached.StoreEntry
-public import VerifiedGarbage.Proof.Ffdh.AArch64.Cached.LoadArray
 public import VerifiedGarbage.Proof.Ffdh.AArch64.Cached.EntryPointer
 public import VerifiedGarbage.Proof.Ffdh.AArch64.Cached.PowerState
 meta import VerifiedGarbage.Impl.Ffdh.AArch64.Cached.Layout

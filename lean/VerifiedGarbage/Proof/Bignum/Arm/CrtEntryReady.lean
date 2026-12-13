@@ -41,7 +41,6 @@ import VerifiedGarbage.Proof.Bignum.Arm.CrtPadModulusCT
 import VerifiedGarbage.Proof.Bignum.Arm.CrtPrepare
 import VerifiedGarbage.Proof.Bignum.Arm.CrtPrepareCT
 import VerifiedGarbage.Proof.Bignum.Arm.CrtPrepareState
-import VerifiedGarbage.Proof.Bignum.Arm.CrtQSource
 import VerifiedGarbage.Proof.Bignum.Arm.CrtQSourceCT
 import VerifiedGarbage.Proof.Bignum.Arm.CrtRecombineStage
 import VerifiedGarbage.Proof.Bignum.Arm.CrtSelectWorkspace
@@ -55,7 +54,6 @@ import VerifiedGarbage.Proof.Bignum.Arm.LayoutPreserved
 import VerifiedGarbage.Proof.Bignum.Arm.MergeAcceptanceCT
 import VerifiedGarbage.Proof.Bignum.Arm.ModulusCheck
 import VerifiedGarbage.Proof.Bignum.Arm.ModulusCheckCT
-import VerifiedGarbage.Proof.Bignum.Arm.MontEncode
 import VerifiedGarbage.Proof.Bignum.Arm.MontOp
 import VerifiedGarbage.Proof.Bignum.Arm.MontOpCT
 import VerifiedGarbage.Proof.Bignum.Arm.PcDimensions

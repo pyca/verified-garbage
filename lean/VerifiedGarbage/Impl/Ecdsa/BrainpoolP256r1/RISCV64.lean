@@ -34,7 +34,8 @@ complete addition for any `a` (`am3 := false`). -/
 def brainpoolp256r1 : Cfg := { n := 4, C := Spec.BrainpoolP256r1.curve, FP := brainpoolp256r1Field, am3 := false }
 
 /-- `vg_brainpoolp256r1_mul`, by four-bit windows with the Jacobian doubling for
-any `a` (`Impl/Ecdsa/RISCV64/WindowA.lean`). -/
-def mulBrainpoolP256r1 : Prog isa := WindowA.Cfg.mulFn brainpoolp256r1 Impl.Weierstrass.dblJa
+any `a` (`Impl/Ecdsa/RISCV64/WindowA.lean`), the table's additions unrolled:
+in a loop, they measured up to 3.8% slower. -/
+def mulBrainpoolP256r1 : Prog isa := WindowA.Cfg.mulFnU brainpoolp256r1 Impl.Weierstrass.dblJa
 
 end VG.Impl.Ecdsa.RISCV64

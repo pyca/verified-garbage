@@ -269,13 +269,6 @@ vg_ecdh_secp256k1:
 	mov v28.d[0], x30
 	bl {vg_secp256k1_check_point}
 	umov x30, v28.d[0]
-	movz x1, #20517, lsl #0
-	movk x1, #21, lsl #32
-	str x1, [x0, #448]
-	movz x1, #0, lsl #48
-	str x1, [x0, #456]
-	str x1, [x0, #464]
-	str x1, [x0, #472]
 	ldr x1, [x0, #1280]
 	str x1, [x0, #512]
 	ldr x1, [x0, #1288]
@@ -294,21 +287,14 @@ vg_ecdh_secp256k1:
 	str x1, [x0, #568]
 	movz x1, #20517, lsl #0
 	movk x1, #21, lsl #32
-	str x1, [x0, #288]
+	str x1, [x0, #448]
 	movz x1, #0, lsl #48
-	str x1, [x0, #296]
-	str x1, [x0, #304]
-	str x1, [x0, #312]
+	str x1, [x0, #456]
+	str x1, [x0, #464]
+	str x1, [x0, #472]
 	mov v29.d[0], x30
 	bl {vg_secp256k1_mul}
 	umov x30, v29.d[0]
-	movz x1, #6839, lsl #0
-	movk x1, #7, lsl #32
-	str x1, [x0, #288]
-	movz x1, #0, lsl #48
-	str x1, [x0, #296]
-	str x1, [x0, #304]
-	str x1, [x0, #312]
 	ldr x1, [x0, #64]
 	str x1, [x0, #2568]
 	ldr x1, [x0, #72]
@@ -442,6 +428,22 @@ vg_ecdh_secp256k1:
 	movz x15, #0, lsl #0
 	movz x16, #0, lsl #0
 	movz x17, #0, lsl #0
+	movi v0.2d, #0
+	movi v1.2d, #0
+	movi v2.2d, #0
+	movi v3.2d, #0
+	movi v4.2d, #0
+	movi v5.2d, #0
+	movi v16.2d, #0
+	movi v17.2d, #0
+	movi v18.2d, #0
+	movi v19.2d, #0
+	movi v20.2d, #0
+	movi v21.2d, #0
+	movi v22.2d, #0
+	movi v23.2d, #0
+	movi v24.2d, #0
+	movi v25.2d, #0
 	movi v28.2d, #0
 	movi v29.2d, #0
 	movi v31.2d, #0

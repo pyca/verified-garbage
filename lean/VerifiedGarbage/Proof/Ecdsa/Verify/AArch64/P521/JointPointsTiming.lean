@@ -1,5 +1,4 @@
 module
-import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.JointPrepTiming
 import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.JointWindowTiming
 public import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.PubNafTiming
 public import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.JointFixedSource

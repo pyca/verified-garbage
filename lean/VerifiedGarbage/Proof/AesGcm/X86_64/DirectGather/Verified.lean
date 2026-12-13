@@ -11,7 +11,6 @@ import VerifiedGarbage.Proof.Framework.X86_64.Exec
 import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
 meta import VerifiedGarbage.Impl.AesGcm.X86_64.DirectGather
 meta import VerifiedGarbage.Proof.Framework.X86_64.Taint
-public import VerifiedGarbage.Proof.AesGcm.X86_64.DirectGather.Quick
 import VerifiedGarbage.Proof.AesGcm.X86_64.Fast.CT
 import VerifiedGarbage.Proof.AesGcm.X86_64.Fast.TailCT
 public import VerifiedGarbage.Proof.AesGcm.X86_64.Short.SealFin

@@ -5,39 +5,7 @@
 // gives.
 
 vg_secp256k1_mul:
-	str x19, [x0, #1760]
-	movz x19, #32, lsl #0
-	movz x5, #1, lsl #0
-20:
-	sub x19, x19, #1
-	add x16, x0, x19
-	ldrb w1, [x16, #1056]
-	lsl x17, x19, #3
-	add x17, x0, x17
-	and x2, x1, x5
-	strb w2, [x17, #1504]
-	lsr x2, x1, #1
-	and x2, x2, x5
-	strb w2, [x17, #1505]
-	lsr x2, x1, #2
-	and x2, x2, x5
-	strb w2, [x17, #1506]
-	lsr x2, x1, #3
-	and x2, x2, x5
-	strb w2, [x17, #1507]
-	lsr x2, x1, #4
-	and x2, x2, x5
-	strb w2, [x17, #1508]
-	lsr x2, x1, #5
-	and x2, x2, x5
-	strb w2, [x17, #1509]
-	lsr x2, x1, #6
-	and x2, x2, x5
-	strb w2, [x17, #1510]
-	lsr x2, x1, #7
-	and x2, x2, x5
-	strb w2, [x17, #1511]
-	cbnz x19, 20b
+	stp x19, x30, [x0, #480]
 	ldr x1, [x0, #512]
 	str x1, [x0, #992]
 	ldr x1, [x0, #520]
@@ -54,946 +22,370 @@ vg_secp256k1_mul:
 	str x1, [x0, #1040]
 	ldr x1, [x0, #568]
 	str x1, [x0, #1048]
-	ldr x1, [x0, #160]
-	str x1, [x0, #512]
-	ldr x1, [x0, #168]
-	str x1, [x0, #520]
-	ldr x1, [x0, #176]
-	str x1, [x0, #528]
-	ldr x1, [x0, #184]
-	str x1, [x0, #536]
+	movz x1, #34952, lsl #0
+	movk x1, #34952, lsl #16
+	movk x1, #34952, lsl #32
+	movk x1, #34952, lsl #48
+	str x1, [x0, #1760]
+	str x1, [x0, #1768]
+	str x1, [x0, #1776]
+	str x1, [x0, #1784]
+	movz x1, #8, lsl #0
+	str x1, [x0, #1792]
+	ldr x8, [x0, #1056]
+	ldr x9, [x0, #1064]
+	ldr x10, [x0, #1072]
+	ldr x11, [x0, #1080]
+	movz x12, #0, lsl #0
+	ldr x2, [x0, #1760]
+	adds x8, x8, x2
+	ldr x2, [x0, #1768]
+	adcs x9, x9, x2
+	ldr x2, [x0, #1776]
+	adcs x10, x10, x2
+	ldr x2, [x0, #1784]
+	adcs x11, x11, x2
+	ldr x2, [x0, #1792]
+	adcs x12, x12, x2
+	str x8, [x0, #1760]
+	str x9, [x0, #1768]
+	str x10, [x0, #1776]
+	str x11, [x0, #1784]
+	str x12, [x0, #1792]
+	movz x19, #40, lsl #0
+	movz x5, #1, lsl #0
+20:
+	sub x19, x19, #1
+	add x16, x0, x19
+	ldrb w1, [x16, #1760]
+	lsl x17, x19, #3
+	add x17, x0, x17
+	and x2, x1, x5
+	strb w2, [x17, #1824]
+	lsr x2, x1, #1
+	and x2, x2, x5
+	strb w2, [x17, #1825]
+	lsr x2, x1, #2
+	and x2, x2, x5
+	strb w2, [x17, #1826]
+	lsr x2, x1, #3
+	and x2, x2, x5
+	strb w2, [x17, #1827]
+	lsr x2, x1, #4
+	and x2, x2, x5
+	strb w2, [x17, #1828]
+	lsr x2, x1, #5
+	and x2, x2, x5
+	strb w2, [x17, #1829]
+	lsr x2, x1, #6
+	and x2, x2, x5
+	strb w2, [x17, #1830]
+	lsr x2, x1, #7
+	and x2, x2, x5
+	strb w2, [x17, #1831]
+	cbnz x19, 20b
+	ldr x1, [x0, #992]
+	str x1, [x0, #2848]
+	ldr x1, [x0, #1000]
+	str x1, [x0, #2856]
+	ldr x1, [x0, #1008]
+	str x1, [x0, #2864]
+	ldr x1, [x0, #1016]
+	str x1, [x0, #2872]
+	ldr x1, [x0, #1024]
+	str x1, [x0, #2880]
+	ldr x1, [x0, #1032]
+	str x1, [x0, #2888]
+	ldr x1, [x0, #1040]
+	str x1, [x0, #2896]
+	ldr x1, [x0, #1048]
+	str x1, [x0, #2904]
 	ldr x1, [x0, #224]
-	str x1, [x0, #544]
+	str x1, [x0, #2912]
 	ldr x1, [x0, #232]
-	str x1, [x0, #552]
+	str x1, [x0, #2920]
 	ldr x1, [x0, #240]
-	str x1, [x0, #560]
+	str x1, [x0, #2928]
 	ldr x1, [x0, #248]
-	str x1, [x0, #568]
-	ldr x1, [x0, #160]
-	str x1, [x0, #576]
-	ldr x1, [x0, #168]
-	str x1, [x0, #584]
-	ldr x1, [x0, #176]
-	str x1, [x0, #592]
-	ldr x1, [x0, #184]
-	str x1, [x0, #600]
-	movz x19, #256, lsl #0
+	str x1, [x0, #2936]
+	ldr x1, [x0, #992]
+	str x1, [x0, #704]
+	ldr x1, [x0, #1000]
+	str x1, [x0, #712]
+	ldr x1, [x0, #1008]
+	str x1, [x0, #720]
+	ldr x1, [x0, #1016]
+	str x1, [x0, #728]
+	ldr x1, [x0, #1024]
+	str x1, [x0, #736]
+	ldr x1, [x0, #1032]
+	str x1, [x0, #744]
+	ldr x1, [x0, #1040]
+	str x1, [x0, #752]
+	ldr x1, [x0, #1048]
+	str x1, [x0, #760]
+	ldr x1, [x0, #224]
+	str x1, [x0, #768]
+	ldr x1, [x0, #232]
+	str x1, [x0, #776]
+	ldr x1, [x0, #240]
+	str x1, [x0, #784]
+	ldr x1, [x0, #248]
+	str x1, [x0, #792]
+	movz x19, #7, lsl #0
 21:
 	sub x19, x19, #1
-	mov v31.d[1], x30
-	add x14, x0, #544
-	add x15, x0, #544
-	bl {vg_secp256k1_mul4_mod_p}
-	str x12, [x0, #800]
-	str x13, [x0, #808]
-	str x8, [x0, #816]
-	str x9, [x0, #824]
-	movz x7, #0, lsl #0
-	ldr x8, [x0, #800]
-	ldr x9, [x0, #808]
-	ldr x10, [x0, #816]
-	ldr x11, [x0, #824]
-	ldr x2, [x0, #800]
-	adds x8, x8, x2
-	ldr x2, [x0, #808]
-	adcs x9, x9, x2
-	ldr x2, [x0, #816]
-	adcs x10, x10, x2
-	ldr x2, [x0, #824]
-	adcs x11, x11, x2
-	adc x12, x7, x7
-	ldr x2, [x0, #64]
-	subs x1, x8, x2
-	ldr x2, [x0, #72]
-	sbcs x3, x9, x2
-	ldr x2, [x0, #80]
-	sbcs x4, x10, x2
-	ldr x2, [x0, #88]
-	sbcs x5, x11, x2
-	sbcs x2, x12, x7
-	csel x8, x1, x8, hs
-	csel x9, x3, x9, hs
-	csel x10, x4, x10, hs
-	csel x11, x5, x11, hs
-	str x8, [x0, #672]
-	str x9, [x0, #680]
-	str x10, [x0, #688]
-	str x11, [x0, #696]
-	movz x7, #0, lsl #0
-	ldr x8, [x0, #672]
-	ldr x9, [x0, #680]
-	ldr x10, [x0, #688]
-	ldr x11, [x0, #696]
-	ldr x2, [x0, #672]
-	adds x8, x8, x2
-	ldr x2, [x0, #680]
-	adcs x9, x9, x2
-	ldr x2, [x0, #688]
-	adcs x10, x10, x2
-	ldr x2, [x0, #696]
-	adcs x11, x11, x2
-	adc x12, x7, x7
-	ldr x2, [x0, #64]
-	subs x1, x8, x2
-	ldr x2, [x0, #72]
-	sbcs x3, x9, x2
-	ldr x2, [x0, #80]
-	sbcs x4, x10, x2
-	ldr x2, [x0, #88]
-	sbcs x5, x11, x2
-	sbcs x2, x12, x7
-	csel x8, x1, x8, hs
-	csel x9, x3, x9, hs
-	csel x10, x4, x10, hs
-	csel x11, x5, x11, hs
-	str x8, [x0, #672]
-	str x9, [x0, #680]
-	str x10, [x0, #688]
-	str x11, [x0, #696]
-	movz x7, #0, lsl #0
-	ldr x8, [x0, #672]
-	ldr x9, [x0, #680]
-	ldr x10, [x0, #688]
-	ldr x11, [x0, #696]
-	ldr x2, [x0, #672]
-	adds x8, x8, x2
-	ldr x2, [x0, #680]
-	adcs x9, x9, x2
-	ldr x2, [x0, #688]
-	adcs x10, x10, x2
-	ldr x2, [x0, #696]
-	adcs x11, x11, x2
-	adc x12, x7, x7
-	ldr x2, [x0, #64]
-	subs x1, x8, x2
-	ldr x2, [x0, #72]
-	sbcs x3, x9, x2
-	ldr x2, [x0, #80]
-	sbcs x4, x10, x2
-	ldr x2, [x0, #88]
-	sbcs x5, x11, x2
-	sbcs x2, x12, x7
-	csel x8, x1, x8, hs
-	csel x9, x3, x9, hs
-	csel x10, x4, x10, hs
-	csel x11, x5, x11, hs
-	str x8, [x0, #672]
-	str x9, [x0, #680]
-	str x10, [x0, #688]
-	str x11, [x0, #696]
-	add x14, x0, #544
-	add x15, x0, #576
-	bl {vg_secp256k1_mul4_mod_p}
-	str x12, [x0, #832]
-	str x13, [x0, #840]
-	str x8, [x0, #848]
-	str x9, [x0, #856]
-	add x14, x0, #576
-	add x15, x0, #576
-	bl {vg_secp256k1_mul4_mod_p}
-	str x12, [x0, #864]
-	str x13, [x0, #872]
-	str x8, [x0, #880]
-	str x9, [x0, #888]
-	add x14, x0, #288
-	add x15, x0, #864
-	bl {vg_secp256k1_mul4_mod_p}
-	str x12, [x0, #864]
-	str x13, [x0, #872]
-	str x8, [x0, #880]
-	str x9, [x0, #888]
-	add x14, x0, #864
-	add x15, x0, #672
-	bl {vg_secp256k1_mul4_mod_p}
-	str x12, [x0, #608]
-	str x13, [x0, #616]
-	str x8, [x0, #624]
-	str x9, [x0, #632]
-	movz x7, #0, lsl #0
-	ldr x8, [x0, #800]
-	ldr x9, [x0, #808]
-	ldr x10, [x0, #816]
-	ldr x11, [x0, #824]
-	ldr x2, [x0, #864]
-	adds x8, x8, x2
-	ldr x2, [x0, #872]
-	adcs x9, x9, x2
-	ldr x2, [x0, #880]
-	adcs x10, x10, x2
-	ldr x2, [x0, #888]
-	adcs x11, x11, x2
-	adc x12, x7, x7
-	ldr x2, [x0, #64]
-	subs x1, x8, x2
-	ldr x2, [x0, #72]
-	sbcs x3, x9, x2
-	ldr x2, [x0, #80]
-	sbcs x4, x10, x2
-	ldr x2, [x0, #88]
-	sbcs x5, x11, x2
-	sbcs x2, x12, x7
-	csel x8, x1, x8, hs
-	csel x9, x3, x9, hs
-	csel x10, x4, x10, hs
-	csel x11, x5, x11, hs
-	str x8, [x0, #640]
-	str x9, [x0, #648]
-	str x10, [x0, #656]
-	str x11, [x0, #664]
-	add x14, x0, #832
-	add x15, x0, #672
-	bl {vg_secp256k1_mul4_mod_p}
-	str x12, [x0, #672]
-	str x13, [x0, #680]
-	str x8, [x0, #688]
-	str x9, [x0, #696]
-	movz x7, #0, lsl #0
-	ldr x8, [x0, #864]
-	ldr x9, [x0, #872]
-	ldr x10, [x0, #880]
-	ldr x11, [x0, #888]
-	ldr x2, [x0, #864]
-	adds x8, x8, x2
-	ldr x2, [x0, #872]
-	adcs x9, x9, x2
-	ldr x2, [x0, #880]
-	adcs x10, x10, x2
-	ldr x2, [x0, #888]
-	adcs x11, x11, x2
-	adc x12, x7, x7
-	ldr x2, [x0, #64]
-	subs x1, x8, x2
-	ldr x2, [x0, #72]
-	sbcs x3, x9, x2
-	ldr x2, [x0, #80]
-	sbcs x4, x10, x2
-	ldr x2, [x0, #88]
-	sbcs x5, x11, x2
-	sbcs x2, x12, x7
-	csel x8, x1, x8, hs
-	csel x9, x3, x9, hs
-	csel x10, x4, x10, hs
-	csel x11, x5, x11, hs
-	str x8, [x0, #832]
-	str x9, [x0, #840]
-	str x10, [x0, #848]
-	str x11, [x0, #856]
-	movz x7, #0, lsl #0
-	ldr x8, [x0, #832]
-	ldr x9, [x0, #840]
-	ldr x10, [x0, #848]
-	ldr x11, [x0, #856]
-	ldr x2, [x0, #864]
-	adds x8, x8, x2
-	ldr x2, [x0, #872]
-	adcs x9, x9, x2
-	ldr x2, [x0, #880]
-	adcs x10, x10, x2
-	ldr x2, [x0, #888]
-	adcs x11, x11, x2
-	adc x12, x7, x7
-	ldr x2, [x0, #64]
-	subs x1, x8, x2
-	ldr x2, [x0, #72]
-	sbcs x3, x9, x2
-	ldr x2, [x0, #80]
-	sbcs x4, x10, x2
-	ldr x2, [x0, #88]
-	sbcs x5, x11, x2
-	sbcs x2, x12, x7
-	csel x8, x1, x8, hs
-	csel x9, x3, x9, hs
-	csel x10, x4, x10, hs
-	csel x11, x5, x11, hs
-	str x8, [x0, #864]
-	str x9, [x0, #872]
-	str x10, [x0, #880]
-	str x11, [x0, #888]
-	movz x7, #0, lsl #0
-	ldr x8, [x0, #800]
-	ldr x9, [x0, #808]
-	ldr x10, [x0, #816]
-	ldr x11, [x0, #824]
-	ldr x2, [x0, #864]
-	subs x8, x8, x2
-	ldr x2, [x0, #872]
-	sbcs x9, x9, x2
-	ldr x2, [x0, #880]
-	sbcs x10, x10, x2
-	ldr x2, [x0, #888]
-	sbcs x11, x11, x2
-	sbc x17, x7, x7
-	ldr x2, [x0, #64]
-	and x2, x2, x17
-	adds x8, x8, x2
-	ldr x2, [x0, #72]
-	and x2, x2, x17
-	adcs x9, x9, x2
-	ldr x2, [x0, #80]
-	and x2, x2, x17
-	adcs x10, x10, x2
-	ldr x2, [x0, #88]
-	and x2, x2, x17
-	adcs x11, x11, x2
-	str x8, [x0, #800]
-	str x9, [x0, #808]
-	str x10, [x0, #816]
-	str x11, [x0, #824]
-	add x14, x0, #800
-	add x15, x0, #640
-	bl {vg_secp256k1_mul4_mod_p}
-	str x12, [x0, #640]
-	str x13, [x0, #648]
-	str x8, [x0, #656]
-	str x9, [x0, #664]
-	movz x7, #0, lsl #0
-	ldr x8, [x0, #608]
-	ldr x9, [x0, #616]
-	ldr x10, [x0, #624]
-	ldr x11, [x0, #632]
-	ldr x2, [x0, #640]
-	adds x8, x8, x2
-	ldr x2, [x0, #648]
-	adcs x9, x9, x2
-	ldr x2, [x0, #656]
-	adcs x10, x10, x2
-	ldr x2, [x0, #664]
-	adcs x11, x11, x2
-	adc x12, x7, x7
-	ldr x2, [x0, #64]
-	subs x1, x8, x2
-	ldr x2, [x0, #72]
-	sbcs x3, x9, x2
-	ldr x2, [x0, #80]
-	sbcs x4, x10, x2
-	ldr x2, [x0, #88]
-	sbcs x5, x11, x2
-	sbcs x2, x12, x7
-	csel x8, x1, x8, hs
-	csel x9, x3, x9, hs
-	csel x10, x4, x10, hs
-	csel x11, x5, x11, hs
-	str x8, [x0, #640]
-	str x9, [x0, #648]
-	str x10, [x0, #656]
-	str x11, [x0, #664]
-	add x14, x0, #512
-	add x15, x0, #544
-	bl {vg_secp256k1_mul4_mod_p}
-	str x12, [x0, #832]
-	str x13, [x0, #840]
-	str x8, [x0, #848]
-	str x9, [x0, #856]
-	add x14, x0, #800
-	add x15, x0, #832
-	bl {vg_secp256k1_mul4_mod_p}
-	str x12, [x0, #608]
-	str x13, [x0, #616]
-	str x8, [x0, #624]
-	str x9, [x0, #632]
-	movz x7, #0, lsl #0
-	ldr x8, [x0, #608]
-	ldr x9, [x0, #616]
-	ldr x10, [x0, #624]
-	ldr x11, [x0, #632]
-	ldr x2, [x0, #608]
-	adds x8, x8, x2
-	ldr x2, [x0, #616]
-	adcs x9, x9, x2
-	ldr x2, [x0, #624]
-	adcs x10, x10, x2
-	ldr x2, [x0, #632]
-	adcs x11, x11, x2
-	adc x12, x7, x7
-	ldr x2, [x0, #64]
-	subs x1, x8, x2
-	ldr x2, [x0, #72]
-	sbcs x3, x9, x2
-	ldr x2, [x0, #80]
-	sbcs x4, x10, x2
-	ldr x2, [x0, #88]
-	sbcs x5, x11, x2
-	sbcs x2, x12, x7
-	csel x8, x1, x8, hs
-	csel x9, x3, x9, hs
-	csel x10, x4, x10, hs
-	csel x11, x5, x11, hs
-	str x8, [x0, #608]
-	str x9, [x0, #616]
-	str x10, [x0, #624]
-	str x11, [x0, #632]
-	umov x30, v31.d[1]
-	mov v31.d[1], x30
-	add x14, x0, #608
-	add x15, x0, #992
-	bl {vg_secp256k1_mul4_mod_p}
-	str x12, [x0, #800]
-	str x13, [x0, #808]
-	str x8, [x0, #816]
-	str x9, [x0, #824]
-	add x14, x0, #640
-	add x15, x0, #1024
-	bl {vg_secp256k1_mul4_mod_p}
-	str x12, [x0, #832]
-	str x13, [x0, #840]
-	str x8, [x0, #848]
-	str x9, [x0, #856]
-	movz x7, #0, lsl #0
-	ldr x8, [x0, #992]
-	ldr x9, [x0, #1000]
-	ldr x10, [x0, #1008]
-	ldr x11, [x0, #1016]
-	ldr x2, [x0, #1024]
-	adds x8, x8, x2
-	ldr x2, [x0, #1032]
-	adcs x9, x9, x2
-	ldr x2, [x0, #1040]
-	adcs x10, x10, x2
-	ldr x2, [x0, #1048]
-	adcs x11, x11, x2
-	adc x12, x7, x7
-	ldr x2, [x0, #64]
-	subs x1, x8, x2
-	ldr x2, [x0, #72]
-	sbcs x3, x9, x2
-	ldr x2, [x0, #80]
-	sbcs x4, x10, x2
-	ldr x2, [x0, #88]
-	sbcs x5, x11, x2
-	sbcs x2, x12, x7
-	csel x8, x1, x8, hs
-	csel x9, x3, x9, hs
-	csel x10, x4, x10, hs
-	csel x11, x5, x11, hs
-	str x8, [x0, #896]
-	str x9, [x0, #904]
-	str x10, [x0, #912]
-	str x11, [x0, #920]
-	movz x7, #0, lsl #0
-	ldr x8, [x0, #608]
-	ldr x9, [x0, #616]
-	ldr x10, [x0, #624]
-	ldr x11, [x0, #632]
-	ldr x2, [x0, #640]
-	adds x8, x8, x2
-	ldr x2, [x0, #648]
-	adcs x9, x9, x2
-	ldr x2, [x0, #656]
-	adcs x10, x10, x2
-	ldr x2, [x0, #664]
-	adcs x11, x11, x2
-	adc x12, x7, x7
-	ldr x2, [x0, #64]
-	subs x1, x8, x2
-	ldr x2, [x0, #72]
-	sbcs x3, x9, x2
-	ldr x2, [x0, #80]
-	sbcs x4, x10, x2
-	ldr x2, [x0, #88]
-	sbcs x5, x11, x2
-	sbcs x2, x12, x7
-	csel x8, x1, x8, hs
-	csel x9, x3, x9, hs
-	csel x10, x4, x10, hs
-	csel x11, x5, x11, hs
-	str x8, [x0, #928]
-	str x9, [x0, #936]
-	str x10, [x0, #944]
-	str x11, [x0, #952]
-	add x14, x0, #896
-	add x15, x0, #928
-	bl {vg_secp256k1_mul4_mod_p}
-	str x12, [x0, #896]
-	str x13, [x0, #904]
-	str x8, [x0, #912]
-	str x9, [x0, #920]
-	movz x7, #0, lsl #0
-	ldr x8, [x0, #800]
-	ldr x9, [x0, #808]
-	ldr x10, [x0, #816]
-	ldr x11, [x0, #824]
-	ldr x2, [x0, #832]
-	adds x8, x8, x2
-	ldr x2, [x0, #840]
-	adcs x9, x9, x2
-	ldr x2, [x0, #848]
-	adcs x10, x10, x2
-	ldr x2, [x0, #856]
-	adcs x11, x11, x2
-	adc x12, x7, x7
-	ldr x2, [x0, #64]
-	subs x1, x8, x2
-	ldr x2, [x0, #72]
-	sbcs x3, x9, x2
-	ldr x2, [x0, #80]
-	sbcs x4, x10, x2
-	ldr x2, [x0, #88]
-	sbcs x5, x11, x2
-	sbcs x2, x12, x7
-	csel x8, x1, x8, hs
-	csel x9, x3, x9, hs
-	csel x10, x4, x10, hs
-	csel x11, x5, x11, hs
-	str x8, [x0, #928]
-	str x9, [x0, #936]
-	str x10, [x0, #944]
-	str x11, [x0, #952]
-	movz x7, #0, lsl #0
-	ldr x8, [x0, #896]
-	ldr x9, [x0, #904]
-	ldr x10, [x0, #912]
-	ldr x11, [x0, #920]
-	ldr x2, [x0, #928]
-	subs x8, x8, x2
-	ldr x2, [x0, #936]
-	sbcs x9, x9, x2
-	ldr x2, [x0, #944]
-	sbcs x10, x10, x2
-	ldr x2, [x0, #952]
-	sbcs x11, x11, x2
-	sbc x17, x7, x7
-	ldr x2, [x0, #64]
-	and x2, x2, x17
-	adds x8, x8, x2
-	ldr x2, [x0, #72]
-	and x2, x2, x17
-	adcs x9, x9, x2
-	ldr x2, [x0, #80]
-	and x2, x2, x17
-	adcs x10, x10, x2
-	ldr x2, [x0, #88]
-	and x2, x2, x17
-	adcs x11, x11, x2
-	str x8, [x0, #896]
-	str x9, [x0, #904]
-	str x10, [x0, #912]
-	str x11, [x0, #920]
-	add x14, x0, #1024
-	add x15, x0, #672
-	bl {vg_secp256k1_mul4_mod_p}
-	str x12, [x0, #928]
-	str x13, [x0, #936]
-	str x8, [x0, #944]
-	str x9, [x0, #952]
-	movz x7, #0, lsl #0
-	ldr x8, [x0, #928]
-	ldr x9, [x0, #936]
-	ldr x10, [x0, #944]
-	ldr x11, [x0, #952]
-	ldr x2, [x0, #640]
-	adds x8, x8, x2
-	ldr x2, [x0, #648]
-	adcs x9, x9, x2
-	ldr x2, [x0, #656]
-	adcs x10, x10, x2
-	ldr x2, [x0, #664]
-	adcs x11, x11, x2
-	adc x12, x7, x7
-	ldr x2, [x0, #64]
-	subs x1, x8, x2
-	ldr x2, [x0, #72]
-	sbcs x3, x9, x2
-	ldr x2, [x0, #80]
-	sbcs x4, x10, x2
-	ldr x2, [x0, #88]
-	sbcs x5, x11, x2
-	sbcs x2, x12, x7
-	csel x8, x1, x8, hs
-	csel x9, x3, x9, hs
-	csel x10, x4, x10, hs
-	csel x11, x5, x11, hs
-	str x8, [x0, #928]
-	str x9, [x0, #936]
-	str x10, [x0, #944]
-	str x11, [x0, #952]
-	add x14, x0, #992
-	add x15, x0, #672
-	bl {vg_secp256k1_mul4_mod_p}
-	str x12, [x0, #736]
-	str x13, [x0, #744]
-	str x8, [x0, #752]
-	str x9, [x0, #760]
-	movz x7, #0, lsl #0
-	ldr x8, [x0, #736]
-	ldr x9, [x0, #744]
-	ldr x10, [x0, #752]
-	ldr x11, [x0, #760]
-	ldr x2, [x0, #608]
-	adds x8, x8, x2
-	ldr x2, [x0, #616]
-	adcs x9, x9, x2
-	ldr x2, [x0, #624]
-	adcs x10, x10, x2
-	ldr x2, [x0, #632]
-	adcs x11, x11, x2
-	adc x12, x7, x7
-	ldr x2, [x0, #64]
-	subs x1, x8, x2
-	ldr x2, [x0, #72]
-	sbcs x3, x9, x2
-	ldr x2, [x0, #80]
-	sbcs x4, x10, x2
-	ldr x2, [x0, #88]
-	sbcs x5, x11, x2
-	sbcs x2, x12, x7
-	csel x8, x1, x8, hs
-	csel x9, x3, x9, hs
-	csel x10, x4, x10, hs
-	csel x11, x5, x11, hs
-	str x8, [x0, #736]
-	str x9, [x0, #744]
-	str x10, [x0, #752]
-	str x11, [x0, #760]
-	movz x7, #0, lsl #0
-	ldr x8, [x0, #800]
-	ldr x9, [x0, #808]
-	ldr x10, [x0, #816]
-	ldr x11, [x0, #824]
-	ldr x2, [x0, #800]
-	adds x8, x8, x2
-	ldr x2, [x0, #808]
-	adcs x9, x9, x2
-	ldr x2, [x0, #816]
-	adcs x10, x10, x2
-	ldr x2, [x0, #824]
-	adcs x11, x11, x2
-	adc x12, x7, x7
-	ldr x2, [x0, #64]
-	subs x1, x8, x2
-	ldr x2, [x0, #72]
-	sbcs x3, x9, x2
-	ldr x2, [x0, #80]
-	sbcs x4, x10, x2
-	ldr x2, [x0, #88]
-	sbcs x5, x11, x2
-	sbcs x2, x12, x7
-	csel x8, x1, x8, hs
-	csel x9, x3, x9, hs
-	csel x10, x4, x10, hs
-	csel x11, x5, x11, hs
-	str x8, [x0, #704]
-	str x9, [x0, #712]
-	str x10, [x0, #720]
-	str x11, [x0, #728]
-	movz x7, #0, lsl #0
-	ldr x8, [x0, #704]
-	ldr x9, [x0, #712]
-	ldr x10, [x0, #720]
-	ldr x11, [x0, #728]
-	ldr x2, [x0, #800]
-	adds x8, x8, x2
-	ldr x2, [x0, #808]
-	adcs x9, x9, x2
-	ldr x2, [x0, #816]
-	adcs x10, x10, x2
-	ldr x2, [x0, #824]
-	adcs x11, x11, x2
-	adc x12, x7, x7
-	ldr x2, [x0, #64]
-	subs x1, x8, x2
-	ldr x2, [x0, #72]
-	sbcs x3, x9, x2
-	ldr x2, [x0, #80]
-	sbcs x4, x10, x2
-	ldr x2, [x0, #88]
-	sbcs x5, x11, x2
-	sbcs x2, x12, x7
-	csel x8, x1, x8, hs
-	csel x9, x3, x9, hs
-	csel x10, x4, x10, hs
-	csel x11, x5, x11, hs
-	str x8, [x0, #800]
-	str x9, [x0, #808]
-	str x10, [x0, #816]
-	str x11, [x0, #824]
-	add x14, x0, #288
-	add x15, x0, #672
-	bl {vg_secp256k1_mul4_mod_p}
-	str x12, [x0, #864]
-	str x13, [x0, #872]
-	str x8, [x0, #880]
-	str x9, [x0, #888]
-	movz x7, #0, lsl #0
-	ldr x8, [x0, #832]
-	ldr x9, [x0, #840]
-	ldr x10, [x0, #848]
-	ldr x11, [x0, #856]
-	ldr x2, [x0, #864]
-	adds x8, x8, x2
-	ldr x2, [x0, #872]
-	adcs x9, x9, x2
-	ldr x2, [x0, #880]
-	adcs x10, x10, x2
-	ldr x2, [x0, #888]
-	adcs x11, x11, x2
-	adc x12, x7, x7
-	ldr x2, [x0, #64]
-	subs x1, x8, x2
-	ldr x2, [x0, #72]
-	sbcs x3, x9, x2
-	ldr x2, [x0, #80]
-	sbcs x4, x10, x2
-	ldr x2, [x0, #88]
-	sbcs x5, x11, x2
-	sbcs x2, x12, x7
-	csel x8, x1, x8, hs
-	csel x9, x3, x9, hs
-	csel x10, x4, x10, hs
-	csel x11, x5, x11, hs
-	str x8, [x0, #768]
-	str x9, [x0, #776]
-	str x10, [x0, #784]
-	str x11, [x0, #792]
-	movz x7, #0, lsl #0
-	ldr x8, [x0, #832]
-	ldr x9, [x0, #840]
-	ldr x10, [x0, #848]
-	ldr x11, [x0, #856]
-	ldr x2, [x0, #864]
-	subs x8, x8, x2
-	ldr x2, [x0, #872]
-	sbcs x9, x9, x2
-	ldr x2, [x0, #880]
-	sbcs x10, x10, x2
-	ldr x2, [x0, #888]
-	sbcs x11, x11, x2
-	sbc x17, x7, x7
-	ldr x2, [x0, #64]
-	and x2, x2, x17
-	adds x8, x8, x2
-	ldr x2, [x0, #72]
-	and x2, x2, x17
-	adcs x9, x9, x2
-	ldr x2, [x0, #80]
-	and x2, x2, x17
-	adcs x10, x10, x2
-	ldr x2, [x0, #88]
-	and x2, x2, x17
-	adcs x11, x11, x2
-	str x8, [x0, #832]
-	str x9, [x0, #840]
-	str x10, [x0, #848]
-	str x11, [x0, #856]
-	add x14, x0, #288
-	add x15, x0, #736
-	bl {vg_secp256k1_mul4_mod_p}
-	str x12, [x0, #736]
-	str x13, [x0, #744]
-	str x8, [x0, #752]
-	str x9, [x0, #760]
-	add x14, x0, #928
-	add x15, x0, #736
-	bl {vg_secp256k1_mul4_mod_p}
-	str x12, [x0, #704]
-	str x13, [x0, #712]
-	str x8, [x0, #720]
-	str x9, [x0, #728]
-	add x14, x0, #896
-	add x15, x0, #832
-	bl {vg_secp256k1_mul4_mod_p}
-	str x12, [x0, #864]
-	str x13, [x0, #872]
-	str x8, [x0, #880]
-	str x9, [x0, #888]
-	movz x7, #0, lsl #0
-	ldr x8, [x0, #864]
-	ldr x9, [x0, #872]
-	ldr x10, [x0, #880]
-	ldr x11, [x0, #888]
-	ldr x2, [x0, #704]
-	subs x8, x8, x2
-	ldr x2, [x0, #712]
-	sbcs x9, x9, x2
-	ldr x2, [x0, #720]
-	sbcs x10, x10, x2
-	ldr x2, [x0, #728]
-	sbcs x11, x11, x2
-	sbc x17, x7, x7
-	ldr x2, [x0, #64]
-	and x2, x2, x17
-	adds x8, x8, x2
-	ldr x2, [x0, #72]
-	and x2, x2, x17
-	adcs x9, x9, x2
-	ldr x2, [x0, #80]
-	and x2, x2, x17
-	adcs x10, x10, x2
-	ldr x2, [x0, #88]
-	and x2, x2, x17
-	adcs x11, x11, x2
-	str x8, [x0, #704]
-	str x9, [x0, #712]
-	str x10, [x0, #720]
-	str x11, [x0, #728]
-	add x14, x0, #736
-	add x15, x0, #800
-	bl {vg_secp256k1_mul4_mod_p}
-	str x12, [x0, #736]
-	str x13, [x0, #744]
-	str x8, [x0, #752]
-	str x9, [x0, #760]
-	add x14, x0, #832
-	add x15, x0, #768
-	bl {vg_secp256k1_mul4_mod_p}
-	str x12, [x0, #832]
-	str x13, [x0, #840]
-	str x8, [x0, #848]
-	str x9, [x0, #856]
-	movz x7, #0, lsl #0
-	ldr x8, [x0, #832]
-	ldr x9, [x0, #840]
-	ldr x10, [x0, #848]
-	ldr x11, [x0, #856]
-	ldr x2, [x0, #736]
-	adds x8, x8, x2
-	ldr x2, [x0, #744]
-	adcs x9, x9, x2
-	ldr x2, [x0, #752]
-	adcs x10, x10, x2
-	ldr x2, [x0, #760]
-	adcs x11, x11, x2
-	adc x12, x7, x7
-	ldr x2, [x0, #64]
-	subs x1, x8, x2
-	ldr x2, [x0, #72]
-	sbcs x3, x9, x2
-	ldr x2, [x0, #80]
-	sbcs x4, x10, x2
-	ldr x2, [x0, #88]
-	sbcs x5, x11, x2
-	sbcs x2, x12, x7
-	csel x8, x1, x8, hs
-	csel x9, x3, x9, hs
-	csel x10, x4, x10, hs
-	csel x11, x5, x11, hs
-	str x8, [x0, #736]
-	str x9, [x0, #744]
-	str x10, [x0, #752]
-	str x11, [x0, #760]
-	add x14, x0, #800
-	add x15, x0, #896
-	bl {vg_secp256k1_mul4_mod_p}
-	str x12, [x0, #800]
-	str x13, [x0, #808]
-	str x8, [x0, #816]
-	str x9, [x0, #824]
-	add x14, x0, #768
-	add x15, x0, #928
-	bl {vg_secp256k1_mul4_mod_p}
-	str x12, [x0, #768]
-	str x13, [x0, #776]
-	str x8, [x0, #784]
-	str x9, [x0, #792]
-	movz x7, #0, lsl #0
-	ldr x8, [x0, #768]
-	ldr x9, [x0, #776]
-	ldr x10, [x0, #784]
-	ldr x11, [x0, #792]
-	ldr x2, [x0, #800]
-	adds x8, x8, x2
-	ldr x2, [x0, #808]
-	adcs x9, x9, x2
-	ldr x2, [x0, #816]
-	adcs x10, x10, x2
-	ldr x2, [x0, #824]
-	adcs x11, x11, x2
-	adc x12, x7, x7
-	ldr x2, [x0, #64]
-	subs x1, x8, x2
-	ldr x2, [x0, #72]
-	sbcs x3, x9, x2
-	ldr x2, [x0, #80]
-	sbcs x4, x10, x2
-	ldr x2, [x0, #88]
-	sbcs x5, x11, x2
-	sbcs x2, x12, x7
-	csel x8, x1, x8, hs
-	csel x9, x3, x9, hs
-	csel x10, x4, x10, hs
-	csel x11, x5, x11, hs
-	str x8, [x0, #768]
-	str x9, [x0, #776]
-	str x10, [x0, #784]
-	str x11, [x0, #792]
-	umov x30, v31.d[1]
-	movz x7, #0, lsl #0
-	add x16, x0, x19
-	ldrb w1, [x16, #1504]
-	sub x3, x7, x1
-	ldr x1, [x0, #608]
-	ldr x2, [x0, #704]
-	eor x2, x2, x1
-	and x2, x2, x3
-	eor x1, x1, x2
+	ldr x1, [x0, #992]
 	str x1, [x0, #512]
-	ldr x1, [x0, #616]
-	ldr x2, [x0, #712]
-	eor x2, x2, x1
-	and x2, x2, x3
-	eor x1, x1, x2
+	ldr x1, [x0, #1000]
 	str x1, [x0, #520]
-	ldr x1, [x0, #624]
-	ldr x2, [x0, #720]
-	eor x2, x2, x1
-	and x2, x2, x3
-	eor x1, x1, x2
+	ldr x1, [x0, #1008]
 	str x1, [x0, #528]
-	ldr x1, [x0, #632]
-	ldr x2, [x0, #728]
-	eor x2, x2, x1
-	and x2, x2, x3
-	eor x1, x1, x2
+	ldr x1, [x0, #1016]
 	str x1, [x0, #536]
-	ldr x1, [x0, #640]
-	ldr x2, [x0, #736]
-	eor x2, x2, x1
-	and x2, x2, x3
-	eor x1, x1, x2
+	ldr x1, [x0, #1024]
 	str x1, [x0, #544]
-	ldr x1, [x0, #648]
-	ldr x2, [x0, #744]
-	eor x2, x2, x1
-	and x2, x2, x3
-	eor x1, x1, x2
+	ldr x1, [x0, #1032]
 	str x1, [x0, #552]
-	ldr x1, [x0, #656]
-	ldr x2, [x0, #752]
-	eor x2, x2, x1
-	and x2, x2, x3
-	eor x1, x1, x2
+	ldr x1, [x0, #1040]
 	str x1, [x0, #560]
-	ldr x1, [x0, #664]
-	ldr x2, [x0, #760]
-	eor x2, x2, x1
-	and x2, x2, x3
-	eor x1, x1, x2
+	ldr x1, [x0, #1048]
 	str x1, [x0, #568]
-	ldr x1, [x0, #672]
-	ldr x2, [x0, #768]
-	eor x2, x2, x1
-	and x2, x2, x3
-	eor x1, x1, x2
+	ldr x1, [x0, #224]
 	str x1, [x0, #576]
-	ldr x1, [x0, #680]
-	ldr x2, [x0, #776]
-	eor x2, x2, x1
-	and x2, x2, x3
-	eor x1, x1, x2
+	ldr x1, [x0, #232]
 	str x1, [x0, #584]
-	ldr x1, [x0, #688]
-	ldr x2, [x0, #784]
-	eor x2, x2, x1
-	and x2, x2, x3
-	eor x1, x1, x2
+	ldr x1, [x0, #240]
 	str x1, [x0, #592]
+	ldr x1, [x0, #248]
+	str x1, [x0, #600]
+	bl {vg_secp256k1_verify_add}
+	ldr x1, [x0, #608]
+	str x1, [x0, #704]
+	ldr x1, [x0, #616]
+	str x1, [x0, #712]
+	ldr x1, [x0, #624]
+	str x1, [x0, #720]
+	ldr x1, [x0, #632]
+	str x1, [x0, #728]
+	ldr x1, [x0, #640]
+	str x1, [x0, #736]
+	ldr x1, [x0, #648]
+	str x1, [x0, #744]
+	ldr x1, [x0, #656]
+	str x1, [x0, #752]
+	ldr x1, [x0, #664]
+	str x1, [x0, #760]
+	ldr x1, [x0, #672]
+	str x1, [x0, #768]
+	ldr x1, [x0, #680]
+	str x1, [x0, #776]
+	ldr x1, [x0, #688]
+	str x1, [x0, #784]
 	ldr x1, [x0, #696]
-	ldr x2, [x0, #792]
+	str x1, [x0, #792]
+	movz x2, #96, lsl #0
+	mul x2, x19, x2
+	movz x1, #3520, lsl #0
+	add x1, x0, x1
+	sub x1, x1, x2
+	ldr x4, [x0, #608]
+	str x4, [x1, #0]
+	ldr x4, [x0, #616]
+	str x4, [x1, #8]
+	ldr x4, [x0, #624]
+	str x4, [x1, #16]
+	ldr x4, [x0, #632]
+	str x4, [x1, #24]
+	ldr x4, [x0, #640]
+	str x4, [x1, #32]
+	ldr x4, [x0, #648]
+	str x4, [x1, #40]
+	ldr x4, [x0, #656]
+	str x4, [x1, #48]
+	ldr x4, [x0, #664]
+	str x4, [x1, #56]
+	ldr x4, [x0, #672]
+	str x4, [x1, #64]
+	ldr x4, [x0, #680]
+	str x4, [x1, #72]
+	ldr x4, [x0, #688]
+	str x4, [x1, #80]
+	ldr x4, [x0, #696]
+	str x4, [x1, #88]
+	cbnz x19, 21b
+	movz x1, #0, lsl #48
+	str x1, [x0, #512]
+	str x1, [x0, #520]
+	str x1, [x0, #528]
+	str x1, [x0, #536]
+	movz x1, #977, lsl #0
+	movk x1, #1, lsl #32
+	str x1, [x0, #544]
+	movz x1, #0, lsl #48
+	str x1, [x0, #552]
+	str x1, [x0, #560]
+	str x1, [x0, #568]
+	movz x1, #0, lsl #48
+	str x1, [x0, #576]
+	str x1, [x0, #584]
+	str x1, [x0, #592]
+	str x1, [x0, #600]
+	movz x19, #65, lsl #0
+22:
+	sub x19, x19, #1
+	movz x2, #4, lsl #32
+	add x19, x19, x2
+23:
+	ldr x1, [x0, #512]
+	str x1, [x0, #704]
+	ldr x1, [x0, #520]
+	str x1, [x0, #712]
+	ldr x1, [x0, #528]
+	str x1, [x0, #720]
+	ldr x1, [x0, #536]
+	str x1, [x0, #728]
+	ldr x1, [x0, #544]
+	str x1, [x0, #736]
+	ldr x1, [x0, #552]
+	str x1, [x0, #744]
+	ldr x1, [x0, #560]
+	str x1, [x0, #752]
+	ldr x1, [x0, #568]
+	str x1, [x0, #760]
+	ldr x1, [x0, #576]
+	str x1, [x0, #768]
+	ldr x1, [x0, #584]
+	str x1, [x0, #776]
+	ldr x1, [x0, #592]
+	str x1, [x0, #784]
+	ldr x1, [x0, #600]
+	str x1, [x0, #792]
+	bl {vg_secp256k1_verify_add}
+	movz x2, #1, lsl #32
+	sub x19, x19, x2
+	lsr x2, x19, #32
+	cbnz x2, 23b
+	lsl x16, x19, #2
+	add x16, x0, x16
+	ldrb w2, [x16, #1827]
+	add x2, x2, x2
+	ldrb w4, [x16, #1826]
+	add x2, x2, x4
+	add x2, x2, x2
+	ldrb w4, [x16, #1825]
+	add x2, x2, x4
+	add x2, x2, x2
+	ldrb w4, [x16, #1824]
+	add x2, x2, x4
+	sub x3, x2, #8
+	lsr x4, x3, #63
+	movz x9, #0, lsl #0
+	sub x4, x9, x4
+	eor x2, x3, x4
+	sub x2, x2, x4
+	movz x5, #1, lsl #0
+	dup v19.2d, x2
+	dup v28.2d, x5
+	add v18.2d, v28.2d, v28.2d
+	movi v17.2d, #0
+	movi v0.2d, #0
+	movi v1.2d, #0
+	movz x6, #977, lsl #0
+	movk x6, #1, lsl #32
+	mov v2.d[0], x6
+	movz x6, #0, lsl #48
+	mov v2.d[1], x6
+	movi v3.2d, #0
+	movi v4.2d, #0
+	movi v5.2d, #0
+	movz x16, #2848, lsl #0
+	add x16, x0, x16
+	movz x17, #8, lsl #0
+24:
+	add v17.2d, v17.2d, v28.2d
+	cmeq v16.2d, v17.2d, v19.2d
+	ldr q20, [x16, #0]
+	ldr q21, [x16, #16]
+	ldr q22, [x16, #32]
+	ldr q23, [x16, #48]
+	ldr q24, [x16, #64]
+	ldr q25, [x16, #80]
+	bit v0.16b, v20.16b, v16.16b
+	bit v1.16b, v21.16b, v16.16b
+	bit v2.16b, v22.16b, v16.16b
+	bit v3.16b, v23.16b, v16.16b
+	bit v4.16b, v24.16b, v16.16b
+	bit v5.16b, v25.16b, v16.16b
+	add x16, x16, #96
+	sub x17, x17, #1
+	cbnz x17, 24b
+	str q0, [x0, #704]
+	str q1, [x0, #720]
+	str q2, [x0, #736]
+	str q3, [x0, #752]
+	str q4, [x0, #768]
+	str q5, [x0, #784]
+	movz x7, #0, lsl #0
+	ldr x8, [x0, #160]
+	ldr x9, [x0, #168]
+	ldr x10, [x0, #176]
+	ldr x11, [x0, #184]
+	ldr x2, [x0, #736]
+	subs x8, x8, x2
+	ldr x2, [x0, #744]
+	sbcs x9, x9, x2
+	ldr x2, [x0, #752]
+	sbcs x10, x10, x2
+	ldr x2, [x0, #760]
+	sbcs x11, x11, x2
+	sbc x17, x7, x7
+	ldr x2, [x0, #64]
+	and x2, x2, x17
+	adds x8, x8, x2
+	ldr x2, [x0, #72]
+	and x2, x2, x17
+	adcs x9, x9, x2
+	ldr x2, [x0, #80]
+	and x2, x2, x17
+	adcs x10, x10, x2
+	ldr x2, [x0, #88]
+	and x2, x2, x17
+	adcs x11, x11, x2
+	str x8, [x0, #1760]
+	str x9, [x0, #1768]
+	str x10, [x0, #1776]
+	str x11, [x0, #1784]
+	lsl x16, x19, #2
+	add x16, x0, x16
+	ldrb w3, [x16, #1827]
+	sub x3, x3, #1
+	ldr x1, [x0, #736]
+	ldr x2, [x0, #1760]
 	eor x2, x2, x1
 	and x2, x2, x3
 	eor x1, x1, x2
-	str x1, [x0, #600]
-	cbnz x19, 21b
-	ldr x19, [x0, #1760]
+	str x1, [x0, #736]
+	ldr x1, [x0, #744]
+	ldr x2, [x0, #1768]
+	eor x2, x2, x1
+	and x2, x2, x3
+	eor x1, x1, x2
+	str x1, [x0, #744]
+	ldr x1, [x0, #752]
+	ldr x2, [x0, #1776]
+	eor x2, x2, x1
+	and x2, x2, x3
+	eor x1, x1, x2
+	str x1, [x0, #752]
+	ldr x1, [x0, #760]
+	ldr x2, [x0, #1784]
+	eor x2, x2, x1
+	and x2, x2, x3
+	eor x1, x1, x2
+	str x1, [x0, #760]
+	bl {vg_secp256k1_verify_add}
+	cbnz x19, 22b
+	ldp x19, x30, [x0, #480]
 	ret
 	.p2align 6

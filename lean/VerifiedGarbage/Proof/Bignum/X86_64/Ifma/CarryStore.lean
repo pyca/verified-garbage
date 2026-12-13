@@ -2,9 +2,7 @@ module
 
 -- separate module: changes to the carry arithmetic do not recheck the store and memory footprint proofs.
 
-public import VerifiedGarbage.Proof.Bignum.X86_64.Ifma.CarryMask
 public import VerifiedGarbage.Proof.Bignum.X86_64.Ifma.MaskSteps
-public import VerifiedGarbage.Proof.Bignum.X86_64.Ifma.CarryRegs
 import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
 
 @[expose] public section

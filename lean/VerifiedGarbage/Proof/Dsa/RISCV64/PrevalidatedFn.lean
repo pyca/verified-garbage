@@ -37,7 +37,7 @@ def vpContract : Contract isa where
   pub := vContract.pub
 
 theorem setup_ok {s : State} {L : Lay} {key sig : Addr} {d : Nat} {Q : State → Prop}
-    {rest fail : Prog isa} (hL : L.Ok) (hs : ScrL s L) (hr : Regs s L key sig)
+    {rest fail : Prog isa} (hL : L.Ok) (hs : ScrL s L) (hr : Regs s L key sig) (hsw : word s.mem L.S hSig = sig)
     (hlen : word s.mem L.S hLens = pack L.pl L.ql 0 d) (hd : d < 2 ^ 16) (hk : Src s L key (3 * L.pl + L.ql))
     (hK : KeyOk s.mem L key)
     (hrest : ∀ t, KeyOk s.mem L key → Checked s t L key sig d → Kept L s.mem t.mem → Keep ckRegs s t →
@@ -58,7 +58,7 @@ theorem setup_ok {s : State} {L : Lay} {key sig : Addr} {d : Nat} {Q : State →
   have K₂ := K₁.trans (Kept.ofBody hL B₂)
   obtain ⟨ep₂, -, -⟩ := params_kept hk2 K₂
   have k₁₂ := k₁.trans k₂
-  refine WP.seq (WP.mono (setupP_ok hL (hs.congr k₁₂.2.2) (hr₁.keep k₂ B₂) (hk2.keep k₁₂.2.1 k₁₂.2.2)
+  refine WP.seq (WP.mono (setupP_ok hL (hs.congr k₁₂.2.2) (hr₁.keep k₂ B₂) ((kept_sig K₂).trans hsw) (hk2.keep k₁₂.2.1 k₁₂.2.2)
       (by rw [ep₂]; exact hp2) (by rw [ep₂]; exact hpo)) fun t₃ ⟨⟨ip₃, p0₃, ptop₃, inv₃, _, p24₃, pb₃⟩, k₃⟩ => ?_)
   rw [ep₂] at p0₃ p24₃
   rw [eq₁] at q0₂
@@ -83,6 +83,6 @@ theorem prevalidated_correct (s : State) (h : vpContract.pre s) :
     WP.mono (WP.rdwr main) fun t ⟨⟨⟨hp, hra⟩, hpost⟩, _, _, hsp⟩ => ⟨⟨hp, hsp, hra⟩, hpost⟩
   unfold Prevalidated.verify
   exact verifyLike_ok (X := Prevalidated.setup) (V := True)
-    (fun hL hs hr _ h2 hd hk hV hrest _ => setup_ok hL hs hr h2 hd hk (hV trivial) hrest) hp fun _ => hK
+    (fun hL hs hr hsw h2 hd hk hV hrest _ => setup_ok hL hs hr hsw h2 hd hk (hV trivial) hrest) hp fun _ => hK
 
 end VG.Proof.Dsa.RISCV64

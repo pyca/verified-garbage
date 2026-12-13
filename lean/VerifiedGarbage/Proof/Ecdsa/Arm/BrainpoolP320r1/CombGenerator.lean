@@ -100,6 +100,7 @@ theorem top_config (u : Bool := false) :
   bitsEnd := by decide +revert
   bitsApart := by decide +kernel +revert
   encWs := by decide +revert
+  encRow := by decide +revert
   encEntry := by decide +revert
   encH := by decide +revert
 

@@ -6,7 +6,6 @@ import VerifiedGarbage.Proof.Bignum.Arm.WindowBuild
 import VerifiedGarbage.Proof.Framework.Block
 import VerifiedGarbage.Proof.Bignum.Arm.HeaderBridge
 public import VerifiedGarbage.Proof.Bignum.Arm.CombScanState
-import VerifiedGarbage.Proof.Bignum.Arm.CombScanControl
 
 /-! Exactly 32 readonly rows are scanned for every secret comb digit. -/
 

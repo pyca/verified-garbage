@@ -353,9 +353,9 @@ abbrev bodyW : List (Nat × Nat) := [(512, 480), (1344, 32), (1920, 96), (2048, 
 
 /-- `R = [k]Q`, for `k` at `K`'s slot and `Q` affine in `R`'s first two. -/
 theorem body_ok (hL : Law W) {base : Addr} {s : State} (hp : WPre base s) :
-    WP isa (Cfg.body p192) s fun s' => Kc s s' ∧ Unch base bodyW s.mem s'.mem ∧
+    WP isa (Cfg.bodyU p192) s fun s' => Kc s s' ∧ Unch base bodyW s.mem s'.mem ∧
       PtOk base s' (p192.pt RX RY RZ) (mul (wordsVal s.mem base (p192.sl K) 4) (qOf base s)) :=
-  WP.mono (kit.body_ok hL ⟨hp.ws, hp.ap, hp.zero, hp.onep, hp.x, hp.y, hp.on⟩)
+  WP.mono (kit.bodyU_ok hL ⟨hp.ws, hp.ap, hp.zero, hp.onep, hp.x, hp.y, hp.on⟩)
     fun _ ⟨k, u, p⟩ => ⟨k, u, ⟨p.rep, p.x, p.y, p.z⟩⟩
 
 /-! ## The function and its contract -/
@@ -393,7 +393,7 @@ theorem mul_rv (hL : Law W) (s : State) (hs : mulRVc.pre s) :
     VG.Proof.Weierstrass.Point.dec_eq MC.toPoint hL.one_ne_zero (VG.Proof.Weierstrass.Point.fermat_of_law hL) hpR
   suffices h : WP isa Impl.Ecdsa.RISCV64.mulP192 s fun s' => abiPreserved s s' ∧ mulRVc.post s s' by
     obtain ⟨t, s', he, h⟩ := h; exact ⟨t, s', he, h⟩
-  rw [Impl.Ecdsa.RISCV64.mulP192, Window.Cfg.mulFn, show p192.mulSave = 1504 from rfl]
+  rw [Impl.Ecdsa.RISCV64.mulP192, Window.Cfg.mulFnU, show p192.mulSave = 1504 from rfl]
   refine WP.seq (sd_a0 hb hwr' hal (d := 1504) (by decide) (by decide) fun s₁ u₁ => ?_)
   refine sd_a0 (by rw [u₁.gpr]; exact hb) (by rw [u₁.wr]; exact hwr') hal (d := 1512) (by decide)
     (by decide) fun s₂ u₂ => ?_

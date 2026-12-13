@@ -5,9 +5,7 @@ public import VerifiedGarbage.Proof.Ffdh.X86_64.CheckPrivate.Backend
 public import VerifiedGarbage.Proof.Ffdh.X86_64.CheckPublic.Backend
 public import VerifiedGarbage.Proof.Ffdh.X86_64.DerivePublic.Backend
 public import VerifiedGarbage.Proof.Ffdh.X86_64.Exchange.Backend
-public import VerifiedGarbage.Proof.Ffdh.X86_64.Exchange.Safety
 public import VerifiedGarbage.Proof.Ffdh.X86_64.Scrub
-public import VerifiedGarbage.Proof.Ffdh.X86_64.VettedValidation.Correct
 public import VerifiedGarbage.Proof.Ffdh.X86_64.VettedValidation.Verified
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubFillG
 import VerifiedGarbage.Proof.Ffdh.X86_64.CheckDomain.Safety

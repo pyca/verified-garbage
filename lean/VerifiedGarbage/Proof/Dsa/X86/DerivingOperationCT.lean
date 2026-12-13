@@ -26,7 +26,6 @@ public import VerifiedGarbage.Proof.Dsa.X86.CallTiming
 public import VerifiedGarbage.Proof.Dsa.X86.ShapeOperands
 import VerifiedGarbage.Proof.Dsa.X86.Persistent
 public meta import VerifiedGarbage.Proof.Framework.X86.RelCT
-public import VerifiedGarbage.Proof.Dsa.X86.KeyCopyFrame
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Dsa.X86.PointerTiming
 import Mathlib.Tactic.SplitIfs

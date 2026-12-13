@@ -12,7 +12,6 @@ public import VerifiedGarbage.Proof.Ffdh.Arm.CombPrecomputeCore
 public import VerifiedGarbage.Proof.Ffdh.Arm.CombPrecomputeInitialCT
 public import VerifiedGarbage.Proof.Ffdh.Arm.CombPrecomputeMetadataCT
 public import VerifiedGarbage.Proof.Ffdh.Arm.CombPrecomputeState
-public import VerifiedGarbage.Proof.Ffdh.Arm.CombPrecomputeStoreMemory
 public import VerifiedGarbage.Proof.Ffdh.Arm.Context
 public import VerifiedGarbage.Proof.Ffdh.Arm.Frame
 public import VerifiedGarbage.Proof.Ffdh.Arm.IncomingWord
@@ -43,7 +42,6 @@ import VerifiedGarbage.Proof.Bignum.Octets
 import VerifiedGarbage.Proof.Ffdh.Arm.Block
 import VerifiedGarbage.Proof.Ffdh.Arm.CachedSamplePolicy
 import VerifiedGarbage.Proof.Ffdh.Arm.CombPrecomputeArgs
-import VerifiedGarbage.Proof.Ffdh.Arm.CombPrecomputeMem
 import VerifiedGarbage.Proof.Ffdh.Arm.CombPrecomputeMontgomeryOutCT
 import VerifiedGarbage.Proof.Ffdh.Arm.CombPrecomputeProductLoadCT
 import VerifiedGarbage.Proof.Ffdh.Arm.DomainPointers

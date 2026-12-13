@@ -9,6 +9,9 @@ import VerifiedGarbage.Proof.Rsa.Arm.Stage.Slots
 import VerifiedGarbage.Proof.Rsa.KeyBits32
 import VerifiedGarbage.Proof.Framework.Arm.Exec
 import VerifiedGarbage.Proof.Framework.PlainSimp
+import VerifiedGarbage.Proof.Rsa.Arm.RdTwos
+import VerifiedGarbage.Proof.Rsa.Arm.Stage.ViaR5
+import VerifiedGarbage.Proof.Framework.Lit
 
 /-! # `vg_rsa_recover_primes_det` on ARMv7: `b² - 4 n`, its square root and the factors
 
@@ -215,7 +218,7 @@ theorem sqrt_vp {f g : Nat × Nat × Nat → Nat × Nat × Nat} {E : State → P
     h.2.1.sizes.Wle⟩) fun ⟨w1, Wl⟩ => ?_
   have hW : P.W = 2 * P.w + 2 := rfl
   have xl : ∀ σ, AWM P f g σ wR < 2 ^ (32 * P.W) := fun σ => by simp only [AWM]; rd_up; exact sub32_lt _ _ _
-  simp only [sqrt, seqs]
+  simp only [sqrt, seqs, sqFinishC]
   refine toW_vp.seq ?_
   refine (normX_vp (by decide) (by decide) (fun σ _ => by simp only [AWM]; rd_up) (by decide) (by decide)
     (by decide)).seq ?_
@@ -250,7 +253,7 @@ theorem sqrt_vp {f g : Nat × Nat × Nat → Nat × Nat × Nat} {E : State → P
   refine VP.seq (VP.mono (sqEnd_vp (by decide) (by decide)) (fun σ s h => h.2) fun _ _ h => h) ?_
   -- the finish
   have hK0 : P.W / 2 - (P.w + 1) = 0 := by omega_using [hW]
-  refine VP.mono (sqFinish_vp (L := LM4) (LW := [wR, wS, wOne, wZ]) (LS := [sLz, sZ, sOk4, sExact, sLt, sOkDE])
+  refine VP.mono (VP.viaR5 (sqFinish_vp (L := LM4) (LW := [wR, wS, wOne, wZ]) (LS := [sLz, sZ, sOk4, sExact, sLt, sOkDE])
     (v := fun σ => isqrt (nX P (AWM P f g σ wR))) (lz := fun σ => lzX P (AWM P f g σ wR))
     (z := fun σ => if AWM P f g σ wR = 0 then 1 else 0) (by decide) (by decide) (by decide) (by decide) (by decide)
     (by decide) (by decide) (by decide) (fun σ _ => by simp only [DAW, AWb, AWM]; rd_up)
@@ -265,6 +268,7 @@ theorem sqrt_vp {f g : Nat × Nat × Nat → Nat × Nat × Nat} {E : State → P
       have we : 32 * P.W = 32 * (P.W / 2) + 32 * (P.W / 2) := by omega_using [hW]
       rw [we, Nat.pow_add] at b
       exact Nat.lt_of_not_le fun h => Nat.lt_irrefl _ (Nat.lt_of_le_of_lt (Nat.le_trans (Nat.mul_le_mul h h) sq) b)))
+    (fun _ _ _ h r m => Dk.rest h r m) (fun _ _ _ h r m => Dk.rest h r m) (by lit_decide) (by lit_decide))
     (fun σ s ⟨e, h, hv⟩ => ⟨e, h.mono (fun j hj => ⟨hj, rfl⟩)
       (fun j hj => ⟨(show [wR, wS, wOne, wZ] ⊆ wS :: LWQ by decide) hj, rfl⟩)
       (fun d hd => ⟨(show [sLz, sZ, sOk4, sExact, sLt, sOkDE] ⊆ LSQ' by decide) hd, rfl⟩), hv⟩)

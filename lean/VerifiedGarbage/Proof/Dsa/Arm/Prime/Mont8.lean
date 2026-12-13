@@ -9,7 +9,6 @@ public import VerifiedGarbage.Proof.Dsa.Arm.Prime.Mont5
 public import VerifiedGarbage.Proof.Dsa.Arm.Prime.St
 import VerifiedGarbage.Proof.Bignum.Arm.SmallConst
 import VerifiedGarbage.Proof.Bignum.Arm.Store64
-import VerifiedGarbage.Proof.Dsa.Arm.Prime.Mont4
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.Arm.CallF
 import VerifiedGarbage.Proof.Framework.Arm.Exec

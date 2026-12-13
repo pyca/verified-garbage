@@ -9,7 +9,6 @@ import VerifiedGarbage.Proof.Gcm.X86_64.Stitch.Setup
 import VerifiedGarbage.Proof.Gcm.X86_64.Stitch.Aes
 import VerifiedGarbage.Proof.Framework.X86_64.Avx
 import VerifiedGarbage.Proof.Gcm.X86_64.Stitch.Enc
-import VerifiedGarbage.Proof.AesGcmSiv.X86_64.Stitch.Gh
 public import VerifiedGarbage.Proof.Gcm.X86_64.Stitch.Group
 public import VerifiedGarbage.Impl.AesGcmSiv.X86_64Stitch
 public import VerifiedGarbage.Proof.AesGcmSiv.X86_64.Stitch.Spec

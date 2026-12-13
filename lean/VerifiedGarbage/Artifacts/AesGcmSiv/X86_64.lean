@@ -12,7 +12,6 @@ import VerifiedGarbage.Proof.Aes.X86_64.VaesBlocks.Dec
 import VerifiedGarbage.Proof.AesGcmSiv.X86_64.Fn
 import VerifiedGarbage.Proof.AesGcmSiv.X86_64.Keys
 import VerifiedGarbage.Proof.AesGcmSiv.X86_64.Stitch.Ctr
-import VerifiedGarbage.Proof.AesGcmSiv.X86_64.Stitch.Gh
 import VerifiedGarbage.Proof.AesGcmSiv.X86_64.Stitch.SealCT
 import VerifiedGarbage.Proof.AesGcmSiv.X86_64.Stitch.Setup
 import VerifiedGarbage.Proof.Ocb.Spec

@@ -15,7 +15,6 @@ public import VerifiedGarbage.Proof.Dsa.X86_64.Generation.Memory
 public import VerifiedGarbage.Spec.Dsa
 import VerifiedGarbage.Proof.RsaOaep.X86_64.Basic
 import VerifiedGarbage.Proof.Dsa.X86_64.Generation.AttemptStatus
-public import VerifiedGarbage.Proof.Dsa.X86_64.Generation.PConstructPlan
 import VerifiedGarbage.Proof.Dsa.Generation.CandidateWidth
 import VerifiedGarbage.Proof.Dsa.Generation.PReduction
 import VerifiedGarbage.Impl.Dsa.X86_64.Generation.Arguments
@@ -45,7 +44,6 @@ import VerifiedGarbage.Proof.Framework.TaintBatch
 import VerifiedGarbage.TCB.Registration
 public import VerifiedGarbage.Proof.RsaOaep.X86_64.Label
 import VerifiedGarbage.Proof.Dsa.X86_64.Generation.CopyDigest
-import VerifiedGarbage.Proof.Dsa.X86_64.Generation.PHashArgs
 import VerifiedGarbage.Proof.RsaOaep.X86_64.Mgf
 public import VerifiedGarbage.Proof.Dsa.X86_64.Generation.Hash
 

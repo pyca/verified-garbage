@@ -93,7 +93,7 @@ def loadS : List Instr :=
 
 /-- The checks of `r` and `s`, and `s R mod n`. -/
 def scalars : Prog isa :=
-  .seq (.block (c.checkRange (c.sl K) ++ c.checkRange (c.sl PT)))
+  .seq (c.checkRangeC "k" (c.sl K)) <| .seq (c.checkRangeC "pt" (c.sl PT))
     (Mont.mulCall c.SN (c.sl SM') (c.sl PT) (c.sl R2N) c.umaal)
 
 /-- `u` and `v`, from `w R mod n` in `ACC`. -/

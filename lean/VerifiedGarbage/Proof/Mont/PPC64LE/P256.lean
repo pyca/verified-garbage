@@ -2,7 +2,6 @@ module
 
 public import VerifiedGarbage.Impl.Mont.PPC64LE.P256
 public import VerifiedGarbage.Proof.Mont.PPC64LE.Words
-import VerifiedGarbage.Proof.Mont.PPC64LE.Carry
 import VerifiedGarbage.Proof.Mont.PPC64LE.Step
 import VerifiedGarbage.Proof.Framework.PPC64LE.Exec
 import VerifiedGarbage.Proof.Framework.PPC64LE.Carry

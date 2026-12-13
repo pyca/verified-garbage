@@ -34,10 +34,8 @@ import VerifiedGarbage.Proof.Ffdh.Arm.KeySearch.FinishHead
 import VerifiedGarbage.Proof.Ffdh.Arm.KeySearch.Push
 import VerifiedGarbage.Proof.Ffdh.Arm.ParameterSearch.Bounds
 import VerifiedGarbage.Proof.Ffdh.Arm.ParameterSearch.CompareResult
-import VerifiedGarbage.Proof.Ffdh.Arm.ParameterSearch.FieldMemory
 import VerifiedGarbage.Proof.Ffdh.Arm.ParameterSearch.Live
 import VerifiedGarbage.Proof.Ffdh.Arm.ParameterSearch.Memory
-import VerifiedGarbage.Proof.Ffdh.Arm.ParameterSearch.Packed
 import VerifiedGarbage.Proof.Ffdh.Arm.ParameterSearch.Step
 import VerifiedGarbage.Proof.Ffdh.SievedBounds
 import VerifiedGarbage.Proof.Framework.Arm.Contract

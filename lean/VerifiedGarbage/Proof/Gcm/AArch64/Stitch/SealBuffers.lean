@@ -22,7 +22,6 @@ public import VerifiedGarbage.Proof.Gcm.AArch64.Stitch.Weave
 public import VerifiedGarbage.Proof.Framework.AArch64.InterleaveFootprints
 import all Init.Data.Nat.Bitwise.Basic
 public import VerifiedGarbage.Proof.Gcm.AArch64.Stitch.Ok
-import VerifiedGarbage.Proof.Gcm.AArch64.Stitch.Loop
 public import VerifiedGarbage.Proof.Framework.AArch64.Call
 
 @[expose] public section

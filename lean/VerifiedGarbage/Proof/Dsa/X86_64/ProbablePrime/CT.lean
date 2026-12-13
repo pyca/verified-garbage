@@ -1,6 +1,5 @@
 module
 
-public import VerifiedGarbage.Proof.Dsa.X86_64.Generation.PrimePreparation
 import VerifiedGarbage.Proof.Framework.X86_64.CallBody
 
 import VerifiedGarbage.Proof.Framework.X86_64.FrameAlloc

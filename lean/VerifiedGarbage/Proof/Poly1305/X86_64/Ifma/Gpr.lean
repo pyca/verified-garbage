@@ -2,7 +2,6 @@ module
 
 public import VerifiedGarbage.Impl.Poly1305.X86_64.Ifma
 public import VerifiedGarbage.Proof.Framework.PowLit
-public import VerifiedGarbage.Proof.Poly1305.X86_64.Avx512.Bound
 public import VerifiedGarbage.Proof.Poly1305.X86_64.Avx512.Load
 public import VerifiedGarbage.Proof.Poly1305.X86_64.Avx512.Sym
 public import VerifiedGarbage.Proof.Poly1305.X86_64.Avx512.VKeep

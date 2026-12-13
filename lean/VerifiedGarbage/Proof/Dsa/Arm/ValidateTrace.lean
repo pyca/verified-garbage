@@ -6,6 +6,7 @@ import VerifiedGarbage.Proof.Framework.RelCTAssoc
 public import VerifiedGarbage.Proof.Dsa.Arm.Leaves
 import VerifiedGarbage.Proof.Dsa.Arm.ArithCall
 import VerifiedGarbage.Proof.Framework.KernelRfl
+import VerifiedGarbage.Proof.Dsa.Arm.ViaR0
 
 /-! ### `Dsa.Arm.CoreTrace`, which this module and modules that import it used -/
 
@@ -519,14 +520,14 @@ theorem ptrEq_slot {s₁ s₂ u₁ u₂ : State} {base : Addr} {n i : Nat} {p : 
     pointerValue_keep (R₂.gpr .r12 (by decide)) (Outs.of_slot O₂ hi hn) arith_hdr hp]
   exact he
 
-theorem range_trace {s₁ s₂ : State} {base : Addr} {size₁ size₂ len n : Nat} {modulus : Field} {input : Pointer}
+theorem rangeBody_trace {s₁ s₂ : State} {base : Addr} {size₁ size₂ len n : Nat} {modulus : Field} {input : Pointer}
     (hs₁ : Ws s₁ base size₁) (hs₂ : Ws s₂ base size₂) (hz₁ : 12016 ≤ size₁) (hz₂ : 12016 ≤ size₂) (w : Width len n)
     (Rq₁ : Ready s₁ base (.input modulus) len) (Rq₂ : Ready s₂ base (.input modulus) len)
     (Ri₁ : Ready s₁ base input len) (hem : PtrEq base s₁ s₂ (.input modulus)) (hei : PtrEq base s₁ s₂ input)
     (aboveOne : Bool) :
-    SameTrace isa (Validate.range len modulus input aboveOne) s₁ s₂ := by
+    SameTrace isa (Validate.rangeBody len modulus input aboveOne) s₁ s₂ := by
   obtain ⟨n0, n48, hl, hl'⟩ := w.bounds
-  unfold Validate.range
+  unfold Validate.rangeBody
   dsimp only
   rw [← w.n_eq]
   refine SameTrace.seq (load_trace hs₁ hs₂ (by omega_using [hz₁]) (by omega_using [hz₂]) Rq₁.ok hem)
@@ -538,43 +539,97 @@ theorem range_trace {s₁ s₂ : State} {base : Addr} {size₁ size₂ len n : N
   · exact RelCT.block_nil fun _ _ h => h
   · exact lowerTwo_relCT n
 
-theorem zero_trace {s₁ s₂ : State} {base : Addr} {size₁ size₂ len : Nat} {input : Pointer}
+theorem PtrEq.of_entry {s₁ s₂ u₁ u₂ : State} {base : Addr} {p : Pointer} (hp : PtrOk p)
+    (he : PtrEq base s₁ s₂ p) (K₁ : Rest [.r0, .lr] s₁ u₁) (M₁ : u₁.mem = s₁.mem)
+    (K₂ : Rest [.r0, .lr] s₂ u₂) (M₂ : u₂.mem = s₂.mem) : PtrEq base u₁ u₂ p := by
+  unfold PtrEq
+  rw [pointerValue_keep (K₁.gpr .r12 (by decide)) (rs := []) (fun _ _ => by rw [M₁]) (fun _ h => nomatch h) hp,
+    pointerValue_keep (K₂.gpr .r12 (by decide)) (rs := []) (fun _ _ => by rw [M₂]) (fun _ h => nomatch h) hp]
+  exact he
+
+theorem range_trace {s₁ s₂ : State} {base : Addr} {size₁ size₂ len n : Nat} {modulus : Field} {input : Pointer}
+    (hs₁ : Ws s₁ base size₁) (hs₂ : Ws s₂ base size₂) (hz₁ : 12016 ≤ size₁) (hz₂ : 12016 ≤ size₂) (w : Width len n)
+    (Rq₁ : Ready s₁ base (.input modulus) len) (Rq₂ : Ready s₂ base (.input modulus) len)
+    (Ri₁ : Ready s₁ base input len) (hem : PtrEq base s₁ s₂ (.input modulus)) (hei : PtrEq base s₁ s₂ input)
+    (aboveOne : Bool) :
+    SameTrace isa (Validate.range len modulus input aboveOne) s₁ s₂ :=
+  viaR0_trace fun _ _ K₁ M₁ K₂ M₂ => rangeBody_trace (hs₁.of_rest K₁ (by decide)) (hs₂.of_rest K₂ (by decide))
+    hz₁ hz₂ w (Rq₁.of_entry K₁ M₁) (Rq₂.of_entry K₂ M₂) (Ri₁.of_entry K₁ M₁)
+    (hem.of_entry Rq₁.ok K₁ M₁ K₂ M₂) (hei.of_entry Ri₁.ok K₁ M₁ K₂ M₂) aboveOne
+
+theorem zeroBody_trace {s₁ s₂ : State} {base : Addr} {size₁ size₂ len : Nat} {input : Pointer}
     (hs₁ : Ws s₁ base size₁) (hs₂ : Ws s₂ base size₂) (hz₁ : 12016 ≤ size₁) (hz₂ : 12016 ≤ size₂)
     (hp : PtrOk input) (hei : PtrEq base s₁ s₂ input) (want : Bool) :
-    SameTrace isa (Validate.zero len input want) s₁ s₂ := by
-  unfold Validate.zero
+    SameTrace isa (Validate.zeroBody len input want) s₁ s₂ := by
+  unfold Validate.zeroBody
   exact loadThen_trace hs₁ hs₂ (by omega_using [hz₁]) (by omega_using [hz₂]) hp hei
     (relCT_T10 ((checkZero_relCT _ _ _ want).mono (fun _ _ h => h) fun _ _ _ => trivial))
 
-theorem isOne_trace {s₁ s₂ : State} {base : Addr} {size₁ size₂ len : Nat} {input : Pointer}
+theorem isOneBody_trace {s₁ s₂ : State} {base : Addr} {size₁ size₂ len : Nat} {input : Pointer}
     (hs₁ : Ws s₁ base size₁) (hs₂ : Ws s₂ base size₂) (hz₁ : 12016 ≤ size₁) (hz₂ : 12016 ≤ size₂)
     (hp : PtrOk input) (hei : PtrEq base s₁ s₂ input) :
-    SameTrace isa (Validate.isOne len input) s₁ s₂ := by
-  unfold Validate.isOne
+    SameTrace isa (Validate.isOneBody len input) s₁ s₂ := by
+  unfold Validate.isOneBody
   exact loadThen_trace hs₁ hs₂ (by omega_using [hz₁]) (by omega_using [hz₂]) hp hei
     (relCT_T10 ((RelCT.seq (setConst_relCT _ _ _) (relCT_T10 (equalAcc_relCT _ _ _))).mono
       (fun _ _ h => h) fun _ _ _ => trivial))
 
-theorem equalValues_trace {s₁ s₂ : State} {base : Addr} {size₁ size₂ len n : Nat} {a b : Pointer}
+theorem equalValuesBody_trace {s₁ s₂ : State} {base : Addr} {size₁ size₂ len n : Nat} {a b : Pointer}
     (hs₁ : Ws s₁ base size₁) (hs₂ : Ws s₂ base size₂) (hz₁ : 12016 ≤ size₁) (hz₂ : 12016 ≤ size₂) (w : Width len n)
     (Ra₁ : Ready s₁ base a len) (Ra₂ : Ready s₂ base a len) (Rb₁ : Ready s₁ base b len)
     (hea : PtrEq base s₁ s₂ a) (heb : PtrEq base s₁ s₂ b) :
-    SameTrace isa (Validate.equalValues len a b) s₁ s₂ := by
-  unfold Validate.equalValues
+    SameTrace isa (Validate.equalValuesBody len a b) s₁ s₂ := by
+  unfold Validate.equalValuesBody
   dsimp only
   rw [← w.n_eq]
   exact SameTrace.assoc (twoLoads_trace hs₁ hs₂ hz₁ hz₂ w Ra₁ Ra₂ Rb₁ hea heb
     ((equalAcc_relCT _ _ _).mono (fun _ _ h => h) fun _ _ _ => trivial))
 
-theorem minus_trace {s₁ s₂ : State} {base : Addr} {size₁ size₂ len n m₁ m₂ amount output : Nat} {modulus : Field}
+theorem minusBody_trace {s₁ s₂ : State} {base : Addr} {size₁ size₂ len n m₁ m₂ amount output : Nat} {modulus : Field}
     (P₁ : OpPre s₁ base size₁ len n m₁ modulus) (P₂ : OpPre s₂ base size₂ len n m₂ modulus)
     (hem : PtrEq base s₁ s₂ (.input modulus)) :
-    SameTrace isa (Validate.minus len modulus amount output) s₁ s₂ := by
-  unfold Validate.minus
+    SameTrace isa (Validate.minusBody len modulus amount output) s₁ s₂ := by
+  unfold Validate.minusBody
   dsimp only
   rw [← P₁.w.n_eq]
   refine SameTrace.seq (setup_trace P₁ P₂ hem) (setup_ok P₁.ws P₁.hz P₁.w P₁.R P₁.hm P₁.hm1 P₁.hodd)
     (setup_ok P₂.ws P₂.hz P₁.w P₂.R P₂.hm P₂.hm1 P₂.hodd) fun u₁ u₂ ⟨c₁, _⟩ ⟨c₂, _⟩ => ?_
   exact SameTrace.of_relCT (RelCT.seq (modulusMinus_relCT _ _) (store_relCT _ _)) (agree0 c₁.ws c₂.ws)
+
+
+theorem zero_trace {s₁ s₂ : State} {base : Addr} {size₁ size₂ len : Nat} {input : Pointer}
+    (hs₁ : Ws s₁ base size₁) (hs₂ : Ws s₂ base size₂) (hz₁ : 12016 ≤ size₁) (hz₂ : 12016 ≤ size₂)
+    (hp : PtrOk input) (hei : PtrEq base s₁ s₂ input) (want : Bool) :
+    SameTrace isa (Validate.zero len input want) s₁ s₂ :=
+  viaR0_trace fun _ _ K₁ M₁ K₂ M₂ => zeroBody_trace (hs₁.of_rest K₁ (by decide)) (hs₂.of_rest K₂ (by decide))
+    hz₁ hz₂ hp (hei.of_entry hp K₁ M₁ K₂ M₂) want
+
+theorem isOne_trace {s₁ s₂ : State} {base : Addr} {size₁ size₂ len : Nat} {input : Pointer}
+    (hs₁ : Ws s₁ base size₁) (hs₂ : Ws s₂ base size₂) (hz₁ : 12016 ≤ size₁) (hz₂ : 12016 ≤ size₂)
+    (hp : PtrOk input) (hei : PtrEq base s₁ s₂ input) :
+    SameTrace isa (Validate.isOne len input) s₁ s₂ :=
+  viaR0_trace fun _ _ K₁ M₁ K₂ M₂ => isOneBody_trace (hs₁.of_rest K₁ (by decide)) (hs₂.of_rest K₂ (by decide))
+    hz₁ hz₂ hp (hei.of_entry hp K₁ M₁ K₂ M₂)
+
+theorem equalValues_trace {s₁ s₂ : State} {base : Addr} {size₁ size₂ len n : Nat} {a b : Pointer}
+    (hs₁ : Ws s₁ base size₁) (hs₂ : Ws s₂ base size₂) (hz₁ : 12016 ≤ size₁) (hz₂ : 12016 ≤ size₂) (w : Width len n)
+    (Ra₁ : Ready s₁ base a len) (Ra₂ : Ready s₂ base a len) (Rb₁ : Ready s₁ base b len)
+    (hea : PtrEq base s₁ s₂ a) (heb : PtrEq base s₁ s₂ b) :
+    SameTrace isa (Validate.equalValues len a b) s₁ s₂ :=
+  viaR0_trace fun _ _ K₁ M₁ K₂ M₂ => equalValuesBody_trace (hs₁.of_rest K₁ (by decide))
+    (hs₂.of_rest K₂ (by decide)) hz₁ hz₂ w (Ra₁.of_entry K₁ M₁) (Ra₂.of_entry K₂ M₂) (Rb₁.of_entry K₁ M₁)
+    (hea.of_entry Ra₁.ok K₁ M₁ K₂ M₂) (heb.of_entry Rb₁.ok K₁ M₁ K₂ M₂)
+
+theorem OpPre.of_entry {s u : State} {base : Addr} {size len n m : Nat} {modulus : Field}
+    (P : OpPre s base size len n m modulus) (K : Rest [.r0, .lr] s u) (M : u.mem = s.mem) :
+    OpPre u base size len n m modulus :=
+  ⟨P.ws.of_rest K (by decide), P.hz, P.w, P.R.of_entry K M, (operand_of_entry P.R K M).trans P.hm, P.hm1, P.hodd⟩
+
+theorem minus_trace {s₁ s₂ : State} {base : Addr} {size₁ size₂ len n m₁ m₂ amount output : Nat} {modulus : Field}
+    (P₁ : OpPre s₁ base size₁ len n m₁ modulus) (P₂ : OpPre s₂ base size₂ len n m₂ modulus)
+    (hem : PtrEq base s₁ s₂ (.input modulus)) :
+    SameTrace isa (Validate.minus len modulus amount output) s₁ s₂ :=
+  viaR0_trace fun _ _ K₁ M₁ K₂ M₂ => minusBody_trace (P₁.of_entry K₁ M₁) (P₂.of_entry K₂ M₂)
+    (hem.of_entry P₁.R.ok K₁ M₁ K₂ M₂)
 
 end VG.Proof.Dsa.Arm

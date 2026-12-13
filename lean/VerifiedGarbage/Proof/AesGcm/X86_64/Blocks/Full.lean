@@ -13,7 +13,6 @@ import VerifiedGarbage.Proof.AesGcm.X86_64.Env
 import VerifiedGarbage.Proof.Framework.X86_64.Straight
 import VerifiedGarbage.Proof.Gcm.Split
 import VerifiedGarbage.Proof.AesGcm.X86_64.Fn
-public import VerifiedGarbage.Proof.AesGcm.X86_64.Blocks.Mid
 public import VerifiedGarbage.Proof.AesGcm.X86_64.Callee
 import VerifiedGarbage.Proof.Framework.AddrArith
 

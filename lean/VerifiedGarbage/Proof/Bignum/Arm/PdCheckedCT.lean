@@ -6,7 +6,6 @@ public import VerifiedGarbage.Impl.Bignum.Arm.PdFn
 public import VerifiedGarbage.Proof.Bignum.Arm.PdBodyInput
 public import VerifiedGarbage.Proof.Bignum.Arm.PdChecks
 public import VerifiedGarbage.Proof.Bignum.Arm.PdImport
-import VerifiedGarbage.Proof.Bignum.Arm.PdChecksCT
 import VerifiedGarbage.Proof.Bignum.Arm.PdApplyCT
 import VerifiedGarbage.Proof.Bignum.Arm.PdFailCT
 import VerifiedGarbage.Proof.Bignum.Arm.PrecomputeCT

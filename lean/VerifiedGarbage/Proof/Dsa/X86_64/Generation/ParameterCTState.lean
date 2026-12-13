@@ -98,7 +98,6 @@ meta import VerifiedGarbage.Proof.Bignum.X86_64.CTMain
 meta import VerifiedGarbage.Impl.Dsa.X86_64.Generation.PHash
 public import VerifiedGarbage.Impl.Dsa.X86_64.Generation.PShape
 import VerifiedGarbage.Proof.Dsa.X86_64.Generation.HashShape
-import VerifiedGarbage.Proof.Dsa.X86_64.Generation.PHashArgs
 meta import VerifiedGarbage.Impl.Dsa.X86_64.Generation.PShape
 public import VerifiedGarbage.Impl.Dsa.X86_64.Generation.CandidateWidth
 public import VerifiedGarbage.Spec.Dsa

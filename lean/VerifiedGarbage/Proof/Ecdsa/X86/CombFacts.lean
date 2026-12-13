@@ -159,6 +159,7 @@ theorem combCT : CombSCT p256Comb p256d 18 2 where
     exact ⟨NoSp.of_all (by lit_decide), by lit_decide⟩
   short := rfl
   woven := rfl
+  looped := rfl
   fix := fun _ _ _ h => by
     cases h
     change RelCT isa _ fixCode _

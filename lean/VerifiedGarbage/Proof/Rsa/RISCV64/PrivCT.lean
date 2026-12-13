@@ -9,7 +9,6 @@ import VerifiedGarbage.Proof.Bignum.RISCV64.PubCT
 import VerifiedGarbage.Proof.Bignum.RISCV64.CrtCorrect
 import VerifiedGarbage.Proof.Framework.RISCV64.RelCT
 import VerifiedGarbage.Proof.Framework.Covers
-public import VerifiedGarbage.Proof.Rsa.RISCV64.PrivPubCall
 public import VerifiedGarbage.Proof.Rsa.PrivCheck
 public import VerifiedGarbage.Proof.Rsa.Contract
 meta import VerifiedGarbage.Proof.Rsa.Contract

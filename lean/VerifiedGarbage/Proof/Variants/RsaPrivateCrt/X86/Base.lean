@@ -34,9 +34,7 @@ public import VerifiedGarbage.Proof.Bignum.X86.PrecomputeVerified
 public import VerifiedGarbage.Proof.Bignum.X86.PrecomputeInstalled
 public import VerifiedGarbage.Proof.Bignum.X86.PrecomputeOperation
 public import VerifiedGarbage.Proof.Bignum.X86.PrecomputedArgumentsEq
-public import VerifiedGarbage.Proof.Bignum.X86.PrecomputedExponentArgs
 public import VerifiedGarbage.Proof.Bignum.X86.PrecomputedInstalled
-public import VerifiedGarbage.Proof.Bignum.X86.PrecomputedPostFrame
 public import VerifiedGarbage.Proof.Bignum.X86.PrecomputedResources
 public import VerifiedGarbage.Proof.Bignum.X86.PublicArgs
 public import VerifiedGarbage.Proof.Bignum.X86.PublicRt.Top
@@ -114,7 +112,6 @@ public import VerifiedGarbage.Proof.Rsa.X86.PrivCompareStep
 public import VerifiedGarbage.Proof.Rsa.X86.PrivContract
 public import VerifiedGarbage.Proof.Rsa.X86.PrivContractInput
 public import VerifiedGarbage.Proof.Rsa.X86.PrivCrtCall
-public import VerifiedGarbage.Proof.Rsa.X86.PrivEntryReady
 public import VerifiedGarbage.Proof.Rsa.X86.PrivFn
 public import VerifiedGarbage.Proof.Rsa.X86.PrivFnTiming
 public import VerifiedGarbage.Proof.Rsa.X86.PrivLocalArgument

@@ -36,8 +36,9 @@ entry and, as `vg_dsa_verify_prevalidated` does (`PrevalidatedCT.lean`), of
 the checks of the key only the sizes, then sets up the working spaces
 (`setupQ`, `setupP`) and runs `PrevalidatedSign.body`. Its levels up to the
 sizes' branch are signing's (`SignCT.lean`), failing to `zeroOut`. The sizes'
-passing side `XRsp` is cut at 0, 2 (after `enterQ; ptrQ`), 11 (after
-`enterP; ptrP`), 18 (before `minv` and `rr`) and 26 (before `setMask`); from 27 on it is signing's tail
+passing side `XRsp` is cut at 0, 2 (after `enterQ; ptrQ`), the call of
+`setupPBody` at 9 (`setupPCall_at`), 10 (after it, for the load of `ra`) and
+11 (before `setMask`); from 12 on it is signing's tail
 (`tail_rel`), whose phase `TS` holds since the precondition makes the
 domain valid (`km_of`) and `setMask` leaves a mask in `hMask`.
 -/
@@ -161,29 +162,20 @@ theorem pinsRsp_2 : Pins (At ΦRsp FRsp 2) [.s6, .s11, .ra, .a7, .s5, .t0, .s7, 
     exact WP.mono (ptrQ_ok B1.scr B1.ok B1.regs) fun _ ⟨⟨a7, a8, m'⟩, k'⟩ =>
       ((B1.keepM k' m').fixB.app (fix_envQ (iq.keep k'))).app ⟨a7, a8, trivial⟩
 
-theorem pinsRsp_11 : Pins (At ΦRsp FRsp 11) [.s6, .s11, .ra, .a7, .s5, .t0, .s7, .s8] :=
-  pins_at_fix (fun v => fixB v ++ envP v ++ [(.s7, v.key), (.s8, BitVec.ofNat 64 v.L.pl)])
-    (fun _ => rfl) fun _ _ h =>
-    WP.of_flat (c := .seq setupQ (.seq (.block enterP) (.block ptrP))) rfl
-      (WP.seq (WP.mono (setupQ_P1 (onRsp _ _ h) (kmR h)) fun _ hs => by
-        have B := hs.1.1.1
-        refine WP.seq (WP.mono (enterP_ok B.ok B.scr B.regs) fun _ ⟨⟨ip, m⟩, k⟩ => ?_)
-        have B1 := B.keepM k m
-        exact WP.mono (ptrP_ok B1.scr B1.ok B1.regs) fun _ ⟨⟨a7, a8, m'⟩, k'⟩ =>
-          ((B1.keepM k' m').fixB.app (fix_envP (ip.keep k'))).app ⟨a7, a8, trivial⟩))
+/-- `setupQ`'s states, in `R3`'s phase. -/
+theorem semR3sp {v : VD} {u : State} (h : At ΦRsp FRsp 9 v u) : SR3 v u :=
+  at_sem (M := SR3) (fun _ _ h' => WP.of_flat (c := setupQ) rfl (setupQ_P1 (onRsp _ _ h') (kmR h'))) h
 
-/-- `minv` and `rr`, in the P space. -/
-theorem relRsp_18 : RelCT isa (Two (At ΦRsp FRsp 18)) (seg FRsp 18 26) fun _ _ => True :=
-  rrQ_at (B := fun v => v.L.S) (Z := fun v => v.L.qOff) (w := fun v => v.L.wp) (N := fun v => v.p) rfl
-    fun _ _ h => at_sem (M := fun v u => RrPre u v.L.S v.L.qOff v.L.wp v.p) (fun _ _ h => WP.of_flat
-      (c := .seq setupQ (.seq (.block enterP) (.seq (.block ptrP) (loadArr 0)))) rfl
-      (WP.seq (WP.mono (setupQ_P1 (onRsp _ _ h) (kmR h)) fun _ hs => loadP_SR3 hs))) h
+theorem pinsRsp_10 : Pins (At ΦRsp FRsp 10) [.s6] :=
+  pins_at_fix (fun v => [(.s6, v.L.S)]) (fun _ => rfl) fun _ _ h =>
+    WP.of_flat (c := .seq setupQ (.call "vg_dsa_setup_p" setupPBody)) rfl
+      (WP.seq (WP.mono (setupQ_P1 (onRsp _ _ h) (kmR h)) fun _ hs => setupPCall_SR3 hs))
 
 /-- The working spaces set up. -/
 theorem setup_CK {v : VD} {s : State} (h : ΦRsp v s) : WP isa (.seq setupQ setupP) s (CK v) :=
   WP.seq (WP.mono (setupQ_P1 (onRsp _ _ h) (kmR h)) fun _ hs => (setupP_SR3 hs).mono fun _ ⟨c, _⟩ => c)
 
-theorem pinsRsp_26 : Pins (At ΦRsp FRsp 26) [.s6, .s11, .ra, .a7, .s5, .t0] :=
+theorem pinsRsp_11 : Pins (At ΦRsp FRsp 11) [.s6, .s11, .ra, .a7, .s5, .t0] :=
   pins_at_fix (fun v => fixB v ++ envP v) (fun _ => rfl) fun _ _ h =>
     WP.of_flat (c := .seq setupQ setupP) (by decide +kernel) ((setup_CK h).mono fun _ c => fix_CK c)
 
@@ -210,17 +202,17 @@ theorem setMask_TS {v : VD} {s : State} (h : ΦRsp v s) :
   rw [mask_word0 hL wo, ku.gpr (by decide)]
   exact c.inv
 
-theorem drop27 : FRsp.drop 27 = FTl := by kernel_rfl
+theorem drop12 : FRsp.drop 12 = FTl := by kernel_rfl
 
 theorem XRsp_rel : RelCT isa (Two ΦRsp) XRsp fun _ _ => True := by
   refine chain_start (chain_cons runRsp (m := 2) (by decide) (two_taint _ pinsRsp_0 (by taint_decide)) ?_)
-  refine chain_cons runRsp (m := 11) (by decide) (two_taint _ pinsRsp_2 (by taint_decide)) ?_
-  refine chain_cons runRsp (m := 18) (by decide) (two_taint _ pinsRsp_11 (by taint_decide)) ?_
-  refine chain_cons runRsp (m := 26) (by decide) relRsp_18 ?_
-  refine chain_cons runRsp (m := 27) (by decide) (two_taint _ pinsRsp_26 (by taint_decide)) ?_
-  rw [drop27]
-  exact relCT_flat (tail_rel (run_drop runRsp drop27) fun _ _ h =>
-    at_sem (Φ := ΦRsp) (F := FRsp) (n := 27) (M := TS)
+  refine chain_cons runRsp (m := 9) (by decide) (two_taint _ pinsRsp_2 (by taint_decide)) ?_
+  refine chain_cons runRsp (m := 10) (by decide) (setupPCall_at rfl fun _ _ h => semR3sp h) ?_
+  refine chain_cons runRsp (m := 11) (by decide) (two_taint _ pinsRsp_10 (by taint_decide)) ?_
+  refine chain_cons runRsp (m := 12) (by decide) (two_taint _ pinsRsp_11 (by taint_decide)) ?_
+  rw [drop12]
+  exact relCT_flat (tail_rel (run_drop runRsp drop12) fun _ _ h =>
+    at_sem (Φ := ΦRsp) (F := FRsp) (n := 12) (M := TS)
       (fun _ _ h' => WP.of_flat (c := .seq setupQ (.seq setupP (.block PrevalidatedSign.setMask)))
         (by decide +kernel) (setMask_TS h')) h)
 

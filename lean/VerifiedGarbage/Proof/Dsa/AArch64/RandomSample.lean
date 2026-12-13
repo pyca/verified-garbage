@@ -11,7 +11,6 @@ import VerifiedGarbage.Proof.Dsa.Encoding
 public import VerifiedGarbage.Proof.Dsa.AArch64.RandomState
 public import VerifiedGarbage.Spec.Dsa.Random
 public import VerifiedGarbage.Proof.Dsa.AArch64.RandomDrawControl
-public import VerifiedGarbage.Proof.Dsa.AArch64.RandomMask
 public import VerifiedGarbage.Proof.Bignum.AArch64.PubSetup
 public import VerifiedGarbage.Proof.Dsa.DomainShape
 import VerifiedGarbage.Proof.Dsa.AArch64.RandomMemory

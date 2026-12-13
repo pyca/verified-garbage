@@ -6,7 +6,6 @@ public import VerifiedGarbage.Proof.Dsa.Generation.RefillSeed
 public import VerifiedGarbage.Proof.Dsa.X86_64.Generation.Arith
 public import VerifiedGarbage.Proof.Dsa.X86_64.Generation.Hashes
 public import VerifiedGarbage.Proof.Dsa.X86_64.Generation.RefillOutcome
-public import VerifiedGarbage.Proof.Dsa.X86_64.Generation.SeedOutcome
 public import VerifiedGarbage.Spec.Dsa
 import VerifiedGarbage.Proof.Bignum.X86_64.CrtSel
 import VerifiedGarbage.Proof.Bignum.X86_64.MontSq

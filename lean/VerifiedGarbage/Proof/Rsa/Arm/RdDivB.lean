@@ -9,6 +9,8 @@ import VerifiedGarbage.Proof.Rsa.Arm.KdNorm
 import VerifiedGarbage.Proof.Framework.PlainSimp
 import VerifiedGarbage.Proof.Rsa.Arm.RdTwos
 import VerifiedGarbage.Proof.Rsa.Arm.KeyWs
+import VerifiedGarbage.Proof.Rsa.Arm.Stage.ViaR5
+import VerifiedGarbage.Proof.Framework.Lit
 
 /-! # `vg_rsa_recover_primes_det` on ARMv7: `b - 1` by words
 
@@ -587,13 +589,15 @@ theorem divB_vp {f g : Nat × Nat × Nat → Nat × Nat × Nat} {E : State → P
   obtain pos : 0 < KSt P := by simp only [KSt]; omega_using []
   obtain hx : ∀ σ, E σ → ABd P f g σ aM1 < 2 ^ (32 * P.w) ∧ ABd P f g σ aD < 2 ^ (32 * P.w) := fun σ _ => by
     simp only [ABd]; rd_ev; exact ⟨(m1V_facts σ).2.1, (m1V_facts σ).2.2⟩
-  simp only [divB, divBW, seqs]
-  refine divBPre_vp.seq ((wlen_vp (by decide) (by decide)).seq (VP.seq
+  simp only [divB, divBFront, seqs]
+  refine VP.seq (VP.viaR5 (divBPre_vp.seq ((wlen_vp (by decide) (by decide)).seq (VP.seq
     (G := fun σ s => E σ ∧ (KS P σ (ABd P f g σ) LBd (SK (P := P) (ABd P f g σ) 0) LWBw
       (VK (P := P) (VA P f g σ) (ABd P f g σ) 0) [sWs, sTk, sLt, sOkDE] s ∧ Ws s P.B P.Z P.W 22)) ?_
-    (VP.seq (VP.count (E := E) (I := fun k σ s => KS P σ (ABd P f g σ) LBd (SK (P := P) (ABd P f g σ) k) LWBw
+    (VP.count (E := E) (I := fun k σ s => KS P σ (ABd P f g σ) LBd (SK (P := P) (ABd P f g σ) k) LWBw
       (VK (P := P) (VA P f g σ) (ABd P f g σ) k) [sWs, sTk, sLt, sOkDE] s ∧ Ws s P.B P.Z P.W 22) pos
-      fun k hk => stage_vp hk (by decide) hx) ?_)))
+      fun k hk => stage_vp hk (by decide) hx))))
+    (fun _ _ _ h r m => Dk.rest h r m) (fun _ _ _ h r m => ⟨h.1, h.2.1.of_rest r m (by decide), h.2.2.rest r⟩)
+    (by lit_decide) (by lit_decide)) ?_
   · refine widenB_vp.mono (fun _ _ h => h) fun σ s ⟨e, h, hv⟩ =>
       ⟨e, h.mono (fun j hj => ⟨hj, rfl⟩) (fun j hj => ?_) (fun d hd => ?_), hv⟩
     · refine ⟨hj, ?_⟩

@@ -24,6 +24,7 @@ public import VerifiedGarbage.Proof.Framework.Bswap
 public import VerifiedGarbage.Spec.Ecdsa.Generic
 public import VerifiedGarbage.Spec.Dsa
 import VerifiedGarbage.Proof.Framework.Arm.Exec
+public import VerifiedGarbage.Proof.Dsa.Arm.ViaR0
 
 /-! ### `Dsa.Arm.CoreOps`, which this module and modules that import it used -/
 
@@ -1234,10 +1235,10 @@ theorem andFlag_mask {s : State} {base : Addr} {size : Nat} (hs : Ws s base size
       maskW base t = maskW base s &&& s.gpr .r2 ∧ Rest [.r4] s t ∧ Outside base 116 4 s.mem t.mem :=
   andFlag_ok hs (flag := 116) (by omega_using [hz]) (by decide)
 
-theorem range_ok {s : State} {base : Addr} {size len n : Nat} {modulus : Field} {input : Pointer}
+theorem rangeBody_ok {s : State} {base : Addr} {size len n : Nat} {modulus : Field} {input : Pointer}
     (hs : Ws s base size) (hz : 12016 ≤ size) (w : Width len n) (Rq : Ready s base (.input modulus) len)
     (Ri : Ready s base input len) (aboveOne : Bool) :
-    WP isa (Validate.range len modulus input aboveOne) s fun t =>
+    WP isa (Validate.rangeBody len modulus input aboveOne) s fun t =>
       maskW base t = maskW base s &&& mask32 ((if aboveOne then 1 else 0) < operand base s input len ∧
         operand base s input len < operand base s (.input modulus) len) ∧
       Stage base s t 116 4 := by
@@ -1246,7 +1247,7 @@ theorem range_ok {s : State} {base : Addr} {size len n : Nat} {modulus : Field} 
   obtain s0 := slot_lt (i := 0) n48 (by decide)
   obtain s8 := slot_lt (i := 8) n48 (by decide)
   obtain s10 := slot_lt (i := 10) n48 (by decide)
-  unfold Validate.range
+  unfold Validate.rangeBody
   dsimp only
   rw [← w.n_eq]
   refine WP.seq (WP.mono (loadSlot_ok (i := 0) hs hz w (by decide) Rq) fun u₁ ⟨w₁, M₁, R₁, O₁⟩ => ?_)
@@ -1300,15 +1301,60 @@ theorem range_ok {s : State} {base : Addr} {size len n : Nat} {modulus : Field} 
       rw [m₅] at Ot
       exact (K₃.trans (Outs.arith_out (Outs.of_slot (i := 10) O₄ (by decide) n48) _ _)).trans (Outs.out Ot)
 
-theorem zero_ok {s : State} {base : Addr} {size len n : Nat} {input : Pointer}
+
+theorem rangeBody_writes (len : Nat) (modulus : Field) (input : Pointer) (aboveOne : Bool) :
+    writesOnly notLr (Validate.rangeBody len modulus input aboveOne) = true := by
+  cases input <;> cases aboveOne <;>
+  simp [writesOnly, instrs, Validate.rangeBody, Core.load, Core.pointer, loadComponent, zeroPad, zeroPadLoop,
+    apply_ite instrs, ptr, ptrLoop, bump, checkRange, lessThan, nonzero, borrowDigit, andFlag, Validate.lowerTwo,
+    lessThanConstant, Dynamic.setConst, Dynamic.zeros, movImm, allOnes, Validate.accumulate, mask16, half, dsts,
+    dstOf, List.all_flatMap, -List.all_eq_true] <;> split <;> simp [List.all_flatMap, -List.all_eq_true] <;> simp <;>
+    intro _ _ _ _ h <;> rcases h with rfl | rfl | rfl <;> simp
+
+theorem rangeBody_noCalls (len : Nat) (modulus : Field) (input : Pointer) (aboveOne : Bool) :
+    (Validate.rangeBody len modulus input aboveOne).noCalls = true := by
+  cases input <;> cases aboveOne <;>
+  simp [Code.noCalls, Validate.rangeBody, Core.load, loadComponent, zeroPad, zeroPadLoop, apply_ite Code.noCalls,
+    ptrLoop, checkRange, lessThan, nonzero, Validate.lowerTwo, lessThanConstant, Dynamic.setConst, Dynamic.zeros]
+
+/-- What the caller's state and the state a call of `nm` runs `body` from (`wp_viaR0`) share. -/
+theorem Ready.of_entry {s u : State} {base : Addr} {p : Pointer} {len : Nat} (R : Ready s base p len)
+    (K : Rest [.r0, .lr] s u) (M : u.mem = s.mem) : Ready u base p len :=
+  R.keep_rest K (O := fun _ _ => by rw [M]) (hO := fun _ h => nomatch h) (rs := [])
+
+theorem operand_of_entry {s u : State} {base : Addr} {p : Pointer} {len : Nat} (R : Ready s base p len)
+    (K : Rest [.r0, .lr] s u) (M : u.mem = s.mem) : operand base u p len = operand base s p len := by
+  rw [operand, operand, pointerValue_keep (K.gpr .r12 (by decide)) (rs := []) (fun _ _ => by rw [M])
+    (fun _ h => nomatch h) R.ok, M]
+
+theorem Stage.of_entry {s u t : State} {base : Addr} {output len : Nat} (K : Rest [.r0, .lr] s u)
+    (M : u.mem = s.mem) (h : Stage base u t output len) : Stage base s t output len :=
+  ⟨(K.mono (by decide)).trans h.rest, M ▸ h.mem⟩
+
+theorem maskW_of_entry {s u : State} {base : Addr} (M : u.mem = s.mem) : maskW base u = maskW base s :=
+  congrArg (fun m : Mem => m.readW (off base 116) 32) M
+
+theorem range_ok {s : State} {base : Addr} {size len n : Nat} {modulus : Field} {input : Pointer}
+    (hs : Ws s base size) (hz : 12016 ≤ size) (w : Width len n) (Rq : Ready s base (.input modulus) len)
+    (Ri : Ready s base input len) (aboveOne : Bool) :
+    WP isa (Validate.range len modulus input aboveOne) s fun t =>
+      maskW base t = maskW base s &&& mask32 ((if aboveOne then 1 else 0) < operand base s input len ∧
+        operand base s input len < operand base s (.input modulus) len) ∧
+      Stage base s t 116 4 :=
+  wp_viaR0 (rangeBody_writes _ _ _ _) (rangeBody_noCalls _ _ _ _) fun u K M =>
+    WP.mono (rangeBody_ok (hs.of_rest K (by decide)) hz w (Rq.of_entry K M) (Ri.of_entry K M) aboveOne)
+      fun t ⟨F, S⟩ => ⟨by rw [F, maskW_of_entry M, operand_of_entry Ri K M, operand_of_entry Rq K M],
+        S.of_entry K M⟩
+
+theorem zeroBody_ok {s : State} {base : Addr} {size len n : Nat} {input : Pointer}
     (hs : Ws s base size) (hz : 12016 ≤ size) (w : Width len n) (Ri : Ready s base input len) (want : Bool) :
-    WP isa (Validate.zero len input want) s fun t =>
+    WP isa (Validate.zeroBody len input want) s fun t =>
       maskW base t = maskW base s &&&
         mask32 (if want then operand base s input len ≠ 0 else operand base s input len = 0) ∧
       Stage base s t 116 4 := by
   obtain ⟨n0, n48, hl, hl'⟩ := w.bounds
   obtain s8 := slot_lt (i := 8) n48 (by decide)
-  unfold Validate.zero
+  unfold Validate.zeroBody
   dsimp only
   rw [← w.n_eq]
   refine WP.seq (WP.mono (loadSlot_ok (i := 8) hs hz w (by decide) Ri) fun u ⟨wu, Au, Ru, Ou⟩ => ?_)
@@ -1319,14 +1365,14 @@ theorem zero_ok {s : State} {base : Addr} {size len n : Nat} {input : Pointer}
   rw [show flagW base 116 u = maskW base u from rfl, maskW_arith (Outs.of_slot (i := 8) Ou (by decide) n48),
     show baseS n = slot n 8 from rfl, Au]
 
-theorem isOne_ok {s : State} {base : Addr} {size len n : Nat} {input : Pointer}
+theorem isOneBody_ok {s : State} {base : Addr} {size len n : Nat} {input : Pointer}
     (hs : Ws s base size) (hz : 12016 ≤ size) (w : Width len n) (Ri : Ready s base input len) :
-    WP isa (Validate.isOne len input) s fun t =>
+    WP isa (Validate.isOneBody len input) s fun t =>
       maskW base t = maskW base s &&& mask32 (operand base s input len = 1) ∧ Stage base s t 116 4 := by
   obtain ⟨n0, n48, hl, hl'⟩ := w.bounds
   obtain s8 := slot_lt (i := 8) n48 (by decide)
   obtain s11 := slot_lt (i := 11) n48 (by decide)
-  unfold Validate.isOne
+  unfold Validate.isOneBody
   dsimp only
   rw [← w.n_eq]
   refine WP.seq (WP.mono (loadSlot_ok (i := 8) hs hz w (by decide) Ri) fun u₁ ⟨w₁, A₁, R₁, O₁⟩ => ?_)
@@ -1348,15 +1394,15 @@ theorem isOne_ok {s : State} {base : Addr} {size len n : Nat} {input : Pointer}
   obtain E₂' : val32 u₂.mem base (expS n) (2 * n) = 1 := by rw [E₂, Nat.mod_eq_of_lt one]
   rw [show maskW base u₃ = maskW base u₂ by simp only [maskW, flagW, m₃], maskW_arith K₂, e₃, A₂, E₂']
 
-theorem equalValues_ok {s : State} {base : Addr} {size len n : Nat} {a b : Pointer}
+theorem equalValuesBody_ok {s : State} {base : Addr} {size len n : Nat} {a b : Pointer}
     (hs : Ws s base size) (hz : 12016 ≤ size) (w : Width len n) (Ra : Ready s base a len) (Rb : Ready s base b len) :
-    WP isa (Validate.equalValues len a b) s fun t =>
+    WP isa (Validate.equalValuesBody len a b) s fun t =>
       maskW base t = maskW base s &&& mask32 (operand base s a len = operand base s b len) ∧
       Stage base s t 116 4 := by
   obtain ⟨n0, n48, hl, hl'⟩ := w.bounds
   obtain s8 := slot_lt (i := 8) n48 (by decide)
   obtain s11 := slot_lt (i := 11) n48 (by decide)
-  unfold Validate.equalValues
+  unfold Validate.equalValuesBody
   dsimp only
   rw [← w.n_eq]
   refine WP.seq (WP.mono (loadSlot_ok (i := 8) hs hz w (by decide) Ra) fun u₁ ⟨w₁, A₁, R₁, O₁⟩ => ?_)
@@ -1378,18 +1424,17 @@ theorem equalValues_ok {s : State} {base : Addr} {size len n : Nat} {a b : Point
       Rb.ok, Rb.bytes (Outs.of_slot (i := 8) O₁ (by decide) n48) (by decide)]
   rw [show maskW base u₃ = maskW base u₂ by simp only [maskW, flagW, m₃], maskW_arith K₂, e₃, A₂, B₂']
 
-/-- `[output] = m - amount`. -/
-theorem minus_ok {s : State} {base : Addr} {size len n m amount output : Nat} {modulus : Field}
+theorem minusBody_ok {s : State} {base : Addr} {size len n m amount output : Nat} {modulus : Field}
     (hs : Ws s base size) (hz : 12016 ≤ size) (w : Width len n) (Rq : Ready s base (.input modulus) len)
     (hm : operand base s (.input modulus) len = m) (hm1 : 1 < m) (hodd : m % 2 = 1) (ha : amount ≤ m)
     (ha0 : 0 < amount) (ho : 12016 ≤ output) (ho' : output + len ≤ size) (h16o : output < 2 ^ 16) :
-    WP isa (Validate.minus len modulus amount output) s fun t =>
+    WP isa (Validate.minusBody len modulus amount output) s fun t =>
       Spec.Rsa.bytesAt t.mem (off base output) len = Spec.Dsa.encodeBE len (m - amount) ∧
       Stage base s t output len := by
   obtain ⟨n0, n48, hl, hl'⟩ := w.bounds
   obtain s9 := slot_lt (i := 9) n48 (by decide)
   obtain mlt : m < 256 ^ len := hm ▸ operand_lt base s _ len
-  unfold Validate.minus
+  unfold Validate.minusBody
   dsimp only
   rw [← w.n_eq]
   refine WP.seq (WP.mono (setup_ok hs hz w Rq hm hm1 hodd) fun u ⟨cu, Ou, Ru⟩ => ?_)
@@ -1399,5 +1444,97 @@ theorem minus_ok {s : State} {base : Addr} {size len n m amount output : Nat} {m
       ((Outs.arith_out Ou _ _).trans (Outs.arith_out (Outs.arith Ov (streamRanges_arith n48)) _ _)).trans
         (Outs.out Ot)⟩
   rw [Vt, result_bytes w.word hl mlt (by rw [Vv]; omega_using [hm1, ha0]), Vv]
+
+
+theorem zeroBody_writes (len : Nat) (input : Pointer) (want : Bool) :
+    writesOnly notLr (Validate.zeroBody len input want) = true := by
+  cases input <;> cases want <;>
+  simp [writesOnly, instrs, Validate.zeroBody, Core.load, Core.pointer, loadComponent, zeroPad, zeroPadLoop,
+    apply_ite instrs, ptr, ptrLoop, bump, checkZero, nonzero, andFlag, allOnes, dsts, dstOf,
+    -List.all_eq_true] <;> split <;> simp
+
+theorem zeroBody_noCalls (len : Nat) (input : Pointer) (want : Bool) :
+    (Validate.zeroBody len input want).noCalls = true := by
+  simp [Code.noCalls, Validate.zeroBody, Core.load, loadComponent, zeroPad, zeroPadLoop, apply_ite Code.noCalls,
+    ptrLoop, checkZero, nonzero]
+
+theorem zero_ok {s : State} {base : Addr} {size len n : Nat} {input : Pointer}
+    (hs : Ws s base size) (hz : 12016 ≤ size) (w : Width len n) (Ri : Ready s base input len) (want : Bool) :
+    WP isa (Validate.zero len input want) s fun t =>
+      maskW base t = maskW base s &&&
+        mask32 (if want then operand base s input len ≠ 0 else operand base s input len = 0) ∧
+      Stage base s t 116 4 :=
+  wp_viaR0 (zeroBody_writes _ _ _) (zeroBody_noCalls _ _ _) fun u K M =>
+    WP.mono (zeroBody_ok (hs.of_rest K (by decide)) hz w (Ri.of_entry K M) want)
+      fun t ⟨F, S⟩ => ⟨by rw [F, maskW_of_entry M, operand_of_entry Ri K M], S.of_entry K M⟩
+
+theorem isOneBody_writes (len : Nat) (input : Pointer) :
+    writesOnly notLr (Validate.isOneBody len input) = true := by
+  cases input <;>
+  simp [writesOnly, instrs, Validate.isOneBody, Core.load, Core.pointer, loadComponent, zeroPad, zeroPadLoop,
+    apply_ite instrs, ptr, ptrLoop, bump, equal, lessThan, borrowDigit, Dynamic.setConst, Dynamic.zeros, movImm,
+    allOnes, Validate.accumulate, andFlag, mask16, half, dsts, dstOf, List.all_flatMap, -List.all_eq_true] <;>
+    split <;> simp [List.all_flatMap, -List.all_eq_true] <;> simp <;>
+    intro _ _ _ _ h <;> rcases h with rfl | rfl | rfl <;> simp
+
+theorem isOneBody_noCalls (len : Nat) (input : Pointer) : (Validate.isOneBody len input).noCalls = true := by
+  simp [Code.noCalls, Validate.isOneBody, Core.load, loadComponent, zeroPad, zeroPadLoop, apply_ite Code.noCalls,
+    ptrLoop, equal, lessThan, Dynamic.setConst, Dynamic.zeros]
+
+theorem isOne_ok {s : State} {base : Addr} {size len n : Nat} {input : Pointer}
+    (hs : Ws s base size) (hz : 12016 ≤ size) (w : Width len n) (Ri : Ready s base input len) :
+    WP isa (Validate.isOne len input) s fun t =>
+      maskW base t = maskW base s &&& mask32 (operand base s input len = 1) ∧ Stage base s t 116 4 :=
+  wp_viaR0 (isOneBody_writes _ _) (isOneBody_noCalls _ _) fun u K M =>
+    WP.mono (isOneBody_ok (hs.of_rest K (by decide)) hz w (Ri.of_entry K M))
+      fun t ⟨F, S⟩ => ⟨by rw [F, maskW_of_entry M, operand_of_entry Ri K M], S.of_entry K M⟩
+
+theorem equalValuesBody_writes (len : Nat) (a b : Pointer) :
+    writesOnly notLr (Validate.equalValuesBody len a b) = true := by
+  cases a <;> cases b <;>
+  simp [writesOnly, instrs, Validate.equalValuesBody, Core.load, Core.pointer, loadComponent, zeroPad, zeroPadLoop,
+    apply_ite instrs, ptr, ptrLoop, bump, equal, lessThan, borrowDigit, allOnes, Validate.accumulate, andFlag,
+    mask16, half, dsts, dstOf, -List.all_eq_true] <;> split <;> simp
+
+theorem equalValuesBody_noCalls (len : Nat) (a b : Pointer) : (Validate.equalValuesBody len a b).noCalls = true := by
+  simp [Code.noCalls, Validate.equalValuesBody, Core.load, loadComponent, zeroPad, zeroPadLoop,
+    apply_ite Code.noCalls, ptrLoop, equal, lessThan]
+
+theorem equalValues_ok {s : State} {base : Addr} {size len n : Nat} {a b : Pointer}
+    (hs : Ws s base size) (hz : 12016 ≤ size) (w : Width len n) (Ra : Ready s base a len) (Rb : Ready s base b len) :
+    WP isa (Validate.equalValues len a b) s fun t =>
+      maskW base t = maskW base s &&& mask32 (operand base s a len = operand base s b len) ∧
+      Stage base s t 116 4 :=
+  wp_viaR0 (equalValuesBody_writes _ _ _) (equalValuesBody_noCalls _ _ _) fun u K M =>
+    WP.mono (equalValuesBody_ok (hs.of_rest K (by decide)) hz w (Ra.of_entry K M) (Rb.of_entry K M))
+      fun t ⟨F, S⟩ => ⟨by rw [F, maskW_of_entry M, operand_of_entry Ra K M, operand_of_entry Rb K M],
+        S.of_entry K M⟩
+
+theorem minusBody_writes (len : Nat) (modulus : Field) (amount output : Nat) :
+    writesOnly notLr (Validate.minusBody len modulus amount output) = true := by
+  simp [writesOnly, instrs, Validate.minusBody, Core.setup, Core.load, Core.pointer, loadComponent, zeroPad,
+    zeroPadLoop, apply_ite instrs, ptr, ptrLoop, bump, Context.light, setupInverse, newton, modulusMinus,
+    Dynamic.setConst, Dynamic.zeros, movImm, subWords, borrowDigit, Core.store, storeComponent, allOnes, mask16,
+    half, dsts, dstOf, List.all_flatMap, -List.all_eq_true] <;>
+    split <;> simp [List.all_flatMap, -List.all_eq_true] <;> simp <;>
+    intro _ _ _ _ h <;> rcases h with rfl | rfl | rfl <;> simp
+
+theorem minusBody_noCalls (len : Nat) (modulus : Field) (amount output : Nat) :
+    (Validate.minusBody len modulus amount output).noCalls = true := by
+  simp [Code.noCalls, Validate.minusBody, Core.setup, Core.load, loadComponent, zeroPad, zeroPadLoop,
+    apply_ite Code.noCalls, ptrLoop, Context.light, modulusMinus, Dynamic.setConst, Dynamic.zeros, subWords,
+    Core.store, storeComponent]
+
+/-- `[output] = m - amount`. -/
+theorem minus_ok {s : State} {base : Addr} {size len n m amount output : Nat} {modulus : Field}
+    (hs : Ws s base size) (hz : 12016 ≤ size) (w : Width len n) (Rq : Ready s base (.input modulus) len)
+    (hm : operand base s (.input modulus) len = m) (hm1 : 1 < m) (hodd : m % 2 = 1) (ha : amount ≤ m)
+    (ha0 : 0 < amount) (ho : 12016 ≤ output) (ho' : output + len ≤ size) (h16o : output < 2 ^ 16) :
+    WP isa (Validate.minus len modulus amount output) s fun t =>
+      Spec.Rsa.bytesAt t.mem (off base output) len = Spec.Dsa.encodeBE len (m - amount) ∧
+      Stage base s t output len :=
+  wp_viaR0 (minusBody_writes _ _ _ _) (minusBody_noCalls _ _ _ _) fun u K M =>
+    WP.mono (minusBody_ok (hs.of_rest K (by decide)) hz w (Rq.of_entry K M)
+      ((operand_of_entry Rq K M).trans hm) hm1 hodd ha ha0 ho ho' h16o) fun t ⟨V, S⟩ => ⟨V, S.of_entry K M⟩
 
 end VG.Proof.Dsa.Arm

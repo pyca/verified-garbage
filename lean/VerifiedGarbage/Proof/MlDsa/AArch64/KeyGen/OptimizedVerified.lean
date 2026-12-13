@@ -25,6 +25,7 @@ public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.StaticRootsEntry
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Verify.Samp
 public import VerifiedGarbage.Proof.Sha3.AArch64.Neon.X2Lit
 public import VerifiedGarbage.Proof.Sha3.AArch64.Sha3.Lit
+public import VerifiedGarbage.Proof.Sha3.AArch64.Variant
 public import VerifiedGarbage.Spec.MlDsa
 import VerifiedGarbage.Proof.Framework.AArch64.Syms
 import VerifiedGarbage.Proof.Framework.Contract
@@ -35,8 +36,8 @@ import VerifiedGarbage.Proof.Framework.RelCTAssoc
 import VerifiedGarbage.Proof.MlDsa.AArch64.Call.Blocks
 import VerifiedGarbage.Proof.MlDsa.AArch64.Call.Entry
 import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.Call3
+import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.Inst
 import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.Main
-import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.OptimizedPrims
 import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.OptimizedSat
 import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.OptimizedSecrets
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.EtaPack
@@ -74,6 +75,21 @@ meta import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.LazyInv
 meta import VerifiedGarbage.Proof.Framework.Contract
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.BallResident
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejLit
+
+/-! ## MlDsa.AArch64.KeyGen.OptimizedPrims -/
+
+@[expose] public section
+
+namespace VG.Proof.MlDsa.AArch64.KeyGen.Optimized
+open VG VG.AArch64 VG.Impl.MlDsa.AArch64.KeyGen.Optimized
+variable {keccak : VG.Proof.Sha3.AArch64.Permutation}
+
+theorem primitives_ok : PrimsOk (primitives keccak.callee) 48 :=
+  prims_okWith (keccak := keccak)
+
+end VG.Proof.MlDsa.AArch64.KeyGen.Optimized
+
+end
 
 /-! ## MlDsa.AArch64.KeyGen.OptimizedDepth -/
 

@@ -15,7 +15,6 @@ public import VerifiedGarbage.Proof.Ffdh.AArch64.Cached.PowerState
 import VerifiedGarbage.Proof.Bignum.Math
 public import VerifiedGarbage.Proof.Bignum.AArch64.MontCore
 public import VerifiedGarbage.Proof.Ffdh.AArch64.Cached.ConstTiming
-public import VerifiedGarbage.Proof.Ffdh.AArch64.Cached.Stable
 
 /-! ### `Ffdh.AArch64.Cached.Phases`, which only this module used -/
 

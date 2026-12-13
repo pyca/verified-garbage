@@ -8,7 +8,6 @@ public import VerifiedGarbage.Proof.MillerRabin.AArch64.CallerSave
 import VerifiedGarbage.Proof.MillerRabin.AArch64.CallerContext
 import VerifiedGarbage.Proof.MillerRabin.AArch64.CallerRestore
 import VerifiedGarbage.Proof.MillerRabin.AArch64.Correct
-import VerifiedGarbage.Proof.MillerRabin.AArch64.Prepared
 import VerifiedGarbage.Proof.Bignum.AArch64.MontFnVerified
 import VerifiedGarbage.Proof.Framework.AArch64.Call
 import VerifiedGarbage.Proof.Framework.Offset

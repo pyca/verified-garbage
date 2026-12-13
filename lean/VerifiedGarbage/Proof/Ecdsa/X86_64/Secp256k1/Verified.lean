@@ -164,7 +164,7 @@ theorem secp256k1_a0 : A0 secp256k1.C := Fin.ext (by decide +kernel)
 `a = 0` (`mulFnW_ok`): four words, `a = 0`, and the scalars' 256 bits. -/
 theorem secp256k1_gMul (hL : Law Spec.Secp256k1.curve) (hI : InvSounds) :
     GMul secp256k1 secp256k1.callsMul (gMulW secp256k1) (gMulWW secp256k1) :=
-  gMulW_gMul (secp256k1_ok hI) rfl hL secp256k1_a0 (by decide)
+  gMulW_gMul (secp256k1_ok hI) rfl hL (.inl ⟨rfl, secp256k1_a0⟩) (by decide)
 
 /-- `InlineOkN`, calls nested three deep (`vg_secp256k1_mul` calls `vg_secp256k1_add0`, which calls
 `vg_secp256k1_mul_p`), checked once for every theorem that needs it. -/

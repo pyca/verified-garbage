@@ -9,7 +9,6 @@ import VerifiedGarbage.Proof.AesGcm.X86_64.Short.BoundedGuard
 
 public import VerifiedGarbage.Impl.AesGcm.X86_64.BoundedGather
 public import VerifiedGarbage.Proof.AesGcm.X86_64.DirectGather.Verified
-import VerifiedGarbage.Proof.AesGcm.X86_64.DirectGather.General
 import VerifiedGarbage.Proof.AesGcm.X86_64.DirectGather.Bulk
 import VerifiedGarbage.Proof.Framework.X86_64.ScrubFill
 

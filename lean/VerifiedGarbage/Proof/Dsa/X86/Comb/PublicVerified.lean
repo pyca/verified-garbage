@@ -22,7 +22,6 @@ import VerifiedGarbage.Proof.Dsa.X86.Comb.PrivateTiming
 import VerifiedGarbage.Proof.Dsa.X86.EntryTiming
 import VerifiedGarbage.Proof.Framework.RelCTAssoc
 public import VerifiedGarbage.Proof.Framework.X86.Taint
-public import VerifiedGarbage.Proof.Dsa.X86.Comb.PowerLoop
 meta import VerifiedGarbage.Impl.Dsa.X86.Comb
 meta import VerifiedGarbage.Impl.Mont.X86.CombPower
 meta import VerifiedGarbage.Proof.Mont.X86.DynamicTiming

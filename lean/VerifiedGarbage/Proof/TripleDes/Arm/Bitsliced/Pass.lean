@@ -27,6 +27,7 @@ meta import VerifiedGarbage.Proof.TripleDes.Bitslice.Pass
 public import VerifiedGarbage.Proof.TripleDes.Arm.Bitsliced.SboxLit
 public import VerifiedGarbage.Proof.Framework.Arm.StraightNot
 public import VerifiedGarbage.Proof.TripleDes.SboxTables
+import VerifiedGarbage.Proof.Framework.Arm.Align
 meta import VerifiedGarbage.Proof.TripleDes.Arm.Bitsliced.SboxLit
 meta import VerifiedGarbage.Proof.Framework.Arm.StraightNot
 meta import VerifiedGarbage.Proof.TripleDes.SboxTables
@@ -833,7 +834,7 @@ theorem pairLoop_ok {s₀ : State} (h₀ : Room s₀) {Sb : BitVec 32} (hs₀ : 
 
 theorem passStart_ok (c : Nat) (hc : c < 3) (d : Direction) {s : State} (h : Room s) {Sb : BitVec 32}
     (hS : fw s 76 = Sb) :
-    ∃ s', runBlock isa (passStart c d) s = some s' ∧ PairInv s Sb c d 0 s' := by
+    ∃ s', runBlock isa (passStart c d) s = some s' ∧ PairInv s Sb c d 0 s' ∧ fw s' 6 = fw s 6 := by
   have e₁ := exec_ldrFw h (t := .r0) (off := schedOff) 76 rfl (by decide)
   let s₁ := s.setReg .r0 (fw s 76)
   have enc : encodable (BitVec.ofNat 32 (keyOff c d)) = true := by
@@ -853,7 +854,7 @@ theorem passStart_ok (c : Nat) (hc : c < 3) (d : Direction) {s : State} (h : Roo
   have p : s₂.gpr .r0 = passP Sb c d := by
     simp only [s₂, s₁, RegUpd.gpr_setReg_self, hS, dpVal, passP]
   have z : BitVec.ofNat 32 (2 * 0) * δ d = 0#32 := by cases d <;> decide
-  refine ⟨stFw s₄ 75 (s₄.gpr .r0), ?_, ⟨by decide, rfl, ?_, ?_, fun x hx => ?_, rfl, rfl, rfl, ?_⟩⟩
+  refine ⟨stFw s₄ 75 (s₄.gpr .r0), ?_, ⟨by decide, rfl, ?_, ?_, fun x hx => ?_, rfl, rfl, rfl, ?_⟩, ?_⟩
   · rw [passStart, runBlock_cons, show base = .r3 from rfl, e₁, runStep_some, runBlock_cons, e₂,
       runStep_some, runBlock_cons, e₃, runStep_some, runBlock_cons, e₄, runStep_some, runBlock_cons,
       e₅, runStep_some, runBlock_nil]
@@ -870,95 +871,67 @@ theorem passStart_ok (c : Nat) (hc : c < 3) (d : Direction) {s : State} (h : Roo
     have f₂ : Frame [headR s 76] s₃.mem (stFw s₄ 75 (s₄.gpr .r0)).mem :=
       stFw_frame h₄ (by decide) (by decide) _
     exact f₁.trans f₂
+  · rw [fw_stFw h₄ (by decide) (by decide), ite_eq_right (by decide)]
+    show fw (s₃.setReg .r0 8) 6 = _
+    rw [fw_setReg _ (by decide)]
+    show fw (stFw s₂ 74 (s₂.gpr .r0)) 6 = _
+    rw [fw_stFw h₂ (by decide) (by decide), ite_eq_right (by decide)]
+    show fw ((s.setReg .r0 (fw s 76)).setReg .r0 _) 6 = _
+    rw [fw_setReg _ (by decide), fw_setReg _ (by decide)]
 
-theorem pass_ok (c : Nat) (hc : c < 3) (d : Direction) {s : State} (h : Room s) {Sb : BitVec 32}
-    (hs : Sched s Sb) (hS : fw s 76 = Sb) :
-    WP isa (pass c d) s fun s' =>
+/-- A state with the words and permissions of one the loop of pairs is at
+keeps its invariant. -/
+theorem PairInv.transfer {s₀ : State} {Sb : BitVec 32} {c : Nat} {d : Direction} {m : Nat}
+    {s s' : State} (I : PairInv s₀ Sb c d m s) (hb : s'.gpr .r3 = s.gpr .r3) (hrd : s'.rd = s.rd)
+    (hwr : s'.wr = s.wr) (hsp : s'.sp = s.sp) (hw : ∀ k, 8 ≤ k → k < 76 → fw s' k = fw s k)
+    (hf : Frame [headR s 76] s.mem s'.mem) : PairInv s₀ Sb c d m s' :=
+  ⟨I.le, hb.trans I.base, (hw 74 (by decide) (by decide)).trans I.ptr,
+    (hw 75 (by decide) (by decide)).trans I.cnt,
+    fun x hx => (hw (spills + x) (by unfold spills; omega_using []) (by unfold spills; omega_using [hx])).trans
+      (I.wds x hx),
+    hrd.trans I.rd, hwr.trans I.wr, hsp.trans I.sp,
+    I.frame.trans (by rw [← headR_congr I.base]; exact hf)⟩
+
+/-- A pass's rounds, from where its start leaves the loop of pairs. -/
+theorem rounds_ok {s₀ : State} (h₀ : Room s₀) {Sb : BitVec 32} (hs₀ : Sched s₀ Sb) {c : Nat} (hc : c < 3)
+    (d : Direction) {u : State} (I : PairInv s₀ Sb c d 0 u) :
+    WP isa (rounds d) u fun s' =>
       (∀ x < 64, words s' x =
-        passW (componentSchedule (scheduleAt s.mem (State.addr Sb)) c) d (words s) x) ∧
-      s'.gpr .r3 = s.gpr .r3 ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp ∧
-      Frame [headR s 76] s.mem s'.mem := by
-  unfold pass
+        passW (componentSchedule (scheduleAt s₀.mem (State.addr Sb)) c) d (words s₀) x) ∧
+      s'.gpr .r3 = s₀.gpr .r3 ∧ s'.rd = s₀.rd ∧ s'.wr = s₀.wr ∧ s'.sp = s₀.sp ∧
+      Frame [headR s₀ 76] s₀.mem s'.mem := by
+  unfold rounds
   apply WP.seq
-  obtain ⟨s₁, run₁, I0⟩ := passStart_ok c hc d h hS
-  refine WP.of_runBlock ⟨s₁, run₁, ?_⟩
-  apply WP.seq
-  refine WP.mono (pairLoop_ok h hs hc d I0) fun v J => ?_
-  have hv : Room v := h.congr J.base J.wr
+  refine WP.mono (pairLoop_ok h₀ hs₀ hc d I) fun v J => ?_
+  have hv : Room v := h₀.congr J.base J.wr
   obtain ⟨v', run, w, g, rd, wr, sp, f⟩ := swapHalves_ok hv
   refine WP.of_runBlock ⟨v', run, fun x hx => ?_, g.trans J.base, rd.trans J.rd, wr.trans J.wr,
     sp.trans J.sp, ?_⟩
   · rw [w x hx, VG.Proof.TripleDes.Bitslice.passW]
     refine VG.Proof.TripleDes.Bitslice.swapW_congr (fun y hy => ?_) x hx
     rw [J.wds y hy, VG.Proof.TripleDes.Bitslice.pairs_keys_congr 8
-      (fun r hr => keyOf_pass _ hs.fit hc d hr)]
+      (fun r hr => keyOf_pass _ hs₀.fit hc d hr)]
   · rw [stR_congr J.base] at f
     exact J.frame.trans (headR_mono (by decide) f)
 
-/-! ## The three passes -/
+/-! ## The rounds as a function
 
-theorem scheduleAt_frame {s : State} {Sb : BitVec 32} (hs : Sched s Sb) {n : Nat} (hn : n ≤ 256)
-    {m : Mem} (hf : Frame [headR s n] s.mem m) :
-    scheduleAt m (State.addr Sb) = scheduleAt s.mem (State.addr Sb) :=
-  VG.Proof.TripleDes.scheduleAt_eq_of_frame _ hf fun r hr => by
-    simp only [List.mem_singleton] at hr; subst hr
-    exact hs.apart.sub_right (Region.sub_prefix (by omega_using [hn]))
+`roundsCall_ok`: a call of `vg_triple_des_rounds_encrypt` or
+`vg_triple_des_rounds_decrypt` does what the rounds do (`rounds_ok`). The
+function keeps its return address in word 7 of the working space, a word of
+the spills that no instruction of the rounds stores to or that writes `r3`,
+and keeps word 6, where the passes keep theirs, in the same way (`keepsW`,
+checked of every instruction by evaluation, and `exec_keepsWord`). -/
 
-theorem passes_ok (d : Direction) {s : State} (h : Room s) {Sb : BitVec 32} (hs : Sched s Sb)
-    (hS : fw s 76 = Sb) :
-    WP isa (passes d) s fun s' =>
-      (∀ x < 64, words s' x = tdeaW (scheduleAt s.mem (State.addr Sb)) d (words s) x) ∧
-      s'.gpr .r3 = s.gpr .r3 ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp ∧
-      Frame [headR s 76] s.mem s'.mem := by
-  have step : ∀ (c : Nat) (_ : c < 3) (d' : Direction) {u : State}, u.gpr .r3 = s.gpr .r3 →
-      u.rd = s.rd → u.wr = s.wr → Frame [headR s 76] s.mem u.mem →
-      ∀ {Q : State → Prop}, (∀ u', (∀ x < 64, words u' x = passW (componentSchedule
-        (scheduleAt s.mem (State.addr Sb)) c) d' (words u) x) → u'.gpr .r3 = u.gpr .r3 →
-        u'.rd = u.rd → u'.wr = u.wr → u'.sp = u.sp → Frame [headR u 76] u.mem u'.mem → Q u') →
-      WP isa (pass c d') u Q := by
-    intro c hc d' u gu rdu wru fu Q hQ
-    have hu : Room u := h.congr gu wru
-    have hsu : Sched u Sb := hs.congr gu rdu
-    refine WP.mono (pass_ok c hc d' hu hsu ((fw_of_frame h gu fu (by decide) (by decide)).trans hS))
-      fun u' ⟨w, g, rd, wr, sp, f⟩ => hQ u' ?_ g rd wr sp f
-    rw [scheduleAt_frame hs (by decide) fu] at w; exact w
-  cases d
-  all_goals
-    unfold passes
-    apply WP.seq
-    refine step _ (by decide) _ rfl rfl rfl (Frame.refl _ _) fun u₁ w₁ g₁ rd₁ wr₁ sp₁ f₁ => ?_
-    apply WP.seq
-    refine step _ (by decide) _ g₁ rd₁ wr₁ f₁ fun u₂ w₂ g₂ rd₂ wr₂ sp₂ f₂ => ?_
-    have g₂' : u₂.gpr .r3 = s.gpr .r3 := g₂.trans g₁
-    have f₁₂ : Frame [headR s 76] s.mem u₂.mem := f₁.trans (by rw [← headR_congr g₁]; exact f₂)
-    refine step _ (by decide) _ g₂' (rd₂.trans rd₁) (wr₂.trans wr₁) f₁₂
-      fun u₃ w₃ g₃ rd₃ wr₃ sp₃ f₃ => ⟨fun x hx => ?_, g₃.trans g₂', rd₃.trans (rd₂.trans rd₁),
-        wr₃.trans (wr₂.trans wr₁), sp₃.trans (sp₂.trans sp₁),
-        f₁₂.trans (by rw [← headR_congr g₂']; exact f₃)⟩
-    rw [w₃ x hx]
-    simp only [tdeaW]
-    exact VG.Proof.TripleDes.Bitslice.passW_congr _ _
-      (fun y hy => by rw [w₂ y hy]; exact VG.Proof.TripleDes.Bitslice.passW_congr _ _ w₁ y hy) x hx
-
-
-/-! ## The passes as a function
-
-`passesCall_ok`: a call of `vg_triple_des_passes_encrypt` or
-`vg_triple_des_passes_decrypt` does what the passes do (`passes_ok`). The
-function keeps its return address in word 6 of the working space, a word of
-the spills that no instruction of the passes stores to or that writes `r3`
-(`keepsLr`, checked of every instruction by evaluation), so that the passes
-keep it (`exec_keepsLrWord`) whatever their loops. -/
-
-/-- `i` stores only words of the working space other than word 6, and does
+/-- `i` stores only words of the working space other than word `k`, and does
 not write `r3`. -/
-def keepsLr : Instr → Bool
-  | .str _ n d => n == .r3 && d % 4 == 0 && d / 4 != 6 && decide (d < 1024)
+def keepsW (k : Nat) : Instr → Bool
+  | .str _ n d => n == .r3 && d % 4 == 0 && d / 4 != k && decide (d < 1024)
   | .strb .. | .push _ | .pop .. | .alloc _ | .free _ => false
   | i => !clobbers i .r3
 
-theorem keepsLr_r3 {i : Instr} (hi : keepsLr i = true) : clobbers i .r3 = false := by
-  cases i <;> simp_all [keepsLr, clobbers, dstOf]
+theorem keepsW_r3 {k : Nat} {i : Instr} (hi : keepsW k i = true) : clobbers i .r3 = false := by
+  cases i <;> simp_all [keepsW, clobbers, dstOf]
 
 theorem exec_mem_of_noStore {i : Instr} {s s' : State} (h : exec i s = some s')
     (hi : ∀ t n off, i ≠ .str t n off) (hb : ∀ t n off, i ≠ .strb t n off) : s'.mem = s.mem := by
@@ -974,52 +947,184 @@ theorem exec_mem_of_noStore {i : Instr} {s s' : State} (h : exec i s = some s')
     | (obtain ⟨_, _, rfl⟩ := h; rfl)
     | (cases h)
 
-theorem exec_keepsLr {i : Instr} {s s' : State} (hi : keepsLr i = true)
-    (hfit : (s.gpr .r3).toNat + 1024 ≤ 2 ^ 32) (h : exec i s = some s') : fw s' 6 = fw s 6 := by
+theorem exec_keepsW {k : Nat} (hk : k < 256) {i : Instr} {s s' : State} (hi : keepsW k i = true)
+    (hfit : (s.gpr .r3).toNat + 1024 ≤ 2 ^ 32) (h : exec i s = some s') : fw s' k = fw s k := by
   cases i with
   | str t n d =>
-    simp only [keepsLr, Bool.and_eq_true, beq_iff_eq, bne_iff_ne, ne_eq, decide_eq_true_eq] at hi
-    obtain ⟨⟨⟨rfl, h4⟩, h6⟩, hd⟩ := hi
-    obtain ⟨k, rfl⟩ : ∃ k, d = 4 * k := ⟨d / 4, by omega_using [h4]⟩
+    simp only [keepsW, Bool.and_eq_true, beq_iff_eq, bne_iff_ne, ne_eq, decide_eq_true_eq] at hi
+    obtain ⟨⟨⟨rfl, h4⟩, hne⟩, hd⟩ := hi
+    obtain ⟨j, rfl⟩ : ∃ j, d = 4 * j := ⟨d / 4, by omega_using [h4]⟩
     simp only [reduceExec, State.store32] at h
     split at h <;> [skip; cases h]
     split at h <;> [skip; cases h]
     simp only [Option.some.injEq] at h; subst h
-    show (s.mem.writeW (wordAddr (s.gpr .r3) k) _).readW (wordAddr (s.gpr .r3) 6) 32 = _
+    show (s.mem.writeW (wordAddr (s.gpr .r3) j) _).readW (wordAddr (s.gpr .r3) k) 32 = _
     exact Mem.readW_writeW_sep (w := 32) (w' := 32)
-      (VG.Arm.Straight.slot_sep _ (by omega_using [hfit]) (by omega_using [hfit, hd]) (by omega_using [h6])) (by decide)
+      (VG.Arm.Straight.slot_sep _ (by omega_using [hfit, hk]) (by omega_using [hfit, hd])
+        (by omega_using [hne])) (by decide)
   | _ =>
     first
-    | (simp [keepsLr] at hi; done)
-    | (simp only [fw, exec_gpr (keepsLr_r3 hi) h,
+    | (simp [keepsW] at hi; done)
+    | (simp only [fw, exec_gpr (keepsW_r3 hi) h,
         exec_mem_of_noStore h (fun _ _ _ e => nomatch e) (fun _ _ _ e => nomatch e)])
 
-/-- What the passes keep: `r3`, and word 6 where the working space fits. -/
-def lrGet (s : State) : BitVec 32 × BitVec 32 :=
-  (s.gpr .r3, if (s.gpr .r3).toNat + 1024 ≤ 2 ^ 32 then fw s 6 else 0)
+/-- What code that `keepsW k` accepts keeps: `r3`, and word `k` where the
+working space fits. -/
+def wGet (k : Nat) (s : State) : BitVec 32 × BitVec 32 :=
+  (s.gpr .r3, if (s.gpr .r3).toNat + 1024 ≤ 2 ^ 32 then fw s k else 0)
 
-/-- Code every instruction of which `keepsLr` accepts, without calls, keeps
-`r3` and word 6. -/
-theorem exec_keepsLrWord {c : Prog isa} (hc : ∀ i ∈ instrs c, keepsLr i = true) (hn : c.noCalls = true)
-    {s s' : State} {t : List Leak} (h : Exec isa c s t s') (hfit : (s.gpr .r3).toNat + 1024 ≤ 2 ^ 32) :
-    fw s' 6 = fw s 6 := by
-  have e := Exec.keep lrGet (ok := fun i => keepsLr i = true)
+/-- Code every instruction of which `keepsW k` accepts, without calls, keeps
+`r3` and word `k`. -/
+theorem exec_keepsWord {k : Nat} (hk : k < 256) {c : Prog isa} (hc : ∀ i ∈ instrs c, keepsW k i = true)
+    (hn : c.noCalls = true) {s s' : State} {t : List Leak} (h : Exec isa c s t s')
+    (hfit : (s.gpr .r3).toNat + 1024 ≤ 2 ^ 32) : fw s' k = fw s k := by
+  have e := Exec.keep (wGet k) (ok := fun i => keepsW k i = true)
     (fun {i s s'} hi he => by
-      have h3 : s'.gpr .r3 = s.gpr .r3 := exec_gpr (keepsLr_r3 hi) he
-      unfold lrGet
+      have h3 : s'.gpr .r3 = s.gpr .r3 := exec_gpr (keepsW_r3 hi) he
+      unfold wGet
       rw [h3]
       split
-      · rename_i hf; rw [exec_keepsLr hi hf he]
+      · rename_i hf; rw [exec_keepsW hk hi hf he]
       · rfl)
     (fun {_ j _ _ _ _} hj _ hq _ => by
       change pop j _ _ = some _ at hq
-      cases j <;> simp [keepsLr, pop] at hj hq) hc (.inl hn) h
+      cases j <;> simp [keepsW, pop] at hj hq) hc (.inl hn) h
   have e1 := congrArg Prod.fst e
   have e2 := congrArg Prod.snd e
-  simp only [lrGet] at e1 e2
+  simp only [wGet] at e1 e2
   rw [e1] at e2
   simp only [hfit, ↓reduceIte] at e2
   exact e2
+
+theorem rounds_keeps6 (d : Direction) : (instrs (rounds d)).all (keepsW 6) = true := by
+  cases d <;> lit_decide
+
+theorem rounds_keeps7 (d : Direction) : (instrs (rounds d)).all (keepsW 7) = true := by
+  cases d <;> lit_decide
+
+theorem rounds_noCalls (d : Direction) : (rounds d).noCalls = true := by
+  cases d <;> lit_decide
+
+/-- The rounds, as a function: as `rounds_ok`, and `lr` and word 6 back. -/
+theorem roundsFn_ok {s₀ : State} (h₀ : Room s₀) {Sb : BitVec 32} (hs₀ : Sched s₀ Sb) {c : Nat} (hc : c < 3)
+    (d : Direction) {u : State} (I : PairInv s₀ Sb c d 0 u) :
+    WP isa (roundsFn d) u fun s' =>
+      ((∀ x < 64, words s' x =
+        passW (componentSchedule (scheduleAt s₀.mem (State.addr Sb)) c) d (words s₀) x) ∧
+      s'.gpr .r3 = s₀.gpr .r3 ∧ s'.rd = s₀.rd ∧ s'.wr = s₀.wr ∧ s'.sp = s₀.sp ∧
+      Frame [headR s₀ 76] s₀.mem s'.mem) ∧ s'.gpr .lr = u.gpr .lr ∧ fw s' 6 = fw u 6 := by
+  have hu : Room u := h₀.congr I.base I.wr
+  unfold roundsFn
+  rw [wp_align]
+  apply WP.seq
+  refine WP.of_runBlock ⟨stFw u 7 (u.gpr .lr), ?_, ?_⟩
+  · rw [runBlock_cons, show base = .r3 from rfl,
+      exec_strFw hu (off := roundsLrOff) 7 rfl (by decide), runStep_some, runBlock_nil]
+  have h₁ : Room (stFw u 7 (u.gpr .lr)) := hu.stFw _ _
+  have I₁ : PairInv s₀ Sb c d 0 (stFw u 7 (u.gpr .lr)) :=
+    I.transfer rfl rfl rfl rfl (fun k hk hk' => by
+      rw [fw_stFw hu (by decide) (by omega_using [hk']), ite_eq_right (by omega_using [hk])])
+      (stFw_frame hu (by decide) (by decide) _)
+  apply WP.seq
+  obtain ⟨tr, v, he, ⟨w, r3, rd, wr, sp, f⟩⟩ := rounds_ok h₀ hs₀ hc d I₁
+  have l7 : fw v 7 = fw (stFw u 7 (u.gpr .lr)) 7 :=
+    exec_keepsWord (k := 7) (by decide) (List.all_eq_true.mp (rounds_keeps7 d)) (rounds_noCalls d) he h₁.fit
+  have l6 : fw v 6 = fw (stFw u 7 (u.gpr .lr)) 6 :=
+    exec_keepsWord (k := 6) (by decide) (List.all_eq_true.mp (rounds_keeps6 d)) (rounds_noCalls d) he h₁.fit
+  refine ⟨tr, v, he, ?_⟩
+  have hv : Room v := h₀.congr r3 wr
+  refine WP.of_runBlock ⟨v.setReg .lr (fw v 7), ?_, ⟨fun x hx => ?_, ?_, rd, wr, sp, f⟩, ?_, ?_⟩
+  · rw [runBlock_cons, show base = .r3 from rfl,
+      exec_ldrFw hv (off := roundsLrOff) 7 rfl (by decide), runStep_some, runBlock_nil]
+  · simp only [words]
+    rw [fw_setReg _ (by decide)]
+    exact w x hx
+  · rw [RegUpd.gpr_setReg_of_ne _ _ (by decide)]; exact r3
+  · rw [RegUpd.gpr_setReg_self, l7, fw_stFw hu (by decide) (by decide), ite_eq_left rfl]
+  · rw [fw_setReg _ (by decide), l6, fw_stFw hu (by decide) (by decide), ite_eq_right (by decide)]
+
+/-- A call of the rounds does what the rounds do, and keeps word 6. -/
+theorem roundsCall_ok {s₀ : State} (h₀ : Room s₀) {Sb : BitVec 32} (hs₀ : Sched s₀ Sb) {c : Nat}
+    (hc : c < 3) (d : Direction) {u : State} (I : PairInv s₀ Sb c d 0 u) :
+    WP isa (roundsCall d) u fun s' =>
+      ((∀ x < 64, words s' x =
+        passW (componentSchedule (scheduleAt s₀.mem (State.addr Sb)) c) d (words s₀) x) ∧
+      s'.gpr .r3 = s₀.gpr .r3 ∧ s'.rd = s₀.rd ∧ s'.wr = s₀.wr ∧ s'.sp = s₀.sp ∧
+      Frame [headR s₀ 76] s₀.mem s'.mem) ∧ fw s' 6 = fw u 6 := by
+  have g3 : u.callEntry.gpr .r3 = u.gpr .r3 := State.callEntry_gpr _ (by decide)
+  have fe : ∀ k, fw u.callEntry k = fw u k := fun k => by simp only [fw, State.callEntry_mem, g3]
+  have Ic : PairInv s₀ Sb c d 0 u.callEntry :=
+    I.transfer g3 rfl rfl rfl (fun k _ _ => fe k) (by rw [State.callEntry_mem]; exact Frame.refl _ _)
+  obtain ⟨tr, s₂, he, p, lr, six⟩ := roundsFn_ok h₀ hs₀ hc d Ic
+  exact ⟨_, s₂, .call (call_callEntry u) he (by show (if _ then _ else _) = _; rw [ite_eq_left lr]),
+    p, six.trans (fe 6)⟩
+
+theorem pass_ok (c : Nat) (hc : c < 3) (d : Direction) {s : State} (h : Room s) {Sb : BitVec 32}
+    (hs : Sched s Sb) (hS : fw s 76 = Sb) :
+    WP isa (pass c d) s fun s' =>
+      ((∀ x < 64, words s' x =
+        passW (componentSchedule (scheduleAt s.mem (State.addr Sb)) c) d (words s) x) ∧
+      s'.gpr .r3 = s.gpr .r3 ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp ∧
+      Frame [headR s 76] s.mem s'.mem) ∧ fw s' 6 = fw s 6 := by
+  unfold pass
+  apply WP.seq
+  obtain ⟨s₁, run₁, I0, six₁⟩ := passStart_ok c hc d h hS
+  refine WP.of_runBlock ⟨s₁, run₁, ?_⟩
+  exact WP.mono (roundsCall_ok h hs hc d I0) fun v ⟨p, six⟩ => ⟨p, six.trans six₁⟩
+
+/-! ## The three passes -/
+
+theorem scheduleAt_frame {s : State} {Sb : BitVec 32} (hs : Sched s Sb) {n : Nat} (hn : n ≤ 256)
+    {m : Mem} (hf : Frame [headR s n] s.mem m) :
+    scheduleAt m (State.addr Sb) = scheduleAt s.mem (State.addr Sb) :=
+  VG.Proof.TripleDes.scheduleAt_eq_of_frame _ hf fun r hr => by
+    simp only [List.mem_singleton] at hr; subst hr
+    exact hs.apart.sub_right (Region.sub_prefix (by omega_using [hn]))
+
+theorem passes_ok (d : Direction) {s : State} (h : Room s) {Sb : BitVec 32} (hs : Sched s Sb)
+    (hS : fw s 76 = Sb) :
+    WP isa (passes d) s fun s' =>
+      (∀ x < 64, words s' x = tdeaW (scheduleAt s.mem (State.addr Sb)) d (words s) x) ∧
+      s'.gpr .r3 = s.gpr .r3 ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp ∧
+      Frame [headR s 76] s.mem s'.mem ∧ fw s' 6 = fw s 6 := by
+  have step : ∀ (c : Nat) (_ : c < 3) (d' : Direction) {u : State}, u.gpr .r3 = s.gpr .r3 →
+      u.rd = s.rd → u.wr = s.wr → Frame [headR s 76] s.mem u.mem →
+      ∀ {Q : State → Prop}, (∀ u', (∀ x < 64, words u' x = passW (componentSchedule
+        (scheduleAt s.mem (State.addr Sb)) c) d' (words u) x) → u'.gpr .r3 = u.gpr .r3 →
+        u'.rd = u.rd → u'.wr = u.wr → u'.sp = u.sp → Frame [headR u 76] u.mem u'.mem →
+        fw u' 6 = fw u 6 → Q u') →
+      WP isa (pass c d') u Q := by
+    intro c hc d' u gu rdu wru fu Q hQ
+    have hu : Room u := h.congr gu wru
+    have hsu : Sched u Sb := hs.congr gu rdu
+    refine WP.mono (pass_ok c hc d' hu hsu ((fw_of_frame h gu fu (by decide) (by decide)).trans hS))
+      fun u' ⟨⟨w, g, rd, wr, sp, f⟩, six⟩ => hQ u' ?_ g rd wr sp f six
+    rw [scheduleAt_frame hs (by decide) fu] at w; exact w
+  cases d
+  all_goals
+    unfold passes
+    apply WP.seq
+    refine step _ (by decide) _ rfl rfl rfl (Frame.refl _ _) fun u₁ w₁ g₁ rd₁ wr₁ sp₁ f₁ x₁ => ?_
+    apply WP.seq
+    refine step _ (by decide) _ g₁ rd₁ wr₁ f₁ fun u₂ w₂ g₂ rd₂ wr₂ sp₂ f₂ x₂ => ?_
+    have g₂' : u₂.gpr .r3 = s.gpr .r3 := g₂.trans g₁
+    have f₁₂ : Frame [headR s 76] s.mem u₂.mem := f₁.trans (by rw [← headR_congr g₁]; exact f₂)
+    refine step _ (by decide) _ g₂' (rd₂.trans rd₁) (wr₂.trans wr₁) f₁₂
+      fun u₃ w₃ g₃ rd₃ wr₃ sp₃ f₃ x₃ => ⟨fun x hx => ?_, g₃.trans g₂', rd₃.trans (rd₂.trans rd₁),
+        wr₃.trans (wr₂.trans wr₁), sp₃.trans (sp₂.trans sp₁),
+        f₁₂.trans (by rw [← headR_congr g₂']; exact f₃), x₃.trans (x₂.trans x₁)⟩
+    rw [w₃ x hx]
+    simp only [tdeaW]
+    exact VG.Proof.TripleDes.Bitslice.passW_congr _ _
+      (fun y hy => by rw [w₂ y hy]; exact VG.Proof.TripleDes.Bitslice.passW_congr _ _ w₁ y hy) x hx
+
+
+/-! ## The passes as a function
+
+`passesCall_ok`: a call of `vg_triple_des_passes_encrypt` or
+`vg_triple_des_passes_decrypt` does what the passes do (`passes_ok`). The
+function keeps its return address in word 6 of the working space, which the
+passes keep (`passes_ok`, from `roundsCall_ok`). -/
 
 theorem tdeaW_congrA (K : Spec.TripleDes.Schedule) (d : Direction) {W W' : Nat → BitVec 32}
     (hW : ∀ y < 64, W y = W' y) : ∀ x < 64, tdeaW K d W x = tdeaW K d W' x := by
@@ -1029,12 +1134,6 @@ theorem tdeaW_congrA (K : Spec.TripleDes.Schedule) (d : Direction) {W W' : Nat �
   all_goals
     refine VG.Proof.TripleDes.Bitslice.passW_congr _ _ (fun y hy => ?_) y hy
     exact VG.Proof.TripleDes.Bitslice.passW_congr _ _ hW y hy
-
-theorem passes_lr (d : Direction) : (instrs (passes d)).all keepsLr = true := by
-  cases d <;> lit_decide
-
-theorem passes_noCalls (d : Direction) : (passes d).noCalls = true := by
-  cases d <;> lit_decide
 
 /-- The passes, as a function: as `passes_ok`, and `lr` back. -/
 theorem passesFn_ok (d : Direction) {s : State} (h : Room s) {Sb : BitVec 32} (hs : Sched s Sb)
@@ -1057,9 +1156,7 @@ theorem passesFn_ok (d : Direction) {s : State} (h : Room s) {Sb : BitVec 32} (h
     simp only [words]
     rw [fw_stFw h (by decide) (by unfold spills; omega_using [hy]), ite_eq_right (by unfold spills; omega_using [])]
   apply WP.seq
-  obtain ⟨tr, s₂, he, ⟨w₂, r3₂, rd₂, wr₂, sp₂, f₂⟩⟩ := passes_ok d h₁ (hs.congr rfl rfl) hS₁
-  have l₂ : fw s₂ 6 = fw (stFw s 6 (s.gpr .lr)) 6 :=
-    exec_keepsLrWord (List.all_eq_true.mp (passes_lr d)) (passes_noCalls d) he h₁.fit
+  obtain ⟨tr, s₂, he, ⟨w₂, r3₂, rd₂, wr₂, sp₂, f₂, l₂⟩⟩ := passes_ok d h₁ (hs.congr rfl rfl) hS₁
   refine ⟨tr, s₂, he, ?_⟩
   have h₂ : Room s₂ := h₁.congr r3₂ wr₂
   refine WP.of_runBlock ⟨s₂.setReg .lr (fw s₂ 6), ?_, ⟨fun x hx => ?_, ?_, rd₂, wr₂, sp₂, ?_⟩, ?_⟩

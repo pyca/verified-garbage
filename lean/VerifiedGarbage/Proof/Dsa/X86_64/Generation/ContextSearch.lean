@@ -2,7 +2,6 @@ module
 
 public import VerifiedGarbage.Proof.Dsa.X86_64.Generation.Context
 public import VerifiedGarbage.Proof.Dsa.X86_64.Generation.GeometryWork
-public import VerifiedGarbage.Proof.Dsa.X86_64.Generation.PConstructPlan
 import VerifiedGarbage.Proof.Dsa.X86_64.Generation.GeometryPrime
 import VerifiedGarbage.Proof.Framework.OmegaLit
 import VerifiedGarbage.Proof.Framework.TaintBatch

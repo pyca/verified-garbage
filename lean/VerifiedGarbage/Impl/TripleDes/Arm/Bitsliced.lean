@@ -40,7 +40,9 @@ code uses.
   sixteen rounds, eight times both, ends by exchanging the halves, as DES's
   swap and the next pass's IP do.
 * The three passes are unrolled, each with its schedule component and key
-  direction, in a function of their own (`passesCall`).
+  direction, in a function of their own (`passesCall`). Each pass's sixteen
+  rounds and exchange of halves are a call of one function per direction
+  (`roundsCall`), which the passes of both directions share.
 * The state is transposed back (each transposition a call of one function,
   `transposeCall`) and the blocks copied out; the data pointer
   `r1` and the blocks left `r2` advance.
@@ -345,9 +347,32 @@ def passStart (c : Nat) (d : Direction) : List Instr :=
   [.ldr .r0 base schedOff, .dp .add .r0 .r0 (.imm (BitVec.ofNat 32 (keyOff c d))), .str .r0 base kpOff,
    .mov .r0 (.imm 8), .str .r0 base cntOff]
 
+/-- A pass's sixteen rounds, in direction `d`, and the exchange of halves. -/
+def rounds (d : Direction) : Prog isa := .seq (.loop (.block (roundPair d)) .ne) (.block swapHalves)
+
+/-- The word of the working space that keeps the return address of the
+rounds as a function: word 7, a word of the spills that the circuits do not
+use (`Proof/TripleDes/Arm/Bitsliced/Pass.lean`, `keepsW`, checks that no
+instruction of the rounds stores to it). -/
+def roundsLrOff : Nat := 28
+
+/-- `vg_triple_des_rounds_encrypt` and `vg_triple_des_rounds_decrypt`: a
+pass's rounds, which every pass of the direction calls, so that the passes of
+both directions hold no copy of them. The function starts on a 64-byte
+boundary (`align 6`), so that its loop does at a fixed offset. -/
+def roundsFn (d : Direction) : Prog isa :=
+  .seq (.block [.align 6])
+    (.seq (.block [.str .lr base roundsLrOff]) (.seq (rounds d) (.block [.ldr .lr base roundsLrOff])))
+
+def roundsName : Direction → String
+  | .encrypt => "vg_triple_des_rounds_encrypt"
+  | .decrypt => "vg_triple_des_rounds_decrypt"
+
+/-- A call of the rounds. -/
+def roundsCall (d : Direction) : Prog isa := .call (roundsName d) (roundsFn d)
+
 /-- A DES pass with schedule component `c`, in direction `d`. -/
-def pass (c : Nat) (d : Direction) : Prog isa :=
-  .seq (.block (passStart c d)) (.seq (.loop (.block (roundPair d)) .ne) (.block swapHalves))
+def pass (c : Nat) (d : Direction) : Prog isa := .seq (.block (passStart c d)) (roundsCall d)
 
 /-- The three passes of the operation. -/
 def passes : Direction → Prog isa

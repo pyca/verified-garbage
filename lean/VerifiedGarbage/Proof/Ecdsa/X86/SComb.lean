@@ -422,6 +422,20 @@ theorem scomb_ok (hc : CfgOk c) (hC : Law c.C) {d : CombData} {J w' : Nat} (hSF 
     unfold Cfg.scomb at hsp ⊢
     cases hwv : c.woven
     · simp only [hwv, Bool.false_eq_true, ↓reduceIte] at hsp ⊢
+      cases hlp : c.looped
+      case true =>
+        simp only [hlp, ↓reduceIte] at hsp ⊢
+        exact WP.mono (TCombSW.combSL_ok (B := B) (ws := c.combWords d) (ptrT := c.sPtr) hH
+          (stopELay hc hw hJ hSF.k4 hN hN4 hSF.wq (by decide)) hC hR hV hSF.wq.1 hc.p_lt hSF.safe hs hM hws hF
+          (fun t ht => by rw [hbits, ← sBits_eq c hN4]; exact hB t ht)
+          (sBw hc hN hN4) (sBs hN hN4) (spW hc) (spr hc) spp (sq hc) (stslot hc hN hN4)
+          (by show 2 * d.w * J ≤ Cfg.sN d.w J w' + 1; unfold Cfg.sN; rw [Nat.mul_assoc]; omega_using [])
+          (Nat.le_refl _) (.inl (Nat.le_refl _)) hsp)
+          fun s' ⟨K', U', M', L', R'⟩ => ⟨K', cov (fun w hw => by
+            simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
+            rcases hw with rfl | rfl <;> exact ⟨by dsimp only; omega_using [], by dsimp only; omega_using []⟩) U',
+            M', L', R'⟩
+      simp only [hlp, Bool.false_eq_true, ↓reduceIte] at hsp ⊢
       exact WP.mono (TCombS.combS_ok (B := B) (ws := c.combWords d) (ptrT := c.sPtr) hH
         (fun i hi => stopELay hc hw hJ hSF.k4 hN hN4 hSF.wq hi) hC hR hV hSF.wq.1 hc.p_lt hSF.safe hs hM hws hF
         (fun t ht => by rw [hbits, ← sBits_eq c hN4]; exact hB t ht)

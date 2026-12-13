@@ -1,7 +1,6 @@
 module
 
 import VerifiedGarbage.Proof.Bignum.AArch64.SquareCrossRow
-import VerifiedGarbage.Proof.Bignum.AArch64.SquareZero
 public import VerifiedGarbage.Proof.Bignum.AArch64.SquareMath
 public import VerifiedGarbage.Impl.Bignum.AArch64.Square
 public import VerifiedGarbage.Proof.Bignum.AArch64.Run

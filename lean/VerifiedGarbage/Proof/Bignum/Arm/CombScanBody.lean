@@ -2,12 +2,10 @@ module
 
 public import VerifiedGarbage.Impl.Bignum.Arm.CombScan
 public import VerifiedGarbage.Proof.Bignum.Arm.CombScanState
-import VerifiedGarbage.Proof.Bignum.Arm.WindowSelect
 import VerifiedGarbage.Proof.Bignum.Arm.WindowBuild
 import VerifiedGarbage.Proof.Framework.Block
 import VerifiedGarbage.Proof.Bignum.Arm.HeaderBridge
 import VerifiedGarbage.Proof.Bignum.Arm.SmallConst
-import VerifiedGarbage.Proof.Bignum.Arm.CombScanControl
 
 /-! Every scanned row advances the public cursor and preserves the selected value. -/
 

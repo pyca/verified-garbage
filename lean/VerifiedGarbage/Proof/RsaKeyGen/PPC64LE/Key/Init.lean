@@ -2,7 +2,6 @@ module
 
 public import VerifiedGarbage.Proof.RsaKeyGen.PPC64LE.Key.Env3
 import VerifiedGarbage.Proof.Rsa.PPC64LE.CvLoads
-import VerifiedGarbage.Proof.Rsa.PPC64LE.CvMid
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Rsa.PPC64LE.KeyHalf
 import VerifiedGarbage.Proof.Rsa.PPC64LE.Seqs
@@ -10,7 +9,6 @@ import VerifiedGarbage.Proof.Bignum.Octets
 import VerifiedGarbage.Proof.Framework.Block
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Mem
-import VerifiedGarbage.Proof.RsaKeyGen.PPC64LE.Key.Env2
 public import VerifiedGarbage.Proof.RsaKeyGen.PPC64LE.Key.Contract
 public import VerifiedGarbage.Impl.RsaKeyGen.PPC64LE.Key
 public import VerifiedGarbage.Proof.Bignum.PPC64LE.Run

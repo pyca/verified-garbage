@@ -184,6 +184,11 @@ def deMinus : Prog isa := seqs [sub3 wZ VG.Impl.Rsa.Arm.Recover.wM VG.Impl.Rsa.A
   sub3 wX VG.Impl.Rsa.Arm.Recover.wM wOne, .block (brw sB0),
   sub3 wT1 wX wOne, .block (brw sB1 ++ norS sOkDE sB0 sB1)]
 
+/-- `body` as the function `nm`, which keeps its return address in `r5` (which `body` does not write):
+code that both variants call, which no `umaal` changes. -/
+def viaR5 (nm : String) (body : Prog isa) : Prog isa :=
+  .call nm (.seq (.block [.mov .r5 (.reg .lr)]) (.seq body (.block [.mov .lr (.reg .r5)])))
+
 /-! ## The halvings -/
 
 /-- Zero and one narrow, `u = n - 1`, and `2^k x := x`. -/
@@ -273,8 +278,11 @@ def kMin : List Instr :=
    .str .r1 .r8 sKv, .mov .r1 (.shifted .r1 .lsr 5), .str .r1 .r8 sKk,
    .ldr .r1 .r8 sTu, .mov .r1 (.shifted .r1 .lsr 5), .str .r1 .r8 sTk, .mov .r1 (.imm 4), .str .r1 .r8 sWs]
 
-def twos : Prog isa := seqs [twosInit, ctz aU sTu, ctz aX2 sKx, .block kMin,
-  bitStage 0, bitStage 1, bitStage 2, bitStage 3, bitStage 4, .loop wordStage .ne]
+/-- The halvings' stages, after `k`. -/
+def twosStages : Prog isa := viaR5 "vg_rsa_recover_det_twos"
+  (seqs [bitStage 0, bitStage 1, bitStage 2, bitStage 3, bitStage 4, .loop wordStage .ne])
+
+def twos : Prog isa := seqs [twosInit, ctz aU sTu, ctz aX2 sKx, .block kMin, twosStages]
 
 /-! ## The GCD -/
 
@@ -422,11 +430,13 @@ def divBMid : Prog isa :=
 /-- Whether the remainder is zero; `b - 1` the quotient's low half. -/
 def divBEnd : Prog isa := seqs [.block toW, eqS sExact 7 wZ 18, .block toN, copy aD aB]
 
-/-- `m + 1` and `n - r` widened into `5` and `6` and shifted by `s'` words; the division with the
-quotient, and whether the remainder is zero; `b - 1` the quotient's low half. -/
-def divBW : Prog isa := seqs [wlen, widenB, .loop (wStage 5 6 18 3) .ne, divBMid, divBEnd]
+/-- Up to the division, which both variants call: `m + 1` and `n - r` widened into `5` and `6` and
+shifted by `s'` words. -/
+def divBFront : Prog isa := viaR5 "vg_rsa_recover_det_divb"
+  (seqs [divBPre, wlen, widenB, .loop (wStage 5 6 18 3) .ne])
 
-def divB : Prog isa := seqs [divBPre, divBW]
+/-- The division with the quotient, and whether the remainder is zero; `b - 1` the quotient's low half. -/
+def divB : Prog isa := seqs [divBFront, divBMid, divBEnd]
 
 /-! ## `b² - 4 n` -/
 
@@ -502,15 +512,19 @@ then `2^(m + 1)`, while below `W`. -/
 def normWordStage : Prog isa := seqs [.block (bitTo sTk 0), selStage (shiftUpBy sWs wG wR) wR wG wF,
   .block stageNext]
 
+/-- `normX`'s bit and word stages, which both variants call. -/
+def normStages : Prog isa := viaR5 "vg_rsa_recover_det_norm" (seqs [
+  normBitStage 1, normBitStage 2, normBitStage 3, normBitStage 4,
+  .block [.ldr .r1 .r8 sLz, .mov .r1 (.shifted .r1 .lsr 5), .str .r1 .r8 sTk, .mov .r1 (.imm 4),
+    .str .r1 .r8 sWs],
+  .loop normWordStage .ne])
+
 /-- `X' = 4^⌊lz / 2⌋ X` (wide): whether `X = 0`, and `X := 1` there (its root is then replaced by 0), `lz`,
 then the even bits of `lz` below 32 and its words. -/
 def normX : Prog isa := seqs [eqS sZ wR wZ 18,
   .block ([.ldr .r2 .r8 sZ] ++ ptr .r0 wR ++ [.ldr .r1 .r0 0, .dp .orr .r1 .r1 (.reg .r2), .str .r1 .r0 0]),
   lzW wR sLz,
-  normBitStage 1, normBitStage 2, normBitStage 3, normBitStage 4,
-  .block [.ldr .r1 .r8 sLz, .mov .r1 (.shifted .r1 .lsr 5), .str .r1 .r8 sTk, .mov .r1 (.imm 4),
-    .str .r1 .r8 sWs],
-  .loop normWordStage .ne]
+  normStages]
 
 /-- A pair of bits of `T` (`r1`, `r2`) into the remainder (`r4`, `r5`), the root `r3` doubled, and
 one more where `4 s + 1` fits, subtracted; `lr` the pairs left. -/
@@ -698,8 +712,12 @@ def sqInit : List Instr := [.mov .r1 (.shifted .r9 .lsl 2), .dp .sub .r1 .r1 (.i
   .mov .r1 (.imm 4), .str .r1 .r8 sLn, .mov .r1 (.imm 0), .str .r1 .r8 VG.Impl.Rsa.Arm.KeyDiv.sD1,
   .mov .r1 (.shifted .r9 .lsl 1), .dp .sub .r1 .r1 (.imm 8), .str .r1 .r8 sCm]
 
+/-- `sqFinish`, which both variants call. -/
+def sqFinishC : Prog isa := viaR5 "vg_rsa_recover_det_root" sqFinish
+
 /-- The square root of `[wR]` (wide), from the narrow context. -/
-def sqrt : Prog isa := seqs [.block toW, normX, firstDigit, .block sqInit, .loop sqDigit .ne, sqEnd, sqFinish]
+
+def sqrt : Prog isa := seqs [.block toW, normX, firstDigit, .block sqInit, .loop sqDigit .ne, sqEnd, sqFinishC]
 
 /-! ## The factors -/
 

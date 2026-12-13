@@ -1,8 +1,9 @@
 module
 
--- separate module: `vg_<curve>_mul` by windows for `a = 0` (secp256k1's), which only that curve's proofs use
+-- separate module: `vg_<curve>_mul` by windows for `a = 0` or `-3` (secp256k1's, P-192's), which only those curves' proofs use
 public import VerifiedGarbage.Proof.Ecdh.X86_64.Window
 public import VerifiedGarbage.Proof.Weierstrass.X86_64.Window0
+public import VerifiedGarbage.Proof.Weierstrass.X86_64.Window3
 public import VerifiedGarbage.Proof.Ecdsa.X86_64.MulFn
 public import VerifiedGarbage.Proof.Ecdsa.X86_64.Main
 public import VerifiedGarbage.Proof.Ecdh.X86_64.MulOk
@@ -16,6 +17,7 @@ import VerifiedGarbage.Proof.Weierstrass.X86_64.SpillUnch
 import VerifiedGarbage.Proof.Framework.X86_64.Exec
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Weierstrass.JacMadd
+import VerifiedGarbage.Proof.Weierstrass.BytesLen
 
 /-!
 # `vg_<curve>_mul` by windows for `a = 0` on x86-64
@@ -93,7 +95,7 @@ theorem winXM (hc : BaseCfgOk c) (h9 : c.n ≤ 9) : WinX (winM c) size where
 
 /-- `k + 8 Σ_{j<J} 16^j` and its bits, from `K`'s slot, then `window0` on the
 point at `ACC`, `EM`, `ONEP`: `[k]P`. -/
-theorem winMul0_ok (hc : BaseCfgOk c) (h9 : c.n ≤ 9) (hC : Law c.C) (ha0 : A0 c.C)
+theorem winMul0_ok (hc : BaseCfgOk c) (h9 : c.n ≤ 9) (hC : Law c.C) (ha03 : (c.C.a = 0 ∧ A0 c.C) ∨ (c.C.a ≠ 0 ∧ AM3 c.C))
     {base : Addr} {s : State} (hs : Scr s base size)
     (hmp : sv c base s MP = c.C.p) (hz : sv c base s ZERO = 0)
     (hone : sv c base s ONEP = 2 ^ (64 * c.n) % c.C.p)
@@ -101,8 +103,7 @@ theorem winMul0_ok (hc : BaseCfgOk c) (h9 : c.n ≤ 9) (hC : Law c.C) (ha0 : A0 
     {P : Point c.C} (hP : onCurve c.C P = true) (hpx : sv c base s ACC < c.C.p) (hpy : sv c base s EM < c.C.p)
     (hrep : Rep c.C (tmv c.C c.n base s (c.sl ACC)) (tmv c.C c.n base s (c.sl EM))
       (tmv c.C c.n base s (c.sl ONEP)) P) (hk8 : sv c base s K < 2 ^ c.nbits) :
-    WP isa (.seq (c.winPrep (c.sl K))
-      (WinCfg.window0 (winM c) (c.mont (3 * c.C.b)) (some c.mulPFn)).inline) s
+    WP isa (.seq (c.winPrep (c.sl K)) c.mulWindow.inline) s
       (WinMulPost c base P (sv c base s K) s) := by
   have h0 := hc.n0
   have h7 := hc.n10
@@ -165,10 +166,25 @@ theorem winMul0_ok (hc : BaseCfgOk c) (h9 : c.n ≤ 9) (hC : Law c.C) (ha0 : A0 
       rw [tv (by decide), tv (by decide), tv (by decide)]; exact hrep
     · rw [hJ] at ht
       exact b₂ t (by omega_arith)
-  refine WP.mono (window0_ok (winLayM hc h9) (winXM hc h9) hpR hC hP hc.p_lt (hmont 1)
-    (show toM c.C.p (2 ^ (64 * c.n)) (c.mont 1) = 1 by rw [toM_cmont hc]; rfl) hs₂ (hM₂.inl c.hot) hF
-    (by rw [hJ]; exact hrec) (Nat.le_add_left _ _) (hmont _) (toM_cmont hc _) ha0)
-    fun s₃ ⟨K₃, U₃, M₃, L₃, R₃⟩ => ?_
+  obtain W : WP isa c.mulWindow.inline s₂ fun s' => KeepRegs (powClob (winM c).M.n) s₂ s' ∧
+      Unch base (winW (winM c)) s₂.mem s'.mem ∧ ModOkW (winM c).M size c.C.p s'.mem base ∧
+      (∀ x ∈ [(winM c).R.x, (winM c).R.y, (winM c).R.z], wordsVal s'.mem base x (winM c).M.n < c.C.p) ∧
+      Rep c.C (tmv c.C (winM c).M.n base s' (winM c).R.x) (tmv c.C (winM c).M.n base s' (winM c).R.y)
+        (tmv c.C (winM c).M.n base s' (winM c).R.z)
+        (mul (wordsVal s.mem base (c.sl K) c.n + 8 * geom c.winJ - 8 * geom (winM c).J) P) := by
+    unfold Cfg.mulWindow
+    by_cases ha : (c.C.a == 0) = true
+    · rw [ite_eq_left ha]
+      exact window0_ok (winLayM hc h9) (winXM hc h9) hpR hC hP hc.p_lt (hmont 1)
+        (show toM c.C.p (2 ^ (64 * c.n)) (c.mont 1) = 1 by rw [toM_cmont hc]; rfl) hs₂ (hM₂.inl c.hot) hF
+        (by rw [hJ]; exact hrec) (Nat.le_add_left _ _) (hmont _) (toM_cmont hc _) (ha03.resolve_right
+          fun h => h.1 (beq_iff_eq.mp ha)).2
+    · rw [ite_eq_right_iff.mpr (fun h => absurd h ha)]
+      exact window3_ok (winLayM hc h9) (winXM hc h9) hpR hC hP hc.p_lt (hmont 1)
+        (show toM c.C.p (2 ^ (64 * c.n)) (c.mont 1) = 1 by rw [toM_cmont hc]; rfl) hs₂ (hM₂.inl c.hot) hF
+        (by rw [hJ]; exact hrec) (Nat.le_add_left _ _) (hmont _) (toM_cmont hc _) (ha03.resolve_left
+          fun h => ha (beq_iff_eq.mpr h.1)).2
+  refine WP.mono W fun s₃ ⟨K₃, U₃, M₃, L₃, R₃⟩ => ?_
   rw [winWM_eq] at U₃
   rw [hJ, Nat.add_sub_cancel] at R₃
   obtain c₁ : ∀ r ∈ [Reg.rax, .r8], r ∈ powClob c.n := by
@@ -191,8 +207,8 @@ abbrev mulWW (c : Cfg) : List (Nat × Nat) := slW c [ACC, EM] ++ (winX c ++ slW 
 /-- `vg_<curve>_mul`'s body by windows: `Q` (in `R`'s first two slots) copied
 to `ACC` and `EM`, then `[k]Q` by `winMul0_ok`, for `k` at `K` (any number of
 `n` words, whose bits the window method's scalars have: `hnb`). -/
-theorem mulBodyW_ok (hc : BaseCfgOk c) (h9 : c.n ≤ 9) (hC : Law c.C) (ha0 : A0 c.C)
-    (hnb : 64 * c.n ≤ c.nbits) {base : Addr} {s : State}
+theorem mulBodyW_ok (hc : BaseCfgOk c) (h9 : c.n ≤ 9) (hC : Law c.C) (ha03 : (c.C.a = 0 ∧ A0 c.C) ∨ (c.C.a ≠ 0 ∧ AM3 c.C))
+    {base : Addr} {s : State} (hkb : sv c base s K < 2 ^ c.nbits)
     (hs : Scr s base size)
     (hmp : sv c base s MP = c.C.p) (hz : sv c base s ZERO = 0)
     (hone : sv c base s ONEP = 2 ^ (64 * c.n) % c.C.p)
@@ -210,8 +226,7 @@ theorem mulBodyW_ok (hc : BaseCfgOk c) (h9 : c.n ≤ 9) (hC : Law c.C) (ha0 : A0
   obtain hpR := unitMod_pow_two hc.p_odd (64 * c.n)
   obtain sz : ∀ {i}, i < 45 → c.sl i + 8 * c.n ≤ size := fun hi => sl_le c h7 hi
   show WP isa (.seq (.block (copy c.n (c.sl ACC) (c.sl RX) ++ copy c.n (c.sl EM) (c.sl RY)))
-    (.seq (c.winPrep (c.sl K))
-      (WinCfg.window0 (winM c) (c.mont (3 * c.C.b)) (some c.mulPFn)).inline)) s _
+    (.seq (c.winPrep (c.sl K)) c.mulWindow.inline)) s _
   refine WP.seq ?_
   rw [WP.block_append_iff]
   refine WP.mono (copy_ok (size := size) c.n hs (o := c.sl ACC) (a := c.sl RX)
@@ -238,9 +253,8 @@ theorem mulBodyW_ok (hc : BaseCfgOk c) (h9 : c.n ≤ 9) (hC : Law c.C) (ha0 : A0
     rw [acc₂, em₂, one₂, toM_one hpR]
     exact rep_affine' hC _ _
   obtain k₂' : sv c base s₂ K = sv c base s K := e₂ (by decide) (by decide)
-  obtain hk : sv c base s₂ K < 2 ^ c.nbits :=
-    Nat.lt_of_lt_of_le (wordsVal_lt _ _ _ _) (Nat.pow_le_pow_right (by decide) hnb)
-  refine WP.mono (winMul0_ok hc h9 hC ha0 hs₂ ((e₂ (by decide) (by decide)).trans hmp)
+  obtain hk : sv c base s₂ K < 2 ^ c.nbits := by rw [k₂']; exact hkb
+  refine WP.mono (winMul0_ok hc h9 hC ha03 hs₂ ((e₂ (by decide) (by decide)).trans hmp)
     ((e₂ (by decide) (by decide)).trans hz) one₂ ((e₂ (by decide) (by decide)).trans hap)
     ((e₂ (by decide) (by decide)).trans hb3) hQ (by rw [acc₂]; exact hqx) (by rw [em₂]; exact hqy) hG hk)
     fun s₃ V => ⟨?_, U₂.trans V.unch, V.mod, V.lt, by rw [← k₂']; exact V.q⟩
@@ -266,8 +280,8 @@ theorem mulWW_apart (h4 : c.n = 4) :
 /-- `vg_<curve>_mul` by windows, for four words: the callee-saved registers
 kept (saved in the table of `k`'s bits, `mulWinSaved`, and restored), and what
 its body gives (`mulBodyW_ok`), having written also those bytes. -/
-theorem mulFnW_ok (hc : BaseCfgOk c) (h4 : c.n = 4) (hC : Law c.C) (ha0 : A0 c.C)
-    (hnb : 64 * c.n ≤ c.nbits) {base : Addr} {s : State}
+theorem mulFnW_ok (hc : BaseCfgOk c) (h4 : c.n = 4) (hC : Law c.C) (ha03 : (c.C.a = 0 ∧ A0 c.C) ∨ (c.C.a ≠ 0 ∧ AM3 c.C))
+    {base : Addr} {s : State} (hkb : sv c base s K < 2 ^ c.nbits)
     (hs : Scr s base size)
     (hmp : sv c base s MP = c.C.p) (hz : sv c base s ZERO = 0)
     (hone : sv c base s ONEP = 2 ^ (64 * c.n) % c.C.p)
@@ -315,7 +329,7 @@ theorem mulFnW_ok (hc : BaseCfgOk c) (h4 : c.n = 4) (hC : Law c.C) (ha0 : A0 c.C
     show Point.affine (toM _ _ (sv c base s₁ RX)) (toM _ _ (sv c base s₁ RY)) = _
     rw [e₁ (by decide) (by decide), e₁ (by decide) (by decide)]
   -- The body.
-  refine WP.seq (WP.mono (mulBodyW_ok hc h9 hC ha0 hnb hs₁ ((e₁ (by decide) (by decide)).trans hmp)
+  refine WP.seq (WP.mono (mulBodyW_ok hc h9 hC ha03 (by rw [e₁ (by decide) (by decide)]; exact hkb) hs₁ ((e₁ (by decide) (by decide)).trans hmp)
     ((e₁ (by decide) (by decide)).trans hz) ((e₁ (by decide) (by decide)).trans hone)
     ((e₁ (by decide) (by decide)).trans hap) ((e₁ (by decide) (by decide)).trans hb3)
     (by rw [e₁ (by decide) (by decide)]; exact hqx) (by rw [e₁ (by decide) (by decide)]; exact hqy)
@@ -374,8 +388,8 @@ theorem apart_gMulWW : ∀ i ∈ [K, D, E, FLAG], ∀ w ∈ gMulWW c, c.sl i + 8
 
 /-- `gMulW_ok`, as a `GMul`: `[k]G` by `vg_<curve>_mul` with windows, for four
 words and `a = 0`. -/
-theorem gMulW_gMul (hc : BaseCfgOk c) (h4 : c.n = 4) (hC : Law c.C) (ha0 : A0 c.C)
-    (hnb : 64 * c.n ≤ c.nbits) :
+theorem gMulW_gMul (hc : BaseCfgOk c) (h4 : c.n = 4) (hC : Law c.C) (ha03 : (c.C.a = 0 ∧ A0 c.C) ∨ (c.C.a ≠ 0 ∧ AM3 c.C))
+    (hnb : 8 * c.C.len ≤ c.nbits) :
     GMul c c.callsMul (gMulW c) (gMulWW c) := by
   refine ⟨fixedOk_gMulWW, apart_gMulWW, fun {hs s₀} hp {s} hS => ?_⟩
   have F := hS.fixed
@@ -411,7 +425,10 @@ theorem gMulW_gMul (hc : BaseCfgOk c) (h4 : c.n = 4) (hC : Law c.C) (ha0 : A0 c.
   have hk : ∀ r ∈ [Reg.rax], r ∈ powClob c.n := fun r hr => by
     simp only [List.mem_singleton] at hr; simp [hr, powClob, clob]
   have k₂' : sv c (s₀.gpr .r8) s₂ K = sv c (s₀.gpr .r8) s K := e₂ (by decide) (by decide)
-  refine WP.mono (mulFnW_ok hc h4 hC ha0 hnb hs₂ ((e₂ (by decide) (by decide)).trans F.mp)
+  obtain hkb : sv c (s₀.gpr .r8) s₂ K < 2 ^ c.nbits := by
+    rw [k₂', hS.k]
+    exact Nat.lt_of_lt_of_le (ofBytes_bytesAt_lt _ _ _) (Nat.pow_le_pow_right (by decide) hnb)
+  refine WP.mono (mulFnW_ok hc h4 hC ha03 hkb hs₂ ((e₂ (by decide) (by decide)).trans F.mp)
     ((e₂ (by decide) (by decide)).trans F.zero) ((e₂ (by decide) (by decide)).trans F.onep)
     ((e₂ (by decide) (by decide)).trans F.ap) ((e₂ (by decide) (by decide)).trans F.b3p)
     (lt_of_eq_of_lt rx₂ (hmont _)) (lt_of_eq_of_lt ry₂ (hmont _)) (by rw [eG]; exact hc.onG))
@@ -427,10 +444,10 @@ def mulQW0 (c : Cfg) : Prog isa :=
 
 /-- `[k]P` by `vg_<curve>_mul` with windows, then `Z^(p-2)`, for four words and
 `a = 0`. -/
-theorem mulQW0_ok (hc : BaseCfgOk c) (h4 : c.n = 4) (hC : Law c.C) (ha0 : A0 c.C)
-    (hnb : 64 * c.n ≤ c.nbits) :
+theorem mulQW0_ok (hc : BaseCfgOk c) (h4 : c.n = 4) (hC : Law c.C) (ha03 : (c.C.a = 0 ∧ A0 c.C) ∨ (c.C.a ≠ 0 ∧ AM3 c.C))
+    (hnb : 8 * c.C.len ≤ c.nbits) :
     MulOk c (mulQW0 c) (mulQW c) := by
-  intro base s hs g F _ P hP hpx hpy hrep _ _ _ k hk _ _ rest R hpost
+  intro base s hs g F _ P hP hpx hpy hrep _ _ _ k hk hkl _ rest R hpost
   have h : ∀ s', MulPost c base P k s s' → WP isa rest s' R := fun s' L =>
     hpost s' ⟨L.scr, L.gpr _ (rsi_not_invClob _), L.rd, L.wr, L.unch,
       fun _ hn => L.q (Nat.lt_of_lt_of_le hn hc.n_bits), L.acc_lt, L.acc, L.rz_lt⟩
@@ -533,7 +550,9 @@ theorem mulQW0_ok (hc : BaseCfgOk c) (h4 : c.n = 4) (hC : Law c.C) (ha0 : A0 c.C
     · exact ⟨w, List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ hw)), Nat.le_refl _,
         Nat.le_refl _⟩
     · exact ⟨w, inI (slW_mono (fun i hi => List.mem_append_left _ hi) hw), Nat.le_refl _, Nat.le_refl _⟩
-  refine WP.mono (mulFnW_ok hc h4 hC ha0 hnb hs₂ ((e₂ (by decide) (by decide)).trans F.mp)
+  obtain hkb₂ : sv c base s₂ K < 2 ^ c.nbits := by
+    rw [kk₂, hk]; exact Nat.lt_of_lt_of_le hkl (Nat.pow_le_pow_right (by decide) hnb)
+  refine WP.mono (mulFnW_ok hc h4 hC ha03 hkb₂ hs₂ ((e₂ (by decide) (by decide)).trans F.mp)
     ((e₂ (by decide) (by decide)).trans F.zero) ((e₂ (by decide) (by decide)).trans F.onep)
     ((e₂ (by decide) (by decide)).trans F.ap) ((e₂ (by decide) (by decide)).trans F.b3p)
     (by rw [rx₂]; exact hpx) (by rw [ry₂]; exact hpy) (by rw [eP]; exact hP))

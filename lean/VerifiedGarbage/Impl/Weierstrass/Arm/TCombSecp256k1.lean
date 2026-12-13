@@ -22,7 +22,7 @@ def secp256k1CombWith (u : Bool) : TCombCfg :=
   let c := VG.Impl.Ecdsa.Arm.secp256k1With u
   { L := c.ladderCfg, F := c.SP, w := 6, J := 21, tsym := "VG_SECP256K1_HCOMB"
     start := (0, 0), one := c.R % c.C.p, zero := c.sl VG.Impl.Ecdsa.Arm.ZERO,
-    neg := c.sl VG.Impl.Ecdsa.Arm.ACC, u := u, xyzz := true }
+    neg := c.sl VG.Impl.Ecdsa.Arm.ACC, u := u, xyzz := true, rsel := true }
 
 def secp256k1Comb : TCombCfg := secp256k1CombWith false
 

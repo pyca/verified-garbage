@@ -3,7 +3,6 @@ module
 public import VerifiedGarbage.Proof.MlKem.PPC64LE.HashTop
 public import VerifiedGarbage.Proof.MlKem.PPC64LE.Ntt
 public import VerifiedGarbage.Proof.MlKem.PPC64LE.Cbd2
-public import VerifiedGarbage.Proof.MlKem.PPC64LE.Decode12
 public import VerifiedGarbage.Proof.MlKem.PPC64LE.Encode12
 public import VerifiedGarbage.Proof.MlKem.PPC64LE.CompressEncode
 public import VerifiedGarbage.Proof.MlKem.PPC64LE.DecodeDecompress
