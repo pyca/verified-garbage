@@ -392,6 +392,7 @@ vg_aes_ctr32_bs_to:
 	xor s6, s6, t0
 	ld t0, 56(a1)
 	xor s7, s7, t0
+	.p2align 6
 24:
 	addi a1, a1, 64
 	xor s11, s5, s2
@@ -2396,6 +2397,7 @@ vg_aes_ctr32_bs_to:
 	xor s6, s6, t0
 	ld t0, 56(a1)
 	xor s7, s7, t0
+	.p2align 6
 224:
 	addi a1, a1, 64
 	xor s11, s5, s2
