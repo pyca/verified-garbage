@@ -581,4 +581,55 @@ theorem step4_ok {X : Nat} {s : State} (I : SInv base T X s) {i : Nat} (hi : i <
 
 end
 
+/-! ## The loop of steps -/
+
+section
+variable {base T : Addr}
+open VG.Proof.Fe48.X86_64.P384.Quad (mK0)
+
+/-- A half's accumulator, entry to add and next entry, after the step at `i`, with the entries of the table in `m`. -/
+def stp (m : Mem) (T : Addr) (X h i : Nat) (st : OddComb.J3 p × (Fin p × Fin p) × (Fin p × Fin p)) : OddComb.J3 p × (Fin p × Fin p) × (Fin p × Fin p) :=
+  (nxt st.1 st.2.1, st.2.2, if i + 1 < 15 then tent m T X (i + 2 + 16 * h) else st.2.2)
+
+/-- After `k` steps from `i`. -/
+def iter (m : Mem) (T : Addr) (X h : Nat) : Nat → Nat → OddComb.J3 p × (Fin p × Fin p) × (Fin p × Fin p) → OddComb.J3 p × (Fin p × Fin p) × (Fin p × Fin p)
+  | 0, _, st => st
+  | k + 1, i, st => iter m T X h k (i + 1) (stp m T X h i st)
+
+theorem iter_succ' (m : Mem) (T : Addr) (X h : Nat) : ∀ (k i : Nat) st, iter m T X h (k + 1) i st = stp m T X h (i + k) (iter m T X h k i st)
+  | 0, i, st => rfl
+  | k + 1, i, st => by
+    rw [iter, iter_succ' m T X h k (i + 1), show i + 1 + k = i + (k + 1) by omega]; rfl
+
+/-- What the loop keeps and has done, `k` steps from `i₀`. -/
+abbrev LInv (s : State) (X i₀ : Nat) (st : Nat → OddComb.J3 p × (Fin p × Fin p) × (Fin p × Fin p)) (k : Nat) (t : State) : Prop :=
+  SInv base T X t ∧ t.gpr .rbx = BitVec.ofNat 64 (i₀ + k) ∧ KeepRegs stepR s t ∧ Unch base stepW s.mem t.mem ∧ t.syms = s.syms ∧
+    ∀ h < 2, Holdsu U8 0 8 (view geo4 base h t) mK0 (vals (iter s.mem T X h k i₀ (st h)).1 (iter s.mem T X h k i₀ (st h)).2.1 (iter s.mem T X h k i₀ (st h)).2.2)
+
+theorem loop4_ok {X : Nat} {s : State} (I : SInv base T X s) {i₀ : Nat} (hi : i₀ < 16) (hb : s.gpr .rbx = BitVec.ofNat 64 i₀)
+    {st : Nat → OddComb.J3 p × (Fin p × Fin p) × (Fin p × Fin p)} (hH : ∀ h < 2, Holdsu U8 0 8 (view geo4 base h s) mK0 (vals (st h).1 (st h).2.1 (st h).2.2)) :
+    WP isa (.loop step4.inline .ne) s (LInv (base := base) (T := T) s X i₀ st (16 - i₀)) := by
+  refine WP.loop (M := isa) (Inv := fun (m : Nat) (t : State) => ∃ k, m = 16 - i₀ - k ∧ i₀ + k < 16 ∧ LInv (base := base) (T := T) s X i₀ st k t) ?_ (16 - i₀ - 0) s
+    ⟨0, rfl, by omega, I, by rw [hb, Nat.add_zero], ⟨fun _ _ => rfl, rfl, rfl⟩, Unch.refl _ _ _, rfl, hH⟩
+  intro m t hI
+  obtain ⟨k, hm, hk, L⟩ := hI
+  obtain ⟨Lt, Lb, Lk, LU, Ls, LH⟩ := L
+  refine WP.mono (step4_ok Lt hk Lb (A := fun h => (iter s.mem T X h k i₀ (st h)).1) (e := fun h => (iter s.mem T X h k i₀ (st h)).2.1)
+    (n := fun h => (iter s.mem T X h k i₀ (st h)).2.2) LH) fun u ⟨Iu, ub, uz, ku, Uu, su, Hu⟩ => ?_
+  have L' : LInv (base := base) (T := T) s X i₀ st (k + 1) u := by
+    refine ⟨Iu, by rw [ub, Nat.add_assoc], Lk.trans (ku.mono (by decide)), (LU.trans Uu).cover fun w hw => ⟨w, ?_, Nat.le_refl _, Nat.le_refl _⟩, by rw [su, Ls], fun h hh => ?_⟩
+    · rcases List.mem_append.1 hw with hw | hw <;> exact hw
+    · have := Hu h hh
+      rw [tent_unch (X := X) I.tab LU (by decide)] at this
+      rw [iter_succ']
+      exact this
+  by_cases he : i₀ + k + 1 = 16
+  · left
+    refine ⟨by show u.zf.map (!·) = _; rw [uz, decide_eq_true he]; rfl, ?_⟩
+    rw [show 16 - i₀ = k + 1 by omega]; exact L'
+  · right
+    exact ⟨by show u.zf.map (!·) = _; rw [uz, decide_eq_false he]; rfl, 16 - i₀ - (k + 1), by omega, k + 1, rfl, by omega, L'⟩
+
+end
+
 end VG.Proof.Fe48.X86_64.P384.HComb4
