@@ -133,6 +133,30 @@ call {vg_p384_mul_mod_p}
 pub(crate) mod vg_inv6;
 
 #[rustfmt::skip]
+#[path = "internal/vg_p384_add.rs"]
+pub(crate) mod vg_p384_add;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p384_comb_fold.rs"]
+pub(crate) mod vg_p384_comb_fold;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p384_comb_negy.rs"]
+pub(crate) mod vg_p384_comb_negy;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p384_comb_next.rs"]
+pub(crate) mod vg_p384_comb_next;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p384_comb_one.rs"]
+pub(crate) mod vg_p384_comb_one;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p384_comb_sel.rs"]
+pub(crate) mod vg_p384_comb_sel;
+
+#[rustfmt::skip]
 #[path = "internal/vg_p384_consts_avx2.rs"]
 pub(crate) mod vg_p384_consts_avx2;
 
@@ -201,9 +225,9 @@ pub(crate) mod vg_p384_mul_mod_p_adx;
 pub(crate) mod vg_p384_setup;
 
 #[rustfmt::skip]
-#[path = "internal/vg_p384_sqr2.rs"]
-pub(crate) mod vg_p384_sqr2;
-
-#[rustfmt::skip]
 #[path = "internal/vg_p384_sqr4n_avx2.rs"]
 pub(crate) mod vg_p384_sqr4n_avx2;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p384_sub.rs"]
+pub(crate) mod vg_p384_sub;
