@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.Weierstrass.JacMul
 public import VerifiedGarbage.Impl.Weierstrass.AArch64.Comb
+public import VerifiedGarbage.Impl.Weierstrass.AArch64.TCombGeneral
 
 /-!
 # Short Weierstrass curves on AArch64: scalar multiplication by windows
@@ -151,6 +152,60 @@ def init : List Instr :=
 /-- `[k]P` into `R`, for the table of the bits of `k + offset J` at `K.bits`. -/
 def window (pa : Option AddFn := none) : Prog isa :=
   .seq (build K pa) (.seq (.block (init K)) (.loop (step K pa) (.nonzero .x .x19)))
+
+/-! ## Windows whose additions are calls of a complete addition
+
+`windowC add`: the same method, for any `a`, with every addition and doubling
+the program `add` (a call of a complete addition, `R = R + E` through `D`):
+the table by `build` with `add` (`R = P`, then `D = R + E`); a doubling is
+`E = R` then `add`, four of them counted in the high half of `x19` (`quadC`);
+the entry selected by a loop over the table (`selV`), its `y` negated for a
+negative digit, then `add`. -/
+
+/-- The vector registers' pairs of words of an entry: `3 n / 2`. -/
+def selC : Nat := 3 * K.M.n / 2
+
+/-- `R = 2R`: `E = R`, then `add`. -/
+def dblC (add : Prog isa) : Prog isa := .seq (.block (copyPt K.M.n K.E K.R)) add
+
+/-- `R = 16R`: four doublings, counted in the high half of `x19`. -/
+def quadC (add : Prog isa) : Prog isa :=
+  .seq (.block [.movz .x .x2 4 2, .add .x .x19 .x19 .x2]) <|
+  .loop (.seq (dblC K add) (.block [.movz .x .x2 1 2, .sub .x .x19 .x19 .x2, .lsr .x .x2 .x19 32]))
+    (.nonzero .x .x2)
+
+/-- The magnitude of digit `x19` broadcast to `v19`, one to `v28`, the
+accumulators `(0 : R : 0)`, `x16` at the table and `x17` its entries. -/
+def selHeadV : List Instr :=
+  nibble K.bits ++ magnitude ++ [.movz .x .x5 1 0] ++ selBcast ++
+    .vop (.movi0 (TCombCfg.selL (selC K)).idx) ::
+      (List.range (selC K)).flatMap (TCombCfg.selInit (K.one <<< (64 * K.M.n)) (selC K)) ++
+    [.movz .x .x16 (BitVec.ofNat 16 K.tbl) 0, .add .x .x16 .x0 .x16, .movz .x .x17 8 0]
+
+/-- The entry at `x16` in the accumulators if its index is the magnitude, and
+`x16` at the next. -/
+def selBodyV : List Instr :=
+  let G := TCombCfg.selL (selC K)
+  ([.vop (.add .d2 G.idx G.idx .v28), .vop (.cmeq .d2 G.mask G.idx .v19)] : List Instr) ++
+    (List.range (selC K)).map (fun i => .ldrq (G.ld.getD i .v20) .x16 (16 * i)) ++
+    (List.range (selC K)).map (fun i => .vop (.bsel .bit (G.acc.getD i .v0) (G.ld.getD i .v20) G.mask)) ++
+    [.addImm .x .x16 .x16 (24 * K.M.n), .subImm .x .x17 .x17 1]
+
+/-- The entry of digit `x19` into `E` (`E.y = E.x + 8 n`, `E.z = E.y + 8 n`), by
+a loop over the table's entries. -/
+def selV : Prog isa :=
+  .seq (.block (selHeadV K)) <|
+  .seq (.loop (.block (selBodyV K)) (.nonzero .x .x17)) <|
+  .block ((List.range (selC K)).map fun i => .strq ((TCombCfg.selL (selC K)).acc.getD i .v0) .x0 (K.E.x + 16 * i))
+
+/-- Iteration `j = x19 - 1`: `R = 16 R + [d_j]P`. -/
+def stepC (add : Prog isa) : Prog isa :=
+  .seq (.block [decCounter]) <| .seq (quadC K add) <| .seq (selV K) <|
+  .seq (.block (negY K.M K.neg K.zero K.E.y K.bits)) add
+
+/-- `[k]P` into `R`, for the table of the bits of `k + offset J` at `K.bits`. -/
+def windowC (add : Prog isa) : Prog isa :=
+  .seq (build K none (some add)) (.seq (.block (init K)) (.loop (stepC K add) (.nonzero .x .x19)))
 
 end WinCfg
 
