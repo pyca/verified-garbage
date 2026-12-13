@@ -144,11 +144,10 @@ public import VerifiedGarbage.Proof.X448.AArch64.Base.Digit
 public import VerifiedGarbage.Proof.X448.BaseTable
 public import VerifiedGarbage.Proof.Ed448.SignedComb
 public import VerifiedGarbage.Proof.Ed448.HComb
-import VerifiedGarbage.Proof.Ed448.SignedCombFacts
 meta import VerifiedGarbage.Proof.X448.AArch64.Base.Digit
 
 /-!
-# Ed448's fixed-base comb on AArch64: the selection (development module)
+# Ed448's fixed-base comb on AArch64, proven
 -/
 
 @[expose] public section
@@ -520,8 +519,8 @@ theorem VKeep.mono_gs {gs gs' : List Reg} {s t : State} (h : VKeep gs s t) (hg :
 in `v20`, the entries' index 0 in `v19`, and the entry zero. -/
 theorem selPre_ok {s : State} {T : Addr} (hT : s.syms combSym = T) {c x : Nat} (hc : c < 2)
     (h19 : s.gpr .x19 = BitVec.ofNat 64 c) (h2 : s.gpr .x2 = BitVec.ofNat 64 x) :
-    WP isa (.block ([.adrSym .x9 combSym, .lsl .x .x6 .x19 11, .add .x .x9 .x9 .x6,
-      .vop (.dup .d2 .v24 .x2), .movz .x .x6 1 0, .vop (.dup .d2 .v20 .x6), .vop (.movi0 .v19)] ++
+    WP isa (.block (([.adrSym .x9 combSym, .lsl .x .x6 .x19 11, .add .x .x9 .x9 .x6,
+      .vop (.dup .d2 .v24 .x2), .movz .x .x6 1 0, .vop (.dup .d2 .v20 .x6), .vop (.movi0 .v19)] : List Instr) ++
       (List.range 8).map fun i => .vop (.movi0 (V i)))) s fun t =>
       SelInv T c x 0 s.mem t ∧ VKeep [.x9, .x6] s t := by
   show WP isa (.block ([.adrSym .x9 combSym, .lsl .x .x6 .x19 11, .add .x .x9 .x9 .x6] ++
@@ -976,8 +975,8 @@ theorem step_ok {s₀ s : State} {base : Addr} {k j c : Nat} (hc : c < 2) (hj : 
     (h1 : s.gpr .x1 = off base (BITS + j + 230 * c)) (hsy : s.syms = s₀.syms) :
     WP isa step s fun t => CInv s₀ base k t ∧ t.gpr .x19 = BitVec.ofNat 64 c ∧
       t.gpr .x1 = off base (BITS + j + 230 * c) - BitVec.ofNat 64 230 ∧
-      pt (EV t.mem base) 3 4 5 = VG.Proof.Ed448.affAdd (pt (EV s.mem base) 3 4 5)
-        (entry Impl.Ed448.HComb52.table 5 46 k c j) ∧ t.syms = s₀.syms := by
+      pt (EV t.mem base) 3 4 5 = VG.Proof.X448.addPt (pt (EV s.mem base) 3 4 5)
+        (VG.Proof.X448.basePt (entry Impl.Ed448.HComb52.table 5 46 k c j)) ∧ t.syms = s₀.syms := by
   have hs := h.scr
   have hnw := hs.nowrap
   unfold step
@@ -1090,7 +1089,7 @@ theorem step_ok {s₀ s : State} {base : Addr} {k j c : Nat} (hc : c < 2) (hj : 
   · have e3 : pt (EV t2.mem base) 3 4 5 = pt (EV s.mem base) 3 4 5 := by
       simp only [pt, EV_congr (same2 3 (by decide) (by decide)), EV_congr (same2 4 (by decide) (by decide)),
         EV_congr (same2 5 (by decide) (by decide))]
-    rw [p3, VG.Proof.Ed448.affAdd_eq, e3]
+    rw [p3, e3]
     rfl
 
 /-! ## A column -/

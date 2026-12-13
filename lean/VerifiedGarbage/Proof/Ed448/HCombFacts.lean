@@ -3,7 +3,6 @@ module
 public import VerifiedGarbage.Proof.Ed448.HComb
 public import VerifiedGarbage.Proof.Ed448.Group.Projective
 public import VerifiedGarbage.Proof.X448.BaseTable
-import VerifiedGarbage.Proof.Ed448.SignedCombFacts
 import VerifiedGarbage.Proof.X448.BaseAdd
 import VerifiedGarbage.Proof.X448.BaseDigits
 import VerifiedGarbage.Proof.X448.Bytes
@@ -13,6 +12,9 @@ import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Tactic.Ring
 import Mathlib.Tactic.LinearCombination
+
+-- separate module: the comb's algebra (Mathlib's sums and `ring`), kept out of the light `HComb` and of
+-- each table's check
 
 /-!
 # edwards448: the signed comb over `[1/2] B` agrees with the specification
@@ -41,7 +43,7 @@ set_option exponentiation.threshold 1024
 open Spec.Ed448 (Point)
 open Spec.X448 (Fe)
 open EdwardsLaw
-open VG.Proof.Ed448 (Rep baseAff dZ affAdd affAdd_eq double double_rep identity_rep pointMul_rep
+open VG.Proof.Ed448 (Rep baseAff dZ double double_rep identity_rep pointMul_rep
   basePoint_rep encodePoint_rep negPoint)
 open VG.Proof.X448 (negAff addPt addPt_rep basePt basePt_neg)
 open Finset
@@ -198,7 +200,7 @@ theorem column_rep (htb : TableRep tbl t n s u) (ht : 1 ≤ t) (k j : Nat) :
   | c + 1, hc, p, a, h => by
     have he := entry_rep htb ht k j (c := c) (by omega_arith)
     have hp := addPt_rep h he
-    rw [← affAdd_eq, ← add_zsmul] at hp
+    rw [← add_zsmul] at hp
     have := column_rep htb ht k j c (by omega_arith) hp
     rw [column, colSum, sum_range_succ, ← colSum]
     convert this using 2; ring

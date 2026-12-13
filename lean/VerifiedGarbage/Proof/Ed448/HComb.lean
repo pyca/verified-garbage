@@ -1,6 +1,8 @@
 module
 
 public import VerifiedGarbage.Proof.Ed448.SignedComb
+public import VerifiedGarbage.Proof.X448.BaseAdd
+public import VerifiedGarbage.Proof.X448.BaseTable
 import VerifiedGarbage.Proof.Framework.Omega
 
 /-!
@@ -33,7 +35,8 @@ namespace VG.Proof.Ed448.HComb
 open Spec.X448 (Fe)
 open Spec.Ed448 (Point)
 open VG.Proof.X448 (negAff)
-open VG.Proof.Ed448 (affAdd double)
+open VG.Proof.Ed448 (double)
+open VG.Proof.X448 (addPt basePt)
 
 /-- Bit `p` of `k`. -/
 def bit (k p : Nat) : Nat := k / 2 ^ p % 2
@@ -56,7 +59,7 @@ def entry (tbl : Nat → Nat → Fe × Fe) (t s k c j : Nat) : Fe × Fe :=
 /-- Column `j`: the signed entries of the combs `c' < c`, from `c - 1` down, added to `p`. -/
 def column (tbl : Nat → Nat → Fe × Fe) (t s k j : Nat) (p : Point) : Nat → Point
   | 0 => p
-  | c + 1 => column tbl t s k j (affAdd p (entry tbl t s k c j)) c
+  | c + 1 => column tbl t s k j (addPt p (basePt (entry tbl t s k c j))) c
 
 /-- The columns `j' < j`, from `j - 1` down, of `n` combs, each but the last followed by a doubling. -/
 def run (tbl : Nat → Nat → Fe × Fe) (t n s k : Nat) (p : Point) : Nat → Point
