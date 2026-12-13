@@ -4348,6 +4348,7 @@ vg_rsa_pss_verify_precomputed:
 	xxlxor 12, 12, 12
 	xxlxor 13, 13, 13
 	blr
+	.p2align 6
 
 vg_rsa_pss_sign_precomputed:
 	stdu %r1, -256(%r1)
@@ -7502,3 +7503,4 @@ vg_rsa_pss_sign_precomputed:
 	xxlxor 12, 12, 12
 	xxlxor 13, 13, 13
 	blr
+	.p2align 6

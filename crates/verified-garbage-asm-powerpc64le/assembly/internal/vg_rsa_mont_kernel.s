@@ -2297,3 +2297,4 @@ vg_rsa_mont_kernel:
 	mfvsrd %r26, 41
 	mfvsrd %r10, 42
 	blr
+	.p2align 6

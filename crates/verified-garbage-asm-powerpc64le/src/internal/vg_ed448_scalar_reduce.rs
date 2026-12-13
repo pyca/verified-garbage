@@ -13,7 +13,8 @@ pub(crate) unsafe extern "C" fn vg_ed448_scalar_reduce() {
     core::arch::naked_asm!(
         r#".base64 "KATF+TAE5fk4BAX6QAQl+kgERfpQBGX6WARF+2AEZftoBIX7cASl+3gExfuABOX7AADFOAAAYzsAAMQ5pgIofXIA4Dk="
 bl {vg_ed448_scalar_engine}
-.base64 "pgMofQAA2zkAAOaAAADukAQA5oAEAO6QCADmgAgA7pAMAOaADADukBAA5oAQAO6QFADmgBQA7pAYAOaAGADukBwA5oAcAO6QIADmgCAA7pAkAOaAJADukCgA5oAoAO6QLADmgCwA7pAwAOaAMADukDQA5oA0AO6QAADgODgA7pgoBMbpMATm6TgEBupABCbqSARG6lAEZupYBEbrYARm62gEhutwBKbreATG64AE5usgAIBO""#,
+.base64 "pgMofQAA2zkAAOaAAADukAQA5oAEAO6QCADmgAgA7pAMAOaADADukBAA5oAQAO6QFADmgBQA7pAYAOaAGADukBwA5oAcAO6QIADmgCAA7pAkAOaAJADukCgA5oAoAO6QLADmgCwA7pAwAOaAMADukDQA5oA0AO6QAADgODgA7pgoBMbpMATm6TgEBupABCbqSARG6lAEZupYBEbrYARm62gEhutwBKbreATG64AE5usgAIBO"
+.p2align 6"#,
         vg_ed448_scalar_engine = sym crate::ed448::vg_ed448_scalar_engine::vg_ed448_scalar_engine,
     )
 }

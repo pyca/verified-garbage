@@ -417,3 +417,4 @@ vg_mlkem_multiply_add_ntts:
 	cmpldi %cr0, %r10, 0
 	bne %cr0, 20b
 	blr
+	.p2align 6

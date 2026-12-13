@@ -1308,3 +1308,4 @@ vg_camellia_serial_crypt:
 	stdbrx %r6, %r5, %r0
 21:
 	blr
+	.p2align 6

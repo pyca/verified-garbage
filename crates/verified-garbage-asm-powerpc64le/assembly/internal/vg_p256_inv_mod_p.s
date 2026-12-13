@@ -147,3 +147,4 @@ vg_p256_inv_mod_p:
 	ld %r0, 1512(%r3)
 	mtlr %r0
 	blr
+	.p2align 6

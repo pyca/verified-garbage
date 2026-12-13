@@ -100,7 +100,8 @@ bl {vg_rsa_mont_kernel}
 220:
 .base64 "AAAPiDjQAHwAABCYAQAQOv//7zn//zE6AAAxKA=="
 bne %cr0, 220b
-.base64 "AQBgODjQY3yAANfpiAD36ZAAF+qYADfqoABX6qgAd+qwAJfquAC36sAA1+rIABfr0AA369gAV+vgAHfr6ACX6/AAt+v4APfqIACATg==""#,
+.base64 "AQBgODjQY3yAANfpiAD36ZAAF+qYADfqoABX6qgAd+qwAJfquAC36sAA1+rIABfr0AA369gAV+vgAHfr6ACX6/AAt+v4APfqIACATg=="
+.p2align 6"#,
         vg_rsa_mont_kernel = sym crate::rsa::vg_rsa_mont_kernel::vg_rsa_mont_kernel,
     )
 }

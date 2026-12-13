@@ -197,3 +197,4 @@ vg_mldsa_rej_ntt_x2:
 	ld %r30, 4728(%r31)
 	ld %r31, 4736(%r31)
 	blr
+	.p2align 6

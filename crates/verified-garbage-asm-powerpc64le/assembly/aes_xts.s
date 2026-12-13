@@ -104,6 +104,7 @@ vg_aes_xts_encrypt_unit:
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
 	blr
+	.p2align 6
 
 vg_aes_xts_decrypt_unit:
 	mflr %r0
@@ -248,3 +249,4 @@ vg_aes_xts_decrypt_unit:
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
 	blr
+	.p2align 6

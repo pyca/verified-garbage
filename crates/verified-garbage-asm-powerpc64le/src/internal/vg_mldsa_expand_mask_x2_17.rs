@@ -21,7 +21,8 @@ bne %cr0, 20b
 bl {vg_mldsa_expand_mask_from_17}
 .base64 "AACjO1gSfzgAAJw4AAi/OA=="
 bl {vg_mldsa_expand_mask_from_17}
-.base64 "AACDOAAAfTjIEh/opgMIfKASf+uoEp/rsBK/67gS3+vAEv/rIACATg==""#,
+.base64 "AACDOAAAfTjIEh/opgMIfKASf+uoEp/rsBK/67gS3+vAEv/rIACATg=="
+.p2align 6"#,
         vg_keccak_f1600_x2 = sym crate::mldsa44::vg_keccak_f1600_x2::vg_keccak_f1600_x2,
         vg_mldsa_expand_mask_from_17 = sym crate::mldsa44::vg_mldsa_expand_mask_from_17::vg_mldsa_expand_mask_from_17,
     )

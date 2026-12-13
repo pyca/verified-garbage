@@ -1650,6 +1650,7 @@ vg_seed_ofb:
 	vxor %v15, %v15, %v15
 	vxor %v16, %v16, %v16
 	blr
+	.p2align 6
 
 vg_seed_ofb_final:
 	stdu %r1, -1184(%r1)
@@ -3322,3 +3323,4 @@ vg_seed_ofb_final:
 	vxor %v15, %v15, %v15
 	vxor %v16, %v16, %v16
 	blr
+	.p2align 6

@@ -776,3 +776,4 @@ vg_idea_modes_crypt:
 	rldicl %r11, %r9, 56, 8
 	stb %r11, 6(%r4)
 	blr
+	.p2align 6

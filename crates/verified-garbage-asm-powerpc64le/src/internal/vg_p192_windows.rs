@@ -32,7 +32,8 @@ bne %cr0, 23b
 bl {vg_p192_point_add}
 .base64 "AAA/KA=="
 bne %cr0, 21b
-.base64 "aA2D6JABg/hwDYPomAGD+HgNg+igAYP4gA2D6KgBg/iIDYPosAGD+JANg+i4AYP4mA2D6MABg/igDYPoyAGD+KgNg+jQAYP4iATD64AEA+imAwh8eATj6yAAgE4=""#,
+.base64 "aA2D6JABg/hwDYPomAGD+HgNg+igAYP4gA2D6KgBg/iIDYPosAGD+JANg+i4AYP4mA2D6MABg/igDYPoyAGD+KgNg+jQAYP4iATD64AEA+imAwh8eATj6yAAgE4="
+.p2align 6"#,
         vg_p192_point_add = sym crate::ec_p192::vg_p192_point_add::vg_p192_point_add,
         vg_p192_point_double = sym crate::ec_p192::vg_p192_point_double::vg_p192_point_double,
     )

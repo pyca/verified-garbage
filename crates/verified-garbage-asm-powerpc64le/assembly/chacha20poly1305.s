@@ -299,6 +299,7 @@ vg_chacha20_poly1305_seal:
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
 	blr
+	.p2align 6
 
 vg_chacha20_poly1305_open:
 	stdu %r1, -688(%r1)
@@ -625,6 +626,7 @@ vg_chacha20_poly1305_open:
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
 	blr
+	.p2align 6
 
 vg_chacha20_poly1305_open_to:
 	stdu %r1, -768(%r1)
@@ -994,6 +996,7 @@ vg_chacha20_poly1305_open_to:
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
 	blr
+	.p2align 6
 
 vg_chacha20_poly1305_seal_gather:
 	stdu %r1, -80(%r1)
@@ -1132,3 +1135,4 @@ vg_chacha20_poly1305_seal_gather:
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
 	blr
+	.p2align 6

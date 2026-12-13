@@ -632,6 +632,7 @@ vg_camellia_ctr:
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
 	blr
+	.p2align 6
 
 vg_camellia_ctr_final:
 	stdu %r1, -112(%r1)
@@ -820,3 +821,4 @@ vg_camellia_ctr_final:
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
 	blr
+	.p2align 6

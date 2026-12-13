@@ -95,7 +95,8 @@ bl {vg_secp256k1_mul_mod_p}
 bne %cr0, 26b
 .base64 "4AOAOOADoDhgAsA4"
 bl {vg_secp256k1_mul_mod_p}
-.base64 "6AUD6KYDCHwgAIBO""#,
+.base64 "6AUD6KYDCHwgAIBO"
+.p2align 6"#,
         vg_secp256k1_mul_mod_p = sym crate::ec_secp256k1::vg_secp256k1_mul_mod_p::vg_secp256k1_mul_mod_p,
     )
 }

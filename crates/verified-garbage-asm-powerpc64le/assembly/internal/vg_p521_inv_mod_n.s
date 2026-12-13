@@ -779,3 +779,4 @@ vg_p521_inv_mod_n:
 	ld %r0, 3312(%r3)
 	mtlr %r0
 	blr
+	.p2align 6

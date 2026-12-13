@@ -1650,6 +1650,7 @@ vg_seed_cfb128_encrypt:
 	vxor %v15, %v15, %v15
 	vxor %v16, %v16, %v16
 	blr
+	.p2align 6
 
 vg_seed_cfb128_decrypt:
 	stdu %r1, -1424(%r1)
@@ -3842,6 +3843,7 @@ vg_seed_cfb128_decrypt:
 	vxor %v15, %v15, %v15
 	vxor %v16, %v16, %v16
 	blr
+	.p2align 6
 
 vg_seed_cfb128_encrypt_final:
 	stdu %r1, -1184(%r1)
@@ -5514,6 +5516,7 @@ vg_seed_cfb128_encrypt_final:
 	vxor %v15, %v15, %v15
 	vxor %v16, %v16, %v16
 	blr
+	.p2align 6
 
 vg_seed_cfb128_decrypt_final:
 	stdu %r1, -1184(%r1)
@@ -7186,3 +7189,4 @@ vg_seed_cfb128_decrypt_final:
 	vxor %v15, %v15, %v15
 	vxor %v16, %v16, %v16
 	blr
+	.p2align 6

@@ -18,6 +18,7 @@ beq %cr0, 20f
 .base64 "AAAliQAALJkBAKU4AQCMOf//xjgAACYo"
 bne %cr0, 21b
 20:
-.base64 "IACATg==""#,
+.base64 "IACATg=="
+.p2align 6"#,
     )
 }

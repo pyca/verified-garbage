@@ -125,3 +125,4 @@ vg_sha512_digest_core:
 	std %r0, 184(%r12)
 	addi %r1, %r1, 608
 	blr
+	.p2align 6

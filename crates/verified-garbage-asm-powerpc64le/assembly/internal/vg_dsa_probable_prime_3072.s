@@ -1164,3 +1164,4 @@ vg_dsa_probable_prime_3072:
 	std %r5, 0(%r7)
 233:
 	blr
+	.p2align 6

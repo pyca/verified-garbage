@@ -51,6 +51,7 @@ vg_aes_cbc_encrypt:
 	vxor %v8, %v8, %v8
 	vxor %v19, %v19, %v19
 	blr
+	.p2align 6
 
 vg_aes_cbc_decrypt:
 	mflr %r0
@@ -100,3 +101,4 @@ vg_aes_cbc_decrypt:
 	vxor %v9, %v9, %v9
 	vxor %v19, %v19, %v19
 	blr
+	.p2align 6

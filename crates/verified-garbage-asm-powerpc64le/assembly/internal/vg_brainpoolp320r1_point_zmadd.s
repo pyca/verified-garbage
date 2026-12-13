@@ -78,3 +78,4 @@ vg_brainpoolp320r1_point_zmadd:
 	ld %r0, 3472(%r3)
 	mtlr %r0
 	blr
+	.p2align 6

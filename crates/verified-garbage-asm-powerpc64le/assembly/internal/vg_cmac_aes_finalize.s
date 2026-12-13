@@ -64,3 +64,4 @@ vg_cmac_aes_finalize:
 	ld %r14, 24(%r14)
 	mtlr %r0
 	blr
+	.p2align 6

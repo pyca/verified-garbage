@@ -290,3 +290,4 @@ vg_p192_windows:
 	mtlr %r0
 	ld %r31, 1144(%r3)
 	blr
+	.p2align 6

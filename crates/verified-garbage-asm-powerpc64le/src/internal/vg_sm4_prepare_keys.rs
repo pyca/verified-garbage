@@ -55,7 +55,8 @@ bl {vg_sm4_key_pairs_enc}
 bl {vg_sm4_key_pairs_enc}
 .base64 "pgMofQAMaDk="
 23:
-.base64 "AAzI6QgM6OkQDAjqGAwo6iAMSOooDGjqMAyI6jgMqOpADMjqSAzo6lAMCOtYDCjrYAxI62gMaOtwDIjreAyo64AMyOuIDOjrIACATg==""#,
+.base64 "AAzI6QgM6OkQDAjqGAwo6iAMSOooDGjqMAyI6jgMqOpADMjqSAzo6lAMCOtYDCjrYAxI62gMaOtwDIjreAyo64AMyOuIDOjrIACATg=="
+.p2align 6"#,
         vg_sm4_key_pairs_dec = sym crate::sm4::vg_sm4_key_pairs_dec::vg_sm4_key_pairs_dec,
         vg_sm4_key_pairs_enc = sym crate::sm4::vg_sm4_key_pairs_enc::vg_sm4_key_pairs_enc,
     )

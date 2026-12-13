@@ -424,3 +424,4 @@ vg_ec_p384_public_key:
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
 	blr
+	.p2align 6

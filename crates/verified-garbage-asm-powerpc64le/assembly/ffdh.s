@@ -65,6 +65,7 @@ vg_ffdh_parameter_generation_init:
 23:
 21:
 	blr
+	.p2align 6
 
 vg_ffdh_key_generation_init:
 	rldicl %r12, %r4, 53, 11
@@ -104,6 +105,7 @@ vg_ffdh_key_generation_init:
 23:
 21:
 	blr
+	.p2align 6
 
 vg_ffdh_check_public:
 	std %r14, 112(%r8)
@@ -2603,6 +2605,7 @@ vg_ffdh_check_public:
 	vxor %v9, %v9, %v9
 	vxor %v10, %v10, %v10
 	blr
+	.p2align 6
 
 vg_ffdh_check_domain:
 	mflr %r12
@@ -6121,6 +6124,7 @@ vg_ffdh_check_domain:
 	vxor %v9, %v9, %v9
 	vxor %v10, %v10, %v10
 	blr
+	.p2align 6
 
 vg_ffdh_exchange:
 	addi %r11, %r1, 104
@@ -6922,6 +6926,7 @@ vg_ffdh_exchange:
 	vxor %v9, %v9, %v9
 	vxor %v10, %v10, %v10
 	blr
+	.p2align 6
 
 vg_ffdh_derive_public:
 	std %r14, 112(%r10)
@@ -7969,6 +7974,7 @@ vg_ffdh_derive_public:
 	vxor %v9, %v9, %v9
 	vxor %v10, %v10, %v10
 	blr
+	.p2align 6
 
 vg_ffdh_check_private:
 	std %r14, 112(%r10)
@@ -9034,6 +9040,7 @@ vg_ffdh_check_private:
 	vxor %v9, %v9, %v9
 	vxor %v10, %v10, %v10
 	blr
+	.p2align 6
 
 vg_ffdh_generate_key_precompute:
 	std %r14, 112(%r8)
@@ -10063,6 +10070,7 @@ vg_ffdh_generate_key_precompute:
 	vxor %v9, %v9, %v9
 	vxor %v10, %v10, %v10
 	blr
+	.p2align 6
 
 vg_ffdh_generate_key_search_cached:
 	addi %r11, %r1, 96
@@ -10336,6 +10344,7 @@ vg_ffdh_generate_key_search_cached:
 	vxor %v9, %v9, %v9
 	vxor %v10, %v10, %v10
 	blr
+	.p2align 6
 
 vg_ffdh_generate_parameters:
 	addi %r11, %r1, 96
@@ -10554,3 +10563,4 @@ vg_ffdh_generate_parameters:
 	vxor %v9, %v9, %v9
 	vxor %v10, %v10, %v10
 	blr
+	.p2align 6

@@ -50,6 +50,7 @@ b 210f
 .base64 "eDPEfFAoqnwAACUo"
 bne %cr0, 21b
 20:
-.base64 "IACATg==""#,
+.base64 "IACATg=="
+.p2align 6"#,
     )
 }

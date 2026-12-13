@@ -23,3 +23,4 @@ vg_mldsa_add:
 	cmpldi %cr0, %r10, 0
 	bne %cr0, 20b
 	blr
+	.p2align 6

@@ -268,6 +268,7 @@ vg_rsa_pkcs1_decrypt_precomputed:
 	xxlxor 12, 12, 12
 	xxlxor 13, 13, 13
 	blr
+	.p2align 6
 
 vg_rsa_pkcs1_encrypt_random:
 	stdu %r1, -1216(%r1)
@@ -535,3 +536,4 @@ vg_rsa_pkcs1_encrypt_random:
 	vxor %v9, %v9, %v9
 	vxor %v10, %v10, %v10
 	blr
+	.p2align 6

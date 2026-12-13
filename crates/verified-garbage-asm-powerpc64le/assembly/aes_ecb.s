@@ -266,6 +266,7 @@ vg_aes_ecb_encrypt:
 	vxor %v8, %v8, %v8
 	vxor %v19, %v19, %v19
 	blr
+	.p2align 6
 
 vg_aes_ecb_decrypt:
 	cmpldi %cr0, %r6, 0
@@ -533,3 +534,4 @@ vg_aes_ecb_decrypt:
 	vxor %v8, %v8, %v8
 	vxor %v19, %v19, %v19
 	blr
+	.p2align 6

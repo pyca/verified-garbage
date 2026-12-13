@@ -2317,6 +2317,7 @@ vg_rsa_oaep_decrypt_precomputed:
 	xxlxor 12, 12, 12
 	xxlxor 13, 13, 13
 	blr
+	.p2align 6
 
 vg_rsa_oaep_encrypt_precomputed:
 	stdu %r1, -256(%r1)
@@ -4248,3 +4249,4 @@ vg_rsa_oaep_encrypt_precomputed:
 	xxlxor 12, 12, 12
 	xxlxor 13, 13, 13
 	blr
+	.p2align 6

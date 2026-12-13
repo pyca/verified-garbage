@@ -304,6 +304,7 @@ vg_hmac_sha512_256_init:
 	std %r0, 184(%r12)
 	addi %r1, %r1, 1856
 	b 21b
+	.p2align 6
 
 vg_hmac_sha512_256_finalize:
 	stdu %r1, -1904(%r1)
@@ -489,3 +490,4 @@ vg_hmac_sha512_256_finalize:
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
 	blr
+	.p2align 6

@@ -26,7 +26,8 @@ b 21f
 21:
 .base64 "AAAl6QAASOl4Uil9AAAl+QgAJekIAEjpeFIpfQgAJfl4Qw59AQDAOA=="
 bl {vg_aes_encrypt_blocks}
-.base64 "EAAO6BgAzummAwh8IACATg==""#,
+.base64 "EAAO6BgAzummAwh8IACATg=="
+.p2align 6"#,
         vg_aes_encrypt_blocks = sym crate::aes::vg_aes_encrypt_blocks::vg_aes_encrypt_blocks,
     )
 }

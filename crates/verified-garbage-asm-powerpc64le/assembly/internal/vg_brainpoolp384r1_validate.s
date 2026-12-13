@@ -144,3 +144,4 @@ vg_brainpoolp384r1_validate:
 	mtlr %r0
 	ld %r31, 2224(%r3)
 	blr
+	.p2align 6

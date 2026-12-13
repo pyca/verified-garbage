@@ -21,6 +21,7 @@ vg_sha1_init:
 	ori %r8, %r8, 57840
 	stw %r8, 16(%r3)
 	blr
+	.p2align 6
 
 vg_sha1_update:
 	stdu %r1, -192(%r1)
@@ -225,6 +226,7 @@ vg_sha1_update:
 	li %r11, 0
 	li %r12, 0
 	blr
+	.p2align 6
 
 vg_sha1_finalize:
 	stdu %r1, -192(%r1)
@@ -367,6 +369,7 @@ vg_sha1_finalize:
 	li %r11, 0
 	li %r12, 0
 	blr
+	.p2align 6
 
 vg_sha1_digest:
 	stdu %r1, -400(%r1)
@@ -538,3 +541,4 @@ vg_sha1_digest:
 	li %r11, 0
 	li %r12, 0
 	blr
+	.p2align 6

@@ -75,3 +75,4 @@ vg_secp256k1_add_mod_n:
 	adde %r10, %r10, %r11
 	std %r10, 24(%r4)
 	blr
+	.p2align 6

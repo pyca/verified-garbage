@@ -150,7 +150,8 @@ beq %cr0, 219b
 beq %cr0, 233f
 .base64 "AACn+A=="
 233:
-.base64 "IACATg==""#,
+.base64 "IACATg=="
+.p2align 6"#,
         vg_rsa_mont_kernel = sym crate::rsa::vg_rsa_mont_kernel::vg_rsa_mont_kernel,
         vg_miller_rabin_round = sym crate::dsa::vg_miller_rabin_round::vg_miller_rabin_round,
         VG_RSA_KEYGEN_TRIAL32 = sym crate::consts::VG_RSA_KEYGEN_TRIAL32,

@@ -149,6 +149,7 @@ vg_rc2_cbc_encrypt_chained:
 	vxor %v8, %v8, %v8
 	vxor %v9, %v9, %v9
 	blr
+	.p2align 6
 
 vg_rc2_cbc_decrypt_chained:
 	stdu %r1, -544(%r1)
@@ -295,3 +296,4 @@ vg_rc2_cbc_decrypt_chained:
 	vxor %v8, %v8, %v8
 	vxor %v9, %v9, %v9
 	blr
+	.p2align 6

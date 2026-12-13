@@ -419,6 +419,7 @@ vg_aes_ccm_seal:
 	vxor %v11, %v11, %v11
 	vxor %v19, %v19, %v19
 	blr
+	.p2align 6
 
 vg_aes_ccm_open:
 	stdu %r1, -576(%r1)
@@ -883,3 +884,4 @@ vg_aes_ccm_open:
 	vxor %v11, %v11, %v11
 	vxor %v19, %v19, %v19
 	blr
+	.p2align 6

@@ -108,6 +108,7 @@ vg_sm4_expand_key:
 	li %r11, 0
 	li %r12, 0
 	blr
+	.p2align 6
 
 vg_sm4_ecb_encrypt:
 	stdu %r1, -3280(%r1)
@@ -284,6 +285,7 @@ vg_sm4_ecb_encrypt:
 	li %r11, 0
 	li %r12, 0
 	blr
+	.p2align 6
 
 vg_sm4_ecb_decrypt:
 	stdu %r1, -3280(%r1)
@@ -460,3 +462,4 @@ vg_sm4_ecb_decrypt:
 	li %r11, 0
 	li %r12, 0
 	blr
+	.p2align 6

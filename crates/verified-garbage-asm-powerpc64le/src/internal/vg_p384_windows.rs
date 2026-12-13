@@ -399,7 +399,8 @@ bl {vg_p384_mul_mod_p}
 bl {vg_p384_add_mod_p}
 .base64 "AASD6OACg/gIBIPo6AKD+BAEg+jwAoP4GASD6PgCg/ggBIPoAAOD+CgEg+gIA4P4MASD6BADg/g4BIPoGAOD+EAEg+ggA4P4SASD6CgDg/hQBIPoMAOD+FgEg+g4A4P4YASD6EADg/hoBIPoSAOD+HAEg+hQA4P4eASD6FgDg/iABIPoYAOD+IgEg+hoA4P4AAA/KA=="
 bne %cr0, 21b
-.base64 "uAgD6KYDCHywCOPrIACATg==""#,
+.base64 "uAgD6KYDCHywCOPrIACATg=="
+.p2align 6"#,
         vg_p384_mul_mod_p = sym crate::ec_p384::vg_p384_mul_mod_p::vg_p384_mul_mod_p,
         vg_p384_add_mod_p = sym crate::ec_p384::vg_p384_add_mod_p::vg_p384_add_mod_p,
         vg_p384_sub_mod_p = sym crate::ec_p384::vg_p384_sub_mod_p::vg_p384_sub_mod_p,

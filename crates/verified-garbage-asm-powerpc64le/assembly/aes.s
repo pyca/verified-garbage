@@ -232,3 +232,4 @@ vg_aes_expand_key:
 	vxor %v8, %v8, %v8
 	vxor %v9, %v9, %v9
 	blr
+	.p2align 6

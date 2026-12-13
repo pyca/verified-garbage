@@ -13,7 +13,8 @@ pub(crate) unsafe extern "C" fn vg_cmac_aes_subkeys() {
     core::arch::naked_asm!(
         r#".base64 "pgIIfBAABvgAAMb5CADm+Xgrrnx4M898AAAgOQAAJfkIACX5eHPFfQEAwDg="
 bl {vg_aes_encrypt_blocks}
-.base64 "AABgOShcLn0IAGA5KFxOfeAPK3kAAIA5UGBrfYcAgDk4YGt94A9MeaQPKXl4Yyl9pA9KeXhaSn0AAGA5KF0ufQgAYDkoXU59AABgOShcLn0IAGA5KFxOfeAPK3kAAIA5UGBrfYcAgDk4YGt94A9MeaQPKXl4Yyl9pA9KeXhaSn0QAGA5KF0ufRgAYDkoXU59EAAP6AAAz+kIAO/ppgMIfCAAgE4=""#,
+.base64 "AABgOShcLn0IAGA5KFxOfeAPK3kAAIA5UGBrfYcAgDk4YGt94A9MeaQPKXl4Yyl9pA9KeXhaSn0AAGA5KF0ufQgAYDkoXU59AABgOShcLn0IAGA5KFxOfeAPK3kAAIA5UGBrfYcAgDk4YGt94A9MeaQPKXl4Yyl9pA9KeXhaSn0QAGA5KF0ufRgAYDkoXU59EAAP6AAAz+kIAO/ppgMIfCAAgE4="
+.p2align 6"#,
         vg_aes_encrypt_blocks = sym crate::aes::vg_aes_encrypt_blocks::vg_aes_encrypt_blocks,
     )
 }

@@ -76,6 +76,7 @@ vg_aes_siv_init:
 	vxor %v9, %v9, %v9
 	vxor %v19, %v19, %v19
 	blr
+	.p2align 6
 
 vg_aes_siv_encrypt:
 	stdu %r1, -480(%r1)
@@ -488,6 +489,7 @@ vg_aes_siv_encrypt:
 	vxor %v11, %v11, %v11
 	vxor %v19, %v19, %v19
 	blr
+	.p2align 6
 
 vg_aes_siv_decrypt:
 	stdu %r1, -480(%r1)
@@ -932,3 +934,4 @@ vg_aes_siv_decrypt:
 	vxor %v11, %v11, %v11
 	vxor %v19, %v19, %v19
 	blr
+	.p2align 6

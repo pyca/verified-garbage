@@ -103,6 +103,7 @@ vg_x25519_exchange:
 	li %r12, 0
 	addc %r0, %r0, %r0
 	blr
+	.p2align 6
 
 vg_x25519_base:
 	std %r14, 1024(%r5)
@@ -927,3 +928,4 @@ vg_x25519_base:
 	li %r12, 0
 	addc %r0, %r0, %r0
 	blr
+	.p2align 6

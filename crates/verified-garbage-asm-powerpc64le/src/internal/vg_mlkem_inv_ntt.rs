@@ -37,7 +37,8 @@ bne %cr0, 21b
 24:
 .base64 "mS7jfIgqBxGIKCcRa0gIEYkgJxGJAAgRgEQJEYAEKBGCSggRmS8DfRAApTj//0o5AAAqKA=="
 bne %cr0, 24b
-.base64 "IACATg==""#,
+.base64 "IACATg=="
+.p2align 6"#,
         VG_MLKEM_NTT_PPC64LE_ZETAS = sym crate::consts::VG_MLKEM_NTT_PPC64LE_ZETAS,
     )
 }

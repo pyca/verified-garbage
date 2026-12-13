@@ -2910,3 +2910,4 @@ vg_ed448_r32_double:
 	std %r29, 152(%r6)
 	std %r30, 160(%r6)
 	blr
+	.p2align 6

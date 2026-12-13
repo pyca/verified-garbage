@@ -249,3 +249,4 @@ vg_aes_encrypt_blocks:
 28:
 20:
 	blr
+	.p2align 6

@@ -79,6 +79,7 @@ vg_idea_ofb:
 	li %r11, 0
 	li %r12, 0
 	blr
+	.p2align 6
 
 vg_idea_ofb_final:
 	stdu %r1, -96(%r1)
@@ -176,3 +177,4 @@ vg_idea_ofb_final:
 	li %r11, 0
 	li %r12, 0
 	blr
+	.p2align 6

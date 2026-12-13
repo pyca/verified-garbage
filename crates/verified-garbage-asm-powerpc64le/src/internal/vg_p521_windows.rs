@@ -351,7 +351,8 @@ bl {vg_p521_mul_mod_p}
 bl {vg_p521_add_mod_p}
 .base64 "4AWD6DAEg/joBYPoOASD+PAFg+hABIP4+AWD6EgEg/gABoPoUASD+AgGg+hYBIP4EAaD6GAEg/gYBoPoaASD+CAGg+hwBIP4KAaD6HgEg/gwBoPogASD+DgGg+iIBIP4QAaD6JAEg/hIBoPomASD+FAGg+igBIP4WAaD6KgEg/hgBoPosASD+GgGg+i4BIP4cAaD6MAEg/h4BoPoyASD+IAGg+jQBIP4iAaD6NgEg/iQBoPo4ASD+JgGg+joBIP4oAaD6PAEg/ioBoPo+ASD+LAGg+gABYP4AAA/KA=="
 bne %cr0, 21b
-.base64 "8AwD6KYDCHzoDOPrIACATg==""#,
+.base64 "8AwD6KYDCHzoDOPrIACATg=="
+.p2align 6"#,
         vg_p521_mul_mod_p = sym crate::ec_p521::vg_p521_mul_mod_p::vg_p521_mul_mod_p,
         vg_p521_add_mod_p = sym crate::ec_p521::vg_p521_add_mod_p::vg_p521_add_mod_p,
         vg_p521_sub_mod_p = sym crate::ec_p521::vg_p521_sub_mod_p::vg_p521_sub_mod_p,

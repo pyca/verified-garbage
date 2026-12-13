@@ -624,3 +624,4 @@ vg_sm4_gcm_ctr32:
 	mtlr %r0
 21:
 	blr
+	.p2align 6

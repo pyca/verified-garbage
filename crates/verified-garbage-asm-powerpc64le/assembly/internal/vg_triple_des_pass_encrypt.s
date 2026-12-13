@@ -1669,3 +1669,4 @@ vg_triple_des_pass_encrypt:
 	std %r14, 496(%r10)
 	std %r12, 504(%r10)
 	blr
+	.p2align 6

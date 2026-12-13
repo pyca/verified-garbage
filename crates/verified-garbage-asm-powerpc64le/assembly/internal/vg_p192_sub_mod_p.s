@@ -34,3 +34,4 @@ vg_p192_sub_mod_p:
 	adde %r9, %r9, %r11
 	std %r9, 16(%r4)
 	blr
+	.p2align 6

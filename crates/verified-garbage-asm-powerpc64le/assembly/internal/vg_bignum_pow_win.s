@@ -1619,3 +1619,4 @@ vg_bignum_pow_win:
 	bl {vg_rsa_mont_kernel}
 	mtlr %r14
 	blr
+	.p2align 6

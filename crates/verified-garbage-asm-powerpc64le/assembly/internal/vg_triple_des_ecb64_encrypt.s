@@ -353,3 +353,4 @@ vg_triple_des_ecb64_encrypt:
 	ld %r0, 712(%r10)
 	mtlr %r0
 	blr
+	.p2align 6

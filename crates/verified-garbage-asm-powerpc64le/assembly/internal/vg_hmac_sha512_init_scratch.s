@@ -102,3 +102,4 @@ vg_hmac_sha512_init_scratch:
 	addi %r1, %r1, 48
 	mtlr %r0
 	blr
+	.p2align 6

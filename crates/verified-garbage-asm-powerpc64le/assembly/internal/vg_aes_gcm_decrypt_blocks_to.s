@@ -793,3 +793,4 @@ vg_aes_gcm_decrypt_blocks_to:
 	ld %r31, 48(%r12)
 20:
 	blr
+	.p2align 6

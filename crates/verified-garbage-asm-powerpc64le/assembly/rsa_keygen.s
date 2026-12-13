@@ -98,6 +98,7 @@ vg_rsa_generate_init:
 	li %r11, 0
 	li %r12, 0
 	blr
+	.p2align 6
 
 vg_rsa_generate:
 	stdu %r1, -144(%r1)
@@ -467,3 +468,4 @@ vg_rsa_generate:
 	vxor %v9, %v9, %v9
 	vxor %v10, %v10, %v10
 	blr
+	.p2align 6

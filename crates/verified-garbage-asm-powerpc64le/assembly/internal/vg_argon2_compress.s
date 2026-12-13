@@ -1768,3 +1768,4 @@ vg_argon2_compress:
 	ld %r22, 2112(%r6)
 	ld %r23, 2120(%r6)
 	blr
+	.p2align 6

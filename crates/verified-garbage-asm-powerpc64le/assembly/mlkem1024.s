@@ -42,6 +42,7 @@ vg_mlkem1024_check_ek:
 	li %r6, 0
 	li %r7, 0
 	blr
+	.p2align 6
 
 vg_mlkem1024_encaps:
 	mflr %r0
@@ -121,6 +122,7 @@ vg_mlkem1024_encaps:
 	xxlxor 11, 11, 11
 	xxlxor 12, 12, 12
 	blr
+	.p2align 6
 
 vg_mlkem1024_encaps_h:
 	mflr %r0
@@ -200,6 +202,7 @@ vg_mlkem1024_encaps_h:
 	xxlxor 11, 11, 11
 	xxlxor 12, 12, 12
 	blr
+	.p2align 6
 
 vg_mlkem1024_keygen_matrix:
 	mflr %r0
@@ -279,6 +282,7 @@ vg_mlkem1024_keygen_matrix:
 	xxlxor 11, 11, 11
 	xxlxor 12, 12, 12
 	blr
+	.p2align 6
 
 vg_mlkem1024_decaps_matrix:
 	mflr %r0
@@ -358,3 +362,4 @@ vg_mlkem1024_decaps_matrix:
 	xxlxor 11, 11, 11
 	xxlxor 12, 12, 12
 	blr
+	.p2align 6

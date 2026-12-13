@@ -21,7 +21,8 @@ bl {vg_sha512_compress}
 .base64 "AAAa6QAAYDkoXRx9CAAa6QgAYDkoXRx9EAAa6RAAYDkoXRx9HAAagRgAYDksXRx9AAAcgQAAPoF4Sgh9AAAekQQAHIEEAD6BeEoIfQQAHpEIAByBCAA+gXhKCH0IAB6RDAAcgQwAPoF4Sgh9DAAekRAAHIEQAD6BeEoIfRAAHpEUAByBFAA+gXhKCH0UAB6RGAAcgRgAPoF4Sgh9GAAekf///zsAAD8o"
 bne %cr0, 21b
 20:
-.base64 "4AAb6LAAW+vAAJvryAC769AA2+vYAPvruAB766YDCHwgAIBO""#,
+.base64 "4AAb6LAAW+vAAJvryAC769AA2+vYAPvruAB766YDCHwgAIBO"
+.p2align 6"#,
         vg_sha512_compress = sym crate::sha512::vg_sha512_compress::vg_sha512_compress,
     )
 }

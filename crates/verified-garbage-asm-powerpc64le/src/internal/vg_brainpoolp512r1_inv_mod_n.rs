@@ -851,7 +851,8 @@ bl {vg_brainpoolp512r1_mul_mod_n}
 bne %cr0, 2102b
 .base64 "gAeAOIAHoDhABcA4"
 bl {vg_brainpoolp512r1_mul_mod_n}
-.base64 "iAsD6KYDCHwgAIBO""#,
+.base64 "iAsD6KYDCHwgAIBO"
+.p2align 6"#,
         vg_brainpoolp512r1_mul_mod_n = sym crate::ecdsa_brainpoolp512r1::vg_brainpoolp512r1_mul_mod_n::vg_brainpoolp512r1_mul_mod_n,
     )
 }

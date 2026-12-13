@@ -207,6 +207,7 @@ vg_camellia_ofb:
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
 	blr
+	.p2align 6
 
 vg_camellia_ofb_final:
 	stdu %r1, -3408(%r1)
@@ -436,3 +437,4 @@ vg_camellia_ofb_final:
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
 	blr
+	.p2align 6

@@ -18,6 +18,7 @@ vg_md5_init:
 	ori %r8, %r8, 21622
 	stw %r8, 12(%r3)
 	blr
+	.p2align 6
 
 vg_md5_update:
 	stdu %r1, -144(%r1)
@@ -216,6 +217,7 @@ vg_md5_update:
 	li %r11, 0
 	li %r12, 0
 	blr
+	.p2align 6
 
 vg_md5_finalize:
 	stdu %r1, -144(%r1)
@@ -344,3 +346,4 @@ vg_md5_finalize:
 	li %r11, 0
 	li %r12, 0
 	blr
+	.p2align 6

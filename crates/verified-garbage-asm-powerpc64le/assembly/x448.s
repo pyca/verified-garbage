@@ -151,6 +151,7 @@ vg_x448_exchange:
 	li %r12, 0
 	addc %r0, %r0, %r0
 	blr
+	.p2align 6
 
 vg_x448_base:
 	stdu %r1, -96(%r1)
@@ -196,3 +197,4 @@ vg_x448_base:
 	li %r12, 0
 	addc %r0, %r0, %r0
 	blr
+	.p2align 6

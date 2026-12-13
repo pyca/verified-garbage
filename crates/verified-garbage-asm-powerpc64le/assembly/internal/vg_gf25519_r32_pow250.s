@@ -2624,3 +2624,4 @@ vg_gf25519_r32_pow250:
 	mtlr %r3
 	addi %r3, %r6, 0
 	blr
+	.p2align 6

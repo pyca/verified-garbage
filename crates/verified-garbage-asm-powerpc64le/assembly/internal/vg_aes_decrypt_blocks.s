@@ -253,3 +253,4 @@ vg_aes_decrypt_blocks:
 28:
 20:
 	blr
+	.p2align 6

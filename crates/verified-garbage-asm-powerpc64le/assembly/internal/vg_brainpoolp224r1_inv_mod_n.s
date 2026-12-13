@@ -656,3 +656,4 @@ vg_brainpoolp224r1_inv_mod_n:
 	ld %r0, 1512(%r3)
 	mtlr %r0
 	blr
+	.p2align 6

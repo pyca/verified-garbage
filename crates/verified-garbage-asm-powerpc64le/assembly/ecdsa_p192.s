@@ -1121,6 +1121,7 @@ vg_ecdsa_p192_verify:
 	li %r12, 0
 	addc %r0, %r0, %r0
 	blr
+	.p2align 6
 
 vg_ecdsa_p192_sign:
 	mflr %r0
@@ -1834,3 +1835,4 @@ vg_ecdsa_p192_sign:
 	xxlxor 12, 12, 12
 	xxlxor 13, 13, 13
 	blr
+	.p2align 6

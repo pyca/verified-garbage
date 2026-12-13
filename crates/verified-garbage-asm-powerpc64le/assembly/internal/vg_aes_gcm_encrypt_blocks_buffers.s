@@ -779,3 +779,4 @@ vg_aes_gcm_encrypt_blocks_buffers:
 	ld %r30, 40(%r12)
 	ld %r31, 48(%r12)
 	blr
+	.p2align 6

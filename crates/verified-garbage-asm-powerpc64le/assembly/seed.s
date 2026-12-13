@@ -1023,6 +1023,7 @@ vg_seed_expand_key:
 	li %r11, 0
 	li %r12, 0
 	blr
+	.p2align 6
 
 vg_seed_ecb_encrypt:
 	stdu %r1, -1120(%r1)
@@ -1166,6 +1167,7 @@ vg_seed_ecb_encrypt:
 	li %r11, 0
 	li %r12, 0
 	blr
+	.p2align 6
 
 vg_seed_ecb_decrypt:
 	stdu %r1, -1120(%r1)
@@ -1309,3 +1311,4 @@ vg_seed_ecb_decrypt:
 	li %r11, 0
 	li %r12, 0
 	blr
+	.p2align 6

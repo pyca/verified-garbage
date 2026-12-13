@@ -2419,3 +2419,4 @@ vg_ed448_scalar_engine:
 	cmpldi %cr0, %r15, 0
 	bne %cr0, 20b
 	blr
+	.p2align 6

@@ -3312,3 +3312,4 @@ vg_keccak_f1600:
 	ld %r24, 120(%r4)
 	ld %r25, 128(%r4)
 	blr
+	.p2align 6

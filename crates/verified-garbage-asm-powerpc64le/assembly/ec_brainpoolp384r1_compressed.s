@@ -429,6 +429,7 @@ vg_ec_brainpoolp384r1_compress_public_key:
 	li %r12, 0
 	addc %r0, %r0, %r0
 	blr
+	.p2align 6
 
 vg_ec_brainpoolp384r1_decompress_public_key:
 	or %r12, %r4, %r4
@@ -1036,3 +1037,4 @@ vg_ec_brainpoolp384r1_decompress_public_key:
 	li %r12, 0
 	addc %r0, %r0, %r0
 	blr
+	.p2align 6

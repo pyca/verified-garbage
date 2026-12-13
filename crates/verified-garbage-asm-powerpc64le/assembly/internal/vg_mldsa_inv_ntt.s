@@ -279,3 +279,4 @@ vg_mldsa_inv_ntt:
 	cmpldi %cr0, %r10, 0
 	bne %cr0, 24b
 	blr
+	.p2align 6

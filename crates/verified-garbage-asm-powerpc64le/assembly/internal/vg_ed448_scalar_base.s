@@ -4933,3 +4933,4 @@ vg_ed448_scalar_base:
 	ld %r30, 3976(%r6)
 	ld %r31, 3984(%r6)
 	blr
+	.p2align 6

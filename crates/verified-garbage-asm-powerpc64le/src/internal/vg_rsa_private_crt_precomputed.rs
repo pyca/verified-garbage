@@ -297,7 +297,8 @@ bne %cr0, 263b
 264:
 .base64 "AAAPiDjQAHwAABCYAQAQOv//7zn//zE6AAAxKA=="
 bne %cr0, 264b
-.base64 "AQBgODjQY3xwANfpeAD36YAAF+qIADfqkABX6pgAd+qgAJfqqAC36rAA1+q4ABfrwAA368gAV+vQAHfr2ACX6+AAt+voANfr8AD36/gA9+ogAIBO""#,
+.base64 "AQBgODjQY3xwANfpeAD36YAAF+qIADfqkABX6pgAd+qgAJfqqAC36rAA1+q4ABfrwAA368gAV+vQAHfr2ACX6+AAt+voANfr8AD36/gA9+ogAIBO"
+.p2align 6"#,
         vg_rsa_mont_kernel = sym crate::rsa::vg_rsa_mont_kernel::vg_rsa_mont_kernel,
         vg_bignum_pow_win = sym crate::dsa::vg_bignum_pow_win::vg_bignum_pow_win,
     )

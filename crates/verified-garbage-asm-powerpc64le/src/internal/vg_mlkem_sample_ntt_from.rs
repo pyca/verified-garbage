@@ -54,7 +54,8 @@ beq %cr0, 29f
 .base64 "AwBjOP//xjgAACYo"
 bne %cr0, 27b
 25:
-.base64 "AsKjeKgGH+imAwh8kAa/65gG3+ugBv/rIACATg==""#,
+.base64 "AsKjeKgGH+imAwh8kAa/65gG3+ugBv/rIACATg=="
+.p2align 6"#,
         vg_keccak_absorb_scratch = sym crate::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
         vg_keccak_pad_scratch = sym crate::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
         vg_keccak_squeeze_scratch = sym crate::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,

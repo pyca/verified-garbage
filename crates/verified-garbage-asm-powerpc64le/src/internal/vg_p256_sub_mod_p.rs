@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_p256_sub_mod_p() {
     core::arch::naked_asm!(
-        r#".base64 "PgCEVD4ApVQ+AMZUFCKDfBQqo3wUMsN8AABl6QAAhukQWOx8CABl6QgAhukQWQx9EABl6RAAhukQWSx9GABl6RgAhukQWUx9EFlrfRRY53wAAOT4//+APf//jGEiAIx5OFiMfRRhCH0IAAT5AACAOThYjH0UYSl9EAAk+f//gD3//4xhxgeMeQEAjGE4WIx9FGFKfRgARPkgAIBO""#,
+        r#".base64 "PgCEVD4ApVQ+AMZUFCKDfBQqo3wUMsN8AABl6QAAhukQWOx8CABl6QgAhukQWQx9EABl6RAAhukQWSx9GABl6RgAhukQWUx9EFlrfRRY53wAAOT4//+APf//jGEiAIx5OFiMfRRhCH0IAAT5AACAOThYjH0UYSl9EAAk+f//gD3//4xhxgeMeQEAjGE4WIx9FGFKfRgARPkgAIBO"
+.p2align 6"#,
     )
 }

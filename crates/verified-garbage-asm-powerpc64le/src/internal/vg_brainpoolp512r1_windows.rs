@@ -741,7 +741,8 @@ bl {vg_brainpoolp512r1_mul_mod_p}
 bl {vg_brainpoolp512r1_add_mod_p}
 .base64 "QAWD6MADg/hIBYPoyAOD+FAFg+jQA4P4WAWD6NgDg/hgBYPo4AOD+GgFg+joA4P4cAWD6PADg/h4BYPo+AOD+IAFg+gABIP4iAWD6AgEg/iQBYPoEASD+JgFg+gYBIP4oAWD6CAEg/ioBYPoKASD+LAFg+gwBIP4uAWD6DgEg/jABYPoQASD+MgFg+hIBIP40AWD6FAEg/jYBYPoWASD+OAFg+hgBIP46AWD6GgEg/jwBYPocASD+PgFg+h4BIP4AAA/KA=="
 bne %cr0, 20b
-.base64 "iAsD6KYDCHyAC+PrIACATg==""#,
+.base64 "iAsD6KYDCHyAC+PrIACATg=="
+.p2align 6"#,
         vg_brainpoolp512r1_mul_mod_p = sym crate::ec_brainpoolp512r1::vg_brainpoolp512r1_mul_mod_p::vg_brainpoolp512r1_mul_mod_p,
         vg_brainpoolp512r1_add_mod_p = sym crate::ec_brainpoolp512r1::vg_brainpoolp512r1_add_mod_p::vg_brainpoolp512r1_add_mod_p,
         vg_brainpoolp512r1_sub_mod_p = sym crate::ec_brainpoolp512r1::vg_brainpoolp512r1_sub_mod_p::vg_brainpoolp512r1_sub_mod_p,

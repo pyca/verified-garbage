@@ -390,6 +390,7 @@ vg_blowfish_ofb:
 	vxor %v16, %v16, %v16
 	vxor %v17, %v17, %v17
 	blr
+	.p2align 6
 
 vg_blowfish_ofb_final:
 	stdu %r1, -128(%r1)
@@ -798,3 +799,4 @@ vg_blowfish_ofb_final:
 	vxor %v16, %v16, %v16
 	vxor %v17, %v17, %v17
 	blr
+	.p2align 6

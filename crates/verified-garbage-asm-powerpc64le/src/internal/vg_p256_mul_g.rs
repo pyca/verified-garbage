@@ -75,7 +75,8 @@ bl {vg_p256_point_zmadd}
 .base64 "AAA/KA=="
 bne %cr0, 24b
 bl {vg_p256_point_ztoh}
-.base64 "AA2D6AACg/gIDYPoCAKD+BANg+gQAoP4GA2D6BgCg/ggDYPoIAKD+CgNg+goAoP4MA2D6DACg/g4DYPoOAKD+EANg+hAAoP4SA2D6EgCg/hQDYPoUAKD+FgNg+hYAoP4QAKD6EgCo+h4K4R8UAKj6HgrhHxYAqPoeCuEfAAAoDgQKKR8EFFKfaAAg+gAAqPoeCKlfDhQpXx4KoR8AAKD+KgAg+gIAqPoeCKlfDhQpXx4KoR8CAKD+LAAg+gQAqPoeCKlfDhQpXx4KoR8EAKD+LgAg+gYAqPoeCKlfDhQpXx4KoR8GAKD+KANg+ggAqPoeCKlfDhQpXx4KoR8IAKD+KgNg+goAqPoeCKlfDhQpXx4KoR8KAKD+LANg+gwAqPoeCKlfDhQpXx4KoR8MAKD+LgNg+g4AqPoeCKlfDhQpXx4KoR8OAKD+KAAg+hAAqPoeCKlfDhQpXx4KoR8QAKD+KgAg+hIAqPoeCKlfDhQpXx4KoR8SAKD+LAAg+hQAqPoeCKlfDhQpXx4KoR8UAKD+LgAg+hYAqPoeCKlfDhQpXx4KoR8WAKD+AgQA+imAwh8ABDj6yAAgE4=""#,
+.base64 "AA2D6AACg/gIDYPoCAKD+BANg+gQAoP4GA2D6BgCg/ggDYPoIAKD+CgNg+goAoP4MA2D6DACg/g4DYPoOAKD+EANg+hAAoP4SA2D6EgCg/hQDYPoUAKD+FgNg+hYAoP4QAKD6EgCo+h4K4R8UAKj6HgrhHxYAqPoeCuEfAAAoDgQKKR8EFFKfaAAg+gAAqPoeCKlfDhQpXx4KoR8AAKD+KgAg+gIAqPoeCKlfDhQpXx4KoR8CAKD+LAAg+gQAqPoeCKlfDhQpXx4KoR8EAKD+LgAg+gYAqPoeCKlfDhQpXx4KoR8GAKD+KANg+ggAqPoeCKlfDhQpXx4KoR8IAKD+KgNg+goAqPoeCKlfDhQpXx4KoR8KAKD+LANg+gwAqPoeCKlfDhQpXx4KoR8MAKD+LgNg+g4AqPoeCKlfDhQpXx4KoR8OAKD+KAAg+hAAqPoeCKlfDhQpXx4KoR8QAKD+KgAg+hIAqPoeCKlfDhQpXx4KoR8SAKD+LAAg+hQAqPoeCKlfDhQpXx4KoR8UAKD+LgAg+hYAqPoeCKlfDhQpXx4KoR8WAKD+AgQA+imAwh8ABDj6yAAgE4="
+.p2align 6"#,
         vg_p256_sub_mod_p = sym crate::ec_p256::vg_p256_sub_mod_p::vg_p256_sub_mod_p,
         vg_p256_point_zmadd = sym crate::ec_p256::vg_p256_point_zmadd::vg_p256_point_zmadd,
         vg_p256_point_zdbla = sym crate::ec_p256::vg_p256_point_zdbla::vg_p256_point_zdbla,

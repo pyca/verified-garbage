@@ -446,3 +446,4 @@ vg_sm4_key_pairs_dec:
 	addi %r10, %r10, -64
 	addi %r3, %r3, 8
 	blr
+	.p2align 6

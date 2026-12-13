@@ -340,6 +340,7 @@ vg_rc4_init:
 	vxor %v14, %v14, %v14
 	vxor %v15, %v15, %v15
 	blr
+	.p2align 6
 
 vg_rc4_apply:
 	lbz %r6, 256(%r3)
@@ -716,3 +717,4 @@ vg_rc4_apply:
 	vxor %v14, %v14, %v14
 	vxor %v15, %v15, %v15
 	blr
+	.p2align 6

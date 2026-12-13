@@ -2944,3 +2944,4 @@ vg_argon2:
 	li %r11, 0
 	li %r12, 0
 	blr
+	.p2align 6

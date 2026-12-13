@@ -102,6 +102,7 @@ vg_aes_ctr:
 	vxor %v11, %v11, %v11
 	vxor %v19, %v19, %v19
 	blr
+	.p2align 6
 
 vg_aes_ctr_final:
 	stdu %r1, -112(%r1)
@@ -210,3 +211,4 @@ vg_aes_ctr_final:
 	vxor %v11, %v11, %v11
 	vxor %v19, %v19, %v19
 	blr
+	.p2align 6

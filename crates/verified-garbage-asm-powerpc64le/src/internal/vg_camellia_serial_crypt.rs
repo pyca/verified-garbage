@@ -24,7 +24,8 @@ b 21f
 20:
 .base64 "wAAAOCgEg3x4Iud8yAAAOCgEg3x4IsZ8EAwAOCgF5XwYDAA4KAXFfA=="
 21:
-.base64 "IACATg==""#,
+.base64 "IACATg=="
+.p2align 6"#,
         VG_CAMELLIA_PPC64LE_AFFINE = sym crate::consts::VG_CAMELLIA_PPC64LE_AFFINE,
     )
 }

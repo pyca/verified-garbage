@@ -279,7 +279,8 @@ bl {vg_p256_mul_mod_n}
 bne %cr0, 229b
 .base64 "4AOAOOADoDhAA8A4"
 bl {vg_p256_mul_mod_n}
-.base64 "6AUD6KYDCHwgAIBO""#,
+.base64 "6AUD6KYDCHwgAIBO"
+.p2align 6"#,
         vg_p256_mul_mod_n = sym crate::ecdsa_p256::vg_p256_mul_mod_n::vg_p256_mul_mod_n,
     )
 }

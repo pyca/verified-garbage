@@ -37,7 +37,8 @@ bl {vg_aes_decrypt_blocks}
 bne %cr0, 26b
 25:
 20:
-.base64 "QAgT6BAI0+kYCPPpIAgT6igIM+owCFPqOAhz6qYDCHwgAIBO""#,
+.base64 "QAgT6BAI0+kYCPPpIAgT6igIM+owCFPqOAhz6qYDCHwgAIBO"
+.p2align 6"#,
         vg_aes_decrypt_blocks = sym crate::aes::vg_aes_decrypt_blocks::vg_aes_decrypt_blocks,
     )
 }

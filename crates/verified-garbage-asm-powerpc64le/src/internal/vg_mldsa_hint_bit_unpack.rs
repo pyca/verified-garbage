@@ -65,6 +65,7 @@ b 216f
 .base64 "UFgFfOAPAHgAACAo"
 bne %cr0, 214b
 213:
-.base64 "UCgLfOAPAHgBAGA4UBhgfCAAgE4=""#,
+.base64 "UCgLfOAPAHgBAGA4UBhgfCAAgE4="
+.p2align 6"#,
     )
 }

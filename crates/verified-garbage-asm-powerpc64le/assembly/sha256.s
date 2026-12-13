@@ -30,6 +30,7 @@ vg_sha224_init:
 	ori %r8, %r8, 20388
 	stw %r8, 28(%r3)
 	blr
+	.p2align 6
 
 vg_sha224_finalize:
 	stdu %r1, -640(%r1)
@@ -202,6 +203,7 @@ vg_sha224_finalize:
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
 	blr
+	.p2align 6
 
 vg_sha224_digest:
 	stdu %r1, -416(%r1)
@@ -402,6 +404,7 @@ vg_sha224_digest:
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
 	blr
+	.p2align 6
 
 vg_sha256_init:
 	lis %r8, 27145
@@ -429,6 +432,7 @@ vg_sha256_init:
 	ori %r8, %r8, 52505
 	stw %r8, 28(%r3)
 	blr
+	.p2align 6
 
 vg_sha256_update:
 	stdu %r1, -640(%r1)
@@ -634,6 +638,7 @@ vg_sha256_update:
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
 	blr
+	.p2align 6
 
 vg_sha256_finalize:
 	stdu %r1, -640(%r1)
@@ -809,6 +814,7 @@ vg_sha256_finalize:
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
 	blr
+	.p2align 6
 
 vg_sha256_digest:
 	stdu %r1, -416(%r1)
@@ -1011,3 +1017,4 @@ vg_sha256_digest:
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
 	blr
+	.p2align 6

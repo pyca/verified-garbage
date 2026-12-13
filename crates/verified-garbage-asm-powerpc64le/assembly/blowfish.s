@@ -3820,6 +3820,7 @@ vg_blowfish_expand_key:
 	vxor %v16, %v16, %v16
 	vxor %v17, %v17, %v17
 	blr
+	.p2align 6
 
 vg_blowfish_ecb_encrypt:
 	stdu %r1, -288(%r1)
@@ -4190,6 +4191,7 @@ vg_blowfish_ecb_encrypt:
 	vxor %v16, %v16, %v16
 	vxor %v17, %v17, %v17
 	blr
+	.p2align 6
 
 vg_blowfish_ecb_decrypt:
 	stdu %r1, -288(%r1)
@@ -4560,3 +4562,4 @@ vg_blowfish_ecb_decrypt:
 	vxor %v16, %v16, %v16
 	vxor %v17, %v17, %v17
 	blr
+	.p2align 6

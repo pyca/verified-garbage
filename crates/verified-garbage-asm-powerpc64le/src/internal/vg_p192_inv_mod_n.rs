@@ -201,7 +201,8 @@ bl {vg_p192_mul_mod_n}
 bne %cr0, 220b
 .base64 "+AKAOPgCoDjwAcA4"
 bl {vg_p192_mul_mod_n}
-.base64 "gAQD6KYDCHwgAIBO""#,
+.base64 "gAQD6KYDCHwgAIBO"
+.p2align 6"#,
         vg_p192_mul_mod_n = sym crate::ecdsa_p192::vg_p192_mul_mod_n::vg_p192_mul_mod_n,
     )
 }

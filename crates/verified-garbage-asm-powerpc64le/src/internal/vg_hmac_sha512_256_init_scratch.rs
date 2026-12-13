@@ -43,7 +43,8 @@ bne %cr0, 27b
 26:
 .base64 "AAB2OAAAgDhAALQ4gADAOAAA9Tg="
 bl {vg_sha512_update_scratch}
-.base64 "4ACV6vAA1er4APXqAAEV6wgBNevoALXqIAAB6DAAITimAwh8IACATg==""#,
+.base64 "4ACV6vAA1er4APXqAAEV6wgBNevoALXqIAAB6DAAITimAwh8IACATg=="
+.p2align 6"#,
         vg_sha512_256_init = sym crate::sha512::vg_sha512_256_init,
         vg_sha512_update_scratch = sym crate::sha512::vg_sha512_update_scratch::vg_sha512_update_scratch,
     )

@@ -118,6 +118,7 @@ vg_triple_des_cfb64_encrypt:
 	li %r11, 0
 	li %r12, 0
 	blr
+	.p2align 6
 
 vg_triple_des_cfb64_decrypt:
 	stdu %r1, -1632(%r1)
@@ -2309,6 +2310,7 @@ vg_triple_des_cfb64_decrypt:
 	li %r11, 0
 	li %r12, 0
 	blr
+	.p2align 6
 
 vg_triple_des_cfb64_encrypt_final:
 	stdu %r1, -608(%r1)
@@ -2445,6 +2447,7 @@ vg_triple_des_cfb64_encrypt_final:
 	li %r11, 0
 	li %r12, 0
 	blr
+	.p2align 6
 
 vg_triple_des_cfb64_decrypt_final:
 	stdu %r1, -608(%r1)
@@ -2581,3 +2584,4 @@ vg_triple_des_cfb64_decrypt_final:
 	li %r11, 0
 	li %r12, 0
 	blr
+	.p2align 6

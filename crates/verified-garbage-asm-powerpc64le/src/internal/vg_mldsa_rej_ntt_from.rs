@@ -28,7 +28,8 @@ bl {vg_keccak_squeeze_scratch}
 .base64 "AABDgYZNSnlgukp5UFCHfeAPjHkAAESRZBeLeRRahHwUYqV8AwBjOP//xjgA/2U54A9redJZhn0AACwo"
 bne %cr0, 22b
 21:
-.base64 "AsKjePgHH+imAwh80Ad/69gHn+vgB7/r6Aff6/AH/+sgAIBO""#,
+.base64 "AsKjePgHH+imAwh80Ad/69gHn+vgB7/r6Aff6/AH/+sgAIBO"
+.p2align 6"#,
         vg_keccak_absorb_scratch = sym crate::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
         vg_keccak_pad_scratch = sym crate::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
         vg_keccak_squeeze_scratch = sym crate::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,

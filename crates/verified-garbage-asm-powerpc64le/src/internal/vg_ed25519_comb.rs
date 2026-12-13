@@ -44,7 +44,8 @@ bne %cr0, 23b
 22:
 .base64 "v//vOAAAJyg="
 bne %cr0, 20b
-.base64 "EAZm6KYDaHwgAIBO""#,
+.base64 "EAZm6KYDaHwgAIBO"
+.p2align 6"#,
         vg_ed25519_comb_double = sym crate::ed25519::vg_ed25519_comb_double::vg_ed25519_comb_double,
         VG_ED25519_COMB = sym crate::consts::VG_ED25519_COMB,
     )

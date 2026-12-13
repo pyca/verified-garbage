@@ -233,7 +233,8 @@ bl {vg_p224_mul_mod_n}
 bne %cr0, 224b
 .base64 "4AOAOOADoDiAAsA4"
 bl {vg_p224_mul_mod_n}
-.base64 "6AUD6KYDCHwgAIBO""#,
+.base64 "6AUD6KYDCHwgAIBO"
+.p2align 6"#,
         vg_p224_mul_mod_n = sym crate::ecdsa_p224::vg_p224_mul_mod_n::vg_p224_mul_mod_n,
     )
 }

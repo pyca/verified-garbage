@@ -59,7 +59,8 @@ bl {vg_blake2b_compress}
 bne %cr0, 213b
 211:
 22:
-.base64 "aABb63gAm+uAALvriADb65AA++twAHvrIAAB6DAAITimAwh8IACATg==""#,
+.base64 "aABb63gAm+uAALvriADb65AA++twAHvrIAAB6DAAITimAwh8IACATg=="
+.p2align 6"#,
         vg_blake2b_compress = sym crate::blake2b::vg_blake2b_compress::vg_blake2b_compress,
     )
 }

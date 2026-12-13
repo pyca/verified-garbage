@@ -218,3 +218,4 @@ vg_brainpoolp384r1_mul_mod_n:
 	ld %r20, 3752(%r3)
 	ld %r21, 3760(%r3)
 	blr
+	.p2align 6

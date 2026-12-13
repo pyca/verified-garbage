@@ -70,3 +70,4 @@ vg_mlkem_cbd2:
 	cmpldi %cr0, %r9, 0
 	bne %cr0, 20b
 	blr
+	.p2align 6

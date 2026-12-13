@@ -1321,6 +1321,7 @@ vg_ecdsa_brainpoolp224r1_verify:
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
 	blr
+	.p2align 6
 
 vg_ecdsa_brainpoolp224r1_sign:
 	mflr %r0
@@ -2056,3 +2057,4 @@ vg_ecdsa_brainpoolp224r1_sign:
 	xxlxor 12, 12, 12
 	xxlxor 13, 13, 13
 	blr
+	.p2align 6

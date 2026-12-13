@@ -91,7 +91,8 @@ bl {vg_md5_compress}
 .base64 "AAA9KA=="
 bne %cr0, 21b
 20:
-.base64 "QABb61AAm+tYALvrYADb62gA++tIAHvrIAAB6DAAITimAwh8IACATg==""#,
+.base64 "QABb61AAm+tYALvrYADb62gA++tIAHvrIAAB6DAAITimAwh8IACATg=="
+.p2align 6"#,
         vg_md5_compress = sym crate::md5::vg_md5_compress::vg_md5_compress,
     )
 }

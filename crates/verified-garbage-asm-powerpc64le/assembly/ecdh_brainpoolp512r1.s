@@ -797,3 +797,4 @@ vg_ecdh_brainpoolp512r1:
 	li %r12, 0
 	addc %r0, %r0, %r0
 	blr
+	.p2align 6

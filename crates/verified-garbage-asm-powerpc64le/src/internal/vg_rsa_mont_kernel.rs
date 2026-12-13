@@ -115,6 +115,7 @@ bne %cr0, 228b
 .base64 "AAAP6AAAbuh4AmN8OKBjfHgCY3wAAHD4CADOOQgA7zkIABA6//8xOgAAMSg="
 bne %cr0, 229b
 21:
-.base64 "ZBdjeRQaaXwIAMPpZwAbfGcAPHxnAF18ZwB+fGcAn3xnAKJ8ZwDXfGcA+HxnABl9ZwA6fWcASn0gAIBO""#,
+.base64 "ZBdjeRQaaXwIAMPpZwAbfGcAPHxnAF18ZwB+fGcAn3xnAKJ8ZwDXfGcA+HxnABl9ZwA6fWcASn0gAIBO"
+.p2align 6"#,
     )
 }

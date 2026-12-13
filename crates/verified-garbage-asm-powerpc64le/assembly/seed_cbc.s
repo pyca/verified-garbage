@@ -1650,6 +1650,7 @@ vg_seed_cbc_encrypt_chained:
 	vxor %v15, %v15, %v15
 	vxor %v16, %v16, %v16
 	blr
+	.p2align 6
 
 vg_seed_cbc_decrypt_chained:
 	stdu %r1, -1424(%r1)
@@ -3978,3 +3979,4 @@ vg_seed_cbc_decrypt_chained:
 	vxor %v15, %v15, %v15
 	vxor %v16, %v16, %v16
 	blr
+	.p2align 6

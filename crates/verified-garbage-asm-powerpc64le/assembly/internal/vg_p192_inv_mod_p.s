@@ -143,3 +143,4 @@ vg_p192_inv_mod_p:
 	ld %r0, 1152(%r3)
 	mtlr %r0
 	blr
+	.p2align 6

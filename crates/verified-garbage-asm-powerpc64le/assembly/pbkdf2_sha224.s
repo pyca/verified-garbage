@@ -266,3 +266,4 @@ vg_pbkdf2_hmac_sha224:
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
 	blr
+	.p2align 6

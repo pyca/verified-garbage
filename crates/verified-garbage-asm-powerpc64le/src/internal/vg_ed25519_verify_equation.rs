@@ -192,7 +192,8 @@ b 238f
 236:
 223:
 21:
-.base64 "YATm6KYD6HwAAHE4AATG6QgE5ukQBAbqGAQm6iAERuooBGbqMARG6zgEZutABIbrSASm61AExutYBObrIACATg==""#,
+.base64 "YATm6KYD6HwAAHE4AATG6QgE5ukQBAbqGAQm6iAERuooBGbqMARG6zgEZutABIbrSASm61AExutYBObrIACATg=="
+.p2align 6"#,
         vg_gf25519_r32_mul = sym crate::ed25519::vg_gf25519_r32_mul::vg_gf25519_r32_mul,
         vg_gf25519_r32_pow250 = sym crate::ed25519::vg_gf25519_r32_pow250::vg_gf25519_r32_pow250,
         vg_ed25519_verify_add_cached = sym crate::ed25519::vg_ed25519_verify_add_cached::vg_ed25519_verify_add_cached,

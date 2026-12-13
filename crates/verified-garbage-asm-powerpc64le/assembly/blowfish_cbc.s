@@ -390,6 +390,7 @@ vg_blowfish_cbc_encrypt_chained:
 	vxor %v16, %v16, %v16
 	vxor %v17, %v17, %v17
 	blr
+	.p2align 6
 
 vg_blowfish_cbc_decrypt_chained:
 	stdu %r1, -128(%r1)
@@ -781,3 +782,4 @@ vg_blowfish_cbc_decrypt_chained:
 	vxor %v16, %v16, %v16
 	vxor %v17, %v17, %v17
 	blr
+	.p2align 6

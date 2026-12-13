@@ -49,6 +49,7 @@ bne %cr0, 29b
 28:
 .base64 "61RKEZkHRX0="
 20:
-.base64 "IACATg==""#,
+.base64 "IACATg=="
+.p2align 6"#,
     )
 }

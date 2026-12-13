@@ -35,7 +35,8 @@ bne %cr0, 23b
 .base64 "FEL3flDACH/QBGA5LFyVfQEAjDksXZV9AAA4KA=="
 bne %cr0, 21b
 20:
-.base64 "AACV6hAA1eoYAPXqIAAV6ygANesIALXqIAAB6DAAITimAwh8IACATg==""#,
+.base64 "AACV6hAA1eoYAPXqIAAV6ygANesIALXqIAAB6DAAITimAwh8IACATg=="
+.p2align 6"#,
         vg_hmac_sha256_init_core = sym crate::hmac_sha256::vg_hmac_sha256_init_core::vg_hmac_sha256_init_core,
         vg_sha256_update_scratch = sym crate::sha256::vg_sha256_update_scratch::vg_sha256_update_scratch,
         vg_hmac_sha256_finalize_scratch = sym crate::hmac_sha256::vg_hmac_sha256_finalize_scratch::vg_hmac_sha256_finalize_scratch,

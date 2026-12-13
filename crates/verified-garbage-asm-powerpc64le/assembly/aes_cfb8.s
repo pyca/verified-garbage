@@ -80,6 +80,7 @@ vg_aes_cfb8_encrypt:
 	vxor %v8, %v8, %v8
 	vxor %v19, %v19, %v19
 	blr
+	.p2align 6
 
 vg_aes_cfb8_decrypt:
 	mflr %r0
@@ -157,3 +158,4 @@ vg_aes_cfb8_decrypt:
 	vxor %v8, %v8, %v8
 	vxor %v19, %v19, %v19
 	blr
+	.p2align 6

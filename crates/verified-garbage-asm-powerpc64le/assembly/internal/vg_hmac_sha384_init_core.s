@@ -210,3 +210,4 @@ vg_hmac_sha384_init_core:
 	std %r0, 184(%r12)
 	addi %r1, %r1, 1856
 	b 21b
+	.p2align 6

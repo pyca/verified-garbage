@@ -3036,3 +3036,4 @@ vg_p521_mul_g:
 	mtlr %r0
 	ld %r31, 4096(%r3)
 	blr
+	.p2align 6

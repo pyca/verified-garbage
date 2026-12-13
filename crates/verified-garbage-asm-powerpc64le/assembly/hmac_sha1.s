@@ -265,6 +265,7 @@ vg_hmac_sha1_init:
 	std %r0, 352(%r12)
 	addi %r1, %r1, 432
 	b 21b
+	.p2align 6
 
 vg_hmac_sha1_finalize:
 	stdu %r1, -480(%r1)
@@ -384,3 +385,4 @@ vg_hmac_sha1_finalize:
 	li %r11, 0
 	li %r12, 0
 	blr
+	.p2align 6

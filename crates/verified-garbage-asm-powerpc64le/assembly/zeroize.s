@@ -47,3 +47,4 @@ vg_zeroize:
 	bne %cr0, 25b
 24:
 	blr
+	.p2align 6

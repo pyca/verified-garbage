@@ -213,3 +213,4 @@ vg_p521_mul_mod_p:
 	ld %r23, 3584(%r3)
 	ld %r24, 3592(%r3)
 	blr
+	.p2align 6

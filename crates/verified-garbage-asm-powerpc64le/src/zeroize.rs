@@ -34,6 +34,7 @@ beq %cr0, 24f
 .base64 "AACjmAEAYzj//8Y4AAAmKA=="
 bne %cr0, 25b
 24:
-.base64 "IACATg==""#,
+.base64 "IACATg=="
+.p2align 6"#,
     )
 }

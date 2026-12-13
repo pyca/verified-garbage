@@ -232,3 +232,4 @@ vg_mlkem_sample_ntt_from:
 	ld %r30, 1688(%r31)
 	ld %r31, 1696(%r31)
 	blr
+	.p2align 6

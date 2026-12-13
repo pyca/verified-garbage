@@ -189,6 +189,7 @@ vg_sm4_cbc_encrypt_chained:
 	vxor %v14, %v14, %v14
 	vxor %v15, %v15, %v15
 	blr
+	.p2align 6
 
 vg_sm4_cbc_decrypt_chained:
 	stdu %r1, -3296(%r1)
@@ -1136,3 +1137,4 @@ vg_sm4_cbc_decrypt_chained:
 	vxor %v14, %v14, %v14
 	vxor %v15, %v15, %v15
 	blr
+	.p2align 6

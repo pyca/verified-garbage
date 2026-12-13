@@ -193,3 +193,4 @@ vg_mldsa_expand_mask_x2_17:
 	ld %r30, 4792(%r31)
 	ld %r31, 4800(%r31)
 	blr
+	.p2align 6

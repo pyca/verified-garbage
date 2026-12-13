@@ -335,3 +335,4 @@ vg_x448_mul_core:
 	adde %r29, %r29, %r19
 	adde %r30, %r30, %r19
 	blr
+	.p2align 6

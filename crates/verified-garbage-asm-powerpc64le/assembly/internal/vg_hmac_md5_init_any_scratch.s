@@ -156,3 +156,4 @@ vg_hmac_md5_init_any_scratch:
 	addi %r1, %r1, 48
 	mtlr %r0
 	b 21b
+	.p2align 6

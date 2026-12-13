@@ -324,6 +324,7 @@ vg_rsa_public_precompute:
 	li %r12, 0
 	addc %r0, %r0, %r0
 	blr
+	.p2align 6
 
 vg_rsa_private_precompute:
 	addi %r11, %r1, 96
@@ -3133,6 +3134,7 @@ vg_rsa_private_precompute:
 	vxor %v9, %v9, %v9
 	vxor %v10, %v10, %v10
 	blr
+	.p2align 6
 
 vg_rsa_crt_values:
 	addi %r11, %r1, 144
@@ -8837,6 +8839,7 @@ vg_rsa_crt_values:
 	li %r12, 0
 	addc %r0, %r0, %r0
 	blr
+	.p2align 6
 
 vg_rsa_check_key:
 	addi %r11, %r1, 160
@@ -14581,6 +14584,7 @@ vg_rsa_check_key:
 	li %r12, 0
 	addc %r0, %r0, %r0
 	blr
+	.p2align 6
 
 vg_rsa_recover_primes_det:
 	addi %r11, %r1, 112
@@ -21964,3 +21968,4 @@ vg_rsa_recover_primes_det:
 	li %r12, 0
 	addc %r0, %r0, %r0
 	blr
+	.p2align 6

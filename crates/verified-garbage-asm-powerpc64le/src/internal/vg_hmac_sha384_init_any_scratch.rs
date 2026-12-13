@@ -58,7 +58,8 @@ bl {vg_sha512_finalize_scratch}
 .base64 "AAB2OAAAlzjQAbU4MADAOAAA9TgQApXqIALV6igC9eowAhXrOAI16xgCteo="
 bl {vg_hmac_sha384_init_scratch}
 .base64 "IAAB6DAAITimAwh8"
-b 21b"#,
+b 21b
+.p2align 6"#,
         vg_sha384_init = sym crate::sha512::vg_sha384_init,
         vg_sha512_update_scratch = sym crate::sha512::vg_sha512_update_scratch::vg_sha512_update_scratch,
         vg_sha512_finalize_scratch = sym crate::sha512::vg_sha512_finalize_scratch::vg_sha512_finalize_scratch,

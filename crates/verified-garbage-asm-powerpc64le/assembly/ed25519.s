@@ -107,6 +107,7 @@ vg_ed25519_key_pair:
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
 	blr
+	.p2align 6
 
 vg_ed25519_sign_expanded:
 	stdu %r1, -320(%r1)
@@ -345,6 +346,7 @@ vg_ed25519_sign_expanded:
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
 	blr
+	.p2align 6
 
 vg_ed25519_verify:
 	stdu %r1, -224(%r1)
@@ -472,3 +474,4 @@ vg_ed25519_verify:
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
 	blr
+	.p2align 6

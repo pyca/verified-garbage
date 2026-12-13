@@ -121,6 +121,7 @@ vg_aes_gcm_init:
 	vxor %v11, %v11, %v11
 	vxor %v19, %v19, %v19
 	blr
+	.p2align 6
 
 vg_aes_gcm_stream_init:
 	stdu %r1, -320(%r1)
@@ -378,6 +379,7 @@ vg_aes_gcm_stream_init:
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
 	blr
+	.p2align 6
 
 vg_aes_gcm_stream_aad:
 	stdu %r1, -320(%r1)
@@ -566,6 +568,7 @@ vg_aes_gcm_stream_aad:
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
 	blr
+	.p2align 6
 
 vg_aes_gcm_stream_encrypt:
 	stdu %r1, -320(%r1)
@@ -869,6 +872,7 @@ vg_aes_gcm_stream_encrypt:
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
 	blr
+	.p2align 6
 
 vg_aes_gcm_stream_decrypt:
 	stdu %r1, -320(%r1)
@@ -1172,6 +1176,7 @@ vg_aes_gcm_stream_decrypt:
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
 	blr
+	.p2align 6
 
 vg_aes_gcm_stream_finish:
 	stdu %r1, -320(%r1)
@@ -1347,6 +1352,7 @@ vg_aes_gcm_stream_finish:
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
 	blr
+	.p2align 6
 
 vg_aes_gcm_stream_verify:
 	stdu %r1, -320(%r1)
@@ -1586,6 +1592,7 @@ vg_aes_gcm_stream_verify:
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
 	blr
+	.p2align 6
 
 vg_aes_gcm_open:
 	stdu %r1, -1280(%r1)
@@ -2255,6 +2262,7 @@ vg_aes_gcm_open:
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
 	blr
+	.p2align 6
 
 vg_aes_gcm_seal_contiguous:
 	stdu %r1, -1280(%r1)
@@ -3172,6 +3180,7 @@ vg_aes_gcm_seal_contiguous:
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
 	blr
+	.p2align 6
 
 vg_aes_gcm_seal_gather:
 	stdu %r1, -1280(%r1)
@@ -4095,6 +4104,7 @@ vg_aes_gcm_seal_gather:
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
 	blr
+	.p2align 6
 
 vg_aes_gcm_open_to:
 	stdu %r1, -1312(%r1)
@@ -4218,3 +4228,4 @@ vg_aes_gcm_open_to:
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
 	blr
+	.p2align 6

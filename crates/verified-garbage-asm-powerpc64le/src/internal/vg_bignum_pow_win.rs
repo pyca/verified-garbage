@@ -86,7 +86,8 @@ bl {vg_rsa_mont_kernel}
 bne %cr0, 25b
 .base64 "pgLIfQAAbDgAAKo4FOqlfBTqpXwU6qV8FOqlfAAAyjgU6sZ8FOrGfBTqxnwU6sZ8FOrGfBTqxnwAAOo4FOrnfBTq53wU6ud8FOrnfBTq53wU6ud8FOrnfAAACjkU6gh9FOoIfQAAKjkU6il9FOopfRTqKX0AAIs4"
 bl {vg_rsa_mont_kernel}
-.base64 "pgPIfSAAgE4=""#,
+.base64 "pgPIfSAAgE4="
+.p2align 6"#,
         vg_rsa_mont_kernel = sym crate::rsa::vg_rsa_mont_kernel::vg_rsa_mont_kernel,
     )
 }

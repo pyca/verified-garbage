@@ -15,6 +15,7 @@ pub(crate) unsafe extern "C" fn vg_mldsa_sub() {
 20:
 .base64 "mS7DfJku5HyAAMYQgDzGEIAE5hCCOsYQmS/DfBAApTj//0o5AAAqKA=="
 bne %cr0, 20b
-.base64 "IACATg==""#,
+.base64 "IACATg=="
+.p2align 6"#,
     )
 }

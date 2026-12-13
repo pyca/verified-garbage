@@ -109,3 +109,4 @@ vg_p192_mul_mod_n:
 	ld %r21, 3952(%r3)
 	ld %r22, 3960(%r3)
 	blr
+	.p2align 6

@@ -186,3 +186,4 @@ vg_p521_validate:
 	mtlr %r0
 	ld %r31, 3304(%r3)
 	blr
+	.p2align 6

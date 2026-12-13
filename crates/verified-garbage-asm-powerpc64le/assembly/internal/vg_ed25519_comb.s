@@ -2726,3 +2726,4 @@ vg_ed25519_comb:
 	ld %r3, 1552(%r6)
 	mtlr %r3
 	blr
+	.p2align 6

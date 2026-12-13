@@ -202,3 +202,4 @@ vg_hmac_md5_init_core:
 	std %r0, 296(%r12)
 	addi %r1, %r1, 368
 	b 21b
+	.p2align 6

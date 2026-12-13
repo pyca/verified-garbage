@@ -1063,3 +1063,4 @@ vg_sm4_serial_encrypt:
 	li %r0, 780
 	stwbrx %r4, %r5, %r0
 	blr
+	.p2align 6

@@ -276,3 +276,4 @@ vg_aes_ctr32:
 	stxvd2x 42, %r5, %r0
 20:
 	blr
+	.p2align 6

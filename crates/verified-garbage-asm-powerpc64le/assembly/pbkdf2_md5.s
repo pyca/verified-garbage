@@ -216,3 +216,4 @@ vg_pbkdf2_hmac_md5:
 	li %r11, 0
 	li %r12, 0
 	blr
+	.p2align 6

@@ -4728,3 +4728,4 @@ vg_ed448_r32_add:
 	std %r29, 544(%r6)
 	std %r30, 552(%r6)
 	blr
+	.p2align 6

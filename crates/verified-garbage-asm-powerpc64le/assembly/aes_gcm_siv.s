@@ -534,6 +534,7 @@ vg_aes_gcm_siv_seal:
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
 	blr
+	.p2align 6
 
 vg_aes_gcm_siv_open:
 	stdu %r1, -1632(%r1)
@@ -1108,3 +1109,4 @@ vg_aes_gcm_siv_open:
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
 	blr
+	.p2align 6

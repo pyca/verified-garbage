@@ -50,6 +50,7 @@ bne %cr0, 211b
 .base64 "qwTgEJkH5Hw="
 22:
 20:
-.base64 "IACATg==""#,
+.base64 "IACATg=="
+.p2align 6"#,
     )
 }

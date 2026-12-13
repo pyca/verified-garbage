@@ -461,3 +461,4 @@ vg_ghash:
 22:
 20:
 	blr
+	.p2align 6

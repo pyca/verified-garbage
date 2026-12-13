@@ -120,7 +120,8 @@ bl {vg_aes_ctr32}
 229:
 .base64 "OAAf6KYDCHx4++x/AAAs6wgATOsQAGzrGACM6yAArOsoAMzrMADs6w=="
 20:
-.base64 "IACATg==""#,
+.base64 "IACATg=="
+.p2align 6"#,
         vg_ghash = sym crate::aes_gcm_siv::vg_ghash::vg_ghash,
         vg_aes_ctr32 = sym crate::aes::vg_aes_ctr32::vg_aes_ctr32,
     )

@@ -69,7 +69,8 @@ bne %cr0, 26b
 27:
 .base64 "AADLiAAAiol4YsZ8OCjGfHhixnxQSIN94A+MeVAAjH14Qox9OCCMfThgxnwAAMuYAQApOQEAazkBAEo5///nOAAAJyg="
 bne %cr0, 27b
-.base64 "AACBOSABbOg4AQzopgMIfEABITggAIBO""#,
+.base64 "AACBOSABbOg4AQzopgMIfEABITggAIBO"
+.p2align 6"#,
         vg_rsa_private_checked_precomputed = sym crate::rsa::vg_rsa_private_checked_precomputed::vg_rsa_private_checked_precomputed,
         vg_sha256_init = sym crate::sha256::vg_sha256_init,
         vg_sha256_update_scratch = sym crate::sha256::vg_sha256_update_scratch::vg_sha256_update_scratch,

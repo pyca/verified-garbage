@@ -79,6 +79,7 @@ vg_idea_cfb64_encrypt:
 	li %r11, 0
 	li %r12, 0
 	blr
+	.p2align 6
 
 vg_idea_cfb64_decrypt:
 	stdu %r1, -96(%r1)
@@ -155,6 +156,7 @@ vg_idea_cfb64_decrypt:
 	li %r11, 0
 	li %r12, 0
 	blr
+	.p2align 6
 
 vg_idea_cfb64_encrypt_final:
 	stdu %r1, -96(%r1)
@@ -252,6 +254,7 @@ vg_idea_cfb64_encrypt_final:
 	li %r11, 0
 	li %r12, 0
 	blr
+	.p2align 6
 
 vg_idea_cfb64_decrypt_final:
 	stdu %r1, -96(%r1)
@@ -349,3 +352,4 @@ vg_idea_cfb64_decrypt_final:
 	li %r11, 0
 	li %r12, 0
 	blr
+	.p2align 6

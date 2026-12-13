@@ -435,7 +435,8 @@ bl {vg_brainpoolp256r1_mul_mod_n}
 bne %cr0, 250b
 .base64 "4AOAOOADoDhgAsA4"
 bl {vg_brainpoolp256r1_mul_mod_n}
-.base64 "6AUD6KYDCHwgAIBO""#,
+.base64 "6AUD6KYDCHwgAIBO"
+.p2align 6"#,
         vg_brainpoolp256r1_mul_mod_n = sym crate::ecdsa_brainpoolp256r1::vg_brainpoolp256r1_mul_mod_n::vg_brainpoolp256r1_mul_mod_n,
     )
 }

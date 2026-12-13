@@ -399,7 +399,8 @@ bl {vg_p256_mul_mod_p}
 bl {vg_p256_add_mod_p}
 .base64 "wAKD6AACg/jIAoPoCAKD+NACg+gQAoP42AKD6BgCg/jgAoPoIAKD+OgCg+goAoP48AKD6DACg/j4AoPoOAKD+AADg+hAAoP4CAOD6EgCg/gQA4PoUAKD+BgDg+hYAoP4AAA/KA=="
 bne %cr0, 21b
-.base64 "6AUD6KYDCHzgBePrIACATg==""#,
+.base64 "6AUD6KYDCHzgBePrIACATg=="
+.p2align 6"#,
         vg_p256_mul_mod_p = sym crate::ec_p256::vg_p256_mul_mod_p::vg_p256_mul_mod_p,
         vg_p256_add_mod_p = sym crate::ec_p256::vg_p256_add_mod_p::vg_p256_add_mod_p,
         vg_p256_sub_mod_p = sym crate::ec_p256::vg_p256_sub_mod_p::vg_p256_sub_mod_p,

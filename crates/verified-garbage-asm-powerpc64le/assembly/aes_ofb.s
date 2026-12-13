@@ -70,6 +70,7 @@ vg_aes_ofb:
 	vxor %v8, %v8, %v8
 	vxor %v19, %v19, %v19
 	blr
+	.p2align 6
 
 vg_aes_ofb_final:
 	stdu %r1, -96(%r1)
@@ -156,3 +157,4 @@ vg_aes_ofb_final:
 	vxor %v8, %v8, %v8
 	vxor %v19, %v19, %v19
 	blr
+	.p2align 6

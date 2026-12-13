@@ -515,3 +515,4 @@ vg_ecdh_p224:
 	li %r12, 0
 	addc %r0, %r0, %r0
 	blr
+	.p2align 6

@@ -207,6 +207,7 @@ vg_camellia_cbc_encrypt_chained:
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
 	blr
+	.p2align 6
 
 vg_camellia_cbc_decrypt_chained:
 	stdu %r1, -3408(%r1)
@@ -985,3 +986,4 @@ vg_camellia_cbc_decrypt_chained:
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
 	blr
+	.p2align 6

@@ -91,7 +91,8 @@ bl {vg_sha1_compress}
 .base64 "AAA9KA=="
 bne %cr0, 21b
 20:
-.base64 "cABb64AAm+uIALvrkADb65gA++t4AHvrIAAB6DAAITimAwh8IACATg==""#,
+.base64 "cABb64AAm+uIALvrkADb65gA++t4AHvrIAAB6DAAITimAwh8IACATg=="
+.p2align 6"#,
         vg_sha1_compress = sym crate::sha1::vg_sha1_compress::vg_sha1_compress,
     )
 }

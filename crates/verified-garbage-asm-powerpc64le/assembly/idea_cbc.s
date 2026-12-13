@@ -79,6 +79,7 @@ vg_idea_cbc_encrypt_chained:
 	li %r11, 0
 	li %r12, 0
 	blr
+	.p2align 6
 
 vg_idea_cbc_decrypt_chained:
 	stdu %r1, -96(%r1)
@@ -159,3 +160,4 @@ vg_idea_cbc_decrypt_chained:
 	li %r11, 0
 	li %r12, 0
 	blr
+	.p2align 6

@@ -75,7 +75,8 @@ bl {vg_sha256_compress}
 .base64 "AAA9KA=="
 bne %cr0, 21b
 20:
-.base64 "cABb64AAm+uIALvrkADb65gA++t4AHvrIAAB6DAAITimAwh8IACATg==""#,
+.base64 "cABb64AAm+uIALvrkADb65gA++t4AHvrIAAB6DAAITimAwh8IACATg=="
+.p2align 6"#,
         vg_sha256_compress = sym crate::sha256::vg_sha256_compress::vg_sha256_compress,
     )
 }

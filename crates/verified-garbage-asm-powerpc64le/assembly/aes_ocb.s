@@ -121,6 +121,7 @@ vg_aes_ocb_init:
 	vxor %v11, %v11, %v11
 	vxor %v19, %v19, %v19
 	blr
+	.p2align 6
 
 vg_aes_ocb_seal:
 	stdu %r1, -640(%r1)
@@ -885,6 +886,7 @@ vg_aes_ocb_seal:
 	vxor %v8, %v8, %v8
 	vxor %v19, %v19, %v19
 	blr
+	.p2align 6
 
 vg_aes_ocb_open:
 	stdu %r1, -640(%r1)
@@ -1695,3 +1697,4 @@ vg_aes_ocb_open:
 	vxor %v8, %v8, %v8
 	vxor %v19, %v19, %v19
 	blr
+	.p2align 6

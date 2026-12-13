@@ -27,7 +27,8 @@ bne %cr0, 21b
 22:
 .base64 "AAAIiDhIAHwAAAeYAAAAOAAACJgBAOc4AQAIOf//xjgAACYo"
 bne %cr0, 22b
-.base64 "AACBOeAADOimAwh8sAAM67gALOvAAEzryABs69AAjOvYAKzrAA0hOCAAgE4=""#,
+.base64 "AACBOeAADOimAwh8sAAM67gALOvAAEzryABs69AAjOvYAKzrAA0hOCAAgE4="
+.p2align 6"#,
         vg_rsa_private_crt_precomputed = sym crate::rsa::vg_rsa_private_crt_precomputed::vg_rsa_private_crt_precomputed,
         vg_rsa_public_precomputed_checked = sym crate::rsa::vg_rsa_public_precomputed_checked::vg_rsa_public_precomputed_checked,
     )

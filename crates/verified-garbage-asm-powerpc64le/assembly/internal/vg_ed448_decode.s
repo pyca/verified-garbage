@@ -5860,3 +5860,4 @@ vg_ed448_decode:
 	xor %r5, %r5, %r7
 	stw %r5, 1236(%r6)
 	blr
+	.p2align 6

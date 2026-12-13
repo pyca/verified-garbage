@@ -27,7 +27,8 @@ bne %cr0, 22b
 .base64 "ZwCHfGcAqHxnAMl8ZwDqfGcAC31nACx9ZwBOfWcAb30AAAPqCAAj6hAAA+gYAGPqFILnfBSKCH0UAil9FJpKfSAAA+ooACPqMAAD6DgAY+oUgmt9FIqMfRQCzn0Umu99AADj+AgAA/kQACP5GABD+SAAY/koAIP5MADD+TgA4/mAAIQ4//+lOAAAJSg="
 bne %cr0, 21b
 20:
-.base64 "gADG6YgA5umQAAbqmAAm6qAAZuoIAEbqIACATg==""#,
+.base64 "gADG6YgA5umQAAbqmAAm6qAAZuoIAEbqIACATg=="
+.p2align 6"#,
         VG_SHA512_PPC64LE_K = sym crate::consts::VG_SHA512_PPC64LE_K,
     )
 }

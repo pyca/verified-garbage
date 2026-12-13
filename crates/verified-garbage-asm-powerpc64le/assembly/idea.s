@@ -567,6 +567,7 @@ vg_idea_expand_key:
 	li %r11, 0
 	li %r12, 0
 	blr
+	.p2align 6
 
 vg_idea_invert_key:
 	li %r0, 0
@@ -1563,6 +1564,7 @@ vg_idea_invert_key:
 	li %r11, 0
 	li %r12, 0
 	blr
+	.p2align 6
 
 vg_idea_ecb:
 	li %r0, 0
@@ -2353,3 +2355,4 @@ vg_idea_ecb:
 	li %r11, 0
 	li %r12, 0
 	blr
+	.p2align 6

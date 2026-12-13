@@ -876,3 +876,4 @@ vg_ecdh_p521:
 	li %r12, 0
 	addc %r0, %r0, %r0
 	blr
+	.p2align 6

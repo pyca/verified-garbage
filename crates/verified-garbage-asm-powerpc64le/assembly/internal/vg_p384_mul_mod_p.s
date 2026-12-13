@@ -218,3 +218,4 @@ vg_p384_mul_mod_p:
 	ld %r20, 3752(%r3)
 	ld %r21, 3760(%r3)
 	blr
+	.p2align 6

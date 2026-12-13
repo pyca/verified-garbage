@@ -143,6 +143,7 @@ vg_sha3_224_update:
 	li %r11, 0
 	li %r12, 0
 	blr
+	.p2align 6
 
 vg_sha3_224_finalize:
 	stdu %r1, -704(%r1)
@@ -238,6 +239,7 @@ vg_sha3_224_finalize:
 	li %r11, 0
 	li %r12, 0
 	blr
+	.p2align 6
 
 vg_sha3_256_update:
 	stdu %r1, -672(%r1)
@@ -378,6 +380,7 @@ vg_sha3_256_update:
 	li %r11, 0
 	li %r12, 0
 	blr
+	.p2align 6
 
 vg_sha3_256_finalize:
 	stdu %r1, -704(%r1)
@@ -473,6 +476,7 @@ vg_sha3_256_finalize:
 	li %r11, 0
 	li %r12, 0
 	blr
+	.p2align 6
 
 vg_sha3_384_update:
 	stdu %r1, -672(%r1)
@@ -613,6 +617,7 @@ vg_sha3_384_update:
 	li %r11, 0
 	li %r12, 0
 	blr
+	.p2align 6
 
 vg_sha3_384_finalize:
 	stdu %r1, -704(%r1)
@@ -708,6 +713,7 @@ vg_sha3_384_finalize:
 	li %r11, 0
 	li %r12, 0
 	blr
+	.p2align 6
 
 vg_sha3_512_update:
 	stdu %r1, -672(%r1)
@@ -848,6 +854,7 @@ vg_sha3_512_update:
 	li %r11, 0
 	li %r12, 0
 	blr
+	.p2align 6
 
 vg_sha3_512_finalize:
 	stdu %r1, -704(%r1)
@@ -943,6 +950,7 @@ vg_sha3_512_finalize:
 	li %r11, 0
 	li %r12, 0
 	blr
+	.p2align 6
 
 vg_shake128_update:
 	stdu %r1, -672(%r1)
@@ -1083,6 +1091,7 @@ vg_shake128_update:
 	li %r11, 0
 	li %r12, 0
 	blr
+	.p2align 6
 
 vg_shake128_finalize:
 	stdu %r1, -672(%r1)
@@ -1171,6 +1180,7 @@ vg_shake128_finalize:
 	li %r11, 0
 	li %r12, 0
 	blr
+	.p2align 6
 
 vg_shake128_squeeze:
 	stdu %r1, -672(%r1)
@@ -1306,6 +1316,7 @@ vg_shake128_squeeze:
 	li %r11, 0
 	li %r12, 0
 	blr
+	.p2align 6
 
 vg_shake256_finalize:
 	stdu %r1, -672(%r1)
@@ -1394,6 +1405,7 @@ vg_shake256_finalize:
 	li %r11, 0
 	li %r12, 0
 	blr
+	.p2align 6
 
 vg_shake256_squeeze:
 	stdu %r1, -672(%r1)
@@ -1529,3 +1541,4 @@ vg_shake256_squeeze:
 	li %r11, 0
 	li %r12, 0
 	blr
+	.p2align 6

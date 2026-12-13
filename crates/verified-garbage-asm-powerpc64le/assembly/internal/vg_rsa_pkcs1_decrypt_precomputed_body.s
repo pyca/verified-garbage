@@ -411,3 +411,4 @@ vg_rsa_pkcs1_decrypt_precomputed_body:
 	mtlr %r0
 	addi %r1, %r1, 320
 	blr
+	.p2align 6

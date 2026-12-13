@@ -57,7 +57,8 @@ bl {vg_p521_mul_mod_p}
 bne %cr0, 22b
 .base64 "aAiAOGgIoDgIBcA4"
 bl {vg_p521_mul_mod_p}
-.base64 "8AwD6KYDCHwgAIBO""#,
+.base64 "8AwD6KYDCHwgAIBO"
+.p2align 6"#,
         vg_p521_mul_mod_p = sym crate::ec_p521::vg_p521_mul_mod_p::vg_p521_mul_mod_p,
     )
 }

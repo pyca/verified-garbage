@@ -160,6 +160,15 @@ def printer : Printer isa where
   unencodable
     | .adrSym .. => none
     | i => if i.encode.isNone then some "an operand does not fit its field" else none
+  /- Every function starts on a 64-byte boundary, a cache line, as on
+  AArch64, Arm, x86, x86-64 and RISC-V. So where a function's code, and its
+  loops, lie relative to the fetch sectors and cache lines is fixed by the
+  function alone: a change to other code cannot move them, and with them its
+  performance. On the POWER10 benchmark runner, CAST5's block function at a
+  4-byte boundary measured up to 1.6% slower than the same code on a 64-byte
+  one. The padding comes after the function's return (`Rust.function`), so
+  it is never executed. -/
+  funcAlign := [".p2align 6"]
 
 /-- What the emitter needs of the target (`Emitter`): its printer, its Rust `cfg`
 and ABI string, and how documentation names its calling convention's

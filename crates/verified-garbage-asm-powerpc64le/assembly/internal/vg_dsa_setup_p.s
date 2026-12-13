@@ -2594,3 +2594,4 @@ vg_dsa_setup_p:
 	bne %cr0, 293b
 23:
 	blr
+	.p2align 6

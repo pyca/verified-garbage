@@ -113,6 +113,7 @@ bne %cr0, 224b
 225:
 .base64 "AAAG6AAABfgIAKU4CADGOP//CDkAACgo"
 bne %cr0, 225b
-.base64 "IACATg==""#,
+.base64 "IACATg=="
+.p2align 6"#,
     )
 }

@@ -40,3 +40,4 @@ vg_mldsa_norm_lt:
 	li %r4, 1
 	xor %r3, %r3, %r4
 	blr
+	.p2align 6

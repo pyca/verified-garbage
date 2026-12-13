@@ -208,3 +208,4 @@ vg_p256_mul_mod_p:
 	ld %r23, 3904(%r3)
 	ld %r24, 3912(%r3)
 	blr
+	.p2align 6

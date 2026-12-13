@@ -1531,6 +1531,7 @@ vg_triple_des_expand_key:
 	li %r11, 0
 	li %r12, 0
 	blr
+	.p2align 6
 
 vg_triple_des_ecb_encrypt:
 	stdu %r1, -1056(%r1)
@@ -1733,6 +1734,7 @@ vg_triple_des_ecb_encrypt:
 	li %r11, 0
 	li %r12, 0
 	blr
+	.p2align 6
 
 vg_triple_des_ecb_decrypt:
 	stdu %r1, -1056(%r1)
@@ -1935,3 +1937,4 @@ vg_triple_des_ecb_decrypt:
 	li %r11, 0
 	li %r12, 0
 	blr
+	.p2align 6

@@ -167,6 +167,7 @@ vg_sm4_gcm_init:
 	vxor %v14, %v14, %v14
 	vxor %v15, %v15, %v15
 	blr
+	.p2align 6
 
 vg_sm4_gcm_seal:
 	stdu %r1, -400(%r1)
@@ -801,6 +802,7 @@ vg_sm4_gcm_seal:
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
 	blr
+	.p2align 6
 
 vg_sm4_gcm_open:
 	stdu %r1, -400(%r1)
@@ -1512,6 +1514,7 @@ vg_sm4_gcm_open:
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
 	blr
+	.p2align 6
 
 vg_sm4_gcm_stream_encrypt:
 	stdu %r1, -320(%r1)
@@ -1868,6 +1871,7 @@ vg_sm4_gcm_stream_encrypt:
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
 	blr
+	.p2align 6
 
 vg_sm4_gcm_stream_decrypt:
 	stdu %r1, -320(%r1)
@@ -2224,6 +2228,7 @@ vg_sm4_gcm_stream_decrypt:
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
 	blr
+	.p2align 6
 
 vg_sm4_gcm_stream_finish:
 	stdu %r1, -320(%r1)
@@ -2452,6 +2457,7 @@ vg_sm4_gcm_stream_finish:
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
 	blr
+	.p2align 6
 
 vg_sm4_gcm_stream_verify:
 	stdu %r1, -320(%r1)
@@ -2744,3 +2750,4 @@ vg_sm4_gcm_stream_verify:
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
 	blr
+	.p2align 6

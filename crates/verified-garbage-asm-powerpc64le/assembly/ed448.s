@@ -142,6 +142,7 @@ vg_ed448_public_key:
 	li %r12, 0
 	addc %r0, %r0, %r0
 	blr
+	.p2align 6
 
 vg_ed448_sign_cached:
 	stdu %r1, -576(%r1)
@@ -516,6 +517,7 @@ vg_ed448_sign_cached:
 	li %r12, 0
 	addc %r0, %r0, %r0
 	blr
+	.p2align 6
 
 vg_ed448_verify:
 	stdu %r1, -304(%r1)
@@ -705,3 +707,4 @@ vg_ed448_verify:
 	li %r12, 0
 	addc %r0, %r0, %r0
 	blr
+	.p2align 6

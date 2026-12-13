@@ -736,3 +736,4 @@ vg_md5_compress:
 	bne %cr0, 21b
 20:
 	blr
+	.p2align 6

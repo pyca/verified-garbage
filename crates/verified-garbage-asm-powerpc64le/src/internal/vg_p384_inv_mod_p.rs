@@ -101,7 +101,8 @@ bl {vg_p384_mul_mod_p}
 bne %cr0, 26b
 .base64 "sAWAOLAFoDiQBMA4"
 bl {vg_p384_mul_mod_p}
-.base64 "uAgD6KYDCHwgAIBO""#,
+.base64 "uAgD6KYDCHwgAIBO"
+.p2align 6"#,
         vg_p384_mul_mod_p = sym crate::ec_p384::vg_p384_mul_mod_p::vg_p384_mul_mod_p,
     )
 }

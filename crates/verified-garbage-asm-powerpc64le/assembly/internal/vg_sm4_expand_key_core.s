@@ -4661,3 +4661,4 @@ vg_sm4_expand_key_core:
 	ld %r30, 3200(%r8)
 	ld %r31, 3208(%r8)
 	blr
+	.p2align 6

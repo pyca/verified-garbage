@@ -17,7 +17,8 @@ bl {vg_brainpoolp384r1_mul_mod_p}
 bl {vg_brainpoolp384r1_mul_mod_p}
 .base64 "AAyAOAAMoDhwC8A4"
 bl {vg_brainpoolp384r1_mul_mod_p}
-.base64 "IA0D6KYDCHwgAIBO""#,
+.base64 "IA0D6KYDCHwgAIBO"
+.p2align 6"#,
         vg_brainpoolp384r1_mul_mod_p = sym crate::ec_brainpoolp384r1::vg_brainpoolp384r1_mul_mod_p::vg_brainpoolp384r1_mul_mod_p,
     )
 }

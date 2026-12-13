@@ -56,3 +56,4 @@ vg_brainpoolp224r1_sub_mod_p:
 	adde %r10, %r10, %r12
 	std %r10, 24(%r4)
 	blr
+	.p2align 6

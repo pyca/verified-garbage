@@ -1142,6 +1142,7 @@ vg_cast5_expand_key:
 	vxor %v15, %v15, %v15
 	vxor %v16, %v16, %v16
 	blr
+	.p2align 6
 
 vg_cast5_ecb_encrypt:
 	mflr %r0
@@ -1443,6 +1444,7 @@ vg_cast5_ecb_encrypt:
 	vxor %v15, %v15, %v15
 	vxor %v16, %v16, %v16
 	blr
+	.p2align 6
 
 vg_cast5_ecb_decrypt:
 	mflr %r0
@@ -1746,3 +1748,4 @@ vg_cast5_ecb_decrypt:
 	vxor %v15, %v15, %v15
 	vxor %v16, %v16, %v16
 	blr
+	.p2align 6

@@ -15,6 +15,7 @@ pub(crate) unsafe extern "C" fn vg_mldsa_expand_mask_from_19() {
 20:
 .base64 "AAAAOQAAKokUSgh9AQAqieRFKXkUSgh9AgAqieSDKXkUSgh9xmQJeSCjKXkCZQh5UCApfeAPIHnSOQB8FAIpfQAAK5EDACqJ5CYpeRRKCH0EACqJ5GQpeRRKCH3GZAl5IKMpeQJlCHlQICl94A8gedI5AHwUAil9BAArkQUASjkIAGs5//+MOQAALCg="
 bne %cr0, 20b
-.base64 "AQBgOCAAgE4=""#,
+.base64 "AQBgOCAAgE4="
+.p2align 6"#,
     )
 }

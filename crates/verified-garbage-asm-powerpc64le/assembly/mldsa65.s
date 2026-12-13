@@ -2043,6 +2043,7 @@ vg_mldsa65_keygen:
 	xxlxor 11, 11, 11
 	xxlxor 12, 12, 12
 	blr
+	.p2align 6
 
 vg_mldsa65_pk_tr:
 	addi %r6, %r5, 0
@@ -2135,6 +2136,7 @@ vg_mldsa65_pk_tr:
 	li %r11, 0
 	li %r12, 0
 	blr
+	.p2align 6
 
 vg_mldsa65_prepare_verifying_key:
 	mflr %r0
@@ -2296,6 +2298,7 @@ vg_mldsa65_prepare_verifying_key:
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
 	blr
+	.p2align 6
 
 vg_mldsa65_prepare_signing_key:
 	mflr %r0
@@ -2713,6 +2716,7 @@ vg_mldsa65_prepare_signing_key:
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
 	blr
+	.p2align 6
 
 vg_mldsa65_sign:
 	mflr %r0
@@ -2793,6 +2797,7 @@ vg_mldsa65_sign:
 	xxlxor 11, 11, 11
 	xxlxor 12, 12, 12
 	blr
+	.p2align 6
 
 vg_mldsa65_sign_prepared:
 	mflr %r0
@@ -2873,6 +2878,7 @@ vg_mldsa65_sign_prepared:
 	xxlxor 11, 11, 11
 	xxlxor 12, 12, 12
 	blr
+	.p2align 6
 
 vg_mldsa65_sign_message:
 	rldicl %r11, %r7, 56, 8
@@ -3061,6 +3067,7 @@ vg_mldsa65_sign_message:
 	xxlxor 11, 11, 11
 	xxlxor 12, 12, 12
 	blr
+	.p2align 6
 
 vg_mldsa65_sign_message_prepared:
 	rldicl %r11, %r7, 56, 8
@@ -3249,6 +3256,7 @@ vg_mldsa65_sign_message_prepared:
 	xxlxor 11, 11, 11
 	xxlxor 12, 12, 12
 	blr
+	.p2align 6
 
 vg_mldsa65_verify:
 	mflr %r0
@@ -3329,6 +3337,7 @@ vg_mldsa65_verify:
 	xxlxor 11, 11, 11
 	xxlxor 12, 12, 12
 	blr
+	.p2align 6
 
 vg_mldsa65_verify_prepared:
 	mflr %r0
@@ -3409,6 +3418,7 @@ vg_mldsa65_verify_prepared:
 	xxlxor 11, 11, 11
 	xxlxor 12, 12, 12
 	blr
+	.p2align 6
 
 vg_mldsa65_verify_message_cached:
 	rldicl %r11, %r7, 56, 8
@@ -3596,6 +3606,7 @@ vg_mldsa65_verify_message_cached:
 	xxlxor 11, 11, 11
 	xxlxor 12, 12, 12
 	blr
+	.p2align 6
 
 vg_mldsa65_verify_message_prepared:
 	rldicl %r11, %r7, 56, 8
@@ -3783,3 +3794,4 @@ vg_mldsa65_verify_message_prepared:
 	xxlxor 11, 11, 11
 	xxlxor 12, 12, 12
 	blr
+	.p2align 6

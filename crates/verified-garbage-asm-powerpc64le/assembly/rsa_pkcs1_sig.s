@@ -1055,6 +1055,7 @@ vg_rsa_pkcs1_verify_precomputed:
 	vxor %v9, %v9, %v9
 	vxor %v10, %v10, %v10
 	blr
+	.p2align 6
 
 vg_rsa_pkcs1_recover_precomputed:
 	addi %r12, %r1, 0
@@ -2160,6 +2161,7 @@ vg_rsa_pkcs1_recover_precomputed:
 	vxor %v9, %v9, %v9
 	vxor %v10, %v10, %v10
 	blr
+	.p2align 6
 
 vg_rsa_pkcs1_sign_precomputed:
 	stdu %r1, -1280(%r1)
@@ -3309,3 +3311,4 @@ vg_rsa_pkcs1_sign_precomputed:
 	vxor %v9, %v9, %v9
 	vxor %v10, %v10, %v10
 	blr
+	.p2align 6

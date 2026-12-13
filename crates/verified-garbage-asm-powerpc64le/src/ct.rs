@@ -30,6 +30,7 @@ bne %cr0, 23b
 22:
 .base64 "///nOOAP43g="
 21:
-.base64 "xgdjeCIAY3gAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDkgAIBO""#,
+.base64 "xgdjeCIAY3gAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDkgAIBO"
+.p2align 6"#,
     )
 }

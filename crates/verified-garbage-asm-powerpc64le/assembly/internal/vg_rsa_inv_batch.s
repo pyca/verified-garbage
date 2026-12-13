@@ -2950,3 +2950,4 @@ vg_rsa_inv_batch:
 	cmpldi %cr0, %r8, 0
 	bne %cr0, 225b
 	blr
+	.p2align 6

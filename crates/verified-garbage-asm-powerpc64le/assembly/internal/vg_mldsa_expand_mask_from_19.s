@@ -50,3 +50,4 @@ vg_mldsa_expand_mask_from_19:
 	bne %cr0, 20b
 	li %r3, 1
 	blr
+	.p2align 6

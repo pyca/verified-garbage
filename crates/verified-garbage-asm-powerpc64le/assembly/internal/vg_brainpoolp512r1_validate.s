@@ -172,3 +172,4 @@ vg_brainpoolp512r1_validate:
 	mtlr %r0
 	ld %r31, 2944(%r3)
 	blr
+	.p2align 6

@@ -45,6 +45,7 @@ vg_chacha20_init:
 	li %r11, 0
 	li %r12, 0
 	blr
+	.p2align 6
 
 vg_chacha20_set_nonce:
 	lwz %r9, 0(%r4)
@@ -77,6 +78,7 @@ vg_chacha20_set_nonce:
 	li %r11, 0
 	li %r12, 0
 	blr
+	.p2align 6
 
 vg_chacha20_apply:
 	ld %r9, 128(%r3)
@@ -237,3 +239,4 @@ vg_chacha20_apply:
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
 	blr
+	.p2align 6

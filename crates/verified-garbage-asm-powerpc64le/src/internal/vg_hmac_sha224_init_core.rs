@@ -58,7 +58,8 @@ bl {vg_sha256_finalize_scratch}
 .base64 "AAB2OAAAlzgwAbU4HADAOAAA9ThQAZXqYAHV6mgB9epwARXreAE161gBteo="
 bl {vg_hmac_sha224_init_scratch}
 .base64 "IAAB6DAAITimAwh8IACBOQAAADgAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4gAAM+IgADPiQAAz4mAAM+KAADPioAAz4sAAM+LgADPjAAAz4yAAM+NAADPjYAAz44AAM+OgADPjwAAz4+AAM+AABDPgIAQz4EAEM+BgBDPggAQz4KAEM+DABDPg4AQz4QAEM+EgBDPhQAQz4WAEM+GABDPhoAQz4cAEM+HgBDPgwAyE4"
-b 21b"#,
+b 21b
+.p2align 6"#,
         vg_sha224_init = sym crate::sha256::vg_sha224_init,
         vg_sha256_update_scratch = sym crate::sha256::vg_sha256_update_scratch::vg_sha256_update_scratch,
         vg_sha256_finalize_scratch = sym crate::sha256::vg_sha256_finalize_scratch::vg_sha256_finalize_scratch,

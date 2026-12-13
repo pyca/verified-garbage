@@ -226,3 +226,4 @@ vg_pbkdf2_hmac_sha1:
 	li %r11, 0
 	li %r12, 0
 	blr
+	.p2align 6

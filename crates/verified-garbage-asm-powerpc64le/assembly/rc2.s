@@ -169,3 +169,4 @@ vg_rc2_cbc_init:
 	vxor %v12, %v12, %v12
 	vxor %v13, %v13, %v13
 	blr
+	.p2align 6

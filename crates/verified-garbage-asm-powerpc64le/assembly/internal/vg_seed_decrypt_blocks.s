@@ -2567,3 +2567,4 @@ vg_seed_decrypt_blocks:
 	bne %cr0, 21b
 20:
 	blr
+	.p2align 6

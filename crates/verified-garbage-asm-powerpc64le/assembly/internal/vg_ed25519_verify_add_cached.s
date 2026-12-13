@@ -1638,3 +1638,4 @@ vg_ed25519_verify_add_cached:
 	std %r10, 176(%r6)
 	std %r11, 184(%r6)
 	blr
+	.p2align 6

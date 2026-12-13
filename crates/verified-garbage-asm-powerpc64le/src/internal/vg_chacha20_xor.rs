@@ -50,7 +50,8 @@ bne %cr0, 29b
 .base64 "MAADgQEACDkwAAORAAA3KA=="
 bne %cr0, 24b
 23:
-.base64 "EAEE6KYDCHwAAcTqCAHk6hgBxOsgAIBO""#,
+.base64 "EAEE6KYDCHwAAcTqCAHk6hgBxOsgAIBO"
+.p2align 6"#,
         vg_chacha20_block = sym crate::chacha20::vg_chacha20_block::vg_chacha20_block,
         VG_CHACHA20_VMX4_CONSTS = sym crate::consts::VG_CHACHA20_VMX4_CONSTS,
     )

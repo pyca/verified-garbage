@@ -211,3 +211,4 @@ vg_aes_expand_key_scratch:
 	bne %cr0, 27b
 22:
 	blr
+	.p2align 6

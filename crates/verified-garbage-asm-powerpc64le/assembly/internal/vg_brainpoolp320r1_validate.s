@@ -130,3 +130,4 @@ vg_brainpoolp320r1_validate:
 	mtlr %r0
 	ld %r31, 1864(%r3)
 	blr
+	.p2align 6

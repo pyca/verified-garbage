@@ -353,7 +353,8 @@ bl {vg_p384_mul_mod_n}
 bne %cr0, 239b
 .base64 "sAWAOLAFoDhwA8A4"
 bl {vg_p384_mul_mod_n}
-.base64 "uAgD6KYDCHwgAIBO""#,
+.base64 "uAgD6KYDCHwgAIBO"
+.p2align 6"#,
         vg_p384_mul_mod_n = sym crate::ecdsa_p384::vg_p384_mul_mod_n::vg_p384_mul_mod_n,
     )
 }

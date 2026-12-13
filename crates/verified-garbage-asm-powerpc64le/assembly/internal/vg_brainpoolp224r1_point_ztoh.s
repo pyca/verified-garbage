@@ -22,3 +22,4 @@ vg_brainpoolp224r1_point_ztoh:
 	ld %r0, 3584(%r3)
 	mtlr %r0
 	blr
+	.p2align 6

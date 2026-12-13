@@ -191,3 +191,4 @@ vg_gf25519_r32_sq17:
 	cmpldi %cr0, %r12, 0
 	bne %cr0, 20b
 	blr
+	.p2align 6

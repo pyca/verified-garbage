@@ -76,6 +76,7 @@ vg_cmac_aes_init:
 	vxor %v9, %v9, %v9
 	vxor %v19, %v19, %v19
 	blr
+	.p2align 6
 
 vg_cmac_aes_absorb:
 	stdu %r1, -160(%r1)
@@ -228,6 +229,7 @@ vg_cmac_aes_absorb:
 	vxor %v8, %v8, %v8
 	vxor %v19, %v19, %v19
 	blr
+	.p2align 6
 
 vg_cmac_aes_finish:
 	stdu %r1, -160(%r1)
@@ -295,3 +297,4 @@ vg_cmac_aes_finish:
 	vxor %v8, %v8, %v8
 	vxor %v19, %v19, %v19
 	blr
+	.p2align 6

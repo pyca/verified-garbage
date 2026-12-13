@@ -473,3 +473,4 @@ vg_keccak_f1600_x2:
 	ld %r19, 40(%r4)
 	ld %r20, 48(%r4)
 	blr
+	.p2align 6

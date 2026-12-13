@@ -450,3 +450,4 @@ vg_ecdh_p192:
 	li %r12, 0
 	addc %r0, %r0, %r0
 	blr
+	.p2align 6

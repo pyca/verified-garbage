@@ -22,6 +22,7 @@ vg_poly1305_init:
 	li %r7, 0
 	li %r8, 0
 	blr
+	.p2align 6
 
 vg_poly1305_update:
 	stdu %r1, -160(%r1)
@@ -473,6 +474,7 @@ vg_poly1305_update:
 	li %r11, 0
 	li %r12, 0
 	blr
+	.p2align 6
 
 vg_poly1305_finalize:
 	stdu %r1, -160(%r1)
@@ -795,3 +797,4 @@ vg_poly1305_finalize:
 	li %r11, 0
 	li %r12, 0
 	blr
+	.p2align 6

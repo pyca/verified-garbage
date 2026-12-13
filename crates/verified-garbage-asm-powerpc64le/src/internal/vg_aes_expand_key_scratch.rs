@@ -61,6 +61,7 @@ b 215f
 .base64 "//+EOAAAJCg="
 bne %cr0, 27b
 22:
-.base64 "IACATg==""#,
+.base64 "IACATg=="
+.p2align 6"#,
     )
 }

@@ -395,7 +395,8 @@ bl {vg_brainpoolp320r1_mul_mod_p}
 bl {vg_brainpoolp320r1_add_mod_p}
 .base64 "YAOD6HACg/hoA4PoeAKD+HADg+iAAoP4eAOD6IgCg/iAA4PokAKD+IgDg+iYAoP4kAOD6KACg/iYA4PoqAKD+KADg+iwAoP4qAOD6LgCg/iwA4PowAKD+LgDg+jIAoP4wAOD6NACg/jIA4Po2AKD+NADg+jgAoP4AAA/KA=="
 bne %cr0, 21b
-.base64 "UAcD6KYDCHxIB+PrIACATg==""#,
+.base64 "UAcD6KYDCHxIB+PrIACATg=="
+.p2align 6"#,
         vg_brainpoolp320r1_mul_mod_p = sym crate::ec_brainpoolp320r1::vg_brainpoolp320r1_mul_mod_p::vg_brainpoolp320r1_mul_mod_p,
         vg_brainpoolp320r1_add_mod_p = sym crate::ec_brainpoolp320r1::vg_brainpoolp320r1_add_mod_p::vg_brainpoolp320r1_add_mod_p,
         vg_brainpoolp320r1_sub_mod_p = sym crate::ec_brainpoolp320r1::vg_brainpoolp320r1_sub_mod_p::vg_brainpoolp320r1_sub_mod_p,

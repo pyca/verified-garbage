@@ -15,6 +15,7 @@ pub(crate) unsafe extern "C" fn vg_mldsa_multiply_add_ntt() {
 20:
 .base64 "mTYEfZk2JX2ISsgQiEjoEGs5xhCJSOgQiQjnEIgiBxGIICcRa0kIEYBEBhGAIAgRiBrIEIgY6BBrOcYQiRDoEIkgxhCANOcQgCTHEIIyBxGZNiN9gEgIEYAkKBGCSggRmTcDfRAAxjj//+c4AAAnKA=="
 bne %cr0, 20b
-.base64 "IACATg==""#,
+.base64 "IACATg=="
+.p2align 6"#,
     )
 }

@@ -1374,3 +1374,4 @@ vg_brainpoolp512r1_inv_mod_p:
 	ld %r0, 2952(%r3)
 	mtlr %r0
 	blr
+	.p2align 6

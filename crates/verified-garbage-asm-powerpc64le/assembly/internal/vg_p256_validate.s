@@ -116,3 +116,4 @@ vg_p256_validate:
 	mtlr %r0
 	ld %r31, 1504(%r3)
 	blr
+	.p2align 6

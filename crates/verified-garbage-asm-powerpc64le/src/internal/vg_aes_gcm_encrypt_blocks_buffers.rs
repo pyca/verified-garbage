@@ -116,7 +116,8 @@ bl {vg_aes_ctr32}
 .base64 "8AB9OHjTRH9488V/eMsmfw=="
 bl {vg_ghash}
 228:
-.base64 "OAAf6KYDCHx4++x/AAAs6wgATOsQAGzrGACM6yAArOsoAMzrMADs6yAAgE4=""#,
+.base64 "OAAf6KYDCHx4++x/AAAs6wgATOsQAGzrGACM6yAArOsoAMzrMADs6yAAgE4="
+.p2align 6"#,
         vg_aes_ctr32 = sym crate::aes::vg_aes_ctr32::vg_aes_ctr32,
         vg_ghash = sym crate::aes_gcm_siv::vg_ghash::vg_ghash,
     )

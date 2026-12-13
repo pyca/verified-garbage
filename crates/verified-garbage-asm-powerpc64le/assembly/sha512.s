@@ -54,6 +54,7 @@ vg_sha384_init:
 	ori %r8, %r8, 20388
 	std %r8, 56(%r3)
 	blr
+	.p2align 6
 
 vg_sha512_init:
 	lis %r8, 27145
@@ -105,6 +106,7 @@ vg_sha512_init:
 	ori %r8, %r8, 8569
 	std %r8, 56(%r3)
 	blr
+	.p2align 6
 
 vg_sha512_224_init:
 	lis %r8, -29635
@@ -156,6 +158,7 @@ vg_sha512_224_init:
 	ori %r8, %r8, 37537
 	std %r8, 56(%r3)
 	blr
+	.p2align 6
 
 vg_sha512_256_init:
 	lis %r8, 8753
@@ -207,6 +210,7 @@ vg_sha512_256_init:
 	ori %r8, %r8, 11426
 	std %r8, 56(%r3)
 	blr
+	.p2align 6
 
 vg_sha512_update:
 	stdu %r1, -1408(%r1)
@@ -1113,6 +1117,7 @@ vg_sha512_update:
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
 	blr
+	.p2align 6
 
 vg_sha512_finalize:
 	stdu %r1, -1408(%r1)
@@ -1992,6 +1997,7 @@ vg_sha512_finalize:
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
 	blr
+	.p2align 6
 
 vg_sha384_finalize:
 	stdu %r1, -1408(%r1)
@@ -2865,6 +2871,7 @@ vg_sha384_finalize:
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
 	blr
+	.p2align 6
 
 vg_sha512_256_finalize:
 	stdu %r1, -1408(%r1)
@@ -3732,6 +3739,7 @@ vg_sha512_256_finalize:
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
 	blr
+	.p2align 6
 
 vg_sha512_224_finalize:
 	stdu %r1, -1408(%r1)
@@ -4599,6 +4607,7 @@ vg_sha512_224_finalize:
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
 	blr
+	.p2align 6
 
 vg_sha384_digest:
 	stdu %r1, -608(%r1)
@@ -4799,6 +4808,7 @@ vg_sha384_digest:
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
 	blr
+	.p2align 6
 
 vg_sha512_digest:
 	stdu %r1, -608(%r1)
@@ -5007,6 +5017,7 @@ vg_sha512_digest:
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
 	blr
+	.p2align 6
 
 vg_sha512_224_digest:
 	stdu %r1, -608(%r1)
@@ -5197,6 +5208,7 @@ vg_sha512_224_digest:
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
 	blr
+	.p2align 6
 
 vg_sha512_256_digest:
 	stdu %r1, -608(%r1)
@@ -5389,3 +5401,4 @@ vg_sha512_256_digest:
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
 	blr
+	.p2align 6

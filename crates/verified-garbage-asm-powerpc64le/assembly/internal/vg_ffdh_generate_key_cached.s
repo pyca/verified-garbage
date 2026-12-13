@@ -1116,3 +1116,4 @@ vg_ffdh_generate_key_cached:
 	ld %r31, 240(%r23)
 	ld %r23, 248(%r23)
 	blr
+	.p2align 6

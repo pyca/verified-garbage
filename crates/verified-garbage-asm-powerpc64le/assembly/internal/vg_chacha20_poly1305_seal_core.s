@@ -217,3 +217,4 @@ vg_chacha20_poly1305_seal_core:
 	std %r0, 136(%r12)
 	addi %r1, %r1, 688
 	blr
+	.p2align 6

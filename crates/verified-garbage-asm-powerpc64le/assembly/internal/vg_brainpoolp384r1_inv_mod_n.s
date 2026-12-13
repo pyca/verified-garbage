@@ -1093,3 +1093,4 @@ vg_brainpoolp384r1_inv_mod_n:
 	ld %r0, 2232(%r3)
 	mtlr %r0
 	blr
+	.p2align 6

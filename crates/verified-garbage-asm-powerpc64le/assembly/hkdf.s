@@ -170,6 +170,7 @@ vg_hkdf_extract:
 	xxlxor 12, 12, 12
 	xxlxor 13, 13, 13
 	blr
+	.p2align 6
 
 vg_hkdf_key:
 	stdu %r1, -1920(%r1)
@@ -315,6 +316,7 @@ vg_hkdf_key:
 	xxlxor 12, 12, 12
 	xxlxor 13, 13, 13
 	blr
+	.p2align 6
 
 vg_hkdf_expand:
 	stdu %r1, -2256(%r1)
@@ -550,3 +552,4 @@ vg_hkdf_expand:
 	xxlxor 12, 12, 12
 	xxlxor 13, 13, 13
 	blr
+	.p2align 6

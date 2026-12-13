@@ -18,3 +18,4 @@ vg_poly1305_init_core:
 	std %r5, 8(%r3)
 	std %r5, 16(%r3)
 	blr
+	.p2align 6

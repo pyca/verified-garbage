@@ -49,7 +49,8 @@ bl {vg_brainpoolp320r1_sub_mod_p}
 bl {vg_brainpoolp320r1_mul_mod_p}
 .base64 "eAyAOEgOoDggDsA4"
 bl {vg_brainpoolp320r1_sub_mod_p}
-.base64 "kA0D6KYDCHwgAIBO""#,
+.base64 "kA0D6KYDCHwgAIBO"
+.p2align 6"#,
         vg_brainpoolp320r1_add_mod_p = sym crate::ec_brainpoolp320r1::vg_brainpoolp320r1_add_mod_p::vg_brainpoolp320r1_add_mod_p,
         vg_brainpoolp320r1_mul_mod_p = sym crate::ec_brainpoolp320r1::vg_brainpoolp320r1_mul_mod_p::vg_brainpoolp320r1_mul_mod_p,
         vg_brainpoolp320r1_sub_mod_p = sym crate::ec_brainpoolp320r1::vg_brainpoolp320r1_sub_mod_p::vg_brainpoolp320r1_sub_mod_p,

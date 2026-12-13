@@ -209,3 +209,4 @@ vg_hmac_sha1_init_core:
 	std %r0, 352(%r12)
 	addi %r1, %r1, 432
 	b 21b
+	.p2align 6

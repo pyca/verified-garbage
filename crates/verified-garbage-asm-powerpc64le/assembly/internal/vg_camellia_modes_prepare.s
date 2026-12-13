@@ -1385,3 +1385,4 @@ vg_camellia_modes_prepare:
 	or %r30, %r10, %r10
 	or %r31, %r11, %r11
 	blr
+	.p2align 6

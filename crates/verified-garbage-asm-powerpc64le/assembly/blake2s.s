@@ -59,6 +59,7 @@ vg_blake2s_init:
 	li %r10, 0
 	li %r12, 0
 	blr
+	.p2align 6
 
 vg_blake2s_update:
 	stdu %r1, -192(%r1)
@@ -220,6 +221,7 @@ vg_blake2s_update:
 	li %r11, 0
 	li %r12, 0
 	blr
+	.p2align 6
 
 vg_blake2s_finalize:
 	stdu %r1, -192(%r1)
@@ -326,3 +328,4 @@ vg_blake2s_finalize:
 	li %r11, 0
 	li %r12, 0
 	blr
+	.p2align 6

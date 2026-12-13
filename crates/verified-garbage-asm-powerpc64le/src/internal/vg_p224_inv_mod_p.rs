@@ -71,7 +71,8 @@ bl {vg_p224_mul_mod_p}
 bl {vg_p224_mul_mod_p}
 .base64 "AAA/KA=="
 bne %cr0, 23b
-.base64 "6AUD6KYDCHwgAIBO""#,
+.base64 "6AUD6KYDCHwgAIBO"
+.p2align 6"#,
         vg_p224_mul_mod_p = sym crate::ec_p224::vg_p224_mul_mod_p::vg_p224_mul_mod_p,
     )
 }

@@ -49,3 +49,4 @@ vg_p224_sub_mod_n:
 	adde %r10, %r10, %r12
 	std %r10, 24(%r4)
 	blr
+	.p2align 6

@@ -278,3 +278,4 @@ vg_brainpoolp512r1_mul_mod_p:
 	ld %r22, 3640(%r3)
 	ld %r23, 3648(%r3)
 	blr
+	.p2align 6

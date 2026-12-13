@@ -21,7 +21,8 @@ bl {vg_md5_compress}
 .base64 "AAAagQAAHJEEABqBBAAckQgAGoEIAByRDAAagQwAHJEAAByBAAA+gXhKCH0AAB6RBAAcgQQAPoF4Sgh9BAAekQgAHIEIAD6BeEoIfQgAHpEMAByBDAA+gXhKCH0MAB6R////OwAAPyg="
 bne %cr0, 21b
 20:
-.base64 "cAAb6EAAW+tQAJvrWAC762AA2+toAPvrSAB766YDCHwgAIBO""#,
+.base64 "cAAb6EAAW+tQAJvrWAC762AA2+toAPvrSAB766YDCHwgAIBO"
+.p2align 6"#,
         vg_md5_compress = sym crate::md5::vg_md5_compress::vg_md5_compress,
     )
 }

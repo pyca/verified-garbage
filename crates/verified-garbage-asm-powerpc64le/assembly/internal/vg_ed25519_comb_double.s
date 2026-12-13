@@ -1427,3 +1427,4 @@ vg_ed25519_comb_double:
 	std %r10, 144(%r6)
 	std %r11, 152(%r6)
 	blr
+	.p2align 6

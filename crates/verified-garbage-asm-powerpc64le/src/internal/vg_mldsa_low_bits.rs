@@ -24,6 +24,7 @@ b 21f
 .base64 "mTYjfZk2Y32ACCkRhBApEQQcKRGJICkRgCgpEYQwKREEPCkRgERJEYJSKRGJYCkRgEwrEYBoSRGCUikRmTclfRAAxjj//+c4AAAnKA=="
 bne %cr0, 23b
 21:
-.base64 "IACATg==""#,
+.base64 "IACATg=="
+.p2align 6"#,
     )
 }

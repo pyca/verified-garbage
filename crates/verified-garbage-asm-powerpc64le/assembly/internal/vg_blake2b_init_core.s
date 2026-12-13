@@ -86,3 +86,4 @@ vg_blake2b_init_core:
 	bne %cr0, 21b
 20:
 	blr
+	.p2align 6
