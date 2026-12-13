@@ -171,7 +171,7 @@ theorem fix_okA (hL : Law Spec.P384.curve) : ∀ f ∈ Impl.Fe48.X86_64.P384.HCo
 
 /-- The comb's tables at `VG_P384_HCOMB64`, plain. -/
 theorem wordsP : p384s.combWords p384h4.d = tcombWordsCols 6 Impl.P384.hcomb64 := by
-  sorry -- WIP: `VG_P384_HCOMB64` becomes `tcombWordsCols 6 Impl.P384.hcomb64` at integration
+  VG.Proof.Ecdsa.X86_64.combWords_cols (c := p384s) rfl p384h4.d
 
 theorem fprog_inlineOk : (fprogB p384s.MP' [.mul 832 832 880]).InlineOk = true := by decide +kernel
 

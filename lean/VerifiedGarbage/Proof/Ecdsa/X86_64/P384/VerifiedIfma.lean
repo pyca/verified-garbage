@@ -264,7 +264,7 @@ theorem tabRep_of (hL : Law Spec.P384.curve) {T : Addr} {s : State} (hT : TblMem
 
 /-- The comb's tables at `VG_P384_HCOMB64`, by columns, plain. -/
 theorem wordsP : p384xs.combWords p384h4.d = tcombWordsCols 6 Impl.P384.hcomb64 := by
-  sorry -- WIP: `VG_P384_HCOMB64` becomes `tcombWordsCols 6 Impl.P384.hcomb64` at integration
+  VG.Proof.Ecdsa.X86_64.combWords_cols (c := p384xs) rfl p384h4.d
 
 theorem k1_eq : VG.Proof.P384.hk64 = Impl.Fe48.X86_64.P384.HComb.k1 := by decide +kernel
 
