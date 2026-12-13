@@ -15,6 +15,7 @@ pub const USES: &[&str] = &["rsa"];
     target_arch = "riscv64"
 ))]
 pub fn bench(c: &mut Criterion) {
+    use std::cell::OnceCell;
     use std::hint::black_box;
 
     use aws_lc_rs::rsa::KeyPairComponents;
@@ -113,6 +114,11 @@ pub fn bench(c: &mut Criterion) {
         openssl_recover_with(n, e, d).0
     }
 
+    // Each size's key is generated when the first of its benchmarks runs,
+    // outside the measurement (before `iter`), and only if one does: a run
+    // that criterion's filter narrows to some groups or sizes then generates
+    // only their keys (each up to 4096 bits, which took seconds on the
+    // slower runners), not every one.
     let mut g = c.benchmark_group("rsa_from_crt");
     // The same sizes: the loading of a key from all its values,
     // `(n, e, d, p, q, dP, dQ, qInv)`, as from a PKCS #1 `RSAPrivateKey`.
@@ -120,22 +126,30 @@ pub fn bench(c: &mut Criterion) {
     // checks of BoringSSL's `RSA_check_key`); OpenSSL's
     // `Rsa::from_private_components` checks nothing.
     for bits in [2048, 3072, 4096] {
-        let key = Rsa::generate(bits).unwrap();
-        let v = [
-            key.n(),
-            key.e(),
-            key.d(),
-            key.p().unwrap(),
-            key.q().unwrap(),
-            key.dmp1().unwrap(),
-            key.dmq1().unwrap(),
-            key.iqmp().unwrap(),
-        ]
-        .map(|x| x.to_vec());
-        let k = v[0].len();
+        let k = bits as usize / 8;
+        let cell = OnceCell::new();
+        let values = || {
+            cell.get_or_init(|| {
+                let key = Rsa::generate(bits).unwrap();
+                let v = [
+                    key.n(),
+                    key.e(),
+                    key.d(),
+                    key.p().unwrap(),
+                    key.q().unwrap(),
+                    key.dmp1().unwrap(),
+                    key.dmq1().unwrap(),
+                    key.iqmp().unwrap(),
+                ]
+                .map(|x| x.to_vec());
+                assert_eq!(v[0].len(), k);
+                v
+            })
+        };
         g.bench(BenchmarkId::new(VG, k), |b| {
+            let v = values();
             b.iter(|| {
-                let v = black_box(&v);
+                let v = black_box(v);
                 PrivateKey::from_crt(
                     BigUint::from_be_bytes(&v[0]),
                     BigUint::from_be_bytes(&v[1]),
@@ -150,8 +164,9 @@ pub fn bench(c: &mut Criterion) {
             })
         });
         g.bench(BenchmarkId::new(OPENSSL, k), |b| {
+            let v = values();
             b.iter(|| {
-                let v = black_box(&v)
+                let v = black_box(v)
                     .clone()
                     .map(|x| BigNum::from_slice(&x).unwrap());
                 let [n, e, d, p, q, dp, dq, qinv] = v;
@@ -159,8 +174,9 @@ pub fn bench(c: &mut Criterion) {
             })
         });
         g.bench(BenchmarkId::new(AWS_LC, k), |b| {
+            let v = values();
             b.iter(|| {
-                let v = black_box(&v);
+                let v = black_box(v);
                 RsaKeyPair::from_components(&KeyPairComponents {
                     public_key: RsaPublicKeyComponents {
                         n: &v[0][..],
@@ -182,23 +198,32 @@ pub fn bench(c: &mut Criterion) {
     let mut g = c.benchmark_group("rsa_from_primes");
     // The same sizes: the CRT values of `(n, e, d, p, q)` and the key.
     for bits in [2048, 3072, 4096] {
-        let key = Rsa::generate(bits).unwrap();
-        let (n, e, d) = (key.n().to_vec(), key.e().to_vec(), key.d().to_vec());
-        let (p, q) = (key.p().unwrap().to_vec(), key.q().unwrap().to_vec());
-        let k = n.len();
+        let k = bits as usize / 8;
+        let cell = OnceCell::new();
+        let values = || {
+            cell.get_or_init(|| {
+                let key = Rsa::generate(bits).unwrap();
+                let (n, e, d) = (key.n().to_vec(), key.e().to_vec(), key.d().to_vec());
+                let (p, q) = (key.p().unwrap().to_vec(), key.q().unwrap().to_vec());
+                assert_eq!(n.len(), k);
+                (key, n, e, d, p, q)
+            })
+        };
         g.bench(BenchmarkId::new(VG, k), |b| {
+            let (_, n, e, d, p, q) = values();
             b.iter(|| {
                 PrivateKey::from_primes(
-                    BigUint::from_be_bytes(black_box(&n)),
-                    BigUint::from_be_bytes(black_box(&e)),
-                    BigUint::from_be_bytes(black_box(&d)),
-                    BigUint::from_be_bytes(black_box(&p)),
-                    BigUint::from_be_bytes(black_box(&q)),
+                    BigUint::from_be_bytes(black_box(n)),
+                    BigUint::from_be_bytes(black_box(e)),
+                    BigUint::from_be_bytes(black_box(d)),
+                    BigUint::from_be_bytes(black_box(p)),
+                    BigUint::from_be_bytes(black_box(q)),
                 )
                 .unwrap()
             })
         });
         g.bench(BenchmarkId::new(OPENSSL, k), |b| {
+            let (key, ..) = values();
             b.iter(|| {
                 openssl_crt(
                     black_box(key.n()),
@@ -218,25 +243,34 @@ pub fn bench(c: &mut Criterion) {
     // takes a key whose first candidate, 2, finds the primes (as most do):
     // the time is then the same for every run's random key.
     for bits in [2048, 3072, 4096] {
-        let key = loop {
-            let key = Rsa::generate(bits).unwrap();
-            if openssl_recover_with(key.n(), key.e(), key.d()).1 == 2 {
-                break key;
-            }
+        let k = bits as usize / 8;
+        let cell = OnceCell::new();
+        let values = || {
+            cell.get_or_init(|| {
+                let key = loop {
+                    let key = Rsa::generate(bits).unwrap();
+                    if openssl_recover_with(key.n(), key.e(), key.d()).1 == 2 {
+                        break key;
+                    }
+                };
+                let (n, e, d) = (key.n().to_vec(), key.e().to_vec(), key.d().to_vec());
+                assert_eq!(n.len(), k);
+                (key, n, e, d)
+            })
         };
-        let (n, e, d) = (key.n().to_vec(), key.e().to_vec(), key.d().to_vec());
-        let k = n.len();
         g.bench(BenchmarkId::new(VG, k), |b| {
+            let (_, n, e, d) = values();
             b.iter(|| {
                 PrivateKey::from_components(
-                    BigUint::from_be_bytes(black_box(&n)),
-                    BigUint::from_be_bytes(black_box(&e)),
-                    BigUint::from_be_bytes(black_box(&d)),
+                    BigUint::from_be_bytes(black_box(n)),
+                    BigUint::from_be_bytes(black_box(e)),
+                    BigUint::from_be_bytes(black_box(d)),
                 )
                 .unwrap()
             })
         });
         g.bench(BenchmarkId::new(OPENSSL, k), |b| {
+            let (key, ..) = values();
             b.iter(|| openssl_recover(black_box(key.n()), black_box(key.e()), black_box(key.d())))
         });
     }
