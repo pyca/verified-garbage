@@ -14,7 +14,7 @@ open VG.Arm
 
 /-- The slots cleared, `[s]B` by the comb (`combMultiply`), and its encoding. -/
 def scalarBaseEngine (umaal : Bool) : Prog isa :=
-  .seq (.block initFields) (.seq (combMultiply umaal) (pointEncode umaal))
+  .seq initFields (.seq (combMultiply umaal) (pointEncode umaal))
 
 def scalarBaseSetup : List Instr :=
   scalarSave .r2 ++ [.str .r0 .r2 48, .mov .r0 (.reg .r2)] ++ scratchAddr LRS ++

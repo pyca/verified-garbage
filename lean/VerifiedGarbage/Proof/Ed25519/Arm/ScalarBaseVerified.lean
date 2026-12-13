@@ -180,7 +180,7 @@ def CombRun (b T : BitVec 32) (i : Nat) (s : State) : Prop :=
 def StepPost (b T : BitVec 32) (i : Nat) (t : State) : Prop :=
   isa.eval .ne t = some (stepMore i) ∧ CombRun b T (i + 2) t
 
-def initFieldsCT : Prog isa := .block initFields
+def initFieldsCT : Prog isa := initFields
 
 materialize_code initFieldsCT
 materialize_code combPrepare
