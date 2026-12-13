@@ -54,7 +54,7 @@ instance : SpSafeCode (Impl.Ecdsa.X86.Fn.signBrainpoolP224r1 (HmacTable.X86.fnsO
 theorem verify_scrubbed (hL : Weierstrass.Law Spec.BrainpoolP224r1.curve) (hI : Weierstrass.X86.Inv.InvSounds) :
     VerifiedScrubbed target Impl.Ecdsa.X86.Fn.verifyBrainpoolP224r1
       (Spec.Ecdsa.BrainpoolP224r1.inst.verifyHashContract (X86.abi.withConsts Impl.Ecdsa.X86.brainpoolp224r1Comb.combConsts)
-        (24 + Impl.Ecdsa.X86.VerifyHash.frameBytes)) 32 :=
+        (28 + Impl.Ecdsa.X86.VerifyHash.frameBytes)) 32 :=
   verifiedScrubbedAll (api := Spec.Ecdsa.BrainpoolP224r1.verifyHashApi)
     { code := Impl.Ecdsa.X86.VerifyHash.verifyHash Spec.Ecdsa.BrainpoolP224r1.inst.curve.len false
         Impl.Ecdsa.Verify.X86.verifyBrainpoolP224r1

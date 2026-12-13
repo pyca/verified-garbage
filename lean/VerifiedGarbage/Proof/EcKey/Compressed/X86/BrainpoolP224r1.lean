@@ -41,19 +41,19 @@ abbrev code : Prog isa := Impl.EcKey.Compressed.X86.compress brainpoolp224r1
 materialize_aliases fns := code
 materialize_shared baseline := code
 
-theorem sp : SpOk code 28 := ⟨NoSp.of_all (by lit_decide), by lit_decide⟩
+theorem sp : SpOk code 32 := ⟨NoSp.of_all (by lit_decide), by lit_decide⟩
 
-taint_summary mulCodecSum : taint ({ codecMulT (Spec.BrainpoolP224r1.curve.len + 1) with regs := .ofList [.esp, .edi] })
+taint_summary mulCodecSum : taint ({ codecMulT (Spec.BrainpoolP224r1.curve.len + 1) 32 with regs := .ofList [.esp, .edi] })
   (Impl.Weierstrass.X86.Mont.mulFn Impl.Weierstrass.Mont.brainpoolp224r1p.k Impl.Weierstrass.Mont.brainpoolp224r1p.m)
 
-theorem ct : ConstantTime isa (compressContract Spec.BrainpoolP224r1.curve).pre
-    (compressContract Spec.BrainpoolP224r1.curve).pub code := by
-  obtain ⟨_, hc⟩ : ∃ h, (taint.check (codecT (Spec.BrainpoolP224r1.curve.len + 1)) code h).isSome = true := by
+theorem ct : ConstantTime isa (compressContract Spec.BrainpoolP224r1.curve false 32).pre
+    (compressContract Spec.BrainpoolP224r1.curve false 32).pub code := by
+  obtain ⟨_, hc⟩ : ∃ h, (taint.check (codecT (Spec.BrainpoolP224r1.curve.len + 1) 32) code h).isSome = true := by
     native_taint_decide_sum [mulCodecSum]
-  exact VG.Taint.constantTime (A := taint) (codecT (Spec.BrainpoolP224r1.curve.len + 1))
+  exact VG.Taint.constantTime (A := taint) (codecT (Spec.BrainpoolP224r1.curve.len + 1) 32)
     (fun _ _ hs ht hp => codec_agree hs ht hp) hc
 
-theorem sat : ∃ s, (Spec.EcKey.BrainpoolP224r1.inst.compressPublicKeyContract abi 28).pre s := by
+theorem sat : ∃ s, (Spec.EcKey.BrainpoolP224r1.inst.compressPublicKeyContract abi 32).pre s := by
   have a0 : arg (satState 57 29) 0 = 0x1000 := by decide
   have a1 : arg (satState 57 29) 1 = 0x2000 := by decide
   have a2 : arg (satState 57 29) 2 = 0x8000 := by decide
@@ -65,7 +65,7 @@ theorem sat : ∃ s, (Spec.EcKey.BrainpoolP224r1.inst.compressPublicKeyContract 
     abi, argSlots, argVal, argBytes, stackBelow, satState] [a0, a1, a2, ea, esp] using (satState 57 29)
 
 theorem verified (hI : VG.Proof.Weierstrass.X86.Inv.InvSounds) :
-    Verified target code (Spec.EcKey.BrainpoolP224r1.inst.compressPublicKeyContract abi 28) :=
+    Verified target code (Spec.EcKey.BrainpoolP224r1.inst.compressPublicKeyContract abi 32) :=
   compress_verified (brainpoolp224r1_ok hI) Spec.EcKey.BrainpoolP224r1.inst rfl sp ct sat
 
 end VG.Proof.EcKey.Compressed.X86.BrainpoolP224r1

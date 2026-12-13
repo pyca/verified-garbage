@@ -40,11 +40,11 @@ theorem publicKey_scrubbed (hL : Weierstrass.Law Spec.BrainpoolP512r1.curve) :
     { code := Impl.EcKey.X86.publicKeyBrainpoolP512r1
       verified := Proof.EcKey.X86.BrainpoolP512r1.pk_verified hL
       spSafe := writesSp_of_noSp Proof.EcKey.X86.BrainpoolP512r1.pk_sp.1 }
-    (publicKeyOut Spec.EcKey.BrainpoolP512r1.inst 24 Impl.Ecdsa.X86.brainpoolp512r1Comb.combConsts)
+    (publicKeyOut Spec.EcKey.BrainpoolP512r1.inst 28 Impl.Ecdsa.X86.brainpoolp512r1Comb.combConsts)
 
 /-- `vg_ec_brainpoolp512r1_compress_public_key`. -/
 theorem compress_scrubbed :
-    VerifiedScrubbed target Impl.EcKey.X86.Fn.compressBrainpoolP512r1 (Spec.EcKey.BrainpoolP512r1.inst.compressPublicKeyContract X86.abi 28) 32 :=
+    VerifiedScrubbed target Impl.EcKey.X86.Fn.compressBrainpoolP512r1 (Spec.EcKey.BrainpoolP512r1.inst.compressPublicKeyContract X86.abi 32) 32 :=
   verifiedScrubbedAll (api := Spec.EcKey.BrainpoolP512r1.inst.compressPublicKeyApi)
     { code := Proof.EcKey.Compressed.X86.BrainpoolP512r1.code
       verified := Proof.EcKey.Compressed.X86.BrainpoolP512r1.verified
@@ -53,7 +53,7 @@ theorem compress_scrubbed :
 
 /-- `vg_ec_brainpoolp512r1_decompress_public_key`. -/
 theorem decompress_scrubbed (hL : Weierstrass.Law Spec.BrainpoolP512r1.curve) :
-    VerifiedScrubbed target Impl.EcKey.X86.Fn.decompressBrainpoolP512r1 (Spec.EcKey.BrainpoolP512r1.inst.decompressPublicKeyContract X86.abi 28) 32 :=
+    VerifiedScrubbed target Impl.EcKey.X86.Fn.decompressBrainpoolP512r1 (Spec.EcKey.BrainpoolP512r1.inst.decompressPublicKeyContract X86.abi 32) 32 :=
   verifiedScrubbedAll (api := Spec.EcKey.BrainpoolP512r1.inst.decompressPublicKeyApi)
     { code := Proof.EcKey.Compressed.X86.BrainpoolP512r1Decompress.code
       verified := Proof.EcKey.Compressed.X86.BrainpoolP512r1Decompress.verified hL

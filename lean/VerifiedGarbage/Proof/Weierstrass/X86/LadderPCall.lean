@@ -9,7 +9,7 @@ import VerifiedGarbage.Proof.Weierstrass.X86.Copy
 public import VerifiedGarbage.Impl.Weierstrass.X86.LadderP
 import VerifiedGarbage.Proof.Framework.X86.CallWith
 import VerifiedGarbage.Proof.Mont.X86.Chain
-public import VerifiedGarbage.Proof.Weierstrass.X86.MontCall
+public import VerifiedGarbage.Proof.Weierstrass.X86.MontShared
 public import VerifiedGarbage.Impl.Weierstrass.X86.Point
 import VerifiedGarbage.Proof.Mont.X86.Instr
 
@@ -23,7 +23,7 @@ section
 `callB enc f body o a b` (`Impl/Weierstrass/X86/Point.lean`) is `callOp`:
 it pushes the working space at `edi` and the offsets `enc o`, `enc a` and
 `enc b` as the arguments of the function `f`, whose code is `body`, and calls
-it (`callB_ok`). As `callOp_ok` (`MontCall.lean`), from the point function's
+it (`callB_ok`). As `callOp_ok` (`MontShared.lean`), from the point function's
 view of its state (`ScrP`: `edi` and its argument the working space's base,
 the working space writable, the stack the call uses apart from it), the call
 changes only `eax`, `ecx` and `edx`, the number at `o`, the functions' own working space and memory
