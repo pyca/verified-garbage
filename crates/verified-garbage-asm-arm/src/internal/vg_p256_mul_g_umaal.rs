@@ -798,10 +798,14 @@ cmp r4, #0
 bne 22b
 cmp r11, #0
 beq 28f
+lsr r4, r11, #22
+cmp r4, #1
+bne 98f
 mov r10, lr
 mov r0, r12
 bl {vg_p256_point_zdbl_umaal}
 mov lr, r10
+98:
 sub r11, r11, #4194304
 add r11, r11, #13
 cmp r11, #0
