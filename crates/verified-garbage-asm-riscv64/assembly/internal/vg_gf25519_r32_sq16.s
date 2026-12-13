@@ -8,6 +8,7 @@ vg_gf25519_r32_sq16:
 	.option push
 	.option arch, +m, +c
 	ori t1, a1, 0
+	.p2align 4
 20:
 	ld t3, 576(a3)
 	ld t4, 584(a3)
@@ -243,4 +244,5 @@ vg_gf25519_r32_sq16:
 	addi t1, t1, -1
 	bnez t1, 20b
 	ret
+	.p2align 6
 	.option pop
