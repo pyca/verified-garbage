@@ -56,6 +56,54 @@ def combFnX (sym : String) (w J w' c0 e x y : Nat) : Prog isa :=
   .seq (.seq (body c w J w' c0) (.block (fix c e x y))) (.block (ldAt .ra .s0 (c.mulSave + 16) ++
     ldAt .s4 .s0 (c.mulSave + 24) ++ ldAt .s1 .s0 (c.mulSave + 8) ++ ldAt .s0 .s0 c.mulSave))
 
+/-! ### The rounds one loop, the top comb a full comb
+
+For a top comb as wide as the others (`w' = w`), the top comb of round `i` is comb `J` of the
+round: its first bit `2 w J + i` and its row, the table's `J`th, are the full combs'. The two
+rounds are then one loop over `s1 = s` from `2 (J + 1)` down: comb `s - (J + 1) i` of round
+`i = [s ≥ J + 1]`, loaded into the accumulator at `s = 2 J + 1` (round `1`'s top comb), else
+added, and after round `1` (`s = J + 1`) the accumulator doubled: one copy of the entry's code. -/
+
+/-- From `s1 = s`: the round `i = [J < s]` to `t1`, the comb `s - (J + 1) i` to `t2`,
+through `t3`. -/
+def combOf (J : Nat) : List Instr :=
+  [.li .t3 (J : Nat), .sltu .t1 .t3 ctr, .addi .t3 .t3 1, .mul .t2 .t1 .t3, .sub .t2 ctr .t2]
+
+/-- The row of comb `s - (J + 1) [J < s]` for `s1 = s`, `s4 + c rowBytes`, to `a0`, through
+`t1` and `t5` alone, as `entry` takes a row. -/
+def rowOf (w J : Nat) : List Instr :=
+  [.li .t1 (J : Nat), .sltu .t5 .t1 ctr, .addi .t1 .t1 1, .mul .t5 .t5 .t1, .sub .t5 ctr .t5] ++
+    liAt .t1 (rowBytes c w) ++ [.mul .t5 .t5 .t1, .add .a0 .s4 .t5]
+
+/-- `R = D`, `ZZZ = 1`: round `1`'s top comb loaded into the accumulator. -/
+def load : List Instr :=
+  copy c.n (c.sl RX) (c.sl DX) ++ copy c.n (c.sl RY) (c.sl DY) ++ copy c.n (c.sl RZ) (c.sl ONEP) ++
+    copy c.n (c.sl TX) (c.sl ONEP)
+
+/-- Comb `s1 - 1` of the loop: `s1 -= 1`, its round and comb, its first bit `2 w c + i` to `t0`,
+its row `s4 + c rowBytes` to `a0`, the entry; loaded at `s1 = 2 J + 1`, else added; then the
+doubling at `s1 = J + 1`. -/
+def stepF (w J : Nat) : Prog isa :=
+  .seq (.block (decCounter :: combOf J ++ [.li .t3 ((2 * w : Nat) : Int), .mul .t0 .t2 .t3, .add .t0 .t0 .t1])) <|
+  .seq (entry c w (rowOf c w J)) <|
+  .seq (.block [.li .t1 ((2 * J + 1 : Nat) : Int)]) <|
+  .seq (.ite (.eq ctr .t1) (.block (load c)) (madd c)) <|
+  .seq (.block [.li .t1 ((J + 1 : Nat) : Int)]) <|
+  .ite (.eq ctr .t1) (fprog c.FP (dblZAIP c.rcbSlots (acc c) (c.sl TX))) (.block [])
+
+/-- `body`, its rounds one loop (`stepF`). -/
+def bodyF (w J c0 : Nat) : Prog isa :=
+  .seq (.block (CombH.Cfg.prep c c0)) <| .seq (.block [.li ctr ((2 * (J + 1) : Nat) : Int)]) <|
+  .seq (.loop (stepF c w J) more) <|
+  .seq (fprog c.FP (ztohIP (acc c) (c.sl TX))) (.block (zeroFix c))
+
+/-- `combFnX`, its body `bodyF`. -/
+def combFnXF (sym : String) (w J c0 e x y : Nat) : Prog isa :=
+  .seq (.block ([.lla .t0 sym] ++ sdAt .s0 .a0 c.mulSave ++ sdAt .s1 .a0 (c.mulSave + 8) ++
+    sdAt .ra .a0 (c.mulSave + 16) ++ sdAt .s4 .a0 (c.mulSave + 24) ++ [.addi .s0 .a0 0, .addi .s4 .t0 0])) <|
+  .seq (.seq (bodyF c w J c0) (.block (fix c e x y))) (.block (ldAt .ra .s0 (c.mulSave + 16) ++
+    ldAt .s4 .s0 (c.mulSave + 24) ++ ldAt .s1 .s0 (c.mulSave + 8) ++ ldAt .s0 .s0 c.mulSave))
+
 end Cfg
 
 end VG.Impl.Ecdsa.RISCV64.CombS
