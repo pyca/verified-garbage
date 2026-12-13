@@ -147,6 +147,28 @@ theorem KU.keep {Φ Ψ : XD → State → Prop} {g : GData} {s t : State} (h : K
     h.2.2.2.2.1.keep (hc _ _ h.1) h.2.2.2.1 ha (by omega_arith),
     h.2.2.2.2.2.1.keep (hc _ _ h.1) k.2.1 k.2.2 ha, h.2.2.2.2.2.2⟩
 
+/-- `KU Base` after the return address's store to the header's word at 224. -/
+theorem KU.withRa {g : GData} {s : State} (h : KU Base g s) {m : Mem} (hm : Outside g.d.x.S 224 8 s.mem m) :
+    KU Base g { s with mem := m } := by
+  have hc := h.1.ctx
+  have hZ := hc.hZ
+  unfold slot hdrBytes at hZ
+  exact ⟨Base.withRa h.1 hm, ⟨h.2.1.a2, h.2.1.a3, h.2.1.a4, h.2.1.a5, h.2.1.a6⟩, h.2.2.1, h.2.2.2.1.keep rfl rfl,
+    h.2.2.2.2.1.keep hc h.2.2.2.1 hm (by omega_arith), h.2.2.2.2.2.1.keepO hc rfl rfl hm (by decide) (by omega_arith),
+    h.2.2.2.2.2.2⟩
+
+/-- The return address's store, in `KU Base`. -/
+theorem GRa {g : GData} {s : State} (h : KU Base g s) :
+    WP isa (.block [.store .d .ra .s6 PublicChecked.raOff]) s (KU Base g) := by
+  have hc := h.1.ctx
+  have hn := hc.scr.nowrap
+  have hZ := hc.hZ
+  unfold slot hdrBytes at hZ
+  have e6 : s.gpr .s6 + BitVec.ofNat 64 PublicChecked.raOff = off g.d.x.S 224 := by rw [h.1.s6]; rfl
+  exact Pub.raSave_ok e6 (hc.scr.al8 (d := 224) (by omega_arith) (by decide))
+    (hc.scr.st (d := 224) (n := 8) (by omega_arith))
+    (h.withRa (VG.Proof.Bignum.writeW_outside s.mem g.d.x.S (d := 224) (s.gpr .ra) (by omega_arith)))
+
 /-! ## The predicates -/
 
 def KP0 (g : GData) (s : State) : Prop := cgContract.pre s ∧ cgOf s = g
@@ -472,8 +494,10 @@ theorem cg_rel : RelCT isa (Two KP0) Generate.code fun _ _ => True := by
   simp only [List.append_assoc]
   refine RelCT.seq (R := Two (KU Base)) ?_ (RelCT.seq (R := Two (KU X4)) ?_
     (RelCT.seq (R := Two KCF) ?_ (two_taint _ pins_KCF (by taint_decide))))
-  · exact RelCT.block_append (RelCT.seq (two_post (two_taint _ pins_KP0 (by taint_decide)) fun _ _ h => GL1 h)
-      (two_post (two_taint _ pins_KF1 (by taint_decide)) fun _ _ h => h.2.2))
+  · exact RelCT.seq (R := Two (KU Base))
+      (RelCT.block_append (RelCT.seq (two_post (two_taint _ pins_KP0 (by taint_decide)) fun _ _ h => GL1 h)
+        (two_post (two_taint _ pins_KF1 (by taint_decide)) fun _ _ h => h.2.2)))
+      (two_post (two_taint _ (pins_KU (pins_base fun _ _ h => h)) (by taint_decide)) fun _ _ h => GRa h)
   · unfold loadP Precompute.check
     exact RelCT.seq (two_post (two_taint _ (pins_KU (pins_base fun _ _ h => h)) (by taint_decide))
         fun _ _ h => WP.mono (WP.keep [.a0, .s0, .t3, .t4, .t5] (loadN_X h.1) (by rfl)) fun _ ⟨⟨h', a⟩, k⟩ =>
