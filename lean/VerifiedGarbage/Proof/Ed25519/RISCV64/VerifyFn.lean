@@ -1536,16 +1536,76 @@ open VG.Spec.Ed25519 (decodeLE bytesAt)
 section
 variable {b : Addr}
 
+/-- A store of `a4` through `a5`, to byte `d` of the field slots. -/
+theorem sdField_ok {t : State} (hc : Ctx b t) {d off : Nat} (hd : 64 ≤ d) (hd' : d + 8 ≤ 1024)
+    (hd8 : d % 8 = 0) (hoff : off < 2048) (hp : t.gpr .a5 + BitVec.ofNat 64 off = b + BitVec.ofNat 64 d)
+    {m₀ : Mem} (hf : Frame [FA b] m₀ t.mem) {is : List Instr} {Q : State → Prop}
+    (k : ∀ t', Rest [] t t' → Frame [FA b] m₀ t'.mem → WP isa (.block is) t' Q) :
+    WP isa (.block (.store .d .a4 .a5 off :: is)) t Q :=
+  wp_sd hoff hp (by rw [BitVec.toNat_add, BitVec.toNat_ofNat]; omega_using [hc.al, hd8, hd'])
+    (hc.wr d 8 (by omega_using [hd'])) fun t' u => k t' (u.rest _) (by
+      rw [u.mem]
+      exact hf.writeW (List.mem_singleton_self _) _
+        (Offset.contains b (e := 64) (k := 960) (d := d) (n := 8) (by omega_using [hd]) (by omega_using [hd'])
+          (by omega_using [])))
+
+/-- `initFields`'s loop with `k` passes left, its pointer `a5` at `b + 32 k`. -/
+def InitInvRV (b : Addr) (s : State) (k : Nat) (t : State) : Prop :=
+  1 ≤ k ∧ k ≤ 22 ∧ Rest [.a4, .a5] s t ∧ t.gpr .a5 = b + BitVec.ofNat 64 (32 * k) ∧ Frame [FA b] s.mem t.mem
+
 theorem initFields_ok {s : State} (hc : Ctx b s) :
-    WP isa (.block initFields) s fun t => Rest [.a4] s t ∧ Frame [FA b] s.mem t.mem := by
+    WP isa initFields s fun t => Rest [.a4, .a5] s t ∧ Frame [FA b] s.mem t.mem := by
   unfold initFields
-  refine wp_li (by decide) fun s1 u1 => ?_
-  refine WP.mono (stores_ok (r := .a4) (o := 64) (n := 176) (by omega_using []) (by omega_using [])
-    (hc.of_rest (u1.rest (ws := [.a4]) (by decide)) (by decide))) fun t ⟨_, h2, _, h4⟩ =>
-      ⟨(u1.rest (by decide)).trans (h4.mono (by decide)), ?_⟩
-  rw [← u1.mem]
-  exact h2.sub fun r hr => ⟨_, List.mem_singleton_self _, by
-    rw [List.mem_singleton.mp hr]; exact Region.sub_prefix (by omega_using [])⟩
+  refine WP.seq (wp_li (by decide) fun s1 u1 => wp_addi (by decide) fun s2 u2 => WP.block_nil ?_)
+  have r2 : Rest [.a4, .a5] s s2 := (u1.rest (by decide)).trans (u2.rest (by decide))
+  refine WP.loop (M := isa) (Inv := InitInvRV b s) ?_ 22 s2 ⟨by decide, by decide, r2, ?_, ?_⟩
+  · intro k t ⟨hk1, hk, hr, hp, hf⟩
+    obtain ⟨k, rfl⟩ : ∃ k', k = k' + 1 := ⟨k - 1, by omega_using [hk1]⟩
+    have hct : Ctx b t := hc.of_rest hr (by decide)
+    refine wp_subi (by decide) fun t1 v1 => ?_
+    have p1 : t1.gpr .a5 = b + BitVec.ofNat 64 (32 * k) := by
+      have e : BitVec.ofNat 64 (32 * (k + 1)) = BitVec.ofNat 64 (32 * k) + BitVec.ofNat 64 32 := by
+        rw [BitVec.ofNat_add_ofNat]; congr 1
+      rw [v1.gpr, hp, e, ← BitVec.add_assoc, BitVec.add_sub_cancel]
+    have c1 : Ctx b t1 := hct.of_rest (v1.rest (ws := [.a5]) (by decide)) (by decide)
+    have f1 : Frame [FA b] s.mem t1.mem := by rw [v1.mem]; exact hf
+    have pa : ∀ o, t1.gpr .a5 + BitVec.ofNat 64 o = b + BitVec.ofNat 64 (32 * k + o) := fun o => by
+      rw [p1, BitVec.add_assoc, BitVec.ofNat_add_ofNat]
+    refine sdField_ok c1 (d := 32 * k + 64) (by omega_using []) (by omega_using [hk]) (by omega_using [])
+      (by decide) (pa 64) f1 fun t2 r2' f2 => ?_
+    have c2 := c1.of_rest r2' (by decide)
+    refine sdField_ok c2 (d := 32 * k + 72) (by omega_using []) (by omega_using [hk]) (by omega_using [])
+      (by decide) (by rw [r2'.gpr _ (by decide)]; exact pa 72) f2 fun t3 r3 f3 => ?_
+    have c3 := c2.of_rest r3 (by decide)
+    refine sdField_ok c3 (d := 32 * k + 80) (by omega_using []) (by omega_using [hk]) (by omega_using [])
+      (by decide) (by rw [r3.gpr _ (by decide), r2'.gpr _ (by decide)]; exact pa 80) f3 fun t4 r4 f4 => ?_
+    have c4 := c3.of_rest r4 (by decide)
+    refine sdField_ok c4 (d := 32 * k + 88) (by omega_using []) (by omega_using [hk]) (by omega_using [])
+      (by decide) (by rw [r4.gpr _ (by decide), r3.gpr _ (by decide), r2'.gpr _ (by decide)]; exact pa 88) f4
+      fun t5 r5 f5 => WP.block_nil ?_
+    have hr5 : Rest [.a4, .a5] s t5 :=
+      hr.trans ((v1.rest (by decide)).trans (((r2'.trans r3).trans r4).trans r5 |>.mono (by decide)))
+    have p5 : t5.gpr .a5 = b + BitVec.ofNat 64 (32 * k) := by
+      rw [r5.gpr _ (by decide), r4.gpr _ (by decide), r3.gpr _ (by decide), r2'.gpr _ (by decide), p1]
+    have a5 : t5.gpr .a3 = b := (hc.of_rest hr5 (by decide)).a3
+    have hne : (t5.gpr .a5 != t5.gpr .a3) = decide (k ≠ 0) := by
+      rw [p5, a5]
+      by_cases h0 : k = 0
+      · subst h0; simp
+      · have hx : b + BitVec.ofNat 64 (32 * k) ≠ b := fun h => by
+          have := congrArg BitVec.toNat h
+          have hb := b.isLt
+          rw [BitVec.toNat_add, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [hk] : 32 * k < 2 ^ 64)] at this
+          omega_using [this, hb, hk, h0]
+        simp only [bne_iff_ne, ne_eq, hx, not_false_eq_true, h0, decide_true]
+    have hev : isa.eval (.ne .a5 .a3) t5 = some (decide (k ≠ 0)) := by rw [← hne]; rfl
+    rw [hev]
+    rcases Nat.eq_zero_or_pos k with rfl | hk0
+    · exact .inl ⟨rfl, hr5, f5⟩
+    · exact .inr ⟨by rw [decide_eq_true (by omega_using [hk0] : k ≠ 0)], k, by omega_using [],
+        by omega_using [hk0], by omega_using [hk], hr5, p5, f5⟩
+  · rw [u2.gpr, u1.other _ (by decide), hc.a3]
+  · rw [u2.mem, u1.mem]; exact Frame.refl _ _
 
 end
 

@@ -29,7 +29,7 @@ def baseSave : List Instr := (List.range 7).map fun i => .store .d (baseSaved.ge
 def baseRestore : List Instr := (List.range 7).map fun i => .load .d (baseSaved.getD i .s0) .a3 (SAVE + 8 * i)
 
 def scalarBaseEngine : Prog isa :=
-  .seq (.block initFields) (.seq combMultiply pointEncode)
+  .seq initFields (.seq combMultiply pointEncode)
 
 def scalarBaseSetup : List Instr :=
   [.addi .a3 .a2 0] ++ baseSave ++ [.addi .s3 .a0 0, .addi .s0 .a1 0]
