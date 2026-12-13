@@ -37,7 +37,7 @@ def keyCall : Prog isa :=
 
 /-- `Spec.Sm4.expandKeyApi`'s function as emitted, clearing the core's
 frame, return-address slot and alignment slot. -/
-def expandKey : Prog isa := scrubAll .sse 0 3160 keyCall
+def expandKey : Prog isa := scrubAll .sse 0 3168 keyCall
 
 /-- `Spec.Sm4.ecbEncryptApi`'s function as emitted. -/
 def ecbEncrypt : Prog isa :=

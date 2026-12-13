@@ -83,7 +83,7 @@ open VG.X86_64 VG.X86_64.Scrub
 
 /-! ## Postconditions -/
 
-theorem expandKeyOut : PostOut (Spec.Sm4.expandKeyContract X86_64.abi 3160) (Spec.Sm4.expandKeySig.retBits 64) :=
+theorem expandKeyOut : PostOut (Spec.Sm4.expandKeyContract X86_64.abi 3168) (Spec.Sm4.expandKeySig.retBits 64) :=
   postOut_of_local (leak := none) ScrubAbi.plain (Proof.Sm4.expandKeyPostOut_local _)
 
 theorem ecbEncryptOut : PostOut (Spec.Sm4.ecbContract X86_64.abi .encrypt 3144) (Spec.Sm4.ecbSig.retBits 64) :=
@@ -175,10 +175,10 @@ abbrev ctrCode : Prog isa :=
 
 /-- The key expansion calls SM4-GCM's core and clears all of its stack. -/
 theorem expandKey_scrubbed :
-    VerifiedScrubbed target Impl.Sm4.X86_64.Fn.expandKey (Spec.Sm4.expandKeyApi.contract X86_64.abi 3160) 0 :=
+    VerifiedScrubbed target Impl.Sm4.X86_64.Fn.expandKey (Spec.Sm4.expandKeyApi.contract X86_64.abi 3168) 0 :=
   verifiedScrubbedAll (api := Spec.Sm4.expandKeyApi)
     { code := expandKeyCode
-      stack := 3160
+      stack := 3168
       verified := keyCall_verified
       spSafe := keyCall_spSafe }
     .sse expandKeyOut
