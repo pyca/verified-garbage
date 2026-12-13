@@ -360,32 +360,37 @@ theorem mulFn_ok (hc : CfgOk c) (h3 : 3 ≤ c.n) {s : State} {base : Addr} (hb :
 comb, `Cfg.hGenZGSFrom`), the table of `k`'s bits, where
 `vg_<curve>_mul` keeps `r31` and `lr`, the fifth table of bits, of
 `64 n + 64` bytes (a signed comb's bits of `B`, `Impl/Ecdsa/PPC64LE/HCombW.lean`),
-and the three slots past the numbered ones, where the comb with incomplete
-additions of the wide curves keeps its accumulator (`Cfg.accW`). -/
+the three slots past the numbered ones, where the comb with incomplete
+additions of the wide curves keeps its accumulator (`Cfg.accW`), and, for
+coordinates of at most six words, the table of sixteen points past the
+tables of bits (`Window.Cfg.entry`), which the windows over the point
+functions write (`Impl/Ecdsa/PPC64LE/WindowP.lean`). -/
 abbrev genX (c : Cfg) : List (Nat × Nat) :=
   slW c [ACC, PT, XM] ++ [(bitsAt c.n 0, 64 * c.n), (c.sl nslots, 16), (bitsAt c.n 4, 64 * c.n + 64),
-    (c.sl nslots, 24 * c.n)]
+    (c.sl nslots, 24 * c.n), (bitsAt c.n 3, if c.n ≤ 6 then 384 * c.n else 0)]
 
 theorem apart_genX (h7 : c.n < 10) {i : Nat} (hi : i < 45) (hr : i ∉ [ACC, PT, XM]) :
     ∀ w ∈ genX c, c.sl i + 8 * c.n ≤ w.1 ∨ w.1 + w.2 ≤ c.sl i := by
   refine apart_append (apart_slW hr) ?_
   intro w hw
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
-  rcases hw with rfl | rfl | rfl | rfl
+  rcases hw with rfl | rfl | rfl | rfl | rfl
   · exact Or.inl (by have := sl_below_bits c h7 hi 0 0; omega_arith)
   · exact Or.inl (sl_lt c hi)
   · exact Or.inl (by have := sl_below_bits c h7 hi 4 0; omega_arith)
   · exact Or.inl (sl_lt c hi)
+  · exact Or.inl (by have := sl_below_bits c h7 hi 3 0; omega_arith)
 
 theorem fixedOk_genX (h7 : c.n < 10) : FixedOk c (genX c) := by
   refine (fixedOk_slW (l := [ACC, PT, XM]) (by decide)).append ?_
   intro w hw
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
-  rcases hw with rfl | rfl | rfl | rfl
+  rcases hw with rfl | rfl | rfl | rfl | rfl
   · exact Or.inr (Nat.le_trans (Nat.le_add_right _ _) (sl_below_bits c h7 (i := 12) (by decide) 0 0))
   · exact Or.inr (Nat.le_trans (Nat.le_add_right _ _) (sl_lt c (i := 12) (j := nslots) (by decide)))
   · exact Or.inr (Nat.le_trans (Nat.le_add_right _ _) (sl_below_bits c h7 (i := 12) (by decide) 4 0))
   · exact Or.inr (Nat.le_trans (Nat.le_add_right _ _) (sl_lt c (i := 12) (j := nslots) (by decide)))
+  · exact Or.inr (Nat.le_trans (Nat.le_add_right _ _) (sl_below_bits c h7 (i := 12) (by decide) 3 0))
 
 theorem genX_le (h7 : c.n < 10) : ∀ w ∈ genX c, w.1 + w.2 ≤ size := by
   have := sl_le c h7 (i := ACC) (by decide)
@@ -393,14 +398,18 @@ theorem genX_le (h7 : c.n < 10) : ∀ w ∈ genX c, w.1 + w.2 ≤ size := by
   have := sl_le c h7 (i := XM) (by decide)
   have := bitsAt_le c h7 (j := 0) (by decide)
   have := bitsAt_eq c 4
+  have := bitsAt_eq c 3
   have := save_le_own (c := c) h7
   have := own_eq c.n
   have hsz : size = 8192 := rfl
   intro w hw
   simp only [List.mem_cons, List.not_mem_nil, or_false, List.mem_append, slW, List.map_cons, List.map_nil] at hw
-  rcases hw with (rfl | rfl | rfl) | rfl | rfl | rfl | rfl <;> (dsimp only [nslots]; omega_arith)
+  rcases hw with (rfl | rfl | rfl) | rfl | rfl | rfl | rfl | rfl
+  any_goals (dsimp only [nslots]; omega_arith)
+  dsimp only
+  split <;> omega_arith
 
-theorem tbl_apart_genX (h7 : c.n < 10) {j t : Nat} (hj : j ≠ 0) (hj4 : j < 4) (ht : t < 64 * c.n) :
+theorem tbl_apart_genX (h7 : c.n < 10) {j t : Nat} (hj : j ≠ 0) (hj4 : j < 3) (ht : t < 64 * c.n) :
     ∀ w ∈ genX c, bitsAt c.n j + t + 1 ≤ w.1 ∨ w.1 + w.2 ≤ bitsAt c.n j + t := by
   have := sl_below_bits c h7 (i := ACC) (by decide) j t
   have := sl_below_bits c h7 (i := PT) (by decide) j t
@@ -410,12 +419,14 @@ theorem tbl_apart_genX (h7 : c.n < 10) {j t : Nat} (hj : j ≠ 0) (hj4 : j < 4) 
   have := bitsAt_eq c j
   have := bitsAt_eq c 0
   have := bitsAt_eq c 4
+  have := bitsAt_eq c 3
   obtain hj1 : 1 ≤ j := Nat.pos_of_ne_zero hj
   have : 64 * c.n * 1 ≤ 64 * c.n * j := Nat.mul_le_mul_left _ hj1
-  have : 64 * c.n * j + 64 * c.n ≤ 64 * c.n * 4 := by rw [← Nat.mul_succ]; exact Nat.mul_le_mul_left _ hj4
+  have : 64 * c.n * j + 64 * c.n ≤ 64 * c.n * 3 := by rw [← Nat.mul_succ]; exact Nat.mul_le_mul_left _ hj4
+  have : 64 * c.n * 3 ≤ 64 * c.n * 4 := Nat.mul_le_mul_left _ (by decide)
   intro w hw
   simp only [List.mem_cons, List.not_mem_nil, or_false, List.mem_append, slW, List.map_cons, List.map_nil] at hw
-  rcases hw with (rfl | rfl | rfl) | rfl | rfl | rfl | rfl <;> (dsimp only [nslots]; omega_arith)
+  rcases hw with (rfl | rfl | rfl) | rfl | rfl | rfl | rfl | rfl <;> (dsimp only [nslots]; omega_arith)
 
 /-- `R = [k]P` for the point at `gx`, `gy`, `ONEP` (`qMul`): by a call of
 `vg_<curve>_mul` if the curve has it, from `k` at `K`'s slot, else by the
@@ -623,7 +634,7 @@ theorem ladPowWith_ok (hc : CfgOk c) (h3 : 3 ≤ c.n) {s₀ : State} {base : Add
   have e₅ : ∀ {i}, i < 45 → i ∉ ACC :: PT :: XM :: ladIx → sv c base s₅ i = sv c base s i := fun hi hr =>
     sv_unch U₅ h7 hn hi (apart_append (apart_ladWp h3 h7 hi (nmem_of hr (by decide)))
       (apart_genX h7 hi (nmem_of hr (by decide))))
-  have tA₅ : ∀ {j t : Nat}, j ≠ 0 → j < 4 → t < 64 * c.n → ∀ w ∈ ladWp (ladderAt c GX GY) ++ genX c,
+  have tA₅ : ∀ {j t : Nat}, j ≠ 0 → j < 3 → t < 64 * c.n → ∀ w ∈ ladWp (ladderAt c GX GY) ++ genX c,
       bitsAt c.n j + t + 1 ≤ w.1 ∨ w.1 + w.2 ≤ bitsAt c.n j + t := fun hj hj4 ht w hw =>
     (List.mem_append.mp hw).elim (tbl_apart_ladWp h3 h7 GX GY _ _ w) (tbl_apart_genX h7 hj hj4 ht w)
   have lx₅ : sv c base s₅ RX < c.C.p := L₅ _ (List.mem_cons_self ..)

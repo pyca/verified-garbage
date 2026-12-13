@@ -4,6 +4,7 @@ public import VerifiedGarbage.Impl.Ecdsa.PPC64LE.WindowP
 public import VerifiedGarbage.Impl.Ecdsa.P192.PPC64LE
 public import VerifiedGarbage.Proof.Ecdsa.PPC64LE.WindowAll
 public import VerifiedGarbage.Proof.Ecdsa.PPC64LE.P192
+public import VerifiedGarbage.Proof.Ecdh.PPC64LE.Main
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.PPC64LE.Exec
 import VerifiedGarbage.Proof.Framework.PPC64LE.Step
@@ -11,6 +12,8 @@ import VerifiedGarbage.Proof.Mont.PPC64LE.Loop
 import VerifiedGarbage.Proof.Mont.PPC64LE.Step
 import VerifiedGarbage.Proof.Weierstrass.PPC64LE.Copy
 import VerifiedGarbage.Proof.Weierstrass.PPC64LE.Pow
+import VerifiedGarbage.Proof.Mont.PPC64LE.Csub
+import VerifiedGarbage.Proof.Weierstrass.BytesLen
 
 /-!
 # `[k]P` by windows over the point functions, on PPC64LE, for P-192
@@ -709,7 +712,7 @@ structure BPre (base : Addr) (s : State) (P : Point C) (k : Nat) : Prop where
 
 /-- What the body writes: where it keeps `r30`, `R`, the point functions'
 slots and own working space, and the table. -/
-abbrev bodyW : List (Nat × Nat) := [(1160, 8), (400, 72), (3432, 664), (4672, 1152)]
+abbrev bodyW : List (Nat × Nat) := [(1160, 8), (400, 24), (424, 24), (448, 24), (3432, 664), (4672, 1152)]
 
 /-- `R = [k]P`, `r30` restored. -/
 theorem body_ok (hL : Law C) {base : Addr} {s : State} {P : Point C} {k : Nat} (hp : BPre base s P k) :
@@ -833,8 +836,98 @@ theorem body_ok (hL : Law C) {base : Addr} {s : State} {P : Point C} {k : Nat} (
   · refine I₇.o.move ?_ ?_ ?_ <;>
       simp only [show (p192.pt RX RY RZ).x = 400 from rfl, show (p192.pt RX RY RZ).y = 424 from rfl,
         show (p192.pt RX RY RZ).z = 448 from rfl, show (WindowP.Cfg.oP p192).x = 3432 from rfl,
-        show (WindowP.Cfg.oP p192).y = 3456 from rfl, show (WindowP.Cfg.oP p192).z = 3480 from rfl, pn,
-        Nat.mul_zero, Nat.shiftRight_zero, Window.wpt]
+        show (WindowP.Cfg.oP p192).y = 3456 from rfl, show (WindowP.Cfg.oP p192).z = 3480 from rfl, pn]
     exacts [x₈, y₈, z₈]
+
+
+
+/-! ## The call -/
+
+/-- `R = [k]P` for `P` at the slots `px`, `py` and `ONEP` (the generator's,
+or ECDH's peer point's): `P` copied to the point functions' `Q`, then the
+call of `vg_p192_windows`; what it writes is what a generator may write. -/
+theorem mulAtPost_ok (hL : Law C) {px py : Nat} (hxy : (px = GX ∧ py = GY) ∨ (px = Impl.Ecdh.PPC64LE.PX ∧ py = Impl.Ecdh.PPC64LE.PY))
+    {base : Addr} {s : State} (hw : WsReg s base) {g : Reg → BitVec 64} {lr : BitVec 64}
+    (hF : Fixed p192 base g lr s.mem) {P : Point C} {k : Nat} (hG : PtOk p192 base s (p192.pt px py ONEP) P)
+    (hon : onCurve C P = true) (hb : WAll.Bits p192 base s k) (hk : k < 2 ^ 192) :
+    WP isa (WindowP.Cfg.mulAt p192 px py) s (Proof.Ecdsa.PPC64LE.GeneratorPost p192 base k P s) := by
+  have hn := hw.nowrap
+  rw [WindowP.Cfg.mulAt]
+  rcases hxy with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+  all_goals
+    -- `Q = P`.
+    refine WP.seq (WP.mono (WAll.copyPt_ok (c := p192) hw (o := WindowP.Cfg.qP p192) (p := p192.pt _ _ ONEP)
+      (by decide) (by decide) (by decide) (by decide)) fun s₁ ⟨x₁, y₁, z₁, k₁, U₁⟩ => ?_)
+    obtain hw₁ := hw.of_kp k₁
+    simp only [show (WindowP.Cfg.qP p192).x = 3576 from rfl, show (WindowP.Cfg.qP p192).y = 3600 from rfl,
+      show (WindowP.Cfg.qP p192).z = 3624 from rfl, pn] at x₁ y₁ z₁ U₁
+    -- The call.
+    refine WP.mono (Proof.Ecdh.PPC64LE.winCallL_of (c := p192) (by decide) (L := powClob)
+      (fun r hr h => hr (by simp only [linkRegs, List.mem_cons, List.not_mem_nil, or_false] at h; rcases h with rfl | rfl | rfl <;> decide))
+      (by decide) hw₁ (W := bodyW) (by decide)
+      (P := fun t => PtOk p192 base t (p192.pt RX RY RZ) (mul k P))
+      (fun t t' hm h => h.of_eq (by rw [hm]) (by rw [hm]) (by rw [hm])) fun t ht hU => ?_)
+      fun s' ⟨K', U', R'⟩ => ⟨(k₁.rk (rs' := powClob)).trans K', ?_, ?_, R'.rep⟩
+    · -- The body, from the state after the saves.
+      simp only [show p192.sl 45 = 1144 from rfl] at hU
+      have e : ∀ d, d + 24 ≤ 1144 ∨ 3696 ≤ d → d + 24 ≤ 8192 → wordsVal t.mem base d 3 = wordsVal s.mem base d 3 :=
+        fun d h h' => by
+          rw [hU.wordsVal (by simp only [List.mem_singleton, forall_eq]; show _ ∨ _; omega_arith) (by omega_arith),
+            U₁.wordsVal (by intro w hw; simp at hw; rcases hw with rfl | rfl | rfl <;> simp <;> omega_arith) (by omega_arith)]
+      have e1 : ∀ d, 3576 ≤ d → d + 24 ≤ 3648 → wordsVal t.mem base d 3 = wordsVal s₁.mem base d 3 := fun d h h' =>
+        hU.wordsVal (by simp only [List.mem_singleton, forall_eq]; show _ ∨ _; omega_arith) (by omega_arith)
+      obtain ⟨gr, gx, gy, gz⟩ := hG
+      refine body_ok hL ⟨ht, ?_, ?_, ?_, ?_, ⟨?_, ?_, ?_, ?_⟩, hon, fun t' ht' => ?_, hk⟩
+      · rw [e _ (by decide) (by decide)]; exact hF.ap
+      · rw [e _ (by decide) (by decide)]; exact hF.b3p
+      · rw [e _ (by decide) (by decide)]; exact hF.zero
+      · rw [e _ (by decide) (by decide)]; exact hF.onep
+      · show Rep C (toM C.p (2 ^ (64 * 3)) (wordsVal t.mem base 3576 3)) (toM C.p (2 ^ (64 * 3)) (wordsVal t.mem base 3600 3))
+          (toM C.p (2 ^ (64 * 3)) (wordsVal t.mem base 3624 3)) P
+        rw [e1 _ (by decide) (by decide), e1 _ (by decide) (by decide), e1 _ (by decide) (by decide), x₁, y₁, z₁]
+        exact gr
+      · show wordsVal t.mem base 3576 3 < _; rw [e1 _ (by decide) (by decide), x₁]; exact gx
+      · show wordsVal t.mem base 3600 3 < _; rw [e1 _ (by decide) (by decide), y₁]; exact gy
+      · show wordsVal t.mem base 3624 3 < _; rw [e1 _ (by decide) (by decide), z₁]; exact gz
+      · have ht'' : t' < 192 := by simpa only [pn] using ht'
+        rw [hU.byte (by simp only [List.mem_singleton, forall_eq]; show _ ∨ _; omega_arith) (by omega_arith),
+          U₁.byte (by intro w hw; simp at hw; rcases hw with rfl | rfl | rfl <;> simp <;> omega_arith) (by omega_arith)]
+        exact hb t' ht'
+    · exact (U₁.trans U').cover (by decide)
+    · intro x hx
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+      rcases hx with rfl | rfl | rfl
+      exacts [R'.x, R'.y, R'.z]
+
+
+open VG.Proof.Ecdsa.PPC64LE (St₁ kv GeneratorPost) in
+/-- `R = [k]G` by `vg_p192_windows`, after the setup and the tables, meets
+`GeneratorPost`: for the signature and the public key (`Cfg.signWith`,
+`publicKeyWith`). -/
+theorem gen_ok (hL : Law C) {A : Args} {s₀ : State} {base : Addr} {F : BitVec 64} {s : State}
+    (S : St₁ p192 A s₀ base F s) : WP isa genP192 s (GeneratorPost p192 base (kv p192 A s₀) (Spec.Weierstrass.G C) s) := by
+  have hp0 : 0 < C.p := WAll.p0 p192
+  have F' := S.fixed
+  refine mulAtPost_ok hL (.inl ⟨rfl, rfl⟩) S.ws F' ⟨?_, ?_, ?_, ?_⟩ p192_ok.onG (fun t ht => S.t₀ t ht)
+    (Nat.lt_of_le_of_lt (Nat.shiftRight_le _ _) (ofBytes_bytesAt_lt _ _ _))
+  · show Rep C (toM C.p (2 ^ (64 * p192.n)) (wordsVal s.mem base (p192.sl GX) p192.n))
+      (toM C.p (2 ^ (64 * p192.n)) (wordsVal s.mem base (p192.sl GY) p192.n))
+      (toM C.p (2 ^ (64 * p192.n)) (wordsVal s.mem base (p192.sl ONEP) p192.n)) _
+    rw [F'.gx, F'.gy, F'.onep, Proof.Ecdsa.PPC64LE.toM_cmont p192_ok, Proof.Ecdsa.PPC64LE.toM_cmont p192_ok,
+      toM_one (unitMod_pow_two p192_ok.p_odd (64 * p192.n))]
+    exact rep_affine' hL _ _
+  · exact lt_of_eq_of_lt F'.gx (Nat.mod_lt _ hp0)
+  · exact lt_of_eq_of_lt F'.gy (Nat.mod_lt _ hp0)
+  · exact lt_of_eq_of_lt F'.onep (Nat.mod_lt _ hp0)
+
+open VG.Proof.Ecdh.PPC64LE (MulPowOk) in
+/-- `[d]P` by `vg_p192_windows`, then `Z^(p-2)`, meet ECDH's `MulPowOk`. -/
+theorem mulPowOk (hL : Law C) (s₀ : State) :
+    MulPowOk p192 s₀ (WindowP.Cfg.mulAt p192 Impl.Ecdh.PPC64LE.PX Impl.Ecdh.PPC64LE.PY) := by
+  intro base s K _ _ _ _ ht₀ _ _ P hP hG hlx hly rest Q h
+  have hp0 : 0 < C.p := WAll.p0 p192
+  exact Proof.Ecdsa.PPC64LE.ladPowWith_ok p192_ok (by decide) K
+    (mulAtPost_ok hL (.inr ⟨rfl, rfl⟩) K.ws K.fixed ⟨hG, hlx, hly, lt_of_eq_of_lt K.fixed.onep (Nat.mod_lt _ hp0)⟩ hP
+      (fun t ht => ht₀ t ht) (Nat.lt_of_lt_of_le (ofBytes_bytesAt_lt _ _ _) (by decide))) h
 
 end VG.Proof.Ecdsa.PPC64LE.WinP
