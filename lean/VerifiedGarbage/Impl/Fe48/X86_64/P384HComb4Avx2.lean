@@ -203,10 +203,6 @@ def tailG : Prog isa :=
 /-- And `rbx` down by one. -/
 def tailB : Prog isa := .seq tailG (.block [.alu .sub .rbx (.imm 1)])
 
-/-- `tailB` as a function, for the first entries; the step has it inline, so that calls nest no deeper than three in the
-signature (the step's products). -/
-def tail : Prog isa := .call "vg_p384_hcomb4_steptail_avx2" tailB
-
 def step : Prog isa := .call "vg_p384_hcomb4_step_avx2" <|
   .seq (.block [.alu .sub .rbx (.imm 16)]) <| .seq point <| .seq (.block [.alu .add .rbx (.imm 16)]) <| .seq (.block copyB) <|
   .seq point <| .seq (.block g0) <| .seq mul4n tailB
@@ -217,14 +213,11 @@ def step : Prog isa := .call "vg_p384_hcomb4_step_avx2" <|
 def acc (o : Nat) : List Instr := (List.range 8).flatMap fun i =>
   [ld 15 (sl SE i), pm 8 15 16, bq 9 (lq ONE i 0), bd 8 8 9 15, st (sl o i) 8]
 
-/-- `[x_A, y_A, x_B, y_B]`, the first factors of the madd with `ZZ = ZZZ = 1`. -/
-def first : List Instr := (List.range 8).flatMap fun i => [ld 8 (sl SE i), bc2 15 (sl U3 i), bd i 8 15 240]
-
-/-- The first phase's first entries (digits 48 and 32) as the accumulators, and its second (digits 49 and 33) added. -/
+/-- The first phase's first entries (digits 48 and 32) as the accumulators, with `ZZ = ZZZ = 1`, and its second (digits
+49 and 33) added by a step. -/
 def start : Prog isa :=
   .seq (.block ([.mov32 .rbx (.imm 15)] : List Instr)) <| .seq point <| .seq (.block (acc SB ++ ([.mov32 .rbx (.imm 31)] : List Instr))) <|
-  .seq point <| .seq (.block (acc SA ++ ([.mov32 .rbx (.imm 14)] : List Instr))) <| .seq point <|
-  .seq (.block (copyB ++ ([.mov32 .rbx (.imm 30)] : List Instr))) <| .seq point <| .seq (.block first) tail
+  .seq point <| .seq (.block (acc SA ++ ([.mov32 .rbx (.imm 30)] : List Instr))) step
 
 /-! ## The doublings
 

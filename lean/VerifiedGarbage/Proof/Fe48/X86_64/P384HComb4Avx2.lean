@@ -45,7 +45,7 @@ open VG VG.X86_64
 open VG.Proof.P256.X86_64.Ifma
 open VG.Impl.Fe48.X86_64 VG.Impl.Fe48.X86_64.P384
 open VG.Proof.Fe48.X86_64 VG.Proof.Fe48.X86_64.P384 VG.Proof.Fe48.X86_64.P384.Avx2N
-open VG.Impl.Fe48.X86_64.P384.Avx2.HComb4 (g0 g1 g2 g3 g4 g5 d0 d1 d2 d3 d4 d5 q0 q1 q2 q3 acc first)
+open VG.Impl.Fe48.X86_64.P384.Avx2.HComb4 (g0 g1 g2 g3 g4 g5 d0 d1 d2 d3 d4 d5 q0 q1 q2 q3 acc)
 open VG.Spec.P384 (p)
 open VG.Proof.Weierstrass.OddComb (J3)
 
@@ -163,7 +163,6 @@ theorem dbl3X (A B : J3 p) : ∀ i < 8, seqX (accV A B) dbl3B i = accV A B.dbl i
 /-! ## The first entries -/
 
 def accO : List Out := [⟨118, 0, [⟨2, 1, false⟩]⟩, ⟨118, 1, [⟨2, 1, false⟩]⟩, ⟨118, 2, [⟨1, 1, false⟩]⟩, ⟨118, 3, [⟨0, 1, false⟩]⟩]
-def firstO : List Out := [⟨0, 0, [⟨0, 1, false⟩]⟩, ⟨0, 1, [⟨1, 1, false⟩]⟩, ⟨0, 2, [⟨2, 1, false⟩]⟩, ⟨0, 3, [⟨3, 1, false⟩]⟩]
 
 /-- An entry `(x, y)` in slot `SE`, and `1`. -/
 def eK : List EntN := [⟨102, 0, 1, 0⟩, ⟨102, 1, 1, 1⟩, ⟨192, 0, 1, 0⟩]
@@ -173,12 +172,7 @@ theorem acc_chk : linChkA parG 8 40 eK (accO.map fun o => { o with b := 118 }) (
 theorem accA_chk : linChkA parG 8 40 eK (accO.map fun o => { o with b := 110 }) (acc Impl.Fe48.X86_64.P384.Avx2.HComb4.SA) = some () := by
   decide +kernel
 
-/-- Both entries, chain A's in slot `SE` and chain B's in slot `U3`. -/
-def fK : List EntN := [⟨102, 0, 1, 0⟩, ⟨102, 1, 1, 1⟩, ⟨184, 0, 1, 0⟩, ⟨184, 1, 1, 1⟩]
-
-theorem first_chk : linChkA parG 8 40 fK firstO first = some () := by decide +kernel
-
-/-- The first madds' factors, `[x_A, y_A, x_B, y_B]`, and the accumulators. -/
+/-- The first products of a step, `[U₂_A, S₂_A, U₂_B, S₂_B]`, and the accumulators. -/
 def tK : List EntN := [⟨0, 0, 1, 0⟩, ⟨0, 1, 1, 1⟩, ⟨0, 2, 1, 0⟩, ⟨0, 3, 1, 1⟩] ++ accK
 
 theorem tail_run : RunA parG 8 63 7 40 Avx2.zones tK tailB accK := by decide +kernel
@@ -686,7 +680,7 @@ theorem accK_slots : ∀ j < accK.length, 32 ≤ (accK.getD j .zero).b ∧ (accK
 /-- A step's products from its second, and `rbx` down by one. -/
 theorem tail_ok {s : State} (hc : CRN base s) {i : Nat} (h1 : 1 ≤ i) (hi : i < 2 ^ 31) (hb : s.gpr .rbx = BitVec.ofNat 64 i) {A B : J3 p}
     {ua sa ub sb : Fin p} (hH : HoldsA U 0 8 s tK (tV A B ua sa ub sb)) :
-    WP isa Impl.Fe48.X86_64.P384.Avx2.HComb4.tail.inlineAll s fun t => CKN base [.rbx] s t ∧ CRN base t ∧ t.gpr .rbx = BitVec.ofNat 64 (i - 1) ∧
+    WP isa Impl.Fe48.X86_64.P384.Avx2.HComb4.tailB.inlineAll s fun t => CKN base [.rbx] s t ∧ CRN base t ∧ t.gpr .rbx = BitVec.ofNat 64 (i - 1) ∧
       HoldsA U 0 8 t accK (accV (A.next (sa - A.Y) (ua - A.X)) (B.next (sb - B.Y) (ub - B.X))) := by
   show WP isa (.seq Impl.Fe48.X86_64.P384.Avx2.HComb4.tailG.inlineAll (.block [.alu .sub .rbx (.imm 1)])) s _
   rw [tailG_eq]
@@ -748,7 +742,7 @@ theorem step_ok {xy : Nat → Nat → Fin p × Fin p} {X : Nat} {s : State} (hc 
   have e0 : Impl.Fe48.X86_64.P384.Avx2.HComb4.step.inlineAll = .seq (.block [.alu .sub .rbx (.imm (BitVec.ofNat 32 16))])
       (.seq (.block Impl.Fe48.X86_64.P384.Avx2.HComb4.pointCode) (.seq (.block [.alu .add .rbx (.imm (BitVec.ofNat 32 16))])
       (.seq (.block Impl.Fe48.X86_64.P384.Avx2.HComb4.copyB) (.seq (.block Impl.Fe48.X86_64.P384.Avx2.HComb4.pointCode)
-      (.seq (.block Impl.Fe48.X86_64.P384.Avx2.HComb4.g0) (.seq (.block Avx2N.mlN) Impl.Fe48.X86_64.P384.Avx2.HComb4.tail.inlineAll)))))) := rfl
+      (.seq (.block Impl.Fe48.X86_64.P384.Avx2.HComb4.g0) (.seq (.block Avx2N.mlN) Impl.Fe48.X86_64.P384.Avx2.HComb4.tailB.inlineAll)))))) := rfl
   have hs := hc.cr.scr
   refine WP.of_syms ?_
   rw [e0]
@@ -1021,21 +1015,12 @@ theorem accAB_le : LeKA (outKA ((eKN ++ sbK) ++ [⟨192, 0, 1, 0⟩]) accAO) acc
 theorem sel3_chk : linChkA parG 8 40 (pK ++ sbK) (selON sbK) (saveE .avx2) = some () := by decide +kernel
 theorem sel3_le : LeKA (outKA (pK ++ sbK) (selON sbK)) (eKN ++ sbK) := by decide +kernel
 
-/-- The first madds' factors, and the accumulators kept. -/
-def firstAO : List Out := firstO ++ (List.range 8).map fun j => ⟨(accK.getD j .zero).b, (accK.getD j .zero).k, t1 (4 + j)⟩
-
-theorem firstA_chk : linChkA parG 8 40 (fK ++ accK) firstAO Impl.Fe48.X86_64.P384.Avx2.HComb4.first = some () := by decide +kernel
-theorem firstA_le : LeKA (outKA (fK ++ accK) firstAO) tK := by decide +kernel
-
 theorem acc_eq : Impl.Fe48.X86_64.P384.Avx2.HComb4.start.inlineAll = .seq (.block [.mov32 .rbx (.imm (BitVec.ofNat 32 15))])
     (.seq (.block Impl.Fe48.X86_64.P384.Avx2.HComb4.pointCode)
     (.seq (.block (Impl.Fe48.X86_64.P384.Avx2.HComb4.acc Impl.Fe48.X86_64.P384.Avx2.HComb4.SB ++ ([.mov32 .rbx (.imm (BitVec.ofNat 32 31))] : List Instr)))
     (.seq (.block Impl.Fe48.X86_64.P384.Avx2.HComb4.pointCode)
-    (.seq (.block (Impl.Fe48.X86_64.P384.Avx2.HComb4.acc Impl.Fe48.X86_64.P384.Avx2.HComb4.SA ++ ([.mov32 .rbx (.imm (BitVec.ofNat 32 14))] : List Instr)))
-    (.seq (.block Impl.Fe48.X86_64.P384.Avx2.HComb4.pointCode)
-    (.seq (.block (Impl.Fe48.X86_64.P384.Avx2.HComb4.copyB ++ ([.mov32 .rbx (.imm (BitVec.ofNat 32 30))] : List Instr)))
-    (.seq (.block Impl.Fe48.X86_64.P384.Avx2.HComb4.pointCode)
-    (.seq (.block Impl.Fe48.X86_64.P384.Avx2.HComb4.first) Impl.Fe48.X86_64.P384.Avx2.HComb4.tail.inlineAll)))))))) := rfl
+    (.seq (.block (Impl.Fe48.X86_64.P384.Avx2.HComb4.acc Impl.Fe48.X86_64.P384.Avx2.HComb4.SA ++ ([.mov32 .rbx (.imm (BitVec.ofNat 32 30))] : List Instr)))
+    Impl.Fe48.X86_64.P384.Avx2.HComb4.step.inlineAll)))) := rfl
 
 /-- The point `(x, y)`, with `Z = 1`. -/
 def jp (x y : Fin p) : J3 p := ⟨x, y, 1⟩
@@ -1094,50 +1079,18 @@ theorem start_ok {xy : Nat → Nat → Fin p × Fin p} {X : Nat} {s : State} (hc
     have hi : i < 8 := hi
     rcases (by omega : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 ∨ i = 7) with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
       simp [outX, accAO, evF, sxy, e4, accV, jp, eKN, sbK, fin1, Fin.mul_one, Fin.one_mul, Fin.zero_add, t1]
-  refine WP.mono_syms (movRbx_ok f (k := 14) (by decide)) fun g ⟨⟨gb, gm⟩, kg⟩ sg => ?_
+  refine WP.mono_syms (movRbx_ok f (k := 30) (by decide)) fun g ⟨⟨gb, gm⟩, kg⟩ sg => ?_
   have lg : CKN base lpR f g := .regs (kg.mono (by decide)) gm
   have rg := rf.ck lg (by decide)
   have Hg := holdsA_mem rf.cr.scr.rdi rg.cr.scr.rdi gm accK_slots Hf'
   have Eg := hent4_next Ed ((le.trans lf).trans lg).keep ((le.trans lf).trans lg).unch cWN_hent (sg.trans (sf.trans sE))
-  -- the second entries
-  refine WP.seq (WP.mono_syms (sel4_ok rg Eg (i := 14) (by decide) gb (K := accK) (by decide) sel1_chk sel1_le Hg)
-    fun h ⟨kh, hb, xb', yb', Hh, exb', eyb'⟩ sh => ?_)
-  have lh := kh.mono (show ∀ q ∈ Reg.rbx :: VG.Proof.Fe48.X86_64.P384.Avx2.Comb.ptR, q ∈ lpR by decide)
-  have rh := rg.ck lh (by decide)
-  refine WP.seq ?_
-  rw [WP.block_append_iff]
-  refine WP.mono_syms (lin_okA hX40 (by decide) rh.ctx Hh cp_chk) fun i ⟨⟨_, ri'⟩, Hi⟩ si => ?_
-  have li0 : CKN base [] h i := .vs rh.cr.scr.rdi (ri'.vs rh.ctx.small)
-  have li : CKN base lpR h i := li0.mono (by simp)
-  have ri := rh.ck li (by decide)
-  have Hi' : HoldsA U 0 8 i (u3K ++ accK) (sxy xb' yb' (accV (jp xa ya) (jp xb yb))) := holds_leA Hi cp_le fun j hj => cpO_x _ (lt_u3 hj)
-  refine WP.mono_syms (movRbx_ok i (k := 30) (by decide)) fun j ⟨⟨jb, jm⟩, kj⟩ sj => ?_
-  have lj : CKN base lpR i j := .regs (kj.mono (by decide)) jm
-  have rj := ri.ck lj (by decide)
-  have Hj := holdsA_mem ri.cr.scr.rdi rj.cr.scr.rdi jm (by decide) Hi'
-  have Ej := hent4_next Eg (((lh.trans li).trans lj)).keep ((lh.trans li).trans lj).unch cWN_hent (sj.trans (si.trans sh))
-  refine WP.seq (WP.mono_syms (sel4_ok rj Ej (i := 30) (by decide) jb (K := u3K ++ accK) (by decide) sel2_chk sel2_le Hj)
-    fun k ⟨kk, kb', xa', ya', Hk, exa', eya'⟩ sk => ?_)
-  have lk := kk.mono (show ∀ q ∈ Reg.rbx :: VG.Proof.Fe48.X86_64.P384.Avx2.Comb.ptR, q ∈ lpR by decide)
-  have rk := rj.ck lk (by decide)
-  -- the first madds, from their second product
-  refine WP.seq (WP.mono_syms (lin_okA hX40 (by decide) rk.ctx Hk firstA_chk) fun l ⟨⟨_, rl'⟩, Hl⟩ sl => ?_)
-  have ll0 : CKN base [] k l := .vs rk.cr.scr.rdi (rl'.vs rk.ctx.small)
-  have ll : CKN base lpR k l := ll0.mono (by simp)
-  have rl := rk.ck ll (by decide)
-  have Hl' : HoldsA U 0 8 l tK (tV (jp xa ya) (jp xb yb) xa' ya' xb' yb') := holds_leA Hl firstA_le fun j hj => by
-    have hj := lt_tK hj
-    rcases (by omega : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 4 ∨ j = 5 ∨ j = 6 ∨ j = 7 ∨ j = 8 ∨ j = 9 ∨ j = 10 ∨ j = 11) with
-      rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-      simp [outX, firstAO, firstO, evF, sxy, e4, accV, tV, accK, fin1, Fin.one_mul, Fin.zero_add, t1]
-  have lb' : l.gpr .rbx = BitVec.ofNat 64 30 := by rw [ll0.keep.gpr _ (by decide), kb', jb]
-  refine WP.mono_syms (tail_ok rl (by decide) (by decide) lb' Hl') fun t ⟨kt, rt, tb, Ht⟩ st => ?_
-  have lt := kt.mono (show ∀ q ∈ [Reg.rbx], q ∈ lpR by decide)
-  have L : CKN base lpR s t := ((((((la.trans lb).trans lc).trans ld).trans ((le.trans lf).trans lg)).trans
-    (((lh.trans li).trans lj).trans lk)).trans (ll.trans lt))
-  refine fun _ => ⟨L, rt, hent4_next hI L.keep L.unch cWN_hent (st.trans (sl.trans (sk.trans (sj.trans (si.trans (sh.trans (sg.trans
-    (sf.trans (sE.trans (sd.trans (sc.trans (sb.trans sa)))))))))))), by rw [tb], xa, ya, xb, yb, xa', ya', xb', yb', exa, eya, exb, eyb, exa', eya',
-    exb', eyb', Ht⟩
+  -- the second entries, added by a step
+  refine WP.mono_syms (step_ok rg Eg (r := 30) (by decide) (by decide) gb Hg)
+    fun t ⟨lt, rt, Et, tb, xa', ya', xb', yb', exa', eya', exb', eyb', Ht⟩ st => ?_
+  have L : CKN base lpR s t := ((((la.trans lb).trans lc).trans ld).trans ((le.trans lf).trans lg)).trans lt
+  simp only [jp, Fin.one_mul] at Ht
+  exact fun _ => ⟨L, rt, hent4_next hI L.keep L.unch cWN_hent (st.trans (sg.trans (sf.trans (sE.trans (sd.trans (sc.trans
+    (sb.trans sa))))))), by rw [tb], xa, ya, xb, yb, xa', ya', xb', yb', exa, eya, exb, eyb, exa', eya', exb', eyb', Ht⟩
 
 end
 

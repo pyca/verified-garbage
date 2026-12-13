@@ -591,51 +591,8 @@ vg_p384_mul_base_avx2_noadx:
 	vpbroadcastq ymm9, QWORD PTR [rdi+5344]
 	vpblendd ymm8, ymm8, ymm9, 15
 	vmovdqu YMMWORD PTR [rdi+2720], ymm8
-	mov ebx, 14
-	call {vg_p384_hcomb_point_avx2}
-	vmovdqu ymm8, YMMWORD PTR [rdi+2240]
-	vmovdqu YMMWORD PTR [rdi+4864], ymm8
-	vmovdqu ymm8, YMMWORD PTR [rdi+2272]
-	vmovdqu YMMWORD PTR [rdi+4896], ymm8
-	vmovdqu ymm8, YMMWORD PTR [rdi+2304]
-	vmovdqu YMMWORD PTR [rdi+4928], ymm8
-	vmovdqu ymm8, YMMWORD PTR [rdi+2336]
-	vmovdqu YMMWORD PTR [rdi+4960], ymm8
-	vmovdqu ymm8, YMMWORD PTR [rdi+2368]
-	vmovdqu YMMWORD PTR [rdi+4992], ymm8
-	vmovdqu ymm8, YMMWORD PTR [rdi+2400]
-	vmovdqu YMMWORD PTR [rdi+5024], ymm8
-	vmovdqu ymm8, YMMWORD PTR [rdi+2432]
-	vmovdqu YMMWORD PTR [rdi+5056], ymm8
-	vmovdqu ymm8, YMMWORD PTR [rdi+2464]
-	vmovdqu YMMWORD PTR [rdi+5088], ymm8
 	mov ebx, 30
-	call {vg_p384_hcomb_point_avx2}
-	vmovdqu ymm8, YMMWORD PTR [rdi+2240]
-	vbroadcasti128 ymm15, XMMWORD PTR [rdi+4864]
-	vpblendd ymm0, ymm8, ymm15, 240
-	vmovdqu ymm8, YMMWORD PTR [rdi+2272]
-	vbroadcasti128 ymm15, XMMWORD PTR [rdi+4896]
-	vpblendd ymm1, ymm8, ymm15, 240
-	vmovdqu ymm8, YMMWORD PTR [rdi+2304]
-	vbroadcasti128 ymm15, XMMWORD PTR [rdi+4928]
-	vpblendd ymm2, ymm8, ymm15, 240
-	vmovdqu ymm8, YMMWORD PTR [rdi+2336]
-	vbroadcasti128 ymm15, XMMWORD PTR [rdi+4960]
-	vpblendd ymm3, ymm8, ymm15, 240
-	vmovdqu ymm8, YMMWORD PTR [rdi+2368]
-	vbroadcasti128 ymm15, XMMWORD PTR [rdi+4992]
-	vpblendd ymm4, ymm8, ymm15, 240
-	vmovdqu ymm8, YMMWORD PTR [rdi+2400]
-	vbroadcasti128 ymm15, XMMWORD PTR [rdi+5024]
-	vpblendd ymm5, ymm8, ymm15, 240
-	vmovdqu ymm8, YMMWORD PTR [rdi+2432]
-	vbroadcasti128 ymm15, XMMWORD PTR [rdi+5056]
-	vpblendd ymm6, ymm8, ymm15, 240
-	vmovdqu ymm8, YMMWORD PTR [rdi+2464]
-	vbroadcasti128 ymm15, XMMWORD PTR [rdi+5088]
-	vpblendd ymm7, ymm8, ymm15, 240
-	call {vg_p384_hcomb4_steptail_avx2}
+	call {vg_p384_hcomb4_step_avx2}
 21:
 	call {vg_p384_hcomb4_step_avx2}
 	cmp rbx, 15
