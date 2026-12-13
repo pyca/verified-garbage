@@ -349,9 +349,10 @@ theorem MStL.setLr {C : Nat} {p : PP} {L : Option (BitVec 64)} {mb N : Nat} {t :
       pr.n, pr.c3, pr.odd, pr.inv, pr.r1, pr.r9, pr.r10, pr.e, pr.l⟩, M.mb1, M.mb2, M.lw⟩
 
 /-- `phaseCall`'s last block: the link register back from the save area. -/
-theorem phaseExit_ok {C : Nat} {p : PP} {mb N : Nat} {res : Option (Bool × List Byte)} {v : BitVec 64}
-    {t : State} (h : MrEndL p (some v) mb N C res t) :
-    WP isa (.block (lrSlot ++ [.load .d .r0 .r12 152, .mtlr .r0])) t fun t' => t'.lr = v ∧ MrEnd p mb N C res t' := by
+theorem phaseExit_ok {C : Nat} {p : PP} {L : Option (BitVec 64)} {mb N : Nat} {res : Option (Bool × List Byte)}
+    {t : State} (h : MrEndL p L mb N C res t) :
+    WP isa (.block (lrSlot ++ [.load .d .r0 .r12 152, .mtlr .r0])) t fun t' =>
+      (∀ v, L = some v → t'.lr = v) ∧ MrEnd p mb N C res t' := by
   obtain ⟨M, h0, h1⟩ := h
   have hdn := M.st.dims.n
   have hb := M.st.dims.b1
@@ -365,20 +366,20 @@ theorem phaseExit_ok {C : Nat} {p : PP} {mb N : Nat} {res : Option (Bool × List
   have w0 : t.mem.readW (p.B + BitVec.ofNat 64 0) 64 = BitVec.ofNat 64 p.n := M.st.args.wsLen
   obtain l152 : InRegions (t.rd ++ t.wr) (off p.B (8 * p.n - 160 + 152)) 8 :=
     M.st.scr.ld (by simp only [PP.Z]; omega_arith)
-  obtain w152 : t.mem.readW (off p.B (8 * p.n - 160 + 152)) 64 = v := by rw [e8]; exact M.lw v rfl
   rw [show (lrSlot ++ [.load .d .r0 .r12 152, .mtlr .r0] : List Instr) = (lrSlot ++ [.load .d .r0 .r12 152]) ++
     [.mtlr .r0] by rw [List.append_assoc]; rfl, WP.block_append_iff]
-  refine WP.mono (WP.keep [.r12, .r0] (Q := fun u => u.gpr .r0 = v ∧ u.mem = t.mem)
+  refine WP.mono (WP.keep [.r12, .r0] (Q := fun u => u.gpr .r0 = t.mem.readW (off p.B (8 * p.n - 160 + 152)) 64 ∧
+      u.mem = t.mem)
     (by simp only [lrSlot, ldh, hWsLen, saveBytes]
-        prun [M.st.r31, l0, w0, Pub.ofNat_shl3, e1, l152, w152])
+        prun [M.st.r31, l0, w0, Pub.ofNat_shl3, e1, l152])
     (by decide)) fun u ⟨⟨u0, um⟩, ku⟩ => ?_
   apply WP.of_runBlock
   simp only [runBlock_cons, runStep_some, runBlock_nil, exec_mtlr, Option.some.injEq, exists_eq_left']
   rw [u0]
-  have Mu : MStL p (some v) mb N C u := M.frm (rs := []) (by rw [um]; exact Frm.refl _ _ _) (by simp) ku (by decide)
+  have Mu : MStL p L mb N C u := M.frm (rs := []) (by rw [um]; exact Frm.refl _ _ _) (by simp) ku (by decide)
     (ku.gpr _ (by decide)) (ku.gpr _ (by decide)) (ku.gpr _ (by decide))
-  have Mu' := Mu.setLr v
-  refine ⟨rfl, ⟨Mu'.st, Mu'.ph, Mu'.prep, Mu'.mb1, Mu'.mb2, fun _ hn => nomatch hn⟩, fun hr => ?_, fun b rest hr => ?_⟩
+  have Mu' := Mu.setLr (t.mem.readW (off p.B (8 * p.n - 160 + 152)) 64)
+  refine ⟨fun v hv => by rw [e8]; exact M.lw v hv, ⟨Mu'.st, Mu'.ph, Mu'.prep, Mu'.mb1, Mu'.mb2, fun _ hn => nomatch hn⟩, fun hr => ?_, fun b rest hr => ?_⟩
   · show u.mem.readW _ 64 = _; rw [um]; exact h0 hr
   · obtain ⟨a, ⟨k, hk, hr', hk'⟩⟩ := h1 b rest hr
     exact ⟨by show u.mem.readW _ 64 = _; rw [um]; exact a, k, hk, hr', by show u.mem.readW _ 64 = _; rw [um]; exact hk'⟩
@@ -392,7 +393,8 @@ theorem TCPre.coreCall {C : Nat} (R : RoundImpl) {p : PP} {mb N u : Nat} {s : St
   refine WP.seq (WP.mono (montPrep_mst ht.st ht.ph ht.mb1 ht.mb2 ht.n ht.odd ht.n3) fun t₂ ⟨M, hf, h152⟩ => ?_)
   have ML : MStL p (some s.callEntry.lr) mb N C t₂ := ⟨M.st, M.ph, M.prep, M.mb1, M.mb2, fun v hv => by
     obtain rfl := Option.some.inj hv; exact (ht.st.lwFrm hf).trans hlr⟩
-  exact WP.seq (WP.mono (millerRabin_ok R ht.bl ML (h152.trans ht.used) ht.ul) fun _ hE => phaseExit_ok hE)
+  exact WP.seq (WP.mono (millerRabin_ok R ht.bl ML (h152.trans ht.used) ht.ul) fun _ hE =>
+    WP.mono (phaseExit_ok hE) fun _ ⟨hl, h'⟩ => ⟨hl _ rfl, h'⟩)
 
 end VG.Proof.Ffdh.PPC64LE.ParameterCandidate
 
