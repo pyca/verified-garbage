@@ -15,16 +15,17 @@ before, are the modes (`Impl/Modes/RISCV64/Seq.lean`) over `dirCore`
 (`Ecb.lean`), the block function, with the encryption (CBC with its
 direction).
 
-`wideCore d`: the bitsliced ECB of the direction `d` (`Bitsliced.lean`) on
-the 64 blocks of its buffer, as a core for CBC and CFB decryption, whose
-blocks are deciphered independently (`Impl/Modes/RISCV64/Wide.lean`). The
-buffer is ECB's 64 state words, at slot 6 as `dirCore`'s one block is, so
-that ECB's working space starts there (`wideOff`) and its copy of the
-schedules is the block function's (`keyOff`); its masks and the registers
-it saves follow (slots 118 to 137), 138 slots in all, and two more for the
-call (`Core.shared`). `prepare` copies the schedules as `dirCore`'s does
-and stores the masks; `crypt` transposes the buffer, runs the three passes
-and transposes it back.
+`wideCore dec`: the bitsliced ECB (`Bitsliced.lean`) on the 64 blocks of
+its buffer, as a core for CBC (`dec`) and CFB decryption, whose blocks are
+deciphered independently (`Impl/Modes/RISCV64/Wide.lean`). The buffer is
+ECB's 64 state words, at slot 6 as `dirCore`'s one block is, so that ECB's
+working space starts there (`wideOff`) and its copy of the schedules is the
+block function's (`keyOff`); its masks and the registers it saves follow
+(slots 118 to 137), 138 slots in all, and two more for the call
+(`Core.shared`). `prepare` copies the schedules as the block function needs
+them, laid out for the direction `dec` (`layCopy`), and stores the masks;
+`crypt` transposes the buffer, runs the three passes and transposes it
+back, the same in both directions.
 
 The passes write every register but `a1`, `a2`, `s11` and their base
 (`s0`), and the calls of the passes and of the transposition write `ra`;
@@ -49,7 +50,6 @@ the schedules' slots before the masks. As on PPC64LE
 namespace VG.Impl.TripleDes.RISCV64
 
 open VG.RISCV64
-open VG.Spec.TripleDes (Direction)
 
 /-- ECB's base, as an offset from the frame's: the buffer. -/
 def wideOff : Nat := 8 * bufSlot
@@ -61,10 +61,11 @@ def wideSaved : List (Reg × Nat) :=
   [(.ra, 968), (.a0, 1032), (.s5, 976), (.s6, 984), (.s7, 992), (.s8, 1000), (.s9, 1008), (.s10, 1016), (.s11, 1024),
     (.s0, 1040)]
 
-/-- The schedules copied as the block function has them, and ECB's masks
-stored, with its base in `s0` meanwhile (the caller's in `t5`). -/
-def widePrepare : Prog isa :=
-  .seq modePrepare (.block ([movR .t5 Bitslice.base, .addi Bitslice.base sb wideOff] ++ Bitslice.storeMasks ++
+/-- The schedules copied as the block function has them, laid out for the
+direction `dec`, and ECB's masks stored, with its base in `s0` meanwhile
+(the caller's in `t5`). -/
+def widePrepare (dec : Bool) : Prog isa :=
+  .seq (modePrepare dec) (.block ([movR .t5 Bitslice.base, .addi Bitslice.base sb wideOff] ++ Bitslice.storeMasks ++
     ([movR Bitslice.base .t5] : List Instr)))
 
 /-- `a0` and the caller's registers to the working space, ECB's base, and
@@ -79,56 +80,56 @@ def wideOut : List Instr :=
     wideSaved.map (fun (r, o) => .load .d r Bitslice.base o)
 
 /-- The buffer's 64 blocks, transposed, through the three passes, and back. -/
-def wideCrypt (d : Direction) : Prog isa :=
-  .seq (.block wideIn) (.seq Bitslice.transposeCall (.seq (Bitslice.passes d)
+def wideCrypt : Prog isa :=
+  .seq (.block wideIn) (.seq Bitslice.transposeCall (.seq Bitslice.passes
     (.seq Bitslice.transposeCall (.block wideOut))))
 
-/-- Triple DES's core for the modes, in the direction `d`, on 64 blocks. -/
-def wideInline (d : Direction) : Modes.RISCV64.Core where
-  prepare := widePrepare
-  crypt := wideCrypt d
+/-- Triple DES's core for the modes, in the direction `dec`, on 64 blocks. -/
+def wideInline (dec : Bool) : Modes.RISCV64.Core where
+  prepare := widePrepare dec
+  crypt := wideCrypt
   total := 138
   buf := bufSlot
   G := 64
   bw := 2
 
-/-- The core on 64 blocks, its preparation and its batch called. -/
-def wideCore (d : Direction) : Modes.RISCV64.Core :=
-  (wideInline d).shared "vg_triple_des_modes_prepare"
-    ("vg_triple_des_modes_crypt_" ++ (if d = .encrypt then "encrypt" else "decrypt"))
+/-- The core on 64 blocks, its preparation and its batch called: the batch
+is the same function in both directions. -/
+def wideCore (dec : Bool) : Modes.RISCV64.Core :=
+  (wideInline dec).shared (if dec then "vg_triple_des_modes_prepare_decrypt" else "vg_triple_des_modes_prepare")
+    "vg_triple_des_modes_crypt"
 
-/-- The block function of the direction `d` on the wide core's first block,
-called: `vg_triple_des_block_encrypt` or `_decrypt`, which the modes of one
-block at a time call too (`dirCore`), with the caller's return address in the
-slot where the wide core's batch call keeps it. -/
-def wideOne (d : Direction) : Prog isa :=
-  Modes.RISCV64.sharedCall ("vg_triple_des_block_" ++ (if d = .encrypt then "encrypt" else "decrypt"))
-    (block d sb bufOff) (wideInline d).total
+/-- The block function on the wide core's first block, called:
+`vg_triple_des_block`, which the modes of one block at a time call too
+(`dirCore`), with the caller's return address in the slot where the wide
+core's batch call keeps it. -/
+def wideOne : Prog isa :=
+  Modes.RISCV64.sharedCall "vg_triple_des_block" (block sb bufOff) (wideInline false).total
 
 /-- The groups of the wide modes, `2 ^ lg` blocks for each `lg` in turn. -/
 def levels : List Nat := [6, 5, 4, 3, 2]
 
 /-- `vg_triple_des_cbc_encrypt_chained`. -/
-def cbcEncryptChained : Prog isa := (dirCore .encrypt).seq (Modes.Mode.cbcEncChained 2)
+def cbcEncryptChained : Prog isa := dirCore.seq (Modes.Mode.cbcEncChained 2)
 
 /-- `vg_triple_des_cbc_decrypt_chained`. -/
 def cbcDecryptChained : Prog isa :=
-  (wideCore .decrypt).seqLevelsWith (wideOne .decrypt) levels (Modes.Mode.cbcDecChained 2)
+  (wideCore true).seqLevelsWith wideOne levels (Modes.Mode.cbcDecChained 2)
 
 /-- `vg_triple_des_ofb`. -/
-def ofb : Prog isa := (dirCore .encrypt).seq (Modes.Mode.ofb 2)
+def ofb : Prog isa := dirCore.seq (Modes.Mode.ofb 2)
 
 /-- `vg_triple_des_cfb64_encrypt`. -/
-def cfbEncrypt : Prog isa := (dirCore .encrypt).seq (Modes.Mode.cfbEnc 2)
+def cfbEncrypt : Prog isa := dirCore.seq (Modes.Mode.cfbEnc 2)
 
 /-- `vg_triple_des_cfb64_decrypt`. -/
 def cfbDecrypt : Prog isa :=
-  (wideCore .encrypt).seqLevelsWith (wideOne .encrypt) levels (Modes.Mode.cfbDecEarly 2)
+  (wideCore false).seqLevelsWith wideOne levels (Modes.Mode.cfbDecEarly 2)
 
 /-- `vg_triple_des_cfb8_encrypt`. -/
-def cfb8Encrypt : Prog isa := (dirCore .encrypt).seq (Modes.Mode.cfb8Enc 2)
+def cfb8Encrypt : Prog isa := dirCore.seq (Modes.Mode.cfb8Enc 2)
 
 /-- `vg_triple_des_cfb8_decrypt`. -/
-def cfb8Decrypt : Prog isa := (dirCore .encrypt).seq (Modes.Mode.cfb8Dec 2)
+def cfb8Decrypt : Prog isa := dirCore.seq (Modes.Mode.cfb8Dec 2)
 
 end VG.Impl.TripleDes.RISCV64

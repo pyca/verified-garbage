@@ -3,9 +3,11 @@ module
 public import VerifiedGarbage.Impl.Ecdsa.RISCV64.CombS
 
 /-!
-# The comb with a short top comb, for a curve whose last addition can fail
+# The comb with a short top comb: its rounds as one loop, and the fix of its last addition
 
-`CombS.Cfg.combFn`'s comb, whose last addition is exact unless `k ≡ d (mod n)`
+The comb's body with its two rounds as one loop over one copy of each entry's code
+(`bodyG`; `bodyF` for a top comb as wide as the others), and its functions (`combFnG`,
+`combFnXG`, `combFnXF`). The comb's last addition is exact unless `k ≡ d (mod n)`
 for the bottom comb's round-0 digit `d` (`gamb_last`). For a curve whose
 table has scalars `k < n` that make it fail, `e` and `n - e` (the curve's
 proof shows there are no others), with `[e]G = (x, y)`: after the comb, `R`
@@ -49,13 +51,6 @@ def fix (e x y : Nat) : List Instr :=
   sel c.n (c.sl RX) (c.sl RX) (c.sl DX) ++ sel c.n (c.sl RY) (c.sl RY) (c.sl DY) ++
   sel c.n (c.sl RZ) (c.sl RZ) (c.sl ONEP)
 
-/-- `combFn`, its body followed by `fix`. -/
-def combFnX (sym : String) (w J w' c0 e x y : Nat) : Prog isa :=
-  .seq (.block ([.lla .t0 sym] ++ sdAt .s0 .a0 c.mulSave ++ sdAt .s1 .a0 (c.mulSave + 8) ++
-    sdAt .ra .a0 (c.mulSave + 16) ++ sdAt .s4 .a0 (c.mulSave + 24) ++ [.addi .s0 .a0 0, .addi .s4 .t0 0])) <|
-  .seq (.seq (body c w J w' c0) (.block (fix c e x y))) (.block (ldAt .ra .s0 (c.mulSave + 16) ++
-    ldAt .s4 .s0 (c.mulSave + 24) ++ ldAt .s1 .s0 (c.mulSave + 8) ++ ldAt .s0 .s0 c.mulSave))
-
 /-! ### The rounds one loop, the top comb a full comb
 
 For a top comb as wide as the others (`w' = w`), the top comb of round `i` is comb `J` of the
@@ -97,11 +92,49 @@ def bodyF (w J c0 : Nat) : Prog isa :=
   .seq (.loop (stepF c w J) more) <|
   .seq (fprog c.FP (ztohIP (acc c) (c.sl TX))) (.block (zeroFix c))
 
-/-- `combFnX`, its body `bodyF`. -/
+/-- `combFnXG`, its body `bodyF`. -/
 def combFnXF (sym : String) (w J c0 e x y : Nat) : Prog isa :=
   .seq (.block ([.lla .t0 sym] ++ sdAt .s0 .a0 c.mulSave ++ sdAt .s1 .a0 (c.mulSave + 8) ++
     sdAt .ra .a0 (c.mulSave + 16) ++ sdAt .s4 .a0 (c.mulSave + 24) ++ [.addi .s0 .a0 0, .addi .s4 .t0 0])) <|
   .seq (.seq (bodyF c w J c0) (.block (fix c e x y))) (.block (ldAt .ra .s0 (c.mulSave + 16) ++
+    ldAt .s4 .s0 (c.mulSave + 24) ++ ldAt .s1 .s0 (c.mulSave + 8) ++ ldAt .s0 .s0 c.mulSave))
+
+/-! ### The rounds one loop, the top comb narrower
+
+For a top comb of `w' < w` teeth, the loop of `stepF` with comb `J` of each round the top comb:
+its first bit `2 w J + i` and its row, the table's `J`th, at `J` rows of `w` teeth, are what
+`combOf` and `rowOf` give for comb `J`, and its entry is of `w'` teeth (`top`'s). Two copies of the
+entry's code, one of each width. -/
+
+/-- `stepF`, comb `J` of a round the top comb's entry of `w'` teeth. -/
+def stepG (w J w' : Nat) : Prog isa :=
+  .seq (.block (decCounter :: combOf J ++ [.li .t3 ((2 * w : Nat) : Int), .mul .t0 .t2 .t3, .add .t0 .t0 .t1,
+    .li .t3 (J : Nat)])) <|
+  .seq (.ite (.eq .t2 .t3) (entry c w' (rowOf c w J)) (entry c w (rowOf c w J))) <|
+  .seq (.block [.li .t1 ((2 * J + 1 : Nat) : Int)]) <|
+  .seq (.ite (.eq ctr .t1) (.block (load c)) (madd c)) <|
+  .seq (.block [.li .t1 ((J + 1 : Nat) : Int)]) <|
+  .ite (.eq ctr .t1) (fprog c.FP (dblZAIP c.rcbSlots (acc c) (c.sl TX))) (.block [])
+
+/-- `body`, its rounds one loop (`stepG`). -/
+def bodyG (w J w' c0 : Nat) : Prog isa :=
+  .seq (.block (CombH.Cfg.prep c c0)) <| .seq (.block [.li ctr ((2 * (J + 1) : Nat) : Int)]) <|
+  .seq (.loop (stepG c w J w') more) <|
+  .seq (fprog c.FP (ztohIP (acc c) (c.sl TX))) (.block (zeroFix c))
+
+/-- `vg_<curve>_mul_g(ws = a0)`: the table's address (`lla`, first, into `t0`, then `s4`), `s0`,
+`s1`, `s4` and `ra` kept around the body (`bodyG`), with the working space's base in `s0`. -/
+def combFnG (sym : String) (w J w' c0 : Nat) : Prog isa :=
+  .seq (.block ([.lla .t0 sym] ++ sdAt .s0 .a0 c.mulSave ++ sdAt .s1 .a0 (c.mulSave + 8) ++
+    sdAt .ra .a0 (c.mulSave + 16) ++ sdAt .s4 .a0 (c.mulSave + 24) ++ [.addi .s0 .a0 0, .addi .s4 .t0 0])) <|
+  .seq (bodyG c w J w' c0) (.block (ldAt .ra .s0 (c.mulSave + 16) ++ ldAt .s4 .s0 (c.mulSave + 24) ++
+    ldAt .s1 .s0 (c.mulSave + 8) ++ ldAt .s0 .s0 c.mulSave))
+
+/-- `combFnG`, its body followed by `fix`. -/
+def combFnXG (sym : String) (w J w' c0 e x y : Nat) : Prog isa :=
+  .seq (.block ([.lla .t0 sym] ++ sdAt .s0 .a0 c.mulSave ++ sdAt .s1 .a0 (c.mulSave + 8) ++
+    sdAt .ra .a0 (c.mulSave + 16) ++ sdAt .s4 .a0 (c.mulSave + 24) ++ [.addi .s0 .a0 0, .addi .s4 .t0 0])) <|
+  .seq (.seq (bodyG c w J w' c0) (.block (fix c e x y))) (.block (ldAt .ra .s0 (c.mulSave + 16) ++
     ldAt .s4 .s0 (c.mulSave + 24) ++ ldAt .s1 .s0 (c.mulSave + 8) ++ ldAt .s0 .s0 c.mulSave))
 
 end Cfg

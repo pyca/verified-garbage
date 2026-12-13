@@ -80,7 +80,7 @@ vg_triple_des_cbc_encrypt_chained:
 	addi t6, s4, 2032
 	addi t6, t6, -1088
 	sd ra, 0(t6)
-	call {vg_triple_des_block_encrypt}
+	call {vg_triple_des_block}
 	addi t6, s4, 2032
 	addi t6, t6, -1088
 	ld ra, 0(t6)
@@ -123,7 +123,7 @@ vg_triple_des_cbc_encrypt_chained:
 	addi t6, s4, 2032
 	addi t6, t6, -1088
 	sd ra, 0(t6)
-	call {vg_triple_des_block_encrypt}
+	call {vg_triple_des_block}
 	addi t6, s4, 2032
 	addi t6, t6, -1088
 	ld ra, 0(t6)
@@ -246,7 +246,7 @@ vg_triple_des_cbc_decrypt_chained:
 	addi t6, s4, 2032
 	addi t6, t6, -928
 	sd ra, 0(t6)
-	call {vg_triple_des_modes_prepare}
+	call {vg_triple_des_modes_prepare_decrypt}
 	addi t6, s4, 2032
 	addi t6, t6, -928
 	ld ra, 0(t6)
@@ -288,7 +288,7 @@ vg_triple_des_cbc_decrypt_chained:
 	addi t6, s4, 2032
 	addi t6, t6, -928
 	sd ra, 0(t6)
-	call {vg_triple_des_modes_crypt_decrypt}
+	call {vg_triple_des_modes_crypt}
 	addi t6, s4, 2032
 	addi t6, t6, -928
 	ld ra, 0(t6)
@@ -387,7 +387,7 @@ vg_triple_des_cbc_decrypt_chained:
 	addi t6, s4, 2032
 	addi t6, t6, -928
 	sd ra, 0(t6)
-	call {vg_triple_des_modes_crypt_decrypt}
+	call {vg_triple_des_modes_crypt}
 	addi t6, s4, 2032
 	addi t6, t6, -928
 	ld ra, 0(t6)
@@ -486,7 +486,7 @@ vg_triple_des_cbc_decrypt_chained:
 	addi t6, s4, 2032
 	addi t6, t6, -928
 	sd ra, 0(t6)
-	call {vg_triple_des_modes_crypt_decrypt}
+	call {vg_triple_des_modes_crypt}
 	addi t6, s4, 2032
 	addi t6, t6, -928
 	ld ra, 0(t6)
@@ -585,7 +585,7 @@ vg_triple_des_cbc_decrypt_chained:
 	addi t6, s4, 2032
 	addi t6, t6, -928
 	sd ra, 0(t6)
-	call {vg_triple_des_modes_crypt_decrypt}
+	call {vg_triple_des_modes_crypt}
 	addi t6, s4, 2032
 	addi t6, t6, -928
 	ld ra, 0(t6)
@@ -684,7 +684,7 @@ vg_triple_des_cbc_decrypt_chained:
 	addi t6, s4, 2032
 	addi t6, t6, -928
 	sd ra, 0(t6)
-	call {vg_triple_des_modes_crypt_decrypt}
+	call {vg_triple_des_modes_crypt}
 	addi t6, s4, 2032
 	addi t6, t6, -928
 	ld ra, 0(t6)
@@ -774,7 +774,7 @@ vg_triple_des_cbc_decrypt_chained:
 	addi t6, s4, 2032
 	addi t6, t6, -928
 	sd ra, 0(t6)
-	call {vg_triple_des_block_decrypt}
+	call {vg_triple_des_block}
 	addi t6, s4, 2032
 	addi t6, t6, -928
 	ld ra, 0(t6)
@@ -848,7 +848,7 @@ vg_triple_des_cbc_decrypt_chained:
 	addi t6, s4, 2032
 	addi t6, t6, -928
 	sd ra, 0(t6)
-	call {vg_triple_des_modes_crypt_decrypt}
+	call {vg_triple_des_modes_crypt}
 	addi t6, s4, 2032
 	addi t6, t6, -928
 	ld ra, 0(t6)
@@ -899,7 +899,7 @@ vg_triple_des_cbc_decrypt_chained:
 	addi t6, s4, 2032
 	addi t6, t6, -928
 	sd ra, 0(t6)
-	call {vg_triple_des_modes_crypt_decrypt}
+	call {vg_triple_des_modes_crypt}
 	addi t6, s4, 2032
 	addi t6, t6, -928
 	ld ra, 0(t6)
@@ -950,7 +950,7 @@ vg_triple_des_cbc_decrypt_chained:
 	addi t6, s4, 2032
 	addi t6, t6, -928
 	sd ra, 0(t6)
-	call {vg_triple_des_modes_crypt_decrypt}
+	call {vg_triple_des_modes_crypt}
 	addi t6, s4, 2032
 	addi t6, t6, -928
 	ld ra, 0(t6)
@@ -1001,7 +1001,7 @@ vg_triple_des_cbc_decrypt_chained:
 	addi t6, s4, 2032
 	addi t6, t6, -928
 	sd ra, 0(t6)
-	call {vg_triple_des_modes_crypt_decrypt}
+	call {vg_triple_des_modes_crypt}
 	addi t6, s4, 2032
 	addi t6, t6, -928
 	ld ra, 0(t6)
@@ -1052,7 +1052,7 @@ vg_triple_des_cbc_decrypt_chained:
 	addi t6, s4, 2032
 	addi t6, t6, -928
 	sd ra, 0(t6)
-	call {vg_triple_des_modes_crypt_decrypt}
+	call {vg_triple_des_modes_crypt}
 	addi t6, s4, 2032
 	addi t6, t6, -928
 	ld ra, 0(t6)
@@ -1094,7 +1094,7 @@ vg_triple_des_cbc_decrypt_chained:
 	addi t6, s4, 2032
 	addi t6, t6, -928
 	sd ra, 0(t6)
-	call {vg_triple_des_block_decrypt}
+	call {vg_triple_des_block}
 	addi t6, s4, 2032
 	addi t6, t6, -928
 	ld ra, 0(t6)

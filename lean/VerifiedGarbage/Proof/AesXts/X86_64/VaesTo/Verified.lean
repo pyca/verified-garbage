@@ -66,7 +66,7 @@ theorem agree {enc : Bool} {s₁ s₂ : State} (h₁ : (To.xtsToX86_64 enc).pre 
   obtain ⟨e1, e2, e3, e4, e5, e6, e7, e8⟩ := hq
   refine ⟨⟨fun r hr => ?_, fun hf => by cases hf⟩, fun _ => ?_, wf p₁, wf p₂,
     fun sl hsl => absurd hsl (by simp [τ₀]), fun sl hsl => absurd hsl (by simp [τ₀]),
-    X86_64.Taint.noLo, X86_64.Taint.noXr⟩
+    X86_64.Taint.noLo, X86_64.Taint.noXr, X86_64.Taint.noKr⟩
   · simp only [τ₀, RegSet.mem_ofList, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> with_reducible assumption
   · rw [p₁.wr, p₂.wr]; simp only [ivR, dataR, scrR, Iv, Dp, N, S]; rw [e3, e5, e6, e7]

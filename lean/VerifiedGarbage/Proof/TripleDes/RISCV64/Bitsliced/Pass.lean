@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.TripleDes.Bitslice.Tdea
+public import VerifiedGarbage.Proof.TripleDes.Laid
 public import VerifiedGarbage.Proof.TripleDes.Core
 import VerifiedGarbage.Proof.TripleDes.Schedule
 import VerifiedGarbage.Proof.Framework.RISCV64.Exec
@@ -473,12 +474,13 @@ end
 # Bitsliced DES rounds and passes on RISC-V
 
 `round_ok`: the code of a round loads the round key at the key pointer `a3`
-into `a5`, steps the pointer by `δ d` (8 or −8) and does to the state words
-what `roundW` does with the key's low 48 bits. `pass_ok`: a pass points
-`a3` at its first key in the schedules' copy (`schedOff`), runs eight pairs
-of rounds (counted down in `a4`) and exchanges the halves: what `passW`
-does with the component schedule. `passes_ok`: the three passes do what
-`tdeaW` does.
+into `a5`, steps the pointer by `δ` (8) and does to the state words what
+`roundW` does with the key's low 48 bits. `pass_ok`: a pass from `a3` at
+component `c`'s first key in the schedules' copy (`schedOff`) runs eight
+pairs of rounds (counted down in `a4`) and exchanges the halves: what
+`passW` does with the component schedule, in order; it leaves `a3` at the
+next component's first key. `passes_ok`: the three passes do what `fwdW`
+does (`Proof/TripleDes/Laid.lean`).
 -/
 
 -- separate module: builds in parallel with `Transpose`, which does not import it
@@ -494,7 +496,7 @@ open VG.Proof.TripleDes (roundKey componentSchedule_readW)
 open VG.RISCV64.Straight (wordAddr wordAddr_al)
 
 /-- The key pointer's step. -/
-def δ (d : Direction) : BitVec 64 := BitVec.ofInt 64 (if d = .encrypt then 8 else -8)
+def δ : BitVec 64 := BitVec.ofInt 64 8
 
 /-- The schedules' copy. -/
 def schedA (s : State) : Addr := s.gpr .s0 + BitVec.ofNat 64 schedOff
@@ -537,17 +539,16 @@ theorem stR_congr {s s' : State} (hb : s'.gpr .s0 = s.gpr .s0) : stR s' = stR s 
 
 /-! ## A round -/
 
-theorem keyLoad_ok (d : Direction) {s : State} (h : Room s) {A : Addr} (hA : s.gpr .a3 = A)
+theorem keyLoad_ok {s : State} (h : Room s) {A : Addr} (hA : s.gpr .a3 = A)
     (hk : KeyAt s A) :
-    ∃ s', runBlock isa (keyLoad d) s = some s' ∧ s'.gpr .a5 = s.mem.readW A 64 ∧
-      s'.gpr .a3 = A + δ d ∧ (∀ r, r ≠ .a5 → r ≠ .a3 → s'.gpr r = s.gpr r) ∧
+    ∃ s', runBlock isa keyLoad s = some s' ∧ s'.gpr .a5 = s.mem.readW A 64 ∧
+      s'.gpr .a3 = A + δ ∧ (∀ r, r ≠ .a5 → r ≠ .a3 → s'.gpr r = s.gpr r) ∧
       s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp := by
   have e₁ := exec_load_d (s := s) (t := .a5) (n := .a3) (off := 0) (by decide)
     (by rw [hA]; exact keyAt_al h hk) (by rw [hA]; exact keyAt_rd h hk)
   let s₁ := s.write .a5 (s.mem.readW (s.gpr .a3 + BitVec.ofNat 64 0) 64)
-  have e₂ := exec_addi (s := s₁) (d := .a3) (n := .a3) (imm := if d = .encrypt then 8 else -8)
-    (by cases d <;> decide)
-  let s₂ := s₁.write .a3 (s₁.gpr .a3 + BitVec.ofInt 64 (if d = .encrypt then 8 else -8))
+  have e₂ := exec_addi (s := s₁) (d := .a3) (n := .a3) (imm := 8) (by decide)
+  let s₂ := s₁.write .a3 (s₁.gpr .a3 + BitVec.ofInt 64 8)
   have g3 : s₁.gpr .a3 = s.gpr .a3 := by simp [s₁, RegUpd.gpr_write]
   refine ⟨s₂, ?_, ?_, ?_, fun r h5 h3 => ?_, rfl, rfl, rfl, rfl⟩
   · rw [keyLoad, runBlock_cons, show key = .a5 from rfl, show keyPtr = .a3 from rfl, e₁, runStep_some,
@@ -584,18 +585,18 @@ theorem stepsCode_ok (ρ : Role) (k : BitVec 48) {n : Nat} (hn : n ≤ 8) {s : S
       exact VG.Proof.TripleDes.Bitslice.step_congr ρ k (by omega_using [hn]) w₁ (w₁ x hx)
     · rw [stR_congr g0] at f₂; exact f₁.trans f₂
 
-theorem round_eq (d : Direction) (ρ : Role) : round d ρ = keyLoad d ++ stepsCode ρ 8 := rfl
+theorem round_eq (ρ : Role) : round ρ = keyLoad ++ stepsCode ρ 8 := rfl
 
 /-- The registers a round leaves alone. -/
 def roundKept : List Reg := [.s0, .a1, .a2, .a4, .s11, .ra]
 
-theorem round_ok (d : Direction) (ρ : Role) {s : State} (h : Room s) {A : Addr} (hA : s.gpr .a3 = A)
+theorem round_ok (ρ : Role) {s : State} (h : Room s) {A : Addr} (hA : s.gpr .a3 = A)
     (hk : KeyAt s A) :
-    ∃ s', runBlock isa (round d ρ) s = some s' ∧
+    ∃ s', runBlock isa (round ρ) s = some s' ∧
       (∀ x < 64, words s' x = roundW ρ ((s.mem.readW A 64).setWidth 48) (words s) x) ∧
-      s'.gpr .a3 = A + δ d ∧ (∀ r ∈ roundKept, s'.gpr r = s.gpr r) ∧
+      s'.gpr .a3 = A + δ ∧ (∀ r ∈ roundKept, s'.gpr r = s.gpr r) ∧
       s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp ∧ Frame [stR s] s.mem s'.mem := by
-  obtain ⟨s₁, run₁, k₁, p₁, o₁, m₁, rd₁, wr₁, sp₁⟩ := keyLoad_ok d h hA hk
+  obtain ⟨s₁, run₁, k₁, p₁, o₁, m₁, rd₁, wr₁, sp₁⟩ := keyLoad_ok h hA hk
   have g0 : s₁.gpr .s0 = s.gpr .s0 := o₁ _ (by decide) (by decide)
   obtain ⟨s₂, run₂, w₂, k₂, rd₂, wr₂, sp₂, f₂⟩ :=
     stepsCode_ok ρ ((s.mem.readW A 64).setWidth 48) (Nat.le_refl 8) (h.congr g0 wr₁)
@@ -613,26 +614,26 @@ theorem round_ok (d : Direction) (ρ : Role) {s : State} (h : Room s) {A : Addr}
 
 /-! ## Pairs of rounds -/
 
-theorem roundPair_eq (d : Direction) :
-    roundPair d = round d .ba ++ (round d .ab ++ ([.addi pairs pairs (-1)] : List Instr)) := by
+theorem roundPair_eq :
+    roundPair = round .ba ++ (round .ab ++ ([.addi pairs pairs (-1)] : List Instr)) := by
   simp only [roundPair, List.append_assoc]
 
 theorem Frame.readKey {s : State} (h : Room s) {A : Addr} (hk : KeyAt s A) {m : Mem}
     (hf : Frame [stR s] s.mem m) : m.readW A 64 = s.mem.readW A 64 :=
   hf.readW (Region.contains_self A 8) (by simpa using keyAt_apart h hk) (by decide)
 
-theorem roundPair_ok (d : Direction) {s : State} (h : Room s) {A : Addr} (hA : s.gpr .a3 = A)
-    (hk₁ : KeyAt s A) (hk₂ : KeyAt s (A + δ d)) :
-    ∃ s', runBlock isa (roundPair d) s = some s' ∧
-      (∀ x < 64, words s' x = roundW .ab ((s.mem.readW (A + δ d) 64).setWidth 48)
+theorem roundPair_ok {s : State} (h : Room s) {A : Addr} (hA : s.gpr .a3 = A)
+    (hk₁ : KeyAt s A) (hk₂ : KeyAt s (A + δ)) :
+    ∃ s', runBlock isa roundPair s = some s' ∧
+      (∀ x < 64, words s' x = roundW .ab ((s.mem.readW (A + δ) 64).setWidth 48)
         (roundW .ba ((s.mem.readW A 64).setWidth 48) (words s)) x) ∧
-      s'.gpr .a3 = A + δ d + δ d ∧ s'.gpr .a4 = s.gpr .a4 + BitVec.ofInt 64 (-1) ∧
+      s'.gpr .a3 = A + δ + δ ∧ s'.gpr .a4 = s.gpr .a4 + BitVec.ofInt 64 (-1) ∧
       (∀ r ∈ [Reg.s0, .a1, .a2, .s11, .ra], s'.gpr r = s.gpr r) ∧
       s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp ∧ Frame [stR s] s.mem s'.mem := by
-  obtain ⟨s₁, run₁, w₁, p₁, k₁, rd₁, wr₁, sp₁, f₁⟩ := round_ok d .ba h hA hk₁
+  obtain ⟨s₁, run₁, w₁, p₁, k₁, rd₁, wr₁, sp₁, f₁⟩ := round_ok .ba h hA hk₁
   have g0 : s₁.gpr .s0 = s.gpr .s0 := k₁ _ (by decide)
   have h₁ := h.congr g0 wr₁
-  obtain ⟨s₂, run₂, w₂, p₂, k₂, rd₂, wr₂, sp₂, f₂⟩ := round_ok d .ab h₁ p₁ (hk₂.congr g0)
+  obtain ⟨s₂, run₂, w₂, p₂, k₂, rd₂, wr₂, sp₂, f₂⟩ := round_ok .ab h₁ p₁ (hk₂.congr g0)
   have e₃ := exec_addi (s := s₂) (d := .a4) (n := .a4) (imm := -1) (by decide)
   have g4 : s₂.gpr .a4 = s.gpr .a4 := by rw [k₂ _ (by decide), k₁ _ (by decide)]
   refine ⟨s₂.write .a4 (s₂.gpr .a4 + BitVec.ofInt 64 (-1)), ?_, fun x hx => ?_, ?_, ?_, fun r hr => ?_,
@@ -656,20 +657,12 @@ theorem roundPair_ok (d : Direction) {s : State} (h : Room s) {A : Addr} (hA : s
 
 /-! ## A pass -/
 
-/-- The offset in the schedules' copy of a pass's first key. -/
-def kOff (c : Nat) (d : Direction) : Nat := 128 * c + if d = .encrypt then 0 else 120
+/-- The offset in the schedules' copy of component `c`'s first key. -/
+def kOff (c : Nat) : Nat := 128 * c
 
-/-- The word of the component that is round `r`'s key. -/
-def ix (d : Direction) (r : Nat) : Nat := if d = .encrypt then r else 15 - r
-
-theorem kaddr : ∀ c < 3, ∀ d : Direction, ∀ r < 16,
-    BitVec.ofNat 64 (kOff c d) + BitVec.ofNat 64 r * δ d = BitVec.ofNat 64 (8 * (16 * c + ix d r)) := by
-  intro c hc d r hr
-  cases d
-  · exact (by decide : ∀ c < 3, ∀ r < 16, BitVec.ofNat 64 (kOff c .encrypt) + BitVec.ofNat 64 r * δ .encrypt =
-      BitVec.ofNat 64 (8 * (16 * c + ix .encrypt r))) c hc r hr
-  · exact (by decide : ∀ c < 3, ∀ r < 16, BitVec.ofNat 64 (kOff c .decrypt) + BitVec.ofNat 64 r * δ .decrypt =
-      BitVec.ofNat 64 (8 * (16 * c + ix .decrypt r))) c hc r hr
+theorem kaddr : ∀ c < 3, ∀ r < 16,
+    BitVec.ofNat 64 (kOff c) + BitVec.ofNat 64 r * δ = BitVec.ofNat 64 (8 * (16 * c + r)) := by
+  decide
 
 theorem kptr_succ (a₀ δ : Addr) (r : Nat) :
     a₀ + BitVec.ofNat 64 r * δ + δ = a₀ + BitVec.ofNat 64 (r + 1) * δ := by
@@ -680,48 +673,53 @@ theorem kptr_succ (a₀ δ : Addr) (r : Nat) :
 def keyOf (m : Mem) (P δ : Addr) (r : Nat) : BitVec 48 :=
   (m.readW (P + BitVec.ofNat 64 r * δ) 64).setWidth 48
 
-/-- The pass's first key's address. -/
-def passP (s : State) (c : Nat) (d : Direction) : Addr := schedA s + BitVec.ofNat 64 (kOff c d)
+/-- Component `c`'s first key's address. -/
+def passP (s : State) (c : Nat) : Addr := schedA s + BitVec.ofNat 64 (kOff c)
 
-theorem passKeyAt {s : State} {c : Nat} (hc : c < 3) (d : Direction) {r : Nat} (hr : r < 16) :
-    KeyAt s (passP s c d + BitVec.ofNat 64 r * δ d) := by
-  refine ⟨16 * c + ix d r, by unfold ix; split <;> omega_arith, ?_⟩
-  rw [passP, BitVec.add_assoc, kaddr c hc d r hr]
+theorem passP_succ (s : State) (c : Nat) :
+    passP s c + BitVec.ofNat 64 16 * δ = passP s (c + 1) := by
+  simp only [passP, kOff, BitVec.add_assoc]
+  congr 1
+  rw [show BitVec.ofNat 64 16 * δ = BitVec.ofNat 64 128 from rfl, BitVec.ofNat_add_ofNat]
+  exact congrArg (BitVec.ofNat 64) (by omega_using [])
 
-theorem keyOf_pass (m : Mem) (s : State) {c : Nat} (hc : c < 3) (d : Direction) {r : Nat} (hr : r < 16) :
-    keyOf m (passP s c d) (δ d) r = roundKey (componentSchedule (scheduleAt m (schedA s)) c) d r := by
-  have hi : ix d r < 16 := by unfold ix; split <;> omega_arith
-  unfold roundKey
-  rw [show (if d = .encrypt then r else 15 - r) = ix d r from rfl, componentSchedule_readW m _ _ _ hc hi, keyOf, passP, BitVec.add_assoc, kaddr c hc d r hr]
+theorem passKeyAt {s : State} {c : Nat} (hc : c < 3) {r : Nat} (hr : r < 16) :
+    KeyAt s (passP s c + BitVec.ofNat 64 r * δ) := by
+  refine ⟨16 * c + r, by omega_using [hc, hr], ?_⟩
+  rw [passP, BitVec.add_assoc, kaddr c hc r hr]
 
+theorem keyOf_pass (m : Mem) (s : State) {c : Nat} (hc : c < 3) {r : Nat} (hr : r < 16) :
+    keyOf m (passP s c) δ r = roundKey (componentSchedule (scheduleAt m (schedA s)) c) .encrypt r := by
+  rw [show roundKey (componentSchedule (scheduleAt m (schedA s)) c) .encrypt r =
+    (componentSchedule (scheduleAt m (schedA s)) c).getD r 0 from rfl, componentSchedule_readW m _ _ _ hc hr, keyOf, passP, BitVec.add_assoc, kaddr c hc r hr]
 
 /-- What the loop of pairs keeps after `m` pairs from `s₀`. -/
-structure PairInv (s₀ : State) (c : Nat) (d : Direction) (m : Nat) (s : State) : Prop where
+structure PairInv (s₀ : State) (c : Nat) (m : Nat) (s : State) : Prop where
   le : m ≤ 8
   s0 : s.gpr .s0 = s₀.gpr .s0
   a1 : s.gpr .a1 = s₀.gpr .a1
   a2 : s.gpr .a2 = s₀.gpr .a2
   s11 : s.gpr .s11 = s₀.gpr .s11
   ra : s.gpr .ra = s₀.gpr .ra
-  ptr : s.gpr .a3 = passP s₀ c d + BitVec.ofNat 64 (2 * m) * δ d
+  ptr : s.gpr .a3 = passP s₀ c + BitVec.ofNat 64 (2 * m) * δ
   cnt : s.gpr .a4 = BitVec.ofNat 64 (8 - m)
-  wds : ∀ x < 64, words s x = VG.Proof.TripleDes.Bitslice.pairs (keyOf s₀.mem (passP s₀ c d) (δ d)) m (words s₀) x
+  wds : ∀ x < 64, words s x = VG.Proof.TripleDes.Bitslice.pairs (keyOf s₀.mem (passP s₀ c) δ) m (words s₀) x
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
   sp : s.sp = s₀.sp
   frame : Frame [stR s₀] s₀.mem s.mem
 
-theorem pair_step {s₀ : State} (h₀ : Room s₀) {c : Nat} (hc : c < 3) {d : Direction} {m : Nat} (hm : m < 8)
-    {s : State} (I : PairInv s₀ c d m s) :
-    ∃ s', runBlock isa (roundPair d) s = some s' ∧ PairInv s₀ c d (m + 1) s' := by
+theorem pair_step {s₀ : State} (h₀ : Room s₀) {c : Nat} (hc : c < 3) {m : Nat} (hm : m < 8)
+    {s : State} (I : PairInv s₀ c m s) :
+    ∃ s', runBlock isa roundPair s = some s' ∧ PairInv s₀ c (m + 1) s' := by
   have h : Room s := h₀.congr I.s0 I.wr
-  have hk₁ := (passKeyAt (s := s₀) hc d (r := 2 * m) (by omega_using [hm])).congr I.s0
-  have hk₂ := (passKeyAt (s := s₀) hc d (r := 2 * m + 1) (by omega_using [hm])).congr I.s0
+  have hk₁ := (passKeyAt (s := s₀) hc (r := 2 * m) (by omega_using [hm])).congr I.s0
+  have hk₂ := (passKeyAt (s := s₀) hc (r := 2 * m + 1) (by omega_using [hm])).congr I.s0
   rw [← kptr_succ] at hk₂
-  obtain ⟨s', run, w, p3, p4, k, rd, wr, sp, f⟩ := roundPair_ok d h I.ptr hk₁ hk₂
-  have rk : ∀ r < 16, s.mem.readW (passP s₀ c d + BitVec.ofNat 64 r * δ d) 64 =
-      s₀.mem.readW (passP s₀ c d + BitVec.ofNat 64 r * δ d) 64 := fun r hr => by
-    have := Frame.readKey h₀ (passKeyAt (s := s₀) hc d hr) I.frame
+  obtain ⟨s', run, w, p3, p4, k, rd, wr, sp, f⟩ := roundPair_ok h I.ptr hk₁ hk₂
+  have rk : ∀ r < 16, s.mem.readW (passP s₀ c + BitVec.ofNat 64 r * δ) 64 =
+      s₀.mem.readW (passP s₀ c + BitVec.ofNat 64 r * δ) 64 := fun r hr => by
+    have := Frame.readKey h₀ (passKeyAt (s := s₀) hc hr) I.frame
     exact this
   refine ⟨s', run, ⟨by omega_using [hm], (k _ (by decide)).trans I.s0, (k _ (by decide)).trans I.a1,
     (k _ (by decide)).trans I.a2, (k _ (by decide)).trans I.s11, (k _ (by decide)).trans I.ra, ?_, ?_,
@@ -730,8 +728,8 @@ theorem pair_step {s₀ : State} (h₀ : Room s₀) {c : Nat} (hc : c < 3) {d : 
   · rw [p4, I.cnt]
     exact (by decide : ∀ m < 8, BitVec.ofNat 64 (8 - m) + BitVec.ofInt 64 (-1) =
       BitVec.ofNat 64 (8 - (m + 1))) m hm
-  · have e : passP s₀ c d + BitVec.ofNat 64 (2 * m) * δ d + δ d =
-        passP s₀ c d + BitVec.ofNat 64 (2 * m + 1) * δ d := kptr_succ _ _ _
+  · have e : passP s₀ c + BitVec.ofNat 64 (2 * m) * δ + δ =
+        passP s₀ c + BitVec.ofNat 64 (2 * m + 1) * δ := kptr_succ _ _ _
     rw [w x hx, e, rk _ (by omega_using [hm]), rk _ (by omega_using [hm])]
     simp only [VG.Proof.TripleDes.Bitslice.pairs]
     exact VG.Proof.TripleDes.Bitslice.roundW_congr .ab _
@@ -739,10 +737,10 @@ theorem pair_step {s₀ : State} (h₀ : Room s₀) {c : Nat} (hc : c < 3) {d : 
   · have := I.frame.trans (by rw [← stR_congr I.s0]; exact f)
     exact this
 
-theorem pairLoop_ok {s₀ : State} (h₀ : Room s₀) {c : Nat} (hc : c < 3) (d : Direction) {s : State}
-    (I : PairInv s₀ c d 0 s) :
-    WP isa (.loop (.block (roundPair d)) (.nonzero pairs)) s (PairInv s₀ c d 8) := by
-  refine WP.loop (M := isa) (fun n v => ∃ m, m < 8 ∧ n = 8 - m ∧ PairInv s₀ c d m v) ?_ 8 s
+theorem pairLoop_ok {s₀ : State} (h₀ : Room s₀) {c : Nat} (hc : c < 3) {s : State}
+    (I : PairInv s₀ c 0 s) :
+    WP isa (.loop (.block roundPair) (.nonzero pairs)) s (PairInv s₀ c 8) := by
+  refine WP.loop (M := isa) (fun n v => ∃ m, m < 8 ∧ n = 8 - m ∧ PairInv s₀ c m v) ?_ 8 s
     ⟨0, by decide, rfl, I⟩
   intro n v ⟨m, hm, hn, J⟩
   obtain ⟨v', run, J'⟩ := pair_step h₀ hc hm J
@@ -764,12 +762,12 @@ theorem callBody_wp {name : String} {body : Prog isa} {s : State} {Q : State →
     simp only [isa, ret]; exact ite_eq_left_of_eq_true _ _ (eq_true hra)
   exact ⟨_, u, Exec.call (call_callEntry s) he hret, hq⟩
 
-/-- The pass's function, from the key pointer at the pass's first key. -/
-theorem passBody_ok (c : Nat) (hc : c < 3) (d : Direction) {s : State} (h : Room s)
-    (hA : s.gpr .a3 = passP s c d) :
-    WP isa (passBody d) s fun s' =>
-      (∀ x < 64, words s' x = passW (componentSchedule (scheduleAt s.mem (schedA s)) c) d (words s) x) ∧
-      (∀ r ∈ .ra :: passKept, s'.gpr r = s.gpr r) ∧
+/-- The pass's function, from the key pointer at component `c`'s first key. -/
+theorem passBody_ok (c : Nat) (hc : c < 3) {s : State} (h : Room s)
+    (hA : s.gpr .a3 = passP s c) :
+    WP isa passBody s fun s' =>
+      (∀ x < 64, words s' x = passW (componentSchedule (scheduleAt s.mem (schedA s)) c) .encrypt (words s) x) ∧
+      (∀ r ∈ .ra :: passKept, s'.gpr r = s.gpr r) ∧ s'.gpr .a3 = passP s (c + 1) ∧
       s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp ∧ Frame [stR s] s.mem s'.mem := by
   unfold passBody
   apply WP.seq
@@ -777,8 +775,8 @@ theorem passBody_ok (c : Nat) (hc : c < 3) (d : Direction) {s : State} (h : Room
   refine WP.of_runBlock ⟨_, by
     rw [runBlock_cons, show Impl.TripleDes.RISCV64.Bitslice.pairs = Reg.a4 from rfl, e₂, runStep_some,
       runBlock_nil], ?_⟩
-  have z : BitVec.ofNat 64 (2 * 0) * δ d = 0#64 := by cases d <;> decide
-  have I0 : PairInv s c d 0 (s.write .a4 (BitVec.ofInt 64 8)) := by
+  have z : BitVec.ofNat 64 (2 * 0) * δ = 0#64 := by decide
+  have I0 : PairInv s c 0 (s.write .a4 (BitVec.ofInt 64 8)) := by
     refine ⟨by decide, by simp [RegUpd.gpr_write], by simp [RegUpd.gpr_write],
       by simp [RegUpd.gpr_write], by simp [RegUpd.gpr_write], by simp [RegUpd.gpr_write], ?_,
       by simp [RegUpd.gpr_write], fun x hx => rfl, rfl, rfl, rfl,
@@ -786,14 +784,14 @@ theorem passBody_ok (c : Nat) (hc : c < 3) (d : Direction) {s : State} (h : Room
     simp only [RegUpd.gpr_write, reduceCtorEq, ite_false, z]
     rw [BitVec.add_zero]; exact hA
   apply WP.seq
-  refine WP.mono (pairLoop_ok h hc d I0) fun v J => ?_
+  refine WP.mono (pairLoop_ok h hc I0) fun v J => ?_
   have hv : Room v := h.congr J.s0 J.wr
   obtain ⟨v', run, w, k, rd, wr, sp, f⟩ := swapHalves_ok hv
-  refine WP.of_runBlock ⟨v', run, fun x hx => ?_, fun r hr => ?_, rd.trans J.rd, wr.trans J.wr,
+  refine WP.of_runBlock ⟨v', run, fun x hx => ?_, fun r hr => ?_, ?_, rd.trans J.rd, wr.trans J.wr,
     sp.trans J.sp, ?_⟩
   · rw [w x hx, VG.Proof.TripleDes.Bitslice.passW]
     refine VG.Proof.TripleDes.Bitslice.swapW_congr (fun y hy => ?_) x hx
-    rw [J.wds y hy, VG.Proof.TripleDes.Bitslice.pairs_keys_congr 8 (fun r hr => keyOf_pass _ _ hc d hr)]
+    rw [J.wds y hy, VG.Proof.TripleDes.Bitslice.pairs_keys_congr 8 (fun r hr => keyOf_pass _ _ hc hr)]
   · simp only [passKept, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl
     · rw [k _ (by decide) (by decide), J.ra]
@@ -801,94 +799,92 @@ theorem passBody_ok (c : Nat) (hc : c < 3) (d : Direction) {s : State} (h : Room
     · rw [k _ (by decide) (by decide), J.a1]
     · rw [k _ (by decide) (by decide), J.a2]
     · rw [k _ (by decide) (by decide), J.s11]
+  · rw [k _ (by decide) (by decide), J.ptr, passP_succ]
   · rw [stR_congr J.s0] at f; exact J.frame.trans f
 
-theorem pass_ok (c : Nat) (hc : c < 3) (d : Direction) {s : State} (h : Room s) :
-    WP isa (pass c d) s fun s' =>
-      (∀ x < 64, words s' x = passW (componentSchedule (scheduleAt s.mem (schedA s)) c) d (words s) x) ∧
-      (∀ r ∈ passKept, s'.gpr r = s.gpr r) ∧
+theorem pass_ok (c : Nat) (hc : c < 3) {s : State} (h : Room s) (hA : s.gpr .a3 = passP s c) :
+    WP isa pass s fun s' =>
+      (∀ x < 64, words s' x = passW (componentSchedule (scheduleAt s.mem (schedA s)) c) .encrypt (words s) x) ∧
+      (∀ r ∈ passKept, s'.gpr r = s.gpr r) ∧ s'.gpr .a3 = passP s (c + 1) ∧
       s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp ∧ Frame [stR s] s.mem s'.mem := by
-  unfold pass
-  apply WP.seq
-  have e₁ := exec_addi (s := s) (d := .a3) (n := .s0)
-    (imm := ((schedOff : Int) + 128 * (c : Int) + if d = .encrypt then 0 else 120))
-    (by cases d <;> (simp only [imm12, schedOff, reduceCtorEq, ite_true, ite_false]; omega_using [hc]))
-  let s₁ := s.write .a3 (s.gpr .s0 +
-    BitVec.ofInt 64 ((schedOff : Int) + 128 * (c : Int) + if d = .encrypt then 0 else 120))
-  refine WP.of_runBlock ⟨s₁, by
-    rw [runBlock_cons, show keyPtr = .a3 from rfl, show base = .s0 from rfl, e₁, runStep_some,
-      runBlock_nil], ?_⟩
-  have hI : BitVec.ofInt 64 ((schedOff : Int) + 128 * (c : Int) + if d = .encrypt then 0 else 120) =
-      BitVec.ofNat 64 schedOff + BitVec.ofNat 64 (kOff c d) := by
-    cases d
-    · exact (by decide : ∀ c : Nat, c < 3 → BitVec.ofInt 64 ((schedOff : Int) + 128 * (c : Int) +
-        if Direction.encrypt = .encrypt then 0 else 120) =
-        BitVec.ofNat 64 schedOff + BitVec.ofNat 64 (kOff c .encrypt)) c hc
-    · exact (by decide : ∀ c : Nat, c < 3 → BitVec.ofInt 64 ((schedOff : Int) + 128 * (c : Int) +
-        if Direction.decrypt = .encrypt then 0 else 120) =
-        BitVec.ofNat 64 schedOff + BitVec.ofNat 64 (kOff c .decrypt)) c hc
   -- The call's entry: `ra` and the temporaries unknown, the rest as before.
-  let u := s₁.callEntry
-  have g : ∀ r, r ∉ linkRegs → r ≠ .a3 → u.gpr r = s.gpr r := fun r hl h3 => by
-    rw [State.callEntry_gpr _ hl]; simp [s₁, RegUpd.gpr_write, h3]
-  have s0u : u.gpr .s0 = s.gpr .s0 := g _ (by decide) (by decide)
+  let u := s.callEntry
+  have g : ∀ r, r ∉ linkRegs → u.gpr r = s.gpr r := fun r hl => State.callEntry_gpr _ hl
+  have s0u : u.gpr .s0 = s.gpr .s0 := g _ (by decide)
   have hu : Room u := h.congr s0u rfl
   have sAu : schedA u = schedA s := by simp only [schedA, s0u]
   have wu : words u = words s := by funext x; simp only [words, sl, s0u]; rfl
-  have hA : u.gpr .a3 = passP u c d := by
-    rw [State.callEntry_gpr _ (by decide)]
-    simp only [s₁, RegUpd.gpr_write, ite_true, passP, schedA]
-    rw [hI, BitVec.add_assoc, s0u]
-  refine callBody_wp (WP.mono (passBody_ok c hc d hu hA) fun v ⟨w, k, rd, wr, sp, f⟩ => ⟨k _ (by simp), ?_⟩)
-  refine ⟨fun x hx => ?_, fun r hr => ?_, rd, wr, sp, ?_⟩
+  have hA' : u.gpr .a3 = passP u c := by
+    rw [g _ (by decide), hA]; simp only [passP, sAu]
+  refine callBody_wp (WP.mono (passBody_ok c hc hu hA') fun v ⟨w, k, p, rd, wr, sp, f⟩ => ⟨k _ (by simp), ?_⟩)
+  refine ⟨fun x hx => ?_, fun r hr => ?_, ?_, rd, wr, sp, ?_⟩
   · rw [w x hx, wu, sAu]; rfl
   · rw [k r (List.mem_cons_of_mem _ hr)]
     simp only [passKept, List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl | rfl <;> exact g _ (by decide) (by decide)
+    rcases hr with rfl | rfl | rfl | rfl <;> exact g _ (by decide)
+  · rw [p, passP, passP, sAu]
   · rw [show stR u = stR s from stR_congr s0u] at f; exact f
 
 /-! ## The three passes -/
 
-theorem passes_ok (d : Direction) {s : State} (h : Room s) :
-    WP isa (passes d) s fun s' =>
-      (∀ x < 64, words s' x = tdeaW (scheduleAt s.mem (schedA s)) d (words s) x) ∧
+theorem passes_ok {s : State} (h : Room s) :
+    WP isa passes s fun s' =>
+      (∀ x < 64, words s' x = VG.Proof.TripleDes.fwdW (scheduleAt s.mem (schedA s)) (words s) x) ∧
       (∀ r ∈ passKept, s'.gpr r = s.gpr r) ∧
       s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp ∧ Frame [stR s] s.mem s'.mem := by
-  have step : ∀ (c : Nat) (hc : c < 3) (d' : Direction) {u : State}, Room u → schedA u = schedA s →
-      scheduleAt u.mem (schedA s) = scheduleAt s.mem (schedA s) → u.gpr .s0 = s.gpr .s0 →
+  have step : ∀ (c : Nat) (hc : c < 3) {u : State}, Room u → schedA u = schedA s →
+      scheduleAt u.mem (schedA s) = scheduleAt s.mem (schedA s) → u.gpr .a3 = passP s c →
       ∀ {Q : State → Prop}, (∀ u', (∀ x < 64, words u' x = passW (componentSchedule
-        (scheduleAt s.mem (schedA s)) c) d' (words u) x) → (∀ r ∈ passKept, u'.gpr r = u.gpr r) →
+        (scheduleAt s.mem (schedA s)) c) .encrypt (words u) x) → (∀ r ∈ passKept, u'.gpr r = u.gpr r) →
+        u'.gpr .a3 = passP s (c + 1) →
         u'.rd = u.rd → u'.wr = u.wr → u'.sp = u.sp → Frame [stR u] u.mem u'.mem → Q u') →
-      WP isa (pass c d') u Q := by
-    intro c hc d' u hu hA hK _ Q hQ
-    refine WP.mono (pass_ok c hc d' hu) fun u' ⟨w, k, rd, wr, sp, f⟩ => hQ u' ?_ k rd wr sp f
-    rw [hA, hK] at w; exact w
+      WP isa pass u Q := by
+    intro c hc u hu hA hK hp Q hQ
+    have hp' : u.gpr .a3 = passP u c := by rw [hp]; simp only [passP, hA]
+    refine WP.mono (pass_ok c hc hu hp') fun u' ⟨w, k, p, rd, wr, sp, f⟩ => hQ u' ?_ k ?_ rd wr sp f
+    · rw [hA, hK] at w; exact w
+    · rw [p]; simp only [passP, hA]
   have hK : ∀ {u : State}, u.gpr .s0 = s.gpr .s0 → Frame [stR s] s.mem u.mem →
       scheduleAt u.mem (schedA s) = scheduleAt s.mem (schedA s) := fun hb hf =>
     VG.Proof.TripleDes.scheduleAt_eq_of_frame _ hf fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr
       have := h.fit
       exact Offset.disjoint_base _ (by unfold schedOff; omega_using []) (by unfold schedOff frameBytes at *; omega_using [])
-  cases d
-  all_goals
-    unfold passes
-    apply WP.seq
-    refine step _ (by decide) _ h rfl rfl rfl fun u₁ w₁ k₁ rd₁ wr₁ sp₁ f₁ => ?_
-    have g₁ : u₁.gpr .s0 = s.gpr .s0 := k₁ _ (by decide)
-    have h₁ : Room u₁ := h.congr g₁ wr₁
-    apply WP.seq
-    refine step _ (by decide) _ h₁ (by simp only [schedA, g₁]) (hK g₁ f₁) g₁
-      fun u₂ w₂ k₂ rd₂ wr₂ sp₂ f₂ => ?_
-    have g₂ : u₂.gpr .s0 = s.gpr .s0 := (k₂ _ (by decide)).trans g₁
-    have h₂ : Room u₂ := h.congr g₂ (wr₂.trans wr₁)
-    have f₁₂ : Frame [stR s] s.mem u₂.mem := f₁.trans (by rw [← stR_congr g₁]; exact f₂)
-    refine step _ (by decide) _ h₂ (by simp only [schedA, g₂]) (hK g₂ f₁₂) g₂
-      fun u₃ w₃ k₃ rd₃ wr₃ sp₃ f₃ => ⟨fun x hx => ?_, fun r hr => by rw [k₃ r hr, k₂ r hr, k₁ r hr],
-        rd₃.trans (rd₂.trans rd₁), wr₃.trans (wr₂.trans wr₁), sp₃.trans (sp₂.trans sp₁),
-        f₁₂.trans (by rw [← stR_congr g₂]; exact f₃)⟩
-    rw [w₃ x hx]
-    simp only [tdeaW]
-    exact VG.Proof.TripleDes.Bitslice.passW_congr _ _
-      (fun y hy => by rw [w₂ y hy]; exact VG.Proof.TripleDes.Bitslice.passW_congr _ _ w₁ y hy) x hx
+  unfold passes
+  apply WP.seq
+  have e₁ := exec_addi (s := s) (d := .a3) (n := .s0) (imm := (schedOff : Int)) (by decide)
+  let s₁ := s.write .a3 (s.gpr .s0 + BitVec.ofInt 64 (schedOff : Int))
+  refine WP.of_runBlock ⟨s₁, by
+    rw [runBlock_cons, show keyPtr = .a3 from rfl, show base = .s0 from rfl, e₁, runStep_some,
+      runBlock_nil], ?_⟩
+  have g₀ : s₁.gpr .s0 = s.gpr .s0 := by simp [s₁, RegUpd.gpr_write]
+  have h₀ : Room s₁ := h.congr g₀ rfl
+  have hp₀ : s₁.gpr .a3 = passP s 0 := by
+    simp only [s₁, RegUpd.gpr_write, ite_true, passP, kOff, schedA, BitVec.ofInt_natCast]
+    rw [Nat.mul_zero, BitVec.add_zero]
+  have w₀ : words s₁ = words s := by funext x; simp only [words, sl, g₀]; rfl
+  apply WP.seq
+  refine step 0 (by decide) h₀ (by simp only [schedA, g₀]) rfl hp₀ fun u₁ w₁ k₁ p₁ rd₁ wr₁ sp₁ f₁ => ?_
+  have g₁ : u₁.gpr .s0 = s.gpr .s0 := (k₁ _ (by decide)).trans g₀
+  have h₁ : Room u₁ := h.congr g₁ wr₁
+  have f₁' : Frame [stR s] s.mem u₁.mem := by rw [← stR_congr g₀]; exact f₁
+  apply WP.seq
+  refine step 1 (by decide) h₁ (by simp only [schedA, g₁]) (hK g₁ f₁') p₁
+    fun u₂ w₂ k₂ p₂ rd₂ wr₂ sp₂ f₂ => ?_
+  have g₂ : u₂.gpr .s0 = s.gpr .s0 := (k₂ _ (by decide)).trans g₁
+  have h₂ : Room u₂ := h.congr g₂ (wr₂.trans wr₁)
+  have f₁₂ : Frame [stR s] s.mem u₂.mem := f₁'.trans (by rw [← stR_congr g₁]; exact f₂)
+  refine step 2 (by decide) h₂ (by simp only [schedA, g₂]) (hK g₂ f₁₂) p₂
+    fun u₃ w₃ k₃ _ rd₃ wr₃ sp₃ f₃ => ⟨fun x hx => ?_, fun r hr => by
+      rw [k₃ r hr, k₂ r hr, k₁ r hr]; simp only [passKept, List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl | rfl | rfl <;> simp [s₁, RegUpd.gpr_write],
+      rd₃.trans (rd₂.trans rd₁), wr₃.trans (wr₂.trans wr₁), sp₃.trans (sp₂.trans sp₁),
+      f₁₂.trans (by rw [← stR_congr g₂]; exact f₃)⟩
+  rw [w₃ x hx]
+  simp only [VG.Proof.TripleDes.fwdW]
+  exact VG.Proof.TripleDes.Bitslice.passW_congr _ _
+    (fun y hy => by
+      rw [w₂ y hy]
+      exact VG.Proof.TripleDes.Bitslice.passW_congr _ _ (fun z hz => by rw [w₁ z hz, w₀]) y hy) x hx
 
 end VG.Proof.TripleDes.RISCV64.Bitsliced

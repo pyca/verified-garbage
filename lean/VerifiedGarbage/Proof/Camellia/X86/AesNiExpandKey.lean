@@ -507,7 +507,7 @@ end
 
 /-! ## The contract, and constant time -/
 
-theorem mid_ok : MidOk 96 tableName mid := fun hb ht hw hl hr => rounds_wp hb ht hw hl hr
+theorem mid_ok : MidOk 96 tableName (.block mid) := fun hb ht hw hl hr => rounds_wp hb ht hw hl hr
 
 theorem expandKey_ct : ConstantTime isa (expandKeyC 96).pre (expandKeyC 96).pub expandKey :=
   VG.Taint.constantTime (A := VG.X86.sseTaint) (ekTaint 96) (fun _ _ h₁ h₂ hp => ekTaint_agree h₁ h₂ hp) (by taint_decide)

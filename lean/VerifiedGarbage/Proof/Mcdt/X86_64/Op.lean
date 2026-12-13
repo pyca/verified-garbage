@@ -249,11 +249,12 @@ namespace Op
 open VG.X86_64.Taint
 
 /-- What `vg_mcdt_enter` leaves public of `τ` (at its entry): `rax`, its
-result, but not `rcx` and `rdx`, nor the flags or any public slot. -/
+result, but not `rcx` and `rdx`, nor the flags, any public slot or any opmask
+register. -/
 def enterT (τ : T) : T :=
   ⟨(((τ.regs.erase .rcx).erase .rdx).erase .r11).insert .rax, false, τ.lens,
     τ.bases.filter (fun p => !regEq p.1 .rax && !regEq p.1 .rcx && !regEq p.1 .rdx && !regEq p.1 .r11), [],
-    .empty, .empty⟩
+    .empty, .empty, .empty⟩
 
 /-- The analysis of the body of `vg_mcdt_enter`, from `rsp` public. -/
 def bodyMx (τ : T) : Option T := if pub τ .rsp then some (enterT τ) else none
@@ -282,7 +283,7 @@ theorem agree_enterT {τ : T} {s₁ s₂ s₁' s₂' : State} (ha : Agree τ s�
     rw [g _ n₁ n₂ n₃ n₄, show region s' p.2.1 = region s p.2.1 by simp only [region, hw]]
     exact w.2 p hp₁
   refine ⟨⟨fun r hr => ?_, fun h => (by cases h)⟩, fun hl => ?_, kb g₁ wr₁ ha.wf₁,
-    kb g₂ wr₂ ha.wf₂, fun _ h => (by cases h), fun _ h => (by cases h), noLo, noXr⟩
+    kb g₂ wr₂ ha.wf₂, fun _ h => (by cases h), fun _ h => (by cases h), noLo, noXr, noKr⟩
   · have hr' : r = .rax ∨ (r ≠ .r11 ∧ r ≠ .rdx ∧ r ≠ .rcx ∧ r ∈ τ.regs) := by
       simpa only [enterT, RegSet.mem_insert, RegSet.mem_erase, and_assoc] using hr
     rcases hr' with rfl | ⟨n₄, n₂, n₃, hr⟩
@@ -306,7 +307,7 @@ theorem bodyMx_sound {τ τ' : T} {s₁ s₂ s₁' s₂' : State} {t₁ t₂ : L
 theorem enterT_mono {τ σ : T} (h : Le τ σ) : Le (enterT τ) (enterT σ) := by
   refine ⟨⟨RegSet.insert_mono (RegSet.erase_mono (RegSet.erase_mono (RegSet.erase_mono h.regs _) _) _) _,
     fun e => (by cases e), ?_, fun x hx => ?_, fun _ hx => (by cases hx), RegSet.empty_subset _,
-    RegSet.empty_subset _⟩, h.fn.filter _⟩
+    RegSet.empty_subset _, RegSet.empty_subset _⟩, h.fn.filter _⟩
   · rcases h.lens with e | ⟨e, -⟩
     · exact .inl e
     · exact .inr ⟨e, rfl⟩

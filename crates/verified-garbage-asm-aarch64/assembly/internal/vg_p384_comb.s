@@ -72,148 +72,28 @@ vg_p384_comb:
 	movk x8, #0, lsl #32
 	movk x8, #32768, lsl #48
 	adcs x6, x6, x8
-	movz x8, #0, lsl #0
+	movz x8, #127, lsl #0
 	movk x8, #0, lsl #16
 	movk x8, #0, lsl #32
 	movk x8, #0, lsl #48
 	adcs x7, x7, x8
-	add x13, x0, #1376
-	movz x14, #5, lsl #0
+	add x13, x0, #1416
+	movz x14, #8, lsl #0
 20:
 	movz x9, #0, lsl #0
 	and x8, x1, #0x1
 	orr x9, x9, x8, ror #0
-	and x8, x1, #0x20
-	orr x9, x9, x8, ror #4
-	and x8, x1, #0x400
-	orr x9, x9, x8, ror #8
-	and x8, x1, #0x8000
-	orr x9, x9, x8, ror #12
-	and x8, x1, #0x100000
-	orr x9, x9, x8, ror #16
-	and x8, x1, #0x2000000
-	orr x9, x9, x8, ror #20
-	and x8, x1, #0x40000000
-	orr x9, x9, x8, ror #24
-	lsr x10, x9, #6
-	sub x10, x10, #1
-	eor x9, x9, x10
-	and x9, x9, #0x3f
-	and x10, x10, #0x1
-	orr x9, x9, x10, ror #57
-	movz x10, #1, lsl #0
-	orr x9, x9, x10, ror #56
-	str x9, [x13, #0]
-	movz x9, #0, lsl #0
-	and x8, x2, #0x40
-	orr x9, x9, x8, ror #6
-	and x8, x2, #0x800
-	orr x9, x9, x8, ror #10
-	and x8, x2, #0x10000
-	orr x9, x9, x8, ror #14
-	and x8, x2, #0x200000
-	orr x9, x9, x8, ror #18
-	and x8, x2, #0x4000000
-	orr x9, x9, x8, ror #22
-	and x8, x2, #0x80000000
-	orr x9, x9, x8, ror #26
-	and x8, x2, #0x1000000000
-	orr x9, x9, x8, ror #30
-	lsr x10, x9, #6
-	sub x10, x10, #1
-	eor x9, x9, x10
-	and x9, x9, #0x3f
-	and x10, x10, #0x1
-	orr x9, x9, x10, ror #57
-	movz x10, #2, lsl #0
-	orr x9, x9, x10, ror #48
-	str x9, [x13, #8]
-	movz x9, #0, lsl #0
-	and x8, x2, #0x20000000000
-	orr x9, x9, x8, ror #41
-	and x8, x2, #0x400000000000
-	orr x9, x9, x8, ror #45
-	and x8, x2, #0x8000000000000
-	orr x9, x9, x8, ror #49
-	and x8, x2, #0x100000000000000
-	orr x9, x9, x8, ror #53
-	and x8, x2, #0x2000000000000000
-	orr x9, x9, x8, ror #57
-	and x8, x3, #0x4
-	orr x9, x9, x8, ror #61
-	and x8, x3, #0x80
-	orr x9, x9, x8, ror #1
-	lsr x10, x9, #6
-	sub x10, x10, #1
-	eor x9, x9, x10
-	and x9, x9, #0x3f
-	and x10, x10, #0x1
-	orr x9, x9, x10, ror #57
-	movz x10, #3, lsl #0
-	orr x9, x9, x10, ror #48
-	str x9, [x13, #16]
-	movz x9, #0, lsl #0
-	and x8, x3, #0x1000
-	orr x9, x9, x8, ror #12
-	and x8, x3, #0x20000
-	orr x9, x9, x8, ror #16
-	and x8, x3, #0x400000
-	orr x9, x9, x8, ror #20
-	and x8, x3, #0x8000000
-	orr x9, x9, x8, ror #24
-	and x8, x3, #0x100000000
-	orr x9, x9, x8, ror #28
-	and x8, x3, #0x2000000000
-	orr x9, x9, x8, ror #32
-	and x8, x3, #0x40000000000
-	orr x9, x9, x8, ror #36
-	lsr x10, x9, #6
-	sub x10, x10, #1
-	eor x9, x9, x10
-	and x9, x9, #0x3f
-	and x10, x10, #0x1
-	orr x9, x9, x10, ror #57
-	movz x10, #4, lsl #0
-	orr x9, x9, x10, ror #48
-	str x9, [x13, #24]
-	movz x9, #0, lsl #0
-	and x8, x3, #0x800000000000
-	orr x9, x9, x8, ror #47
-	and x8, x3, #0x10000000000000
-	orr x9, x9, x8, ror #51
-	and x8, x3, #0x200000000000000
-	orr x9, x9, x8, ror #55
-	and x8, x3, #0x4000000000000000
-	orr x9, x9, x8, ror #59
-	and x8, x4, #0x8
-	orr x9, x9, x8, ror #63
-	and x8, x4, #0x100
-	orr x9, x9, x8, ror #3
-	and x8, x4, #0x2000
+	and x8, x1, #0x100
 	orr x9, x9, x8, ror #7
-	lsr x10, x9, #6
-	sub x10, x10, #1
-	eor x9, x9, x10
-	and x9, x9, #0x3f
-	and x10, x10, #0x1
-	orr x9, x9, x10, ror #57
-	movz x10, #5, lsl #0
-	orr x9, x9, x10, ror #48
-	str x9, [x13, #32]
-	movz x9, #0, lsl #0
-	and x8, x4, #0x40000
-	orr x9, x9, x8, ror #18
-	and x8, x4, #0x800000
-	orr x9, x9, x8, ror #22
-	and x8, x4, #0x10000000
-	orr x9, x9, x8, ror #26
-	and x8, x4, #0x200000000
-	orr x9, x9, x8, ror #30
-	and x8, x4, #0x4000000000
-	orr x9, x9, x8, ror #34
-	and x8, x4, #0x80000000000
-	orr x9, x9, x8, ror #38
-	and x8, x4, #0x1000000000000
+	and x8, x1, #0x10000
+	orr x9, x9, x8, ror #14
+	and x8, x1, #0x1000000
+	orr x9, x9, x8, ror #21
+	and x8, x1, #0x100000000
+	orr x9, x9, x8, ror #28
+	and x8, x1, #0x10000000000
+	orr x9, x9, x8, ror #35
+	and x8, x1, #0x1000000000000
 	orr x9, x9, x8, ror #42
 	lsr x10, x9, #6
 	sub x10, x10, #1
@@ -221,129 +101,139 @@ vg_p384_comb:
 	and x9, x9, #0x3f
 	and x10, x10, #0x1
 	orr x9, x9, x10, ror #57
-	movz x10, #6, lsl #0
-	orr x9, x9, x10, ror #48
-	str x9, [x13, #40]
+	str x9, [x13, #0]
 	movz x9, #0, lsl #0
-	and x8, x4, #0x20000000000000
-	orr x9, x9, x8, ror #53
-	and x8, x4, #0x400000000000000
-	orr x9, x9, x8, ror #57
-	and x8, x4, #0x8000000000000000
-	orr x9, x9, x8, ror #61
-	and x8, x5, #0x10
-	orr x9, x9, x8, ror #1
-	and x8, x5, #0x200
-	orr x9, x9, x8, ror #5
-	and x8, x5, #0x4000
-	orr x9, x9, x8, ror #9
-	and x8, x5, #0x80000
+	and x8, x1, #0x100000000000000
+	orr x9, x9, x8, ror #56
+	and x8, x2, #0x1
+	orr x9, x9, x8, ror #63
+	and x8, x2, #0x100
+	orr x9, x9, x8, ror #6
+	and x8, x2, #0x10000
 	orr x9, x9, x8, ror #13
+	and x8, x2, #0x1000000
+	orr x9, x9, x8, ror #20
+	and x8, x2, #0x100000000
+	orr x9, x9, x8, ror #27
+	and x8, x2, #0x10000000000
+	orr x9, x9, x8, ror #34
 	lsr x10, x9, #6
 	sub x10, x10, #1
 	eor x9, x9, x10
 	and x9, x9, #0x3f
 	and x10, x10, #0x1
 	orr x9, x9, x10, ror #57
-	movz x10, #7, lsl #0
-	orr x9, x9, x10, ror #48
-	str x9, [x13, #48]
+	str x9, [x13, #8]
+	movz x9, #0, lsl #0
+	and x8, x3, #0x10000000000
+	orr x9, x9, x8, ror #40
+	and x8, x3, #0x1000000000000
+	orr x9, x9, x8, ror #47
+	and x8, x3, #0x100000000000000
+	orr x9, x9, x8, ror #54
+	and x8, x4, #0x1
+	orr x9, x9, x8, ror #61
+	and x8, x4, #0x100
+	orr x9, x9, x8, ror #4
+	and x8, x4, #0x10000
+	orr x9, x9, x8, ror #11
+	and x8, x4, #0x1000000
+	orr x9, x9, x8, ror #18
+	lsr x10, x9, #6
+	sub x10, x10, #1
+	eor x9, x9, x10
+	and x9, x9, #0x3f
+	and x10, x10, #0x1
+	orr x9, x9, x10, ror #57
+	str x9, [x13, #16]
+	movz x9, #0, lsl #0
+	and x8, x4, #0x100000000
+	orr x9, x9, x8, ror #32
+	and x8, x4, #0x10000000000
+	orr x9, x9, x8, ror #39
+	and x8, x4, #0x1000000000000
+	orr x9, x9, x8, ror #46
+	and x8, x4, #0x100000000000000
+	orr x9, x9, x8, ror #53
+	and x8, x5, #0x1
+	orr x9, x9, x8, ror #60
+	and x8, x5, #0x100
+	orr x9, x9, x8, ror #3
+	and x8, x5, #0x10000
+	orr x9, x9, x8, ror #10
+	lsr x10, x9, #6
+	sub x10, x10, #1
+	eor x9, x9, x10
+	and x9, x9, #0x3f
+	and x10, x10, #0x1
+	orr x9, x9, x10, ror #57
+	str x9, [x13, #24]
 	movz x9, #0, lsl #0
 	and x8, x5, #0x1000000
 	orr x9, x9, x8, ror #24
-	and x8, x5, #0x20000000
-	orr x9, x9, x8, ror #28
-	and x8, x5, #0x400000000
-	orr x9, x9, x8, ror #32
-	and x8, x5, #0x8000000000
-	orr x9, x9, x8, ror #36
-	and x8, x5, #0x100000000000
-	orr x9, x9, x8, ror #40
-	and x8, x5, #0x2000000000000
-	orr x9, x9, x8, ror #44
-	and x8, x5, #0x40000000000000
-	orr x9, x9, x8, ror #48
-	lsr x10, x9, #6
-	sub x10, x10, #1
-	eor x9, x9, x10
-	and x9, x9, #0x3f
-	and x10, x10, #0x1
-	orr x9, x9, x10, ror #57
-	movz x10, #8, lsl #0
-	orr x9, x9, x10, ror #48
-	str x9, [x13, #56]
-	movz x9, #0, lsl #0
-	and x8, x5, #0x800000000000000
-	orr x9, x9, x8, ror #59
-	and x8, x6, #0x1
-	orr x9, x9, x8, ror #63
-	and x8, x6, #0x20
-	orr x9, x9, x8, ror #3
-	and x8, x6, #0x400
-	orr x9, x9, x8, ror #7
-	and x8, x6, #0x8000
-	orr x9, x9, x8, ror #11
-	and x8, x6, #0x100000
-	orr x9, x9, x8, ror #15
-	and x8, x6, #0x2000000
-	orr x9, x9, x8, ror #19
-	lsr x10, x9, #6
-	sub x10, x10, #1
-	eor x9, x9, x10
-	and x9, x9, #0x3f
-	and x10, x10, #0x1
-	orr x9, x9, x10, ror #57
-	movz x10, #9, lsl #0
-	orr x9, x9, x10, ror #48
-	str x9, [x13, #64]
-	movz x9, #0, lsl #0
-	and x8, x6, #0x40000000
-	orr x9, x9, x8, ror #30
-	and x8, x6, #0x800000000
-	orr x9, x9, x8, ror #34
-	and x8, x6, #0x10000000000
+	and x8, x5, #0x100000000
+	orr x9, x9, x8, ror #31
+	and x8, x5, #0x10000000000
 	orr x9, x9, x8, ror #38
-	and x8, x6, #0x200000000000
-	orr x9, x9, x8, ror #42
-	and x8, x6, #0x4000000000000
-	orr x9, x9, x8, ror #46
-	and x8, x6, #0x80000000000000
-	orr x9, x9, x8, ror #50
-	and x8, x6, #0x1000000000000000
-	orr x9, x9, x8, ror #54
-	lsr x10, x9, #6
-	sub x10, x10, #1
-	eor x9, x9, x10
-	and x9, x9, #0x3f
-	and x10, x10, #0x1
-	orr x9, x9, x10, ror #57
-	movz x10, #10, lsl #0
-	orr x9, x9, x10, ror #48
-	str x9, [x13, #72]
-	movz x9, #0, lsl #0
-	and x8, x1, #0x800000000
-	orr x9, x9, x8, ror #35
-	and x8, x1, #0x10000000000
-	orr x9, x9, x8, ror #39
-	and x8, x1, #0x200000000000
-	orr x9, x9, x8, ror #43
-	and x8, x1, #0x4000000000000
-	orr x9, x9, x8, ror #47
-	and x8, x1, #0x80000000000000
-	orr x9, x9, x8, ror #51
-	and x8, x1, #0x1000000000000000
-	orr x9, x9, x8, ror #55
-	and x8, x2, #0x2
+	and x8, x5, #0x1000000000000
+	orr x9, x9, x8, ror #45
+	and x8, x5, #0x100000000000000
+	orr x9, x9, x8, ror #52
+	and x8, x6, #0x1
 	orr x9, x9, x8, ror #59
+	and x8, x6, #0x100
+	orr x9, x9, x8, ror #2
 	lsr x10, x9, #6
 	sub x10, x10, #1
 	eor x9, x9, x10
 	and x9, x9, #0x3f
 	and x10, x10, #0x1
 	orr x9, x9, x10, ror #57
-	movz x10, #1, lsl #0
-	orr x9, x9, x10, ror #48
-	str x9, [x13, #80]
+	str x9, [x13, #32]
+	movz x9, #0, lsl #0
+	and x8, x6, #0x10000
+	orr x9, x9, x8, ror #16
+	and x8, x6, #0x1000000
+	orr x9, x9, x8, ror #23
+	and x8, x6, #0x100000000
+	orr x9, x9, x8, ror #30
+	and x8, x6, #0x10000000000
+	orr x9, x9, x8, ror #37
+	and x8, x6, #0x1000000000000
+	orr x9, x9, x8, ror #44
+	and x8, x6, #0x100000000000000
+	orr x9, x9, x8, ror #51
+	and x8, x7, #0x1
+	orr x9, x9, x8, ror #58
+	lsr x10, x9, #6
+	sub x10, x10, #1
+	eor x9, x9, x10
+	and x9, x9, #0x3f
+	and x10, x10, #0x1
+	orr x9, x9, x10, ror #57
+	str x9, [x13, #40]
+	movz x9, #0, lsl #0
+	and x8, x2, #0x1000000000000
+	orr x9, x9, x8, ror #48
+	and x8, x2, #0x100000000000000
+	orr x9, x9, x8, ror #55
+	and x8, x3, #0x1
+	orr x9, x9, x8, ror #62
+	and x8, x3, #0x100
+	orr x9, x9, x8, ror #5
+	and x8, x3, #0x10000
+	orr x9, x9, x8, ror #12
+	and x8, x3, #0x1000000
+	orr x9, x9, x8, ror #19
+	and x8, x3, #0x100000000
+	orr x9, x9, x8, ror #26
+	lsr x10, x9, #6
+	sub x10, x10, #1
+	eor x9, x9, x10
+	and x9, x9, #0x3f
+	and x10, x10, #0x1
+	orr x9, x9, x10, ror #57
+	str x9, [x13, #48]
 	extr x1, x2, x1, #1
 	extr x2, x3, x2, #1
 	extr x3, x4, x3, #1
@@ -351,16 +241,12 @@ vg_p384_comb:
 	extr x5, x6, x5, #1
 	extr x6, x7, x6, #1
 	lsr x7, x7, #1
-	sub x13, x13, #88
+	sub x13, x13, #56
 	sub x14, x14, #1
 	cbnz x14, 20b
-	ldr x9, [x0, #1024]
-	movz x10, #1, lsl #0
-	eor x9, x9, x10, ror #56
-	str x9, [x0, #1024]
 	movz x9, #0, lsl #0
-	str x9, [x0, #1464]
-	movz x16, #56, lsl #0
+	str x9, [x0, #1472]
+	movz x16, #57, lsl #0
 	mov v30.d[0], x16
 	bl {vg_p384_comb_point}
 	add x26, x0, #480
@@ -397,12 +283,12 @@ vg_p384_comb:
 	mov v30.d[0], x16
 21:
 	umov x2, v30.d[0]
-	movz x16, #55, lsl #0
+	movz x16, #56, lsl #0
 	sub x16, x16, x2
-	movz x17, #373, lsl #0
+	movz x17, #37, lsl #0
 	mul x17, x16, x17
-	lsr x17, x17, #12
-	movz x2, #11, lsl #0
+	lsr x17, x17, #8
+	movz x2, #7, lsl #0
 	mul x2, x17, x2
 	sub x16, x16, x2
 	cbz x16, 22f
@@ -472,17 +358,17 @@ vg_p384_comb:
 	umov x2, v30.d[0]
 	lsl x3, x2, #3
 	sub x3, x0, x3
-	add x3, x3, #1472
+	add x3, x3, #1480
 	ldr x3, [x3, #0]
 	and x1, x3, #0x3f
 	and x3, x3, #0xff
 	str x3, [x0, #768]
-	movz x16, #56, lsl #0
+	movz x16, #57, lsl #0
 	sub x16, x16, x2
-	movz x17, #373, lsl #0
+	movz x17, #37, lsl #0
 	mul x17, x16, x17
-	lsr x17, x17, #12
-	movz x2, #11, lsl #0
+	lsr x17, x17, #8
+	movz x2, #7, lsl #0
 	mul x2, x17, x2
 	sub x16, x16, x2
 	movz x2, #6144, lsl #0
@@ -558,101 +444,7 @@ vg_p384_comb:
 	bit v5.16b, v17.16b, v18.16b
 	add x16, x16, #384
 	mov v29.d[1], x16
-	add x26, x0, #576
-	mov v22.d[0], x26
-	add x26, x0, #480
-	add x27, x0, #96
-	bl {vg_p384_plain_mul_select}
-	add x26, x0, #624
-	mov v22.d[0], x26
-	add x26, x0, #528
-	add x27, x0, #144
-	bl {vg_p384_plain_mul_select}
-	add x26, x0, #576
-	mov v22.d[0], x26
-	add x26, x0, #576
-	add x27, x0, #0
-	bl {vg_p384_plain_sub}
-	add x26, x0, #624
-	mov v22.d[0], x26
-	add x26, x0, #48
-	add x27, x0, #624
-	bl {vg_p384_plain_sub}
-	add x26, x0, #288
-	mov v22.d[0], x26
-	add x26, x0, #576
-	add x27, x0, #0
-	bl {vg_p384_plain_sqr}
-	add x26, x0, #576
-	mov v22.d[0], x26
-	add x26, x0, #576
-	add x27, x0, #288
-	bl {vg_p384_plain_mul_neg_select}
-	add x26, x0, #240
-	mov v22.d[0], x26
-	add x26, x0, #0
-	add x27, x0, #288
-	bl {vg_p384_plain_mul_neg_select}
-	add x26, x0, #288
-	mov v22.d[0], x26
-	add x26, x0, #96
-	add x27, x0, #288
-	bl {vg_p384_plain_mul_select}
-	add x26, x0, #336
-	mov v22.d[0], x26
-	add x26, x0, #144
-	add x27, x0, #576
-	bl {vg_p384_plain_mul_neg_select}
-	add x26, x0, #192
-	mov v22.d[0], x26
-	add x26, x0, #624
-	add x27, x0, #240
-	bl {vg_p384_plain_sqr_add}
-	add x26, x0, #192
-	mov v22.d[0], x26
-	add x26, x0, #192
-	add x27, x0, #576
-	bl {vg_p384_plain_add}
-	add x26, x0, #240
-	mov v22.d[0], x26
-	add x26, x0, #192
-	add x27, x0, #240
-	bl {vg_p384_plain_add}
-	add x26, x0, #384
-	mov v22.d[0], x26
-	add x26, x0, #48
-	add x27, x0, #576
-	bl {vg_p384_plain_mul_wide}
-	add x26, x0, #240
-	mov v22.d[0], x26
-	add x26, x0, #624
-	add x27, x0, #240
-	bl {vg_p384_plain_mul_add}
-	add x1, x0, #192
-	ldr q21, [x1, #0]
-	str q21, [x0, #0]
-	ldr q21, [x1, #16]
-	str q21, [x0, #16]
-	ldr q21, [x1, #32]
-	str q21, [x0, #32]
-	ldr q21, [x1, #48]
-	str q21, [x0, #48]
-	ldr q21, [x1, #64]
-	str q21, [x0, #64]
-	ldr q21, [x1, #80]
-	str q21, [x0, #80]
-	ldr q21, [x1, #96]
-	str q21, [x0, #96]
-	ldr q21, [x1, #112]
-	str q21, [x0, #112]
-	ldr q21, [x1, #128]
-	str q21, [x0, #128]
-	ldr q21, [x1, #144]
-	str q21, [x0, #144]
-	ldr q21, [x1, #160]
-	str q21, [x0, #160]
-	ldr q21, [x1, #176]
-	str q21, [x0, #176]
+	bl {vg_p384_comb_madd}
 	add x16, x0, #480
 	str q0, [x16, #0]
 	str q1, [x16, #16]

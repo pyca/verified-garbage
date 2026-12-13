@@ -7,16 +7,97 @@
 vg_triple_des_prepare:
 	.option push
 	.option arch, +m, +c
-	addi t0, s4, 560
 	addi t2, a0, 0
-	addi t4, zero, 384
+	addi t0, s4, 560
+	addi t4, zero, 16
 20:
 	lbu t1, 0(t2)
-	sb t1, 0(t0)
-	addi t2, t2, 1
-	addi t0, t0, 1
+	lbu t3, 1(t2)
+	slli t3, t3, 8
+	or t1, t1, t3
+	lbu t3, 2(t2)
+	slli t3, t3, 16
+	or t1, t1, t3
+	lbu t3, 3(t2)
+	slli t3, t3, 24
+	or t1, t1, t3
+	lbu t5, 4(t2)
+	lbu t3, 5(t2)
+	slli t3, t3, 8
+	or t5, t5, t3
+	lbu t3, 6(t2)
+	slli t3, t3, 16
+	or t5, t5, t3
+	lbu t3, 7(t2)
+	slli t3, t3, 24
+	or t5, t5, t3
+	slli t5, t5, 32
+	or t1, t1, t5
+	sd t1, 0(t0)
+	addi t2, t2, 8
+	addi t0, t0, 8
 	addi t4, t4, -1
 	bnez t4, 20b
+	addi t0, s4, 808
+	addi t4, zero, 16
+21:
+	lbu t1, 0(t2)
+	lbu t3, 1(t2)
+	slli t3, t3, 8
+	or t1, t1, t3
+	lbu t3, 2(t2)
+	slli t3, t3, 16
+	or t1, t1, t3
+	lbu t3, 3(t2)
+	slli t3, t3, 24
+	or t1, t1, t3
+	lbu t5, 4(t2)
+	lbu t3, 5(t2)
+	slli t3, t3, 8
+	or t5, t5, t3
+	lbu t3, 6(t2)
+	slli t3, t3, 16
+	or t5, t5, t3
+	lbu t3, 7(t2)
+	slli t3, t3, 24
+	or t5, t5, t3
+	slli t5, t5, 32
+	or t1, t1, t5
+	sd t1, 0(t0)
+	addi t2, t2, 8
+	addi t0, t0, -8
+	addi t4, t4, -1
+	bnez t4, 21b
+	addi t0, s4, 816
+	addi t4, zero, 16
+22:
+	lbu t1, 0(t2)
+	lbu t3, 1(t2)
+	slli t3, t3, 8
+	or t1, t1, t3
+	lbu t3, 2(t2)
+	slli t3, t3, 16
+	or t1, t1, t3
+	lbu t3, 3(t2)
+	slli t3, t3, 24
+	or t1, t1, t3
+	lbu t5, 4(t2)
+	lbu t3, 5(t2)
+	slli t3, t3, 8
+	or t5, t5, t3
+	lbu t3, 6(t2)
+	slli t3, t3, 16
+	or t5, t5, t3
+	lbu t3, 7(t2)
+	slli t3, t3, 24
+	or t5, t5, t3
+	slli t5, t5, 32
+	or t1, t1, t5
+	sd t1, 0(t0)
+	addi t2, t2, 8
+	addi t0, t0, 8
+	addi t4, t4, -1
+	bnez t4, 22b
 	ret
 	.p2align 6
 	.option pop

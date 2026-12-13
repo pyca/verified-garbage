@@ -113,16 +113,35 @@ def ecbRegs : List Reg := [.a0, .a1, .a2, .a3, .a4, .a5, .a6, .a7, .t0, .t1, .t2
 
 theorem ecbRegs_saved : ∀ r ∈ preserved, r ∈ ecbRegs → r ∈ saved.map Prod.fst := by decide
 
-theorem ecb_ok (up : Bool) (hw : writesOnly ecbRegs (Impl.Blowfish.RISCV64.ecb up) = true)
-    (hn : callFree (Impl.Blowfish.RISCV64.ecb up) = true) (s : State) (hs : (ecbC up).pre s) :
+/-- `WP.keep` for code with calls: a call may also change the registers
+`linkRegs`, which `rs` must hold. -/
+private theorem wp_keepCalls {c : Prog isa} {s : State} {Q : State → Prop} (rs : List Reg)
+    (h : WP isa c s Q) (hc : writesOnly rs c = true) (hl : ∀ r ∈ linkRegs, r ∈ rs) :
+    WP isa c s fun s' => Q s' ∧ Keep rs s s' := by
+  obtain ⟨t, s', he, hq⟩ := h
+  refine ⟨t, s', he, hq, fun r hr => Exec.gpr (fun i hi => ?_) he (.inr fun h' => hr (hl r h')),
+    (Exec.rdwr he).1, (Exec.rdwr he).2.1⟩
+  unfold writesOnly at hc
+  rw [Code.allInstrs_eq, List.all_eq_true] at hc
+  have hh := hc i hi
+  intro hd
+  rw [hd] at hh
+  exact hr (List.contains_iff_mem.mp hh)
+
+theorem ecb_ok (up : Bool) (hw : writesOnly (.ra :: ecbRegs) (Impl.Blowfish.RISCV64.ecb up) = true)
+    (s : State) (hs : (ecbC up).pre s) :
     ∃ t s', Exec isa (Impl.Blowfish.RISCV64.ecb up) s t s' ∧ abiPreserved s s' ∧ (ecbC up).post s s' := by
   obtain ⟨rd, wr, kd, fit, al, sp, sk, sd⟩ := hs
-  obtain ⟨t, s', he, hp, hk⟩ := WP.keep ecbRegs (ecb_wp up ⟨rd, wr, kd, fit, al, sp, sk, sd⟩) hw hn
-  refine ⟨t, s', he, ⟨fun r hr => ?_, Exec.sp he, hk.gpr (by decide)⟩, ecb_blocks _ _ _ _ _ _ hp.1⟩
+  obtain ⟨t, s', he, hp, hk⟩ := wp_keepCalls (.ra :: ecbRegs) (ecb_wp up ⟨rd, wr, kd, fit, al, sp, sk, sd⟩) hw
+    (by decide)
+  refine ⟨t, s', he, ⟨fun r hr => ?_, Exec.sp he, hp.2.2⟩, ecb_blocks _ _ _ _ _ _ hp.1⟩
   by_cases hm : r ∈ ecbRegs
   · obtain ⟨p, hp', rfl⟩ := List.mem_map.mp (ecbRegs_saved r hr hm)
-    exact hp.2 p hp'
-  · exact hk.gpr hm
+    exact hp.2.1 p hp'
+  · exact hk.gpr fun h => hm (by
+      rcases List.mem_cons.mp h with rfl | h
+      · exact absurd hr (by decide)
+      · exact h)
 
 theorem ecb_agree (up : Bool) : ∀ s₁ s₂, (ecbC up).pre s₁ → (ecbC up).pre s₂ → (ecbC up).pub s₁ s₂ →
     taint.Agree (Taint.ofRegs [.a0, .a1, .a2]) s₁ s₂ := by
@@ -149,12 +168,12 @@ def ecbSat : State where
   wr := [⟨0x3000, 0⟩]
 
 theorem encrypt_verified : Verified RISCV64.target encrypt (Spec.Blowfish.ecbEncryptContract RISCV64.abi 4256) := by
-  refine Verified.of_correct (k := ecbC true) (ecb_ok true (by lit_decide) (by lit_decide)) encrypt_ct ?_
+  refine Verified.of_correct (k := ecbC true) (ecb_ok true (by lit_decide)) encrypt_ct ?_
   contract_implies [Spec.Blowfish.ecbEncryptContract, Spec.Blowfish.ecbContract, Spec.Blowfish.ecbSig,
     Spec.Blowfish.ecbPost, RISCV64.abi, RISCV64.argRegs, ecbC, dir] [ecbSat] using ecbSat
 
 theorem decrypt_verified : Verified RISCV64.target decrypt (Spec.Blowfish.ecbDecryptContract RISCV64.abi 4256) := by
-  refine Verified.of_correct (k := ecbC false) (ecb_ok false (by lit_decide) (by lit_decide)) decrypt_ct ?_
+  refine Verified.of_correct (k := ecbC false) (ecb_ok false (by lit_decide)) decrypt_ct ?_
   contract_implies [Spec.Blowfish.ecbDecryptContract, Spec.Blowfish.ecbContract, Spec.Blowfish.ecbSig,
     Spec.Blowfish.ecbPost, RISCV64.abi, RISCV64.argRegs, ecbC, dir] [ecbSat] using ecbSat
 
@@ -502,7 +521,7 @@ namespace VG.Proof.Blowfish.RISCV64
 open VG VG.RISCV64 VG.Impl.Blowfish.RISCV64 VG.Spec.Blowfish VG.Proof.Blowfish
 
 /-- The registers the encryptions write. -/
-def encRegs : List Reg := [.a0, .a1, .a3, .a4, .a5, .a6, .t0, .t1, .t2, .t3, .t4, .t5, .t6]
+def encRegs : List Reg := [.ra, .a0, .a1, .a3, .a4, .a5, .a6, .t0, .t1, .t2, .t3, .t4, .t5, .t6]
 
 /-- After `j` encryptions, from the state `s₀` before them: the schedule at
 `S` and the last output. -/
@@ -524,10 +543,10 @@ theorem ord_true : ord true = id := rfl
 /-- The encryption of the last output. -/
 theorem enc_cipher {key : List Byte} {S : Addr} {s₀ : State} (E : EncEnv S s₀) {j : Nat} {u : State}
     (I : EncInv key S s₀ j u) :
-    WP isa (cipher true) u fun u' =>
+    WP isa (cipherCall true) u fun u' =>
       (lo (u'.gpr .a3), lo (u'.gpr .a4)) =
         encryptWords (ksIter key j).1 (ksIter key j).2.1 (ksIter key j).2.2 ∧
-        Keep cRegs u u' ∧ u'.mem = u.mem := by
+        Keep cRegsC u u' ∧ u'.mem = u.mem := by
   obtain LE : LookEnv u := by
     refine ⟨fun o _ ho => ?_, fun o _ ho => ?_, by rw [I.keep.gpr (by decide), E.sch]; exact E.al,
       by rw [I.keep.gpr (by decide), E.sch]; exact E.al8⟩
@@ -537,7 +556,7 @@ theorem enc_cipher {key : List Byte} {S : Addr} {s₀ : State} (E : EncEnv S s�
     · rw [I.keep.gpr (by decide), E.sch, I.keep.2.1, I.keep.2.2]
       obtain ⟨r, hr, hc⟩ := E.wS o 8 ho (by omega_arith)
       exact ⟨r, List.mem_append_right _ hr, hc⟩
-  refine WP.mono (cipher_run LE true) fun u' ⟨h, k, m⟩ => ⟨?_, k, m⟩
+  refine WP.mono (cipherCall_run LE true) fun u' ⟨h, k, m⟩ => ⟨?_, k, m⟩
   obtain e1 := congrArg Prod.fst I.halves
   obtain e2 := congrArg Prod.snd I.halves
   simp only at e1 e2
@@ -576,7 +595,7 @@ structure PInv (key : List Byte) (S : Addr) (s₀ : State) (j : Nat) (u : State)
 
 theorem encP_step {key : List Byte} {S : Addr} {s₀ : State} (E : EncEnv S s₀) {j : Nat} (hj : j < 9)
     {u : State} (I : PInv key S s₀ j u) :
-    WP isa (.seq (cipher true) (.block storeP)) u fun u' =>
+    WP isa (.seq (cipherCall true) (.block storeP)) u fun u' =>
       PInv key S s₀ (j + 1) u' ∧ u'.gpr .a0 = BitVec.ofNat 64 (9 - (j + 1)) := by
   apply WP.seq
   refine WP.mono (enc_cipher E I.toEncInv) fun v ⟨hv, kv, mv⟩ => ?_
@@ -750,7 +769,7 @@ structure SInv (key : List Byte) (S : Addr) (s₀ : State) (j : Nat) (u : State)
 
 theorem encS_step {key : List Byte} {S : Addr} {s₀ : State} (E : EncEnv S s₀) {j : Nat} (hj : j < 521)
     {u : State} (I : SInv key S s₀ j u) :
-    WP isa (.seq (cipher true) storeS) u fun u' =>
+    WP isa (.seq (cipherCall true) storeS) u fun u' =>
       SInv key S s₀ (j + 1) u' ∧ u'.gpr .a0 = BitVec.ofNat 64 (521 - (j + 1)) := by
   have h9 := I.ge
   obtain hq := sOff_lt h9 hj
@@ -851,9 +870,73 @@ structure KeyPre (s : State) : Prop where
   stackKey : (⟨s.sp - 4176, 4176⟩ : Region).Disjoint ⟨s.gpr .a0, (s.gpr .a1).toNat⟩
   stackSched : (⟨s.sp - 4176, 4176⟩ : Region).Disjoint ⟨s.gpr .a2, 4168⟩
 
+/-- `xL`, `xR` cleared and `ra` to the frame's last doubleword (at `F + 4168`,
+past the schedule), through `t0`. -/
+theorem raSave_run (u : State) {F : Addr} (h7 : u.gpr .a7 = F) (hal : F.toNat % 8 = 0)
+    (hin : InRegions u.wr (F + BitVec.ofNat 64 4168) 8) :
+    WP isa (.block (([.li xL 0, .li xR 0] : List Instr) ++ raAddr ++ ([.store .d .ra rowPtr 0] : List Instr))) u fun t =>
+      t.gpr .a3 = 0#64 ∧ t.gpr .a4 = 0#64 ∧
+      t.mem = u.mem.writeW (F + BitVec.ofNat 64 4168) (u.gpr .ra) ∧ Keep [.a3, .a4, .t0] u t := by
+  rw [show ([.li xL 0, .li xR 0] ++ raAddr ++ [.store .d .ra rowPtr 0] : List Instr) =
+    [.li xL 0, .li xR 0, .addi rowPtr sch 2047, .addi rowPtr rowPtr 2047, .addi rowPtr rowPtr 74,
+      .store .d .ra rowPtr 0] from rfl]
+  refine RISCV64.Steps.wp_li (imm := 0) (by decide) fun x₁ v₁ =>
+    RISCV64.Steps.wp_li (imm := 0) (by decide) fun x₂ v₂ => ?_
+  refine RISCV64.Steps.wp_addi (imm := 2047) (by decide) fun x₃ v₃ =>
+    RISCV64.Steps.wp_addi (imm := 2047) (by decide) fun x₄ v₄ =>
+    RISCV64.Steps.wp_addi (imm := 74) (by decide) fun x₅ v₅ => ?_
+  obtain RA : x₅.gpr .t0 + BitVec.ofNat 64 0 = F + BitVec.ofNat 64 4168 := by
+    rw [BitVec.add_zero, show Reg.t0 = rowPtr from rfl, v₅.gpr, v₄.gpr, v₃.gpr, v₂.other _ (by decide), v₁.other _ (by decide), show sch = Reg.a7 from rfl, h7,
+      Offset.add_add, Offset.add_add]
+  refine RISCV64.Steps.wp_sd (a := F + BitVec.ofNat 64 4168) (by decide) RA
+    (al8_add hal (by decide) (by decide)) (by rw [v₅.wr, v₄.wr, v₃.wr, v₂.wr, v₁.wr]; exact hin)
+    fun t v₆ => WP.block_nil ?_
+  obtain g : ∀ r, r ≠ .a3 → r ≠ .a4 → r ≠ .t0 → t.gpr r = u.gpr r := fun r h3 h4 h0 => by
+    rw [v₆.gpr, v₅.other r h0, v₄.other r h0, v₃.other r h0, v₂.other r h4, v₁.other r h3]
+  refine ⟨?_, ?_, ?_, ⟨fun r hr => g r (fun e => hr (by simp [e])) (fun e => hr (by simp [e]))
+      (fun e => hr (by simp [e])),
+    by rw [v₆.rd, v₅.rd, v₄.rd, v₃.rd, v₂.rd, v₁.rd], by rw [v₆.wr, v₅.wr, v₄.wr, v₃.wr, v₂.wr, v₁.wr]⟩⟩
+  · rw [v₆.gpr, v₅.other _ (by decide), v₄.other _ (by decide), v₃.other _ (by decide),
+      v₂.other _ (by decide), show Reg.a3 = xL from rfl, v₁.gpr]
+  · rw [v₆.gpr, v₅.other _ (by decide), v₄.other _ (by decide), v₃.other _ (by decide),
+      show Reg.a4 = xR from rfl, v₂.gpr]
+  · rw [v₆.mem, v₅.mem, v₄.mem, v₃.mem, v₂.mem, v₁.mem, v₅.other _ (by decide), v₄.other _ (by decide),
+      v₃.other _ (by decide), v₂.other _ (by decide), v₁.other _ (by decide)]
+
+/-- `ra` back from the frame's last doubleword, then `t0` at the frame and
+`t4` the schedule's length, for the copy out. -/
+theorem raLoad_run (u : State) {F : Addr} (h7 : u.gpr .a7 = F) (hal : F.toNat % 8 = 0)
+    (hin : InRegions (u.rd ++ u.wr) (F + BitVec.ofNat 64 4168) 8) :
+    WP isa (.block (raAddr ++ ([.load .d .ra rowPtr 0, .addi rowPtr sch 0] : List Instr) ++ li4168)) u fun t =>
+      t.gpr .t0 = F ∧ t.gpr .t4 = BitVec.ofNat 64 4168 ∧
+      t.gpr .ra = u.mem.readW (F + BitVec.ofNat 64 4168) 64 ∧ t.mem = u.mem ∧ Keep [.ra, .t0, .t4] u t := by
+  rw [show (raAddr ++ [.load .d .ra rowPtr 0, .addi rowPtr sch 0] ++ li4168 : List Instr) =
+    .addi rowPtr sch 2047 :: .addi rowPtr rowPtr 2047 :: .addi rowPtr rowPtr 74 :: .load .d .ra rowPtr 0 ::
+      ([.addi rowPtr sch 0] ++ li4168) from rfl]
+  refine RISCV64.Steps.wp_addi (imm := 2047) (by decide) fun y₁ w₁ =>
+    RISCV64.Steps.wp_addi (imm := 2047) (by decide) fun y₂ w₂ =>
+    RISCV64.Steps.wp_addi (imm := 74) (by decide) fun y₃ w₃ => ?_
+  obtain RA : y₃.gpr .t0 + BitVec.ofNat 64 0 = F + BitVec.ofNat 64 4168 := by
+    rw [BitVec.add_zero, show Reg.t0 = rowPtr from rfl, w₃.gpr, w₂.gpr, w₁.gpr, show sch = Reg.a7 from rfl, h7, Offset.add_add, Offset.add_add]
+  refine RISCV64.Steps.wp_ld (a := F + BitVec.ofNat 64 4168) (by decide) RA (al8_add hal (by decide) (by decide))
+    (by rw [w₃.rd, w₂.rd, w₁.rd, w₃.wr, w₂.wr, w₁.wr]; exact hin) fun y₄ w₄ => ?_
+  obtain a7y : y₄.gpr .a7 = F := by
+    rw [w₄.other _ (by decide), w₃.other _ (by decide), w₂.other _ (by decide), w₁.other _ (by decide), h7]
+  refine WP.mono (WP.keep [.t0, .t4] (Q := fun t => t.gpr .t0 = F ∧ t.gpr .t4 = BitVec.ofNat 64 4168 ∧
+      t.mem = y₄.mem) (by unfold li4168; brun [a7y, shl_4168]; all_goals rfl) (by decide) rfl)
+    fun c ⟨⟨c0, c4, cm₄⟩, ck₄⟩ => ⟨c0, c4, ?_, ?_, ?_⟩
+  · rw [ck₄.gpr (by decide), w₄.gpr, w₃.mem, w₂.mem, w₁.mem]
+  · rw [cm₄, w₄.mem, w₃.mem, w₂.mem, w₁.mem]
+  · refine ⟨fun r hr => ?_, by rw [ck₄.2.1, w₄.rd, w₃.rd, w₂.rd, w₁.rd],
+      by rw [ck₄.2.2, w₄.wr, w₃.wr, w₂.wr, w₁.wr]⟩
+    rw [ck₄.gpr fun h => hr (List.mem_cons_of_mem _ h), w₄.other r (fun e => hr (by subst e; decide)),
+      w₃.other r (fun e => hr (by subst e; decide)), w₂.other r (fun e => hr (by subst e; decide)),
+      w₁.other r (fun e => hr (by subst e; decide))]
+
 theorem expandKey_wp {s : State} (h : KeyPre s) :
     WP isa Impl.Blowfish.RISCV64.expandKey s fun s' =>
-      scheduleAt s'.mem (s.gpr .a2) = expandKey (bytesAt s.mem (s.gpr .a0) (s.gpr .a1).toNat) := by
+      scheduleAt s'.mem (s.gpr .a2) = expandKey (bytesAt s.mem (s.gpr .a0) (s.gpr .a1).toNat) ∧
+      s'.gpr .ra = s.gpr .ra := by
   have hv := h.valid
   unfold validKey at hv
   obtain hF : frameBase s = s.sp - 4176 := frameBase_eq s
@@ -910,10 +993,22 @@ theorem expandKey_wp {s : State} (h : KeyPre s) :
     refine keyed_of_mem hS₂ fun i hi => ?_
     rw [I₂.done i hi, table_P hT hi, B₁]
   obtain g₂ : ∀ r, r ∉ keyPRegs → t₂.gpr r = t₁.gpr r := fun r hr => I₂.keep.gpr hr
-  -- The setup of the encryptions.
+  -- The setup of the encryptions, and `ra` to the frame's last doubleword,
+  -- past the schedule, while they call the block function.
+  obtain a7₂ : t₂.gpr .a7 = frameBase s := by rw [g₂ _ (by decide), k₁.gpr (by decide)]; exact a7
+  obtain ra₂ : t₂.gpr .ra = s.gpr .ra := by rw [g₂ _ (by decide)]; exact g₁ _ (by decide) (by decide)
+  obtain raF : ∀ r ∈ [(⟨frameBase s + BitVec.ofNat 64 4168, 8⟩ : Region)],
+      Region.Disjoint ⟨frameBase s, 4168⟩ r := fun r hr => by
+    simp only [List.mem_singleton] at hr; subst hr
+    exact (Offset.disjoint_base (frameBase s) (d := 4168) (n := 8) (k := 4168) (by decide) (by decide)).symm
   apply WP.seq
-  refine WP.mono (WP.keep [.a3, .a4] (Q := fun t => t.gpr .a3 = 0#64 ∧ t.gpr .a4 = 0#64 ∧ t.mem = t₂.mem)
-    (by brun; all_goals rfl) (by decide) rfl) fun t₃ ⟨⟨b₃, c₃, m₃⟩, k₃⟩ => ?_
+  refine WP.mono (raSave_run t₂ a7₂ (by omega_using [hFal])
+    (by rw [I₂.keep.2.2, wr₁]; exact frame_in s (by decide) (by decide))) fun t₃ ⟨b₃, c₃, mw₃', k₃⟩ => ?_
+  obtain mw₃ : t₃.mem = t₂.mem.writeW (frameBase s + BitVec.ofNat 64 4168) (s.gpr .ra) := by rw [mw₃', ra₂]
+  obtain f₃ : Frame [⟨frameBase s + BitVec.ofNat 64 4168, 8⟩] t₂.mem t₃.mem := by
+    rw [mw₃]; exact (Frame.refl _ _).writeW List.mem_cons_self _ (Region.contains_self _ 8)
+  obtain m₃ : scheduleAt t₃.mem (frameBase s) = scheduleAt t₂.mem (frameBase s) :=
+    scheduleAt_eq_of_frame _ f₃ raF
   obtain wr₃ : t₃.wr = (inner s).wr := by rw [k₃.2.2, I₂.keep.2.2, wr₁]
   obtain EE : EncEnv (frameBase s) t₃ :=
     ⟨by rw [k₃.gpr (by decide), g₂ _ (by decide), (k₁.gpr (by decide))]; exact a7, by omega_using [hFal], by omega_using [hFal],
@@ -924,7 +1019,7 @@ theorem expandKey_wp {s : State} (h : KeyPre s) :
   refine WP.mono (encryptP_run EE I₃) fun t₄ I₄ => ?_
   apply WP.seq
   refine WP.mono (encryptS_run EE I₄) fun t₅ I₅ => ?_
-  obtain g₅ : ∀ r, r ∉ encRegs → r ∉ [Reg.a3, .a4] → r ∉ keyPRegs → r ∉ [Reg.t4, .t0] → r ∉ [Reg.a7, .t0] →
+  obtain g₅ : ∀ r, r ∉ encRegs → r ∉ [Reg.a3, .a4, .t0] → r ∉ keyPRegs → r ∉ [Reg.t4, .t0] → r ∉ [Reg.a7, .t0] →
       t₅.gpr r = s.gpr r := fun r h1 h2 h3 h4 h5 =>
     (I₅.keep.gpr h1).trans ((k₃.gpr h2).trans ((g₂ r h3).trans (g₁ r h4 h5)))
   obtain a7₅ : t₅.gpr .a7 = frameBase s := by
@@ -933,11 +1028,17 @@ theorem expandKey_wp {s : State} (h : KeyPre s) :
   obtain rd₅ : t₅.rd = s.rd := by rw [I₅.keep.2.1, k₃.2.1, I₂.keep.2.1, rd₁]
   obtain hK₅ : scheduleAt t₅.mem (frameBase s) = expandKey (bytesAt s.mem (s.gpr .a0) (s.gpr .a1).toNat) := by
     rw [I₅.sched, expandKey_eq]
-  -- The schedule copied out.
+  -- `ra` back, and the schedule copied out.
   apply WP.seq
-  refine WP.mono (WP.keep [.t0, .t4] (Q := fun t => t.gpr .t0 = frameBase s ∧ t.gpr .t4 = BitVec.ofNat 64 4168 ∧
-      t.mem = t₅.mem) (by unfold li4168; brun [a7₅, shl_4168]; all_goals rfl) (by decide) rfl)
-    fun c ⟨⟨c0, c4, cm⟩, ck⟩ => ?_
+  refine WP.mono (raLoad_run t₅ a7₅ (by omega_using [hFal])
+    (by rw [rd₅, wr₅]; obtain ⟨r, hr, hc⟩ := frame_in s (o := 4168) (n := 8) (by decide) (by decide)
+        exact ⟨r, List.mem_append_right _ hr, hc⟩)) fun c ⟨c0, c4, cra', cm, ck⟩ => ?_
+  obtain cra : c.gpr .ra = s.gpr .ra := by
+    have raF' : ∀ r ∈ [(⟨frameBase s, 4168⟩ : Region)],
+        Region.Disjoint ⟨frameBase s + BitVec.ofNat 64 4168, 8⟩ r := fun r hr => by
+      simp only [List.mem_singleton] at hr; subst hr
+      exact Offset.disjoint_base (frameBase s) (d := 4168) (n := 8) (k := 4168) (by decide) (by decide)
+    rw [cra', I₅.frame.readW (Region.contains_self _ 8) raF' (by decide), mw₃, Mem.readW_writeW_self64]
   obtain a2c : c.gpr .a2 = s.gpr .a2 := by
     rw [ck.gpr (by decide)]; exact g₅ _ (by decide) (by decide) (by decide) (by decide) (by decide)
   obtain wrc : c.wr = (inner s).wr := ck.2.2.trans wr₅
@@ -966,7 +1067,10 @@ theorem expandKey_wp {s : State} (h : KeyPre s) :
   refine WP.mono (fillLoop_ok (v := .t1) (ptr := .t0) (cnt := .t4) (by decide) (by decide) (by decide) f
     (N := 522) (by decide) (by decide) f4 (by rw [f0]; omega_using [hFal])
     (fun i hi => by rw [fk.2.2, wrd, f0]; exact frame_in s (by omega_using [hi]) (by omega_using [])))
-    fun t ⟨_, tf, _⟩ m u fl => ?_
+    fun t ⟨_, tf, tk⟩ m u fl => ⟨?_, ?_⟩
+  swap
+  · show t.gpr .ra = _
+    rw [tk.gpr (by decide), fk.gpr (by decide), dk.gpr (by decide), cra]
   rw [f0, fm] at tf
   show scheduleAt m (s.gpr .a2) = _
   -- The `free` loses the frame's bytes, which lie apart from the schedule.
@@ -1014,12 +1118,14 @@ def keyC : Contract isa where
 /-- The registers key expansion writes: no preserved register, nor `ra`. -/
 def keyRegs : List Reg := [.a0, .a1, .a2, .a3, .a4, .a5, .a6, .a7, .t0, .t1, .t2, .t3, .t4, .t5, .t6]
 
-theorem expandKey_ok (hw : writesOnly keyRegs Impl.Blowfish.RISCV64.expandKey = true)
-    (hn : callFree Impl.Blowfish.RISCV64.expandKey = true) (s : State) (hs : keyC.pre s) :
+theorem expandKey_ok (hw : writesOnly (.ra :: keyRegs) Impl.Blowfish.RISCV64.expandKey = true)
+    (s : State) (hs : keyC.pre s) :
     ∃ t s', Exec isa Impl.Blowfish.RISCV64.expandKey s t s' ∧ abiPreserved s s' ∧ keyC.post s s' := by
   obtain ⟨rd, wr, kS, valid, al, sp, sk, ss⟩ := hs
-  obtain ⟨t, s', he, hp, hk⟩ := WP.keep keyRegs (expandKey_wp ⟨valid, rd, wr, kS, al, sp, sk, ss⟩) hw hn
-  exact ⟨t, s', he, abiPreserved_of_keep he hk (by decide) (by decide), hp⟩
+  obtain ⟨t, s', he, hp, hk⟩ := wp_keepCalls (.ra :: keyRegs) (expandKey_wp ⟨valid, rd, wr, kS, al, sp, sk, ss⟩)
+    hw (by decide)
+  have hpr : ∀ r ∈ preserved, r ∉ (.ra :: keyRegs) := by decide
+  exact ⟨t, s', he, ⟨fun r hr => hk.gpr (hpr r hr), Exec.sp he, hp.2⟩, hp.1⟩
 
 theorem key_agree : ∀ s₁ s₂, keyC.pre s₁ → keyC.pre s₂ → keyC.pub s₁ s₂ →
     taint.Agree (Taint.ofRegs [.a0, .a1, .a2]) s₁ s₂ := by
@@ -1044,7 +1150,7 @@ def keySat : State where
 
 theorem expandKey_verified :
     Verified RISCV64.target Impl.Blowfish.RISCV64.expandKey (Spec.Blowfish.expandKeyContract RISCV64.abi 4176) := by
-  refine Verified.of_correct (k := keyC) (expandKey_ok (by lit_decide) (by lit_decide)) expandKey_ct ?_
+  refine Verified.of_correct (k := keyC) (expandKey_ok (by lit_decide)) expandKey_ct ?_
   contract_implies [Spec.Blowfish.expandKeyContract, Spec.Blowfish.expandKeySig, Spec.Blowfish.expandKeyPre,
     Spec.Blowfish.expandKeyPost, Spec.Blowfish.validKey, RISCV64.abi, RISCV64.argRegs, keyC] [keySat]
     using keySat

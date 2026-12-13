@@ -166,7 +166,8 @@ theorem comb_body_ok (hC : Law Spec.P384.curve) {u : Bool} {s : State} {base T :
     (hsafe2_of_prime hC hT.onP hT.dbl hT.ord (by unfold AM3; decide) VG.Proof.P384.n_prime (by decide)
       (by cases u <;> decide))
     rfl rfl (comb_writes_cover u) (comb_fix_cover u) (by cases u <;> decide) (by cases u <;> decide)
-    (by cases u <;> decide +kernel) (by cases u <;> decide +kernel) (comb_safe u)
+    (by cases u <;> decide +kernel) (by cases u <;> decide +kernel) (fix := none) trivial
+    (fun k _ _ => comb_safe u _ (Nat.mod_lt _ (by cases u <;> decide)))
     hs hf F ht sym hd (by decide) (by decide) (comb_k_apart u) hk (by cases u <;> exact hkl)
 
 theorem comb_save_apart (u : Bool) : ∀ w ∈ genW (p384With u),

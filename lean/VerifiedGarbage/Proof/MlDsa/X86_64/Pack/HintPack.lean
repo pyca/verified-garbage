@@ -113,7 +113,7 @@ theorem agree_insert {τ : T} {s₁ s₂ : State} (ha : X86_64.Taint.Agree τ s�
   ⟨⟨fun r hr => by
       rcases RegSet.mem_insert.mp hr with rfl | hr
       · exact hd
-      · exact ha.rf.1 r hr, ha.rf.2⟩, ha.wr, ha.wf₁, ha.wf₂, ha.ok, ha.slots, ha.lo, ha.xr⟩
+      · exact ha.rf.1 r hr, ha.rf.2⟩, ha.wr, ha.wf₁, ha.wf₂, ha.ok, ha.slots, ha.lo, ha.xr, ha.kr⟩
 
 /-- A vector register written, with the same value in both runs, and made public (if it was not). -/
 theorem agree_setXmm {τ τ' : T} {s₁ s₂ : State} (ha : MAgree τ s₁ s₂) {d : XReg} {v₁ v₂ : BitVec 128} (hv : v₁ = v₂)
@@ -121,7 +121,7 @@ theorem agree_setXmm {τ τ' : T} {s₁ s₂ : State} (ha : MAgree τ s₁ s₂)
     MAgree τ' (s₁.setXmm d v₁) (s₂.setXmm d v₂) := by
   subst hv
   rw [h]
-  refine ⟨⟨ha.1.rf, ha.1.wr, ha.1.wf₁, ha.1.wf₂, ha.1.ok, ha.1.slots, ha.1.lo, fun r hr => ?_⟩, ha.2⟩
+  refine ⟨⟨ha.1.rf, ha.1.wr, ha.1.wf₁, ha.1.wf₂, ha.1.ok, ha.1.slots, ha.1.lo, fun r hr => ?_, ha.1.kr⟩, ha.2⟩
   simp only [State.setXmm]
   split
   · rfl

@@ -66,24 +66,44 @@ def loadKey : Prog isa :=
             stS (krSlot + 2) t0, .ldr t0 .r0 20, eorR t0 t0 u7, stS (krSlot + 3) t0])
           (.block [.ldr t0 .r0 24, stS (krSlot + 2) t0, .ldr t0 .r0 28, stS (krSlot + 3) t0]))))
 
-/-- Two rounds on the running value, with the next two entries of the table:
-each of its words in all eight lanes, bitsliced, the rounds, and lane 0's
-words back. -/
-def pairPlain : List Instr :=
-  (List.range 4).flatMap (fun w =>
+/-- The slot where the S-box function keeps `lr`, which its code uses: above
+the slots the S-box spills to (0–21), below those of the rounds. -/
+def lrSlot : Nat := 31
+
+/-- The S-box (`sboxCode`) as a function: the key schedule's one copy of it. -/
+def sboxFn : Prog isa := .block ([stS lrSlot .lr] ++ sboxCode ++ [ldS .lr lrSlot])
+
+/-- A call of the S-box function. -/
+def sboxCall : Prog isa := .call "vg_camellia_sbox" sboxFn
+
+/-- A round of the key schedule (`round`), its two S-boxes called. -/
+def roundK (off src dst : Nat) : Prog isa :=
+  .seq (.block (preL off src)) (.seq sboxCall (.seq (.block (midLR off src)) (.seq sboxCall (.block (postP dst)))))
+
+/-- The running value's words in all eight lanes, bitsliced. -/
+def pairIn : List Instr :=
+  (List.range 4).flatMap fun w =>
     [ldS (q 0) (wSlot + w)] ++ (List.range 7).map (fun i => movR (q (i + 1)) (q 0)) ++ ortho ++
-      (List.range 8).map (fun j => stS (stateSlot w j) (q j))) ++
-  round 0 d1Slot d2Slot ++ round 16 d2Slot d1Slot ++
+      (List.range 8).map (fun j => stS (stateSlot w j) (q j))
+
+/-- Lane 0's words back, and `kp` on to the next pair's entries. -/
+def pairOut : List Instr :=
   (List.range 4).flatMap (fun w =>
     (List.range 8).map (fun j => ldS (q j) (stateSlot w j)) ++ ortho ++ [stS (wSlot + w) (q 0)]) ++
   [.dp .add kp kp (.imm 128)]
+
+/-- Two rounds on the running value, with the next two entries of the table:
+each of its words in all eight lanes, bitsliced, the rounds, and lane 0's
+words back. -/
+def pairPlain : Prog isa :=
+  .seq (.block pairIn) (.seq (roundK 0 d1Slot d2Slot) (.seq (roundK 16 d2Slot d1Slot) (.block pairOut)))
 
 /-- `KA` and `KB`: the running value starts as `KL ^ KR`; after the first
 pair `KL` is XORed in, after the second it is `KA`, and `KA ^ KR` goes on;
 after the third it is `KB`. The count goes down from 3 in its slot. -/
 def kaKb : Prog isa :=
   .seq (.block (copyWords wSlot klSlot ++ xorWords wSlot krSlot ++ [.mov t0 (.imm 3), stS cntSlot t0]))
-    (.loop (.seq (.block (pairPlain ++ [ldS t0 cntSlot, .mov t1 (lsrOp t0 1), .cmp t1 (.imm 0)]))
+    (.loop (.seq (.seq pairPlain (.block [ldS t0 cntSlot, .mov t1 (lsrOp t0 1), .cmp t1 (.imm 0)]))
       (.seq (.ite .ne
           (.seq (.block [.cmp t0 (.imm 3)])
             (.ite .eq (.block (xorWords wSlot klSlot))

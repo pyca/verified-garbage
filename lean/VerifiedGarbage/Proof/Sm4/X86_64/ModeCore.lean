@@ -44,20 +44,21 @@ open VG.Proof.Sm4 (scheduleAt_congr bytesAt_eq_blockAt ofFn_toList crypt_eq spec
 open VG.Spec.Aes (bytesAt)
 open VG.Proof.Sm4.Prepared (Holds)
 
-/-- The schedule at `rdi`, outside the regions `rs`, and the 8 bytes below
-`rsp`, where the core's call stores its return address, apart from `rs`. -/
+/-- The schedule at `rdi`, outside the regions `rs`, and the 16 bytes below
+`rsp`, where the core's call stores its return address and the S-box's calls
+theirs, apart from `rs`. -/
 def KeyArgs (s : State) (rs : List Region) (k : Spec.Sm4.Schedule) : Prop :=
   ∃ p : Addr, s.gpr .rdi = p ∧ k = Spec.Sm4.scheduleAt s.mem p ∧ (⟨p, 128⟩ : Region) ∈ s.rd ∧
     p.toNat + 128 ≤ 2 ^ 64 ∧ (∀ r ∈ rs, Region.Disjoint ⟨p, 128⟩ r) ∧
-    8 ≤ (s.gpr .rsp).toNat ∧ ∀ r ∈ rs, Region.Disjoint (stkRegion (s.gpr .rsp) 8) r
+    16 ≤ (s.gpr .rsp).toNat ∧ ∀ r ∈ rs, Region.Disjoint (stkRegion (s.gpr .rsp) 16) r
 
 theorem dirCore_total (d : Dir) : (dirCore d).total = 400 := rfl
 
-theorem stkList_dirCore (d : Dir) (rsp : Addr) : stkList (dirCore d) rsp = [stkRegion rsp 8] := rfl
+theorem stkList_dirCore (d : Dir) (rsp : Addr) : stkList (dirCore d) rsp = [stkRegion rsp 16] := rfl
 
-/-- The table, ready, and the 8 bytes below `rsp` apart from the slots. -/
+/-- The table, ready, and the 16 bytes below `rsp` apart from the slots. -/
 def Ready (d : Dir) (s : State) (B : Addr) (k : Spec.Sm4.Schedule) : Prop :=
-  ReadyAt d s.mem B k ∧ 8 ≤ (s.gpr .rsp).toNat ∧ Region.Disjoint (stkRegion (s.gpr .rsp) 8) ⟨B, 8 * 400⟩
+  ReadyAt d s.mem B k ∧ 16 ≤ (s.gpr .rsp).toNat ∧ Region.Disjoint (stkRegion (s.gpr .rsp) 16) ⟨B, 8 * 400⟩
 
 /-- The cipher of the direction `d`. -/
 def dirCipher : Dir → Spec.Sm4.Schedule → Spec.Cbc.Cipher
@@ -226,7 +227,7 @@ theorem crypt_keeps {r : Reg} (h : cryptPrepared.allInstrs (fun i => !Taint.clob
 
 theorem crypt_nosp : NoSp cryptPrepared := crypt_keeps (by lit_decide)
 
-theorem crypt_depth : Code.depth cryptPrepared = 0 := rfl
+theorem crypt_depth : Code.depth cryptPrepared = 1 := rfl
 
 theorem crypt_wp (d : Dir) {s : State} {B : Addr} {k : Spec.Sm4.Schedule} (hB : s.gpr sb = B)
     (hs : ScrIn s B (dirCore d).total) (hr : Ready d s B k) :
@@ -260,10 +261,10 @@ theorem crypt_wp (d : Dir) {s : State} {B : Addr} {k : Spec.Sm4.Schedule} (hB : 
   obtain rdx₃ : s₃.gpr .rdx = s.gpr .rdx := by rw [o₃ _ (by decide), o₂ _ (by decide)]
   obtain r8₃ : s₃.gpr .r8 = s.gpr .r8 := by rw [o₃ _ (by decide), o₂ _ (by decide)]
   obtain hE := (s.gpr .rsp).isLt
-  obtain stS : Region.Disjoint (stkRegion (s.gpr .rsp) 8) ⟨B, 8 * slots⟩ :=
+  obtain stS : Region.Disjoint (stkRegion (s.gpr .rsp) 16) ⟨B, 8 * slots⟩ :=
     sW.sub_right (Region.sub_prefix (by rw [slots_eq]; omega_using []))
   -- The return address the call stores.
-  obtain hret : Frame [stkRegion (s.gpr .rsp) 8] s₃.mem s₃.callEntry.mem := by
+  obtain hret : Frame [stkRegion (s.gpr .rsp) 16] s₃.mem s₃.callEntry.mem := by
     rw [State.callEntry_mem, rsp₃]
     exact Frame.writeW (Frame.refl _ _) (List.mem_singleton_self _) _ (below_call _ (by omega_using []) (by omega_using []))
   obtain hHE : Holds layout s₃.callEntry.mem B k (specDir d) :=
@@ -287,9 +288,11 @@ theorem crypt_wp (d : Dir) {s : State} {B : Addr} {k : Spec.Sm4.Schedule} (hB : 
   · change cryptX86_64.pre sE
     simp only [cryptX86_64]
     rw [eRdi, eRsi, eRsp, tsl]
-    refine ⟨rfl, by rw [Nat.mul_comm]; rfl, ?_, by rw [slots_eq]; omega_using [hfit], by rw [size_eq], k, specDir d, hHE⟩
-    rw [Nat.mul_comm slots 8]
-    exact stS
+    refine ⟨rfl, by rw [Nat.mul_comm]; rfl, ?_, ?_, by rw [slots_eq]; omega_using [hfit], by rw [size_eq], k, specDir d, hHE⟩
+    · rw [Nat.mul_comm slots 8]
+      exact stS.sub_left (below_sub (sp := s.gpr .rsp) (a := 8) (b := 16) (by decide) (by decide))
+    · rw [Nat.mul_comm slots 8]
+      exact stS.sub_left (below_callee _ 8)
   · exact Covers.right (Covers.of_sub hsub)
   · exact Covers.of_sub hsub
   intro s' rd' wr' cs frame clob ⟨s₂', mem₂, g₂', post, hsb⟩
@@ -299,7 +302,7 @@ theorem crypt_wp (d : Dir) {s : State} {B : Addr} {k : Spec.Sm4.Schedule} (hB : 
   obtain ⟨hE', hK⟩ := post
   obtain hEcb := hE' k (specDir d) hHE
   rw [crypt_depth, rsp₃, m₃'] at frame
-  have frame' : Frame [⟨B, 8 * slots⟩, stkRegion (s.gpr .rsp) 8] s.mem s'.mem := frame
+  have frame' : Frame [⟨B, 8 * slots⟩, stkRegion (s.gpr .rsp) 16] s.mem s'.mem := frame
   obtain sb' : s'.gpr sb = B := by rw [← g₂' _ (by decide)]; exact hsb.trans eRdi
   obtain rsp' : s'.gpr .rsp = s.gpr .rsp := (cs .rsp (by decide)).trans rsp₃
   obtain rdx' : s'.gpr .rdx = s.gpr .rdx := (clob .rdx (crypt_keeps (by lit_decide))).trans rdx₃

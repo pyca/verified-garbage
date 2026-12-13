@@ -1,6 +1,6 @@
 module
 
-public import VerifiedGarbage.Impl.Ecdsa.RISCV64.CombS
+public import VerifiedGarbage.Impl.Ecdsa.RISCV64.CombSFix
 public import VerifiedGarbage.Impl.Ecdsa.BrainpoolP224r1.RISCV64
 public import VerifiedGarbage.Impl.BrainpoolP224r1.HComb2Table
 public import VerifiedGarbage.Impl.Weierstrass.TCombWords
@@ -26,7 +26,7 @@ def brainpoolP224r1CombConsts : List (String × List (BitVec 64)) :=
 
 /-- `vg_brainpoolp224r1_mul_g`. -/
 def mulGBrainpoolP224r1 : Prog isa :=
-  CombS.Cfg.combFn brainpoolp224r1 brainpoolP224r1Sym 6 18 4 (CombS.sC0 Spec.BrainpoolP224r1.curve.n 6 18 4)
+  CombS.Cfg.combFnG brainpoolp224r1 brainpoolP224r1Sym 6 18 4 (CombS.sC0 Spec.BrainpoolP224r1.curve.n 6 18 4)
 
 /-- The name of `vg_brainpoolp224r1_mul_g`. -/
 def mulGBrainpoolP224r1Name : String := "vg_brainpoolp224r1_mul_g"

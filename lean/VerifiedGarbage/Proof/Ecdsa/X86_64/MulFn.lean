@@ -1077,9 +1077,9 @@ theorem ladderBodyA_ok (hc : BaseCfgOk c) {C : Curve} {base : Addr} {k : Nat}
   have hE : ∀ x ∈ ladRo c.mulLadderA, tmv C c.mulLadderA.M.n base s x = tmv C c.mulLadderA.M.n base s₀ x :=
     fun x hx => by rw [tmv, hro x hx]
   have hadd : c.addComplete.noCalls = true := by
-    unfold Cfg.addComplete; rw [addMod_eq hc.mp_fn]; exact fprogB_noCalls hc.mp_fn hnc _
+    unfold Cfg.addComplete; exact fprogB_noCalls hc.mp_fn hnc _
   have hma : c.addComplete = fprogB c.mulLadderA.M (rcb c.mulLadderA.S c.mulLadderA.R c.mulLadderA.T c.mulLadderA.D) := by
-    unfold Cfg.addComplete; rw [addMod_eq hc.mp_fn]; rfl
+    unfold Cfg.addComplete; rfl
   have hSl : ∀ x ∈ [c.mulLadderA.R.x, c.mulLadderA.R.y, c.mulLadderA.R.z, c.mulLadderA.D.x,
       c.mulLadderA.D.y, c.mulLadderA.D.z, c.mulLadderA.T.x, c.mulLadderA.T.y, c.mulLadderA.T.z],
       x ∈ ladSlots c.mulLadderA := ladPts_slots _

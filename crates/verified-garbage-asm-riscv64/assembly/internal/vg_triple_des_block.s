@@ -1,10 +1,10 @@
-// The functions of `src/internal/vg_triple_des_block_encrypt.rs` of `verified-garbage-asm-riscv64`, as text: generated from
+// The functions of `src/internal/vg_triple_des_block.rs` of `verified-garbage-asm-riscv64`, as text: generated from
 // Lean (`lean/VerifiedGarbage/TCB/Rust.lean`) with them, and not compiled.
 // Each instruction the printer encodes is here as its text, and in
 // `src/` as its machine code, which `lean/VerifiedGarbage/TCB/<ISA>/Encode.lean`
 // gives.
 
-vg_triple_des_block_encrypt:
+vg_triple_des_block:
 	.option push
 	.option arch, +m, +c
 	sd s5, 56(s4)
@@ -680,27 +680,10 @@ vg_triple_des_block_encrypt:
 	slli a2, t2, 32
 	srli a2, a2, 32
 	addi a6, zero, 3
-20:
-	addi t6, a6, -3
-	beqz t6, 21f
-	addi t6, a6, -2
-	beqz t6, 23f
-	addi a3, s4, 816
-	addi a4, zero, 16
-	addi a5, zero, 8
-	j 24f
-23:
-	addi a3, s4, 808
-	addi a4, zero, 16
-	addi a5, zero, -8
-24:
-	j 22f
-21:
 	addi a3, s4, 560
+20:
 	addi a4, zero, 16
-	addi a5, zero, 8
-22:
-25:
+21:
 	ld t4, 0(a3)
 	ld t0, 488(s4)
 	and t0, a2, t0
@@ -981,9 +964,9 @@ vg_triple_des_block_encrypt:
 	addi t0, a1, 0
 	addi a1, a2, 0
 	addi a2, t0, 0
-	add a3, a3, a5
+	addi a3, a3, 8
 	addi a4, a4, -1
-	bnez a4, 25b
+	bnez a4, 21b
 	addi t0, a1, 0
 	addi a1, a2, 0
 	addi a2, t0, 0

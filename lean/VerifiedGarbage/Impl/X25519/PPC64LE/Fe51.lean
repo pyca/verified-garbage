@@ -287,18 +287,42 @@ def sqn (o a n : Nat) : Prog isa :=
   .seq (.block (sqr o a)) <| .seq (.block [.li .r12 (n - 1)]) <|
     .loop (.block (sqrL o ++ [.subi .r12 .r12 1])) (.nonzero .d .r12)
 
+/-- The slot of the squarings' count: `T`'s first limb, which the inversion does not use otherwise. -/
+abbrev CNT : Nat := T
+
+/-- Where `x25519` keeps its link register across the inversion's calls: past the elements. -/
+abbrev LRS : Nat := 1728
+
+/-- `vg_x25519_fe51_sqn`: `[D]` squared `[CNT] + 1` times in place, the squarings after the
+first in a loop counted by `r12`. A call may change `r0`, `r11` and `r12`, and every other register
+is an operand's, so the count comes in memory. -/
+def sqnD : Prog isa :=
+  .seq (.block (.load .d .r12 .r6 CNT :: sqr D D))
+    (.loop (.block (sqrL D ++ [.subi .r12 .r12 1])) (.nonzero .d .r12))
+
+/-- `[a]` squared `n` times into `[D]` (`2 ≤ n`): `[a]` copied to `[D]`, the count stored, and a call
+of `vg_x25519_fe51_sqn`. -/
+def sqnC (a n : Nat) : Prog isa :=
+  .seq (.block (ldV ra a ++ stores ra D ++ [.li .r4 (n - 1), .store .d .r4 .r6 CNT]))
+    (.call "vg_x25519_fe51_sqn" sqnD)
+
+/-- ref10's chain, each run of squarings into `[D]` by `sqnC`. -/
 def invert : Prog isa :=
   .seq (.block (sqr A Z2)) <| .seq (.block (sqr B A)) <| .seq (.block (sqr B B)) <|
   .seq (.block (mul B Z2 B)) <| .seq (.block (mul A A B)) <| .seq (.block (sqr C A)) <|
   .seq (.block (mul B B C)) <|
-  .seq (sqn C B 5) <| .seq (.block (mul B C B)) <|
-  .seq (sqn C B 10) <| .seq (.block (mul C C B)) <|
-  .seq (sqn D C 20) <| .seq (.block (mul C D C)) <|
-  .seq (sqn C C 10) <| .seq (.block (mul B C B)) <|
-  .seq (sqn C B 50) <| .seq (.block (mul C C B)) <|
-  .seq (sqn D C 100) <| .seq (.block (mul C D C)) <|
-  .seq (sqn C C 50) <| .seq (.block (mul B C B)) <|
-  .seq (sqn B B 5) (.block (mul R B A))
+  .seq (sqnC B 5) <| .seq (.block (mul B D B)) <|
+  .seq (sqnC B 10) <| .seq (.block (mul C D B)) <|
+  .seq (sqnC C 20) <| .seq (.block (mul C D C)) <|
+  .seq (sqnC C 10) <| .seq (.block (mul B D B)) <|
+  .seq (sqnC B 50) <| .seq (.block (mul C D B)) <|
+  .seq (sqnC C 100) <| .seq (.block (mul C D C)) <|
+  .seq (sqnC C 50) <| .seq (.block (mul B D B)) <|
+  .seq (sqnC B 5) (.block (mul R D A))
+
+/-- The inversion, the link register kept at `LRS` across its calls. -/
+def invertLr : Prog isa :=
+  .seq (.block [.mflr .r0, .store .d .r0 .r6 LRS]) (.seq invert (.block [.load .d .r0 .r6 LRS, .mtlr .r0]))
 
 /-! ## To and from four words -/
 
@@ -349,7 +373,7 @@ def restoreNV : List Instr := (List.range 18).map fun k => .load .d (nvR k) .r6 
 
 def x25519 : Prog isa :=
   .seq (.block Impl.X25519.PPC64LE.setup) <| .seq Impl.X25519.PPC64LE.bits <| .seq (.block saveNV) <|
-  .seq (.block unpack) <| .seq ladder <| .seq (.block lastSwap) <| .seq invert <|
+  .seq (.block unpack) <| .seq ladder <| .seq (.block lastSwap) <| .seq invertLr <|
   .seq (.block (mul X2 X2 R)) <| .seq (.block pack) (.block (restoreNV ++ Impl.X25519.PPC64LE.freeze))
 
 end VG.Impl.X25519.PPC64LE.Fe51

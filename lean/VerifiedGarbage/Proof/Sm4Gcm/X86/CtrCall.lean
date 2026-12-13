@@ -45,7 +45,7 @@ the regions it is given (`CtrCall`, `KeyCall`), and what it leaves
 is constant time (`ctr_ct`, `key_ct`) by the callee's own proof, when the
 arguments are the same in both runs. They keep their working space on the
 stack, and are called by their shared contracts (`Proof.Sm4.ctr32Contract`
-with 1516 bytes of stack, `Spec.Sm4.expandKeyContract` with 1448), from the
+with 1516 bytes of stack, `Spec.Sm4.expandKeyContract` with 1452), from the
 layout the call gives them. Each is any implementation of it (`CtrImpl`,
 `KeyImpl`: its code, that it meets that contract, and what its callers'
 stack and cleanup need of it), of which `CtrImpl.scalar` and
@@ -350,8 +350,8 @@ abbrev keyRegs : List Reg := [.edx, .eax]
 theorem keyRegs_esp : Reg.esp ∉ keyRegs := by decide
 
 theorem key_stack' :
-    stackUse (Impl.StackScratch.X86.withStackScratchWiped 1448 2 358 Impl.Sm4.X86.expandKey) = 1448 := by
-  have h : stackUse Impl.Sm4.X86.expandKey = 0 := by lit_decide
+    stackUse (Impl.StackScratch.X86.withStackScratchWiped 1448 2 358 Impl.Sm4.X86.expandKey) = 1452 := by
+  have h : stackUse Impl.Sm4.X86.expandKey = 4 := by lit_decide
   simp only [Impl.StackScratch.X86.withStackScratchWiped, Impl.StackScratch.X86.withStackScratch,
     stackUse, h, X86.frameBytes]
   decide
@@ -362,15 +362,15 @@ theorem key_spSafe : keyFn.code.all (fun i => !isa.writesSp i) = true :=
   Code.all_of_spTest (by unfold keyFn; lit_decide)
 
 /-- What a call of `vg_sm4_expand_key` needs: the 16-byte key at `K` and the
-key schedule at `C`, and 1460 bytes of stack for the arguments, the return
+key schedule at `C`, and 1464 bytes of stack for the arguments, the return
 address and the callee's frames. -/
 structure KeyCall (s : State) (K C : BitVec 32) : Prop where
   eax : s.gpr .eax = K
   edx : s.gpr .edx = C
-  esp : 1460 ≤ (s.gpr .esp).toNat
+  esp : 1464 ≤ (s.gpr .esp).toNat
   kc : (⟨w64 K, 16⟩ : Region).Disjoint ⟨w64 C, 128⟩
-  bk : (below (s.gpr .esp) 1460).Disjoint ⟨w64 K, 16⟩
-  bc : (below (s.gpr .esp) 1460).Disjoint ⟨w64 C, 128⟩
+  bk : (below (s.gpr .esp) 1464).Disjoint ⟨w64 K, 16⟩
+  bc : (below (s.gpr .esp) 1464).Disjoint ⟨w64 C, 128⟩
   fK : K.toNat + 16 ≤ 2 ^ 32
   fC : C.toNat + 128 ≤ 2 ^ 32
   reads : Covers [⟨w64 K, 16⟩] (s.rd ++ s.wr)
@@ -381,14 +381,14 @@ structure KeyPost (s : State) (K C : BitVec 32) (s' : State) : Prop where
   rd : s'.rd = s.rd
   wr : s'.wr = s.wr
   saved : ∀ r ∈ calleeSaved, s'.gpr r = s.gpr r
-  frame : Frame [⟨w64 C, 128⟩, below (s.gpr .esp) 1460] s.mem s'.mem
+  frame : Frame [⟨w64 C, 128⟩, below (s.gpr .esp) 1464] s.mem s'.mem
   out : Spec.Sm4.scheduleAt s'.mem (w64 C) = Spec.Sm4.expandKey (Spec.Sm4.blockAt s.mem (w64 K))
 
 abbrev keyRd (E K : BitVec 32) : List Region := [⟨w64 K, 16⟩, below E 8]
 abbrev keyWr (C : BitVec 32) : List Region := [⟨w64 C, 128⟩]
 
 /-- The contract `vg_sm4_expand_key` is called by. -/
-abbrev keyK : Contract isa := Spec.Sm4.expandKeyContract X86.abi 1448
+abbrev keyK : Contract isa := Spec.Sm4.expandKeyContract X86.abi 1452
 
 /-- An implementation of `vg_sm4_expand_key` on x86, as verified code calls
 it: an internal function, which keeps its working space on its own stack. -/
@@ -400,9 +400,9 @@ structure KeyImpl where
   /-- It is constant time. -/
   ct : ConstantTime isa keyK.pre keyK.pub fn.code
   /-- It never writes the stack pointer, and its calls and frames use at most
-  the 1448 bytes of stack its contract reserves. -/
+  the 1452 bytes of stack its contract reserves. -/
   nosp : NoSp fn.code
-  stack : stackUse fn.code ≤ 1448
+  stack : stackUse fn.code ≤ 1452
   spSafe : fn.code.all (fun i => !isa.writesSp i) = true
   /-- Its code has no MMX instruction and makes no indirect call (`calleeOk`):
   what the cleanup of every function that calls it needs of it, with its
@@ -463,28 +463,28 @@ theorem callPre : CallPre keyK keyRegs (keyRd (s.gpr .esp) K) (keyWr C) s := by
   obtain ⟨a0, a1⟩ := h.args
   have hE := h.esp
   have := (s.gpr .esp).isLt
-  have eA : argAddr (pushed keyRegs s).callEntry 0 = (below (s.gpr .esp) 1460).base + BitVec.ofNat 64 1452 := by
+  have eA : argAddr (pushed keyRegs s).callEntry 0 = (below (s.gpr .esp) 1464).base + BitVec.ofNat 64 1456 := by
     rw [callEntry_argAddr0]; exact below_off (by omega_using [hE]) (by decide) rfl
-  have eB : (below (s.gpr .esp) 8) = ⟨(below (s.gpr .esp) 1460).base + BitVec.ofNat 64 1452, 8⟩ :=
+  have eB : (below (s.gpr .esp) 8) = ⟨(below (s.gpr .esp) 1464).base + BitVec.ofNat 64 1456, 8⟩ :=
     congrArg (fun x => (⟨x, 8⟩ : Region)) (below_off (by omega_using [hE]) (by decide) rfl)
   have e3 : s.gpr .esp - 4 - 4 - 4 = s.gpr .esp - BitVec.ofNat 32 12 := by
     simp only [BitVec.sub_sub]; rfl
-  have eR : w64 (s.gpr .esp - BitVec.ofNat 32 12) = (below (s.gpr .esp) 1460).base + BitVec.ofNat 64 1448 :=
+  have eR : w64 (s.gpr .esp - BitVec.ofNat 32 12) = (below (s.gpr .esp) 1464).base + BitVec.ofNat 64 1452 :=
     below_off (by omega_using [hE]) (by decide) rfl
-  have eS : (below (s.gpr .esp) 1460).base + BitVec.ofNat 64 1448 - 1448#64 = (below (s.gpr .esp) 1460).base :=
+  have eS : (below (s.gpr .esp) 1464).base + BitVec.ofNat 64 1452 - 1452#64 = (below (s.gpr .esp) 1464).base :=
     BitVec.add_sub_cancel _ _
   have eN : (s.gpr .esp - BitVec.ofNat 32 12).toNat = (s.gpr .esp).toNat - 12 := sub_toNat (by omega_using [hE])
-  let B := (below (s.gpr .esp) 1460).base
-  try rewrite [show (below (s.gpr .esp) 1460).base = B from rfl] at *
-  have hb : below (s.gpr .esp) 1460 = ⟨B, 1460⟩ := rfl
-  have sb {d k : Nat} (hd : d + k ≤ 1460) {r : Region} (hr : (below (s.gpr .esp) 1460).Disjoint r) :
+  let B := (below (s.gpr .esp) 1464).base
+  try rewrite [show (below (s.gpr .esp) 1464).base = B from rfl] at *
+  have hb : below (s.gpr .esp) 1464 = ⟨B, 1464⟩ := rfl
+  have sb {d k : Nat} (hd : d + k ≤ 1464) {r : Region} (hr : (below (s.gpr .esp) 1464).Disjoint r) :
       (⟨B + BitVec.ofNat 64 d, k⟩ : Region).Disjoint r := by
     rw [hb] at hr; exact hr.sub_left (Offset.sub_base _ hd)
-  have sb0 {r : Region} (hr : (below (s.gpr .esp) 1460).Disjoint r) : (⟨B, 1448⟩ : Region).Disjoint r := by
+  have sb0 {r : Region} (hr : (below (s.gpr .esp) 1464).Disjoint r) : (⟨B, 1452⟩ : Region).Disjoint r := by
     rw [hb] at hr; exact hr.sub_left (Region.sub_prefix (by decide))
-  have r1 : (⟨B + BitVec.ofNat 64 1448, 4⟩ : Region).Disjoint ⟨B + BitVec.ofNat 64 1452, 8⟩ :=
+  have r1 : (⟨B + BitVec.ofNat 64 1452, 4⟩ : Region).Disjoint ⟨B + BitVec.ofNat 64 1456, 8⟩ :=
     Offset.disjoint B (.inl (by decide)) (by omega_using []) (by omega_using [])
-  have r2 : (⟨B, 1448⟩ : Region).Disjoint ⟨B + BitVec.ofNat 64 1452, 8⟩ :=
+  have r2 : (⟨B, 1452⟩ : Region).Disjoint ⟨B + BitVec.ofNat 64 1456, 8⟩ :=
     Offset.base_disjoint B (by decide) (by omega_using [])
   refine ⟨?_, ?_, ?_⟩
   · sig_pre [keyK, Spec.Sm4.expandKeyContract, Spec.Sm4.expandKeySig, X86.abi, argVal, ↓reduceIte,
@@ -542,14 +542,14 @@ theorem key_call (ki : KeyImpl) {s : State} {K C : BitVec 32} (h : KeyCall s K C
   obtain ⟨a0, a1⟩ := h.args
   have fE := callEntry_frame h.fit keyRegs_esp
   rw [show 4 * keyRegs.length + 4 = 12 from rfl] at fE
-  have fE' : Frame [below (s.gpr .esp) 1460] s.mem (pushed keyRegs s).callEntry.mem :=
+  have fE' : Frame [below (s.gpr .esp) 1464] s.mem (pushed keyRegs s).callEntry.mem :=
     fE.sub fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr
       exact ⟨_, List.mem_singleton_self _, VG.X86.below_sub (by decide) h.esp⟩
   have hout := keyK_post post
   simp only [arg_withRegions, State.withRegions_mem, a0, a1] at hout
   -- The pop loses the arguments' frame, below `esp`, apart from the schedule.
-  have fL : Frame [below (s.gpr .esp) 1460] s₂.mem s'.mem := Frame.below_mono (wr := []) m₂ (by decide) h.esp
+  have fL : Frame [below (s.gpr .esp) 1464] s₂.mem s'.mem := Frame.below_mono (wr := []) m₂ (by decide) h.esp
   rw [← scheduleAt_frame fL (one_disj h.bc)] at hout
   rw [sm4BlockAt_frame fE' (one_disj h.bk)] at hout
   refine ⟨rd', wr', cs', ?_, hout⟩
@@ -557,7 +557,7 @@ theorem key_call (ki : KeyImpl) {s : State} {K C : BitVec 32} (h : KeyCall s K C
   simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl
   · exact ⟨_, by simp, fun _ h => h⟩
-  · exact ⟨below (s.gpr .esp) 1460, by simp, VG.X86.below_sub (by omega_using [hst, hlen]) h.esp⟩
+  · exact ⟨below (s.gpr .esp) 1464, by simp, VG.X86.below_sub (by omega_using [hst, hlen]) h.esp⟩
 
 /-- Calls of `vg_sm4_expand_key` with the same arguments and stack pointer in
 both runs are constant time. -/
