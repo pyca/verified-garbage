@@ -72,7 +72,7 @@ def middle : Prog isa :=
     Mont.mulCall c.SP (c.sl X) (c.sl XM) (c.sl ONE) c.umaal,
     Mont.mulCall c.SP (c.sl YM) (c.sl RY) (c.sl ACC) c.umaal,
     Mont.mulCall c.SP (c.sl Y) (c.sl YM) (c.sl ONE) c.umaal,
-    .block (c.checkRange (c.sl D) ++ c.checkNonzero (c.sl RZ) ++ finish c)]
+    c.checkRangeC "d" (c.sl D), .block (c.checkNonzero (c.sl RZ) ++ finish c)]
 
 /-- `vg_ec_<curve>_public_key`. -/
 def publicKeyWith (generator : Prog isa) : Prog isa := .seq (upToPowWith c generator) (middle c)

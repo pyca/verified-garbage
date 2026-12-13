@@ -330,8 +330,8 @@ structure Mid (c : Cfg) (s₀ : State) (base : Addr) (s : State) : Prop where
   unch : Unch base [(0, 8192)] s₀.mem s.mem
 
 theorem scalars_eq (c : Cfg) : Impl.Ecdsa.Verify.Arm.Cfg.scalars c =
-    .seq (.block (c.checkRange (c.sl K) ++ c.checkRange (c.sl PT)))
-      (Mont.mulCall c.SN (c.sl SM') (c.sl PT) (c.sl R2N) c.umaal) := rfl
+    .seq (c.checkRangeC "k" (c.sl K)) (.seq (c.checkRangeC "pt" (c.sl PT))
+      (Mont.mulCall c.SN (c.sl SM') (c.sl PT) (c.sl R2N) c.umaal)) := rfl
 
 theorem uv_eq (c : Cfg) : Impl.Ecdsa.Verify.Arm.Cfg.uv c =
     .seq (Mont.mulCall c.SN (c.sl EM') (c.sl D) (c.sl R2N) c.umaal)
@@ -381,13 +381,13 @@ theorem mid_ok (hc : CfgOk c) {s₀ : State} {base : Addr} {s : State}
   rw [scalars_eq]
   -- The checks.
   refine WP.seq (WP.seq ?_)
-  refine WP.block_append (WP.mono (checkRange_ok c hF.scr h0 (sl_le c h7 (i := K) (by decide))
-    (sl_le c h7 (i := MN) (by decide)) hf) fun s₁ ⟨f₁, k₁, O₁⟩ => ?_)
+  refine WP.mono (checkRangeC_ok c hF.scr h0 (sl_le c h7 (i := K) (by decide))
+    (sl_le c h7 (i := MN) (by decide)) hf) fun s₁ ⟨f₁, k₁, O₁⟩ => ?_
   obtain hs₁ := hF.scr.of_rest k₁ (by decide)
   obtain v₁ : ∀ {i}, i < 45 → i ≠ FLAG → sv c base s₁ i = sv c base s i := fun hi hf =>
     sv_flag O₁ h0 h7 hn hi hf
-  refine WP.mono (checkRange_ok c hs₁ h0 (sl_le c h7 (i := PT) (by decide)) (sl_le c h7 (i := MN) (by decide))
-    hf) fun s₂ ⟨f₂, k₂, O₂⟩ => ?_
+  refine WP.seq (WP.mono (checkRangeC_ok c hs₁ h0 (sl_le c h7 (i := PT) (by decide))
+    (sl_le c h7 (i := MN) (by decide)) hf) fun s₂ ⟨f₂, k₂, O₂⟩ => ?_)
   obtain hs₂ := hs₁.of_rest k₂ (by decide)
   obtain K₂ := k₁.trans k₂
   obtain v₂ : ∀ {i}, i < 45 → i ≠ FLAG → sv c base s₂ i = sv c base s i := fun hi hf =>
