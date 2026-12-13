@@ -4864,6 +4864,14 @@ pub(crate) mod vg_p384_mul_mod_n_umaal;
 pub(crate) mod vg_p384_mul_public;
 
 #[rustfmt::skip]
+#[path = "internal/vg_p384_mul_public_add.rs"]
+pub(crate) mod vg_p384_mul_public_add;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p384_mul_public_add_umaal.rs"]
+pub(crate) mod vg_p384_mul_public_add_umaal;
+
+#[rustfmt::skip]
 #[path = "internal/vg_p384_mul_public_umaal.rs"]
 pub(crate) mod vg_p384_mul_public_umaal;
 
