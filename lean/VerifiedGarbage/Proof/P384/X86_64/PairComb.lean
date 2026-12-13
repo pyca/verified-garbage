@@ -311,7 +311,7 @@ variable {K : TCombCfg} {tsym : String} {oneS : Nat} {C : Curve} {P : Point C} {
 theorem headP_ok (hk : PK K oneS) (hF : CFix K tsym C P base size B T tbl s₀) [NeZero C.p] {g : Prop} {z : Int}
     {j : Nat} {s : State} (h1 : 1 ≤ j) (hj : j < 64) (hI : CInv K C P base size B T s₀ s g z j)
     (hb : s.gpr .rbx = BitVec.ofNat 64 j) :
-    WP isa (.block (fold K ++ ([.alu .sub .rbx (.imm 1)] ++ (K.hnegY 1 0 ++ nextSel K tsym)))) s fun t =>
+    WP isa (.block (fold K ++ (([.alu .sub .rbx (.imm 1)] : List Instr) ++ (K.hnegY 1 0 ++ nextSel K tsym)))) s fun t =>
       Scr t base size ∧ t.gpr .rbx = BitVec.ofNat 64 (j - 1) ∧ word t.mem base RBXW = BitVec.ofNat 64 (j - 1) ∧
       Fr pClob base Wh s t ∧ t.syms = s.syms ∧
       wordsVal t.mem base 1024 6 = (combAt tbl ((j - 1) % 16) (idxP B (j - 1) - 1)).1 ∧
@@ -434,7 +434,7 @@ theorem maddStep_ok (hk : PK K oneS) (hF : CFix K tsym C P base size B T tbl s�
     {j : Nat} {s : State} (h1 : 1 ≤ j) (hj : j < 64)
     (hsafe : g → ¬ (C.n : Int) ∣ z ∧ ¬ (C.n : Int) ∣ (z - hDig B 6 4 ((j - 1) % 16) ((j - 1) / 16)))
     (hI : CInv K C P base size B T s₀ s g z j) (hb : s.gpr .rbx = BitVec.ofNat 64 j) :
-    WP isa (.seq (.block (fold K ++ ([.alu .sub .rbx (.imm 1)] ++ (K.hnegY 1 0 ++ nextSel K tsym))))
+    WP isa (.seq (.block (fold K ++ (([.alu .sub .rbx (.imm 1)] : List Instr) ++ (K.hnegY 1 0 ++ nextSel K tsym))))
       (pprog K.M (maddP (sm K oneS))).inline) s fun t =>
       CInv K C P base size B T s₀ t g (z + hDig B 6 4 ((j - 1) % 16) ((j - 1) / 16)) (j - 1) ∧
         word t.mem base RBXW = BitVec.ofNat 64 (j - 1) := by
@@ -814,7 +814,7 @@ theorem hlen_cols {C : Curve} {P : Point C} {tbl : List (List (Nat × Nat))} (h 
 
 /-- The start, to the first selection: `rsi` kept, comb 63's digit, and its 16 units. -/
 theorem preA_ok (hk : PK K oneS) (hF : CFix K tsym C P base size B T tbl s₀) (hs : Scr s₀ base size) :
-    WP isa (.seq (.block ([.store (sc RSIW) .rsi, .mov32 .rbx (.imm 63)] ++ K.hdigit 1 0 ++ selBegin K tsym))
+    WP isa (.seq (.block (([.store (sc RSIW) .rsi, .mov32 .rbx (.imm 63)] : List Instr) ++ K.hdigit 1 0 ++ selBegin K tsym))
       selLoop) s₀ fun a =>
       Scr a base size ∧ a.gpr .rbx = BitVec.ofNat 64 63 ∧ word a.mem base RSIW = s₀.gpr .rsi ∧
       Fr pClob base CW s₀ a ∧ a.syms = s₀.syms ∧
@@ -1185,7 +1185,7 @@ theorem postP_ok (hk : PK K oneS) (hF : CFix K tsym C P base size B T tbl s₀) 
     (hI : CInv K C P base size B T s₀ s g (zAtT B 6 4 16 0) 0) :
     WP isa (.seq (.block (oneZero K tsym)) (.seq (pprog K.M [.mul2 K.A.z K.A.z K.E.y K.S.t5 K.S.t5 K.E.y,
         .mul2 K.A.x K.A.x K.S.t5 K.A.y K.A.y K.A.z, .mul2 K.A.z K.A.z K.S.t5 K.E.z K.zero K.zero]).inline
-      (.block (K.outFix ++ [.mov .rsi (.mem (sc RSIW))])))) s fun t => CPost K C P base size B s₀ t g := by
+      (.block (K.outFix ++ ([.mov .rsi (.mem (sc RSIW))] : List Instr))))) s fun t => CPost K C P base size B s₀ t g := by
   have hn := hI.scr.nowrap
   have hsz4 := hF.ctx.sz
   have hp := hF.hp
