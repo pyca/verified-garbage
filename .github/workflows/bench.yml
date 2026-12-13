@@ -46,6 +46,9 @@ on:
       rounds:
         description: Interleaved comparison rounds (empty for the platform default)
         required: false
+      layouts:
+        description: Space-separated layouts to build each side in, each `N` (N bytes of padding ahead of the library) or `dK` (K unrelated modules added to its crate), e.g. `0 4 8 12 d1 d2 d3`; reports the median over them and the worst (empty for one build of each side)
+        required: false
       openssl:
         description: Also run OpenSSL and aws-lc-rs, for reference, in a comparison with a commit (a run without one always does)
         type: boolean
@@ -271,6 +274,7 @@ jobs:
           # Interleaved runs of each side (ci/bench_arches.py's platforms say
           # how many; one but on a shared VM).
           ROUNDS: ${{ inputs.rounds || matrix.rounds || 1 }}
+          LAYOUTS: ${{ inputs.layouts }}
           # OpenSSL's and aws-lc-rs's times are only a reference: a comparison
           # runs them when asked (a run without a base always does).
           OPENSSL: ${{ inputs.openssl && '--openssl' || '' }}
@@ -287,7 +291,7 @@ jobs:
           # The results file (ci/bench_report.py's format) says which run,
           # branch and runner measured it, for the report job's page.
           python3 head/ci/bench_compare.py base head --rounds "$ROUNDS" --modules "$MODULES" --groups "$BENCH_GROUPS" --shard "$SHARD" --arch "$ARCH" --summary "$GITHUB_STEP_SUMMARY" $OPENSSL $OPENSSL_WITH_FEATURES \
-            --json bench-results.json --meta "runner=$RUNNER_LABEL" --meta "ref=$GITHUB_REF_NAME" \
+            --layouts "$LAYOUTS" --json bench-results.json --meta "runner=$RUNNER_LABEL" --meta "ref=$GITHUB_REF_NAME" \
             --meta "run=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
       - name: Record per-run benchmark estimates
         if: ${{ always() && !cancelled() && !inputs.test_filter && (steps.benchmark.outcome == 'success' || steps.benchmark.outcome == 'failure') }}
