@@ -254,4 +254,51 @@ theorem tbA_ok {s : State} {base : Addr} {n : Nat} (h0 : s.gpr .x0 = base) (h3 :
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     simp only [RegUpd.gpr_write, hr, ite_false]
 
+/-- `cnt` pieces from the address in `src` to that in `dst`, through `x1`, `x2`, `x4`. -/
+theorem cp_ok {sz : Nat} {s : State} {base : Addr} (hs : Scr s base sz) {dst src cr : Reg} {d a cnt : Nat}
+    (hdst : s.gpr dst = off base d) (hsrc : s.gpr src = off base a) (hcr : s.gpr cr = BitVec.ofNat 64 cnt)
+    (h1 : src ≠ .x1) (h4a : cr ≠ .x1) (h4b : cr ≠ .x2)
+    (hc : 1 ≤ cnt) (hd : d + 16 * cnt ≤ sz) (ha : a + 16 * cnt ≤ sz)
+    (hsep : a + 16 * cnt ≤ d ∨ d + 16 * cnt ≤ a) :
+    WP isa (cp dst src cr) s fun t => Cpd base d a (16 * cnt) s.mem t.mem ∧ Unch base [(d, 16 * cnt)] s.mem t.mem ∧
+      EKeep [.x1, .x2, .x4] [.v0] s t := by
+  refine WP.seq ?_
+  have W : WP isa (.block [.addImm .x .x1 dst 0, .addImm .x .x2 src 0, .addImm .x .x4 cr 0]) s fun t =>
+      t.gpr .x1 = off base d ∧ t.gpr .x2 = off base a ∧ t.gpr .x4 = BitVec.ofNat 64 cnt ∧
+      VKeep [.x1, .x2, .x4] [] s t := by
+    apply WP.of_runBlock
+    simp only [runBlock_cons, runStep_some, runBlock_nil, exec, read_x, show (0 : Nat) < 4096 by decide,
+      ite_true, RegUpd.gpr_write, ite_false, reduceCtorEq, BitVec.setWidth_eq, BitVec.add_zero,
+      Option.some.injEq, exists_eq_left', h1, h4a, h4b]
+    refine ⟨hdst, hsrc, hcr, fun r hr => ?_, rfl, rfl, rfl, rfl, fun _ _ => rfl⟩
+    simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+    simp only [RegUpd.gpr_write, hr.1, hr.2.1, hr.2.2, ite_false]
+  refine WP.mono W fun t ⟨e1, e2, e4, k⟩ => ?_
+  have ht : Scr t base sz := ⟨by rw [k.gpr _ (by decide)]; exact hs.x0, by rw [k.wr]; exact hs.wr, hs.nowrap, hs.enc⟩
+  refine WP.mono (qcopy_ok ht e1 e2 e4 hc hd ha hsep) fun u ⟨C, U, K, _, _, _⟩ => ?_
+  refine ⟨by rw [← k.mem]; exact C, by rw [← k.mem]; exact U, ?_⟩
+  exact (⟨fun r hr => k.gpr r hr, k.rd, k.wr, k.sp, fun r _ => k.v r List.not_mem_nil⟩ : EKeep [.x1, .x2, .x4] [.v0] s t).trans K
+
+/-- Copied bytes give copied words. -/
+theorem Cpd.word {base : Addr} {d a L : Nat} {m₀ m : Mem} (h : Cpd base d a L m₀ m) {k : Nat} (hk : 8 * k + 8 ≤ L) : word m base (d + 8 * k) = word m₀ base (a + 8 * k) := by
+  show (m.read (off base (d + 8 * k)) (64 / 8)).setWidth 64 = (m₀.read (off base (a + 8 * k)) (64 / 8)).setWidth 64
+  congr 1
+  refine Mem.read_eq_of_bytes fun i hi => ?_
+  rw [Mem.extractLsb'_read _ _ hi]
+  have := h (8 * k + i) (by omega_using [hk, hi])
+  rw [off, off, BitVec.add_assoc, BitVec.ofNat_add_ofNat, BitVec.add_assoc, BitVec.ofNat_add_ofNat,
+    show d + 8 * k + i = d + (8 * k + i) by omega_using [], show a + 8 * k + i = a + (8 * k + i) by omega_using []]
+  exact this
+
+/-- Copied bytes give a copied number of `w` words at word `k`. -/
+theorem Cpd.wordsVal {base : Addr} {d a L : Nat} {m₀ m : Mem} (h : Cpd base d a L m₀ m) {k w : Nat}
+    (hk : 8 * k + 8 * w ≤ L) :
+    wordsVal m base (d + 8 * k) w = wordsVal m₀ base (a + 8 * k) w := by
+  induction w generalizing k with
+  | zero => rfl
+  | succ w ih =>
+    simp only [VG.Proof.Mont.wordsVal]
+    rw [h.word (by omega_using [hk]), show d + 8 * k + 8 = d + 8 * (k + 1) by omega_using [],
+      show a + 8 * k + 8 = a + 8 * (k + 1) by omega_using [], ih (by omega_using [hk])]
+
 end VG.Proof.Ecdsa.AArch64.Ecw
