@@ -177,11 +177,10 @@ def unitIf (b : Bool) : List Instr := if b then selUnit else []
 
 /-! ## The functions -/
 
-/-- Phase 1: `o₁` and `o₂` kept, then product 1's columns into `P1L`, `P1H`,
-a unit after column `u`. -/
-def phase1 (ra rb : Reg) (ts : Nat → List (Nat × Nat × Bool)) (u : Nat) : List Instr :=
+/-- Phase 1: `o₁` and `o₂` kept, then product 1's columns into `P1L`, `P1H`. -/
+def phase1 (ra rb : Reg) (ts : Nat → List (Nat × Nat × Bool)) : List Instr :=
   [.store (sc O1W) .rbx, .store (sc O2W) .r13] ++ clearAcc ++
-    (List.range 12).flatMap fun c => col ra rb ts p1At c ++ unitIf (c == u)
+    (List.range 12).flatMap fun c => col ra rb ts p1At c
 
 /-- What runs with product 2's column `c`: product 1's rounds, its high half
 added and its result reduced into `[o₁]`. -/
@@ -199,19 +198,18 @@ def phase2 (ra rb : Reg) (ts : Nat → List (Nat × Nat × Bool)) (us : List Nat
 def phase3 (u : Nat) : List Instr :=
   loadLow P2L ++ (List.range 6).flatMap (fun i => roundW i ++ unitIf (i == u)) ++ addHigh P2H ++ csubO O2W
 
-/-- The products' columns and product 1's reduction, for two products. -/
-def mulHead : Prog isa :=
-  .seq (.block (phase1 .rsi .rbp mulTerms 5)) (.block (phase2 .r14 .r15 mulTerms [5]))
+/-- `ZF` for `rbp = 0`: two squares (`b₁`'s offset is never 0). -/
+def testSqr : List Instr := [.alu .test .rbp (.reg .rbp)]
 
-/-- The same for two squares (`b₁` and `b₂` not read). -/
-def sqrHead : Prog isa :=
-  .seq (.block (phase1 .rsi .rsi sqrTerms 5)) (.block (phase2 .r14 .r14 sqrTerms [3, 8]))
-
-/-- `vg_p384_mul2`'s body: two squares where `rbp` (`b₁`'s offset, never 0) is 0, two products else, then
-product 2's reduction, which both share. -/
+/-- `vg_p384_mul2`'s body: product 1's columns, a unit, product 2's columns with product 1's reduction, a
+unit, then product 2's reduction (with its unit). Where `rbp` is 0, the columns are two squares' (`b₁`
+and `b₂` not read), and their phase 2 runs a fourth unit; `rbp` is tested again after phase 1, which keeps
+it. The units that both run are outside the branches, so that their code is not repeated. -/
 def mul2Body : Prog isa :=
-  .seq (.block [.alu .test .rbp (.reg .rbp)]) <|
-  .seq (.ite .e sqrHead mulHead) <|
-  .block (phase3 2)
+  .seq (.block testSqr) <|
+  .seq (.ite .e (.block (phase1 .rsi .rsi sqrTerms)) (.block (phase1 .rsi .rbp mulTerms))) <|
+  .seq (.block (selUnit ++ testSqr)) <|
+  .seq (.ite .e (.block (phase2 .r14 .r14 sqrTerms [3])) (.block (phase2 .r14 .r15 mulTerms []))) <|
+  .block (selUnit ++ phase3 2)
 
 end VG.Impl.P384.X86_64.Pairs
