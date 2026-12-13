@@ -1051,30 +1051,11 @@ theorem mask_keepQ' {L : Lay} (hL : L.Ok) {m m₁ m' : Mem} (h₁ : QArr L m m�
 
 /-- `rrQ_ok`, and arrays 25–27 kept. -/
 theorem rrQ25_ok {s : State} {L : Lay} {key sig : Addr} (hL : L.Ok) (h : QS s L key sig)
-    (hq : 2 ≤ arrQ s.mem L 0) (hqo : arrQ s.mem L 0 % 2 = 1) :
+    (hq : 2 ≤ arrQ s.mem L 0) (hqo : arrQ s.mem L 0 % 2 = 1) (hsw : word s.mem L.S hSig = sig) :
     WP isa Verify.rrQ s fun t =>
       (QS t L key sig ∧ QInv t L ∧ arrQ t.mem L 24 = 2 ^ (128 * L.wq) % arrQ s.mem L 0 ∧
-        (∀ j < 28, 25 ≤ j → arrQ t.mem L j = arrQ s.mem L j) ∧ QArr L s.mem t.mem) ∧ Keep rrQRegs s t := by
-  have e := h.inq.env
-  have hwq := hL.wq_ge
-  have hqs := hL.qslot
-  obtain e0 := Lay.slot_eq L.wq 0; have e1 := Lay.slot_eq L.wq 1; have e25 := Lay.slot_eq L.wq 25
-  obtain e28 := Lay.slot_eq L.wq 28
-  unfold Verify.rrQ
-  obtain hodd : (word s.mem L.Q (slot L.wq 0)).toNat % 2 = 1 := by
-    rw [wordsVal_mod_two _ _ _ (w := L.wq) (by omega_using [hwq])]; exact hqo
-  refine WP.seq (WP.mono (minv_ok e.hs e.a7 (slot_al _ _) (by omega_using [e0]) hodd) fun s₁ ⟨⟨i1, m1⟩, k1⟩ => ?_)
-  obtain e1' := e.keep k1
-  refine WP.mono (rr_ok e1' (by rw [m1]; exact hq) (by rw [m1]; exact hqo) (by rw [m1]; exact i1)) fun t ⟨⟨_, r24, o⟩, kt⟩ => ?_
-  rw [m1] at r24 o
-  obtain qa : QArr L s.mem t.mem := QArr.of o (by omega_using []) (by omega_using [e1, e28])
-  refine ⟨⟨h.step (k1.trans kt) (qa.body hL), ?_, r24, fun j hj hj25 => ?_, qa⟩, k1.trans kt⟩
-  · show ((word t.mem L.Q (slot L.wq 0)).toNat * (t.gpr .t1).toNat + 1) % 2 ^ 64 = 0
-    rw [o.word (by omega_using [e0, e1]) (by omega_using [e0]), kt.gpr (by decide)]
-    exact i1
-  · have := slot_lt (w := L.wq) hj
-    have := slot_mono (w := L.wq) hj25
-    exact o.wordsVal (Or.inr (by omega_using [e1, e25, this])) (by omega_arith)
+        (∀ j < 28, 25 ≤ j → arrQ t.mem L j = arrQ s.mem L j) ∧ QArr L s.mem t.mem) ∧ Keep rrQRegs s t :=
+  WP.mono (rrQ_all hL h hq hqo hsw) fun _ ⟨⟨a, b, _, d, e, f⟩, k⟩ => ⟨⟨a, b, d, e, f⟩, k⟩
 
 /-- What `keyPair` does from `s`, which signing's first step `kp` does too:
 the mask of `g^x mod p = y` into `hMask`, memory changed only there and in
@@ -1185,7 +1166,8 @@ theorem sprefix_ok {s₀ s : State} {L : Lay} {key nonce dig : Addr} {d : Nat} {
   obtain k₁₃ := k₁₂.trans k₃
   obtain q0₃ : arrQ s₃.mem L 0 = q := (mask_keepQ' hL fa fb).trans q0₂
   -- `R² mod q`.
-  refine WP.seq (WP.mono (rrQ25_ok hL Q₃ (by rw [q0₃]; omega_using [B]) (by rw [q0₃]; exact hqo))
+  refine WP.seq (WP.mono (rrQ25_ok hL Q₃ (by rw [q0₃]; omega_using [B]) (by rw [q0₃]; exact hqo)
+      (by rw [K₃.word (by decide) (by decide)]; exact hsw))
     fun s₄ ⟨⟨Q₄, I₄, h24₄, a25₄, qa₄⟩, k₄⟩ => ?_)
   rw [q0₃] at h24₄
   obtain q0₄ : arrQ s₄.mem L 0 = q := (qa₄.arr0 hL).trans q0₃

@@ -876,7 +876,7 @@ theorem stRQ {v : VD} {s : State} {c : Prog isa} {Q : State → Prop} (h : TS v 
   obtain ⟨hq, hqo, -⟩ := h.vals
   refine stRR h fun t K r25 => ?_
   have hL := K.base.ok
-  exact WP.seq (WP.mono (rrQ25_ok hL K.qs (by rw [K.q0]; exact hq) (by rw [K.q0]; exact hqo))
+  exact WP.seq (WP.mono (rrQ25_ok hL K.qs (by rw [K.q0]; exact hq) (by rw [K.q0]; exact hqo) K.base.hsig)
     fun u ⟨⟨Q, I, h24, a25, qa⟩, k⟩ => hc u (K.frame Q k (BKept.ofBody hL (qa.body hL)) (qa.arr0 hL)
       (let ⟨b, w⟩ := K.mw; ⟨b, by rw [(qa.body hL).word (by decide)]; exact w⟩)) I (by rw [h24, K.q0])
       (by rw [a25 25 (by decide) (by decide)]; exact r25))
@@ -895,11 +895,12 @@ theorem wp_seq_nil {a b : Prog isa} {s : State} {Q : State → Prop} (h : WP isa
 /-- `minv` and `rr`, in the Q space. -/
 theorem relTl69 {Φ : VD → State → Prop} (hsem : ∀ v u, Φ v u → TS v u) :
     RelCT isa (Two (At Φ FTl 69)) (seg FTl 69 77) fun _ _ => True :=
-  rrQ_at (B := fun v => v.L.Q) (Z := fun _ => 1600) (w := fun v => v.L.wq) (N := fun v => v.q) rfl
-    fun _ _ h => at_sem (M := fun v u => RrPre u v.L.Q 1600 v.L.wq v.q) (fun _ _ h =>
+  rrQ_at (B := fun v => v.L.Q) (Z := fun _ => 1600) (w := fun v => v.L.wq) (N := fun v => v.q) (S := fun v => v.L.S) rfl
+    fun _ _ h => at_sem (M := fun v u => RrPre u v.L.Q 1600 v.L.wq v.q ∧ HdrS v.L.S u) (fun _ _ h =>
       WP.of_flat (c := .seq Sign.gk Sign.rRanges) (by kernel_rfl) (by
         obtain ⟨hq, hqo, -⟩ := (hsem _ _ h).vals
-        exact wp_seq_nil (stRR (hsem _ _ h) fun _ K _ => ⟨[], _, .block rfl, K.qs.inq.env, K.q0, hq, hqo⟩))) h
+        exact wp_seq_nil (stRR (hsem _ _ h) fun _ K _ => ⟨[], _, .block rfl, ⟨K.qs.inq.env, K.q0, hq, hqo⟩,
+          K.base.regs.s6, ScrL.hdr K.base.scr K.base.ok (d := hSig) (by decide) (by decide)⟩))) h
 
 theorem pinsTl77 {Φ : VD → State → Prop} (hsem : ∀ v u, Φ v u → TS v u) :
     Pins (At Φ FTl 77) [.s6, .s11, .ra, .a7, .s5, .t0] :=
@@ -908,7 +909,7 @@ theorem pinsTl77 {Φ : VD → State → Prop} (hsem : ∀ v u, Φ v u → TS v u
       obtain ⟨hq, hqo, -⟩ := (hsem _ _ h).vals
       refine stRR (hsem _ _ h) fun t K _ => ?_
       have hL := K.base.ok
-      exact WP.mono (rrQ25_ok hL K.qs (by rw [K.q0]; exact hq) (by rw [K.q0]; exact hqo))
+      exact WP.mono (rrQ25_ok hL K.qs (by rw [K.q0]; exact hq) (by rw [K.q0]; exact hqo) K.base.hsig)
         fun u ⟨⟨_, _, _, _, qa⟩, k⟩ => fix_QK (K.qarr k qa))
 
 theorem pinsTl80 {Φ : VD → State → Prop} (hsem : ∀ v u, Φ v u → TS v u) :

@@ -78,6 +78,31 @@ private theorem sqC_step {s t : State} {B : Addr} {Z w N e : Nat} (hw2 : 2 ≤ w
     by rw [g .t1 (by decide), w0]; exact h.inv, n0, ul, sq_step hR h.x ue, Outside.trans h.out uo',
     Keep.trans' h.keep (k.mono (by decide))⟩, g .s8 (by decide)⟩
 
+/-- A square by a call (`r2SqC`) in `SqFrame [.ra]`, with the registers the
+call keeps. -/
+theorem sqCR_step {s t : State} {B : Addr} {Z w N e : Nat} (hw2 : 2 ≤ w) (hw' : w < 2 ^ 31)
+    (hZ : slot w 8 ≤ Z) (hodd : N % 2 = 1) (h : SqFrame [.ra] s B Z w N e t) :
+    WP isa r2SqC t fun u => SqFrame [.ra] s B Z w N (2 * e) u ∧ Keep (.ra :: VG.Proof.Bignum.RISCV64.sqRegs) t u := by
+  have hnw := h.scr.nowrap
+  have e : ∀ j, slot w j = hdrBytes + j * (8 * (w + 2)) := fun _ => rfl
+  have e0 := e 0; have e1 := e 1; have e8 := e 8
+  have hh : hdrBytes = 256 := rfl
+  have hR := VG.Proof.Bignum.coprime_pow2 hodd (64 * w)
+  refine WP.mono (r2SqC_ok h.scr hw2 hw' hZ h.a2 h.a5 h.a6 h.a7 h.t0 h.inv (by rw [h.n]; exact h.lt))
+    fun u ⟨⟨ul, ue, uo⟩, k⟩ => ?_
+  rw [h.n] at ul ue
+  have uo' := arrays_outside uo
+  have n0 : wordsVal u.mem B (slot w 0) w = N := by
+    rw [Outside.wordsVal uo' (by omega_using [e0, e1]) (by omega_using [hw', e0, hh]), h.n]
+  have w0 : Mont.word u.mem B (slot w 0) = Mont.word t.mem B (slot w 0) :=
+    Outside.word uo' (by omega_using [e0, e1]) (by omega_using [e0, hh])
+  have g : ∀ r ∈ [Reg.a2, .a5, .a6, .a7, .t0, .t1], u.gpr r = t.gpr r := fun r hr =>
+    k.gpr (by revert r hr; decide)
+  exact ⟨⟨h.scr.congr k.2.2, (g .a2 (by decide)).trans h.a2, (g .a5 (by decide)).trans h.a5,
+    (g .a6 (by decide)).trans h.a6, (g .a7 (by decide)).trans h.a7, (g .t0 (by decide)).trans h.t0,
+    by rw [g .t1 (by decide), w0]; exact h.inv, n0, ul, sq_step hR h.x ue, Outside.trans h.out uo',
+    Keep.trans' h.keep (k.mono (by decide))⟩, k⟩
+
 private theorem sqC_of_keep {s t u : State} {B : Addr} {Z w N e : Nat} (h : SqFrame [.s8, .ra] s B Z w N e t)
     (k : Keep [.s8] t u) (hm : u.mem = t.mem) : SqFrame [.s8, .ra] s B Z w N e u :=
   ⟨h.scr.congr k.2.2, (k.gpr (by decide)).trans h.a2, (k.gpr (by decide)).trans h.a5,

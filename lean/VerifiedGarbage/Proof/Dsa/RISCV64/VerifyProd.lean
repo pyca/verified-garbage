@@ -412,33 +412,6 @@ open VG.Proof.Bignum (slot)
 abbrev QInv (s : State) (L : Lay) : Prop :=
   ((word s.mem L.Q (slot L.wq 0)).toNat * (s.gpr .t1).toNat + 1) % 2 ^ 64 = 0
 
-/-- The registers `rrQ` writes. -/
-def rrQRegs : List Reg := [.s0, .s1, .s2, .s3, .t1] ++ rrRegs
-
-/-- `rrQ`: `-q⁻¹ mod 2⁶⁴` into `t1`, `R² mod q` into arrays 1 and 24. -/
-theorem rrQ_ok {s : State} {L : Lay} {key sig : Addr} (hL : L.Ok) (h : QS s L key sig)
-    (hq : 2 ≤ arrQ s.mem L 0) (hqo : arrQ s.mem L 0 % 2 = 1) :
-    WP isa rrQ s fun t =>
-      (QS t L key sig ∧ QInv t L ∧ arrQ t.mem L 1 = 2 ^ (128 * L.wq) % arrQ s.mem L 0 ∧
-        arrQ t.mem L 24 = 2 ^ (128 * L.wq) % arrQ s.mem L 0 ∧ QArr L s.mem t.mem) ∧ Keep rrQRegs s t := by
-  have e := h.inq.env
-  have hwq := hL.wq_ge
-  have hqs := hL.qslot
-  obtain e0 := Lay.slot_eq L.wq 0; have e1 := Lay.slot_eq L.wq 1; have e25 := Lay.slot_eq L.wq 25
-  obtain e28 := Lay.slot_eq L.wq 28
-  unfold rrQ
-  obtain hodd : (word s.mem L.Q (slot L.wq 0)).toNat % 2 = 1 := by
-    rw [wordsVal_mod_two _ _ _ (w := L.wq) (by omega_using [hwq])]; exact hqo
-  refine WP.seq (WP.mono (minv_ok e.hs e.a7 (slot_al _ _) (by omega_using [e0]) hodd) fun s₁ ⟨⟨i1, m1⟩, k1⟩ => ?_)
-  obtain e1' := e.keep k1
-  refine WP.mono (rr_ok e1' (by rw [m1]; exact hq) (by rw [m1]; exact hqo) (by rw [m1]; exact i1)) fun t ⟨⟨r1, r24, o⟩, kt⟩ => ?_
-  rw [m1] at r1 r24 o
-  obtain qa : QArr L s.mem t.mem := QArr.of o (by omega_using []) (by omega_using [e1, e28])
-  refine ⟨⟨h.step (k1.trans kt) (qa.body hL), ?_, r1, r24, qa⟩, k1.trans kt⟩
-  show ((word t.mem L.Q (slot L.wq 0)).toNat * (t.gpr .t1).toNat + 1) % 2 ^ 64 = 0
-  rw [o.word (by omega_using [e0, e1]) (by omega_arith), kt.gpr (by decide)]
-  exact i1
-
 /-- The registers `minus2` writes. -/
 def m2Regs : List Reg := [.t3, .t4, .t5, .s4, .s2, .s0]
 
@@ -872,6 +845,71 @@ theorem reloadSig_ok {s : State} {L : Lay} {sig : Addr} (hL : L.Ok) (hs : ScrL s
   obtain ⟨hin32, hal32⟩ := ScrL.hdr hs hL (d := 32) (by decide) (by decide)
   exact WP.keep [.ra] (Q := fun t => t.gpr .ra = sig ∧ t.mem = s.mem)
     (by brun [hSig, h6, hin32, hal32]; exact hsw) (by rfl) (by rfl)
+
+/-- The registers `rrQ` writes. -/
+def rrQRegs : List Reg := [.s0, .s1, .s2, .s3, .t1] ++ rrRegs
+
+/-- `rrQ`: `-q⁻¹ mod 2⁶⁴` into `t1`, `R² mod q` into arrays 1 and 24, by
+`rrC`, whose squares are calls; the signature's address goes back into `ra`
+from `hSig` before the copy into array 24. -/
+theorem rrQ_all {s : State} {L : Lay} {key sig : Addr} (hL : L.Ok) (h : QS s L key sig)
+    (hq : 2 ≤ arrQ s.mem L 0) (hqo : arrQ s.mem L 0 % 2 = 1) (hsw : word s.mem L.S hSig = sig) :
+    WP isa rrQ s fun t =>
+      (QS t L key sig ∧ QInv t L ∧ arrQ t.mem L 1 = 2 ^ (128 * L.wq) % arrQ s.mem L 0 ∧
+        arrQ t.mem L 24 = 2 ^ (128 * L.wq) % arrQ s.mem L 0 ∧
+        (∀ j < 28, 25 ≤ j → arrQ t.mem L j = arrQ s.mem L j) ∧ QArr L s.mem t.mem) ∧ Keep rrQRegs s t := by
+  have e := h.inq.env
+  have hwq := hL.wq_ge
+  have hqs := hL.qslot
+  obtain e0 := Lay.slot_eq L.wq 0; have e1 := Lay.slot_eq L.wq 1; have e25 := Lay.slot_eq L.wq 25
+  obtain e28 := Lay.slot_eq L.wq 28
+  unfold rrQ rrC
+  obtain hodd : (word s.mem L.Q (slot L.wq 0)).toNat % 2 = 1 := by
+    rw [wordsVal_mod_two _ _ _ (w := L.wq) (by omega_using [hwq])]; exact hqo
+  refine WP.seq (WP.mono (minv_ok e.hs e.a7 (slot_al _ _) (by omega_using [e0]) hodd) fun s₁ ⟨⟨i1, m1⟩, k1⟩ => ?_)
+  refine rrTop_ok (e.keep k1) fun s₂ E hB a0 m2 k2 => ?_
+  obtain m12 : s₂.mem = s.mem := m2.trans m1
+  refine WP.seq (WP.mono (rrIteC_ok E hB (by rw [m12]; exact hq) (by rw [m12]; exact hqo)
+    (by rw [m12, k2.gpr (by decide)]; exact i1) (by rw [a0, m2])) fun s₃ ⟨⟨x3, o3⟩, k3⟩ => ?_)
+  rw [m12] at x3 o3
+  obtain qa3 : QArr L s.mem s₃.mem := QArr.of o3 (by omega_using []) (by omega_using [e1, e28])
+  obtain k13 := (k1.trans k2).trans k3
+  obtain Qt := h.anyRa k13 (qa3.body hL)
+  -- The signature's address back into `ra`, then the copy.
+  unfold copyRa
+  refine WP.seq ?_
+  simp only [List.append_assoc]
+  rw [WP.block_append_iff]
+  refine WP.mono (reloadSig_ok hL Qt.scr Qt.regs.s6 (((qa3.body hL).word (by decide)).trans hsw))
+    fun s₄ ⟨⟨ra4, m4⟩, k4⟩ => ?_
+  obtain Q4 : QS s₄ L key sig := ⟨Qt.inq.keep k4, Qt.scr.congr k4.2.2, ⟨(k4.gpr (by decide)).trans Qt.regs.s6,
+    (k4.gpr (by decide)).trans Qt.regs.s11, ra4, by rw [m4]; exact Qt.regs.pl, by rw [m4]; exact Qt.regs.ql⟩⟩
+  obtain E4 := (E.keep k3).keep k4
+  have hc := rrCopy_ok (s₀ := s₄) E4 (Outside.refl _ _ _ _)
+  unfold copy at hc
+  rw [WP.seq_iff] at hc
+  simp only [List.append_assoc] at hc
+  refine WP.mono hc fun u hu => WP.mono hu fun t ⟨⟨c1, c24, o⟩, kc⟩ => ?_
+  obtain qa4 : QArr L s₄.mem t.mem := QArr.of o (by omega_using []) (by omega_using [e1, e28])
+  refine ⟨⟨Q4.step kc (qa4.body hL), ?_, by rw [arrQ, c1, m4]; exact x3, by rw [arrQ, c24, m4]; exact x3,
+    fun j hj hj25 => ?_, qa3.trans (by rw [← m4]; exact qa4)⟩,
+    keep_dropRa (((k13.trans k4).trans kc).mono (by decide)) (by rw [kc.gpr (by decide), ra4, h.regs.ra])⟩
+  · show ((word t.mem L.Q (slot L.wq 0)).toNat * (t.gpr .t1).toNat + 1) % 2 ^ 64 = 0
+    rw [o.word (by omega_using [e0, e1]) (by omega_arith), m4, o3.word (by omega_using [e0, e1]) (by omega_arith),
+      kc.gpr (by decide), k4.gpr (by decide), k3.gpr (by decide), k2.gpr (by decide)]
+    exact i1
+  · have := slot_lt (w := L.wq) hj
+    have := slot_mono (w := L.wq) hj25
+    rw [arrQ, o.wordsVal (Or.inr (by omega_using [e1, e25, this])) (by omega_arith), m4,
+      o3.wordsVal (Or.inr (by omega_using [e1, e25, this])) (by omega_arith)]
+
+/-- `rrQ_all` without arrays 25–27. -/
+theorem rrQ_ok {s : State} {L : Lay} {key sig : Addr} (hL : L.Ok) (h : QS s L key sig)
+    (hq : 2 ≤ arrQ s.mem L 0) (hqo : arrQ s.mem L 0 % 2 = 1) (hsw : word s.mem L.S hSig = sig) :
+    WP isa rrQ s fun t =>
+      (QS t L key sig ∧ QInv t L ∧ arrQ t.mem L 1 = 2 ^ (128 * L.wq) % arrQ s.mem L 0 ∧
+        arrQ t.mem L 24 = 2 ^ (128 * L.wq) % arrQ s.mem L 0 ∧ QArr L s.mem t.mem) ∧ Keep rrQRegs s t :=
+  WP.mono (rrQ_all hL h hq hqo hsw) fun _ ⟨⟨a, b, c, d, _, f⟩, k⟩ => ⟨⟨a, b, c, d, f⟩, k⟩
 
 /-- `montOpC o a b` in the Q space: `qmont_ok` by a call of
 `vg_bignum_mont_tail`, which writes `ra`. -/
