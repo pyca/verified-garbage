@@ -72,9 +72,10 @@ def addIfNeg (acc modulus tmp n : Nat) : List Instr :=
   maskOf (acc + 4 * n) ++ maskCopy n tmp modulus ++ zeros (tmp + 4 * n) 1 ++
     addInPlace acc tmp (n + 1)
 
-/-- Low word times the Montgomery constant, for a one-word reduction. -/
-def quotientWord (src dst : Nat) (minv : BitVec 32) : List Instr :=
-  [.mov .eax (.mem (sc src)), .mov .ecx (.imm minv), .mul .ecx, .store (sc dst) .eax]
+/-- Low word times the Montgomery constant, read at `md`, for a one-word
+reduction. -/
+def quotientWord (src dst md : Nat) : List Instr :=
+  [.mov .eax (.mem (sc src)), .mov .ecx (.mem (sc md)), .mul .ecx, .store (sc dst) .eax]
 
 /-- Add a saved sign-extension word after an unsigned product row. -/
 def addSignWord (dst : Nat) : List Instr :=
@@ -82,12 +83,14 @@ def addSignWord (dst : Nat) : List Instr :=
 
 /-- Form the sign-extended numerator of a one-word Montgomery reduction.
 The sign word is added after the product row to keep that row unsigned. -/
-def redSum (acc modulus tmp n : Nat) (minv : BitVec 32) : List Instr :=
+def redSum (acc modulus tmp n md : Nat) : List Instr :=
   maskOf (acc + 4 * n) ++ [.mov .esi (.reg .ecx)] ++ zeros (acc + 4 * (n + 1)) 1 ++
-    quotientWord acc tmp minv ++ rowAdd tmp acc modulus n ++ addSignWord (acc + 4 * (n + 1))
+    quotientWord acc tmp md ++ rowAdd tmp acc modulus n ++ addSignWord (acc + 4 * (n + 1))
 
-def reduce (M : VG.Impl.Mont.Mod) (acc tmp out : Nat) : List Instr :=
-  redSum acc M.mo tmp (words M) (minv32 M) ++ addIfNeg (acc + 4) M.mo tmp (words M) ++
+/-- A one-word Montgomery reduction modulo `M`'s modulus, with `-m⁻¹ mod 2³²`
+read at `md`, which names no constant of the modulus. -/
+def reduce (M : VG.Impl.Mont.Mod) (md acc tmp out : Nat) : List Instr :=
+  redSum acc M.mo tmp (words M) md ++ addIfNeg (acc + 4) M.mo tmp (words M) ++
     csub M (acc + 4) out
 
 end VG.Impl.Weierstrass.X86.Inv
