@@ -141,6 +141,30 @@ theorem qwf : WfB 8 qBB = true ∧ lenB 8 qBB = 6 := by decide
 theorem mrunA2 (a b : Nat) : decide (Runu (parQ a b) 8 8 U8 [] (mK0 ++ sn2) (keepB 192 8 mBA) (mKA ++ sn2)) = true := by kernel_rfl
 theorem mawf : WfB 8 mBA = true ∧ lenB 8 mBA = 10 := by decide
 
+/-! ## The accumulators' start
+
+From the first points `(x, y)` in slot `ST` and `(x', y')` in slot `SE`:
+`[x', y', y, x]` (`start1`), then with one in the second vector, `(1, 1, y, x)`
+into slot `SA` and `R` and `P` into `SB` (`start2`). The masks for the
+additions are not yet written, so the constants are only the first thirty
+words (`parS`). -/
+
+def parS : Par := ⟨.r10, VG.Proof.Fe48.X86_64.P384.kwLit, fun _ => 0, 5632, [(4096, 1536)], 0⟩
+
+theorem nar_start1 : Wide.nar geo4 (Comb.start1 8 W4) = some (nY (Comb.start1 8 W4)) := by kernel_rfl
+theorem nar_start2 : Wide.nar geo4 (Comb.start2 8 W4) = some (nY (Comb.start2 8 W4)) := by kernel_rfl
+
+def sK0 : List Ent := [⟨184, 0, 1⟩, ⟨184, 1, 1⟩, ⟨160, 0, 1⟩, ⟨160, 1, 1⟩]
+def sO1 : List Out := [⟨0, 0, [⟨2, 1, false⟩]⟩, ⟨0, 1, [⟨3, 1, false⟩]⟩, ⟨0, 2, [⟨1, 1, false⟩]⟩, ⟨0, 3, [⟨0, 1, false⟩]⟩]
+def sK1 : List Ent := [⟨0, 0, 1⟩, ⟨0, 1, 1⟩, ⟨0, 2, 1⟩, ⟨0, 3, 1⟩, ⟨8, 0, 1⟩, ⟨8, 1, 1⟩, ⟨8, 2, 1⟩, ⟨8, 3, 1⟩]
+def sO2 : List Out := [⟨168, 0, [⟨4, 1, false⟩]⟩, ⟨168, 1, [⟨5, 1, false⟩]⟩, ⟨168, 2, [⟨2, 1, false⟩]⟩, ⟨168, 3, [⟨3, 1, false⟩]⟩,
+  ⟨176, 2, [⟨1, 1, false⟩, ⟨2, 1, true⟩]⟩, ⟨176, 3, [⟨0, 1, false⟩, ⟨3, 1, true⟩]⟩]
+
+theorem srun1 : linChku parS 8 U8 sK0 sO1 (nY (Comb.start1 8 W4)) = some () := by kernel_rfl
+theorem srun2 : linChku parS 8 U8 sK1 sO2 (nY (Comb.start2 8 W4)) = some () := by kernel_rfl
+theorem sle1 : LeK (outK sK0 sO1 U8.d) (sK1.take 4) := by decide
+theorem sle2 : LeK (outK sK1 sO2 U8.d) mKF := by decide
+
 /-! ## What the blocks compute -/
 
 section

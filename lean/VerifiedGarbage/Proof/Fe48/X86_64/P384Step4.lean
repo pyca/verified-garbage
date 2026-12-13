@@ -9,6 +9,7 @@ import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.Mem
+import VerifiedGarbage.Proof.Framework.PowLit
 
 /-!
 # P-384 on x86-64 with AVX512_IFMA: a step of the comb of four rounds
@@ -656,6 +657,143 @@ theorem loop4_ok {X : Nat} {s : State} (I : SInv base T X s) {i₀ : Nat} (hi : 
     rw [show 16 - i₀ = k + 1 by omega]; exact L'
   · right
     exact ⟨by show u.zf.map (!·) = _; rw [uz, decide_eq_false he]; rfl, 16 - i₀ - (k + 1), by omega, k + 1, rfl, by omega, L'⟩
+
+end
+
+/-! ## The accumulators' start -/
+
+section
+variable {base : Addr}
+open VG.Proof.Fe48.X86_64.P384.Quad (parS sK0 sO1 sK1 sO2 mKF srun1 srun2 sle1 sle2)
+
+theorem Ctx.same {P : Par} {s t : State} (hc : Ctx P s) (hg : t.gpr = s.gpr) (hm : t.mem = s.mem) (hrd : t.rd = s.rd) (hwr : t.wr = s.wr) : Ctx P t :=
+  ⟨fun d hd => by rw [hg, hwr]; exact hc.win d hd, hc.small, fun b d h1 h2 h3 => by rw [hg, hrd, hwr]; exact hc.rd b d h1 h2 h3,
+    fun b d h1 h2 h3 => by rw [hg]; exact hc.sep b d h1 h2 h3, fun d hd => by rw [hg, hrd, hwr]; exact hc.crd d hd,
+    fun d hd => by rw [hg]; exact hc.csep d hd, fun i hi => by rw [hg, hm]; exact hc.cst i hi, hc.cb⟩
+
+/-- A half's context before the masks are written. -/
+theorem Rd4.ctxS {s : State} (r : Rd4 base s) {h : Nat} : Ctx parS (view geo4 base h s) := by
+  have hs := r.scr
+  have hn := hs.nowrap
+  have h10 : (view geo4 base h s).gpr .r10 = base + BitVec.ofNat 64 3296 := r.r10
+  have hdi : (view geo4 base h s).gpr .rdi = base := hs.rdi
+  have hrd : (view geo4 base h s).rd = s.rd := rfl
+  have hwr : (view geo4 base h s).wr = s.wr := rfl
+  have hlen : VG.Proof.Fe48.X86_64.P384.kwLit.length = 30 := rfl
+  refine ⟨fun d hd => ?_, show 5632 < 2 ^ 62 by decide, fun b d _ _ hd => absurd (show d + 32 ≤ 0 from hd) (by omega),
+    fun b d _ _ hd => absurd (show d + 32 ≤ 0 from hd) (by omega), fun d hd => ?_, fun d hd w hw => ?_, fun i hi => ?_,
+    show Reg.r10 ≠ .rdi by decide⟩
+  · rw [hdi, hwr]; exact in_wr hs (by have : d + 32 ≤ 5632 := hd; omega) (by decide)
+  · have hd : d + 32 ≤ 240 := by have := hd; simp only [parS, hlen] at this; omega
+    show InRegions _ ((view geo4 base h s).gpr .r10 + BitVec.ofNat 64 d) 32
+    rw [h10, hrd, hwr, Offset.add_add]
+    exact in_rd hs (by omega) (by decide)
+  · have hd : d + 32 ≤ 240 := by have := hd; simp only [parS, hlen] at this; omega
+    simp only [parS, List.mem_singleton] at hw
+    subst hw
+    show Mem.Sep ((view geo4 base h s).gpr .r10 + BitVec.ofNat 64 d) 32 ((view geo4 base h s).gpr .rdi + BitVec.ofNat 64 4096) 1536
+    rw [h10, hdi, Offset.add_add]
+    exact Offset.sep base (Or.inl (by omega)) (by omega) (by omega)
+  · have hi : i < 30 := by have := hi; simp only [parS, hlen] at this; exact this
+    show (nmem geo4 base h s.mem).readW ((view geo4 base h s).gpr .r10 + BitVec.ofNat 64 (8 * i)) 64 = BitVec.ofNat 64 (VG.Proof.Fe48.X86_64.P384.kwLit.getD i 0)
+    rw [h10, Offset.add_add, Wide.nmem_read geo4 (o := 3296 + 8 * i) (w := 64) (by omega) (by left; show _ ≤ 4096; omega)
+        (by left; show _ ≤ 4096; omega) (by left; show _ ≤ 3296 + 240; omega)]
+    exact r.k i hi
+
+/-- The limbs of one. -/
+def oneL (i : Nat) : Nat := 1 / 2 ^ (48 * i) % 2 ^ 48
+
+theorem one_l : Wide.RhoL p 8 (Fin.ofNat p 1) oneL := ⟨fun _ _ => Nat.mod_lt _ (by decide), by
+  exact (congrArg (ofI p) (P384.sum_limbs (V := 1) (by decide) _ fun i _ => rfl)).trans (ofI_natCast _)⟩
+
+/-- One, in each lane of the second vector. -/
+theorem one_ok {s : State} (hs : Scr s base 8192) (hr : Wide.RhoM 8 8112 oneL base s.mem) {x : Nat → Fin p} (H : Holdsu U8 0 8 s (sK1.take 4) x) :
+    WP isa (.block (rhoV 8 8112)) s fun t => (t.gpr = s.gpr ∧ t.mem = s.mem ∧ t.rd = s.rd ∧ t.wr = s.wr) ∧
+      Holdsu U8 0 8 t sK1 (fun i => if i < 4 then x i else Fin.ofNat p 1) := by
+  refine WP.mono (Wide.rhoB_ok hs (N := 8) (d := 8112) (L := oneL) (by decide) (by decide) hr 8 (Nat.le_refl _)) fun t ⟨⟨tg, tm, td, tw⟩, hi, ho⟩ =>
+    ⟨⟨tg, tm, td, tw⟩, fun i hi' => ?_⟩
+  have hi' : i < 8 := hi'
+  by_cases h4 : i < 4
+  · have h' := H i (show i < (sK1.take 4).length from h4)
+    simp only [h4, ↓reduceIte]
+    have hK : sK1.getD i .zero = ⟨0, i, 1⟩ := by
+      rcases (by omega : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3) with rfl | rfl | rfl | rfl <;> rfl
+    have hK' : (sK1.take 4).getD i .zero = ⟨0, i, 1⟩ := by
+      rcases (by omega : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3) with rfl | rfl | rfl | rfl <;> rfl
+    rw [hK] ; rw [hK'] at h'
+    obtain ⟨b1, v1⟩ := (hdu_reg (by decide)).1 h'
+    have e : ∀ j < 8, (envOf t).v (0 + j) i = (envOf s).v (0 + j) i := fun j hj =>
+      congrArg BitVec.toInt (ho _ (by omega) _)
+    refine (hdu_reg (by decide)).2 ⟨fun j hj => by rw [e j hj]; exact b1 j hj, ?_⟩
+    rw [← v1]; exact congrArg _ (sumL_congr fun j hj => e j (List.mem_range.1 hj))
+  · simp only [h4, ↓reduceIte]
+    have hK : sK1.getD i .zero = ⟨8, i - 4, 1⟩ := by
+      rcases (by omega : i = 4 ∨ i = 5 ∨ i = 6 ∨ i = 7) with rfl | rfl | rfl | rfl <;> rfl
+    rw [hK]
+    have hv : ∀ j < 8, (envOf t).v (8 + j) (i - 4) = (oneL j : Int) := fun j hj => by
+      have hlt := one_l.lt j hj
+      have e : (BitVec.ofNat 64 (oneL j)).toNat = oneL j := by rw [BitVec.toNat_ofNat]; omega
+      have : (envOf t).v (8 + j) (i - 4) = (VG.Proof.Bignum.X86_64.Ifma.qv t (vreg (8 + j)) (i - 4)).toInt := rfl
+      rw [this, hi j hj (i - 4) (by omega), toInt48 (by rw [e]; exact hlt), e]
+    refine (hdu_reg (by decide)).2 ⟨fun j hj => by rw [hv j hj]; have := one_l.lt j hj; simp only [U8]; omega, ?_⟩
+    rw [← one_l.val]
+    exact congrArg _ (sumL_congr fun j hj => hv j (List.mem_range.1 hj))
+
+end
+
+section
+variable {base : Addr}
+open VG.Proof.Fe48.X86_64.P384.Quad (parS sK0 sO1 sK1 sO2 mKF srun1 srun2 sle1 sle2 nar_start1 nar_start2 nY)
+
+attribute [local irreducible] VG.Spec.P384.p
+
+/-- The accumulator `(1, 1, y, x)` of the first point `(x, y)`, and `R` and `P` of the next, `(x', y')`. -/
+def sv (x y x' y' : Fin p) : Nat → Fin p := fun i => [1, 1, y, x, y' - y, x' - x].getD i 0
+
+set_option linter.unusedSimpArgs false in
+theorem sv_eq (x y x' y' : Fin p) : ∀ i < 6, outX (fun i => if i < 4 then outX (fun i => [x, y, x', y'].getD i 0) sO1 i else Fin.ofNat p 1) sO2 i = sv x y x' y' i := by
+  intro i hi
+  have e1 : Fin.ofNat p 1 = 1 := Fin.ext (by rw [Fin.val_ofNat]; rfl)
+  rcases (by omega : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5) with rfl | rfl | rfl | rfl | rfl | rfl <;>
+    simp only [outX, sO1, sO2, sv, evF, List.getD_cons_zero, List.getD_cons_succ, Bool.cond_false, Bool.cond_true, Nat.reduceLT, ↓reduceIte, e1,
+      Fin.zero_add, Fin.one_mul, fin1] <;> grind -lia
+
+theorem startB_ok {s : State} (r : Rd4 base s) (hr : Wide.RhoM 8 8112 oneL base s.mem) {x y x' y' : Nat → Fin p}
+    (h0 : ∀ h < 2, Holdsu U8 0 8 (view geo4 base h s) [⟨184, 0, 1⟩, ⟨184, 1, 1⟩] (fun i => if i = 0 then x h else y h))
+    (h1 : ∀ h < 2, Holdsu U8 0 8 (view geo4 base h s) [⟨160, 0, 1⟩, ⟨160, 1, 1⟩] (fun i => if i = 0 then x' h else y' h)) :
+    WP isa (.block (Comb.start1 8 W4 ++ rhoZ 8 ONE ++ Comb.start2 8 W4)) s fun t => Wide.Fr geo4 base s t ∧
+      ∀ h < 2, Holdsu U8 0 8 (view geo4 base h t) mKF (sv (x h) (y h) (x' h) (y' h)) := by
+  have ok : geo4.Ok := by constructor <;> decide
+  have hd : Wide.Dr 8 8112 geo4 := by constructor <;> decide
+  refine (((Wide.Sim.nar ok nar_start1).app hd.sim).app (Wide.Sim.nar ok nar_start2)).run base s r.toAt (fun h t => Holdsu U8 0 8 t mKF (sv (x h) (y h) (x' h) (y' h))) fun h hh => ?_
+  have hc := r.ctxS (h := h)
+  have H0 : Holdsu U8 0 8 (view geo4 base h s) sK0 (fun i => [x h, y h, x' h, y' h].getD i 0) := fun i hi => by
+    have hi : i < 4 := hi
+    rcases (by omega : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3) with rfl | rfl | rfl | rfl
+    · exact h0 h hh 0 (by decide)
+    · exact h0 h hh 1 (by decide)
+    · exact h1 h hh 0 (by decide)
+    · exact h1 h hh 1 (by decide)
+  rw [WP.block_append_iff, WP.block_append_iff]
+  refine WP.mono (lin_oku (by decide) (by decide) hc H0 srun1) fun a ⟨⟨σ, ra⟩, Ha⟩ => ?_
+  have va := ra.vs hc.small
+  have hca := hc.vs (by decide) va
+  have hrv : Wide.RhoM 8 8112 oneL base a.mem := fun i hi => by
+    have hs := r.scr
+    have hn := hs.nowrap
+    have vm := va.mem
+    rw [show (view geo4 base h s).gpr .rdi = base from r.scr.rdi] at vm
+    rw [vm.word (d := 8112 + 8 * i) ?_ (by omega)]
+    · refine Eq.trans ?_ (hr i hi)
+      exact Wide.nmem_read geo4 (o := 8112 + 8 * i) (w := 64) (by omega) (by right; show 4096 + 1536 ≤ _; omega) (by right; show 4096 + 2 * 1536 ≤ _; omega)
+        (by right; show 3296 + 272 ≤ _; omega)
+    · intro w hw; simp only [parS, List.mem_singleton] at hw; subst hw
+      dsimp only; omega
+  refine WP.mono (one_ok (base := base) ⟨by rw [va.gpr]; exact r.scr.rdi, by rw [va.wr]; exact r.scr.wr, r.scr.nowrap⟩ hrv
+    (holdsu_le Ha sle1 fun _ _ => rfl)) fun b ⟨⟨bg, bm, bd, bw⟩, Hb⟩ => ?_
+  have hcb := Ctx.same hca bg bm bd bw
+  refine WP.mono (lin_oku (by decide) (by decide) hcb Hb srun2) fun t ⟨_, Ht⟩ => ?_
+  exact holdsu_le Ht sle2 fun i hi => sv_eq (x h) (y h) (x' h) (y' h) i hi
 
 end
 
