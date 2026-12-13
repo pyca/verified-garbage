@@ -428,7 +428,7 @@ theorem sqFn_ok {b : Addr} {s : State} (hc : Ctx b s) (o : Slot) (ho : 14 ≤ o.
     (h1 : 1 ≤ n) (hn : n < 2048) (hm : s.gpr .a1 = BitVec.ofNat 64 n) :
     WP isa (sqFn o) s fun t =>
       Rest (.t1 :: clob64) s t ∧ Frame [PR b] s.mem t.mem ∧ env t.mem b = opSqn o o n (env s.mem b) := by
-  refine WP.seq (WP.cons (exec_logicImm (by decide)) (WP.block_nil ?_))
+  refine WP.seq (WP.cons (exec_logicImm (by decide)) (WP.cons rfl (WP.block_nil ?_)))
   have u1 := Upd.write s .t1 (s.gpr .a1 ||| BitVec.ofInt 64 0)
   generalize s.write .t1 (s.gpr .a1 ||| BitVec.ofInt 64 0) = s1 at u1
   refine sqLoop_ok hc o ho (env s.mem b o) n hn n s1 h1 (Nat.le_refl n) (u1.rest (by decide))
