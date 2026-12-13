@@ -1,66 +1,109 @@
 module
 
-public import VerifiedGarbage.Proof.Ecdsa.Verify.Contract
-meta import VerifiedGarbage.Proof.Ecdsa.Verify.Contract
 public import VerifiedGarbage.Impl.Ecdsa.Arm.VerifyHash
+public import VerifiedGarbage.Impl.Ecdsa.P256.ArmComb
+public import VerifiedGarbage.Proof.Ecdsa.Arm.P256.CombGenerator
+public import VerifiedGarbage.Proof.Ecdsa.Verify.Arm.CT
+public import VerifiedGarbage.Proof.Ecdsa.Verify.Arm.Main
+public import VerifiedGarbage.Proof.Ecdsa.Verify.Contract
+public import VerifiedGarbage.Proof.Framework.Arm.StackScratchConsts
+public import VerifiedGarbage.Proof.Framework.ConstMem
+public import VerifiedGarbage.Proof.Framework.PowLit
+public import VerifiedGarbage.Proof.Framework.Taint
+public import VerifiedGarbage.Proof.Weierstrass.Law
+public import VerifiedGarbage.Spec.Ecdsa.Generic
+public import VerifiedGarbage.Spec.Ecdsa.P256
+public import VerifiedGarbage.Spec.Ecdsa.Verify
+public import VerifiedGarbage.Spec.Ecdsa.Verify.Generic
+public import VerifiedGarbage.Spec.P256
+public import VerifiedGarbage.TCB.Arm.Isa
+import VerifiedGarbage.Proof.Ecdsa.Arm.P256.CombLit
+import VerifiedGarbage.Proof.Ecdsa.Arm.P256.Umaal
+import VerifiedGarbage.Proof.Ecdsa.Arm.SavedAbi
+import VerifiedGarbage.Proof.Ecdsa.Arm.Setup
 import VerifiedGarbage.Proof.Ecdsa.Verify.Arm.Hash
 import VerifiedGarbage.Proof.Ecdsa.Verify.Curves
-import VerifiedGarbage.Proof.Framework.Arm.Taint
-meta import VerifiedGarbage.Impl.Ecdsa.Arm.VerifyHash
-meta import VerifiedGarbage.Proof.Ecdsa.Verify.Arm.Hash
-meta import VerifiedGarbage.Proof.Ecdsa.Verify.Curves
-meta import VerifiedGarbage.Proof.Framework.Arm.Taint
-public import VerifiedGarbage.Proof.Framework.Taint
-public import VerifiedGarbage.Spec.Ecdsa.Verify.Generic
-public import VerifiedGarbage.Spec.Ecdsa.P256
-public import VerifiedGarbage.Proof.Ecdsa.Verify.Arm.Main
-public import VerifiedGarbage.Impl.Ecdsa.P256.ArmComb
-public import VerifiedGarbage.Proof.Ecdsa.Verify.Arm.CT
-meta import VerifiedGarbage.Proof.Ecdsa.Verify.Arm.CT
-import VerifiedGarbage.Proof.Framework.Lit
-meta import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.Arm.Lit
-meta import VerifiedGarbage.Proof.Framework.Arm.Lit
-public import VerifiedGarbage.Proof.Ecdsa.Verify.Arm.Contract
-public import VerifiedGarbage.Proof.Framework.Arm.StackScratchConsts
-public import VerifiedGarbage.Proof.Weierstrass.Law
-import VerifiedGarbage.Proof.Ecdsa.Arm.P256.Umaal
-public import VerifiedGarbage.Proof.Ecdsa.Arm.P256.CombGenerator
-import VerifiedGarbage.Proof.Ecdsa.Arm.P256.CombLit
-import VerifiedGarbage.Proof.Ecdsa.Arm.SavedAbi
+import VerifiedGarbage.Proof.Framework.Arm.Syms
+import VerifiedGarbage.Proof.Framework.Arm.Taint
+import VerifiedGarbage.Proof.Framework.Arm.TaintSym
+import VerifiedGarbage.Proof.Framework.Arm.TaintUmaal
+import VerifiedGarbage.Proof.Framework.Contract
+import VerifiedGarbage.Proof.Framework.GetElem
+import VerifiedGarbage.Proof.Framework.Lit
+import VerifiedGarbage.Proof.Framework.NativeTaintCore
+import VerifiedGarbage.Proof.Framework.PlainSimp
 import VerifiedGarbage.Proof.Weierstrass.Arm.TCombConsts
 import VerifiedGarbage.Proof.Weierstrass.Arm.TCombCorrect
-import VerifiedGarbage.Proof.Framework.Arm.Syms
-import VerifiedGarbage.Proof.Framework.Arm.TaintSym
-import VerifiedGarbage.Proof.Ecdsa.Arm.Setup
-meta import VerifiedGarbage.Proof.Ecdsa.Arm.Setup
-public import VerifiedGarbage.Proof.Framework.ConstMem
-meta import VerifiedGarbage.Proof.Framework.ConstMem
-import VerifiedGarbage.Proof.Framework.Arm.TaintUmaal
-import VerifiedGarbage.Proof.Framework.NativeTaintCore
-import VerifiedGarbage.Proof.Framework.Contract
-import VerifiedGarbage.Proof.Framework.PlainSimp
+meta import VerifiedGarbage.Impl.Ecdsa.Arm.VerifyHash
+meta import VerifiedGarbage.Impl.Ecdsa.P256.ArmComb
+meta import VerifiedGarbage.Proof.Ecdsa.Arm.P256.CombGenerator
 meta import VerifiedGarbage.Proof.Ecdsa.Arm.P256.CombLit
+meta import VerifiedGarbage.Proof.Ecdsa.Arm.P256.Umaal
+meta import VerifiedGarbage.Proof.Ecdsa.Arm.SavedAbi
+meta import VerifiedGarbage.Proof.Ecdsa.Arm.Setup
+meta import VerifiedGarbage.Proof.Ecdsa.Verify.Arm.CT
+meta import VerifiedGarbage.Proof.Ecdsa.Verify.Arm.Hash
+meta import VerifiedGarbage.Proof.Ecdsa.Verify.Arm.Main
+meta import VerifiedGarbage.Proof.Ecdsa.Verify.Contract
+meta import VerifiedGarbage.Proof.Ecdsa.Verify.Curves
+meta import VerifiedGarbage.Proof.Framework.Arm.Lit
+meta import VerifiedGarbage.Proof.Framework.Arm.NativeHintData
+meta import VerifiedGarbage.Proof.Framework.Arm.StackScratchConsts
+meta import VerifiedGarbage.Proof.Framework.Arm.Syms
+meta import VerifiedGarbage.Proof.Framework.Arm.Taint
 meta import VerifiedGarbage.Proof.Framework.Arm.TaintSym
 meta import VerifiedGarbage.Proof.Framework.Arm.TaintUmaal
+meta import VerifiedGarbage.Proof.Framework.ConstMem
+meta import VerifiedGarbage.Proof.Framework.Contract
+meta import VerifiedGarbage.Proof.Framework.Lit
 meta import VerifiedGarbage.Proof.Framework.NativeTaintCore
-meta import VerifiedGarbage.Impl.Ecdsa.P256.ArmComb
-meta import VerifiedGarbage.Proof.Framework.Arm.NativeHintData
+meta import VerifiedGarbage.Proof.Framework.PlainSimp
 meta import VerifiedGarbage.Proof.Framework.Taint
-meta import VerifiedGarbage.Spec.Ecdsa.Verify.Generic
-meta import VerifiedGarbage.Spec.Ecdsa.P256
-meta import VerifiedGarbage.Proof.Ecdsa.Verify.Arm.Main
-meta import VerifiedGarbage.Proof.Ecdsa.Verify.Arm.Contract
-meta import VerifiedGarbage.Proof.Framework.Arm.StackScratchConsts
-meta import VerifiedGarbage.Proof.Weierstrass.Law
-meta import VerifiedGarbage.Proof.Ecdsa.Arm.P256.Umaal
-meta import VerifiedGarbage.Proof.Ecdsa.Arm.P256.CombGenerator
-meta import VerifiedGarbage.Proof.Ecdsa.Arm.SavedAbi
 meta import VerifiedGarbage.Proof.Weierstrass.Arm.TCombConsts
 meta import VerifiedGarbage.Proof.Weierstrass.Arm.TCombCorrect
-meta import VerifiedGarbage.Proof.Framework.Arm.Syms
-meta import VerifiedGarbage.Proof.Framework.Contract
-meta import VerifiedGarbage.Proof.Framework.PlainSimp
+meta import VerifiedGarbage.Proof.Weierstrass.Law
+meta import VerifiedGarbage.Spec.Ecdsa.P256
+meta import VerifiedGarbage.Spec.Ecdsa.Verify.Generic
+
+/-!
+# ECDSA verification over P-256 on 32-bit ARM: the contract the proof is written against
+
+The facts of `Proof.Ecdsa.verifyContract Spec.Ecdsa.P256.inst` for 32-bit ARM, by name:
+`vg_ecdsa_p256_verify(public, digest, sig, scratch)`, with the arguments in
+`r0`–`r3` (AAPCS), the result in `r0` (the low word of `r1:r0`). Only the
+pointers are public here: the proof shows that nothing else affects timing,
+although the contract would let the contents of the three buffers.
+-/
+
+@[expose] public section
+
+namespace VG.Proof.Ecdsa.Verify.Arm
+
+open VG VG.Arm Spec.Weierstrass Spec.Ecdsa
+
+/-- Whether the signature at `sig` of the hash at `digest` is valid for the
+public key at `pk`, as the specification says. -/
+abbrev vf (m : Mem) (pk digest sig : Addr) : Bool :=
+  verify Spec.P256.curve (bytesAt m pk 65) (hashToInt Spec.P256.curve (bytesAt m digest 32)) (bytesAt m sig 64)
+
+def verifyArm : Contract Arm.isa where
+  pre s :=
+    let pk : Region := ⟨State.addr (s.gpr .r0), 65⟩
+    let digest : Region := ⟨State.addr (s.gpr .r1), 32⟩
+    let sig : Region := ⟨State.addr (s.gpr .r2), 64⟩
+    let scratch : Region := ⟨State.addr (s.gpr .r3), 8192⟩
+    s.rd = [pk, digest, sig] ∧ s.wr = [scratch] ∧ pk.Disjoint scratch ∧ digest.Disjoint scratch ∧
+      sig.Disjoint scratch ∧ (s.gpr .r0).toNat + 65 ≤ 2 ^ 32 ∧ (s.gpr .r1).toNat + 32 ≤ 2 ^ 32 ∧
+      (s.gpr .r2).toNat + 64 ≤ 2 ^ 32 ∧ (s.gpr .r3).toNat + 8192 ≤ 2 ^ 32
+  post s s' := BitVec.setWidth 32 (s'.gpr .r1 ++ s'.gpr .r0) =
+    if vf s.mem (State.addr (s.gpr .r0)) (State.addr (s.gpr .r1)) (State.addr (s.gpr .r2)) then 1 else 0
+  pub s₁ s₂ := s₁.sp = s₂.sp ∧ s₁.gpr .r0 = s₂.gpr .r0 ∧ s₁.gpr .r1 = s₂.gpr .r1 ∧
+    s₁.gpr .r2 = s₂.gpr .r2 ∧ s₁.gpr .r3 = s₂.gpr .r3
+
+end VG.Proof.Ecdsa.Verify.Arm
+
+end
 
 /-!
 # ECDSA verification over P-256 on 32-bit ARM with the generator comb

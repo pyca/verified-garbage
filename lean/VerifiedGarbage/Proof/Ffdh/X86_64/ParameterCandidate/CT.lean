@@ -3,31 +3,30 @@ module
 public import VerifiedGarbage.Proof.Bignum.X86_64.R2Impl
 public import VerifiedGarbage.Proof.Ffdh.Contract
 public import VerifiedGarbage.Proof.Ffdh.X86_64.ParameterCandidate.CheckCall
-public import VerifiedGarbage.Proof.Ffdh.X86_64.ParameterCandidate.EntryCTData
+public import VerifiedGarbage.Proof.Ffdh.X86_64.ParameterCandidate.HeaderCT
+public import VerifiedGarbage.Proof.Ffdh.X86_64.ParameterCandidate.LinkCT
+public import VerifiedGarbage.Proof.Ffdh.X86_64.ParameterCandidate.ModulusPolicy
 public import VerifiedGarbage.Proof.Ffdh.X86_64.ParameterCandidate.ModulusPolicyCT
-public import VerifiedGarbage.Proof.Ffdh.X86_64.ParameterCandidate.PhaseReturnCT
 public import VerifiedGarbage.Proof.Ffdh.X86_64.ParameterCandidate.PrepareCall
 public import VerifiedGarbage.Proof.Ffdh.X86_64.ParameterCandidate.Screen
 public import VerifiedGarbage.Proof.Ffdh.X86_64.ParameterCandidate.StageCTData
+public import VerifiedGarbage.Proof.Ffdh.X86_64.ParameterCandidate.Start
 public import VerifiedGarbage.Proof.MillerRabin.X86_64.Kernel
 import VerifiedGarbage.Proof.Bignum.X86_64.Loop
 import VerifiedGarbage.Proof.Ffdh.ParameterCandidate.Shape
 import VerifiedGarbage.Proof.Ffdh.X86_64.ParameterCandidate.Body
 import VerifiedGarbage.Proof.Ffdh.X86_64.ParameterCandidate.LeavePhase
 import VerifiedGarbage.Proof.Ffdh.X86_64.ParameterCandidate.PhaseSetup
-import VerifiedGarbage.Proof.Ffdh.X86_64.ParameterCandidate.StageCT
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.RegionsSub
 import VerifiedGarbage.Proof.Framework.RelCTAssoc
+import VerifiedGarbage.Proof.MillerRabin.X86_64.CallerStages
 import VerifiedGarbage.Proof.MillerRabin.X86_64.StageFrame
 import VerifiedGarbage.Proof.RsaKeyGen.Hdr
 meta import VerifiedGarbage.Proof.Bignum.X86_64.R2Impl
 meta import VerifiedGarbage.Proof.Ffdh.ParameterCandidate.Shape
-meta import VerifiedGarbage.Proof.Ffdh.X86_64.ParameterCandidate.EntryCTData
 meta import VerifiedGarbage.Proof.Ffdh.X86_64.ParameterCandidate.ModulusPolicyCT
-meta import VerifiedGarbage.Proof.Ffdh.X86_64.ParameterCandidate.PhaseReturnCT
-meta import VerifiedGarbage.Proof.Ffdh.X86_64.ParameterCandidate.StageCT
 meta import VerifiedGarbage.Proof.Framework.Offset
 meta import VerifiedGarbage.Proof.Framework.Omega
 meta import VerifiedGarbage.Proof.Framework.RegionsSub
@@ -35,6 +34,191 @@ meta import VerifiedGarbage.Proof.Framework.RelCTAssoc
 meta import VerifiedGarbage.Proof.Framework.X86_64.Call
 meta import VerifiedGarbage.Proof.MillerRabin.X86_64.Kernel
 meta import VerifiedGarbage.Proof.RsaKeyGen.Hdr
+
+/-! # FFDH parameter generation on x86-64: public ABI inputs and the entered frame -/
+
+@[expose] public section
+
+namespace VG.Proof.Ffdh.X86_64.ParameterCandidate
+
+open VG VG.X86_64 VG.Proof.Bignum VG.Proof.Bignum.X86_64
+
+def CR (p : CandidateP) (s : State) : Prop := pcPre s ∧ candidateOfState s = p
+
+def candidateWr (p : CandidateP) : List Region := [⟨p.op, p.k⟩, ⟨p.up, 8⟩, ⟨p.B, p.Z⟩]
+
+def Entered (p : CandidateP) (s : State) : Prop := CandidateTape p 0 s ∧ s.gpr .rdi = p.B ∧
+  s.wr = candidateWr p ∧ InnerKW p.B (candidateWr p)
+
+theorem pc_wr {s : State} (h : pcPre s) : s.wr = candidateWr (candidateOfState s) := h.2.2.2.1
+
+theorem pc_kw {s : State} (h : pcPre s) : InnerKW (candidateOfState s).B (candidateWr (candidateOfState s)) := by
+  have c := pcCtx_of h
+  obtain ⟨_, _, _, _, dou, _, dos, _, _, dus, _, _, _, _, _, _, _, _, _, _, _, _, _,
+    wo, _, _, ws, _, _, _, _, _⟩ := h
+  refine ⟨⟨s.gpr .rdi, (s.gpr .rsi).toNat⟩, ⟨s.gpr .rdx, 8⟩, (stackArg s 2).toNat * 8, rfl, by change 8 ≤ 8; decide, ?_, ?_, ?_⟩
+  · change 512 ≤ (stackArg s 2).toNat * 8
+    have hk : 64 ≤ (s.gpr .rsi).toNat := by omega_using [c.bits1, c.len]
+    omega_using [c.room, hk]
+  · refine List.Pairwise.cons ?_ (List.Pairwise.cons ?_ (List.Pairwise.cons (by simp) List.Pairwise.nil))
+    · simp only [List.mem_cons, List.not_mem_nil, or_false]
+      rintro _ (rfl | rfl); exacts [dou, dos]
+    · simp only [List.mem_cons, List.not_mem_nil, or_false]
+      rintro _ rfl; exact dus
+  · intro r hr
+    simp only [candidateWr, List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl | rfl
+    · change (s.gpr .rsi).toNat ≤ 2 ^ 64; omega_using [wo]
+    · change 8 ≤ 2 ^ 64; decide
+    · change (stackArg s 2).toNat * 8 ≤ 2 ^ 64; omega_using [ws]
+
+theorem entry_entered (p : CandidateP) (s : State) (h : CR p s) :
+    WP isa (.block VG.Impl.Ffdh.X86_64.ParameterCandidate.entry) s (Entered p) := by
+  refine WP.mono (candidateEntry_base (pcCtx_of h.1)) fun t ⟨ht, hd, _, _, _, k⟩ => ?_
+  have hw : t.wr = candidateWr p := by rw [k.2.2, pc_wr h.1, h.2]
+  have hk : InnerKW p.B (candidateWr p) := by rw [← h.2]; exact pc_kw h.1
+  exact ⟨by simpa only [h.2] using ht, by simpa only [h.2] using hd, hw, hk⟩
+
+end VG.Proof.Ffdh.X86_64.ParameterCandidate
+
+end
+
+/-! # FFDH parameter generation on x86-64: public result at a modulus phase boundary -/
+
+@[expose] public section
+
+namespace VG.Proof.Ffdh.X86_64.ParameterCandidate
+
+open VG VG.X86_64 VG.Proof.Bignum VG.Proof.Bignum.X86_64
+open VG.Impl.Ffdh.X86_64.ParameterCandidate
+open VG.Proof.Ffdh.ParameterCandidate (checkWitnesses)
+open VG.Proof.MillerRabin.X86_64
+
+def policyStatus : Option (Bool × List Byte) → Nat
+  | none => 0
+  | some (pass, _) => if pass then 1 else 2
+
+def CandidatePublic.decision (d : CandidatePublic) (q : Bool) (c : Checks) : Option (Bool × List Byte) :=
+  checkWitnesses (d.p.phaseValue q) (d.p.phaseChecks q c) (d.p.rand.drop d.used)
+
+theorem PhaseOutcome.status {p : CandidateP} {used n : Nat} {q : Bool} {c : Checks} {m : Mem}
+    (h : PhaseOutcome p used n q c m) :
+    word m p.B (8 * oStatus) = BitVec.ofNat 64 (policyStatus
+      (checkWitnesses (p.phaseValue q) (p.phaseChecks q c) (p.rand.drop used))) := by
+  cases he : checkWitnesses (p.phaseValue q) (p.phaseChecks q c) (p.rand.drop used) with
+  | none =>
+    simp only [PhaseOutcome, he] at h
+    exact h
+  | some ar =>
+    obtain ⟨pass, rest⟩ := ar
+    simp only [PhaseOutcome, he] at h
+    exact h.1
+
+def PhaseDone (q : Bool) (c : Checks) (d : CandidatePublic) (s : State) : Prop :=
+  ∃ n, n ≤ (d.p.rand.drop d.used).length ∧ CandidateTape d.p (d.used + n) s ∧
+    s.gpr .rdi = off d.p.B 256 ∧ word s.mem (off d.p.B 256) (8 * VG.Impl.Rsa.X86_64.Crt.sLink) = d.p.B ∧
+    PhaseOutcome d.p d.used n q c s.mem ∧ s.wr = d.wr ∧ InnerKW d.p.B d.wr
+
+def PhaseReturned (q : Bool) (c : Checks) (d : CandidatePublic) (s : State) : Prop :=
+  (∃ n, CandidateTape d.p (d.used + n) s ∧ s.gpr .rdi = d.p.B ∧ PhaseOutcome d.p d.used n q c s.mem) ∧
+    s.wr = d.wr ∧ InnerKW d.p.B d.wr ∧ s.zf = some (decide (policyStatus (d.decision q c) = 1))
+
+theorem modulusPolicy_done (U : Muls) (R : Preparation) (K : Kernel) (q : Bool) (c : Checks) (d : CandidatePublic) (s : State)
+    (h : PhasePrime q c d s) : WP isa (modulusPolicy U.mm R.code K.run) s (PhaseDone q c d) := by
+  obtain ⟨mi, hg, hp, hn⟩ := h.1.2
+  exact WP.mono (modulusPolicy_ok U R K h.1.1.1 hg hp hn h.2)
+    fun _ ⟨n, hn', ht, hd, hl, hr, _, _, k⟩ => ⟨n, hn', ht, hd, hl, hr, k.2.2.trans h.1.1.2.1, h.1.1.2.2⟩
+
+theorem PhaseDone.link {q : Bool} {c : Checks} {d : CandidatePublic} {s : State} (h : PhaseDone q c d s) :
+    LinkHeader ⟨d.p.B, d.wr⟩ s := by
+  obtain ⟨_, _, _, hd, hl, _, hw, hk⟩ := h
+  exact ⟨hk, hd, hw, fun e he => by simp only [List.mem_singleton] at he; subst e; exact hl⟩
+
+theorem phaseReturned (q : Bool) (c : Checks) (d : CandidatePublic) (s : State) (h : PhaseDone q c d s) :
+    WP isa leaveStatus s (PhaseReturned q c d) := by
+  obtain ⟨n, _, ht, hd, hl, hr, hw, hk⟩ := h
+  have hs : word s.mem d.p.B (8 * oStatus) = BitVec.ofNat 64 (policyStatus (d.decision q c)) := hr.status
+  have hflag : (BitVec.ofNat 64 (policyStatus (d.decision q c)) == 1) = decide (policyStatus (d.decision q c) = 1) := by
+    cases d.decision q c with
+    | none => rfl
+    | some ar => obtain ⟨pass, rest⟩ := ar; cases pass <;> rfl
+  exact WP.mono (leaveStatus_ok ht hd hl) fun t ⟨htt, hdt, hzt, hmt, _, _, k⟩ =>
+    ⟨⟨n, htt, hdt, hr.congr (by rw [hmt])⟩, k.2.2.trans hw, hk, by simpa only [hs, hflag] using hzt⟩
+
+end VG.Proof.Ffdh.X86_64.ParameterCandidate
+
+end
+
+/-! # FFDH parameter generation on x86-64: timing of candidate phase setup -/
+
+@[expose] public section
+
+namespace VG.Proof.Ffdh.X86_64.ParameterCandidate
+
+open VG VG.X86_64 VG.Proof.Bignum VG.Proof.Bignum.X86_64 VG.Proof.Rsa.X86_64
+open VG.Impl.Bignum.X86_64 VG.Impl.Bignum.X86_64.Public
+open VG.Impl.Rsa.X86_64.Crt (sLink ws)
+open VG.Impl.Ffdh.X86_64.ParameterCandidate
+open VG.Proof.MlKem.X86_64 VG.Proof.RsaKeyGen.X86_64
+
+theorem shape_outer (d : CandidatePublic) (s : State) (h : OuterState d s) :
+    WP isa shapeOriginal s (OuterValue false d) :=
+  WP.mono (shapeOriginal_ok h.1.1 h.2 d.available)
+    fun _ ⟨ht, hd, hv, _, _, k, _⟩ => ⟨⟨⟨ht, k.2.2.trans h.1.2.1, h.1.2.2⟩, hd⟩, hv⟩
+
+theorem halve_outer (d : CandidatePublic) (s : State) (h : OuterValue false d s) :
+    WP isa halveOutput s (OuterValue true d) :=
+  WP.mono (halveOutput_ok h.1.1.1 h.1.2 h.2)
+    fun _ ⟨ht, hd, hv, _, _, k⟩ => ⟨⟨⟨ht, k.2.2.trans h.1.1.2.1, h.1.1.2.2⟩, hd⟩, hv⟩
+
+theorem setup_phase (q : Bool) (c : Checks) (d : CandidatePublic) (s : State) (h : OuterValue q d s) :
+    WP isa (phaseSetup q c) s (PhaseSet q c d) :=
+  WP.mono (phaseSetup_state_ok h.1.1.1 h.1.2 q c)
+    fun _ ⟨mi, ht, hg, hp, _, _, k, hv⟩ =>
+      ⟨⟨ht, k.2.2.trans h.1.1.2.1, h.1.1.2.2⟩, mi, hg, hp, by rw [hv]; exact h.2⟩
+
+theorem load_phase (q : Bool) (c : Checks) (d : CandidatePublic) (s : State) (h : PhaseSet q c d s) :
+    WP isa loadOutput s (PhaseLoaded q c d) := by
+  obtain ⟨mi, hg, hp, hv⟩ := h.2
+  exact WP.mono (loadOutput_ok h.1.1 hg hp hv) fun _ ⟨ht, hgt, hpt, hnt, _, _, k, _⟩ =>
+    ⟨⟨ht, k.2.2.trans h.1.2.1, h.1.2.2⟩, mi, hgt, hpt, hnt⟩
+
+private theorem set_link {q : Bool} {c : Checks} {d : CandidatePublic} {s : State} (h : PhaseSet q c d s) :
+    LinkHeader ⟨d.p.B, d.wr⟩ s := by
+  obtain ⟨_, hg, hp, _⟩ := h.2
+  exact ⟨h.1.2.2, hg.rdi, h.1.2.1, fun e he => by
+    simp only [List.mem_singleton] at he; subst e; exact hp.link⟩
+
+private theorem load_number (q : Bool) (c : Checks) (d : CandidatePublic) (s : State) (h : PhaseSet q c d s) :
+    WP isa (.block [.mov .rax (.mem (hdr sLink)), .mov .rsi (.mem (ws .rax oOut)), .mov .rcx (.mem (ws .rax oLen))]) s
+      (InnerNumber (d.inner q)) := by
+  obtain ⟨mi, hg, hp, _⟩ := h.2
+  have hb := h.1.1.base
+  have hrd : ∀ j < 32, InRegions (s.rd ++ s.wr) (off d.p.B (8 * j)) 8 :=
+    fun j hj => hb.scr.ld (by omega_using [hj, hb.header_room])
+  have hlinkrd := hg.scr.ld (show 8 * sLink + 8 ≤ d.p.Z - 256 by
+    have hz := (hb.phase_dims q).z
+    change 136 ≤ d.p.Z - 256; unfold slot hdrBytes at hz; omega_using [hz])
+  have hout := hb.hdr (oOut, d.p.op) (by simp [CandidateP.headers])
+  have hlen := hb.hdr (oLen, BitVec.ofNat 64 d.p.k) (by simp [CandidateP.headers])
+  refine WP.mono (WP.keep [.rax, .rsi, .rcx] (Q := fun t => t.gpr .rsi = d.p.op ∧
+    t.gpr .rcx = BitVec.ofNat 64 d.p.k ∧ t.mem = s.mem)
+    (by xrun [State.ea, hdr, ws, hdrOff, hg.rdi, hp.link, hlinkrd, hout, hlen,
+      hrd oOut (by decide), hrd oLen (by decide)]) rfl)
+    fun t ⟨⟨hsi, hcx, hm⟩, k⟩ => ?_
+  have hgt : Good t (off d.p.B 256) (d.p.Z - 256) (d.p.phaseWords q) mi :=
+    ⟨hg.scr.congr k.2.2, (k.gpr (by decide)).trans hg.rdi, by rw [hm]; exact hg.hdr⟩
+  exact ⟨⟨h.1.2.2, good_hp hgt (k.2.2.trans h.1.2.1)⟩, hsi, hcx⟩
+
+theorem loadOutput_ct (q : Bool) (c : Checks) : RelCT isa (Two (PhaseSet q c)) loadOutput fun _ _ => True := by
+  unfold loadOutput
+  exact RelCT.seq (two_post
+    (two_map (fun d : CandidatePublic => (⟨d.p.B, d.wr⟩ : LinkPublic)) (fun _ _ h => set_link h) loadOutputHead_ct)
+    (load_number q c)) (two_map (fun d : CandidatePublic => d.inner q) (fun _ _ h => h) inner_loadCandidate_ct)
+
+end VG.Proof.Ffdh.X86_64.ParameterCandidate
+
+end
 
 /-! # FFDH parameter generation on x86-64: timing of a witness phase
 

@@ -1,53 +1,212 @@
 module
 
-public import VerifiedGarbage.Proof.EntropyRequest
-public import VerifiedGarbage.Proof.Ffdh.ParameterPublic
-import VerifiedGarbage.Proof.Framework.X86_64.SlotCalls
-import VerifiedGarbage.Proof.Ffdh.SievedBounds
-public import VerifiedGarbage.Proof.Ffdh.X86_64.Generation.SearchLayout
-public import VerifiedGarbage.Proof.Ffdh.X86_64.Generation.SearchCTData
-public import VerifiedGarbage.Proof.Ffdh.X86_64.ParameterCandidate.Safety
-import VerifiedGarbage.Proof.Framework.Omega
-public import VerifiedGarbage.Proof.Ffdh.Contract
-import VerifiedGarbage.Proof.Framework.Offset
-import VerifiedGarbage.Proof.Framework.AddrArith
-public import VerifiedGarbage.Proof.Ffdh.X86_64.Generation.SearchShort
 public import VerifiedGarbage.Impl.Ffdh.X86_64.Generation.Search
-import VerifiedGarbage.Proof.Ffdh.X86_64.ParameterCandidate.Depth
-public import VerifiedGarbage.Proof.Ffdh.X86_64.Generation.SearchClassify
-import VerifiedGarbage.Proof.Ffdh.X86_64.Generation.SearchGuards
+public import VerifiedGarbage.Proof.EntropyRequest
+public import VerifiedGarbage.Proof.Ffdh.Contract
+public import VerifiedGarbage.Proof.Ffdh.ParameterPublic
+public import VerifiedGarbage.Proof.Ffdh.X86_64.Generation.ControlMemory
+public import VerifiedGarbage.Proof.Ffdh.X86_64.Generation.SearchCallPre
 public import VerifiedGarbage.Proof.Ffdh.X86_64.Generation.SearchCandidatePost
+public import VerifiedGarbage.Proof.Ffdh.X86_64.Generation.SearchClassify
+public import VerifiedGarbage.Proof.Ffdh.X86_64.Generation.SearchLayout
+public import VerifiedGarbage.Proof.Ffdh.X86_64.Generation.SearchShort
+public import VerifiedGarbage.Proof.Ffdh.X86_64.ParameterCandidate.Safety
+public import VerifiedGarbage.Proof.Framework.X86_64.Depth
+import VerifiedGarbage.Proof.Ffdh.SievedBounds
+import VerifiedGarbage.Proof.Ffdh.X86_64.Generation.SearchCallLayout
+import VerifiedGarbage.Proof.Ffdh.X86_64.Generation.SearchGuards
 import VerifiedGarbage.Proof.Ffdh.X86_64.Generation.SearchRestore
-import VerifiedGarbage.Proof.Framework.RelCTAssoc
+import VerifiedGarbage.Proof.Ffdh.X86_64.Generation.SearchTerminate
+import VerifiedGarbage.Proof.Ffdh.X86_64.ParameterCandidate.AbiCorrect
+import VerifiedGarbage.Proof.Ffdh.X86_64.ParameterCandidate.CT
+import VerifiedGarbage.Proof.Framework.AddrArith
+import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.RegionsSub
+import VerifiedGarbage.Proof.Framework.RelCTAssoc
+import VerifiedGarbage.Proof.Framework.X86_64.SlotCalls
 import VerifiedGarbage.Proof.RsaKeyGen.Hdr
 meta import VerifiedGarbage.Impl.Ffdh.X86_64.Generation.Search
-meta import VerifiedGarbage.Proof.Ffdh.X86_64.Generation.SearchLayout
-meta import VerifiedGarbage.Proof.Framework.RelCTAssoc
-meta import VerifiedGarbage.Proof.Framework.Offset
-meta import VerifiedGarbage.Proof.Framework.RegionsSub
-meta import VerifiedGarbage.Proof.RsaKeyGen.Hdr
-public import VerifiedGarbage.Proof.Ffdh.X86_64.Generation.ControlMemory
-meta import VerifiedGarbage.Proof.Ffdh.X86_64.Generation.ControlMemory
-meta import VerifiedGarbage.Proof.Framework.Omega
-meta import VerifiedGarbage.Proof.Framework.AddrArith
-meta import VerifiedGarbage.Proof.Ffdh.X86_64.Generation.SearchShort
-meta import VerifiedGarbage.Proof.Ffdh.X86_64.ParameterCandidate.Safety
-meta import VerifiedGarbage.Proof.Ffdh.X86_64.Generation.SearchCTData
-meta import VerifiedGarbage.Proof.Ffdh.X86_64.Generation.SearchClassify
-meta import VerifiedGarbage.Proof.Ffdh.X86_64.Generation.SearchGuards
-meta import VerifiedGarbage.Proof.Ffdh.X86_64.Generation.SearchRestore
 meta import VerifiedGarbage.Proof.Ffdh.Contract
-import VerifiedGarbage.Proof.Ffdh.X86_64.Generation.SearchTerminate
-meta import VerifiedGarbage.Proof.Ffdh.X86_64.Generation.SearchTerminate
-import VerifiedGarbage.Proof.Ffdh.X86_64.ParameterCandidate.CT
-import VerifiedGarbage.Proof.Ffdh.X86_64.ParameterCandidate.AbiCorrect
-import VerifiedGarbage.Proof.Ffdh.X86_64.Generation.SearchCallLayout
-meta import VerifiedGarbage.Proof.Ffdh.X86_64.ParameterCandidate.CT
-meta import VerifiedGarbage.Proof.Ffdh.X86_64.ParameterCandidate.AbiCorrect
-meta import VerifiedGarbage.Proof.Ffdh.X86_64.ParameterCandidate.Depth
+meta import VerifiedGarbage.Proof.Ffdh.X86_64.Generation.ControlMemory
 meta import VerifiedGarbage.Proof.Ffdh.X86_64.Generation.SearchCallLayout
 meta import VerifiedGarbage.Proof.Ffdh.X86_64.Generation.SearchCandidatePost
+meta import VerifiedGarbage.Proof.Ffdh.X86_64.Generation.SearchClassify
+meta import VerifiedGarbage.Proof.Ffdh.X86_64.Generation.SearchGuards
+meta import VerifiedGarbage.Proof.Ffdh.X86_64.Generation.SearchLayout
+meta import VerifiedGarbage.Proof.Ffdh.X86_64.Generation.SearchRestore
+meta import VerifiedGarbage.Proof.Ffdh.X86_64.Generation.SearchShort
+meta import VerifiedGarbage.Proof.Ffdh.X86_64.Generation.SearchTerminate
+meta import VerifiedGarbage.Proof.Ffdh.X86_64.ParameterCandidate.AbiCorrect
+meta import VerifiedGarbage.Proof.Ffdh.X86_64.ParameterCandidate.CT
+meta import VerifiedGarbage.Proof.Ffdh.X86_64.ParameterCandidate.Safety
+meta import VerifiedGarbage.Proof.Framework.AddrArith
+meta import VerifiedGarbage.Proof.Framework.Offset
+meta import VerifiedGarbage.Proof.Framework.Omega
+meta import VerifiedGarbage.Proof.Framework.RegionsSub
+meta import VerifiedGarbage.Proof.Framework.RelCTAssoc
+meta import VerifiedGarbage.Proof.RsaKeyGen.Hdr
+
+/-! ### `Ffdh.X86_64.Generation.Inline`, which this module and modules that import it used -/
+
+section
+
+/-! # Reuse a verified generation operation inside a controller
+
+Unlike `WP.inline`, the operation may contain calls. Its stack footprint is
+retained in the frame, so the controller's persistent state must be disjoint
+from that footprint as well as the operation's writable buffers.
+-/
+
+@[expose] public section
+
+namespace VG.Proof.Ffdh.X86_64.Generation
+
+open VG VG.X86_64
+
+theorem inline_stack {c : Prog isa} {k : Contract isa} {stack : Nat}
+    (correct : ∀ s, k.pre s → ∃ tr t, Exec isa c s tr t ∧ abiPreserved s t ∧ k.post s t)
+    (safe : SpSafe c) (depth : c.x86_64Depth ≤ stack) (small : stack < 2 ^ 64)
+    {s : State} {rd wr : List Region} (pre : k.pre (s.withRegions rd wr))
+    (reads : Covers (rd ++ wr) (s.rd ++ s.wr)) (writes : Covers wr s.wr) :
+    WP isa c s fun t =>
+      t.rd = s.rd ∧ t.wr = s.wr ∧ abiPreserved s t ∧
+      Frame (wr ++ [below (s.gpr .rsp) stack]) s.mem t.mem ∧
+      k.post (s.withRegions rd wr) (t.withRegions rd wr) := by
+  obtain ⟨tr, u, he, ha, hp⟩ := correct _ pre
+  have hf := Exec.stackFrame safe he (Nat.lt_of_le_of_lt depth small)
+  simp only [State.withRegions_gpr, State.withRegions_mem, State.withRegions_wr] at hf
+  have hf' : Frame (wr ++ [below (s.gpr .rsp) stack]) s.mem u.mem :=
+    hf.sub fun r hr => by
+      rcases List.mem_append.mp hr with hr | hr
+      · exact ⟨r, List.mem_append_left _ hr, fun _ h => h⟩
+      · simp only [List.mem_singleton] at hr; subst r
+        exact ⟨_, List.mem_append_right _ (List.mem_singleton_self _),
+          Offset.below_mono _ depth small⟩
+  have hw := Exec.widen he reads writes
+  simp only [State.withRegions_withRegions, State.withRegions_self] at hw
+  refine ⟨tr, u.withRegions s.rd s.wr, hw, rfl, rfl, ?_, hf', ?_⟩
+  · exact ha
+  · obtain ⟨hr, hw⟩ := Exec.rdwr he
+    simp only [State.withRegions_rd, State.withRegions_wr] at hr hw
+    have hu : u.withRegions rd wr = u := by
+      rw [← hr, ← hw, State.withRegions_self]
+    simpa only [State.withRegions_withRegions, hu] using hp
+
+def InlinePre (k : Contract isa) (rd wr : State → List Region) (s : State) : Prop :=
+  k.pre (s.withRegions (rd s) (wr s)) ∧
+    Covers (rd s ++ wr s) (s.rd ++ s.wr) ∧ Covers (wr s) s.wr
+
+theorem inline_constantTime {c : Prog isa} {k : Contract isa}
+    (correct : ∀ s, k.pre s → ∃ tr t, Exec isa c s tr t)
+    (ct : ConstantTime isa k.pre k.pub c) (rd wr : State → List Region) :
+    ConstantTime isa (InlinePre k rd wr)
+      (fun s t => k.pub (s.withRegions (rd s) (wr s)) (t.withRegions (rd t) (wr t))) c := by
+  intro s₁ s₂ tr₁ tr₂ t₁ t₂ h₁ h₂ hp he₁ he₂
+  obtain ⟨trn₁, u₁, hn₁⟩ := correct _ h₁.1
+  obtain ⟨trn₂, u₂, hn₂⟩ := correct _ h₂.1
+  have hw₁ := Exec.widen hn₁ h₁.2.1 h₁.2.2
+  have hw₂ := Exec.widen hn₂ h₂.2.1 h₂.2.2
+  simp only [State.withRegions_withRegions, State.withRegions_self] at hw₁ hw₂
+  rw [(Exec.det he₁ hw₁).1, (Exec.det he₂ hw₂).1]
+  exact ct _ _ _ _ _ _ h₁.1 h₂.1 hp hn₁ hn₂
+
+end VG.Proof.Ffdh.X86_64.Generation
+
+end
+
+end
+
+/-! # Public positions in a native search; saved caller registers stay private -/
+
+@[expose] public section
+
+namespace VG.Proof.Ffdh.X86_64.Generation
+
+open VG VG.X86_64 VG.Proof.Bignum.X86_64
+
+structure SearchPoint where
+  inputs : SearchPublic
+  used : Nat
+  remaining : Nat
+
+def SearchCTL (p : SearchPoint) (s : State) : Prop :=
+  ∃ original, SearchLive p.inputs original p.used p.remaining s
+
+def SearchAllocated (p : SearchPoint) (s : State) : Prop :=
+  ∃ original before, SearchLive p.inputs original p.used p.remaining before ∧ s = allocated 32 before
+
+def SearchCallCT (p : SearchPoint) (s : State) : Prop :=
+  InlinePre VG.Proof.Ffdh.X86_64.ParameterCandidate.pcContract
+    (fun _ => callReads p.inputs p.used) (fun _ => callWrites p.inputs) s ∧
+  SearchArgs p.inputs p.used s ∧ s.gpr .rsp = p.inputs.c.sp - 32 ∧
+  VG.Proof.Ffdh.X86_64.ParameterCandidate.pcRand s = p.inputs.c.rand.drop p.used ∧
+  stackArg s 0 = BitVec.ofNat 64 (p.inputs.c.rand.length - p.used) ∧
+  stackArg s 1 = p.inputs.c.B ∧ stackArg s 2 = BitVec.ofNat 64 (p.inputs.c.Z / 8)
+
+def SearchCandidateCT (p : SearchPoint) (s : State) : Prop :=
+  ∃ original, SearchLive p.inputs original p.used p.remaining s ∧ SearchCandidatePost p.inputs p.used s
+
+theorem search_ctl_pins : Pins SearchCTL [.r12, .rsp] := by
+  intro p s t ⟨o₁, h₁⟩ ⟨o₂, h₂⟩ r hr
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl
+  exacts [h₁.r12.trans h₂.r12.symm, h₁.rsp.trans h₂.rsp.symm]
+
+theorem search_allocated_pins : Pins SearchAllocated [.r12, .rsp] := by
+  rintro p s t ⟨_, a, h₁, rfl⟩ ⟨_, b, h₂, rfl⟩ r hr
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl
+  · exact h₁.r12.trans h₂.r12.symm
+  · rw [allocated_rsp, allocated_rsp, h₁.rsp, h₂.rsp]
+
+end VG.Proof.Ffdh.X86_64.Generation
+
+end
+
+/-! # FFDH parameter generation on x86-64: the shared call's stack bound -/
+
+@[expose] public section
+
+namespace VG.Proof.Ffdh.X86_64.ParameterCandidate
+
+open VG VG.X86_64 VG.Impl.Bignum.X86_64 VG.Proof.MillerRabin.X86_64
+
+private theorem depth_seqs (l : List (Prog isa)) :
+    (seqs l).x86_64Depth = l.foldr (fun c n => max c.x86_64Depth n) 0 := by
+  induction l with
+  | nil => rfl
+  | cons a l ih =>
+    cases l with
+    | nil => simp only [seqs, List.foldr_cons, List.foldr_nil, Nat.max_zero]
+    | cons b l => simp only [seqs, Code.x86_64Depth, List.foldr_cons] at ih ⊢; rw [ih]
+
+private def codeWith (name : String) (mul : Nat → Nat → Nat → Prog isa) (round : Prog isa) : Prog isa :=
+  VG.Impl.Ffdh.X86_64.ParameterCandidate.code mul (VG.Impl.Ffdh.X86_64.ParameterCandidate.prepareCall name mul) round
+
+private theorem template_depth (name : String) (mul : Nat → Nat → Nat → Prog isa) (round : Prog isa)
+    (hm : ∀ o a b, (mul o a b).x86_64Depth ≤ 8) (hr : round.x86_64Depth ≤ 128) :
+    (codeWith name mul round).x86_64Depth ≤ 128 := by
+  unfold codeWith VG.Impl.Ffdh.X86_64.ParameterCandidate.code VG.Impl.Ffdh.X86_64.ParameterCandidate.body VG.Impl.Ffdh.X86_64.ParameterCandidate.testCandidate VG.Impl.Ffdh.X86_64.ParameterCandidate.candidateFilter VG.Impl.Ffdh.X86_64.ParameterCandidate.sieveQ VG.Impl.Ffdh.X86_64.ParameterCandidate.sieveP VG.Impl.Ffdh.X86_64.ParameterCandidate.testFirst VG.Impl.Ffdh.X86_64.ParameterCandidate.testQ VG.Impl.Ffdh.X86_64.ParameterCandidate.testP VG.Impl.Ffdh.X86_64.ParameterCandidate.phaseTest VG.Impl.Ffdh.X86_64.ParameterCandidate.modulusPolicy VG.Impl.Ffdh.X86_64.ParameterCandidate.rounds VG.Impl.Ffdh.X86_64.ParameterCandidate.roundBody VG.Impl.Ffdh.X86_64.ParameterCandidate.roundRun VG.Impl.Ffdh.X86_64.ParameterCandidate.witnessRound VG.Impl.Ffdh.X86_64.ParameterCandidate.prepareCall VG.Impl.Ffdh.X86_64.ParameterCandidate.prepareModulus VG.Impl.Ffdh.X86_64.ParameterCandidate.prepareR2 VG.Impl.Ffdh.X86_64.ParameterCandidate.prepareConstants R2Words.choice R2Words.fast R2Words.old VG.Impl.Bignum.X86_64.Public.R2Squares.run
+    VG.Impl.Bignum.X86_64.Public.R2Squares.init VG.Impl.Bignum.X86_64.Public.R2Squares.next
+  simp only [depth_seqs, Code.x86_64Depth, List.foldr_cons, List.foldr_nil]
+  simp only [Nat.max_zero, Nat.zero_max, Nat.max_le, ← Nat.le_sub_iff_add_le (show 8 ≤ 128 by decide)]
+  and_intros
+  all_goals first | exact hr | exact Nat.le_trans (hm _ _ _) (by decide) | decide +kernel
+
+theorem candidateCode_depth (v : RoundImpl) : (candidateCode v).x86_64Depth ≤ 128 := by
+  apply template_depth _ _ _ (fun o a b => by
+    have h := v.mmSide o a b
+    simp only [X86_64.Scrub.calleeSide_eq, Bool.and_eq_true, decide_eq_true_eq] at h
+    exact h.1.1)
+  change max 0 (max (v.code.x86_64Depth + 8) 0) ≤ 128
+  simp only [Nat.zero_max, Nat.max_zero]
+  have hd : v.code.x86_64Depth ≤ 120 := v.depth
+  exact Nat.add_le_add_right hd 8
+
+end VG.Proof.Ffdh.X86_64.ParameterCandidate
+
+end
 
 /-! ### `Ffdh.X86_64.Generation.SearchBranch`, which only this module used -/
 

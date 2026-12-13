@@ -1,42 +1,259 @@
 module
 
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejThree
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejPublic
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejParse
-public import VerifiedGarbage.Proof.MlDsa.Contract
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejLit
 public import VerifiedGarbage.Proof.Framework.AArch64.Depth
 public import VerifiedGarbage.Proof.Framework.AArch64.ModeSim
-meta import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejLit
 public import VerifiedGarbage.Proof.Framework.RelCT
-import VerifiedGarbage.Proof.Framework.RelCTAssoc
-import VerifiedGarbage.Proof.MlKem.Bits
-import VerifiedGarbage.Proof.MlDsa.KeyGen.Mono
-import Std.Tactic.BVDecide.Normalize.Prop
-import Std.Tactic.BVDecide.Normalize.BitVec
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Call.Call
-import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejScalarLoop
-import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejWideLoopTiming
-import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejFourLoopTiming
+public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejLit
+public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejParse
+public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejParsePublic
+public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejPrefix
+public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejThree
+public import VerifiedGarbage.Proof.MlDsa.Contract
+import Std.Tactic.BVDecide.Normalize.BitVec
+import Std.Tactic.BVDecide.Normalize.Prop
+import VerifiedGarbage.Proof.Framework.AddrArith
+import VerifiedGarbage.Proof.Framework.RelCTAssoc
+import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejBodyTiming
+import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejFourLoop
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejPhase
+import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejScalarLoop
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejSegmentLayout
-meta import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejThree
-meta import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejPublic
-meta import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejParse
+import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejWideLoop
+import VerifiedGarbage.Proof.MlDsa.KeyGen.Mono
+import VerifiedGarbage.Proof.MlKem.Bits
+import VerifiedGarbage.Proof.MlKem.Mem
+meta import Std.Tactic.BVDecide.Normalize.BitVec
+meta import Std.Tactic.BVDecide.Normalize.Prop
 meta import VerifiedGarbage.Proof.Framework.RelCT
 meta import VerifiedGarbage.Proof.Framework.RelCTAssoc
-meta import VerifiedGarbage.Proof.MlKem.Bits
-meta import Std.Tactic.BVDecide.Normalize.Prop
-meta import Std.Tactic.BVDecide.Normalize.BitVec
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.Call.Call
-meta import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejScalarLoop
-meta import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejWideLoopTiming
-meta import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejFourLoopTiming
+meta import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejLit
+meta import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejParse
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejPhase
+meta import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejScalarLoop
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejSegmentLayout
+meta import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejThree
+meta import VerifiedGarbage.Proof.MlKem.Bits
+
+/-! ## MlDsa.AArch64.Optimized.ResidentRejFourLoopTiming -/
+
+@[expose] public section
+
+namespace VG.Proof.MlDsa.AArch64.Optimized.ResidentRej
+open VG VG.AArch64
+open VG.Proof.MlKem.AArch64 (eval_nonzero)
+open VG.Impl.MlDsa.AArch64.Optimized.ResidentRej
+
+private theorem four_public {σ τ s t : State} {b p : Addr} {n d : Nat}
+    {L : List VG.Spec.MlDsa.Zq} (hs : StreamLayout σ b p n) (ht : StreamLayout τ b p n)
+    (hm : InputEq σ τ b n) (hsp : σ.sp=τ.sp) (hd : d+4≤n)
+    (ps : ParseInv σ b p n L d s) (pt : ParseInv τ b p n L d t) : FourPublic s t := by
+  have hp := ps.publicRegs hm hsp pt
+  refine ⟨ps.constants,pt.constants,ps.candidates_eq hs ht hm pt hd,?_,?_,hp.1,?_⟩
+  · rw [ps.keep.rd,ps.keep.wr,ps.x2]; exact hs.read16 _ (by omega_using [hd])
+  · rw [pt.keep.rd,pt.keep.wr,pt.x2]; exact ht.read16 _ (by omega_using [hd])
+  · intro r hr'
+    simp only [Taint.ofRegs,RegSet.mem_ofList,List.mem_cons,List.not_mem_nil,or_false] at hr'
+    rcases hr' with rfl | rfl | rfl | rfl
+    · exact hp.2 .x2 (by simp)
+    · exact hp.2 .x3 (by simp)
+    · exact hp.2 .x4 (by simp)
+    · exact BitVec.eq_of_toNat_eq (ps.constants.qreg.trans pt.constants.qreg.symm)
+
+theorem fourLoopStep_relCT {σ τ : State} {b p : Addr} {n d : Nat}
+    {L : List VG.Spec.MlDsa.Zq} (hs : StreamLayout σ b p n) (ht : StreamLayout τ b p n)
+    (hm : InputEq σ τ b n) (hsp : σ.sp=τ.sp) (hd : d+4≤n)
+    (hc : (parsed σ b L d).length+4≤256) :
+    RelCT isa (fun s t => ParseInv σ b p n L d s ∧ ParseInv τ b p n L d t ∧
+        s.gpr .x17=4 ∧ t.gpr .x17=4)
+      vectorBody (fun s t => ParseInv σ b p n L (d+4) s ∧ ParseInv τ b p n L (d+4) t ∧
+        s.gpr .x17=4 ∧ t.gpr .x17=4 ∧
+        s.gpr .x16=(if 4≤256-(parsed σ b L (d+4)).length then s.gpr .x5 else 0) ∧
+        t.gpr .x16=s.gpr .x16) := by
+  intro s t tr ur s' t' hp es et
+  have htr := (fourBody_relCT _ _ _ _ _ _ (four_public hs ht hm hsp hd hp.1 hp.2.1) es et).1
+  obtain ⟨_,a,ea,ha,h17a,hga⟩ := fourLoopStep_ok hs hp.1 hp.2.2.1 hd hc
+  obtain ⟨_,b,eb,hb,h17b,hgb⟩ := fourLoopStep_ok ht hp.2.1 hp.2.2.2 hd
+    (by rw [← parsed_eq hm (by omega_using [hd]) L]; exact hc)
+  obtain ⟨_,rfl⟩ := Exec.det es ea
+  obtain ⟨_,rfl⟩ := Exec.det et eb
+  refine ⟨htr,ha,hb,h17a,h17b,hga,?_⟩
+  have hx5 := (ha.publicRegs hm hsp hb).2 .x5 (by simp)
+  rw [hgb,hga,parsed_eq hm hd L,hx5]
+
+theorem fourLoop_relCT {σ τ : State} {b p : Addr} {n d : Nat}
+    {L : List VG.Spec.MlDsa.Zq} (hs : StreamLayout σ b p n) (ht : StreamLayout τ b p n)
+    (hm : InputEq σ τ b n) (hsp : σ.sp=τ.sp) (hd : d+4≤n) (hmod : d%4=n%4)
+    (hc : (parsed σ b L d).length+4≤256) :
+    RelCT isa (fun s t => ParseInv σ b p n L d s ∧ ParseInv τ b p n L d t ∧
+        s.gpr .x17=4 ∧ t.gpr .x17=4)
+      (.loop vectorBody (.nonzero .x .x16))
+      (fun s t => ∃j,ParseInv σ b p n L j s ∧ ParseInv τ b p n L j t) := by
+  let I := fun m s t => ∃j,j+4≤n ∧ (parsed σ b L j).length+4≤256 ∧ j%4=n%4 ∧ n-j=m ∧
+    ParseInv σ b p n L j s ∧ ParseInv τ b p n L j t ∧ s.gpr .x17=4 ∧ t.gpr .x17=4
+  have hstep : ∀m,RelCT isa (I m) vectorBody
+      (fun s t => isa.eval (.nonzero .x .x16) s=isa.eval (.nonzero .x .x16) t ∧
+        (isa.eval (.nonzero .x .x16) s=some false →
+          ∃j,ParseInv σ b p n L j s ∧ ParseInv τ b p n L j t) ∧
+        (isa.eval (.nonzero .x .x16) s=some true → ∃m'<m,I m' s t)) := by
+    intro m s t tr ur s' t' hp es et
+    obtain ⟨j,hj,hc',hmod',rfl,hp⟩ := hp
+    obtain ⟨htrace,ha,hb,h17a,h17b,hga,heq⟩ := fourLoopStep_relCT hs ht hm hsp hj hc' _ _ _ _ _ _ hp es et
+    refine ⟨htrace,by rw [eval_nonzero,eval_nonzero,heq],fun _ => ⟨j+4,ha,hb⟩,?_⟩
+    intro hcontinue
+    have hnext : 4≤256-(parsed σ b L (j+4)).length := by
+      by_contra hn
+      rw [eval_nonzero,hga,ite_eq_right hn] at hcontinue
+      contradiction
+    have h5 : (s'.gpr .x5).toNat≠0 := by
+      intro hz
+      have hx : s'.gpr .x5=0#64 := BitVec.eq_of_toNat_eq hz
+      rw [eval_nonzero,hga,ite_eq_left hnext,hx] at hcontinue
+      contradiction
+    rw [ha.x5] at h5
+    exact ⟨n-(j+4),by omega_using [hj],j+4,by omega_using [hmod', h5],by omega_using [hnext],by omega_using [hmod'],rfl,ha,hb,h17a,h17b⟩
+  exact (RelCT.loop I hstep (n-d)).mono
+    (fun _ _ hp => ⟨d,hd,hc,hmod,rfl,hp⟩) (fun _ _ h => h)
+
+end VG.Proof.MlDsa.AArch64.Optimized.ResidentRej
+
+end
+
+/-! ## MlDsa.AArch64.Optimized.ResidentRejPublic -/
+
+@[expose] public section
+
+namespace VG.Proof.MlDsa.AArch64.Optimized.ResidentRej
+open VG VG.AArch64
+open VG.Spec.Sha3 (bytesAt)
+open VG.Proof.MlDsa.AArch64.Sample.Rej4 (F)
+
+def Pub (v : Nat) (s t : State) : Prop :=
+  seedP s=seedP t ∧ aP s=aP t ∧ scr s=scr t ∧ s.sp=t.sp ∧
+    bytesAt s.mem (seedP s) (34*v)=bytesAt t.mem (seedP t) (34*v)
+
+theorem Pub.seed {v k : Nat} {σ τ : State} (h : Pub v σ τ) (hk : k<v) : B σ k=B τ k := by
+  change Proof.MlDsa.seed4 σ.mem (seedP σ) k=Proof.MlDsa.seed4 τ.mem (seedP τ) k
+  unfold Proof.MlDsa.seed4
+  rw [← VG.Proof.MlKem.bytesAt_slice σ.mem (seedP σ) (show 34*k+34≤34*v by omega_using [hk]),
+    ← VG.Proof.MlKem.bytesAt_slice τ.mem (seedP τ) (show 34*k+34≤34*v by omega_using [hk]),h.2.2.2.2]
+
+theorem Pub.byte {v k : Nat} {σ τ : State} (h : Pub v σ τ) (hk : k<v) (i : Nat) : F σ k i=F τ k i := by
+  unfold F
+  exact congrArg (fun xs => (Spec.MlDsa.G xs 1008).getD i 0) (h.seed hk)
+
+theorem Pub.prefix {v k : Nat} {σ τ : State} (h : Pub v σ τ) (hk : k<v) (n : Nat) :
+    prefixRow σ k n=prefixRow τ k n := by
+  have he : streamBytes σ k 0 n=streamBytes τ k 0 n := by
+    unfold streamBytes
+    apply List.map_congr_left
+    intro i hi
+    exact h.byte hk _
+  exact congrArg (VG.Proof.MlDsa.Sample.rnFold []) he
+
+theorem Pub.buf {v : Nat} {σ τ : State} (h : Pub v σ τ) (k : Nat) : bufP σ k=bufP τ k := by
+  change scr σ+BitVec.ofNat 64 (840+1008*k)=scr τ+BitVec.ofNat 64 (840+1008*k)
+  rw [h.2.2.1]
+
+theorem Pub.poly {v : Nat} {σ τ : State} (h : Pub v σ τ) (k : Nat) : polyP σ k=polyP τ k := by
+  unfold polyP
+  rw [h.2.1]
+
+theorem rows_input_eq {v blocks k off n : Nat} {σ τ s t : State}
+    {L R : Nat → List VG.Spec.MlDsa.Zq} (hp : Pub v σ τ)
+    (hs : Rows v blocks σ L s) (ht : Rows v blocks τ R t)
+    (hk : k<v) (hn : off+3*n≤168*blocks) :
+    InputEq s t (bufP σ k+BitVec.ofNat 64 off) n := by
+  intro i hi
+  rw [Offset.add_add,hs.bytes k hk _ (by omega_using [hn, hi]),hp.buf k,ht.bytes k hk _ (by omega_using [hn, hi])]
+  exact hp.byte hk _
+
+end VG.Proof.MlDsa.AArch64.Optimized.ResidentRej
+
+end
+
+/-! ## MlDsa.AArch64.Optimized.ResidentRejWideLoopTiming -/
+
+@[expose] public section
+
+namespace VG.Proof.MlDsa.AArch64.Optimized.ResidentRej
+open VG VG.AArch64
+open VG.Proof.MlKem.AArch64 (eval_nonzero)
+open VG.Impl.MlDsa.AArch64.Optimized.ResidentRej
+
+private theorem wide_public {σ τ s t : State} {b p : Addr} {n d : Nat}
+    {L : List VG.Spec.MlDsa.Zq} (hs : StreamLayout σ b p n) (ht : StreamLayout τ b p n)
+    (hm : InputEq σ τ b n) (hsp : σ.sp=τ.sp) (hd : d+16≤n)
+    (ps : ParseInv σ b p n L d s) (pt : ParseInv τ b p n L d t) : WidePublic s t := by
+  have hr {σ s : State} (hl : StreamLayout σ b p n) (h : ParseInv σ b p n L d s) :
+      ∀j<4,InRegions (s.rd++s.wr) (s.gpr .x2+BitVec.ofNat 64 (12*j)) 16 := by
+    intro j hj
+    rw [h.keep.rd,h.keep.wr,h.x2,Offset.add_add,show 3*d+12*j=3*(d+4*j) by omega_using []]
+    exact hl.read16 _ (by omega_using [hd, hj])
+  have hp := ps.publicRegs hm hsp pt
+  refine ⟨ps.constants,pt.constants,ps.candidates_eq hs ht hm pt hd,hr hs ps,hr ht pt,hp.1,?_⟩
+  intro r hr'
+  simp only [Taint.ofRegs,RegSet.mem_ofList,List.mem_cons,List.not_mem_nil,or_false] at hr'
+  rcases hr' with rfl | rfl | rfl | rfl
+  · exact hp.2 .x2 (by simp)
+  · exact hp.2 .x3 (by simp)
+  · exact hp.2 .x4 (by simp)
+  · exact BitVec.eq_of_toNat_eq (ps.constants.qreg.trans pt.constants.qreg.symm)
+
+theorem wideLoopStep_relCT {σ τ : State} {b p : Addr} {n d : Nat}
+    {L : List VG.Spec.MlDsa.Zq} (hs : StreamLayout σ b p n) (ht : StreamLayout τ b p n)
+    (hm : InputEq σ τ b n) (hsp : σ.sp=τ.sp) (hd : d+16≤n)
+    (hc : (parsed σ b L d).length+16≤256) :
+    RelCT isa (fun s t => ParseInv σ b p n L d s ∧ ParseInv τ b p n L d t ∧
+        s.gpr .x17=16 ∧ t.gpr .x17=16)
+      wideBody (fun s t => ParseInv σ b p n L (d+16) s ∧ ParseInv τ b p n L (d+16) t ∧
+        s.gpr .x17=16 ∧ t.gpr .x17=16 ∧
+        s.gpr .x16=(if 16≤256-(parsed σ b L (d+16)).length ∧ 16≤n-(d+16) then 16 else 0) ∧
+        t.gpr .x16=s.gpr .x16) := by
+  intro s t tr ur s' t' hp es et
+  have htr := (wideBody_relCT _ _ _ _ _ _ (wide_public hs ht hm hsp hd hp.1 hp.2.1) es et).1
+  obtain ⟨_,a,ea,ha,h17a,hga⟩ := wideLoopStep_ok hs hp.1 hp.2.2.1 hd hc
+  obtain ⟨_,b,eb,hb,h17b,hgb⟩ := wideLoopStep_ok ht hp.2.1 hp.2.2.2 hd
+    (by rw [← parsed_eq hm (by omega_using [hd]) L]; exact hc)
+  obtain ⟨_,rfl⟩ := Exec.det es ea
+  obtain ⟨_,rfl⟩ := Exec.det et eb
+  refine ⟨htr,ha,hb,h17a,h17b,hga,?_⟩
+  rw [hgb,hga,parsed_eq hm hd L]
+
+theorem wideLoop_relCT {σ τ : State} {b p : Addr} {n d : Nat}
+    {L : List VG.Spec.MlDsa.Zq} (hs : StreamLayout σ b p n) (ht : StreamLayout τ b p n)
+    (hm : InputEq σ τ b n) (hsp : σ.sp=τ.sp) (hd : d+16≤n)
+    (hc : (parsed σ b L d).length+16≤256) :
+    RelCT isa (fun s t => ParseInv σ b p n L d s ∧ ParseInv τ b p n L d t ∧
+        s.gpr .x17=16 ∧ t.gpr .x17=16)
+      (.loop wideBody (.nonzero .x .x16))
+      (fun s t => ∃j,ParseInv σ b p n L j s ∧ ParseInv τ b p n L j t ∧ j%4=d%4) := by
+  let I := fun m s t => ∃j,j+16≤n ∧ (parsed σ b L j).length+16≤256 ∧ j%4=d%4 ∧ n-j=m ∧
+    ParseInv σ b p n L j s ∧ ParseInv τ b p n L j t ∧ s.gpr .x17=16 ∧ t.gpr .x17=16
+  have hstep : ∀m,RelCT isa (I m) wideBody
+      (fun s t => isa.eval (.nonzero .x .x16) s=isa.eval (.nonzero .x .x16) t ∧
+        (isa.eval (.nonzero .x .x16) s=some false →
+          ∃j,ParseInv σ b p n L j s ∧ ParseInv τ b p n L j t ∧ j%4=d%4) ∧
+        (isa.eval (.nonzero .x .x16) s=some true → ∃m'<m,I m' s t)) := by
+    intro m s t tr ur s' t' hp es et
+    obtain ⟨j,hj,hc',hjmod,rfl,hp⟩ := hp
+    obtain ⟨htrace,ha,hb,h17a,h17b,hga,heq⟩ := wideLoopStep_relCT hs ht hm hsp hj hc' _ _ _ _ _ _ hp es et
+    refine ⟨htrace,by rw [eval_nonzero,eval_nonzero,heq],fun _ => ⟨j+16,ha,hb,by omega_using [hjmod]⟩,?_⟩
+    intro hcontinue
+    have hnext : 16≤256-(parsed σ b L (j+16)).length ∧ 16≤n-(j+16) := by
+      by_contra hn
+      rw [eval_nonzero,hga,ite_eq_right hn] at hcontinue
+      contradiction
+    exact ⟨n-(j+16),by omega_using [hj],j+16,by omega_using [hnext],by omega_using [hnext],by omega_using [hjmod],rfl,ha,hb,h17a,h17b⟩
+  exact (RelCT.loop I hstep (n-d)).mono
+    (fun _ _ hp => ⟨d,hd,hc,rfl,rfl,hp⟩) (fun _ _ h => h)
+
+end VG.Proof.MlDsa.AArch64.Optimized.ResidentRej
+
+end
 
 /-! # ML-DSA on AArch64: three polynomials of the matrix at a time leak only their seeds -/
-
 
 @[expose] public section
 
@@ -84,7 +301,6 @@ end VG.Proof.MlDsa.AArch64.Optimized.ResidentRej
 
 end
 
-
 section
 
 namespace VG.Proof.MlDsa.AArch64.Optimized.ResidentRej
@@ -121,7 +337,6 @@ theorem widePhase_relCT {σ τ : State} {b p : Addr} {n d : Nat}
 end VG.Proof.MlDsa.AArch64.Optimized.ResidentRej
 
 end
-
 
 section
 
@@ -166,7 +381,6 @@ theorem fourPhase_relCT {σ τ : State} {b p : Addr} {n d : Nat}
 end VG.Proof.MlDsa.AArch64.Optimized.ResidentRej
 
 end
-
 
 section
 
@@ -224,7 +438,6 @@ theorem scalarLoop_relCT {σ τ : State} {b p : Addr} {n d : Nat}
 end VG.Proof.MlDsa.AArch64.Optimized.ResidentRej
 
 end
-
 
 section
 
@@ -298,7 +511,6 @@ end VG.Proof.MlDsa.AArch64.Optimized.ResidentRej
 
 end
 
-
 section
 
 namespace VG.Proof.MlDsa.AArch64.Optimized.ResidentRej
@@ -345,7 +557,6 @@ theorem parseFour_relCT (v : Nat) {σ τ : State} {b p : Addr} {n d : Nat}
 end VG.Proof.MlDsa.AArch64.Optimized.ResidentRej
 
 end
-
 
 section
 
@@ -433,7 +644,6 @@ end VG.Proof.MlDsa.AArch64.Optimized.ResidentRej
 
 end
 
-
 section
 
 namespace VG.Proof.MlDsa.AArch64.Optimized.ResidentRej
@@ -512,7 +722,6 @@ end VG.Proof.MlDsa.AArch64.Optimized.ResidentRej
 
 end
 
-
 section
 
 namespace VG.Proof.MlDsa.AArch64.Optimized.ResidentRej
@@ -578,7 +787,6 @@ theorem segAt_relCT {v blocks off n k : Nat} {σ τ : State} {L : Nat → List Z
 end VG.Proof.MlDsa.AArch64.Optimized.ResidentRej
 
 end
-
 
 section
 
@@ -680,7 +888,6 @@ theorem env_relCT {v : Nat} {σ τ : State} {P Q R S : State → Prop} {c : Prog
     exact ⟨hc s t tr ur s' t' True.intro True.intro ha es et,True.intro⟩
   exact (ct.wp (fun s t h => ⟨ws s h.1,wt t h.2⟩)).mono
     (fun _ _ h => h) (fun _ _ h => h.2)
-
 
 theorem start_relCT {σ τ : State} (hp : Pre 3 σ) (hq : Pre 3 τ) (pub : Pub 3 σ τ) :
     RelCT isa (Eq2 σ τ) (.block start) (fun s t => Rows 3 0 σ (fun _ => []) s ∧ Rows 3 0 τ (fun _ => []) t) := by

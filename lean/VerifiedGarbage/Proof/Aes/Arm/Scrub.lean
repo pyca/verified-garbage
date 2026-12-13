@@ -1,50 +1,104 @@
 module
 
+public import VerifiedGarbage.Impl.Aes.Arm.ExpandKey
+public import VerifiedGarbage.Impl.Aes.Arm.Fn
+public import VerifiedGarbage.Impl.StackScratch.Arm
+public import VerifiedGarbage.Proof.AesCbc.Arm.Wiped
+public import VerifiedGarbage.Proof.AesCfb.Arm.Final
+public import VerifiedGarbage.Proof.AesCfb.Arm.Verified
+public import VerifiedGarbage.Proof.AesCfb8.Arm.Verified
+public import VerifiedGarbage.Proof.AesCtr.Arm.Final
+public import VerifiedGarbage.Proof.AesCtr.Arm.Verified
+public import VerifiedGarbage.Proof.AesEcb.Arm
+public import VerifiedGarbage.Proof.AesOfb.Arm.Final
+public import VerifiedGarbage.Proof.AesOfb.Arm.Verified
+public import VerifiedGarbage.Proof.AesXts.Arm.Unit.Verified
 public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
 public import VerifiedGarbage.Proof.Framework.Arm.ScrubSel
 public import VerifiedGarbage.Proof.Framework.Registration
-public import VerifiedGarbage.Impl.Aes.Arm.Fn
-public import VerifiedGarbage.Proof.Aes.Arm.Frame
-public import VerifiedGarbage.Proof.AesEcb.Arm
-public import VerifiedGarbage.Proof.AesCbc.Arm.Wiped
-public import VerifiedGarbage.Proof.AesCtr.Arm.Verified
-public import VerifiedGarbage.Proof.AesCtr.Arm.Final
-public import VerifiedGarbage.Proof.AesCfb.Arm.Verified
-public import VerifiedGarbage.Proof.AesCfb.Arm.Final
-public import VerifiedGarbage.Proof.AesCfb8.Arm.Verified
-public import VerifiedGarbage.Proof.AesOfb.Arm.Verified
-public import VerifiedGarbage.Proof.AesOfb.Arm.Final
-public import VerifiedGarbage.Proof.AesXts.Arm.Unit.Verified
-import VerifiedGarbage.Proof.Aes.ScrubLocal
+public import VerifiedGarbage.Spec.Aes.Contract
+public import VerifiedGarbage.TCB.Arm.Target
+import VerifiedGarbage.Proof.Aes.Arm.ExpandKey
 import VerifiedGarbage.Proof.Aes.Scratch
-import VerifiedGarbage.Proof.AesEcb.Wipe
-import VerifiedGarbage.Proof.AesCbc.Wipe
+import VerifiedGarbage.Proof.Aes.ScrubLocal
 import VerifiedGarbage.Proof.AesCbc.Arm.Body
-import VerifiedGarbage.Proof.Framework.Omega
+import VerifiedGarbage.Proof.AesCbc.Wipe
+import VerifiedGarbage.Proof.AesEcb.Wipe
+import VerifiedGarbage.Proof.Framework.Arm.Contract
+import VerifiedGarbage.Proof.Framework.Arm.RegScratchWipe
+import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.Lit
+import VerifiedGarbage.Proof.Framework.Omega
+meta import VerifiedGarbage.Impl.Aes.Arm.Fn
+meta import VerifiedGarbage.Proof.Aes.Scratch
+meta import VerifiedGarbage.Proof.Aes.ScrubLocal
+meta import VerifiedGarbage.Proof.AesCbc.Arm.Body
+meta import VerifiedGarbage.Proof.AesCbc.Arm.Wiped
+meta import VerifiedGarbage.Proof.AesCbc.Wipe
+meta import VerifiedGarbage.Proof.AesCfb.Arm.Final
+meta import VerifiedGarbage.Proof.AesCfb.Arm.Verified
+meta import VerifiedGarbage.Proof.AesCfb8.Arm.Verified
+meta import VerifiedGarbage.Proof.AesCtr.Arm.Final
+meta import VerifiedGarbage.Proof.AesCtr.Arm.Verified
+meta import VerifiedGarbage.Proof.AesEcb.Arm
+meta import VerifiedGarbage.Proof.AesEcb.Wipe
+meta import VerifiedGarbage.Proof.AesOfb.Arm.Final
+meta import VerifiedGarbage.Proof.AesOfb.Arm.Verified
+meta import VerifiedGarbage.Proof.AesXts.Arm.Unit.Verified
+meta import VerifiedGarbage.Proof.Framework.Arm.Lit
 meta import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
 meta import VerifiedGarbage.Proof.Framework.Arm.ScrubSel
-meta import VerifiedGarbage.Proof.Framework.Registration
-meta import VerifiedGarbage.Impl.Aes.Arm.Fn
-meta import VerifiedGarbage.Proof.Aes.Arm.Frame
-meta import VerifiedGarbage.Proof.AesEcb.Arm
-meta import VerifiedGarbage.Proof.AesCbc.Arm.Wiped
-meta import VerifiedGarbage.Proof.AesCtr.Arm.Verified
-meta import VerifiedGarbage.Proof.AesCtr.Arm.Final
-meta import VerifiedGarbage.Proof.AesCfb.Arm.Verified
-meta import VerifiedGarbage.Proof.AesCfb.Arm.Final
-meta import VerifiedGarbage.Proof.AesCfb8.Arm.Verified
-meta import VerifiedGarbage.Proof.AesOfb.Arm.Verified
-meta import VerifiedGarbage.Proof.AesOfb.Arm.Final
-meta import VerifiedGarbage.Proof.AesXts.Arm.Unit.Verified
-meta import VerifiedGarbage.Proof.Aes.ScrubLocal
-meta import VerifiedGarbage.Proof.Aes.Scratch
-meta import VerifiedGarbage.Proof.AesEcb.Wipe
-meta import VerifiedGarbage.Proof.AesCbc.Wipe
-meta import VerifiedGarbage.Proof.AesCbc.Arm.Body
-meta import VerifiedGarbage.Proof.Framework.Omega
 meta import VerifiedGarbage.Proof.Framework.Lit
-meta import VerifiedGarbage.Proof.Framework.Arm.Lit
+meta import VerifiedGarbage.Proof.Framework.Omega
+meta import VerifiedGarbage.Proof.Framework.Registration
+
+/-!
+# The AES key expansion on ARMv7, with its working space on the stack
+
+The working space of `vg_aes_expand_key_scratch` is its fourth argument, in
+`r3`: `vg_aes_expand_key` runs its code, proved with it as an argument, in a
+frame of 512 bytes that is the working space and which it zeroes after the
+code, since it may hold the key and its schedule
+(`Verified.regScratchWiped`). The code uses no other stack.
+-/
+
+@[expose] public section
+
+namespace VG.Proof.Aes.Arm
+
+open VG VG.Arm
+
+/-- A state satisfying `vg_aes_expand_key`'s precondition: a 16-byte key at
+`0x1000` and the schedule at `0x2000`. -/
+def expandKeyFrameSat : State where
+  gpr r := match r with
+    | .r0 => 0x1000 | .r1 => 16 | .r2 => 0x2000 | _ => 0
+  sp := 0x8000
+  n := false
+  z := false
+  c := false
+  v := false
+  mem _ := 0
+  rd := [⟨0x1000, 16⟩]
+  wr := [⟨0x2000, 240⟩]
+
+theorem expandKeyFrameSat_pre : ∃ s, (Spec.Aes.expandKeyContract Arm.abi 512).pre s := by
+  implies_sat [Spec.Aes.expandKeyContract, Spec.Aes.expandKeySig, Spec.Aes.expandKeyPre,
+    Spec.Aes.expandKeyPost, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val, Arm.State.addr]
+    [expandKeyFrameSat] using expandKeyFrameSat
+
+theorem expandKey_framed :
+    Verified Arm.target (Impl.StackScratch.Arm.withRegScratch 512 .r3 Impl.Aes.Arm.expandKey)
+      (Spec.Aes.expandKeyContract Arm.abi 512) :=
+  Arm.Verified.regScratch (sig := Spec.Aes.expandKeySig) (nm := "scratch") (e := .u64)
+    (n := 64) (pre := Spec.Aes.expandKeyPre Arm.abi.ptrBits)
+    (post := Spec.Aes.expandKeyPost Arm.abi.ptrBits) (wa := false) (stack := 0)
+    (Proof.Aes.expandKey_scratch expandKey_verified) (by decide) (by decide) (by decide)
+    (fun vs mm m₁ m₂ r hl _ => Proof.Aes.expandKeyPostOut_local _ vs mm m₁ m₂ r hl) expandKeyFrameSat_pre
+
+end VG.Proof.Aes.Arm
+
+end
 
 /-!
 # AES and its modes on ARMv7, without secret residue

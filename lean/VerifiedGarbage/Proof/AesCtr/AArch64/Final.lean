@@ -1,62 +1,125 @@
 module
 
+public import VerifiedGarbage.Impl.AesCtr.AArch64
 public import VerifiedGarbage.Impl.AesCtr.AArch64.Final
-public import VerifiedGarbage.Proof.AesCtr.Final
-public import VerifiedGarbage.Proof.AesCtr.AArch64.Verified
-public import VerifiedGarbage.Proof.AesCtr.AArch64.CT
-public import VerifiedGarbage.Proof.AesCfb.AArch64.Final
-public import VerifiedGarbage.Proof.Framework.Scratch
-public import VerifiedGarbage.Proof.Framework.AArch64.Spill
 public import VerifiedGarbage.Impl.StackScratch.AArch64
-public import VerifiedGarbage.Proof.Framework.AArch64.ScrubProved
 public import VerifiedGarbage.Proof.Aes.AArch64.ModesScrub
-import VerifiedGarbage.Proof.Framework.KernelRfl
-import VerifiedGarbage.Proof.AesCtr.Ctr32
-import VerifiedGarbage.Proof.AesCtr.Spec
+public import VerifiedGarbage.Proof.Aes.AArch64.Variant
+public import VerifiedGarbage.Proof.AesCbc.AArch64.Block
+public import VerifiedGarbage.Proof.AesCfb.AArch64.Final
+public import VerifiedGarbage.Proof.AesCtr.AArch64.CT
+public import VerifiedGarbage.Proof.AesCtr.Final
+public import VerifiedGarbage.Proof.AesCtr.Rounds
+public import VerifiedGarbage.Proof.AesCtr.Spec
+public import VerifiedGarbage.Proof.Framework.AArch64.ScrubProved
+public import VerifiedGarbage.Proof.Framework.AArch64.Spill
+public import VerifiedGarbage.Proof.Framework.Scratch
+public import VerifiedGarbage.Spec.Ctr.Contract
+import VerifiedGarbage.Proof.Aes.AArch64.CodeLit
+import VerifiedGarbage.Proof.AesCbc.AArch64.Verified
 import VerifiedGarbage.Proof.AesCbc.Spec
-import VerifiedGarbage.Proof.Cmac.Spec
+import VerifiedGarbage.Proof.AesCtr.AArch64.Iter
+import VerifiedGarbage.Proof.AesCtr.Ctr32
 import VerifiedGarbage.Proof.Cmac.Frame
-import VerifiedGarbage.Proof.Modes.CtrFinal
+import VerifiedGarbage.Proof.Cmac.Spec
+import VerifiedGarbage.Proof.Framework.AArch64.Exec
+import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
+import VerifiedGarbage.Proof.Framework.AArch64.RelCT
+import VerifiedGarbage.Proof.Framework.AArch64.StackScratchWipe
+import VerifiedGarbage.Proof.Framework.AArch64.Taint
+import VerifiedGarbage.Proof.Framework.AArch64.VecPreserved
+import VerifiedGarbage.Proof.Framework.AddrArith
+import VerifiedGarbage.Proof.Framework.Contract
+import VerifiedGarbage.Proof.Framework.KernelRfl
+import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.RelCTAssoc
 import VerifiedGarbage.Proof.Modes.AArch64.FbFinal
 import VerifiedGarbage.Proof.Modes.AArch64.Steps
-import VerifiedGarbage.Proof.Framework.Contract
-import VerifiedGarbage.Proof.Framework.AArch64.RelCT
-import VerifiedGarbage.Proof.Framework.RelCTAssoc
-import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
-import VerifiedGarbage.Proof.Framework.AArch64.Exec
-import VerifiedGarbage.Proof.Framework.AArch64.VecPreserved
-import VerifiedGarbage.Proof.Framework.AArch64.Taint
-import VerifiedGarbage.Proof.Framework.AArch64.StackScratchWipe
-import VerifiedGarbage.Proof.Framework.Offset
-import VerifiedGarbage.Proof.Framework.AddrArith
-import VerifiedGarbage.Proof.AesCbc.AArch64.Block
+import VerifiedGarbage.Proof.Modes.CtrFinal
 meta import VerifiedGarbage.Impl.AesCtr.AArch64.Final
-meta import VerifiedGarbage.Proof.AesCtr.Final
-meta import VerifiedGarbage.Proof.AesCtr.AArch64.Verified
-meta import VerifiedGarbage.Proof.AesCtr.AArch64.CT
-meta import VerifiedGarbage.Proof.AesCfb.AArch64.Final
-meta import VerifiedGarbage.Proof.Framework.Scratch
-meta import VerifiedGarbage.Proof.Framework.AArch64.Spill
 meta import VerifiedGarbage.Impl.StackScratch.AArch64
-meta import VerifiedGarbage.Proof.AesCtr.Ctr32
-meta import VerifiedGarbage.Proof.AesCtr.Spec
+meta import VerifiedGarbage.Proof.AesCbc.AArch64.Block
 meta import VerifiedGarbage.Proof.AesCbc.Spec
-meta import VerifiedGarbage.Proof.Cmac.Spec
+meta import VerifiedGarbage.Proof.AesCfb.AArch64.Final
+meta import VerifiedGarbage.Proof.AesCtr.AArch64.CT
+meta import VerifiedGarbage.Proof.AesCtr.Ctr32
+meta import VerifiedGarbage.Proof.AesCtr.Final
+meta import VerifiedGarbage.Proof.AesCtr.Spec
 meta import VerifiedGarbage.Proof.Cmac.Frame
-meta import VerifiedGarbage.Proof.Modes.CtrFinal
+meta import VerifiedGarbage.Proof.Cmac.Spec
+meta import VerifiedGarbage.Proof.Framework.AArch64.Exec
+meta import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
+meta import VerifiedGarbage.Proof.Framework.AArch64.RelCT
+meta import VerifiedGarbage.Proof.Framework.AArch64.Spill
+meta import VerifiedGarbage.Proof.Framework.AArch64.StackScratchWipe
+meta import VerifiedGarbage.Proof.Framework.AArch64.Taint
+meta import VerifiedGarbage.Proof.Framework.AArch64.VecPreserved
+meta import VerifiedGarbage.Proof.Framework.AddrArith
+meta import VerifiedGarbage.Proof.Framework.Contract
+meta import VerifiedGarbage.Proof.Framework.Offset
+meta import VerifiedGarbage.Proof.Framework.RelCTAssoc
+meta import VerifiedGarbage.Proof.Framework.Scratch
 meta import VerifiedGarbage.Proof.Modes.AArch64.FbFinal
 meta import VerifiedGarbage.Proof.Modes.AArch64.Steps
-meta import VerifiedGarbage.Proof.Framework.Contract
-meta import VerifiedGarbage.Proof.Framework.AArch64.RelCT
-meta import VerifiedGarbage.Proof.Framework.RelCTAssoc
-meta import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
-meta import VerifiedGarbage.Proof.Framework.AArch64.Exec
-meta import VerifiedGarbage.Proof.Framework.AArch64.VecPreserved
-meta import VerifiedGarbage.Proof.Framework.AArch64.Taint
-meta import VerifiedGarbage.Proof.Framework.AArch64.StackScratchWipe
-meta import VerifiedGarbage.Proof.Framework.Offset
-meta import VerifiedGarbage.Proof.Framework.AddrArith
-meta import VerifiedGarbage.Proof.AesCbc.AArch64.Block
+meta import VerifiedGarbage.Proof.Modes.CtrFinal
+
+/-!
+# AES-CTR on AArch64: `Verified`
+
+Correctness and constant time (for any implementation `v` of
+`vg_aes_ctr32`), from `crypt_wp` and `crypt_ct`, a state satisfying the
+precondition, and the shared contract of `Spec/Ctr/Contract.lean` (with no
+stack: the call keeps the return address in `x30`, which the function saves
+in the scratch buffer), whose `leak` (the counter block's last four bytes)
+gives the agreement on the last 32 bits of the counter block `crypt_ct`
+assumes (`ctrPub`).
+-/
+
+@[expose] public section
+
+namespace VG.Proof.AesCtr.AArch64
+
+open VG VG.AArch64 VG.Impl.AesCtr.AArch64
+open VG.Impl.AesCbc.AArch64 (whole)
+open VG.Proof.AesCbc.AArch64
+open VG.Proof.Aes.AArch64 (Ctr32Impl)
+
+theorem crypt_keepsV (v : Ctr32Impl) : (crypt v.callee).allInstrs keepsV = true := by
+  simp only [crypt, whole, body, Code.allInstrs, v.keepsV]; decide +kernel
+
+theorem crypt_correct (v : Ctr32Impl) (s : State) (hs : (modeAArch64 AesCtr.ctrMode).pre s) :
+    ∃ t s', Exec isa (crypt v.callee) s t s' ∧ abiPreserved s s' ∧ (modeAArch64 AesCtr.ctrMode).post s s' :=
+  WP.withPreservedV (crypt_wp v hs) (crypt_keepsV v)
+
+theorem crypt_verified (v : Ctr32Impl) :
+    Verified AArch64.target (crypt v.callee) (Proof.AesCtr.roundsContract AArch64.abi) :=
+  Verified.of_correct (k := { modeAArch64 AesCtr.ctrMode with pub := ctrPub }) (crypt_correct v) (crypt_ct v)
+    { pre := by sig_implies_pre [Proof.AesCtr.roundsContract, Spec.Ctr.aesSig, modeAArch64,
+        AArch64.abi, AArch64.argRegs]
+      -- `ctrMode.chain` counts the blocks, which are `n`.
+      post := by
+        intro s s' _ h
+        sig_post [Proof.AesCtr.roundsContract, Spec.Ctr.aesSig, modeAArch64, AesCtr.ctrMode, AArch64.abi,
+          AArch64.argRegs]
+        sig_reduce [Proof.AesCtr.roundsContract, Spec.Ctr.aesSig, modeAArch64, AesCtr.ctrMode, AArch64.abi,
+          AArch64.argRegs] at h
+        rwa [VG.Proof.AesCbc.length_blocksAt] at h
+      pub := by
+        have hm : ∀ s₁ s₂, (Proof.AesCtr.roundsContract AArch64.abi).pre s₁ → (Proof.AesCtr.roundsContract AArch64.abi).pre s₂ →
+            (Proof.AesCtr.roundsContract AArch64.abi).pub s₁ s₂ → (modeAArch64 AesCtr.ctrMode).pub s₁ s₂ := by
+          sig_implies_pub [Proof.AesCtr.roundsContract, Spec.Ctr.aesSig, modeAArch64, AArch64.abi, AArch64.argRegs]
+        intro s₁ s₂ h₁ h₂ h
+        refine ⟨hm s₁ s₂ h₁ h₂ h, ?_⟩
+        sig_pub [Proof.AesCtr.roundsContract, Spec.Ctr.aesSig, Spec.Ctr.ctrLeak, AArch64.abi, AArch64.argRegs] at h
+        sig_split h
+        exact AesCtr.lo32_of_leak (Proof.Cmac.bytesAt_length _ _ _) (Proof.Cmac.bytesAt_length _ _ _)
+          (by assumption)
+      sat := by sig_implies_sat [Proof.AesCtr.roundsContract, Spec.Ctr.aesSig, modeAArch64,
+        AArch64.abi, AArch64.argRegs] [sat] using sat }
+
+end VG.Proof.AesCtr.AArch64
+
+end
 
 /-!
 # AES-CTR of a message's last piece on AArch64

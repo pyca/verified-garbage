@@ -1,70 +1,205 @@
 module
 
-public import VerifiedGarbage.Proof.Bignum.Arm.CombExpTiming
-import VerifiedGarbage.Proof.Bignum.Arm.WindowBlocksCT
-import VerifiedGarbage.Proof.Framework.RelCTAssoc
-meta import VerifiedGarbage.Proof.Framework.Arm.Taint
-public import VerifiedGarbage.Impl.Bignum.Arm.CombExp
-meta import VerifiedGarbage.Impl.Bignum.Arm.CombExp
-public import VerifiedGarbage.Proof.Bignum.Arm.CombExpKernel
-import VerifiedGarbage.Proof.Bignum.Arm.CombScan
-import VerifiedGarbage.Proof.Bignum.Math
-import VerifiedGarbage.Proof.Framework.Block
-public import VerifiedGarbage.Impl.Bignum.Arm.CombScan
-public import VerifiedGarbage.Proof.Bignum.Arm.RoundState
-public import VerifiedGarbage.Spec.Rsa.FixedBaseComb
-public import VerifiedGarbage.Proof.Rsa.MontContract
-public import VerifiedGarbage.Proof.Bignum.Arm.CombExpState
-public import VerifiedGarbage.Proof.Bignum.Arm.TwoExpMontgomery
-public import VerifiedGarbage.Proof.Rsa.FixedBaseComb
-import VerifiedGarbage.Proof.Bignum.Arm.CombExpArgs
-public import VerifiedGarbage.Impl.Bignum.Arm.CombDigit
-public import VerifiedGarbage.Proof.X25519.Arm.Instr
-import VerifiedGarbage.TCB.Arm.Isa
-import VerifiedGarbage.Proof.Ffdh.CombBitBytes
-import VerifiedGarbage.Proof.Framework.Arm.Exec
-public import VerifiedGarbage.Proof.Bignum.Arm.TwoExpShared
-public import VerifiedGarbage.Proof.Bignum.Arm.MontBackend
-public import VerifiedGarbage.Proof.Bignum.Arm.CombTableState
-import VerifiedGarbage.Proof.Framework.Offset
-import VerifiedGarbage.Proof.Framework.AddrArith
-import VerifiedGarbage.Proof.Framework.CallLay
-meta import VerifiedGarbage.Proof.Bignum.Arm.CombExpKernel
-meta import VerifiedGarbage.Proof.Bignum.Arm.CombScan
-meta import VerifiedGarbage.Proof.Bignum.Math
-meta import VerifiedGarbage.Proof.Framework.Block
-meta import VerifiedGarbage.Impl.Bignum.Arm.CombScan
-meta import VerifiedGarbage.Proof.Bignum.Arm.RoundState
-meta import VerifiedGarbage.Spec.Rsa.FixedBaseComb
-meta import VerifiedGarbage.Proof.Rsa.MontContract
-meta import VerifiedGarbage.Proof.Bignum.Arm.CombExpState
-meta import VerifiedGarbage.Proof.Bignum.Arm.TwoExpMontgomery
-meta import VerifiedGarbage.Proof.Rsa.FixedBaseComb
-meta import VerifiedGarbage.Proof.Bignum.Arm.CombExpArgs
-meta import VerifiedGarbage.Impl.Bignum.Arm.CombDigit
-meta import VerifiedGarbage.Proof.X25519.Arm.Instr
-meta import VerifiedGarbage.TCB.Arm.Isa
-meta import VerifiedGarbage.Proof.Ffdh.CombBitBytes
-meta import VerifiedGarbage.Proof.Framework.Arm.Exec
-meta import VerifiedGarbage.Proof.Bignum.Arm.TwoExpShared
-meta import VerifiedGarbage.Proof.Bignum.Arm.MontBackend
-meta import VerifiedGarbage.Proof.Bignum.Arm.CombTableState
-meta import VerifiedGarbage.Proof.Framework.Offset
-meta import VerifiedGarbage.Proof.Framework.AddrArith
-meta import VerifiedGarbage.Proof.Framework.CallLay
 public import Init.Prelude
-meta import Init.Prelude
-import VerifiedGarbage.Proof.Framework.Arm.Taint
-public import VerifiedGarbage.Proof.Bignum.Arm.CombScanState
+public import VerifiedGarbage.Impl.Bignum.Arm.CombDigit
+public import VerifiedGarbage.Impl.Bignum.Arm.CombExp
+public import VerifiedGarbage.Impl.Bignum.Arm.CombScan
 public import VerifiedGarbage.Impl.Bignum.Arm.WindowExp
-import VerifiedGarbage.Proof.Bignum.Arm.SmallConst
-import VerifiedGarbage.Proof.Bignum.Arm.WindowBuild
+public import VerifiedGarbage.Proof.Bignum.Arm.CombExpKernel
+public import VerifiedGarbage.Proof.Bignum.Arm.CombExpState
+public import VerifiedGarbage.Proof.Bignum.Arm.CombExpTiming
+public import VerifiedGarbage.Proof.Bignum.Arm.CombScanState
+public import VerifiedGarbage.Proof.Bignum.Arm.CombTableState
+public import VerifiedGarbage.Proof.Bignum.Arm.MontBackend
+public import VerifiedGarbage.Proof.Bignum.Arm.RoundState
+public import VerifiedGarbage.Proof.Bignum.Arm.TwoExpMontgomery
+public import VerifiedGarbage.Proof.Bignum.Arm.TwoExpShared
 public import VerifiedGarbage.Proof.Framework.RelCT
-import VerifiedGarbage.Proof.Bignum.Arm.SelectCT
-import VerifiedGarbage.Proof.Bignum.Arm.StackCT
-meta import VerifiedGarbage.Proof.Bignum.Arm.CombScanState
+public import VerifiedGarbage.Proof.Rsa.FixedBaseComb
+public import VerifiedGarbage.Proof.Rsa.MontContract
+public import VerifiedGarbage.Proof.X25519.Arm.Instr
+public import VerifiedGarbage.Spec.Rsa.FixedBaseComb
 import VerifiedGarbage.Proof.Bignum.Arm.CombScanBody
+import VerifiedGarbage.Proof.Bignum.Arm.HeaderBridge
+import VerifiedGarbage.Proof.Bignum.Arm.SelectCT
+import VerifiedGarbage.Proof.Bignum.Arm.SmallConst
+import VerifiedGarbage.Proof.Bignum.Arm.StackCT
+import VerifiedGarbage.Proof.Bignum.Arm.WindowBlocksCT
+import VerifiedGarbage.Proof.Bignum.Arm.WindowBuild
+import VerifiedGarbage.Proof.Bignum.Math
+import VerifiedGarbage.Proof.Ffdh.CombBitBytes
+import VerifiedGarbage.Proof.Framework.AddrArith
+import VerifiedGarbage.Proof.Framework.Arm.Exec
+import VerifiedGarbage.Proof.Framework.Arm.Taint
+import VerifiedGarbage.Proof.Framework.Block
+import VerifiedGarbage.Proof.Framework.CallLay
+import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.RelCTAssoc
+import VerifiedGarbage.TCB.Arm.Isa
+meta import Init.Prelude
+meta import VerifiedGarbage.Impl.Bignum.Arm.CombDigit
+meta import VerifiedGarbage.Impl.Bignum.Arm.CombExp
+meta import VerifiedGarbage.Impl.Bignum.Arm.CombScan
+meta import VerifiedGarbage.Proof.Bignum.Arm.CombExpKernel
+meta import VerifiedGarbage.Proof.Bignum.Arm.CombExpState
 meta import VerifiedGarbage.Proof.Bignum.Arm.CombScanBody
+meta import VerifiedGarbage.Proof.Bignum.Arm.CombScanState
+meta import VerifiedGarbage.Proof.Bignum.Arm.CombTableState
+meta import VerifiedGarbage.Proof.Bignum.Arm.MontBackend
+meta import VerifiedGarbage.Proof.Bignum.Arm.RoundState
+meta import VerifiedGarbage.Proof.Bignum.Arm.TwoExpMontgomery
+meta import VerifiedGarbage.Proof.Bignum.Arm.TwoExpShared
+meta import VerifiedGarbage.Proof.Bignum.Math
+meta import VerifiedGarbage.Proof.Ffdh.CombBitBytes
+meta import VerifiedGarbage.Proof.Framework.AddrArith
+meta import VerifiedGarbage.Proof.Framework.Arm.Exec
+meta import VerifiedGarbage.Proof.Framework.Arm.Taint
+meta import VerifiedGarbage.Proof.Framework.Block
+meta import VerifiedGarbage.Proof.Framework.CallLay
+meta import VerifiedGarbage.Proof.Framework.Offset
+meta import VerifiedGarbage.Proof.Rsa.FixedBaseComb
+meta import VerifiedGarbage.Proof.Rsa.MontContract
+meta import VerifiedGarbage.Proof.X25519.Arm.Instr
+meta import VerifiedGarbage.Spec.Rsa.FixedBaseComb
+meta import VerifiedGarbage.TCB.Arm.Isa
+
+/-! Public workspace controls supply the gather's fixed register interface. -/
+
+@[expose] public section
+namespace VG.Proof.Bignum.Arm.CombExp
+open VG VG.Arm VG.Proof.Mont
+open VG.Proof.X25519.Arm (Rest wp_ldr wp_dp op2_imm dpVal)
+
+theorem digitArgs_ok (s : State) {base source table : BitVec 32} {len w bytes N i : Nat}
+    (ready : ArithmeticReady base len w s) (controls : Controls base source table bytes N s)
+    (counter : Counter base (i+1) s) (fits : i+1<2^32) :
+    WP isa (.block VG.Impl.Bignum.Arm.CombExp.digitArgs) s fun t =>
+      t.gpr .r4=source ∧ t.gpr .r5=BitVec.ofNat 32 bytes ∧ t.gpr .r6=BitVec.ofNat 32 i ∧
+      t.gpr .r7=BitVec.ofNat 32 (Spec.Rsa.FixedBaseComb.rows N) ∧ t.gpr .r8=BitVec.ofNat 32 N ∧
+      t.mem=s.mem ∧ Rest [.r4,.r5,.r6,.r7,.r8] s t := by
+  have size : 256≤8*len := by
+    have arrayFits := ready.width ▸ ready.layout.2.2.1
+    simp only [Proof.Rsa.Mont.arrAt,Proof.Rsa.Mont.hdrBytes] at arrayFits
+    omega
+  have addr (d : Nat) (hd : d<256) : State.addr (s.gpr .r0+BitVec.ofNat 32 d)=off (State.addr base) d := by
+    rw [ready.ptr]
+    exact addr_add (by have := ready.workspace.nowrap; omega)
+  unfold VG.Impl.Bignum.Arm.CombExp.digitArgs
+  refine wp_ldr (a:=off (State.addr base) 128) (by decide) (addr 128 (by decide))
+    (ready.workspace.read (by omega)) fun a one => ?_
+  refine wp_ldr (a:=off (State.addr base) 132) (by decide)
+    (by rw [one.other .r0 (by decide)]; exact addr 132 (by decide))
+    (by rw [one.rd,one.wr]; exact ready.workspace.read (by omega)) fun b two => ?_
+  refine wp_ldr (a:=off (State.addr base) 192) (by decide)
+    (by rw [two.other .r0 (by decide),one.other .r0 (by decide)]; exact addr 192 (by decide))
+    (by rw [two.rd,two.wr,one.rd,one.wr]; exact ready.workspace.read (by omega)) fun c three => ?_
+  refine wp_dp (op2_imm (by decide)) fun d four => ?_
+  have kept : Rest [.r4,.r5,.r6,.r7,.r8] s d :=
+    ((one.rest (by decide)).trans (two.rest (by decide))).trans
+      ((three.rest (by decide)).trans (four.rest (by decide)))
+  refine wp_ldr (a:=off (State.addr base) 204) (by decide)
+    (by rw [kept.gpr .r0 (by decide)]; exact addr 204 (by decide))
+    (by rw [kept.rd,kept.wr]; exact ready.workspace.read (by omega)) fun e five => ?_
+  refine wp_ldr (a:=off (State.addr base) 136) (by decide)
+    (by rw [five.other .r0 (by decide),kept.gpr .r0 (by decide)]; exact addr 136 (by decide))
+    (by rw [five.rd,five.wr,kept.rd,kept.wr]; exact ready.workspace.read (by omega)) fun t six => WP.block_nil ?_
+  have memD : d.mem=s.mem := four.mem.trans (three.mem.trans (two.mem.trans one.mem))
+  refine ⟨?_,?_,?_,?_,?_,six.mem.trans (five.mem.trans memD),
+    (kept.trans (five.rest (by decide))).trans (six.rest (by decide))⟩
+  · rw [six.other .r4 (by decide),five.other .r4 (by decide),four.other .r4 (by decide),
+      three.other .r4 (by decide),two.other .r4 (by decide),one.gpr,controls.sourcePtr]
+  · rw [six.other .r5 (by decide),five.other .r5 (by decide),four.other .r5 (by decide),
+      three.other .r5 (by decide),two.gpr,one.mem,controls.byteCount]
+  · rw [six.other .r6 (by decide),five.other .r6 (by decide),four.gpr,dpVal,three.gpr,
+      two.mem,one.mem,counter]
+    change BitVec.ofNat 32 (i+1)-BitVec.ofNat 32 1=BitVec.ofNat 32 i
+    rw [BitVec.ofNat_sub_ofNat_of_le _ _ (by decide) (by omega)]
+    congr 1
+  · rw [six.other .r7 (by decide),five.gpr,memD,controls.spacing]
+  · rw [six.gpr,five.mem,memD,controls.bitCount]
+
+end VG.Proof.Bignum.Arm.CombExp
+
+end
+
+/-! Exactly 32 readonly rows are scanned for every secret comb digit. -/
+
+@[expose] public section
+namespace VG.Proof.Bignum.Arm.CombScan
+open VG VG.Arm VG.Impl.Bignum.Arm VG.Proof.Mont
+open VG.Proof.Rsa.Mont (arrAt numAt)
+open VG.Proof.X25519.Arm (Rest)
+
+theorem init_state_ok (s : State) {base table : BitVec 32} {len w M g N d : Nat}
+    (h : ArithmeticReady base len w s) (tableReady : CombTable table w M g N s)
+    (separate : Region.Disjoint ⟨State.addr table,32*(8*w)⟩ ⟨State.addr base,8*len⟩)
+    (hd : d<32) (digit : s.mem.readW (off (State.addr base) 196) 32=BitVec.ofNat 32 d)
+    (saved : s.mem.readW (off (State.addr base) 232) 32=table) :
+    WP isa (.block VG.Impl.Bignum.Arm.CombScan.init) s fun t =>
+      Inv base table len w M g N d 0 t ∧ HeaderKeeps base s.mem t.mem ∧
+      ArrayKeeps base w s.mem t.mem ∧ Frame [⟨State.addr base,8*len⟩] s.mem t.mem ∧ Rest roundClobbers s t := by
+  have fits : arrAt w 8≤8*len := h.width ▸ h.layout.2.2.1
+  refine WP.mono (init_ok s h saved) ?_
+  rintro t ⟨mem,rest⟩
+  have ctl : CtlOnly base s.mem t.mem := by
+    rw [mem]; exact ctl_write2 _ _ _ _ (by decide) (by decide) (by decide) (by decide)
+  obtain ⟨ready,frame⟩ := h.after_ctl ctl rest ((rest.gpr .r0 (by simp)).trans h.ptr)
+  have headers : HeaderKeeps base s.mem t.mem := by rw [mem]; exact header_of_writes _ _ _ _
+  obtain ⟨entry,index⟩ := header_after_writes s.mem base table (BitVec.ofNat 32 0)
+  refine ⟨⟨ready,table_after_frame tableReady separate frame rest,separate,hd,?_,
+    fun impossible => (Nat.not_lt_zero _ impossible).elim,?_,by rw [mem]; exact index⟩,
+    headers,arrays_of_ctl fits h.workspace.nowrap ctl,frame,rest_round rest⟩
+  · rw [headers 196 (by decide) (by decide) (by decide)]; exact digit
+  · rw [mem]
+    simpa only [Nat.mul_zero,BitVec.add_zero] using entry
+
+theorem loop_ok (s : State) {base table : BitVec 32} {len w M g N d : Nat}
+    (h : Inv base table len w M g N d 0 s) :
+    WP isa (.loop VG.Impl.Bignum.Arm.CombScan.body .ne) s fun t =>
+      Inv base table len w M g N d 32 t ∧ HeaderKeeps base s.mem t.mem ∧
+      ArrayKeeps base w s.mem t.mem ∧ Frame [⟨State.addr base,8*len⟩] s.mem t.mem ∧ Rest roundClobbers s t := by
+  let I := fun k t => ∃ j, j+k=32 ∧ 0<k ∧ Inv base table len w M g N d j t ∧
+    HeaderKeeps base s.mem t.mem ∧ ArrayKeeps base w s.mem t.mem ∧
+    Frame [⟨State.addr base,8*len⟩] s.mem t.mem ∧ Rest roundClobbers s t
+  refine WP.loop (M:=isa) I ?_ 32 s ⟨0,rfl,by decide,h,HeaderKeeps.refl _ _,ArrayKeeps.refl _ _ _,Frame.refl _ _,Rest.refl _ _⟩
+  intro k t current
+  obtain ⟨j,total,positive,inv,headers,arrays,frame,rest⟩ := current
+  refine WP.mono (body_ok t inv (by omega_using [total, positive])) ?_
+  rintro u ⟨next,zero,headersU,arraysU,frameU,restU⟩
+  by_cases last : j+1=32
+  · left
+    refine ⟨?_,last ▸ next,headers.trans headersU,arrays.trans arraysU,frame.trans frameU,rest.trans restU⟩
+    change some (!u.z)=some false
+    simp only [zero,last,decide_true,Bool.not_true]
+  · right
+    refine ⟨?_,k-1,by omega_using [positive],j+1,by omega_using [total, positive],by omega_using [total, positive, last],next,
+      headers.trans headersU,arrays.trans arraysU,frame.trans frameU,rest.trans restU⟩
+    change some (!u.z)=some true
+    simp only [zero,decide_eq_false last,Bool.not_false]
+
+theorem code_ok (s : State) {base table : BitVec 32} {len w M g N d : Nat}
+    (h : ArithmeticReady base len w s) (tableReady : CombTable table w M g N s)
+    (separate : Region.Disjoint ⟨State.addr table,32*(8*w)⟩ ⟨State.addr base,8*len⟩)
+    (hd : d<32) (digit : s.mem.readW (off (State.addr base) 196) 32=BitVec.ofNat 32 d)
+    (saved : s.mem.readW (off (State.addr base) 232) 32=table) :
+    WP isa VG.Impl.Bignum.Arm.CombScan.code s fun t =>
+      ArithmeticReady base len w t ∧ CombTable table w M g N t ∧
+      numAt t.mem (State.addr base) w 1=
+        Spec.Rsa.powMod g (Spec.Rsa.FixedBaseComb.exponent N d) M*2^(64*w)%M ∧
+      HeaderKeeps base s.mem t.mem ∧ ArrayKeeps base w s.mem t.mem ∧
+      Frame [⟨State.addr base,8*len⟩] s.mem t.mem ∧ Rest roundClobbers s t := by
+  unfold VG.Impl.Bignum.Arm.CombScan.code
+  rw [WP.seq_iff]
+  refine WP.mono (init_state_ok s h tableReady separate hd digit saved) ?_
+  rintro u ⟨initial,headers,arrays,frame,rest⟩
+  refine WP.mono (loop_ok u initial) ?_
+  rintro t ⟨final,headersT,arraysT,frameT,restT⟩
+  exact ⟨final.ready,final.table,final.selected hd,headers.trans headersT,arrays.trans arraysT,
+    frame.trans frameT,rest.trans restT⟩
+
+end VG.Proof.Bignum.Arm.CombScan
+
+end
 
 /-! ### `Bignum.Arm.CombScanCT`, which only this module used -/
 
@@ -115,7 +250,6 @@ end VG.Proof.Bignum.Arm.CombScan
 end
 
 end
-
 
 /-! A full 32-entry scan has no digit-dependent addresses or branches. -/
 

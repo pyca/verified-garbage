@@ -1,88 +1,450 @@
 module
 
-public import VerifiedGarbage.Proof.Framework.X86_64.ScrubSel
+public import VerifiedGarbage.Impl.Idea.X86_64.FbFinal
 public import VerifiedGarbage.Impl.Idea.X86_64.Fn
+public import VerifiedGarbage.Impl.StackScratch.X86_64
+public import VerifiedGarbage.Proof.Framework.Mem
+public import VerifiedGarbage.Proof.Framework.Registration
+public import VerifiedGarbage.Proof.Framework.Scratch
+public import VerifiedGarbage.Proof.Framework.X86_64.Abi
+public import VerifiedGarbage.Proof.Framework.X86_64.Linear
+public import VerifiedGarbage.Proof.Framework.X86_64.ResidueScrub
+public import VerifiedGarbage.Proof.Framework.X86_64.Scrub
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubProved
-public import VerifiedGarbage.Spec.Idea.Contract
+public import VerifiedGarbage.Proof.Framework.X86_64.ScrubSel
+public import VerifiedGarbage.Proof.Framework.X86_64.ScrubSelAll
+public import VerifiedGarbage.Proof.Framework.X86_64.Taint
+public import VerifiedGarbage.Proof.Idea.CbcScratch
+public import VerifiedGarbage.Proof.Idea.Inverse
+public import VerifiedGarbage.Proof.Idea.X86_64.Block
+public import VerifiedGarbage.Proof.Idea.X86_64.ConstantTime
+public import VerifiedGarbage.Proof.Idea.X86_64.FbVerified
+public import VerifiedGarbage.Proof.Idea.X86_64.SharedLit
+public import VerifiedGarbage.Proof.Idea.X86_64.Verified
+public import VerifiedGarbage.Proof.Modes.CfbFinalScratch
+public import VerifiedGarbage.Proof.Modes.FbFinal
 public import VerifiedGarbage.Spec.Idea.Cbc
 public import VerifiedGarbage.Spec.Idea.Cfb
 public import VerifiedGarbage.Spec.Idea.CfbFinal
+public import VerifiedGarbage.Spec.Idea.Contract
 public import VerifiedGarbage.Spec.Idea.Ofb
 public import VerifiedGarbage.Spec.Idea.OfbFinal
-public import VerifiedGarbage.Proof.Framework.X86_64.Scrub
-public import VerifiedGarbage.Proof.Framework.X86_64.ResidueScrub
-public import VerifiedGarbage.Proof.Framework.Registration
-public import VerifiedGarbage.Proof.Idea.X86_64.Verified
-public import VerifiedGarbage.Proof.Idea.X86_64.CbcVerified
-public import VerifiedGarbage.Proof.Idea.X86_64.FbVerified
-public import VerifiedGarbage.Proof.Idea.X86_64.FbFinalVerified
-import VerifiedGarbage.Proof.Idea.Arith
-import VerifiedGarbage.Proof.Framework.Offset
-import VerifiedGarbage.Proof.Framework.AddrArith
-import VerifiedGarbage.Proof.Idea.X86_64.Lit
-import VerifiedGarbage.Proof.Idea.X86_64.ModesLit
-import VerifiedGarbage.Proof.Idea.X86_64.FbFinalLit
-meta import VerifiedGarbage.Spec.Idea.Contract
-meta import VerifiedGarbage.Spec.Idea.Cbc
-meta import VerifiedGarbage.Spec.Idea.Cfb
-meta import VerifiedGarbage.Spec.Idea.CfbFinal
-meta import VerifiedGarbage.Spec.Idea.Ofb
-meta import VerifiedGarbage.Spec.Idea.OfbFinal
-meta import VerifiedGarbage.Proof.Framework.X86_64.Scrub
-meta import VerifiedGarbage.Proof.Framework.X86_64.ResidueScrub
-meta import VerifiedGarbage.Proof.Framework.Registration
-meta import VerifiedGarbage.Proof.Idea.X86_64.Verified
-meta import VerifiedGarbage.Proof.Idea.X86_64.CbcVerified
-meta import VerifiedGarbage.Proof.Idea.X86_64.FbVerified
-meta import VerifiedGarbage.Proof.Idea.X86_64.FbFinalVerified
-meta import VerifiedGarbage.Proof.Idea.Arith
-meta import VerifiedGarbage.Proof.Framework.Offset
-meta import VerifiedGarbage.Proof.Framework.AddrArith
-meta import VerifiedGarbage.Proof.Idea.X86_64.Lit
-meta import VerifiedGarbage.Proof.Idea.X86_64.ModesLit
-meta import VerifiedGarbage.Proof.Idea.X86_64.FbFinalLit
-import VerifiedGarbage.Proof.Idea.ScrubLocal
-meta import VerifiedGarbage.Proof.Idea.ScrubLocal
-public import VerifiedGarbage.Proof.Idea.Inverse
-public import VerifiedGarbage.Proof.Idea.X86_64.ConstantTime
-public import VerifiedGarbage.Proof.Idea.X86_64.Block
 public import VerifiedGarbage.TCB.X86_64.Target
-import VerifiedGarbage.Proof.Idea.KeyBits
-import VerifiedGarbage.Proof.Idea.Memory
-import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
-import VerifiedGarbage.Proof.Framework.X86_64.Exec
-import VerifiedGarbage.Proof.Framework.X86_64.Reduce
-import VerifiedGarbage.Proof.Framework.KernelRfl
 import Batteries.Data.List.Lemmas
+import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.Contract
+import VerifiedGarbage.Proof.Framework.KernelRfl
 import VerifiedGarbage.Proof.Framework.Lit
-public import VerifiedGarbage.Proof.Framework.Mem
+import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.RegionsSub
 import VerifiedGarbage.Proof.Framework.Taint
-import VerifiedGarbage.Proof.Framework.X86_64.Taint
-meta import VerifiedGarbage.Proof.Idea.Inverse
-meta import VerifiedGarbage.Proof.Idea.X86_64.ConstantTime
-meta import VerifiedGarbage.Proof.Idea.X86_64.Block
-meta import VerifiedGarbage.TCB.X86_64.Target
-meta import VerifiedGarbage.Proof.Idea.KeyBits
-meta import VerifiedGarbage.Proof.Idea.Memory
-meta import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
-meta import VerifiedGarbage.Proof.Framework.X86_64.Exec
+import VerifiedGarbage.Proof.Framework.TaintSum
+import VerifiedGarbage.Proof.Framework.X86_64.CallRecut
+import VerifiedGarbage.Proof.Framework.X86_64.Exec
+import VerifiedGarbage.Proof.Framework.X86_64.Reduce
+import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
+import VerifiedGarbage.Proof.Framework.X86_64.StackScratch
+import VerifiedGarbage.Proof.Framework.X86_64.StackScratchWipe
+import VerifiedGarbage.Proof.Idea.Arith
+import VerifiedGarbage.Proof.Idea.KeyBits
+import VerifiedGarbage.Proof.Idea.KeyLit
+import VerifiedGarbage.Proof.Idea.Memory
+import VerifiedGarbage.Proof.Idea.ModeBytes
+import VerifiedGarbage.Proof.Idea.ScrubLocal
+import VerifiedGarbage.Proof.Idea.X86_64.FbFinalLit
+import VerifiedGarbage.Proof.Idea.X86_64.Lit
+import VerifiedGarbage.Proof.Idea.X86_64.ModesLit
+import VerifiedGarbage.Proof.Modes.X86_64.CbcDecChained
+import VerifiedGarbage.Proof.Modes.X86_64.CbcEncChained
+import VerifiedGarbage.Proof.Modes.X86_64.FbFinal
 meta import Batteries.Data.List.Lemmas
+meta import VerifiedGarbage.Impl.Idea.X86_64.FbFinal
+meta import VerifiedGarbage.Impl.StackScratch.X86_64
+meta import VerifiedGarbage.Proof.Framework.AddrArith
 meta import VerifiedGarbage.Proof.Framework.Contract
 meta import VerifiedGarbage.Proof.Framework.Lit
 meta import VerifiedGarbage.Proof.Framework.Mem
+meta import VerifiedGarbage.Proof.Framework.Offset
 meta import VerifiedGarbage.Proof.Framework.RegionsSub
+meta import VerifiedGarbage.Proof.Framework.Registration
+meta import VerifiedGarbage.Proof.Framework.Scratch
 meta import VerifiedGarbage.Proof.Framework.Taint
-meta import VerifiedGarbage.Proof.Framework.X86_64.Taint
-public import VerifiedGarbage.Proof.Framework.X86_64.Linear
-import VerifiedGarbage.Proof.Idea.KeyLit
-import VerifiedGarbage.Proof.Framework.X86_64.Abi
-meta import VerifiedGarbage.Proof.Framework.X86_64.Linear
-meta import VerifiedGarbage.Proof.Idea.KeyLit
+meta import VerifiedGarbage.Proof.Framework.TaintSum
 meta import VerifiedGarbage.Proof.Framework.X86_64.Abi
-public import VerifiedGarbage.Proof.Framework.X86_64.ScrubSelAll
+meta import VerifiedGarbage.Proof.Framework.X86_64.Exec
+meta import VerifiedGarbage.Proof.Framework.X86_64.Linear
+meta import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
+meta import VerifiedGarbage.Proof.Framework.X86_64.ResidueScrub
+meta import VerifiedGarbage.Proof.Framework.X86_64.Scrub
+meta import VerifiedGarbage.Proof.Framework.X86_64.StackScratch
+meta import VerifiedGarbage.Proof.Framework.X86_64.StackScratchWipe
+meta import VerifiedGarbage.Proof.Framework.X86_64.Taint
+meta import VerifiedGarbage.Proof.Idea.Arith
+meta import VerifiedGarbage.Proof.Idea.CbcScratch
+meta import VerifiedGarbage.Proof.Idea.Inverse
+meta import VerifiedGarbage.Proof.Idea.KeyBits
+meta import VerifiedGarbage.Proof.Idea.KeyLit
+meta import VerifiedGarbage.Proof.Idea.Memory
+meta import VerifiedGarbage.Proof.Idea.ModeBytes
+meta import VerifiedGarbage.Proof.Idea.ScrubLocal
+meta import VerifiedGarbage.Proof.Idea.X86_64.Block
+meta import VerifiedGarbage.Proof.Idea.X86_64.ConstantTime
+meta import VerifiedGarbage.Proof.Idea.X86_64.FbFinalLit
+meta import VerifiedGarbage.Proof.Idea.X86_64.FbVerified
+meta import VerifiedGarbage.Proof.Idea.X86_64.Lit
+meta import VerifiedGarbage.Proof.Idea.X86_64.ModesLit
+meta import VerifiedGarbage.Proof.Idea.X86_64.SharedLit
+meta import VerifiedGarbage.Proof.Idea.X86_64.Verified
+meta import VerifiedGarbage.Proof.Modes.CfbFinalScratch
+meta import VerifiedGarbage.Proof.Modes.FbFinal
+meta import VerifiedGarbage.Proof.Modes.X86_64.CbcDecChained
+meta import VerifiedGarbage.Proof.Modes.X86_64.CbcEncChained
+meta import VerifiedGarbage.Proof.Modes.X86_64.FbFinal
+meta import VerifiedGarbage.Spec.Idea.Cbc
+meta import VerifiedGarbage.Spec.Idea.Cfb
+meta import VerifiedGarbage.Spec.Idea.CfbFinal
+meta import VerifiedGarbage.Spec.Idea.Contract
+meta import VerifiedGarbage.Spec.Idea.Ofb
+meta import VerifiedGarbage.Spec.Idea.OfbFinal
+meta import VerifiedGarbage.TCB.X86_64.Target
 public meta import VerifiedGarbage.Proof.Framework.X86_64.ScrubSelAll
+
+/-!
+# IDEA-CBC on x86-64 meets its contracts
+
+`cbcEncryptChained_wp`, `cbcDecryptChained_wp`: the modes' CBC that updates
+the chaining value over IDEA's core (`Proof.Modes.X86_64.cbcEncryptChained_wp`
+and `cbcDecryptChained_wp` with `modeCoreSpec`; decryption is the same code
+under the decryption subkeys), with the feedback modes' precondition
+(`fbPre`, as the IV is written too); encryption keeps the IV's address in
+`xmm15`, which the core's scalar code leaves alone, as those modes do.
+`cbcEncryptChained_verified`, `cbcDecryptChained_verified`: each is correct
+and constant time, by the taint analysis: the pointers, `n` and the stack
+pointer are public, and so is everything the code computes from them; the
+IV is secret. `cbcEncryptChained_framed` and `cbcDecryptChained_framed` run
+them with their working space on the stack, zeroed on return: 184 bytes, the
+22 words of the scratch buffer and 8 more.
+-/
+
+@[expose] public section
+
+namespace VG.Proof.Idea.X86_64
+
+open VG VG.X86_64 VG.Impl.Idea.X86_64
+
+/-- CBC decryption on x86-64 that updates the chaining value. -/
+def cbcDecX86_64 : Contract isa where
+  pre := fbPre blkLen
+  post s s' := blocksOf s s'.mem =
+      Spec.Cbc.decrypt (Spec.Idea.cipher (Spec.Idea.scheduleAt s.mem (s.gpr .rdi))) (ivOf s)
+        (blocksOf s s.mem) ∧
+    Spec.Aes.bytesAt s'.mem (s.gpr .rsi) 8 = Spec.Cbc.next (ivOf s) (blocksOf s s.mem)
+  pub := fbPub
+
+/-- CBC encryption on x86-64 that updates the chaining value. -/
+def cbcEncX86_64 : Contract isa where
+  pre := fbPre blkLen
+  post s s' := blocksOf s s'.mem = Spec.Cbc.encrypt (ciphOf s) (ivOf s) (blocksOf s s.mem) ∧
+    Spec.Aes.bytesAt s'.mem (s.gpr .rsi) 8 =
+      Spec.Cbc.next (ivOf s) (Spec.Cbc.encrypt (ciphOf s) (ivOf s) (blocksOf s s.mem))
+  pub := fbPub
+
+theorem cbcDecryptChained_wp {s₀ : State} (hp : cbcDecX86_64.pre s₀) :
+    WP isa cbcDecryptChained s₀ fun s' => gprPreserved s₀ s' ∧ cbcDecX86_64.post s₀ s' := by
+  obtain ⟨hrd, hwr, dKV, dKD, dKS, dVD, dVS, dDS, dRV, dRD, dRS, fitK, fitV, fitD, fitB⟩ := hp
+  have hwS : (⟨s₀.gpr .r8, 8 * 22⟩ : Region) ∈ s₀.wr := by rw [hwr]; simp
+  refine WP.mono (Proof.Modes.X86_64.cbcDecryptChained_wp modeCoreSpec (r := modeRegs)
+    ⟨by decide, by decide, by decide⟩ (by decide)
+    (B := s₀.gpr .r8) (P := s₀.gpr .rsi) (D := s₀.gpr .rdx) (n := (s₀.gpr .rcx).toNat)
+    (k := Spec.Idea.scheduleAt s₀.mem (s₀.gpr .rdi)) rfl rfl rfl rfl ⟨hwS, fitB⟩
+    (by rw [hwr]; simp) (by rw [hwr]; simp [Nat.mul_comm]) dVS dDS dVD fitD
+    ⟨s₀.gpr .rdi, rfl, rfl, by rw [hrd]; simp, fitK, fun r hr => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl
+      · exact dKS
+      · exact dKV⟩) fun s' ⟨hcs, hdata, hiv, hf, _, _⟩ => ⟨⟨hcs, ?_⟩, ?_⟩
+  · rw [VG.Proof.Modes.X86_64.stkList_eq_nil rfl, List.append_nil] at hf
+    refine hf.readW (Region.contains_self _ _) (fun r hr => ?_) (by decide)
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl | rfl
+    · exact dRS
+    · exact dRD
+    · exact dRV
+  · rw [modeCore_bw, Nat.mul_one] at hdata hiv
+    refine ⟨?_, ?_⟩
+    · change Spec.Idea.cbcBlocksAt _ _ _ = Spec.Cbc.decrypt _ _ (Spec.Idea.cbcBlocksAt _ _ _)
+      rw [cbcBlocksAt_eq, cbcBlocksAt_eq]; exact hdata
+    · change _ = Spec.Cbc.next _ (Spec.Idea.cbcBlocksAt _ _ _)
+      rw [cbcBlocksAt_eq]; exact hiv
+
+theorem cbcDecryptChained_verified :
+    Verified X86_64.target cbcDecryptChained (Proof.Idea.cbcDecChainedScratchContract X86_64.abi 22) :=
+  Verified.of_correct (fun s hs => by
+      obtain ⟨t, s', he, hg, hpost⟩ := cbcDecryptChained_wp hs
+      exact ⟨t, s', he, abiPreserved_of_exec (c := cbcDecryptChained) (by lit_decide) he hg, hpost⟩)
+    (VG.Taint.constantTime (A := taint) fbTaint (fbTaint_agree blkLen_congr) (by taint_decide)) (by
+    sig_implies [Proof.Idea.cbcDecChainedScratchContract, Proof.Idea.cbcChainedScratchSig,
+      Spec.Idea.cbcChainedSig, Proof.Idea.cbcDecChainedPost, cbcDecX86_64, fbPre, fbPub, X86_64.abi,
+      X86_64.argRegs] [fbSat] using fbSat)
+
+/-- CBC decryption with its working space on the stack. -/
+theorem cbcDecryptChained_framed :
+    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 184 .r8 22 Shared.cbcDecryptChained)
+      (Spec.Idea.cbcDecryptChainedContract X86_64.abi 192) :=
+  X86_64.Verified.stackScratchWipedRecut (sig := Spec.Idea.cbcChainedSig) (nm := "scratch") (e := .u64)
+    (n := 22) (post := Proof.Idea.cbcDecChainedPost X86_64.abi.ptrBits) (wa := true) (stack := 0)
+    (bytes := 184) (old := cbcDecryptChained)
+    (d := 0) (by lit_decide) (by lit_decide) Shared.cbcDecryptChained_inlineAll cbcDecryptChained_verified (by decide) (by decide) (by decide) (by decide)
+    (Code.all_of_spTest (by lit_decide)) (by lit_decide) (by decide)
+    (Proof.Idea.cbcDecChainedPostOut_local _)
+    (X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by rw [Curry.apply_const]; trivial))
+
+/-! ## Encryption -/
+
+theorem cbcEncryptChained_wp {s₀ : State} (hp : cbcEncX86_64.pre s₀) :
+    WP isa cbcEncryptChained s₀ fun s' => gprPreserved s₀ s' ∧ cbcEncX86_64.post s₀ s' := by
+  obtain ⟨hrd, hwr, dKV, dKD, dKS, dVD, dVS, dDS, dRV, dRD, dRS, fitK, fitV, fitD, fitB⟩ := hp
+  have hwS : (⟨s₀.gpr .r8, 8 * 22⟩ : Region) ∈ s₀.wr := by rw [hwr]; simp
+  refine WP.mono (Proof.Modes.X86_64.cbcEncryptChained_wp modeCoreSpec (r := modeRegs)
+    ⟨by decide, by decide, by decide⟩ (by decide)
+    (B := s₀.gpr .r8) (P := s₀.gpr .rsi) (D := s₀.gpr .rdx) (n := (s₀.gpr .rcx).toNat)
+    (k := Spec.Idea.scheduleAt s₀.mem (s₀.gpr .rdi)) rfl rfl rfl rfl ⟨hwS, fitB⟩
+    (by rw [hwr]; simp) (by rw [hwr]; simp [Nat.mul_comm]) dVS dDS dVD fitD
+    ⟨s₀.gpr .rdi, rfl, rfl, by rw [hrd]; simp, fitK, fun r hr => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl
+      · exact dKS
+      · exact dKD⟩ ⟨Modes.X86_64.keepsIv_of_scal (by lit_decide), Modes.X86_64.keepsIv_of_scal (by lit_decide)⟩)
+    fun s' ⟨hcs, hdata, hiv, hf, _, _⟩ => ⟨⟨hcs, ?_⟩, ?_⟩
+  · rw [VG.Proof.Modes.X86_64.stkList_eq_nil rfl, List.append_nil] at hf
+    refine hf.readW (Region.contains_self _ _) (fun r hr => ?_) (by decide)
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl | rfl
+    · exact dRS
+    · exact dRD
+    · exact dRV
+  · rw [modeCore_bw, Nat.mul_one] at hdata hiv
+    refine ⟨?_, ?_⟩
+    · change Spec.Idea.cbcBlocksAt _ _ _ = Spec.Cbc.encrypt _ _ (Spec.Idea.cbcBlocksAt _ _ _)
+      rw [cbcBlocksAt_eq, cbcBlocksAt_eq]; exact hdata
+    · change _ = Spec.Cbc.next _ (Spec.Cbc.encrypt _ _ (Spec.Idea.cbcBlocksAt _ _ _))
+      rw [cbcBlocksAt_eq]; exact hiv
+
+theorem cbcEncryptChained_verified :
+    Verified X86_64.target cbcEncryptChained (Proof.Idea.cbcEncChainedScratchContract X86_64.abi 22) :=
+  Verified.of_correct (fun s hs => by
+      obtain ⟨t, s', he, hg, hpost⟩ := cbcEncryptChained_wp hs
+      exact ⟨t, s', he, abiPreserved_of_exec (c := cbcEncryptChained) (by lit_decide) he hg, hpost⟩)
+    (VG.Taint.constantTime (A := taint) fbTaint (fbTaint_agree blkLen_congr) (by taint_decide)) (by
+    sig_implies [Proof.Idea.cbcEncChainedScratchContract, Proof.Idea.cbcChainedScratchSig,
+      Spec.Idea.cbcChainedSig, Proof.Idea.cbcEncChainedPost, cbcEncX86_64, fbPre, fbPub, X86_64.abi,
+      X86_64.argRegs] [fbSat] using fbSat)
+
+/-- CBC encryption with its working space on the stack. -/
+theorem cbcEncryptChained_framed :
+    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 184 .r8 22 Shared.cbcEncryptChained)
+      (Spec.Idea.cbcEncryptChainedContract X86_64.abi 192) :=
+  X86_64.Verified.stackScratchWipedRecut (sig := Spec.Idea.cbcChainedSig) (nm := "scratch") (e := .u64)
+    (n := 22) (post := Proof.Idea.cbcEncChainedPost X86_64.abi.ptrBits) (wa := true) (stack := 0)
+    (bytes := 184) (old := cbcEncryptChained)
+    (d := 0) (by lit_decide) (by lit_decide) Shared.cbcEncryptChained_inlineAll cbcEncryptChained_verified (by decide) (by decide) (by decide) (by decide)
+    (Code.all_of_spTest (by lit_decide)) (by lit_decide) (by decide)
+    (Proof.Idea.cbcEncChainedPostOut_local _)
+    (X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by rw [Curry.apply_const]; trivial))
+
+end VG.Proof.Idea.X86_64
+
+end
+
+/-!
+# IDEA-CFB64 and IDEA-OFB of a message's last piece on x86-64 meet their contracts
+
+`cfbEncryptFinal_wp`, `cfbDecryptFinal_wp`, `ofbFinal_wp`: the modes' CFB and
+OFB over a message's last piece (`Proof.Modes.X86_64.fbFinal_wp`) over IDEA's
+core (`modeCoreSpec`), with the specification's results
+(`Proof.Modes.cfbEncFinal_of_bytes`, …, `Proof.Modes.ofbFinal_of_bytes`).
+`cfbEncryptFinal_verified`, …: each is correct and constant time, by the taint
+analysis, as the whole-block functions are (`FbVerified.lean`);
+`cfbEncryptFinal_framed`, … run them with their working space on the stack,
+zeroed on return.
+-/
+
+@[expose] public section
+
+namespace VG.Proof.Idea.X86_64
+
+open VG VG.X86_64 VG.Impl.Idea.X86_64
+
+/-- The data's length, in bytes. -/
+abbrev finalLen (s : State) : Nat := (s.gpr .rcx).toNat
+
+/-- What the modes' OFB and CFB over a message's last piece give, for a mode
+`mo`: each byte of the data that of `fbOut` of its block, and the IV
+`fbNextF`, keeping the callee-saved registers. -/
+theorem fbFinal_wp' (mo : Impl.Modes.FbMode) {s₀ : State} (hp : fbPre finalLen s₀) :
+    WP isa (modeCore.fbFinal mo modeRegs) s₀ fun s' => gprPreserved s₀ s' ∧
+      (∀ i < finalLen s₀, s'.mem (s₀.gpr .rdx + BitVec.ofNat 64 i) =
+        (Modes.fbOut mo 8 (ciphOf s₀) s₀.mem (s₀.gpr .rdx) (ivOf s₀) (i / 8)).getD (i % 8) 0) ∧
+      Spec.Aes.bytesAt s'.mem (s₀.gpr .rsi) 8 =
+        Modes.fbNextF mo 8 (ciphOf s₀) s₀.mem (s₀.gpr .rdx) (ivOf s₀) (finalLen s₀) := by
+  obtain ⟨hrd, hwr, dKV, dKD, dKS, dVD, dVS, dDS, dRV, dRD, dRS, fitK, fitV, fitD, fitB⟩ := hp
+  have hwS : (⟨s₀.gpr .r8, 8 * 22⟩ : Region) ∈ s₀.wr := by rw [hwr]; simp
+  refine WP.mono (Proof.Modes.X86_64.fbFinal_wp (modeCoreSpec) mo (r := modeRegs)
+    ⟨by decide, by decide, by decide⟩ (by decide)
+    (B := s₀.gpr .r8) (P := s₀.gpr .rsi) (D := s₀.gpr .rdx) (len := finalLen s₀)
+    (k := Spec.Idea.scheduleAt s₀.mem (s₀.gpr .rdi)) rfl rfl rfl rfl ⟨hwS, fitB⟩
+    (by rw [hwr]; simp) (by rw [hwr]; simp) dVS dDS dVD fitD
+    ⟨s₀.gpr .rdi, rfl, rfl, by rw [hrd]; simp, fitK, fun r hr => by
+      simp only [List.mem_singleton] at hr; subst hr; exact dKS⟩ ⟨Modes.X86_64.keepsIv_of_scal (by lit_decide),
+        Modes.X86_64.keepsIv_of_scal (by lit_decide)⟩)
+    fun s' ⟨hcs, hdata, hiv, hf, _, _⟩ =>
+    ⟨⟨hcs, ?_⟩, by rw [modeCore_bw, Nat.mul_one] at hdata hiv; exact ⟨hdata, hiv⟩⟩
+  rw [VG.Proof.Modes.X86_64.stkList_eq_nil rfl, List.append_nil] at hf
+  refine hf.readW (Region.contains_self _ _) (fun r hr => ?_) (by decide)
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl | rfl
+  · exact dRS
+  · exact dRD
+  · exact dRV
+
+theorem cipher_length (k : Spec.Idea.Schedule) (b : List Byte) : (Spec.Idea.cipher k b).length = 8 := by
+  simp [Spec.Idea.cipher]
+
+/-- The final encryption's contract on x86-64: the data `len = rcx` bytes
+long, and the data and the IV as `Spec.Cfb.EncryptFinal` says. -/
+def cfbEncFinalX86_64 : Contract isa where
+  pre := fbPre finalLen
+  post s s' := Spec.Cfb.EncryptFinal (ciphOf s) 8 s.mem s'.mem (s.gpr .rsi) (s.gpr .rdx) (finalLen s)
+  pub := fbPub
+
+/-- The final decryption's contract on x86-64. -/
+def cfbDecFinalX86_64 : Contract isa where
+  pre := fbPre finalLen
+  post s s' := Spec.Cfb.DecryptFinal (ciphOf s) 8 s.mem s'.mem (s.gpr .rsi) (s.gpr .rdx) (finalLen s)
+  pub := fbPub
+
+theorem cfbEncryptFinal_wp {s₀ : State} (hp : cfbEncFinalX86_64.pre s₀) :
+    WP isa cfbEncryptFinal s₀ fun s' => gprPreserved s₀ s' ∧ cfbEncFinalX86_64.post s₀ s' :=
+  WP.mono (fbFinal_wp' .cfbEnc hp) fun s' ⟨hg, hd, hv⟩ => by
+    obtain ⟨h1, h2⟩ := Modes.cfbEncFinal_of_bytes (by decide) (cipher_length _) hd
+    exact ⟨hg, h1, hv.trans h2⟩
+
+theorem cfbDecryptFinal_wp {s₀ : State} (hp : cfbDecFinalX86_64.pre s₀) :
+    WP isa cfbDecryptFinal s₀ fun s' => gprPreserved s₀ s' ∧ cfbDecFinalX86_64.post s₀ s' :=
+  WP.mono (fbFinal_wp' .cfbDec hp) fun s' ⟨hg, hd, hv⟩ => by
+    obtain ⟨h1, h2⟩ := Modes.cfbDecFinal_of_bytes (by decide) (cipher_length _) hd
+    exact ⟨hg, h1, hv.trans h2⟩
+
+/-! ## Verified -/
+
+theorem finalLen_congr : ∀ s t : State, s.gpr .rcx = t.gpr .rcx → finalLen s = finalLen t := fun _ _ h => by
+  simp only [finalLen, h]
+
+/-- A state satisfying the precondition (one byte). -/
+def finalSat : State where
+  gpr r := match r with
+    | .rdi => 0x1000 | .rsi => 0x2000 | .rdx => 0x3000 | .rcx => 1 | .r8 => 0x4000 | .rsp => 0x8000 | _ => 0
+  cf := none
+  zf := none
+  sf := none
+  of := none
+  mem _ := 0
+  rd := [⟨0x1000, 104⟩]
+  wr := [⟨0x2000, 8⟩, ⟨0x3000, 1⟩, ⟨0x4000, 8 * 22⟩]
+
+/-- IDEA's cipher of the schedule at `k`. -/
+abbrev ciphAt (m : Mem) (k : Addr) : Spec.Cbc.Cipher := Spec.Idea.cipher (Spec.Idea.scheduleAt m k)
+
+/-- The final functions' signature. -/
+abbrev finalSig : Sig := Proof.Modes.finalSig "schedule" .u8 104 8
+
+theorem cfbEncryptFinal_verified :
+    Verified X86_64.target cfbEncryptFinal (Sig.scratchContract X86_64.abi finalSig "scratch" .u64 22
+      (Curry.const (fun _ => True) _) (Proof.Modes.encFinalPost ciphAt 8 X86_64.abi.ptrBits) true 0) :=
+  Verified.of_correct (k := cfbEncFinalX86_64) (fun s hs => by
+      obtain ⟨t, s', he, hg, hpost⟩ := cfbEncryptFinal_wp hs
+      exact ⟨t, s', he, abiPreserved_of_exec (c := cfbEncryptFinal) (by lit_decide) he hg, hpost⟩)
+    (VG.Taint.constantTime (A := taint) fbTaint (fbTaint_agree finalLen_congr) (by taint_decide)) (by
+    sig_implies [Sig.scratchContract, Sig.withScratch, Curry.withScratch, Curry.app, Proof.Modes.finalSig,
+      Proof.Modes.encFinalPost, cfbEncFinalX86_64, fbPre, fbPub, X86_64.abi, X86_64.argRegs] [finalSat]
+      using finalSat)
+
+theorem cfbDecryptFinal_verified :
+    Verified X86_64.target cfbDecryptFinal (Sig.scratchContract X86_64.abi finalSig "scratch" .u64 22
+      (Curry.const (fun _ => True) _) (Proof.Modes.decFinalPost ciphAt 8 X86_64.abi.ptrBits) true 0) :=
+  Verified.of_correct (k := cfbDecFinalX86_64) (fun s hs => by
+      obtain ⟨t, s', he, hg, hpost⟩ := cfbDecryptFinal_wp hs
+      exact ⟨t, s', he, abiPreserved_of_exec (c := cfbDecryptFinal) (by lit_decide) he hg, hpost⟩)
+    (VG.Taint.constantTime (A := taint) fbTaint (fbTaint_agree finalLen_congr) (by taint_decide)) (by
+    sig_implies [Sig.scratchContract, Sig.withScratch, Curry.withScratch, Curry.app, Proof.Modes.finalSig,
+      Proof.Modes.decFinalPost, cfbDecFinalX86_64, fbPre, fbPub, X86_64.abi, X86_64.argRegs] [finalSat]
+      using finalSat)
+
+/-- The final CFB64 encryption with its working space on the stack. -/
+theorem cfbEncryptFinal_framed :
+    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 184 .r8 22 Shared.cfbEncryptFinal)
+      (Spec.Idea.cfbEncryptFinalContract X86_64.abi 192) :=
+  X86_64.Verified.stackScratchWipedRecut (sig := Spec.Idea.cfbFinalSig) (nm := "scratch") (e := .u64)
+    (n := 22) (post := Proof.Modes.encFinalPost ciphAt 8 X86_64.abi.ptrBits) (wa := true) (stack := 0)
+    (bytes := 184) (old := cfbEncryptFinal)
+    (d := 0) (by lit_decide) (by lit_decide) Shared.cfbEncryptFinal_inlineAll cfbEncryptFinal_verified (by decide) (by decide) (by decide) (by decide)
+    (Code.all_of_spTest (by lit_decide)) (by lit_decide) (by decide)
+    (Proof.Modes.encFinalPost_local _)
+    (X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by rw [Curry.apply_const]; trivial))
+
+/-- The final CFB64 decryption with its working space on the stack. -/
+theorem cfbDecryptFinal_framed :
+    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 184 .r8 22 Shared.cfbDecryptFinal)
+      (Spec.Idea.cfbDecryptFinalContract X86_64.abi 192) :=
+  X86_64.Verified.stackScratchWipedRecut (sig := Spec.Idea.cfbFinalSig) (nm := "scratch") (e := .u64)
+    (n := 22) (post := Proof.Modes.decFinalPost ciphAt 8 X86_64.abi.ptrBits) (wa := true) (stack := 0)
+    (bytes := 184) (old := cfbDecryptFinal)
+    (d := 0) (by lit_decide) (by lit_decide) Shared.cfbDecryptFinal_inlineAll cfbDecryptFinal_verified (by decide) (by decide) (by decide) (by decide)
+    (Code.all_of_spTest (by lit_decide)) (by lit_decide) (by decide)
+    (Proof.Modes.decFinalPost_local _)
+    (X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by rw [Curry.apply_const]; trivial))
+
+/-! ## OFB of a message's last piece -/
+
+/-- The final OFB function's contract on x86-64: the data `len = rcx` bytes
+long, and the data and the IV as `Spec.Ofb.CryptFinal` says. -/
+def ofbFinalX86_64 : Contract isa where
+  pre := fbPre finalLen
+  post s s' := Spec.Ofb.CryptFinal (ciphOf s) 8 s.mem s'.mem (s.gpr .rsi) (s.gpr .rdx) (finalLen s)
+  pub := fbPub
+
+theorem ofbFinal_wp {s₀ : State} (hp : ofbFinalX86_64.pre s₀) :
+    WP isa ofbFinal s₀ fun s' => gprPreserved s₀ s' ∧ ofbFinalX86_64.post s₀ s' :=
+  WP.mono (fbFinal_wp' .ofb hp) fun s' ⟨hg, hd, hv⟩ => by
+    obtain ⟨h1, h2⟩ := Modes.ofbFinal_of_bytes (by decide) (cipher_length _) hd
+    exact ⟨hg, h1, hv.trans h2⟩
+
+theorem ofbFinal_verified :
+    Verified X86_64.target ofbFinal (Sig.scratchContract X86_64.abi finalSig "scratch" .u64 22
+      (Curry.const (fun _ => True) _) (Proof.Modes.ofbFinalPost ciphAt 8 X86_64.abi.ptrBits) true 0) :=
+  Verified.of_correct (k := ofbFinalX86_64) (fun s hs => by
+      obtain ⟨t, s', he, hg, hpost⟩ := ofbFinal_wp hs
+      exact ⟨t, s', he, abiPreserved_of_exec (c := ofbFinal) (by lit_decide) he hg, hpost⟩)
+    (VG.Taint.constantTime (A := taint) fbTaint (fbTaint_agree finalLen_congr) (by taint_decide)) (by
+    sig_implies [Sig.scratchContract, Sig.withScratch, Curry.withScratch, Curry.app, Proof.Modes.finalSig,
+      Proof.Modes.ofbFinalPost, ofbFinalX86_64, fbPre, fbPub, X86_64.abi, X86_64.argRegs] [finalSat]
+      using finalSat)
+
+/-- The final OFB function with its working space on the stack. -/
+theorem ofbFinal_framed :
+    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 184 .r8 22 Shared.ofbFinal)
+      (Spec.Idea.ofbFinalContract X86_64.abi 192) :=
+  X86_64.Verified.stackScratchWipedRecut (sig := Spec.Idea.ofbFinalSig) (nm := "scratch") (e := .u64)
+    (n := 22) (post := Proof.Modes.ofbFinalPost ciphAt 8 X86_64.abi.ptrBits) (wa := true) (stack := 0)
+    (bytes := 184) (old := ofbFinal)
+    (d := 0) (by lit_decide) (by lit_decide) Shared.ofbFinal_inlineAll ofbFinal_verified (by decide) (by decide) (by decide) (by decide)
+    (Code.all_of_spTest (by lit_decide)) (by lit_decide) (by decide)
+    (Proof.Modes.ofbFinalPost_local _)
+    (X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by rw [Curry.apply_const]; trivial))
+
+end VG.Proof.Idea.X86_64
+
+end
 
 /-! ### `Idea.X86_64.Key`, which only this module used -/
 
@@ -366,7 +728,6 @@ theorem mulRes_run {src : Reg} {x y : Nat} (hx : x ≤ 65536) (hy : y ≤ 65536)
   simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
   simp only [RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, RegUpd.gpr_setFlags, hr.1, hr.2, ite_false]
 
-
 /-- `a ^ e` modulo 2¹⁶ + 1, for `a` a word's residue. -/
 def pw (a : Spec.Idea.Word) (e : Nat) : Nat := Spec.Idea.residue a ^ e % 65537
 
@@ -436,7 +797,6 @@ theorem sqLoop_ok (a : Spec.Idea.Word) (e n : Nat) (hn : n < 2 ^ 32) (t₀ : Sta
     · exact RegUpd.gpr_setReg_self _ _ _
     · rw [RegUpd.gpr_setReg_of_ne _ _ (by decide), RegUpd.gpr_arithFlags, hv,
         show n - c + 1 = n - (c - 1) by omega_using [hpos, hle]]
-
 
 /-- `k` doublings of `n` done: `rcx` is `n = 2ᵏ`, and `rdx` is `a ^ (2ⁿ - 1)`. -/
 structure DblLoop (a : Spec.Idea.Word) (t₀ : State) (c : Nat) (t : State) : Prop where
