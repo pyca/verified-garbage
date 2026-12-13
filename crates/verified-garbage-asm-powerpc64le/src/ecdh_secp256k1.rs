@@ -45,14 +45,7 @@ bne %cr0, 22b
 bne %cr0, 23b
 .base64 "DgBgPaGQa2EgBWORAABgPaIHa2EkBWORAABgPQEAa2EoBWORAABgPQAAa2EsBWORAABgPQAAa2EwBWORAABgPQAAa2E0BWORAABgPQAAa2E4BWORAABgPQAAa2E8BWORAABgPbcaa2FABWORAABgPQcAa2FEBWORAABgPQAAa2FIBWORAABgPQAAa2FMBWORAABgPQAAa2FQBWORAABgPQAAa2FUBWORAABgPQAAa2FYBWORAABgPQAAa2FcBWORAQDMOBgAIDkoTAZ9YAQD+RAAIDkoTAZ9aAQD+QgAIDkoTAZ9cAQD+QAAIDkoTAZ9eAQD+SAAxjgYACA5KEwGfcAEA/kQACA5KEwGfcgEA/kIACA5KEwGfdAEA/kAACA5KEwGfdgEA/kAAIyIBADgOHg6hHz//4Q44A+EeAAAoDhQKKR8wAWD6DgohHzABYP4AAAAOP//AGD//wBkAQDAOGAE44BAAAOBFALnfFA46HwUMud8IgDmeGQE44BEAAOBFALnfFA46HwUMud8IgDmeGgE44BIAAOBFALnfFA46HwUMud8IgDmeGwE44BMAAOBFALnfFA46HwUMud8IgDmeHAE44BQAAOBFALnfFA46HwUMud8IgDmeHQE44BUAAOBFALnfFA46HwUMud8IgDmeHgE44BYAAOBFALnfFA46HwUMud8IgDmeHwE44BcAAOBFALnfFA46HwUMud8IgDmeP//pjjABYPoOCiEfMAFg/gAAAA4//8AYP//AGQBAMA4wATjgEAAA4EUAud8UDjofBQy53wiAOZ4xATjgEQAA4EUAud8UDjofBQy53wiAOZ4yATjgEgAA4EUAud8UDjofBQy53wiAOZ4zATjgEwAA4EUAud8UDjofBQy53wiAOZ40ATjgFAAA4EUAud8UDjofBQy53wiAOZ41ATjgFQAA4EUAud8UDjofBQy53wiAOZ42ATjgFgAA4EUAud8UDjofBQy53wiAOZ43ATjgFwAA4EUAud8UDjofBQy53wiAOZ4//+mOMAFg+g4KIR8wAWD+A=="
 bl {vg_secp256k1_validate}
-.base64 "AAWD6GANg/gIBYPoaA2D+BAFg+hwDYP4GAWD6HgNg/igBYPogA2D+KgFg+iIDYP4sAWD6JANg/i4BYPomA2D+OAAg+igDYP46ACD6KgNg/jwAIPosA2D+PgAg+i4DYP4AAGD6MANg/gIAYPoyA2D+BABg+jQDYP4GAGD6NgNg/ggAYPo4A2D+CgBg+joDYP4MAGD6PANg/g4AYPo+A2D+AAB4Ds="
-24:
-.base64 "////OwACg+gADYP4CAKD6AgNg/gQAoPoEA2D+BgCg+gYDYP4IAKD6CANg/goAoPoKA2D+DACg+gwDYP4OAKD6DgNg/hAAoPoQA2D+EgCg+hIDYP4UAKD6FANg/hYAoPoWA2D+A=="
-bl {vg_secp256k1_point_a0_double}
-.base64 "oAyD6AANg/ioDIPoCA2D+LAMg+gQDYP4uAyD6BgNg/jADIPoIA2D+MgMg+goDYP40AyD6DANg/jYDIPoOA2D+OAMg+hADYP46AyD6EgNg/jwDIPoUA2D+PgMg+hYDYP4"
-bl {vg_secp256k1_point_a0_add_affine}
-.base64 "FPqDfAAQhIgAAKA4UChEfQANg+igDKPoeCKlfDhQpXx4KoR8AAKD+AgNg+ioDKPoeCKlfDhQpXx4KoR8CAKD+BANg+iwDKPoeCKlfDhQpXx4KoR8EAKD+BgNg+i4DKPoeCKlfDhQpXx4KoR8GAKD+CANg+jADKPoeCKlfDhQpXx4KoR8IAKD+CgNg+jIDKPoeCKlfDhQpXx4KoR8KAKD+DANg+jQDKPoeCKlfDhQpXx4KoR8MAKD+DgNg+jYDKPoeCKlfDhQpXx4KoR8OAKD+EANg+jgDKPoeCKlfDhQpXx4KoR8QAKD+EgNg+joDKPoeCKlfDhQpXx4KoR8SAKD+FANg+jwDKPoeCKlfDhQpXx4KoR8UAKD+FgNg+j4DKPoeCKlfDhQpXx4KoR8WAKD+AAAPyg="
-bne %cr0, 24b
+bl {vg_secp256k1_windows}
 bl {vg_secp256k1_inv_mod_p}
 .base64 "gASAOAACoDjgA8A4"
 bl {vg_secp256k1_mul_mod_p}
@@ -60,8 +53,7 @@ bl {vg_secp256k1_mul_mod_p}
 bl {vg_secp256k1_mul_mod_p}
 .base64 "AAAAOP//AGD//wBkAQDAOEAE44BgAAOBFALnfFA46HwUMud8IgDmeEQE44BkAAOBFALnfFA46HwUMud8IgDmeEgE44BoAAOBFALnfFA46HwUMud8IgDmeEwE44BsAAOBFALnfFA46HwUMud8IgDmeFAE44BwAAOBFALnfFA46HwUMud8IgDmeFQE44B0AAOBFALnfFA46HwUMud8IgDmeFgE44B4AAOBFALnfFA46HwUMud8IgDmeFwE44B8AAOBFALnfFA46HwUMud8IgDmeP//pjh4K6l8QASj6EgEg+h4I6V8UASD6HgjpXxYBIPoeCOlfAAAgDhQIIV8eCuEfOAPhHgAAKA4UCikfDhIpXzABYPoOCiEfMAFg/hAAqPoSAKD6HgjpXxQAoPoeCOlfFgCg+h4I6V8AACAOFAghXx4K4R84A+EeAAAoDhQKKR8wAWD6DgohHzABYP4wAVD6aAEg+g4UIR8GADAOCg1jnyoBIPoOFCEfBAAwDgoNY58sASD6DhQhHwIAMA4KDWOfLgEg+g4UIR8AADAOCg1jnwBAIA4OCBEfRAAA+imAwh8AADD6QgA4+t4I4N8AAAAOMYHY3giAGN4AACAOAAAoDgAAMA4AADgOAAAADkAACA5AABAOQAAYDkAAIA5FAAAfCAAgE4=""#,
         vg_secp256k1_validate = sym super::ec_secp256k1_compressed::vg_secp256k1_validate::vg_secp256k1_validate,
-        vg_secp256k1_point_a0_double = sym super::ecdh_secp256k1::vg_secp256k1_point_a0_double::vg_secp256k1_point_a0_double,
-        vg_secp256k1_point_a0_add_affine = sym super::ecdh_secp256k1::vg_secp256k1_point_a0_add_affine::vg_secp256k1_point_a0_add_affine,
+        vg_secp256k1_windows = sym super::ecdh_secp256k1::vg_secp256k1_windows::vg_secp256k1_windows,
         vg_secp256k1_inv_mod_p = sym super::ec_secp256k1::vg_secp256k1_inv_mod_p::vg_secp256k1_inv_mod_p,
         vg_secp256k1_mul_mod_p = sym super::ec_secp256k1::vg_secp256k1_mul_mod_p::vg_secp256k1_mul_mod_p,
         VG_SECP256K1_FRAME_CONSTS = sym super::consts::VG_SECP256K1_FRAME_CONSTS,
@@ -69,9 +61,5 @@ bl {vg_secp256k1_mul_mod_p}
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_secp256k1_point_a0_add_affine.rs"]
-pub(crate) mod vg_secp256k1_point_a0_add_affine;
-
-#[rustfmt::skip]
-#[path = "internal/vg_secp256k1_point_a0_double.rs"]
-pub(crate) mod vg_secp256k1_point_a0_double;
+#[path = "internal/vg_secp256k1_windows.rs"]
+pub(crate) mod vg_secp256k1_windows;

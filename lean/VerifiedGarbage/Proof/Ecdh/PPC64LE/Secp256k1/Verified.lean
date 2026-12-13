@@ -12,6 +12,8 @@ public import VerifiedGarbage.Spec.Ecdh.Generic
 import VerifiedGarbage.Proof.Ecdh.PPC64LE.Secp256k1.Lit
 import VerifiedGarbage.Proof.Ecdsa.PPC64LE.Secp256k1
 import VerifiedGarbage.Proof.Framework.Contract
+import VerifiedGarbage.Proof.Ecdsa.PPC64LE.Secp256k1.Window
+import VerifiedGarbage.Proof.Ecdh.PPC64LE.VerifiedAll
 meta import VerifiedGarbage.Proof.Ecdh.PPC64LE.Main
 meta import VerifiedGarbage.Impl.Ecdh.Secp256k1.PPC64LE
 meta import VerifiedGarbage.Proof.Framework.PPC64LE.Taint
@@ -83,7 +85,12 @@ end
 /-!
 # ECDH over secp256k1 on PPC64LE: `Verified`
 
-`ecdh_ppc`: from `exchange_ok`, for secp256k1's configuration; `ecdh_ct`: the
+`win_mulPowOk`: `[d]P` by the four-bit windows
+for any `a` (`Proof/Ecdsa/PPC64LE/Secp256k1/Window.lean`), then `Z^(p-2)` by its addition chain, leaves
+what ECDH's last stage needs (`LadPost`),
+by `Win.mulPowOk` (`Proof/Ecdh/PPC64LE/VerifiedAll.lean`) on the curve's kit.
+`ecdh_ppc`: from `exchangeWith_ok`,
+for secp256k1's configuration; `ecdh_ct`: the
 time depends only on `out`, `d`, `peer` and `scratch` (`taint_decide` on the
 code's literal).
 -/
@@ -116,10 +123,15 @@ theorem post_of {s s' : State} (h : EPost secp256k1 s s') : ecdhPPC.post s s' :=
       (Spec.Ecdsa.bytesAt s.mem (s.gpr .r5) (1 + 2 * secp256k1.C.len)) = ex s.mem (s.gpr .r4) (s.gpr .r5) from rfl, hq]
   rcases q with _ | z <;> exact id
 
+/-- The windows, then the addition chain, meet `MulPowOk`. -/
+theorem win_mulPowOk (hL : Weierstrass.Law Spec.Secp256k1.curve) (s₀ : State) :
+    MulPowOk secp256k1 s₀ (secp256k1.winCall (WindowA.Cfg.mul secp256k1 PX PY B3P)) :=
+  Win.mulPowOk Proof.Ecdsa.PPC64LE.Window.Secp256k1.kit (.inr ⟨rfl, rfl⟩) (by decide) hL s₀
+
 theorem ecdh_ppc (hL : Weierstrass.Law Spec.Secp256k1.curve) (s : State) (hs : ecdhPC.pre s) :
     ∃ t s', Exec isa exchangeSecp256k1 s t s' ∧ abiPreserved s s' ∧ ecdhPC.post s s' := by
   obtain ⟨hp, hk⟩ := hs
-  obtain ⟨t, s', he, K, hpost⟩ := exchange_ok secp256k1_ok (by decide) hL (pre_of hp hk)
+  obtain ⟨t, s', he, K, hpost⟩ := exchangeWith_ok secp256k1_ok hL (pre_of hp hk) (win_mulPowOk hL s)
   exact ⟨t, s', he, ⟨K.saved, K.sp, K.lr⟩, post_of hpost⟩
 
 theorem ecdh_ct : ConstantTime isa ecdhPC.pre ecdhPC.pub exchangeSecp256k1 :=
