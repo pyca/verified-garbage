@@ -44,7 +44,7 @@ meta import VerifiedGarbage.Impl.Weierstrass.Layout.Mont
 
 `vg_p384_mul_g(ws = a0)`, an internal function: `vg_p384_mul`'s contract
 (`mulRVc`) for `Q = G`, with the table of the comb (`VG_P384_HCOMB6`, its
-only readable region): `mulGRVc`, which `mulG_rv` proves from `CombS.bodyS_ok`,
+only readable region): `mulGRVc`, which `mulG_rv` proves from `CombS.bodyF_ok`,
 `hamb_final` and, for `k = 717` and `n - 717`, which the comb's last addition
 cannot give (`comb_last`), `CombS.fix_ok`, around the table's address (`lla`), the saves past the numbered slots (at `2224`, by
 `sdAt`) and their loads.
@@ -167,7 +167,7 @@ theorem mulG_rv (hL : Law W) (s : State) (hs : mulGRVc.pre s) :
     VG.Proof.Weierstrass.Point.dec_eq MC.toPoint hL.one_ne_zero (VG.Proof.Weierstrass.Point.fermat_of_law hL) unit
   suffices h : WP isa mulGP384 s fun s' => abiPreserved s s' ∧ mulGRVc.post s s' by
     obtain ⟨t, s', he, h⟩ := h; exact ⟨t, s', he, h⟩
-  rw [mulGP384, CombS.Cfg.combFnX, show p384.mulSave = 2224 from rfl]
+  rw [mulGP384, CombS.Cfg.combFnXF, show p384.mulSave = 2224 from rfl]
   simp only [List.singleton_append, List.append_assoc]
   rw [← List.append_nil (ldAt .s0 .s0 2224)]
   refine WP.seq (WP.cons exec_lla ?_)
@@ -213,7 +213,7 @@ theorem mulG_rv (hL : Law W) (s : State) (hs : mulGRVc.pre s) :
     rw [e₆ 352 (by omega_using []), ← cs 352 (by omega_using [])]; exact ha
   -- The body.
   have hR := (scfg hL).rows
-  refine WP.seq (WP.seq (WP.mono (P384.CombS.bodyS_ok (F := VG.Impl.Ecdsa.RISCV64.p384Field) (scfg hL)
+  refine WP.seq (WP.seq (WP.mono (P384.CombS.bodyF_ok (F := VG.Impl.Ecdsa.RISCV64.p384Field) (scfg hL)
     (SSafe.of_prime hL hR.onP hR.dbl hR.ord VG.Proof.P384.n_prime (by decide) (by decide)) hw₆
     (by rw [u₆.gpr, u₅.other _ (by decide), g₄, u₀.gpr])
     hT₆ hz₆ h1₆ (by simp only [tmv]; rw [ha₆]; exact tm _) (by rw [ha₆]; exact Nat.mod_lt _ (by decide))
