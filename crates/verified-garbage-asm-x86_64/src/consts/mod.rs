@@ -157,6 +157,9 @@ pub use vg_p384_gtab::VG_P384_GTAB;
 #[rustfmt::skip]
 mod vg_p384_hcomb4;
 pub use vg_p384_hcomb4::VG_P384_HCOMB4;
+#[rustfmt::skip]
+mod vg_p384_hcomb4t;
+pub use vg_p384_hcomb4t::VG_P384_HCOMB4T;
 mod vg_p384_hcomb6;
 pub use vg_p384_hcomb6::VG_P384_HCOMB6;
 
