@@ -52,6 +52,7 @@
 #include <sys/types.h>
 #include <sys/user.h>
 #include <sys/wait.h>
+#include <fcntl.h>
 #include <unistd.h>
 
 struct fn {
@@ -200,6 +201,99 @@ static void fail(const struct entry *e, uint64_t ip, const char *fmt, ...) {
   fputc('\n', stderr);
 }
 
+/* libunwind-ptrace reads the program's memory a word, and a register, at a
+ * time, each with a ptrace call: hundreds of calls an unwind. The accessors
+ * below read instead the pages of its read-only, non-executable mappings
+ * (where the unwind tables are, and no breakpoint) once, from
+ * /proc/PID/mem, and the registers of the frame the walk starts from from
+ * those the checker holds. */
+static int mem_fd = -1;
+static struct user_regs_struct *cur_regs;
+
+struct ro {
+  uint64_t lo, hi;
+};
+static struct ro *ros;
+static size_t nros;
+
+static void read_maps(pid_t pid) {
+  char path[64], line[PATH_MAX + 128];
+  snprintf(path, sizeof path, "/proc/%d/maps", pid);
+  FILE *f = fopen(path, "r");
+  if (!f) die(path);
+  size_t cap = 0;
+  while (fgets(line, sizeof line, f)) {
+    uint64_t lo, hi;
+    char perms[8];
+    if (sscanf(line, "%" SCNx64 "-%" SCNx64 " %7s", &lo, &hi, perms) != 3) continue;
+    if (perms[0] != 'r' || perms[1] != '-' || perms[2] != '-') continue;
+    if (nros == cap) {
+      cap = cap ? 2 * cap : 64;
+      ros = realloc(ros, cap * sizeof *ros);
+      if (!ros) die("realloc");
+    }
+    ros[nros++] = (struct ro){lo, hi};
+  }
+  fclose(f);
+  snprintf(path, sizeof path, "/proc/%d/mem", pid);
+  mem_fd = open(path, O_RDONLY);
+  if (mem_fd == -1) die(path);
+}
+
+/* The read-only pages read: their addresses, and their bytes. */
+static struct set page_set;
+struct page {
+  uint64_t a;
+  unsigned char b[4096];
+  struct page *next;
+};
+static struct page *pages[4096];
+
+static const unsigned char *ro_page(uint64_t a) {
+  uint64_t pa = a & ~4095ULL;
+  struct page **slot = &pages[(pa >> 12) & 4095];
+  if (set_has(&page_set, pa + 1))
+    for (struct page *p = *slot; p; p = p->next)
+      if (p->a == pa) return p->b;
+  int ro = 0;
+  for (size_t i = 0; i < nros && !ro; i++) ro = ros[i].lo <= pa && pa + 4096 <= ros[i].hi;
+  if (!ro) return NULL;
+  struct page *p = malloc(sizeof *p);
+  if (!p) die("malloc");
+  if (pread(mem_fd, p->b, 4096, (off_t)pa) != 4096) {
+    free(p);
+    return NULL;
+  }
+  p->a = pa, p->next = *slot, *slot = p;
+  set_add(&page_set, pa + 1);
+  return p->b;
+}
+
+static int access_mem(unw_addr_space_t a, unw_word_t addr, unw_word_t *val, int write, void *arg) {
+  if (!write && (addr & 4095) <= 4096 - sizeof *val) {
+    const unsigned char *b = ro_page(addr);
+    if (b) {
+      memcpy(val, b + (addr & 4095), sizeof *val);
+      return 0;
+    }
+    if (pread(mem_fd, val, sizeof *val, (off_t)addr) == (ssize_t)sizeof *val) return 0;
+  }
+  return _UPT_access_mem(a, addr, val, write, arg);
+}
+
+static int access_reg(unw_addr_space_t a, unw_regnum_t reg, unw_word_t *val, int write,
+                      void *arg) {
+  struct user_regs_struct *r = cur_regs;
+  if (!write && r && reg >= 0 && reg <= UNW_X86_64_RIP) {
+    unsigned long long *by_number[] = {&r->rax, &r->rdx, &r->rcx, &r->rbx, &r->rsi, &r->rdi,
+                                       &r->rbp, &r->rsp, &r->r8,  &r->r9,  &r->r10, &r->r11,
+                                       &r->r12, &r->r13, &r->r14, &r->r15, &r->rip};
+    *val = *by_number[reg];
+    return 0;
+  }
+  return _UPT_access_reg(a, reg, val, write, arg);
+}
+
 /* `ui`: libunwind-ptrace's view of the thread, made once a call (it keeps
  * the binary's unwind tables it reads). */
 static void check(void *ui, const struct entry *e, uint64_t rip) {
@@ -327,7 +421,10 @@ static void check_call(pid_t tid, struct fn *f, struct user_regs_struct *regs) {
     }
     if (steps == max_steps) break;
     if (set_add(&seen, regs->rip)) {
+      if (mem_fd == -1) read_maps(tid);
+      cur_regs = regs;
       check(ui, &e, regs->rip);
+      cur_regs = NULL;
       at->points++;
     }
     if (steps > 0 && regs->rip == at->start) {
@@ -423,7 +520,10 @@ int main(int argc, char **argv) {
   read_syms(argv[optind]);
   char **prog = &argv[optind + 2];
 
-  as = unw_create_addr_space(&_UPT_accessors, 0);
+  unw_accessors_t acc = _UPT_accessors;
+  acc.access_mem = access_mem;
+  acc.access_reg = access_reg;
+  as = unw_create_addr_space(&acc, 0);
   if (!as) die("unw_create_addr_space");
 
   pid_t pid = fork();
