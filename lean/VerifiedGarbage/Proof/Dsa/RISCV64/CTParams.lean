@@ -239,7 +239,10 @@ structure RrPre (s : State) (B : Addr) (Z w N : Nat) : Prop where
   two : 2 ≤ N
   odd : N % 2 = 1
 
-abbrev FRr : List (Prog isa) := Code.flat Verify.rrQ
+/-- `minv` and `rr`, as `vg_dsa_setup_p` runs them. -/
+abbrev rrZ : Prog isa := .seq (.block Precompute.minv) rr
+
+abbrev FRz : List (Prog isa) := Code.flat rrZ
 
 /-- After `minv`. -/
 theorem minv_RrPre {s : State} {B : Addr} {Z w N : Nat} (h : RrPre s B Z w N) :
@@ -262,13 +265,13 @@ theorem midRr {s : State} {B : Addr} {Z w N : Nat} (h : RrPre s B Z w N) {c : Pr
   WP.seq (WP.mono (minv_RrPre h) fun _ ⟨⟨h₁, i₁⟩, _⟩ => rrTop_ok h₁.env fun t E hB a0 m k =>
     hc t ⟨E, by rw [m]; exact h₁.n, h₁.two, h₁.odd⟩ hB (by rw [m]; exact a0) (by rw [m, k.gpr (by decide)]; exact i₁))
 
-section Rr
+section Rz
 
 variable {Φ : α → State → Prop} {B : α → Addr} {Z w N : α → Nat}
 
-theorem runRr (hΦ : ∀ a s, Φ a s → RrPre s (B a) (Z a) (w a) (N a)) :
-    ∀ a s, Φ a s → WP isa (Code.seqL FRr) s fun _ => True := fun a s h =>
-  WP.of_flat (c := Verify.rrQ) rfl (WP.seq (WP.mono (minv_RrPre (hΦ a s h)) fun _ ⟨⟨h₁, i₁⟩, _⟩ =>
+theorem runRz (hΦ : ∀ a s, Φ a s → RrPre s (B a) (Z a) (w a) (N a)) :
+    ∀ a s, Φ a s → WP isa (Code.seqL FRz) s fun _ => True := fun a s h =>
+  WP.of_flat (c := rrZ) rfl (WP.seq (WP.mono (minv_RrPre (hΦ a s h)) fun _ ⟨⟨h₁, i₁⟩, _⟩ =>
     WP.mono (rr_ok h₁.env (by rw [h₁.n]; exact h₁.two) (by rw [h₁.n]; exact h₁.odd) i₁) fun _ _ => trivial))
 
 /-- The registers `rr`'s branch needs public. -/
@@ -278,17 +281,17 @@ abbrev rrFix (B : Addr) (w : Nat) : List (Reg × BitVec 64) :=
 theorem fix_Rr {s : State} {B : Addr} {Z w N : Nat} (h : RrPre s B Z w N) : Fix (rrFix B w) s :=
   ⟨h.env.a7, h.env.s5, h.env.t0, trivial⟩
 
-theorem pinsRr_0 (hΦ : ∀ a s, Φ a s → RrPre s (B a) (Z a) (w a) (N a)) : Pins (At Φ FRr 0) [.a7, .s5, .t0] :=
+theorem pinsRz_0 (hΦ : ∀ a s, Φ a s → RrPre s (B a) (Z a) (w a) (N a)) : Pins (At Φ FRz 0) [.a7, .s5, .t0] :=
   pins_at_fix (fun a => rrFix (B a) (w a)) (fun _ => rfl) fun a s h => ⟨[], _, .block rfl, fix_Rr (hΦ a s h)⟩
 
-theorem pinsRr_5 (hΦ : ∀ a s, Φ a s → RrPre s (B a) (Z a) (w a) (N a)) :
-    Pins (At Φ FRr 5) [.a7, .s5, .t0, .a2, .a5, .a6] :=
+theorem pinsRz_5 (hΦ : ∀ a s, Φ a s → RrPre s (B a) (Z a) (w a) (N a)) :
+    Pins (At Φ FRz 5) [.a7, .s5, .t0, .a2, .a5, .a6] :=
   pins_at_fix (fun a => rrFix (B a) (w a) ++ [(.a2, off (B a) (slot (w a) 1)), (.a5, off (B a) (slot (w a) 2)),
       (.a6, off (B a) (slot (w a) 3))]) (fun _ => rfl) fun a s h =>
     midRr (c := .block []) (hΦ a s h) fun _ h₁ hB _ _ => ⟨[], _, .block rfl, (fix_Rr h₁).app ⟨hB.a2, hB.a5, hB.a6, trivial⟩⟩
 
-theorem zeroRr (hΦ : ∀ a s, Φ a s → RrPre s (B a) (Z a) (w a) (N a)) :
-    ∀ a s₁ s₂, At Φ FRr 5 a s₁ → At Φ FRr 5 a s₂ → (s₁.gpr .s0 == 0) = (s₂.gpr .s0 == 0) :=
+theorem zeroRz (hΦ : ∀ a s, Φ a s → RrPre s (B a) (Z a) (w a) (N a)) :
+    ∀ a s₁ s₂, At Φ FRz 5 a s₁ → At Φ FRz 5 a s₂ → (s₁.gpr .s0 == 0) = (s₂.gpr .s0 == 0) :=
   zero_at (fun a => N a / 2 ^ (64 * (w a - 1)) = 0) fun a s h =>
     midRr (c := .block []) (hΦ a s h) fun t h₁ _ a0 _ => ⟨[], _, .block rfl, by
       have hw := h₁.env.w2
@@ -296,7 +299,7 @@ theorem zeroRr (hΦ : ∀ a s, Φ a s → RrPre s (B a) (Z a) (w a) (N a)) :
       rw [a0, ← h₁.n, ← VG.Proof.Bignum.RISCV64.Pre.topW_eq (by omega_using [hw])]
       exact ⟨fun e => by rw [VG.Proof.Bignum.RISCV64.topW, e]; rfl, fun e => BitVec.eq_of_toNat_eq e⟩⟩
 
-theorem pinsRr_6 (hΦ : ∀ a s, Φ a s → RrPre s (B a) (Z a) (w a) (N a)) : Pins (At Φ FRr 6) [.a7, .s5, .t0] :=
+theorem pinsRz_6 (hΦ : ∀ a s, Φ a s → RrPre s (B a) (Z a) (w a) (N a)) : Pins (At Φ FRz 6) [.a7, .s5, .t0] :=
   pins_at_fix (fun a => rrFix (B a) (w a)) (fun _ => rfl) fun a s h =>
     midRr (c := .seq (.ite (.zero .s0) rrDbl rrHi) (.block [])) (hΦ a s h) fun _ h₁ hB a0 i =>
       WP.seq (WP.mono (rrIte_ok h₁.env hB (by rw [h₁.n]; exact h₁.two) (by rw [h₁.n]; exact h₁.odd) i a0)
@@ -304,7 +307,111 @@ theorem pinsRr_6 (hΦ : ∀ a s, Φ a s → RrPre s (B a) (Z a) (w a) (N a)) : P
           (k.gpr (r := .t0) (by decide)).trans h₁.env.t0, trivial⟩)
 
 /-- `minv` and `rr`, for a modulus the public data fix. -/
-theorem rrQ_rel (hΦ : ∀ a s, Φ a s → RrPre s (B a) (Z a) (w a) (N a)) :
+theorem rrZ_rel (hΦ : ∀ a s, Φ a s → RrPre s (B a) (Z a) (w a) (N a)) :
+    RelCT isa (Two Φ) rrZ fun _ _ => True := by
+  refine chain_start (chain_cons (runRz hΦ) (m := 5) (by decide) (two_taint _ (pinsRz_0 hΦ) (by taint_decide)) ?_)
+  refine chain_cons (runRz hΦ) (m := 6) (by decide) (rel_ite_at rfl (zeroRz hΦ)
+    (two_taint _ (pins_mono (pinsRz_5 hΦ) fun _ _ h => h.1) (by taint_decide))
+    (two_taint _ (pins_mono (pinsRz_5 hΦ) fun _ _ h => h.1) (by taint_decide))) ?_
+  exact two_taint _ (pinsRz_6 hΦ) (by taint_decide)
+
+/-- `minv` and `rr` at a cut. -/
+theorem rrZ_at {Ψ : α → State → Prop} {F : List (Prog isa)} {n m : Nat} (hF : seg F n m = Code.seqL FRz)
+    (hΨ : ∀ a s, At Ψ F n a s → RrPre s (B a) (Z a) (w a) (N a)) :
+    RelCT isa (Two (At Ψ F n)) (seg F n m) fun _ _ => True := by
+  rw [hF]
+  exact fun _ _ _ _ _ _ hp e₁ e₂ => rrZ_rel hΨ _ _ _ _ _ _ hp (exec_flat.mpr e₁) (exec_flat.mpr e₂)
+
+end Rz
+
+
+/-- What the reload in `rrC` reads: the header's word `hSig`, through `s6`. -/
+def HdrS (S : Addr) (s : State) : Prop :=
+  s.gpr .s6 = S ∧ InRegions (s.rd ++ s.wr) (off S hSig) 8 ∧ (off S hSig).toNat % 8 = 0
+
+theorem HdrS.keep {S : Addr} {s t : State} (h : HdrS S s) {rs : List Reg} (k : Keep rs s t)
+    (h6 : Reg.s6 ∉ rs := by decide) : HdrS S t :=
+  ⟨(k.gpr h6).trans h.1, by rw [k.2.1, k.2.2]; exact h.2.1, h.2.2⟩
+
+/-- The reload of `ra` from `hSig`, then the rest of its block. -/
+theorem ldSig_run {S : Addr} {s : State} (h : HdrS S s) {rest : List Instr} {Q : State → Prop}
+    (k : WP isa (.block rest) (s.write .ra (s.mem.readW (off S hSig) 64)) Q) :
+    WP isa (.block (.load .d .ra .s6 hSig :: rest)) s Q := by
+  have e : s.gpr .s6 + BitVec.ofNat 64 hSig = off S hSig := by rw [h.1]
+  refine WP.block_cons_iff.mpr ⟨_, exec_load_d (by decide) (by rw [e]; exact h.2.2) (by rw [e]; exact h.2.1), ?_⟩
+  rw [e]
+  exact k
+
+/-- At the branch of `rr`, with `s6`, `rd` and `wr` as they were. -/
+theorem midRrS {s : State} {B : Addr} {Z w N : Nat} (h : RrPre s B Z w N) {c : Prog isa} {Q : State → Prop}
+    (hc : ∀ t, RrPre t B Z w N → Bases t B w → t.gpr .s0 = word t.mem B (slot w 0 + 8 * (w - 1)) →
+      ((word t.mem B (slot w 0)).toNat * (t.gpr .t1).toNat + 1) % 2 ^ 64 = 0 →
+      Keep [.s0, .s1, .s2, .s3, .t1, .a2, .a5, .a6, .t3] s t → WP isa c t Q) :
+    WP isa (.seq (.block Precompute.minv) (.seq (.block (PublicChecked.base .a2 1))
+      (.seq (.block (PublicChecked.base .a5 2)) (.seq (.block (PublicChecked.base .a6 3))
+        (.seq (.block rrTop) c))))) s Q :=
+  WP.seq (WP.mono (minv_RrPre h) fun _ ⟨⟨h₁, i₁⟩, k₁⟩ => rrTop_ok h₁.env fun t E hB a0 m k =>
+    hc t ⟨E, by rw [m]; exact h₁.n, h₁.two, h₁.odd⟩ hB (by rw [m]; exact a0) (by rw [m, k.gpr (by decide)]; exact i₁)
+      ((k₁.trans k).mono (by decide)))
+
+abbrev FRr : List (Prog isa) := Code.flat Verify.rrQ
+
+section Rr
+
+variable {Φ : α → State → Prop} {B : α → Addr} {Z w N : α → Nat} {S : α → Addr}
+
+theorem runRr (hΦ : ∀ a s, Φ a s → RrPre s (B a) (Z a) (w a) (N a) ∧ HdrS (S a) s) :
+    ∀ a s, Φ a s → WP isa (Code.seqL FRr) s fun _ => True := fun a s h =>
+  WP.of_flat (c := Verify.rrQ) rfl (by
+    unfold Verify.rrQ rrC
+    refine midRrS (hΦ a s h).1 fun t h₁ hB a0 i k => ?_
+    refine WP.seq (WP.mono (rrIteC_ok h₁.env hB (by rw [h₁.n]; exact h₁.two) (by rw [h₁.n]; exact h₁.odd) i a0)
+      fun u ⟨⟨_, o⟩, ku⟩ => ?_)
+    have hS : HdrS (S a) u := ((hΦ a s h).2.keep k).keep ku
+    unfold copyRa
+    refine WP.seq ?_
+    simp only [List.append_assoc]
+    refine ldSig_run hS ?_
+    have hc := rrCopy_ok (s₀ := u.write .ra (u.mem.readW (off (S a) hSig) 64))
+      ((h₁.env.keep ku).keep (Keep.write _ _ _)) (Outside.refl _ _ _ _)
+    unfold copy at hc
+    rw [WP.seq_iff] at hc
+    simp only [List.append_assoc] at hc
+    exact WP.mono hc fun _ hu => WP.mono hu fun _ _ => trivial)
+
+/-- The registers `rrC`'s branch needs public, and `s6`. -/
+abbrev rrFixS (B S : Addr) (w : Nat) : List (Reg × BitVec 64) := rrFix B w ++ [(.s6, S)]
+
+theorem pinsRr_0 (hΦ : ∀ a s, Φ a s → RrPre s (B a) (Z a) (w a) (N a) ∧ HdrS (S a) s) :
+    Pins (At Φ FRr 0) [.a7, .s5, .t0] :=
+  pins_at_fix (fun a => rrFix (B a) (w a)) (fun _ => rfl) fun a s h => ⟨[], _, .block rfl, fix_Rr (hΦ a s h).1⟩
+
+theorem pinsRr_5 (hΦ : ∀ a s, Φ a s → RrPre s (B a) (Z a) (w a) (N a) ∧ HdrS (S a) s) :
+    Pins (At Φ FRr 5) [.a7, .s5, .t0, .a2, .a5, .a6] :=
+  pins_at_fix (fun a => rrFix (B a) (w a) ++ [(.a2, off (B a) (slot (w a) 1)), (.a5, off (B a) (slot (w a) 2)),
+      (.a6, off (B a) (slot (w a) 3))]) (fun _ => rfl) fun a s h =>
+    midRr (c := .block []) (hΦ a s h).1 fun _ h₁ hB _ _ => ⟨[], _, .block rfl, (fix_Rr h₁).app ⟨hB.a2, hB.a5, hB.a6, trivial⟩⟩
+
+theorem zeroRr (hΦ : ∀ a s, Φ a s → RrPre s (B a) (Z a) (w a) (N a) ∧ HdrS (S a) s) :
+    ∀ a s₁ s₂, At Φ FRr 5 a s₁ → At Φ FRr 5 a s₂ → (s₁.gpr .s0 == 0) = (s₂.gpr .s0 == 0) :=
+  zero_at (fun a => N a / 2 ^ (64 * (w a - 1)) = 0) fun a s h =>
+    midRr (c := .block []) (hΦ a s h).1 fun t h₁ _ a0 _ => ⟨[], _, .block rfl, by
+      have hw := h₁.env.w2
+      show t.gpr .s0 = 0 ↔ _
+      rw [a0, ← h₁.n, ← VG.Proof.Bignum.RISCV64.Pre.topW_eq (by omega_using [hw])]
+      exact ⟨fun e => by rw [VG.Proof.Bignum.RISCV64.topW, e]; rfl, fun e => BitVec.eq_of_toNat_eq e⟩⟩
+
+theorem pinsRr_6 (hΦ : ∀ a s, Φ a s → RrPre s (B a) (Z a) (w a) (N a) ∧ HdrS (S a) s) :
+    Pins (At Φ FRr 6) [.a7, .s5, .t0, .s6] :=
+  pins_at_fix (fun a => rrFixS (B a) (S a) (w a)) (fun _ => rfl) fun a s h =>
+    midRrS (c := .seq (.ite (.zero .s0) rrDbl rrHiC) (.block [])) (hΦ a s h).1 fun _ h₁ hB a0 i k =>
+      WP.seq (WP.mono (rrIteC_ok h₁.env hB (by rw [h₁.n]; exact h₁.two) (by rw [h₁.n]; exact h₁.odd) i a0)
+        fun _ ⟨_, ku⟩ => ⟨[], _, .block rfl, (ku.gpr (r := .a7) (by decide)).trans h₁.env.a7,
+          (ku.gpr (r := .s5) (by decide)).trans h₁.env.s5, (ku.gpr (r := .t0) (by decide)).trans h₁.env.t0,
+          (((hΦ a s h).2.keep k).keep ku).1, trivial⟩)
+
+/-- `minv` and `rrC`, for a modulus the public data fix and a header at `S`. -/
+theorem rrQ_rel (hΦ : ∀ a s, Φ a s → RrPre s (B a) (Z a) (w a) (N a) ∧ HdrS (S a) s) :
     RelCT isa (Two Φ) Verify.rrQ fun _ _ => True := by
   refine chain_start (chain_cons (runRr hΦ) (m := 5) (by decide) (two_taint _ (pinsRr_0 hΦ) (by taint_decide)) ?_)
   refine chain_cons (runRr hΦ) (m := 6) (by decide) (rel_ite_at rfl (zeroRr hΦ)
@@ -312,9 +419,9 @@ theorem rrQ_rel (hΦ : ∀ a s, Φ a s → RrPre s (B a) (Z a) (w a) (N a)) :
     (two_taint _ (pins_mono (pinsRr_5 hΦ) fun _ _ h => h.1) (by taint_decide))) ?_
   exact two_taint _ (pinsRr_6 hΦ) (by taint_decide)
 
-/-- `minv` and `rr` at a cut. -/
+/-- `minv` and `rrC` at a cut. -/
 theorem rrQ_at {Ψ : α → State → Prop} {F : List (Prog isa)} {n m : Nat} (hF : seg F n m = Code.seqL FRr)
-    (hΨ : ∀ a s, At Ψ F n a s → RrPre s (B a) (Z a) (w a) (N a)) :
+    (hΨ : ∀ a s, At Ψ F n a s → RrPre s (B a) (Z a) (w a) (N a) ∧ HdrS (S a) s) :
     RelCT isa (Two (At Ψ F n)) (seg F n m) fun _ _ => True := by
   rw [hF]
   exact fun _ _ _ _ _ _ hp e₁ e₂ => rrQ_rel hΨ _ _ _ _ _ _ hp (exec_flat.mpr e₁) (exec_flat.mpr e₂)
@@ -1135,7 +1242,7 @@ theorem pinsS_2 : Pins (At CS FS 2) [.s6, .s11, .a7, .s5, .t0, .s7, .s8] :=
 
 /-- `minv` and `rr`, in the P space. -/
 theorem relS_9 : RelCT isa (Two (At CS FS 9)) (seg FS 9 17) fun _ _ => True :=
-  rrQ_at (B := fun v => v.L.S) (Z := fun v => v.L.qOff) (w := fun v => v.L.wp) (N := fun v => v.p) rfl
+  rrZ_at (B := fun v => v.L.S) (Z := fun v => v.L.qOff) (w := fun v => v.L.wp) (N := fun v => v.p) rfl
     fun _ _ h => at_sem (fun _ _ h => WP.of_flat (c := .seq (.block enterP) (.seq (.block ptrP) (loadArr 0))) rfl
       (loadP_CS h)) h
 

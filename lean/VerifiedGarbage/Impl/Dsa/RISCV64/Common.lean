@@ -185,6 +185,27 @@ def rr : Prog isa :=
   .seq (.block (base .a2 1)) (.seq (.block (base .a5 2)) (.seq (.block (base .a6 3)) (.seq (.block rrTop)
     (.seq (.ite (.zero .s0) rrDbl rrHi) (copy 24 1)))))
 
+/-- `rrSqr` with its squares by calls of `vg_bignum_mont_tail`
+(`PublicChecked.r2SqC`), which write `ra`. -/
+def rrSqrC : Prog isa :=
+  .seq Precompute.r2HiDbl (.seq (.block [.li .s7 6])
+    (.loop (.seq PublicChecked.r2SqC (.block [.addi .s7 .s7 (-1)])) (.nonzero .s7)))
+
+/-- `rrHi` with `rrSqrC`. -/
+def rrHiC : Prog isa :=
+  .seq (.block [.li .t3 4]) (.ite (.ltu .t0 .t3) rrSqrC (.seq Precompute.lz Precompute.r2Words))
+
+/-- `copy o a`, after `ra` is loaded again from the header's `hSig`. -/
+def copyRa (o a : Nat) : Prog isa :=
+  .seq (.block ([.load .d .ra .s6 hSig] ++ base .t3 o ++ base .t4 a ++ [.addi .t5 .t0 2]))
+    (countLoop .t5 [.load .d .s0 .t4 0, .store .d .s0 .t3 0, .addi .t3 .t3 8, .addi .t4 .t4 8])
+
+/-- `rr` with `rrHiC`, whose squares are calls, which write `ra`: `ra` is
+loaded again from `hSig` before the copy into array 24 (`copyRa`). -/
+def rrC : Prog isa :=
+  .seq (.block (base .a2 1)) (.seq (.block (base .a5 2)) (.seq (.block (base .a6 3)) (.seq (.block rrTop)
+    (.seq (.ite (.zero .s0) rrDbl rrHiC) (copyRa 24 1)))))
+
 /-- `R² mod m = 2^(128 w) mod m` into array 1 and array 24, for any `m`:
 `rrDbl`. -/
 def rrAny : Prog isa :=

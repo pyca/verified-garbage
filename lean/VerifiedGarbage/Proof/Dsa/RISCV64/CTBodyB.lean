@@ -130,7 +130,7 @@ theorem keepMask_QB {v : VD} {s : State} {b : Bool} (h : QB v s) (h4 : s.gpr .a4
 theorem rrQ_QB {v : VD} {s : State} (h : QB v s) (hq : 2 ≤ v.q) (hqo : v.q % 2 = 1) :
     WP isa rrQ s fun t => (QI v t ∧ QBuf v.L s.mem t.mem) ∧ Keep rrQRegs s t := by
   have hL := h.base.ok
-  refine WP.mono (rrQ_ok hL h.qs (by rw [h.q0]; exact hq) (by rw [h.q0]; exact hqo))
+  refine WP.mono (rrQ_ok hL h.qs (by rw [h.q0]; exact hq) (by rw [h.q0]; exact hqo) h.base.hsig)
     fun t ⟨⟨_, I, _, r24, qa⟩, k⟩ => ⟨⟨⟨h.step k (qa.qbuf hL), I, by rw [r24, h.q0]⟩, qa.qbuf hL⟩, k⟩
 
 theorem qMinus2_QI {v : VD} {s : State} (h : QI v s) (hq : 2 ≤ v.q) (hql : v.q < 2 ^ (8 * v.L.ql)) :
@@ -196,16 +196,18 @@ theorem stQ3 {v : VD} {s : State} {c : Prog isa} {Q : State → Prop} (h : SB v 
 
 /-- Before `minv` and `rr`. -/
 theorem pre_B39 {Φ : VD → State → Prop} (hsem : ∀ v u, Φ v u → SB v u) {v : VD} {u : State}
-    (h : At Φ FB 39 v u) : RrPre u v.L.Q 1600 v.L.wq v.q :=
-  at_sem (M := fun v u => RrPre u v.L.Q 1600 v.L.wq v.q) (fun _ _ h => WP.of_flat (c := .seq ranges (.block keepMask)) rfl
+    (h : At Φ FB 39 v u) : RrPre u v.L.Q 1600 v.L.wq v.q ∧ HdrS v.L.S u :=
+  at_sem (M := fun v u => RrPre u v.L.Q 1600 v.L.wq v.q ∧ HdrS v.L.S u)
+    (fun _ _ h => WP.of_flat (c := .seq ranges (.block keepMask)) rfl
     (by
       obtain ⟨hq, hqo, -⟩ := (hsem _ _ h).vals
       exact WP.seq (WP.mono (ranges_SB (hsem _ _ h)) fun _ ⟨B, a4⟩ => WP.mono (keepMask_QB B a4)
-        fun _ ⟨B', _⟩ => ⟨B'.qs.inq.env, B'.q0, hq, hqo⟩))) h
+        fun _ ⟨B', _⟩ => ⟨⟨B'.qs.inq.env, B'.q0, hq, hqo⟩, B'.base.regs.s6,
+          ScrL.hdr B'.base.scr B'.base.ok (d := hSig) (by decide) (by decide)⟩))) h
 
 theorem relB39 {Φ : VD → State → Prop} (hsem : ∀ v u, Φ v u → SB v u) :
     RelCT isa (VG.Proof.Bignum.RISCV64.Pre.Two (At Φ FB 39)) (seg FB 39 47) fun _ _ => True :=
-  rrQ_at (B := fun v => v.L.Q) (Z := fun _ => 1600) (w := fun v => v.L.wq) (N := fun v => v.q) rfl
+  rrQ_at (B := fun v => v.L.Q) (Z := fun _ => 1600) (w := fun v => v.L.wq) (N := fun v => v.q) (S := fun v => v.L.S) rfl
     fun _ _ h => pre_B39 hsem h
 
 theorem pinsB47 {Φ : VD → State → Prop} (hsem : ∀ v u, Φ v u → SB v u) :
