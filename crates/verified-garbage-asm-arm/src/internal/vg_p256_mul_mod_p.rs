@@ -930,157 +930,1395 @@ str r7, [r12, #3964]
 str r7, [r12, #3968]
 str r7, [r12, #3972]
 movw r6, #65535
-mov r9, #0
-30:
-add r4, r1, r9, lsr #2
-ldr r2, [r4, #0]
+ldr r2, [r1, #0]
 and r2, r2, r6
 mov r3, #0
-add r0, r12, r9
-movw r5, #3844
-add r0, r0, r5
-ldr r7, [r4, #0]
+ldr r7, [r1, #0]
 lsr r7, r7, #16
-ldr r5, [r0, #0]
+ldr r5, [r12, #3844]
 mla r5, r2, r7, r5
 add r5, r5, r3
 and r7, r5, r6
-str r7, [r0, #0]
+str r7, [r12, #3844]
 lsr r3, r5, #16
-add r0, r0, #4
-add r4, r4, #4
-mov r8, #112
-sub r8, r8, r9
-lsr r8, r8, #4
-cmp r8, #0
-beq 32f
-31:
-ldr r7, [r4, #0]
+ldr r7, [r1, #4]
 and r7, r7, r6
-ldr r5, [r0, #0]
+ldr r5, [r12, #3848]
 mla r5, r2, r7, r5
 add r5, r5, r3
 and r7, r5, r6
-str r7, [r0, #0]
+str r7, [r12, #3848]
 lsr r3, r5, #16
-add r0, r0, #4
-ldr r7, [r4, #0]
+ldr r7, [r1, #4]
 lsr r7, r7, #16
-ldr r5, [r0, #0]
+ldr r5, [r12, #3852]
 mla r5, r2, r7, r5
 add r5, r5, r3
 and r7, r5, r6
-str r7, [r0, #0]
+str r7, [r12, #3852]
 lsr r3, r5, #16
-add r0, r0, #4
-add r4, r4, #4
-subs r8, r8, #1
-bne 31b
-32:
-ldr r5, [r0, #0]
+ldr r7, [r1, #8]
+and r7, r7, r6
+ldr r5, [r12, #3856]
+mla r5, r2, r7, r5
 add r5, r5, r3
 and r7, r5, r6
-str r7, [r0, #0]
-ldr r7, [r0, #4]
+str r7, [r12, #3856]
+lsr r3, r5, #16
+ldr r7, [r1, #8]
+lsr r7, r7, #16
+ldr r5, [r12, #3860]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3860]
+lsr r3, r5, #16
+ldr r7, [r1, #12]
+and r7, r7, r6
+ldr r5, [r12, #3864]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3864]
+lsr r3, r5, #16
+ldr r7, [r1, #12]
+lsr r7, r7, #16
+ldr r5, [r12, #3868]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3868]
+lsr r3, r5, #16
+ldr r7, [r1, #16]
+and r7, r7, r6
+ldr r5, [r12, #3872]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3872]
+lsr r3, r5, #16
+ldr r7, [r1, #16]
+lsr r7, r7, #16
+ldr r5, [r12, #3876]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3876]
+lsr r3, r5, #16
+ldr r7, [r1, #20]
+and r7, r7, r6
+ldr r5, [r12, #3880]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3880]
+lsr r3, r5, #16
+ldr r7, [r1, #20]
+lsr r7, r7, #16
+ldr r5, [r12, #3884]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3884]
+lsr r3, r5, #16
+ldr r7, [r1, #24]
+and r7, r7, r6
+ldr r5, [r12, #3888]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3888]
+lsr r3, r5, #16
+ldr r7, [r1, #24]
+lsr r7, r7, #16
+ldr r5, [r12, #3892]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3892]
+lsr r3, r5, #16
+ldr r7, [r1, #28]
+and r7, r7, r6
+ldr r5, [r12, #3896]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3896]
+lsr r3, r5, #16
+ldr r7, [r1, #28]
+lsr r7, r7, #16
+ldr r5, [r12, #3900]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3900]
+lsr r3, r5, #16
+ldr r5, [r12, #3904]
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3904]
+ldr r7, [r12, #3908]
 add r7, r7, r5, lsr #16
-str r7, [r0, #4]
-add r4, r1, r9, lsr #2
-ldr r2, [r4, #0]
+str r7, [r12, #3908]
+ldr r2, [r1, #0]
 lsr r2, r2, #16
 mov r3, #0
-add r0, r12, r9
-movw r5, #3852
-add r0, r0, r5
-add r4, r4, #4
-mov r8, #112
-sub r8, r8, r9
-lsr r8, r8, #4
-cmp r8, #0
-beq 34f
-33:
-ldr r7, [r4, #0]
+ldr r7, [r1, #4]
 and r7, r7, r6
-ldr r5, [r0, #0]
+ldr r5, [r12, #3852]
 mla r5, r2, r7, r5
 add r5, r5, r3
 and r7, r5, r6
-str r7, [r0, #0]
+str r7, [r12, #3852]
 lsr r3, r5, #16
-add r0, r0, #4
-ldr r7, [r4, #0]
+ldr r7, [r1, #4]
 lsr r7, r7, #16
-ldr r5, [r0, #0]
+ldr r5, [r12, #3856]
 mla r5, r2, r7, r5
 add r5, r5, r3
 and r7, r5, r6
-str r7, [r0, #0]
+str r7, [r12, #3856]
 lsr r3, r5, #16
-add r0, r0, #4
-add r4, r4, #4
-subs r8, r8, #1
-bne 33b
-34:
-ldr r5, [r0, #0]
+ldr r7, [r1, #8]
+and r7, r7, r6
+ldr r5, [r12, #3860]
+mla r5, r2, r7, r5
 add r5, r5, r3
 and r7, r5, r6
-str r7, [r0, #0]
-ldr r7, [r0, #4]
+str r7, [r12, #3860]
+lsr r3, r5, #16
+ldr r7, [r1, #8]
+lsr r7, r7, #16
+ldr r5, [r12, #3864]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3864]
+lsr r3, r5, #16
+ldr r7, [r1, #12]
+and r7, r7, r6
+ldr r5, [r12, #3868]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3868]
+lsr r3, r5, #16
+ldr r7, [r1, #12]
+lsr r7, r7, #16
+ldr r5, [r12, #3872]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3872]
+lsr r3, r5, #16
+ldr r7, [r1, #16]
+and r7, r7, r6
+ldr r5, [r12, #3876]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3876]
+lsr r3, r5, #16
+ldr r7, [r1, #16]
+lsr r7, r7, #16
+ldr r5, [r12, #3880]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3880]
+lsr r3, r5, #16
+ldr r7, [r1, #20]
+and r7, r7, r6
+ldr r5, [r12, #3884]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3884]
+lsr r3, r5, #16
+ldr r7, [r1, #20]
+lsr r7, r7, #16
+ldr r5, [r12, #3888]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3888]
+lsr r3, r5, #16
+ldr r7, [r1, #24]
+and r7, r7, r6
+ldr r5, [r12, #3892]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3892]
+lsr r3, r5, #16
+ldr r7, [r1, #24]
+lsr r7, r7, #16
+ldr r5, [r12, #3896]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3896]
+lsr r3, r5, #16
+ldr r7, [r1, #28]
+and r7, r7, r6
+ldr r5, [r12, #3900]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3900]
+lsr r3, r5, #16
+ldr r7, [r1, #28]
+lsr r7, r7, #16
+ldr r5, [r12, #3904]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3904]
+lsr r3, r5, #16
+ldr r5, [r12, #3908]
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3908]
+ldr r7, [r12, #3912]
 add r7, r7, r5, lsr #16
-str r7, [r0, #4]
-add r9, r9, #16
-cmp r9, #128
-bne 30b
+str r7, [r12, #3912]
+ldr r2, [r1, #4]
+and r2, r2, r6
 mov r3, #0
-mov r4, r1
-movw r0, #3840
-add r0, r0, r12
-mov r9, #8
-40:
-ldr r8, [r4, #0]
-and r2, r8, r6
+ldr r7, [r1, #4]
+lsr r7, r7, #16
+ldr r5, [r12, #3860]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3860]
+lsr r3, r5, #16
+ldr r7, [r1, #8]
+and r7, r7, r6
+ldr r5, [r12, #3864]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3864]
+lsr r3, r5, #16
+ldr r7, [r1, #8]
+lsr r7, r7, #16
+ldr r5, [r12, #3868]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3868]
+lsr r3, r5, #16
+ldr r7, [r1, #12]
+and r7, r7, r6
+ldr r5, [r12, #3872]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3872]
+lsr r3, r5, #16
+ldr r7, [r1, #12]
+lsr r7, r7, #16
+ldr r5, [r12, #3876]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3876]
+lsr r3, r5, #16
+ldr r7, [r1, #16]
+and r7, r7, r6
+ldr r5, [r12, #3880]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3880]
+lsr r3, r5, #16
+ldr r7, [r1, #16]
+lsr r7, r7, #16
+ldr r5, [r12, #3884]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3884]
+lsr r3, r5, #16
+ldr r7, [r1, #20]
+and r7, r7, r6
+ldr r5, [r12, #3888]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3888]
+lsr r3, r5, #16
+ldr r7, [r1, #20]
+lsr r7, r7, #16
+ldr r5, [r12, #3892]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3892]
+lsr r3, r5, #16
+ldr r7, [r1, #24]
+and r7, r7, r6
+ldr r5, [r12, #3896]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3896]
+lsr r3, r5, #16
+ldr r7, [r1, #24]
+lsr r7, r7, #16
+ldr r5, [r12, #3900]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3900]
+lsr r3, r5, #16
+ldr r7, [r1, #28]
+and r7, r7, r6
+ldr r5, [r12, #3904]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3904]
+lsr r3, r5, #16
+ldr r7, [r1, #28]
+lsr r7, r7, #16
+ldr r5, [r12, #3908]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3908]
+lsr r3, r5, #16
+ldr r5, [r12, #3912]
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3912]
+ldr r7, [r12, #3916]
+add r7, r7, r5, lsr #16
+str r7, [r12, #3916]
+ldr r2, [r1, #4]
+lsr r2, r2, #16
+mov r3, #0
+ldr r7, [r1, #8]
+and r7, r7, r6
+ldr r5, [r12, #3868]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3868]
+lsr r3, r5, #16
+ldr r7, [r1, #8]
+lsr r7, r7, #16
+ldr r5, [r12, #3872]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3872]
+lsr r3, r5, #16
+ldr r7, [r1, #12]
+and r7, r7, r6
+ldr r5, [r12, #3876]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3876]
+lsr r3, r5, #16
+ldr r7, [r1, #12]
+lsr r7, r7, #16
+ldr r5, [r12, #3880]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3880]
+lsr r3, r5, #16
+ldr r7, [r1, #16]
+and r7, r7, r6
+ldr r5, [r12, #3884]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3884]
+lsr r3, r5, #16
+ldr r7, [r1, #16]
+lsr r7, r7, #16
+ldr r5, [r12, #3888]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3888]
+lsr r3, r5, #16
+ldr r7, [r1, #20]
+and r7, r7, r6
+ldr r5, [r12, #3892]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3892]
+lsr r3, r5, #16
+ldr r7, [r1, #20]
+lsr r7, r7, #16
+ldr r5, [r12, #3896]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3896]
+lsr r3, r5, #16
+ldr r7, [r1, #24]
+and r7, r7, r6
+ldr r5, [r12, #3900]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3900]
+lsr r3, r5, #16
+ldr r7, [r1, #24]
+lsr r7, r7, #16
+ldr r5, [r12, #3904]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3904]
+lsr r3, r5, #16
+ldr r7, [r1, #28]
+and r7, r7, r6
+ldr r5, [r12, #3908]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3908]
+lsr r3, r5, #16
+ldr r7, [r1, #28]
+lsr r7, r7, #16
+ldr r5, [r12, #3912]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3912]
+lsr r3, r5, #16
+ldr r5, [r12, #3916]
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3916]
+ldr r7, [r12, #3920]
+add r7, r7, r5, lsr #16
+str r7, [r12, #3920]
+ldr r2, [r1, #8]
+and r2, r2, r6
+mov r3, #0
+ldr r7, [r1, #8]
+lsr r7, r7, #16
+ldr r5, [r12, #3876]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3876]
+lsr r3, r5, #16
+ldr r7, [r1, #12]
+and r7, r7, r6
+ldr r5, [r12, #3880]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3880]
+lsr r3, r5, #16
+ldr r7, [r1, #12]
+lsr r7, r7, #16
+ldr r5, [r12, #3884]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3884]
+lsr r3, r5, #16
+ldr r7, [r1, #16]
+and r7, r7, r6
+ldr r5, [r12, #3888]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3888]
+lsr r3, r5, #16
+ldr r7, [r1, #16]
+lsr r7, r7, #16
+ldr r5, [r12, #3892]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3892]
+lsr r3, r5, #16
+ldr r7, [r1, #20]
+and r7, r7, r6
+ldr r5, [r12, #3896]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3896]
+lsr r3, r5, #16
+ldr r7, [r1, #20]
+lsr r7, r7, #16
+ldr r5, [r12, #3900]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3900]
+lsr r3, r5, #16
+ldr r7, [r1, #24]
+and r7, r7, r6
+ldr r5, [r12, #3904]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3904]
+lsr r3, r5, #16
+ldr r7, [r1, #24]
+lsr r7, r7, #16
+ldr r5, [r12, #3908]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3908]
+lsr r3, r5, #16
+ldr r7, [r1, #28]
+and r7, r7, r6
+ldr r5, [r12, #3912]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3912]
+lsr r3, r5, #16
+ldr r7, [r1, #28]
+lsr r7, r7, #16
+ldr r5, [r12, #3916]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3916]
+lsr r3, r5, #16
+ldr r5, [r12, #3920]
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3920]
+ldr r7, [r12, #3924]
+add r7, r7, r5, lsr #16
+str r7, [r12, #3924]
+ldr r2, [r1, #8]
+lsr r2, r2, #16
+mov r3, #0
+ldr r7, [r1, #12]
+and r7, r7, r6
+ldr r5, [r12, #3884]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3884]
+lsr r3, r5, #16
+ldr r7, [r1, #12]
+lsr r7, r7, #16
+ldr r5, [r12, #3888]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3888]
+lsr r3, r5, #16
+ldr r7, [r1, #16]
+and r7, r7, r6
+ldr r5, [r12, #3892]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3892]
+lsr r3, r5, #16
+ldr r7, [r1, #16]
+lsr r7, r7, #16
+ldr r5, [r12, #3896]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3896]
+lsr r3, r5, #16
+ldr r7, [r1, #20]
+and r7, r7, r6
+ldr r5, [r12, #3900]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3900]
+lsr r3, r5, #16
+ldr r7, [r1, #20]
+lsr r7, r7, #16
+ldr r5, [r12, #3904]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3904]
+lsr r3, r5, #16
+ldr r7, [r1, #24]
+and r7, r7, r6
+ldr r5, [r12, #3908]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3908]
+lsr r3, r5, #16
+ldr r7, [r1, #24]
+lsr r7, r7, #16
+ldr r5, [r12, #3912]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3912]
+lsr r3, r5, #16
+ldr r7, [r1, #28]
+and r7, r7, r6
+ldr r5, [r12, #3916]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3916]
+lsr r3, r5, #16
+ldr r7, [r1, #28]
+lsr r7, r7, #16
+ldr r5, [r12, #3920]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3920]
+lsr r3, r5, #16
+ldr r5, [r12, #3924]
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3924]
+ldr r7, [r12, #3928]
+add r7, r7, r5, lsr #16
+str r7, [r12, #3928]
+ldr r2, [r1, #12]
+and r2, r2, r6
+mov r3, #0
+ldr r7, [r1, #12]
+lsr r7, r7, #16
+ldr r5, [r12, #3892]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3892]
+lsr r3, r5, #16
+ldr r7, [r1, #16]
+and r7, r7, r6
+ldr r5, [r12, #3896]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3896]
+lsr r3, r5, #16
+ldr r7, [r1, #16]
+lsr r7, r7, #16
+ldr r5, [r12, #3900]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3900]
+lsr r3, r5, #16
+ldr r7, [r1, #20]
+and r7, r7, r6
+ldr r5, [r12, #3904]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3904]
+lsr r3, r5, #16
+ldr r7, [r1, #20]
+lsr r7, r7, #16
+ldr r5, [r12, #3908]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3908]
+lsr r3, r5, #16
+ldr r7, [r1, #24]
+and r7, r7, r6
+ldr r5, [r12, #3912]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3912]
+lsr r3, r5, #16
+ldr r7, [r1, #24]
+lsr r7, r7, #16
+ldr r5, [r12, #3916]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3916]
+lsr r3, r5, #16
+ldr r7, [r1, #28]
+and r7, r7, r6
+ldr r5, [r12, #3920]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3920]
+lsr r3, r5, #16
+ldr r7, [r1, #28]
+lsr r7, r7, #16
+ldr r5, [r12, #3924]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3924]
+lsr r3, r5, #16
+ldr r5, [r12, #3928]
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3928]
+ldr r7, [r12, #3932]
+add r7, r7, r5, lsr #16
+str r7, [r12, #3932]
+ldr r2, [r1, #12]
+lsr r2, r2, #16
+mov r3, #0
+ldr r7, [r1, #16]
+and r7, r7, r6
+ldr r5, [r12, #3900]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3900]
+lsr r3, r5, #16
+ldr r7, [r1, #16]
+lsr r7, r7, #16
+ldr r5, [r12, #3904]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3904]
+lsr r3, r5, #16
+ldr r7, [r1, #20]
+and r7, r7, r6
+ldr r5, [r12, #3908]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3908]
+lsr r3, r5, #16
+ldr r7, [r1, #20]
+lsr r7, r7, #16
+ldr r5, [r12, #3912]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3912]
+lsr r3, r5, #16
+ldr r7, [r1, #24]
+and r7, r7, r6
+ldr r5, [r12, #3916]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3916]
+lsr r3, r5, #16
+ldr r7, [r1, #24]
+lsr r7, r7, #16
+ldr r5, [r12, #3920]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3920]
+lsr r3, r5, #16
+ldr r7, [r1, #28]
+and r7, r7, r6
+ldr r5, [r12, #3924]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3924]
+lsr r3, r5, #16
+ldr r7, [r1, #28]
+lsr r7, r7, #16
+ldr r5, [r12, #3928]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3928]
+lsr r3, r5, #16
+ldr r5, [r12, #3932]
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3932]
+ldr r7, [r12, #3936]
+add r7, r7, r5, lsr #16
+str r7, [r12, #3936]
+ldr r2, [r1, #16]
+and r2, r2, r6
+mov r3, #0
+ldr r7, [r1, #16]
+lsr r7, r7, #16
+ldr r5, [r12, #3908]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3908]
+lsr r3, r5, #16
+ldr r7, [r1, #20]
+and r7, r7, r6
+ldr r5, [r12, #3912]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3912]
+lsr r3, r5, #16
+ldr r7, [r1, #20]
+lsr r7, r7, #16
+ldr r5, [r12, #3916]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3916]
+lsr r3, r5, #16
+ldr r7, [r1, #24]
+and r7, r7, r6
+ldr r5, [r12, #3920]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3920]
+lsr r3, r5, #16
+ldr r7, [r1, #24]
+lsr r7, r7, #16
+ldr r5, [r12, #3924]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3924]
+lsr r3, r5, #16
+ldr r7, [r1, #28]
+and r7, r7, r6
+ldr r5, [r12, #3928]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3928]
+lsr r3, r5, #16
+ldr r7, [r1, #28]
+lsr r7, r7, #16
+ldr r5, [r12, #3932]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3932]
+lsr r3, r5, #16
+ldr r5, [r12, #3936]
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3936]
+ldr r7, [r12, #3940]
+add r7, r7, r5, lsr #16
+str r7, [r12, #3940]
+ldr r2, [r1, #16]
+lsr r2, r2, #16
+mov r3, #0
+ldr r7, [r1, #20]
+and r7, r7, r6
+ldr r5, [r12, #3916]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3916]
+lsr r3, r5, #16
+ldr r7, [r1, #20]
+lsr r7, r7, #16
+ldr r5, [r12, #3920]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3920]
+lsr r3, r5, #16
+ldr r7, [r1, #24]
+and r7, r7, r6
+ldr r5, [r12, #3924]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3924]
+lsr r3, r5, #16
+ldr r7, [r1, #24]
+lsr r7, r7, #16
+ldr r5, [r12, #3928]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3928]
+lsr r3, r5, #16
+ldr r7, [r1, #28]
+and r7, r7, r6
+ldr r5, [r12, #3932]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3932]
+lsr r3, r5, #16
+ldr r7, [r1, #28]
+lsr r7, r7, #16
+ldr r5, [r12, #3936]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3936]
+lsr r3, r5, #16
+ldr r5, [r12, #3940]
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3940]
+ldr r7, [r12, #3944]
+add r7, r7, r5, lsr #16
+str r7, [r12, #3944]
+ldr r2, [r1, #20]
+and r2, r2, r6
+mov r3, #0
+ldr r7, [r1, #20]
+lsr r7, r7, #16
+ldr r5, [r12, #3924]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3924]
+lsr r3, r5, #16
+ldr r7, [r1, #24]
+and r7, r7, r6
+ldr r5, [r12, #3928]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3928]
+lsr r3, r5, #16
+ldr r7, [r1, #24]
+lsr r7, r7, #16
+ldr r5, [r12, #3932]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3932]
+lsr r3, r5, #16
+ldr r7, [r1, #28]
+and r7, r7, r6
+ldr r5, [r12, #3936]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3936]
+lsr r3, r5, #16
+ldr r7, [r1, #28]
+lsr r7, r7, #16
+ldr r5, [r12, #3940]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3940]
+lsr r3, r5, #16
+ldr r5, [r12, #3944]
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3944]
+ldr r7, [r12, #3948]
+add r7, r7, r5, lsr #16
+str r7, [r12, #3948]
+ldr r2, [r1, #20]
+lsr r2, r2, #16
+mov r3, #0
+ldr r7, [r1, #24]
+and r7, r7, r6
+ldr r5, [r12, #3932]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3932]
+lsr r3, r5, #16
+ldr r7, [r1, #24]
+lsr r7, r7, #16
+ldr r5, [r12, #3936]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3936]
+lsr r3, r5, #16
+ldr r7, [r1, #28]
+and r7, r7, r6
+ldr r5, [r12, #3940]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3940]
+lsr r3, r5, #16
+ldr r7, [r1, #28]
+lsr r7, r7, #16
+ldr r5, [r12, #3944]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3944]
+lsr r3, r5, #16
+ldr r5, [r12, #3948]
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3948]
+ldr r7, [r12, #3952]
+add r7, r7, r5, lsr #16
+str r7, [r12, #3952]
+ldr r2, [r1, #24]
+and r2, r2, r6
+mov r3, #0
+ldr r7, [r1, #24]
+lsr r7, r7, #16
+ldr r5, [r12, #3940]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3940]
+lsr r3, r5, #16
+ldr r7, [r1, #28]
+and r7, r7, r6
+ldr r5, [r12, #3944]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3944]
+lsr r3, r5, #16
+ldr r7, [r1, #28]
+lsr r7, r7, #16
+ldr r5, [r12, #3948]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3948]
+lsr r3, r5, #16
+ldr r5, [r12, #3952]
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3952]
+ldr r7, [r12, #3956]
+add r7, r7, r5, lsr #16
+str r7, [r12, #3956]
+ldr r2, [r1, #24]
+lsr r2, r2, #16
+mov r3, #0
+ldr r7, [r1, #28]
+and r7, r7, r6
+ldr r5, [r12, #3948]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3948]
+lsr r3, r5, #16
+ldr r7, [r1, #28]
+lsr r7, r7, #16
+ldr r5, [r12, #3952]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3952]
+lsr r3, r5, #16
+ldr r5, [r12, #3956]
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3956]
+ldr r7, [r12, #3960]
+add r7, r7, r5, lsr #16
+str r7, [r12, #3960]
+ldr r2, [r1, #28]
+and r2, r2, r6
+mov r3, #0
+ldr r7, [r1, #28]
+lsr r7, r7, #16
+ldr r5, [r12, #3956]
+mla r5, r2, r7, r5
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3956]
+lsr r3, r5, #16
+ldr r5, [r12, #3960]
+add r5, r5, r3
+and r7, r5, r6
+str r7, [r12, #3960]
+ldr r7, [r12, #3964]
+add r7, r7, r5, lsr #16
+str r7, [r12, #3964]
+mov r3, #0
+ldr r2, [r1, #0]
+and r2, r2, r6
 mul r2, r2, r2
-ldr r5, [r0, #0]
+ldr r5, [r12, #3840]
 add r5, r3, r5, lsl #1
 and r7, r2, r6
 add r5, r5, r7
 and r7, r5, r6
-str r7, [r0, #0]
+str r7, [r12, #3840]
 lsr r3, r5, #16
-add r0, r0, #4
-ldr r5, [r0, #0]
+ldr r5, [r12, #3844]
 add r5, r3, r5, lsl #1
 lsr r7, r2, #16
 add r5, r5, r7
 and r7, r5, r6
-str r7, [r0, #0]
+str r7, [r12, #3844]
 lsr r3, r5, #16
-add r0, r0, #4
-lsr r2, r8, #16
+ldr r2, [r1, #0]
+lsr r2, r2, #16
 mul r2, r2, r2
-ldr r5, [r0, #0]
+ldr r5, [r12, #3848]
 add r5, r3, r5, lsl #1
 and r7, r2, r6
 add r5, r5, r7
 and r7, r5, r6
-str r7, [r0, #0]
+str r7, [r12, #3848]
 lsr r3, r5, #16
-add r0, r0, #4
-ldr r5, [r0, #0]
+ldr r5, [r12, #3852]
 add r5, r3, r5, lsl #1
 lsr r7, r2, #16
 add r5, r5, r7
 and r7, r5, r6
-str r7, [r0, #0]
+str r7, [r12, #3852]
 lsr r3, r5, #16
-add r0, r0, #4
-add r4, r4, #4
-subs r9, r9, #1
-bne 40b
+ldr r2, [r1, #4]
+and r2, r2, r6
+mul r2, r2, r2
+ldr r5, [r12, #3856]
+add r5, r3, r5, lsl #1
+and r7, r2, r6
+add r5, r5, r7
+and r7, r5, r6
+str r7, [r12, #3856]
+lsr r3, r5, #16
+ldr r5, [r12, #3860]
+add r5, r3, r5, lsl #1
+lsr r7, r2, #16
+add r5, r5, r7
+and r7, r5, r6
+str r7, [r12, #3860]
+lsr r3, r5, #16
+ldr r2, [r1, #4]
+lsr r2, r2, #16
+mul r2, r2, r2
+ldr r5, [r12, #3864]
+add r5, r3, r5, lsl #1
+and r7, r2, r6
+add r5, r5, r7
+and r7, r5, r6
+str r7, [r12, #3864]
+lsr r3, r5, #16
+ldr r5, [r12, #3868]
+add r5, r3, r5, lsl #1
+lsr r7, r2, #16
+add r5, r5, r7
+and r7, r5, r6
+str r7, [r12, #3868]
+lsr r3, r5, #16
+ldr r2, [r1, #8]
+and r2, r2, r6
+mul r2, r2, r2
+ldr r5, [r12, #3872]
+add r5, r3, r5, lsl #1
+and r7, r2, r6
+add r5, r5, r7
+and r7, r5, r6
+str r7, [r12, #3872]
+lsr r3, r5, #16
+ldr r5, [r12, #3876]
+add r5, r3, r5, lsl #1
+lsr r7, r2, #16
+add r5, r5, r7
+and r7, r5, r6
+str r7, [r12, #3876]
+lsr r3, r5, #16
+ldr r2, [r1, #8]
+lsr r2, r2, #16
+mul r2, r2, r2
+ldr r5, [r12, #3880]
+add r5, r3, r5, lsl #1
+and r7, r2, r6
+add r5, r5, r7
+and r7, r5, r6
+str r7, [r12, #3880]
+lsr r3, r5, #16
+ldr r5, [r12, #3884]
+add r5, r3, r5, lsl #1
+lsr r7, r2, #16
+add r5, r5, r7
+and r7, r5, r6
+str r7, [r12, #3884]
+lsr r3, r5, #16
+ldr r2, [r1, #12]
+and r2, r2, r6
+mul r2, r2, r2
+ldr r5, [r12, #3888]
+add r5, r3, r5, lsl #1
+and r7, r2, r6
+add r5, r5, r7
+and r7, r5, r6
+str r7, [r12, #3888]
+lsr r3, r5, #16
+ldr r5, [r12, #3892]
+add r5, r3, r5, lsl #1
+lsr r7, r2, #16
+add r5, r5, r7
+and r7, r5, r6
+str r7, [r12, #3892]
+lsr r3, r5, #16
+ldr r2, [r1, #12]
+lsr r2, r2, #16
+mul r2, r2, r2
+ldr r5, [r12, #3896]
+add r5, r3, r5, lsl #1
+and r7, r2, r6
+add r5, r5, r7
+and r7, r5, r6
+str r7, [r12, #3896]
+lsr r3, r5, #16
+ldr r5, [r12, #3900]
+add r5, r3, r5, lsl #1
+lsr r7, r2, #16
+add r5, r5, r7
+and r7, r5, r6
+str r7, [r12, #3900]
+lsr r3, r5, #16
+ldr r2, [r1, #16]
+and r2, r2, r6
+mul r2, r2, r2
+ldr r5, [r12, #3904]
+add r5, r3, r5, lsl #1
+and r7, r2, r6
+add r5, r5, r7
+and r7, r5, r6
+str r7, [r12, #3904]
+lsr r3, r5, #16
+ldr r5, [r12, #3908]
+add r5, r3, r5, lsl #1
+lsr r7, r2, #16
+add r5, r5, r7
+and r7, r5, r6
+str r7, [r12, #3908]
+lsr r3, r5, #16
+ldr r2, [r1, #16]
+lsr r2, r2, #16
+mul r2, r2, r2
+ldr r5, [r12, #3912]
+add r5, r3, r5, lsl #1
+and r7, r2, r6
+add r5, r5, r7
+and r7, r5, r6
+str r7, [r12, #3912]
+lsr r3, r5, #16
+ldr r5, [r12, #3916]
+add r5, r3, r5, lsl #1
+lsr r7, r2, #16
+add r5, r5, r7
+and r7, r5, r6
+str r7, [r12, #3916]
+lsr r3, r5, #16
+ldr r2, [r1, #20]
+and r2, r2, r6
+mul r2, r2, r2
+ldr r5, [r12, #3920]
+add r5, r3, r5, lsl #1
+and r7, r2, r6
+add r5, r5, r7
+and r7, r5, r6
+str r7, [r12, #3920]
+lsr r3, r5, #16
+ldr r5, [r12, #3924]
+add r5, r3, r5, lsl #1
+lsr r7, r2, #16
+add r5, r5, r7
+and r7, r5, r6
+str r7, [r12, #3924]
+lsr r3, r5, #16
+ldr r2, [r1, #20]
+lsr r2, r2, #16
+mul r2, r2, r2
+ldr r5, [r12, #3928]
+add r5, r3, r5, lsl #1
+and r7, r2, r6
+add r5, r5, r7
+and r7, r5, r6
+str r7, [r12, #3928]
+lsr r3, r5, #16
+ldr r5, [r12, #3932]
+add r5, r3, r5, lsl #1
+lsr r7, r2, #16
+add r5, r5, r7
+and r7, r5, r6
+str r7, [r12, #3932]
+lsr r3, r5, #16
+ldr r2, [r1, #24]
+and r2, r2, r6
+mul r2, r2, r2
+ldr r5, [r12, #3936]
+add r5, r3, r5, lsl #1
+and r7, r2, r6
+add r5, r5, r7
+and r7, r5, r6
+str r7, [r12, #3936]
+lsr r3, r5, #16
+ldr r5, [r12, #3940]
+add r5, r3, r5, lsl #1
+lsr r7, r2, #16
+add r5, r5, r7
+and r7, r5, r6
+str r7, [r12, #3940]
+lsr r3, r5, #16
+ldr r2, [r1, #24]
+lsr r2, r2, #16
+mul r2, r2, r2
+ldr r5, [r12, #3944]
+add r5, r3, r5, lsl #1
+and r7, r2, r6
+add r5, r5, r7
+and r7, r5, r6
+str r7, [r12, #3944]
+lsr r3, r5, #16
+ldr r5, [r12, #3948]
+add r5, r3, r5, lsl #1
+lsr r7, r2, #16
+add r5, r5, r7
+and r7, r5, r6
+str r7, [r12, #3948]
+lsr r3, r5, #16
+ldr r2, [r1, #28]
+and r2, r2, r6
+mul r2, r2, r2
+ldr r5, [r12, #3952]
+add r5, r3, r5, lsl #1
+and r7, r2, r6
+add r5, r5, r7
+and r7, r5, r6
+str r7, [r12, #3952]
+lsr r3, r5, #16
+ldr r5, [r12, #3956]
+add r5, r3, r5, lsl #1
+lsr r7, r2, #16
+add r5, r5, r7
+and r7, r5, r6
+str r7, [r12, #3956]
+lsr r3, r5, #16
+ldr r2, [r1, #28]
+lsr r2, r2, #16
+mul r2, r2, r2
+ldr r5, [r12, #3960]
+add r5, r3, r5, lsl #1
+and r7, r2, r6
+add r5, r5, r7
+and r7, r5, r6
+str r7, [r12, #3960]
+lsr r3, r5, #16
+ldr r5, [r12, #3964]
+add r5, r3, r5, lsl #1
+lsr r7, r2, #16
+add r5, r5, r7
+and r7, r5, r6
+str r7, [r12, #3964]
+lsr r3, r5, #16
 ldr r5, [r12, #3968]
 add r5, r3, r5, lsl #1
 str r5, [r12, #3968]
 mov r0, r12
 mov r9, #16
+.p2align 6
 50:
 ldr r2, [r0, #3840]
 movw r7, #1
