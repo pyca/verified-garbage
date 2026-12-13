@@ -36,10 +36,10 @@ def ecb (d : Direction) : Prog isa := (core d).ecbLevels levels
 namespace Fn
 
 /-- The doublewords of the 740 bytes of stack below `esp` that the residue
-analysis finds the ECB functions may leave different in two runs: the
-header of their working space's frame, and the frame's last doubleword,
+analysis finds the ECB functions may leave different in two runs: where the
+core calls the block function, the header of their working space's frame, and the frame's last doubleword,
 which nothing writes. -/
-def ecbWords : List Nat := [1, 2, 3, 4, 5, 184]
+def ecbWords : List Nat := [0, 1, 2, 3, 4, 5, 184]
 
 /-- `Spec.Seed.ecbEncryptApi`'s function as emitted. -/
 def ecbEncrypt : Prog isa :=
