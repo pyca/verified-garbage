@@ -222,7 +222,7 @@ def verifyDecode (umaal : Bool) : Prog isa :=
     (.ite .ne (verifyEquationPoints umaal) recoverInvalid))
 
 def verifyBody (umaal : Bool) : Prog isa :=
-  .seq (.block verifyScalar) (.ite .eq (.seq (.block initFields) (verifyDecode umaal)) recoverInvalid)
+  .seq (.block verifyScalar) (.ite .eq (.seq initFields (verifyDecode umaal)) recoverInvalid)
 
 def verifyHeaders : List Instr :=
   [.movw .r12 8160, .dp .add .r12 .r3 (.reg .r12),

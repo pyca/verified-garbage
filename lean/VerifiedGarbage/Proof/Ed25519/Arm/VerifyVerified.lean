@@ -1374,7 +1374,7 @@ variable {umaal : Bool}
 
 theorem verifyInit_ct (m : Mem) (T b pk sig challenge : BitVec 32) :
     CT (fun s t => VerifyPublic m T b pk sig challenge s ∧ VerifyPublic m T b pk sig challenge t)
-      (.block initFields) (fun s t => (VerifyPublic m T b pk sig challenge s ∧ AllLim s.mem b) ∧
+      initFields (fun s t => (VerifyPublic m T b pk sig challenge s ∧ AllLim s.mem b) ∧
         (VerifyPublic m T b pk sig challenge t ∧ AllLim t.mem b)) := by
   apply ctBoth
   · apply ctRegs [.r0] _ (by native_taint_decide)

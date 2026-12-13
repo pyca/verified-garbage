@@ -180,7 +180,7 @@ theorem prep_ok {s : State} {base ptr T : BitVec 32} (hc : VG.Proof.Ed25519.Arm.
     (hr : ∀ i < 32, InRegions (s.rd ++ s.wr) (State.addr ptr + BitVec.ofNat 64 i) 1)
     (hsep : (⟨State.addr ptr, 32⟩ : Region).Disjoint ⟨State.addr base, 8192⟩)
     (hT : TblAt s T) (hsym : s.syms combSym = T) (apart : (TBL T).Disjoint ⟨State.addr base, 8192⟩) :
-    WP isa (.block (initFields ++ combCopy ++ clampBytes)) s fun v => PointKeep base s v ∧
+    WP isa (.seq initFields (.block (combCopy ++ clampBytes))) s fun v => PointKeep base s v ∧
       AllLim v.mem base ∧ TblAt v T ∧ v.syms combSym = T ∧
       Spec.Ed25519.bytesAt v.mem (State.addr (base + BitVec.ofNat 32 SCAL)) 32 =
         clampL (Spec.Ed25519.bytesAt s.mem (State.addr ptr) 32) := by
@@ -188,8 +188,7 @@ theorem prep_ok {s : State} {base ptr T : BitVec 32} (hc : VG.Proof.Ed25519.Arm.
   have fa : (VG.Proof.Ed25519.Arm.FA base).Sub ⟨State.addr base, 8192⟩ := Offset.sub_base _ (by decide)
   have sub : (scalR base).Sub ⟨State.addr base, 8192⟩ := Offset.sub_base _ (by decide)
   have hk : (Spec.Ed25519.bytesAt s.mem (State.addr ptr) 32).length = 32 := by simp [Spec.Ed25519.bytesAt]
-  rw [List.append_assoc, WP.block_append_iff]
-  refine WP.mono_syms (initFields_rest hc) fun a ⟨ak, ar, al, _⟩ sya => ?_
+  refine WP.seq (WP.mono_syms (initFields_rest hc) fun a ⟨ak, ar, al, _⟩ sya => ?_)
   have hca := ak.ctx hc
   rw [WP.block_append_iff]
   refine WP.mono_syms (combCopy_ok hca ((ar.gpr _ (by decide)).trans hp) hfit
@@ -323,7 +322,7 @@ def Mid (b T : BitVec 32) (s : State) : Prop :=
   VG.Proof.Ed25519.Arm.Ctx b s ∧ AllLim s.mem b ∧ TblAt s T ∧ s.syms combSym = T ∧
     (TBL T).Disjoint ⟨State.addr b, 8192⟩
 
-def prepCT : Prog isa := .block (initFields ++ combCopy ++ clampBytes)
+def prepCT : Prog isa := .seq initFields (.block (combCopy ++ clampBytes))
 def initCT : Prog isa := .block (scratchAddr SCAL)
 
 materialize_code prepCT
