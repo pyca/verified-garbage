@@ -198,8 +198,8 @@ open VG.Proof.Sha3.AArch64.Neon
 open VG.Spec.MlKem
 open VG.Spec.Sha3 (bytesAt)
 
-def pairWrites (p f g w : Addr) : List Region :=
- [savedR p,pairR p,rateR (p+400),rateR (p+528),X2.callR (p+1536),⟨f,1024⟩,⟨g,1024⟩,⟨w,1024⟩]
+def pairWrites (p f g w sp : Addr) : List Region :=
+ [savedR p,pairR p,rateR (p+400),rateR (p+528),X2.callR (p+1536),⟨f,1024⟩,⟨g,1024⟩,⟨w,1024⟩,⟨sp - 32, 32⟩]
 def sampled (m : Mem) (a : Addr) (n : Nat) (tr : Bool) : Poly :=
  let f := samplePolyCBD 2 (prf 2 (bytesAt m a 32) (BitVec.ofNat 8 n))
  if tr then ntt f else f
@@ -221,6 +221,11 @@ structure TailSetup (s : State) (p f g w : Addr) : Prop where
   fw : (Region.mk f 1024).Disjoint ⟨w,1024⟩
   gw : (Region.mk g 1024).Disjoint ⟨w,1024⟩
   savedFar : ∀r∈[Region.mk f 1024,⟨g,1024⟩,⟨w,1024⟩], (savedR p).Disjoint r
+  /-- The permutation's frame, below the stack pointer, apart from the pair's buffers. -/
+  sp32 : 32 ≤ s.sp.toNat
+  stkP : (pairR p).Disjoint ⟨s.sp - 32, 32⟩
+  stkC : (X2.callR (p+1536)).Disjoint ⟨s.sp - 32, 32⟩
+  stkS : (savedR p).Disjoint ⟨s.sp - 32, 32⟩
 
 end VG.Proof.MlKem.AArch64.Noise
 
@@ -239,12 +244,13 @@ def outOff (L : KemLay) (kg : Bool) (n : Nat) : Nat :=
 def transformed (L : KemLay) (kg : Bool) (n : Nat) : Bool := kg || n<L.k
 
 theorem TailSetup.regions {s t : State} {p f g w : Addr} (h : TailSetup s p f g w)
-    (hr : t.rd=s.rd) (hw : t.wr=s.wr) : TailSetup t p f g w := by
-  rcases h with ⟨a,b,c,d,e,f,g,j,k,l,m,n,o,q,r,v⟩
+    (hr : t.rd=s.rd) (hw : t.wr=s.wr) (hs : t.sp=s.sp) : TailSetup t p f g w := by
+  rcases h with ⟨a,b,c,d,e,f,g,j,k,l,m,n,o,q,r,v,x0,x1,x2,x3⟩
   exact ⟨by simpa only [hr,hw] using a,by simpa only [hw] using b,
     by simpa only [hw] using c,by simpa only [hw] using d,by simpa only [hr,hw] using e,
     by simpa only [hr,hw] using f,by simpa only [hr,hw] using g,
-    by simpa only [hw] using j,by simpa only [hw] using k,l,m,n,o,q,r,v⟩
+    by simpa only [hw] using j,by simpa only [hw] using k,l,m,n,o,q,r,v,
+    by rw [hs]; exact x0,by rw [hs]; exact x1,by rw [hs]; exact x2,by rw [hs]; exact x3⟩
 
 end VG.Proof.MlKem.AArch64.Noise
 
@@ -371,7 +377,7 @@ variable {P : KemLay} {L : Layout}
 
 theorem readonly_enc {s₀ s : State} (hp : Pre P L s₀) (h : KB P L s₀ s)
     {kE eo kC co : Nat} (ha : EncArgs P L kE eo kC co)
-    {r : Region} (td : ∀q∈s.wr,r.Disjoint q) (ts : r.Disjoint (below s.sp 16)) :
+    {r : Region} (td : ∀q∈s.wr,r.Disjoint q) (ts : r.Disjoint (below s.sp 48)) :
     ∀q∈encW P L s₀ kC co,r.Disjoint q := by
   have hw := hp.wf
   intro q hq

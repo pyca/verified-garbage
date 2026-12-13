@@ -70,10 +70,10 @@ structure SpOk (P : Sp) (σ : State) : Prop where
   sd_a : P.sdR.Disjoint (polyR P.a)
   sd_scr : P.sdR.Disjoint P.scrR
   a_scr : (polyR P.a).Disjoint P.scrR
-  sp16 : 16 ≤ σ.sp.toNat
-  stk_sd : (below σ.sp 16).Disjoint P.sdR
-  stk_a : (below σ.sp 16).Disjoint (polyR P.a)
-  stk_scr : (below σ.sp 16).Disjoint P.scrR
+  sp48 : 48 ≤ σ.sp.toNat
+  stk_sd : (below σ.sp 48).Disjoint P.sdR
+  stk_a : (below σ.sp 48).Disjoint (polyR P.a)
+  stk_scr : (below σ.sp 48).Disjoint P.scrR
   len_lt : P.len < 2 ^ 64
 
 /-- What holds from the prologue on, relative to the entry state `σ`. -/
@@ -87,7 +87,7 @@ structure Env (P : Sp) (σ s : State) : Prop where
   cs : ∀ r ∈ preserved, r ≠ .x25 → r ≠ .x26 → r ≠ .x27 → r ≠ .x30 → s.gpr r = σ.gpr r
   saved : s.mem.readW (P.at' 2016) 64 = σ.gpr .x25 ∧ s.mem.readW (P.at' 2024) 64 = σ.gpr .x26 ∧
     s.mem.readW (P.at' 2032) 64 = σ.gpr .x27 ∧ s.mem.readW (P.at' 2040) 64 = σ.gpr .x30
-  frame : Frame [polyR P.a, P.scrR, below σ.sp 16] σ.mem s.mem
+  frame : Frame [polyR P.a, P.scrR, below σ.sp 48] σ.mem s.mem
   vcs : ∀ r ∈ preservedV, (s.v r).extractLsb' 0 64 = (σ.v r).extractLsb' 0 64
 
 theorem mem2 {α : Type} {a b x : α} (h : x ∈ [a, b]) : x = a ∨ x = b := by
@@ -130,7 +130,7 @@ include hp
 theorem sd_scr' {a n : Nat} (h : a + n ≤ 2048) : P.sdR.Disjoint ⟨P.at' a, n⟩ :=
   hp.sd_scr.sub_right (sub_scr h)
 
-theorem stk_scr' {a n : Nat} (h : a + n ≤ 2048) : (below σ.sp 16).Disjoint ⟨P.at' a, n⟩ :=
+theorem stk_scr' {a n : Nat} (h : a + n ≤ 2048) : (below σ.sp 48).Disjoint ⟨P.at' a, n⟩ :=
   hp.stk_scr.sub_right (sub_scr h)
 
 theorem a_scr' {a n : Nat} (h : a + n ≤ 2048) : (polyR P.a).Disjoint ⟨P.at' a, n⟩ :=
@@ -165,7 +165,7 @@ theorem cov_rd {s : State} {rs : List Region} (h : Covers rs s.wr) : Covers rs (
   fun a n hi => in_rd_wr (h a n hi)
 
 /-- The message is not written. -/
-theorem sd_frame {m : Mem} (hf : Frame [polyR P.a, P.scrR, below σ.sp 16] σ.mem m) :
+theorem sd_frame {m : Mem} (hf : Frame [polyR P.a, P.scrR, below σ.sp 48] σ.mem m) :
     bytesAt m P.sd P.len = P.msg σ :=
   MlKem.bytesAt_frame hf (fun r hr => by
     rcases mem3 hr with rfl | rfl | rfl
@@ -193,7 +193,7 @@ theorem sv_frame {m m' : Mem} (h : m.readW (P.at' 2016) 64 = σ.gpr .x25 ∧ m.r
 /-- A call that writes parts of `scratch` below the saved registers, and the
 stack below `sp`, keeps `Env`. -/
 theorem Env.call {s s' : State} (he : Env P σ s) {rs : List Region} (hk : Kept rs s s')
-    (hrs : ∀ r ∈ rs, (∃ off n, r = ⟨P.at' off, n⟩ ∧ off + n ≤ 2016) ∨ r = below s.sp 16) :
+    (hrs : ∀ r ∈ rs, (∃ off n, r = ⟨P.at' off, n⟩ ∧ off + n ≤ 2016) ∨ r = below s.sp 48) :
     Env P σ s' := by
   have hd : ∀ r ∈ rs, Region.Disjoint ⟨P.at' 2016, 32⟩ r := fun r hr => by
     rcases hrs r hr with ⟨off, n, rfl, h⟩ | rfl
@@ -206,7 +206,7 @@ theorem Env.call {s s' : State} (he : Env P σ s) {rs : List Region} (hk : Kept 
     sv_frame he.saved hk.frame hd, he.frame.trans (hk.frame.sub fun r hr => ?_), fun r hr => (hk.vcs r hr).trans (he.vcs r hr)⟩
   rcases hrs r hr with ⟨off, n, rfl, h⟩ | rfl
   · exact ⟨P.scrR, by simp, sub_scr (by omega_arith)⟩
-  · exact ⟨below σ.sp 16, by simp, by rw [he.sp]; exact fun _ h => h⟩
+  · exact ⟨below σ.sp 48, by simp, by rw [he.sp]; exact fun _ h => h⟩
 
 /-- Code that writes only registers that are not callee-saved, and the
 output polynomial, keeps `Env`. -/
@@ -298,7 +298,7 @@ theorem pro_ok {P : Sp} {σ : State} (hp : SpOk P σ) {scr a : Reg} {prm len : I
     · rw [Mem.readW_writeW_sep (sep 2032 2040 (by omega_arith) (by omega_arith) (by omega_arith)) (by decide),
         Mem.readW_writeW_self64]
   · rw [m₉]
-    have hm : P.scrR ∈ [polyR P.a, P.scrR, below σ.sp 16] := by simp
+    have hm : P.scrR ∈ [polyR P.a, P.scrR, below σ.sp 48] := by simp
     exact ((((Frame.refl _ _).writeW hm _ (contains_scr (by omega_arith))).writeW hm _
       (contains_scr (by omega_arith))).writeW hm _ (contains_scr (by omega_arith))).writeW hm _ (contains_scr (by omega_arith))
   · rw [h₉.get .x3, e₈, h₇.get .x0, h₆.get .x0, h₅.get .x0, g₄, hsd]
@@ -404,7 +404,7 @@ theorem call1With_ok (v : Proof.Sha3.AArch64.Permutation) {rate : Nat} (hr : rat
     (rate_pos hr)
     (by rw [← at_zero (P := P)]; exact disj_scr (.inl (by omega_arith)) (by omega_arith) (by omega_arith))
     (hp.sd_scr.sub_right (sub_scr0 (by omega_arith))) (sd_scr' hp (by omega_arith))
-    (by rw [hsp]; exact hp.sp16) (by rw [stk, hsp]; exact hp.stk_scr.sub_right (sub_scr0 (by omega_arith)))
+    (by rw [hsp]; exact hp.sp48) (by rw [stk, hsp]; exact hp.stk_scr.sub_right (sub_scr0 (by omega_arith)))
     (by rw [stk, hsp]; exact hp.stk_sd) (by rw [stk, hsp]; exact stk_scr' hp (by omega_arith)) ?_
     (cov_scr hp h.env.wr ?_) fun s' hk hrep hx => ⟨Env.call hp h.env hk ?_, ?_, ?_⟩
   · rw [regions hp h.env]
@@ -465,7 +465,7 @@ theorem call2With_ok (v : Proof.Sha3.AArch64.Permutation) {rate : Nat} (hr : rat
   refine pad_callWith v (st := P.scr) (sc := P.at' 200) h.x0 h.x1 h.x2 h.x4 hr
     (Nat.mod_lt _ (rate_pos hr))
     (by rw [← at_zero (P := P)]; exact disj_scr (.inl (by omega_arith)) (by omega_arith) (by omega_arith))
-    (by rw [hsp]; exact hp.sp16) (by rw [stk, hsp]; exact hp.stk_scr.sub_right (sub_scr0 (by omega_arith)))
+    (by rw [hsp]; exact hp.sp48) (by rw [stk, hsp]; exact hp.stk_scr.sub_right (sub_scr0 (by omega_arith)))
     (by rw [stk, hsp]; exact stk_scr' hp (by omega_arith)) (cov_rd cw) cw fun s' hk hst =>
       ⟨Env.call hp h.env hk ?_, ?_⟩
   · intro r hr
@@ -527,7 +527,7 @@ theorem call3With_ok (v : Proof.Sha3.AArch64.Permutation) {rate outlen : Nat} (h
     (by rw [← at_zero (P := P)]; exact disj_scr (.inl (by omega_arith)) (by omega_arith) (by omega_arith))
     (by rw [← at_zero (P := P)]; exact disj_scr (.inl (by omega_arith)) (by omega_arith) (by omega_arith))
     (disj_scr (.inr (by omega_arith)) (by omega_arith) (by omega_arith))
-    (by rw [hsp]; exact hp.sp16) (by rw [stk, hsp]; exact hp.stk_scr.sub_right (sub_scr0 (by omega_arith)))
+    (by rw [hsp]; exact hp.sp48) (by rw [stk, hsp]; exact hp.stk_scr.sub_right (sub_scr0 (by omega_arith)))
     (by rw [stk, hsp]; exact stk_scr' hp (by omega_arith)) (by rw [stk, hsp]; exact stk_scr' hp (by omega_arith))
     (cov_rd cw) cw fun s' hk hout _ _ => ⟨Env.call hp h.env hk ?_, ?_⟩
   · intro r hr

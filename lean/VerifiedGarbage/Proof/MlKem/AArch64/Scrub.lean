@@ -321,17 +321,17 @@ private theorem encaps_of (sha3 : Bool) (v : Proof.Sha3.AArch64.Permutation) (sf
     VerifiedScrubbed target (Impl.MlKem.AArch64.Fn.encaps sfx sha3 v.callee)
       (Scrubbed.encapsContract ((abi.withConsts constants).withFns (v.callee.name :: perms sha3)) 192) 32 := by
   cases sha3
-  · exact verifiedScrubbedOfFillIC (n := v.callee.name)
+  · exact verifiedScrubbedOfFillICD (n := v.callee.name)
       (e := encapsE false sfx v.callee.name)
       (Proof.MlKem.AArch64.Wipe.encapsG768_scrubbed v sfx) (fnsOk (encapsOk_tables 192)) (by kernel_rfl)
-      (sideAll_noDit_of_calleeSide v.scrub) (Proof.Sha3.AArch64.fdepth_of_noFrames v.noFrames)
+      (sideAll_noDit_of_calleeSide v.scrub) v.depth
       (noDits_spec false sfx v.callee.name).2.1
       (by decide) (Nat.le_of_ble_eq_true (by kernel_rfl)) (by decide)
       (fun _ _ hp => (Proof.Sha3.AArch64.pub_fnsA hp).2)
-  · exact verifiedScrubbedOfFillIC (n := v.callee.name)
+  · exact verifiedScrubbedOfFillICD (n := v.callee.name)
       (e := encapsE true sfx v.callee.name)
       (Proof.MlKem.AArch64.Wipe.encapsG768_scrubbed v sfx) (fnsOk (encapsOk_tables 192)) (by kernel_rfl)
-      (sideAll_noDit_of_calleeSide v.scrub) (Proof.Sha3.AArch64.fdepth_of_noFrames v.noFrames)
+      (sideAll_noDit_of_calleeSide v.scrub) v.depth
       (noDits_spec true sfx v.callee.name).2.1
       (by decide) (Nat.le_of_ble_eq_true (by kernel_rfl)) (by decide)
       (fun _ _ hp => (Proof.Sha3.AArch64.pub_fnsA hp).2)
@@ -361,17 +361,17 @@ private theorem encapsH_of (sha3 : Bool) (v : Proof.Sha3.AArch64.Permutation) (s
     VerifiedScrubbed target (Impl.MlKem.AArch64.Fn.encapsH sfx sha3 v.callee)
       (Scrubbed.encapsHContract ((abi.withConsts constants).withFns (v.callee.name :: perms sha3)) 192) 32 := by
   cases sha3
-  · exact verifiedScrubbedOfFillIC (n := v.callee.name)
+  · exact verifiedScrubbedOfFillICD (n := v.callee.name)
       (e := encapsHE false sfx v.callee.name)
       (Proof.MlKem.AArch64.Wipe.encapsHG768_scrubbed v sfx) (fnsOk (encapsHOk_tables 192)) (by kernel_rfl)
-      (sideAll_noDit_of_calleeSide v.scrub) (Proof.Sha3.AArch64.fdepth_of_noFrames v.noFrames)
+      (sideAll_noDit_of_calleeSide v.scrub) v.depth
       (noDits_spec false sfx v.callee.name).2.2.1
       (by decide) (Nat.le_of_ble_eq_true (by kernel_rfl)) (by decide)
       (fun _ _ hp => (Proof.Sha3.AArch64.pub_fnsA hp).2)
-  · exact verifiedScrubbedOfFillIC (n := v.callee.name)
+  · exact verifiedScrubbedOfFillICD (n := v.callee.name)
       (e := encapsHE true sfx v.callee.name)
       (Proof.MlKem.AArch64.Wipe.encapsHG768_scrubbed v sfx) (fnsOk (encapsHOk_tables 192)) (by kernel_rfl)
-      (sideAll_noDit_of_calleeSide v.scrub) (Proof.Sha3.AArch64.fdepth_of_noFrames v.noFrames)
+      (sideAll_noDit_of_calleeSide v.scrub) v.depth
       (noDits_spec true sfx v.callee.name).2.2.1
       (by decide) (Nat.le_of_ble_eq_true (by kernel_rfl)) (by decide)
       (fun _ _ hp => (Proof.Sha3.AArch64.pub_fnsA hp).2)
@@ -401,17 +401,17 @@ private theorem encaps1024_of (sha3 : Bool) (v : Proof.Sha3.AArch64.Permutation)
     VerifiedScrubbed target (Impl.MlKem.AArch64.Fn.encaps1024 sfx sha3 v.callee)
       (Scrubbed.encaps1024Contract ((abi.withConsts constants).withFns (v.callee.name :: perms sha3)) 192) 32 := by
   cases sha3
-  · exact verifiedScrubbedOfFillIC (n := v.callee.name)
+  · exact verifiedScrubbedOfFillICD (n := v.callee.name)
       (e := encaps1024E false sfx v.callee.name)
       (Proof.MlKem.AArch64.Wipe.encapsP1024_scrubbed v sfx) (fnsOk (encaps1024Ok_tables 192)) (by kernel_rfl)
-      (sideAll_noDit_of_calleeSide v.scrub) (Proof.Sha3.AArch64.fdepth_of_noFrames v.noFrames)
+      (sideAll_noDit_of_calleeSide v.scrub) v.depth
       (noDits_spec false sfx v.callee.name).2.2.2.2.2.1
       (by decide) (Nat.le_of_ble_eq_true (by kernel_rfl)) (by decide)
       (fun _ _ hp => (Proof.Sha3.AArch64.pub_fnsA hp).2)
-  · exact verifiedScrubbedOfFillIC (n := v.callee.name)
+  · exact verifiedScrubbedOfFillICD (n := v.callee.name)
       (e := encaps1024E true sfx v.callee.name)
       (Proof.MlKem.AArch64.Wipe.encapsP1024_scrubbed v sfx) (fnsOk (encaps1024Ok_tables 192)) (by kernel_rfl)
-      (sideAll_noDit_of_calleeSide v.scrub) (Proof.Sha3.AArch64.fdepth_of_noFrames v.noFrames)
+      (sideAll_noDit_of_calleeSide v.scrub) v.depth
       (noDits_spec true sfx v.callee.name).2.2.2.2.2.1
       (by decide) (Nat.le_of_ble_eq_true (by kernel_rfl)) (by decide)
       (fun _ _ hp => (Proof.Sha3.AArch64.pub_fnsA hp).2)
@@ -441,17 +441,17 @@ private theorem encapsH1024_of (sha3 : Bool) (v : Proof.Sha3.AArch64.Permutation
     VerifiedScrubbed target (Impl.MlKem.AArch64.Fn.encapsH1024 sfx sha3 v.callee)
       (Scrubbed.encapsH1024Contract ((abi.withConsts constants).withFns (v.callee.name :: perms sha3)) 192) 32 := by
   cases sha3
-  · exact verifiedScrubbedOfFillIC (n := v.callee.name)
+  · exact verifiedScrubbedOfFillICD (n := v.callee.name)
       (e := encapsH1024E false sfx v.callee.name)
       (Proof.MlKem.AArch64.Wipe.encapsHP1024_scrubbed v sfx) (fnsOk (encapsH1024Ok_tables 192)) (by kernel_rfl)
-      (sideAll_noDit_of_calleeSide v.scrub) (Proof.Sha3.AArch64.fdepth_of_noFrames v.noFrames)
+      (sideAll_noDit_of_calleeSide v.scrub) v.depth
       (noDits_spec false sfx v.callee.name).2.2.2.2.2.2.1
       (by decide) (Nat.le_of_ble_eq_true (by kernel_rfl)) (by decide)
       (fun _ _ hp => (Proof.Sha3.AArch64.pub_fnsA hp).2)
-  · exact verifiedScrubbedOfFillIC (n := v.callee.name)
+  · exact verifiedScrubbedOfFillICD (n := v.callee.name)
       (e := encapsH1024E true sfx v.callee.name)
       (Proof.MlKem.AArch64.Wipe.encapsHP1024_scrubbed v sfx) (fnsOk (encapsH1024Ok_tables 192)) (by kernel_rfl)
-      (sideAll_noDit_of_calleeSide v.scrub) (Proof.Sha3.AArch64.fdepth_of_noFrames v.noFrames)
+      (sideAll_noDit_of_calleeSide v.scrub) v.depth
       (noDits_spec true sfx v.callee.name).2.2.2.2.2.2.1
       (by decide) (Nat.le_of_ble_eq_true (by kernel_rfl)) (by decide)
       (fun _ _ hp => (Proof.Sha3.AArch64.pub_fnsA hp).2)
@@ -594,17 +594,17 @@ private theorem keyGenM_ofK (sha3 : Bool) (v : Proof.Sha3.AArch64.Permutation) (
     (hsy : ∀ s₁ s₂, k.pub s₁ s₂ → ∀ m ∈ v.callee.name :: perms sha3, s₁.syms m = s₂.syms m) :
     VerifiedScrubbed target (Impl.MlKem.AArch64.Fn.keyGenM sfx sha3 v.callee) k 32 := by
   cases sha3
-  · exact verifiedScrubbedOfFillIC (n := v.callee.name)
+  · exact verifiedScrubbedOfFillICD (n := v.callee.name)
       (e := keyGenME false sfx v.callee.name)
       hv hok (by kernel_rfl)
-      (sideAll_noDit_of_calleeSide v.scrub) (Proof.Sha3.AArch64.fdepth_of_noFrames v.noFrames)
+      (sideAll_noDit_of_calleeSide v.scrub) v.depth
       (noDits_spec false sfx v.callee.name).2.2.2.2.2.2.2.2.1
       (by decide) (Nat.le_of_ble_eq_true (by kernel_rfl)) (by decide)
       hsy
-  · exact verifiedScrubbedOfFillIC (n := v.callee.name)
+  · exact verifiedScrubbedOfFillICD (n := v.callee.name)
       (e := keyGenME true sfx v.callee.name)
       hv hok (by kernel_rfl)
-      (sideAll_noDit_of_calleeSide v.scrub) (Proof.Sha3.AArch64.fdepth_of_noFrames v.noFrames)
+      (sideAll_noDit_of_calleeSide v.scrub) v.depth
       (noDits_spec true sfx v.callee.name).2.2.2.2.2.2.2.2.1
       (by decide) (Nat.le_of_ble_eq_true (by kernel_rfl)) (by decide)
       hsy
@@ -679,17 +679,17 @@ private theorem keyGenM1024_ofK (sha3 : Bool) (v : Proof.Sha3.AArch64.Permutatio
     (hsy : ∀ s₁ s₂, k.pub s₁ s₂ → ∀ m ∈ v.callee.name :: perms sha3, s₁.syms m = s₂.syms m) :
     VerifiedScrubbed target (Impl.MlKem.AArch64.Fn.keyGenM1024 sfx sha3 v.callee) k 32 := by
   cases sha3
-  · exact verifiedScrubbedOfFillIC (n := v.callee.name)
+  · exact verifiedScrubbedOfFillICD (n := v.callee.name)
       (e := keyGenM1024E false sfx v.callee.name)
       hv hok (by kernel_rfl)
-      (sideAll_noDit_of_calleeSide v.scrub) (Proof.Sha3.AArch64.fdepth_of_noFrames v.noFrames)
+      (sideAll_noDit_of_calleeSide v.scrub) v.depth
       (noDits_spec false sfx v.callee.name).2.2.2.2.2.2.2.2.2.2.1
       (by decide) (Nat.le_of_ble_eq_true (by kernel_rfl)) (by decide)
       hsy
-  · exact verifiedScrubbedOfFillIC (n := v.callee.name)
+  · exact verifiedScrubbedOfFillICD (n := v.callee.name)
       (e := keyGenM1024E true sfx v.callee.name)
       hv hok (by kernel_rfl)
-      (sideAll_noDit_of_calleeSide v.scrub) (Proof.Sha3.AArch64.fdepth_of_noFrames v.noFrames)
+      (sideAll_noDit_of_calleeSide v.scrub) v.depth
       (noDits_spec true sfx v.callee.name).2.2.2.2.2.2.2.2.2.2.1
       (by decide) (Nat.le_of_ble_eq_true (by kernel_rfl)) (by decide)
       hsy
@@ -765,17 +765,17 @@ private theorem decapsM_ofK (sha3 : Bool) (v : Proof.Sha3.AArch64.Permutation) (
     (hsy : ∀ s₁ s₂, k.pub s₁ s₂ → ∀ m ∈ v.callee.name :: perms sha3, s₁.syms m = s₂.syms m) :
     VerifiedScrubbed target (Impl.MlKem.AArch64.Fn.decapsM sfx sha3 v.callee) k 32 := by
   cases sha3
-  · exact verifiedScrubbedOfFillIC (n := v.callee.name)
+  · exact verifiedScrubbedOfFillICD (n := v.callee.name)
       (e := decapsME false sfx v.callee.name)
       hv hok (by kernel_rfl)
-      (sideAll_noDit_of_calleeSide v.scrub) (Proof.Sha3.AArch64.fdepth_of_noFrames v.noFrames)
+      (sideAll_noDit_of_calleeSide v.scrub) v.depth
       (noDits_spec false sfx v.callee.name).2.2.2.2.2.2.2.2.2.1
       (by decide) (Nat.le_of_ble_eq_true (by kernel_rfl)) (by decide)
       hsy
-  · exact verifiedScrubbedOfFillIC (n := v.callee.name)
+  · exact verifiedScrubbedOfFillICD (n := v.callee.name)
       (e := decapsME true sfx v.callee.name)
       hv hok (by kernel_rfl)
-      (sideAll_noDit_of_calleeSide v.scrub) (Proof.Sha3.AArch64.fdepth_of_noFrames v.noFrames)
+      (sideAll_noDit_of_calleeSide v.scrub) v.depth
       (noDits_spec true sfx v.callee.name).2.2.2.2.2.2.2.2.2.1
       (by decide) (Nat.le_of_ble_eq_true (by kernel_rfl)) (by decide)
       hsy
@@ -851,17 +851,17 @@ private theorem decapsM1024_ofK (sha3 : Bool) (v : Proof.Sha3.AArch64.Permutatio
     (hsy : ∀ s₁ s₂, k.pub s₁ s₂ → ∀ m ∈ v.callee.name :: perms sha3, s₁.syms m = s₂.syms m) :
     VerifiedScrubbed target (Impl.MlKem.AArch64.Fn.decapsM1024 sfx sha3 v.callee) k 32 := by
   cases sha3
-  · exact verifiedScrubbedOfFillIC (n := v.callee.name)
+  · exact verifiedScrubbedOfFillICD (n := v.callee.name)
       (e := decapsM1024E false sfx v.callee.name)
       hv hok (by kernel_rfl)
-      (sideAll_noDit_of_calleeSide v.scrub) (Proof.Sha3.AArch64.fdepth_of_noFrames v.noFrames)
+      (sideAll_noDit_of_calleeSide v.scrub) v.depth
       (noDits_spec false sfx v.callee.name).2.2.2.2.2.2.2.2.2.2.2
       (by decide) (Nat.le_of_ble_eq_true (by kernel_rfl)) (by decide)
       hsy
-  · exact verifiedScrubbedOfFillIC (n := v.callee.name)
+  · exact verifiedScrubbedOfFillICD (n := v.callee.name)
       (e := decapsM1024E true sfx v.callee.name)
       hv hok (by kernel_rfl)
-      (sideAll_noDit_of_calleeSide v.scrub) (Proof.Sha3.AArch64.fdepth_of_noFrames v.noFrames)
+      (sideAll_noDit_of_calleeSide v.scrub) v.depth
       (noDits_spec true sfx v.callee.name).2.2.2.2.2.2.2.2.2.2.2
       (by decide) (Nat.le_of_ble_eq_true (by kernel_rfl)) (by decide)
       hsy

@@ -260,7 +260,7 @@ structure AbsA (s : State) (st dt sc : Addr) (pos len : Nat) : Prop where
   d₁ : Region.Disjoint ⟨st, 200⟩ ⟨sc, 640⟩
   d₂ : Region.Disjoint ⟨dt, len⟩ ⟨st, 200⟩
   d₃ : Region.Disjoint ⟨dt, len⟩ ⟨sc, 640⟩
-  hsp : 16 ≤ s.sp.toNat
+  hsp : 48 ≤ s.sp.toNat
   k₁ : (Proof.MlKem.AArch64.stk s).Disjoint ⟨st, 200⟩
   k₂ : (Proof.MlKem.AArch64.stk s).Disjoint ⟨dt, len⟩
   k₃ : (Proof.MlKem.AArch64.stk s).Disjoint ⟨sc, 640⟩
@@ -348,7 +348,7 @@ structure PadA (s : State) (st sc : Addr) (pos : Nat) : Prop where
   h4 : s.gpr .x4 = sc
   hp : pos < 136
   d₁ : Region.Disjoint ⟨st, 200⟩ ⟨sc, 640⟩
-  hsp : 16 ≤ s.sp.toNat
+  hsp : 48 ≤ s.sp.toNat
   k₁ : (Proof.MlKem.AArch64.stk s).Disjoint ⟨st, 200⟩
   k₃ : (Proof.MlKem.AArch64.stk s).Disjoint ⟨sc, 640⟩
 
@@ -407,7 +407,7 @@ structure SqzA (s : State) (st out sc : Addr) : Prop where
   d₁ : Region.Disjoint ⟨st, 200⟩ ⟨out, 64⟩
   d₂ : Region.Disjoint ⟨st, 200⟩ ⟨sc, 640⟩
   d₃ : Region.Disjoint ⟨out, 64⟩ ⟨sc, 640⟩
-  hsp : 16 ≤ s.sp.toNat
+  hsp : 48 ≤ s.sp.toNat
   k₁ : (Proof.MlKem.AArch64.stk s).Disjoint ⟨st, 200⟩
   k₂ : (Proof.MlKem.AArch64.stk s).Disjoint ⟨out, 64⟩
   k₃ : (Proof.MlKem.AArch64.stk s).Disjoint ⟨sc, 640⟩

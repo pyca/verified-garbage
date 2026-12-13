@@ -40,6 +40,11 @@ structure Pre (v : Nat) (s : State) : Prop where
  seed_a : (seedsR v s).Disjoint (aR v s)
  seed_scr : (seedsR v s).Disjoint (scrR s)
  a_scr : (aR v s).Disjoint (scrR s)
+ /-- The permutation's frame, below the stack pointer, apart from the buffers. -/
+ sp32 : 32 ≤ s.sp.toNat
+ stk_seed : (seedsR v s).Disjoint ⟨s.sp - 32, 32⟩
+ stk_a : (aR v s).Disjoint ⟨s.sp - 32, 32⟩
+ stk_scr : (scrR s).Disjoint ⟨s.sp - 32, 32⟩
 
 /-- What the matrix and bounded samplers keep, with `κ` in `x20`. -/
 structure EnvAt (κ : BitVec 64) (v : Nat) (σ s : State) : Prop where
@@ -54,7 +59,7 @@ structure EnvAt (κ : BitVec 64) (v : Nat) (σ s : State) : Prop where
  savedG : ∀i<9,s.mem.readW (at' σ (oSave+8*i)) 64=σ.gpr saved[i]!
  savedV : ∀i<8,s.mem.readW (at' σ (oSave+80+8*i)) 64=
    vdword (σ.v (Impl.Sha3.AArch64.Sha3.Vector.vreg (8+i))) 0
- frame : Frame [aR v σ,scrR σ] σ.mem s.mem
+ frame : Frame [aR v σ,scrR σ,⟨σ.sp - 32, 32⟩] σ.mem s.mem
 
 abbrev Env (v : Nat) (σ s : State) : Prop := EnvAt (seedP σ) v σ s
 
@@ -73,9 +78,9 @@ theorem in_seed {v : Nat} {σ s : State} (hp : Pre v σ) (hr : s.rd=σ.rd)
   rw [hr,hp.rd]
   exact ⟨seedsR v σ,by simp,Offset.contains_base (seedP σ) hd (by have:=hp.streams; omega_using [hd, this])⟩
 
-theorem EnvAt.frameStep {κ : BitVec 64} {v : Nat} {σ s t : State} (he : EnvAt κ v σ s) {rs : List Region}
+theorem EnvAt.frameStepK {κ : BitVec 64} {v : Nat} {σ s t : State} (he : EnvAt κ v σ s) {rs : List Region}
     (hf : Frame rs s.mem t.mem)
-    (hsub : ∀r∈rs,∃R∈[aR v σ,scrR σ],Region.Sub r R)
+    (hsub : ∀r∈rs,∃R∈[aR v σ,scrR σ,⟨σ.sp - 32, 32⟩],Region.Sub r R)
     (hsave : ∀r∈rs,(saveR σ).Disjoint r)
     (hr : t.rd=s.rd) (hw : t.wr=s.wr) (hsp : t.sp=s.sp)
     (hg : ∀r∈[Reg.x19,.x20,.x21,.x28,.x30],t.gpr r=s.gpr r) : EnvAt κ v σ t := by
@@ -91,6 +96,18 @@ theorem EnvAt.frameStep {κ : BitVec 64} {v : Nat} {σ s t : State} (he : EnvAt 
     rw [hf.readW (Offset.contains (scr σ) (d := oSave+80+8*i) (e := oSave) (n := 8) (k := 144)
       (by omega_using []) (by omega_using [hi]) (by decide)) hsave (by decide)]
     exact he.savedV i hi
+
+theorem EnvAt.frameStep {κ : BitVec 64} {v : Nat} {σ s t : State} (he : EnvAt κ v σ s) {rs : List Region}
+    (hf : Frame rs s.mem t.mem)
+    (hsub : ∀r∈rs,∃R∈[aR v σ,scrR σ],Region.Sub r R)
+    (hsave : ∀r∈rs,(saveR σ).Disjoint r)
+    (hr : t.rd=s.rd) (hw : t.wr=s.wr) (hsp : t.sp=s.sp)
+    (hg : ∀r∈[Reg.x19,.x20,.x21,.x28,.x30],t.gpr r=s.gpr r) : EnvAt κ v σ t :=
+  he.frameStepK hf (fun r hm => by
+    obtain ⟨R,hR,hs⟩ := hsub r hm
+    simp only [List.mem_cons,List.not_mem_nil,or_false] at hR
+    refine ⟨R,?_,hs⟩
+    rcases hR with rfl | rfl <;> simp) hsave hr hw hsp hg
 
 theorem EnvAt.lowStep {κ : BitVec 64} {v : Nat} {σ s t : State} (he : EnvAt κ v σ s) {rs : List Region}
     (hf : Frame rs s.mem t.mem) (hsub : ∀r∈rs,Region.Sub r (lowR σ))

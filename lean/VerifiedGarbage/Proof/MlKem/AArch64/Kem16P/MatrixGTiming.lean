@@ -121,12 +121,18 @@ theorem stepG_relCT {σ₁ σ₂ : State} {p a b st K : Addr} {A₁ B₁ A₂ B�
       (by rw [ku₁.get .x20 (by decide), h20₁]) (by rw [ku₁.get .x21 (by decide), h21₁]) pu₁
       (fun i hi => by rw [ku₁.rd, ku₁.wr]; exact hl₁.hin i hi)
       (fun i hi => by rw [ku₁.wr]; exact hl₁.hwa i hi) (fun i hi => by rw [ku₁.wr]; exact hl₁.hwb i hi)
-      hl₁.dAB hl₁.dPA hl₁.dPB hl₁.dPC hl₁.dCA hl₁.dCB (by rw [ku₁.wr]; exact Hybrid.covers_mono hl₁.cov (by simp)))
+      hl₁.dAB hl₁.dPA hl₁.dPB hl₁.dPC hl₁.dCA hl₁.dCB (by rw [ku₁.wr]; exact Hybrid.covers_mono hl₁.cov (by simp))
+      (by rw [ku₁.sp]; omega_using [hl₁.sp])
+      (by rw [ku₁.sp]; exact (hl₁.fP.sub_left (below_sub (sp := σ₁.sp) (a := 32) (b := 128) (by decide) (by decide))).symm)
+      (by rw [ku₁.sp]; exact (hl₁.fC.sub_left (below_sub (sp := σ₁.sp) (a := 32) (b := 128) (by decide) (by decide))).symm))
     (Paired.plainStep_ok (sha3 := sha3) (by rw [ku₂.get .x19 (by decide), h19₂])
       (by rw [ku₂.get .x20 (by decide), h20₂]) (by rw [ku₂.get .x21 (by decide), h21₂]) pu₂
       (fun i hi => by rw [ku₂.rd, ku₂.wr]; exact hl₂.hin i hi)
       (fun i hi => by rw [ku₂.wr]; exact hl₂.hwa i hi) (fun i hi => by rw [ku₂.wr]; exact hl₂.hwb i hi)
-      hl₂.dAB hl₂.dPA hl₂.dPB hl₂.dPC hl₂.dCA hl₂.dCB (by rw [ku₂.wr]; exact Hybrid.covers_mono hl₂.cov (by simp)))
+      hl₂.dAB hl₂.dPA hl₂.dPB hl₂.dPC hl₂.dCA hl₂.dCB (by rw [ku₂.wr]; exact Hybrid.covers_mono hl₂.cov (by simp))
+      (by rw [ku₂.sp]; omega_using [hl₂.sp])
+      (by rw [ku₂.sp]; exact (hl₂.fP.sub_left (below_sub (sp := σ₂.sp) (a := 32) (b := 128) (by decide) (by decide))).symm)
+      (by rw [ku₂.sp]; exact (hl₂.fC.sub_left (below_sub (sp := σ₂.sp) (a := 32) (b := 128) (by decide) (by decide))).symm))
     fun v₁ v₂ ⟨kv₁, _⟩ ⟨kv₂, _⟩ => ?_
   have k₁ := ku₁.trans kv₁
   have k₂ := ku₂.trans kv₂
@@ -358,7 +364,8 @@ theorem gPrep_ok (L : Impl.MlKem.AArch64.KemLay) {w16 : Bool} {s : State} {p see
   obtain ctxu : SingleContext p out table u :=
     ⟨by rw [hu.keep.wr]; exact ctx.scratch, by rw [hu.keep.wr]; exact ctx.output, ctx.apart,
       ctx.artifact.frame hu.frame g.tW, by rw [hu.keep.rd, hu.keep.wr]; exact ctx.readable,
-      ctx.tableScratch, ctx.tableOut⟩
+      ctx.tableScratch, ctx.tableOut, by rw [hu.keep.sp]; exact ctx.sp32, by rw [hu.keep.sp]; exact ctx.stkP,
+      by rw [hu.keep.sp]; exact ctx.stkO, by rw [hu.keep.sp]; exact ctx.stkT⟩
   obtain seedEq : seedBytes u.mem seed a L.k = seedBytes s.mem seed a L.k := by
     unfold seedBytes; rw [bytesAt_frame hu.frame g.sW (by decide)]
   refine WP.mono_syms (Rej8.constants_ok u (by
@@ -367,10 +374,10 @@ theorem gPrep_ok (L : Impl.MlKem.AArch64.KemLay) {w16 : Bool} {s : State} {p see
   obtain fv : Frame [⟨p + 1408, 8⟩] u.mem v.mem := by
     rw [mv, hu.ptr]
     exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Region.contains_self _ 8)
-  obtain fvBig : Frame (fullWrites p out) u.mem v.mem := fv.sub (by
+  obtain fvBig : Frame (fullWrites p out u.sp) u.mem v.mem := fv.sub (by
     intro r hr; simp only [List.mem_singleton] at hr; subst r
     exact ⟨⟨p, 2048⟩, by simp [fullWrites], Offset.sub_base p (by decide)⟩)
-  obtain ctv := ctxu.frame kv.rd kv.wr fvBig
+  obtain ctv := ctxu.frame kv.rd kv.wr kv.sp fvBig
   obtain v19 : v.gpr .x19 = p := (kv.get .x19).trans hu.ptr
   obtain v16 : v.gpr .x16 = table := by rw [tv, syv, syu, g.symbol]
   obtain streamV : ∀ i < 504, v.mem ((p + 400) + BitVec.ofNat 64 i) = xofByte (seedBytes s.mem seed a L.k) i := by
@@ -406,14 +413,14 @@ structure GRejected (B : List Byte) (p seed out table : Addr) (a k : Nat) (s t :
 theorem GPrepared.reject {w16 : Bool} {B : List Byte} {p seed out table : Addr} {a k : Nat} {s t w : State}
     (h : GPrepared w16 B p seed out table a k s t) (r : Paired.RejectPostW w16 (xofByte B) out .x22 t w)
     (hseedOut : (Region.mk seed 32).Disjoint (polyRegion out)) : GRejected B p seed out table a k s w := by
-  obtain fwBig := r.frame.mono (rs' := fullWrites p out) (by simp [fullWrites])
+  obtain fwBig := r.frame.mono (rs' := fullWrites p out t.sp) (by simp [fullWrites])
   refine ⟨(h.keep.trans r.keep).mono (by
       simp [Paired.lastStartRegs, startBRegs, Paired.initRegs, Hybrid.stepRegs, Hybrid.clobbered,
         Paired.startRegs, Paired.squeezeRegs, Paired.blockRegs, VG.Proof.Sha3.AArch64.Neon.X2.volatile]),
     h.saved.frame r.frame (by
       simp only [List.mem_singleton, forall_eq]
       exact h.context.apart.sub_left (Offset.sub_base p (by decide))),
-    h.context.frame r.keep.rd r.keep.wr fwBig, (r.keep.get .x19).trans h.pointer, ?_, r.flagValue⟩
+    h.context.frame r.keep.rd r.keep.wr r.keep.sp fwBig, (r.keep.get .x19).trans h.pointer, ?_, r.flagValue⟩
   rw [← h.seed]; unfold seedBytes
   rw [bytesAt_frame r.frame (by simp only [List.mem_singleton, forall_eq]; exact hseedOut) (by decide)]
 
@@ -426,7 +433,7 @@ theorem GRejected.input {B : List Byte} {p seed out table st K B₀ : Addr} {a k
     LastInput Impl.MlKem.AArch64.KEM.SB Impl.MlKem.AArch64.KEM.SS off p seed out table w :=
   ⟨by rw [h.keep.get .x27, g.x27]; exact hp, by rw [h.keep.get .x27, g.x27]; exact hseed,
    by rw [h.keep.get .x27, g.x27]; exact hout, by rw [h.keep.rd, h.keep.wr]; exact g.readable, hsep,
-   h.context, by rw [sy]; exact g.symbol⟩
+   h.context, by rw [sy]; exact g.symbol, by rw [h.keep.sp]; exact g.seedK⟩
 
 theorem lastG_exec (L : Impl.MlKem.AArch64.KemLay) {a N₀ : Nat} {s t : State} {tr : List Leak}
     (h : Exec isa (Impl.MlKem.AArch64.Kem16P.lastG sha3 L a N₀) s tr t) :

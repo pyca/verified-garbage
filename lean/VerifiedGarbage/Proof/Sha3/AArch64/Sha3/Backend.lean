@@ -51,11 +51,11 @@ def backend : Permutation where
   scrub := by lit_decide
   blocksScrub := by intro _ _ h; cases h; lit_decide
   ok := fun s h => permute_ok s h
-  noFrames := by lit_decide
+  depth := by lit_decide
   noDit := by lit_decide
   callerSums := callerSums
   blocksOk := by intro _ _ h s hp; cases h; exact absorbBlocks_ok s hp
-  blocksNoFrames := by intro _ _ h; cases h; lit_decide
+  blocksDepth := by intro _ _ h; cases h; lit_decide
   blocksNoDit := by intro _ _ h; cases h; lit_decide
   absorbTaint := by sponge_taint_decide Sums
   padTaint := by sponge_taint_decide Sums

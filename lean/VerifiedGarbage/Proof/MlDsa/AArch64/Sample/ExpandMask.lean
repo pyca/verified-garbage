@@ -375,15 +375,15 @@ open VG.Spec.Sha3 (bytesAt)
 abbrev gammaOf (s : State) : Nat := ((s.gpr .x1).setWidth 32).toNat
 
 /-- `vg_mldsa_expand_mask_poly(seed = x0, gamma1 = w1, a = x2, scratch = x3)`,
-with 16 bytes of stack below `sp`. -/
+with 48 bytes of stack below `sp`. -/
 def emK : Contract isa where
   pre s :=
     let seed : Region := ⟨s.gpr .x0, 66⟩
     let a : Region := ⟨s.gpr .x2, 1024⟩
     let scratch : Region := ⟨s.gpr .x3, 2048⟩
-    let stack : Region := ⟨s.sp - 16, 16⟩
+    let stack : Region := ⟨s.sp - 48, 48⟩
     s.rd = [seed] ∧ s.wr = [a, scratch] ∧ seed.Disjoint a ∧ seed.Disjoint scratch ∧
-    a.Disjoint scratch ∧ 16 ≤ s.sp.toNat ∧ stack.Disjoint seed ∧ stack.Disjoint a ∧
+    a.Disjoint scratch ∧ 48 ≤ s.sp.toNat ∧ stack.Disjoint seed ∧ stack.Disjoint a ∧
     stack.Disjoint scratch ∧ (gammaOf s = 2 ^ 17 ∨ gammaOf s = 2 ^ 19)
   post s s' :=
     PolyIs s'.mem (s.gpr .x2) (toRq (bitUnpack (H (bytesAt s.mem (s.gpr .x0) 66)
@@ -503,7 +503,7 @@ def emSat : State where
   wr := [⟨0x2000, 1024⟩, ⟨0x3000, 2048⟩]
 
 theorem expandMask_verifiedWith (v : Proof.Sha3.AArch64.Permutation) : Verified AArch64.target (Impl.MlDsa.AArch64.Sample.expandMaskWith v.callee)
-    (Proof.MlDsa.expandMaskContract AArch64.abi 16) :=
+    (Proof.MlDsa.expandMaskContract AArch64.abi 48) :=
   Verified.of_correct (ExpandMask.correctWith v) (ExpandMask.ctWith v)
     { pre := by sig_implies_pre [Proof.MlDsa.expandMaskContract, Proof.MlDsa.expandMaskSig, emK,
         AArch64.abi, AArch64.argRegs]

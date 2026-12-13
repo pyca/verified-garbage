@@ -27,7 +27,7 @@ theorem positiveSeed_ok {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params}
     (hp : Ok3 p) {σ s : State} (hs : PositiveID p S σ p.ℓ p.k p.k s) :
     WP isa (maskSeed keccak.callee) s (PositiveIK p S σ) := by
   obtain ⟨_,_,_,hc,hkeep,_,hsk⟩ := dChk_spec (dChk_ok hp)
-  refine WP.mono_syms (shake_ok hP.s16 hP.s64 hs.im.st.lay (by simp) hc)
+  refine WP.mono_syms (shake_ok hP.s48 hP.s64 hs.im.st.lay (by simp) hc)
     fun t ⟨hpt,_,hb⟩ hy => ⟨hs.step hpt hy hkeep (seedWrites_ok hp),?_⟩
   rw [hpt.pa (by decide),hb]
   simp only [List.map_cons,List.map_nil,List.flatten_cons,List.flatten_nil,List.append_nil]

@@ -13,13 +13,25 @@ What is generated and what is written by hand are told apart by directory:
   them, or add a file there. `lean/VerifiedGarbage/TCB/Go.lean` says what
   they hold. Each algorithm's functions are a package of their own, as in
   Go's `crypto/internal/fips140/`: the NIST curves' are
-  `internal/generated/nistec`, ML-KEM's (amd64 only) `internal/generated/mlkem`.
-  A package exports each function's dispatcher (`ECDHP384Auto`,
-  `MLKEM768EncapsAuto`). Which package an algorithm's functions are in is
+  `internal/generated/nistec`, ML-KEM's (amd64 only) `internal/generated/mlkem`,
+  ML-DSA's (amd64 only) `internal/generated/mldsa`. A package exports each
+  function's dispatcher (`ECDHP384Auto`, `MLKEM768EncapsAuto`,
+  `MLDSA65SignMessageAuto`). Which package an algorithm's functions are in is
   `packages` in `TCB/Go.lean`: a function of an algorithm it does not name
   is refused, so a new algorithm adds its package there.
+
 * Everywhere else, every file is written by hand: `internal/deps`, which the
   generated packages import, and the tests, `tests/`.
+
+## Indirect calls and `-spectre=ret`
+
+Some functions call others through a register (`CALL R11` on amd64,
+`CALL (R16)` on arm64), which the emitter writes as Go's instructions, so
+that the toolchain sees them; it refuses a call through memory, which Go's
+assembler cannot make a retpoline. So on amd64 the whole module builds with
+`-spectre=ret` (`-asmflags=all=-spectre=ret -gcflags=all=-spectre=ret`), with
+which Go's assembler makes each `CALL reg` a call of a retpoline thunk, as CI
+checks (`Lint` in the Go job). Go has no `-spectre=ret` on arm64.
 
 ## Using a generated package in another tree
 

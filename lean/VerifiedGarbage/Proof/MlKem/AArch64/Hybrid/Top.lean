@@ -441,19 +441,19 @@ open VG.Impl.MlKem.AArch64
 
 theorem keygen_unstrip {P : KemLay} {s : State}
  (h : KeyGen.Pre P (stripConsts constants s)) : KeyGen.Pre P s := by
- refine ⟨?_,h.wr,h.args,h.sp16,h.wf⟩
+ refine ⟨?_,h.wr,h.args,h.sp48,h.wf⟩
  exact List.mem_of_mem_take h.rd
 
 theorem kem_unstrip {P : KemLay} {L : Kem.Layout} {s : State}
  (h : Kem.Pre P L (stripConsts constants s)) : Kem.Pre P L s := by
- refine ⟨?_,h.wr,h.args,h.sp16,h.slots,h.scw,h.scl,h.wf⟩
+ refine ⟨?_,h.wr,h.args,h.sp48,h.slots,h.scw,h.scl,h.wf⟩
  intro b hb
  exact List.mem_of_mem_take (h.rd b hb)
 
 /-- Entry contracts keep the original mathematical postconditions and public
 input relation; the extra hypotheses describe emitted immutable tables. -/
 def entryContract (base : Contract isa) : Contract isa where
- pre s := base.pre (stripConsts constants s) ∧ ConstsOk constants 16 s
+ pre s := base.pre (stripConsts constants s) ∧ ConstsOk constants 48 s
  post := base.post
  pub s t := base.pub s t ∧ ∀c∈constants,s.syms c.1=t.syms c.1
 
@@ -528,7 +528,7 @@ def encapsAArch64S (P : KemLay) : Contract AArch64.isa where
 
 theorem preS {s : State} (h : (encapsAArch64S P).pre s) : (encapsAArch64 P).pre s ∧ Stk128 P (enL P) s := by
   obtain ⟨rd0, rd1, wr, d02, d03, d04, d12, d13, d14, d23, d24, d34, sp128, k0, k1, k2, k3, k4⟩ := h
-  have sub : Region.Sub ⟨s.sp - 16, 16⟩ (frame s.sp) := below_sub (by decide) (by decide)
+  have sub : Region.Sub ⟨s.sp - 48, 48⟩ (frame s.sp) := below_sub (by decide) (by decide)
   refine ⟨⟨rd0, rd1, wr, d02, d03, d04, d12, d13, d14, d23, d24, d34, by omega_using [sp128],
     k0.sub_left sub, k1.sub_left sub, k2.sub_left sub, k3.sub_left sub, k4.sub_left sub⟩, sp128, ?_⟩
   intro b hb
@@ -546,8 +546,8 @@ def entryContractS (base : Contract isa) : Contract isa where
   post := base.post
   pub s t := base.pub s t ∧ ∀c∈constants,s.syms c.1=t.syms c.1
 
-theorem consts16 {s : State} (h : ConstsOk constants 128 s) : ConstsOk constants 16 s ∧ TStk s := by
-  have sub : Region.Sub ⟨s.sp - BitVec.ofNat 64 16, 16⟩ (frame s.sp) := below_sub (by decide) (by decide)
+theorem consts16 {s : State} (h : ConstsOk constants 128 s) : ConstsOk constants 48 s ∧ TStk s := by
+  have sub : Region.Sub ⟨s.sp - BitVec.ofNat 64 48, 48⟩ (frame s.sp) := below_sub (by decide) (by decide)
   have st : ∀ t ∈ constRegs constants s, t.Disjoint (frame s.sp) := fun t ht =>
     (h.2.2.1 t ht).2.2 _ (by simp [abi, stackBelow])
   refine ⟨⟨h.1, h.2.1, fun t ht => ⟨(h.2.2.1 t ht).1, (h.2.2.1 t ht).2.1, fun r hr => ?_⟩, h.2.2.2⟩, ?_⟩

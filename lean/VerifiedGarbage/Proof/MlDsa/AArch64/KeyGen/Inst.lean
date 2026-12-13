@@ -69,21 +69,36 @@ variable {keccak : VG.Proof.Sha3.AArch64.Permutation}
 
 open VG VG.AArch64 VG.Impl.MlDsa.AArch64.KeyGen
 
-theorem prims_okWith : PrimsOk (primsWith keccak.callee) 16 where
-  s16 := Nat.le_refl _
+theorem prims_okWith : PrimsOk (primsWith keccak.callee) 48 where
+  s48 := Nat.le_refl _
   sl := by decide
   ntt := by
     have h := Arith.Neon.ntt_verified
     unfold Proof.MlDsa.nttContract Proof.MlDsa.inPlaceContract at h ⊢
     exact CalleeOk.of_verified (by decide) h (by decide) (by dsimp only [primsWith]; decide) (by dsimp only [primsWith]; lit_decide)
-  rejNtt := CalleeOk.of_verified (by decide) (Sample.rejNTT_verifiedWith keccak) (by decide) (by simp [primsWith, Sample.rejNTT_depth keccak]) (VG.Proof.MlDsa.AArch64.Sample.rejNTT_noDit keccak)
+  rejNtt := CalleeOk.of_verified (by decide) (Sample.rejNTT_verifiedWith keccak) (by decide) (by have := Sample.rejNTT_depth keccak; dsimp only [primsWith]; omega) (VG.Proof.MlDsa.AArch64.Sample.rejNTT_noDit keccak)
   rej3 := CalleeOk.of_verified (by decide) (Optimized.ResidentRej.three_verified keccak.callee.pairedSha3) (by decide)
-    (by simp only [primsWith,Optimized.ResidentRej.three_depth,Nat.mul_zero]; decide) (Optimized.ResidentRej.three_noDit _)
-  rej3Ret := Optimized.ResidentRej.three_ret _
-  ball := CalleeOk.of_verified (by decide) (Optimized.Ball.sampleInBall_verifiedWith keccak) (by decide) (by simp [primsWith, Optimized.Ball.codeWith_depth keccak]) (VG.Proof.MlDsa.AArch64.Optimized.Ball.codeWith_noDit keccak)
+    (by have := Optimized.ResidentRej.three_depth keccak.callee.pairedSha3; dsimp only [primsWith]; omega)
+    (Optimized.ResidentRej.three_noDit _)
+  rej3Ret := Optimized.ResidentRej.three_ret _ (by decide) (by decide)
+  ball := CalleeOk.of_verified (by decide) (Optimized.Ball.sampleInBall_verifiedWith keccak) (by decide) (by have := Optimized.Ball.codeWith_depth keccak; dsimp only [primsWith]; omega) (VG.Proof.MlDsa.AArch64.Optimized.Ball.codeWith_noDit keccak)
   normLt := CalleeOk.of_verified (by decide) Round.normLt_verified (by decide) (by dsimp only [primsWith]; decide) (by dsimp only [primsWith]; lit_decide)
   bitUnpack := CalleeOk.of_verified (by decide) Pack.bitUnpack_verified (by decide) (by dsimp only [primsWith]; decide) (by dsimp only [primsWith]; lit_decide)
   unpackT1 := CalleeOk.of_verified (by decide) Pack.unpackT1_verified (by decide) (by dsimp only [primsWith]; decide) (by dsimp only [primsWith]; lit_decide)
   hintUnpack := CalleeOk.of_verified (by decide) Pack.hintBitUnpack_verified (by decide) (by dsimp only [primsWith]; decide) (by dsimp only [primsWith]; lit_decide)
+
+/-! The primitives that call no permutation, with 16 bytes of stack, for the
+functions that call nothing else (preparing a key). -/
+
+theorem ntt_16 : CalleeOk 16 (primsWith keccak.callee).ntt (nttContract AArch64.abi 16) := by
+  have h := Arith.Neon.ntt_verified
+  unfold Proof.MlDsa.nttContract Proof.MlDsa.inPlaceContract at h ⊢
+  exact CalleeOk.of_verified (by decide) h (by decide) (by dsimp only [primsWith]; decide) (by dsimp only [primsWith]; lit_decide)
+
+theorem bitUnpack_16 : CalleeOk 16 (primsWith keccak.callee).bitUnpack (bitUnpackContract AArch64.abi 16) :=
+  CalleeOk.of_verified (by decide) Pack.bitUnpack_verified (by decide) (by dsimp only [primsWith]; decide) (by dsimp only [primsWith]; lit_decide)
+
+theorem unpackT1_16 : CalleeOk 16 (primsWith keccak.callee).unpackT1 (unpackT1Contract AArch64.abi 16) :=
+  CalleeOk.of_verified (by decide) Pack.unpackT1_verified (by decide) (by dsimp only [primsWith]; decide) (by dsimp only [primsWith]; lit_decide)
 
 end VG.Proof.MlDsa.AArch64.KeyGen

@@ -146,7 +146,11 @@ theorem BInvW.pairedP {w16 : Bool} {s₀ s t : State} (hp : Pre P L s₀) (hk : 
     rcases List.mem_append.mp hr with hr | hr
     · rcases List.mem_append.mp hr with hr | hr
       · simp only [Paired.stepWrites, List.mem_cons, List.not_mem_nil, or_false] at hr
-        rcases hr with rfl | rfl | rfl <;> exact safe_scr hp (by lom)
+        rcases hr with rfl | rfl | rfl | rfl
+        · exact safe_scr hp (by lom)
+        · exact safe_scr hp (by lom)
+        · exact safe_scr hp (by lom)
+        · exact safe_stk hp
       · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
         rcases hr with rfl | rfl
         · rw [stR_sc]; exact safe_scr hp (by lom)
@@ -205,7 +209,7 @@ theorem PInvW.callEntry {w16 : Bool} {s₀ s : State} {mA : Mem} {ρ : List Byte
     h.b.red, h.b.res⟩, h.fr, h.prf⟩
 
 theorem _root_.VG.Proof.MlKem.AArch64.Hybrid.MT3.callEntry {s₀ s : State} (h : MT3 P L s₀ s) : MT3 P L s₀ s.callEntry :=
-  ⟨⟨h.t.artifact, h.t.readable, h.t.apart⟩, h.stk⟩
+  ⟨⟨h.t.artifact, h.t.readable, h.t.apart, h.t.stk⟩, h.stk⟩
 
 /-- **A pair computing PRF outputs** `N₀`, …, `N₀ + m - 1`. -/
 theorem paired_stepP_link {s₀ s : State} (hp : Pre P L s₀) (hk : Stk128 P L s₀) {mA : Mem} {ρ : List Byte}
@@ -249,11 +253,12 @@ theorem paired_stepP_link {s₀ s : State} (hp : Pre P L s₀) (hk : Stk128 P L 
   · refine tb.frame post.keep.rd post.keep.wr sy fr fun r hr => ?_
     rcases List.mem_append.mp hr with hr | hr
     · rcases List.mem_append.mp hr with hr | hr
-      · exact .inl (pair_scratch hp he r hr)
+      · exact (pair_scratch hp he r hr).elim .inl fun h =>
+          .inr fun a ha => below_sub (sp := s₀.sp) (a := 32) (b := 128) (by decide) (by decide) a (h a ha)
       · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
         rcases hr with rfl | rfl
         · exact .inl (by rw [stR_sc]; exact scratch_sub hp (by lom))
-        · exact .inr rfl
+        · exact .inr fun _ h => h
     · rw [List.mem_singleton.mp hr, bufR_eq]; exact .inl (scratch_sub hp (by lom))
 
 /-- **A pair computing PRF outputs** `N₀`, …, `N₀ + m - 1`. -/
@@ -321,7 +326,7 @@ theorem singleton_stepQ {s₀ s : State} (hp : Pre P L s₀) {mA : Mem} {ρ : Li
 /-- `Paired.LastOutcomeW`, with the singleton's PRF outputs. -/
 structure LastOutcomeP (w16 : Bool) (B : List Byte) (p out R B₀ : Addr) (N₀ : Nat) (s t : State) : Prop where
   keep : Keep Paired.pairRegs s t
-  frame : Frame (fullWritesP p out B₀) s.mem t.mem
+  frame : Frame (fullWritesP p out B₀ s.sp) s.mem t.mem
   reduced : ReducedW (cw w16) t.mem out
   result : sampleNTT 280 B = none ∨ sampleNTT 280 B = some (polyAtW (cw w16) t.mem out)
   status : t.gpr .x24 = s.gpr .x24 &&& BitVec.ofNat 64 (if (sampleNTT 280 B).isSome then 1 else 0)
@@ -336,7 +341,7 @@ theorem LastPostP.outcome {w16 : Bool} {B : List Byte} {p out R B₀ : Addr} {N�
 
 /-- The singleton's writes, with its buffers. -/
 abbrev lastWritesM (P : KemLay) (L : Layout) (s₀ : State) (e N₀ : Nat) : List Region :=
-  fullWritesP (sA L s₀ SS) (aP L s₀ e) (sA L s₀ (Impl.MlKem.AArch64.Kem16P.bufOff (TP P) N₀))
+  fullWritesP (sA L s₀ SS) (aP L s₀ e) (sA L s₀ (Impl.MlKem.AArch64.Kem16P.bufOff (TP P) N₀)) s₀.sp
 
 theorem lastP_far {s₀ : State} (hp : Pre P L s₀) {e N₀ : Nat} (he : e < P.k * P.k)
     {o l : Nat} (hf : o + l ≤ SV P + 48)
@@ -357,14 +362,18 @@ theorem BInvW.singletonP {w16 : Bool} {s₀ s t : State} (hp : Pre P L s₀) {mA
       (sA L s₀ (Impl.MlKem.AArch64.Kem16P.bufOff (TP P) N₀)) N₀ s t) :
     BInvW w16 P L s₀ t.mem ρ (e + 1) t := by
   have hw := hp.wf
-  have fr : Frame (lastWritesM P L s₀ e N₀) s.mem t.mem := ht.frame
+  have fr : Frame (lastWritesM P L s₀ e N₀) s.mem t.mem := by
+    have f := ht.frame; rw [h.kb.sp] at f; exact f
   have old {i : Nat} (hi : i < e) := lastP_far hp he (o := AH + 1024 * i) (l := 1024) (N₀ := N₀)
     (by lom) (by constructor <;> lom) (.inl (by lom)) hN
   refine ⟨h.kb.frame ht.keep fr (by decide) ?_, Frame.refl _ _, ?_, ?_, ?_, ?_⟩
   · intro r hr
     rcases List.mem_append.mp hr with hr | hr
     · simp only [Paired.fullWrites, List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl <;> exact safe_scr hp (by lom)
+      rcases hr with rfl | rfl | rfl
+      · exact safe_scr hp (by lom)
+      · exact safe_scr hp (by lom)
+      · exact safe_stk hp
     · rw [List.mem_singleton.mp hr, bufR_eq]; exact safe_scr hp (by lom)
   · rw [bytesAt_frame fr (lastP_far hp he (o := SB) (l := 32) (by lom) (by constructor <;> lom)
       (.inl (by lom)) hN) (by decide)]
@@ -402,7 +411,10 @@ theorem singleton_stepP {s₀ s : State} (hp : Pre P L s₀) (hk : Stk128 P L s�
     ⟨cov_s hp h.b.kb (o := SS) (l := 2048) (by lom), cov_sr hp h.b.kb (o := RB) (l := 32) (by lom),
       sdisj hp (by lom) (by lom) (by lom), by rw [bR]; exact cov_s hp h.b.kb (by lom),
       by rw [bR]; exact sdisj hp (by lom) (by lom) (by lom),
-      by rw [bR]; exact sdisj hp (by lom) (by lom) (by lom)⟩
+      by rw [bR]; exact sdisj hp (by lom) (by lom) (by lom),
+      by rw [h.b.kb.sp]; exact Nat.le_trans (by decide) hp.sp48,
+      scr_stk hp h.b.kb (by lom), scr_stk hp h.b.kb (by lom),
+      by rw [bR]; exact scr_stk hp h.b.kb (by lom)⟩
   obtain ap : BufApart (sA L s₀ SS) (sA L s₀ SB) (aP L s₀ (P.k * P.k - 1)) (s.syms "VG_MLKEM_REJ_SHUFFLE")
       (sA L s₀ RB) (sA L s₀ (Impl.MlKem.AArch64.Kem16P.bufOff (TP P) N₀)) :=
     ⟨by rw [bR]; exact sdisj hp (by lom) (by lom) (by lom), by rw [bR]; exact sdisj hp (by lom) (by lom) (by lom),
@@ -413,7 +425,8 @@ theorem singleton_stepP {s₀ s : State} (hp : Pre P L s₀) (hk : Stk128 P L s�
     hk1 (by omega_arith) (e28 h.b.kb SS) (e28 h.b.kb SB) (e28 h.b.kb _) (fun j hj => ?_)
     (sdisj hp (by lom) (by lom) (by decide)) (sdisj hp (o₂ := AH + 1024 * (P.k * P.k - 1)) (l₂ := 1024)
       (by lom) (by lom) (by lom))
-    (singleton_context hp he h.b.kb tb.t) rfl (Hybrid.x24_bit h.b) lay ap (e28 h.b.kb RB) (e28 h.b.kb _))
+    (singleton_context hp he h.b.kb tb.t) rfl (Hybrid.x24_bit h.b) lay ap (e28 h.b.kb RB) (e28 h.b.kb _)
+    (scr_stk hp h.b.kb (o := SB) (l := 32) (by lom)))
     fun t ht sy => ?_
   · rw [ptr_add]
     exact in_R (cov_sr hp h.b.kb (o := SB) (l := 32) (by lom)) (k := 8 * j) (by omega_arith) (by omega_arith)
@@ -422,7 +435,8 @@ theorem singleton_stepP {s₀ s : State} (hp : Pre P L s₀) (hk : Stk128 P L s�
         matSeed ρ ((P.k * P.k - 1) / P.k) ((P.k * P.k - 1) % P.k) := by
       simp only [Paired.seedBytes, h.b.rho, matSeed]
     rw [seed] at post
-    have fr : Frame (lastWritesM P L s₀ (P.k * P.k - 1) N₀) s.mem t.mem := post.frame
+    have fr : Frame (lastWritesM P L s₀ (P.k * P.k - 1) N₀) s.mem t.mem := by
+      have f := post.frame; rw [h.b.kb.sp] at f; exact f
     refine ⟨⟨BInvW.singletonP hp he hN h.b post, h.fr.trans (fr.sub fun r hr => ?_), fun N hN' => ?_⟩,
       ⟨?_, by rw [sy]; exact tb.stk⟩, post.keep.get .x30⟩
     · rcases List.mem_append.mp hr with hr | hr
@@ -444,7 +458,7 @@ theorem singleton_stepP {s₀ s : State} (hp : Pre P L s₀) (hk : Stk128 P L s�
     · refine tb.t.frame post.keep.rd post.keep.wr sy fr fun r hr => ?_
       rcases List.mem_append.mp hr with hr | hr
       · exact last_scratch hp he r hr
-      · rw [List.mem_singleton.mp hr, bR]; exact scratch_sub hp (by lom)
+      · rw [List.mem_singleton.mp hr, bR]; exact .inl (scratch_sub hp (by lom))
 
 /-- `singleton_stepP`, called. -/
 theorem singleton_stepP_call {s₀ s : State} (hp : Pre P L s₀) (hk : Stk128 P L s₀) {mA : Mem} {ρ : List Byte}

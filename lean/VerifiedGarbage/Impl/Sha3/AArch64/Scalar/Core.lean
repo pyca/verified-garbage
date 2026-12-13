@@ -8,14 +8,15 @@ public import VerifiedGarbage.Impl.Sha3.AArch64.Callee
 # Keccak-f[1600] on AArch64, in general registers
 
 `core` (the internal function `vg_keccak_f1600_lanes`) is the 24 rounds on
-the lanes in their registers (`Round.lean`), with two free registers, `x16`
-and `x17`, and the spilled lanes in the 32 bytes at `x30`, which it takes from
-doubleword 0 of `v30` (the caller's working space). So it names no register but
-the lanes', `x16`, `x17` and `x30`, and none of them is `x28`, which Go's arm64
-keeps its `g` in at every instruction; spilling to memory rather than to vector
-registers keeps general-to-vector moves, which compete with the rotated logical
-operations for the same units, off the rounds. Its return address is in `v27`
-while it runs, and the address of the table of round constants in `v28`.
+the lanes in their registers (`Round.lean`), with three free registers, `x16`,
+`x17` and `x30`, and the spilled lanes in a frame of 32 bytes on the stack,
+at `[sp, #8k]`. So it names no register but the lanes', `x16`, `x17` and
+`x30`, and none of them is `x28`, which Go's arm64 keeps its `g` in at every
+instruction; spilling to memory rather than to vector registers keeps
+general-to-vector moves, which compete with the rotated logical operations for
+the same units, off the rounds, and addressing the frame by `sp` leaves `x30`
+free. Its return address is in `v27` while it runs, and the address of the
+table of round constants in `v28`.
 
 The functions around it keep the callee-saved registers they write (`x19`–`x27`
 and `x30`, not `x28`, which nothing here writes) in `v16–v25` and their own
@@ -35,11 +36,11 @@ namespace VG.Impl.Sha3.AArch64.Scalar
 open VG.AArch64
 open VG.Impl.Sha3.AArch64.RoundConstants (rcs sym)
 
-/-- The lanes spilled to the working space at `x30`. -/
+/-- The lanes spilled to the frame at `sp`. -/
 def conf : Conf where
-  temps := [.x16, .x17]
+  temps := [.x16, .x17, .x30]
   lazy := true
-  sp := ⟨fun k r => .str .x r .x30 (8 * k), fun k r => .ldr .x r .x30 (8 * k)⟩
+  sp := ⟨fun k r => .strSp r (8 * k), fun k r => .ldrSp r (8 * k)⟩
 
 /-- ι of round `r`. -/
 def iota (r : Nat) : List Instr :=
@@ -50,10 +51,11 @@ def fullRound (r : Nat) : List Instr := conf.round (r % 2) ++ iota r
 
 /-- The 24 rounds, as a function. -/
 def coreCode : List Instr :=
-  ([.vop (.dup .d2 .v27 .x30), .adrSym .x16 sym, .vop (.dup .d2 .v28 .x16), .umov .x .x30 .v30 0] : List Instr) ++
+  ([.vop (.dup .d2 .v27 .x30), .adrSym .x16 sym, .vop (.dup .d2 .v28 .x16)] : List Instr) ++
   (List.range 24).flatMap fullRound ++ ([.umov .x .x30 .v27 0] : List Instr)
 
-def core : Prog isa := .block coreCode
+/-- The rounds, in their frame. -/
+def core : Prog isa := .frame (.alloc 32) (.block coreCode) (.free 32)
 
 def coreName : String := "vg_keccak_f1600_lanes"
 
@@ -84,9 +86,9 @@ def load (b : Reg) (stride off : Nat) : List Instr := (List.range 25).flatMap fu
 /-- Store it. -/
 def store (b : Reg) (stride off : Nat) : List Instr := (List.range 25).flatMap fun i => storeLane b i (stride * i + off)
 
-/-- The permutation: `v29` and `v30` hold `state` and `scratch`. -/
+/-- The permutation: `v29` holds `state`. -/
 def permute : Prog isa :=
-  .seq (.block (save ++ [.vop (.dup .d2 .v29 .x0), .vop (.dup .d2 .v30 .x1), .umov .x .x16 .v29 0] ++ load .x16 8 0))
+  .seq (.block (save ++ [.vop (.dup .d2 .v29 .x0), .umov .x .x16 .v29 0] ++ load .x16 8 0))
   (.seq callCore (.block (([.umov .x .x16 .v29 0] : List Instr) ++ store .x16 8 0 ++ restore)))
 
 /-- Lane `i` of the data at `x16` XORed into the state. -/
@@ -118,7 +120,7 @@ def absorbStep : Prog isa :=
       .sub .x .x17 .x16 .x17, .lsr .x .x17 .x17 63]))))
 
 def absorbBlocks : Prog isa :=
-  .seq (.block (save ++ [.vop (.dup .d2 .v29 .x0), .vop (.dup .d2 .v30 .x4), .vop (.dup .d2 .v0 .x1),
+  .seq (.block (save ++ [.vop (.dup .d2 .v29 .x0), .vop (.dup .d2 .v0 .x1),
     .vop (.dup .d2 .v1 .x2), .vop (.dup .d2 .v2 .x3), .umov .x .x16 .v29 0] ++ load .x16 8 0))
   (.seq (.loop absorbStep (.zero .x .x17))
     (.block (([.umov .x .x16 .v29 0] : List Instr) ++ store .x16 8 0 ++ restore ++ ([.umov .x .x0 .v2 0] : List Instr))))

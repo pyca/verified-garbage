@@ -233,7 +233,7 @@ theorem gStep_ok (hash : FixedHash.HashFn) {nm : String}
         · exact mu.t.apart.sub_right (scratch_sub hp (o := RB) (l := 32) (by lom))
   exact ⟨⟨hv.key, hv.r, hv.m⟩, ⟨hv.b, Frame.refl _ _, fun N hN => absurd hN (Nat.not_lt_zero _)⟩,
     ⟨by rw [sv]; exact art, by rw [sv, hv.b.kb.rd, hv.b.kb.wr, ← hu.b.kb.rd, ← hu.b.kb.wr]; exact mu.t.readable,
-      by rw [sv]; exact mu.t.apart⟩, by rw [sv]; exact mu.stk⟩
+      by rw [sv]; exact mu.t.apart, by rw [sv]; exact mu.t.stk⟩, by rw [sv]; exact mu.stk⟩
 
 /-- **The encapsulation computing PRF outputs in the matrix is correct.** -/
 theorem using_correctP (hash : FixedHash.HashFn) {nm : String} (valid : PrfValidW P (enL P) prf nm)
@@ -741,30 +741,30 @@ theorem matrixP768_depth (v : Proof.Sha3.AArch64.Permutation) :
     (Impl.MlKem.AArch64.Kem16P.matrixP sha3 lay768 (Impl.MlKem.AArch64.Hybrid.ekSrc lay768)
       (Impl.MlKem.AArch64.Kem16P.gAt (fixedHash v.callee))).aarch64Depth ≤ 8 := by
   cases sha3
-  · exact Code.aarch64Depth_le_of_fillHoles (n := v.callee.name)
+  · exact Code.aarch64Depth_le_of_fillHoles_le (d := 6) (n := v.callee.name)
         (e := Impl.MlKem.AArch64.Kem16P.matrixP false lay768 (Impl.MlKem.AArch64.Hybrid.ekSrc lay768)
           (Impl.MlKem.AArch64.Kem16P.gAt (fixedHash hole)))
-        (by kernel_rfl) (Proof.Sha3.AArch64.fdepth_of_noFrames v.noFrames) (by decide +kernel)
-  · exact Code.aarch64Depth_le_of_fillHoles (n := v.callee.name)
+        (by kernel_rfl) v.depth (by decide +kernel)
+  · exact Code.aarch64Depth_le_of_fillHoles_le (d := 6) (n := v.callee.name)
         (e := Impl.MlKem.AArch64.Kem16P.matrixP true lay768 (Impl.MlKem.AArch64.Hybrid.ekSrc lay768)
           (Impl.MlKem.AArch64.Kem16P.gAt (fixedHash hole)))
-        (by kernel_rfl) (Proof.Sha3.AArch64.fdepth_of_noFrames v.noFrames) (by decide +kernel)
+        (by kernel_rfl) v.depth (by decide +kernel)
 
 theorem matrixP1024_depth (v : Proof.Sha3.AArch64.Permutation) :
     (Impl.MlKem.AArch64.Kem16P.matrixP sha3 Impl.MlKem1024.AArch64.lay1024
       (Impl.MlKem.AArch64.Hybrid.ekSrc Impl.MlKem1024.AArch64.lay1024)
       (Impl.MlKem.AArch64.Kem16P.gAt (fixedHash v.callee))).aarch64Depth ≤ 8 := by
   cases sha3
-  · exact Code.aarch64Depth_le_of_fillHoles (n := v.callee.name)
+  · exact Code.aarch64Depth_le_of_fillHoles_le (d := 6) (n := v.callee.name)
         (e := Impl.MlKem.AArch64.Kem16P.matrixP false Impl.MlKem1024.AArch64.lay1024
           (Impl.MlKem.AArch64.Hybrid.ekSrc Impl.MlKem1024.AArch64.lay1024)
           (Impl.MlKem.AArch64.Kem16P.gAt (fixedHash hole)))
-        (by kernel_rfl) (Proof.Sha3.AArch64.fdepth_of_noFrames v.noFrames) (by decide +kernel)
-  · exact Code.aarch64Depth_le_of_fillHoles (n := v.callee.name)
+        (by kernel_rfl) v.depth (by decide +kernel)
+  · exact Code.aarch64Depth_le_of_fillHoles_le (d := 6) (n := v.callee.name)
         (e := Impl.MlKem.AArch64.Kem16P.matrixP true Impl.MlKem1024.AArch64.lay1024
           (Impl.MlKem.AArch64.Hybrid.ekSrc Impl.MlKem1024.AArch64.lay1024)
           (Impl.MlKem.AArch64.Kem16P.gAt (fixedHash hole)))
-        (by kernel_rfl) (Proof.Sha3.AArch64.fdepth_of_noFrames v.noFrames) (by decide +kernel)
+        (by kernel_rfl) v.depth (by decide +kernel)
 
 /-! ## ML-KEM-768 -/
 
@@ -2298,122 +2298,122 @@ frames. -/
 theorem keyGenM768_depth :
     16 * (Impl.MlKem.AArch64.Kem16P.keyGenM sha3 (fixedHash v.callee) v.callee Impl.MlKem.AArch64.lay768).aarch64Depth ≤ 128 := by
   cases sha3
-  · exact depth128 (Code.aarch64Depth_le_of_fillHoles (n := v.callee.name)
+  · exact depth128 (Code.aarch64Depth_le_of_fillHoles_le (d := 6) (n := v.callee.name)
         (e := Impl.MlKem.AArch64.Kem16P.keyGenM false (fixedHash hole) hole Impl.MlKem.AArch64.lay768)
-        (by kernel_rfl) (Proof.Sha3.AArch64.fdepth_of_noFrames v.noFrames) (by decide +kernel))
-  · exact depth128 (Code.aarch64Depth_le_of_fillHoles (n := v.callee.name)
+        (by kernel_rfl) v.depth (by decide +kernel))
+  · exact depth128 (Code.aarch64Depth_le_of_fillHoles_le (d := 6) (n := v.callee.name)
         (e := Impl.MlKem.AArch64.Kem16P.keyGenM true (fixedHash hole) hole Impl.MlKem.AArch64.lay768)
-        (by kernel_rfl) (Proof.Sha3.AArch64.fdepth_of_noFrames v.noFrames) (by decide +kernel))
+        (by kernel_rfl) v.depth (by decide +kernel))
 
 theorem keyGenM1024_depth :
     16 * (Impl.MlKem.AArch64.Kem16P.keyGenM sha3 (fixedHash v.callee) v.callee Impl.MlKem1024.AArch64.lay1024).aarch64Depth ≤ 128 := by
   cases sha3
-  · exact depth128 (Code.aarch64Depth_le_of_fillHoles (n := v.callee.name)
+  · exact depth128 (Code.aarch64Depth_le_of_fillHoles_le (d := 6) (n := v.callee.name)
         (e := Impl.MlKem.AArch64.Kem16P.keyGenM false (fixedHash hole) hole Impl.MlKem1024.AArch64.lay1024)
-        (by kernel_rfl) (Proof.Sha3.AArch64.fdepth_of_noFrames v.noFrames) (by decide +kernel))
-  · exact depth128 (Code.aarch64Depth_le_of_fillHoles (n := v.callee.name)
+        (by kernel_rfl) v.depth (by decide +kernel))
+  · exact depth128 (Code.aarch64Depth_le_of_fillHoles_le (d := 6) (n := v.callee.name)
         (e := Impl.MlKem.AArch64.Kem16P.keyGenM true (fixedHash hole) hole Impl.MlKem1024.AArch64.lay1024)
-        (by kernel_rfl) (Proof.Sha3.AArch64.fdepth_of_noFrames v.noFrames) (by decide +kernel))
+        (by kernel_rfl) v.depth (by decide +kernel))
 
 theorem encapsP768_depth :
     16 * (Impl.MlKem.AArch64.Kem16P.encaps sha3 (fixedHash v.callee) (prfW v.callee) Impl.MlKem.AArch64.lay768).aarch64Depth ≤ 128 := by
   cases sha3
-  · exact depth128 (Code.aarch64Depth_le_of_fillHoles (n := v.callee.name)
+  · exact depth128 (Code.aarch64Depth_le_of_fillHoles_le (d := 6) (n := v.callee.name)
         (e := Impl.MlKem.AArch64.Kem16P.encaps false (fixedHash hole) (prfW hole) Impl.MlKem.AArch64.lay768)
-        (by kernel_rfl) (Proof.Sha3.AArch64.fdepth_of_noFrames v.noFrames) (by decide +kernel))
-  · exact depth128 (Code.aarch64Depth_le_of_fillHoles (n := v.callee.name)
+        (by kernel_rfl) v.depth (by decide +kernel))
+  · exact depth128 (Code.aarch64Depth_le_of_fillHoles_le (d := 6) (n := v.callee.name)
         (e := Impl.MlKem.AArch64.Kem16P.encaps true (fixedHash hole) (prfW hole) Impl.MlKem.AArch64.lay768)
-        (by kernel_rfl) (Proof.Sha3.AArch64.fdepth_of_noFrames v.noFrames) (by decide +kernel))
+        (by kernel_rfl) v.depth (by decide +kernel))
 
 theorem encapsHP768_depth :
     16 * (Impl.MlKem.AArch64.Kem16P.encapsH sha3 (fixedHash v.callee) (prfW v.callee) Impl.MlKem.AArch64.lay768).aarch64Depth ≤ 128 := by
   cases sha3
-  · exact depth128 (Code.aarch64Depth_le_of_fillHoles (n := v.callee.name)
+  · exact depth128 (Code.aarch64Depth_le_of_fillHoles_le (d := 6) (n := v.callee.name)
         (e := Impl.MlKem.AArch64.Kem16P.encapsH false (fixedHash hole) (prfW hole) Impl.MlKem.AArch64.lay768)
-        (by kernel_rfl) (Proof.Sha3.AArch64.fdepth_of_noFrames v.noFrames) (by decide +kernel))
-  · exact depth128 (Code.aarch64Depth_le_of_fillHoles (n := v.callee.name)
+        (by kernel_rfl) v.depth (by decide +kernel))
+  · exact depth128 (Code.aarch64Depth_le_of_fillHoles_le (d := 6) (n := v.callee.name)
         (e := Impl.MlKem.AArch64.Kem16P.encapsH true (fixedHash hole) (prfW hole) Impl.MlKem.AArch64.lay768)
-        (by kernel_rfl) (Proof.Sha3.AArch64.fdepth_of_noFrames v.noFrames) (by decide +kernel))
+        (by kernel_rfl) v.depth (by decide +kernel))
 
 theorem encapsG768_depth :
     16 * (Impl.MlKem.AArch64.Kem16P.encapsG sha3 (prfW v.callee) Impl.MlKem.AArch64.lay768).aarch64Depth ≤ 128 := by
   cases sha3
-  · exact depth128 (Code.aarch64Depth_le_of_fillHoles (n := v.callee.name)
+  · exact depth128 (Code.aarch64Depth_le_of_fillHoles_le (d := 6) (n := v.callee.name)
         (e := Impl.MlKem.AArch64.Kem16P.encapsG false (prfW hole) Impl.MlKem.AArch64.lay768)
-        (by kernel_rfl) (Proof.Sha3.AArch64.fdepth_of_noFrames v.noFrames) (by decide +kernel))
-  · exact depth128 (Code.aarch64Depth_le_of_fillHoles (n := v.callee.name)
+        (by kernel_rfl) v.depth (by decide +kernel))
+  · exact depth128 (Code.aarch64Depth_le_of_fillHoles_le (d := 6) (n := v.callee.name)
         (e := Impl.MlKem.AArch64.Kem16P.encapsG true (prfW hole) Impl.MlKem.AArch64.lay768)
-        (by kernel_rfl) (Proof.Sha3.AArch64.fdepth_of_noFrames v.noFrames) (by decide +kernel))
+        (by kernel_rfl) v.depth (by decide +kernel))
 
 theorem encapsHG768_depth :
     16 * (Impl.MlKem.AArch64.Kem16P.encapsHG sha3 (prfW v.callee) Impl.MlKem.AArch64.lay768).aarch64Depth ≤ 128 := by
   cases sha3
-  · exact depth128 (Code.aarch64Depth_le_of_fillHoles (n := v.callee.name)
+  · exact depth128 (Code.aarch64Depth_le_of_fillHoles_le (d := 6) (n := v.callee.name)
         (e := Impl.MlKem.AArch64.Kem16P.encapsHG false (prfW hole) Impl.MlKem.AArch64.lay768)
-        (by kernel_rfl) (Proof.Sha3.AArch64.fdepth_of_noFrames v.noFrames) (by decide +kernel))
-  · exact depth128 (Code.aarch64Depth_le_of_fillHoles (n := v.callee.name)
+        (by kernel_rfl) v.depth (by decide +kernel))
+  · exact depth128 (Code.aarch64Depth_le_of_fillHoles_le (d := 6) (n := v.callee.name)
         (e := Impl.MlKem.AArch64.Kem16P.encapsHG true (prfW hole) Impl.MlKem.AArch64.lay768)
-        (by kernel_rfl) (Proof.Sha3.AArch64.fdepth_of_noFrames v.noFrames) (by decide +kernel))
+        (by kernel_rfl) v.depth (by decide +kernel))
 
 theorem decapsM768_depth :
     16 * (Impl.MlKem.AArch64.Kem16P.decapsM sha3 (fixedHash v.callee) (prfW v.callee) v.callee Impl.MlKem.AArch64.lay768).aarch64Depth ≤ 128 := by
   cases sha3
-  · exact depth128 (Code.aarch64Depth_le_of_fillHoles (n := v.callee.name)
+  · exact depth128 (Code.aarch64Depth_le_of_fillHoles_le (d := 6) (n := v.callee.name)
         (e := Impl.MlKem.AArch64.Kem16P.decapsM false (fixedHash hole) (prfW hole) hole Impl.MlKem.AArch64.lay768)
-        (by kernel_rfl) (Proof.Sha3.AArch64.fdepth_of_noFrames v.noFrames) (by decide +kernel))
-  · exact depth128 (Code.aarch64Depth_le_of_fillHoles (n := v.callee.name)
+        (by kernel_rfl) v.depth (by decide +kernel))
+  · exact depth128 (Code.aarch64Depth_le_of_fillHoles_le (d := 6) (n := v.callee.name)
         (e := Impl.MlKem.AArch64.Kem16P.decapsM true (fixedHash hole) (prfW hole) hole Impl.MlKem.AArch64.lay768)
-        (by kernel_rfl) (Proof.Sha3.AArch64.fdepth_of_noFrames v.noFrames) (by decide +kernel))
+        (by kernel_rfl) v.depth (by decide +kernel))
 
 theorem decapsM1024_depth :
     16 * (Impl.MlKem.AArch64.Kem16P.decapsM sha3 (fixedHash v.callee) (prfW v.callee) v.callee Impl.MlKem1024.AArch64.lay1024).aarch64Depth ≤ 128 := by
   cases sha3
-  · exact depth128 (Code.aarch64Depth_le_of_fillHoles (n := v.callee.name)
+  · exact depth128 (Code.aarch64Depth_le_of_fillHoles_le (d := 6) (n := v.callee.name)
         (e := Impl.MlKem.AArch64.Kem16P.decapsM false (fixedHash hole) (prfW hole) hole Impl.MlKem1024.AArch64.lay1024)
-        (by kernel_rfl) (Proof.Sha3.AArch64.fdepth_of_noFrames v.noFrames) (by decide +kernel))
-  · exact depth128 (Code.aarch64Depth_le_of_fillHoles (n := v.callee.name)
+        (by kernel_rfl) v.depth (by decide +kernel))
+  · exact depth128 (Code.aarch64Depth_le_of_fillHoles_le (d := 6) (n := v.callee.name)
         (e := Impl.MlKem.AArch64.Kem16P.decapsM true (fixedHash hole) (prfW hole) hole Impl.MlKem1024.AArch64.lay1024)
-        (by kernel_rfl) (Proof.Sha3.AArch64.fdepth_of_noFrames v.noFrames) (by decide +kernel))
+        (by kernel_rfl) v.depth (by decide +kernel))
 
 theorem keyGenP1024_depth :
     16 * (Impl.MlKem.AArch64.Kem16P.keyGen sha3 (fixedHash v.callee) v.callee Impl.MlKem1024.AArch64.lay1024).aarch64Depth ≤ 128 := by
   cases sha3
-  · exact depth128 (Code.aarch64Depth_le_of_fillHoles (n := v.callee.name)
+  · exact depth128 (Code.aarch64Depth_le_of_fillHoles_le (d := 6) (n := v.callee.name)
         (e := Impl.MlKem.AArch64.Kem16P.keyGen false (fixedHash hole) hole Impl.MlKem1024.AArch64.lay1024)
-        (by kernel_rfl) (Proof.Sha3.AArch64.fdepth_of_noFrames v.noFrames) (by decide +kernel))
-  · exact depth128 (Code.aarch64Depth_le_of_fillHoles (n := v.callee.name)
+        (by kernel_rfl) v.depth (by decide +kernel))
+  · exact depth128 (Code.aarch64Depth_le_of_fillHoles_le (d := 6) (n := v.callee.name)
         (e := Impl.MlKem.AArch64.Kem16P.keyGen true (fixedHash hole) hole Impl.MlKem1024.AArch64.lay1024)
-        (by kernel_rfl) (Proof.Sha3.AArch64.fdepth_of_noFrames v.noFrames) (by decide +kernel))
+        (by kernel_rfl) v.depth (by decide +kernel))
 
 theorem encapsP1024_depth :
     16 * (Impl.MlKem.AArch64.Kem16P.encaps sha3 (fixedHash v.callee) (prfW v.callee) Impl.MlKem1024.AArch64.lay1024).aarch64Depth ≤ 128 := by
   cases sha3
-  · exact depth128 (Code.aarch64Depth_le_of_fillHoles (n := v.callee.name)
+  · exact depth128 (Code.aarch64Depth_le_of_fillHoles_le (d := 6) (n := v.callee.name)
         (e := Impl.MlKem.AArch64.Kem16P.encaps false (fixedHash hole) (prfW hole) Impl.MlKem1024.AArch64.lay1024)
-        (by kernel_rfl) (Proof.Sha3.AArch64.fdepth_of_noFrames v.noFrames) (by decide +kernel))
-  · exact depth128 (Code.aarch64Depth_le_of_fillHoles (n := v.callee.name)
+        (by kernel_rfl) v.depth (by decide +kernel))
+  · exact depth128 (Code.aarch64Depth_le_of_fillHoles_le (d := 6) (n := v.callee.name)
         (e := Impl.MlKem.AArch64.Kem16P.encaps true (fixedHash hole) (prfW hole) Impl.MlKem1024.AArch64.lay1024)
-        (by kernel_rfl) (Proof.Sha3.AArch64.fdepth_of_noFrames v.noFrames) (by decide +kernel))
+        (by kernel_rfl) v.depth (by decide +kernel))
 
 theorem encapsHP1024_depth :
     16 * (Impl.MlKem.AArch64.Kem16P.encapsH sha3 (fixedHash v.callee) (prfW v.callee) Impl.MlKem1024.AArch64.lay1024).aarch64Depth ≤ 128 := by
   cases sha3
-  · exact depth128 (Code.aarch64Depth_le_of_fillHoles (n := v.callee.name)
+  · exact depth128 (Code.aarch64Depth_le_of_fillHoles_le (d := 6) (n := v.callee.name)
         (e := Impl.MlKem.AArch64.Kem16P.encapsH false (fixedHash hole) (prfW hole) Impl.MlKem1024.AArch64.lay1024)
-        (by kernel_rfl) (Proof.Sha3.AArch64.fdepth_of_noFrames v.noFrames) (by decide +kernel))
-  · exact depth128 (Code.aarch64Depth_le_of_fillHoles (n := v.callee.name)
+        (by kernel_rfl) v.depth (by decide +kernel))
+  · exact depth128 (Code.aarch64Depth_le_of_fillHoles_le (d := 6) (n := v.callee.name)
         (e := Impl.MlKem.AArch64.Kem16P.encapsH true (fixedHash hole) (prfW hole) Impl.MlKem1024.AArch64.lay1024)
-        (by kernel_rfl) (Proof.Sha3.AArch64.fdepth_of_noFrames v.noFrames) (by decide +kernel))
+        (by kernel_rfl) v.depth (by decide +kernel))
 
 theorem decapsP1024_depth :
     16 * (Impl.MlKem.AArch64.Kem16P.decaps sha3 (fixedHash v.callee) (prfW v.callee) Impl.MlKem1024.AArch64.lay1024).aarch64Depth ≤ 128 := by
   cases sha3
-  · exact depth128 (Code.aarch64Depth_le_of_fillHoles (n := v.callee.name)
+  · exact depth128 (Code.aarch64Depth_le_of_fillHoles_le (d := 6) (n := v.callee.name)
         (e := Impl.MlKem.AArch64.Kem16P.decaps false (fixedHash hole) (prfW hole) Impl.MlKem1024.AArch64.lay1024)
-        (by kernel_rfl) (Proof.Sha3.AArch64.fdepth_of_noFrames v.noFrames) (by decide +kernel))
-  · exact depth128 (Code.aarch64Depth_le_of_fillHoles (n := v.callee.name)
+        (by kernel_rfl) v.depth (by decide +kernel))
+  · exact depth128 (Code.aarch64Depth_le_of_fillHoles_le (d := 6) (n := v.callee.name)
         (e := Impl.MlKem.AArch64.Kem16P.decaps true (fixedHash hole) (prfW hole) Impl.MlKem1024.AArch64.lay1024)
-        (by kernel_rfl) (Proof.Sha3.AArch64.fdepth_of_noFrames v.noFrames) (by decide +kernel))
+        (by kernel_rfl) v.depth (by decide +kernel))
 
 /-! Each indirect call the paired instances make is of one function. -/
 

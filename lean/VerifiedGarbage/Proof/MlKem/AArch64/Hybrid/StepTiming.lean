@@ -52,11 +52,14 @@ structure CallLay (p q st : Addr) (s : State) : Prop where
   d12 : (stR st).Disjoint (callR q)
   f2 : (frame s.sp).Disjoint (callR q)
   cov : Covers [pairR p, stR st, callR q] s.wr
+  sp : 128 ≤ s.sp.toNat
+  f0 : (frame s.sp).Disjoint (pairR p)
+  f1 : (frame s.sp).Disjoint (stR st)
 
 theorem CallLay.frame {p q st : Addr} {s t : State} (h : CallLay p q st s) (hw : t.wr = s.wr)
     (hsp : t.sp = s.sp) : CallLay p q st t := by
-  refine ⟨h.hq, h.d01, h.d02, h.d12, ?_, ?_⟩ <;> simp only [hw, hsp]
-  exacts [h.f2, h.cov]
+  refine ⟨h.hq, h.d01, h.d02, h.d12, ?_, ?_, ?_, ?_, ?_⟩ <;> simp only [hw, hsp]
+  exacts [h.f2, h.cov, h.sp, h.f0, h.f1]
 
 /-- The call's set-up. -/
 def preCode : List Instr :=
@@ -104,10 +107,15 @@ theorem kpre {s s₄ : State} {p q st : Addr} (h : CallLay p q st s) (h₄ : Pre
   have e0 := ent_gpr s₄ [] [pairR p, stR st, scrR q] (r := .x0) (by decide)
   have e1 := ent_gpr s₄ [] [pairR p, stR st, scrR q] (r := .x1) (by decide)
   have e2 := ent_gpr s₄ [] [pairR p, stR st, scrR q] (r := .x2) (by decide)
-  refine ⟨rfl, by simp only [State.withRegions_wr, e0, e1, e2, h₄.x0, h₄.x1, h₄.x2], ?_, ?_, ?_⟩
+  have hk : Region.Sub ⟨s.sp - 32, 32⟩ (frame s.sp) :=
+    below_sub (sp := s.sp) (a := 32) (b := 128) (by decide) (by decide)
+  refine ⟨rfl, by simp only [State.withRegions_wr, e0, e1, e2, h₄.x0, h₄.x1, h₄.x2], ?_, ?_, ?_, ?_, ?_, ?_⟩
   · rw [e0, e1, h₄.x0, h₄.x1]; exact h.d01
   · rw [e0, e2, h₄.x0, h₄.x2]; exact h.d02.sub_right hscr
   · rw [e1, e2, h₄.x1, h₄.x2]; exact h.d12.sub_right hscr
+  · simp only [State.withRegions_sp, State.callEntry_sp, h₄.sp]; have := h.sp; omega
+  · simp only [State.withRegions_sp, State.callEntry_sp, h₄.sp]; rw [e0, h₄.x0]; exact (h.f0.sub_left hk).symm
+  · simp only [State.withRegions_sp, State.callEntry_sp, h₄.sp]; rw [e1, h₄.x1]; exact (h.f1.sub_left hk).symm
 
 theorem call_covers {p q st : Addr} {X : List Region} (hcov : Covers [pairR p, stR st, callR q] X) :
     Covers [pairR p, stR st, scrR q] X :=
@@ -158,7 +166,7 @@ theorem x3call_relCT {σ₁ σ₂ : State} {p q st : Addr} (h₁ : CallLay p q s
 
 theorem StepLay.callLay {S : Impl.MlKem.AArch64.Hybrid.HSrc} {p a b e st : Addr} {s : State}
     (h : StepLay S p a b e st s) : CallLay p (p + 1536) st s :=
-  ⟨rfl, h.dPS, h.dPC, h.dSC, h.fC, h.cov⟩
+  ⟨rfl, h.dPS, h.dPC, h.dSC, h.fC, h.cov, h.sp, h.fP, h.fS⟩
 
 theorem regEq {a b c e : Addr} (h₁ : a + c = e) (h₂ : b + c = e) : a = b := by
   have h := congrArg (· - c) (h₁.trans h₂.symm)
@@ -246,8 +254,10 @@ theorem step3_relCT (S : Impl.MlKem.AArch64.Hybrid.HSrc) (hS : SrcOk S) {σ₁ �
   have u28₁ : u₁.gpr .x27 = st := by rw [ku₁.get .x27, h28₁]
   have u28₂ : u₂.gpr .x27 = st := by rw [ku₂.get .x27, h28₂]
   refine rel_seq (x3call_relCT (sha3 := sha3) c₁ c₂ u19₁ u19₂ u28₁ u28₂ (by rw [ku₁.sp, ku₂.sp, sp]))
-    (x3call_ok (sha3 := sha3) (S := stateAt u₁.mem st) u19₁ c₁.hq u28₁ pu₁ rfl c₁.d01 c₁.d02 c₁.d12 c₁.f2 c₁.cov)
-    (x3call_ok (sha3 := sha3) (S := stateAt u₂.mem st) u19₂ c₂.hq u28₂ pu₂ rfl c₂.d01 c₂.d02 c₂.d12 c₂.f2 c₂.cov)
+    (x3call_ok (sha3 := sha3) (S := stateAt u₁.mem st) u19₁ c₁.hq u28₁ pu₁ rfl c₁.d01 c₁.d02 c₁.d12 c₁.f2 c₁.cov
+      c₁.sp c₁.f0 c₁.f1)
+    (x3call_ok (sha3 := sha3) (S := stateAt u₂.mem st) u19₂ c₂.hq u28₂ pu₂ rfl c₂.d01 c₂.d02 c₂.d12 c₂.f2 c₂.cov
+      c₂.sp c₂.f0 c₂.f1)
     fun v₁ v₂ ⟨kv₁, _⟩ ⟨kv₂, _⟩ => ?_
   have k₁ := ku₁.trans kv₁
   have k₂ := ku₂.trans kv₂

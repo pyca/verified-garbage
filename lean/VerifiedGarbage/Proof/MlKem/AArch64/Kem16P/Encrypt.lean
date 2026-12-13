@@ -652,7 +652,7 @@ theorem kA_atX19 (s₀ : State) (v : BitVec 64) : kA (atX19 s₀ v) = kA s₀ :=
   rcases b with _ | _ | _ | _ | _ | b <;> simp [argReg]
 
 theorem pre_atX19 {s₀ : State} (hp : Pre P L s₀) (v : BitVec 64) : Pre P L (atX19 s₀ v) :=
-  ⟨by rw [kA_atX19]; exact hp.rd, by rw [kA_atX19]; exact hp.wr, by rw [kA_atX19]; exact hp.args, hp.sp16,
+  ⟨by rw [kA_atX19]; exact hp.rd, by rw [kA_atX19]; exact hp.wr, by rw [kA_atX19]; exact hp.args, hp.sp48,
     hp.slots, hp.scw, hp.scl, hp.wf⟩
 
 theorem sM_atX19 (s₀ : State) (v : BitVec 64) : sM P L (atX19 s₀ v) = sM P L s₀ := by
@@ -873,7 +873,7 @@ theorem encrypt_rest_sharedWith {s₀ s : State} (hp : Pre P L s₀) (hr : Noise
     (ht : Dot.GammaArtifact s.mem (s.syms "VG_MLKEM_GAMMA"))
     (hcT : Covers [⟨s.syms "VG_MLKEM_GAMMA",512⟩] (s.rd++s.wr))
     (hq : ∀ q ∈ s.wr, (⟨s.syms "VG_MLKEM_GAMMA",512⟩ : Region).Disjoint q)
-    (hst : (⟨s.syms "VG_MLKEM_GAMMA",512⟩ : Region).Disjoint (below s.sp 16))
+    (hst : (⟨s.syms "VG_MLKEM_GAMMA",512⟩ : Region).Disjoint (below s.sp 48))
     (hprf : ∀ N < min n (Impl.MlKem.AArch64.Kem16P.prfs P), PrfAt P L s₀ s.mem s.mem N)
     {s₁ : State} {pre : Prog isa}
     (hpre : WP isa pre s₁ fun t => t.gpr .x0 = kA s₀ (L.slot kE) + BitVec.ofNat 64 eo ∧
@@ -979,7 +979,7 @@ theorem encrypt_rest_shared {s₀ s : State} (hp : Pre P L s₀) (hr : Noise.Roo
     (ht : Dot.GammaArtifact s.mem (s.syms "VG_MLKEM_GAMMA"))
     (hcT : Covers [⟨s.syms "VG_MLKEM_GAMMA",512⟩] (s.rd++s.wr))
     (hq : ∀ q ∈ s.wr, (⟨s.syms "VG_MLKEM_GAMMA",512⟩ : Region).Disjoint q)
-    (hst : (⟨s.syms "VG_MLKEM_GAMMA",512⟩ : Region).Disjoint (below s.sp 16))
+    (hst : (⟨s.syms "VG_MLKEM_GAMMA",512⟩ : Region).Disjoint (below s.sp 48))
     (hprf : ∀ N < min n (Impl.MlKem.AArch64.Kem16P.prfs P), PrfAt P L s₀ s.mem s.mem N)
     (hE : min n (Impl.MlKem.AArch64.Kem16P.prfs P) ≤ 2 * P.k → PolyIsW 16 s.mem (sA L s₀ (EP P)) (cbd rv (2 * P.k))) :
     WP isa (.seq (.block (Impl.MlKem.AArch64.ptrTo .x0 (slotReg kE) eo ++ Impl.MlKem.AArch64.ptrTo .x1 (slotReg kC) co))
@@ -1006,7 +1006,7 @@ theorem encrypt_rest_sharedLd {s₀ s : State} (hp : Pre P L s₀) (hr : Noise.R
     (ht : Dot.GammaArtifact s.mem (s.syms "VG_MLKEM_GAMMA"))
     (hcT : Covers [⟨s.syms "VG_MLKEM_GAMMA",512⟩] (s.rd++s.wr))
     (hq : ∀ q ∈ s.wr, (⟨s.syms "VG_MLKEM_GAMMA",512⟩ : Region).Disjoint q)
-    (hst : (⟨s.syms "VG_MLKEM_GAMMA",512⟩ : Region).Disjoint (below s.sp 16))
+    (hst : (⟨s.syms "VG_MLKEM_GAMMA",512⟩ : Region).Disjoint (below s.sp 48))
     (hprf : ∀ N < min n (Impl.MlKem.AArch64.Kem16P.prfs P), PrfAt P L s₀ s.mem s.mem N)
     (hE : min n (Impl.MlKem.AArch64.Kem16P.prfs P) ≤ 2 * P.k → PolyIsW 16 s.mem (sA L s₀ (EP P)) (cbd rv (2 * P.k))) :
     WP isa (.seq (.block [.ldr .x .x1 .x27 (A2 P)]) (.seq (.block (Impl.MlKem.AArch64.ptrTo .x0 (slotReg kE) eo))
@@ -1037,7 +1037,7 @@ theorem encrypt_rest_sharedAny {s₀ s : State} (hp : Pre P L s₀) (hr : Noise.
     (ht : Dot.GammaArtifact s.mem (s.syms "VG_MLKEM_GAMMA"))
     (hcT : Covers [⟨s.syms "VG_MLKEM_GAMMA",512⟩] (s.rd++s.wr))
     (hq : ∀ q ∈ s.wr, (⟨s.syms "VG_MLKEM_GAMMA",512⟩ : Region).Disjoint q)
-    (hst : (⟨s.syms "VG_MLKEM_GAMMA",512⟩ : Region).Disjoint (below s.sp 16))
+    (hst : (⟨s.syms "VG_MLKEM_GAMMA",512⟩ : Region).Disjoint (below s.sp 48))
     (hprf : ∀ N < min n (Impl.MlKem.AArch64.Kem16P.prfs P), PrfAt P L s₀ s.mem s.mem N)
     (hE : min n (Impl.MlKem.AArch64.Kem16P.prfs P) ≤ 2 * P.k → PolyIsW 16 s.mem (sA L s₀ (EP P)) (cbd rv (2 * P.k))) :
     WP isa (if ctLd then
@@ -1063,7 +1063,7 @@ theorem encrypt_rest_call {nm : String} (valid : PrfValidW P L prf nm) {s₀ s :
     (ht : Dot.GammaArtifact s.mem (s.syms "VG_MLKEM_GAMMA"))
     (hcT : Covers [⟨s.syms "VG_MLKEM_GAMMA",512⟩] (s.rd++s.wr))
     (hq : ∀ q ∈ s.wr, (⟨s.syms "VG_MLKEM_GAMMA",512⟩ : Region).Disjoint q)
-    (hst : (⟨s.syms "VG_MLKEM_GAMMA",512⟩ : Region).Disjoint (below s.sp 16))
+    (hst : (⟨s.syms "VG_MLKEM_GAMMA",512⟩ : Region).Disjoint (below s.sp 48))
     (hprf : ∀ N < min n (Impl.MlKem.AArch64.Kem16P.prfs P), PrfAt P L s₀ s.mem s.mem N)
     (hd : Proof.Sha3.AArch64.D8 nm s) :
     WP isa (Impl.MlKem.AArch64.Kem16P.encryptRestCall prf P n (slotReg kE) eo ct co' Ma ctLd) s

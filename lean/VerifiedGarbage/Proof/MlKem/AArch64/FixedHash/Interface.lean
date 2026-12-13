@@ -14,7 +14,7 @@ def HashCorrect (hash : HashFn) (n : String) (sc : Reg) (st wk rate sfx : Nat) (
  (∀p∈ins,PieceOk sc st wk s₀ false p) → (∀p∈outs,PieceOk sc st wk s₀ true p) →
  outs.Pairwise (fun p q=>(preg s₀ p).Disjoint (preg s₀ q)) →
  WP isa (hash sc st wk rate sfx ins outs) s₀ fun s'=>
-  Kept (STr sc st s₀::WKr sc wk s₀::below s₀.sp 16::outs.map (preg s₀)) s₀ s' ∧
+  Kept (STr sc st s₀::WKr sc wk s₀::below s₀.sp 48::outs.map (preg s₀)) s₀ s' ∧
   Outs s₀ s'.mem rate (absorb rate (pad rate (BitVec.ofNat 8 sfx) (ins.map (pbytes s₀)).flatten)) 0 outs
 
 end VG.Proof.MlKem.AArch64.FixedHash

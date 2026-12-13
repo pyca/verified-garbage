@@ -41,7 +41,7 @@ theorem lastSample_eq (L : KemLay) (kg : Bool) (w16 : Bool) :
 
 structure LastPostW (w16 : Bool) (B : List Byte) (p out : Addr) (s t : State) : Prop where
  keep : Keep pairRegs s t
- frame : Frame (fullWrites p out) s.mem t.mem
+ frame : Frame (fullWrites p out s.sp) s.mem t.mem
  coeffs : CoeffsUpToW w16 t.mem out (sampleAfter [] (xofByte B) 280).length (Sample.cvW w16 (sampleAfter [] (xofByte B) 280)) (fun _=>0)
  reduced : ReducedW (cw w16) t.mem out
  result : ((sampleAfter [] (xofByte B) 280).length=256 ∧ sampleNTT 280 B=some (polyAtW (cw w16) t.mem out)) ∨
@@ -50,7 +50,7 @@ structure LastPostW (w16 : Bool) (B : List Byte) (p out : Addr) (s t : State) : 
 
 structure LastReadyW (w16 : Bool) (B : List Byte) (p out : Addr) (s t : State) : Prop where
  keep : Keep pairWorkingRegs s t
- frame : Frame (fullWrites p out) s.mem t.mem
+ frame : Frame (fullWrites p out s.sp) s.mem t.mem
  saved : Noise.Saved p s t.mem
  ptr : t.gpr .x19=p
  coeffs : CoeffsUpToW w16 t.mem out (sampleAfter [] (xofByte B) 280).length (Sample.cvW w16 (sampleAfter [] (xofByte B) 280)) (fun _=>0)
@@ -66,7 +66,8 @@ theorem lastCode_ok {w16 : Bool} {s : State} {p seed out table : Addr} {sb ss a 
     (hsep : (Region.mk seed 32).Disjoint ⟨p,2048⟩)
     (hseedOut : (Region.mk seed 32).Disjoint (polyRegion out))
     (ctx : SingleContext p out table s) (ht : s.syms "VG_MLKEM_REJ_SHUFFLE"=table)
-    (hstatus : s.gpr .x24=0 ∨ s.gpr .x24=1) :
+    (hstatus : s.gpr .x24=0 ∨ s.gpr .x24=1)
+    (hseedK : (Region.mk seed 32).Disjoint ⟨s.sp - 32, 32⟩) :
     WP isa (lastCode sha3 sb ss a k off w16) s (LastPostW w16 (seedBytes s.mem seed a k) p out s) := by
   have combined := WP.mono_syms (lastStart_ok (sha3 := sha3) (w16 := w16) (a := a) (k := k) (by omega_using [hss]) hsb h8 hoff hk hk256 hp hseed hout hin hsep ctx ht)
     (R := fun u => WP isa (.seq (.ite (.zero .x .x22) (fullSampleCode sha3 sb ss off a k w16) (.block []))
@@ -77,7 +78,7 @@ theorem lastCode_ok {w16 : Bool} {s : State} {p seed out table : Addr} {sb ss a 
         unfold seedBytes
         rw [bytesAt_frame hu.frame (by
           intro r hr; simp only [fullWrites,List.mem_cons,List.not_mem_nil,or_false] at hr
-          rcases hr with rfl | rfl; exact hsep; exact hseedOut) (by decide : 32≤2^64)]
+          rcases hr with rfl | rfl | rfl; exact hsep; exact hseedOut; exact hseedK) (by decide : 32≤2^64)]
       have branch : WP isa (.ite (.zero .x .x22) (fullSampleCode sha3 sb ss off a k w16) (.block [])) u
           (LastReadyW w16 (seedBytes s.mem seed a k) p out s) := by
         refine WP.ite (u.gpr .x22 == 0) (eval_zero _ _) (fun _ => ?_) (fun hz => ?_)
@@ -87,8 +88,11 @@ theorem lastCode_ok {w16 : Bool} {s : State} {p seed out table : Addr} {sb ss a 
             (by rw [hu.keep.rd,hu.keep.wr]; exact hin) hu.context.scratch hu.context.output
             hsep ctx.apart hu.saved (by rw [sy,ht]; exact hu.context.artifact)
             (by rw [sy,ht]; exact hu.context.readable) (by rw [sy,ht]; exact ctx.tableScratch)
-            (by rw [sy,ht]; exact ctx.tableOut)) fun t h => ?_
-          refine ⟨(hu.keep.trans h.keep).mono (by decide),hu.frame.trans h.frame,h.saved,h.ptr,?_,h.reduced,?_⟩
+            (by rw [sy,ht]; exact ctx.tableOut) hu.context.sp32 hu.context.stkP
+            (by rw [sy,ht]; exact hu.context.stkT)) fun t h => ?_
+          have hf := h.frame
+          rw [hu.keep.sp] at hf
+          refine ⟨(hu.keep.trans h.keep).mono (by decide),hu.frame.trans hf,h.saved,h.ptr,?_,h.reduced,?_⟩
           · rw [←seedEq]; exact h.coeffs
           · rw [h.status,hu.keep.get .x24,seedEq]
         · have full : (sampleAfter [] (xofByte (seedBytes s.mem seed a k)) 168).length=256 := by

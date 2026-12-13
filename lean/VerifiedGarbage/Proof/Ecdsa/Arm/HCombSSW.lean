@@ -315,21 +315,21 @@ theorem unch_hPrepWMg (hn1 : 1 ≤ c.n) {base : Addr} {m m' : Mem} (h : Unch bas
   · exact hx w (List.mem_append_right _ hw)
 
 /-- `[k]G` by `Cfg.hGenUW`, for any `k` the slot holds: the bits of
-`B = k mod n + c₀` in the windows' table (`hPrepWM_ok`), the comb whose combs
+`B = k mod n + c₀` in the windows' table (`hPrepWM_ok`), the comb of `st` rounds whose combs
 are all as wide, inlined (`combUI_ok`), which leaves `jtoh` (or `ztoh`) of
 `[2 B + 1 - 2^N]P = [k]G` in `R` for a curve whose additions are exact for
 every `k mod n` (`SafeU`), then `Y` where `Z = 0` (`fix_ok`), with the writes
 within `W`. -/
-theorem hGenUW_ok (hc : CfgOk c) (hn2 : 2 ≤ c.n) {K : TCombCfg} {P : Point c.C}
-    {tbl : List (List (Nat × Nat))} (hT : TCombUI.UCfgI K c.C P tbl c.hbW (c.sl ACC) c.accW) (hC : Law c.C)
+theorem hGenUW_ok (hc : CfgOk c) (hn2 : 2 ≤ c.n) {K : TCombCfg} {st : Nat} {P : Point c.C}
+    {tbl : List (List (Nat × Nat))} (hT : TCombUI.UCfgI K c.C P tbl st c.hbW (c.sl ACC) c.accW) (hC : Law c.C)
     (hS : HSafe2A c.C) (hfm : Impl.Weierstrass.CombForm.ofA c.C.p c.C.a = .m3 → AM3 c.C) (hL : K.L = c.ladderCfg)
     (hz : K.zero = c.sl ZERO) {W : List (Nat × Nat)} (hWF : FixedOk c W)
     (hcover : ∀ w ∈ hPrepWMg c ++ ((c.sl ACC, 8 * K.L.M.n) :: lwA K c.accW), ∃ v ∈ W,
       v.1 ≤ w.1 ∧ w.1 + w.2 ≤ v.1 + v.2)
     (hcoverF : ∀ w ∈ hfixW c, ∃ v ∈ W, v.1 ≤ w.1 ∧ w.1 + w.2 ≤ v.1 + v.2)
-    (hNn : 2 * (K.w * K.J) ≤ 64 * (c.n + 1)) (hN1 : 1 ≤ 2 * (K.w * K.J))
-    (hlenN : 8 * c.C.len ≤ 2 * (K.w * K.J))
-    (hsafe : ∀ k < c.C.n, TCombUI.SafeU c.C (k + c.hC0 (2 * (K.w * K.J))) K.w K.J)
+    (hNn : st * (K.w * K.J) ≤ 64 * (c.n + 1)) (hN1 : 1 ≤ st * (K.w * K.J))
+    (hlenN : 8 * c.C.len ≤ st * (K.w * K.J))
+    (hsafe : ∀ k < c.C.n, TCombUI.SafeU c.C (k + c.hC0 (st * (K.w * K.J))) K.w K.J st)
     {s : State} {base T : Addr} (hs : Scr s base size) (hf : Far s base 8192) {g : Reg → BitVec 32}
     (F : Fixed c base g s.mem) (ht : TableMem s T (tableWords K c.C tbl))
     (sym : State.addr (s.syms K.tsym) = T)
@@ -337,16 +337,16 @@ theorem hGenUW_ok (hc : CfgOk c) (hn2 : 2 ≤ c.n) {K : TCombCfg} {P : Point c.C
     {src k : Nat} (hsrc1 : PT < src) (hsrc2 : src < 45)
     (hsrcA : ∀ w ∈ W, c.sl src + 8 * c.n ≤ w.1 ∨ w.1 + w.2 ≤ c.sl src)
     (hk : sv c base s src = k) :
-    WP isa (c.hGenUW K src) s (GeneratorPostW c base k W s) := by
+    WP isa (c.hGenUW K st src) s (GeneratorPostW c base k W s) := by
   have h7 := hc.n10
   have hnw := hs.nowrap
-  have hpw : 2 ^ (2 * (K.w * K.J)) ≤ 2 ^ (64 * (c.n + 1)) := Nat.pow_le_pow_right (by decide) hNn
-  have hNC : c.C.n ≤ 2 ^ (2 * (K.w * K.J)) :=
+  have hpw : 2 ^ (st * (K.w * K.J)) ≤ 2 ^ (64 * (c.n + 1)) := Nat.pow_le_pow_right (by decide) hNn
+  have hNC : c.C.n ≤ 2 ^ (st * (K.w * K.J)) :=
     Nat.le_of_lt (Nat.lt_of_lt_of_le hc.n_enc (Nat.pow_le_pow_right (by decide) hlenN))
   have hn0 : 0 < c.C.n := hS.n0
   have hkn : k % c.C.n < c.C.n := Nat.mod_lt _ hn0
-  have hB : k % c.C.n + c.hC0 (2 * (K.w * K.J)) < 2 ^ (2 * (K.w * K.J)) := by
-    have hpow : 2 ^ (2 * (K.w * K.J)) = 2 * 2 ^ (2 * (K.w * K.J) - 1) := by
+  have hB : k % c.C.n + c.hC0 (st * (K.w * K.J)) < 2 ^ (st * (K.w * K.J)) := by
+    have hpow : 2 ^ (st * (K.w * K.J)) = 2 * 2 ^ (st * (K.w * K.J) - 1) := by
       rw [← Nat.pow_succ']; congr 1; omega_using [hN1]
     unfold Cfg.hC0
     omega_using [hkn, hNC, hpow]
@@ -385,10 +385,10 @@ theorem hGenUW_ok (hc : CfgOk c) (hn2 : 2 ≤ c.n) {K : TCombCfg} {P : Point c.C
   have htu := ht.of_frame (by rw [ku.rd, ku.wr]) frame (by simpa only [List.mem_singleton, forall_eq] using hd)
   have hd4 : Region.Disjoint ⟨T, 8 * (tableWords K c.C tbl).length⟩ ⟨base, 4096⟩ :=
     hd.sub_right (Region.sub_prefix (by decide))
-  refine WP.seq (WP.mono (TCombUI.combUI_ok K hT hC hS hfm (B := k % c.C.n + c.hC0 (2 * (K.w * K.J)))
+  refine WP.seq (WP.mono (TCombUI.combUI_ok K hT hC hS hfm (B := k % c.C.n + c.hC0 (st * (K.w * K.J)))
     (hsafe _ hkn) hsu hfu
     (by rw [hL]; exact modP_of hc Fu.mp) htu (by rw [syu]; exact sym) hd4 (by rw [hz, hL]; exact Fu.zero)
-    (fun q hq => bu q (Nat.lt_of_lt_of_le (by rw [Nat.mul_comm K.w 2, Nat.mul_assoc] at hq; exact hq) hNn))
+    (fun q hq => bu q (Nat.lt_of_lt_of_le (by rw [Nat.mul_comm K.w st, Nat.mul_assoc] at hq; exact hq) hNn))
     (by rw [hL]; exact Fu.ap) (by rw [hL]; exact Fu.b3p)
     (bm := c.mont c.C.b) (by rw [hL]; rfl))
     fun t ⟨rk, ut, lt, rep⟩ => ?_)
@@ -401,7 +401,7 @@ theorem hGenUW_ok (hc : CfgOk c) (hn2 : 2 ≤ c.n) {K : TCombCfg} {P : Point c.C
       VG.Proof.Weierstrass.Arm.TCombS.JOut c.C (tmv c.C c.n base t (c.sl RX)) (tmv c.C c.n base t (c.sl RY))
         (tmv c.C c.n base t (c.sl RZ)) (mul k (G c.C)) := fun _ => by
     have R' := rep.2
-    rw [hHi_zero, show K.J * K.w * 2 = 2 * (K.w * K.J) by rw [Nat.mul_comm K.J, Nat.mul_comm _ 2]] at R'
+    rw [hHi_zero, show K.J * K.w * st = st * (K.w * K.J) by rw [Nat.mul_comm K.J, Nat.mul_comm _ st]] at R'
     unfold Cfg.hC0 at R'
     rw [hamb_final_mod hC hT.cfg.hamb.onP hT.cfg.hamb.dbl hT.cfg.hamb.ord (by unfold Cfg.hC0 at hB; exact hB) hNC hN1
       hc.n_odd (Nat.mod_mod _ _)] at R'

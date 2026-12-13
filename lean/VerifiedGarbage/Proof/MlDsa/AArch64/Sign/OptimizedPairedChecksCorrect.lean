@@ -603,11 +603,11 @@ theorem positivePairedChallenge_ok {p : Params} {S : Nat} {σ s : State} {t : Na
   exact Nat.zero_le _
 
 theorem pairedHintChallenge_ok {p : Params} {S : Nat} {σ s : State} {t : Nat}
-    (hp : Ok3 p) (h16 : 16≤S) (roots : PairedRoots S s) (h : PositiveIR p S σ t p.k s) :
+    (hp : Ok3 p) (h48 : 48 ≤ S) (roots : PairedRoots S s) (h : PositiveIR p S σ t p.k s) :
     WP isa (callAt "vg_mldsa_ntt_positive" Impl.MlDsa.AArch64.Optimized.Ntt.staticNtt
       (positiveNttArgs cP)) s fun u=>PositiveIH p S σ t 0 u ∧ PairedRoots S u := by
   apply WP.pairedRoots (hintChallenge_ok hp h) roots _ h.1.b.l.st.lay.s64
-  exact le_trans (by decide +kernel) h16
+  exact le_trans (by decide +kernel) h48
 
 theorem positivePairedChecksInit_ok {p : Params} {S : Nat} {σ s : State} {t : Nat}
     (hp : Ok3 p) (hc : ksChk p=true) (roots : PairedRoots S s)
@@ -648,7 +648,7 @@ theorem seqOk_ok {c : Nat → Prog isa} {I : Nat → State → Prop} :
     · exact WP.block_nil ⟨a+1,by omega_using [],by omega_using [],hu,.inr hz⟩
 
 theorem earlyZ_step {p:Params} {S:Nat} {σ s:State} {t r:Nat}
-    (hp:Ok3 p) (h16:16≤S) (hS:S<2^64) (hr:r<p.ℓ)
+    (hp:Ok3 p) (h48 : 48 ≤ S) (hS:S<2^64) (hr:r<p.ℓ)
     (h:PositiveIZ p S σ t r s ∧ PairedRoots S s) :
     WP isa (Impl.MlDsa.AArch64.Sign.Optimized.zR p r) s
       fun u=>PositiveIZ p S σ t (r+1) u ∧ PairedRoots S u := by
@@ -656,7 +656,7 @@ theorem earlyZ_step {p:Params} {S:Nat} {σ s:State} {t r:Nat}
   exact WP.pairedRoots (optimizedZ_ok hp hr h.1) h.2 (by rw [hd];omega) hS
 
 theorem earlyR0_step {p:Params} {S:Nat} {σ s:State} {t r:Nat}
-    (hp:Ok3 p) (h16:16≤S) (hS:S<2^64) (hr:r<p.k)
+    (hp:Ok3 p) (h48 : 48 ≤ S) (hS:S<2^64) (hr:r<p.k)
     (h:PositiveIR p S σ t r s ∧ PairedRoots S s) :
     WP isa (Impl.MlDsa.AArch64.Sign.Optimized.r0R p r) s
       fun u=>PositiveIR p S σ t (r+1) u ∧ PairedRoots S u := by
@@ -682,7 +682,7 @@ theorem PositiveIR.done {p:Params} {S:Nat} {σ s:State} {t k:Nat}
     rw [bit_zero.mpr hn,bit_zero.mpr (fun ha=>hn ⟨ha.1,fun j hj=>ha.2 j (by omega_using [hk, hj])⟩)]
 
 theorem positivePairedChecks_ok {p : Params} {S : Nat} {σ s : State} {t : Nat}
-    (hp : Ok3 p) (hc : ksChk p=true) (h16 : 16≤S) (hS : S<2^64)
+    (hp : Ok3 p) (hc : ksChk p=true) (h48 : 48 ≤ S) (hS : S<2^64)
     (roots : PairedRoots S s) (h : PositiveIB p S σ t s)
     (h1 : (s.gpr .x0).setWidth 32=1) :
     WP isa (Impl.MlDsa.AArch64.Sign.Optimized.pairedChecks p) s fun u=>
@@ -691,21 +691,21 @@ theorem positivePairedChecks_ok {p : Params} {S : Nat} {σ s : State} {t : Nat}
   refine WP.seq (WP.seq (WP.mono (positivePairedChallenge_ok hp roots h h1) fun a ha=>?_))
   refine WP.seq (WP.mono (positivePairedChecksInit_ok hp hc ha.2 ha.1) fun b hb=>?_)
   refine WP.mono (seqOk_ok (I:=fun r u=>PositiveIZ p S σ t r u ∧ PairedRoots S u) p.ℓ 0
-    (fun r _ hr s h=>earlyZ_step hp h16 hS (by omega_using [hr]) h) b hb) fun c ⟨nz,_,hnz,hz,hdz⟩=>?_
+    (fun r _ hr s h=>earlyZ_step hp h48 hS (by omega_using [hr]) h) b hb) fun c ⟨nz,_,hnz,hz,hdz⟩=>?_
   rw [Nat.zero_add] at hnz hdz
   have zflag:=PositiveIZ.done hnz hz.1 hdz
   refine ifOkElse_ok (fun hzpass=>?_) fun hzfail=>?_
   · have he:nz=p.ℓ:=hdz.resolve_right hzpass
     subst he
     refine WP.seq (WP.mono (seqOk_ok (I:=fun r u=>PositiveIR p S σ t r u ∧ PairedRoots S u) p.k 0
-      (fun r _ hr s h=>earlyR0_step hp h16 hS (by omega_using [hr]) h) c ⟨positiveIR_of_IZ hz.1,hz.2⟩)
+      (fun r _ hr s h=>earlyR0_step hp h48 hS (by omega_using [hr]) h) c ⟨positiveIR_of_IZ hz.1,hz.2⟩)
       fun d ⟨nr,_,hnr,hr,hdr⟩=>?_)
     rw [Nat.zero_add] at hnr hdr
     have rflag:=PositiveIR.done hnr hr.1 hdr
     refine ifOkElse_ok (fun hrpass=>?_) fun hrfail=>?_
     · have he:nr=p.k:=hdr.resolve_right hrpass
       subst he
-      refine WP.seq (WP.mono (pairedHintChallenge_ok hp h16 hr.2 hr.1) fun c' hc'=>?_)
+      refine WP.seq (WP.mono (pairedHintChallenge_ok hp h48 hr.2 hr.1) fun c' hc'=>?_)
       refine WP.seq (WP.mono (optimizedHint_paired_vector_ok hp hc'.2 hc'.1) fun e he=>?_)
       refine WP.seq (WP.mono (WP.pairedRoots (positiveOnesOk_ok hc he.1) he.2 (Nat.zero_le _) hS) fun f hf=>?_)
       exact WP.pairedRoots (positiveKBranch_ok hp hc hf.1) hf.2 (Nat.zero_le _) hS

@@ -799,6 +799,11 @@ theorem stepB_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha
   cases i with
   | symPush | push | pop | alloc | free | callr | mop | mmxStore | mmxEnter | emms | mcdtEnter | mcdtLeave =>
     simp only [stepB, reduceCtorEq] at hs
+  | align _ =>
+    simp only [stepB, Option.some.injEq] at hs
+    subst hs
+    simp only [reduceExec, Option.some.injEq] at e₁ e₂; subst e₁ e₂
+    exact ha
   | mov d src =>
     simp only [stepB] at hs
     split at hs <;> [cases hs; skip]

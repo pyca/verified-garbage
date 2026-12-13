@@ -20,7 +20,7 @@ open VG.Spec.Sha3 (bytesAt)
 
 /-- The precondition of `verifyMessageCachedContract p AArch64.abi 16`. -/
 structure CachedPre (p : Params) (s : State) : Prop where
-  sp : 16 ≤ s.sp.toNat
+  sp : 48 ≤ s.sp.toNat
   rd : s.rd = [rKey s p.pkLen, rMsg s, rCtx s, ⟨s.gpr .x5, p.sigLen⟩, ⟨s.gpr .x7, 64⟩]
   wr : s.wr = [⟨s.gpr .x6, mScrLen p⟩]
   pkScr : (rKey s p.pkLen).Disjoint ⟨s.gpr .x6, mScrLen p⟩
@@ -43,7 +43,7 @@ structure CachedPre (p : Params) (s : State) : Prop where
   digest : bytesAt s.mem (s.gpr .x7) 64 = pkTr (bytesAt s.mem (s.gpr .x0) p.pkLen)
 
 theorem cachedPre_of {p : Params} {s : State}
-    (h : (verifyMessageCachedContract p AArch64.abi 16).pre s) : CachedPre p s := by
+    (h : (verifyMessageCachedContract p AArch64.abi 48).pre s) : CachedPre p s := by
   sig_pre [verifyMessageCachedContract, verifyMessageCachedSig, AArch64.abi,
     AArch64.argRegs, List.range, List.range.loop] at h
   obtain ⟨a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11,

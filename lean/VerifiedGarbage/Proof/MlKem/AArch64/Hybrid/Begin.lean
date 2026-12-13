@@ -53,7 +53,7 @@ structure HashInput (S : Impl.MlKem.AArch64.Hybrid.HSrc) (p outA outB table e st
   bE : (polyRegion outB).Disjoint ⟨e, S.len⟩
 
 /-- The writes of a hashing pair. -/
-def pairWrites3 (p a b st sp : Addr) : List Region := stepWrites p a b ++ [stR st, frame sp]
+def pairWrites3 (p a b st sp : Addr) : List Region := stepWrites p a b sp ++ [stR st, frame sp]
 
 structure BeginMPostW (w16 : Bool) (S : Impl.MlKem.AArch64.Hybrid.HSrc) (A B : Spec.Sha3.State) (p a b c e st : Addr) (E : List Byte) (j m : Nat)
     (s t : State) : Prop where
@@ -66,12 +66,13 @@ structure BeginMPostW (w16 : Bool) (S : Impl.MlKem.AArch64.Hybrid.HSrc) (A B : S
   ek : bytesAt t.mem e S.len = E
 
 theorem Context.frame3 {s t : State} {p a b c st sp : Addr} (h : Context p a b c s)
-    (hr : t.rd = s.rd) (hw : t.wr = s.wr) (hf : Frame [⟨p, 2048⟩, stR st, frame sp] s.mem t.mem)
+    (hr : t.rd = s.rd) (hw : t.wr = s.wr) (hs : t.sp = s.sp) (hf : Frame [⟨p, 2048⟩, stR st, frame sp] s.mem t.mem)
     (tS : (Region.mk c 4096).Disjoint (stR st)) (tF : (Region.mk c 4096).Disjoint (frame sp)) :
     Context p a b c t := by
   refine ⟨by simpa only [hw] using h.scratch, by simpa only [hw] using h.outA,
     by simpa only [hw] using h.outB, h.farA, h.farB, h.apart, ?_, by simpa only [hr, hw] using h.readable,
-    h.tableScratch, h.tableA, h.tableB⟩
+    h.tableScratch, h.tableA, h.tableB, by rw [hs]; exact h.sp32, by rw [hs]; exact h.stkP,
+    by rw [hs]; exact h.stkA, by rw [hs]; exact h.stkB, by rw [hs]; exact h.stkT⟩
   exact h.artifact.frame hf (by
     intro r hh
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hh
@@ -95,25 +96,29 @@ theorem beginM_ok {w16 : Bool} (L : KemLay) (S : Impl.MlKem.AArch64.Hybrid.HSrc)
       (BeginMPostW w16 S (seedState s.mem seed a L.k) (seedState s.mem seed b L.k) p outA outB table e st E j m s))
     (fun u ⟨ku, fu, svu, u19, pu, buA, buB, hu, eu⟩ sy => by
       refine WP.mono (Paired.parse_ok hoa hob
-        ⟨Context.frame3 ctx ku.rd ku.wr fu hh.tS hh.tF, u19, by rw [ku.get .x27 (by decide)]; exact h.outLeft,
+        ⟨Context.frame3 ctx ku.rd ku.wr ku.sp fu hh.tS hh.tF, u19, by rw [ku.get .x27 (by decide)]; exact h.outLeft,
           by rw [ku.get .x27 (by decide)]; exact h.outRight, by rw [sy]; exact h.symbol, fun i hi => buA.byte hi,
           fun i hi => buB.byte hi⟩ pu svu) fun t ht' => ?_
-      have fut : Frame (stepWrites p outA outB) u.mem t.mem := ht'.frame
+      have fut : Frame (stepWrites p outA outB s.sp) u.mem t.mem := by rw [← ku.sp]; exact ht'.frame
+      have kk : Region.Sub ⟨s.sp - 32, 32⟩ (frame s.sp) :=
+        below_sub (sp := s.sp) (a := 32) (b := 128) (by decide) (by decide)
       refine ⟨(ku.trans ht'.keep).mono (by simp [beginRegs3]),
         ((fu.mono (by simp [startWrites, pairWrites3, stepWrites])).trans
           (fut.mono (fun r hr => List.mem_append_left _ hr))),ht'.saved,ht'.progress,ht'.flag,?_,?_⟩
       · rw [VG.Proof.Sha3.AArch64.Hybrid.X3.stateAt_frame fut (fun r hr => by
           simp only [stepWrites, List.mem_cons, List.not_mem_nil, or_false] at hr
-          rcases hr with rfl | rfl | rfl
+          rcases hr with rfl | rfl | rfl | rfl
           · exact hh.lay.dSP
           · exact hh.aS.symm
-          · exact hh.bS.symm), hu]
+          · exact hh.bS.symm
+          · exact (hh.lay.fS.sub_left kk).symm), hu]
       · rw [VG.Proof.MlKem.bytesAt_frame fut (fun r hr => by
           simp only [stepWrites, List.mem_cons, List.not_mem_nil, or_false] at hr
-          rcases hr with rfl | rfl | rfl
+          rcases hr with rfl | rfl | rfl | rfl
           · exact hh.lay.dEP
           · exact hh.aE.symm
-          · exact hh.bE.symm) (by have := hS.lim; omega_using [this]), eu])
+          · exact hh.bE.symm
+          · exact (hh.lay.fE.sub_left kk).symm) (by have := hS.lim; omega_using [this]), eu])
   exact WP.seq (WP.mono (WP.seq_iff.mp combined) fun u hu => WP.seq hu)
 
 end VG.Proof.MlKem.AArch64.Hybrid

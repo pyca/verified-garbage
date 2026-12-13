@@ -827,16 +827,18 @@ theorem three_ct (sha3 : Bool) : ConstantTime isa (Pre 3) (Pub 3) (rejNTT3 sha3)
 
 def threePreProps (s : State) : Prop := s.rd=[seedsR 3 s] ∧ s.wr=[aR 3 s,scrR s] ∧
   (seedsR 3 s).Disjoint (aR 3 s) ∧ (seedsR 3 s).Disjoint (scrR s) ∧
-  (aR 3 s).Disjoint (scrR s)
+  (aR 3 s).Disjoint (scrR s) ∧ 32 ≤ s.sp.toNat ∧ Region.Disjoint ⟨s.sp - 32, 32⟩ (seedsR 3 s) ∧
+  Region.Disjoint ⟨s.sp - 32, 32⟩ (aR 3 s) ∧ Region.Disjoint ⟨s.sp - 32, 32⟩ (scrR s)
 
-theorem pre_three {S : Nat} {σ : State} (h : (Proof.MlDsa.rejNTT3Contract AArch64.abi S).pre σ) : Pre 3 σ := by
-  have hp : ∀s,(Proof.MlDsa.rejNTT3Contract AArch64.abi S).pre s → threePreProps s := by
+theorem pre_three {S : Nat} (hS : 32 ≤ S) (hS' : S < 2 ^ 64) {σ : State}
+    (h : (Proof.MlDsa.rejNTT3Contract AArch64.abi S).pre σ) : Pre 3 σ := by
+  have hp : ∀s,(Proof.MlDsa.rejNTT3Contract AArch64.abi 32).pre s → threePreProps s := by
     sig_implies_pre [Proof.MlDsa.rejNTT3Contract,Proof.MlDsa.rejNTT3Sig,threePreProps,
       seedsR,aR,scrR,seedP,aP,scr,AArch64.abi,AArch64.argRegs,
       VG.Proof.MlDsa.AArch64.Sample.Rej4.seedP,VG.Proof.MlDsa.AArch64.Sample.Rej4.aP,
       VG.Proof.MlDsa.AArch64.Sample.Rej4.scr,VG.Proof.MlDsa.AArch64.Sample.Rej4.scrR]
-  obtain ⟨hr,hw,hsa,hss,has⟩ := hp σ h
-  exact ⟨rfl,hr,hw,hsa,hss,has⟩
+  obtain ⟨hr,hw,hsa,hss,has,hsp,k1,k2,k3⟩ := hp σ (pre_stack hS hS' h)
+  exact ⟨rfl,hr,hw,hsa,hss,has,hsp,k1.symm,k2.symm,k3.symm⟩
 
 theorem pub_three {S : Nat} {σ τ : State} (h : (Proof.MlDsa.rejNTT3Contract AArch64.abi S).pub σ τ) :
     Pub 3 σ τ := by
@@ -872,29 +874,29 @@ def threeSat : State where
   rd := [⟨0x1000,102⟩]
   wr := [⟨0x2000,3072⟩,⟨0x4000,8192⟩]
 
-theorem three_verified (sha3 : Bool) : Verified target (rejNTT3 sha3) (Proof.MlDsa.rejNTT3Contract abi) := by
+theorem three_verified (sha3 : Bool) : Verified target (rejNTT3 sha3) (Proof.MlDsa.rejNTT3Contract abi 32) := by
   refine ⟨?_,?_,?_⟩
   · intro s hs
-    obtain ⟨tr,t,he,ht⟩ := three_ok (sha3 := sha3) (pre_three hs)
+    obtain ⟨tr,t,he,ht⟩ := three_ok (sha3 := sha3) (pre_three (by decide) (by decide) hs)
     refine ⟨tr,t,he,ht.abi,?_⟩
     sig_post [Proof.MlDsa.rejNTT3Contract,Proof.MlDsa.rejNTT3Sig,abi,argRegs]
     exact ht.outcome
   · intro s t tr ur s' t' hs ht hp es et
-    exact three_ct sha3 _ _ _ _ _ _ (pre_three hs) (pre_three ht) (pub_three hp) es et
+    exact three_ct sha3 _ _ _ _ _ _ (pre_three (by decide) (by decide) hs) (pre_three (by decide) (by decide) ht) (pub_three hp) es et
   · sig_implies_sat [Proof.MlDsa.rejNTT3Contract,Proof.MlDsa.rejNTT3Sig,abi,argRegs]
       [threeSat] using threeSat
 
-theorem three_depth (sha3 : Bool) : (rejNTT3 sha3).aarch64Depth = 0 := by
+theorem three_depth (sha3 : Bool) : (rejNTT3 sha3).aarch64Depth ≤ 2 := by
   cases sha3 <;> lit_decide
 
 theorem three_noDit (sha3 : Bool) : (rejNTT3 sha3).all (fun i => !i.touchesDit) = true := by
   cases sha3 <;> lit_decide
 
 /-- The result is public. -/
-theorem three_ret (sha3 : Bool) {S : Nat} : RetPub (Proof.MlDsa.rejNTT3Contract AArch64.abi S) (rejNTT3 sha3) :=
+theorem three_ret (sha3 : Bool) {S : Nat} (hS : 32 ≤ S) (hS' : S < 2 ^ 64) : RetPub (Proof.MlDsa.rejNTT3Contract AArch64.abi S) (rejNTT3 sha3) :=
   RetPub.of_noDit (three_noDit _) (fun _ d h => pre_withDit d h) fun s₁ s₂ t₁ t₂ s₁' s₂' ⟨h₁,h₂,hp⟩ e₁ e₂ => by
-    have p₁ := pre_three h₁
-    have p₂ := pre_three h₂
+    have p₁ := pre_three hS hS' h₁
+    have p₂ := pre_three hS hS' h₂
     have pub := pub_three hp
     obtain ⟨_,u₁,x₁,r₁⟩ := three_ok (sha3 := sha3) p₁
     obtain ⟨_,u₂,x₂,r₂⟩ := three_ok (sha3 := sha3) p₂

@@ -270,6 +270,10 @@ inductive Instr
   | mcdtLeave
   /-- `emms` (NP 0F 77): the pop of an MMX frame (see `pop`). -/
   | emms
+  /-- Padding to the next multiple of `2 ^ k` bytes with NOPs, printed as
+  `.p2align k` for `k` 4, 5 or 6 only: it has no effect, accesses no memory
+  and requires no feature (SDM Vol. 2, "NOP—No Operation"; see `Print.lean`). -/
+  | align (k : Nat)
   deriving DecidableEq, Repr
 
 /-- Branch conditions (`jcc` suffixes). -/
@@ -436,6 +440,7 @@ def exec : Instr → State → Option State
   | .pmuludq d r, s => if 0 < s.mcdt then some (s.setXmm d (pmuludq (s.xmm d) (s.xmm r))) else none
   | .pmullw d r, s => if 0 < s.mcdt then some (s.setXmm d (pmullw (s.xmm d) (s.xmm r))) else none
   | .pmulhw d r, s => if 0 < s.mcdt then some (s.setXmm d (pmulhw (s.xmm d) (s.xmm r))) else none
+  | .align _, s => some s
   -- Only the push and pop of a frame (`push`, `pop`), and the instruction
   -- of an indirect call (`icall`).
   | .symPush .., _ | .push _, _ | .pop .., _ | .alloc _, _ | .free _, _ | .mmxEnter, _ | .emms, _
@@ -455,7 +460,7 @@ def addrs : Instr → State → List Addr
   | .callr _, _ => []
   | .mop op, s => op.addrs s
   | .mmxStore m _, s => [s.ea m]
-  | .mmxEnter, _ | .emms, _ | .pmuludq .., _ | .pmullw .., _ | .pmulhw .., _ => []
+  | .mmxEnter, _ | .emms, _ | .pmuludq .., _ | .pmullw .., _ | .pmulhw .., _ | .align _, _ => []
   -- `stmxcsr`, then the store and `ldmxcsr` of `0x1FBF`, below `esp`.
   | .mcdtEnter _, s =>
     [(s.gpr .esp - 8).setWidth 64, (s.gpr .esp - 12).setWidth 64, (s.gpr .esp - 12).setWidth 64]
@@ -682,7 +687,7 @@ def Instr.dst : Instr → Option Reg
   | .mov d _ | .alu _ d _ | .shift _ d _ | .bswap d | .movzx8 d _ | .pop d _ | .imul3 d .. => some d
   | .store .. | .store8 .. | .push _ | .mul _ | .movdquLoad .. | .movdquStore .. | .xop _
   | .movqLoad .. | .movqStore .. | .movdquTbl .. | .movqTbl .. | .mop _ | .mmxStore .. | .mmxEnter | .emms
-  | .alloc _ | .free _ | .pmuludq .. | .pmullw .. | .pmulhw .. | .mcdtLeave | .callr _ => none
+  | .alloc _ | .free _ | .pmuludq .. | .pmullw .. | .pmulhw .. | .mcdtLeave | .callr _ | .align _ => none
 
 /-- The address an indirect call instruction calls: SDM Vol. 2, "CALL—Call
 Procedure", `FF /2`, "CALL r/m32": "Call near, absolute indirect, address

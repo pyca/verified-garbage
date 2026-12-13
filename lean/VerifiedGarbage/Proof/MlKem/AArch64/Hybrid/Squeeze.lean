@@ -63,7 +63,8 @@ theorem x3call_ok {s : State} {p q st : Addr} {A B S : Spec.Sha3.State}
     (d01 : (pairR p).Disjoint (stR st)) (d02 : (pairR p).Disjoint (callR q))
     (d12 : (stR st).Disjoint (callR q))
     (f2 : (frame s.sp).Disjoint (callR q))
-    (hcov : Covers [pairR p, stR st, callR q] s.wr) :
+    (hcov : Covers [pairR p, stR st, callR q] s.wr)
+    (hsp : 128 ≤ s.sp.toNat) (fP : (frame s.sp).Disjoint (pairR p)) (fS : (frame s.sp).Disjoint (stR st)) :
     WP isa (Impl.MlKem.AArch64.Hybrid.x3call sha3) s fun t =>
       Keep clobbered s t ∧
       Frame [pairR p, stR st, callR q, frame s.sp] s.mem t.mem ∧
@@ -117,7 +118,12 @@ theorem x3call_ok {s : State} {p q st : Addr} {A B S : Spec.Sha3.State}
     ⟨rfl, by simp only [State.withRegions_wr, ent .x0 (by simp), ent .x1 (by simp), ent .x2 (by simp), h0, h1, h2'],
       by simpa only [ent .x0 (by simp), ent .x1 (by simp), h0, h1] using d01,
       by simpa only [ent .x0 (by simp), ent .x2 (by simp), h0, h2'] using d02.sub_right hscr,
-      by simpa only [ent .x1 (by simp), ent .x2 (by simp), h1, h2'] using d12.sub_right hscr⟩
+      by simpa only [ent .x1 (by simp), ent .x2 (by simp), h1, h2'] using d12.sub_right hscr,
+      by simp only [State.withRegions_sp, State.callEntry_sp, hsp₄]; omega,
+      by simp only [State.withRegions_sp, State.callEntry_sp, hsp₄, ent .x0 (by simp), h0]
+         exact (fP.sub_left (below_sub (sp := s.sp) (a := 32) (b := 128) (by decide) (by decide))).symm,
+      by simp only [State.withRegions_sp, State.callEntry_sp, hsp₄, ent .x1 (by simp), h1]
+         exact (fS.sub_left (below_sub (sp := s.sp) (a := 32) (b := 128) (by decide) (by decide))).symm⟩
     (by rw [hw]; exact Covers.right (hsub.trans hcov)) (by rw [hw]; exact hsub.trans hcov) ?_
     (by have hd := depth sha3; omega_using [hd]))
   intro t hr hwr hsp hf hk hv hpost
@@ -312,7 +318,8 @@ theorem step3_ok (S : Impl.MlKem.AArch64.Hybrid.HSrc) {s : State} {p a b e st : 
       rcases hr with rfl | rfl; exact hl.dPS; exact hl.dPC)
   refine WP.seq (WP.mono (x3call_ok (sha3 := sha3) (q := p + 1536) (S := stateAt u.mem st)
     (by rw [ku.get .x19, h19]) rfl (by rw [ku.get .x27, h28]) pu rfl hl.dPS hl.dPC hl.dSC
-    (by rw [ku.sp]; exact hl.fC) (by rw [ku.wr]; exact hl.cov)) fun v ⟨kv, fv, pv, sv⟩ => ?_)
+    (by rw [ku.sp]; exact hl.fC) (by rw [ku.wr]; exact hl.cov) (by rw [ku.sp]; exact hl.sp)
+    (by rw [ku.sp]; exact hl.fP) (by rw [ku.sp]; exact hl.fS)) fun v ⟨kv, fv, pv, sv⟩ => ?_)
   rw [ku.sp] at fv
   obtain kuv := ku.trans kv
   refine WP.mono (Paired.squeezeTailCall_ok (by rw [kuv.get .x19, h19]) (by rw [kuv.get .x20, h20])
@@ -345,16 +352,27 @@ theorem plainStep_ok (S : Impl.MlKem.AArch64.Hybrid.HSrc) {s : State} {p a b e s
       stateAt t.mem st = stateAt s.mem st ∧
       t.gpr .x20 = a + 168 ∧ t.gpr .x21 = b + 168 := by
   refine WP.mono (Paired.plainStep_ok (sha3 := sha3) h19 h20 h21 pair hl.hin hl.hwa hl.hwb hl.dAB hl.dPA hl.dPB hl.dPC
-    hl.dCA hl.dCB (covers_mono hl.cov (by simp))) fun t ⟨kt, pt, at', bt, ft, t20, t21⟩ => ?_
-  obtain fr : ∀ r ∈ [pairR p, rateR21 a, rateR21 b, callR (p + 1536)], (stR st).Disjoint r := by
+    hl.dCA hl.dCB (covers_mono hl.cov (by simp)) (by omega_using [hl.sp])
+    (hl.fP.sub_left (below_sub (sp := s.sp) (a := 32) (b := 128) (by decide) (by decide))).symm
+    (hl.fC.sub_left (below_sub (sp := s.sp) (a := 32) (b := 128) (by decide) (by decide))).symm)
+    fun t ⟨kt, pt, at', bt, ft, t20, t21⟩ => ?_
+  obtain fr : ∀ r ∈ [pairR p, rateR21 a, rateR21 b, callR (p + 1536), ⟨s.sp - 32, 32⟩], (stR st).Disjoint r := by
     intro r hr; simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl | rfl
+    rcases hr with rfl | rfl | rfl | rfl | rfl
     · exact hl.dPS.symm
     · exact hl.dSA
     · exact hl.dSB
     · exact hl.dSC
+    · exact (hl.fS.sub_left (below_sub (sp := s.sp) (a := 32) (b := 128) (by decide) (by decide))).symm
   exact ⟨kt.mono (by simp [stepRegs, clobbered, Paired.blockRegs, VG.Proof.Sha3.AArch64.Neon.X2.volatile]),
-    ft.mono (by simp [step3Writes]), pt, at', bt, VG.Proof.Sha3.AArch64.Hybrid.X3.stateAt_frame ft fr, t20, t21⟩
+    ft.sub (fun r hr => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl | rfl | rfl | rfl
+      · exact ⟨_, by simp [step3Writes], fun _ h => h⟩
+      · exact ⟨_, by simp [step3Writes], fun _ h => h⟩
+      · exact ⟨_, by simp [step3Writes], fun _ h => h⟩
+      · exact ⟨_, by simp [step3Writes], fun _ h => h⟩
+      · exact ⟨frame s.sp, by simp [step3Writes], below_sub (by decide) (by decide)⟩), pt, at', bt, VG.Proof.Sha3.AArch64.Hybrid.X3.stateAt_frame ft fr, t20, t21⟩
 
 end VG.Proof.MlKem.AArch64.Hybrid
 

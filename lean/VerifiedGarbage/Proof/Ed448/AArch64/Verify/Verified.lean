@@ -32,7 +32,7 @@ open VG VG.AArch64
 open VG.Impl.Ed448.AArch64.Whole (Src setupS callS)
 open VG.Proof.Ed448.AArch64.Whole
 open VG.Impl.Ed448.AArch64.Sparse (baseSym baseWords)
-open VG.Proof.Ed25519.AArch64.Whole (FR CK)
+open VG.Proof.Ed25519.AArch64.Whole (FR CK48)
 
 /-- Fixed-address public scalar values before argument setup. -/
 def EquationReady (sig ch:Addr) (S K:Nat) (s:State) : Prop :=
@@ -151,7 +151,7 @@ open VG VG.AArch64 VG.Impl.Ed448.AArch64.Verify
 open VG.Impl.Ed448.AArch64.Whole (Src setupS callS)
 open VG.Proof.Ed448.AArch64.Whole (Two WCtx srcValue zeroSt_ct kabs_ct kpad_ct ksqz_ct reduce_ct
   ofNat_toNat64 st_within ks_within)
-open VG.Proof.Ed25519.AArch64.Whole (Within FR CK ck_frame entered)
+open VG.Proof.Ed25519.AArch64.Whole (Within FR CK48 ck48_frame entered)
 
 attribute [local irreducible] VG.Impl.Ed448.AArch64.Sparse.baseWords VG.Impl.X448.AArch64.Base.combWords
 
@@ -189,7 +189,7 @@ theorem hash_ct (v : Proof.Sha3.AArch64.Permutation) (hL : L.Ok) (ha₁ : Args L
     (show 10 < 65536 by decide) (show 0 < 65536 by decide) rfl rfl (by taint_decide) (P := fun _ => True)
     (dp := L.E + BitVec.ofNat 64 fHdr) (n := 10) (q := 0) (fun _ _ _ => rfl) (fun _ _ _ => rfl)
     (fun _ _ _ => rfl) (by decide) (by decide) (.inl ⟨fHdr, rfl, show fHdr + 10 ≤ 256 by decide⟩)
-    (fr_st hL (by decide)) (fr_ks hL (by decide)) (ck_frame (by decide))
+    (fr_st hL (by decide)) (fr_ks hL (by decide)) (ck48_frame (by decide))
   have k2 := kabs_ct v hV hs ha₁ ha₂ (g₁ := g₁) (g₂ := g₂) (v₁ := v₁) (v₂ := v₂) (src := aCtx)
     (len := aCtxLen) (pos := .ret) ⟨by decide, by decide⟩ ⟨by decide, by decide⟩ trivial rfl rfl
     (by taint_decide) (dp := L.ctx) (n := L.ctxLen.toNat) (q := q1)
@@ -228,7 +228,7 @@ theorem hash_ct (v : Proof.Sha3.AArch64.Permutation) (hL : L.Ok) (ha₁ : Args L
       simp only [Lay.env, List.mem_cons, List.not_mem_nil, or_false] at hp
       rcases hp with rfl | rfl | rfl <;>
         exact Offset.disjoint _ (by simp [fScr, fHdr, fH]) (by simp [fScr, fHdr]) (by simp [fH])⟩)
-    (fr_st hL (by decide)) (fr_ks hL (by decide)) (ck_frame (by decide))
+    (fr_st hL (by decide)) (fr_ks hL (by decide)) (ck48_frame (by decide))
   exact z.seq (k1.seq (k2.seq (k3.seq (k4.seq (k5.seq (p.seq q))))))
 
 /-- Equal public input data produce equal signature and challenge scalars. -/
@@ -325,7 +325,7 @@ private theorem entry_bytes {s p:State} (h:vLocal.pre s)
     PublicBytes {s with mem:=p.mem} s:=by
   obtain ⟨_,_,_,_,_,_,kp,kx,km,ks,_⟩:=h
   have hf:=VG.Proof.Ed25519.AArch64.Whole.saved_frame hp
-  have hw:Frame [below s.sp 352] s.mem p.mem:=Frame.sub hf (fun r hr => by
+  have hw:Frame [below s.sp 384] s.mem p.mem:=Frame.sub hf (fun r hr => by
     rw [List.mem_singleton.mp hr]
     exact ⟨_,List.mem_singleton_self _,below_sub (by decide) (by decide)⟩)
   exact ⟨frame_bytes (R:=⟨s.gpr .x0,57⟩) hw kp (Nat.le_refl 57) (by change (57:Nat)≤2^64;decide),
@@ -412,7 +412,7 @@ def satState : State where
   syms _ := 0x100000
 
 /-- The shared contract's precondition, from its facts. -/
-theorem spec_pre {W : Nat} (hW : W = 352 ∨ W = 400) {s : State} (hsp : W ≤ s.sp.toNat)
+theorem spec_pre {W : Nat} (hW : W = 384 ∨ W = 432) {s : State} (hsp : W ≤ s.sp.toNat)
     (hrd : s.rd = [⟨s.gpr .x0, 57⟩, ⟨s.gpr .x1, (s.gpr .x2).toNat⟩, ⟨s.gpr .x3, (s.gpr .x4).toNat⟩,
       ⟨s.gpr .x5, 114⟩, ⟨s.syms baseSym, 8 * baseWords.length⟩])
     (hw : s.wr = [⟨s.gpr .x6, 8192⟩])
@@ -445,7 +445,7 @@ theorem spec_pre {W : Nat} (hW : W = 352 ∨ W = 400) {s : State} (hsp : W ≤ s
     exact ⟨hsp, by rw [hrd]; rfl, hheld, hfit, hdw, hds, hal, by rw [hrd]; rfl, hw, r1, r2, r3, r4, r5, r6, r7,
       r8, r9, r10, r11, r12, r13, r14⟩
 
-theorem sat_of {W : Nat} (hW : W = 352 ∨ W = 400) : ∃ s, (Spec.Ed448.verifyContract (AArch64.abi.withConsts baseConsts) W).pre s := by
+theorem sat_of {W : Nat} (hW : W = 384 ∨ W = 432) : ∃ s, (Spec.Ed448.verifyContract (AArch64.abi.withConsts baseConsts) W).pre s := by
   have hl := baseWords_length
   refine ⟨satState, spec_pre hW (by rcases hW with rfl | rfl <;> decide) (by rw [hl]; rfl) rfl satMem_held (by rw [hl]; decide) ?_
     (by rw [hl]; rcases hW with rfl | rfl <;> exact Region.disjoint_of_sep (by decide)) (by decide) ?_⟩
@@ -458,7 +458,7 @@ theorem sat_of {W : Nat} (hW : W = 352 ∨ W = 400) : ∃ s, (Spec.Ed448.verifyC
       | decide
       | (rcases hW with rfl | rfl <;> exact Region.disjoint_of_sep (by decide))
 
-theorem sat : ∃ s, (Spec.Ed448.verifyContract (AArch64.abi.withConsts baseConsts) 352).pre s :=
+theorem sat : ∃ s, (Spec.Ed448.verifyContract (AArch64.abi.withConsts baseConsts) 384).pre s :=
   sat_of (.inl rfl)
 
 private theorem byteMap_inj : ∀ {xs ys:List Byte},xs.map (·.toNat)=ys.map (·.toNat) → xs=ys
@@ -468,7 +468,7 @@ private theorem byteMap_inj : ∀ {xs ys:List Byte},xs.map (·.toNat)=ys.map (·
     rw [BitVec.eq_of_toNat_eq h.1,byteMap_inj h.2]
 
 theorem verify_implies : vLocal.Implies
-    (Spec.Ed448.verifyContract (AArch64.abi.withConsts baseConsts) 352) where
+    (Spec.Ed448.verifyContract (AArch64.abi.withConsts baseConsts) 384) where
   pre s h := by
     sig_pre [Spec.Ed448.verifyContract, Spec.Ed448.verifySig,
       Spec.Ed448.scratchWords, AArch64.abi, AArch64.argRegs,
@@ -504,7 +504,7 @@ theorem verify_implies : vLocal.Implies
 
 theorem verify_verified (v : Proof.Sha3.AArch64.Permutation) (hQ : Proof.Ed448.AArch64.Sparse.EqOk) :
     Verified AArch64.target (verifyWith v.callee)
-      (Spec.Ed448.verifyContract (AArch64.abi.withConsts Impl.Ed448.AArch64.Sparse.baseConsts) 352) :=
+      (Spec.Ed448.verifyContract (AArch64.abi.withConsts Impl.Ed448.AArch64.Sparse.baseConsts) 384) :=
   Verified.of_implies
     (Verified.of_correct (fun _ h => verify_ok v hQ h) (verify_ct v hQ) (.refl verify_implies.sat_left))
     verify_implies

@@ -187,14 +187,16 @@ theorem runV {env : Nat → Nat → BitVec 64} : ∀ (is : List Instr) {e e' : F
 /-! ## General code -/
 
 /-- Where lanes are spilled: the `n` doublewords from `[b, #(8 lo)]`, or, if
-`vs` is not empty, doubleword 0 of the `n` vector registers `vs` (by `dup` and
-`umov`; `b` is then a register the code does not write, and memory is not
-touched). -/
+`stk`, from `[sp, #(8 lo)]` (by `strSp` and `ldrSp`, in a frame of the code;
+`b` is then a register the code does not write), or, if `vs` is not empty,
+doubleword 0 of the `n` vector registers `vs` (by `dup` and `umov`; `b` is
+then a register the code does not write, and memory is not touched). -/
 structure Mode where
   b : Reg
   lo : Nat
   n : Nat
   vs : List VReg
+  stk : Bool := false
 
 /-- The forms in the general registers and the slots. -/
 structure Env where
@@ -232,11 +234,19 @@ def stepS (m : Mode) (w : Nat) (e : Env) : Instr → Option Env
       | none => none
     else none
   | .str .x r b off =>
-    if m.vs = [] ∧ b = m.b ∧ off % 8 = 0 ∧ m.lo ≤ off / 8 ∧ off / 8 < m.lo + m.n then
+    if m.vs = [] ∧ m.stk = false ∧ b = m.b ∧ off % 8 = 0 ∧ m.lo ≤ off / 8 ∧ off / 8 < m.lo + m.n then
       match gget e r with | some x => some (sset e (off / 8 - m.lo) x) | none => none
     else none
   | .ldr .x r b off =>
-    if m.vs = [] ∧ w.testBit r.ctorIdx ∧ b = m.b ∧ off % 8 = 0 ∧ m.lo ≤ off / 8 ∧ off / 8 < m.lo + m.n then
+    if m.vs = [] ∧ m.stk = false ∧ w.testBit r.ctorIdx ∧ b = m.b ∧ off % 8 = 0 ∧ m.lo ≤ off / 8 ∧ off / 8 < m.lo + m.n then
+      match e.sl.getD (off / 8 - m.lo) none with | some x => some (gset e r x) | none => none
+    else none
+  | .strSp r off =>
+    if m.vs = [] ∧ m.stk = true ∧ off % 8 = 0 ∧ m.lo ≤ off / 8 ∧ off / 8 < m.lo + m.n then
+      match gget e r with | some x => some (sset e (off / 8 - m.lo) x) | none => none
+    else none
+  | .ldrSp r off =>
+    if m.vs = [] ∧ m.stk = true ∧ w.testBit r.ctorIdx ∧ off % 8 = 0 ∧ m.lo ≤ off / 8 ∧ off / 8 < m.lo + m.n then
       match e.sl.getD (off / 8 - m.lo) none with | some x => some (gset e r x) | none => none
     else none
   | .vop (.dup .d2 v r) =>
@@ -254,7 +264,7 @@ def evalS (m : Mode) (w : Nat) : List Instr → Env → Option Env
   | i :: is, e => match stepS m w e i with | some e' => evalS m w is e' | none => none
 
 /-- The base of the slots. -/
-def slotBase (m : Mode) (s : State) : Addr := s.gpr m.b + BitVec.ofNat 64 (8 * m.lo)
+def slotBase (m : Mode) (s : State) : Addr := (if m.stk then s.sp else s.gpr m.b) + BitVec.ofNat 64 (8 * m.lo)
 
 /-- What slot `k` holds. -/
 def slotVal (m : Mode) (s : State) (k : Nat) : BitVec 64 :=
@@ -291,8 +301,9 @@ theorem KeepS.refl (m : Mode) (w : Nat) (s : State) : KeepS m w s s :=
 theorem KeepS.v_eq {m : Mode} {w : Nat} {s s' : State} (h : KeepS m w s s') (hm : m.vs = []) : s'.v = s.v :=
   funext fun r => h.v r (by rw [hm]; exact List.not_mem_nil)
 
-theorem slotBase_congr {m : Mode} {s s' : State} (h : s'.gpr m.b = s.gpr m.b) : slotBase m s' = slotBase m s := by
-  simp only [slotBase, h]
+theorem slotBase_congr {m : Mode} {s s' : State} (h : s'.gpr m.b = s.gpr m.b) (hsp : s'.sp = s.sp) :
+    slotBase m s' = slotBase m s := by
+  simp only [slotBase, h, hsp]
 
 theorem KeepS.trans {m : Mode} {w : Nat} (hb : w.testBit m.b.ctorIdx = false) {s t u : State} (h : KeepS m w s t)
     (g : KeepS m w t u) : KeepS m w s u where
@@ -304,20 +315,20 @@ theorem KeepS.trans {m : Mode} {w : Nat} (hb : w.testBit m.b.ctorIdx = false) {s
   syms := g.syms.trans h.syms
   frame := by
     have := g.frame
-    simp only [slotR, slotBase_congr (h.gpr _ hb)] at this
+    simp only [slotR, slotBase_congr (h.gpr _ hb) h.sp] at this
     exact h.frame.trans this
   mem hv := (g.mem hv).trans (h.mem hv)
 
-theorem ModeOk.congr {m : Mode} {s s' : State} (h : ModeOk m s) (hb : s'.gpr m.b = s.gpr m.b) (hwr : s'.wr = s.wr) :
-    ModeOk m s' := by
+theorem ModeOk.congr {m : Mode} {s s' : State} (h : ModeOk m s) (hb : s'.gpr m.b = s.gpr m.b) (hsp : s'.sp = s.sp)
+    (hwr : s'.wr = s.wr) : ModeOk m s' := by
   refine ⟨h.1, fun k hk hv => ?_, h.2.2⟩
   have := h.2.1 k hk hv
-  rw [slotBase_congr hb, hwr]
+  rw [slotBase_congr hb hsp, hwr]
   exact this
 
-theorem slotVal_congr {m : Mode} {s s' : State} (hb : s'.gpr m.b = s.gpr m.b) (hm : s'.mem = s.mem)
+theorem slotVal_congr {m : Mode} {s s' : State} (hb : s'.gpr m.b = s.gpr m.b) (hsp : s'.sp = s.sp) (hm : s'.mem = s.mem)
     (hv : s'.v = s.v) (k : Nat) : slotVal m s' k = slotVal m s k := by
-  simp only [slotVal, slotBase_congr hb, hm, hv]
+  simp only [slotVal, slotBase_congr hb hsp, hm, hv]
 
 theorem regIdx_inj {a b : Reg} (h : a.ctorIdx = b.ctorIdx) : a = b := by
   rw [← Reg.ofNat_ctorIdx a, ← Reg.ofNat_ctorIdx b, h]
@@ -343,7 +354,7 @@ private theorem put {env : Nat → BitVec 64} {m : Mode} {w : Nat} {e : Env} {s 
         simp only [true_and, Nat.not_lt] at h
         rw [getD_none h] at hg; cases hg
       · rw [ite_eq_right hrd]; exact hr.reg r g hg
-  · rw [slotVal_congr (hne _ hb) (RegUpd.mem_write ..) (RegUpd.v_write ..)]; exact hr.slot k g hk hg
+  · rw [slotVal_congr (hne _ hb) rfl (RegUpd.mem_write ..) (RegUpd.v_write ..)]; exact hr.slot k g hk hg
 
 theorem str_ok {env : Nat → BitVec 64} {m : Mode} {w : Nat} {e e' : Env} {s : State}
     (hr : RelS env m e s) (hm : ModeOk m s) {r b : Reg} {off : Nat}
@@ -355,30 +366,30 @@ theorem str_ok {env : Nat → BitVec 64} {m : Mode} {w : Nat} {e e' : Env} {s : 
     split at h
     · rename_i x hx
       cases h
-      obtain ⟨hvs, rfl, o1, o2, o3⟩ := ho
+      obtain ⟨hvs, hstk, rfl, o1, o2, o3⟩ := ho
       obtain ⟨hlo, hin, -, -⟩ := hm
-      obtain ⟨b, lo, n, vs⟩ := m
-      simp only at o2 o3 hlo hvs
-      subst hvs
-      replace hin : ∀ k < n, InRegions s.wr (Straight.wordAddr (slotBase ⟨b, lo, n, []⟩ s) k) 8 :=
+      obtain ⟨b, lo, n, vs, stk⟩ := m
+      simp only at o2 o3 hlo hvs hstk
+      subst hvs hstk
+      replace hin : ∀ k < n, InRegions s.wr (Straight.wordAddr (slotBase ⟨b, lo, n, [], false⟩ s) k) 8 :=
         fun k hk => hin k hk rfl
-      have ha : s.gpr b + BitVec.ofNat 64 off = Straight.wordAddr (slotBase ⟨b, lo, n, []⟩ s) (off / 8 - lo) := by
-        simp only [Straight.wordAddr, slotBase, BitVec.add_assoc]
+      have ha : s.gpr b + BitVec.ofNat 64 off = Straight.wordAddr (slotBase ⟨b, lo, n, [], false⟩ s) (off / 8 - lo) := by
+        simp only [Straight.wordAddr, slotBase, Bool.false_eq_true, ite_false, BitVec.add_assoc]
         rw [BitVec.ofNat_add_ofNat]; congr 2; omega
       have hi := hin (off / 8 - lo) (by omega)
-      have hsep : ∀ j < n, j ≠ off / 8 - lo → Mem.Sep (Straight.wordAddr (slotBase ⟨b, lo, n, []⟩ s) j) (64 / 8)
-          (Straight.wordAddr (slotBase ⟨b, lo, n, []⟩ s) (off / 8 - lo)) (64 / 8) := fun j hj hjk =>
+      have hsep : ∀ j < n, j ≠ off / 8 - lo → Mem.Sep (Straight.wordAddr (slotBase ⟨b, lo, n, [], false⟩ s) j) (64 / 8)
+          (Straight.wordAddr (slotBase ⟨b, lo, n, [], false⟩ s) (off / 8 - lo)) (64 / 8) := fun j hj hjk =>
         Straight.slot_sep _ (by omega) (by omega) hjk
-      have hfr : Frame [slotR ⟨b, lo, n, []⟩ s] s.mem
-          (s.mem.writeW (Straight.wordAddr (slotBase ⟨b, lo, n, []⟩ s) (off / 8 - lo)) (s.gpr r)) :=
-        (Frame.refl [slotR ⟨b, lo, n, []⟩ s] s.mem).writeW (List.mem_singleton_self _) (s.gpr r)
-          (Straight.slot_contains (slotBase ⟨b, lo, n, []⟩ s) (n := n) (k := off / 8 - lo) (by omega) (by omega))
-      refine ⟨{ s with mem := s.mem.writeW (Straight.wordAddr (slotBase ⟨b, lo, n, []⟩ s) (off / 8 - lo)) (s.gpr r) }, ?_,
+      have hfr : Frame [slotR ⟨b, lo, n, [], false⟩ s] s.mem
+          (s.mem.writeW (Straight.wordAddr (slotBase ⟨b, lo, n, [], false⟩ s) (off / 8 - lo)) (s.gpr r)) :=
+        (Frame.refl [slotR ⟨b, lo, n, [], false⟩ s] s.mem).writeW (List.mem_singleton_self _) (s.gpr r)
+          (Straight.slot_contains (slotBase ⟨b, lo, n, [], false⟩ s) (n := n) (k := off / 8 - lo) (by omega) (by omega))
+      refine ⟨{ s with mem := s.mem.writeW (Straight.wordAddr (slotBase ⟨b, lo, n, [], false⟩ s) (off / 8 - lo)) (s.gpr r) }, ?_,
         ⟨hr.reg, fun k g hk hg => ?_⟩, ⟨fun _ _ => rfl, fun _ _ => rfl, rfl, rfl, rfl, rfl, hfr, fun h => absurd rfl h⟩⟩
       · have := exec_str_x (s := s) (t := r) (n := b) (off := off) ⟨o1, by omega⟩ (by rw [ha]; exact hi)
         rw [this, ha]
       · simp only [sset, getD_set] at hg
-        simp only [slotVal, slotBase, ite_true]
+        simp only [slotVal, slotBase, ite_true, Bool.false_eq_true, ite_false]
         split at hg
         · rename_i hk'
           cases hg
@@ -392,7 +403,7 @@ theorem str_ok {env : Nat → BitVec 64} {m : Mode} {w : Nat} {e e' : Env} {s : 
             rw [getD_none hk'] at hg; cases hg
           · have hs := hr.slot k g hk hg
             have e := Mem.readW_writeW_sep (m := s.mem) (v := s.gpr r) (hsep k hk hkk) (by decide)
-            simp only [slotVal, slotBase, ite_true] at hs e
+            simp only [slotVal, slotBase, ite_true, Bool.false_eq_true, ite_false] at hs e
             rw [e]; exact hs
     · cases h
   · cases h
@@ -407,10 +418,10 @@ theorem ldr_ok {env : Nat → BitVec 64} {m : Mode} {w : Nat} {e e' : Env} {s : 
     split at h
     · rename_i x hx
       cases h
-      obtain ⟨hvs, hd, rfl, o1, o2, o3⟩ := ho
+      obtain ⟨hvs, hstk, hd, rfl, o1, o2, o3⟩ := ho
       obtain ⟨hlo, hin, -, -⟩ := hm
       have ha : s.gpr m.b + BitVec.ofNat 64 off = Straight.wordAddr (slotBase m s) (off / 8 - m.lo) := by
-        simp only [Straight.wordAddr, slotBase, BitVec.add_assoc]
+        simp only [Straight.wordAddr, slotBase, hstk, Bool.false_eq_true, ite_false, BitVec.add_assoc]
         rw [BitVec.ofNat_add_ofNat]; congr 2; omega
       have hi : InRegions (s.rd ++ s.wr) (Straight.wordAddr (slotBase m s) (off / 8 - m.lo)) 8 := by
         obtain ⟨R, hR, hc⟩ := hin (off / 8 - m.lo) (by omega) hvs
@@ -420,6 +431,94 @@ theorem ldr_ok {env : Nat → BitVec 64} {m : Mode} {w : Nat} {e e' : Env} {s : 
       obtain ⟨p, q⟩ := put hr hb hd hsl
       refine ⟨_, ?_, p, q⟩
       have := exec_ldr_x (s := s) (t := r) (n := m.b) (off := off) ⟨o1, by omega⟩ (by rw [ha]; exact hi)
+      rw [this, ha]
+    · cases h
+  · cases h
+
+theorem exec_strSp_x {s : State} {t : Reg} {off : Nat} (ho : off % 8 = 0 ∧ off < 32768)
+    (h : InRegions s.wr (s.sp + BitVec.ofNat 64 off) 8) :
+    exec (.strSp t off) s = some { s with mem := s.mem.writeW (s.sp + BitVec.ofNat 64 off) (s.gpr t) } := by
+  simp only [reduceExec, ho, and_self, ite_true, State.store, h, State.read, BitVec.setWidth_eq, Mem.writeW]
+
+theorem exec_ldrSp_x {s : State} {t : Reg} {off : Nat} (ho : off % 8 = 0 ∧ off < 32768)
+    (h : InRegions (s.rd ++ s.wr) (s.sp + BitVec.ofNat 64 off) 8) :
+    exec (.ldrSp t off) s = some (s.write .x t (s.mem.readW (s.sp + BitVec.ofNat 64 off) 64)) := by
+  simp only [reduceExec, ho, and_self, ite_true, State.load, h, Option.map_some, Mem.readW]
+
+theorem strSp_ok {env : Nat → BitVec 64} {m : Mode} {w : Nat} {e e' : Env} {s : State}
+    (hr : RelS env m e s) (hm : ModeOk m s) {r : Reg} {off : Nat}
+    (h : stepS m w e (.strSp r off) = some e') :
+    ∃ s', exec (.strSp r off) s = some s' ∧ RelS env m e' s' ∧ KeepS m w s s' := by
+  simp only [stepS] at h
+  split at h
+  · rename_i ho
+    split at h
+    · rename_i x hx
+      cases h
+      obtain ⟨hvs, hstk, o1, o2, o3⟩ := ho
+      obtain ⟨hlo, hin, -, -⟩ := hm
+      obtain ⟨b, lo, n, vs, stk⟩ := m
+      simp only at o2 o3 hlo hvs hstk
+      subst hvs hstk
+      replace hin : ∀ k < n, InRegions s.wr (Straight.wordAddr (slotBase ⟨b, lo, n, [], true⟩ s) k) 8 :=
+        fun k hk => hin k hk rfl
+      have ha : s.sp + BitVec.ofNat 64 off = Straight.wordAddr (slotBase ⟨b, lo, n, [], true⟩ s) (off / 8 - lo) := by
+        simp only [Straight.wordAddr, slotBase, ite_true, BitVec.add_assoc]
+        rw [BitVec.ofNat_add_ofNat]; congr 2; omega
+      have hi := hin (off / 8 - lo) (by omega)
+      have hsep : ∀ j < n, j ≠ off / 8 - lo → Mem.Sep (Straight.wordAddr (slotBase ⟨b, lo, n, [], true⟩ s) j) (64 / 8)
+          (Straight.wordAddr (slotBase ⟨b, lo, n, [], true⟩ s) (off / 8 - lo)) (64 / 8) := fun j hj hjk =>
+        Straight.slot_sep _ (by omega) (by omega) hjk
+      have hfr : Frame [slotR ⟨b, lo, n, [], true⟩ s] s.mem
+          (s.mem.writeW (Straight.wordAddr (slotBase ⟨b, lo, n, [], true⟩ s) (off / 8 - lo)) (s.gpr r)) :=
+        (Frame.refl [slotR ⟨b, lo, n, [], true⟩ s] s.mem).writeW (List.mem_singleton_self _) (s.gpr r)
+          (Straight.slot_contains (slotBase ⟨b, lo, n, [], true⟩ s) (n := n) (k := off / 8 - lo) (by omega) (by omega))
+      refine ⟨{ s with mem := s.mem.writeW (Straight.wordAddr (slotBase ⟨b, lo, n, [], true⟩ s) (off / 8 - lo)) (s.gpr r) }, ?_,
+        ⟨hr.reg, fun k g hk hg => ?_⟩, ⟨fun _ _ => rfl, fun _ _ => rfl, rfl, rfl, rfl, rfl, hfr, fun h => absurd rfl h⟩⟩
+      · have := exec_strSp_x (s := s) (t := r) (off := off) ⟨o1, by omega⟩ (by rw [ha]; exact hi)
+        rw [this, ha]
+      · simp only [sset, getD_set] at hg
+        simp only [slotVal, slotBase, ite_true]
+        split at hg
+        · rename_i hk'
+          cases hg
+          rw [← hk'.1, Mem.readW_writeW_self64]
+          exact hr.reg _ _ hx
+        · rename_i hk'
+          by_cases hkk : k = off / 8 - lo
+          · subst hkk
+            simp only [true_and, Nat.not_lt] at hk'
+            rw [getD_none hk'] at hg; cases hg
+          · have hs := hr.slot k g hk hg
+            have e := Mem.readW_writeW_sep (m := s.mem) (v := s.gpr r) (hsep k hk hkk) (by decide)
+            simp only [slotVal, slotBase, ite_true] at hs e
+            rw [e]; exact hs
+    · cases h
+  · cases h
+
+theorem ldrSp_ok {env : Nat → BitVec 64} {m : Mode} {w : Nat} {e e' : Env} {s : State}
+    (hr : RelS env m e s) (hm : ModeOk m s) (hb : w.testBit m.b.ctorIdx = false) {r : Reg} {off : Nat}
+    (h : stepS m w e (.ldrSp r off) = some e') :
+    ∃ s', exec (.ldrSp r off) s = some s' ∧ RelS env m e' s' ∧ KeepS m w s s' := by
+  simp only [stepS] at h
+  split at h
+  · rename_i ho
+    split at h
+    · rename_i x hx
+      cases h
+      obtain ⟨hvs, hstk, hd, o1, o2, o3⟩ := ho
+      obtain ⟨hlo, hin, -, -⟩ := hm
+      have ha : s.sp + BitVec.ofNat 64 off = Straight.wordAddr (slotBase m s) (off / 8 - m.lo) := by
+        simp only [Straight.wordAddr, slotBase, hstk, ite_true, BitVec.add_assoc]
+        rw [BitVec.ofNat_add_ofNat]; congr 2; omega
+      have hi : InRegions (s.rd ++ s.wr) (Straight.wordAddr (slotBase m s) (off / 8 - m.lo)) 8 := by
+        obtain ⟨R, hR, hc⟩ := hin (off / 8 - m.lo) (by omega) hvs
+        exact ⟨R, List.mem_append_right _ hR, hc⟩
+      have hsl := hr.slot _ _ (by omega) hx
+      rw [slotVal, ite_eq_left hvs] at hsl
+      obtain ⟨p, q⟩ := put hr hb hd hsl
+      refine ⟨_, ?_, p, q⟩
+      have := exec_ldrSp_x (s := s) (t := r) (off := off) ⟨o1, by omega⟩ (by rw [ha]; exact hi)
       rw [this, ha]
     · cases h
   · cases h
@@ -537,6 +636,8 @@ theorem stepS_ok {env : Nat → BitVec 64} {m : Mode} {w : Nat} {e e' : Env} {s 
     · cases h
   · exact str_ok hr hm h
   · exact ldr_ok hr hm hb h
+  · exact strSp_ok hr hm h
+  · exact ldrSp_ok hr hm hb h
   · exact dup_ok hr hm h
   · exact umov_ok hr hb h
   · cases h
@@ -550,7 +651,7 @@ theorem runS {env : Nat → BitVec 64} {m : Mode} {w : Nat} (hb : w.testBit m.b.
     split at h
     · rename_i e₁ h₁
       obtain ⟨s₁, x₁, r₁, k₁⟩ := stepS_ok hr hm hb h₁
-      obtain ⟨s', x', r', k'⟩ := runS hb is r₁ (hm.congr (k₁.gpr _ hb) k₁.wr) h
+      obtain ⟨s', x', r', k'⟩ := runS hb is r₁ (hm.congr (k₁.gpr _ hb) k₁.sp k₁.wr) h
       exact ⟨s', by rw [runBlock_cons, x₁, runStep_some]; exact x', r', k₁.trans hb k'⟩
     · cases h
 

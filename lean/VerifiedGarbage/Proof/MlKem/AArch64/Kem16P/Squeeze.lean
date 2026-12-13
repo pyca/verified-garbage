@@ -401,7 +401,8 @@ theorem slotPrf_ok (sd bt : Nat) {N : Nat} (hN : N < 256)
       rcases hr with rfl | rfl; exact hl.dPS; exact hl.dPC)
   refine WP.seq (WP.mono (Hybrid.x3call_ok (sha3 := sha3) (q := p + 1536) (S := Noise.seedState s.mem R N)
     (by rw [ku.get .x19, h19]) rfl (by rw [ku.get .x27, h28]) pu su hl.dPS hl.dPC hl.dSC
-    (by rw [ku.sp]; exact hl.fC) (by rw [ku.wr]; exact hl.cov)) fun v ⟨kv, fv, pv, sv⟩ => ?_)
+    (by rw [ku.sp]; exact hl.fC) (by rw [ku.wr]; exact hl.cov) (by rw [ku.sp]; exact hl.sp)
+    (by rw [ku.sp]; exact hl.fP) (by rw [ku.sp]; exact hl.fS)) fun v ⟨kv, fv, pv, sv⟩ => ?_)
   rw [ku.sp] at fv
   have kuv := ku.trans kv
   refine WP.seq (WP.mono (Paired.squeezeTailCall_ok (by rw [kuv.get .x19, h19]) (by rw [kuv.get .x20, h20])
@@ -623,9 +624,19 @@ theorem plainP_ok {s : State} {p st R B₀ : Addr} {A B : Spec.Sha3.State} {k : 
       t.gpr .x20 = blockAt (p + 400) k + 168 ∧ t.gpr .x21 = blockAt (p + 904) k + 168 := by
   have sl := hl.slotLay hk
   refine WP.mono (Paired.plainStep_ok (sha3 := sha3) h19 h20 h21 pair sl.hin sl.hwa sl.hwb sl.dAB sl.dPA sl.dPB sl.dPC
-    sl.dCA sl.dCB (Hybrid.covers_mono sl.cov (by simp))) fun t ⟨kt, pt, at', bt, ft, t20, t21⟩ => ?_
+    sl.dCA sl.dCB (Hybrid.covers_mono sl.cov (by simp)) (by omega_using [sl.sp])
+    (sl.fP.sub_left (below_sub (sp := s.sp) (a := 32) (b := 128) (by decide) (by decide))).symm
+    (sl.fC.sub_left (below_sub (sp := s.sp) (a := 32) (b := 128) (by decide) (by decide))).symm)
+    fun t ⟨kt, pt, at', bt, ft, t20, t21⟩ => ?_
   exact ⟨kt.mono (by simp [stepRegs, Hybrid.clobbered, Paired.blockRegs, VG.Proof.Sha3.AArch64.Neon.X2.volatile]),
-    ft.mono (by simp [step3Writes]), pt, at', bt, t20, t21⟩
+    ft.sub (fun r hr => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl | rfl | rfl | rfl
+      · exact ⟨_, by simp [step3Writes], fun _ h => h⟩
+      · exact ⟨_, by simp [step3Writes], fun _ h => h⟩
+      · exact ⟨_, by simp [step3Writes], fun _ h => h⟩
+      · exact ⟨_, by simp [step3Writes], fun _ h => h⟩
+      · exact ⟨Hybrid.frame s.sp, by simp [step3Writes], below_sub (by decide) (by decide)⟩), pt, at', bt, t20, t21⟩
 
 /-- One of the three main squeezes. -/
 theorem pstep_ok (sd bt : Nat) {initial s : State} {p st R B₀ : Addr}

@@ -108,15 +108,16 @@ structure JT (P : KemLay) (s₀ : State) (b : Nat) (s : State) : Prop where
 
 /-- Bytes of `scratch` past the permutation's working space are not written by a step. -/
 theorem jt_bytes {s₀ : State} (hp : Pre P (deL P) s₀) {m m' : Mem}
-    (hf : Frame [R (kA s₀) (deL P).sc 0 200, R (kA s₀) (deL P).sc 200 512] m m') {o l : Nat}
+    (hf : Frame [R (kA s₀) (deL P).sc 0 200, R (kA s₀) (deL P).sc 200 512, below s₀.sp 48] m m') {o l : Nat}
     (h0 : 712 ≤ o) (h1 : o + l ≤ SV P + 48) :
     bytesAt m' (sA (deL P) s₀ o) l = bytesAt m (sA (deL P) s₀ o) l := by
   have hw := hp.wf
   refine VG.Proof.MlKem.bytesAt_frame hf (fun r hr => ?_) (by lom)
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl
+  rcases hr with rfl | rfl | rfl
   · exact sdisj hp h1 (by lom) (.inr (by omega_using [h0]))
   · exact sdisj hp h1 (by lom) (.inr (by omega_using [h0]))
+  · exact below_R hp hp.scb (hp.fs h1)
 
 /-- **One more block of `z ‖ c`**, absorbed and permuted. -/
 theorem jStep (v : Proof.Sha3.AArch64.Permutation) {s₀ s : State} (hp : Pre P (deL P) s₀)
@@ -124,7 +125,7 @@ theorem jStep (v : Proof.Sha3.AArch64.Permutation) {s₀ s : State} (hp : Pre P 
     (H : JT P s₀ b s) (hd : Proof.Sha3.AArch64.D8 v.callee.name s) :
     WP isa (.seq (Impl.MlKem.AArch64.Kem16P.absorbTop (Kem16.jSrc P) b) (Kem16.kgPerm v.callee)) s
       fun w => JT P s₀ (b + 1) w ∧ Proof.Sha3.AArch64.D8 v.callee.name w ∧
-        Frame [R (kA s₀) (deL P).sc 0 200, R (kA s₀) (deL P).sc 200 512] s.mem w.mem := by
+        Frame [R (kA s₀) (deL P).sc 0 200, R (kA s₀) (deL P).sc 200 512, below s₀.sp 48] s.mem w.mem := by
   have hw := hp.wf
   have kb := H.kb
   have mo : MsgOk P (deL P) (jM P) s₀ := jM_ok hp hk hs
@@ -144,11 +145,12 @@ theorem jStep (v : Proof.Sha3.AArch64.Permutation) {s₀ s : State} (hp : Pre P 
   rw [e3, e4] at kw
   obtain kbw := kbt.call kw fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl
+    rcases hr with rfl | rfl | rfl
     · exact s0
     · exact s1
-  obtain fw : Frame [R (kA s₀) (deL P).sc 0 200, R (kA s₀) (deL P).sc 200 512] s.mem w.mem :=
-    (ft.mono (by simp)).trans kw.frame
+    · rw [kbt.sp]; exact safe_below hp
+  obtain fw : Frame [R (kA s₀) (deL P).sc 0 200, R (kA s₀) (deL P).sc 200 512, below s₀.sp 48] s.mem w.mem :=
+    (ft.mono (by simp)).trans (by rw [kbt.sp] at kw; exact kw.frame)
   obtain fb : ∀ {o l : Nat}, 712 ≤ o → o + l ≤ SV P + 48 →
       bytesAt w.mem (sA (deL P) s₀ o) l = bytesAt s.mem (sA (deL P) s₀ o) l :=
     fun h0 h1 => jt_bytes hp fw h0 h1
@@ -242,12 +244,13 @@ structure JPLay (p st R e D : Addr) (s : State) : Prop where
   fP : (Hybrid.frame s.sp).Disjoint (jpR p)
   fS : (Hybrid.frame s.sp).Disjoint (stR st)
   fD : (Hybrid.frame s.sp).Disjoint (jdR D)
+  sp : 128 ≤ s.sp.toNat
 
 theorem JPLay.frame {p st R e D : Addr} {s t : State} (h : JPLay p st R e D s) (hr : t.rd = s.rd)
     (hw : t.wr = s.wr) (hsp : t.sp = s.sp) : JPLay p st R e D t := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, h.dPS, h.dPD, h.dPR, h.dPE, h.dSD, h.dSE, ?_, ?_, ?_⟩ <;>
+  refine ⟨?_, ?_, ?_, ?_, ?_, h.dPS, h.dPD, h.dPR, h.dPE, h.dSD, h.dSE, ?_, ?_, ?_, ?_⟩ <;>
     simp only [hr, hw, hsp]
-  exacts [h.cP, h.cS, h.cD, h.rR, h.rE, h.fP, h.fS, h.fD]
+  exacts [h.cP, h.cS, h.cD, h.rR, h.rE, h.fP, h.fS, h.fD, h.sp]
 
 /-- The registers `jPrfBody` keeps in the pair's working space. -/
 def JSaves (p : Addr) (s : State) (m : Mem) : Prop :=
@@ -448,7 +451,9 @@ theorem jPrfBody_ok {sha3 : Bool} {s : State} {p st R e D : Addr} {N : Nat}
     (S := VG.Proof.Sha3.xorAt (stateAt s.mem st) 0 (bytesAt s.mem e 136))
     ((kv.get .x19).trans u19) rfl (by rw [kuv.get .x27, h28]) pv sv dPS (jpair_call p) dSC
     (by rw [kuv.sp]; exact hl.fP.sub_right (jsub_call p))
-    (by rw [kuv.wr]; exact Covers.cons cPr (Covers.cons hl.cS (Covers.cons cC Covers.nil))))
+    (by rw [kuv.wr]; exact Covers.cons cPr (Covers.cons hl.cS (Covers.cons cC Covers.nil)))
+    (by rw [kuv.sp]; exact hl.sp) (by rw [kuv.sp]; exact hl.fP.sub_right (Region.sub_prefix (by decide)))
+    (by rw [kuv.sp]; exact hl.fS))
     fun w ⟨kw, fw, pw', sw⟩ => ?_)
   rw [kuv.sp] at fw
   obtain kuw := kuv.trans kw
@@ -609,18 +614,26 @@ theorem jPrfBody_relCT {sha3 : Bool} {σ₁ σ₂ : State} {p st R e D : Addr} {
   obtain c₁ : Hybrid.CallLay p (p + 1536) st v₁ := ⟨rfl, dPS, jpair_call p, dSC,
     (by rw [kuv₁.sp]; exact hl₁.fP.sub_right (jsub_call p)),
     (by rw [kuv₁.wr]; exact Covers.cons (jcov0 hl₁.cP (by decide))
-          (Covers.cons hl₁.cS (Covers.cons (jcov hl₁.cP (o := 1536) (n := 136) (by decide)) Covers.nil)))⟩
+          (Covers.cons hl₁.cS (Covers.cons (jcov hl₁.cP (o := 1536) (n := 136) (by decide)) Covers.nil))),
+    (by rw [kuv₁.sp]; exact hl₁.sp),
+    (by rw [kuv₁.sp]; exact hl₁.fP.sub_right (Region.sub_prefix (by decide : 400 ≤ 1824))),
+    (by rw [kuv₁.sp]; exact hl₁.fS)⟩
   obtain c₂ : Hybrid.CallLay p (p + 1536) st v₂ := ⟨rfl, dPS, jpair_call p, dSC,
     (by rw [kuv₂.sp]; exact hl₂.fP.sub_right (jsub_call p)),
     (by rw [kuv₂.wr]; exact Covers.cons (jcov0 hl₂.cP (by decide))
-          (Covers.cons hl₂.cS (Covers.cons (jcov hl₂.cP (o := 1536) (n := 136) (by decide)) Covers.nil)))⟩
+          (Covers.cons hl₂.cS (Covers.cons (jcov hl₂.cP (o := 1536) (n := 136) (by decide)) Covers.nil))),
+    (by rw [kuv₂.sp]; exact hl₂.sp),
+    (by rw [kuv₂.sp]; exact hl₂.fP.sub_right (Region.sub_prefix (by decide : 400 ≤ 1824))),
+    (by rw [kuv₂.sp]; exact hl₂.fS)⟩
   obtain v19₁ : v₁.gpr .x19 = p := (kv₁.get .x19).trans u19₁
   obtain v19₂ : v₂.gpr .x19 = p := (kv₂.get .x19).trans u19₂
   obtain v28₁ : v₁.gpr .x27 = st := by rw [kuv₁.get .x27, h28₁]
   obtain v28₂ : v₂.gpr .x27 = st := by rw [kuv₂.get .x27, h28₂]
   refine rel_seq (Hybrid.x3call_relCT (sha3 := sha3) c₁ c₂ v19₁ v19₂ v28₁ v28₂ (by rw [kuv₁.sp, kuv₂.sp, sp]))
-    (Hybrid.x3call_ok (sha3 := sha3) (S := stateAt v₁.mem st) v19₁ rfl v28₁ pv₁ rfl c₁.d01 c₁.d02 c₁.d12 c₁.f2 c₁.cov)
-    (Hybrid.x3call_ok (sha3 := sha3) (S := stateAt v₂.mem st) v19₂ rfl v28₂ pv₂ rfl c₂.d01 c₂.d02 c₂.d12 c₂.f2 c₂.cov)
+    (Hybrid.x3call_ok (sha3 := sha3) (S := stateAt v₁.mem st) v19₁ rfl v28₁ pv₁ rfl c₁.d01 c₁.d02 c₁.d12 c₁.f2 c₁.cov
+      c₁.sp c₁.f0 c₁.f1)
+    (Hybrid.x3call_ok (sha3 := sha3) (S := stateAt v₂.mem st) v19₂ rfl v28₂ pv₂ rfl c₂.d01 c₂.d02 c₂.d12 c₂.f2 c₂.cov
+      c₂.sp c₂.f0 c₂.f1)
     fun w₁ w₂ ⟨kw₁, _⟩ ⟨kw₂, _⟩ => ?_
   exact rel_taint [.x19, .x20, .x21] (by rw [kw₁.sp, kw₂.sp, kuv₁.sp, kuv₂.sp, sp]) (by
       intro r hr; simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -704,7 +717,8 @@ theorem jpLay_of {s₀ u : State} (hp : Pre P (deL P) s₀) (hk : Stk128 P (deL 
     sdisj hp (by lom) (by lom) (.inl (by lom)),
     by rw [stR_sc]; exact sdisj hp (by lom) (by omega_using [hbuf']) (.inl (by omega_using [tp, bf (2 * b), hbuf'])),
     by rw [stR_sc]; exact sdisj hp (by lom) (by lom) (.inl (by lom)),
-    fr (by lom), by rw [stR_sc]; exact fr (by lom), fr (by omega_using [hbuf'])⟩
+    fr (by lom), by rw [stR_sc]; exact fr (by lom), fr (by omega_using [hbuf']),
+    by rw [State.callEntry_sp, kbu.sp]; exact hk.sp⟩
 
 /-- **Block `b` of `z ‖ c` and `PRF₂(r, 2b)`, `PRF₂(r, 2b + 1)`**, by one call of `jPrfBody`. -/
 theorem jPrf_ok {sha3 : Bool} (v : Proof.Sha3.AArch64.Permutation) {s₀ s : State} (hp : Pre P (deL P) s₀)
@@ -890,12 +904,13 @@ theorem jTopFrom_ok (v : Proof.Sha3.AArch64.Permutation) {s₀ s : State} (hp : 
   have hw := hp.wf
   have hpart := ho.part
   obtain far : ∀ {o l : Nat}, 712 ≤ o → o + l ≤ SV P + 48 →
-      ∀ r ∈ [R (kA s₀) (deL P).sc 0 200, R (kA s₀) (deL P).sc 200 512], (R (kA s₀) (deL P).sc o l).Disjoint r :=
+      ∀ r ∈ [R (kA s₀) (deL P).sc 0 200, R (kA s₀) (deL P).sc 200 512, below s₀.sp 48], (R (kA s₀) (deL P).sc o l).Disjoint r :=
     fun h0 h1 r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl
+      rcases hr with rfl | rfl | rfl
       · exact sdisj hp h1 (by lom) (.inr (by omega_using [h0]))
       · exact sdisj hp h1 (by lom) (.inr (by omega_using [h0]))
+      · exact below_R hp hp.scb (hp.fs h1)
   unfold Impl.MlKem.AArch64.Kem16P.jTopFrom
   refine WP.mono (WPs.seqs (map_range_ne_nil (by omega_using [hj]) _)
     (WPs.range (I := fun i w => JT P s₀ (j + i) w ∧ (∀ N < n, PrfAt P (deL P) s₀ w.mem w.mem N) ∧
@@ -975,7 +990,7 @@ theorem prefixM_ok (hash : FixedHash.HashFn) (v : Proof.Sha3.AArch64.Permutation
       [⟨.x27,KEM.MB,32⟩,⟨.x25,768*P.k+32,32⟩] [⟨.x27,KEM.KP,32⟩,⟨.x27,KEM.RB,32⟩])
     {s₀ : State} (hp : Pre P (deL P) s₀) (hc : Calls P) (h8 : 8 * (P.ctLen / 8) = P.ctLen)
     (tables : Optimized.Tables s₀)
-    (depthA : (Impl.MlKem.AArch64.FixedHashDecaps.deStartUsing hash P).aarch64Depth ≤ 1)
+    (depthA : (Impl.MlKem.AArch64.FixedHashDecaps.deStartUsing hash P).aarch64Depth ≤ 3)
     (h8d : Proof.Sha3.AArch64.D8 v.callee.name s₀) :
     WP isa (.seq (Impl.MlKem.AArch64.FixedHashDecaps.deStartUsing hash P)
       (.block (Impl.MlKem.AArch64.Kem16.startJ P))) s₀ fun t =>
@@ -1041,7 +1056,7 @@ theorem decapsMat_correct' (sha3 : Bool) (hash : FixedHash.HashFn) (v : Proof.Sh
       (Impl.MlKem.AArch64.Hybrid.hashPairs (Impl.MlKem.AArch64.Kem16.jSrc P)) + 1) / 2),
       N < 256 ∧ Impl.MlKem.AArch64.Kem16P.bufOff (TP P) N + 128 ≤ SV P ∧
       Impl.MlKem.AArch64.Kem16P.bufOff (TP P) N < 65536)
-    (depthA : (Impl.MlKem.AArch64.FixedHashDecaps.deStartUsing hash P).aarch64Depth ≤ 1)
+    (depthA : (Impl.MlKem.AArch64.FixedHashDecaps.deStartUsing hash P).aarch64Depth ≤ 3)
     (hjp : ∀ b < (Impl.MlKem.AArch64.Kem16P.placed P
         (Impl.MlKem.AArch64.Hybrid.hashPairs (Impl.MlKem.AArch64.Kem16.jSrc P)) + 1) / 2,
       136 * b + 136 ≤ 32 + P.ctLen ∧ 2 * b + 0x1f00 < 65536 ∧
@@ -1131,7 +1146,7 @@ theorem decapsMat_correct (sha3 : Bool) (hash : FixedHash.HashFn) (v : Proof.Sha
       (Impl.MlKem.AArch64.Hybrid.hashPairs (Impl.MlKem.AArch64.Kem16.jSrc P)) + 1) / 2),
       N < 256 ∧ Impl.MlKem.AArch64.Kem16P.bufOff (TP P) N + 128 ≤ SV P ∧
       Impl.MlKem.AArch64.Kem16P.bufOff (TP P) N < 65536)
-    (depthA : (Impl.MlKem.AArch64.FixedHashDecaps.deStartUsing hash P).aarch64Depth ≤ 1)
+    (depthA : (Impl.MlKem.AArch64.FixedHashDecaps.deStartUsing hash P).aarch64Depth ≤ 3)
     (hjp : ∀ b < (Impl.MlKem.AArch64.Kem16P.placed P
         (Impl.MlKem.AArch64.Hybrid.hashPairs (Impl.MlKem.AArch64.Kem16.jSrc P)) + 1) / 2,
       136 * b + 136 ≤ 32 + P.ctLen ∧ 2 * b + 0x1f00 < 65536 ∧

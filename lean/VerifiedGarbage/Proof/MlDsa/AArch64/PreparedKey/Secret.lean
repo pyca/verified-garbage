@@ -31,8 +31,9 @@ theorem secretPoly_ok {p : Params}
   obtain ⟨hc, hi', hb⟩ := hchecks
   unfold secretPoly
   rw [he]
-  refine WP.mono (unpackTransform_ok (by decide) (KeyGen.prims_okWith (keccak := .scalar)).bitUnpack
-    (KeyGen.prims_okWith (keccak := .scalar)).ntt L hc hi' hb) fun t ⟨ht, h24, hpoly⟩ => ⟨ht, h24, ?_⟩
+  refine WP.mono (unpackTransform_ok (by decide) (KeyGen.bitUnpack_16 (keccak := .scalar))
+    (KeyGen.ntt_16 (keccak := .scalar)) L hc hi' hb)
+    fun t ⟨ht, h24, hpoly⟩ => ⟨ht, h24, ?_⟩
   have hbound : src + len ≤ p.skLen := by
     have hr := (rw_parts hc).2.1
     rwa [in25, decide_eq_true_eq] at hr

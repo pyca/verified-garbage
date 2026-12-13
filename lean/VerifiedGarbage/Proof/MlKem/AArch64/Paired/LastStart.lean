@@ -155,14 +155,14 @@ open VG.Proof.Sha3.AArch64.Neon
 open VG.Proof.Sha3 (iterF iterF_succ)
 
 def fullR (a : Addr) : Region := ⟨a,840⟩
-def singleWrites (p a : Addr) : List Region := [pairR p,fullR a,X2.callR (p+1536)]
+def singleWrites (p a sp : Addr) : List Region := [pairR p,fullR a,X2.callR (p+1536),⟨sp - 32, 32⟩]
 structure SingleInv (initial : State) (p a : Addr) (A B : Spec.Sha3.State) (k : Nat) (s : State) : Prop where
   keep : Keep singleRegs initial s
   pair : PairAt s.mem p (iterF k A) (iterF k B)
   ptr : s.gpr .x19=p
   pa : s.gpr .x20=blockAt a k
   count : (s.gpr .x22).toNat=5-k
-  frame : Frame (singleWrites p a) initial.mem s.mem
+  frame : Frame (singleWrites p a initial.sp) initial.mem s.mem
   out : Blocks s.mem a k A
 
 theorem single_block_sub (a : Addr) {j : Nat} (hj : j<5) :
@@ -176,7 +176,9 @@ theorem single_ok {s : State} {p a : Addr} {A B : Spec.Sha3.State}
     (hpa : (pairR p).Disjoint (fullR a))
     (hwa : (X2.callR (p+1536)).Disjoint (fullR a))
     (hpw : (pairR p).Disjoint (X2.callR (p+1536)))
-    (hcov : Covers [pairR p,X2.callR (p+1536)] s.wr) :
+    (hcov : Covers [pairR p,X2.callR (p+1536)] s.wr)
+    (hsp : 32 ≤ s.sp.toNat) (hpk : (pairR p).Disjoint ⟨s.sp - 32, 32⟩)
+    (hck : (X2.callR (p+1536)).Disjoint ⟨s.sp - 32, 32⟩) (hak : (fullR a).Disjoint ⟨s.sp - 32, 32⟩) :
     WP isa (.loop (singleBody sha3) (.nonzero .x .x22)) s (SingleInv s p a A B 5) := by
   apply count_loop (by decide : 0<5) (SingleInv s p a A B)
   · intro k hk t h
@@ -184,7 +186,9 @@ theorem single_ok {s : State} {p a : Addr} {A B : Spec.Sha3.State}
       (fun i hi => by rw [h.keep.rd,h.keep.wr]; exact hin i hi)
       (fun i hi => by rw [h.keep.wr]; exact hout k hk i hi)
       (hpa.sub_right (single_block_sub a hk)) hpw
-      (by rw [h.keep.wr]; exact hcov)) fun u ⟨ku,pu,au,fu,ua,uc⟩ => ?_
+      (by rw [h.keep.wr]; exact hcov) (by rw [h.keep.sp]; exact hsp) (by rw [h.keep.sp]; exact hpk)
+      (by rw [h.keep.sp]; exact hck)) fun u ⟨ku,pu,au,fu,ua,uc⟩ => ?_
+    rw [h.keep.sp] at fu
     have count : (u.gpr .x22).toNat=5-(k+1) := by
       rw [uc,toNat_sub_n (by rw [h.count]; change 1≤5-k; omega_using [hk]),h.count]
       change 5-k-1=5-(k+1); omega_using []
@@ -195,10 +199,11 @@ theorem single_ok {s : State} {p a : Addr} {A B : Spec.Sha3.State}
       rw [BitVec.add_assoc,← BitVec.ofNat_add]; congr 2
     · exact h.frame.trans (fu.sub (by
         intro r hr; simp only [List.mem_cons,List.not_mem_nil,or_false] at hr
-        rcases hr with rfl | rfl | rfl
+        rcases hr with rfl | rfl | rfl | rfl
         · exact ⟨pairR p,by simp [singleWrites],fun _ h => h⟩
         · exact ⟨fullR a,by simp [singleWrites],single_block_sub a hk⟩
-        · exact ⟨X2.callR (p+1536),by simp [singleWrites],fun _ h => h⟩))
+        · exact ⟨X2.callR (p+1536),by simp [singleWrites],fun _ h => h⟩
+        · exact ⟨_,by simp [singleWrites],fun _ h => h⟩))
     · intro j hj
       by_cases he : j=k
       · subst j; simpa only [iterF_succ] using au
@@ -208,10 +213,11 @@ theorem single_ok {s : State} {p a : Addr} {A B : Spec.Sha3.State}
           Offset.contains_base _ (by omega_using [hi]) (by omega_using [hi])
         rw [fu.readW hc (by
           intro r hr; simp only [List.mem_cons,List.not_mem_nil,or_false] at hr
-          rcases hr with rfl | rfl | rfl
+          rcases hr with rfl | rfl | rfl | rfl
           · exact (hpa.sub_right (single_block_sub a (by omega_using [hk, hj]))).symm
           · exact Offset.disjoint a (Or.inl (by omega_using [hj, he])) (by omega_using [hk, hj]) (by omega_using [hk])
-          · exact (hwa.sub_right (single_block_sub a (by omega_using [hk, hj]))).symm) (by decide)]
+          · exact (hwa.sub_right (single_block_sub a (by omega_using [hk, hj]))).symm
+          · exact hak.sub_left (single_block_sub a (by omega_using [hk, hj]))) (by decide)]
         exact h.out j hjk i hi
   · exact ⟨⟨fun _ _ => rfl,rfl,rfl,rfl,fun _ _ => rfl⟩,pair,hp,
       by simpa [blockAt] using ha,hcount,Frame.refl _ _,fun j hj => by omega⟩
@@ -321,10 +327,11 @@ theorem fullStart_ok {s initial : State} {p seed : Addr} {sb ss a k : Nat}
     (hseed : s.gpr .x27+BitVec.ofNat 64 sb=seed)
     (hin : ∀j<4, InRegions (s.rd++s.wr) (seed+BitVec.ofNat 64 (8*j)) 8)
     (hc : Covers [⟨p,2048⟩] s.wr) (hsep : (Region.mk seed 32).Disjoint ⟨p,2048⟩)
-    (sv : Noise.Saved p initial s.mem) :
+    (sv : Noise.Saved p initial s.mem)
+    (hsp : 32 ≤ s.sp.toNat) (hk : (Region.mk p 2048).Disjoint ⟨s.sp - 32, 32⟩) :
     WP isa (.seq (.block (Impl.MlKem.AArch64.Paired.fullInit sb ss a k))
       (.loop (singleBody sha3) (.nonzero .x .x22))) s fun t =>
-      Keep fullStartRegs s t ∧ Frame [⟨p,2048⟩] s.mem t.mem ∧ Noise.Saved p initial t.mem ∧ Flags p s t.mem ∧
+      Keep fullStartRegs s t ∧ Frame [⟨p,2048⟩, ⟨s.sp - 32, 32⟩] s.mem t.mem ∧ Noise.Saved p initial t.mem ∧ Flags p s t.mem ∧
       t.gpr .x19=p ∧ t.gpr .x22=0 ∧
       PairAt t.mem p (iterF 5 (seedState s.mem seed a k)) (iterF 5 (seedState s.mem seed a k)) ∧
       Blocks t.mem (p+400) 5 (seedState s.mem seed a k) := by
@@ -351,31 +358,39 @@ theorem fullStart_ok {s initial : State} {p seed : Addr} {sb ss a k : Nat}
       rw [ku.wr]
       have ha : Covers [pairR p] s.wr := by
         simpa only [BitVec.add_zero,pairR] using (Noise.coversScratch (off := 0) (len := 400) hc (by decide))
-      exact Noise.coversTwo ha (Noise.coversScratch (off := 1536) (len := 136) hc (by decide)))) fun t ht => ?_
+      exact Noise.coversTwo ha (Noise.coversScratch (off := 1536) (len := 136) hc (by decide)))
+    (by rw [ku.sp]; exact hsp) (by rw [ku.sp]; exact hk.sub_left (Region.sub_prefix (by decide : 400≤2048)))
+    (by rw [ku.sp]; exact hk.sub_left (Offset.sub_base p (by decide)))
+    (by rw [ku.sp]; exact hk.sub_left (Offset.sub_base p (by decide)))) fun t ht => ?_
+  have hf := ht.frame
+  rw [ku.sp] at hf
   refine ⟨ku.trans ht.keep,?_,?_,?_,ht.ptr,?_,ht.pair,ht.out⟩
   · have fi : Frame [⟨p,2048⟩] s.mem u.mem := fu.sub (by
       intro r hr; simp only [List.mem_cons,List.not_mem_nil,or_false] at hr
       rcases hr with rfl | rfl
       · exact ⟨⟨p,2048⟩,by simp,Offset.sub_base p (by decide)⟩
       · exact ⟨⟨p,2048⟩,by simp,Region.sub_prefix (by decide : 400≤2048)⟩)
-    exact fi.trans (ht.frame.sub (by
+    exact (fi.mono (by simp)).trans (hf.sub (by
       intro r hr; simp only [singleWrites,List.mem_cons,List.not_mem_nil,or_false] at hr
-      rcases hr with rfl | rfl | rfl
+      rcases hr with rfl | rfl | rfl | rfl
       · exact ⟨⟨p,2048⟩,by simp,Region.sub_prefix (by decide : 400≤2048)⟩
       · exact ⟨⟨p,2048⟩,by simp,Offset.sub_base p (by decide)⟩
-      · exact ⟨⟨p,2048⟩,by simp,Offset.sub_base p (by decide)⟩))
-  · apply svu.frame ht.frame
+      · exact ⟨⟨p,2048⟩,by simp,Offset.sub_base p (by decide)⟩
+      · exact ⟨_,by simp,fun _ h => h⟩))
+  · apply svu.frame hf
     intro r hr; simp only [singleWrites,List.mem_cons,List.not_mem_nil,or_false] at hr
-    rcases hr with rfl | rfl | rfl
+    rcases hr with rfl | rfl | rfl | rfl
     · exact Offset.disjoint_base p (by decide) (by decide)
     · exact Offset.disjoint p (by decide) (by decide) (by decide)
     · exact Offset.disjoint p (by decide) (by decide) (by decide)
-  · apply flags.frame ht.frame
+    · exact hk.sub_left (Offset.sub_base p (by decide))
+  · apply flags.frame hf
     intro r hr; simp only [singleWrites,List.mem_cons,List.not_mem_nil,or_false] at hr
-    rcases hr with rfl | rfl | rfl
+    rcases hr with rfl | rfl | rfl | rfl
     · exact Offset.disjoint_base p (by decide) (by decide)
     · exact Offset.disjoint p (by decide) (by decide) (by decide)
     · exact Offset.disjoint p (by decide) (by decide) (by decide)
+    · exact hk.sub_left (Offset.sub_base p (by decide))
   · apply BitVec.eq_of_toNat_eq; exact ht.count
 
 end VG.Proof.MlKem.AArch64.Paired
@@ -402,11 +417,12 @@ theorem fullSample_eq (L : KemLay) (kg : Bool) (a : Nat) (w16 : Bool) :
 
 def fullRegs : List Reg := fullStartRegs++prepRegs++fullFinishRegs
 
-def fullWrites (p out : Addr) : List Region := [⟨p,2048⟩,polyRegion out]
+/-- What a singleton sample writes, with the stack pointer at `sp`: the permutation's frame too. -/
+def fullWrites (p out sp : Addr) : List Region := [⟨p,2048⟩,polyRegion out,⟨sp - 32, 32⟩]
 
 structure FullPostW (w16 : Bool) (B : Nat → Byte) (p out : Addr) (initial s u : State) : Prop where
   keep : Keep fullRegs s u
-  frame : Frame (fullWrites p out) s.mem u.mem
+  frame : Frame (fullWrites p out s.sp) s.mem u.mem
   saved : Noise.Saved p initial u.mem
   coeffs : CoeffsUpToW w16 u.mem out (sampleAfter [] B 280).length (Sample.cvW w16 (sampleAfter [] B 280)) (fun _ => 0)
   reduced : ReducedW (cw w16) u.mem out
@@ -428,17 +444,19 @@ theorem fullSampleCode_ok {w16 : Bool} {s initial : State} {p seed out : Addr} {
     (tab : Rej8.TableArtifact s.mem (s.syms "VG_MLKEM_REJ_SHUFFLE"))
     (tr : Covers [⟨s.syms "VG_MLKEM_REJ_SHUFFLE",4096⟩] (s.rd++s.wr))
     (ts : (Region.mk (s.syms "VG_MLKEM_REJ_SHUFFLE") 4096).Disjoint ⟨p,2048⟩)
-    (to : (Region.mk (s.syms "VG_MLKEM_REJ_SHUFFLE") 4096).Disjoint ⟨out,1024⟩) :
+    (to : (Region.mk (s.syms "VG_MLKEM_REJ_SHUFFLE") 4096).Disjoint ⟨out,1024⟩)
+    (hsp : 32 ≤ s.sp.toNat) (hpk : (Region.mk p 2048).Disjoint ⟨s.sp - 32, 32⟩)
+    (tk : (Region.mk (s.syms "VG_MLKEM_REJ_SHUFFLE") 4096).Disjoint ⟨s.sp - 32, 32⟩) :
     WP isa (fullSampleCode sha3 sb ss off a k w16) s
       (FullPostW w16 (xofByte (seedBytes s.mem seed a k)) p out initial s) := by
-  have combined := WP.mono_syms (fullStart_ok (sha3 := sha3) (a := a) (k := k) hss hsb h8 hp hbase hseed hin hc hsep sv)
+  have combined := WP.mono_syms (fullStart_ok (sha3 := sha3) (a := a) (k := k) hss hsb h8 hp hbase hseed hin hc hsep sv hsp hpk)
     (R := fun b => WP isa (.seq (.block (fullPrep off)) (fullFinish w16)) b
       (FullPostW w16 (xofByte (seedBytes s.mem seed a k)) p out initial s))
     (fun b ⟨kb,fb,svb,flagsb,b19,_,_,blocks⟩ sy => by
       refine WP.seq (WP.mono (fullPrep_ok (w16 := w16) hoff b19
         (by rw [kb.get .x27]; exact hout) (by rw [kb.wr]; exact hc) (by rw [kb.wr]; exact ho) hd
         (fun i hi => blocks.xof hk hk256 hi)
-        (by rw [sy]; exact tab.frame fb (by simpa using ts))
+        (by rw [sy]; exact tab.frame fb (by simpa using ⟨ts, tk⟩))
         (by rw [sy,kb.rd,kb.wr]; exact tr) (by rw [sy]; exact ts) (by rw [sy]; exact to)) fun c ⟨kc,fc,entry,_⟩ => ?_)
       have prepSub : ∀r∈prepWrites p,Region.Sub r ⟨p,2048⟩ := by
         intro r hr; simp only [prepWrites,List.mem_cons,List.not_mem_nil,or_false] at hr
@@ -463,8 +481,8 @@ theorem fullSampleCode_ok {w16 : Bool} {s initial : State} {p seed out : Addr} {
         (read (by decide)) (read (by decide))) fun u hu => ?_
       refine ⟨?_,?_,cs.frame hu.frame (by simpa using savedOut),hu.coeffs,hu.reduced,?_,hu.flag22,hu.flag23,?_⟩
       · exact ((kb.trans kc).trans hu.keep).mono (by simp [fullRegs,List.append_assoc])
-      · have first : Frame (fullWrites p out) s.mem b.mem := fb.mono (by simp [fullWrites])
-        have second : Frame (fullWrites p out) b.mem c.mem := fc.sub (fun r hr =>
+      · have first : Frame (fullWrites p out s.sp) s.mem b.mem := fb.mono (by simp [fullWrites])
+        have second : Frame (fullWrites p out s.sp) b.mem c.mem := fc.sub (fun r hr =>
           ⟨⟨p,2048⟩,by simp [fullWrites],prepSub r hr⟩)
         exact (first.trans second).trans (hu.frame.mono (by simp [fullWrites]))
       · rw [hu.status,kc.get .x24,kb.get .x24]
@@ -491,14 +509,21 @@ structure SingleContext (p out table : Addr) (s : State) : Prop where
  readable : Covers [⟨table,4096⟩] (s.rd++s.wr)
  tableScratch : (Region.mk table 4096).Disjoint ⟨p,2048⟩
  tableOut : (Region.mk table 4096).Disjoint (polyRegion out)
+ /-- The permutation's frame, below the stack pointer, apart from the rest. -/
+ sp32 : 32 ≤ s.sp.toNat
+ stkP : (Region.mk p 2048).Disjoint ⟨s.sp - 32, 32⟩
+ stkO : (polyRegion out).Disjoint ⟨s.sp - 32, 32⟩
+ stkT : (Region.mk table 4096).Disjoint ⟨s.sp - 32, 32⟩
 
 theorem SingleContext.frame {s t : State} {p out table : Addr} (h : SingleContext p out table s)
-    (hr : t.rd=s.rd) (hw : t.wr=s.wr) (hf : Frame (fullWrites p out) s.mem t.mem) : SingleContext p out table t := by
+    (hr : t.rd=s.rd) (hw : t.wr=s.wr) (hs : t.sp=s.sp) (hf : Frame (fullWrites p out s.sp) s.mem t.mem) :
+    SingleContext p out table t := by
   refine ⟨by rw [hw]; exact h.scratch,by rw [hw]; exact h.output,h.apart,?_,
-    by rw [hr,hw]; exact h.readable,h.tableScratch,h.tableOut⟩
+    by rw [hr,hw]; exact h.readable,h.tableScratch,h.tableOut,by rw [hs]; exact h.sp32,
+    by rw [hs]; exact h.stkP,by rw [hs]; exact h.stkO,by rw [hs]; exact h.stkT⟩
   exact h.artifact.frame hf (by
     intro r hr; simp only [fullWrites,List.mem_cons,List.not_mem_nil,or_false] at hr
-    rcases hr with rfl | rfl; exact h.tableScratch; exact h.tableOut)
+    rcases hr with rfl | rfl | rfl; exact h.tableScratch; exact h.tableOut; exact h.stkT)
 
 def lastStartCode (sha3 : Bool) (sb ss a k off : Nat) (w16 : Bool := false) : Prog isa :=
  .seq (.block (Impl.MlKem.AArch64.Paired.init sb ss a a k))
@@ -510,7 +535,7 @@ def lastStartRegs : List Reg := startRegs++[.x9,.x16]++
 
 structure LastStartPostW (w16 : Bool) (B : Nat→Byte) (p out table : Addr) (s t : State) : Prop where
  keep : Keep lastStartRegs s t
- frame : Frame (fullWrites p out) s.mem t.mem
+ frame : Frame (fullWrites p out s.sp) s.mem t.mem
  saved : Noise.Saved p s t.mem
  context : SingleContext p out table t
  coeffs : Rej8.Scalar.CoeffsW w16 t.mem out (sampleAfter [] B 168)
@@ -527,22 +552,22 @@ theorem lastStart_ok {w16 : Bool} {s : State} {p seed out table : Addr} {sb ss a
     (ctx : SingleContext p out table s) (ht : s.syms "VG_MLKEM_REJ_SHUFFLE"=table) :
     WP isa (lastStartCode sha3 sb ss a k off w16) s
       (LastStartPostW w16 (xofByte (seedBytes s.mem seed a k)) p out table s) := by
-  have combined := WP.mono_syms (start_ok (sha3 := sha3) (a := a) (b := a) (k := k) hss hsb h8 hp hseed hin ctx.scratch hsep)
+  have combined := WP.mono_syms (start_ok (sha3 := sha3) (a := a) (b := a) (k := k) hss hsb h8 hp hseed hin ctx.scratch hsep ctx.sp32 ctx.stkP)
     (R := fun u => WP isa (.seq (.block Impl.MlKem.AArch64.Rej8.rejConsts)
       (Impl.MlKem.AArch64.Paired.reject 400 off .x22 w16)) u
       (LastStartPostW w16 (xofByte (seedBytes s.mem seed a k)) p out table s))
     (fun u ⟨ku,fu,svu,u19,_,_,bu,_⟩ sy => by
-      have cu := ctx.frame ku.rd ku.wr (fu.mono (by simp [fullWrites]))
+      have cu := ctx.frame ku.rd ku.wr ku.sp (fu.mono (by simp [fullWrites]))
       refine WP.seq (WP.mono_syms (Rej8.constants_ok u (by
         rw [u19]; exact Noise.inScratch cu.scratch (by decide) (by decide)))
         fun v ⟨kv,cv,mv,tv⟩ syv => ?_)
       have fv : Frame [⟨p+1408,8⟩] u.mem v.mem := by
         rw [mv,u19]
         exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Region.contains_self _ 8)
-      have fvBig : Frame (fullWrites p out) u.mem v.mem := fv.sub (by
+      have fvBig : Frame (fullWrites p out u.sp) u.mem v.mem := fv.sub (by
         intro r hr; simp only [List.mem_singleton] at hr; subst r
         exact ⟨⟨p,2048⟩,by simp [fullWrites],Offset.sub_base p (by decide)⟩)
-      have ctv := cu.frame kv.rd kv.wr fvBig
+      have ctv := cu.frame kv.rd kv.wr kv.sp fvBig
       have v19 : v.gpr .x19=p := (kv.get .x19).trans u19
       have v28 : v.gpr .x27=s.gpr .x27 := (kv.get .x27).trans (ku.get .x27)
       have v16 : v.gpr .x16=table := by rw [tv,syv,sy,ht]
@@ -563,11 +588,13 @@ theorem lastStart_ok {w16 : Bool} {s : State} {p seed out table : Addr} {sb ss a
       refine WP.mono (reject_ok v (by decide) hoff (by decide)
         (by rw [v19,v28,hout]; exact env) cv) fun t h => ?_
       have ft : Frame [polyRegion out] v.mem t.mem := by rw [v28,hout] at h; exact h.frame
-      have ftBig := ft.mono (rs' := fullWrites p out) (by simp [fullWrites])
+      have ftBig := ft.mono (rs' := fullWrites p out v.sp) (by simp [fullWrites])
       have svt := svv.frame ft (by simp only [List.mem_singleton,forall_eq]; exact ctx.apart.sub_left (Offset.sub_base p (by decide)))
+      have us : u.sp = s.sp := ku.sp
+      have vs : v.sp = s.sp := kv.sp.trans ku.sp
       refine ⟨((ku.trans kv).trans h.keep).mono (by simp [lastStartRegs,List.append_assoc]),
-        ((fu.mono (by simp [fullWrites])).trans fvBig).trans ftBig,svt,
-        ctv.frame h.keep.rd h.keep.wr ftBig,?_,h.flagValue,(h.keep.get .x19).trans v19⟩
+        ((fu.mono (by simp [fullWrites])).trans (by rw [← us]; exact fvBig)).trans (by rw [← vs]; exact ftBig),svt,
+        ctv.frame h.keep.rd h.keep.wr h.keep.sp ftBig,?_,h.flagValue,(h.keep.get .x19).trans v19⟩
       simpa only [v28,hout] using h.coeffs)
   exact WP.seq (WP.mono (WP.seq_iff.mp combined) fun u hu => WP.seq hu)
 

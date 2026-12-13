@@ -298,7 +298,7 @@ theorem preserved_ne : ∀ r ∈ preserved, r ≠ .x16 ∧ r ≠ .x17 ∧ r ≠ 
 
 theorem permute_ok (s : State) (hp : Proof.Sha3.permuteAArch64.pre s) :
     WP isa permute s fun t => abiPreserved s t ∧ Proof.Sha3.permuteAArch64.post s t := by
-  obtain ⟨hrd, hwr, hdis⟩ := hp
+  obtain ⟨hrd, hwr, hdis, -⟩ := hp
   have hs : Space s (s.gpr .x1) := ⟨fun k n h => ⟨⟨s.gpr .x0, 200⟩, by simp [hwr], Offset.contains_base _ h (by omega)⟩,
     fun k n h => ⟨⟨s.gpr .x1, 512⟩, by simp [hwr], Offset.contains_base _ h (by omega)⟩, hdis⟩
   unfold permute

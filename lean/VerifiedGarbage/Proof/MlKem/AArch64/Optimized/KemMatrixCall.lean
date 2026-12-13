@@ -62,7 +62,7 @@ open VG VG.AArch64 VG.Spec.MlKem VG.Proof.MlKem
 
 structure PairOutcomeW (w16 : Bool) (A B : List Byte) (p a b : Addr) (s t : State) : Prop where
   keep : Keep pairRegs s t
-  frame : Frame (stepWrites p a b) s.mem t.mem
+  frame : Frame (stepWrites p a b s.sp) s.mem t.mem
   reducedLeft : ReducedW (cw w16) t.mem a
   reducedRight : ReducedW (cw w16) t.mem b
   left : sampleNTT 280 A=none ∨ sampleNTT 280 A=some (polyAtW (cw w16) t.mem a)
@@ -103,7 +103,7 @@ open VG VG.AArch64 VG.Spec.MlKem
 
 structure LastOutcomeW (w16 : Bool) (B : List Byte) (p out : Addr) (s t : State) : Prop where
  keep : Keep pairRegs s t
- frame : Frame (fullWrites p out) s.mem t.mem
+ frame : Frame (fullWrites p out s.sp) s.mem t.mem
  reduced : ReducedW (cw w16) t.mem out
  result : sampleNTT 280 B=none ∨ sampleNTT 280 B=some (polyAtW (cw w16) t.mem out)
  status : t.gpr .x24=s.gpr .x24 &&& BitVec.ofNat 64 (if (sampleNTT 280 B).isSome then 1 else 0)
@@ -132,10 +132,17 @@ open VG VG.AArch64 VG.Impl.MlKem.AArch64 VG.Impl.MlKem.AArch64.KEM VG.Spec.MlKem
 variable {P : KemLay} {L : Layout}
 
 def pairWrites (L : Layout) (s₀ : State) (e : Nat) : List Region :=
-  Paired.stepWrites (sA L s₀ SS) (aP L s₀ e) (aP L s₀ (e+1))
+  Paired.stepWrites (sA L s₀ SS) (aP L s₀ e) (aP L s₀ (e+1)) s₀.sp
 
 def lastWrites (L : Layout) (s₀ : State) (e : Nat) : List Region :=
-  Paired.fullWrites (sA L s₀ SS) (aP L s₀ e)
+  Paired.fullWrites (sA L s₀ SS) (aP L s₀ e) s₀.sp
+
+/-- The permutation's frame is in the stack the function may use. -/
+theorem stk_sub (s₀ : State) : Region.Sub ⟨s₀.sp - 32, 32⟩ (below s₀.sp 48) :=
+  below_sub (sp := s₀.sp) (a := 32) (b := 48) (by decide) (by decide)
+
+theorem safe_stk {s₀ : State} (hp : Pre P L s₀) : Safe P L s₀ ⟨s₀.sp - 32, 32⟩ :=
+  ⟨(safe_below hp).1.sub_right (stk_sub s₀), fun b hb => ((safe_below hp).2 b hb).sub_right (stk_sub s₀)⟩
 
 theorem pair_far {s₀ : State} (hp : Pre P L s₀) {e : Nat} (he : e+1<P.k*P.k)
     {o l : Nat} (hf : o+l≤SV P+48)
@@ -144,10 +151,11 @@ theorem pair_far {s₀ : State} (hp : Pre P L s₀) {e : Nat} (he : e+1<P.k*P.k)
   have hw := hp.wf
   intro r hr
   simp only [pairWrites,Paired.stepWrites,List.mem_cons,List.not_mem_nil,or_false] at hr
-  rcases hr with rfl|rfl|rfl
+  rcases hr with rfl|rfl|rfl|rfl
   · exact sdisj hp hf (by lom) hs.1
   · exact sdisj hp hf (by lom) (by rcases hs.2 with h|h <;> omega_using [hs])
   · exact sdisj hp hf (by lom) (by rcases hs.2 with h|h <;> omega_using [hs])
+  · exact (below_R hp hp.scb (hp.fs hf)).sub_right (stk_sub s₀)
 
 theorem pair_kb {s₀ s t : State} (hp : Pre P L s₀) {e : Nat} (he : e+1<P.k*P.k)
     (h : KB P L s₀ s) (hk : Keep Paired.pairRegs s t) (hf : Frame (pairWrites L s₀ e) s.mem t.mem) :
@@ -156,16 +164,21 @@ theorem pair_kb {s₀ s t : State} (hp : Pre P L s₀) {e : Nat} (he : e+1<P.k*P
   refine h.frame hk hf (by decide) ?_
   intro r hr
   simp only [pairWrites,Paired.stepWrites,List.mem_cons,List.not_mem_nil,or_false] at hr
-  rcases hr with rfl|rfl|rfl <;> exact safe_scr hp (by lom)
+  rcases hr with rfl|rfl|rfl|rfl
+  · exact safe_scr hp (by lom)
+  · exact safe_scr hp (by lom)
+  · exact safe_scr hp (by lom)
+  · exact safe_stk hp
 
 theorem pair_sub {s₀ : State} {e : Nat} (he : e+1<P.k*P.k) :
     ∀r∈pairWrites L s₀ e,∃r'∈bW P L s₀,Region.Sub r r' := by
   intro r hr
   simp only [pairWrites,Paired.stepWrites,List.mem_cons,List.not_mem_nil,or_false] at hr
-  rcases hr with rfl|rfl|rfl
+  rcases hr with rfl|rfl|rfl|rfl
   · exact ⟨_,by simp,fun _ h => h⟩
   · exact ⟨R (kA s₀) L.sc AH (1024*(P.k*P.k)),by simp,R.sub2 (by omega_using []) (by omega_using [he])⟩
   · exact ⟨R (kA s₀) L.sc AH (1024*(P.k*P.k)),by simp,R.sub2 (by omega_using []) (by omega_using [he])⟩
+  · exact ⟨below s₀.sp 48,by simp,stk_sub s₀⟩
 
 theorem last_far {s₀ : State} (hp : Pre P L s₀) {e : Nat} (he : e<P.k*P.k)
     {o l : Nat} (hf : o+l≤SV P+48)
@@ -174,9 +187,10 @@ theorem last_far {s₀ : State} (hp : Pre P L s₀) {e : Nat} (he : e<P.k*P.k)
   have hw := hp.wf
   intro r hr
   simp only [lastWrites,Paired.fullWrites,List.mem_cons,List.not_mem_nil,or_false] at hr
-  rcases hr with rfl|rfl
+  rcases hr with rfl|rfl|rfl
   · exact sdisj hp hf (by lom) hs.1
   · exact sdisj hp hf (by lom) (by rcases hs.2 with h|h <;> omega_using [hs])
+  · exact (below_R hp hp.scb (hp.fs hf)).sub_right (stk_sub s₀)
 
 theorem last_kb {s₀ s t : State} (hp : Pre P L s₀) {e : Nat} (he : e<P.k*P.k)
     (h : KB P L s₀ s) (hk : Keep Paired.pairRegs s t) (hf : Frame (lastWrites L s₀ e) s.mem t.mem) :
@@ -185,15 +199,19 @@ theorem last_kb {s₀ s t : State} (hp : Pre P L s₀) {e : Nat} (he : e<P.k*P.k
   refine h.frame hk hf (by decide) ?_
   intro r hr
   simp only [lastWrites,Paired.fullWrites,List.mem_cons,List.not_mem_nil,or_false] at hr
-  rcases hr with rfl|rfl <;> exact safe_scr hp (by lom)
+  rcases hr with rfl|rfl|rfl
+  · exact safe_scr hp (by lom)
+  · exact safe_scr hp (by lom)
+  · exact safe_stk hp
 
 theorem last_sub {s₀ : State} {e : Nat} (he : e<P.k*P.k) :
     ∀r∈lastWrites L s₀ e,∃r'∈bW P L s₀,Region.Sub r r' := by
   intro r hr
   simp only [lastWrites,Paired.fullWrites,List.mem_cons,List.not_mem_nil,or_false] at hr
-  rcases hr with rfl|rfl
+  rcases hr with rfl|rfl|rfl
   · exact ⟨_,by simp,fun _ h => h⟩
   · exact ⟨R (kA s₀) L.sc AH (1024*(P.k*P.k)),by simp,R.sub2 (by omega_using []) (by omega_using [he])⟩
+  · exact ⟨below s₀.sp 48,by simp,stk_sub s₀⟩
 
 end VG.Proof.MlKem.AArch64.Kem
 
@@ -219,7 +237,8 @@ theorem BInvW.paired {w16 : Bool} {s₀ s t : State} (hp : Pre P L s₀) {mA : M
       (sA L s₀ SS) (aP L s₀ e) (aP L s₀ (e+1)) s t) :
     BInvW w16 P L s₀ mA ρ (e+2) t := by
   have hw := hp.wf
-  have fr : Frame (pairWrites L s₀ e) s.mem t.mem := ht.frame
+  have fr : Frame (pairWrites L s₀ e) s.mem t.mem := by
+    have := ht.frame; rw [h.kb.sp] at this; exact this
   have old {i : Nat} (hi : i<e) := pair_far hp he (o:=AH+1024*i) (l:=1024)
     (by lom) (by constructor <;> lom)
   refine ⟨pair_kb hp he h.kb ht.keep fr,h.fr.trans (fr.sub (pair_sub he)),?_,?_,?_,?_⟩
@@ -249,7 +268,8 @@ theorem BInvW.singleton {w16 : Bool} {s₀ s t : State} (hp : Pre P L s₀) {mA 
     (ht : Paired.LastOutcomeW w16 (matSeed ρ (e/P.k) (e%P.k)) (sA L s₀ SS) (aP L s₀ e) s t) :
     BInvW w16 P L s₀ mA ρ (e+1) t := by
   have hw := hp.wf
-  have fr : Frame (lastWrites L s₀ e) s.mem t.mem := ht.frame
+  have fr : Frame (lastWrites L s₀ e) s.mem t.mem := by
+    have := ht.frame; rw [h.kb.sp] at this; exact this
   have old {i : Nat} (hi : i<e) := last_far hp he (o:=AH+1024*i) (l:=1024)
     (by lom) (by constructor <;> lom)
   refine ⟨last_kb hp he h.kb ht.keep fr,h.fr.trans (fr.sub (last_sub he)),?_,?_,?_,?_⟩
@@ -287,14 +307,16 @@ structure MatrixTable (P : KemLay) (L : Layout) (s₀ s : State) : Prop where
  artifact : Rej8.TableArtifact s.mem (s.syms "VG_MLKEM_REJ_SHUFFLE")
  readable : Covers [⟨s.syms "VG_MLKEM_REJ_SHUFFLE",4096⟩] (s.rd++s.wr)
  apart : (Region.mk (s.syms "VG_MLKEM_REJ_SHUFFLE") 4096).Disjoint ⟨kA s₀ L.sc,P.scl⟩
+ stk : (Region.mk (s.syms "VG_MLKEM_REJ_SHUFFLE") 4096).Disjoint ⟨s₀.sp - 32, 32⟩
 
 theorem MatrixTable.frame {s₀ s t : State} {rs : List Region} (h : MatrixTable P L s₀ s)
     (hr : t.rd=s.rd) (hw : t.wr=s.wr) (hs : t.syms=s.syms) (hf : Frame rs s.mem t.mem)
-    (sub : ∀r∈rs,Region.Sub r ⟨kA s₀ L.sc,P.scl⟩) : MatrixTable P L s₀ t := by
-  refine ⟨?_,?_,?_⟩
-  · rw [hs]; exact h.artifact.frame hf (fun r hh => h.apart.sub_right (sub r hh))
+    (sub : ∀r∈rs,Region.Sub r ⟨kA s₀ L.sc,P.scl⟩ ∨ Region.Sub r ⟨s₀.sp - 32, 32⟩) : MatrixTable P L s₀ t := by
+  refine ⟨?_,?_,?_,?_⟩
+  · rw [hs]; exact h.artifact.frame hf (fun r hh => (sub r hh).elim (h.apart.sub_right ·) (h.stk.sub_right ·))
   · rw [hs,hr,hw]; exact h.readable
   · rw [hs]; exact h.apart
+  · rw [hs]; exact h.stk
 
 theorem scratch_sub {s₀ : State} (hp : Pre P L s₀) {o l : Nat} (hf : o+l≤SV P+48) :
     Region.Sub (R (kA s₀) L.sc o l) ⟨kA s₀ L.sc,P.scl⟩ := by
@@ -303,16 +325,28 @@ theorem scratch_sub {s₀ : State} (hp : Pre P L s₀) {o l : Nat} (hf : o+l≤S
   exact R.sub hh
 
 theorem pair_scratch {s₀ : State} (hp : Pre P L s₀) {e : Nat} (he : e+1<P.k*P.k) :
-    ∀r∈pairWrites L s₀ e,Region.Sub r ⟨kA s₀ L.sc,P.scl⟩ := by
+    ∀r∈pairWrites L s₀ e,Region.Sub r ⟨kA s₀ L.sc,P.scl⟩ ∨ Region.Sub r ⟨s₀.sp - 32, 32⟩ := by
   have hw := hp.wf
   intro r hr; simp only [pairWrites,Paired.stepWrites,List.mem_cons,List.not_mem_nil,or_false] at hr
-  rcases hr with rfl | rfl | rfl <;> exact scratch_sub hp (by lom)
+  rcases hr with rfl | rfl | rfl | rfl
+  · exact .inl (scratch_sub hp (by lom))
+  · exact .inl (scratch_sub hp (by lom))
+  · exact .inl (scratch_sub hp (by lom))
+  · exact .inr fun _ h => h
 
 theorem last_scratch {s₀ : State} (hp : Pre P L s₀) {e : Nat} (he : e<P.k*P.k) :
-    ∀r∈lastWrites L s₀ e,Region.Sub r ⟨kA s₀ L.sc,P.scl⟩ := by
+    ∀r∈lastWrites L s₀ e,Region.Sub r ⟨kA s₀ L.sc,P.scl⟩ ∨ Region.Sub r ⟨s₀.sp - 32, 32⟩ := by
   have hw := hp.wf
   intro r hr; simp only [lastWrites,Paired.fullWrites,List.mem_cons,List.not_mem_nil,or_false] at hr
-  rcases hr with rfl | rfl <;> exact scratch_sub hp (by lom)
+  rcases hr with rfl | rfl | rfl
+  · exact .inl (scratch_sub hp (by lom))
+  · exact .inl (scratch_sub hp (by lom))
+  · exact .inr fun _ h => h
+
+/-- A buffer of `scratch` is apart from the permutation's frame. -/
+theorem scr_stk {s₀ s : State} (hp : Pre P L s₀) (h : KB P L s₀ s) {o l : Nat} (hf : o+l≤SV P+48) :
+    (R (kA s₀) L.sc o l).Disjoint ⟨s.sp - 32, 32⟩ := by
+  rw [h.sp]; exact (below_R hp hp.scb (hp.fs hf)).sub_right (stk_sub s₀)
 
 theorem pair_context {s₀ s : State} (hp : Pre P L s₀) {e : Nat} (he : e+1<P.k*P.k)
     (h : KB P L s₀ s) (tb : MatrixTable P L s₀ s) :
@@ -320,7 +354,9 @@ theorem pair_context {s₀ s : State} (hp : Pre P L s₀) {e : Nat} (he : e+1<P.
   have hw := hp.wf
   refine ⟨cov_s hp h (by lom),cov_s hp h (by lom),cov_s hp h (by lom),
     sdisj hp (by lom) (by lom) (by lom),sdisj hp (by lom) (by lom) (by lom),
-    sdisj hp (by lom) (by lom) (by lom),tb.artifact,tb.readable,?_,?_,?_⟩ <;>
+    sdisj hp (by lom) (by lom) (by lom),tb.artifact,tb.readable,?_,?_,?_,
+    by rw [h.sp]; have := hp.sp48; omega,scr_stk hp h (by lom),scr_stk hp h (by lom),scr_stk hp h (by lom),
+    by rw [h.sp]; exact tb.stk⟩ <;>
     exact tb.apart.sub_right (scratch_sub hp (by lom))
 
 theorem singleton_context {s₀ s : State} (hp : Pre P L s₀) {e : Nat} (he : e<P.k*P.k)
@@ -328,7 +364,8 @@ theorem singleton_context {s₀ s : State} (hp : Pre P L s₀) {e : Nat} (he : e
     Paired.SingleContext (sA L s₀ SS) (aP L s₀ e) (s.syms "VG_MLKEM_REJ_SHUFFLE") s := by
   have hw := hp.wf
   refine ⟨cov_s hp h (by lom),cov_s hp h (by lom),sdisj hp (by lom) (by lom) (by lom),
-    tb.artifact,tb.readable,?_,?_⟩ <;> exact tb.apart.sub_right (scratch_sub hp (by lom))
+    tb.artifact,tb.readable,?_,?_,by rw [h.sp]; have := hp.sp48; omega,scr_stk hp h (by lom),scr_stk hp h (by lom),
+    by rw [h.sp]; exact tb.stk⟩ <;> exact tb.apart.sub_right (scratch_sub hp (by lom))
 
 theorem paired_step {w16 : Bool} {s₀ s : State} (hp : Pre P L s₀) {mA : Mem} {ρ : List Byte} {e : Nat}
     (he : e+1<P.k*P.k) (h : BInvW w16 P L s₀ mA ρ e s) (tb : MatrixTable P L s₀ s) :
@@ -350,7 +387,9 @@ theorem paired_step {w16 : Bool} {s₀ s : State} (hp : Pre P L s₀) {mA : Mem}
     have seed {i : Nat} : Paired.seedBytes s.mem (sA L s₀ SB) i P.k=matSeed ρ (i/P.k) (i%P.k) := by
       simp only [Paired.seedBytes,h.rho,matSeed]
     rw [seed,seed] at post
-    exact ⟨h.paired hp he post,tb.frame post.keep.rd post.keep.wr sy post.frame (pair_scratch hp he),post.keep.get .x30⟩
+    have pf := post.frame
+    rw [h.kb.sp] at pf
+    exact ⟨h.paired hp he post,tb.frame post.keep.rd post.keep.wr sy pf (pair_scratch hp he),post.keep.get .x30⟩
 
 theorem singleton_step {w16 : Bool} {s₀ s : State} (hp : Pre P L s₀) {mA : Mem} {ρ : List Byte} {e : Nat}
     (he : e<P.k*P.k) (h : BInvW w16 P L s₀ mA ρ e s) (tb : MatrixTable P L s₀ s) :
@@ -364,13 +403,15 @@ theorem singleton_step {w16 : Bool} {s₀ s : State} (hp : Pre P L s₀) {mA : M
       rw [h.acc]
       by_cases hh : okR P ρ e
       · rw [ite_eq_left hh]; exact Or.inr rfl
-      · rw [ite_eq_right hh]; exact Or.inl rfl)) fun t ht sy => ?_
+      · rw [ite_eq_right hh]; exact Or.inl rfl) (scr_stk hp h.kb (by lom))) fun t ht sy => ?_
   · rw [ptr_add]
     exact in_R (cov_sr hp h.kb (o := SB) (l := 32) (by lom)) (k := 8*j) (by omega_using [hj]) (by omega_using [])
   · have post := ht.outcome
     have seed : Paired.seedBytes s.mem (sA L s₀ SB) e P.k=matSeed ρ (e/P.k) (e%P.k) := by
       simp only [Paired.seedBytes,h.rho,matSeed]
     rw [seed] at post
-    exact ⟨h.singleton hp he post,tb.frame post.keep.rd post.keep.wr sy post.frame (last_scratch hp he)⟩
+    have pf := post.frame
+    rw [h.kb.sp] at pf
+    exact ⟨h.singleton hp he post,tb.frame post.keep.rd post.keep.wr sy pf (last_scratch hp he)⟩
 
 end VG.Proof.MlKem.AArch64.Kem

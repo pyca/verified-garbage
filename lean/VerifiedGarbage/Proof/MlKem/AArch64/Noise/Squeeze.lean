@@ -31,14 +31,15 @@ theorem squeezePair_ok {s : State} {p a b w : Addr} {rp ra rb : Reg} {A B : Spec
     (hwb : ∀ i < 16, InRegions s.wr (outAddr b i) 8)
     (hd : (rateR a).Disjoint (rateR b))
     (hpa : (pairR p).Disjoint (rateR a)) (hpb : (pairR p).Disjoint (rateR b))
-    (hpw : (pairR p).Disjoint (X2.callR w)) (hcov : Covers [pairR p, X2.callR w] s.wr) :
+    (hpw : (pairR p).Disjoint (X2.callR w)) (hcov : Covers [pairR p, X2.callR w] s.wr)
+    (hsp : 32 ≤ s.sp.toNat) (hpk : (pairR p).Disjoint ⟨s.sp - 32, 32⟩) (hwk : (X2.callR w).Disjoint ⟨s.sp - 32, 32⟩) :
     WP isa ((.seq (Impl.Sha3.AArch64.Neon.X2.call sha3 rp .x19 1536) (.block (Impl.Sha3.AArch64.Neon.X2.squeeze 16 rp ra rb)))) s fun t =>
       RegKeep blockRegs s t ∧ PairAt t.mem p (Spec.Sha3.keccakF A) (Spec.Sha3.keccakF B) ∧
       Rate128 t.mem a (Spec.Sha3.keccakF A) ∧ Rate128 t.mem b (Spec.Sha3.keccakF B) ∧
-      Frame [pairR p,rateR a,rateR b,X2.callR w] s.mem t.mem ∧
+      Frame [pairR p,rateR a,rateR b,X2.callR w,⟨s.sp - 32, 32⟩] s.mem t.mem ∧
       (∀ r ∈ preservedV, (t.v r).extractLsb' 0 64 = (s.v r).extractLsb' 0 64) := by
   refine WP.seq (WP.mono (X2.callAny_ok sha3 (by decide) (by decide) hp1 (by decide) (by decide)
-    hp hw hpw hpair hcov) fun t ⟨hkt,hvcs,hf,hpt⟩ => ?_)
+    hp hw hpw hsp hpk hwk hpair hcov) fun t ⟨hkt,hvcs,hf,hpt⟩ => ?_)
   refine WP.mono (X2.squeeze_ok (n := 16) (by decide) ((hkt.gpr _ hpc).trans hp)
     ((hkt.gpr _ hac).trans ha) ((hkt.gpr _ hbc).trans hb) hp6 hp7 ha6 ha7 hb6 hb7 hpt hd hpa hpb
     (fun i hi => by rw [hkt.rd,hkt.wr]; exact hin i hi)
@@ -54,7 +55,7 @@ theorem squeezePair_ok {s : State} {p a b w : Addr} {rp ra rb : Reg} {A B : Spec
       rcases hr with rfl | rfl; exact hpa; exact hpb) (by decide)]
     exact hpt i hi
   · exact (hf.mono fun r hr => by
-        simp only [List.mem_cons,List.not_mem_nil,or_false] at hr ⊢; rcases hr with h | h <;> simp [h]).trans
+        simp only [List.mem_cons,List.not_mem_nil,or_false] at hr ⊢; rcases hr with h | h | h <;> simp [h]).trans
       (hfu'.mono fun r hr => by
         simp only [List.mem_cons,List.not_mem_nil,or_false] at hr ⊢; rcases hr with h | h <;> simp [h])
 

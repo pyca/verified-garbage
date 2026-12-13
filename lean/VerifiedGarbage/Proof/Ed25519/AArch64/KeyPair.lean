@@ -298,7 +298,7 @@ theorem base_step [VG.Proof.Ed25519.AArch64.Divstep.Sound] (hc : Ctx L g vec m�
 theorem wipe_step (hc : Ctx L g vec m₀ t) (hL : L.Ok) :
     WP isa (.block wipe) t fun u => Ctx L g vec m₀ u ∧
       Spec.Ed25519.bytesAt u.mem L.out 32 = Spec.Ed25519.bytesAt t.mem L.out 32 := by
-  refine WP.mono (Whole.Ctx.zeroWords hc (start := 4) (count := 28) (by decide)) fun u ⟨hu, hf, _⟩ => ⟨hu, ?_⟩
+  refine WP.mono (Whole.CtxK.zeroWords hc (start := 4) (count := 28) (by decide)) fun u ⟨hu, hf, _⟩ => ⟨hu, ?_⟩
   unfold Spec.Ed25519.bytesAt
   refine List.map_congr_left fun i hi => hf.bytes (R := L.OUT) ?_
     (by change 32 ≤ 2 ^ 64; decide) (List.mem_range.mp hi)

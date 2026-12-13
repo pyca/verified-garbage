@@ -114,19 +114,19 @@ theorem lastPrepP_ok (L : Impl.MlKem.AArch64.KemLay) {w16 : Bool} {s : State}
       (LastPreparedP w16 (xofByte (seedBytes s.mem seed a L.k)) p out table s) := by
   refine WP.seq (WP.mono_syms (startB_ok (sha3 := sha3) L (a := a) hN hbo hss hsb h8 ps.ptr ps.seedPtr ps.readable
     ps.separate hl hR hB) fun u ⟨ku, fu, _, u19, bu, _⟩ sy => ?_)
-  have fuP : Frame (fullWritesP p out B₀) s.mem u.mem :=
+  have fuP : Frame (fullWritesP p out B₀ s.sp) s.mem u.mem :=
     fu.mono (by simp [fullWritesP, fullWrites])
-  have cu := ctx_frameP ps.context ap.table ku.rd ku.wr fuP
+  have cu := ctx_frameP ps.context ap.table ku.rd ku.wr ku.sp fuP
   refine WP.mono_syms (Rej8.constants_ok u (by
     rw [u19]; exact Noise.inScratch cu.scratch (by decide) (by decide)))
     fun v ⟨kv, cv, mv, tv⟩ syv => ?_
   have fv : Frame [⟨p + 1408, 8⟩] u.mem v.mem := by
     rw [mv, u19]
     exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Region.contains_self _ 8)
-  have fvBig : Frame (fullWritesP p out B₀) u.mem v.mem := fv.sub (by
+  have fvBig : Frame (fullWritesP p out B₀ u.sp) u.mem v.mem := fv.sub (by
     intro r hr; simp only [List.mem_singleton] at hr; subst r
     exact ⟨⟨p, 2048⟩, by simp [fullWritesP, fullWrites], Offset.sub_base p (by decide)⟩)
-  have ctv := ctx_frameP cu ap.table kv.rd kv.wr fvBig
+  have ctv := ctx_frameP cu ap.table kv.rd kv.wr kv.sp fvBig
   have v19 : v.gpr .x19 = p := (kv.get .x19).trans u19
   have v16 : v.gpr .x16 = table := by rw [tv, syv, sy, ps.symbol]
   have stream : ∀ i < 504, v.mem ((p + 400) + BitVec.ofNat 64 i) =
@@ -206,21 +206,23 @@ theorem afterStartP {w16 : Bool} {s t : State} {p seed out table R B₀ : Addr}
     (sy : t.syms = s.syms) : LastInput sb ss off p seed out table t :=
   ⟨by rw [ht.keep.get .x27]; exact h.ptr, by rw [ht.keep.get .x27]; exact h.seedPtr,
    by rw [ht.keep.get .x27]; exact h.outPtr, by rw [ht.keep.rd, ht.keep.wr]; exact h.readable,
-   h.separate, ht.context, by rw [sy]; exact h.symbol⟩
+   h.separate, ht.context, by rw [sy]; exact h.symbol, by rw [ht.keep.sp]; exact h.seedK⟩
 
 theorem LastStartPostP.seed {w16 : Bool} {s t : State} {p seed out table R B₀ : Addr} {a k N₀ : Nat}
     {B : Nat → Byte} (h : LastStartPostP w16 B p out table R B₀ N₀ s t)
     (hs : (Region.mk seed 32).Disjoint ⟨p, 2048⟩)
-    (ho : (Region.mk seed 32).Disjoint (polyRegion out)) (hb : (Region.mk seed 32).Disjoint (bufR B₀)) :
+    (ho : (Region.mk seed 32).Disjoint (polyRegion out)) (hb : (Region.mk seed 32).Disjoint (bufR B₀))
+    (hk : (Region.mk seed 32).Disjoint ⟨s.sp - 32, 32⟩) :
     seedBytes t.mem seed a k = seedBytes s.mem seed a k := by
   unfold seedBytes
   rw [bytesAt_frame h.frame (by
     intro r hr
     simp only [fullWritesP, fullWrites, List.mem_append, List.mem_cons, List.not_mem_nil,
       or_false] at hr
-    rcases hr with (rfl | rfl) | rfl
+    rcases hr with (rfl | rfl | rfl) | rfl
     · exact hs
     · exact ho
+    · exact hk
     · exact hb) (by decide : 32 ≤ 2 ^ 64)]
 
 theorem lastP_exec {w16 : Bool} {sb ss a k off bo N₀ : Nat} {s t : State} {tr : List Leak}
@@ -276,7 +278,7 @@ theorem lastCodeP_relCT (L : Impl.MlKem.AArch64.KemLay) {w16 : Bool} {s u : Stat
         (afterStartP ps ht h.1.2.2.1) (afterStartP pu hv h.1.2.2.2) ht.ptr hv.ptr ht.saved hv.saved
         (ht.keep.sp.trans (sp.trans hv.keep.sp.symm))
         (by rw [ht.keep.get .x27, hv.keep.get .x27, base])
-        (by rw [ht.seed ps.separate ho ap.seed, hv.seed pu.separate ho ap.seed, seedEq])
+        (by rw [ht.seed ps.separate ho ap.seed ps.seedK, hv.seed pu.separate ho ap.seed pu.seedK, seedEq])
         t v tr ur t' v' ⟨rfl, rfl⟩ et ev
       exact ⟨hh.1, hh.2.1.keep.sp.trans ((ht.keep.sp.trans (sp.trans hv.keep.sp.symm)).trans hh.2.2.keep.sp.symm),
         hh.2.1.ptr.trans hh.2.2.ptr.symm⟩
@@ -334,7 +336,9 @@ theorem layB_of {s₀ s : State} (hp : Pre P L s₀) {N₀ : Nat} (hN : N₀ + 3
   exact ⟨cov_s hp h (o := SS) (l := 2048) (by lom), cov_sr hp h (o := RB) (l := 32) (by lom),
     sdisj hp (by lom) (by lom) (by lom), by rw [bR]; exact cov_s hp h (by lom),
     by rw [bR]; exact sdisj hp (by lom) (by lom) (by lom),
-    by rw [bR]; exact sdisj hp (by lom) (by lom) (by lom)⟩
+    by rw [bR]; exact sdisj hp (by lom) (by lom) (by lom),
+    by rw [h.sp]; exact Nat.le_trans (by decide) hp.sp48,
+    scr_stk hp h (by lom), scr_stk hp h (by lom), by rw [bR]; exact scr_stk hp h (by lom)⟩
 
 /-- The singleton's buffers, apart from the rest of its memory. -/
 theorem apart_of {s₀ s : State} (hp : Pre P L s₀) {N₀ : Nat} (hN : N₀ + 3 ≤ 12) (tb : MT3 P L s₀ s) :

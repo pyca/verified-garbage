@@ -17,6 +17,24 @@ text in its assembly file (`Rust.template`, `Rust.assembly`), so the
 assembler only copies the bytes. The branches (`jcc`, `jmp`), the call and
 the address of a static (`symPush`) are printed as text, for the assembler
 and linker to lay out.
+
+`align k` (`Isa.lean`) prints as `.p2align k`, which the assembler fills, in
+a code section, with NOPs (the GNU assembler's `.p2align`: "In a text
+section the fill is a no-op instruction"; on x86 the single-byte `NOP`, 90,
+and the multi-byte `NOP` forms, 0F 1F /0 with 66 prefixes, of SDM Vol. 2,
+"NOP—No Operation", Table 4-12, "Recommended Multi-Byte Sequence of NOP
+Instruction"). So where the code before it falls through, the padding is
+executed, and `align` is a NOP in the model: "This instruction performs no
+operation. It is a one-byte or multi-byte NOP that takes up space in the
+instruction stream but does not impact machine context, except for the EIP
+register." The one-byte `NOP` is in every x86 processor, and the assembler
+uses the multi-byte forms (`0F 1F`, which the SDM lists for the P6 family
+on) only for a target CPU that has them, so `align` requires no feature.
+Every function already starts on a 64-byte boundary (`funcAlign`), so `align k` places what follows it at a fixed
+offset in a cache line, whatever code precedes the function. The printer
+refuses any `k` but 4, 5 and 6 (16-, 32- and 64-byte boundaries), as
+AArch64's and ARMv7's do: padding to more than a function's own 64-byte
+alignment would not align anything relative to it.
 -/
 
 @[expose] public section
@@ -148,13 +166,14 @@ def Instr.asm : Instr → List String
   | .mcdtEnter r => ["lea esp, [esp-12]", "stmxcsr DWORD PTR [esp+4]", s!"mov {r.name}, 8127",
       s!"mov DWORD PTR [esp], {r.name}", "ldmxcsr DWORD PTR [esp]", "lfence"]
   | .mcdtLeave => ["lfence", "ldmxcsr DWORD PTR [esp+4]", "lea esp, [esp+12]"]
+  | .align k => [s!".p2align {k}"]
 
 def Cond.name : Cond → String
   | .e => "e" | .ne => "ne" | .b => "b" | .ae => "ae"
 
 /-- The lines of an instruction: each of its instructions' text (`asm`) with
 that instruction's bytes (`encode`), a `Line.code`; its text if it has no
-encoding (`symPush`, printed by `symLines`, or an instruction that
+encoding (`align`, `symPush`, printed by `symLines`, or an instruction that
 `unencodable` reports, which the emitter refuses). -/
 def Instr.code (i : Instr) : List Line :=
   match i.encode with
@@ -190,6 +209,8 @@ def printer : Printer isa where
   cannot move them, and with them its performance. -/
   funcAlign := [".p2align 6"]
   unencodable
+    | .align k =>
+      if k ∈ [4, 5, 6] then none else some s!"`.p2align {k}`: only 4, 5 and 6 are allowed"
     | .symPush .. => none
     | i => if i.encode.isNone then some "an operand does not fit its field" else none
 

@@ -89,10 +89,10 @@ def updateAArch64 (rate : Nat) : Contract AArch64.isa where
     let state : Region := ⟨s.gpr .x0, 200⟩
     let data : Region := ⟨s.gpr .x2, (s.gpr .x3).toNat⟩
     let scratch : Region := ⟨s.gpr .x4, 640⟩
-    let stack : Region := ⟨s.sp - 16, 16⟩
+    let stack : Region := ⟨s.sp - 48, 48⟩
     s.rd = [data] ∧ s.wr = [state, scratch] ∧
     state.Disjoint scratch ∧ data.Disjoint state ∧ data.Disjoint scratch ∧
-    16 ≤ s.sp.toNat ∧ stack.Disjoint state ∧ stack.Disjoint data ∧ stack.Disjoint scratch ∧
+    48 ≤ s.sp.toNat ∧ stack.Disjoint state ∧ stack.Disjoint data ∧ stack.Disjoint scratch ∧
     (s.gpr .x1).toNat < rate
   post s s' :=
     (∀ msg, Repr s.mem (s.gpr .x0) rate msg → (s.gpr .x1).toNat = msg.length % rate →
@@ -169,7 +169,7 @@ theorem update_verified' (v : Permutation) {rate : Nat} (hr : rate ∈ rates) :
     exact ⟨p1, trivial, p2, p3, p4, p5, p6⟩
 
 theorem update_verified (v : Permutation) {rate : Nat} (hr : rate ∈ rates) :
-    Verified AArch64.target (update v.callee rate) (Proof.Sha3.updateScratchContract AArch64.abi rate 16) := by
+    Verified AArch64.target (update v.callee rate) (Proof.Sha3.updateScratchContract AArch64.abi rate 48) := by
   obtain h0 : 0 < rate := by simp [rates] at hr; omega_using [hr]
   refine (update_verified' v hr).of_implies
     { pre := by sig_implies_pre [Proof.Sha3.updateScratchContract, Proof.Sha3.updateScratchSig, Proof.Sha3.updateScratchPre,
@@ -192,11 +192,11 @@ theorem update_verified (v : Permutation) {rate : Nat} (hr : rate ∈ rates) :
 /-! ## `absorb`: `update` with its working space on the stack -/
 
 /-- A state satisfying `updateContract`'s precondition (with no data), with
-656 bytes of stack. -/
+688 bytes of stack. -/
 def absorbSat : State := { updateSat with wr := [⟨0x1000, 200⟩] }
 
 theorem absorbSat_pre {rate : Nat} (h0 : 0 < rate) :
-    ∃ s, (Spec.Sha3.updateContract AArch64.abi rate 656).pre s := by
+    ∃ s, (Spec.Sha3.updateContract AArch64.abi rate 688).pre s := by
   refine ⟨absorbSat, ?_⟩
   sig_pre [Spec.Sha3.updateContract, Spec.Sha3.updateSig, Spec.Sha3.updatePre, Spec.Sha3.updatePost,
     AArch64.abi, AArch64.argRegs, absorbSat, updateSat, Stream.Absorb.sat]
@@ -214,10 +214,10 @@ theorem absorbSat_pre {rate : Nat} (h0 : 0 < rate) :
 theorem absorb_verified (v : Permutation) {rate : Nat} (hr : rate ∈ rates) :
     Verified AArch64.target
       (absorb v.callee rate)
-      (Spec.Sha3.updateContract AArch64.abi rate 656) :=
+      (Spec.Sha3.updateContract AArch64.abi rate 688) :=
   AArch64.Verified.stackScratch (sig := Spec.Sha3.updateSig) (nm := "scratch") (e := .u64) (n := 80)
     (pre := Spec.Sha3.updatePre rate AArch64.abi.ptrBits)
-    (post := Spec.Sha3.updatePost rate AArch64.abi.ptrBits) (wa := true) (stack := 16) (bytes := 640)
+    (post := Spec.Sha3.updatePost rate AArch64.abi.ptrBits) (wa := true) (stack := 48) (bytes := 640)
     (update_verified v hr) (by decide) (by decide)
     (fun vs m m₁ m₂ r hl _ hb h => Proof.Sha3.PostOut.updatePost_out rate _ vs m m₁ m₂ r hl hb h)
     (absorbSat_pre (by simp [rates] at hr; omega_using [hr]))
@@ -230,9 +230,9 @@ def xofPadAArch64 (X : Xof) : Contract AArch64.isa where
   pre s :=
     let state : Region := ⟨s.gpr .x0, 200⟩
     let scratch : Region := ⟨s.gpr .x2, 640⟩
-    let stack : Region := ⟨s.sp - 16, 16⟩
+    let stack : Region := ⟨s.sp - 48, 48⟩
     s.rd = [] ∧ s.wr = [state, scratch] ∧ state.Disjoint scratch ∧
-    16 ≤ s.sp.toNat ∧ stack.Disjoint state ∧ stack.Disjoint scratch ∧
+    48 ≤ s.sp.toNat ∧ stack.Disjoint state ∧ stack.Disjoint scratch ∧
     (s.gpr .x1).toNat < X.rate
   post s s' := ∀ msg, Repr s.mem (s.gpr .x0) X.rate msg →
     (s.gpr .x1).toNat = msg.length % X.rate → XofRepr s'.mem (s.gpr .x0) X.rate 0 X.xof msg 0
@@ -304,7 +304,7 @@ theorem xofPad_verified' (v : Permutation) {X : Xof} (hX : xofSponge X) (hr : X.
 theorem xofPad_verified (v : Permutation) {X : Xof} (hX : xofSponge X) (hr : X.rate ∈ rates) :
     Verified AArch64.target
       (.seq (.block (xofPadArgs X.rate)) (Impl.Sha3.AArch64.Stream.padWith v.callee))
-      (xofFinalizeScratchContract AArch64.abi X 16) := by
+      (xofFinalizeScratchContract AArch64.abi X 48) := by
   obtain h0 : 0 < X.rate := by simp [rates] at hr; omega_using [hr]
   refine (xofPad_verified' v hX hr).of_implies
     { pre := by sig_implies_pre [VG.Proof.Sha3.Instances.xofFinalizeScratchContract,
@@ -333,11 +333,11 @@ def xofFinalizeSat : State := { xofPadSat with wr := [⟨0x1000, 200⟩] }
 
 theorem xofFinalize_verified (v : Permutation) {X : Xof} (hX : xofSponge X) (hr : X.rate ∈ rates) :
     Verified AArch64.target (xofFinalize v.callee X.rate)
-      (Spec.Sha3.xofFinalizeContract AArch64.abi X (16 + 640)) := by
+      (Spec.Sha3.xofFinalizeContract AArch64.abi X (48 + 640)) := by
   obtain h0 : 0 < X.rate := by simp [rates] at hr; omega_using [hr]
   refine AArch64.Verified.stackScratch (sig := Spec.Sha3.xofFinalizeSig) (nm := "scratch")
     (e := .u64) (n := 80) (pre := Spec.Sha3.xofFinalizePre X AArch64.abi.ptrBits)
-    (post := Spec.Sha3.xofFinalizePost X AArch64.abi.ptrBits) (wa := true) (stack := 16)
+    (post := Spec.Sha3.xofFinalizePost X AArch64.abi.ptrBits) (wa := true) (stack := 48)
     (bytes := 640) (xofPad_verified v hX hr) (by decide) (by decide)
     (fun vs m m₁ m₂ r hl _ => VG.Proof.Sha3.Instances.xofFinalizePostOut_local _ X vs m m₁ m₂ r hl) ⟨xofFinalizeSat, ?_⟩
   sig_pre [Spec.Sha3.xofFinalizeContract, Spec.Sha3.xofFinalizeSig, Spec.Sha3.xofFinalizePre,
@@ -359,10 +359,10 @@ def xofSqueezeAArch64 (X : Xof) : Contract AArch64.isa where
     let state : Region := ⟨s.gpr .x0, 200⟩
     let out : Region := ⟨s.gpr .x2, (s.gpr .x3).toNat⟩
     let scratch : Region := ⟨s.gpr .x4, 640⟩
-    let stack : Region := ⟨s.sp - 16, 16⟩
+    let stack : Region := ⟨s.sp - 48, 48⟩
     s.rd = [] ∧ s.wr = [state, out, scratch] ∧
     state.Disjoint out ∧ state.Disjoint scratch ∧ out.Disjoint scratch ∧
-    16 ≤ s.sp.toNat ∧ stack.Disjoint state ∧ stack.Disjoint out ∧ stack.Disjoint scratch ∧
+    48 ≤ s.sp.toNat ∧ stack.Disjoint state ∧ stack.Disjoint out ∧ stack.Disjoint scratch ∧
     (s.gpr .x1).toNat ≤ X.rate
   post s s' :=
     (∀ msg n, XofRepr s.mem (s.gpr .x0) X.rate (s.gpr .x1).toNat X.xof msg n →
@@ -415,7 +415,7 @@ theorem xofSqueeze_verified' (v : Permutation) {X : Xof} (hr : X.rate ∈ rates)
 theorem xofSqueezeS_verified (v : Permutation) {X : Xof} (hr : X.rate ∈ rates) :
     Verified AArch64.target
       (.seq (.block (updateArgs X.rate)) (Impl.Sha3.AArch64.Stream.squeezeWith v.callee))
-      (xofSqueezeScratchContract AArch64.abi X 16) := by
+      (xofSqueezeScratchContract AArch64.abi X 48) := by
   refine (xofSqueeze_verified' v hr).of_implies
     { pre := by sig_implies_pre [VG.Proof.Sha3.Instances.xofSqueezeScratchContract,
           VG.Proof.Sha3.Instances.xofSqueezeScratchSig, Spec.Sha3.xofSqueezePre,
@@ -443,10 +443,10 @@ def xofSqueezeTopSat : State := { xofSqueezeSat with wr := [⟨0x1000, 200⟩, �
 
 theorem xofSqueeze_verified (v : Permutation) {X : Xof} (hr : X.rate ∈ rates) :
     Verified AArch64.target (xofSqueeze v.callee X.rate)
-      (Spec.Sha3.xofSqueezeContract AArch64.abi X (16 + 640)) := by
+      (Spec.Sha3.xofSqueezeContract AArch64.abi X (48 + 640)) := by
   refine AArch64.Verified.stackScratch (sig := Spec.Sha3.xofSqueezeSig) (nm := "scratch")
     (e := .u64) (n := 80) (pre := Spec.Sha3.xofSqueezePre X AArch64.abi.ptrBits)
-    (post := Spec.Sha3.xofSqueezePost X AArch64.abi.ptrBits) (wa := true) (stack := 16)
+    (post := Spec.Sha3.xofSqueezePost X AArch64.abi.ptrBits) (wa := true) (stack := 48)
     (bytes := 640) (xofSqueezeS_verified v hr) (by decide) (by decide)
     (fun vs m m₁ m₂ r hl _ => VG.Proof.Sha3.Instances.xofSqueezePostOut_local _ X vs m m₁ m₂ r hl) ⟨xofSqueezeTopSat, ?_⟩
   sig_pre [Spec.Sha3.xofSqueezeContract, Spec.Sha3.xofSqueezeSig, Spec.Sha3.xofSqueezePre,
@@ -463,16 +463,16 @@ theorem xofSqueeze_verified (v : Permutation) {X : Xof} (hr : X.rate ∈ rates) 
 
 /-- SHA-3's `finalize`'s contract on AArch64 for `H`, with its working space
 (672 bytes) passed in `x3` (`state = x0, pos = x1, out = x2, scratch = x3`);
-its calls use the 16 bytes below the stack pointer. -/
+its calls use the 48 bytes below the stack pointer. -/
 def finAArch64 (H : Spec.Sha3.HashFn) : Contract AArch64.isa where
   pre s :=
     let state : Region := ⟨s.gpr .x0, 200⟩
     let out : Region := ⟨s.gpr .x2, H.len⟩
     let scratch : Region := ⟨s.gpr .x3, 672⟩
-    let stack : Region := ⟨s.sp - 16, 16⟩
+    let stack : Region := ⟨s.sp - 48, 48⟩
     s.rd = [] ∧ s.wr = [state, out, scratch] ∧
     state.Disjoint out ∧ state.Disjoint scratch ∧ out.Disjoint scratch ∧
-    16 ≤ s.sp.toNat ∧ stack.Disjoint state ∧ stack.Disjoint out ∧ stack.Disjoint scratch ∧
+    48 ≤ s.sp.toNat ∧ stack.Disjoint state ∧ stack.Disjoint out ∧ stack.Disjoint scratch ∧
     (s.gpr .x1).toNat < H.rate
   post s s' := ∀ msg, Repr s.mem (s.gpr .x0) H.rate msg →
     (s.gpr .x1).toNat = msg.length % H.rate → bytesAt s'.mem (s.gpr .x2) H.len = H.digest msg
@@ -480,15 +480,15 @@ def finAArch64 (H : Spec.Sha3.HashFn) : Contract AArch64.isa where
     s₁.gpr .x0 = s₂.gpr .x0 ∧ s₁.gpr .x1 = s₂.gpr .x1 ∧ s₁.gpr .x2 = s₂.gpr .x2 ∧
     s₁.gpr .x3 = s₂.gpr .x3 ∧ s₁.sp = s₂.sp
 
-/-- Where `finalize`'s buffers are, and the 16 bytes of stack below the
-stack pointer at `K + 16`. -/
+/-- Where `finalize`'s buffers are, and the 48 bytes of stack below the
+stack pointer at `K + 48`. -/
 structure Lay (st op sc K : Addr) (len : Nat) : Prop where
   st_op : Region.Disjoint ⟨st, 200⟩ ⟨op, len⟩
   st_sc : Region.Disjoint ⟨st, 200⟩ ⟨sc, 672⟩
   op_sc : Region.Disjoint ⟨op, len⟩ ⟨sc, 672⟩
-  stk_st : Region.Disjoint ⟨K, 16⟩ ⟨st, 200⟩
-  stk_op : Region.Disjoint ⟨K, 16⟩ ⟨op, len⟩
-  stk_sc : Region.Disjoint ⟨K, 16⟩ ⟨sc, 672⟩
+  stk_st : Region.Disjoint ⟨K, 48⟩ ⟨st, 200⟩
+  stk_op : Region.Disjoint ⟨K, 48⟩ ⟨op, len⟩
+  stk_sc : Region.Disjoint ⟨K, 48⟩ ⟨sc, 672⟩
 
 theorem sub_prefix (p : Addr) {n k : Nat} (h : n ≤ k) : Region.Sub ⟨p, n⟩ ⟨p, k⟩ :=
   fun _ hx => by simp only [Region.Contains] at hx ⊢; omega_using [h, hx]
@@ -545,13 +545,13 @@ theorem gpr_ce (t : State) (rd wr : List Region) {r : Reg} (h : r ∉ linkRegs :
 640 bytes of `scratch`. -/
 theorem finPad_pre {st op sc K : Addr} {len rate : Nat} (hL : Lay st op sc K len) (hr : rate ∈ rates)
     {t : State} (h0 : t.gpr .x0 = st) (h1 : t.gpr .x1 = BitVec.ofNat 64 rate)
-    (h2 : (t.gpr .x2).toNat < rate) (h4 : t.gpr .x4 = sc) (hsp : t.sp = K + 16)
-    (h16 : 16 ≤ t.sp.toNat) :
+    (h2 : (t.gpr .x2).toNat < rate) (h4 : t.gpr .x4 = sc) (hsp : t.sp = K + 48)
+    (h48 : 48 ≤ t.sp.toNat) :
     Proof.Sha3.padAArch64.pre (t.callEntry.withRegions [] [⟨st, 200⟩, ⟨sc, 640⟩]) := by
-  obtain hK : t.sp - 16 = K := by rw [hsp]; exact BitVec.add_sub_cancel _ _
+  obtain hK : t.sp - 48 = K := by rw [hsp]; exact BitVec.add_sub_cancel _ _
   simp (disch := decide) only [Proof.Sha3.padAArch64, gpr_ce, State.withRegions_sp,
     State.callEntry_sp, State.withRegions_rd, State.withRegions_wr, h0, h1, h4, hK, toNat_rate hr]
-  exact ⟨trivial, trivial, hL.st_sc.sub_right (sub_prefix sc (by omega_using [])), h16, hL.stk_st,
+  exact ⟨trivial, trivial, hL.st_sc.sub_right (sub_prefix sc (by omega_using [])), h48, hL.stk_st,
     hL.stk_sc.sub_right (sub_prefix sc (by omega_using [])), hr, h2⟩
 
 theorem finPad_cov {st op sc : Addr} {len : Nat} {t : State}
@@ -576,20 +576,20 @@ structure Kept (t u : State) : Prop where
 theorem finPadCall (v : Permutation) {st op sc K : Addr} {len rate : Nat} (hL : Lay st op sc K len)
     (hr : rate ∈ rates) {t : State} (hwr : t.wr = [⟨st, 200⟩, ⟨op, len⟩, ⟨sc, 672⟩])
     (h0 : t.gpr .x0 = st) (h1 : t.gpr .x1 = BitVec.ofNat 64 rate) (h2 : (t.gpr .x2).toNat < rate)
-    (h3 : t.gpr .x3 = BitVec.ofNat 64 0x06) (h4 : t.gpr .x4 = sc) (hsp : t.sp = K + 16)
-    (h16 : 16 ≤ t.sp.toNat) :
+    (h3 : t.gpr .x3 = BitVec.ofNat 64 0x06) (h4 : t.gpr .x4 = sc) (hsp : t.sp = K + 48)
+    (h48 : 48 ≤ t.sp.toNat) :
     WP isa (.call ("vg_keccak_pad_scratch" ++ v.callee.suffix)
         (Impl.Sha3.AArch64.Stream.padWith v.callee)) t fun u =>
-      Kept t u ∧ Frame [⟨st, 200⟩, ⟨sc, 640⟩, ⟨K, 16⟩] t.mem u.mem ∧
+      Kept t u ∧ Frame [⟨st, 200⟩, ⟨sc, 640⟩, ⟨K, 48⟩] t.mem u.mem ∧
       ∀ msg, Repr t.mem st rate msg → (t.gpr .x2).toNat = msg.length % rate →
         stateAt u.mem st = Spec.Sha3.absorb rate (Spec.Sha3.pad rate Spec.Sha3.sha3Suffix msg) := by
-  obtain hK : t.sp - BitVec.ofNat 64 16 = K := by rw [hsp]; exact BitVec.add_sub_cancel _ _
-  refine WP.callFV (k := Proof.Sha3.padAArch64) (Stream.Pad.pad_correct v) (rd := [])
-    (wr := [⟨st, 200⟩, ⟨sc, 640⟩]) (finPad_pre hL hr h0 h1 h2 h4 hsp h16) (finPad_cov hwr).1
+  obtain hK : t.sp - BitVec.ofNat 64 48 = K := by rw [hsp]; exact BitVec.add_sub_cancel _ _
+  refine callFVle (k := Proof.Sha3.padAArch64) (D := 48) (Stream.Pad.pad_correct v) (rd := [])
+    (wr := [⟨st, 200⟩, ⟨sc, 640⟩]) (finPad_pre hL hr h0 h1 h2 h4 hsp h48) (finPad_cov hwr).1
     (finPad_cov hwr).2
     (fun u u1 u2 u3 u4 u5 u6 hpost => ⟨⟨u1, u2, u3, u5, u6⟩,
-      by rw [v.pad_depth] at u4; simpa [below, hK] using u4, fun msg hm hp => ?_⟩)
-    (by rw [v.pad_depth]; decide)
+      by simpa [below, hK] using u4, fun msg hm hp => ?_⟩)
+    (by have := v.pad_depth; omega)
   simp (disch := decide) only [Proof.Sha3.padAArch64, gpr_ce, State.withRegions_mem,
     State.callEntry_mem, h0, h1, h3, toNat_rate hr] at hpost
   rw [hpost msg hm hp]
@@ -599,17 +599,17 @@ theorem finPadCall (v : Permutation) {st op sc K : Addr} {len rate : Nat} (hL : 
 theorem finSqz_pre {st op sc K : Addr} {len rate : Nat} (hL : Lay st op sc K len) (hr : rate ∈ rates)
     (hl : len < 2 ^ 16) {t : State} (h0 : t.gpr .x0 = st) (h1 : t.gpr .x1 = BitVec.ofNat 64 rate)
     (h2 : t.gpr .x2 = BitVec.ofNat 64 0) (h3 : t.gpr .x3 = op) (h4 : t.gpr .x4 = BitVec.ofNat 64 len)
-    (h5 : t.gpr .x5 = sc) (hsp : t.sp = K + 16) (h16 : 16 ≤ t.sp.toNat) :
+    (h5 : t.gpr .x5 = sc) (hsp : t.sp = K + 48) (h48 : 48 ≤ t.sp.toNat) :
     Proof.Sha3.squeezeAArch64.pre
       (t.callEntry.withRegions [] [⟨st, 200⟩, ⟨op, len⟩, ⟨sc, 640⟩]) := by
-  obtain hK : t.sp - 16 = K := by rw [hsp]; exact BitVec.add_sub_cancel _ _
+  obtain hK : t.sp - 48 = K := by rw [hsp]; exact BitVec.add_sub_cancel _ _
   obtain hl' : (BitVec.ofNat 64 len).toNat = len := by
     rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [hl])]
   simp (disch := decide) only [Proof.Sha3.squeezeAArch64, gpr_ce, State.withRegions_sp,
     State.callEntry_sp, State.withRegions_rd, State.withRegions_wr, h0, h1, h2, h3, h4, h5, hK,
     toNat_rate hr, hl']
   exact ⟨trivial, trivial, hL.st_op, hL.st_sc.sub_right (sub_prefix sc (by omega_using [])),
-    hL.op_sc.sub_right (sub_prefix sc (by omega_using [])), h16, hL.stk_st, hL.stk_op,
+    hL.op_sc.sub_right (sub_prefix sc (by omega_using [])), h48, hL.stk_st, hL.stk_op,
     hL.stk_sc.sub_right (sub_prefix sc (by omega_using [])), hr, by simp⟩
 
 theorem finSqz_cov {st op sc : Addr} {len : Nat} {t : State}
@@ -630,20 +630,20 @@ theorem finSqzCall (v : Permutation) {st op sc K : Addr} {len rate : Nat} (hL : 
     (hwr : t.wr = [⟨st, 200⟩, ⟨op, len⟩, ⟨sc, 672⟩])
     (h0 : t.gpr .x0 = st) (h1 : t.gpr .x1 = BitVec.ofNat 64 rate) (h2 : t.gpr .x2 = BitVec.ofNat 64 0)
     (h3 : t.gpr .x3 = op) (h4 : t.gpr .x4 = BitVec.ofNat 64 len) (h5 : t.gpr .x5 = sc)
-    (hsp : t.sp = K + 16) (h16 : 16 ≤ t.sp.toNat) :
+    (hsp : t.sp = K + 48) (h48 : 48 ≤ t.sp.toNat) :
     WP isa (.call ("vg_keccak_squeeze_scratch" ++ v.callee.suffix)
         (Impl.Sha3.AArch64.Stream.squeezeWith v.callee)) t fun u =>
-      Kept t u ∧ Frame [⟨st, 200⟩, ⟨op, len⟩, ⟨sc, 640⟩, ⟨K, 16⟩] t.mem u.mem ∧
+      Kept t u ∧ Frame [⟨st, 200⟩, ⟨op, len⟩, ⟨sc, 640⟩, ⟨K, 48⟩] t.mem u.mem ∧
       bytesAt u.mem op len = Spec.Sha3.squeezeFrom rate (stateAt t.mem st) 0 len := by
-  obtain hK : t.sp - BitVec.ofNat 64 16 = K := by rw [hsp]; exact BitVec.add_sub_cancel _ _
+  obtain hK : t.sp - BitVec.ofNat 64 48 = K := by rw [hsp]; exact BitVec.add_sub_cancel _ _
   obtain hl' : (BitVec.ofNat 64 len).toNat = len := by
     rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [hl])]
-  refine WP.callFV (k := Proof.Sha3.squeezeAArch64) (Stream.Squeeze.squeeze_correct v) (rd := [])
+  refine callFVle (k := Proof.Sha3.squeezeAArch64) (D := 48) (Stream.Squeeze.squeeze_correct v) (rd := [])
     (wr := [⟨st, 200⟩, ⟨op, len⟩, ⟨sc, 640⟩])
-    (finSqz_pre hL hr hl h0 h1 h2 h3 h4 h5 hsp h16) (finSqz_cov hwr).1 (finSqz_cov hwr).2
+    (finSqz_pre hL hr hl h0 h1 h2 h3 h4 h5 hsp h48) (finSqz_cov hwr).1 (finSqz_cov hwr).2
     (fun u u1 u2 u3 u4 u5 u6 hpost => ⟨⟨u1, u2, u3, u5, u6⟩,
-      by rw [v.squeeze_depth] at u4; simpa [below, hK] using u4, ?_⟩)
-    (by rw [v.squeeze_depth]; decide)
+      by simpa [below, hK] using u4, ?_⟩)
+    (by have := v.squeeze_depth; omega)
   obtain ⟨hp, -⟩ := hpost
   simp (disch := decide) only [gpr_ce, State.withRegions_mem, State.callEntry_mem, h0, h1, h2, h3,
     h4, toNat_rate hr, hl'] at hp
@@ -693,9 +693,9 @@ theorem finRestore_ok {sc : Addr} {s : State} (h21 : s.gpr .x21 = sc)
   intro r hr h19 h20 h21' h30
   simp only [h19, h20, h21', h30, ite_false]
 
-/-- The layout `finAArch64`'s precondition gives, with `K = sp - 16`. -/
+/-- The layout `finAArch64`'s precondition gives, with `K = sp - 48`. -/
 theorem lay_of_pre {H : Spec.Sha3.HashFn} {s : State} (hp : (finAArch64 H).pre s) :
-    Lay (s.gpr .x0) (s.gpr .x2) (s.gpr .x3) (s.sp - 16) H.len ∧ s.sp = s.sp - 16 + 16 := by
+    Lay (s.gpr .x0) (s.gpr .x2) (s.gpr .x3) (s.sp - 48) H.len ∧ s.sp = s.sp - 48 + 48 := by
   obtain ⟨-, -, p3, p4, p5, -, p7, p8, p9, -⟩ := hp
   exact ⟨⟨p3, p4, p5, p7, p8, p9⟩, (BitVec.sub_add_cancel _ _).symm⟩
 
@@ -706,12 +706,12 @@ theorem finBody_correct (v : Permutation) {H : Spec.Sha3.HashFn} (hH : hashSpong
       abiPreserved s s' ∧ (finAArch64 H).post s s' := by
   obtain ⟨hL, hsp⟩ := lay_of_pre hp
   obtain ⟨p1, p2, -, -, -, p6, -, -, -, p10⟩ := hp
-  generalize s.sp - 16 = K at hL hsp
+  generalize s.sp - 48 = K at hL hsp
   obtain hr16 : H.rate < 2 ^ 16 := by have := rate_lt hr; omega_using [this]
   obtain hw : ⟨s.gpr .x3, 672⟩ ∈ s.wr := by rw [p2]; simp
   -- The four saved words, beyond what the calls use.
   obtain hslot : ∀ d, 640 ≤ d → d + 8 ≤ 672 →
-      ∀ r ∈ [(⟨s.gpr .x0, 200⟩ : Region), ⟨s.gpr .x2, H.len⟩, ⟨s.gpr .x3, 640⟩, ⟨K, 16⟩],
+      ∀ r ∈ [(⟨s.gpr .x0, 200⟩ : Region), ⟨s.gpr .x2, H.len⟩, ⟨s.gpr .x3, 640⟩, ⟨K, 48⟩],
         Region.Disjoint ⟨s.gpr .x3 + BitVec.ofNat 64 d, 8⟩ r := by
     intro d h1 h2 r hr
     obtain hsub : Region.Sub ⟨s.gpr .x3 + BitVec.ofNat 64 d, 8⟩ ⟨s.gpr .x3, 672⟩ :=
@@ -742,7 +742,7 @@ theorem finBody_correct (v : Permutation) {H : Spec.Sha3.HashFn} (hH : hashSpong
     fun d hd => in_scr' hd (by rw [xk.wr, wwr, uk.wr, twr]; exact hw)
   refine WP.mono (finRestore_ok x21 (hin 664 (by omega_using [])) (hin 640 (by omega_using [])) (hin 648 (by omega_using []))
     (hin 656 (by omega_using []))) fun y ⟨yrd, ywr, ysp, yv, ymem, y30, y19, y20, y21, yoth⟩ => ?_
-  obtain fx : Frame [⟨s.gpr .x0, 200⟩, ⟨s.gpr .x2, H.len⟩, ⟨s.gpr .x3, 640⟩, ⟨K, 16⟩] t.mem x.mem := by
+  obtain fx : Frame [⟨s.gpr .x0, 200⟩, ⟨s.gpr .x2, H.len⟩, ⟨s.gpr .x3, 640⟩, ⟨K, 48⟩] t.mem x.mem := by
     refine (uf.mono fun r hr => ?_).trans (wmem ▸ xf)
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr ⊢
     rcases hr with rfl | rfl | rfl <;> simp
@@ -924,9 +924,9 @@ theorem finBody_verified (v : Permutation) {H : Spec.Sha3.HashFn} (hH : hashSpon
     (hr : H.rate ∈ rates) (hl : H.len < 2 ^ 16)
     (hct : ConstantTime isa (finAArch64 H).pre (finAArch64 H).pub (finBody v.callee H.rate H.len))
     (hsat : ∃ s, (finAArch64 H).pre s)
-    (hsat' : ∃ s, (finScratchContract AArch64.abi H 84 16).pre s) :
+    (hsat' : ∃ s, (finScratchContract AArch64.abi H 84 48).pre s) :
     Verified AArch64.target (finBody v.callee H.rate H.len)
-      (finScratchContract AArch64.abi H 84 16) :=
+      (finScratchContract AArch64.abi H 84 48) :=
   (Verified.of_correct (fun s hs => (finBody_correct v hH hr hl hs).elim fun t ⟨s', he, h⟩ =>
       ⟨t, s', he, h.1, h.2⟩) hct (Contract.Implies.refl hsat)).of_implies
     { pre := by sig_implies_pre [VG.Proof.Sha3.Instances.finScratchContract,
@@ -944,13 +944,13 @@ theorem finalize_verified (v : Permutation) {H : Spec.Sha3.HashFn} (hH : hashSpo
     (hr : H.rate ∈ rates) (hl : H.len < 2 ^ 16)
     (hct : ConstantTime isa (finAArch64 H).pre (finAArch64 H).pub (finBody v.callee H.rate H.len))
     (hsat : ∃ s, (finAArch64 H).pre s)
-    (hsat' : ∃ s, (finScratchContract AArch64.abi H 84 16).pre s)
-    (hsat'' : ∃ s, (Spec.Sha3.finalizeContract AArch64.abi H (16 + 672)).pre s) :
+    (hsat' : ∃ s, (finScratchContract AArch64.abi H 84 48).pre s)
+    (hsat'' : ∃ s, (Spec.Sha3.finalizeContract AArch64.abi H (48 + 672)).pre s) :
     Verified AArch64.target (finalize v.callee H.rate H.len)
-      (Spec.Sha3.finalizeContract AArch64.abi H (16 + 672)) :=
+      (Spec.Sha3.finalizeContract AArch64.abi H (48 + 672)) :=
   AArch64.Verified.stackScratch (sig := Spec.Sha3.finalizeSig H.len) (nm := "scratch") (e := .u64)
     (n := 84) (pre := Spec.Sha3.finalizePre H AArch64.abi.ptrBits)
-    (post := Spec.Sha3.finalizePost H AArch64.abi.ptrBits) (wa := true) (stack := 16)
+    (post := Spec.Sha3.finalizePost H AArch64.abi.ptrBits) (wa := true) (stack := 48)
     (bytes := 672) (finBody_verified v hH hr hl hct hsat hsat') (by exact (by decide : 3 < 8))
     (by decide) (fun vs m m₁ m₂ r hl _ => VG.Proof.Sha3.Instances.finalizePostOut_local _ H vs m m₁ m₂ r hl) hsat''
 
@@ -967,19 +967,19 @@ macro "fin_ct" v:term : term => `(finBody_ct $v (by decide) (by decide) (by tain
 
 theorem update_sha3_224 (v : Permutation) :
     Verified AArch64.target (update v.callee Spec.Sha3.hashSha3_224.rate)
-      (Proof.Sha3.updateScratchContract AArch64.abi Spec.Sha3.hashSha3_224.rate 16) :=
+      (Proof.Sha3.updateScratchContract AArch64.abi Spec.Sha3.hashSha3_224.rate 48) :=
   update_verified v (by decide)
 
 theorem absorb_sha3_224 (v : Permutation) :
     Verified AArch64.target
       (absorb v.callee Spec.Sha3.hashSha3_224.rate)
-      (Spec.Sha3.updateContract AArch64.abi Spec.Sha3.hashSha3_224.rate 656) :=
+      (Spec.Sha3.updateContract AArch64.abi Spec.Sha3.hashSha3_224.rate 688) :=
   absorb_verified v (by decide)
 
 theorem finalize_sha3_224 (v : Permutation) :
     Verified AArch64.target
       (finalize v.callee Spec.Sha3.hashSha3_224.rate Spec.Sha3.hashSha3_224.len)
-      (Spec.Sha3.finalizeContract AArch64.abi Spec.Sha3.hashSha3_224 (16 + 672)) :=
+      (Spec.Sha3.finalizeContract AArch64.abi Spec.Sha3.hashSha3_224 (48 + 672)) :=
   finalize_verified v VG.Proof.Sha3.Instances.sha3_224_sponge (by decide) (by decide) (fin_ct v)
     (by implies_sat [finAArch64, Spec.Sha3.hashSha3_224] [finSat, Stream.Pad.sat] using finSat 28)
     (by implies_sat [VG.Proof.Sha3.Instances.finScratchContract,
@@ -991,19 +991,19 @@ theorem finalize_sha3_224 (v : Permutation) :
 
 theorem update_sha3_256 (v : Permutation) :
     Verified AArch64.target (update v.callee Spec.Sha3.hashSha3_256.rate)
-      (Proof.Sha3.updateScratchContract AArch64.abi Spec.Sha3.hashSha3_256.rate 16) :=
+      (Proof.Sha3.updateScratchContract AArch64.abi Spec.Sha3.hashSha3_256.rate 48) :=
   update_verified v (by decide)
 
 theorem absorb_sha3_256 (v : Permutation) :
     Verified AArch64.target
       (absorb v.callee Spec.Sha3.hashSha3_256.rate)
-      (Spec.Sha3.updateContract AArch64.abi Spec.Sha3.hashSha3_256.rate 656) :=
+      (Spec.Sha3.updateContract AArch64.abi Spec.Sha3.hashSha3_256.rate 688) :=
   absorb_verified v (by decide)
 
 theorem finalize_sha3_256 (v : Permutation) :
     Verified AArch64.target
       (finalize v.callee Spec.Sha3.hashSha3_256.rate Spec.Sha3.hashSha3_256.len)
-      (Spec.Sha3.finalizeContract AArch64.abi Spec.Sha3.hashSha3_256 (16 + 672)) :=
+      (Spec.Sha3.finalizeContract AArch64.abi Spec.Sha3.hashSha3_256 (48 + 672)) :=
   finalize_verified v VG.Proof.Sha3.Instances.sha3_256_sponge (by decide) (by decide) (fin_ct v)
     (by implies_sat [finAArch64, Spec.Sha3.hashSha3_256] [finSat, Stream.Pad.sat] using finSat 32)
     (by implies_sat [VG.Proof.Sha3.Instances.finScratchContract,
@@ -1015,19 +1015,19 @@ theorem finalize_sha3_256 (v : Permutation) :
 
 theorem update_sha3_384 (v : Permutation) :
     Verified AArch64.target (update v.callee Spec.Sha3.hashSha3_384.rate)
-      (Proof.Sha3.updateScratchContract AArch64.abi Spec.Sha3.hashSha3_384.rate 16) :=
+      (Proof.Sha3.updateScratchContract AArch64.abi Spec.Sha3.hashSha3_384.rate 48) :=
   update_verified v (by decide)
 
 theorem absorb_sha3_384 (v : Permutation) :
     Verified AArch64.target
       (absorb v.callee Spec.Sha3.hashSha3_384.rate)
-      (Spec.Sha3.updateContract AArch64.abi Spec.Sha3.hashSha3_384.rate 656) :=
+      (Spec.Sha3.updateContract AArch64.abi Spec.Sha3.hashSha3_384.rate 688) :=
   absorb_verified v (by decide)
 
 theorem finalize_sha3_384 (v : Permutation) :
     Verified AArch64.target
       (finalize v.callee Spec.Sha3.hashSha3_384.rate Spec.Sha3.hashSha3_384.len)
-      (Spec.Sha3.finalizeContract AArch64.abi Spec.Sha3.hashSha3_384 (16 + 672)) :=
+      (Spec.Sha3.finalizeContract AArch64.abi Spec.Sha3.hashSha3_384 (48 + 672)) :=
   finalize_verified v VG.Proof.Sha3.Instances.sha3_384_sponge (by decide) (by decide) (fin_ct v)
     (by implies_sat [finAArch64, Spec.Sha3.hashSha3_384] [finSat, Stream.Pad.sat] using finSat 48)
     (by implies_sat [VG.Proof.Sha3.Instances.finScratchContract,
@@ -1039,19 +1039,19 @@ theorem finalize_sha3_384 (v : Permutation) :
 
 theorem update_sha3_512 (v : Permutation) :
     Verified AArch64.target (update v.callee Spec.Sha3.hashSha3_512.rate)
-      (Proof.Sha3.updateScratchContract AArch64.abi Spec.Sha3.hashSha3_512.rate 16) :=
+      (Proof.Sha3.updateScratchContract AArch64.abi Spec.Sha3.hashSha3_512.rate 48) :=
   update_verified v (by decide)
 
 theorem absorb_sha3_512 (v : Permutation) :
     Verified AArch64.target
       (absorb v.callee Spec.Sha3.hashSha3_512.rate)
-      (Spec.Sha3.updateContract AArch64.abi Spec.Sha3.hashSha3_512.rate 656) :=
+      (Spec.Sha3.updateContract AArch64.abi Spec.Sha3.hashSha3_512.rate 688) :=
   absorb_verified v (by decide)
 
 theorem finalize_sha3_512 (v : Permutation) :
     Verified AArch64.target
       (finalize v.callee Spec.Sha3.hashSha3_512.rate Spec.Sha3.hashSha3_512.len)
-      (Spec.Sha3.finalizeContract AArch64.abi Spec.Sha3.hashSha3_512 (16 + 672)) :=
+      (Spec.Sha3.finalizeContract AArch64.abi Spec.Sha3.hashSha3_512 (48 + 672)) :=
   finalize_verified v VG.Proof.Sha3.Instances.sha3_512_sponge (by decide) (by decide) (fin_ct v)
     (by implies_sat [finAArch64, Spec.Sha3.hashSha3_512] [finSat, Stream.Pad.sat] using finSat 64)
     (by implies_sat [VG.Proof.Sha3.Instances.finScratchContract,
@@ -1063,33 +1063,33 @@ theorem finalize_sha3_512 (v : Permutation) :
 
 theorem update_shake128 (v : Permutation) :
     Verified AArch64.target (update v.callee Spec.Sha3.xofShake128.rate)
-      (Proof.Sha3.updateScratchContract AArch64.abi Spec.Sha3.xofShake128.rate 16) :=
+      (Proof.Sha3.updateScratchContract AArch64.abi Spec.Sha3.xofShake128.rate 48) :=
   update_verified v (by decide)
 
 theorem absorb_shake128 (v : Permutation) :
     Verified AArch64.target
       (absorb v.callee Spec.Sha3.xofShake128.rate)
-      (Spec.Sha3.updateContract AArch64.abi Spec.Sha3.xofShake128.rate 656) :=
+      (Spec.Sha3.updateContract AArch64.abi Spec.Sha3.xofShake128.rate 688) :=
   absorb_verified v (by decide)
 
 theorem finalize_shake128 (v : Permutation) :
     Verified AArch64.target (xofFinalize v.callee Spec.Sha3.xofShake128.rate)
-      (Spec.Sha3.xofFinalizeContract AArch64.abi Spec.Sha3.xofShake128 (16 + 640)) :=
+      (Spec.Sha3.xofFinalizeContract AArch64.abi Spec.Sha3.xofShake128 (48 + 640)) :=
   xofFinalize_verified v VG.Proof.Sha3.Instances.shake128_sponge (by decide)
 
 theorem squeeze_shake128 (v : Permutation) :
     Verified AArch64.target (xofSqueeze v.callee Spec.Sha3.xofShake128.rate)
-      (Spec.Sha3.xofSqueezeContract AArch64.abi Spec.Sha3.xofShake128 (16 + 640)) :=
+      (Spec.Sha3.xofSqueezeContract AArch64.abi Spec.Sha3.xofShake128 (48 + 640)) :=
   xofSqueeze_verified v (by decide)
 
 theorem finalize_shake256 (v : Permutation) :
     Verified AArch64.target (xofFinalize v.callee Spec.Sha3.xofShake256.rate)
-      (Spec.Sha3.xofFinalizeContract AArch64.abi Spec.Sha3.xofShake256 (16 + 640)) :=
+      (Spec.Sha3.xofFinalizeContract AArch64.abi Spec.Sha3.xofShake256 (48 + 640)) :=
   xofFinalize_verified v VG.Proof.Sha3.Instances.shake256_sponge (by decide)
 
 theorem squeeze_shake256 (v : Permutation) :
     Verified AArch64.target (xofSqueeze v.callee Spec.Sha3.xofShake256.rate)
-      (Spec.Sha3.xofSqueezeContract AArch64.abi Spec.Sha3.xofShake256 (16 + 640)) :=
+      (Spec.Sha3.xofSqueezeContract AArch64.abi Spec.Sha3.xofShake256 (48 + 640)) :=
   xofSqueeze_verified v (by decide)
 
 end VG.Proof.Sha3.AArch64.Instances

@@ -29,9 +29,9 @@ def decapsAArch64 (P : KemLay) : Contract AArch64.isa where
     let ct : Region := ⟨s.gpr .x1, P.ctLen⟩
     let key : Region := ⟨s.gpr .x2, 32⟩
     let scratch : Region := ⟨s.gpr .x3, P.scl⟩
-    let stack : Region := ⟨s.sp - 16, 16⟩
+    let stack : Region := ⟨s.sp - 48, 48⟩
     s.rd = [dk, ct] ∧ s.wr = [key, scratch] ∧ dk.Disjoint key ∧ dk.Disjoint scratch ∧ ct.Disjoint key ∧
-    ct.Disjoint scratch ∧ key.Disjoint scratch ∧ 16 ≤ s.sp.toNat ∧ stack.Disjoint dk ∧ stack.Disjoint ct ∧
+    ct.Disjoint scratch ∧ key.Disjoint scratch ∧ 48 ≤ s.sp.toNat ∧ stack.Disjoint dk ∧ stack.Disjoint ct ∧
     stack.Disjoint key ∧ stack.Disjoint scratch
   post s s' :=
     Outcome (fun iters => decapsInternal P.params iters (bytesAt s.mem (s.gpr .x0) P.dkLen)
@@ -74,11 +74,11 @@ tactic_template "dek" : tactic => `(tactic| (
   first | decide | omega_using [offs (‹Pre _ _ _›).wf] | kom))
 
 theorem pre_of (hP : P.Wf) {s₀ : State} (h : (decapsAArch64 P).pre s₀) : Pre P (deL P) s₀ := by
-  obtain ⟨rd, wr, d02, d03, d12, d13, d23, sp16, k0, k1, k2, k3⟩ := h
+  obtain ⟨rd, wr, d02, d03, d12, d13, d23, sp48, k0, k1, k2, k3⟩ := h
   refine ⟨by
     intro b hb
     have hb' : b = 0 ∨ b = 1 := by change b < 2 at hb; omega_using [hb]
-    rcases hb' with rfl | rfl <;> rw [rd] <;> simp [kA, deL, argReg], by rw [wr]; rfl, ⟨fun b hb c hc hbc hw => ?_, fun b hb => ?_, fun b hb => ?_⟩, sp16,
+    rcases hb' with rfl | rfl <;> rw [rd] <;> simp [kA, deL, argReg], by rw [wr]; rfl, ⟨fun b hb c hc hbc hw => ?_, fun b hb => ?_, fun b hb => ?_⟩, sp48,
     fun k hk => hk, by dek, rfl, hP⟩
   · have e : ∀ {x y : Region}, x.Disjoint y → y.Disjoint x := fun h => h.symm
     simp only [deL] at hb hc hw

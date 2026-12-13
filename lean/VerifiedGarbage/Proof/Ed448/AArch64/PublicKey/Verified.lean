@@ -54,7 +54,7 @@ section
 The function's buffers (`out`, `seed`, `scratch`) and the frame of the
 complete AArch64 operations (`Proof.Ed25519.AArch64.Whole`), from `E` up: the
 256 bytes of locals (the scalar at 0, the hash at 128), the saved arguments
-(48 bytes, at 256), and the frame of a callee below `E` (`CK`). `Ctx` is what
+(48 bytes, at 256), and the frame of a callee below `E` (`CK48`). `Ctx` is what
 holds in the frame's body; `setup_ok` moves a call's arguments into its
 registers.
 -/
@@ -84,7 +84,7 @@ abbrev ARGS : Region := VG.Proof.Ed25519.AArch64.Whole.ARGS L.E
 abbrev FR : Region := VG.Proof.Ed25519.AArch64.Whole.FR L.E
 abbrev STK : Region := ⟨L.E, 336⟩
 /-- The frame of a callee, below the locals. -/
-abbrev CK : Region := VG.Proof.Ed25519.AArch64.Whole.CK L.E
+abbrev CK48 : Region := VG.Proof.Ed25519.AArch64.Whole.CK48 L.E
 abbrev TB : Region := VG.Proof.Ed448.AArch64.Whole.TBL L.T
 def inputs : List Region := [L.SEED, L.TB, L.ARGS]
 def outputs : List Region := [L.OUT, L.SCR]
@@ -101,19 +101,19 @@ structure Ok : Prop where
   no : L.out.toNat + 57 ≤ 2 ^ 64
   ns : L.seed.toNat + 57 ≤ 2 ^ 64
   nc : L.scr.toNat + 8192 ≤ 2 ^ 64
-  e16 : 16 ≤ L.E.toNat
-  co : L.CK.Disjoint L.OUT
-  cs : L.CK.Disjoint L.SEED
-  cc : L.CK.Disjoint L.SCR
+  e48 : 48 ≤ L.E.toNat
+  co : L.CK48.Disjoint L.OUT
+  cs : L.CK48.Disjoint L.SEED
+  cc : L.CK48.Disjoint L.SCR
   tbo : L.TB.Disjoint L.OUT
   tbc : L.TB.Disjoint L.SCR
   tbk : L.TB.Disjoint L.STK
-  tbck : L.TB.Disjoint L.CK
+  tbck : L.TB.Disjoint L.CK48
   tbfit : L.T.toNat + 8 * combWords.length ≤ 2 ^ 64
 end Lay
 
 abbrev Ctx (L : Lay) (g : Reg → Addr) (vec : VReg → BitVec 128) (m₀ : Mem) (t : State) :=
-  VG.Proof.Ed25519.AArch64.Whole.Ctx L.E g vec m₀ L.inputs L.outputs t
+  VG.Proof.Ed25519.AArch64.Whole.CtxK 48 L.E g vec m₀ L.inputs L.outputs t
 
 /-- The saved arguments, and the comb's words. -/
 def Arguments (L : Lay) (m : Mem) : Prop :=
@@ -167,7 +167,7 @@ theorem Ctx.arg_word (hc : Ctx L g vec m₀ t) (hL : L.Ok) {j : Nat} (hj : j < 3
   · exact hL.ko.sub_left (args_sub L)
   · exact hL.kc.sub_left (args_sub L)
   · exact Offset.disjoint_base _ (by decide : 256 ≤ 256) (by decide : 256 + 48 ≤ 2 ^ 64)
-  · exact ((Offset.below_disjoint L.E (m := 16) (l := 304) (by decide)).sub_right
+  · exact ((Offset.below_disjoint L.E (m := 48) (l := 304) (by decide)).sub_right
       (Offset.sub_base _ (by decide : 256 + 48 ≤ 304))).symm
 
 /-- A call's arguments, from the saved ones. -/
@@ -337,7 +337,7 @@ namespace VG.Proof.Ed448.AArch64.PublicKey
 
 open VG VG.AArch64 VG.Impl.Ed448.AArch64.PublicKey
 open VG.Impl.Ed25519.AArch64.Whole (setup callWith Value)
-open VG.Proof.Ed25519.AArch64.Whole (call_okF Within)
+open VG.Proof.Ed25519.AArch64.Whole (call_okK Within)
 open VG.Spec.Sha3 (stateAt)
 open VG.Impl.Ed448.AArch64.Whole (zeroStores)
 open VG.Proof.Ed448.AArch64.Whole (movz14_ok zstores_ok zero_state)
@@ -439,7 +439,7 @@ theorem absorb_pre (hL : L.Ok) {u : State} (hsp : u.sp = L.E)
     State.callEntry_gpr _ (by decide : Reg.x4 ∉ linkRegs),
     State.callEntry_gpr _ (by decide : Reg.x5 ∉ linkRegs), h0, h1, h2, h3, h4, h5, hsp,
     BitVec.toNat_ofNat, Nat.reducePow, Nat.reduceMod]
-  exact ⟨trivial, trivial, st_ks L, hL.sc.sub_right (st_sub L), hL.sc.sub_right (ks_sub L), hL.e16,
+  exact ⟨trivial, trivial, st_ks L, hL.sc.sub_right (st_sub L), hL.sc.sub_right (ks_sub L), hL.e48,
     hL.cc.sub_right (st_sub L), hL.cs, hL.cc.sub_right (ks_sub L), by decide, by decide⟩
 
 theorem absorb_covers (L : Lay) : Covers ([L.SEED] ++ [ST L, KS L]) (L.inputs ++ L.FR :: L.outputs) := by
@@ -465,7 +465,7 @@ theorem pad_pre (hL : L.Ok) {u : State} (hsp : u.sp = L.E)
     State.callEntry_gpr _ (by decide : Reg.x2 ∉ linkRegs),
     State.callEntry_gpr _ (by decide : Reg.x4 ∉ linkRegs), h0, h1, h2, h4, hsp,
     BitVec.toNat_ofNat, Nat.reducePow, Nat.reduceMod]
-  exact ⟨trivial, trivial, st_ks L, hL.e16, hL.cc.sub_right (st_sub L), hL.cc.sub_right (ks_sub L),
+  exact ⟨trivial, trivial, st_ks L, hL.e48, hL.cc.sub_right (st_sub L), hL.cc.sub_right (ks_sub L),
     by decide, by decide⟩
 
 theorem hs_stk (L : Lay) : Region.Sub (HS L) L.STK := Offset.sub_base _ (by decide)
@@ -491,8 +491,8 @@ theorem squeeze_pre (hL : L.Ok) {u : State} (hsp : u.sp = L.E)
     State.callEntry_gpr _ (by decide : Reg.x4 ∉ linkRegs),
     State.callEntry_gpr _ (by decide : Reg.x5 ∉ linkRegs), h0, h1, h2, h3, h4, h5, hsp,
     BitVec.toNat_ofNat, Nat.reducePow, Nat.reduceMod]
-  exact ⟨trivial, trivial, hos.symm, st_ks L, hok, hL.e16, hL.cc.sub_right (st_sub L),
-    VG.Proof.Ed25519.AArch64.Whole.ck_frame (by decide), hL.cc.sub_right (ks_sub L), by decide, by decide⟩
+  exact ⟨trivial, trivial, hos.symm, st_ks L, hok, hL.e48, hL.cc.sub_right (st_sub L),
+    VG.Proof.Ed25519.AArch64.Whole.ck48_frame (by decide), hL.cc.sub_right (ks_sub L), by decide, by decide⟩
 
 theorem absorb_step (v : Proof.Sha3.AArch64.Permutation) (hc : Ctx L g vec m₀ t) (hL : L.Ok)
     (ha : Arguments L m₀) (hz : stateAt t.mem L.scr = Spec.Sha3.zero) :
@@ -513,7 +513,7 @@ theorem absorb_step (v : Proof.Sha3.AArch64.Permutation) (hc : Ctx L g vec m₀ 
   simp only [argValue, Lay.value, BitVec.add_zero] at h0 h1 h2 h3 h4 h5
   have hpre := absorb_pre hL hu.sp (fun p hp => hs p hp)
   have hcov := absorb_covers L
-  refine call_okF hu (Proof.Sha3.AArch64.Stream.Absorb.absorb_correct v) (Nat.le_of_eq v.absorb_depth)
+  refine call_okK hu (Proof.Sha3.AArch64.Stream.Absorb.absorb_correct v) (by omega_using [v.absorb_depth]) (by decide)
     hpre hcov (sponge_writes L) fun w hw _ hp => ⟨hw, ?_⟩
   have hh := hp.1 [] (by
     simp only [State.withRegions_mem, State.callEntry_mem, State.withRegions_gpr,
@@ -553,7 +553,7 @@ theorem pad_step (v : Proof.Sha3.AArch64.Permutation) (hc : Ctx L g vec m₀ t) 
   have hpre := pad_pre hL hu.sp (fun p hp => hs p hp)
   have hcov : Covers ([] ++ [ST L, KS L]) (L.inputs ++ L.FR :: L.outputs) :=
     covers_writes (sponge_writes L)
-  refine call_okF hu (Proof.Sha3.AArch64.Stream.Pad.pad_correct v) (Nat.le_of_eq v.pad_depth)
+  refine call_okK hu (Proof.Sha3.AArch64.Stream.Pad.pad_correct v) (by omega_using [v.pad_depth]) (by decide)
     hpre hcov (sponge_writes L) fun w hw _ hp => ⟨hw, ?_⟩
   have hh := hp msg (by
     simp only [State.withRegions_mem, State.callEntry_mem, State.withRegions_gpr,
@@ -592,7 +592,7 @@ theorem squeeze_step (v : Proof.Sha3.AArch64.Permutation) (hc : Ctx L g vec m₀
   have hpre := squeeze_pre hL hu.sp (fun p hp => hs p hp)
   have hcov : Covers ([] ++ [ST L, HS L, KS L]) (L.inputs ++ L.FR :: L.outputs) :=
     covers_writes (squeeze_writes L)
-  refine call_okF hu (Proof.Sha3.AArch64.Stream.Squeeze.squeeze_correct v) (Nat.le_of_eq v.squeeze_depth)
+  refine call_okK hu (Proof.Sha3.AArch64.Stream.Squeeze.squeeze_correct v) (by omega_using [v.squeeze_depth]) (by decide)
     hpre hcov (squeeze_writes L) fun w hw _ hp => ⟨hw, ?_⟩
   have hh := hp.1
   simp only [State.withRegions_mem, State.callEntry_mem, State.withRegions_gpr,
@@ -639,7 +639,7 @@ end
 # Ed448 public-key derivation on AArch64: the whole function
 
 The contract the proof is written against (`pkLocal`: the facts of
-`Spec.Ed448.publicKeyContract` for 352 bytes of stack, stated for AArch64),
+`Spec.Ed448.publicKeyContract` for 384 bytes of stack, stated for AArch64),
 and the correctness of `vg_ed448_public_key` against it, for any
 implementation `v` of the Keccak permutation, given that
 `vg_ed448_scalar_base` meets its contract (`BaseOk`, which the generic file passes in):
@@ -656,18 +656,18 @@ open VG VG.AArch64 VG.Impl.Ed448.AArch64.PublicKey
 open VG.Impl.X448.AArch64.Base (combSym combWords)
 open VG.Proof.X448.AArch64.Base (CombHeld)
 
-/-- `vg_ed448_public_key(out = x0, seed = x1, scratch = x2)`, with 352 bytes of stack. -/
+/-- `vg_ed448_public_key(out = x0, seed = x1, scratch = x2)`, with 384 bytes of stack. -/
 def pkLocal : Contract isa where
   pre s :=
     let out : Region := ⟨s.gpr .x0, 57⟩
     let seed : Region := ⟨s.gpr .x1, 57⟩
     let scr : Region := ⟨s.gpr .x2, 8192⟩
-    let stk : Region := below s.sp 352
+    let stk : Region := below s.sp 384
     s.rd = [seed, VG.Proof.Ed448.AArch64.Whole.TBL (s.syms combSym)] ∧ s.wr = [out, scr] ∧
       out.Disjoint seed ∧ out.Disjoint scr ∧ seed.Disjoint scr ∧
       stk.Disjoint out ∧ stk.Disjoint seed ∧ stk.Disjoint scr ∧
       (s.gpr .x0).toNat + 57 ≤ 2 ^ 64 ∧ (s.gpr .x1).toNat + 57 ≤ 2 ^ 64 ∧
-      (s.gpr .x2).toNat + 8192 ≤ 2 ^ 64 ∧ 352 ≤ s.sp.toNat ∧ CombHeld s [out, scr, stk]
+      (s.gpr .x2).toNat + 8192 ≤ 2 ^ 64 ∧ 384 ≤ s.sp.toNat ∧ CombHeld s [out, scr, stk]
   post s t := Spec.Ed448.bytesAt t.mem (s.gpr .x0) 57 =
     Spec.Ed448.publicKey (Spec.Ed448.bytesAt s.mem (s.gpr .x1) 57)
   pub s t := s.sp = t.sp ∧ s.gpr .x0 = t.gpr .x0 ∧ s.gpr .x1 = t.gpr .x1 ∧ s.gpr .x2 = t.gpr .x2 ∧
@@ -679,20 +679,20 @@ def lay (s : State) : Lay :=
 
 theorem lay_ok {s : State} (h : pkLocal.pre s) : (lay s).Ok := by
   obtain ⟨_, _, os, oc, sc, ko, ks, kc, no, ns, nc, hsp, -, fit, dj⟩ := h
-  have dk := dj (below s.sp 352) (by simp)
-  exact ⟨os, oc, sc, ko.sub_left (VG.Proof.Ed25519.AArch64.Whole.stk_sub s),
-    ks.sub_left (VG.Proof.Ed25519.AArch64.Whole.stk_sub s),
-    kc.sub_left (VG.Proof.Ed25519.AArch64.Whole.stk_sub s), no, ns, nc,
-    VG.Proof.Ed25519.AArch64.Whole.base_16 hsp, ko.sub_left (VG.Proof.Ed25519.AArch64.Whole.ck_sub s),
-    ks.sub_left (VG.Proof.Ed25519.AArch64.Whole.ck_sub s), kc.sub_left (VG.Proof.Ed25519.AArch64.Whole.ck_sub s),
+  have dk := dj (below s.sp 384) (by simp)
+  exact ⟨os, oc, sc, ko.sub_left (VG.Proof.Ed25519.AArch64.Whole.stk_sub384 s),
+    ks.sub_left (VG.Proof.Ed25519.AArch64.Whole.stk_sub384 s),
+    kc.sub_left (VG.Proof.Ed25519.AArch64.Whole.stk_sub384 s), no, ns, nc,
+    VG.Proof.Ed25519.AArch64.Whole.base_48 hsp, ko.sub_left (VG.Proof.Ed25519.AArch64.Whole.ck48_sub s),
+    ks.sub_left (VG.Proof.Ed25519.AArch64.Whole.ck48_sub s), kc.sub_left (VG.Proof.Ed25519.AArch64.Whole.ck48_sub s),
     dj ⟨s.gpr .x0, 57⟩ (by simp), dj ⟨s.gpr .x2, 8192⟩ (by simp),
-    dk.sub_right (VG.Proof.Ed25519.AArch64.Whole.stk_sub s),
-    dk.sub_right (VG.Proof.Ed25519.AArch64.Whole.ck_sub s), fit⟩
+    dk.sub_right (VG.Proof.Ed25519.AArch64.Whole.stk_sub384 s),
+    dk.sub_right (VG.Proof.Ed25519.AArch64.Whole.ck48_sub s), fit⟩
 
-theorem entry_below {s : State} (h : pkLocal.pre s) : 352 ≤ s.sp.toNat := h.2.2.2.2.2.2.2.2.2.2.2.1
+theorem entry_below {s : State} (h : pkLocal.pre s) : 384 ≤ s.sp.toNat := h.2.2.2.2.2.2.2.2.2.2.2.1
 
 theorem entry_writes {s : State} (h : pkLocal.pre s) :
-    ∀ r ∈ s.wr, (below s.sp 352).Disjoint r := by
+    ∀ r ∈ s.wr, (below s.sp 384).Disjoint r := by
   intro r hr
   rw [h.2.1] at hr
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -704,7 +704,7 @@ theorem entry_ctx {s p : State} (h : pkLocal.pre s)
     (hp : VG.Proof.Ed25519.AArch64.Whole.Saved (VG.Proof.Ed25519.AArch64.Whole.entered s) 6 p) :
     Ctx (lay s) s.gpr s.v p.mem (p.withRegions (VG.Proof.Ed25519.AArch64.Whole.bodyRd s)
       (VG.Proof.Ed25519.AArch64.Whole.bodyWr s)) := by
-  have hc := VG.Proof.Ed25519.AArch64.Whole.saved_ctx hp
+  have hc := VG.Proof.Ed25519.AArch64.Whole.saved_ctxK 48 hp
   simpa only [VG.Proof.Ed25519.AArch64.Whole.bodyRd, h.1, VG.Proof.Ed25519.AArch64.Whole.bodyWr, h.2.1,
     Ctx, Lay.inputs, Lay.outputs, Lay.SEED, Lay.OUT, Lay.SCR, Lay.ARGS, Lay.TB, lay, List.cons_append,
     List.nil_append] using hc
@@ -722,7 +722,7 @@ theorem entry_args {s p : State} (h : pkLocal.pre s)
     refine hf.readW (r := VG.Proof.Ed448.AArch64.Whole.TBL (s.syms combSym))
       (Offset.contains_base _ (by omega_using [hi]) (by omega_using [hi, fit])) (fun r hr => ?_) (by decide)
     rw [List.mem_singleton.mp hr]
-    exact (dj (below s.sp 352) (by simp)).sub_right (VG.Proof.Ed25519.AArch64.Whole.stk_sub s)
+    exact (dj (below s.sp 384) (by simp)).sub_right (VG.Proof.Ed25519.AArch64.Whole.stk_sub384 s)
 
 theorem entry_syms {s p : State}
     (hp : VG.Proof.Ed25519.AArch64.Whole.Saved (VG.Proof.Ed25519.AArch64.Whole.entered s) 6 p) :
@@ -740,7 +740,7 @@ theorem body_ok (v : Proof.Sha3.AArch64.Permutation) (hb : Proof.Ed448.AArch64.B
   refine WP.seq (WP.mono_syms (prune_step hu hh) fun u' ⟨hu', hs⟩ su' => ?_)
   exact base_step hb hu' hL ha hs (by rw [su', su]; exact hsy)
 
-theorem body_depth (v : Proof.Sha3.AArch64.Permutation) : (body v.callee).aarch64Depth ≤ 1 := by
+theorem body_depth (v : Proof.Sha3.AArch64.Permutation) : (body v.callee).aarch64Depth ≤ 3 := by
   have ha := v.absorb_depth
   have hp := v.pad_depth
   have hs := v.squeeze_depth
@@ -751,7 +751,7 @@ theorem body_depth (v : Proof.Sha3.AArch64.Permutation) : (body v.callee).aarch6
 theorem publicKey_ok (v : Proof.Sha3.AArch64.Permutation) (hb : Proof.Ed448.AArch64.BaseOk) {s : State}
     (h : pkLocal.pre s) :
     WP isa (publicKeyWith v.callee) s fun u => abiPreserved s u ∧ pkLocal.post s u := by
-  have hw := VG.Proof.Ed25519.AArch64.Whole.wrap_ok (body_depth v) (entry_below h) (entry_writes h)
+  have hw := VG.Proof.Ed25519.AArch64.Whole.wrapK_ok (kb := 48) (Nat.mul_le_mul_left 16 (body_depth v)) (entry_below h) (entry_writes h)
     (P := fun m m' _ => Spec.Ed448.bytesAt m' (s.gpr .x0) 57 =
       Spec.Ed448.publicKey (Spec.Ed448.bytesAt m (s.gpr .x1) 57))
     (hP := fun _ _ _ _ f hq => (List.map_congr_left fun i hi => VG.AArch64.lost_byte f
@@ -828,7 +828,7 @@ theorem setup_ct (hL : L.Ok) (ha : Arguments L m₁) (hb : Arguments L m₂)
 theorem call_ct (hL : L.Ok) (ha : Arguments L m₁) (hb : Arguments L m₂)
     {args : List (Reg × Value)} {k : Contract isa} {c : Prog isa} {name : String}
     (correct : ∀ s, k.pre s → ∃ tr s', Exec isa c s tr s' ∧ abiPreserved s s' ∧ k.post s s')
-    (ct : ConstantTime isa k.pre k.pub c) (hd : c.aarch64Depth ≤ 1)
+    (ct : ConstantTime isa k.pre k.pub c) (hd : c.aarch64Depth ≤ 3)
     (ready : ∀ t, t.sp = L.E → t.syms combSym = L.T →
       VG.Proof.Ed448.AArch64.Whole.TblWords L.T t.mem → Slots L args t →
       VG.Proof.Ed25519.AArch64.Whole.CallReady k L.E L.inputs L.outputs t)
@@ -849,10 +849,10 @@ theorem call_ct (hL : L.Ok) (ha : Arguments L m₁) (hb : Arguments L m₂)
     intro p hp
     rw [State.callEntry_gpr _ (hl p hp), State.callEntry_gpr _ (hl p hp), h.1.2.2 p hp, h.2.2.2 p hp]
   · intro t ⟨hc, hy, hs⟩
-    exact WP.mono_syms ((ready t hc.sp hy (hc.tbl hL ha.2) hs).wpF hc correct hd)
+    exact WP.mono_syms ((ready t hc.sp hy (hc.tbl hL ha.2) hs).wpK hc correct (by omega_using [hd]) (by decide))
       fun _ hu sy => ⟨hu, sy ▸ hy, trivial⟩
   · intro t ⟨hc, hy, hs⟩
-    exact WP.mono_syms ((ready t hc.sp hy (hc.tbl hL hb.2) hs).wpF hc correct hd)
+    exact WP.mono_syms ((ready t hc.sp hy (hc.tbl hL hb.2) hs).wpK hc correct (by omega_using [hd]) (by decide))
       fun _ hu sy => ⟨hu, sy ▸ hy, trivial⟩
 
 /-- A call's arguments, then the call. -/
@@ -863,7 +863,7 @@ theorem callWith_ct (hL : L.Ok) (ha : Arguments L m₁) (hb : Arguments L m₂)
     {hint : VG.Taint.Hint VG.AArch64.Taint.T}
     (ht : (taint.check (Taint.ofRegs []) (.block (setup args)) hint).isSome = true)
     (correct : ∀ s, k.pre s → ∃ tr s', Exec isa c s tr s' ∧ abiPreserved s s' ∧ k.post s s')
-    (ct : ConstantTime isa k.pre k.pub c) (hd : c.aarch64Depth ≤ 1)
+    (ct : ConstantTime isa k.pre k.pub c) (hd : c.aarch64Depth ≤ 3)
     (ready : ∀ t, t.sp = L.E → t.syms combSym = L.T →
       VG.Proof.Ed448.AArch64.Whole.TblWords L.T t.mem → Slots L args t →
       VG.Proof.Ed25519.AArch64.Whole.CallReady k L.E L.inputs L.outputs t)
@@ -937,7 +937,7 @@ theorem body_ct (v : Proof.Sha3.AArch64.Permutation) (hb : Proof.Ed448.AArch64.B
     (by simp [absorbValues, VG.Proof.Ed25519.AArch64.Whole.valid, keccakScratch]) (by simp [absorbValues])
     (by decide) (by taint_decide)
     (Proof.Sha3.AArch64.Stream.Absorb.absorb_correct v) (Proof.Sha3.AArch64.Stream.Absorb.absorb_ct v)
-    (Nat.le_of_eq v.absorb_depth) (fun _ hsp _ _ hs => absorb_ready hL hsp hs)
+    v.absorb_depth (fun _ hsp _ _ hs => absorb_ready hL hsp hs)
     (fun _ _ _ _ _ _ hsp _ hg => ⟨hg (.x0, .caller 2 0) (List.mem_of_getElem? (i := 0) rfl),
       hg (.x1, .const 136) (List.mem_of_getElem? (i := 1) rfl), hg (.x2, .const 0) (List.mem_of_getElem? (i := 2) rfl),
       hg (.x3, .caller 1 0) (List.mem_of_getElem? (i := 3) rfl), hg (.x4, .const 57) (List.mem_of_getElem? (i := 4) rfl),
@@ -948,7 +948,7 @@ theorem body_ct (v : Proof.Sha3.AArch64.Permutation) (hb : Proof.Ed448.AArch64.B
     (by simp [padValues, VG.Proof.Ed25519.AArch64.Whole.valid, keccakScratch]) (by simp [padValues])
     (by decide) (by taint_decide)
     (Proof.Sha3.AArch64.Stream.Pad.pad_correct v) (Proof.Sha3.AArch64.Stream.Pad.pad_ct v)
-    (Nat.le_of_eq v.pad_depth) (fun _ hsp _ _ hs => pad_ready hL hsp hs)
+    v.pad_depth (fun _ hsp _ _ hs => pad_ready hL hsp hs)
     (fun _ _ _ _ _ _ hsp _ hg => ⟨hg (.x0, .caller 2 0) (List.mem_of_getElem? (i := 0) rfl),
       hg (.x1, .const 136) (List.mem_of_getElem? (i := 1) rfl), hg (.x2, .const 57) (List.mem_of_getElem? (i := 2) rfl),
       hg (.x4, .caller 2 keccakScratch) (List.mem_of_getElem? (i := 4) rfl), hsp⟩)
@@ -959,7 +959,7 @@ theorem body_ct (v : Proof.Sha3.AArch64.Permutation) (hb : Proof.Ed448.AArch64.B
     (by simp [squeezeValues, VG.Proof.Ed25519.AArch64.Whole.valid, keccakScratch, hashAt])
     (by simp [squeezeValues]) (by decide) (by taint_decide)
     (Proof.Sha3.AArch64.Stream.Squeeze.squeeze_correct v) (Proof.Sha3.AArch64.Stream.Squeeze.squeeze_ct v)
-    (Nat.le_of_eq v.squeeze_depth) (fun _ hsp _ _ hs => squeeze_ready hL hsp hs)
+    v.squeeze_depth (fun _ hsp _ _ hs => squeeze_ready hL hsp hs)
     (fun _ _ _ _ _ _ hsp _ hg => ⟨hg (.x0, .caller 2 0) (List.mem_of_getElem? (i := 0) rfl),
       hg (.x1, .const 136) (List.mem_of_getElem? (i := 1) rfl), hg (.x2, .const 0) (List.mem_of_getElem? (i := 2) rfl),
       hg (.x3, .frame hashAt) (List.mem_of_getElem? (i := 3) rfl), hg (.x4, .const 114) (List.mem_of_getElem? (i := 4) rfl),
@@ -970,7 +970,7 @@ theorem body_ct (v : Proof.Sha3.AArch64.Permutation) (hb : Proof.Ed448.AArch64.B
     (by simp [baseValues, VG.Proof.Ed25519.AArch64.Whole.valid]) (by simp [baseValues])
     (by decide) (by taint_decide)
     hb.ok hb.ct
-    (VG.Proof.Ed25519.AArch64.Whole.depth_of_noFrames base_noFrames) (fun _ _ hy hm hs => base_ready hL hy hm hs)
+    (by rw [VG.Proof.Ed25519.AArch64.Whole.depth_zero_of_noFrames base_noFrames]; decide) (fun _ _ hy hm hs => base_ready hL hy hm hs)
     (fun _ _ _ _ _ _ hsp hy hg => ⟨hsp, hg (.x0, .caller 0 0) (List.mem_of_getElem? (i := 0) rfl),
       hg (.x1, .frame 0) (List.mem_of_getElem? (i := 1) rfl), hg (.x2, .caller 2 0) (List.mem_of_getElem? (i := 2) rfl),
       hy⟩)
@@ -1010,7 +1010,7 @@ def satState : State where
   syms _ := 0x100000
 
 /-- The shared contract's precondition, from its facts. -/
-theorem spec_pre {W : Nat} (hW : W = 352 ∨ W = 400) {s : State} (hsp : W ≤ s.sp.toNat)
+theorem spec_pre {W : Nat} (hW : W = 384 ∨ W = 432) {s : State} (hsp : W ≤ s.sp.toNat)
     (hrd : s.rd = [⟨s.gpr .x1, 57⟩, ⟨s.syms combSym, 8 * combWords.length⟩])
     (hw : s.wr = [⟨s.gpr .x0, 57⟩, ⟨s.gpr .x2, 8192⟩])
     (hheld : ∀ i < combWords.length,
@@ -1038,7 +1038,7 @@ theorem spec_pre {W : Nat} (hW : W = 352 ∨ W = 400) {s : State} (hsp : W ≤ s
     exact ⟨hsp, by rw [hrd]; rfl, hheld, hfit, hdw, hds, hal, by rw [hrd]; rfl, hw, r1, r2, r3, r4, r5, r6, r7,
       r8, r9⟩
 
-theorem sat_of {W : Nat} (hW : W = 352 ∨ W = 400) : ∃ s, (Spec.Ed448.publicKeyContract (AArch64.abi.withConsts combConsts) W).pre s := by
+theorem sat_of {W : Nat} (hW : W = 384 ∨ W = 432) : ∃ s, (Spec.Ed448.publicKeyContract (AArch64.abi.withConsts combConsts) W).pre s := by
   have hl := combWords_length
   refine ⟨satState, spec_pre hW (by rcases hW with rfl | rfl <;> decide) (by rw [hl]; rfl) rfl satMem_held (by rw [hl]; decide) ?_
     (by rw [hl]; rcases hW with rfl | rfl <;> exact Region.disjoint_of_sep (by decide)) (by decide) ?_⟩
@@ -1051,11 +1051,11 @@ theorem sat_of {W : Nat} (hW : W = 352 ∨ W = 400) : ∃ s, (Spec.Ed448.publicK
       | decide
       | (rcases hW with rfl | rfl <;> exact Region.disjoint_of_sep (by decide))
 
-theorem sat : ∃ s, (Spec.Ed448.publicKeyContract (AArch64.abi.withConsts combConsts) 352).pre s :=
+theorem sat : ∃ s, (Spec.Ed448.publicKeyContract (AArch64.abi.withConsts combConsts) 384).pre s :=
   sat_of (.inl rfl)
 
 theorem pk_implies : pkLocal.Implies
-    (Spec.Ed448.publicKeyContract (AArch64.abi.withConsts combConsts) 352) where
+    (Spec.Ed448.publicKeyContract (AArch64.abi.withConsts combConsts) 384) where
   pre s h := by
     sig_pre [Spec.Ed448.publicKeyContract, Spec.Ed448.publicKeySig,
       Spec.Ed448.scratchWords, AArch64.abi, AArch64.argRegs,
@@ -1082,7 +1082,7 @@ theorem pk_implies : pkLocal.Implies
 
 theorem publicKey_verified (v : Proof.Sha3.AArch64.Permutation) (hb : Proof.Ed448.AArch64.BaseOk) :
     Verified AArch64.target (publicKeyWith v.callee)
-      (Spec.Ed448.publicKeyContract (AArch64.abi.withConsts combConsts) 352) :=
+      (Spec.Ed448.publicKeyContract (AArch64.abi.withConsts combConsts) 384) :=
   Verified.of_implies
     (Verified.of_correct (fun _ h => publicKey_ok v hb h) (publicKey_ct v hb) (.refl pk_implies.sat_left))
     pk_implies

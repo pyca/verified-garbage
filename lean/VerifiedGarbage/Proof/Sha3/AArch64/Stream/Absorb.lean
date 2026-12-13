@@ -43,6 +43,10 @@ abbrev dR : Region := ⟨dp s₀, len s₀⟩
 abbrev scR : Region := ⟨scr s₀, 640⟩
 /-- The frame saving `x30`, below the stack pointer. -/
 abbrev stkR : Region := ⟨s₀.sp - 16, 16⟩
+/-- The permutation's frame, below the stack pointer. -/
+abbrev pkR : Region := ⟨s₀.sp - 32, 32⟩
+/-- All the stack the function uses. -/
+abbrev stkA : Region := ⟨s₀.sp - 48, 48⟩
 /-- The first `c` bytes of data. -/
 abbrev D (c : Nat) : List Byte := bytesAt s₀.mem (dp s₀) c
 
@@ -60,17 +64,27 @@ structure Pre (s₀ : State) : Prop where
   d_scr : (dR s₀).Disjoint (scR s₀)
   rate : rt s₀ ∈ rates
   pos_lt : pos s₀ < rt s₀
+  sp32 : 32 ≤ s₀.sp.toNat
+  pk_st : (pkR s₀).Disjoint (stR s₀)
+  pk_d : (pkR s₀).Disjoint (dR s₀)
+  pk_scr : (pkR s₀).Disjoint (scR s₀)
 
-/-- The frame is below the stack pointer, and disjoint from the buffers. -/
+/-- The stack is below the stack pointer, and disjoint from the buffers. -/
 structure Stack (s₀ : State) : Prop where
-  sp16 : 16 ≤ s₀.sp.toNat
-  st : (stkR s₀).Disjoint (stR s₀)
-  d : (stkR s₀).Disjoint (dR s₀)
-  scr : (stkR s₀).Disjoint (scR s₀)
+  sp48 : 48 ≤ s₀.sp.toNat
+  st : (stkA s₀).Disjoint (stR s₀)
+  d : (stkA s₀).Disjoint (dR s₀)
+  scr : (stkA s₀).Disjoint (scR s₀)
+
+theorem Stack.sub {s₀ : State} (hs : Stack s₀) {R : Region} (h : R.Sub (stkA s₀)) :
+    R.Disjoint (stR s₀) ∧ R.Disjoint (dR s₀) ∧ R.Disjoint (scR s₀) :=
+  ⟨hs.st.sub_left h, hs.d.sub_left h, hs.scr.sub_left h⟩
 
 theorem pre_of {s₀ : State} (h : Proof.Sha3.absorbAArch64.pre s₀) : Pre s₀ ∧ Stack s₀ := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11⟩ := h
-  exact ⟨⟨h1, h2, h3, h4, h5, h10, h11⟩, ⟨h6, h7, h8, h9⟩⟩
+  have hs : Stack s₀ := ⟨h6, h7, h8, h9⟩
+  obtain ⟨a, b, c⟩ := hs.sub (below_sub (sp := s₀.sp) (a := 32) (b := 48) (by decide) (by decide))
+  exact ⟨⟨h1, h2, h3, h4, h5, h10, h11, by omega, a, b, c⟩, hs⟩
 
 theorem Pre.rt_pos {s₀ : State} (hp : Pre s₀) : 0 < rt s₀ ∧ rt s₀ ≤ 168 := by
   obtain h := Proof.Sha3.rate_bounds hp.rate
@@ -91,7 +105,7 @@ structure Common (s₀ : State) (c : Nat) (s : State) : Prop where
   x21 : s.gpr .x21 = s₀.gpr .x1
   x23 : s.gpr .x23 = dp s₀ + BitVec.ofNat 64 c
   x24 : s.gpr .x24 = BitVec.ofNat 64 (len s₀ - c)
-  frame : Frame [stR s₀, scR s₀] s₀.mem s.mem
+  frame : Frame [stR s₀, scR s₀, pkR s₀] s₀.mem s.mem
   saved : Saved (scr s₀) s₀.gpr s.mem
   vcs : ∀ r ∈ preservedV, (s.v r).extractLsb' 0 64 = (s₀.v r).extractLsb' 0 64
   untouched : ∀ r ∈ VG.Proof.Sha3.AArch64.untouched, s.gpr r = s₀.gpr r
@@ -125,7 +139,7 @@ theorem Common.after_call {s₀ : State} (hp : Pre s₀) {c : Nat} {s s' : State
     (hrd : s'.rd = s.rd) (hwr : s'.wr = s.wr) (hsp : s'.sp = s.sp)
     (hcs : ∀ r ∈ preserved, r ≠ .x30 → s'.gpr r = s.gpr r)
     (hv : ∀ r ∈ preservedV, (s'.v r).extractLsb' 0 64 = (s.v r).extractLsb' 0 64)
-    (hf : Frame [stR s₀, ⟨scr s₀, 512⟩] s.mem s'.mem) : Common s₀ c s' where
+    (hf : Frame [stR s₀, ⟨scr s₀, 512⟩, pkR s₀] s.mem s'.mem) : Common s₀ c s' where
   c_le := h.c_le
   rd := hrd.trans h.rd
   wr := hwr.trans h.wr
@@ -137,17 +151,18 @@ theorem Common.after_call {s₀ : State} (hp : Pre s₀) {c : Nat} {s s' : State
   x24 := by rw [hcs _ (by decide) (by decide)]; exact h.x24
   frame := h.frame.trans (hf.sub fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl
+    rcases hr with rfl | rfl | rfl
     · exact ⟨stR s₀, by simp, fun _ h => h⟩
-    · exact ⟨scR s₀, by simp, Region.sub_prefix (by omega_arith)⟩)
-  saved := h.saved.permute hp.st_scr hf
+    · exact ⟨scR s₀, by simp, Region.sub_prefix (by omega_arith)⟩
+    · exact ⟨pkR s₀, by simp, fun _ h => h⟩)
+  saved := h.saved.permute hp.st_scr hp.pk_scr hf
   vcs := fun r hr => (hv r hr).trans (h.vcs r hr)
   untouched := fun r hr => (hcs r (mem_of_untouched hr) (ne_of_untouched hr)).trans (h.untouched r hr)
 
 /-- The data is unchanged. -/
 theorem Common.data {s₀ : State} (hp : Pre s₀) {c : Nat} {s : State} (h : Common s₀ c s) {i : Nat}
     (hi : i < len s₀) : s.mem (dp s₀ + BitVec.ofNat 64 i) = s₀.mem (dp s₀ + BitVec.ofNat 64 i) :=
-  h.frame.bytes (R := dR s₀) (by simpa using ⟨hp.d_st, hp.d_scr⟩) (Nat.le_of_lt (len_lt s₀)) hi
+  h.frame.bytes (R := dR s₀) (by simpa using ⟨hp.d_st, hp.d_scr, hp.pk_d.symm⟩) (Nat.le_of_lt (len_lt s₀)) hi
 
 /-! ## The prologue -/
 
@@ -159,7 +174,7 @@ theorem prologue_ok {s₀ : State} (hp : Pre s₀) : WP isa (.block setup) s₀ 
   refine wp_mov fun s₂ u₂ => wp_mov fun s₃ u₃ => wp_mov fun s₄ u₄ => wp_mov fun s₅ u₅ =>
     wp_mov fun s₆ u₆ => wp_mov fun s₇ u₇ => wp_nil ?_
   obtain hm : s₇.mem = s₁.mem := by rw [u₇.mem, u₆.mem, u₅.mem, u₄.mem, u₃.mem, u₂.mem]
-  obtain hf : Frame [stR s₀, scR s₀] s₀.mem s₁.mem := f₁.mono (by simp)
+  obtain hf : Frame [stR s₀, scR s₀, pkR s₀] s₀.mem s₁.mem := f₁.mono (by simp)
   refine ⟨⟨Nat.zero_le _, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, by rw [hm]; exact hf, by rw [hm]; exact v₁, fun r _ => by
       rw [u₇.vec, u₆.vec, u₅.vec, u₄.vec, u₃.vec, u₂.vec, hv₁], fun r hr => by
       rw [u₇.other _ (ne_of_untouched hr),u₆.other _ (ne_of_untouched hr),u₅.other _ (ne_of_untouched hr),u₄.other _ (ne_of_untouched hr),u₃.other _ (ne_of_untouched hr),u₂.other _ (ne_of_untouched hr),g₁]⟩,
@@ -424,7 +439,7 @@ theorem after_ok (v : Permutation) {s₀ : State} (hp : Pre s₀) {c n : Nat} (h
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)) u₂.mem u₂.rd u₂.wr u₂.sp u₂.vec
     refine permuteAt_ok v hC₂.x19 hC₂.x20 (hp.st_scr.sub_right (Region.sub_prefix (by omega_arith)))
-      ?_ fun s₃ rd₃ wr₃ sp₃ cs₃ vc₃ f₃ e₃ => ?_
+      (by rw [hC₂.sp]; exact hp.sp32) ?_ fun s₃ rd₃ wr₃ sp₃ cs₃ vc₃ f₃ e₃ => ?_
     · rw [hC₂.wr, hp.wr]
       apply Covers.of_sub
       intro r hr
@@ -432,7 +447,8 @@ theorem after_ok (v : Permutation) {s₀ : State} (hp : Pre s₀) {c n : Nat} (h
       rcases hr with rfl | rfl
       · exact ⟨stR s₀, by simp, 0, by simp, by simp⟩
       · exact ⟨scR s₀, by simp, 0, by simp, by simp⟩
-    · refine { hC₂.after_call hp rd₃ wr₃ sp₃ cs₃ vc₃ f₃ with x22 := ?_, repr := fun msg hm => ?_ }
+    · rw [hC₂.sp] at f₃
+      refine { hC₂.after_call hp rd₃ wr₃ sp₃ cs₃ vc₃ f₃ with x22 := ?_, repr := fun msg hm => ?_ }
       · rw [cs₃ _ (by decide) (by decide), u₂.gpr, hpc, ite_eq_left_of_eq_true _ _ (eq_true hb)]; rfl
       · rw [e₃, u₂.mem, hrep msg hm, ite_eq_left_of_eq_true _ _ (eq_true hb)]
   · simp only [decide_eq_false_iff_not] at hb
@@ -575,12 +591,16 @@ theorem tryBlocks_ok (v : Permutation) {s₀ : State} (hp : Pre s₀) {c : Nat} 
   have l3 : (BitVec.ofNat 64 (len s₀ - c)).toNat = len s₀ - c := toNat_ofNat_lt (by omega_arith)
   have hsub : Region.Sub ⟨dp s₀ + BitVec.ofNat 64 c, len s₀ - c⟩ (dR s₀) := sub_offset (by omega_arith) (by omega_arith)
   have ce : ∀ r, r ∉ linkRegs → s₇.callEntry.gpr r = s₇.gpr r := fun r hr => State.callEntry_gpr _ hr
-  refine WP.seq (WP.callV (k := Blocks.blocksK) (v.blocksOk name code hb)
-    (rd := [⟨dp s₀ + BitVec.ofNat 64 c, len s₀ - c⟩]) (wr := [stR s₀, ⟨scr s₀, 512⟩]) ?_ ?_ ?_ ?_ (v.blocksNoFrames name code hb))
+  have sp₇ : s₇.sp = s₀.sp := hI₇.sp
+  refine WP.seq (callVD (k := Blocks.blocksK) (v.blocksOk name code hb)
+    (rd := [⟨dp s₀ + BitVec.ofNat 64 c, len s₀ - c⟩]) (wr := [stR s₀, ⟨scr s₀, 512⟩]) ?_ ?_ ?_ (D := 32)
+    (by have := v.blocksDepth name code hb; omega) (by decide) ?_)
   · simp only [Blocks.blocksK, State.withRegions_gpr, State.withRegions_rd, State.withRegions_wr]
     rw [ce _ (by decide), ce _ (by decide), ce _ (by decide), ce _ (by decide), ce _ (by decide), a0, a1, a2, a3, a4, l3]
     exact ⟨rfl, rfl, hp.st_scr.sub_right (Region.sub_prefix (by omega_arith)), hp.d_st.sub_left hsub,
-      (hp.d_scr.sub_left hsub).sub_right (Region.sub_prefix (by omega_arith)), hp.rate, hfit⟩
+      (hp.d_scr.sub_left hsub).sub_right (Region.sub_prefix (by omega_arith)), hp.rate, hfit,
+      by rw [State.withRegions_sp, State.callEntry_sp, sp₇]; exact hp.sp32,
+      by rw [State.withRegions_sp, State.callEntry_sp, sp₇]; exact (hp.pk_d.symm.sub_left hsub)⟩
   · rw [hI₇.rd, hI₇.wr, hp.rd, hp.wr]
     apply Covers.of_sub
     intro r hr
@@ -596,12 +616,13 @@ theorem tryBlocks_ok (v : Permutation) {s₀ : State} (hp : Pre s₀) {c : Nat} 
     rcases hr with rfl | rfl
     · exact ⟨stR s₀, by simp, 0, by simp, by simp⟩
     · exact ⟨scR s₀, by simp, 0, by simp, by simp⟩
-  · intro s₈ rd₈ wr₈ sp₈ f₈ cs₈ _ vc₈ hpost
+  · intro s₈ rd₈ wr₈ sp₈ f₈ cs₈ vc₈ hpost
     simp only [Blocks.blocksK, State.withRegions_gpr, State.withRegions_mem] at hpost
     rw [ce _ (by decide), ce _ (by decide), ce _ (by decide), ce _ (by decide), a0, a1, a2, a3, l3] at hpost
     obtain ⟨n, hn0, hn, hx0, hst⟩ := hpost
     have hn : rt s₀ * n ≤ len s₀ - c := l3 ▸ hn
     have hx0 : s₈.gpr .x0 = BitVec.ofNat 64 (len s₀ - c - rt s₀ * n) := l3 ▸ hx0
+    rw [sp₇] at f₈
     have hC₈ := hI₇.toCommon.after_call hp rd₈ wr₈ sp₈ cs₈ vc₈ f₈
     refine wp_sub fun s₉ u₉ => wp_add fun s₁₀ u₁₀ => wp_mov fun s₁₁ u₁₁ => wp_nil ⟨c + rt s₀ * n, by omega_arith, by omega_arith, ?_⟩
     have hx9 : s₁₀.gpr .x9 = BitVec.ofNat 64 (rt s₀ * n) := by
@@ -710,29 +731,32 @@ abbrev inner (s₀ : State) : State :=
 
 theorem correct (v : Permutation) {s₀ : State} (hp : Pre s₀) (hs : Stack s₀) :
     WP isa (absorbWith v.callee) s₀ fun s' => abiPreserved s₀ s' ∧ Proof.Sha3.absorbAArch64.post s₀ s' := by
-  obtain hpi : Pre (inner s₀) := ⟨hp.rd, hp.wr, hp.st_scr, hp.d_st, hp.d_scr, hp.rate, hp.pos_lt⟩
-  refine WP.frameReg (hn := by rw [v.absorbMain_depth]; decide) hs.sp16 (fun R hR => ?_) 
+  obtain ⟨a, b, c⟩ := hs.sub (below_body (sp := s₀.sp) (n := 32))
+  obtain ⟨a', b', c'⟩ := hs.sub (below_frame s₀.sp 32 (by decide))
+  obtain hpi : Pre (inner s₀) := ⟨hp.rd, hp.wr, hp.st_scr, hp.d_st, hp.d_scr, hp.rate, hp.pos_lt,
+    sp_inner hs.sp48, a, b, c⟩
+  refine WP.frameReg (hn := by have := v.absorbMain_depth; omega) (by omega_using [hs.sp48]) (fun R hR => ?_)
     (WP.mono ((correctMain v) hpi) fun s' ⟨hk, hsp, hv, hpost⟩ mm u f => ?_)
   · rw [hp.wr] at hR
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hR
     rcases hR with rfl | rfl
-    · exact hs.st
-    · exact hs.scr
+    · exact a'
+    · exact c'
   · refine ⟨⟨fun r hr => ?_, rfl, hv⟩, fun msg hm hc => ?_, hpost.2⟩
     · by_cases h30 : r = .x30
       · subst h30; simp [State.write]
       · simp only [State.write, h30, ite_false]
         exact hk r hr h30
     · have e : bytesAt (inner s₀).mem (dp s₀) (len s₀) = bytesAt s₀.mem (dp s₀) (len s₀) :=
-        bytesAt_congr fun i hi => write_frame_bytes (R := dR s₀) hs.d (len_lt s₀) hi
+        bytesAt_congr fun i hi => write_frame_bytes (R := dR s₀) b' (len_lt s₀) hi
       have := hpost.1 msg (by
         show stateAt (inner s₀).mem (st s₀) = _
-        rw [write_frame_state hs.st]; exact hm) hc
+        rw [write_frame_state a']; exact hm) hc
       rw [e] at this
       -- The state lies apart from the frame, whose bytes the pop loses.
       unfold Spec.Sha3.Repr at this ⊢
       exact (Proof.Sha3.stateAt_congr (p := s₀.gpr .x0) fun i hi =>
-        lost_byte (R := stR s₀) f hs.st.symm hi).trans this
+        lost_byte (R := stR s₀) f a'.symm hi).trans this
 
 /-! ## Constant time -/
 

@@ -607,13 +607,14 @@ open VG.AArch64 in
 [u64; 64])`: applies Keccak-f[1600] to the state at `state`.
 
 The code may read and write `state` (200 bytes) and `scratch` (512 bytes,
-whose contents on exit are unspecified), which may not overlap. The pointers
+whose contents on exit are unspecified), which may not overlap, and use the
+32 bytes of stack below the stack pointer, a frame of its own. The pointers
 are public; the state is secret. -/
 def permuteAArch64 : Contract AArch64.isa where
   pre s :=
     let state : Region := ⟨s.gpr .x0, 200⟩
     let scratch : Region := ⟨s.gpr .x1, 512⟩
-    s.rd = [] ∧ s.wr = [state, scratch] ∧ state.Disjoint scratch
+    s.rd = [] ∧ s.wr = [state, scratch] ∧ state.Disjoint scratch ∧ 32 ≤ s.sp.toNat
   post s s' := stateAt s'.mem (s.gpr .x0) = keccakF (stateAt s.mem (s.gpr .x0))
   pub s₁ s₂ := s₁.gpr .x0 = s₂.gpr .x0 ∧ s₁.gpr .x1 = s₂.gpr .x1 ∧ s₁.sp = s₂.sp
 
@@ -623,18 +624,19 @@ data = x3, len = x4, scratch = x5) -> x0`: absorbs `data` into the streaming
 state (`Repr`) and returns the new position in the block.
 
 The code may read `data`, and read and write `state` (200 bytes) and
-`scratch` (640 bytes), none of which overlap each other or the 16 bytes
-below the stack pointer (the frame saving `x30`), which do not wrap around.
+`scratch` (640 bytes), none of which overlap each other or the 48 bytes
+below the stack pointer (the frame saving `x30`, and the permutation's
+below it), which do not wrap around.
 `rate` is one of `rates`, and `pos < rate`. -/
 def absorbAArch64 : Contract AArch64.isa where
   pre s :=
     let state : Region := ⟨s.gpr .x0, 200⟩
     let data : Region := ⟨s.gpr .x3, (s.gpr .x4).toNat⟩
     let scratch : Region := ⟨s.gpr .x5, 640⟩
-    let stack : Region := ⟨s.sp - 16, 16⟩
+    let stack : Region := ⟨s.sp - 48, 48⟩
     s.rd = [data] ∧ s.wr = [state, scratch] ∧
     state.Disjoint scratch ∧ data.Disjoint state ∧ data.Disjoint scratch ∧
-    16 ≤ s.sp.toNat ∧ stack.Disjoint state ∧ stack.Disjoint data ∧ stack.Disjoint scratch ∧
+    48 ≤ s.sp.toNat ∧ stack.Disjoint state ∧ stack.Disjoint data ∧ stack.Disjoint scratch ∧
     (s.gpr .x1).toNat ∈ rates ∧ (s.gpr .x2).toNat < (s.gpr .x1).toNat
   post s s' :=
     (∀ msg, Repr s.mem (s.gpr .x0) (s.gpr .x1).toNat msg →
@@ -653,16 +655,17 @@ suffix = x3, scratch = x4)`: absorbs the padding (with the low byte of
 `suffix`) into the streaming state.
 
 The code may read and write `state` (200 bytes) and `scratch` (640 bytes),
-none of which overlap each other or the 16 bytes below the stack pointer
-(the frame saving `x30`), which do not wrap around. `rate` is one of
+none of which overlap each other or the 48 bytes below the stack pointer
+(the frame saving `x30`, and the permutation's below it), which do not wrap
+around. `rate` is one of
 `rates`, and `pos < rate`. -/
 def padAArch64 : Contract AArch64.isa where
   pre s :=
     let state : Region := ⟨s.gpr .x0, 200⟩
     let scratch : Region := ⟨s.gpr .x4, 640⟩
-    let stack : Region := ⟨s.sp - 16, 16⟩
+    let stack : Region := ⟨s.sp - 48, 48⟩
     s.rd = [] ∧ s.wr = [state, scratch] ∧ state.Disjoint scratch ∧
-    16 ≤ s.sp.toNat ∧ stack.Disjoint state ∧ stack.Disjoint scratch ∧
+    48 ≤ s.sp.toNat ∧ stack.Disjoint state ∧ stack.Disjoint scratch ∧
     (s.gpr .x1).toNat ∈ rates ∧ (s.gpr .x2).toNat < (s.gpr .x1).toNat
   post s s' := ∀ msg, Repr s.mem (s.gpr .x0) (s.gpr .x1).toNat msg →
     (s.gpr .x2).toNat = msg.length % (s.gpr .x1).toNat →
@@ -679,18 +682,19 @@ from byte `pos` on to `out`, and returns the position after them, leaving a
 state from which the output continues.
 
 The code may read and write `state` (200 bytes), `out` (`outlen` bytes) and
-`scratch` (640 bytes), none of which overlap each other or the 16 bytes
-below the stack pointer (the frame saving `x30`), which do not wrap around.
+`scratch` (640 bytes), none of which overlap each other or the 48 bytes
+below the stack pointer (the frame saving `x30`, and the permutation's
+below it), which do not wrap around.
 `rate` is one of `rates`, and `pos ≤ rate`. -/
 def squeezeAArch64 : Contract AArch64.isa where
   pre s :=
     let state : Region := ⟨s.gpr .x0, 200⟩
     let out : Region := ⟨s.gpr .x3, (s.gpr .x4).toNat⟩
     let scratch : Region := ⟨s.gpr .x5, 640⟩
-    let stack : Region := ⟨s.sp - 16, 16⟩
+    let stack : Region := ⟨s.sp - 48, 48⟩
     s.rd = [] ∧ s.wr = [state, out, scratch] ∧
     state.Disjoint out ∧ state.Disjoint scratch ∧ out.Disjoint scratch ∧
-    16 ≤ s.sp.toNat ∧ stack.Disjoint state ∧ stack.Disjoint out ∧ stack.Disjoint scratch ∧
+    48 ≤ s.sp.toNat ∧ stack.Disjoint state ∧ stack.Disjoint out ∧ stack.Disjoint scratch ∧
     (s.gpr .x1).toNat ∈ rates ∧ (s.gpr .x2).toNat ≤ (s.gpr .x1).toNat
   post s s' :=
     bytesAt s'.mem (s.gpr .x3) (s.gpr .x4).toNat =
@@ -737,7 +741,7 @@ structure Pre (s₀ : State) : Prop where
   st_scr : (stR s₀).Disjoint (scrR s₀)
 
 theorem pre_of (s₀ : State) (h : Proof.Sha3.permuteAArch64.pre s₀) : Pre s₀ := by
-  obtain ⟨h1, h2, h3⟩ := h
+  obtain ⟨h1, h2, h3, -⟩ := h
   exact ⟨h1, h2, h3⟩
 
 theorem cur_succ (s₀ : State) (r : Nat) : cur s₀ (r + 1) = oth s₀ r := by

@@ -66,9 +66,9 @@ theorem publicPoly_tr {rbs wbs : List (Reg × Nat)}
   refine RelCT.seq (R := fun (x y : State) => Lay 16 rbs wbs x ∧ Lay 16 rbs wbs y ∧
     SameIn prepBases x y ∧ Reduced x.mem (pa x (.x26, p.pkLen + 1024 * i)) ∧
     Reduced y.mem (pa y (.x26, p.pkLen + 1024 * i))) (RelCT.postDep
-    (unpackT1_tr (KeyGen.prims_okWith (keccak := .scalar)).unpackT1 hB hc (fun _ _ h => h))
-    (fun x y h => ⟨KeyGen.t1At_ok (by decide) (KeyGen.prims_okWith (keccak := .scalar)).unpackT1 h.1 hc,
-      KeyGen.t1At_ok (by decide) (KeyGen.prims_okWith (keccak := .scalar)).unpackT1 h.2.1 hc⟩)
+    (unpackT1_tr (KeyGen.unpackT1_16 (keccak := .scalar)) hB hc (fun _ _ h => h))
+    (fun x y h => ⟨KeyGen.t1At_ok (by decide) (KeyGen.unpackT1_16 (keccak := .scalar)) h.1 hc,
+      KeyGen.t1At_ok (by decide) (KeyGen.unpackT1_16 (keccak := .scalar)) h.2.1 hc⟩)
     (fun x y x' y' h hx hy => ?_)) ?_
   · exact ⟨h.1.post hx.1, h.2.1.post hy.1,
       sameIn_post hx.1 hy.1 prepBases_kept h.2.2,
@@ -76,7 +76,7 @@ theorem publicPoly_tr {rbs wbs : List (Reg × Nat)}
         (show Reg.x26 ∈ keptRegs by decide)]; exact hx.2.2.1,
       by rw [hy.1.pa (p := (.x26, p.pkLen + 1024 * i))
         (show Reg.x26 ∈ keptRegs by decide)]; exact hy.2.2.1⟩
-  · exact ipAt_tr (KeyGen.prims_okWith (keccak := .scalar)).ntt hB hi
+  · exact ipAt_tr (KeyGen.ntt_16 (keccak := .scalar)) hB hi
       (fun _ _ h => ⟨h.1, h.2.1, h.2.2.2.1, h.2.2.2.2, h.2.2.1⟩)
 
 theorem unpackTransform_tr {rbs wbs : List (Reg × Nat)}
@@ -92,9 +92,9 @@ theorem unpackTransform_tr {rbs wbs : List (Reg × Nat)}
   refine RelCT.seq (R := fun (x y : State) => Lay 16 rbs wbs x ∧ Lay 16 rbs wbs y ∧
     SameIn prepBases x y ∧ Reduced x.mem (pa x (.x26, offset)) ∧
     Reduced y.mem (pa y (.x26, offset))) (RelCT.postDep
-    (buAt_tr (KeyGen.prims_okWith (keccak := .scalar)).bitUnpack hB hc hb (fun _ _ h => h))
-    (fun x y h => ⟨buAt_ok (by decide) (KeyGen.prims_okWith (keccak := .scalar)).bitUnpack h.1 hc hb,
-      buAt_ok (by decide) (KeyGen.prims_okWith (keccak := .scalar)).bitUnpack h.2.1 hc hb⟩)
+    (buAt_tr (KeyGen.bitUnpack_16 (keccak := .scalar)) hB hc hb (fun _ _ h => h))
+    (fun x y h => ⟨buAt_ok (by decide) (KeyGen.bitUnpack_16 (keccak := .scalar)) h.1 hc hb,
+      buAt_ok (by decide) (KeyGen.bitUnpack_16 (keccak := .scalar)) h.2.1 hc hb⟩)
     (fun x y x' y' h hx hy => ?_)) ?_
   · exact ⟨h.1.post hx.1, h.2.1.post hy.1,
       sameIn_post hx.1 hy.1 prepBases_kept h.2.2,
@@ -102,7 +102,7 @@ theorem unpackTransform_tr {rbs wbs : List (Reg × Nat)}
         (show Reg.x26 ∈ keptRegs by decide)]; exact hx.2.2.1,
       by rw [hy.1.pa (p := (.x26, offset))
         (show Reg.x26 ∈ keptRegs by decide)]; exact hy.2.2.1⟩
-  · exact ipAt_tr (KeyGen.prims_okWith (keccak := .scalar)).ntt hB hi
+  · exact ipAt_tr (KeyGen.ntt_16 (keccak := .scalar)) hB hi
       (fun _ _ h => ⟨h.1, h.2.1, h.2.2.2.1, h.2.2.2.2, h.2.2.1⟩)
 
 theorem prep_layout_ok (bytes count : Nat) :

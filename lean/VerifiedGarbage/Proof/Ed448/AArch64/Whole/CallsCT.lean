@@ -42,7 +42,7 @@ passes to constant-time code whose public data they are (`Whole.callEx`).
 namespace VG.Proof.Ed448.AArch64.Whole
 
 open VG VG.AArch64 VG.Impl.Ed448.AArch64.Whole
-open VG.Proof.Ed25519.AArch64.Whole (Within FR CK)
+open VG.Proof.Ed25519.AArch64.Whole (Within FR CK48)
 
 /-- Two runs, each in the frame's body with `V`, and `P`. -/
 abbrev Two (V : Env) (g₁ g₂ : Reg → Addr) (v₁ v₂ : VReg → BitVec 128) (m₁ m₂ : Mem)
@@ -137,7 +137,7 @@ data, and each run has the effect its correctness lemma gives (`hok`).
 namespace VG.Proof.Ed448.AArch64.Whole
 
 open VG VG.AArch64 VG.Impl.Ed448.AArch64.Whole
-open VG.Proof.Ed25519.AArch64.Whole (Within FR CK)
+open VG.Proof.Ed25519.AArch64.Whole (Within FR CK48)
 
 variable {V : Env} {g₁ g₂ : Reg → Addr} {v₁ v₂ : VReg → BitVec 128} {m₁ m₂ : Mem}
   {M : Mem → Prop} {d : Nat} {scr : Addr}
@@ -196,7 +196,7 @@ theorem kabs_ct (v : Proof.Sha3.AArch64.Permutation) (hV : V.Ok) (hs : ScrOk V d
     (hql : q < 136) (hnl : n < 2 ^ 64)
     (hin : Within ⟨dp, n⟩ (FR V.E) ∨ ∃ R ∈ V.ins ++ V.outs, Within ⟨dp, n⟩ R)
     (dS : Region.Disjoint ⟨dp, n⟩ (ST scr)) (dK : Region.Disjoint ⟨dp, n⟩ (KS scr))
-    (kD : (CK V.E).Disjoint ⟨dp, n⟩) :
+    (kD : (CK48 V.E).Disjoint ⟨dp, n⟩) :
     RelCT isa (Two V g₁ g₂ v₁ v₂ m₁ m₂ P) (kabs v.callee d src len pos)
       (Two V g₁ g₂ v₁ v₂ m₁ m₂ fun u => u.gpr .x0 = BitVec.ofNat 64 ((q + n) % 136)) := by
   have hd := hV.ls _ hs.kept
@@ -292,7 +292,7 @@ theorem ksqz_ct (v : Proof.Sha3.AArch64.Permutation) (hV : V.Ok) (hs : ScrOk V d
     (hop : ∀ {g vec m₀ t}, M m₀ → WCtx V g vec m₀ t → P t → srcValue V.E t.mem (t.gpr .x0) out = op)
     (hw : Apart V ⟨op, 114⟩ ∨ ∃ R ∈ V.outs, Within ⟨op, 114⟩ R)
     (dS : Region.Disjoint ⟨op, 114⟩ (ST scr)) (dK : Region.Disjoint ⟨op, 114⟩ (KS scr))
-    (kD : (CK V.E).Disjoint ⟨op, 114⟩) :
+    (kD : (CK48 V.E).Disjoint ⟨op, 114⟩) :
     RelCT isa (Two V g₁ g₂ v₁ v₂ m₁ m₂ P) (ksqz v.callee d out) (Two V g₁ g₂ v₁ v₂ m₁ m₂ fun _ => True) := by
   have hd := hV.ls _ hs.kept
   simp only at hd

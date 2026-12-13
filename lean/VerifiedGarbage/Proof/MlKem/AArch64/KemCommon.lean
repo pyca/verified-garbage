@@ -469,7 +469,7 @@ below `sp`. -/
 structure KArgs (A : Nat → Addr) (ln : Nat → Nat) (nb nrd : Nat) (sp : Addr) : Prop where
   disj : ∀ b < nb, ∀ c < nb, b ≠ c → nrd ≤ b ∨ nrd ≤ c → Region.Disjoint ⟨A b, ln b⟩ ⟨A c, ln c⟩
   len : ∀ b < nb, ln b < 65536
-  stk : ∀ b < nb, Region.Disjoint ⟨sp - 16, 16⟩ ⟨A b, ln b⟩
+  stk : ∀ b < nb, Region.Disjoint ⟨sp - 48, 48⟩ ⟨A b, ln b⟩
 
 theorem KArgs.rdisj {A : Nat → Addr} {ln : Nat → Nat} {nb nrd : Nat} {sp : Addr} (h : KArgs A ln nb nrd sp)
     {b₁ o₁ l₁ b₂ o₂ l₂ : Nat} (hb₁ : b₁ < nb) (hb₂ : b₂ < nb) (f₁ : o₁ + l₁ ≤ ln b₁)
@@ -485,14 +485,14 @@ theorem KArgs.rdisj {A : Nat → Addr} {ln : Nat → Nat} {nb nrd : Nat} {sp : A
   · exact ((h.disj b₁ hb₁ b₂ hb₂ hb (hw.resolve_left hb)).sub_left (R.sub f₁)).sub_right (R.sub f₂)
 
 theorem KArgs.stkR {A : Nat → Addr} {ln : Nat → Nat} {nb nrd : Nat} {sp : Addr} (h : KArgs A ln nb nrd sp)
-    {b o l : Nat} (hb : b < nb) (f : o + l ≤ ln b) : Region.Disjoint ⟨sp - 16, 16⟩ (R A b o l) :=
+    {b o l : Nat} (hb : b < nb) (f : o + l ≤ ln b) : Region.Disjoint ⟨sp - 48, 48⟩ (R A b o l) :=
   (h.stk b hb).sub_right (R.sub f)
 
 structure Pre (P : KemLay) (L : Layout) (s₀ : State) : Prop where
   rd : ∀ b < L.nrd, (⟨kA s₀ b, L.len b⟩ : Region) ∈ s₀.rd
   wr : s₀.wr = (List.range' L.nrd (L.nb - L.nrd)).map fun b => ⟨kA s₀ b, L.len b⟩
   args : KArgs (kA s₀) L.len L.nb L.nrd s₀.sp
-  sp16 : 16 ≤ s₀.sp.toNat
+  sp48 : 48 ≤ s₀.sp.toNat
   slots : ∀ k < 4, L.slot k < L.nb
   scw : L.nrd ≤ L.sc
   scl : L.len L.sc = P.scl
@@ -608,12 +608,12 @@ theorem safe_R {s₀ : State} (hp : Pre P L s₀) {b o l : Nat} (hb : L.nrd ≤ 
     fun c hc => (hp.args.disj c (by omega_arith) b hb.2 (by omega_arith) (.inr hb.1)).sub_right (R.sub f)⟩
 
 theorem below_R {s₀ : State} (hp : Pre P L s₀) {b o l : Nat} (hb : b < L.nb) (f : o + l ≤ L.len b) :
-    (R (kA s₀) b o l).Disjoint (below s₀.sp 16) := by
-  rw [below16]; exact (hp.args.stkR hb f).symm
+    (R (kA s₀) b o l).Disjoint (below s₀.sp 48) := by
+  rw [below48]; exact (hp.args.stkR hb f).symm
 
-theorem safe_below {s₀ : State} (hp : Pre P L s₀) : Safe P L s₀ (below s₀.sp 16) :=
+theorem safe_below {s₀ : State} (hp : Pre P L s₀) : Safe P L s₀ (below s₀.sp 48) :=
   ⟨below_R hp hp.scb hp.sv, fun c hc => by
-    rw [below16]; exact (hp.args.stk c (by have := hp.scw; have := hp.scb; omega_arith)).symm⟩
+    rw [below48]; exact (hp.args.stk c (by have := hp.scw; have := hp.scb; omega_arith)).symm⟩
 
 /-- A buffer of `scratch` below the saved registers is safe. -/
 theorem safe_scr {s₀ : State} (hp : Pre P L s₀) {o l : Nat} (h : o + l ≤ SV P) : Safe P L s₀ (R (kA s₀) L.sc o l) :=
@@ -659,7 +659,7 @@ theorem hsetup {s₀ s : State} (hp : Pre P L s₀) (h : KB P L s₀ s) {rate : 
   obtain f : ∀ {o l : Nat}, o + l ≤ 840 → o + l ≤ SV P + 48 := fun h => by lom
   obtain e : ∀ o l, (⟨s.gpr .x27 + BitVec.ofNat 64 o, l⟩ : Region) = R (kA s₀) L.sc o l := fun o l => by
     rw [h.x27]
-  refine ⟨by decide, by decide, by decide, hr, ?_, by rw [h.sp]; exact hp.sp16, ?_, ?_, ?_⟩
+  refine ⟨by decide, by decide, by decide, hr, ?_, by rw [h.sp]; exact hp.sp48, ?_, ?_, ?_⟩
   · rw [e, e]; exact sdisj hp (f (by decide)) (f (by decide)) (by decide)
   · rw [e]; exact stk_R hp h hp.scb (hp.fs (f (by decide)))
   · rw [e]; exact stk_R hp h hp.scb (hp.fs (f (by decide)))
@@ -714,7 +714,7 @@ def OutOk (P : KemLay) (L : Layout) (p : Piece) : Prop :=
 
 /-- A hash keeps what holds throughout. -/
 theorem KB.hash {s₀ s s' : State} (hp : Pre P L s₀) (h : KB P L s₀ s) {outs : List Piece}
-    (hk : Kept (STr .x27 ST s :: WKr .x27 WK s :: below s.sp 16 :: outs.map (preg s)) s s')
+    (hk : Kept (STr .x27 ST s :: WKr .x27 WK s :: below s.sp 48 :: outs.map (preg s)) s s')
     (ho : ∀ p ∈ outs, OutOk P L p) : KB P L s₀ s' := by
   have hw := hp.wf
   refine h.call hk fun r hr => ?_

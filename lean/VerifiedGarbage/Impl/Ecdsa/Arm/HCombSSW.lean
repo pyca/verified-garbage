@@ -44,11 +44,11 @@ def hPrepWM (N src : Nat) : Prog isa :=
   .seq (Mont.mulCall c.SN (c.sl TX) (c.sl TX) (c.sl ONE) c.umaal) <|
   .seq (.block (c.hSum N TX)) (bits (c.sl ACC) c.hbW (8 * (c.n + 1)))
 
-/-- `R = [k]G` by the comb `K` whose combs are all as wide, the formulas
-inlined, from `k` at `src`, then `Y` where `Z = 0` (`hfixZ`). -/
-def hGenUW (K : TCombCfg) (src : Nat) : Prog isa :=
-  .seq (c.hPrepWM (2 * (K.w * K.J)) src) <|
-  .seq (K.combUI c.hbW c.hForm (c.sl ACC) (c.mont c.C.b) c.accW) (.block c.hfixZ)
+/-- `R = [k]G` by the comb `K` of `st` rounds whose combs are all as wide, the
+formulas inlined, from `k` at `src`, then `Y` where `Z = 0` (`hfixZ`). -/
+def hGenUW (K : TCombCfg) (st src : Nat) : Prog isa :=
+  .seq (c.hPrepWM (st * (K.w * K.J)) src) <|
+  .seq (K.combUI c.hbW st c.hForm (c.sl ACC) (c.mont c.C.b) c.accW) (.block c.hfixZ)
 
 end Cfg
 

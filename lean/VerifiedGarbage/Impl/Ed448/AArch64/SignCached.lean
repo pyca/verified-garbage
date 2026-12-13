@@ -112,7 +112,7 @@ end VG.Impl.Ed448.AArch64.SignCached
 namespace VG.Impl.Ed448.AArch64.Fn
 
 /-- `vg_ed448_sign_cached`: `SignCached.signCachedWith`, its registers cleared
-and its 400 bytes of stack zeroed. -/
+and its 432 bytes of stack zeroed. -/
 def signCached (c : Impl.Sha3.AArch64.Callee) : Prog AArch64.isa :=
   whole c 0 "vg_ed448_sign_cached_core" (SignCached.signCachedWith c (via := true))
 
