@@ -33,9 +33,11 @@ def compressFinish (c : Cfg) : List Instr :=
   [.movz .x .x1 1 0, .logic .and .x .x0 .x3 .x1]
 
 /-- `setupP`, but in place for up to five words, whose compressions a call of the setup's function
-takes one percent longer. -/
+takes one percent longer, and in place, its constants stored one by one, for the curves whose
+field has no shared product, whose compressions run 0.5–2% slower either way. -/
 def compressSetup (c : Cfg) : Prog isa :=
-  if c.n ≤ 5 ∧ c.setupFn.isSome = true then .block (c.setupHere none) else c.setupP none
+  if (prodField? c.MP').isNone = true then .block (c.setupWith none)
+  else if c.n ≤ 5 ∧ c.setupFn.isSome = true then .block (c.setupHere none) else c.setupP none
 
 /-- Validate the input point before emitting its SEC 1 compressed encoding. -/
 def compress (c : Cfg) : Prog isa :=

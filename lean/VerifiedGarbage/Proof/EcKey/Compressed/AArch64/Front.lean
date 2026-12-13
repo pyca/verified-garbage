@@ -102,6 +102,8 @@ theorem compressSetup_ok {c : Cfg} (hc : BaseCfgOk c) {s : State} (hp : SetupPre
     WP isa (Impl.EcKey.Compressed.AArch64.compressSetup c) s (SetupPost c none s (s.gpr .x4)) := by
   unfold Impl.EcKey.Compressed.AArch64.compressSetup
   split
+  · exact setupWith_ok hc (.inl rfl) hp
+  split
   · exact setupHere_ok hc (.inl rfl) hp
   · exact setup_ok hc (.inl rfl) hp
 
