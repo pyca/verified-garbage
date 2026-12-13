@@ -4,6 +4,13 @@ public import VerifiedGarbage.Proof.Fe48.X86_64.P384Comb
 public import VerifiedGarbage.Impl.Fe48.X86_64.P384HComb4
 import VerifiedGarbage.Proof.Framework.KernelRfl
 import VerifiedGarbage.Proof.Framework.PowLit
+import VerifiedGarbage.Proof.Framework.X86_64.Exec
+import VerifiedGarbage.Proof.Framework.X86_64.Avx
+import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.AddrArith
+import VerifiedGarbage.Proof.Framework.Omega
+import VerifiedGarbage.Proof.Framework.Mem
+import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
 
 /-!
 # P-384 on x86-64 with AVX512_IFMA: the sum of the comb of four rounds
@@ -96,5 +103,165 @@ theorem sumX4 {m : Nat} [NeZero m] (n q base : Nat) (ρ : Fin m) (A B : J3 m) {x
     simp only [uB4, seqX, Blk.val, outX, u2K, u3K, u4K, t1, evF, ml4, List.getD_cons_zero, List.getD_cons_succ, Bool.cond_true, Bool.cond_false, Nat.reduceLT,
       ite_true, ite_false, Nat.reduceSub, Nat.reduceAdd, fin1, fin2, fin3, Fin.zero_add, Fin.one_mul, h0, h1, h2, h3, h4, h5, h6, h7, h8, sXk, J3.add, jacAddF]
   all_goals grind -lia
+
+/-! ## The sum's run -/
+
+/-- The first accumulator's elements, which the sum reads. -/
+def K4 (n q : Nat) : List Ent := [⟨q + n, 0, 1⟩, ⟨q + n, 1, 1⟩, ⟨q + n, 2, 2⟩, ⟨q + n, 3, 4⟩]
+
+/-- What the sum's code needs: `Wide.lean`'s `SumOk`, but the slot `SE` not read and the last blocks `uB4`. -/
+structure SumOk4 (P : Par) (n q : Nat) (zs : List (Nat × Nat)) (g : Wide.Geo) : Prop where
+  pz : P.zs = [(g.n, g.l)]
+  nar : Wide.nar g ((List.range n).map fun i => ld true n g.w i SA i) = some ((List.range n).map fun i => ld false n g.n i SA i)
+  ld : linChk P n (K4 n q) ldO ((List.range n).map fun i => Comb.ld false n g.n i SA i) = some ()
+  le : LeK (outK (K4 n q) ldO (nn n)) [⟨0, 0, 1⟩, ⟨0, 1, 1⟩, ⟨0, 2, 2⟩, ⟨0, 3, 4⟩]
+  a : Run P n n zs (uK n q) (Wide.uA n q g.n) (uM n q)
+  b4 : Run P n n zs (uM n q ++ ([⟨n, 1, 1⟩] : List Ent)) (uB4 n q g.n) one4
+
+/-- The sum's code after its first block. -/
+def sumRk (n base d : Nat) (ml : List Instr) : Prog isa :=
+  .seq (.block ml) (.seq (.block (sum1 n base)) (.seq (.block ml) (.seq (.block (rhoV n d ++ sum2k n base))
+    (.seq (.block ml) (.seq (.block (sum3k n base)) (.seq (.block ml) (.seq (.block (sum4k n base)) (.block ml))))))))
+
+theorem sumPk_eq {mul4 : Prog isa} {ml : List Instr} (hm : mul4.inline = .block ml) (n base d : Nat) :
+    (HComb4.sumPk n base mul4 d).inline = .seq (.block (sum0 n base)) (sumRk n base d ml) := by unfold sumRk; rw [← hm]; rfl
+
+section
+variable {C : Curve} {P : Par} {n q : Nat} {zs : List (Nat × Nat)} {g : Wide.Geo} {sq ml mz : List Instr} {base : Addr}
+open VG.Proof.Fe48.X86_64.Wide
+open VG.Proof.Weierstrass.X86_64 VG.Proof.Mont VG.Proof.Mont.X86_64
+open VG.Impl.Rsa.X86_64.CrtIfma (at_ vreg)
+open VG.Impl.Mont.X86_64 (sc)
+open VG.Proof.Bignum.X86_64.Ifma (qv)
+
+theorem part4_ok {m : Nat} [NeZero m] (H : WideOk P m n zs g q sq ml mz) (U : SumOk4 P n q zs g) (hn : n ≤ 32) {ρ : Fin m} {s : State} (r : Rd P g base s) {A : Nat → J3 m}
+    (hH : ∀ h < 2, Holds 0 n (view g base h s) (K4 n q) (cX ρ (A h) 0 0 0 0)) :
+    WP isa (.block (part2 n g.n g.w)) s fun t => (KeepRegs [] s t ∧ Unch base [(g.w, 2 * g.l), (g.n, g.l)] s.mem t.mem) ∧ Holds 0 n t (uK n q) (uX ρ (A 0) (A 1)) := by
+  have hg := H.ok
+  have hl := H.l
+  have hal := H.madd.al
+  unfold part2
+  rw [WP.block_append_iff]
+  refine WP.mono ((Sim.nar hg U.nar).run base s r.toAt (fun h t => Holds 0 n t [⟨0, 0, 1⟩, ⟨0, 1, 1⟩, ⟨0, 2, 2⟩, ⟨0, 3, 4⟩] (cX ρ (A h) 0 0 0 0)) fun h hh => ?_) fun a ⟨fa, Ha⟩ => ?_
+  · refine WP.mono (lin_ok (x := cX ρ (A h) 0 0 0 0) (by rw [hal]; decide) (r.ctxV H h) (by rw [hal]; exact hH h hh) U.ld) fun t ⟨_, ht⟩ => ?_
+    rw [hal] at ht
+    refine holds_le ht U.le fun i hi => ?_
+    have hi : i < 4 := hi
+    rcases (by omega : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3) with rfl | rfl | rfl | rfl <;> exact one_term _ _
+  · refine WP.mono (split_ok hg (fa.at r.toAt) (by omega)) fun t S => ⟨⟨?_, ?_⟩, fun i hi => ?_⟩
+    · exact fa.keep.trans (by rw [S.eq]; exact ⟨fun _ _ => rfl, rfl, rfl⟩)
+    · exact (fa.mem.trans S.mem).mono (by simp)
+    · have hi : i < 8 := hi
+      have hd := fa.gpr ▸ r.scr.rdi
+      have S0 := fun k (hk : k < 4) u x => S.hd (m := m) hd hn H.q (h := 0) (k := k) (u := u) (x := x) (by decide) hk
+      have S1 := fun k (hk : k < 4) u x => S.hd (m := m) hd hn H.q (h := 1) (k := k) (u := u) (x := x) (by decide) hk
+      rw [Nat.add_zero, Nat.mul_one] at S0
+      rw [show n * (1 + 1) = 2 * n by omega] at S1
+      rcases (by omega : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 ∨ i = 7) with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+      · exact S0 0 (by decide) _ _ (Ha 0 (by decide) 0 (show 0 < 4 by decide))
+      · exact S0 1 (by decide) _ _ (Ha 0 (by decide) 1 (show 1 < 4 by decide))
+      · exact S0 2 (by decide) _ _ (Ha 0 (by decide) 2 (show 2 < 4 by decide))
+      · exact S0 3 (by decide) _ _ (Ha 0 (by decide) 3 (show 3 < 4 by decide))
+      · exact S1 0 (by decide) _ _ (Ha 1 (by decide) 0 (show 0 < 4 by decide))
+      · exact S1 1 (by decide) _ _ (Ha 1 (by decide) 1 (show 1 < 4 by decide))
+      · exact S1 2 (by decide) _ _ (Ha 1 (by decide) 2 (show 2 < 4 by decide))
+      · exact S1 3 (by decide) _ _ (Ha 1 (by decide) 3 (show 3 < 4 by decide))
+
+
+theorem sumT4_ok {m : Nat} [NeZero m] (H : WideOk P m n zs g q sq ml mz) (U : SumOk4 P n q zs g) (hn : 2 * n ≤ 32) {mul4 : Prog isa} (hm : mul4.inline = .block ml) {ρ : Fin m} {L : Nat → Nat} (hL : RhoL m n ρ L) {d : Nat}
+    (hd : d + 8 * n ≤ 8192) (hd1 : d + 8 * n ≤ g.n ∨ g.n + g.l ≤ d) (hd2 : d + 8 * n ≤ g.w ∨ g.w + 2 * g.l ≤ d)
+    {s : State} (r : Rd P g base s) (hr : RhoM n d L base s.mem) {A B : J3 m} (Ha : Holds 0 n s (uK n q) (uX 1 A B)) :
+    WP isa (HComb4.sumPk n g.n mul4 d).inline s fun t => (KeepRegs [] s t ∧ Unch base [(g.w, 2 * g.l), (g.n, g.l)] s.mem t.mem) ∧ Holds 0 n t one4 (sXk ρ (A.add B)) := by
+  have hg := H.ok
+  have hal := H.madd.al
+  have h0 : P.al < 32 := by rw [hal]; decide
+  have hkn := hg.kn
+  have hkw := hg.kw
+  have hk := hg.k
+  have rd {t : State} (k : KeepRegs [] s t) (hU : Unch base [(g.w, 2 * g.l), (g.n, g.l)] s.mem t.mem) : Rd P g base t :=
+    ⟨⟨r.scr.of_keepRegs k (by decide), (k.gpr _ (by decide)).trans r.r10⟩, fun i hi => by rw [hU.word (by simp; omega) (by omega)]; exact r.k i hi⟩
+  have vs {u v : State} (hu : u.gpr .rdi = base) (w : Vs P u v) : KeepRegs [] u v ∧ Unch base [(g.w, 2 * g.l), (g.n, g.l)] u.mem v.mem := by
+    have := w.mem; rw [hu, U.pz] at this
+    exact ⟨⟨fun _ _ => by rw [w.gpr], w.rd, w.wr⟩, this.mono (by simp)⟩
+  have tr {u v w : Mem} (a : Unch base [(g.w, 2 * g.l), (g.n, g.l)] u v) (b : Unch base [(g.w, 2 * g.l), (g.n, g.l)] v w) : Unch base [(g.w, 2 * g.l), (g.n, g.l)] u w := (a.trans b).mono (by simp)
+  rw [sumPk_eq hm]
+  refine WP.seq ?_
+  have h1 := run_ok H.madd.fld h0 U.a (r.ctx0 H) (by rw [hal]; exact Ha) (y := seqX (uX 1 A B) (uA n q g.n)) (fun _ _ => rfl)
+  rw [hal] at h1
+  refine WP.mono (WP.seq_iff.1 h1) fun _ h => WP.seq (WP.mono (WP.seq_iff.1 h) fun _ h => WP.seq (WP.mono (WP.seq_iff.1 h) fun _ h => WP.seq (WP.mono h fun b ⟨vb, _, Hb⟩ => WP.seq ?_)))
+  obtain ⟨kb, Ub⟩ := vs r.scr.rdi vb
+  have rb := rd kb Ub
+  rw [WP.block_append_iff]
+  refine WP.mono (rhoV_ok rb.scr hn hd hL (fun i hi => by rw [Ub.word (by simp; omega) (by omega)]; exact hr i hi) (by have := H.q; simp [uM, one4]; omega) Hb) fun c ⟨⟨cg, cm, cd, cw⟩, Hc, Hρ⟩ => ?_
+  have kbc : KeepRegs [] b c := ⟨fun _ _ => by rw [cg], cd, cw⟩
+  have ksc := kb.trans kbc
+  have Usc : Unch base [(g.w, 2 * g.l), (g.n, g.l)] s.mem c.mem := by rw [cm]; exact Ub
+  have rc := rd ksc Usc
+  have Hc' := Holds.mk Hc (K' := [⟨n, 1, 1⟩]) (y := fun _ => ρ) fun i hi => by
+    have : i = 0 := Nat.lt_one_iff.1 hi
+    subst this; exact Hρ 1 (by decide)
+  have h2 := run_ok H.madd.fld h0 U.b4 (rc.ctx0 H) (by rw [hal]; exact Hc') (fun _ _ => rfl)
+  rw [hal] at h2
+  refine WP.mono (WP.seq_iff.1 h2) fun _ h => WP.seq (WP.mono (WP.seq_iff.1 h) fun _ h => WP.seq (WP.mono (WP.seq_iff.1 h) fun _ h => WP.seq (WP.mono (WP.seq_iff.1 h) fun _ h =>
+    WP.seq (WP.mono (WP.seq_iff.1 h) fun _ h => WP.mono h fun t ⟨vt, _, Ht⟩ => ?_))))
+  obtain ⟨kt, Ut⟩ := vs rc.scr.rdi vt
+  refine ⟨⟨ksc.trans kt, tr Usc Ut⟩, fun i hi => ?_⟩
+  have hi : i < 4 := hi
+  rw [← sumX4 n q g.n ρ A B ?_ ?_ i hi]
+  · exact Ht i hi
+  · exact fun j hj => ite_eq_left hj
+  · rfl
+
+
+theorem hsum4_ok {m : Nat} [NeZero m] (H : WideOk P m n zs g q sq ml mz) (U : SumOk4 P n q zs g) (Dk : DblOk P n q zs g) (hn : 2 * n ≤ 32) {mul4 : Prog isa}
+    (hm : mul4.inline = .block ml) {ρ σ : Fin m} {L Ls : Nat → Nat} (hL : RhoL m n ρ L) (hLs : RhoL m n σ Ls) (hρσ : 1 * σ = 1) {d e : Nat}
+    (hd : d + 8 * n ≤ 8192) (hd1 : d + 8 * n ≤ g.n ∨ g.n + g.l ≤ d) (hd2 : d + 8 * n ≤ g.w ∨ g.w + 2 * g.l ≤ d)
+    (he : e + 8 * n ≤ 8192) (he1 : e + 8 * n ≤ g.n ∨ g.n + g.l ≤ e) (he2 : e + 8 * n ≤ g.w ∨ g.w + 2 * g.l ≤ e)
+    {s : State} (r : Rd P g base s) (hr : RhoM n d L base s.mem) (hs : RhoM n e Ls base s.mem) {A : Nat → J3 m}
+    (hH : ∀ h < 2, Holds 0 n (view g base h s) (K4 n q) (cX 1 (A h) 0 0 0 0)) :
+    WP isa (HComb4.hsum4 n g.n mul4 g.w d e).inline s fun t => (KeepRegs [] s t ∧ Unch base [(g.w, 2 * g.l), (g.n, g.l)] s.mem t.mem) ∧ Holds 0 n t one4 (sXk ρ ((A 0).add (A 1).dbl)) := by
+  have e0 : (HComb4.hsum4 n g.n mul4 g.w d e).inline = .seq (.block (part2 n g.n g.w ++ rhoV n e)) (.seq (.seq (.block (dw0 n g.n)) (.seq (.block ml) (.seq (.block (dw1 n g.n))
+    (.seq (.block ml) (.seq (.block (dw2 n g.n)) (.seq (.block ml) (.seq (.block (dw3 n g.n)) (.seq (.block ml) (.block (dw4 n g.n)))))))))) (HComb4.sumPk n g.n mul4 d).inline) := by
+    rw [← hm]; rfl
+  have hg := H.ok
+  have hkn := hg.kn
+  have hkw := hg.kw
+  have hk := hg.k
+  have hal := H.madd.al
+  have h0 : P.al < 32 := by rw [hal]; decide
+  have tr {u v w : Mem} (a : Unch base [(g.w, 2 * g.l), (g.n, g.l)] u v) (b : Unch base [(g.w, 2 * g.l), (g.n, g.l)] v w) : Unch base [(g.w, 2 * g.l), (g.n, g.l)] u w := (a.trans b).mono (by simp)
+  have rd {t : State} (k : KeepRegs [] s t) (hU : Unch base [(g.w, 2 * g.l), (g.n, g.l)] s.mem t.mem) : Rd P g base t :=
+    ⟨⟨r.scr.of_keepRegs k (by decide), (k.gpr _ (by decide)).trans r.r10⟩, fun i hi => by rw [hU.word (by simp; omega) (by omega)]; exact r.k i hi⟩
+  have rm {t : State} {dd : Nat} {LL : Nat → Nat} (h8 : dd + 8 * n ≤ 8192) (hdd : dd + 8 * n ≤ g.n ∨ g.n + g.l ≤ dd) (hdw : dd + 8 * n ≤ g.w ∨ g.w + 2 * g.l ≤ dd) (hh : RhoM n dd LL base s.mem)
+      (hU : Unch base [(g.w, 2 * g.l), (g.n, g.l)] s.mem t.mem) : RhoM n dd LL base t.mem := fun i hi => by
+    rw [hU.word (by simp; omega) (by omega)]; exact hh i hi
+  rw [e0]
+  refine WP.seq ?_
+  rw [WP.block_append_iff]
+  refine WP.mono (part4_ok H U (by omega) r hH) fun a ⟨⟨ka, Ua⟩, Ha⟩ => ?_
+  have ra := rd ka Ua
+  refine WP.mono (rhoV_ok ra.scr hn he hLs (rm he he1 he2 hs Ua) (by have := H.q.1; simp only [uK, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]; omega) Ha) fun b ⟨⟨bg, bm, bd, bw⟩, Hb, Hσ⟩ => ?_
+  have kb : KeepRegs [] s b := ka.trans ⟨fun _ _ => by rw [bg], bd, bw⟩
+  have Ub : Unch base [(g.w, 2 * g.l), (g.n, g.l)] s.mem b.mem := by rw [bm]; exact Ua
+  have rb := rd kb Ub
+  have Hb' := Holds.mk Hb (K' := [⟨n, 0, 1⟩, ⟨n, 1, 1⟩, ⟨n, 2, 1⟩, ⟨n, 3, 1⟩]) (y := fun _ => σ) fun i hi => by
+    have hi : i < 4 := hi
+    rcases (by omega : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3) with rfl | rfl | rfl | rfl
+    · exact Hσ 0 (by decide)
+    · exact Hσ 1 (by decide)
+    · exact Hσ 2 (by decide)
+    · exact Hσ 3 (by decide)
+  have h1 := run_ok H.madd.fld h0 Dk.run (rb.ctx0 H) (by rw [hal]; exact Hb') (y := uX 1 (A 0) (A 1).dbl) fun i hi => Wide.dblX n q g.n hρσ (A 0) (A 1) i hi
+  rw [hal] at h1
+  refine WP.seq (WP.mono h1 fun c ⟨vc, _, Hc⟩ => ?_)
+  have kc : KeepRegs [] b c ∧ Unch base [(g.w, 2 * g.l), (g.n, g.l)] b.mem c.mem := by
+    have := vc.mem; rw [rb.scr.rdi, U.pz] at this
+    exact ⟨⟨fun _ _ => by rw [vc.gpr], vc.rd, vc.wr⟩, this.mono (by simp)⟩
+  have ksc := kb.trans kc.1
+  have Usc := tr Ub kc.2
+  refine WP.mono (sumT4_ok H U hn hm hL hd hd1 hd2 (rd ksc Usc) (rm hd hd1 hd2 hr Usc) Hc) fun t ⟨⟨kt, Ut⟩, Ht⟩ => ⟨⟨ksc.trans kt, tr Usc Ut⟩, Ht⟩
+
+
+end
 
 end VG.Proof.Fe48.X86_64.P384.Sum4
