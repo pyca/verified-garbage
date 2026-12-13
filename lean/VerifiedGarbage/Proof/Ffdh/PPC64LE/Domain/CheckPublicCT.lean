@@ -796,12 +796,12 @@ theorem TQ {d : CD} {s : State} (h : C5 d s ∧ s.gpr .r26 ≠ 0) : WP isa (.blo
     (by decide)) fun t ⟨⟨a0, m⟩, k⟩ => ⟨hb.same k m, by rw [arr, m]; exact hp, hv, ?_⟩
   rw [← beq_iff_eq, a0, decide_eq_true_iff]
 
-theorem TS {d : CD} {s : State} (h : C6 d s ∧ s.gpr .r0 = 0) : WP isa subgroup s (CF d) := by
+theorem TS {d : CD} {s : State} (h : C6 d s ∧ s.gpr .r0 = 0) : WP isa subgroupCall s (CF d) := by
   obtain ⟨⟨hb, hp, hv, h0⟩, hz⟩ := h
   have h3k := h0.mp hz
   have hf := modulus_facts hv
   have hk := hb.k64
-  refine WP.mono (subgroup_ok hb.env hb.r23 hb.r21 hb.r28 (by omega_using [hk]) hb.k1024 (by rw [hp]; omega_using [hf])
+  refine WP.mono (subgroupCall_ok hb.env hb.r23 hb.r21 hb.r28 (by omega_using [hk]) hb.k1024 (by rw [hp]; omega_using [hf])
     (by rw [hp]; exact hf.2) (by rw [hp]; exact top_of_valid hv (by simp only [CD.w]; omega_using []) (by simp only [CD.w]; omega_using [hk]))
     (fun i hi => by rw [off_off']; exact hb.rdD _ (by omega_using [h3k, hi]))
     (fun i hi => by rw [off_off']; exact hb.sepD _ (by omega_using [h3k, hi]))) fun t ⟨_, k⟩ => ?_
@@ -942,6 +942,54 @@ theorem subgroup_rel {Φ : CD → State → Prop} (hΦ : ∀ d s, Φ d s → Sub
         (fun s₁ s₂ ⟨d, h₁, h₂, hsp⟩ => ⟨(d, 0), h₁, h₂, hsp⟩) fun _ _ h => h)
       (two_taintR subScanRegs (fun _ _ _ h₁ h₂ => ScanJ.pins h₁ h₂) (by taint_decide_rel)))
 
+/-- `SubPre` holds on where the registers it reads and the memory are the same. -/
+theorem SubPre.of {d : CD} {s t : State} (h : SubPre d s) (hg : ∀ r ∈ baseRegs, t.gpr r = s.gpr r)
+    (hrd : t.rd = s.rd) (hwr : t.wr = s.wr) (hm : t.mem = s.mem) : SubPre d t :=
+  ⟨h.base.of hg hrd hwr (by rw [hm]; exact Outside.refl _ _ _ _), h.hL, by rw [hm]; exact h.hp, h.valid⟩
+
+/-- A call: two runs of its body from the states the call enters it in. -/
+theorem two_call {α : Type} {Φ : α → State → Prop} {n : String} {c : Prog isa}
+    (h : RelCT isa (Two fun a v => ∃ u, Φ a u ∧ v = u.callEntry) c fun _ _ => True) :
+    RelCT isa (Two Φ) (.call n c) fun t₁ t₂ => t₁.sp = t₂.sp := by
+  intro x y tx ty x' y' ⟨a, h₁, h₂, hsp⟩ ex ey
+  have sx := (Exec.rdwr ex).2.2
+  have sy := (Exec.rdwr ey).2.2
+  cases ex with
+  | call hx bx e₁ =>
+    cases ey with
+    | call hy b' e₂ =>
+      rw [call_callEntry, Option.some.injEq] at hx hy
+      subst hx hy
+      obtain ⟨ht, -⟩ := h _ _ _ _ _ _ ⟨a, ⟨_, h₁, rfl⟩, ⟨_, h₂, rfl⟩, by simpa using hsp⟩ bx b'
+      exact ⟨by rw [ht], show x'.sp = y'.sp by rw [sx, sy, hsp]⟩
+
+/-- `subgroupCall` takes the same time in runs on the same public data. -/
+theorem subgroupCall_rel {Φ : CD → State → Prop} (hΦ : ∀ d s, Φ d s → SubPre d s) :
+    RelCT isa (Two Φ) subgroupCall fun _ _ => True := by
+  unfold subgroupCall
+  refine RelCT.seq (R := Two SubPre) (two_post (two_taint [] (fun _ _ _ _ _ _ h => by simp at h) (by taint_decide))
+    fun d s h => ?_) (RelCT.seq (two_call ?_)
+      (RelCT.taint (A := taint) (ofRegs []) (fun _ _ hsp => ⟨hsp, fun r hr => by simpa using RegSet.mem_ofList.mp hr⟩)
+        (by taint_decide)))
+  · refine WP.mono (WP.keep [.r26] (Q := fun t => t.mem = s.mem) (by prun [exec_mflr]) (by decide)) fun t ⟨tm, kt⟩ =>
+      (hΦ d s h).of (fun r hr => kt.gpr r fun h' => by
+        simp only [List.mem_singleton] at h'; subst h'; simp [baseRegs] at hr) kt.rd kt.wr tm
+  · refine RelCT.seq (R := Two SubPre) (two_post (two_taint [.r29] (fun d v₁ v₂ ⟨u₁, h₁, e₁⟩ ⟨u₂, h₂, e₂⟩ r hr => by
+        simp only [List.mem_singleton] at hr; subst hr e₁ e₂
+        rw [State.callEntry_gpr _ (by decide), State.callEntry_gpr _ (by decide), h₁.base.env.h29, h₂.base.env.h29])
+      (by taint_decide)) fun d v ⟨u, hu, e⟩ => ?_) (subgroup_rel fun _ _ h => h)
+    subst e
+    refine WP.mono (Win.twoW_ok (by have := hu.base.env.hw'; omega_using [this])
+      ((State.callEntry_gpr _ (by decide)).trans hu.base.env.h29)) fun t ⟨⟨a11, tm⟩, kt⟩ =>
+        hu.of (fun r hr => ?_) (kt.rd.trans (State.callEntry_rd u)) (kt.wr.trans (State.callEntry_wr u))
+          (tm.trans (State.callEntry_mem u))
+    by_cases e11 : r = .r11
+    · subst e11; rw [a11, hu.base.env.h11]
+    · rw [kt.gpr r (by simpa using e11), State.callEntry_gpr _ (by
+        simp only [baseRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
+        simp only [linkRegs, List.mem_cons, List.not_mem_nil, or_false]
+        rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp_all)]
+
 /-! ## Constant time -/
 
 theorem cp_rel : RelCT isa (Two C0) checkPublic fun _ _ => True := by
@@ -965,7 +1013,7 @@ theorem cp_rel : RelCT isa (Two C0) checkPublic fun _ _ => True := by
         (RelCT.seq (two_post (two_taint _ (pins_base (Φ := fun d s => C5 d s ∧ s.gpr .r26 ≠ 0) fun _ _ h => h.1.1)
           (by taint_decide)) fun _ _ h => TQ h)
           (two_ite (Φ := C6) (fun d s₁ s₂ h₁ h₂ => h₁.2.2.2.trans h₂.2.2.2.symm)
-            (two_post (subgroup_rel (Φ := fun d s => C6 d s ∧ s.gpr .r0 = 0) fun _ _ h =>
+            (two_post (subgroupCall_rel (Φ := fun d s => C6 d s ∧ s.gpr .r0 = 0) fun _ _ h =>
               ⟨h.1.1, h.1.2.2.2.mp h.2, h.1.2.1, h.1.2.2.1⟩) fun _ _ h => TS h)
             (two_post (two_taint _ (pins_base (Φ := fun d s => C6 d s ∧ s.gpr .r0 ≠ 0) fun _ _ h => h.1.1)
               (by taint_decide)) fun _ _ h => TK1 (Φ := fun d s => C6 d s ∧ s.gpr .r0 ≠ 0) (fun _ _ h => h.1.1) h))))

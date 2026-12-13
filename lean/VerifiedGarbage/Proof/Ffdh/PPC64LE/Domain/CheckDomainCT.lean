@@ -325,12 +325,12 @@ theorem DN {d : CD} {s : State} (h : E8 d s) : WP isa (.block [.logic .and .r26 
     decide (d.p % d.q = 1)) ∧ t.mem = s.mem) (by prun [h25, h26, mask_and']) (by decide))
     fun t ⟨⟨a26, m⟩, k⟩ => ⟨hv.of k m, hL, hq, a26⟩
 
-theorem DS {d : CD} {s : State} (h : E9 d s ∧ s.gpr .r26 ≠ 0) : WP isa subgroup s (CF d) := by
+theorem DS {d : CD} {s : State} (h : E9 d s ∧ s.gpr .r26 ≠ 0) : WP isa subgroupCall s (CF d) := by
   obtain ⟨⟨hv, hL, _, _⟩, _⟩ := h
   have hb := hv.base
   have hf := modulus_facts hv.valid
   have hk := hb.k64
-  refine WP.mono (subgroup_ok hb.env hb.r23 hb.r21 hb.r28 (by omega_using [hk]) hb.k1024 (by rw [hv.p0]; omega_using [hf])
+  refine WP.mono (subgroupCall_ok hb.env hb.r23 hb.r21 hb.r28 (by omega_using [hk]) hb.k1024 (by rw [hv.p0]; omega_using [hf])
     (by rw [hv.p0]; exact hf.2)
     (by rw [hv.p0]; exact top_of_valid hv.valid (by simp only [CD.w]; omega_using []) (by simp only [CD.w]; omega_using [hk]))
     (fun i hi => by rw [off_off']; exact hb.rdD _ (by omega_using [hL, hi]))
@@ -372,7 +372,7 @@ theorem withQ_rel : RelCT isa (Two fun d s => E5 d s ∧ s.gpr .r0 = 0) withQ (T
   exact two_ite (Φ := E9) (fix_mask fun _ _ h => h.2.2.2)
     (two_post (two_taint _ (pins_base (Φ := fun d s => E9 d s ∧ s.gpr .r26 = 0) fun _ _ h => h.1.1.base)
       (by taint_decide)) fun _ _ h => TK0 (Φ := fun d s => E9 d s ∧ s.gpr .r26 = 0) (fun _ _ h => h.1.1.base) h)
-    (two_post (subgroup_rel (Φ := fun d s => E9 d s ∧ s.gpr .r26 ≠ 0) fun _ _ h =>
+    (two_post (subgroupCall_rel (Φ := fun d s => E9 d s ∧ s.gpr .r26 ≠ 0) fun _ _ h =>
       ⟨h.1.1.base, h.1.2.1, h.1.1.p0, h.1.1.valid⟩) fun _ _ h => DS h)
 
 theorem withoutQ_rel : RelCT isa (Two fun d s => E5 d s ∧ s.gpr .r0 ≠ 0) withoutQ (Two CF) := by

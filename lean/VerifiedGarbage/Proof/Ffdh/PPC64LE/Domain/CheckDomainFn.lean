@@ -316,7 +316,7 @@ theorem withQ_ok {s : State} {B D : Addr} {Z w k : Nat} (h : Env s B Z w) (h23 :
       obtain e6 : Env s₆ B Z w := ⟨h.hs.congr k16.wr, (k6.gpr .r10 (by decide)).trans a10',
         (k16.gpr .r29 (by decide)).trans h.h29, (k16.gpr .r11 (by decide)).trans h.h11,
         (k6.gpr .r31 (by decide)).trans ((k5.gpr .r31 (by decide)).trans a31), hw, hw', hZ⟩
-      refine WP.mono (subgroup_ok e6 ((k16.gpr .r23 (by decide)).trans h23) ((k16.gpr .r21 (by decide)).trans h21)
+      refine WP.mono (subgroupCall_ok e6 ((k16.gpr .r23 (by decide)).trans h23) ((k16.gpr .r21 (by decide)).trans h21)
         ((k16.gpr .r28 (by decide)).trans h28) hk hk' (by rw [m6, p5]; exact hp2) (by rw [m6, p5]; exact hodd)
         (by rw [m6, p5]; exact hpt) (rd' k16.rd k16.wr (by omega_arith)) (sep' (by omega_arith))) fun t ⟨⟨t3, bt⟩, kt⟩ =>
           ⟨⟨?_, Outside.trans hb6 bt⟩, (k16.trans kt).mono (by decide)⟩

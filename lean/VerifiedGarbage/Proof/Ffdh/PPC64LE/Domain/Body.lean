@@ -627,6 +627,57 @@ theorem subgroup_ok {s : State} {B D : Addr} {Z w k : Nat} (h : Env s B Z w) (h2
       subst hr; dsimp only; omega_arith
   · exact (((k18.trans k9).trans k10).trans kt).mono (by decide)
 
+/-- `subgroupCall`: `subgroup` as the function `vg_ffdh_subgroup`, `2 w` again into
+`r11` first, and the return address kept in `r26` around the call. -/
+theorem subgroupCall_ok {s : State} {B D : Addr} {Z w k : Nat} (h : Env s B Z w) (h23 : s.gpr .r23 = B)
+    (h21 : s.gpr .r21 = D) (h28 : s.gpr .r28 = BitVec.ofNat 64 k) (hk : 1 ≤ k) (hk' : k ≤ 1024)
+    (hp2 : 2 ≤ arr s.mem B w 0) (hodd : arr s.mem B w 0 % 2 = 1) (hpt : 2 ^ (64 * (w - 1)) < arr s.mem B w 0)
+    (hrd : ∀ i < k, InRegions (s.rd ++ s.wr) (off (off D (2 * k)) i) 1)
+    (hsep : ∀ i < k, ∀ x, ofs B x < Z → off (off D (2 * k)) i ≠ x) :
+    WP isa subgroupCall s fun t =>
+      (t.gpr .r3 = BitVec.ofNat 64 (if arr s.mem B w 4 ^ Spec.Rsa.os2ip (Spec.Rsa.bytesAt s.mem (off D (2 * k)) k) %
+          arr s.mem B w 0 = 1 then 1 else 0) ∧ Body B w s.mem t.mem) ∧ Keep (.r26 :: subRegs) s t := by
+  unfold subgroupCall
+  refine WP.seq (WP.mono (WP.keep [.r26] (Q := fun t => t.gpr .r26 = s.lr ∧ t.mem = s.mem)
+    (by prun [exec_mflr]) (by decide)) fun s₁ ⟨⟨a26, m1⟩, k1⟩ => ?_)
+  obtain ce : ∀ r, r ∉ linkRegs → s₁.callEntry.gpr r = s₁.gpr r := fun r hr => State.callEntry_gpr s₁ hr
+  obtain me : s₁.callEntry.mem = s.mem := (State.callEntry_mem s₁).trans m1
+  refine WP.seq (Pub.WP.callRaw (WP.seq ?_))
+  refine WP.mono (Win.twoW_ok (by have := h.hw'; omega_using [this])
+    ((ce _ (by decide)).trans ((k1.gpr _ (by decide)).trans h.h29))) fun s₂ ⟨⟨a11, m2⟩, k2⟩ => ?_
+  obtain hm2 : s₂.mem = s.mem := m2.trans me
+  obtain g : ∀ r, r ∉ [Reg.r0, .r11, .r12, .r26] → s₂.gpr r = s.gpr r := fun r hr => by
+    rw [k2.gpr r fun h' => hr (by simp only [List.mem_singleton] at h'; simp [h']),
+      ce r (by
+        simp only [linkRegs, List.mem_cons, List.not_mem_nil, or_false]
+        intro h'; apply hr; rcases h' with h' | h' | h' <;> simp [h']),
+      k1.gpr r fun h' => hr (by simp only [List.mem_singleton] at h'; simp [h'])]
+  obtain e2 : Env s₂ B Z w := ⟨h.hs.congr (k2.wr.trans ((State.callEntry_wr s₁).trans k1.wr)),
+    (g _ (by decide)).trans h.h10, (g _ (by decide)).trans h.h29, a11, (g _ (by decide)).trans h.h31, h.hw, h.hw',
+    h.hZ⟩
+  refine WP.mono (subgroup_ok e2 ((g _ (by decide)).trans h23) ((g _ (by decide)).trans h21)
+    ((g _ (by decide)).trans h28) hk hk' (by rw [hm2]; exact hp2) (by rw [hm2]; exact hodd) (by rw [hm2]; exact hpt)
+    (fun i hi => by
+      rw [k2.rd, k2.wr, State.callEntry_rd, State.callEntry_wr, k1.rd, k1.wr]; exact hrd i hi) hsep)
+    fun t ⟨⟨t3, bt⟩, kt⟩ => ⟨kt.lr.trans k2.lr, ?_⟩
+  rw [hm2] at t3 bt
+  apply WP.of_runBlock
+  simp only [runBlock_cons, exec_mtlr, runStep_some, runBlock_nil]
+  refine ⟨_, rfl, ⟨t3, bt⟩, ⟨fun r hr => ?_, kt.rd.trans (k2.rd.trans k1.rd), kt.wr.trans (k2.wr.trans k1.wr),
+    kt.sp.trans (k2.sp.trans k1.sp), ?_⟩⟩
+  · show t.gpr r = s.gpr r
+    have hr' : r ∉ subRegs := fun h' => hr (List.mem_cons_of_mem _ h')
+    by_cases e11 : r = .r11
+    · subst e11; rw [kt.gpr .r11 (by decide), a11, h.h11]
+    rw [kt.gpr r hr', g r fun h' => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at h'
+      rcases h' with h' | h' | h' | h'
+      all_goals first
+        | exact e11 h'
+        | exact hr (by rw [h']; decide)]
+  · show t.gpr .r26 = s.lr
+    rw [kt.gpr .r26 (by decide), k2.gpr .r26 (by decide), ce _ (by decide), a26]
+
 /-- Bytes apart from the working space keep their values. -/
 theorem Body.bytesAt {B Q : Addr} {Z w k : Nat} {m m' : Mem} (h : Body B w m m') (hZ : slot w 28 ≤ Z)
     (hsep : ∀ i < k, ∀ x, ofs B x < Z → off Q i ≠ x) : Spec.Rsa.bytesAt m' Q k = Spec.Rsa.bytesAt m Q k := by
@@ -700,7 +751,7 @@ theorem checkY_ok {s : State} {B D Y : Addr} {Z w k L : Nat} (h : Env s B Z w) (
       obtain e2 := e1.keep k2 (by decide)
       obtain hqb : Spec.Rsa.bytesAt s₂.mem (off D (2 * k)) k = Spec.Rsa.bytesAt s.mem (off D (2 * k)) k := by
         rw [m2]; exact b1.bytesAt hZ (hsepQ hb')
-      refine WP.mono (subgroup_ok e2 ((k12.gpr .r23 (by decide)).trans h23) ((k12.gpr .r21 (by decide)).trans h21)
+      refine WP.mono (subgroupCall_ok e2 ((k12.gpr .r23 (by decide)).trans h23) ((k12.gpr .r21 (by decide)).trans h21)
         ((k12.gpr .r28 (by decide)).trans h28) (by omega_arith) hk' (by rw [m2, p1]; exact hp2)
         (by rw [m2, p1]; exact hodd) (by rw [m2, p1]; exact hpt) (by rw [k12.rd, k12.wr]; exact hrdQ hb') (hsepQ hb'))
         fun t ⟨⟨t3, bt⟩, kt⟩ => ⟨⟨?_, ?_⟩, (k12.trans kt).mono (by decide)⟩

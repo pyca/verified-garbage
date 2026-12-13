@@ -119,10 +119,19 @@ def subBack : Prog isa :=
 first nonzero one, compared with 1 in array 7. -/
 def subgroup : Prog isa := .seq subFront (.seq leadScan subBack)
 
+/-- `subgroup` as the function `vg_ffdh_subgroup`, which `checkPublic` and
+`checkDomain` both call: it computes `2 w` again into `r11`, which a call
+changes, from the arrays' size `r29 = 8 (w + 2)`. The caller's return address
+waits in `r26`, which `subgroup` does not write and which neither caller reads
+after it. -/
+def subgroupCall : Prog isa :=
+  .seq (.block [.mflr .r26]) (.seq (.call "vg_ffdh_subgroup"
+    (.seq (.block [.lsr .d .r11 .r29 2, .subi .r11 .r11 4]) subgroup)) (.block [.mtlr .r26]))
+
 /-- The check of y, after p's. -/
 def checkY : Prog isa :=
   .seq range (.ite (.zero .d .r26) (.block [.li .r3 0])
-    (.seq (.block hasQ) (.ite (.zero .d .r0) subgroup (.block [.li .r3 1]))))
+    (.seq (.block hasQ) (.ite (.zero .d .r0) subgroupCall (.block [.li .r3 1]))))
 
 /-- `vg_ffdh_check_public(domain, domain_len, p_len, y, y_len, scratch,
 scratch_len)`. -/
@@ -162,7 +171,7 @@ def checkG : Prog isa := .seq (.block gPtr) range
 def withQ : Prog isa :=
   .seq (.block qPtr) (.seq range (.seq (.block qOdd) (.ite (.zero .d .r26) (.block [.li .r3 0])
     (.seq qDiv (.seq checkG (.seq (.block [.logic .and .r26 .r26 .r25])
-      (.ite (.zero .d .r26) (.block [.li .r3 0]) subgroup)))))))
+      (.ite (.zero .d .r26) (.block [.li .r3 0]) subgroupCall)))))))
 
 /-- Without q. -/
 def withoutQ : Prog isa :=
