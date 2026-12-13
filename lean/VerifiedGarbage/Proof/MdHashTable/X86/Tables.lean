@@ -391,6 +391,18 @@ theorem held_tableOf {m : Mem} {p : BitVec 32} (hp : p.toNat + 44 ≤ 2 ^ 32) {s
   · have := e 4 (by decide); rw [this]; simp
   · have := e 5 (by decide); rw [show 4 * 5 = 20 by rfl] at this; rw [this]; simp
 
+/-- The digest length a table of `w` holds, its word 6. -/
+theorem held_tableOf_len {m : Mem} {p : BitVec 32} (hp : p.toNat + 44 ≤ 2 ^ 32) {s : State} {w : MVar}
+    (h : Abi.tableHeld 32 m (p.setWidth 64) (FnTable.words isa s (tableOf w))) :
+    m.readW (VG.X86.addr p 24) 32 = BitVec.ofNat 32 w.h.D := by
+  rw [words_tableOf] at h
+  have a : VG.X86.addr p (4 * 6) = p.setWidth 64 + BitVec.ofNat 64 (32 / 8 * 6) := by
+    rw [addr_eq (by omega_using [hp])]
+  have e : m.readW (VG.X86.addr p (4 * 6)) 32 = _ := a.symm ▸ h 6 (by simp)
+  rw [show 4 * 6 = 24 by rfl] at e
+  rw [e]
+  simp [w.h.glen]
+
 /-- The hash function a table of `w` names. -/
 theorem hashAt_tableOf {m : Mem} {p : BitVec 32} (hp : p.toNat + 44 ≤ 2 ^ 32) {w : MVar}
     (h : m.readW (VG.X86.addr p 20) 32 = BitVec.ofNat 32 (idx w)) :
@@ -462,6 +474,16 @@ theorem held_entered (hsp : 16 + F ≤ (s.gpr .esp).toNat) (h : (layOf F argv ro
   obtain ⟨m0, m3, m4, m5⟩ := held_tableOf hp hh
   rw [sy, e _ (by decide), e _ (by decide), e _ (by decide), e _ (by decide)]
   exact ⟨m0, m3, m4, m5⟩
+
+/-- And the digest length, its word 6. -/
+theorem held_entered_len (hsp : 16 + F ≤ (s.gpr .esp).toNat) (h : (layOf F argv ro rw s C).Ok (entered F s))
+    {p : BitVec 32} (hR : Sig.tableRegion 32 (p.setWidth 64) 11 ∈ ro) (hp : p.toNat + 44 ≤ 2 ^ 32) {w : MVar}
+    (hh : Abi.tableHeld 32 s.mem (p.setWidth 64) (FnTable.words isa s (tableOf w))) :
+    (entered F s).mem.readW (VG.X86.addr p 24) 32 = BitVec.ofNat 32 w.h.D := by
+  rw [entered_roW hsp h hR (by
+      show (⟨p.setWidth 64, 11 * (32 / 8)⟩ : Region).Contains (VG.X86.addr p 24) 4
+      rw [addr_eq (by omega_using [hp])]
+      exact Offset.contains_base _ (by omega_using []) (by omega_using [])), held_tableOf_len hp hh]
 end
 
 end VG.Proof.MdHashTable.X86

@@ -401,8 +401,8 @@ theorem tail_vpP (P : EP) (pre : BitVec 32) (L : Nat)
   show VP _ (.seq (.block (signChk ++ params)) (.ite .ne signFail (.seq (signEncT f h.H fG)
     (.seq (.block (privArgs ++ (copyArg 24 20 ++ copyArg 25 21))) (.call (privNameP c) (privCodeP c w)))))) _
   exact ((VP.syms (chk_vp h P)).keep (XP h.D P pre L)).seq (VP.ite
-    (fun σ s hs => ⟨!decide (fits h P), by simp only [eval, hs.1.1.2.2.2.2.2, Option.map_some]⟩)
-    (fun _ _ _ _ h₁ h₂ => by simp only [eval, h₁.1.1.2.2.2.2.2, h₂.1.1.2.2.2.2.2])
+    (fun σ s hs => ⟨!decide (fits h P), by simp only [eval, hs.1.1.2.2.2.2.2.1, Option.map_some]⟩)
+    (fun _ _ _ _ h₁ h₂ => by simp only [eval, h₁.1.1.2.2.2.2.2.1, h₂.1.1.2.2.2.2.2.1])
     (((fail_vp h g.G P).keep (XP h.D P pre L)).mono (fun σ s ⟨⟨⟨h1, _⟩, x⟩, e⟩ => ⟨⟨h1, e⟩, x⟩) fun _ _ h => h)
     ((((enc_vp h P hP hTH fneH g hT fne).keep (XP h.D P pre L)).mono
       (fun σ s ⟨⟨⟨h1, sy⟩, x⟩, e⟩ => ⟨⟨e0_of h h1 e, sy⟩, x⟩) fun _ _ h => ⟨h.1.1, h.2⟩).seq

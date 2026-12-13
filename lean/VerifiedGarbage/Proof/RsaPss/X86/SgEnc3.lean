@@ -201,6 +201,15 @@ theorem tblH5 : ∃ R ∈ (P.lay D).ro, R.Contains (VG.X86.addr P.tabH 20) 4 := 
   rw [addr_eq (by omega_using [hf])]
   exact Offset.contains_base _ (by omega_using []) (by omega_using [])
 
+theorem tblH6 : ∃ R ∈ (P.lay D).ro, R.Contains (VG.X86.addr P.tabH 24) 4 := by
+  obtain hf := h.ok.fits P.TABH (by simp)
+  simp only [Sig.tableRegion, BitVec.toNat_setWidth] at hf
+  rw [Nat.mod_eq_of_lt (by have := P.tabH.isLt; omega_using [])] at hf
+  refine ⟨P.TABH, by simp, ?_⟩
+  show (⟨P.tabH.setWidth 64, 11 * (32 / 8)⟩ : Region).Contains (VG.X86.addr P.tabH 24) 4
+  rw [addr_eq (by omega_using [hf])]
+  exact Offset.contains_base _ (by omega_using []) (by omega_using [])
+
 /-- The table of `MdHash`, in a buffer only read. -/
 theorem tbl : ∃ R ∈ (P.lay D).ro, ∀ o, o + 4 ≤ 44 → R.Contains (VG.X86.addr P.tab o) 4 := by
   obtain hf := h.ok.fits P.TAB (by simp)
