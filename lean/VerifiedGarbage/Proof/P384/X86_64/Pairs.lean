@@ -393,7 +393,7 @@ theorem steps_ok {size : Nat} {base : Addr} {ra rb : Reg} (hrb' : rb ≠ .rax)
     ∀ n ≤ 12, ∀ s, Scr s base size → s.gpr ra = BitVec.ofNat 64 a → s.gpr rb = BitVec.ofNat 64 b →
       Ops s.mem base a b A B → regsVal s (accs 0) = 0 → Q 0 s →
       WP isa (.block ((List.range n).flatMap fun c => col ra rb ts dst c ++ ex c)) s fun s' =>
-        Q n s' ∧ Fr ([.rax, .rdx, .rcx, .r8, .r9] ++ exRegs) base (fun y => (∃ c < n, at8 (dst c) y) ∨ W y) s s' ∧
+        Q n s' ∧ Fr (([.rax, .rdx, .rcx, .r8, .r9] : List Reg) ++ exRegs) base (fun y => (∃ c < n, at8 (dst c) y) ∨ W y) s s' ∧
         regsVal s' (accs n) < 2 ^ 130 ∧
         hsm (fun c => (word s'.mem base (dst c)).toNat) n + 2 ^ (64 * n) * regsVal s' (accs n) =
           hsm (fun c => cs A B (ts c)) n
