@@ -351,3 +351,4 @@ vg_rsa_check_key_div_umaal:
 	bne 20b
 	ldr lr, [r8, #112]
 	bx lr
+	.p2align 6

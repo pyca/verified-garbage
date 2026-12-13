@@ -284,6 +284,7 @@ eor r2, r2, r3
 and r2, r2, r9
 eor r3, r3, r2
 str r3, [r0, #1532]
-bx lr",
+bx lr
+.p2align 6",
     )
 }

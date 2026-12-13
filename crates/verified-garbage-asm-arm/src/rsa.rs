@@ -2427,7 +2427,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
-bx lr",
+bx lr
+.p2align 6",
         vg_rsa_inverse_umaal = sym super::rsa::vg_rsa_inverse_umaal::vg_rsa_inverse_umaal,
     )
 }
@@ -9528,7 +9529,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
-bx lr",
+bx lr
+.p2align 6",
     )
 }
 
@@ -12001,7 +12003,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
-bx lr",
+bx lr
+.p2align 6",
         vg_rsa_inverse = sym super::rsa::vg_rsa_inverse::vg_rsa_inverse,
     )
 }
@@ -19262,7 +19265,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
-bx lr",
+bx lr
+.p2align 6",
     )
 }
 
@@ -23028,7 +23032,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
-bx lr",
+bx lr
+.p2align 6",
         vg_rsa_check_key_div_umaal = sym super::rsa::vg_rsa_check_key_div_umaal::vg_rsa_check_key_div_umaal,
     )
 }
@@ -26857,7 +26862,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
-bx lr",
+bx lr
+.p2align 6",
         vg_rsa_check_key_div = sym super::rsa::vg_rsa_check_key_div::vg_rsa_check_key_div,
     )
 }
@@ -29952,7 +29958,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
-bx lr",
+bx lr
+.p2align 6",
         vg_rsa_mont_double_umaal = sym super::rsa::vg_rsa_mont_double_umaal::vg_rsa_mont_double_umaal,
         vg_rsa_mont_mul_umaal = sym super::rsa::vg_rsa_mont_mul_umaal::vg_rsa_mont_mul_umaal,
     )
@@ -33161,7 +33168,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
-bx lr",
+bx lr
+.p2align 6",
         vg_rsa_mont_double = sym super::rsa::vg_rsa_mont_double::vg_rsa_mont_double,
         vg_rsa_mont_mul = sym super::rsa::vg_rsa_mont_mul::vg_rsa_mont_mul,
     )
@@ -33763,7 +33771,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
-bx lr",
+bx lr
+.p2align 6",
         vg_rsa_mont_double_umaal = sym super::rsa::vg_rsa_mont_double_umaal::vg_rsa_mont_double_umaal,
         vg_rsa_mont_mul_umaal = sym super::rsa::vg_rsa_mont_mul_umaal::vg_rsa_mont_mul_umaal,
     )
@@ -34359,7 +34368,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
-bx lr",
+bx lr
+.p2align 6",
         vg_rsa_mont_double = sym super::rsa::vg_rsa_mont_double::vg_rsa_mont_double,
         vg_rsa_mont_mul = sym super::rsa::vg_rsa_mont_mul::vg_rsa_mont_mul,
     )

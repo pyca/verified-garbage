@@ -687,7 +687,8 @@ ldr r10, [sp, #40]
 ldr r11, [sp, #44]
 ldr lr, [sp, #52]
 ldr r12, [sp], #56
-bx lr",
+bx lr
+.p2align 6",
         vg_ffdh_phase_run_umaal = sym crate::ffdh::vg_ffdh_phase_run_umaal::vg_ffdh_phase_run_umaal,
         VG_FFDH_TRIAL_PRIMES = sym crate::consts::VG_FFDH_TRIAL_PRIMES,
     )

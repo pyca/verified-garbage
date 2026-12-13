@@ -2644,3 +2644,4 @@ vg_rsa_oaep_encrypt_precomputed_body:
 	ldr lr, [sp, #52]
 	ldr r12, [sp], #56
 	bx lr
+	.p2align 6

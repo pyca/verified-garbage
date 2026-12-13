@@ -507,7 +507,8 @@ ldr r4, [r12, #116]
 and r4, r4, r2
 str r4, [r12, #116]
 ldr lr, [r12, #168]
-bx lr",
+bx lr
+.p2align 6",
         vg_dsa_reduce_4 = sym crate::dsa::vg_dsa_reduce_4::vg_dsa_reduce_4,
         vg_dsa_pow_48_8_umaal = sym crate::dsa::vg_dsa_pow_48_8_umaal::vg_dsa_pow_48_8_umaal,
     )

@@ -1724,7 +1724,8 @@ cmp r3, #4
 243:
 beq 241b
 ldr lr, [sp, #68]
-bx lr",
+bx lr
+.p2align 6",
         vg_rsa_mont_mul_umaal = sym crate::rsa::vg_rsa_mont_mul_umaal::vg_rsa_mont_mul_umaal,
         vg_miller_rabin_round_umaal = sym crate::dsa::vg_miller_rabin_round_umaal::vg_miller_rabin_round_umaal,
     )

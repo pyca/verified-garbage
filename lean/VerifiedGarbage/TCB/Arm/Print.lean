@@ -86,6 +86,7 @@ def printer : Printer isa where
   jump l := s!"b {l}"
   ret := [.text "bx lr"]
   call := "bl"
+  funcAlign := [".p2align 6"]
   unencodable
     | .align k =>
       if k ∈ [4, 5, 6] then none else some s!"`.p2align {k}`: only 4, 5 and 6 are allowed"

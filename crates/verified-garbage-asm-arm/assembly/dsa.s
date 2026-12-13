@@ -78,6 +78,7 @@ vg_dsa_parameter_search_init:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 6
 
 vg_dsa_sign_random_prevalidated_umaal:
 	sub sp, sp, #112
@@ -404,6 +405,7 @@ vg_dsa_sign_random_prevalidated_umaal:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 6
 
 vg_dsa_validate_private_key_umaal:
 	ldr r12, [sp, #0]
@@ -5513,6 +5515,7 @@ vg_dsa_validate_private_key_umaal:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 6
 
 vg_dsa_derive_key_umaal:
 	ldr r12, [sp, #12]
@@ -9428,6 +9431,7 @@ vg_dsa_derive_key_umaal:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 6
 
 vg_dsa_generate_key_umaal:
 	sub sp, sp, #112
@@ -9739,6 +9743,7 @@ vg_dsa_generate_key_umaal:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 6
 
 vg_dsa_validate_public_key_umaal:
 	ldr r12, [sp, #0]
@@ -12006,6 +12011,7 @@ vg_dsa_validate_public_key_umaal:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 6
 
 vg_dsa_verify_prevalidated_umaal:
 	ldr r12, [sp, #16]
@@ -21975,6 +21981,7 @@ vg_dsa_verify_prevalidated_umaal:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 6
 
 vg_dsa_sign_random_prevalidated:
 	sub sp, sp, #112
@@ -22301,6 +22308,7 @@ vg_dsa_sign_random_prevalidated:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 6
 
 vg_dsa_validate_private_key:
 	ldr r12, [sp, #0]
@@ -27410,6 +27418,7 @@ vg_dsa_validate_private_key:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 6
 
 vg_dsa_derive_key:
 	ldr r12, [sp, #12]
@@ -31325,6 +31334,7 @@ vg_dsa_derive_key:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 6
 
 vg_dsa_generate_key:
 	sub sp, sp, #112
@@ -31636,6 +31646,7 @@ vg_dsa_generate_key:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 6
 
 vg_dsa_validate_public_key:
 	ldr r12, [sp, #0]
@@ -33903,6 +33914,7 @@ vg_dsa_validate_public_key:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 6
 
 vg_dsa_verify_prevalidated:
 	ldr r12, [sp, #16]
@@ -44852,6 +44864,7 @@ vg_dsa_verify_prevalidated:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 6
 
 vg_dsa_parameter_search_umaal:
 	sub sp, sp, #128
@@ -48582,6 +48595,7 @@ vg_dsa_parameter_search_umaal:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 6
 
 vg_dsa_parameter_search:
 	sub sp, sp, #128
@@ -52312,3 +52326,4 @@ vg_dsa_parameter_search:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 6

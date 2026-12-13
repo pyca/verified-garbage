@@ -505,3 +505,4 @@ vg_dsa_parameters_128_20:
 	str r4, [r12, #116]
 	ldr lr, [r12, #168]
 	bx lr
+	.p2align 6

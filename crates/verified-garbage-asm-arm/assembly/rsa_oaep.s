@@ -86,6 +86,7 @@ vg_rsa_oaep_decrypt_precomputed_umaal:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 6
 
 vg_rsa_oaep_encrypt_precomputed_umaal:
 	push {r10, lr}
@@ -151,6 +152,7 @@ vg_rsa_oaep_encrypt_precomputed_umaal:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 6
 
 vg_rsa_oaep_decrypt_precomputed:
 	push {r10, lr}
@@ -234,6 +236,7 @@ vg_rsa_oaep_decrypt_precomputed:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 6
 
 vg_rsa_oaep_encrypt_precomputed:
 	push {r10, lr}
@@ -299,3 +302,4 @@ vg_rsa_oaep_encrypt_precomputed:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 6
