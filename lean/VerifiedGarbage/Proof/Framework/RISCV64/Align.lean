@@ -1,79 +1,95 @@
 module
 
-public import VerifiedGarbage.TCB.Registration
-public import VerifiedGarbage.TCB.RISCV64.Target
-public import VerifiedGarbage.Proof.Framework.Semantics
-public import VerifiedGarbage.Proof.Framework.RelCT
+public import VerifiedGarbage.TCB.Mem
+import VerifiedGarbage.Proof.Framework.PowLit
+import VerifiedGarbage.Proof.Framework.Omega
 
-/-! # Alignment padding before code (RISC-V)
+/-!
+# RISC-V: rounding a pointer up to a multiple of 8
 
-`align k` is a NOP in the model that accesses no memory (`TCB/RISCV64/Isa.lean`),
-so code that starts with it runs as the code after it, with the same
-trace: what a function's proof states of its code holds of the code with
-`align k` first, as a function places it to align its start. -/
+Untrusted: everything here is checked by Lean. Loads and stores fault
+unless naturally aligned, and the contracts state no alignment for argument
+buffers, so code that keeps doublewords in a buffer with room to spare
+rounds its address up first: `addi d, n, 7 + off` then `andi d, d, -8`
+leaves `n + off + pad (n + off)` in `d` (`align_eq`), a multiple of 8
+(`align_al`) at most 7 bytes above `n + off` (`pad_lt`).
+-/
 
 @[expose] public section
 
-namespace VG.RISCV64
+namespace VG.RISCV64.Align
 
-/-- Code after `align k` runs as the code itself. -/
-theorem exec_align_seq {k : Nat} {c : Prog isa} :
-    Exec isa (.seq (.block [.align k]) c) = Exec isa c := by
-  funext s t s'
-  apply propext
-  constructor
-  · intro h
-    cases h with
-    | seq h₁ h₂ =>
-      cases h₁ with
-      | block e =>
-        cases e
-        exact h₂
-  · intro h
-    rw [← List.nil_append t]
-    exact Exec.seq (Exec.block rfl) h
+/-- How far `x` is below the next multiple of 8. -/
+def pad (x : Addr) : Nat := (8 - x.toNat % 8) % 8
 
-/-- What code with `align k` first leads to is what the code leads to. -/
-theorem wp_align {k : Nat} {c : Prog isa} {s : State} {Q : State → Prop} :
-    WP isa (.seq (.block [.align k]) c) s Q ↔ WP isa c s Q := by
-  unfold WP
-  rw [exec_align_seq]
+theorem pad_lt (x : Addr) : pad x < 8 := Nat.mod_lt _ (by decide)
 
-/-- Code with `align k` first leaks what the code leaks. -/
-theorem relCT_align {k : Nat} {c : Prog isa} {P Q : State → State → Prop} :
-    RelCT isa P (.seq (.block [.align k]) c) Q ↔ RelCT isa P c Q := by
-  unfold RelCT
-  rw [exec_align_seq]
+theorem and_neg8 (y : BitVec 64) : y &&& BitVec.ofInt 64 (-8) = (y >>> 3) <<< 3 := by
+  have : BitVec.ofInt 64 (-8) = BitVec.allOnes 64 <<< 3 := by decide
+  rw [this]
+  apply BitVec.eq_of_getLsbD_eq
+  intro i hi
+  simp only [BitVec.getLsbD_and, BitVec.getLsbD_shiftLeft, BitVec.getLsbD_ushiftRight,
+    BitVec.getLsbD_allOnes, hi, decide_true, Bool.true_and]
+  by_cases h3 : i < 3
+  · simp [h3]
+  · simp [h3, show 3 + (i - 3) = i by omega_using [h3], show i - 3 < 64 by omega_using [hi]]
 
-/-- A function's proof, for its code with `align k` first. -/
-theorem verified_align {c : Prog isa} {K : Contract isa} (k : Nat) (h : Verified target c K) :
-    Verified target (.seq (.block [.align k]) c) K := by
-  unfold Verified ConstantTime at *
-  change (∀ s, K.pre s → ∃ t s', Exec isa (.seq (.block [.align k]) c) s t s' ∧ _) ∧
-    (∀ s₁ s₂ t₁ t₂ s₁' s₂', _ → _ → _ → Exec isa (.seq (.block [.align k]) c) s₁ t₁ s₁' →
-      Exec isa (.seq (.block [.align k]) c) s₂ t₂ s₂' → t₁ = t₂) ∧ _
-  rw [exec_align_seq]
-  exact h
+/-- `addi 7` then `andi -8`. -/
+theorem align_eq (x : Addr) :
+    (x + BitVec.ofInt 64 7) &&& BitVec.ofInt 64 (-8) = x + BitVec.ofNat 64 (pad x) := by
+  rw [and_neg8]
+  apply BitVec.eq_of_toNat_eq
+  simp only [BitVec.toNat_shiftLeft, BitVec.toNat_ushiftRight, BitVec.toNat_add, BitVec.toNat_ofNat,
+    Nat.shiftLeft_eq, Nat.shiftRight_eq_div_pow, pad]
+  have := x.isLt
+  rw [show BitVec.toNat (BitVec.ofInt 64 7) = 7 from rfl]
+  omega_using []
 
-/-- A registered function's proof, for its code with `align k` first. -/
-theorem verifiedScrubbed_align {c : Prog isa} {K : Contract isa} {r : Nat} (k : Nat)
-    (h : VerifiedScrubbed target c K r) : VerifiedScrubbed target (.seq (.block [.align k]) c) K r := by
-  obtain ⟨v, n, a⟩ := h
-  refine ⟨verified_align k v, ?_, ?_⟩
-  · change NoResidue (.seq (.block [.align k]) c) K r
-    unfold NoResidue
-    rw [exec_align_seq]
-    exact n
-  · unfold RetAbi at *
-    change ∀ ty f, _ → _ → ∀ s t s', K.pre s → Exec isa (.seq (.block [.align k]) c) s t s' → _
-    rw [exec_align_seq]
-    exact a
+/-- `addi (off + 7)` then `andi -8`, rounding `p + off` up. -/
+theorem align_off_eq (p : Addr) {imm : Int} {off : Nat} (h : imm = (off : Int) + 7)
+    (ho : off + 7 < 2 ^ 63) :
+    (p + BitVec.ofInt 64 imm) &&& BitVec.ofInt 64 (-8) =
+      p + BitVec.ofNat 64 off + BitVec.ofNat 64 (pad (p + BitVec.ofNat 64 off)) := by
+  rw [← align_eq, BitVec.add_assoc]
+  congr 2
+  subst h
+  apply BitVec.eq_of_toNat_eq
+  rw [BitVec.toNat_ofInt, BitVec.toNat_add, BitVec.toNat_ofNat,
+    show (BitVec.ofInt 64 7).toNat = 7 from rfl]
+  omega
 
-/-- What a function's outputs reveal, for its code with `align k` first. -/
-theorem publicOut_align {A : Abi isa} {sig : Sig} {o : PublicOut sig} {c : Prog isa} {K : Contract isa}
-    (k : Nat) (h : o.Of A c K) : o.Of A (.seq (.block [.align k]) c) K := by
-  unfold PublicOut.Of at *
-  rw [exec_align_seq]
-  exact h
+theorem align_al (x : Addr) : (x + BitVec.ofNat 64 (pad x)).toNat % 8 = 0 := by
+  rw [BitVec.toNat_add, BitVec.toNat_ofNat]
+  unfold pad
+  have := x.isLt
+  omega_using []
 
-end VG.RISCV64
+/-- An offset by a multiple of 8 of a rounded address is a multiple of 8. -/
+theorem align_al_add (x : Addr) {d : Nat} (hd : d % 8 = 0) :
+    (x + BitVec.ofNat 64 (pad x) + BitVec.ofNat 64 d).toNat % 8 = 0 := by
+  have := align_al x
+  rw [BitVec.toNat_add (x + _), BitVec.toNat_ofNat]
+  omega_using [hd, this]
+
+/-- An offset of a rounded address `p + off + pad`, as one of `p`. -/
+theorem align_add (p : Addr) (off d : Nat) :
+    p + BitVec.ofNat 64 off + BitVec.ofNat 64 (pad (p + BitVec.ofNat 64 off)) + BitVec.ofNat 64 d =
+      p + BitVec.ofNat 64 (off + pad (p + BitVec.ofNat 64 off) + d) := by
+  rw [BitVec.ofNat_add, BitVec.ofNat_add, BitVec.add_assoc, BitVec.add_assoc, BitVec.add_assoc]
+
+/-- An offset that is a multiple of `k ∣ 8` of an address that is a multiple of 8. -/
+theorem al_add {p : Addr} (hp : p.toNat % 8 = 0) {k d : Nat} (hk : 8 % k = 0) (hd : d % k = 0) :
+    (p + BitVec.ofNat 64 d).toNat % k = 0 := by
+  rw [BitVec.toNat_add, BitVec.toNat_ofNat]
+  have h64 : 2 ^ 64 % k = 0 := by
+    obtain ⟨c, hc⟩ := Nat.dvd_of_mod_eq_zero hk
+    exact Nat.mod_eq_zero_of_dvd ⟨c * 2 ^ 61, by rw [← Nat.mul_assoc, ← hc]⟩
+  have h8 : p.toNat % k = 0 := by
+    obtain ⟨c, hc⟩ := Nat.dvd_of_mod_eq_zero hk
+    obtain ⟨e, he⟩ := Nat.dvd_of_mod_eq_zero hp
+    exact Nat.mod_eq_zero_of_dvd ⟨c * e, by rw [he, hc, Nat.mul_assoc]⟩
+  rw [Nat.mod_mod_of_dvd _ (Nat.dvd_of_mod_eq_zero h64), Nat.add_mod, h8,
+    Nat.mod_mod_of_dvd _ (Nat.dvd_of_mod_eq_zero h64), hd, Nat.add_zero, Nat.zero_mod]
+
+end VG.RISCV64.Align

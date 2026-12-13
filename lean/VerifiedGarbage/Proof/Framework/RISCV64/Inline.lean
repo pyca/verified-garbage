@@ -73,7 +73,7 @@ def dstOf : Instr → Option Reg
   | .addiw d .. | .logicImm _ d .. | .li d _ | .lui d _ | .shift _ _ d .. | .shiftReg _ _ d ..
   | .load _ d ..
   | .pop d | .addSp d _ | .lla d _ => some d
-  | .store .. | .push _ | .alloc _ | .free _ | .jalr _ => none
+  | .store .. | .push _ | .alloc _ | .free _ | .jalr _ | .align _ => none
 
 section
 variable {s s' : State} {rd wr : List Region}
@@ -191,6 +191,7 @@ theorem exec_gpr {i : Instr} {r : Reg} (hi : dstOf i ≠ some r) (h : exec i s =
   | _ =>
     simp only [exec] at h
     first
+    | (simp only [Option.some.injEq] at h; subst h; rfl)
     | (simp only [Option.some.injEq] at h; subst h
        exact hw _ _ _ fun e => hi (by simp [dstOf, e]))
     | (split at h <;> [skip; cases h]
