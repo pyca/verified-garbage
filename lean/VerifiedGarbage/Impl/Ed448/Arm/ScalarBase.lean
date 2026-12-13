@@ -33,9 +33,12 @@ table holds the sixteen affine points `[i₀ + 2¹¹⁴ i₁ + 2²²⁸ i₂ + 2
 doubling formulas), the table entry of the row's four bits of the scalar, 114
 apart, selected into `Q`'s `x` and `y` (slots 8 and 9), and `T = R + Q`
 (§5.2.4's addition, into slots 3–5) copied into `R`. The selection scans
-every entry (`combSelect`): the slots are zeroed, and each entry's limbs, which
-are immediates of the code, are ORed in under the mask of the entry's index
-being the row's (`selEntry`), so the same instructions run whatever the bits.
+every entry (`combSelect`), from the static `combSym` (the entries' limbs packed
+two to a word, `combWords`): in four passes, one for each half of `x` and of
+`y`, every entry's seven words of the half are ORed into the registers `r1`–`r8`
+under the mask of the entry's index being the row's (`selCand`), and then
+unpacked into the slot (`selUnpack`), so the same instructions run whatever the
+bits.
 Finally `R` is encoded (§5.2.2): `Z` inverted, `y = Y/Z` and `x = X/Z` (into
 slot 1) fully reduced, the low bit of `x` kept in `r9`, and `y` written as the
 output's first 56 bytes and the bit as the top bit of its 57th.
@@ -140,34 +143,82 @@ def combDigit : List Instr :=
     .ldrb .r3 .r7 (BITS + 114), .dp .add .r5 .r3 (.shifted .r5 .lsl 1),
     .ldrb .r3 .r7 BITS, .dp .add .r5 .r3 (.shifted .r5 .lsl 1)]
 
-/-- `r4 = -(r5 = i)`: the mask of entry `i`, for the index `r5 < 16`. -/
-def selMask (i : Nat) : List Instr :=
-  [.dp .eor .r2 .r5 (.imm (BitVec.ofNat 32 i)), .dp .sub .r2 .r2 (.imm 1),
-    .mov .r2 (.shifted .r2 .lsr 31), .mov .r4 (.imm 0), .dp .sub .r4 .r4 (.reg .r2)]
+/-! ## The selection -/
 
-/-- The limb `v j`, under the mask `r4`, ORed into limb `j` of the slot at `o`. -/
-def selLimb (o : Nat) (v : Nat → Nat) (j : Nat) : List Instr :=
-  [.movw .r2 (BitVec.ofNat 16 (v j)), .dp .and .r2 .r2 (.reg .r4), ld .r3 (o + 4 * j),
-    .dp .orr .r3 .r3 (.reg .r2), st .r3 (o + 4 * j)]
+/-- The static holding the comb's table. -/
+def combSym : String := "VG_ED448_COMB"
 
-/-- The twenty-eight limbs `v`, under the mask `r4`, ORed into the slot at `o`. -/
-def selCoord (o : Nat) (v : Nat → Nat) : List Instr := (List.range 28).flatMap (selLimb o v)
+/-- Word `n` (of 32 bits) of the table: chunk `q = n / 112` (the low and then the high fourteen limbs
+of `x`, then of `y`), entry `m = n % 112 / 7` of it, and word `w = n % 7` of the chunk, its limbs
+`14 (q % 2) + 2 w` (low half) and `+ 1` (high half). -/
+def combPacked (n : Nat) : Nat :=
+  combLimb (n % 112 / 7) (n / 112 / 2) (14 * (n / 112 % 2) + 2 * (n % 7)) +
+    2 ^ 16 * combLimb (n % 112 / 7) (n / 112 / 2) (14 * (n / 112 % 2) + 2 * (n % 7) + 1)
 
-/-- Entry `i` ORed into slots 8 (`x`) and 9 (`y`) if it is the row's. -/
-def selEntry (i : Nat) : List Instr :=
-  selMask i ++ selCoord (slot 8) (combLimb i 0) ++ selCoord (slot 9) (combLimb i 1)
+/-- Word `j` (of 64 bits) of the table: words `2 j` and `2 j + 1` of 32 bits. -/
+def combWord (j : Nat) : BitVec 64 :=
+  BitVec.ofNat 64 (combPacked (2 * j) + 2 ^ 32 * combPacked (2 * j + 1))
 
-/-- The slot at `o` zeroed (`r3` is zero). -/
-def zeroSlot (o : Nat) : List Instr := (List.range 28).flatMap fun j => [st .r3 (o + 4 * j)]
+/-- The table's words, as the static `combSym` holds them: 4 chunks of 16 entries of 7 words. -/
+def combWords : List (BitVec 64) := (List.range 224).map combWord
 
-/-- Slots 8 and 9 zeroed, then every entry scanned: the row's entry, of index `r5`, in slots 8
-and 9. -/
-def combSelect : List Instr :=
-  .mov .r3 (.imm 0) :: zeroSlot (slot 8) ++ zeroSlot (slot 9) ++ (List.range 16).flatMap selEntry
+/-- The static the comb reads. -/
+def combConsts : List (String × List (BitVec 64)) := [(combSym, combWords)]
+
+/-- Where the selection keeps `r9` and `lr`, which it uses and its callers keep: the field
+functions' accumulator, which holds nothing between them. -/
+def SELSAVE : Nat := Impl.X448.Arm.ACC
+
+/-- Where the selection keeps the sixteen entries' masks, after `r9` and `lr`. -/
+def SELMASK : Nat := SELSAVE + 8
+
+/-- The accumulator of word `w` of a chunk. -/
+def selAcc (w : Nat) : Reg := [Reg.r1, .r2, .r3, .r4, .r5, .r6, .r7].getD w .r7
+
+/-- The mask of entry `m`, `-(r5 = m)` for the index `r5 < 16`, to `SELMASK + 4 m` (`r9` and
+`lr` scratch). -/
+def selMask (m : Nat) : List Instr :=
+  [.dp .eor .r9 .r5 (.imm (BitVec.ofNat 32 m)), .dp .sub .r9 .r9 (.imm 1),
+    .mov .r9 (.shifted .r9 .lsr 31), .mov .lr (.imm 0), .dp .sub .r9 .lr (.reg .r9),
+    .str .r9 .r0 (SELMASK + 4 * m)]
+
+/-- Entry `m`'s seven words of the chunk at `r12`, under its mask, ORed into the accumulators. -/
+def selCand (m : Nat) : List Instr :=
+  .ldr .lr .r0 (SELMASK + 4 * m) :: (List.range 7).flatMap fun w =>
+    [.ldr .r9 .r12 (28 * m + 4 * w), .dp .and .r9 .r9 (.reg .lr), .dp .orr (selAcc w) (selAcc w) (.reg .r9)]
+
+/-- After the chunk at `r12 = T + 448 q`: Z set after the fourth (`q = 3`), `lr` the half slot
+of chunk `q` (`slot 8 + 56 q`, and 16 more in slot 9), and `r12` the next chunk. -/
+def selNext : List Instr :=
+  [.adrSym .lr combSym, .dp .sub .lr .r12 (.reg .lr), .cmp .lr (.imm 1344), .dp .add .r9 .lr (.imm 128),
+    .mov .r9 (.shifted .r9 .lsr 10), .dp .add .lr .r0 (.shifted .lr .lsr 3),
+    .dp .add .lr .lr (.shifted .r9 .lsl 4), .dp .add .lr .lr (.imm (BitVec.ofNat 32 (slot 8))),
+    .dp .add .r12 .r12 (.imm 448)]
+
+/-- The accumulators' fourteen limbs, a limb a word, to the half slot at `lr`. -/
+def selUnpack : List Instr :=
+  (List.range 7).flatMap fun w =>
+    [.mov .r9 (.shifted (selAcc w) .lsl 16), .mov .r9 (.shifted .r9 .lsr 16), .str .r9 .lr (8 * w),
+      .mov (selAcc w) (.shifted (selAcc w) .lsr 16), .str (selAcc w) .lr (8 * w + 4)]
+
+/-- The chunk at `r12` of the index's entry into its half slot: every entry's words of the
+chunk read, under their masks. -/
+def selPass : List Instr :=
+  (List.range 7).map (fun w => .mov (selAcc w) (.imm 0)) ++ (List.range 16).flatMap selCand ++ selNext ++
+    selUnpack
+
+/-- The entry of index `r5` of the table into slots 8 (`x`) and 9 (`y`), every entry read: the
+sixteen masks to `SELMASK`, then four passes, one a half coordinate, each into the seven
+accumulators `r1`–`r7`; `r9` and `lr` saved at `SELSAVE` and restored, `r6` set again to its
+mask. -/
+def combSelect : Prog isa :=
+  .seq (.block ([.str .r9 .r0 SELSAVE, .str .lr .r0 (SELSAVE + 4)] ++ (List.range 16).flatMap selMask ++
+    [.adrSym .r12 combSym])) <|
+  .seq (.loop (.block selPass) .ne) (.block [.ldr .r9 .r0 SELSAVE, .ldr .lr .r0 (SELSAVE + 4), .movw .r6 0xFFFF])
 
 /-- The table selector is identical for ordinary and UMAAL multiplication, and for
 signing and verification. The outer functions already save their incoming link. -/
-def combSelectCall : Prog isa := .call "vg_ed448_comb_select" (.block combSelect)
+def combSelectCall : Prog isa := .call "vg_ed448_comb_select" combSelect
 
 /-- `T` (slots 3–5) into `R` (slots 0–2). -/
 def takeOps : List Op := [.copy (slot 0) (slot 3), .copy (slot 1) (slot 4), .copy (slot 2) (slot 5)]

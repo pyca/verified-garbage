@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Spec.Ed448.Contract
 public import VerifiedGarbage.TCB.Arm.Isa
 public import VerifiedGarbage.Proof.Framework.PowLit
+public import VerifiedGarbage.Impl.Ed448.Arm.ScalarBase
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.GetElem
 
@@ -29,9 +30,14 @@ def verifyEquationLocal : Contract Arm.isa where
     let sig : Region := ⟨State.addr (s.gpr .r1), 114⟩
     let ch : Region := ⟨State.addr (s.gpr .r2), 57⟩
     let ws : Region := ⟨State.addr (s.gpr .r3), 8192⟩
-    s.rd = [pk, sig, ch] ∧ s.wr = [ws] ∧ pk.Disjoint ws ∧ sig.Disjoint ws ∧ ch.Disjoint ws ∧
+    let tb : Region := ⟨State.addr (s.syms VG.Impl.Ed448.Arm.combSym), 1792⟩
+    s.rd = [pk, sig, ch, tb] ∧ s.wr = [ws] ∧ pk.Disjoint ws ∧ sig.Disjoint ws ∧ ch.Disjoint ws ∧
       (s.gpr .r0).toNat + 57 ≤ 2 ^ 32 ∧ (s.gpr .r1).toNat + 114 ≤ 2 ^ 32 ∧
-      (s.gpr .r2).toNat + 57 ≤ 2 ^ 32 ∧ (s.gpr .r3).toNat + 8192 ≤ 2 ^ 32
+      (s.gpr .r2).toNat + 57 ≤ 2 ^ 32 ∧ (s.gpr .r3).toNat + 8192 ≤ 2 ^ 32 ∧
+      (s.syms VG.Impl.Ed448.Arm.combSym).toNat + 1792 ≤ 2 ^ 32 ∧
+      (∀ j < 224, s.mem.readW (State.addr (s.syms VG.Impl.Ed448.Arm.combSym) + BitVec.ofNat 64 (8 * j)) 64 =
+        VG.Impl.Ed448.Arm.combWord j) ∧
+      tb.Disjoint ws
   post s t := t.gpr .r0 = if Spec.Ed448.verifyEquation
     (Spec.Ed448.bytesAt s.mem (State.addr (s.gpr .r0)) 57)
     (Spec.Ed448.bytesAt s.mem (State.addr (s.gpr .r1)) 114)
@@ -41,6 +47,7 @@ def verifyEquationLocal : Contract Arm.isa where
     Spec.Ed448.bytesAt s.mem (State.addr (s.gpr .r1)) 114 =
       Spec.Ed448.bytesAt t.mem (State.addr (t.gpr .r1)) 114 ∧
     Spec.Ed448.bytesAt s.mem (State.addr (s.gpr .r2)) 57 =
-      Spec.Ed448.bytesAt t.mem (State.addr (t.gpr .r2)) 57
+      Spec.Ed448.bytesAt t.mem (State.addr (t.gpr .r2)) 57 ∧
+    s.syms VG.Impl.Ed448.Arm.combSym = t.syms VG.Impl.Ed448.Arm.combSym
 
 end VG.Proof.Ed448.Arm

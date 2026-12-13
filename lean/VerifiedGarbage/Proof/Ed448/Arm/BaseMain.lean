@@ -17,6 +17,7 @@ import VerifiedGarbage.Proof.Framework.Range
 import VerifiedGarbage.Proof.X448.Arm.Iter
 import VerifiedGarbage.Proof.Framework.Arm.Exec
 import VerifiedGarbage.Proof.Framework.PlainSimp
+import VerifiedGarbage.Proof.Framework.Arm.Syms
 
 /-! ### `Ed448.Arm.BaseBits`, which this module and modules that import it used -/
 
@@ -275,13 +276,20 @@ variable {fv : Bool}
 
 /-- The precondition of `vg_ed448_scalar_base`, by name. -/
 structure BasePre (s : State) : Prop where
-  rd : s.rd = [⟨State.addr (s.gpr .r1), 57⟩]
+  rd : s.rd = [⟨State.addr (s.gpr .r1), 57⟩, TBL (s.syms combSym)]
   wr : s.wr = [⟨State.addr (s.gpr .r0), 57⟩, ⟨State.addr (s.gpr .r2), 8192⟩]
   out_ws : (⟨State.addr (s.gpr .r0), 57⟩ : Region).Disjoint ⟨State.addr (s.gpr .r2), 8192⟩
   scalar_ws : (⟨State.addr (s.gpr .r1), 57⟩ : Region).Disjoint ⟨State.addr (s.gpr .r2), 8192⟩
   f0 : (s.gpr .r0).toNat + 57 ≤ 2 ^ 32
   f1 : (s.gpr .r1).toNat + 57 ≤ 2 ^ 32
   f2 : (s.gpr .r2).toNat + 8192 ≤ 2 ^ 32
+  tfit : (s.syms combSym).toNat + 1792 ≤ 2 ^ 32
+  words : ∀ j < 224, s.mem.readW (State.addr (s.syms combSym) + BitVec.ofNat 64 (8 * j)) 64 = combWord j
+  tbl_ws : (TBL (s.syms combSym)).Disjoint ⟨State.addr (s.gpr .r2), 8192⟩
+
+/-- The comb's table, as the precondition places it. -/
+theorem BasePre.tbl {s : State} (h : BasePre s) : TblAt s (s.syms combSym) :=
+  ⟨h.tfit, ⟨_, by rw [h.rd]; simp, Region.contains_self _ _⟩, h.words⟩
 
 /-- A byte of a region disjoint from the working space is beyond it. -/
 theorem far_ws {base p : Addr} {n : Nat} (hd : (⟨p, n⟩ : Region).Disjoint ⟨base, 8192⟩) {i : Nat}
@@ -306,10 +314,14 @@ theorem scalarBase_comb {s : State} (h : BasePre s) :
   unfold scalarBase
   rw [baseEntry_eq, List.append_assoc, List.singleton_append]
   -- The entry.
-  refine WP.seq (VG.Proof.X25519.Arm.wp_mov (VG.Proof.X25519.Arm.op2_reg _ _) fun u hu => ?_)
-  refine VG.Proof.X25519.Arm.WP.append (setupHead_ok (s := u) (base := base) (by rw [hu.gpr, hbase])
-    (by rw [hu.wr]; exact hw₀) (by rw [hu.gpr]; exact h.f2)) fun v ⟨hsv, rv, rl, svv, ov, kv⟩ => ?_
-  refine WP.mono (initSlots_ok hsv) fun w ⟨lw, ow, kw⟩ => ?_
+  refine WP.seq (VG.Proof.X25519.Arm.WP.cons (s' := s.setReg .r3 (s.gpr .r2)) rfl ?_)
+  obtain hu := VG.Proof.X25519.Arm.Upd.setReg s .r3 (s.gpr .r2)
+  obtain su : (s.setReg .r3 (s.gpr .r2)).syms = s.syms := rfl
+  generalize s.setReg .r3 (s.gpr .r2) = u at hu su ⊢
+  refine VG.Proof.X25519.Arm.WP.append (WP.mono_syms (setupHead_ok (s := u) (base := base) (by rw [hu.gpr, hbase])
+    (by rw [hu.wr]; exact hw₀) (by rw [hu.gpr]; exact h.f2)) fun v hv sv => And.intro hv sv)
+    fun v ⟨⟨hsv, rv, rl, svv, ov, kv⟩, sv⟩ => ?_
+  refine WP.mono_syms (initSlots_ok hsv) fun w ⟨lw, ow, kw⟩ sw => ?_
   have hsw : Scr w base := hsv.of_keeps kw (by decide)
   have kuw : Keeps [.r3, .r8, .r10, .r0, .r6, .r4] s w :=
     (rest_keeps (hu.rest (by decide))).trans ((kv.mono (by decide)).trans (kw.mono (by decide)))
@@ -328,9 +340,19 @@ theorem scalarBase_comb {s : State} (h : BasePre s) :
     rw [ow.word (by omega_using [hi]) (by omega_using [hi]), svv i hi]
     exact hu.other _ (sn i hi)
   -- The scalar's bits.
-  refine WP.seq (WP.mono (baseBits_ok (k := State.addr (s.gpr .r1)) hsw (by rw [r1w])
+  refine WP.seq (WP.mono_syms (baseBits_ok (k := State.addr (s.gpr .r1)) hsw (by rw [r1w])
     (by rw [r1w]; exact h.f1) (by rw [kuw.2.1, kuw.2.2]; exact kr) kd)
-    fun x ⟨gx, rdx, wrx, ox, bitsx⟩ => ?_)
+    fun x ⟨gx, rdx, wrx, ox, bitsx⟩ sx => ?_)
+  have syx : x.syms = s.syms := by rw [sx, sw, sv, su]
+  have apart : (TBL (x.syms combSym)).Disjoint ⟨base, 8192⟩ := by rw [syx, ← hbase]; exact h.tbl_ws
+  have tx : TblAt x (x.syms combSym) := by
+    rw [syx]
+    refine h.tbl.of_out (x := 0) (nx := 8192) (y := 0) (ny := 8192) ?_ (fun p hp _ => ?_) (by decide) (by decide)
+      (by rw [← syx]; exact apart)
+    · rw [rdx, wrx, kuw.2.1, kuw.2.2]
+    · have hB : BITS = 3072 := rfl
+      have hp' : 8192 ≤ ofs base p := by omega_using [hp]
+      rw [ox p (.inr (by omega_using [hp', hB])), mw p hp']
   have kx : Keeps baseBitRegs w x := ⟨gx, rdx, wrx⟩
   have hsx : Scr x base := hsw.of_keeps kx (by decide)
   have ex : ∀ i : Index, E x.mem base i = Proof.X448.toFe (initVal i.val) := by
@@ -346,11 +368,11 @@ theorem scalarBase_comb {s : State} (h : BasePre s) :
     exact initSlots_bounded lw i j hj
   rw [bw] at bitsx
   -- The loop.
-  refine WP.seq (WP.mono (combLoop_ok (s₀ := x) (s := x) bitsx (fun s' h1 h2 h3 h4 h5 => ?_))
+  refine WP.seq (WP.mono (combLoop_ok (s₀ := x) (s := x) bitsx tx rfl apart (fun s' h1 h2 h3 h4 h5 h6 => ?_))
     fun y hy => ?_)
   · have k' : Keeps (.r11 :: workRegs) x s' :=
       ⟨fun r hr => h2 r (fun e => hr (by subst r; exact List.mem_cons_self)), h4, h5⟩
-    refine ⟨hsx.of_keeps k' (by decide), h3 ▸ bx, k', h1, h3 ▸ Outside2.refl _ _ _ _ _ _, ?_, ?_, ?_⟩
+    refine ⟨hsx.of_keeps k' (by decide), h3 ▸ bx, k', h1, h3 ▸ Outside2.refl _ _ _ _ _ _, ?_, ?_, ?_, h6⟩
     · rw [h3]; simp only [pt, ex]
       rw [show ((0 : Index) : Nat) = 0 from rfl, show ((1 : Index) : Nat) = 1 from rfl,
         show ((2 : Index) : Nat) = 2 from rfl, show initVal 0 = Spec.Ed448.identity.X.val from rfl,

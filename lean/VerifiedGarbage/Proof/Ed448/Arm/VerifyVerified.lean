@@ -18,6 +18,7 @@ meta import VerifiedGarbage.Proof.Framework.Contract
 public import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.Arm.Exec
+import VerifiedGarbage.Proof.Framework.Arm.Syms
 import VerifiedGarbage.Proof.Framework.Arm.Lit
 import VerifiedGarbage.Proof.Framework.RegionsSub
 meta import VerifiedGarbage.Proof.Framework.AddrArith
@@ -1219,6 +1220,7 @@ structure VInv (base : Addr) (S K : Nat) (A : Spec.Ed448.Point) (s₀ s : State)
   rep : pt (E s.mem base) 0 21 2 = vcomb S K A (456 - n)
   one : E s.mem base 10 = 1
   d : E s.mem base 11 = Spec.Ed448.d
+  syms : s.syms combSym = s₀.syms combSym
 
 /-- An iteration after its byte is loaded: the invariant before bit `n`, with the counter moved
 down and the byte of bit `n` of `S` and digit `n` of `k` in `r8`. -/
@@ -1232,11 +1234,14 @@ structure VBit (base : Addr) (S K : Nat) (A : Spec.Ed448.Point) (s₀ s : State)
   rep : pt (E s.mem base) 0 21 2 = vcomb S K A (456 - (n + 1))
   one : E s.mem base 10 = 1
   d : E s.mem base 11 = Spec.Ed448.d
+  syms : s.syms combSym = s₀.syms combSym
 
 theorem vload_ok {s₀ s : State} {base : Addr} {S K : Nat} {A : Spec.Ed448.Point} {n : Nat} (hn : n < 456)
     (hbits : ∀ t < 456, s₀.mem (off base (VBITS + t)) = BitVec.ofNat 8 (pairD S (vdigits K) t))
     (hi : VInv base S K A s₀ s (n + 1)) :
     WP isa (.block vload) s fun u => VBit base S K A s₀ u n := by
+  suffices H : WP isa (.block vload) s fun u => u.syms = s.syms → VBit base S K A s₀ u n from
+    WP.mono_syms H fun u k hs => k hs
   have hs := hi.scr
   have hB : VBITS = 3104 := rfl
   have hA : ACC = 3584 := rfl
@@ -1260,7 +1265,9 @@ theorem vload_ok {s₀ s : State} {base : Addr} {S K : Nat} {A : Spec.Ed448.Poin
     rest_keeps ((v1.rest (ws := .r8 :: .r11 :: workRegs) (by decide)).trans ((v2.rest (by decide)).trans
       (v3.rest (by decide))))
   obtain m3 : u3.mem = s.mem := by rw [v3.mem, v2.mem, v1.mem]
-  refine ⟨hs.of_keeps k (by decide), m3 ▸ hi.bounded, hi.regs.trans k, ?_, ?_, m3 ▸ hi.mem, ?_, ?_, ?_⟩
+  intro hy
+  refine ⟨hs.of_keeps k (by decide), m3 ▸ hi.bounded, hi.regs.trans k, ?_, ?_, m3 ▸ hi.mem, ?_, ?_, ?_,
+    (congrFun hy _).trans hi.syms⟩
   · rw [v3.other _ (by decide), v2.other _ (by decide), b1]
   · rw [v3.gpr, v2.mem, v1.mem, bitval]
   · rw [m3]; exact hi.rep
@@ -1399,21 +1406,25 @@ theorem vcombDigit_ok {s : State} {base : Addr} (hs : Scr s base) {S : Nat} {D :
 
 theorem vcombIf_ok {s : State} {base : Addr} (hs : Scr s base) (hbd : BoundedEnv s.mem base) {S : Nat}
     {D : Nat → Nat} {n : Nat} (hn : n < 456) (hD : ∀ i, D i < 16) (hb : s.gpr .r11 = BitVec.ofNat 32 n)
-    (hbits : ∀ i < 456, s.mem (off base (VBITS + i)) = BitVec.ofNat 8 (pairD S D i)) :
+    (hbits : ∀ i < 456, s.mem (off base (VBITS + i)) = BitVec.ofNat 8 (pairD S D i)) {T : BitVec 32}
+    (hT : TblAt s T) (hsym : s.syms combSym = T) (apart : (TBL T).Disjoint ⟨base, 8192⟩) :
     WP isa (vcombIf fv) s fun u => Keep base s u ∧ BoundedEnv u.mem base ∧
       E u.mem base = combEnv (combDigit S n) (decide (n < 114)) (E s.mem base) := by
   unfold vcombIf
-  refine WP.seq (WP.mono (vrowTest_ok s hn hb) fun u ⟨uz, uk, um⟩ => ?_)
+  refine WP.seq (WP.mono_syms (vrowTest_ok s hn hb) fun u ⟨uz, uk, um⟩ syu => ?_)
   obtain ku : Keep base s u := ⟨uk.mono (by decide), by rw [um]; exact Outside2.refl _ _ _ _ _ _⟩
   obtain hsu := ku.scr hs
   refine WP.ite (decide (n < 114)) (by rw [VG.Proof.X25519.Arm.eval_ne, uz, Bool.not_not])
     (fun hrow => ?_) (fun hno => ?_)
   · obtain hlt : n < 114 := of_decide_eq_true hrow
-    refine WP.seq (WP.mono (vcombDigit_ok (S := S) (D := D) hsu hlt hD
-      (by rw [uk.1 _ (by decide)]; exact hb) (by rw [um]; exact hbits)) fun v ⟨vd, vk, vm⟩ => ?_)
+    refine WP.seq (WP.mono_syms (vcombDigit_ok (S := S) (D := D) hsu hlt hD
+      (by rw [uk.1 _ (by decide)]; exact hb) (by rw [um]; exact hbits)) fun v ⟨vd, vk, vm⟩ syv => ?_)
     obtain kv : Keep base u v := ⟨vk.mono (by decide), by rw [vm]; exact Outside2.refl _ _ _ _ _ _⟩
-    refine WP.seq (WP.mono (combSelectCall_ok (kv.scr hsu) (by rw [vm, um]; exact hbd) (combDigit_lt S n) vd)
-      fun w ⟨kw, bw, ew⟩ => ?_)
+    obtain tv : TblAt v T := hT.of_out (x := 0) (nx := 0) (y := 0) (ny := 0)
+      (by rw [vk.2.1, vk.2.2, uk.2.1, uk.2.2]) (by rw [vm, um]; exact Outside2.refl _ _ _ _ _ _)
+      (by decide) (by decide) apart
+    refine WP.seq (WP.mono (combSelectCall_ok (kv.scr hsu) (by rw [vm, um]; exact hbd) (combDigit_lt S n) vd
+      tv (by rw [syv, syu]; exact hsym) apart) fun w ⟨kw, bw, ew⟩ => ?_)
     rw [show addAt 8 9 10 ++ vtake = (addF 8 9 10 ++ takeF).map FieldOp.impl from rfl]
     refine WP.mono (ops_ok (kw.scr (kv.scr hsu)) bw (addF 8 9 10 ++ takeF)) fun x ⟨kx, bx, ex⟩ =>
       ⟨ku.trans (kv.trans (kw.trans kx)), bx, ?_⟩
@@ -1423,8 +1434,11 @@ theorem vcombIf_ok {s : State} {base : Addr} (hs : Scr s base) (hbd : BoundedEnv
 
 theorem vdoubleAdd_ok {s₀ s : State} {base : Addr} {S K : Nat} {A : Spec.Ed448.Point} {n : Nat} (hn : n < 456)
     (hbits : ∀ t < 456, s₀.mem (off base (VBITS + t)) = BitVec.ofNat 8 (pairD S (vdigits K) t))
-    (htab : TabOk base A s₀.mem) (hi : VBit base S K A s₀ s n) :
+    (htab : TabOk base A s₀.mem) {T : BitVec 32} (hT : TblAt s₀ T) (hsym : s₀.syms combSym = T)
+    (apart : (TBL T).Disjoint ⟨base, 8192⟩) (hi : VBit base S K A s₀ s n) :
     WP isa (vdoubleAdd fv) s fun t => VInv base S K A s₀ t n ∧ t.z = decide (n = 0) := by
+  suffices H : WP isa (vdoubleAdd fv) s fun t => t.syms = s.syms →
+      VInv base S K A s₀ t n ∧ t.z = decide (n = 0) from WP.mono_syms H fun t k hs => k hs
   have hs := hi.scr
   have hB : VBITS = 3104 := rfl
   have hA : ACC = 3584 := rfl
@@ -1434,7 +1448,7 @@ theorem vdoubleAdd_ok {s₀ s : State} {base : Addr} {S K : Nat} {A : Spec.Ed448
   have h8 : s.gpr .r8 = (BitVec.ofNat 8 (((S >>> n) &&& 1) + 2 * vdigits K n)).setWidth 32 := hi.r8
   unfold vdoubleAdd
   rw [show doubleAt 0 21 2 = (doubleF 0 21 2).map FieldOp.impl from rfl]
-  refine WP.seq (WP.mono (ops_ok hs hi.bounded (doubleF 0 21 2)) fun s₂ ⟨k₂, bb₂, e₂⟩ => ?_)
+  refine WP.seq (WP.mono_syms (ops_ok hs hi.bounded (doubleF 0 21 2)) fun s₂ ⟨k₂, bb₂, e₂⟩ sy₂ => ?_)
   obtain hs₂ := k₂.scr hs
   obtain bits₂ : ∀ t < 456, s₂.mem (off base (VBITS + t)) = BitVec.ofNat 8 (pairD S (vdigits K) t) :=
     fun t ht => by
@@ -1443,7 +1457,11 @@ theorem vdoubleAdd_ok {s₀ s : State} {base : Addr} {S K : Nat} {A : Spec.Ed448
         hi.mem _ (by rw [ofs_off' base (by omega_arith)]; omega_arith)
           (by rw [ofs_off' base (by omega_arith)]; omega_arith)]
       exact hbits t ht
-  refine WP.seq (WP.mono (vcombIf_ok hs₂ bb₂ hn (vdigits_lt K) (by rw [k₂.regs.1 _ (by decide), hi.r11]) bits₂)
+  obtain t₂ : TblAt s₂ T := hT.of_out (x := 64) (nx := 2816) (y := ACC) (ny := 512)
+    (by rw [k₂.regs.2.1, k₂.regs.2.2, hi.regs.2.1, hi.regs.2.2]) (hi.mem.trans k₂.mem) (by decide)
+    (by omega_using [hA]) apart
+  refine WP.seq (WP.mono (vcombIf_ok hs₂ bb₂ hn (vdigits_lt K) (by rw [k₂.regs.1 _ (by decide), hi.r11]) bits₂
+    t₂ (by rw [sy₂, hi.syms]; exact hsym) apart)
     fun s₃ ⟨k₃, bb₃, e₃⟩ => ?_)
   obtain hs₃ := k₃.scr hs₂
   obtain tab₃ : EntryOk base s₃.mem ((vdigits K n - 1) / 2) (oddMul A ((vdigits K n - 1) / 2)) :=
@@ -1459,7 +1477,8 @@ theorem vdoubleAdd_ok {s₀ s : State} {base : Addr} {S K : Nat} {A : Spec.Ed448
     rw [vt.mem, e₄, e₃, e₂]; rfl
   obtain kk : ∀ j : Index, j.val = 10 ∨ j.val = 11 → E t.mem base j = E s.mem base j := fun j h => by
     rw [ee, vstepEnv_keep _ _ _ _ _ _ h]
-  refine ⟨⟨core.scr hs |> fun h => ?_, vt.mem ▸ bb₄, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_⟩
+  intro hy
+  refine ⟨⟨core.scr hs |> fun h => ?_, vt.mem ▸ bb₄, ?_, ?_, ?_, ?_, ?_, ?_, (congrFun hy _).trans hi.syms⟩, ?_⟩
   · exact h.of_keeps (rest_keeps (vt.rest [])) (by decide)
   · refine hi.regs.trans ⟨fun r hr => ?_, ?_, ?_⟩
     · rw [vt.gpr, core.regs.1 r (fun h => hr (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ h)))]
@@ -1479,24 +1498,26 @@ theorem vdoubleAdd_ok {s₀ s : State} {base : Addr} {S K : Nat} {A : Spec.Ed448
 
 theorem vstep_ok {s₀ s : State} {base : Addr} {S K : Nat} {A : Spec.Ed448.Point} {n : Nat} (hn : n < 456)
     (hbits : ∀ t < 456, s₀.mem (off base (VBITS + t)) = BitVec.ofNat 8 (pairD S (vdigits K) t))
-    (htab : TabOk base A s₀.mem) (hi : VInv base S K A s₀ s (n + 1)) :
+    (htab : TabOk base A s₀.mem) {T : BitVec 32} (hT : TblAt s₀ T) (hsym : s₀.syms combSym = T)
+    (apart : (TBL T).Disjoint ⟨base, 8192⟩) (hi : VInv base S K A s₀ s (n + 1)) :
     WP isa (vstep fv) s fun t => VInv base S K A s₀ t n ∧ t.z = decide (n = 0) :=
-  WP.seq (WP.mono (vload_ok hn hbits hi) fun _ hb => vdoubleAdd_ok hn hbits htab hb)
+  WP.seq (WP.mono (vload_ok hn hbits hi) fun _ hb => vdoubleAdd_ok hn hbits htab hT hsym apart hb)
 
 theorem vloop_ok {s₀ s : State} {base : Addr} {S K : Nat} {A : Spec.Ed448.Point}
     (hbits : ∀ t < 456, s₀.mem (off base (VBITS + t)) = BitVec.ofNat 8 (pairD S (vdigits K) t))
-    (htab : TabOk base A s₀.mem)
+    (htab : TabOk base A s₀.mem) {T : BitVec 32} (hT : TblAt s₀ T) (hsym : s₀.syms combSym = T)
+    (apart : (TBL T).Disjoint ⟨base, 8192⟩)
     (hi : ∀ s', s'.gpr .r11 = BitVec.ofNat 32 456 → (∀ r, r ≠ .r11 → s'.gpr r = s.gpr r) →
-      s'.mem = s.mem → s'.rd = s.rd → s'.wr = s.wr → VInv base S K A s₀ s' 456) :
+      s'.mem = s.mem → s'.rd = s.rd → s'.wr = s.wr → s'.syms = s.syms → VInv base S K A s₀ s' 456) :
     WP isa (vloop fv) s fun s' => VInv base S K A s₀ s' 0 := by
   unfold vloop
-  refine WP.seq (WP.mono (setCounter_ok s 456 (by decide)) fun s' ⟨h1, h2, h3, h4, h5⟩ => ?_)
+  refine WP.seq (WP.mono_syms (setCounter_ok s 456 (by decide)) fun s' ⟨h1, h2, h3, h4, h5⟩ h6 => ?_)
   refine WP.loop (M := isa) (body := vstep fv) (c := .ne) (Q := fun s' => VInv base S K A s₀ s' 0)
     (fun m (s : State) => 1 ≤ m ∧ m ≤ 456 ∧ VInv base S K A s₀ s m) ?_ 456 s'
-    ⟨by decide, by decide, hi s' h1 h2 h3 h4 h5⟩
+    ⟨by decide, by decide, hi s' h1 h2 h3 h4 h5 h6⟩
   intro m s ⟨h1, h2, hi⟩
   obtain ⟨m, rfl⟩ : ∃ m', m = m' + 1 := ⟨m - 1, by omega_arith⟩
-  refine WP.mono (vstep_ok (by omega_arith) hbits htab hi) fun s' ⟨hi', hz⟩ => ?_
+  refine WP.mono (vstep_ok (by omega_arith) hbits htab hT hsym apart hi) fun s' ⟨hi', hz⟩ => ?_
   simp only [eval, hz]
   rcases Nat.eq_zero_or_pos m with rfl | hm
   · exact .inl ⟨rfl, hi'⟩
@@ -1649,7 +1670,8 @@ theorem vstart_ok {s : State} {base sq : Addr} (hs : Scr s base)
 
 /-- The precondition of `vg_ed448_verify_equation`, by name. -/
 structure VerifyPre (s : State) : Prop where
-  rd : s.rd = [⟨State.addr (s.gpr .r0), 57⟩, ⟨State.addr (s.gpr .r1), 114⟩, ⟨State.addr (s.gpr .r2), 57⟩]
+  rd : s.rd = [⟨State.addr (s.gpr .r0), 57⟩, ⟨State.addr (s.gpr .r1), 114⟩, ⟨State.addr (s.gpr .r2), 57⟩,
+    TBL (s.syms combSym)]
   wr : s.wr = [⟨State.addr (s.gpr .r3), 8192⟩]
   pk_ws : (⟨State.addr (s.gpr .r0), 57⟩ : Region).Disjoint ⟨State.addr (s.gpr .r3), 8192⟩
   sig_ws : (⟨State.addr (s.gpr .r1), 114⟩ : Region).Disjoint ⟨State.addr (s.gpr .r3), 8192⟩
@@ -1658,6 +1680,14 @@ structure VerifyPre (s : State) : Prop where
   f1 : (s.gpr .r1).toNat + 114 ≤ 2 ^ 32
   f2 : (s.gpr .r2).toNat + 57 ≤ 2 ^ 32
   f3 : (s.gpr .r3).toNat + 8192 ≤ 2 ^ 32
+  tfit : (s.syms combSym).toNat + 1792 ≤ 2 ^ 32
+  words : ∀ j < 224, s.mem.readW (State.addr (s.syms combSym) + BitVec.ofNat 64 (8 * j)) 64 = combWord j
+  tbl_ws : (TBL (s.syms combSym)).Disjoint ⟨State.addr (s.gpr .r3), 8192⟩
+
+/-- The table, as the precondition places it. -/
+theorem VerifyPre.tb {s : State} (h : VerifyPre s) : Tb (s.syms combSym) s :=
+  ⟨⟨h.tfit, ⟨_, by rw [h.rd]; simp, Region.contains_self _ _⟩, h.words⟩, rfl, fun r hr => by
+    rw [h.wr, List.mem_singleton] at hr; rw [hr]; exact h.tbl_ws⟩
 
 theorem BadUpd.zero {P : Prop} {b : BitVec 32} (h : BadUpd P 0 b) : (b = 0 ↔ P) ∧ b.toNat < 65536 := by
   obtain ⟨c, hc, hp, rfl⟩ := h
@@ -1765,11 +1795,12 @@ theorem VMid.ready {s : State} {base pk sig : Addr} {S K : Nat} {t x y : State} 
 theorem VReady.inv {s : State} {base pk sig : Addr} {S K : Nat} {A : Spec.Ed448.Point} {t t' : State}
     (hm : VReady s base pk sig S K A t)
     (h1 : t'.gpr .r11 = BitVec.ofNat 32 456) (h2 : ∀ r, r ≠ .r11 → t'.gpr r = t.gpr r)
-    (h3 : t'.mem = t.mem) (h4 : t'.rd = t.rd) (h5 : t'.wr = t.wr) :
+    (h3 : t'.mem = t.mem) (h4 : t'.rd = t.rd) (h5 : t'.wr = t.wr) (h6 : t'.syms = t.syms) :
     VInv base S K A t t' 456 := by
   have k' : Keeps (.r8 :: .r11 :: workRegs) t t' :=
     ⟨fun r hr => h2 r (fun e => hr (by subst r; exact List.mem_cons_of_mem _ List.mem_cons_self)), h4, h5⟩
-  refine ⟨hm.scr.of_keeps k' (by decide), h3 ▸ hm.bounded, k', h1, h3 ▸ Outside2.refl _ _ _ _ _ _, ?_, ?_, ?_⟩
+  refine ⟨hm.scr.of_keeps k' (by decide), h3 ▸ hm.bounded, k', h1, h3 ▸ Outside2.refl _ _ _ _ _ _, ?_, ?_, ?_,
+    congrFun h6 _⟩
   · rw [h3, Nat.sub_self, hm.q]; rfl
   · rw [h3]; exact hm.one
   · rw [h3, hm.d]
@@ -1876,6 +1907,10 @@ theorem vbefore_ok (hR : RecoverOk) {s : State} (h : VerifyPre s) {base pk sig c
   · rw [lr_kept ((Outside2.widen k5.mem).mono (by decide) (by decide)), lr_kept f4,
       lr_kept ((Outside2.widen k3.mem).mono (by decide) (by decide)), o2.word (by decide) (by decide), lr1]
 
+theorem vbefore_noFrames : (vbefore fv).noFrames = true := by cases fv <;> lit_decide
+theorem vrecode_noFrames : vrecode.noFrames = true := by decide
+theorem vtable_noFrames : (vtable fv).noFrames = true := by cases fv <;> lit_decide
+
 theorem verifyEquation_main (hR : RecoverOk) (hE : VerifyEqCombOk) {s : State} (h : VerifyPre s) :
     WP isa (verifyEquation fv) s fun t => (∀ r ∈ preserved, t.gpr r = s.gpr r) ∧
       t.gpr .r0 = if Spec.Ed448.verifyEquation (bytesAt s.mem (State.addr (s.gpr .r0)) 57)
@@ -1888,16 +1923,18 @@ theorem verifyEquation_main (hR : RecoverOk) (hE : VerifyEqCombOk) {s : State} (
   obtain ⟨S, hS⟩ : ∃ S, decodeLE (bytesAt s.mem (sig + BitVec.ofNat 64 57) 57) = S := ⟨_, rfl⟩
   obtain ⟨K, hK⟩ : ∃ K, decodeLE (bytesAt s.mem ch 57) = K := ⟨_, rfl⟩
   unfold verifyEquation
-  refine WP.seq (WP.mono (vbefore_ok hR h hbase hpk hsig hch hS hK) fun s3 M₀ => ?_)
+  refine WP.seq (WP.mono (WP.keepTb (vbefore_ok hR h hbase hpk hsig hch hS hK) vbefore_noFrames h.tb)
+    fun s3 ⟨M₀, tb3⟩ => ?_)
   -- `k`'s digits, and the table.
-  refine WP.seq (WP.mono (vrecode_ok M₀.scr M₀.bits) fun s4 ⟨k4, o4, d4⟩ => ?_)
+  refine WP.seq (WP.mono (WP.keepTb (vrecode_ok M₀.scr M₀.bits) vrecode_noFrames tb3)
+    fun s4 ⟨⟨k4, o4, d4⟩, tb4⟩ => ?_)
   obtain ⟨hs4, b4, e4⟩ := M₀.coded k4 o4
-  refine WP.seq (WP.mono (vtable_ok hs4 b4 (by rw [e4]; exact congrArg Spec.Ed448.Point.Z M₀.b)
-    (by rw [e4]; exact M₀.d)) fun s5 T5 => ?_)
+  refine WP.seq (WP.mono (WP.keepTb (vtable_ok hs4 b4 (by rw [e4]; exact congrArg Spec.Ed448.Point.Z M₀.b)
+    (by rw [e4]; exact M₀.d)) vtable_noFrames tb4) fun s5 ⟨T5, tb5⟩ => ?_)
   obtain M := M₀.ready k4 o4 d4 T5
   -- The loop.
-  refine WP.seq (WP.mono (vloop_ok (s₀ := s5) M.bits M.tab
-    (fun s' h1 h2 h3 h4 h5 => M.inv h1 h2 h3 h4 h5)) fun s6 I6 => ?_)
+  refine WP.seq (WP.mono (vloop_ok (s₀ := s5) M.bits M.tab tb5.tbl tb5.sym (tb5.apart _ M.scr.wr)
+    (fun s' h1 h2 h3 h4 h5 h6 => M.inv h1 h2 h3 h4 h5 h6)) fun s6 I6 => ?_)
   -- `R` into slots 8–9.
   have hs6 := I6.scr
   obtain lx6 : ∀ i < 28, limbs s6.mem base RX i = limbs s5.mem base RX i := fun i hi =>
@@ -2014,7 +2051,7 @@ variable {fv : Bool}
 
 theorem VerifyPre.of {s : State} (h : verifyEquationLocal.pre s) : VerifyPre s :=
   ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2.1, h.2.2.2.2.2.1, h.2.2.2.2.2.2.1, h.2.2.2.2.2.2.2.1,
-    h.2.2.2.2.2.2.2.2⟩
+    h.2.2.2.2.2.2.2.2.1, h.2.2.2.2.2.2.2.2.2.1, h.2.2.2.2.2.2.2.2.2.2.1, h.2.2.2.2.2.2.2.2.2.2.2⟩
 
 theorem verifyEquation_ok (hR : RecoverOk) (hE : VerifyEqCombOk) (s : State) (hs : verifyEquationLocal.pre s) :
     ∃ t s', Exec isa (verifyEquation fv) s t s' ∧ abiPreserved s s' ∧ verifyEquationLocal.post s s' := by
@@ -2046,14 +2083,38 @@ def Ready (base : Addr) (S K : Nat) (x : State) : Prop := ∃ s pk sig A, VReady
 
 /-- A run before bit `n - 1`: the loop's invariant, from some state before the loop with the
 bits of `S`, the digits of `k` and the table. -/
-def Run (base : Addr) (S K n : Nat) (x : State) : Prop :=
+def Run (base : Addr) (S K : Nat) (T : BitVec 32) (n : Nat) (x : State) : Prop :=
   ∃ A s₀, (∀ t < 456, s₀.mem (off base (VBITS + t)) = BitVec.ofNat 8 (pairD S (vdigits K) t)) ∧
-    TabOk base A s₀.mem ∧ VInv base S K A s₀ x n
+    TabOk base A s₀.mem ∧ Tb T s₀ ∧ VInv base S K A s₀ x n
 
 /-- A run with the byte of bit `n` loaded. -/
-def Loaded (base : Addr) (S K n : Nat) (x : State) : Prop :=
+def Loaded (base : Addr) (S K : Nat) (T : BitVec 32) (n : Nat) (x : State) : Prop :=
   ∃ A s₀, (∀ t < 456, s₀.mem (off base (VBITS + t)) = BitVec.ofNat 8 (pairD S (vdigits K) t)) ∧
-    TabOk base A s₀.mem ∧ VBit base S K A s₀ x n
+    TabOk base A s₀.mem ∧ Tb T s₀ ∧ VBit base S K A s₀ x n
+
+/-- The table, kept by code without frames, in two runs. -/
+theorem RelCT.keepTb {P Q : State → State → Prop} {c : Prog isa} (T : BitVec 32) (hn : c.noFrames = true)
+    (h : RelCT isa P c Q) :
+    RelCT isa (fun a b => P a b ∧ Tb T a ∧ Tb T b) c (fun a b => Q a b ∧ Tb T a ∧ Tb T b) := by
+  intro s₁ s₂ t₁ t₂ s₁' s₂' ⟨hp, h1, h2⟩ e₁ e₂
+  obtain ⟨ht, hq⟩ := h _ _ _ _ _ _ hp e₁ e₂
+  exact ⟨ht, hq, h1.of_exec e₁ hn, h2.of_exec e₂ hn⟩
+
+/-- `ctRegs`, the table's address public too (`taintSym`). -/
+theorem ctRegsS {P : State → State → Prop} {c : Prog isa} (rs : List Reg)
+    (hp : ∀ x y, P x y → ∀ r ∈ rs, x.gpr r = y.gpr r) (hy : ∀ x y, P x y → x.syms combSym = y.syms combSym)
+    {hint : VG.Taint.Hint (taintSym [combSym]).T}
+    (hc : ((taintSym [combSym]).check (Taint.ofRegs rs) c hint).isSome = true) : CT P c (fun _ _ => True) :=
+  RelCT.taint (A := taintSym [combSym]) (Taint.ofRegs rs) (fun x y h => ⟨Taint.agree_ofRegs (hp x y h),
+    fun n hn => by rw [List.mem_singleton.mp hn]; exact hy x y h⟩) hc
+
+/-- `ctRegsS`, by the analysis of code with `umaal` (`taintSymU`). -/
+theorem ctRegsSU {P : State → State → Prop} {c : Prog isa} (rs : List Reg)
+    (hp : ∀ x y, P x y → ∀ r ∈ rs, x.gpr r = y.gpr r) (hy : ∀ x y, P x y → x.syms combSym = y.syms combSym)
+    {hint : VG.Taint.Hint (taintSymU [combSym]).T}
+    (hc : ((taintSymU [combSym]).check (Taint.ofRegs rs) c hint).isSome = true) : CT P c (fun _ _ => True) :=
+  RelCT.taint (A := taintSymU [combSym]) (Taint.ofRegs rs) (fun x y h => ⟨Taint.agree_ofRegs (hp x y h),
+    fun n hn => by rw [List.mem_singleton.mp hn]; exact hy x y h⟩) hc
 
 /-- `ctRegs`, by the analysis of the code without its offsets (`Taint.check_eraseOff`). -/
 theorem ctRegsErased {P : State → State → Prop} {c c' : Prog isa} (rs : List Reg)
@@ -2166,60 +2227,66 @@ theorem vtable_ct (base : Addr) (S K : Nat) :
 
 /-! ### The loop -/
 
-theorem counter_ct (base : Addr) (S K : Nat) :
-    CT (fun x y => Ready base S K x ∧ Ready base S K y) (.block [.movw .r11 456])
-      (fun x y => Run base S K 456 x ∧ Run base S K 456 y) := by
-  apply ctBoth
+theorem counter_ct (base : Addr) (S K : Nat) (T : BitVec 32) :
+    CT (fun x y => (Ready base S K x ∧ Ready base S K y) ∧ Tb T x ∧ Tb T y) (.block [.movw .r11 456])
+      (fun x y => Run base S K T 456 x ∧ Run base S K T 456 y) := by
+  refine (ctBoth (P := fun x => Ready base S K x ∧ Tb T x) ?_ ?_).mono
+    (fun _ _ h => ⟨⟨h.1.1, h.2.1⟩, ⟨h.1.2, h.2.2⟩⟩) (fun _ _ h => h)
   · apply ctRegs [] _ (by native_taint_decide)
     exact fun _ _ _ r hr => (List.not_mem_nil hr).elim
-  · rintro x ⟨s, pk, sig, A, M⟩
-    exact WP.mono (setCounter_ok x 456 (by decide)) fun x' ⟨h1, h2, h3, h4, h5⟩ =>
-      ⟨A, x, M.bits, M.tab, M.inv h1 h2 h3 h4 h5⟩
+  · rintro x ⟨⟨s, pk, sig, A, M⟩, tx⟩
+    exact WP.mono_syms (setCounter_ok x 456 (by decide)) fun x' ⟨h1, h2, h3, h4, h5⟩ h6 =>
+      ⟨A, x, M.bits, M.tab, tx, M.inv h1 h2 h3 h4 h5 h6⟩
 
-theorem vload_ct (base : Addr) (S K : Nat) {n : Nat} (hn : n < 456) :
-    CT (fun x y => Run base S K (n + 1) x ∧ Run base S K (n + 1) y) (.block vload)
-      (fun x y => Loaded base S K n x ∧ Loaded base S K n y) := by
+theorem vload_ct (base : Addr) (S K : Nat) (T : BitVec 32) {n : Nat} (hn : n < 456) :
+    CT (fun x y => Run base S K T (n + 1) x ∧ Run base S K T (n + 1) y) (.block vload)
+      (fun x y => Loaded base S K T n x ∧ Loaded base S K T n y) := by
   apply ctBoth
   · apply ctRegs [.r0, .r11] _ (by native_taint_decide)
     intro x y h r hr
-    obtain ⟨⟨_, _, _, _, hx⟩, ⟨_, _, _, _, hy⟩⟩ := h
+    obtain ⟨⟨_, _, _, _, _, hx⟩, ⟨_, _, _, _, _, hy⟩⟩ := h
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl
     · exact scr_agree hx.scr hy.scr
     · exact hx.r11.trans hy.r11.symm
-  · rintro x ⟨A, s₀, hb, ht, hi⟩
-    exact WP.mono (vload_ok hn hb hi) fun u hu => ⟨A, s₀, hb, ht, hu⟩
+  · rintro x ⟨A, s₀, hb, ht, tb, hi⟩
+    exact WP.mono (vload_ok hn hb hi) fun u hu => ⟨A, s₀, hb, ht, tb, hu⟩
 
-theorem vdoubleAdd_ct (base : Addr) (S K : Nat) {n : Nat} (hn : n < 456) :
-    CT (fun x y => Loaded base S K n x ∧ Loaded base S K n y) (vdoubleAdd fv)
-      (fun x y => (Run base S K n x ∧ x.z = decide (n = 0)) ∧ (Run base S K n y ∧ y.z = decide (n = 0))) := by
+theorem vdoubleAdd_ct (base : Addr) (S K : Nat) (T : BitVec 32) {n : Nat} (hn : n < 456) :
+    CT (fun x y => Loaded base S K T n x ∧ Loaded base S K T n y) (vdoubleAdd fv)
+      (fun x y => (Run base S K T n x ∧ x.z = decide (n = 0)) ∧ (Run base S K T n y ∧ y.z = decide (n = 0))) := by
   apply ctBoth
-  · obtain hp : ∀ x y, Loaded base S K n x ∧ Loaded base S K n y →
+  · obtain hp : ∀ x y, Loaded base S K T n x ∧ Loaded base S K T n y →
         ∀ r ∈ [Reg.r0, .r8, .r11], x.gpr r = y.gpr r := by
       intro x y h r hr
-      obtain ⟨⟨_, _, _, _, hx⟩, ⟨_, _, _, _, hy⟩⟩ := h
+      obtain ⟨⟨_, _, _, _, _, hx⟩, ⟨_, _, _, _, _, hy⟩⟩ := h
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl
       · exact scr_agree hx.scr hy.scr
       · exact hx.r8.trans hy.r8.symm
       · exact hx.r11.trans hy.r11.symm
+    obtain hy : ∀ x y, Loaded base S K T n x ∧ Loaded base S K T n y → x.syms combSym = y.syms combSym := by
+      intro x y h
+      obtain ⟨⟨_, _, _, _, tx, hx⟩, ⟨_, _, _, _, ty, hy⟩⟩ := h
+      rw [hx.syms, tx.sym, hy.syms, ty.sym]
     cases fv
-    · exact ctRegs [.r0, .r8, .r11] hp (by native_taint_decide)
-    · exact ctRegsU [.r0, .r8, .r11] hp (by native_taint_decide)
-  · rintro x ⟨A, s₀, hb, ht, hi⟩
-    exact WP.mono (vdoubleAdd_ok hn hb ht hi) fun u ⟨hu, hz⟩ => ⟨⟨A, s₀, hb, ht, hu⟩, hz⟩
+    · exact ctRegsS [.r0, .r8, .r11] hp hy (by native_taint_decide)
+    · exact ctRegsSU [.r0, .r8, .r11] hp hy (by native_taint_decide)
+  · rintro x ⟨A, s₀, hb, ht, tb, hi⟩
+    exact WP.mono (vdoubleAdd_ok hn hb ht tb.tbl tb.sym (tb.apart _ (by rw [← hi.regs.2.2]; exact hi.scr.wr)) hi)
+      fun u ⟨hu, hz⟩ => ⟨⟨A, s₀, hb, ht, tb, hu⟩, hz⟩
 
-theorem vloop_ct (base : Addr) (S K : Nat) :
-    CT (fun x y => Ready base S K x ∧ Ready base S K y) (vloop fv)
-      (fun x y => Run base S K 0 x ∧ Run base S K 0 y) := by
-  refine RelCT.seq (counter_ct base S K) ?_
-  refine (RelCT.loop (M := isa) (Q := fun x y => Run base S K 0 x ∧ Run base S K 0 y)
-    (fun n x y => 0 < n ∧ n ≤ 456 ∧ Run base S K n x ∧ Run base S K n y)
+theorem vloop_ct (base : Addr) (S K : Nat) (T : BitVec 32) :
+    CT (fun x y => (Ready base S K x ∧ Ready base S K y) ∧ Tb T x ∧ Tb T y) (vloop fv)
+      (fun x y => Run base S K T 0 x ∧ Run base S K T 0 y) := by
+  refine RelCT.seq (counter_ct base S K T) ?_
+  refine (RelCT.loop (M := isa) (Q := fun x y => Run base S K T 0 x ∧ Run base S K T 0 y)
+    (fun n x y => 0 < n ∧ n ≤ 456 ∧ Run base S K T n x ∧ Run base S K T n y)
     (fun n => ?_) 456).mono (fun x y h => ⟨by decide, Nat.le_refl _, h.1, h.2⟩) fun _ _ h => h
   by_cases hn : 0 < n ∧ n ≤ 456
   · obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega_using [hn]⟩
     have hm : m < 456 := by omega_using [hn]
-    refine (RelCT.seq (vload_ct base S K hm) (vdoubleAdd_ct base S K hm)).mono
+    refine (RelCT.seq (vload_ct base S K T hm) (vdoubleAdd_ct base S K T hm)).mono
       (fun x y h => ⟨h.2.2.1, h.2.2.2⟩) fun u v h => ?_
     obtain ⟨⟨ru, zu⟩, ⟨rv, zv⟩⟩ := h
     refine ⟨by show some (!u.z) = some (!v.z); rw [zu, zv], fun hf => ?_, fun ht => ?_⟩
@@ -2240,11 +2307,11 @@ theorem vloop_ct (base : Addr) (S K : Nat) :
       exact ⟨m, by omega_arith, by omega_using [hm0], by omega_using [hn], ru, rv⟩
   · exact RelCT.of_false fun x y h => hn ⟨h.1, h.2.1⟩
 
-theorem vafter_ct (base : Addr) (S K : Nat) :
-    CT (fun x y => Run base S K 0 x ∧ Run base S K 0 y) (vafter fv) (fun _ _ => True) := by
-  obtain hp : ∀ x y, Run base S K 0 x ∧ Run base S K 0 y → ∀ r ∈ [Reg.r0], x.gpr r = y.gpr r := by
+theorem vafter_ct (base : Addr) (S K : Nat) (T : BitVec 32) :
+    CT (fun x y => Run base S K T 0 x ∧ Run base S K T 0 y) (vafter fv) (fun _ _ => True) := by
+  obtain hp : ∀ x y, Run base S K T 0 x ∧ Run base S K T 0 y → ∀ r ∈ [Reg.r0], x.gpr r = y.gpr r := by
     intro x y h r hr
-    obtain ⟨⟨_, _, _, _, hx⟩, ⟨_, _, _, _, hy⟩⟩ := h
+    obtain ⟨⟨_, _, _, _, _, hx⟩, ⟨_, _, _, _, _, hy⟩⟩ := h
     rw [List.mem_singleton] at hr
     subst r
     exact scr_agree hx.scr hy.scr
@@ -2259,17 +2326,20 @@ theorem verifyEquation_ct (hR : RecoverOk) :
   have hb := (vbefore_ct (fv := fv)).wpDep
     (F := fun (σ t : State) => VMid σ (State.addr (σ.gpr .r3)) (State.addr (σ.gpr .r0)) (State.addr (σ.gpr .r1))
       (decodeLE (bytesAt σ.mem (State.addr (σ.gpr .r1) + BitVec.ofNat 64 57) 57))
-      (decodeLE (bytesAt σ.mem (State.addr (σ.gpr .r2)) 57)) t)
-    (fun s₁ s₂ h => ⟨vbefore_ok hR (VerifyPre.of h.1) rfl rfl rfl rfl rfl rfl,
-      vbefore_ok hR (VerifyPre.of h.2.1) rfl rfl rfl rfl rfl rfl⟩)
+      (decodeLE (bytesAt σ.mem (State.addr (σ.gpr .r2)) 57)) t ∧ Tb (σ.syms combSym) t)
+    (fun s₁ s₂ h => ⟨WP.keepTb (vbefore_ok hR (VerifyPre.of h.1) rfl rfl rfl rfl rfl rfl) vbefore_noFrames
+        (VerifyPre.of h.1).tb,
+      WP.keepTb (vbefore_ok hR (VerifyPre.of h.2.1) rfl rfl rfl rfl rfl rfl) vbefore_noFrames
+        (VerifyPre.of h.2.1).tb⟩)
   refine RelCT.seq (hb.mono (fun _ _ h => h)
-    (Q' := fun x y => ∃ base S K, Start base S K x ∧ Start base S K y) ?_) ?_
-  · rintro x y ⟨-, σ₁, σ₂, ⟨-, -, -, -, -, h3, -, hsig, hch⟩, f₁, f₂⟩
-    refine ⟨_, _, _, ⟨_, _, _, f₁⟩, ?_⟩
+    (Q' := fun x y => ∃ base S K T, (Start base S K x ∧ Start base S K y) ∧ Tb T x ∧ Tb T y) ?_) ?_
+  · rintro x y ⟨-, σ₁, σ₂, ⟨-, -, -, -, -, h3, -, hsig, hch, hy⟩, ⟨f₁, t₁⟩, ⟨f₂, t₂⟩⟩
+    refine ⟨_, _, _, σ₁.syms combSym, ⟨⟨_, _, _, f₁⟩, ?_⟩, t₁, by rw [hy]; exact t₂⟩
     rw [h3, ← bytesAt_drop57, hsig, bytesAt_drop57, hch]
     exact ⟨_, _, _, f₂⟩
-  · refine RelCT.exists_ fun base => RelCT.exists_ fun S => RelCT.exists_ fun K => ?_
-    exact RelCT.seq (vrecode_ct base S K) (RelCT.seq (vtable_ct base S K)
-      (RelCT.seq (vloop_ct base S K) (vafter_ct base S K)))
+  · refine RelCT.exists_ fun base => RelCT.exists_ fun S => RelCT.exists_ fun K => RelCT.exists_ fun T => ?_
+    exact RelCT.seq (RelCT.keepTb T vrecode_noFrames (vrecode_ct base S K))
+      (RelCT.seq (RelCT.keepTb T vtable_noFrames (vtable_ct base S K))
+      (RelCT.seq (vloop_ct base S K T) (vafter_ct base S K T)))
 
 end VG.Proof.Ed448.Arm
