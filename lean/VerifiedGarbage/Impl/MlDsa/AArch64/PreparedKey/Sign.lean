@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.MlDsa.AArch64.PreparedKey.Copy
+public import VerifiedGarbage.Impl.StackScratch.AArch64
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Sign.CachedLoop
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Sign.Three
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Sign.OptimizedPairedChecks
@@ -38,16 +39,16 @@ def core (c : Impl.Sha3.AArch64.Callee) (P : Prims) (p : Params) : Prog isa :=
 /-- `x5` is the optional cache pointer; `x6` is its public slice length.
 The original ABI's `x21` and `x22` are saved outside the existing workspace. -/
 def withCache (c : Impl.Sha3.AArch64.Callee) (P : Prims) (p : Params) : Prog isa :=
-  .frame (.push .x21)
-    (.frame (.push .x22)
+  Impl.StackScratch.AArch64.saving .x21
+    (Impl.StackScratch.AArch64.saving .x22
       (.seq (.block [.addImm .x .x21 .x5 0, .addImm .x .x22 .x6 0])
-        (core c P p)) (.pop .x22)) (.pop .x21)
+        (core c P p)))
 
 def entry (name : String) (code : Prog isa) (p : Params) (prepared : Bool) : Prog isa :=
-  .frame (.push .x30)
+  Impl.StackScratch.AArch64.saving .x30
     (.seq (.block (if prepared then
       lea .x5 .x0 p.skLen ++ movV .x6 (1024 * (p.ℓ + 2 * p.k))
-      else [.addImm .x .x5 .x0 0] ++ movV .x6 0)) (.call name code)) (.pop .x30)
+      else [.addImm .x .x5 .x0 0] ++ movV .x6 0)) (.call name code))
 
 end Sign
 end VG.Impl.MlDsa.AArch64.PreparedKey

@@ -1862,10 +1862,10 @@ theorem withCache_correct (v : VG.Proof.Sha3.AArch64.Permutation) {p : Params} (
   obtain main : WP isa (Impl.MlDsa.AArch64.PreparedKey.Sign.withCache v.callee (primsWith v.callee) p) σ
       fun t => abiPreserved σ t ∧ (signWithCacheContract p (abi.withConsts pairedSignRootConsts) 80).post σ t := by
     unfold Impl.MlDsa.AArch64.PreparedKey.Sign.withCache
-    refine WP.frameReg g0.1 g0.2 ?_ (by
-      simpa only [Code.aarch64Depth, Instr.frameUnits, Nat.zero_max] using hd.1)
-    refine WP.frameReg g1.1 g1.2 ?_ (by
-      simpa only [Code.aarch64Depth, Nat.zero_max] using hd.2)
+    refine WP.saving g0.1 g0.2 ?_ (by
+      simpa only [Impl.StackScratch.AArch64.saving, Code.aarch64Depth, Instr.frameUnits, Nat.zero_max, Nat.max_zero] using hd.1)
+    refine WP.saving g1.1 g1.2 ?_ (by
+      simpa only [Impl.StackScratch.AArch64.saving, Code.aarch64Depth, Instr.frameUnits, Nat.zero_max, Nat.max_zero] using hd.2)
     refine WP.seq (WP.mono_syms (metadata_setup (signInner σ)) fun s ⟨hs, h21, h22⟩ hy => ?_)
     obtain ⟨hcore, roots, paired, cache, hkey, hmu, hrnd, e3⟩ :=
       setup_sign_inputs hp hpre hs h21 h22 hy
@@ -2579,10 +2579,10 @@ theorem verify_withCache_correct (v : VG.Proof.Sha3.AArch64.Permutation) {p : Pa
       (VG.Impl.MlDsa.AArch64.KeyGen.primsWith v.callee) p) σ
       fun t => abiPreserved σ t ∧ (verifyWithCacheContract p (Verify.OptimizedSelected.selectedAbi) 80).post σ t := by
     unfold Impl.MlDsa.AArch64.PreparedKey.Verify.withCache
-    refine WP.frameReg g0.1 g0.2 ?_ (by
-      simpa only [Code.aarch64Depth, Instr.frameUnits, Nat.zero_max] using hd.1)
-    refine WP.frameReg g1.1 g1.2 ?_ (by
-      simpa only [Code.aarch64Depth, Nat.zero_max] using hd.2)
+    refine WP.saving g0.1 g0.2 ?_ (by
+      simpa only [Impl.StackScratch.AArch64.saving, Code.aarch64Depth, Instr.frameUnits, Nat.zero_max, Nat.max_zero] using hd.1)
+    refine WP.saving g1.1 g1.2 ?_ (by
+      simpa only [Impl.StackScratch.AArch64.saving, Code.aarch64Depth, Instr.frameUnits, Nat.zero_max, Nat.max_zero] using hd.2)
     refine WP.seq (WP.mono_syms (verify_metadata_setup (signInner σ)) fun s ⟨hs, h21, h22⟩ hy => ?_)
     obtain ⟨hcore, hpk, hmu, hsig⟩ := setup_verify_inputs hp hpre hs h21 h22 hy
     obtain ⟨tr, t, he, habi, hpost⟩ := verify_core_correct v hp s hcore
@@ -2856,18 +2856,18 @@ theorem sign_withCache_dle (v : VG.Proof.Sha3.AArch64.Permutation) {p : Params}
     (hp : Sign.Ok3 p) : Message.DLe 5
       (Impl.MlDsa.AArch64.PreparedKey.Sign.withCache v.callee (Sign.primsWith v.callee) p) := by
   obtain hd := (core_dle v hp).le
-  exact ⟨by simpa only [Impl.MlDsa.AArch64.PreparedKey.Sign.withCache,
+  exact ⟨by simpa only [Impl.MlDsa.AArch64.PreparedKey.Sign.withCache, Impl.StackScratch.AArch64.saving, Nat.max_zero,
     Code.aarch64Depth, Nat.zero_max, Instr.frameUnits] using Nat.add_le_add_right hd 2, by
-    simp only [Impl.MlDsa.AArch64.PreparedKey.Sign.withCache, Code.all, (core_dle v hp).nd, Bool.and_true]
+    simp only [Impl.MlDsa.AArch64.PreparedKey.Sign.withCache, Impl.StackScratch.AArch64.saving, Code.all, (core_dle v hp).nd, Bool.and_true]
     rfl⟩
 
 theorem verify_withCache_dle (v : VG.Proof.Sha3.AArch64.Permutation) (p : Params) : Message.DLe 5
       (Impl.MlDsa.AArch64.PreparedKey.Verify.withCache v.callee
         (VG.Impl.MlDsa.AArch64.KeyGen.primsWith v.callee) p) := by
   obtain hd := (verify_core_dle v p).le
-  exact ⟨by simpa only [Impl.MlDsa.AArch64.PreparedKey.Verify.withCache,
+  exact ⟨by simpa only [Impl.MlDsa.AArch64.PreparedKey.Verify.withCache, Impl.StackScratch.AArch64.saving, Nat.max_zero,
     Code.aarch64Depth, Nat.zero_max, Instr.frameUnits] using Nat.add_le_add_right hd 2, by
-    simp only [Impl.MlDsa.AArch64.PreparedKey.Verify.withCache, Code.all, (verify_core_dle v p).nd,
+    simp only [Impl.MlDsa.AArch64.PreparedKey.Verify.withCache, Impl.StackScratch.AArch64.saving, Code.all, (verify_core_dle v p).nd,
       Bool.and_true]
     rfl⟩
 
@@ -3550,8 +3550,8 @@ theorem verify_entry_constants_correct {p : Params} (hp : Sign.Ok3 p) {name : St
   obtain main : WP isa (Impl.MlDsa.AArch64.PreparedKey.Verify.entry name code p prepared) σ
       fun t => abiPreserved σ t ∧ (rawVerifyK p prepared (abi.withConsts signRootConsts)).post σ t := by
     unfold Impl.MlDsa.AArch64.PreparedKey.Verify.entry
-    refine WP.frameReg (Nat.le_trans (by decide) layout.1) guard ?_ (by
-      simpa only [Code.aarch64Depth, Nat.zero_max] using depth)
+    refine WP.saving (Nat.le_trans (by decide) layout.1) guard ?_ (by
+      simpa only [Impl.StackScratch.AArch64.saving, Code.aarch64Depth, Instr.frameUnits, Nat.zero_max, Nat.max_zero] using depth)
     change WP isa (.seq (.block (operationSetup p false prepared)) (.call name code)) (pushState .x30 σ) _
     refine WP.seq (WP.mono_syms (operationSetup_ok p false prepared (pushState .x30 σ)) fun s hs sy => ?_)
     obtain hc := verify_entry_constants_covers pre hs.1 sy hs.2.1 hs.2.2
@@ -4125,8 +4125,8 @@ theorem sign_entry_correct {p : Params} (hp : Ok3 p) {name : String}
   obtain main : WP isa (Impl.MlDsa.AArch64.PreparedKey.Sign.entry name code p prepared) σ
       fun t => abiPreserved σ t ∧ (rawSignK p prepared (abi.withConsts pairedSignRootConsts)).post σ t := by
     unfold Impl.MlDsa.AArch64.PreparedKey.Sign.entry
-    refine WP.frameReg (Nat.le_trans (by decide) layout.1) guard ?_ (by
-      simpa only [Code.aarch64Depth, Nat.zero_max] using depth)
+    refine WP.saving (Nat.le_trans (by decide) layout.1) guard ?_ (by
+      simpa only [Impl.StackScratch.AArch64.saving, Code.aarch64Depth, Instr.frameUnits, Nat.zero_max, Nat.max_zero] using depth)
     change WP isa (.seq (.block (operationSetup p true prepared)) (.call name code)) (pushState .x30 σ) _
     refine WP.seq (WP.mono_syms (operationSetup_ok p true prepared (pushState .x30 σ)) fun s hs sy => ?_)
     obtain hc := sign_entry_constants_covers pre hs.1 sy hs.2.1 hs.2.2

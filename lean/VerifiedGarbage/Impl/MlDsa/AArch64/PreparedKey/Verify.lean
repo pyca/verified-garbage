@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.MlDsa.AArch64.PreparedKey.Copy
+public import VerifiedGarbage.Impl.StackScratch.AArch64
 public import VerifiedGarbage.Impl.MlDsa.AArch64.KeyGen.Prims
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Verify.Optimized
 
@@ -40,22 +41,22 @@ def core (c : Impl.Sha3.AArch64.Callee) (P : Prims) (p : Params) (via : Bool := 
   .seq (.block (muIn ++ pro)) (.seq (body c P p via d) (.block epi))
 
 def withCache (c : Impl.Sha3.AArch64.Callee) (P : Prims) (p : Params) : Prog isa :=
-  .frame (.push .x21) (.frame (.push .x22)
+  Impl.StackScratch.AArch64.saving .x21 (Impl.StackScratch.AArch64.saving .x22
     (.seq (.block [.addImm .x .x21 .x4 0, .addImm .x .x22 .x5 0])
-      (core c P p)) (.pop .x22)) (.pop .x21)
+      (core c P p)))
 
 /-- `withCache`, calling the functions of the sponge and the samplers by
 their addresses, which the caller of `entry` leaves at the bottom of its
 frame (`Fn.verifyAddrs`): `entry` pushes 16 bytes and this code 32 more
 before it calls them. -/
 def withCacheS (c : Impl.Sha3.AArch64.Callee) (P : Prims) (p : Params) : Prog isa :=
-  .frame (.push .x21) (.frame (.push .x22)
+  Impl.StackScratch.AArch64.saving .x21 (Impl.StackScratch.AArch64.saving .x22
     (.seq (.block [.addImm .x .x21 .x4 0, .addImm .x .x22 .x5 0])
-      (core c P p true 48)) (.pop .x22)) (.pop .x21)
+      (core c P p true 48)))
 
 def entry (name : String) (code : Prog isa) (p : Params) (prepared : Bool) : Prog isa :=
-  .frame (.push .x30)
+  Impl.StackScratch.AArch64.saving .x30
     (.seq (.block (if prepared then lea .x4 .x0 p.pkLen ++ movV .x5 (1024 * p.k)
-      else [.addImm .x .x4 .x0 0] ++ movV .x5 0)) (.call name code)) (.pop .x30)
+      else [.addImm .x .x4 .x0 0] ++ movV .x5 0)) (.call name code))
 
 end VG.Impl.MlDsa.AArch64.PreparedKey.Verify
