@@ -313,7 +313,7 @@ j 284f
 29:
 24:
 .base64 "AzQLCIM0iwgDOQsJgzmLCQM6CwqDOosKgzsLCwM8iwuDPAsMAz2LDIM9Cw2DMIsNAzsLDoKA"
-.p2align 4
+.p2align 6
 .option pop"#,
         vg_bignum_pow_win = sym crate::dsa::vg_bignum_pow_win::vg_bignum_pow_win,
     )

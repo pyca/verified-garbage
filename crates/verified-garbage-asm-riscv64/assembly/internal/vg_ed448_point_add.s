@@ -8674,5 +8674,5 @@ vg_ed448_point_add:
 	sd a2, 544(a3)
 	sd a4, 552(a3)
 	ret
-	.p2align 4
+	.p2align 6
 	.option pop

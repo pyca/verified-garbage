@@ -100,7 +100,7 @@ j 215f
 bnez t2, 223b
 215:
 .base64 "gUIBRYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
-.p2align 4
+.p2align 6
 .option pop"#,
     )
 }
@@ -172,7 +172,7 @@ bnez t4, 29b
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 210b
 .base64 "IzBTACM0UwAjOFMAIzxTABMBAUIBRYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
-.p2align 4
+.p2align 6
 .option pop"#,
         vg_triple_des_transpose = sym super::triple_des::vg_triple_des_transpose::vg_triple_des_transpose,
         vg_triple_des_pass_encrypt = sym super::triple_des::vg_triple_des_pass_encrypt::vg_triple_des_pass_encrypt,
@@ -247,7 +247,7 @@ bnez t4, 29b
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 210b
 .base64 "IzBTACM0UwAjOFMAIzxTABMBAUIBRYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
-.p2align 4
+.p2align 6
 .option pop"#,
         vg_triple_des_transpose = sym super::triple_des::vg_triple_des_transpose::vg_triple_des_transpose,
         vg_triple_des_pass_decrypt = sym super::triple_des::vg_triple_des_pass_decrypt::vg_triple_des_pass_decrypt,

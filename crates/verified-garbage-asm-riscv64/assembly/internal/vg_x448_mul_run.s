@@ -690,5 +690,5 @@ vg_x448_mul_run:
 	sd a2, 40(t2)
 	sd a4, 48(t2)
 	ret
-	.p2align 4
+	.p2align 6
 	.option pop

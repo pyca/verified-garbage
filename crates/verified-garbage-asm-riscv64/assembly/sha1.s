@@ -69,7 +69,7 @@ vg_sha1_init:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
-	.p2align 4
+	.p2align 6
 	.option pop
 
 vg_sha1_update:
@@ -218,7 +218,7 @@ vg_sha1_update:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
-	.p2align 4
+	.p2align 6
 	.option pop
 
 vg_sha1_finalize:
@@ -423,7 +423,7 @@ vg_sha1_finalize:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
-	.p2align 4
+	.p2align 6
 	.option pop
 
 vg_sha1_digest:
@@ -515,5 +515,5 @@ vg_sha1_digest:
 	addi t6, zero, 0
 	addi a0, zero, 0
 	ret
-	.p2align 4
+	.p2align 6
 	.option pop

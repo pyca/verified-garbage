@@ -4242,5 +4242,5 @@ vg_sm3_compress:
 20:
 	ld s0, 64(a3)
 	ret
-	.p2align 4
+	.p2align 6
 	.option pop

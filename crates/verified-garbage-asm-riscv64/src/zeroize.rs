@@ -43,7 +43,7 @@ beqz t1, 26f
 bnez t1, 27b
 26:
 .base64 "goA="
-.p2align 4
+.p2align 6
 .option pop"#,
     )
 }

@@ -127,7 +127,7 @@ vg_sm4_gcm_init:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
-	.p2align 4
+	.p2align 6
 	.option pop
 
 vg_sm4_gcm_seal:
@@ -775,7 +775,7 @@ vg_sm4_gcm_seal:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
-	.p2align 4
+	.p2align 6
 	.option pop
 
 vg_sm4_gcm_open:
@@ -1461,7 +1461,7 @@ vg_sm4_gcm_open:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
-	.p2align 4
+	.p2align 6
 	.option pop
 
 vg_sm4_gcm_stream_encrypt:
@@ -1746,7 +1746,7 @@ vg_sm4_gcm_stream_encrypt:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
-	.p2align 4
+	.p2align 6
 	.option pop
 
 vg_sm4_gcm_stream_decrypt:
@@ -2031,7 +2031,7 @@ vg_sm4_gcm_stream_decrypt:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
-	.p2align 4
+	.p2align 6
 	.option pop
 
 vg_sm4_gcm_stream_finish:
@@ -2260,7 +2260,7 @@ vg_sm4_gcm_stream_finish:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
-	.p2align 4
+	.p2align 6
 	.option pop
 
 vg_sm4_gcm_stream_verify:
@@ -2518,5 +2518,5 @@ vg_sm4_gcm_stream_verify:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
-	.p2align 4
+	.p2align 6
 	.option pop

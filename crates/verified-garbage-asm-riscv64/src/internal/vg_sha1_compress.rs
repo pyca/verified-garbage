@@ -34,7 +34,7 @@ j 25f
 bnez a2, 21b
 20:
 .base64 "goA="
-.p2align 4
+.p2align 6
 .option pop"#,
     )
 }

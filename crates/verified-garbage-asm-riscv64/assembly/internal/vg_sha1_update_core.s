@@ -116,5 +116,5 @@ vg_sha1_update_core:
 	ld s2, 96(s2)
 	addi sp, sp, 144
 	ret
-	.p2align 4
+	.p2align 6
 	.option pop

@@ -113,5 +113,5 @@ vg_mldsa_sample_in_ball:
 	ld s10, 2024(s11)
 	ld s11, 2032(s11)
 	ret
-	.p2align 4
+	.p2align 6
 	.option pop

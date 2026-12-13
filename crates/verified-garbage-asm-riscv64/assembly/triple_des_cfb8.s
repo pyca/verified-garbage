@@ -148,7 +148,7 @@ vg_triple_des_cfb8_encrypt:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
-	.p2align 4
+	.p2align 6
 	.option pop
 
 vg_triple_des_cfb8_decrypt:
@@ -295,5 +295,5 @@ vg_triple_des_cfb8_decrypt:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
-	.p2align 4
+	.p2align 6
 	.option pop

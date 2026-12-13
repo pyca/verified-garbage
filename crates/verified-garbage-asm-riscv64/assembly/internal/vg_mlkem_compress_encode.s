@@ -159,5 +159,5 @@ vg_mlkem_compress_encode:
 	bnez t1, 26b
 21:
 	ret
-	.p2align 4
+	.p2align 6
 	.option pop

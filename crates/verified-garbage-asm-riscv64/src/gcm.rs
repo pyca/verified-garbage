@@ -34,7 +34,7 @@ bnez t2, 20b
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 21b
 .base64 "EwEBIEEBEwEBfwFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
-.p2align 4
+.p2align 6
 .option pop"#,
         vg_aes_expand_key_scratch = sym super::aes::vg_aes_expand_key_scratch::vg_aes_expand_key_scratch,
         vg_aes_ctr32 = sym super::aes::vg_aes_ctr32::vg_aes_ctr32,
@@ -123,7 +123,7 @@ bnez t2, 215b
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 216b
 .base64 "CoNZcQqDIzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwIjMFMEIzRTBCM4UwQjPFMEIzBTBiM0UwZlYUEBEwEBf0EBEwEBf4FFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU8BRYKA"
-.p2align 4
+.p2align 6
 .option pop"#,
         vg_ghash = sym super::aes_gcm_siv::vg_ghash::vg_ghash,
     )
@@ -192,7 +192,7 @@ bnez t2, 211b
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 212b
 .base64 "CoNZcQqDIzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwIjMFMEIzRTBCM4UwQjPFMEIzBTBiM0UwZlYUEBEwEBf0EBEwEBf4FFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU8BRYKA"
-.p2align 4
+.p2align 6
 .option pop"#,
         vg_ghash = sym super::aes_gcm_siv::vg_ghash::vg_ghash,
     )
@@ -228,7 +228,7 @@ bnez a2, 21b
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 22b
 .base64 "CoNBARMBAX+BRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPAUWCgA=="
-.p2align 4
+.p2align 6
 .option pop"#,
     )
 }
@@ -347,7 +347,7 @@ bnez t2, 226b
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 227b
 .base64 "CoMJYUEBEwEBf0EBEwEBf4FFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU8BRYKA"
-.p2align 4
+.p2align 6
 .option pop"#,
         vg_aes_ctr32_bs_to = sym super::aes::vg_aes_ctr32_bs_to::vg_aes_ctr32_bs_to,
         vg_aes_ctr32_bs = sym super::aes::vg_aes_ctr32_bs::vg_aes_ctr32_bs,
@@ -470,7 +470,7 @@ bnez t2, 226b
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 227b
 .base64 "CoMJYUEBEwEBf0EBEwEBf4FFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU8BRYKA"
-.p2align 4
+.p2align 6
 .option pop"#,
         vg_ghash = sym super::aes_gcm_siv::vg_ghash::vg_ghash,
         vg_aes_ctr32_bs_to = sym super::aes::vg_aes_ctr32_bs_to::vg_aes_ctr32_bs_to,
@@ -526,7 +526,7 @@ bnez t2, 24b
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 25b
 .base64 "CoNZcQqDIzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwIjMFMEIzRTBCM4UwQjPFMEIzBTBiM0UwZlYUEBEwEBf0EBEwEBf4FFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU8BRYKA"
-.p2align 4
+.p2align 6
 .option pop"#,
         vg_ghash = sym super::aes_gcm_siv::vg_ghash::vg_ghash,
         vg_aes_ctr32_bs = sym super::aes::vg_aes_ctr32_bs::vg_aes_ctr32_bs,
@@ -613,7 +613,7 @@ bnez t2, 214b
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 215b
 .base64 "CoMJYUEBEwEBf0EBEwEBf4FFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU8BJYKA"
-.p2align 4
+.p2align 6
 .option pop"#,
         vg_ghash = sym super::aes_gcm_siv::vg_ghash::vg_ghash,
         vg_aes_ctr32_bs = sym super::aes::vg_aes_ctr32_bs::vg_aes_ctr32_bs,
@@ -864,7 +864,7 @@ bnez t2, 261b
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 262b
 .base64 "IzBTACM0UwAKg0lhQQETAQF/QQETAQF/gUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BTwElgoA="
-.p2align 4
+.p2align 6
 .option pop"#,
         vg_ghash = sym super::aes_gcm_siv::vg_ghash::vg_ghash,
         vg_aes_ctr32_bs = sym super::aes::vg_aes_ctr32_bs::vg_aes_ctr32_bs,
@@ -1128,7 +1128,7 @@ bnez t2, 265b
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 266b
 .base64 "IzBTACM0UwAjOFMAIzxTAAqDDWFBARMBAX9BARMBAX+BRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPASWCgA=="
-.p2align 4
+.p2align 6
 .option pop"#,
         vg_ghash = sym super::aes_gcm_siv::vg_ghash::vg_ghash,
         vg_aes_ctr32_bs = sym super::aes::vg_aes_ctr32_bs::vg_aes_ctr32_bs,
@@ -1356,7 +1356,7 @@ bnez t2, 253b
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 254b
 .base64 "IzBTACM0UwAjOFMAIzxTAAqDDWFBARMBAX9BARMBAX+BRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPAUWCgA=="
-.p2align 4
+.p2align 6
 .option pop"#,
         vg_ghash = sym super::aes_gcm_siv::vg_ghash::vg_ghash,
         vg_aes_ctr32_bs_to = sym super::aes::vg_aes_ctr32_bs_to::vg_aes_ctr32_bs_to,
@@ -1630,7 +1630,7 @@ bnez t2, 267b
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 268b
 .base64 "IzBTACM0UwAjOFMAIzxTAAqDEwEBKkEBEwEBf4FFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU8BRYKA"
-.p2align 4
+.p2align 6
 .option pop"#,
         vg_ghash_prepared = sym super::gcm::vg_ghash_prepared::vg_ghash_prepared,
         vg_aes_ctr32_bs_to = sym super::aes::vg_aes_ctr32_bs_to::vg_aes_ctr32_bs_to,

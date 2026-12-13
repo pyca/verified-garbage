@@ -3799,5 +3799,5 @@ vg_aes_ctr32:
 	ld s10, 400(a5)
 	ld s11, 408(a5)
 	ret
-	.p2align 4
+	.p2align 6
 	.option pop

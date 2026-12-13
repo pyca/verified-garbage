@@ -1050,5 +1050,5 @@ vg_p521u_pack_mod_p:
 	sd a2, 64(t2)
 21:
 	ret
-	.p2align 4
+	.p2align 6
 	.option pop

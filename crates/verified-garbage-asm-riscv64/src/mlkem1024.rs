@@ -23,7 +23,7 @@ pub(crate) unsafe extern "C" fn vg_mlkem1024_check_ek(ek: *const [u8; 1568]) -> 
 .base64 "g0YVAPIW0ZIDRwUAupYzh9dAfZM6loNGFQCRggNHJQASB7qWM4fXQH2TOpYNBf0V"
 bnez a1, 20b
 .base64 "gUaRjv2SBUUVjYFCASWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPgoA="
-.p2align 4
+.p2align 6
 .option pop"#,
     )
 }
@@ -60,7 +60,7 @@ call {vg_zeroize}
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 20b
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCEwEBSwElgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
-.p2align 4
+.p2align 6
 .option pop"#,
         vg_mlkem1024_encaps_body = sym super::mlkem1024::vg_mlkem1024_encaps_body::vg_mlkem1024_encaps_body,
         vg_zeroize = sym super::zeroize::vg_zeroize,
@@ -101,7 +101,7 @@ call {vg_zeroize}
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 20b
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCEwEBSwElgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
-.p2align 4
+.p2align 6
 .option pop"#,
         vg_mlkem1024_encaps_h_body = sym super::mlkem1024::vg_mlkem1024_encaps_h_body::vg_mlkem1024_encaps_h_body,
         vg_zeroize = sym super::zeroize::vg_zeroize,
@@ -139,7 +139,7 @@ call {vg_zeroize}
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 20b
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCEwEBSwElgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
-.p2align 4
+.p2align 6
 .option pop"#,
         vg_mlkem1024_keygen_body = sym super::mlkem1024::vg_mlkem1024_keygen_body::vg_mlkem1024_keygen_body,
         vg_zeroize = sym super::zeroize::vg_zeroize,
@@ -176,7 +176,7 @@ call {vg_zeroize}
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 20b
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCEwEBSwElgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
-.p2align 4
+.p2align 6
 .option pop"#,
         vg_mlkem1024_decaps_body = sym super::mlkem1024::vg_mlkem1024_decaps_body::vg_mlkem1024_decaps_body,
         vg_zeroize = sym super::zeroize::vg_zeroize,

@@ -24,7 +24,7 @@ j 21f
 .base64 "s4K1ApoCE4N1ABNTMwCTE/MAmpMTHpMAIzBVACM0ZQAjOHUAIzzFAQVF"
 21:
 .base64 "gUIBJYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
-.p2align 4
+.p2align 6
 .option pop"#,
     )
 }
@@ -50,7 +50,7 @@ j 21f
 .base64 "kwMACCMwdQAjNHUADOkM7QVF"
 21:
 .base64 "gUIBJYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
-.p2align 4
+.p2align 6
 .option pop"#,
     )
 }
@@ -219,7 +219,7 @@ j 218f
 218:
 27:
 .base64 "AzQLCIM0iwgDOQsJgzmLCQM6CwqDOosKgzsLCwM8iwuDPAsMAz2LDIM9Cw2DMIsNAzsLDoFCASWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPgoA="
-.p2align 4
+.p2align 6
 .option pop"#,
         vg_bignum_pow_win = sym super::dsa::vg_bignum_pow_win::vg_bignum_pow_win,
     )
@@ -620,7 +620,7 @@ j 231f
 .base64 "BUU="
 231:
 .base64 "gUIBJYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
-.p2align 4
+.p2align 6
 .option pop"#,
         vg_bignum_pow_win = sym super::dsa::vg_bignum_pow_win::vg_bignum_pow_win,
         VG_FFDH_VETTED_GROUPS_RISCV = sym super::consts::VG_FFDH_VETTED_GROUPS_RISCV,
@@ -771,7 +771,7 @@ bnez t5, 230b
 .base64 "BUUzdZUB"
 27:
 .base64 "AzQLCIM0iwgDOQsJgzmLCQM6CwqDOosKgzsLCwM8iwuDPAsMAz2LDIM9Cw2DMIsNAzsLDoFCASWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPgoA="
-.p2align 4
+.p2align 6
 .option pop"#,
         vg_bignum_pow_win = sym super::dsa::vg_bignum_pow_win::vg_bignum_pow_win,
     )
@@ -967,7 +967,7 @@ bnez t5, 243b
 219:
 27:
 .base64 "AzQLCIM0iwgDOQsJgzmLCQM6CwqDOosKgzsLCwM8iwuDPAsMAz2LDIM9Cw2DMIsNAzsLDoFCASWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPgoA="
-.p2align 4
+.p2align 6
 .option pop"#,
         vg_bignum_pow_win = sym super::dsa::vg_bignum_pow_win::vg_bignum_pow_win,
     )
@@ -1167,7 +1167,7 @@ j 219f
 219:
 27:
 .base64 "AzQLCIM0iwgDOQsJgzmLCQM6CwqDOosKgzsLCwM8iwuDPAsMAz2LDIM9Cw2DMIsNAzsLDoFCASWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPgoA="
-.p2align 4
+.p2align 6
 .option pop"#,
         vg_bignum_pow_win = sym super::dsa::vg_bignum_pow_win::vg_bignum_pow_win,
     )
@@ -1562,7 +1562,7 @@ bnez t2, 283b
 .base64 "BUU="
 237:
 .base64 "AzQLCIM0iwgDOQsJgzmLCQM6CwqDOosKgzsLCwM8iwuDPAsMAz2LDIM9Cw0DO4sNgUIBJYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
-.p2align 4
+.p2align 6
 .option pop"#,
         VG_FFDH_VETTED_GROUPS_RISCV = sym super::consts::VG_FFDH_VETTED_GROUPS_RISCV,
     )
@@ -1669,7 +1669,7 @@ bnez t1, 220b
 .base64 "gzIEB/ES"
 beqz t0, 20b
 .base64 "omBBAYMyhAcDM4QFKHgjsGIAAHCBQjlxCoMjMFMAIzRTACM4UwAjPFMAIzBTAiM0UwIjOFMCIzxTAiFhASWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPgoA="
-.p2align 4
+.p2align 6
 .option pop"#,
         vg_ffdh_generate_key_cached = sym super::ffdh::vg_ffdh_generate_key_cached::vg_ffdh_generate_key_cached,
     )
@@ -1739,7 +1739,7 @@ beqz t0, 20b
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 211b
 .base64 "CWEBJYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
-.p2align 4
+.p2align 6
 .option pop"#,
         vg_ffdh_parameter_candidate_sieved = sym super::ffdh::vg_ffdh_parameter_candidate_sieved::vg_ffdh_parameter_candidate_sieved,
     )

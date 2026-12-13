@@ -2028,7 +2028,7 @@ vg_idea_ofb:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
-	.p2align 4
+	.p2align 6
 	.option pop
 
 vg_idea_ofb_final:
@@ -4093,5 +4093,5 @@ vg_idea_ofb_final:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
-	.p2align 4
+	.p2align 6
 	.option pop

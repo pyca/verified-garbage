@@ -20,5 +20,5 @@ vg_aes_xts_decrypt:
 	ld ra, 16(t0)
 	ld s1, 24(t0)
 	ret
-	.p2align 4
+	.p2align 6
 	.option pop

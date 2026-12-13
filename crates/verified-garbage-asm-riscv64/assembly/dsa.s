@@ -1895,7 +1895,7 @@ vg_dsa_derive_key:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
-	.p2align 4
+	.p2align 6
 	.option pop
 
 vg_dsa_validate_private_key:
@@ -3763,7 +3763,7 @@ vg_dsa_validate_private_key:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
-	.p2align 4
+	.p2align 6
 	.option pop
 
 vg_dsa_sign_random_prevalidated:
@@ -4020,7 +4020,7 @@ vg_dsa_sign_random_prevalidated:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
-	.p2align 4
+	.p2align 6
 	.option pop
 
 vg_dsa_generate_key:
@@ -4285,7 +4285,7 @@ vg_dsa_generate_key:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
-	.p2align 4
+	.p2align 6
 	.option pop
 
 vg_dsa_validate_public_key:
@@ -5951,7 +5951,7 @@ vg_dsa_validate_public_key:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
-	.p2align 4
+	.p2align 6
 	.option pop
 
 vg_dsa_verify_prevalidated:
@@ -12098,7 +12098,7 @@ vg_dsa_verify_prevalidated:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
-	.p2align 4
+	.p2align 6
 	.option pop
 
 vg_dsa_parameter_search_init:
@@ -12169,7 +12169,7 @@ vg_dsa_parameter_search_init:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
-	.p2align 4
+	.p2align 6
 	.option pop
 
 vg_dsa_parameter_search:
@@ -17546,5 +17546,5 @@ vg_dsa_parameter_search:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
-	.p2align 4
+	.p2align 6
 	.option pop

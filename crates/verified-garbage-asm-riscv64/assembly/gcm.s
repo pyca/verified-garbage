@@ -108,7 +108,7 @@ vg_aes_gcm_init:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
-	.p2align 4
+	.p2align 6
 	.option pop
 
 vg_aes_gcm_stream_init:
@@ -421,7 +421,7 @@ vg_aes_gcm_stream_init:
 	addi t6, zero, 0
 	addi a0, zero, 0
 	ret
-	.p2align 4
+	.p2align 6
 	.option pop
 
 vg_aes_gcm_stream_aad:
@@ -603,7 +603,7 @@ vg_aes_gcm_stream_aad:
 	addi t6, zero, 0
 	addi a0, zero, 0
 	ret
-	.p2align 4
+	.p2align 6
 	.option pop
 
 vg_aes_gcm_bitslice:
@@ -1150,7 +1150,7 @@ vg_aes_gcm_bitslice:
 	addi t6, zero, 0
 	addi a0, zero, 0
 	ret
-	.p2align 4
+	.p2align 6
 	.option pop
 
 vg_aes_gcm_stream_encrypt_bitsliced:
@@ -1443,7 +1443,7 @@ vg_aes_gcm_stream_encrypt_bitsliced:
 	addi t6, zero, 0
 	addi a0, zero, 0
 	ret
-	.p2align 4
+	.p2align 6
 	.option pop
 
 vg_aes_gcm_stream_decrypt_bitsliced:
@@ -1736,7 +1736,7 @@ vg_aes_gcm_stream_decrypt_bitsliced:
 	addi t6, zero, 0
 	addi a0, zero, 0
 	ret
-	.p2align 4
+	.p2align 6
 	.option pop
 
 vg_aes_gcm_stream_finish_bitsliced:
@@ -1970,7 +1970,7 @@ vg_aes_gcm_stream_finish_bitsliced:
 	addi t6, zero, 0
 	addi a0, zero, 0
 	ret
-	.p2align 4
+	.p2align 6
 	.option pop
 
 vg_aes_gcm_stream_verify_bitsliced:
@@ -2237,7 +2237,7 @@ vg_aes_gcm_stream_verify_bitsliced:
 	addi t6, zero, 0
 	addiw a0, a0, 0
 	ret
-	.p2align 4
+	.p2align 6
 	.option pop
 
 vg_aes_gcm_open_bitsliced:
@@ -2943,7 +2943,7 @@ vg_aes_gcm_open_bitsliced:
 	addi t6, zero, 0
 	addiw a0, a0, 0
 	ret
-	.p2align 4
+	.p2align 6
 	.option pop
 
 vg_aes_gcm_open_to_bitsliced:
@@ -3681,7 +3681,7 @@ vg_aes_gcm_open_to_bitsliced:
 	addi t6, zero, 0
 	addiw a0, a0, 0
 	ret
-	.p2align 4
+	.p2align 6
 	.option pop
 
 vg_aes_gcm_seal_gather_bitsliced:
@@ -4428,7 +4428,7 @@ vg_aes_gcm_seal_gather_bitsliced:
 	addi t6, zero, 0
 	addi a0, zero, 0
 	ret
-	.p2align 4
+	.p2align 6
 	.option pop
 
 vg_aes_gcm_seal_contiguous_bitsliced:
@@ -5339,5 +5339,5 @@ vg_aes_gcm_seal_contiguous_bitsliced:
 	addi t6, zero, 0
 	addi a0, zero, 0
 	ret
-	.p2align 4
+	.p2align 6
 	.option pop

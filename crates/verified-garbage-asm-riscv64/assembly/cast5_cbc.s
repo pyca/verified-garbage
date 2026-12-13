@@ -1839,7 +1839,7 @@ vg_cast5_cbc_encrypt_chained:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
-	.p2align 4
+	.p2align 6
 	.option pop
 
 vg_cast5_cbc_decrypt_chained:
@@ -3737,5 +3737,5 @@ vg_cast5_cbc_decrypt_chained:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
-	.p2align 4
+	.p2align 6
 	.option pop

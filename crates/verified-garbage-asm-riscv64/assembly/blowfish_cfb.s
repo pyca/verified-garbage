@@ -270,7 +270,7 @@ vg_blowfish_cfb64_encrypt:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
-	.p2align 4
+	.p2align 6
 	.option pop
 
 vg_blowfish_cfb64_decrypt:
@@ -689,7 +689,7 @@ vg_blowfish_cfb64_decrypt:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
-	.p2align 4
+	.p2align 6
 	.option pop
 
 vg_blowfish_cfb64_encrypt_final:
@@ -996,7 +996,7 @@ vg_blowfish_cfb64_encrypt_final:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
-	.p2align 4
+	.p2align 6
 	.option pop
 
 vg_blowfish_cfb64_decrypt_final:
@@ -1303,5 +1303,5 @@ vg_blowfish_cfb64_decrypt_final:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
-	.p2align 4
+	.p2align 6
 	.option pop

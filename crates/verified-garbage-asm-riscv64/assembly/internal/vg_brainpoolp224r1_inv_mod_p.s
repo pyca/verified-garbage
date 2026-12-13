@@ -679,5 +679,5 @@ vg_brainpoolp224r1_inv_mod_p:
 	call {vg_brainpoolp224r1_mul_mod_p}
 	ld ra, 1504(s0)
 	ret
-	.p2align 4
+	.p2align 6
 	.option pop

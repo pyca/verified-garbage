@@ -48,7 +48,7 @@ bnez t2, 29b
 .base64 "EwEBOw=="
 20:
 .base64 "goA="
-.p2align 4
+.p2align 6
 .option pop"#,
     )
 }

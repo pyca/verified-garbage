@@ -567,7 +567,7 @@ vg_aes_ccm_seal:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
-	.p2align 4
+	.p2align 6
 	.option pop
 
 vg_aes_ccm_open:
@@ -1175,5 +1175,5 @@ vg_aes_ccm_open:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
-	.p2align 4
+	.p2align 6
 	.option pop

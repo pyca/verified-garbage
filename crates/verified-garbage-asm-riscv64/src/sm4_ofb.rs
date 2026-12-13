@@ -55,7 +55,7 @@ bnez t2, 27b
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 28b
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCEwEBS0EBEwEBfwFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
-.p2align 4
+.p2align 6
 .option pop"#,
         vg_sm4_modes_prepare_encrypt = sym super::sm4::vg_sm4_modes_prepare_encrypt::vg_sm4_modes_prepare_encrypt,
         vg_sm4_modes_crypt = sym super::sm4::vg_sm4_modes_crypt::vg_sm4_modes_crypt,
@@ -132,7 +132,7 @@ bnez t2, 213b
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 214b
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCEwEBS0EBEwEBfwFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
-.p2align 4
+.p2align 6
 .option pop"#,
         vg_sm4_modes_prepare_encrypt = sym super::sm4::vg_sm4_modes_prepare_encrypt::vg_sm4_modes_prepare_encrypt,
         vg_sm4_modes_crypt = sym super::sm4::vg_sm4_modes_crypt::vg_sm4_modes_crypt,

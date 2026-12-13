@@ -526,7 +526,7 @@ bnez t0, 22b
 .base64 "EwYGBP0Y"
 bnez a7, 21b
 .base64 "oGKkZgO5BgWDuYYFA7oGBoO6hgYDuwYHg7uGBwO8BgiDvIYIA70GCYFCAUWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPgoA="
-.p2align 4
+.p2align 6
 .option pop"#,
         VG_CAST5_S5678 = sym super::consts::VG_CAST5_S5678,
     )
@@ -604,7 +604,7 @@ bnez s9, 22b
 bnez a3, 21b
 20:
 .base64 "IGMkZwM5BwWDOYcFAzoHBoM6hwYDOwcHgzuHBwM8BwiDPIcIAz0HCYFCAUWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPgoA="
-.p2align 4
+.p2align 6
 .option pop"#,
         VG_CAST5_S1234 = sym super::consts::VG_CAST5_S1234,
     )
@@ -682,7 +682,7 @@ bnez s9, 22b
 bnez a3, 21b
 20:
 .base64 "IGMkZwM5BwWDOYcFAzoHBoM6hwYDOwcHgzuHBwM8BwiDPIcIAz0HCYFCAUWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPgoA="
-.p2align 4
+.p2align 6
 .option pop"#,
         VG_CAST5_S1234 = sym super::consts::VG_CAST5_S1234,
     )

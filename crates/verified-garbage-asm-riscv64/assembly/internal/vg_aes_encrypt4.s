@@ -1364,5 +1364,5 @@ vg_aes_encrypt4:
 	slli t0, t0, 8
 	xor s3, s3, t0
 	ret
-	.p2align 4
+	.p2align 6
 	.option pop

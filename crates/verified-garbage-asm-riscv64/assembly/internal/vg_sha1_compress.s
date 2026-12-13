@@ -2018,5 +2018,5 @@ vg_sha1_compress:
 	bnez a2, 21b
 20:
 	ret
-	.p2align 4
+	.p2align 6
 	.option pop

@@ -763,5 +763,5 @@ vg_p256_inv_mod_n:
 	call {vg_p256_mul_mod_n}
 	ld ra, 1504(s0)
 	ret
-	.p2align 4
+	.p2align 6
 	.option pop

@@ -192,7 +192,7 @@ vg_sha384_init:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
-	.p2align 4
+	.p2align 6
 	.option pop
 
 vg_sha512_init:
@@ -383,7 +383,7 @@ vg_sha512_init:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
-	.p2align 4
+	.p2align 6
 	.option pop
 
 vg_sha512_224_init:
@@ -574,7 +574,7 @@ vg_sha512_224_init:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
-	.p2align 4
+	.p2align 6
 	.option pop
 
 vg_sha512_256_init:
@@ -765,7 +765,7 @@ vg_sha512_256_init:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
-	.p2align 4
+	.p2align 6
 	.option pop
 
 vg_sha512_update:
@@ -932,7 +932,7 @@ vg_sha512_update:
 	ld s2, 160(s2)
 	addi sp, sp, 208
 	j 21b
-	.p2align 4
+	.p2align 6
 	.option pop
 
 vg_sha512_finalize:
@@ -1368,7 +1368,7 @@ vg_sha512_finalize:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
-	.p2align 4
+	.p2align 6
 	.option pop
 
 vg_sha384_finalize:
@@ -1728,7 +1728,7 @@ vg_sha384_finalize:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
-	.p2align 4
+	.p2align 6
 	.option pop
 
 vg_sha512_256_finalize:
@@ -2012,7 +2012,7 @@ vg_sha512_256_finalize:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
-	.p2align 4
+	.p2align 6
 	.option pop
 
 vg_sha512_224_finalize:
@@ -2276,7 +2276,7 @@ vg_sha512_224_finalize:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
-	.p2align 4
+	.p2align 6
 	.option pop
 
 vg_sha384_digest:
@@ -2380,7 +2380,7 @@ vg_sha384_digest:
 	addi t6, zero, 0
 	addi a0, zero, 0
 	ret
-	.p2align 4
+	.p2align 6
 	.option pop
 
 vg_sha512_digest:
@@ -2484,7 +2484,7 @@ vg_sha512_digest:
 	addi t6, zero, 0
 	addi a0, zero, 0
 	ret
-	.p2align 4
+	.p2align 6
 	.option pop
 
 vg_sha512_224_digest:
@@ -2588,7 +2588,7 @@ vg_sha512_224_digest:
 	addi t6, zero, 0
 	addi a0, zero, 0
 	ret
-	.p2align 4
+	.p2align 6
 	.option pop
 
 vg_sha512_256_digest:
@@ -2692,5 +2692,5 @@ vg_sha512_256_digest:
 	addi t6, zero, 0
 	addi a0, zero, 0
 	ret
-	.p2align 4
+	.p2align 6
 	.option pop

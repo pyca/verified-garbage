@@ -66,7 +66,7 @@ vg_ffdh_parameter_generation_init:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
-	.p2align 4
+	.p2align 6
 	.option pop
 
 vg_ffdh_key_generation_init:
@@ -110,7 +110,7 @@ vg_ffdh_key_generation_init:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
-	.p2align 4
+	.p2align 6
 	.option pop
 
 vg_ffdh_check_public:
@@ -862,7 +862,7 @@ vg_ffdh_check_public:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
-	.p2align 4
+	.p2align 6
 	.option pop
 
 vg_ffdh_check_domain:
@@ -2526,7 +2526,7 @@ vg_ffdh_check_domain:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
-	.p2align 4
+	.p2align 6
 	.option pop
 
 vg_ffdh_exchange:
@@ -3165,7 +3165,7 @@ vg_ffdh_exchange:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
-	.p2align 4
+	.p2align 6
 	.option pop
 
 vg_ffdh_derive_public:
@@ -4010,7 +4010,7 @@ vg_ffdh_derive_public:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
-	.p2align 4
+	.p2align 6
 	.option pop
 
 vg_ffdh_check_private:
@@ -4884,7 +4884,7 @@ vg_ffdh_check_private:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
-	.p2align 4
+	.p2align 6
 	.option pop
 
 vg_ffdh_generate_key_precompute:
@@ -6830,7 +6830,7 @@ vg_ffdh_generate_key_precompute:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
-	.p2align 4
+	.p2align 6
 	.option pop
 
 vg_ffdh_generate_key_search_cached:
@@ -7065,7 +7065,7 @@ vg_ffdh_generate_key_search_cached:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
-	.p2align 4
+	.p2align 6
 	.option pop
 
 vg_ffdh_generate_parameters:
@@ -7240,5 +7240,5 @@ vg_ffdh_generate_parameters:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
-	.p2align 4
+	.p2align 6
 	.option pop

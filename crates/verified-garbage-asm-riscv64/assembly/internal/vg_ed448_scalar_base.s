@@ -5892,5 +5892,5 @@ vg_ed448_scalar_base:
 	sb a4, 55(a0)
 	sb t1, 56(a0)
 	ret
-	.p2align 4
+	.p2align 6
 	.option pop

@@ -219,5 +219,5 @@ vg_rsa_keygen_inverse:
 	addi t3, t3, -1
 	bnez t3, 28b
 	ret
-	.p2align 4
+	.p2align 6
 	.option pop

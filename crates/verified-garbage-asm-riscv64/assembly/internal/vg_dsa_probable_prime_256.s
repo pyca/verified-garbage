@@ -16,5 +16,5 @@ vg_dsa_probable_prime_256:
 	ld ra, 8(sp)
 	addi sp, sp, 16
 	ret
-	.p2align 4
+	.p2align 6
 	.option pop

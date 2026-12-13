@@ -278,5 +278,5 @@ vg_brainpoolp384r1_check_point:
 	ld ra, 168(s0)
 	ld s0, 160(s0)
 	ret
-	.p2align 4
+	.p2align 6
 	.option pop

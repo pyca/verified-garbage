@@ -8,5 +8,5 @@ vg_legacy_modes_prepare_empty:
 	.option push
 	.option arch, +m, +c
 	ret
-	.p2align 4
+	.p2align 6
 	.option pop

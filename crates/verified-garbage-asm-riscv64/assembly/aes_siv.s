@@ -96,7 +96,7 @@ vg_aes_siv_init:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
-	.p2align 4
+	.p2align 6
 	.option pop
 
 vg_aes_siv_encrypt:
@@ -773,7 +773,7 @@ vg_aes_siv_encrypt:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
-	.p2align 4
+	.p2align 6
 	.option pop
 
 vg_aes_siv_decrypt:
@@ -1477,5 +1477,5 @@ vg_aes_siv_decrypt:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
-	.p2align 4
+	.p2align 6
 	.option pop

@@ -984,7 +984,7 @@ vg_rsa_pkcs1_verify_precomputed:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
-	.p2align 4
+	.p2align 6
 	.option pop
 
 vg_rsa_pkcs1_recover_precomputed:
@@ -2015,7 +2015,7 @@ vg_rsa_pkcs1_recover_precomputed:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
-	.p2align 4
+	.p2align 6
 	.option pop
 
 vg_rsa_pkcs1_sign_precomputed:
@@ -3034,5 +3034,5 @@ vg_rsa_pkcs1_sign_precomputed:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
-	.p2align 4
+	.p2align 6
 	.option pop

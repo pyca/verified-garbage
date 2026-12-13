@@ -7324,7 +7324,7 @@ vg_ecdsa_brainpoolp384r1_verify:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
-	.p2align 4
+	.p2align 6
 	.option pop
 
 vg_ecdsa_brainpoolp384r1_sign:
@@ -7997,5 +7997,5 @@ vg_ecdsa_brainpoolp384r1_sign:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
-	.p2align 4
+	.p2align 6
 	.option pop

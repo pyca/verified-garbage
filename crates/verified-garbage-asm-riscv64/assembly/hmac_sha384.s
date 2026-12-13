@@ -185,7 +185,7 @@ vg_hmac_sha384_init:
 	addi t6, zero, 0
 	addi a0, zero, 0
 	ret
-	.p2align 4
+	.p2align 6
 	.option pop
 
 vg_hmac_sha384_finalize:
@@ -389,5 +389,5 @@ vg_hmac_sha384_finalize:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
-	.p2align 4
+	.p2align 6
 	.option pop

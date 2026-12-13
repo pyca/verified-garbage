@@ -715,5 +715,5 @@ vg_brainpoolp320r1_mul_mod_n:
 	ld s10, 1760(a3)
 	ld s11, 1768(a3)
 	ret
-	.p2align 4
+	.p2align 6
 	.option pop

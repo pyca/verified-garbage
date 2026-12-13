@@ -365,5 +365,5 @@ vg_mldsa_bit_unpack:
 	bnez t2, 212b
 21:
 	ret
-	.p2align 4
+	.p2align 6
 	.option pop

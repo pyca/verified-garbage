@@ -191,5 +191,5 @@ vg_ed25519_public_key_expanded:
 	sd t6, 128(t5)
 	addi sp, sp, 144
 	ret
-	.p2align 4
+	.p2align 6
 	.option pop

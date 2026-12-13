@@ -1644,7 +1644,7 @@ vg_sm4_ctr:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
-	.p2align 4
+	.p2align 6
 	.option pop
 
 vg_sm4_ctr_final:
@@ -1761,5 +1761,5 @@ vg_sm4_ctr_final:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
-	.p2align 4
+	.p2align 6
 	.option pop
