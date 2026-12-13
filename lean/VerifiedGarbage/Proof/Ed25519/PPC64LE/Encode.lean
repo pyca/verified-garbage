@@ -273,7 +273,7 @@ theorem env_keeps₂ {b : Addr} {m m' : Mem} (h : Proof.X25519.Field32.Keeps₂ 
     (by simp only [Proof.X25519.Field32.eAt]; omega_arith)
 
 /-- The registers `vg_gf25519_r32_pow250` never writes. -/
-def powKept : List Reg := [.r2, .r3, .r14, .r15, .r16, .r17, .r18, .r19, .r20, .r21, .r22, .r23,
+def powKept : List Reg := [.r2, .r14, .r15, .r16, .r17, .r18, .r19, .r20, .r21, .r22, .r23,
   .r24, .r25, .r26, .r27, .r28, .r29, .r30, .r31]
 
 /-- **A call of `vg_gf25519_r32_pow250`**: slot 15 `z^(2^250 - 1)` and slot 14 `z^11`, for `z` in
@@ -297,8 +297,9 @@ theorem power250_ok {b : Addr} {s : State} (hc : Ctx8 b s) :
       obtain ⟨r', hr', h'⟩ := hsub r (by simpa using hr)
       exact ⟨r', List.mem_append_right _ hr', h'⟩)
     (Covers.of_sub hsub) ?_ (by decide +kernel))
-  intro t hrd hwr hsp hfr _ hkeep ⟨h15, h14, hks⟩
+  intro t hrd hwr hsp hfr _ hkeep ⟨h15, h14, hks, h0⟩
   have c3 : (s1.callEntry.withRegions [] [⟨b, 4096⟩]).gpr .r3 = b := by rw [g _ (by decide), e3]
+  have ha3 : t.gpr .r3 = b := by rw [State.withRegions_gpr] at h0; rw [h0, c3]
   simp only [State.withRegions_mem, State.callEntry_mem, c3] at h15 h14 hks
   rw [u1.mem] at h15 h14 hks
   have nw : ((instrs pow250Fn).all fun i => powKept.all fun r => dstOf i != some r) = true := by
@@ -313,7 +314,7 @@ theorem power250_ok {b : Addr} {s : State} (hc : Ctx8 b s) :
   refine wp_addi (by decide) (by decide) fun t1 v1 => WP.block_nil ⟨⟨⟨fun q hq => ?_, ?_, ?_, ?_⟩, ?_⟩, ?_, ?_, ?_⟩
   · by_cases h6 : q = .r6
     · subst h6
-      rw [v1.gpr, hk _ (by decide), e3, BitVec.add_zero, hc.r6]
+      rw [v1.gpr, ha3, BitVec.add_zero, hc.r6]
     · rw [v1.other _ h6, hk _ (by revert hq h6; cases q <;> decide), u1.other _ (by revert hq; cases q <;> decide)]
   · rw [v1.rd, hrd, u1.rd]
   · rw [v1.wr, hwr, u1.wr]
