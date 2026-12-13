@@ -5,8 +5,10 @@
 // gives.
 
 vg_mldsa44_verify_with_cache:
-	str x21, [sp, #-16]!
-	str x22, [sp, #-16]!
+	sub sp, sp, #16
+	str x21, [sp, #0]
+	sub sp, sp, #16
+	str x22, [sp, #0]
 	add x21, x4, #0
 	add x22, x5, #0
 	ldr x9, [x1, #0]
@@ -522,7 +524,9 @@ vg_mldsa44_verify_with_cache:
 	ldr x25, [x26, #848]
 	ldr x27, [x26, #864]
 	ldr x26, [x26, #856]
-	ldr x22, [sp], #16
-	ldr x21, [sp], #16
+	ldr x22, [sp, #0]
+	add sp, sp, #16
+	ldr x21, [sp, #0]
+	add sp, sp, #16
 	ret
 	.p2align 6

@@ -11,9 +11,9 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa65_verify_prepared_core() {
     core::arch::naked_asm!(
-        r".inst 0xf81f0ffe,0x911e8004,0xd2830005
+        r".inst 0xd10043ff,0xf90003fe,0x911e8004,0xd2830005
 bl {vg_mldsa65_verify_with_cache}
-.inst 0xf84107fe,0xd65f03c0
+.inst 0xf94003fe,0x910043ff,0xd65f03c0
 .p2align 6",
         vg_mldsa65_verify_with_cache = sym crate::mldsa65::vg_mldsa65_verify_with_cache::vg_mldsa65_verify_with_cache,
     )

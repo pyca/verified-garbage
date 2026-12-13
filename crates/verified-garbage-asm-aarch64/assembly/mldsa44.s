@@ -254,10 +254,14 @@ vg_mldsa44_pk_tr:
 	.p2align 6
 
 vg_mldsa44_prepare_verifying_key:
-	str x25, [sp, #-16]!
-	str x26, [sp, #-16]!
-	str x27, [sp, #-16]!
-	str x30, [sp, #-16]!
+	sub sp, sp, #16
+	str x25, [sp, #0]
+	sub sp, sp, #16
+	str x26, [sp, #0]
+	sub sp, sp, #16
+	str x27, [sp, #0]
+	sub sp, sp, #16
+	str x30, [sp, #0]
 	add x25, x0, #0
 	add x26, x1, #0
 	add x27, x2, #0
@@ -297,10 +301,14 @@ vg_mldsa44_prepare_verifying_key:
 	add x0, x26, x0
 	add x1, x27, #0
 	bl {vg_mldsa_ntt}
-	ldr x30, [sp], #16
-	ldr x27, [sp], #16
-	ldr x26, [sp], #16
-	ldr x25, [sp], #16
+	ldr x30, [sp, #0]
+	add sp, sp, #16
+	ldr x27, [sp, #0]
+	add sp, sp, #16
+	ldr x26, [sp, #0]
+	add sp, sp, #16
+	ldr x25, [sp, #0]
+	add sp, sp, #16
 	add x9, x30, #0
 	bl {vg_clear_regs}
 	add x30, x9, #0
@@ -316,10 +324,14 @@ vg_mldsa44_prepare_verifying_key:
 	.p2align 6
 
 vg_mldsa44_prepare_signing_key:
-	str x25, [sp, #-16]!
-	str x26, [sp, #-16]!
-	str x27, [sp, #-16]!
-	str x30, [sp, #-16]!
+	sub sp, sp, #16
+	str x25, [sp, #0]
+	sub sp, sp, #16
+	str x26, [sp, #0]
+	sub sp, sp, #16
+	str x27, [sp, #0]
+	sub sp, sp, #16
+	str x30, [sp, #0]
 	add x25, x0, #0
 	add x26, x1, #0
 	add x27, x2, #0
@@ -461,10 +473,14 @@ vg_mldsa44_prepare_signing_key:
 	add x0, x26, x0
 	add x1, x27, #0
 	bl {vg_mldsa_ntt}
-	ldr x30, [sp], #16
-	ldr x27, [sp], #16
-	ldr x26, [sp], #16
-	ldr x25, [sp], #16
+	ldr x30, [sp, #0]
+	add sp, sp, #16
+	ldr x27, [sp, #0]
+	add sp, sp, #16
+	ldr x26, [sp, #0]
+	add sp, sp, #16
+	ldr x25, [sp, #0]
+	add sp, sp, #16
 	add x9, x30, #0
 	bl {vg_clear_regs}
 	add x30, x9, #0
@@ -480,11 +496,13 @@ vg_mldsa44_prepare_signing_key:
 	.p2align 6
 
 vg_mldsa44_sign_sha3:
-	str x30, [sp, #-16]!
+	sub sp, sp, #16
+	str x30, [sp, #0]
 	add x5, x0, #0
 	movz x6, #0, lsl #0
 	bl {vg_mldsa44_sign_with_cache_sha3}
-	ldr x30, [sp], #16
+	ldr x30, [sp, #0]
+	add sp, sp, #16
 	add x9, x30, #0
 	bl {vg_clear_regs_hi}
 	add x30, x9, #0
@@ -500,11 +518,13 @@ vg_mldsa44_sign_sha3:
 	.p2align 6
 
 vg_mldsa44_sign_prepared_sha3:
-	str x30, [sp, #-16]!
+	sub sp, sp, #16
+	str x30, [sp, #0]
 	add x5, x0, #2560
 	movz x6, #12288, lsl #0
 	bl {vg_mldsa44_sign_with_cache_sha3}
-	ldr x30, [sp], #16
+	ldr x30, [sp, #0]
+	add sp, sp, #16
 	add x9, x30, #0
 	bl {vg_clear_regs_hi}
 	add x30, x9, #0
@@ -520,11 +540,13 @@ vg_mldsa44_sign_prepared_sha3:
 	.p2align 6
 
 vg_mldsa44_sign_x2_sha3:
-	str x30, [sp, #-16]!
+	sub sp, sp, #16
+	str x30, [sp, #0]
 	add x5, x0, #0
 	movz x6, #0, lsl #0
 	bl {vg_mldsa44_sign_with_cache_x2_sha3}
-	ldr x30, [sp], #16
+	ldr x30, [sp, #0]
+	add sp, sp, #16
 	add x9, x30, #0
 	bl {vg_clear_regs_hi}
 	add x30, x9, #0
@@ -540,11 +562,13 @@ vg_mldsa44_sign_x2_sha3:
 	.p2align 6
 
 vg_mldsa44_sign_prepared_x2_sha3:
-	str x30, [sp, #-16]!
+	sub sp, sp, #16
+	str x30, [sp, #0]
 	add x5, x0, #2560
 	movz x6, #12288, lsl #0
 	bl {vg_mldsa44_sign_with_cache_x2_sha3}
-	ldr x30, [sp], #16
+	ldr x30, [sp, #0]
+	add sp, sp, #16
 	add x9, x30, #0
 	bl {vg_clear_regs_hi}
 	add x30, x9, #0
@@ -560,11 +584,13 @@ vg_mldsa44_sign_prepared_x2_sha3:
 	.p2align 6
 
 vg_mldsa44_sign:
-	str x30, [sp, #-16]!
+	sub sp, sp, #16
+	str x30, [sp, #0]
 	add x5, x0, #0
 	movz x6, #0, lsl #0
 	bl {vg_mldsa44_sign_with_cache}
-	ldr x30, [sp], #16
+	ldr x30, [sp, #0]
+	add sp, sp, #16
 	add x9, x30, #0
 	bl {vg_clear_regs_hi}
 	add x30, x9, #0
@@ -580,11 +606,13 @@ vg_mldsa44_sign:
 	.p2align 6
 
 vg_mldsa44_sign_prepared:
-	str x30, [sp, #-16]!
+	sub sp, sp, #16
+	str x30, [sp, #0]
 	add x5, x0, #2560
 	movz x6, #12288, lsl #0
 	bl {vg_mldsa44_sign_with_cache}
-	ldr x30, [sp], #16
+	ldr x30, [sp, #0]
+	add sp, sp, #16
 	add x9, x30, #0
 	bl {vg_clear_regs_hi}
 	add x30, x9, #0

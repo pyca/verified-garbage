@@ -5,8 +5,10 @@
 // gives.
 
 vg_mldsa44_sign_with_cache:
-	str x21, [sp, #-16]!
-	str x22, [sp, #-16]!
+	sub sp, sp, #16
+	str x21, [sp, #0]
+	sub sp, sp, #16
+	str x22, [sp, #0]
 	add x21, x5, #0
 	add x22, x6, #0
 	ldr x9, [x2, #0]
@@ -824,7 +826,9 @@ vg_mldsa44_sign_with_cache:
 	ldr x27, [x26, #864]
 	ldr x30, [x26, #872]
 	ldr x26, [x26, #880]
-	ldr x22, [sp], #16
-	ldr x21, [sp], #16
+	ldr x22, [sp, #0]
+	add sp, sp, #16
+	ldr x21, [sp, #0]
+	add sp, sp, #16
 	ret
 	.p2align 6
