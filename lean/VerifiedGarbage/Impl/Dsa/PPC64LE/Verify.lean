@@ -105,10 +105,11 @@ def reduceQ : Prog isa := Crt.reduceFrom [.addi .r10 .r23 hdrBytes] []
 def vModQ : Prog isa := .seq (.block redEnter) (.seq reduceQ (.block redExit))
 
 /-- `R² mod q` into array 1 and array 8: `-q⁻¹ mod 2³²` into `r12`, then
-`Precompute.r2Prime` (`65 w` doublings on 64-bit words and six Montgomery
-squares), which branches on nothing but `w`. -/
+`PublicChecked.r2PrimeCall` (`65 w` doublings on 64-bit words and six
+Montgomery squares by calls of the kernel), which branches on nothing but
+`w`. -/
 def rrQ : Prog isa :=
-  .seq (.block (minv ++ base .r5 1 ++ base .r8 2 ++ base .r9 3)) (.seq Precompute.r2Prime (copy 8 1))
+  .seq (.block (minv ++ base .r5 1 ++ base .r8 2 ++ base .r9 3)) (.seq PublicChecked.r2PrimeCall (copy 8 1))
 
 /-- `q − 2` to the buffer: 1 into array 7, `[4] := [0] − [7]` and `[6] := [4] − [7]`
 (`subMod`). -/

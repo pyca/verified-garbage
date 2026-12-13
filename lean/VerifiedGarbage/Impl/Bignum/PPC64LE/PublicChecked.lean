@@ -140,14 +140,22 @@ def montOp (o a b : Nat) : Prog isa :=
       base .r9 3 ++ [.addi .r4 .r11 0]))
     (.seq (.call kernelName kernel) (.block [.mtlr .r14]))
 
-/-- `Precompute.r2HiDbl` (`x := 2^w R mod n` in array 1), then six
-Montgomery squares of `x`, each a call of the kernel (`montOp 1 1 1`),
-counted in `r24`: `x := R² mod n`, for `n` of `w` words with its top word not
+/-- Six Montgomery squares of `x` in array 1, each a call of the kernel
+(`montOp 1 1 1`), counted in `r24`: from `x = 2^w R mod n` to
+`2^(64 w) R mod n = R² mod n`, as `Precompute.r2SquaresLoop` makes them
+inline. -/
+def r2SqCall : Prog isa :=
+  .seq (.block [.li .r24 6]) (.loop (.seq (montOp 1 1 1) (.block [.subi .r24 .r24 1])) (.nonzero .d .r24))
+
+/-- `Precompute.r2HiDbl` (`x := 2^w R mod n` in array 1), then `r2SqCall`:
+`x := R² mod n`, for `n` of `w` words with its top word not
 zero, `-n⁻¹ mod 2³²` in `r12` and the bases of arrays 1–3 in `r5`, `r8` and
 `r9`. -/
-def r2HiCall : Prog isa :=
-  .seq Precompute.r2HiDbl
-    (.seq (.block [.li .r24 6]) (.loop (.seq (montOp 1 1 1) (.block [.subi .r24 .r24 1])) (.nonzero .d .r24)))
+def r2HiCall : Prog isa := .seq Precompute.r2HiDbl r2SqCall
+
+/-- `Precompute.r2PrimeWith r2SqCall`: `x := R² mod n` for any odd `n`, its
+six squares by calls of the kernel. -/
+def r2PrimeCall : Prog isa := Precompute.r2PrimeWith r2SqCall
 
 /-- 1 in array 7. -/
 def one : Prog isa :=

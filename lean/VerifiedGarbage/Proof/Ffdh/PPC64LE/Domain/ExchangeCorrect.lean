@@ -163,9 +163,9 @@ theorem exPower_split {s : State} {B Y X : Addr} {Z w k xl : Nat} (h : Env s B Z
   obtain e4' := e3'.keep k4 (by decide)
   obtain p4' : val32 s₄.mem B (slot w 0) (2 * w) = p := by rw [m4]; exact p3
   obtain k14 := (((k0.trans k1).trans k2).trans k3).trans k4
-  refine WP.seq (WP.mono (Pre.r2HiLoop_ok (N := p) e4'.hs ((k4.gpr .r8 (by decide)).trans ((k3.gpr .r8 (by decide)).trans a8))
+  refine WP.seq (WP.mono (Pre.r2HiCall_ok (N := p) e4'.hs ((k4.gpr .r8 (by decide)).trans ((k3.gpr .r8 (by decide)).trans a8))
     ((k4.gpr .r9 (by decide)).trans a9) e4'.h10
-    ((k4.gpr .r5 (by decide)).trans ((k3.gpr .r5 (by decide)).trans ((k2.gpr .r5 (by decide)).trans a5))) e4'.h11
+    ((k4.gpr .r5 (by decide)).trans ((k3.gpr .r5 (by decide)).trans ((k2.gpr .r5 (by decide)).trans a5))) e4'.h11 e4'.h29
     (by omega_arith) (by omega_arith) (by omega_arith) r12lt (by rw [m4]; exact r12inv) p4'
     (by rw [← hP]; exact hpt) hodd) fun s₅ ⟨hr2, o5, k5⟩ => ?_)
   obtain e5' := e4'.keep k5 (by decide)

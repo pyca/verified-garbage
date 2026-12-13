@@ -37,7 +37,7 @@ open VG.Proof.Bignum (slot slot_sep)
 def rrRegs : List Reg :=
   [.r0, .r3, .r4, .r5, .r6, .r7, .r8, .r9, .r12, .r14, .r15, .r16, .r17, .r18, .r19, .r20, .r22, .r24]
 
-/-- `rrQ`: `-q⁻¹ mod 2³²` into `r12`, `R² mod q` into arrays 1 and 8 (`Precompute.r2Prime`);
+/-- `rrQ`: `-q⁻¹ mod 2³²` into `r12`, `R² mod q` into arrays 1 and 8 (`PublicChecked.r2PrimeCall`);
 array 9 is kept. -/
 theorem rrQ_ok {s : State} {L : Lay} {key sig dig : Addr} (h : QS s L key sig dig)
     (hq : 2 ≤ arrQ s.mem L 0) (hqo : arrQ s.mem L 0 % 2 = 1) :
@@ -100,7 +100,7 @@ theorem rrQ_ok {s : State} {L : Lay} {key sig dig : Addr} (h : QS s L key sig di
         Outside.val32 o4 (by simp only [slot_eq]; omega_arith) (by decide)]
     · show val32 t.mem L.Q (slot 4 1) (2 * 4) = _
       rw [Outside.val32 o5 (by simp only [slot_eq]; omega_arith) (by decide)]; exact x1
-  exact WP.seq (WP.mono (Pre.r2Prime_ok e5.hs a8' a9' e5.h10 a5' e5.h11 (by decide) (by decide) (by decide) r12' inv'
+  exact WP.seq (WP.mono (Pre.r2PrimeCall_ok e5.hs a8' a9' e5.h10 a5' e5.h11 e5.h29 (by decide) (by decide) (by decide) r12' inv'
     (by rw [v0]; exact hq) (by rw [v0]; exact hqo)) fun u ⟨x1, o, ku⟩ => fin u ⟨by rw [x1, v0], o, ku.mono (by decide)⟩)
 
 /-- A subtraction `[t] := [a] − [m]` without a borrow, `[a] ≥ [m]`. -/

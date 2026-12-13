@@ -516,15 +516,19 @@ structure SqG (s : State) (B : Addr) (Z w N e : Nat) (G : Prop) (t : State) : Pr
   out : Mont.Outside B (slot w 1) (24 * (w + 2)) s.mem t.mem
   keep : Keep Pre.r2PrimeRegs s t
 
+/-- A square of `x` by a call of the kernel (`montOp 1 1 1`), with the
+arrays' size in `r29`, under `G` (as `Pre.sqC_step`). -/
 theorem sqG_step {s t : State} {B : Addr} {Z w N e : Nat} {G : Prop} (hw2 : 2 ≤ w) (hw' : w < 2 ^ 31)
-    (hZ : slot w 8 ≤ Z) (hodd : N % 2 = 1) (h : SqG s B Z w N e G t) :
-    WP isa Precompute.r2Sq t fun u => SqG s B Z w N (2 * e) G u ∧ u.gpr .r24 = t.gpr .r24 := by
+    (hZ : slot w 8 ≤ Z) (hodd : N % 2 = 1) (h : SqG s B Z w N e G t)
+    (h29 : t.gpr .r29 = BitVec.ofNat 64 (8 * (w + 2))) :
+    WP isa (PublicChecked.montOp 1 1 1) t fun u => SqG s B Z w N (2 * e) G u ∧ u.gpr .r24 = t.gpr .r24 := by
   have hnw := h.scr.nowrap
   obtain e : ∀ j, slot w j = hdrBytes + j * (8 * (w + 2)) := fun _ => rfl
   obtain e0 := e 0; have e1 := e 1; have e2 := e 2; have e3 := e 3; have e4 := e 4; have e8 := e 8
   have hh : hdrBytes = 256 := rfl
   obtain hR := VG.Proof.Bignum.coprime_pow2 hodd (64 * w)
-  refine WP.mono (Pre.r2Sq_ok h.scr hw2 hw' hZ h.r10 h.r11 h.r12 h.inv (by rw [h.n]; exact h.lt))
+  refine WP.mono (Pub.montOp_ok h.scr (o := 1) (a := 1) (b := 1) (by decide) (by decide) (by decide) (by decide)
+    (by decide) (by decide) (by decide) hw2 hw' hZ h.r10 h29 h.r11 h.r12 h.inv (by rw [h.n]; exact h.lt))
     fun u ⟨⟨ul, ue, uo⟩, k⟩ => ?_
   rw [h.n] at ul ue
   obtain uo' : Mont.Outside B (slot w 1) (24 * (w + 2)) t.mem u.mem := fun x hx => uo x fun r hr => by
@@ -547,21 +551,24 @@ theorem SqG.of_keep {s t u : State} {B : Addr} {Z w N e : Nat} {G : Prop} (h : S
     by rw [hm]; exact h.n, by rw [hm]; exact h.lt, fun g => by rw [hm]; exact h.x g, by rw [hm]; exact h.out,
     (h.keep.trans k).mono⟩
 
-/-- Six squares (`r24 := 6`, `r2Sq`): from `2^w R` to `2^(64 w) R = R² mod N`, under `G`. -/
+/-- Six squares by calls of the kernel (`PublicChecked.r2SqCall`), with the
+arrays' size in `r29`: from `2^w R` to `2^(64 w) R = R² mod N`, under `G`. -/
 theorem sq6_ok {s : State} {B : Addr} {Z w N : Nat} {G : Prop} (hw2 : 2 ≤ w) (hw' : w < 2 ^ 31)
-    (hZ : slot w 8 ≤ Z) (hodd : N % 2 = 1) (I0 : SqG s B Z w N w G s) :
-    WP isa (.seq (.block [.li .r24 6]) (.loop (.seq Precompute.r2Sq (.block [.subi .r24 .r24 1])) (.nonzero .d .r24)))
-      s fun t => (val32 t.mem B (slot w 1) (2 * w) < N ∧ (G → val32 t.mem B (slot w 1) (2 * w) = 2 ^ (128 * w) % N) ∧
+    (hZ : slot w 8 ≤ Z) (hodd : N % 2 = 1) (I0 : SqG s B Z w N w G s)
+    (h29 : s.gpr .r29 = BitVec.ofNat 64 (8 * (w + 2))) :
+    WP isa PublicChecked.r2SqCall s fun t => (val32 t.mem B (slot w 1) (2 * w) < N ∧ (G → val32 t.mem B (slot w 1) (2 * w) = 2 ^ (128 * w) % N) ∧
         Mont.Outside B (slot w 1) (24 * (w + 2)) s.mem t.mem ∧ Keep Pre.r2PrimeRegs s t ∧
         t.gpr .r10 = off B (slot w 0) ∧ t.gpr .r11 = BitVec.ofNat 64 (2 * w) ∧ (t.gpr .r12).toNat < 2 ^ 32 ∧
         (w32 t.mem B (slot w 0) * (t.gpr .r12).toNat + 1) % 2 ^ 32 = 0 ∧ val32 t.mem B (slot w 0) (2 * w) = N) := by
+  unfold PublicChecked.r2SqCall
   refine WP.seq (WP.mono (WP.keep [.r24] (Q := fun u => u.gpr .r24 = BitVec.ofNat 64 6 ∧ u.mem = s.mem)
     (by prun) (by decide)) fun s₄ ⟨⟨a24, m4⟩, k4⟩ => ?_)
   let Inv : Nat → State → Prop := fun j u => SqG s B Z w N (w * 2 ^ j) G u
   refine WP.mono (wp_countdown (cnt := .r24) (N := 6) (by decide) (by decide) Inv
     (fun j _ u I _ => ?_) (by simp only [Inv, Nat.pow_zero, Nat.mul_one]; exact I0.of_keep k4 m4) a24)
     fun t I6 => ?_
-  · refine WP.seq (WP.mono (sqG_step hw2 hw' hZ hodd I) fun u₁ ⟨I1, g24⟩ => ?_)
+  · refine WP.seq (WP.mono (sqG_step hw2 hw' hZ hodd I ((I.keep.gpr .r29 (by decide)).trans h29))
+      fun u₁ ⟨I1, g24⟩ => ?_)
     refine WP.mono (subi_ok u₁ .r24 (by decide)) fun u₂ e2 => ?_
     subst e2
     obtain he : w * 2 ^ (j + 1) = 2 * (w * 2 ^ j) := by rw [Nat.pow_succ, ← Nat.mul_assoc, Nat.mul_comm _ 2]
@@ -786,8 +793,7 @@ theorem r2T_ok {u : State} {B : Addr} {Z w Pv e : Nat} {G : Prop} (C : WsC u B Z
         (.ite (.nonzero .d .r3)
           (.seq (.block [.sub .r4 .r11 .r31, .lsl .r4 .r4 6]) (.ite (.nonzero .d .r4) PrivPre.dblLoop (.block [])))
           (.seq (.block [.lsr .d .r4 .r11 1, .sub .r3 .r4 .r31, .lsl .r3 .r3 6, .add .r4 .r3 .r4])
-            (.seq PrivPre.dblLoop (.seq (.block [.li .r24 6])
-              (.loop (.seq Precompute.r2Sq (.block [.subi .r24 .r24 1])) (.nonzero .d .r24)))))))))
+            (.seq PrivPre.dblLoop PublicChecked.r2SqCall))))))
       u fun t =>
       (val32 t.mem B (slot w 1) (2 * w) < Pv ∧ (G → val32 t.mem B (slot w 1) (2 * w) = 2 ^ (128 * w) % Pv) ∧
         Mont.Outside B (slot w 1) (24 * (w + 2)) u.mem t.mem ∧ t.gpr .r10 = off B (slot w 0) ∧
@@ -913,7 +919,7 @@ theorem r2T_ok {u : State} {B : Addr} {Z w Pv e : Nat} {G : Prop} (C : WsC u B Z
         congr 2
         omega_arith,
       Mont.Outside.refl _ _ _ _, Keep.refl _ _⟩
-    refine WP.mono (sq6_ok hw2 hw' (by omega_arith) hodd I0) fun t ⟨tl, tx, to, tk, t10, t11, _, _, tn⟩ => ?_
+    refine WP.mono (sq6_ok hw2 hw' (by omega_arith) hodd I0 ((k89.gpr _ (by decide)).trans C7.r29)) fun t ⟨tl, tx, to, tk, t10, t11, _, _, tn⟩ => ?_
     obtain t29 : t.gpr .r29 = BitVec.ofNat 64 (8 * (w + 2)) := by
       rw [tk.gpr _ (by decide), k89.gpr _ (by decide), C7.r29]
     refine ⟨⟨tl, tx, by rw [← m8] at O3; exact (O3.trans o9).trans to, t10, t29, t11, tn⟩,
@@ -936,8 +942,7 @@ theorem r2Fast_eq : PrivPre.r2Fast =
       (.ite (.nonzero .d .r3)
         (.seq (.block [.sub .r4 .r11 .r31, .lsl .r4 .r4 6]) (.ite (.nonzero .d .r4) PrivPre.dblLoop (.block [])))
         (.seq (.block [.lsr .d .r4 .r11 1, .sub .r3 .r4 .r31, .lsl .r3 .r3 6, .add .r4 .r3 .r4]) (.seq PrivPre.dblLoop
-          (.seq (.block [.li .r24 6])
-            (.loop (.seq Precompute.r2Sq (.block [.subi .r24 .r24 1])) (.nonzero .d .r24)))))))))))))))) := rfl
+          PublicChecked.r2SqCall))))))))))))) := rfl
 
 /-- `PrivPre.r2Fast` in a factor's working space at `off BX oA` of `w` words,
 for `p` (`Pv`) in its array 0, `-p⁻¹ mod 2³²` in `r12` and the base of array 1

@@ -27,7 +27,7 @@ public import VerifiedGarbage.Spec.Rsa.Contract
 
 * `setupQ_ok`: q into the Q space's array 0; `pModQ_ok`: the same, and
 * `setupP_ok`: p into the P space's array 0 and `R² mod p` into its array 24
-  (`Pre.r2HiCall_ok` when p's top word is not zero, else `Pre.r2Prime_ok`);
+  (`Pre.r2HiCall_ok` when p's top word is not zero, else `Pre.r2PrimeCall_ok`);
 * `setupP_ok`: p into the P space's array 0 and `R² mod p` into its array 8;
 * `checkElem_ok`: a number of `p_len` octets into the P space's array 4, and
   `r0 = 0` exactly when it is above 1, below p, and its q-th power modulo p
@@ -283,7 +283,7 @@ theorem setupTail_ok {u : State} {L : Lay} {N : Nat} {c : Prog isa} {rs : List R
 
 /-- `setupP`: into the P space, p into its array 0 (word `w` zero) and
 `R² mod p` (`R = 2^(64 w)`) into its array 24, by `r2HiCall` when p's top word is
-not zero, else `r2Prime`. -/
+not zero, else `r2PrimeCall`. -/
 theorem setupP_ok {s : State} {L : Lay} {key sig dig : Addr} (hL : L.Ok) (hs : ScrL s L)
     (hr : Regs s L key sig dig) (hk : Src s L key (2 * L.pl + L.ql))
     (hp : 2 ≤ pOf s.mem L key) (hpo : pOf s.mem L key % 2 = 1) :
@@ -312,7 +312,7 @@ theorem setupP_ok {s : State} {L : Lay} {key sig dig : Addr} (hL : L.Ok) (hs : S
         (ku.trans kt).mono (by decide)⟩
   refine WP.ite (u.gpr .r3 == 0) (eval_zero _ _) (fun hb => ?_) (fun hb => ?_)
   · refine WP.mono (setupTail_ok (N := pOf s.mem L key) (rs := Pre.r2PrimeRegs) hL hin (by decide) (by decide)
-      (WP.mono (Pre.r2Prime_ok hin.env.hs a8 a9 hin.env.h10 a5 hin.env.h11 (by omega_arith) (by omega_arith)
+      (WP.mono (Pre.r2PrimeCall_ok hin.env.hs a8 a9 hin.env.h10 a5 hin.env.h11 hin.env.h29 (by omega_arith) (by omega_arith)
         (by omega_arith) r12lt r12inv (by rw [v0]; exact hp) (by rw [v0]; exact hpo))
         fun t ⟨h1, h2, h3⟩ => ⟨by rw [h1, v0], h2, h3⟩)) fin
   · have hne : word u.mem L.S (slot L.wp 0 + 8 * (L.wp - 1)) ≠ 0 := by
