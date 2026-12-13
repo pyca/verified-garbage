@@ -343,10 +343,14 @@ pub(crate) unsafe extern "sysv64" fn vg_p384_mul_base() {
 	mov QWORD PTR [rdi+0x5a8],rax
 	sub rsp, 408
 	mov QWORD PTR [rsp], rsi
-	mov QWORD PTR [rsp+8], 15
-	mov QWORD PTR [rsp+16], 3
-	mov QWORD PTR [rsp+32], 14
-	imul rcx, QWORD PTR [rsp+32], 24
+	mov eax, 15
+	mov QWORD PTR [rsp+8], rax
+	mov eax, 3
+	mov QWORD PTR [rsp+16], rax
+	mov eax, 14
+	mov QWORD PTR [rsp+32], rax
+	mov rcx, QWORD PTR [rsp+32]
+	imul rcx, rcx, 24
 	add rcx, QWORD PTR [rsp+16]
 	movzx eax, BYTE PTR [rdi+rcx+2240]
 	add rax, rax
@@ -362,11 +366,14 @@ pub(crate) unsafe extern "sysv64" fn vg_p384_mul_base() {
 	movzx edx, BYTE PTR [rdi+rcx+2224]
 	add rax, rdx
 	movzx r9d, BYTE PTR [rdi+rcx+2244]
-	lea rdx, [r9-1]
+	mov rdx, r9
+	sub rdx, 1
 	and edx, 31
 	xor rax, rdx
-	lea r8, [rax+1]
-	imul rax, QWORD PTR [rsp+32], 3072
+	mov r8, rax
+	add r8, 1
+	mov rax, QWORD PTR [rsp+32]
+	imul rax, rax, 3072
 	lea rdx, [rip + {VG_P384_HCOMB4}]
 	add rdx, rax
 	mov QWORD PTR [rsp+40], r9
@@ -423,12 +430,18 @@ pub(crate) unsafe extern "sysv64" fn vg_p384_mul_base() {
 	mov QWORD PTR [rsp+344], rax
 	mov rax, 0x0
 	mov QWORD PTR [rsp+352], rax
-	lea rsi, [rdi+736]
-	lea rbp, [rsp+312]
-	lea rbx, [rdi+736]
-	lea r14, [rdi+784]
-	lea r15, [rsp+312]
-	lea r13, [rdi+784]
+	mov rsi, rdi
+	add rsi, 736
+	mov rbp, rsp
+	add rbp, 312
+	mov rbx, rdi
+	add rbx, 736
+	mov r14, rdi
+	add r14, 784
+	mov r15, rsp
+	add r15, 312
+	mov r13, rdi
+	add r13, 784
 	call 90f
 	mov r8, QWORD PTR [rsp+312]
 	mov r9, QWORD PTR [rsp+320]
@@ -449,7 +462,9 @@ pub(crate) unsafe extern "sysv64" fn vg_p384_mul_base() {
 	mov QWORD PTR [rdi+1440], r12
 	mov QWORD PTR [rdi+1448], r13
 22:
-	sub QWORD PTR [rsp+8], 1
+	mov rax, QWORD PTR [rsp+8]
+	sub rax, 1
+	mov QWORD PTR [rsp+8], rax
 	movdqu XMMWORD PTR [rdi+1024], xmm0
 	movdqu XMMWORD PTR [rdi+1040], xmm1
 	movdqu XMMWORD PTR [rdi+1056], xmm2
@@ -490,18 +505,20 @@ pub(crate) unsafe extern "sysv64" fn vg_p384_mul_base() {
 	mov QWORD PTR [rdi+1112], r15
 	mov rax, QWORD PTR [rsp+8]
 	mov rcx, QWORD PTR [rsp+16]
-	lea rdx, [rax-1]
-	lea rsi, [rcx-1]
+	mov rdx, rax
+	sub rdx, 1
+	mov rsi, rcx
+	sub rsi, 1
 	test rax, rax
 	mov r8d, 15
 	cmovz rdx, r8
 	cmovnz rsi, rcx
 	xor r8d, r8d
-	test rsi, rsi
-	cmovs rsi, r8
+	cmp rsi, -1
+	cmove rsi, r8
 	mov QWORD PTR [rsp+32], rdx
 	mov QWORD PTR [rsp+48], rsi
-	imul rcx, QWORD PTR [rsp+32], 24
+	imul rcx, rdx, 24
 	add rcx, QWORD PTR [rsp+48]
 	movzx eax, BYTE PTR [rdi+rcx+2240]
 	add rax, rax
@@ -517,11 +534,14 @@ pub(crate) unsafe extern "sysv64" fn vg_p384_mul_base() {
 	movzx edx, BYTE PTR [rdi+rcx+2224]
 	add rax, rdx
 	movzx r9d, BYTE PTR [rdi+rcx+2244]
-	lea rdx, [r9-1]
+	mov rdx, r9
+	sub rdx, 1
 	and edx, 31
 	xor rax, rdx
-	lea r8, [rax+1]
-	imul rax, QWORD PTR [rsp+32], 3072
+	mov r8, rax
+	add r8, 1
+	mov rax, QWORD PTR [rsp+32]
+	imul rax, rax, 3072
 	lea rdx, [rip + {VG_P384_HCOMB4}]
 	add rdx, rax
 	mov QWORD PTR [rsp+40], r9
@@ -538,12 +558,18 @@ pub(crate) unsafe extern "sysv64" fn vg_p384_mul_base() {
 	pxor xmm4, xmm4
 	pxor xmm5, xmm5
 	mov QWORD PTR [rsp+24], rdx
-	lea rsi, [rdi+1024]
-	lea rbp, [rdi+832]
-	lea rbx, [rdi+1120]
-	lea r14, [rdi+1072]
-	lea r15, [rdi+1408]
-	lea r13, [rdi+1168]
+	mov rsi, rdi
+	add rsi, 1024
+	mov rbp, rdi
+	add rbp, 832
+	mov rbx, rdi
+	add rbx, 1120
+	mov r14, rdi
+	add r14, 1072
+	mov r15, rdi
+	add r15, 1408
+	mov r13, rdi
+	add r13, 1168
 	call 90f
 	mov r8, QWORD PTR [rdi+1120]
 	mov r9, QWORD PTR [rdi+1128]
@@ -561,7 +587,8 @@ pub(crate) unsafe extern "sysv64" fn vg_p384_mul_base() {
 	mov ecx, eax
 	mov rdx, rax
 	shl rdx, 32
-	lea rbp, [rax+rax]
+	mov rbp, rax
+	add rbp, rax
 	add r8, rcx
 	adc r9, rdx
 	adc r10, rbp
@@ -590,7 +617,8 @@ pub(crate) unsafe extern "sysv64" fn vg_p384_mul_base() {
 	mov ecx, eax
 	mov rdx, rax
 	shl rdx, 32
-	lea rbp, [rax+rax]
+	mov rbp, rax
+	add rbp, rax
 	add r8, rcx
 	adc r9, rdx
 	adc r10, rbp
@@ -603,24 +631,40 @@ pub(crate) unsafe extern "sysv64" fn vg_p384_mul_base() {
 	mov QWORD PTR [rdi+1192], r11
 	mov QWORD PTR [rdi+1200], r12
 	mov QWORD PTR [rdi+1208], r13
-	lea rsi, [rdi+1120]
-	lea rbx, [rdi+1216]
-	lea r14, [rdi+1168]
-	lea r13, [rdi+1264]
+	mov rsi, rdi
+	add rsi, 1120
+	mov rbx, rdi
+	add rbx, 1216
+	mov r14, rdi
+	add r14, 1168
+	mov r13, rdi
+	add r13, 1264
 	call 91f
-	lea rsi, [rdi+1120]
-	lea rbp, [rdi+1216]
-	lea rbx, [rdi+1312]
-	lea r14, [rdi+736]
-	lea r15, [rdi+1216]
-	lea r13, [rdi+1360]
+	mov rsi, rdi
+	add rsi, 1120
+	mov rbp, rdi
+	add rbp, 1216
+	mov rbx, rdi
+	add rbx, 1312
+	mov r14, rdi
+	add r14, 736
+	mov r15, rdi
+	add r15, 1216
+	mov r13, rdi
+	add r13, 1360
 	call 90f
-	lea rsi, [rdi+1408]
-	lea rbp, [rdi+1312]
-	lea rbx, [rdi+1408]
-	lea r14, [rdi+784]
-	lea r15, [rdi+1312]
-	lea r13, [rdi+1504]
+	mov rsi, rdi
+	add rsi, 1408
+	mov rbp, rdi
+	add rbp, 1312
+	mov rbx, rdi
+	add rbx, 1408
+	mov r14, rdi
+	add r14, 784
+	mov r15, rdi
+	add r15, 1312
+	mov r13, rdi
+	add r13, 1504
 	call 90f
 	mov r8, QWORD PTR [rdi+1264]
 	mov r9, QWORD PTR [rdi+1272]
@@ -638,7 +682,8 @@ pub(crate) unsafe extern "sysv64" fn vg_p384_mul_base() {
 	mov ecx, eax
 	mov rdx, rax
 	shl rdx, 32
-	lea rbp, [rax+rax]
+	mov rbp, rax
+	add rbp, rax
 	add r8, rcx
 	adc r9, rdx
 	adc r10, rbp
@@ -655,7 +700,8 @@ pub(crate) unsafe extern "sysv64" fn vg_p384_mul_base() {
 	mov ecx, eax
 	mov rdx, rax
 	shl rdx, 32
-	lea rbp, [rax+rax]
+	mov rbp, rax
+	add rbp, rax
 	add r8, rcx
 	adc r9, rdx
 	adc r10, rbp
@@ -672,7 +718,8 @@ pub(crate) unsafe extern "sysv64" fn vg_p384_mul_base() {
 	mov ecx, eax
 	mov rdx, rax
 	shl rdx, 32
-	lea rbp, [rax+rax]
+	mov rbp, rax
+	add rbp, rax
 	add r8, rcx
 	adc r9, rdx
 	adc r10, rbp
@@ -701,7 +748,8 @@ pub(crate) unsafe extern "sysv64" fn vg_p384_mul_base() {
 	mov ecx, eax
 	mov rdx, rax
 	shl rdx, 32
-	lea rbp, [rax+rax]
+	mov rbp, rax
+	add rbp, rax
 	add r8, rcx
 	adc r9, rdx
 	adc r10, rbp
@@ -714,12 +762,18 @@ pub(crate) unsafe extern "sysv64" fn vg_p384_mul_base() {
 	mov QWORD PTR [rdi+1288], r11
 	mov QWORD PTR [rdi+1296], r12
 	mov QWORD PTR [rdi+1304], r13
-	lea rsi, [rdi+832]
-	lea rbp, [rdi+1216]
-	lea rbx, [rdi+832]
-	lea r14, [rdi+1168]
-	lea r15, [rdi+1264]
-	lea r13, [rdi+1360]
+	mov rsi, rdi
+	add rsi, 832
+	mov rbp, rdi
+	add rbp, 1216
+	mov rbx, rdi
+	add rbx, 832
+	mov r14, rdi
+	add r14, 1168
+	mov r15, rdi
+	add r15, 1264
+	mov r13, rdi
+	add r13, 1360
 	call 90f
 	mov r8, QWORD PTR [rdi+1360]
 	mov r9, QWORD PTR [rdi+1368]
@@ -737,7 +791,8 @@ pub(crate) unsafe extern "sysv64" fn vg_p384_mul_base() {
 	mov ecx, eax
 	mov rdx, rax
 	shl rdx, 32
-	lea rbp, [rax+rax]
+	mov rbp, rax
+	add rbp, rax
 	add r8, rcx
 	adc r9, rdx
 	adc r10, rbp
@@ -750,12 +805,17 @@ pub(crate) unsafe extern "sysv64" fn vg_p384_mul_base() {
 	mov QWORD PTR [rdi+808], r11
 	mov QWORD PTR [rdi+816], r12
 	mov QWORD PTR [rdi+824], r13
-	cmp QWORD PTR [rsp+8], 0
+	mov rax, QWORD PTR [rsp+8]
+	test rax, rax
 	jne 22b
-	cmp QWORD PTR [rsp+16], 0
+	mov rax, QWORD PTR [rsp+16]
+	test rax, rax
 	je 23f
-	sub QWORD PTR [rsp+16], 1
-	mov QWORD PTR [rsp+8], 16
+	mov rax, QWORD PTR [rsp+16]
+	sub rax, 1
+	mov QWORD PTR [rsp+16], rax
+	mov eax, 16
+	mov QWORD PTR [rsp+8], rax
 	lea rax, [rip + {VG_P384_HCOMB4}]
 	mov QWORD PTR [rsp+24], rax
 	mov r8, QWORD PTR [rdi+784]
@@ -782,7 +842,8 @@ pub(crate) unsafe extern "sysv64" fn vg_p384_mul_base() {
 	mov ecx, eax
 	mov rdx, rax
 	shl rdx, 32
-	lea rbp, [rax+rax]
+	mov rbp, rax
+	add rbp, rax
 	add r8, rcx
 	adc r9, rdx
 	adc r10, rbp
@@ -795,12 +856,18 @@ pub(crate) unsafe extern "sysv64" fn vg_p384_mul_base() {
 	mov QWORD PTR [rdi+1144], r11
 	mov QWORD PTR [rdi+1152], r12
 	mov QWORD PTR [rdi+1160], r13
-	lea rsi, [rdi+832]
-	lea rbp, [rdi+256]
-	lea rbx, [rsp+360]
-	lea r14, [rdi+1120]
-	lea r15, [rdi+1120]
-	lea r13, [rdi+1168]
+	mov rsi, rdi
+	add rsi, 832
+	mov rbp, rdi
+	add rbp, 256
+	mov rbx, rsp
+	add rbx, 360
+	mov r14, rdi
+	add r14, 1120
+	mov r15, rdi
+	add r15, 1120
+	mov r13, rdi
+	add r13, 1168
 	call 90f
 	mov r8, QWORD PTR [rdi+736]
 	mov r9, QWORD PTR [rdi+744]
@@ -818,7 +885,8 @@ pub(crate) unsafe extern "sysv64" fn vg_p384_mul_base() {
 	mov ecx, eax
 	mov rdx, rax
 	shl rdx, 32
-	lea rbp, [rax+rax]
+	mov rbp, rax
+	add rbp, rax
 	add r8, rcx
 	adc r9, rdx
 	adc r10, rbp
@@ -855,7 +923,8 @@ pub(crate) unsafe extern "sysv64" fn vg_p384_mul_base() {
 	mov ecx, eax
 	mov rdx, rax
 	shl rdx, 32
-	lea rbp, [rax+rax]
+	mov rbp, rax
+	add rbp, rax
 	add r8, rcx
 	adc r9, rdx
 	adc r10, rbp
@@ -868,19 +937,31 @@ pub(crate) unsafe extern "sysv64" fn vg_p384_mul_base() {
 	mov QWORD PTR [rdi+1384], r11
 	mov QWORD PTR [rdi+1392], r12
 	mov QWORD PTR [rdi+1400], r13
-	lea rsi, [rdi+1120]
-	lea rbp, [rdi+1168]
-	lea rbx, [rdi+1216]
-	lea r14, [rdi+736]
-	lea r15, [rdi+1168]
-	lea r13, [rdi+1264]
+	mov rsi, rdi
+	add rsi, 1120
+	mov rbp, rdi
+	add rbp, 1168
+	mov rbx, rdi
+	add rbx, 1216
+	mov r14, rdi
+	add r14, 736
+	mov r15, rdi
+	add r15, 1168
+	mov r13, rdi
+	add r13, 1264
 	call 90f
-	lea rsi, [rdi+1312]
-	lea rbp, [rdi+1360]
-	lea rbx, [rdi+1504]
-	lea r14, [rdi+1168]
-	lea r15, [rdi+832]
-	lea r13, [rdi+832]
+	mov rsi, rdi
+	add rsi, 1312
+	mov rbp, rdi
+	add rbp, 1360
+	mov rbx, rdi
+	add rbx, 1504
+	mov r14, rdi
+	add r14, 1168
+	mov r15, rdi
+	add r15, 832
+	mov r13, rdi
+	add r13, 832
 	call 90f
 	mov r8, QWORD PTR [rdi+1504]
 	mov r9, QWORD PTR [rdi+1512]
@@ -906,7 +987,8 @@ pub(crate) unsafe extern "sysv64" fn vg_p384_mul_base() {
 	mov ecx, eax
 	mov rdx, rax
 	shl rdx, 32
-	lea rbp, [rax+rax]
+	mov rbp, rax
+	add rbp, rax
 	add r8, rcx
 	adc r9, rdx
 	adc r10, rbp
@@ -931,7 +1013,8 @@ pub(crate) unsafe extern "sysv64" fn vg_p384_mul_base() {
 	mov ecx, eax
 	mov rdx, rax
 	shl rdx, 32
-	lea rbp, [rax+rax]
+	mov rbp, rax
+	add rbp, rax
 	add r8, rcx
 	adc r9, rdx
 	adc r10, rbp
@@ -944,17 +1027,27 @@ pub(crate) unsafe extern "sysv64" fn vg_p384_mul_base() {
 	mov QWORD PTR [rdi+1336], r11
 	mov QWORD PTR [rdi+1344], r12
 	mov QWORD PTR [rdi+1352], r13
-	lea rsi, [rdi+1216]
-	lea rbp, [rdi+1408]
-	lea rbx, [rdi+1408]
-	lea r14, [rdi+1216]
-	lea r15, [rdi+784]
-	lea r13, [rdi+1360]
+	mov rsi, rdi
+	add rsi, 1216
+	mov rbp, rdi
+	add rbp, 1408
+	mov rbx, rdi
+	add rbx, 1408
+	mov r14, rdi
+	add r14, 1216
+	mov r15, rdi
+	add r15, 784
+	mov r13, rdi
+	add r13, 1360
 	call 90f
-	lea rsi, [rdi+1312]
-	lea rbx, [rdi+1504]
-	lea r14, [rdi+1312]
-	lea r13, [rsp+264]
+	mov rsi, rdi
+	add rsi, 1312
+	mov rbx, rdi
+	add rbx, 1504
+	mov r14, rdi
+	add r14, 1312
+	mov r13, rsp
+	add r13, 264
 	call 91f
 	mov r8, QWORD PTR [rdi+1504]
 	mov r9, QWORD PTR [rdi+1512]
@@ -972,7 +1065,8 @@ pub(crate) unsafe extern "sysv64" fn vg_p384_mul_base() {
 	mov ecx, eax
 	mov rdx, rax
 	shl rdx, 32
-	lea rbp, [rax+rax]
+	mov rbp, rax
+	add rbp, rax
 	add r8, rcx
 	adc r9, rdx
 	adc r10, rbp
@@ -989,7 +1083,8 @@ pub(crate) unsafe extern "sysv64" fn vg_p384_mul_base() {
 	mov ecx, eax
 	mov rdx, rax
 	shl rdx, 32
-	lea rbp, [rax+rax]
+	mov rbp, rax
+	add rbp, rax
 	add r8, rcx
 	adc r9, rdx
 	adc r10, rbp
@@ -1018,7 +1113,8 @@ pub(crate) unsafe extern "sysv64" fn vg_p384_mul_base() {
 	mov ecx, eax
 	mov rdx, rax
 	shl rdx, 32
-	lea rbp, [rax+rax]
+	mov rbp, rax
+	add rbp, rax
 	add r8, rcx
 	adc r9, rdx
 	adc r10, rbp
@@ -1031,12 +1127,18 @@ pub(crate) unsafe extern "sysv64" fn vg_p384_mul_base() {
 	mov QWORD PTR [rdi+1288], r11
 	mov QWORD PTR [rdi+1296], r12
 	mov QWORD PTR [rdi+1304], r13
-	lea rsi, [rdi+1312]
-	lea rbp, [rdi+1264]
-	lea rbx, [rdi+1504]
-	lea r14, [rdi+1312]
-	lea r15, [rdi+1264]
-	lea r13, [rsp+264]
+	mov rsi, rdi
+	add rsi, 1312
+	mov rbp, rdi
+	add rbp, 1264
+	mov rbx, rdi
+	add rbx, 1504
+	mov r14, rdi
+	add r14, 1312
+	mov r15, rdi
+	add r15, 1264
+	mov r13, rsp
+	add r13, 264
 	call 90f
 	mov r8, QWORD PTR [rdi+1504]
 	mov r9, QWORD PTR [rdi+1512]
@@ -1054,7 +1156,8 @@ pub(crate) unsafe extern "sysv64" fn vg_p384_mul_base() {
 	mov ecx, eax
 	mov rdx, rax
 	shl rdx, 32
-	lea rbp, [rax+rax]
+	mov rbp, rax
+	add rbp, rax
 	add r8, rcx
 	adc r9, rdx
 	adc r10, rbp
@@ -1071,12 +1174,18 @@ pub(crate) unsafe extern "sysv64" fn vg_p384_mul_base() {
 23:
 	lea rax, [rip + {VG_P384_HCOMB4}]
 	mov QWORD PTR [rsp+24], rax
-	lea rsi, [rdi+832]
-	lea rbp, [rdi+256]
-	lea rbx, [rdi+832]
-	lea r14, [rdi+1408]
-	lea r15, [rdi+256]
-	lea r13, [rdi+1408]
+	mov rsi, rdi
+	add rsi, 832
+	mov rbp, rdi
+	add rbp, 256
+	mov rbx, rdi
+	add rbx, 832
+	mov r14, rdi
+	add r14, 1408
+	mov r15, rdi
+	add r15, 256
+	mov r13, rdi
+	add r13, 1408
 	call 90f
 	mov rsi, QWORD PTR [rsp]
 	add rsp, 408
@@ -2568,37 +2677,59 @@ pub(crate) unsafe extern "sysv64" fn vg_p384_mul_base() {
 	mov rax, QWORD PTR [rsi+0]
 	mul rax
 	mov QWORD PTR [rsp+80], rax
-	add QWORD PTR [rsp+88], rdx
+	mov rcx, QWORD PTR [rsp+88]
+	add rcx, rdx
+	mov QWORD PTR [rsp+88], rcx
 	sbb r8, r8
 	mov rax, QWORD PTR [rsi+8]
 	mul rax
-	neg r8
-	adc QWORD PTR [rsp+96], rax
-	adc QWORD PTR [rsp+104], rdx
+	add r8, r8
+	mov rcx, QWORD PTR [rsp+96]
+	adc rcx, rax
+	mov QWORD PTR [rsp+96], rcx
+	mov rcx, QWORD PTR [rsp+104]
+	adc rcx, rdx
+	mov QWORD PTR [rsp+104], rcx
 	sbb r8, r8
 	mov rax, QWORD PTR [rsi+16]
 	mul rax
-	neg r8
-	adc QWORD PTR [rsp+112], rax
-	adc QWORD PTR [rsp+120], rdx
+	add r8, r8
+	mov rcx, QWORD PTR [rsp+112]
+	adc rcx, rax
+	mov QWORD PTR [rsp+112], rcx
+	mov rcx, QWORD PTR [rsp+120]
+	adc rcx, rdx
+	mov QWORD PTR [rsp+120], rcx
 	sbb r8, r8
 	mov rax, QWORD PTR [rsi+24]
 	mul rax
-	neg r8
-	adc QWORD PTR [rsp+128], rax
-	adc QWORD PTR [rsp+136], rdx
+	add r8, r8
+	mov rcx, QWORD PTR [rsp+128]
+	adc rcx, rax
+	mov QWORD PTR [rsp+128], rcx
+	mov rcx, QWORD PTR [rsp+136]
+	adc rcx, rdx
+	mov QWORD PTR [rsp+136], rcx
 	sbb r8, r8
 	mov rax, QWORD PTR [rsi+32]
 	mul rax
-	neg r8
-	adc QWORD PTR [rsp+144], rax
-	adc QWORD PTR [rsp+152], rdx
+	add r8, r8
+	mov rcx, QWORD PTR [rsp+144]
+	adc rcx, rax
+	mov QWORD PTR [rsp+144], rcx
+	mov rcx, QWORD PTR [rsp+152]
+	adc rcx, rdx
+	mov QWORD PTR [rsp+152], rcx
 	sbb r8, r8
 	mov rax, QWORD PTR [rsi+40]
 	mul rax
-	neg r8
-	adc QWORD PTR [rsp+160], rax
-	adc QWORD PTR [rsp+168], rdx
+	add r8, r8
+	mov rcx, QWORD PTR [rsp+160]
+	adc rcx, rax
+	mov QWORD PTR [rsp+160], rcx
+	mov rcx, QWORD PTR [rsp+168]
+	adc rcx, rdx
+	mov QWORD PTR [rsp+168], rcx
 	mov rax, QWORD PTR [r14+0]
 	mul QWORD PTR [r14+8]
 	mov rcx, rax
@@ -2925,37 +3056,59 @@ pub(crate) unsafe extern "sysv64" fn vg_p384_mul_base() {
 	mov rax, QWORD PTR [r14+0]
 	mul rax
 	mov QWORD PTR [rsp+176], rax
-	add QWORD PTR [rsp+184], rdx
+	mov rcx, QWORD PTR [rsp+184]
+	add rcx, rdx
+	mov QWORD PTR [rsp+184], rcx
 	sbb r8, r8
 	mov rax, QWORD PTR [r14+8]
 	mul rax
-	neg r8
-	adc QWORD PTR [rsp+192], rax
-	adc QWORD PTR [rsp+200], rdx
+	add r8, r8
+	mov rcx, QWORD PTR [rsp+192]
+	adc rcx, rax
+	mov QWORD PTR [rsp+192], rcx
+	mov rcx, QWORD PTR [rsp+200]
+	adc rcx, rdx
+	mov QWORD PTR [rsp+200], rcx
 	sbb r8, r8
 	mov rax, QWORD PTR [r14+16]
 	mul rax
-	neg r8
-	adc QWORD PTR [rsp+208], rax
-	adc QWORD PTR [rsp+216], rdx
+	add r8, r8
+	mov rcx, QWORD PTR [rsp+208]
+	adc rcx, rax
+	mov QWORD PTR [rsp+208], rcx
+	mov rcx, QWORD PTR [rsp+216]
+	adc rcx, rdx
+	mov QWORD PTR [rsp+216], rcx
 	sbb r8, r8
 	mov rax, QWORD PTR [r14+24]
 	mul rax
-	neg r8
-	adc QWORD PTR [rsp+224], rax
-	adc QWORD PTR [rsp+232], rdx
+	add r8, r8
+	mov rcx, QWORD PTR [rsp+224]
+	adc rcx, rax
+	mov QWORD PTR [rsp+224], rcx
+	mov rcx, QWORD PTR [rsp+232]
+	adc rcx, rdx
+	mov QWORD PTR [rsp+232], rcx
 	sbb r8, r8
 	mov rax, QWORD PTR [r14+32]
 	mul rax
-	neg r8
-	adc QWORD PTR [rsp+240], rax
-	adc QWORD PTR [rsp+248], rdx
+	add r8, r8
+	mov rcx, QWORD PTR [rsp+240]
+	adc rcx, rax
+	mov QWORD PTR [rsp+240], rcx
+	mov rcx, QWORD PTR [rsp+248]
+	adc rcx, rdx
+	mov QWORD PTR [rsp+248], rcx
 	sbb r8, r8
 	mov rax, QWORD PTR [r14+40]
 	mul rax
-	neg r8
-	adc QWORD PTR [rsp+256], rax
-	adc QWORD PTR [rsp+264], rdx
+	add r8, r8
+	mov rcx, QWORD PTR [rsp+256]
+	adc rcx, rax
+	mov QWORD PTR [rsp+256], rcx
+	mov rcx, QWORD PTR [rsp+264]
+	adc rcx, rdx
+	mov QWORD PTR [rsp+264], rcx
 	mov rbx, QWORD PTR [rsp+176]
 	mov rbp, QWORD PTR [rsp+184]
 	mov rsi, QWORD PTR [rsp+192]
