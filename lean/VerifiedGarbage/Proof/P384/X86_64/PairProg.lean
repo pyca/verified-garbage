@@ -6,8 +6,9 @@ public import VerifiedGarbage.Proof.Weierstrass.X86_64.Fprog
 public import VerifiedGarbage.Proof.Weierstrass.Xyzz
 import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
 import VerifiedGarbage.Proof.Framework.X86_64.Exec
-import VerifiedGarbage.Proof.Framework.Block
+public import VerifiedGarbage.Proof.Framework.Block
 import VerifiedGarbage.Proof.Framework.X86_64.VecKeep
+import VerifiedGarbage.Proof.Framework.X86_64.Inline
 import VerifiedGarbage.Proof.Weierstrass.X86_64.HEntry
 
 -- separate module: the formulas over the products, which build alongside the selection's proofs (`PairSel`)
@@ -51,6 +52,9 @@ structure PCtx (M : Mod) (size : Nat) (Sl : Nat → Prop) : Prop where
   out : ∀ x, Sl x → Out x
   sz : 4096 ≤ size
   sz' : size ≤ 2 ^ 31
+  ne0 : ∀ x, Sl x → x ≠ 0
+  addE : ∀ o a b, opCode M (.add o a b) = VG.Impl.Mont.X86_64.addR M o a b
+  subE : ∀ o a b, opCode M (.sub o a b) = VG.Impl.Mont.X86_64.sub384 o a b
   scal : ∀ o a b, scalCode (.block (opCode M (.add o a b))) = true ∧ scalCode (.block (opCode M (.sub o a b))) = true
 
 /-! ## The arguments -/
@@ -93,7 +97,7 @@ theorem mul2Args_eq (o1 a1 b1 o2 a2 b2 : Nat) :
     mul2Args o1 a1 b1 o2 a2 b2 = movs [(.rsi, a1), (.rbp, b1), (.rbx, o1), (.r14, a2), (.r15, b2), (.r13, o2)] := rfl
 
 theorem sqr2Args_eq (o1 a1 o2 a2 : Nat) :
-    sqr2Args o1 a1 o2 a2 = movs [(.rsi, a1), (.rbx, o1), (.r14, a2), (.r13, o2)] := rfl
+    sqr2Args o1 a1 o2 a2 = movs [(.rsi, a1), (.rbp, 0), (.rbx, o1), (.r14, a2), (.r13, o2)] := rfl
 
 /-! ## The invariant after a call -/
 
@@ -198,6 +202,192 @@ theorem pw_of {os : List Nat} {o y : Nat} (ho : o ∈ os) (hy : (o ≤ y ∧ y <
   · exact .inr ⟨o, ho, hy⟩
   · exact .inl (.inr (.inr hy))
 
+/-! ## Sums and differences through registers
+
+`vg_p384_add` and `vg_p384_sub` read and write their operands at `[rdi + r + d]` (`ixr`), the offsets in `rsi`,
+`rbx` and `r15`; where those hold `a`, `b` and `o`, each instruction does what the inline code's does at
+`[rdi + a + d]` (`Reloc`), so the inline code's proofs are theirs. -/
+
+theorem ea_ixr {s : State} {r : Reg} {a : Nat} (hr : s.gpr r = BitVec.ofNat 64 a) (d : Nat) :
+    s.ea (ixr r d) = s.ea (sc (a + d)) := by
+  simp [State.ea, ixr, sc, hr, BitVec.ofInt_natCast, BitVec.add_assoc]
+  rw [← Int.natCast_add, BitVec.ofInt_natCast, BitVec.ofNat_add]
+
+theorem exec_movI {s : State} {r t : Reg} {a : Nat} (hr : s.gpr r = BitVec.ofNat 64 a) (d : Nat) :
+    exec (.mov t (.mem (ixr r d))) s = exec (.mov t (.mem (sc (a + d)))) s := by
+  show (readSrc s (.mem (ixr r d))).map _ = (readSrc s (.mem (sc (a + d)))).map _
+  simp only [readSrc, ea_ixr hr]
+
+theorem exec_aluI {s : State} {r t : Reg} {op : AluOp} {a : Nat} (hr : s.gpr r = BitVec.ofNat 64 a) (d : Nat) :
+    exec (.alu op t (.mem (ixr r d))) s = exec (.alu op t (.mem (sc (a + d)))) s := by
+  show execAlu op t (.mem (ixr r d)) s = execAlu op t (.mem (sc (a + d))) s
+  simp only [execAlu, readSrc, ea_ixr hr]
+
+theorem exec_storeI {s : State} {r t : Reg} {a : Nat} (hr : s.gpr r = BitVec.ofNat 64 a) (d : Nat) :
+    exec (.store (ixr r d) t) s = exec (.store (sc (a + d)) t) s := by
+  show s.store64 (s.ea (ixr r d)) (s.gpr t) = s.store64 (s.ea (sc (a + d))) (s.gpr t)
+  rw [ea_ixr hr]
+
+/-- `l'` runs as `l` from a state where each `(r, v)` of `rs` has `r = v`, which `l` does not write. -/
+inductive Reloc (rs : List (Reg × Nat)) : List Instr → List Instr → Prop
+  | nil : Reloc rs [] []
+  | cons {i i' : Instr} {l l' : List Instr}
+      (he : ∀ s : State, (∀ p ∈ rs, s.gpr p.1 = BitVec.ofNat 64 p.2) → exec i' s = exec i s)
+      (hc : ∀ p ∈ rs, Taint.clobbers i p.1 = false) (h : Reloc rs l l') : Reloc rs (i :: l) (i' :: l')
+
+theorem Reloc.append {rs : List (Reg × Nat)} :
+    ∀ {a a' b b' : List Instr}, Reloc rs a a' → Reloc rs b b' → Reloc rs (a ++ b) (a' ++ b')
+  | _, _, _, _, .nil, hb => hb
+  | _, _, _, _, .cons he hc h, hb => .cons he hc (h.append hb)
+
+theorem Reloc.refl {rs : List (Reg × Nat)} :
+    ∀ (l : List Instr), (∀ i ∈ l, ∀ p ∈ rs, Taint.clobbers i p.1 = false) → Reloc rs l l
+  | [], _ => .nil
+  | i :: l, h => .cons (fun _ _ => rfl) (h i (List.mem_cons_self ..))
+      (Reloc.refl l fun j hj => h j (List.mem_cons_of_mem _ hj))
+
+theorem Reloc.runBlock_eq {rs : List (Reg × Nat)} :
+    ∀ {l l' : List Instr}, Reloc rs l l' → ∀ s : State, (∀ p ∈ rs, s.gpr p.1 = BitVec.ofNat 64 p.2) →
+      runBlock isa l' s = runBlock isa l s
+  | _, _, .nil, _, _ => rfl
+  | _, _, .cons (i := i) he hc h, s, hs => by
+    rw [runBlock_cons, runBlock_cons, he s hs]
+    cases e : exec i s with
+    | none => rfl
+    | some s' =>
+      rw [runStep_some, runStep_some]
+      exact h.runBlock_eq s' fun p hp => (exec_gpr (hc p hp) e).trans (hs p hp)
+
+private theorem runBlock_of_wp {is : List Instr} {s : State} {Q : State → Prop} (h : WP isa (.block is) s Q) :
+    ∃ s', runBlock isa is s = some s' ∧ Q s' := by
+  induction is generalizing s with
+  | nil => exact ⟨s, rfl, WP.block_nil_iff.mp h⟩
+  | cons i is ih =>
+    obtain ⟨s₁, e₁, h₁⟩ := WP.block_cons_iff.mp h
+    obtain ⟨s', e', q⟩ := ih h₁
+    exact ⟨s', by rw [show runBlock isa (i :: is) s = (isa.exec i s).bind (runBlock isa is) from rfl, e₁,
+      Option.bind_some]; exact e', q⟩
+
+theorem Reloc.wp {rs : List (Reg × Nat)} {l l' : List Instr} (h : Reloc rs l l') {s : State}
+    (hs : ∀ p ∈ rs, s.gpr p.1 = BitVec.ofNat 64 p.2) {Q : State → Prop} :
+    WP isa (.block l') s Q ↔ WP isa (.block l) s Q := by
+  have e := h.runBlock_eq s hs
+  exact ⟨fun hw => WP.of_runBlock (e ▸ runBlock_of_wp hw), fun hw => WP.of_runBlock (e.symm ▸ runBlock_of_wp hw)⟩
+
+theorem loads_reloc {rs : List (Reg × Nat)} {r : Reg} {a : Nat} (hr : (r, a) ∈ rs) :
+    ∀ (ts : List Reg) (d : Nat), (∀ t ∈ ts, ∀ p ∈ rs, t ≠ p.1) → Reloc rs (loads ts (a + d)) (loadsI r ts d)
+  | [], _, _ => .nil
+  | t :: ts, d, h => .cons (fun s hs => exec_movI (hs _ hr) d)
+      (fun p hp => by simp [Taint.clobbers, Taint.dstOf, h t (List.mem_cons_self ..) p hp])
+      (by rw [show a + d + 8 = a + (d + 8) by omega]
+          exact loads_reloc hr ts (d + 8) fun u hu => h u (List.mem_cons_of_mem _ hu))
+
+theorem chain_reloc {rs : List (Reg × Nat)} {r : Reg} {a : Nat} (hr : (r, a) ∈ rs) :
+    ∀ (op op' : AluOp) (ts : List Reg) (d : Nat), (∀ t ∈ ts, ∀ p ∈ rs, t ≠ p.1) →
+      Reloc rs (chain op op' ts (a + d)) (chainI r op op' ts d)
+  | _, _, [], _, _ => .nil
+  | op, op', t :: ts, d, h => .cons (fun s hs => exec_aluI (hs _ hr) d)
+      (fun p hp => by simp [Taint.clobbers, Taint.dstOf, h t (List.mem_cons_self ..) p hp])
+      (by rw [show a + d + 8 = a + (d + 8) by omega]
+          exact chain_reloc hr op' op' ts (d + 8) fun u hu => h u (List.mem_cons_of_mem _ hu))
+
+theorem stores_reloc {rs : List (Reg × Nat)} {r : Reg} {a : Nat} (hr : (r, a) ∈ rs) :
+    ∀ (ts : List Reg) (d : Nat), Reloc rs (stores ts (a + d)) (storesI r ts d)
+  | [], _ => .nil
+  | t :: ts, d => .cons (fun s hs => exec_storeI (hs _ hr) d) (fun p _ => rfl)
+      (by rw [show a + d + 8 = a + (d + 8) by omega]; exact stores_reloc hr ts (d + 8))
+
+theorem low6_apart {a b o : Nat} : ∀ t ∈ low 6, ∀ p ∈ ([(.rsi, a), (.rbx, b), (.r15, o)] : List (Reg × Nat)), t ≠ p.1 := by
+  intro t ht p hp
+  simp only [low, acc, List.take, List.mem_cons, List.not_mem_nil, or_false] at ht hp
+  rcases hp with rfl | rfl | rfl <;> rcases ht with rfl | rfl | rfl | rfl | rfl | rfl <;> simp
+
+theorem csub_keeps (M : Mod) {a b o : Nat} :
+    ∀ i ∈ ([.alu32 .xor (top 6) (.reg (top 6)), .alu .adc (top 6) (.imm 0)] : List Instr) ++ csub M (low 6) (top 6),
+      ∀ p ∈ ([(.rsi, a), (.rbx, b), (.r15, o)] : List (Reg × Nat)), Taint.clobbers i p.1 = false := by
+  intro i hi p hp
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
+  have hc : ∀ i ∈ csub M (low 6) (top 6), Taint.clobbers i .rsi = false ∧ Taint.clobbers i .rbx = false ∧
+      Taint.clobbers i .r15 = false := by
+    unfold csub
+    cases M.sparse <;> simp [low, acc, top, csubS, csubM, chain, stores, selects, p384Mask, p384Add,
+      Taint.clobbers, Taint.dstOf]
+  rcases List.mem_append.mp hi with hi | hi
+  · simp only [List.mem_cons, List.not_mem_nil, or_false] at hi
+    rcases hi with rfl | rfl <;> rcases hp with rfl | rfl | rfl <;> rfl
+  · obtain ⟨c1, c2, c3⟩ := hc i hi
+    rcases hp with rfl | rfl | rfl
+    exacts [c1, c2, c3]
+
+/-- The sum's code, through registers, as `addR`. -/
+theorem add_reloc {M : Mod} (h6 : M.n = 6) (o a b : Nat) :
+    Reloc [(.rsi, a), (.rbx, b), (.r15, o)] (VG.Impl.Mont.X86_64.addR M o a b)
+      (loadsI .rsi (low 6) 0 ++ ([.alu32 .xor (top 6) (.reg (top 6))] : List Instr) ++
+        chainI .rbx .add .adc (low 6) 0 ++ ([.alu .adc (top 6) (.imm 0)] : List Instr) ++ csub M (low 6) (top 6) ++
+        storesI .r15 (low 6) 0) := by
+  unfold VG.Impl.Mont.X86_64.addR
+  rw [h6]
+  have k := csub_keeps M (a := a) (b := b) (o := o)
+  exact ((((loads_reloc (a := a) (by simp) (low 6) 0 low6_apart).append
+    (Reloc.refl _ fun i hi => k i (List.mem_append_left _ (by simp at hi ⊢; exact .inl hi)))).append
+    (chain_reloc (a := b) (by simp) .add .adc (low 6) 0 low6_apart)).append
+    (Reloc.refl _ fun i hi => k i (List.mem_append_left _ (by simp at hi ⊢; exact .inr hi)))).append
+    (Reloc.refl _ fun i hi => k i (List.mem_append_right _ hi)) |>.append
+    (stores_reloc (a := o) (by simp) (low 6) 0)
+
+/-- The difference's code, through registers, as `sub384`. -/
+theorem sub_reloc (o a b : Nat) :
+    Reloc [(.rsi, a), (.rbx, b), (.r15, o)] (VG.Impl.Mont.X86_64.sub384 o a b)
+      (loadsI .rsi (low 6) 0 ++ chainI .rbx .sub .sbb (low 6) 0 ++ ([.alu .sbb .rax (.reg .rax)] : List Instr) ++
+        p384Mask ++ p384Add (low 6) ++ storesI .r15 (low 6) 0) := by
+  unfold VG.Impl.Mont.X86_64.sub384
+  exact ((((loads_reloc (a := a) (by simp) (low 6) 0 low6_apart).append
+    (chain_reloc (a := b) (by simp) .sub .sbb (low 6) 0 low6_apart)).append
+    (Reloc.refl _ (by simp [Taint.clobbers, Taint.dstOf]))).append
+    (Reloc.refl _ (by simp [p384Mask, Taint.clobbers, Taint.dstOf]))).append
+    (Reloc.refl _ (by simp [p384Add, low, acc, Taint.clobbers, Taint.dstOf])) |>.append
+    (stores_reloc (a := o) (by simp) (low 6) 0)
+
+/-- A sum or difference by its call (`vg_p384_add`, `vg_p384_sub`): the offsets into `rsi`, `rbx`, `r15`, then
+the code through them (`B`), which runs as the inline code (`fop_ok`). -/
+theorem opCall_ok (h : PCtx M size Sl) (hm : UnitMod m (2 ^ (64 * 6))) {f : FOp} {o a b : Nat}
+    (hf : f.out = o ∧ f.ins = [a, b]) {B L : List Instr} (hB : Reloc [(.rsi, a), (.rbx, b), (.r15, o)] L B)
+    (hL : opCode M f = L) (hsc : scalCode (.block (opCode M f)) = true)
+    {V : List Nat} {E : Nat → Fin m} {s : State} (hI : Inv M base size m Sl V E s)
+    (hS : ∀ x ∈ f.out :: f.ins, Sl x) (hR : ∀ x ∈ f.ins, x ∈ V)
+    {m₀ : Mem} {idx inc : BitVec 128} {σ : Sel} {n : Nat} (hσ : SelOk base size m₀ idx inc σ n s) :
+    WP isa (.seq (.block (opArgs o a b)) (.block B)) s fun s' => Fr pClob base (PW [f.out]) s s' ∧
+      Inv M base size m Sl (f.out :: V) (f.run E) s' ∧ SelOk base size m₀ idx inc σ n s' ∧ XKeep s s' := by
+  have hn := hI.scr.nowrap
+  have hsz : CTR + 16 ≤ size := by have h1 := h.sz; unfold CTR; omega_using [h1]
+  obtain ⟨ho, hi⟩ := hf
+  have so : Sl o := ho ▸ hS f.out (List.mem_cons_self ..)
+  have sa : Sl a := hS a (List.mem_cons_of_mem _ (by rw [hi]; exact List.mem_cons_self ..))
+  have sb : Sl b := hS b (List.mem_cons_of_mem _ (by rw [hi]; simp))
+  rw [show opArgs o a b = movs [(.rsi, a), (.rbx, b), (.r15, o)] from rfl]
+  refine WP.seq (WP.mono (WP.vecKeep (movs_scal _) (movs_ok _ s (by
+    simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
+    exact ⟨h.lt31 sa, h.lt31 sb, h.lt31 so⟩) (by simp only [List.map_cons, List.map_nil]; decide)))
+    fun t ⟨⟨hg, hk⟩, hx, _⟩ => ?_)
+  have ht : Fr [.rsi, .rbx, .r15] base (fun _ => False) s t := Fr.of_keeps hk
+  have em : t.mem = s.mem := hk.2.1
+  have hIt : Inv M base size m Sl V E t := ⟨ht.scr hI.scr (by decide), by rw [em]; exact hI.mod, hI.sl,
+    fun x hx => by rw [em]; exact hI.lt x hx, fun x hx => by rw [em]; exact hI.val x hx⟩
+  rw [hB.wp hg, ← hL]
+  have hm' : UnitMod m (2 ^ (64 * M.n)) := by rw [h.n6]; exact hm
+  refine WP.mono (WP.vecKeep hsc (fop_ok h.lay hm' hIt hS hR)) fun s' ⟨⟨hk', hI'⟩, hx', _⟩ => ?_
+  have hf := fr_of_opKeep h hk'
+  have hO := h.out f.out (hS f.out (List.mem_cons_self ..))
+  have hl := h.le (hS f.out (List.mem_cons_self ..))
+  have hfs : Fr pClob base (fun y => (f.out ≤ y ∧ y < f.out + 48) ∨ (P2H ≤ y ∧ y < P2H + 48)) s s' :=
+    (ht.mono (fun r hr => by revert r; decide) fun _ h => h.elim).trans hf
+  refine ⟨hfs.mono (fun r hr => hr) fun y hy => pw_of (List.mem_singleton_self _) hy, hI', ?_,
+    XKeep.of_eq (hx'.trans hx)⟩
+  refine SelOk.of_fr hσ hfs (fun y hy => ?_) hn hsz fun x _ => by rw [hx', hx]
+  rcases hy with hy | hy
+  · refine ⟨by omega_using [hy.2, hl], fun hw => hO y hy.1 hy.2 (tmp_selW hw)⟩
+  · unfold P2H at hy; have h1 := h.sz; unfold selW COLP CTR; omega_using [hy, h1]
+
 /-- One step. -/
 theorem pstep_ok (h : PCtx M size Sl) (hp : m = p384) (hm : UnitMod m (2 ^ (64 * 6))) {st : PStep} (hok : st.ok = true)
     {V : List Nat} {E : Nat → Fin m} {s : State} (hI : Inv M base size m Sl V E s)
@@ -213,21 +403,14 @@ theorem pstep_ok (h : PCtx M size Sl) (hp : m = p384) (hm : UnitMod m (2 ^ (64 *
     have hS' := hS o (List.mem_singleton_self _)
     have hR' : ∀ x ∈ o.ins, x ∈ V := by
       simp only [PStep.ops, readsOk, Bool.and_true, List.all_eq_true, decide_eq_true_eq] at hR; exact hR
-    have hm' : UnitMod m (2 ^ (64 * M.n)) := by rw [h.n6]; exact hm
-    have hsc : scalCode (.block (opCode M o)) = true := by
-      cases o with
-      | mul => exact absurd hok (by simp [PStep.ok])
-      | add o a b => exact (h.scal o a b).1
-      | sub o a b => exact (h.scal o a b).2
-    refine WP.mono (WP.vecKeep hsc (fop_ok h.lay hm' hI hS' hR')) fun s' ⟨⟨hk, hI'⟩, hx, _⟩ => ?_
-    have hf := fr_of_opKeep h hk
-    have hO := h.out o.out (hS' o.out (List.mem_cons_self ..))
-    have hl := h.le (hS' o.out (List.mem_cons_self ..))
-    refine ⟨hf.mono (fun r hr => hr) fun y hy => pw_of (List.mem_singleton_self _) hy, hI', ?_, XKeep.of_eq hx⟩
-    refine SelOk.of_fr hσ hf (fun y hy => ?_) hn hsz fun x _ => by rw [hx]
-    rcases hy with hy | hy
-    · refine ⟨by omega_using [hy.2, hl], fun hw => hO y hy.1 hy.2 (tmp_selW hw)⟩
-    · unfold P2H at hy; have h1 := h.sz; unfold selW COLP CTR; omega_using [hy, h1]
+    cases o with
+    | mul => exact absurd hok (by simp [PStep.ok])
+    | add o a b =>
+      exact opCall_ok h hm (f := .add o a b) ⟨rfl, rfl⟩ (add_reloc h.n6 o a b) (h.addE o a b) (h.scal o a b).1
+        hI hS' hR' hσ
+    | sub o a b =>
+      exact opCall_ok h hm (f := .sub o a b) ⟨rfl, rfl⟩ (sub_reloc o a b) (h.subE o a b) (h.scal o a b).2
+        hI hS' hR' hσ
   | mul2 o1 a1 b1 o2 a2 b2 =>
     simp only [PStep.ok, Bool.and_eq_true, bne_iff_ne, ne_eq] at hok
     obtain ⟨⟨q1, q2⟩, q3⟩ := hok
@@ -256,7 +439,7 @@ theorem pstep_ok (h : PCtx M size Sl) (hp : m = p384) (hm : UnitMod m (2 ^ (64 *
     have em : t.mem = s.mem := hk.2.1
     have hmod : wordsVal t.mem base modOff 6 = p384 := by
       have hv := hI.mod.val; rw [h.n6, h.mo] at hv; rw [em]; exact hv.trans hp
-    refine WP.mono (mul2_ok hs h.sz g1 g2 g3 g4 g5 g6 (h.le sa1) (h.le sb1) (h.le so1) (h.le sa2) (h.le sb2) (h.le so2)
+    refine WP.mono (mul2_ok hs h.sz (h.ne0 _ sb1) g1 g2 g3 g4 g5 g6 (h.le sa1) (h.le sb1) (h.le so1) (h.le sa2) (h.le sb2) (h.le so2)
       (h.out _ sa1) (h.out _ sb1) (h.out _ so1) (h.out _ sa2) (h.out _ sb2) (h.out _ so2)
       (h.apart so1 sa2 q1) (h.apart so1 sb2 q2) (h.apart so1 so2 q3) (h.moA so1) (h.moA so2) hmod
       (by rw [em, ← hp]; exact hlt a1 ra1) (by rw [em, ← hp]; exact hlt b1 rb1) (by rw [em, ← hp]; exact hlt a2 ra2')
@@ -287,15 +470,15 @@ theorem pstep_ok (h : PCtx M size Sl) (hp : m = p384) (hm : UnitMod m (2 ^ (64 *
       decide_eq_true_eq, List.mem_cons, and_self] at hR
     obtain ⟨ra1, ra2⟩ := hR
     have ra2' : a2 ∈ V := ra2.resolve_left (Ne.symm q1)
-    show WP isa (.seq (.block (sqr2Args o1 a1 o2 a2)) sqr2Body) s _
+    show WP isa (.seq (.block (sqr2Args o1 a1 o2 a2)) mul2Body) s _
     rw [sqr2Args_eq]
     refine WP.seq (WP.mono (WP.vecKeep (movs_scal _) (movs_ok _ s (by
       simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
-      exact ⟨h.lt31 sa1, h.lt31 so1, h.lt31 sa2, h.lt31 so2⟩) (by simp only [List.map_cons, List.map_nil]; decide)))
+      exact ⟨h.lt31 sa1, by decide, h.lt31 so1, h.lt31 sa2, h.lt31 so2⟩) (by simp only [List.map_cons, List.map_nil]; decide)))
       fun t ⟨⟨hg, hk⟩, hx, _⟩ => ?_)
     simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq] at hg
-    obtain ⟨g1, g3, g4, g6⟩ := hg
-    have ht : Fr [.rsi, .rbx, .r14, .r13] base (fun _ => False) s t := Fr.of_keeps hk
+    obtain ⟨g1, g2, g3, g4, g6⟩ := hg
+    have ht : Fr [.rsi, .rbp, .rbx, .r14, .r13] base (fun _ => False) s t := Fr.of_keeps hk
     have hs := ht.scr hI.scr (by decide)
     have hσt := SelOk.of_fr hσ ht (fun _ h => h.elim) hn hsz fun x _ => by rw [hx]
     have hlt := hI.lt
@@ -304,7 +487,7 @@ theorem pstep_ok (h : PCtx M size Sl) (hp : m = p384) (hm : UnitMod m (2 ^ (64 *
     have em : t.mem = s.mem := hk.2.1
     have hmod : wordsVal t.mem base modOff 6 = p384 := by
       have hv := hI.mod.val; rw [h.n6, h.mo] at hv; rw [em]; exact hv.trans hp
-    refine WP.mono (sqr2_ok hs h.sz g1 g3 g4 g6 (h.le sa1) (h.le so1) (h.le sa2) (h.le so2)
+    refine WP.mono (sqr2_ok hs h.sz g1 g2 g3 g4 g6 (h.le sa1) (h.le so1) (h.le sa2) (h.le so2)
       (h.out _ sa1) (h.out _ so1) (h.out _ sa2) (h.out _ so2)
       (h.apart so1 sa2 q1) (h.apart so1 so2 q3) (h.moA so1) (h.moA so2) hmod
       (by rw [em, ← hp]; exact hlt a1 ra1) (by rw [em, ← hp]; exact hlt a2 ra2') hσt) fun s' ⟨r1, e1, r2, e2, σ', f, x'⟩ => ?_

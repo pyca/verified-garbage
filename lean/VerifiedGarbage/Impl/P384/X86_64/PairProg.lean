@@ -23,6 +23,7 @@ entries are plain.
 namespace VG.Impl.P384.X86_64.Pairs
 
 open VG.X86_64 VG.Impl.Mont VG.Impl.Weierstrass VG.Impl.Weierstrass.X86_64
+open VG.Impl.Mont.X86_64 (low top csub p384Mask p384Add)
 
 /-- A step of the formulas: a field operation, or two products in one call. -/
 inductive PStep
@@ -38,14 +39,52 @@ def mul2Args (o1 a1 b1 o2 a2 b2 : Nat) : List Instr :=
 
 /-- The offsets of `vg_p384_sqr2`'s operands into its registers. -/
 def sqr2Args (o1 a1 o2 a2 : Nat) : List Instr :=
-  [.mov32 .rsi (.imm (BitVec.ofNat 32 a1)), .mov32 .rbx (.imm (BitVec.ofNat 32 o1)),
+  [.mov32 .rsi (.imm (BitVec.ofNat 32 a1)), .mov32 .rbp (.imm (BitVec.ofNat 32 0)),
+    .mov32 .rbx (.imm (BitVec.ofNat 32 o1)),
     .mov32 .r14 (.imm (BitVec.ofNat 32 a2)), .mov32 .r13 (.imm (BitVec.ofNat 32 o2))]
+
+/-- `[rdi + r + d]`: an operand of a sum or difference at the offset in `r`. -/
+def ixr (r : Reg) (d : Nat) : MemOp := { base := .rdi, index := some r, disp := d }
+
+/-- `ts = [rdi + r + d]`. -/
+def loadsI (r : Reg) : List Reg → Nat → List Instr
+  | [], _ => []
+  | t :: ts, d => .mov t (.mem (ixr r d)) :: loadsI r ts (d + 8)
+
+/-- `ts op= [rdi + r + d]`, word by word, `op` then `op'`. -/
+def chainI (r : Reg) (op op' : AluOp) : List Reg → Nat → List Instr
+  | [], _ => []
+  | t :: ts, d => .alu op t (.mem (ixr r d)) :: chainI r op' op' ts (d + 8)
+
+/-- `[rdi + r + d] = ts`. -/
+def storesI (r : Reg) : List Reg → Nat → List Instr
+  | [], _ => []
+  | t :: ts, d => .store (ixr r d) t :: storesI r ts (d + 8)
+
+/-- `vg_p384_add`: `[r15] = [rsi] + [rbx] mod p`, the offsets in `rsi`, `rbx` and `r15` (`Mont.X86_64.addR`, its
+operands through those registers). -/
+def addBody (M : Mod) : Prog isa :=
+  .block (loadsI .rsi (low 6) 0 ++ ([.alu32 .xor (top 6) (.reg (top 6))] : List Instr) ++
+    chainI .rbx .add .adc (low 6) 0 ++ ([.alu .adc (top 6) (.imm 0)] : List Instr) ++ csub M (low 6) (top 6) ++
+    storesI .r15 (low 6) 0)
+
+/-- `vg_p384_sub`: `[r15] = [rsi] - [rbx] mod p`, the offsets in `rsi`, `rbx` and `r15` (`Mont.X86_64.sub384`). -/
+def subBody : Prog isa :=
+  .block (loadsI .rsi (low 6) 0 ++ chainI .rbx .sub .sbb (low 6) 0 ++ ([.alu .sbb .rax (.reg .rax)] : List Instr) ++
+    p384Mask ++ p384Add (low 6) ++ storesI .r15 (low 6) 0)
+
+/-- The offsets of a sum's or difference's operands into the registers `vg_p384_add` and `vg_p384_sub` take. -/
+def opArgs (o a b : Nat) : List Instr :=
+  [.mov32 .rsi (.imm (BitVec.ofNat 32 a)), .mov32 .rbx (.imm (BitVec.ofNat 32 b)),
+    .mov32 .r15 (.imm (BitVec.ofNat 32 o))]
 
 /-- A step's code: the operation inline, or a call. -/
 def PStep.code (M : Mod) : PStep → Prog isa
+  | .op (.add o a b) => .seq (.block (opArgs o a b)) (.call "vg_p384_add" (addBody M))
+  | .op (.sub o a b) => .seq (.block (opArgs o a b)) (.call "vg_p384_sub" subBody)
   | .op o => .block (opCode M o)
   | .mul2 o1 a1 b1 o2 a2 b2 => .seq (.block (mul2Args o1 a1 b1 o2 a2 b2)) (.call "vg_p384_mul2" mul2Body)
-  | .sqr2 o1 a1 o2 a2 => .seq (.block (sqr2Args o1 a1 o2 a2)) (.call "vg_p384_sqr2" sqr2Body)
+  | .sqr2 o1 a1 o2 a2 => .seq (.block (sqr2Args o1 a1 o2 a2)) (.call "vg_p384_mul2" mul2Body)
 
 /-- A step as field operations. -/
 def PStep.ops : PStep → List FOp

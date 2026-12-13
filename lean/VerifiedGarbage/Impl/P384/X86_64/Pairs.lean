@@ -199,16 +199,19 @@ def phase2 (ra rb : Reg) (ts : Nat → List (Nat × Nat × Bool)) (us : List Nat
 def phase3 (u : Nat) : List Instr :=
   loadLow P2L ++ (List.range 6).flatMap (fun i => roundW i ++ unitIf (i == u)) ++ addHigh P2H ++ csubO O2W
 
-/-- `vg_p384_mul2`'s body. -/
-def mul2Body : Prog isa :=
-  .seq (.block (phase1 .rsi .rbp mulTerms 5)) <|
-  .seq (.block (phase2 .r14 .r15 mulTerms [5])) <|
-  .block (phase3 2)
+/-- The products' columns and product 1's reduction, for two products. -/
+def mulHead : Prog isa :=
+  .seq (.block (phase1 .rsi .rbp mulTerms 5)) (.block (phase2 .r14 .r15 mulTerms [5]))
 
-/-- `vg_p384_sqr2`'s body. -/
-def sqr2Body : Prog isa :=
-  .seq (.block (phase1 .rsi .rsi sqrTerms 5)) <|
-  .seq (.block (phase2 .r14 .r14 sqrTerms [3, 8])) <|
+/-- The same for two squares (`b₁` and `b₂` not read). -/
+def sqrHead : Prog isa :=
+  .seq (.block (phase1 .rsi .rsi sqrTerms 5)) (.block (phase2 .r14 .r14 sqrTerms [3, 8]))
+
+/-- `vg_p384_mul2`'s body: two squares where `rbp` (`b₁`'s offset, never 0) is 0, two products else, then
+product 2's reduction, which both share. -/
+def mul2Body : Prog isa :=
+  .seq (.block [.alu .test .rbp (.reg .rbp)]) <|
+  .seq (.ite .e sqrHead mulHead) <|
   .block (phase3 2)
 
 end VG.Impl.P384.X86_64.Pairs
