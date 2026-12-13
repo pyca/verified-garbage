@@ -7,7 +7,7 @@
 vg_gf25519_r32_sq16:
 	.option push
 	.option arch, +m, +c
-	addi t1, a1, 0
+	ori t1, a1, 0
 20:
 	ld t3, 576(a3)
 	ld t4, 584(a3)
