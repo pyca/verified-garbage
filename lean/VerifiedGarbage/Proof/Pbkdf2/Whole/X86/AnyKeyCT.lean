@@ -1323,16 +1323,15 @@ theorem initFramedWipedW {I : Spec.Hmac.Instance} {c : Prog isa} (n words : Nat)
     (Hmac.initPostOut_local I.S _ hR hS) hsat rfl
 
 /-- The frame of `withStackScratchWiped` keeps the stack pointer for any `c`
-that does, if it does for an empty body and its wipe (decided for literal
-sizes). -/
+that does, if it does for an empty body (decided for literal sizes): its
+wipe does (`Scrub.wipeL_all`). -/
 theorem withStackScratchWiped_spSafe {bytes n words : Nat} {c : Prog isa}
     (h : c.all (fun i => !isa.writesSp i) = true)
-    (hw : (Code.block (Impl.StackScratch.X86.wipe (8 + 4 * n) words) : Prog isa).all
-      (fun i => !isa.writesSp i) = true := by decide +kernel)
     (hf : (Impl.StackScratch.X86.withStackScratch bytes n (.block [])).all
       (fun i => !isa.writesSp i) = true := by decide +kernel) :
     (Impl.StackScratch.X86.withStackScratchWiped bytes n words c).all (fun i => !isa.writesSp i) = true :=
-  Md.X86.withStackScratch_spSafe (c := .seq c (.block _)) (by simp only [Code.all, h, Bool.true_and]; exact hw) hf
+  Md.X86.withStackScratch_spSafe (c := .seq c (Impl.StackScratch.X86.wipeL _ _))
+    (by simp only [Code.all, h, Bool.true_and]; exact VG.X86.Scrub.wipeL_all _ _) hf
 
 
 /-! ## Calling `initAny`

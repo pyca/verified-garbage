@@ -2,6 +2,7 @@ module
 public import VerifiedGarbage.Proof.Framework.X86.StackScratch
 
 import VerifiedGarbage.Proof.Framework.X86.StackScratchWipe
+import VerifiedGarbage.Proof.Framework.X86.Exec
 import VerifiedGarbage.Proof.Framework.X86.Syms
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Contract
@@ -485,13 +486,13 @@ theorem Verified.stackScratchWipedC {c : Prog isa}
   have hnsp : NoSp c := fun i hi => by
     rw [Code.allInstrs_eq, List.all_eq_true] at hsp
     simpa using hsp i hi
-  have hnsp' : NoSp (.seq c (.block (wipe (8 + 4 * slots sig) words)) : Prog isa) := fun i hi => by
+  have hnsp' : NoSp (.seq c (wipeL (8 + 4 * slots sig) words) : Prog isa) := fun i hi => by
     simp only [instrs, List.mem_append] at hi
     rcases hi with hi | hi
     · exact hnsp i hi
-    · exact wipe_noSp _ _ i hi
-  have hd' : stackUse (.seq c (.block (wipe (8 + 4 * slots sig) words)) : Prog isa) ≤ stack := by
-    simp only [stackUse]; omega_using [hd]
+    · exact Scrub.wipeL_noSp _ _ i hi
+  have hd' : stackUse (.seq c (wipeL (8 + 4 * slots sig) words) : Prog isa) ≤ stack := by
+    simp only [stackUse, Scrub.wipeL_stackUse]; omega_using [hd]
   -- The buffer, in 64 bits, from the frame's base `E - bytes`.
   have hR : ∀ s, (sig.contract (abi.withConsts (c₀ :: cs)) pre post wa (stack + bytes) leak).pre s →
       (s.gpr .esp - BitVec.ofNat 32 bytes + BitVec.ofNat 32 (8 + 4 * slots sig)).setWidth 64 =
@@ -539,7 +540,7 @@ theorem Verified.stackScratchWipedC {c : Prog isa}
       s₃.gpr .esp = s.gpr .esp - BitVec.ofNat 32 bytes ∧
       Exec isa (withStackScratchWiped bytes (slots sig) words c) s
         (setArgsTrace bytes (s.gpr .esp - BitVec.ofNat 32 bytes) (slots sig) ++
-          (t ++ wipeTrace (s₃.gpr .esp) (8 + 4 * slots sig) words))
+          (t ++ Scrub.wipeTraceL (s₃.gpr .esp) (8 + 4 * slots sig) words))
         (popState bytes s s₄) ∧
       abiPreserved s (popState bytes s s₄) ∧
       Frame [below (s.gpr .esp) bytes] s₄.mem (popState bytes s s₄).mem ∧
@@ -557,20 +558,30 @@ theorem Verified.stackScratchWipedC {c : Prog isa}
         n * e.size⟩ : Region) ∈ s₃.wr := by
       rw [hwr₃, ← hR64]
       simp [narrowC, narrow, oldRegions]
-    obtain ⟨m', hblk, hfr⟩ := wipe_run _ s₃ (8 + 4 * slots sig) words hmem (fun k hk => by
-      rw [hesp₃, sub_add_setWidth (by omega_using [hb, hw, hk]) (by omega_using [h0])]
-      exact Offset.contains_below _ (by omega_using []) (by omega_using [hw, hk]) (by omega_using [h0]))
-      (fun k hk => by
-        rw [hesp₃, sub_add_setWidth (by omega_using [hb, hw, hk]) (by omega_using [h0])]
-        exact Offset.contains_below _ (by omega_using []) (by omega_using [hw, hk]) (by omega_using [h0]))
-    have he' := Exec.seq he (Exec.block hblk)
-    have ha' : abiPreserved (narrowC sig e n bytes wa (c₀ :: cs) s) { wipeRegs s₃ with mem := m' } := by
+    have hEn : (s.gpr .esp - BitVec.ofNat 32 bytes).toNat = (s.gpr .esp).toNat - bytes :=
+      sub_toNat (by omega_using [h0])
+    have hoff : (s.gpr .esp - BitVec.ofNat 32 bytes).setWidth 64 + BitVec.ofNat 64 (8 + 4 * slots sig) =
+        (s.gpr .esp).setWidth 64 - BitVec.ofNat 64 (bytes - (8 + 4 * slots sig)) := by
+      rw [← hR64]
+      exact (addr_eq (by have := (s.gpr .esp).isLt; omega_using [hEn, h0, hb, this])).symm
+    obtain ⟨s₄', hex₄, hm₄, hk₄, -⟩ := Scrub.wipeL_zero (s₃.gpr .esp) (8 + 4 * slots sig) words
+      (8 + 4 * slots sig) (n * e.size) (Nat.le_refl _) (by omega_using [hw])
+      (by rw [hesp₃]; have := (s.gpr .esp).isLt; omega_using [hEn, h0, hb, this]) s₃ rfl
+      (by rw [hesp₃, hoff]; exact hmem)
+    have hfr : Frame [⟨(s.gpr .esp).setWidth 64 - BitVec.ofNat 64 (bytes - (8 + 4 * slots sig)), n * e.size⟩]
+        s₃.mem s₄'.mem := by
+      rw [hm₄, hesp₃]
+      refine (Scrub.zeroOn_frame _ (by omega_using [hb, hw]) s₃.mem).sub fun r hr =>
+        ⟨_, List.mem_singleton_self _, ?_⟩
+      rw [List.mem_singleton.mp hr, hoff]
+      exact Region.sub_prefix (by omega_using [hw])
+    have he' := Exec.seq he hex₄
+    have ha' : abiPreserved (narrowC sig e n bytes wa (c₀ :: cs) s) s₄' := by
       refine ⟨fun q hq => ?_, ?_⟩
       · have hq' : q ≠ .ecx := by rintro rfl; simp [calleeSaved] at hq
-        show (wipeRegs s₃).gpr q = _
-        rw [wipeRegs_gpr hq']
+        rw [hk₄.gpr q hq', wipeRegs_gpr hq']
         exact ha.1 q hq
-      · show m'.readW _ 32 = _
+      · show s₄'.mem.readW _ 32 = _
         rw [hespC, Taint.sub_setWidth (by omega_using [h0])]
         rw [hfr.readW (r := ⟨(s.gpr .esp).setWidth 64 - BitVec.ofNat 64 bytes, 4⟩)
           (Region.contains_self _ _) (fun r' hr' => by
@@ -582,8 +593,8 @@ theorem Verified.stackScratchWipedC {c : Prog isa}
         rwa [hespC, Taint.sub_setWidth (by omega_using [h0])] at h2
     obtain ⟨hex, habi, hm, heax, hedx⟩ := withStackScratchC_run hb hnsp' hd' hs he' ha'
     refine ⟨t, s₃, _, he, hq, hfr, hesp₃, hex, habi, hm, ?_, ?_⟩
-    · rw [heax]; exact wipeRegs_gpr (u := s₃) (r := .eax) (by decide)
-    · rw [hedx]; exact wipeRegs_gpr (u := s₃) (r := .edx) (by decide)
+    · rw [heax, hk₄.gpr .eax (by decide)]; exact wipeRegs_gpr (u := s₃) (r := .eax) (by decide)
+    · rw [hedx, hk₄.gpr .edx (by decide)]; exact wipeRegs_gpr (u := s₃) (r := .edx) (by decide)
   -- The public data in `narrowC`.
   have hpub : ∀ s₁ s₂,
       (sig.contract (abi.withConsts (c₀ :: cs)) pre post wa (stack + bytes) leak).pre s₁ →
