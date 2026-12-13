@@ -36,8 +36,8 @@ is everything the code computes from them, with the scratch buffer's base
 known; the IV is secret.
 `cbcEncryptChained_framed` and `cbcDecryptChained_framed` run them with
 their working space on the stack, zeroed on return: 3208 bytes, the 400
-words of the scratch buffer and 8 more, below the 8 bytes the call of
-`vg_sm4_crypt_prepared` uses.
+words of the scratch buffer and 8 more, below the 16 bytes the call of
+`vg_sm4_crypt_prepared` and its calls use.
 -/
 
 @[expose] public section

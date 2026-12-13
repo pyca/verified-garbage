@@ -941,7 +941,7 @@ from them; the counter block is secret. `ctr32_framed` runs it with its
 working space on the stack, as `ctr_framed` (`CtrVerified.lean`) but left as
 it is on return, for SM4-GCM's functions, its only callers, clear their whole
 stack: 3208 bytes, the 400 words of the scratch buffer and 8 more, below the
-8 bytes the call of `vg_sm4_crypt_prepared` uses.
+16 bytes the call of `vg_sm4_crypt_prepared` and its calls use.
 -/
 
 @[expose] public section

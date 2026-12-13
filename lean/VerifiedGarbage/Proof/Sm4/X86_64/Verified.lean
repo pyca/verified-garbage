@@ -40,7 +40,9 @@ meta import VerifiedGarbage.Proof.Sm4.X86_64.LayersLit
 taint analysis: the pointers, `n` and the stack pointer are public, and so
 is everything the code computes from them. `ecb_framed` runs it with its
 working space on the stack, zeroed on return: 3144 bytes, the 390 words of
-the scratch buffer and 24 more.
+the scratch buffer and 24 more, below the 16 bytes its calls of the S-box
+use. `ecbShared_framed`, ECB through `vg_sm4_crypt_prepared`, has a frame of
+3128 bytes, below the 16 bytes that call and its own calls use.
 -/
 
 @[expose] public section

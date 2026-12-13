@@ -26,8 +26,8 @@ meta import VerifiedGarbage.Proof.Framework.Offset
 the taint analysis: the pointers, `n` and the stack pointer are public, and
 so is everything the code computes from them; the counter block is secret.
 `ctr_framed` runs it with its working space on the stack, zeroed on return:
-3208 bytes, the 400 words of the scratch buffer and 8 more, below the 8 bytes
-the call of `vg_sm4_crypt_prepared` uses.
+3208 bytes, the 400 words of the scratch buffer and 8 more, below the 16 bytes
+the call of `vg_sm4_crypt_prepared` and its calls use.
 -/
 
 @[expose] public section

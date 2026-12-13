@@ -44,8 +44,9 @@ open VG.Proof.Sm4 (scheduleAt_congr bytesAt_eq_blockAt ofFn_toList crypt_eq spec
 open VG.Spec.Aes (bytesAt)
 open VG.Proof.Sm4.Prepared (Holds)
 
-/-- The schedule at `rdi`, outside the regions `rs`, and the 8 bytes below
-`rsp`, where the core's call stores its return address, apart from `rs`. -/
+/-- The schedule at `rdi`, outside the regions `rs`, and the 16 bytes below
+`rsp`, where the core's call stores its return address and the S-box's calls
+theirs, apart from `rs`. -/
 def KeyArgs (s : State) (rs : List Region) (k : Spec.Sm4.Schedule) : Prop :=
   ∃ p : Addr, s.gpr .rdi = p ∧ k = Spec.Sm4.scheduleAt s.mem p ∧ (⟨p, 128⟩ : Region) ∈ s.rd ∧
     p.toNat + 128 ≤ 2 ^ 64 ∧ (∀ r ∈ rs, Region.Disjoint ⟨p, 128⟩ r) ∧
@@ -55,7 +56,7 @@ theorem dirCore_total (d : Dir) : (dirCore d).total = 400 := rfl
 
 theorem stkList_dirCore (d : Dir) (rsp : Addr) : stkList (dirCore d) rsp = [stkRegion rsp 16] := rfl
 
-/-- The table, ready, and the 8 bytes below `rsp` apart from the slots. -/
+/-- The table, ready, and the 16 bytes below `rsp` apart from the slots. -/
 def Ready (d : Dir) (s : State) (B : Addr) (k : Spec.Sm4.Schedule) : Prop :=
   ReadyAt d s.mem B k ∧ 16 ≤ (s.gpr .rsp).toNat ∧ Region.Disjoint (stkRegion (s.gpr .rsp) 16) ⟨B, 8 * 400⟩
 
