@@ -11,6 +11,8 @@ import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.Mem
 import VerifiedGarbage.Proof.Framework.PowLit
 import VerifiedGarbage.Proof.Weierstrass.X86_64.Copy
+import VerifiedGarbage.Proof.Weierstrass.X86_64.AddConst
+import VerifiedGarbage.Proof.Weierstrass.X86_64.Bits
 import VerifiedGarbage.Proof.Mont.WordsCanonical
 
 /-!
@@ -1332,6 +1334,125 @@ theorem passes_ok {B : Nat} {s : State} (I : SInv base T (XB B 2) s) (h2 : Bits2
   · exact WP.mono (pass1_ok I h2 hb hp hH) fun u ⟨ue, Qu⟩ => Or.inr ⟨ue, 1, by decide, Or.inr ⟨rfl, Qu⟩⟩
   · exact WP.mono (pass2_ok I.tab Q) fun u ⟨ue, Fu⟩ => Or.inl ⟨ue, Fu⟩
 
+end
+
+/-! ## The set-up -/
+
+section
+variable {base : Addr}
+
+theorem c0_lt : P384.HComb.c0 < 2 ^ (64 * 6) := by decide +kernel
+theorem pow_c : 2 * 2 ^ (64 * 6) ≤ 2 ^ (64 * (6 + 1)) := by decide +kernel
+theorem c0_lt7 : P384.HComb.c0 < 2 ^ (64 * (6 + 1)) := by decide +kernel
+theorem k_c0 {w : Nat} (hw : w < 2 ^ (64 * 6)) : w + P384.HComb.c0 < 2 ^ (64 * (6 + 1)) := by
+  have h1 := c0_lt
+  have h2 := pow_c
+  generalize 2 ^ (64 * 6) = P at *
+  generalize 2 ^ (64 * (6 + 1)) = Q at *
+  omega
+
+theorem ptr4_ok (s : State) : WP isa (.block [.mov .r10 (.reg .rdi), .alu .add .r10 (.imm (BitVec.ofNat 32 P384.Comb.KC))]) s fun t =>
+    (t.gpr .r10 = s.gpr .rdi + BitVec.ofNat 64 3296 ∧ t.mem = s.mem) ∧ KeepRegs [.r10] s t := by
+  refine wpk _ ?_ rfl
+  have i1 : (BitVec.ofNat 32 P384.Comb.KC).signExtend 64 = BitVec.ofNat 64 3296 := by decide
+  xrun [i1]
+
+theorem xorRbx_ok (s : State) : WP isa (.block [.alu32 .xor .rbx (.reg .rbx)]) s fun t => (t.gpr .rbx = BitVec.ofNat 64 0 ∧ t.mem = s.mem) ∧ KeepRegs [.rbx] s t := by
+  refine wpk _ ?_ rfl
+  xrun []
+
+/-- Words from a number. -/
+theorem words_of {m : Mem} {o n x : Nat} (h : wordsVal m base o n = x) {i : Nat} (hi : i < n) :
+    Mont.word m base (o + 8 * i) = BitVec.ofNat 64 (x / 2 ^ (64 * i) % 2 ^ 64) := by
+  apply BitVec.eq_of_toNat_eq
+  rw [← wordsVal_word (o := o) hi, h, BitVec.toNat_ofNat, Nat.mod_mod]
+
+/-- What the set-up writes. -/
+def initW : List (Nat × Nat) := [(2240, 768), (3296, 240), (3600, 96), (3696, 64), (3968, 56), (7168, 448), (7680, 64), (7936, 8), (8112, 64)]
+
+theorem init4_ok {s : State} (hs : Scr s base 8192) :
+    WP isa init4 s fun t => Rd4 base t ∧ Bits4 (XB (wordsVal s.mem base 1552 6 + P384.HComb.c0) 2) base t.mem ∧
+      Bits2 (wordsVal s.mem base 1552 6 + P384.HComb.c0) base t.mem ∧ (∀ k < 8, t.mem.readW (base + BitVec.ofNat 64 (SG4 + 8 * k)) 64 = 0) ∧
+      Mont.word t.mem base 7936 = BitVec.ofNat 64 0 ∧ Wide.RhoM 8 8112 oneL base t.mem ∧ Wide.RhoM 8 7680 P384.Comb.riL base t.mem ∧
+      t.gpr .rbx = BitVec.ofNat 64 0 ∧ KeepRegs [.rax, .rcx, .rdx, .r8, .r10, .rbx] s t ∧ Unch base initW s.mem t.mem := by
+  have hn := hs.nowrap
+  unfold init4
+  refine WP.seq (WP.mono (addConst_ok hs (n := 6) (src := 1552) (dst := 3968) (c := P384.HComb.c0) (by decide) (by decide) (by decide) (Or.inl (by decide))
+    c0_lt7 (k_c0 (wordsVal_lt s.mem base 1552 6)))
+    fun a ⟨av, ka, Oa⟩ => ?_)
+  have ha := hs.of_keepRegs ka (by decide)
+  refine WP.seq (WP.mono (bits_ok ha (n := 7) (src := 3968) (dst := 7168) (by decide) (by decide) (by decide) (by decide) (Or.inl (by decide))) fun b ⟨bv, kb, Ob⟩ => ?_)
+  rw [av] at bv
+  have hb := ha.of_keepRegs kb (by decide)
+  simp only [List.append_assoc]
+  rw [← List.append_assoc, WP.block_append_iff]
+  refine WP.mono (retable_ok hb (sh := 2) (B := wordsVal s.mem base 1552 6 + P384.HComb.c0) (by decide) fun q hq => bv q (by omega)) fun c ⟨kc, Uc, Bc⟩ => ?_
+  have hc := hb.of_keepRegs kc (by decide)
+  rw [WP.block_append_iff]
+  refine WP.mono (setConst_ok hc (n := 8) (o := RI4) (x := P384.limbWords P384.rInv) (by decide) (by decide +kernel)) fun d ⟨dv, kd, Od⟩ => ?_
+  have hd := hc.of_keepRegs kd (by decide)
+  rw [WP.block_append_iff]
+  refine WP.mono (setConst_ok hd (n := 30) (o := P384.Comb.KC) (x := P384.knum) (by decide) (by decide +kernel)) fun e ⟨ev, ke, Oe⟩ => ?_
+  have he := hd.of_keepRegs ke (by decide)
+  rw [WP.block_append_iff]
+  refine WP.mono (ptr4_ok e) fun f ⟨⟨f10, fm⟩, kf⟩ => ?_
+  have hf := he.of_keepRegs kf (by decide)
+  rw [WP.block_append_iff]
+  refine WP.mono (setConst_ok hf (n := 12) (o := P384.Comb.KC + P384.KR) (x := kRowsNum) (by decide) (by decide +kernel)) fun g ⟨gv, kg, Og⟩ => ?_
+  have hg := hf.of_keepRegs kg (by decide)
+  rw [WP.block_append_iff]
+  refine WP.mono (setConst_ok hg (n := 1) (o := PASS) (x := 0) (by decide) (by decide)) fun g1 ⟨g1v, kg1, Og1⟩ => ?_
+  have hg1 := hg.of_keepRegs kg1 (by decide)
+  rw [WP.block_append_iff]
+  refine WP.mono (setConst_ok hg1 (n := 8) (o := SG4) (x := 0) (by decide) (by decide)) fun g2 ⟨g2v, kg2, Og2⟩ => ?_
+  have hg2 := hg1.of_keepRegs kg2 (by decide)
+  rw [WP.block_append_iff]
+  refine WP.mono (setConst_ok hg2 (n := 8) (o := ONE) (x := 1) (by decide) (by decide)) fun g3 ⟨g3v, kg3, Og3⟩ => ?_
+  refine WP.mono (xorRbx_ok g3) fun t ⟨⟨tb, tm⟩, kt⟩ => ?_
+  have Ugt : Unch base [(7936, 8), (3696, 64), (8112, 64)] g.mem t.mem := by
+    rw [tm]; exact (Og1.unch.trans Og2.unch).trans Og3.unch
+  have Uet : Unch base [(3600, 96), (7936, 8), (3696, 64), (8112, 64)] e.mem t.mem := by rw [← fm]; exact Og.unch.trans Ugt
+  have Uct : Unch base [(7680, 64), (3296, 240), (3600, 96), (7936, 8), (3696, 64), (8112, 64)] c.mem t.mem := (Od.unch.trans Oe.unch).trans Uet
+  have Ubt : Unch base ((2240, 768) :: [(7680, 64), (3296, 240), (3600, 96), (7936, 8), (3696, 64), (8112, 64)]) b.mem t.mem := Uc.trans Uct
+  have K : KeepRegs [.rax, .rcx, .rdx, .r8, .r10, .rbx] s t :=
+    ((((ka.mono (by decide)).trans (kb.mono (by decide))).trans ((kc.mono (by decide)).trans (kd.mono (by decide)))).trans
+      (((ke.mono (by decide)).trans (kf.mono (by decide))).trans ((kg.mono (by decide)).trans (kg1.mono (by decide))))).trans
+      (((kg2.mono (by decide)).trans (kg3.mono (by decide))).trans (kt.mono (by decide)))
+  have t10 : t.gpr .r10 = base + BitVec.ofNat 64 3296 := by
+    rw [kt.gpr _ (by decide), kg3.gpr _ (by decide), kg2.gpr _ (by decide), kg1.gpr _ (by decide), kg.gpr _ (by decide), f10, he.rdi]
+  refine ⟨⟨⟨hs.of_keepRegs K (by decide), t10⟩, fun i hi => ?_, fun i hi => ?_⟩, fun q hq => ?_, fun q hq => ?_, fun k hk => ?_, ?_, fun i hi => ?_, fun i hi => ?_,
+    tb, K, ((((Oa.unch.trans Ob.unch).trans Uc).trans Uct)).cover (by decide)⟩
+  · rw [Uet.word (fun w hw => by
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hw; rcases hw with h | h | h | h <;> subst h <;> (dsimp only; omega)) (by omega), show (3296 : Nat) + 8 * i = P384.Comb.KC + 8 * i from rfl, words_of ev hi]
+    exact congrArg _ ((by decide +kernel : ∀ i < 30, P384.knum / 2 ^ (64 * i) % 2 ^ 64 = VG.Proof.Fe48.X86_64.P384.kwLit.getD i 0) i hi)
+  · rw [Ugt.word (fun w hw => by
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hw; rcases hw with h | h | h <;> subst h <;> (dsimp only; omega)) (by omega)]
+    have := words_of (base := base) gv hi
+    rw [show P384.Comb.KC + P384.KR + 8 * i = 3600 + 8 * i from rfl] at this
+    rw [this]
+    exact congrArg _ ((by decide +kernel : ∀ i < 12, kRowsNum / 2 ^ (64 * i) % 2 ^ 64 = P384.krows.getD i 0) i hi)
+  · rw [ubt Uct (by omega) fun w hw => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hw; rcases hw with h | h | h | h | h | h <;> subst h <;> (dsimp only; omega)]
+    exact Bc q hq
+  · rw [ubt Ubt (by omega) fun w hw => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hw; rcases hw with h | h | h | h | h | h | h <;> subst h <;> (dsimp only; omega)]
+    exact bv q (by omega)
+  · show Mont.word t.mem base (SG4 + 8 * k) = 0
+    rw [tm, Og3.unch.word (fun w hw => by simp only [List.mem_singleton] at hw; subst hw; dsimp only [SG4, ONE]; omega) (by unfold SG4; omega), words_of g2v hk]
+    simp
+  · rw [tm, Og3.unch.word (fun w hw => by simp only [List.mem_singleton] at hw; subst hw; dsimp only [ONE]; omega) (by omega),
+      (Og2.unch.word (fun w hw => by simp only [List.mem_singleton] at hw; subst hw; dsimp only [SG4]; omega) (by omega) : Mont.word g2.mem base 7936 = _),
+      show (7936 : Nat) = PASS + 8 * 0 from rfl, words_of g1v (by decide)]
+  · show Mont.word t.mem base (8112 + 8 * i) = _
+    have := words_of (base := base) g3v hi
+    rw [show ONE + 8 * i = 8112 + 8 * i from rfl] at this
+    rw [tm, this]
+    exact congrArg _ ((by decide : ∀ i < 8, 1 / 2 ^ (64 * i) % 2 ^ 64 = oneL i) i hi)
+  · rw [Uet.word (fun w hw => by
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hw; rcases hw with h | h | h | h <;> subst h <;> (dsimp only; omega)) (by omega),
+      (Oe.unch.word (fun w hw => by simp only [List.mem_singleton] at hw; subst hw; dsimp only [P384.Comb.KC]; omega) (by omega) : Mont.word e.mem base (7680 + 8 * i) = _),
+      show (7680 : Nat) + 8 * i = RI4 + 8 * i from rfl, words_of dv hi]
+    exact congrArg _ ((by decide +kernel : ∀ i < 8, P384.limbWords P384.rInv / 2 ^ (64 * i) % 2 ^ 64 = P384.Comb.riL i) i hi)
 end
 
 end VG.Proof.Fe48.X86_64.P384.HComb4
