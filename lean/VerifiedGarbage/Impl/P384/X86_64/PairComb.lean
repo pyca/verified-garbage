@@ -91,17 +91,31 @@ def nextSel : List Instr := clamp ++ K.hdigit 1 0 ++ selBegin K tsym ++ [.mov .r
 /-- The integer 1 in `E.y`, and units that keep the accumulators. -/
 def oneZero : List Instr := setConst 6 K.E.y 1 ++ zeroSel tsym
 
+/-! The pieces the start and the steps share, as functions (`vg_p384_comb_*`): the entry folded, negated,
+the next selection set up, its 16 units, and the integer 1 with the selection that keeps the accumulators. -/
+
+/-- `fold`, as a function. -/
+def foldC : Prog isa := .call "vg_p384_comb_fold" (.block (fold K))
+/-- `hnegY`, as a function. -/
+def negC : Prog isa := .call "vg_p384_comb_negy" (.block (K.hnegY 1 0))
+/-- `nextSel`, as a function. -/
+def nextC : Prog isa := .call "vg_p384_comb_next" (.block (nextSel K tsym))
+/-- `selLoop`, as a function. -/
+def selC : Prog isa := .call "vg_p384_comb_sel" selLoop
+/-- `oneZero`, as a function. -/
+def oneC : Prog isa := .call "vg_p384_comb_one" (.block (oneZero K tsym))
+
 /-- Comb `rbx - 1 = c + 16 r`: its entry from the accumulators, negated if its top tooth is clear,
 the next selection set up, the mixed addition (with the next selection's units), `rbx` back from
 `RBXW` (the products change it), then `A` doubled where that was comb `0` of a round but round `0`,
 and `ZF` for `rbx = 0`. -/
 def stepP : Prog isa :=
-  .seq (.block (fold K ++ [.alu .sub .rbx (.imm 1)] ++ K.hnegY 1 0 ++ nextSel K tsym)) <|
+  .seq (foldC K) <| .seq (.block [.alu .sub .rbx (.imm 1)]) <| .seq (negC K) <| .seq (nextC K tsym) <|
   .seq (pprog K.M (maddP (sm K oneS))) <|
   .seq (.block (.mov .rbx (.mem (sc RBXW)) :: TCombCfg.modNc 4 16 ++ [.alu .test .rax (.reg .rax)])) <|
   .ite .ne (.block [.alu .test .rbx (.reg .rbx)])
     (.seq (.block [.alu .test .rbx (.reg .rbx)])
-      (.ite .e (.block []) (.seq (.block (oneZero K tsym)) (.seq (pprog K.M (dblP (sd K oneS)))
+      (.ite .e (.block []) (.seq (oneC K tsym) (.seq (pprog K.M (dblP (sd K oneS)))
         (.block [.mov .rbx (.mem (sc RBXW)), .alu .test .rbx (.reg .rbx)])))))
 
 /-- The signed comb: `rsi` kept; `A` the entry of comb 15 of round 3 times `R²` (`X`, `Y`) and
@@ -110,13 +124,14 @@ projective coordinates `(X·ZZZ : Y·ZZ : ZZ·ZZZ)`, with `Y` one where `Z = 0` 
 back. -/
 def combP : Prog isa :=
   .seq (.block ([.store (sc RSIW) .rsi, .mov32 .rbx (.imm 63)] ++ K.hdigit 1 0 ++ selBegin K tsym)) <|
-  .seq selLoop <|
-  .seq (.block (fold K ++ K.hnegY 1 0 ++ setConst 6 K.A.z rrP ++ copy 6 K.S.t5 K.A.z ++ zeroSel tsym)) <|
+  .seq selC <|
+  .seq (foldC K) <| .seq (negC K) <|
+  .seq (.block (setConst 6 K.A.z rrP ++ copy 6 K.S.t5 K.A.z ++ zeroSel tsym)) <|
   .seq (pprog K.M [.mul2 K.A.x K.E.x K.A.z K.A.y K.E.y K.A.z]) <|
-  .seq (.block (.mov32 .rbx (.imm 63) :: nextSel K tsym)) <|
-  .seq selLoop <|
+  .seq (.block [.mov32 .rbx (.imm 63)]) <| .seq (nextC K tsym) <|
+  .seq selC <|
   .seq (.loop (stepP K tsym oneS) .ne) <|
-  .seq (.block (oneZero K tsym)) <|
+  .seq (oneC K tsym) <|
   .seq (pprog K.M [.mul2 K.A.z K.A.z K.E.y K.S.t5 K.S.t5 K.E.y, .mul2 K.A.x K.A.x K.S.t5 K.A.y K.A.y K.A.z,
     .mul2 K.A.z K.A.z K.S.t5 K.E.z K.zero K.zero]) <|
   .block (K.outFix ++ [.mov .rsi (.mem (sc RSIW))])
