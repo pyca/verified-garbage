@@ -500,6 +500,7 @@ bne %cr0, 2145b
 2143:
 .base64 "gvDLeqYCCHwJAKA40vGlfBT6pXygAKU4AAAF+AAASzk="
 bl {vg_rsa_inv_batch}
+bl {vg_rsa_inv_double}
 .base64 "CQCgONLxpXwU+qV8oAClOAAABeimAwh8IwCgONLxpXwU+qV8oAClOAEAwDjS8cZ8FPrGfKAAxjgPAOA40vHnfBT653ygAOc4dAA/gQAAADhQACl9AQAAODgAoH8AACAo"
 beq %cr0, 2146f
 .base64 "AAAdOQ=="
@@ -761,6 +762,7 @@ bne %cr0, 2221b
 2219:
 .base64 "AgBgOaYCCHwJAKA40vGlfBT6pXygAKU4AAAF+AAASzk="
 bl {vg_rsa_inv_batch}
+bl {vg_rsa_inv_double}
 .base64 "CQCgONLxpXwU+qV8oAClOAAABeimAwh8AQDAONLxxnwU+sZ8oADGOA8A4DjS8ed8FPrnfKAA5zgAACA5AQAAODgAoH8AACAo"
 beq %cr0, 2222f
 .base64 "AAAdOQ=="
@@ -1295,6 +1297,7 @@ bne %cr0, 2377b
 2375:
 .base64 "AAB9OaYCCHwJAKA40vGlfBT6pXygAKU4AAAF+AAASzk="
 bl {vg_rsa_inv_batch}
+bl {vg_rsa_inv_double}
 .base64 "CQCgONLxpXwU+qV8oAClOAAABeimAwh8AQDAONLxxnwU+sZ8oADGOA8A4DjS8ed8FPrnfKAA5zgAACA5AQAAODgAoH8AACAo"
 beq %cr0, 2378f
 .base64 "AAAdOQ=="
@@ -1392,6 +1395,7 @@ bne %cr0, 2405b
 2403:
 .base64 "gvDLeqYCCHwJAKA40vGlfBT6pXygAKU4AAAF+AAASzk="
 bl {vg_rsa_inv_batch}
+bl {vg_rsa_inv_double}
 .base64 "CQCgONLxpXwU+qV8oAClOAAABeimAwh8AQDAONLxxnwU+sZ8oADGOA8A4DjS8ed8FPrnfKAA5zgAACA5AQAAODgAoH8AACAo"
 beq %cr0, 2406f
 .base64 "AAAdOQ=="
@@ -1850,5 +1854,6 @@ bne %cr0, 2536b
 bne %cr0, 2537b
 .base64 "mAB/gKQPY3icAB+AFAJjfAAA3+kIAP/pEAAf6hgAP+ogAF/qKAB/6jAAn+o4AL/qQADf6kgA/+pQAB/rWAC/62AA3+toAP/rIACATg==""#,
         vg_rsa_inv_batch = sym crate::rsa::vg_rsa_inv_batch::vg_rsa_inv_batch,
+        vg_rsa_inv_double = sym crate::rsa::vg_rsa_inv_double::vg_rsa_inv_double,
     )
 }

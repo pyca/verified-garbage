@@ -32,8 +32,8 @@ public import VerifiedGarbage.Proof.Rsa.PPC64LE.InvLaw
 A batch (`batch_ok`) is `Proof/Divstep/BatchS.lean`'s `batchS 59` on the window
 and the arrays; `loop_ok`: `3 ν + 2` batches from the start of the inversion,
 counted in `r10`, as `invRunS 59`; the end (`normalize_ok`, `doublings_ok`,
-`finishG_ok`, `finishY_ok`), the start (`init_ok`), and `inverse_ok`,
-`inverseS_ok`: `InvLaw`, whose instance the registrations take from here, given
+`finishG_ok`, `finishY_ok`), the start (`init_ok`), and `core_ok`,
+`doubledFinish_ok`, `finish_ok`: `InvLaw`, whose instance the registrations take from here, given
 `TcSLaw` (from `Proof/Divstep/TcSBounds.lean`), so that only they import the
 batches' algebra.
 -/
@@ -1896,25 +1896,22 @@ theorem scaled_cong {m x : Nat} {y : Nat} {I : Divstep.IState} {k : Nat}
   rw [show (if 0 ≤ I.f then 1 else -1) * I.a * 2 ^ k * (x : Int) =
     (x : Int) * ((if 0 ≤ I.f then 1 else -1) * I.a) * 2 ^ k by ring]
 
-theorem inverse_ok [Divstep.TcSLaw] {s : State} {B : Addr} {Z w N n : Nat} (h : Ws s B Z w N) (hN15 : 15 ≤ N) (hN : N ≤ 256)
+/-- The batches and `a` brought into `[0, m)`: `CoreDone`. -/
+theorem core_ok [Divstep.TcSLaw] {s : State} {B : Addr} {Z w N n : Nat} (h : Ws s B Z w N) (hN15 : 15 ≤ N) (hN : N ≤ 256)
     (hw : 10 ≤ w) (h11 : s.gpr .r11 = BitVec.ofNat 64 n) (hn1 : 1 ≤ n) (hnw : n ≤ w) (hfit : n + n % 2 ≤ w)
     {x m : Nat} (hx : num s.mem B w aX = x) (hxn : x < 2 ^ (32 * n)) (hm : num s.mem B w aMin = m)
     (hmn : m < 2 ^ (32 * n)) (hodd : m % 2 = 1) :
-    WP isa inverse s fun t => Ws t B Z w N ∧ KeyWorkspace.Keep B w invArrs [] s.mem t.mem ∧ Keep invRegs s t ∧
-      (1 < m → num t.mem B w 1 = Nat.gcd x m ∧
-        (m : Int) ∣ (num t.mem B w 3 : Int) * x - num t.mem B w 1 ∧ num t.mem B w 3 < m) := by
+    WP isa core s fun t => Ws t B Z w N ∧ KeyWorkspace.Keep B w invArrs [] s.mem t.mem ∧ Keep invRegs s t ∧
+      CoreDone t B w n x m := by
   have := h.wle
   obtain hν : 2 * nu n ≤ w := by unfold nu; omega_using [hfit]
   obtain fit : ∀ j < N, arr w j + S w ≤ 2 ^ 64 := fun j hj => h.fit64 hj
   have hS : S w = 4 * (w + 2) := rfl
   obtain hk1 : 8 * (nu n + 1) ≤ S w := by omega_arith
   obtain nF : aF < N := by unfold aF; omega_using [hN15]
-  obtain nA : aA < N := by unfold aA; omega_using [hN15]
   obtain nM : aMz < N := by unfold aMz; omega_using [hN15]
-  obtain nG : aGcd < N := by unfold aGcd; omega_using [hN15]
   obtain ⟨pc, xc⟩ := inputs_lt hmn hxn
-  obtain hw32 : 2 ^ (32 * n) ≤ 2 ^ (32 * w) := Nat.pow_le_pow_right (by decide) (by omega_using [hnw])
-  simp only [inverse, seqs]
+  simp only [core, seqs]
   rw [WP.seq_iff]
   refine WP.mono (init_ok h hN15 hN hw h11 hn1 hnw hfit hx hxn hm hmn hodd)
     fun t0 ⟨h0, ⟨iv, hiv, st0⟩, K0, k0⟩ => ?_
@@ -1927,78 +1924,93 @@ theorem inverse_ok [Divstep.TcSLaw] {s : State} {B : Addr} {Z w N n : Nat} (h : 
   obtain gle : Nat.gcd m x ≤ m := Nat.le_of_dvd (by omega_using [hodd]) (Nat.gcd_dvd_left _ _)
   obtain hf1 : -(m : Int) ≤ I.f := by omega_using [hfI, gle]
   obtain hf2 : I.f ≤ m := by omega_using [hfI, gle]
-  rw [WP.seq_iff]
   refine WP.mono (normalize_ok h1 hN st1.P1 pc st1.a ha.1 ha.2 st1.f hf1 hf2) fun t2 ⟨h2, K2, y2, c2, k2⟩ => ?_
-  rw [WP.seq_iff]
-  refine WP.mono (doublings_ok h2 hN (by rw [keep_wv K2 hk1 (by decide) (by simp) (fit _ nM)]; exact st1.P1) rfl y2 pc)
-    fun t3 ⟨h3, v3, K3, k3⟩ => ?_
-  rw [Nat.sub_self] at h3
-  obtain hf3 : (wordsVal t3.mem B (arr w aF) (nu n + 1) : Int) % 2 ^ (64 * (nu n + 1)) = I.f % 2 ^ (64 * (nu n + 1)) := by
-    rw [keep_wv K3 hk1 (by decide) (by simp) (fit _ nF), keep_wv K2 hk1 (by decide) (by simp) (fit _ nF)]; exact st1.f
-  obtain hyr := Rsa.Divstep.doubled_lt (p := m) (a := wordsVal t2.mem B (arr w aA) (nu n + 1))
-    (k := 5 * (3 * nu n + 2)) (by omega_using [hodd])
-  rw [finish, WP.seq_iff]
-  refine WP.mono (finishG_ok h3 hN hf3 (by rw [hfI]; omega_using [pc, gle])) fun t4 ⟨h4, K4, g4, k4⟩ => ?_
-  refine WP.mono (finishY_ok h4 hN (y := Rsa.Divstep.doubled m (wordsVal t2.mem B (arr w aA) (nu n + 1))
-    (5 * (3 * nu n + 2))) (by rw [keep_wv K4 hk1 (by decide) (by simp) (fit _ nA)]; exact v3) (by omega_using [hmn, hw32, hyr]))
-    fun t5 ⟨h5, K5, y5, k5⟩ => ?_
-  refine ⟨h5.ws, ((K0.mono (by decide)).trans ((K1.mono (by decide)).trans ((K2.mono (by decide)).trans
-    ((K3.mono (by decide)).trans ((K4.mono (by decide)).trans (K5.mono (by decide))))))),
-    ((((k0.trans' k1).trans' (k2.mono (by decide))).trans' k3).trans' (k4.mono (by decide))).trans'
-      (k5.mono (by decide)), fun _ => ?_⟩
-  obtain g5 : num t5.mem B w 1 = I.f.natAbs := by
-    rw [show (1 : Nat) = aGcd from rfl, ← g4]; exact keep_val K5 (by omega_using []) (by decide) (by simp) (fit _ nG)
-  rw [show aY = 3 from rfl] at y5
-  rw [g5, y5, hfI]
-  exact ⟨Nat.gcd_comm _ _, (scaled_cong c2 hcong).symm.dvd, hyr⟩
+  refine ⟨h2.ws, (K0.mono (by decide)).trans ((K1.mono (by decide)).trans (K2.mono (by decide))),
+    (k0.trans' k1).trans' (k2.mono (by decide)), ?_, ?_, y2, ⟨I.f, ?_, hfI⟩, (scaled_cong c2 hcong).symm.dvd⟩
+  · rw [h2.r10, Nat.mul_zero, Nat.add_zero]
+  · show wordsVal t2.mem B (arr w aMz) (nu n + 1) = m
+    rw [keep_wv K2 hk1 (by decide) (by simp) (fit _ nM)]; exact st1.P1
+  · show (wordsVal t2.mem B (arr w aF) (nu n + 1) : Int) % 2 ^ (64 * (nu n + 1)) = I.f % 2 ^ (64 * (nu n + 1))
+    rw [keep_wv K2 hk1 (by decide) (by simp) (fit _ nF)]; exact st1.f
 
-theorem inverseS_ok [Divstep.TcSLaw] {s : State} {B : Addr} {Z w N n : Nat} (h : Ws s B Z w N) (hN15 : 15 ≤ N) (hN : N ≤ 256)
-    (hw : 10 ≤ w) (h11 : s.gpr .r11 = BitVec.ofNat 64 n) (hn1 : 1 ≤ n) (hnw : n ≤ w) (hfit : n + n % 2 ≤ w)
-    {x m : Nat} (hx : num s.mem B w aX = x) (hxn : x < 2 ^ (32 * n)) (hm : num s.mem B w aMin = m)
-    (hmn : m < 2 ^ (32 * n)) (hodd : m % 2 = 1) :
-    WP isa inverseS s fun t => Ws t B Z w N ∧ KeyWorkspace.Keep B w invArrs [] s.mem t.mem ∧ Keep invRegs s t ∧
-      (1 < m → num t.mem B w 1 = Nat.gcd x m ∧
-        (m : Int) ∣ ((num t.mem B w 3 * 2 ^ (5 * (3 * ((n + 1) / 2) + 2)) % m : Nat) : Int) * x -
-          num t.mem B w 1 ∧ num t.mem B w 3 < m) := by
+/-- The context of the end, from what `core` left. -/
+theorem ctx_of_done {t : State} {B : Addr} {Z w N n x m : Nat} (h : Ws t B Z w N) (hN15 : 15 ≤ N)
+    (hw : 10 ≤ w) (hn1 : 1 ≤ n) (hnw : n ≤ w) (hfit : n + n % 2 ≤ w) (hd : CoreDone t B w n x m) :
+    Ctx t B Z w N n 0 :=
+  ⟨h, by rw [hd.1, Nat.mul_zero, Nat.add_zero], hn1, hnw, hN15, by decide, hw, hfit⟩
+
+/-- `a`'s doublings, then `[1] = |f|` and `[3] = a`. -/
+theorem doubledFinish_ok {t : State} {B : Addr} {Z w N n : Nat} (h : Ws t B Z w N) (hN15 : 15 ≤ N) (hN : N ≤ 256)
+    (hw : 10 ≤ w) (hn1 : 1 ≤ n) (hnw : n ≤ w) (hfit : n + n % 2 ≤ w)
+    {x m : Nat} (hmn : m < 2 ^ (32 * n)) (hodd : m % 2 = 1) (hd : CoreDone t B w n x m) :
+    WP isa doubledFinish t fun u => Ws u B Z w N ∧ KeyWorkspace.Keep B w invArrs [] t.mem u.mem ∧
+      Keep invRegs t u ∧ (1 < m → num u.mem B w 1 = Nat.gcd x m ∧
+        (m : Int) ∣ (num u.mem B w 3 : Int) * x - num u.mem B w 1 ∧ num u.mem B w 3 < m) := by
   have := h.wle
-  obtain hν : 2 * nu n ≤ w := by unfold nu; omega_using [hfit]
+  obtain hc := ctx_of_done h hN15 hw hn1 hnw hfit hd
+  obtain ⟨-, hp, hy, ⟨f, hf, hfa⟩, hcg⟩ := hd
   obtain fit : ∀ j < N, arr w j + S w ≤ 2 ^ 64 := fun j hj => h.fit64 hj
   have hS : S w = 4 * (w + 2) := rfl
+  obtain hν : 2 * nu n ≤ w := by unfold nu; omega_using [hfit]
   obtain hk1 : 8 * (nu n + 1) ≤ S w := by omega_arith
   obtain nF : aF < N := by unfold aF; omega_using [hN15]
   obtain nA : aA < N := by unfold aA; omega_using [hN15]
   obtain nG : aGcd < N := by unfold aGcd; omega_using [hN15]
-  obtain ⟨pc, xc⟩ := inputs_lt hmn hxn
+  obtain pc : m < 2 ^ (64 * nu n) := (inputs_lt hmn hmn).1
   obtain hw32 : 2 ^ (32 * n) ≤ 2 ^ (32 * w) := Nat.pow_le_pow_right (by decide) (by omega_using [hnw])
-  simp only [inverseS, seqs]
-  rw [WP.seq_iff]
-  refine WP.mono (init_ok h hN15 hN hw h11 hn1 hnw hfit hx hxn hm hmn hodd)
-    fun t0 ⟨h0, ⟨iv, hiv, st0⟩, K0, k0⟩ => ?_
-  rw [WP.seq_iff]
-  refine WP.mono (loop_ok hN h0 st0 hodd (by omega_using [hodd]) hiv pc xc) fun t1 ⟨h1, st1, K1, k1⟩ => ?_
-  obtain ⟨-, -, -, -, ha, -⟩ := run_bounds (k := 3 * nu n + 2) hodd hiv pc xc
-  obtain ⟨hfI, hcong⟩ := run_done hodd hiv hmn hxn (by omega_arith)
-  generalize Divstep.invRunS 59 m iv (oddInput m x) (3 * nu n + 2) = I at st1 ha hfI hcong
   obtain gle : Nat.gcd m x ≤ m := Nat.le_of_dvd (by omega_using [hodd]) (Nat.gcd_dvd_left _ _)
-  obtain hf1 : -(m : Int) ≤ I.f := by omega_using [hfI, gle]
-  obtain hf2 : I.f ≤ m := by omega_using [hfI, gle]
-  rw [WP.seq_iff]
-  refine WP.mono (normalize_ok h1 hN st1.P1 pc st1.a ha.1 ha.2 st1.f hf1 hf2) fun t2 ⟨h2, K2, y2, c2, k2⟩ => ?_
-  obtain hf3 : (wordsVal t2.mem B (arr w aF) (nu n + 1) : Int) % 2 ^ (64 * (nu n + 1)) = I.f % 2 ^ (64 * (nu n + 1)) := by
-    rw [keep_wv K2 hk1 (by decide) (by simp) (fit _ nF)]; exact st1.f
+  rw [doubledFinish, WP.seq_iff]
+  refine WP.mono (doublings_ok hc hN hp rfl hy pc) fun t3 ⟨h3, v3, K3, k3⟩ => ?_
+  rw [Nat.sub_self] at h3
+  obtain hf3 : (wordsVal t3.mem B (arr w aF) (nu n + 1) : Int) % 2 ^ (64 * (nu n + 1)) = f % 2 ^ (64 * (nu n + 1)) := by
+    rw [keep_wv K3 hk1 (by decide) (by simp) (fit _ nF)]; exact hf
+  obtain hyr := Rsa.Divstep.doubled_lt (p := m) (a := wordsVal t.mem B (arr w aA) (nu n + 1))
+    (k := 5 * (3 * nu n + 2)) (by omega_using [hodd])
   rw [finish, WP.seq_iff]
-  refine WP.mono (finishG_ok h2 hN hf3 (by rw [hfI]; omega_using [pc, gle])) fun t4 ⟨h4, K4, g4, k4⟩ => ?_
-  refine WP.mono (finishY_ok h4 hN (y := wordsVal t2.mem B (arr w aA) (nu n + 1))
-    (by rw [keep_wv K4 hk1 (by decide) (by simp) (fit _ nA)]) (by omega_using [hmn, hw32, y2])) fun t5 ⟨h5, K5, y5, k5⟩ => ?_
-  refine ⟨h5.ws, ((K0.mono (by decide)).trans ((K1.mono (by decide)).trans ((K2.mono (by decide)).trans
-    ((K4.mono (by decide)).trans (K5.mono (by decide)))))),
-    (((k0.trans' k1).trans' (k2.mono (by decide))).trans' (k4.mono (by decide))).trans' (k5.mono (by decide)),
-    fun _ => ?_⟩
-  obtain g5 : num t5.mem B w 1 = I.f.natAbs := by
+  refine WP.mono (finishG_ok h3 hN hf3 (by rw [hfa]; omega_using [pc, gle])) fun t4 ⟨h4, K4, g4, k4⟩ => ?_
+  refine WP.mono (finishY_ok h4 hN (y := Rsa.Divstep.doubled m (wordsVal t.mem B (arr w aA) (nu n + 1))
+    (5 * (3 * nu n + 2))) (by rw [keep_wv K4 hk1 (by decide) (by simp) (fit _ nA)]; exact v3) (by omega_using [hmn, hw32, hyr]))
+    fun t5 ⟨h5, K5, y5, k5⟩ => ?_
+  refine ⟨h5.ws, (K3.mono (by decide)).trans ((K4.mono (by decide)).trans (K5.mono (by decide))),
+    (k3.trans' (k4.mono (by decide))).trans' (k5.mono (by decide)), fun _ => ?_⟩
+  obtain g5 : num t5.mem B w 1 = f.natAbs := by
     rw [show (1 : Nat) = aGcd from rfl, ← g4]; exact keep_val K5 (by omega_using []) (by decide) (by simp) (fit _ nG)
   rw [show aY = 3 from rfl] at y5
-  rw [g5, y5, hfI]
-  exact ⟨Nat.gcd_comm _ _, (scaled_cong c2 hcong).symm.dvd, y2⟩
+  rw [g5, y5, hfa]
+  exact ⟨Nat.gcd_comm _ _, hcg, hyr⟩
+
+/-- `[1] = |f|` and `[3] = a`, without the doublings. -/
+theorem finish_ok {t : State} {B : Addr} {Z w N n : Nat} (h : Ws t B Z w N) (hN15 : 15 ≤ N) (hN : N ≤ 256)
+    (hw : 10 ≤ w) (hn1 : 1 ≤ n) (hnw : n ≤ w) (hfit : n + n % 2 ≤ w)
+    {x m : Nat} (hmn : m < 2 ^ (32 * n)) (hodd : m % 2 = 1) (hd : CoreDone t B w n x m) :
+    WP isa finish t fun u => Ws u B Z w N ∧ KeyWorkspace.Keep B w invArrs [] t.mem u.mem ∧
+      Keep invRegs t u ∧ (1 < m → num u.mem B w 1 = Nat.gcd x m ∧
+        (m : Int) ∣ ((num u.mem B w 3 * 2 ^ invK n % m : Nat) : Int) * x - num u.mem B w 1 ∧
+          num u.mem B w 3 < m) := by
+  have := h.wle
+  obtain hc := ctx_of_done h hN15 hw hn1 hnw hfit hd
+  obtain ⟨-, -, hy, ⟨f, hf, hfa⟩, hcg⟩ := hd
+  obtain hy : wordsVal t.mem B (arr w aA) (nu n + 1) < m := hy
+  obtain fit : ∀ j < N, arr w j + S w ≤ 2 ^ 64 := fun j hj => h.fit64 hj
+  have hS : S w = 4 * (w + 2) := rfl
+  obtain hν : 2 * nu n ≤ w := by unfold nu; omega_using [hfit]
+  obtain hk1 : 8 * (nu n + 1) ≤ S w := by omega_arith
+  obtain nA : aA < N := by unfold aA; omega_using [hN15]
+  obtain nG : aGcd < N := by unfold aGcd; omega_using [hN15]
+  obtain pc : m < 2 ^ (64 * nu n) := (inputs_lt hmn hmn).1
+  obtain hw32 : 2 ^ (32 * n) ≤ 2 ^ (32 * w) := Nat.pow_le_pow_right (by decide) (by omega_using [hnw])
+  obtain gle : Nat.gcd m x ≤ m := Nat.le_of_dvd (by omega_using [hodd]) (Nat.gcd_dvd_left _ _)
+  rw [finish, WP.seq_iff]
+  refine WP.mono (finishG_ok hc hN hf (by rw [hfa]; omega_using [pc, gle])) fun t4 ⟨h4, K4, g4, k4⟩ => ?_
+  refine WP.mono (finishY_ok h4 hN (y := wordsVal t.mem B (arr w aA) (nu n + 1))
+    (by rw [keep_wv K4 hk1 (by decide) (by simp) (fit _ nA)]) (by omega_using [hmn, hw32, hy])) fun t5 ⟨h5, K5, y5, k5⟩ => ?_
+  refine ⟨h5.ws, (K4.mono (by decide)).trans (K5.mono (by decide)), (k4.mono (by decide)).trans' (k5.mono (by decide)),
+    fun _ => ?_⟩
+  obtain g5 : num t5.mem B w 1 = f.natAbs := by
+    rw [show (1 : Nat) = aGcd from rfl, ← g4]; exact keep_val K5 (by omega_using []) (by decide) (by simp) (fit _ nG)
+  rw [show aY = 3 from rfl] at y5
+  rw [g5, y5, hfa]
+  exact ⟨Nat.gcd_comm _ _, hcg, hy⟩
 
 /-- `gcd(x, m)` alone, by the batches of `f` and `g`. -/
 theorem gcd_ok [Divstep.TcSLaw] {s : State} {B : Addr} {Z w N n : Nat} (h : Ws s B Z w N) (hN15 : 15 ≤ N) (hN : N ≤ 256)
@@ -2028,8 +2040,9 @@ end VG.Proof.Rsa.PPC64LE.InvBatch
 namespace VG.Proof.Rsa.PPC64LE
 
 instance invLaw [Divstep.TcSLaw] : InvLaw where
-  inverse_ok := InvBatch.inverse_ok
-  inverseS_ok := InvBatch.inverseS_ok
+  core_ok := InvBatch.core_ok
+  doubledFinish_ok := InvBatch.doubledFinish_ok
+  finish_ok := InvBatch.finish_ok
   gcd_ok := InvBatch.gcd_ok
 
 end VG.Proof.Rsa.PPC64LE

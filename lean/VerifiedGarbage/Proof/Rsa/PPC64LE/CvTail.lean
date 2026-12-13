@@ -393,15 +393,16 @@ theorem shape_ok {s : State} {w pL qL : Nat} (hw : s.gpr .r29 = BitVec.ofNat 64 
     exact KeyCheck.shape_bits hw' hp' hq') (by decide)) fun t ⟨⟨h0, hm⟩, k'⟩ => ⟨h0, hm, k'⟩
 
 
-/-- The inverse of `x` modulo `m`: without its doublings (`inverseS`) for a
-balanced key, else by a call of `vg_rsa_inv_batch` (`invCall`). -/
+/-- The inverse of `x` modulo `m`: without its doublings (`invCallS`) for a
+balanced key, else with them (`invCall`), its batches a call of
+`vg_rsa_inv_batch` either way. -/
 theorem invB_ok [InvLaw] {s : State} {B : Addr} {Z w pL qL : Nat} (h : Ws s B Z w nArr) (hw : 10 ≤ w)
     (hwe : w % 2 = 0) (h11 : s.gpr .r11 = BitVec.ofNat 64 ((max pL qL + 3) / 4))
     (h20 : s.gpr .r20 = BitVec.ofNat 64 pL) (h22 : s.gpr .r22 = BitVec.ofNat 64 qL) (hpL : 1 ≤ pL)
     (hpw : pL ≤ 4 * w) (hqw : qL ≤ 4 * w) {x m : Nat}
     (hx : num s.mem B w 0 = x) (hxn : x < 2 ^ (32 * ((max pL qL + 3) / 4))) (hm : num s.mem B w 8 = m)
     (hmn : m < 2 ^ (32 * ((max pL qL + 3) / 4))) (hodd : m % 2 = 1) :
-    WP isa (seqs [.block shape, .ite (.zero .d .r0) VG.Impl.Rsa.PPC64LE.InvBatch.inverseS
+    WP isa (seqs [.block shape, .ite (.zero .d .r0) VG.Impl.Rsa.PPC64LE.CrtValues.invCallS
       VG.Impl.Rsa.PPC64LE.CrtValues.invCall]) s fun t => Ws t B Z w nArr ∧
       KeyWorkspace.Keep B w (VG.Impl.Rsa.PPC64LE.Keys.aNM :: invBatchArrs) [] s.mem t.mem ∧
       Keep (.r10 :: InvBatch.kRegs) s t ∧
@@ -422,15 +423,16 @@ theorem invB_ok [InvLaw] {s : State} {B : Addr} {Z w pL qL : Nat} (h : Ws s B Z 
   obtain m1' : num s1.mem B w 8 = m := by rw [m1]; exact hm
   rw [show ∀ x : Prog isa, seqs [x] = x from fun _ => rfl]
   refine WP.ite (s1.gpr .r0 == 0) (eval_zero s1 .r0) (fun hz => ?_) (fun hz => ?_)
-  · -- Balanced: `inverseS`.
+  · -- Balanced: `invCallS`.
     obtain hs := z1.1 (by simpa using hz)
     obtain ⟨p8, hpw2, hpq, p32⟩ := hs
     obtain hν : ((max pL qL + 3) / 4 + 1) / 2 = w / 4 := by omega_using [hw, hwe, hpL, hpw, hqw, this, hn1, hnw, hfit, p8, hpw2, hpq, p32]
-    refine WP.mono (InvLaw.inverseS_ok h1 (by decide) (by decide) hw e11 hn1 hnw hfit x1 hxn m1' hmn hodd)
+    refine WP.mono (invCallS_ok h1 (by decide) (by decide) hw e11 hn1 hnw hfit x1 hxn m1' hmn hodd)
       fun t ⟨ht, Kt, kt, vt⟩ => ?_
+    unfold VG.Proof.Rsa.PPC64LE.invK at vt
     rw [hν] at vt
     rw [m1] at Kt
-    refine ⟨ht, Kt.mono (by decide), (k1.trans kt).mono (by decide), fun hm1 => ?_⟩
+    refine ⟨ht, Kt, (k1.trans kt).mono (by decide), fun hm1 => ?_⟩
     obtain ⟨g, d, l⟩ := vt hm1
     exact ⟨g, fun _ => ⟨d, l⟩, fun hn => absurd ⟨p8, hpw2, hpq, p32⟩ hn⟩
   · -- Otherwise: a call of the inverse.

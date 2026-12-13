@@ -15,11 +15,12 @@ public import VerifiedGarbage.Proof.Rsa.PPC64LE.KeyWs
 /-!
 # The batched inverse as a call on PPC64LE
 
-`invCall_ok`: `CrtValues.invCall`, the call of `vg_rsa_inv_batch`
-(`InvBatch.inverseFn`) with the link register kept in array `aNM`, does what
-`InvLaw.inverse_ok` says the inverse does, and writes `aNM` too, in a key
-working space of any `N` arrays: `vg_rsa_crt_values` and key generation call
-it.
+`invCore_ok`: `CrtValues.invCore`, the call of `vg_rsa_inv_batch`
+(`InvBatch.coreFn`) with the link register kept in array `aNM`, does what
+`InvLaw.core_ok` says `core` does, and writes `aNM` too, in a key working
+space of any `N` arrays; `invCall_ok` and `invCallS_ok` add the end of the
+inverse, with and without its doublings: `vg_rsa_crt_values` and key
+generation call them.
 -/
 
 @[expose] public section
@@ -28,9 +29,9 @@ namespace VG.Proof.Rsa.PPC64LE.CrtValues
 
 open VG VG.PPC64LE VG.Proof.Mont VG.Proof.Bignum.PPC64LE VG.Proof.Rsa VG.Proof.Rsa.PPC64LE.Keys
 open VG.Impl.Rsa.PPC64LE.Keys (aNM seqs)
-open VG.Impl.Rsa.PPC64LE.CrtValues (invCall)
+open VG.Impl.Rsa.PPC64LE.CrtValues (invWrap invCall invCallS)
 open VG.Proof.Rsa.KeyWorkspace (arr S num)
-open VG.Proof.Rsa.PPC64LE (InvLaw invBatchArrs invBatchRegs)
+open VG.Proof.Rsa.PPC64LE (InvLaw invBatchArrs invBatchRegs CoreDone invK)
 
 section
 variable {s : State} {B : Addr} {Z w N : Nat}
@@ -50,25 +51,33 @@ theorem keep_lrAt {js : List Nat} {m m' : Mem} (hk : KeyWorkspace.Keep B w js []
   rw [ofs_off B (by omega_using [fit, hi, hS])]
   dsimp only; omega_using [this, hi, hS]
 
-/-- `invCall`: the inverse (`InvLaw.inverse_ok`) as a call of
-`vg_rsa_inv_batch`, the link register kept in `aNM` around it, which it
-writes too. -/
-theorem invCall_ok [InvLaw] (h : Ws s B Z w N) (hN15 : 15 ≤ N) (hN : N ≤ 256) (hw : 10 ≤ w) {n : Nat}
+/-- `u` is `t` but on the registers the inverse changes and the link
+register, which a call changes. -/
+def KeepNoLr (t u : State) : Prop :=
+  (∀ r, r ∉ invBatchRegs → u.gpr r = t.gpr r) ∧ u.rd = t.rd ∧ u.wr = t.wr ∧ u.sp = t.sp
+
+theorem KeepNoLr.of {t u : State} (k : Keep invBatchRegs t u) : KeepNoLr t u := ⟨k.gpr, k.rd, k.wr, k.sp⟩
+
+/-- `invWrap fin`: the inverse's batches (`InvLaw.core_ok`) as a call of
+`vg_rsa_inv_batch`, then `fin`, which does `R` from what they leave
+(`CoreDone`), the link register kept in `aNM` around them, which they write
+too. -/
+theorem invWrap_ok [InvLaw] {fin : Prog isa} {R : Mem → Prop} (h : Ws s B Z w N) (hN15 : 15 ≤ N) (hN : N ≤ 256)
+    (hw : 10 ≤ w) {n : Nat}
     (h11 : s.gpr .r11 = BitVec.ofNat 64 n) (hn1 : 1 ≤ n) (hnw : n ≤ w) (hfit : n + n % 2 ≤ w)
     {x m : Nat} (hx : num s.mem B w 0 = x) (hxn : x < 2 ^ (32 * n)) (hm : num s.mem B w 8 = m)
-    (hmn : m < 2 ^ (32 * n)) (hodd : m % 2 = 1) :
-    WP isa invCall s fun t => Ws t B Z w N ∧
-      KeyWorkspace.Keep B w (aNM :: invBatchArrs) [] s.mem t.mem ∧ Keep invBatchRegs s t ∧
-      (1 < m → num t.mem B w 1 = Nat.gcd x m ∧
-        (m : Int) ∣ (num t.mem B w 3 : Int) * x - num t.mem B w 1 ∧ num t.mem B w 3 < m) := by
+    (hmn : m < 2 ^ (32 * n)) (hodd : m % 2 = 1)
+    (hfin : ∀ t : State, Ws t B Z w N → CoreDone t B w n x m → WP isa fin t fun u => Ws u B Z w N ∧
+      KeyWorkspace.Keep B w invBatchArrs [] t.mem u.mem ∧ KeepNoLr t u ∧ R u.mem) :
+    WP isa (invWrap fin) s fun t => Ws t B Z w N ∧
+      KeyWorkspace.Keep B w (aNM :: invBatchArrs) [] s.mem t.mem ∧ Keep invBatchRegs s t ∧ R t.mem := by
   have fit : arr w aNM + S w ≤ 2 ^ 64 := h.fit64 (by unfold aNM; omega_using [hN15])
   have hS : 8 ≤ S w := by simp only [S]; omega_using []
   have hZ : arr w aNM + 8 ≤ Z := by
     have e1 := VG.Proof.Rsa.KeyWorkspace.arr_end (w := w) (show aNM < N by unfold aNM; omega_using [hN15])
     have e2 := h.fits; omega_using [e1, e2, hS]
   -- The link register into `aNM`, `n` into `r10`.
-  have b1 : WP isa (.block (.mflr .r0 :: VG.Impl.Rsa.PPC64LE.Keys.ptr .r5 aNM ++
-      [.store .d .r0 .r5 0, .addi .r10 .r11 0])) s fun u =>
+  have b1 : WP isa (.block VG.Impl.Rsa.PPC64LE.CrtValues.lrSave) s fun u =>
       u.mem = s.mem.writeW (lrAt B w) s.lr ∧ u.gpr .r10 = s.gpr .r11 ∧ Keep [.r0, .r5, .r10] s u := by
     refine WP.block_cons_iff.mpr ⟨_, exec_mflr, ?_⟩
     have h0 : Ws (s.write .r0 s.lr) B Z w N := h.of_keep (Keep.write s .r0 s.lr)
@@ -81,7 +90,7 @@ theorem invCall_ok [InvLaw] (h : Ws s B Z w N) (hN15 : 15 ≤ N) (hN : N ≤ 256
     refine ⟨BitVec.add_zero _, fun r hr => ?_, rfl, rfl, rfl, rfl⟩
     simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
     simp [gpr_write, hr.1, hr.2.1, hr.2.2]
-  simp only [invCall, seqs]
+  simp only [invWrap, seqs]
   refine WP.seq (WP.mono b1 fun u ⟨um, u10, uk⟩ => ?_)
   have hu : Ws u B Z w N := h.of_keep uk
   have O1 : KeyWorkspace.Keep B w [aNM] [] s.mem u.mem := by
@@ -103,18 +112,22 @@ theorem invCall_ok [InvLaw] (h : Ws s B Z w N) (hN15 : 15 ≤ N) (hN : N ≤ 256
   refine WP.seq (WP.mono (WP.callOf (s := u) (Q := fun t => Ws t B Z w N ∧
       KeyWorkspace.Keep B w invBatchArrs [] u.mem t.mem ∧
       Keep invBatchRegs (u.callEntry.write .r11 (u.callEntry.gpr .r10 + BitVec.ofNat 64 0)) t ∧
-      (1 < m → num t.mem B w 1 = Nat.gcd x m ∧
-        (m : Int) ∣ (num t.mem B w 3 : Int) * x - num t.mem B w 1 ∧ num t.mem B w 3 < m)) ?_) fun t ht => ?_)
-  · rw [VG.Impl.Rsa.PPC64LE.InvBatch.inverseFn]
+      CoreDone t B w n x m) ?_) fun t₁ ht₁ => ?_)
+  · rw [VG.Impl.Rsa.PPC64LE.InvBatch.coreFn]
     refine WP.seq (WP.block_cons_iff.mpr ⟨_, exec_addi (d := .r11) (n := .r10) (imm := 0) (by decide) (by decide),
       WP.block_nil ?_⟩)
-    refine WP.mono (InvLaw.inverse_ok he hN15 hN hw e11 hn1 hnw hfit v0 hxn v8 hmn hodd)
+    refine WP.mono (InvLaw.core_ok he hN15 hN hw e11 hn1 hnw hfit v0 hxn v8 hmn hodd)
       fun t ⟨ht, kt, rt, vt⟩ => ⟨?_, ht, kt, rt, vt⟩
     rw [rt.lr]; rfl
-  obtain ⟨ht, kt, rt, vt⟩ := ht
+  obtain ⟨ht₁, kt₁, rt₁, vt₁⟩ := ht₁
+  -- `fin`.
+  refine WP.seq (WP.mono (hfin t₁ ht₁ vt₁) fun t ⟨ht, kt, ⟨rg, rrd, rwr, rsp⟩, vt⟩ => ?_)
+  replace kt := kt₁.trans kt
+  replace rt := rt₁
   -- The link register back from `aNM`.
   have hl : t.mem.readW (lrAt B w) 64 = s.lr := by
     rw [keep_lrAt kt (by decide) fit, um, Mem.readW_writeW_self64]
+  rw [VG.Impl.Rsa.PPC64LE.CrtValues.lrLoad]
   refine ptr_ok ht (by decide) (by decide) (by decide) (by decide) ?_
   have hrd : InRegions ((t.write .r5 (off B (arr w aNM))).rd ++ (t.write .r5 (off B (arr w aNM))).wr)
       ((t.write .r5 (off B (arr w aNM))).gpr .r5 + BitVec.ofNat 64 0) 8 := by
@@ -136,12 +149,70 @@ theorem invCall_ok [InvLaw] (h : Ws s B Z w N) (hN15 : 15 ≤ N) (hN : N ≤ 256
       rcases e with rfl | rfl | rfl <;> decide)
     show ((t.write .r5 _).write .r0 _).gpr r = s.gpr r
     simp only [gpr_write, h0, h5, ite_false]
-    rw [rt.gpr r hr]
+    rw [rg r hr, rt.gpr r hr]
     simp only [gpr_write, h11, ite_false]
     rw [State.callEntry_gpr _ (hlink r hr), uk.gpr r h10]
-  · show t.rd = s.rd; rw [rt.rd]; simp only [rd_write, State.callEntry_rd]; exact uk.rd
-  · show t.wr = s.wr; rw [rt.wr]; simp only [wr_write, State.callEntry_wr]; exact uk.wr
-  · show t.sp = s.sp; rw [rt.sp]; simp only [sp_write, State.callEntry_sp]; exact uk.sp
+  · show t.rd = s.rd; rw [rrd, rt.rd]; simp only [rd_write, State.callEntry_rd]; exact uk.rd
+  · show t.wr = s.wr; rw [rwr, rt.wr]; simp only [wr_write, State.callEntry_wr]; exact uk.wr
+  · show t.sp = s.sp; rw [rsp, rt.sp]; simp only [sp_write, State.callEntry_sp]; exact uk.sp
+
+/-- A call of `fin` that keeps `n` in `r10`, run from `t.callEntry`, is `fin`
+run from `t`. -/
+private theorem callKeep_ok {nm : String} {fin : Prog isa} {R : Mem → Prop} {t : State} {n x m : Nat}
+    (ht : Ws t B Z w N) (hd : CoreDone t B w n x m)
+    (hfin : Ws t.callEntry B Z w N → CoreDone t.callEntry B w n x m → WP isa fin t.callEntry fun u =>
+      Ws u B Z w N ∧ KeyWorkspace.Keep B w invBatchArrs [] t.callEntry.mem u.mem ∧
+        Keep invBatchRegs t.callEntry u ∧ R u.mem) :
+    WP isa (.call nm fin) t fun u => Ws u B Z w N ∧
+      KeyWorkspace.Keep B w invBatchArrs [] t.mem u.mem ∧ KeepNoLr t u ∧ R u.mem := by
+  have he : Ws t.callEntry B Z w N :=
+    ⟨ht.scr.congr rfl, ht.fits, ht.wpos, ht.wle,
+      by rw [State.callEntry_gpr _ (by decide)]; exact ht.r29,
+      by rw [State.callEntry_gpr _ (by decide)]; exact ht.r30,
+      by rw [State.callEntry_gpr _ (by decide)]; exact ht.r31⟩
+  have hlink : ∀ r, r ∉ invBatchRegs → r ∉ linkRegs := fun r hr h' => hr (by
+    simp only [linkRegs, List.mem_cons, List.not_mem_nil, or_false] at h'
+    rcases h' with rfl | rfl | rfl <;> decide)
+  refine WP.callOf (WP.mono (hfin he (hd.congr (State.callEntry_gpr (r := .r10) _ (by decide)) rfl))
+    fun u ⟨hu, ku, ru, vu⟩ => ⟨ru.lr, hu, ku, ⟨fun r hr => ?_, ?_, ?_, ?_⟩, vu⟩)
+  · rw [ru.gpr r hr, State.callEntry_gpr _ (hlink r hr)]
+  · rw [ru.rd, State.callEntry_rd]
+  · rw [ru.wr, State.callEntry_wr]
+  · rw [ru.sp, State.callEntry_sp]
+
+/-- `invCall`: the inverse, its batches a call of `vg_rsa_inv_batch`, then
+its doublings and its end, a call of `vg_rsa_inv_double`
+(`InvLaw.doubledFinish_ok`). -/
+theorem invCall_ok [InvLaw] (h : Ws s B Z w N) (hN15 : 15 ≤ N) (hN : N ≤ 256) (hw : 10 ≤ w) {n : Nat}
+    (h11 : s.gpr .r11 = BitVec.ofNat 64 n) (hn1 : 1 ≤ n) (hnw : n ≤ w) (hfit : n + n % 2 ≤ w)
+    {x m : Nat} (hx : num s.mem B w 0 = x) (hxn : x < 2 ^ (32 * n)) (hm : num s.mem B w 8 = m)
+    (hmn : m < 2 ^ (32 * n)) (hodd : m % 2 = 1) :
+    WP isa invCall s fun t => Ws t B Z w N ∧
+      KeyWorkspace.Keep B w (aNM :: invBatchArrs) [] s.mem t.mem ∧ Keep invBatchRegs s t ∧
+      (1 < m → num t.mem B w 1 = Nat.gcd x m ∧
+        (m : Int) ∣ (num t.mem B w 3 : Int) * x - num t.mem B w 1 ∧ num t.mem B w 3 < m) :=
+  invWrap_ok (R := fun mem => 1 < m → num mem B w 1 = Nat.gcd x m ∧
+      (m : Int) ∣ (num mem B w 3 : Int) * x - num mem B w 1 ∧ num mem B w 3 < m)
+    h hN15 hN hw h11 hn1 hnw hfit hx hxn hm hmn hodd fun _ ht hd =>
+    callKeep_ok (nm := "vg_rsa_inv_double") (fin := VG.Impl.Rsa.PPC64LE.InvBatch.doubledFinish)
+      (R := fun mem => 1 < m → num mem B w 1 = Nat.gcd x m ∧
+        (m : Int) ∣ (num mem B w 3 : Int) * x - num mem B w 1 ∧ num mem B w 3 < m) ht hd fun he hd' => InvLaw.doubledFinish_ok he hN15 hN hw hn1 hnw hfit hmn hodd hd'
+
+/-- `invCallS`: the inverse without its doublings, its batches a call of
+`vg_rsa_inv_batch`, then its end (`InvLaw.finish_ok`). -/
+theorem invCallS_ok [InvLaw] (h : Ws s B Z w N) (hN15 : 15 ≤ N) (hN : N ≤ 256) (hw : 10 ≤ w) {n : Nat}
+    (h11 : s.gpr .r11 = BitVec.ofNat 64 n) (hn1 : 1 ≤ n) (hnw : n ≤ w) (hfit : n + n % 2 ≤ w)
+    {x m : Nat} (hx : num s.mem B w 0 = x) (hxn : x < 2 ^ (32 * n)) (hm : num s.mem B w 8 = m)
+    (hmn : m < 2 ^ (32 * n)) (hodd : m % 2 = 1) :
+    WP isa invCallS s fun t => Ws t B Z w N ∧
+      KeyWorkspace.Keep B w (aNM :: invBatchArrs) [] s.mem t.mem ∧ Keep invBatchRegs s t ∧
+      (1 < m → num t.mem B w 1 = Nat.gcd x m ∧
+        (m : Int) ∣ ((num t.mem B w 3 * 2 ^ invK n % m : Nat) : Int) * x - num t.mem B w 1 ∧
+          num t.mem B w 3 < m) :=
+  invWrap_ok (R := fun mem => 1 < m → num mem B w 1 = Nat.gcd x m ∧
+      (m : Int) ∣ ((num mem B w 3 * 2 ^ invK n % m : Nat) : Int) * x - num mem B w 1 ∧ num mem B w 3 < m)
+    h hN15 hN hw h11 hn1 hnw hfit hx hxn hm hmn hodd fun _ ht hd =>
+    WP.mono (InvLaw.finish_ok ht hN15 hN hw hn1 hnw hfit hmn hodd hd) fun _ ⟨a, b, c, d⟩ => ⟨a, b, KeepNoLr.of c, d⟩
 
 end
 

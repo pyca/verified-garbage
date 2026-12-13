@@ -46,8 +46,9 @@ count above. So every loop's count and every address depends only on `n`,
 `w` and the base, all in registers, and every choice is a masked selection.
 After `3 ν + 2` batches (`177 ν + 118` divsteps), `a` is brought into
 `[0, m)`, negated if `f < 0` and doubled `5 (3 ν + 2)` times modulo `m` (each
-batch scaled it by `2^(59 - 64)`), and `|f|` is the gcd; `inverseS` leaves
-the doublings to its caller.
+batch scaled it by `2^(59 - 64)`), and `|f|` is the gcd. The function
+`vg_rsa_inv_batch` (`coreFn`) stops before the doublings: its callers double
+(`doubledFinish`) or leave the doublings to their own code (`finish`).
 -/
 
 @[expose] public section
@@ -350,15 +351,19 @@ def finish : Prog isa := .seq finishG finishY
 /-- `gcd(x, m)` alone into array 1, `n` in `r11`: the batches of `f` and `g`, and `|f|`. -/
 def gcd : Prog isa := seqs [init, .loop batchG (.nonzero .d .r3), finishG]
 
-/-- The inverse, `n` in `r11`. -/
-def inverse : Prog isa := seqs [init, .loop batch (.nonzero .d .r3), normalize, doublings, finish]
+/-- The inverse's batches and `a` brought into `[0, m)`, `n` in `r11`:
+`f = ± gcd(x, m)` in array 4 and `a` in array 6, with
+`a 2^(5 (3 ν + 2)) x ≡ gcd(x, m) (mod m)`. -/
+def core : Prog isa := seqs [init, .loop batch (.nonzero .d .r3), normalize]
 
-/-- `inverse` as the code of a function of its own, `vg_rsa_inv_batch`: `n`
-in `r10`, since a call changes `r11`, and copied to `r11`. -/
-def inverseFn : Prog isa := .seq (.block [.addi .r11 .r10 0]) inverse
+/-- `core` as the code of a function of its own, `vg_rsa_inv_batch`: `n` in
+`r10`, since a call changes `r11`, and copied to `r11`. Its callers finish
+the inverse themselves (`doubledFinish` or `finish`), so that one copy of the
+batches serves both. -/
+def coreFn : Prog isa := .seq (.block [.addi .r11 .r10 0]) core
 
-/-- The inverse without its doublings: `[3] = y` with
-`y 2^(5 (3 ν + 2)) x ≡ gcd(x, m) (mod m)`, for a caller that scales `y` itself. -/
-def inverseS : Prog isa := seqs [init, .loop batch (.nonzero .d .r3), normalize, finish]
+/-- The end of the inverse after `core`: `a`'s doublings, then `[1] = |f|`
+and `[3] = a`. -/
+def doubledFinish : Prog isa := .seq doublings finish
 
 end VG.Impl.Rsa.PPC64LE.InvBatch
