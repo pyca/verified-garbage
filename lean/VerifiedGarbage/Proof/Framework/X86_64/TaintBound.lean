@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Proof.Framework.X86_64.ResidueTaintSound
 public import VerifiedGarbage.Proof.Framework.X86_64.TaintSym
 import VerifiedGarbage.Proof.Framework.X86_64.Syms
+public import VerifiedGarbage.Proof.Framework.X86_64.CallInline
 import VerifiedGarbage.Proof.Framework.Mem
 meta import VerifiedGarbage.Proof.Framework.X86_64.ResidueTaintSound
 meta import VerifiedGarbage.Proof.Framework.X86_64.TaintSym
@@ -339,5 +340,61 @@ def rbound (L : List String) : VG.Taint isa where
   pop_sound _ h := by cases h
 
 kernel_fn fun (L : List String) => VG.Taint.check (rbound L)
+
+end VG.X86_64
+
+namespace VG.X86_64.RTaint
+
+open VG.X86_64 VG.X86_64.Taint
+
+/-- Where the analysis of code that calls nothing starts: the base taint `t`,
+no stack, and no public bytes yet in its `n` writable regions. -/
+def startB (t : Taint.T) (n : Nat) : FT := ⟨true, t, 0, 0, 0, 0, [], [], none, [], [], 0, [], [], List.replicate n 0⟩
+
+theorem pbGet_replicate (n i : Nat) : pbGet (List.replicate n 0) i = 0 := by
+  induction n generalizing i with
+  | zero => rfl
+  | succ n ih => cases i with
+    | zero => rfl
+    | succ i => exact ih i
+
+/-- Two states the base taint `t` relates, with the same stack pointer, writable
+regions and unknowns, are related at the start. -/
+theorem startB_agree {L : List String} {t : Taint.T} {n : Nat} {s₁ s₂ : State} (hA : Taint.Agree t s₁ s₂)
+    (hsy : ∀ x ∈ L, s₁.syms x = s₂.syms x) (hsp : s₁.gpr .rsp = s₂.gpr .rsp) (hunk : s₁.unknowns = s₂.unknowns)
+    (hwr : s₁.wr = s₂.wr) (hl : t.lens = [] → s₁.wr = []) :
+    AgreeB L (startB t n, []) s₁ s₂ := by
+  have one : ∀ s : State, One (startB t n) s := fun _ =>
+    ⟨fun _ h => absurd h List.not_mem_nil, fun _ _ h => (by cases h), fun _ h => absurd h List.not_mem_nil,
+      fun _ h => absurd h List.not_mem_nil⟩
+  refine ⟨fun _ => ⟨hA, hsp, hunk, hwr, hl, Nat.zero_le _, Nat.zero_le _, (s₁.gpr .rsp).isLt,
+    fun i h => absurd h (Nat.not_lt_zero _), fun i _ _ a _ h => ?_, fun _ h => absurd h List.not_mem_nil, .nil,
+    fun _ h => absurd h List.not_mem_nil, fun j h => absurd h (Nat.not_lt_zero _), fun _ h => absurd h List.not_mem_nil,
+    one s₁, one s₂, fun _ h => absurd h (Nat.not_lt_zero _), fun h => absurd h (Nat.lt_irrefl _),
+    fun _ h => absurd h (Nat.not_lt_zero _), fun _ h => absurd h List.not_mem_nil,
+    fun _ h => absurd h List.not_mem_nil, fun _ h => absurd h List.not_mem_nil, fun i k h => ?_⟩, hsy,
+    vbOk_nil _ _, vbOk_nil _ _⟩
+  · simp only [Region.Contains, startB] at h; omega_using [h]
+  · simp only [startB, pbGet_replicate, Nat.zero_testBit, Bool.false_eq_true] at h
+
+end VG.X86_64.RTaint
+
+namespace VG.X86_64
+
+/-- No region overlaps the empty one. -/
+theorem clear_empty (s : State) : Clear ⟨0, 0⟩ s := fun _ _ _ _ h => by simp only [Region.Contains] at h; omega_using [h]
+
+/-- Code that calls nothing is constant time if it is for two runs that share their
+unknowns (as `rbound`'s analysis needs), when neither the precondition nor what
+the runs agree on depends on the unknowns: a run from a state runs alike, with
+the same trace, from it with other unknowns. -/
+theorem ConstantTime.of_sharedUnknowns {c : Prog isa} (hc : c.noCalls = true) {P : State → Prop}
+    {Pub : State → State → Prop} (hP : ∀ s u, P s → P (s.patch ⟨0, 0⟩ s.mem u))
+    (hPub : ∀ s₁ s₂ u, Pub s₁ s₂ → Pub s₁ (s₂.patch ⟨0, 0⟩ s₂.mem u))
+    (hct : ConstantTime isa P (fun s₁ s₂ => Pub s₁ s₂ ∧ s₁.unknowns = s₂.unknowns) c) : ConstantTime isa P Pub c := by
+  intro s₁ s₂ t₁ t₂ s₁' s₂' p₁ p₂ hp e₁ e₂
+  have e₂' := Exec.F (H := ⟨0, 0⟩) (F := State.patch ⟨0, 0⟩ s₂.mem s₁.unknowns) hc
+    (fun i _ s hs => ⟨exec_patch hs i, addrs_patch i⟩) (fun k s => eval_patch k) e₂ (clear_empty s₂)
+  exact hct s₁ _ t₁ t₂ s₁' _ p₁ (hP s₂ _ p₂) ⟨hPub s₁ s₂ _ hp, rfl⟩ e₁ e₂'
 
 end VG.X86_64
