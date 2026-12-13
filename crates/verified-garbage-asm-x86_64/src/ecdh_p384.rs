@@ -209,7 +209,7 @@ call {vg_p384_mul_mod_p}
         vg_p384_peer = sym super::ec_p384_compressed::vg_p384_peer::vg_p384_peer,
         vg_p384_check_point = sym super::ec_p384_compressed::vg_p384_check_point::vg_p384_check_point,
         vg_p384_mul_mod_p = sym super::ec_p384::vg_p384_mul_mod_p::vg_p384_mul_mod_p,
-        vg_p384_consts_avx2 = sym super::ec_p384::vg_p384_consts_avx2::vg_p384_consts_avx2,
+        vg_p384_consts_avx2 = sym super::ecdh_p384::vg_p384_consts_avx2::vg_p384_consts_avx2,
         vg_p384_table_double_avx2 = sym super::ecdh_p384::vg_p384_table_double_avx2::vg_p384_table_double_avx2,
         vg_p384_table_add_avx2 = sym super::ecdh_p384::vg_p384_table_add_avx2::vg_p384_table_add_avx2,
         vg_p384_table_z_avx2 = sym super::ecdh_p384::vg_p384_table_z_avx2::vg_p384_table_z_avx2,
@@ -576,6 +576,10 @@ pub(crate) mod vg_p384_add_avx2;
 #[rustfmt::skip]
 #[path = "internal/vg_p384_add_ifma.rs"]
 pub(crate) mod vg_p384_add_ifma;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p384_consts_avx2.rs"]
+pub(crate) mod vg_p384_consts_avx2;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p384_consts_ifma.rs"]
