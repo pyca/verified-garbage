@@ -155,3 +155,31 @@ mod tests {
         }
     }
 }
+
+/// Prototype microbenchmarks (bench branch only).
+#[cfg(target_arch = "x86_64")]
+#[doc(hidden)]
+pub mod bench_micro {
+    /// Runs microbenchmark `which` `n` times over an 8192-byte state.
+    pub fn run(which: &str, n: u64) {
+        use verified_garbage_asm_x86_64::ec_p384::vg_bench_micro as m;
+        let mut st = [0u64; 1024];
+        for (i, w) in st.iter_mut().enumerate() {
+            *w = (i as u64).wrapping_mul(0x9e37_79b9_7f4a_7c15) >> 2;
+        }
+        let f: unsafe extern "sysv64" fn(*mut u64, u64) = match which {
+            "mul_chain" => m::mul_chain,
+            "mul_indep" => m::mul_indep,
+            "sqr_chain" => m::sqr_chain,
+            "sqr_indep" => m::sqr_indep,
+            "mul_chain_adx" => m::mul_chain_adx,
+            "mul_indep_adx" => m::mul_indep_adx,
+            "sqr_chain_adx" => m::sqr_chain_adx,
+            "sqr_indep_adx" => m::sqr_indep_adx,
+            "select" => m::select,
+            _ => panic!(),
+        };
+        unsafe { f(st.as_mut_ptr(), n) };
+        core::hint::black_box(&st);
+    }
+}

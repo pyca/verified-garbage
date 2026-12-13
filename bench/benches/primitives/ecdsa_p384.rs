@@ -94,6 +94,19 @@ pub fn bench(c: &mut Criterion) {
         })
     });
     g.finish();
+    #[cfg(target_arch = "x86_64")]
+    {
+        for w in [
+            "mul_chain", "mul_indep", "sqr_chain", "sqr_indep",
+            "mul_chain_adx", "mul_indep_adx", "sqr_chain_adx", "sqr_indep_adx", "select",
+        ] {
+            let mut g = c.benchmark_group(format!("p384_micro_{w}"));
+            g.bench(BenchmarkId::new(VG, 1000), |b| {
+                b.iter(|| verified_garbage::bench_micro::run(black_box(w), if w == "select" { 1000 } else { 500 }))
+            });
+            g.finish();
+        }
+    }
 }
 
 /// Signing and verifying with the hash function `H`, named `name`, which

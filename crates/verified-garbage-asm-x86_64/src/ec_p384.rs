@@ -175,3 +175,71 @@ pub(crate) mod vg_p384_mul_mod_p_adx;
 #[rustfmt::skip]
 #[path = "internal/vg_p384_setup.rs"]
 pub(crate) mod vg_p384_setup;
+
+/// Prototype microbenchmarks (bench branch only).
+pub mod vg_bench_micro {
+    macro_rules! mulloop {
+        ($name:ident, $f:path, $o:literal, $a:literal, $b:literal, $o2:literal, $a2:literal, $b2:literal) => {
+            /// Calls the function `2n` times.
+            ///
+            /// # Safety
+            /// `state` must be 8192 writable bytes.
+            #[unsafe(naked)]
+            pub unsafe extern "sysv64" fn $name(state: *mut u64, n: u64) {
+                core::arch::naked_asm!(
+                    "push rbx", "push rbp", "push r12", "push r13", "push r14", "push r15", "sub rsp, 8",
+                    "mov rbx, rsi",
+                    "2:",
+                    concat!("mov esi, ", $o), concat!("mov edx, ", $a), concat!("mov ecx, ", $b), "call {f}",
+                    concat!("mov esi, ", $o2), concat!("mov edx, ", $a2), concat!("mov ecx, ", $b2), "call {f}",
+                    "sub rbx, 1", "jne 2b",
+                    "add rsp, 8", "pop r15", "pop r14", "pop r13", "pop r12", "pop rbp", "pop rbx", "ret",
+                    f = sym $f,
+                )
+            }
+        };
+    }
+    // dependent chain: x = x*y
+    mulloop!(mul_chain, super::vg_p384_mul_mod_p::vg_p384_mul_mod_p, 0, 0, 48, 0, 0, 48);
+    // independent: u = x*y, v = y*x
+    mulloop!(mul_indep, super::vg_p384_mul_mod_p::vg_p384_mul_mod_p, 96, 0, 48, 144, 48, 0);
+    mulloop!(sqr_chain, super::vg_p384_mul_mod_p::vg_p384_mul_mod_p, 0, 0, 0, 0, 0, 0);
+    mulloop!(sqr_indep, super::vg_p384_mul_mod_p::vg_p384_mul_mod_p, 96, 0, 0, 144, 48, 48);
+    mulloop!(mul_chain_adx, super::vg_p384_mul_mod_p_adx::vg_p384_mul_mod_p_adx, 0, 0, 48, 0, 0, 48);
+    mulloop!(mul_indep_adx, super::vg_p384_mul_mod_p_adx::vg_p384_mul_mod_p_adx, 96, 0, 48, 144, 48, 0);
+    mulloop!(sqr_chain_adx, super::vg_p384_mul_mod_p_adx::vg_p384_mul_mod_p_adx, 0, 0, 0, 0, 0, 0);
+    mulloop!(sqr_indep_adx, super::vg_p384_mul_mod_p_adx::vg_p384_mul_mod_p_adx, 96, 0, 0, 144, 48, 48);
+
+    /// Main's selection of one entry of 32 from one comb (3072 bytes), `n` times.
+    ///
+    /// # Safety
+    /// `state` must be 8192 writable bytes.
+    #[unsafe(naked)]
+    pub unsafe extern "sysv64" fn select(state: *mut u64, n: u64) {
+        core::arch::naked_asm!(
+            "push rbx", "mov rbx, rsi",
+            "2:",
+            "mov r8, rbx", "and r8, 31", "add r8, 1",
+            "mov rax, rbx", "and rax, 31", "mov ecx, 3072", "mul rcx",
+            "lea rdx, [rip + {T}]", "add rdx, rax",
+            "movq xmm13, r8", "pshufd xmm13, xmm13, 0", "mov ecx, 1", "movq xmm12, rcx", "pshufd xmm12, xmm12, 0",
+            "movdqa xmm11, xmm12",
+            "pxor xmm0, xmm0", "pxor xmm1, xmm1", "pxor xmm2, xmm2", "pxor xmm3, xmm3", "pxor xmm4, xmm4", "pxor xmm5, xmm5",
+            "mov ecx, 32",
+            "3:",
+            "movdqa xmm15, xmm11", "pcmpeqd xmm15, xmm13", "paddd xmm11, xmm12",
+            "movdqu xmm14, [rdx]", "pand xmm14, xmm15", "por xmm0, xmm14",
+            "movdqu xmm14, [rdx+16]", "pand xmm14, xmm15", "por xmm1, xmm14",
+            "movdqu xmm14, [rdx+32]", "pand xmm14, xmm15", "por xmm2, xmm14",
+            "movdqu xmm14, [rdx+48]", "pand xmm14, xmm15", "por xmm3, xmm14",
+            "movdqu xmm14, [rdx+64]", "pand xmm14, xmm15", "por xmm4, xmm14",
+            "movdqu xmm14, [rdx+80]", "pand xmm14, xmm15", "por xmm5, xmm14",
+            "add rdx, 96", "sub rcx, 1", "jne 3b",
+            "movdqu [rdi+1024], xmm0", "movdqu [rdi+1040], xmm1", "movdqu [rdi+1056], xmm2",
+            "movdqu [rdi+1072], xmm3", "movdqu [rdi+1088], xmm4", "movdqu [rdi+1104], xmm5",
+            "sub rbx, 1", "jne 2b",
+            "pop rbx", "ret",
+            T = sym crate::consts::VG_P384_HCOMB6,
+        )
+    }
+}
