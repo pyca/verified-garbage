@@ -14,7 +14,7 @@ open VG.Spec.Sha3 (bytesAt)
 /-- What the commitment needs of the layout. -/
 def cChk (p : Params) : Bool :=
   (List.range p.k).all (hChk p) &&
-    hashChk (sgR p) (sgW p) [⟨.x26, 0, 64⟩, ⟨.x28, oW1, p.k * w1Len p⟩] ⟨.x28, oCT, cLen p⟩ &&
+    hashChk (sgR p) (sgW p) [⟨.x27, 0, 64⟩, ⟨.x26, oW1, p.k * w1Len p⟩] ⟨.x26, oCT, cLen p⟩ &&
     icwChk p [(sc 0, 200), (sc 200, 640), (sc oCT, cLen p)] p.k
 
 theorem cChk_ok {p : Params} (h : Ok3 p) : cChk p = true := by

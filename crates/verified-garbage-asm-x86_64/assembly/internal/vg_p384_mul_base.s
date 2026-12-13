@@ -412,52 +412,6 @@ vg_p384_mul_base:
 	movdqu XMMWORD PTR [rdi+1072], xmm3
 	movdqu XMMWORD PTR [rdi+1088], xmm4
 	movdqu XMMWORD PTR [rdi+1104], xmm5
-	mov rcx, r8
-	cmp rcx, 1
-	sbb rcx, rcx
-	movabs rax, -4294967295
-	and rax, rcx
-	or rax, QWORD PTR [rdi+1072]
-	mov QWORD PTR [rdi+1072], rax
-	mov eax, -1
-	and rax, rcx
-	or rax, QWORD PTR [rdi+1080]
-	mov QWORD PTR [rdi+1080], rax
-	mov eax, 1
-	and rax, rcx
-	or rax, QWORD PTR [rdi+1088]
-	mov QWORD PTR [rdi+1088], rax
-	xor eax, eax
-	and rax, rcx
-	or rax, QWORD PTR [rdi+1096]
-	mov QWORD PTR [rdi+1096], rax
-	xor eax, eax
-	and rax, rcx
-	or rax, QWORD PTR [rdi+1104]
-	mov QWORD PTR [rdi+1104], rax
-	xor eax, eax
-	and rax, rcx
-	or rax, QWORD PTR [rdi+1112]
-	mov QWORD PTR [rdi+1112], rax
-	xor rcx, -1
-	movabs rax, -4294967295
-	and rax, rcx
-	mov QWORD PTR [rdi+1120], rax
-	mov eax, -1
-	and rax, rcx
-	mov QWORD PTR [rdi+1128], rax
-	mov eax, 1
-	and rax, rcx
-	mov QWORD PTR [rdi+1136], rax
-	xor eax, eax
-	and rax, rcx
-	mov QWORD PTR [rdi+1144], rax
-	xor eax, eax
-	and rax, rcx
-	mov QWORD PTR [rdi+1152], rax
-	xor eax, eax
-	and rax, rcx
-	mov QWORD PTR [rdi+1160], rax
 	mov r8, QWORD PTR [rdi+208]
 	mov r9, QWORD PTR [rdi+216]
 	mov r10, QWORD PTR [rdi+224]
@@ -1241,52 +1195,6 @@ vg_p384_mul_base:
 	movdqu XMMWORD PTR [rdi+1072], xmm3
 	movdqu XMMWORD PTR [rdi+1088], xmm4
 	movdqu XMMWORD PTR [rdi+1104], xmm5
-	mov rcx, r8
-	cmp rcx, 1
-	sbb rcx, rcx
-	movabs rax, -4294967295
-	and rax, rcx
-	or rax, QWORD PTR [rdi+1072]
-	mov QWORD PTR [rdi+1072], rax
-	mov eax, -1
-	and rax, rcx
-	or rax, QWORD PTR [rdi+1080]
-	mov QWORD PTR [rdi+1080], rax
-	mov eax, 1
-	and rax, rcx
-	or rax, QWORD PTR [rdi+1088]
-	mov QWORD PTR [rdi+1088], rax
-	xor eax, eax
-	and rax, rcx
-	or rax, QWORD PTR [rdi+1096]
-	mov QWORD PTR [rdi+1096], rax
-	xor eax, eax
-	and rax, rcx
-	or rax, QWORD PTR [rdi+1104]
-	mov QWORD PTR [rdi+1104], rax
-	xor eax, eax
-	and rax, rcx
-	or rax, QWORD PTR [rdi+1112]
-	mov QWORD PTR [rdi+1112], rax
-	xor rcx, -1
-	movabs rax, -4294967295
-	and rax, rcx
-	mov QWORD PTR [rdi+1120], rax
-	mov eax, -1
-	and rax, rcx
-	mov QWORD PTR [rdi+1128], rax
-	mov eax, 1
-	and rax, rcx
-	mov QWORD PTR [rdi+1136], rax
-	xor eax, eax
-	and rax, rcx
-	mov QWORD PTR [rdi+1144], rax
-	xor eax, eax
-	and rax, rcx
-	mov QWORD PTR [rdi+1152], rax
-	xor eax, eax
-	and rax, rcx
-	mov QWORD PTR [rdi+1160], rax
 	mov r8, QWORD PTR [rdi+208]
 	mov r9, QWORD PTR [rdi+216]
 	mov r10, QWORD PTR [rdi+224]

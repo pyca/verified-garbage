@@ -1,0 +1,88 @@
+module
+
+public import VerifiedGarbage.Impl.Weierstrass.X86_64.Window
+
+/-!
+# Short Weierstrass curves on x86-64: windows for `a = 0`
+
+The window method for any `a` (`WinCfg.windowA`, `WindowGeneral.lean`) for a curve whose
+`a` is zero (secp256k1's): the same recoding, table, selection of entries and
+loop, but
+
+* the table's additions and the addition of each entry are the complete
+  ones for `a = 0` (`rcb0`, Algorithm 7 of Renes, Costello and Batina), with
+  `3 b R mod p` put in the slot of `-y` (`neg`) before each: `D = R + E`,
+  the table's with `P` copied to `R`;
+* the four doublings of each iteration are the Jacobian doubling for
+  `a = 0` (`dblJ0`, dbl-2009-l);
+* the products of the doublings and the additions are calls of the
+  function `cold`, if any (`coldFB`), so that the code of a product is
+  written once.
+
+`window0` computes `[k]P` as `windowA` does, from the table of the bits of
+`k + offset J`.
+-/
+
+@[expose] public section
+
+namespace VG.Impl.Weierstrass.X86_64
+
+open VG.X86_64 VG.Impl.Mont VG.Impl.Mont.X86_64 VG.Impl.Weierstrass
+
+namespace WinCfg
+
+variable (K : WinCfg)
+
+/-- `D = R + E` by Algorithm 7, `3 b R mod p` in `neg`, its products calls of
+`cold`, if any. -/
+def add0 (cold : Option String) : Prog isa :=
+  coldFB cold K.M (rcb0 { K.S with b3 := K.neg } K.R K.E K.D)
+
+/-- An entry of the table, as `buildStepA`, by `add0`: `D = P + E`, with `P`
+copied to `R` (which the table does not use) and `3 b R mod p` (`b3`) put
+in `neg` first. -/
+def buildStep0 (b3 : Nat) (cold : Option String) : Prog isa :=
+  .seq (.block [.alu .sub .rbx (.imm 1)]) <|
+  .seq (.block (setConst K.M.n K.neg b3 ++ copyPt K.M.n K.R K.P)) <|
+  .seq (add0 K cold) <|
+  .seq (.block (copyPt K.M.n K.E K.D)) <| .seq (storeEntry K) (.block [.alu .test .rbx (.reg .rbx)])
+
+/-- The table, as `buildA`, by `buildStep0`. -/
+def build0 (b3 : Nat) (cold : Option String) : Prog isa :=
+  .seq (.block (copyPt K.M.n (K.tblPt 1) K.P ++ copyPt K.M.n K.E K.P ++ [.mov32 .rbx (.imm 7)]))
+    (.loop (buildStep0 K b3 cold) .ne)
+
+/-- A pair of Jacobian doublings for `a = 0`, as `jacPairA`. -/
+def jacPair0 (cold : Option String) : Prog isa :=
+  .seq (coldFB cold K.M (dblJ0 K.S K.E K.D)) <|
+  .seq (coldFB cold K.M (dblJ0 K.S K.D K.E)) <|
+  .block [.alu .sub .rbx (.imm 4096), .alu .cmp .rbx (.imm 4096)]
+
+/-- `R = 16 R` but where it is `O`, as `jacA`, by `jacPair0`. -/
+def jac0 (cold : Option String) : Prog isa :=
+  .seq (coldFB cold K.M (toJ K.S K.R (zeroPt K) K.E)) <|
+  .seq (.block [.alu .add .rbx (.imm 8192)]) <|
+  .seq (.loop (jacPair0 K cold) .ae) <|
+  coldFB cold K.M (fromJ K.S K.E (zeroPt K) K.R)
+
+/-- `R = 16 R`. -/
+def quad0 (cold : Option String) : Prog isa := .seq (jac0 K cold) (.block (ySel K))
+
+/-- Iteration `j = rbx - 1`, as `stepA`: `R = 16 R + [d_j]P`, the addition
+`add0`, with `3 b R mod p` (`b3`) put in `neg` first. -/
+def step0 (b3 : Nat) (cold : Option String) : Prog isa :=
+  .seq (.block [.alu .sub .rbx (.imm 1)]) <|
+  .seq (quad0 K cold) <|
+  .seq (.block ((tc K).digit ++ select K)) <|
+  .seq (.block (tc K).negY) <|
+  .seq (.block (setConst K.M.n K.neg b3)) <|
+  .seq (.seq (add0 K cold) (.block (copyPt K.M.n K.R K.D))) <|
+  .block [.alu .test .rbx (.reg .rbx)]
+
+/-- `[k]P` into `R`, for the table of the bits of `k + offset J` at `K.bits`. -/
+def window0 (b3 : Nat) (cold : Option String) : Prog isa :=
+  .seq (build0 K b3 cold) (.seq (.block (init K)) (.loop (step0 K b3 cold) .ne))
+
+end WinCfg
+
+end VG.Impl.Weierstrass.X86_64

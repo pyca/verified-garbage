@@ -30,7 +30,10 @@ steps do one pair after the other (`refIn`, `refGroup`, `refLayer`,
 `refOut` there), which the kernel checks (`Proof/Framework/X86/SseEquiv.lean`).
 
 `prepare d` and `crypt` are a core of the modes (`core d`) for four blocks
-at a time, in the direction `d`. The scratch buffer's first slot holds the
+at a time, in the direction `d`; `crypt` calls the block function
+(`cryptFn`, `vg_camellia_crypt4_aesni`), so that the modes' functions share
+one copy of it, and like `prepare`, which pushes a table's address, uses
+the four bytes below `esp`. The scratch buffer's first slot holds the
 address of this file's table of constants, bytes 24 to 504 the keys as
 `AesNi.prepare` makes them, bytes 512 to 576 the places, and bytes 576 to
 640 the four blocks. `prepare` copies the schedule to byte 544 of the
@@ -356,8 +359,9 @@ def wOut : List Instr := [
 /-! ## The block function -/
 
 /-- The table's address, the groups left and the keys' pointer
-(`AesNi.setup`), the mask, and the blocks to the places. -/
-def cryptHead : List Instr := [.mov tbr (.mem (at_ sb 0))] ++ AesNi.setup ++ [tb m0 wM0] ++ wIn
+(`AesNi.setup`, which reads the number of rounds from the second stack
+argument), and the mask. -/
+def cryptSetup : List Instr := [.mov tbr (.mem (at_ sb 0))] ++ AesNi.setup ++ [tb m0 wM0]
 
 /-- The six rounds of a group, and one group fewer left (ZF set when none
 is). -/
@@ -366,10 +370,18 @@ def rounds : List Instr := wGroup ++ [.alu .sub .ecx (.imm 1)]
 /-- The FL layer after a group, on to the next group's keys. -/
 def layer : List Instr := wLayer ++ [.alu .add kr (.imm 112), .alu .test .ecx (.reg .ecx)]
 
-/-- The four blocks of the core's buffer, enciphered in place. -/
-def crypt : Prog isa :=
-  .seq (.block cryptHead) (.seq
+/-- The block function on the four blocks of the core's buffer, with the
+groups of rounds in `ecx`, the table in `tbr`, the keys' pointer in `kr` and
+the mask in `m0`: the blocks to the places, the groups of rounds, and the
+places to the blocks. -/
+def cryptFn : Prog isa :=
+  .seq (.block wIn) (.seq
     (.loop (.seq (.block rounds) (.ite .e (.block []) (.block layer))) .ne) (.block wOut))
+
+/-- The four blocks of the core's buffer, enciphered in place: a call of the
+block function, `vg_camellia_crypt4_aesni`, which every mode's function
+calls rather than holding a copy of it at each width it takes blocks at. -/
+def crypt : Prog isa := .seq (.block cryptSetup) (.call "vg_camellia_crypt4_aesni" cryptFn)
 
 /-! ## The keys -/
 

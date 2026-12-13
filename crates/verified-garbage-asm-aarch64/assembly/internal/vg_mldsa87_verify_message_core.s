@@ -10,21 +10,21 @@ vg_mldsa87_verify_message_core:
 	movz x9, #13312, lsl #0
 	movk x9, #2, lsl #16
 	add x9, x6, x9
-	str x28, [x9, #904]
+	str x26, [x9, #904]
 	str x30, [x9, #912]
-	add x28, x9, #0
-	str x0, [x28, #920]
-	str x1, [x28, #928]
-	str x2, [x28, #936]
-	str x3, [x28, #944]
-	str x4, [x28, #952]
-	str x7, [x28, #960]
-	str x5, [x28, #968]
-	str x6, [x28, #976]
+	add x26, x9, #0
+	str x0, [x26, #920]
+	str x1, [x26, #928]
+	str x2, [x26, #936]
+	str x3, [x26, #944]
+	str x4, [x26, #952]
+	str x7, [x26, #960]
+	str x5, [x26, #968]
+	str x6, [x26, #976]
 	movz x9, #0, lsl #0
-	strb w9, [x28, #984]
-	strb w4, [x28, #985]
-	add x0, x28, #0
+	strb w9, [x26, #984]
+	strb w4, [x26, #985]
+	add x0, x26, #0
 	movz x9, #0, lsl #0
 	stp x9, x9, [x0, #0]
 	stp x9, x9, [x0, #16]
@@ -40,60 +40,60 @@ vg_mldsa87_verify_message_core:
 	stp x9, x9, [x0, #176]
 	str x9, [x0, #192]
 	movz x2, #0, lsl #0
-	add x0, x28, #0
+	add x0, x26, #0
 	movz x1, #136, lsl #0
-	ldr x3, [x28, #960]
+	ldr x3, [x26, #960]
 	movz x4, #64, lsl #0
-	add x5, x28, #200
+	add x5, x26, #200
 	ldr x16, [sp, #0]
 	blr x16
 	movz x2, #64, lsl #0
-	add x0, x28, #0
+	add x0, x26, #0
 	movz x1, #136, lsl #0
-	add x3, x28, #984
+	add x3, x26, #984
 	movz x4, #2, lsl #0
-	add x5, x28, #200
+	add x5, x26, #200
 	ldr x16, [sp, #0]
 	blr x16
 	movz x2, #66, lsl #0
-	add x0, x28, #0
+	add x0, x26, #0
 	movz x1, #136, lsl #0
-	ldr x3, [x28, #944]
-	ldr x4, [x28, #952]
-	add x5, x28, #200
+	ldr x3, [x26, #944]
+	ldr x4, [x26, #952]
+	add x5, x26, #200
 	ldr x16, [sp, #0]
 	blr x16
 	add x2, x0, #0
-	add x0, x28, #0
+	add x0, x26, #0
 	movz x1, #136, lsl #0
-	ldr x3, [x28, #928]
-	ldr x4, [x28, #936]
-	add x5, x28, #200
+	ldr x3, [x26, #928]
+	ldr x4, [x26, #936]
+	add x5, x26, #200
 	ldr x16, [sp, #0]
 	blr x16
 	add x2, x0, #0
-	add x0, x28, #0
+	add x0, x26, #0
 	movz x1, #136, lsl #0
 	movz x3, #31, lsl #0
-	add x4, x28, #200
+	add x4, x26, #200
 	ldr x16, [sp, #8]
 	blr x16
-	add x0, x28, #0
+	add x0, x26, #0
 	movz x1, #136, lsl #0
 	movz x2, #0, lsl #0
-	add x3, x28, #840
+	add x3, x26, #840
 	movz x4, #64, lsl #0
-	add x5, x28, #200
+	add x5, x26, #200
 	ldr x16, [sp, #16]
 	blr x16
-	ldr x0, [x28, #920]
-	add x1, x28, #840
-	ldr x2, [x28, #968]
-	ldr x3, [x28, #976]
+	ldr x0, [x26, #920]
+	add x1, x26, #840
+	ldr x2, [x26, #968]
+	ldr x3, [x26, #976]
 	ldr x16, [sp, #24]
 	blr x16
-	ldr x30, [x28, #912]
-	ldr x28, [x28, #904]
+	ldr x30, [x26, #912]
+	ldr x26, [x26, #904]
 	b 21f
 20:
 	movz x0, #2, lsl #0

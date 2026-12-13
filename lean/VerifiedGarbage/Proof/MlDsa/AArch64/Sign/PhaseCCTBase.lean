@@ -31,13 +31,13 @@ open VG.Impl.MlDsa.AArch64.Call (Ptr sc Arg glue callAt setB and24 seqR movV lea
 abbrev copyHint : VG.Taint.Hint AArch64.Taint.T :=
   .seq (AArch64.Taint.ofRegs [.x0, .x1, .x2]) (.block []) (.loop (AArch64.Taint.ofRegs [.x0, .x1, .x2]) (.block []))
 
-theorem copy_taint {b₁ b₂ : Reg} (h₁ : b₁ = .x28 ∨ b₁ = .x23) (h₂ : b₂ = .x28) (o₁ o₂ n : Nat) :
+theorem copy_taint {b₁ b₂ : Reg} (h₁ : b₁ = .x26 ∨ b₁ = .x23) (h₂ : b₂ = .x26) (o₁ o₂ n : Nat) :
     (taint.check (AArch64.Taint.ofRegs bases) (copy (b₁, o₁) (b₂, o₂) n) copyHint).isSome = true := by
   subst h₂
   rcases h₁ with rfl | rfl <;> dsimp only [copy, lea, movV] <;> (repeat' split) <;> rfl
 
 theorem copy_tr {S : Nat} {rbs wbs : List (Reg × Nat)} {P : State → State → Prop} {b₁ b₂ : Reg}
-    (h₁ : b₁ = .x28 ∨ b₁ = .x23) (h₂ : b₂ = .x28) {o₁ o₂ n : Nat} (hr : ∀ x y, P x y → LRel S rbs wbs x y) :
+    (h₁ : b₁ = .x26 ∨ b₁ = .x23) (h₂ : b₂ = .x26) {o₁ o₂ n : Nat} (hr : ∀ x y, P x y → LRel S rbs wbs x y) :
     RelCT isa P (copy (b₁, o₁) (b₂, o₂) n) fun _ _ => True :=
   lrel_tr hr (copy_taint h₁ h₂ o₁ o₂ n)
 

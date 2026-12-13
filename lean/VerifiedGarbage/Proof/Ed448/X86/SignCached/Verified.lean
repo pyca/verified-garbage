@@ -360,7 +360,7 @@ def satState : State where
   sf := none
   of := none
   mem := satMemWith satMem
-  rd := [⟨0x2000, 57⟩, ⟨0x3000, 57⟩, ⟨0x4000, 0⟩, ⟨0x5000, 0⟩, ⟨0x100000, 51072⟩]
+  rd := [⟨0x2000, 57⟩, ⟨0x3000, 57⟩, ⟨0x4000, 0⟩, ⟨0x5000, 0⟩, ⟨0x100000, 5376⟩]
   wr := [⟨0x1000, 114⟩, ⟨0x10000, 8192⟩, ⟨0x9004, 32⟩]
   syms _ := 0x100000
 
@@ -370,19 +370,19 @@ theorem sat_arg (j : Nat) (hj : j < 8) : arg satState j = Mem.readW satMem (argA
   intro b hb
   change satMemWith satMem _ = _
   rw [satMemWith_out]
-  have : ∀ j < 8, ∀ b < 4, 8 * 57 * 112 ≤ (argAddr satState j + BitVec.ofNat 64 b - 0x100000).toNat := by
+  have : ∀ j < 8, ∀ b < 4, 8 * 3 * 224 ≤ (argAddr satState j + BitVec.ofNat 64 b - 0x100000).toNat := by
     decide
   exact this j hj b (by omega_using [hb])
 
-theorem satWith_bytes {p : Addr} (h : ∀ i < 57, 8 * 57 * 112 ≤ (p + BitVec.ofNat 64 i - 0x100000).toNat) :
+theorem satWith_bytes {p : Addr} (h : ∀ i < 57, 8 * 3 * 224 ≤ (p + BitVec.ofNat 64 i - 0x100000).toNat) :
     Spec.Ed448.bytesAt (satMemWith satMem) p 57 = Spec.Ed448.bytesAt satMem p 57 := by
   unfold Spec.Ed448.bytesAt
   exact List.map_congr_left fun i hi => satMemWith_out _ (h i (List.mem_range.mp hi))
 
 theorem sat_pk : Spec.Ed448.bytesAt (satMemWith satMem) ((0x3000 : BitVec 32).setWidth 64) 57 =
     Spec.Ed448.publicKey (Spec.Ed448.bytesAt (satMemWith satMem) ((0x2000 : BitVec 32).setWidth 64) 57) := by
-  have h2 : ∀ i < 57, 8 * 57 * 112 ≤ ((0x2000 : Addr) + BitVec.ofNat 64 i - 0x100000).toNat := by decide
-  have h3 : ∀ i < 57, 8 * 57 * 112 ≤ ((0x3000 : Addr) + BitVec.ofNat 64 i - 0x100000).toNat := by decide
+  have h2 : ∀ i < 57, 8 * 3 * 224 ≤ ((0x2000 : Addr) + BitVec.ofNat 64 i - 0x100000).toNat := by decide
+  have h3 : ∀ i < 57, 8 * 3 * 224 ≤ ((0x3000 : Addr) + BitVec.ofNat 64 i - 0x100000).toNat := by decide
   exact (satWith_bytes h3).trans (sat_pk'.trans (congrArg Spec.Ed448.publicKey (satWith_bytes h2).symm))
 
 theorem sat : (Spec.Ed448.signCachedContract (X86.abi.withConsts combConsts) 280).pre satState := by

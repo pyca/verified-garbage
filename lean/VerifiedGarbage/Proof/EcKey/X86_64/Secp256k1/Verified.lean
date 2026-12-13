@@ -11,6 +11,11 @@ meta import VerifiedGarbage.Proof.Framework.Registration
 meta import VerifiedGarbage.Spec.EcKey.Secp256k1
 public import VerifiedGarbage.Proof.EcKey.X86_64.Main
 import VerifiedGarbage.Proof.Ecdsa.X86_64.Secp256k1.Verified
+public import VerifiedGarbage.Proof.Ecdsa.X86_64.MulWin
+public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
+import VerifiedGarbage.Proof.Framework.KernelRfl
+meta import VerifiedGarbage.Proof.Ecdsa.X86_64.MulWin
+meta import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
 public import VerifiedGarbage.Proof.Framework.X86_64.TaintErase
 import VerifiedGarbage.Proof.Weierstrass.X86_64.CallVerified
 import VerifiedGarbage.Proof.Weierstrass.X86_64.CodeErase
@@ -160,19 +165,23 @@ def publicKeySecp256k1Erased : Prog isa := Code.erase publicKeySecp256k1
 
 materialize_shared publicKeySecp256k1Erased
 
-theorem pk_inlineOk : publicKeySecp256k1.InlineOk = true := by
-  rw [← Code.InlineOk_erase]
-  show publicKeySecp256k1Erased.InlineOk = true
-  lit_decide
+/-- `InlineOkN`, calls nested two deep (`vg_secp256k1_mul` calls
+`vg_secp256k1_mul_p`). -/
+theorem pk_inlineOk : publicKeySecp256k1.InlineOkN 2 = true := by lit_decide
+
+/-- The public key inlined at every depth is the code the proofs run. -/
+theorem pk_inlineAll : publicKeySecp256k1.inlineAll = publicKeyP secp256k1 (gMulW secp256k1) := by kernel_rfl
 
 theorem pk_x86 (hL : Weierstrass.Law Spec.Secp256k1.curve) (hI : Weierstrass.X86_64.InvSounds) (s : State) (hs : pkX86_64.pre s) :
-    ∃ t s', Exec isa publicKeySecp256k1.inline s t s' ∧ abiPreserved s s' ∧ pkX86_64.post s s' := by
-  obtain ⟨t, s', he, hsv, hpost⟩ := publicKey_ok (secp256k1_ok hI) hL secp256k1_tbls (pre_of hs) secp256k1_mulBase
-  have hsp := Code.clobbers_rsp_of_inlineOk pk_inlineOk
-  have F := (Exec.regions he (Code.noCalls_inline pk_inlineOk)).2.2
+    ∃ t s', Exec isa publicKeySecp256k1.inlineAll s t s' ∧ abiPreserved s s' ∧ pkX86_64.post s s' := by
+  obtain ⟨t, s', he, hsv, hpost⟩ := publicKey_okP (secp256k1_ok hI) hL (secp256k1_gMul hL hI) (pre_of hs)
+  rw [← pk_inlineAll] at he
+  have hsp := Code.clobbers_rsp_of_inlineOkN pk_inlineOk
+  have F := (Exec.regions he (Code.noCalls_inlineAll pk_inlineOk)).2.2
   obtain ⟨-, hwr, -, -, -, hro, hrs, -, -⟩ := hs
   refine ⟨t, s', he, abiPreserved_of_exec (by
-    rw [Code.allInstrs_inline, ← Code.allInstrs_mapBlocks (f := Instr.erase) fun i => by rw [loadsMxcsr_erase]]
+    refine Code.allInstrs_inlineAll ?_
+    rw [← Code.allInstrs_mapBlocks (f := Instr.erase) fun i => by rw [loadsMxcsr_erase]]
     show publicKeySecp256k1Erased.allInstrs _ = true
     lit_decide) he
     ⟨fun r hr => ?_, ?_⟩, post_of hpost⟩
@@ -192,7 +201,6 @@ theorem pk_x86 (hL : Weierstrass.Law Spec.Secp256k1.curve) (hI : Weierstrass.X86
       · exact hro
       · exact hrs) (by decide)
 
-
 theorem pk_ct : ConstantTime isa pkX86_64.pre pkX86_64.pub publicKeySecp256k1 := by
   refine VG.Taint.constantTime_mapBlocks (c' := publicKeySecp256k1Erased) taintS_eraseInv
     (Taint.ofRegs [.rdi, .rsi, .rdx, .rsp]) rfl ?_ rfl (by taint_decide)
@@ -205,26 +213,26 @@ theorem pk_ct : ConstantTime isa pkX86_64.pre pkX86_64.pub publicKeySecp256k1 :=
   · exact h3
   · exact h0
 
-/-- The contract with 8 bytes of stack, for the calls' return address. -/
-theorem implies8 : pkX86_64.Implies (Spec.EcKey.Secp256k1.inst.publicKeyContract X86_64.abi 8) :=
-  implies.stack8_abi (by
+/-- The contract with 16 bytes of stack, for the calls' return addresses. -/
+theorem implies16 : pkX86_64.Implies (Spec.EcKey.Secp256k1.inst.publicKeyContract X86_64.abi 16) :=
+  implies.stack16_abi (by
     sig_implies_sat [Spec.EcKey.Secp256k1.inst, Spec.EcKey.Instance.publicKeyContract,
       Spec.EcKey.Instance.publicKeySig, Spec.Secp256k1.curve, Spec.EcKey.scratchWords, X86_64.abi,
       X86_64.argRegs, satState] [satState] using satState)
 
-/-- The output is apart from the calls' return address. -/
+/-- The output is apart from the calls' return addresses. -/
 theorem pk_patch (s b : State) (hv : Mem) (u : Nat → BitVec 64)
-    (hs : (Spec.EcKey.Secp256k1.inst.publicKeyContract X86_64.abi 8).pre s)
-    (hp : pkX86_64.post s b) : pkX86_64.post s (b.patch (hole (s.gpr .rsp)) hv u) := by
-  obtain ⟨-, hwr, -⟩ := implies8.pre s hs
-  have hb := Clear.wr_bytes (Sig.clear_of_pre hs) (p := s.gpr .rdi) (n := 65)
+    (hs : (Spec.EcKey.Secp256k1.inst.publicKeyContract X86_64.abi 16).pre s)
+    (hp : pkX86_64.post s b) : pkX86_64.post s (b.patch (holeN (s.gpr .rsp) 2) hv u) := by
+  obtain ⟨-, hwr, -⟩ := implies16.pre s hs
+  have hb := Clear.wr_bytes (Sig.clearN_of_pre (d := 1) hs) (p := s.gpr .rdi) (n := 65)
     (by rw [hwr]; simp) (by decide)
   simpa only [pkX86_64, State.patch_gpr, EcKey.bytesAt_patch hb] using hp
 
 theorem pk_verified (hL : Weierstrass.Law Spec.Secp256k1.curve) (hI : Weierstrass.X86_64.InvSounds) :
-    Verified X86_64.target publicKeySecp256k1 (Spec.EcKey.Secp256k1.inst.publicKeyContract X86_64.abi 8) :=
-  Verified.of_inline_ct pk_inlineOk (pk_x86 hL hI) pk_ct implies8
-    (fun _ h => Sig.clear_of_pre h) pk_patch
+    Verified X86_64.target publicKeySecp256k1 (Spec.EcKey.Secp256k1.inst.publicKeyContract X86_64.abi 16) :=
+  Verified.of_inlineAll_ct pk_inlineOk (by decide) (pk_x86 hL hI) pk_ct implies16
+    (fun _ h => Sig.clearN_of_pre (d := 1) h) pk_patch
 
 /-! ## Without secret residue -/
 
@@ -237,10 +245,10 @@ theorem publicKey_codeSp : (publicKeySecp256k1).all (fun i => !VG.X86_64.isa.wri
 constant time and returns without secret residue. -/
 theorem publicKey_scrubbed (hL : Weierstrass.Law Spec.Secp256k1.curve) (hI : Weierstrass.X86_64.InvSounds) :
     VerifiedScrubbed X86_64.target Impl.EcKey.X86_64.Fn.publicKeySecp256k1
-      (Spec.EcKey.Secp256k1.publicKeyApi.contract X86_64.abi 8) 32 :=
+      (Spec.EcKey.Secp256k1.publicKeyApi.contract X86_64.abi 16) 32 :=
   X86_64.Scrub.verifiedScrubbedAll (api := Spec.EcKey.Secp256k1.publicKeyApi)
     { code := publicKeySecp256k1
-      stack := 8
+      stack := 16
       verified := pk_verified hL hI
       spSafe := publicKey_codeSp } .sse (EcKey.X86_64.Scrub.publicKeyOut _ _)
 

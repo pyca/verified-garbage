@@ -140,12 +140,12 @@ open VG.Proof.MlKem.AArch64 (Keep Only)
 open VG.Spec.MlDsa
 open VG.Spec.Sha3 (bytesAt)
 
-/-- A copy of 32 bytes to `x28 + dst`. -/
+/-- A copy of 32 bytes to `x26 + dst`. -/
 theorem copyTo_ok {S : Nat} {rbs wbs : List (Reg × Nat)} {s : State} (L : Lay S rbs wbs s)
     {b : Reg} {src dst : Nat} (hb : b∉[Reg.x9,.x10]) (hs : src%8=0) (hsb : src+32≤32768) (hsrc : inB (rbs++wbs) (b,src) 32 = true)
     (hdst : inB wbs (sc dst) 32 = true)
     (hsep : sepB rbs wbs (b,src) 32 (sc dst) 32 = true) :
-    WP isa (.block (lea .x10 .x28 dst++Impl.MlKem.AArch64.copy32 b src .x10 0)) s fun t =>
+    WP isa (.block (lea .x10 .x26 dst++Impl.MlKem.AArch64.copy32 b src .x10 0)) s fun t =>
       PPostB S s t [(sc dst,32)] ∧ Keep [.x9,.x10] s t ∧
         bytesAt t.mem (pa s (sc dst)) 32 = bytesAt s.mem (pa s (b,src)) 32 := by
   simp only [List.mem_cons,List.not_mem_nil,or_false,not_or] at hb
@@ -204,10 +204,10 @@ theorem maskNonce_run (d r : Nat) (hr : r < 4096) (hd : d+65<4096) (s : State)
         (pa s (sc (d+65))) (((s.mem.readW (pa s (sc oKAP)) 64 + BitVec.ofNat 64 r) >>> 8).setWidth 8) ∧
         Keep [.x9] s s' := by
   refine wp_ldrx (a := pa s (sc oKAP)) (by decide) rfl h1 fun s₁ h₁ e₁ => wp_addImm hr fun s₂ h₂ e₂ =>
-    wp_strb (a := pa s (sc (d+64))) (by omega_arith) (by rw [h₂.get .x28, h₁.get .x28]) (by rw [h₂.wr, h₁.wr]; exact h2)
+    wp_strb (a := pa s (sc (d+64))) (by omega_arith) (by rw [h₂.get .x26, h₁.get .x26]) (by rw [h₂.wr, h₁.wr]; exact h2)
       fun s₃ h₃ => wp_lsr (by decide) fun s₄ h₄ e₄ =>
-        wp_strb (a := pa s (sc (d+65))) (by omega_arith) (by rw [h₄.get .x28, show s₃.gpr .x28 = s₂.gpr .x28 by
-          rw [h₃.gpr], h₂.get .x28, h₁.get .x28]) (by rw [h₄.wr, h₃.wr, h₂.wr, h₁.wr]; exact h3)
+        wp_strb (a := pa s (sc (d+65))) (by omega_arith) (by rw [h₄.get .x26, show s₃.gpr .x26 = s₂.gpr .x26 by
+          rw [h₃.gpr], h₂.get .x26, h₁.get .x26]) (by rw [h₄.wr, h₃.wr, h₂.wr, h₁.wr]; exact h3)
           fun s₅ h₅ => wp_nil ⟨?_, ((((h₁.keep.trans h₂.keep).trans h₃.keep).trans h₄.keep).trans h₅.keep).mono
             (by simp)⟩
   rw [h₅.mem, e₄, h₄.mem, h₃.mem, show s₃.gpr .x9 = s₂.gpr .x9 by rw [h₃.gpr], e₂, e₁, h₂.mem, h₁.mem]

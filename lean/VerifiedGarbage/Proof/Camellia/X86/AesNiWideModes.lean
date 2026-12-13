@@ -152,7 +152,7 @@ theorem seqPre_of {post : State → State → Prop} {M : Mode} (d : Dir) (hstep 
   · rw [stk_eq d sE]; exact stk_ret s
 
 theorem keyArgs_of {post : State → State → Prop} (d : Dir) {s : State} (h : (fbX86 post).pre s) :
-    AesNi.KeyArgs s [Modes.X86.scrR s (core d)]
+    KeyArgs s [Modes.X86.scrR s (core d)]
       ((arg s 1).toNat, schedWords s.mem ((arg s 0).setWidth 64) (arg s 1).toNat) := by
   obtain ⟨hrd, hwr, dKS, -, -, -, dAD, dAV, dAS, -, -, -, fK, -, -, -, fE, hRn, sD, sV, sS, sA, sK, sE⟩ := h
   have inA : ∀ i < 6, InRegions (s.rd ++ s.wr) (s.ea (VG.Impl.Modes.X86.argOp i)) 4 := fun i hi =>
@@ -164,8 +164,8 @@ theorem keyArgs_of {post : State → State → Prop} (d : Dir) {s : State} (h : 
     exact VG.Offset.sub_base _ (by omega_using [hi])
   have hstk : Proof.Modes.X86.stkRegion (s.gpr .esp) 4 = ⟨(s.gpr .esp).setWidth 64 - BitVec.ofNat 64 4, 4⟩ :=
     stk_eq d sE
-  refine ⟨arg s 0, inA 0 (by decide), rfl, inA 1 (by decide), ?_, hRn, rfl, by rw [hrd]; simp, fK,
-    fun r hr => ?_, fun r hr => ?_, fun r hr => ?_, fun r hr => ?_, ?_, ?_, ?_⟩
+  refine ⟨⟨arg s 0, inA 0 (by decide), rfl, inA 1 (by decide), ?_, hRn, rfl, by rw [hrd]; simp, fK,
+    fun r hr => ?_, fun r hr => ?_, fun r hr => ?_, fun r hr => ?_, ?_, ?_, ?_⟩, fun r hr => ?_⟩
   · show arg s 1 = BitVec.ofNat 32 (arg s 1).toNat
     rw [BitVec.ofNat_toNat, BitVec.setWidth_eq]
   · simp only [List.mem_singleton] at hr; subst hr; rw [scr_eq]; exact dKS
@@ -182,6 +182,7 @@ theorem keyArgs_of {post : State → State → Prop} (d : Dir) {s : State} (h : 
   · rw [hstk]; exact sK
   · rw [hstk]; exact sA.sub_right (subA 0 (by decide))
   · rw [hstk]; exact sA.sub_right (subA 1 (by decide))
+  · simp only [List.mem_singleton] at hr; subst hr; rw [scr_eq, hstk]; exact sS
 
 theorem core_ka (d : Dir) : (core d).ka = 2 := rfl
 theorem data_eq (d : Dir) (m : Mem) (s : State) :

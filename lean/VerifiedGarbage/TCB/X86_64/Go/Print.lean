@@ -31,11 +31,13 @@ is printed as Go instructions:
   GOT (`TCB/X86_64/Go/Target.lean`);
 * the return, `RET`.
 
+* a call through a register (`callr`), `CALL R11` (`callGo`), so that
+  `-spectre=ret` can make it a retpoline.
+
 The printer is partial, and the emitter refuses code with an instruction it
 refuses (`Printer.unencodable`): what the System V printer refuses, and a
-call through a register or memory (`callr`, `callm`), whose stack the
-linker would not count and which no Go stub needs (they refuse tables of
-functions).
+call through memory (`callm`), since `-spectre=ret` refuses `CALL mem`
+(`cmd/internal/obj/x86/asm6.go`).
 -/
 
 @[expose] public section
@@ -75,8 +77,14 @@ def frameGo : Instr → Option (List String)
   | .addRsp bytes => some [s!"ADJSP $-{bytes}"]
   | _ => none
 
-/-- The lines of an instruction: a frame's as Go instructions (`frameGo`),
-and otherwise each instruction of its encoding as its bytes (`bytesLine`);
+/-- `CALL reg` for a call through a register (see the module docs), else `none`. -/
+def callGo : Instr → Option (List String)
+  | .callr r => some [s!"CALL {r.go}"]
+  | _ => none
+
+/-- The lines of an instruction: a frame's and a call through a register's as
+Go instructions (`frameGo`, `callGo`), and otherwise each instruction of its
+encoding as its bytes (`bytesLine`);
 each a `Line.code` with the bytes of the model's encoding (`Instr.encode`).
 An instruction with no encoding is its text, which the emitter refuses
 (`unencodable`), but `leaSym`, which `symLines` prints. -/
@@ -84,7 +92,7 @@ def Instr.goCode (i : Instr) : List Line :=
   match i.encode with
   | none => i.asm.map .text
   | some bs =>
-    match frameGo i with
+    match frameGo i <|> callGo i with
     | some gs => if gs.length == bs.length then (gs.zip bs).map fun (g, b) => .code g b
       else i.asm.map .text
     | none => if i.asm.length == bs.length then (i.asm.zip bs).map fun (t, b) => .code (bytesLine t b) b
@@ -118,7 +126,9 @@ def printer : Printer isa where
   unencodable i := X86_64.printer.unencodable i <|>
     match i with
     | .leaSym .. => none
-    | .callr _ | .callm _ => some "it calls through a register or memory, which no Go stub needs"
+    | .callm _ => some "it calls through memory, which Go's -spectre=ret cannot make a retpoline \
+        (cmd/internal/obj/x86/asm6.go: non-retpoline-compatible); load the address into a \
+        register and call that"
     | _ => (Instr.goCode i).findSome? fun
       | .text t => some s!"the Go printer cannot write `{t}`"
       | _ => none

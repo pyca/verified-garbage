@@ -36,20 +36,20 @@ theorem copySeed_ok {S : Nat} {rbs wbs : List (Reg × Nat)} {s : State} (L : Lay
   unfold seedRho
   refine lea_ok (by decide) _ fun s1 h1 e1 => ?_
   have eD : s1.gpr .x10 = pa s (sc (oRS4+34*j)) := e1
-  have hin : Covers [⟨s.gpr .x28+BitVec.ofNat 64 oRS,32⟩] (s1.rd++s1.wr) := by
+  have hin : Covers [⟨s.gpr .x26+BitVec.ofNat 64 oRS,32⟩] (s1.rd++s1.wr) := by
     rw [h1.rd,h1.wr]
     change Covers [⟨pa s (sc oRS),32⟩] (s.rd++s.wr)
     exact L.cR hsrc
   have hout : Covers [⟨pa s (sc (oRS4+34*j))+BitVec.ofNat 64 0,32⟩] s1.wr := by
     rw [h1.wr,VG.Proof.MlKem.AArch64.ptr_zero]
     exact L.cW hdst
-  refine WP.mono (Proof.MlKem.AArch64.KeyGen.copy_ok (S := s.gpr .x28)
-    (D := pa s (sc (oRS4+34*j))) (sb := .x28) (db := .x10) (so := oRS) (dO := 0) (by decide) (by decide) (by decide) (by decide)
+  refine WP.mono (Proof.MlKem.AArch64.KeyGen.copy_ok (S := s.gpr .x26)
+    (D := pa s (sc (oRS4+34*j))) (sb := .x26) (db := .x10) (so := oRS) (dO := 0) (by decide) (by decide) (by decide) (by decide)
     (by
       rw [VG.Proof.MlKem.AArch64.ptr_zero]
       change (⟨pa s (sc oRS),32⟩ : Region).Disjoint ⟨pa s (sc (oRS4+34*j)),32⟩
       exact L.disj hsep)
-    (h1.get .x28) eD hin hout) fun t ⟨h2,hf,hb⟩ => ?_
+    (h1.get .x26) eD hin hout) fun t ⟨h2,hf,hb⟩ => ?_
   rw [VG.Proof.MlKem.AArch64.ptr_zero] at hf hb
   have ht : Keep [.x9,.x10] s t := (h1.keep.trans h2).mono (by simp)
   refine ⟨postB_of_keep ht (by decide) ?_,ht,?_⟩
@@ -111,7 +111,7 @@ theorem rho_ok {p : Params} {D : Nat} {σ : State} {j : Nat}
   refine ⟨⟨h.ia.keep hP cst crs cfam h24,fun k hk => ?_⟩,h24⟩
   by_cases heq : k = j
   · subst k
-    rw [hP.pa (by change Reg.x28 ∈ keptRegs; decide),b,h.ia.rs]
+    rw [hP.pa (by change Reg.x26 ∈ keptRegs; decide),b,h.ia.rs]
   · rw [L.keepBytes hP (ckprev k (by omega_using [hk, heq]))]
     exact h.done k (by omega_using [hk, heq])
 
@@ -144,7 +144,7 @@ theorem slots3_ok {p : Params} {D : Nat} {σ : State} {e : Nat} (hc : slots3Chk 
     rw [L.keepBytes hp (ckrho k hk)]; exact h.rho k hk
   refine ⟨⟨⟨h.ia.keep hp cst crs cfam h24,hrho⟩,fun k hk => ?_⟩,h24⟩
   have b := hb k hk
-  rw [idxBytes_ok p.ℓ hl e he k hk,← hp.pa (by change Reg.x28 ∈ keptRegs; decide)] at b
+  rw [idxBytes_ok p.ℓ hl e he k hk,← hp.pa (by change Reg.x26 ∈ keptRegs; decide)] at b
   rw [VG.Proof.MlKem.bytesAt_add _ _ 32 2,hrho k hk,pa_sc_add]
   refine (congrArg (_ ++ ·) b).trans ?_
   rw [seedE,Sign.aSeed,integerToBytes_one,integerToBytes_one,List.append_assoc]
@@ -320,7 +320,7 @@ theorem batch_ok {P : Prims} {D : Nat} (hP : PrimsOk P D) {p : Params} {σ : Sta
   have et' : t.gpr .x24 = BitVec.setWidth 64 ((s.gpr .x24).setWidth 32 &&& (s1.gpr .x0).setWidth 32) := by rw [et,h24]
   refine ⟨⟨S1.step hpt c0,by rw [kt.mem,hpt.pa (by decide),h.ia.st.lay.keepBytes hp crs]; exact h.ia.rs,
     ?_,fun ht => ?_,fun ht => ?_⟩,fun k hk => by
-      rw [kt.mem,hpt.pa (by change Reg.x28 ∈ keptRegs; decide),h.ia.st.lay.keepBytes hp (crho k hk)]; exact h.ir.rho k hk⟩
+      rw [kt.mem,hpt.pa (by change Reg.x26 ∈ keptRegs; decide),h.ia.st.lay.keepBytes hp (crho k hk)]; exact h.ir.rho k hk⟩
   · rw [et']
     rcases h.ia.r01 with e0 | e0 <;> rcases hr with e1 | e1 <;> rw [e0,e1] <;> decide
   · have hs : s.gpr .x24 = 1 ∧ (s1.gpr .x0).setWidth 32 = 1 := by
@@ -346,7 +346,7 @@ theorem batch_ok {P : Prims} {D : Nat} (hP : PrimsOk P D) {p : Params} {σ : Sta
             exact hv
           · rw [hs.2] at h0; cases h0
         show PolyIs t.mem (pa t (pS (aBase p+(3*g+k)))) (aVal p σ (3*g+k))
-        rw [kt.mem,hpt.pa (by change Reg.x28 ∈ keptRegs; decide),hp.pa (by change Reg.x28 ∈ keptRegs; decide),← Nat.add_assoc,← pa_poly4]
+        rw [kt.mem,hpt.pa (by change Reg.x26 ∈ keptRegs; decide),hp.pa (by change Reg.x26 ∈ keptRegs; decide),← Nat.add_assoc,← pa_poly4]
         exact ⟨hred hs.2 k hk,hv⟩
   · rw [et'] at ht
     rcases h.ia.r01 with e0 | e0

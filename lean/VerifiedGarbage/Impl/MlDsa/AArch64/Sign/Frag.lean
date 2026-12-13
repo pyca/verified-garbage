@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Call
+public import VerifiedGarbage.Impl.MlKem.AArch64.KeyGen
 public import VerifiedGarbage.Impl.MlKem.AArch64.Top
 
 /-!
@@ -8,7 +9,7 @@ public import VerifiedGarbage.Impl.MlKem.AArch64.Top
 
 `vg_mldsa{44,65,87}_sign` is a sequence of calls of the polynomial
 primitives (`Proof/MlDsa/Contract.lean`) and of the SHA-3 sponge functions, on
-buffers in its working space `scratch` (whose address it keeps in `x28`)
+buffers in its working space `scratch` (whose address it keeps in `x26`)
 and its arguments (whose addresses it keeps in `x25`, `x26`, `x27` and
 `x23`): all callee-saved registers, which the functions it calls preserve.
 It keeps the AND of the results that decide whether it goes on in `x24`,
@@ -66,6 +67,8 @@ def oRS4 : Nat := 1408
 def oRS : Nat := 920
 def oMS : Nat := 960
 def oCT : Nat := 1040
+/-- `rnd`, copied by the prologue. -/
+def oRND : Nat := 1152
 def oW1 : Nat := 2048
 def oPS : Nat := 3072
 /-- Polynomial `i`. -/
@@ -94,7 +97,7 @@ def copy (dst src : Ptr) (n : Nat) : Prog isa :=
 of it to `out`: ML-KEM's `hash` (the sponge functions' calls), with the
 Keccak state at `scratch + 0` and its working space at `scratch + 200`. -/
 def shakeAtWith (c : Impl.Sha3.AArch64.Callee) (ins : List Impl.MlKem.AArch64.Piece) (out : Impl.MlKem.AArch64.Piece) : Prog isa :=
-  Impl.MlKem.AArch64.hashWith c .x28 0 200 136 0x1f ins [out]
+  Impl.MlKem.AArch64.hashWith c .x26 0 200 136 0x1f ins [out]
 
 /-! ## The polynomial primitives
 
@@ -127,7 +130,7 @@ def ballAt (len tau : Nat) (c : Ptr) : Prog isa :=
   callAt ("vg_mldsa_sample_in_ball" ++ P.suffix) P.ball [(.x0, .ptr (sc oCT)), (.x1, .imm len), (.x2, .imm tau), (.x3, .ptr c), (.x4, .ptr (sc oPS))]
 
 /-- `ONES ← ONES + w0` (in 32 bits), through `x9`. -/
-def onesAdd : List Instr := [.ldr .x .x9 .x28 oONES, .add .w .x9 .x9 .x0, .str .x .x9 .x28 oONES]
+def onesAdd : List Instr := [.ldr .x .x9 .x26 oONES, .add .w .x9 .x9 .x0, .str .x .x9 .x26 oONES]
 
 def bitPackAt (f : Ptr) (a b : Nat) (out : Ptr) (len : Nat) : Prog isa :=
   callAt "vg_mldsa_bit_pack" P.bitPack [(.x0, .ptr f), (.x1, .imm a), (.x2, .imm b), (.x3, .ptr out), (.x4, .imm len)]
@@ -148,19 +151,20 @@ def ifOkElse (t e : Prog isa) : Prog isa := .ite (.nonzero .w .x24) t e
 /-- `c` if `w24 ≠ 0`. -/
 def ifOk (c : Prog isa) : Prog isa := ifOkElse c (.block [])
 
-/-- The registers the function saves, at `scratch + 840 + 8k` (`x28` last). -/
-def savedRegs : List Reg := [.x23, .x24, .x25, .x26, .x27, .x30, .x28]
+/-- The registers the function saves, at `scratch + 840 + 8k` (`x26` last). -/
+def savedRegs : List Reg := [.x23, .x24, .x25, .x27, .x30, .x26]
 
-/-- Save the caller's registers in the working space (in `x4`), keep its
-address in `x28` and the other pointers in `x25`, `x26`, `x27` and `x23`, and
-`x24 ← 1`. -/
+/-- Copy `rnd` to `RND` in the working space (in `x4`), save the caller's
+registers there, keep its address in `x26` and the other pointers (`sk`,
+`mu`, `sig`) in `x25`, `x27` and `x23`, and `x24 ← 1`. -/
 def pro : List Instr :=
-  (List.range 7).map (fun k => .str .x (savedRegs.getD k .x0) .x4 (oSV + 8 * k)) ++
-    ([.addImm .x .x28 .x4 0, .addImm .x .x25 .x0 0, .addImm .x .x26 .x1 0, .addImm .x .x27 .x2 0,
+  Impl.MlKem.AArch64.copy32 .x2 0 .x4 oRND ++
+  (List.range 6).map (fun k => .str .x (savedRegs.getD k .x0) .x4 (oSV + 8 * k)) ++
+    ([.addImm .x .x26 .x4 0, .addImm .x .x25 .x0 0, .addImm .x .x27 .x1 0,
       .addImm .x .x23 .x3 0, .movz .x .x24 1 0] : List Instr)
 
-/-- Return `x24` (in `x0`), and restore the caller's registers (`x28` last). -/
+/-- Return `x24` (in `x0`), and restore the caller's registers (`x26` last). -/
 def epi : List Instr :=
-  .addImm .x .x0 .x24 0 :: (List.range 7).map fun k => .ldr .x (savedRegs.getD k .x0) .x28 (oSV + 8 * k)
+  .addImm .x .x0 .x24 0 :: (List.range 6).map fun k => .ldr .x (savedRegs.getD k .x0) .x26 (oSV + 8 * k)
 
 end VG.Impl.MlDsa.AArch64.Sign

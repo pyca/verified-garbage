@@ -296,7 +296,7 @@ def geoStub (pLen qLen : Nat) (H : Impl.Pbkdf2.Md.X86.Hash) (iv : List (BitVec 3
   pName := ""
   pCode := Impl.Dsa.X86.ProbablePrime.code (8 * pLen) montName montCode "" round
   checkName := "vg_dsa_check_parameters"
-  checkCode := Impl.Dsa.X86.Generate.checkParameters
+  checkCode := Impl.Dsa.X86.Comb.checkParameters
 
 /-- `vg_dsa_parameter_search` with holes for SHA-1's and SHA-256's
 compression functions (no stack) and the Miller–Rabin round (96 bytes). -/

@@ -27,8 +27,8 @@ def compute (c : Impl.Sha3.AArch64.Callee) (P : Prims) (p : Params) (via : Bool 
     Prog isa :=
   .seq (seqR (fun i => Optimized.forward (zP p i)) 0 p.ℓ)
     (.seq (Optimized.negC p) (.seq (seqR (row P p) 0 p.k)
-      (.seq (shake256With c [⟨.x26, 0, 64⟩, ⟨.x28, (bP p).2, p.k * w1Len p⟩]
-        [⟨.x28, oCT, p.ctildeLen⟩] via d) (cmpAnd (sc oCT) (.x27, 0) p.ctildeLen))))
+      (.seq (shake256With c [⟨.x26, oMV, 64⟩, ⟨.x26, (bP p).2, p.k * w1Len p⟩]
+        [⟨.x26, oCT, p.ctildeLen⟩] via d) (cmpAnd (sc oCT) (.x27, 0) p.ctildeLen))))
 
 def body (c : Impl.Sha3.AArch64.Callee) (P : Prims) (p : Params) (via : Bool := false) (d : Nat := 0) :
     Prog isa :=
@@ -37,7 +37,7 @@ def body (c : Impl.Sha3.AArch64.Callee) (P : Prims) (p : Params) (via : Bool := 
 
 def core (c : Impl.Sha3.AArch64.Callee) (P : Prims) (p : Params) (via : Bool := false) (d : Nat := 0) :
     Prog isa :=
-  .seq (.block pro) (.seq (body c P p via d) (.block epi))
+  .seq (.block (muIn ++ pro)) (.seq (body c P p via d) (.block epi))
 
 def withCache (c : Impl.Sha3.AArch64.Callee) (P : Prims) (p : Params) : Prog isa :=
   .frame (.push .x21) (.frame (.push .x22)

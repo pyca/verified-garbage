@@ -19,9 +19,9 @@ namespace VG.Proof.X448.AArch64.Base
 
 open VG VG.AArch64 VG.Impl.X448.AArch64.Base
 
-theorem combWords_length : combWords.length = 57 * 128 := by simp [combWords]
+theorem combWords_length : combWords.length = 512 := by simp [combWords]
 
-theorem combWords_getD {i : Nat} (hi : i < 57 * 128) : combWords.getD i 0 = combWord i := by
+theorem combWords_getD {i : Nat} (hi : i < 512) : combWords.getD i 0 = combWord i := by
   simp [combWords, List.getD_eq_getElem?_getD, hi]
 
 /-- The comb's tables, the static `combSym`, in `s`, as a contract states them: its words, not

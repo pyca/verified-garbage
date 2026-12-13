@@ -74,7 +74,7 @@ address is kept.
 namespace VG.Proof.Ed448.X86
 
 open VG VG.X86 VG.Proof.X448.X86
-open VG.Proof.Ed448 (signedComb pt)
+open VG.Proof.Ed448 (pt)
 open VG.Impl.Ed448.X86 (scalarBase initSlots baseBits baseEntry combVal combSym combBase)
 open VG.Impl.X448.X86 (slot BITS ACC at_)
 open VG.Spec.Ed448 (bytesAt decodeLE)
@@ -135,7 +135,7 @@ structure BMid (σ s : State) : Prop where
   rd : s.rd = σ.rd
   syms : s.syms = σ.syms
   saved : Saved (bsB σ) σ.gpr s.mem
-  bits : BitsAtB (bsB σ) (kB σ) s.mem
+  bits : CombBits (bsB σ) (kB σ) s.mem
   init : CombInit (E s.mem (bsB σ))
 
 /-- The comb's tables, from the entry state's. -/
@@ -159,34 +159,50 @@ theorem entry_stage {s₀ : State} (h : BasePre s₀) :
   have k02 : Keeps [.eax, .ebx, .ebp, .edi] s₀ s₂ := (k₁.mono (by decide)).trans (k₂.mono (by decide))
   have o02 : Outside (bsB s₀) 0 8192 s₀.mem s₂.mem :=
     (o₁.mono (by omega_using []) (by omega_using [])).trans (o₂.mono (by omega_using []) (by omega_using []))
+  refine WP.seq ?_
   unfold baseBits
   refine WP.seq (hA.load (i := 1) (k02.1 _ (by decide)) k02.2.1 k02.2.2 o02 (by decide)
     fun s₃ u₃ => WP.block_nil ?_)
   have hs₃ := hs₂.of_upd u₃ (by decide)
   refine WP.mono (baseBytes_ok (k := (arg s₀ 1).setWidth 64) hs₃ (by rw [u₃.gpr]) (by rw [u₃.gpr]; exact hin.fit)
-    (by rw [u₃.rd, u₃.wr, k02.2.1, k02.2.2]; exact hin.read) hin.far) fun s₄ ⟨k₄, o₄, bits₄⟩ sy => ?_
+    (by rw [u₃.rd, u₃.wr, k02.2.1, k02.2.2]; exact hin.read) hin.far) fun s₄ ⟨k₄, o₄, bits₄⟩ => ?_
   have hs₄ := hs₃.of_keeps k₄ (by decide)
+  refine WP.mono_syms (zeroBits_ok hs₄ 456) fun s₅ ⟨z₅, o₅, k₅⟩ sy₅ sy => ?_
+  have hs₅ := hs₄.of_keeps k₅ (by decide)
   have mem34 : bytesAt s₃.mem ((arg s₀ 1).setWidth 64) 57 = bytesAt s₀.mem ((arg s₀ 1).setWidth 64) 57 := by
     rw [u₃.mem]; exact hin.bytes o02
   rw [mem34] at bits₄
-  have e₄ : ∀ i : Index, E s₄.mem (bsB s₀) i = Proof.X448.toFe (combVal i.val) := by
+  have hB : BITS = 3072 := rfl
+  have hk : VG.Proof.Ed448.Below456 (kB s₀) :=
+    VG.Proof.Ed448.decodeLE_below (by simp [Spec.Ed448.bytesAt])
+  have bits : CombBits (bsB s₀) (kB s₀) s₅.mem := fun t ht => by
+    rcases Nat.lt_or_ge t 456 with h456 | h456
+    · rw [o₅ _ (Or.inl (by rw [ofs_off' _ (by omega_using [hB, ht])]; omega_using [h456])), bits₄ t h456, bit_mod]
+    · rw [show BITS + t = BITS + 456 + (t - 456) by omega_using [h456], z₅ (t - 456) (by omega_using [ht, h456]),
+        ← bit_mod, show t = 456 + (t - 456) by omega_using [h456], Nat.shiftRight_add,
+        VG.Proof.Ed448.shift_456 hk, Nat.zero_shiftRight]
+      rfl
+  have e₅ : ∀ i : Index, E s₅.mem (bsB s₀) i = Proof.X448.toFe (combVal i.val) := by
     intro i
     rw [← initSlots_E combVal_lt l₂ i]
     simp only [E, F]
-    rw [o₄.fe (Or.inl (by have := i.isLt; simp only [slot, BITS]; omega_using []))
+    rw [o₅.fe (Or.inl (by have := i.isLt; simp only [slot, BITS]; omega_using []))
+      (by have := i.isLt; simp only [slot]; omega_using []),
+      o₄.fe (Or.inl (by have := i.isLt; simp only [slot, BITS]; omega_using []))
       (by have := i.isLt; simp only [slot]; omega_using []), u₃.mem]
-  have k04 : Keeps [.eax, .ebx, .ebp, .edi, .esi, .edx, .ecx] s₀ s₄ :=
-    (k02.mono (by decide)).trans ((u₃.rest (by decide)).trans (k₄.mono (by decide)))
-  have sp₄ : s₄.gpr .esp = s₀.gpr .esp := k04.1 _ (by decide)
-  have hc₄ : CallCtx s₄ (bsB s₀) := ⟨by rw [sp₄]; exact h.sp_room, by
-    simp only [callStk, sp₄]; rw [← stkR_below h.sp_room]; exact h.stk_sc.symm⟩
-  have o4w : Outside (bsB s₀) 0 8192 s₃.mem s₄.mem := o₄.mono (by omega_using []) (by simp only [BITS]; omega_using [])
+  have k05 : Keeps [.eax, .ebx, .ebp, .edi, .esi, .edx, .ecx] s₀ s₅ :=
+    (k02.mono (by decide)).trans ((u₃.rest (by decide)).trans ((k₄.mono (by decide)).trans (k₅.mono (by decide))))
+  have sp₅ : s₅.gpr .esp = s₀.gpr .esp := k05.1 _ (by decide)
+  have hc₅ : CallCtx s₅ (bsB s₀) := ⟨by rw [sp₅]; exact h.sp_room, by
+    simp only [callStk, sp₅]; rw [← stkR_below h.sp_room]; exact h.stk_sc.symm⟩
+  have o4w : Outside (bsB s₀) 0 8192 s₃.mem s₅.mem := (o₄.mono (by omega_using []) (by simp only [BITS]; omega_using [])).trans
+    (o₅.mono (by omega_using []) (by simp only [BITS]; omega_using []))
   rw [u₃.mem] at o4w
   have ws : (⟨bsB s₀, 8192⟩ : Region) ∈ s₀.wr ++ [below (s₀.gpr .esp) 20] := by
     rw [h.wr]; simp
-  refine ⟨h, ⟨⟨hs₄, hc₄⟩, sp₄, k04.2.2, (Outside.frame (o02.trans o4w)).mono fun r hr => by
-      rw [List.mem_singleton.mp hr]; exact ws⟩, k04.2.1, sy,
-    (sv₁.outside o₂ (by decide)).outside (u₃.mem ▸ o₄) (by decide), bits₄, combInit _ e₄⟩
+  refine ⟨h, ⟨⟨hs₅, hc₅⟩, sp₅, k05.2.2, (Outside.frame (o02.trans o4w)).mono fun r hr => by
+      rw [List.mem_singleton.mp hr]; exact ws⟩, k05.2.1, sy,
+    ((sv₁.outside o₂ (by decide)).outside (u₃.mem ▸ o₄) (by decide)).outside o₅ (by decide), bits, combInit _ e₅⟩
 
 /-- After the comb, from the entry state `σ`. -/
 structure BL (σ s : State) : Prop where
@@ -194,11 +210,11 @@ structure BL (σ s : State) : Prop where
   fe : FE bsB σ s
   rd : s.rd = σ.rd
   saved : Saved (bsB σ) σ.gpr s.mem
-  r : pt (E s.mem (bsB σ)) 0 1 2 = signedComb (kB σ)
+  r : pt (E s.mem (bsB σ)) 0 1 2 = hc53 (kB σ)
 
 theorem comb_stage {σ s : State} (h : BMid σ s) : WP isa combBase s (BL σ) :=
   WP.mono (h.fe.wp (NoSp.of_all (by lit_decide)) (by lit_decide)
-    (Q := fun t => CombKeep (bsB σ) s t ∧ pt (E t.mem (bsB σ)) 0 1 2 = signedComb (kB σ))
+    (Q := fun t => CombKeep (bsB σ) s t ∧ pt (E t.mem (bsB σ)) 0 1 2 = hc53 (kB σ))
     (WP.mono (combBase_ok h.fe.fin.scr h.fe.fin.ctx (congrFun h.syms _) (h.pre.tblMem h.fe h.rd) h.bits h.init)
       fun t ⟨k, r⟩ => ⟨⟨h.fe.fin.scr.of_keeps k.regs (by decide), h.fe.fin.ctx.keep (k.regs.1 _ (by decide))⟩,
         k.regs.1 _ (by decide), k.regs.2.2, k, r⟩))
@@ -206,7 +222,7 @@ theorem comb_stage {σ s : State} (h : BMid σ s) : WP isa combBase s (BL σ) :=
 
 theorem encode_stage {σ s : State} (h : BL σ s) :
     WP isa Impl.Ed448.X86.baseEncode s fun t => abiPreserved σ t ∧
-      bytesAt t.mem ((arg σ 0).setWidth 64) 57 = Spec.Ed448.encodePoint (signedComb (kB σ)) := by
+      bytesAt t.mem ((arg σ 0).setWidth 64) 57 = Spec.Ed448.encodePoint (hc53 (kB σ)) := by
   have hp := h.pre
   have fe := h.fe
   have hawr : ∀ r ∈ σ.wr ++ [below (σ.gpr .esp) 20], (⟨argAddr σ 0, 4 * 3⟩ : Region).Disjoint r := by
@@ -244,7 +260,7 @@ theorem encode_stage {σ s : State} (h : BL σ s) :
 theorem scalarBase_comb {s₀ : State} (h : BasePre s₀) :
     WP isa scalarBase s₀ fun t => abiPreserved s₀ t ∧
       bytesAt t.mem ((arg s₀ 0).setWidth 64) 57 =
-        Spec.Ed448.encodePoint (signedComb (decodeLE (bytesAt s₀.mem ((arg s₀ 1).setWidth 64) 57))) := by
+        Spec.Ed448.encodePoint (hc53 (decodeLE (bytesAt s₀.mem ((arg s₀ 1).setWidth 64) 57))) := by
   unfold scalarBase
   exact WP.seq (WP.mono (entry_stage h) fun _ m => WP.seq (WP.mono (comb_stage m) fun _ l => encode_stage l))
 
@@ -274,10 +290,10 @@ namespace VG.Proof.Ed448.X86
 
 open VG VG.X86 VG.Proof.X448.X86 VG.Proof.X448.Radix16
 open VG.Proof.X448 (nib nib_lt mag mag_lt)
-open VG.Impl.Ed448.X86 (scalarBase baseEncode toOp field baseEntry combSym TPTR tblSetup digitAdd combStep combLoop
-  double4 combFinish combBase)
+open VG.Impl.Ed448.X86 (scalarBase baseEncode toOp field baseEntry combSym TPTR BP TP JB JC tblSetup combStep
+  combAdd combColumn combRounds combBase)
 open VG.Impl.Ed448 (doubleOps addOps)
-open VG.Impl.X448.X86 (BITS ACC ops)
+open VG.Impl.X448.X86 (BITS ACC ops ld st)
 
 /-- Two entry states the constant-time statement relates. -/
 def BP₀ (σ₁ σ₂ : State) : Prop :=
@@ -309,7 +325,9 @@ theorem scalarBase_agree {s t : State} (hs : scalarBaseLocal.pre s) (ht : scalar
 The comb leaves the same trace in two runs whatever function runs it (`combBaseG_tr`, for
 `vg_x448_base` too): from the field arithmetic's invariant (`FE bs`), the scalar's bits in the
 working space and the tables, for the working space `bs` and the scalar `k` of a run, at the same
-address of the static. -/
+address of the static. The pointers the code loads from the working space (`BP`, `TP`) are the
+same in both runs: each load is a block of its own, after which each run's correctness says what
+the pointer is. -/
 
 section
 variable {P₀ : State → State → Prop} {bs : State → Addr} {k : State → Nat}
@@ -318,30 +336,57 @@ variable {P₀ : State → State → Prop} {bs : State → Addr} {k : State → 
 structure CombG (bs : State → Addr) (k : State → Nat) (σ t : State) : Prop where
   fe : FE bs σ t
   rd : t.rd = σ.rd
-  bits : BitsAtB (bs σ) (k σ) t.mem
+  bits : CombBits (bs σ) (k σ) t.mem
   tm : ∀ u, FE bs σ u → u.rd = σ.rd → TblMem (σ.syms combSym) u
 
-/-- In the loop, after `n` steps. -/
-structure RowG (bs : State → Addr) (k : State → Nat) (n : Nat) (σ t : State) : Prop extends CombG bs k σ t where
-  esi : t.gpr .esi = BitVec.ofNat 32 n
-  lt : n < 57
+/-- In column `j`, with `n` at `JC`. -/
+structure ColG (bs : State → Addr) (k : State → Nat) (j n : Nat) (σ t : State) : Prop extends CombG bs k σ t where
+  hj : j < 31
   ptr : word t.mem (bs σ) TPTR = σ.syms combSym
+  jb : word t.mem (bs σ) JB = t.gpr .edi + BitVec.ofNat 32 (BITS + j)
+  jc : word t.mem (bs σ) JC = BitVec.ofNat 32 n
 
-theorem RowG.tbl {n : Nat} {σ t : State} (h : RowG bs k n σ t) : TblAt (bs σ) (σ.syms combSym) t :=
+/-- Before comb `c`'s step. -/
+structure StepG (bs : State → Addr) (k : State → Nat) (j n c : Nat) (σ t : State) : Prop
+    extends ColG bs k j n σ t where
+  hc : c < 3
+  esi : t.gpr .esi = BitVec.ofNat 32 (c + 1)
+  bp : word t.mem (bs σ) BP = t.gpr .edi + BitVec.ofNat 32 (BITS + j + 155 * c)
+  tp : word t.mem (bs σ) TP = σ.syms combSym + BitVec.ofNat 32 (1792 * c)
+
+theorem StepG.tbl {j n c : Nat} {σ t : State} (h : StepG bs k j n c σ t) : TblAt (bs σ) (σ.syms combSym) t :=
   ⟨h.tm t h.fe h.rd, h.ptr⟩
 
-theorem RowG.keep {n : Nat} {σ s t : State} (h : RowG bs k n σ s) (fe : FE bs σ t) (kp : Keep (bs σ) s t) :
-    RowG bs k n σ t :=
-  ⟨⟨fe, kp.regs.2.1.trans h.rd, h.bits.keep kp.mem, h.tm⟩, (kp.regs.1 _ (by decide)).trans h.esi, h.lt,
-    (kp.mem.word (Or.inr (by decide)) (Or.inr (by decide)) (by decide)).trans h.ptr⟩
+theorem ColG.keep {j n : Nat} {σ s t : State} (h : ColG bs k j n σ s) (fe : FE bs σ t) (kp : Keep (bs σ) s t) :
+    ColG bs k j n σ t := by
+  have w : ∀ d, 4096 ≤ d → d + 4 ≤ 8192 → word t.mem (bs σ) d = word s.mem (bs σ) d := fun d h1 h2 =>
+    kp.mem.word (Or.inr (by omega_using [h1])) (Or.inr (by simp only [ACC]; omega_using [h1])) h2
+  have ed : t.gpr .edi = s.gpr .edi := kp.regs.1 _ (by decide)
+  exact ⟨⟨fe, kp.regs.2.1.trans h.rd, h.bits.keep kp.mem, h.tm⟩, h.hj, by rw [w _ (by decide) (by decide)]; exact h.ptr,
+    by rw [w _ (by decide) (by decide), ed]; exact h.jb, by rw [w _ (by decide) (by decide)]; exact h.jc⟩
 
-/-- A step's piece. -/
-theorem RowG.wp {n : Nat} {σ s : State} (h : RowG bs k n σ s) {c : Prog isa} (hc : NoSp c) (hu : stackUse c ≤ 20)
+theorem StepG.keep {j n c : Nat} {σ s t : State} (h : StepG bs k j n c σ s) (fe : FE bs σ t) (kp : Keep (bs σ) s t) :
+    StepG bs k j n c σ t := by
+  have w : ∀ d, 4096 ≤ d → d + 4 ≤ 8192 → word t.mem (bs σ) d = word s.mem (bs σ) d := fun d h1 h2 =>
+    kp.mem.word (Or.inr (by omega_using [h1])) (Or.inr (by simp only [ACC]; omega_using [h1])) h2
+  have ed : t.gpr .edi = s.gpr .edi := kp.regs.1 _ (by decide)
+  exact ⟨h.toColG.keep fe kp, h.hc, by rw [kp.regs.1 _ (by decide)]; exact h.esi,
+    by rw [w _ (by decide) (by decide), ed]; exact h.bp, by rw [w _ (by decide) (by decide)]; exact h.tp⟩
+
+/-- A piece of code that keeps the field arithmetic's working space keeps `G`. -/
+theorem _root_.VG.Proof.X448.X86.FE.wpK {σ s : State} (fe : FE bs σ s) {c : Prog isa} (hc : NoSp c) (hu : stackUse c ≤ 20)
     {Q : State → Prop} (hw : WP isa c s fun t => Keep (bs σ) s t ∧ Q t) :
-    WP isa c s fun t => RowG bs k n σ t ∧ Q t :=
-  WP.mono (h.fe.wp hc hu (Q := fun t => Keep (bs σ) s t ∧ Q t) (WP.mono hw fun t ⟨kp, q⟩ =>
-    ⟨⟨kp.scr h.fe.fin.scr, kp.ctx h.fe.fin.ctx⟩, kp.regs.1 _ (by decide), kp.regs.2.2, kp, q⟩))
-    fun t ⟨fe, kp, q⟩ => ⟨h.keep fe kp, q⟩
+    WP isa c s fun t => FE bs σ t ∧ Keep (bs σ) s t ∧ Q t :=
+  fe.wp hc hu (Q := fun t => Keep (bs σ) s t ∧ Q t) (WP.mono hw fun t ⟨kp, q⟩ =>
+    ⟨⟨kp.scr fe.fin.scr, kp.ctx fe.fin.ctx⟩, kp.regs.1 _ (by decide), kp.regs.2.2, kp, q⟩)
+
+/-- Code that keeps `esp`, `edi` and the writable regions keeps the field arithmetic's invariant. -/
+theorem _root_.VG.Proof.X448.X86.FE.wpR {σ s : State} (fe : FE bs σ s) {c : Prog isa} (hc : NoSp c) (hu : stackUse c ≤ 20)
+    {rs : List Reg} (he : .edi ∉ rs) (hp : .esp ∉ rs) {Q : State → Prop}
+    (hw : WP isa c s fun t => Keeps rs s t ∧ Q t) :
+    WP isa c s fun t => FE bs σ t ∧ Keeps rs s t ∧ Q t :=
+  fe.wp hc hu (Q := fun t => Keeps rs s t ∧ Q t) (WP.mono hw fun _ ⟨kp, q⟩ =>
+    ⟨⟨fe.fin.scr.of_keeps kp he, fe.fin.ctx.keep (kp.1 _ hp)⟩, kp.1 _ hp, kp.2.2, kp, q⟩)
 
 /-- Two entry states the comb's runs start from. -/
 def CombP (P₀ : State → State → Prop) (bs : State → Addr) : Prop :=
@@ -350,107 +395,240 @@ def CombP (P₀ : State → State → Prop) (bs : State → Addr) : Prop :=
 theorem CombP.hp (h : CombP P₀ bs) : ∀ σ₁ σ₂, P₀ σ₁ σ₂ → bs σ₁ = bs σ₂ ∧ σ₁.gpr .esp = σ₂.gpr .esp :=
   fun _ _ hp => ⟨(h _ _ hp).1, (h _ _ hp).2.1⟩
 
-theorem agreeG (hP : CombP P₀ bs) {n : Nat} {s₁ s₂ : State} (h : Runs P₀ (RowG bs k n) s₁ s₂) :
-    VG.X86.Taint.Agree (τr [.esp, .esi, .edi]) s₁ s₂ := by
-  obtain ⟨σ₁, σ₂, hp, f₁, f₂⟩ := h
-  refine agree_regs fun r hr => ?_
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl | rfl
+/-- Two runs agree on `esp`, `edi` and the registers `rs`. -/
+theorem agreeR (hP : CombP P₀ bs) {G : State → State → Prop} {rs : List Reg} (hG : ∀ σ t, G σ t → CombG bs k σ t)
+    (hr : ∀ σ₁ σ₂ t₁ t₂, P₀ σ₁ σ₂ → G σ₁ t₁ → G σ₂ t₂ → t₁.gpr .edi = t₂.gpr .edi → ∀ r ∈ rs, t₁.gpr r = t₂.gpr r)
+    {s₁ s₂ : State} (h : Runs P₀ G s₁ s₂) : VG.X86.Taint.Agree (τr (.esp :: .edi :: rs)) s₁ s₂ := by
+  obtain ⟨σ₁, σ₂, hp, g₁, g₂⟩ := h
+  have f₁ := hG _ _ g₁
+  have f₂ := hG _ _ g₂
+  have ed : s₁.gpr .edi = s₂.gpr .edi := edi_eq f₁.fe.fin.scr ((hP _ _ hp).1 ▸ f₂.fe.fin.scr)
+  refine agree_regs fun r hr' => ?_
+  simp only [List.mem_cons] at hr'
+  rcases hr' with rfl | rfl | hr'
   · exact f₁.fe.sp.trans ((hP _ _ hp).2.1.trans f₂.fe.sp.symm)
-  · exact f₁.esi.trans f₂.esi.symm
-  · exact edi_eq f₁.fe.fin.scr ((hP _ _ hp).1 ▸ f₂.fe.fin.scr)
+  · exact ed
+  · exact hr _ _ _ _ hp g₁ g₂ ed r hr'
 
-/-- After a digit's load: its table's address. -/
-def LoadG (bs : State → Addr) (k : State → Nat) (n i : Nat) (σ t : State) : Prop :=
-  RowG bs k n σ t ∧ t.gpr .ecx = BitVec.ofNat 32 (mag (nib (k σ) i)) ∧
-    t.gpr .ebp = σ.syms combSym + BitVec.ofNat 32 (896 * n) ∧ RowAt (bs σ) n t
-
-theorem agreeL (hP : CombP P₀ bs) {n i : Nat} {s₁ s₂ : State} (h : Runs P₀ (LoadG bs k n i) s₁ s₂) :
-    VG.X86.Taint.Agree (τr [.esp, .esi, .edi, .ebp]) s₁ s₂ := by
-  obtain ⟨σ₁, σ₂, hp, ⟨f₁, _, b₁, _⟩, ⟨f₂, _, b₂, _⟩⟩ := h
-  refine agree_regs fun r hr => ?_
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl | rfl | rfl
-  · exact f₁.fe.sp.trans ((hP _ _ hp).2.1.trans f₂.fe.sp.symm)
-  · exact f₁.esi.trans f₂.esi.symm
-  · exact edi_eq f₁.fe.fin.scr ((hP _ _ hp).1 ▸ f₂.fe.fin.scr)
-  · rw [b₁, b₂, (hP _ _ hp).2.2]
-
-theorem fieldG_rel (hP : CombP P₀ bs) (n : Nat)
+/-- Field operations' traces, and what they keep. -/
+theorem fieldS_rel (hP : CombP P₀ bs) {j n c : Nat}
     (l : List Impl.X448.X86.Op) (xs : List FieldOp) (hl : l = xs.map FieldOp.impl) :
-    RelCT isa (Runs P₀ (RowG bs k n)) (ops l) (Runs P₀ (RowG bs k n)) := by
+    RelCT isa (Runs P₀ (StepG bs k j n c)) (ops l) (Runs P₀ (StepG bs k j n c)) := by
   rw [hl]
   exact Runs.step (ops_tr hP.hp (fun _ _ h => h.fe.fs) xs) fun σ s h =>
     WP.mono (ops_FE h.fe xs) fun t ⟨fe, kp, _⟩ => h.keep fe kp
 
-/-- A digit's trace, and what it leaves. -/
-theorem digitG_rel (hP : CombP P₀ bs) (n : Nat) {o i : Nat} {x y z : Index} (ha : Acc x y z)
-    (hoi : (o = 4 ∧ i = 2 * n + 1) ∨ (o = 0 ∧ i = 2 * n)) :
-    RelCT isa (Runs P₀ (RowG bs k n)) (digitAdd o x.val y.val z.val) (Runs P₀ (RowG bs k n)) := by
-  have ho : 8 * n + o = 4 * i := by omega_using [hoi]
-  obtain ⟨_, tl⟩ : ∃ R, RelCT isa (Runs P₀ (RowG bs k n)) (.block (Impl.Ed448.X86.digitLoad o)) R := by
-    rcases hoi with ⟨rfl, -⟩ | ⟨rfl, -⟩
-    · exact ⟨_, RelCT.taint (A := taint) (τr [.esp, .esi, .edi]) (fun _ _ h => agreeG hP h) (by taint_decide)⟩
-    · exact ⟨_, RelCT.taint (A := taint) (τr [.esp, .esi, .edi]) (fun _ _ h => agreeG hP h) (by taint_decide)⟩
-  obtain ⟨_, tn⟩ : ∃ R, RelCT isa (Runs P₀ (RowG bs k n)) (.block (Impl.Ed448.X86.negSel o)) R := by
-    rcases hoi with ⟨rfl, -⟩ | ⟨rfl, -⟩
-    · exact ⟨_, RelCT.taint (A := taint) (τr [.esp, .esi, .edi]) (fun _ _ h => agreeG hP h) (by taint_decide)⟩
-    · exact ⟨_, RelCT.taint (A := taint) (τr [.esp, .esi, .edi]) (fun _ _ h => agreeG hP h) (by taint_decide)⟩
-  unfold digitAdd
-  refine RelCT.seq (Runs.step (G := LoadG bs k n i) tl ?_)
-    (RelCT.seq (Runs.step (G := RowG bs k n) (RelCT.taint (A := taint) (τr [.esp, .esi, .edi, .ebp])
-      (fun _ _ h => agreeL hP h) (by taint_decide)) ?_)
-    (RelCT.seq (fieldG_rel hP n _ _ neg_impl)
-      (RelCT.seq (Runs.step (G := RowG bs k n) tn ?_)
-      (fieldG_rel hP n _ _ (affFields_impl ha)))))
-  · intro σ s h
-    have hi : i < 114 := by have := h.lt; omega_using [hoi, this]
-    refine WP.mono (h.wp (Q := fun t => t.gpr .ecx = BitVec.ofNat 32 (mag (nib (k σ) i)) ∧
-      t.gpr .ebp = σ.syms combSym + BitVec.ofNat 32 (896 * n) ∧ RowAt (bs σ) n t)
-      (NoSp.of_all (by rcases hoi with ⟨rfl, -⟩ | ⟨rfl, -⟩ <;> lit_decide))
-      (by rcases hoi with ⟨rfl, -⟩ | ⟨rfl, -⟩ <;> lit_decide)
-      (WP.mono (digitLoad_ok h.fe.fin.scr h.tbl h.lt ho hi h.esi h.bits) fun t ⟨kt, mt, nt, pt, rt⟩ =>
-        ⟨⟨kt, by rw [mt]; exact WsOut2.refl _ _ _ _ _ _⟩, nt, pt, rt⟩)) fun t ht => ht
-  · rintro σ s ⟨h, nt, _, rt⟩
-    refine WP.mono (h.wp (Q := fun _ => True) (NoSp.of_all (by lit_decide)) (by lit_decide)
-      (WP.mono (selectT_ok h.fe.fin.scr (mag_lt (nib_lt (k σ) i)) nt rt) fun t ⟨kt, _⟩ => ⟨kt, trivial⟩))
-      fun t ht => ht.1
-  · intro σ s h
-    have hi : i < 114 := by have := h.lt; omega_using [hoi, this]
-    refine WP.mono (h.wp (Q := fun _ => True)
-      (NoSp.of_all (by rcases hoi with ⟨rfl, -⟩ | ⟨rfl, -⟩ <;> lit_decide))
-      (by rcases hoi with ⟨rfl, -⟩ | ⟨rfl, -⟩ <;> lit_decide)
-      (WP.mono (negSel_ok h.fe.fin.scr ho hi h.esi h.bits) fun t ⟨kt, _⟩ => ⟨kt, trivial⟩)) fun t ht => ht.1
+/-- `ebp := [BP]`. -/
+theorem ldBP_rel (hP : CombP P₀ bs) {j n c : Nat} :
+    RelCT isa (Runs P₀ (StepG bs k j n c)) (.block [ld .ebp BP])
+      (Runs P₀ fun σ t => StepG bs k j n c σ t ∧ t.gpr .ebp = t.gpr .edi + BitVec.ofNat 32 (BITS + j + 155 * c)) :=
+  Runs.step (RelCT.taint (A := taint) (τr [.esp, .edi])
+    (fun _ _ h => agreeR (rs := []) hP (fun _ _ g => g.toCombG) (fun _ _ _ _ _ _ _ _ _ h => (List.not_mem_nil h).elim) h)
+    (by taint_decide)) fun σ s h =>
+    WP.mono (h.fe.wpK (NoSp.of_all (by lit_decide)) (by lit_decide)
+      (Q := fun t => t.gpr .ebp = t.gpr .edi + BitVec.ofNat 32 (BITS + j + 155 * c))
+      (load_ok h.fe.fin.scr (by decide) fun u v => WP.block_nil
+        ⟨⟨v.rest (by decide), by rw [v.mem]; exact WsOut2.refl _ _ _ _ _ _⟩, by rw [v.gpr, v.other _ (by decide), h.bp]⟩))
+      fun t ⟨fe, kp, q⟩ => ⟨h.keep fe kp, q⟩
+
+/-- A comb's entry's trace. -/
+theorem combAddG_rel (hP : CombP P₀ bs) (j n c : Nat) :
+    RelCT isa (Runs P₀ (StepG bs k j n c)) combAdd (Runs P₀ (StepG bs k j n c)) := by
+  unfold combAdd
+  rw [neg_impl, affFields_impl]
+  refine RelCT.seq (ldBP_rel hP) (RelCT.seq (Runs.step (G := fun σ t => StepG bs k j n c σ t ∧
+      t.gpr .ecx = BitVec.ofNat 32 (HComb.idx 5 31 (k σ) c j))
+    (RelCT.taint (A := taint) (τr [.esp, .edi, .ebp]) (fun _ _ h => agreeR (rs := [.ebp]) hP (fun _ _ g => g.1.toCombG)
+      (fun _ _ _ _ _ g₁ g₂ ed r hr => by rw [List.mem_singleton.mp hr, g₁.2, g₂.2, ed]) h) (by taint_decide)) ?_)
+    (RelCT.seq (Runs.step (G := fun σ t => (StepG bs k j n c σ t ∧
+      t.gpr .ecx = BitVec.ofNat 32 (HComb.idx 5 31 (k σ) c j)) ∧ t.gpr .ebp = σ.syms combSym + BitVec.ofNat 32 (1792 * c))
+    (RelCT.taint (A := taint) (τr [.esp, .edi])
+      (fun _ _ h => agreeR (rs := []) hP (fun _ _ g => g.1.toCombG) (fun _ _ _ _ _ _ _ _ _ h => (List.not_mem_nil h).elim) h)
+      (by taint_decide)) ?_)
+    (RelCT.seq (Runs.step (G := StepG bs k j n c)
+      (RelCT.taint (A := taint) (τr [.esp, .edi, .ebp]) (fun _ _ h => agreeR (rs := [.ebp]) hP (fun _ _ g => g.1.1.toCombG)
+        (fun _ _ _ _ hp g₁ g₂ _ r hr => by rw [List.mem_singleton.mp hr, g₁.2, g₂.2, (hP _ _ hp).2.2]) h) (by taint_decide)) ?_)
+    (RelCT.seq (fieldS_rel hP _ _ rfl)
+    (RelCT.seq (ldBP_rel hP)
+    (RelCT.seq (Runs.step (G := StepG bs k j n c)
+      (RelCT.taint (A := taint) (τr [.esp, .edi, .ebp]) (fun _ _ h => agreeR (rs := [.ebp]) hP (fun _ _ g => g.1.toCombG)
+        (fun _ _ _ _ _ g₁ g₂ ed r hr => by rw [List.mem_singleton.mp hr, g₁.2, g₂.2, ed]) h) (by taint_decide)) ?_)
+    (fieldS_rel hP _ _ rfl)))))))
+  · -- The digit.
+    rintro σ s ⟨h, hp⟩
+    exact WP.mono (h.fe.wpK (NoSp.of_all (by lit_decide)) (by lit_decide)
+      (Q := fun t => t.gpr .ecx = BitVec.ofNat 32 (HComb.idx 5 31 (k σ) c j))
+      (WP.mono (combDigitT_ok h.fe.fin.scr h.hc h.hj hp h.bits) fun t ⟨tc, tk, tm⟩ =>
+        ⟨⟨tk.mono (by decide), by rw [tm]; exact WsOut2.refl _ _ _ _ _ _⟩, tc⟩)) fun t ⟨fe, kp, q⟩ => ⟨h.keep fe kp, q⟩
+  · -- The table's address.
+    rintro σ s ⟨h, hc⟩
+    exact WP.mono (h.fe.wpK (NoSp.of_all (by lit_decide)) (by lit_decide)
+      (Q := fun t => t.gpr .ecx = BitVec.ofNat 32 (HComb.idx 5 31 (k σ) c j) ∧
+        t.gpr .ebp = σ.syms combSym + BitVec.ofNat 32 (1792 * c))
+      (load_ok h.fe.fin.scr (by decide) fun u v => WP.block_nil
+        ⟨⟨v.rest (by decide), by rw [v.mem]; exact WsOut2.refl _ _ _ _ _ _⟩, by rw [v.other _ (by decide), hc],
+          by rw [v.gpr, h.tp]⟩)) fun t ⟨fe, kp, q1, q2⟩ => ⟨⟨h.keep fe kp, q1⟩, q2⟩
+  · -- The scan of the table.
+    rintro σ s ⟨⟨h, hc⟩, hp⟩
+    have rv : RowAt (bs σ) c s := fun m hm co hco => by
+      rw [hp]; exact h.tbl.cands h.fe.fin.scr h.hc hco hm
+    exact WP.mono (h.fe.wpK (NoSp.of_all (by lit_decide)) (by lit_decide) (Q := fun _ => True)
+      (WP.mono (selScan_ok h.fe.fin.scr (HComb.idx_lt 5 31 (k σ) c j) hc rv) fun t ⟨kt, _⟩ => ⟨kt, trivial⟩))
+      fun t ⟨fe, kp, _⟩ => h.keep fe kp
+  · -- The negation.
+    rintro σ s ⟨h, hp⟩
+    exact WP.mono (h.fe.wpK (NoSp.of_all (by lit_decide)) (by lit_decide) (Q := fun _ => True)
+      (WP.mono (combNegateT_ok (k := k σ) h.fe.fin.scr h.hc h.hj hp h.bits) fun t ⟨kt, _⟩ => ⟨kt, trivial⟩))
+      fun t ⟨fe, kp, _⟩ => h.keep fe kp
 
 /-- A step's trace, and what it leaves. -/
-theorem combStepG_rel (hP : CombP P₀ bs) (n : Nat) :
-    RelCT isa (Runs P₀ (RowG bs k n)) combStep
-      (Runs P₀ fun σ t => (n + 1 < 57 → RowG bs k (n + 1) σ t) ∧ CombG bs k σ t ∧ t.zf = some (decide (n + 1 = 57))) := by
-  unfold combStep
-  refine RelCT.seq (digitG_rel hP n (o := 4) (x := 0) (y := 1) (z := 2) (Or.inl ⟨rfl, rfl, rfl⟩) (Or.inl ⟨rfl, rfl⟩))
-    (RelCT.seq (digitG_rel hP n (o := 0) (x := 3) (y := 4) (z := 5) (Or.inr ⟨rfl, rfl, rfl⟩) (Or.inr ⟨rfl, rfl⟩))
-      (Runs.step (RelCT.taint (A := taint) (τr []) (fun _ _ _ => agree_regs fun _ h => (List.not_mem_nil h).elim)
-        (by taint_decide)) ?_))
-  intro σ s h
-  have e57 : ∀ n < 57, (BitVec.ofNat 32 (n + 1) - (57 : BitVec 32) == 0) = decide (n + 1 = 57) := by decide
-  refine WP.mono (h.fe.wp (NoSp.of_all (by lit_decide)) (by lit_decide)
-    (Q := fun t => t.gpr .esi = BitVec.ofNat 32 (n + 1) ∧ t.mem = s.mem ∧ t.rd = s.rd ∧ t.zf = some (decide (n + 1 = 57))) ?_)
-    fun t ⟨fe, b, m, rd, z⟩ => ?_
-  · refine wp_alu (Or.inl rfl) rfl fun s3 h3 _ => wp_cmp rfl fun t vt hz => WP.block_nil ?_
-    have b3 : s3.gpr .esi = BitVec.ofNat 32 (n + 1) := by
-      rw [h3.gpr]; change s.gpr .esi + BitVec.ofNat 32 1 = _
-      rw [h.esi, add_ofNat]
-    have k3 : Keeps [.esi] s t := (h3.rest (by decide)).trans (vt.rest _)
-    exact ⟨⟨h.fe.fin.scr.of_keeps k3 (by decide), h.fe.fin.ctx.keep (k3.1 _ (by decide))⟩, k3.1 _ (by decide), k3.2.2,
-      by rw [congrFun vt.gpr, b3], by rw [vt.mem, h3.mem], k3.2.1, by rw [hz, b3]; exact congrArg some (e57 n h.lt)⟩
-  · have g : CombG bs k σ t := ⟨fe, rd.trans h.rd, by rw [m]; exact h.bits, h.tm⟩
-    exact ⟨fun hn => ⟨g, b, hn, by rw [m]; exact h.ptr⟩, g, z⟩
+theorem combStepG_rel (hP : CombP P₀ bs) (j n c : Nat) :
+    RelCT isa (Runs P₀ (StepG bs k j n c)) combStep
+      (Runs P₀ fun σ t => (0 < c → StepG bs k j n (c - 1) σ t) ∧ ColG bs k j n σ t ∧ t.zf = some (decide (c = 0))) := by
+  rw [combStep_tail]
+  refine RelCT.seq (combAddG_rel hP j n c)
+    (Runs.step (RelCT.taint (A := taint) (τr [.esp, .edi, .esi]) (fun _ _ h => agreeR (rs := [.esi]) hP
+      (fun _ _ g => g.toCombG) (fun _ _ _ _ _ g₁ g₂ _ r hr => by rw [List.mem_singleton.mp hr, g₁.esi, g₂.esi]) h)
+      (by taint_decide)) ?_)
+  · -- The pointers down a comb.
+    intro σ s h
+    refine WP.mono (h.fe.wpR (NoSp.of_all (by lit_decide)) (by lit_decide) (rs := [.eax, .esi]) (by decide) (by decide)
+      (Q := fun t => word t.mem (bs σ) BP = word s.mem (bs σ) BP - BitVec.ofNat 32 155 ∧
+        word t.mem (bs σ) TP = word s.mem (bs σ) TP - BitVec.ofNat 32 1792 ∧ t.gpr .esi = BitVec.ofNat 32 c ∧
+        t.zf = some (decide (c = 0)) ∧ Outside (bs σ) BP 8 s.mem t.mem)
+      (WP.mono (combTail_ok h.fe.fin.scr h.hc h.esi) fun t ⟨w1, w2, e, z, kt, o⟩ => ⟨kt, w1, w2, e, z, o⟩))
+      fun t ⟨fe, kt, w1, w2, e, z, o⟩ => ?_
+    have ed : t.gpr .edi = s.gpr .edi := kt.1 _ (by decide)
+    have col : ColG bs k j n σ t := ⟨⟨fe, kt.2.1.trans h.rd, h.bits.out o (by decide), h.tm⟩, h.hj,
+      by rw [o.word (Or.inl (by decide)) (by decide)]; exact h.ptr,
+      by rw [o.word (Or.inr (by decide)) (by decide), ed]; exact h.jb,
+      by rw [o.word (Or.inr (by decide)) (by decide)]; exact h.jc⟩
+    refine ⟨fun hc0 => ⟨col, by omega_using [h.hc], by rw [e]; congr 1; omega_using [hc0], ?_, ?_⟩, col, z⟩
+    · rw [w1, h.bp, ed, show BITS + j + 155 * c = BITS + j + 155 * (c - 1) + 155 by omega_using [hc0]]
+      exact sub_ofNat _ _ _
+    · rw [w2, h.tp, show 1792 * c = 1792 * (c - 1) + 1792 by omega_using [hc0]]
+      exact sub_ofNat _ _ _
+
+/-- A column's trace. -/
+theorem combColumnG_rel (hP : CombP P₀ bs) (j n : Nat) :
+    RelCT isa (Runs P₀ (ColG bs k j n)) combColumn (Runs P₀ (ColG bs k j n)) := by
+  rw [combColumn_head]
+  refine RelCT.seq (Runs.step (G := StepG bs k j n 2) (RelCT.taint (A := taint) (τr [.esp, .edi])
+      (fun _ _ h => agreeR (rs := []) hP (fun _ _ g => g.toCombG) (fun _ _ _ _ _ _ _ _ _ h => (List.not_mem_nil h).elim) h)
+      (by taint_decide)) ?_)
+    (RelCT.loop (M := isa) (fun m => Runs P₀ fun σ s => m < 3 ∧ StepG bs k j n m σ s) (fun m => ?_) 2 |>.mono
+      (fun _ _ ⟨σ₁, σ₂, hp, f₁, f₂⟩ => ⟨σ₁, σ₂, hp, ⟨by decide, f₁⟩, ⟨by decide, f₂⟩⟩) fun _ _ h => h)
+  · intro σ s h
+    refine WP.mono (h.fe.wpR (NoSp.of_all (by lit_decide)) (by lit_decide) (rs := [.eax, .esi]) (by decide) (by decide)
+      (Q := fun t => word t.mem (bs σ) BP = word s.mem (bs σ) JB + BitVec.ofNat 32 310 ∧
+        word t.mem (bs σ) TP = word s.mem (bs σ) TPTR + BitVec.ofNat 32 3584 ∧ t.gpr .esi = BitVec.ofNat 32 3 ∧
+        Outside (bs σ) BP 8 s.mem t.mem)
+      (WP.mono (colHead_ok h.fe.fin.scr) fun t ⟨w1, w2, e, kt, o⟩ => ⟨kt, w1, w2, e, o⟩))
+      fun t ⟨fe, kt, w1, w2, e, o⟩ => ?_
+    have ed : t.gpr .edi = s.gpr .edi := kt.1 _ (by decide)
+    refine ⟨⟨⟨fe, kt.2.1.trans h.rd, h.bits.out o (by decide), h.tm⟩, h.hj,
+      by rw [o.word (Or.inl (by decide)) (by decide)]; exact h.ptr,
+      by rw [o.word (Or.inr (by decide)) (by decide), ed]; exact h.jb,
+      by rw [o.word (Or.inr (by decide)) (by decide)]; exact h.jc⟩, by decide, e, ?_, ?_⟩
+    · rw [w1, h.jb, ed]; exact add_ofNat' _ _ _
+    · rw [w2, h.ptr]
+  · by_cases hm : m < 3
+    case neg => exact fun _ _ _ _ _ _ ⟨_, _, _, f, _⟩ => absurd f.1 hm
+    refine (combStepG_rel (bs := bs) (k := k) hP j n m).mono
+      (fun _ _ ⟨σ₁, σ₂, hp, f₁, f₂⟩ => ⟨σ₁, σ₂, hp, f₁.2, f₂.2⟩) ?_
+    rintro t₁ t₂ ⟨σ₁, σ₂, hp, ⟨r₁, g₁, z₁⟩, ⟨r₂, g₂, z₂⟩⟩
+    rw [eval_ne z₁, eval_ne z₂]
+    refine ⟨rfl, fun _ => ⟨σ₁, σ₂, hp, g₁, g₂⟩, fun hz => ?_⟩
+    have h0 : m ≠ 0 := by simpa using hz
+    exact ⟨m - 1, by omega_using [h0], σ₁, σ₂, hp, ⟨by omega_using [hm], r₁ (by omega_using [h0])⟩,
+      ⟨by omega_using [hm], r₂ (by omega_using [h0])⟩⟩
+
+/-- After the doubling and `JB` down, before column `m - 1`. -/
+theorem colG_dbl (hP : CombP P₀ bs) {m : Nat} :
+    RelCT isa (Runs P₀ (ColG bs k m m)) (field doubleOps) (Runs P₀ (ColG bs k m m)) := by
+  rw [field, doubleFields_impl]
+  exact Runs.step (ops_tr hP.hp (fun _ _ h => h.fe.fs) doubleFields) fun σ s h =>
+    WP.mono (ops_FE h.fe doubleFields) fun t ⟨fe, kp, _⟩ => h.keep fe kp
+
+private theorem dec_fact' : ∀ m < 31, 1 ≤ m →
+    BitVec.ofNat 32 m - 1 = BitVec.ofNat 32 (m - 1) ∧ (BitVec.ofNat 32 m - 1 == 0) = decide (m - 1 = 0) := by
+  decide
+
+/-- `[d] := [d] - 1`, for `JB` or `JC`. -/
+theorem decW_ok {σ s : State} {j n : Nat} (h : ColG bs k j n σ s) {d : Nat} (hd : d = JB ∨ d = JC) :
+    WP isa (.block [ld .eax d, .alu .sub .eax (.imm 1), st .eax d]) s fun t =>
+      FE bs σ t ∧ CombG bs k σ t ∧ word t.mem (bs σ) TPTR = σ.syms combSym ∧ t.gpr .edi = s.gpr .edi ∧
+      word t.mem (bs σ) d = word s.mem (bs σ) d - 1 ∧ t.zf = some (word s.mem (bs σ) d - 1 == 0) ∧
+      (∀ e, e = JB ∨ e = JC → e ≠ d → word t.mem (bs σ) e = word s.mem (bs σ) e) := by
+  have hd8 : d + 4 ≤ 8192 := by rcases hd with rfl | rfl <;> decide
+  have hd4 : TPTR + 4 ≤ d := by rcases hd with rfl | rfl <;> decide
+  refine WP.mono (h.fe.wpR (NoSp.of_all (by rcases hd with rfl | rfl <;> lit_decide))
+    (by rcases hd with rfl | rfl <;> lit_decide) (rs := [.eax]) (by decide) (by decide)
+    (Q := fun t => word t.mem (bs σ) d = aluVal .sub (word s.mem (bs σ) d) 1 ∧
+      t.zf = some (aluVal .sub (word s.mem (bs σ) d) 1 == 0) ∧ Outside (bs σ) d 4 s.mem t.mem)
+    (WP.mono (aluWord_ok h.fe.fin.scr (Or.inr rfl) hd8 hd8 1) fun t ⟨w, z, kt, o, _⟩ => ⟨kt, w, z, o⟩))
+    fun t ⟨fe, kt, w, z, o⟩ => ⟨fe, ⟨fe, kt.2.1.trans h.rd, h.bits.out o (by rcases hd with rfl | rfl <;> decide), h.tm⟩,
+      by rw [o.word (Or.inl hd4) (by decide)]; exact h.ptr, kt.1 _ (by decide), w, z, fun e he hne => by
+        rcases he with rfl | rfl <;> rcases hd with rfl | rfl <;>
+          first | exact absurd rfl hne | exact o.word (Or.inr (by decide)) (by decide) | exact o.word (Or.inl (by decide)) (by decide)⟩
+
+/-- The columns' trace. -/
+theorem combRoundsG_rel (hP : CombP P₀ bs) :
+    RelCT isa (Runs P₀ fun σ t => CombG bs k σ t ∧ word t.mem (bs σ) TPTR = σ.syms combSym) combRounds
+      (Runs P₀ (CombG bs k)) := by
+  rw [combRounds_eq]
+  refine RelCT.seq (Runs.step (G := ColG bs k 30 30) (RelCT.taint (A := taint) (τr [.esp, .edi])
+      (fun _ _ h => agreeR (rs := []) hP (fun _ _ g => g.1) (fun _ _ _ _ _ _ _ _ _ h => (List.not_mem_nil h).elim) h)
+      (by taint_decide)) ?_)
+    (RelCT.seq (combColumnG_rel hP 30 30)
+      (RelCT.loop (M := isa) (fun m => Runs P₀ fun σ s => 1 ≤ m ∧ m ≤ 30 ∧ ColG bs k m m σ s) (fun m => ?_) 30 |>.mono
+        (fun _ _ ⟨σ₁, σ₂, hp, f₁, f₂⟩ => ⟨σ₁, σ₂, hp, ⟨by decide, le_rfl, f₁⟩, ⟨by decide, le_rfl, f₂⟩⟩) fun _ _ h => h))
+  · rintro σ s ⟨h, hp⟩
+    refine WP.mono (h.fe.wpR (NoSp.of_all (by lit_decide)) (by lit_decide) (rs := [.eax]) (by decide) (by decide)
+      (Q := fun t => word t.mem (bs σ) JB = s.gpr .edi + BitVec.ofNat 32 (BITS + 30) ∧
+        word t.mem (bs σ) JC = BitVec.ofNat 32 30 ∧ Outside (bs σ) JB 8 s.mem t.mem)
+      (WP.mono (roundsHead_ok h.fe.fin.scr) fun t ⟨w1, w2, kt, o⟩ => ⟨kt, w1, w2, o⟩))
+      fun t ⟨fe, kt, w1, w2, o⟩ => ⟨⟨fe, kt.2.1.trans h.rd, h.bits.out o (by decide), h.tm⟩, by decide,
+        by rw [o.word (Or.inl (by decide)) (by decide)]; exact hp, by rw [w1, kt.1 _ (by decide)], w2⟩
+  · by_cases hm : 1 ≤ m ∧ m ≤ 30
+    case neg => exact fun _ _ _ _ _ _ ⟨_, _, _, f, _⟩ => absurd ⟨f.1, f.2.1⟩ hm
+    obtain ⟨hm1, hm30⟩ := hm
+    -- The doubling.
+    refine RelCT.seq ((colG_dbl (bs := bs) (k := k) (m := m) hP).mono
+      (fun _ _ ⟨σ₁, σ₂, hp, f₁, f₂⟩ => ⟨σ₁, σ₂, hp, f₁.2.2, f₂.2.2⟩) fun _ _ h => h) ?_
+    -- `JB` down.
+    refine RelCT.seq (Runs.step (G := ColG bs k (m - 1) m) (RelCT.taint (A := taint) (τr [.esp, .edi])
+      (fun _ _ h => agreeR (rs := []) hP (fun _ _ g => g.toCombG) (fun _ _ _ _ _ _ _ _ _ h => (List.not_mem_nil h).elim) h)
+      (by taint_decide)) ?_) ?_
+    · intro σ s h
+      have ⟨d1, _⟩ := dec_fact' m (by omega_using [hm30]) hm1
+      refine WP.mono (decW_ok h (Or.inl rfl)) fun t ⟨fe, g, p, ed, w, _, o⟩ => ⟨g, by omega_using [hm30], p, ?_, ?_⟩
+      · rw [w, h.jb, ed, show BITS + m = BITS + (m - 1) + 1 by omega_using [hm1]]; exact sub_ofNat _ _ _
+      · rw [o JC (Or.inr rfl) (by decide), h.jc]
+    -- The column, then `JC` down.
+    refine RelCT.seq (combColumnG_rel hP (m - 1) m) ?_
+    refine Runs.then (G := fun σ t => CombG bs k σ t ∧ t.zf = some (decide (m - 1 = 0)) ∧
+        (m - 1 ≠ 0 → ColG bs k (m - 1) (m - 1) σ t)) (fun _ _ h => h)
+      (RelCT.taint (A := taint) (τr [.esp, .edi])
+        (fun _ _ h => agreeR (rs := []) hP (fun _ _ g => g.toCombG) (fun _ _ _ _ _ _ _ _ _ h => (List.not_mem_nil h).elim) h)
+        (by taint_decide)) ?_ ?_
+    · intro σ s h
+      have ⟨d1, d2⟩ := dec_fact' m (by omega_using [hm30]) hm1
+      refine WP.mono (decW_ok h (Or.inr rfl)) fun t ⟨fe, g, p, ed, w, z, o⟩ => ⟨g, by rw [z, h.jc, d2], fun h0 =>
+        ⟨g, by omega_using [h.hj], p, by rw [o JB (Or.inl rfl) (by decide), h.jb, ed], by rw [w, h.jc, d1]⟩⟩
+    · rintro σ₁ σ₂ t₁ t₂ hp - ⟨g₁, z₁, c₁⟩ ⟨g₂, z₂, c₂⟩
+      rw [eval_ne z₁, eval_ne z₂]
+      refine ⟨rfl, fun _ => ⟨σ₁, σ₂, hp, g₁, g₂⟩, fun hz => ?_⟩
+      have h0 : m - 1 ≠ 0 := by simpa using hz
+      exact ⟨m - 1, by omega_using [hm1], σ₁, σ₂, hp, ⟨by omega_using [h0], by omega_using [hm30], c₁ h0⟩,
+        ⟨by omega_using [h0], by omega_using [hm30], c₂ h0⟩⟩
 
 /-- The address of the tables: the frame's word below `esp`, and the store. -/
 theorem tblSetupG_rel (hP : CombP P₀ bs) : RelCT isa
     (Runs P₀ fun σ s => CombG bs k σ s ∧ s.syms combSym = σ.syms combSym) tblSetup
     (Runs P₀ fun σ t => CombG bs k σ t ∧ word t.mem (bs σ) TPTR = σ.syms combSym) := by
   have h4 : ∀ {σ s : State}, CombG bs k σ s → 4 ≤ (s.gpr .esp).toNat := fun h => Nat.le_trans (by decide) h.fe.fin.ctx.sp
+  have hB : BITS = 3072 := rfl
   refine Runs.step (R := fun _ _ => True) ?_ fun σ s ⟨h, sy⟩ => ?_
   · unfold tblSetup
     have fr : RelCT isa (Runs P₀ fun σ s => CombG bs k σ s ∧ s.syms combSym = σ.syms combSym) (.frame (.symPush .eax combSym) (.block []) (.pop .ecx 1))
@@ -468,76 +646,21 @@ theorem tblSetupG_rel (hP : CombP P₀ bs) : RelCT isa
         simpa only [BitVec.toNat_setWidth, Nat.mod_eq_of_lt (Nat.lt_of_lt_of_le (BitVec.isLt _) (by decide : 2 ^ 32 ≤ 2 ^ 64))] using this)
   · refine WP.mono (h.fe.wp (NoSp.of_all (by lit_decide)) (by lit_decide)
       (Q := fun t => Keeps [.eax, .ecx] s t ∧ word t.mem (bs σ) TPTR = s.syms combSym ∧
-        ∀ i < 456, t.mem (off (bs σ) (BITS + i)) = s.mem (off (bs σ) (BITS + i)))
-      (WP.mono (tblSetup_ok h.fe.fin.scr h.fe.fin.ctx) fun t ⟨kt, pt, _, _, bt⟩ =>
-        ⟨⟨h.fe.fin.scr.of_keeps kt (by decide), h.fe.fin.ctx.keep (kt.1 _ (by decide))⟩, kt.1 _ (by decide), kt.2.2, kt, pt, bt⟩))
-      fun t ⟨fe, kt, pt, bt⟩ => ?_
-    exact ⟨⟨fe, kt.2.1.trans h.rd, fun i hi => (bt i hi).trans (h.bits i hi), h.tm⟩, pt.trans sy⟩
-
-/-- The trace of the comb's 57 steps. -/
-theorem combLoopG_rel (hP : CombP P₀ bs) :
-    RelCT isa (Runs P₀ fun σ t => CombG bs k σ t ∧ word t.mem (bs σ) TPTR = σ.syms combSym) combLoop
-      (Runs P₀ (CombG bs k)) := by
-  unfold combLoop
-  refine RelCT.seq (Runs.step (G := RowG bs k 0) (RelCT.taint (A := taint) (τr [])
-      (fun _ _ _ => agree_regs fun _ h => (List.not_mem_nil h).elim) (by taint_decide)) ?_)
-    (RelCT.loop (M := isa) (fun m => Runs P₀ fun σ s => m < 57 ∧ RowG bs k (56 - m) σ s) (fun m => ?_) 56 |>.mono
-      (fun _ _ ⟨σ₁, σ₂, hp, f₁, f₂⟩ => ⟨σ₁, σ₂, hp, ⟨by decide, (Nat.sub_self 56).symm ▸ f₁⟩, ⟨by decide, (Nat.sub_self 56).symm ▸ f₂⟩⟩) fun _ _ h => h)
-  · rintro σ s ⟨h, hp⟩
-    exact WP.mono (setCounter_ok s 0 (by decide)) fun t ⟨h1, h2, h3, h4, h5⟩ =>
-      ⟨⟨⟨FInv.of_counter h.fe.fin h2 h3 h4 h5, (h2 _ (by decide)).trans h.fe.sp, h5.trans h.fe.wr,
-        by rw [h3]; exact h.fe.frame⟩, h4.trans h.rd, by rw [h3]; exact h.bits, h.tm⟩, h1, by decide, by rw [h3]; exact hp⟩
-  · by_cases hm : m < 57
-    case neg => exact fun _ _ _ _ _ _ ⟨_, _, _, f, _⟩ => absurd f.1 hm
-    refine (combStepG_rel (bs := bs) (k := k) hP (56 - m)).mono
-      (fun _ _ ⟨σ₁, σ₂, hp, f₁, f₂⟩ => ⟨σ₁, σ₂, hp, f₁.2, f₂.2⟩) ?_
-    rintro t₁ t₂ ⟨σ₁, σ₂, hp, ⟨r₁, g₁, z₁⟩, ⟨r₂, g₂, z₂⟩⟩
-    rw [eval_ne z₁, eval_ne z₂]
-    refine ⟨rfl, fun _ => ⟨σ₁, σ₂, hp, g₁, g₂⟩, fun hz => ?_⟩
-    have hn : ¬(56 - m + 1 = 57) := by simpa using hz
-    have e : 56 - (m - 1) = 56 - m + 1 := by omega_using [hn, hm]
-    exact ⟨m - 1, by omega_using [hn, hm], σ₁, σ₂, hp, ⟨by omega_using [hn, hm], by rw [e]; exact r₁ (by omega_using [hn, hm])⟩,
-      ⟨by omega_using [hn, hm], by rw [e]; exact r₂ (by omega_using [hn, hm])⟩⟩
-
-/-- In `double4`, `m + 1` doublings left. -/
-def D4 (bs : State → Addr) (m : Nat) (σ s : State) : Prop :=
-  FS bs σ s ∧ s.gpr .esi = BitVec.ofNat 32 (m + 1) ∧ m + 1 < 2 ^ 16
-
-theorem double4G_rel (hP : CombP P₀ bs) :
-    RelCT isa (Runs P₀ (CombG bs k)) double4 (Runs P₀ (FS bs)) := by
-  unfold double4
-  refine RelCT.seq (Runs.step (G := D4 bs 3) (RelCT.taint (A := taint) (τr [])
-    (fun _ _ _ => agree_regs fun _ h => (List.not_mem_nil h).elim) (by taint_decide)) ?_)
-    (RelCT.loop (M := isa) (fun m => Runs P₀ (D4 bs m)) (fun m => ?_) 3)
-  · intro σ s h
-    exact WP.mono (setCounter_ok s 4 (by decide)) fun t ⟨h1, h2, h3, h4, h5⟩ =>
-      ⟨⟨FInv.of_counter h.fe.fin h2 h3 h4 h5, (h2 _ (by decide)).trans h.fe.sp⟩, h1, by decide⟩
-  refine Runs.then (G := fun σ t => FS bs σ t ∧ t.gpr .esi = BitVec.ofNat 32 m ∧ t.zf = some (decide (m = 0)) ∧
-      m < 2 ^ 16) (fun _ _ h => h) (RelCT.seq (R := fun _ _ => True) ?_ (RelCT.taint (A := taint) (τr [])
-      (fun _ _ _ => agree_regs fun _ h => (List.not_mem_nil h).elim) (by taint_decide))) ?_ ?_
-  · rw [field, doubleFields_impl]
-    exact ops_tr hP.hp (fun _ _ h => h.1) doubleFields
-  · rintro σ s ⟨f, e, hm⟩
-    exact WP.mono (double4Step_ok f.1.scr f.1.ctx (k := m) (by omega_using [hm]) e)
-      fun t ⟨et, zt, kt, _⟩ => ⟨⟨⟨f.1.scr.of_keeps kt (by decide), f.1.ctx.keep (kt.1 _ (by decide))⟩,
-        (kt.1 _ (by decide)).trans f.2⟩, et, zt, by omega_using [hm]⟩
-  · rintro σ₁ σ₂ t₁ t₂ hp - ⟨f₁, e₁, z₁, b₁⟩ ⟨f₂, e₂, z₂, b₂⟩
-    rw [eval_ne z₁, eval_ne z₂]
-    refine ⟨rfl, fun _ => ⟨σ₁, σ₂, hp, f₁, f₂⟩, fun hz => ?_⟩
-    have hk0 : m ≠ 0 := fun h0 => by simp [h0] at hz
-    have e : m - 1 + 1 = m := by omega_using [hk0]
-    exact ⟨m - 1, by omega_using [hk0], σ₁, σ₂, hp, ⟨f₁, e ▸ e₁, by omega_using [b₁]⟩, ⟨f₂, e ▸ e₂, by omega_using [b₁]⟩⟩
+        WsOut2 (bs σ) TPTR 4 TPTR 4 s.mem t.mem)
+      (WP.mono (tblSetup_ok h.fe.fin.scr h.fe.fin.ctx) fun t ⟨kt, pt, ot⟩ =>
+        ⟨⟨h.fe.fin.scr.of_keeps kt (by decide), h.fe.fin.ctx.keep (kt.1 _ (by decide))⟩, kt.1 _ (by decide), kt.2.2, kt, pt, ot⟩))
+      fun t ⟨fe, kt, pt, ot⟩ => ?_
+    refine ⟨⟨fe, kt.2.1.trans h.rd, fun q hq => ?_, h.tm⟩, pt.trans sy⟩
+    rw [ot _ (by rw [ofs_off' _ (by omega_using [hq, hB])]; omega_using [hq, hB])
+      (Or.inl (by rw [ofs_off' _ (by omega_using [hq, hB])]; simp only [TPTR]; omega_using [hq, hB]))
+      (Or.inl (by rw [ofs_off' _ (by omega_using [hq, hB])]; simp only [TPTR]; omega_using [hq, hB]))]
+    exact h.bits q hq
 
 /-- The comb's trace. -/
 theorem combBaseG_tr (hP : CombP P₀ bs) :
     RelCT isa (Runs P₀ fun σ s => CombG bs k σ s ∧ s.syms combSym = σ.syms combSym) combBase fun _ _ => True := by
-  unfold combBase combFinish
-  refine RelCT.seq (tblSetupG_rel hP) (RelCT.seq (combLoopG_rel hP) (RelCT.seq (double4G_rel hP) ?_))
-  rw [copyC_impl, addTake_impl]
-  refine RelCT.seq (Runs.step (G := FS bs) (ops_tr hP.hp (fun _ _ h => h) copyFields) fun σ s h =>
-    WP.mono (ops_ok h.1.scr h.1.ctx copyFields) fun t ⟨kt, _⟩ =>
-      ⟨⟨kt.scr h.1.scr, kt.ctx h.1.ctx⟩, (kt.regs.1 _ (by decide)).trans h.2⟩)
-    (ops_tr hP.hp (fun _ _ h => h) (addFields ++ takeFields))
+  unfold combBase
+  exact (RelCT.seq (tblSetupG_rel hP) (combRoundsG_rel hP)).mono (fun _ _ h => h) fun _ _ _ => trivial
 
 end
 

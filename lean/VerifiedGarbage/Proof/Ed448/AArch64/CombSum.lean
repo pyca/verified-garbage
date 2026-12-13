@@ -27,7 +27,7 @@ the templates of `Proof/X448/AArch64/Fast/Lit.lean`.
 
 namespace VG
 
-materialize_code Impl.X448.AArch64.Base.stepR
+materialize_code Impl.Ed448.AArch64.CombBase.step
 
 end VG
 

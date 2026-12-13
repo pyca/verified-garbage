@@ -32,7 +32,7 @@ def secretSlot (j : Nat) : Nat := if j<2 then 1408+66*j else 2048
 
 /-- `ρ′`, to seed `j`. -/
 def secretCopy (j : Nat) : List Instr :=
-  lea .x10 .x28 (secretSlot j) ++ copy32 .x28 oSB .x10 0 ++ copy32 .x28 (oSB+32) .x10 32
+  lea .x10 .x26 (secretSlot j) ++ copy32 .x26 oSB .x10 0 ++ copy32 .x26 (oSB+32) .x10 32
 
 /-- All of the three seeds but the polynomials' numbers. -/
 def secretInit : List Instr :=

@@ -10,10 +10,10 @@ public import VerifiedGarbage.Impl.MlKem.AArch64.Top
 `vg_mldsa*_keygen` and `vg_mldsa*_verify` are sequences of calls of ML-DSA's
 polynomial primitives (`vg_mldsa_*`, `Proof/MlDsa/Contract.lean`) and of the SHA-3
 sponge functions, on buffers in their working space `scratch` (whose address
-they keep in `x28`) and their arguments (whose addresses they keep in `x25`,
-`x26` and `x27`): callee-saved registers, which the functions they call keep.
+they keep in `x26`) and their arguments (whose addresses they keep in `x25`
+and `x27`): callee-saved registers, which the functions they call keep.
 They keep the AND of the results of the calls so far in `x24`, and save
-their caller's `x24`–`x28` and `x30` (the return address, which each call
+their caller's `x24`–`x27` and `x30` (the return address, which each call
 overwrites) in `scratch`, at `SV`; they use no stack of their own.
 
 A buffer is at `p.1 + p.2` for a pointer `p` (a register and an offset).
@@ -30,7 +30,7 @@ namespace VG.Impl.MlDsa.AArch64.KeyGen
 
 open VG.AArch64 VG.Impl.MlDsa.AArch64.Call
 
-/-- Where the caller's `x24`–`x28` and `x30` are saved in `scratch`. -/
+/-- Where the caller's `x24`–`x27` and `x30` are saved in `scratch`. -/
 def SV : Nat := 840
 
 /-! ## The primitives -/
@@ -102,23 +102,25 @@ def ifOk (c : Prog isa) : Prog isa := .ite (.nonzero .x .x24) c (.block [])
 state at `scratch + 0` and its working space at `scratch + 200`. -/
 def shake256With (c : Impl.Sha3.AArch64.Callee) (ins outs : List Impl.MlKem.AArch64.Piece)
     (via : Bool := false) (d : Nat := 0) : Prog isa :=
-  Impl.MlKem.AArch64.hashWith c .x28 0 200 136 0x1f ins outs via d
+  Impl.MlKem.AArch64.hashWith c .x26 0 200 136 0x1f ins outs via d
 
 /-! ## Entry and exit -/
 
 /-- The registers saved at `scratch + SV + 8k`. -/
-def savedRegs : List Reg := [.x24, .x25, .x26, .x27, .x28, .x30]
+def savedRegs : List Reg := [.x24, .x25, .x26, .x27, .x30]
 
 /-- Save the caller's registers in `scratch` (in `x3`), keep `scratch` in
-`x28` and the other arguments in `x25`–`x27`, and `x24 ← 1`. -/
+`x26` and the arguments in `x0` and `x2` in `x25` and `x27`, and `x24 ← 1`
+(a caller with a third pointer moves it to `x0` or `x2` first, or copies
+what it points at to `scratch`). -/
 def pro : List Instr :=
-  (List.range 6).map (fun k => .str .x (savedRegs.getD k .x0) .x3 (SV + 8 * k)) ++
-    ([.addImm .x .x25 .x0 0, .addImm .x .x26 .x1 0, .addImm .x .x27 .x2 0, .addImm .x .x28 .x3 0,
+  (List.range 5).map (fun k => .str .x (savedRegs.getD k .x0) .x3 (SV + 8 * k)) ++
+    ([.addImm .x .x25 .x0 0, .addImm .x .x27 .x2 0, .addImm .x .x26 .x3 0,
       .movz .x .x24 1 0] : List Instr)
 
-/-- Return `x24` (in `x0`), and restore the caller's registers (`x28` last). -/
+/-- Return `x24` (in `x0`), and restore the caller's registers (`x26` last). -/
 def epi : List Instr :=
-  [.addImm .x .x0 .x24 0, .ldr .x .x30 .x28 (SV + 40), .ldr .x .x24 .x28 SV, .ldr .x .x25 .x28 (SV + 8),
-    .ldr .x .x26 .x28 (SV + 16), .ldr .x .x27 .x28 (SV + 24), .ldr .x .x28 .x28 (SV + 32)]
+  [.addImm .x .x0 .x24 0, .ldr .x .x30 .x26 (SV + 32), .ldr .x .x24 .x26 SV, .ldr .x .x25 .x26 (SV + 8),
+    .ldr .x .x27 .x26 (SV + 24), .ldr .x .x26 .x26 (SV + 16)]
 
 end VG.Impl.MlDsa.AArch64.KeyGen

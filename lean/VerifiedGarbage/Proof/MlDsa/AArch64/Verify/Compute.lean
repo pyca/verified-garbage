@@ -97,16 +97,16 @@ theorem SCChk.append {p : Params} {r : Nat} {ws₁ ws₂ : List (Ptr × Nat)} (h
     keepB_append h₁.c h₂.c, fun r' hr' => keepB_append (h₁.rows r' hr') (h₂.rows r' hr')⟩, keepB_append h₁.nc h₂.nc⟩
 
 /-- A write to `scratch` keeps a region of another buffer, both in the layout. -/
-theorem vkeepB_one_diff {p : Params} {r' : Reg} {o n o' l : Nat} (hne : r' ≠ .x28)
-    (hq : inB (vR p ++ vW p) (r', o') l = true) (hi : inB (vR p ++ vW p) (.x28, o) n = true) :
-    keepB (vR p) (vW p) [((.x28, o), n)] (r', o') l = true := by
+theorem vkeepB_one_diff {p : Params} {r' : Reg} {o n o' l : Nat} (hne : r' ≠ .x26)
+    (hq : inB (vR p ++ vW p) (r', o') l = true) (hi : inB (vR p ++ vW p) (.x26, o) n = true) :
+    keepB (vR p) (vW p) [((.x26, o), n)] (r', o') l = true := by
   simp only [keepB, List.all_cons, List.all_nil, sepB_v hne (.inr rfl), hq, hi, Bool.and_self]
 
 /-- A write to `scratch` keeps a region of `scratch` apart from it, both in the layout. -/
 theorem vkeepB_one_same {p : Params} {o n o' l : Nat} (hq : o' + l ≤ scrLen p) (hi : o + n ≤ scrLen p)
-    (h : o' + l ≤ o ∨ o + n ≤ o') : keepB (vR p) (vW p) [((.x28, o), n)] (.x28, o') l = true := by
-  have hq' : inB (vR p ++ vW p) (.x28, o') l = true := (vinB_x28 p o' l).trans (decide_eq_true hq)
-  have hi' : inB (vR p ++ vW p) (.x28, o) n = true := (vinB_x28 p o n).trans (decide_eq_true hi)
+    (h : o' + l ≤ o ∨ o + n ≤ o') : keepB (vR p) (vW p) [((.x26, o), n)] (.x26, o') l = true := by
+  have hq' : inB (vR p ++ vW p) (.x26, o') l = true := (vinB_x26 p o' l).trans (decide_eq_true hq)
+  have hi' : inB (vR p ++ vW p) (.x26, o) n = true := (vinB_x26 p o n).trans (decide_eq_true hi)
   simp only [keepB, List.all_cons, List.all_nil, sepB_same, hq', hi', Bool.and_true, Bool.true_and,
     Bool.or_eq_true, decide_eq_true_eq]
   exact h
@@ -121,16 +121,16 @@ theorem SCChk₀.n {p : Params} (hF : VFacts p) : SCChk₀ p 0 [(nP p, 1024)] :=
 
 /-- A write to `scratch` apart from what `SC` holds, proved once for any region: each check is about
 the write and one region. -/
-theorem SCChk.x28 {p : Params} (hF : VFacts p) {r : Nat} (hr : r ≤ p.k) {o n : Nat}
-    (h1 : o + n ≤ SV ∨ SV + 48 ≤ o) (h2 : o + n ≤ oP (p.ℓ * r) ∨ oP (p.k * p.ℓ) ≤ o)
+theorem SCChk.x26 {p : Params} (hF : VFacts p) {r : Nat} (hr : r ≤ p.k) {o n : Nat}
+    (h1 : o + n ≤ SV ∨ SV + 120 ≤ o) (h2 : o + n ≤ oP (p.ℓ * r) ∨ oP (p.k * p.ℓ) ≤ o)
     (h3 : o + n ≤ oP (p.k * p.ℓ) ∨ oP (p.k * p.ℓ) + w1Len p * r ≤ o)
     (h4 : o + n ≤ oP (p.k * p.ℓ + 1) ∨ oP (p.k * p.ℓ + (2 + p.k + p.ℓ + 1)) ≤ o) (h5 : o + n ≤ scrLen p) :
-    SCChk p r [((.x28, o), n)] := by
+    SCChk p r [((.x26, o), n)] := by
   have hk := hF.k; have hl := hF.l; have hkl := hF.kl
   have hs := scr_eq p
-  have hi : inB (vR p ++ vW p) (.x28, o) n = true := (vinB_x28 p o n).trans (decide_eq_true h5)
+  have hi : inB (vR p ++ vW p) (.x26, o) n = true := (vinB_x26 p o n).trans (decide_eq_true h5)
   have bx : ∀ {o' l : Nat}, o' + l ≤ scrLen p → (o' + l ≤ o ∨ o + n ≤ o') →
-      keepB (vR p) (vW p) [((.x28, o), n)] (.x28, o') l = true :=
+      keepB (vR p) (vW p) [((.x26, o), n)] (.x26, o') l = true :=
     fun h => vkeepB_one_same h h5
   have hw : w1Len p * r ≤ 1024 := by
     have := Nat.mul_le_mul_left (w1Len p) hr; rw [Nat.mul_comm (w1Len p) p.k] at this; have := hF.w1; omega_arith
@@ -141,7 +141,7 @@ theorem SCChk.x28 {p : Params} (hF : VFacts p) {r : Nat} (hr : r ≤ p.k) {o n :
     simp only [vcChk, Bool.and_eq_true]
     exact ⟨⟨⟨bx (by rw [hs]; simp only [SV]; omega_arith) (by simp only [SV]; omega_arith),
       vkeepB_one_diff (by decide) ((vinB_x25 p 0 _).trans (decide_eq_true (Nat.le_of_eq (Nat.zero_add _)))) hi⟩,
-      vkeepB_one_diff (by decide) ((vinB_x26 p 0 _).trans (decide_eq_true (Nat.le_of_eq (Nat.zero_add _)))) hi⟩,
+      bx (by rw [hs]; simp only [oMV]; omega_arith) (by simp only [oMV]; omega_arith)⟩,
       vkeepB_one_diff (by decide) ((vinB_x27 p 0 _).trans (decide_eq_true (Nat.le_of_eq (Nat.zero_add _)))) hi⟩
   all_goals simp only [oP]
   · rw [hs]; omega_arith
@@ -157,20 +157,20 @@ theorem SCChk.x28 {p : Params} (hF : VFacts p) {r : Nat} (hr : r ≤ p.k) {o n :
   · rw [hs]; omega_arith
   · omega_arith
 
-theorem SCChk.cons_x28 {p : Params} (hF : VFacts p) {r : Nat} (hr : r ≤ p.k) {o n : Nat} {ws : List (Ptr × Nat)}
-    (h1 : o + n ≤ SV ∨ SV + 48 ≤ o) (h2 : o + n ≤ oP (p.ℓ * r) ∨ oP (p.k * p.ℓ) ≤ o)
+theorem SCChk.cons_x26 {p : Params} (hF : VFacts p) {r : Nat} (hr : r ≤ p.k) {o n : Nat} {ws : List (Ptr × Nat)}
+    (h1 : o + n ≤ SV ∨ SV + 120 ≤ o) (h2 : o + n ≤ oP (p.ℓ * r) ∨ oP (p.k * p.ℓ) ≤ o)
     (h3 : o + n ≤ oP (p.k * p.ℓ) ∨ oP (p.k * p.ℓ) + w1Len p * r ≤ o ∨ oP (p.k * p.ℓ) + 1024 ≤ o)
     (h4 : o + n ≤ oP (p.k * p.ℓ + 1) ∨ oP (p.k * p.ℓ + (2 + p.k + p.ℓ + 1)) ≤ o) (h5 : o + n ≤ scrLen p)
-    (h : SCChk p r ws) : SCChk p r (((.x28, o), n) :: ws) := by
+    (h : SCChk p r ws) : SCChk p r (((.x26, o), n) :: ws) := by
   have : w1Len p * r ≤ 1024 := by
     have := Nat.mul_le_mul_left (w1Len p) hr; rw [Nat.mul_comm (w1Len p) p.k] at this; have := hF.w1; omega_arith
-  exact (SCChk.x28 hF hr h1 h2 (by omega_arith) h4 h5).append (ws₁ := [_]) h
+  exact (SCChk.x26 hF hr h1 h2 (by omega_arith) h4 h5).append (ws₁ := [_]) h
 
-/-- Proves an `SCChk` of writes to `scratch` by `SCChk.cons_x28`, with `hr : r ≤ p.k`. -/
+/-- Proves an `SCChk` of writes to `scratch` by `SCChk.cons_x26`, with `hr : r ≤ p.k`. -/
 tactic_template "scchks " hF:term:max hr:term:max : tactic => `(tactic| (
                    repeat' (first
                      | with_reducible exact VG.Proof.MlDsa.AArch64.Verify.SCChk.nil $hF $hr
-                     | apply VG.Proof.MlDsa.AArch64.Verify.SCChk.cons_x28 $hF $hr)
+                     | apply VG.Proof.MlDsa.AArch64.Verify.SCChk.cons_x26 $hF $hr)
                    all_goals (
                      have := ($hF).w1; have := ($hF).k; have := ($hF).l; have := ($hF).kl; have := ($hF).ct.2
                      try rw [VG.Proof.MlDsa.AArch64.KeyGen.scr_eq]
@@ -210,8 +210,8 @@ abbrev rU (p : Params) (σ : State) (r : Nat) : Poly := (vT1 (vPk p σ) r).map f
 theorem hintRow_pa (p : Params) (s : State) (r : Nat) :
     pa s (hP p r) = pa s (hP p 0) + BitVec.ofNat 64 (1024 * r) := by
   have e : oP (p.k * p.ℓ + (1 + r)) = oP (p.k * p.ℓ + (1 + 0)) + 1024 * r := by simp only [oP]; omega_arith
-  rw [show pa s (hP p r) = s.gpr .x28 + BitVec.ofNat 64 (oP (p.k * p.ℓ + (1 + r))) from rfl,
-    show pa s (hP p 0) = s.gpr .x28 + BitVec.ofNat 64 (oP (p.k * p.ℓ + (1 + 0))) from rfl, e, BitVec.ofNat_add,
+  rw [show pa s (hP p r) = s.gpr .x26 + BitVec.ofNat 64 (oP (p.k * p.ℓ + (1 + r))) from rfl,
+    show pa s (hP p 0) = s.gpr .x26 + BitVec.ofNat 64 (oP (p.k * p.ℓ + (1 + 0))) from rfl, e, BitVec.ofNat_add,
     BitVec.add_assoc]
 
 end VG.Proof.MlDsa.AArch64.Verify

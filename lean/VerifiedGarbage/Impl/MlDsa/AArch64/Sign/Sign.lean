@@ -11,8 +11,8 @@ The constants of a parameter set `p`, the layout of `scratch`, and pieces of
 code, as calls of the primitives `P` and the sponge functions (`Frag.lean`),
 from which the signing functions (`PreparedKey/Sign.lean`) are built: `ML-DSA.Sign_internal(sk, M′, rnd)`
 (FIPS 204 Algorithm 7) with the message representative `μ` given
-(`Spec.MlDsa.signMu`). They keep `scratch` in `x28`, `sk` in `x25`, `mu` in
-`x26`, `rnd` in `x27` and `sig` in `x23`. Signing goes:
+(`Spec.MlDsa.signMu`). They copy `rnd` to `RND`, and keep `scratch` in `x26`, `sk` in
+`x25`, `mu` in `x27` and `sig` in `x23`. Signing goes:
 
 1. `ρ` (the first 32 bytes of `sk`) to `RS`, the seed of `RejNTTPoly`, and
    `Â[r, s] = RejNTTPoly(ρ ‖ s ‖ r)` for the `kℓ` entries, with `w24` the
@@ -108,7 +108,7 @@ def sampleE (e : Nat) : Prog isa :=
 def oR4 : Nat := oP (5+4*p.k+3*p.ℓ+p.k*p.ℓ)
 
 /-- `ρ` to seed slot `j`. -/
-def seedRho (j : Nat) : List Instr := lea .x10 .x28 (oRS4+34*j) ++ Impl.MlKem.AArch64.copy32 .x28 oRS .x10 0
+def seedRho (j : Nat) : List Instr := lea .x10 .x26 (oRS4+34*j) ++ Impl.MlKem.AArch64.copy32 .x26 oRS .x10 0
 
 /-- `ρ` to the three seed slots, which keep it through the calls. -/
 def rhoSlots : Prog isa := .block ((List.range 3).flatMap seedRho)
@@ -124,14 +124,14 @@ def sampleAll : Prog isa :=
 
 /-- `ρ` to the seed slots, and matrix expansion in batches of three. -/
 def expandA : Prog isa :=
-  .seq (.block (Impl.MlKem.AArch64.copy32 .x25 0 .x28 oRS)) (.seq rhoSlots (sampleAll P p))
+  .seq (.block (Impl.MlKem.AArch64.copy32 .x25 0 .x26 oRS)) (.seq rhoSlots (sampleAll P p))
 
 /-! ### An iteration -/
 
 /-- The two bytes of `κ + r` to `MS + 64`, through `x9`. -/
 def setKappa (r : Nat) : List Instr :=
-  [.ldr .x .x9 .x28 oKAP, .addImm .x .x9 .x9 r, .strb .x9 .x28 (oMS + 64), .lsr .x .x9 .x9 8,
-    .strb .x9 .x28 (oMS + 65)]
+  [.ldr .x .x9 .x26 oKAP, .addImm .x .x9 .x9 r, .strb .x9 .x26 (oMS + 64), .lsr .x .x9 .x9 8,
+    .strb .x9 .x26 (oMS + 65)]
 
 /-- `y[r]` and `ŷ[r] = NTT(y[r])`. -/
 def maskR (r : Nat) : Prog isa :=
@@ -141,12 +141,12 @@ def maskR (r : Nat) : Prog isa :=
 def oMP : Nat := 1632
 
 def maskSeedHalf (src dst : Nat) : List Instr :=
-  lea .x10 .x28 dst ++ Impl.MlKem.AArch64.copy32 .x28 src .x10 0
+  lea .x10 .x26 dst ++ Impl.MlKem.AArch64.copy32 .x26 src .x10 0
 
 /-- The two bytes of `κ + r` after the 64 bytes at `dst`, through `x9`. -/
 def maskNonce (dst r : Nat) : List Instr :=
-  [.ldr .x .x9 .x28 oKAP,.addImm .x .x9 .x9 r,
-    .strb .x9 .x28 (dst+64),.lsr .x .x9 .x9 8,.strb .x9 .x28 (dst+65)]
+  [.ldr .x .x9 .x26 oKAP,.addImm .x .x9 .x9 r,
+    .strb .x9 .x26 (dst+64),.lsr .x .x9 .x9 8,.strb .x9 .x26 (dst+65)]
 
 /-- The 66-byte seed of mask `r` to `dst`. -/
 def maskSeedAt (dst r : Nat) : Prog isa :=
@@ -181,13 +181,13 @@ def w1R (i : Nat) : Prog isa :=
 
 /-- `x24 ← x24 ∧ (ONES ≤ ω)`: `ONES - (ω + 1)` is negative exactly then. -/
 def onesOk : List Instr :=
-  [.ldr .x .x9 .x28 oONES, .subImm .x .x9 .x9 (p.ω + 1), .lsr .x .x9 .x9 63, .logic .and .w .x24 .x24 .x9]
+  [.ldr .x .x9 .x26 oONES, .subImm .x .x9 .x9 (p.ω + 1), .lsr .x .x9 .x9 63, .logic .and .w .x24 .x24 .x9]
 
 /-- `KAP ← KAP + ℓ`, through `x9`. -/
-def kapAdd : List Instr := [.ldr .x .x9 .x28 oKAP, .addImm .x .x9 .x9 p.ℓ, .str .x .x9 .x28 oKAP]
+def kapAdd : List Instr := [.ldr .x .x9 .x26 oKAP, .addImm .x .x9 .x9 p.ℓ, .str .x .x9 .x26 oKAP]
 
 /-- `CNT ← CNT - 1`, left in `x9`, which the loop tests. -/
-def cntDec : List Instr := [.ldr .x .x9 .x28 oCNT, .subImm .x .x9 .x9 1, .str .x .x9 .x28 oCNT]
+def cntDec : List Instr := [.ldr .x .x9 .x26 oCNT, .subImm .x .x9 .x9 1, .str .x .x9 .x26 oCNT]
 
 /-! ### The signature -/
 

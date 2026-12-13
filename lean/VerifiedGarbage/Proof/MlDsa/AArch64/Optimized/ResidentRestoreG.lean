@@ -21,15 +21,15 @@ open VG.Impl.MlDsa.AArch64.Optimized.ResidentMask
 
 /-- Save the ten nonvolatile scalar registers in the selected scratch tail. -/
 theorem saveG_ok (s : State)
-    (hw : ∀ i<10, InRegions s.wr (s.gpr .x4+BitVec.ofNat 64 (7968+8*i)) 8) :
-    WP isa (.block ((List.range 10).map fun i => .str .x (saved[i]!) .x4 (7968+8*i))) s
+    (hw : ∀ i<9, InRegions s.wr (s.gpr .x4+BitVec.ofNat 64 (7968+8*i)) 8) :
+    WP isa (.block ((List.range 9).map fun i => .str .x (saved[i]!) .x4 (7968+8*i))) s
       fun t => Mupd s t t.mem ∧ Frame [⟨s.gpr .x4+7968,80⟩] s.mem t.mem ∧
-        ∀ i<10, t.mem.readW (s.gpr .x4+BitVec.ofNat 64 (7968+8*i)) 64=s.gpr (saved[i]!) := by
+        ∀ i<9, t.mem.readW (s.gpr .x4+BitVec.ofNat 64 (7968+8*i)) 64=s.gpr (saved[i]!) := by
   rw [List.map_eq_flatMap]
   refine wp_range_flatMap (M := isa)
     (fun k t => Mupd s t t.mem ∧ Frame [⟨s.gpr .x4+7968,80⟩] s.mem t.mem ∧
       ∀ i<k, t.mem.readW (s.gpr .x4+BitVec.ofNat 64 (7968+8*i)) 64=s.gpr (saved[i]!))
-    (fun k t hk ⟨ht,hf,hvals⟩ => ?_) 10 (Nat.le_refl _) s
+    (fun k t hk ⟨ht,hf,hvals⟩ => ?_) 9 (Nat.le_refl _) s
     ⟨⟨rfl,rfl,rfl,rfl,rfl,rfl⟩,Frame.refl _ _,fun _ h => False.elim (Nat.not_lt_zero _ h)⟩
   refine wp_str (a := s.gpr .x4+BitVec.ofNat 64 (7968+8*k)) ⟨by omega_using [],by omega_using [hk]⟩
     (by rw [ht.gpr]) (by rw [ht.wr]; exact hw k hk) fun u hu => WP.block_nil_iff.mpr ⟨?_,?_,?_⟩
@@ -175,18 +175,18 @@ open VG VG.AArch64
 open VG.Proof.MlKem.AArch64 (Only wp_ldrx)
 open VG.Impl.MlDsa.AArch64.Optimized.ResidentMask (saved)
 
-private theorem saved_inj : ∀ i<10, ∀ j<10, saved[i]! = saved[j]! ↔ i=j := by decide
-/-- Restore x20 through x28 before restoring the scratch base in x19. -/
+private theorem saved_inj : ∀ i<9, ∀ j<9, saved[i]! = saved[j]! ↔ i=j := by decide
+/-- Restore x20 through x27 before restoring the scratch base in x19. -/
 theorem restoreG_ok (s : State)
-    (hr : ∀ i<9, InRegions (s.rd++s.wr) (s.gpr .x19+BitVec.ofNat 64 (7976+8*i)) 8) :
-    WP isa (.block ((List.range 9).map fun i => .ldr .x (saved[i+1]!) .x19 (7976+8*i))) s
+    (hr : ∀ i<8, InRegions (s.rd++s.wr) (s.gpr .x19+BitVec.ofNat 64 (7976+8*i)) 8) :
+    WP isa (.block ((List.range 8).map fun i => .ldr .x (saved[i+1]!) .x19 (7976+8*i))) s
       fun t => Only (saved.drop 1) s t ∧
-        ∀ i<9, t.gpr (saved[i+1]!)=s.mem.readW (s.gpr .x19+BitVec.ofNat 64 (7976+8*i)) 64 := by
+        ∀ i<8, t.gpr (saved[i+1]!)=s.mem.readW (s.gpr .x19+BitVec.ofNat 64 (7976+8*i)) 64 := by
   rw [List.map_eq_flatMap]
   refine wp_range_flatMap (M := isa)
     (fun k t => Only (saved.drop 1) s t ∧
       ∀ i<k, t.gpr (saved[i+1]!)=s.mem.readW (s.gpr .x19+BitVec.ofNat 64 (7976+8*i)) 64)
-    (fun k t hk ⟨ht,hvals⟩ => ?_) 9 (Nat.le_refl _) s
+    (fun k t hk ⟨ht,hvals⟩ => ?_) 8 (Nat.le_refl _) s
     ⟨Only.refl _ _,fun _ h => False.elim (Nat.not_lt_zero _ h)⟩
   have h19 : t.gpr .x19=s.gpr .x19 := ht.get .x19 (by decide)
   refine wp_ldrx ⟨by omega_using [],by omega_using [hk]⟩ (by rw [h19])
@@ -196,7 +196,7 @@ theorem restoreG_ok (s : State)
       rcases List.mem_append.mp hr with hr | hr
       · exact hr
       · rw [List.mem_singleton.mp hr]
-        have hm : ∀ j<9, saved[j+1]! ∈ saved.drop 1 := by decide
+        have hm : ∀ j<8, saved[j+1]! ∈ saved.drop 1 := by decide
         exact hm k hk)
   · by_cases heq : i=k
     · subst i; rw [eu,ht.mem]

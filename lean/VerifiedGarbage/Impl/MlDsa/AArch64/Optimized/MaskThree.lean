@@ -73,13 +73,13 @@ def code (sha3 : Bool) : Prog isa := .seq (.block start) (.seq (.loop (step sha3
 
 /-! ## The message of the third state, from a seed -/
 
-/-- 680 zero bytes at `x28 + o`. -/
+/-- 680 zero bytes at `x26 + o`. -/
 def zeroMessage (o : Nat) : List Instr :=
-  .vop (.movi0 .v0) :: (List.range 42).map (fun i => .strq .v0 .x28 (o+16*i)) ++
-    ([.movz .x .x9 0 0, .str .x .x9 .x28 (o+672)] : List Instr)
+  .vop (.movi0 .v0) :: (List.range 42).map (fun i => .strq .v0 .x26 (o+16*i)) ++
+    ([.movz .x .x9 0 0, .str .x .x9 .x26 (o+672)] : List Instr)
 
-/-- The padding of the 66-byte seed at `x28 + o`. -/
+/-- The padding of the 66-byte seed at `x26 + o`. -/
 def padSeed (o : Nat) : List Instr :=
-  [.movz .x .x9 0x1f 0,.strb .x9 .x28 (o+66),.movz .x .x9 0x80 0,.strb .x9 .x28 (o+135)]
+  [.movz .x .x9 0x1f 0,.strb .x9 .x26 (o+66),.movz .x .x9 0x80 0,.strb .x9 .x26 (o+135)]
 
 end VG.Impl.MlDsa.AArch64.Optimized.MaskThree

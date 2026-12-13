@@ -12,6 +12,13 @@ meta import VerifiedGarbage.Proof.Framework.Registration
 meta import VerifiedGarbage.Spec.Ecdh.Secp256k1
 public import VerifiedGarbage.Proof.Ecdh.X86_64.Main
 import VerifiedGarbage.Proof.Ecdsa.X86_64.Secp256k1.Verified
+public import VerifiedGarbage.Proof.Ecdsa.X86_64.MulWin
+public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
+import VerifiedGarbage.Proof.Framework.KernelRfl
+public import VerifiedGarbage.Proof.Ecdh.X86_64.MulOk
+meta import VerifiedGarbage.Proof.Ecdsa.X86_64.MulWin
+meta import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
+meta import VerifiedGarbage.Proof.Ecdh.X86_64.MulOk
 public import VerifiedGarbage.Proof.Framework.X86_64.TaintErase
 import VerifiedGarbage.Proof.Weierstrass.X86_64.CallVerified
 import VerifiedGarbage.Proof.Framework.X86_64.CallInlineSig
@@ -161,15 +168,23 @@ theorem post_of {s s' : State} (h : EPost secp256k1 s s') : ecdhX86_64.post s s'
       (Spec.Ecdsa.bytesAt s.mem (s.gpr .rdx) (1 + 2 * secp256k1.C.len)) = ex s.mem (s.gpr .rsi) (s.gpr .rdx) from rfl, hq]
   rcases q with _ | z <;> exact id
 
-theorem ecdh_inlineOk : exchangeSecp256k1.InlineOk = true := by lit_decide
+/-- `InlineOkN`, calls nested two deep (`vg_secp256k1_mul` calls
+`vg_secp256k1_mul_p`). -/
+theorem ecdh_inlineOk : exchangeSecp256k1.InlineOkN 2 = true := by lit_decide
+
+/-- The exchange inlined at every depth is the code the proofs run. -/
+theorem ecdh_inlineAll : exchangeSecp256k1.inlineAll =
+    (Impl.Ecdh.X86_64.Cfg.exchangeWith secp256k1 (mulQW0 secp256k1)).inline := by kernel_rfl
 
 theorem ecdh_x86 (hL : Weierstrass.Law Spec.Secp256k1.curve) (hI : Weierstrass.X86_64.InvSounds) (s : State) (hs : ecdhX86_64.pre s) :
-    ∃ t s', Exec isa exchangeSecp256k1.inline s t s' ∧ abiPreserved s s' ∧ ecdhX86_64.post s s' := by
-  obtain ⟨t, s', he, hsv, hpost⟩ := exchange_ok (secp256k1_ok hI) hL (pre_of hs) secp256k1_mulBase.2.1
-  have hsp := Code.clobbers_rsp_of_inlineOk ecdh_inlineOk
-  have F := (Exec.regions he (Code.noCalls_inline ecdh_inlineOk)).2.2
+    ∃ t s', Exec isa exchangeSecp256k1.inlineAll s t s' ∧ abiPreserved s s' ∧ ecdhX86_64.post s s' := by
+  obtain ⟨t, s', he, hsv, hpost⟩ := exchangeWith_ok (secp256k1_ok hI) hL
+    (mulQW0_ok (secp256k1_ok hI) rfl hL secp256k1_a0 (by decide)) (mulQ_w (secp256k1_ok hI)) (pre_of hs)
+  rw [← ecdh_inlineAll] at he
+  have hsp := Code.clobbers_rsp_of_inlineOkN ecdh_inlineOk
+  have F := (Exec.regions he (Code.noCalls_inlineAll ecdh_inlineOk)).2.2
   obtain ⟨-, hwr, -, -, -, -, -, hro, hrs, -, -⟩ := hs
-  refine ⟨t, s', he, abiPreserved_of_exec (by rw [Code.allInstrs_inline]; lit_decide) he
+  refine ⟨t, s', he, abiPreserved_of_exec (Code.allInstrs_inlineAll (by lit_decide)) he
     ⟨fun r hr => ?_, ?_⟩, post_of hpost⟩
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -207,26 +222,26 @@ theorem ecdh_ct : ConstantTime isa ecdhX86_64.pre ecdhX86_64.pub exchangeSecp256
   · exact h4
   · exact h0
 
-/-- The contract with 8 bytes of stack, for the calls' return address. -/
-theorem implies8 : ecdhX86_64.Implies (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.Secp256k1.inst X86_64.abi 8) :=
-  implies.stack8_abi (by
+/-- The contract with 16 bytes of stack, for the calls' return addresses. -/
+theorem implies16 : ecdhX86_64.Implies (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.Secp256k1.inst X86_64.abi 16) :=
+  implies.stack16_abi (by
     sig_implies_sat [Spec.EcKey.Secp256k1.inst, Spec.Ecdh.Instance.exchangeContract,
       Spec.Ecdh.Instance.exchangeSig, Spec.Secp256k1.curve, Spec.EcKey.scratchWords, X86_64.abi,
       X86_64.argRegs, satState] [satState] using satState)
 
-/-- The output is apart from the calls' return address. -/
+/-- The output is apart from the calls' return addresses. -/
 theorem ecdh_patch (s b : State) (hv : Mem) (u : Nat → BitVec 64)
-    (hs : (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.Secp256k1.inst X86_64.abi 8).pre s)
-    (hp : ecdhX86_64.post s b) : ecdhX86_64.post s (b.patch (hole (s.gpr .rsp)) hv u) := by
-  obtain ⟨-, hwr, -⟩ := implies8.pre s hs
-  have hb := Clear.wr_bytes (Sig.clear_of_pre hs) (p := s.gpr .rdi) (n := 32)
+    (hs : (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.Secp256k1.inst X86_64.abi 16).pre s)
+    (hp : ecdhX86_64.post s b) : ecdhX86_64.post s (b.patch (holeN (s.gpr .rsp) 2) hv u) := by
+  obtain ⟨-, hwr, -⟩ := implies16.pre s hs
+  have hb := Clear.wr_bytes (Sig.clearN_of_pre (d := 1) hs) (p := s.gpr .rdi) (n := 32)
     (by rw [hwr]; simp) (by decide)
   simpa only [ecdhX86_64, State.patch_gpr, EcKey.bytesAt_patch hb] using hp
 
 theorem ecdh_verified (hL : Weierstrass.Law Spec.Secp256k1.curve) (hI : Weierstrass.X86_64.InvSounds) :
-    Verified X86_64.target exchangeSecp256k1 (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.Secp256k1.inst X86_64.abi 8) :=
-  Verified.of_inline_ct ecdh_inlineOk (ecdh_x86 hL hI) ecdh_ct implies8
-    (fun _ h => Sig.clear_of_pre h) ecdh_patch
+    Verified X86_64.target exchangeSecp256k1 (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.Secp256k1.inst X86_64.abi 16) :=
+  Verified.of_inlineAll_ct ecdh_inlineOk (by decide) (ecdh_x86 hL hI) ecdh_ct implies16
+    (fun _ h => Sig.clearN_of_pre (d := 1) h) ecdh_patch
 
 /-! ## Without secret residue -/
 
@@ -236,10 +251,10 @@ theorem exchange_codeSp : exchangeSecp256k1.all (fun i => !VG.X86_64.isa.writesS
 /-- `vg_ecdh_secp256k1` as emitted (`Impl.Ecdh.X86_64.Fn.exchangeSecp256k1`), its cleanup included,
 meets its contract in constant time and returns without secret residue. -/
 theorem exchange_scrubbed (hL : Weierstrass.Law Spec.Secp256k1.curve) (hI : Weierstrass.X86_64.InvSounds) :
-    VerifiedScrubbed X86_64.target Impl.Ecdh.X86_64.Fn.exchangeSecp256k1 (Spec.Ecdh.Secp256k1.exchangeApi.contract X86_64.abi 8) 32 :=
+    VerifiedScrubbed X86_64.target Impl.Ecdh.X86_64.Fn.exchangeSecp256k1 (Spec.Ecdh.Secp256k1.exchangeApi.contract X86_64.abi 16) 32 :=
   X86_64.Scrub.verifiedScrubbedAll (api := Spec.Ecdh.Secp256k1.exchangeApi)
     { code := exchangeSecp256k1
-      stack := 8
+      stack := 16
       verified := ecdh_verified hL hI
       spSafe := exchange_codeSp } .sse (VG.Proof.EcKey.X86_64.Scrub.exchangeOut _ _)
 

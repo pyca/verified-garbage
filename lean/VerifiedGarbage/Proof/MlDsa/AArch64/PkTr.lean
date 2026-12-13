@@ -24,7 +24,7 @@ meta import VerifiedGarbage.Proof.Framework.RegSet
 Untrusted: everything here is checked by Lean. `pkTrWith v.callee p` meets
 `pkTrContract p AArch64.abi 16` for any Keccak backend `v` (`pkTr_verified`):
 after `enter` (`x3 ← scratch`), key generation's prologue keeps `pk`, `tr` and
-`scratch` in `x25`, `x26` and `x28` (`KeyGen.pro_ok`), where the contract's
+`scratch` in `x25`, `x27` and `x26` (`KeyGen.pro_ok`), where the contract's
 precondition gives the layout of the buffers (`trLay`); the sponge writes
 `H(pk, 64)` to `tr` (`shake_ok`), and key generation's epilogue restores the
 caller's registers (`KeyGen.epi_ok`). It is constant time for every backend,
@@ -52,8 +52,8 @@ theorem pkTr_taint (c : Impl.Sha3.AArch64.Callee) (hS : Taint.AllOk VectorTaint.
 
 /-- `pk` (read), in `x25`. -/
 abbrev trR (p : Params) : List (Reg × Nat) := [(.x25, p.pkLen)]
-/-- `scratch` and `tr` (written), in `x28` and `x26`. -/
-abbrev trW (p : Params) : List (Reg × Nat) := [(.x28, scratchWords p * 8), (.x26, 64)]
+/-- `scratch` and `tr` (written), in `x26` and `x27`. -/
+abbrev trW (p : Params) : List (Reg × Nat) := [(.x26, scratchWords p * 8), (.x27, 64)]
 
 theorem below_of_resv3 {S : Nat} {sp : Addr} {a b c : Region}
     (h : Sig.conj ((stackBelow sp S).map fun r => [r.Disjoint a, r.Disjoint b, r.Disjoint c]).flatten) :
@@ -71,16 +71,16 @@ theorem small {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
 /-- After the prologue, the contract's precondition (on the state `σ` before
 `enter`, which is `σ₁` but for `x3`) gives the layout. -/
 theorem trLay {p : Params} (hp' : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) {S : Nat} {σ σ₁ s : State}
-    (hpre : (Spec.MlDsa.pkTrContract p AArch64.abi S).pre σ) (o : Proof.MlKem.AArch64.Only [.x3] σ σ₁)
-    (h : KeyGen.Top σ₁ s) (e3 : σ₁.gpr .x3 = σ.gpr .x2) : Lay S (trR p) (trW p) s := by
+    (hpre : (Spec.MlDsa.pkTrContract p AArch64.abi S).pre σ) (o : Proof.MlKem.AArch64.Only [.x3, .x2] σ σ₁)
+    (h : KeyGen.Top σ₁ s) (e3 : σ₁.gpr .x3 = σ.gpr .x2) (e2 : σ₁.gpr .x2 = σ.gpr .x1) : Lay S (trR p) (trW p) s := by
   sig_pre [Spec.MlDsa.pkTrContract, Spec.MlDsa.pkTrSig, AArch64.abi, VG.AArch64.argRegs] at hpre
   obtain ⟨hwf, hrd, hwr, d01, d02, d12, hres, n0, n1, n2⟩ := hpre
   obtain ⟨k0, k1, k2⟩ := below_of_resv3 hres
   have hS : S ≤ σ.sp.toNat := KeyGen.le_of_wfP hwf
   have hsm := small hp'
   have e25 : s.gpr .x25 = σ.gpr .x0 := by rw [h.x25, o.gpr _ (by decide)]
-  have e26 : s.gpr .x26 = σ.gpr .x1 := by rw [h.x26, o.gpr _ (by decide)]
-  have e28 : s.gpr .x28 = σ.gpr .x2 := by rw [h.x28, e3]
+  have e26 : s.gpr .x27 = σ.gpr .x1 := by rw [h.x27, e2]
+  have e28 : s.gpr .x26 = σ.gpr .x2 := by rw [h.x26, e3]
   have esp : s.sp = σ.sp := by rw [h.sp, o.sp]
   have erd : s.rd = σ.rd := by rw [h.rd, o.rd]
   have ewr : s.wr = σ.wr := by rw [h.wr, o.wr]
@@ -115,11 +115,11 @@ theorem trLay {p : Params} (hp' : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) {
 /-! ## Correctness -/
 
 theorem hchk {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
-    hashChk (trR p) (trW p) [⟨.x25, 0, p.pkLen⟩] ⟨.x26, 0, 64⟩ = true := by
+    hashChk (trR p) (trW p) [⟨.x25, 0, p.pkLen⟩] ⟨.x27, 0, 64⟩ = true := by
   rcases hp with rfl | rfl | rfl <;> decide
 
 theorem keepSv {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
-    keepB (trR p) (trW p) [(Impl.MlDsa.AArch64.Call.sc 0, 200), (Impl.MlDsa.AArch64.Call.sc 200, 640), pieceP ⟨.x26, 0, 64⟩] KeyGen.svP 48 = true := by
+    keepB (trR p) (trW p) [(Impl.MlDsa.AArch64.Call.sc 0, 200), (Impl.MlDsa.AArch64.Call.sc 200, 640), pieceP ⟨.x27, 0, 64⟩] KeyGen.svP 48 = true := by
   rcases hp with rfl | rfl | rfl <;> decide
 
 theorem scr_big {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
@@ -138,14 +138,17 @@ theorem pkTr_ok (v : Proof.Sha3.AArch64.Permutation) {p : Params} (hp : p = mlDs
   have hscr : InRegions σ.wr (σ.gpr .x2) (scratchWords p * 8) :=
     KeyGen.inR_self (r := ⟨σ.gpr .x2, scratchWords p * 8⟩) (by rw [hwr]; simp)
   unfold pkTrWith enter
-  refine WP.seq (Proof.MlKem.AArch64.wp_addImm (by decide) fun σ₁ o e => Proof.MlKem.AArch64.wp_nil ?_)
-  have e3 : σ₁.gpr .x3 = σ.gpr .x2 := by rw [e, BitVec.add_zero]
-  have hin : ∀ k < 6, InRegions σ₁.wr (σ₁.gpr .x3 + BitVec.ofNat 64 (Impl.MlDsa.AArch64.KeyGen.SV + 8 * k)) 8 :=
+  refine WP.seq (Proof.MlKem.AArch64.wp_addImm (by decide) fun σa oa ea =>
+    Proof.MlKem.AArch64.wp_addImm (by decide) fun σ₁ ob eb => Proof.MlKem.AArch64.wp_nil ?_)
+  have o : Proof.MlKem.AArch64.Only [.x3, .x2] σ σ₁ := (oa.trans ob).mono
+  have e3 : σ₁.gpr .x3 = σ.gpr .x2 := by rw [ob.get .x3 (by decide), ea, BitVec.add_zero]
+  have e2 : σ₁.gpr .x2 = σ.gpr .x1 := by rw [eb, BitVec.add_zero, oa.get .x1 (by decide)]
+  have hin : ∀ k < 5, InRegions σ₁.wr (σ₁.gpr .x3 + BitVec.ofNat 64 (Impl.MlDsa.AArch64.KeyGen.SV + 8 * k)) 8 :=
     fun k hk => by
       rw [e3, o.wr]
       exact inRegions_sub hscr (by omega_using [hbig, hk]) (by omega_using [hsm])
   refine WP.seq (WP.mono (KeyGen.pro_ok hin) fun s ⟨ht, _, hf⟩ => ?_)
-  have L := trLay hp hpre o ht e3
+  have L := trLay hp hpre o ht e3 e2
   refine WP.seq (WP.mono (shake_ok (keccak := v) h16 hS L (by simp) (hchk hp)) fun s' ⟨hP, _, ho⟩ => ?_)
   have ht' := ht.step L hP (keepSv hp)
   have hin' : InRegions (s'.rd ++ s'.wr) (σ₁.gpr .x3 + BitVec.ofNat 64 Impl.MlDsa.AArch64.KeyGen.SV) 48 := by
@@ -155,8 +158,8 @@ theorem pkTr_ok (v : Proof.Sha3.AArch64.Permutation) {p : Params} (hp : p = mlDs
   refine WP.mono (KeyGen.epi_ok ht' hin') fun s'' ⟨ha, _, hm⟩ => ⟨?_, ?_⟩
   · refine ⟨fun r hr => ?_, by rw [ha.2.1, o.sp], fun r hr => (ha.2.2 r hr).trans (o.vcs r hr)⟩
     rw [ha.1 r hr, o.gpr r (by revert r; decide)]
-  · have e26 : pa s (.x26, 0) = σ.gpr .x1 := by
-      rw [pa, ht.x26, o.gpr _ (by decide), BitVec.add_zero]
+  · have e26 : pa s (.x27, 0) = σ.gpr .x1 := by
+      rw [pa, ht.x27, e2, BitVec.add_zero]
     have e25 : s.gpr .x25 + BitVec.ofNat 64 0 = σ.gpr .x0 := by
       rw [ht.x25, o.gpr _ (by decide), BitVec.add_zero]
     simp only [List.map_cons, List.map_nil, List.flatten_cons, List.flatten_nil, List.append_nil,

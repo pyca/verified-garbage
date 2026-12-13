@@ -15,10 +15,10 @@ computes `X448(k, 5)` as the u-coordinate `y² / x²` of `[k] B` on edwards448
 
 `[k] B` is Ed448's base-point multiplication on this target
 (`Impl/Ed448/X86/ScalarBase.lean`): its entry (the callee-saved registers
-saved in the working space, and the slots initialized) and its signed radix-16
-comb (`combBase`), which leaves `[k] B` as `(X : Y : Z)` in slots 0–2. The
-comb reads 456 bits, a byte each at `BITS`: X448's `bits` expands the decoded
-(clamped) scalar's 448, and the eight above them are zeroed (`zeroTop`).
+saved in the working space, and the slots initialized) and its signed comb of 3
+combs of 5 teeth (`combBase`), which leaves `[k] B` as `(X : Y : Z)` in slots 0–2.
+The comb reads 465 bits, a byte each at `BITS`: X448's `bits` expands the decoded
+(clamped) scalar's 448, and the 17 above them are zeroed (`zeroTop`).
 
 Then `X448(k, 5) = Y² / X²`: the squares go to the ladder's `X2` and `Z2`,
 inverted, multiplied, fully reduced and written as the ladder's result is
@@ -34,14 +34,13 @@ namespace VG.Impl.X448.X86
 
 open VG.X86
 
-/-- The bytes of bits 448–455 at `BITS`, zeroed. -/
-def zeroTop : List Instr :=
-  .mov .edx (.imm 0) :: (List.range 8).flatMap fun j => [.store8 (sc (BITS + 448 + j)) .dl]
+/-- The bytes of bits 448–464 at `BITS`, zeroed. -/
+def zeroTop : List Instr := Impl.Ed448.X86.zeroBits 448
 
 /-- `X²` into `Z2` and `Y²` into `X2`, for `(X : Y : Z)` in slots 0–2. -/
 def uOps : List Op := [.mul Z2 X1 X1, .mul X2 X2 X2]
 
-/-- The callee-saved registers saved, the slots initialized, and the 456 bits the comb reads: the
+/-- The callee-saved registers saved, the slots initialized, and the 465 bits the comb reads: the
 decoded scalar's 448, and zeros above them. -/
 def baseEntry : Prog isa :=
   .seq (.block (Impl.Ed448.X86.save 12)) <| .seq (Impl.Ed448.X86.initSlots Impl.Ed448.X86.combVal) <|

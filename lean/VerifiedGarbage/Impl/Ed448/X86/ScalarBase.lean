@@ -1,6 +1,6 @@
 module
 
-public import VerifiedGarbage.Impl.X448.BaseTable
+public import VerifiedGarbage.Impl.Ed448.HComb53
 public import VerifiedGarbage.Impl.Ed448.Formulas
 public import VerifiedGarbage.Impl.Ed448.X86.Scalar
 public import VerifiedGarbage.Spec.Ed448
@@ -25,24 +25,24 @@ registers are saved in the working space's first 16 bytes
 (`Impl/Ed448/X86/Scalar.lean`'s `save`).
 
 The scalar's bits are expanded into bytes at `BITS` (byte `t` is bit `t`), as
-X448 expands its scalar. They are 114 nibbles `n`, each standing for the signed
-digit `n - 8`, so that
-
-`s = 16 (G + Σ (n_{2j+1} - 8) 256^j) + G + Σ (n_{2j} - 8) 256^j`, `G = 8 Σ 256^j`
-
-(`j < 57`). Two accumulators, `A` (slots 0–2) and `C` (slots 3–5), start at the
-affine point `[G] B`; slots 10 and 11 hold 1 and `d`, and the others zero
-(`combVal`). Step `j` (`combStep`) adds both digits of table `j`, which holds
-`[m 256^j] B` for `m = 1 … 8` (the static `combSym`, 57 tables of 896 bytes,
-`Impl/X448/BaseTable.lean`), the odd one to `A` and the even one to `C`: the
-entry of the digit's magnitude is selected into slots 8 and 9 (`selectT` reads
-every entry of the table, and ORs in its words under the mask of its index being
-the magnitude; entry 0 is the neutral point), its `x` is negated if the digit is
-negative (`negSel`), and the affine point is added (`addAff`: RFC 8032 §5.2.4's
-addition). So the same instructions run, at the same addresses, whatever the
-digits. The result is `16 A + C` (`combFinish`): four doublings (RFC 8032
-§5.2.4's formulas, `Impl/Ed448/Formulas.lean`'s `doubleOps`) and an addition
-(`addOps`). It is then encoded (§5.2.2): `Z` inverted with X448's addition
+X448 expands its scalar, and bits 456–464 are zeroed: the comb reads 465. It is
+Hamburg's signed comb of 3 combs of 5 teeth, 31 bits apart, over `[1/2] B`
+(`Proof/Ed448/HComb.lean`), with one accumulator (slots 0–2), which starts at
+the affine point `HComb53.start`; slots 10 and 11 hold 1 and `d`, and the
+others zero (`combVal`). Column `j`, from 30 down to 0 (`combRounds`), adds comb
+`c`'s signed entry for `c = 2, 1, 0` (`combColumn`, `combStep`): the index of its entry
+is its four low teeth's bits, each compared with the top tooth's (`digit`; the
+teeth are 31 bytes apart, from `BITS + j + 155 c`); the entry is selected into
+slots 8 and 9 from comb `c`'s 16 (`select` reads every entry of the table, and
+ORs in its words under the mask of its index being the digit's; the static
+`combSym`, 3 tables of 1792 bytes, `Impl/Ed448/HComb53.lean`); its `x` is negated
+if the top tooth's bit is 0 (`negate`); and the affine point is added (`addAff`:
+RFC 8032 §5.2.4's addition). Every column but the last is followed by a
+doubling (RFC 8032 §5.2.4's formulas, `Impl/Ed448/Formulas.lean`'s `doubleOps`).
+So the same instructions run, at the same addresses, whatever the scalar. The
+pointers to the current bits and table and the column counter are kept in the
+working space (`BP`, `TP`, `JB`, `JC`), as the field operations' calls change the
+registers. The result is then encoded (§5.2.2): `Z` inverted with X448's addition
 chain, `x = X/Z` (into slot 1) fully reduced and its low bit written as the top
 bit of the output's 57th byte, and `y = Y/Z` fully reduced and written as its
 first 56 bytes.
@@ -86,12 +86,12 @@ def initVal (i : Nat) : Nat :=
   else if i = 11 then Spec.Ed448.d.val
   else 0
 
-/-- The initial value of slot `i` for the fixed-base comb: both accumulators (slots 0–2 and 3–5)
-the affine point `[G] B`, 1 and `d` in slots 10 and 11, and zero elsewhere. -/
+/-- The initial value of slot `i` for the fixed-base comb: the accumulator (slots 0–2) the affine
+start `HComb53.start`, 1 and `d` in slots 10 and 11, and zero elsewhere. -/
 def combVal (i : Nat) : Nat :=
-  if i = 0 ∨ i = 3 then Impl.X448.baseG57.1.val
-  else if i = 1 ∨ i = 4 then Impl.X448.baseG57.2.val
-  else if i = 2 ∨ i = 5 ∨ i = 10 then 1
+  if i = 0 then HComb53.start.1.val
+  else if i = 1 then HComb53.start.2.val
+  else if i = 2 ∨ i = 10 then 1
   else if i = 11 then Spec.Ed448.d.val
   else 0
 
@@ -125,8 +125,13 @@ def initSlots (v : Nat → Nat) : Prog isa :=
 /-- All 456 bits of the scalar (the argument at `[esp + 8]`), by `bitsLoop`. -/
 def baseBits : Prog isa := .seq (.block [.mov .esi (.mem (at_ .esp 8))]) (bitsLoop BITS 57)
 
-/-- The callee-saved registers saved, the slots initialized and the scalar's bits. -/
-def baseEntry : Prog isa := .seq (.block (save 12)) (.seq (initSlots combVal) baseBits)
+/-- The bytes of bits `a` to 464 at `BITS`, zeroed: the comb reads 465. -/
+def zeroBits (a : Nat) : List Instr :=
+  .mov .edx (.imm 0) :: (List.range (465 - a)).map fun j => .store8 (sc (BITS + a + j)) .dl
+
+/-- The callee-saved registers saved, the slots initialized and the scalar's bits, with zeros
+above them. -/
+def baseEntry : Prog isa := .seq (.block (save 12)) (.seq (initSlots combVal) (.seq baseBits (.block (zeroBits 456))))
 
 /-! ## Pieces of a selection -/
 
@@ -146,17 +151,30 @@ def takeOps : List Op := [.copy (slot 0) (slot 3), .copy (slot 1) (slot 4), .cop
 /-- The word of the working space holding the address of the tables. -/
 def TPTR : Nat := 4096
 
+/-- The word holding the address of the current comb `c`'s bits of the current column `j`,
+`edi + BITS + j + 155 c`. -/
+def BP : Nat := 4100
+
+/-- The word holding the address of the current comb's table, `[TPTR] + 1792 c`. -/
+def TP : Nat := 4104
+
+/-- The word holding the address of the current column's bits of comb 0, `edi + BITS + j`. -/
+def JB : Nat := 4108
+
+/-- The word holding the number of columns left after the current one, `j`. -/
+def JC : Nat := 4112
+
 /-- The static holding the comb's tables. -/
 def combSym : String := "VG_X448_COMB"
 
-/-- Word `i` (of 64 bits) of the tables: table `j = i / 112` takes 896 bytes, the `x` and then the
-`y` of its entries `m + 1 = 1 … 8`, seven words each. -/
+/-- Word `i` (of 64 bits) of the tables: comb `c = i / 224` takes 1792 bytes, the `x` and then the
+`y` of its entries `0 … 15`, seven words each (`Impl/Ed448/HComb53.lean`). -/
 def combWord (i : Nat) : BitVec 64 :=
-  let e := Impl.X448.baseTable (i / 112) (i % 56 / 7 + 1)
-  BitVec.ofNat 64 ((if i % 112 < 56 then e.1 else e.2).val / 2 ^ (64 * (i % 7)))
+  let e := HComb53.table (i / 224) (i % 112 / 7)
+  BitVec.ofNat 64 ((if i % 224 < 112 then e.1 else e.2).val / 2 ^ (64 * (i % 7)))
 
-/-- The words of the 57 tables, as the static `combSym` holds them. -/
-def combWords : List (BitVec 64) := (List.range (57 * 112)).map combWord
+/-- The words of the 3 combs' tables, as the static `combSym` holds them. -/
+def combWords : List (BitVec 64) := (List.range (3 * 224)).map combWord
 
 /-- The static the comb reads. -/
 def combConsts : List (String × List (BitVec 64)) := [(combSym, combWords)]
@@ -166,29 +184,6 @@ def combConsts : List (String × List (BitVec 64)) := [(combSym, combWords)]
 def tblSetup : Prog isa :=
   .seq (.frame (.symPush .eax combSym) (.block []) (.pop .ecx 1)) (.block [st .eax TPTR])
 
-/-- `ebp = edi + 8 esi`: the bits of table `esi`'s digits are at `ebp + BITS` (even) and
-`ebp + BITS + 4` (odd). -/
-def digitPtr : List Instr :=
-  [.mov .ebp (.reg .esi), .alu .add .ebp (.reg .ebp), .alu .add .ebp (.reg .ebp), .alu .add .ebp (.reg .ebp),
-    .alu .add .ebp (.reg .edi)]
-
-/-- `ecx` = the nibble `b₀ + 2b₁ + 4b₂ + 8b₃` of the bits at `ebp + o`. -/
-def nibble (o : Nat) : List Instr :=
-  [.movzx8 .ecx (at_ .ebp (o + 3)), .movzx8 .eax (at_ .ebp (o + 2)), .alu .add .ecx (.reg .ecx),
-    .alu .add .ecx (.reg .eax), .movzx8 .eax (at_ .ebp (o + 1)), .alu .add .ecx (.reg .ecx),
-    .alu .add .ecx (.reg .eax), .movzx8 .eax (at_ .ebp o), .alu .add .ecx (.reg .ecx), .alu .add .ecx (.reg .eax)]
-
-/-- From the nibble `n` in `ecx`: `|n - 8|` into `ecx`. -/
-def magnitude : List Instr :=
-  [.alu .sub .ecx (.imm 8), .mov .eax (.reg .ecx), .shift .shr .eax 31, .mov .ebx (.imm 0),
-    .alu .sub .ebx (.reg .eax), .alu .xor .ecx (.reg .ebx), .alu .sub .ecx (.reg .ebx)]
-
-/-- `ebp` = the address of table `esi`: the static's, plus 896 bytes a table (`eax = 128 esi`,
-added seven times). -/
-def tblPtr : List Instr :=
-  [.mov .eax (.reg .esi)] ++ List.replicate 7 (.alu .add .eax (.reg .eax)) ++
-    [ld .ebp TPTR] ++ List.replicate 7 (.alu .add .ebp (.reg .eax))
-
 /-- Word `j` at `ebp + c`, under the mask `ebx`, ORed into word `j` of the slot at `o`. -/
 def selWordT (o c j : Nat) : List Instr :=
   [.mov .eax (.mem (at_ .ebp (c + 4 * j))), .alu .and .eax (.reg .ebx),
@@ -196,19 +191,35 @@ def selWordT (o c j : Nat) : List Instr :=
 
 def selCoordT (o c : Nat) : List Instr := (List.range 14).flatMap (selWordT o c)
 
-/-- Entry `m + 1` of the table ORed into slots 8 (`x`) and 9 (`y`) if it is the digit's. -/
-def selEntryT (m : Nat) : List Instr :=
-  selMask (m + 1) ++ selCoordT (slot 8) (56 * m) ++ selCoordT (slot 9) (448 + 56 * m)
+/-- The index of the entry, from the bits at `ebp` (comb `c`'s teeth, 31 bytes apart), into `ecx`:
+bit `m` of it is 1 exactly when tooth `m < 4`'s bit is the top tooth's, whose bit is in `ebx`. -/
+def digitT : List Instr :=
+  [.movzx8 .ebx (at_ .ebp 124), .mov .ecx (.imm 0)] ++
+  [3, 2, 1, 0].flatMap fun m =>
+    [.alu .add .ecx (.reg .ecx), .movzx8 .eax (at_ .ebp (31 * m)), .alu .xor .eax (.reg .ebx),
+      .alu .xor .eax (.imm 1), .alu .add .ecx (.reg .eax)]
 
-/-- The entry of index `ecx` of the table at `ebp` into slots 8 and 9; entry 0 is the neutral
-point `(0, 1)`. -/
-def selectT : List Instr :=
-  .mov .eax (.imm 0) :: zeroSlot (slot 8) ++ zeroSlot (slot 9) ++
-    selMask 0 ++ [.alu .and .ebx (.imm 1), st .ebx (slot 9)] ++ (List.range 8).flatMap selEntryT
+/-- The index from the bits at `[BP]`. -/
+def digit : List Instr := ld .ebp BP :: digitT
 
-/-- The magnitude of the digit whose bits are at `BITS + o` into `ecx`, and the address of table
-`esi` into `ebp`. -/
-def digitLoad (o : Nat) : List Instr := digitPtr ++ nibble (BITS + o) ++ magnitude ++ tblPtr
+/-- Entry `m` of the table at `ebp` ORed into slots 8 (`x`) and 9 (`y`) if it is the index's. -/
+def selEntry (m : Nat) : List Instr :=
+  selMask m ++ selCoordT (slot 8) (56 * m) ++ selCoordT (slot 9) (896 + 56 * m)
+
+/-- The entry of index `ecx` of the table at `ebp` into slots 8 and 9, every entry read. -/
+def scan : List Instr :=
+  .mov .eax (.imm 0) :: zeroSlot (slot 8) ++ zeroSlot (slot 9) ++ (List.range 16).flatMap selEntry
+
+/-- The entry of the index (`digit`) of the table at `[TP]` into slots 8 and 9. -/
+def select : List Instr := [ld .ebp BP] ++ (digitT ++ ([ld .ebp TP] ++ scan))
+
+/-- The entry's `x` negated if the top tooth's bit (at `ebp + 124`) is 0 (`ebx` = the bit less 1), by
+swapping slots 8 and 12, which holds `-x` (slot 21 is zero). -/
+def negateT : List Instr :=
+  [.movzx8 .ebx (at_ .ebp 124), .alu .sub .ebx (.imm 1)] ++ Impl.X448.X86.cswap (slot 8) (slot 12)
+
+/-- The negation, from the bits at `[BP]`. -/
+def negate : List Instr := [ld .ebp BP] ++ negateT
 
 /-- `(X : Y : Z) + (x, y)` (RFC 8032 §5.2.4, for `Z₂ = 1` and `d = -39081`) into slots `x`, `y` and
 `z`, for `(X : Y : Z)` there and `(x, y)` in slots 8 and 9, with the temporaries 12–18. -/
@@ -220,37 +231,36 @@ def addAff (x y z : Nat) : List Op := [
   .sub (slot 12) (slot 12) (slot 15), .mul (slot 13) (slot z) (slot 18), .mul (slot x) (slot 13) (slot 16),
   .mul (slot 13) (slot z) (slot 12), .mul (slot y) (slot 13) (slot 17), .mul (slot z) (slot 18) (slot 12)]
 
-/-- The entry's `x` negated if the digit is negative, that is if the top bit of its nibble is clear
-(`ebx` = the bit less 1), by swapping slots 8 and 12, which holds `-x` (slot 21 is zero). -/
-def negSel (o : Nat) : List Instr :=
-  digitPtr ++ [.movzx8 .ebx (at_ .ebp (BITS + o + 3)), .alu .sub .ebx (.imm 1)] ++
-    Impl.X448.X86.cswap (slot 8) (slot 12)
+/-- The signed entry of the comb at `[BP]` and `[TP]` added to the accumulator (slots 0–2): `select`,
+the negation and the addition, the pointers' loads blocks of their own. -/
+def combAdd : Prog isa :=
+  .seq (.block [ld .ebp BP]) <| .seq (.block digitT) <| .seq (.block [ld .ebp TP]) <| .seq (.block scan) <|
+  .seq (ops [.sub (slot 12) (slot 21) (slot 8)]) <| .seq (.block [ld .ebp BP]) <| .seq (.block negateT) <|
+    ops (addAff 0 1 2)
 
-/-- The digit at `BITS + o` added to the accumulator in slots `x`, `y` and `z`. -/
-def digitAdd (o x y z : Nat) : Prog isa :=
-  .seq (.block (digitLoad o)) <| .seq (.block selectT) <| .seq (ops [.sub (slot 12) (slot 21) (slot 8)]) <|
-  .seq (.block (negSel o)) (ops (addAff x y z))
-
-/-- Step `esi = j`: the odd digit of table `j` added to `A` (slots 0–2), the even one to `C` (slots
-3–5). ZF is clear while another step follows. -/
+/-- Comb `c = esi - 1`'s signed entry of the column added to the accumulator (slots 0–2), and `BP`,
+`TP` and `esi` moved to comb `c - 1`. ZF is clear while another comb follows. -/
 def combStep : Prog isa :=
-  .seq (digitAdd 4 0 1 2) <| .seq (digitAdd 0 3 4 5) <| .block [.alu .add .esi (.imm 1), .alu .cmp .esi (.imm 57)]
+  .seq combAdd
+    (.block [ld .eax BP, .alu .sub .eax (.imm 155), st .eax BP, ld .eax TP, .alu .sub .eax (.imm 1792),
+      st .eax TP, .alu .sub .esi (.imm 1)])
 
-/-- The 57 steps. -/
-def combLoop : Prog isa := .seq (.block [.mov .esi (.imm 0)]) (.loop combStep .ne)
+/-- A column: the 3 combs' signed entries, from comb 2 down to 0, from the bits at `[JB]` and the
+tables at `[TPTR]`. -/
+def combColumn : Prog isa :=
+  .seq (.block [ld .eax JB, .alu .add .eax (.imm 310), st .eax BP, ld .eax TPTR, .alu .add .eax (.imm 3584),
+    st .eax TP, .mov .esi (.imm 3)]) (.loop combStep .ne)
 
-/-- `A` doubled four times. -/
-def double4 : Prog isa :=
-  .seq (.block [.mov .esi (.imm 4)]) (.loop (.seq (field doubleOps) (.block [.alu .sub .esi (.imm 1)])) .ne)
+/-- The 31 columns, from 30 down to 0, a doubling between two. -/
+def combRounds : Prog isa :=
+  .seq (.block [.mov .eax (.reg .edi), .alu .add .eax (.imm (BitVec.ofNat 32 (BITS + 30))), st .eax JB,
+    .mov .eax (.imm 30), st .eax JC]) <|
+  .seq combColumn <|
+  .loop (.seq (field doubleOps) <| .seq (.block [ld .eax JB, .alu .sub .eax (.imm 1), st .eax JB]) <|
+    .seq combColumn (.block [ld .eax JC, .alu .sub .eax (.imm 1), st .eax JC])) .ne
 
-/-- `C` into slots 8–10. -/
-def copyC : List Op := [.copy (slot 8) (slot 3), .copy (slot 9) (slot 4), .copy (slot 10) (slot 5)]
-
-/-- `16 A + C` into slots 0–2. -/
-def combFinish : Prog isa := .seq double4 <| .seq (ops copyC) <| ops (addOps.map toOp ++ takeOps)
-
-/-- `[s] B` into slots 0–2, from the bits of `s` and the initial slots. -/
-def combBase : Prog isa := .seq tblSetup (.seq combLoop combFinish)
+/-- `[s] B` into slots 0–2, from the 465 bits of `s` and the initial slots. -/
+def combBase : Prog isa := .seq tblSetup combRounds
 
 /-! ## The encoding -/
 

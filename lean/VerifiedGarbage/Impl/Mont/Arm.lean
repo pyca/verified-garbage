@@ -29,7 +29,11 @@ digit `2k + 1` the high half. `r6` holds `0xffff`. With `R = 2^(16 D) =
   then `+= q m` for `q = t₀ m' mod 2¹⁶`, which clears the window's low
   digit, and the window moves up a digit (`r0 += 4`) instead of shifting the
   accumulator. Its last `D + 1` digits are then below `2m` and reduced by
-  `csub`.
+  `csub`. The two instructions before the loop start on a 64-byte boundary
+  (`align 6`), so that where the loop lies in the processor's fetch blocks
+  does not depend on the code before it: 6 bytes past the boundary in Thumb
+  (a 16-bit `mov` and a 32-bit one), 8 in A32, where Neoverse N2 runs it
+  fastest of the offsets measured in Thumb.
 * `addR`: the digits of `[a] + [b]` at `[acc]`, then `csub`;
   `subR`: the digits of `[a] + m - [b]` (each digit
   `a_j + m_j + (2¹⁶ - 1 - b_j)` plus the carry, from a carry of 1, which
@@ -142,7 +146,7 @@ def csub (M : Mod) (src : Nat) (ro : Reg) (o : Nat) : List Instr :=
 /-- `[ro + o] = [ra + a] [rb + b] R⁻¹ mod m` (`o` may be `a` or `b`). -/
 def mulR (M : Mod) (acc o a b : Nat) (ra rb ro : Reg) : Prog isa :=
   .seq (.block (zeros acc (2 * digits M + 2) ++
-    [mask16, .mov .r0 (.reg wb), .mov .r1 (.reg ra), .mov .r9 (.imm (BitVec.ofNat 32 (words M)))])) <|
+    [mask16, .mov .r0 (.reg wb), .align 6, .mov .r1 (.reg ra), .mov .r9 (.imm (BitVec.ofNat 32 (words M)))])) <|
   .seq (.loop (.block (row M acc a rb b)) .ne) <|
     .block (csub M (acc + 4 * digits M) ro o)
 

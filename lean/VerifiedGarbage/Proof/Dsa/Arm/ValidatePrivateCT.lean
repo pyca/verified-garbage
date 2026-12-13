@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Proof.Dsa.Arm.Body
 public import VerifiedGarbage.Proof.Dsa.Arm.PrevalidatedCT
 import VerifiedGarbage.Proof.Dsa.Arm.GenerateTrace
+import VerifiedGarbage.Proof.Dsa.Arm.GenerateCompute
 public import VerifiedGarbage.Proof.Dsa.Arm.GenerateCheck
 import VerifiedGarbage.Proof.Dsa.Arm.BodyTrace
 import VerifiedGarbage.Proof.Dsa.Arm.PublicKey
@@ -43,6 +44,41 @@ open VG.Proof.Ecdsa.Arm (mask32 mask32_and)
 open VG.Proof.X25519.Arm (Rest Upd Mupd eval_eq wp_mov op2_imm)
 
 variable {umaal : Bool}
+
+/-- The signer's checks of the key, by the domain's shared call. -/
+theorem prevSigningKey_ok {s : State} {base : Addr} {size pLen qLen nP nQ P Q G Y : Nat}
+    (S : Sched s base size pLen qLen nP nQ)
+    (Ip : Input s base size (.input .p) pLen P) (Iq : Input s base size (.input .q) qLen Q)
+    (Ig : Input s base size (.input .g) pLen G) (Iy : Input s base size (.input .y) pLen Y)
+    (hP : 1 < P) (hPo : P % 2 = 1) (hQ : 255 < Q) (hQo : Q % 2 = 1) :
+    WP isa (PrevalidatedSign.signingKey umaal pLen qLen) s fun t =>
+      maskW base t = maskW base s &&& mask32 (signingPublicChecks P Q G Y) ∧
+      localVal base t Impl.Dsa.Layout.qMinusTwo qLen = Q - 2 ∧ Run base s t := by
+  obtain ⟨q4, qp, p384, q32, pw, qw⟩ := S.lens
+  have big := S.big
+  have fits := S.fits
+  obtain Qlt := operand_lt_of Iq
+  simp only [PrevalidatedSign.signingKey, Core.sequence, List.foldr]
+  refine WP.seq (WP.mono (parameters_ok S Ip Iq Ig hP hPo hQ hQo) fun u ⟨Fu, Ru⟩ => ?_)
+  obtain S₁ := S.run Ru
+  obtain Ip₁ := Ip.run Ru (by omega_arith) fits
+  obtain Iq₁ := Iq.run Ru (by omega_arith) fits
+  obtain Iy₁ := Iy.run Ru (by omega_arith) fits
+  refine WP.seq (WP.mono (range_ok S₁.ws (by omega_using [big]) S.wp Ip₁.toReady Iy₁.toReady true)
+    fun v₁ ⟨F₁, St₁⟩ => ?_)
+  rw [Ip₁.value, Iy₁.value] at F₁
+  obtain S₂ := S₁.stage St₁
+  obtain Iq₂ := Iq₁.next S₁ St₁ (.inl ⟨rfl, rfl⟩)
+  refine WP.seq (WP.mono (minus_ok (output := Impl.Dsa.Layout.qMinusTwo) S₂.ws (by omega_using [big]) S.wq
+    Iq₂.toReady Iq₂.value (by omega_using [hQ]) hQo (by omega_using [hQ]) (by decide) (by decide)
+    (by simp only [Impl.Dsa.Layout.qMinusTwo]; omega_using [q32, big]) (by decide))
+    fun v₂ ⟨B₂, St₂⟩ => WP.block_nil ⟨?_, localVal_of_bytes B₂ (by omega_using [Qlt]), ?_⟩)
+  · rw [St₂.maskW (by decide), F₁, Fu, BitVec.and_assoc, mask32_and]
+    refine congrArg _ (mask32_iff ?_)
+    simp only [domainChecks, signingPublicChecks, ↓reduceIte]
+    exact ⟨fun ⟨⟨⟨g, d⟩, e⟩, y⟩ => ⟨⟨g, y⟩, d, e⟩, fun ⟨⟨g, y⟩, d, e⟩ => ⟨⟨⟨g, d⟩, e⟩, y⟩⟩
+  · exact Ru.trans ((St₁.run (.inl ⟨rfl, rfl⟩)).trans
+      (St₂.run (.inr (by simp only [Impl.Dsa.Layout.qMinusTwo]; omega_using [q32]))))
 
 /-! ## The contract -/
 
@@ -235,7 +271,7 @@ theorem validatePriv_correct {s : State} (h : validatePrivPre s) :
       rw [M]; simp only [mask32, valid, ↓reduceIte]
     have Sc : Sched t₂ (State.addr (arg s 0)) ((arg s 1).toNat * 8) (s.gpr .r2).toNat (s.gpr .r3).toNat _ _ :=
       ⟨E₂.ws, by omega_arith, wp, wq, qp, q32⟩
-    refine WP.seq (WP.mono (signingKey_ok Sc Ip Iq Ig Iy hP hPo hQ hQo) fun u₁ ⟨F₁, _, Rn₁⟩ => ?_)
+    refine WP.seq (WP.mono (prevSigningKey_ok Sc Ip Iq Ig Iy hP hPo hQ hQo) fun u₁ ⟨F₁, _, Rn₁⟩ => ?_)
     have fits := Sc.fits
     have r₁ : ∀ {p : Impl.Dsa.Layout.Pointer} {len v : Nat},
         Input t₂ (State.addr (arg s 0)) ((arg s 1).toNat * 8) p len v →
@@ -286,6 +322,39 @@ open VG.Proof.X25519.Arm (Rest eval_eq)
 open VG.Proof.Ecdsa.Arm (mask32)
 
 variable {umaal : Bool}
+
+theorem prevSigningKey_trace {base : Addr} {size₁ size₂ pLen qLen nP nQ : Nat} {ins : List (Pointer × Nat)}
+    {val₁ val₂ : Pointer → Nat} {s₁ s₂ : State} (X : Pair base size₁ size₂ pLen qLen nP nQ ins val₁ val₂ s₁ s₂)
+    (mp : (.input .p, pLen) ∈ ins) (mq : (.input .q, qLen) ∈ ins) (mg : (.input .g, pLen) ∈ ins)
+    (my : (.input .y, pLen) ∈ ins)
+    (D₁ : DomainOk (val₁ (.input .p)) (val₁ (.input .q))) (D₂ : DomainOk (val₂ (.input .p)) (val₂ (.input .q))) :
+    SameTrace isa (PrevalidatedSign.signingKey umaal pLen qLen) s₁ s₂ := by
+  obtain ⟨q4, qp, p384, q32, pw, qw⟩ := X.C₁.S.lens
+  have b₁ := X.C₁.S.big
+  have b₂ := X.C₂.S.big
+  have L2 : Impl.Dsa.Layout.qMinusTwo = 14912 := rfl
+  simp only [PrevalidatedSign.signingKey, Core.sequence, List.foldr]
+  refine SameTrace.seq (parameters_trace X mp mq mg D₁ D₂)
+    (parameters_ok X.C₁.S (X.C₁.inp mp) (X.C₁.inp mq) (X.C₁.inp mg) D₁.hP D₁.hPo D₁.hQ D₁.hQo)
+    (parameters_ok X.C₂.S (X.C₂.inp mp) (X.C₂.inp mq) (X.C₂.inp mg) D₂.hP D₂.hPo D₂.hQ D₂.hQo)
+    fun _ _ ⟨_, Rn₁⟩ ⟨_, Rn₂⟩ => ?_
+  obtain X₁ := X.run Rn₁ Rn₂
+  refine SameTrace.seq (range_trace X₁.C₁.S.ws X₁.C₂.S.ws (by omega_arith) (by omega_arith) X.C₁.S.wp
+      (X₁.C₁.inp mp).toReady (X₁.C₂.inp mp).toReady (X₁.C₁.inp my).toReady (X₁.E _ mp) (X₁.E _ my) true)
+    (range_ok X₁.C₁.S.ws (by omega_arith) X.C₁.S.wp (X₁.C₁.inp mp).toReady (X₁.C₁.inp my).toReady true)
+    (range_ok X₁.C₂.S.ws (by omega_arith) X.C₁.S.wp (X₁.C₂.inp mp).toReady (X₁.C₂.inp my).toReady true)
+    fun v₁ v₂ ⟨_, St₁⟩ ⟨_, St₂⟩ => ?_
+  obtain X₂ := X₁.run (St₁.run (.inl ⟨rfl, rfl⟩)) (St₂.run (.inl ⟨rfl, rfl⟩))
+  refine SameTrace.seq (minus_trace (amount := 2) (output := Impl.Dsa.Layout.qMinusTwo)
+      (X₂.C₁.opPre mq X.C₁.S.wq (by have := D₁.hQ; omega_arith) D₁.hQo)
+      (X₂.C₂.opPre mq X.C₁.S.wq (by have := D₂.hQ; omega_arith) D₂.hQo) (X₂.E _ mq))
+    (WP.mono (minus_ok (output := Impl.Dsa.Layout.qMinusTwo)
+      X₂.C₁.S.ws (by omega_arith) X.C₁.S.wq (X₂.C₁.inp mq).toReady (X₂.C₁.inp mq).value (by have := D₁.hQ; omega_arith) D₁.hQo
+      (by have := D₁.hQ; omega_arith) (by decide) (by decide) (by omega_arith) (by decide)) fun _ _ => trivial)
+    (WP.mono (minus_ok (output := Impl.Dsa.Layout.qMinusTwo)
+      X₂.C₂.S.ws (by omega_arith) X.C₁.S.wq (X₂.C₂.inp mq).toReady (X₂.C₂.inp mq).value (by have := D₂.hQ; omega_arith) D₂.hQo
+      (by have := D₂.hQ; omega_arith) (by decide) (by decide) (by omega_arith) (by decide)) fun _ _ => trivial)
+    fun _ _ _ _ => SameTrace.block_nil
 
 
 /-- The key's operands. -/
@@ -470,9 +539,9 @@ theorem validatePriv_constantTime :
       simp [privIns]
     obtain mk : (.input .nonce, (s₁.gpr .r3).toNat) ∈ privIns (s₁.gpr .r2).toNat (s₁.gpr .r3).toNat := by
       simp [privIns]
-    refine SameTrace.assoc_left (SameTrace.seq (signingKey_trace X mp mq mg my Dm₁ Dm₂)
-      (signingKey_ok X.C₁.S (X.C₁.inp mp) (X.C₁.inp mq) (X.C₁.inp mg) (X.C₁.inp my) Dm₁.hP Dm₁.hPo Dm₁.hQ Dm₁.hQo)
-      (signingKey_ok X.C₂.S (X.C₂.inp mp) (X.C₂.inp mq) (X.C₂.inp mg) (X.C₂.inp my) Dm₂.hP Dm₂.hPo Dm₂.hQ Dm₂.hQo)
+    refine SameTrace.assoc_left (SameTrace.seq (prevSigningKey_trace X mp mq mg my Dm₁ Dm₂)
+      (prevSigningKey_ok X.C₁.S (X.C₁.inp mp) (X.C₁.inp mq) (X.C₁.inp mg) (X.C₁.inp my) Dm₁.hP Dm₁.hPo Dm₁.hQ Dm₁.hQo)
+      (prevSigningKey_ok X.C₂.S (X.C₂.inp mp) (X.C₂.inp mq) (X.C₂.inp mg) (X.C₂.inp my) Dm₂.hP Dm₂.hPo Dm₂.hQ Dm₂.hQo)
       fun w₁ w₂ ⟨_, _, A₁⟩ ⟨_, _, A₂⟩ => ?_)
     obtain X₁ := X.run A₁ A₂
     refine SameTrace.assoc_left (SameTrace.seq (privateKey_trace X₁ mp mq mg my mx mk Dm₁ Dm₂)

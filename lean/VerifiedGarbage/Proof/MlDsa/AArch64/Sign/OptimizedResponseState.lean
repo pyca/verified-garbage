@@ -89,7 +89,7 @@ theorem challengeProduct_tr {p : Params} {S t j : Nat} (hc : csChk p (sgR p) (sg
     (hQ : ∀x y,Q x y → LRel S (sgR p) (sgW p) x y ∧ ∃σ τ,PositiveKW p S σ t x ∧ PositiveKW p S τ t y ∧
       cV p σ (p.ℓ*t)=cV p τ (p.ℓ*t) ∧ (∃l,TabAt x p.η j l) ∧ ∃l,TabAt y p.η j l) :
     RelCT isa Q (sumWindowsAt p t1P (pS j)) fun _ _=>True :=
-  sumWindowsAt_tr hc ⟨by change Reg.x28∈bases; decide,by change Reg.x28∈bases; decide⟩ fun x y h => by
+  sumWindowsAt_tr hc ⟨by change Reg.x26∈bases; decide,by change Reg.x26∈bases; decide⟩ fun x y h => by
     obtain ⟨L,σ,τ,hx,hy,he,⟨l,hl⟩,l',hl'⟩ := hQ x y h
     have hw := hy.win
     rw [← he] at hw

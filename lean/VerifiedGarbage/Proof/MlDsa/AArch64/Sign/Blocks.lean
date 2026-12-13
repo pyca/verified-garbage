@@ -200,7 +200,7 @@ theorem kapAdd_ok (p : Spec.MlDsa.Params) (hl : p.ℓ < 4096) (s : State) (hw : 
       s'.mem = s.mem.writeW (pa s (sc oKAP)) (s.mem.readW (pa s (sc oKAP)) 64 + BitVec.ofNat 64 p.ℓ) ∧
         Keep [.x9] s s' := by
   refine wp_ldrx (a := pa s (sc oKAP)) (by decide) rfl hrd fun s₁ h₁ e₁ => wp_addImm hl fun s₂ h₂ e₂ =>
-    wp_strx (a := pa s (sc oKAP)) (by decide) (by rw [h₂.get .x28, h₁.get .x28]) (by rw [h₂.wr, h₁.wr]; exact hw)
+    wp_strx (a := pa s (sc oKAP)) (by decide) (by rw [h₂.get .x26, h₁.get .x26]) (by rw [h₂.wr, h₁.wr]; exact hw)
       fun s₃ h₃ => wp_nil ⟨?_, ((h₁.keep.trans h₂.keep).trans h₃.keep).mono (by simp)⟩
   rw [h₃.mem, e₂, e₁, h₂.mem, h₁.mem]
 
@@ -211,7 +211,7 @@ theorem cntDec_ok (s : State) (hw : InRegions s.wr (pa s (sc oCNT)) 8)
       (s'.mem = s.mem.writeW (pa s (sc oCNT)) (s.mem.readW (pa s (sc oCNT)) 64 - BitVec.ofNat 64 1) ∧
         s'.gpr .x9 = s.mem.readW (pa s (sc oCNT)) 64 - BitVec.ofNat 64 1) ∧ Keep [.x9] s s' := by
   refine wp_ldrx (a := pa s (sc oCNT)) (by decide) rfl hrd fun s₁ h₁ e₁ => wp_subImm (by decide) fun s₂ h₂ e₂ =>
-    wp_strx (a := pa s (sc oCNT)) (by decide) (by rw [h₂.get .x28, h₁.get .x28]) (by rw [h₂.wr, h₁.wr]; exact hw)
+    wp_strx (a := pa s (sc oCNT)) (by decide) (by rw [h₂.get .x26, h₁.get .x26]) (by rw [h₂.wr, h₁.wr]; exact hw)
       fun s₃ h₃ => wp_nil ⟨⟨?_, ?_⟩, ((h₁.keep.trans h₂.keep).trans h₃.keep).mono (by simp)⟩
   · rw [h₃.mem, e₂, e₁, h₂.mem, h₁.mem]
   · rw [show s₃.gpr .x9 = s₂.gpr .x9 by rw [h₃.gpr], e₂, e₁]
@@ -226,10 +226,10 @@ theorem setKappa_run (r : Nat) (hr : r < 4096) (s : State)
         (pa s (sc (oMS + 65))) (((s.mem.readW (pa s (sc oKAP)) 64 + BitVec.ofNat 64 r) >>> 8).setWidth 8) ∧
         Keep [.x9] s s' := by
   refine wp_ldrx (a := pa s (sc oKAP)) (by decide) rfl h1 fun s₁ h₁ e₁ => wp_addImm hr fun s₂ h₂ e₂ =>
-    wp_strb (a := pa s (sc (oMS + 64))) (by decide) (by rw [h₂.get .x28, h₁.get .x28]) (by rw [h₂.wr, h₁.wr]; exact h2)
+    wp_strb (a := pa s (sc (oMS + 64))) (by decide) (by rw [h₂.get .x26, h₁.get .x26]) (by rw [h₂.wr, h₁.wr]; exact h2)
       fun s₃ h₃ => wp_lsr (by decide) fun s₄ h₄ e₄ =>
-        wp_strb (a := pa s (sc (oMS + 65))) (by decide) (by rw [h₄.get .x28, show s₃.gpr .x28 = s₂.gpr .x28 by
-          rw [h₃.gpr], h₂.get .x28, h₁.get .x28]) (by rw [h₄.wr, h₃.wr, h₂.wr, h₁.wr]; exact h3)
+        wp_strb (a := pa s (sc (oMS + 65))) (by decide) (by rw [h₄.get .x26, show s₃.gpr .x26 = s₂.gpr .x26 by
+          rw [h₃.gpr], h₂.get .x26, h₁.get .x26]) (by rw [h₄.wr, h₃.wr, h₂.wr, h₁.wr]; exact h3)
           fun s₅ h₅ => wp_nil ⟨?_, ((((h₁.keep.trans h₂.keep).trans h₃.keep).trans h₄.keep).trans h₅.keep).mono
             (by simp)⟩
   rw [h₅.mem, e₄, h₄.mem, h₃.mem, show s₃.gpr .x9 = s₂.gpr .x9 by rw [h₃.gpr], e₂, e₁, h₂.mem, h₁.mem]
@@ -242,7 +242,7 @@ theorem onesAdd_ok (s : State) (h1 : InRegions (s.rd ++ s.wr) (pa s (sc oONES)) 
       (BitVec.setWidth 64 ((s.mem.readW (pa s (sc oONES)) 64).setWidth 32 + (s.gpr .x0).setWidth 32)) ∧
       Keep [.x9] s s' := by
   refine wp_ldrx (a := pa s (sc oONES)) (by decide) rfl h1 fun s₁ h₁ e₁ => wp_add32 fun s₂ h₂ e₂ =>
-    wp_strx (a := pa s (sc oONES)) (by decide) (by rw [h₂.get .x28, h₁.get .x28]) (by rw [h₂.wr, h₁.wr]; exact h2)
+    wp_strx (a := pa s (sc oONES)) (by decide) (by rw [h₂.get .x26, h₁.get .x26]) (by rw [h₂.wr, h₁.wr]; exact h2)
       fun s₃ h₃ => wp_nil ⟨?_, ((h₁.keep.trans h₂.keep).trans h₃.keep).mono (by simp)⟩
   rw [h₃.mem, e₂, e₁, h₂.mem, h₁.mem, h₁.get .x0]
 

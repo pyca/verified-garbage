@@ -70,6 +70,8 @@ import Lean.Util.CollectFVars
 import Lean.Util.ReplaceExpr
 import Lean.Util.ShareCommon
 import Mathlib.Algebra.BigOperators.Group.List.Basic
+import Mathlib.Algebra.BigOperators.Intervals
+import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Field.Basic
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.Algebra.Group.Basic

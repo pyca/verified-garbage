@@ -5,7 +5,6 @@ public import VerifiedGarbage.TCB.Registration
 public import VerifiedGarbage.Spec.X448.Contract
 import VerifiedGarbage.Proof.X448.X86.Verified
 import VerifiedGarbage.Proof.X448.X86.Base
-import VerifiedGarbage.Proof.Ed448.SignedCombFacts
 import VerifiedGarbage.Proof.X448.X86.Lit
 import VerifiedGarbage.Proof.X448.X86.Exchange
 import VerifiedGarbage.Proof.X448.X86.Scrub

@@ -109,4 +109,11 @@ def go (i : Instr) : List String := (i.goCode).map AArch64Go.arch.goLine
 -- No parameter is named `g`, which the assembler reads as the register.
 #guard !Go.goIdent "g" && Go.goIdent "g2"
 
+-- An indirect call is Go's `CALL (Rn)`, with the model's word (`blr x16`),
+-- so that the assembler and linker see it; but not of `x28`, which is `g`.
+#guard go (.blr .x16) = ["CALL (R16)"]
+#guard (Instr.goCode (.blr .x16)).map (fun | .code _ b => b | _ => []) = [[0x00, 0x02, 0x3f, 0xd6]]
+#guard (AArch64Go.printer.unencodable (.blr .x16)).isNone
+#guard (AArch64Go.printer.unencodable (.blr .x28)).isSome
+
 end VG.Test.AArch64Go

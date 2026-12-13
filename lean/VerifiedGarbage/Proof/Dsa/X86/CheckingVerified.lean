@@ -422,7 +422,7 @@ end
 
 end
 
-/-! # The i686 domain checker meets the shared generation contract -/
+/-! # What the i686 domain checker's contract states -/
 
 @[expose] public section
 namespace VG.Proof.Dsa.X86
@@ -447,24 +447,6 @@ theorem checkingPublicParams {s t : State} (H : (Proof.Dsa.checkParametersContra
     exact H.2.1
   have Eq := (List.map_inj_right (fun _ _ h => BitVec.toNat_inj.1 h)).1 Bytes
   simp only [checkingParams, Args 2 (by decide), Args 3 (by decide), Eq]
-
-theorem checkingCorrect (s : State) (h : (Proof.Dsa.checkParametersContract abi 108).pre s) :
-    ∃ trace t, Exec isa Generate.checkParameters s trace t ∧ abiPreserved s t ∧
-      (Proof.Dsa.checkParametersContract abi 108).post s t := by
-  obtain ⟨trace, t, E, V, ABI, _⟩ := checkingOperation_spec (checkingABI_of h)
-  refine ⟨trace, t, E, ABI, ?_⟩
-  sig_post [Proof.Dsa.checkParametersContract, Proof.Dsa.checkParametersSig, abi, argSlots, argVal, argBytes]
-  change ((t.gpr .edx ++ t.gpr .eax).setWidth 32).toNat = _
-  rw [BitVec.setWidth_append_eq_right]
-  exact V
-
-theorem checkingConstantTime : ConstantTime isa (Proof.Dsa.checkParametersContract abi 108).pre
-    (Proof.Dsa.checkParametersContract abi 108).pub Generate.checkParameters := by
-  intro s t tr ur sf tf S T H E F
-  have Args := checkingPublicArgs H
-  have Params := checkingPublicParams H
-  exact checkingOperation_agrees (checkingABI_of S) (checkingABI_of T) Args.2 Args.1
-    (congrArg Spec.Dsa.Params.p Params) (congrArg Spec.Dsa.Params.q Params) E F
 
 /-- A supported-width, disjoint call; the zero domain is rejected. -/
 def checkingSatState : State where
@@ -491,9 +473,5 @@ theorem checkingSatisfiable : ∃ s, (Proof.Dsa.checkParametersContract abi 108)
   sig_implies_sat [Proof.Dsa.checkParametersContract, Proof.Dsa.checkParametersSig,
     abi, argSlots, argVal, argBytes, stackBelow]
     [a0, a1, a2, a3, a4, a5, e, esp, checkingSatState] using checkingSatState
-
-theorem checking_verified :
-    Verified target Generate.checkParameters (Proof.Dsa.checkParametersContract abi 108) :=
-  ⟨checkingCorrect, checkingConstantTime, checkingSatisfiable⟩
 
 end VG.Proof.Dsa.X86

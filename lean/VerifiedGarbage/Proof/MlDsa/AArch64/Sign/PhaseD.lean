@@ -119,7 +119,7 @@ def dChk (p : Params) : Bool :=
       decide (skS2 p i + sLen p ≤ p.skLen)) &&
     (List.range p.k).all (fun i => decChk p p.ℓ p.k i (.x25, skT0 p i) 416 (t0Base p + i) &&
       decide (skT0 p i + 416 ≤ p.skLen)) &&
-    hashChk (sgR p) (sgW p) [⟨.x25, 32, 32⟩, ⟨.x27, 0, 32⟩, ⟨.x26, 0, 64⟩] ⟨.x28, oMS, 64⟩ &&
+    hashChk (sgR p) (sgW p) [⟨.x25, 32, 32⟩, ⟨.x26, oRND, 32⟩, ⟨.x27, 0, 64⟩] ⟨.x26, oMS, 64⟩ &&
     idChk p [(sc 0, 200), (sc 200, 640), (sc oMS, 64)] p.ℓ p.k p.k && inB (sgB p) (sc oMS) 64 &&
     decide (64 ≤ p.skLen)
 
@@ -130,7 +130,7 @@ theorem dChk_spec {p : Params} (hc : dChk p = true) :
     (∀ r < p.ℓ, tbChk p r 0 (.x25, skS1 p r) (s1Base p + r) = true ∧ skS1 p r + sLen p ≤ p.skLen) ∧
     (∀ i < p.k, tbChk p p.ℓ i (.x25, skS2 p i) (s2Base p + i) = true ∧ skS2 p i + sLen p ≤ p.skLen) ∧
     (∀ i < p.k, decChk p p.ℓ p.k i (.x25, skT0 p i) 416 (t0Base p + i) = true ∧ skT0 p i + 416 ≤ p.skLen) ∧
-    hashChk (sgR p) (sgW p) [⟨.x25, 32, 32⟩, ⟨.x27, 0, 32⟩, ⟨.x26, 0, 64⟩] ⟨.x28, oMS, 64⟩ = true ∧
+    hashChk (sgR p) (sgW p) [⟨.x25, 32, 32⟩, ⟨.x26, oRND, 32⟩, ⟨.x27, 0, 64⟩] ⟨.x26, oMS, 64⟩ = true ∧
     idChk p [(sc 0, 200), (sc 200, 640), (sc oMS, 64)] p.ℓ p.k p.k = true ∧ inB (sgB p) (sc oMS) 64 = true ∧
     64 ≤ p.skLen := by
   simp only [dChk, Bool.and_eq_true, List.all_eq_true, List.mem_range, decide_eq_true_eq] at hc

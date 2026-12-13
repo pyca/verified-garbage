@@ -20,7 +20,7 @@ theorem secretPoly_ok {p : Params}
     {key : List Byte} (hkey : bytesAt s.mem (pa s (.x25, 0)) p.skLen = key)
     {i : Nat} (hi : i < p.ℓ + 2 * p.k) :
     WP isa (secretPoly p i) s fun t =>
-      PPostB 16 s t [((.x26, p.skLen + 1024 * i), 1024), ((.x28, 0), 1024)] ∧
+      PPostB 16 s t [((.x26, p.skLen + 1024 * i), 1024), ((.x27, 0), 1024)] ∧
       t.gpr .x24 = s.gpr .x24 ∧
       PolyIs t.mem (pa s (.x26, p.skLen + 1024 * i)) (preparedSecretPolys p key)[i]! := by
   obtain ⟨src, len, a, b, he⟩ : ∃ src len a b, secretPiece p i = (src, len, a, b) := by
