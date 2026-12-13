@@ -85,40 +85,40 @@ section
 variable (v : GcmImpl) (eb : BlocksImpl) (wide : Bool)
 
 theorem seal_mx : («seal» v.callees ⟨eb.enc.name, eb.enc.code⟩ wide).allInstrs (fun i => !loadsMxcsr i) = true := by
-  cases wide <;> simp only [«seal», «open», revSel, revLoopY, revMaskY, revQuad, rev2, revOne, quadsThenOnes, ksLoop, ksQuad, xor2, ksOne, Impl.Gcm.X86_64.Pclmul.const, ↓reduceIte, entry, keys, keysS, derive, deriveBlock, expand, hkey, polyval, polyvalLong, polyvalOne, stage, stageTail, lensAt, absorb, absorbChunk, revLoop, absorbTail, lens,
+  cases wide <;> simp only [«seal», «open», polyvalCall, revSel, revLoopY, revMaskY, revQuad, rev2, revOne, quadsThenOnes, ksLoop, ksQuad, xor2, ksOne, Impl.Gcm.X86_64.Pclmul.const, ↓reduceIte, entry, keys, keysS, derive, deriveBlock, expand, hkey, polyval, polyvalLong, polyvalOne, stage, stageTail, lensAt, absorb, absorbChunk, revLoop, absorbTail, lens,
     tag, tagIn, tagOut, recv, crypt, cryptChunk, ctrGen, ecbArgs, ksXor, callEcb, cryptTail, mask, callCtr, callKey, callGh, GcmImpl.callees, Code.allInstrs, v.ctr.mxcsr, v.key.mxcsr, v.gh.mxcsr, eb.encMxcsr, Bool.true_and, Bool.and_true] <;>
   decide +kernel
 
 theorem open_mx : («open» v.callees ⟨eb.enc.name, eb.enc.code⟩ wide).allInstrs (fun i => !loadsMxcsr i) = true := by
-  cases wide <;> simp only [«seal», «open», revSel, revLoopY, revMaskY, revQuad, rev2, revOne, quadsThenOnes, ksLoop, ksQuad, xor2, ksOne, Impl.Gcm.X86_64.Pclmul.const, ↓reduceIte, entry, keys, keysS, derive, deriveBlock, expand, hkey, polyval, polyvalLong, polyvalOne, stage, stageTail, lensAt, absorb, absorbChunk, revLoop, absorbTail, lens,
+  cases wide <;> simp only [«seal», «open», polyvalCall, revSel, revLoopY, revMaskY, revQuad, rev2, revOne, quadsThenOnes, ksLoop, ksQuad, xor2, ksOne, Impl.Gcm.X86_64.Pclmul.const, ↓reduceIte, entry, keys, keysS, derive, deriveBlock, expand, hkey, polyval, polyvalLong, polyvalOne, stage, stageTail, lensAt, absorb, absorbChunk, revLoop, absorbTail, lens,
     tag, tagIn, tagOut, recv, crypt, cryptChunk, ctrGen, ecbArgs, ksXor, callEcb, cryptTail, mask, callCtr, callKey, callGh, GcmImpl.callees, Code.allInstrs, v.ctr.mxcsr, v.key.mxcsr, v.gh.mxcsr, eb.encMxcsr, Bool.true_and, Bool.and_true] <;>
   decide +kernel
 
 theorem seal_spSafe : («seal» v.callees ⟨eb.enc.name, eb.enc.code⟩ wide).all (fun i => !X86_64.isa.writesSp i) = true := by
-  cases wide <;> simp only [«seal», «open», revSel, revLoopY, revMaskY, revQuad, rev2, revOne, quadsThenOnes, ksLoop, ksQuad, xor2, ksOne, Impl.Gcm.X86_64.Pclmul.const, ↓reduceIte, entry, keys, keysS, derive, deriveBlock, expand, hkey, polyval, polyvalLong, polyvalOne, stage, stageTail, lensAt, absorb, absorbChunk, revLoop, absorbTail, lens,
+  cases wide <;> simp only [«seal», «open», polyvalCall, revSel, revLoopY, revMaskY, revQuad, rev2, revOne, quadsThenOnes, ksLoop, ksQuad, xor2, ksOne, Impl.Gcm.X86_64.Pclmul.const, ↓reduceIte, entry, keys, keysS, derive, deriveBlock, expand, hkey, polyval, polyvalLong, polyvalOne, stage, stageTail, lensAt, absorb, absorbChunk, revLoop, absorbTail, lens,
     tag, tagIn, tagOut, recv, crypt, cryptChunk, ctrGen, ecbArgs, ksXor, callEcb, cryptTail, mask, callCtr, callKey, callGh, GcmImpl.callees, Code.all, v.ctr.spSafe, v.key.spSafe, v.gh.spSafe, eb.encSpSafe, Bool.true_and, Bool.and_true] <;>
   decide +kernel
 
 theorem open_spSafe : («open» v.callees ⟨eb.enc.name, eb.enc.code⟩ wide).all (fun i => !X86_64.isa.writesSp i) = true := by
-  cases wide <;> simp only [«seal», «open», revSel, revLoopY, revMaskY, revQuad, rev2, revOne, quadsThenOnes, ksLoop, ksQuad, xor2, ksOne, Impl.Gcm.X86_64.Pclmul.const, ↓reduceIte, entry, keys, keysS, derive, deriveBlock, expand, hkey, polyval, polyvalLong, polyvalOne, stage, stageTail, lensAt, absorb, absorbChunk, revLoop, absorbTail, lens,
+  cases wide <;> simp only [«seal», «open», polyvalCall, revSel, revLoopY, revMaskY, revQuad, rev2, revOne, quadsThenOnes, ksLoop, ksQuad, xor2, ksOne, Impl.Gcm.X86_64.Pclmul.const, ↓reduceIte, entry, keys, keysS, derive, deriveBlock, expand, hkey, polyval, polyvalLong, polyvalOne, stage, stageTail, lensAt, absorb, absorbChunk, revLoop, absorbTail, lens,
     tag, tagIn, tagOut, recv, crypt, cryptChunk, ctrGen, ecbArgs, ksXor, callEcb, cryptTail, mask, callCtr, callKey, callGh, GcmImpl.callees, Code.all, v.ctr.spSafe, v.key.spSafe, v.gh.spSafe, eb.encSpSafe, Bool.true_and, Bool.and_true] <;>
   decide +kernel
 
-theorem seal_correct (s : State) (hs : sealX86_64.pre s) :
-    ∃ t s', Exec isa («seal» v.callees ⟨eb.enc.name, eb.enc.code⟩ wide) s t s' ∧ abiPreserved s s' ∧ sealX86_64.post s s' := by
-  obtain ⟨t, s', he, hg, hp⟩ := seal_wp v eb wide GcmSiv.Polyval.polyvalFrom_eq hs
+theorem seal_correct (s : State) (hs : sealX86_64C.pre s) :
+    ∃ t s', Exec isa («seal» v.callees ⟨eb.enc.name, eb.enc.code⟩ wide) s t s' ∧ abiPreserved s s' ∧ sealX86_64C.post s s' := by
+  obtain ⟨t, s', he, hg, hp⟩ := seal_wp v eb wide GcmSiv.Polyval.polyvalFrom_eq (sealPre_of16 hs).1 (sealPre_of16 hs).2
   exact ⟨t, s', he, abiPreserved_of_exec (seal_mx v eb wide) he hg, hp⟩
 
-theorem open_correct (s : State) (hs : openX86_64.pre s) :
-    ∃ t s', Exec isa («open» v.callees ⟨eb.enc.name, eb.enc.code⟩ wide) s t s' ∧ abiPreserved s s' ∧ openX86_64.post s s' := by
-  obtain ⟨t, s', he, hg, hp⟩ := open_wp v eb wide GcmSiv.Polyval.polyvalFrom_eq hs
+theorem open_correct (s : State) (hs : openX86_64C.pre s) :
+    ∃ t s', Exec isa («open» v.callees ⟨eb.enc.name, eb.enc.code⟩ wide) s t s' ∧ abiPreserved s s' ∧ openX86_64C.post s s' := by
+  obtain ⟨t, s', he, hg, hp⟩ := open_wp v eb wide GcmSiv.Polyval.polyvalFrom_eq (openPre_of16 hs).1 (openPre_of16 hs).2
   exact ⟨t, s', he, abiPreserved_of_exec (open_mx v eb wide) he hg, hp⟩
 
-theorem seal_ct : ConstantTime isa sealX86_64.pre sealX86_64.pub («seal» v.callees ⟨eb.enc.name, eb.enc.code⟩ wide) :=
-  fun _ _ _ _ _ _ h₁ h₂ hq e₁ e₂ => (seal_rel v eb wide h₁ h₂ hq _ _ _ _ _ _ ⟨rfl, rfl⟩ e₁ e₂).1
+theorem seal_ct : ConstantTime isa sealX86_64C.pre sealX86_64C.pub («seal» v.callees ⟨eb.enc.name, eb.enc.code⟩ wide) :=
+  fun _ _ _ _ _ _ h₁ h₂ hq e₁ e₂ => (seal_rel v eb wide (sealPre_of16 h₁).1 (sealPre_of16 h₁).2 (sealPre_of16 h₂).1 hq _ _ _ _ _ _ ⟨rfl, rfl⟩ e₁ e₂).1
 
-theorem open_ct : ConstantTime isa openX86_64.pre openX86_64.pub («open» v.callees ⟨eb.enc.name, eb.enc.code⟩ wide) :=
-  fun _ _ _ _ _ _ h₁ h₂ hq e₁ e₂ => (open_rel v eb wide h₁ h₂ hq.1 _ _ _ _ _ _ ⟨rfl, rfl⟩ e₁ e₂).1
+theorem open_ct : ConstantTime isa openX86_64C.pre openX86_64C.pub («open» v.callees ⟨eb.enc.name, eb.enc.code⟩ wide) :=
+  fun _ _ _ _ _ _ h₁ h₂ hq e₁ e₂ => (open_rel v eb wide (openPre_of16 h₁).1 (openPre_of16 h₁).2 (openPre_of16 h₂).1 hq.1 _ _ _ _ _ _ ⟨rfl, rfl⟩ e₁ e₂).1
 
 end
 
@@ -136,10 +136,11 @@ def sealSat : State where
   wr := [⟨0, 0⟩, ⟨0x3000, 16⟩, ⟨0, 3816⟩]
 
 theorem seal_verified (v : GcmImpl) (eb : BlocksImpl) (wide : Bool) :
-    Verified X86_64.target («seal» v.callees ⟨eb.enc.name, eb.enc.code⟩ wide) (Proof.AesGcmSiv.sealScratchContract X86_64.abi 477 8) :=
+    Verified X86_64.target («seal» v.callees ⟨eb.enc.name, eb.enc.code⟩ wide) (Proof.AesGcmSiv.sealScratchContract X86_64.abi 477 16) :=
   Verified.of_correct (seal_correct v eb wide) (seal_ct v eb wide) (by
     sig_implies [Proof.AesGcmSiv.sealScratchContract, Proof.AesGcmSiv.sealScratchSig, Spec.GcmSiv.sealPre,
-      Proof.AesGcmSiv.sealRoundsPost, Proof.AesGcmSiv.sealX86_64, Proof.AesGcmSiv.sealPre, Proof.AesGcmSiv.oneLay,
+      Proof.AesGcmSiv.sealRoundsPost, Proof.AesGcmSiv.sealX86_64C, Proof.AesGcmSiv.sealX86_64, Proof.AesGcmSiv.sealPre16,
+      Proof.AesGcmSiv.oneLay16, Proof.AesGcmSiv.stk16,
       Proof.AesGcmSiv.onePub, X86_64.abi, Proof.AesGcmSiv.arg, Proof.AesGcmSiv.args, Proof.AesGcmSiv.stk8,
       Proof.AesGcmSiv.ret, Proof.AesGcmSiv.rounds, X86_64.stackArg, X86_64.stackArgAddr, List.getD, List.range,
       List.range.loop, VG.X86_64.below, X86_64.argRegs] [sealSat] using sealSat)
@@ -153,12 +154,12 @@ def openSat : State := { sealSat with
 /-- `open`'s public data include its leak, from which `pub` has whether it
 succeeds. -/
 theorem open_verified (v : GcmImpl) (eb : BlocksImpl) (wide : Bool) :
-    Verified X86_64.target («open» v.callees ⟨eb.enc.name, eb.enc.code⟩ wide) (Proof.AesGcmSiv.openScratchContract X86_64.abi 477 8) :=
+    Verified X86_64.target («open» v.callees ⟨eb.enc.name, eb.enc.code⟩ wide) (Proof.AesGcmSiv.openScratchContract X86_64.abi 477 16) :=
   Verified.of_correct (open_correct v eb wide) (open_ct v eb wide)
     { pre := by sig_implies_pre [Proof.AesGcmSiv.openScratchContract, Proof.AesGcmSiv.openScratchSig,
-        Spec.GcmSiv.openPre, Proof.AesGcmSiv.openRoundsPost, Spec.GcmSiv.openLeak, Proof.AesGcmSiv.openX86_64,
-        Proof.AesGcmSiv.openLeak, Proof.AesGcmSiv.openResult, Proof.AesGcmSiv.openPost, Proof.AesGcmSiv.openPre,
-        Proof.AesGcmSiv.oneLay, Proof.AesGcmSiv.onePub, X86_64.abi, Proof.AesGcmSiv.arg, Proof.AesGcmSiv.args,
+        Spec.GcmSiv.openPre, Proof.AesGcmSiv.openRoundsPost, Spec.GcmSiv.openLeak, Proof.AesGcmSiv.openX86_64C, Proof.AesGcmSiv.openX86_64,
+        Proof.AesGcmSiv.openLeak, Proof.AesGcmSiv.openResult, Proof.AesGcmSiv.openPost, Proof.AesGcmSiv.openPre16,
+        Proof.AesGcmSiv.oneLay16, Proof.AesGcmSiv.stk16, Proof.AesGcmSiv.onePub, X86_64.abi, Proof.AesGcmSiv.arg, Proof.AesGcmSiv.args,
         Proof.AesGcmSiv.stk8, Proof.AesGcmSiv.ret, Proof.AesGcmSiv.rounds, X86_64.stackArg, X86_64.stackArgAddr,
         List.getD, List.range, List.range.loop, VG.X86_64.below, X86_64.argRegs]
       -- `h` and the goal match on the same outcome of `decryptWith` with
@@ -167,21 +168,21 @@ theorem open_verified (v : GcmImpl) (eb : BlocksImpl) (wide : Bool) :
       post := by
         intro s s' hs h
         sig_post [Proof.AesGcmSiv.openScratchContract, Proof.AesGcmSiv.openScratchSig,
-        Spec.GcmSiv.openPre, Proof.AesGcmSiv.openRoundsPost, Spec.GcmSiv.openLeak, Proof.AesGcmSiv.openX86_64,
-        Proof.AesGcmSiv.openLeak, Proof.AesGcmSiv.openResult, Proof.AesGcmSiv.openPost, Proof.AesGcmSiv.openPre,
-        Proof.AesGcmSiv.oneLay, Proof.AesGcmSiv.onePub, X86_64.abi, Proof.AesGcmSiv.arg, Proof.AesGcmSiv.args,
+        Spec.GcmSiv.openPre, Proof.AesGcmSiv.openRoundsPost, Spec.GcmSiv.openLeak, Proof.AesGcmSiv.openX86_64C, Proof.AesGcmSiv.openX86_64,
+        Proof.AesGcmSiv.openLeak, Proof.AesGcmSiv.openResult, Proof.AesGcmSiv.openPost, Proof.AesGcmSiv.openPre16,
+        Proof.AesGcmSiv.oneLay16, Proof.AesGcmSiv.stk16, Proof.AesGcmSiv.onePub, X86_64.abi, Proof.AesGcmSiv.arg, Proof.AesGcmSiv.args,
         Proof.AesGcmSiv.stk8, Proof.AesGcmSiv.ret, Proof.AesGcmSiv.rounds, X86_64.stackArg, X86_64.stackArgAddr,
         List.getD, List.range, List.range.loop, VG.X86_64.below, X86_64.argRegs]
         sig_reduce [Proof.AesGcmSiv.openScratchContract, Proof.AesGcmSiv.openScratchSig,
-        Spec.GcmSiv.openPre, Proof.AesGcmSiv.openRoundsPost, Spec.GcmSiv.openLeak, Proof.AesGcmSiv.openX86_64,
-        Proof.AesGcmSiv.openLeak, Proof.AesGcmSiv.openResult, Proof.AesGcmSiv.openPost, Proof.AesGcmSiv.openPre,
-        Proof.AesGcmSiv.oneLay, Proof.AesGcmSiv.onePub, X86_64.abi, Proof.AesGcmSiv.arg, Proof.AesGcmSiv.args,
+        Spec.GcmSiv.openPre, Proof.AesGcmSiv.openRoundsPost, Spec.GcmSiv.openLeak, Proof.AesGcmSiv.openX86_64C, Proof.AesGcmSiv.openX86_64,
+        Proof.AesGcmSiv.openLeak, Proof.AesGcmSiv.openResult, Proof.AesGcmSiv.openPost, Proof.AesGcmSiv.openPre16,
+        Proof.AesGcmSiv.oneLay16, Proof.AesGcmSiv.stk16, Proof.AesGcmSiv.onePub, X86_64.abi, Proof.AesGcmSiv.arg, Proof.AesGcmSiv.args,
         Proof.AesGcmSiv.stk8, Proof.AesGcmSiv.ret, Proof.AesGcmSiv.rounds, X86_64.stackArg, X86_64.stackArgAddr,
         List.getD, List.range, List.range.loop, VG.X86_64.below, X86_64.argRegs] at h
         sig_simp [Proof.AesGcmSiv.openScratchContract, Proof.AesGcmSiv.openScratchSig,
-        Spec.GcmSiv.openPre, Proof.AesGcmSiv.openRoundsPost, Spec.GcmSiv.openLeak, Proof.AesGcmSiv.openX86_64,
-        Proof.AesGcmSiv.openLeak, Proof.AesGcmSiv.openResult, Proof.AesGcmSiv.openPost, Proof.AesGcmSiv.openPre,
-        Proof.AesGcmSiv.oneLay, Proof.AesGcmSiv.onePub, X86_64.abi, Proof.AesGcmSiv.arg, Proof.AesGcmSiv.args,
+        Spec.GcmSiv.openPre, Proof.AesGcmSiv.openRoundsPost, Spec.GcmSiv.openLeak, Proof.AesGcmSiv.openX86_64C, Proof.AesGcmSiv.openX86_64,
+        Proof.AesGcmSiv.openLeak, Proof.AesGcmSiv.openResult, Proof.AesGcmSiv.openPost, Proof.AesGcmSiv.openPre16,
+        Proof.AesGcmSiv.oneLay16, Proof.AesGcmSiv.stk16, Proof.AesGcmSiv.onePub, X86_64.abi, Proof.AesGcmSiv.arg, Proof.AesGcmSiv.args,
         Proof.AesGcmSiv.stk8, Proof.AesGcmSiv.ret, Proof.AesGcmSiv.rounds, X86_64.stackArg, X86_64.stackArgAddr,
         List.getD, List.range, List.range.loop, VG.X86_64.below, X86_64.argRegs] [] at h
         intro _
@@ -189,31 +190,31 @@ theorem open_verified (v : GcmImpl) (eb : BlocksImpl) (wide : Bool) :
       pub := by
         intro s₁ s₂ _ _ h
         sig_pub [Proof.AesGcmSiv.openScratchContract, Proof.AesGcmSiv.openScratchSig,
-        Spec.GcmSiv.openPre, Proof.AesGcmSiv.openRoundsPost, Spec.GcmSiv.openLeak, Proof.AesGcmSiv.openX86_64,
-        Proof.AesGcmSiv.openLeak, Proof.AesGcmSiv.openResult, Proof.AesGcmSiv.openPost, Proof.AesGcmSiv.openPre,
-        Proof.AesGcmSiv.oneLay, Proof.AesGcmSiv.onePub, X86_64.abi, Proof.AesGcmSiv.arg, Proof.AesGcmSiv.args,
+        Spec.GcmSiv.openPre, Proof.AesGcmSiv.openRoundsPost, Spec.GcmSiv.openLeak, Proof.AesGcmSiv.openX86_64C, Proof.AesGcmSiv.openX86_64,
+        Proof.AesGcmSiv.openLeak, Proof.AesGcmSiv.openResult, Proof.AesGcmSiv.openPost, Proof.AesGcmSiv.openPre16,
+        Proof.AesGcmSiv.oneLay16, Proof.AesGcmSiv.stk16, Proof.AesGcmSiv.onePub, X86_64.abi, Proof.AesGcmSiv.arg, Proof.AesGcmSiv.args,
         Proof.AesGcmSiv.stk8, Proof.AesGcmSiv.ret, Proof.AesGcmSiv.rounds, X86_64.stackArg, X86_64.stackArgAddr,
         List.getD, List.range, List.range.loop, VG.X86_64.below, X86_64.argRegs] at h
         sig_split h
         sig_reduce [Proof.AesGcmSiv.openScratchContract, Proof.AesGcmSiv.openScratchSig,
-        Spec.GcmSiv.openPre, Proof.AesGcmSiv.openRoundsPost, Spec.GcmSiv.openLeak, Proof.AesGcmSiv.openX86_64,
-        Proof.AesGcmSiv.openLeak, Proof.AesGcmSiv.openResult, Proof.AesGcmSiv.openPost, Proof.AesGcmSiv.openPre,
-        Proof.AesGcmSiv.oneLay, Proof.AesGcmSiv.onePub, X86_64.abi, Proof.AesGcmSiv.arg, Proof.AesGcmSiv.args,
+        Spec.GcmSiv.openPre, Proof.AesGcmSiv.openRoundsPost, Spec.GcmSiv.openLeak, Proof.AesGcmSiv.openX86_64C, Proof.AesGcmSiv.openX86_64,
+        Proof.AesGcmSiv.openLeak, Proof.AesGcmSiv.openResult, Proof.AesGcmSiv.openPost, Proof.AesGcmSiv.openPre16,
+        Proof.AesGcmSiv.oneLay16, Proof.AesGcmSiv.stk16, Proof.AesGcmSiv.onePub, X86_64.abi, Proof.AesGcmSiv.arg, Proof.AesGcmSiv.args,
         Proof.AesGcmSiv.stk8, Proof.AesGcmSiv.ret, Proof.AesGcmSiv.rounds, X86_64.stackArg, X86_64.stackArgAddr,
         List.getD, List.range, List.range.loop, VG.X86_64.below, X86_64.argRegs]
         sig_simp [Proof.AesGcmSiv.openScratchContract, Proof.AesGcmSiv.openScratchSig,
-        Spec.GcmSiv.openPre, Proof.AesGcmSiv.openRoundsPost, Spec.GcmSiv.openLeak, Proof.AesGcmSiv.openX86_64,
-        Proof.AesGcmSiv.openLeak, Proof.AesGcmSiv.openResult, Proof.AesGcmSiv.openPost, Proof.AesGcmSiv.openPre,
-        Proof.AesGcmSiv.oneLay, Proof.AesGcmSiv.onePub, X86_64.abi, Proof.AesGcmSiv.arg, Proof.AesGcmSiv.args,
+        Spec.GcmSiv.openPre, Proof.AesGcmSiv.openRoundsPost, Spec.GcmSiv.openLeak, Proof.AesGcmSiv.openX86_64C, Proof.AesGcmSiv.openX86_64,
+        Proof.AesGcmSiv.openLeak, Proof.AesGcmSiv.openResult, Proof.AesGcmSiv.openPost, Proof.AesGcmSiv.openPre16,
+        Proof.AesGcmSiv.oneLay16, Proof.AesGcmSiv.stk16, Proof.AesGcmSiv.onePub, X86_64.abi, Proof.AesGcmSiv.arg, Proof.AesGcmSiv.args,
         Proof.AesGcmSiv.stk8, Proof.AesGcmSiv.ret, Proof.AesGcmSiv.rounds, X86_64.stackArg, X86_64.stackArgAddr,
         List.getD, List.range, List.range.loop, VG.X86_64.below, X86_64.argRegs] [Nat.forall_lt_succ_right, Nat.not_lt_zero, false_imp_iff, forall_const, true_and]
         sig_and_intros
         sig_close
         all_goals with_reducible assumption
       sat := by sig_implies_sat [Proof.AesGcmSiv.openScratchContract, Proof.AesGcmSiv.openScratchSig,
-        Spec.GcmSiv.openPre, Proof.AesGcmSiv.openRoundsPost, Spec.GcmSiv.openLeak, Proof.AesGcmSiv.openX86_64,
-        Proof.AesGcmSiv.openLeak, Proof.AesGcmSiv.openResult, Proof.AesGcmSiv.openPost, Proof.AesGcmSiv.openPre,
-        Proof.AesGcmSiv.oneLay, Proof.AesGcmSiv.onePub, X86_64.abi, Proof.AesGcmSiv.arg, Proof.AesGcmSiv.args,
+        Spec.GcmSiv.openPre, Proof.AesGcmSiv.openRoundsPost, Spec.GcmSiv.openLeak, Proof.AesGcmSiv.openX86_64C, Proof.AesGcmSiv.openX86_64,
+        Proof.AesGcmSiv.openLeak, Proof.AesGcmSiv.openResult, Proof.AesGcmSiv.openPost, Proof.AesGcmSiv.openPre16,
+        Proof.AesGcmSiv.oneLay16, Proof.AesGcmSiv.stk16, Proof.AesGcmSiv.onePub, X86_64.abi, Proof.AesGcmSiv.arg, Proof.AesGcmSiv.args,
         Proof.AesGcmSiv.stk8, Proof.AesGcmSiv.ret, Proof.AesGcmSiv.rounds, X86_64.stackArg, X86_64.stackArgAddr,
         List.getD, List.range, List.range.loop, VG.X86_64.below, X86_64.argRegs] [openSat, sealSat] using openSat }
 
@@ -225,23 +226,24 @@ last argument (above), in a frame that allocates it
 after the six argument registers and two other stack arguments (`len` and
 `tag`), so the frame of 3848 bytes holds the 3816 bytes of working space, a
 copy of those two, the word that stands for the return address and the
-address of the working space. The code's own calls use 8 bytes below it:
-the return address of a call of `vg_aes_ctr32`, `vg_aes_expand_key`,
-`vg_ghash` or `vg_aes_encrypt_blocks`, which use no stack (`Ctr32Impl.noStack`,
+address of the working space. The code's own calls use 16 bytes below it:
+the return address of its call of `polyval` (`polyvalCall`), and below it
+that of a call of `vg_aes_ctr32`, `vg_aes_expand_key`, `vg_ghash` or
+`vg_aes_encrypt_blocks`, which use no stack (`Ctr32Impl.noStack`,
 `KeyImpl.noStack`, `GhashImpl.noStack`, `BlocksImpl.encNoStack`). `open`'s leak, whether it succeeds, reads only its
 buffers (`openLeak_local`).
 -/
 
 variable (v : GcmImpl) (eb : BlocksImpl) (wide : Bool)
 
-theorem seal_xdepth : («seal» v.callees ⟨eb.enc.name, eb.enc.code⟩ wide).x86_64Depth ≤ 8 := by
-  cases wide <;> simp only [«seal», revSel, revLoopY, revMaskY, revQuad, rev2, revOne, quadsThenOnes, ksLoop, ksQuad, xor2, ksOne, Impl.Gcm.X86_64.Pclmul.const, ↓reduceIte, keys, keysS, derive, expand, polyval, polyvalLong, polyvalOne, stage, stageTail, absorb, absorbChunk, absorbTail, lens, tag, crypt, cryptChunk,
+theorem seal_xdepth : («seal» v.callees ⟨eb.enc.name, eb.enc.code⟩ wide).x86_64Depth ≤ 16 := by
+  cases wide <;> simp only [«seal», polyvalCall, revSel, revLoopY, revMaskY, revQuad, rev2, revOne, quadsThenOnes, ksLoop, ksQuad, xor2, ksOne, Impl.Gcm.X86_64.Pclmul.const, ↓reduceIte, keys, keysS, derive, expand, polyval, polyvalLong, polyvalOne, stage, stageTail, absorb, absorbChunk, absorbTail, lens, tag, crypt, cryptChunk,
     ctrGen, ecbArgs, ksXor, callEcb, cryptTail, callCtr, callKey, callGh, Code.x86_64Depth, GcmImpl.callees,
     v.ctr.noStack, v.key.noStack, v.gh.noStack, eb.encNoStack] <;>
   decide +kernel
 
-theorem open_xdepth : («open» v.callees ⟨eb.enc.name, eb.enc.code⟩ wide).x86_64Depth ≤ 8 := by
-  cases wide <;> simp only [«open», revSel, revLoopY, revMaskY, revQuad, rev2, revOne, quadsThenOnes, ksLoop, ksQuad, xor2, ksOne, Impl.Gcm.X86_64.Pclmul.const, ↓reduceIte, keys, keysS, derive, expand, polyval, polyvalLong, polyvalOne, stage, stageTail, absorb, absorbChunk, absorbTail, lens, tag, crypt, cryptChunk,
+theorem open_xdepth : («open» v.callees ⟨eb.enc.name, eb.enc.code⟩ wide).x86_64Depth ≤ 16 := by
+  cases wide <;> simp only [«open», polyvalCall, revSel, revLoopY, revMaskY, revQuad, rev2, revOne, quadsThenOnes, ksLoop, ksQuad, xor2, ksOne, Impl.Gcm.X86_64.Pclmul.const, ↓reduceIte, keys, keysS, derive, expand, polyval, polyvalLong, polyvalOne, stage, stageTail, absorb, absorbChunk, absorbTail, lens, tag, crypt, cryptChunk,
     ctrGen, ecbArgs, ksXor, callEcb, cryptTail, callCtr, callKey, callGh, Code.x86_64Depth, GcmImpl.callees,
     v.ctr.noStack, v.key.noStack, v.gh.noStack, eb.encNoStack] <;>
   decide +kernel
@@ -251,23 +253,31 @@ working space. -/
 def sealFrameSat : State :=
   { sealSat with rd := [⟨0x1000, 240⟩, ⟨0x2000, 12⟩, ⟨0x2100, 0⟩, ⟨0x8008, 16⟩], wr := [⟨0, 0⟩, ⟨0x3000, 16⟩] }
 
+theorem sealFrameSat_pre16 : ∃ s, (Proof.AesGcmSiv.sealRoundsContract X86_64.abi 3864).pre s := by
+  implies_sat [Proof.AesGcmSiv.sealRoundsContract, Spec.GcmSiv.sealSig, Spec.GcmSiv.sealPre, Proof.AesGcmSiv.sealRoundsPost,
+    X86_64.abi, X86_64.argRegs] [sealFrameSat, sealSat] using sealFrameSat
+
 theorem sealFrameSat_pre : ∃ s, (Proof.AesGcmSiv.sealRoundsContract X86_64.abi 3856).pre s := by
   implies_sat [Proof.AesGcmSiv.sealRoundsContract, Spec.GcmSiv.sealSig, Spec.GcmSiv.sealPre, Proof.AesGcmSiv.sealRoundsPost,
     X86_64.abi, X86_64.argRegs] [sealFrameSat, sealSat] using sealFrameSat
 
 theorem seal_framed :
     Verified X86_64.target (Impl.StackScratch.X86_64.withStackArgScratch 3848 2 («seal» v.callees ⟨eb.enc.name, eb.enc.code⟩ wide))
-      (Proof.AesGcmSiv.sealRoundsContract X86_64.abi 3856) :=
+      (Proof.AesGcmSiv.sealRoundsContract X86_64.abi 3864) :=
   X86_64.Verified.stackArgScratch (hpostOut := sealPostOut_local _) (sig := Spec.GcmSiv.sealSig) (nm := "work") (e := .u64)
     (n := 477) (pre := Spec.GcmSiv.sealPre X86_64.abi.ptrBits)
-    (post := Proof.AesGcmSiv.sealRoundsPost X86_64.abi.ptrBits) (wa := true) (stack := 8)
+    (post := Proof.AesGcmSiv.sealRoundsPost X86_64.abi.ptrBits) (wa := true) (stack := 16)
     (bytes := 3848) (seal_verified v eb wide) (by decide) (by decide) (by decide)
-    (seal_spSafe v eb wide) (seal_xdepth v eb wide) (sealPre_local _) (sealPost_local _) sealFrameSat_pre
+    (seal_spSafe v eb wide) (seal_xdepth v eb wide) (sealPre_local _) (sealPost_local _) sealFrameSat_pre16
 
 /-- A state satisfying `vg_aes_gcm_siv_open`'s precondition, without the
 working space. -/
 def openFrameSat : State :=
   { sealSat with rd := [⟨0x1000, 240⟩, ⟨0x2000, 12⟩, ⟨0x2100, 0⟩, ⟨0x3000, 16⟩, ⟨0x8008, 16⟩], wr := [⟨0, 0⟩] }
+
+theorem openFrameSat_pre16 : ∃ s, (Proof.AesGcmSiv.openRoundsContract X86_64.abi 3864).pre s := by
+  implies_sat [Proof.AesGcmSiv.openRoundsContract, Spec.GcmSiv.openSig, Spec.GcmSiv.openPre, Proof.AesGcmSiv.openRoundsPost,
+    Spec.GcmSiv.openLeak, X86_64.abi, X86_64.argRegs] [openFrameSat, sealSat] using openFrameSat
 
 theorem openFrameSat_pre : ∃ s, (Proof.AesGcmSiv.openRoundsContract X86_64.abi 3856).pre s := by
   implies_sat [Proof.AesGcmSiv.openRoundsContract, Spec.GcmSiv.openSig, Spec.GcmSiv.openPre, Proof.AesGcmSiv.openRoundsPost,
@@ -275,14 +285,14 @@ theorem openFrameSat_pre : ∃ s, (Proof.AesGcmSiv.openRoundsContract X86_64.abi
 
 theorem open_framed :
     Verified X86_64.target (Impl.StackScratch.X86_64.withStackArgScratch 3848 2 («open» v.callees ⟨eb.enc.name, eb.enc.code⟩ wide))
-      (Proof.AesGcmSiv.openRoundsContract X86_64.abi 3856) :=
+      (Proof.AesGcmSiv.openRoundsContract X86_64.abi 3864) :=
   X86_64.Verified.stackArgScratch (hpostOut := openPostOut_local _) (sig := Spec.GcmSiv.openSig) (nm := "work") (e := .u64)
     (n := 477) (pre := Spec.GcmSiv.openPre X86_64.abi.ptrBits)
-    (post := Proof.AesGcmSiv.openRoundsPost X86_64.abi.ptrBits) (wa := true) (stack := 8)
+    (post := Proof.AesGcmSiv.openRoundsPost X86_64.abi.ptrBits) (wa := true) (stack := 16)
     (leak := some (Spec.GcmSiv.openLeak X86_64.abi.ptrBits)) (bytes := 3848)
     (Proof.AesGcmSiv.Verified.of_openScratch (open_verified v eb wide))
     (by decide) (by decide) (by decide) (open_spSafe v eb wide) (open_xdepth v eb wide) (openPre_local _)
-    (openPost_local _) openFrameSat_pre (hleak := openLeak_local _)
+    (openPost_local _) openFrameSat_pre16 (hleak := openLeak_local _)
 
 end VG.Proof.AesGcmSiv.X86_64
 
@@ -556,7 +566,7 @@ abbrev openWith (v : GcmImpl) (wide : Bool) (lp : Option Impl.AesGcmSiv.X86_64St
 
 theorem sealWith_framed (v : GcmImpl) (wide : Bool) :
     Verified X86_64.target (Impl.StackScratch.X86_64.withStackArgScratch 3848 2 (sealWith v wide (loopsOf v)))
-      (Proof.AesGcmSiv.sealRoundsContract X86_64.abi 3856) := by
+      (Proof.AesGcmSiv.sealRoundsContract X86_64.abi (Impl.AesGcmSiv.X86_64.Fn.softStack (loopsOf v))) := by
   cases h : loopsOf v with
   | some lp => exact sealS_framed v (ecbOf v) wide (loopsOf_ok v h).1 (loopsOf_ok v h).2
   | none => exact seal_framed v (ecbOf v) wide
@@ -569,7 +579,7 @@ theorem sealWith_spSafe (v : GcmImpl) (wide : Bool) :
 
 theorem openWith_framed (v : GcmImpl) (wide : Bool) :
     Verified X86_64.target (Impl.StackScratch.X86_64.withStackArgScratch 3848 2 (openWith v wide (loopsOf v)))
-      (Proof.AesGcmSiv.openRoundsContract X86_64.abi 3856) := by
+      (Proof.AesGcmSiv.openRoundsContract X86_64.abi (Impl.AesGcmSiv.X86_64.Fn.softStack (loopsOf v))) := by
   cases h : loopsOf v with
   | some lp => exact openS_framed v (ecbOf v) wide (loopsOf_ok v h).1 (loopsOf_ok v h).2
   | none => exact open_framed v (ecbOf v) wide
@@ -608,11 +618,11 @@ def wideOpenCode (v : GcmImpl) : Prog X86_64.isa := openWith v true (loopsOf v)
 
 theorem wideSeal_framed (v : GcmImpl) :
     Verified X86_64.target (Impl.StackScratch.X86_64.withStackArgScratch 3848 2 (wideSealCode v))
-      (Proof.AesGcmSiv.sealRoundsContract X86_64.abi 3856) := sealWith_framed v true
+      (Proof.AesGcmSiv.sealRoundsContract X86_64.abi (Impl.AesGcmSiv.X86_64.Fn.softStack (loopsOf v))) := sealWith_framed v true
 
 theorem wideOpen_framed (v : GcmImpl) :
     Verified X86_64.target (Impl.StackScratch.X86_64.withStackArgScratch 3848 2 (wideOpenCode v))
-      (Proof.AesGcmSiv.openRoundsContract X86_64.abi 3856) := openWith_framed v true
+      (Proof.AesGcmSiv.openRoundsContract X86_64.abi (Impl.AesGcmSiv.X86_64.Fn.softStack (loopsOf v))) := openWith_framed v true
 
 theorem wideSeal_spSafe (v : GcmImpl) : (wideSealCode v).all (fun i => !X86_64.isa.writesSp i) = true :=
   sealWith_spSafe v true
@@ -703,10 +713,10 @@ theorem bySize_verified {k : Contract isa} {wide narrow : Prog isa}
       fun _ => hpub s u₀ s' u₀' hS hS' hq, fun _ => hpub s u₀ s' u₀' hS hS' hq⟩
 
 /-- `seal` by the lengths, from its code with and without the AVX2 copies. -/
-theorem seal_bySize {wide narrow : Prog isa}
-    (hw : Verified X86_64.target wide (Proof.AesGcmSiv.sealRoundsContract X86_64.abi 3856))
-    (hn : Verified X86_64.target narrow (Proof.AesGcmSiv.sealRoundsContract X86_64.abi 3856)) :
-    Verified X86_64.target (bySize wide narrow) (Proof.AesGcmSiv.sealRoundsContract X86_64.abi 3856) := by
+theorem seal_bySize {wide narrow : Prog isa} {st : Nat}
+    (hw : Verified X86_64.target wide (Proof.AesGcmSiv.sealRoundsContract X86_64.abi st))
+    (hn : Verified X86_64.target narrow (Proof.AesGcmSiv.sealRoundsContract X86_64.abi st)) :
+    Verified X86_64.target (bySize wide narrow) (Proof.AesGcmSiv.sealRoundsContract X86_64.abi st) := by
   refine bySize_verified hw hn (fun s hs => ?_) (fun s u h hs => ?_) (fun s u s' h q => ?_)
     (fun s u s' u' h h' q => ?_) (fun s s' q => ?_)
   · sig_pre [Proof.AesGcmSiv.sealRoundsContract, Spec.GcmSiv.sealSig, Spec.GcmSiv.sealPre, X86_64.abi,
@@ -738,10 +748,10 @@ theorem seal_bySize {wide narrow : Prog isa}
     exact ⟨by simpa [List.getD, List.range, List.range.loop] using h6, h8, hsp⟩
 
 /-- `open` by the lengths, from its code with and without the AVX2 copies. -/
-theorem open_bySize {wide narrow : Prog isa}
-    (hw : Verified X86_64.target wide (Proof.AesGcmSiv.openRoundsContract X86_64.abi 3856))
-    (hn : Verified X86_64.target narrow (Proof.AesGcmSiv.openRoundsContract X86_64.abi 3856)) :
-    Verified X86_64.target (bySize wide narrow) (Proof.AesGcmSiv.openRoundsContract X86_64.abi 3856) := by
+theorem open_bySize {wide narrow : Prog isa} {st : Nat}
+    (hw : Verified X86_64.target wide (Proof.AesGcmSiv.openRoundsContract X86_64.abi st))
+    (hn : Verified X86_64.target narrow (Proof.AesGcmSiv.openRoundsContract X86_64.abi st)) :
+    Verified X86_64.target (bySize wide narrow) (Proof.AesGcmSiv.openRoundsContract X86_64.abi st) := by
   refine bySize_verified hw hn (fun s hs => ?_) (fun s u h hs => ?_) (fun s u s' h q => ?_)
     (fun s u s' u' h h' q => ?_) (fun s s' q => ?_)
   · sig_pre [Proof.AesGcmSiv.openRoundsContract, Spec.GcmSiv.openSig, Spec.GcmSiv.openPre, X86_64.abi,
@@ -807,14 +817,14 @@ def avx2OpenCode (v : GcmImpl) : Prog isa :=
   Impl.AesGcmSiv.X86_64.Fn.openAvx2Code v.callees (ecbFn v) (sivWide v) (loopsOf v)
 
 theorem avx2Seal_verified (v : GcmImpl) :
-    Verified X86_64.target (avx2SealCode v) (Proof.AesGcmSiv.sealRoundsContract X86_64.abi 3856) := by
+    Verified X86_64.target (avx2SealCode v) (Proof.AesGcmSiv.sealRoundsContract X86_64.abi (Impl.AesGcmSiv.X86_64.Fn.softStack (loopsOf v))) := by
   unfold avx2SealCode Impl.AesGcmSiv.X86_64.Fn.sealAvx2Code
   split
   · exact wideSeal_framed v
   · exact seal_bySize (wideSeal_framed v) (sealWith_framed v false)
 
 theorem avx2Open_verified (v : GcmImpl) :
-    Verified X86_64.target (avx2OpenCode v) (Proof.AesGcmSiv.openRoundsContract X86_64.abi 3856) := by
+    Verified X86_64.target (avx2OpenCode v) (Proof.AesGcmSiv.openRoundsContract X86_64.abi (Impl.AesGcmSiv.X86_64.Fn.softStack (loopsOf v))) := by
   unfold avx2OpenCode Impl.AesGcmSiv.X86_64.Fn.openAvx2Code
   split
   · exact wideOpen_framed v
@@ -1006,11 +1016,11 @@ noncomputable def regStubs (lp : Option Loops) : Bool :=
 /-- What they need of the code with a stub of each callee over the loops `lp`, for each `wide`. -/
 noncomputable def softStubs (wide : Bool) (lp : Option Loops) : Bool :=
   (stubSide (withStackArgScratch 3848 2 (Impl.AesGcmSiv.X86_64.Fn.sealCode stubCallees stubEcb wide lp)) (ownLevel wide lp).level
-      (fun _ => 0) 3856 [] &&
+      (fun _ => 0) (Impl.AesGcmSiv.X86_64.Fn.softStack lp) [] &&
     stubSide (withStackArgScratch 3848 2 (Impl.AesGcmSiv.X86_64.Fn.openCode stubCallees stubEcb wide lp)) (ownLevel wide lp).level
-      (fun _ => 0) 3856 []) &&
-  (stubSide (Impl.AesGcmSiv.X86_64.Fn.sealAvx2Code stubCallees stubEcb wide lp) (ownLevel true lp).level (fun _ => 0) 3856 [] &&
-    stubSide (Impl.AesGcmSiv.X86_64.Fn.openAvx2Code stubCallees stubEcb wide lp) (ownLevel true lp).level (fun _ => 0) 3856 [])
+      (fun _ => 0) (Impl.AesGcmSiv.X86_64.Fn.softStack lp) []) &&
+  (stubSide (Impl.AesGcmSiv.X86_64.Fn.sealAvx2Code stubCallees stubEcb wide lp) (ownLevel true lp).level (fun _ => 0) (Impl.AesGcmSiv.X86_64.Fn.softStack lp) [] &&
+    stubSide (Impl.AesGcmSiv.X86_64.Fn.openAvx2Code stubCallees stubEcb wide lp) (ownLevel true lp).level (fun _ => 0) (Impl.AesGcmSiv.X86_64.Fn.softStack lp) [])
 
 /-- All of them, in one evaluation: the functions share most of their code. -/
 theorem stubs_all :
@@ -1026,13 +1036,13 @@ theorem stubs_ok (v : GcmImpl) (wide : Bool) :
       stubSide (withStackArgScratch 776 2 (Impl.AesGcmSiv.X86_64.Fn.regOpenCode (loopsOf v))) (regLevel (loopsOf v)).level (fun _ => 0)
         784 [] = true) ∧
     (stubSide (withStackArgScratch 3848 2 (Impl.AesGcmSiv.X86_64.Fn.sealCode stubCallees stubEcb wide (loopsOf v)))
-        (ownLevel wide (loopsOf v)).level (fun _ => 0) 3856 [] = true ∧
+        (ownLevel wide (loopsOf v)).level (fun _ => 0) (Impl.AesGcmSiv.X86_64.Fn.softStack (loopsOf v)) [] = true ∧
       stubSide (withStackArgScratch 3848 2 (Impl.AesGcmSiv.X86_64.Fn.openCode stubCallees stubEcb wide (loopsOf v)))
-        (ownLevel wide (loopsOf v)).level (fun _ => 0) 3856 [] = true) ∧
+        (ownLevel wide (loopsOf v)).level (fun _ => 0) (Impl.AesGcmSiv.X86_64.Fn.softStack (loopsOf v)) [] = true) ∧
     (stubSide (Impl.AesGcmSiv.X86_64.Fn.sealAvx2Code stubCallees stubEcb wide (loopsOf v)) (ownLevel true (loopsOf v)).level (fun _ => 0)
-        3856 [] = true ∧
+        (Impl.AesGcmSiv.X86_64.Fn.softStack (loopsOf v)) [] = true ∧
       stubSide (Impl.AesGcmSiv.X86_64.Fn.openAvx2Code stubCallees stubEcb wide (loopsOf v)) (ownLevel true (loopsOf v)).level (fun _ => 0)
-        3856 [] = true) := by
+        (Impl.AesGcmSiv.X86_64.Fn.softStack (loopsOf v)) [] = true) := by
   have h := stubs_all (loopsOf v) (by rcases loopsOf_cases v with h | h | h <;> rw [h] <;> simp)
   simp only [regStubs, softStubs, Bool.and_eq_true] at h
   cases wide
@@ -1083,6 +1093,11 @@ theorem openReg_spSafeFn (v : GcmImpl) :
       (fun i => !VG.X86_64.isa.writesSp i) = true :=
   scrubKs_spSafe (regOpen_sp v)
 
+/-- What the cleanup needs of the stack of `seal` and `open` over callees. -/
+theorem softStack_litSide (lp : Option Loops) (rb : Nat) (h : rb = 0 ∨ rb = 32 := by decide) :
+    litSide (Impl.AesGcmSiv.X86_64.Fn.softStack lp) rb = true := by
+  rcases h with rfl | rfl <;> cases lp <;> simp only [Impl.AesGcmSiv.X86_64.Fn.softStack] <;> decide
+
 /-! ## Over the callees -/
 
 /-- `seal`'s code over the callees, in its frame, is its code over a stub of
@@ -1120,17 +1135,17 @@ and returns without secret residue. -/
 theorem sealSoft_scrubbed (v : GcmImpl) (wide : Bool) :
     VerifiedScrubbed target
       (Impl.AesGcmSiv.X86_64.Fn.sealSoft (softLevel v wide (loopsOf v)) v.callees (ecbFn v) wide (loopsOf v))
-      (Spec.GcmSiv.sealApi.contract X86_64.abi 3856) 0 :=
+      (Spec.GcmSiv.sealApi.contract X86_64.abi (Impl.AesGcmSiv.X86_64.Fn.softStack (loopsOf v))) 0 :=
   verifiedScrubbedAllFill (api := Spec.GcmSiv.sealApi) (ks := (ownLevel wide (loopsOf v)).level)
     (n := fun _ => 0)
     (a := withStackArgScratch 3848 2 (Impl.AesGcmSiv.X86_64.Fn.sealCode stubCallees stubEcb wide (loopsOf v)))
     { suffix := v.suffix
       code := withStackArgScratch 3848 2 (sealWith v wide (loopsOf v))
-      stack := 3856
+      stack := Impl.AesGcmSiv.X86_64.Fn.softStack (loopsOf v)
       verified := Proof.AesGcmSiv.seal_keyed (sealWith_framed v wide)
       spSafe := X86_64.withStackArgScratch_spSafe (sealWith_spSafe v wide) }
     _ (sealOut _) (seal_fill v wide) (softLevel_le v wide (loopsOf v)).2.2.2.2 (Nat.le_refl _)
-    (ha := (stubs_ok v wide).2.1.1)
+    (hl := softStack_litSide _ _) (ha := (stubs_ok v wide).2.1.1)
 
 theorem sealSoft_spSafeFn (v : GcmImpl) (wide : Bool) :
     (Impl.AesGcmSiv.X86_64.Fn.sealSoft (softLevel v wide (loopsOf v)) v.callees (ecbFn v) wide (loopsOf v)).all
@@ -1141,17 +1156,17 @@ theorem sealSoft_spSafeFn (v : GcmImpl) (wide : Bool) :
 theorem openSoft_scrubbed (v : GcmImpl) (wide : Bool) :
     VerifiedScrubbed target
       (Impl.AesGcmSiv.X86_64.Fn.openSoft (softLevel v wide (loopsOf v)) v.callees (ecbFn v) wide (loopsOf v))
-      (Spec.GcmSiv.openApi.contract X86_64.abi 3856) 32 :=
+      (Spec.GcmSiv.openApi.contract X86_64.abi (Impl.AesGcmSiv.X86_64.Fn.softStack (loopsOf v))) 32 :=
   verifiedScrubbedAllFill (api := Spec.GcmSiv.openApi) (ks := (ownLevel wide (loopsOf v)).level)
     (n := fun _ => 0)
     (a := withStackArgScratch 3848 2 (Impl.AesGcmSiv.X86_64.Fn.openCode stubCallees stubEcb wide (loopsOf v)))
     { suffix := v.suffix
       code := withStackArgScratch 3848 2 (openWith v wide (loopsOf v))
-      stack := 3856
+      stack := Impl.AesGcmSiv.X86_64.Fn.softStack (loopsOf v)
       verified := Proof.AesGcmSiv.open_keyed (openWith_framed v wide)
       spSafe := X86_64.withStackArgScratch_spSafe (openWith_spSafe v wide) }
     _ (@openOut _) (open_fill v wide) (softLevel_le v wide (loopsOf v)).2.2.2.2 (Nat.le_refl _)
-    (ha := (stubs_ok v wide).2.1.2)
+    (hl := softStack_litSide _ _) (ha := (stubs_ok v wide).2.1.2)
 
 theorem openSoft_spSafeFn (v : GcmImpl) (wide : Bool) :
     (Impl.AesGcmSiv.X86_64.Fn.openSoft (softLevel v wide (loopsOf v)) v.callees (ecbFn v) wide (loopsOf v)).all
@@ -1184,17 +1199,17 @@ and returns without secret residue. -/
 theorem sealAvx2_scrubbed (v : GcmImpl) :
     VerifiedScrubbed target
       (Impl.AesGcmSiv.X86_64.Fn.sealAvx2 (softLevel v true (loopsOf v)) v.callees (ecbFn v) (sivWide v) (loopsOf v))
-      (Spec.GcmSiv.sealApi.contract X86_64.abi 3856) 0 :=
+      (Spec.GcmSiv.sealApi.contract X86_64.abi (Impl.AesGcmSiv.X86_64.Fn.softStack (loopsOf v))) 0 :=
   verifiedScrubbedAllFill (api := Spec.GcmSiv.sealApi) (ks := (ownLevel true (loopsOf v)).level)
     (n := fun _ => 0)
     (a := Impl.AesGcmSiv.X86_64.Fn.sealAvx2Code stubCallees stubEcb (sivWide v) (loopsOf v))
     { suffix := v.suffix ++ "_avx2"
       code := avx2SealCode v
-      stack := 3856
+      stack := Impl.AesGcmSiv.X86_64.Fn.softStack (loopsOf v)
       verified := Proof.AesGcmSiv.seal_keyed (avx2Seal_verified v)
       spSafe := avx2Seal_spSafe v }
     _ (sealOut _) (sealAvx2_fill v) (softLevel_le v true (loopsOf v)).2.2.2.2 (Nat.le_refl _)
-    (ha := (stubs_ok v (sivWide v)).2.2.1)
+    (hl := softStack_litSide _ _) (ha := (stubs_ok v (sivWide v)).2.2.1)
 
 theorem sealAvx2_spSafeFn (v : GcmImpl) :
     (Impl.AesGcmSiv.X86_64.Fn.sealAvx2 (softLevel v true (loopsOf v)) v.callees (ecbFn v) (sivWide v) (loopsOf v)).all
@@ -1205,17 +1220,17 @@ theorem sealAvx2_spSafeFn (v : GcmImpl) :
 theorem openAvx2_scrubbed (v : GcmImpl) :
     VerifiedScrubbed target
       (Impl.AesGcmSiv.X86_64.Fn.openAvx2 (softLevel v true (loopsOf v)) v.callees (ecbFn v) (sivWide v) (loopsOf v))
-      (Spec.GcmSiv.openApi.contract X86_64.abi 3856) 32 :=
+      (Spec.GcmSiv.openApi.contract X86_64.abi (Impl.AesGcmSiv.X86_64.Fn.softStack (loopsOf v))) 32 :=
   verifiedScrubbedAllFill (api := Spec.GcmSiv.openApi) (ks := (ownLevel true (loopsOf v)).level)
     (n := fun _ => 0)
     (a := Impl.AesGcmSiv.X86_64.Fn.openAvx2Code stubCallees stubEcb (sivWide v) (loopsOf v))
     { suffix := v.suffix ++ "_avx2"
       code := avx2OpenCode v
-      stack := 3856
+      stack := Impl.AesGcmSiv.X86_64.Fn.softStack (loopsOf v)
       verified := Proof.AesGcmSiv.open_keyed (avx2Open_verified v)
       spSafe := avx2Open_spSafe v }
     _ (@openOut _) (openAvx2_fill v) (softLevel_le v true (loopsOf v)).2.2.2.2 (Nat.le_refl _)
-    (ha := (stubs_ok v (sivWide v)).2.2.2)
+    (hl := softStack_litSide _ _) (ha := (stubs_ok v (sivWide v)).2.2.2)
 
 theorem openAvx2_spSafeFn (v : GcmImpl) :
     (Impl.AesGcmSiv.X86_64.Fn.openAvx2 (softLevel v true (loopsOf v)) v.callees (ecbFn v) (sivWide v) (loopsOf v)).all

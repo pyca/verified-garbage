@@ -8,6 +8,7 @@ meta import VerifiedGarbage.Proof.AesGcmSiv.X86_64.Entry
 meta import VerifiedGarbage.Proof.Framework.X86_64.Narrow
 meta import VerifiedGarbage.Proof.AesGcmSiv.X86_64.Fn
 import VerifiedGarbage.Proof.Framework.RelCTAssoc
+import VerifiedGarbage.Proof.Framework.X86_64.CallBody
 import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
 meta import VerifiedGarbage.Proof.Framework.RelCTAssoc
 meta import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
@@ -1166,6 +1167,57 @@ theorem polyval_st (v : GcmImpl) (wide : Bool) {K W SP : Addr} (L : Lay K W SP) 
       · exact L.w_w (.inl (by decide)) (by decide) (by decide)
       · exact (L.stk_w' (by decide)).symm) ((Po.frame.sub (polyR_mutW W SP)).sub (mutW_mut W SP D n)) Po.rd Po.wr
 
+/-! ### `polyval`, called -/
+
+/-- A run between the pieces, from where `polyval`'s call leaves it: its
+buffers as `polyval` sees them, below its return address. -/
+theorem Bufs.call {K W SP : Addr} {R : Nat} {N A D : Addr} {al n : Nat} {t : State}
+    (h : Bufs K W SP R N A D al n t) (L16 : Lay16 K W SP) (hA16 : (below SP 16).Disjoint ⟨A, al⟩)
+    (hD16 : (below SP 16).Disjoint ⟨D, n⟩) : Bufs K W (SP - 8) R N A D al n t.callEntry := by
+  have fE : Frame [below SP 8] t.mem t.callEntry.mem := by
+    rw [State.callEntry_mem, h.one.env.rsp]
+    exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Region.contains_self _ _)
+  exact ⟨⟨h.one.env.call, slots_mut L16.lay h.data.w (fE.sub fun r hr => by
+      simp only [List.mem_singleton] at hr; subst hr; exact ⟨_, by mem_lit, fun _ h => h⟩) h.one.sl,
+    by rw [State.callEntry_wr]; exact h.one.wr⟩,
+    h.aad.call hA16 (State.callEntry_rd _) (State.callEntry_wr _), h.data.call hD16 (State.callEntry_rd _) (State.callEntry_wr _)⟩
+
+/-- `polyval`, called, in two runs with the same public arguments. -/
+theorem polyvalCall_rel (v : GcmImpl) (wide : Bool) {K W SP : Addr} (L16 : Lay16 K W SP) {R : Nat} {N A D : Addr}
+    {al n : Nat} (hA16 : (below SP 16).Disjoint ⟨A, al⟩) (hD16 : (below SP 16).Disjoint ⟨D, n⟩)
+    (hDW : (⟨D, n⟩ : Region).Disjoint ⟨W, 3816⟩) (hn : n ≤ 2 ^ 64) (hal : al < 2 ^ 64) (hn' : n < 2 ^ 64)
+    {P : State → State → Prop}
+    (hP : ∀ t₁ t₂, P t₁ t₂ → Bufs K W SP R N A D al n t₁ ∧ Bufs K W SP R N A D al n t₂) :
+    RelCT isa P (polyvalCall v.callees wide) fun _ _ => True := by
+  unfold polyvalCall
+  exact RelCT.callBody (polyval_rel v wide L16.call hDW hn hal hn'
+    (P := fun a b => Bufs K W (SP - 8) R N A D al n a ∧ Bufs K W (SP - 8) R N A D al n b) fun _ _ h => h)
+    (fun _ _ h => ⟨(hP _ _ h).1.call L16 hA16 hD16, (hP _ _ h).2.call L16 hA16 hD16⟩)
+    fun _ _ h => by rw [(hP _ _ h).1.one.env.rsp, (hP _ _ h).2.one.env.rsp]
+
+theorem ArgT.mut16 {W SP D T : Addr} {n : Nat} {s s' : State} (h : ArgT W SP D n T s)
+    (hf : Frame (mutR16 W SP D n) s.mem s'.mem) (hrd : s'.rd = s.rd) (hwr : s'.wr = s.wr) : ArgT W SP D n T s' :=
+  ⟨by rw [argT_kept16 (hf.sub fun r hr => ⟨r, List.mem_cons_of_mem _ hr, fun _ h => h⟩) h.w h.d, h.val],
+    by rw [hrd, hwr]; exact h.rd, h.w, h.d, h.tb, by rw [hrd, hwr]; exact h.trd⟩
+
+theorem polyvalCall_st (v : GcmImpl) (wide : Bool) {K W SP : Addr} {R : Nat} {N A D T : Addr} {al n : Nat}
+    (B : Stk16 K W SP N A D T al n) {t : State} (h : StK K W SP R N A D al n T t) :
+    WP isa (polyvalCall v.callees wide) t (St K W SP R N A D al n T) :=
+  WP.mono (polyvalCall_ok v wide B.lay h.1.bufs.one.env h.1.bufs.one.sl h.1.bufs.aad h.1.bufs.data h.1.nonce
+      B.ab B.db B.nb h.2.1 h.2.2)
+    fun _ Po => ⟨⟨⟨Po.env, h.1.bufs.one.sl.of_frame Po.frame (fun q hq => by
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
+        rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+        · exact (B.lay.stk_w.sub_right (Lay.wSub (by decide))).symm
+        · exact B.lay.lay.w_w (.inr (by decide)) (by decide) (by decide)
+        · exact B.lay.lay.w_w (.inr (by decide)) (by decide) (by decide)
+        · exact B.lay.lay.w_w (.inr (by decide)) (by decide) (by decide)
+        · exact B.lay.lay.w_w (.inl (by decide)) (by decide) (by decide)
+        · exact B.lay.lay.w_w (.inl (by decide)) (by decide) (by decide)
+        · exact (B.lay.lay.stk_w' (by decide)).symm), Po.wr.trans h.1.bufs.one.wr⟩,
+      h.1.bufs.aad.of_eq Po.rd Po.wr, h.1.bufs.data.of_eq Po.rd Po.wr⟩, h.1.nonce.of_eq Po.rd Po.wr,
+      h.1.argT.mut16 ((Po.frame.sub (polyR_mutW16 W SP)).sub (mutW16_mut W SP D n)) Po.rd Po.wr⟩
+
 theorem tag_st (v : GcmImpl) {K W SP : Addr} (L : Lay K W SP) {R : Nat} (hR : R = 10 ∨ R = 14) {N A D T : Addr}
     {al n : Nat} {o : Nat} (ho : o = 0 ∨ o = 128) {t : State} (h : St K W SP R N A D al n T t) :
     WP isa (tag v.callees o) t (St K W SP R N A D al n T) :=
@@ -1392,19 +1444,20 @@ theorem entry_seal_pub {s₀ s₀' : State} (hp' : sealPre s₀') (hq : onePub s
 
 /-- `seal` after its entry, up to the copy of the tag. -/
 abbrev sealFront (v : GcmImpl) (eb : Proof.Aes.X86_64.BlocksImpl) (wide : Bool) : Prog isa :=
-  .seq (.seq (.seq (.seq (keysS ⟨eb.enc.name, eb.enc.code⟩) (polyval v.callees wide)) (expand v.callees))
+  .seq (.seq (.seq (.seq (keysS ⟨eb.enc.name, eb.enc.code⟩) (polyvalCall v.callees wide)) (expand v.callees))
     (tag v.callees tagO)) (crypt v.callees ⟨eb.enc.name, eb.enc.code⟩ wide)
 
 theorem sealFront_st (v : GcmImpl) (eb : Proof.Aes.X86_64.BlocksImpl) (wide : Bool) {K W SP : Addr} (L : Lay K W SP) {R : Nat} (hR : R = 10 ∨ R = 14)
-    {N A D T : Addr} {al n : Nat} {t : State} (h : St K W SP R N A D al n T t) :
+    {N A D T : Addr} {al n : Nat} (B : Stk16 K W SP N A D T al n) {t : State} (h : St K W SP R N A D al n T t) :
     WP isa (sealFront v eb wide) t (St K W SP R N A D al n T) :=
   WP.seq (WP.mono (WP.seq (WP.mono (WP.seq (WP.mono (WP.seq (WP.mono (keysS_st eb L hR h)
-    fun _ h => polyval_st v wide L h)) fun _ h => expand_st v L hR h))
+    fun _ h => polyvalCall_st v wide B h)) fun _ h => expand_st v L hR h))
     fun _ h => tag_st v L hR (by decide) h)) fun _ h => crypt_st0 v eb wide L hR h)
 
 /-- `sealFront`, in two runs. -/
 theorem sealFront_rel (v : GcmImpl) (eb : Proof.Aes.X86_64.BlocksImpl) (wide : Bool) {K W SP : Addr} (L : Lay K W SP) {R : Nat} (hR : R = 10 ∨ R = 14)
-    {N A D T : Addr} {al n : Nat} (hDW : (⟨D, n⟩ : Region).Disjoint ⟨W, 3816⟩) (hn : n ≤ 2 ^ 64) (hal : al < 2 ^ 64)
+    {N A D T : Addr} {al n : Nat} (B : Stk16 K W SP N A D T al n) (hDW : (⟨D, n⟩ : Region).Disjoint ⟨W, 3816⟩)
+    (hn : n ≤ 2 ^ 64) (hal : al < 2 ^ 64)
     (hn' : n < 2 ^ 64) {P : State → State → Prop}
     (hP : ∀ t₁ t₂, P t₁ t₂ → St K W SP R N A D al n T t₁ ∧ St K W SP R N A D al n T t₂) :
     RelCT isa P (sealFront v eb wide) fun t₁ t₂ => True ∧ St K W SP R N A D al n T t₁ ∧ St K W SP R N A D al n T t₂ := by
@@ -1412,10 +1465,10 @@ theorem sealFront_rel (v : GcmImpl) (eb : Proof.Aes.X86_64.BlocksImpl) (wide : B
       ⟨(hP _ _ h).2.bufs.one, (hP _ _ h).2.nonce⟩⟩).wp
     (F₁ := StK K W SP R N A D al n T) (F₂ := StK K W SP R N A D al n T)
     fun t₁ t₂ h => ⟨keysS_st eb L hR (hP _ _ h).1, keysS_st eb L hR (hP _ _ h).2⟩
-  have r₂ := (polyval_rel v wide L hDW hn hal hn' (P := fun t₁ t₂ => True ∧ StK K W SP R N A D al n T t₁ ∧
+  have r₂ := (polyvalCall_rel v wide B.lay B.ab B.db hDW hn hal hn' (P := fun t₁ t₂ => True ∧ StK K W SP R N A D al n T t₁ ∧
       StK K W SP R N A D al n T t₂) fun t₁ t₂ h => ⟨h.2.1.1.bufs, h.2.2.1.bufs⟩).wp
     (F₁ := St K W SP R N A D al n T) (F₂ := St K W SP R N A D al n T)
-    fun t₁ t₂ h => ⟨polyval_st v wide L h.2.1, polyval_st v wide L h.2.2⟩
+    fun t₁ t₂ h => ⟨polyvalCall_st v wide B h.2.1, polyvalCall_st v wide B h.2.2⟩
   have r₂' := (expand_rel v L hR hDW hn (P := fun t₁ t₂ => True ∧ St K W SP R N A D al n T t₁ ∧
       St K W SP R N A D al n T t₂) fun t₁ t₂ h => ⟨h.2.1.bufs.one, h.2.2.bufs.one⟩).wp
     (F₁ := St K W SP R N A D al n T) (F₂ := St K W SP R N A D al n T)
@@ -1434,10 +1487,12 @@ theorem tagOut_check : ∃ hc, (taint.check (Taint.ofRegs [.rcx, .r15]) (.block 
     true := ⟨_, by taint_decide⟩
 
 /-- `vg_aes_gcm_siv_seal`, in two runs with the same public arguments. -/
-theorem seal_rel (v : GcmImpl) (eb : Proof.Aes.X86_64.BlocksImpl) (wide : Bool) {s₀ s₀' : State} (hp : sealPre s₀) (hp' : sealPre s₀') (hq : onePub s₀ s₀') :
+theorem seal_rel (v : GcmImpl) (eb : Proof.Aes.X86_64.BlocksImpl) (wide : Bool) {s₀ s₀' : State} (hp : sealPre s₀)
+    (h16 : lay16 s₀) (hp' : sealPre s₀') (hq : onePub s₀ s₀') :
     RelCT isa (fun s₁ s₂ => s₁ = s₀ ∧ s₂ = s₀') («seal» v.callees ⟨eb.enc.name, eb.enc.code⟩ wide) fun _ _ => True := by
   have Ar := (args_of_seal hp).1.1
   have L := Ar.lay
+  have B := stk16_of L h16
   refine RelCT.seq (entry_rel (pub_regs hq) (hq.2.2.2.2.2.2.2 2 (by decide)) (argW_in Ar rfl)
     (argW_in (args_of_seal hp').1.1 rfl) (entry_seal hp) (entry_seal_pub hp' hq)) ?_
   refine RelCT.assoc (RelCT.assoc (RelCT.assoc (RelCT.assoc ?_)))
@@ -1449,7 +1504,7 @@ theorem seal_rel (v : GcmImpl) (eb : Proof.Aes.X86_64.BlocksImpl) (wide : Bool) 
       SealIn (s₀.gpr .rdi) (arg s₀ 2) (s₀.gpr .rsp) (s₀.gpr .rsi).toNat (s₀.gpr .rdx) (s₀.gpr .rcx) (s₀.gpr .r9)
         (s₀.gpr .r8).toNat (arg s₀ 0).toNat (arg s₀ 1) s₂)
     [⟨arg s₀ 1, 16⟩] [⟨s₀.gpr .r9, (arg s₀ 0).toNat⟩, ⟨arg s₀ 2, 3816⟩]
-    (sealFront_rel v eb wide L Ar.rounds Ar.data.w hn Ar.aad.lt Ar.data.lt
+    (sealFront_rel v eb wide L Ar.rounds B Ar.data.w hn Ar.aad.lt Ar.data.lt
       fun _ _ h => by obtain ⟨_, _, hp, rfl, rfl⟩ := h; exact ⟨hp.2.1.2, hp.2.2.2⟩)
     fun s₁ s₂ h => by
       have hc : ∀ {s : State}, s.wr = [⟨s₀.gpr .r9, (arg s₀ 0).toNat⟩, ⟨arg s₀ 1, 16⟩, ⟨arg s₀ 2, 3816⟩] →
@@ -1460,8 +1515,8 @@ theorem seal_rel (v : GcmImpl) (eb : Proof.Aes.X86_64.BlocksImpl) (wide : Bool) 
           simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hr ⊢ <;>
           rcases hr with h | h | h <;> simp [h]
       obtain ⟨_, ⟨hw₁, p₁⟩, ⟨hw₂, p₂⟩⟩ := h
-      obtain ⟨t₁, u₁, e₁, -⟩ := sealFront_st v eb wide L Ar.rounds p₁
-      obtain ⟨t₂, u₂, e₂, -⟩ := sealFront_st v eb wide L Ar.rounds p₂
+      obtain ⟨t₁, u₁, e₁, -⟩ := sealFront_st v eb wide L Ar.rounds B p₁
+      obtain ⟨t₂, u₂, e₂, -⟩ := sealFront_st v eb wide L Ar.rounds B p₂
       exact ⟨⟨(hc hw₁).1, (hc hw₁).2, t₁, u₁, e₁⟩, ⟨(hc hw₂).1, (hc hw₂).2, t₂, u₂, e₂⟩⟩
   exact RelCT.seq front (rel_loadT (l := tagOut.tail ++ restore) (fun _ _ h => by
     obtain ⟨_, _, ⟨-, m₁, m₂⟩, ⟨g₁, h₁, c₁⟩, ⟨g₂, h₂, c₂⟩⟩ := h
@@ -1552,10 +1607,10 @@ theorem mask_st {K W SP : Addr} {R : Nat} {N A D T : Addr} {al n : Nat} {t : Sta
 
 /-- `open` after its entry, in two runs. -/
 theorem openBody_rel (v : GcmImpl) (eb : Proof.Aes.X86_64.BlocksImpl) (wide : Bool) {K W SP : Addr} (L : Lay K W SP) {R : Nat} (hR : R = 10 ∨ R = 14) {N A D T : Addr}
-    {al n : Nat} (hDW : (⟨D, n⟩ : Region).Disjoint ⟨W, 3816⟩) (hn : n ≤ 2 ^ 64) (hal : al < 2 ^ 64) (hn' : n < 2 ^ 64)
+    {al n : Nat} (B : Stk16 K W SP N A D T al n) (hDW : (⟨D, n⟩ : Region).Disjoint ⟨W, 3816⟩) (hn : n ≤ 2 ^ 64) (hal : al < 2 ^ 64) (hn' : n < 2 ^ 64)
     {P : State → State → Prop}
     (hP : ∀ t₁ t₂, P t₁ t₂ → St K W SP R N A D al n T t₁ ∧ St K W SP R N A D al n T t₂) :
-    RelCT isa P (.seq (.block recv) (.seq (keys v.callees ⟨eb.enc.name, eb.enc.code⟩) (.seq (crypt v.callees ⟨eb.enc.name, eb.enc.code⟩ wide) (.seq (polyval v.callees wide)
+    RelCT isa P (.seq (.block recv) (.seq (keys v.callees ⟨eb.enc.name, eb.enc.code⟩) (.seq (crypt v.callees ⟨eb.enc.name, eb.enc.code⟩ wide) (.seq (polyvalCall v.callees wide)
       (.seq (tag v.callees bO) (.seq (.block Impl.AesGcmSiv.X86_64.cmp) (.seq mask
         (.block (([.mov .rax (.mem (at_ .r15 okO))] : List Instr) ++ restore)))))))))
       fun _ _ => True := by
@@ -1572,10 +1627,10 @@ theorem openBody_rel (v : GcmImpl) (eb : Proof.Aes.X86_64.BlocksImpl) (wide : Bo
       ⟨⟨h.2.1.1.bufs.one, h.2.1.1.bufs.data⟩, ⟨h.2.2.1.bufs.one, h.2.2.1.bufs.data⟩⟩).wp
     (F₁ := StK K W SP R N A D al n T) (F₂ := StK K W SP R N A D al n T)
     fun t₁ t₂ h => ⟨crypt_st v eb wide L hR h.2.1, crypt_st v eb wide L hR h.2.2⟩
-  have r₃ := (polyval_rel v wide L hDW hn hal hn' (P := fun t₁ t₂ => True ∧ StK K W SP R N A D al n T t₁ ∧
+  have r₃ := (polyvalCall_rel v wide B.lay B.ab B.db hDW hn hal hn' (P := fun t₁ t₂ => True ∧ StK K W SP R N A D al n T t₁ ∧
       StK K W SP R N A D al n T t₂) fun t₁ t₂ h => ⟨h.2.1.1.bufs, h.2.2.1.bufs⟩).wp
     (F₁ := St K W SP R N A D al n T) (F₂ := St K W SP R N A D al n T)
-    fun t₁ t₂ h => ⟨polyval_st v wide L h.2.1, polyval_st v wide L h.2.2⟩
+    fun t₁ t₂ h => ⟨polyvalCall_st v wide B h.2.1, polyvalCall_st v wide B h.2.2⟩
   have r₄ := (tag_rel v L hR hDW hn (o := bO) (by decide) (P := fun t₁ t₂ => True ∧ St K W SP R N A D al n T t₁ ∧
       St K W SP R N A D al n T t₂) fun t₁ t₂ h => ⟨h.2.1.bufs.one, h.2.2.bufs.one, fun _ h => nomatch h⟩).wp
     (F₁ := St K W SP R N A D al n T) (F₂ := St K W SP R N A D al n T)
@@ -1594,12 +1649,14 @@ theorem openBody_rel (v : GcmImpl) (eb : Proof.Aes.X86_64.BlocksImpl) (wide : Bo
   exact RelCT.seq r₀ (RelCT.seq r₁ (RelCT.seq r₂ (RelCT.seq r₃ (RelCT.seq r₄ (RelCT.seq r₅ (RelCT.seq r₆ r₇))))))
 
 /-- `vg_aes_gcm_siv_open`, in two runs with the same public arguments. -/
-theorem open_rel (v : GcmImpl) (eb : Proof.Aes.X86_64.BlocksImpl) (wide : Bool) {s₀ s₀' : State} (hp : openPre s₀) (hp' : openPre s₀') (hq : onePub s₀ s₀') :
+theorem open_rel (v : GcmImpl) (eb : Proof.Aes.X86_64.BlocksImpl) (wide : Bool) {s₀ s₀' : State} (hp : openPre s₀)
+    (h16 : lay16 s₀) (hp' : openPre s₀') (hq : onePub s₀ s₀') :
     RelCT isa (fun s₁ s₂ => s₁ = s₀ ∧ s₂ = s₀') («open» v.callees ⟨eb.enc.name, eb.enc.code⟩ wide) fun _ _ => True := by
   have Ar := (args_of_open hp).1.1
   refine RelCT.seq (entry_rel (pub_regs hq) (hq.2.2.2.2.2.2.2 2 (by decide)) (argW_in Ar rfl)
     (argW_in (args_of_open hp').1.1 rfl) (entry_open hp) (entry_open_pub hp' hq)) ?_
-  exact openBody_rel v eb wide Ar.lay Ar.rounds Ar.data.w (Nat.le_of_lt Ar.data.lt) Ar.aad.lt Ar.data.lt
+  exact openBody_rel v eb wide Ar.lay Ar.rounds (stk16_of Ar.lay h16) Ar.data.w (Nat.le_of_lt Ar.data.lt) Ar.aad.lt
+    Ar.data.lt
     fun _ _ h => ⟨h.2.1, h.2.2⟩
 
 end VG.Proof.AesGcmSiv.X86_64

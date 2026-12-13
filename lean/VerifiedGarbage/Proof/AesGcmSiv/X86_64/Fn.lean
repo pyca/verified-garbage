@@ -17,6 +17,8 @@ import VerifiedGarbage.Proof.Framework.RegionsSub
 public import VerifiedGarbage.Proof.AesGcmSiv.X86_64.Absorb
 public import VerifiedGarbage.Proof.GcmSiv.Spec
 import VerifiedGarbage.Proof.Gcm.X86_64.Bits
+import VerifiedGarbage.Proof.Framework.X86_64.CallBody
+import VerifiedGarbage.Proof.Framework.X86_64.Steps
 import VerifiedGarbage.Proof.AesGcm.X86_64.Loops
 
 /-! ### `AesGcmSiv.X86_64.Polyval`, which this module and modules that import it used -/
@@ -697,6 +699,85 @@ theorem polyval_ok (v : GcmImpl) (wide : Bool) {K W SP : Addr} (L : Lay K W SP) 
     exact WP.mono (polyvalOne_ok v wide L E₁ hS₁ (hA.of_eq hrd₁ hwr₁) (hD.of_eq hrd₁ hwr₁) (hN.of_eq hrd₁ hwr₁)
       hsz (by rw [hm₁]; exact hG) (by rw [hm₁]; exact hY)) P
 
+/-- What `polyval`, called, leaves, from `t`: as `PolyPost`, having written
+also the 16 bytes below `SP`, its return address and its calls' stack. -/
+structure PolyPostC (K W SP : Addr) (N A D : Addr) (al n : Nat) (t t' : State) : Prop where
+  env : Env K W SP t'
+  rd : t'.rd = t.rd
+  wr : t'.wr = t.wr
+  frame : Frame (below SP 16 :: polyR W SP) t.mem t'.mem
+  out : GcmSiv.Polyval.PolyvalEq → bytesAt t'.mem (W + BitVec.ofNat 64 96) 16 =
+    Spec.GcmSiv.tagInput (bytesAt t.mem (W + BitVec.ofNat 64 16) 16) (bytesAt t.mem N 12) (bytesAt t.mem D n)
+      (bytesAt t.mem A al)
+
+/-- `polyval`, called (`polyvalCall`): it runs below its return address
+(`Lay16.call`), from where the call leaves the state. -/
+theorem polyvalCall_ok (v : GcmImpl) (wide : Bool) {K W SP : Addr} (L16 : Lay16 K W SP) {t : State}
+    (E : Env K W SP t) {R : Nat} {N A D : Addr} {al n : Nat} (S : Slots W R N A D al n t.mem)
+    (hA : Buf K W SP t A al) (hD : Buf K W SP t D n) (hN : Buf K W SP t N 12)
+    (hA16 : (below SP 16).Disjoint ⟨A, al⟩) (hD16 : (below SP 16).Disjoint ⟨D, n⟩)
+    (hN16 : (below SP 16).Disjoint ⟨N, 12⟩)
+    (hG : Spec.Gcm.blockAt t.mem (W + BitVec.ofNat 64 64) =
+      GcmSiv.Polyval.mulXG (Spec.GcmSiv.ofBytes (bytesAt t.mem (W + BitVec.ofNat 64 16) 16)))
+    (hY : Spec.Gcm.blockAt t.mem (W + BitVec.ofNat 64 80) = 0) :
+    WP isa (polyvalCall v.callees wide) t (PolyPostC K W SP N A D al n t) := by
+  have L := L16.lay
+  have sp : t.gpr .rsp = SP := E.rsp
+  -- The return address, in the 8 bytes below `SP`.
+  have fE : Frame [below SP 8] t.mem t.callEntry.mem := by
+    rw [State.callEntry_mem, sp]
+    exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Region.contains_self _ _)
+  have dW : ∀ {a k : Nat}, a + k ≤ 3816 → ∀ r ∈ [below SP 8], (⟨W + BitVec.ofNat 64 a, k⟩ : Region).Disjoint r :=
+    fun ha r hr => by simp only [List.mem_singleton] at hr; subst hr; exact (L.stk_w' ha).symm
+  have dB : ∀ {P : Addr} {k : Nat}, (below SP 16).Disjoint ⟨P, k⟩ →
+      ∀ r ∈ [below SP 8], (⟨P, k⟩ : Region).Disjoint r := fun h r hr => by
+    simp only [List.mem_singleton] at hr; subst hr; exact (h.sub_left (below_sub (by decide) (by decide))).symm
+  have Sc : Slots W R N A D al n t.callEntry.mem :=
+    slots_mut L hD.w (fE.sub fun r hr => by
+      simp only [List.mem_singleton] at hr; subst hr; exact ⟨_, by mem_lit, fun _ h => h⟩) S
+  have b16 : bytesAt t.callEntry.mem (W + BitVec.ofNat 64 16) 16 = bytesAt t.mem (W + BitVec.ofNat 64 16) 16 :=
+    Proof.AesGcm.X86_64.bytesAt_frame fE (dW (by decide)) (by decide)
+  have hGc : Spec.Gcm.blockAt t.callEntry.mem (W + BitVec.ofNat 64 64) =
+      GcmSiv.Polyval.mulXG (Spec.GcmSiv.ofBytes (bytesAt t.callEntry.mem (W + BitVec.ofNat 64 16) 16)) := by
+    rw [Proof.AesGcm.X86_64.blockAt_frame fE (dW (by decide)), b16]; exact hG
+  have hYc : Spec.Gcm.blockAt t.callEntry.mem (W + BitVec.ofNat 64 80) = 0 := by
+    rw [Proof.AesGcm.X86_64.blockAt_frame fE (dW (by decide))]; exact hY
+  have rdE := State.callEntry_rd t
+  have wrE := State.callEntry_wr t
+  unfold polyvalCall
+  refine WP.callBody (WP.mono (polyval_ok v wide L16.call E.call Sc (hA.call hA16 rdE wrE) (hD.call hD16 rdE wrE)
+    (hN.call hN16 rdE wrE) hGc hYc) fun u Po => ⟨by rw [Po.env.rsp, sp], ?_, ?_⟩)
+  · rw [sp, Po.frame.readW (r := below SP 8) (Region.contains_self _ _) (fun r hr => ?_) (by decide),
+      State.callEntry_mem, sp]
+    · exact Mem.readW_writeW_self64 _ _ _
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl | rfl | rfl | rfl | rfl
+    · exact L.stk_w' (by decide)
+    · exact L.stk_w' (by decide)
+    · exact L.stk_w' (by decide)
+    · exact L.stk_w' (by decide)
+    · exact L.stk_w' (by decide)
+    · exact Offset.base_disjoint_below (SP - 8) (by decide)
+  -- After the return.
+  obtain U := Steps.Upd.setReg u .rsp (t.gpr .rsp)
+  have fr : Frame (below SP 16 :: polyR W SP) t.mem u.mem := (fE.sub fun r hr => by
+    simp only [List.mem_singleton] at hr; subst hr
+    exact ⟨_, List.mem_cons_self .., below_sub (by decide) (by decide)⟩).trans (Po.frame.sub fun r hr => by
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl | rfl | rfl | rfl | rfl
+    · exact ⟨_, by mem_lit, fun _ h => h⟩
+    · exact ⟨_, by mem_lit, fun _ h => h⟩
+    · exact ⟨_, by mem_lit, fun _ h => h⟩
+    · exact ⟨_, by mem_lit, fun _ h => h⟩
+    · exact ⟨_, by mem_lit, fun _ h => h⟩
+    · exact ⟨_, List.mem_cons_self .., stk_call_sub SP⟩)
+  refine ⟨⟨(U.other _ (by decide)).trans Po.env.r13, (U.other _ (by decide)).trans Po.env.r15, by rw [U.gpr, sp],
+      Po.env.perm.of_eq U.rd U.wr⟩, by rw [U.rd, Po.rd, rdE], by rw [U.wr, Po.wr, wrE], by rw [U.mem]; exact fr,
+    fun hpv => ?_⟩
+  rw [U.mem, Po.out hpv, b16, Proof.AesGcm.X86_64.bytesAt_frame fE (dB hN16) (by decide),
+    Proof.AesGcm.X86_64.bytesAt_frame fE (dB hD16) (by have := hD.lt; omega_arith),
+    Proof.AesGcm.X86_64.bytesAt_frame fE (dB hA16) (by have := hA.lt; omega_arith)]
+
 end VG.Proof.AesGcmSiv.X86_64
 
 end
@@ -1156,9 +1237,57 @@ theorem key_tagR {K W SP : Addr} (L : Lay K W SP) {o : Nat} (ho : o + 16 ≤ 248
   · exact L.w_w (.inl (by decide)) (by decide) (by decide)
   · exact (L.stk_w' (by decide)).symm
 
+/-- What the pieces before counter mode write, with `polyval` called. -/
+abbrev mutW16 (W SP : Addr) : List Region := below SP 16 :: mutW W SP
+
+theorem frame_w16 {W SP : Addr} {m m' : Mem} (h : Frame (mutW W SP) m m') : Frame (mutW16 W SP) m m' :=
+  h.mono fun _ hr => List.mem_cons_of_mem _ hr
+
+theorem frame_r16 {W SP D : Addr} {n : Nat} {m m' : Mem} (h : Frame (mutR W SP D n) m m') :
+    Frame (mutR16 W SP D n) m m' :=
+  h.mono fun _ hr => List.mem_cons_of_mem _ hr
+
+theorem mutW16_mut (W SP D : Addr) (n : Nat) : ∀ r ∈ mutW16 W SP, ∃ r' ∈ mutR16 W SP D n, Region.Sub r r' := by
+  intro r hr
+  rcases List.mem_cons.mp hr with rfl | hr
+  · exact ⟨_, List.mem_cons_self .., fun _ h => h⟩
+  · obtain ⟨r', hr', hs⟩ := mutW_mut W SP D n r hr
+    exact ⟨r', List.mem_cons_of_mem _ hr', hs⟩
+
+theorem polyR_mutW16 (W SP : Addr) : ∀ r ∈ below SP 16 :: polyR W SP, ∃ r' ∈ mutW16 W SP, Region.Sub r r' := by
+  intro r hr
+  rcases List.mem_cons.mp hr with rfl | hr
+  · exact ⟨_, List.mem_cons_self .., fun _ h => h⟩
+  · obtain ⟨r', hr', hs⟩ := polyR_mutW W SP r hr
+    exact ⟨r', List.mem_cons_of_mem _ hr', hs⟩
+
+theorem buf_mutW16 {K W SP : Addr} {s : State} {P : Addr} {len : Nat} (hP : Buf K W SP s P len)
+    (h16 : (below SP 16).Disjoint ⟨P, len⟩) {m m' : Mem} (hf : Frame (mutW16 W SP) m m') :
+    bytesAt m' P len = bytesAt m P len :=
+  Proof.AesGcm.X86_64.bytesAt_frame hf (fun r hr => by
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl | rfl | rfl | rfl
+    · exact h16.symm
+    · exact hP.w.sub_right (Region.sub_prefix (by decide))
+    · exact hP.w.sub_right (Lay.wSub (by decide))
+    · exact hP.w.sub_right (Lay.wSub (by decide))
+    · exact hP.stk.symm) (by have := hP.lt; omega_arith)
+
+/-- The return address misses everything the code writes, with `polyval`
+called. -/
+theorem ret_disj16 {K W SP D : Addr} {n : Nat} (L16 : Lay16 K W SP) (hW : (⟨SP, 8⟩ : Region).Disjoint ⟨W, 3816⟩)
+    (hD : (⟨SP, 8⟩ : Region).Disjoint ⟨D, n⟩) : ∀ r ∈ entryR W :: mutR16 W SP D n, (⟨SP, 8⟩ : Region).Disjoint r := by
+  intro r hr
+  rcases List.mem_cons.mp hr with rfl | hr
+  · exact ret_disj L16.lay hW hD _ (List.mem_cons_self ..)
+  rcases List.mem_cons.mp hr with rfl | hr
+  · exact Offset.base_disjoint_below SP (by have := L16.sp; omega_arith)
+  · exact ret_disj L16.lay hW hD r (List.mem_cons_of_mem _ hr)
+
 /-- `vg_aes_gcm_siv_seal`, for its arguments. -/
 theorem seal_wp' (v : GcmImpl) (eb : Proof.Aes.X86_64.BlocksImpl) (wide : Bool) (hpv : GcmSiv.Polyval.PolyvalEq) {s : State} {K W SP N A D T : Addr} {R al n : Nat}
-    (Ar : Args s K W SP N A D R al n) (Tb : TagBuf W SP D n T) (hTw : Covers [⟨T, 16⟩] s.wr)
+    (Ar : Args s K W SP N A D R al n) (B : Stk16 K W SP N A D T al n) (Tb : TagBuf W SP D n T)
+    (hTw : Covers [⟨T, 16⟩] s.wr)
     (hrT : (⟨SP, 8⟩ : Region).Disjoint ⟨T, 16⟩) (hsp : s.gpr .rsp = SP)
     (hn : s.mem.readW (SP + BitVec.ofNat 64 8) 64 = BitVec.ofNat 64 n)
     (hT : s.mem.readW (SP + BitVec.ofNat 64 16) 64 = T)
@@ -1187,10 +1316,10 @@ theorem seal_wp' (v : GcmImpl) (eb : Proof.Aes.X86_64.BlocksImpl) (wide : Bool) 
   obtain fK : Frame (mutW W SP) s₁.mem s₂.mem := Ky.frame.sub (keyR_mutW W SP)
   obtain S₂ := slots_mut L Ar.data.w (fK.sub (mutW_mut W SP D n)) S₁
   -- POLYVAL and the tag input.
-  refine WP.seq (WP.mono (polyval_ok v wide L Ky.env S₂ (bA₁.of_eq Ky.rd Ky.wr) (bD₁.of_eq Ky.rd Ky.wr)
-    (bN₁.of_eq Ky.rd Ky.wr) Ky.hkey Ky.acc) fun s₃ Po => ?_)
-  obtain f₃ : Frame (mutW W SP) s₂.mem s₃.mem := Po.frame.sub (polyR_mutW W SP)
-  obtain S₃ := slots_mut L Ar.data.w (f₃.sub (mutW_mut W SP D n)) S₂
+  refine WP.seq (WP.mono (polyvalCall_ok v wide B.lay Ky.env S₂ (bA₁.of_eq Ky.rd Ky.wr) (bD₁.of_eq Ky.rd Ky.wr)
+    (bN₁.of_eq Ky.rd Ky.wr) B.ab B.db B.nb Ky.hkey Ky.acc) fun s₃ Po => ?_)
+  obtain f₃ : Frame (mutW16 W SP) s₂.mem s₃.mem := Po.frame.sub (polyR_mutW16 W SP)
+  obtain S₃ := slots_mut16 B.lay Ar.data.w (f₃.sub (mutW16_mut W SP D n)) S₂
   -- The expansion of the encryption key.
   refine WP.seq (WP.mono (expand_ok v L Ar.rounds Po.env S₃) fun s₃' X => ?_)
   obtain f₃' : Frame (mutW W SP) s₃.mem s₃'.mem := X.frame.sub fun r hr => by
@@ -1204,13 +1333,14 @@ theorem seal_wp' (v : GcmImpl) (eb : Proof.Aes.X86_64.BlocksImpl) (wide : Bool) 
   refine WP.seq (WP.mono (tag_ok v L Ar.rounds X.env S₃' (o := 0) (by decide)) fun s₄ Tg => ?_)
   obtain f₄ : Frame (mutW W SP) s₃'.mem s₄.mem := Tg.frame.sub (tagR_mutW W SP (by decide))
   obtain S₄ := slots_mut L Ar.data.w (f₄.sub (mutW_mut W SP D n)) S₃'
-  obtain f₁₄ : Frame (mutW W SP) s₁.mem s₄.mem := ((fK.trans f₃).trans f₃').trans f₄
+  obtain f₁₄ : Frame (mutW16 W SP) s₁.mem s₄.mem := (((frame_w16 fK).trans f₃).trans (frame_w16 f₃')).trans (frame_w16 f₄)
   -- Counter mode.
   obtain bD₄ : Buf K W SP s₄ D n := bD₁.of_eq (by rw [Tg.rd, X.rd, Po.rd, Ky.rd]) (by rw [Tg.wr, X.wr, Po.wr, Ky.wr])
   refine WP.seq (WP.mono (crypt_ok v eb wide L Ar.rounds Tg.env S₄ bD₄
     (by rw [Tg.wr, X.wr, Po.wr, Ky.wr, wr₁]; exact Ar.dw)) fun s₅ Cr => ?_)
-  obtain f₁₅ : Frame (mutR W SP D n) s₁.mem s₅.mem := (f₁₄.sub (mutW_mut W SP D n)).trans (Cr.frame.sub (cryR_mut W SP D n))
-  obtain fall : Frame (entryR W :: mutR W SP D n) s.mem s₅.mem :=
+  obtain f₁₅ : Frame (mutR16 W SP D n) s₁.mem s₅.mem :=
+    (f₁₄.sub (mutW16_mut W SP D n)).trans (frame_r16 (Cr.frame.sub (cryR_mut W SP D n)))
+  obtain fall : Frame (entryR W :: mutR16 W SP D n) s.mem s₅.mem :=
     (f₁.sub fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr; exact ⟨_, List.mem_cons_self, fun _ h => h⟩).trans
     (f₁₅.sub fun r hr => ⟨r, List.mem_cons_of_mem _ hr, fun _ h => h⟩)
@@ -1221,7 +1351,7 @@ theorem seal_wp' (v : GcmImpl) (eb : Proof.Aes.X86_64.BlocksImpl) (wide : Bool) 
     obtain h := Proof.AesGcm.X86_64.in_off (d := 8) (n := 8) Ar.args (by decide) (by decide)
     rw [add_ofNat_assoc] at h
     rw [r₅, w₅]; exact h
-  obtain ⟨s₆, run₆, fT, hT₆, hg₆, rd₆, wr₆⟩ := tagOut_ok Cr.env (by rw [argT_kept fall Ar.argsW Ar.argsD, hT]) hTa
+  obtain ⟨s₆, run₆, fT, hT₆, hg₆, rd₆, wr₆⟩ := tagOut_ok Cr.env (by rw [argT_kept16 fall Ar.argsW Ar.argsD, hT]) hTa
     (by rw [w₅]; exact hTw) Tb.w
   obtain E₆ : Env K W SP s₆ := Cr.env.of_saved hg₆ rd₆ wr₆
   obtain dT : ∀ q ∈ [(⟨T, 16⟩ : Region)], ∀ p ∈ saved, (⟨W + BitVec.ofNat 64 p.2, 8⟩ : Region).Disjoint q := by
@@ -1232,7 +1362,7 @@ theorem seal_wp' (v : GcmImpl) (eb : Proof.Aes.X86_64.BlocksImpl) (wide : Bool) 
       rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;> decide
     exact (Tb.w.sub_right (Lay.wSub (by omega_arith))).symm
   obtain sv₆ : Saved s₆.mem W s.gpr := fun p hp => by
-    rw [← saved_mut L Ar.data.w f₁₅ sv₁ p hp]
+    rw [← saved_mut16 B.lay Ar.data.w f₁₅ sv₁ p hp]
     exact fT.readW (r := ⟨W + BitVec.ofNat 64 p.2, 8⟩) (Region.contains_self _ _)
       (fun q hq => dT q hq p hp) (by decide)
   obtain ⟨s₇, run₇, hg₇, hm₇, hsp₇, _⟩ := restore_ok E₆ sv₆
@@ -1248,7 +1378,7 @@ theorem seal_wp' (v : GcmImpl) (eb : Proof.Aes.X86_64.BlocksImpl) (wide : Bool) 
     · exact hg₇ (.r15, 184) (by decide)
   · rw [hm₇, hsp, fT.readW (r := ⟨SP, 8⟩) (Region.contains_self _ _) (fun q hq => by
       simp only [List.mem_singleton] at hq; subst hq; exact hrT) (by decide)]
-    exact fall.readW (r := ⟨SP, 8⟩) (Region.contains_self _ _) (ret_disj L Ar.retW Ar.retD) (by decide)
+    exact fall.readW (r := ⟨SP, 8⟩) (Region.contains_self _ _) (ret_disj16 B.lay Ar.retW Ar.retD) (by decide)
   · have key₄ : Spec.GcmSiv.ctxCiph s₄.mem (W + BitVec.ofNat 64 248) R =
         Spec.GcmSiv.ctxCiph s₃'.mem (W + BitVec.ofNat 64 248) R := ctxCiph_frame Tg.frame (key_tagR L (by decide)) hRb
     obtain hkl : Spec.GcmSiv.keyLen R ≤ 32 := by unfold Spec.GcmSiv.keyLen; omega_arith
@@ -1256,7 +1386,8 @@ theorem seal_wp' (v : GcmImpl) (eb : Proof.Aes.X86_64.BlocksImpl) (wide : Bool) 
         bytesAt s₂.mem (W + BitVec.ofNat 64 32) (Spec.GcmSiv.keyLen R) :=
       Proof.AesGcm.X86_64.bytesAt_frame Po.frame (fun q hq => by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-        rcases hq with rfl | rfl | rfl | rfl | rfl | rfl
+        rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+        · exact (B.lay.stk_w.sub_right (Lay.wSub (by omega_arith))).symm
         · exact L.w_w (.inl (by omega_arith)) (by omega_arith) (by decide)
         · exact L.w_w (.inl (by omega_arith)) (by omega_arith) (by decide)
         · exact L.w_w (.inl (by omega_arith)) (by omega_arith) (by decide)
@@ -1273,7 +1404,7 @@ theorem seal_wp' (v : GcmImpl) (eb : Proof.Aes.X86_64.BlocksImpl) (wide : Bool) 
     obtain n₂ : bytesAt s₂.mem N 12 = bytesAt s.mem N 12 := by rw [buf_mutW bN₁ fK, hent Ar.nonce]
     obtain a₂ : bytesAt s₂.mem A al = bytesAt s.mem A al := by rw [buf_mutW bA₁ fK, hent Ar.aad]
     obtain d₂ : bytesAt s₂.mem D n = bytesAt s.mem D n := by rw [buf_mutW bD₁ fK, hent Ar.data]
-    obtain d₄ : bytesAt s₄.mem D n = bytesAt s.mem D n := by rw [buf_mutW bD₁ f₁₄, hent Ar.data]
+    obtain d₄ : bytesAt s₄.mem D n = bytesAt s.mem D n := by rw [buf_mutW16 bD₁ B.db f₁₄, hent Ar.data]
     obtain t₅ : bytesAt s₅.mem W 16 = bytesAt s₄.mem W 16 := Proof.AesGcm.X86_64.bytesAt_frame Cr.frame (fun q hq => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
       rcases hq with rfl | rfl | rfl | rfl | rfl
@@ -1300,11 +1431,19 @@ theorem seal_wp' (v : GcmImpl) (eb : Proof.Aes.X86_64.BlocksImpl) (wide : Bool) 
     obtain ⟨a, e⟩ := dk
     rfl
 
+/-- `Stk16` of the arguments. -/
+theorem stk16_of {s : State} (L : Lay (s.gpr .rdi) (arg s 2) (s.gpr .rsp)) (h : lay16 s) :
+    Stk16 (s.gpr .rdi) (arg s 2) (s.gpr .rsp) (s.gpr .rdx) (s.gpr .rcx) (s.gpr .r9) (arg s 1) (s.gpr .r8).toNat
+      (arg s 0).toNat := by
+  obtain ⟨k, nn, a, d, tg, w, sp⟩ := h
+  exact ⟨⟨L, sp, k, w⟩, nn, a, d, tg⟩
+
 /-- `vg_aes_gcm_siv_seal`. -/
-theorem seal_wp (v : GcmImpl) (eb : Proof.Aes.X86_64.BlocksImpl) (wide : Bool) (hpv : GcmSiv.Polyval.PolyvalEq) {s : State} (h : sealPre s) :
+theorem seal_wp (v : GcmImpl) (eb : Proof.Aes.X86_64.BlocksImpl) (wide : Bool) (hpv : GcmSiv.Polyval.PolyvalEq) {s : State} (h : sealPre s)
+    (h16 : lay16 s) :
     WP isa («seal» v.callees ⟨eb.enc.name, eb.enc.code⟩ wide) s fun s' => gprPreserved s s' ∧ sealX86_64.post s s' := by
   obtain ⟨⟨Ar, Tb⟩, hTw, hrT⟩ := args_of_seal h
-  exact seal_wp' v eb wide hpv Ar Tb hTw hrT rfl (ofNat_toNat64 _).symm rfl rfl rfl (ofNat_toNat64 _).symm rfl rfl
+  exact seal_wp' v eb wide hpv Ar (stk16_of Ar.lay h16) Tb hTw hrT rfl (ofNat_toNat64 _).symm rfl rfl rfl (ofNat_toNat64 _).symm rfl rfl
     (ofNat_toNat64 _).symm rfl
 
 end VG.Proof.AesGcmSiv.X86_64
@@ -1368,8 +1507,23 @@ theorem w0_tagR {K W SP : Addr} (L : Lay K W SP) : ∀ r ∈ tagR W SP 128, (⟨
   · exact (L.stk_w.sub_right (Region.sub_prefix (by decide))).symm
 
 /-- `vg_aes_gcm_siv_open`, for its arguments. -/
+theorem w0_polyR16 {K W SP : Addr} (L16 : Lay16 K W SP) :
+    ∀ r ∈ below SP 16 :: polyR W SP, (⟨W, 16⟩ : Region).Disjoint r := by
+  intro r hr
+  rcases List.mem_cons.mp hr with rfl | hr
+  · exact (L16.stk_w.sub_right (Region.sub_prefix (by decide))).symm
+  · exact w0_polyR L16.lay r hr
+
+theorem key_polyR16 {K W SP : Addr} (L16 : Lay16 K W SP) :
+    ∀ r ∈ below SP 16 :: polyR W SP, (⟨W + BitVec.ofNat 64 248, 240⟩ : Region).Disjoint r := by
+  intro r hr
+  rcases List.mem_cons.mp hr with rfl | hr
+  · exact (L16.stk_w.sub_right (Lay.wSub (by decide))).symm
+  · exact key_polyR L16.lay r hr
+
 theorem open_wp' (v : GcmImpl) (eb : Proof.Aes.X86_64.BlocksImpl) (wide : Bool) (hpv : GcmSiv.Polyval.PolyvalEq) {s : State} {K W SP N A D T : Addr} {R al n : Nat}
-    (Ar : Args s K W SP N A D R al n) (Tb : TagBuf W SP D n T) (hTr : Covers [⟨T, 16⟩] (s.rd ++ s.wr))
+    (Ar : Args s K W SP N A D R al n) (B : Stk16 K W SP N A D T al n) (Tb : TagBuf W SP D n T)
+    (hTr : Covers [⟨T, 16⟩] (s.rd ++ s.wr))
     (hsp : s.gpr .rsp = SP)
     (hn : s.mem.readW (SP + BitVec.ofNat 64 8) 64 = BitVec.ofNat 64 n)
     (hT : s.mem.readW (SP + BitVec.ofNat 64 16) 64 = T)
@@ -1463,9 +1617,9 @@ theorem open_wp' (v : GcmImpl) (eb : Proof.Aes.X86_64.BlocksImpl) (wide : Bool) 
   -- POLYVAL of the plaintext and the tag input.
   obtain r₃ : s₃.rd = s₁.rd := by rw [Cr.rd, Ky.rd]
   obtain w₃ : s₃.wr = s₁.wr := by rw [Cr.wr, Ky.wr]
-  refine WP.seq (WP.mono (polyval_ok v wide L Cr.env S₃ (bA₁.of_eq r₃ w₃) (bD₁.of_eq r₃ w₃) (bN₁.of_eq r₃ w₃) hG₃ hY₃)
-    fun s₄ Po => ?_)
-  obtain S₄ := slots_mut L Ar.data.w ((Po.frame.sub (polyR_mutW W SP)).sub (mutW_mut W SP D n)) S₃
+  refine WP.seq (WP.mono (polyvalCall_ok v wide B.lay Cr.env S₃ (bA₁.of_eq r₃ w₃) (bD₁.of_eq r₃ w₃) (bN₁.of_eq r₃ w₃)
+    B.ab B.db B.nb hG₃ hY₃) fun s₄ Po => ?_)
+  obtain S₄ := slots_mut16 B.lay Ar.data.w ((Po.frame.sub (polyR_mutW16 W SP)).sub (mutW16_mut W SP D n)) S₃
   -- Its tag at `W + 128`.
   refine WP.seq (WP.mono (tag_ok v L Ar.rounds Po.env S₄ (o := 128) (by decide)) fun s₅ Tg => ?_)
   -- The comparison.
@@ -1501,14 +1655,14 @@ theorem open_wp' (v : GcmImpl) (eb : Proof.Aes.X86_64.BlocksImpl) (wide : Bool) 
     all_goals rfl
   obtain E₈ : Env K W SP s₈ := Mk.env.keep (fun r hr => hg₈ r (by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; rcases hr with rfl | rfl | rfl <;> decide)) hrd₈ hwr₈
-  obtain fall : Frame (mutR W SP D n) s₁.mem s₇.mem :=
-    ((((fK.sub (mutW_mut W SP D n)).trans (Cr.frame.sub (cryR_mut W SP D n))).trans
-      ((Po.frame.sub (polyR_mutW W SP)).sub (mutW_mut W SP D n))).trans
-      (((Tg.frame.sub (tagR_mutW W SP (by decide))).sub (mutW_mut W SP D n)).trans
-        (fO.sub fun q hq => ⟨q, by simp only [List.mem_singleton] at hq; subst hq; simp, fun _ h => h⟩))).trans
-      (Mk.frame.sub fun q hq => ⟨q, by simp only [List.mem_singleton] at hq; subst hq; simp, fun _ h => h⟩)
+  obtain fall : Frame (mutR16 W SP D n) s₁.mem s₇.mem :=
+    ((((frame_r16 (fK.sub (mutW_mut W SP D n))).trans (frame_r16 (Cr.frame.sub (cryR_mut W SP D n)))).trans
+      ((Po.frame.sub (polyR_mutW16 W SP)).sub (mutW16_mut W SP D n))).trans
+      (frame_r16 (((Tg.frame.sub (tagR_mutW W SP (by decide))).sub (mutW_mut W SP D n)).trans
+        (fO.sub fun q hq => ⟨q, by simp only [List.mem_singleton] at hq; subst hq; simp, fun _ h => h⟩)))).trans
+      (frame_r16 (Mk.frame.sub fun q hq => ⟨q, by simp only [List.mem_singleton] at hq; subst hq; simp, fun _ h => h⟩))
   obtain ⟨s₉, run₉, hg₉, hm₉, hsp₉, hax₉⟩ :=
-    restore_ok E₈ (by rw [hm₈]; exact saved_mut L Ar.data.w (fR'.trans fall) sv₀)
+    restore_ok E₈ (by rw [hm₈]; exact saved_mut16 B.lay Ar.data.w ((frame_r16 fR').trans fall) sv₀)
   refine WP.of_runBlock ⟨s₉, by rw [runBlock_append, run₈]; exact run₉, ⟨fun r hr => ?_, ?_⟩, ?_⟩
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -1519,10 +1673,14 @@ theorem open_wp' (v : GcmImpl) (eb : Proof.Aes.X86_64.BlocksImpl) (wide : Bool) 
     · exact hg₉ (.r13, 168) (by decide)
     · exact hg₉ (.r14, 176) (by decide)
     · exact hg₉ (.r15, 184) (by decide)
-  · have fall' : Frame (entryR W :: mutR W SP D n) s.mem s₇.mem :=
-      f₁.trans (fall.sub fun r hr => ⟨r, List.mem_cons_of_mem _ hr, fun _ h => h⟩)
+  · have fall' : Frame (entryR W :: mutR16 W SP D n) s.mem s₇.mem :=
+      (f₁.mono fun r hr => by
+        rcases List.mem_cons.mp hr with rfl | hr
+        · exact List.mem_cons_self ..
+        · exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hr)).trans
+      (fall.sub fun r hr => ⟨r, List.mem_cons_of_mem _ hr, fun _ h => h⟩)
     rw [hm₉, hm₈, hsp]
-    exact fall'.readW (r := ⟨SP, 8⟩) (Region.contains_self _ _) (ret_disj L Ar.retW Ar.retD) (by decide)
+    exact fall'.readW (r := ⟨SP, 8⟩) (Region.contains_self _ _) (ret_disj16 B.lay Ar.retW Ar.retD) (by decide)
   · have au := Ky.auth
     have ci := Ky.ciph
     rw [hK₁, hent Ar.nonce] at au ci
@@ -1530,12 +1688,12 @@ theorem open_wp' (v : GcmImpl) (eb : Proof.Aes.X86_64.BlocksImpl) (wide : Bool) 
       rw [Proof.AesGcm.X86_64.bytesAt_frame Ky.frame (w0_keyR L) (by decide), hT₁]
     obtain tag₅ : bytesAt s₅.mem W 16 = bytesAt s.mem T 16 := by
       rw [Proof.AesGcm.X86_64.bytesAt_frame Tg.frame (w0_tagR L) (by decide),
-        Proof.AesGcm.X86_64.bytesAt_frame Po.frame (w0_polyR L) (by decide),
+        Proof.AesGcm.X86_64.bytesAt_frame Po.frame (w0_polyR16 B.lay) (by decide),
         Proof.AesGcm.X86_64.bytesAt_frame Cr.frame (w0_cryR L Ar.data.w) (by decide), tag₂]
     obtain ct₂ : bytesAt s₂.mem D n = bytesAt s.mem D n := by rw [buf_mutW bD₁ fK, hent Ar.data]
     obtain ci₄ : Spec.GcmSiv.ctxCiph s₄.mem (W + BitVec.ofNat 64 248) R =
         Spec.GcmSiv.ctxCiph s₂.mem (W + BitVec.ofNat 64 248) R := by
-      rw [ctxCiph_frame Po.frame (key_polyR L) hRb, ctxCiph_frame Cr.frame (key_cryR L Ar.data) hRb]
+      rw [ctxCiph_frame Po.frame (key_polyR16 B.lay) hRb, ctxCiph_frame Cr.frame (key_cryR L Ar.data) hRb]
     have pt₃ := Cr.data
     rw [tag₂, ct₂, ci] at pt₃
     obtain po := Po.out hpv
@@ -1549,9 +1707,10 @@ theorem open_wp' (v : GcmImpl) (eb : Proof.Aes.X86_64.BlocksImpl) (wide : Bool) 
       · exact Ar.data.w.sub_right (Lay.wSub (by decide))
       · exact Ar.data.w.sub_right (Lay.wSub (by decide))
       · exact Ar.data.stk.symm
-    obtain dP : ∀ q ∈ polyR W SP, (⟨D, n⟩ : Region).Disjoint q := fun q hq => by
+    obtain dP : ∀ q ∈ below SP 16 :: polyR W SP, (⟨D, n⟩ : Region).Disjoint q := fun q hq => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-      rcases hq with rfl | rfl | rfl | rfl | rfl | rfl
+      rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+      · exact B.db.symm
       · exact Ar.data.w.sub_right (Lay.wSub (by decide))
       · exact Ar.data.w.sub_right (Lay.wSub (by decide))
       · exact Ar.data.w.sub_right (Lay.wSub (by decide))
@@ -1598,10 +1757,11 @@ theorem open_wp' (v : GcmImpl) (eb : Proof.Aes.X86_64.BlocksImpl) (wide : Bool) 
       · rw [hm₉, hm₈, md]; simp only [hc, ↓reduceIte]
 
 /-- `vg_aes_gcm_siv_open`. -/
-theorem open_wp (v : GcmImpl) (eb : Proof.Aes.X86_64.BlocksImpl) (wide : Bool) (hpv : GcmSiv.Polyval.PolyvalEq) {s : State} (h : openPre s) :
+theorem open_wp (v : GcmImpl) (eb : Proof.Aes.X86_64.BlocksImpl) (wide : Bool) (hpv : GcmSiv.Polyval.PolyvalEq) {s : State} (h : openPre s)
+    (h16 : lay16 s) :
     WP isa («open» v.callees ⟨eb.enc.name, eb.enc.code⟩ wide) s fun s' => gprPreserved s s' ∧ openX86_64.post s s' := by
   obtain ⟨⟨Ar, Tb⟩, hTr⟩ := args_of_open h
-  exact open_wp' v eb wide hpv Ar Tb hTr rfl (ofNat_toNat64 _).symm rfl rfl rfl (ofNat_toNat64 _).symm rfl rfl
+  exact open_wp' v eb wide hpv Ar (stk16_of Ar.lay h16) Tb hTr rfl (ofNat_toNat64 _).symm rfl rfl rfl (ofNat_toNat64 _).symm rfl rfl
     (ofNat_toNat64 _).symm rfl
 
 end VG.Proof.AesGcmSiv.X86_64

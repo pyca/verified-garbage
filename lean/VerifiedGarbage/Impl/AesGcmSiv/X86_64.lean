@@ -482,14 +482,20 @@ def polyval (wide : Bool) : Prog isa :=
       .shift .shr .rdx 4, .alu .add .rax (.reg .rdx), .alu .cmp .rax (imm 62)])
     (.ite .ae (polyvalLong c wide) (polyvalOne c wide))
 
+/-- `polyval`, called: `seal` and `open` share it, as
+`vg_aes_gcm_siv_polyval` with the suffix of the name of the `vg_ghash` it
+calls, and `_wide` if `wide`. -/
+def polyvalCall (wide : Bool) : Prog isa :=
+  .call ("vg_aes_gcm_siv_polyval" ++ (c.gh.name.drop 8).toString ++ if wide then "_wide" else "") (polyval c wide)
+
 /-- `vg_aes_gcm_siv_seal`. -/
 def «seal» (wide : Bool) : Prog isa :=
-  .seq (.block entry) (.seq (keysS e) (.seq (polyval c wide) (.seq (expand c) (.seq (tag c tagO)
+  .seq (.block entry) (.seq (keysS e) (.seq (polyvalCall c wide) (.seq (expand c) (.seq (tag c tagO)
     (.seq (crypt c e wide) (.block (tagOut ++ restore)))))))
 
 /-- `vg_aes_gcm_siv_open`. -/
 def «open» (wide : Bool) : Prog isa :=
-  .seq (.block entry) (.seq (.block recv) (.seq (keys c e) (.seq (crypt c e wide) (.seq (polyval c wide) (.seq (tag c bO)
+  .seq (.block entry) (.seq (.block recv) (.seq (keys c e) (.seq (crypt c e wide) (.seq (polyvalCall c wide) (.seq (tag c bO)
     (.seq (.block cmp) (.seq mask (.block (([.mov .rax (.mem (at_ .r15 okO))] : List Instr) ++ restore)))))))))
 
 end VG.Impl.AesGcmSiv.X86_64

@@ -299,6 +299,77 @@ theorem saved_mut (L : Lay K W SP) (hD : (⟨D, n⟩ : Region).Disjoint ⟨W, 38
   exact hf.readW (r := ⟨W + BitVec.ofNat 64 p.2, 8⟩) (w := 64) (Region.contains_self _ _) (kept_mut L hD (.inl hd))
     (by decide)
 
+/-! ### With `polyval` called
+
+Code that calls `polyval` (`polyvalCall`) writes also the 16 bytes below
+`SP`: its return address and its calls' stack (`mutR16`). -/
+
+/-- What `seal` and `open` need of the 16 bytes below `SP`, from which they
+call `polyval`: apart from the key schedule, `W` and the buffers. -/
+structure Stk16 (K W SP N A D T : Addr) (al n : Nat) : Prop where
+  lay : Lay16 K W SP
+  nb : (below SP 16).Disjoint ⟨N, 12⟩
+  ab : (below SP 16).Disjoint ⟨A, al⟩
+  db : (below SP 16).Disjoint ⟨D, n⟩
+  tb : (below SP 16).Disjoint ⟨T, 16⟩
+
+/-- What the pieces may change, with `polyval` called. -/
+abbrev mutR16 (W SP D : Addr) (n : Nat) : List Region := below SP 16 :: mutR W SP D n
+
+theorem kept_mut16 (L16 : Lay16 K W SP) (hD : (⟨D, n⟩ : Region).Disjoint ⟨W, 3816⟩)
+    {d k : Nat} (hd : 144 ≤ d ∧ d + k ≤ 192 ∨ 200 ≤ d ∧ d + k ≤ 248) :
+    ∀ r ∈ mutR16 W SP D n, (⟨W + BitVec.ofNat 64 d, k⟩ : Region).Disjoint r := by
+  intro r hr
+  rcases List.mem_cons.mp hr with rfl | hr
+  · exact (L16.stk_w.sub_right (Lay.wSub (by omega_using [hd]))).symm
+  · exact kept_mut L16.lay hD hd r hr
+
+theorem slots_mut16 (L16 : Lay16 K W SP) (hD : (⟨D, n⟩ : Region).Disjoint ⟨W, 3816⟩)
+    (hf : Frame (mutR16 W SP D n) m m') (S : Slots W R N A D al n m) : Slots W R N A D al n m' := by
+  have k : ∀ d, (144 ≤ d ∧ d + 8 ≤ 192 ∨ 200 ≤ d ∧ d + 8 ≤ 248) →
+      m'.readW (W + BitVec.ofNat 64 d) 64 = m.readW (W + BitVec.ofNat 64 d) 64 := fun d hd =>
+    hf.readW (r := ⟨W + BitVec.ofNat 64 d, 8⟩) (w := 64) (Region.contains_self _ _) (kept_mut16 L16 hD hd) (by decide)
+  exact ⟨by rw [k 200 (by decide)]; exact S.rounds, by rw [k 208 (by decide)]; exact S.nonce,
+    by rw [k 216 (by decide)]; exact S.aad, by rw [k 224 (by decide)]; exact S.alen,
+    by rw [k 232 (by decide)]; exact S.data, by rw [k 240 (by decide)]; exact S.len⟩
+
+theorem saved_mut16 (L16 : Lay16 K W SP) (hD : (⟨D, n⟩ : Region).Disjoint ⟨W, 3816⟩)
+    (hf : Frame (mutR16 W SP D n) m m') {g : Reg → BitVec 64} (S : Saved m W g) : Saved m' W g := by
+  intro p hp
+  rw [← S p hp]
+  have hd : 144 ≤ p.2 ∧ p.2 + 8 ≤ 192 := by
+    simp only [saved, List.mem_cons, List.not_mem_nil, or_false] at hp
+    rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;> decide
+  exact hf.readW (r := ⟨W + BitVec.ofNat 64 p.2, 8⟩) (w := 64) (Region.contains_self _ _) (kept_mut16 L16 hD (.inl hd))
+    (by decide)
+
+/-- The tag's address, at `SP + 16`, through the entry and the pieces, with
+`polyval` called. -/
+theorem argT_kept16 (hf : Frame (entryR W :: mutR16 W SP D n) m m')
+    (hW : (⟨SP + BitVec.ofNat 64 8, 24⟩ : Region).Disjoint ⟨W, 3816⟩)
+    (hD : (⟨SP + BitVec.ofNat 64 8, 24⟩ : Region).Disjoint ⟨D, n⟩) :
+    m'.readW (SP + BitVec.ofNat 64 16) 64 = m.readW (SP + BitVec.ofNat 64 16) 64 :=
+  hf.readW (r := ⟨SP + BitVec.ofNat 64 16, 8⟩) (Region.contains_self _ _) (fun r hr => by
+    rcases List.mem_cons.mp hr with rfl | hr
+    · exact argT_disj hW hD _ (List.mem_cons_self ..)
+    rcases List.mem_cons.mp hr with rfl | hr
+    · exact Offset.disjoint_below SP (by decide)
+    · exact argT_disj hW hD r (List.mem_cons_of_mem _ hr)) (by decide)
+
+/-- The tag, through the entry and the pieces, with `polyval` called. -/
+theorem tag_kept16 {T : Addr} (hT : TagBuf W SP D n T) (hT16 : (below SP 16).Disjoint ⟨T, 16⟩)
+    (hf : Frame (entryR W :: mutR16 W SP D n) m m') : bytesAt m' T 16 = bytesAt m T 16 :=
+  bytesAt_frame hf (fun r hr => by
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    · exact hT.w.sub_right (Lay.wSub (by decide))
+    · exact hT16.symm
+    · exact hT.w.sub_right (Region.sub_prefix (by decide))
+    · exact hT.w.sub_right (Lay.wSub (by decide))
+    · exact hT.w.sub_right (Lay.wSub (by decide))
+    · exact hT.stk.symm
+    · exact hT.d) (by decide)
+
 end
 
 end VG.Proof.AesGcmSiv.X86_64
