@@ -1,64 +1,789 @@
 module
 
-public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
+public import VerifiedGarbage.Impl.Sm4.Arm.FbFinal
 public import VerifiedGarbage.Impl.Sm4.Arm.Fn
-public import VerifiedGarbage.Proof.Sm4.Arm.KeyVerified
-public import VerifiedGarbage.Proof.Sm4.Arm.EcbCall
-public import VerifiedGarbage.Proof.Sm4.Arm.SerialCbcVerified
-public import VerifiedGarbage.Proof.Sm4.Arm.CbcBatchVerified
-public import VerifiedGarbage.Proof.Sm4.Arm.SerialCfbVerified
-public import VerifiedGarbage.Proof.Sm4.Arm.CfbBatchVerified
-public import VerifiedGarbage.Proof.Sm4.Arm.SerialOfbVerified
+public import VerifiedGarbage.Impl.Sm4.Arm.SerialCfb
+public import VerifiedGarbage.Impl.StackScratch.Arm
+public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
+public import VerifiedGarbage.Proof.Framework.Arm.Taint
+public import VerifiedGarbage.Proof.Framework.RelCT
+public import VerifiedGarbage.Proof.Framework.Scratch
+public import VerifiedGarbage.Proof.Framework.Semantics
+public import VerifiedGarbage.Proof.Modes.Arm.Core
+public import VerifiedGarbage.Proof.Modes.Arm.SeqFinalCT
+public import VerifiedGarbage.Proof.Modes.CfbFinalScratch
+public import VerifiedGarbage.Proof.Sm4.Arm.BatchPrologue
 public import VerifiedGarbage.Proof.Sm4.Arm.BatchVerified
+public import VerifiedGarbage.Proof.Sm4.Arm.CbcBatchVerified
+public import VerifiedGarbage.Proof.Sm4.Arm.CfbBatchVerified
 public import VerifiedGarbage.Proof.Sm4.Arm.CtrFinal
-public import VerifiedGarbage.Proof.Sm4.Arm.FbFinalVerified
-import VerifiedGarbage.Proof.Sm4.Scratch
-import VerifiedGarbage.Proof.Sm4.CbcScratch
-import VerifiedGarbage.Proof.Sm4.FbScratch
-import VerifiedGarbage.Proof.Sm4.CtrFinal
-import VerifiedGarbage.Proof.Sm4.Arm.Lit
-import VerifiedGarbage.Proof.Framework.Lit
-import VerifiedGarbage.Proof.Modes.Arm.ScrubCode
-import VerifiedGarbage.Proof.Modes.Arm.Wrap
+public import VerifiedGarbage.Proof.Sm4.Arm.Ecb
+public import VerifiedGarbage.Proof.Sm4.Arm.EcbCall
+public import VerifiedGarbage.Proof.Sm4.Arm.KeyVerified
+public import VerifiedGarbage.Proof.Sm4.Arm.PreparedVerified
+public import VerifiedGarbage.Proof.Sm4.Arm.SerialCbcVerified
+public import VerifiedGarbage.Proof.Sm4.Arm.SerialCfbHead
+public import VerifiedGarbage.Proof.Sm4.Arm.SerialOfbVerified
+public import VerifiedGarbage.Proof.Sm4.FbScratch
+public import VerifiedGarbage.Proof.Sm4.Prepared
+public import VerifiedGarbage.Spec.Cfb
+public import VerifiedGarbage.Spec.Sm4.Cbc
+public import VerifiedGarbage.Spec.Sm4.Cfb
+public import VerifiedGarbage.Spec.Sm4.CfbFinal
+public import VerifiedGarbage.Spec.Sm4.Ctr
+public import VerifiedGarbage.Spec.Sm4.OfbFinal
+public import VerifiedGarbage.TCB.Arm.Target
+import VerifiedGarbage.Proof.Argon2.Arm.Push
+import VerifiedGarbage.Proof.Framework.Arm.ArgTaint
 import VerifiedGarbage.Proof.Framework.Arm.CallF
-import VerifiedGarbage.Proof.Framework.Arm.RelCT
+import VerifiedGarbage.Proof.Framework.Arm.Contract
 import VerifiedGarbage.Proof.Framework.Arm.Frame
 import VerifiedGarbage.Proof.Framework.Arm.RegUpd
-import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.Arm.RelCT
+import VerifiedGarbage.Proof.Framework.Arm.StackScratch
+import VerifiedGarbage.Proof.Framework.Arm.StackScratchWipe
 import VerifiedGarbage.Proof.Framework.Contract
-import VerifiedGarbage.Proof.Framework.Arm.Contract
+import VerifiedGarbage.Proof.Framework.Lit
+import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.Sig
 import VerifiedGarbage.Proof.MdStream.Arm.Common
-import VerifiedGarbage.Proof.Argon2.Arm.Push
-meta import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
+import VerifiedGarbage.Proof.Modes.Arm.Cbc
+import VerifiedGarbage.Proof.Modes.Arm.OfbCfb
+import VerifiedGarbage.Proof.Modes.Arm.ScrubCode
+import VerifiedGarbage.Proof.Modes.Arm.Wrap
+import VerifiedGarbage.Proof.Sm4.Arm.BatchChain
+import VerifiedGarbage.Proof.Sm4.Arm.BatchHead
+import VerifiedGarbage.Proof.Sm4.Arm.BatchTaint
+import VerifiedGarbage.Proof.Sm4.Arm.Group
+import VerifiedGarbage.Proof.Sm4.Arm.Lit
+import VerifiedGarbage.Proof.Sm4.CbcScratch
+import VerifiedGarbage.Proof.Sm4.CtrCipher
+import VerifiedGarbage.Proof.Sm4.CtrFinal
+import VerifiedGarbage.Proof.Sm4.Scratch
+meta import VerifiedGarbage.Impl.Sm4.Arm.FbFinal
 meta import VerifiedGarbage.Impl.Sm4.Arm.Fn
-meta import VerifiedGarbage.Proof.Sm4.Arm.KeyVerified
-meta import VerifiedGarbage.Proof.Sm4.Arm.EcbCall
-meta import VerifiedGarbage.Proof.Sm4.Arm.SerialCbcVerified
-meta import VerifiedGarbage.Proof.Sm4.Arm.CbcBatchVerified
-meta import VerifiedGarbage.Proof.Sm4.Arm.SerialCfbVerified
-meta import VerifiedGarbage.Proof.Sm4.Arm.CfbBatchVerified
-meta import VerifiedGarbage.Proof.Sm4.Arm.SerialOfbVerified
-meta import VerifiedGarbage.Proof.Sm4.Arm.BatchVerified
-meta import VerifiedGarbage.Proof.Sm4.Arm.CtrFinal
-meta import VerifiedGarbage.Proof.Sm4.Arm.FbFinalVerified
-meta import VerifiedGarbage.Proof.Sm4.Scratch
-meta import VerifiedGarbage.Proof.Sm4.CbcScratch
-meta import VerifiedGarbage.Proof.Sm4.FbScratch
-meta import VerifiedGarbage.Proof.Sm4.CtrFinal
-meta import VerifiedGarbage.Proof.Sm4.Arm.Lit
-meta import VerifiedGarbage.Proof.Framework.Lit
-meta import VerifiedGarbage.Proof.Modes.Arm.ScrubCode
-meta import VerifiedGarbage.Proof.Modes.Arm.Wrap
-meta import VerifiedGarbage.Proof.Framework.Arm.CallF
-meta import VerifiedGarbage.Proof.Framework.Arm.RelCT
-meta import VerifiedGarbage.Proof.Framework.Arm.Frame
-meta import VerifiedGarbage.Proof.Framework.Arm.RegUpd
-meta import VerifiedGarbage.Proof.Framework.Offset
-meta import VerifiedGarbage.Proof.Framework.Contract
-meta import VerifiedGarbage.Proof.Framework.Arm.Contract
-meta import VerifiedGarbage.Proof.MdStream.Arm.Common
+meta import VerifiedGarbage.Impl.Sm4.Arm.SerialCfb
 meta import VerifiedGarbage.Proof.Argon2.Arm.Push
+meta import VerifiedGarbage.Proof.Framework.Arm.ArgTaint
+meta import VerifiedGarbage.Proof.Framework.Arm.CallF
+meta import VerifiedGarbage.Proof.Framework.Arm.Contract
+meta import VerifiedGarbage.Proof.Framework.Arm.Frame
 meta import VerifiedGarbage.Proof.Framework.Arm.Lit
+meta import VerifiedGarbage.Proof.Framework.Arm.RegUpd
+meta import VerifiedGarbage.Proof.Framework.Arm.RelCT
+meta import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
+meta import VerifiedGarbage.Proof.Framework.Arm.StackScratch
+meta import VerifiedGarbage.Proof.Framework.Contract
+meta import VerifiedGarbage.Proof.Framework.Lit
+meta import VerifiedGarbage.Proof.Framework.Offset
+meta import VerifiedGarbage.Proof.Framework.Scratch
+meta import VerifiedGarbage.Proof.Framework.Sig
+meta import VerifiedGarbage.Proof.MdStream.Arm.Common
+meta import VerifiedGarbage.Proof.Modes.Arm.Cbc
+meta import VerifiedGarbage.Proof.Modes.Arm.Core
+meta import VerifiedGarbage.Proof.Modes.Arm.OfbCfb
+meta import VerifiedGarbage.Proof.Modes.Arm.ScrubCode
+meta import VerifiedGarbage.Proof.Modes.Arm.SeqFinalCT
+meta import VerifiedGarbage.Proof.Modes.Arm.Wrap
+meta import VerifiedGarbage.Proof.Modes.CfbFinalScratch
+meta import VerifiedGarbage.Proof.Sm4.Arm.BatchVerified
+meta import VerifiedGarbage.Proof.Sm4.Arm.CbcBatchVerified
+meta import VerifiedGarbage.Proof.Sm4.Arm.CfbBatchVerified
+meta import VerifiedGarbage.Proof.Sm4.Arm.CtrFinal
+meta import VerifiedGarbage.Proof.Sm4.Arm.Ecb
+meta import VerifiedGarbage.Proof.Sm4.Arm.EcbCall
+meta import VerifiedGarbage.Proof.Sm4.Arm.KeyVerified
+meta import VerifiedGarbage.Proof.Sm4.Arm.Lit
+meta import VerifiedGarbage.Proof.Sm4.Arm.SerialCbcVerified
+meta import VerifiedGarbage.Proof.Sm4.Arm.SerialOfbVerified
+meta import VerifiedGarbage.Proof.Sm4.CbcScratch
+meta import VerifiedGarbage.Proof.Sm4.CtrCipher
+meta import VerifiedGarbage.Proof.Sm4.CtrFinal
+meta import VerifiedGarbage.Proof.Sm4.FbScratch
+meta import VerifiedGarbage.Proof.Sm4.Scratch
+meta import VerifiedGarbage.Spec.Sm4.Cbc
+meta import VerifiedGarbage.Spec.Sm4.Cfb
+meta import VerifiedGarbage.Spec.Sm4.CfbFinal
+meta import VerifiedGarbage.Spec.Sm4.OfbFinal
+
+/-!
+# SM4-CFB128 and SM4-OFB of a message's last piece on ARMv7 meet their contracts
+
+The generic CFB and OFB over a message's last piece (`Proof.Modes.Arm.seqFinal_verified`)
+over Sm4's ECB function (`ecbSpec .encrypt`) meet the contracts with a scratch
+buffer of 9 words, with the 1480 bytes of stack the ECB function uses, with
+the specification's results (`Proof.Modes.Arm.cfbEncFinal_post`, …,
+`Proof.Modes.Arm.ofbFinal_post`); the
+`_framed` theorems keep the buffer on the stack, 80 bytes more, which the
+functions' cleanup zeroes.
+-/
+
+@[expose] public section
+
+namespace VG.Proof.Sm4.Arm
+
+open VG VG.Arm VG.Impl.Sm4.Arm VG.Impl.Modes.Arm VG.Proof.Modes.Arm
+
+open VG.Spec.Aes (bytesAt)
+open VG.Proof.Modes (blocksOf)
+
+/-- The cipher of a direction, on blocks as lists. -/
+def dirCipher : Dir → Spec.Sm4.Schedule → Spec.Cbc.Cipher
+  | .encrypt => Spec.Sm4.cipher
+  | .decrypt => Spec.Sm4.invCipher
+
+theorem blocksOf_eq (m : Mem) (p : Addr) (n : Nat) :
+    blocksOf 16 m p n = (Spec.Sm4.blocksAt m p n).map Vector.toList := by
+  simp only [VG.Proof.Modes.blocksOf, Spec.Sm4.blocksAt, List.map_map]
+  refine List.map_congr_left fun i _ => ?_
+  apply List.ext_getElem (by simp [bytesAt])
+  intro j h₁ _
+  simp [bytesAt, Spec.Sm4.blockAt]
+
+theorem ofFn_getD (v : Spec.Sm4.Block) : (Vector.ofFn fun i : Fin 16 => v.toList.getD i.val 0) = v := by
+  apply Vector.ext; intro i hi; simp [List.getD_eq_getElem?_getD]
+
+/-- The block function of a direction. -/
+def dirBlock : Dir → Spec.Sm4.Schedule → Spec.Sm4.Block → Spec.Sm4.Block
+  | .encrypt => Spec.Sm4.encryptBlock
+  | .decrypt => Spec.Sm4.decryptBlock
+
+theorem dirCipher_toList (dir : Dir) (k : Spec.Sm4.Schedule) (v : Spec.Sm4.Block) :
+    dirCipher dir k v.toList = (dirBlock dir k v).toList := by
+  cases dir <;> simp only [dirCipher, dirBlock, Spec.Sm4.cipher, Spec.Sm4.invCipher, ofFn_getD]
+
+theorem ecb_dir (dir : Dir) (k : Spec.Sm4.Schedule) (xs : List Spec.Sm4.Block) :
+    Spec.Sm4.ecb k (specDirArm dir) xs = xs.map (dirBlock dir k) := by
+  cases dir <;> rfl
+
+theorem ecb_stack (dir : Dir) : VG.Arm.FrameStack.armStack (ecbCall dir) ≤ 1480 := by
+  cases dir <;> decide +kernel
+
+/-- SM4's ECB function in the direction `dir`, as the modes' core. -/
+def ecbSpec (dir : Dir) : CoreSpec (ecbCore dir) where
+  keyLen := 128
+  stack := 1480
+  ciphAt m K _ := dirCipher dir (Spec.Sm4.scheduleAt m K)
+  contract := Spec.Sm4.ecbContract Arm.abi (specDirArm dir) 1480
+  correct := (ecbCall_verified dir).1
+  ct := (ecbCall_verified dir).2.1
+  depth := ecb_stack dir
+  pre_of _ s h := by
+    obtain ⟨stk, rd, wr, kd, bk, bd, fK, fD, -⟩ := h
+    sig_pre [Spec.Sm4.ecbContract, Spec.Sm4.ecbSig, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val]
+    exact ⟨stk, by have := s.sp.isLt; omega_using [], rd, wr, kd, bk, bd, fK, fD⟩
+  post_of _ s s' _ h := by
+    sig_post [Spec.Sm4.ecbContract, Spec.Sm4.ecbSig, Spec.Sm4.ecbPost, Arm.abi, Arm.argRegs, Arm.reduceClassify,
+      Arm.Loc.val] at h
+    show blocksOf 16 _ _ _ = (blocksOf 16 _ _ _).map _
+    rw [show (ecbCore dir).dReg = .r1 from rfl, show (ecbCore dir).nReg = .r2 from rfl]
+    simp only [State.addr]
+    rw [blocksOf_eq, blocksOf_eq, h, ecb_dir, List.map_map, List.map_map]
+    exact List.map_congr_left fun v _ => (dirCipher_toList dir _ v).symm
+  pub_of _ s₁ s₂ h0 h1 h2 h3 _ := by
+    sig_pub [Spec.Sm4.ecbContract, Spec.Sm4.ecbSig, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val]
+    exact ⟨h0, h1, h2, h3⟩
+  ciphAt_congr h := by simp only [Proof.Sm4.scheduleAt_congr h]
+  ciphAt_R _ _ _ _ _ := rfl
+  cipher_len m K _ b _ := by cases dir <;> (simp [dirCipher, Spec.Sm4.cipher, Spec.Sm4.invCipher]; rfl)
+  bw_pos := by cases dir <;> decide
+  bw_le := by cases dir <;> decide
+  bs_enc := by cases dir <;> decide
+
+/-- A state satisfying the precondition with the scratch buffer (one block at
+`0x3000`), the IV read and written. -/
+def fbSat (len : Nat) : State where
+  gpr r := match r with
+    | .r0 => 0x1000 | .r1 => 0x2000 | .r2 => 0x3000 | .r3 => 1 | _ => 0
+  sp := 0x8000
+  n := false
+  z := false
+  c := false
+  v := false
+  mem _ := 0
+  rd := [⟨0x1000, 128⟩, ⟨0x8000, 4⟩]
+  wr := [⟨0x2000, 16⟩, ⟨0x3000, len⟩, ⟨0, 72⟩]
+
+/-- A state satisfying the functions' precondition. -/
+def fbFrameSat (len : Nat) : State := { fbSat len with rd := [⟨0x1000, 128⟩], wr := [⟨0x2000, 16⟩, ⟨0x3000, len⟩] }
+
+/-- Sm4's cipher of the schedule at `k`. -/
+abbrev ciphAt (m : Mem) (k : Addr) : Spec.Cbc.Cipher := Spec.Sm4.cipher (Spec.Sm4.scheduleAt m k)
+
+/-- The final functions' signature. -/
+abbrev finalSig : Sig := Proof.Modes.finalSig "schedule" .u8 128 16
+
+theorem ciphAt_congr {m₁ m₂ : Mem} {k : Addr}
+    (h : ∀ i < 128 * Elem.size .u8, m₂ (k + BitVec.ofNat 64 i) = m₁ (k + BitVec.ofNat 64 i)) :
+    ciphAt m₂ k = ciphAt m₁ k := by
+  simp only [ciphAt, Proof.Sm4.scheduleAt_congr (m := m₁) (m' := m₂) h]
+
+theorem cfbEncryptFinalTaint : FinalTaint (ecbCore .encrypt) cfbEnc :=
+  ⟨⟨_, by taint_decide⟩, ⟨_, by taint_decide⟩, ⟨_, by taint_decide⟩, ⟨_, by taint_decide⟩⟩
+
+theorem cfbEncryptFinal_implies : (seqFinalArm (ecbCore .encrypt) (ecbSpec .encrypt) cfbEnc).Implies
+    (Sig.scratchContract Arm.abi finalSig "scratch" .u64 9 (Curry.const (fun _ => True) _)
+      (Proof.Modes.encFinalPost ciphAt 16 Arm.abi.ptrBits) true 1480) where
+  pre s h := seqArm_pre_rw (M := byteMode) rfl (len := fun n => n) (fun n => (Nat.mul_one n).symm) (by
+    sig_pre [Sig.scratchContract, Sig.withScratch, Curry.withScratch, Curry.app, Proof.Modes.finalSig, Arm.abi,
+      Arm.argRegs, Arm.reduceClassify, Arm.Loc.val] at h
+    exact h)
+  post s s' _ h := by
+    sig_post [Sig.scratchContract, Sig.withScratch, Curry.withScratch, Curry.app, Proof.Modes.finalSig,
+      Proof.Modes.encFinalPost, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val]
+    have e := cfbEncFinal_post h
+    obtain ⟨e1, e2, e3, -, -⟩ := args_plain (c := (ecbCore .encrypt)) rfl s
+    simp only [show (ecbCore .encrypt).bs = 16 from rfl, e1, e2, e3] at e
+    simp only [ecbSpec, dirCipher, State.addr] at e
+    exact e
+  pub s₁ s₂ _ _ h := by
+    sig_pub [Sig.scratchContract, Sig.withScratch, Curry.withScratch, Curry.app, Proof.Modes.finalSig, Arm.abi,
+      Arm.argRegs, Arm.reduceClassify, Arm.Loc.val] at h
+    exact seqArm_pub (M := byteMode) rfl h
+  sat := by
+    sig_implies_sat [Sig.scratchContract, Sig.withScratch, Curry.withScratch, Curry.app, Proof.Modes.finalSig, Arm.abi,
+      Arm.argRegs, Arm.reduceClassify, Arm.Loc.val, Arm.State.addr] [fbSat, stackArg, stackArgAddr, Mem.readW,
+      Mem.read] using fbSat 1
+
+theorem cfbEncryptFinal_verified : Verified Arm.target cfbEncryptFinal
+    (Sig.scratchContract Arm.abi finalSig "scratch" .u64 9 (Curry.const (fun _ => True) _)
+      (Proof.Modes.encFinalPost ciphAt 16 Arm.abi.ptrBits) true 1480) :=
+  seqFinal_verified (ecbSpec .encrypt) (cfbEnc_finalOk _ (by decide) (by decide) (by decide)) cfbEncryptFinalTaint
+    cfbEncryptFinal_implies
+
+theorem cfbDecryptFinalTaint : FinalTaint (ecbCore .encrypt) cfbDecF :=
+  ⟨⟨_, by taint_decide⟩, ⟨_, by taint_decide⟩, ⟨_, by taint_decide⟩, ⟨_, by taint_decide⟩⟩
+
+theorem cfbDecryptFinal_implies : (seqFinalArm (ecbCore .encrypt) (ecbSpec .encrypt) cfbDecF).Implies
+    (Sig.scratchContract Arm.abi finalSig "scratch" .u64 9 (Curry.const (fun _ => True) _)
+      (Proof.Modes.decFinalPost ciphAt 16 Arm.abi.ptrBits) true 1480) where
+  pre s h := seqArm_pre_rw (M := byteMode) rfl (len := fun n => n) (fun n => (Nat.mul_one n).symm) (by
+    sig_pre [Sig.scratchContract, Sig.withScratch, Curry.withScratch, Curry.app, Proof.Modes.finalSig, Arm.abi,
+      Arm.argRegs, Arm.reduceClassify, Arm.Loc.val] at h
+    exact h)
+  post s s' _ h := by
+    sig_post [Sig.scratchContract, Sig.withScratch, Curry.withScratch, Curry.app, Proof.Modes.finalSig,
+      Proof.Modes.decFinalPost, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val]
+    have e := cfbDecFinal_post h
+    obtain ⟨e1, e2, e3, -, -⟩ := args_plain (c := (ecbCore .encrypt)) rfl s
+    simp only [show (ecbCore .encrypt).bs = 16 from rfl, e1, e2, e3] at e
+    simp only [ecbSpec, dirCipher, State.addr] at e
+    exact e
+  pub s₁ s₂ _ _ h := by
+    sig_pub [Sig.scratchContract, Sig.withScratch, Curry.withScratch, Curry.app, Proof.Modes.finalSig, Arm.abi,
+      Arm.argRegs, Arm.reduceClassify, Arm.Loc.val] at h
+    exact seqArm_pub (M := byteMode) rfl h
+  sat := by
+    sig_implies_sat [Sig.scratchContract, Sig.withScratch, Curry.withScratch, Curry.app, Proof.Modes.finalSig, Arm.abi,
+      Arm.argRegs, Arm.reduceClassify, Arm.Loc.val, Arm.State.addr] [fbSat, stackArg, stackArgAddr, Mem.readW,
+      Mem.read] using fbSat 1
+
+theorem cfbDecryptFinal_verified : Verified Arm.target cfbDecryptFinal
+    (Sig.scratchContract Arm.abi finalSig "scratch" .u64 9 (Curry.const (fun _ => True) _)
+      (Proof.Modes.decFinalPost ciphAt 16 Arm.abi.ptrBits) true 1480) :=
+  seqFinal_verified (ecbSpec .encrypt) (cfbDecF_finalOk _ (by decide) (by decide) (by decide)) cfbDecryptFinalTaint
+    cfbDecryptFinal_implies
+
+theorem cfbEncryptFinalFrameSat : ∃ s, (Spec.Sm4.cfbEncryptFinalContract Arm.abi 1560).pre s := by
+  implies_sat [Spec.Sm4.cfbEncryptFinalContract, Spec.Sm4.cfbFinalSig, Arm.abi, Arm.argRegs, Arm.reduceClassify,
+    Arm.Loc.val, Arm.State.addr] [fbFrameSat, fbSat] using fbFrameSat 1
+
+/-- `cfbEncryptFinal`, with its scratch buffer on the stack (which its function's cleanup zeroes). -/
+theorem cfbEncryptFinal_framed :
+    Verified Arm.target (Impl.StackScratch.Arm.withStackScratch 80 0 cfbEncryptFinal)
+      (Spec.Sm4.cfbEncryptFinalContract Arm.abi 1560) :=
+  Arm.Verified.stackScratch (sig := Spec.Sm4.cfbFinalSig) (nm := "scratch") (e := .u64) (n := 9)
+    (post := Proof.Modes.encFinalPost ciphAt 16 Arm.abi.ptrBits) (wa := true) (stack := 1480) (m := 0) (bytes := 80)
+    cfbEncryptFinal_verified (by decide) (by decide) (by decide) (by decide)
+    (fun _ _ _ _ _ _ => by rw [Curry.apply_const]; trivial) (Proof.Modes.encFinalPostIn_local _ ciphAt_congr)
+    (fun vs mm m₁ m₂ r hl _ => Proof.Modes.encFinalPost_local _ vs mm m₁ m₂ r hl) cfbEncryptFinalFrameSat
+
+theorem cfbDecryptFinalFrameSat : ∃ s, (Spec.Sm4.cfbDecryptFinalContract Arm.abi 1560).pre s := by
+  implies_sat [Spec.Sm4.cfbDecryptFinalContract, Spec.Sm4.cfbFinalSig, Arm.abi, Arm.argRegs, Arm.reduceClassify,
+    Arm.Loc.val, Arm.State.addr] [fbFrameSat, fbSat] using fbFrameSat 1
+
+/-- `cfbDecryptFinal`, with its scratch buffer on the stack (which its function's cleanup zeroes). -/
+theorem cfbDecryptFinal_framed :
+    Verified Arm.target (Impl.StackScratch.Arm.withStackScratch 80 0 cfbDecryptFinal)
+      (Spec.Sm4.cfbDecryptFinalContract Arm.abi 1560) :=
+  Arm.Verified.stackScratch (sig := Spec.Sm4.cfbFinalSig) (nm := "scratch") (e := .u64) (n := 9)
+    (post := Proof.Modes.decFinalPost ciphAt 16 Arm.abi.ptrBits) (wa := true) (stack := 1480) (m := 0) (bytes := 80)
+    cfbDecryptFinal_verified (by decide) (by decide) (by decide) (by decide)
+    (fun _ _ _ _ _ _ => by rw [Curry.apply_const]; trivial) (Proof.Modes.decFinalPostIn_local _ ciphAt_congr)
+    (fun vs mm m₁ m₂ r hl _ => Proof.Modes.decFinalPost_local _ vs mm m₁ m₂ r hl) cfbDecryptFinalFrameSat
+
+/-! ## OFB of a message's last piece -/
+
+theorem ofbFinalTaint : FinalTaint (ecbCore .encrypt) VG.Impl.Modes.Arm.ofb :=
+  ⟨⟨_, by taint_decide⟩, ⟨_, by taint_decide⟩, ⟨_, by taint_decide⟩, ⟨_, by taint_decide⟩⟩
+
+theorem ofbFinal_implies : (seqFinalArm (ecbCore .encrypt) (ecbSpec .encrypt) VG.Impl.Modes.Arm.ofb).Implies
+    (Sig.scratchContract Arm.abi finalSig "scratch" .u64 9 (Curry.const (fun _ => True) _)
+      (Proof.Modes.ofbFinalPost ciphAt 16 Arm.abi.ptrBits) true 1480) where
+  pre s h := seqArm_pre_rw (M := byteMode) rfl (len := fun n => n) (fun n => (Nat.mul_one n).symm) (by
+    sig_pre [Sig.scratchContract, Sig.withScratch, Curry.withScratch, Curry.app, Proof.Modes.finalSig, Arm.abi,
+      Arm.argRegs, Arm.reduceClassify, Arm.Loc.val] at h
+    exact h)
+  post s s' _ h := by
+    sig_post [Sig.scratchContract, Sig.withScratch, Curry.withScratch, Curry.app, Proof.Modes.finalSig,
+      Proof.Modes.ofbFinalPost, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val]
+    have e := ofbFinal_post h fun b => by
+      show _ = 16
+      simp [ecbSpec, dirCipher, Spec.Sm4.cipher]
+    obtain ⟨e1, e2, e3, -, -⟩ := args_plain (c := (ecbCore .encrypt)) rfl s
+    simp only [show (ecbCore .encrypt).bs = 16 from rfl, e1, e2, e3] at e
+    simp only [ecbSpec, dirCipher, State.addr] at e
+    exact e
+  pub s₁ s₂ _ _ h := by
+    sig_pub [Sig.scratchContract, Sig.withScratch, Curry.withScratch, Curry.app, Proof.Modes.finalSig, Arm.abi,
+      Arm.argRegs, Arm.reduceClassify, Arm.Loc.val] at h
+    exact seqArm_pub (M := byteMode) rfl h
+  sat := by
+    sig_implies_sat [Sig.scratchContract, Sig.withScratch, Curry.withScratch, Curry.app, Proof.Modes.finalSig, Arm.abi,
+      Arm.argRegs, Arm.reduceClassify, Arm.Loc.val, Arm.State.addr] [fbSat, stackArg, stackArgAddr, Mem.readW,
+      Mem.read] using fbSat 1
+
+theorem ofbFinal_verified : Verified Arm.target ofbFinal
+    (Sig.scratchContract Arm.abi finalSig "scratch" .u64 9 (Curry.const (fun _ => True) _)
+      (Proof.Modes.ofbFinalPost ciphAt 16 Arm.abi.ptrBits) true 1480) :=
+  seqFinal_verified (ecbSpec .encrypt) (ofb_finalOk _ (by decide) (by decide) (by decide)) ofbFinalTaint
+    ofbFinal_implies
+
+theorem ofbFinalFrameSat : ∃ s, (Spec.Sm4.ofbFinalContract Arm.abi 1560).pre s := by
+  implies_sat [Spec.Sm4.ofbFinalContract, Spec.Sm4.ofbFinalSig, Arm.abi, Arm.argRegs, Arm.reduceClassify,
+    Arm.Loc.val, Arm.State.addr] [fbFrameSat, fbSat] using fbFrameSat 1
+
+/-- `ofbFinal`, with its scratch buffer on the stack (which its function's cleanup zeroes). -/
+theorem ofbFinal_framed :
+    Verified Arm.target (Impl.StackScratch.Arm.withStackScratch 80 0 ofbFinal)
+      (Spec.Sm4.ofbFinalContract Arm.abi 1560) :=
+  Arm.Verified.stackScratch (sig := Spec.Sm4.ofbFinalSig) (nm := "scratch") (e := .u64) (n := 9)
+    (post := Proof.Modes.ofbFinalPost ciphAt 16 Arm.abi.ptrBits) (wa := true) (stack := 1480) (m := 0) (bytes := 80)
+    ofbFinal_verified (by decide) (by decide) (by decide) (by decide)
+    (fun _ _ _ _ _ _ => by rw [Curry.apply_const]; trivial) (Proof.Modes.ofbFinalPostIn_local _ ciphAt_congr)
+    (fun vs mm m₁ m₂ r hl _ => Proof.Modes.ofbFinalPost_local _ vs mm m₁ m₂ r hl) ofbFinalFrameSat
+
+end VG.Proof.Sm4.Arm
+
+end
+
+/-! ### `Sm4.Arm.SerialCfbTaint`, which only this module used -/
+
+section
+
+/-! # Constant-time input filling and encryption for CFB encryption -/
+
+@[expose] public section
+namespace VG.Proof.Sm4.Arm.SerialCfbTaint
+open VG VG.Arm VG.Impl.Sm4.Arm
+
+theorem groupHead_check : ∃ h, (taint.check (Taint.ofRegs [.r6, .r7, .r8])
+    (.seq SerialCfb.count (.seq BatchCfb.fill BatchCtr.crypt)) h).isSome = true := ⟨_, by taint_decide⟩
+
+theorem groupTail_check : ∃ h, (taint.check (Taint.ofRegs [.r6, .r7, .r8, .r11])
+    (.seq BatchCtr.xorGroup (.seq (.block SerialCfb.saveCipher)
+      (.block [.subs .r7 .r7 (.reg .r11)]))) h).isSome = true := ⟨_, by taint_decide⟩
+
+end VG.Proof.Sm4.Arm.SerialCfbTaint
+
+end
+
+end
+
+/-! ### `Sm4.Arm.SerialCfbBody`, which only this module used -/
+
+section
+
+/-! # Functional composition of the prepared, serial SM4-CFB encryption implementation -/
+
+@[expose] public section
+
+namespace VG.Proof.Sm4.Arm.SerialCfbBody
+
+open VG VG.Arm VG.Impl.Sm4.Arm VG.Proof.Sm4.Arm
+open VG.Impl.Aes.Arm (sb movR)
+open VG.Proof.Sm4.Arm.BatchXor
+open VG.Proof.Sm4.Arm.BatchFill VG.Proof.Sm4.Arm.BatchEntry VG.Proof.Sm4.Arm.BatchChain
+open VG.Proof.Sm4.Arm.BatchPrologue VG.Proof.Sm4.Arm.SerialCfbLoop VG.Proof.Sm4.Arm.BatchGroup
+open VG.Spec.Aes (bytesAt)
+
+structure Post (s₀ s : State) : Prop where
+  regs : ∀ r ∈ preserved, s.gpr r = s₀.gpr r
+  data : Spec.Cbc.blocksAt s.mem (State.addr (Dp s₀)) (N s₀) =
+    Spec.Cfb.encrypt (Spec.Sm4.cipher (Spec.Sm4.scheduleAt s₀.mem (State.addr (Kp s₀))))
+      (bytesAt s₀.mem (State.addr (Iv s₀)) 16) (Spec.Cbc.blocksAt s₀.mem (State.addr (Dp s₀)) (N s₀))
+  iv : bytesAt s.mem (State.addr (Iv s₀)) 16 =
+    Spec.Cbc.next (bytesAt s₀.mem (State.addr (Iv s₀)) 16)
+      (Spec.Cfb.encrypt (Spec.Sm4.cipher (Spec.Sm4.scheduleAt s₀.mem (State.addr (Kp s₀))))
+        (bytesAt s₀.mem (State.addr (Iv s₀)) 16)
+        (Spec.Cbc.blocksAt s₀.mem (State.addr (Dp s₀)) (N s₀)))
+  sp : s.sp = s₀.sp
+
+theorem body_wp {s₀ : State} (hp : Pre s₀) : WP isa SerialCfb.encrypt s₀ (Post s₀) := by
+  have hw := hp.writable (r := wsR s₀) (by simp)
+  have hd := hp.writable (r := dataR s₀) (by simp)
+  have hi := hp.writable (r := ivR s₀) (by simp)
+  refine WP.seq (WP.mono (prologue_wp hp) fun s₁ p => ?_)
+  have blocks₁ : Spec.Cbc.blocksAt s₁.mem (State.addr (Dp s₀)) (N s₀) =
+      Spec.Cbc.blocksAt s₀.mem (State.addr (Dp s₀)) (N s₀) := by
+    unfold Spec.Cbc.blocksAt
+    apply List.map_congr_left
+    intro j hj
+    apply bytes_frame (P := dataAddr (Dp s₀) j) p.frame
+    intro r hr
+    simp only [List.mem_singleton] at hr; subst hr
+    exact hp.ds.sub_left (Offset.sub_base _ (by have := List.mem_range.mp hj; change 16 * j + 16 ≤ 16 * N s₀; omega_using [this]))
+  refine WP.seq (WP.mono (loopOrEmpty_wp (s₀.gpr .r3).isLt p.base p.data p.left p.z hp.fitB hp.fitD
+    (by rw [p.wr]; exact hw) (by rw [p.wr]; exact hd) hp.ds p.table p.counter) fun s₂ l => ?_)
+  have base₂ : s₂.gpr sb = Sc s₀ := (l.regs _ (by simp [sb])).trans p.base
+  have iv₂ : s₂.gpr .r5 = Iv s₀ := (l.regs _ (by simp)).trans p.iv
+  have saved₂ := p.saved.frame mode_slots l.frame (fun r hr => by
+    simp only [batchRegions, List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl | rfl
+    · exact Offset.disjoint_base _ (d := 1456) (n := 36) (k := 4 * slots) (by decide) (by decide)
+    · exact Offset.disjoint _ (.inl (by decide)) (by decide) (by decide)
+    · exact hp.ds.symm.sub_left (Offset.sub_base _ (by decide)))
+  have cp : ChainPre s₂ (Sc s₀) (Iv s₀) :=
+    ⟨base₂, iv₂, hp.fitB, hp.fitI, by rw [l.wr, p.wr]; exact hw,
+      by rw [l.wr, p.wr]; exact hi, hp.ivs⟩
+  have output := loop_output l
+  rw [blocks₁] at output
+  apply (WP.block_append_iff (M := isa) (l₁ := BatchCtr.copyCounterOut)
+    (l₂ := ([movR .r12 sb] : List Instr) ++ BatchCtr.restore)).mpr
+  refine WP.mono (counterOut_wp cp) fun s₃ c => ?_
+  have saved₃ := saved₂.frame mode_slots c.frame (fun r hr => by
+    simp only [List.mem_singleton] at hr; subst hr
+    exact hp.ivs.symm.sub_left (Offset.sub_base _ (by decide)))
+  have blocks₃ : Spec.Cbc.blocksAt s₃.mem (State.addr (Dp s₀)) (N s₀) =
+      Spec.Cbc.blocksAt s₂.mem (State.addr (Dp s₀)) (N s₀) := by
+    unfold Spec.Cbc.blocksAt
+    apply List.map_congr_left
+    intro j hj
+    apply bytes_frame (P := dataAddr (Dp s₀) j) c.frame
+    intro r hr
+    simp only [List.mem_singleton] at hr; subst hr
+    exact hp.id.symm.sub_left (Offset.sub_base _ (by have := List.mem_range.mp hj; change 16 * j + 16 ≤ 16 * N s₀; omega_using [this]))
+  refine WP.mono (restore_wp ((c.regs _ (by decide) (by decide)).trans base₂) hp.fitB
+    (by rw [c.wr, l.wr, p.wr]; exact hw) saved₃) fun s₄ ⟨regs, mem, _, _, sp⟩ => ?_
+  refine ⟨regs, ?_, ?_, sp.trans (c.sp.trans (l.sp.trans p.sp))⟩
+  · rw [mem, blocks₃]; exact output
+  · rw [mem, c.block, l.counter, chain_next, blocks₁]
+
+end VG.Proof.Sm4.Arm.SerialCfbBody
+
+end
+
+end
+
+/-! ### `Sm4.Arm.SerialCfbCT`, which only this module used -/
+
+section
+
+/-! # Constant-time composition for prepared-key SM4-CFB encryption -/
+
+@[expose] public section
+namespace VG.Proof.Sm4.Arm.SerialCfbCT
+
+open VG VG.Arm VG.Impl.Sm4.Arm VG.Proof.Sm4.Arm
+open VG.Impl.Aes.Arm (sb)
+open VG.Proof.Sm4.Arm.SerialCfbHead VG.Proof.Sm4.Arm.SerialCfbLoop
+open VG.Proof.Sm4.Arm.BatchPrologue VG.Proof.Sm4.Arm.BatchFill
+open VG.Proof.Sm4.Arm.BatchHead (proHead_wp)
+open VG.Proof.Sm4.Arm.SerialCfbGroup
+
+theorem append_eq {a b c d : List Leak} (h : a = b) (h' : c = d) : a ++ c = b ++ d := by rw [h, h']
+
+/-- Functional postconditions hold of any execution, by determinism. -/
+theorem result {c : Prog isa} {s s' : State} {t : List Leak} {Q : State → Prop}
+    (h : WP isa c s Q) (e : Exec isa c s t s') : Q s' := by
+  obtain ⟨_, _, e', h'⟩ := h
+  obtain ⟨_, rfl⟩ := Exec.det e e'
+  exact h'
+
+theorem checked {rs : List Reg} {c : Prog isa}
+    (hc : ∃ h, (taint.check (Taint.ofRegs rs) c h).isSome = true)
+    {s₁ s₂ s₁' s₂' : State} {t₁ t₂ : List Leak}
+    (hag : ∀ r ∈ rs, s₁.gpr r = s₂.gpr r)
+    (e₁ : Exec isa c s₁ t₁ s₁') (e₂ : Exec isa c s₂ t₂ s₂') : t₁ = t₂ := by
+  obtain ⟨_, hc⟩ := hc
+  exact ((RelCT.taint (A := taint) (P := fun a b => ∀ r ∈ rs, a.gpr r = b.gpr r)
+    (Taint.ofRegs rs) (fun _ _ h => Taint.agree_ofRegs h) hc) _ _ _ _ _ _ hag e₁ e₂).1
+
+/-- Reassociate the existing group at the point where the helper returns. -/
+theorem group_split {s s' : State} {t : List Leak} (e : Exec isa SerialCfb.group s t s') :
+    ∃ m th tt, Exec isa groupHead s th m ∧ Exec isa groupTail m tt s' ∧ t = th ++ tt := by
+  cases e with | seq a b =>
+    cases b with | seq c d =>
+      cases c with | seq f g =>
+        cases g with | seq k x =>
+          exact ⟨_, _, _, .seq a (.seq f k), .seq x d, by simp only [List.append_assoc]⟩
+
+theorem group_ct {B D : BitVec 32} {n : Nat} (hn : 1 ≤ n) (hn32 : n < 2 ^ 32)
+    {s₁ s₂ s₁' s₂' : State} {t₁ t₂ : List Leak}
+    (h₁ : HeadPre B D n s₁) (h₂ : HeadPre B D n s₂) (hd : s₁.gpr .r6 = s₂.gpr .r6)
+    (e₁ : Exec isa SerialCfb.group s₁ t₁ s₁') (e₂ : Exec isa SerialCfb.group s₂ t₂ s₂') : t₁ = t₂ := by
+  obtain ⟨m₁, th₁, tt₁, eh₁, et₁, tr₁⟩ := group_split e₁
+  obtain ⟨m₂, th₂, tt₂, eh₂, et₂, tr₂⟩ := group_split e₂
+  have ht : th₁ = th₂ := checked SerialCfbTaint.groupHead_check (fun r hr => by
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl | rfl
+    · exact hd
+    · rw [h₁.left, h₂.left]
+    · exact h₁.base.trans h₂.base.symm) eh₁ eh₂
+  have p₁ := result (head_wp hn hn32 h₁) eh₁
+  have p₂ := result (head_wp hn hn32 h₂) eh₂
+  have tt : tt₁ = tt₂ := checked SerialCfbTaint.groupTail_check (fun r hr => by
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl | rfl | rfl
+    · rw [p₁.regs _ (by simp), p₂.regs _ (by simp), hd]
+    · rw [p₁.regs _ (by simp), p₂.regs _ (by simp), h₁.left, h₂.left]
+    · rw [p₁.regs _ (by simp), p₂.regs _ (by simp)]; exact h₁.base.trans h₂.base.symm
+    · rw [p₁.group, p₂.group]) et₁ et₂
+  rw [tr₁, tr₂, ht, tt]
+
+section
+variable {s₀ s₀' : State} {B D : BitVec 32} {K K' : Spec.Sm4.Schedule} {t t' : List Byte} {n : Nat}
+    (hn32 : n < 2 ^ 32) (hB : s₀.gpr sb = B) (hB' : s₀'.gpr sb = B)
+    (fitB : B.toNat + 4 * BatchCtr.totalSlots ≤ 2 ^ 32) (fitD : D.toNat + 16 * n ≤ 2 ^ 32)
+    (hw : Covers [⟨State.addr B, 4 * BatchCtr.totalSlots⟩] s₀.wr)
+    (hw' : Covers [⟨State.addr B, 4 * BatchCtr.totalSlots⟩] s₀'.wr)
+    (wd : Covers [⟨State.addr D, 16 * n⟩] s₀.wr)
+    (wd' : Covers [⟨State.addr D, 16 * n⟩] s₀'.wr)
+    (sep : Region.Disjoint ⟨State.addr D, 16 * n⟩ ⟨State.addr B, 4 * BatchCtr.totalSlots⟩)
+
+def LoopRel (s₀ s₀' : State) (B D : BitVec 32) (K K' : Spec.Sm4.Schedule) (t t' : List Byte)
+    (n m : Nat) (a b : State) : Prop :=
+  ∃ i, m = n - i ∧ i < n ∧ LoopInv s₀ B D K t n i a ∧ LoopInv s₀' B D K' t' n i b
+
+include hn32 hB hB' fitB fitD hw hw' wd wd' sep in
+ theorem loop_ct (m : Nat) :
+    RelCT isa (LoopRel s₀ s₀' B D K K' t t' n m) (.loop SerialCfb.group .ne)
+      (fun a b => LoopInv s₀ B D K t n n a ∧ LoopInv s₀' B D K' t' n n b) := by
+  refine RelCT.loop (M := isa) (LoopRel s₀ s₀' B D K K' t t' n) (fun m => ?_) m
+  intro a b ta tb a' b' ⟨i, hm, hi, l, l'⟩ ea eb
+  have p := loop_pre hn32 hi hB fitB fitD hw wd sep l
+  have p' := loop_pre hn32 hi hB' fitB fitD hw' wd' sep l'
+  have eqtr := group_ct (by omega_using [hi]) (by omega_using [hn32]) p p' (by rw [l.data, l'.data]) ea eb
+  obtain ⟨la, za⟩ := result (loopInv_step hn32 hi hB fitB fitD hw wd sep l) ea
+  obtain ⟨lb, zb⟩ := result (loopInv_step hn32 hi hB' fitB fitD hw' wd' sep l') eb
+  have evA : isa.eval .ne a' = some !decide (i + 1 = n) := by
+    change some (!a'.z) = _; rw [za]
+  have evB : isa.eval .ne b' = some !decide (i + 1 = n) := by
+    change some (!b'.z) = _; rw [zb]
+  refine ⟨eqtr, by rw [evA, evB], ?_, ?_⟩
+  · intro h
+    rw [evA] at h
+    have he : i + 1 = n := by simpa using h
+    rw [he] at la lb
+    exact ⟨la, lb⟩
+  · intro h
+    rw [evA] at h
+    have he : i + 1 ≠ n := by simpa using h
+    refine ⟨n - (i + 1), by omega_using [hm, hi], i + 1, rfl, ?_, la, lb⟩
+    have := la.bound
+    omega_using [hi, he]
+
+include hn32 hB hB' fitB fitD hw hw' wd wd' sep in
+ theorem dataLoop_ct :
+    RelCT isa (fun a b => LoopInv s₀ B D K t n 0 a ∧ LoopInv s₀' B D K' t' n 0 b ∧
+      a.z = decide (n = 0) ∧ b.z = decide (n = 0)) SerialCfb.dataLoop (fun _ _ => True) := by
+  have ev {a : State} (h : a.z = decide (n = 0)) : isa.eval .eq a = some (decide (n = 0)) := by
+    change some a.z = _; rw [h]
+  refine RelCT.ite (fun a b h => by rw [ev h.2.2.1, ev h.2.2.2]) ?_ ?_
+  · obtain ⟨_, hc⟩ := BatchTaint.nil_check
+    exact RelCT.taint (A := taint) (Taint.ofRegs []) (fun _ _ _ => Taint.agree_ofRegs (fun r hr => by simp at hr)) hc
+  · refine (loop_ct (K := K) (K' := K') (t := t) (t' := t') hn32 hB hB' fitB fitD hw hw' wd wd' sep n).mono (fun a b h => ?_) (fun _ _ _ => trivial)
+    have he := h.2
+    rw [ev h.1.2.2.1] at he
+    have hn : 0 < n := by
+      have : n ≠ 0 := by simpa using he
+      omega_using [this]
+    exact ⟨0, by omega_using [], hn, h.1.1, h.1.2.1⟩
+
+end
+
+def Pub (s s' : State) : Prop :=
+  s.sp = s'.sp ∧ s.gpr .r0 = s'.gpr .r0 ∧ s.gpr .r1 = s'.gpr .r1 ∧
+  s.gpr .r2 = s'.gpr .r2 ∧ s.gpr .r3 = s'.gpr .r3 ∧ Sc s = Sc s'
+
+theorem arg_wf {s : State} (h : Pre s) :
+    s.sp.toNat + 4 ≤ 2 ^ 32 ∧ ∀ r ∈ s.wr, Region.Disjoint ⟨State.addr s.sp, 4⟩ r := by
+  refine ⟨h.spFit, ?_⟩
+  intro r hr
+  have he : (⟨State.addr s.sp, 4⟩ : Region) = argR s := by simp [argR, stackArgAddr]
+  rw [he, h.wr] at *
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl | rfl
+  exacts [h.ia.symm, h.da.symm, h.sa.symm]
+
+theorem prologue_ct {s₁ s₂ s₁' s₂' : State} {t₁ t₂ : List Leak}
+    (h₁ : Pre s₁) (h₂ : Pre s₂) (hq : Pub s₁ s₂)
+    (e₁ : Exec isa BatchCtr.prologue s₁ t₁ s₁') (e₂ : Exec isa BatchCtr.prologue s₂ t₂ s₂') : t₁ = t₂ := by
+  cases e₁ with | seq a b =>
+    cases b with | seq p u =>
+      cases e₂ with | seq a' b' =>
+        cases b' with | seq p' u' =>
+          have eh := Exec.seq a p
+          have eh' := Exec.seq a' p'
+          have hag : VG.Arm.Taint.Agree (argTaint [.r0, .r1, .r2, .r3] 4) s₁ s₂ :=
+            agree_argTaint (fun r hr => by
+              simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+              rcases hr with rfl | rfl | rfl | rfl
+              exacts [hq.2.1, hq.2.2.1, hq.2.2.2.1, hq.2.2.2.2.1]) hq.1 (arg_wf h₁) (arg_wf h₂)
+              (argMem_of (j := 1) hq.1 h₁.spFit (fun i hi => by
+                have he : i = 0 := by omega_using [hi]
+                subst i
+                exact hq.2.2.2.2.2))
+          obtain ⟨_, hc⟩ := BatchTaint.proHead_check
+          have heq := ((RelCT.taint (A := taint) (P := fun a b => VG.Arm.Taint.Agree (argTaint [.r0, .r1, .r2, .r3] 4) a b)
+            (argTaint [.r0, .r1, .r2, .r3] 4) (fun _ _ h => h) hc) _ _ _ _ _ _ hag eh eh').1
+          obtain ⟨i, n, b⟩ := result (proHead_wp h₁) eh
+          obtain ⟨i', n', b'⟩ := result (proHead_wp h₂) eh'
+          have heq' := checked BatchTaint.setup_check (fun r hr => by
+            simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+            rcases hr with rfl | rfl | rfl
+            · rw [i, i']; exact hq.2.2.1
+            · rw [n, n']; unfold N; rw [hq.2.2.2.2.1]
+            · exact b.trans (hq.2.2.2.2.2.trans b'.symm)) u u'
+          simpa only [List.append_assoc] using append_eq heq heq'
+
+theorem initial {s : State} {B D : BitVec 32} {K : Spec.Sm4.Schedule} {t : List Byte} {n : Nat}
+    (hD : s.gpr .r6 = D) (hN : s.gpr .r7 = BitVec.ofNat 32 n)
+    (hH : Proof.Sm4.Prepared.Holds layout s.mem (State.addr B) K .encrypt)
+    (hC : Spec.Aes.bytesAt s.mem (counterAddr B) 16 = t) : LoopInv s B D K t n 0 s :=
+  ⟨fun _ _ => rfl, by simpa only [Nat.mul_zero, BitVec.add_zero] using hD,
+    by simpa only [Nat.sub_zero] using hN, by omega_using [], rfl, rfl, rfl, Frame.refl _ _, hH,
+    by change Spec.Aes.bytesAt s.mem (counterAddr B) 16 = t; exact hC, fun _ h => by omega⟩
+
+theorem cfb_ct : ConstantTime isa Pre Pub SerialCfb.encrypt := by
+  intro s₁ s₂ tr₁ tr₂ s₁' s₂' hp₁ hp₂ hq e₁ e₂
+  have eB : Sc s₂ = Sc s₁ := hq.2.2.2.2.2.symm
+  have eD : Dp s₂ = Dp s₁ := hq.2.2.2.1.symm
+  have eN : N s₂ = N s₁ := by unfold N; rw [hq.2.2.2.2.1]
+  have hw₁ := hp₁.writable (r := wsR s₁) (by simp)
+  have hw₂ := hp₂.writable (r := wsR s₂) (by simp)
+  have wd₁ := hp₁.writable (r := dataR s₁) (by simp)
+  have wd₂ := hp₂.writable (r := dataR s₂) (by simp)
+  cases e₁ with | seq pro rest =>
+    cases rest with | seq dl fin =>
+      cases e₂ with | seq pro' rest' =>
+        cases rest' with | seq dl' fin' =>
+          have eqP := prologue_ct hp₁ hp₂ hq pro pro'
+          have p := result (prologue_wp hp₁) pro
+          have p' := result (prologue_wp hp₂) pro'
+          have pb' := p'.base
+          have pd' := p'.data
+          have pn' := p'.left
+          have pt' := p'.table
+          have pc' := p'.counter
+          have pz' := p'.z
+          rw [eB] at pb' pt' pc'
+          rw [eD] at pd'
+          rw [eN] at pn' pz'
+          have ib := initial p.data p.left p.table p.counter
+          have ib' := initial pd' pn' pt' pc'
+          have w₁ := hw₁
+          have w₂ := hw₂
+          have d₁ := wd₁
+          have d₂ := wd₂
+          rw [← p.wr] at w₁ d₁
+          rw [← p'.wr] at w₂ d₂
+          change Covers [⟨State.addr (Sc s₂), 4 * BatchCtr.totalSlots⟩] _ at w₂
+          change Covers [⟨State.addr (Dp s₂), 16 * N s₂⟩] _ at d₂
+          rw [eB] at w₂
+          rw [eD, eN] at d₂
+          have rel := dataLoop_ct (K := Spec.Sm4.scheduleAt s₁.mem (State.addr (Kp s₁)))
+            (K' := Spec.Sm4.scheduleAt s₂.mem (State.addr (Kp s₂)))
+            (t := Spec.Aes.bytesAt s₁.mem (State.addr (Iv s₁)) 16)
+            (t' := Spec.Aes.bytesAt s₂.mem (State.addr (Iv s₂)) 16)
+            (s₁.gpr .r3).isLt p.base pb' hp₁.fitB hp₁.fitD w₁ w₂ d₁ d₂ hp₁.ds
+          have eqL := (rel _ _ _ _ _ _ ⟨ib, ib', p.z, pz'⟩ dl dl').1
+          have l := result (loopOrEmpty_wp (s₁.gpr .r3).isLt p.base p.data p.left p.z hp₁.fitB hp₁.fitD w₁ d₁ hp₁.ds p.table p.counter) dl
+          have l' := result (loopOrEmpty_wp (s₁.gpr .r3).isLt pb' pd' pn' pz' hp₁.fitB hp₁.fitD w₂ d₂ hp₁.ds pt' pc') dl'
+          have eqF := checked BatchTaint.finish_check (fun r hr => by
+            simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+            rcases hr with rfl | rfl
+            · rw [l.regs _ (by simp), l'.regs _ (by simp), p.iv, p'.iv]; exact hq.2.2.1
+            · rw [l.regs _ (by simp), l'.regs _ (by simp)]
+              exact p.base.trans pb'.symm) fin fin'
+          exact append_eq eqP (append_eq eqL eqF)
+
+end VG.Proof.Sm4.Arm.SerialCfbCT
+
+end
+
+end
+
+/-! # Serial ARMv7 SM4-CFB encryption meets the public, wiped-stack contract -/
+
+@[expose] public section
+namespace VG.Proof.Sm4.Arm.SerialCfbVerified
+
+open VG VG.Arm VG.Impl.Sm4.Arm
+open VG.Proof.Sm4.Arm.BatchPrologue VG.Proof.Sm4.Arm.SerialCfbBody VG.Proof.Sm4.Arm.SerialCfbCT
+
+def cfbArm : Contract isa where
+  pre := Pre
+  post := Post
+  pub := Pub
+
+theorem correct (s : State) (h : cfbArm.pre s) :
+    ∃ t s', Exec isa SerialCfb.encrypt s t s' ∧ abiPreserved s s' ∧ cfbArm.post s s' := by
+  obtain ⟨t, s', e, p⟩ := body_wp h
+  exact ⟨t, s', e, ⟨p.regs, p.sp⟩, p⟩
+
+def satState : State where
+  gpr r := match r with | .r0 => 0x1000 | .r1 => 0x2000 | .r2 => 0x3000 | .r3 => 1 | _ => 0
+  sp := 0x8000
+  n := false
+  z := false
+  c := false
+  v := false
+  mem _ := 0
+  rd := [⟨0x1000, 128⟩, ⟨0x8000, 4⟩]
+  wr := [⟨0x2000, 16⟩, ⟨0x3000, 16⟩, ⟨0, 1512⟩]
+
+theorem implies : cfbArm.Implies (Proof.Sm4.fbScratchContract Arm.abi 189 Proof.Sm4.cfbEncPost 0) where
+  pre s h := by
+    sig_pre [Proof.Sm4.fbScratchContract, Proof.Sm4.fbScratchSig, Spec.Sm4.ofbSig,
+      Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val] at h
+    rcases h with ⟨sp, rd, wr, ki, kd, ks, id, ivs, ia, ds, da, sa, fk, fi, fd, fb⟩
+    rw [Nat.mul_comm] at wr kd id ds da fd
+    exact ⟨sp, rd, wr, ki, kd, ks, id, ivs, ds, ia, da, sa, fk, fi, fd, fb⟩
+  post s s' _ h := by
+    sig_post [Proof.Sm4.fbScratchContract, Proof.Sm4.fbScratchSig, Proof.Sm4.cfbEncPost, Spec.Sm4.ofbSig,
+      Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val]
+    exact ⟨h.data, h.iv⟩
+  pub s₁ s₂ _ _ h := by
+    sig_pub [Proof.Sm4.fbScratchContract, Proof.Sm4.fbScratchSig, Spec.Sm4.ofbSig,
+      Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val] at h
+    exact h
+  sat := by
+    sig_implies_sat [Proof.Sm4.fbScratchContract, Proof.Sm4.fbScratchSig, Spec.Sm4.ofbSig,
+      Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val, State.addr]
+      [satState, stackArg, stackArgAddr, Mem.readW, Mem.read] using satState
+
+theorem verified : Verified Arm.target SerialCfb.encrypt (Proof.Sm4.fbScratchContract Arm.abi 189 Proof.Sm4.cfbEncPost 0) :=
+  Verified.of_correct correct cfb_ct implies
+
+def frameState : State := { satState with rd := [⟨0x1000, 128⟩], wr := [⟨0x2000, 16⟩, ⟨0x3000, 16⟩] }
+
+theorem frameSat : ∃ s, (Spec.Sm4.cfbEncryptContract Arm.abi 1520).pre s := by
+  implies_sat [Spec.Sm4.cfbEncryptContract, Spec.Sm4.ofbSig, Arm.abi, Arm.argRegs, Arm.reduceClassify,
+    Arm.Loc.val, State.addr] [frameState, satState] using frameState
+
+theorem framed : Verified Arm.target
+    (Impl.StackScratch.Arm.withStackScratch 1520 0 SerialCfb.encrypt)
+    (Spec.Sm4.cfbEncryptContract Arm.abi 1520) :=
+  Arm.Verified.stackScratch (sig := Spec.Sm4.cfbSig) (nm := "scratch") (e := .u64) (n := 189)
+    (post := Proof.Sm4.cfbEncPost Arm.abi.ptrBits) (wa := true) (stack := 0) (m := 0) (bytes := 1520)
+    verified (by decide) (by decide) (by decide) (by decide)
+    (fun _ _ _ _ _ _ => by rw [Curry.apply_const]; trivial) (Proof.Sm4.cfbEncPost_local _)
+    (fun vs mm m₁ m₂ r hl _ => Proof.Sm4.cfbEncPostOut_local _ vs mm m₁ m₂ r hl) frameSat
+
+end VG.Proof.Sm4.Arm.SerialCfbVerified
+
+end
 
 /-!
 # SM4's key expansion, ECB and modes on ARMv7, as emitted

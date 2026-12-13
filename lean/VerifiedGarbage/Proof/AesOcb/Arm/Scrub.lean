@@ -1,23 +1,53 @@
 module
 
-public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
+public import Batteries.Logic
+public import VerifiedGarbage.Impl.AesGcm.Arm
 public import VerifiedGarbage.Impl.AesOcb.Arm.Fn
-public import VerifiedGarbage.Proof.Framework.Registration
+public import VerifiedGarbage.Impl.StackScratch.Arm
 public import VerifiedGarbage.Proof.AesOcb.Arm.Frame
-public import VerifiedGarbage.Proof.AesOcb.Arm.Init
-import VerifiedGarbage.Proof.AesOcb.Scratch
-import VerifiedGarbage.Proof.AesGcm.Arm.Scrub
+public import VerifiedGarbage.Proof.Framework.Arm.Contract
+public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
+public import VerifiedGarbage.Proof.Framework.Lit
+public import VerifiedGarbage.Proof.Framework.Registration
+public import VerifiedGarbage.Spec.Ocb.Contract
+public import VerifiedGarbage.TCB.Arm.Target
 import VerifiedGarbage.Proof.Aes.ScrubLocal
-import VerifiedGarbage.Proof.Framework.Lit
-meta import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
+import VerifiedGarbage.Proof.AesGcm.Arm.Frame
+import VerifiedGarbage.Proof.AesGcm.Arm.Scrub
+import VerifiedGarbage.Proof.AesOcb.Scratch
 meta import VerifiedGarbage.Impl.AesOcb.Arm.Fn
-meta import VerifiedGarbage.Proof.Framework.Registration
-meta import VerifiedGarbage.Proof.AesOcb.Arm.Frame
-meta import VerifiedGarbage.Proof.AesOcb.Arm.Init
-meta import VerifiedGarbage.Proof.AesOcb.Scratch
-meta import VerifiedGarbage.Proof.AesGcm.Arm.Scrub
 meta import VerifiedGarbage.Proof.Aes.ScrubLocal
+meta import VerifiedGarbage.Proof.AesGcm.Arm.Scrub
+meta import VerifiedGarbage.Proof.AesOcb.Arm.Frame
+meta import VerifiedGarbage.Proof.AesOcb.Scratch
+meta import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
 meta import VerifiedGarbage.Proof.Framework.Lit
+meta import VerifiedGarbage.Proof.Framework.Registration
+
+/-!
+# AES-OCB on ARMv7: the key setup
+
+Untrusted: everything here is checked by Lean. An AES-OCB key context is an
+AES-GCM one: the key schedule, then `ENCIPHER(K, zeros(128))` at byte 240
+(`L_*` for OCB, the hash subkey for GCM), so `vg_aes_ocb_init` is
+`vg_aes_gcm_init`'s code (`Impl.AesGcm.Arm.init`), whose proof
+(`Proof.AesGcm.Arm.init_framed`) gives OCB's contract too.
+-/
+
+@[expose] public section
+
+namespace VG.Proof.AesOcb.Arm
+
+open VG VG.Arm
+
+theorem init_framed : Verified Arm.target (Impl.StackScratch.Arm.withRegScratch 2560 .r3 Impl.AesGcm.Arm.init)
+    (Spec.Ocb.initContract Arm.abi 2568) :=
+  Proof.AesGcm.Arm.init_framed.of_implies
+    ⟨fun _ h => h, fun _ _ _ h => h, fun _ _ _ _ h => h, Proof.AesGcm.Arm.initFrameSat_pre⟩
+
+end VG.Proof.AesOcb.Arm
+
+end
 
 /-!
 # AES-OCB on ARMv7, without secret residue

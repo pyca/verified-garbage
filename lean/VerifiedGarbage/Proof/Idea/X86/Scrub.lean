@@ -1,51 +1,753 @@
 module
 
+public import VerifiedGarbage.Impl.Idea.X86.FbFinal
+public import VerifiedGarbage.Impl.Idea.X86.Fn
+public import VerifiedGarbage.Impl.StackScratch.X86
+public import VerifiedGarbage.Proof.Framework.Contract
+public import VerifiedGarbage.Proof.Framework.Registration
+public import VerifiedGarbage.Proof.Framework.Scratch
+public import VerifiedGarbage.Proof.Framework.TacticTemplate
+public import VerifiedGarbage.Proof.Framework.TaintCTAll
 public import VerifiedGarbage.Proof.Framework.X86.Scrub
 public import VerifiedGarbage.Proof.Framework.X86.ScrubProved
 public import VerifiedGarbage.Proof.Framework.X86.ScrubSel
-public import VerifiedGarbage.Impl.Idea.X86.Fn
-public import VerifiedGarbage.Proof.Framework.Registration
-public import VerifiedGarbage.Spec.Idea.Contract
+public import VerifiedGarbage.Proof.Idea.CbcScratch
+public import VerifiedGarbage.Proof.Idea.X86.Ecb
+public import VerifiedGarbage.Proof.Idea.X86.FbVerified
+public import VerifiedGarbage.Proof.Idea.X86.Key
+public import VerifiedGarbage.Proof.Modes.CfbFinalScratch
+public import VerifiedGarbage.Proof.Modes.X86.SeqFinal
 public import VerifiedGarbage.Spec.Idea.Cbc
 public import VerifiedGarbage.Spec.Idea.Cfb
 public import VerifiedGarbage.Spec.Idea.CfbFinal
+public import VerifiedGarbage.Spec.Idea.Contract
 public import VerifiedGarbage.Spec.Idea.Ofb
 public import VerifiedGarbage.Spec.Idea.OfbFinal
-public import VerifiedGarbage.Proof.Idea.X86.Key
-public import VerifiedGarbage.Proof.Idea.X86.Verified
-public import VerifiedGarbage.Proof.Idea.X86.CbcVerified
-public import VerifiedGarbage.Proof.Idea.X86.FbVerified
-public import VerifiedGarbage.Proof.Idea.X86.FbFinalVerified
+import Batteries.Data.List.Lemmas
+import VerifiedGarbage.Proof.Framework.Lit
+import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.RegionsSub
+import VerifiedGarbage.Proof.Framework.Sig
+import VerifiedGarbage.Proof.Framework.X86.Lit
+import VerifiedGarbage.Proof.Framework.X86.StackScratchWipe
+import VerifiedGarbage.Proof.Idea.Arith
+import VerifiedGarbage.Proof.Idea.KeyLit32
+import VerifiedGarbage.Proof.Idea.Local
 import VerifiedGarbage.Proof.Idea.ScrubLocal
+import VerifiedGarbage.Proof.Idea.X86.FbFinalLit
 import VerifiedGarbage.Proof.Idea.X86.Lit
 import VerifiedGarbage.Proof.Idea.X86.ModesLit
-import VerifiedGarbage.Proof.Idea.X86.FbFinalLit
-import VerifiedGarbage.Proof.Framework.X86.Lit
-import VerifiedGarbage.Proof.Framework.Lit
+import VerifiedGarbage.Proof.Modes.X86.CbcChained
+meta import Batteries.Data.List.Lemmas
+meta import VerifiedGarbage.Impl.Idea.X86.FbFinal
+meta import VerifiedGarbage.Impl.Idea.X86.Fn
+meta import VerifiedGarbage.Impl.StackScratch.X86
+meta import VerifiedGarbage.Proof.Framework.Contract
+meta import VerifiedGarbage.Proof.Framework.Lit
+meta import VerifiedGarbage.Proof.Framework.Offset
+meta import VerifiedGarbage.Proof.Framework.RegionsSub
+meta import VerifiedGarbage.Proof.Framework.Registration
+meta import VerifiedGarbage.Proof.Framework.Scratch
+meta import VerifiedGarbage.Proof.Framework.Sig
+meta import VerifiedGarbage.Proof.Framework.TacticTemplate
+meta import VerifiedGarbage.Proof.Framework.X86.Lit
 meta import VerifiedGarbage.Proof.Framework.X86.Scrub
 meta import VerifiedGarbage.Proof.Framework.X86.ScrubProved
 meta import VerifiedGarbage.Proof.Framework.X86.ScrubSel
-meta import VerifiedGarbage.Impl.Idea.X86.Fn
-meta import VerifiedGarbage.Proof.Framework.Registration
-meta import VerifiedGarbage.Spec.Idea.Contract
+meta import VerifiedGarbage.Proof.Framework.X86.StackScratchWipe
+meta import VerifiedGarbage.Proof.Idea.Arith
+meta import VerifiedGarbage.Proof.Idea.CbcScratch
+meta import VerifiedGarbage.Proof.Idea.KeyLit32
+meta import VerifiedGarbage.Proof.Idea.Local
+meta import VerifiedGarbage.Proof.Idea.ScrubLocal
+meta import VerifiedGarbage.Proof.Idea.X86.Ecb
+meta import VerifiedGarbage.Proof.Idea.X86.FbFinalLit
+meta import VerifiedGarbage.Proof.Idea.X86.FbVerified
+meta import VerifiedGarbage.Proof.Idea.X86.Key
+meta import VerifiedGarbage.Proof.Idea.X86.Lit
+meta import VerifiedGarbage.Proof.Idea.X86.ModesLit
+meta import VerifiedGarbage.Proof.Modes.CfbFinalScratch
+meta import VerifiedGarbage.Proof.Modes.X86.CbcChained
+meta import VerifiedGarbage.Proof.Modes.X86.SeqFinal
 meta import VerifiedGarbage.Spec.Idea.Cbc
 meta import VerifiedGarbage.Spec.Idea.Cfb
 meta import VerifiedGarbage.Spec.Idea.CfbFinal
+meta import VerifiedGarbage.Spec.Idea.Contract
 meta import VerifiedGarbage.Spec.Idea.Ofb
 meta import VerifiedGarbage.Spec.Idea.OfbFinal
-meta import VerifiedGarbage.Proof.Idea.X86.Key
-meta import VerifiedGarbage.Proof.Idea.X86.Verified
-meta import VerifiedGarbage.Proof.Idea.X86.CbcVerified
-meta import VerifiedGarbage.Proof.Idea.X86.FbVerified
-meta import VerifiedGarbage.Proof.Idea.X86.FbFinalVerified
-meta import VerifiedGarbage.Proof.Idea.ScrubLocal
-meta import VerifiedGarbage.Proof.Idea.X86.Lit
-meta import VerifiedGarbage.Proof.Idea.X86.ModesLit
-meta import VerifiedGarbage.Proof.Idea.X86.FbFinalLit
-meta import VerifiedGarbage.Proof.Framework.X86.Lit
-meta import VerifiedGarbage.Proof.Framework.Lit
-public import VerifiedGarbage.Proof.Framework.TaintCTAll
 public meta import VerifiedGarbage.Proof.Framework.TaintCTAll
+
+/-!
+# Idea-CBC on x86 (32-bit) meets its contracts
+
+`cbcEncryptChained_wp`, `cbcDecryptChained_wp`: the modes' CBC that updates
+the chaining value (`Proof.Modes.X86.cbcEncChained_wp`, `cbcDecChained_wp`)
+over Idea's core for each direction (`dirCoreSpec`), with the working space
+as the argument after `n`. The chaining value is written back, so it is
+writable, as for OFB and CFB (`Fb.fbX86`), whose contract, taint and
+narrowing (`Fb.fb_verified`) these share. The `_framed` theorems run them
+with their working space on the stack, zeroed on return.
+-/
+
+@[expose] public section
+
+namespace VG.Proof.Idea.X86.Cbc
+
+open VG VG.X86 VG.Impl.Idea.X86 VG.Impl.Modes
+open VG.Proof.Modes.X86 (cbcEncChained_wp cbcDecChained_wp)
+open VG.Proof.Idea.X86 (scr_eq disjoint_empty KeyArgs modeCoreSpec cbcBlocksAt_chunks modeCore_ka)
+open VG.Proof.Idea.X86.Fb
+
+/-- The functions' postconditions. -/
+def encPost (s s' : State) : Prop :=
+  dataAt s'.mem s = Spec.Cbc.encrypt (ciph s) (ivAt s.mem s) (dataAt s.mem s) ∧
+    ivAt s'.mem s = Spec.Cbc.next (ivAt s.mem s) (Spec.Cbc.encrypt (ciph s) (ivAt s.mem s) (dataAt s.mem s))
+def decPost (s s' : State) : Prop :=
+  dataAt s'.mem s = Spec.Cbc.decrypt (ciph s) (ivAt s.mem s) (dataAt s.mem s) ∧
+    ivAt s'.mem s = Spec.Cbc.next (ivAt s.mem s) (dataAt s.mem s)
+
+theorem cbcEncryptChained_wp {s₀ : State} (hp : (fbX86 encPost).pre s₀) :
+    WP isa cbcEncryptChained s₀ fun s' => abiPreserved s₀ s' ∧ (fbX86 encPost).post s₀ s' :=
+  WP.mono (cbcEncChained_wp modeCoreSpec (seqPre_of rfl hp) (keyArgs_of hp))
+    fun _ ⟨h1, h2, h3⟩ => by
+      simp only [Proof.Modes.X86.blocks0, Proof.Modes.X86.iv0, Proof.Modes.X86.Dp, Proof.Modes.X86.P,
+        Proof.Modes.X86.N, modeCore_ka, Nat.reduceAdd, data_eq, iv_eq, cipher_eq] at h2 h3
+      exact ⟨h1, h2, h3⟩
+
+theorem cbcDecryptChained_wp {s₀ : State} (hp : (fbX86 decPost).pre s₀) :
+    WP isa cbcDecryptChained s₀ fun s' => abiPreserved s₀ s' ∧ (fbX86 decPost).post s₀ s' :=
+  WP.mono (cbcDecChained_wp modeCoreSpec (seqPre_of rfl hp) (keyArgs_of hp))
+    fun _ ⟨h1, h2, h3⟩ => by
+      simp only [Proof.Modes.X86.blocks0, Proof.Modes.X86.iv0, Proof.Modes.X86.Dp, Proof.Modes.X86.P,
+        Proof.Modes.X86.N, modeCore_ka, Nat.reduceAdd, data_eq, iv_eq, cipher_eq] at h2 h3
+      exact ⟨h1, h2, h3⟩
+
+/-! ## Constant time -/
+
+theorem cbcEncryptChained_ct : ConstantTime isa (fbX86 encPost).pre (fbX86 encPost).pub cbcEncryptChained :=
+  VG.Taint.constantTime (A := VG.X86.taint) fbTaint (fun _ _ h₁ h₂ hp => fbTaint_agree h₁ h₂ hp)
+    (by taint_decide)
+
+theorem cbcDecryptChained_ct : ConstantTime isa (fbX86 decPost).pre (fbX86 decPost).pub cbcDecryptChained :=
+  VG.Taint.constantTime (A := VG.X86.taint) fbTaint (fun _ _ h₁ h₂ hp => fbTaint_agree h₁ h₂ hp)
+    (by taint_decide)
+
+/-! ## The contracts -/
+
+theorem wide_implies_enc :
+    (wideContract encPost).Implies (Proof.Idea.cbcEncChainedScratchContract X86.abi 23 4) := by
+  refine { pre := ?_, post := ?_, pub := ?_, sat := ?_ }
+  · intro s h
+    sig_pre [Proof.Idea.cbcEncChainedScratchContract, Proof.Idea.cbcChainedScratchSig, Spec.Idea.cbcChainedSig, Proof.Idea.cbcEncChainedPost, X86.abi, X86.argSlots, X86.argVal, X86.argBytes, wideContract, fbX86, encPost] at h
+    sig_split h
+    sig_reduce [Proof.Idea.cbcEncChainedScratchContract, Proof.Idea.cbcChainedScratchSig, Spec.Idea.cbcChainedSig, Proof.Idea.cbcEncChainedPost, X86.abi, X86.argSlots, X86.argVal, X86.argBytes, wideContract, fbX86, encPost]
+    sig_and_intros
+    sig_close
+    all_goals first
+      | with_reducible assumption
+      | with_reducible exact Region.Disjoint.symm ‹_›
+      | omega
+      | (simp only [Nat.mul_comm] at *; first | with_reducible assumption | with_reducible exact Region.Disjoint.symm ‹_›)
+  · sig_implies_post [Proof.Idea.cbcEncChainedScratchContract, Proof.Idea.cbcChainedScratchSig, Spec.Idea.cbcChainedSig, Proof.Idea.cbcEncChainedPost, X86.abi, X86.argSlots, X86.argVal, X86.argBytes, wideContract, fbX86, encPost, ciph, ivAt, dataAt]
+  · sig_implies_pub [Proof.Idea.cbcEncChainedScratchContract, Proof.Idea.cbcChainedScratchSig, Spec.Idea.cbcChainedSig, Proof.Idea.cbcEncChainedPost, X86.abi, X86.argSlots, X86.argVal, X86.argBytes, wideContract, fbX86, encPost]
+  · sig_implies_sat [Proof.Idea.cbcEncChainedScratchContract, Proof.Idea.cbcChainedScratchSig, Spec.Idea.cbcChainedSig, Proof.Idea.cbcEncChainedPost, X86.abi, X86.argSlots, X86.argVal, X86.argBytes, wideContract, fbX86, encPost]
+      [satState, arg, argAddr, Mem.readW, Mem.read] using satState
+
+theorem wide_implies_dec :
+    (wideContract decPost).Implies (Proof.Idea.cbcDecChainedScratchContract X86.abi 23 4) := by
+  refine { pre := ?_, post := ?_, pub := ?_, sat := ?_ }
+  · intro s h
+    sig_pre [Proof.Idea.cbcDecChainedScratchContract, Proof.Idea.cbcChainedScratchSig, Spec.Idea.cbcChainedSig, Proof.Idea.cbcDecChainedPost, X86.abi, X86.argSlots, X86.argVal, X86.argBytes, wideContract, fbX86, decPost] at h
+    sig_split h
+    sig_reduce [Proof.Idea.cbcDecChainedScratchContract, Proof.Idea.cbcChainedScratchSig, Spec.Idea.cbcChainedSig, Proof.Idea.cbcDecChainedPost, X86.abi, X86.argSlots, X86.argVal, X86.argBytes, wideContract, fbX86, decPost]
+    sig_and_intros
+    sig_close
+    all_goals first
+      | with_reducible assumption
+      | with_reducible exact Region.Disjoint.symm ‹_›
+      | omega
+      | (simp only [Nat.mul_comm] at *; first | with_reducible assumption | with_reducible exact Region.Disjoint.symm ‹_›)
+  · sig_implies_post [Proof.Idea.cbcDecChainedScratchContract, Proof.Idea.cbcChainedScratchSig, Spec.Idea.cbcChainedSig, Proof.Idea.cbcDecChainedPost, X86.abi, X86.argSlots, X86.argVal, X86.argBytes, wideContract, fbX86, decPost, ciph, ivAt, dataAt]
+  · sig_implies_pub [Proof.Idea.cbcDecChainedScratchContract, Proof.Idea.cbcChainedScratchSig, Spec.Idea.cbcChainedSig, Proof.Idea.cbcDecChainedPost, X86.abi, X86.argSlots, X86.argVal, X86.argBytes, wideContract, fbX86, decPost]
+  · sig_implies_sat [Proof.Idea.cbcDecChainedScratchContract, Proof.Idea.cbcChainedScratchSig, Spec.Idea.cbcChainedSig, Proof.Idea.cbcDecChainedPost, X86.abi, X86.argSlots, X86.argVal, X86.argBytes, wideContract, fbX86, decPost]
+      [satState, arg, argAddr, Mem.readW, Mem.read] using satState
+
+theorem frameSat_pre (post : Spec.Idea.cbcChainedSig.Post X86.abi.ptrBits) :
+    ∃ s, (Spec.Idea.cbcChainedSig.contract X86.abi (post := post) (writeArgs := true) (stack := 212)).pre s := by
+  implies_sat [Spec.Idea.cbcChainedSig, X86.abi, X86.argSlots, X86.argVal, X86.argBytes]
+    [frameSat, X86.arg, X86.argAddr, Mem.readW, Mem.read] using frameSat
+
+theorem cbcEncryptChained_verified :
+    Verified X86.target cbcEncryptChained (Proof.Idea.cbcEncChainedScratchContract X86.abi 23 4) :=
+  fb_verified (fun _ hs => cbcEncryptChained_wp hs) cbcEncryptChained_ct (fun _ _ _ _ _ _ h => h) wide_implies_enc
+
+theorem cbcDecryptChained_verified :
+    Verified X86.target cbcDecryptChained (Proof.Idea.cbcDecChainedScratchContract X86.abi 23 4) :=
+  fb_verified (fun _ hs => cbcDecryptChained_wp hs) cbcDecryptChained_ct (fun _ _ _ _ _ _ h => h) wide_implies_dec
+
+/-- `cbcEncryptChained` with its working space on the stack. -/
+theorem cbcEncryptChained_framed :
+    Verified X86.target (Impl.StackScratch.X86.withStackScratchWiped 208 4 46 cbcEncryptChained)
+      (Spec.Idea.cbcEncryptChainedContract X86.abi 212) :=
+  X86.Verified.stackScratchWiped (sig := Spec.Idea.cbcChainedSig) (nm := "scratch") (e := .u64)
+    (n := 23) (post := Proof.Idea.cbcEncChainedPost X86.abi.ptrBits) (wa := true) (stack := 4)
+    (bytes := 208) cbcEncryptChained_verified (by decide) (by lit_decide) (by lit_decide) (by decide)
+    (fun _ _ _ _ _ _ => by rw [Curry.apply_const]; trivial)
+    (Proof.Idea.cbcEncChainedPost_local _) (Proof.Idea.cbcEncChainedPostOut_local _) (frameSat_pre _)
+
+/-- `cbcDecryptChained` with its working space on the stack. -/
+theorem cbcDecryptChained_framed :
+    Verified X86.target (Impl.StackScratch.X86.withStackScratchWiped 208 4 46 cbcDecryptChained)
+      (Spec.Idea.cbcDecryptChainedContract X86.abi 212) :=
+  X86.Verified.stackScratchWiped (sig := Spec.Idea.cbcChainedSig) (nm := "scratch") (e := .u64)
+    (n := 23) (post := Proof.Idea.cbcDecChainedPost X86.abi.ptrBits) (wa := true) (stack := 4)
+    (bytes := 208) cbcDecryptChained_verified (by decide) (by lit_decide) (by lit_decide) (by decide)
+    (fun _ _ _ _ _ _ => by rw [Curry.apply_const]; trivial)
+    (Proof.Idea.cbcDecChainedPost_local _) (Proof.Idea.cbcDecChainedPostOut_local _) (frameSat_pre _)
+end VG.Proof.Idea.X86.Cbc
+
+end
+
+/-!
+# IDEA-CFB64 and IDEA-OFB of a message's last piece on x86 (32-bit) meet their contracts
+
+`cfbEncryptFinal_wp`, `cfbDecryptFinal_wp`, `ofbFinal_wp`: the modes' CFB
+and OFB over a message's last piece (`Proof.Modes.X86.cfbEncFinal_wp`,
+`cfbDecFinal_wp`, `ofbFinal_wp`) over IDEA's
+core (`modeCoreSpec`), with the working space as a fifth argument
+(`finalX86`), as the whole-block functions are (`FbVerified.lean`), but the
+data `len` bytes. Each is correct and constant time, by the taint analysis
+from the same initial taint (`Fb.fbTaint`); the `_framed` theorems run them
+with their working space on the stack, zeroed on return.
+-/
+
+@[expose] public section
+
+namespace VG.Proof.Idea.X86.FbFinal
+
+open VG VG.X86 VG.Impl.Idea.X86 VG.Impl.Modes
+open VG.Proof.Modes.X86 (SeqPre byteMode)
+open VG.Proof.Idea.X86 (scr_eq disjoint_empty KeyArgs modeCoreSpec modeCore_ka)
+open VG.Proof.Idea.X86.Fb (ciph fbTaint frameSat stk_eq stk_ret modeSlots_sub)
+
+/-- The functions' postconditions. -/
+def encPost (s s' : State) : Prop :=
+  Spec.Cfb.EncryptFinal (ciph s) 8 s.mem s'.mem ((arg s 1).setWidth 64) ((arg s 2).setWidth 64) (arg s 3).toNat
+def decPost (s s' : State) : Prop :=
+  Spec.Cfb.DecryptFinal (ciph s) 8 s.mem s'.mem ((arg s 1).setWidth 64) ((arg s 2).setWidth 64) (arg s 3).toNat
+
+/-- A final CFB64 function on x86 with its working space as the fifth
+argument, the data `len` bytes, and the postcondition `post`. -/
+def finalX86 (post : State → State → Prop) : Contract X86.isa where
+  pre s :=
+    let sched : Region := ⟨(arg s 0).setWidth 64, 104⟩
+    let iv : Region := ⟨(arg s 1).setWidth 64, 8⟩
+    let data : Region := ⟨(arg s 2).setWidth 64, (arg s 3).toNat⟩
+    let scratch : Region := ⟨(arg s 4).setWidth 64, 8 * 23⟩
+    let args : Region := ⟨argAddr s 0, 20⟩
+    let ret : Region := ⟨(s.gpr .esp).setWidth 64, 4⟩
+    let stk : Region := ⟨(s.gpr .esp).setWidth 64 - BitVec.ofNat 64 4, 4⟩
+    s.rd = [sched, args] ∧ s.wr = [data, iv, scratch] ∧
+    sched.Disjoint scratch ∧ iv.Disjoint data ∧ iv.Disjoint scratch ∧ data.Disjoint scratch ∧
+    args.Disjoint data ∧ args.Disjoint iv ∧ args.Disjoint scratch ∧
+    ret.Disjoint data ∧ ret.Disjoint iv ∧ ret.Disjoint scratch ∧
+    (arg s 0).toNat + 104 ≤ 2 ^ 32 ∧ (arg s 1).toNat + 8 ≤ 2 ^ 32 ∧
+    (arg s 2).toNat + (arg s 3).toNat ≤ 2 ^ 32 ∧ (arg s 4).toNat + 8 * 23 ≤ 2 ^ 32 ∧
+    (s.gpr .esp).toNat + 24 ≤ 2 ^ 32 ∧
+    stk.Disjoint data ∧ stk.Disjoint iv ∧ stk.Disjoint scratch ∧ stk.Disjoint args ∧ stk.Disjoint sched ∧
+    4 ≤ (s.gpr .esp).toNat
+  post := post
+  pub s₁ s₂ := s₁.gpr .esp = s₂.gpr .esp ∧ ∀ i < 5, arg s₁ i = arg s₂ i
+
+/-- `finalX86`'s precondition gives the modes', for steps of a byte. -/
+theorem seqPre_of {post : State → State → Prop} {s : State} (h : (finalX86 post).pre s) :
+    SeqPre modeCore byteMode s := by
+  obtain ⟨hrd, hwr, dKS, dVD, dVS, dDS, dAD, dAV, dAS, dRD, dRV, dRS, fK, fV, fD, fS, fE, sD, sV, sS, sA, sK, sE⟩ := h
+  have hL := modeCoreSpec.layout
+  have e1 : ∀ n : Nat, byteMode.step * n = n := fun n => Nat.one_mul n
+  refine ⟨(by rw [hrd]; simp [modeCore]), fE, ⟨(by rw [hwr]; simp [modeCore, coreSlots, bufSlot, Impl.Idea.X86.slots]),
+      (by simp only [modeCore, coreSlots, bufSlot, Impl.Idea.X86.slots]; omega_arith)⟩, (by rw [hwr]; simp [modeCore]),
+    (fun _ => by rw [hwr]; simp [modeCore]), (by simp only [modeCore]; omega_arith),
+    (by rw [hwr]; simp [modeCore, Proof.Modes.X86.dataRegion, e1]),
+    (by rw [e1]; exact fD), ?_, ?_, (fun _ => ?_), ?_, ?_, ?_, ?_,
+    (fun _ => ?_), ?_, ?_, ?_, ?_, sE, (by simp [byteMode, modeCore]), hL⟩
+  · simp only [Proof.Modes.X86.dataRegion, e1]; rw [scr_eq]; exact dDS
+  · rw [scr_eq]; exact dVS
+  · simp only [Proof.Modes.X86.dataRegion, e1]; exact dVD
+  · rw [scr_eq]; exact dAS
+  · simp only [Proof.Modes.X86.dataRegion, e1]; exact dAD
+  · rw [scr_eq]; exact dRS
+  · simp only [Proof.Modes.X86.dataRegion, e1]; exact dRD
+  · exact dRV
+  · rw [stk_eq sE]; simp only [Proof.Modes.X86.dataRegion, e1]; exact sD
+  · rw [stk_eq sE]; exact sS.sub_right (modeSlots_sub _)
+  · rw [stk_eq sE]; exact sA
+  · rw [stk_eq sE]; exact stk_ret s
+
+theorem keyArgs_of {post : State → State → Prop} {s : State} (h : (finalX86 post).pre s) :
+    KeyArgs s [Modes.X86.scrR s modeCore] (Spec.Idea.scheduleAt s.mem ((arg s 0).setWidth 64)) := by
+  obtain ⟨hrd, -, dKS, -, -, -, -, -, dAS, -, -, -, fK, -, -, -, -, -, -, sS, -, -, sE⟩ := h
+  refine ⟨arg s 0, ⟨⟨argAddr s 0, 20⟩, by rw [hrd]; simp, ?_⟩, rfl, rfl, by rw [hrd]; simp, fK, fun r hr => ?_,
+    fun r hr => ?_, fun r hr => ?_⟩
+  · show (⟨argAddr s 0, 20⟩ : Region).Contains (argAddr s 0) 4
+    simp only [Region.Contains, BitVec.sub_self, BitVec.toNat_zero]; omega_arith
+  · simp only [List.mem_singleton] at hr; subst hr; rw [scr_eq]; exact dKS
+  · simp only [List.mem_singleton] at hr; subst hr; rw [scr_eq]
+    exact dAS.sub_left (Region.sub_prefix (by decide))
+  · simp only [List.mem_singleton] at hr; subst hr; rw [scr_eq]
+    rw [show Proof.Modes.X86.stkRegion (s.gpr .esp) 4 = Proof.Modes.X86.stkRegion (Proof.Modes.X86.E s) modeCore.stack
+      from rfl, stk_eq sE]; exact sS
+
+theorem cfbEncryptFinal_wp {s₀ : State} (hp : (finalX86 encPost).pre s₀) :
+    WP isa cfbEncryptFinal s₀ fun s' => abiPreserved s₀ s' ∧ (finalX86 encPost).post s₀ s' :=
+  WP.mono (Proof.Modes.X86.cfbEncFinal_wp modeCoreSpec (seqPre_of hp) rfl rfl (keyArgs_of hp))
+    fun _ ⟨h1, h2⟩ => ⟨h1, h2⟩
+
+theorem cfbDecryptFinal_wp {s₀ : State} (hp : (finalX86 decPost).pre s₀) :
+    WP isa cfbDecryptFinal s₀ fun s' => abiPreserved s₀ s' ∧ (finalX86 decPost).post s₀ s' :=
+  WP.mono (Proof.Modes.X86.cfbDecFinal_wp modeCoreSpec (seqPre_of hp) rfl rfl (keyArgs_of hp))
+    fun _ ⟨h1, h2⟩ => ⟨h1, h2⟩
+
+/-! ## Constant time -/
+
+theorem fbTaint_wf {post : State → State → Prop} {s : State} (hp : (finalX86 post).pre s) :
+    VG.X86.Taint.Wf fbTaint s := by
+  obtain ⟨hrd, hwr, dKS, dVD, dVS, dDS, dAD, dAV, dAS, dRD, dRV, dRS, fK, fV, fD, fS, fE, sD, sV, sS, -, -, sE⟩ := hp
+  refine VG.X86.Taint.Wf.entryRoom rfl ⟨fun _ => ⟨?_, ?_, ?_⟩,
+    fun _ h => (List.not_mem_nil h).elim, fun _ h => (List.not_mem_nil h).elim,
+    fun _ => ⟨by simp only [fbTaint]; omega_arith, ?_⟩, ?_⟩ fun _ => ⟨sE, ?_⟩
+  · rw [hwr]
+    exact .cons (Nat.zero_le _) (.cons (Nat.le_refl _) (.cons (Nat.le_refl _) .nil))
+  · simp only [hwr, List.pairwise_cons, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq,
+      List.Pairwise.nil, and_true]
+    exact ⟨⟨dVD.symm, dDS⟩, dVS, fun _ h => h.elim⟩
+  · simp only [hwr, List.mem_cons, List.not_mem_nil, or_false]
+    rintro r (rfl | rfl | rfl) <;> simp only [BitVec.toNat_setWidth] <;> omega_arith
+  · simp only [hwr, List.mem_cons, List.not_mem_nil, or_false]
+    rintro r (rfl | rfl | rfl)
+    · exact VG.X86.Taint.frame_disjoint (n := 20) (by omega_arith) dRD dAD
+    · exact VG.X86.Taint.frame_disjoint (n := 20) (by omega_arith) dRV dAV
+    · exact VG.X86.Taint.frame_disjoint (n := 20) (by omega_arith) dRS dAS
+  · intro p hp'
+    simp only [fbTaint, List.mem_cons, List.not_mem_nil, or_false] at hp'
+    rcases hp' with rfl | rfl | rfl <;> refine ⟨by decide, ?_⟩ <;>
+      simp [VG.X86.Taint.region, hwr, addr, arg, argAddr]
+  · simp only [hwr, List.mem_cons, List.not_mem_nil, or_false]
+    rintro r (rfl | rfl | rfl)
+    · exact sD
+    · exact sV
+    · exact sS
+
+theorem fbTaint_agree {post : State → State → Prop} {s₁ s₂ : State} (h₁ : (finalX86 post).pre s₁)
+    (h₂ : (finalX86 post).pre s₂) (hpub : (finalX86 post).pub s₁ s₂) : VG.X86.Taint.Agree fbTaint s₁ s₂ := by
+  obtain ⟨hesp, ha⟩ := hpub
+  obtain ⟨-, hwr₁, -, -, -, -, -, -, -, -, -, -, -, -, -, -, fE₁, -, -, -, -, -, -⟩ := id h₁
+  obtain ⟨-, hwr₂, -, -, -, -, -, -, -, -, -, -, -, -, -, -, fE₂, -, -, -, -, -, -⟩ := id h₂
+  refine ⟨⟨fun r hr => ?_, fun h => nomatch h⟩, fun _ => ?_, fbTaint_wf h₁, fbTaint_wf h₂,
+    VG.X86.Taint.slotsOk_empty, VG.X86.Taint.slotsAgree_empty, fun _ => hesp,
+    fun k h4 hk => ?_⟩
+  · simp only [fbTaint, RegSet.mem_ofList, List.mem_cons, List.not_mem_nil, or_false] at hr
+    subst hr; exact hesp
+  · rw [hwr₁, hwr₂, ha 1 (by omega_arith), ha 2 (by omega_arith), ha 3 (by omega_arith), ha 4 (by omega_arith)]
+  · simp only [fbTaint] at hk
+    rw [show VG.X86.Taint.depth fbTaint.stk = 0 from rfl, Nat.zero_add]
+    rw [VG.X86.Taint.argByte_eq (n := 24) fE₁ h4 hk, VG.X86.Taint.argByte_eq (n := 24) fE₂ h4 hk,
+      Mem.readW_byte s₁.mem _ (Nat.mod_lt _ (by omega_arith)), Mem.readW_byte s₂.mem _ (Nat.mod_lt _ (by omega_arith))]
+    exact congrArg _ (ha _ (by omega_arith))
+
+theorem cfbEncryptFinal_ct : ConstantTime isa (finalX86 encPost).pre (finalX86 encPost).pub cfbEncryptFinal :=
+  VG.Taint.constantTime (A := VG.X86.taint) fbTaint (fun _ _ h₁ h₂ hp => fbTaint_agree h₁ h₂ hp)
+    (by taint_decide)
+
+theorem cfbDecryptFinal_ct : ConstantTime isa (finalX86 decPost).pre (finalX86 decPost).pub cfbDecryptFinal :=
+  VG.Taint.constantTime (A := VG.X86.taint) fbTaint (fun _ _ h₁ h₂ hp => fbTaint_agree h₁ h₂ hp)
+    (by taint_decide)
+
+/-! ## The contracts -/
+
+/-- `finalX86` with the argument slots writable, as the signature's contract
+has them; the code reads them only (`final_verified` narrows to `finalX86`). -/
+def wideContract (post : State → State → Prop) : Contract isa :=
+  { finalX86 post with
+    pre := fun s =>
+      let sched : Region := ⟨(arg s 0).setWidth 64, 104⟩
+      let iv : Region := ⟨(arg s 1).setWidth 64, 8⟩
+      let data : Region := ⟨(arg s 2).setWidth 64, (arg s 3).toNat⟩
+      let scratch : Region := ⟨(arg s 4).setWidth 64, 8 * 23⟩
+      let args : Region := ⟨argAddr s 0, 20⟩
+      let ret : Region := ⟨(s.gpr .esp).setWidth 64, 4⟩
+      let stk : Region := ⟨(s.gpr .esp).setWidth 64 - BitVec.ofNat 64 4, 4⟩
+      s.rd = [sched] ∧ s.wr = [iv, data, scratch, args] ∧
+      sched.Disjoint scratch ∧ iv.Disjoint data ∧ iv.Disjoint scratch ∧ data.Disjoint scratch ∧
+      args.Disjoint data ∧ args.Disjoint iv ∧ args.Disjoint scratch ∧
+      ret.Disjoint data ∧ ret.Disjoint iv ∧ ret.Disjoint scratch ∧
+      (arg s 0).toNat + 104 ≤ 2 ^ 32 ∧ (arg s 1).toNat + 8 ≤ 2 ^ 32 ∧
+      (arg s 2).toNat + (arg s 3).toNat ≤ 2 ^ 32 ∧ (arg s 4).toNat + 8 * 23 ≤ 2 ^ 32 ∧
+      (s.gpr .esp).toNat + 24 ≤ 2 ^ 32 ∧
+      stk.Disjoint data ∧ stk.Disjoint iv ∧ stk.Disjoint scratch ∧ stk.Disjoint args ∧ stk.Disjoint sched ∧
+      4 ≤ (s.gpr .esp).toNat }
+
+def narrowRd (s : State) : List Region := [⟨(arg s 0).setWidth 64, 104⟩, ⟨argAddr s 0, 20⟩]
+def narrowWr (s : State) : List Region :=
+  [⟨(arg s 2).setWidth 64, (arg s 3).toNat⟩, ⟨(arg s 1).setWidth 64, 8⟩, ⟨(arg s 4).setWidth 64, 8 * 23⟩]
+
+tactic_template "idea_final_narrow" : tactic =>
+  `(tactic| simp only [VG.Proof.Idea.X86.FbFinal.finalX86, VG.Proof.Idea.X86.FbFinal.wideContract,
+                     VG.Proof.Idea.X86.FbFinal.narrowRd, VG.Proof.Idea.X86.FbFinal.narrowWr, VG.X86.arg_withRegions,
+                     VG.X86.argAddr_withRegions, VG.X86.State.withRegions_gpr, VG.X86.State.withRegions_mem,
+                     VG.X86.State.withRegions_rd, VG.X86.State.withRegions_wr])
+
+theorem wide_pre (post : State → State → Prop) (s : State) (h : (wideContract post).pre s) :
+    (finalX86 post).pre (s.withRegions (narrowRd s) (narrowWr s)) := by
+  obtain ⟨_, _, h⟩ := h
+  idea_final_narrow
+  exact ⟨trivial, trivial, h⟩
+
+/-- Memory holding the arguments `0x1000, 0x2000, 0x3000, 1, 0x4000` at `0x8004`. -/
+def satState : State where
+  gpr r := if r = .esp then 0x8000 else 0
+  cf := none
+  zf := none
+  sf := none
+  of := none
+  mem a := if a = 0x8005 then 0x10 else if a = 0x8009 then 0x20 else if a = 0x800D then 0x30
+    else if a = 0x8010 then 1 else if a = 0x8015 then 0x40 else 0
+  rd := [⟨0x1000, 104⟩]
+  wr := [⟨0x2000, 8⟩, ⟨0x3000, 1⟩, ⟨0x4000, 184⟩, ⟨0x8004, 20⟩]
+
+/-- IDEA's cipher of the schedule at `k`. -/
+abbrev ciphAt (m : Mem) (k : Addr) : Spec.Cbc.Cipher := Spec.Idea.cipher (Spec.Idea.scheduleAt m k)
+
+/-- The final functions' signature. -/
+abbrev finalSig : Sig := Proof.Modes.finalSig "schedule" .u8 104 8
+
+/-- The final encryption's contract with the working space as an argument. -/
+abbrev encScratch : Contract isa :=
+  Sig.scratchContract X86.abi finalSig "scratch" .u64 23 (Curry.const (fun _ => True) _)
+    (Proof.Modes.encFinalPost ciphAt 8 X86.abi.ptrBits) true 4
+
+/-- The final decryption's contract with the working space as an argument. -/
+abbrev decScratch : Contract isa :=
+  Sig.scratchContract X86.abi finalSig "scratch" .u64 23 (Curry.const (fun _ => True) _)
+    (Proof.Modes.decFinalPost ciphAt 8 X86.abi.ptrBits) true 4
+
+theorem wide_implies_enc : (wideContract encPost).Implies encScratch := by
+  refine { pre := ?_, post := ?_, pub := ?_, sat := ?_ }
+  · intro s h
+    sig_pre [Sig.scratchContract, Sig.withScratch, Curry.withScratch, Curry.app, Proof.Modes.finalSig,
+      Proof.Modes.encFinalPost, X86.abi, X86.argSlots, X86.argVal, X86.argBytes, wideContract, finalX86,
+      encPost] at h
+    sig_split h
+    sig_reduce [Sig.scratchContract, Sig.withScratch, Curry.withScratch, Curry.app, Proof.Modes.finalSig,
+      Proof.Modes.encFinalPost, X86.abi, X86.argSlots, X86.argVal, X86.argBytes, wideContract, finalX86, encPost]
+    sig_and_intros
+    sig_close
+    all_goals first
+      | with_reducible assumption
+      | with_reducible exact Region.Disjoint.symm ‹_›
+      | omega_arith
+      | (simp only [Nat.mul_comm] at *; first | with_reducible assumption | with_reducible exact Region.Disjoint.symm ‹_›)
+  · sig_implies_post [Sig.scratchContract, Sig.withScratch, Curry.withScratch, Curry.app, Proof.Modes.finalSig,
+      Proof.Modes.encFinalPost, X86.abi, X86.argSlots, X86.argVal, X86.argBytes, wideContract, finalX86, encPost,
+      ciph, ciphAt]
+  · sig_implies_pub [Sig.scratchContract, Sig.withScratch, Curry.withScratch, Curry.app, Proof.Modes.finalSig,
+      Proof.Modes.encFinalPost, X86.abi, X86.argSlots, X86.argVal, X86.argBytes, wideContract, finalX86, encPost]
+  · sig_implies_sat [Sig.scratchContract, Sig.withScratch, Curry.withScratch, Curry.app, Proof.Modes.finalSig,
+      Proof.Modes.encFinalPost, X86.abi, X86.argSlots, X86.argVal, X86.argBytes, wideContract, finalX86, encPost]
+      [satState, arg, argAddr, Mem.readW, Mem.read] using satState
+
+theorem wide_implies_dec : (wideContract decPost).Implies decScratch := by
+  refine { pre := ?_, post := ?_, pub := ?_, sat := ?_ }
+  · intro s h
+    sig_pre [Sig.scratchContract, Sig.withScratch, Curry.withScratch, Curry.app, Proof.Modes.finalSig,
+      Proof.Modes.decFinalPost, X86.abi, X86.argSlots, X86.argVal, X86.argBytes, wideContract, finalX86,
+      decPost] at h
+    sig_split h
+    sig_reduce [Sig.scratchContract, Sig.withScratch, Curry.withScratch, Curry.app, Proof.Modes.finalSig,
+      Proof.Modes.decFinalPost, X86.abi, X86.argSlots, X86.argVal, X86.argBytes, wideContract, finalX86, decPost]
+    sig_and_intros
+    sig_close
+    all_goals first
+      | with_reducible assumption
+      | with_reducible exact Region.Disjoint.symm ‹_›
+      | omega_arith
+      | (simp only [Nat.mul_comm] at *; first | with_reducible assumption | with_reducible exact Region.Disjoint.symm ‹_›)
+  · sig_implies_post [Sig.scratchContract, Sig.withScratch, Curry.withScratch, Curry.app, Proof.Modes.finalSig,
+      Proof.Modes.decFinalPost, X86.abi, X86.argSlots, X86.argVal, X86.argBytes, wideContract, finalX86, decPost,
+      ciph, ciphAt]
+  · sig_implies_pub [Sig.scratchContract, Sig.withScratch, Curry.withScratch, Curry.app, Proof.Modes.finalSig,
+      Proof.Modes.decFinalPost, X86.abi, X86.argSlots, X86.argVal, X86.argBytes, wideContract, finalX86, decPost]
+  · sig_implies_sat [Sig.scratchContract, Sig.withScratch, Curry.withScratch, Curry.app, Proof.Modes.finalSig,
+      Proof.Modes.decFinalPost, X86.abi, X86.argSlots, X86.argVal, X86.argBytes, wideContract, finalX86, decPost]
+      [satState, arg, argAddr, Mem.readW, Mem.read] using satState
+
+theorem final_verified {post : State → State → Prop} {c : Prog isa}
+    (hwp : ∀ s, (finalX86 post).pre s → WP isa c s fun s' => abiPreserved s s' ∧ (finalX86 post).post s s')
+    (hct : ConstantTime isa (finalX86 post).pre (finalX86 post).pub c)
+    (hR : ∀ s s' rd wr rd' wr', post (s.withRegions rd wr) (s'.withRegions rd' wr') → post s s')
+    {k : Contract isa} (hi : (wideContract post).Implies k) : Verified X86.target c k := by
+  have hsat := hi.sat_left
+  have narrowSat : ∃ s, (finalX86 post).pre s := by
+    obtain ⟨s, hs⟩ := hsat
+    exact ⟨_, wide_pre post s hs⟩
+  apply Verified.of_implies _ hi
+  refine Verified.narrowTo (Verified.of_correct hwp hct (.refl narrowSat))
+    narrowRd narrowWr (wide_pre post) ?_ ?_ ?_ ?_ hsat
+  · intro s h
+    obtain ⟨rd, wr, _⟩ := h
+    rw [rd, wr]
+    intro a n ⟨r, hr, hc⟩
+    refine ⟨r, ?_, hc⟩
+    simp only [narrowRd, narrowWr, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil,
+      or_false] at hr ⊢
+    rcases hr with h | h | h | h | h <;> simp_all only [or_true, true_or]
+  · intro s h
+    obtain ⟨_, wr, _⟩ := h
+    rw [wr]
+    intro a n ⟨r, hr, hc⟩
+    refine ⟨r, ?_, hc⟩
+    simp only [narrowWr, List.mem_cons, List.not_mem_nil, or_false] at hr ⊢
+    rcases hr with h | h | h <;> simp_all only [or_true, true_or]
+  · intro s s' _ h
+    exact hR _ _ _ _ _ _ h
+  · intro s₁ s₂ _ _ h
+    idea_final_narrow
+    exact h
+
+theorem cfbEncryptFinal_verified : Verified X86.target cfbEncryptFinal encScratch :=
+  final_verified (fun _ hs => cfbEncryptFinal_wp hs) cfbEncryptFinal_ct (fun _ _ _ _ _ _ h => h) wide_implies_enc
+
+theorem cfbDecryptFinal_verified : Verified X86.target cfbDecryptFinal decScratch :=
+  final_verified (fun _ hs => cfbDecryptFinal_wp hs) cfbDecryptFinal_ct (fun _ _ _ _ _ _ h => h) wide_implies_dec
+
+theorem frameSat_pre (post : Spec.Idea.cfbFinalSig.Post X86.abi.ptrBits) :
+    ∃ s, (Spec.Idea.cfbFinalSig.contract X86.abi (post := post) (writeArgs := true) (stack := 212)).pre s := by
+  implies_sat [Spec.Idea.cfbFinalSig, X86.abi, X86.argSlots, X86.argVal, X86.argBytes]
+    [frameSat, X86.arg, X86.argAddr, Mem.readW, Mem.read] using frameSat
+
+/-- IDEA's cipher reads only the schedule. -/
+theorem ciphAt_congr : ∀ m₁ m₂ k, (∀ i < 104, m₂ (k + BitVec.ofNat 64 i) = m₁ (k + BitVec.ofNat 64 i)) →
+    ciphAt m₂ k = ciphAt m₁ k := fun _ _ _ h => congrArg Spec.Idea.cipher (Proof.Idea.scheduleAt_congr h)
+
+/-- The final CFB64 encryption with its working space on the stack. -/
+theorem cfbEncryptFinal_framed :
+    Verified X86.target (Impl.StackScratch.X86.withStackScratchWiped 208 4 46 cfbEncryptFinal)
+      (Spec.Idea.cfbEncryptFinalContract X86.abi 212) :=
+  X86.Verified.stackScratchWiped (sig := Spec.Idea.cfbFinalSig) (nm := "scratch") (e := .u64)
+    (n := 23) (post := Proof.Modes.encFinalPost ciphAt 8 X86.abi.ptrBits) (wa := true) (stack := 4)
+    (bytes := 208) cfbEncryptFinal_verified (by decide) (by lit_decide) (by lit_decide) (by decide)
+    (fun _ _ _ _ _ _ => by rw [Curry.apply_const]; trivial)
+    (Proof.Modes.encFinalPost_inLocal _ ciphAt_congr) (Proof.Modes.encFinalPost_local _) (frameSat_pre _)
+
+/-- The final CFB64 decryption with its working space on the stack. -/
+theorem cfbDecryptFinal_framed :
+    Verified X86.target (Impl.StackScratch.X86.withStackScratchWiped 208 4 46 cfbDecryptFinal)
+      (Spec.Idea.cfbDecryptFinalContract X86.abi 212) :=
+  X86.Verified.stackScratchWiped (sig := Spec.Idea.cfbFinalSig) (nm := "scratch") (e := .u64)
+    (n := 23) (post := Proof.Modes.decFinalPost ciphAt 8 X86.abi.ptrBits) (wa := true) (stack := 4)
+    (bytes := 208) cfbDecryptFinal_verified (by decide) (by lit_decide) (by lit_decide) (by decide)
+    (fun _ _ _ _ _ _ => by rw [Curry.apply_const]; trivial)
+    (Proof.Modes.decFinalPost_inLocal _ ciphAt_congr) (Proof.Modes.decFinalPost_local _) (frameSat_pre _)
+
+/-! ## OFB of a message's last piece -/
+
+/-- The final OFB function's postcondition. -/
+def ofbPost (s s' : State) : Prop :=
+  Spec.Ofb.CryptFinal (ciph s) 8 s.mem s'.mem ((arg s 1).setWidth 64) ((arg s 2).setWidth 64) (arg s 3).toNat
+
+theorem ofbFinal_wp {s₀ : State} (hp : (finalX86 ofbPost).pre s₀) :
+    WP isa ofbFinal s₀ fun s' => abiPreserved s₀ s' ∧ (finalX86 ofbPost).post s₀ s' :=
+  WP.mono (Proof.Modes.X86.ofbFinal_wp modeCoreSpec (seqPre_of hp) rfl rfl (keyArgs_of hp))
+    fun _ ⟨h1, h2⟩ => ⟨h1, h2⟩
+
+theorem ofbFinal_ct : ConstantTime isa (finalX86 ofbPost).pre (finalX86 ofbPost).pub ofbFinal :=
+  VG.Taint.constantTime (A := VG.X86.taint) fbTaint (fun _ _ h₁ h₂ hp => fbTaint_agree h₁ h₂ hp)
+    (by taint_decide)
+
+/-- The final OFB function's contract with the working space as an argument. -/
+abbrev ofbScratch : Contract isa :=
+  Sig.scratchContract X86.abi finalSig "scratch" .u64 23 (Curry.const (fun _ => True) _)
+    (Proof.Modes.ofbFinalPost ciphAt 8 X86.abi.ptrBits) true 4
+
+theorem wide_implies_ofb : (wideContract ofbPost).Implies ofbScratch := by
+  refine { pre := ?_, post := ?_, pub := ?_, sat := ?_ }
+  · intro s h
+    sig_pre [Sig.scratchContract, Sig.withScratch, Curry.withScratch, Curry.app, Proof.Modes.finalSig,
+      Proof.Modes.ofbFinalPost, X86.abi, X86.argSlots, X86.argVal, X86.argBytes, wideContract, finalX86,
+      ofbPost] at h
+    sig_split h
+    sig_reduce [Sig.scratchContract, Sig.withScratch, Curry.withScratch, Curry.app, Proof.Modes.finalSig,
+      Proof.Modes.ofbFinalPost, X86.abi, X86.argSlots, X86.argVal, X86.argBytes, wideContract, finalX86, ofbPost]
+    sig_and_intros
+    sig_close
+    all_goals first
+      | with_reducible assumption
+      | with_reducible exact Region.Disjoint.symm ‹_›
+      | omega_arith
+      | (simp only [Nat.mul_comm] at *; first | with_reducible assumption | with_reducible exact Region.Disjoint.symm ‹_›)
+  · sig_implies_post [Sig.scratchContract, Sig.withScratch, Curry.withScratch, Curry.app, Proof.Modes.finalSig,
+      Proof.Modes.ofbFinalPost, X86.abi, X86.argSlots, X86.argVal, X86.argBytes, wideContract, finalX86, ofbPost,
+      ciph, ciphAt]
+  · sig_implies_pub [Sig.scratchContract, Sig.withScratch, Curry.withScratch, Curry.app, Proof.Modes.finalSig,
+      Proof.Modes.ofbFinalPost, X86.abi, X86.argSlots, X86.argVal, X86.argBytes, wideContract, finalX86, ofbPost]
+  · sig_implies_sat [Sig.scratchContract, Sig.withScratch, Curry.withScratch, Curry.app, Proof.Modes.finalSig,
+      Proof.Modes.ofbFinalPost, X86.abi, X86.argSlots, X86.argVal, X86.argBytes, wideContract, finalX86, ofbPost]
+      [satState, arg, argAddr, Mem.readW, Mem.read] using satState
+
+theorem ofbFinal_verified : Verified X86.target ofbFinal ofbScratch :=
+  final_verified (fun _ hs => ofbFinal_wp hs) ofbFinal_ct (fun _ _ _ _ _ _ h => h) wide_implies_ofb
+
+theorem ofbFrameSat_pre (post : Spec.Idea.ofbFinalSig.Post X86.abi.ptrBits) :
+    ∃ s, (Spec.Idea.ofbFinalSig.contract X86.abi (post := post) (writeArgs := true) (stack := 212)).pre s := by
+  implies_sat [Spec.Idea.ofbFinalSig, X86.abi, X86.argSlots, X86.argVal, X86.argBytes]
+    [frameSat, X86.arg, X86.argAddr, Mem.readW, Mem.read] using frameSat
+
+/-- The final OFB function with its working space on the stack. -/
+theorem ofbFinal_framed :
+    Verified X86.target (Impl.StackScratch.X86.withStackScratchWiped 208 4 46 ofbFinal)
+      (Spec.Idea.ofbFinalContract X86.abi 212) :=
+  X86.Verified.stackScratchWiped (sig := Spec.Idea.ofbFinalSig) (nm := "scratch") (e := .u64)
+    (n := 23) (post := Proof.Modes.ofbFinalPost ciphAt 8 X86.abi.ptrBits) (wa := true) (stack := 4)
+    (bytes := 208) ofbFinal_verified (by decide) (by lit_decide) (by lit_decide) (by decide)
+    (fun _ _ _ _ _ _ => by rw [Curry.apply_const]; trivial)
+    (Proof.Modes.ofbFinalPost_inLocal _ ciphAt_congr) (Proof.Modes.ofbFinalPost_local _) (ofbFrameSat_pre _)
+
+end VG.Proof.Idea.X86.FbFinal
+
+end
+
+/-!
+# Verified IDEA on x86 (32-bit), with its working space on the stack
+
+`ecb_verified`: `ecb` is correct (`ecb_wp`) and constant time, by the taint
+analysis, which starts with `esp` public and knows which argument words are
+the base addresses of the data and the scratch buffer: the pointers, `n` and
+what the code computes from them are public, in registers or in the scratch
+buffer's slots, which the code reads again after each store through another
+pointer.
+
+`ecb_framed` runs it with its working space on the stack (152 bytes: the
+132 of the buffer, the copies of the three argument slots, the buffer's
+address and the return address of the call of the code), zeroing the copy
+of the subkeys and the spilled word of the block (`wipedWords`) on return.
+`invertKey_framed` keeps the four registers `invertKey` saves in a frame of
+32 bytes, which only ever holds the caller's registers and is not zeroed.
+-/
+
+@[expose] public section
+
+namespace VG.Proof.Idea.X86
+
+open VG VG.X86 VG.Impl.Idea.X86
+
+/-- The initial taint: `esp` public, and the words holding `data` and
+`scratch` known to be the base addresses of the writable regions. -/
+def ecbTaint : VG.X86.Taint.T :=
+  { regs := .ofList [.esp], flags := false, lens := [0, 4 * Impl.Idea.X86.slots], argLen := 20,
+    argBases := [(8, 0), (16, 1)] }
+
+theorem ecbTaint_wf {s : State} (hp : EPre s) : VG.X86.Taint.Wf ecbTaint s := by
+  have hD := hp.fD; have hB := hp.fB; have hs := hp.fSp
+  refine VG.X86.Taint.Wf.entry rfl rfl ⟨fun _ => ⟨?_, ?_, ?_⟩,
+    fun _ h => (List.not_mem_nil h).elim, fun _ h => (List.not_mem_nil h).elim,
+    fun _ => ⟨by simp only [ecbTaint]; omega_using [hs], ?_⟩, ?_⟩
+  · rw [hp.wr]
+    exact .cons (Nat.zero_le _) (.cons (Nat.le_refl _) .nil)
+  · simp only [hp.wr, List.pairwise_cons, List.mem_cons, List.not_mem_nil, or_false, forall_eq,
+      List.Pairwise.nil, and_true]
+    exact ⟨hp.dDB, fun _ h => h.elim⟩
+  · simp only [hp.wr, List.mem_cons, List.not_mem_nil, or_false]
+    rintro r (rfl | rfl) <;> simp only [BitVec.toNat_setWidth] <;> rw [Nat.mod_eq_of_lt (by omega_using [])] <;> omega_arith
+  · simp only [hp.wr, List.mem_cons, List.not_mem_nil, or_false]
+    rintro r (rfl | rfl)
+    · exact VG.X86.Taint.frame_disjoint (n := 16) (by omega_using [hs]) hp.rD hp.aD
+    · exact VG.X86.Taint.frame_disjoint (n := 16) (by omega_using [hs]) hp.rB hp.aB
+  · intro p hp'
+    simp only [ecbTaint, List.mem_cons, List.not_mem_nil, or_false] at hp'
+    rcases hp' with rfl | rfl <;> refine ⟨by decide, ?_⟩ <;>
+      simp [VG.X86.Taint.region, hp.wr, addr, arg, argAddr]
+
+theorem ecbTaint_agree {s₁ s₂ : State} (h₁ : ecbContract.pre s₁) (h₂ : ecbContract.pre s₂)
+    (hpub : ecbContract.pub s₁ s₂) : VG.X86.Taint.Agree ecbTaint s₁ s₂ := by
+  obtain ⟨hesp, ha⟩ := hpub
+  have hp₁ := EPre.of h₁; have hp₂ := EPre.of h₂
+  refine ⟨⟨fun r hr => ?_, fun h => nomatch h⟩, fun _ => ?_, ecbTaint_wf hp₁, ecbTaint_wf hp₂,
+    VG.X86.Taint.slotsOk_empty, VG.X86.Taint.slotsAgree_empty, fun _ => hesp,
+    fun k h4 hk => ?_⟩
+  · simp only [ecbTaint, RegSet.mem_ofList, List.mem_cons, List.not_mem_nil, or_false] at hr
+    subst hr; exact hesp
+  · rw [hp₁.wr, hp₂.wr, ha 1 (by omega_using []), ha 2 (by omega_using []), ha 3 (by omega_using [])]
+  · simp only [ecbTaint] at hk
+    rw [show VG.X86.Taint.depth ecbTaint.stk = 0 from rfl, Nat.zero_add]
+    rw [VG.X86.Taint.argByte_eq (n := 20) hp₁.fSp h4 hk, VG.X86.Taint.argByte_eq (n := 20) hp₂.fSp h4 hk,
+      Mem.readW_byte s₁.mem _ (Nat.mod_lt _ (by omega_using [])), Mem.readW_byte s₂.mem _ (Nat.mod_lt _ (by omega_using []))]
+    exact congrArg _ (ha _ (by omega_using [hk]))
+
+theorem ecb_constantTime : ConstantTime isa ecbContract.pre ecbContract.pub ecb :=
+  VG.Taint.constantTime (A := taint) ecbTaint (fun _ _ h₁ h₂ hp => ecbTaint_agree h₁ h₂ hp)
+    (by taint_decide)
+
+/-- Memory holding the arguments `0x1000, 0x2000, 0, 0x3000` at `0x4004`. -/
+def ecbSatState : State where
+  gpr r := if r = .esp then 0x4000 else 0
+  cf := none
+  zf := none
+  sf := none
+  of := none
+  mem a := if a = 0x4005 then 0x10 else if a = 0x4009 then 0x20 else if a = 0x4011 then 0x30 else 0
+  rd := [⟨0x1000, 104⟩, ⟨0x4004, 16⟩]
+  wr := [⟨0x2000, 0⟩, ⟨0x3000, 132⟩]
+
+theorem ecb_verified : Verified target ecb (Proof.Idea.ecbScratchContract32 abi Impl.Idea.X86.slots) := by
+  refine Verified.of_correct ecb_wp ecb_constantTime ?_
+  sig_implies [Proof.Idea.ecbScratchContract32, Proof.Idea.ecbScratchSig32,
+    Spec.Idea.ecbPost, abi, argSlots, argVal, argBytes, ecbContract, Impl.Idea.X86.slots]
+    [ecbSatState, arg, argAddr, Mem.readW, Mem.read] using ecbSatState
+
+/-- The copy of the subkeys and the spilled word of the block: the part of
+the scratch buffer that may hold secrets. -/
+abbrev wipedWords : Nat := 27
+
+/-- A state satisfying the ECB precondition without the scratch buffer: the
+arguments `0x1000, 0x2000, 0` at `0x4004`. -/
+def ecbFrameSat : State := { ecbSatState with rd := [⟨0x1000, 104⟩, ⟨0x4004, 12⟩], wr := [⟨0x2000, 0⟩] }
+
+theorem ecbFrameSat_pre : ∃ s, (Spec.Idea.ecbContract X86.abi 152).pre s := by
+  implies_sat [Spec.Idea.ecbContract, Spec.Idea.ecbSig, Spec.Idea.ecbPost, X86.abi, X86.argSlots,
+    X86.argVal, X86.argBytes] [ecbFrameSat, ecbSatState, X86.arg, X86.argAddr, Mem.readW, Mem.read]
+    using ecbFrameSat
+
+theorem ecb_framed :
+    Verified X86.target (Impl.StackScratch.X86.withStackScratchWiped 152 3 wipedWords ecb)
+      (Spec.Idea.ecbContract X86.abi 152) :=
+  X86.Verified.stackScratchWiped (sig := Spec.Idea.ecbSig) (nm := "scratch") (e := .u32)
+    (n := Impl.Idea.X86.slots) (post := Spec.Idea.ecbPost X86.abi.ptrBits) (wa := false) (stack := 0)
+    (bytes := 152) ecb_verified (by decide) (by lit_decide) (by lit_decide) (by decide)
+    (fun _ _ _ _ _ _ => by rw [Curry.apply_const]; trivial)
+    (Proof.Idea.ecbPost_local _) (Proof.Idea.ecbPostOut_local _) ecbFrameSat_pre
+
+/-- A state satisfying the inversion's precondition without the scratch
+buffer: the arguments `0x1000, 0x2000` at `0x4004`. -/
+def invertFrameSat : State := { invSatState with rd := [⟨0x1000, 104⟩, ⟨0x4004, 8⟩], wr := [⟨0x2000, 104⟩] }
+
+theorem invertFrameSat_pre : ∃ s, (Spec.Idea.invertKeyContract X86.abi 32).pre s := by
+  implies_sat [Spec.Idea.invertKeyContract, Spec.Idea.invertKeySig, Spec.Idea.invertKeyPost, X86.abi,
+    X86.argSlots, X86.argVal, X86.argBytes]
+    [invertFrameSat, invSatState, X86.arg, X86.argAddr, Mem.readW, Mem.read] using invertFrameSat
+
+theorem invertKey_framed :
+    Verified X86.target (Impl.StackScratch.X86.withStackScratch 32 2 invertKey)
+      (Spec.Idea.invertKeyContract X86.abi 32) :=
+  X86.Verified.stackScratch (sig := Spec.Idea.invertKeySig) (nm := "scratch") (e := .u32) (n := 4)
+    (post := Spec.Idea.invertKeyPost X86.abi.ptrBits) (wa := false) (stack := 0) (bytes := 32)
+    invertKey_verified (by decide) (by lit_decide) (by lit_decide)
+    (fun _ _ _ _ _ _ => by rw [Curry.apply_const]; trivial)
+    (Proof.Idea.invertKeyPost_local _)
+    (fun vs m m₁ m₂ r hl _ hb => Proof.Idea.invertKeyPostOut_local _ vs m m₁ m₂ r hl hb) invertFrameSat_pre
+
+end VG.Proof.Idea.X86
+
+end
 
 /-!
 # IDEA on x86 (32-bit), without secret residue

@@ -3,15 +3,16 @@ module
 public import VerifiedGarbage.Proof.MlDsa.X86.Verify.Base
 public import VerifiedGarbage.Proof.MlDsa.X86.Verify.Row
 public import VerifiedGarbage.Proof.MlDsa.X86.Verify.Samp
+public import VerifiedGarbage.Proof.MlKem.X86.DecapsCmp
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.KernelRfl
 import VerifiedGarbage.Proof.Framework.NativeTaintCore
 import VerifiedGarbage.Proof.Framework.Sig
 import VerifiedGarbage.Proof.MlDsa.DecideAt
+import VerifiedGarbage.Proof.MlDsa.KeyGen.Rest
 import VerifiedGarbage.Proof.MlDsa.PreparedKey.Values
 import VerifiedGarbage.Proof.MlDsa.X86.KeyGen.Prim
-import VerifiedGarbage.Proof.MlDsa.X86.Verify.Ball
-import VerifiedGarbage.Proof.MlDsa.X86.Verify.Final
+import VerifiedGarbage.Proof.MlDsa.X86.KeyGen.Seeds
 import VerifiedGarbage.Proof.MlDsa.X86.Verify.Local
 import VerifiedGarbage.Proof.MlKem.X86.TopKem
 import VerifiedGarbage.Proof.MlKem.X86.TopLocal
@@ -19,12 +20,260 @@ meta import VerifiedGarbage.Proof.Framework.KernelRfl
 meta import VerifiedGarbage.Proof.Framework.NativeTaintCore
 meta import VerifiedGarbage.Proof.Framework.X86.NativeHintData
 meta import VerifiedGarbage.Proof.MlDsa.DecideAt
-meta import VerifiedGarbage.Proof.MlDsa.X86.Verify.Ball
-meta import VerifiedGarbage.Proof.MlDsa.X86.Verify.Final
+meta import VerifiedGarbage.Proof.MlDsa.KeyGen.Rest
+meta import VerifiedGarbage.Proof.MlDsa.X86.KeyGen.Seeds
 meta import VerifiedGarbage.Proof.MlDsa.X86.Verify.Local
+meta import VerifiedGarbage.Proof.MlDsa.X86.Verify.Row
 meta import VerifiedGarbage.Proof.MlDsa.X86.Verify.Samp
+meta import VerifiedGarbage.Proof.MlKem.X86.DecapsCmp
 meta import VerifiedGarbage.Proof.MlKem.X86.TopKem
 meta import VerifiedGarbage.Proof.MlKem.X86.TopLocal
+
+/-!
+# ML-DSA verification on x86 (32-bit): `Â` and `c`
+
+`ρ` copied to the seed, the rows of `Â` (`aRow_piece`), then `c =
+SampleInBall(c̃)` masked with its result (`samples_piece`): from the result 1
+to `SC`.
+-/
+
+@[expose] public section
+
+namespace VG.Proof.MlDsa.X86.Verify
+
+open VG VG.X86 VG.Impl.MlKem.X86
+open VG.Proof.MlKem.X86 VG.Proof.MlKem.X86.Top VG.Proof.MlDsa.X86.KeyGen
+open VG.Impl.MlDsa.X86.Verify
+open VG.Spec.MlDsa (Params Poly IPoly Bounds minBounds rejNTTPoly sampleInBall toRq)
+open VG.Proof.MlDsa (PolyIs Reduced polyAt)
+open VG.Proof.MlDsa.Verify (vZ vHint vRho vCt aSeed)
+open VG.Spec.Sha3 (bytesAt)
+
+section
+variable (p : Params)
+
+/-- After `SampleInBall`. -/
+structure SB (s₀ s : State) : Prop where
+  vb : VB p s₀ s
+  ex : ∃ A : Nat → Nat → Poly, (∀ r s', Before p (8 * p.k) r s' → PolyIs s.mem (Buf.addr s₀ (pA r s')) (A r s')) ∧
+    GA p s₀ (8 * p.k) A (accV s₀ s)
+  red : s.gpr .eax = 1 → Reduced s.mem (Buf.addr s₀ pC)
+  out : Spec.MlDsa.Outcome (fun b => (sampleInBall p.τ b.ball (vCt p (vSig p s₀))).map toRq) (s.gpr .eax)
+    (polyAt s.mem (Buf.addr s₀ pC))
+
+end
+
+section
+variable {P : Prims} (hP : PrimsOk P) {p : Params} (hF : VFacts p)
+include hF
+
+theorem rho_piece : VP p (fun s₀ s => VB p s₀ s ∧ accV s₀ s = 1) (SA p · 0) (copyW vS ⟨0, 0, 32⟩ (sb oSB 32) 8) :=
+  copyW_piece (Y := YV p) 0 0 vS oSB 8 (by decide) (by decide) (by lvd) (h₁ := .block []) (by kernel_rfl)
+    (by native_taint_decide) (fun _ _ _ h => h.1.ctx) fun s₀ s s' hp h h' fr cp => by
+      have fr' : Frame (FR s₀ [sb oSB 32] 0) s.mem s'.mem := fr1 fr
+      refine ⟨h.1.keep hp (N := 0) (by omega_using []) (by lvd) (fun j hj => by lvd) fr' h', ?_,
+        fun _ _ => toRq Proof.MlDsa.KeyGen.zeroI, fun r s hb => absurd hb.2 (by omega_using []),
+        .inl ⟨by rw [acc_keepV hp (N := 0) (by omega_using []) (by lvd) fr']; exact h.2, minBounds,
+          fun r s hb => absurd hb.2 (by omega_using [])⟩⟩
+      rw [show (32 : Nat) = 4 * 8 from rfl, cp, ← show (32 : Nat) = 4 * 8 from rfl,
+        pk_slice hF hp h.1.ctx (by lvd), List.drop_zero]
+      rfl
+
+include hP
+
+theorem ball_call : VP p (SA p · (8 * p.k)) (SB p)
+    (Impl.MlDsa.X86.KeyGen.callPR vS "vg_mldsa_sample_in_ball" P.ball
+      [.buf ⟨2, 0, p.ctildeLen⟩, .imm p.ctildeLen, .imm p.τ, .buf pC, .buf (ssB 2048)]) :=
+  ball_piece (Y := YV p) hP.ball 2 0 p.ctildeLen p.τ vS (oP 15) vS oSS hF.ball (by lvd)
+    (Nat.le_of_eq (YV_stk p).symm) (ht := .block []) (by kernel_rfl) (fun _ _ _ h => h.vb.ctx)
+    (fun s₀ s₀' s s' hp hp' hq h h' => by
+      rw [sig_slice hF hp h.vb.ctx (by lvd), sig_slice hF hp' h'.vb.ctx (by lvd), (inputs_pub hq).2.2])
+    fun s₀ s s' hp h h' fr red out => by
+      obtain ⟨A, hA, hG⟩ := h.ex
+      refine ⟨h.vb.keep hp (N := 80) (by omega_using []) (by lvd) (fun j hj => by lvd) fr h',
+        ⟨A, fun r s hb => keepPolyD hp (stkV (by omega_using [])) (by have := hb.1; have := hb.2; lv hF) fr (hA r s hb), ?_⟩,
+        red, ?_⟩
+      · rw [acc_keepV hp (N := 80) (by omega_using []) (by lvd) fr]; exact hG
+      · rw [sig_slice hF hp h.vb.ctx (by lvd), List.drop_zero] at out
+        exact out
+
+omit hP in
+theorem ball_mask : VP p (SB p) (SC p) (maskA oACC (oP 15)) := by
+  have hl := hF.l
+  refine maskA_piece (Y := YV p) oACC (oP 15) (by lvd) (maskA_tt _) (fun _ _ _ h => h.vb.ctx)
+    fun s₀ s s' hp h h' fr ha hc => ?_
+  simp only [YV_sc] at fr ha hc
+  obtain ⟨A, hA, hG⟩ := h.ex
+  have r01 : s.gpr .eax = 0 ∨ s.gpr .eax = 1 := by
+    rcases h.out with ⟨e, _⟩ | ⟨e, _⟩
+    exacts [.inr e, .inl e]
+  obtain ⟨m1, m0⟩ := Proof.MlDsa.KeyGen.masked r01 hc
+  have a01 : accV s₀ s = 0 ∨ accV s₀ s = 1 := by
+    rcases hG with ⟨e, _⟩ | ⟨e, _⟩
+    exacts [.inr e, .inl e]
+  obtain ⟨-, aiff⟩ := Proof.MlDsa.KeyGen.acc_and a01 r01
+  have fr' : Frame (FR s₀ [sb oACC 4, pC] 0) s.mem s'.mem := fr2 fr
+  have ea : accV s₀ s' = accV s₀ s &&& s.gpr .eax := ha
+  have bf : ∀ r < p.k, ∀ s < p.ℓ, Before p (8 * p.k) r s := fun r hr s hs => ⟨hs, by omega_using [hl, hr, hs]⟩
+  refine ⟨h.vb.keep hp (N := 0) (by omega_using []) (by lvd) (fun j hj => by lvd) fr' h', A,
+    polyAt s'.mem (Buf.addr s₀ pC), fun r hr s hs => keepPolyD hp (stkV (by omega_using [])) (by lvd) fr'
+      (hA r s (bf r hr s hs)), ⟨?_, rfl⟩, ?_⟩
+  · rcases r01 with e0 | e1
+    · exact (m0 e0).1
+    · exact (m1 e1).2.2 (h.red e1)
+  · rw [ea]
+    rcases hG with ⟨h1, b, hb⟩ | ⟨h0, hn⟩
+    · rcases h.out with ⟨ho, b', hb'⟩ | ⟨ho, hn⟩
+      · obtain ⟨c, hc, hcC⟩ := Option.map_eq_some_iff.mp hb'
+        refine .inl ⟨aiff.mpr ⟨h1, ho⟩, Proof.MlDsa.Verify.bmax b b', c, fun r hr s hs =>
+          Proof.MlDsa.Verify.rejNTTPoly_mono (Proof.MlDsa.Verify.bmax_left b b').rejNTT (hb r s (bf r hr s hs)),
+          Proof.MlDsa.Verify.sampleInBall_mono (Proof.MlDsa.Verify.bmax_right b b').ball hc, ?_⟩
+        rw [hcC, (m1 ho).2.1]
+      · rw [ho, h1]
+        obtain ⟨hh, ehh, -⟩ := h.vb.hint
+        refine .inr ⟨by decide, ?_⟩
+        show Spec.MlDsa.verifyMu p minBounds (vPk p s₀) (vMu s₀) (vSig p s₀) ≠ some true
+        rw [Proof.MlDsa.Verify.verifyMu_ball_none minBounds _ _ ehh (Option.map_eq_none_iff.mp hn)]
+        exact fun h => nomatch h
+    · rw [h0]
+      exact .inr ⟨BitVec.zero_and, hn⟩
+
+theorem samples_piece : VP p (fun s₀ s => VB p s₀ s ∧ accV s₀ s = 1) (SC p) (samples P p) := by
+  unfold samples
+  refine (rho_piece hF).seq ?_
+  refine Piece.seq (B := (SA p · (8 * p.k))) ((seqR_piece (I := fun r => (SA p · (8 * r))) p.k 0
+    fun r _ hr => aRow_piece hP hF (by omega_using [hr])).mono (fun _ _ _ h => h) fun _ _ _ h => by simpa using h) ?_
+  exact (ball_call hP hF).seq (ball_mask hF)
+
+end
+
+end VG.Proof.MlDsa.X86.Verify
+
+end
+
+/-!
+# ML-DSA verification on x86 (32-bit): `c̃′` and the result
+
+`c̃′ = H(μ ‖ w1Encode(w′₁), λ/4)` (`hash_piece`), and the result ANDed with
+`c̃′ = c̃` (`cmp_piece`): with the samplers' outputs those of the standard for
+bounds `b`, the result is 1 exactly when `verifyMu` is true for `b`
+(`verifyMu_rows`), and it stays 0 if verification is not true within the least
+bounds, which is the contract's postcondition (`VFin`, `compute_piece`).
+-/
+
+@[expose] public section
+
+namespace VG.Proof.MlDsa.X86.Verify
+
+open VG VG.X86 VG.Impl.MlKem.X86
+open VG.Proof.MlKem.X86 VG.Proof.MlKem.X86.Top VG.Proof.MlDsa.X86.KeyGen
+open VG.Impl.MlDsa.X86.Verify
+open VG.Spec.MlDsa (Params Poly IPoly toRq ntt simpleBitPack minBounds)
+open VG.Proof.MlDsa (PolyIs polyAt HintIs)
+open VG.Proof.MlDsa.Verify (vZ vHint vCt w1Row)
+open VG.Spec.Sha3 (bytesAt)
+
+theorem flatMap_congr_mem' {α β : Type} {f g : α → List β} : ∀ {l : List α}, (∀ x ∈ l, f x = g x) →
+    l.flatMap f = l.flatMap g
+  | [], _ => rfl
+  | x :: l, h => by
+    rw [List.flatMap_cons, List.flatMap_cons, h x (List.mem_cons_self ..),
+      flatMap_congr_mem' fun y hy => h y (List.mem_cons_of_mem _ hy)]
+
+section
+variable (p : Params) (s₀ : State)
+
+/-- `c̃′`, with the hint `h`, `Â` and `c` of the samplers. -/
+abbrev ctOf (h : List (Vector Bool Spec.MlDsa.n)) (A : Nat → Nat → Poly) (C : Poly) : List Byte :=
+  Spec.MlDsa.H (vMu s₀ ++ (List.range p.k).flatMap fun r =>
+    simpleBitPack (w1Row p (vPk p s₀) (vSig p s₀) A (ntt C) h r) (w1Max p)) p.ctildeLen
+
+/-- After the hash. -/
+def CH (s : State) : Prop :=
+  ∃ h A C, CX p s₀ h A C p.ℓ true p.k s ∧ bytesAt s.mem (Buf.addr s₀ (sb oCT p.ctildeLen)) p.ctildeLen = ctOf p s₀ h A C
+
+end
+
+section
+variable {p : Params} (hF : VFacts p)
+include hF
+
+theorem hash_piece : VP p (CI p · p.ℓ true p.k) (CH p)
+    (hash2 vS 0 200 136 0x1f ⟨1, 0, 64⟩ (sb oB (p.k * w1Len p)) (sb oCT p.ctildeLen)) := by
+  have hw := hF.w1; have hct := hF.ct
+  refine hash2_piece (Y := YV p) 0 200 136 0x1f ⟨1, 0, 64⟩ (sb oB (p.k * w1Len p)) (sb oCT p.ctildeLen)
+    Proof.MlKem.rate136 (by lvd) (by rw [YV_stk]; omega_using []) (by decide) (by show p.k * w1Len p < 2 ^ 32; omega_using [hw])
+    (by show p.ctildeLen < 2 ^ 32; omega_using [hct]) (by native_taint_decide) (h₁ := .block []) (by kernel_rfl)
+    (h₂ := .block []) (by kernel_rfl) (h₃ := .block []) (by kernel_rfl) (h₄ := .block []) (by kernel_rfl)
+    (fun _ _ _ ⟨_, _, _, h⟩ => h.ctx) fun s₀ s s' hp ⟨hh, A, C, h⟩ h' fr out => ⟨hh, A, C,
+      h.keep hp (N := 40) (by omega_using []) (by safeCs hF (Nat.le_refl p.k)) (fun i hi => by lvd) (by lvd) fr h', ?_⟩
+  rw [out, sponge_H, Ctx.roBytes hp h.ctx (b := ⟨1, 0, 64⟩) (by lvd) rfl]
+  refine congrArg (fun x => Spec.MlDsa.H (vMu s₀ ++ x) p.ctildeLen) ?_
+  have a0 := Buf.addr_eq hp (b := sb oB (p.k * w1Len p)) (by lvd)
+  show bytesAt s.mem (Buf.addr s₀ (sb oB (p.k * w1Len p))) (p.k * w1Len p) = _
+  rw [a0, Nat.mul_comm, Proof.MlDsa.KeyGen.bytesAt_pieces]
+  refine flatMap_congr_mem' fun r hr => ?_
+  have hr := List.mem_range.mp hr
+  have := w_rows hr (Nat.le_refl _)
+  rw [← Buf.addr_eq hp (b := wB p r) (by lvd)]
+  exact h.w r hr
+
+omit hF in
+theorem mask_and {P : Prop} [Decidable P] {x : Bool} (hx : x = true ↔ P) :
+    (1 : BitVec 32) &&& Proof.MlKem.X86.Decaps.mask P = if x then 1 else 0 := by
+  by_cases hP : P
+  · rw [show x = true from hx.mpr hP]; simp [Proof.MlKem.X86.Decaps.mask, hP]
+  · rw [show x = false by cases x <;> simp_all]; simp [Proof.MlKem.X86.Decaps.mask, hP]
+
+theorem cmp_piece' : VP p (CH p) (VFin p) (cmpAnd (sb oCT p.ctildeLen) ⟨2, 0, p.ctildeLen⟩ p.ctildeLen) := by
+  have hct := hF.ct
+  refine cmpAnd_piece (Y := YV p) (a := sb oCT p.ctildeLen) (b := ⟨2, 0, p.ctildeLen⟩) rfl (by lvd) (by lvd)
+    (by lvd) rfl (by show p.ctildeLen < 2 ^ 32; omega_using [hct]) (h₁ := .block []) (by kernel_rfl) (by native_taint_decide)
+    (by native_taint_decide) (fun _ _ _ ⟨_, _, _, h, _⟩ => h.ctx) fun s₀ s s' hp ⟨hh, A, C, h, hct'⟩ h' m' => ⟨h', ?_⟩
+  have ea : accV s₀ s' = accV s₀ s &&& Proof.MlKem.X86.Decaps.mask
+      (ctOf p s₀ hh A C = vCt p (vSig p s₀)) := by
+    rw [accV, m', acc_write]
+    show _ &&& Proof.MlKem.X86.Decaps.mask (bytesAt s.mem (Buf.addr s₀ (sb oCT p.ctildeLen)) p.ctildeLen =
+      bytesAt s.mem (Buf.addr s₀ ⟨2, 0, p.ctildeLen⟩) p.ctildeLen) = _
+    rw [hct', sig_slice hF hp h.ctx (by lvd), List.drop_zero]
+    rfl
+  rw [ea]
+  rcases h.gc with ⟨h1, b, c, hA, hc, rfl⟩ | ⟨h0, hn⟩
+  · have hv := Proof.MlDsa.Verify.verifyMu_rows p b (vPk p s₀) (vMu s₀) (vSig p s₀) h.hh h.hint.1 hA hc
+    have hn : decide (Spec.MlDsa.normR ((List.range p.ℓ).map (vZ p (vSig p s₀))) < p.γ₁ - p.β) = true :=
+      decide_eq_true ((Proof.MlDsa.Verify.normR_vZ_iff hF.beta.1 p hF.g1 _).mpr h.norms)
+    rw [hn, Bool.true_and] at hv
+    rw [h1]
+    exact Proof.MlDsa.Verify.post_of_value (fun _ _ _ h₁ h₂ h => Proof.MlDsa.Verify.verifyMu_mono h₁ h₂ h) hv _
+      (mask_and (by rw [beq_iff_eq]; exact eq_comm))
+  · rw [h0]
+    exact .inr ⟨BitVec.zero_and, hn⟩
+
+end
+
+section
+variable {P : Prims} (hP : PrimsOk P) {p : Params} (hF : VFacts p)
+include hP hF
+
+theorem compute_piece : VP p (fun s₀ s => SC p s₀ s ∧ T1Ok p s₀) (fun s₀ s => VFin p s₀ s ∧ T1Ok p s₀)
+    (compute P p) := by
+  have hl := hF.l; have hk := hF.k
+  unfold compute
+  refine Piece.seq (B := fun s₀ s => CI p s₀ p.ℓ false 0 s ∧ T1Ok p s₀)
+    (piece_pure (T1Ok p) ((seqR_piece (I := fun j => (CI p · j false 0)) p.ℓ 0
+      fun j _ hj => nttZ_piece hP hF (by omega_using [hj])).mono (fun _ _ _ h => ci_of_sc h)
+        fun _ _ _ h => by simpa using h)) ?_
+  refine (piece_pure (T1Ok p) (nttC_piece hP hF)).seq ?_
+  refine Piece.seq (B := fun s₀ s => CI p s₀ p.ℓ true p.k s ∧ T1Ok p s₀)
+    ((seqR_piece (I := fun r s₀ s => CI p s₀ p.ℓ true r s ∧ T1Ok p s₀) p.k 0
+      fun r _ hr => row_piece hP hF (by omega_using [hr])).mono (fun _ _ _ h => h) fun _ _ _ h => by simpa using h) ?_
+  exact piece_pure (T1Ok p) ((hash_piece hF).seq (cmp_piece' hF))
+
+end
+
+end VG.Proof.MlDsa.X86.Verify
+
+end
 
 /-!
 # ML-DSA verification on x86 (32-bit): the body

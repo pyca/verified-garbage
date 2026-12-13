@@ -1,47 +1,69 @@
 module
 
-public import VerifiedGarbage.Proof.AesGcm.AArch64.Contract
-
-import VerifiedGarbage.Proof.AesGcm.AArch64.Gather.LoopCT
-public import VerifiedGarbage.Proof.AesGcm.AArch64.Gather.Fn
-public import VerifiedGarbage.Proof.AesGcm.AArch64.DirectGather.FragmentLoop
-import VerifiedGarbage.Proof.AesGcm.ScratchGather
-import VerifiedGarbage.Proof.Framework.Offset
-import VerifiedGarbage.Proof.Framework.AddrArith
-public import VerifiedGarbage.Proof.AesGcm.AArch64.Gather.Verified
-public import VerifiedGarbage.Proof.AesGcm.AArch64.DirectGather.Guard
-public import VerifiedGarbage.Proof.Framework.AArch64.ScrubProved
-import VerifiedGarbage.Proof.AesGcm.AArch64.Callee
-import VerifiedGarbage.Proof.Framework.AArch64.VecPreserved
-import VerifiedGarbage.Proof.Framework.AArch64.Call
-import VerifiedGarbage.Proof.Framework.AArch64.RelCT
-import VerifiedGarbage.Proof.Aes.AArch64.CodeLit
-public import VerifiedGarbage.Proof.AesGcm.AArch64.RelBase
-import VerifiedGarbage.Proof.Framework.TacticTemplate
-public import VerifiedGarbage.Proof.AesGcm.AArch64.DirectGather.Setup
-import VerifiedGarbage.Proof.AesGcm.AArch64.Loops
-import VerifiedGarbage.Proof.AesCcm.BytesAt
-import VerifiedGarbage.Proof.Gcm.Stream
-import VerifiedGarbage.Proof.Cmac.Stream
 public import VerifiedGarbage.Impl.AesGcm.AArch64.DirectGather
-public import VerifiedGarbage.Proof.Gcm.AArch64.Stitch.Steps
 public import VerifiedGarbage.Proof.Aes.AArch64.Aese.Rounds
-import VerifiedGarbage.Proof.Framework.Range
-import VerifiedGarbage.Proof.Framework.AArch64.Exec
-import VerifiedGarbage.Proof.Aes.Blocks
-import VerifiedGarbage.Proof.Gcm.Compose
+public import VerifiedGarbage.Proof.AesGcm.AArch64.Contract
+public import VerifiedGarbage.Proof.AesGcm.AArch64.DirectGather.FinishSpec
+public import VerifiedGarbage.Proof.AesGcm.AArch64.DirectGather.FragmentLoop
+public import VerifiedGarbage.Proof.AesGcm.AArch64.DirectGather.Guard
+public import VerifiedGarbage.Proof.AesGcm.AArch64.DirectGather.Setup
+public import VerifiedGarbage.Proof.AesGcm.AArch64.Gather.Fn
+public import VerifiedGarbage.Proof.AesGcm.AArch64.Gather.Verified
+public import VerifiedGarbage.Proof.AesGcm.AArch64.RelBase
+public import VerifiedGarbage.Proof.Framework.AArch64.ScrubProved
+public import VerifiedGarbage.Proof.Gcm.AArch64.Stitch.Steps
 public import VerifiedGarbage.Proof.Gcm.Ctr
+import VerifiedGarbage.Proof.Aes.AArch64.CodeLit
+import VerifiedGarbage.Proof.Aes.Blocks
+import VerifiedGarbage.Proof.AesCcm.BytesAt
+import VerifiedGarbage.Proof.AesGcm.AArch64.Callee
+import VerifiedGarbage.Proof.AesGcm.AArch64.DirectGather.FinishCT
+import VerifiedGarbage.Proof.AesGcm.AArch64.Env
+import VerifiedGarbage.Proof.AesGcm.AArch64.Gather.LoopCT
+import VerifiedGarbage.Proof.AesGcm.AArch64.Loops
+import VerifiedGarbage.Proof.AesGcm.AArch64.Stitch.ShortCT
 import VerifiedGarbage.Proof.AesGcm.AArch64.Stitch.ShortSeal
-import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
+import VerifiedGarbage.Proof.AesGcm.ScratchGather
 import VerifiedGarbage.Proof.Cmac.Frame
 import VerifiedGarbage.Proof.Cmac.Spec
-public import VerifiedGarbage.Proof.AesGcm.AArch64.DirectGather.FinishSpec
-import VerifiedGarbage.Proof.AesGcm.AArch64.DirectGather.FinishCT
-import VerifiedGarbage.Proof.AesGcm.AArch64.DirectGather.FragmentCT
-import VerifiedGarbage.Proof.AesGcm.AArch64.Stitch.ShortCT
+import VerifiedGarbage.Proof.Cmac.Stream
+import VerifiedGarbage.Proof.Framework.AArch64.Call
+import VerifiedGarbage.Proof.Framework.AArch64.Exec
+import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
+import VerifiedGarbage.Proof.Framework.AArch64.RelCT
+import VerifiedGarbage.Proof.Framework.AArch64.VecPreserved
+import VerifiedGarbage.Proof.Framework.AddrArith
+import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.Range
 import VerifiedGarbage.Proof.Framework.RelCTAssoc
-meta import VerifiedGarbage.Proof.AesGcm.AArch64.RelBase
+import VerifiedGarbage.Proof.Framework.TacticTemplate
+import VerifiedGarbage.Proof.Gcm.Compose
+import VerifiedGarbage.Proof.Gcm.Stream
 meta import VerifiedGarbage.Impl.AesGcm.AArch64.DirectGather
+meta import VerifiedGarbage.Proof.AesGcm.AArch64.DirectGather.FragmentLoop
+meta import VerifiedGarbage.Proof.AesGcm.AArch64.RelBase
+
+/-! Equal descriptor metadata determines the entire address and branch trace
+of both ciphertext outputs, independently of plaintext and key bytes. -/
+@[expose] public section
+namespace VG.Proof.AesGcm.AArch64.DirectGather.Fragment
+
+open VG VG.AArch64 VG.Impl.AesGcm.AArch64.DirectGather
+open VG.Proof.AesGcm.AArch64 (rel_taint rel_seq rel_ite TT Eq2)
+
+/-- The public addresses, lengths and descriptor bytes on entry. -/
+structure LoopPub (s t : State) : Prop where
+  sp : s.sp = t.sp
+  desc : ds s = ds t
+  cnt : num s = num t
+  key : s.gpr .x1 = t.gpr .x1
+  dst : s.gpr .x2 = t.gpr .x2
+  auth : s.gpr .x3 = t.gpr .x3
+  bytes : ∀ j < 16*num s, s.mem (off (ds s) j) = t.mem (off (ds s) j)
+
+end VG.Proof.AesGcm.AArch64.DirectGather.Fragment
+
+end
 
 /-! Permissions and memory agreement for the short gather frame. -/
 

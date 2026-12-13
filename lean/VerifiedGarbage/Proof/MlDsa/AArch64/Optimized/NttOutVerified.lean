@@ -1,6 +1,8 @@
 module
 
+public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.Ntt
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.NttTable
+public import VerifiedGarbage.Proof.Framework.AArch64.TaintSym
 public import VerifiedGarbage.Proof.Framework.ConstMem
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.InnerBank
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.OuterFrame
@@ -24,13 +26,36 @@ import VerifiedGarbage.Proof.MlDsa.AArch64.Arith.Neon.Pro
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.Layout
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.MemoryBank
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.MemoryOuterPass
-import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.NttTiming
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.SliceFrame
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.TableWords
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.TraversalCorrect
 import VerifiedGarbage.Proof.MlDsa.KeyGen.Poly
 import VerifiedGarbage.Proof.MlKem.AArch64.Common
+meta import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.Ntt
+meta import VerifiedGarbage.Proof.Framework.AArch64.TaintSym
 
+/-! ## MlDsa.AArch64.Optimized.NttTiming -/
+
+@[expose] public section
+
+namespace VG.Proof.MlDsa.AArch64.Optimized
+open VG VG.AArch64
+open VG.Impl.MlDsa.AArch64.Optimized.Ntt
+
+/-- Only buffer and immutable-table addresses are public; all coefficients remain secret. -/
+theorem staticNtt_ct : ConstantTime isa (fun _ => True)
+    (Taint.AgreeS ["VG_MLDSA_NTT_EXPANDED"] (Taint.ofRegs [.x0])) staticNtt :=
+  VG.Taint.constantTime (A := taintS ["VG_MLDSA_NTT_EXPANDED"]) (Taint.ofRegs [.x0])
+    (fun _ _ _ _ h => h) (by taint_decide)
+
+theorem outNtt_ct : ConstantTime isa (fun _ => True)
+    (Taint.AgreeS ["VG_MLDSA_NTT_EXPANDED"] (Taint.ofRegs [.x0,.x1])) outNtt :=
+  VG.Taint.constantTime (A := taintS ["VG_MLDSA_NTT_EXPANDED"]) (Taint.ofRegs [.x0,.x1])
+    (fun _ _ _ _ h => h) (by taint_decide)
+
+end VG.Proof.MlDsa.AArch64.Optimized
+
+end
 
 /-! ### `MlDsa.AArch64.Optimized.FiveLoop`, which this module and modules that import it used -/
 

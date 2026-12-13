@@ -1,40 +1,404 @@
 module
 
-public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
-public import VerifiedGarbage.Proof.Modes.Arm.Wrap
-public import VerifiedGarbage.Impl.Camellia.Arm.Fn
-public import VerifiedGarbage.Proof.Framework.Registration
-public import VerifiedGarbage.Proof.Camellia.Arm.KeyVerified
-public import VerifiedGarbage.Proof.Camellia.Arm.Verified
-public import VerifiedGarbage.Proof.Camellia.Arm.CbcVerified
-public import VerifiedGarbage.Proof.Camellia.Arm.FbVerified
-public import VerifiedGarbage.Proof.Camellia.Arm.FbFinalVerified
-public import VerifiedGarbage.Proof.Camellia.Arm.CtrVerified
-public import VerifiedGarbage.Proof.Camellia.Arm.CtrFinal
 public import VerifiedGarbage.Impl.Camellia.Arm.FbFinal
-public import VerifiedGarbage.Proof.Modes.Arm.ScrubCode
+public import VerifiedGarbage.Impl.Camellia.Arm.Fn
+public import VerifiedGarbage.Proof.Camellia.Arm.CtrFinal
+public import VerifiedGarbage.Proof.Camellia.Arm.CtrVerified
+public import VerifiedGarbage.Proof.Camellia.Arm.FbVerified
+public import VerifiedGarbage.Proof.Camellia.Arm.KeyVerified
+public import VerifiedGarbage.Proof.Camellia.Arm.Keyed
+public import VerifiedGarbage.Proof.Camellia.Arm.Verified
+public import VerifiedGarbage.Proof.Camellia.CbcScratch
+public import VerifiedGarbage.Proof.Camellia.CfbFinalScratch
 public import VerifiedGarbage.Proof.Camellia.ScrubLocal
-import VerifiedGarbage.Proof.Camellia.Scratch
+public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
+public import VerifiedGarbage.Proof.Framework.Contract
+public import VerifiedGarbage.Proof.Framework.Registration
+public import VerifiedGarbage.Proof.Modes.Arm.Cbc
+public import VerifiedGarbage.Proof.Modes.Arm.ScrubCode
+public import VerifiedGarbage.Proof.Modes.Arm.SeqFinalCT
+public import VerifiedGarbage.Proof.Modes.Arm.WideModes
+public import VerifiedGarbage.Proof.Modes.Arm.Wrap
 import VerifiedGarbage.Proof.Camellia.Arm.Lit
+import VerifiedGarbage.Proof.Camellia.Scratch
+import VerifiedGarbage.Proof.Framework.Arm.Contract
+import VerifiedGarbage.Proof.Framework.Arm.StackScratch
 import VerifiedGarbage.Proof.Framework.Lit
-meta import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
-meta import VerifiedGarbage.Proof.Modes.Arm.Wrap
-meta import VerifiedGarbage.Impl.Camellia.Arm.Fn
-meta import VerifiedGarbage.Proof.Framework.Registration
-meta import VerifiedGarbage.Proof.Camellia.Arm.KeyVerified
-meta import VerifiedGarbage.Proof.Camellia.Arm.Verified
-meta import VerifiedGarbage.Proof.Camellia.Arm.CbcVerified
-meta import VerifiedGarbage.Proof.Camellia.Arm.FbVerified
-meta import VerifiedGarbage.Proof.Camellia.Arm.FbFinalVerified
-meta import VerifiedGarbage.Proof.Camellia.Arm.CtrVerified
-meta import VerifiedGarbage.Proof.Camellia.Arm.CtrFinal
+import VerifiedGarbage.Proof.Framework.NativeTaintCore
+import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.RegionsSub
+import VerifiedGarbage.Proof.Modes.Arm.CbcChained
+import VerifiedGarbage.Proof.Modes.Arm.OfbCfb
 meta import VerifiedGarbage.Impl.Camellia.Arm.FbFinal
-meta import VerifiedGarbage.Proof.Modes.Arm.ScrubCode
-meta import VerifiedGarbage.Proof.Camellia.ScrubLocal
-meta import VerifiedGarbage.Proof.Camellia.Scratch
+meta import VerifiedGarbage.Impl.Camellia.Arm.Fn
+meta import VerifiedGarbage.Proof.Camellia.Arm.CtrFinal
+meta import VerifiedGarbage.Proof.Camellia.Arm.CtrVerified
+meta import VerifiedGarbage.Proof.Camellia.Arm.FbVerified
+meta import VerifiedGarbage.Proof.Camellia.Arm.KeyVerified
+meta import VerifiedGarbage.Proof.Camellia.Arm.Keyed
 meta import VerifiedGarbage.Proof.Camellia.Arm.Lit
-meta import VerifiedGarbage.Proof.Framework.Lit
+meta import VerifiedGarbage.Proof.Camellia.Arm.Verified
+meta import VerifiedGarbage.Proof.Camellia.CbcScratch
+meta import VerifiedGarbage.Proof.Camellia.CfbFinalScratch
+meta import VerifiedGarbage.Proof.Camellia.Scratch
+meta import VerifiedGarbage.Proof.Camellia.ScrubLocal
+meta import VerifiedGarbage.Proof.Framework.Arm.Contract
 meta import VerifiedGarbage.Proof.Framework.Arm.Lit
+meta import VerifiedGarbage.Proof.Framework.Arm.NativeHintData
+meta import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
+meta import VerifiedGarbage.Proof.Framework.Arm.StackScratch
+meta import VerifiedGarbage.Proof.Framework.Contract
+meta import VerifiedGarbage.Proof.Framework.Lit
+meta import VerifiedGarbage.Proof.Framework.NativeTaintCore
+meta import VerifiedGarbage.Proof.Framework.Offset
+meta import VerifiedGarbage.Proof.Framework.RegionsSub
+meta import VerifiedGarbage.Proof.Framework.Registration
+meta import VerifiedGarbage.Proof.Modes.Arm.Cbc
+meta import VerifiedGarbage.Proof.Modes.Arm.CbcChained
+meta import VerifiedGarbage.Proof.Modes.Arm.OfbCfb
+meta import VerifiedGarbage.Proof.Modes.Arm.ScrubCode
+meta import VerifiedGarbage.Proof.Modes.Arm.SeqFinalCT
+meta import VerifiedGarbage.Proof.Modes.Arm.WideModes
+meta import VerifiedGarbage.Proof.Modes.Arm.Wrap
+
+/-!
+# Camellia-CBC on ARMv7 meets its contracts
+
+`cbcEncryptChained_verified`, `cbcDecryptChained_verified`: the generic CBC
+encryption one block at a time and decryption a group of blocks at a time,
+which return the chaining value in the IV (`Impl/Modes/Arm/CbcChained.lean`,
+`Wide.lean`), meet the chained contracts with a scratch buffer, as OFB and
+CFB do (`FbVerified.lean`), whose IV is also read and written. Decryption is
+over Camellia's ECB function (`Proof.Modes.Arm.seqW_verified` with
+`ecbSpec`), with the 128 bytes of the groups' buffer more stack. Encryption
+is over the two functions that split it, the table of subkeys built once in
+the scratch buffer (`Proof.Modes.Arm.seqK_verified` with `keyedSpec`,
+`Keyed.lean`): its scratch buffer holds their working space, and it uses
+the 8 bytes of stack of the call's push. The `_framed` theorems keep the
+scratch buffer on the stack, which the functions' cleanup zeroes.
+-/
+
+@[expose] public section
+
+namespace VG.Proof.Camellia.Arm
+
+open VG VG.Arm VG.Impl.Camellia.Arm VG.Impl.Modes.Arm VG.Proof.Modes.Arm
+
+/-- A state satisfying the precondition with the scratch buffer (no blocks):
+the schedule at `0x1000`, 18 rounds, the IV at `0x2000`, the data at
+`0x3000`, and `n = 0` and the scratch buffer's address `0` (the stack
+arguments, in memory that is zero). -/
+def cbcSat (len : Nat) : State where
+  gpr r := match r with
+    | .r0 => 0x1000 | .r1 => 18 | .r2 => 0x2000 | .r3 => 0x3000 | _ => 0
+  sp := 0x8000
+  n := false
+  z := false
+  c := false
+  v := false
+  mem _ := 0
+  rd := [⟨0x1000, 272⟩, ⟨0x8000, 8⟩]
+  wr := [⟨0x2000, 16⟩, ⟨0x3000, len⟩, ⟨0, 72⟩]
+
+/-- A state satisfying the functions' precondition (no blocks). -/
+def cbcFrameSat (len : Nat) : State :=
+  { cbcSat len with rd := [⟨0x1000, 272⟩, ⟨0x8000, 4⟩], wr := [⟨0x2000, 16⟩, ⟨0x3000, len⟩] }
+
+/-- `cbcSat`, with the scratch buffer of the functions that keep the table
+of subkeys in it. -/
+def cbcSatK (len : Nat) : State := { cbcSat len with wr := [⟨0x2000, 16⟩, ⟨0x3000, len⟩, ⟨0, 2792⟩] }
+
+theorem cbcEncryptChainedTaint : SeqTaintK (scrCore .encrypt) cbcEncChained :=
+  ⟨⟨⟨_, by native_taint_decide⟩, ⟨_, by native_taint_decide⟩, ⟨_, by native_taint_decide⟩,
+    ⟨_, by native_taint_decide⟩⟩, ⟨_, by native_taint_decide⟩⟩
+
+theorem cbcEncryptChained_implies : (seqArm (scrCore .encrypt) (scrSpec .encrypt) cbcEncChained).Implies
+    (Proof.Camellia.cbcEncChainedScratchContract Arm.abi 349 8) where
+  pre s h := seqArm_pre_rwR rfl (len := (· * 16)) (fun n => rfl) (by
+    sig_pre [Proof.Camellia.cbcEncChainedScratchContract, Proof.Camellia.cbcChainedScratchSig, Spec.Camellia.cbcChainedSig, Proof.Camellia.cbcChainedPre, Arm.abi, Arm.argRegs,
+      Arm.reduceClassify, Arm.Loc.val] at h
+    exact h)
+  post s s' _ h := by
+    sig_post [Proof.Camellia.cbcEncChainedScratchContract, Proof.Camellia.cbcChainedScratchSig, Proof.Camellia.cbcEncChainedPost, Spec.Camellia.cbcChainedSig, Arm.abi, Arm.argRegs,
+      Arm.reduceClassify, Arm.Loc.val]
+    intro hR
+    have e := cbcEncChained_post h
+    obtain ⟨e1, e2, e3, -, -⟩ := args_rounds (c := scrCore .encrypt) rfl s
+    simp only [show (scrCore .encrypt).bs = 16 from rfl, e1, e2, e3] at e
+    simp only [scrSpec, dirCipher, rsel_eq hR, State.addr, VG.Proof.Modes.blocksOf_16] at e
+    exact e
+  pub s₁ s₂ _ _ h := by
+    sig_pub [Proof.Camellia.cbcEncChainedScratchContract, Proof.Camellia.cbcChainedScratchSig, Spec.Camellia.cbcChainedSig, Arm.abi, Arm.argRegs, Arm.reduceClassify,
+      Arm.Loc.val] at h
+    exact seqArm_pubR h
+  sat := by
+    sig_implies_sat [Proof.Camellia.cbcEncChainedScratchContract, Proof.Camellia.cbcChainedScratchSig, Spec.Camellia.cbcChainedSig, Proof.Camellia.cbcChainedPre, Arm.abi,
+      Arm.argRegs, Arm.reduceClassify, Arm.Loc.val, Arm.State.addr]
+      [cbcSatK, cbcSat, stackArg, stackArgAddr, Mem.readW, Mem.read] using cbcSatK 0
+
+/-- `cbcEncryptChained`, from a table of subkeys built once in its scratch buffer: 8 bytes of stack. -/
+theorem cbcEncryptChained_verified : Verified Arm.target cbcEncryptChained (Proof.Camellia.cbcEncChainedScratchContract Arm.abi 349 8) :=
+  seqK_verified (keyedSpec .encrypt) (cbcEncChained_ok _) cbcEncryptChainedTaint cbcEncryptChained_implies
+
+theorem cbcEncryptChainedFrameSat : ∃ s, (Proof.Camellia.cbcEncryptChainedContractSk Arm.abi 2824).pre s := by
+  implies_sat [Proof.Camellia.cbcEncryptChainedContractSk, Spec.Camellia.cbcChainedSig, Proof.Camellia.cbcChainedPre, Arm.abi, Arm.argRegs,
+    Arm.reduceClassify, Arm.Loc.val, Arm.State.addr] [cbcFrameSat, cbcSat, stackArg, stackArgAddr, Mem.readW,
+    Mem.read] using cbcFrameSat 0
+
+/-- `cbcEncryptChained`, with its scratch buffer on the stack (which its function's cleanup zeroes). -/
+theorem cbcEncryptChained_framed :
+    Verified Arm.target (Impl.StackScratch.Arm.withStackScratch 2816 1 cbcEncryptChained)
+      (Spec.Camellia.cbcEncryptChainedContract Arm.abi 2824) :=
+  Proof.Camellia.cbcEncryptChained_of_sk <|
+  Arm.Verified.stackScratch (sig := Spec.Camellia.cbcChainedSig) (nm := "scratch") (e := .u64) (n := 349)
+    (pre := Proof.Camellia.cbcChainedPre Arm.abi.ptrBits) (post := Proof.Camellia.cbcEncChainedPost Arm.abi.ptrBits)
+    (wa := true) (stack := 8) (m := 1) (bytes := 2816)
+    cbcEncryptChained_verified (by decide) (by decide) (by decide) (by decide)
+    (Proof.Camellia.cbcChainedPre_local _) (Proof.Camellia.cbcEncChainedPost_local _) (fun vs mm m₁ m₂ r hl _ => Proof.Camellia.cbcEncChainedPostOut_local _ vs mm m₁ m₂ r hl) cbcEncryptChainedFrameSat
+
+theorem cbcDecryptChainedTaint : SeqTaint (ecbCore .decrypt) cbcDecChained :=
+  ⟨⟨_, by native_taint_decide⟩, ⟨_, by native_taint_decide⟩, ⟨_, by native_taint_decide⟩, ⟨_, by native_taint_decide⟩⟩
+
+/-- The taint checks of the code between the calls of the groups. -/
+theorem cbcDecryptChainedWideTaint : WideTaint (ecbCore .decrypt) cbcDecW wideLevels wideBuf :=
+  ⟨fun lg h => by
+      simp only [wideLevels, List.mem_cons, List.not_mem_nil, or_false] at h
+      rcases h with rfl | rfl | rfl <;>
+        exact ⟨⟨_, by native_taint_decide⟩, ⟨_, by native_taint_decide⟩, ⟨_, by native_taint_decide⟩⟩,
+    ⟨_, by native_taint_decide⟩⟩
+
+theorem cbcDecryptChained_implies :
+    (seqArm (ecbCore .decrypt) ((ecbSpec .decrypt).deeper wideBuf rfl) cbcDecChained).Implies
+      (Proof.Camellia.cbcDecChainedScratchContract Arm.abi 9 2944) where
+  pre s h := seqArm_pre_rwR rfl (len := (· * 16)) (fun n => rfl) (by
+    sig_pre [Proof.Camellia.cbcDecChainedScratchContract, Proof.Camellia.cbcChainedScratchSig, Spec.Camellia.cbcChainedSig, Proof.Camellia.cbcChainedPre, Arm.abi, Arm.argRegs,
+      Arm.reduceClassify, Arm.Loc.val] at h
+    exact h)
+  post s s' _ h := by
+    sig_post [Proof.Camellia.cbcDecChainedScratchContract, Proof.Camellia.cbcChainedScratchSig, Proof.Camellia.cbcDecChainedPost, Spec.Camellia.cbcChainedSig, Arm.abi, Arm.argRegs,
+      Arm.reduceClassify, Arm.Loc.val]
+    intro hR
+    have e := cbcDecChained_post h
+    obtain ⟨e1, e2, e3, -, -⟩ := args_rounds (c := ecbCore .decrypt) rfl s
+    simp only [show (ecbCore .decrypt).bs = 16 from rfl, e1, e2, e3] at e
+    simp only [ecbSpec, CoreSpec.deeper, dirCipher, rsel_eq hR, State.addr, VG.Proof.Modes.blocksOf_16] at e
+    exact e
+  pub s₁ s₂ _ _ h := by
+    sig_pub [Proof.Camellia.cbcDecChainedScratchContract, Proof.Camellia.cbcChainedScratchSig, Spec.Camellia.cbcChainedSig, Arm.abi, Arm.argRegs, Arm.reduceClassify,
+      Arm.Loc.val] at h
+    exact seqArm_pubR h
+  sat := by
+    sig_implies_sat [Proof.Camellia.cbcDecChainedScratchContract, Proof.Camellia.cbcChainedScratchSig, Spec.Camellia.cbcChainedSig, Proof.Camellia.cbcChainedPre, Arm.abi,
+      Arm.argRegs, Arm.reduceClassify, Arm.Loc.val, Arm.State.addr]
+      [cbcSat, stackArg, stackArgAddr, Mem.readW, Mem.read] using cbcSat 0
+
+/-- `cbcDecryptChained`, in groups of blocks: the 2816 bytes of stack of the ECB function and the 128 of the groups' buffer. -/
+theorem cbcDecryptChained_verified : Verified Arm.target cbcDecryptChained (Proof.Camellia.cbcDecChainedScratchContract Arm.abi 9 2944) :=
+  seqW_verified rfl (ecbSpec .decrypt) (cbcDecChained_ok _) cbcDecryptChainedTaint wideBuf_ok (cbcDecW_levels rfl) cbcDecryptChainedWideTaint cbcDecryptChained_implies
+
+theorem cbcDecryptChainedFrameSat : ∃ s, (Proof.Camellia.cbcDecryptChainedContractSk Arm.abi 3032).pre s := by
+  implies_sat [Proof.Camellia.cbcDecryptChainedContractSk, Spec.Camellia.cbcChainedSig, Proof.Camellia.cbcChainedPre, Arm.abi, Arm.argRegs,
+    Arm.reduceClassify, Arm.Loc.val, Arm.State.addr] [cbcFrameSat, cbcSat, stackArg, stackArgAddr, Mem.readW,
+    Mem.read] using cbcFrameSat 0
+
+/-- `cbcDecryptChained`, with its scratch buffer on the stack (which its function's cleanup zeroes). -/
+theorem cbcDecryptChained_framed :
+    Verified Arm.target (Impl.StackScratch.Arm.withStackScratch 88 1 cbcDecryptChained)
+      (Spec.Camellia.cbcDecryptChainedContract Arm.abi 3032) :=
+  Proof.Camellia.cbcDecryptChained_of_sk <|
+  Arm.Verified.stackScratch (sig := Spec.Camellia.cbcChainedSig) (nm := "scratch") (e := .u64) (n := 9)
+    (pre := Proof.Camellia.cbcChainedPre Arm.abi.ptrBits) (post := Proof.Camellia.cbcDecChainedPost Arm.abi.ptrBits)
+    (wa := true) (stack := 2944) (m := 1) (bytes := 88)
+    cbcDecryptChained_verified (by decide) (by decide) (by decide) (by decide)
+    (Proof.Camellia.cbcChainedPre_local _) (Proof.Camellia.cbcDecChainedPost_local _) (fun vs mm m₁ m₂ r hl _ => Proof.Camellia.cbcDecChainedPostOut_local _ vs mm m₁ m₂ r hl) cbcDecryptChainedFrameSat
+
+end VG.Proof.Camellia.Arm
+
+end
+
+/-!
+# Camellia-CFB128 and Camellia-OFB of a message's last piece on ARMv7 meet their contracts
+
+The generic CFB and OFB over a message's last piece (`Proof.Modes.Arm.seqFinal_verified`)
+over Camellia's ECB encryption (`ecbSpec .encrypt`, a core taking the number
+of rounds) meet the contracts on the subkeys at the schedule
+(`Proof.Camellia.cfbEncFinalScratchContract`, …) with a scratch buffer of 9
+words, as the whole-block functions do (`FbVerified.lean`), with the
+specification's results (`Proof.Modes.Arm.cfbEncFinal_post`, …,
+`Proof.Modes.Arm.ofbFinal_post`); the
+`_framed` theorems keep the buffer on the stack, 88 bytes more, which the
+functions' cleanup zeroes, and give the specification's contracts (`cfbEncryptFinal_of_sk`, …).
+-/
+
+@[expose] public section
+
+namespace VG.Proof.Camellia.Arm
+
+open VG VG.Arm VG.Impl.Camellia.Arm VG.Impl.Modes.Arm VG.Proof.Modes.Arm
+
+theorem cfbEncryptFinalTaint : FinalTaint (ecbCore .encrypt) cfbEnc :=
+  ⟨⟨_, by native_taint_decide⟩, ⟨_, by native_taint_decide⟩, ⟨_, by native_taint_decide⟩, ⟨_, by native_taint_decide⟩⟩
+
+theorem cfbEncryptFinal_implies : (seqFinalArm (ecbCore .encrypt) (ecbSpec .encrypt) cfbEnc).Implies
+    (Proof.Camellia.cfbEncFinalScratchContract Arm.abi 9 2816) where
+  pre s h := seqArm_pre_rwR (M := byteMode) rfl (len := fun n => n) (fun n => (Nat.mul_one n).symm) (by
+    sig_pre [Proof.Camellia.cfbEncFinalScratchContract, Sig.scratchContract, Sig.withScratch, Curry.withScratch,
+      Curry.app, Spec.Camellia.cfbFinalSig, Spec.Camellia.cfbFinalPre, Arm.abi, Arm.argRegs, Arm.reduceClassify,
+      Arm.Loc.val] at h
+    exact h)
+  post s s' _ h := by
+    sig_post [Proof.Camellia.cfbEncFinalScratchContract, Sig.scratchContract, Sig.withScratch, Curry.withScratch,
+      Curry.app, Spec.Camellia.cfbFinalSig, Proof.Camellia.cfbEncryptFinalPostSk, Arm.abi, Arm.argRegs,
+      Arm.reduceClassify, Arm.Loc.val]
+    intro hR
+    have e := cfbEncFinal_post h
+    obtain ⟨e1, e2, e3, -, -⟩ := args_rounds (c := ecbCore .encrypt) rfl s
+    simp only [show (ecbCore .encrypt).bs = 16 from rfl, e1, e2, e3] at e
+    simp only [ecbSpec, dirCipher, rsel_eq hR, State.addr] at e
+    exact e
+  pub s₁ s₂ _ _ h := by
+    sig_pub [Proof.Camellia.cfbEncFinalScratchContract, Sig.scratchContract, Sig.withScratch, Curry.withScratch,
+      Curry.app, Spec.Camellia.cfbFinalSig, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val] at h
+    exact seqArm_pubR (M := byteMode) h
+  sat := by
+    sig_implies_sat [Proof.Camellia.cfbEncFinalScratchContract, Sig.scratchContract, Sig.withScratch,
+      Curry.withScratch, Curry.app, Spec.Camellia.cfbFinalSig, Spec.Camellia.cfbFinalPre, Arm.abi, Arm.argRegs,
+      Arm.reduceClassify, Arm.Loc.val, Arm.State.addr] [fbSat, stackArg, stackArgAddr, Mem.readW, Mem.read]
+      using fbSat 0
+
+theorem cfbEncryptFinal_verified : Verified Arm.target cfbEncryptFinal
+    (Proof.Camellia.cfbEncFinalScratchContract Arm.abi 9 2816) :=
+  seqFinal_verified (ecbSpec .encrypt) (cfbEnc_finalOk _ (by decide) (by decide) (by decide)) cfbEncryptFinalTaint
+    cfbEncryptFinal_implies
+
+theorem cfbEncryptFinalFrameSat : ∃ s, (Proof.Camellia.cfbEncryptFinalContractSk Arm.abi 2904).pre s := by
+  implies_sat [Proof.Camellia.cfbEncryptFinalContractSk, Spec.Camellia.cfbFinalSig, Spec.Camellia.cfbFinalPre,
+    Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val, Arm.State.addr] [fbFrameSat, fbSat, stackArg,
+    stackArgAddr, Mem.readW, Mem.read] using fbFrameSat 0
+
+/-- `cfbEncryptFinal`, with its scratch buffer on the stack (which its function's cleanup zeroes). -/
+theorem cfbEncryptFinal_framed :
+    Verified Arm.target (Impl.StackScratch.Arm.withStackScratch 88 1 cfbEncryptFinal)
+      (Spec.Camellia.cfbEncryptFinalContract Arm.abi 2904) :=
+  Proof.Camellia.cfbEncryptFinal_of_sk <|
+  Arm.Verified.stackScratch (sig := Spec.Camellia.cfbFinalSig) (nm := "scratch") (e := .u64) (n := 9)
+    (pre := Spec.Camellia.cfbFinalPre Arm.abi.ptrBits) (post := Proof.Camellia.cfbEncryptFinalPostSk Arm.abi.ptrBits)
+    (wa := true) (stack := 2816) (m := 1) (bytes := 88)
+    cfbEncryptFinal_verified (by decide) (by decide) (by decide) (by decide)
+    (Proof.Camellia.cfbFinalPre_local _) (Proof.Camellia.cfbEncryptFinalPost_local _)
+    (fun vs mm m₁ m₂ r hl _ => Proof.Camellia.cfbEncryptFinalPostOut_local _ vs mm m₁ m₂ r hl) cfbEncryptFinalFrameSat
+
+theorem cfbDecryptFinalTaint : FinalTaint (ecbCore .encrypt) cfbDecF :=
+  ⟨cfbDecryptTaint.pro, ⟨_, by native_taint_decide⟩, ⟨_, by native_taint_decide⟩, cfbDecryptTaint.epi⟩
+
+theorem cfbDecryptFinal_implies : (seqFinalArm (ecbCore .encrypt) (ecbSpec .encrypt) cfbDecF).Implies
+    (Proof.Camellia.cfbDecFinalScratchContract Arm.abi 9 2816) where
+  pre s h := seqArm_pre_rwR (M := byteMode) rfl (len := fun n => n) (fun n => (Nat.mul_one n).symm) (by
+    sig_pre [Proof.Camellia.cfbDecFinalScratchContract, Sig.scratchContract, Sig.withScratch, Curry.withScratch,
+      Curry.app, Spec.Camellia.cfbFinalSig, Spec.Camellia.cfbFinalPre, Arm.abi, Arm.argRegs, Arm.reduceClassify,
+      Arm.Loc.val] at h
+    exact h)
+  post s s' _ h := by
+    sig_post [Proof.Camellia.cfbDecFinalScratchContract, Sig.scratchContract, Sig.withScratch, Curry.withScratch,
+      Curry.app, Spec.Camellia.cfbFinalSig, Proof.Camellia.cfbDecryptFinalPostSk, Arm.abi, Arm.argRegs,
+      Arm.reduceClassify, Arm.Loc.val]
+    intro hR
+    have e := cfbDecFinal_post h
+    obtain ⟨e1, e2, e3, -, -⟩ := args_rounds (c := ecbCore .encrypt) rfl s
+    simp only [show (ecbCore .encrypt).bs = 16 from rfl, e1, e2, e3] at e
+    simp only [ecbSpec, dirCipher, rsel_eq hR, State.addr] at e
+    exact e
+  pub s₁ s₂ _ _ h := by
+    sig_pub [Proof.Camellia.cfbDecFinalScratchContract, Sig.scratchContract, Sig.withScratch, Curry.withScratch,
+      Curry.app, Spec.Camellia.cfbFinalSig, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val] at h
+    exact seqArm_pubR (M := byteMode) h
+  sat := by
+    sig_implies_sat [Proof.Camellia.cfbDecFinalScratchContract, Sig.scratchContract, Sig.withScratch,
+      Curry.withScratch, Curry.app, Spec.Camellia.cfbFinalSig, Spec.Camellia.cfbFinalPre, Arm.abi, Arm.argRegs,
+      Arm.reduceClassify, Arm.Loc.val, Arm.State.addr] [fbSat, stackArg, stackArgAddr, Mem.readW, Mem.read]
+      using fbSat 0
+
+theorem cfbDecryptFinal_verified : Verified Arm.target cfbDecryptFinal
+    (Proof.Camellia.cfbDecFinalScratchContract Arm.abi 9 2816) :=
+  seqFinal_verified (ecbSpec .encrypt) (cfbDecF_finalOk _ (by decide) (by decide) (by decide)) cfbDecryptFinalTaint
+    cfbDecryptFinal_implies
+
+theorem cfbDecryptFinalFrameSat : ∃ s, (Proof.Camellia.cfbDecryptFinalContractSk Arm.abi 2904).pre s := by
+  implies_sat [Proof.Camellia.cfbDecryptFinalContractSk, Spec.Camellia.cfbFinalSig, Spec.Camellia.cfbFinalPre,
+    Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val, Arm.State.addr] [fbFrameSat, fbSat, stackArg,
+    stackArgAddr, Mem.readW, Mem.read] using fbFrameSat 0
+
+/-- `cfbDecryptFinal`, with its scratch buffer on the stack (which its function's cleanup zeroes). -/
+theorem cfbDecryptFinal_framed :
+    Verified Arm.target (Impl.StackScratch.Arm.withStackScratch 88 1 cfbDecryptFinal)
+      (Spec.Camellia.cfbDecryptFinalContract Arm.abi 2904) :=
+  Proof.Camellia.cfbDecryptFinal_of_sk <|
+  Arm.Verified.stackScratch (sig := Spec.Camellia.cfbFinalSig) (nm := "scratch") (e := .u64) (n := 9)
+    (pre := Spec.Camellia.cfbFinalPre Arm.abi.ptrBits) (post := Proof.Camellia.cfbDecryptFinalPostSk Arm.abi.ptrBits)
+    (wa := true) (stack := 2816) (m := 1) (bytes := 88)
+    cfbDecryptFinal_verified (by decide) (by decide) (by decide) (by decide)
+    (Proof.Camellia.cfbFinalPre_local _) (Proof.Camellia.cfbDecryptFinalPost_local _)
+    (fun vs mm m₁ m₂ r hl _ => Proof.Camellia.cfbDecryptFinalPostOut_local _ vs mm m₁ m₂ r hl) cfbDecryptFinalFrameSat
+
+/-! ## OFB of a message's last piece -/
+
+theorem ofbFinalTaint : FinalTaint (ecbCore .encrypt) VG.Impl.Modes.Arm.ofb :=
+  ⟨⟨_, by native_taint_decide⟩, ⟨_, by native_taint_decide⟩, ⟨_, by native_taint_decide⟩, ⟨_, by native_taint_decide⟩⟩
+
+theorem ofbFinal_implies : (seqFinalArm (ecbCore .encrypt) (ecbSpec .encrypt) VG.Impl.Modes.Arm.ofb).Implies
+    (Proof.Camellia.ofbFinalScratchContract Arm.abi 9 2816) where
+  pre s h := seqArm_pre_rwR (M := byteMode) rfl (len := fun n => n) (fun n => (Nat.mul_one n).symm) (by
+    sig_pre [Proof.Camellia.ofbFinalScratchContract, Sig.scratchContract, Sig.withScratch, Curry.withScratch,
+      Curry.app, Spec.Camellia.ofbFinalSig, Spec.Camellia.ofbFinalPre, Arm.abi, Arm.argRegs, Arm.reduceClassify,
+      Arm.Loc.val] at h
+    exact h)
+  post s s' _ h := by
+    sig_post [Proof.Camellia.ofbFinalScratchContract, Sig.scratchContract, Sig.withScratch, Curry.withScratch,
+      Curry.app, Spec.Camellia.ofbFinalSig, Proof.Camellia.ofbFinalPostSk, Arm.abi, Arm.argRegs,
+      Arm.reduceClassify, Arm.Loc.val]
+    intro hR
+    have e := ofbFinal_post h fun b => by
+      show _ = 16
+      simp [ecbSpec, dirCipher, Spec.Camellia.cipher]
+    obtain ⟨e1, e2, e3, -, -⟩ := args_rounds (c := ecbCore .encrypt) rfl s
+    simp only [show (ecbCore .encrypt).bs = 16 from rfl, e1, e2, e3] at e
+    simp only [ecbSpec, dirCipher, rsel_eq hR, State.addr] at e
+    exact e
+  pub s₁ s₂ _ _ h := by
+    sig_pub [Proof.Camellia.ofbFinalScratchContract, Sig.scratchContract, Sig.withScratch, Curry.withScratch,
+      Curry.app, Spec.Camellia.ofbFinalSig, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val] at h
+    exact seqArm_pubR (M := byteMode) h
+  sat := by
+    sig_implies_sat [Proof.Camellia.ofbFinalScratchContract, Sig.scratchContract, Sig.withScratch,
+      Curry.withScratch, Curry.app, Spec.Camellia.ofbFinalSig, Spec.Camellia.ofbFinalPre, Arm.abi, Arm.argRegs,
+      Arm.reduceClassify, Arm.Loc.val, Arm.State.addr] [fbSat, stackArg, stackArgAddr, Mem.readW, Mem.read]
+      using fbSat 0
+
+theorem ofbFinal_verified : Verified Arm.target ofbFinal
+    (Proof.Camellia.ofbFinalScratchContract Arm.abi 9 2816) :=
+  seqFinal_verified (ecbSpec .encrypt) (ofb_finalOk _ (by decide) (by decide) (by decide)) ofbFinalTaint
+    ofbFinal_implies
+
+theorem ofbFinalFrameSat : ∃ s, (Proof.Camellia.ofbFinalContractSk Arm.abi 2904).pre s := by
+  implies_sat [Proof.Camellia.ofbFinalContractSk, Spec.Camellia.ofbFinalSig, Spec.Camellia.ofbFinalPre,
+    Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val, Arm.State.addr] [fbFrameSat, fbSat, stackArg,
+    stackArgAddr, Mem.readW, Mem.read] using fbFrameSat 0
+
+/-- `ofbFinal`, with its scratch buffer on the stack (which its function's cleanup zeroes). -/
+theorem ofbFinal_framed :
+    Verified Arm.target (Impl.StackScratch.Arm.withStackScratch 88 1 ofbFinal)
+      (Spec.Camellia.ofbFinalContract Arm.abi 2904) :=
+  Proof.Camellia.ofbFinal_of_sk <|
+  Arm.Verified.stackScratch (sig := Spec.Camellia.ofbFinalSig) (nm := "scratch") (e := .u64) (n := 9)
+    (pre := Spec.Camellia.ofbFinalPre Arm.abi.ptrBits) (post := Proof.Camellia.ofbFinalPostSk Arm.abi.ptrBits)
+    (wa := true) (stack := 2816) (m := 1) (bytes := 88)
+    ofbFinal_verified (by decide) (by decide) (by decide) (by decide)
+    (Proof.Camellia.ofbFinalPre_local _) (Proof.Camellia.ofbFinalPost_local _)
+    (fun vs mm m₁ m₂ r hl _ => Proof.Camellia.ofbFinalPostOut_local _ vs mm m₁ m₂ r hl) ofbFinalFrameSat
+
+end VG.Proof.Camellia.Arm
+
+end
 
 /-!
 # Camellia on ARMv7, without secret residue
