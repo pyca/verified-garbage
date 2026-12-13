@@ -7,7 +7,7 @@ public import VerifiedGarbage.Impl.Cast5.PPC64LE
 /-!
 # CAST5's modes on PPC64LE
 
-`dirCore up n`: ECB's block function (`crypt`), inlined, as a core for the
+`dirCore up n`: a call of ECB's block function (`blockCall`) as a core for the
 modes (`Impl/Modes/PPC64LE/Seq.lean`), encrypting (`up`) or decrypting the
 block in its buffer in place with `n` rounds. The buffer is slot 0 of the
 scratch buffer, so its address is `sb` (`r5`), which the block function
@@ -17,7 +17,8 @@ meanwhile, rather than in memory, so they stay public; our caller's
 `r14`–`r28`, which it writes too, are saved in slots 1 to 15. Each block,
 the core forms the table's address (`adrSym`, which writes the link
 register, which the mode saved), 255, zero and the count of rounds in the
-registers the block function reads them from. 16 slots, the modes' 6 after
+registers the block function reads them from (it sets zero again itself,
+as a call may change `r0`). 16 slots, the modes' 6 after
 them: 22 in all (`[u64; 22]`).
 
 The functions take the number of rounds as their second argument, which the
@@ -47,7 +48,7 @@ back. -/
 def modeCrypt (up : Bool) (n : Nat) : Prog isa :=
   .seq (.block (([mov .r6 .r29, mov .r7 .r30] : List Instr) ++ modeSaved.map (fun (r, d) => .store .d r sb d) ++
       ([.adrSym tbl s1234Sym, .li c255 255, .li zero 0, .li rnd n] : List Instr)))
-    (.seq (crypt up sb)
+    (.seq (blockCall up)
       (.block (modeSaved.map (fun (r, d) => .load .d r sb d) ++ ([mov .r29 .r6, mov .r30 .r7] : List Instr))))
 
 /-- CAST5's core for the modes, encrypting (`up`) or decrypting with `n` rounds. -/

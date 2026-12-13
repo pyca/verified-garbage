@@ -7,6 +7,8 @@ public import VerifiedGarbage.Proof.Framework.PPC64LE.Step
 public import VerifiedGarbage.Proof.Cast5.Table
 public import VerifiedGarbage.Proof.Framework.PPC64LE.Inline
 public import VerifiedGarbage.Proof.Framework.PPC64LE.Keep
+import VerifiedGarbage.Proof.Framework.PPC64LE.CallOf
+import VerifiedGarbage.Proof.Framework.PPC64LE.RegUpd
 import VerifiedGarbage.Proof.Cast5.Memory
 import VerifiedGarbage.Proof.Framework.AddrArith
 public import VerifiedGarbage.Proof.Framework.Bswap
@@ -1174,7 +1176,7 @@ theorem startEnc_ok {s : State} {pr : Reg} {p kb : Addr} {n : Nat} (h : BPre s p
     WP isa (.block (startEnc pr)) s (RInv s (Spec.Cast5.decodeBlock (Spec.Cast5.blockAt s.mem p))
       (kb + BitVec.ofNat 64 (4 * 0)) ((0 + 1) % 3) n) := by
   refine load_ok h fun u uk um uL uR => ?_
-  refine wp_mr fun u₁ h₁ => wp_mr fun u₂ h₂ => wp_li (by decide) fun u₃ h₃ => wp_nil ?_
+  refine wp_mr fun u₁ h₁ => WP.cons rfl (wp_mr fun u₂ h₂ => wp_li (by decide) fun u₃ h₃ => wp_nil ?_)
   exact
     { vL := by rw [h₃.other _ (by decide), h₂.other _ (by decide), h₁.other _ (by decide)]; exact uL
       vR := by rw [h₃.other _ (by decide), h₂.other _ (by decide), h₁.other _ (by decide)]; exact uR
@@ -1189,7 +1191,7 @@ theorem startDec_ok {s : State} {pr : Reg} {p kb : Addr} {n : Nat} (h : BPre s p
       (kb + BitVec.ofNat 64 (4 * ((n - 0) - 1))) ((n - 0) % 3) n) := by
   refine load_ok h fun u uk um uL uR => ?_
   refine wp_lsl (by decide) fun u₁ h₁ => wp_add fun u₂ h₂ => wp_subi (by decide) (by decide) fun u₃ h₃ =>
-    wp_mr fun u₄ h₄ => wp_lsr (by decide) fun u₅ h₅ => wp_subi (by decide) (by decide) fun u₆ h₆ => wp_nil ?_
+    wp_mr fun u₄ h₄ => WP.cons rfl (wp_lsr (by decide) fun u₅ h₅ => wp_subi (by decide) (by decide) fun u₆ h₆ => wp_nil ?_)
   obtain r4 : u.gpr rnd = BitVec.ofNat 64 n := by rw [uk.gpr (by decide), h.rounds]
   obtain r3 : u.gpr sch = kb := by rw [uk.gpr (by decide), h.sched]
   obtain kmv : u₃.gpr km = kb + (BitVec.ofNat 64 n <<< 2) - BitVec.ofNat 64 4 := by
@@ -1285,5 +1287,45 @@ theorem crypt_ok {s : State} {pr : Reg} {p kb : Addr} {n : Nat} (h : BPre s pr p
     refine WP.mono (finish_ok h hv) fun w hw => ?_
     rw [cipher, ite_eq_left rfl, encryptBlock_eq]
     exact hw
+
+/-- The block function calls nothing and never writes the link register. -/
+private theorem blockBody_lrSafe (up : Bool) : lrSafe (blockBody up) = true := by
+  cases up <;> decide +kernel
+
+/-- A call of the block function (`blockCall`) on the block at `dat` does
+what `crypt` does there: the call changes `r0`, `r11`, `r12` and the link
+register, and the function sets `r0` to zero again, which it was. -/
+theorem blockCall_ok {s : State} {p kb : Addr} {n : Nat} (h : BPre s dat p kb n) (up : Bool) :
+    WP isa (blockCall up) s (BPost s p (cipher up (Spec.Cast5.scheduleAt s.mem kb) n
+      (Spec.Cast5.blockAt s.mem p))) := by
+  refine WP.callSafe (blockBody_lrSafe up) (WP.seq (wp_li (d := .r0) (imm := 0) (by decide)
+    fun u hu => WP.block_nil ?_))
+  obtain hg : ∀ r, r ≠ .r0 → r ≠ .r11 → r ≠ .r12 → u.gpr r = s.gpr r := fun r h0 h11 h12 => by
+    rw [hu.other r h0]
+    exact State.callEntry_gpr s (by
+      simp only [linkRegs, List.mem_cons, List.not_mem_nil, or_false, not_or]; exact ⟨h0, h11, h12⟩)
+  obtain hm : u.mem = s.mem := hu.mem
+  obtain hrd : u.rd = s.rd := hu.rd
+  obtain hwr : u.wr = s.wr := hu.wr
+  obtain h0 : u.gpr .r0 = s.gpr .r0 := by rw [hu.gpr, h.zero]; rfl
+  have hp : BPre u dat p kb n :=
+    { ptr := (hg _ (by decide) (by decide) (by decide)).trans h.ptr
+      prOk := h.prOk
+      sched := (hg _ (by decide) (by decide) (by decide)).trans h.sched
+      rounds := (hg _ (by decide) (by decide) (by decide)).trans h.rounds
+      nv := h.nv
+      zero := h0.trans h.zero
+      c255 := (hg _ (by decide) (by decide) (by decide)).trans h.c255
+      trd := by rw [hg tbl (by decide) (by decide) (by decide), hrd, hwr]; exact h.trd
+      held := by rw [hg tbl (by decide) (by decide) (by decide), hm]; exact h.held
+      inP := by rw [hwr]; exact h.inP
+      inK := by rw [hrd, hwr]; exact h.inK
+      kfit := h.kfit }
+  refine WP.mono (crypt_ok hp up) fun t ht => ?_
+  refine ⟨by rw [ht.blk, hm], by rw [← hm]; exact ht.frame, fun r hr => ?_, ht.keep.2.1.trans hrd, ht.keep.2.2.trans hwr⟩
+  rw [ht.keep.gpr hr]
+  by_cases e : r = .r0
+  · subst e; exact h0
+  · exact hg r e (fun e' => hr (e' ▸ by decide)) (fun e' => hr (e' ▸ by decide))
 
 end VG.Proof.Cast5.PPC64LE

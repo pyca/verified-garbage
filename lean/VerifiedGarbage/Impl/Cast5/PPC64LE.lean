@@ -249,15 +249,18 @@ def round (up : Bool) : Prog isa :=
     (.seq (byType comb) (.seq (.block (feistel up)) (next up)))))
 
 /-- The block at `p` into `(L₀, R₀)` (big-endian); `km` at `Km₁`, the
-count of rounds and the number of the first, 1. -/
+count of rounds and the number of the first, 1. Its last two instructions
+follow `align 6`, so that the rounds' loop starts 8 bytes into a 64-byte
+line (`TCB/PPC64LE/Print.lean`), where it measured fastest. -/
 def startEnc (p : Reg) : List Instr :=
-  [.loadRev .w xL p zero, .addi tmp p 4, .loadRev .w xR tmp zero, mov km sch, mov left rnd, .li typ 1]
+  [.loadRev .w xL p zero, .addi tmp p 4, .loadRev .w xR tmp zero, mov km sch, .align 6, mov left rnd, .li typ 1]
 
 /-- The same for decryption: `km` at `Kmₙ`, the number of round `n` modulo
-3 (`n / 4 - 3`: 1 for 16 rounds, 0 for 12). -/
+3 (`n / 4 - 3`: 1 for 16 rounds, 0 for 12), its last two instructions after
+`align 6` too. -/
 def startDec (p : Reg) : List Instr :=
   [.loadRev .w xL p zero, .addi tmp p 4, .loadRev .w xR tmp zero, .lsl tmp rnd 2, .add km sch tmp,
-   .subi km km 4, mov left rnd, .lsr .d tmp rnd 2, .subi typ tmp 3]
+   .subi km km 4, mov left rnd, .align 6, .lsr .d tmp rnd 2, .subi typ tmp 3]
 
 /-- `(Rₙ, Lₙ)` to the block at `p`, big-endian. -/
 def finish (p : Reg) : List Instr :=
@@ -270,12 +273,25 @@ def crypt (up : Bool) (p : Reg) : Prog isa :=
   .seq (.block (if up then startEnc p else startDec p)) (.seq (.loop (round up) (.nonzero .d left))
     (.block (finish p)))
 
+/-- The block function as the internal function that ECB and the modes call
+(`blockCall`), on the block at `r5` (ECB's `dat`, the modes' buffer): it
+sets `zero` again, since a call may change `r0`, then runs `crypt`. It
+calls nothing, so the link register keeps the return address. -/
+def blockBody (up : Bool) : Prog isa := .seq (.block [.li zero 0]) (crypt up dat)
+
+/-- The internal function's name. -/
+def blockName (up : Bool) : String := if up then "vg_cast5_encrypt_block" else "vg_cast5_decrypt_block"
+
+/-- A call of the block function. -/
+def blockCall (up : Bool) : Prog isa := .call (blockName up) (blockBody up)
+
 /-- `vg_cast5_ecb_encrypt(schedule = r3, rounds = r4, data = r5, n = r6,
-scratch = r7)`, or decrypt: each block in turn. -/
+scratch = r7)`, or decrypt: each block in turn, by a call of the block
+function (`blockCall`); the prologue saved the link register. -/
 def ecb (up : Bool) : Prog isa :=
   .seq (.block (prologue wkE s1234Sym))
     (.seq (.ite (.zero .d cnt) (.block [])
-      (.loop (.seq (crypt up dat) (.block [.addi dat dat 8, .subi cnt cnt 1])) (.nonzero .d cnt)))
+      (.loop (.seq (blockCall up) (.block [.addi dat dat 8, .subi cnt cnt 1])) (.nonzero .d cnt)))
       (.block (epilogue wkE)))
 
 def ecbEncrypt : Prog isa := ecb true

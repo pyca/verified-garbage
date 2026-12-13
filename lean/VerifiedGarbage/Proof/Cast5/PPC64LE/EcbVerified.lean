@@ -132,7 +132,7 @@ structure EInv (S D : Addr) (n N : Nat) (up : Bool) (s₀ : State) (k : Nat) (u 
 
 theorem ecb_step {S D T : Addr} {n N : Nat} {up : Bool} {s₀ : State} (L : LoopEnv S D T n N s₀) {k : Nat}
     (hk : k < N) {u : State} (I : EInv S D n N up s₀ k u) :
-    WP isa (.seq (crypt up dat) (.block [.addi dat dat 8, .subi cnt cnt 1])) u
+    WP isa (.seq (blockCall up) (.block [.addi dat dat 8, .subi cnt cnt 1])) u
       (fun u' => EInv S D n N up s₀ (k + 1) u' ∧ u'.gpr cnt = BitVec.ofNat 64 (N - (k + 1))) := by
   have fit := L.fit
   have g (q : Reg) (hq : q ∉ loopWrites := by decide) : u.gpr q = s₀.gpr q := I.keep.gpr hq
@@ -157,7 +157,7 @@ theorem ecb_step {S D T : Addr} {n N : Nat} {up : Bool} {s₀ : State} (L : Loop
         rw [Offset.add_add]; exact Offset.contains_base D (by omega_arith) (by omega_arith)⟩
       inK := by rw [I.keep.2.1, I.keep.2.2]; exact L.key
       kfit := L.kfit }
-  refine WP.seq (WP.mono (crypt_ok bp up) fun u₁ B => ?_)
+  refine WP.seq (WP.mono (blockCall_ok bp up) fun u₁ B => ?_)
   refine wp_addi (by decide) (by decide) fun u₂ h₂ => wp_subi (by decide) (by decide) fun u₃ h₃ => wp_nil ?_
   have m₃ : u₃.mem = u₁.mem := by rw [h₃.mem, h₂.mem]
   have c₃ : u₃.gpr cnt = BitVec.ofNat 64 (N - (k + 1)) := by
@@ -184,7 +184,7 @@ theorem ecb_step {S D T : Addr} {n N : Nat} {up : Bool} {s₀ : State} (L : Loop
 
 theorem loop_run {S D T : Addr} {n N : Nat} {up : Bool} {s₀ : State} (L : LoopEnv S D T n N s₀) (hn : 0 < N)
     {u : State} (I : EInv S D n N up s₀ 0 u) :
-    WP isa (.loop (.seq (crypt up dat) (.block [.addi dat dat 8, .subi cnt cnt 1])) (.nonzero .d cnt)) u
+    WP isa (.loop (.seq (blockCall up) (.block [.addi dat dat 8, .subi cnt cnt 1])) (.nonzero .d cnt)) u
       (EInv S D n N up s₀ N) := by
   refine WP.loop (M := isa) (Q := EInv S D n N up s₀ N)
     (fun m v => ∃ k, k < N ∧ m = N - k ∧ EInv S D n N up s₀ k v) ?_ N u ⟨0, hn, rfl, I⟩
@@ -434,12 +434,26 @@ theorem ecb_blocks (K : Spec.Cast5.Schedule) (n : Nat) (up : Bool) (m m' : Mem) 
   rw [Function.comp_apply, h b (List.mem_range.mp hb)]
   cases up <;> rfl
 
+/-- `WP.keep` for code with calls (ECB's of the block function): a call may
+also change the registers `linkRegs`, which `rs` must hold. -/
+private theorem wp_keepCalls {c : Prog isa} {s : State} {Q : State → Prop} (rs : List Reg)
+    (h : WP isa c s Q) (hc : writesOnly rs c = true) (hl : ∀ r ∈ linkRegs, r ∈ rs) :
+    WP isa c s fun s' => Q s' ∧ Keep rs s s' := by
+  obtain ⟨t, s', he, hq⟩ := h
+  refine ⟨t, s', he, hq, fun r hr => Exec.gpr (fun i hi => ?_) he (.inr fun h' => hr (hl r h')),
+    (Exec.rdwr he).1, (Exec.rdwr he).2.1⟩
+  unfold writesOnly at hc
+  rw [Code.allInstrs_eq, List.all_eq_true] at hc
+  have hh := hc i hi
+  intro hd
+  rw [hd] at hh
+  exact hr (List.contains_iff_mem.mp hh)
+
 /-- The registers ECB writes. -/
 def ecbRegs : List Reg := [.r0, .r4, .r5, .r6, .r8, .r9, .r10, .r11, .r12, .r14, .r15, .r16, .r17, .r18, .r19,
   .r20, .r21, .r22, .r23, .r24, .r25, .r26, .r27, .r28, .r29, .r30]
 
-theorem ecb_ok (up : Bool) (hw : writesOnly ecbRegs (ecb up) = true) (hn : (ecb up).noCalls = true)
-    (s : State) (hs : (ecbPC up).pre s) :
+theorem ecb_ok (up : Bool) (hw : writesOnly ecbRegs (ecb up) = true) (s : State) (hs : (ecbPC up).pre s) :
     ∃ t s', Exec isa (ecb up) s t s' ∧ abiPreserved s s' ∧ (ecbPC up).post s s' := by
   obtain ⟨⟨hrd, hwr, dKD, dKS, dDS, hkf, hdf, hcf, hn'⟩, hk⟩ := hs
   simp only [stripConsts_gpr, stripConsts_wr] at hrd hwr dKD dKS dDS hkf hdf hcf hn'
@@ -460,7 +474,7 @@ theorem ecb_ok (up : Bool) (hw : writesOnly ecbRegs (ecb up) = true) (hn : (ecb 
       held := ConstsOk.held1 hk
       tblData := twr _ (by rw [hwr]; simp)
       tblScr := twr _ (by rw [hwr]; simp) }
-  obtain ⟨t, s', he, hp, hk'⟩ := WP.keep ecbRegs (ecb_wp up pre) hw hn
+  obtain ⟨t, s', he, hp, hk'⟩ := wp_keepCalls ecbRegs (ecb_wp up pre) hw (by decide)
   refine ⟨t, s', he, ⟨fun r hr => ?_, Exec.sp he, hp.lr⟩,
     ecb_blocks _ _ _ _ _ _ _ hp.done⟩
   simp only [preserved, List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -562,10 +576,10 @@ theorem ecbPC_implies (up : Bool) :
 
 theorem ecbEncrypt_verified :
     Verified target ecbEncrypt (Proof.Cast5.ecbEncryptRoundsContract (abi.withConsts ecbConsts)) :=
-  Verified.of_correct (ecb_ok true (by lit_decide) (by lit_decide)) ecbEncrypt_ct (ecbPC_implies true)
+  Verified.of_correct (ecb_ok true (by lit_decide)) ecbEncrypt_ct (ecbPC_implies true)
 
 theorem ecbDecrypt_verified :
     Verified target ecbDecrypt (Proof.Cast5.ecbDecryptRoundsContract (abi.withConsts ecbConsts)) :=
-  Verified.of_correct (ecb_ok false (by lit_decide) (by lit_decide)) ecbDecrypt_ct (ecbPC_implies false)
+  Verified.of_correct (ecb_ok false (by lit_decide)) ecbDecrypt_ct (ecbPC_implies false)
 
 end VG.Proof.Cast5.PPC64LE
