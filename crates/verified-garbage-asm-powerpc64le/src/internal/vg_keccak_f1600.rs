@@ -1,4 +1,4 @@
-// Benchmark prototype (bench/ branch only): hand-written loop over the rounds.
+// Benchmark prototype (bench/ branch only): hand-written loop over the rounds, 4 a iteration.
 #![allow(dead_code)]
 
 #[unsafe(naked)]
@@ -63,8 +63,14 @@ ld %r31, 192(%r3)
 ld %r6, 16(%r4)
 ld %r5, 24(%r4)
 addi %r5, %r5, -16
-std %r5, 24(%r4)
 lxvd2x 32, %r6, %r5
+addi %r5, %r5, -16
+lxvd2x 33, %r6, %r5
+addi %r5, %r5, -16
+lxvd2x 34, %r6, %r5
+addi %r5, %r5, -16
+std %r5, 24(%r4)
+lxvd2x 35, %r6, %r5
 xor %r0, %r2, %r11
 xor %r0, %r0, %r17
 xor %r0, %r0, %r22
@@ -197,6 +203,405 @@ xor %r29, %r29, %r6
 xor %r30, %r30, %r0
 xor %r31, %r31, %r5
 mfvsrd %r0, 32
+xor %r2, %r2, %r0
+xor %r0, %r2, %r11
+xor %r0, %r0, %r17
+xor %r0, %r0, %r22
+xor %r0, %r0, %r27
+xor %r5, %r7, %r12
+xor %r5, %r5, %r18
+xor %r5, %r5, %r23
+xor %r5, %r5, %r28
+xor %r6, %r8, %r14
+xor %r6, %r6, %r19
+xor %r6, %r6, %r24
+xor %r6, %r6, %r29
+rldicl %r3, %r6, 1, 0
+xor %r3, %r3, %r0
+xor %r7, %r7, %r3
+xor %r12, %r12, %r3
+xor %r18, %r18, %r3
+xor %r23, %r23, %r3
+xor %r28, %r28, %r3
+xor %r3, %r9, %r15
+xor %r3, %r3, %r20
+xor %r3, %r3, %r25
+xor %r3, %r3, %r30
+std %r9, 0(%r4)
+rldicl %r9, %r3, 1, 0
+xor %r9, %r9, %r5
+xor %r8, %r8, %r9
+xor %r14, %r14, %r9
+xor %r19, %r19, %r9
+xor %r24, %r24, %r9
+xor %r29, %r29, %r9
+xor %r9, %r10, %r16
+xor %r9, %r9, %r21
+xor %r9, %r9, %r26
+xor %r9, %r9, %r31
+rldicl %r0, %r0, 1, 0
+xor %r0, %r0, %r3
+xor %r10, %r10, %r0
+xor %r16, %r16, %r0
+xor %r21, %r21, %r0
+xor %r26, %r26, %r0
+xor %r31, %r31, %r0
+rldicl %r5, %r5, 1, 0
+xor %r5, %r5, %r9
+xor %r2, %r2, %r5
+xor %r11, %r11, %r5
+xor %r17, %r17, %r5
+xor %r22, %r22, %r5
+xor %r27, %r27, %r5
+rldicl %r3, %r9, 1, 0
+xor %r3, %r3, %r6
+xor %r15, %r15, %r3
+xor %r20, %r20, %r3
+xor %r25, %r25, %r3
+xor %r30, %r30, %r3
+ld %r6, 0(%r4)
+xor %r6, %r6, %r3
+rldicl %r9, %r25, 21, 0
+rldicl %r25, %r24, 15, 0
+rldicl %r24, %r18, 10, 0
+rldicl %r18, %r14, 6, 0
+rldicl %r14, %r17, 3, 0
+rldicl %r17, %r7, 1, 0
+rldicl %r7, %r12, 44, 0
+rldicl %r12, %r16, 20, 0
+rldicl %r16, %r29, 61, 0
+rldicl %r29, %r21, 39, 0
+rldicl %r21, %r27, 18, 0
+rldicl %r27, %r8, 62, 0
+rldicl %r8, %r19, 43, 0
+rldicl %r19, %r20, 25, 0
+rldicl %r20, %r26, 8, 0
+rldicl %r26, %r30, 56, 0
+rldicl %r30, %r22, 41, 0
+rldicl %r22, %r10, 27, 0
+rldicl %r10, %r31, 14, 0
+rldicl %r31, %r28, 2, 0
+rldicl %r28, %r15, 55, 0
+rldicl %r15, %r23, 45, 0
+rldicl %r23, %r11, 36, 0
+rldicl %r11, %r6, 28, 0
+andc %r0, %r2, %r10
+andc %r5, %r7, %r2
+andc %r6, %r8, %r7
+xor %r2, %r2, %r6
+andc %r6, %r9, %r8
+xor %r7, %r7, %r6
+andc %r6, %r10, %r9
+xor %r8, %r8, %r6
+xor %r9, %r9, %r0
+xor %r10, %r10, %r5
+andc %r0, %r11, %r16
+andc %r5, %r12, %r11
+andc %r6, %r14, %r12
+xor %r11, %r11, %r6
+andc %r6, %r15, %r14
+xor %r12, %r12, %r6
+andc %r6, %r16, %r15
+xor %r14, %r14, %r6
+xor %r15, %r15, %r0
+xor %r16, %r16, %r5
+andc %r0, %r17, %r21
+andc %r5, %r18, %r17
+andc %r6, %r19, %r18
+xor %r17, %r17, %r6
+andc %r6, %r20, %r19
+xor %r18, %r18, %r6
+andc %r6, %r21, %r20
+xor %r19, %r19, %r6
+xor %r20, %r20, %r0
+xor %r21, %r21, %r5
+andc %r0, %r22, %r26
+andc %r5, %r23, %r22
+andc %r6, %r24, %r23
+xor %r22, %r22, %r6
+andc %r6, %r25, %r24
+xor %r23, %r23, %r6
+andc %r6, %r26, %r25
+xor %r24, %r24, %r6
+xor %r25, %r25, %r0
+xor %r26, %r26, %r5
+andc %r0, %r27, %r31
+andc %r5, %r28, %r27
+andc %r6, %r29, %r28
+xor %r27, %r27, %r6
+andc %r6, %r30, %r29
+xor %r28, %r28, %r6
+andc %r6, %r31, %r30
+xor %r29, %r29, %r6
+xor %r30, %r30, %r0
+xor %r31, %r31, %r5
+mfvsrd %r0, 33
+xor %r2, %r2, %r0
+xor %r0, %r2, %r11
+xor %r0, %r0, %r17
+xor %r0, %r0, %r22
+xor %r0, %r0, %r27
+xor %r5, %r7, %r12
+xor %r5, %r5, %r18
+xor %r5, %r5, %r23
+xor %r5, %r5, %r28
+xor %r6, %r8, %r14
+xor %r6, %r6, %r19
+xor %r6, %r6, %r24
+xor %r6, %r6, %r29
+rldicl %r3, %r6, 1, 0
+xor %r3, %r3, %r0
+xor %r7, %r7, %r3
+xor %r12, %r12, %r3
+xor %r18, %r18, %r3
+xor %r23, %r23, %r3
+xor %r28, %r28, %r3
+xor %r3, %r9, %r15
+xor %r3, %r3, %r20
+xor %r3, %r3, %r25
+xor %r3, %r3, %r30
+std %r9, 0(%r4)
+rldicl %r9, %r3, 1, 0
+xor %r9, %r9, %r5
+xor %r8, %r8, %r9
+xor %r14, %r14, %r9
+xor %r19, %r19, %r9
+xor %r24, %r24, %r9
+xor %r29, %r29, %r9
+xor %r9, %r10, %r16
+xor %r9, %r9, %r21
+xor %r9, %r9, %r26
+xor %r9, %r9, %r31
+rldicl %r0, %r0, 1, 0
+xor %r0, %r0, %r3
+xor %r10, %r10, %r0
+xor %r16, %r16, %r0
+xor %r21, %r21, %r0
+xor %r26, %r26, %r0
+xor %r31, %r31, %r0
+rldicl %r5, %r5, 1, 0
+xor %r5, %r5, %r9
+xor %r2, %r2, %r5
+xor %r11, %r11, %r5
+xor %r17, %r17, %r5
+xor %r22, %r22, %r5
+xor %r27, %r27, %r5
+rldicl %r3, %r9, 1, 0
+xor %r3, %r3, %r6
+xor %r15, %r15, %r3
+xor %r20, %r20, %r3
+xor %r25, %r25, %r3
+xor %r30, %r30, %r3
+ld %r6, 0(%r4)
+xor %r6, %r6, %r3
+rldicl %r9, %r25, 21, 0
+rldicl %r25, %r24, 15, 0
+rldicl %r24, %r18, 10, 0
+rldicl %r18, %r14, 6, 0
+rldicl %r14, %r17, 3, 0
+rldicl %r17, %r7, 1, 0
+rldicl %r7, %r12, 44, 0
+rldicl %r12, %r16, 20, 0
+rldicl %r16, %r29, 61, 0
+rldicl %r29, %r21, 39, 0
+rldicl %r21, %r27, 18, 0
+rldicl %r27, %r8, 62, 0
+rldicl %r8, %r19, 43, 0
+rldicl %r19, %r20, 25, 0
+rldicl %r20, %r26, 8, 0
+rldicl %r26, %r30, 56, 0
+rldicl %r30, %r22, 41, 0
+rldicl %r22, %r10, 27, 0
+rldicl %r10, %r31, 14, 0
+rldicl %r31, %r28, 2, 0
+rldicl %r28, %r15, 55, 0
+rldicl %r15, %r23, 45, 0
+rldicl %r23, %r11, 36, 0
+rldicl %r11, %r6, 28, 0
+andc %r0, %r2, %r10
+andc %r5, %r7, %r2
+andc %r6, %r8, %r7
+xor %r2, %r2, %r6
+andc %r6, %r9, %r8
+xor %r7, %r7, %r6
+andc %r6, %r10, %r9
+xor %r8, %r8, %r6
+xor %r9, %r9, %r0
+xor %r10, %r10, %r5
+andc %r0, %r11, %r16
+andc %r5, %r12, %r11
+andc %r6, %r14, %r12
+xor %r11, %r11, %r6
+andc %r6, %r15, %r14
+xor %r12, %r12, %r6
+andc %r6, %r16, %r15
+xor %r14, %r14, %r6
+xor %r15, %r15, %r0
+xor %r16, %r16, %r5
+andc %r0, %r17, %r21
+andc %r5, %r18, %r17
+andc %r6, %r19, %r18
+xor %r17, %r17, %r6
+andc %r6, %r20, %r19
+xor %r18, %r18, %r6
+andc %r6, %r21, %r20
+xor %r19, %r19, %r6
+xor %r20, %r20, %r0
+xor %r21, %r21, %r5
+andc %r0, %r22, %r26
+andc %r5, %r23, %r22
+andc %r6, %r24, %r23
+xor %r22, %r22, %r6
+andc %r6, %r25, %r24
+xor %r23, %r23, %r6
+andc %r6, %r26, %r25
+xor %r24, %r24, %r6
+xor %r25, %r25, %r0
+xor %r26, %r26, %r5
+andc %r0, %r27, %r31
+andc %r5, %r28, %r27
+andc %r6, %r29, %r28
+xor %r27, %r27, %r6
+andc %r6, %r30, %r29
+xor %r28, %r28, %r6
+andc %r6, %r31, %r30
+xor %r29, %r29, %r6
+xor %r30, %r30, %r0
+xor %r31, %r31, %r5
+mfvsrd %r0, 34
+xor %r2, %r2, %r0
+xor %r0, %r2, %r11
+xor %r0, %r0, %r17
+xor %r0, %r0, %r22
+xor %r0, %r0, %r27
+xor %r5, %r7, %r12
+xor %r5, %r5, %r18
+xor %r5, %r5, %r23
+xor %r5, %r5, %r28
+xor %r6, %r8, %r14
+xor %r6, %r6, %r19
+xor %r6, %r6, %r24
+xor %r6, %r6, %r29
+rldicl %r3, %r6, 1, 0
+xor %r3, %r3, %r0
+xor %r7, %r7, %r3
+xor %r12, %r12, %r3
+xor %r18, %r18, %r3
+xor %r23, %r23, %r3
+xor %r28, %r28, %r3
+xor %r3, %r9, %r15
+xor %r3, %r3, %r20
+xor %r3, %r3, %r25
+xor %r3, %r3, %r30
+std %r9, 0(%r4)
+rldicl %r9, %r3, 1, 0
+xor %r9, %r9, %r5
+xor %r8, %r8, %r9
+xor %r14, %r14, %r9
+xor %r19, %r19, %r9
+xor %r24, %r24, %r9
+xor %r29, %r29, %r9
+xor %r9, %r10, %r16
+xor %r9, %r9, %r21
+xor %r9, %r9, %r26
+xor %r9, %r9, %r31
+rldicl %r0, %r0, 1, 0
+xor %r0, %r0, %r3
+xor %r10, %r10, %r0
+xor %r16, %r16, %r0
+xor %r21, %r21, %r0
+xor %r26, %r26, %r0
+xor %r31, %r31, %r0
+rldicl %r5, %r5, 1, 0
+xor %r5, %r5, %r9
+xor %r2, %r2, %r5
+xor %r11, %r11, %r5
+xor %r17, %r17, %r5
+xor %r22, %r22, %r5
+xor %r27, %r27, %r5
+rldicl %r3, %r9, 1, 0
+xor %r3, %r3, %r6
+xor %r15, %r15, %r3
+xor %r20, %r20, %r3
+xor %r25, %r25, %r3
+xor %r30, %r30, %r3
+ld %r6, 0(%r4)
+xor %r6, %r6, %r3
+rldicl %r9, %r25, 21, 0
+rldicl %r25, %r24, 15, 0
+rldicl %r24, %r18, 10, 0
+rldicl %r18, %r14, 6, 0
+rldicl %r14, %r17, 3, 0
+rldicl %r17, %r7, 1, 0
+rldicl %r7, %r12, 44, 0
+rldicl %r12, %r16, 20, 0
+rldicl %r16, %r29, 61, 0
+rldicl %r29, %r21, 39, 0
+rldicl %r21, %r27, 18, 0
+rldicl %r27, %r8, 62, 0
+rldicl %r8, %r19, 43, 0
+rldicl %r19, %r20, 25, 0
+rldicl %r20, %r26, 8, 0
+rldicl %r26, %r30, 56, 0
+rldicl %r30, %r22, 41, 0
+rldicl %r22, %r10, 27, 0
+rldicl %r10, %r31, 14, 0
+rldicl %r31, %r28, 2, 0
+rldicl %r28, %r15, 55, 0
+rldicl %r15, %r23, 45, 0
+rldicl %r23, %r11, 36, 0
+rldicl %r11, %r6, 28, 0
+andc %r0, %r2, %r10
+andc %r5, %r7, %r2
+andc %r6, %r8, %r7
+xor %r2, %r2, %r6
+andc %r6, %r9, %r8
+xor %r7, %r7, %r6
+andc %r6, %r10, %r9
+xor %r8, %r8, %r6
+xor %r9, %r9, %r0
+xor %r10, %r10, %r5
+andc %r0, %r11, %r16
+andc %r5, %r12, %r11
+andc %r6, %r14, %r12
+xor %r11, %r11, %r6
+andc %r6, %r15, %r14
+xor %r12, %r12, %r6
+andc %r6, %r16, %r15
+xor %r14, %r14, %r6
+xor %r15, %r15, %r0
+xor %r16, %r16, %r5
+andc %r0, %r17, %r21
+andc %r5, %r18, %r17
+andc %r6, %r19, %r18
+xor %r17, %r17, %r6
+andc %r6, %r20, %r19
+xor %r18, %r18, %r6
+andc %r6, %r21, %r20
+xor %r19, %r19, %r6
+xor %r20, %r20, %r0
+xor %r21, %r21, %r5
+andc %r0, %r22, %r26
+andc %r5, %r23, %r22
+andc %r6, %r24, %r23
+xor %r22, %r22, %r6
+andc %r6, %r25, %r24
+xor %r23, %r23, %r6
+andc %r6, %r26, %r25
+xor %r24, %r24, %r6
+xor %r25, %r25, %r0
+xor %r26, %r26, %r5
+andc %r0, %r27, %r31
+andc %r5, %r28, %r27
+andc %r6, %r29, %r28
+xor %r27, %r27, %r6
+andc %r6, %r30, %r29
+xor %r28, %r28, %r6
+andc %r6, %r31, %r30
+xor %r29, %r29, %r6
+xor %r30, %r30, %r0
+xor %r31, %r31, %r5
+mfvsrd %r0, 35
 xor %r2, %r2, %r0
 ld %r0, 24(%r4)
 cmpldi %cr0, %r0, 0
