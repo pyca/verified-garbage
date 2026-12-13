@@ -34,7 +34,7 @@ meta import VerifiedGarbage.Proof.Framework.X86.TaintMono
 /-!
 # Camellia's key schedule on x86 (32-bit) in XMM registers
 
-`mid_ok`: the block for `KA` and `KB` (`Impl/Camellia/X86/SseExpandKey.lean`)
+`mid_ok`: the code for `KA` and `KB` (`Impl/Camellia/X86/SseExpandKey.lean`)
 leaves what the key schedule's proof (`ExpandKey.lean`) needs. A value's
 bytes become the planes of its halves in all sixteen blocks (`spread_chk`),
 which the core's rounds (`SseCore.round_ok`) take through the specification's,
@@ -76,6 +76,13 @@ noncomputable def xorOk (a b : Nat) : Bool :=
   check exprs cfg (fun _ => none) (xorV a b) atomsEnv fun e => e.slot vS == some (.bin .pxor (.atom a) (.atom b))
 
 theorem xor_chk : (xorOk klS krS && xorOk vS klS && xorOk kaS krS) = true := by kernel_rfl
+
+noncomputable def copyOk (d : Nat) : Bool :=
+  check exprs cfg (fun _ => none) (copyV d) atomsEnv fun e => e.slot d == some (.atom vS)
+
+theorem copy_chk :
+    (copyOk kaS && copyOk kbS && storesOk (copyV kaS) (· == kaS) && storesOk (copyV kbS) (· == kbS)) = true := by
+  kernel_rfl
 
 def storesK : Bool :=
   storesOk spreadV (fun k => d1 ≤ k && k < d1 + 16) && storesOk (packV vS) (· == vS) && storesOk (packV kaS) (· == kaS) &&
@@ -146,6 +153,19 @@ theorem xorV_ok (h : At s₀ B q s) (hs : SlotsIn m s₀ B) (hq : 60 + q + 4 ≤
   obtain ⟨s', hs', p'⟩ := run (exprs_sound fun n => W s.mem B n) (h.ok hs hq) hrel he
   refine ⟨s', hs', h.runs p'.runs hst rfl, p'.gpr, ?_, fun k hk hne => h.kept p'.runs hst hk (by simp [hne])⟩
   have := p'.rel.slot vS _ (by decide) (eq_of_beq hpost)
+  rw [p'.gpr, h.slot'] at this
+  exact this
+
+theorem copyV_ok (h : At s₀ B q s) (hs : SlotsIn m s₀ B) (hq : 60 + q + 4 ≤ m) {d : Nat} (hd : d < 60)
+    (hchk : copyOk d = true) (hst : storesOk (copyV d) (· == d) = true) (ht : (tblSlot == d) = false) :
+    ∃ s', runBlock isa (copyV d) s = some s' ∧ At s₀ B q s' ∧ s'.gpr = s.gpr ∧
+      W s'.mem B d = W s.mem B vS ∧ ∀ k < 60, k ≠ d → W s'.mem B k = W s.mem B k := by
+  obtain ⟨e', he, hpost⟩ := of_check _ _ _ hchk
+  have hrel : Rel (fun (e : XE) x => x = e.eval fun n => W s.mem B n) cfg (fun _ => none) atomsEnv s :=
+    ⟨(fun r a ha => by cases ha), (fun k a hk ha => by cases ha; exact h.slot k), fun k a hk ha => by cases ha⟩
+  obtain ⟨s', hs', p'⟩ := run (exprs_sound fun n => W s.mem B n) (h.ok hs hq) hrel he
+  refine ⟨s', hs', h.runs p'.runs hst ht, p'.gpr, ?_, fun k hk hne => h.kept p'.runs hst hk (by simp [hne])⟩
+  have := p'.rel.slot d _ hd (eq_of_beq hpost)
   rw [p'.gpr, h.slot'] at this
   exact this
 
@@ -235,45 +255,121 @@ theorem next_wp {is : List Instr} {Q : State → Prop} (h : At s₀ B q s)
     (K : ∀ s', At s₀ B (q + 2) s' → s'.mem = s.mem → WP isa (.block is) s' Q) : WP isa (.block (next :: is)) s Q :=
   Wp.wp_addi fun s' u => K s' (h.next u) u.mem
 
-/-- `KA` and `KB`, in the core's slots. -/
+/-- The loop's state before pair `i`: the running value, `KL` and `KR`, and
+`KA` after the second pair. -/
+structure LI (s₀ : State) (B : BitVec 32) (KL KR : BitVec 64 × BitVec 64) (i : Nat) (s : State) : Prop where
+  at_ : At s₀ B (2 * i) s
+  cnt : s.gpr .ecx = BitVec.ofNat 32 (3 - i)
+  v : VB (W s.mem B vS) (kaW KL KR i)
+  kl : VB (W s.mem B klS) KL
+  kr : VB (W s.mem B krS) KR
+  ka : 2 ≤ i → VB (W s.mem B kaS) (kaD2 KL KR)
+
+/-- On to the next pair: `kr` to its subkeys, and the count down. -/
+theorem tail_wp {KL KR : BitVec 64 × BitVec 64} {i : Nat} (hi : i < 3) (ha : At s₀ B (2 * i) s)
+    (hc : s.gpr .ecx = BitVec.ofNat 32 (3 - i)) (hv : i < 2 → VB (W s.mem B vS) (kaW KL KR (i + 1)))
+    (hl : VB (W s.mem B klS) KL) (hr : VB (W s.mem B krS) KR) (hka : 1 ≤ i → VB (W s.mem B kaS) (kaD2 KL KR))
+    (hkb : i = 2 → VB (W s.mem B kbS) (kaD3 KL KR)) :
+    WP isa (.block [next, .alu .sub .ecx (.imm 1)]) s fun s' =>
+      (X86.eval .ne s' = some false ∧
+        (At s₀ B 6 s' ∧ VB (W s'.mem B kaS) (kaD2 KL KR) ∧ VB (W s'.mem B kbS) (kaD3 KL KR))) ∨
+      (X86.eval .ne s' = some true ∧ ∃ n < 3 - i, ∃ j, n = 3 - j ∧ j < 3 ∧ LI s₀ B KL KR j s') := by
+  refine Wp.wp_addi fun s₁ u₁ => Wp.wp_subi fun s₂ u₂ _ z₂ => WP.block_nil ?_
+  have a₂ : At s₀ B (2 * i + 2) s₂ := (ha.next u₁).upd u₂ (by decide)
+  have m₂ : s₂.mem = s.mem := by rw [u₂.mem, u₁.mem]
+  have c₁ : s₁.gpr .ecx = BitVec.ofNat 32 (3 - i) := by rw [u₁.other _ (by decide), hc]
+  rw [m₂] at ⊢
+  rcases (show i = 0 ∨ i = 1 ∨ i = 2 by omega_arith) with rfl | rfl | rfl
+  · refine .inr ⟨by simp only [X86.eval, z₂, c₁]; rfl, 2, by decide, 1, rfl, by decide, a₂, ?_, ?_, ?_, ?_,
+      fun h => absurd h (by decide)⟩
+    · rw [u₂.gpr, c₁]; rfl
+    · rw [m₂]; exact hv (by decide)
+    · rw [m₂]; exact hl
+    · rw [m₂]; exact hr
+  · refine .inr ⟨by simp only [X86.eval, z₂, c₁]; rfl, 1, by decide, 2, rfl, by decide, a₂, ?_, ?_, ?_, ?_,
+      fun _ => by rw [m₂]; exact hka (by decide)⟩
+    · rw [u₂.gpr, c₁]; rfl
+    · rw [m₂]; exact hv (by decide)
+    · rw [m₂]; exact hl
+    · rw [m₂]; exact hr
+  · exact .inl ⟨by simp only [X86.eval, z₂, c₁]; rfl, a₂, hka (by decide), hkb rfl⟩
+
+/-- `KA` and `KB`, in the core's slots: the three pairs, one loop. -/
 theorem kaKb_wp (h : At s₀ B 0 s₀) (hs : SlotsIn 68 s₀ B) (hk : Sigs s₀.mem B) {KL KR : BitVec 64 × BitVec 64}
-    (hl : VB (W s₀.mem B klS) KL) (hr : VB (W s₀.mem B krS) KR) {is : List Instr} {Q : State → Prop}
-    (K : ∀ s', At s₀ B 4 s' → VB (W s'.mem B kaS) (kaD2 KL KR) → VB (W s'.mem B kbS) (kaD3 KL KR) →
-      WP isa (.block is) s' Q) :
-    WP isa (.block (kaKb ++ is)) s₀ Q := by
+    (hl : VB (W s₀.mem B klS) KL) (hr : VB (W s₀.mem B krS) KR) :
+    WP isa kaKb s₀ fun s' =>
+      At s₀ B 6 s' ∧ VB (W s'.mem B kaS) (kaD2 KL KR) ∧ VB (W s'.mem B kbS) (kaD3 KL KR) := by
   have cx := xor_chk
   have cp := pack_chk
   have st := stores_chk
-  simp only [Bool.and_eq_true, storesK] at cx cp st
+  have cc := copy_chk
+  simp only [Bool.and_eq_true, storesK] at cx cp st cc
   unfold kaKb
-  simp only [List.append_assoc, List.cons_append]
-  -- The first pair, on `KL ^ KR`.
   obtain ⟨s₁, r₁, a₁, -, v₁, e₁⟩ := xorV_ok h hs (by decide) cx.1.1 st.1.1.2
-  refine WP.block_append_iff.mpr (WP.of_runBlock ⟨s₁, r₁, ?_⟩)
-  obtain ⟨s₂, r₂, a₂, -, v₂, e₂⟩ := pair_ok a₁ hs (by decide) cp.1.1 st.1.1.1.1.1.2 (by decide) (v := kaW KL KR 0)
-    (by rw [v₁]; exact hl.xor hr) (hk 0 (by decide)) (hk 1 (by decide))
-  refine WP.block_append_iff.mpr (WP.of_runBlock ⟨s₂, r₂, ?_⟩)
-  -- The second, with `KL`.
-  obtain ⟨s₃, r₃, a₃, -, v₃, e₃⟩ := xorV_ok a₂ hs (by decide) cx.1.2 st.1.2
-  refine WP.block_append_iff.mpr (WP.of_runBlock ⟨s₃, r₃, ?_⟩)
-  refine next_wp a₃ fun s₄ a₄ m₄ => ?_
-  obtain ⟨s₅, r₅, a₅, -, v₅, e₅⟩ := pair_ok a₄ hs (by decide) cp.1.2 st.1.1.1.1.2 (by decide) (v := kaW KL KR 1)
-    (by
-      rw [m₄, v₃, e₂ klS (by decide) (by decide) (by decide), e₁ klS (by decide) (by decide)]
-      exact v₂.xor hl) (hk 2 (by decide)) (hk 3 (by decide))
-  refine WP.block_append_iff.mpr (WP.of_runBlock ⟨s₅, r₅, ?_⟩)
-  -- The third, with `KR`.
-  obtain ⟨s₆, r₆, a₆, -, v₆, e₆⟩ := xorV_ok a₅ hs (by decide) cx.2 st.2
-  refine WP.block_append_iff.mpr (WP.of_runBlock ⟨s₆, r₆, ?_⟩)
-  refine next_wp a₆ fun s₇ a₇ m₇ => ?_
-  obtain ⟨s₈, r₈, a₈, -, v₈, e₈⟩ := pair_ok a₇ hs (by decide) cp.2 st.1.1.1.2 (by decide) (v := kaW KL KR 2)
-    (by
-      rw [m₇, v₆, e₅ krS (by decide) (by decide) (by decide), m₄, e₃ krS (by decide) (by decide),
-        e₂ krS (by decide) (by decide) (by decide), e₁ krS (by decide) (by decide)]
-      exact v₅.xor hr) (hk 4 (by decide)) (hk 5 (by decide))
-  refine WP.block_append_iff.mpr (WP.of_runBlock ⟨s₈, r₈, K s₈ a₈ ?_ v₈⟩)
-  rw [e₈ kaS (by decide) (by decide) (by decide), m₇, e₆ kaS (by decide) (by decide)]
-  exact v₅
+  refine WP.seq (WP.block_append_iff.mpr (WP.of_runBlock ⟨s₁, r₁, Wp.wp_movi fun s₂ u₂ => WP.block_nil ?_⟩))
+  refine WP.loop (M := isa) (fun n s => ∃ i, n = 3 - i ∧ i < 3 ∧ LI s₀ B KL KR i s) (fun n s hs' => ?_) 3 s₂
+    ⟨0, rfl, by decide, a₁.upd u₂ (by decide), by rw [u₂.gpr]; rfl, by rw [u₂.mem, v₁]; exact hl.xor hr,
+      by rw [u₂.mem, e₁ klS (by decide) (by decide)]; exact hl,
+      by rw [u₂.mem, e₁ krS (by decide) (by decide)]; exact hr, fun h => absurd h (by decide)⟩
+  obtain ⟨i, rfl, hi, L⟩ := hs'
+  -- The pair.
+  obtain ⟨s₃, r₃, a₃, g₃, v₃, e₃⟩ := pair_ok L.at_ hs (by omega_arith) cp.1.1 st.1.1.1.1.1.2 (by decide) L.v
+    (by rw [show 60 + 2 * i + 2 = 62 + 2 * i by omega_arith]; exact hk (2 * i) (by omega_arith))
+    (by rw [show 60 + 2 * i + 3 = 62 + (2 * i + 1) by omega_arith]; exact hk (2 * i + 1) (by omega_arith))
+  refine WP.seq (WP.of_runBlock ⟨s₃, r₃, ?_⟩)
+  have c₃ : s₃.gpr .ecx = BitVec.ofNat 32 (3 - i) := by rw [g₃]; exact L.cnt
+  have kl₃ : VB (W s₃.mem B klS) KL := by rw [e₃ klS (by decide) (by decide) (by decide)]; exact L.kl
+  have kr₃ : VB (W s₃.mem B krS) KR := by rw [e₃ krS (by decide) (by decide) (by decide)]; exact L.kr
+  -- After it.
+  refine WP.seq ?_
+  unfold afterPair
+  refine WP.seq (Wp.wp_cmpi fun s₄ f₄ _ z₄ => WP.block_nil ?_)
+  have c₄ : s₄.gpr .ecx = BitVec.ofNat 32 (3 - i) := by rw [f₄.gpr]; exact c₃
+  have a₄ : At s₀ B (2 * i) s₄ :=
+    ⟨by rw [f₄.gpr]; exact a₃.base, by rw [f₄.gpr]; exact a₃.esp, by rw [f₄.gpr]; exact a₃.kp,
+      by rw [f₄.gpr]; exact a₃.tb, f₄.rd.trans a₃.rd, f₄.wr.trans a₃.wr, f₄.syms.trans a₃.syms,
+      by rw [f₄.mem]; exact a₃.frame, by rw [f₄.mem]; exact a₃.tab⟩
+  rw [← f₄.mem] at v₃ kl₃ kr₃
+  rcases (show i = 0 ∨ i = 1 ∨ i = 2 by omega_arith) with rfl | rfl | rfl
+  · refine WP.ite true (by simp only [X86.eval, z₄, c₃]; rfl) (fun _ => ?_) (fun h => absurd h (by decide))
+    obtain ⟨s₅, r₅, a₅, g₅, v₅, e₅⟩ := xorV_ok a₄ hs (by decide) cx.1.2 st.1.2
+    refine WP.of_runBlock ⟨s₅, r₅, tail_wp (by decide) a₅ (by rw [g₅]; exact c₄) (fun _ => ?_)
+      (by rw [e₅ klS (by decide) (by decide)]; exact kl₃) (by rw [e₅ krS (by decide) (by decide)]; exact kr₃)
+      (fun h => absurd h (by decide)) (fun h => absurd h (by decide))⟩
+    rw [v₅]; exact v₃.xor kl₃
+  · refine WP.ite false (by simp only [X86.eval, z₄, c₃]; rfl) (fun h => absurd h (by decide)) (fun _ => ?_)
+    refine WP.seq (Wp.wp_cmpi fun s₅ f₅ _ z₅ => WP.block_nil ?_)
+    have a₅ : At s₀ B 2 s₅ :=
+      ⟨by rw [f₅.gpr]; exact a₄.base, by rw [f₅.gpr]; exact a₄.esp, by rw [f₅.gpr]; exact a₄.kp,
+        by rw [f₅.gpr]; exact a₄.tb, f₅.rd.trans a₄.rd, f₅.wr.trans a₄.wr, f₅.syms.trans a₄.syms,
+        by rw [f₅.mem]; exact a₄.frame, by rw [f₅.mem]; exact a₄.tab⟩
+    rw [← f₅.mem] at v₃ kl₃ kr₃
+    refine WP.ite true (by simp only [X86.eval, z₅, c₄]; rfl) (fun _ => ?_) (fun h => absurd h (by decide))
+    obtain ⟨s₆, r₆, a₆, g₆, v₆, e₆⟩ := copyV_ok a₅ hs (by decide) (by decide) cc.1.1.1 cc.1.2 rfl
+    obtain ⟨s₇, r₇, a₇, g₇, v₇, e₇⟩ := xorV_ok a₆ hs (by decide) cx.2 st.2
+    refine WP.of_runBlock ⟨s₇, run_append r₆ r₇, tail_wp (by decide) a₇
+      (by rw [g₇, g₆, f₅.gpr]; exact c₄) (fun _ => ?_) ?_ ?_ (fun _ => ?_) (fun h => absurd h (by decide))⟩
+    · rw [v₇, v₆, e₆ krS (by decide) (by decide)]; exact v₃.xor kr₃
+    · rw [e₇ klS (by decide) (by decide), e₆ klS (by decide) (by decide)]; exact kl₃
+    · rw [e₇ krS (by decide) (by decide), e₆ krS (by decide) (by decide)]; exact kr₃
+    · rw [e₇ kaS (by decide) (by decide), v₆]; exact v₃
+  · refine WP.ite false (by simp only [X86.eval, z₄, c₃]; rfl) (fun h => absurd h (by decide)) (fun _ => ?_)
+    refine WP.seq (Wp.wp_cmpi fun s₅ f₅ _ z₅ => WP.block_nil ?_)
+    have a₅ : At s₀ B 4 s₅ :=
+      ⟨by rw [f₅.gpr]; exact a₄.base, by rw [f₅.gpr]; exact a₄.esp, by rw [f₅.gpr]; exact a₄.kp,
+        by rw [f₅.gpr]; exact a₄.tb, f₅.rd.trans a₄.rd, f₅.wr.trans a₄.wr, f₅.syms.trans a₄.syms,
+        by rw [f₅.mem]; exact a₄.frame, by rw [f₅.mem]; exact a₄.tab⟩
+    rw [← f₅.mem] at v₃ kl₃ kr₃
+    have ka₅ : VB (W s₅.mem B kaS) (kaD2 KL KR) := by
+      rw [f₅.mem, f₄.mem, e₃ kaS (by decide) (by decide) (by decide)]; exact L.ka (by decide)
+    refine WP.ite false (by simp only [X86.eval, z₅, c₄]; rfl) (fun h => absurd h (by decide)) (fun _ => ?_)
+    obtain ⟨s₆, r₆, a₆, g₆, v₆, e₆⟩ := copyV_ok a₅ hs (by decide) (by decide) cc.1.1.2 cc.2 rfl
+    refine WP.of_runBlock ⟨s₆, r₆, tail_wp (by decide) a₆ (by rw [g₆, f₅.gpr]; exact c₄)
+      (fun h => absurd h (by decide)) ?_ ?_ (fun _ => ?_) (fun _ => ?_)⟩
+    · rw [e₆ klS (by decide) (by decide)]; exact kl₃
+    · rw [e₆ krS (by decide) (by decide)]; exact kr₃
+    · rw [e₆ kaS (by decide) (by decide)]; exact ka₅
+    · rw [v₆]; exact v₃
 
 end
 
@@ -372,14 +468,14 @@ theorem mid_ok : MidOk 368 tableName mid := by
   have hl' : VB (W s.mem b 18) KL := (VW_iff (k := 18) hb (by omega_arith)).mp hl
   have hr' : VB (W s.mem b 19) KR := (VW_iff (k := 19) hb (by omega_arith)).mp hr
   unfold mid
-  refine Wp.wp_mov fun s₁ u₁ => ?_
+  refine WP.seq (Wp.wp_mov fun s₁ u₁ => ?_)
   have b₁ : s₁.gpr sb = b := by rw [u₁.other _ (by decide), hb]
   have t₁ : s₁.gpr tbr = s₁.syms tableName := by rw [u₁.gpr, u₁.syms, ht]
   have w₁ : ScrInN 368 s₁.wr b := by rw [u₁.wr]; exact hw
   obtain ⟨s₂, r₂, p₂, sg, kl, kr', k₂⟩ := copyIn_ok b₁ w₁ t₁
   rw [← hB] at sg kl kr'
   refine WP.block_append_iff.mpr (WP.of_runBlock ⟨s₂, r₂, ?_⟩)
-  refine Wp.wp_addi fun s₃ u₃ => Wp.wp_mov fun s₄ u₄ => Wp.wp_addi fun s₅ u₅ => ?_
+  refine Wp.wp_addi fun s₃ u₃ => Wp.wp_mov fun s₄ u₄ => Wp.wp_addi fun s₅ u₅ => WP.block_nil ?_
   have m₅ : s₅.mem = s₂.mem := by rw [u₅.mem, u₄.mem, u₃.mem]
   have B₅ : s₅.gpr sb = B := by
     rw [u₅.other _ (by decide), u₄.other _ (by decide), u₃.gpr, p₂.gpr, b₁, hB]; rfl
@@ -398,8 +494,8 @@ theorem mid_ok : MidOk 368 tableName mid := by
     rw [hB, Straight.addr_add_ofNat, addr_eq (by omega_arith)]
     exact Offset.contains_base _ (by omega_arith) (by omega_arith)
   have a₅ : At s₅ B 0 s₅ := ⟨B₅, rfl, k₅, t₅, rfl, rfl, rfl, Frame.refl _ _, rfl⟩
-  refine kaKb_wp a₅ hsl (fun i hi => by rw [m₅]; exact sg i hi) (KL := KL) (KR := KR)
-    (by rw [m₅, kl, u₁.mem]; exact hl') (by rw [m₅, kr', u₁.mem]; exact hr') fun s₆ a₆ ka kb => ?_
+  refine WP.seq (WP.mono (kaKb_wp a₅ hsl (fun i hi => by rw [m₅]; exact sg i hi) (KL := KL) (KR := KR)
+    (by rw [m₅, kl, u₁.mem]; exact hl') (by rw [m₅, kr', u₁.mem]; exact hr')) fun s₆ ⟨a₆, ka, kb⟩ => ?_)
   refine Wp.wp_subi fun s₇ u₇ _ _ => ?_
   have b₇ : s₇.gpr sb = b := by
     rw [u₇.gpr, a₆.base, hB, show (384 : BitVec 32) = BitVec.ofNat 32 384 from rfl, BitVec.add_sub_cancel]

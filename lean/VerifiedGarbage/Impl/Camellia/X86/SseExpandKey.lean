@@ -16,6 +16,8 @@ saved registers; `edi` is moved there and back. The constants, as subkeys
 (`copyIn`), and the values are in the slots of the core's subkeys and
 blocks. Each pair takes the value (`vS`) to its planes (`spreadV`), and back
 to bytes (`packV`): the bit of each byte that its plane has, XORed together.
+The three pairs are one loop, counted down in `ecx`; after each, the value
+is XORed for the next, or copied out as `KA` or `KB`.
 -/
 
 @[expose] public section
@@ -70,18 +72,30 @@ def pairV (dst : Nat) : List Instr := spreadV ++ round 32 d1 d2 ++ round 48 d2 d
 /-- On to the next pair's subkeys. -/
 def next : Instr := .alu .add kr (.imm 32)
 
-/-- `KA` and `KB`, from `KL` and `KR`. -/
-def kaKb : List Instr :=
-  xorV klS krS ++ (pairV vS ++ (xorV vS klS ++ (next :: (pairV kaS ++ (xorV kaS krS ++ (next :: pairV kbS))))))
+/-- The running value to slot `dst`. -/
+def copyV (dst : Nat) : List Instr := [ldS .xmm0 vS, stS dst .xmm0]
+
+/-- After a pair, with `3 - c` pairs before it (`c` in `ecx`): the XOR for
+the next pair, and `KA` and `KB` copied out of the running value. -/
+def afterPair : Prog isa :=
+  .seq (.block [.alu .cmp .ecx (.imm 3)])
+    (.ite .e (.block (xorV vS klS))
+      (.seq (.block [.alu .cmp .ecx (.imm 2)])
+        (.ite .e (.block (copyV kaS ++ xorV kaS krS)) (.block (copyV kbS)))))
+
+/-- `KA` and `KB`, from `KL` and `KR`: the three pairs, one loop. -/
+def kaKb : Prog isa :=
+  .seq (.block (xorV klS krS ++ [.mov .ecx (.imm 3)]))
+    (.loop (.seq (.block (pairV vS)) (.seq afterPair (.block [next, .alu .sub .ecx (.imm 1)]))) .ne)
 
 /-- `KA` and `KB` to the values' slots of the key schedule, `edi` moved back. -/
 def copyOut : List Instr :=
   [ld .xmm0 sb (off + 16 * kaS), stx sb (4 * kaSlot) .xmm0, ld .xmm0 sb (off + 16 * kbS), stx sb (4 * kbSlot) .xmm0]
 
-/-- The block of the key schedule's code for `KA` and `KB`. -/
-def mid : List Instr :=
-  .mov tbr (.reg .edx) :: (copyIn ++ (.alu .add sb (.imm 384) :: .mov kr (.reg sb) :: .alu .add kr (.imm 960) ::
-    (kaKb ++ (.alu .sub sb (.imm 384) :: copyOut))))
+/-- The key schedule's code for `KA` and `KB`. -/
+def mid : Prog isa :=
+  .seq (.block (.mov tbr (.reg .edx) :: (copyIn ++ [.alu .add sb (.imm 384), .mov kr (.reg sb), .alu .add kr (.imm 960)])))
+    (.seq kaKb (.block (.alu .sub sb (.imm 384) :: copyOut)))
 
 /-- `vg_camellia_expand_key`, with its scratch buffer as the fourth argument. -/
 def expandKey : Prog isa := X86.expandKey tableName mid
