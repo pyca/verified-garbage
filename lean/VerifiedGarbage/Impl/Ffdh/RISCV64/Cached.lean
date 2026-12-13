@@ -40,7 +40,7 @@ address is in `s10` wherever its rows are read or written.
 namespace VG.Impl.Ffdh.RISCV64.Cached
 
 open VG.RISCV64 VG.Impl.Bignum VG.Impl.Bignum.RISCV64 VG.Impl.Ffdh.RISCV64
-open VG.Impl.Bignum.RISCV64.PublicChecked (base saveRegs restore setup montOp)
+open VG.Impl.Bignum.RISCV64.PublicChecked (base saveRegs restore setup montOpC)
 
 /-- `c₁; c₂; …`. -/
 def seqs : List (Prog isa) → Prog isa
@@ -125,18 +125,18 @@ def loadG : Prog isa := .seq (.block [.add .a6 .s7 .s11]) PublicChecked.loadX
 /-- Entry 0, Montgomery one (`R mod p`, from 1 in array 7), and entry 1,
 `g R mod p`, which array 6 then keeps. -/
 def initial : Prog isa := seqs [
-  PublicChecked.one, montOp 6 1 7, .block [.li .t2 2], storeRow 6,
-  loadG, montOp 5 4 1, .block [.li .t2 3], storeRow 5, ModExp.copy 6 5]
+  PublicChecked.one, montOpC 6 1 7, .block [.li .t2 2], storeRow 6,
+  loadG, montOpC 5 4 1, .block [.li .t2 3], storeRow 5, ModExp.copy 6 5]
 
 /-- Array 6 `:=` its `2^rows`-th power (`rows` in `s9`): the next tooth's
 entry. -/
 def squares : Prog isa := .seq (.block [.addi .s8 .s9 0])
-  (.loop (.seq (montOp 6 6 6) (.block [.addi .s8 .s8 (-1)])) (.nonzero .s8))
+  (.loop (.seq (montOpC 6 6 6) (.block [.addi .s8 .s8 (-1)])) (.nonzero .s8))
 
 /-- Entry `d + j :=` entry `j` (`s8`) times entry `d` (`s7`, array 6), for
 `0 < j < d`. -/
 def product : Prog isa := seqs [
-  .block [.addi .t2 .s8 2], loadRow 5, montOp 5 5 6,
+  .block [.addi .t2 .s8 2], loadRow 5, montOpC 5 5 6,
   .block [.add .t2 .s8 .s7, .addi .t2 .t2 2], storeRow 5,
   .block [.addi .s8 .s8 1, .sub .t2 .s8 .s7]]
 
@@ -228,7 +228,7 @@ def select : Prog isa := seqs [
 
 /-- One row: the square, the digit's entry and the product; `s9` counts the
 rows left. -/
-def step : Prog isa := seqs [montOp 6 6 6, digit, select, montOp 6 6 4, .block [.addi .s9 .s9 (-1)]]
+def step : Prog isa := seqs [montOpC 6 6 6, digit, select, montOpC 6 6 4, .block [.addi .s9 .s9 (-1)]]
 
 /-- The comb's first block: the context into `s10`, x's address (the
 header's word 1) into `s8`, the rows into `s7`, and `t2 := 1`. -/
@@ -238,8 +238,8 @@ def headBlock : List Instr := [.load .d .s10 .s6 hCtx, .load .d .s8 .s6 8, .load
 the context, Montgomery one in array 6, the rows, then out of Montgomery
 form. -/
 def combRest : Prog isa := seqs [
-  .block PublicChecked.minv, loadRow 1, PublicChecked.one, montOp 6 1 7,
-  .block [.addi .s9 .s7 0], .loop step (.nonzero .s9), montOp 4 6 7]
+  .block PublicChecked.minv, loadRow 1, PublicChecked.one, montOpC 6 1 7,
+  .block [.addi .s9 .s7 0], .loop step (.nonzero .s9), montOpC 4 6 7]
 
 def comb : Prog isa := .seq (.block headBlock) combRest
 
@@ -251,10 +251,13 @@ status 1. -/
 def body : Prog isa :=
   .seq scalar (.seq (.seq Derive.xRange (.ite (.zero .s9) Derive.dpBad good)) GenerateKey.maskX)
 
-/-- `vg_ffdh_generate_key_cached`. -/
+/-- `vg_ffdh_generate_key_cached`. The multiplications are calls
+(`montOpC`), which write `ra`, so the return address waits in the header's
+word at `PublicChecked.raOff`, after the saved registers. -/
 def code : Prog isa :=
-  .seq (.block front) (.seq loadP
-    (.seq (.ite (.zero .s0) body (.block [.li .a0 0])) (.block restore)))
+  .seq (.seq (.block front) (.block [.store .d .ra .s6 PublicChecked.raOff])) (.seq loadP
+    (.seq (.ite (.zero .s0) body (.block [.li .a0 0]))
+      (.seq (.block [.load .d .ra .s6 PublicChecked.raOff]) (.block restore))))
 
 end Generate
 
