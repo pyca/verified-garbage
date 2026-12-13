@@ -257,6 +257,14 @@ driver gives them (`Emit.unwindModule`), from a module that proves them. -/
 structure EmitTarget.WithUnwind extends EmitTarget where
   unwind : Option (Unwind.Target toEmitTarget.isa) := none
 
+/-- The target `T` with its `Emitter`, and its unwind rules `u`, if any. -/
+def EmitTarget.WithUnwind.of (T : Target) (e : Emitter T.isa) (u : Option (Unwind.Target T.isa) := none) :
+    EmitTarget.WithUnwind :=
+  ⟨.of T e, u⟩
+
+/-- A target without unwind rules. -/
+instance : Coe EmitTarget EmitTarget.WithUnwind := ⟨fun T => { toEmitTarget := T }⟩
+
 /-- The lines of a function of the target whose code is `c`: its printer's
 (`Printer.function`), with its unwind rules' directives if it has them
 (`Unwind.function`). -/
