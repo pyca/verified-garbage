@@ -10,8 +10,6 @@ import VerifiedGarbage.Proof.Dsa.X86.KeyRandom.Copy
 import VerifiedGarbage.Proof.Dsa.X86.KeyRandom.DrawCT
 import VerifiedGarbage.Proof.Dsa.X86.KeyRandom.Entry
 import VerifiedGarbage.Proof.Dsa.X86.KeyRandom.GenerateCT
-import VerifiedGarbage.Proof.Dsa.X86.KeyRandom.Public
-import VerifiedGarbage.Proof.Dsa.X86.KeyRandom.SampledCT
 import VerifiedGarbage.Proof.Framework.RelCTAssoc
 import VerifiedGarbage.Proof.Mont.X86.Instr
 public meta import VerifiedGarbage.Impl.Dsa.X86.KeyRandom

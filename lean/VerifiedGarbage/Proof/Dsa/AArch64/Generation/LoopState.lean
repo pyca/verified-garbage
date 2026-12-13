@@ -38,7 +38,6 @@ import VerifiedGarbage.Proof.Bignum.ExternalWords
 import VerifiedGarbage.Proof.Bignum.Math
 import VerifiedGarbage.Proof.Bignum.Octets
 import VerifiedGarbage.Proof.Bignum.Words
-import VerifiedGarbage.Proof.Dsa.AArch64.Generation.ModulusWords
 import VerifiedGarbage.Proof.Dsa.AArch64.RandomCopy
 import VerifiedGarbage.Proof.Dsa.AArch64.SourceSlices
 import VerifiedGarbage.Proof.Dsa.Generation.WitnessMemory

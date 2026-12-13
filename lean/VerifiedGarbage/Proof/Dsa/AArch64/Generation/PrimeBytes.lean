@@ -24,7 +24,6 @@ import VerifiedGarbage.Proof.Bignum.AArch64.Row
 public import VerifiedGarbage.Proof.RsaKeyGen.AArch64.Trial
 public import VerifiedGarbage.Proof.Dsa.AArch64.Generation.PrimeState
 import VerifiedGarbage.Proof.Dsa.AArch64.Generation.SourceFrame
-import VerifiedGarbage.Proof.Dsa.AArch64.Generation.ModulusWords
 import Mathlib.Tactic.Conv
 import VerifiedGarbage.Proof.Framework.Block
 public import VerifiedGarbage.Impl.Dsa.AArch64.Generation.PrimeLoop

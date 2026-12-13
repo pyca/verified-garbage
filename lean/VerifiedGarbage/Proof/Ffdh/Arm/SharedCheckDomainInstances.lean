@@ -17,7 +17,6 @@ public import VerifiedGarbage.Proof.Ffdh.Arm.CheckPublicPre
 public import VerifiedGarbage.Proof.Ffdh.Arm.Context
 public import VerifiedGarbage.Proof.Ffdh.Arm.PrepareStack
 public import VerifiedGarbage.Proof.Ffdh.Arm.ImportAtCT
-public import VerifiedGarbage.Proof.Ffdh.Arm.VettedGroupsState
 public import VerifiedGarbage.Proof.Ffdh.Arm.VettedGroupsEnvironment
 public import VerifiedGarbage.Proof.Bignum.Arm.ArithmeticReady
 public import VerifiedGarbage.Proof.Bignum.Arm.TwoExpMontgomery

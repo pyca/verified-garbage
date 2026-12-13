@@ -6,7 +6,6 @@ public import VerifiedGarbage.Proof.Dsa.X86_64.Generation.SearchEntry
 public import VerifiedGarbage.Proof.Dsa.X86_64.Generation.SearchControl
 public import VerifiedGarbage.Proof.Dsa.X86_64.Generation.PPrimalityPlan
 public import VerifiedGarbage.Proof.Dsa.X86_64.Generation.HeaderCT
-public import VerifiedGarbage.Proof.Dsa.X86_64.Generation.PConstructPlan
 public import VerifiedGarbage.Proof.Dsa.Encoding
 public import VerifiedGarbage.Proof.Dsa.Generation.PCandidate
 public import VerifiedGarbage.Proof.Dsa.X86_64.Generation.HashPlan

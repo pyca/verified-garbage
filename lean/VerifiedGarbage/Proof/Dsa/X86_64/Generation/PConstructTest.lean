@@ -15,7 +15,6 @@ public import VerifiedGarbage.Proof.Dsa.X86_64.Generation.Memory
 public import VerifiedGarbage.Spec.Dsa
 import VerifiedGarbage.Proof.RsaOaep.X86_64.Basic
 import VerifiedGarbage.Proof.Dsa.X86_64.Generation.AttemptStatus
-public import VerifiedGarbage.Proof.Dsa.X86_64.Generation.PConstructPlan
 import VerifiedGarbage.Proof.Dsa.Generation.CandidateWidth
 import VerifiedGarbage.Proof.Dsa.Generation.PReduction
 import VerifiedGarbage.Impl.Dsa.X86_64.Generation.Arguments

@@ -24,7 +24,6 @@ public import VerifiedGarbage.Proof.Dsa.X86.KeyCopyParts
 public import VerifiedGarbage.Proof.Dsa.X86.KeyRandom.Call
 public import VerifiedGarbage.Proof.Dsa.X86.KeyRandom.CallPre
 public import VerifiedGarbage.Proof.Dsa.X86.KeyRandom.CheckCall
-public import VerifiedGarbage.Proof.Dsa.X86.KeyRandom.CheckInvoke
 public import VerifiedGarbage.Proof.Dsa.X86.KeyRandom.Context
 public import VerifiedGarbage.Proof.Dsa.X86.KeyRandom.Invoke
 public import VerifiedGarbage.Proof.Dsa.X86.KeyRandom.InvokeTiming
@@ -54,7 +53,6 @@ import VerifiedGarbage.Proof.Dsa.X86.CheckingOperation
 import VerifiedGarbage.Proof.Dsa.X86.CheckingVerified
 import VerifiedGarbage.Proof.Dsa.X86.Comb.PublicVerified
 import VerifiedGarbage.Proof.Dsa.X86.Comb.SelectTable
-import VerifiedGarbage.Proof.Dsa.X86.CorePowerLoad
 import VerifiedGarbage.Proof.Dsa.X86.CoreStore
 import VerifiedGarbage.Proof.Dsa.X86.GenerateParameters
 import VerifiedGarbage.Proof.Dsa.X86.GenerateTiming

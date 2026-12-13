@@ -12,7 +12,6 @@ public import VerifiedGarbage.Proof.Bignum.AArch64.PubSetup
 public import VerifiedGarbage.Proof.Bignum.AArch64.Run
 public import VerifiedGarbage.Proof.Ffdh.AArch64.Cached.Bit
 public import VerifiedGarbage.Proof.Ffdh.AArch64.Cached.BuildFrame
-public import VerifiedGarbage.Proof.Ffdh.AArch64.Cached.ContextBuild
 public import VerifiedGarbage.Proof.Ffdh.AArch64.Cached.DomainFacts
 public import VerifiedGarbage.Proof.Ffdh.AArch64.Cached.Header
 public import VerifiedGarbage.Proof.Ffdh.AArch64.Cached.PolicyLoop

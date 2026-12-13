@@ -9,7 +9,6 @@ public import VerifiedGarbage.Spec.Rsa.Contract
 public import VerifiedGarbage.Spec.Dsa
 import VerifiedGarbage.Proof.Dsa.X86_64.Add
 public import VerifiedGarbage.Impl.Dsa.X86_64.Core
-import VerifiedGarbage.Proof.Dsa.X86_64.StoreSuffix
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.RegionsSub
 meta import VerifiedGarbage.Impl.Dsa.X86_64.Core

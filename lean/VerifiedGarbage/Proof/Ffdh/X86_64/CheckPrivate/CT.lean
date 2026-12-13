@@ -4,7 +4,6 @@ public import VerifiedGarbage.Proof.Ffdh.X86_64.CheckPrivate.StagesCT
 
 import VerifiedGarbage.Proof.Ffdh.X86_64.CheckPrivate.TailCT
 import VerifiedGarbage.Proof.Ffdh.X86_64.CheckPrivate.Correct
-import VerifiedGarbage.Proof.Ffdh.X86_64.CheckPrivate.Math
 import VerifiedGarbage.Proof.Ffdh.X86_64.CheckPrivate.Scalar
 import VerifiedGarbage.Proof.Ffdh.X86_64.FrontCT
 import VerifiedGarbage.Proof.Ffdh.X86_64.Moves

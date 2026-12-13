@@ -18,7 +18,6 @@ import VerifiedGarbage.Impl.Ffdh.Arm.VettedGroups
 import VerifiedGarbage.Proof.Ffdh.VettedGroupFacts
 import VerifiedGarbage.Spec.Ffdh.VettedGroups
 import VerifiedGarbage.Proof.Ffdh.Arm.Context
-import VerifiedGarbage.Proof.Ffdh.Arm.VettedGroupsState
 public import VerifiedGarbage.Proof.Framework.RelCT
 import VerifiedGarbage.Proof.Ffdh.Arm.RegistersCT
 import VerifiedGarbage.Proof.Ffdh.Arm.StackCT
