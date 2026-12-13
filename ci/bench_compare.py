@@ -182,7 +182,7 @@ FRESH_COPIES = re.compile(
     r"^(?:ec(?:dsa|dh)?_|chacha20poly1305|aes-(?:128|256)-gcm-(?!siv)"
     r"|pbkdf2-hmac-sha(?:384|512)|sha(?:384|512)(?:-224|-256)?$|mlkem(?:768|1024)_"
     r"|hmac-sha(?:384|512)(?:-224|-256)?(?:-verify)?$"
-    r"|sha(?:224|256)$|(?:hmac|pbkdf2-hmac)-sha(?:224|256)(?:-verify)?$|x(?:25519|448)_(?:public_key|generate)$|ed(?:25519|448)_(?:keygen|sign)$)")
+    r"|sha(?:224|256)$|(?:hmac|pbkdf2-hmac)-sha(?:224|256)(?:-verify)?$|x(?:25519|448)_(?:public_key|generate)$|ed(?:25519|448)_(?:keygen|sign)$|camellia-)")
 # The `VG_BENCH_MODULES` of the copies' runs when the sides are not
 # interleaved (which select each benchmark by `VG_BENCHES`): the modules
 # whose benchmarks hold those groups. The binary sets up every selected
@@ -196,7 +196,7 @@ FRESH_COPIES_MODULES = ("chacha20poly1305 aes_gcm sha512 mlkem sha256 x25519 ed2
                         " ecdsa_brainpoolp256r1 ecdh_brainpoolp256r1 ec_brainpoolp256r1_compressed"
                         " ecdsa_brainpoolp320r1 ecdh_brainpoolp320r1 ec_brainpoolp320r1_compressed"
                         " ecdsa_brainpoolp384r1 ecdh_brainpoolp384r1 ec_brainpoolp384r1_compressed"
-                        " ecdsa_brainpoolp512r1 ecdh_brainpoolp512r1 ec_brainpoolp512r1_compressed")
+                        " ecdsa_brainpoolp512r1 ecdh_brainpoolp512r1 ec_brainpoolp512r1_compressed camellia_cbc camellia_cfb camellia_ofb")
 
 # The seconds one run of one benchmark id takes, with the default 0.1 s
 # warm-up and 0.3 s measurement and Criterion's analysis: a shard of 48
