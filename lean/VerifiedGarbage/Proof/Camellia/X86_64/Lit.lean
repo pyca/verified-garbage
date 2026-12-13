@@ -29,6 +29,7 @@ code again (seconds for the key expansion's).
 namespace VG.Proof.Camellia.X86_64
 
 materialize_code expandKeyCode := Impl.Camellia.X86_64.expandKey
+materialize_code kaKbCode := Impl.Camellia.X86_64.kaKb
 materialize_code ecbEncrypt := Impl.Camellia.X86_64.ecb .encrypt
 materialize_code ecbDecrypt := Impl.Camellia.X86_64.ecb .decrypt
 materialize_code cryptPreparedCode := Impl.Camellia.X86_64.cryptPrepared

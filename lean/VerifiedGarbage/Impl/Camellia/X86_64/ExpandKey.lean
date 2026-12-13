@@ -20,11 +20,13 @@ them, little-endian words of the big-endian bytes, in the tail buffer's
 slots: `KL`, `KR`, the running value, `KA`, `KB`, two words each.
 The subkeys are then halves of rotations of `KL`, `KR`, `KA` and `KB` as
 128-bit numbers, computed on their byte-swapped words, and stored
-byte-swapped, in the order of `Spec.Camellia.scheduleWords`.
+byte-swapped, in the order of `Spec.Camellia.scheduleWords`. The rounds'
+S-box is one function, `vg_camellia_sbox`, which each round calls.
 
 Only `rdi`, `rsi` (the key length, then the table), `rdx` and `r9` hold
 public values, and `r8` counts the pairs; no address and no branch depends
-on anything else.
+on anything else. The key length is kept in `xmm0` across the rounds,
+whose call forgets which slots are public, for the branch on it after them.
 -/
 
 @[expose] public section
@@ -65,11 +67,23 @@ def xorWords (w x : Nat) : List Instr :=
 def copyWords (w x : Nat) : List Instr :=
   [movS .rax x, st w .rax, movS .rax (x + 1), st (w + 1) .rax]
 
+/-- The S-box (`sboxCode`) as a function: the key schedule's one copy of it. -/
+def sboxCall : Prog isa := .call "vg_camellia_sbox" (.block sboxCode)
+
+/-- A round of the key schedule (`round`), its S-box called. -/
+def roundK (off d : Nat) : Prog isa :=
+  .seq (.block (keyXor off ++ inSel)) (.seq sboxCall (.block ((outSel ++ pLayer) ++ feistel d)))
+
+/-- The running value (at `rdi`), bitsliced into the halves' slots. -/
+def pairIn : List Instr := spread 8 ++ storeHalf d2Slot ++ spread 0 ++ storeHalf d1Slot
+
+/-- The value back to its words, and `kp` on to the next pair's entries. -/
+def pairOut : List Instr :=
+  fromBs ++ [st wSlot (q 0)] ++ loadHalf d2Slot ++ fromBs ++ [st (wSlot + 1) (q 0), .alu .add kp (.imm 128)]
+
 /-- Two rounds on the running value (at `rdi`), with the next two entries of the table. -/
-def pairPlain : List Instr :=
-  spread 8 ++ storeHalf d2Slot ++ spread 0 ++ storeHalf d1Slot ++
-  round 0 d2Slot ++ round 8 d1Slot ++ fromBs ++ [st wSlot (q 0)] ++
-  loadHalf d2Slot ++ fromBs ++ [st (wSlot + 1) (q 0), .alu .add kp (.imm 128)]
+def pairPlain : Prog isa :=
+  .seq (.block pairIn) (.seq (roundK 0 d2Slot) (.seq (roundK 8 d1Slot) (.block pairOut)))
 
 /-- `KA` and `KB`: the running value starts as `KL ^ KR`; after the first
 pair `KL` is XORed in, after the second it is `KA`, and `KA ^ KR` goes on;
@@ -77,7 +91,7 @@ after the third it is `KB`. `r8` counts the pairs down from 3. -/
 def kaKb : Prog isa :=
   .seq (.block (copyWords wSlot klSlot ++ xorWords wSlot krSlot ++ ([.movImm64 .r8 3, movR .rdi sb,
       .alu .add .rdi (.imm (BitVec.ofNat 32 (8 * wSlot)))] : List Instr)))
-    (.loop (.seq (.block pairPlain)
+    (.loop (.seq pairPlain
       (.seq (.block [.alu .cmp .r8 (.imm 2)])
         (.seq (.ite .ae
           (.seq (.block [.alu .cmp .r8 (.imm 3)])
@@ -112,9 +126,9 @@ def expandKey : Prog isa :=
       [movR .rsi sb, .alu .add .rsi (.imm (BitVec.ofNat 32 (8 * keySlot)))] ++
       sigmas.flatMap sigmaOne ++ [movS .rsi dataSlot]))
     (.seq loadKey
-      (.seq (.block [movR kp sb, .alu .add kp (.imm (BitVec.ofNat 32 (8 * keySlot)))])
+      (.seq (.block [.xop (.movq .xmm0 .rsi), movR kp sb, .alu .add kp (.imm (BitVec.ofNat 32 (8 * keySlot)))])
         (.seq kaKb
-          (.seq (.block (loadValues ++ [movS t0 dataSlot, .alu .cmp t0 (.imm 16)]))
+          (.seq (.block (loadValues ++ [.movqR t0 .xmm0, .alu .cmp t0 (.imm 16)]))
             (.seq (.ite .e (.block (storeSubkeys subkeys128)) (.block (storeSubkeys subkeys256)))
               (.block restoreRegs))))))
 

@@ -92,7 +92,7 @@ theorem len_le (x : BitVec 64) (k : Nat) : ((ArgWord.int abi.ptrBits).ofRaw x).t
 theorem len_le1 (x : BitVec 64) : ((ArgWord.int abi.ptrBits).ofRaw x).toNat ≤ x.toNat * Elem.u8.size :=
   Nat.le_of_eq (Nat.mul_one _).symm
 
-theorem expandKeyOut : PostOut (expandKeyContract X86_64.abi 3216) (expandKeySig.retBits 64) :=
+theorem expandKeyOut : PostOut (expandKeyContract X86_64.abi 3224) (expandKeySig.retBits 64) :=
   postOut_of_local (leak := none) ScrubAbi.plain (Proof.Camellia.expandKeyPostOut_local _)
 
 theorem ecbOut (d : Direction) (stack : Nat) : PostOut (ecbContract X86_64.abi d stack) (ecbSig.retBits 64) :=
@@ -279,10 +279,10 @@ theorem expandKey_codeSp : (Impl.StackScratch.X86_64.withStackScratch 3216 .rcx 
 /-- `Spec.Camellia.expandKeyApi`'s function as emitted (`Impl.Camellia.X86_64.Fn.expandKey`) meets its contract in
 constant time and returns without secret residue. -/
 theorem expandKey_scrubbed :
-    VerifiedScrubbed target Impl.Camellia.X86_64.Fn.expandKey (Spec.Camellia.expandKeyApi.contract X86_64.abi 3216) 0 :=
+    VerifiedScrubbed target Impl.Camellia.X86_64.Fn.expandKey (Spec.Camellia.expandKeyApi.contract X86_64.abi 3224) 0 :=
   verifiedScrubbedAll (api := Spec.Camellia.expandKeyApi)
     { code := expandKeyCode
-      stack := 3216
+      stack := 3224
       verified := Proof.Camellia.X86_64.expandKey_framed
       spSafe := expandKey_codeSp }
     .sse expandKeyOut

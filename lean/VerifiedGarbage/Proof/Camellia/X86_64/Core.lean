@@ -419,26 +419,46 @@ theorem slot_above {m m' : Mem} {b : Addr} {n k : Nat} (hf : Frame [⟨b, 8 * n�
       simp only [List.mem_singleton] at hr; subst hr
       exact VG.Offset.disjoint_base b (by omega_using [hk]) (by omega_using [hk'])) (by decide)
 
-/-- A round, with the subkey at word `off` of `kp` and the other half at slot `d`. -/
-theorem round_ok {off d : Nat}
+/-- What an S-box step leaves: the planes of the state through `SBOX1`, the
+registers outside `sboxWrites`, the slots from 48 on, and memory outside the
+S-box's spills and the regions `R` (where a call of it keeps its return
+address). -/
+def SboxPost (R : List Region) (s s' : State) : Prop :=
+  (∀ j < 8, ∀ p < 64,
+    (s'.gpr (q j)).getLsbD p = (Spec.Camellia.sbox1 (bsByte (fun k => s.gpr (q k)) p)).getLsbD j) ∧
+  s'.rd = s.rd ∧ s'.wr = s.wr ∧ (∀ r, r ∉ sboxWrites → s'.gpr r = s.gpr r) ∧
+  (∀ k, 48 ≤ k → k < keySlot → slotW s' k = slotW s k) ∧
+  Frame ([slotRegion sboxCfg s] ++ R) s.mem s'.mem
+
+/-- The inline S-box, as an S-box step. -/
+theorem sbox_step {s : State} (hok : Ok layerCfg s) :
+    WP isa (.block Impl.Camellia.X86_64.sboxCode) s (SboxPost [] s) := by
+  obtain ⟨s', h, sx, rd, wr, o, f⟩ := sbox_ok (ok_sbox hok)
+  refine WP.of_runBlock ⟨s', h, sx, rd, wr, o, fun k h1 h2 => ?_, by simpa using f⟩
+  simp only [slotW, o sb (by decide)]
+  exact slot_above (n := 48) f h1 (by simp [keySlot] at h2; omega_arith)
+
+/-- A round, with the subkey at word `off` of `kp` and the other half at slot
+`d`, its S-box the step `S`, which may also write the regions `R`. -/
+theorem roundG_wp (S : Prog isa) (Rg : List Region) {off d : Nat}
     (hkc : check (lanes 64 12) layerCfg (linExt 8) (keyXor off ++ inSel) keyInEnv
       (linPostG 12 (qOuts (keyInG off)) [] (maskSlots ++ halvesIns.map (·.1)) keyInEnv) = true)
     (hfc : check (lanes 64 12) layerCfg (linExt 24) (feistel d) bothEnv
       (linPostG 12 (qOuts (feistelG d)) ((List.range 8).map fun j => (d + j, feistelG d j))
         (feistelKeep d) bothEnv) = true)
     (hoff : off = 0 ∨ off = 8) (hd : d = d1Slot ∨ d = d2Slot)
-    {s : State} (hok : Ok layerCfg s) (hm : MasksOk s) {d1 d2 : Nat → BitVec 64} {k : BitVec 64}
+    {s : State}
+    (hS : ∀ t, Ok layerCfg t → t.gpr .rsp = s.gpr .rsp → t.gpr sb = s.gpr sb → WP isa S t (SboxPost Rg t))
+    (hok : Ok layerCfg s) (hm : MasksOk s) {d1 d2 : Nat → BitVec 64} {k : BitVec 64}
     (hQ : HalfRel (Qs s) d1) (hK : HalfRel (fun j => keyW s (off + j)) fun _ => k)
     (hR : HalfRel (fun j => slotW s (d + j)) d2) :
-    ∃ s', runBlock isa (round off d) s = some s' ∧
+    WP isa (.seq (.block (keyXor off ++ inSel)) (.seq S (.block ((outSel ++ pLayer) ++ feistel d)))) s fun s' =>
       HalfRel (Qs s') (fun b => d2 b ^^^ Spec.Camellia.f (d1 b) k) ∧
       HalfRel (fun j => slotW s' (d + j)) (fun b => d2 b ^^^ Spec.Camellia.f (d1 b) k) ∧
       MasksOk s' ∧ (∀ j < 16, d1Slot + j < d ∨ d + 8 ≤ d1Slot + j →
         slotW s' (d1Slot + j) = slotW s (d1Slot + j)) ∧
       s'.rd = s.rd ∧ s'.wr = s.wr ∧ (∀ r, r ∉ sboxWrites → s'.gpr r = s.gpr r) ∧
-      Frame [slotRegion layerCfg s] s.mem s'.mem := by
-  obtain hcode : round off d = (keyXor off ++ inSel) ++ (Impl.Camellia.X86_64.sboxCode ++
-      ((outSel ++ pLayer) ++ feistel d)) := by simp only [round, List.append_assoc]
+      Frame ([slotRegion layerCfg s] ++ Rg) s.mem s'.mem := by
   obtain hsb : ∀ is : List Instr, ∀ s₁ s₂ : State,
       (∀ r, (is.all fun i => i.dst != some r) = true → s₂.gpr r = s₁.gpr r) →
       (is.all fun i => i.dst != some sb) = true → s₂.gpr sb = s₁.gpr sb := fun _ _ _ h h' => h _ h'
@@ -486,13 +506,14 @@ theorem round_ok {off d : Nat}
     simp only [layerCfg] at this
     rw [slotW, hb, this]
   -- The S-box.
-  obtain ⟨s₂, h₂, sx₂, rd₂, wr₂, o₂, f₂⟩ := sbox_ok (ok_sbox hok₁)
+  refine WP.seq (WP.of_runBlock ⟨s₁, h₁, ?_⟩)
+  refine WP.seq (WP.mono (hS s₁ hok₁ (o₁ _ (by rcases hoff with rfl | rfl <;> decide +kernel))
+    (o₁ _ (by rcases hoff with rfl | rfl <;> decide +kernel)))
+    fun s₂ ⟨sx₂, rd₂, wr₂, o₂, ab₂, f₂⟩ => ?_)
   obtain b₂ : s₂.gpr sb = s.gpr sb := (o₂ sb (by decide)).trans (o₁ _ (by rcases hoff with rfl | rfl <;> decide +kernel))
   obtain kp₂ : s₂.gpr kp = s.gpr kp := (o₂ kp (by decide)).trans (o₁ _ (by rcases hoff with rfl | rfl <;> decide +kernel))
   obtain hok₂ : Ok layerCfg s₂ := hok₁.congr (o₂ sb (by decide)) (o₂ kp (by decide)) rd₂ wr₂
-  obtain above₂ : ∀ k, 48 ≤ k → k < keySlot → slotW s₂ k = slotW s₁ k := fun k h1 h2 => by
-    simp only [slotW, o₂ sb (by decide)]
-    exact slot_above (n := 48) f₂ h1 (by simp [keySlot] at h2; omega_arith)
+  have above₂ : ∀ k, 48 ≤ k → k < keySlot → slotW s₂ k = slotW s₁ k := ab₂
   obtain hm₂ : MasksOk s₂ := fun kv hkv => by
     rw [above₂ _ (by simp [layerMasks] at hkv; rcases hkv with h | h | h | h | h <;> subst h <;>
         simp [evenSlot, oddSlot, m4Slot, m2Slot, m3Slot])
@@ -584,9 +605,8 @@ theorem round_ok {off d : Nat}
       ([Reg.rdx, .rsp, .rsi, .rdi, .r8, .r9].all fun r => is.all fun i => i.dst != some r) = true →
       (is.all fun i => i.dst != some r) = true := fun r hr is h =>
     List.all_eq_true.mp h r (not_sboxWrites r hr)
-  refine ⟨s₄, ?_, hD, hS, ?_, ?_, by rw [rd₄, rd₃, rd₂, rd₁], by rw [wr₄, wr₃, wr₂, wr₁], ?_, ?_⟩
-  · rw [hcode, runBlock_append', h₁, Option.bind_some, runBlock_append', h₂, Option.bind_some,
-      runBlock_append', h₃, Option.bind_some, h₄]
+  refine WP.of_runBlock ⟨s₄, by rw [runBlock_append', h₃, Option.bind_some, h₄], hD, hS, ?_, ?_,
+    by rw [rd₄, rd₃, rd₂, rd₁], by rw [wr₄, wr₃, wr₂, wr₁], ?_, ?_⟩
   · intro kv hkv
     have := k₄ kv.1 (List.mem_append_left _ (List.mem_map_of_mem hkv)) (masks_ok s₃ hm₃ kv hkv).1
     simp only [layerCfg] at this
@@ -612,12 +632,55 @@ theorem round_ok {off d : Nat}
       simp only [slotRegion, layerCfg]; rw [b₂]
     obtain e₃ : slotRegion layerCfg s₃ = slotRegion layerCfg s := by
       simp only [slotRegion, layerCfg]; rw [b₃, b₂]
-    refine f₁.trans ((f₂.sub fun r hr => ⟨_, List.mem_singleton_self _, ?_⟩).trans
-      ((e₂ ▸ f₃).trans (e₃ ▸ f₄)))
-    simp only [List.mem_singleton] at hr; subst hr
-    simp only [slotRegion, sboxCfg, layerCfg]
-    rw [o₁ _ (by rcases hoff with rfl | rfl <;> decide +kernel)]
-    exact Region.sub_prefix (by simp [keySlot])
+    have sub : ∀ {l : List Region} {m m' : Mem}, Frame l m m' → (∀ r ∈ l, r = slotRegion layerCfg s) →
+        Frame ([slotRegion layerCfg s] ++ Rg) m m' := fun f h => f.sub fun r hr =>
+      ⟨_, List.mem_cons_self, by rw [h r hr]; exact fun _ h => h⟩
+    refine (sub f₁ fun r hr => by simpa using hr).trans ((f₂.sub fun r hr => ?_).trans
+      ((sub f₃ fun r hr => by rw [← e₂]; simpa using hr).trans (sub f₄ fun r hr => by rw [← e₃]; simpa using hr)))
+    rcases List.mem_append.mp hr with hr | hr
+    · simp only [List.mem_singleton] at hr; subst hr
+      refine ⟨_, List.mem_cons_self, ?_⟩
+      simp only [slotRegion, sboxCfg, layerCfg]
+      rw [o₁ _ (by rcases hoff with rfl | rfl <;> decide +kernel)]
+      exact Region.sub_prefix (by simp [keySlot])
+    · exact ⟨r, List.mem_append_right _ hr, fun _ h => h⟩
+
+theorem runBlock_of_wp {is : List Instr} {s : State} {Q : State → Prop} (h : WP isa (.block is) s Q) :
+    ∃ s', runBlock isa is s = some s' ∧ Q s' := by
+  induction is generalizing s with
+  | nil => exact ⟨s, rfl, WP.block_nil_iff.mp h⟩
+  | cons i is ih =>
+    obtain ⟨s₁, h₁, h'⟩ := WP.block_cons_iff.mp h
+    obtain ⟨s', h₂, hq⟩ := ih h'
+    exact ⟨s', by rw [show runBlock isa (i :: is) s = (isa.exec i s).bind (runBlock isa is) from rfl, h₁,
+      Option.bind_some, h₂], hq⟩
+
+/-- A round, with the subkey at word `off` of `kp` and the other half at slot `d`. -/
+theorem round_ok {off d : Nat}
+    (hkc : check (lanes 64 12) layerCfg (linExt 8) (keyXor off ++ inSel) keyInEnv
+      (linPostG 12 (qOuts (keyInG off)) [] (maskSlots ++ halvesIns.map (·.1)) keyInEnv) = true)
+    (hfc : check (lanes 64 12) layerCfg (linExt 24) (feistel d) bothEnv
+      (linPostG 12 (qOuts (feistelG d)) ((List.range 8).map fun j => (d + j, feistelG d j))
+        (feistelKeep d) bothEnv) = true)
+    (hoff : off = 0 ∨ off = 8) (hd : d = d1Slot ∨ d = d2Slot)
+    {s : State} (hok : Ok layerCfg s) (hm : MasksOk s) {d1 d2 : Nat → BitVec 64} {k : BitVec 64}
+    (hQ : HalfRel (Qs s) d1) (hK : HalfRel (fun j => keyW s (off + j)) fun _ => k)
+    (hR : HalfRel (fun j => slotW s (d + j)) d2) :
+    ∃ s', runBlock isa (round off d) s = some s' ∧
+      HalfRel (Qs s') (fun b => d2 b ^^^ Spec.Camellia.f (d1 b) k) ∧
+      HalfRel (fun j => slotW s' (d + j)) (fun b => d2 b ^^^ Spec.Camellia.f (d1 b) k) ∧
+      MasksOk s' ∧ (∀ j < 16, d1Slot + j < d ∨ d + 8 ≤ d1Slot + j →
+        slotW s' (d1Slot + j) = slotW s (d1Slot + j)) ∧
+      s'.rd = s.rd ∧ s'.wr = s.wr ∧ (∀ r, r ∉ sboxWrites → s'.gpr r = s.gpr r) ∧
+      Frame [slotRegion layerCfg s] s.mem s'.mem := by
+  have hw := roundG_wp (.block Impl.Camellia.X86_64.sboxCode) [] hkc hfc hoff hd (fun _ ht _ _ => sbox_step ht)
+    hok hm hQ hK hR
+  obtain ⟨s', h, hq⟩ := runBlock_of_wp (WP.block_append_iff.mpr (WP.mono (WP.seq_iff.mp hw) fun _ h =>
+    WP.block_append_iff.mpr (WP.seq_iff.mp h)))
+  refine ⟨s', ?_, by simpa using hq⟩
+  rw [show round off d = (keyXor off ++ inSel) ++ (Impl.Camellia.X86_64.sboxCode ++
+    ((outSel ++ pLayer) ++ feistel d)) by simp only [round, List.append_assoc]]
+  exact h
 
 end VG.Proof.Camellia.X86_64
 

@@ -28,7 +28,7 @@ open VG.Impl.Scrub.X86_64 (scrubAll)
 
 /-- `Spec.Camellia.expandKeyApi`'s function as emitted. -/
 def expandKey : Prog isa :=
-  scrubAll .sse 0 3216
+  scrubAll .sse 0 3224
     (Impl.StackScratch.X86_64.withStackScratch 3216 .rcx Impl.Camellia.X86_64.expandKey)
 
 /-- `Spec.Camellia.ecbEncryptApi`'s function as emitted. -/
