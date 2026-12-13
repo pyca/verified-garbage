@@ -63,7 +63,7 @@ def Bk (m : Mem) (base : Addr) : Nat := wordsVal m base 1552 6 + P384.HComb.c0
 def accF (m : Mem) (T : Addr) (B h : Nat) : J3 p := (fin m T B h (st0 m T (XB B 2) h)).1
 
 /-- What the comb writes, to the sum. -/
-def combW : List (Nat × Nat) := [(2240, 1056), (3008, 96), (3136, 96), (3296, 240), (3536, 64), (3600, 96), (3696, 64), (3776, 192), (3968, 56), (4096, 3072),
+def combW : List (Nat × Nat) := [(2240, 1056), (3008, 120), (3136, 120), (3296, 240), (3536, 64), (3600, 96), (3696, 64), (3776, 192), (3968, 56), (4096, 3072),
   (7168, 448), (7680, 64), (7936, 8), (8112, 64)]
 
 theorem iter_congr {m m' : Mem} {X h : Nat} (e : ∀ j, tent m T X j = tent m' T X j) :
@@ -109,7 +109,7 @@ theorem comb4_sum {s : State} (hs : Scr s base 8192) (hT : HTab4 base T s) {c : 
     rw [Uac.word (fun w hw => by revert w hw; decide) (by omega)]; exact pa
   have Hc' : ∀ h < 2, Holdsu U8 0 8 (view geo4 base h c) mK0 (vals (st0 s.mem T (XB (Bk s.mem base) 2) h).1 (st0 s.mem T (XB (Bk s.mem base) 2) h).2.1
       (st0 s.mem T (XB (Bk s.mem base) 2) h).2.2) := fun h hh => by
-    have Uc' : Unch base ((6144, 512) :: [(3008, 96), (3136, 96), (3776, 192), (3696, 64)]) b.mem c.mem :=
+    have Uc' : Unch base ((6144, 512) :: [(3008, 120), (3136, 120), (3776, 192), (3696, 64)]) b.mem c.mem :=
       Uc.cover fun w hw => ⟨w, by simp only [midW, List.mem_cons, List.not_mem_nil, or_false] at hw ⊢; rcases hw with h | h | h | h | h <;> simp [h], Nat.le_refl _, Nat.le_refl _⟩
     have H1 := Hc h hh
     rw [tent_unch hT Usb (by decide), show 1 + 1 + 16 * h = 2 + 16 * h by omega] at H1
@@ -186,9 +186,9 @@ theorem xb_bits {B sh c h : Nat} (hc : c < 16) (hh : h < 2) :
     · unfold hTop; rw [XB_bit _ _ (by omega), ite_eq_right (by omega)]
       exact congrArg B.testBit (by omega)
 
-/-- What the table holds: entry `e` of comb `c` is `[hVal 6 4 c e]P`. -/
+/-- What the table holds, by columns: entry `e` of comb `c` is `[hVal 6 4 c e]P`. -/
 def TabRep (m : Mem) (T : Addr) (P : Spec.Weierstrass.Point Cv) : Prop :=
-  ∀ c < 16, ∀ e < 32, Rep Cv (Fin.ofNat p (wordsVal m T (3072 * c + 96 * e) 6)) (Fin.ofNat p (wordsVal m T (3072 * c + 96 * e + 48) 6)) 1 (zmul (hVal 6 4 c e) P)
+  ∀ c < 16, ∀ e < 32, Rep Cv (Fin.ofNat p (colsVal m T (3072 * c + 8 * e) 6)) (Fin.ofNat p (colsVal m T (3072 * c + 8 * e + 1536) 6)) 1 (zmul (hVal 6 4 c e) P)
 
 /-- A half's entry of comb `c`: the digit of round `sh + h`. -/
 theorem tent_rep {m : Mem} (hent : TabRep m T P) {B sh c h : Nat} (hc : c < 16) (hh : h < 2) :

@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.Fe48.X86_64.P384HComb
 public import VerifiedGarbage.Impl.Fe48.X86_64.P384Mul8n
+public import VerifiedGarbage.Impl.Fe48.X86_64.P384SelKfrt
 
 /-!
 # P-384 on x86-64 with AVX512_IFMA: `[k]G` by the signed comb of four rounds
@@ -170,10 +171,7 @@ def table4 : List Instr :=
 
 /-- The entry of digit `rbx` to `en` (`x`, then `y` not negated), `r9` all ones if its top tooth is clear (it is negated). -/
 def selBody (en : Nat) : Prog isa :=
-  .seq (.block (K4.hsignMask 4 0 ++ ([.mov .r9 (.reg .rcx)] : List Instr) ++ K4.hdigit 4 0 ++ index ++ table4)) <|
-  .seq (rowsN 5 1 3 E2) <|
-  .block (([.mov .rdx (.reg .rdi), .alu .add .rdx (.imm (BitVec.ofNat 32 E2))] : List Instr) ++
-    ([32, 0].flatMap fun c => tree 96 10 1 c 0 ++ ([.vmovdqu32Store (sc (en + c)) .xmm0] : List Instr)) ++ ([.vop .vzeroupper] : List Instr))
+  .seq (.block (K4.hsignMask 4 0 ++ ([.mov .r9 (.reg .rcx)] : List Instr) ++ K4.hdigit 4 0 ++ index ++ table4)) (.block (P384.SelKfrt.selK en))
 
 /-- The entry of the first accumulator's digit. -/
 def sel : Prog isa := .call "vg_p384_hcomb_sel_ifma" (selBody EN4)

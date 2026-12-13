@@ -194,29 +194,30 @@ variable {base T : Addr}
 
 /-- The entry of digit `j`, from the table at `T`, `y` negated if its top tooth is clear. -/
 def tent (m : Mem) (T : Addr) (X j : Nat) : Fin p × Fin p :=
-  (Fin.ofNat p (wordsVal m T (3072 * (j % 16) + 96 * hIdx X 6 4 j 0) 6),
-    sgn (!hTop X 6 4 j 0) (Fin.ofNat p (wordsVal m T (3072 * (j % 16) + 96 * hIdx X 6 4 j 0 + 48) 6)))
+  (Fin.ofNat p (colsVal m T (3072 * (j % 16) + 8 * hIdx X 6 4 j 0) 6),
+    sgn (!hTop X 6 4 j 0) (Fin.ofNat p (colsVal m T (3072 * (j % 16) + 8 * hIdx X 6 4 j 0 + 1536) 6)))
 
 /-- The registers `mid` changes (`rbx` back to what it was). -/
 def midR : List Reg := [.rax, .rcx, .rdx, .r8, .r9, .r11, .r12, .r13, .rbx]
 /-- The memory it writes. -/
-def midW : List (Nat × Nat) := [(3008, 96), (3136, 96), (3776, 192), (3696, 64), (6144, 512)]
+def midW : List (Nat × Nat) := [(3008, 120), (3136, 120), (3776, 192), (3696, 64), (6144, 512)]
 
 theorem tent_eq {m : Mem} {en : Nat} {X j : Nat} {mT : Mem}
-    (h : ∀ i < 12, word m base (en + 8 * i) = mT.readW (T + BitVec.ofNat 64 (3072 * (j % 16) + 96 * hIdx X 6 4 j 0 + 8 * i)) 64) (b : Bool) (hb : b = !hTop X 6 4 j 0) :
+    (h : ∀ i < 12, word m base (en + 8 * i) = mT.readW (T + BitVec.ofNat 64 (3072 * (j % 16) + 256 * i + 8 * hIdx X 6 4 j 0)) 64) (b : Bool) (hb : b = !hTop X 6 4 j 0) :
     (Fin.ofNat p (wordsVal m (base + BitVec.ofNat 64 en) 0 6), sgn b (Fin.ofNat p (wordsVal m (base + BitVec.ofNat 64 en) 48 6))) = tent mT T X j := by
   subst hb
   unfold tent
-  rw [words_eq (m' := mT) (B' := T) 6 0 (3072 * (j % 16) + 96 * hIdx X 6 4 j 0) fun i hi => by
-      rw [Mont.word, Mont.word, off, off, Offset.add_add, Nat.zero_add]; exact h i (by omega),
-    words_eq (m' := mT) (B' := T) 6 48 (3072 * (j % 16) + 96 * hIdx X 6 4 j 0 + 48) fun i hi => by
-      rw [Mont.word, Mont.word, off, off, Offset.add_add, show 3072 * (j % 16) + 96 * hIdx X 6 4 j 0 + 48 + 8 * i = 3072 * (j % 16) + 96 * hIdx X 6 4 j 0 + 8 * (6 + i) by omega]
+  rw [words_cols (m' := mT) (T := T) 6 0 (3072 * (j % 16) + 8 * hIdx X 6 4 j 0) fun i hi => by
+      rw [Mont.word, off, Offset.add_add, Nat.zero_add, show 3072 * (j % 16) + 8 * hIdx X 6 4 j 0 + 256 * i = 3072 * (j % 16) + 256 * i + 8 * hIdx X 6 4 j 0 by omega]
+      exact h i (by omega),
+    words_cols (m' := mT) (T := T) 6 48 (3072 * (j % 16) + 8 * hIdx X 6 4 j 0 + 1536) fun i hi => by
+      rw [Mont.word, off, Offset.add_add, show 3072 * (j % 16) + 8 * hIdx X 6 4 j 0 + 1536 + 256 * i = 3072 * (j % 16) + 256 * (6 + i) + 8 * hIdx X 6 4 j 0 by omega]
       have := h (6 + i) (by omega)
       rw [show en + 8 * (6 + i) = en + (48 + 8 * i) by omega] at this
       exact this]
 
 /-- What `selPair` writes before its pair conversion. -/
-def pre4 : List (Nat × Nat) := [(3008, 96), (3136, 96), (3776, 192), (3696, 64)]
+def pre4 : List (Nat × Nat) := [(3008, 120), (3136, 120), (3776, 192), (3696, 64)]
 /-- What it writes. -/
 def pW (f : Nat) : List (Nat × Nat) := pre4 ++ [(4096 + 512 * f, 512)]
 
@@ -242,7 +243,7 @@ theorem selPair_ok {X : Nat} {s : State} (hs : Scr s base 8192) (h10 : s.gpr .r1
   have ha := hs
   -- the first entry
   refine WP.seq (WP.mono_syms (selBody_ok ha (T := T) (X := X) hT hB
-    (en := EN4) (Or.inl (by decide)) (by decide) (j := j) (by omega) hb) fun b ⟨kb, ub, b12, b9, sb, wb⟩ sb' => ?_)
+    (en := EN4) (by decide) (j := j) (by omega) hb) fun b ⟨kb, ub, b12, b9, sb, wb⟩ sb' => ?_)
   have hb' := ha.of_keepRegs kb (by decide)
   -- its sign, and rbx + 16
   refine WP.seq ?_
@@ -256,7 +257,7 @@ theorem selPair_ok {X : Nat} {s : State} (hs : Scr s base 8192) (h10 : s.gpr .r1
   refine WP.mono_syms (addRbx_ok c' (c := 16) (by decide) cbx) fun d ⟨⟨db, dm⟩, kd⟩ sd => ?_
   have hd := hc'.of_keepRegs kd (by decide)
   -- what the second selection reads
-  have Ubd : Unch base [(EN4, 96), (3776, 192), (SG4 + 8, 8)] s.mem d.mem := by
+  have Ubd : Unch base [(EN4, 120), (SG4 + 8, 8)] s.mem d.mem := by
     rw [dm, cm]; exact ub.trans uc
   have Td : HTab4 base T d := ⟨by rw [sd, sc', sc, sb']; exact hT.sym,
     by rw [kd.rd, kd.wr, kc'.rd, kc'.wr, kc.rd, kc.wr, kb.rd, kb.wr]; exact hT.rd, hT.far⟩
@@ -264,9 +265,9 @@ theorem selPair_ok {X : Nat} {s : State} (hs : Scr s base 8192) (h10 : s.gpr .r1
     rw [Ubd _ fun w hw => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
       rw [Wide.ofs_off' base (by omega)]
-      rcases hw with rfl | rfl | rfl <;> (dsimp only [SG4, EN4]; omega)]
+      rcases hw with rfl | rfl <;> (dsimp only [SG4, EN4]; omega)]
     exact hB q hq
-  refine WP.seq (WP.mono_syms (selBody_ok hd Td Bd (en := EN24) (Or.inl (by decide)) (by decide) (j := j + 16) (by omega) (by rw [db])) fun e ⟨ke, ue, e12, e9, se, we⟩ se' => ?_)
+  refine WP.seq (WP.mono_syms (selBody_ok hd Td Bd (en := EN24) (by decide) (j := j + 16) (by omega) (by rw [db])) fun e ⟨ke, ue, e12, e9, se, we⟩ se' => ?_)
   have he := hd.of_keepRegs ke (by decide)
   rw [show ([.store (at_ .rdi (SG4 + 40)) .r9, .alu .sub .rbx (.imm (BitVec.ofNat 32 cc))] : List Instr) ++ pairCT f =
     [.store (at_ .rdi (SG4 + 40)) .r9] ++ ([.alu .sub .rbx (.imm (BitVec.ofNat 32 cc))] ++ pairCT f) from rfl, WP.block_append_iff]
@@ -281,17 +282,15 @@ theorem selPair_ok {X : Nat} {s : State} (hs : Scr s base 8192) (h10 : s.gpr .r1
     rw [gm]
     refine ((((Ubd.trans ue).trans uf)).cover fun w hw => ?_)
     simp only [List.mem_cons, List.not_mem_nil, or_false, List.cons_append, List.nil_append] at hw
-    rcases hw with rfl | rfl | rfl | rfl | rfl | rfl
-    · exact ⟨(3136, 96), by simp [pre4], by simp [EN4], by simp [EN4]⟩
-    · exact ⟨(3776, 192), by simp [pre4], Nat.le_refl _, Nat.le_refl _⟩
+    rcases hw with rfl | rfl | rfl | rfl
+    · exact ⟨(3136, 120), by simp [pre4], by simp [EN4], by simp [EN4]⟩
     · exact ⟨(3696, 64), by simp [pre4], by simp [SG4], by simp [SG4]⟩
-    · exact ⟨(3008, 96), by simp [pre4], by simp [EN24], by simp [EN24]⟩
-    · exact ⟨(3776, 192), by simp [pre4], Nat.le_refl _, Nat.le_refl _⟩
+    · exact ⟨(3008, 120), by simp [pre4], by simp [EN24], by simp [EN24]⟩
     · exact ⟨(3696, 64), by simp [pre4], by simp [SG4], by simp [SG4]⟩
   have kg0 : KeepRegs midR s g := (((((kb.mono (by decide)).trans (kc.mono (by decide))).trans (kc'.mono (by decide))).trans
     (kd.mono (by decide))).trans (ke.mono (by decide))).trans ((kf.mono (by decide)).trans (kg.mono (by decide)))
   have g10 : g.gpr .r10 = base + BitVec.ofNat 64 3296 := by rw [kg0.gpr _ (by decide)]; exact h10
-  have rdS (dd : Nat) (hd1 : dd + 8 ≤ 3008 ∨ 3104 ≤ dd) (hd2 : dd + 8 ≤ 3136 ∨ 3232 ≤ dd) (hd3 : dd + 8 ≤ 3696 ∨ 3760 ≤ dd) (hd4 : dd + 8 ≤ 3776 ∨ 3968 ≤ dd)
+  have rdS (dd : Nat) (hd1 : dd + 8 ≤ 3008 ∨ 3128 ≤ dd) (hd2 : dd + 8 ≤ 3136 ∨ 3256 ≤ dd) (hd3 : dd + 8 ≤ 3696 ∨ 3760 ≤ dd) (hd4 : dd + 8 ≤ 3776 ∨ 3968 ≤ dd)
       (hd6 : dd + 8 ≤ 8192) :
       g.mem.readW (base + BitVec.ofNat 64 dd) 64 = s.mem.readW (base + BitVec.ofNat 64 dd) 64 :=
     Usg.word (d := dd) (fun w hw => by simp only [pre4, List.mem_cons, List.not_mem_nil, or_false] at hw; rcases hw with rfl | rfl | rfl | rfl <;> (dsimp only; omega)) (by omega)
@@ -493,7 +492,7 @@ theorem Fr.syms {s t : State} (f : Wide.Fr geo4 base s t) : t.syms = s.syms := b
 /-- The registers a step changes. -/
 def stepR : List Reg := [.rax, .rcx, .rdx, .r8, .r9, .r11, .r12, .r13, .r14, .r15, .rbx]
 /-- The memory it writes. -/
-def stepW : List (Nat × Nat) := [(3008, 96), (3136, 96), (3536, 64), (3696, 64), (3776, 192), (4096, 3072)]
+def stepW : List (Nat × Nat) := [(3008, 120), (3136, 120), (3536, 64), (3696, 64), (3776, 192), (4096, 3072)]
 
 /-- The state of a half after a step. -/
 def nxt (A : OddComb.J3 p) (e : Fin p × Fin p) : OddComb.J3 p := A.next (A.Z * A.Z * A.Z * e.2 - A.Y) (A.Z * A.Z * e.1 - A.X)
@@ -535,8 +534,8 @@ theorem tent_unch {X : Nat} {s : State} (hT : HTab4 base T s) {m : Mem} {W : Lis
   have hj := Nat.mod_lt j (show 16 > 0 by decide)
   have he := hIdx_lt X 6 4 j 0
   unfold tent
-  rw [words_eq (m' := s.mem) (B' := T) 6 _ _ fun i hi => hT.far.word hU hW (by omega),
-    words_eq (m' := s.mem) (B' := T) 6 (3072 * (j % 16) + 96 * hIdx X 6 4 j 0 + 48) _ fun i hi => hT.far.word hU hW (by omega)]
+  rw [colsVal_congr (m := s.mem) (m' := m) 6 _ fun i hi => hT.far.word hU hW (by omega),
+    colsVal_congr (m := s.mem) (m' := m) 6 (3072 * (j % 16) + 8 * hIdx X 6 4 j 0 + 1536) fun i hi => hT.far.word hU hW (by omega)]
 
 theorem step4_ok {X : Nat} {s : State} (I : SInv base T X s) {i : Nat} (hi : i < 16) (hb : s.gpr .rbx = BitVec.ofNat 64 i)
     {A : Nat → OddComb.J3 p} {e n : Nat → Fin p × Fin p} (hH : ∀ h < 2, Holdsu U8 0 8 (view geo4 base h s) mK0 (vals (A h) (e h) (n h))) :
@@ -612,13 +611,13 @@ theorem step4_ok {X : Nat} {s : State} (I : SInv base T X s) {i : Nat} (hi : i <
         rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl
         · exact ⟨(3536, 64), by simp [stepW], Nat.le_refl _, Nat.le_refl _⟩
         · exact ⟨(4096, 3072), by simp [stepW], Nat.le_refl _, Nat.le_refl _⟩
-        · exact ⟨(3008, 96), by simp [stepW], Nat.le_refl _, Nat.le_refl _⟩
-        · exact ⟨(3136, 96), by simp [stepW], Nat.le_refl _, Nat.le_refl _⟩
+        · exact ⟨(3008, 120), by simp [stepW], Nat.le_refl _, Nat.le_refl _⟩
+        · exact ⟨(3136, 120), by simp [stepW], Nat.le_refl _, Nat.le_refl _⟩
         · exact ⟨(3776, 192), by simp [stepW], Nat.le_refl _, Nat.le_refl _⟩
         · exact ⟨(3696, 64), by simp [stepW], Nat.le_refl _, Nat.le_refl _⟩
         · exact ⟨(4096, 3072), by simp [stepW], by decide, by decide⟩
       · simp only [hl, ↓reduceIte]
-        have Ud' : Unch base ((6144, 512) :: [(3008, 96), (3136, 96), (3776, 192), (3696, 64)]) c.mem d.mem :=
+        have Ud' : Unch base ((6144, 512) :: [(3008, 120), (3136, 120), (3776, 192), (3696, 64)]) c.mem d.mem :=
           Ud.cover fun w hw => ⟨w, by simp only [midW, List.mem_cons, List.not_mem_nil, or_false] at hw ⊢; rcases hw with h | h | h | h | h <;> simp [h], Nat.le_refl _, Nat.le_refl _⟩
         have V := view_unch_sn Ud' (by decide) hh
         refine holdsu_ext2 (K := mKA) (holdsu_keep (s := view geo4 base h c) (t := view geo4 base h d) (show c.gpr .rdi = base from hrd kc0)
@@ -850,7 +849,7 @@ theorem mov2_ok (s : State) : WP isa (.block [.mov .r15 (.reg .r13), .mov .r14 (
   xrun []
 
 /-- What the set-up writes. -/
-def setW : List (Nat × Nat) := [(3008, 96), (3136, 96), (3696, 64), (3776, 192), (4096, 3072)]
+def setW : List (Nat × Nat) := [(3008, 120), (3136, 120), (3696, 64), (3776, 192), (4096, 3072)]
 
 theorem RhoM.next {L : Nat → Nat} {m m' : Mem} (h : Wide.RhoM 8 8112 L base m) {W : List (Nat × Nat)} (hU : Unch base W m m')
     (hW : ∀ w ∈ W, w.1 + w.2 ≤ 8112) : Wide.RhoM 8 8112 L base m' := fun i hi => by
@@ -884,7 +883,7 @@ theorem set4_ok {X : Nat} {s : State} (r : Rd4 base s) (hT : HTab4 base T s) (hB
   refine WP.seq (WP.mono_syms (selPair_ok (X := X) (T := T) Rb.scr Rb.r10 Tb Bb (f := SE) (cc := 16) (j := 1) (by decide) (by decide) (by decide) bb (kw_mask Rb) (kw_masks Rb)
     fun k hk h1 h5 => by rw [bm, asg k hk, ite_eq_right h1, ite_eq_right h5]) fun c ⟨kc, cb, Uc, sc, c13, c12, csg, Hc⟩ sc' => ?_)
   have Rc : Rd4 base c := Rb.next kc (by decide) Uc (by decide)
-  have Ubc : Unch base [(3008, 96), (3136, 96), (3776, 192), (3696, 64), (4096, 512), (5632, 512)] s.mem c.mem :=
+  have Ubc : Unch base [(3008, 120), (3136, 120), (3776, 192), (3696, 64), (4096, 512), (5632, 512)] s.mem c.mem :=
     (Ub.trans Uc).cover fun w hw => ⟨w, by
       simp only [pW, pre4, Impl.Fe48.X86_64.SE, Impl.Fe48.X86_64.ST, List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hw ⊢
       rcases hw with ((h | h | h | h) | h) | ((h | h | h | h) | h) <;> simp [h], Nat.le_refl _, Nat.le_refl _⟩
@@ -917,8 +916,8 @@ theorem set4_ok {X : Nat} {s : State} (r : Rd4 base s) (hT : HTab4 base T s) (hB
   have Ust : Unch base setW s.mem t.mem := (Ubc.trans Udt).cover fun w hw => by
     simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hw
     rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    · exact ⟨(3008, 96), by simp [setW], Nat.le_refl _, Nat.le_refl _⟩
-    · exact ⟨(3136, 96), by simp [setW], Nat.le_refl _, Nat.le_refl _⟩
+    · exact ⟨(3008, 120), by simp [setW], Nat.le_refl _, Nat.le_refl _⟩
+    · exact ⟨(3136, 120), by simp [setW], Nat.le_refl _, Nat.le_refl _⟩
     · exact ⟨(3776, 192), by simp [setW], Nat.le_refl _, Nat.le_refl _⟩
     · exact ⟨(3696, 64), by simp [setW], Nat.le_refl _, Nat.le_refl _⟩
     · exact ⟨(4096, 3072), by simp [setW], by decide, by decide⟩
@@ -1017,7 +1016,7 @@ theorem rbx0_ok (s : State) : WP isa (.block [.mov32 .rbx (.imm 0)]) s fun t => 
   xrun []
 
 /-- What the phase between the passes writes. -/
-def quadW : List (Nat × Nat) := [(2240, 768), (3008, 96), (3136, 96), (3696, 64), (3776, 192), (4096, 3072)]
+def quadW : List (Nat × Nat) := [(2240, 768), (3008, 120), (3136, 120), (3696, 64), (3776, 192), (4096, 3072)]
 
 theorem quadPhase_ok {X B : Nat} {s : State} (I : SInv base T X s) (h2 : Bits2 B base s.mem) (hz : Wide.Mks geo4 base (fun _ => false) s.mem)
     {A : Nat → OddComb.J3 p} {e n : Nat → Fin p × Fin p} (hH : ∀ h < 2, Holdsu U8 0 8 (view geo4 base h s) mK0 (vals (A h) (e h) (n h))) :
@@ -1103,9 +1102,9 @@ theorem quadPhase_ok {X B : Nat} {s : State} (I : SInv base T X s) (h2 : Bits2 B
   have He' : ∀ h < 2, Holdsu U8 0 8 (view geo4 base h u) (qKA ++ sn2) (ext2 (nseqX (fun i => [(tent s.mem T (XB B 0) (16 * h)).1, (tent s.mem T (XB B 0) (16 * h)).2,
       (A h).Z * (A h).Z, (A h).Z * (A h).Z * (A h).Z, (A h).Y, (A h).X].getD i 0) qBA) 8
       (tent s.mem T (XB B 0) (1 + 16 * h)).1 (tent s.mem T (XB B 0) (1 + 16 * h)).2) := fun h hh => by
-    have mW : ∀ w ∈ midW, w ∈ (6144, 512) :: [(3008, 96), (3136, 96), (3776, 192), (3696, 64)] := fun w hw => by
+    have mW : ∀ w ∈ midW, w ∈ (6144, 512) :: [(3008, 120), (3136, 120), (3776, 192), (3696, 64)] := fun w hw => by
       simp only [midW, List.mem_cons, List.not_mem_nil, or_false] at hw ⊢; rcases hw with h | h | h | h | h <;> simp [h]
-    have Ue' : Unch base ((6144, 512) :: [(3008, 96), (3136, 96), (3776, 192), (3696, 64)]) d.mem u.mem := Ue.cover fun w hw => ⟨w, mW w hw, Nat.le_refl _, Nat.le_refl _⟩
+    have Ue' : Unch base ((6144, 512) :: [(3008, 120), (3136, 120), (3776, 192), (3696, 64)]) d.mem u.mem := Ue.cover fun w hw => ⟨w, mW w hw, Nat.le_refl _, Nat.le_refl _⟩
     refine holdsu_ext2 (K := qKA) (holdsu_keep (s := view geo4 base h d) (t := view geo4 base h u) (show d.gpr .rdi = base from Rd.scr.rdi)
       (show u.gpr .rdi = base from Re.scr.rdi) (view_unch_sn Ue' (by decide) hh) (lo := 168) (hi := 192) (by decide) (by decide) (by decide) (Hd h hh)) ?_
     have := He h hh
@@ -1215,7 +1214,7 @@ theorem iter_mem {m m' : Mem} {X : Nat} (h : ∀ j, tent m T X j = tent m' T X j
     unfold stp; rw [h]
 
 /-- What the passes write. -/
-def passW : List (Nat × Nat) := [(2240, 768), (3008, 96), (3136, 96), (3536, 64), (3696, 64), (3776, 192), (4096, 3072), (7936, 8)]
+def passW : List (Nat × Nat) := [(2240, 768), (3008, 120), (3136, 120), (3536, 64), (3696, 64), (3776, 192), (4096, 3072), (7936, 8)]
 
 /-- A half's state at the start of the second pass. -/
 def st2 (m : Mem) (T : Addr) (B h : Nat) (st : OddComb.J3 p × (Fin p × Fin p) × (Fin p × Fin p)) : OddComb.J3 p × (Fin p × Fin p) × (Fin p × Fin p) :=
