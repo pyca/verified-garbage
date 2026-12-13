@@ -88,13 +88,18 @@ def groups (unified : Bool) (crypt4 : Prog isa) : Prog isa :=
       (.ite (.zero t0) (.loop (blockGroup (some true) crypt4) (.nonzero .a4))
         (.loop (blockGroup (some false) crypt4) (.nonzero .a4)))
 
+/-- The return address into `a2` across the groups, where `crypt4` is a call
+(`call`), which writes `ra`; `a2` is free once the round keys are made. -/
+def raKeep (call : Bool) : List Instr := if call then [movR .a2 .ra] else []
+def raBack (call : Bool) : List Instr := if call then [movR .ra .a2] else []
+
 /-- The whole function, around `crypt4`. -/
-def blocks (unified : Bool) (crypt4 : Prog isa) : Prog isa :=
+def blocks (unified : Bool) (crypt4 : Prog isa) (call : Bool := false) : Prog isa :=
   .seq (.block (blocksSetup ++ roundSb ++ saveRegs ++ maskInit ++ keySetup))
     (.seq (.loop (fkBodyWith unified) (.nonzero .a1))
-      (.seq (.block keyDone)
+      (.seq (.block (keyDone ++ raKeep call))
         (.seq (.ite (.zero .a4) (.block []) (groups unified crypt4))
-          (.block restoreRegs))))
+          (.block (raBack call ++ restoreRegs)))))
 
 /-- An odd round of the inverse cipher, from form 0 to form 1, and an even
 one, back, with `kp` at the previous round key. -/
@@ -113,7 +118,11 @@ def decrypt4 : Prog isa :=
     (.seq (.loop (.block (invRoundA ++ invRoundB ++ [.sub t0 kp .a0, .addi t0 t0 (-128)])) (.nonzero t0))
       (.block (invRoundA ++ invLastFx ++ fromBs)))
 
+/-- The four-block inverse cipher as an internal function, which the modes
+that decrypt call. -/
+def decrypt4Call : Prog isa := .call "vg_aes_decrypt4" decrypt4
+
 def encryptBlocks : Prog isa := blocks true encrypt4
-def decryptBlocks : Prog isa := blocks false decrypt4
+def decryptBlocks : Prog isa := blocks false decrypt4Call true
 
 end VG.Impl.Aes.RISCV64

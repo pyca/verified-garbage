@@ -9,6 +9,8 @@ import VerifiedGarbage.Proof.Framework.RISCV64.Exec
 import VerifiedGarbage.Proof.Framework.RISCV64.Spill
 import VerifiedGarbage.Proof.Framework.RegionsSub
 import VerifiedGarbage.Proof.Framework.RISCV64.Align
+import VerifiedGarbage.Proof.Framework.RISCV64.Call
+import VerifiedGarbage.Proof.Framework.RISCV64.Inline
 public import VerifiedGarbage.Proof.Aes.RISCV64.Common
 
 /-!
@@ -92,10 +94,64 @@ theorem statesAt_of_ecbInv {m₀ m : Mem} {D : Addr} {n : Nat} {F : Nat → Spec
 and the key loop's. -/
 theorem notKeyWrites : ∀ r ∈ [Reg.ra, .a3, .a4, .a5], r ∉ keyWrites := by decide
 
-theorem correct_blocks {unified : Bool} {crypt4 : Prog isa} {f : Nat → List Byte → Spec.Aes.State → Spec.Aes.State}
-    (hcr : CryptOk crypt4 f) {s₀ : State}
+/-- `vg_aes_decrypt4`, called: the inverse cipher on the four blocks, writing
+`ra` besides what it writes inline. -/
+theorem decrypt4Call_cryptOk : CryptOkK .a2 decrypt4Call Spec.Aes.invCipher := by
+  intro s X R w S hp hin
+  have onEntry : EncPre s.callEntry X R w := ⟨hp.scr.congr rfl rfl, hp.masks, hp.rounds, hp.k0, hp.keys⟩
+  have octets : InRel (Q s.callEntry) S := by
+    have eq : Q s.callEntry = Q s := by
+      funext j
+      apply State.callEntry_gpr
+      unfold q
+      split <;> decide
+    rwa [eq]
+  obtain ⟨tr, t, run, ctx, out⟩ := decrypt4_ok onEntry octets
+  have retOk : isa.ret s.callEntry t = some t := by
+    change ret s.callEntry t = some t
+    simp only [ret, ctx.keep .ra (by decide) (by decide), ite_true]
+  refine ⟨_, t, .call (call_callEntry s) run retOk, ⟨ctx.rd, ctx.wr, ctx.sp, ?_, ctx.frame⟩, out⟩
+  intro r hs hk hra
+  have hra' : r ≠ .ra := by
+    rcases hra with h | h
+    · exact h
+    · exact absurd h (by decide)
+  refine (ctx.keep r hs hk).trans (State.callEntry_gpr s ?_)
+  intro bad
+  simp only [linkRegs, List.mem_cons, List.not_mem_nil, or_false] at bad
+  rcases bad with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  · exact hra' rfl
+  all_goals exact hs (by decide)
+
+/-- The register the groups keep the return address in. -/
+abbrev raReg (call : Bool) : Reg := if call then .a2 else .ra
+
+theorem raReg_ok (call : Bool) : raReg call ∉ sboxWrites ∧ raReg call ≠ kp ∧ raReg call ≠ .a3 ∧ raReg call ≠ .a4 := by
+  cases call <;> decide
+
+/-- `raKeep`: the return address into `a2` where `call`. -/
+theorem raKeep_wp {call : Bool} {s : State} {P : State → Prop}
+    (k : ∀ s', (∀ r, r ≠ .a2 → s'.gpr r = s.gpr r) → s'.gpr (raReg call) = s.gpr .ra → s'.mem = s.mem →
+      s'.rd = s.rd → s'.wr = s.wr → s'.sp = s.sp → P s') :
+    WP isa (.block (raKeep call)) s P := by
+  cases call
+  · exact WP.block_nil (k s (fun _ _ => rfl) rfl rfl rfl rfl rfl)
+  · exact wp_mv fun s' u => WP.block_nil (k s' (fun r h => u.other r h) u.gpr u.mem u.rd u.wr u.sp)
+
+/-- `raBack`: the return address back from `a2` where `call`. -/
+theorem raBack_wp {call : Bool} {s : State} {P : State → Prop}
+    (k : ∀ s', (∀ r, r ≠ .ra → s'.gpr r = s.gpr r) → s'.gpr .ra = s.gpr (raReg call) → s'.mem = s.mem →
+      s'.rd = s.rd → s'.wr = s.wr → s'.sp = s.sp → P s') :
+    WP isa (.block (raBack call)) s P := by
+  cases call
+  · exact WP.block_nil (k s (fun _ _ => rfl) rfl rfl rfl rfl rfl)
+  · exact wp_mv fun s' u => WP.block_nil (k s' (fun r h => u.other r h) u.gpr u.mem u.rd u.wr u.sp)
+
+theorem correct_blocks {unified call : Bool} {crypt4 : Prog isa}
+    {f : Nat → List Byte → Spec.Aes.State → Spec.Aes.State}
+    (hcr : CryptOkK (raReg call) crypt4 f) {s₀ : State}
     (hp : (Proof.Aes.blocksRISCV64 f).pre s₀) :
-    WP isa (blocks unified crypt4) s₀ fun s' =>
+    WP isa (blocks unified crypt4 call) s₀ fun s' =>
       (∀ r ∈ RISCV64.preserved, s'.gpr r = s₀.gpr r) ∧ s'.gpr .ra = s₀.gpr .ra ∧
         (Proof.Aes.blocksRISCV64 f).post s₀ s' := by
   obtain ⟨hrd, hwr, dSD, dSS, dDS, hwrap, hR⟩ := hp
@@ -192,9 +248,11 @@ theorem correct_blocks {unified : Bool} {crypt4 : Prog isa} {f : Nat → List By
   refine WP.seq (WP.mono (fkLoopWith_ok (wide := unified) hk hi₃) fun s₄ d₄ => ?_)
   refine WP.seq ?_
   unfold keyDone
-  refine wp_addi (imm := 64) (by decide) fun s₅ u₅ => WP.block_nil ?_
+  rw [List.singleton_append]
+  refine wp_addi (imm := 64) (by decide) fun s₅m u₅ => raKeep_wp fun s₅ ok₅ kr₅ m₅ rd₅ wr₅ sp₅ => ?_
   obtain g₅ : ∀ r ∈ [Reg.ra, .a3, .a4, .a5], s₅.gpr r = s₃.gpr r := fun r hr => by
-    rw [u₅.other r (by simp at hr; rcases hr with rfl | rfl | rfl | rfl <;> decide),
+    rw [ok₅ r (by simp at hr; rcases hr with rfl | rfl | rfl | rfl <;> decide),
+      u₅.other r (by simp at hr; rcases hr with rfl | rfl | rfl | rfl <;> decide),
       d₄.keep r (notKeyWrites r hr)]
   obtain k₃ : ∀ r, r ∉ [t0, t1, .a0, .a1, .a2, .a3, .a4, sb] → s₃.gpr r = s₀.gpr r := by
     intro r hr
@@ -213,18 +271,20 @@ theorem correct_blocks {unified : Bool} {crypt4 : Prog isa} {f : Nat → List By
   obtain ra₅ : s₅.gpr .ra = s₀.gpr .ra := by rw [g₅ _ (by simp), k₃ _ (by decide)]
   obtain hb₅ : s₅.gpr sb = b := by rw [show sb = .a5 from rfl, g₅ _ (by simp)]; exact hb₃
   obtain hK0 : s₅.gpr .a0 = b + BitVec.ofNat 64 (1920 - 64 * R) := by
-    rw [u₅.gpr, d₄.a2]; exact BitVec.sub_add_cancel _ _
-  obtain fK : Frame (kRegions b) s₃.mem s₅.mem := u₅.mem ▸ d₄.frame
+    rw [ok₅ _ (by decide), u₅.gpr, d₄.a2]; exact BitVec.sub_add_cancel _ _
+  obtain fK : Frame (kRegions b) s₃.mem s₅.mem := by rw [m₅, u₅.mem]; exact d₄.frame
+  obtain raK : s₅.gpr (raReg call) = s₀.gpr .ra := by
+    rw [kr₅, u₅.other .ra (by decide), d₄.keep .ra (notKeyWrites .ra (by simp)), k₃ _ (by decide)]
   obtain hs : ESetup s₅ X b D n R w :=
-    { scr := ⟨by rw [u₅.wr, d₄.wr]; exact hscr₃.wr, hb₅⟩
+    { scr := ⟨by rw [wr₅, u₅.wr, d₄.wr]; exact hscr₃.wr, hb₅⟩
       base := hb₅
-      masks := by rw [u₅.mem]; exact masks_kept d₄.frame hk.masks
-      dat := by rw [u₅.wr, d₄.wr, wr₃, wr₃', wr₂', wr₂, wr₁]; exact hwD
+      masks := by rw [m₅, u₅.mem]; exact masks_kept d₄.frame hk.masks
+      dat := by rw [wr₅, u₅.wr, d₄.wr, wr₃, wr₃', wr₂', wr₂, wr₁]; exact hwD
       hn := n16
       sep := dDS
       rounds := hR
       keys := fun j hj => keyRelF_congr (d₄.keys j hj) fun k hk => by
-        rw [u₅.mem, keyAddr, BitVec.add_assoc, ← BitVec.ofNat_add, show 1920 - 64 * R + 64 * j =
+        rw [m₅, u₅.mem, keyAddr, BitVec.add_assoc, ← BitVec.ofNat_add, show 1920 - 64 * R + 64 * j =
           1920 - 64 * (R - j) by omega_arith] }
   obtain dK : ∀ r ∈ kRegions b, Region.Disjoint ⟨D, 16 * n⟩ r := fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -235,26 +295,26 @@ theorem correct_blocks {unified : Bool} {crypt4 : Prog isa} {f : Nat → List By
     ecbInv_frame fK dK n16
       (ecbInv_frame f₀₃ (fun r hr => by simp only [List.mem_singleton] at hr; subst hr; exact dDS)
         n16 fun i hi => by simp)
-  refine WP.seq (WP.mono (Q := EDone f s₀.mem s₅ b D n R w) ?_ fun s₆ gd => ?_)
+  refine WP.seq (WP.mono (Q := EDone f (raReg call) s₀.mem s₅ b D n R w) ?_ fun s₆ gd => ?_)
   · refine WP.ite (decide (n = 0)) (eval_zero_ofNat _ _ (by omega_arith)
       (by rw [a4₅]; simp [n])) (fun h0 => ?_) (fun h0 => ?_)
     · have hn0 : n = 0 := by simpa using h0
       exact WP.block_nil ⟨hb₅, rfl, rfl, rfl, rfl, Frame.refl _ _, fun i hi => by omega_arith⟩
     · have hn0 : n ≠ 0 := by simpa using h0
-      obtain hi₅ : EInv f s₀.mem s₅ b D n R w 0 s₅ :=
+      obtain hi₅ : EInv f (raReg call) s₀.mem s₅ b D n R w 0 s₅ :=
         ⟨by omega_arith, by rw [a3₅]; simp, by rw [a4₅]; simp [n], hb₅, hK0, rfl, rfl, rfl, rfl,
           Frame.refl _ _, data₅⟩
       -- By doublewords if the data is aligned.
       cases unified
       · simp only [groups, Bool.false_eq_true, ↓reduceIte]
         refine WP.seq (wp_andi (imm := 7) (by decide) fun s₆ u₆ => WP.block_nil ?_)
-        obtain hi₆ := hi₅.of_t0 u₆
+        obtain hi₆ := hi₅.of_t0 u₆ (raReg_ok call).1
         obtain ev : isa.eval (.zero t0) s₆ = some (decide (D.toNat % 8 = 0)) := by
           rw [Steps.eval_zero, u₆.gpr, a3₅, and7, Steps.ofNat_beq_zero (by omega_using [])]
         exact WP.ite (decide (D.toNat % 8 = 0)) ev
-          (fun h => ecbGroups_ok hcr hs (fun e => by cases e; simpa using h) hi₆)
-          (fun _ => ecbGroups_ok hcr hs (by simp) hi₆)
-      · exact ecbGroups_ok hcr hs (by simp) hi₅
+          (fun h => ecbGroups_ok hcr (raReg_ok call) hs (fun e => by cases e; simpa using h) hi₆)
+          (fun _ => ecbGroups_ok hcr (raReg_ok call) hs (by simp) hi₆)
+      · exact ecbGroups_ok hcr (raReg_ok call) hs (by simp) hi₅
   -- The epilogue.
   obtain sv : Spill.Saved b s₂.gpr savedOffs s₆.mem := by
     obtain dS : ∀ r ∈ [(⟨b + BitVec.ofNat 64 416, 48⟩ : Region), ⟨b + BitVec.ofNat 64 512, 96⟩],
@@ -276,12 +336,17 @@ theorem correct_blocks {unified : Bool} {crypt4 : Prog isa} {f : Nat → List By
     obtain fK' : Frame (kRegions b) s₃'.mem s₅.mem := fun x hx => (fK x hx).trans (congrFun m₃ x)
     exact ((sv₂.frame_in savedOffs_range fm₃ dS).frame_in savedOffs_range fK' dK').frame_in
       savedOffs_range gd.frame dE
-  obtain hscr₆ : Scr s₆ X 2048 := ⟨by rw [gd.wr, u₅.wr, d₄.wr]; exact hscr₃.wr, by rw [gd.base]⟩
+  obtain hscr₆ : Scr s₆ X 2048 := ⟨by rw [gd.wr, wr₅, u₅.wr, d₄.wr]; exact hscr₃.wr, by rw [gd.base]⟩
+  rw [WP.block_append_iff (M := isa)]
+  refine raBack_wp fun s₆' ok₆ ra₆ m₆ rd₆ wr₆ sp₆ => ?_
+  obtain sv' : Spill.Saved b s₂.gpr savedOffs s₆'.mem := by rw [m₆]; exact sv
+  obtain hscr₆' : Scr s₆' X 2048 := ⟨by rw [wr₆]; exact hscr₆.wr, by rw [ok₆ _ (by decide)]; exact hscr₆.base⟩
+  obtain base₆ : s₆'.gpr sb = b := by rw [ok₆ _ (by decide)]; exact gd.base
   rw [restoreRegs_eq]
-  refine WP.mono (Spill.restore_wp (B := b) (by rw [← hb₂]; exact hscr₂.al) gd.base savedOffs_ho
-    savedOffs_restorable (fun p hp => ⟨_, List.mem_append_right _ hscr₆.wr, by
-      rw [← gd.base]
-      exact hscr₆.contains (by have := savedOffs_range p hp; omega_using [this]) (by decide)⟩) sv)
+  refine WP.mono (Spill.restore_wp (B := b) (by rw [← hb₂]; exact hscr₂.al) base₆ savedOffs_ho
+    savedOffs_restorable (fun p hp => ⟨_, List.mem_append_right _ hscr₆'.wr, by
+      rw [← base₆]
+      exact hscr₆'.contains (by have := savedOffs_range p hp; omega_using [this]) (by decide)⟩) sv')
     fun s₇ rs₇ => ?_
   obtain dR : ∀ r ∈ [(⟨b, 0⟩ : Region)], Region.Disjoint ⟨D, 16 * n⟩ r := fun r hr => by
     simp only [List.mem_singleton] at hr; subst hr
@@ -293,9 +358,9 @@ theorem correct_blocks {unified : Bool} {crypt4 : Prog isa} {f : Nat → List By
       revert hr; revert r; decide
     simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at this
     rw [o₂ r this.2.2.2.2.2.2.2, o₁ r this.2.2.2.2.2.2.2 this.2.2.2.2.2.2.1 this.2.2.2.2.2.1]
-  · rw [rs₇.other _ not_saved_ra, gd.ra, ra₅]
+  · rw [rs₇.other _ not_saved_ra, ra₆, gd.ra, raK]
   · show Spec.Aes.statesAt s₇.mem D n = _
-    rw [rs₇.mem, statesAt_of_ecbInv gd.data]
+    rw [rs₇.mem, m₆, statesAt_of_ecbInv gd.data]
     simp only [Spec.Aes.statesAt, List.map_map]
     rfl
 
