@@ -62,3 +62,7 @@ pub(crate) mod vg_brainpoolp384r1_mul_mod_p;
 #[rustfmt::skip]
 #[path = "internal/vg_brainpoolp384r1_sub_mod_p.rs"]
 pub(crate) mod vg_brainpoolp384r1_sub_mod_p;
+
+#[rustfmt::skip]
+#[path = "internal/vg_window_select_6.rs"]
+pub(crate) mod vg_window_select_6;

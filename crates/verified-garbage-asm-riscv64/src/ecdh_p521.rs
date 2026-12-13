@@ -46,3 +46,7 @@ call {vg_p521_mul_mod_p}
 #[rustfmt::skip]
 #[path = "internal/vg_p521_mul.rs"]
 pub(crate) mod vg_p521_mul;
+
+#[rustfmt::skip]
+#[path = "internal/vg_window_select_9.rs"]
+pub(crate) mod vg_window_select_9;
