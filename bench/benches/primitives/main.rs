@@ -823,7 +823,7 @@ const fn bench_pad() -> usize {
 }
 const BENCH_PAD: usize = bench_pad();
 core::arch::global_asm!(
-    ".pushsection .text.vg_bench_pad,\"ax\",@progbits",
+    ".pushsection .text.vg_bench_pad,\"ax\",%progbits",
     ".globl vg_bench_pad",
     ".p2align 6",
     "vg_bench_pad:",

@@ -524,7 +524,7 @@ def shift_main(args, base, head, shifts):
     binaries = {}
     for side, checkout, bench in (("base", base, head / "bench"), ("head", head, None)):
         crate = stage(checkout, bench)
-        lib = STAGE / "crates/verified-garbage-asm-riscv64/src/lib.rs"
+        lib = STAGE / "crates/verified-garbage-asm-arm/src/lib.rs"
         original = lib.read_text()
         for n in shifts:
             # `d<k>`: no padding, and `k` unrelated modules added to the
@@ -583,7 +583,7 @@ def shift_main(args, base, head, shifts):
         try:
             out = subprocess.run(["nm", str(binaries[key])], capture_output=True, text=True).stdout
             addrs = sorted(l.split()[0][-6:] + " " + l.split()[-1].split("vg_")[-1] for l in out.splitlines()
-                           if re.search(r"vg_(brainpoolp224r1|secp256k1|p384)_(mul|mul_mod_p|window_add)$", l))
+                           if re.search(r"vg_triple_des_(rounds|passes)_(encrypt|decrypt)$", l))
             lines.append(f"{key[0]}+{key[1]}: " + ", ".join(addrs))
         except OSError as e:
             lines.append(f"{key[0]}+{key[1]}: nm failed: {e}")
