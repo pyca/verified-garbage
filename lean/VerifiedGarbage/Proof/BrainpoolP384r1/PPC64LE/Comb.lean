@@ -115,7 +115,7 @@ theorem comb_words_length : brainpoolp384r1CombWords.length = 12288 := by
   rfl
 
 set_option exponentiation.threshold 512 in
-theorem comb_writes_cover : ∀ w ∈ hPrepWf brainpoolp384r1 ++ (brainpoolp384r1.gAt, 16) :: writes brainpoolp384r1Comb,
+theorem comb_writes_cover : ∀ w ∈ hPrepWf brainpoolp384r1 ++ (brainpoolp384r1.gAt, 24) :: writes brainpoolp384r1Comb,
     ∃ v ∈ ladWp (ladderAt brainpoolp384r1 GX GY) ++ genX brainpoolp384r1, v.1 ≤ w.1 ∧ w.1 + w.2 ≤ v.1 + v.2 := by decide
 
 set_option exponentiation.threshold 512 in
@@ -134,14 +134,14 @@ theorem comb_gen_ok (hC : Law Spec.BrainpoolP384r1.curve) {s : State} {base : Ad
     (hd : Region.Disjoint ⟨T, 8 * brainpoolp384r1CombWords.length⟩ ⟨base, 8192⟩)
     {src k : Nat} (hsrc1 : ACC < src) (hsrc2 : src < 45) (hk : sv brainpoolp384r1 base s src = k)
     (hkl : k < 2 ^ (8 * Spec.BrainpoolP384r1.curve.len)) :
-    WP isa (brainpoolp384r1.hGenSG brainpoolp384r1Comb 6 src) s (GeneratorPost brainpoolp384r1 base k (G Spec.BrainpoolP384r1.curve) s) := by
+    WP isa (brainpoolp384r1.hGenSGL brainpoolp384r1Comb 6 src) s (GeneratorPost brainpoolp384r1 base k (G Spec.BrainpoolP384r1.curve) s) := by
   have eC : brainpoolp384r1.C = Spec.BrainpoolP384r1.curve := rfl
   have ht' : TableMem s T (tableWords brainpoolp384r1Comb brainpoolp384r1.C hcomb2) := by
     rw [eC, comb_words_eq]; exact ht
   have hd' : Region.Disjoint ⟨T, 8 * (tableWords brainpoolp384r1Comb brainpoolp384r1.C hcomb2).length⟩ ⟨base, 8192⟩ := by
     rw [eC, comb_words_eq]; exact hd
   obtain hT := comb_top hC
-  exact hGenSG_ok brainpoolp384r1_ok (by decide) hT hC
+  exact hGenSGL_ok brainpoolp384r1_ok (by decide) hT hC
     (SSafe.of_prime hC hT.rows.onP hT.rows.dbl hT.rows.ord Proof.BrainpoolP384r1.n_prime (by decide) (by decide))
     (fun k' hk' => lastSafe_of_evCheck (by decide) (by decide) (by decide) (by decide) comb_last hk')
     rfl rfl rfl rfl (by decide) comb_writes_cover (by decide) (by decide) (by decide) (by decide) (by decide)

@@ -110,7 +110,7 @@ theorem comb_words_length : secp256k1CombWords.length = 5392 := by
     tcombWords_length (H := 2) (J := 1) rfl (by decide)]
   rfl
 
-theorem comb_writes_cover : ∀ w ∈ hPrepWf secp256k1 ++ (secp256k1.gAt, 16) :: writes secp256k1Comb,
+theorem comb_writes_cover : ∀ w ∈ hPrepWf secp256k1 ++ (secp256k1.gAt, 24) :: writes secp256k1Comb,
     ∃ v ∈ ladWp (ladderAt secp256k1 GX GY) ++ genX secp256k1, v.1 ≤ w.1 ∧ w.1 + w.2 ≤ v.1 + v.2 := by decide
 
 /-- No scalar below `n` makes the comb's last addition exceptional. -/
@@ -127,14 +127,14 @@ theorem comb_gen_ok (hC : Law Spec.Secp256k1.curve) {s : State} {base : Addr} (h
     (hd : Region.Disjoint ⟨T, 8 * secp256k1CombWords.length⟩ ⟨base, 8192⟩)
     {src k : Nat} (hsrc1 : ACC < src) (hsrc2 : src < 45) (hk : sv secp256k1 base s src = k)
     (hkl : k < 2 ^ (8 * Spec.Secp256k1.curve.len)) :
-    WP isa (secp256k1.hGenSG secp256k1Comb 2 src) s (GeneratorPost secp256k1 base k (G Spec.Secp256k1.curve) s) := by
+    WP isa (secp256k1.hGenSGL secp256k1Comb 2 src) s (GeneratorPost secp256k1 base k (G Spec.Secp256k1.curve) s) := by
   have eC : secp256k1.C = Spec.Secp256k1.curve := rfl
   have ht' : TableMem s T (tableWords secp256k1Comb secp256k1.C hcomb2) := by
     rw [eC, comb_words_eq]; exact ht
   have hd' : Region.Disjoint ⟨T, 8 * (tableWords secp256k1Comb secp256k1.C hcomb2).length⟩ ⟨base, 8192⟩ := by
     rw [eC, comb_words_eq]; exact hd
   obtain hT := comb_top hC
-  exact hGenSG_ok secp256k1_ok (by decide) hT hC
+  exact hGenSGL_ok secp256k1_ok (by decide) hT hC
     (SSafe.of_prime hC hT.rows.onP hT.rows.dbl hT.rows.ord Proof.Secp256k1.n_prime (by decide) (by decide))
     (fun k' hk' => lastSafe_of_evCheck (by decide) (by decide) (by decide) (by decide) comb_last hk')
     rfl rfl rfl rfl (by decide) comb_writes_cover (by decide) (by decide) (by decide) (by decide) (by decide)

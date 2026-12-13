@@ -32,6 +32,11 @@ from `k < 2n` at `src`, the comb called (`gCall`). -/
 def hGenSG (K : TCombCfg) (w' src : Nat) : Prog isa :=
   .seq (c.hPrep (2 * (K.w * K.J + w')) true src) (c.gCall (K.combS (c.sl DX) w' c.hForm (c.mont c.C.b)))
 
+/-- `hGenSG` by `combSL`, the rounds one loop over `r30`, which the call
+keeps (`gCallR`). -/
+def hGenSGL (K : TCombCfg) (w' src : Nat) : Prog isa :=
+  .seq (c.hPrep (2 * (K.w * K.J + w')) true src) (c.gCallR (K.combSL (c.sl DX) w' c.hForm (c.mont c.C.b)))
+
 /-- `k mod n` into `PT`, from `k < 2n` in `DX` (`n` words): `hRed` after its
 copy, which the caller makes, before the call. -/
 def hRedT : List Instr :=
