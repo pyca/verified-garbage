@@ -301,11 +301,22 @@ def init : Prog isa :=
   .block (one ++ setConst 44 KC Avx2.knumN ++ setConst 24 MK mkNum ++
     ([.mov .r10 (.reg .rdi), .alu .add .r10 (.imm (BitVec.ofNat 32 KC))] : List Instr))
 
+/-- Word `rcx` of the words at `d`. -/
+def ixc (d : Nat) : MemOp := { base := .rdi, index := some .rcx, disp := d }
+
+/-- The `n` words at `a` to `o`, from the first up: `o` at or below `a`, or apart. -/
+def copyUp (n o a : Nat) : Prog isa :=
+  .seq (.block [.alu32 .xor .rcx (.reg .rcx)]) (.loop (.block [.mov .rax (.mem (ixc a)), .store (ixc o) .rax, .alu .add .rcx (.imm 8),
+    .alu .cmp .rcx (.imm (BitVec.ofNat 32 (8 * n)))]) .ne)
+
+/-- `Y` and `Z` of `R` to its `X` and `Y`, lane 0 of slot `ST` packed into its `Z`, and the slot's other lanes down one. -/
+def packZ (M : Mod) : Prog isa := .call "vg_p384_hcomb4_pack_avx2" <|
+  .seq (copyUp 12 RX RY) <| .seq (.block (pack M 0 RZ)) (copyUp 31 ST (ST + 8))
+
 /-- `R` from the sum: its coordinates carried and packed, and `Z` reduced. -/
 def toR (M : Mod) : Prog isa :=
-  .seq (.block (carE .avx2 ++ save Fe48.X86_64.ST .avx2 ++ ([.vop .vzeroupper] : List Instr) ++ pack M 0 RX ++ pack M 1 RY ++ pack M 2 RZ ++
-    setConst 6 DX (2 ^ 384 % Spec.P384.p)))
-    (fprogB M [.mul RZ RZ DX])
+  .seq (.block (carE .avx2 ++ save Fe48.X86_64.ST .avx2 ++ ([.vop .vzeroupper] : List Instr))) <| .seq (packZ M) <| .seq (packZ M) <|
+    .seq (packZ M) <| .seq (.block (setConst 6 DX (2 ^ 384 % Spec.P384.p))) (fprogB M [.mul RZ RZ DX])
 
 /-- `[k]G` into `R`, in projective coordinates, for the `k` at `KS`, below the order and not zero, but `k₁` and `n - k₁`. -/
 def comb (M : Mod) : Prog isa :=
