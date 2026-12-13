@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.MlKem.AArch64.Optimized.TransformTables
 public import VerifiedGarbage.Impl.MlKem.AArch64.Wipe
 public import VerifiedGarbage.Impl.MlKem.AArch64.Fn
 public import VerifiedGarbage.Proof.Framework.AArch64.CallWipeConsts

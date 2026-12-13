@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Ffdh.Arm.CheckPublicBody
 public import VerifiedGarbage.Proof.Ffdh.CachedGenerateKeyContract
 public import VerifiedGarbage.Proof.Ffdh.Arm.CachedGenerationEnvironment
 import VerifiedGarbage.Proof.Framework.AddrArith

@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Dsa.X86_64.RandomSignEnv
 public import VerifiedGarbage.Proof.Dsa.X86_64.RandomSignPublic
 public import VerifiedGarbage.Proof.Dsa.X86_64.RandomSignRunning
 import VerifiedGarbage.Proof.Dsa.RandomTraceResult

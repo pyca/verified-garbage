@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.AesGcm.Arm.DirectGather.Verified
 public import VerifiedGarbage.Impl.AesGcm.Arm.Contiguous
 public import VerifiedGarbage.Proof.AesGcm.Arm.CTOpen
 public import VerifiedGarbage.Proof.AesGcm.Arm.Contiguous.Body

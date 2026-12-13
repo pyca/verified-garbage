@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejFourStep
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.ResidentRejParser
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejLoopState
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Sample.RejNttLoop

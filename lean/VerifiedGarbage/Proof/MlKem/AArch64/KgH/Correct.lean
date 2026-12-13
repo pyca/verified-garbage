@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.MlKem.AArch64.KgA
 public import VerifiedGarbage.Impl.MlKem.AArch64.Kem16P
 public import VerifiedGarbage.Proof.MlKem.AArch64.KgH.Pair
 public import VerifiedGarbage.Proof.Sha3.AArch64.Variant

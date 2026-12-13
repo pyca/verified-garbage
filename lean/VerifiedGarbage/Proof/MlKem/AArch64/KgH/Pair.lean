@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.MlKem.AArch64.KgA
 public import VerifiedGarbage.Proof.MlKem.AArch64.Hybrid.Matrix
 public import VerifiedGarbage.Proof.MlKem.AArch64.Optimized.TableApart
 import VerifiedGarbage.Proof.Framework.AArch64.Syms

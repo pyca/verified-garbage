@@ -1,6 +1,7 @@
 module
 
 -- separate module: its proofs (the candidate loop) build in parallel with `Core`'s, which `Loop` also imports
+public import VerifiedGarbage.Proof.Ecdsa.Rfc6979.X86.Hmac
 public import VerifiedGarbage.Proof.Ecdsa.Rfc6979.X86.Prep
 import VerifiedGarbage.Proof.Ecdsa.Rfc6979.Bytes
 import VerifiedGarbage.Proof.Hmac.Common

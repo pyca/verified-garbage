@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.AesGcm.X86.DirectGather.Text
 public import VerifiedGarbage.Proof.AesGcm.X86.DirectGather.CryptCT
 public import VerifiedGarbage.Proof.AesGcm.X86.DirectGather.Step
 import VerifiedGarbage.Proof.Framework.RelCTAssoc

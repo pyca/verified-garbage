@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejSegmentLayout
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.ResidentRejThree
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejPrefix
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejRows

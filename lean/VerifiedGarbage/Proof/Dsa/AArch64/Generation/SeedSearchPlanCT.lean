@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Dsa.AArch64.Generation.SearchPlan
 public import VerifiedGarbage.Proof.Dsa.AArch64.Generation.ContextSearch
 import VerifiedGarbage.Proof.Framework.Omega
 public import VerifiedGarbage.Proof.Dsa.AArch64.Generation.SearchEntry

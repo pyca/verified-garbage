@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.PhaseD
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedMasks
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.PhaseK
 import VerifiedGarbage.Proof.MlDsa.Sign.Mem

@@ -1,5 +1,8 @@
 module
 
+public import VerifiedGarbage.Proof.Bignum.X86.PrecomputedRt.TimeTop
+public import VerifiedGarbage.Proof.Bignum.X86.PrecomputedRt.Correct
+public import VerifiedGarbage.Proof.Bignum.X86.CrtInputs
 public import VerifiedGarbage.Proof.Rsa.X86.PrivInstances
 public import VerifiedGarbage.Proof.Bignum.ByteWords
 public import VerifiedGarbage.Proof.Bignum.CrtMath

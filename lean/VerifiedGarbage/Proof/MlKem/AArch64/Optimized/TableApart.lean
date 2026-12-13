@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.MlKem.AArch64.KgA
 public import VerifiedGarbage.Proof.MlKem.AArch64.KemEnc
 public import VerifiedGarbage.Proof.MlKem.AArch64.Dot.Table
 import VerifiedGarbage.Proof.Rc4.AArch64.Vec

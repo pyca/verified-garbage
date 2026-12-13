@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Bignum.Arm.CallOp
 public import VerifiedGarbage.Impl.Bignum.Arm.CrtCoefficient
 public import VerifiedGarbage.Impl.Bignum.Arm.CrtFn
 public import VerifiedGarbage.Impl.Bignum.Arm.CrtWorkspaceCall

@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Dsa.Arm.Prime.Stage
 public import VerifiedGarbage.Proof.RsaKeyGen.Arm.TrialTable
 import VerifiedGarbage.Proof.Framework.Arm.Syms
 public import VerifiedGarbage.Proof.Dsa.ParameterPublic

@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.RsaPss.PPC64LE.Sg.Entry
 public import VerifiedGarbage.Impl.Hmac.Stream.PPC64LE.Fn
 meta import VerifiedGarbage.Impl.Hmac.Stream.PPC64LE.Fn
 public import VerifiedGarbage.Proof.RsaPss.PPC64LE.Sg.CTBase

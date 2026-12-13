@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.RsaPkcs1Enc.X86_64.EncCall
 public import VerifiedGarbage.Proof.RsaPkcs1Enc.RandomPublic
 public import VerifiedGarbage.Impl.RsaPkcs1Enc.X86_64.Random
 public import VerifiedGarbage.Proof.RsaPkcs1Enc.X86_64.EncFrame

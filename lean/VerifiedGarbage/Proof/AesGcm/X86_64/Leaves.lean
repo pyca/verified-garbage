@@ -1,4 +1,5 @@
 module
+public import VerifiedGarbage.Proof.AesGcm.X86_64.Blocks.Stitch
 import VerifiedGarbage.Proof.AesGcm.X86_64.GatherWipe
 import VerifiedGarbage.Proof.AesGcm.X86_64.Prepared.Short
 import VerifiedGarbage.Proof.AesGcm.X86_64.ContiguousMasks

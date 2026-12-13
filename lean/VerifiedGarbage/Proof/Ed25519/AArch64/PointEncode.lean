@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Ed25519.AArch64.Mul
 public import VerifiedGarbage.Impl.Ed25519.AArch64.PointEncode
 public import VerifiedGarbage.Proof.Ed25519.AArch64.Divstep
 import VerifiedGarbage.Proof.Framework.AArch64.Exec

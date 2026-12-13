@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.AesXts.X86_64.Vaes.Loop
 public import VerifiedGarbage.Proof.AesXts.X86_64.Vaes.Top
 public import VerifiedGarbage.Impl.AesXts.X86_64AesNi
 import VerifiedGarbage.Proof.AesCbc.X86_64.Body

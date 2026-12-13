@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.TripleDes.X86.RestoredOutput
 public import VerifiedGarbage.Proof.TripleDes.X86.Ssse3Round
 public import VerifiedGarbage.Proof.Framework.X86.Wp
 public import VerifiedGarbage.Proof.Modes.X86.Core

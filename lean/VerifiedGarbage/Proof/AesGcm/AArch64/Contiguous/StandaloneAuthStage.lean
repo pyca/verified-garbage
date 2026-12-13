@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.AesGcm.AArch64.Contiguous.StandalonePowers
 public import VerifiedGarbage.Impl.AesGcm.AArch64.Contiguous.Standalone
 public import VerifiedGarbage.Proof.AesGcm.AArch64.Contiguous.PaddedCT
 public import VerifiedGarbage.Proof.AesGcm.AArch64.Contiguous.StandaloneEncrypt
