@@ -217,12 +217,12 @@ the temporary `t`, kept where it did not borrow, and that bit into the
 quotient's bottom. -/
 
 /-- One step of the division. -/
-def divStep (q r d t : Nat) : Prog isa :=
-  .seq (chain L .adc q q q false) <|
+def divStep (q r d t : Nat) (run : AluOp → Prog isa := VG.Impl.Rsa.X86.Chain.call) : Prog isa :=
+  .seq (chain L .adc q q q false (run .adc)) <|
   .seq (.block [.mov .eax (.reg .ecx), .alu .and .eax (.imm 1), .store (sc sCy) .eax]) <|
-  .seq (chain L .adc r r r true) <|
+  .seq (chain L .adc r r r true (run .adc)) <|
   .seq (.block (addLow L r sCy)) <|
-  .seq (chain L .sbb t r d true) <|
+  .seq (chain L .sbb t r d true (run .sbb)) <|
   .seq (.block ([.mov .ebx (.reg .ecx), .alu .xor .ebx (.imm (-1)), .alu .and .ebx (.imm 1),
     .alu .xor .ecx (.imm (-1)), .store (sc sQb) .ebx])) <|
   .seq (selectIn L r t true) <|
@@ -230,42 +230,42 @@ def divStep (q r d t : Nat) : Prog isa :=
 
 /-- `[q] = [r₀] / [d]` and `[r] = [r₀] mod [d]` for the dividend `r₀` in `q`: `q`'s bits
 shifted through `r`. -/
-def div (q r d t : Nat) : Prog isa :=
-  .seq (.seq (zeroWide L r) (.block (bits L))) (.loop (divStep L q r d t) .ne)
+def div (q r d t : Nat) (run : AluOp → Prog isa := VG.Impl.Rsa.X86.Chain.call) : Prog isa :=
+  .seq (.seq (zeroWide L r) (.block (bits L))) (.loop (divStep L q r d t run) .ne)
 
 /-! ## The inverse
 
 The inverse's schedule and arrays, every operation the run-time width's. -/
 
 /-- `[o] := [a] - [b] mod m` for `[a], [b] < m`, through `aT1` and `aT4`. -/
-def subModP (o a b : Nat) : List (Prog isa) :=
-  [sub3 L aT1 a b, .block [.store (sc sB) .ebx], sel L aT4 aZero aNM sB, sub3 L o aT1 aT4]
+def subModP (o a b : Nat) (run : AluOp → Prog isa := VG.Impl.Rsa.X86.Chain.call) : List (Prog isa) :=
+  [sub3 L aT1 a b (run .sbb), .block [.store (sc sB) .ebx], sel L aT4 aZero aNM sB, sub3 L o aT1 aT4 (run .sbb)]
 
 /-- One step from the bank at `A` to the bank at `B`. -/
-def invStep (A B : Nat) : Prog isa := seqs ([
+def invStep (A B : Nat) (run : AluOp → Prog isa := VG.Impl.Rsa.X86.Chain.call) : Prog isa := seqs ([
   .block (bitOf L sOdd A),
-  sub3 L aT1 A (A + 1),
+  sub3 L aT1 A (A + 1) (run .sbb),
   .block ([.store (sc sB) .ebx] ++ andS sC sOdd sB),
-  sub3 L aT2 (A + 1) A,
+  sub3 L aT2 (A + 1) A (run .sbb),
   sel L (B + 1) (A + 1) A sC,
   sel L aT3 aT1 aT2 sC,
   sel L B A aT3 sOdd,
   .block [.mov .ebx (.imm 0)],
   half L B] ++
-  subModP L aT3 (A + 2) (A + 3) ++ subModP L aT2 (A + 3) (A + 2) ++ [
+  subModP L aT3 (A + 2) (A + 3) run ++ subModP L aT2 (A + 3) (A + 2) run ++ [
   sel L (B + 3) (A + 3) (A + 2) sC,
   sel L aT1 aT3 aT2 sC,
   sel L aT3 (A + 2) aT1 sOdd,
   .block (bitOf L sB aT3),
   sel L aT4 aZero aNM sB,
-  sub3 L (B + 2) aT3 aT4,
+  sub3 L (B + 2) aT3 aT4 (run .sbb),
   .block [.alu .xor .ebx (.mem (sc sB))],
   half L (B + 2)])
 
 /-- `32 w` iterations of two steps, counted down in `esi`. -/
-def inverse : Prog isa :=
+def inverse (run : AluOp → Prog isa := VG.Impl.Rsa.X86.Chain.call) : Prog isa :=
   .seq (.block (bits L))
-    (.loop (.seq (invStep L 0 4) (.seq (invStep L 4 0) (.block [.alu .sub .esi (.imm 1), .alu .cmp .esi (.imm 0)]))) .ne)
+    (.loop (.seq (invStep L 0 4 run) (.seq (invStep L 4 0 run) (.block [.alu .sub .esi (.imm 1), .alu .cmp .esi (.imm 0)]))) .ne)
 
 /-- The binary GCD step, omitting the inverse's unused coefficient updates. -/
 def gcdStep (A D : Nat) : Prog isa := seqs [
