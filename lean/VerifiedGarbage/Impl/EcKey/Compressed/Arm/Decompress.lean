@@ -19,14 +19,10 @@ def decompressTag (c : Cfg) : List Instr :=
     .dp .eor .r4 .r4 (.imm 3), .dp .sub .r4 .r4 (.imm 1),
     .mov .r4 (.shifted .r4 .lsr 31), .mov .r5 (.imm 0), .dp .sub .r5 .r5 (.reg .r4)]
 
-def decompressLoad (c : Cfg) : List Instr :=
+def decompressPeer (c : Cfg) : List Instr :=
   (Ecdh.Arm.Cfg.consts c).flatMap (fun (i, x) => setConst c.n (c.sl i) x) ++
   [.dp .add .r6 .r1 (.imm 1)] ++ loadBytes c.C.len c.n (c.sl E) .r6 ++
-  decompressTag c ++ c.andFlag
-
-/-- `decompressLoad`, then `x < p` (the function ECDH's check of `x` calls). -/
-def decompressPeer (c : Cfg) : Prog isa :=
-  .seq (.block (decompressLoad c)) (Ecdh.Arm.Cfg.checkLtPC c "x" (c.sl E))
+  decompressTag c ++ c.andFlag ++ Ecdh.Arm.Cfg.checkLtP c (c.sl E)
 
 def rhsOps (c : Cfg) : List FOp :=
   [.mul (c.sl QXM) (c.sl E) (c.sl R2P),
@@ -112,7 +108,7 @@ def recoverCoordinate (c : Cfg) : Prog isa :=
   .seq (rootCandidate c) (.seq (selectRoot c) (checkRoot c))
 
 def decompress (c : Cfg) : Prog isa :=
-  progs [c.setupWith args, decompressPeer c, fprog c.SP (rhsOps c) c.umaal,
+  progs [c.setupWith args, .block (decompressPeer c), fprog c.SP (rhsOps c) c.umaal,
     recoverCoordinate c, .block (decompressFinish c)]
 
 end VG.Impl.EcKey.Compressed.Arm

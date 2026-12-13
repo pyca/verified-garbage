@@ -566,14 +566,14 @@ open VG.Proof.Ecdsa.Arm VG.Proof.Mont VG.Proof.Mont.Arm
 open VG.Proof.Weierstrass VG.Proof.Weierstrass.Arm VG.Proof.Ecdh.Arm
 open VG.Proof.X25519.Arm (Rest wp_dp op2_imm dpVal ea toNat_add_lt toNat_imm)
 
-theorem decompressPeer_eq (c : Cfg) : Impl.EcKey.Compressed.Arm.decompressLoad c =
+theorem decompressPeer_eq (c : Cfg) : Impl.EcKey.Compressed.Arm.decompressPeer c =
     setConst c.n (c.sl R2P) (c.R * c.R % c.C.p) ++
     (setConst c.n (c.sl BP) (c.mont c.C.b) ++
     (.dp .add .r6 .r1 (.imm 1) ::
     (loadBytes c.C.len c.n (c.sl E) .r6 ++
     (Impl.EcKey.Compressed.Arm.decompressTag c ++
-    c.andFlag)))) := by
-  simp only [Impl.EcKey.Compressed.Arm.decompressLoad, Impl.Ecdh.Arm.Cfg.consts,
+    (c.andFlag ++ Impl.Ecdh.Arm.Cfg.checkLtP c (c.sl E)))))) := by
+  simp only [Impl.EcKey.Compressed.Arm.decompressPeer, Impl.Ecdh.Arm.Cfg.consts,
     List.flatMap_cons, List.flatMap_nil, List.append_nil, List.append_assoc,
     List.cons_append, List.nil_append]
 
@@ -582,8 +582,8 @@ theorem decompressPeer_ok {c : Cfg} (hc : CfgOk c) {base : Addr} {s : State}
     (hin : (⟨State.addr (s.gpr .r1), 1 + c.C.len⟩ : Region) ∈ s.rd ++ s.wr)
     (hd : Region.Disjoint ⟨State.addr (s.gpr .r1), 1 + c.C.len⟩ ⟨base, size⟩)
     (hmp : sv c base s MP = c.C.p) (hf : flagW c base s = BitVec.allOnes 32) :
-    WP isa (Impl.EcKey.Compressed.Arm.decompressPeer c) s fun t =>
-      Scr t base size ∧ Rest [.r0, .r3, .r4, .r5, .r6, .r7, .r8, .r10] s t ∧
+    WP isa (.block (Impl.EcKey.Compressed.Arm.decompressPeer c)) s fun t =>
+      Scr t base size ∧ Rest [.r3, .r4, .r5, .r6, .r7, .r8] s t ∧
       Unch base (slW c [R2P, BP, E, D, FLAG]) s.mem t.mem ∧
       sv c base t R2P = c.R * c.R % c.C.p ∧ sv c base t BP = c.mont c.C.b ∧
       sv c base t E = ofBytes (Spec.Ecdsa.bytesAt s.mem (State.addr (s.gpr .r1) + 1) c.C.len) ∧
@@ -606,8 +606,7 @@ theorem decompressPeer_ok {c : Cfg} (hc : CfgOk c) {base : Addr} {s : State}
   obtain hq : Reg.r1 ∉ [Reg.r4, .r6] := by decide
   generalize hq32 : s.gpr .r1 = q32 at hqfit hin hd ⊢
   generalize hq64 : State.addr q32 = qa at hin hd ⊢
-  rw [Impl.EcKey.Compressed.Arm.decompressPeer, decompressPeer_eq]
-  refine WP.seq ?_
+  rw [decompressPeer_eq]
   -- The constants.
   refine VG.Proof.X25519.Arm.WP.append (setConst_ok hs hR2 (show c.R * c.R % c.C.p < 2 ^ (64 * c.n) from
     Nat.lt_trans (Nat.mod_lt _ (by omega_arith)) hpl)) fun s₁ ⟨e₁, k₁, O₁⟩ => ?_
@@ -650,9 +649,9 @@ theorem decompressPeer_ok {c : Cfg} (hc : CfgOk c) {base : Addr} {s : State}
     (by have := sl_le c h7 (i := D) (by decide); omega_using [h0, hD])) fun s₅ ⟨mask₅, tag₅, k₅, O₅⟩ => ?_
   rw [hq64, lead₄] at mask₅ tag₅
   obtain hs₅ := hs₄.of_rest k₅ (by decide)
-  refine WP.mono (andFlag_ok c hs₅ hF) fun s₆ ⟨f₆, k₆, O₆⟩ => ?_
+  refine VG.Proof.X25519.Arm.WP.append (andFlag_ok c hs₅ hF) fun s₆ ⟨f₆, k₆, O₆⟩ => ?_
   obtain hs₆ := hs₅.of_rest k₆ (by decide)
-  refine WP.mono (checkLtPC_ok c hs₆ hE hM hF) fun t ⟨f₇, k₇, O₇⟩ => ?_
+  refine WP.mono (checkLtP_ok c hs₆ hE hM hF) fun t ⟨f₇, k₇, O₇⟩ => ?_
   obtain U₄ : Unch base (slW c [R2P, BP, E, D]) s.mem s₄.mem :=
     unch_same (unch_same (slot_frame (by simp) (Nat.le_refl _) O₁)
       (slot_frame (by simp) (Nat.le_refl _) O₂)) (slot_frame (by simp) (Nat.le_refl _) O₄)
@@ -758,7 +757,7 @@ theorem decompressFront_ok {c : Cfg} (hc : CfgOk c) {s₀ : State}
     (hp : InputPre c (1 + c.C.len) s₀) {rest : Prog isa} {Q : State → Prop}
     (h : ∀ s, DecompressFront c s₀ s → WP isa rest s Q) :
     WP isa (.seq (c.setupWith Impl.EcKey.Compressed.Arm.args)
-      (.seq (Impl.EcKey.Compressed.Arm.decompressPeer c)
+      (.seq (.block (Impl.EcKey.Compressed.Arm.decompressPeer c))
       (.seq (Impl.Weierstrass.Arm.fprog c.SP (Impl.EcKey.Compressed.Arm.rhsOps c) c.umaal) rest))) s₀ Q := by
   have h7 := hc.n10
   have h0 := hc.n0

@@ -1197,7 +1197,7 @@ theorem rootCandidate_rel {c : Cfg} (hc : CfgOk c) (hp : c.C.p % 4 ≠ 3)
 
 def conversionFront (c : Cfg) : Prog isa :=
   .seq (.seq (c.setupWith Impl.EcKey.Compressed.Arm.args)
-    (Impl.EcKey.Compressed.Arm.decompressPeer c))
+    (.block (Impl.EcKey.Compressed.Arm.decompressPeer c)))
     (fprog c.SP (Impl.EcKey.Compressed.Arm.rhsOps c) c.umaal)
 
 def conversionSuffix (c : Cfg) : Prog isa :=
