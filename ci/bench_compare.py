@@ -530,8 +530,21 @@ def shift_main(args, base, head, shifts):
             # `d<k>`: no padding, and `k` unrelated modules added to the
             # library's crate (each a naked function of some kilobytes), as
             # a change to another algorithm adds one.
-            pad = 0 if str(n).startswith("d") else n
+            pad = 0 if str(n)[:1] in "dl" else n
             text = original
+            # `l<k>`: on head, the decrypt rounds function's loop top moved to
+            # byte `k` of the function by Thumb NOPs after its first instruction.
+            rounds = STAGE / "crates/verified-garbage-asm-arm/src/internal/vg_triple_des_rounds_decrypt.rs"
+            if side == "head":
+                if not hasattr(shift_main, "rounds_orig"):
+                    shift_main.rounds_orig = rounds.read_text()
+                rtext = shift_main.rounds_orig
+                if str(n).startswith("l"):
+                    k = int(n[1:])
+                    assert rtext.count("str lr, [r3, #28]\n20:\n") == 1
+                    rtext = rtext.replace("str lr, [r3, #28]\n20:\n",
+                                          "str lr, [r3, #28]\n" + "nop\n" * ((k - 4) // 2) + "20:\n")
+                rounds.write_text(rtext)
             if str(n).startswith("d"):
                 for i in range(int(n[1:])):
                     text += (f"\npub mod zz_bench_dummy{i} {{\n#[unsafe(naked)]\n"
