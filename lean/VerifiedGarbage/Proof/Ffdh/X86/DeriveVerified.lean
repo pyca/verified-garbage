@@ -738,7 +738,7 @@ theorem dAt_of {s f : State} (A : DerivePublicABI s) (Bf : BodyAt (Rd s) Impl.Ff
     VG.X86.Taint.sub_setWidth (by simp only [argsFrame]; omega_using [low, st'])
   refine ⟨⟨VG.Proof.Ffdh.X86.In.narrow Bf.1 hx, Bf.argsOk (wrapABI A) (Out := [outR s]) fun r hr => by
     rw [List.mem_singleton.mp hr]
-    exact A.belowOut.sub_left (by rw [FA]; exact Offset.sub_below _ (by decide) (by decide)), Bf.2.1⟩,
+    exact A.belowOut.sub_left (Offset.sub_below _ (by decide) (by decide)), Bf.2.1⟩,
     Gm.dom, (wrapABI A).room, Gm.dom40, Gm.x, Gm.x40, ?_, ?_⟩
   · exact frame_keep A Bf.2.2.2.2 A.domScratch A.belowDom (by have := A.domBound; omega_using [])
   · show Spec.Ffdh.keyStatus _ (Spec.Rsa.os2ip (Spec.Rsa.bytesAt f.mem (argumentPointer s 5) _)) = _

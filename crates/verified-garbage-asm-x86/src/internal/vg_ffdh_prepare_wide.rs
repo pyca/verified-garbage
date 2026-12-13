@@ -34,49 +34,33 @@ jne 24b
 .base64 "i1QkCIPCB4Pi+AHSg8Iga8IEAfgFCA0AALkBAAAAiQiLdCQIg8YHg+b4ifDB6AMB9gH2AfYBxg=="
 25:
 .base64 "i1QkCIPCB4Pi+AHSg8Iga+oEAf2BxQgNAACLVCQIg8IHg+L4AdKDwiBr2gQB+4HDCA0AAItUJAiDwgeD4vgB0oPCIIn4BQgNAAAB0ItUJAiDwgeD4viJx7kAAAAA"
+call {vg_rsa_chain_adc}
+.base64 "i3wkRItUJAiDwgeD4vgB0oPCIIn4BQgNAAAB0ItUJAiDwgeD4vgB0LoAAAAAKcqJEItUJAiDwgeD4vgB0oPCIIn9gcUIDQAAAdWLVCQIg8IHg+L4AdKDwiCJ+4HDCA0AAItUJAiDwgeD4vgB0oPCIGvCBAH4BQgNAACLVCQIg8IHg+L4ice5AAAAAA=="
+call {vg_rsa_chain_sbb}
+.base64 "i3wkRItFAAHJg9gAGcCJwYtUJAiDwgeD4vgB0oPCIIn9gcUIDQAAAdWLVCQIg8IHg+L4AdKDwiBr2gQB+4HDCA0AAIt8JAiDxweD5/iJ+MHoBGYPbvlmD3D/AA=="
 26:
-.base64 "g/og"
-jae 27f
-.base64 "AcmLRQATA4kHGcmDxQSDwwSDxwSD6gQ="
+.base64 "8w9vA/MPb00AZg/vyGYP289mD+/B8w9/A4PFEIPDEIPoAQ=="
+jne 26b
+.base64 "g+cP"
+jne 27f
 jmp 28f
 27:
-.base64 "AcmLRQATA4kHi0UEE0MEiUcEi0UIE0MIiUcIi0UME0MMiUcMi0UQE0MQiUcQi0UUE0MUiUcUi0UYE0MYiUcYi0UcE0MciUccGcmDxSCDwyCDxyCD6iA="
-28:
-.base64 "g/oA"
-jne 26b
-.base64 "i3wkRItUJAiDwgeD4vgB0oPCIIn4BQgNAAAB0ItUJAiDwgeD4vgB0LoAAAAAKcqJEItUJAiDwgeD4vgB0oPCIIn9gcUIDQAAAdWLVCQIg8IHg+L4AdKDwiCJ+4HDCA0AAItUJAiDwgeD4vgB0oPCIGvCBAH4BQgNAACLVCQIg8IHg+L4ice5AAAAAA=="
 29:
-.base64 "g/og"
-jae 210f
-.base64 "AcmLRQAbA4kHGcmDxQSDwwSDxwSD6gQ="
-jmp 211f
-210:
-.base64 "AcmLRQAbA4kHi0UEG0MEiUcEi0UIG0MIiUcIi0UMG0MMiUcMi0UQG0MQiUcQi0UUG0MUiUcUi0UYG0MYiUcYi0UcG0MciUccGcmDxSCDwyCDxyCD6iA="
-211:
-.base64 "g/oA"
-jne 29b
-.base64 "i3wkRItFAAHJg9gAGcCJwYtUJAiDwgeD4vgB0oPCIIn9gcUIDQAAAdWLVCQIg8IHg+L4AdKDwiBr2gQB+4HDCA0AAIt8JAiDxweD5/iJ+MHoBGYPbvlmD3D/AA=="
-212:
-.base64 "8w9vA/MPb00AZg/vyGYP289mD+/B8w9/A4PFEIPDEIPoAQ=="
-jne 212b
-.base64 "g+cP"
-jne 213f
-jmp 214f
-213:
-215:
 .base64 "iwOLVQAxwiHKMdCJA4PFBIPDBIPvBA=="
-jne 215b
-214:
+jne 29b
+28:
 .base64 "i3wkRIPuAQ=="
 jne 25b
 .base64 "vgYAAAA="
-216:
+210:
 .base64 "jWQk3ItUJCyDwgeD4viLRCRsiUQkBIk8JInQwegDiUQkCAHSg8IguAgNAACJRCQMuAAAAACJRCQQuAgNAAAB0IlEJBRrwgQFCA0AAIlEJBhrwgQFCA0AAIlEJBxrwgQFCA0AAIlEJCA="
 call {vg_rsa_mont_mul_at}
 .base64 "jWQkJIPuAYP+AA=="
-jne 216b
+jne 210b
 .base64 "jWQkTMM="
 .p2align 6"#,
+        vg_rsa_chain_adc = sym crate::rsa::vg_rsa_chain_adc::vg_rsa_chain_adc,
+        vg_rsa_chain_sbb = sym crate::rsa::vg_rsa_chain_sbb::vg_rsa_chain_sbb,
         vg_rsa_mont_mul_at = sym crate::rsa::vg_rsa_mont_mul_at::vg_rsa_mont_mul_at,
     )
 }

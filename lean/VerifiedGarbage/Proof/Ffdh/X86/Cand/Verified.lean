@@ -1691,8 +1691,8 @@ theorem narrowed_facts {s f : State} (A : CandABI s) (Bf : BodyAt (Rd s) Impl.Ff
   have st' : stack = 252 := rfl
   have FA : frameAt s = (s.gpr .esp).setWidth 64 - BitVec.ofNat 64 argsFrame :=
     VG.X86.Taint.sub_setWidth (by simp only [argsFrame]; omega_using [low, st'])
-  have sub : Region.Sub ⟨frameAt s, argsFrame⟩ (belowR s) := by
-    rw [FA]; exact Offset.sub_below _ (by decide) (by decide)
+  have sub : Region.Sub (callFrame s) (belowR s) := by
+    exact Offset.sub_below _ (by decide) (by decide)
   have I := VG.Proof.Ffdh.X86.In.narrow Bf.1 (narrowRd Bf.1.extra
     ⟨wsBase Impl.Ffdh.X86.Candidate.args s, wsSize Impl.Ffdh.X86.Candidate.args s⟩)
   refine ⟨⟨I, Bf.argsOk (wrapABI A) (Out := [outR s, usedR s]) fun r hr => ?_, Bf.2.1⟩,

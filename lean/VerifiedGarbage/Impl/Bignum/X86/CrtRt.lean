@@ -138,7 +138,7 @@ def selectLoopX : Prog isa :=
 
 /-- `[edi] = [ebp] op [ebx]` with the carry (or borrow) as a mask in `ecx`; `edx` bytes.
 Reuse the key-workspace loop: eight words per iteration, then scalar tails. -/
-def chainLoop (op : AluOp) : Prog isa := VG.Impl.Rsa.X86.Chain.loop op
+def chainLoop (op : AluOp) : Prog isa := VG.Impl.Rsa.X86.Chain.call op
 
 /-- `ecx` all ones if `[esi]` is below `[ebp]`, `edx` bytes. -/
 def compareLoop : Prog isa :=

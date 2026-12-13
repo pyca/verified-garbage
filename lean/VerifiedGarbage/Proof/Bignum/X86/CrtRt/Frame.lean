@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.Bignum.MemoryFrame
 public import VerifiedGarbage.Proof.Bignum.ByteWords
+import VerifiedGarbage.Proof.Bignum.X86.ArgumentFrame
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Mont.X86.Sse2.Shape
@@ -572,6 +573,16 @@ theorem frameR_mono (F : Frame (frameR base sp ws) m m') (h : ∀ p ∈ ws, p �
     · exact .inl rfl
     · exact .inr ⟨p, h p hp, rfl⟩
 
+/-- A frame of ranges within others. -/
+theorem frameR_widen (F : Frame (frameR base sp ws) m m')
+    (h : ∀ p ∈ ws, ∃ q ∈ ws', q.1 ≤ p.1 ∧ p.1 + p.2 ≤ q.1 + q.2) : Frame (frameR base sp ws') m m' :=
+  F.sub fun r hr => by
+    simp only [frameR, List.mem_cons, List.mem_map] at hr
+    rcases hr with rfl | ⟨p, hp, rfl⟩
+    · exact ⟨_, List.mem_cons_self, fun _ hx => hx⟩
+    · obtain ⟨q, hq, h₁, h₂⟩ := h p hp
+      exact ⟨⟨off base q.1, q.2⟩, List.mem_cons_of_mem _ (List.mem_map.mpr ⟨q, hq, rfl⟩), Offset.sub base h₁ h₂⟩
+
 theorem frameR_of_outside {o n : Nat} (O : Outside base o n m m') (fit : o + n ≤ 2 ^ 64) (h : (o, n) ∈ ws) :
     Frame (frameR base sp ws) m m' :=
   (outside_frame O fit).mono fun r hr => by
@@ -628,6 +639,32 @@ theorem In.keepF (h : In Ex base bytes len args s) {regs : List Reg} (K : Keeps 
   unfold stackValue
   rw [show stackAddress t i = stackAddress s i by simp only [stackAddress, esp]]
   refine F.readW (r := ⟨stackAddress s i, 4⟩) (Region.contains_self _ _) (fun r hr => ?_) (by decide)
+  simp only [frameR, List.mem_cons, List.mem_map] at hr
+  rcases hr with rfl | ⟨p, hp, rfl⟩
+  · have ea : (stackAddress s i).toNat = (s.gpr .esp).toNat + (4 + 4 * i) := by
+      simp only [stackAddress, addr, PublicRt.setWidth_toNat, BitVec.toNat_add, BitVec.toNat_ofNat]
+      omega_using [top, hi]
+    have eb : ((s.gpr .esp - BitVec.ofNat 32 96).setWidth 64).toNat = (s.gpr .esp).toNat - 96 := by
+      rw [PublicRt.setWidth_toNat, VG.X86.sub_toNat (by omega_using [low])]
+    exact (Region.disjoint_of_le (r₁ := below (s.gpr .esp) 96) (.inl (by dsimp only; rw [eb, ea]; omega_using [low]))
+      (by dsimp only; rw [eb]; omega_using []) (by dsimp only; rw [ea]; omega_using [hi])).symm
+  · refine A.stack.apart.sub_right ?_
+    have := hfit p hp
+    have := Offset.sub base (d := p.1) (n := p.2) (e := 0) (k := bytes) (Nat.zero_le _) (by omega_using [this])
+    simpa only [off, BitVec.ofNat_eq_ofNat, BitVec.add_zero] using this
+
+/-- A stack argument after a stage that keeps `esp` and changes memory in its ranges, whatever it
+does to `edi`. -/
+theorem In.argF (h : In Ex base bytes len args s) {regs : List Reg} (K : Keeps regs s t)
+    (sp : .esp ∉ regs) {ws : List (Nat × Nat)}
+    (F : Frame (frameR base (s.gpr .esp) ws) s.mem t.mem) (hfit : ∀ p ∈ ws, p.1 + p.2 ≤ bytes)
+    {i : Nat} (hi : i < 18) : CallArgument t base bytes i (args i) := by
+  have hc := h
+  have nw := hc.scratch.nowrap
+  have low := hc.room.low
+  have top := hc.top
+  have A := hc.stack i hi
+  refine A.frame K sp F fun r hr => ?_
   simp only [frameR, List.mem_cons, List.mem_map] at hr
   rcases hr with rfl | ⟨p, hp, rfl⟩
   · have ea : (stackAddress s i).toNat = (s.gpr .esp).toNat + (4 + 4 * i) := by

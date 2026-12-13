@@ -717,7 +717,7 @@ theorem exAt_of {s f : State} (A : ExchangeABI s) (Bf : BodyAt (Rd s) Impl.Ffdh.
     VG.X86.Taint.sub_setWidth (by simp only [argsFrame]; omega_using [low, st'])
   exact ⟨⟨VG.Proof.Ffdh.X86.In.narrow Bf.1 hx, Bf.argsOk (wrapABI A) (Out := [outR s]) fun r hr => by
     rw [List.mem_singleton.mp hr]
-    exact A.belowOut.sub_left (by rw [FA]; exact Offset.sub_below _ (by decide) (by decide)), Bf.2.1⟩,
+    exact A.belowOut.sub_left (Offset.sub_below _ (by decide) (by decide)), Bf.2.1⟩,
     G, Y, X, O, (wrapABI A).room, hy, hxx⟩
 
 theorem constantTime : ConstantTime isa (Spec.Ffdh.exchangeContract abi stack).pre

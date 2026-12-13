@@ -83,7 +83,8 @@ theorem callee_relCT :
     RelCT isa (Both (CalleeAt base bytes len args sp)) (prepare .wide) fun _ _ => True := by
   have run : ∀ u, CalleeAt base bytes len args sp u →
       Run (fun _ _ => True) base bytes len args (sp - BitVec.ofNat 32 80) (u.withRegions (u.rd ++ u.wr) [⟨base, bytes⟩]) := fun u C =>
-    ⟨VG.Proof.Ffdh.X86.In.narrow C.1 trivial, ⟨C.1.top, fun r hr => by rw [List.mem_singleton.mp hr]; exact C.2.2⟩, C.2.1⟩
+    ⟨VG.Proof.Ffdh.X86.In.narrow C.1 trivial, ⟨⟨C.1.top, fun r hr => by rw [List.mem_singleton.mp hr]; exact C.2.2⟩, Nat.le_trans (by decide) C.1.room.low,
+      fun r hr => by rw [List.mem_singleton.mp hr]; exact CrtRt.room4_of_callRoom C.1.room⟩, C.2.1⟩
   have cov : ∀ u, CalleeAt base bytes len args sp u →
       Covers ((u.rd ++ u.wr) ++ [⟨base, bytes⟩]) (u.rd ++ u.wr) ∧ Covers [⟨base, bytes⟩] u.wr := fun u C => by
     have c : Covers [⟨base, bytes⟩] u.wr :=
@@ -240,7 +241,8 @@ theorem winPre_callee {s u : State} (W : WinPre Ex base bytes len args sp s)
   obtain Cn : CtxOk (fun _ _ => True) base bytes len args .wide M (u.withRegions (u.rd ++ u.wr) [⟨base, bytes⟩]) :=
     ctx_callee Cs RF (VG.Proof.Ffdh.X86.In.narrow C.1 trivial) Fs
   refine ⟨M, Cn, ⟨M, Cn, fun j hj => ?_, fun _ h => absurd h (Nat.not_lt_zero _),
-    ⟨C.1.top, fun r hr => by rw [List.mem_singleton.mp hr]; exact C.2.2⟩, C.2.1⟩,
+    ⟨⟨C.1.top, fun r hr => by rw [List.mem_singleton.mp hr]; exact C.2.2⟩, Nat.le_trans (by decide) C.1.room.low,
+      fun r hr => by rw [List.mem_singleton.mp hr]; exact CrtRt.room4_of_callRoom C.1.room⟩, C.2.1⟩,
     by rw [eq 3 (by decide)]; exact one, by rw [eq 4 (by decide), r2, Cs.mod], eq⟩
   have hj' : j ≤ 27 := by simp only [List.mem_cons, List.not_mem_nil, or_false] at hj; omega_arith
   show sv u.mem _ _ _ _ < _
@@ -420,7 +422,8 @@ theorem prepPubCall_trace {m : Nat} :
     (preparePub_relCT.mono (fun _ _ h => h) fun _ _ _ => trivial)
   have run : Run (fun _ _ => True) base bytes len args (sp - BitVec.ofNat 32 80)
       (u.withRegions (u.rd ++ u.wr) [⟨base, bytes⟩]) :=
-    ⟨VG.Proof.Ffdh.X86.In.narrow C.1 trivial, ⟨C.1.top, fun r hr => by rw [List.mem_singleton.mp hr]; exact C.2.2⟩,
+    ⟨VG.Proof.Ffdh.X86.In.narrow C.1 trivial, ⟨⟨C.1.top, fun r hr => by rw [List.mem_singleton.mp hr]; exact C.2.2⟩, Nat.le_trans (by decide) C.1.room.low,
+      fun r hr => by rw [List.mem_singleton.mp hr]; exact CrtRt.room4_of_callRoom C.1.room⟩,
       C.2.1⟩
   exact ⟨⟨run, (frameF_sv P.1.1.1 P.1.2 Fs (by decide)).trans P.2⟩, _, preparePub_ok run.1⟩
 

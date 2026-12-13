@@ -97,7 +97,7 @@ theorem ArgWr.keep (W : ArgWr s) {regs : List Reg} (K : Keeps regs s t) (sp : .e
   exact W r (by rw [← K.2.2]; exact hr)
 
 theorem argsOkP_of (A : ArgsOk s) {i p : Nat} (P : PreR2 s base bytes len args i p) (W : ArgWr s) : ArgsOkP s :=
-  ⟨P.top, fun r hr => args19_disjoint P.top (A.2 r hr) (W r hr)⟩
+  ⟨P.top, fun r hr => args19_disjoint P.top (A.1.2 r hr) (W r hr)⟩
 
 /-- What a run of `preparePre c` from factor `i`'s cached value needs: a run, factor `i`'s cached value
 of the modulus in slot 0, argument 18 apart from what it writes, and the header words naming it. -/
@@ -120,11 +120,12 @@ theorem preparePre_wst {c : Ctx} {i : Nat} (X : PrepP Ex base bytes len args sp 
 
 /-- `τP` with the registers `loadHead` sets for `loadTail` public too: they are functions of the
 public arguments (`MidP`). -/
-def τQ : VG.X86.Taint.T := { regs := .ofList [.edi, .esp, .ecx, .edx, .esi, .ebp], flags := false, argLen := 80 }
+def τQ : VG.X86.Taint.T :=
+  { regs := .ofList [.edi, .esp, .ecx, .edx, .esi, .ebp], flags := false, argLen := 80, room := 4 }
 
-theorem τQ_wf {s : State} (A : ArgsOkP s) : VG.X86.Taint.Wf τQ s :=
-  VG.X86.Taint.Wf.entry rfl rfl ⟨fun h => absurd rfl h, fun _ h => (List.not_mem_nil h).elim,
-    fun _ h => (List.not_mem_nil h).elim, fun _ => A, fun _ h => (List.not_mem_nil h).elim⟩
+theorem τQ_wf {s : State} (A : ArgsOkP s) (B : ArgsOk s) : VG.X86.Taint.Wf τQ s :=
+  VG.X86.Taint.Wf.entryRoom rfl ⟨fun h => absurd rfl h, fun _ h => (List.not_mem_nil h).elim,
+    fun _ h => (List.not_mem_nil h).elim, fun _ => A, fun _ h => (List.not_mem_nil h).elim⟩ fun _ => B.2
 
 /-- A run after `loadHead`: a run, factor `i`'s cached value, argument 18 apart, and the registers
 `loadHead` set, which the arguments determine. -/
@@ -142,7 +143,7 @@ theorem agreeQ {c : Ctx} {i : Nat} {s₁ s₂ : State} (X₁ : MidP Ex base byte
   have A₂ := argsOkP_of R₂.2.1 P₂ W₂
   have sp := R₁.2.2.trans R₂.2.2.symm
   obtain G := agreeP R₁.1 R₂.1 P₁ P₂ A₁ A₂ sp
-  refine ⟨⟨fun r hr => ?_, fun h => nomatch h⟩, fun h => absurd rfl h, τQ_wf A₁, τQ_wf A₂,
+  refine ⟨⟨fun r hr => ?_, fun h => nomatch h⟩, fun h => absurd rfl h, τQ_wf A₁ R₁.2.1, τQ_wf A₂ R₂.2.1,
     VG.X86.Taint.slotsOk_empty, VG.X86.Taint.slotsAgree_empty, fun _ => sp, G.argMem⟩
   simp only [τQ, RegSet.mem_ofList, List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl | rfl | rfl | rfl
@@ -854,12 +855,12 @@ theorem componentValue_congr {m : Mem} {args' : Nat → BitVec 32} {i : Nat} (e 
 
 theorem SideP.congrArgs {args' : Nat → BitVec 32} (S : SideP base bytes len args sp s)
     (e : ∀ j < 20, args' j = args j) : SideP base bytes len args' sp s := by
-  obtain ⟨⟨h, esp, d0, d1⟩, pq, P0, P1, O0, O1⟩ := S
+  obtain ⟨⟨h, esp, d0, d1, d2⟩, pq, P0, P1, O0, O1⟩ := S
   have c : ∀ i, i + 1 < 20 → componentValue s.mem args' i = componentValue s.mem args i :=
     fun i hi => componentValue_congr e hi
   refine ⟨⟨In.ofInputs (h.crt.argsEq fun i hi => (e i (by omega_using [hi])).symm) h.need
       (by rw [e 16 (by decide)]; exact h.hbase) (by rw [e 17 (by decide)]; exact h.hbytes), esp,
-      by rw [e 0 (by decide)]; exact d0, d1⟩, ?_, ?_, ?_, O0.congrArgs (by decide) e, O1.congrArgs (by decide) e⟩
+      by rw [e 0 (by decide)]; exact d0, d1, by rw [e 0 (by decide)]; exact d2⟩, ?_, ?_, ?_, O0.congrArgs (by decide) e, O1.congrArgs (by decide) e⟩
   · rw [c 6 (by decide), c 8 (by decide), c 2 (by decide)]; exact pq
   · rw [c 6 (by decide)]; exact fun g => (P0 g).congrArgs e
   · rw [c 8 (by decide)]; exact fun g => (P1 g).congrArgs e
@@ -924,12 +925,13 @@ theorem sideP_entry {s u : State} (A : CrtABIP s)
       PreR2 u (argumentPointer s 16) ((arg s 17).toNat * 8) (arg s 3).toNat (arg s) i p := fun P =>
     P.keep K (by decide) Fe (fun r hr => by rw [List.mem_singleton.mp hr]; exact (P.apart_sub fun _ h => h).1)
       (fun r hr => by rw [List.mem_singleton.mp hr]; exact (P.apart_sub fun _ h => h).2)
-  refine ⟨⟨In.ofInputs I need hb rfl, espu, ?_, ?_⟩, ?_, ?_, ?_, (preOut_of A (i := 0) (by decide)).keep K (by decide),
+  refine ⟨⟨In.ofInputs I need hb rfl, espu, ?_, ?_, ?_⟩, ?_, ?_, ?_, (preOut_of A (i := 0) (by decide)).keep K (by decide),
     (preOut_of A (i := 1) (by decide)).keep K (by decide)⟩
   · rw [espu, ← A.outLength]
     exact VG.X86.Taint.frame_disjoint (n := 72) bound A.retOut (A.outArgs.symm.sub_left sub72)
   · rw [espu]
     exact VG.X86.Taint.frame_disjoint (n := 72) bound A.retScratch (A.scratchArgs.symm.sub_left sub72)
+  · rw [espu, ← A.outLength]; exact room4_of_below A.belowOut
   · rw [C 6 (by decide), C 8 (by decide), C 2 (by decide)]; exact A.product
   · intro g; rw [C 6 (by decide)] at g ⊢; exact keepP (preR2_of A (i := 0) (by decide) g)
   · intro g; rw [C 8 (by decide)] at g ⊢; exact keepP (preR2_of A (i := 1) (by decide) g)

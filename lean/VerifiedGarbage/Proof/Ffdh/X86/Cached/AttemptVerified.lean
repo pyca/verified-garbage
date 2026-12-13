@@ -1353,8 +1353,8 @@ theorem kAt_of {s f : State} (A : CachedABI s) (Bf : BodyAt (Rd s) gArgs s f) :
   have st' : stack = 252 := rfl
   have FA : frameAt s = (s.gpr .esp).setWidth 64 - BitVec.ofNat 64 argsFrame :=
     VG.X86.Taint.sub_setWidth (by simp only [argsFrame]; omega_using [low, st'])
-  have sub : Region.Sub ⟨frameAt s, argsFrame⟩ ⟨(s.gpr .esp).setWidth 64 - 252#64, 252⟩ := by
-    rw [FA]; exact Offset.sub_below _ (by decide) (by decide)
+  have sub : Region.Sub (callFrame s) ⟨(s.gpr .esp).setWidth 64 - 252#64, 252⟩ := by
+    exact Offset.sub_below _ (by decide) (by decide)
   have rL : (arg s 8).toNat = pLenOf gArgs s := A.randLen
   have D : KeyGen.domOf f.mem (synth gArgs (arg s)) (arg s 5).toNat = entryDom s :=
     frame_keep A Bf.2.2.2.2 A.domScratch A.belowDom (by have := A.domBound; omega_using [])

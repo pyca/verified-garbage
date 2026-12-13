@@ -834,17 +834,6 @@ variable {Ex : List Region → List Region → Prop}
 open VG VG.X86 VG.X86.Wp VG.Impl.Mont.X86 VG.Impl.Bignum.X86 VG.Impl.Bignum.X86.CrtRt VG.Proof.Mont
 open VG.Proof.Mont.X86 VG.Proof.Mont.X86.Rt VG.Proof.Bignum.X86
 
-theorem frameR_widen {base : Addr} {sp : BitVec 32} {ws ws' : List (Nat × Nat)} {m m' : Mem}
-    (F : Frame (frameR base sp ws) m m') (hw : ∀ p ∈ ws, ∃ q ∈ ws', q.1 ≤ p.1 ∧ p.1 + p.2 ≤ q.1 + q.2) :
-    Frame (frameR base sp ws') m m' :=
-  F.sub fun r hr => by
-    simp only [frameR, List.mem_cons, List.mem_map] at hr
-    rcases hr with rfl | ⟨p, hp, rfl⟩
-    · exact ⟨_, List.mem_cons_self .., fun _ h => h⟩
-    · obtain ⟨q, hq, h1, h2⟩ := hw p hp
-      exact ⟨⟨off base q.1, q.2⟩, List.mem_cons_of_mem _ (List.mem_map.mpr ⟨q, hq, rfl⟩),
-        VG.Offset.sub base h1 h2⟩
-
 section
 variable {s : State} {base : Addr} {bytes len : Nat} {args : Nat → BitVec 32}
 

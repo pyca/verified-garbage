@@ -24,15 +24,16 @@ open VG VG.X86 VG.Proof.Mont.X86 VG.Proof.Bignum.X86 VG.Proof.Bignum.X86.CrtRt
 open VG.Proof.Bignum.X86.PublicRt (Both relCT_both)
 
 /-- `τA`, with the registers `rs` public too. -/
-def τP (rs : List Reg) : VG.X86.Taint.T := { regs := .ofList ([.edi, .esp] ++ rs), flags := false, argLen := 76 }
+def τP (rs : List Reg) : VG.X86.Taint.T :=
+  { regs := .ofList ([.edi, .esp] ++ rs), flags := false, argLen := 76, room := 4 }
 
 /-- The taint analysis passes `p` with the registers `rs` public. -/
 abbrev PCheck (rs : List Reg) (p : Prog isa) : Prop :=
   (VG.Taint.check taint (τP rs) p (VG.Taint.hintOf taint (τP rs) p)).isSome = true
 
 theorem τP_wf {rs : List Reg} {s : State} (A : ArgsOk s) : VG.X86.Taint.Wf (τP rs) s :=
-  VG.X86.Taint.Wf.entry rfl rfl ⟨fun h => absurd rfl h, fun _ h => (List.not_mem_nil h).elim,
-    fun _ h => (List.not_mem_nil h).elim, fun _ => A, fun _ h => (List.not_mem_nil h).elim⟩
+  VG.X86.Taint.Wf.entryRoom rfl ⟨fun h => absurd rfl h, fun _ h => (List.not_mem_nil h).elim,
+    fun _ h => (List.not_mem_nil h).elim, fun _ => A.1, fun _ h => (List.not_mem_nil h).elim⟩ fun _ => A.2
 
 variable {Ex : List Region → List Region → Prop} {base : Addr} {bytes len : Nat} {args : Nat → BitVec 32}
   {sp : BitVec 32}
