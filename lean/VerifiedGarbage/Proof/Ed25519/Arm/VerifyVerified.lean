@@ -772,7 +772,7 @@ theorem slideHead_ct (a : Spec.Ed25519.Point) (D : Nat → Nat) (b : BitVec 32) 
 both runs. -/
 theorem addDigit_ct (a : Spec.Ed25519.Point) (D : Nat → Nat) (b : BitVec 32) (p₀ p : Nat) :
     CT (fun x y => HeadAt a D b p₀ p x ∧ HeadAt a D b p₀ p y)
-      (.seq (fieldCode umaal doubleTOps) (addEntry umaal)) (fun _ _ => True) := by
+      (.seq (fieldCode umaal doubleTOpsC) (addEntry umaal)) (fun _ _ => True) := by
   cases umaal <;>
     [apply ctRegsS [.r0, .r10] _ (by taint_decide_sum [addSum]); apply ctRegsU [.r0, .r10] _ (by taint_decide)]
   all_goals
@@ -785,7 +785,7 @@ theorem addDigit_ct (a : Spec.Ed25519.Point) (D : Nat → Nat) (b : BitVec 32) (
 /-- A digit that is zero: the sum's `T` after digit 0, a branch on the position. -/
 theorem lastT_ct (a : Spec.Ed25519.Point) (D : Nat → Nat) (b : BitVec 32) (p₀ p : Nat) :
     CT (fun x y => HeadAt a D b p₀ p x ∧ HeadAt a D b p₀ p y)
-      (.seq (.block [.cmp .r11 (.imm 0)]) (.ite .eq (fieldCode umaal doubleTOps) (.block [])))
+      (.seq (.block [.cmp .r11 (.imm 0)]) (.ite .eq (fieldCode umaal doubleTOpsC) (.block [])))
       (fun _ _ => True) := by
   cases umaal <;>
     [apply ctRegs [.r0, .r11] _ (by native_taint_decide); apply ctRegsU [.r0, .r11] _ (by taint_decide)]

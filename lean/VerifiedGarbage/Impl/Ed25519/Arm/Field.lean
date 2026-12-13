@@ -81,6 +81,10 @@ def pointDoubleOps : List FieldOp := [
 keep counters in `r10` and `r11`, which a call of the product saves and restores. -/
 def doubleTOps : List FieldOp := [.mul 3 11 14]
 
+/-- `doubleTOps` by a call of `vg_gf25519_r16_mul`, for verification: its callers keep `r10` and
+`r11`, which the call saves and restores, across it, and it runs once per digit added. -/
+def doubleTOpsC : List FieldOp := [.mulc 3 11 14]
+
 def pointDouble (umaal : Bool) : Prog isa := fieldCode umaal pointDoubleOps
 
 end VG.Impl.Ed25519.Arm
