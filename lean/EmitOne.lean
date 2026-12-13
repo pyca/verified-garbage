@@ -23,17 +23,20 @@ module's assembly file (`assembly/<module>.s`). Each table of constants has a
 file of its own (`consts/<name>.rs` of the crate, which depends only on the
 table), so it writes those of its artifacts' tables and leaves the others. So
 does each internal function (`internal/<name>.rs`, `VG.Rust.Internal`), but
-the module whose file declares it (`VG.Rust.internalOwner`), which the files
-calling it name, depends on every module of the target and every module
-calling it, which the registration files alone do not show (`ownershipProblems`).
+the module of its group (`VG.Rust.internalGroup`) includes the functions of the
+group every registration file calls, and the module whose file declares that
+module (`VG.Rust.internalOwner`), which the files calling it name, depends on
+every module of the target and every module calling one of its functions,
+which the registration files alone do not show (`ownershipProblems`).
 
 The fast path is only taken when what it would write is what `Emit.lean`
 writes, taking the files on disk for what `Emit.lean` wrote for the other
 registration files: when the registration files emit alone, every file they
 generate exists already (a new module also changes `lib.rs`), has no functions
-they do not generate (another registration file emits into it), and declares
-the internal functions the same file on disk declares, each declared by that
-file alone. Otherwise, before writing or comparing anything, it says why and
+they do not generate (another registration file emits into it), includes
+every internal function the same file on disk includes, and declares the
+groups of internal functions the same file on disk declares, each declared by
+that file alone. Otherwise, before writing or comparing anything, it says why and
 runs every registration file of each target directory given, as `Emit.lean`
 runs them (`VG.Emit.run`'s `--part`), on the crates themselves: it writes (or
 checks) all of those targets' crates, as `Emit.lean` does, which is slower but
@@ -85,9 +88,9 @@ def unreadFns (text : String) : Bool :=
   (fnNames text).length != ((topLines text).filter fun l =>
     l.contains "fn vg_" || l.contains "use self::vg_" || l.contains "pub use crate::").length
 
-/-- The internal functions a generated file declares the modules of
-(`VG.Rust.internalDecls`): each `<name>` of a line `#[path = "internal/<name>.rs"]`,
-not indented (`topLines`). -/
+/-- The modules of groups of internal functions a generated file declares
+(`VG.Rust.internalDecls`): each `<module>` of a line
+`#[path = "internal/<module>.rs"]`, not indented (`topLines`). -/
 def internalDecls (text : String) : List String :=
   (topLines text).filterMap fun line =>
     match line.splitOn "#[path = \"internal/" with
@@ -95,6 +98,14 @@ def internalDecls (text : String) : List String :=
       | [name, _] => some name
       | _ => none
     | _ => none
+
+/-- The internal functions the file of the module of a group of them includes
+(`VG.Rust.internalGroupFile`): each `<name>` of a line `include!("<name>.rs");`. -/
+def includes (text : String) : List String :=
+  (topLines text).filterMap fun line =>
+    match line.dropPrefix? "include!(\"" with
+    | some rest => (rest.toString.dropSuffix? ".rs\");").map (·.toString)
+    | none => none
 
 /-- The module of each file of `<crate>/src/` under `root` that is a module's
 file (`<module>.rs`, not `lib.rs`), with its text, of each crate `crates`. -/
@@ -110,17 +121,18 @@ def moduleFiles (root : FilePath) (crates : List String) :
       out := (crate, m.toString, ← IO.FS.readFile e.path) :: out
   return out
 
-/-- Which module's file declares each internal function (`VG.Rust.Internal.owner`)
-depends on every module of the target, and on every module calling it
+/-- Which module's file declares the module of each group of internal
+functions (`VG.Rust.Internal.owner`, `VG.Rust.internalGroup`) depends on every
+module of the target, and on every module calling one of its functions
 (`VG.Rust.internalOwner`), so on registration files this run does not load: an
-`aes_gcm` registration alone declares in `gcm.rs` the internal functions of
-`aes.rs`, which `Emit.lean` declares there. The problems that would make what
+`aes_gcm` registration alone would declare in `aes_gcm.rs` the group `aes`,
+which `Emit.lean` declares in `aes.rs`. The problems that would make what
 this run writes differ from what `Emit.lean` writes, taking the crates `dest`
-on disk for what `Emit.lean` wrote for the other registration files: an
-internal function that a file of this run declares and that a different file
-on disk declares, or that no file on disk declares (a new one), and an
-internal function that a file on disk declares and that the same file of this
-run does not (another registration file calls it). -/
+on disk for what `Emit.lean` wrote for the other registration files: a group
+that a file of this run declares and that a different file on disk declares,
+or that no file on disk declares (a new one), and a group that a file on disk
+declares and that the same file of this run does not (another registration
+file calls its functions). -/
 def ownershipProblems (out dest : FilePath) : IO (List String) := do
   let crates := (← out.readDir).toList.map (·.fileName)
   let generated ← moduleFiles out crates
@@ -138,19 +150,18 @@ def ownershipProblems (out dest : FilePath) : IO (List String) := do
       if os == [m] then none else some (n, os.filter (· != m))
     let new := (elsewhere.filter (·.2.isEmpty)).map (·.1)
     unless new.isEmpty do
-      problems := s!"{file} would declare the internal functions {new}, which no file \
-        declares as internal functions (new ones, or artifacts of registration files not \
-        given)" :: problems
+      problems := s!"{file} would declare the groups of internal functions {new}, which no \
+        file declares (new ones)" :: problems
     for o in VG.Rust.dedup ((elsewhere.flatMap (·.2)).mergeSort (· ≤ ·)) do
       let ns := (elsewhere.filter (·.2.contains o)).map (·.1)
-      problems := s!"{file} would declare the internal functions {ns}, which {o}.rs \
-        declares (Emit.lean chooses the module that declares each from every registration \
+      problems := s!"{file} would declare the groups of internal functions {ns}, which \
+        {o}.rs declares (Emit.lean chooses the module that declares each from every registration \
         file of the target)" :: problems
     if let some (_, _, now) := current.find? fun (c, m', _) => c == crate && m' == m then
       let others := (internalDecls now).filter (!decls.contains ·)
       unless others.isEmpty do
-        problems := s!"{file} also declares the internal functions {others}, which other \
-          registration files call" :: problems
+        problems := s!"{file} also declares the groups of internal functions {others}, \
+          whose functions other registration files call" :: problems
   return problems.reverse
 
 /-- Lake's log `log` without its `info:` and `trace:` entries (each a line
@@ -217,12 +228,19 @@ def fastPlan (out dest : FilePath) : IO (Except (List String) (List (FilePath ×
     unless others.isEmpty do
       problems := problems ++ [s!"{target} also has {others}, from other registration files"]
       continue
+    -- The file of a group's module (`internal/internal_<group>.rs`) includes the
+    -- internal functions of the group that every registration file calls.
+    let missing := (includes current).filter (!(includes text).contains ·)
+    unless missing.isEmpty do
+      problems := problems ++
+        [s!"{target} also includes {missing}, which other registration files call"]
+      continue
     -- The file, and its module's assembly file (`Rust.assemblyFile`), which has the
     -- same functions: `assembly/<module>.s`, or `assembly/internal/<name>.s` of an
-    -- internal function's, `internal/<name>.rs`.
+    -- internal function's, `internal/<name>.rs` (a group's module has none).
     pairs := pairs.push (target, text)
     if let [crate, m] := rel.splitOn "/src/" then
-      if m.endsWith ".rs" && (!m.contains '/' || m.startsWith "internal/") then
+      if m.endsWith ".rs" && (!m.contains '/' || m.startsWith "internal/vg_") then
         let l := s!"{crate}/{VG.Rust.assemblyFile (m.dropEnd 3).toString}"
         pairs := pairs.push (dest / l, ← IO.FS.readFile (out / l))
   return if problems.isEmpty then .ok pairs.toList else .error problems
