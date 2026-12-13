@@ -57,6 +57,13 @@ def doubleTFn (umaal : Bool) : Prog isa := asFn false (fieldCode umaal doubleTOp
 /-- A call of `vg_ed25519_r16_double_t`. -/
 def doubleTCall (umaal : Bool) : Prog isa := .call ("vg_ed25519_r16_double_t" ++ suffix umaal) (doubleTFn umaal)
 
+/-- `vg_ed25519_r16_copy_q`: the point in slots 0–3 copied to slots 4–7 (`copyPointToQ`), which
+writes neither `r10` nor `r11`. -/
+def copyQFn : Prog isa := asFn false copyPointToQ
+
+/-- A call of `vg_ed25519_r16_copy_q`. -/
+def copyQCall : Prog isa := .call "vg_ed25519_r16_copy_q" copyQFn
+
 end Point16
 
 end VG.Impl.Ed25519.Arm

@@ -406,7 +406,7 @@ theorem verifyCombine_ok {b : BitVec 32} {s : State} (hc : Ctx b s) (hl : AllLim
       point (env t.mem b) 0 1 2 3 = tablePoint s.mem b 8032 ∧
       point (env t.mem b) 4 5 6 7 = Spec.Ed25519.pointAdd (tablePoint s.mem b 7904)
         (point (env s.mem b) 0 1 2 3) := by
-  refine WP.seq (WP.mono (fieldCode_ok copyPointToQOps hc hl) fun a ⟨ak, al, ae⟩ => ?_)
+  refine WP.seq (WP.mono (copyQCall_ok hc hl) fun a ⟨ak, al, ae⟩ => ?_)
   obtain aq := (congrArg (fun e => point e 4 5 6 7) ae).trans (copyPointToQ_eval _)
   obtain ad : env a.mem b 16 = Spec.Ed25519.d := by rw [ae, copyPointToQ_d, hd]
   refine WP.seq (WP.mono (pointTableRead_ok (ak.ctx hc) al 7904 (by decide) (by decide))
@@ -419,7 +419,7 @@ theorem verifyCombine_ok {b : BitVec 32} {s : State} (hc : Ctx b s) (hl : AllLim
     fun d ⟨dk, dl, dp, _⟩ => ?_)
   obtain kd := kc.trans (AccKeep.of_keep dk)
   obtain dp' := dp.trans (congrArg₂ Spec.Ed25519.pointAdd cp' cq)
-  refine WP.seq (WP.mono (fieldCode_ok copyPointToQOps (kd.ctx hc) dl) fun e ⟨ek, el, ee⟩ => ?_)
+  refine WP.seq (WP.mono (copyQCall_ok (kd.ctx hc) dl) fun e ⟨ek, el, ee⟩ => ?_)
   obtain ke := kd.trans (AccKeep.of_keep ek)
   obtain eqp := ((congrArg (fun f => point f 4 5 6 7) ee).trans (copyPointToQ_eval _)).trans dp'
   refine WP.mono (pointTableRead_ok (ke.ctx hc) el 8032 (by decide) (by decide))
@@ -1041,7 +1041,7 @@ theorem oddTableInit_ok {b : BitVec 32} {s : State} (hc : Ctx b s) (hl : AllLim 
   refine WP.seq (WP.mono (doubleT_ok cw₀ wl wp₀ wt₀) fun w' ⟨tk, tl, wp, wo⟩ => ?_)
   obtain cw := tk.ctx cw₀
   obtain wd : env w'.mem b 16 = Spec.Ed25519.d := (wo 16 (by decide)).trans wd₀
-  refine WP.seq (WP.mono (fieldCode_ok copyPointToQOps cw tl) fun x ⟨xk, xl, xe⟩ => ?_)
+  refine WP.seq (WP.mono (copyQCall_ok cw tl) fun x ⟨xk, xl, xe⟩ => ?_)
   obtain cx := xk.ctx cw
   obtain xq := ((congrArg (fun e => point e 4 5 6 7) xe).trans (copyPointToQ_eval _)).trans wp
   obtain xd : env x.mem b 16 = Spec.Ed25519.d := by rw [xe, copyPointToQ_d]; exact wd
@@ -1226,7 +1226,7 @@ theorem addEntry_ok {a q : Spec.Ed25519.Point} {b : BitVec 32} {d : Nat} {s : St
     WP isa (addEntry umaal) s fun t => AccKeep b s t ∧ AllLim t.mem b ∧ env t.mem b 16 = Spec.Ed25519.d ∧
       point (env t.mem b) 0 1 2 3 = Spec.Ed25519.pointAdd (oddMul a ((d - 1) / 2)) q := by
   rw [addEntry]
-  refine WP.seq (WP.mono (fieldCode_ok copyPointToQOps hc hl) fun u ⟨uk, ul, ue⟩ => ?_)
+  refine WP.seq (WP.mono (copyQCall_ok hc hl) fun u ⟨uk, ul, ue⟩ => ?_)
   obtain cu := uk.ctx hc
   obtain uq := ((congrArg (fun e => point e 4 5 6 7) ue).trans (copyPointToQ_eval _)).trans hq
   obtain ud : env u.mem b 16 = Spec.Ed25519.d := by rw [ue, copyPointToQ_d]; exact hd

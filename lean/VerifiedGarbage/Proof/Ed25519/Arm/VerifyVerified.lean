@@ -437,7 +437,7 @@ theorem oddTableInit_ct (ks : List Byte) (a : Spec.Ed25519.Point) (b ptr : BitVe
         (Ctx b y ∧ AllLim y.mem b ∧ point (env y.mem b) 0 1 2 3 = a ∧ KAt ks b ptr y)) (oddTableInit umaal)
       (fun x y => TabRun ks a b ptr 1 x ∧ TabRun ks a b ptr 1 y) := by
   apply ctBoth
-  · cases umaal <;> [apply ctRegsS [.r0] _ (by taint_decide_sum [doubleSum]); apply ctRegsU [.r0] _ (by taint_decide)]
+  · cases umaal <;> [apply ctRegsS [.r0] _ (by taint_decide_sum [doubleSum, copyQSum]); apply ctRegsU [.r0] _ (by taint_decide)]
     all_goals exact fun _ _ h => r0_agree h.1.1.r0 h.2.1.r0
   · intro s ⟨hc, hl, ha, hk⟩
     refine WP.mono (oddTableInit_ok hc hl) fun t ⟨tk, tt⟩ => ?_
@@ -774,7 +774,7 @@ theorem addDigit_ct (a : Spec.Ed25519.Point) (D : Nat → Nat) (b : BitVec 32) (
     CT (fun x y => HeadAt a D b p₀ p x ∧ HeadAt a D b p₀ p y)
       (.seq (Point16.doubleTCall umaal) (addEntry umaal)) (fun _ _ => True) := by
   cases umaal <;>
-    [apply ctRegsS [.r0, .r10] _ (by taint_decide_sum [doubleTSum, addSum]); apply ctRegsU [.r0, .r10] _ (by taint_decide)]
+    [apply ctRegsS [.r0, .r10] _ (by taint_decide_sum [doubleTSum, copyQSum, addSum]); apply ctRegsU [.r0, .r10] _ (by taint_decide)]
   all_goals
     intro x y h r hr
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -971,7 +971,7 @@ theorem verifyCombine_ct (b : BitVec 32) (ka r : Spec.Ed25519.Point) (lhs : Edwa
       (verifyCombine umaal) (fun s t => EqualCTPre b lhs (Spec.Ed25519.pointAdd r ka) s ∧
         EqualCTPre b lhs (Spec.Ed25519.pointAdd r ka) t) := by
   apply ctBoth
-  · cases umaal <;> [apply ctRegsS [.r0] _ (by taint_decide_sum [addSum]); apply ctRegsU [.r0] _ (by taint_decide)]
+  · cases umaal <;> [apply ctRegsS [.r0] _ (by taint_decide_sum [copyQSum, addSum]); apply ctRegsU [.r0] _ (by taint_decide)]
     all_goals
       intro s t h reg hr
       rw [List.mem_singleton] at hr
