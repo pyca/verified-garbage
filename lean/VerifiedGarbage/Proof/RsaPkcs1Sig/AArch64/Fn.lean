@@ -9,16 +9,15 @@ public import VerifiedGarbage.Proof.RsaPkcs1Sig.AArch64.PrecomputedCorrect
 public import VerifiedGarbage.Proof.RsaPkcs1Sig.AArch64.RecPcTail
 public import VerifiedGarbage.Proof.RsaPkcs1Sig.AArch64.RecoverCorrect
 public import VerifiedGarbage.Proof.RsaPkcs1Sig.AArch64.SignCT
-public import VerifiedGarbage.Proof.RsaPkcs1Sig.AArch64.SignVerified
 public import VerifiedGarbage.Proof.RsaPkcs1Sig.AArch64.Two
-public import VerifiedGarbage.Proof.RsaPkcs1Sig.AArch64.VerifyCT
+public import VerifiedGarbage.Proof.RsaPkcs1Sig.AArch64.VerifyCall
 public import VerifiedGarbage.TCB.Registration
 import VerifiedGarbage.Proof.Framework.Block
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.KernelRfl
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.RegionsSub
-import VerifiedGarbage.Proof.RsaPkcs1Sig.AArch64.RecPcCorrect
+import VerifiedGarbage.Proof.Rsa.BytesFrame
 import VerifiedGarbage.Proof.RsaPkcs1Sig.AArch64.VerifyCorrect
 import VerifiedGarbage.Proof.RsaPkcs1Sig.AArch64.VerifyFrame
 import VerifiedGarbage.Proof.RsaPkcs1Sig.AArch64.Wp
@@ -29,17 +28,269 @@ meta import VerifiedGarbage.Proof.Framework.Offset
 meta import VerifiedGarbage.Proof.Framework.RegionsSub
 meta import VerifiedGarbage.Proof.Rsa.PreKey
 meta import VerifiedGarbage.Proof.RsaPkcs1Sig.AArch64.PrecomputedCorrect
-meta import VerifiedGarbage.Proof.RsaPkcs1Sig.AArch64.RecPcCorrect
 meta import VerifiedGarbage.Proof.RsaPkcs1Sig.AArch64.RecPcTail
 meta import VerifiedGarbage.Proof.RsaPkcs1Sig.AArch64.RecoverCorrect
 meta import VerifiedGarbage.Proof.RsaPkcs1Sig.AArch64.SignCT
-meta import VerifiedGarbage.Proof.RsaPkcs1Sig.AArch64.SignVerified
 meta import VerifiedGarbage.Proof.RsaPkcs1Sig.AArch64.Two
-meta import VerifiedGarbage.Proof.RsaPkcs1Sig.AArch64.VerifyCT
+meta import VerifiedGarbage.Proof.RsaPkcs1Sig.AArch64.VerifyCall
 meta import VerifiedGarbage.Proof.RsaPkcs1Sig.AArch64.VerifyCorrect
 meta import VerifiedGarbage.Proof.RsaPkcs1Sig.AArch64.VerifyFrame
 meta import VerifiedGarbage.Proof.RsaPkcs1Sig.AArch64.Wp
 meta import VerifiedGarbage.Proof.RsaPkcs1Sig.Mem
+
+/-!
+# `vg_rsa_pkcs1_recover_precomputed` on AArch64: correctness
+
+As `vg_rsa_pkcs1_recover`'s (`Rec.code_ok`), with the call of the
+precomputed public operation (`callP_ok`) and the masked release
+(`afterPub_ok`): the calling convention whatever `pre` holds, and
+recovery's result if it holds the modulus' values.
+-/
+
+@[expose] public section
+
+namespace VG.Proof.RsaPkcs1Sig.AArch64.RecPc
+
+open VG VG.AArch64 VG.Impl.RsaPkcs1Sig.AArch64.RecoverPrecomputed
+open VG.Impl.RsaPkcs1Sig.AArch64.Verify (frameBytes)
+open VG.Proof.RsaPkcs1Sig.AArch64.Ver (stk)
+open VG.Proof.RsaPkcs1Sig.AArch64 (PdChecked)
+open VG.Proof.RsaPkcs1Sig.AArch64.Pc (stackArgs_five)
+
+/-- What `vg_rsa_pkcs1_recover_precomputed` returns and writes if `pre`
+holds the modulus' values, and the calling convention. -/
+def Post (s s' : State) : Prop :=
+  abiPreserved s s' ∧ (Consistent s → ∀ h, Spec.RsaPkcs1Sig.Hash.ofId ((s.gpr .x6).setWidth 32).toNat = some h →
+    Spec.Rsa.written s'.mem (s.gpr .x0) (s.gpr .x1).toNat ((s'.gpr .x0).setWidth 32)
+      (Spec.RsaPkcs1Sig.recover (Spec.Rsa.bytesAt s.mem (s.gpr .x2) (s.gpr .x3).toNat)
+        (Spec.Rsa.bytesAt s.mem (s.gpr .x4) (s.gpr .x5).toNat) h
+        (Spec.Rsa.bytesAt s.mem (s.gpr .x7) (stackArg s 0).toNat)))
+
+theorem code_ok (c : PdChecked) {s : State} (hp : PrePR c.stack s) :
+    WP isa (code c.name c.code) s (Post s) := by
+  have hv := hp.r
+  obtain ⟨h, hh, hol⟩ := hv.hh
+  have hof : ∀ h', Spec.RsaPkcs1Sig.Hash.ofId ((s.gpr .x6).setWidth 32).toNat = some h' → h' = h :=
+    fun h' e => Option.some.inj (e.symm.trans hh)
+  unfold code
+  refine WP.seq (WP.mono (Rec.lenCheck_ok hv) fun t₁ ⟨o₁, e₁⟩ => ?_)
+  have hne := Rec.eval_len e₁
+  by_cases hsig : stackArg s 0 = s.gpr .x3
+  · refine WP.ite false (by rw [hne]; simp [hsig]) (by simp) fun _ => ?_
+    refine WP.alloc (by decide) (by rw [o₁.sp]; have := hv.sp1; unfold stk at this; omega_using [this]) ?_
+    unfold body
+    refine WP.seq (WP.mono (pubArgs_okP hp (by simp [allocated, o₁.sp]) (by simp [allocated, o₁.rd])
+      (by simp [allocated, o₁.sp, o₁.wr]) (by simp [allocated, o₁.mem]) (fun r hr => by
+        simp only [allocated]; exact o₁.gpr r (by simpa using hr)) (fun r hr => o₁.vcs r hr))
+      fun t₂ h₂ => ?_)
+    refine WP.seq (WP.mono (callP_ok c hp h₂ hsig) fun t₃ h₃ => ?_)
+    refine WP.seq (WP.mono (afterPub_ok hv hh hol h₃) fun t₄ ⟨m₄, r₄⟩ => ?_)
+    refine WP.mono (Rec.restore_ok m₄) fun w ⟨habi, hx0, hmem⟩ mm uu fl =>
+      ⟨⟨habi.1, habi.2.1, habi.2.2⟩, fun hq h' e => ?_⟩
+    -- The output lies apart from the frame, whose bytes the `free` loses.
+    rw [o₁.sp] at fl
+    refine Proof.Rsa.written_of_bytesAt (m := (freed frameBytes w).mem) (List.map_congr_left fun i hi =>
+      lost_byte (R := ⟨s.gpr .x0, (s.gpr .x1).toNat⟩) fl
+        (hv.ko.symm.sub_right (Offset.sub_below s.sp (by unfold stk; omega_arith) (by unfold stk; omega_arith)))
+        (List.mem_range.mp hi)) ?_
+    show Spec.Rsa.written (freed frameBytes w).mem _ _ (((freed frameBytes w).gpr .x0).setWidth 32) _
+    rw [hof h' e, Rec.recover_eq h hsig, hx0, hmem]; exact r₄ hq
+  · refine WP.ite true (by rw [hne]; simp [hsig]) (fun _ => WP.mono (Rec.zeroArgs_ok hv o₁) fun w ⟨o, r⟩ =>
+      ⟨⟨fun r hr => ?_, ?_, fun r hr => ?_⟩, fun _ h' _ => ?_⟩) (by simp)
+    · have h8 : r ∉ [Reg.x8, .x14, .x13, .x15, .x13, .x14, .x0] := by
+        simp only [preserved, List.mem_cons, List.not_mem_nil, or_false] at hr
+        rcases hr with h | h | h | h | h | h | h | h | h | h | h <;> subst h <;> decide
+      exact o.gpr r h8
+    · rw [o.sp]
+    · rw [o.vcs r hr]
+    · rw [Rec.recover_none h' hsig]; exact r
+
+theorem code_correct (c : PdChecked) (s : State)
+    (h : (Spec.RsaPkcs1Sig.recoverPrecomputedContract abi (stk c.stack)).pre s) :
+    ∃ t s', Exec isa (code c.name c.code) s t s' ∧ abiPreserved s s' ∧
+      (Spec.RsaPkcs1Sig.recoverPrecomputedContract abi (stk c.stack)).post s s' := by
+  obtain ⟨t, s', he, habi, hr⟩ := code_ok c (prePR_of h)
+  refine ⟨t, s', he, habi, ?_⟩
+  sig_post [Spec.RsaPkcs1Sig.recoverPrecomputedContract, Spec.RsaPkcs1Sig.recoverPrecomputedSig, abi, argRegs,
+    stackArgs_five, List.append_eq]
+  exact hr
+
+end VG.Proof.RsaPkcs1Sig.AArch64.RecPc
+
+end
+
+/-!
+# `vg_rsa_pkcs1_sign` on AArch64: `Verified`
+
+The shared contract (`Spec.RsaPkcs1Sig.signContract`, with the stack of the
+frame and the callee, `stk`) from correctness (`code_ok`), constant time
+(`code_ct`) and a state meeting the precondition (`sat`).
+-/
+
+@[expose] public section
+
+namespace VG.Proof.RsaPkcs1Sig.AArch64.Sgn
+
+open VG VG.AArch64 VG.Impl.RsaPkcs1Sig.AArch64.Sign
+open VG.Proof.RsaPkcs1Sig (bytesAt_length)
+
+theorem sigOut_eq (s : State) :
+    sigOut s = Spec.RsaPkcs1Sig.signId (Spec.Rsa.bytesAt s.mem (s.gpr .x2) (s.gpr .x3).toNat)
+      (Spec.Rsa.bytesAt s.mem (s.gpr .x4) (s.gpr .x5).toNat)
+      (Spec.Rsa.bytesAt s.mem (stackArg s 1) (stackArg s 2).toNat)
+      (Spec.Rsa.bytesAt s.mem (stackArg s 3) (stackArg s 4).toNat)
+      (Spec.Rsa.bytesAt s.mem (stackArg s 5) (stackArg s 2).toNat)
+      (Spec.Rsa.bytesAt s.mem (stackArg s 7) (stackArg s 4).toNat)
+      (Spec.Rsa.bytesAt s.mem (stackArg s 9) (stackArg s 2).toNat) ((s.gpr .x6).setWidth 32).toNat
+      (Spec.Rsa.bytesAt s.mem (s.gpr .x7) (stackArg s 0).toNat) := by
+  rw [signId_eq, bytesAt_length]
+  rfl
+
+theorem code_correct (c : PrivChecked) (s : State)
+    (h : (Spec.RsaPkcs1Sig.signContract abi (stk c.stack)).pre s) :
+    ∃ t s', Exec isa (code c.name c.code) s t s' ∧ abiPreserved s s' ∧
+      (Spec.RsaPkcs1Sig.signContract abi (stk c.stack)).post s s' := by
+  obtain ⟨t, s', he, habi, hr⟩ := code_ok c (preS_of h)
+  refine ⟨t, s', he, habi, ?_⟩
+  sig_post [Spec.RsaPkcs1Sig.signContract, Spec.RsaPkcs1Sig.signSig, abi, argRegs, stackArgs_thirteen,
+    List.append_eq]
+  rw [← sigOut_eq]
+  exact hr
+
+theorem code_constantTime (c : PrivChecked) :
+    ConstantTime isa (Spec.RsaPkcs1Sig.signContract abi (stk c.stack)).pre
+      (Spec.RsaPkcs1Sig.signContract abi (stk c.stack)).pub (code c.name c.code) :=
+  RelCT.constantTime ((code_ct c).mono (fun s₁ _ ⟨h₁, h₂, hp⟩ =>
+    ⟨s₁, ⟨preS_of h₁, PubS.refl s₁, trivial⟩, preS_of h₂, pubS_of hp, trivial⟩) fun _ _ h => h)
+
+/-- A state meeting the precondition: a 512-bit modulus, one-byte `e`, hash
+value and key parts, a working space of 1056 words, and the stack pointer at
+`2^40`, far above them. -/
+def satState : State where
+  gpr r := match r with
+    | .x0 => 0x5000 | .x1 => 64 | .x2 => 0x1000 | .x3 => 64 | .x4 => 0x2000 | .x5 => 1 | .x7 => 0x3000
+    | _ => 0
+  sp := 0x10000000000
+  mem a := bif Nat.beq a.toNat 0x10000000060 then 0x20
+    else bif Nat.beq a.toNat 0x10000000000 then 1 else bif Nat.beq a.toNat 0x10000000009 then 0x60
+    else bif Nat.beq a.toNat 0x10000000010 then 1 else bif Nat.beq a.toNat 0x10000000019 then 0x70
+    else bif Nat.beq a.toNat 0x10000000020 then 1 else bif Nat.beq a.toNat 0x10000000029 then 0x80
+    else bif Nat.beq a.toNat 0x10000000030 then 1 else bif Nat.beq a.toNat 0x10000000039 then 0x90
+    else bif Nat.beq a.toNat 0x10000000040 then 1 else bif Nat.beq a.toNat 0x10000000049 then 0xA0
+    else bif Nat.beq a.toNat 0x10000000050 then 1 else bif Nat.beq a.toNat 0x1000000005A then 1
+    else bif Nat.beq a.toNat 0x10000000061 then 4 else 0
+  rd := [⟨0x1000, 64⟩, ⟨0x2000, 1⟩, ⟨0x3000, 1⟩, ⟨0x6000, 1⟩, ⟨0x7000, 1⟩, ⟨0x8000, 1⟩, ⟨0x9000, 1⟩,
+    ⟨0xA000, 1⟩, ⟨0x10000000000, 104⟩]
+  wr := [⟨0x5000, 64⟩, ⟨0x10000, 8448⟩]
+
+theorem sat_args : stackArg satState 0 = 1 ∧ stackArg satState 1 = 0x6000 ∧ stackArg satState 2 = 1 ∧
+    stackArg satState 3 = 0x7000 ∧ stackArg satState 4 = 1 ∧ stackArg satState 5 = 0x8000 ∧
+    stackArg satState 6 = 1 ∧ stackArg satState 7 = 0x9000 ∧ stackArg satState 8 = 1 ∧
+    stackArg satState 9 = 0xA000 ∧ stackArg satState 10 = 1 ∧ stackArg satState 11 = 0x10000 ∧
+    stackArg satState 12 = 1056 := by
+  decide
+
+theorem sat (K : Nat) (hK : K ≤ 2 ^ 20) : ∃ s, (Spec.RsaPkcs1Sig.signContract abi (stk K)).pre s := by
+  refine ⟨satState, ?_⟩
+  have e : stk K = (frameBytes + K - 1) + 1 := by unfold stk frameBytes; omega_using []
+  rw [e]
+  sig_pre [Spec.RsaPkcs1Sig.signContract, Spec.RsaPkcs1Sig.signSig, abi, argRegs, stackArgs_thirteen,
+    List.append_eq]
+  obtain ⟨a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12⟩ := sat_args
+  have hS : frameBytes + K - 1 + 1 = 1152 + K := by unfold frameBytes; omega_using []
+  have hsp : (0x10000000000 : BitVec 64).toNat = 2 ^ 40 := by decide
+  have hkb : ((0x10000000000 : BitVec 64) - BitVec.ofNat 64 (1152 + K)).toNat = 2 ^ 40 - (1152 + K) := by
+    rw [BitVec.toNat_sub, hsp, BitVec.toNat_ofNat]; omega_using [hK]
+  have ha : stackArgAddr satState 0 = 0x10000000000 := by decide
+  simp only [a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, hS, ha]
+  have kd : ∀ (b : BitVec 64) (n : Nat), b.toNat + n ≤ 2 ^ 20 →
+      Region.Disjoint ⟨0x10000000000 - BitVec.ofNat 64 (1152 + K), 1152 + K⟩ ⟨b, n⟩ := fun b n h =>
+    Region.disjoint_of_le (.inr (by dsimp only; rw [hkb]; omega_using [hK, h])) (by dsimp only; rw [hkb]; omega_using [hK])
+      (by dsimp only; omega_using [h])
+  refine ⟨by rw [hsp]; omega_using [hK], by decide, by decide, by decide, ?_⟩
+  refine ⟨Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide),
+    Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide), ?_⟩
+  refine ⟨Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide),
+    Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide), ?_⟩
+  refine ⟨kd _ _ (by decide), kd _ _ (by decide), kd _ _ (by decide), kd _ _ (by decide), kd _ _ (by decide),
+    kd _ _ (by decide), kd _ _ (by decide), kd _ _ (by decide), kd _ _ (by decide), kd _ _ (by decide), ?_⟩
+  refine ⟨Region.disjoint_of_le (.inl (by dsimp only; rw [hkb, hsp]; omega_using [hK]))
+      (by dsimp only; rw [hkb]; omega_using [hK]) (by dsimp only; rw [hsp]; omega_using []), ?_⟩
+  refine ⟨by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide,
+    by decide, ?_⟩
+  exact ⟨⟨by decide, by decide⟩, by decide, by decide, by decide, by decide, by decide, by decide, by decide,
+    by decide, by decide, by decide⟩
+
+theorem code_verified (c : PrivChecked) :
+    Verified AArch64.target (code c.name c.code) (Spec.RsaPkcs1Sig.signContract abi (stk c.stack)) :=
+  ⟨code_correct c, code_constantTime c, sat c.stack c.le⟩
+
+end VG.Proof.RsaPkcs1Sig.AArch64.Sgn
+
+end
+
+/-!
+# `vg_rsa_pkcs1_verify` on AArch64: constant time
+-/
+
+@[expose] public section
+
+namespace VG.Proof.RsaPkcs1Sig.AArch64.Ver
+
+open VG VG.AArch64 VG.Impl.RsaPkcs1Sig.AArch64.Verify
+open VG.Impl.RsaPkcs1Sig.AArch64 (encode compare)
+open VG.Proof.RsaPkcs1Sig.AArch64 (Two Pins two_taint two_post two_map two_ite two_alloc)
+open VG.Proof.MlKem.AArch64 (Only)
+
+/-! ## The taint checks -/
+
+section
+variable {α : Type} {Φ : α → State → Prop}
+
+theorem lenCheck_taint (h : Pins Φ []) : RelCT isa (Two Φ) (.block lenCheck) fun _ _ => True :=
+  two_taint [] h (by taint_decide)
+
+theorem ret0_taint (h : Pins Φ []) : RelCT isa (Two Φ) ret0 fun _ _ => True :=
+  two_taint [] h (by taint_decide)
+
+theorem restore_taint (h : Pins Φ []) : RelCT isa (Two Φ) (.block restore) fun _ _ => True :=
+  two_taint [] h (by taint_decide)
+
+end
+
+/-! ## The public data -/
+
+/-- The public data of an entry state `s` is the anchor `a`'s: the
+pointers and lengths, `hash`, and the bytes of `n`, `e`, the hash value and
+the signature. -/
+structure PubV (a s : State) : Prop where
+  sp : s.sp = a.sp
+  g : ∀ r ∈ [Reg.x0, .x1, .x2, .x3, .x5, .x6, .x7], s.gpr r = a.gpr r
+  h4 : (s.gpr .x4).setWidth 32 = (a.gpr .x4).setWidth 32
+  args : ∀ i < 3, stackArg s i = stackArg a i
+  bn : Spec.Rsa.bytesAt s.mem (s.gpr .x0) (s.gpr .x1).toNat = Spec.Rsa.bytesAt a.mem (a.gpr .x0) (a.gpr .x1).toNat
+  be : Spec.Rsa.bytesAt s.mem (s.gpr .x2) (s.gpr .x3).toNat = Spec.Rsa.bytesAt a.mem (a.gpr .x2) (a.gpr .x3).toNat
+  bd : Spec.Rsa.bytesAt s.mem (s.gpr .x5) (s.gpr .x6).toNat = Spec.Rsa.bytesAt a.mem (a.gpr .x5) (a.gpr .x6).toNat
+  bg : Spec.Rsa.bytesAt s.mem (s.gpr .x7) (stackArg s 0).toNat =
+    Spec.Rsa.bytesAt a.mem (a.gpr .x7) (stackArg a 0).toNat
+
+theorem PubV.refl (s : State) : PubV s s :=
+  ⟨rfl, fun _ _ => rfl, rfl, fun _ _ => rfl, rfl, rfl, rfl, rfl⟩
+
+theorem leak_eq4 {a b c d a' b' c' d' : List Byte} (ha : a.length = a'.length) (hb : b.length = b'.length)
+    (hc : c.length = c'.length)
+    (h : (a ++ b ++ c ++ d).map (·.toNat) = (a' ++ b' ++ c' ++ d').map (·.toNat)) :
+    a = a' ∧ b = b' ∧ c = c' ∧ d = d' := by
+  have hi : a ++ b ++ c ++ d = a' ++ b' ++ c' ++ d' :=
+    (List.map_inj_right (fun _ _ h => BitVec.toNat_inj.1 h)).1 h
+  obtain ⟨h₁, rfl⟩ := List.append_inj hi (by simp [ha, hb, hc])
+  obtain ⟨h₂, rfl⟩ := List.append_inj h₁ (by simp [ha, hb])
+  obtain ⟨rfl, rfl⟩ := List.append_inj h₂ ha
+  exact ⟨rfl, rfl, rfl, rfl⟩
+
+end VG.Proof.RsaPkcs1Sig.AArch64.Ver
+
+end
 
 /-! ### `RsaPkcs1Sig.AArch64.RecoverCT`, which only this module used -/
 
