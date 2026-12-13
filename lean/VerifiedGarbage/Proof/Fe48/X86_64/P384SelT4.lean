@@ -15,6 +15,8 @@ import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Fe48.X86_64.Comb
 import VerifiedGarbage.Proof.Fe48.X86_64.Pts
 import VerifiedGarbage.Proof.MlKem.X86_64.Wp
+public import VerifiedGarbage.Proof.Fe48.X86_64.Joint
+public import VerifiedGarbage.Proof.Fe48.X86_64.P384Joint
 
 /-!
 # P-384 on x86-64 with AVX2: the entry of a table stored by columns (`t4Sel`)
@@ -768,5 +770,456 @@ theorem sel_ok {base : Addr} {size : Nat} {X : Addr} {a : Nat} (s : State) (hs :
       show 1024 * (w / 4) + 256 * ((2 * (w % 4) + 1) / 2) + 8 * (a - 1) + 4 * ((2 * (w % 4) + 1) % 2) = 256 * w + 8 * (a - 1) + 4 by omega,
       show 1024 * (w / 4) + 256 * (2 * (w % 4) / 2) + 8 * (a - 1) + 4 * (2 * (w % 4) % 2) = 256 * w + 8 * (a - 1) by omega]
   · rw [g, k₃.gpr r hr, M.keep.gpr _ List.not_mem_nil, k₁.gpr r hr]
+
+/-! ## The limbs (`t4Conv`) -/
+
+/-- Mask `q` of `vpshufb`, one lane. -/
+def maskV (q : Nat) : BitVec 128 :=
+  BitVec.ofNat 64 (VG.Impl.Fe48.X86_64.P384.Avx2.HComb4.mkW 1) ++ BitVec.ofNat 64 (VG.Impl.Fe48.X86_64.P384.Avx2.HComb4.mkW (4 * q))
+
+theorem maskV_byte : ∀ q < 6, ∀ b < 16, byte (maskV q) b = if b < 6 then BitVec.ofNat 8 (2 * q + b) else 0x80 := by decide
+
+/-- `vpshufb` by mask `q`: bytes `2 q` to `2 q + 5` of the lane, zero-extended. -/
+theorem pshufb_mk (src : BitVec 128) {q : Nat} (hq : q < 6) :
+    XBinOp.eval .pshufb src (maskV q) = (src.extractLsb' (16 * q) 48).zeroExtend 128 := by
+  apply BitVec.eq_of_getLsbD_eq; intro j hj
+  simp only [XBinOp.eval]
+  have hj' : j = 8 * (j / 8) + j % 8 := by omega
+  rw [hj', getLsbD_ofBytes _ (by omega) (by omega), maskV_byte q hq _ (by omega), BitVec.getLsbD_setWidth]
+  by_cases h6 : j / 8 < 6
+  · rw [ifT h6]
+    have hm : (BitVec.ofNat 8 (2 * q + j / 8)).msb = false := by
+      rw [BitVec.msb_eq_decide, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]; simp; omega
+    have hi : ((BitVec.ofNat 8 (2 * q + j / 8)).extractLsb' 0 4).toNat = 2 * q + j / 8 := by
+      rw [BitVec.extractLsb'_toNat, Nat.shiftRight_zero, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)]
+    simp only [hm, Bool.false_eq_true, ↓reduceIte, hi, byte, BitVec.getLsbD_extractLsb',
+      show j % 8 < 8 by omega, show 8 * (j / 8) + j % 8 < 48 by omega, decide_true, Bool.true_and,
+      show 8 * (j / 8) + j % 8 < 128 by omega]
+    exact congrArg _ (by omega)
+  · rw [ifF h6, show (0x80 : BitVec 8).msb = true from rfl, ifT rfl]
+    simp only [BitVec.getLsbD_extractLsb', show ¬ 8 * (j / 8) + j % 8 < 48 by omega, decide_false,
+      Bool.false_and, Bool.and_false]
+    exact BitVec.getLsbD_zero
+
+section
+open VG.Proof.Fe48.X86_64 (Q1 q1_wp q1v ql)
+open VG.Proof.Bignum.X86_64.Ifma (qv)
+open VG.Impl.Fe48.X86_64 (v)
+
+local notation "Y" => VG.Impl.Fe48.X86_64.yr
+
+theorem yr_same : VG.Impl.Fe48.X86_64.P384.Avx2.yr = VG.Impl.Fe48.X86_64.yr := rfl
+
+/-- A lane from its quadwords. -/
+theorem lane_of_qv {s : State} {a : Nat} (ha : a < 16) {L : Nat → BitVec 128} (h : ∀ k < 4, qv s (v a) k = qword (L (k / 2)) (k % 2))
+    {l : Nat} (hl : l < 2) : s.lane (Y a) l = L l := by
+  have h0 := h (2 * l) (by omega)
+  have h1 := h (2 * l + 1) (by omega)
+  rw [← ql ha (by omega), show 2 * l / 2 = l by omega, show 2 * l % 2 = 0 by omega] at h0
+  rw [← ql ha (by omega), show (2 * l + 1) / 2 = l by omega, show (2 * l + 1) % 2 = 1 by omega] at h1
+  apply BitVec.eq_of_getLsbD_eq; intro j hj
+  by_cases hj6 : j < 64
+  · have := congrArg (fun x : BitVec 64 => x.getLsbD j) h0
+    simpa [qword, hj6] using this
+  · have := congrArg (fun x : BitVec 64 => x.getLsbD (j - 64)) h1
+    simp only [qword, BitVec.getLsbD_extractLsb', show j - 64 < 64 by omega, decide_true, Bool.true_and,
+      show 64 * 1 + (j - 64) = j by omega] at this
+    exact this
+
+/-- 32 bytes as two reads of 16. -/
+theorem readW256 (m : Mem) (X : Addr) : m.readW X 256 = m.readW (X + BitVec.ofNat 64 16) 128 ++ m.readW X 128 := by
+  have h0 := readW_extract m X (w := 256) (k := 0) (n := 16) (by decide)
+  have h1 := readW_extract m X (w := 256) (k := 16) (n := 16) (by decide)
+  rw [show X + BitVec.ofNat 64 0 = X by simp] at h0
+  apply BitVec.eq_of_getLsbD_eq; intro j hj
+  rw [BitVec.getLsbD_append]
+  by_cases h : j < 128
+  · rw [ifT h, ← show (8 * 16 : Nat) = 128 from rfl, ← h0, BitVec.getLsbD_extractLsb']; simp [h]
+  · rw [ifF h, ← show (8 * 16 : Nat) = 128 from rfl, ← h1, BitVec.getLsbD_extractLsb']
+    simp only [show j - 128 < 8 * 16 by omega, decide_true, Bool.true_and]
+    exact congrArg _ (by omega)
+
+/-- Bytes `n` to `n + 5` of two consecutive reads of 16, by `vpalignr`. -/
+theorem align_rd (m : Mem) (X : Addr) {n : Nat} (hn : n ≤ 26) :
+    (alignRight (m.readW (X + BitVec.ofNat 64 16) 128) (m.readW X 128) (BitVec.ofNat 8 n)).extractLsb' 0 48 = m.readW (X + BitVec.ofNat 64 n) 48 := by
+  rw [alignRight, ← readW256, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
+  have h := readW_extract m X (w := 256) (k := n) (n := 6) (by omega)
+  rw [← show (8 * 6 : Nat) = 48 from rfl, ← h]
+  apply BitVec.eq_of_getLsbD_eq; intro j hj
+  simp only [BitVec.getLsbD_extractLsb', BitVec.getLsbD_ushiftRight, hj, decide_true, Bool.true_and, Nat.zero_add,
+    show j < 128 by omega, show 8 * 6 = 48 from rfl]
+  exact congrArg _ (by omega)
+
+/-- `vpshufb` by the mask `q` in memory. -/
+theorem vshufb {s : State} {d a : Nat} {is : List Instr} {Q : State → Prop} (hd : d < 16) {m : MemOp}
+    (hr : InRegions (s.rd ++ s.wr) (s.ea m) 32) {q : Nat} (hq : q < 6) (hmk : s.mem.readW (s.ea m) 256 = maskV q ++ maskV q)
+    (k : ∀ t, Q1 d (fun k => qword (((s.lane (Y a) (k / 2)).extractLsb' (16 * q) 48).zeroExtend 128) (k % 2)) s t →
+      WP isa (.block is) t Q) :
+    WP isa (.block (.vbinLoad .vpshufb .l256 (Y d) (Y a) m :: is)) s Q := by
+  have e0 : (s.mem.readW (s.ea m) 256).extractLsb' 0 128 = maskV q := by
+    rw [hmk]; apply BitVec.eq_of_getLsbD_eq; intro j hj
+    simp only [BitVec.getLsbD_extractLsb', BitVec.getLsbD_append, hj, decide_true, Bool.true_and, Nat.zero_add, ↓reduceIte]
+  have e1 : (s.mem.readW (s.ea m) 256).extractLsb' 128 128 = maskV q := by
+    rw [hmk]; apply BitVec.eq_of_getLsbD_eq; intro j hj
+    simp only [BitVec.getLsbD_extractLsb', BitVec.getLsbD_append, hj, decide_true, Bool.true_and,
+      show ¬ 128 + j < 128 by omega, ↓reduceIte, Nat.add_sub_cancel_left]
+  refine q1_wp (t := s.setV .l256 (Y d) (XBinOp.eval .pshufb (s.lane (Y a) 0) (maskV q)) (XBinOp.eval .pshufb (s.lane (Y a) 1) (maskV q)))
+    (by simp only [exec, State.load256, hr, ite_true, Option.map_some, e0, e1, reduceVBinOpSse])
+    (q1v hd (fun l => XBinOp.eval .pshufb (s.lane (Y a) l) (maskV q)) fun k hk => by rw [pshufb_mk _ hq]) k
+
+theorem valign {s : State} {d a b : Nat} {is : List Instr} {Q : State → Prop} (hd : d < 16) {n : BitVec 8}
+    (k : ∀ t, Q1 d (fun k => qword (alignRight (s.lane (Y a) (k / 2)) (s.lane (Y b) (k / 2)) n) (k % 2)) s t → WP isa (.block is) t Q) :
+    WP isa (.block (.vop (.vpalignr .l256 (Y d) (Y a) (Y b) n) :: is)) s Q :=
+  q1_wp rfl (q1v hd (fun l => alignRight (s.lane (Y a) l) (s.lane (Y b) l) n) fun _ _ => rfl) k
+
+
+/-- Limb `i` of the words at `A + o`, masked: bytes `o + 6 i` to `o + 6 i + 5`. -/
+theorem rawL_rd (m : Mem) (A : Addr) (o : Nat) {i : Nat} (hi : i < 8) :
+    VG.Proof.Fe48.X86_64.P384.rawL m A o i &&& BitVec.ofNat 64 (2 ^ 48 - 1) = (m.readW (A + BitVec.ofNat 64 (o + 6 * i)) 48).zeroExtend 64 := by
+  have tb : ∀ j < 64, (BitVec.ofNat 64 (2 ^ 48 - 1)).getLsbD j = decide (j < 48) := by decide
+  unfold VG.Proof.Fe48.X86_64.P384.rawL
+  by_cases h7 : i = 7
+  · subst h7
+    rw [ifT rfl]
+    have h := readW_extract m (A + BitVec.ofNat 64 (o + 40)) (w := 64) (k := 2) (n := 6) (by decide)
+    rw [Offset.add_add, show o + 40 + 2 = o + 6 * 7 by omega] at h
+    rw [← show (8 * 6 : Nat) = 48 from rfl, ← h]
+    apply BitVec.eq_of_getLsbD_eq; intro j hj
+    simp only [BitVec.getLsbD_and, BitVec.getLsbD_ushiftRight, BitVec.getLsbD_setWidth, BitVec.getLsbD_extractLsb', hj,
+      decide_true, Bool.true_and, tb j hj]
+    by_cases h48 : j < 48
+    · simp only [h48, decide_true, Bool.and_true, Bool.true_and]
+    · simp only [h48, decide_false, Bool.and_false, Bool.false_and]
+  · rw [ifF h7]
+    have h := readW_extract m (A + BitVec.ofNat 64 (o + 6 * i)) (w := 64) (k := 0) (n := 6) (by decide)
+    rw [show A + BitVec.ofNat 64 (o + 6 * i) + BitVec.ofNat 64 0 = A + BitVec.ofNat 64 (o + 6 * i) by simp] at h
+    rw [← show (8 * 6 : Nat) = 48 from rfl, ← h]
+    apply BitVec.eq_of_getLsbD_eq; intro j hj
+    simp only [BitVec.getLsbD_and, BitVec.getLsbD_setWidth, BitVec.getLsbD_extractLsb', hj, decide_true, Bool.true_and,
+      tb j hj]
+    by_cases h48 : j < 48
+    · simp only [h48, decide_true, Bool.and_true, Bool.true_and, Nat.mul_zero, Nat.zero_add]
+    · simp only [h48, decide_false, Bool.and_false, Bool.false_and]
+
+theorem qword_zext0 (x : BitVec 48) : qword (x.zeroExtend 128) 0 = x.zeroExtend 64 := by
+  apply BitVec.eq_of_getLsbD_eq; intro j hj; simp [qword, hj]; omega
+
+theorem qword_zext1 (x : BitVec 48) : qword (x.zeroExtend 128) 1 = 0 := by
+  apply BitVec.eq_of_getLsbD_eq; intro j hj
+  simp only [qword, BitVec.getLsbD_extractLsb', BitVec.getLsbD_setWidth, hj, decide_true, Bool.true_and]
+  rw [BitVec.getLsbD_of_ge x _ (by omega), Bool.and_false]
+  exact (BitVec.getLsbD_zero ..).symm
+
+theorem xz64 (x : BitVec 64) : (x ^^^ 0) - 0 = x := by simp
+
+theorem sel4_d8 : ∀ k < 4, VG.Proof.Poly1305.X86_64.Avx2.sel4 (216 : BitVec 8).toNat k = if k = 1 then 2 else if k = 2 then 1 else k := by
+  decide
+
+/-- Limb `i` from register `src`, its bytes `2 q` to `2 q + 5` those of the limb: `(x, ±y, 0, 0)`. -/
+theorem limb_ok {s : State} {A : Addr} {i src q : Nat} {b : Bool} (hi : i < 8) (hq : q < 6)
+    (hr : InRegions (s.rd ++ s.wr) (s.ea (VG.Impl.Rsa.X86_64.CrtIfma.at_ .rdi (VG.Impl.Fe48.X86_64.P384.Avx2.HComb4.MK + 16 * (2 * q)))) 32)
+    (hmk : s.mem.readW (s.ea (VG.Impl.Rsa.X86_64.CrtIfma.at_ .rdi (VG.Impl.Fe48.X86_64.P384.Avx2.HComb4.MK + 16 * (2 * q)))) 256 = maskV q ++ maskV q)
+    (hL : ∀ l < 2, (s.lane (Y src) l).extractLsb' (16 * q) 48 = s.mem.readW (A + BitVec.ofNat 64 (48 * l + 6 * i)) 48)
+    (h10 : ∀ k < 4, qv s (v 10) k = if k = 1 then VG.Proof.Fe48.X86_64.sg b else 0) :
+    WP isa (.block (VG.Impl.Fe48.X86_64.P384.Avx2.HComb4.cLimb i src (2 * q))) s fun t =>
+      t.gpr = s.gpr ∧ t.mem = s.mem ∧ t.rd = s.rd ∧ t.wr = s.wr ∧
+      (∀ k < 4, qv t (v i) k = VG.Proof.Fe48.X86_64.P384.limL s.mem A b i k) ∧ (∀ r < 32, r ≠ i → ∀ k, qv t (v r) k = qv s (v r) k) := by
+  rw [show VG.Impl.Fe48.X86_64.P384.Avx2.HComb4.cLimb i src (2 * q) =
+    [.vbinLoad .vpshufb .l256 (Y i) (Y src) (VG.Impl.Rsa.X86_64.CrtIfma.at_ .rdi (VG.Impl.Fe48.X86_64.P384.Avx2.HComb4.MK + 16 * (2 * q))),
+      .vop (.vpermq (Y i) (Y i) 0xd8), .vop (.vbin .vpxor .l256 (Y i) (Y i) (Y 10)), .vop (.vbin .vpsubq .l256 (Y i) (Y i) (Y 10))] from rfl]
+  refine vshufb (by omega) hr hq hmk fun t1 q1 => ?_
+  refine VG.Proof.Fe48.X86_64.vprm (by omega) (by omega) fun t2 q2 => ?_
+  refine VG.Proof.Fe48.X86_64.vxor (by omega) (by omega) (by decide) fun t3 q3 => ?_
+  refine VG.Proof.Fe48.X86_64.vpsb (by omega) (by omega) (by decide) fun t4 q4 => WP.block_nil ?_
+  have n10 : (10 : Nat) ≠ i := by omega
+  have e10 : ∀ k, qv t3 (v 10) k = qv s (v 10) k := fun k => by
+    rw [q3.old 10 (by decide) n10, q2.old 10 (by decide) n10, q1.old 10 (by decide) n10]
+  have e2 : ∀ k, qv t2 (v 10) k = qv s (v 10) k := fun k => by
+    rw [q2.old 10 (by decide) n10, q1.old 10 (by decide) n10]
+  refine ⟨q4.gpr.trans (q3.gpr.trans (q2.gpr.trans q1.gpr)), q4.mem.trans (q3.mem.trans (q2.mem.trans q1.mem)),
+    q4.rd.trans (q3.rd.trans (q2.rd.trans q1.rd)), q4.wr.trans (q3.wr.trans (q2.wr.trans q1.wr)), fun k hk => ?_,
+    fun r hr hri k => by rw [q4.old r hr hri, q3.old r hr hri, q2.old r hr hri, q1.old r hr hri]⟩
+  rw [q4.new k hk, q3.new k hk, q2.new k hk, e10, e2, q1.new _ (VG.Proof.Poly1305.X86_64.Avx2.sel4_lt _ _), sel4_d8 k hk, h10 k hk]
+  unfold VG.Proof.Fe48.X86_64.P384.limL
+  rcases VG.X86_64.cases4 hk with rfl | rfl | rfl | rfl
+  · simp only [show (0 : Nat) ≠ 1 by decide, show (0 : Nat) ≠ 2 by decide, ↓reduceIte, Nat.zero_div, Nat.zero_mod]
+    rw [qword_zext0, hL 0 (by decide), rawL_rd _ _ _ hi, xz64, Nat.mul_zero]
+  · simp only [↓reduceIte, show (1 : Nat) ≠ 0 by decide]
+    rw [show (2 : Nat) / 2 = 1 from rfl, show (2 : Nat) % 2 = 0 from rfl, qword_zext0, hL 1 (by decide), rawL_rd _ _ _ hi, Nat.mul_one]
+  · simp only [show (2 : Nat) ≠ 1 by decide, show (2 : Nat) ≠ 0 by decide, ↓reduceIte]
+    rw [show (1 : Nat) / 2 = 0 from rfl, show (1 : Nat) % 2 = 1 from rfl, qword_zext1, xz64]
+  · simp only [show (3 : Nat) ≠ 1 by decide, show (3 : Nat) ≠ 2 by decide, show (3 : Nat) ≠ 0 by decide, ↓reduceIte]
+    rw [show (3 : Nat) / 2 = 1 from rfl, show (3 : Nat) % 2 = 1 from rfl, qword_zext1, xz64]
+
+theorem vp2i {s : State} {d a b : Nat} {is : List Instr} {Q : State → Prop} (hd : d < 16) {sel : BitVec 8}
+    (k : ∀ t, Q1 d (fun k => qword (perm2Lanes (s.lane (Y a)) (s.lane (Y b)) sel (k / 2)) (k % 2)) s t → WP isa (.block is) t Q) :
+    WP isa (.block (.vop (.vperm2i128 (Y d) (Y a) (Y b) sel) :: is)) s Q :=
+  q1_wp rfl (q1v hd (fun l => perm2Lanes (s.lane (Y a)) (s.lane (Y b)) sel l) fun _ _ => rfl) k
+
+theorem rd128_q (m : Mem) (X : Addr) {k : Nat} (hk : k < 4) :
+    qword (m.readW (X + BitVec.ofNat 64 (16 * (k / 2))) 128) (k % 2) = m.readW (X + BitVec.ofNat 64 (8 * k)) 64 := by
+  have h := readW_extract m (X + BitVec.ofNat 64 (16 * (k / 2))) (w := 128) (k := 8 * (k % 2)) (n := 8) (by omega)
+  rw [Offset.add_add, show 16 * (k / 2) + 8 * (k % 2) = 8 * k by omega] at h
+  unfold qword
+  rw [show 64 * (k % 2) = 8 * (8 * (k % 2)) by omega]
+  exact h
+
+theorem rd48 (m : Mem) (X : Addr) {o : Nat} (ho : o ≤ 10) :
+    (m.readW X 128).extractLsb' (8 * o) 48 = m.readW (X + BitVec.ofNat 64 o) 48 :=
+  readW_extract m X (w := 128) (k := o) (n := 6) (by omega)
+
+/-- After the loads and lane moves: lane `l` of `ymm11`, `ymm12`, `ymm13` the bytes 0..15, 16..31 and 32..47 of coordinate
+`l` at `A`, and the sign mask in quadword 1 of `ymm10`; and limbs `i < n` done. -/
+structure CS (b : Bool) (A : Addr) (s₀ : State) (n : Nat) (t : State) : Prop where
+  gpr : t.gpr = s₀.gpr
+  mem : t.mem = s₀.mem
+  rd : t.rd = s₀.rd
+  wr : t.wr = s₀.wr
+  l11 : ∀ k < 4, qv t (v 11) k = qword (s₀.mem.readW (A + BitVec.ofNat 64 (48 * (k / 2))) 128) (k % 2)
+  l12 : ∀ k < 4, qv t (v 12) k = qword (s₀.mem.readW (A + BitVec.ofNat 64 (48 * (k / 2) + 16)) 128) (k % 2)
+  l13 : ∀ k < 4, qv t (v 13) k = qword (s₀.mem.readW (A + BitVec.ofNat 64 (48 * (k / 2) + 32)) 128) (k % 2)
+  s10 : ∀ k < 4, qv t (v 10) k = if k = 1 then VG.Proof.Fe48.X86_64.sg b else 0
+  lim : ∀ i < n, ∀ k < 4, qv t (v i) k = VG.Proof.Fe48.X86_64.P384.limL s₀.mem A b i k
+
+theorem CS.next {b : Bool} {A : Addr} {s₀ t u : State} {n i : Nat} (h : CS b A s₀ n t) (hi : i < 8)
+    (g : u.gpr = t.gpr) (m : u.mem = t.mem) (rd : u.rd = t.rd) (wr : u.wr = t.wr)
+    (old : ∀ r < 32, r ≠ i → ∀ k, qv u (v r) k = qv t (v r) k) (hn : i = n)
+    (new : ∀ k < 4, qv u (v i) k = VG.Proof.Fe48.X86_64.P384.limL s₀.mem A b i k) : CS b A s₀ (n + 1) u :=
+  ⟨g.trans h.gpr, m.trans h.mem, rd.trans h.rd, wr.trans h.wr,
+    fun k hk => by rw [old 11 (by decide) (by omega)]; exact h.l11 k hk,
+    fun k hk => by rw [old 12 (by decide) (by omega)]; exact h.l12 k hk,
+    fun k hk => by rw [old 13 (by decide) (by omega)]; exact h.l13 k hk,
+    fun k hk => by rw [old 10 (by decide) (by omega)]; exact h.s10 k hk,
+    fun j hj k hk => by
+      by_cases hji : j = i
+      · subst hji; exact new k hk
+      · rw [old j (by omega) hji]; exact h.lim j (by omega) k hk⟩
+
+
+theorem p30 (a b : Nat → BitVec 128) : perm2Lanes a b 0x30 0 = a 0 ∧ perm2Lanes a b 0x30 1 = b 1 := ⟨rfl, rfl⟩
+theorem p21 (a b : Nat → BitVec 128) : perm2Lanes a b 0x21 0 = a 1 ∧ perm2Lanes a b 0x21 1 = b 0 := ⟨rfl, rfl⟩
+
+theorem sel4_51 : ∀ k < 4, VG.Proof.Poly1305.X86_64.Avx2.sel4 (81 : BitVec 8).toNat k = if k = 1 then 0 else 1 := by decide
+
+/-- The loads, the lane moves and the sign mask. -/
+theorem prep_ok {base : Addr} {size : Nat} {b : Bool} (s : State) (hs : Scr s base size) (hE : EN + 96 ≤ size)
+    (h9 : s.gpr .r9 = VG.Proof.Fe48.X86_64.sg b) :
+    WP isa (.block [.vmovdquLoad .l256 (Y 0) (VG.Impl.Rsa.X86_64.CrtIfma.at_ .rdi (EN + 0)),
+    .vmovdquLoad .l256 (Y 1) (VG.Impl.Rsa.X86_64.CrtIfma.at_ .rdi (EN + 32)), .vmovdquLoad .l256 (Y 2) (VG.Impl.Rsa.X86_64.CrtIfma.at_ .rdi (EN + 64)),
+    .vop (.vperm2i128 (Y 11) (Y 0) (Y 1) 0x30), .vop (.vperm2i128 (Y 12) (Y 0) (Y 2) 0x21), .vop (.vperm2i128 (Y 13) (Y 1) (Y 2) 0x30),
+    .vop (.vmovq (Y 10) .r9), .vop (.vpermq (Y 10) (Y 10) 0x51)]) s (CS b (base + BitVec.ofNat 64 EN) s 0) := by
+  have hn := hs.nowrap
+  have ea (t : State) (g : t.gpr = s.gpr) (o : Nat) : t.ea (VG.Impl.Rsa.X86_64.CrtIfma.at_ .rdi o) = base + BitVec.ofNat 64 o := by
+    rw [VG.Proof.Fe48.X86_64.ea_at, g, hs.rdi]
+  have rr (t : State) (g : t.gpr = s.gpr) (rd : t.rd = s.rd) (wr : t.wr = s.wr) (o : Nat) (ho : o + 32 ≤ 96) :
+      InRegions (t.rd ++ t.wr) (t.ea (VG.Impl.Rsa.X86_64.CrtIfma.at_ .rdi (EN + o))) 32 := by
+    rw [ea t g, rd, wr]; exact ⟨_, List.mem_append_right _ hs.wr, Offset.contains_base base (by omega) (by omega)⟩
+  refine VG.Proof.Fe48.X86_64.vld (by decide) (rr s rfl rfl rfl 0 (by decide)) fun t1 q1 => ?_
+  refine VG.Proof.Fe48.X86_64.vld (by decide) (rr t1 q1.gpr q1.rd q1.wr 32 (by decide)) fun t2 q2 => ?_
+  have g2 := q2.gpr.trans q1.gpr
+  refine VG.Proof.Fe48.X86_64.vld (by decide) (rr t2 g2 (q2.rd.trans q1.rd) (q2.wr.trans q1.wr) 64 (by decide)) fun t3 q3 => ?_
+  have g3 := q3.gpr.trans g2
+  have m3 : t3.mem = s.mem := q3.mem.trans (q2.mem.trans q1.mem)
+  -- the loaded lanes
+  have L (j : Nat) (hj : j < 3) (u : State) (hu : ∀ k < 4, qv u (v j) k = s.mem.readW (base + BitVec.ofNat 64 (EN + 32 * j) + BitVec.ofNat 64 (8 * k)) 64)
+      {l : Nat} (hl : l < 2) : u.lane (Y j) l = s.mem.readW (base + BitVec.ofNat 64 (EN + 32 * j) + BitVec.ofNat 64 (16 * l)) 128 :=
+    lane_of_qv (L := fun l => s.mem.readW (base + BitVec.ofNat 64 (EN + 32 * j) + BitVec.ofNat 64 (16 * l)) 128) (by omega)
+      (fun k hk => (hu k hk).trans (rd128_q _ _ hk).symm) hl
+  have u0 : ∀ k < 4, qv t3 (v 0) k = s.mem.readW (base + BitVec.ofNat 64 (EN + 32 * 0) + BitVec.ofNat 64 (8 * k)) 64 := fun k hk => by
+    rw [q3.old 0 (by decide) (by decide), q2.old 0 (by decide) (by decide), q1.new k hk, ea s rfl]
+  have u1 : ∀ k < 4, qv t3 (v 1) k = s.mem.readW (base + BitVec.ofNat 64 (EN + 32 * 1) + BitVec.ofNat 64 (8 * k)) 64 := fun k hk => by
+    rw [q3.old 1 (by decide) (by decide), q2.new k hk, q1.mem, ea t1 q1.gpr]
+  have u2 : ∀ k < 4, qv t3 (v 2) k = s.mem.readW (base + BitVec.ofNat 64 (EN + 32 * 2) + BitVec.ofNat 64 (8 * k)) 64 := fun k hk => by
+    rw [q3.new k hk, q2.mem, q1.mem, ea t2 g2]
+  refine vp2i (by decide) fun t4 q4 => ?_
+  refine vp2i (by decide) fun t5 q5 => ?_
+  refine vp2i (by decide) fun t6 q6 => ?_
+  refine VG.Proof.Fe48.X86_64.vmvq (by decide) fun t7 q7 => ?_
+  refine VG.Proof.Fe48.X86_64.vprm (by decide) (by decide) fun t8 q8 => WP.block_nil ?_
+  have A3 : ∀ j < 3, ∀ l < 2, ∀ u : State, (∀ k, qv u (v j) k = qv t3 (v j) k) →
+      u.lane (Y j) l = s.mem.readW (base + BitVec.ofNat 64 (EN + 32 * j) + BitVec.ofNat 64 (16 * l)) 128 := by
+    intro j hj l hl u hu
+    refine L j hj u (fun k hk => ?_) hl
+    rw [hu k]
+    rcases (by omega : j = 0 ∨ j = 1 ∨ j = 2) with rfl | rfl | rfl
+    · exact u0 k hk
+    · exact u1 k hk
+    · exact u2 k hk
+  have adr (j l : Nat) : base + BitVec.ofNat 64 (EN + 32 * j) + BitVec.ofNat 64 (16 * l) =
+      base + BitVec.ofNat 64 EN + BitVec.ofNat 64 (32 * j + 16 * l) := by
+    rw [Offset.add_add, Offset.add_add, Nat.add_assoc]
+  have T3 : ∀ j < 3, ∀ l < 2, t3.lane (Y j) l = s.mem.readW (base + BitVec.ofNat 64 EN + BitVec.ofNat 64 (32 * j + 16 * l)) 128 :=
+    fun j hj l hl => (A3 j hj l hl t3 fun _ => rfl).trans (by rw [adr])
+  have T4 : ∀ j < 3, ∀ l < 2, t4.lane (Y j) l = s.mem.readW (base + BitVec.ofNat 64 EN + BitVec.ofNat 64 (32 * j + 16 * l)) 128 :=
+    fun j hj l hl => (A3 j hj l hl t4 fun k => q4.old j (by omega) (by omega) k).trans (by rw [adr])
+  have T5 : ∀ j < 3, ∀ l < 2, t5.lane (Y j) l = s.mem.readW (base + BitVec.ofNat 64 EN + BitVec.ofNat 64 (32 * j + 16 * l)) 128 :=
+    fun j hj l hl => (A3 j hj l hl t5 fun k => by rw [q5.old j (by omega) (by omega), q4.old j (by omega) (by omega)]).trans (by rw [adr])
+  have k2 : ∀ k < 4, k / 2 = 0 ∨ k / 2 = 1 := fun k hk => by omega
+  refine ⟨q8.gpr.trans (q7.gpr.trans (q6.gpr.trans (q5.gpr.trans (q4.gpr.trans g3)))),
+    q8.mem.trans (q7.mem.trans (q6.mem.trans (q5.mem.trans (q4.mem.trans m3)))),
+    q8.rd.trans (q7.rd.trans (q6.rd.trans (q5.rd.trans (q4.rd.trans (q3.rd.trans (q2.rd.trans q1.rd)))))),
+    q8.wr.trans (q7.wr.trans (q6.wr.trans (q5.wr.trans (q4.wr.trans (q3.wr.trans (q2.wr.trans q1.wr)))))),
+    fun k hk => ?_, fun k hk => ?_, fun k hk => ?_, fun k hk => ?_, fun i hi => absurd hi (Nat.not_lt_zero _)⟩
+  · rw [q8.old 11 (by decide) (by decide), q7.old 11 (by decide) (by decide), q6.old 11 (by decide) (by decide),
+      q5.old 11 (by decide) (by decide), q4.new k hk]
+    rcases k2 k hk with h | h <;> rw [h]
+    · rw [(p30 _ _).1, T3 0 (by decide) 0 (by decide)]
+    · rw [(p30 _ _).2, T3 1 (by decide) 1 (by decide)]
+  · rw [q8.old 12 (by decide) (by decide), q7.old 12 (by decide) (by decide), q6.old 12 (by decide) (by decide), q5.new k hk]
+    rcases k2 k hk with h | h <;> rw [h]
+    · rw [(p21 _ _).1, T4 0 (by decide) 1 (by decide)]
+    · rw [(p21 _ _).2, T4 2 (by decide) 0 (by decide)]
+  · rw [q8.old 13 (by decide) (by decide), q7.old 13 (by decide) (by decide), q6.new k hk]
+    rcases k2 k hk with h | h <;> rw [h]
+    · rw [(p30 _ _).1, T5 1 (by decide) 0 (by decide)]
+    · rw [(p30 _ _).2, T5 2 (by decide) 1 (by decide)]
+  · rw [q8.new k hk, q7.new _ (VG.Proof.Poly1305.X86_64.Avx2.sel4_lt _ _), sel4_51 k hk]
+    by_cases h1 : k = 1
+    · rw [ifT h1, ifT h1, ifT rfl, q6.gpr, q5.gpr, q4.gpr, g3, h9]
+    · rw [ifF h1, ifF h1, ifF (by decide)]
+
+/-- One limb on the invariant. -/
+theorem cs_limb {b : Bool} {A : Addr} {s₀ t : State} {n src q : Nat} (h : CS b A s₀ n t) (hn : n < 8) (hq : q < 6)
+    (hr : InRegions (t.rd ++ t.wr) (t.ea (VG.Impl.Rsa.X86_64.CrtIfma.at_ .rdi (VG.Impl.Fe48.X86_64.P384.Avx2.HComb4.MK + 16 * (2 * q)))) 32)
+    (hmk : t.mem.readW (t.ea (VG.Impl.Rsa.X86_64.CrtIfma.at_ .rdi (VG.Impl.Fe48.X86_64.P384.Avx2.HComb4.MK + 16 * (2 * q)))) 256 = maskV q ++ maskV q)
+    (hL : ∀ l < 2, (t.lane (Y src) l).extractLsb' (16 * q) 48 = s₀.mem.readW (A + BitVec.ofNat 64 (48 * l + 6 * n)) 48) :
+    WP isa (.block (VG.Impl.Fe48.X86_64.P384.Avx2.HComb4.cLimb n src (2 * q))) t (CS b A s₀ (n + 1)) :=
+  WP.mono (limb_ok (A := A) (b := b) hn hq hr hmk (fun l hl => by rw [h.mem]; exact hL l hl) h.s10)
+    fun _ ⟨g, m, rd, wr, new, old⟩ => h.next hn g m rd wr old rfl fun k hk => by rw [new k hk, h.mem]
+
+/-- `vpalignr` into register `n`, then its limb. -/
+theorem cs_alimb {b : Bool} {A : Addr} {s₀ t : State} {n a c : Nat} {sh : BitVec 8} (h : CS b A s₀ n t) (hn : n < 8)
+    (hr : InRegions (t.rd ++ t.wr) (t.ea (VG.Impl.Rsa.X86_64.CrtIfma.at_ .rdi (VG.Impl.Fe48.X86_64.P384.Avx2.HComb4.MK + 16 * (2 * 0)))) 32)
+    (hmk : t.mem.readW (t.ea (VG.Impl.Rsa.X86_64.CrtIfma.at_ .rdi (VG.Impl.Fe48.X86_64.P384.Avx2.HComb4.MK + 16 * (2 * 0)))) 256 = maskV 0 ++ maskV 0)
+    (hL : ∀ l < 2, (alignRight (t.lane (Y a) l) (t.lane (Y c) l) sh).extractLsb' 0 48 = s₀.mem.readW (A + BitVec.ofNat 64 (48 * l + 6 * n)) 48) :
+    WP isa (.block (.vop (.vpalignr .l256 (Y n) (Y a) (Y c) sh) :: VG.Impl.Fe48.X86_64.P384.Avx2.HComb4.cLimb n n (2 * 0))) t (CS b A s₀ (n + 1)) := by
+  refine valign (by omega) fun u qu => ?_
+  have hu : CS b A s₀ n u := ⟨qu.gpr.trans h.gpr, qu.mem.trans h.mem, qu.rd.trans h.rd, qu.wr.trans h.wr,
+    fun k hk => by rw [qu.old 11 (by decide) (by omega)]; exact h.l11 k hk,
+    fun k hk => by rw [qu.old 12 (by decide) (by omega)]; exact h.l12 k hk,
+    fun k hk => by rw [qu.old 13 (by decide) (by omega)]; exact h.l13 k hk,
+    fun k hk => by rw [qu.old 10 (by decide) (by omega)]; exact h.s10 k hk,
+    fun j hj k hk => by rw [qu.old j (by omega) (by omega)]; exact h.lim j hj k hk⟩
+  have e : ∀ l < 2, u.lane (Y n) l = alignRight (t.lane (Y a) l) (t.lane (Y c) l) sh :=
+    fun l hl => lane_of_qv (a := n) (L := fun l => alignRight (t.lane (Y a) l) (t.lane (Y c) l) sh) (by omega)
+      (fun k hk => qu.new k hk) hl
+  have eea : ∀ o, u.ea (VG.Impl.Rsa.X86_64.CrtIfma.at_ .rdi o) = t.ea (VG.Impl.Rsa.X86_64.CrtIfma.at_ .rdi o) := fun o => by
+    simp only [VG.Proof.Fe48.X86_64.ea_at, qu.gpr]
+  exact cs_limb hu hn (q := 0) (src := n) (by decide) (by rw [qu.rd, qu.wr, eea]; exact hr) (by rw [qu.mem, eea]; exact hmk)
+    (fun l hl => by rw [e l hl]; exact hL l hl)
+
+
+theorem readW128 (m : Mem) (X : Addr) : m.readW X 128 = m.readW (X + BitVec.ofNat 64 8) 64 ++ m.readW X 64 := by
+  have h0 := readW_extract m X (w := 128) (k := 0) (n := 8) (by decide)
+  have h1 := readW_extract m X (w := 128) (k := 8) (n := 8) (by decide)
+  rw [show X + BitVec.ofNat 64 0 = X by simp] at h0
+  apply BitVec.eq_of_getLsbD_eq; intro j hj
+  rw [BitVec.getLsbD_append]
+  by_cases h : j < 64
+  · rw [ifT h, ← show (8 * 8 : Nat) = 64 from rfl, ← h0, BitVec.getLsbD_extractLsb']; simp [h]
+  · have h1' : (m.readW X 128).extractLsb' 64 64 = m.readW (X + BitVec.ofNat 64 8) 64 := h1
+    rw [ifF h, ← h1', BitVec.getLsbD_extractLsb']
+    simp only [show j - 64 < 64 by omega, decide_true, Bool.true_and]
+    exact congrArg _ (by omega)
+
+theorem mkW_odd : ∀ q < 6, VG.Impl.Fe48.X86_64.P384.Avx2.HComb4.mkW (4 * q + 1) = VG.Impl.Fe48.X86_64.P384.Avx2.HComb4.mkW 1 ∧
+    VG.Impl.Fe48.X86_64.P384.Avx2.HComb4.mkW (4 * q + 3) = VG.Impl.Fe48.X86_64.P384.Avx2.HComb4.mkW 1 ∧
+    VG.Impl.Fe48.X86_64.P384.Avx2.HComb4.mkW (4 * q + 2) = VG.Impl.Fe48.X86_64.P384.Avx2.HComb4.mkW (4 * q) := by decide
+
+/-- Mask `q` in memory. -/
+theorem mask_rd {base : Addr} {m : Mem} (hm : ∀ j < 24, m.readW (off base (VG.Impl.Fe48.X86_64.P384.Avx2.HComb4.MK + 8 * j)) 64 =
+    BitVec.ofNat 64 (VG.Impl.Fe48.X86_64.P384.Avx2.HComb4.mkW j)) {q : Nat} (hq : q < 6) :
+    m.readW (base + BitVec.ofNat 64 (VG.Impl.Fe48.X86_64.P384.Avx2.HComb4.MK + 16 * (2 * q))) 256 = maskV q ++ maskV q := by
+  obtain ⟨o1, o3, o2⟩ := mkW_odd q hq
+  have w (r : Nat) (hr : r < 4) : m.readW (base + BitVec.ofNat 64 (VG.Impl.Fe48.X86_64.P384.Avx2.HComb4.MK + 16 * (2 * q)) +
+      BitVec.ofNat 64 (8 * r)) 64 = BitVec.ofNat 64 (VG.Impl.Fe48.X86_64.P384.Avx2.HComb4.mkW (4 * q + r)) := by
+    rw [Offset.add_add, show VG.Impl.Fe48.X86_64.P384.Avx2.HComb4.MK + 16 * (2 * q) + 8 * r =
+      VG.Impl.Fe48.X86_64.P384.Avx2.HComb4.MK + 8 * (4 * q + r) by omega]
+    exact hm _ (by omega)
+  have w0 := w 0 (by decide)
+  rw [show 8 * 0 = 0 from rfl, show base + BitVec.ofNat 64 (VG.Impl.Fe48.X86_64.P384.Avx2.HComb4.MK + 16 * (2 * q)) + BitVec.ofNat 64 0 =
+    base + BitVec.ofNat 64 (VG.Impl.Fe48.X86_64.P384.Avx2.HComb4.MK + 16 * (2 * q)) by simp, Nat.add_zero] at w0
+  have lo : m.readW (base + BitVec.ofNat 64 (VG.Impl.Fe48.X86_64.P384.Avx2.HComb4.MK + 16 * (2 * q))) 128 = maskV q := by
+    rw [readW128, w0, show (8 : Nat) = 8 * 1 from rfl, w 1 (by decide), o1, maskV, Nat.mul_comm 4 q]
+  have hi : m.readW (base + BitVec.ofNat 64 (VG.Impl.Fe48.X86_64.P384.Avx2.HComb4.MK + 16 * (2 * q)) + BitVec.ofNat 64 16) 128 = maskV q := by
+    rw [readW128, Offset.add_add, show (16 : Nat) = 8 * 2 from rfl, show 8 * 2 + 8 = 8 * 3 from rfl, w 2 (by decide), w 3 (by decide),
+      o3, o2, maskV, Nat.mul_comm 4 q]
+  rw [readW256, hi, lo]
+
+theorem cs_lanes {b : Bool} {A : Addr} {s₀ t : State} {n : Nat} (h : CS b A s₀ n t) {l : Nat} (hl : l < 2) :
+    t.lane (Y 11) l = s₀.mem.readW (A + BitVec.ofNat 64 (48 * l + 0)) 128 ∧
+    t.lane (Y 12) l = s₀.mem.readW (A + BitVec.ofNat 64 (48 * l + 16)) 128 ∧
+    t.lane (Y 13) l = s₀.mem.readW (A + BitVec.ofNat 64 (48 * l + 32)) 128 :=
+  ⟨by rw [Nat.add_zero]; exact lane_of_qv (L := fun l => s₀.mem.readW (A + BitVec.ofNat 64 (48 * l)) 128) (by decide) h.l11 hl,
+    lane_of_qv (L := fun l => s₀.mem.readW (A + BitVec.ofNat 64 (48 * l + 16)) 128) (by decide) h.l12 hl,
+    lane_of_qv (L := fun l => s₀.mem.readW (A + BitVec.ofNat 64 (48 * l + 32)) 128) (by decide) h.l13 hl⟩
+
+theorem hL_of {m : Mem} {A : Addr} {t : State} {r c : Nat} (hlane : ∀ l < 2, t.lane (Y r) l = m.readW (A + BitVec.ofNat 64 (48 * l + c)) 128)
+    {q n : Nat} (hq : 2 * q ≤ 10) (he : c + 2 * q = 6 * n) :
+    ∀ l < 2, (t.lane (Y r) l).extractLsb' (16 * q) 48 = m.readW (A + BitVec.ofNat 64 (48 * l + 6 * n)) 48 := fun l hl => by
+  rw [hlane l hl, show 16 * q = 8 * (2 * q) by omega, rd48 _ _ hq, Offset.add_add, show 48 * l + c + 2 * q = 48 * l + 6 * n by omega]
+
+theorem hA_of {m : Mem} {A : Addr} {t : State} {ra rc c : Nat}
+    (ha : ∀ l < 2, t.lane (Y ra) l = m.readW (A + BitVec.ofNat 64 (48 * l + (c + 16))) 128)
+    (hc : ∀ l < 2, t.lane (Y rc) l = m.readW (A + BitVec.ofNat 64 (48 * l + c)) 128) {sh n : Nat} (hsh : sh ≤ 26) (he : c + sh = 6 * n) :
+    ∀ l < 2, (alignRight (t.lane (Y ra) l) (t.lane (Y rc) l) (BitVec.ofNat 8 sh)).extractLsb' 0 48 =
+      m.readW (A + BitVec.ofNat 64 (48 * l + 6 * n)) 48 := fun l hl => by
+  rw [ha l hl, hc l hl, show 48 * l + (c + 16) = 48 * l + c + 16 by omega, ← Offset.add_add, align_rd _ _ hsh, Offset.add_add,
+    show 48 * l + c + sh = 48 * l + 6 * n by omega]
+
+theorem t4Conv_eq : VG.Impl.Fe48.X86_64.P384.Avx2.HComb4.t4Conv =
+    ([.vmovdquLoad .l256 (Y 0) (VG.Impl.Rsa.X86_64.CrtIfma.at_ .rdi (EN + 0)),
+    .vmovdquLoad .l256 (Y 1) (VG.Impl.Rsa.X86_64.CrtIfma.at_ .rdi (EN + 32)), .vmovdquLoad .l256 (Y 2) (VG.Impl.Rsa.X86_64.CrtIfma.at_ .rdi (EN + 64)),
+    .vop (.vperm2i128 (Y 11) (Y 0) (Y 1) 0x30), .vop (.vperm2i128 (Y 12) (Y 0) (Y 2) 0x21), .vop (.vperm2i128 (Y 13) (Y 1) (Y 2) 0x30),
+    .vop (.vmovq (Y 10) .r9), .vop (.vpermq (Y 10) (Y 10) 0x51)] : List Instr) ++
+    (VG.Impl.Fe48.X86_64.P384.Avx2.HComb4.cLimb 0 11 (2 * 0) ++ (VG.Impl.Fe48.X86_64.P384.Avx2.HComb4.cLimb 1 11 (2 * 3) ++
+    ((.vop (.vpalignr .l256 (Y 2) (Y 12) (Y 11) (BitVec.ofNat 8 12)) :: VG.Impl.Fe48.X86_64.P384.Avx2.HComb4.cLimb 2 2 (2 * 0)) ++
+    (VG.Impl.Fe48.X86_64.P384.Avx2.HComb4.cLimb 3 12 (2 * 1) ++ (VG.Impl.Fe48.X86_64.P384.Avx2.HComb4.cLimb 4 12 (2 * 4) ++
+    ((.vop (.vpalignr .l256 (Y 5) (Y 13) (Y 12) (BitVec.ofNat 8 14)) :: VG.Impl.Fe48.X86_64.P384.Avx2.HComb4.cLimb 5 5 (2 * 0)) ++
+    (VG.Impl.Fe48.X86_64.P384.Avx2.HComb4.cLimb 6 13 (2 * 2) ++ VG.Impl.Fe48.X86_64.P384.Avx2.HComb4.cLimb 7 13 (2 * 5)))))))) := rfl
+
+/-- The 12 words at `EN` as the limbs of `(x, ±y)` in `ymm0` to `ymm7`. -/
+theorem conv_ok {base : Addr} {size : Nat} {b : Bool} (s : State) (hs : Scr s base size) (hE : EN + 96 ≤ size)
+    (hM : VG.Impl.Fe48.X86_64.P384.Avx2.HComb4.MK + 192 ≤ size) (h9 : s.gpr .r9 = VG.Proof.Fe48.X86_64.sg b)
+    (hm : ∀ j < 24, s.mem.readW (off base (VG.Impl.Fe48.X86_64.P384.Avx2.HComb4.MK + 8 * j)) 64 =
+      BitVec.ofNat 64 (VG.Impl.Fe48.X86_64.P384.Avx2.HComb4.mkW j)) :
+    WP isa (.block VG.Impl.Fe48.X86_64.P384.Avx2.HComb4.t4Conv) s fun t => (t.gpr = s.gpr ∧ t.mem = s.mem ∧ t.rd = s.rd ∧ t.wr = s.wr) ∧
+      ∀ i < 8, ∀ k < 4, qv t (v i) k = VG.Proof.Fe48.X86_64.P384.limL s.mem (base + BitVec.ofNat 64 EN) b i k := by
+  have hn := hs.nowrap
+  have MR : ∀ n (t : State), CS b (base + BitVec.ofNat 64 EN) s n t → ∀ q < 6,
+      InRegions (t.rd ++ t.wr) (t.ea (VG.Impl.Rsa.X86_64.CrtIfma.at_ .rdi (VG.Impl.Fe48.X86_64.P384.Avx2.HComb4.MK + 16 * (2 * q)))) 32 ∧
+      t.mem.readW (t.ea (VG.Impl.Rsa.X86_64.CrtIfma.at_ .rdi (VG.Impl.Fe48.X86_64.P384.Avx2.HComb4.MK + 16 * (2 * q)))) 256 = maskV q ++ maskV q := by
+    intro n t h q hq
+    rw [VG.Proof.Fe48.X86_64.ea_at, h.gpr, hs.rdi, h.rd, h.wr, h.mem]
+    exact ⟨⟨_, List.mem_append_right _ hs.wr, Offset.contains_base base (by unfold VG.Impl.Fe48.X86_64.P384.Avx2.HComb4.MK at hM ⊢; omega)
+      (by unfold VG.Impl.Fe48.X86_64.P384.Avx2.HComb4.MK at hM ⊢; omega)⟩, mask_rd hm hq⟩
+  rw [t4Conv_eq, WP.block_append_iff]
+  refine WP.mono (prep_ok s hs hE h9) fun t0 c0 => ?_
+  rw [WP.block_append_iff]
+  refine WP.mono (cs_limb c0 (by decide) (by decide) (MR _ _ c0 0 (by decide)).1 (MR _ _ c0 0 (by decide)).2
+    (hL_of (fun l hl => (cs_lanes c0 hl).1) (by decide) (by decide))) fun t1 c1 => ?_
+  rw [WP.block_append_iff]
+  refine WP.mono (cs_limb c1 (by decide) (by decide) (MR _ _ c1 3 (by decide)).1 (MR _ _ c1 3 (by decide)).2
+    (hL_of (fun l hl => (cs_lanes c1 hl).1) (by decide) (by decide))) fun t2 c2 => ?_
+  rw [WP.block_append_iff]
+  refine WP.mono (cs_alimb c2 (by decide) (MR _ _ c2 0 (by decide)).1 (MR _ _ c2 0 (by decide)).2
+    (hA_of (c := 0) (fun l hl => (cs_lanes c2 hl).2.1) (fun l hl => (cs_lanes c2 hl).1) (by decide) (by decide))) fun t3 c3 => ?_
+  rw [WP.block_append_iff]
+  refine WP.mono (cs_limb c3 (by decide) (by decide) (MR _ _ c3 1 (by decide)).1 (MR _ _ c3 1 (by decide)).2
+    (hL_of (fun l hl => (cs_lanes c3 hl).2.1) (by decide) (by decide))) fun t4 c4 => ?_
+  rw [WP.block_append_iff]
+  refine WP.mono (cs_limb c4 (by decide) (by decide) (MR _ _ c4 4 (by decide)).1 (MR _ _ c4 4 (by decide)).2
+    (hL_of (fun l hl => (cs_lanes c4 hl).2.1) (by decide) (by decide))) fun t5 c5 => ?_
+  rw [WP.block_append_iff]
+  refine WP.mono (cs_alimb c5 (by decide) (MR _ _ c5 0 (by decide)).1 (MR _ _ c5 0 (by decide)).2
+    (hA_of (c := 16) (fun l hl => (cs_lanes c5 hl).2.2) (fun l hl => (cs_lanes c5 hl).2.1) (by decide) (by decide))) fun t6 c6 => ?_
+  rw [WP.block_append_iff]
+  refine WP.mono (cs_limb c6 (by decide) (by decide) (MR _ _ c6 2 (by decide)).1 (MR _ _ c6 2 (by decide)).2
+    (hL_of (fun l hl => (cs_lanes c6 hl).2.2) (by decide) (by decide))) fun t7 c7 => ?_
+  refine WP.mono (cs_limb c7 (by decide) (by decide) (MR _ _ c7 5 (by decide)).1 (MR _ _ c7 5 (by decide)).2
+    (hL_of (fun l hl => (cs_lanes c7 hl).2.2) (by decide) (by decide))) fun t8 c8 =>
+    ⟨⟨c8.gpr, c8.mem, c8.rd, c8.wr⟩, fun i hi k hk => c8.lim i hi k hk⟩
+
+end
 
 end VG.Proof.Fe48.X86_64.P384.Avx2.SelT4

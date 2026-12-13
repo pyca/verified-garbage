@@ -116,12 +116,43 @@ def t4Blk (b : Nat) : List Instr :=
 /-- The selection of entry `r8 - 1` of the table at `rdx` into the 12 words at `EN`. -/
 def t4Sel : List Instr := t4Pre ++ (List.range 8).flatMap t4Mask ++ t4Idx ++ (List.range 3).flatMap t4Blk
 
+/-! ### The limbs of the entry
+
+The 12 words at `EN` as 8 limbs of 48 bits of `x` and `y`: lane 0 of `ymm11`, `ymm12`, `ymm13` the bytes 0..15,
+16..31 and 32..47 of `x`, lane 1 those of `y`; limb `i`, bytes `6 i` to `6 i + 5`, by `vpshufb` with the mask of bytes
+`k` to `k + 5` (after `vpalignr` where it spans two registers), into quadword 0 of each lane, then `vpermq` to `(x, y, 0, 0)`,
+`y` negated by the sign mask in `r9`. -/
+
+/-- The masks of `vpshufb`: mask `q` at `MK + 32 q` takes bytes `2 q` to `2 q + 5` of each lane into its low quadword. -/
+def MK : Nat := 5376
+
+/-- The low quadword of mask `q`: bytes `2 q` to `2 q + 5`, then two bytes of zero. -/
+def mkLo (q : Nat) : Nat := (List.range 6).foldr (fun i acc => acc + (2 * q + i) * 256 ^ i) 0 + 0x8080 * 2 ^ 48
+
+/-- The 24 words of the masks. -/
+def mkW (j : Nat) : Nat := if j % 2 = 0 then mkLo (j / 4) else 0x8080808080808080
+
+def mkNum : Nat := (List.range 24).foldr (fun j acc => acc + mkW j * 2 ^ (64 * j)) 0
+
+/-- Limb `i` from register `src`, bytes `k` to `k + 5` of its lanes. -/
+def cLimb (i src k : Nat) : List Instr :=
+  [.vbinLoad .vpshufb .l256 (yr i) (yr src) (at_ .rdi (MK + 16 * k)), .vop (.vpermq (yr i) (yr i) 0xd8), bin .vpxor i i 10,
+    bin .vpsubq i i 10]
+
+/-- The 12 words at `EN` as limbs in `ymm0` to `ymm7`, `y` negated where `r9` is all ones. -/
+def t4Conv : List Instr :=
+  [.vmovdquLoad .l256 (yr 0) (at_ .rdi EN), .vmovdquLoad .l256 (yr 1) (at_ .rdi (EN + 32)),
+    .vmovdquLoad .l256 (yr 2) (at_ .rdi (EN + 64)), .vop (.vperm2i128 (yr 11) (yr 0) (yr 1) 0x30),
+    .vop (.vperm2i128 (yr 12) (yr 0) (yr 2) 0x21), .vop (.vperm2i128 (yr 13) (yr 1) (yr 2) 0x30), .vop (.vmovq (yr 10) .r9),
+    .vop (.vpermq (yr 10) (yr 10) 0x51)] ++
+  cLimb 0 11 0 ++ cLimb 1 11 6 ++ ([.vop (.vpalignr .l256 (yr 2) (yr 12) (yr 11) 12)] : List Instr) ++ cLimb 2 2 0 ++
+  cLimb 3 12 2 ++ cLimb 4 12 8 ++ ([.vop (.vpalignr .l256 (yr 5) (yr 13) (yr 12) 14)] : List Instr) ++ cLimb 5 5 0 ++
+  cLimb 6 13 4 ++ cLimb 7 13 10
+
 /-- The point of digit `63 - rbx` into slot `SE`, as `(x, y, 0, 0)`, negated if its top tooth is clear. -/
 def pointCode : List Instr :=
   ([.alu .xor .rbx (.imm 63)] : List Instr) ++ K4.hsignMask 4 0 ++ ([.mov .r9 (.reg .rcx)] : List Instr) ++ K4.hdigit 4 0 ++
-    CombAvx2.index ++ table ++ t4Sel ++
-    ([.mov .rdx (.reg .rdi), .alu .add .rdx (.imm (BitVec.ofNat 32 EN))] : List Instr) ++ limbsV .avx2 ++ saveE .avx2 ++
-    ([.alu .xor .rbx (.imm 63)] : List Instr)
+    CombAvx2.index ++ table ++ t4Sel ++ t4Conv ++ saveE .avx2 ++ ([.alu .xor .rbx (.imm 63)] : List Instr)
 
 def point : Prog isa := .call "vg_p384_hcomb_point_avx2" (.block pointCode)
 
@@ -281,7 +312,7 @@ def sum : Prog isa :=
 def init : Prog isa :=
   .seq (.block (WinCfg.addConst 6 KS KD c0)) <| .seq (bits KD TB 56) <|
   .block (copy 48 (TB + 1152) (TB + 3) ++ copy 48 (TB + 768) (TB + 2) ++ copy 1 (TB + 760) (TB + 377) ++ copy 47 (TB + 384) (TB + 1) ++
-    one ++ setConst 44 KC Avx2.knumN ++
+    one ++ setConst 44 KC Avx2.knumN ++ setConst 24 MK mkNum ++
     ([.mov .r10 (.reg .rdi), .alu .add .r10 (.imm (BitVec.ofNat 32 KC))] : List Instr))
 
 /-- `R` from the sum: its coordinates carried and packed, and `Z` reduced. -/
