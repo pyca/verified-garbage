@@ -118,6 +118,13 @@ def printer : Printer isa where
   symLines
     | .lla d name => some [.sym s!"lla {d.name}, " .bare name]
     | _ => none
+  /- Every function starts on a 16-byte boundary, so where its code, and its
+  loops, lie relative to 16-byte blocks is fixed by the function alone: a
+  change to other code cannot move them, and with them its performance. On
+  the riscv64 benchmark runner, moving the whole library by 8 bytes made
+  identical ECDH code up to 4.5% slower or faster; moving it by a multiple of
+  16 bytes (16 to 128) did not change it. -/
+  funcAlign := [".p2align 4"]
   unencodable := Instr.unencodable
 
 /-- What the emitter needs of the target (`Emitter`): its printer, its Rust `cfg`
