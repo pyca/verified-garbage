@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.Words.RISCV64
 public import VerifiedGarbage.Impl.Words.RISCV64.Loops
+public import VerifiedGarbage.Impl.Words.RISCV64.CopyFast
 public import VerifiedGarbage.Impl.Blowfish.Table
 
 /-!
@@ -58,7 +59,7 @@ the second in callee-saved registers (see "Two blocks at a time").
 namespace VG.Impl.Blowfish.RISCV64
 
 open VG.RISCV64
-open VG.Impl.Words.RISCV64 (loadBE32 storeBE li32 copyLoop fillLoop)
+open VG.Impl.Words.RISCV64 (loadBE32 storeBE copyLoop copyLoopW fillLoop)
 
 def sch : Reg := .a7
 def xL : Reg := .a3
@@ -349,19 +350,17 @@ def decrypt : Prog isa := ecb false
 
 `vg_blowfish_expand_key(key = a0, key_len = a1, schedule = a2)`. -/
 
-/-- Word `i` of the initial schedule in the layout of `scheduleAt`: bytes
-`4 i`…`4 i + 3`, little-endian. -/
-def initWord32 (i : Nat) : BitVec 32 :=
-  (List.range 4).foldl (fun w b => w ||| (Impl.Blowfish.initByte (4 * i + b)).zeroExtend 32 <<< (8 * b)) 0
+/-- The name of the static holding the initial schedule (`Impl.Blowfish.initWords`). -/
+def initSym : String := "VG_BLOWFISH_INIT"
 
-/-- Word `i` of the initial schedule, as an immediate, into the frame at
-`t0`, which moves on to the next. -/
-def initStep (i : Nat) : List Instr :=
-  li32 tmp (initWord32 i) ++ ([.store .w tmp rowPtr 0, .addi rowPtr rowPtr 4] : List Instr)
+/-- The tables key expansion reads: the initial schedule. -/
+def initConsts : List (String × List (BitVec 64)) := [(initSym, Impl.Blowfish.initWords)]
 
-/-- The initial schedule, a word at a time, as immediates, into the frame at
-`sch`. -/
-def initSchedule : List Instr := .addi rowPtr sch 0 :: (List.range 1042).flatMap initStep
+/-- The initial schedule, its 521 doublewords copied from the table into the
+frame at `sch`. -/
+def initSchedule : Prog isa :=
+  .seq (.block [.addSp sch 0, .lla .t1 initSym, .addi rowPtr sch 0, .li tmp 521])
+    (copyLoopW .t2 .t1 rowPtr tmp)
 
 /-- The next key byte into the low byte of `t2` (shifted up), cycling: the
 byte at `a0 + t1`, then `t1 := t1 + 1`, or 0 at `key_len` (`a1`). -/
@@ -414,7 +413,7 @@ def encryptS : Prog isa :=
 /-- In the frame: the schedule built there, copied to `a2`, and the frame
 zeroed. -/
 def expandMain : Prog isa :=
-  .seq (.block (.addSp sch 0 :: initSchedule)) (.seq keyP
+  .seq initSchedule (.seq keyP
     (.seq (.block [.li xL 0, .li xR 0]) (.seq encryptP (.seq encryptS
       (.seq (.block ([.addi rowPtr sch 0] ++ li4168)) (.seq (copyLoop .t1 rowPtr .a2 tmp) wipe))))))
 

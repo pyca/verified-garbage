@@ -7,6 +7,10 @@
 pub struct Table<const N: usize>(pub [u8; N]);
 
 #[rustfmt::skip]
+mod vg_blowfish_init;
+pub use vg_blowfish_init::VG_BLOWFISH_INIT;
+
+#[rustfmt::skip]
 mod vg_brainpoolp224r1_hcomb2;
 pub use vg_brainpoolp224r1_hcomb2::VG_BRAINPOOLP224R1_HCOMB2;
 

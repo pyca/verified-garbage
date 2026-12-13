@@ -21,7 +21,15 @@ import VerifiedGarbage.Proof.Blowfish.RISCV64.ModesLit
 public import VerifiedGarbage.Proof.Framework.RISCV64.Taint
 public import VerifiedGarbage.TCB.RISCV64.Target
 public import VerifiedGarbage.Proof.Framework.RISCV64.Keep
-import VerifiedGarbage.Proof.Framework.Contract
+public import VerifiedGarbage.Proof.Framework.RISCV64.Consts
+meta import VerifiedGarbage.Proof.Framework.RISCV64.Consts
+public import VerifiedGarbage.Proof.Framework.RISCV64.TaintSym
+meta import VerifiedGarbage.Proof.Framework.RISCV64.TaintSym
+public import VerifiedGarbage.Proof.Framework.ConstMem
+meta import VerifiedGarbage.Proof.Framework.ConstMem
+import VerifiedGarbage.Proof.Framework.RISCV64.CopyFast
+meta import VerifiedGarbage.Proof.Framework.RISCV64.CopyFast
+public import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.Taint
 import VerifiedGarbage.Proof.Framework.RegionsSub
@@ -179,8 +187,8 @@ section
 /-!
 # Blowfish on RISC-V, key expansion: the initial schedule
 
-`initSteps_run`: the 1042 words of the initial schedule's image, as
-immediates, into the frame at `t0`; `table_byte`: its bytes are the image's.
+`al4`: an aligned word's offset of an aligned base. The initial schedule is
+copied from the table `VG_BLOWFISH_INIT` (`Impl.Blowfish.RISCV64.initSchedule`).
 -/
 
 @[expose] public section
@@ -189,71 +197,12 @@ namespace VG.Proof.Blowfish.RISCV64
 
 open VG VG.RISCV64 VG.Impl.Blowfish.RISCV64
 
-theorem initWord32_byte (i : Nat) {b : Nat} (hb : b < 4) :
-    (initWord32 i).extractLsb' (8 * b) 8 = Impl.Blowfish.initByte (4 * i + b) := by
-  simp only [initWord32, List.range, List.range.loop, List.foldl_cons, List.foldl_nil]
-  apply BitVec.eq_of_getLsbD_eq; intro j hj
-  rcases (by omega_using [hb] : b = 0 ∨ b = 1 ∨ b = 2 ∨ b = 3) with rfl | rfl | rfl | rfl <;>
-    simp (disch := omega_arith) [hj, decide_eq_true, decide_eq_false, BitVec.getLsbD_of_ge]
-
-theorem flatMap_range_succ {α : Type} (f : Nat → List α) (k : Nat) :
-    (List.range (k + 1)).flatMap f = (List.range k).flatMap f ++ f k := by
-  simp only [List.range_succ, List.flatMap_append, List.flatMap_cons, List.flatMap_nil, List.append_nil]
-
 /-- An aligned word's offset of an aligned base. -/
 theorem al4 {p : Addr} (hp : p.toNat % 4 = 0) (d : Nat) (hd : 4 * d < 2 ^ 64) :
     (p + BitVec.ofNat 64 (4 * d)).toNat % 4 = 0 := by
   rw [BitVec.toNat_add, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (a := 4 * d) hd]
   have := p.isLt
   omega_using [hp]
-
-theorem initStep_run (u : State) {S : Addr} {i : Nat} (hi : i < 1042)
-    (h0 : u.gpr .t0 = S + BitVec.ofNat 64 (4 * i)) (hal : S.toNat % 4 = 0)
-    (hw : InRegions u.wr (S + BitVec.ofNat 64 (4 * i)) 4) :
-    WP isa (.block (initStep i)) u fun t =>
-      t.mem = u.mem.writeW (S + BitVec.ofNat 64 (4 * i)) (initWord32 i) ∧
-      t.gpr .t0 = S + BitVec.ofNat 64 (4 * (i + 1)) ∧ Keep [.t4, .t0] u t := by
-  have ha := al4 hal i (by omega_using [hi])
-  refine WP.mono (WP.keep [.t4, .t0] (Q := fun t =>
-    t.mem = u.mem.writeW (S + BitVec.ofNat 64 (4 * i)) (initWord32 i) ∧
-      t.gpr .t0 = S + BitVec.ofNat 64 (4 * (i + 1))) ?_ (by rfl) rfl)
-    fun t ⟨⟨a, b⟩, c⟩ => ⟨a, b, c⟩
-  unfold initStep
-  rw [WP.block_append_iff]
-  refine WP.mono (ByteLoad.li32_ok (d := .t4) (initWord32 i)) fun v e => ?_
-  subst e
-  brun [RegUpd.gpr_write, RegUpd.mem_write, RegUpd.wr_write, h0, hw, ha, lo_sext]
-  rw [show (4#64 : BitVec 64) = BitVec.ofNat 64 4 from rfl, Offset.add_add, show 4 * i + 4 = 4 * (i + 1) by omega_using []]
-
-/-- The first `k` words. -/
-theorem initSteps_run {S : Addr} {t : State} (h0 : t.gpr .t0 = S) (hal : S.toNat % 4 = 0)
-    (hW : ∀ i < 1042, InRegions t.wr (S + BitVec.ofNat 64 (4 * i)) 4) :
-    ∀ k ≤ 1042, WP isa (.block ((List.range k).flatMap initStep)) t fun t' =>
-      (∀ i < k, t'.mem.readW (S + BitVec.ofNat 64 (4 * i)) 32 = initWord32 i) ∧
-      t'.gpr .t0 = S + BitVec.ofNat 64 (4 * k) ∧
-      Frame [⟨S, 4168⟩] t.mem t'.mem ∧ Keep [.t4, .t0] t t'
-  | 0, _ => WP.block_nil ⟨fun i hi => absurd hi (by omega_using []), by rw [h0]; simp, Frame.refl _ _, Keep.refl _ _⟩
-  | k + 1, hk => by
-    rw [flatMap_range_succ, WP.block_append_iff]
-    refine WP.mono (initSteps_run h0 hal hW k (by omega_using [hk])) fun u ⟨d, p, f, kp⟩ => ?_
-    refine WP.mono (initStep_run u (i := k) (by omega_using [hk]) p hal (by rw [kp.2.2]; exact hW k (by omega_using [hk])))
-      fun v ⟨m, pv, kv⟩ => ⟨fun i hi => ?_, pv, ?_, (kp.trans kv).mono (by decide)⟩
-    · rw [m]
-      rcases Nat.lt_succ_iff_lt_or_eq.mp hi with hi | rfl
-      · rw [Mem.readW_writeW_sep (Offset.sep S (by omega_using [hi]) (by omega_arith) (by omega_using [hk])) (by decide)]
-        exact d i hi
-      · exact Mem.readW_writeW_self32 _ _ _
-    · rw [m]
-      exact f.writeW (List.mem_singleton_self _) _ (Offset.contains_base S (by omega_using [hk]) (by omega_using [hk]))
-
-/-- The table's bytes are the initial schedule's. -/
-theorem table_byte {m : Mem} {T : Addr}
-    (held : ∀ i < 1042, m.readW (T + BitVec.ofNat 64 (4 * i)) 32 = initWord32 i)
-    {o : Nat} (ho : o < 4168) : m (T + BitVec.ofNat 64 o) = Impl.Blowfish.initByte o := by
-  have e := initWord32_byte (o / 4) (b := o % 4) (Nat.mod_lt _ (by decide))
-  rw [show 4 * (o / 4) + o % 4 = o by omega_using []] at e
-  rw [← e, ← held _ (by omega_using [ho]), ← Mem.readW_byte _ _ (Nat.mod_lt _ (by decide)), Offset.add_add,
-    show 4 * (o / 4) + o % 4 = o by omega_using []]
 
 end VG.Proof.Blowfish.RISCV64
 
@@ -843,13 +792,18 @@ apart from each other and from the 4176 bytes below the stack pointer, and
 a valid key length. -/
 structure KeyPre (s : State) : Prop where
   valid : validKey (s.gpr .a1).toNat
-  rd : s.rd = [⟨s.gpr .a0, (s.gpr .a1).toNat⟩]
+  rd : (⟨s.gpr .a0, (s.gpr .a1).toNat⟩ : Region) ∈ s.rd
   wr : s.wr = [⟨s.gpr .a2, 4168⟩]
   keyS : (⟨s.gpr .a0, (s.gpr .a1).toNat⟩ : Region).Disjoint ⟨s.gpr .a2, 4168⟩
   al : s.sp.toNat % 16 = 0
   sp : 4176 ≤ s.sp.toNat
   stackKey : (⟨s.sp - 4176, 4176⟩ : Region).Disjoint ⟨s.gpr .a0, (s.gpr .a1).toNat⟩
   stackSched : (⟨s.sp - 4176, 4176⟩ : Region).Disjoint ⟨s.gpr .a2, 4168⟩
+  held : ∀ i < 521, s.mem.readW (s.syms initSym + BitVec.ofNat 64 (8 * i)) 64 =
+    Impl.Blowfish.initWords.getD i 0
+  trd : (⟨s.syms initSym, 4168⟩ : Region) ∈ s.rd
+  tal : (s.syms initSym).toNat % 8 = 0
+  stackT : (⟨s.sp - 4176, 4176⟩ : Region).Disjoint ⟨s.syms initSym, 4168⟩
 
 theorem expandKey_wp {s : State} (h : KeyPre s) :
     WP isa Impl.Blowfish.RISCV64.expandKey s fun s' =>
@@ -873,22 +827,29 @@ theorem expandKey_wp {s : State} (h : KeyPre s) :
   obtain W : Writable (inner s).wr (frameBase s) := frame_writable s
   refine inFrame_wp h.sp ?_
   unfold expandMain initSchedule
-  -- The initial schedule.
+  -- The initial schedule, copied from the table.
   apply WP.seq
-  rw [show ∀ l : List Instr, Instr.addSp sch 0 :: Instr.addi rowPtr sch 0 :: l =
-      ([.addSp sch 0, .addi rowPtr sch 0] : List Instr) ++ l from fun _ => rfl, WP.block_append_iff]
-  refine WP.mono (WP.keep [.a7, .t0] (Q := fun t => t.gpr .a7 = frameBase s ∧ t.gpr .t0 = frameBase s ∧
+  apply WP.seq
+  refine WP.mono (WP.keep [.a7, .t1, .t0, .t4] (Q := fun t => t.gpr .a7 = frameBase s ∧
+      t.gpr .t1 = s.syms initSym ∧ t.gpr .t0 = frameBase s ∧ t.gpr .t4 = BitVec.ofNat 64 521 ∧
       t.mem = s.mem) (by brun [inner_sp, inner_mem]; all_goals rfl) (by decide) rfl)
-    fun a ⟨⟨a7, a0, am⟩, ak⟩ => ?_
-  refine WP.mono (initSteps_run (S := frameBase s) a0 (by omega_using [hFal]) (fun i hi => by
-      rw [ak.2.2]; exact W _ _ (by omega_using [hi]) (by omega_using [])) 1042 (Nat.le_refl _))
-    fun t₁ ⟨held, _, F₁, k₁⟩ => ?_
-  rw [am] at F₁
+    fun a ⟨⟨a7, a1, a0, a4, am⟩, ak⟩ => ?_
+  obtain fT : (⟨frameBase s, 4168⟩ : Region).Disjoint ⟨s.syms initSym, 4168⟩ :=
+    h.stackT.sub_left (by rw [hF]; exact Region.sub_prefix (by decide))
+  refine WP.mono (copyLoopW_ok (tmp := .t2) (src := .t1) (dst := .t0) (cnt := .t4) (by decide) (by decide)
+    (by decide) (by decide) (by decide) (by decide) a (N := 521) (by decide) (by decide) a4
+    (by rw [a1]; exact h.tal) (by rw [a0]; omega_using [hFal])
+    (fun i hi => by
+      rw [a1, ak.2.1]
+      exact ⟨_, List.mem_append_left _ h.trd, Offset.contains_base _ (by omega_using [hi]) (by omega_using [hi])⟩)
+    (fun i hi => by rw [ak.2.2, a0]; exact W _ _ (by omega_using [hi]) (by omega_using []))
+    (by rw [a0, a1]; exact sep_of_disjoint fT)) fun t₁ ⟨cp, F₁, k₁⟩ => ?_
+  rw [a0, am] at F₁
   obtain hT : ∀ o < 4168, t₁.mem (frameBase s + BitVec.ofNat 64 o) = Impl.Blowfish.initByte o :=
-    fun o ho => table_byte held ho
+    fun o ho => by rw [← a0, cp o ho, a1, am]; exact table_byte h.held ho
   obtain B₁ : bytesAt t₁.mem (s.gpr .a0) (s.gpr .a1).toNat = bytesAt s.mem (s.gpr .a0) (s.gpr .a1).toNat :=
     keyFrame fK.symm F₁
-  obtain g₁ : ∀ r, r ∉ [Reg.t4, .t0] → r ∉ [Reg.a7, .t0] → t₁.gpr r = s.gpr r := fun r h1 h2 =>
+  obtain g₁ : ∀ r, r ∉ [Reg.t2, .t1, .t0, .t4] → r ∉ [Reg.a7, .t1, .t0, .t4] → t₁.gpr r = s.gpr r := fun r h1 h2 =>
     (k₁.gpr h1).trans ((ak.gpr h2).trans (by rw [inner_gpr]))
   obtain rd₁ : t₁.rd = s.rd := k₁.2.1.trans ak.2.1
   obtain wr₁ : t₁.wr = (inner s).wr := k₁.2.2.trans ak.2.2
@@ -897,7 +858,7 @@ theorem expandKey_wp {s : State} (h : KeyPre s) :
     refine ⟨by omega_using [hv], (s.gpr .a1).isLt, fun c hc => ?_, g₁ _ (by decide) (by decide),
       by rw [g₁ _ (by decide) (by decide)]; simp, (k₁.gpr (by decide)).trans a7, by rw [wr₁]; exact W,
       fun c hc hcon => fK _ hcon (keyIn c hc), by omega_using [hFal]⟩
-    rw [rd₁, h.rd]; exact ⟨_, List.mem_append_left _ List.mem_cons_self, keyIn c hc⟩
+    rw [rd₁]; exact ⟨_, List.mem_append_left _ h.rd, keyIn c hc⟩
   apply WP.seq
   refine WP.mono (keyP_run E) fun t₂ I₂ => ?_
   obtain hS₂ : ∀ o < 4096, t₂.mem (frameBase s + BitVec.ofNat 64 o) = Impl.Blowfish.initByte o := fun o ho => by
@@ -924,7 +885,8 @@ theorem expandKey_wp {s : State} (h : KeyPre s) :
   refine WP.mono (encryptP_run EE I₃) fun t₄ I₄ => ?_
   apply WP.seq
   refine WP.mono (encryptS_run EE I₄) fun t₅ I₅ => ?_
-  obtain g₅ : ∀ r, r ∉ encRegs → r ∉ [Reg.a3, .a4] → r ∉ keyPRegs → r ∉ [Reg.t4, .t0] → r ∉ [Reg.a7, .t0] →
+  obtain g₅ : ∀ r, r ∉ encRegs → r ∉ [Reg.a3, .a4] → r ∉ keyPRegs → r ∉ [Reg.t2, .t1, .t0, .t4] →
+      r ∉ [Reg.a7, .t1, .t0, .t4] →
       t₅.gpr r = s.gpr r := fun r h1 h2 h3 h4 h5 =>
     (I₅.keep.gpr h1).trans ((k₃.gpr h2).trans ((g₂ r h3).trans (g₁ r h4 h5)))
   obtain a7₅ : t₅.gpr .a7 = frameBase s := by
@@ -1011,28 +973,69 @@ def keyC : Contract isa where
   pub s₁ s₂ := s₁.gpr .a0 = s₂.gpr .a0 ∧ s₁.gpr .a1 = s₂.gpr .a1 ∧ s₁.gpr .a2 = s₂.gpr .a2 ∧
     s₁.sp = s₂.sp
 
+/-- The key expansion contract with the initial schedule's table, as the
+proof states it. -/
+def keyCC : Contract isa where
+  pre s := keyC.pre (stripConsts initConsts s) ∧ ConstsOk initConsts 4176 s
+  post := keyC.post
+  pub s₁ s₂ := keyC.pub s₁ s₂ ∧ s₁.syms initSym = s₂.syms initSym
+
+/-- No reserved region overlaps a function's one table. -/
+private theorem consts_res1 {name : String} {ws : List (BitVec 64)} {st : Nat} {s : State}
+    (h : ConstsOk [(name, ws)] st s) : ∀ r ∈ abi.reserved st s, Region.Disjoint ⟨s.syms name, 8 * ws.length⟩ r :=
+  (h.2.2.1 _ List.mem_cons_self).2.2
+
+theorem initConsts_eq : initConsts = [(initSym, Impl.Blowfish.initWords)] := rfl
+
+theorem initWords_length : Impl.Blowfish.initWords.length = 521 := by simp [Impl.Blowfish.initWords]
+
 /-- The registers key expansion writes: no preserved register, nor `ra`. -/
 def keyRegs : List Reg := [.a0, .a1, .a2, .a3, .a4, .a5, .a6, .a7, .t0, .t1, .t2, .t3, .t4, .t5, .t6]
 
 theorem expandKey_ok (hw : writesOnly keyRegs Impl.Blowfish.RISCV64.expandKey = true)
-    (hn : callFree Impl.Blowfish.RISCV64.expandKey = true) (s : State) (hs : keyC.pre s) :
-    ∃ t s', Exec isa Impl.Blowfish.RISCV64.expandKey s t s' ∧ abiPreserved s s' ∧ keyC.post s s' := by
-  obtain ⟨rd, wr, kS, valid, al, sp, sk, ss⟩ := hs
-  obtain ⟨t, s', he, hp, hk⟩ := WP.keep keyRegs (expandKey_wp ⟨valid, rd, wr, kS, al, sp, sk, ss⟩) hw hn
+    (hn : callFree Impl.Blowfish.RISCV64.expandKey = true) (s : State) (hs : keyCC.pre s) :
+    ∃ t s', Exec isa Impl.Blowfish.RISCV64.expandKey s t s' ∧ abiPreserved s s' ∧ keyCC.post s s' := by
+  obtain ⟨⟨rd, wr, kS, valid, al, sp, sk, ss⟩, hk⟩ := hs
+  simp only [stripConsts_gpr, stripConsts_wr, stripConsts_sp] at rd wr kS valid al sp sk ss
+  have hl : 8 * Impl.Blowfish.initWords.length = 4168 := by rw [initWords_length]
+  rw [initConsts_eq] at hk
+  have trd : (⟨s.syms initSym, 4168⟩ : Region) ∈ s.rd := by
+    have := ConstsOk.rd1 hk
+    rwa [hl] at this
+  have tal : (s.syms initSym).toNat % 64 = 0 := ConstsOk.aligned hk List.mem_cons_self
+  have tS : (⟨s.syms initSym, 4168⟩ : Region).Disjoint ⟨s.sp - 4176, 4176⟩ := by
+    have := consts_res1 hk ⟨s.sp - BitVec.ofNat 64 4176, 4176⟩
+      (show _ ∈ [(⟨s.sp - BitVec.ofNat 64 4176, 4176⟩ : Region)] from List.mem_cons_self)
+    rwa [hl] at this
+  have pre : KeyPre s :=
+    { valid
+      rd := List.mem_of_mem_take (show _ ∈ (stripConsts initConsts s).rd by rw [rd]; exact List.mem_singleton_self _)
+      wr
+      keyS := kS
+      al
+      sp
+      stackKey := sk
+      stackSched := ss
+      held := fun i hi => ConstsOk.held1 hk i (by rw [initWords_length]; exact hi)
+      trd
+      tal := by omega_using [tal]
+      stackT := tS.symm }
+  obtain ⟨t, s', he, hp, hk⟩ := WP.keep keyRegs (expandKey_wp pre) hw hn
   exact ⟨t, s', he, abiPreserved_of_keep he hk (by decide) (by decide), hp⟩
 
-theorem key_agree : ∀ s₁ s₂, keyC.pre s₁ → keyC.pre s₂ → keyC.pub s₁ s₂ →
-    taint.Agree (Taint.ofRegs [.a0, .a1, .a2]) s₁ s₂ := by
-  intro s₁ s₂ _ _ h
-  refine ⟨h.2.2.2, fun r hr => ?_⟩
+theorem key_agree : ∀ s₁ s₂, keyCC.pre s₁ → keyCC.pre s₂ → keyCC.pub s₁ s₂ →
+    (taintSym [initSym]).Agree (Taint.ofRegs [.a0, .a1, .a2]) s₁ s₂ := by
+  intro s₁ s₂ _ _ ⟨h, hsy⟩
+  refine ⟨⟨h.2.2.2, fun r hr => ?_⟩, fun n hn => by
+    simp only [List.mem_singleton] at hn; subst hn; exact hsy⟩
   simp only [Taint.mem_ofRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl
   · exact h.1
   · exact h.2.1
   · exact h.2.2.1
 
-theorem expandKey_ct : ConstantTime isa keyC.pre keyC.pub Impl.Blowfish.RISCV64.expandKey :=
-  VG.Taint.constantTime (A := taint) (Taint.ofRegs [.a0, .a1, .a2]) key_agree (by taint_decide)
+theorem expandKey_ct : ConstantTime isa keyCC.pre keyCC.pub Impl.Blowfish.RISCV64.expandKey :=
+  VG.Taint.constantTime (A := taintSym [initSym]) (Taint.ofRegs [.a0, .a1, .a2]) key_agree (by taint_decide)
 
 def keySat : State where
   gpr r := match r with
@@ -1042,12 +1045,56 @@ def keySat : State where
   rd := [⟨0x1000, 16⟩]
   wr := [⟨0x3000, 4168⟩]
 
-theorem expandKey_verified :
-    Verified RISCV64.target Impl.Blowfish.RISCV64.expandKey (Spec.Blowfish.expandKeyContract RISCV64.abi 4176) := by
-  refine Verified.of_correct (k := keyC) (expandKey_ok (by lit_decide) (by lit_decide)) expandKey_ct ?_
+theorem keyC_implies : keyC.Implies (Spec.Blowfish.expandKeyContract RISCV64.abi 4176) := by
   contract_implies [Spec.Blowfish.expandKeyContract, Spec.Blowfish.expandKeySig, Spec.Blowfish.expandKeyPre,
     Spec.Blowfish.expandKeyPost, Spec.Blowfish.validKey, RISCV64.abi, RISCV64.argRegs, keyC] [keySat]
     using keySat
+
+/-- The memory of the witness with the table: the table at `0x10000`
+(irreducible: unfolding it in a definitional check would evaluate the
+table). -/
+@[irreducible] def keySatMem : Mem := constMem 0x10000 Impl.Blowfish.initWords
+
+theorem keySatMem_held : ∀ i < Impl.Blowfish.initWords.length,
+    keySatMem.readW (0x10000 + BitVec.ofNat 64 (8 * i)) 64 = Impl.Blowfish.initWords.getD i 0 := by
+  unfold keySatMem
+  exact constMem_held _ _ (by rw [initWords_length]; decide)
+
+/-- A state satisfying the precondition with the table. -/
+def keySatC : State :=
+  { keySat with mem := keySatMem, rd := [⟨0x1000, 16⟩, ⟨0x10000, 4168⟩], syms := fun _ => 0x10000 }
+
+theorem key_sat : (Spec.Blowfish.expandKeyContract (RISCV64.abi.withConsts initConsts) 4176).pre keySatC := by
+  have hl := initWords_length
+  have held := keySatMem_held
+  rw [initConsts_eq]
+  generalize Impl.Blowfish.initWords = W at hl held ⊢
+  generalize e : keySatC = s
+  sig_pre [Spec.Blowfish.expandKeyContract, Spec.Blowfish.expandKeySig, Spec.Blowfish.expandKeyPre,
+    Spec.Blowfish.validKey, RISCV64.abi, RISCV64.argRegs, Abi.withConsts, Abi.constRegions, Abi.constsHeld,
+    stackBelow]
+  subst e
+  rw [hl]
+  refine ⟨by decide, by decide, rfl, fun i hi => held i (by rw [hl]; exact hi), by decide, fun r hr => ?_, ?_⟩
+  · change r ∈ [⟨0x3000, 4168⟩] at hr
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    subst hr; exact Region.disjoint_of_sep (by decide)
+  · repeat' apply And.intro
+    all_goals first | rfl | decide | exact Region.disjoint_of_sep (by decide)
+
+theorem keyCC_implies :
+    keyCC.Implies (Spec.Blowfish.expandKeyContract (RISCV64.abi.withConsts initConsts) 4176) where
+  pre _ hs := ⟨keyC_implies.pre _ (pre_consts.mp hs).1, (pre_consts.mp hs).2⟩
+  post s s' hs hp := post_consts.mpr (keyC_implies.post (stripConsts initConsts s) s' (pre_consts.mp hs).1 hp)
+  pub s₁ s₂ h₁ h₂ hp := ⟨keyC_implies.pub (stripConsts initConsts s₁) (stripConsts initConsts s₂)
+      (pre_consts.mp h₁).1 (pre_consts.mp h₂).1 (pub_consts.mp hp).1,
+    (pub_consts.mp hp).2 _ List.mem_cons_self⟩
+  sat := ⟨keySatC, key_sat⟩
+
+theorem expandKey_verified :
+    Verified RISCV64.target Impl.Blowfish.RISCV64.expandKey
+      (Spec.Blowfish.expandKeyContract (RISCV64.abi.withConsts initConsts) 4176) :=
+  Verified.of_correct (expandKey_ok (by lit_decide) (by lit_decide)) expandKey_ct keyCC_implies
 
 end VG.Proof.Blowfish.RISCV64
 
@@ -1080,8 +1127,9 @@ theorem len_le1 (ln : BitVec 64) : ((ArgWord.int abi.ptrBits).ofRaw ln).toNat �
   Nat.le_of_eq (Nat.mul_one _).symm
 
 theorem expandKeyOut (stack : Nat) :
-    PostOut (expandKeyContract RISCV64.abi stack) (expandKeySig.retBits 64) :=
-  postOut_of_local (leak := none) ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
+    PostOut (expandKeyContract (RISCV64.abi.withConsts Impl.Blowfish.RISCV64.initConsts) stack)
+      (expandKeySig.retBits 64) :=
+  postOut_of_local (leak := none) (ScrubAbi.consts _) fun vs m m₁ m₂ r hlen hb h => by
     obtain ⟨k, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one (n := 2) hlen
     replace hlen := Nat.succ.inj hlen
     obtain ⟨kl, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
@@ -1248,7 +1296,7 @@ kernel evaluates here): what its registration binds. -/
 in constant time and returns without secret residue. -/
 theorem expandKey_scrubbed :
     VerifiedScrubbed RISCV64.target Impl.Blowfish.RISCV64.Fn.expandKey
-      (Spec.Blowfish.expandKeyContract RISCV64.abi 4176) 0 :=
+      (Spec.Blowfish.expandKeyContract (RISCV64.abi.withConsts Impl.Blowfish.RISCV64.initConsts) 4176) 0 :=
   verifiedScrubbedAll (api := Spec.Blowfish.expandKeyApi) (W := 4176) (rb := 0)
     { code := Impl.Blowfish.RISCV64.expandKey
       verified := Proof.Blowfish.RISCV64.expandKey_verified }
