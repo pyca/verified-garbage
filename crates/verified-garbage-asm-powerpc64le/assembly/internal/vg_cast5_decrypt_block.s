@@ -11,6 +11,7 @@ vg_cast5_decrypt_block:
 	lwbrx %r9, %r24, %r0
 	rldicr %r24, %r4, 2, 61
 	add %r10, %r3, %r24
+	.p2align 6
 	addi %r10, %r10, -4
 	or %r11, %r4, %r4
 	rldicl %r24, %r4, 62, 2

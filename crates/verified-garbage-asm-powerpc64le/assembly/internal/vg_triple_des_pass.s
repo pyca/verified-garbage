@@ -6,6 +6,7 @@
 
 vg_triple_des_pass:
 	lis %r11, -1
+	.p2align 6
 	ori %r11, %r11, 65535
 	li %r5, 8
 20:
