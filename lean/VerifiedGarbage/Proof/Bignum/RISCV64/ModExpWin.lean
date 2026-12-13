@@ -330,6 +330,26 @@ theorem WCtx.montCR {s : State} {B : Addr} {Z w N : Nat} (h : WCtx s B Z w N) {o
   exact ⟨⟨h.of k (by decide) op, hlt, he, fun j hj h2 h3 hjo => arr_eq out hj (by
     simp only [List.mem_cons, List.not_mem_nil, or_false]; omega_arith) h.nw, op⟩, k⟩
 
+/-- `WCtx.sqr` by `sqrOpCR`, with `ra` a copy of `a7`. -/
+theorem WCtx.sqrCR {s : State} {B : Addr} {Z w N : Nat} (h : WCtx s B Z w N) {o a p : Nat} (ho : o < 24)
+    (ha : a < 24) (hp : p < 24) (ho1 : o ≠ 0) (ho2 : o ≠ 2) (ho3 : o ≠ 3) (ha2 : a ≠ 2) (ha3 : a ≠ 3)
+    (hp0 : p ≠ 0) (hp2 : p ≠ 2) (hp3 : p ≠ 3) (hpo : p ≠ o) (hA : A s.mem B w a < N)
+    (hra : s.gpr .ra = s.gpr .a7) :
+    WP isa (sqrOpCR o a p) s fun t =>
+      (WCtx t B Z w N ∧ A t.mem B w o < N ∧
+        A t.mem B w o * 2 ^ (64 * w) % N = A s.mem B w a * A s.mem B w a % N ∧
+        (∀ j < 24, j ≠ 2 → j ≠ 3 → j ≠ p → j ≠ o → A t.mem B w j = A s.mem B w j) ∧
+        WinO B w s.mem t.mem) ∧ Keep sqRegs s t := by
+  unfold sqrOpCR
+  refine WP.seq (WP.mono (h.sqrC ho ha hp ho1 ho2 ho3 ha2 ha3 hp0 hp2 hp3 hpo hA) fun u ⟨⟨c, l, e, v, o⟩, k⟩ => ?_)
+  refine WP.mono (WP.keep [.ra] (Q := fun t => t.gpr .ra = u.gpr .a7 ∧ t.mem = u.mem)
+    (by brun [BitVec.add_zero]) (by rfl) (by rfl)) fun t ⟨⟨ra, m⟩, k'⟩ => ⟨?_, ?_⟩
+  · rw [m]; exact ⟨c.regs k' (by decide) m, l, e, v, o⟩
+  · refine ⟨fun r hr => ?_, k'.2.1.trans k.2.1, k'.2.2.trans k.2.2⟩
+    by_cases er : r = .ra
+    · subst er; rw [ra, k.gpr (by decide), hra]
+    · rw [k'.gpr (by simpa using er), k.gpr (by simp only [List.mem_cons, not_or]; exact ⟨er, hr⟩)]
+
 /-! ## Copies and selections -/
 
 /-- `selectAcc64` with the bases already in `a2`, `a5` and `a6`. -/
