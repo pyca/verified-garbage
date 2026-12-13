@@ -104,12 +104,16 @@ theorem Cfg.dep_zero {c : Cfg} (hc : CfgOk c) (hu0 : stackUse (Impl.Weierstrass.
     c.dep = 0 :=
   (Mont.stackUse_mulFn hc.fp.2.2).symm.trans hu0
 
-/-- `Cfg.dep`, which `decide` evaluates for a curve without the code. -/
-theorem Cfg.dep_eq (c : Cfg) : c.dep = 0 :=
+/-- `Cfg.dep` from the curves whose multiplications share one product
+(`Mont.sharedModuli`), which `decide` evaluates for a curve without the code. -/
+theorem Cfg.dep_eq (c : Cfg) :
+    c.dep = if Impl.Weierstrass.X86.Mont.sharedModuli.any (·.curve == c.SP.curve) then 4 else 0 :=
   rfl
 
-theorem Cfg.dep_cases (c : Cfg) : c.dep = 0 ∨ c.dep = 4 :=
-  .inl rfl
+theorem Cfg.dep_cases (c : Cfg) : c.dep = 0 ∨ c.dep = 4 := by
+  rw [Cfg.dep_eq]; split
+  · exact .inr rfl
+  · exact .inl rfl
 
 theorem Cfg.stk_ge (c : Cfg) : 20 ≤ c.stk := by
   unfold Cfg.stk; split <;> omega_arith

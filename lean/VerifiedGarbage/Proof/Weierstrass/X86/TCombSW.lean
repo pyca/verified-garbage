@@ -4,7 +4,7 @@ public import VerifiedGarbage.Proof.Weierstrass.X86.TCombS
 public import VerifiedGarbage.Proof.Framework.X86.NoXmm
 import VerifiedGarbage.Proof.Framework.X86.SseRegUpd
 import VerifiedGarbage.Proof.Framework.Semantics
-import VerifiedGarbage.Proof.Weierstrass.X86.MontCall
+import VerifiedGarbage.Proof.Weierstrass.X86.MontShared
 import VerifiedGarbage.Proof.Framework.Mem
 import VerifiedGarbage.Proof.Weierstrass.X86.TCombJSelect
 public import VerifiedGarbage.Proof.Framework.RelCT
