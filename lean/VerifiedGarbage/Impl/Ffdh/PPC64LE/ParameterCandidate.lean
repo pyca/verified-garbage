@@ -51,7 +51,10 @@ Miller–Rabin proofs, has it). The algorithm is AArch64's
    in array 5, and the shared round called. A witness that fails ends with 2, and the test's count of passing
    ones with 1; the result is 0 when `rand` runs out. p is loaded again from
    the start of `rand` for each of its tests, q halved again from it, and p
-   written to `out` when it passes.
+   written to `out` when it passes. A test's Montgomery constants and
+   witnesses are one internal function, `vg_ffdh_phase_run` (`phaseCall`),
+   that the three tests call, its link register in the save area's last
+   word.
 
 `used` is written at the end: the octets read, or 0 for the result 0.
 Every value is public: the code branches on the tape's contents.
