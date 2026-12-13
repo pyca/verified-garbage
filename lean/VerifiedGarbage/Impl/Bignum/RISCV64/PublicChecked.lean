@@ -20,8 +20,10 @@ saturated at `2^33`, and its leading zeros skipped (`skip`); with `a = x R
 mod n`, each later bit is a Montgomery square of `a` and, if it is set, a
 Montgomery multiplication by `x R mod n`, but the last, whose multiplication
 is by `x` itself (or 1), which also converts out of Montgomery form. The
-Montgomery multiplications are `MontMul.lean`'s `tail`, a call of one copy
-of it (`vg_bignum_mont_tail`), in its working space (`n` in array 0, `R² mod n` in array 1, its accumulator and
+Montgomery multiplications are `MontMul.lean`'s `tail`: inline where a
+common exponent (`65537`, any `2^k + 1`) runs them, the conversion into
+Montgomery form and the last bit's multiplication by the input, and a call of
+one copy of it (`vg_bignum_mont_tail`) elsewhere, in its working space (`n` in array 0, `R² mod n` in array 1, its accumulator and
 temporary in arrays 2 and 3, the input and then the result in array 4, `a`
 in array 5, `x R mod n` in array 6, 1 in array 7). The result is written
 with a mask of whether `e` and the input are valid. The running power uses
@@ -148,7 +150,9 @@ def tailFn : Prog isa := .seq (.block [.addi .t0 .a0 0, .addi .t1 .a1 0]) tail
 def tailCall : Prog isa :=
   .seq (.block [.addi .a0 .t0 0, .addi .a1 .t1 0]) (.call "vg_bignum_mont_tail" tailFn)
 
-/-- `montOp`, by a call of `vg_bignum_mont_tail`. -/
+/-- `montOp`, by a call of `vg_bignum_mont_tail`: for the multiplications
+that a common exponent (`2^k + 1`) does not run, whose copies the call saves
+without slowing its verifications. -/
 def montOpC (o a b : Nat) : Prog isa :=
   .seq (.block (base .a2 o ++ base .a3 a ++ base .a4 b ++ base .a5 2 ++ base .a6 3)) tailCall
 
@@ -188,7 +192,7 @@ by a multiplication by the input (array 4) if the top bit of `s7` is set,
 else by 1. -/
 def lastBit : Prog isa :=
   .seq square (.seq (.block [.shift .srl .d .t3 .s7 63])
-    (.ite (.nonzero .t3) (montOpC 4 4 5) (montOpC 4 7 5)))
+    (.ite (.nonzero .t3) (montOp 4 4 5) (montOpC 4 7 5)))
 
 /-- The bits after the first, `s8` of them at the top of `s7`. -/
 def bits : Prog isa :=
@@ -204,7 +208,7 @@ multiplication by `x R mod n` per later set bit but the last, which instead
 multiplies by `x` and so converts out of Montgomery form. `e` is public:
 the branches depend on it alone. -/
 def power : Prog isa :=
-  .seq one (.seq (montOpC 6 4 1) (.seq skip (.seq initA bits)))
+  .seq one (.seq (montOp 6 4 1) (.seq skip (.seq initA bits)))
 
 /-- The result's `k` bytes, most significant first, masked by `s9`, to
 `out`; `a0 := 1` if valid, else 0. -/
