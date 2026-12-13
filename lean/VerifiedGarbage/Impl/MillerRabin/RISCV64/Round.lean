@@ -23,10 +23,11 @@ more squarings, the flag or'ed with `y = −1` under the mask of `σ > j`. `P`
 is a mask: nothing branches on a secret value, and `T_d` is selected by a
 scan of the whole table (`WinSelect.lean`).
 
-The squarings are `MontSqr.lean`'s `sqrTail` (its product in arrays 2 and 3,
-its temporary array 5, which the selection overwrites anyway), the
-multiplications `MontMul.lean`'s `tail` (`PublicChecked.montOp`), both
-inline, in the public-key operation's registers: `a7` array 0's base, `s5`
+The squarings are calls of `vg_bignum_mont_sqr` (`ModExp.sqrOpC`: `MontSqr.lean`'s
+`sqrTail`, its product in arrays 2 and 3, its temporary array 5, which the
+selection overwrites anyway), the multiplications calls of
+`vg_bignum_mont_tail` (`PublicChecked.montOpC`), in the public-key
+operation's registers: `a7` array 0's base, `s5`
 the arrays' size, `t0` `w`, `t1` `-c⁻¹ mod 2⁶⁴` (header word 7). Copies
 are `selectAcc64`'s masked copies; a comparison `or`s the `xor`s of the words,
 four at a time, and its mask is `(that = 0) − 1`, by `sltu`.
@@ -43,8 +44,8 @@ registers are saved in a frame of `frameBytes` bytes on the stack
 namespace VG.Impl.MillerRabin.RISCV64
 
 open VG.RISCV64 VG.Impl.Bignum VG.Impl.Bignum.RISCV64
-open VG.Impl.Bignum.RISCV64.PublicChecked (base montOp)
-open VG.Impl.Bignum.RISCV64.ModExp (sqrOp copy)
+open VG.Impl.Bignum.RISCV64.PublicChecked (base montOpC)
+open VG.Impl.Bignum.RISCV64.ModExp (sqrOpC copy)
 
 /-! ## The arrays -/
 
@@ -120,7 +121,7 @@ entry from 2 to 15, then `y := R mod c`. -/
 def table : Prog isa :=
   .seq (.block [.li .s11 0]) (.seq (toEntry aOne) (.seq (.block [.li .s11 1]) (.seq (toEntry aW)
     (.seq (copy aY aW) (.seq (.block [.li .s11 2])
-      (.seq (.loop (.seq (montOp aY aY aW) (.seq (toEntry aY) (.block [.addi .s11 .s11 1, .addi .t2 .s11 (-16)])))
+      (.seq (.loop (.seq (montOpC aY aY aW) (.seq (toEntry aY) (.block [.addi .s11 .s11 1, .addi .t2 .s11 (-16)])))
           (.nonzero .t2))
         (copy aY aOne)))))))
 
@@ -128,7 +129,7 @@ def table : Prog isa :=
 
 /-- `y := y²`, the flag or'ed with `y = −1`. -/
 def square : Prog isa :=
-  .seq (sqrOp aY aY aW) (.seq (eqMask .a3 aY aMinus) (.block [.logic .or .s6 .s6 .a3]))
+  .seq (sqrOpC aY aY aW) (.seq (eqMask .a3 aY aMinus) (.block [.logic .or .s6 .s6 .a3]))
 
 /-- `T_d` into array 5, `d` in `s11`. -/
 def select : Prog isa := .seq (.block [.addi .t6 .s11 0]) (WinSelect.winSelect aW aTab)
@@ -143,7 +144,7 @@ def update : Prog isa :=
 the flag, then `s7 := s7 << 4`. -/
 def window : Prog isa :=
   .seq square (.seq square (.seq square (.seq square
-    (.seq (.block [.shift .srl .d .s11 .s7 60]) (.seq select (.seq (montOp aY aY aW)
+    (.seq (.block [.shift .srl .d .s11 .s7 60]) (.seq select (.seq (montOpC aY aY aW)
       (.seq update (.block [.shift .sll .d .s7 .s7 4]))))))))
 
 /-! ## The exponent -/
@@ -174,7 +175,7 @@ def loadL : List Instr := base .t3 aE ++ [.shift .sll .d .t2 .t0 3, .add .t3 .t3
 /-- A squaring after the windows: `y := y²`, the flag or'ed with `y = −1`
 under the mask of `σ > j`. -/
 def last (j : Nat) : Prog isa :=
-  .seq (sqrOp aY aY aW) (.seq (eqMask .a3 aY aMinus)
+  .seq (sqrOpC aY aY aW) (.seq (eqMask .a3 aY aMinus)
     (.block (loadL ++ repeat16 .t4 .t5 (sigK j) ++ [.logic .and .t3 .t3 .t4, .li .t2 0, .sltu .t3 .t2 .t3,
       .sub .t3 .t2 .t3, .logic .and .a3 .a3 .t3, .logic .or .s6 .s6 .a3])))
 
@@ -182,9 +183,19 @@ def last (j : Nat) : Prog isa :=
 def core : Prog isa :=
   .seq table (.seq windows (.seq (last 1) (.seq (last 2) (last 3))))
 
-/-- `vg_miller_rabin_round`: the flag's low bit returned. -/
+/-- The header word the return address is kept in across the calls: word
+23, the flag's word of the compact representation, which the round may write
+(`Proof.MillerRabin.Round.Keeps`). -/
+def hRa : Nat := 8 * 23
+
+/-- `vg_miller_rabin_round`: the flag's low bit returned. The squarings and
+multiplications call `vg_bignum_mont_sqr` and `vg_bignum_mont_tail`, which
+write `ra`, so the return address is kept in the header word `hRa`, through
+`t2 = a7 - hdrBytes`. -/
 def round : Prog isa :=
   Impl.StackScratch.RISCV64.withStackScratch frameBytes .t2
-    (.seq (.block (save ++ setup)) (.seq core (.block ([.li .a0 1, .logic .and .a0 .a0 .s6] ++ restore))))
+    (.seq (.block (save ++ setup)) (.seq (.block [.addi .t2 .a7 (-(hdrBytes : Int)), .store .d .ra .t2 hRa]) (.seq core
+      (.seq (.block [.addi .t2 .a7 (-(hdrBytes : Int)), .load .d .ra .t2 hRa])
+        (.block ([.li .a0 1, .logic .and .a0 .a0 .s6] ++ restore))))))
 
 end VG.Impl.MillerRabin.RISCV64
