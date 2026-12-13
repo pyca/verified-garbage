@@ -4,7 +4,6 @@ public import VerifiedGarbage.Impl.Bignum.X86.PrecomputeFn
 public import VerifiedGarbage.Proof.Bignum.X86.PrecomputeInputs
 public import VerifiedGarbage.Proof.Bignum.X86.PrecomputeInstalled
 public import VerifiedGarbage.Proof.Bignum.X86.PrecomputeRt.In
-public import VerifiedGarbage.Proof.Bignum.X86.PrecomputeRt.Mul
 public import VerifiedGarbage.Proof.Bignum.X86.PrecomputeValid
 public import VerifiedGarbage.Proof.Bignum.X86.PublicArgumentTiming
 public import VerifiedGarbage.Proof.Bignum.X86.PublicRt.TimeExp

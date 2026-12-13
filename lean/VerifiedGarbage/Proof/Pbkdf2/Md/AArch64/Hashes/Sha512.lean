@@ -20,9 +20,7 @@ meta import VerifiedGarbage.Proof.Hmac.Generic.Implies
 meta import VerifiedGarbage.Proof.Framework.TaintBatch
 meta import VerifiedGarbage.Proof.Framework.KernelRfl
 public import VerifiedGarbage.Proof.Sha512.AArch64.Shared
-public import VerifiedGarbage.Proof.Sha512.AArch64.Stream.Digest
 public import VerifiedGarbage.Proof.Sha512.AArch64.Stream.Init
-meta import VerifiedGarbage.Proof.Sha512.AArch64.Stream.Digest
 public import VerifiedGarbage.Proof.Sha1.AArch64.Sha2.Compress
 import VerifiedGarbage.Proof.Sha1.AArch64.Sha2.Lit
 public import VerifiedGarbage.Proof.Framework.Contract
@@ -63,8 +61,6 @@ public import VerifiedGarbage.Proof.Sha1.Md
 meta import VerifiedGarbage.Impl.Sha1.AArch64.Stream
 meta import VerifiedGarbage.Proof.MdStream.AArch64.OneShot
 meta import VerifiedGarbage.Proof.Sha1.Md
-public import VerifiedGarbage.Proof.Sha1.AArch64.Stream.Md
-meta import VerifiedGarbage.Proof.Sha1.AArch64.Stream.Md
 
 /-! ### `Sha1.AArch64.Variant`, which only this module used -/
 

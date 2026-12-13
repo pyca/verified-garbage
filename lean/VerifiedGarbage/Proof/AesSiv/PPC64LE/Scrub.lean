@@ -27,7 +27,6 @@ import VerifiedGarbage.Proof.AesSiv.PPC64LE.Fn
 import VerifiedGarbage.Proof.AesSiv.PPC64LE.Init
 import VerifiedGarbage.Proof.AesSiv.PPC64LE.Long
 import VerifiedGarbage.Proof.AesSiv.PPC64LE.Mac
-import VerifiedGarbage.Proof.AesSiv.PPC64LE.Rel
 import VerifiedGarbage.Proof.Cmac.Frame
 import VerifiedGarbage.Proof.Cmac.Spec
 import VerifiedGarbage.Proof.Framework.AddrArith
@@ -46,7 +45,6 @@ meta import VerifiedGarbage.Proof.AesSiv.PPC64LE.Fn
 meta import VerifiedGarbage.Proof.AesSiv.PPC64LE.Long
 meta import VerifiedGarbage.Proof.AesSiv.PPC64LE.Mac
 meta import VerifiedGarbage.Proof.AesSiv.PPC64LE.MacCT
-meta import VerifiedGarbage.Proof.AesSiv.PPC64LE.Rel
 meta import VerifiedGarbage.Proof.Framework.PPC64LE.Step
 meta import VerifiedGarbage.Proof.Framework.RelCTAssoc
 meta import VerifiedGarbage.Proof.Gather.PPC64LE.LoopCT

@@ -18,7 +18,6 @@ public import VerifiedGarbage.Spec.Ctr.Contract
 import VerifiedGarbage.Proof.Aes.AArch64.CodeLit
 import VerifiedGarbage.Proof.AesCbc.AArch64.Verified
 import VerifiedGarbage.Proof.AesCbc.Spec
-import VerifiedGarbage.Proof.AesCtr.AArch64.Iter
 import VerifiedGarbage.Proof.AesCtr.Ctr32
 import VerifiedGarbage.Proof.Cmac.Frame
 import VerifiedGarbage.Proof.Cmac.Spec

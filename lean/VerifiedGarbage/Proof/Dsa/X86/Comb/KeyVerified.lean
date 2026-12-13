@@ -48,7 +48,6 @@ import VerifiedGarbage.Impl.Dsa.X86.Comb
 import VerifiedGarbage.Impl.Dsa.X86.Entry
 import VerifiedGarbage.Proof.Dsa.Encoding
 import VerifiedGarbage.Proof.Dsa.X86.ABIResources
-import VerifiedGarbage.Proof.Dsa.X86.CheckingOperation
 import VerifiedGarbage.Proof.Dsa.X86.CheckingVerified
 import VerifiedGarbage.Proof.Dsa.X86.Comb.PublicVerified
 import VerifiedGarbage.Proof.Dsa.X86.Comb.SelectTable
@@ -56,7 +55,6 @@ import VerifiedGarbage.Proof.Dsa.X86.CoreStore
 import VerifiedGarbage.Proof.Dsa.X86.GenerateParameters
 import VerifiedGarbage.Proof.Dsa.X86.GenerateTiming
 import VerifiedGarbage.Proof.Dsa.X86.InstalledInputs
-import VerifiedGarbage.Proof.Dsa.X86.KeyRandom.CallResult
 import VerifiedGarbage.Proof.Dsa.X86.KeyRandom.Correct
 import VerifiedGarbage.Proof.Dsa.X86.KeyRandom.Entry
 import VerifiedGarbage.Proof.Dsa.X86.Layout

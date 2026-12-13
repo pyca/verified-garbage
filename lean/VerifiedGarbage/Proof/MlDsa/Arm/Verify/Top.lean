@@ -1,7 +1,6 @@
 module
 
 public import VerifiedGarbage.Proof.MlDsa.Arm.Verify.Compute
-public import VerifiedGarbage.Proof.MlDsa.Arm.Verify.SampA
 import VerifiedGarbage.Proof.Framework.Arm.NativeHintData
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.NativeTaintCore
@@ -28,7 +27,7 @@ meta import VerifiedGarbage.Proof.MlDsa.Arm.KeyGen.Piece
 meta import VerifiedGarbage.Proof.MlDsa.Arm.KeyGen.Samp
 meta import VerifiedGarbage.Proof.MlDsa.Arm.Verify.Control
 meta import VerifiedGarbage.Proof.MlDsa.Arm.Verify.Row
-meta import VerifiedGarbage.Proof.MlDsa.Arm.Verify.SampA
+meta import VerifiedGarbage.Proof.MlDsa.Arm.Verify.Compute
 meta import VerifiedGarbage.Proof.MlDsa.Verify.Bounds
 meta import VerifiedGarbage.Proof.MlDsa.Verify.Norm
 meta import VerifiedGarbage.Proof.MlKem.Arm.CmpSel

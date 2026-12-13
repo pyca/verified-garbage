@@ -9,12 +9,8 @@ public import VerifiedGarbage.Proof.Dsa.X86.KeyRandom.Result
 public import VerifiedGarbage.Proof.Dsa.X86.KeyRandom.State
 public import VerifiedGarbage.Proof.Mont.Words32
 import VerifiedGarbage.Proof.Dsa.RandomTraceResult
-import VerifiedGarbage.Proof.Dsa.X86.KeyRandom.CallArgs
-import VerifiedGarbage.Proof.Dsa.X86.KeyRandom.CallResult
 import VerifiedGarbage.Proof.Dsa.X86.KeyRandom.Copy
-import VerifiedGarbage.Proof.Dsa.X86.KeyRandom.DrawCT
 import VerifiedGarbage.Proof.Dsa.X86.KeyRandom.Entry
-import VerifiedGarbage.Proof.Dsa.X86.KeyRandom.Sample
 import VerifiedGarbage.Proof.Dsa.X86.KeyRandom.SampleCT
 import VerifiedGarbage.Proof.Dsa.X86.RandomAttempt
 import VerifiedGarbage.Proof.Dsa.X86.RandomSignCorrect

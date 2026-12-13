@@ -7,7 +7,6 @@ public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedSat
 public import VerifiedGarbage.Spec.MlDsa.CachedVerify
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.CachedVerifyCT
-import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.CachedVerifyCorrect
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.CachedVerifyPre
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.InverseTableWords
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.TableWords

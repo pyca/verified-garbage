@@ -27,7 +27,7 @@ public import VerifiedGarbage.Impl.Argon2.AArch64.Instructions
 public import VerifiedGarbage.Proof.Framework.Semantics
 meta import VerifiedGarbage.Impl.Argon2.AArch64.Instructions
 meta import VerifiedGarbage.Proof.Framework.Semantics
-public import VerifiedGarbage.Proof.Argon2.AArch64.Finish
+public import VerifiedGarbage.Proof.Argon2.AArch64.Compress
 public import VerifiedGarbage.Impl.Argon2.AArch64.FillWrite
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.Block

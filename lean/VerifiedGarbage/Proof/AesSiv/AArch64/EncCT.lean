@@ -8,7 +8,6 @@ import VerifiedGarbage.Proof.AesSiv.AArch64.Call
 import VerifiedGarbage.Proof.AesSiv.AArch64.Finish
 import VerifiedGarbage.Proof.AesSiv.AArch64.FinishLong
 import VerifiedGarbage.Proof.AesSiv.AArch64.Init
-import VerifiedGarbage.Proof.AesSiv.AArch64.S2vAd
 import VerifiedGarbage.Proof.AesSiv.Ctr32
 import VerifiedGarbage.Proof.AesSiv.Key
 import VerifiedGarbage.Proof.AesSiv.Words
@@ -33,7 +32,6 @@ meta import VerifiedGarbage.Proof.AesSiv.AArch64.Finish
 meta import VerifiedGarbage.Proof.AesSiv.AArch64.FinishLong
 meta import VerifiedGarbage.Proof.AesSiv.AArch64.Init
 meta import VerifiedGarbage.Proof.AesSiv.AArch64.Open
-meta import VerifiedGarbage.Proof.AesSiv.AArch64.S2vAd
 meta import VerifiedGarbage.Proof.AesSiv.Ctr32
 meta import VerifiedGarbage.Proof.AesSiv.Key
 meta import VerifiedGarbage.Proof.AesSiv.Words

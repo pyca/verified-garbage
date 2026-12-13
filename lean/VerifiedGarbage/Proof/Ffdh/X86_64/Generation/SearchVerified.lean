@@ -6,14 +6,12 @@ public import VerifiedGarbage.Proof.Ffdh.Contract
 public import VerifiedGarbage.Proof.Ffdh.ParameterPublic
 public import VerifiedGarbage.Proof.Ffdh.X86_64.Generation.ControlMemory
 public import VerifiedGarbage.Proof.Ffdh.X86_64.Generation.SearchCallPre
-public import VerifiedGarbage.Proof.Ffdh.X86_64.Generation.SearchCandidatePost
 public import VerifiedGarbage.Proof.Ffdh.X86_64.Generation.SearchClassify
 public import VerifiedGarbage.Proof.Ffdh.X86_64.Generation.SearchLayout
 public import VerifiedGarbage.Proof.Ffdh.X86_64.Generation.SearchShort
 public import VerifiedGarbage.Proof.Ffdh.X86_64.ParameterCandidate.Safety
 public import VerifiedGarbage.Proof.Framework.X86_64.Depth
 import VerifiedGarbage.Proof.Ffdh.SievedBounds
-import VerifiedGarbage.Proof.Ffdh.X86_64.Generation.SearchCallLayout
 import VerifiedGarbage.Proof.Ffdh.X86_64.Generation.SearchGuards
 import VerifiedGarbage.Proof.Ffdh.X86_64.Generation.SearchRestore
 import VerifiedGarbage.Proof.Ffdh.X86_64.Generation.SearchTerminate
@@ -29,8 +27,6 @@ import VerifiedGarbage.Proof.RsaKeyGen.Hdr
 meta import VerifiedGarbage.Impl.Ffdh.X86_64.Generation.Search
 meta import VerifiedGarbage.Proof.Ffdh.Contract
 meta import VerifiedGarbage.Proof.Ffdh.X86_64.Generation.ControlMemory
-meta import VerifiedGarbage.Proof.Ffdh.X86_64.Generation.SearchCallLayout
-meta import VerifiedGarbage.Proof.Ffdh.X86_64.Generation.SearchCandidatePost
 meta import VerifiedGarbage.Proof.Ffdh.X86_64.Generation.SearchClassify
 meta import VerifiedGarbage.Proof.Ffdh.X86_64.Generation.SearchGuards
 meta import VerifiedGarbage.Proof.Ffdh.X86_64.Generation.SearchLayout

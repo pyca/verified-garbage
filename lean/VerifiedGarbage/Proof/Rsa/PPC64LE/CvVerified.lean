@@ -18,9 +18,7 @@ import VerifiedGarbage.Proof.Framework.Block
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.PPC64LE.Step
 import VerifiedGarbage.Proof.Rsa.PPC64LE.CvCheck
-import VerifiedGarbage.Proof.Rsa.PPC64LE.CvFail
 meta import VerifiedGarbage.Proof.Rsa.PPC64LE.CvCheck
-meta import VerifiedGarbage.Proof.Rsa.PPC64LE.CvFail
 meta import VerifiedGarbage.Proof.Rsa.PPC64LE.CvLoads
 public import VerifiedGarbage.Proof.Rsa.PPC64LE.CvLoads
 public import VerifiedGarbage.Proof.Rsa.PPC64LE.CvStores
