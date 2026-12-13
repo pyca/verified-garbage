@@ -20,29 +20,62 @@ def lowerTwo (n : Nat) : Prog isa :=
   .seq (lessThanConstant (2 * n) (baseS n) (prodS n) 2)
     (.block (allOnes ++ [.dp .eor .r2 .r2 (.reg .r4)] ++ accumulate))
 
-def range (len : Nat) (modulus : Field) (input : Pointer) (aboveOne : Bool := false) : Prog isa :=
+/-- `body` as the function `nm`, entered with the working space's base in `r0` (a call changes `r12`),
+which `body` keeps in `r12` and returns with, with the return address in `lr`: code that every caller of
+the same operands shares, which writes neither. -/
+def viaR0 (nm : String) (body : Prog isa) : Prog isa :=
+  .seq (.block [.mov .r0 (.reg .r12)]) (.call nm (.seq (.block [.mov .r12 (.reg .r0)]) body))
+
+/-- A pointer's part of a function's name. -/
+def ptrTag : Pointer → String
+  | .input f => toString f.offset
+  | .local o => "l" ++ toString o
+  | .signatureS => "s"
+
+def rangeBody (len : Nat) (modulus : Field) (input : Pointer) (aboveOne : Bool) : Prog isa :=
   let n := (len + 7) / 8
   .seq (Core.load n len (modS n) (.input modulus)) (.seq (Core.load n len (baseS n) input)
     (.seq (checkRange (2 * n) (baseS n) (modS n) (Layout.field .mask))
     (if aboveOne then lowerTwo n else .block [])))
 
-def equalValues (len : Nat) (a b : Pointer) : Prog isa :=
+def rangeName (len : Nat) (modulus : Field) (input : Pointer) (aboveOne : Bool) : String :=
+  "vg_dsa_range_" ++ toString len ++ "_" ++ toString modulus.offset ++ "_" ++ ptrTag input ++
+    (if aboveOne then "_1" else "")
+
+def range (len : Nat) (modulus : Field) (input : Pointer) (aboveOne : Bool := false) : Prog isa :=
+  viaR0 (rangeName len modulus input aboveOne) (rangeBody len modulus input aboveOne)
+
+def equalValuesBody (len : Nat) (a b : Pointer) : Prog isa :=
   let n := (len + 7) / 8
   .seq (Core.load n len (baseS n) a) (.seq (Core.load n len (expS n) b)
     (.seq (equal (2 * n) (baseS n) (expS n)) (.block accumulate)))
 
-def isOne (len : Nat) (input : Pointer) : Prog isa :=
+def equalValues (len : Nat) (a b : Pointer) : Prog isa :=
+  viaR0 ("vg_dsa_equal_" ++ toString len ++ "_" ++ ptrTag a ++ "_" ++ ptrTag b) (equalValuesBody len a b)
+
+def isOneBody (len : Nat) (input : Pointer) : Prog isa :=
   let n := (len + 7) / 8
   .seq (Core.load n len (baseS n) input) (.seq (setConst (2 * n) (expS n) 1)
     (.seq (equal (2 * n) (baseS n) (expS n)) (.block accumulate)))
 
-def zero (len : Nat) (input : Pointer) (wantNonzero : Bool := false) : Prog isa :=
+def isOne (len : Nat) (input : Pointer) : Prog isa :=
+  viaR0 ("vg_dsa_is_one_" ++ toString len ++ "_" ++ ptrTag input) (isOneBody len input)
+
+def zeroBody (len : Nat) (input : Pointer) (wantNonzero : Bool) : Prog isa :=
   let n := (len + 7) / 8
   .seq (Core.load n len (baseS n) input) (checkZero (2 * n) (baseS n) (Layout.field .mask) wantNonzero)
 
-def minus (len : Nat) (modulus : Field) (amount output : Nat) : Prog isa :=
+def zero (len : Nat) (input : Pointer) (wantNonzero : Bool := false) : Prog isa :=
+  viaR0 ("vg_dsa_zero_" ++ toString len ++ "_" ++ ptrTag input ++ (if wantNonzero then "_nonzero" else ""))
+    (zeroBody len input wantNonzero)
+
+def minusBody (len : Nat) (modulus : Field) (amount output : Nat) : Prog isa :=
   let n := (len + 7) / 8
   .seq (Core.setup len modulus) (.seq (modulusMinus n amount) (Core.store len output))
+
+def minus (len : Nat) (modulus : Field) (amount output : Nat) : Prog isa :=
+  viaR0 ("vg_dsa_minus_" ++ toString len ++ "_" ++ toString modulus.offset ++ "_" ++ toString amount ++ "_" ++
+    toString output) (minusBody len modulus amount output)
 
 def domain (pLen qLen : Nat) : Prog isa := Core.sequence [
   .seq (range pLen .p (.input .g) true) (range pLen .p (.input .y) true),
