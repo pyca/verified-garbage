@@ -85,6 +85,21 @@ bl {vg_p256_mul_g}
 210:
 .base64 "////OxT6g3ygBISIJB/lexQqo3wBAOA4ODiGfAAQxZhC+IZ4ODjGfAEQxZiC8IZ4ODjGfAIQxZjC6IZ4ODjGfAMQxZgC4YZ4ODjGfAQQxZhC2YZ4ODjGfAUQxZiC0YZ4ODjGfAYQxZjCyYZ4ODjGfAcQxZgAAD8o"
 bne %cr0, 210b
+bcl 20, 31, 2f
+2:
+mflr %r7
+addis %r7, %r7, ({vg_p256_mul_mod_p} - 2b)@ha
+addi %r7, %r7, ({vg_p256_mul_mod_p} - 2b)@l
+bcl 20, 31, 2f
+2:
+mflr %r8
+addis %r8, %r8, ({vg_p256_add_mod_p} - 2b)@ha
+addi %r8, %r8, ({vg_p256_add_mod_p} - 2b)@l
+bcl 20, 31, 2f
+2:
+mflr %r9
+addis %r9, %r9, ({vg_p256_sub_mod_p} - 2b)@ha
+addi %r9, %r9, ({vg_p256_sub_mod_p} - 2b)@l
 bl {vg_p256_windows}
 .base64 "IAOAOGAFoDgAAsA4"
 bl {vg_p256_mul_mod_p}
@@ -181,7 +196,7 @@ bl {vg_p256_sub_mod_n}
         vg_p256_mul_mod_n = sym super::ecdsa_p256::vg_p256_mul_mod_n::vg_p256_mul_mod_n,
         vg_p256_inv_mod_n = sym super::ecdsa_p256::vg_p256_inv_mod_n::vg_p256_inv_mod_n,
         vg_p256_mul_g = sym super::ec_p256::vg_p256_mul_g::vg_p256_mul_g,
-        vg_p256_windows = sym super::ecdh_p256::vg_p256_windows::vg_p256_windows,
+        vg_p256_windows = sym crate::ecdh_p256::vg_p256_windows::vg_p256_windows,
         vg_p256_mul_mod_p = sym super::ec_p256::vg_p256_mul_mod_p::vg_p256_mul_mod_p,
         vg_p256_add_mod_p = sym super::ec_p256::vg_p256_add_mod_p::vg_p256_add_mod_p,
         vg_p256_sub_mod_p = sym super::ec_p256::vg_p256_sub_mod_p::vg_p256_sub_mod_p,

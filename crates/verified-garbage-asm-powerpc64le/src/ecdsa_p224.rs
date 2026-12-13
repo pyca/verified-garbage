@@ -82,7 +82,22 @@ bl {vg_p224_mul_g}
 29:
 .base64 "////OxT6g3ygBISIJB/lexQqo3wBAOA4ODiGfAAQxZhC+IZ4ODjGfAEQxZiC8IZ4ODjGfAIQxZjC6IZ4ODjGfAMQxZgC4YZ4ODjGfAQQxZhC2YZ4ODjGfAUQxZiC0YZ4ODjGfAYQxZjCyYZ4ODjGfAcQxZgAAD8o"
 bne %cr0, 29b
-bl {vg_p224_windows}
+bcl 20, 31, 2f
+2:
+mflr %r7
+addis %r7, %r7, ({vg_p224_mul_mod_p} - 2b)@ha
+addi %r7, %r7, ({vg_p224_mul_mod_p} - 2b)@l
+bcl 20, 31, 2f
+2:
+mflr %r8
+addis %r8, %r8, ({vg_p224_add_mod_p} - 2b)@ha
+addi %r8, %r8, ({vg_p224_add_mod_p} - 2b)@l
+bcl 20, 31, 2f
+2:
+mflr %r9
+addis %r9, %r9, ({vg_p224_sub_mod_p} - 2b)@ha
+addi %r9, %r9, ({vg_p224_sub_mod_p} - 2b)@l
+bl {vg_p256_windows}
 .base64 "IAOAOGAFoDgAAsA4"
 bl {vg_p224_mul_mod_p}
 .base64 "QAOAOIAFoDggAsA4"
@@ -178,7 +193,7 @@ bl {vg_p224_sub_mod_n}
         vg_p224_mul_mod_n = sym super::ecdsa_p224::vg_p224_mul_mod_n::vg_p224_mul_mod_n,
         vg_p224_inv_mod_n = sym super::ecdsa_p224::vg_p224_inv_mod_n::vg_p224_inv_mod_n,
         vg_p224_mul_g = sym super::ec_p224::vg_p224_mul_g::vg_p224_mul_g,
-        vg_p224_windows = sym super::ecdh_p224::vg_p224_windows::vg_p224_windows,
+        vg_p256_windows = sym crate::ecdh_p256::vg_p256_windows::vg_p256_windows,
         vg_p224_mul_mod_p = sym super::ec_p224::vg_p224_mul_mod_p::vg_p224_mul_mod_p,
         vg_p224_add_mod_p = sym super::ec_p224::vg_p224_add_mod_p::vg_p224_add_mod_p,
         vg_p224_sub_mod_p = sym super::ec_p224::vg_p224_sub_mod_p::vg_p224_sub_mod_p,
