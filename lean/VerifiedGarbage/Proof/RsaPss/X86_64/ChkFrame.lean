@@ -313,7 +313,8 @@ theorem argR11_ok {s : State} (hp : Pre T s) {u : State} (hsp : u.gpr .rsp = fb 
 
 theorem hSlots_eq : hSlots = ([.mov .rax (.mem (at_ .r11 0)), .store (sp sIniH) .rax] : List Instr) ++
     ([.mov .rax (.mem (at_ .r11 24)), .store (sp sCmpH) .rax] : List Instr) ++
-    ([.mov .rax (.mem (at_ .r11 32)), .store (sp sDigH) .rax] : List Instr) := rfl
+    ([.mov .rax (.mem (at_ .r11 32)), .store (sp sDigH) .rax] : List Instr) ++
+    ([.mov .rax (.mem (at_ .r11 48)), .store (sp sHl) .rax] : List Instr) := rfl
 
 theorem gSlots_eq : gSlots = ([.mov .rax (.mem (at_ .r11 0)), .store (sp sIniG) .rax] : List Instr) ++
     ([.mov .rax (.mem (at_ .r11 8)), .store (sp sUpdG) .rax] : List Instr) ++
@@ -326,12 +327,13 @@ theorem hSl_ok {s : State} (hp : Pre T s) {u : State} {V : Nat → Byte} {W : Na
     (hf : Frame [frR s] s.mem u.mem) (h11 : u.gpr .r11 = stackArg s 2) :
     WP isa (.block (hSlots ++ ([.mov .r11 (.mem (arg 3))] : List Instr))) u fun u' => Keep [.rax, .r11] u u' ∧
       Lay u' (fb s) (stackArg s 0) ∧ u'.gpr .r11 = stackArg s 3 ∧ Frame [frR s] s.mem u'.mem ∧
-      Rep u'.mem (fb s) (stackArg s 0) V (upd (upd (upd W 8 (s.mem.readW (off (stackArg s 2) 0) 64))
-        9 (s.mem.readW (off (stackArg s 2) 24) 64)) 10 (s.mem.readW (off (stackArg s 2) 32) 64)) := by
+      Rep u'.mem (fb s) (stackArg s 0) V (upd (upd (upd (upd W 8 (s.mem.readW (off (stackArg s 2) 0) 64))
+        9 (s.mem.readW (off (stackArg s 2) 24) 64)) 10 (s.mem.readW (off (stackArg s 2) 32) 64))
+        15 (s.mem.readW (off (stackArg s 2) 48) 64)) := by
   have G' := hp.geo
   have hsp := L.rsp
   have hfr := L.fr
-  rw [hSlots_eq, WP.block_append_iff, WP.block_append_iff, WP.block_append_iff]
+  rw [hSlots_eq, WP.block_append_iff, WP.block_append_iff, WP.block_append_iff, WP.block_append_iff]
   refine WP.mono (tabCopy_ok hp hsp hfr hrd hf (.inl rfl) h11 (j := 0) (d := sIniH) (by decide) (by decide))
     fun u1 ⟨k1, hm1, f1⟩ => ?_
   refine WP.mono (tabCopy_ok hp ((k1.gpr (by decide)).trans hsp) (k1.2.2 ▸ hfr) (k1.2.1.trans hrd) f1 (.inl rfl)
@@ -340,14 +342,19 @@ theorem hSl_ok {s : State} (hp : Pre T s) {u : State} {V : Nat → Byte} {W : Na
   refine WP.mono (tabCopy_ok hp ((k12.gpr (by decide)).trans hsp) (k12.2.2 ▸ hfr) (k12.2.1.trans hrd) f2 (.inl rfl)
     ((k12.gpr (by decide)).trans h11) (j := 32) (d := sDigH) (by decide) (by decide)) fun u3 ⟨k3, hm3, f3⟩ => ?_
   have k13 := k12.trans k3
-  refine WP.mono (argR11_ok hp ((k13.gpr (by decide)).trans hsp) (k13.2.1.trans hrd) f3 (j := 3) (by decide))
+  refine WP.mono (tabCopy_ok hp ((k13.gpr (by decide)).trans hsp) (k13.2.2 ▸ hfr) (k13.2.1.trans hrd) f3 (.inl rfl)
+    ((k13.gpr (by decide)).trans h11) (j := 48) (d := sHl) (by decide) (by decide)) fun u3' ⟨k3', hm3', f3'⟩ => ?_
+  have k13' := k13.trans k3'
+  refine WP.mono (argR11_ok hp ((k13'.gpr (by decide)).trans hsp) (k13'.2.1.trans hrd) f3' (j := 3) (by decide))
     fun u4 ⟨k4, hm4, h4⟩ => ?_
-  have R4 : Rep u4.mem (fb s) (stackArg s 0) V (upd (upd (upd W 8 (s.mem.readW (off (stackArg s 2) 0) 64))
-      9 (s.mem.readW (off (stackArg s 2) 24) 64)) 10 (s.mem.readW (off (stackArg s 2) 32) 64)) := by
-    rw [hm4, hm3, hm2, hm1]
-    exact ((R.wf G' (k := 8) (by decide) _).wf G' (k := 9) (by decide) _).wf G' (k := 10) (by decide) _
-  have k14 : Keep [.rax, .r11] u u4 := (k13.trans k4).mono (by decide)
-  refine ⟨k14, L.of_rep' R R4 (by simp [upd]) (k14.gpr (by decide)) k14.2.2, h4, hm4 ▸ f3, R4⟩
+  have R4 : Rep u4.mem (fb s) (stackArg s 0) V (upd (upd (upd (upd W 8 (s.mem.readW (off (stackArg s 2) 0) 64))
+      9 (s.mem.readW (off (stackArg s 2) 24) 64)) 10 (s.mem.readW (off (stackArg s 2) 32) 64))
+      15 (s.mem.readW (off (stackArg s 2) 48) 64)) := by
+    rw [hm4, hm3', hm3, hm2, hm1]
+    exact (((R.wf G' (k := 8) (by decide) _).wf G' (k := 9) (by decide) _).wf G' (k := 10) (by decide) _).wf G'
+      (k := 15) (by decide) _
+  have k14 : Keep [.rax, .r11] u u4 := (k13'.trans k4).mono (by decide)
+  refine ⟨k14, L.of_rep' R R4 (by simp [upd]) (k14.gpr (by decide)) k14.2.2, h4, hm4 ▸ f3', R4⟩
 
 /-- The `Hash` table's words to their slots. -/
 theorem gSl_ok {s : State} (hp : Pre T s) {u : State} {V : Nat → Byte} {W : Nat → BitVec 64}

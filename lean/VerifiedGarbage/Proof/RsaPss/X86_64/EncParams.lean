@@ -71,13 +71,15 @@ theorem maskBits_ok {u : State} {F S : Addr} (L : Lay u F S) {V : Nat → Byte} 
 
 theorem fitH_ok {H : Impl.Pbkdf2.Md.X86_64.Hash} (hD : H.D + 2 < 2 ^ 31) {u : State} {F S : Addr}
     (L : Lay u F S) {V : Nat → Byte} {W : Nat → BitVec 64} (R : Rep u.mem F S V W) {k : Nat}
-    (hk : W 17 = BitVec.ofNat 64 k) (hk2 : k < 2 ^ 32) :
-    WP isa (.block (fitH H)) u fun u' => Keep [.rax] u u' ∧ u'.mem = u.mem ∧
+    (hk : W 17 = BitVec.ofNat 64 k) (hk2 : k < 2 ^ 32) (hl : W 15 = BitVec.ofNat 64 H.D) :
+    WP isa (.block fitH) u fun u' => Keep [.rax, .r10] u u' ∧ u'.mem = u.mem ∧
       u'.gpr .rax = BitVec.ofNat 64 k ∧ u'.cf = some (decide (k < H.D + 2)) := by
-  refine WP.mono (WP.keep [.rax] (Q := fun u' => u'.mem = u.mem ∧ u'.gpr .rax = BitVec.ofNat 64 k ∧
+  refine WP.mono (WP.keep [.rax, .r10] (Q := fun u' => u'.mem = u.mem ∧ u'.gpr .rax = BitVec.ofNat 64 k ∧
     u'.cf = some (decide (k < H.D + 2))) ?_ rfl) fun u' ⟨h, k⟩ => ⟨k, h⟩
+  obtain e : BitVec.ofNat 64 H.D + 2 = BitVec.ofNat 64 (H.D + 2) := by
+    rw [show (2 : BitVec 64) = BitVec.ofNat 64 2 from rfl, BitVec.ofNat_add]
   xrun [fitH, ea_sp, L.rsp, L.ld (d := sK) (by decide), R.rd (d := sK) 17 rfl (by decide), hk,
-    VG.Proof.MlKem.X86_64.sx_ofNat hD]
+    L.ld (d := sHl) (by decide), R.rd (d := sHl) 15 rfl (by decide), hl, e]
   rw [BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [hk2]), Nat.mod_eq_of_lt (by omega_using [hD])]
 
 end VG.Proof.RsaPss.X86_64

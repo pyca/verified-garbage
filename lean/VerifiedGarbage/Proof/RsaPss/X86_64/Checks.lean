@@ -52,42 +52,41 @@ structure HashChecks (P : Params) (D : Nat) (n : Nat) : Prop where
   compArgs : ∃ hc, (taint.check (pT n [21, 29] []) (.block (compArgs (ckH P D))) hc).isSome = true
   select : ∃ hc, (taint.check (pT n [21, 29] []) (select (ckH P D)) hc).isSome = true
   /-- `mgfXor`'s seed and counter. -/
-  mgfHead : ∃ hc, (taint.check (pT n [21, 23, 24] [])
-    (.block (mgfSeed (ckH P D) ++ [.alu32 .xor .rax (.reg .rax), .store (sp sCtr) .rax, .store (sp sDone) .rax])) hc).isSome
+  mgfHead : ∃ hc, (taint.check (pT n [15, 21, 23, 24] [])
+    (.block (mgfSeed ++ [.alu32 .xor .rax (.reg .rax), .store (sp sCtr) .rax, .store (sp sDone) .rax])) hc).isSome
     = true
   /-- `encode`'s and `checkEncoding`'s check of `emLen`. -/
-  fit : ∃ hc, (taint.check (pT n [17] []) (.block (fitH (ckH P D))) hc).isSome = true
+  fit : ∃ hc, (taint.check (pT n [15, 17] []) (.block fitH) hc).isSome = true
 
 /-- The pieces of verification. -/
 structure VerifyChecks (P : Params) (D : Nat) : Prop where
-  salt : ∃ hc, (taint.check (pT 1 [17, 26] [.rdx]) (.block ([.mov .rax (.mem (sp sK)), .mov .r8 (.mem (sp sLo)),
-    .alu .sub .rax (.reg .r8)] ++ saltFits (ckH P D))) hc).isSome = true
-  posCheck : ∃ hc, (taint.check (pT 1 [24, 35, 36] []) (posCheck (ckH P D)) hc).isSome = true
-  copyDigest : ∃ hc, (taint.check (pT 1 [21, 37] []) (.seq clearY (copyDigest (ckH P D))) hc).isSome = true
-  copyFixedSalt : ∃ hc, (taint.check (pT 1 [23, 24, 36] [.rcx])
-    (copyFixedSalt (ckH P D)) hc).isSome = true
-  fixedHead : ∃ hc, (taint.check (pT 1 [21, 36, 37] [])
+  salt : ∃ hc, (taint.check (pT 1 [15, 17, 26] [.rdx]) (.block ([.mov .rax (.mem (sp sK)), .mov .r8 (.mem (sp sLo)),
+    .alu .sub .rax (.reg .r8)] ++ saltFits)) hc).isSome = true
+  posCheck : ∃ hc, (taint.check (pT 1 [15, 24, 35, 36] []) posCheck hc).isSome = true
+  copyDigest : ∃ hc, (taint.check (pT 1 [15, 21, 37] []) (.seq clearY copyDigest) hc).isSome = true
+  copyFixedSalt : ∃ hc, (taint.check (pT 1 [15, 23, 24, 36] [.rcx]) copyFixedSalt hc).isSome = true
+  fixedHead : ∃ hc, (taint.check (pT 1 [15, 21, 36, 37] [])
     (fixedHead (ckH P D)) hc).isSome = true
-  padSalt : ∃ hc, (taint.check (pT 1 [21, 36] []) (.block (padSalt (ckH P D))) hc).isSome = true
+  padSalt : ∃ hc, (taint.check (pT 1 [15, 21, 36] []) (.block padSalt) hc).isSome = true
   lenLast : ∃ hc, (taint.check (pT 1 [21, 28, 8, 9, 10] []) (lenLast (ckH P D)) hc).isSome = true
-  copyDb : ∃ hc, (taint.check (pT 1 [23, 24] [.rcx]) (copyDb (ckH P D)) hc).isSome = true
-  shiftPass : ∃ hc, (taint.check (pT 1 [21, 24, 46] []) (shiftPass (ckH P D)) hc).isSome = true
-  verifyNb : ∃ hc, (taint.check (pT 1 [24] []) (.block (verifyNb (ckH P D))) hc).isSome = true
-  cmpH : ∃ hc, (taint.check (pT 1 [21, 23, 24] []) (cmpH (ckH P D)) hc).isSome = true
-  prefixCheck : ∃ hc, (taint.check (pT 1 [23, 24, 36] []) (prefixCheck (ckH P D)) hc).isSome = true
+  copyDb : ∃ hc, (taint.check (pT 1 [15, 23, 24] [.rcx]) copyDb hc).isSome = true
+  shiftPass : ∃ hc, (taint.check (pT 1 [15, 21, 24, 46] []) shiftPass hc).isSome = true
+  verifyNb : ∃ hc, (taint.check (pT 1 [15, 24] []) (.block (verifyNb (ckH P D))) hc).isSome = true
+  cmpH : ∃ hc, (taint.check (pT 1 [15, 21, 23, 24] []) cmpH hc).isSome = true
+  prefixCheck : ∃ hc, (taint.check (pT 1 [15, 23, 24, 36] []) prefixCheck hc).isSome = true
 
 /-- The pieces of signing. -/
 structure SignChecks (P : Params) (D : Nat) : Prop where
-  salt : ∃ hc, (taint.check (pT 2 [40] [.rax]) (.block ([.mov .rdx (.mem (sp sSaltLen))] ++ saltFits (ckH P D))) hc).isSome
+  salt : ∃ hc, (taint.check (pT 2 [15, 40] [.rax]) (.block ([.mov .rdx (.mem (sp sSaltLen))] ++ saltFits)) hc).isSome
     = true
-  copyDigest : ∃ hc, (taint.check (pT 2 [21, 37] []) (.seq clearY (copyDigest (ckH P D))) hc).isSome = true
-  copySaltY : ∃ hc, (taint.check (pT 2 [39, 40] [.rcx]) (copySaltY (ckH P D)) hc).isSome = true
-  signLen : ∃ hc, (taint.check (pT 2 [40] []) (.block (signLen (ckH P D))) hc).isSome = true
+  copyDigest : ∃ hc, (taint.check (pT 2 [15, 21, 37] []) (.seq clearY copyDigest) hc).isSome = true
+  copySaltY : ∃ hc, (taint.check (pT 2 [15, 39, 40] [.rcx]) copySaltY hc).isSome = true
+  signLen : ∃ hc, (taint.check (pT 2 [15, 40] []) (.block (signLen (ckH P D))) hc).isSome = true
   /-- `putH`'s copy of `H` (the rest reloads its words). -/
-  putH : ∃ hc, (taint.check (pT 2 [21, 23, 24] [])
+  putH : ∃ hc, (taint.check (pT 2 [15, 21, 23, 24] [])
     (.seq (.block ([.mov .rdi (.mem (sp sEb)), .mov .rax (.mem (sp sDb)), .alu .add .rdi (.reg .rax)] ++
       scr .rsi oDig ++ [.alu32 .xor .r8 (.reg .r8)]))
-      (byteLoop [.movzx8 .rax (ix .rsi .r8), .store8 (ix .rdi .r8) .rax] (.imm (BitVec.ofNat 32 (ckH P D).D)))) hc).isSome
+      (byteLoop [.movzx8 .rax (ix .rsi .r8), .store8 (ix .rdi .r8) .rax] (.mem (sp sHl)))) hc).isSome
     = true
 
 /-- All of them, for one hash function. -/

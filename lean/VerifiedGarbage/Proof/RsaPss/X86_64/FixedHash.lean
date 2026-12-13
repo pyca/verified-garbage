@@ -37,22 +37,22 @@ theorem copyFixedSalt_ok {u : State} {F S : Addr} (L : Lay u F S)
     {V : Nat → Byte} {W : Nat → BitVec 64} (R : Rep u.mem F S V W)
     {e db sl : Nat} (he : W 23 = off S e) (hdb : W 24 = BitVec.ofNat 64 db)
     (hsl : W 36 = BitVec.ofNat 64 sl) (hfit : sl < db) (heEnd : e + db ≤ oY)
-    (hlen : 8 + H.D + sl ≤ 2048) (hcx : u.gpr .rcx = off S oY) :
-    WP isa (copyFixedSalt H) u fun u' =>
-      Lay u' F S ∧ Keep [.rsi, .r10, .rax, .r8] u u' ∧
+    (hlen : 8 + H.D + sl ≤ 2048) (hcx : u.gpr .rcx = off S oY) (hl : W 15 = BitVec.ofNat 64 H.D) :
+    WP isa copyFixedSalt u fun u' =>
+      Lay u' F S ∧ Keep [.rsi, .r10, .rax, .r8, .rcx] u u' ∧
       Rep u'.mem F S (cpV V (fun i => u.mem (off S (e + db - sl + i))) (oY + (8 + H.D)) sl) W := by
   have hD := hH.hD0
   have hDN := hH.hDN
   have hN := hH.N_le
-  refine WP.seq (WP.mono (WP.keep [.rsi, .r10, .r8, .rax] (Q := fun v =>
+  refine WP.seq (WP.mono (WP.keep [.rsi, .r10, .r8, .rax, .rcx] (Q := fun v =>
     v.gpr .rsi = off S (e + db - sl) ∧ v.gpr .r10 = BitVec.ofNat 64 sl ∧
-    v.gpr .r8 = BitVec.ofNat 64 0 ∧ v.zf = some (decide (sl = 0)) ∧ v.mem = u.mem)
-    ?_ rfl) fun v ⟨⟨h₁, h₁₀, h₂, hz, hm⟩, hk⟩ => ?_)
-  · have ea : off S e + BitVec.ofNat 64 db - BitVec.ofNat 64 sl = off S (e + db - sl) := by
-      rw [off_plus, off_sub S (by omega_using [hfit])]
+    v.gpr .r8 = BitVec.ofNat 64 0 ∧ v.gpr .rcx = off S (oY + H.D) ∧ v.zf = some (decide (sl = 0)) ∧ v.mem = u.mem)
+    ?_ rfl) fun v ⟨⟨h₁, h₁₀, h₂, hc, hz, hm⟩, hk⟩ => ?_)
+  · have ea : off S (e + db) - BitVec.ofNat 64 sl = off S (e + db - sl) := off_sub S (by omega_using [hfit])
     xrun [copyFixedSalt, ea_sp, L.rsp, L.ld (d := sEb) (by decide), L.ld (d := sDb) (by decide),
       L.ld (d := sSlen) (by decide), R.rd (d := sEb) 23 rfl (by decide),
-      R.rd (d := sDb) 24 rfl (by decide), R.rd (d := sSlen) 36 rfl (by decide), he, hdb, hsl, ea]
+      R.rd (d := sDb) 24 rfl (by decide), R.rd (d := sSlen) 36 rfl (by decide), he, hdb, hsl, ea,
+      L.ld (d := sHl) (by decide), R.rd (d := sHl) 15 rfl (by decide), hl, hcx, off_plus]
     rw [BitVec.and_self, ofNat_beq_zero (by omega_using [hlen])]
   have Lv : Lay v F S := L.congr (hk.gpr (by decide)) hk.2.2 (by rw [hm])
   refine WP.ite (M := isa) _ (show isa.eval .e v = _ from hz) (fun hb => ?_) (fun hb => ?_)
@@ -61,9 +61,9 @@ theorem copyFixedSalt_ok {u : State} {F S : Addr} (L : Lay u F S)
     exact WP.block_nil ⟨Lv, hk.mono (by decide), by rw [cpV_zero, hm]; exact R⟩
   · rw [decide_eq_false_iff_not] at hb
     refine WP.mono (copy_ok Lv (hm ▸ R) (d := .rcx) (by decide)
-      (p := off S (e + db - sl)) (o := oY) (disp := 8 + H.D) (n := sl)
-      (stepR_ok (by omega_using [hlen]) v (show Reg.r10 ∉ [Reg.rax, .r8] by decide) (by decide) h₁₀)
-      (by omega_using [hb]) (by unfold oY oRsa; omega_using [hlen]) h₁ ((hk.gpr (by decide)).trans hcx) h₂ ?_ ?_)
+      (p := off S (e + db - sl)) (o := oY + H.D) (disp := 8) (n := sl)
+      (stepR_ok (by omega_using [hlen]) v (show Reg.r10 ∉ [Reg.rax, .r8] by decide) (by decide) h₁₀).w
+      (by omega_using [hb]) (by unfold oY oRsa; omega_using [hlen]) h₁ hc h₂ ?_ ?_)
       fun w ⟨Lw, kw, Rw⟩ => ?_
     · intro i hi
       rw [off_plus]
@@ -73,6 +73,7 @@ theorem copyFixedSalt_ok {u : State} {F S : Addr} (L : Lay u F S)
       exact Offset.add_ofNat_ne S (by unfold oY at heEnd; omega_using [hfit, heEnd, hi])
         (by unfold oY; omega_using [hlen, hj]) (by omega_using [hfit, heEnd, hi])
     · refine ⟨Lw, (hk.trans kw).mono (by decide), ?_⟩
+      rw [show oY + H.D + 8 = oY + (8 + H.D) by omega_using []] at Rw
       simpa only [hm, off_off] using Rw
 
 end VG.Proof.RsaPss.X86_64
@@ -180,7 +181,7 @@ theorem copyScratchBytes_ok {u : State} {F S : Addr} (L : Lay u F S)
   obtain Lv : Lay v F S := L.congr (hk.gpr (by decide)) hk.2.2 (by rw [hm])
   obtain Rv : Rep v.mem F S V W := hm ▸ R
   refine WP.mono (copy_ok Lv Rv (d := .rcx) (by decide) (p := off S a) (o := b) (disp := 0) (n := n)
-    (stepI_ok (by unfold oRsa at ha; omega_using [ha]) v [.rax, .r8]) hn hb
+    (stepI_ok (by unfold oRsa at ha; omega_using [ha]) v [.rax, .r8]).w hn hb
     ((hk.gpr (by decide)).trans hsrc) ((hk.gpr (by decide)).trans hdst) h8
     (fun i hi => by rw [off_plus]; exact Lv.sld8 (by omega_using [ha, hi]))
     (fun i hi j hj => by
@@ -305,18 +306,19 @@ theorem clearNb_ok {u : State} {F S : Addr} (L : Lay u F S) {V : Nat → Byte} {
 
 /-- `0x80` to byte `8 + hLen + sLen` of `Y`. -/
 theorem padSalt_ok {u : State} {F S : Addr} (L : Lay u F S) {V : Nat → Byte} {W : Nat → BitVec 64}
-    (R : Rep u.mem F S V W) {sl : Nat} (hsl : W 36 = BitVec.ofNat 64 sl) (hfit : 8 + H.D + sl < 2048) :
-    WP isa (.block (padSalt H)) u fun u' => Lay u' F S ∧ Keep [.rcx, .rdx, .rax] u u' ∧
+    (R : Rep u.mem F S V W) {sl : Nat} (hsl : W 36 = BitVec.ofNat 64 sl) (hfit : 8 + H.D + sl < 2048)
+    (hl : W 15 = BitVec.ofNat 64 H.D) :
+    WP isa (.block padSalt) u fun u' => Lay u' F S ∧ Keep [.rcx, .rdx, .rax] u u' ∧
       Rep u'.mem F S (upd V (oY + (8 + H.D + sl)) 0x80) W := by
   obtain hb : oY + (8 + H.D + sl) < oRsa := by unfold oY oRsa; omega_arith
   refine WP.mono (WP.keep [.rcx, .rdx, .rax] (Q := fun v =>
       v.mem = u.mem.writeW (off S (oY + (8 + H.D + sl))) (0x80 : Byte)) ?_ rfl) fun v ⟨hv, kv⟩ => ?_
   · have hs := L.slot
     simp only [Bignum.word] at hs
-    obtain hea : off S oY + BitVec.ofNat 64 sl + BitVec.ofNat 64 (8 + H.D) = off S (oY + (8 + H.D + sl)) := by
-      rw [off_ix, off_off]; congr 1; omega_arith
     xrun [padSalt, scr, ea_sp, ea_ix, L.rsp, L.ld (d := sScr) (by decide), L.ld (d := sSlen) (by decide), hs,
-      R.rd (d := sSlen) 36 rfl (by decide), hsl, hea, L.sst8 hb,
+      R.rd (d := sSlen) 36 rfl (by decide), hsl, L.ld (d := sHl) (by decide), R.rd (d := sHl) 15 rfl (by decide), hl,
+      show S + BitVec.ofNat 64 oY = off S oY from rfl, off_plus,
+      show oY + H.D + sl + 8 = oY + (8 + H.D + sl) by omega_arith, L.sst8 hb,
       VG.Proof.MlKem.X86_64.sx_ofNat (show oY < 2 ^ 31 by decide), List.cons_append, List.nil_append]
     rfl
   · have Rv : Rep v.mem F S (upd V (oY + (8 + H.D + sl)) 0x80) W := by

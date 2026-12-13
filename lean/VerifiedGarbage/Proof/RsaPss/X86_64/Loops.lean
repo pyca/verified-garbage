@@ -57,6 +57,38 @@ theorem byteLoop_ok {body : List Instr} {cnt : Src} {n : Nat} (hn : 0 < n) {u₀
     exact WP.mono (hb j hj v hv) fun v' ⟨hk, h8, hnext⟩ =>
       WP.mono (hs j hj v' hk h8) fun v'' ⟨hz, h8', hm, hk'⟩ => ⟨hz, hnext v'' hk' hm h8'⟩) (fun _ h => h) h0
 
+/-- A state that lays out the frame `F`, whose words are `W`. -/
+def FrW (F : Addr) (W : Nat → BitVec 64) (v : State) : Prop := ∃ S V, Lay v F S ∧ Rep v.mem F S V W
+
+/-- `StepOk`, for a counter that may read the frame's words `W`. -/
+def StepOkW (cnt : Src) (n : Nat) (u₀ : State) (rs : List Reg) (F : Addr) (W : Nat → BitVec 64) : Prop :=
+  ∀ j < n, ∀ u : State, Keep rs u₀ u → FrW F W u → u.gpr .r8 = BitVec.ofNat 64 j →
+    WP isa (.block (step cnt)) u fun u' => u'.zf = some (decide (j + 1 = n)) ∧
+      u'.gpr .r8 = BitVec.ofNat 64 (j + 1) ∧ u'.mem = u.mem ∧ Keep [.r8] u u'
+
+theorem StepOk.w {cnt : Src} {n : Nat} {u₀ : State} {rs : List Reg} {F : Addr} {W : Nat → BitVec 64}
+    (h : StepOk cnt n u₀ rs) : StepOkW cnt n u₀ rs F W := fun j hj u hk _ h8 => h j hj u hk h8
+
+/-- A counter whose end, `hLen`, is the frame's slot `sHl`. -/
+theorem stepM_ok {n : Nat} (hn : n < 2 ^ 31) (u₀ : State) (rs : List Reg) {F : Addr} {W : Nat → BitVec 64}
+    (hW : W 15 = BitVec.ofNat 64 n) : StepOkW (.mem (sp sHl)) n u₀ rs F W := fun j hj u _ ⟨_, _, L, R⟩ h8 => by
+  refine WP.mono (WP.keep [.r8] (Q := fun u' => u'.zf = some (decide (j + 1 = n)) ∧
+    u'.gpr .r8 = BitVec.ofNat 64 (j + 1) ∧ u'.mem = u.mem) ?_ rfl) fun u' ⟨h, k⟩ => ⟨h.1, h.2.1, h.2.2, k⟩
+  xrun [step, h8, ofNat_add_lit, ea_sp, L.rsp, L.ld (d := sHl) (by decide), R.rd (d := sHl) 15 rfl (by decide), hW,
+    ofNat_sub_beq (show j + 1 < 2 ^ 64 by omega_using [hn, hj]) (show n < 2 ^ 64 by omega_using [hn])]
+
+/-- `byteLoop_ok`, for a counter that may read the frame's words. -/
+theorem byteLoop_okW {body : List Instr} {cnt : Src} {n : Nat} (hn : 0 < n) {u₀ : State} {rs : List Reg}
+    {F : Addr} {W : Nat → BitVec 64} (hs : StepOkW cnt n u₀ rs F W) (I : Nat → State → Prop)
+    (hb : ∀ j < n, ∀ u, I j u → WP isa (.block body) u fun u' => Keep rs u₀ u' ∧
+      u'.gpr .r8 = BitVec.ofNat 64 j ∧ FrW F W u' ∧
+      ∀ u'', Keep [.r8] u' u'' → u''.mem = u'.mem → u''.gpr .r8 = BitVec.ofNat 64 (j + 1) → I (j + 1) u'')
+    {u : State} (h0 : I 0 u) : WP isa (byteLoop body cnt) u (I n) :=
+  wp_upto (a := 0) (N := n) hn I (fun j _ hj v hv => by
+    rw [WP.block_append_iff]
+    exact WP.mono (hb j hj v hv) fun v' ⟨hk, h8, hf, hnext⟩ =>
+      WP.mono (hs j hj v' hk hf h8) fun v'' ⟨hz, h8', hm, hk'⟩ => ⟨hz, hnext v'' hk' hm h8'⟩) (fun _ h => h) h0
+
 /-! ## Clearing words -/
 
 /-- `n` bytes from `o` cleared. -/
@@ -115,14 +147,14 @@ structure CpI (u₀ : State) (F S : Addr) (V : Nat → Byte) (W : Nat → BitVec
 /-- `n` bytes from `p` (`rsi`) copied to `scratch + o + disp`, `o` in `d`. -/
 theorem copy_ok {u₀ : State} {F S : Addr} (L : Lay u₀ F S) {V : Nat → Byte} {W : Nat → BitVec 64}
     (R : Rep u₀.mem F S V W) {d : Reg} (hd : d ∉ [Reg.rax, .r8]) {p : Addr} {o disp n : Nat} {cnt : Src}
-    (hs : StepOk cnt n u₀ [.rax, .r8]) (hn : 0 < n) (ho : o + disp + n ≤ oRsa)
+    (hs : StepOkW cnt n u₀ [.rax, .r8] F W) (hn : 0 < n) (ho : o + disp + n ≤ oRsa)
     (hsi : u₀.gpr .rsi = p) (hdg : u₀.gpr d = off S o) (h8 : u₀.gpr .r8 = BitVec.ofNat 64 0)
     (hsrc : ∀ i < n, InRegions (u₀.rd ++ u₀.wr) (p + BitVec.ofNat 64 i) 1)
     (hdis : ∀ i < n, ∀ j < n, p + BitVec.ofNat 64 i ≠ off S (o + disp + j)) :
     WP isa (byteLoop [.movzx8 .rax (ix .rsi .r8), .store8 (ix d .r8 disp) .rax] cnt) u₀ fun u' =>
       Lay u' F S ∧ Keep [.rax, .r8] u₀ u' ∧
       Rep u'.mem F S (cpV V (fun i => u₀.mem (p + BitVec.ofNat 64 i)) (o + disp) n) W := by
-  refine WP.mono (byteLoop_ok hn hs (CpI u₀ F S V W p (o + disp) n) ?_ (u := u₀)
+  refine WP.mono (byteLoop_okW hn hs (CpI u₀ F S V W p (o + disp) n) ?_ (u := u₀)
     ⟨L, Keep.refl _ _, h8, (congrArg (fun V' => Rep u₀.mem F S V' W) (funext fun x => by
       simp only [cpV]; rw [ifn (by omega_using [])])).mpr R, fun _ _ => rfl⟩) fun u' I => ⟨I.L, I.keep, I.R⟩
   intro j hj v I
@@ -138,8 +170,11 @@ theorem copy_ok {u₀ : State} {F S : Addr} (L : Lay u₀ F S) {V : Nat → Byte
   have hdr : d ≠ .rax := fun h => hd (by simp [h])
   refine WP.mono (WP.keep [.rax] (Q := fun v' => v'.gpr .r8 = BitVec.ofNat 64 j ∧
       v'.mem = v.mem.writeW (off S (o + disp + j)) (v.mem (p + BitVec.ofNat 64 j))) ?_ rfl)
-    fun v' ⟨⟨h8', hm⟩, k⟩ => ⟨(I.keep.trans k).mono (by decide), h8', fun v'' k' hm' h8'' => ?_⟩
+    fun v' ⟨⟨h8', hm⟩, k⟩ => ⟨(I.keep.trans k).mono (by decide), h8', ?_, fun v'' k' hm' h8'' => ?_⟩
   · xrun [ea_ix, hsv, I.r8, hea₁, hld, hdr, hdv, hea₂, hst, trunc_zext]
+  · have R' := I.R.wb I.L.geo (o := o + disp + j) (by omega_using [ho, hj]) (v.mem (p + BitVec.ofNat 64 j))
+    rw [← hm] at R'
+    exact ⟨S, _, I.L.of_rep I.R R' (k.gpr (by decide)) k.2.2, R'⟩
   · have R' := I.R.wb I.L.geo (o := o + disp + j) (by omega_using [ho, hj]) (v.mem (p + BitVec.ofNat 64 j))
     rw [← hm, ← hm'] at R'
     rw [I.src j hj] at R'
