@@ -160,6 +160,11 @@ theorem CfgOk.withWoven (h : CfgOk c) (b : Bool) : CfgOk { c with woven := b } :
   rcases h with ⟨a, b, c', d', e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t⟩
   exact ⟨a, b, c', d', e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t⟩
 
+/-- ... and with its rounds one loop or not (`looped`). -/
+theorem CfgOk.withLooped (h : CfgOk c) (b : Bool) : CfgOk { c with looped := b } := by
+  rcases h with ⟨a, b, c', d', e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t⟩
+  exact ⟨a, b, c', d', e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t⟩
+
 /-- ... and with its rows selected from the counter's low byte or not (`rowR`). -/
 theorem CfgOk.withRowR (h : CfgOk c) (b : Bool) : CfgOk { c with rowR := b } := by
   rcases h with ⟨a, b, c', d', e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t⟩

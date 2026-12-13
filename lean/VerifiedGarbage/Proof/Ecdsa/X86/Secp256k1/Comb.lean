@@ -135,6 +135,7 @@ theorem combCT : CombSCT secp256k1Comb secp256k1d 21 2 where
   short := rfl
   fix := fun _ _ _ h => by cases h
   woven := rfl
+  looped := rfl
 
 /-- The constant time of the comb, as the stages take it. -/
 theorem secp256k1Comb_gMul (hL : Law secp256k1Comb.C) (hI : Inv.InvSounds) {scratchSecond : Bool} :

@@ -137,6 +137,7 @@ theorem combCT : CombSCT brainpoolp384r1Comb brainpoolp384r1d 31 6 where
   short := rfl
   fix := fun _ _ _ h => by cases h
   woven := rfl
+  looped := rfl
 
 /-- The constant time of the comb, as the stages take it. -/
 theorem brainpoolp384r1Comb_gMul (hL : Law brainpoolp384r1Comb.C) {scratchSecond : Bool} :
