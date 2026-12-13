@@ -69,15 +69,15 @@ theorem body_rel' {Φ : VD → State → Prop} (runB : ∀ v s, Φ v s → WP is
   refine chain_cons runB (m := 66) (by decide) (two_taint _ (pinsB63 hsem) (by taint_decide)) ?_
   refine chain_cons runB (m := 68) (by decide) (two_taint _ (pinsB66 hsem) (by taint_decide)) ?_
   refine chain_cons runB (m := 70) (by decide) (two_taint _ (pinsB68 hsem) (by taint_decide)) ?_
-  refine chain_cons runB (m := 116) (by decide) (two_taint _ (pinsB70 hsem) (by taint_decide)) ?_
-  refine chain_cons runB (m := 119) (by decide) (two_taint _ (pinsB116 hsem) (by taint_decide)) ?_
-  refine chain_cons runB (m := 123) (by decide) (two_taint _ (pinsB119 hsem) (by taint_decide)) ?_
-  refine chain_cons runB (m := 131) (by decide) (two_taint _ (pinsB123 hsem) (by taint_decide)) ?_
-  refine chain_cons runB (m := 179) (by decide) (two_taint _ (pinsB131 hsem) (by taint_decide)) ?_
-  refine chain_cons runB (m := 190) (by decide) (two_taint _ (pinsB179 hsem) (by taint_decide)) ?_
-  refine chain_cons runB (m := 193) (by decide) (two_taint _ (pinsB190 hsem) (by taint_decide)) ?_
-  refine chain_cons runB (m := 199) (by decide) (two_taint _ (pinsB193 hsem) (by taint_decide)) ?_
-  exact two_taint _ (pinsB199 hsem) (by taint_decide)
+  refine chain_cons runB (m := 92) (by decide) (two_taint _ (pinsB70 hsem) (by taint_decide)) ?_
+  refine chain_cons runB (m := 95) (by decide) (two_taint _ (pinsB92 hsem) (by taint_decide)) ?_
+  refine chain_cons runB (m := 100) (by decide) (two_taint _ (pinsB95 hsem) (by taint_decide)) ?_
+  refine chain_cons runB (m := 108) (by decide) (two_taint _ (pinsB100 hsem) (by taint_decide)) ?_
+  refine chain_cons runB (m := 138) (by decide) (two_taint _ (pinsB108 hsem) (by taint_decide)) ?_
+  refine chain_cons runB (m := 143) (by decide) (two_taint _ (pinsB138 hsem) (by taint_decide)) ?_
+  refine chain_cons runB (m := 147) (by decide) (two_taint _ (pinsB143 hsem) (by taint_decide)) ?_
+  refine chain_cons runB (m := 153) (by decide) (two_taint _ (pinsB147 hsem) (by taint_decide)) ?_
+  exact two_taint _ (pinsB153 hsem) (by taint_decide)
 
 theorem map_toNat_inj : ∀ {l₁ l₂ : List Byte}, l₁.map (·.toNat) = l₂.map (·.toNat) → l₁ = l₂
   | [], [], _ => rfl
