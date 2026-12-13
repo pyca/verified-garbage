@@ -213,16 +213,6 @@ theorem wp_eor {is : List Instr} {s : State} {Q : State → Prop} {d n : Reg} {o
     WP isa (.block (.dp .eor d n o :: is)) s Q :=
   MdStream.Arm.WP.cons (s' := s.setReg d (s.gpr n ^^^ y)) (by simp [exec, ho]) (k _ (MdStream.Arm.Upd.setReg _ _ _))
 
-/-- The key schedule is unchanged outside a frame. -/
-theorem scheduleAt_frame {rs : List Region} {m m' : Mem} (hf : Frame rs m m') {p : Addr}
-    (hd : ∀ r ∈ rs, (⟨p, 384⟩ : Region).Disjoint r) :
-    Spec.TripleDes.scheduleAt m' p = Spec.TripleDes.scheduleAt m p := by
-  apply Vector.ext
-  intro n hn
-  rw [← vgetD _ hn 0, ← vgetD _ hn 0, scheduleAt_getD _ _ hn, scheduleAt_getD _ _ hn]
-  exact hf.readW (r := ⟨p + BitVec.ofNat 64 (8 * n), 8⟩) (Region.contains_self _ _)
-    (fun r hr => (hd r hr).sub_left (Offset.sub_base _ (by omega_using [hn]))) (by decide)
-
 theorem in_rw {rs : List Region} {r : Region} (hr : r ∈ rs) {a : Addr} {n : Nat} (hc : r.Contains a n) :
     InRegions rs a n := ⟨r, hr, hc⟩
 
@@ -249,7 +239,8 @@ abbrev blks : List (List Byte) := Spec.Cmac.blocksAt s₀.mem (State.addr (Dp s�
 
 /-- What changes after the registers are saved. -/
 abbrev chg : List Region :=
-  [stR s₀, ⟨State.addr (S s₀), 52⟩, ⟨State.addr (S s₀) + BitVec.ofNat 64 112, 12⟩]
+  [stR s₀, ⟨State.addr (S s₀), 52⟩, ⟨State.addr (S s₀) + BitVec.ofNat 64 112, 12⟩,
+    ⟨State.addr (S s₀) + BitVec.ofNat 64 132, 28⟩]
 
 end
 
@@ -309,9 +300,10 @@ theorem UPre.sched {m : Mem} (hf : Frame (chg s₀) (savedMem s₀ (S s₀)) m) 
       simp only [List.mem_singleton] at hr; subst hr
       exact hp.sch_scr.sub_right (Offset.sub_base _ (by decide))
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl
+    rcases hr with rfl | rfl | rfl | rfl
     · exact hp.sch_st
     · exact hp.sch_scr.sub_right (Region.sub_prefix (by decide))
+    · exact hp.sch_scr.sub_right (Offset.sub_base _ (by decide))
     · exact hp.sch_scr.sub_right (Offset.sub_base _ (by decide))
 
 theorem UPre.data {m : Mem} (hf : Frame (chg s₀) (savedMem s₀ (S s₀)) m) {k : Nat} (hk : k < N s₀) :
@@ -324,14 +316,15 @@ theorem UPre.data {m : Mem} (hf : Frame (chg s₀) (savedMem s₀ (S s₀)) m) {
       simp only [List.mem_singleton] at hr; subst hr
       exact (hp.data_scr.sub_left hsub).sub_right (Offset.sub_base _ (by decide))) (by decide)
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl
+    rcases hr with rfl | rfl | rfl | rfl
     · exact hp.data_st.sub_left hsub
     · exact (hp.data_scr.sub_left hsub).sub_right (Region.sub_prefix (by decide))
+    · exact (hp.data_scr.sub_left hsub).sub_right (Offset.sub_base _ (by decide))
     · exact (hp.data_scr.sub_left hsub).sub_right (Offset.sub_base _ (by decide))
 
 /-- The block's precondition, with the registers and regions of the function. -/
 theorem UPre.block {s : State} (h9 : s.gpr .r9 = W s₀) (h10 : s.gpr .r10 = S s₀)
-    (hrd : s.rd = s₀.rd) (hwr : s.wr = s₀.wr) : BlockPre s where
+    (hrd : s.rd = s₀.rd) (hwr : s.wr = s₀.wr) : CallPre s where
   sched := ⟨384, by rw [hrd, hwr, hp.rd, h9]; simp, Nat.le_refl _, by rw [h9]; exact hp.sch_fit⟩
   scr := ⟨640, by rw [hwr, hp.wr, h10]; simp, by decide, by rw [h10]; exact hp.scr_fit⟩
   disj := by
@@ -436,18 +429,22 @@ theorem body_ok {s₀ : State} (hp : UPre s₀) {k : Nat} (hk : k < N s₀) {s :
       u₅.other .r1 (by decide), u₄.gpr, u₄.other .r0 (by decide), u₃.gpr, u₅.mem, u₄.mem, u₃.mem, u₂.mem,
       u₁.mem, readW64_split, readW64_split s.mem (State.addr (Dp s₀) + BitVec.ofNat 64 (8 * k)),
       rev_xor_append]
-  refine WP.seq (WP.mono (block_ok (UPre.block hp (by rw [g₁₀ _ (by decide), h.r9])
+  refine WP.seq (WP.mono (blockCall_ok (UPre.block hp (by rw [g₁₀ _ (by decide), h.r9])
     (by rw [g₁₀ _ (by decide), h.r10]) (by rw [rd₁₀, h.rd]) (by rw [wr₁₀, h.wr]))) fun s₁₁ ⟨same, r9₁₁, ax₁₁⟩ => ?_)
   -- The slots past the block's words are unchanged.
   obtain r10₁₁ : s₁₁.gpr .r10 = S s₀ := by rw [same.r10, g₁₀ _ (by decide), h.r10]
   obtain xR₁₀ : xR s₁₀ = ⟨State.addr (S s₀), 52⟩ := by rw [xR, g₁₀ _ (by decide), h.r10]
-  obtain f₁₁ : Frame [⟨State.addr (S s₀), 52⟩] s.mem s₁₁.mem := by rw [← m₁₀, ← xR₁₀]; exact same.frame
-  obtain slot : ∀ d, 52 ≤ d → d + 4 ≤ 640 →
+  obtain xS₁₀ : xS s₁₀ = ⟨State.addr (S s₀) + BitVec.ofNat 64 132, 28⟩ := by rw [xS, g₁₀ _ (by decide), h.r10]
+  obtain f₁₁ : Frame [⟨State.addr (S s₀), 52⟩, ⟨State.addr (S s₀) + BitVec.ofNat 64 132, 28⟩] s.mem s₁₁.mem := by
+    rw [← m₁₀, ← xR₁₀, ← xS₁₀]; exact same.frame
+  obtain slot : ∀ d, 52 ≤ d → d + 4 ≤ 132 →
       s₁₁.mem.readW (State.addr (S s₀) + BitVec.ofNat 64 d) 32 = s.mem.readW (State.addr (S s₀) + BitVec.ofNat 64 d) 32 :=
     fun d h₁ h₂ => f₁₁.readW (r := ⟨State.addr (S s₀) + BitVec.ofNat 64 d, 4⟩) (Region.contains_self _ _)
       (fun r hr => by
-        simp only [List.mem_singleton] at hr; subst hr
-        exact Offset.disjoint_base _ (by omega_arith) (by omega_arith)) (by decide)
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+        rcases hr with rfl | rfl
+        · exact Offset.disjoint_base _ (by omega_arith) (by omega_arith)
+        · exact Offset.disjoint _ (d := d) (e := 132) (by omega_arith) (by omega_arith) (by omega_arith)) (by decide)
   obtain rdwr₁₁ : s₁₁.rd ++ s₁₁.wr = [schR s₀, dataR s₀, argsR s₀, stR s₀, scrR s₀] := by
     rw [same.rd, same.wr, rd₁₀, wr₁₀, rdwr]
   obtain wr₁₁ : s₁₁.wr = [stR s₀, scrR s₀] := by rw [same.wr, wr₁₀, h.wr, hp.wr]
@@ -557,7 +554,8 @@ theorem body_ok {s₀ : State} (hp : UPre s₀) {k : Nat} (hk : k < N s₀) {s :
       rw [show State.addr (S s₀) + BitVec.ofNat 64 d = State.addr (S s₀) + BitVec.ofNat 64 112 + BitVec.ofNat 64 (d - 112) from
         (Offset.add_add_eq _ (by omega_arith)).symm]
       exact Offset.contains_base _ (by omega_arith) (by omega_arith)
-    exact (((((h.frame.trans (f₁₁.mono fun r hr => by simp at hr; simp [hr])).writeW (r := stR s₀) (by simp) _
+    exact (((((h.frame.trans (f₁₁.mono fun r hr => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr ⊢; rcases hr with rfl | rfl <;> simp)).writeW (r := stR s₀) (by simp) _
       c0).writeW (r := stR s₀) (by simp) _ c4).writeW (by simp) _ (cs 112 (by decide) (by decide))).writeW
       (by simp) _ (cs 116 (by decide) (by decide))).writeW (by simp) _ (cs 120 (by decide) (by decide))
   · rw [mem₁₃, stFrame, m₉, ← le8_readW, readW64_split, Mem.readW_writeW_self32, readW_lo_of_hi, rev_eq, rev_eq,
@@ -677,10 +675,11 @@ theorem epilogue_wp {s₀ : State} (hp : UPre s₀) {s₂ : State} (h₂ : LInv 
     refine h₂.frame.readW (r := ⟨State.addr (S s₀) + BitVec.ofNat 64 d, 4⟩) (Region.contains_self _ _)
       (fun r hr => ?_) (by decide)
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl
+    rcases hr with rfl | rfl | rfl | rfl
     · exact (hp.st_scr.sub_right (Offset.sub_base _ (by omega_using [h₂']))).symm
     · exact Offset.disjoint_base _ (by omega_using [h₁]) (by omega_using [h₂'])
     · exact Offset.disjoint _ (d := d) (e := 112) (by omega_using [h₂']) (by omega_using [h₂']) (by omega_using [])
+    · exact Offset.disjoint _ (d := d) (e := 132) (by omega_using [h₂']) (by omega_using [h₂']) (by omega_using [])
   · show Spec.Aes.bytesAt s'.mem (State.addr (St s₀)) 8 = Spec.Cmac.chain (ciph s₀) _ (blks s₀)
     rw [m', h₂.state, List.take_of_length_le (by simp [Spec.Cmac.blocksAt])]
 
