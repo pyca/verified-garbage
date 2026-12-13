@@ -40,7 +40,7 @@ def dirCore (d : Dir) : Impl.Modes.X86_64.Core where
   keyRegs := [.rdi, .rsp]
   dataReg := .rdx
   leftReg := .r8
-  stack := 8
+  stack := 16
 
 /-- SM4's core for encryption. -/
 abbrev modeCore : Impl.Modes.X86_64.Core := dirCore .encrypt

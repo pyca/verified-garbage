@@ -54,11 +54,11 @@ def cbcPreX86_64 (s : State) : Prop :=
   let data : Region := ⟨s.gpr .rdx, 16 * (s.gpr .rcx).toNat⟩
   let scratch : Region := ⟨s.gpr .r8, 8 * 400⟩
   let ret : Region := ⟨s.gpr .rsp, 8⟩
-  let stk : Region := ⟨s.gpr .rsp - BitVec.ofNat 64 8, 8⟩
+  let stk : Region := ⟨s.gpr .rsp - BitVec.ofNat 64 16, 16⟩
   s.rd = [sched] ∧ s.wr = [iv, data, scratch] ∧ sched.Disjoint iv ∧ sched.Disjoint data ∧
     sched.Disjoint scratch ∧ iv.Disjoint data ∧ iv.Disjoint scratch ∧ data.Disjoint scratch ∧
     ret.Disjoint iv ∧ ret.Disjoint data ∧ ret.Disjoint scratch ∧
-    stk.Disjoint iv ∧ stk.Disjoint data ∧ stk.Disjoint scratch ∧ 8 ≤ (s.gpr .rsp).toNat ∧
+    stk.Disjoint iv ∧ stk.Disjoint data ∧ stk.Disjoint scratch ∧ 16 ≤ (s.gpr .rsp).toNat ∧
     (s.gpr .rdi).toNat + 128 ≤ 2 ^ 64 ∧ (s.gpr .rsi).toNat + 16 ≤ 2 ^ 64 ∧
     (s.gpr .rdx).toNat + 16 * (s.gpr .rcx).toNat ≤ 2 ^ 64 ∧ (s.gpr .r8).toNat + 8 * 400 ≤ 2 ^ 64
 
@@ -211,7 +211,7 @@ def cbcSat : State where
   wr := [⟨0x2000, 16⟩, ⟨0x3000, 16⟩, ⟨0x4000, 8 * 400⟩]
 
 theorem cbcDecryptChained_verified :
-    Verified X86_64.target cbcDecryptChained (Proof.Sm4.cbcDecChainedScratchContract X86_64.abi 400 8) :=
+    Verified X86_64.target cbcDecryptChained (Proof.Sm4.cbcDecChainedScratchContract X86_64.abi 400 16) :=
   Verified.of_correct cbcDecryptChained_correct cbcDecryptChained_ct (by
     sig_implies [Proof.Sm4.cbcDecChainedScratchContract, Proof.Sm4.cbcChainedScratchSig, Spec.Sm4.cbcChainedSig,
       Proof.Sm4.cbcDecChainedPost, cbcDecX86_64, Proof.Sm4.cbcPreX86_64, X86_64.abi, X86_64.argRegs, slots,
@@ -220,10 +220,10 @@ theorem cbcDecryptChained_verified :
 /-- CBC decryption with its working space on the stack. -/
 theorem cbcDecryptChained_framed :
     Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratch 3208 .r8 Shared.cbcDecryptChained)
-      (Spec.Sm4.cbcDecryptChainedContract X86_64.abi 3216) :=
+      (Spec.Sm4.cbcDecryptChainedContract X86_64.abi 3224) :=
   X86_64.Verified.stackScratchRecut (sig := Spec.Sm4.cbcChainedSig) (nm := "scratch") (e := .u64)
-    (n := 400) (post := Proof.Sm4.cbcDecChainedPost X86_64.abi.ptrBits) (wa := true) (stack := 8)
-    (bytes := 3208) (old := cbcDecryptChained) (d := 0)
+    (n := 400) (post := Proof.Sm4.cbcDecChainedPost X86_64.abi.ptrBits) (wa := true) (stack := 16)
+    (bytes := 3208) (old := cbcDecryptChained) (d := 1)
     (by lit_decide) (by lit_decide) Shared.cbcDecryptChained_inlineAll cbcDecryptChained_verified (by decide) (by decide) (by decide) (by decide)
     (Code.all_of_spTest (by lit_decide)) (by lit_decide)
     (Proof.Sm4.cbcDecChainedPostOut_local _)
@@ -281,7 +281,7 @@ theorem cbcEncryptChained_correct (s : State) (hs : cbcEncX86_64.pre s) :
   exact ⟨t, s', he, abiPreserved_of_exec (c := cbcEncryptChained) (by lit_decide) he hg, hpost⟩
 
 theorem cbcEncryptChained_verified :
-    Verified X86_64.target cbcEncryptChained (Proof.Sm4.cbcEncChainedScratchContract X86_64.abi 400 8) :=
+    Verified X86_64.target cbcEncryptChained (Proof.Sm4.cbcEncChainedScratchContract X86_64.abi 400 16) :=
   Verified.of_correct cbcEncryptChained_correct cbcEncryptChained_ct (by
     sig_implies [Proof.Sm4.cbcEncChainedScratchContract, Proof.Sm4.cbcChainedScratchSig, Spec.Sm4.cbcChainedSig,
       Proof.Sm4.cbcEncChainedPost, cbcEncX86_64, cbcDecX86_64, Proof.Sm4.cbcPreX86_64, X86_64.abi,
@@ -290,10 +290,10 @@ theorem cbcEncryptChained_verified :
 /-- CBC encryption with its working space on the stack. -/
 theorem cbcEncryptChained_framed :
     Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratch 3208 .r8 Shared.cbcEncryptChained)
-      (Spec.Sm4.cbcEncryptChainedContract X86_64.abi 3216) :=
+      (Spec.Sm4.cbcEncryptChainedContract X86_64.abi 3224) :=
   X86_64.Verified.stackScratchRecut (sig := Spec.Sm4.cbcChainedSig) (nm := "scratch") (e := .u64)
-    (n := 400) (post := Proof.Sm4.cbcEncChainedPost X86_64.abi.ptrBits) (wa := true) (stack := 8)
-    (bytes := 3208) (old := cbcEncryptChained) (d := 0)
+    (n := 400) (post := Proof.Sm4.cbcEncChainedPost X86_64.abi.ptrBits) (wa := true) (stack := 16)
+    (bytes := 3208) (old := cbcEncryptChained) (d := 1)
     (by lit_decide) (by lit_decide) Shared.cbcEncryptChained_inlineAll cbcEncryptChained_verified (by decide) (by decide) (by decide) (by decide)
     (Code.all_of_spTest (by lit_decide)) (by lit_decide)
     (Proof.Sm4.cbcEncChainedPostOut_local _)

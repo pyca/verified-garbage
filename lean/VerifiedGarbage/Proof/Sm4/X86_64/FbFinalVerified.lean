@@ -81,11 +81,11 @@ def fbPre (len : State → Nat) (s : State) : Prop :=
   let data : Region := ⟨s.gpr .rdx, len s⟩
   let scratch : Region := ⟨s.gpr .r8, 8 * 400⟩
   let ret : Region := ⟨s.gpr .rsp, 8⟩
-  let stk : Region := ⟨s.gpr .rsp - BitVec.ofNat 64 8, 8⟩
+  let stk : Region := ⟨s.gpr .rsp - BitVec.ofNat 64 16, 16⟩
   s.rd = [sched] ∧ s.wr = [iv, data, scratch] ∧ sched.Disjoint iv ∧ sched.Disjoint data ∧
     sched.Disjoint scratch ∧ iv.Disjoint data ∧ iv.Disjoint scratch ∧ data.Disjoint scratch ∧
     ret.Disjoint iv ∧ ret.Disjoint data ∧ ret.Disjoint scratch ∧
-    stk.Disjoint iv ∧ stk.Disjoint data ∧ stk.Disjoint scratch ∧ 8 ≤ (s.gpr .rsp).toNat ∧
+    stk.Disjoint iv ∧ stk.Disjoint data ∧ stk.Disjoint scratch ∧ 16 ≤ (s.gpr .rsp).toNat ∧
     (s.gpr .rdi).toNat + 128 ≤ 2 ^ 64 ∧ (s.gpr .rsi).toNat + 16 ≤ 2 ^ 64 ∧
     (s.gpr .rdx).toNat + len s ≤ 2 ^ 64 ∧ (s.gpr .r8).toNat + 8 * 400 ≤ 2 ^ 64
 
@@ -289,7 +289,7 @@ def fbSat : State where
   wr := [⟨0x2000, 16⟩, ⟨0x3000, 16⟩, ⟨0x4000, 8 * 400⟩]
 
 theorem ofb_verified :
-    Verified X86_64.target ofb (Proof.Sm4.fbScratchContract X86_64.abi 400 Proof.Sm4.ofbPost 8) :=
+    Verified X86_64.target ofb (Proof.Sm4.fbScratchContract X86_64.abi 400 Proof.Sm4.ofbPost 16) :=
   Verified.of_correct (fun s hs => by
       obtain ⟨t, s', he, hg, hpost⟩ := ofb_wp hs
       exact ⟨t, s', he, abiPreserved_of_exec (c := ofb) (by lit_decide) he hg, hpost⟩)
@@ -298,7 +298,7 @@ theorem ofb_verified :
       Proof.Sm4.ofbPost, ofbX86_64, fbPre, fbPub, X86_64.abi, X86_64.argRegs, slots, savedSlot, tableEnd, tableSlot] [fbSat] using fbSat)
 
 theorem cfbEncrypt_verified :
-    Verified X86_64.target cfbEncrypt (Proof.Sm4.fbScratchContract X86_64.abi 400 Proof.Sm4.cfbEncPost 8) :=
+    Verified X86_64.target cfbEncrypt (Proof.Sm4.fbScratchContract X86_64.abi 400 Proof.Sm4.cfbEncPost 16) :=
   Verified.of_correct (fun s hs => by
       obtain ⟨t, s', he, hg, hpost⟩ := cfbEncrypt_wp hs
       exact ⟨t, s', he, abiPreserved_of_exec (c := cfbEncrypt) (by lit_decide) he hg, hpost⟩)
@@ -308,7 +308,7 @@ theorem cfbEncrypt_verified :
       tableSlot] [fbSat] using fbSat)
 
 theorem cfbDecrypt_verified :
-    Verified X86_64.target cfbDecrypt (Proof.Sm4.fbScratchContract X86_64.abi 400 Proof.Sm4.cfbDecPost 8) :=
+    Verified X86_64.target cfbDecrypt (Proof.Sm4.fbScratchContract X86_64.abi 400 Proof.Sm4.cfbDecPost 16) :=
   Verified.of_correct (fun s hs => by
       obtain ⟨t, s', he, hg, hpost⟩ := cfbDecrypt_wp hs
       exact ⟨t, s', he, abiPreserved_of_exec (c := cfbDecrypt) (by lit_decide) he hg, hpost⟩)
@@ -320,10 +320,10 @@ theorem cfbDecrypt_verified :
 /-- OFB with its working space on the stack. -/
 theorem ofb_framed :
     Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratch 3208 .r8 Shared.ofb)
-      (Spec.Sm4.ofbContract X86_64.abi 3216) :=
+      (Spec.Sm4.ofbContract X86_64.abi 3224) :=
   X86_64.Verified.stackScratchRecut (sig := Spec.Sm4.ofbSig) (nm := "scratch") (e := .u64)
-    (n := 400) (post := Proof.Sm4.ofbPost X86_64.abi.ptrBits) (wa := true) (stack := 8)
-    (bytes := 3208) (old := ofb) (d := 0)
+    (n := 400) (post := Proof.Sm4.ofbPost X86_64.abi.ptrBits) (wa := true) (stack := 16)
+    (bytes := 3208) (old := ofb) (d := 1)
     (by lit_decide) (by lit_decide) Shared.ofb_inlineAll ofb_verified (by decide) (by decide) (by decide) (by decide)
     (Code.all_of_spTest (by lit_decide)) (by lit_decide)
     (Proof.Sm4.ofbPostOut_local _)
@@ -332,10 +332,10 @@ theorem ofb_framed :
 /-- CFB128 encryption with its working space on the stack. -/
 theorem cfbEncrypt_framed :
     Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratch 3208 .r8 Shared.cfbEncrypt)
-      (Spec.Sm4.cfbEncryptContract X86_64.abi 3216) :=
+      (Spec.Sm4.cfbEncryptContract X86_64.abi 3224) :=
   X86_64.Verified.stackScratchRecut (sig := Spec.Sm4.cfbSig) (nm := "scratch") (e := .u64)
-    (n := 400) (post := Proof.Sm4.cfbEncPost X86_64.abi.ptrBits) (wa := true) (stack := 8)
-    (bytes := 3208) (old := cfbEncrypt) (d := 0)
+    (n := 400) (post := Proof.Sm4.cfbEncPost X86_64.abi.ptrBits) (wa := true) (stack := 16)
+    (bytes := 3208) (old := cfbEncrypt) (d := 1)
     (by lit_decide) (by lit_decide) Shared.cfbEncrypt_inlineAll cfbEncrypt_verified (by decide) (by decide) (by decide) (by decide)
     (Code.all_of_spTest (by lit_decide)) (by lit_decide)
     (Proof.Sm4.cfbEncPostOut_local _)
@@ -344,10 +344,10 @@ theorem cfbEncrypt_framed :
 /-- CFB128 decryption with its working space on the stack. -/
 theorem cfbDecrypt_framed :
     Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratch 3208 .r8 Shared.cfbDecrypt)
-      (Spec.Sm4.cfbDecryptContract X86_64.abi 3216) :=
+      (Spec.Sm4.cfbDecryptContract X86_64.abi 3224) :=
   X86_64.Verified.stackScratchRecut (sig := Spec.Sm4.cfbSig) (nm := "scratch") (e := .u64)
-    (n := 400) (post := Proof.Sm4.cfbDecPost X86_64.abi.ptrBits) (wa := true) (stack := 8)
-    (bytes := 3208) (old := cfbDecrypt) (d := 0)
+    (n := 400) (post := Proof.Sm4.cfbDecPost X86_64.abi.ptrBits) (wa := true) (stack := 16)
+    (bytes := 3208) (old := cfbDecrypt) (d := 1)
     (by lit_decide) (by lit_decide) Shared.cfbDecrypt_inlineAll cfbDecrypt_verified (by decide) (by decide) (by decide) (by decide)
     (Code.all_of_spTest (by lit_decide)) (by lit_decide)
     (Proof.Sm4.cfbDecPostOut_local _)
@@ -501,10 +501,10 @@ theorem cfbDecryptFinal_verified :
 /-- The final CFB128 encryption with its working space on the stack. -/
 theorem cfbEncryptFinal_framed :
     Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratch 3208 .r8 Shared.cfbEncryptFinal)
-      (Spec.Sm4.cfbEncryptFinalContract X86_64.abi 3216) :=
+      (Spec.Sm4.cfbEncryptFinalContract X86_64.abi 3224) :=
   X86_64.Verified.stackScratchRecut (sig := Spec.Sm4.cfbFinalSig) (nm := "scratch") (e := .u64)
-    (n := 400) (post := Proof.Modes.encFinalPost ciphAt 16 X86_64.abi.ptrBits) (wa := true) (stack := 8)
-    (bytes := 3208) (old := cfbEncryptFinal) (d := 0)
+    (n := 400) (post := Proof.Modes.encFinalPost ciphAt 16 X86_64.abi.ptrBits) (wa := true) (stack := 16)
+    (bytes := 3208) (old := cfbEncryptFinal) (d := 1)
     (by lit_decide) (by lit_decide) Shared.cfbEncryptFinal_inlineAll cfbEncryptFinal_verified (by decide) (by decide) (by decide) (by decide)
     (Code.all_of_spTest (by lit_decide)) (by lit_decide)
     (Proof.Modes.encFinalPost_local _)
@@ -513,10 +513,10 @@ theorem cfbEncryptFinal_framed :
 /-- The final CFB128 decryption with its working space on the stack. -/
 theorem cfbDecryptFinal_framed :
     Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratch 3208 .r8 Shared.cfbDecryptFinal)
-      (Spec.Sm4.cfbDecryptFinalContract X86_64.abi 3216) :=
+      (Spec.Sm4.cfbDecryptFinalContract X86_64.abi 3224) :=
   X86_64.Verified.stackScratchRecut (sig := Spec.Sm4.cfbFinalSig) (nm := "scratch") (e := .u64)
-    (n := 400) (post := Proof.Modes.decFinalPost ciphAt 16 X86_64.abi.ptrBits) (wa := true) (stack := 8)
-    (bytes := 3208) (old := cfbDecryptFinal) (d := 0)
+    (n := 400) (post := Proof.Modes.decFinalPost ciphAt 16 X86_64.abi.ptrBits) (wa := true) (stack := 16)
+    (bytes := 3208) (old := cfbDecryptFinal) (d := 1)
     (by lit_decide) (by lit_decide) Shared.cfbDecryptFinal_inlineAll cfbDecryptFinal_verified (by decide) (by decide) (by decide) (by decide)
     (Code.all_of_spTest (by lit_decide)) (by lit_decide)
     (Proof.Modes.decFinalPost_local _)
@@ -554,10 +554,10 @@ theorem ofbFinal_verified :
 /-- The final OFB function with its working space on the stack. -/
 theorem ofbFinal_framed :
     Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratch 3208 .r8 Shared.ofbFinal)
-      (Spec.Sm4.ofbFinalContract X86_64.abi 3216) :=
+      (Spec.Sm4.ofbFinalContract X86_64.abi 3224) :=
   X86_64.Verified.stackScratchRecut (sig := Spec.Sm4.ofbFinalSig) (nm := "scratch") (e := .u64)
-    (n := 400) (post := Proof.Modes.ofbFinalPost ciphAt 16 X86_64.abi.ptrBits) (wa := true) (stack := 8)
-    (bytes := 3208) (old := ofbFinal) (d := 0)
+    (n := 400) (post := Proof.Modes.ofbFinalPost ciphAt 16 X86_64.abi.ptrBits) (wa := true) (stack := 16)
+    (bytes := 3208) (old := ofbFinal) (d := 1)
     (by lit_decide) (by lit_decide) Shared.ofbFinal_inlineAll ofbFinal_verified (by decide) (by decide) (by decide) (by decide)
     (Code.all_of_spTest (by lit_decide)) (by lit_decide)
     (Proof.Modes.ofbFinalPost_local _)

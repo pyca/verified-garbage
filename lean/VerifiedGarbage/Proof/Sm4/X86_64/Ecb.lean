@@ -952,8 +952,8 @@ structure GPre (s₀ : State) (b D : Addr) (n : Nat) : Prop where
   sep : Region.Disjoint ⟨D, 16 * n⟩ ⟨b, 8 * slots⟩
   fit : b.toNat + 8 * slots ≤ 2 ^ 64
   fitD : D.toNat + 16 * n ≤ 2 ^ 64
-  stk : Region.Disjoint (below (s₀.gpr .rsp) 8) ⟨b, 8 * slots⟩
-  stkD : Region.Disjoint (below (s₀.gpr .rsp) 8) ⟨D, 16 * n⟩
+  stk : Region.Disjoint (below (s₀.gpr .rsp) 16) ⟨b, 8 * slots⟩
+  stkD : Region.Disjoint (below (s₀.gpr .rsp) 16) ⟨D, 16 * n⟩
 
 /-- `copyBlocks` from `rax` to `rbx`, `rcx` blocks, set up. -/
 theorem copy_wp {s : State} {X Y : Addr} {c : Nat} (hc : 0 < c) (hc16 : c ≤ 16)
@@ -978,7 +978,7 @@ structure GInv (s₀ : State) (b D : Addr) (n : Nat) (E : Nat → Spec.Sm4.Word)
   rdi : s.gpr .rdi = b + BitVec.ofNat 64 (8 * tableEnd)
   scr : ScrOk s₀ b E s.mem
   data : DInv s₀.mem s.mem D n (16 * k) (outF s₀.mem D E)
-  frame : Frame [⟨b, 8 * slots⟩, ⟨D, 16 * n⟩, below (s₀.gpr .rsp) 8] s₀.mem s.mem
+  frame : Frame [⟨b, 8 * slots⟩, ⟨D, 16 * n⟩, below (s₀.gpr .rsp) 16] s₀.mem s.mem
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
 
@@ -988,7 +988,7 @@ structure GDone (s₀ : State) (b D : Addr) (n : Nat) (E : Nat → Spec.Sm4.Word
   rsp : s.gpr .rsp = s₀.gpr .rsp
   scr : ScrOk s₀ b E s.mem
   data : DInv s₀.mem s.mem D n n (outF s₀.mem D E)
-  frame : Frame [⟨b, 8 * slots⟩, ⟨D, 16 * n⟩, below (s₀.gpr .rsp) 8] s₀.mem s.mem
+  frame : Frame [⟨b, 8 * slots⟩, ⟨D, 16 * n⟩, below (s₀.gpr .rsp) 16] s₀.mem s.mem
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
 
@@ -1165,12 +1165,37 @@ theorem crypt16_wp {s₀ : State} {E : Nat → Spec.Sm4.Word} (hp : KeyCtx s₀ 
   obtain ⟨s₃, e₃, c₃, -, -, hout⟩ := fromBs_step hp c₀₂ X₂
   exact WP.of_runBlock ⟨s₃, e₃, c₃, hout⟩
 
+/-- The sixteen bytes below `rsp`, where a call of the rounds stores its
+return address and the rounds' calls theirs, are apart from the scratch
+buffer. -/
+def Stk16 (s : State) : Prop := Region.Disjoint (below (s.gpr .rsp) 16) ⟨s.gpr sb, 8 * slots⟩
+
+theorem Stk16.stk {s : State} (h : Stk16 s) : Stk s :=
+  h.sub_left (below_sub (by decide) (by decide))
+
+/-- `Ctx`, with the sixteen bytes below `rsp` free to change. -/
+structure Ctx16 (s₀ s : State) : Prop where
+  rd : s.rd = s₀.rd
+  wr : s.wr = s₀.wr
+  keep : ∀ r, r ∉ sboxWrites → r ≠ kp → s.gpr r = s₀.gpr r
+  frame : Frame [⟨s₀.gpr sb, 8 * tableSlot⟩, below (s₀.gpr .rsp) 16] s₀.mem s.mem
+  masks : MasksOk s
+
+theorem Ctx.wide {s₀ s : State} (hc : Ctx s₀ s) : Ctx16 s₀ s :=
+  ⟨hc.rd, hc.wr, hc.keep, hc.frame.sub fun r hr => by
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl
+    · exact ⟨_, List.mem_cons_self, fun _ h => h⟩
+    · exact ⟨_, List.mem_cons_of_mem _ List.mem_cons_self, below_sub (by decide) (by decide)⟩, hc.masks⟩
+
+theorem Ctx16.base {s₀ s : State} (hc : Ctx16 s₀ s) : s.gpr sb = s₀.gpr sb := hc.keep _ (by decide) (by decide)
+
 /-- What ECB needs of a sixteen-block transform. -/
 def CryptCorrect (crypt : Prog isa) : Prop :=
   ∀ {s₀ sRef : State} {E : Nat → Spec.Sm4.Word}, Saved sRef (s₀.gpr sb) s₀.mem →
-    KeyCtx s₀ E → Stk s₀ → MasksOk s₀ →
+    KeyCtx s₀ E → Stk16 s₀ → MasksOk s₀ →
     s₀.gpr .rdi = s₀.gpr sb + BitVec.ofNat 64 (8 * tableEnd) →
-    WP isa crypt s₀ fun s' => Ctx s₀ s' ∧
+    WP isa crypt s₀ fun s' => Ctx16 s₀ s' ∧
       ∀ b < 16, tailBlock s' b = outBlock (quads .enc E 8 (ofBlock (tailBlock s₀ b)))
 
 end VG.Proof.Sm4.X86_64
@@ -1269,10 +1294,10 @@ theorem dataGroup_wp (crypt : Prog isa) (hcrypt : CryptCorrect crypt) {s₀ : St
     rw [g₃' _ (by decide) (by decide) (by decide) (by decide), hi.rdi, base₃]
   obtain rsp₃ : s₃.gpr .rsp = s₀.gpr .rsp := by
     rw [g₃' _ (by decide) (by decide) (by decide) (by decide), hi.rsp]
-  refine WP.seq (WP.mono (hcrypt (by rw [base₃]; exact sc₃.saved) hkey (by unfold Stk; rw [rsp₃, base₃]; exact hp.stk)
+  refine WP.seq (WP.mono (hcrypt (by rw [base₃]; exact sc₃.saved) hkey (by unfold Stk16; rw [rsp₃, base₃]; exact hp.stk)
     (sc₃.masks.ok base₃) hrdi₃) fun s₄ ⟨c₄, b₄⟩ => ?_)
   obtain base₄ : s₄.gpr sb = b := by rw [c₄.base, base₃]
-  obtain f₄ : Frame [⟨b, 8 * tableSlot⟩, below (s₀.gpr .rsp) 8] s₃.mem s₄.mem := by
+  obtain f₄ : Frame [⟨b, 8 * tableSlot⟩, below (s₀.gpr .rsp) 16] s₃.mem s₄.mem := by
     have := c₄.frame; rw [base₃, rsp₃] at this; exact this
   obtain g₄ : ∀ r, r ∉ sboxWrites → r ≠ kp → s₄.gpr r = s.gpr r := fun r h1 h2 => by
     rw [c₄.keep r h1 h2, g₃' r (fun h => h1 (by subst h; decide)) (fun h => h1 (by subst h; decide))
@@ -1330,7 +1355,7 @@ theorem dataGroup_wp (crypt : Prog isa) (hcrypt : CryptCorrect crypt) {s₀ : St
       rcases ht with rfl | rfl | rfl <;> refine subS ?_ <;> (try simp only [tableSlot_eq, savedSlot_eq]) <;>
         rw [slots_eq] <;> omega_arith
     exact ((hp.sep.sub_left (VG.Offset.sub_base D (by omega_arith))).sub_right hsub).symm
-  obtain fr₇ : Frame [⟨b, 8 * slots⟩, ⟨D, 16 * n⟩, below (s₀.gpr .rsp) 8] s.mem s₇.mem := by
+  obtain fr₇ : Frame [⟨b, 8 * slots⟩, ⟨D, 16 * n⟩, below (s₀.gpr .rsp) 16] s.mem s₇.mem := by
     refine ((f₃'.sub fun r hr => ⟨⟨b, 8 * slots⟩, List.mem_cons_self, ?_⟩).trans
       ((f₄.sub fun r hr => ?_).trans
       ((mem₆ ▸ f₇).sub fun r hr => ⟨⟨D, 16 * n⟩, List.mem_cons_of_mem _ List.mem_cons_self, ?_⟩)))
@@ -1386,7 +1411,7 @@ theorem dataGroup_wp (crypt : Prog isa) (hcrypt : CryptCorrect crypt) {s₀ : St
       by_cases h2 : i < 256 * k
       · rw [ite_eq_left (show i < 16 * (16 * k) by omega_arith), ite_eq_left (show i < 16 * (16 * k + c) by omega_arith)]
       · rw [ite_eq_right (show ¬ i < 16 * (16 * k) by omega_arith), ite_eq_right (show ¬ i < 16 * (16 * k + c) by omega_arith)]
-  obtain fr : Frame [⟨b, 8 * slots⟩, ⟨D, 16 * n⟩, below (s₀.gpr .rsp) 8] s₀.mem s₇.mem := hi.frame.trans fr₇
+  obtain fr : Frame [⟨b, 8 * slots⟩, ⟨D, 16 * n⟩, below (s₀.gpr .rsp) 16] s₀.mem s₇.mem := hi.frame.trans fr₇
   -- On to the next group.
   unfold advance
   obtain ⟨s₈, e₈, cf₈, g₈, m₈, rd₈, wr₈⟩ := cmpImm_ok s₇ .r8 16 r8₇ hv rfl
@@ -1464,7 +1489,7 @@ def ecbX86_64 (dir : Dir) : Contract X86_64.isa where
     let data : Region := ⟨s.gpr .rsi, 16 * (s.gpr .rdx).toNat⟩
     let scratch : Region := ⟨s.gpr .rcx, 8 * slots⟩
     let ret : Region := ⟨s.gpr .rsp, 8⟩
-    let stack := below (s.gpr .rsp) 8
+    let stack := below (s.gpr .rsp) 16
     s.rd = [sched] ∧ s.wr = [data, scratch] ∧ sched.Disjoint data ∧ sched.Disjoint scratch ∧
       data.Disjoint scratch ∧ ret.Disjoint data ∧ ret.Disjoint scratch ∧
       stack.Disjoint data ∧ stack.Disjoint scratch ∧
@@ -1592,7 +1617,7 @@ theorem ecbWith_wp (crypt : Prog isa) (hcrypt : CryptCorrect crypt) (dir : Dir) 
   obtain data₂ : ∀ i < 16 * n, s₂.mem (D + BitVec.ofNat 64 i) = s₀.mem (D + BitVec.ofNat 64 i) := fun i hi =>
     f₀₂.bytes (R := ⟨D, 16 * n⟩) (fun r hr => by simp only [List.mem_singleton] at hr; subst hr; exact dDS)
       (by simp only; omega) hi
-  obtain fr₂ : Frame [⟨b, 8 * slots⟩, ⟨D, 16 * n⟩, below (s₀.gpr .rsp) 8] s₀.mem s₂.mem :=
+  obtain fr₂ : Frame [⟨b, 8 * slots⟩, ⟨D, 16 * n⟩, below (s₀.gpr .rsp) 16] s₀.mem s₂.mem :=
     f₀₂.sub fun r hr => ⟨r, by simp at hr; simp [hr], fun _ h => h⟩
   obtain rsp₂ : s₂.gpr .rsp = s₀.gpr .rsp := by
     rw [k₂.regs _ (by decide) (by decide) (by decide), g₁ _ (by decide) (by decide) (by decide) (by decide)]
@@ -1630,7 +1655,7 @@ theorem ecbWith_wp (crypt : Prog isa) (hcrypt : CryptCorrect crypt) (dir : Dir) 
     · exact rg₅ 4 (by omega_using [])
     · exact rg₅ 5 (by omega_using [])
   · -- The return address is untouched.
-    obtain fr : Frame [⟨b, 8 * slots⟩, ⟨D, 16 * n⟩, below (s₀.gpr .rsp) 8] s₀.mem s₅.mem :=
+    obtain fr : Frame [⟨b, 8 * slots⟩, ⟨D, 16 * n⟩, below (s₀.gpr .rsp) 16] s₀.mem s₅.mem :=
       d₄.frame.trans (f₅.sub fun r hr => ⟨⟨b, 8 * slots⟩, List.mem_cons_self, by
         simp only [List.mem_singleton] at hr; subst hr; exact Region.sub_prefix (Nat.le_refl _)⟩)
     refine fr.readW (Region.contains_self _ _) (fun r hr => ?_) (by decide)
@@ -1638,7 +1663,7 @@ theorem ecbWith_wp (crypt : Prog isa) (hcrypt : CryptCorrect crypt) (dir : Dir) 
     rcases hr with rfl | rfl | rfl
     · exact dRS
     · exact dRD
-    · exact ret_below s₀
+    · exact VG.Offset.base_disjoint_below _ (by decide)
   · have hd₅ : DInv s₀.mem s₅.mem D n n (outF s₀.mem D E) := fun i hi => by
       rw [f₅.bytes (R := ⟨D, 16 * n⟩) (fun r hr => by
           simp only [List.mem_singleton] at hr; subst hr
@@ -1654,6 +1679,7 @@ theorem ecbWith_wp (crypt : Prog isa) (hcrypt : CryptCorrect crypt) (dir : Dir) 
 /-- The inline ECB implementation. -/
 theorem ecb_wp (dir : Dir) {s₀ : State} (hp : (ecbX86_64 dir).pre s₀) :
     WP isa (ecb dir) s₀ fun s' => gprPreserved s₀ s' ∧ (ecbX86_64 dir).post s₀ s' :=
-  ecbWith_wp crypt16 (fun _ hp hs hm hrdi => crypt16_wp hp hs hm hrdi) dir hp
+  ecbWith_wp crypt16 (fun _ hp hs hm hrdi =>
+    WP.mono (crypt16_wp hp hs.stk hm hrdi) fun _ ⟨hc, ho⟩ => ⟨hc.wide, ho⟩) dir hp
 
 end VG.Proof.Sm4.X86_64
