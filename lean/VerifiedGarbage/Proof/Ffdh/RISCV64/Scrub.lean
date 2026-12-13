@@ -188,8 +188,9 @@ theorem pins_Φ8 : Pins (At Φ8) [.s6] := pins_at (fun d _ => d.x.S) fun s t _ h
 
 /-! ## The steps, by correctness -/
 
-theorem S0 (s t : State) (hs : pcContract.pre s) (h : Φ0 s t) : WP isa (.block front) t (PF s) := by
-  subst h; exact pcFront_ok (pp_of hs)
+theorem S0 (s t : State) (hs : pcContract.pre s) (h : Φ0 s t) :
+    WP isa (.seq (.block front) (.block [.store .d .ra .s6 PublicChecked.raOff])) t (PF s) := by
+  subst h; exact pcFrontRa_ok (pp_of hs)
 
 theorem S1 (s t : State) (hs : pcContract.pre s) (h : PF s t) :
     WP isa VG.Impl.Ffdh.RISCV64.VettedValidation.recognize t (Φ2 s) := recog_ok (pp_of hs) h
