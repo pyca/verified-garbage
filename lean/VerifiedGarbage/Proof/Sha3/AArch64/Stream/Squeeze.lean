@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Proof.Sha3.Contract
 public import VerifiedGarbage.Proof.Sha3.AArch64.Call
 public import VerifiedGarbage.Proof.Sha3.Stream
+import VerifiedGarbage.Proof.Framework.AArch64.StackScratch
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Sha3.Arith
 import VerifiedGarbage.Proof.Framework.AArch64.VectorCaller
@@ -15,7 +16,7 @@ import VerifiedGarbage.Proof.Framework.Contract
 
 The same structure as the x86-64 proof
 (`VG.Proof.Sha3.X86_64.Stream.Squeeze`), inside the frame that saves `x30`
-(`WP.frameReg`).
+(`WP.saving`).
 -/
 
 @[expose] public section
@@ -488,7 +489,7 @@ theorem correct (v : Permutation) {s₀ : State} (hp : SPre s₀) (hs : Stack s�
   have hpi : SPre (inner s₀) := ⟨hp.rd, hp.wr, hp.st_o, hp.st_c, hp.o_c, hp.rate_mem, hp.pos_le,
     sp_inner hs.sp48, a, b, c⟩
   have e : stateAt (inner s₀).mem (stp s₀) = stateAt s₀.mem (stp s₀) := write_frame_state hst
-  refine WP.frameReg (hn := by have := v.squeezeMain_depth; omega) (by omega_using [hs.sp48]) (fun R hR => ?_)
+  refine WP.saving (hn := by have := v.squeezeMain_depth; omega) (by omega_using [hs.sp48]) (fun R hR => ?_)
     (WP.mono ((correctMain v) hpi) fun s' ⟨hk, hsp, hv, hpost⟩ mm u f => ?_)
   · rw [hp.wr] at hR
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hR
