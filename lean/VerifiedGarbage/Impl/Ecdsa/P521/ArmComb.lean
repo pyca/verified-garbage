@@ -27,7 +27,7 @@ def p521CombWith (u : Bool) : TCombCfg :=
   let c := VG.Impl.Ecdsa.Arm.p521With u
   { L := c.ladderCfg, F := c.SP, w := 6, J := 29, tsym := "VG_P521_HCOMB"
     start := (0, 0), one := c.R % c.C.p, zero := c.sl VG.Impl.Ecdsa.Arm.ZERO,
-    neg := c.sl VG.Impl.Ecdsa.Arm.DX, u := u, qBase := c.sl VG.Impl.Ecdsa.Arm.TX, xyzz := true }
+    neg := c.sl VG.Impl.Ecdsa.Arm.DX, u := u, qBase := c.sl VG.Impl.Ecdsa.Arm.TX, xyzz := true, rsel := true }
 
 def p521Comb : TCombCfg := p521CombWith false
 
