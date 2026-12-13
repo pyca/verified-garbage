@@ -17,8 +17,9 @@ round takes it): a header of 32 words, then arrays of `w + 2` words, `w`
 set for each modulus. The arguments and the candidate's state are in header
 words that neither the working space nor the round changes; the
 callee-saved registers and `ra`, which the round's call writes, are saved
-in the last 104 bytes of `scratch` (and restored on exit, so that only the
-save area says what the calling convention keeps), and `s6`
+in the last 112 bytes of `scratch` (and restored on exit, so that only the
+save area says what the calling convention keeps), whose last word holds
+the return address of `vg_ffdh_phase_run` while it runs, and `s6`
 keeps `scratch` throughout (as `Env`, the working space of the Miller–Rabin
 proofs, has it). In the steps of `Spec.Ffdh.sievedParameterCandidate`:
 
@@ -41,6 +42,10 @@ proofs, has it). In the steps of `Spec.Ffdh.sievedParameterCandidate`:
    of passing ones with 1; the result is 0 when `rand` runs out. p is loaded
    again from the start of `rand` for each of its tests, q halved again from
    it, and p written to `out` when it passes.
+
+The three tests share their Montgomery constants, exponent and witnesses
+as one internal function, `vg_ffdh_phase_run` (`phaseRun`), which keeps its
+return address in the save area's last word around its own calls.
 
 `used` is written at the end: the octets read, or 0 for the result 0.
 Every value is public: the code branches on the tape's contents.
@@ -69,8 +74,9 @@ def hGen : Nat := 16
 uses, free during the shape's checks). -/
 def hTrialN : Nat := 26
 
-/-- The bytes of the save area, at the end of `scratch`. -/
-def saveBytes : Nat := 104
+/-- The bytes of the save area, at the end of `scratch`: the 13 registers
+saved, then `vg_ffdh_phase_run`'s return address. -/
+def saveBytes : Nat := 112
 
 /-- The registers saved: the callee-saved ones, then `ra`. -/
 def saved (i : Nat) : Reg := [.s0, .s1, .s2, .s3, .s4, .s5, .s6, .s7, .s8, .s9, .s10, .s11, .ra].getD i .s0
@@ -82,14 +88,14 @@ before the end of `scratch`) at `t4`; the registers saved there; then
 `s6 := scratch` and the arguments in the header, `used := out_len`, the
 generator zero-extended. -/
 def entry : List Instr :=
-  [.addSp .t3 0, .load .d .t3 .t3 0, .shift .sll .d .t4 .t3 3, .add .t4 .a7 .t4, .addi .t4 .t4 (-104)] ++
+  [.addSp .t3 0, .load .d .t3 .t3 0, .shift .sll .d .t4 .t3 3, .add .t4 .a7 .t4, .addi .t4 .t4 (-112)] ++
   (List.range 13).map (fun i => .store .d (saved i) .t4 (8 * i)) ++
   [.addi .s6 .a7 0, sth .t3 hWsLen, sth .a0 hOut, sth .a1 hLen, sth .a1 hUsed, sth .a2 hUsedP, sth .a3 hBits,
     .shift .sll .d .a4 .a4 32, .shift .srl .d .a4 .a4 32, sth .a4 hGen, sth .a5 hRand, sth .a6 hRandLen]
 
 /-- The registers back from the save area, through `t3`. -/
 def exit : List Instr :=
-  [ldh .t3 hWsLen, .shift .sll .d .t3 .t3 3, .add .t3 .s6 .t3, .addi .t3 .t3 (-104)] ++
+  [ldh .t3 hWsLen, .shift .sll .d .t3 .t3 3, .add .t3 .s6 .t3, .addi .t3 .t3 (-112)] ++
     (List.range 13).map (fun i => .load .d (saved i) .t3 (8 * i))
 
 /-- `out`'s `out_len` octets := 0. -/
@@ -165,10 +171,26 @@ def halveQ : Prog isa :=
         .load .d .t5 .a7 0, .logicImm .and .t5 .t5 1, .logicImm .xor .t5 .t5 1, .logic .or .t4 .t4 .t5,
         sth .t4 hBad]))
 
+/-- The save area's last word's address in `t3`, 8 bytes before the end of
+`scratch`. -/
+def lrAddr : List Instr := [ldh .t3 hWsLen, .shift .sll .d .t3 .t3 3, .add .t3 .s6 .t3, .addi .t3 .t3 (-8)]
+
+/-- `vg_ffdh_phase_run`'s code: `t0 := w` (which the call does not keep) and
+its return address into the save area's last word; the Montgomery
+constants and Miller–Rabin's exponent (`montPrep`) and the witnesses
+(`millerRabin`), whose calls write `ra`; then `ra` back. -/
+def phaseBody (name : String) (roundCode : Prog isa) : Prog isa :=
+  .seq (.block [ldh .t0 hW]) (.seq (.block lrAddr) (.seq (.block [.store .d .ra .t3 0])
+    (.seq (.seq montPrep (millerRabin name roundCode)) (.seq (.block lrAddr) (.block [.load .d .ra .t3 0])))))
+
+/-- A test once its working space is set, as the function `pname`
+(`vg_ffdh_phase_run`), which the three tests share. -/
+def phaseRun (pname name : String) (roundCode : Prog isa) : Prog isa := .call pname (phaseBody name roundCode)
+
 /-- The test of q (in array 0) or of p (loaded again), its witness count
 `hChecks` changed by `adjust` once the working space is set. -/
-def test (q : Bool) (adjust : Prog isa) (name : String) (roundCode : Prog isa) : Prog isa :=
-  .seq (phase q) (.seq (if q then .block [] else shapeP) (.seq adjust (.seq montPrep (millerRabin name roundCode))))
+def test (q : Bool) (adjust : Prog isa) (pname name : String) (roundCode : Prog isa) : Prog isa :=
+  .seq (phase q) (.seq (if q then .block [] else shapeP) (.seq adjust (phaseRun pname name roundCode)))
 
 /-- p's first witness alone: `hChecks := 1`. -/
 def firstCheck : Prog isa := .block [.li .t3 1, sth .t3 hChecks]
@@ -195,39 +217,39 @@ def qResult : Prog isa :=
   .seq (.block [ldh .t3 hStat]) (.ite (.zero .t3) (.block (finish 0)) (.block (finish 2)))
 
 /-- After q passed: p's other witnesses. -/
-def testRest (name : String) (roundCode : Prog isa) : Prog isa :=
-  .seq (test false restChecks name roundCode) pResult
+def testRest (pname name : String) (roundCode : Prog isa) : Prog isa :=
+  .seq (test false restChecks pname name roundCode) pResult
 
 /-- After p's first witness passed: q from p in array 0, and its test. -/
-def testQ (name : String) (roundCode : Prog isa) : Prog isa :=
-  .seq halveQ (.seq (test true (.block []) name roundCode) (.seq (.block [ldh .t3 hStat, .addi .t3 .t3 (-1)])
-    (.ite (.zero .t3) (testRest name roundCode) qResult)))
+def testQ (pname name : String) (roundCode : Prog isa) : Prog isa :=
+  .seq halveQ (.seq (test true (.block []) pname name roundCode) (.seq (.block [ldh .t3 hStat, .addi .t3 .t3 (-1)])
+    (.ite (.zero .t3) (testRest pname name roundCode) qResult)))
 
 /-- The tests, once the shape passed: one witness of p, then all of q's,
 then p's others (`Spec.Ffdh.screenedParameterWitnesses`). -/
-def tests (name : String) (roundCode : Prog isa) : Prog isa :=
-  .seq (test false firstCheck name roundCode) (.seq (.block [ldh .t3 hStat, .addi .t3 .t3 (-1)])
-    (.ite (.zero .t3) (testQ name roundCode) qResult))
+def tests (pname name : String) (roundCode : Prog isa) : Prog isa :=
+  .seq (test false firstCheck pname name roundCode) (.seq (.block [ldh .t3 hStat, .addi .t3 .t3 (-1)])
+    (.ite (.zero .t3) (testQ pname name roundCode) qResult))
 
 /-- After p's trial division passed: q from p, its oddness and its trial
 division, and the tests. -/
-def mainQ (name : String) (roundCode : Prog isa) : Prog isa :=
+def mainQ (pname name : String) (roundCode : Prog isa) : Prog isa :=
   .seq halveQ (.seq trialSieve (.seq (.block [ldh .t3 hBad])
-    (.ite (.zero .t3) (tests name roundCode) (.block (finish 2)))))
+    (.ite (.zero .t3) (tests pname name roundCode) (.block (finish 2)))))
 
 /-- Once `rand` holds the candidate's octets: p, its congruence, rejected
 before any other check (most candidates fail it), its trial division, and
 `mainQ`. -/
-def main (name : String) (roundCode : Prog isa) : Prog isa :=
+def main (pname name : String) (roundCode : Prog isa) : Prog isa :=
   .seq (phase false) (.seq shapeP (.seq residue (.seq (.block [ldh .t3 hBad])
     (.ite (.zero .t3)
       (.seq trialSieve (.seq (.block [ldh .t3 hBad])
-        (.ite (.zero .t3) (mainQ name roundCode) (.block (finish 2)))))
+        (.ite (.zero .t3) (mainQ pname name roundCode) (.block (finish 2)))))
       (.block (finish 2))))))
 
 /-- `vg_ffdh_parameter_candidate_sieved`. -/
-def code (name : String) (roundCode : Prog isa) : Prog isa :=
+def code (pname name : String) (roundCode : Prog isa) : Prog isa :=
   .seq (.block entry) (.seq zeroOut (.seq (.block ([ldh .t3 hRandLen, ldh .t4 hLen] ++ geFlag .t5 .t3 .t4))
-    (.seq (.ite (.zero .t5) (.block (finish 0)) (main name roundCode)) (.block exit))))
+    (.seq (.ite (.zero .t5) (.block (finish 0)) (main pname name roundCode)) (.block exit))))
 
 end VG.Impl.Ffdh.RISCV64.ParameterCandidate

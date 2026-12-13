@@ -66,10 +66,10 @@ def cachedKeySearchBody : Prog isa :=
 def cachedKeySearch : Prog isa := scrubAll 32 64 cachedKeySearchBody
 
 /-- The parameter search with the round `round`, calling
-`vg_ffdh_parameter_candidate_sieved`. -/
+`vg_ffdh_parameter_candidate_sieved`, whose tests call `vg_ffdh_phase_run`. -/
 def sievedParameterSearchBody (suffix : String) (round : Prog isa) : Prog isa :=
   Generation.Search.code (.call ("vg_ffdh_parameter_candidate_sieved" ++ suffix)
-    (ParameterCandidate.code ("vg_miller_rabin_round" ++ suffix) round))
+    (ParameterCandidate.code ("vg_ffdh_phase_run" ++ suffix) ("vg_miller_rabin_round" ++ suffix) round))
 
 /-- `vg_ffdh_generate_parameters`. -/
 def sievedParameterSearch (suffix : String) (round : Prog isa) : Prog isa :=

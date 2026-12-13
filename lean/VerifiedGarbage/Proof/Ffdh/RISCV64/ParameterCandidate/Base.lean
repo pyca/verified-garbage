@@ -147,6 +147,9 @@ structure PP where
   sp : Addr
   /-- The save area's words on entry: the callee-saved registers and `ra`. -/
   sv : Nat → BitVec 64
+  /-- While the candidate calls `vg_ffdh_phase_run`, its return address, in
+  the save area's last word. -/
+  lr : Option (BitVec 64)
 
 /-- `out_len`. -/
 abbrev PP.L (p : PP) : Nat := (p.bits + 7) / 8
@@ -281,6 +284,7 @@ structure St (p : PP) (s : State) : Prop where
   sp16 : p.sp.toNat % 16 = 0
   stkB : (stk p.sp).Disjoint ⟨p.B, p.Z⟩
   save : ∀ i < 13, word s.mem p.B (8 * p.n - saveBytes + 8 * i) = p.sv i
+  lr : ∀ v, p.lr = some v → word s.mem p.B (8 * p.n - 8) = v
 
 theorem mutR_le {p : PP} (h : Dims p) : ∀ r ∈ mutR p.n, r.1 + r.2 ≤ p.Z := by
   have := h.n
@@ -305,6 +309,11 @@ theorem St.step {p : PP} {s t : State} {regs : List Reg} (h : St p s) (hf : Frm 
   save := fun i hi => by
     have := h.dims.n; have := h.dims.n'; have := h.dims.b1
     refine (hf.word_eq (fun r hr => .inr ?_) (by simp only [saveBytes]; omega_arith)).trans (h.save i hi)
+    simp only [mutR, List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl | rfl | rfl <;> dsimp only <;> simp only [saveBytes, PP.L] at * <;> omega_arith
+  lr := fun v hv => by
+    have := h.dims.n; have := h.dims.n'; have := h.dims.b1
+    refine (hf.word_eq (fun r hr => .inr ?_) (by omega_arith)).trans (h.lr v hv)
     simp only [mutR, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl <;> dsimp only <;> simp only [saveBytes, PP.L] at * <;> omega_arith
 
@@ -600,13 +609,13 @@ open VG.Proof.MillerRabin.RISCV64 (shl3_ofNat)
 /-! ## The entry -/
 
 theorem entryA_ok {s : State} {B : Addr} {n : Nat} (h7 : s.gpr .a7 = B) (hn : stackArg s 0 = BitVec.ofNat 64 n)
-    (hargs : InRegions (s.rd ++ s.wr) (stackArgAddr s 0) 8) (hal : s.sp.toNat % 8 = 0) (h80 : 104 ≤ 8 * n) :
+    (hargs : InRegions (s.rd ++ s.wr) (stackArgAddr s 0) 8) (hal : s.sp.toNat % 8 = 0) (h80 : 112 ≤ 8 * n) :
     WP isa (.block [.addSp .t3 0, .load .d .t3 .t3 0, .shift .sll .d .t4 .t3 3, .add .t4 .a7 .t4,
-      .addi .t4 .t4 (-104)]) s fun t =>
-      (t.gpr .t4 = off B (8 * n - 104) ∧ t.gpr .t3 = BitVec.ofNat 64 n ∧ t.mem = s.mem) ∧ Keep [.t3, .t4] s t := by
+      .addi .t4 .t4 (-112)]) s fun t =>
+      (t.gpr .t4 = off B (8 * n - 112) ∧ t.gpr .t3 = BitVec.ofNat 64 n ∧ t.mem = s.mem) ∧ Keep [.t3, .t4] s t := by
   refine WP.keep _ ?_ (by rfl) (by rfl)
   simp only [stackArgAddr, stackArg, Nat.mul_zero, BitVec.add_zero] at hargs hn
-  have e1 : B + BitVec.ofNat 64 (8 * n) - BitVec.ofNat 64 104 = off B (8 * n - 104) :=
+  have e1 : B + BitVec.ofNat 64 (8 * n) - BitVec.ofNat 64 112 = off B (8 * n - 112) :=
     VG.Offset.add_ofNat_sub B h80
   brun [exec_addSp (show 0 < 2048 by decide), BitVec.add_zero, add_ofNat_zero, hargs, hn, hal, h7, shl3_ofNat, e1]
 
@@ -616,22 +625,22 @@ structure SV (B : Addr) (n : Nat) (s₀ : State) (k : Nat) (s : State) : Prop wh
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
   sp : s.sp = s₀.sp
-  out : Outside B (8 * n - 104) 104 s₀.mem s.mem
-  saved : ∀ i < k, word s.mem B (8 * n - 104 + 8 * i) = s₀.gpr (saved i)
+  out : Outside B (8 * n - 112) 112 s₀.mem s.mem
+  saved : ∀ i < k, word s.mem B (8 * n - 112 + 8 * i) = s₀.gpr (saved i)
 
-theorem save_step {B : Addr} {n : Nat} {s₀ : State} (h4 : s₀.gpr .t4 = off B (8 * n - 104))
-    (h80 : 104 ≤ 8 * n) (hn : 8 * n ≤ 2 ^ 64)
-    (hin : ∀ i < 13, InRegions s₀.wr (off B (8 * n - 104 + 8 * i)) 8)
-    (hal : ∀ i < 13, (off B (8 * n - 104 + 8 * i)).toNat % 8 = 0) {k : Nat} (hk : k < 13) {s : State}
+theorem save_step {B : Addr} {n : Nat} {s₀ : State} (h4 : s₀.gpr .t4 = off B (8 * n - 112))
+    (h80 : 112 ≤ 8 * n) (hn : 8 * n ≤ 2 ^ 64)
+    (hin : ∀ i < 13, InRegions s₀.wr (off B (8 * n - 112 + 8 * i)) 8)
+    (hal : ∀ i < 13, (off B (8 * n - 112 + 8 * i)).toNat % 8 = 0) {k : Nat} (hk : k < 13) {s : State}
     (h : SV B n s₀ k s) : WP isa (.block [.store .d (saved k) .t4 (8 * k)]) s (SV B n s₀ (k + 1)) := by
-  have hw : s.gpr .t4 = off B (8 * n - 104) := by rw [h.gpr, h4]
+  have hw : s.gpr .t4 = off B (8 * n - 112) := by rw [h.gpr, h4]
   have hout : InRegions s.wr (s.gpr .t4 + BitVec.ofNat 64 (8 * k)) 8 := by
     rw [h.wr, hw, off_add]; exact hin k hk
   have ha : (s.gpr .t4 + BitVec.ofNat 64 (8 * k)).toNat % 8 = 0 := by rw [hw, off_add]; exact hal k hk
   apply WP.of_runBlock
   simp only [runBlock_cons, runStep_some, runBlock_nil,
     exec_store_d (show 8 * k < 2048 by omega) ha hout, Option.some.injEq, exists_eq_left', hw, off_add]
-  have hW := writeW_outside s.mem B (d := 8 * n - 104 + 8 * k) (s.gpr (saved k)) (by omega)
+  have hW := writeW_outside s.mem B (d := 8 * n - 112 + 8 * k) (s.gpr (saved k)) (by omega)
   refine ⟨h.gpr, h.rd, h.wr, h.sp, h.out.trans (hW.mono (by omega) (by omega)), fun i hi => ?_⟩
   rcases Nat.lt_succ_iff_lt_or_eq.mp hi with hi | rfl
   · simp only [word, off]
@@ -639,10 +648,10 @@ theorem save_step {B : Addr} {n : Nat} {s₀ : State} (h4 : s₀.gpr .t4 = off B
     exact h.saved i hi
   · simp only [word, off]; rw [Mem.readW_writeW_self64, h.gpr]
 
-theorem saves_ok {B : Addr} {n : Nat} {s₀ : State} (h4 : s₀.gpr .t4 = off B (8 * n - 104))
-    (h80 : 104 ≤ 8 * n) (hn : 8 * n ≤ 2 ^ 64)
-    (hin : ∀ i < 13, InRegions s₀.wr (off B (8 * n - 104 + 8 * i)) 8)
-    (hal : ∀ i < 13, (off B (8 * n - 104 + 8 * i)).toNat % 8 = 0) :
+theorem saves_ok {B : Addr} {n : Nat} {s₀ : State} (h4 : s₀.gpr .t4 = off B (8 * n - 112))
+    (h80 : 112 ≤ 8 * n) (hn : 8 * n ≤ 2 ^ 64)
+    (hin : ∀ i < 13, InRegions s₀.wr (off B (8 * n - 112 + 8 * i)) 8)
+    (hal : ∀ i < 13, (off B (8 * n - 112 + 8 * i)).toNat % 8 = 0) :
     WP isa (.block ((List.range 13).map fun i => .store .d (saved i) .t4 (8 * i))) s₀ (SV B n s₀ 13) := by
   rw [List.map_eq_flatMap]
   exact wp_range_flatMap (M := isa) (SV B n s₀) (fun k s hk h => save_step h4 h80 hn hin hal hk h) 13
@@ -954,14 +963,14 @@ theorem pEnd {C : Nat} {p : PP} {s : State} {c u : Nat} (h : St p s) (hp : Ph p 
 /-! ## The exit -/
 
 theorem exitA_ok {p : PP} {t : State} (h : ESt p t) :
-    WP isa (.block [ldh .t3 hWsLen, .shift .sll .d .t3 .t3 3, .add .t3 .s6 .t3, .addi .t3 .t3 (-104)]) t fun u =>
-      (u.gpr .t3 = off p.B (8 * p.n - 104) ∧ u.mem = t.mem) ∧ Keep [.t3] t u := by
+    WP isa (.block [ldh .t3 hWsLen, .shift .sll .d .t3 .t3 3, .add .t3 .s6 .t3, .addi .t3 .t3 (-112)]) t fun u =>
+      (u.gpr .t3 = off p.B (8 * p.n - 112) ∧ u.mem = t.mem) ∧ Keep [.t3] t u := by
   have hdn := h.dims.n
   have hb := h.dims.b1
   have hLe : p.L = (p.bits + 7) / 8 := rfl
-  have h80 : 104 ≤ 8 * p.n := by omega_arith
+  have h80 : 112 ≤ 8 * p.n := by omega_arith
   have hZe : p.Z = 8 * p.n := rfl
-  have e1 : p.B + BitVec.ofNat 64 (8 * p.n) - BitVec.ofNat 64 104 = off p.B (8 * p.n - 104) :=
+  have e1 : p.B + BitVec.ofNat 64 (8 * p.n) - BitVec.ofNat 64 112 = off p.B (8 * p.n - 112) :=
     VG.Offset.add_ofNat_sub p.B h80
   have l0 : InRegions (t.rd ++ t.wr) p.B 8 := by simpa using h.scr.ld (d := 0) (n := 8) (by omega_arith)
   have a0 : p.B.toNat % 8 = 0 := h.scr.al
@@ -1021,17 +1030,17 @@ theorem exit_ok {p : PP} {t : State} (h : ESt p t) :
   unfold exit
   rw [List.map_eq_flatMap, WP.block_append_iff]
   refine WP.mono (WP.rdwr (exitA_ok h)) fun sB ⟨⟨⟨b3, bm⟩, kb⟩, _, _, bsp⟩ => ?_
-  have e : ∀ i, off (off p.B (8 * p.n - 104)) (8 * i) = off p.B (8 * p.n - 104 + 8 * i) := fun i => by
+  have e : ∀ i, off (off p.B (8 * p.n - 112)) (8 * i) = off p.B (8 * p.n - 112 + 8 * i) := fun i => by
     simp only [off, BitVec.add_assoc, BitVec.ofNat_add]
   have hs : Scr sB p.B p.Z := h.scr.congr kb.2.2
-  have hin : ∀ i < 13, InRegions (sB.rd ++ sB.wr) (off (off p.B (8 * p.n - 104)) (8 * i)) 8 := fun i hi => by
+  have hin : ∀ i < 13, InRegions (sB.rd ++ sB.wr) (off (off p.B (8 * p.n - 112)) (8 * i)) 8 := fun i hi => by
     rw [e]; exact hs.ld (by omega_arith)
-  have hal : ∀ i < 13, (off (off p.B (8 * p.n - 104)) (8 * i)).toNat % 8 = 0 := fun i hi => by
+  have hal : ∀ i < 13, (off (off p.B (8 * p.n - 112)) (8 * i)).toNat % 8 = 0 := fun i hi => by
     rw [e]; exact hs.al8 (by omega_arith) (by omega_arith)
-  have hv : ∀ i < 13, sB.mem.readW (off (off p.B (8 * p.n - 104)) (8 * i)) 64 = p.sv i := fun i hi => by
+  have hv : ∀ i < 13, sB.mem.readW (off (off p.B (8 * p.n - 112)) (8 * i)) 64 = p.sv i := fun i hi => by
     rw [bm, e]
     exact h.save i (by omega_arith)
-  refine WP.mono (WP.rdwr (wp_range_flatMap (M := isa) (XI sB (off p.B (8 * p.n - 104)) p.sv)
+  refine WP.mono (WP.rdwr (wp_range_flatMap (M := isa) (XI sB (off p.B (8 * p.n - 112)) p.sv)
     (fun k s hk hs => restore_step sB hin hal hv hk hs) 13 (Nat.le_refl _) sB
     ⟨b3, fun _ h => absurd h (by omega_arith), fun _ _ => rfl, rfl, rfl, rfl, rfl⟩)) fun u ⟨hu, _, _, usp⟩ => ?_
   refine ⟨hu.restored, by rw [hu.mem, bm], ?_, fun r h3 hs => by rw [hu.others r hs, kb.gpr (by simpa using h3)]⟩
@@ -1051,6 +1060,7 @@ def ppOf (s : State) : PP where
   r := pcRand s
   sp := s.sp
   sv i := s.gpr (saved i)
+  lr := none
 
 /-- Memory kept outside a region. -/
 theorem out_word {O B : Addr} {L Z : Nat} {m m' : Mem} (hd : (⟨O, L⟩ : Region).Disjoint ⟨B, Z⟩)
@@ -1072,7 +1082,7 @@ theorem front_ok (s : State) (h : pcPre s) :
     nwR, nwS, alU, alS, hb1, hb2, hL, hg, hsw, -⟩ := h
   simp only [Spec.Rsa.scratchWords] at hsw
   have hn : stackArg s 0 = BitVec.ofNat 64 (stackArg s 0).toNat := (ofNat_toNat64 _).symm
-  have h80 : 104 ≤ 8 * (stackArg s 0).toNat := by omega_arith
+  have h80 : 112 ≤ 8 * (stackArg s 0).toNat := by omega_arith
   have hscr : Scr s (s.gpr .a7) (8 * (stackArg s 0).toNat) :=
     Scr.of_mem (by rw [hwr, Nat.mul_comm]; simp) (by omega_arith) alS
   have hargs : InRegions (s.rd ++ s.wr) (stackArgAddr s 0) 8 :=
@@ -1125,8 +1135,8 @@ theorem front_ok (s : State) (h : pcPre s) :
   have sav : ∀ i < 13, word t.mem (s.gpr .a7) (8 * (stackArg s 0).toNat - saveBytes + 8 * i) = (ppOf s).sv i := by
     intro i hi
     simp only [saveBytes]
-    rw [show word t.mem (s.gpr .a7) (8 * (stackArg s 0).toNat - 104 + 8 * i) =
-        word t₁.mem (s.gpr .a7) (8 * (stackArg s 0).toNat - 104 + 8 * i) from wsW _ (by omega_arith), cm,
+    rw [show word t.mem (s.gpr .a7) (8 * (stackArg s 0).toNat - 112 + 8 * i) =
+        word t₁.mem (s.gpr .a7) (8 * (stackArg s 0).toNat - 112 + 8 * i) from wsW _ (by omega_arith), cm,
       (hdrW_frm _ _ _ _ _ _ _ _ _ _).word_eq (fun r hr => by rw [List.mem_singleton.mp hr]; exact .inr (by omega_arith))
         (by omega_arith), hS.saved i hi, ka.gpr (saved_notin i hi)]
     rfl
@@ -1154,7 +1164,7 @@ theorem front_ok (s : State) (h : pcPre s) :
       by show (pcRand s).length < 2 ^ 64; rw [hlen]; exact (s.gpr .a6).isLt⟩,
     by rw [hwrt, hwr]; simp [ppOf, PP.Z, Nat.mul_comm], hspt, hsp, hsp16,
     by show (below s.sp 96).Disjoint ⟨s.gpr .a7, 8 * (stackArg s 0).toNat⟩; rw [Nat.mul_comm]; exact qS,
-    sav⟩,
+    sav, fun _ hv => by cases hv⟩,
     (hd (d := 152) (by decide)).trans (w152.trans ((gS .a1 (by decide)).trans (by rw [← hLe, ofNat_toNat64]))),
     fr, by rw [kz.2.1, kc.2.1, hS.rd, ka.2.1]⟩
   · rw [kz.2.1, kc.2.1, hS.rd, ka.2.1, hrd]
