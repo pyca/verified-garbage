@@ -5,7 +5,6 @@ public import VerifiedGarbage.Proof.MlDsa.X86_64.Verify.Prims
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Verify.Instrs
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Message.VerifyCall
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Verify.Encoded
-import VerifiedGarbage.Proof.MlDsa.X86_64.Verify.Verified
 import VerifiedGarbage.Proof.MlDsa.X86_64.Verify.Correct
 import VerifiedGarbage.Proof.MlKem.X86_64.KCall
 import VerifiedGarbage.Proof.Sha3.X86_64.Instances

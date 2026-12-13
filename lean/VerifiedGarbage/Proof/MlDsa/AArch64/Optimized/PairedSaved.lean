@@ -21,7 +21,6 @@ import Mathlib.Tactic.FinCases
 import Mathlib.Data.Fintype.Fin
 import VerifiedGarbage.Proof.Framework.PlainSimp
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.PairedFirstMemory
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.PairedFinalLoad
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.Representation
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ProductLoad
 import VerifiedGarbage.Proof.MlDsa.AArch64.Arith.Neon.Mem

@@ -15,7 +15,6 @@ public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.PairedFinalMemory
 public import VerifiedGarbage.Proof.MlDsa.Round.Ones
 import VerifiedGarbage.Proof.MlKem.AArch64.Common
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.PairedSaved
-import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ProductMemoryCorrect
 import VerifiedGarbage.Proof.MlDsa.Verify.Mem
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.PairedFirstMemory
@@ -53,7 +52,6 @@ public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedResponseState
 import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedZCheck
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ProductLoad
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.Residue
-import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResponseZ
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.Butterfly
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResponseMath
 public import VerifiedGarbage.Proof.Framework.PowLit

@@ -5,7 +5,6 @@ public import VerifiedGarbage.Proof.MlKem.AArch64.Optimized.TableApart
 import VerifiedGarbage.Proof.Framework.AArch64.Syms
 import VerifiedGarbage.Proof.Framework.Offset
 public import VerifiedGarbage.Proof.MlKem.AArch64.KemCommon
-public import VerifiedGarbage.Proof.MlKem.AArch64.Paired.Last
 public import VerifiedGarbage.Proof.MlKem.AArch64.Hybrid.Correct
 public import VerifiedGarbage.Proof.MlKem.AArch64.Optimized.DotSpec
 public import VerifiedGarbage.Impl.MlKem.AArch64.Kem16
