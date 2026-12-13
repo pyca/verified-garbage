@@ -313,7 +313,9 @@ SHARD_SECONDS = 14 * 60
 # longer build: on the C910 (riscv64), shards of 14 estimated minutes took
 # 17-19 minutes and more to measure (each run sets its benchmark up again,
 # RSA keys among them), after 5 minutes of building and 5 of listing the
-# groups (which sets every benchmark up), and most passed the timeout.
+# groups (which sets every benchmark up), and most passed the timeout; of 8
+# estimated minutes, the jobs that finished took 21-29 minutes, with up to
+# 15 minutes of measuring and 4-6 of listing, while many ran at once.
 SHARD_SECONDS_OF = {"riscv64": 8 * 60}
 
 # The jobs a workflow's matrix may have (GitHub's limit).
