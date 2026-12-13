@@ -857,21 +857,25 @@ def mulPFn : String := s!"vg_{c.mulCurve}_mul_p"
 /-- The name of `mulFnW`'s additions' function, `vg_<curve>_add0`. -/
 def mulAddFn : String := s!"vg_{c.mulCurve}_add0"
 
+/-- The name of `mulFnW`'s doublings' function, `vg_<curve>_dbl0`. -/
+def mulDblFn : String := s!"vg_{c.mulCurve}_dbl0"
+
 /-- `vg_<curve>_mul`'s body with windows: `Q` (in `R`'s first two slots)
 copied to `ACC` and `EM`, `k + offset J` and its bits (`winPrep`), then
 `R = [k]Q` by `window0`, with `3 b R mod p` put in `neg` before each
-addition. -/
+addition and each iteration's doublings. -/
 def mulBodyW : Prog isa :=
   .seq (.block (copy c.n (c.sl ACC) (c.sl RX) ++ copy c.n (c.sl EM) (c.sl RY))) <|
   .seq (c.winPrep (c.sl K)) <|
   WinCfg.window0 c.mulWinCfg (c.mont (3 * c.C.b)) (some c.mulPFn)
 
-/-- `mulBodyW` with its additions calls of `vg_<curve>_add0` (`window0F`):
-the code `vg_<curve>_mul` runs. -/
+/-- `mulBodyW` with its additions calls of `vg_<curve>_add0` and its
+doublings calls of `vg_<curve>_dbl0` (`window0F`): the code `vg_<curve>_mul`
+runs. -/
 def mulBodyWF : Prog isa :=
   .seq (.block (copy c.n (c.sl ACC) (c.sl RX) ++ copy c.n (c.sl EM) (c.sl RY))) <|
   .seq (c.winPrep (c.sl K)) <|
-  WinCfg.window0F c.mulWinCfg (c.mont (3 * c.C.b)) (some c.mulPFn) c.mulAddFn
+  WinCfg.window0F c.mulWinCfg (c.mont (3 * c.C.b)) (some c.mulPFn) c.mulAddFn c.mulDblFn
 
 /-- Where `mulFnW` keeps the callee-saved registers: the table of `k`'s bits,
 which the window method does not use (its selection writes `xmm0`–`xmm5`,
@@ -886,8 +890,9 @@ def mulFnWP : Prog isa :=
   .block (c.mulWinSaved.map fun p => .mov p.1 (.mem { base := .rdi, disp := p.2 }))
 
 /-- `vg_<curve>_mul` with windows: `mulFnWP` with its additions calls of
-`vg_<curve>_add0` (`mulBodyWF`); inlined at every depth, it is `mulFnWP`
-with its products inlined. -/
+`vg_<curve>_add0` and its doublings calls of `vg_<curve>_dbl0`
+(`mulBodyWF`); inlined at every depth, it is `mulFnWP` with its products
+inlined. -/
 def mulFnW : Prog isa :=
   .seq (.block (c.mulWinSaved.map fun p => .store { base := .rdi, disp := p.2 } p.1)) <|
   .seq c.mulBodyWF <|

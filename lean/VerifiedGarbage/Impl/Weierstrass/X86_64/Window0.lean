@@ -13,8 +13,9 @@ loop, but
   ones for `a = 0` (`rcb0`, Algorithm 7 of Renes, Costello and Batina), with
   `3 b R mod p` put in the slot of `-y` (`neg`) before each: `D = R + E`,
   the table's with `P` copied to `R`;
-* the four doublings of each iteration are the Jacobian doubling for
-  `a = 0` (`dblJ0`, dbl-2009-l);
+* the four doublings of each iteration are the complete doubling for
+  `a = 0` (`dbl0`, Algorithm 9), `D = 2 R` copied back to `R`, with
+  `3 b R mod p` put in `neg` once before them;
 * the products of the doublings and the additions are calls of the
   function `cold`, if any (`coldFB`), so that the code of a product is
   written once.
@@ -52,27 +53,29 @@ def build0 (b3 : Nat) (cold : Option String) : Prog isa :=
   .seq (.block (copyPt K.M.n (K.tblPt 1) K.P ++ copyPt K.M.n K.E K.P ++ [.mov32 .rbx (.imm 7)]))
     (.loop (buildStep0 K b3 cold) .ne)
 
-/-- A pair of Jacobian doublings for `a = 0`, as `jacPairA`. -/
-def jacPair0 (cold : Option String) : Prog isa :=
-  .seq (coldFB cold K.M (dblJ0 K.S K.E K.D)) <|
-  .seq (coldFB cold K.M (dblJ0 K.S K.D K.E)) <|
+/-- `D = 2 R` by Algorithm 9, `3 b R mod p` in `neg`, its products calls of
+`cold`, if any. -/
+def dbl0D (cold : Option String) : Prog isa :=
+  coldFB cold K.M (dbl0 { K.S with b3 := K.neg } K.R K.D)
+
+/-- A doubling of `quad0`'s loop: `R = 2 R` by `dbl` (into `D`, copied back),
+then a doubling of the count in the bits of `rbx` above `4096` consumed. -/
+def dblStep0 (dbl : Prog isa) : Prog isa :=
+  .seq (.seq dbl (.block (copyPt K.M.n K.R K.D))) <|
   .block [.alu .sub .rbx (.imm 4096), .alu .cmp .rbx (.imm 4096)]
 
-/-- `R = 16 R` but where it is `O`, as `jacA`, by `jacPair0`. -/
-def jac0 (cold : Option String) : Prog isa :=
-  .seq (coldFB cold K.M (toJ K.S K.R (zeroPt K) K.E)) <|
-  .seq (.block [.alu .add .rbx (.imm 8192)]) <|
-  .seq (.loop (jacPair0 K cold) .ae) <|
-  coldFB cold K.M (fromJ K.S K.E (zeroPt K) K.R)
-
-/-- `R = 16 R`. -/
-def quad0 (cold : Option String) : Prog isa := .seq (jac0 K cold) (.block (ySel K))
+/-- `R = 16 R`: `3 b R mod p` (`b3`) in `neg`, then four doublings by `dbl`,
+counted in the bits of `rbx` above `4096`. -/
+def quad0 (b3 : Nat) (dbl : Prog isa) : Prog isa :=
+  .seq (.block (setConst K.M.n K.neg b3)) <|
+  .seq (.block [.alu .add .rbx (.imm 16384)]) <|
+  .loop (dblStep0 K dbl) .ae
 
 /-- Iteration `j = rbx - 1`, as `stepA`: `R = 16 R + [d_j]P`, the addition
 `add0`, with `3 b R mod p` (`b3`) put in `neg` first. -/
 def step0 (b3 : Nat) (cold : Option String) : Prog isa :=
   .seq (.block [.alu .sub .rbx (.imm 1)]) <|
-  .seq (quad0 K cold) <|
+  .seq (quad0 K b3 (dbl0D K cold)) <|
   .seq (.block ((tc K).digit ++ select K)) <|
   .seq (.block (tc K).negY) <|
   .seq (.block (setConst K.M.n K.neg b3)) <|
@@ -86,9 +89,9 @@ def window0 (b3 : Nat) (cold : Option String) : Prog isa :=
 /-! ## The additions as calls
 
 `window0F` is `window0` with each addition `add0` a call of the function `fn`
-(its products calls of `cold`), so that its code is written once: the code
-with its calls inlined at every depth is `window0`'s with its products
-inlined. -/
+and each doubling `dbl0D` a call of the function `dfn` (their products calls
+of `cold`), so that their code is written once: the code with its calls
+inlined at every depth is `window0`'s with its products inlined. -/
 
 /-- `add0`, a call of `fn`. -/
 def add0F (cold : Option String) (fn : String) : Prog isa := .call fn (add0 K cold)
@@ -105,19 +108,19 @@ def build0F (b3 : Nat) (cold : Option String) (fn : String) : Prog isa :=
   .seq (.block (copyPt K.M.n (K.tblPt 1) K.P ++ copyPt K.M.n K.E K.P ++ [.mov32 .rbx (.imm 7)]))
     (.loop (buildStep0F K b3 cold fn) .ne)
 
-/-- `step0` with `add0F`. -/
-def step0F (b3 : Nat) (cold : Option String) (fn : String) : Prog isa :=
+/-- `step0` with `add0F`, and its doublings calls of `dfn`. -/
+def step0F (b3 : Nat) (cold : Option String) (fn dfn : String) : Prog isa :=
   .seq (.block [.alu .sub .rbx (.imm 1)]) <|
-  .seq (quad0 K cold) <|
+  .seq (quad0 K b3 (.call dfn (dbl0D K cold))) <|
   .seq (.block ((tc K).digit ++ select K)) <|
   .seq (.block (tc K).negY) <|
   .seq (.block (setConst K.M.n K.neg b3)) <|
   .seq (.seq (add0F K cold fn) (.block (copyPt K.M.n K.R K.D))) <|
   .block [.alu .test .rbx (.reg .rbx)]
 
-/-- `window0` with `add0F`. -/
-def window0F (b3 : Nat) (cold : Option String) (fn : String) : Prog isa :=
-  .seq (build0F K b3 cold fn) (.seq (.block (init K)) (.loop (step0F K b3 cold fn) .ne))
+/-- `window0` with `add0F`, and its doublings calls of `dfn`. -/
+def window0F (b3 : Nat) (cold : Option String) (fn dfn : String) : Prog isa :=
+  .seq (build0F K b3 cold fn) (.seq (.block (init K)) (.loop (step0F K b3 cold fn dfn) .ne))
 
 end WinCfg
 

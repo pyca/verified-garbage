@@ -18,15 +18,17 @@ import VerifiedGarbage.Proof.X25519.X86_64.Adx.SqrProd
 
 `WinCfg.window0` (`Impl/Weierstrass/X86_64/Window0.lean`) is
 `WinCfg.windowA` with the complete addition for `a = 0` (`rcb0`, Algorithm 7)
-in place of `rcb`, the Jacobian doubling for `a = 0` (`dblJ0`) in place of
-`dblJGen`, and its products calls of a function (`coldFB`). Its proof is
+in place of `rcb`, the complete doubling for `a = 0` (`dbl0`, Algorithm 9) in
+place of `dblJGen`, and its products calls of a function (`coldFB`). Its proof is
 `windowA_ok`'s (`WindowGeneral.lean`), with the lemmas that see the formulas
 copied here:
 
 * the additions (`rcb0C_ok`, `winAdd0N_ok`, `sumStep0N_ok`, `buildStep0_ok`)
   compute Algorithm 1 for `a = 0` (`rcbAdd0_eq`), which is the curve's
   addition where `a = 0` (`A0`);
-* the doublings (`jac0_ok`) keep `InvJ` by `InvJ.dbl0`, for `a = 0`;
+* the doublings (`dbl0C_ok`, `dblStep0_ok`, `quad0_ok`) compute Algorithm 1's
+  sum of a point and itself (`rcbDbl0_eq`), in projective coordinates
+  throughout, with `3 b R mod p` put in `neg` once before the four;
 * products that are calls are run inline, as `coldFB_ok` runs them
   (`winNC_ok`, `rcb0C_ok`).
 
@@ -49,16 +51,6 @@ local macro "rcb_sub" : tactic => `(tactic| plain_simp_names (
                    simp only [rcbR, WinCfg.zeroPt, List.cons_append, List.nil_append, List.mem_cons,
                      List.not_mem_nil, or_false] at hx ⊢
                    rcases hx with h | h | h | h | h | h | h | h <;> simp only [h, true_or, or_true]))
-
-/-- `dbl0F` doubles a Jacobian triple of a point of a curve with `a = 0`
-(`InvJ.dbl0`), for a triple equal to its result. -/
-theorem InvJ.dbl0' {C : Curve} (hC : Law C) (ha : A0 C) {X Y Z X' Y' Z' : Fe C} {Q : Point C}
-    (hQ : onCurve C Q = true) (h : InvJ C X Y Z Q) (e : (X', Y', Z') = dbl0F X Y Z) :
-    InvJ C X' Y' Z' (Spec.Weierstrass.add Q Q) := by
-  have h' := InvJ.dbl0 hC ha hQ h
-  simp only [Prod.ext_iff] at e
-  rw [e.1, e.2.1, e.2.2]
-  exact h'
 
 /-- `o = p + q` by Algorithm 7 (`a = 0`, with `3b` in `S.b3`), its products
 calls of `cold` if any: Algorithm 1 with `a = 0`. -/
@@ -686,199 +678,252 @@ theorem build0_ok {K : WinCfg} {cold : Option String} {C : Curve} {base : Addr} 
         by rw [z]; congr 1; simp only [decide_eq_decide]; omega_arith⟩)
     (fun t hi => hi.inv) (by decide) I₁
 
-/-- `R = 16 R` in Jacobian coordinates, but `Y`: the triple `(X : Y : Z)` stands for
-`[16 e]P` (or `Z = 0`), `R` is `(XZ : Y : Z³)` and `E.z` is `Z`. -/
-theorem jac0_ok {K : WinCfg} {C : Curve} {base : Addr} {size k : Nat} (hL : WinLay K size)
-    (hp : UnitMod C.p (2 ^ (64 * K.M.n))) (hC : Law C) {P : Point C}
-    (hP : onCurve C P = true) {s₀ s : State} (hF : WinFixedA K C base s₀ P k)
-    (hS : WinSt K C base size P s₀ s) {i : Nat} (hi : i < 4096)
-    (hb : s.gpr .rbx = BitVec.ofNat 64 i) {e : Nat}
-    (hlt : ∀ x ∈ [K.R.x, K.R.y, K.R.z], wordsVal s.mem base x K.M.n < C.p)
-    (hR : Rep C (tmv C K.M.n base s K.R.x) (tmv C K.M.n base s K.R.y) (tmv C K.M.n base s K.R.z)
-      (mul e P)) (cold : Option String) (ha0 : A0 C) :
-    WP isa (WinCfg.jac0 K cold).inline s fun s' =>
-      WinSt K C base size P s₀ s' ∧ s'.gpr .rbx = s.gpr .rbx ∧
-      (∀ x ∈ [K.R.x, K.R.y, K.R.z, K.E.z], wordsVal s'.mem base x K.M.n < C.p) ∧
-      ∃ X Y Z : Fe C, InvJ C X Y Z (mul (16 * e) P) ∧ tmv C K.M.n base s' K.R.x = X * Z ∧
-        tmv C K.M.n base s' K.R.y = Y ∧ tmv C K.M.n base s' K.R.z = Z * Z * Z ∧
-        tmv C K.M.n base s' K.E.z = Z := by
-  obtain ⟨-, -, ro_lt, hz⟩ := hS.ro_tmvA hL hF
-  obtain ⟨a1, a2, a3, a4⟩ := hL.rcbApart_jac
-  obtain oR : ∀ x ∈ [K.R.x, K.R.y, K.R.z], x ∈ winOther K := by
-    intro x hx; simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
-    rcases hx with rfl | rfl | rfl <;> win_mem
-  obtain oE : ∀ x ∈ [K.E.x, K.E.y, K.E.z], x ∈ winOther K := by
-    intro x hx; simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
-    rcases hx with rfl | rfl | rfl <;> win_mem
-  obtain oD : ∀ x ∈ [K.D.x, K.D.y, K.D.z], x ∈ winOther K := by
-    intro x hx; simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
-    rcases hx with rfl | rfl | rfl <;> win_mem
-  obtain sZ : ∀ x ∈ [(WinCfg.zeroPt K).x, (WinCfg.zeroPt K).y, (WinCfg.zeroPt K).z], x ∈ winSlots K := by
-    intro x hx
-    simp only [WinCfg.zeroPt, List.mem_cons, List.not_mem_nil, or_false, or_self] at hx
-    subst hx; win_mem
-  obtain sl := fun (P : Pt) (h : ∀ x ∈ [P.x, P.y, P.z], x ∈ winOther K) x (hx : x ∈ [P.x, P.y, P.z]) =>
-    winOther_mem (h x hx)
-  obtain w1 := winJ_sl oE (sl _ oR) sZ
-  obtain w2 := winJ_sl oD (sl _ oE) (sl _ oE)
-  obtain w3 := winJ_sl oE (sl _ oD) (sl _ oD)
-  obtain w4 := winJ_sl oR (sl _ oE) sZ
-  obtain V0 : ∀ x ∈ [K.S.a, K.S.b3, K.zero, K.R.x, K.R.y, K.R.z],
-      x ∈ winSlots K ∧ wordsVal s.mem base x K.M.n < C.p := by
-    intro x hx
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
-    rcases hx with rfl | rfl | rfl | h | h | h
-    · exact ⟨by win_mem, ro_lt _ (by simp [winRo])⟩
-    · exact ⟨by win_mem, ro_lt _ (by simp [winRo])⟩
-    · exact ⟨by win_mem, ro_lt _ (by simp [winRo])⟩
-    all_goals exact ⟨winOther_mem (oR _ (by simp [h])), hlt _ (by simp [h])⟩
-  obtain I₀ : Inv K.M base size C.p (· ∈ winSlots K) [K.S.a, K.S.b3, K.zero, K.R.x, K.R.y, K.R.z]
-      (tmv C K.M.n base s) s :=
-    ⟨hS.scr, hS.mod, fun x hx => (V0 x hx).1, fun x hx => (V0 x hx).2, fun _ _ => rfl⟩
-  obtain hQ := fun (a : Nat) => hC.onCurve_mul hP a
-  simp only [WinCfg.jac0, toJ_eq, fromJ_eq]
-  -- Into Jacobian coordinates, in `E`.
-  refine WP.seq (WP.mono (winNC_ok hL hp cold toJN_ok a1 w1.1 w1.2 I₀ (by rcb_sub))
-    fun s₁ ⟨k₁, U₁, E₁, I₁, _, v₁⟩ => ?_)
-  obtain S₁ := hS.next hL I₁.scr (k₁.mono clob_powClob) U₁
-  obtain J₁ : InvJ C (E₁ K.E.x) (E₁ K.E.y) (E₁ K.E.z) (mul e P) :=
-    InvJ.of_toJ (z := tmv C K.M.n base s K.zero) hC hR (show toM _ _ _ = 0 by rw [hz]; exact toM_zero _ _)
-      (v₁.trans (toJN_run _))
-  -- Two iterations of the same pair of doublings.
-  let V := [K.E.x, K.E.y, K.E.z, K.S.a, K.S.b3, K.zero]
-  obtain I₁' : Inv K.M base size C.p (· ∈ winSlots K) V E₁ s₁ :=
-    I₁.sub (by intro x hx; simp only [V, List.mem_cons, List.not_mem_nil, or_false] at hx ⊢
-               rcases hx with h | h | h | h | h | h <;> simp [h])
-  refine WP.seq (WP.mono (quadStart_ok s₁ ((k₁.gpr _ (rbx_not_clob _)).trans hb))
-    fun s₂ ⟨b₂, kc₂⟩ => ?_)
-  let LI := fun j st => WinSt K C base size P s₀ st ∧
-    st.gpr .rbx = BitVec.ofNat 64 (i + 4096 * j) ∧ ∃ E : Nat → Fe C,
-    Inv K.M base size C.p (· ∈ winSlots K) V E st ∧
-    InvJ C (E K.E.x) (E K.E.y) (E K.E.z) (mul (4 ^ (2 - j) * e) P)
-  obtain start : LI 2 s₂ := ⟨S₁.rbxKeeps hL kc₂, b₂, E₁, I₁'.rbxKeeps kc₂, by simpa using J₁⟩
-  obtain body : ∀ j st, 1 ≤ j → j ≤ 2 → LI j st →
-      WP isa (WinCfg.jacPair0 K cold).inline st fun st' => LI (j - 1) st' ∧ st'.cf = some (decide (j - 1 = 0)) := by
-    intro j st hj hj' ⟨S, b, E, I, J⟩
-    simp only [WinCfg.jacPair0, dblJ0_eq]
-    refine WP.seq (WP.mono (winNC_ok hL hp cold dblJ0N_ok a2 w2.1 w2.2 I (by
-      dsimp [V]; rcb_sub)) fun st₁ ⟨k₁', U₁', E₁', I₁', _, v₁'⟩ => ?_)
-    obtain S₁' := S.next hL I₁'.scr (k₁'.mono clob_powClob) U₁'
-    obtain J₁' := InvJ.dbl0' hC ha0 (hQ _) J (v₁'.trans (dblJ0N_run _))
-    rw [hC.double hP] at J₁'
-    refine WP.seq (WP.mono (winNC_ok hL hp cold dblJ0N_ok a3 w3.1 w3.2 I₁' (by
-      dsimp [V]; rcb_sub)) fun st₂ ⟨k₂', U₂', E₂', I₂', _, v₂'⟩ => ?_)
-    obtain S₂' := S₁'.next hL I₂'.scr (k₂'.mono clob_powClob) U₂'
-    obtain J₂' := InvJ.dbl0' hC ha0 (hQ _) J₁' (v₂'.trans (dblJ0N_run _))
-    rw [hC.double hP] at J₂'
-    obtain ar : 2 * (2 * (4 ^ (2 - j) * e)) = 4 ^ (2 - (j - 1)) * e := by
-      obtain hj12 : j = 1 ∨ j = 2 := by omega_arith
-      rcases hj12 with rfl | rfl <;> simp <;> omega_arith
-    rw [ar] at J₂'
-    obtain b' : st₂.gpr .rbx = BitVec.ofNat 64 (i + 4096 * j) := by
-      rw [k₂'.gpr _ (rbx_not_clob _), k₁'.gpr _ (rbx_not_clob _), b]
-    refine WP.mono (quadCount_ok st₂ hi hj hj' b') fun st₃ ⟨b₃, c₃, kc₃⟩ => ?_
-    obtain I₂'' : Inv K.M base size C.p (· ∈ winSlots K) V E₂' st₂ :=
-      I₂'.sub (by
-        intro x hx
-        simp only [V, List.mem_cons, List.mem_append, List.not_mem_nil, or_false] at hx ⊢
-        rcases hx with h | h | h | h | h | h <;> simp [h])
-    exact ⟨⟨S₂'.rbxKeeps hL kc₃, b₃, E₂', I₂''.rbxKeeps kc₃, J₂'⟩, c₃⟩
-  refine WP.seq (WP.mono (quadLoop_ok body (fun _ h => h) start)
-    fun s₅ ⟨S₅, b₅, E₅, I₅, J₅⟩ => ?_)
-  obtain rb₅ : s₅.gpr .rbx = s.gpr .rbx := by simpa only [Nat.mul_zero, Nat.add_zero, hb] using b₅
-  obtain J₅ : InvJ C (E₅ K.E.x) (E₅ K.E.y) (E₅ K.E.z) (mul (16 * e) P) := by simpa using J₅
-  -- Back to projective coordinates, in `R`.
-  refine WP.mono (winNC_ok hL hp cold fromJN_ok a4 w4.1 w4.2 I₅ (by dsimp [V]; rcb_sub))
-    fun s₆ ⟨k₆, U₆, E₆, I₆, o₆, v₆⟩ => ?_
-  obtain S₆ := S₅.next hL I₆.scr (k₆.mono clob_powClob) U₆
-  obtain ⟨-, -, -, hz₅⟩ := S₅.ro_tmvA hL hF
-  obtain z₅ : E₅ K.zero = 0 := by
-    rw [← I₅.val _ (by simp [V]), hz₅]; exact toM_zero _ _
-  obtain r₆ : (E₆ K.R.x, E₆ K.R.y, E₆ K.R.z) = (E₅ K.E.x * E₅ K.E.z, E₅ K.E.y + E₅ K.zero,
-      E₅ K.E.z * E₅ K.E.z * E₅ K.E.z) := v₆.trans (fromJN_run _)
-  simp only [z₅, Prod.mk.injEq] at r₆
-  obtain ez : E₆ K.E.z = E₅ K.E.z := o₆ _ (a4.apart _ (by simp [rcbR]))
-  refine ⟨S₆, by
-      rw [k₆.gpr _ (rbx_not_clob _), rb₅],
-    fun x hx => I₆.lt x (by simp only [List.mem_cons, List.not_mem_nil, or_false] at hx; rcases hx with
-      h | h | h | h <;> simp [V, h]),
-    E₅ K.E.x, E₅ K.E.y, E₅ K.E.z, J₅, ?_, ?_, ?_, ?_⟩
-  · exact (I₆.val _ (by simp)).trans r₆.1
-  · exact (I₆.val _ (by simp)).trans (r₆.2.1.trans (by grind))
-  · exact (I₆.val _ (by simp)).trans r₆.2.2
-  · exact (I₆.val _ (by simp [V])).trans ez
+/-- `o = 2 p` by Algorithm 9 (`a = 0`, with `3b` in `S.b3`), its products
+calls of `cold` if any. -/
+theorem dbl0C_ok {M : Mod} {base : Addr} {size m : Nat} [NeZero m] {Sl : Nat → Prop} (hL : Lay M size Sl)
+    (hm : UnitMod m (2 ^ (64 * M.n))) (cold : Option String) {S : RcbSlots} {p o : Pt}
+    (hA : RcbApart S p p o) (hSl : ∀ x ∈ rcbW S o ++ rcbR S p p, Sl x) {V : List Nat} {E : Nat → Fin m}
+    {s : State} (hI : Inv M base size m Sl V E s) (hV : ∀ x ∈ rcbR S p p, x ∈ V) :
+    WP isa (coldFB cold M (dbl0 S p o)).inline s fun s' => ProgKeep M base (rcbW S o) s s' ∧
+      Inv M base size m Sl ([o.x, o.y, o.z] ++ V) (runOps (dbl0 S p o) E) s' ∧
+      (runOps (dbl0 S p o) E o.x, runOps (dbl0 S p o) E o.y, runOps (dbl0 S p o) E o.z) =
+        VG.Proof.Weierstrass.rcbDbl0 (E S.b3) (E p.x) (E p.y) (E p.z) := by
+  rw [show dbl0 S p o = ofN dbl0N S p p o from rfl]
+  cases cold with
+  | none =>
+    exact WP.mono (ofN_ok hL hm dbl0N_ok hA hSl hI hV) fun s' ⟨k, I, v⟩ =>
+      ⟨k, I, v.trans (dbl0N_run _)⟩
+  | some f =>
+    exact WP.mono (ofN_ok (M := coldMod f M) ⟨hL.le, hL.apart, hL.mo, hL.tmp⟩ hm dbl0N_ok hA hSl
+      (hI.coldMod f) hV) fun s' ⟨k, I, v⟩ =>
+      ⟨⟨k.gpr, k.rd, k.wr, k.mem⟩, I.of_coldMod hI.mod, v.trans (dbl0N_run _)⟩
 
-/-- `R = 16 R`: `[e]P` to `[16 e]P`. -/
+/-- A doubling of `quad0`'s loop: `D = 2 R` by Algorithm 9 (`3 b R mod p` in
+`neg`), copied to `R`, for `R` representing `PR`; `neg` is kept. -/
+theorem dblStep0_ok {K : WinCfg} {C : Curve} {base : Addr} {size k : Nat} {cold : Option String}
+    (hL : WinLay K size) (hp : UnitMod C.p (2 ^ (64 * K.M.n))) (hC : Law C) (ha0 : A0 C) {P : Point C}
+    {s₀ s : State} (hF : WinFixedA K C base s₀ P k) (hS : WinSt K C base size P s₀ s)
+    {PR : Point C} (hPR : onCurve C PR = true)
+    (hltR : ∀ x ∈ [K.R.x, K.R.y, K.R.z], wordsVal s.mem base x K.M.n < C.p)
+    (hR : Rep C (tmv C K.M.n base s K.R.x) (tmv C K.M.n base s K.R.y) (tmv C K.M.n base s K.R.z) PR)
+    {b3 : Nat} (hnv : wordsVal s.mem base K.neg K.M.n = b3) (hb : b3 < C.p)
+    (hbm : toM C.p (2 ^ (64 * K.M.n)) b3 = Fin.ofNat C.p (3 * C.b)) :
+    WP isa (Code.seq (WinCfg.dbl0D K cold) (.block (copyPt K.M.n K.R K.D))).inline s fun s' =>
+      WinSt K C base size P s₀ s' ∧ s'.gpr .rbx = s.gpr .rbx ∧
+      (∀ x ∈ [K.R.x, K.R.y, K.R.z], wordsVal s'.mem base x K.M.n < C.p) ∧
+      Rep C (tmv C K.M.n base s' K.R.x) (tmv C K.M.n base s' K.R.y) (tmv C K.M.n base s' K.R.z)
+        (Spec.Weierstrass.add PR PR) ∧ wordsVal s'.mem base K.neg K.M.n = b3 := by
+  obtain ⟨-, -, ro_lt, -⟩ := hS.ro_tmvA hL hF
+  obtain hs := hS.scr
+  have hn := hs.nowrap
+  obtain hA : RcbApart { K.S with b3 := K.neg } K.R K.R K.D := by
+    obtain h := winRcbApart_N hL
+    refine ⟨h.nodup, fun x hx => h.apart x ?_⟩
+    simp only [rcbR, List.mem_cons, List.not_mem_nil, or_false] at hx ⊢
+    rcases hx with h | h | h | h | h | h | h | h <;> simp [h]
+  obtain hO : ∀ x ∈ rcbW { K.S with b3 := K.neg } K.D ++ rcbR { K.S with b3 := K.neg } K.R K.R,
+      x ∈ winSlots K := by
+    intro x hx
+    rcases List.mem_append.mp hx with hx | hx
+    · exact winOther_mem (List.mem_append_right _ hx)
+    simp only [rcbR, List.mem_cons, List.not_mem_nil, or_false] at hx
+    rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> win_mem
+  obtain hlt : ∀ x ∈ rcbR { K.S with b3 := K.neg } K.R K.R, wordsVal s.mem base x K.M.n < C.p := by
+    intro x hx
+    simp only [rcbR, List.mem_cons, List.not_mem_nil, or_false] at hx
+    rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    · exact ro_lt _ (by simp [winRo])
+    · rw [hnv]; exact hb
+    all_goals exact hltR _ (by simp)
+  obtain hI : Inv K.M base size C.p (· ∈ winSlots K) (rcbR { K.S with b3 := K.neg } K.R K.R)
+      (tmv C K.M.n base s) s :=
+    ⟨hs, hS.mod, fun x hx => hO x (List.mem_append_right _ hx), hlt, fun _ _ => rfl⟩
+  obtain hnW : K.neg ∉ rcbW { K.S with b3 := K.neg } K.D := hA.apart _ (by simp [rcbR])
+  obtain hWs : ∀ x ∈ rcbW { K.S with b3 := K.neg } K.D, x ∈ winSlots K :=
+    fun x hx => hO x (List.mem_append_left _ hx)
+  obtain hnS : K.neg ∈ winSlots K := by win_mem
+  refine WP.seq (WP.mono (dbl0C_ok hL.lay hp cold hA hO hI (fun x hx => hx)) fun s₁ ⟨k₁, I₁, v₁⟩ => ?_)
+  obtain n₁ : wordsVal s₁.mem base K.neg K.M.n = b3 := (k₁.slot hL.lay hs hWs hnS hnW).trans hnv
+  obtain ⟨hle, hap, hne, ho⟩ := winRD hL
+  refine WP.mono (copyPt_ok (k₁.scr hs) hle hap hne ho) fun s₂ ⟨wx, wy, wz, k₂, U₂⟩ => ?_
+  obtain hDx : K.D.x ∈ [K.D.x, K.D.y, K.D.z] ++ rcbR { K.S with b3 := K.neg } K.R K.R := by simp
+  obtain hDy : K.D.y ∈ [K.D.x, K.D.y, K.D.z] ++ rcbR { K.S with b3 := K.neg } K.R K.R := by simp
+  obtain hDz : K.D.z ∈ [K.D.x, K.D.y, K.D.z] ++ rcbR { K.S with b3 := K.neg } K.R K.R := by simp
+  obtain S₂ : SumPostW K C base size (VG.Proof.Weierstrass.rcbDbl0 (tmv C K.M.n base s K.neg)
+      (tmv C K.M.n base s K.R.x) (tmv C K.M.n base s K.R.y) (tmv C K.M.n base s K.R.z)) s s₂ := by
+    refine ⟨(k₁.scr hs).of_keepRegs k₂ (by decide), ?_, ?_, ?_, ?_⟩
+    · have c1 : ∀ r ∈ [Reg.rax], r ∈ clob K.M.n := by intro r hr; simp at hr; subst hr; simp [clob]
+      exact (⟨k₁.gpr, k₁.rd, k₁.wr⟩ : KeepRegs (clob K.M.n) s s₁).trans (k₂.mono c1)
+    · refine (k₁.unch.trans U₂).mono ?_
+      intro w hw
+      simp only [winOther, rcbW, List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false,
+        List.cons_append, List.nil_append] at hw ⊢
+      grind
+    · intro x hx
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+      rcases hx with rfl | rfl | rfl
+      · rw [wx]; exact I₁.lt _ hDx
+      · rw [wy]; exact I₁.lt _ hDy
+      · rw [wz]; exact I₁.lt _ hDz
+    · rw [← v₁]
+      show (toM _ _ _, toM _ _ _, toM _ _ _) = _
+      rw [wx, wy, wz, I₁.val _ hDx, I₁.val _ hDy, I₁.val _ hDz]
+  obtain ⟨-, -, -, hRo, -, -, -, -, -, -⟩ := hL.other_ne
+  obtain hRw : ∀ x ∈ [K.R.x, K.R.y, K.R.z], x ∈ winSlots K := by
+    intro x hx; simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+    rcases hx with rfl | rfl | rfl <;> win_mem
+  obtain n₂ : wordsVal s₂.mem base K.neg K.M.n = b3 := by
+    rw [← n₁]
+    refine U₂.wordsVal (fun w hw => ?_) (by have := hL.lay.le K.neg hnS; omega_using [hn, this])
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
+    obtain hne : ∀ y ∈ [K.R.x, K.R.y, K.R.z], K.neg ≠ y := fun y hy e =>
+      hRo y hy (by rw [← e]; simp)
+    rcases hw with rfl | rfl | rfl <;>
+      exact hL.lay.apart _ _ hnS (hRw _ (by simp)) (hne _ (by simp))
+  obtain tb : tmv C K.M.n base s K.neg = Fin.ofNat C.p (3 * C.b) := by
+    show toM _ _ _ = _; rw [hnv]; exact hbm
+  obtain hE := hR.proj hPR
+  rw [ha0] at hE
+  have hV := S₂.val
+  rw [tb, ofNat_three_mul, rcbDbl0_eq _ _ _ _ (by grind), ← ofNat_three_mul, ← ha0] at hV
+  exact ⟨hS.next hL S₂.scr (S₂.keep.mono clob_powClob) S₂.unch, S₂.keep.gpr _ (rbx_not_clob _), S₂.lt,
+    hC.add hPR hPR hR hR hV.symm, n₂⟩
+
+/-- Add the four-doubling count to the window index. -/
+theorem quad4Start_ok (s : State) {i : Nat} (hb : s.gpr .rbx = BitVec.ofNat 64 i) :
+    WP isa (.block [.alu .add .rbx (.imm 16384)]) s fun s' =>
+      s'.gpr .rbx = BitVec.ofNat 64 (i + 4096 * 4) ∧ Keeps [.rbx] s s' := by
+  apply WP.of_runBlock
+  simp only [runBlock_cons, runStep_some, runBlock_nil, exec, execAlu, readSrc, Option.bind_some,
+    RegUpd.gpr_setReg, ite_true, Option.some.injEq, exists_eq_left', hb]
+  refine ⟨?_, fun r hr => ?_, rfl, rfl, rfl⟩
+  · have e : (16384 : BitVec 32).signExtend 64 = BitVec.ofNat 64 16384 := by decide
+    rw [e, ← BitVec.ofNat_add]
+  · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    simp only [RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, hr, ite_false]
+
+/-- Consume one doubling, setting carry when only the window index remains. -/
+theorem quad4Count_ok (s : State) {i j : Nat} (hi : i < 4096) (hj : 1 ≤ j) (hj' : j ≤ 4)
+    (hb : s.gpr .rbx = BitVec.ofNat 64 (i + 4096 * j)) :
+    WP isa (.block [.alu .sub .rbx (.imm 4096), .alu .cmp .rbx (.imm 4096)]) s fun s' =>
+      s'.gpr .rbx = BitVec.ofNat 64 (i + 4096 * (j - 1)) ∧
+      s'.cf = some (decide (j - 1 = 0)) ∧ Keeps [.rbx] s s' := by
+  apply WP.of_runBlock
+  simp only [runBlock_cons, runStep_some, runBlock_nil, exec, execAlu, readSrc, Option.bind_some,
+    RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, RegUpd.cf_arithFlags, ite_true,
+    Option.some.injEq, exists_eq_left', hb]
+  have e : (4096 : BitVec 32).signExtend 64 = BitVec.ofNat 64 4096 := by decide
+  have sub : BitVec.ofNat 64 (i + 4096 * j) - (4096 : BitVec 32).signExtend 64 =
+      BitVec.ofNat 64 (i + 4096 * (j - 1)) := by
+    rw [e]
+    apply BitVec.eq_of_toNat_eq
+    simp only [BitVec.toNat_sub, BitVec.toNat_ofNat]
+    omega_using [hj, hj', hi]
+  refine ⟨sub, ?_, fun r hr => ?_, rfl, rfl, rfl⟩
+  · rw [sub]
+    rw [e]
+    congr 1
+    simp only [BitVec.toNat_ofNat]
+    apply propext
+    omega_using [hi, hj']
+  · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    simp only [RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, hr, ite_false]
+
+/-- Run four doublings, branching while the public inner count remains nonzero. -/
+theorem quad4Loop_ok {body : Prog isa} {Inv : Nat → State → Prop} {Q : State → Prop}
+    (hstep : ∀ j s, 1 ≤ j → j ≤ 4 → Inv j s →
+      WP isa body s fun s' => Inv (j - 1) s' ∧ s'.cf = some (decide (j - 1 = 0)))
+    (hQ : ∀ s, Inv 0 s → Q s) {s : State} (hs : Inv 4 s) :
+    WP isa (.loop body .ae) s Q := by
+  refine WP.loop (M := isa) (fun j s => 1 ≤ j ∧ j ≤ 4 ∧ Inv j s) (fun j s ⟨h1, h2, hi⟩ => ?_) 4 s
+    ⟨by decide, by decide, hs⟩
+  refine WP.mono (hstep j s h1 h2 hi) fun s' ⟨hi', hc⟩ => ?_
+  by_cases hj : j - 1 = 0
+  · refine Or.inl ⟨?_, hQ s' (by rw [hj] at hi'; exact hi')⟩
+    show s'.cf.map (!·) = some false
+    rw [hc, hj]; rfl
+  · refine Or.inr ⟨?_, j - 1, by omega_using [h1], by omega_using [hj], by omega_using [h2], hi'⟩
+    show s'.cf.map (!·) = some true
+    rw [hc]; simp [hj]
+
+/-- `R = 16 R`: `[e]P` to `[16 e]P`, by four doublings by Algorithm 9 with
+`3 b R mod p` (`b3`) put in `neg` first. -/
 theorem quad0_ok {K : WinCfg} {C : Curve} {base : Addr} {size k : Nat} (hL : WinLay K size)
     (hp : UnitMod C.p (2 ^ (64 * K.M.n))) (hC : Law C) {P : Point C}
-    (hP : onCurve C P = true) (hpn : C.p < 2 ^ (64 * K.M.n)) (hone_lt : K.one < C.p)
-    (hone : toM C.p (2 ^ (64 * K.M.n)) K.one = 1) {s₀ s : State} (hF : WinFixedA K C base s₀ P k)
+    (hP : onCurve C P = true) (hpn : C.p < 2 ^ (64 * K.M.n)) {s₀ s : State} (hF : WinFixedA K C base s₀ P k)
     (hS : WinSt K C base size P s₀ s) {i : Nat} (hi : i < 4096)
     (hb : s.gpr .rbx = BitVec.ofNat 64 i) {e : Nat}
     (hlt : ∀ x ∈ [K.R.x, K.R.y, K.R.z], wordsVal s.mem base x K.M.n < C.p)
     (hR : Rep C (tmv C K.M.n base s K.R.x) (tmv C K.M.n base s K.R.y) (tmv C K.M.n base s K.R.z)
-      (mul e P)) (cold : Option String) (ha0 : A0 C) :
-    WP isa (WinCfg.quad0 K cold).inline s fun s' =>
+      (mul e P)) (cold : Option String) (ha0 : A0 C) {b3 : Nat} (hb3 : b3 < C.p)
+    (hbm : toM C.p (2 ^ (64 * K.M.n)) b3 = Fin.ofNat C.p (3 * C.b)) :
+    WP isa (WinCfg.quad0 K b3 (WinCfg.dbl0D K cold)).inline s fun s' =>
       WinSt K C base size P s₀ s' ∧ s'.gpr .rbx = s.gpr .rbx ∧
       (∀ x ∈ [K.R.x, K.R.y, K.R.z], wordsVal s'.mem base x K.M.n < C.p) ∧
       Rep C (tmv C K.M.n base s' K.R.x) (tmv C K.M.n base s' K.R.y) (tmv C K.M.n base s' K.R.z)
         (mul (16 * e) P) := by
+  have hn := hS.scr.nowrap
+  obtain ⟨-, -, -, hRo, -, -, -, -, -, -⟩ := hL.other_ne
+  obtain hnS : K.neg ∈ winOther K := by win_mem
+  obtain hRw : ∀ x ∈ [K.R.x, K.R.y, K.R.z], x ∈ winOther K := by
+    intro x hx; simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+    rcases hx with rfl | rfl | rfl <;> win_mem
   rw [WinCfg.quad0]
-  refine WP.seq (WP.mono (jac0_ok hL hp hC hP hF hS hi hb hlt hR cold ha0)
-    fun s₁ ⟨S₁, x₁, l₁, X, Y, Z, hJ, ex, ey, ez, eE⟩ => ?_)
-  have hn := S₁.scr.nowrap
-  refine WP.mono (ySel_ok hL S₁.scr (Nat.lt_trans hone_lt hpn)) fun s₂ ⟨v₂, k₂, U₂⟩ => ?_
-  obtain hRy : K.R.y ∈ winOther K := by win_mem
-  obtain c₂ : ∀ r ∈ [Reg.rax, .rdx, .r8], r ∈ powClob K.M.n := by
-    intro r hr
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl
-    · simp [powClob, clob]
-    · simp [powClob, clob]
-    · exact mem_powClob_of_clob (r8_mem_clob _)
-  obtain S₂ := S₁.next hL (S₁.scr.of_keepRegs k₂ (by decide)) (k₂.mono c₂)
-    (U₂.mono fun w hw => by
-      rw [List.mem_singleton.mp hw]
-      exact List.mem_append_left _ (List.mem_map_of_mem hRy))
-  obtain ⟨rxy, -, ryz, -⟩ := hL.other_ne
-  obtain hws : ∀ x ∈ [K.R.x, K.R.y, K.R.z], x ∈ winWs K := fun x hx => winOther_ws K x (by
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
-    rcases hx with rfl | rfl | rfl <;> win_mem)
-  obtain eR : ∀ x ∈ [K.R.x, K.R.z], x ≠ K.R.y →
-      wordsVal s₂.mem base x K.M.n = wordsVal s₁.mem base x K.M.n := by
-    intro x hx hne
-    obtain hxw : x ∈ winWs K := hws x (by
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hx ⊢
-      rcases hx with h | h <;> simp [h])
-    refine U₂.wordsVal (fun w hw => ?_) (by have := hL.lay.le x (winWs_slots K x hxw); omega_arith)
+  -- `3 b R mod p` in `neg`.
+  refine WP.seq (WP.mono (setConst_ok hS.scr (n := K.M.n) (o := K.neg) (x := b3)
+    (hL.lay.le K.neg (winOther_mem hnS)) (Nat.lt_trans hb3 hpn)) fun s₁ ⟨ea, ka, Oa⟩ => ?_)
+  obtain hs₁ := hS.scr.of_keepRegs ka (by decide)
+  obtain c₁ : ∀ r ∈ [Reg.rax], r ∈ powClob K.M.n := by
+    intro r hr; simp only [List.mem_singleton] at hr; subst hr; simp [powClob, clob]
+  obtain S₁ := hS.next hL hs₁ (ka.mono c₁) (Oa.unch.mono fun w hw => by
     rw [List.mem_singleton.mp hw]
-    exact hL.apart₂ hxw (hws _ (by simp)) hne
-  obtain ex₂ := eR K.R.x (by simp) rxy
-  obtain ez₂ := eR K.R.z (by simp) (Ne.symm ryz)
-  obtain tm : ∀ {x}, wordsVal s₂.mem base x K.M.n = wordsVal s₁.mem base x K.M.n →
-      tmv C K.M.n base s₂ x = tmv C K.M.n base s₁ x := fun h => by
-    show toM _ _ _ = toM _ _ _; rw [h]
-  obtain hZ : (wordsVal s₁.mem base K.E.z K.M.n = 0) ↔ Z = 0 := by
-    rw [← toM_eq_zero_iff hp (l₁ _ (by simp)), ← eE]
-  obtain ey₂ : tmv C K.M.n base s₂ K.R.y = if Z = 0 then 1 else Y := by
-    by_cases h : wordsVal s₁.mem base K.E.z K.M.n = 0
-    · have e₂ : wordsVal s₂.mem base K.R.y K.M.n = K.one := by rw [v₂]; simp only [h, ↓reduceIte]
-      show toM _ _ _ = _
-      rw [e₂, hone]; simp only [hZ.mp h, ↓reduceIte]
-    · have e₂ : wordsVal s₂.mem base K.R.y K.M.n = wordsVal s₁.mem base K.R.y K.M.n := by
-        rw [v₂]; simp only [h, ↓reduceIte]
-      rw [tm e₂, ey]
-      exact (ite_eq_right_iff.mpr fun h' => absurd (hZ.mpr h') h).symm
-  refine ⟨S₂, (k₂.gpr _ (by decide)).trans x₁, fun x hx => ?_, ?_⟩
-  · simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
-    rcases hx with rfl | rfl | rfl
-    · rw [ex₂]; exact l₁ _ (by simp)
-    · rw [v₂]; split
-      · exact hone_lt
-      · exact l₁ _ (by simp)
-    · rw [ez₂]; exact l₁ _ (by simp)
-  · rw [tm ex₂, ey₂, tm ez₂, ex, ez]
-    exact InvJ.out hC hJ
+    exact List.mem_append_left _ (List.mem_map_of_mem hnS))
+  obtain eR : ∀ x ∈ [K.R.x, K.R.y, K.R.z], wordsVal s₁.mem base x K.M.n = wordsVal s.mem base x K.M.n := by
+    intro x hx
+    refine Oa.unch.wordsVal (fun w hw => ?_) (by have := hL.lay.le x (winOther_mem (hRw x hx)); omega_using [hn, this])
+    rw [List.mem_singleton.mp hw]
+    exact hL.lay.apart _ _ (winOther_mem (hRw x hx)) (winOther_mem hnS) (fun e => hRo x hx (by rw [e]; simp))
+  obtain tm : ∀ x ∈ [K.R.x, K.R.y, K.R.z], tmv C K.M.n base s₁ x = tmv C K.M.n base s x := fun x hx => by
+    show toM _ _ _ = toM _ _ _; rw [eR x hx]
+  obtain lt₁ : ∀ x ∈ [K.R.x, K.R.y, K.R.z], wordsVal s₁.mem base x K.M.n < C.p := fun x hx => by
+    rw [eR x hx]; exact hlt x hx
+  obtain R₁ : Rep C (tmv C K.M.n base s₁ K.R.x) (tmv C K.M.n base s₁ K.R.y) (tmv C K.M.n base s₁ K.R.z)
+      (mul e P) := by
+    rw [tm _ (by simp), tm _ (by simp), tm _ (by simp)]; exact hR
+  -- The count of the doublings.
+  refine WP.seq (WP.mono (quad4Start_ok s₁ ((ka.gpr _ (by decide)).trans hb)) fun s₂ ⟨b₂, kc₂⟩ => ?_)
+  let LI := fun j st => WinSt K C base size P s₀ st ∧
+    st.gpr .rbx = BitVec.ofNat 64 (i + 4096 * j) ∧
+    (∀ x ∈ [K.R.x, K.R.y, K.R.z], wordsVal st.mem base x K.M.n < C.p) ∧
+    Rep C (tmv C K.M.n base st K.R.x) (tmv C K.M.n base st K.R.y) (tmv C K.M.n base st K.R.z)
+      (mul (2 ^ (4 - j) * e) P) ∧ wordsVal st.mem base K.neg K.M.n = b3
+  obtain start : LI 4 s₂ := by
+    refine ⟨S₁.rbxKeeps hL kc₂, b₂, ?_, ?_, ?_⟩
+    · rw [kc₂.2.1]; exact lt₁
+    · show Rep C (toM _ _ _) (toM _ _ _) (toM _ _ _) _
+      rw [kc₂.2.1]; simpa using R₁
+    · rw [kc₂.2.1]; exact ea
+  obtain body : ∀ j st, 1 ≤ j → j ≤ 4 → LI j st →
+      WP isa (WinCfg.dblStep0 K (WinCfg.dbl0D K cold)).inline st fun st' =>
+        LI (j - 1) st' ∧ st'.cf = some (decide (j - 1 = 0)) := by
+    intro j st hj hj' ⟨S, bj, l, R, nv⟩
+    rw [WinCfg.dblStep0]
+    refine WP.seq (WP.mono (dblStep0_ok hL hp hC ha0 hF S (hC.onCurve_mul hP _) l R nv hb3 hbm)
+      fun st₁ ⟨S', b', l', R', nv'⟩ => ?_)
+    refine WP.mono (quad4Count_ok st₁ hi hj hj' (b'.trans bj)) fun st₂ ⟨b₂', c₂, kc⟩ => ?_
+    rw [hC.double hP] at R'
+    obtain ar : 2 * (2 ^ (4 - j) * e) = 2 ^ (4 - (j - 1)) * e := by
+      obtain hj4 : j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 4 := by omega_arith
+      rcases hj4 with rfl | rfl | rfl | rfl <;> simp <;> omega_arith
+    rw [ar] at R'
+    refine ⟨⟨S'.rbxKeeps hL kc, b₂', ?_, ?_, ?_⟩, c₂⟩
+    · rw [kc.2.1]; exact l'
+    · show Rep C (toM _ _ _) (toM _ _ _) (toM _ _ _) _
+      rw [kc.2.1]; exact R'
+    · rw [kc.2.1]; exact nv'
+  refine WP.mono (quad4Loop_ok body (fun _ h => h) start) fun s₅ ⟨S₅, b₅, l₅, R₅, _⟩ => ?_
+  refine ⟨S₅, ?_, l₅, by simpa using R₅⟩
+  simpa only [Nat.mul_zero, Nat.add_zero, hb] using b₅
 
 /-- An iteration. -/
 theorem winStep0_ok {K : WinCfg} {C : Curve} {base : Addr} {size k : Nat} (hL : WinLay K size)
@@ -905,7 +950,7 @@ theorem winStep0_ok {K : WinCfg} {C : Curve} {base : Addr} {size k : Nat} (hL : 
     obtain e : ∀ x, tmv C K.M.n base s₁ x = tmv C K.M.n base s x := fun x => by
       show toM _ _ _ = toM _ _ _; rw [k₁.2.1]
     rw [e, e, e]; exact hI.rep
-  refine WP.seq (WP.mono (quad0_ok hL hp hC hP hpn hone_lt hone hF hS₁ (by omega_using [hjn, hJ]) b₁ lt₁ rep₁ cold ha0)
+  refine WP.seq (WP.mono (quad0_ok hL hp hC hP hpn hF hS₁ (by omega_using [hjn, hJ]) b₁ lt₁ rep₁ cold ha0 hb hbm)
     fun s₅ ⟨S₅, x₅, l₅, r₅⟩ => ?_)
   obtain hx₅ : s₅.gpr .rbx = BitVec.ofNat 64 (j - 1) := by rw [x₅, b₁]
   obtain ⟨-, -, -, hz₅⟩ := S₅.ro_tmvA hL hF

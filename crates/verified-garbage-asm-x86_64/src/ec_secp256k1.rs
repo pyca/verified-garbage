@@ -45,6 +45,10 @@ pub(crate) mod vg_secp256k1_add0;
 pub(crate) mod vg_secp256k1_affine_x;
 
 #[rustfmt::skip]
+#[path = "internal/vg_secp256k1_dbl0.rs"]
+pub(crate) mod vg_secp256k1_dbl0;
+
+#[rustfmt::skip]
 #[path = "internal/vg_secp256k1_mul.rs"]
 pub(crate) mod vg_secp256k1_mul;
 
