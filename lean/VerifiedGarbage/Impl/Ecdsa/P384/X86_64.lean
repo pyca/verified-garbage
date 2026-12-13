@@ -18,12 +18,12 @@ addition fails for `k = 717` and `n - 717` only
 (`Proof/P384/HComb6.lean`), whose `[k]G` are `[717]G` and its negation. -/
 def p384h : HCombData :=
   ⟨⟨6, Impl.P384.hcomb6, (0, 0), "VG_P384_HCOMB6", true, false⟩, 2,
-    [(717, Impl.P384.hcomb6G717.1, Impl.P384.hcomb6G717.2), (Spec.P384.curve.n - 717, Impl.P384.hcomb6G717.1, Spec.P384.curve.p - Impl.P384.hcomb6G717.2)], false⟩
+    [(717, Impl.P384.hcomb6G717.1, Impl.P384.hcomb6G717.2), (Spec.P384.curve.n - 717, Impl.P384.hcomb6G717.1, Spec.P384.curve.p - Impl.P384.hcomb6G717.2)], false, none⟩
 
 /-- Hamburg's signed comb of `16` combs of `6` teeth in `4` rounds: its
 last addition fails for no `k < n` (`Proof/P384/HComb64.lean`). -/
 def p384h4 : HCombData :=
-  ⟨⟨6, Impl.P384.hcomb64, (0, 0), "VG_P384_HCOMB64", true, false⟩, 4, [], false⟩
+  ⟨⟨6, Impl.P384.hcomb64, (0, 0), "VG_P384_HCOMB64", true, false⟩, 4, [], false, none⟩
 
 /-- P-384 as the code has it, the products of the joint verifier's loop
 written out (`Cfg.hot`): calls of them there slow it down. `[k]G` for the signature and
@@ -44,8 +44,15 @@ def p384 : Cfg where
 the deterministic signature's. -/
 def p384s : Cfg := { p384 with comb := none, gtab := some p384h4.d, hcomb := some p384h4 }
 
+/-- `p384h4` on its table by columns, `VG_P384_HCOMB4T`, with the products in pairs (`HCombData.cols`). -/
+def p384hP : HCombData := { p384h4 with cols := some "VG_P384_HCOMB4T" }
+
+/-- `p384s` with `vg_p384_mul_base` by the comb of products in pairs (`p384hP`): the baseline's signature,
+public key and deterministic signature. -/
+def p384b : Cfg := { p384s with hcomb := some p384hP }
+
 /-- `vg_ecdsa_p384_sign`. -/
-def signP384 : Prog isa := p384s.sign
+def signP384 : Prog isa := p384b.sign
 
 /-- P-384 multiplying modulo `p` and `n` with BMI2 and ADX (`Mod.adx`), and
 selecting the comb's entries with AVX2 (`Cfg.avx2`). -/

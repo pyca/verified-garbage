@@ -187,6 +187,12 @@ theorem gtop_mem_consts {n : String} {row : List (Nat × Nat)} (h : c.gtop = som
   rw [h]
   simp
 
+theorem hcols_mem_consts {n : String} {tbl : List (List (Nat × Nat))} (h : c.hcols = some (n, tbl)) :
+    (n, tcombWordsCols c.n tbl) ∈ c.combConsts := by
+  unfold Cfg.combConsts
+  rw [h]
+  simp
+
 /-- A table of constants, from the facts the calling convention gives at `s₀`
 (`TblsHeld`), at a state that may read their regions and whose memory changed
 only in the working space at `base`, a writable region at `s₀`. -/

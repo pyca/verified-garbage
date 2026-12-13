@@ -361,7 +361,7 @@ theorem hfixes_ok (hc : BaseCfgOk c) (hC : Law c.C) {base : Addr} {k : Nat} {Q :
 `R = [k]G` for the scalar `k < n` in `K`, having written only `R`, the
 comb's slots, `EM` and the table of bits. -/
 theorem mulBaseHJ_ok (hc : BaseCfgOk c) (hC : Law c.C) {h : HCombData} {P : Point c.C} (hf : HCombJFacts c h P)
-    {base : Addr} {s : State} (hs : Scr s base size)
+    (hcl : h.cols = none) {base : Addr} {s : State} (hs : Scr s base size)
     (hmp : wordsVal s.mem base (c.sl MP) c.n = c.C.p) (hz : wordsVal s.mem base (c.sl ZERO) c.n = 0)
     (hTM : TblMem s (s.syms h.d.tsym) (c.combWords h.d))
     (hout : ∀ i < (c.combWords h.d).length, ∀ b < 8,
@@ -391,6 +391,8 @@ theorem mulBaseHJ_ok (hc : BaseCfgOk c) (hC : Law c.C) {h : HCombData} {P : Poin
   obtain hDZ := sl_lt c (i := DZ) (j := K) (by decide)
   obtain hKle := sl_le c h7 (i := K) (by decide)
   obtain hbl := bitsAt_le c h7 (j := 0) (by decide)
+  unfold Cfg.mulBaseH
+  rw [hcl]
   show WP isa (.seq (.block (WinCfg.addConst c.n (c.sl K) (c.sl DX) (c.hcombC0 h.d h.s)))
     (.seq (bitsPl h.s (c.hcombN h.d h.s) (c.sl DX) (bitsAt c.n 0)) (.seq (.block (setConst c.n (c.sl EM) (c.mont (if h.dblA then c.C.a else c.C.b))))
     (.seq ((c.combCfgHJ h).combHJ h.s).inline (.block (h.fix.flatMap c.hfixOne)))))) s _

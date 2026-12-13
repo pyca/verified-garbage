@@ -6,6 +6,8 @@ public import VerifiedGarbage.Impl.Weierstrass.X86_64.Inv
 public import VerifiedGarbage.Impl.Weierstrass.X86_64.TCombJ
 public import VerifiedGarbage.Impl.Weierstrass.X86_64.TCombGeneral
 public import VerifiedGarbage.Impl.Weierstrass.X86_64.TCombHJ
+public import VerifiedGarbage.Impl.P384.X86_64.PairComb
+public import VerifiedGarbage.Impl.Weierstrass.TCombWords
 public import VerifiedGarbage.Spec.Weierstrass
 public import VerifiedGarbage.Spec.Ecdsa
 public import VerifiedGarbage.Impl.Weierstrass.Layout.Mul
@@ -155,6 +157,10 @@ structure HCombData where
   /-- Whether the comb doubles by the formulas for any `a` (`TCombCfg.dblA`,
   with `a R mod p` in `EM`), for a curve with `a ≠ -3`. -/
   dblA : Bool := false
+  /-- The static of the table by columns (`tcombWordsCols`) on which
+  `vg_<curve>_mul_base` runs the comb with its products in pairs instead
+  (`Impl.P384.X86_64.Pairs.combP`, for P-384), if any. -/
+  cols : Option String := none
 
 /-- A curve as the code has it: `n` words, its parameters, and the comb for
 `G`, if it has one (else `[k]G` is by the ladder). -/
@@ -357,6 +363,13 @@ def combCfg (d : CombData) : TCombCfg where
 /-- The comb's tables, in memory (`Artifact.consts`). -/
 def combWords (d : CombData) : List (BitVec 64) := tcombWords c.n c.R c.C.p d.tbl
 
+/-- The static of the signed comb's table by columns and its table, if
+`vg_<curve>_mul_base` runs the comb of products in pairs (`HCombData.cols`). -/
+def hcols : Option (String × List (List (Nat × Nat))) :=
+  match c.hcomb with
+  | some h => h.cols.map fun n => (n, h.d.tbl)
+  | none => none
+
 /-- The tables of constants of the functions that run the comb
 (`Artifact.consts`): none without one. -/
 def combConsts : List (String × List (BitVec 64)) :=
@@ -365,8 +378,11 @@ def combConsts : List (String × List (BitVec 64)) :=
   | none, none => []
   | some d, some g => [(d.tsym, c.combWords d), (g.tsym, c.combWords g)]
   | none, some g => [(g.tsym, c.combWords g)]) ++
-  match c.gtop with
+  (match c.gtop with
   | some (n, row) => [(n, tcombWords c.n c.R c.C.p [row])]
+  | none => []) ++
+  match c.hcols with
+  | some (n, tbl) => [(n, tcombWordsCols c.n tbl)]
   | none => []
 
 /-- The combs of the signed comb of `d`'s `w` teeth and `s` rounds: enough
@@ -396,13 +412,17 @@ def hfixOne (f : Nat × Nat × Nat) : List Instr :=
 /-- `vg_<curve>_mul_base`'s body with the signed comb of `h`: `k + c₀` into
 `DX` (`n + 1` words), the planes of its low `N` bits (`bitsPl`), `b R mod p` (`a R mod p` for
 `h.dblA`, which the doubling reads) in `EM`, the comb, and the results for the scalars its last addition fails for
-(`hfixOne`). -/
+(`hfixOne`); with a table by columns (`h.cols`), the comb of products in pairs on it (`Pairs.combP`), which
+reads the integer 1 at `ONE`, in place of `EM` and the comb. -/
 def mulBaseH (h : HCombData) : Prog isa :=
   .seq (.block (WinCfg.addConst c.n (c.sl K) (c.sl DX) (c.hcombC0 h.d h.s))) <|
   .seq (bitsPl h.s (c.hcombN h.d h.s) (c.sl DX) (bitsAt c.n 0)) <|
-  .seq (.block (setConst c.n (c.sl EM) (c.mont (if h.dblA then c.C.a else c.C.b)))) <|
-  .seq ((c.combCfgHJ h).combHJ h.s) <|
-  .block (h.fix.flatMap c.hfixOne)
+  match h.cols with
+  | none =>
+    .seq (.block (setConst c.n (c.sl EM) (c.mont (if h.dblA then c.C.a else c.C.b)))) <|
+    .seq ((c.combCfgHJ h).combHJ h.s) <|
+    .block (h.fix.flatMap c.hfixOne)
+  | some t => .seq (Impl.P384.X86_64.Pairs.combP (c.combCfgHJ h) t (c.sl ONE)) (.block (h.fix.flatMap c.hfixOne))
 
 /-- `R = [k]G`, from the table of the bits of `k`: by the comb (with `b R mod p`
 in `EM` for its complete addition for `a = -3`), or the ladder.
