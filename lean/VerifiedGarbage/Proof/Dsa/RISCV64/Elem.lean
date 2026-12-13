@@ -5,6 +5,7 @@ public import VerifiedGarbage.Proof.Dsa.RISCV64.Arr
 public meta import VerifiedGarbage.Proof.Bignum.RISCV64.Run
 public import VerifiedGarbage.Proof.Bignum.RISCV64.ModArith
 public import VerifiedGarbage.Proof.Bignum.RISCV64.ModExpWin
+public import VerifiedGarbage.Proof.Framework.RISCV64.Call
 import VerifiedGarbage.Proof.Bignum.RISCV64.PubPower
 import VerifiedGarbage.Proof.Bignum.RISCV64.PreR2
 import VerifiedGarbage.Proof.Framework.Offset
@@ -153,22 +154,26 @@ theorem pbody_of_arrays {L : Lay} {m m₁ m₂ : Mem} (o3 : Outside L.S (slot L.
   (o3.mono (by simp only [Lay.slot_eq]; omega_using []) (by simp only [Lay.qOff, Lay.slot_eq]; omega_using [])).trans
     (o5.mono (by simp only [Lay.slot_eq]; omega_using []) (by simp only [Lay.qOff, Lay.slot_eq]; omega_using []))
 
-/-- The registers `setupP` writes. -/
-def setupPRegs : List Reg :=
+/-- The registers `setupPBody` writes. -/
+def setupPBodyRegs : List Reg :=
   enterRegs ++ ptrRegs ++ loadRegs ++ ([.s1, .s2, .s3, .t1] : List Reg) ++ rrRegs
 
-/-- `setupP`: into the P space, p into its array 0 (word `w` zero),
+/-- The registers `setupP` writes: its body's, and those a call changes but
+`ra`, which it loads again. -/
+def setupPRegs : List Reg := setupPBodyRegs ++ ([.t0, .t1, .t2, .t3, .t4, .t5, .t6] : List Reg)
+
+/-- `setupPBody`: into the P space, p into its array 0 (word `w` zero),
 `-p⁻¹ mod 2⁶⁴` into `t1` and `R² mod p` (`R = 2^(64 w)`) into its arrays 1
 and 24. -/
-theorem setupP_ok {s : State} {L : Lay} {key sig : Addr} (hL : L.Ok) (hs : ScrL s L)
+theorem setupPBody_ok {s : State} {L : Lay} {key sig : Addr} (hL : L.Ok) (hs : ScrL s L)
     (hr : Regs s L key sig) (hk : Src s L key (2 * L.pl + L.ql))
     (hp : 2 ≤ pOf s.mem L key) (hpo : pOf s.mem L key % 2 = 1) :
-    WP isa setupP s fun t =>
+    WP isa setupPBody s fun t =>
       (InP t L ∧ arrP t.mem L 0 = pOf s.mem L key ∧ word t.mem L.S (slot L.wp 0 + 8 * L.wp) = 0 ∧
         ((word t.mem L.S (slot L.wp 0)).toNat * (t.gpr .t1).toNat + 1) % 2 ^ 64 = 0 ∧
         arrP t.mem L 1 = 2 ^ (128 * L.wp) % pOf s.mem L key ∧
         arrP t.mem L 24 = 2 ^ (128 * L.wp) % pOf s.mem L key ∧ PBody L s.mem t.mem) ∧
-        Keep setupPRegs s t := by
+        Keep setupPBodyRegs s t := by
   have hZ := hL.z256
   have hw := hL.wp_ge
   have hw8 := hL.wp_eq
@@ -179,7 +184,7 @@ theorem setupP_ok {s : State} {L : Lay} {key sig : Addr} (hL : L.Ok) (hs : ScrL 
   obtain e0 := e 0; have e1 := e 1; have e24 := e 24; have e25 := e 25; have e28 := e 28
   obtain hsepK : ∀ i < 2 * L.pl + L.ql, ∀ x, ofs L.S x < L.qOff → off key i ≠ x := fun i hi x hx =>
     hk.sep i hi x (by simp only [Lay.bOff] at hbuf; omega_arith)
-  unfold setupP
+  unfold setupPBody
   refine WP.seq (WP.mono (enterP_ok hL hs hr) fun s₁ ⟨⟨p1, m1⟩, k1⟩ => ?_)
   refine WP.seq (WP.seq (WP.mono (ptrP_ok (hs.congr k1.2.2) hL (hr.keepM k1 m1)) fun s₂ ⟨⟨a7, a8, m2⟩, k2⟩ =>
     WP.mono (loadArr_ok (p1.env.keep k2) (j := 0) (N := key) (by decide)
@@ -206,6 +211,65 @@ theorem setupP_ok {s : State} {L : Lay} {key sig : Addr} (hL : L.Ok) (hs : ScrL 
   · rw [o5.word (by omega_using [e0, e1]) (by omega_arith)]; exact top0
   · rw [o5.word (by omega_using [e0, e1]) (by omega_arith), k5.gpr (by decide)]; exact i4
   · exact pbody_of_arrays o3 o5
+
+/-- A call's code run from the call's entry state, which leaves `ra` as it
+found it, returns. -/
+theorem callBody_setupP {name : String} {body : Prog isa} {s : State} {Q : State → Prop}
+    (h : WP isa body s.callEntry Q) (hra : ∀ u, Q u → u.gpr .ra = s.callEntry.gpr .ra) :
+    WP isa (.call name body) s Q := by
+  obtain ⟨t, u, he, hq⟩ := h
+  have hret : isa.ret s.callEntry u = some u := by
+    simp only [isa, ret]; exact ite_eq_left_of_eq_true _ _ (eq_true (hra u hq))
+  exact ⟨_, u, Exec.call (call_callEntry s) he hret, hq⟩
+
+/-- `Regs` on a call's entry, with the return address it leaves in `ra`. -/
+theorem Regs.callEntry {s : State} {L : Lay} {key sig : Addr} (h : Regs s L key sig) :
+    Regs s.callEntry L key (s.callEntry.gpr .ra) :=
+  ⟨(State.callEntry_gpr s (by decide)).trans h.s6, (State.callEntry_gpr s (by decide)).trans h.s11, rfl, h.pl, h.ql⟩
+
+/-- The call of `setupPBody`, `vg_dsa_setup_p`: `setupPBody_ok` from the call's entry. -/
+theorem setupPCall_ok {s : State} {L : Lay} {key sig : Addr} (hL : L.Ok) (hs : ScrL s L)
+    (hr : Regs s L key sig) (hk : Src s L key (2 * L.pl + L.ql))
+    (hp : 2 ≤ pOf s.mem L key) (hpo : pOf s.mem L key % 2 = 1) :
+    WP isa (.call "vg_dsa_setup_p" setupPBody) s fun t =>
+      (InP t L ∧ arrP t.mem L 0 = pOf s.mem L key ∧ word t.mem L.S (slot L.wp 0 + 8 * L.wp) = 0 ∧
+        ((word t.mem L.S (slot L.wp 0)).toNat * (t.gpr .t1).toNat + 1) % 2 ^ 64 = 0 ∧
+        arrP t.mem L 1 = 2 ^ (128 * L.wp) % pOf s.mem L key ∧
+        arrP t.mem L 24 = 2 ^ (128 * L.wp) % pOf s.mem L key ∧ PBody L s.mem t.mem) ∧
+        Keep setupPBodyRegs s.callEntry t :=
+  callBody_setupP (setupPBody_ok hL (hs.congr (State.callEntry_wr s)) hr.callEntry
+    (hk.keep (State.callEntry_rd s) (State.callEntry_wr s)) hp hpo) fun _ h => h.2.gpr (by decide)
+
+theorem link_setupPRegs : ∀ r ∈ linkRegs, r ≠ .ra → r ∈ setupPRegs := by decide
+
+/-- `setupP`: `setupPBody_ok` through the call of `vg_dsa_setup_p`, after
+which `ra` is loaded again from the header (`hSig`). -/
+theorem setupP_ok {s : State} {L : Lay} {key sig : Addr} (hL : L.Ok) (hs : ScrL s L)
+    (hr : Regs s L key sig) (hsw : word s.mem L.S hSig = sig) (hk : Src s L key (2 * L.pl + L.ql))
+    (hp : 2 ≤ pOf s.mem L key) (hpo : pOf s.mem L key % 2 = 1) :
+    WP isa setupP s fun t =>
+      (InP t L ∧ arrP t.mem L 0 = pOf s.mem L key ∧ word t.mem L.S (slot L.wp 0 + 8 * L.wp) = 0 ∧
+        ((word t.mem L.S (slot L.wp 0)).toNat * (t.gpr .t1).toNat + 1) % 2 ^ 64 = 0 ∧
+        arrP t.mem L 1 = 2 ^ (128 * L.wp) % pOf s.mem L key ∧
+        arrP t.mem L 24 = 2 ^ (128 * L.wp) % pOf s.mem L key ∧ PBody L s.mem t.mem) ∧
+        Keep setupPRegs s t := by
+  obtain ce : ∀ r, r ∉ linkRegs → s.callEntry.gpr r = s.gpr r := fun r hr => State.callEntry_gpr s hr
+  obtain hr₀ := hr.callEntry
+  unfold setupP
+  refine WP.seq (WP.mono (setupPCall_ok hL hs hr hk hp hpo)
+    fun u ⟨⟨ip, p0, top, inv, r1, r24, pb⟩, k⟩ => ?_)
+  obtain ⟨hin32, hal32⟩ := ScrL.hdr (hs.congr k.2.2) hL (d := 32) (by decide) (by decide)
+  obtain sw : word u.mem L.S hSig = sig := ((pb.body hL).word (by decide)).trans hsw
+  refine WP.mono (WP.keep [.ra] (Q := fun t => t.gpr .ra = sig ∧ t.mem = u.mem)
+    (by brun [hSig, (k.gpr (r := .s6) (by decide)).trans hr₀.s6, hin32, hal32]; exact sw) (by rfl) (by rfl))
+    fun t ⟨⟨ra, m⟩, k'⟩ => ?_
+  refine ⟨⟨ip.keep k', by rw [m]; exact p0, by rw [m]; exact top, by rw [m, k'.gpr (by decide)]; exact inv,
+    by rw [m]; exact r1, by rw [m]; exact r24, by rw [m]; exact pb⟩,
+    ⟨fun r hx => ?_, k'.2.1.trans k.2.1, k'.2.2.trans k.2.2⟩⟩
+  by_cases e : r = .ra
+  · subst e; rw [ra, hr.ra]
+  · rw [k'.gpr (by simpa using e), k.gpr (fun h => hx (List.mem_append_left _ h)),
+      ce r (fun hl => hx (link_setupPRegs r hl e))]
 
 
 /-! ## The domain's elements -/

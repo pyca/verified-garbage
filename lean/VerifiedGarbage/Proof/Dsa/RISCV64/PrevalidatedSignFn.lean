@@ -203,7 +203,7 @@ theorem signPre_correct (s : State) (h : spContract.pre s) :
   obtain hKO₁ : KeyOk s₁.mem (slayOf s) (s.gpr .a2) := by
     simp only [KeyOk, ep₁, eq₁, eg₁, ey₁]; exact ⟨hsh, hpub⟩
   obtain hP₁ : ParamsOk s₁.mem (slayOf s) (s.gpr .a2) := (keyOk_iff.mp hKO₁).1
-  refine WP.seq (setup_ok hL F.scr F.regs F.lens (by omega_using []) (srcK3 s₁ k₁.2.1 k₁.2.2) hKO₁
+  refine WP.seq (setup_ok hL F.scr F.regs F.sigw F.lens (by omega_using []) (srcK3 s₁ k₁.2.1 k₁.2.2) hKO₁
     (fun t _ hc Kd kc => ?_))
   obtain kt := k₁.trans kc
   obtain Ot : Outside (slayOf s).S 0 (slayOf s).Z s.mem t.mem := Out₁.trans Kd.out

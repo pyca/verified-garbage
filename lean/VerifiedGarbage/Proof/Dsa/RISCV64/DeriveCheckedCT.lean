@@ -31,9 +31,9 @@ spaces (`setupQ`, `setupP`) and runs `Derive.body`, else `zeroOut`, then
 derivation's (`DeriveCT.lean`) up to the sizes' branch: their lists start
 with the same programs (`atL`, `pinsL`, `zeroL`). The sizes' passing side
 `XRdc` is one level, as prevalidated verification's (`PrevalidatedCT.lean`):
-cut at 0, 2 (after `enterQ; ptrQ`), 11 (after `enterP; ptrP`)
-and 18 (before `minv` and `rr`), then
-`body`'s levels from 26 (`body_relD`), whose phase `DB` holds since the
+cut at 0, 2 (after `enterQ; ptrQ`), the call of `setupPBody` at 9
+(`setupPCall_at`), 10 (after it, for the load of `ra`), then
+`body`'s levels from 11 (`body_relD`), whose phase `DB` holds since the
 precondition makes the domain valid (`kd_of`).
 -/
 
@@ -144,46 +144,37 @@ theorem pinsRdc_2 : Pins (At ΦRdc FRdc 2) [.s6, .s11, .ra, .a7, .s5, .t0, .s7, 
     exact WP.mono (ptrQ_ok B1.scr B1.ok B1.regs) fun _ ⟨⟨a7, a8, m'⟩, k'⟩ =>
       ((B1.keepM k' m').fixB.app (fix_envQ (iq.keep k'))).app ⟨a7, a8, trivial⟩
 
-theorem pinsRdc_11 : Pins (At ΦRdc FRdc 11) [.s6, .s11, .ra, .a7, .s5, .t0, .s7, .s8] :=
-  pins_at_fix (fun v => fixB v ++ envP v ++ [(.s7, v.key), (.s8, BitVec.ofNat 64 v.L.pl)])
-    (fun _ => rfl) fun _ _ h =>
-    WP.of_flat (c := .seq setupQ (.seq (.block enterP) (.block ptrP))) rfl
-      (WP.seq (WP.mono (setupQ_P1 (onRdc _ _ h) (kdcR h).1) fun _ hs => by
-        have B := hs.1.1.1
-        refine WP.seq (WP.mono (enterP_ok B.ok B.scr B.regs) fun _ ⟨⟨ip, m⟩, k⟩ => ?_)
-        have B1 := B.keepM k m
-        exact WP.mono (ptrP_ok B1.scr B1.ok B1.regs) fun _ ⟨⟨a7, a8, m'⟩, k'⟩ =>
-          ((B1.keepM k' m').fixB.app (fix_envP (ip.keep k'))).app ⟨a7, a8, trivial⟩))
+/-- `setupQ`'s states, in `R3`'s phase. -/
+theorem semR3dc {v : VD} {u : State} (h : At ΦRdc FRdc 9 v u) : SR3 v u :=
+  at_sem (M := SR3) (fun _ _ h' => WP.of_flat (c := setupQ) rfl (setupQ_P1 (onRdc _ _ h') (kdcR h').1)) h
 
-/-- `minv` and `rr`, in the P space. -/
-theorem relRdc_18 : RelCT isa (Two (At ΦRdc FRdc 18)) (seg FRdc 18 26) fun _ _ => True :=
-  rrQ_at (B := fun v => v.L.S) (Z := fun v => v.L.qOff) (w := fun v => v.L.wp) (N := fun v => v.p) rfl
-    fun _ _ h => at_sem (M := fun v u => RrPre u v.L.S v.L.qOff v.L.wp v.p) (fun _ _ h => WP.of_flat
-      (c := .seq setupQ (.seq (.block enterP) (.seq (.block ptrP) (loadArr 0)))) rfl
-      (WP.seq (WP.mono (setupQ_P1 (onRdc _ _ h) (kdcR h).1) fun _ hs => loadP_SR3 hs))) h
+theorem pinsRdc_10 : Pins (At ΦRdc FRdc 10) [.s6] :=
+  pins_at_fix (fun v => [(.s6, v.L.S)]) (fun _ => rfl) fun _ _ h =>
+    WP.of_flat (c := .seq setupQ (.call "vg_dsa_setup_p" setupPBody)) rfl
+      (WP.seq (WP.mono (setupQ_P1 (onRdc _ _ h) (kdcR h).1) fun _ hs => setupPCall_SR3 hs))
 
-theorem semBdc {v : VD} {u : State} (h : At ΦRdc FRdc 26 v u) : DB v u :=
+theorem semBdc {v : VD} {u : State} (h : At ΦRdc FRdc 11 v u) : DB v u :=
   ⟨at_sem (M := SD) (fun _ _ h' => WP.of_flat (c := .seq setupQ setupP) rfl
     (WP.seq (WP.mono (setupQ_P1 (onRdc _ _ h') (kdcR h').1) fun _ hs =>
       (setupP_SR3 hs).mono fun _ ⟨c, _⟩ => ⟨c, (kdcR h').1, (kdcR h').2⟩))) h,
     at_pure (G := GD) (fun _ _ h => gRdc h) h, ow_at (o := id) owRdc h⟩
 
-theorem drop26dc : FRdc.drop 26 = FBd := by kernel_rfl
+theorem drop11dc : FRdc.drop 11 = FBd := by kernel_rfl
 
-theorem runBdc : ∀ v s, At ΦRdc FRdc 26 v s → WP isa (Code.seqL FBd) s fun _ => True := by
+theorem runBdc : ∀ v s, At ΦRdc FRdc 11 v s → WP isa (Code.seqL FBd) s fun _ => True := by
   intro v s h
-  have h' := at_step runRdc (m := 26 + FBd.length) (Nat.le_add_right _ _) h
-  have e : (FRdc.drop 26).take (26 + FBd.length - 26) = FBd := by
-    rw [drop26dc, Nat.add_sub_cancel_left, List.take_length]
+  have h' := at_step runRdc (m := 11 + FBd.length) (Nat.le_add_right _ _) h
+  have e : (FRdc.drop 11).take (11 + FBd.length - 11) = FBd := by
+    rw [drop11dc, Nat.add_sub_cancel_left, List.take_length]
   obtain ⟨t, u, ex, _⟩ := h'
   exact ⟨t, u, by rw [VG.Proof.Bignum.RISCV64.seg, e] at ex; exact ex, trivial⟩
 
 theorem XRdc_rel : RelCT isa (Two ΦRdc) XRdc fun _ _ => True := by
   refine chain_start (chain_cons runRdc (m := 2) (by decide) (two_taint _ pinsRdc_0 (by taint_decide)) ?_)
-  refine chain_cons runRdc (m := 11) (by decide) (two_taint _ pinsRdc_2 (by taint_decide)) ?_
-  refine chain_cons runRdc (m := 18) (by decide) (two_taint _ pinsRdc_11 (by taint_decide)) ?_
-  refine chain_cons runRdc (m := 26) (by decide) relRdc_18 ?_
-  rw [drop26dc]
+  refine chain_cons runRdc (m := 9) (by decide) (two_taint _ pinsRdc_2 (by taint_decide)) ?_
+  refine chain_cons runRdc (m := 10) (by decide) (setupPCall_at rfl fun _ _ h => semR3dc h) ?_
+  refine chain_cons runRdc (m := 11) (by decide) (two_taint _ pinsRdc_10 (by taint_decide)) ?_
+  rw [drop11dc]
   exact rel_flat (body_relD runBdc fun _ _ h => semBdc h)
 
 /-! ## The sizes' levels -/
