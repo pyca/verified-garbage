@@ -51,7 +51,7 @@ open VG.Impl.Pbkdf2.Whole.X86 (Fns initEntry)
 /-- `vg_hmac_md5_init`, as emitted. -/
 def md5Init (M : Hash) (F : Fns) : Prog isa :=
   Impl.Scrub.X86.scrubAll 0 1124
-    (initEntry 64 (withStackScratch 408 4 M.hmacInit) (withStackScratchWiped 1048 4 256 F.hmacInitAny))
+    (initEntry 64 (withStackScratch 408 4 M.hmacInit) (withStackScratchWiped 1048 4 256 F.hmacInitAny false))
 
 /-- `vg_hmac_md5_finalize`, as emitted. -/
 def md5Finalize (M : Hash) : Prog isa :=
@@ -62,7 +62,7 @@ def md5Finalize (M : Hash) : Prog isa :=
 /-- `vg_hmac_sha1_init`, as emitted. -/
 def sha1Init (M : Hash) (F : Fns) : Prog isa :=
   Impl.Scrub.X86.scrubAll 0 1220
-    (initEntry 64 (withStackScratch 472 4 M.hmacInit) (withStackScratchWiped 1144 4 280 F.hmacInitAny))
+    (initEntry 64 (withStackScratch 472 4 M.hmacInit) (withStackScratchWiped 1144 4 280 F.hmacInitAny false))
 
 /-- `vg_hmac_sha1_finalize`, as emitted. -/
 def sha1Finalize (M : Hash) : Prog isa :=
@@ -80,7 +80,7 @@ functions it calls keep on the stack is where it was in a cache line, which
 it zeroes; for a longer key (cold), `F.hmacInitAny` in its larger
 frame, which it zeroes. -/
 def sha256InitBody (M : Hash) (F : Fns) : Prog isa :=
-  initEntry 64 (withStackScratchWiped 216 4 48 M.hmacInit) (withStackScratchWiped 1624 4 400 F.hmacInitAny)
+  initEntry 64 (withStackScratchWiped 216 4 48 M.hmacInit) (withStackScratchWiped 1624 4 400 F.hmacInitAny false)
 
 /-- The doublewords of the 1700 bytes below `esp` on entry that
 `sha256InitBody` may leave different in two runs, as the residue analysis
@@ -111,7 +111,7 @@ def sha256Finalize (M : Hash) : Prog isa :=
 and `vg_hmac_sha512_256_init`, as emitted. -/
 def sha512Init (M : Hash) (F : Fns) : Prog isa :=
   Impl.Scrub.X86.scrubAll 0 3508
-    (initEntry 128 (withStackScratch 1896 4 M.hmacInit) (withStackScratchWiped 3432 4 852 F.hmacInitAny))
+    (initEntry 128 (withStackScratch 1896 4 M.hmacInit) (withStackScratchWiped 3432 4 852 F.hmacInitAny false))
 
 /-- `vg_hmac_sha384_finalize`, `vg_hmac_sha512_finalize`,
 `vg_hmac_sha512_224_finalize` and `vg_hmac_sha512_256_finalize`, as

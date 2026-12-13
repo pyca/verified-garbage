@@ -79,15 +79,18 @@ def wipeHead (off words : Nat) : List Instr :=
 of at least `loopMin` granules (and fewer than `2 ^ 20` doublewords, so that
 `ecx` never wraps) by a loop of 64 bytes a pass, from the top down
 (`loopBody`), all but the top `words / 4 % 4` granules and the doublewords
-left over, which it zeroes first; it leaves `ecx` zero. -/
-def wipeL (off words : Nat) : Prog isa :=
-  if loopMin ≤ words / 4 ∧ words < 2 ^ 20 then
+left over, which it zeroes first; it leaves `ecx` zero. With `lp` false it
+stores every granule (`wipe`): for a function that runs often on short inputs,
+where the loop's few nanoseconds a call show (HMAC's init), or whose hot loop
+the smaller code moved (Camellia's ECB). -/
+def wipeL (off words : Nat) (lp : Bool := true) : Prog isa :=
+  if lp = true ∧ loopMin ≤ words / 4 ∧ words < 2 ^ 20 then
     .seq (.block (wipeHead off words)) (.seq (.loop (.block (loopBody off)) .ne) (.block [.mov .ecx (.imm 0)]))
   else .block (wipe off words)
 
 /-- `withStackScratch`, zeroing the first `words` doublewords of the buffer
 (at `esp + 8 + 4n`) after the code (`wipeL`). -/
-def withStackScratchWiped (bytes n words : Nat) (c : Prog isa) : Prog isa :=
-  withStackScratch bytes n (.seq c (wipeL (8 + 4 * n) words))
+def withStackScratchWiped (bytes n words : Nat) (c : Prog isa) (lp : Bool := true) : Prog isa :=
+  withStackScratch bytes n (.seq c (wipeL (8 + 4 * n) words lp))
 
 end VG.Impl.StackScratch.X86

@@ -156,13 +156,13 @@ frame holding its larger working space, which it wipes. -/
 def initCode (I : Spec.Hmac.Instance) (hmacInit : Prog isa) (F : Impl.Pbkdf2.Whole.X86.Fns) : Prog isa :=
   Impl.Pbkdf2.Whole.X86.initEntry I.S.H.blockSize
     (Impl.StackScratch.X86.withStackScratch (Md.X86.initFrame I) 4 hmacInit)
-    (Impl.StackScratch.X86.withStackScratchWiped (Any.anyFrame I) 4 (2 * I.initAnyKeyScratch) F.hmacInitAny)
+    (Impl.StackScratch.X86.withStackScratchWiped (Any.anyFrame I) 4 (2 * I.initAnyKeyScratch) F.hmacInitAny false)
 
 theorem initCode_verified {I : Spec.Hmac.Instance} {c : Prog isa} {F : Impl.Pbkdf2.Whole.X86.Fns}
     (hS : Verified X86.target (Impl.StackScratch.X86.withStackScratch (Md.X86.initFrame I) 4 c)
       (I.initContract X86.abi (48 + Md.X86.initFrame I)))
     (hL : Verified X86.target
-      (Impl.StackScratch.X86.withStackScratchWiped (Any.anyFrame I) 4 (2 * I.initAnyKeyScratch) F.hmacInitAny)
+      (Impl.StackScratch.X86.withStackScratchWiped (Any.anyFrame I) 4 (2 * I.initAnyKeyScratch) F.hmacInitAny false)
       (I.initAnyKeyContract X86.abi (76 + Any.anyFrame I)))
     (hB : I.S.H.blockSize + 1 < 2 ^ 32)
     (hsat : ∃ s, (I.initAnyKeyContract X86.abi (76 + Any.anyFrame I)).pre s) :
@@ -175,7 +175,7 @@ theorem initCode_spSafe {I : Spec.Hmac.Instance} {c : Prog isa} {F : Impl.Pbkdf2
     (hf : (Impl.StackScratch.X86.withStackScratch (Md.X86.initFrame I) 4 (.block [])).all
       (fun i => !isa.writesSp i) = true)
     (hl : (Impl.StackScratch.X86.withStackScratchWiped (Any.anyFrame I) 4 (2 * I.initAnyKeyScratch)
-      F.hmacInitAny).all (fun i => !isa.writesSp i) = true) :
+      F.hmacInitAny false).all (fun i => !isa.writesSp i) = true) :
     (initCode I c F).all (fun i => !isa.writesSp i) = true := by
   have hs' := Md.X86.withStackScratch_spSafe (bytes := Md.X86.initFrame I) (n := 4) hs hf
   simp only [initCode, Impl.Pbkdf2.Whole.X86.initEntry, Code.iteCold, Code.all, hs', hl, Bool.and_true]

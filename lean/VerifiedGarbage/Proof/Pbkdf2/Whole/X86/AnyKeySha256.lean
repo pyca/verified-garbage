@@ -68,14 +68,14 @@ theorem sha256_anyNoEsp (v : Backend) : v.F.hmacInitAny.allInstrs (fun i => !Tai
 theorem sha256_anyFramed (v : Backend) :
     Verified X86.target
       (Impl.StackScratch.X86.withStackScratchWiped (anyFrame Spec.Hmac.sha256I) 4 (2 * Spec.Hmac.sha256I.initAnyKeyScratch)
-        v.F.hmacInitAny)
+        v.F.hmacInitAny false)
       (Spec.Hmac.sha256I.initAnyKeyContract X86.abi (76 + anyFrame Spec.Hmac.sha256I)) :=
   anyFramed (verified (Whole.X86.sha256OKF v) (anyChecks_of_shape (F := v.F) sha256Shape_anyChecks) rfl rfl sha256_anySat)
     Proof.Hmac.sha256_local (by decide) sha256_anyFrameSat (sha256_anyNoEsp v) (hmacInitAny_stack (Whole.X86.sha256OKF v))
 
 theorem sha256_anySp (v : Backend) :
     (Impl.StackScratch.X86.withStackScratchWiped (anyFrame Spec.Hmac.sha256I) 4 (2 * Spec.Hmac.sha256I.initAnyKeyScratch)
-      v.F.hmacInitAny).all (fun i => !isa.writesSp i) = true :=
+      v.F.hmacInitAny false).all (fun i => !isa.writesSp i) = true :=
   withStackScratchWiped_spSafe (by rw [all_writesSp_eq]; exact sha256_anyNoEsp v)
 
 /-- `vg_hmac_sha256_init` with the backend `v`, before its cleanup
@@ -131,14 +131,14 @@ theorem sha224_anyNoEsp (v : Backend) : v.F224.hmacInitAny.allInstrs (fun i => !
 theorem sha224_anyFramed (v : Backend) :
     Verified X86.target
       (Impl.StackScratch.X86.withStackScratchWiped (anyFrame Spec.Hmac.sha224I) 4 (2 * Spec.Hmac.sha224I.initAnyKeyScratch)
-        v.F224.hmacInitAny)
+        v.F224.hmacInitAny false)
       (Spec.Hmac.sha224I.initAnyKeyContract X86.abi (76 + anyFrame Spec.Hmac.sha224I)) :=
   anyFramed (verified (Whole.X86.sha224OKF v) (anyChecks_of_shape (F := v.F224) sha224Shape_anyChecks) rfl rfl sha224_anySat)
     Proof.Hmac.sha224_local (by decide) sha224_anyFrameSat (sha224_anyNoEsp v) (hmacInitAny_stack (Whole.X86.sha224OKF v))
 
 theorem sha224_anySp (v : Backend) :
     (Impl.StackScratch.X86.withStackScratchWiped (anyFrame Spec.Hmac.sha224I) 4 (2 * Spec.Hmac.sha224I.initAnyKeyScratch)
-      v.F224.hmacInitAny).all (fun i => !isa.writesSp i) = true :=
+      v.F224.hmacInitAny false).all (fun i => !isa.writesSp i) = true :=
   withStackScratchWiped_spSafe (by rw [all_writesSp_eq]; exact sha224_anyNoEsp v)
 
 /-- `vg_hmac_sha224_init` with the backend `v`, before its cleanup

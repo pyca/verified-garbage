@@ -275,7 +275,7 @@ theorem frameSat_pre (d : Spec.Camellia.Direction) :
 
 /-- ECB in the direction `d`, with its working space on the stack. -/
 theorem ecb_framed (d : Dir) :
-    Verified X86.target (Impl.StackScratch.X86.withStackScratchWiped 1572 4 386 (ecb d))
+    Verified X86.target (Impl.StackScratch.X86.withStackScratchWiped 1572 4 386 (ecb d) false)
       (Spec.Camellia.ecbContract X86.abi (specDir d) 1576) :=
   Proof.Camellia.ecb_of_sk <|
   X86.Verified.stackScratchWiped (sig := Spec.Camellia.ecbSig) (nm := "scratch") (e := .u64)
@@ -302,7 +302,7 @@ theorem ecbEncrypt_scrubbed :
     VerifiedScrubbed X86.target Impl.Camellia.X86.Sse.Fn.ecbEncrypt
       (Spec.Camellia.ecbContract X86.abi .encrypt 1576) 0 :=
   verifiedScrubbedSel (api := Spec.Camellia.ecbEncryptApi) (W := 1576)
-    { code := Impl.StackScratch.X86.withStackScratchWiped 1572 4 386 (ecb .encrypt)
+    { code := Impl.StackScratch.X86.withStackScratchWiped 1572 4 386 (ecb .encrypt) false
       verified := ecb_framed .encrypt }
     Impl.Camellia.X86.Sse.Fn.ecbWords (Proof.Camellia.X86.Scrub.ecbOut _ _) (by decide)
     residue.1
@@ -314,7 +314,7 @@ theorem ecbDecrypt_scrubbed :
     VerifiedScrubbed X86.target Impl.Camellia.X86.Sse.Fn.ecbDecrypt
       (Spec.Camellia.ecbContract X86.abi .decrypt 1576) 0 :=
   verifiedScrubbedSel (api := Spec.Camellia.ecbDecryptApi) (W := 1576)
-    { code := Impl.StackScratch.X86.withStackScratchWiped 1572 4 386 (ecb .decrypt)
+    { code := Impl.StackScratch.X86.withStackScratchWiped 1572 4 386 (ecb .decrypt) false
       verified := ecb_framed .decrypt }
     Impl.Camellia.X86.Sse.Fn.ecbWords (Proof.Camellia.X86.Scrub.ecbOut _ _) (by decide)
     residue.2

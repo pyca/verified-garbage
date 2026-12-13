@@ -80,14 +80,14 @@ theorem md5_anyNoEsp : md5F.hmacInitAny.allInstrs (fun i => !Taint.clobbers i .e
 theorem md5_anyFramed :
     Verified X86.target
       (Impl.StackScratch.X86.withStackScratchWiped (anyFrame Spec.Hmac.md5I) 4 (2 * Spec.Hmac.md5I.initAnyKeyScratch)
-        md5F.hmacInitAny)
+        md5F.hmacInitAny false)
       (Spec.Hmac.md5I.initAnyKeyContract X86.abi (76 + anyFrame Spec.Hmac.md5I)) :=
   anyFramed (verified md5OKF md5_anyChecks rfl rfl md5_anySat) Proof.Hmac.md5_local (by decide)
     md5_anyFrameSat md5_anyNoEsp (hmacInitAny_stack md5OKF)
 
 theorem md5_anySp :
     (Impl.StackScratch.X86.withStackScratchWiped (anyFrame Spec.Hmac.md5I) 4 (2 * Spec.Hmac.md5I.initAnyKeyScratch)
-      md5F.hmacInitAny).all (fun i => !isa.writesSp i) = true :=
+      md5F.hmacInitAny false).all (fun i => !isa.writesSp i) = true :=
   withStackScratchWiped_spSafe (by rw [all_writesSp_eq]; exact md5_anyNoEsp)
 
 /-- `vg_hmac_md5_init`: `init` for a key of at most a block, or (cold) for any
@@ -134,14 +134,14 @@ theorem sha384_anyNoEsp : sha384F.hmacInitAny.allInstrs (fun i => !Taint.clobber
 theorem sha384_anyFramed :
     Verified X86.target
       (Impl.StackScratch.X86.withStackScratchWiped (anyFrame Spec.Hmac.sha384I) 4 (2 * Spec.Hmac.sha384I.initAnyKeyScratch)
-        sha384F.hmacInitAny)
+        sha384F.hmacInitAny false)
       (Spec.Hmac.sha384I.initAnyKeyContract X86.abi (76 + anyFrame Spec.Hmac.sha384I)) :=
   anyFramed (verified sha384OKF sha384_anyChecks rfl rfl sha384_anySat) Proof.Hmac.sha384_local (by decide)
     sha384_anyFrameSat sha384_anyNoEsp (hmacInitAny_stack sha384OKF)
 
 theorem sha384_anySp :
     (Impl.StackScratch.X86.withStackScratchWiped (anyFrame Spec.Hmac.sha384I) 4 (2 * Spec.Hmac.sha384I.initAnyKeyScratch)
-      sha384F.hmacInitAny).all (fun i => !isa.writesSp i) = true :=
+      sha384F.hmacInitAny false).all (fun i => !isa.writesSp i) = true :=
   withStackScratchWiped_spSafe (by rw [all_writesSp_eq]; exact sha384_anyNoEsp)
 
 /-- `vg_hmac_sha384_init`: `init` for a key of at most a block, or (cold) for any
@@ -188,14 +188,14 @@ theorem sha512_anyNoEsp : sha512F.hmacInitAny.allInstrs (fun i => !Taint.clobber
 theorem sha512_anyFramed :
     Verified X86.target
       (Impl.StackScratch.X86.withStackScratchWiped (anyFrame Spec.Hmac.sha512I) 4 (2 * Spec.Hmac.sha512I.initAnyKeyScratch)
-        sha512F.hmacInitAny)
+        sha512F.hmacInitAny false)
       (Spec.Hmac.sha512I.initAnyKeyContract X86.abi (76 + anyFrame Spec.Hmac.sha512I)) :=
   anyFramed (verified sha512OKF sha512_anyChecks rfl rfl sha512_anySat) Proof.Hmac.sha512_local (by decide)
     sha512_anyFrameSat sha512_anyNoEsp (hmacInitAny_stack sha512OKF)
 
 theorem sha512_anySp :
     (Impl.StackScratch.X86.withStackScratchWiped (anyFrame Spec.Hmac.sha512I) 4 (2 * Spec.Hmac.sha512I.initAnyKeyScratch)
-      sha512F.hmacInitAny).all (fun i => !isa.writesSp i) = true :=
+      sha512F.hmacInitAny false).all (fun i => !isa.writesSp i) = true :=
   withStackScratchWiped_spSafe (by rw [all_writesSp_eq]; exact sha512_anyNoEsp)
 
 /-- `vg_hmac_sha512_init`: `init` for a key of at most a block, or (cold) for any
@@ -242,14 +242,14 @@ theorem sha512_224_anyNoEsp : sha512_224F.hmacInitAny.allInstrs (fun i => !Taint
 theorem sha512_224_anyFramed :
     Verified X86.target
       (Impl.StackScratch.X86.withStackScratchWiped (anyFrame Spec.Hmac.sha512_224I) 4 (2 * Spec.Hmac.sha512_224I.initAnyKeyScratch)
-        sha512_224F.hmacInitAny)
+        sha512_224F.hmacInitAny false)
       (Spec.Hmac.sha512_224I.initAnyKeyContract X86.abi (76 + anyFrame Spec.Hmac.sha512_224I)) :=
   anyFramed (verified sha512_224OKF sha512_224_anyChecks rfl rfl sha512_224_anySat) Proof.Hmac.sha512_224_local (by decide)
     sha512_224_anyFrameSat sha512_224_anyNoEsp (hmacInitAny_stack sha512_224OKF)
 
 theorem sha512_224_anySp :
     (Impl.StackScratch.X86.withStackScratchWiped (anyFrame Spec.Hmac.sha512_224I) 4 (2 * Spec.Hmac.sha512_224I.initAnyKeyScratch)
-      sha512_224F.hmacInitAny).all (fun i => !isa.writesSp i) = true :=
+      sha512_224F.hmacInitAny false).all (fun i => !isa.writesSp i) = true :=
   withStackScratchWiped_spSafe (by rw [all_writesSp_eq]; exact sha512_224_anyNoEsp)
 
 /-- `vg_hmac_sha512_224_init`: `init` for a key of at most a block, or (cold) for any
@@ -296,14 +296,14 @@ theorem sha512_256_anyNoEsp : sha512_256F.hmacInitAny.allInstrs (fun i => !Taint
 theorem sha512_256_anyFramed :
     Verified X86.target
       (Impl.StackScratch.X86.withStackScratchWiped (anyFrame Spec.Hmac.sha512_256I) 4 (2 * Spec.Hmac.sha512_256I.initAnyKeyScratch)
-        sha512_256F.hmacInitAny)
+        sha512_256F.hmacInitAny false)
       (Spec.Hmac.sha512_256I.initAnyKeyContract X86.abi (76 + anyFrame Spec.Hmac.sha512_256I)) :=
   anyFramed (verified sha512_256OKF sha512_256_anyChecks rfl rfl sha512_256_anySat) Proof.Hmac.sha512_256_local (by decide)
     sha512_256_anyFrameSat sha512_256_anyNoEsp (hmacInitAny_stack sha512_256OKF)
 
 theorem sha512_256_anySp :
     (Impl.StackScratch.X86.withStackScratchWiped (anyFrame Spec.Hmac.sha512_256I) 4 (2 * Spec.Hmac.sha512_256I.initAnyKeyScratch)
-      sha512_256F.hmacInitAny).all (fun i => !isa.writesSp i) = true :=
+      sha512_256F.hmacInitAny false).all (fun i => !isa.writesSp i) = true :=
   withStackScratchWiped_spSafe (by rw [all_writesSp_eq]; exact sha512_256_anyNoEsp)
 
 /-- `vg_hmac_sha512_256_init`: `init` for a key of at most a block, or (cold) for any

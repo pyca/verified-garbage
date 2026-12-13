@@ -410,8 +410,8 @@ theorem loopW_run (E : BitVec 32) (off b L : Nat) (hb : b ≤ off) (hq : E.toNat
     · rw [hm', hm, zeroOn_zeroOn' _ (by omega_using []) (by omega_using [])]
 
 /-- The trace of `wipeL off words` from a state whose `esp` is `E`. -/
-def wipeTraceL (E : BitVec 32) (off words : Nat) : List Leak :=
-  if loopMin ≤ words / 4 ∧ words < 2 ^ 20 then
+def wipeTraceL (E : BitVec 32) (off words : Nat) (lp : Bool := true) : List Leak :=
+  if lp = true ∧ loopMin ≤ words / 4 ∧ words < 2 ^ 20 then
     (wipeTrace16 E (off + 64 * (words / 16)) (words / 4 % 4) ++ wipeTrace4 E (off + 16 * (words / 4)) (words % 4)) ++
       (loopTrW E off (words / 16 - 1) ++ [])
   else wipeTrace E off words
@@ -420,16 +420,16 @@ def wipeTraceL (E : BitVec 32) (off words : Nat) : List Leak :=
 bytes at offset `b` from `E`, the `4 words` bytes at offset `off` among
 them: it zeroes those, leaves `xmm0` and `ecx` zero, and changes nothing
 else but the flags. -/
-theorem wipeL_zero (E : BitVec 32) (off words b L : Nat) (hb : b ≤ off) (hL : off + 4 * words ≤ b + L)
+theorem wipeL_zero {lp : Bool} (E : BitVec 32) (off words b L : Nat) (hb : b ≤ off) (hL : off + 4 * words ≤ b + L)
     (hq : E.toNat + b + L ≤ 2 ^ 32) (u : State) (h1 : u.gpr .esp = E)
     (hw : (⟨E.setWidth 64 + BitVec.ofNat 64 b, L⟩ : Region) ∈ u.wr) :
-    ∃ u', Exec isa (wipeL off words) u (wipeTraceL E off words) u' ∧
+    ∃ u', Exec isa (wipeL off words lp) u (wipeTraceL E off words lp) u' ∧
       u'.mem = zeroOn (E.setWidth 64) off (off + 4 * words) u.mem ∧ WKeep (wipeRegs u) u' ∧
       u'.gpr .ecx = 0 := by
   unfold wipeL wipeTraceL
   split
   · rename_i hl
-    have hl' : 64 ≤ words / 4 := hl.1
+    have hl' : 64 ≤ words / 4 := hl.2.1
     obtain ⟨k, hk⟩ : ∃ k, words / 16 = k + 1 := ⟨words / 16 - 1, by omega_using [hl']⟩
     have hsp : (wipeRegs u).gpr .esp = E := (wipeRegs_gpr (by decide)).trans h1
     -- the stores above the loop's bytes
@@ -505,7 +505,7 @@ theorem wipeL_zero (E : BitVec 32) (off words b L : Nat) (hb : b ≤ off) (hL : 
       exact zeroOn_zeroOn' _ (by omega_using []) (by omega_using [hk]) _
   · exact ⟨_, .block (wipe_zero E off words b L hb hL hq u h1 hw), rfl, WKeep.mem _ _, wipeRegs_ecx u⟩
 
-theorem wipeL_noSp (off words : Nat) : NoSp (wipeL off words : Prog isa) := by
+theorem wipeL_noSp {lp : Bool} (off words : Nat) : NoSp (wipeL off words lp : Prog isa) := by
   intro i hi
   unfold wipeL at hi
   split at hi
@@ -519,7 +519,7 @@ theorem wipeL_noSp (off words : Nat) : NoSp (wipeL off words : Prog isa) := by
     · simp only [List.mem_singleton] at hi; subst hi; rfl
   · exact wipe_noSp _ _ i hi
 
-theorem wipeL_stackUse (off words : Nat) : stackUse (wipeL off words : Prog isa) = 0 := by
+theorem wipeL_stackUse {lp : Bool} (off words : Nat) : stackUse (wipeL off words lp : Prog isa) = 0 := by
   unfold wipeL; split <;> rfl
 
 theorem wipeStores_all (off w : Nat) : (wipeStores off w).all (fun i => !isa.writesSp i) = true := by
@@ -533,7 +533,7 @@ theorem wipeStores16_all (off w : Nat) : (wipeStores16 off w).all (fun i => !isa
   obtain ⟨k, -, rfl⟩ := hi; rfl
 
 /-- `wipeL` writes no `esp`, whatever its sizes. -/
-theorem wipeL_all (off words : Nat) : (wipeL off words : Prog isa).all (fun i => !isa.writesSp i) = true := by
+theorem wipeL_all {lp : Bool} (off words : Nat) : (wipeL off words lp : Prog isa).all (fun i => !isa.writesSp i) = true := by
   unfold wipeL
   split
   · simp only [Code.all, wipeHead, List.all_cons, List.all_append, wipeStores_all, wipeStores16_all,
@@ -562,7 +562,7 @@ the code (`withStackScratchWiped`), if its precondition, postcondition and leak
 read memory only within the function's buffers (`hpre`, `hpost`,
 `hpostOut`, `hleak`, which holds of no leak): the postcondition reads the
 memory on return only there when the precondition holds (`hpostOut`). -/
-theorem Verified.stackScratchWipedPre {c : Prog isa}
+theorem Verified.stackScratchWipedPre {c : Prog isa} {lp : Bool}
     (h : Verified target c (Sig.scratchContract abi sig nm e n pre post wa stack leak))
     (hb : 8 + 4 * slots sig + n * e.size ≤ bytes ∧ bytes < 4096 ∧ bytes % 4 = 0)
     (hsp : c.allInstrs (fun i => !Taint.clobbers i .esp) = true) (hd : stackUse c ≤ stack)
@@ -582,7 +582,7 @@ theorem Verified.stackScratchWipedPre {c : Prog isa}
     (hsat : ∃ s, (sig.contract abi pre post wa (stack + bytes)).pre s)
     (hl : Sig.noLists sig.params = true := by decide)
     (hleak : Sig.LeakLocal abi.ptrBits sig leak := by trivial) :
-    Verified target (withStackScratchWiped bytes (slots sig) words c)
+    Verified target (withStackScratchWiped bytes (slots sig) words c lp)
       (sig.contract abi pre post wa (stack + bytes) leak) := by
   obtain ⟨hcor, hct, -⟩ := h
   have hpreL : ∀ vs m₁ m₂, vs.length = (sig.words abi.ptrBits).length →
@@ -593,12 +593,12 @@ theorem Verified.stackScratchWipedPre {c : Prog isa}
   have hnsp : NoSp c := fun i hi => by
     rw [Code.allInstrs_eq, List.all_eq_true] at hsp
     simpa using hsp i hi
-  have hnsp' : NoSp (.seq c (wipeL (8 + 4 * slots sig) words) : Prog isa) := fun i hi => by
+  have hnsp' : NoSp (.seq c (wipeL (8 + 4 * slots sig) words lp) : Prog isa) := fun i hi => by
     simp only [instrs, List.mem_append] at hi
     rcases hi with hi | hi
     · exact hnsp i hi
     · exact wipeL_noSp _ _ i hi
-  have hd' : stackUse (.seq c (wipeL (8 + 4 * slots sig) words) : Prog isa) ≤ stack := by
+  have hd' : stackUse (.seq c (wipeL (8 + 4 * slots sig) words lp) : Prog isa) ≤ stack := by
     simp only [stackUse, wipeL_stackUse]; omega_using [hd]
   -- The buffer, in 64 bits, from the frame's base `E - bytes`.
   have hR : ∀ s, (sig.contract abi pre post wa (stack + bytes) leak).pre s →
@@ -632,9 +632,9 @@ theorem Verified.stackScratchWipedPre {c : Prog isa}
       Frame [⟨(s.gpr .esp).setWidth 64 - BitVec.ofNat 64 (bytes - (8 + 4 * slots sig)), n * e.size⟩]
         s₃.mem s₄.mem ∧
       s₃.gpr .esp = s.gpr .esp - BitVec.ofNat 32 bytes ∧
-      Exec isa (withStackScratchWiped bytes (slots sig) words c) s
+      Exec isa (withStackScratchWiped bytes (slots sig) words c lp) s
         (setArgsTrace bytes (s.gpr .esp - BitVec.ofNat 32 bytes) (slots sig) ++
-          (t ++ wipeTraceL (s₃.gpr .esp) (8 + 4 * slots sig) words))
+          (t ++ wipeTraceL (s₃.gpr .esp) (8 + 4 * slots sig) words lp))
         (popState bytes s s₄) ∧
       abiPreserved s (popState bytes s s₄) ∧ Frame [below (s.gpr .esp) bytes] s₄.mem (popState bytes s s₄).mem ∧
       (popState bytes s s₄).gpr .eax = s₃.gpr .eax ∧ (popState bytes s s₄).gpr .edx = s₃.gpr .edx := by
@@ -717,7 +717,7 @@ theorem Verified.stackScratchWipedPre {c : Prog isa}
 /-- `Verified.stackScratchWipedPre` for a postcondition that reads the memory
 on return only within the function's buffers whatever the precondition
 (`hpostOut`). -/
-theorem Verified.stackScratchWiped {c : Prog isa}
+theorem Verified.stackScratchWiped {c : Prog isa} {lp : Bool}
     (h : Verified target c (Sig.scratchContract abi sig nm e n pre post wa stack leak))
     (hb : 8 + 4 * slots sig + n * e.size ≤ bytes ∧ bytes < 4096 ∧ bytes % 4 = 0)
     (hsp : c.allInstrs (fun i => !Taint.clobbers i .esp) = true) (hd : stackUse c ≤ stack)
@@ -736,7 +736,7 @@ theorem Verified.stackScratchWiped {c : Prog isa}
     (hsat : ∃ s, (sig.contract abi pre post wa (stack + bytes)).pre s)
     (hl : Sig.noLists sig.params = true := by decide)
     (hleak : Sig.LeakLocal abi.ptrBits sig leak := by trivial) :
-    Verified target (withStackScratchWiped bytes (slots sig) words c)
+    Verified target (withStackScratchWiped bytes (slots sig) words c lp)
       (sig.contract abi pre post wa (stack + bytes) leak) :=
   Verified.stackScratchWipedPre h hb hsp hd hw hpre hpost
     (fun vs m m₁ m₂ r hl' _ => hpostOut vs m m₁ m₂ r hl') hsat hl hleak

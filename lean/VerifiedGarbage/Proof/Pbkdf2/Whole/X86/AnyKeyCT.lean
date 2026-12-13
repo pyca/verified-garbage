@@ -1275,14 +1275,14 @@ def anyFrame (I : Spec.Hmac.Instance) : Nat := 8 + 16 + 8 * I.initAnyKeyScratch
 /-- `initAny` in a frame holding its working space, which it wipes before
 returning: verified against `initAnyKeyContract`, from the locality of its
 postcondition (`Proof/Hmac/AnyKey.lean`). -/
-theorem anyFramed {I : Spec.Hmac.Instance} {c : Prog isa}
+theorem anyFramed {I : Spec.Hmac.Instance} {c : Prog isa} {lp : Bool}
     (h : Verified X86.target c (anyScratchContract I.S I.initAnyKeyScratch))
     (hR : Hmac.ReprLocal I.S) (hS : I.S.stateBytes < 2 ^ 64)
     (hsat : ∃ s, (I.initAnyKeyContract X86.abi (76 + anyFrame I)).pre s)
     (hsp : c.allInstrs (fun i => !Taint.clobbers i .esp) = true)
     (hd : stackUse c ≤ 76) (hs : 8 * I.initAnyKeyScratch < 4072 := by decide) :
     Verified X86.target
-      (Impl.StackScratch.X86.withStackScratchWiped (anyFrame I) 4 (2 * I.initAnyKeyScratch) c)
+      (Impl.StackScratch.X86.withStackScratchWiped (anyFrame I) 4 (2 * I.initAnyKeyScratch) c lp)
       (I.initAnyKeyContract X86.abi (76 + anyFrame I)) :=
   X86.Verified.stackScratchWiped (sig := Spec.Hmac.initSig I.S) (nm := "scratch") (e := .u64)
     (n := I.initAnyKeyScratch) (post := Spec.Hmac.initPost I.S X86.abi.ptrBits) (wa := true) (stack := 76)
@@ -1300,7 +1300,7 @@ them of which it zeroes the first `words` doublewords before returning: for
 the `n` its code uses (`HmacInit.verifiedW`), not the working space the
 instance gives every function called with it (`I.scratch`), so that the
 function as emitted zeroes no more. -/
-theorem initFramedWipedW {I : Spec.Hmac.Instance} {c : Prog isa} (n words : Nat)
+theorem initFramedWipedW {I : Spec.Hmac.Instance} {c : Prog isa} {lp : Bool} (n words : Nat)
     (h : Verified X86.target c (Proof.Hmac.initScratchContract I.S n X86.abi 48))
     (hR : Hmac.ReprLocal I.S)
     (hsat : ∃ s, (I.initContract X86.abi (48 + (8 + 16 + 8 * n))).pre s)
@@ -1308,7 +1308,7 @@ theorem initFramedWipedW {I : Spec.Hmac.Instance} {c : Prog isa} (n words : Nat)
     (hd : stackUse c ≤ 48 := by lit_decide)
     (hw : words ≤ 2 * n := by decide)
     (hs : 8 * n < 4072 := by decide) (hS : I.S.stateBytes < 2 ^ 64 := by decide) :
-    Verified X86.target (Impl.StackScratch.X86.withStackScratchWiped (8 + 16 + 8 * n) 4 words c)
+    Verified X86.target (Impl.StackScratch.X86.withStackScratchWiped (8 + 16 + 8 * n) 4 words c lp)
       (I.initContract X86.abi (48 + (8 + 16 + 8 * n))) :=
   X86.Verified.stackScratchWiped (sig := Spec.Hmac.initSig I.S) (nm := "scratch") (e := .u64)
     (n := n) (pre := Spec.Hmac.initPre I.S X86.abi.ptrBits)
@@ -1325,12 +1325,12 @@ theorem initFramedWipedW {I : Spec.Hmac.Instance} {c : Prog isa} (n words : Nat)
 /-- The frame of `withStackScratchWiped` keeps the stack pointer for any `c`
 that does, if it does for an empty body (decided for literal sizes): its
 wipe does (`Scrub.wipeL_all`). -/
-theorem withStackScratchWiped_spSafe {bytes n words : Nat} {c : Prog isa}
+theorem withStackScratchWiped_spSafe {bytes n words : Nat} {c : Prog isa} {lp : Bool}
     (h : c.all (fun i => !isa.writesSp i) = true)
     (hf : (Impl.StackScratch.X86.withStackScratch bytes n (.block [])).all
       (fun i => !isa.writesSp i) = true := by decide +kernel) :
-    (Impl.StackScratch.X86.withStackScratchWiped bytes n words c).all (fun i => !isa.writesSp i) = true :=
-  Md.X86.withStackScratch_spSafe (c := .seq c (Impl.StackScratch.X86.wipeL _ _))
+    (Impl.StackScratch.X86.withStackScratchWiped bytes n words c lp).all (fun i => !isa.writesSp i) = true :=
+  Md.X86.withStackScratch_spSafe (c := .seq c (Impl.StackScratch.X86.wipeL _ _ lp))
     (by simp only [Code.all, h, Bool.true_and]; exact VG.X86.Scrub.wipeL_all _ _) hf
 
 

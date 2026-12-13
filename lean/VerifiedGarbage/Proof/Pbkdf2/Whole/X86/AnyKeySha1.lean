@@ -67,14 +67,14 @@ theorem sha1_anyNoEsp (v : Backend) : v.F.hmacInitAny.allInstrs (fun i => !Taint
 theorem sha1_anyFramed (v : Backend) :
     Verified X86.target
       (Impl.StackScratch.X86.withStackScratchWiped (anyFrame Spec.Hmac.sha1I) 4 (2 * Spec.Hmac.sha1I.initAnyKeyScratch)
-        v.F.hmacInitAny)
+        v.F.hmacInitAny false)
       (Spec.Hmac.sha1I.initAnyKeyContract X86.abi (76 + anyFrame Spec.Hmac.sha1I)) :=
   anyFramed (verified (Whole.X86.sha1OKF v) (anyChecks_of_shape (F := v.F) sha1Shape_anyChecks) rfl rfl sha1_anySat)
     Proof.Hmac.sha1_local (by decide) sha1_anyFrameSat (sha1_anyNoEsp v) (hmacInitAny_stack (Whole.X86.sha1OKF v))
 
 theorem sha1_anySp (v : Backend) :
     (Impl.StackScratch.X86.withStackScratchWiped (anyFrame Spec.Hmac.sha1I) 4 (2 * Spec.Hmac.sha1I.initAnyKeyScratch)
-      v.F.hmacInitAny).all (fun i => !isa.writesSp i) = true :=
+      v.F.hmacInitAny false).all (fun i => !isa.writesSp i) = true :=
   withStackScratchWiped_spSafe (by rw [all_writesSp_eq]; exact sha1_anyNoEsp v)
 
 /-- `vg_hmac_sha1_init` with the backend `v`: `init` for a key of at most a

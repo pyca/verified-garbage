@@ -48,11 +48,11 @@ def ctrFinalWords : List Nat :=
 
 /-- `Spec.Camellia.ecbEncryptApi`'s function as emitted. -/
 def ecbEncrypt : Prog isa :=
-  Impl.Scrub.X86.scrubSel 0 1576 ecbWords (Impl.StackScratch.X86.withStackScratchWiped 1572 4 386 (ecb .encrypt))
+  Impl.Scrub.X86.scrubSel 0 1576 ecbWords (Impl.StackScratch.X86.withStackScratchWiped 1572 4 386 (ecb .encrypt) false)
 
 /-- `Spec.Camellia.ecbDecryptApi`'s function as emitted. -/
 def ecbDecrypt : Prog isa :=
-  Impl.Scrub.X86.scrubSel 0 1576 ecbWords (Impl.StackScratch.X86.withStackScratchWiped 1572 4 386 (ecb .decrypt))
+  Impl.Scrub.X86.scrubSel 0 1576 ecbWords (Impl.StackScratch.X86.withStackScratchWiped 1572 4 386 (ecb .decrypt) false)
 
 /-- `Spec.Camellia.cbcEncryptChainedApi`'s function as emitted. -/
 def cbcEncryptChained : Prog isa :=
