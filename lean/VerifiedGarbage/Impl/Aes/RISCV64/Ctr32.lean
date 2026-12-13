@@ -180,19 +180,22 @@ def xorTail (o w : Bool) : Prog isa :=
       (.block []))
     (.block [.li .a4 0]))
 
-/-- One group of (up to) four blocks. -/
-def group (crypt : Prog isa) (o w : Bool) : Prog isa :=
-  .seq (.block ctrBlocks)
-    (.seq crypt
-      (.seq (.block [shrI t0 .a4 2]) (.ite (.nonzero t0) (.block (xorFull o w)) (xorTail o w))))
+/-- The keystream XORed into the data, by doublewords if `w`. -/
+def xorPhase (o w : Bool) : Prog isa :=
+  .seq (.block [shrI t0 .a4 2]) (.ite (.nonzero t0) (.block (xorFull o w)) (xorTail o w))
 
 /-- `t0 = 0` if the data (and the source) are at multiples of 8. -/
 def alignTest (o : Bool) : List Instr :=
   if o then [.logic .or t0 .a3 .a2, .logicImm .and t0 t0 7] else [.logicImm .and t0 .a3 7]
 
-def ctrGroups (crypt : Prog isa) (o : Bool) : Prog isa :=
-  .seq (.block (alignTest o))
-    (.ite (.zero t0) (.loop (group crypt o true) (.nonzero .a4)) (.loop (group crypt o false) (.nonzero .a4)))
+/-- One group of (up to) four blocks: the keystream by one copy of `crypt`,
+XORed by doublewords if the data's addresses are multiples of 8. -/
+def group (crypt : Prog isa) (o : Bool) : Prog isa :=
+  .seq (.block ctrBlocks)
+    (.seq crypt
+      (.seq (.block (alignTest o)) (.ite (.zero t0) (xorPhase o true) (xorPhase o false))))
+
+def ctrGroups (crypt : Prog isa) (o : Bool) : Prog isa := .loop (group crypt o) (.nonzero .a4)
 
 /-- Out of place, our return address into its slot and the source into `ra`,
 which the key loop does not write. -/

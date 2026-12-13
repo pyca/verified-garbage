@@ -92,10 +92,10 @@ theorem statesAt_of_ecbInv {m₀ m : Mem} {D : Addr} {n : Nat} {F : Nat → Spec
 and the key loop's. -/
 theorem notKeyWrites : ∀ r ∈ [Reg.ra, .a3, .a4, .a5], r ∉ keyWrites := by decide
 
-theorem correct_blocks {unified : Bool} {crypt4 : Prog isa} {f : Nat → List Byte → Spec.Aes.State → Spec.Aes.State}
+theorem correct_blocks {wide unified : Bool} {crypt4 : Prog isa} {f : Nat → List Byte → Spec.Aes.State → Spec.Aes.State}
     (hcr : CryptOk crypt4 f) {s₀ : State}
     (hp : (Proof.Aes.blocksRISCV64 f).pre s₀) :
-    WP isa (blocks unified crypt4) s₀ fun s' =>
+    WP isa (blocks wide unified crypt4) s₀ fun s' =>
       (∀ r ∈ RISCV64.preserved, s'.gpr r = s₀.gpr r) ∧ s'.gpr .ra = s₀.gpr .ra ∧
         (Proof.Aes.blocksRISCV64 f).post s₀ s' := by
   obtain ⟨hrd, hwr, dSD, dSS, dDS, hwrap, hR⟩ := hp
@@ -189,7 +189,7 @@ theorem correct_blocks {unified : Bool} {crypt4 : Prog isa} {f : Nat → List By
       frame := Frame.refl _ _
       done := fun i h1 h2 => absurd h2 (by omega_arith) }
   -- The key loop.
-  refine WP.seq (WP.mono (fkLoopWith_ok (wide := unified) hk hi₃) fun s₄ d₄ => ?_)
+  refine WP.seq (WP.mono (fkLoopWith_ok (wide := wide) hk hi₃) fun s₄ d₄ => ?_)
   refine WP.seq ?_
   unfold keyDone
   refine wp_addi (imm := 64) (by decide) fun s₅ u₅ => WP.block_nil ?_

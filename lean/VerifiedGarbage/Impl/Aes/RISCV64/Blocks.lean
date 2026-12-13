@@ -88,10 +88,11 @@ def groups (unified : Bool) (crypt4 : Prog isa) : Prog isa :=
       (.ite (.zero t0) (.loop (blockGroup (some true) crypt4) (.nonzero .a4))
         (.loop (blockGroup (some false) crypt4) (.nonzero .a4)))
 
-/-- The whole function, around `crypt4`. -/
-def blocks (unified : Bool) (crypt4 : Prog isa) : Prog isa :=
+/-- The whole function, around `crypt4`: the keys loaded as `fkBodyWith wide`
+does, and the groups in one loop if `unified`. -/
+def blocks (wide unified : Bool) (crypt4 : Prog isa) : Prog isa :=
   .seq (.block (blocksSetup ++ roundSb ++ saveRegs ++ maskInit ++ keySetup))
-    (.seq (.loop (fkBodyWith unified) (.nonzero .a1))
+    (.seq (.loop (fkBodyWith wide) (.nonzero .a1))
       (.seq (.block keyDone)
         (.seq (.ite (.zero .a4) (.block []) (groups unified crypt4))
           (.block restoreRegs))))
@@ -113,7 +114,7 @@ def decrypt4 : Prog isa :=
     (.seq (.loop (.block (invRoundA ++ invRoundB ++ [.sub t0 kp .a0, .addi t0 t0 (-128)])) (.nonzero t0))
       (.block (invRoundA ++ invLastFx ++ fromBs)))
 
-def encryptBlocks : Prog isa := blocks true encrypt4
-def decryptBlocks : Prog isa := blocks false decrypt4
+def encryptBlocks : Prog isa := blocks true true encrypt4
+def decryptBlocks : Prog isa := blocks false true decrypt4
 
 end VG.Impl.Aes.RISCV64

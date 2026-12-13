@@ -663,22 +663,42 @@ variable {load store : Bool → Nat → List Instr} {crypt4 : Prog isa}
   (hw : WideOkA s₀ load store f L S F Fin) (hs : FSetup true (16 * ·) s₀ s₉ X b)
 include hw hs
 
-/-- A group of `wideA`: by doublewords if the data is aligned. -/
+/-- A group of `wideA`: its loads and its stores by doublewords if the data is
+aligned, around one copy of `crypt4`. -/
 theorem wideGroupA_wp (hc : CryptOk crypt4 f) {g : Nat} {s : State} (hi : WI s₀ s₉ b L g s) :
     WP isa (wideGroupA load store crypt4) s fun s' =>
       (isa.eval (.nonzero .a4) s' = some false ∧ WD s₀ s₉ b F Fin s') ∨
         (isa.eval (.nonzero .a4) s' = some true ∧ WI s₀ s₉ b L (g + 1) s') := by
   obtain ⟨hg, hb, hl⟩ := hi
-  unfold wideGroupA
-  refine WP.seq (wp_andi (imm := 7) (by decide) fun s₁ u₁ => WP.block_nil ?_)
-  have hi₁ : WI s₀ s₉ b L g s₁ :=
-    ⟨hg, hb.foot (Foot.upd u₁ (by decide)), by rw [u₁.mem, Q_upd u₁ fun i => (q_neW i).1]; exact hl⟩
+  have hw₀ : WideOk s₀ (load false) (store false) f L S F Fin := hw false fun h => Bool.noConfusion h
   have e : (s₀.gpr .a3 + BitVec.ofNat 64 (64 * g)).toNat % 8 = (s₀.gpr .a3).toNat % 8 := by
     rw [BitVec.toNat_add, BitVec.toNat_ofNat]; omega_using []
-  have ev : isa.eval (.zero t0) s₁ = some (decide ((s₀.gpr .a3).toNat % 8 = 0)) := by
-    rw [Steps.eval_zero, u₁.gpr, hb.a3, and7, Steps.ofNat_beq_zero (by omega_using []), e]
-  exact WP.ite _ ev (fun h => wideGroup_wp (hw true fun _ => by simpa using h) hs hc hi₁)
-    (fun _ => wideGroup_wp (hw false fun h => Bool.noConfusion h) hs hc hi₁)
+  have ev : ∀ {s s' : State}, WB s₀ s₉ b g s →
+      Upd s s' t0 (s.gpr .a3 &&& BitVec.ofInt 64 7) →
+      isa.eval (.zero t0) s' = some (decide ((s₀.gpr .a3).toNat % 8 = 0)) := fun hb u => by
+    rw [Steps.eval_zero, u.gpr, hb.a3, and7, Steps.ofNat_beq_zero (by omega_using []), e]
+  unfold wideGroupA
+  refine WP.seq (wp_andi (imm := 7) (by decide) fun s₁ u₁ => WP.block_nil ?_)
+  have b₁ := hb.foot (Foot.upd u₁ (by decide))
+  have l₁ : L b g 0 s₁.mem (Q s₁) := by rw [u₁.mem, Q_upd u₁ fun i => (q_neW i).1]; exact hl
+  have loadW : ∀ w, (w = true → (s₀.gpr .a3).toNat % 8 = 0) → ∀ {u : State}, WB s₀ s₉ b g u →
+      L b g 0 u.mem (Q u) → WP isa (wideLoadW (load w)) u fun s' =>
+        WB s₀ s₉ b g s' ∧ L b g (min 4 ((s₀.gpr .a4).toNat - 4 * g)) s'.mem (Q s') := by
+    intro w hal u hu lu
+    unfold wideLoadW
+    refine shr2_wp (k := (s₀.gpr .a4).toNat - 4 * g) (by have := (s₀.gpr .a4).isLt; omega_using []) hu.a4
+      fun s₂ u₂ ev₂ => ?_
+    exact wideLoad_wp (hw w hal) hs hg (hu.foot (Foot.upd u₂ (by decide)))
+      (by rw [u₂.mem, Q_upd u₂ fun i => (q_neW i).1]; exact lu) ev₂
+  refine WP.seq (WP.mono (WP.ite _ (ev hb u₁) (fun h => loadW true (fun _ => by simpa using h) b₁ l₁)
+    (fun _ => loadW false (fun h => Bool.noConfusion h) b₁ l₁)) fun s₂ ⟨b₂, l₂⟩ => ?_)
+  refine WP.seq (WP.mono (wide_crypt hs hc b₂) fun s₃ ⟨b₃, f₃, i₃⟩ => ?_)
+  refine WP.seq (wp_andi (imm := 7) (by decide) fun s₄ u₄ => WP.block_nil ?_)
+  have b₄ := b₃.foot (Foot.upd u₄ (by decide))
+  have l₄ : S b g 0 s₄.mem (Q s₄) := by
+    rw [u₄.mem, Q_upd u₄ fun i => (q_neW i).1]; exact hw₀.crypt hs g _ _ _ _ hg l₂ f₃ i₃
+  exact WP.ite _ (ev b₃ u₄) (fun h => wideStore_wp (hw true fun _ => by simpa using h) hs hg b₄ l₄)
+    (fun _ => wideStore_wp hw₀ hs hg b₄ l₄)
 
 /-- The loop over `wideA`'s groups. -/
 theorem wideLoopA_wp (hc : CryptOk crypt4 f) {s : State} (hi : WI s₀ s₉ b L 0 s) :
