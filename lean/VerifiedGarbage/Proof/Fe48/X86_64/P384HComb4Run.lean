@@ -164,6 +164,15 @@ theorem dbl_ok {base : Addr} {s : State} (r : Rd4 base s) {z : Nat → Bool} (hz
   exact sim_run ((Sim.nar ok nar_dbl1).seq (m.seq ((Sim.nar ok nar_dbl2).seq (m.seq ((Sim.nar ok nar_dbl3).seq (m.seq (Sim.nar ok nar_dbl4)))))))
     r hz rfl drun hH
 
+/-- The doubling, of the sum, which keeps nothing in slot `SE`. -/
+theorem dbls_ok {base : Addr} {s : State} (r : Rd4 base s) {z : Nat → Bool} (hz : Mks geo4 base z s.mem) {x : Nat → Nat → Fin p}
+    (hH : ∀ h < 2, Holdsu U8 0 8 (view geo4 base h s) dK0s (x h)) :
+    WP isa dblBody.inline s fun t => Fr geo4 base s t ∧ ∀ h < 2, Holdsu U8 0 8 (view geo4 base h t) dK0s (nseqX (x h) dBs) := by
+  have ok : geo4.Ok := by constructor <;> decide
+  have m := Sim.nar ok (mul8n_nar geo4)
+  exact sim_run ((Sim.nar ok nar_dbl1).seq (m.seq ((Sim.nar ok nar_dbl2).seq (m.seq ((Sim.nar ok nar_dbl3).seq (m.seq (Sim.nar ok nar_dbl4)))))))
+    r hz rfl druns hH
+
 /-- The entry's `R` and `P`, keeping slot `SN`'s elements `a h` and `c h`. -/
 theorem prep_ok {base : Addr} {s : State} (r : Rd4 base s) {z : Nat → Bool} (hz : Mks geo4 base z s.mem) {x : Nat → Nat → Fin p} {a c : Nat → Fin p}
     (hH : ∀ h < 2, Holdsu U8 0 8 (view geo4 base h s) (dK0 ++ sn2) (ext2 (x h) 6 (a h) (c h))) :

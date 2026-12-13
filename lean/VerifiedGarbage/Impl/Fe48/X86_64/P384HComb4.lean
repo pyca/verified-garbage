@@ -124,6 +124,9 @@ def dbl4 : List Instr := limbs 8 (masks) fun i =>
 def dblBody : Prog isa :=
   .seq (.block dbl1) <| .seq mul8n <| .seq (.block dbl2) <| .seq mul8n <| .seq (.block dbl3) <| .seq mul8n (.block dbl4)
 
+/-- The doublings, `rcx` of them. -/
+def dblLoop : Prog isa := .loop (.seq dblBody (.block [.alu .sub .rcx (.imm 1)])) .ne
+
 /-- `[ZZ x, ZZZ y]`'s factors, for the entry `(x, y)` in slot `SE`. -/
 def prep1 : List Instr := limbs 8 [] fun i => [ldq 16 SA i, ldq 17 SE i, pmq i 16 0 1 0 1, pmq (8 + i) 17 0 1 0 1]
 
@@ -216,25 +219,33 @@ def set4 : Prog isa :=
   .seq (selPair ST 16) <| .seq (.block [.alu .add .rbx (.imm 1)]) <| .seq (selPair SE 16) <|
   .block (start1 8 W4 ++ rhoZ 8 ONE ++ start2 8 W4 ++ ([.mov .r15 (.reg .r13), .mov .r14 (.reg .r12)] : List Instr))
 
-/-- Between the passes: the bits of `B` and `⌊B / 2⌋` at `TB4` (rounds 0
-and 1), the first points (digits 0 and 16), and the accumulators quadrupled,
-with `R` and `P` of those points. -/
-def quadPhase : Prog isa :=
+/-- After the first pass: the bits of `B` and `⌊B / 2⌋` at `TB4` (rounds 0
+and 1), the first points (digits 0 and 16), and two doublings. -/
+def pre1 : Prog isa :=
   .seq (.block (retab 0 ++ ([.mov32 .rbx (.imm 0)] : List Instr))) <| .seq (selPair SE 16) <|
-  .seq (.block [.mov .r15 (.reg .r13), .mov .r14 (.reg .r12), .mov32 .rcx (.imm 2)]) <|
-  .seq (.loop (.seq dblBody (.block [.alu .sub .rcx (.imm 1)])) .ne) <| .seq mid prep
+  .block [.mov .r15 (.reg .r13), .mov .r14 (.reg .r12), .mov32 .rcx (.imm 2)]
 
-/-- The two passes. -/
+/-- After the second: the first accumulator into slot `SA` from `SLOTS`, for
+the sum (`hsum4`), and one doubling, of which the sum takes the second's. -/
+def pre2 : List Instr := part2 8 P384.SLOTS W4 ++ [.mov32 .rcx (.imm 1)]
+
+/-- The doublings, and after the first pass `R` and `P` of its first points. -/
+def tail : Prog isa :=
+  .seq dblLoop <| .seq (.block [.alu .cmp .rbp (.imm 1)]) (.ite .ne (.block []) (.seq mid prep))
+
+/-- The two passes: the accumulators quadrupled after the first, and the
+second doubled after the second. -/
 def passes : Prog isa :=
   .loop (.seq (.loop step4 .ne) <|
     .seq (.block [.alu .add .rbp (.imm 1), .alu .cmp .rbp (.imm 1)]) <|
-    .seq (.ite .ne (.block []) quadPhase) (.block [.alu .cmp .rbp (.imm 2)])) .ne
+    .seq (.seq (.ite .ne (.block pre2) pre1) tail) (.block [.alu .cmp .rbp (.imm 2)])) .ne
 
 /-! ## The sum
 
 `Comb.lean`'s `hsum` of the first accumulator and twice the second, but that
-`ZZ` and `ZZZ` are plain (the doubling's `σ` is one, at `ONE`), and that `ρ`
-multiplies `U₁` rather than `R²`, which the last two blocks take into account. -/
+the second is doubled with the first, after the first is in a slot of its own
+(`pre2`), and that `ρ` multiplies `U₁` rather than `R²`, which
+the last two blocks take into account. -/
 
 section
 variable (n base : Nat)
@@ -260,17 +271,17 @@ def sumPk (mul4 : Prog isa) (d : Nat) : Prog isa :=
   .seq (.block (sum0 n base)) <| .seq mul4 <| .seq (.block (sum1 n base)) <| .seq mul4 <| .seq (.block (rhoV n d ++ sum2k n base)) <| .seq mul4 <|
   .seq (.block (sum3k n base)) <| .seq mul4 <| .seq (.block (sum4k n base)) mul4
 
-/-- The first accumulator and twice the second, `ρ⁻¹` at `d` and one at `e`. -/
-def hsum4 (mul4 : Prog isa) (w d e : Nat) : Prog isa :=
-  .seq (.block (part2 n base w ++ rhoV n e)) <|
-  .seq (.seq (.block (dw0 n base)) <| .seq mul4 <| .seq (.block (dw1 n base)) <| .seq mul4 <| .seq (.block (dw2 n base)) <| .seq mul4 <|
-    .seq (.block (dw3 n base)) <| .seq mul4 (.block (dw4 n base))) <|
-  sumPk n base mul4 d
+/-- The doubled second accumulator's halves into slot `SB`. -/
+def part2b (w : Nat) : List Instr :=
+  ((List.range n).map fun i => ld true n w i SA i) ++ (List.range n).map fun i => .e5ExtractStore (sl n base SB i) (v i) 1
+
+/-- The first accumulator and twice the second, after the passes, `ρ⁻¹` at `d`. -/
+def hsum4 (mul4 : Prog isa) (w d : Nat) : Prog isa := .seq (.block (part2b n base w)) (sumPk n base mul4 d)
 
 end
 
 /-- `[k]G` into `R`, in projective coordinates, for the `k` at `KS`, below the order and not zero, but `k₁` and `n - k₁`. -/
 def comb4 (M : Mod) : Prog isa :=
-  .seq init4 <| .seq set4 <| .seq mid <| .seq passes <| .seq (hsum4 8 P384.SLOTS P384.mul4 W4 RI4 ONE) (P384.Comb.toR M)
+  .seq init4 <| .seq set4 <| .seq mid <| .seq passes <| .seq (hsum4 8 P384.SLOTS P384.mul4 W4 RI4) (P384.Comb.toR M)
 
 end VG.Impl.Fe48.X86_64.P384.HComb4

@@ -242,6 +242,16 @@ def dB : List NBlk := [.lin dO1 (nY dbl1), .mul, .lin dO2 (nY dbl2), .mul, .lin 
 
 theorem drun (a b : Nat) : decide (Runu (parQ a b) 8 8 U8 [] dK0 dB dK0) = true := by kernel_rfl
 
+/-- The doubling of the sum, which keeps nothing in slot `SE`: the same blocks without its elements. -/
+def dK0s : List Ent := [⟨168, 0, 1⟩, ⟨168, 1, 1⟩, ⟨168, 2, 2⟩, ⟨168, 3, 4⟩]
+def dO1s : List Out := dO1.take 12
+def dO2s : List Out := dO2.take 12
+def dO3s : List Out := dO3.take 10
+def dO4s : List Out := dO4.take 4
+def dBs : List NBlk := [.lin dO1s (nY dbl1), .mul, .lin dO2s (nY dbl2), .mul, .lin dO3s (nY dbl3), .mul, .lin dO4s (nY dbl4)]
+
+theorem druns (a b : Nat) : decide (Runu (parQ a b) 8 8 U8 [] dK0s dBs dK0s) = true := by kernel_rfl
+
 def pO1 : List Out := [⟨0, 0, [⟨0, 1, false⟩]⟩, ⟨0, 1, [⟨1, 1, false⟩]⟩, ⟨0, 2, [⟨0, 1, false⟩]⟩, ⟨0, 3, [⟨1, 1, false⟩]⟩,
   ⟨8, 0, [⟨4, 1, false⟩]⟩, ⟨8, 1, [⟨5, 1, false⟩]⟩, ⟨8, 2, [⟨4, 1, false⟩]⟩, ⟨8, 3, [⟨5, 1, false⟩]⟩,
   ⟨168, 0, [⟨0, 1, false⟩]⟩, ⟨168, 1, [⟨1, 1, false⟩]⟩, ⟨168, 2, [⟨2, 1, false⟩]⟩, ⟨168, 3, [⟨3, 1, false⟩]⟩]
@@ -323,6 +333,58 @@ theorem dbl_val (A : OddComb.J3 m) (ex ey : Fin m) :
   generalize hD : OddComb.J3.dbl ⟨X, Y, Z⟩ = D at *
   funext i
   rcases i with _ | _ | _ | _ | _ | _ | i <;> simp only [List.getD_cons_zero, List.getD_cons_succ, List.getD_nil]
+  · rw [e3]
+  · rw [e4]; grind -lia
+  · rw [e2]
+  · rw [e1]
+
+set_option linter.unusedSimpArgs false in
+theorem ds1s (is : List Instr) (ZZ ZZZ Y X : Fin m) : (NBlk.val (NBlk.val (fun i => [ZZ, ZZZ, Y, X].getD i 0) (.lin dO1s is)) .mul) =
+    fun i => [2 * Y * (2 * Y), (X - ZZ) * (X + ZZ), 2 * Y * (2 * Y), 2 * Y * (2 * Y), ZZ, ZZZ, Y, X].getD i 0 := by
+  funext i
+  rcases i with _ | _ | _ | _ | _ | _ | _ | _ | i <;>
+    simp only [nseqX, NBlk.val, outX, ml4, dO1s, dO1, List.take, evF, List.getD_cons_zero, List.getD_cons_succ, List.getD_nil, Bool.cond_true,
+      Bool.cond_false, Nat.reduceLT, ite_true, ite_false, Nat.reduceSub, Nat.reduceAdd, Nat.lt_irrefl, Bool.false_eq_true, fin1, fin2, fin3, Fin.zero_add, Fin.one_mul] <;>
+    (try simp +arith [List.getD_eq_getElem?_getD, evF, ml4, outX, nseqX, NBlk.val, dO1s, dO1]) <;> grind -lia
+
+set_option linter.unusedSimpArgs false in
+theorem ds2s (is : List Instr) (V Q a b ZZ ZZZ Y X : Fin m) : (NBlk.val (NBlk.val (fun i => [V, Q, a, b, ZZ, ZZZ, Y, X].getD i 0) (.lin dO2s is)) .mul) =
+    fun i => [2 * Y * V, X * V, ZZ * V, 3 * Q * (3 * Q), 3 * Q, 3 * Q, ZZZ, Y].getD i 0 := by
+  funext i
+  rcases i with _ | _ | _ | _ | _ | _ | _ | _ | i <;>
+    simp only [nseqX, NBlk.val, outX, ml4, dO2s, dO2, List.take, evF, List.getD_cons_zero, List.getD_cons_succ, List.getD_nil, Bool.cond_true,
+      Bool.cond_false, Nat.reduceLT, ite_true, ite_false, Nat.reduceSub, Nat.reduceAdd, Nat.lt_irrefl, Bool.false_eq_true, fin1, fin2, fin3, Fin.zero_add, Fin.one_mul] <;>
+    (try simp +arith [List.getD_eq_getElem?_getD, evF, ml4, outX, nseqX, NBlk.val, dO2s, dO2]) <;> grind -lia
+
+set_option linter.unusedSimpArgs false in
+theorem ds3s (is : List Instr) (W S Z1 MM M M' ZZZ Y : Fin m) : (NBlk.val (NBlk.val (fun i => [W, S, Z1, MM, M, M', ZZZ, Y].getD i 0) (.lin dO3s is)) .mul) =
+    fun i => [ZZZ * W, W * Y, M' * (3 * S - MM), M * (3 * S - MM), Z1, MM - 2 * S].getD i 0 := by
+  funext i
+  rcases i with _ | _ | _ | _ | _ | _ | i <;>
+    simp only [nseqX, NBlk.val, outX, ml4, dO3s, dO3, List.take, evF, List.getD_cons_zero, List.getD_cons_succ, List.getD_nil, Bool.cond_true,
+      Bool.cond_false, Nat.reduceLT, ite_true, ite_false, Nat.reduceSub, Nat.reduceAdd, Nat.lt_irrefl, Bool.false_eq_true, fin1, fin2, fin3, Fin.zero_add, Fin.one_mul] <;>
+    (try simp +arith [List.getD_eq_getElem?_getD, evF, ml4, outX, nseqX, NBlk.val, dO3s, dO3]) <;> grind -lia
+
+set_option linter.unusedSimpArgs false in
+theorem ds4s (is : List Instr) (a b c d Z1 X1 : Fin m) : (NBlk.val (fun i => [a, b, c, d, Z1, X1].getD i 0) (.lin dO4s is)) =
+    fun i => [Z1, a, c - b, X1].getD i 0 := by
+  funext i
+  rcases i with _ | _ | _ | _ | i <;>
+    simp only [nseqX, NBlk.val, outX, ml4, dO4s, dO4, List.take, evF, List.getD_cons_zero, List.getD_cons_succ, List.getD_nil, Bool.cond_true,
+      Bool.cond_false, Nat.reduceLT, ite_true, ite_false, Nat.reduceSub, Nat.reduceAdd, Nat.lt_irrefl, Bool.false_eq_true, fin1, fin2, fin3, Fin.zero_add, Fin.one_mul] <;>
+    (try simp +arith [List.getD_eq_getElem?_getD, evF, ml4, outX, nseqX, NBlk.val, dO4s, dO4]) <;> grind -lia
+
+open VG.Proof.Weierstrass in
+theorem dbl_vals (A : OddComb.J3 m) :
+    nseqX (fun i => [A.Z * A.Z, A.Z * A.Z * A.Z, A.Y, A.X].getD i 0) dBs =
+      fun i => [A.dbl.Z * A.dbl.Z, A.dbl.Z * A.dbl.Z * A.dbl.Z, A.dbl.Y, A.dbl.X].getD i 0 := by
+  simp only [dBs, nseqX]
+  rw [ds1s, ds2s, ds3s, ds4s]
+  obtain ⟨X, Y, Z⟩ := A
+  obtain ⟨e1, e2, e3, e4⟩ := dbl_eq X Y Z
+  generalize hD : OddComb.J3.dbl ⟨X, Y, Z⟩ = D at *
+  funext i
+  rcases i with _ | _ | _ | _ | i <;> simp only [List.getD_cons_zero, List.getD_cons_succ, List.getD_nil]
   · rw [e3]
   · rw [e4]; grind -lia
   · rw [e2]

@@ -91,7 +91,7 @@ def SumPost (base T : Addr) (s t : State) : Prop :=
     Holds 0 8 t one4 (sXk P384.Comb.rho ((accF s.mem T (Bk s.mem base) 0).add (accF s.mem T (Bk s.mem base) 1).dbl))
 
 theorem comb4_sum {s : State} (hs : Scr s base 8192) (hT : HTab4 base T s) {c : Prog isa} {Q : State → Prop} (hc : ∀ t, SumPost base T s t → WP isa c t Q) :
-    WP isa (.seq init4 (.seq set4.inline (.seq mid.inline (.seq passes.inline (.seq (hsum4 8 VG.Impl.Fe48.X86_64.P384.SLOTS VG.Impl.Fe48.X86_64.P384.mul4 W4 RI4 ONE).inline c))))) s Q := by
+    WP isa (.seq init4 (.seq set4.inline (.seq mid.inline (.seq passes.inline (.seq (hsum4 8 VG.Impl.Fe48.X86_64.P384.SLOTS VG.Impl.Fe48.X86_64.P384.mul4 W4 RI4).inline c))))) s Q := by
   have nw := hs.nowrap
   refine WP.seq (WP.mono_syms (init4_ok hs) fun a ⟨Ra, Ba, B2a, sga, pa, onea, ria, ab, ka, Ua⟩ sa => ?_)
   have Ta : HTab4 base T a := hT.next ka sa
@@ -118,25 +118,50 @@ theorem comb4_sum {s : State} (hs : Scr s base 8192) (hT : HTab4 base T s) {c : 
     exact holdsu_congr (holdsu_ext2 (K := mKF) (holdsu_keep (s := view geo4 base h b) (t := view geo4 base h c) (show b.gpr .rdi = base from Ib.rd.scr.rdi)
       (show c.gpr .rdi = base from Ic.rd.scr.rdi) (view_unch_sn Uc' (by decide) hh) (lo := 168) (hi := 184) (by decide) (by decide) (by decide) H0) H1)
       (vals_st0 s.mem T _ h)
-  refine WP.seq (WP.mono_syms (passes_ok Ic B2c (by rw [cb]; exact bb) pc Hc') fun d ⟨Id, _, kd, Ud, _, Hd⟩ sd => ?_)
+  refine WP.seq (WP.mono_syms (passes_ok Ic B2c (by rw [cb]; exact bb) pc Hc') fun d ⟨Rd, kd, Ud, _, Hw, Nd⟩ sd => ?_)
   have Usd : Unch base (initW ++ setW ++ midW ++ passW) s.mem d.mem := Usc.trans Ud
   have Uad : Unch base (setW ++ midW ++ passW) a.mem d.mem := Uac.trans Ud
   have ef : ∀ h, fin c.mem T (Bk s.mem base) h (st0 s.mem T (XB (Bk s.mem base) 2) h) = fin s.mem T (Bk s.mem base) h (st0 s.mem T (XB (Bk s.mem base) 2) h) :=
     fun h => fin_congr (fun X j => tent_unch hT Usc (by decide) j) _ h _
-  have rd : Wide.Rd par0 geoS base d := ⟨⟨Id.rd.scr, Id.rd.r10⟩, fun i hi => Id.rd.k i hi⟩
-  have hH : ∀ h < 2, Holds 0 8 (view geoS base h d) (Sum4.K4 8 102) (cX 1 (accF s.mem T (Bk s.mem base) h) 0 0 0 0) := fun h hh => by
-    have := holds_sum Id.rd.scr.rdi (Hd h hh)
-    rw [ef h] at this
-    refine holds_congr this fun i hi => ?_
+  have rd : Wide.Rd par0 geoS base d := ⟨⟨Rd.scr, Rd.r10⟩, fun i hi => Rd.k i hi⟩
+  -- the second accumulator, doubled, into slot `SB`
+  have hH : ∀ h < 2, Holds 0 8 (view geoS base h d) (Sum4.K4 8 102) (cX 1 (accF s.mem T (Bk s.mem base) h).dbl 0 0 0 0) := fun h hh i hi => by
     have hi : i < 4 := hi
+    have H := holds_sum Rd.scr.rdi (K := VG.Proof.Fe48.X86_64.P384.Quad.dK0s) (fun i hi => by rcases (by omega : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3) with rfl | rfl | rfl | rfl <;> exact ⟨by decide, rfl⟩)
+      (Hw h hh) i hi
+    rw [ef h] at H
     rcases (by omega : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3) with rfl | rfl | rfl | rfl <;>
-      simp only [vals, cX, accF, List.getD_cons_zero, List.getD_cons_succ, Fin.mul_one]
-  refine WP.seq (WP.mono_syms (Sum4.hsum4_ok Sum4.wokS Sum4.sokS Sum4.dokS (by decide) (mul4 := VG.Impl.Fe48.X86_64.P384.mul4) rfl P384.Comb.ri_l one_l (by rw [Fin.one_mul]; rfl) (d := 7680) (e := 8112)
-    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rd (rhoM_next ria Uad (by decide) (by decide)) (rhoM_next onea Uad (by decide) (by decide)) hH)
-    fun t ⟨⟨kt, Ut⟩, Ht⟩ st => hc t ?_)
-  have CRd : P384.Comb.CR base d := ⟨Id.rd.scr, fun i hi => Id.rd.k i hi, Id.rd.r10⟩
-  refine ⟨CRd.next kt (by decide) Ut (by decide), ?_, (Usd.trans Ut).cover (by decide), by rw [st, sd, sc', sb', sa], Ht⟩
-  exact ((((ka.mono (by decide)).trans (kb.mono (by decide))).trans (kc.mono (by decide))).trans (kd.mono (by decide))).trans (kt.mono (by decide))
+      simpa only [dv4, cX, accF, List.getD_cons_zero, List.getD_cons_succ, Fin.mul_one] using H
+  refine WP.seq (WP.seq (WP.mono_syms (Sum4.part2b_ok Sum4.wokS Sum4.sokS (by decide) rd hH) fun e ⟨⟨ke, Ue⟩, He⟩ se => ?_))
+  have erdi : e.gpr .rdi = base := by rw [ke.gpr _ (by decide)]; exact Rd.scr.rdi
+  have Ue' : Unch base [(4096, 2112), (2752, 256)] d.mem e.mem := Ue
+  have Ha : Holds 0 8 e (Wide.uK 8 102) (Wide.uX 1 (accF s.mem T (Bk s.mem base) 0) (accF s.mem T (Bk s.mem base) 1).dbl) := fun i hi => by
+    have hi : i < 8 := hi
+    have lo (k : Nat) (hk : k < 4) : Hd 0 8 e ((Wide.uK 8 102).getD k .zero)
+        (Wide.uX 1 (fin c.mem T (Bk s.mem base) 0 (st0 s.mem T (XB (Bk s.mem base) 2) 0)).1 (fin c.mem T (Bk s.mem base) 1 (st0 s.mem T (XB (Bk s.mem base) 2) 1)).1 k) := by
+      rcases (by omega : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3) with rfl | rfl | rfl | rfl <;>
+        exact hd_unch Rd.scr.rdi erdi Ue' (by decide) (fun w hw j hj => by
+          simp only [List.mem_cons, List.not_mem_nil, or_false] at hw; rcases hw with rfl | rfl <;> simp [Wide.uK] <;> omega) (Nd _ (by decide))
+    rcases (by omega : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 ∨ i = 7) with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    · have := lo 0 (by decide); rw [ef 0, ef 1] at this; simpa only [Wide.uX, accF, Nat.reduceLT, ↓reduceIte] using this
+    · have := lo 1 (by decide); rw [ef 0, ef 1] at this; simpa only [Wide.uX, accF, Nat.reduceLT, ↓reduceIte] using this
+    · have := lo 2 (by decide); rw [ef 0, ef 1] at this; simpa only [Wide.uX, accF, Nat.reduceLT, ↓reduceIte] using this
+    · have := lo 3 (by decide); rw [ef 0, ef 1] at this; simpa only [Wide.uX, accF, Nat.reduceLT, ↓reduceIte] using this
+    · simpa only [Wide.uX, Nat.reduceLT, ↓reduceIte, Nat.reduceAdd, Nat.reduceSub] using He 0 (by decide)
+    · simpa only [Wide.uX, Nat.reduceLT, ↓reduceIte, Nat.reduceAdd, Nat.reduceSub] using He 1 (by decide)
+    · simpa only [Wide.uX, Nat.reduceLT, ↓reduceIte, Nat.reduceAdd, Nat.reduceSub] using He 2 (by decide)
+    · simpa only [Wide.uX, Nat.reduceLT, ↓reduceIte, Nat.reduceAdd, Nat.reduceSub] using He 3 (by decide)
+  have re : Wide.Rd par0 geoS base e := ⟨⟨rd.scr.of_keepRegs ke (by decide), (ke.gpr _ (by decide)).trans rd.r10⟩, fun i hi => by
+    rw [Ue'.word (fun w hw => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hw; rcases hw with rfl | rfl <;> (simp only [geoS]; omega))
+      (by simp only [geoS]; omega)]; exact rd.k i hi⟩
+  have Uae : Unch base (setW ++ midW ++ passW ++ [(4096, 2112), (2752, 256)]) a.mem e.mem := Uad.trans Ue'
+  refine WP.mono_syms (Sum4.sumT4_ok Sum4.wokS Sum4.sokS (by decide) (mul4 := VG.Impl.Fe48.X86_64.P384.mul4) rfl P384.Comb.ri_l (d := 7680)
+    (by decide) (by decide) (by decide) re (rhoM_next ria Uae (by decide) (by decide)) Ha) fun t ⟨⟨kt, Ut⟩, Ht⟩ st => hc t ?_
+  have CRd : P384.Comb.CR base d := ⟨Rd.scr, fun i hi => Rd.k i hi, Rd.r10⟩
+  refine ⟨(CRd.next ke (by decide) Ue' (by decide)).next kt (by decide) Ut (by decide), ?_, ((Usd.trans Ue').trans Ut).cover (by decide),
+    by rw [st, se, sd, sc', sb', sa], Ht⟩
+  exact (((((ka.mono (by decide)).trans (kb.mono (by decide))).trans (kc.mono (by decide))).trans (kd.mono (by decide))).trans (ke.mono (by decide))).trans
+    (kt.mono (by decide))
 
 
 /-- What the comb writes. -/
