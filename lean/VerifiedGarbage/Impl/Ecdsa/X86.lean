@@ -192,6 +192,10 @@ structure Cfg where
   /-- Whether that comb, not woven, runs its rounds as one loop (`TCombCfg.combSL`), each comb's
   code once. -/
   looped : Bool := false
+  /-- Whether that comb, its top comb as wide as the others (`w' = w`), runs `J + 1` combs of `w`
+  teeth in each round, the rounds one loop (`TCombCfg.combSF`, of the configuration of `J + 1`
+  combs and no top comb). -/
+  folded : Bool := false
 
 namespace Cfg
 
@@ -386,11 +390,12 @@ teeth reading `2 w J` bits at `sBits`. -/
 def scombCfg (d : CombData) (J w' : Nat) : TCombCfg :=
   { c.combCfg d with bits := c.sBits (sN d.w J w'), kbytes := 2 * d.w * J, w := d.w, J := 2 * J }
 
-/-- The comb of `TCombCfg.combS`, `(J, w')`, of `TCombCfg.combSW` (`woven`), or of
-`TCombCfg.combSL` (`looped`). -/
+/-- The comb of `TCombCfg.combS`, `(J, w')`, of `TCombCfg.combSW` (`woven`), of
+`TCombCfg.combSL` (`looped`), or of `TCombCfg.combSF` (`folded`, for `w' = w`). -/
 def scomb (d : CombData) (J w' : Nat) : Prog isa :=
   if c.woven then (c.scombCfg d J w').combSW J w' c.sPtr (c.sPtr + 4)
-  else if c.looped then (c.scombCfg d J w').combSL J w' c.sPtr else (c.scombCfg d J w').combS J w' c.sPtr
+  else if c.looped then (c.scombCfg d J w').combSL J w' c.sPtr
+  else if c.folded then (c.scombCfg d (J + 1) 0).combSF (J + 1) else (c.scombCfg d J w').combS J w' c.sPtr
 
 /-- The four bytes `4 i` to `4 i + 3` of the table of the bits of `v`, as a
 word: its bits `4 i` to `4 i + 3`, one a byte. -/

@@ -101,6 +101,9 @@ structure SFacts (c : Cfg) (d : CombData) (J w' : Nat) : Prop where
   accumulators, a full comb before the last, and calls that keep the XMM registers. -/
   woven : c.woven = true → c.n ≤ 6 ∧ 2 ≤ J ∧ ∀ op ∈ maddZIP (c.scombCfg d J w').S (c.scombCfg d J w').A
     (c.scombCfg d J w').E (c.scombCfg d J w').D.x, VG.X86.NoXmm.scalarP (opCode (c.scombCfg d J w').F op) = true
+  /-- For the comb of `J + 1` combs of `w` teeth (`Cfg.folded`): its top comb as wide as the others, and
+  `J + 1` combs that the counter's low byte holds. -/
+  folded : c.folded = true → w' = d.w ∧ J + 1 < 256
 
 /-- What the comb needs of its tables: they are `G`'s, and for the comb with
 Booth's digits and Jacobian additions, `G` has the prime order `n` (no digit's
@@ -162,6 +165,11 @@ theorem CfgOk.withWoven (h : CfgOk c) (b : Bool) : CfgOk { c with woven := b } :
 
 /-- ... and with its rounds one loop or not (`looped`). -/
 theorem CfgOk.withLooped (h : CfgOk c) (b : Bool) : CfgOk { c with looped := b } := by
+  rcases h with ⟨a, b, c', d', e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t⟩
+  exact ⟨a, b, c', d', e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t⟩
+
+/-- ... and with every comb of the table's teeth or not (`folded`). -/
+theorem CfgOk.withFolded (h : CfgOk c) (b : Bool) : CfgOk { c with folded := b } := by
   rcases h with ⟨a, b, c', d', e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t⟩
   exact ⟨a, b, c', d', e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t⟩
 

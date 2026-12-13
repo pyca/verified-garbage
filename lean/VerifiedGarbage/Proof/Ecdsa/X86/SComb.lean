@@ -347,6 +347,33 @@ theorem stslot (hc : CfgOk c) {d : CombData} {J w' : Nat} (hN : Cfg.sN d.w J w' 
     have eN : 2 * ((c.scombCfg d J w').w * J + w') = Cfg.sN d.w J w' := rfl
     rw [eN] at this; omega_using [this]
 
+/-- For a top comb as wide as the others, every row is the table `HambOk` wants. -/
+theorem hambOk_of_gRowsW {C : Curve} {P : Point C} {w J : Nat} {tbl : List (List (Nat × Nat))}
+    (hR : GRows C P (sSpec w J w) tbl) : HambOk C P (J + 1) w 2 tbl := by
+  have hl : tbl.length = J + 1 := by rw [hR.len, sSpec_length]
+  have sp : ∀ c < J + 1, (sSpec w J w).getD c (0, 0) = (c * w, w) := fun c hc => by
+    by_cases h : c < J
+    · exact sSpec_lo h
+    · rw [show c = J by omega_using [h, hc]]; exact sSpec_top w J w
+  refine ⟨hl, fun c hc => ?_, fun c hc m hm => ?_, fun c hc m hm => ?_, hR.onP, hR.dbl, hR.ord⟩
+  · have := hR.lenR c (by rw [sSpec_length]; exact hc)
+    rwa [sp c hc] at this
+  · exact hR.lt c (by rw [sSpec_length]; exact hc) m (by rw [sp c hc]; exact hm)
+  · have := hR.entry c (by rw [sSpec_length]; exact hc) m (by rw [sp c hc]; exact hm)
+    rw [sp c hc] at this
+    rw [← this, hVal, hValQ, Nat.mul_assoc]
+
+/-- What the comb of `J + 1` combs of `w` teeth needs of its table's values. -/
+theorem sValsW (hc : CfgOk c) {d : CombData} {J : Nat} {P : Point c.C} (hR : GRows c.C P (sSpec d.w J d.w) d.tbl) :
+    HVals (c.scombCfg d (J + 1) 0) c.C P 2 (J + 1) d.tbl :=
+  { hamb := hambOk_of_gRowsW (w := d.w) hR
+    unit := unitMod_pow_two hc.p_odd _
+    one_lt := mont_lt hc 1
+    one := by
+      show toM c.C.p (2 ^ (64 * c.n)) (c.mont 1) = 1
+      rw [toM_cmont hc]; rfl
+    fn := hc.fp }
+
 /-- What the comb needs of its table's values. -/
 theorem sVals (hc : CfgOk c) {d : CombData} {J w' : Nat} {P : Point c.C} (hR : GRows c.C P (sSpec d.w J w') d.tbl) :
     HVals (c.scombCfg d J w') c.C P 2 J (d.tbl.take J) :=
@@ -436,6 +463,31 @@ theorem scomb_ok (hc : CfgOk c) (hC : Law c.C) {d : CombData} {J w' : Nat} (hSF 
             rcases hw with rfl | rfl <;> exact ⟨by dsimp only; omega_using [], by dsimp only; omega_using []⟩) U',
             M', L', R'⟩
       simp only [hlp, Bool.false_eq_true, ↓reduceIte] at hsp ⊢
+      cases hfd : c.folded
+      case true =>
+        simp only [hfd, ↓reduceIte] at hsp ⊢
+        obtain ⟨rfl, hJ8⟩ := hSF.folded hfd
+        have eN : Cfg.sN d.w (J + 1) 0 = Cfg.sN d.w J d.w := by unfold Cfg.sN; rw [Nat.mul_succ, Nat.add_zero]
+        have hH' := scombHLay (d := d) (J := J + 1) (w' := 0) hc hw ⟨by omega_using [], hJ8⟩
+          (by rw [show 2 * d.w * (J + 1) = Cfg.sN d.w J d.w by unfold Cfg.sN; rw [Nat.mul_assoc, Nat.mul_succ]]
+              exact hN4)
+          (by rw [eN]; exact hN) (by rw [eN]; exact hN4) hev
+        have hF' : TCombFixed (c.scombCfg d (J + 1) 0) c.C base size s
+            (B % 2 ^ (c.scombCfg d (J + 1) 0).kbytes) T (c.combWords d) :=
+          ⟨hF.a, hF.ro_lt, hF.zero, fun t ht => by
+              change t < 2 * d.w * (J + 1) at ht
+              change s.mem (off base (c.sBits (Cfg.sN d.w (J + 1) 0) + t)) = _
+              have ht' : t < Cfg.sN d.w J d.w + 1 := by
+                unfold Cfg.sN; rw [Nat.mul_assoc, Nat.mul_succ] at ht; omega_using [ht]
+              rw [eN, hB t ht',
+                Nat.testBit_mod_two_pow, decide_eq_true (show t < (c.scombCfg d (J + 1) 0).kbytes from ht),
+                Bool.true_and],
+            Nat.mod_lt _ (Nat.two_pow_pos _), hF.tsym, hF.tbl, hF.out, hF.apart, hF.sp_lo⟩
+        exact WP.mono (TCombS.combSF_ok hH' hC (sValsW hc hR) hc.p_lt hSF.safe hs hM hF' hsp)
+          fun s' ⟨K', U', M', L', R'⟩ => ⟨K', cov (W := []) (fun w hw => nomatch hw) (by
+            rw [List.append_nil, show combWx (c.scombCfg d J d.w) = combWx (c.scombCfg d (J + 1) 0) from rfl]
+            exact U'), M', L', R'⟩
+      simp only [hfd, Bool.false_eq_true, ↓reduceIte] at hsp ⊢
       exact WP.mono (TCombS.combS_ok (B := B) (ws := c.combWords d) (ptrT := c.sPtr) hH
         (fun i hi => stopELay hc hw hJ hSF.k4 hN hN4 hSF.wq hi) hC hR hV hSF.wq.1 hc.p_lt hSF.safe hs hM hws hF
         (fun t ht => by rw [hbits, ← sBits_eq c hN4]; exact hB t ht)

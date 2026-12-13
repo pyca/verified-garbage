@@ -87,7 +87,7 @@ theorem comb_facts (hL : Law p224Comb.C) : SFacts p224Comb p224d 18 4 := by
       cases h
       exact ⟨by decide, by decide, by decide, ⟨by decide, by decide⟩, Proof.P224.mul1235 hL,
         Proof.P224.mulN1235 hL⟩,
-    fun _ => ⟨by decide, by decide, fun op _ => fns_scalar op⟩⟩
+    fun _ => ⟨by decide, by decide, fun op _ => fns_scalar op⟩, fun h => by cases h⟩
 
 theorem p224Comb_tables (hL : Law p224Comb.C) : CombTbls p224Comb := by
   intro d hd

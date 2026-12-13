@@ -64,7 +64,7 @@ theorem comb_facts (hL : Law brainpoolp320r1Comb.C) : SFacts brainpoolp320r1Comb
   exact ⟨by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, ⟨_, hR⟩,
     SSafe.of_prime hL hR.onP hR.dbl hR.ord Proof.BrainpoolP320r1.n_prime (by decide) (by decide),
     fun _ hk _ => lastSafe_of_evCheck (by decide) (by decide) (by decide) (by decide) comb_last hk,
-    (fun _ _ _ h => by cases h), (fun h => by cases h)⟩
+    (fun _ _ _ h => by cases h), (fun h => by cases h), (fun h => by cases h)⟩
 
 theorem brainpoolp320r1Comb_tables (hL : Law brainpoolp320r1Comb.C) : CombTbls brainpoolp320r1Comb := by
   intro d hd
@@ -138,6 +138,7 @@ theorem combCT : CombSCT brainpoolp320r1Comb brainpoolp320r1d 26 4 where
   fix := fun _ _ _ h => by cases h
   woven := rfl
   looped := rfl
+  folded := rfl
 
 /-- The constant time of the comb, as the stages take it. -/
 theorem brainpoolp320r1Comb_gMul (hL : Law brainpoolp320r1Comb.C) {scratchSecond : Bool} :

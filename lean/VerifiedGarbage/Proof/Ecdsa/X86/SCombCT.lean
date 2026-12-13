@@ -121,6 +121,8 @@ structure CombSCT (c : Cfg) (d : CombData) (J w' : Nat) : Prop where
   woven : c.woven = false
   /-- Nor the one with its rounds one loop. -/
   looped : c.looped = false
+  /-- Nor the one of every comb of `w` teeth. -/
+  folded : c.folded = false
   fix : ∀ e x y, c.fix = some (e, x, y) → RelCT isa (VG.X86.Taint.Agree (τr [.edi]))
     (.block (c.sFix (Cfg.sN d.w J w') e x y)) (fun _ _ => True)
 
@@ -365,7 +367,7 @@ theorem gMulS_rel (hc : CfgOk c) (hC : Law c.C) (hT : CombTbls c) (hcd : c.comb 
   have qx : x.gpr .esp = s₀.gpr .esp := by rw [L₁.1 _ ne, K₁.1 _ ne']
   have qy : y.gpr .esp = t₀.gpr .esp := by rw [L₂.1 _ ne, K₂.1 _ ne']
   have eS : c.scomb d J w' = (c.scombCfg d J w').combS J w' c.sPtr := by
-    unfold Cfg.scomb; rw [ct.woven, ct.looped]; rfl
+    unfold Cfg.scomb; rw [ct.woven, ct.looped, ct.folded]; rfl
   have spS : SpOk (c.scomb d J w') 20 := by rw [eS]; exact ct.sp
   have combRel : RelCT isa (fun u v => u = x ∧ v = y) (c.scomb d J w') (fun _ _ => True) := by
     intro u₀ v₀ tu tv u₁ v₁ huv g₁ g₂
