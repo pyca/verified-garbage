@@ -71,7 +71,7 @@ j 21f
 /// * `scratch_len` must be at least `16 * p_len + 32`.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `scratch` must not overlap `domain` or `y` (distinct Rust objects never do).
-/// * None of `domain`, `y` and `scratch` may wrap around the end of the address space (no Rust object does).
+/// * None of `domain`, `y` and `scratch` may overlap the 32 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ffdh_check_public(domain: *const u8, domain_len: usize, p_len: usize, y: *const u8, y_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
@@ -166,49 +166,24 @@ bnez t5, 225b
 bnez a1, 222b
 .base64 "g7kIAE6Es4SJAglJswSZQDMElAKzhIkCCUmzBJlAMwSUArOEiQIJSbMEmUAzBJQCs4SJAglJswSZQDMElAKzhIkCCUmzBJlAMwSUAoFEM4OEQBlM"
 226:
-.base64 "soYyh5aFPo4TjxIAAURGhQ=="
-227:
-.base64 "IzCOACEOfR8="
-bnez t5, 227b
-228:
-.base64 "g78GAKEGgzkHAAO5BwADOIcAgziFADOEPwOzuT8DIpkzOokAM4RJAbMDaQKDOQUAs4QzA7O5MwPKlDO6JAGzhEkBPo66jhOP8v8Tfz8A"
-beqz t5, 229f
-230:
-.base64 "M4kPA7O5DwMzihMDAziOAEKUMzgEASKZs7gTA8qUMzSJACaawplOlAO4DgEzuSQBRpmDOAUBszmaALMEOQEjME4BIQ6hDiEFfR8="
-bnez t5, 230b
-229:
-.base64 "E4/y/xNfLwA="
-beqz t5, 231f
-232:
-.base64 "M4kPA7O5DwMzihMDAziOAEKUMzgEASKZs7gTA8qUMzSJACaawplOlAO4DgEzuSQBRpmDOAUBszmaALMEOQEjME4BM4kPA7O5DwMzihMDAzgOAUKUMzgEASKZs7gTA8qUMzSJACaawplOlAO4jgEzuSQBRpmDOIUBszmaALMEOQEjNE4BM4kPA7O5DwMzihMDAziOAUKUMzgEASKZs7gTA8qUMzSJACaawplOlAO4DgIzuSQBRpmDOAUCszmaALMEOQEjOE4BM4kPA7O5DwMzihMDAzgOAkKUMzgEASKZs7gTA8qUMzSJACaawplOlAO4jgIzuSQBRpmDOIUCszmaALMEOQEjPE4BEw4OApOODgITBQUCfR8="
-bnez t5, 232b
-231:
-.base64 "AzmOAEqUMzokASaUszmUAE6aIzCOACM0TgETmTIAMwUlQSEF/RU="
-bnez a1, 228b
-.base64 "E5kyAEEJM4gnAZMZGQCziDdBPo7CjkaFFo8BSg=="
-233:
-.base64 "AzkOAIM5BQAzNDkBMwk5QbM0SQEzCUlBM2qUACOwLgEhDqEOIQV9Hw=="
-bnez t5, 233b
-.base64 "AzkOADM0SQGBRDOKhEA+jsKOMoUWjw=="
-234:
-.base64 "A7kOAIM5DgCzySkBs/lJAbPJKQEjMDUBIQ6hDiEFfR8="
-bnez t5, 234b
-.base64 "fRw="
+.base64 "soYyh0ERBuQ="
+call {vg_bignum_mont_tail}
+.base64 "omBBAX0c"
 bnez s8, 226b
 .base64 "Az4LAG6ebp5uhzqPgU6TBPf/AUmBSQ=="
-235:
+227:
 .base64 "g08OAIFDM4rzQTNq+gETWvoDM4pDQTNqOgEzSjoBM8TUATN0RAGhjDNE+QEzdEQBM0mJALPpSQEFDoUOfR8="
-bnez t5, 235b
+bnez t5, 227b
 .base64 "gzwLAO6c7pymnDONnUA="
 call {vg_bignum_pow_win}
 .base64 "Ro5WnlaeVp5WnlaeVp5WnhaPAUQ="
-236:
+228:
 .base64 "IzCOACEOfR8="
-bnez t5, 236b
+bnez t5, 228b
 .base64 "Ro5WnlaeVp5WnlaeVp5WngVEIzCOAH1aRo5WnlaeVp5WnsaO1p7Wntae1p7Wntae1p4Wj4FE"
-237:
+229:
 .base64 "AzkOAIO5DgAzSTkBs+QkASEOoQ59Hw=="
-bnez t5, 237b
+bnez t5, 229b
 .base64 "AUmzNJkA/RQzepoABUUzdUUB"
 220:
 j 218f
@@ -218,6 +193,7 @@ j 218f
 27:
 .base64 "AzQLCIM0iwgDOQsJgzmLCQM6CwqDOosKgzsLCwM8iwuDPAsMAz2LDIM9Cw2DMIsNAzsLDoFCASWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPgoA="
 .option pop"#,
+        vg_bignum_mont_tail = sym super::dsa::vg_bignum_mont_tail::vg_bignum_mont_tail,
         vg_bignum_pow_win = sym super::dsa::vg_bignum_pow_win::vg_bignum_pow_win,
     )
 }
@@ -237,7 +213,7 @@ j 218f
 /// * `scratch_len` must be at least `16 * p_len + 32`.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `scratch` must not overlap `domain` (distinct Rust objects never do).
-/// * Neither `domain` nor `scratch` may wrap around the end of the address space (no Rust object does).
+/// * Neither `domain` nor `scratch` may overlap the 32 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ffdh_check_domain(domain: *const u8, domain_len: usize, p_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
@@ -557,49 +533,24 @@ bnez t5, 289b
 bnez a1, 286b
 .base64 "g7kIAE6Es4SJAglJswSZQDMElAKzhIkCCUmzBJlAMwSUArOEiQIJSbMEmUAzBJQCs4SJAglJswSZQDMElAKzhIkCCUmzBJlAMwSUAoFEM4OEQBlM"
 290:
-.base64 "soYyh5aFPo4TjxIAAURGhQ=="
-291:
-.base64 "IzCOACEOfR8="
-bnez t5, 291b
-292:
-.base64 "g78GAKEGgzkHAAO5BwADOIcAgziFADOEPwOzuT8DIpkzOokAM4RJAbMDaQKDOQUAs4QzA7O5MwPKlDO6JAGzhEkBPo66jhOP8v8Tfz8A"
-beqz t5, 293f
-294:
-.base64 "M4kPA7O5DwMzihMDAziOAEKUMzgEASKZs7gTA8qUMzSJACaawplOlAO4DgEzuSQBRpmDOAUBszmaALMEOQEjME4BIQ6hDiEFfR8="
-bnez t5, 294b
-293:
-.base64 "E4/y/xNfLwA="
-beqz t5, 295f
-296:
-.base64 "M4kPA7O5DwMzihMDAziOAEKUMzgEASKZs7gTA8qUMzSJACaawplOlAO4DgEzuSQBRpmDOAUBszmaALMEOQEjME4BM4kPA7O5DwMzihMDAzgOAUKUMzgEASKZs7gTA8qUMzSJACaawplOlAO4jgEzuSQBRpmDOIUBszmaALMEOQEjNE4BM4kPA7O5DwMzihMDAziOAUKUMzgEASKZs7gTA8qUMzSJACaawplOlAO4DgIzuSQBRpmDOAUCszmaALMEOQEjOE4BM4kPA7O5DwMzihMDAzgOAkKUMzgEASKZs7gTA8qUMzSJACaawplOlAO4jgIzuSQBRpmDOIUCszmaALMEOQEjPE4BEw4OApOODgITBQUCfR8="
-bnez t5, 296b
-295:
-.base64 "AzmOAEqUMzokASaUszmUAE6aIzCOACM0TgETmTIAMwUlQSEF/RU="
-bnez a1, 292b
-.base64 "E5kyAEEJM4gnAZMZGQCziDdBPo7CjkaFFo8BSg=="
-297:
-.base64 "AzkOAIM5BQAzNDkBMwk5QbM0SQEzCUlBM2qUACOwLgEhDqEOIQV9Hw=="
-bnez t5, 297b
-.base64 "AzkOADM0SQGBRDOKhEA+jsKOMoUWjw=="
-298:
-.base64 "A7kOAIM5DgCzySkBs/lJAbPJKQEjMDUBIQ6hDiEFfR8="
-bnez t5, 298b
-.base64 "fRw="
+.base64 "soYyh0ERBuQ="
+call {vg_bignum_mont_tail}
+.base64 "omBBAX0c"
 bnez s8, 290b
 .base64 "Az4LAG6ebp5uhzqPgU6TBPf/AUmBSQ=="
-299:
+291:
 .base64 "g08OAIFDM4rzQTNq+gETWvoDM4pDQTNqOgEzSjoBM8TUATN0RAGhjDNE+QEzdEQBM0mJALPpSQEFDoUOfR8="
-bnez t5, 299b
+bnez t5, 291b
 .base64 "gzwLAO6c7pymnDONnUA="
 call {vg_bignum_pow_win}
 .base64 "Ro5WnlaeVp5WnlaeVp5WnhaPAUQ="
-2100:
+292:
 .base64 "IzCOACEOfR8="
-bnez t5, 2100b
+bnez t5, 292b
 .base64 "Ro5WnlaeVp5WnlaeVp5WngVEIzCOAH1aRo5WnlaeVp5WnsaO1p7Wntae1p7Wntae1p4Wj4FE"
-2101:
+293:
 .base64 "AzkOAIO5DgAzSTkBs+QkASEOoQ59Hw=="
-bnez t5, 2101b
+bnez t5, 293b
 .base64 "AUmzNJkA/RQzepoABUUzdUUB"
 j 284f
 283:
@@ -618,6 +569,7 @@ j 231f
 231:
 .base64 "gUIBJYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
 .option pop"#,
+        vg_bignum_mont_tail = sym super::dsa::vg_bignum_mont_tail::vg_bignum_mont_tail,
         vg_bignum_pow_win = sym super::dsa::vg_bignum_pow_win::vg_bignum_pow_win,
         VG_FFDH_VETTED_GROUPS_RISCV = sym super::consts::VG_FFDH_VETTED_GROUPS_RISCV,
     )
@@ -645,7 +597,7 @@ j 231f
 /// * `scratch_len` must be at least `16 * p_len + 32`.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `out` and `scratch` must not overlap each other, `domain`, `x`, `peer` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `out`, `domain`, `x`, `peer` and `scratch` may wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `domain`, `x`, `peer` and `scratch` may overlap the 32 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ffdh_exchange(out: *mut u8, out_len: usize, domain: *const u8, domain_len: usize, p_len: usize, x: *const u8, x_len: usize, peer: *const u8, peer_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
@@ -705,69 +657,45 @@ bnez t5, 214b
 bnez a1, 211b
 .base64 "g7kIAE6Es4SJAglJswSZQDMElAKzhIkCCUmzBJlAMwSUArOEiQIJSbMEmUAzBJQCs4SJAglJswSZQDMElAKzhIkCCUmzBJlAMwSUAoFEM4OEQBlM"
 215:
-.base64 "soYyh5aFPo4TjxIAAURGhQ=="
-216:
-.base64 "IzCOACEOfR8="
-bnez t5, 216b
-217:
-.base64 "g78GAKEGgzkHAAO5BwADOIcAgziFADOEPwOzuT8DIpkzOokAM4RJAbMDaQKDOQUAs4QzA7O5MwPKlDO6JAGzhEkBPo66jhOP8v8Tfz8A"
-beqz t5, 218f
-219:
-.base64 "M4kPA7O5DwMzihMDAziOAEKUMzgEASKZs7gTA8qUMzSJACaawplOlAO4DgEzuSQBRpmDOAUBszmaALMEOQEjME4BIQ6hDiEFfR8="
-bnez t5, 219b
-218:
-.base64 "E4/y/xNfLwA="
-beqz t5, 220f
-221:
-.base64 "M4kPA7O5DwMzihMDAziOAEKUMzgEASKZs7gTA8qUMzSJACaawplOlAO4DgEzuSQBRpmDOAUBszmaALMEOQEjME4BM4kPA7O5DwMzihMDAzgOAUKUMzgEASKZs7gTA8qUMzSJACaawplOlAO4jgEzuSQBRpmDOIUBszmaALMEOQEjNE4BM4kPA7O5DwMzihMDAziOAUKUMzgEASKZs7gTA8qUMzSJACaawplOlAO4DgIzuSQBRpmDOAUCszmaALMEOQEjOE4BM4kPA7O5DwMzihMDAzgOAkKUMzgEASKZs7gTA8qUMzSJACaawplOlAO4jgIzuSQBRpmDOIUCszmaALMEOQEjPE4BEw4OApOODgITBQUCfR8="
-bnez t5, 221b
-220:
-.base64 "AzmOAEqUMzokASaUszmUAE6aIzCOACM0TgETmTIAMwUlQSEF/RU="
-bnez a1, 217b
-.base64 "E5kyAEEJM4gnAZMZGQCziDdBPo7CjkaFFo8BSg=="
-222:
-.base64 "AzkOAIM5BQAzNDkBMwk5QbM0SQEzCUlBM2qUACOwLgEhDqEOIQV9Hw=="
-bnez t5, 222b
-.base64 "AzkOADM0SQGBRDOKhEA+jsKOMoUWjw=="
-223:
-.base64 "A7kOAIM5DgCzySkBs/lJAbPJKQEjMDUBIQ6hDiEFfR8="
-bnez t5, 223b
-.base64 "fRw="
+.base64 "soYyh0ERBuQ="
+call {vg_bignum_mont_tail}
+.base64 "omBBAX0c"
 bnez s8, 215b
 .base64 "gzyLAAM9CwE="
 call {vg_bignum_pow_win}
 .base64 "Ro5WnlaeVp5WnlaeFo8BRA=="
-224:
+216:
 .base64 "IzCOACEOfR8="
-bnez t5, 224b
+bnez t5, 216b
 .base64 "Ro5WnlaeVp5WnlaeVp5WnhaPAUQ="
-225:
+217:
 .base64 "IzCOACEOfR8="
-bnez t5, 225b
+bnez t5, 217b
 .base64 "Ro5WnlaeVp5WnlaeVp5WngVEIzCOAEaOVp5WnlaeVp5Wnlaexo4Wjw=="
-226:
+218:
 .base64 "A7QOACMwjgAhDqEOfR8="
-bnez t5, 226b
+bnez t5, 218b
 .base64 "Ro5WnlaeVp5WnlaeVp4DNA4AE0QUACMwjgD9XH1aRo5WnlaeVp5WnsaO1p7Wntae1p7WnhaPgUQ="
-227:
+219:
 .base64 "AzkOAIO5DgAzSTkBs+QkASEOoQ59Hw=="
-bnez t5, 227b
+bnez t5, 219b
 .base64 "AUmzNJkA/RQzepoAM0qaAbP8TAF9WkaOVp5WnlaeVp7Gjtae1p7Wntae1p7WntaeFo+BRA=="
-228:
+220:
 .base64 "AzkOAIO5DgAzSTkBs+QkASEOoQ59Hw=="
-bnez t5, 228b
+bnez t5, 220b
 .base64 "AUmzNJkA/RQzepoAE0r6/7P8TAF9WkaOVp5WnlaeVp7Gjtae1p7Wntae1p7WnhaPgUQ="
-229:
+221:
 .base64 "AzkOAIO5DgAzSTkBs+QkASEOoQ59Hw=="
-bnez t5, 229b
+bnez t5, 221b
 .base64 "AUmzNJkA/RQzepoAE0r6/7P8TAEDPQsAxo7Wntae1p7Wnu6e/R5qjm6P"
-230:
+222:
 .base64 "A8QOADN0lAEjAI4ABQ79Hn0f"
-bnez t5, 230b
+bnez t5, 222b
 .base64 "BUUzdZUB"
 27:
 .base64 "AzQLCIM0iwgDOQsJgzmLCQM6CwqDOosKgzsLCwM8iwuDPAsMAz2LDIM9Cw2DMIsNAzsLDoFCASWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPgoA="
 .option pop"#,
+        vg_bignum_mont_tail = sym super::dsa::vg_bignum_mont_tail::vg_bignum_mont_tail,
         vg_bignum_pow_win = sym super::dsa::vg_bignum_pow_win::vg_bignum_pow_win,
     )
 }
@@ -792,7 +720,7 @@ bnez t5, 230b
 /// * `scratch_len` must be at least `16 * p_len + 32`.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `y` and `scratch` must not overlap each other, `domain`, `x` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `y`, `domain`, `x` and `scratch` may wrap around the end of the address space (no Rust object does).
+/// * None of `y`, `domain`, `x` and `scratch` may overlap the 32 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ffdh_derive_public(y: *mut u8, y_len: usize, domain: *const u8, domain_len: usize, p_len: usize, x: *const u8, x_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
@@ -892,77 +820,53 @@ bnez t5, 226b
 bnez a1, 223b
 .base64 "g7kIAE6Es4SJAglJswSZQDMElAKzhIkCCUmzBJlAMwSUArOEiQIJSbMEmUAzBJQCs4SJAglJswSZQDMElAKzhIkCCUmzBJlAMwSUAoFEM4OEQBlM"
 227:
-.base64 "soYyh5aFPo4TjxIAAURGhQ=="
-228:
-.base64 "IzCOACEOfR8="
-bnez t5, 228b
-229:
-.base64 "g78GAKEGgzkHAAO5BwADOIcAgziFADOEPwOzuT8DIpkzOokAM4RJAbMDaQKDOQUAs4QzA7O5MwPKlDO6JAGzhEkBPo66jhOP8v8Tfz8A"
-beqz t5, 230f
-231:
-.base64 "M4kPA7O5DwMzihMDAziOAEKUMzgEASKZs7gTA8qUMzSJACaawplOlAO4DgEzuSQBRpmDOAUBszmaALMEOQEjME4BIQ6hDiEFfR8="
-bnez t5, 231b
-230:
-.base64 "E4/y/xNfLwA="
-beqz t5, 232f
-233:
-.base64 "M4kPA7O5DwMzihMDAziOAEKUMzgEASKZs7gTA8qUMzSJACaawplOlAO4DgEzuSQBRpmDOAUBszmaALMEOQEjME4BM4kPA7O5DwMzihMDAzgOAUKUMzgEASKZs7gTA8qUMzSJACaawplOlAO4jgEzuSQBRpmDOIUBszmaALMEOQEjNE4BM4kPA7O5DwMzihMDAziOAUKUMzgEASKZs7gTA8qUMzSJACaawplOlAO4DgIzuSQBRpmDOAUCszmaALMEOQEjOE4BM4kPA7O5DwMzihMDAzgOAkKUMzgEASKZs7gTA8qUMzSJACaawplOlAO4jgIzuSQBRpmDOIUCszmaALMEOQEjPE4BEw4OApOODgITBQUCfR8="
-bnez t5, 233b
-232:
-.base64 "AzmOAEqUMzokASaUszmUAE6aIzCOACM0TgETmTIAMwUlQSEF/RU="
-bnez a1, 229b
-.base64 "E5kyAEEJM4gnAZMZGQCziDdBPo7CjkaFFo8BSg=="
-234:
-.base64 "AzkOAIM5BQAzNDkBMwk5QbM0SQEzCUlBM2qUACOwLgEhDqEOIQV9Hw=="
-bnez t5, 234b
-.base64 "AzkOADM0SQGBRDOKhEA+jsKOMoUWjw=="
-235:
-.base64 "A7kOAIM5DgCzySkBs/lJAbPJKQEjMDUBIQ6hDiEFfR8="
-bnez t5, 235b
-.base64 "fRw="
+.base64 "soYyh0ERBuQ="
+call {vg_bignum_mont_tail}
+.base64 "omBBAX0c"
 bnez s8, 227b
 .base64 "gzyLAAM9CwE="
 call {vg_bignum_pow_win}
 .base64 "Ro5WnlaeVp5WnlaeFo8BRA=="
-236:
+228:
 .base64 "IzCOACEOfR8="
-bnez t5, 236b
+bnez t5, 228b
 .base64 "Ro5WnlaeVp5WnlaeVp5WnhaPAUQ="
-237:
+229:
 .base64 "IzCOACEOfR8="
-bnez t5, 237b
+bnez t5, 229b
 .base64 "Ro5WnlaeVp5WnlaeVp5WngVEIzCOAEaOVp5WnlaeVp5Wnlaexo4Wjw=="
-238:
+230:
 .base64 "A7QOACMwjgAhDqEOfR8="
-bnez t5, 238b
+bnez t5, 230b
 .base64 "Ro5WnlaeVp5WnlaeVp4DNA4AE0QUACMwjgD9XH1aRo5WnlaeVp5WnsaO1p7Wntae1p7WnhaPgUQ="
-239:
+231:
 .base64 "AzkOAIO5DgAzSTkBs+QkASEOoQ59Hw=="
-bnez t5, 239b
+bnez t5, 231b
 .base64 "AUmzNJkA/RQzepoAM0qaAbP8TAF9WkaOVp5WnlaeVp7Gjtae1p7Wntae1p7WntaeFo+BRA=="
-240:
+232:
 .base64 "AzkOAIO5DgAzSTkBs+QkASEOoQ59Hw=="
-bnez t5, 240b
+bnez t5, 232b
 .base64 "AUmzNJkA/RQzepoAE0r6/7P8TAF9WkaOVp5WnlaeVp7Gjtae1p7Wntae1p7WnhaPgUQ="
-241:
+233:
 .base64 "AzkOAIO5DgAzSTkBs+QkASEOoQ59Hw=="
-bnez t5, 241b
+bnez t5, 233b
 .base64 "AUmzNJkA/RQzepoAE0r6/7P8TAEDPQsAxo7Wntae1p7Wnu6e/R5qjm6P"
-242:
+234:
 .base64 "A8QOADN0lAEjAI4ABQ79Hn0f"
-bnez t5, 242b
+bnez t5, 234b
 .base64 "BUUzdZUBBgWNQzOFo0A="
 j 219f
 218:
 .base64 "xo7Wntae1p7Wnu6e/R5qjm6P"
-243:
+235:
 .base64 "A8QOADN0lAEjAI4ABQ79Hn0f"
-bnez t5, 243b
+bnez t5, 235b
 .base64 "BUUzdZUBCUU="
 219:
 27:
 .base64 "AzQLCIM0iwgDOQsJgzmLCQM6CwqDOosKgzsLCwM8iwuDPAsMAz2LDIM9Cw2DMIsNAzsLDoFCASWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPgoA="
 .option pop"#,
+        vg_bignum_mont_tail = sym super::dsa::vg_bignum_mont_tail::vg_bignum_mont_tail,
         vg_bignum_pow_win = sym super::dsa::vg_bignum_pow_win::vg_bignum_pow_win,
     )
 }
@@ -987,7 +891,7 @@ bnez t5, 243b
 /// * `scratch_len` must be at least `16 * p_len + 32`.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `scratch` must not overlap `domain`, `y`, `x` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `domain`, `y`, `x` and `scratch` may wrap around the end of the address space (no Rust object does).
+/// * None of `domain`, `y`, `x` and `scratch` may overlap the 32 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ffdh_check_private(domain: *const u8, domain_len: usize, p_len: usize, y: *const u8, y_len: usize, x: *const u8, x_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
@@ -1087,73 +991,48 @@ bnez t5, 226b
 bnez a1, 223b
 .base64 "g7kIAE6Es4SJAglJswSZQDMElAKzhIkCCUmzBJlAMwSUArOEiQIJSbMEmUAzBJQCs4SJAglJswSZQDMElAKzhIkCCUmzBJlAMwSUAoFEM4OEQBlM"
 227:
-.base64 "soYyh5aFPo4TjxIAAURGhQ=="
-228:
-.base64 "IzCOACEOfR8="
-bnez t5, 228b
-229:
-.base64 "g78GAKEGgzkHAAO5BwADOIcAgziFADOEPwOzuT8DIpkzOokAM4RJAbMDaQKDOQUAs4QzA7O5MwPKlDO6JAGzhEkBPo66jhOP8v8Tfz8A"
-beqz t5, 230f
-231:
-.base64 "M4kPA7O5DwMzihMDAziOAEKUMzgEASKZs7gTA8qUMzSJACaawplOlAO4DgEzuSQBRpmDOAUBszmaALMEOQEjME4BIQ6hDiEFfR8="
-bnez t5, 231b
-230:
-.base64 "E4/y/xNfLwA="
-beqz t5, 232f
-233:
-.base64 "M4kPA7O5DwMzihMDAziOAEKUMzgEASKZs7gTA8qUMzSJACaawplOlAO4DgEzuSQBRpmDOAUBszmaALMEOQEjME4BM4kPA7O5DwMzihMDAzgOAUKUMzgEASKZs7gTA8qUMzSJACaawplOlAO4jgEzuSQBRpmDOIUBszmaALMEOQEjNE4BM4kPA7O5DwMzihMDAziOAUKUMzgEASKZs7gTA8qUMzSJACaawplOlAO4DgIzuSQBRpmDOAUCszmaALMEOQEjOE4BM4kPA7O5DwMzihMDAzgOAkKUMzgEASKZs7gTA8qUMzSJACaawplOlAO4jgIzuSQBRpmDOIUCszmaALMEOQEjPE4BEw4OApOODgITBQUCfR8="
-bnez t5, 233b
-232:
-.base64 "AzmOAEqUMzokASaUszmUAE6aIzCOACM0TgETmTIAMwUlQSEF/RU="
-bnez a1, 229b
-.base64 "E5kyAEEJM4gnAZMZGQCziDdBPo7CjkaFFo8BSg=="
-234:
-.base64 "AzkOAIM5BQAzNDkBMwk5QbM0SQEzCUlBM2qUACOwLgEhDqEOIQV9Hw=="
-bnez t5, 234b
-.base64 "AzkOADM0SQGBRDOKhEA+jsKOMoUWjw=="
-235:
-.base64 "A7kOAIM5DgCzySkBs/lJAbPJKQEjMDUBIQ6hDiEFfR8="
-bnez t5, 235b
-.base64 "fRw="
+.base64 "soYyh0ERBuQ="
+call {vg_bignum_mont_tail}
+.base64 "omBBAX0c"
 bnez s8, 227b
 .base64 "gzyLAAM9CwE="
 call {vg_bignum_pow_win}
 .base64 "Ro5WnlaeVp5WnlaeFo8BRA=="
-236:
+228:
 .base64 "IzCOACEOfR8="
-bnez t5, 236b
+bnez t5, 228b
 .base64 "Ro5WnlaeVp5WnlaeVp5WnhaPAUQ="
-237:
+229:
 .base64 "IzCOACEOfR8="
-bnez t5, 237b
+bnez t5, 229b
 .base64 "Ro5WnlaeVp5WnlaeVp5WngVEIzCOAEaOVp5WnlaeVp5Wnlaexo4Wjw=="
-238:
+230:
 .base64 "A7QOACMwjgAhDqEOfR8="
-bnez t5, 238b
+bnez t5, 230b
 .base64 "Ro5WnlaeVp5WnlaeVp4DNA4AE0QUACMwjgD9XH1aRo5WnlaeVp5WnsaO1p7Wntae1p7WnhaPgUQ="
-239:
+231:
 .base64 "AzkOAIO5DgAzSTkBs+QkASEOoQ59Hw=="
-bnez t5, 239b
+bnez t5, 231b
 .base64 "AUmzNJkA/RQzepoAM0qaAbP8TAF9WkaOVp5WnlaeVp7Gjtae1p7Wntae1p7WntaeFo+BRA=="
-240:
+232:
 .base64 "AzkOAIO5DgAzSTkBs+QkASEOoQ59Hw=="
-bnez t5, 240b
+bnez t5, 232b
 .base64 "AUmzNJkA/RQzepoAE0r6/7P8TAF9WkaOVp5WnlaeVp7Gjtae1p7Wntae1p7WnhaPgUQ="
-241:
+233:
 .base64 "AzkOAIO5DgAzSTkBs+QkASEOoQ59Hw=="
-bnez t5, 241b
+bnez t5, 233b
 .base64 "AUmzNJkA/RQzepoAE0r6/7P8TAGDOwsCxojWmNaY1pjWmNaY1pjWmNaYboxGjhaPAUQ="
-242:
+234:
 .base64 "IzCOACEOfR8="
-bnez t5, 242b
+bnez t5, 234b
 .base64 "s46IAf0eXoVijw=="
-243:
+235:
 .base64 "A0QFACOAjgAFBf0efR8="
-bnez t5, 243b
+bnez t5, 235b
 .base64 "kwgLEH1aRo5WnlaeVp5WnsaO1p7Wntae1p7Wntae1p7WnhaPgUQ="
-244:
+236:
 .base64 "AzkOAIO5DgAzSTkBs+QkASEOoQ59Hw=="
-bnez t5, 244b
+bnez t5, 236b
 .base64 "AUmzNJkA/RQzepoAs/xMAQVFM3WVAQ=="
 j 219f
 218:
@@ -1162,6 +1041,7 @@ j 219f
 27:
 .base64 "AzQLCIM0iwgDOQsJgzmLCQM6CwqDOosKgzsLCwM8iwuDPAsMAz2LDIM9Cw2DMIsNAzsLDoFCASWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPgoA="
 .option pop"#,
+        vg_bignum_mont_tail = sym super::dsa::vg_bignum_mont_tail::vg_bignum_mont_tail,
         vg_bignum_pow_win = sym super::dsa::vg_bignum_pow_win::vg_bignum_pow_win,
     )
 }
@@ -1182,7 +1062,7 @@ j 219f
 /// * `scratch_len` must be at least `16 * p_len + 32`.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `ctx` and `scratch` must not overlap each other or `domain` (distinct Rust objects never do).
-/// * None of `ctx`, `domain` and `scratch` may wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `domain` and `scratch` may overlap the 32 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ffdh_generate_key_precompute(ctx: *mut u64, ctx_len: usize, domain: *const u8, domain_len: usize, p_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
@@ -1359,203 +1239,79 @@ bnez t5, 249b
 bnez a1, 246b
 .base64 "g7kIAE6Es4SJAglJswSZQDMElAKzhIkCCUmzBJlAMwSUArOEiQIJSbMEmUAzBJQCs4SJAglJswSZQDMElAKzhIkCCUmzBJlAMwSUAoFEM4OEQBlM"
 250:
-.base64 "soYyh5aFPo4TjxIAAURGhQ=="
+.base64 "soYyh0ERBuQ="
+call {vg_bignum_mont_tail}
+.base64 "omBBAX0c"
+bnez s8, 250b
+.base64 "gUOzg1MCjgMzDn0AYQ7GjhaP"
 251:
-.base64 "IzCOACEOfR8="
+.base64 "A7QOACMwjgAhDqEOfR8="
 bnez t5, 251b
+.base64 "hUOzg1MCjgMzDn0AYQ7GjtaeFo8="
 252:
-.base64 "g78GAKEGgzkHAAO5BwADOIcAgziFADOEPwOzuT8DIpkzOokAM4RJAbMDaQKDOQUAs4QzA7O5MwPKlDO6JAGzhEkBPo66jhOP8v8Tfz8A"
-beqz t5, 253f
-254:
-.base64 "M4kPA7O5DwMzihMDAziOAEKUMzgEASKZs7gTA8qUMzSJACaawplOlAO4DgEzuSQBRpmDOAUBszmaALMEOQEjME4BIQ6hDiEFfR8="
-bnez t5, 254b
+.base64 "A7QOACMwjgAhDqEOfR8="
+bnez t5, 252b
+.base64 "Ro5WnlaeVp5WnlaeVp5WnhaPAUQ="
 253:
-.base64 "E4/y/xNfLwA="
-beqz t5, 255f
-256:
-.base64 "M4kPA7O5DwMzihMDAziOAEKUMzgEASKZs7gTA8qUMzSJACaawplOlAO4DgEzuSQBRpmDOAUBszmaALMEOQEjME4BM4kPA7O5DwMzihMDAzgOAUKUMzgEASKZs7gTA8qUMzSJACaawplOlAO4jgEzuSQBRpmDOIUBszmaALMEOQEjNE4BM4kPA7O5DwMzihMDAziOAUKUMzgEASKZs7gTA8qUMzSJACaawplOlAO4DgIzuSQBRpmDOAUCszmaALMEOQEjOE4BM4kPA7O5DwMzihMDAzgOAkKUMzgEASKZs7gTA8qUMzSJACaawplOlAO4jgIzuSQBRpmDOIUCszmaALMEOQEjPE4BEw4OApOODgITBQUCfR8="
-bnez t5, 256b
+.base64 "IzCOACEOfR8="
+bnez t5, 253b
+.base64 "Ro5WnlaeVp5WnlaeVp5WngVEIzCOAEaGVpZWllaWVpZWllaWxobWlkaHVpdWl1aXVpdWl1aXVpfGh9aX1pdGiFaYVphWmEERBuQ="
+call {vg_bignum_mont_tail}
+.base64 "omBBAYlDs4NTAo4DMw59AGEOxo7Wntae1p7Wntae1p4Wjw=="
+254:
+.base64 "A7QOACMwjgAhDqEOfR8="
+bnez t5, 254b
+.base64 "M4i7AcaI1pjWmNaY1pjehcKLboxGjhaPAUQ="
 255:
-.base64 "AzmOAEqUMzokASaUszmUAE6aIzCOACM0TgETmTIAMwUlQSEF/RU="
-bnez a1, 252b
-.base64 "E5kyAEEJM4gnAZMZGQCziDdBPo7CjkaFFo8BSg=="
+.base64 "IzCOACEOfR8="
+bnez t5, 255b
+.base64 "s46IAf0eXoVijw=="
+256:
+.base64 "A0QFACOAjgAFBf0efR8="
+bnez t5, 256b
+.base64 "M45YAUEeAUQjMI4AkwgLEK6LRoZWllaWVpZWllaWxobWltaW1pbWlkaHVpfGh9aX1pdGiFaYVphWmEERBuQ="
+call {vg_bignum_mont_tail}
+.base64 "omBBAY1Ds4NTAo4DMw59AGEOxo7Wntae1p7WntaeFo8="
 257:
-.base64 "AzkOAIM5BQAzNDkBMwk5QbM0SQEzCUlBM2qUACOwLgEhDqEOIQV9Hw=="
+.base64 "A7QOACMwjgAhDqEOfR8="
 bnez t5, 257b
-.base64 "AzkOADM0SQGBRDOKhEA+jsKOMoUWjw=="
+.base64 "fVrGh9aX1pfWl9aX1pdGiFaYVphWmFaYVphGhlaWVpZWllaWVpZWlj6Owo4yhRaP"
 258:
 .base64 "A7kOAIM5DgCzySkBs/lJAbPJKQEjMDUBIQ6hDiEFfR8="
 bnez t5, 258b
-.base64 "fRw="
-bnez s8, 250b
-.base64 "gUOzg1MCjgMzDn0AYQ7GjhaP"
-259:
-.base64 "A7QOACMwjgAhDqEOfR8="
-bnez t5, 259b
-.base64 "hUOzg1MCjgMzDn0AYQ7GjtaeFo8="
-260:
-.base64 "A7QOACMwjgAhDqEOfR8="
-bnez t5, 260b
-.base64 "Ro5WnlaeVp5WnlaeVp5WnhaPAUQ="
-261:
-.base64 "IzCOACEOfR8="
-bnez t5, 261b
-.base64 "Ro5WnlaeVp5WnlaeVp5WngVEIzCOAEaGVpZWllaWVpZWllaWxobWlkaHVpdWl1aXVpdWl1aXVpfGh9aX1pdGiFaYVphWmJaFPo4TjxIAAURGhQ=="
-262:
-.base64 "IzCOACEOfR8="
-bnez t5, 262b
-263:
-.base64 "g78GAKEGgzkHAAO5BwADOIcAgziFADOEPwOzuT8DIpkzOokAM4RJAbMDaQKDOQUAs4QzA7O5MwPKlDO6JAGzhEkBPo66jhOP8v8Tfz8A"
-beqz t5, 264f
-265:
-.base64 "M4kPA7O5DwMzihMDAziOAEKUMzgEASKZs7gTA8qUMzSJACaawplOlAO4DgEzuSQBRpmDOAUBszmaALMEOQEjME4BIQ6hDiEFfR8="
-bnez t5, 265b
-264:
-.base64 "E4/y/xNfLwA="
-beqz t5, 266f
-267:
-.base64 "M4kPA7O5DwMzihMDAziOAEKUMzgEASKZs7gTA8qUMzSJACaawplOlAO4DgEzuSQBRpmDOAUBszmaALMEOQEjME4BM4kPA7O5DwMzihMDAzgOAUKUMzgEASKZs7gTA8qUMzSJACaawplOlAO4jgEzuSQBRpmDOIUBszmaALMEOQEjNE4BM4kPA7O5DwMzihMDAziOAUKUMzgEASKZs7gTA8qUMzSJACaawplOlAO4DgIzuSQBRpmDOAUCszmaALMEOQEjOE4BM4kPA7O5DwMzihMDAzgOAkKUMzgEASKZs7gTA8qUMzSJACaawplOlAO4jgIzuSQBRpmDOIUCszmaALMEOQEjPE4BEw4OApOODgITBQUCfR8="
-bnez t5, 267b
-266:
-.base64 "AzmOAEqUMzokASaUszmUAE6aIzCOACM0TgETmTIAMwUlQSEF/RU="
-bnez a1, 263b
-.base64 "E5kyAEEJM4gnAZMZGQCziDdBPo7CjkaFFo8BSg=="
-268:
-.base64 "AzkOAIM5BQAzNDkBMwk5QbM0SQEzCUlBM2qUACOwLgEhDqEOIQV9Hw=="
-bnez t5, 268b
-.base64 "AzkOADM0SQGBRDOKhEA+jsKOMoUWjw=="
-269:
-.base64 "A7kOAIM5DgCzySkBs/lJAbPJKQEjMDUBIQ6hDiEFfR8="
-bnez t5, 269b
-.base64 "iUOzg1MCjgMzDn0AYQ7Gjtae1p7Wntae1p7WnhaP"
-270:
-.base64 "A7QOACMwjgAhDqEOfR8="
-bnez t5, 270b
-.base64 "M4i7AcaI1pjWmNaY1pjehcKLboxGjhaPAUQ="
-271:
-.base64 "IzCOACEOfR8="
-bnez t5, 271b
-.base64 "s46IAf0eXoVijw=="
-272:
-.base64 "A0QFACOAjgAFBf0efR8="
-bnez t5, 272b
-.base64 "M45YAUEeAUQjMI4AkwgLEK6LRoZWllaWVpZWllaWxobWltaW1pbWlkaHVpfGh9aX1pdGiFaYVphWmJaFPo4TjxIAAURGhQ=="
-273:
-.base64 "IzCOACEOfR8="
-bnez t5, 273b
-274:
-.base64 "g78GAKEGgzkHAAO5BwADOIcAgziFADOEPwOzuT8DIpkzOokAM4RJAbMDaQKDOQUAs4QzA7O5MwPKlDO6JAGzhEkBPo66jhOP8v8Tfz8A"
-beqz t5, 275f
-276:
-.base64 "M4kPA7O5DwMzihMDAziOAEKUMzgEASKZs7gTA8qUMzSJACaawplOlAO4DgEzuSQBRpmDOAUBszmaALMEOQEjME4BIQ6hDiEFfR8="
-bnez t5, 276b
-275:
-.base64 "E4/y/xNfLwA="
-beqz t5, 277f
-278:
-.base64 "M4kPA7O5DwMzihMDAziOAEKUMzgEASKZs7gTA8qUMzSJACaawplOlAO4DgEzuSQBRpmDOAUBszmaALMEOQEjME4BM4kPA7O5DwMzihMDAzgOAUKUMzgEASKZs7gTA8qUMzSJACaawplOlAO4jgEzuSQBRpmDOIUBszmaALMEOQEjNE4BM4kPA7O5DwMzihMDAziOAUKUMzgEASKZs7gTA8qUMzSJACaawplOlAO4DgIzuSQBRpmDOAUCszmaALMEOQEjOE4BM4kPA7O5DwMzihMDAzgOAkKUMzgEASKZs7gTA8qUMzSJACaawplOlAO4jgIzuSQBRpmDOIUCszmaALMEOQEjPE4BEw4OApOODgITBQUCfR8="
-bnez t5, 278b
-277:
-.base64 "AzmOAEqUMzokASaUszmUAE6aIzCOACM0TgETmTIAMwUlQSEF/RU="
-bnez a1, 274b
-.base64 "E5kyAEEJM4gnAZMZGQCziDdBPo7CjkaFFo8BSg=="
-279:
-.base64 "AzkOAIM5BQAzNDkBMwk5QbM0SQEzCUlBM2qUACOwLgEhDqEOIQV9Hw=="
-bnez t5, 279b
-.base64 "AzkOADM0SQGBRDOKhEA+jsKOMoUWjw=="
-280:
-.base64 "A7kOAIM5DgCzySkBs/lJAbPJKQEjMDUBIQ6hDiEFfR8="
-bnez t5, 280b
-.base64 "jUOzg1MCjgMzDn0AYQ7Gjtae1p7Wntae1p4Wjw=="
-281:
-.base64 "A7QOACMwjgAhDqEOfR8="
-bnez t5, 281b
-.base64 "fVrGh9aX1pfWl9aX1pdGiFaYVphWmFaYVphGhlaWVpZWllaWVpZWlj6Owo4yhRaP"
-282:
-.base64 "A7kOAIM5DgCzySkBs/lJAbPJKQEjMDUBIQ6hDiEFfR8="
-bnez t5, 282b
 .base64 "iUs="
-283:
+259:
 .base64 "Zow="
-284:
-.base64 "RoZWllaWVpZWllaWVpbGhtaW1pbWltaW1pbWlkaHVpdWl1aXVpdWl1aXxofWl9aXRohWmFaYVpiWhT6OE48SAAFERoU="
-285:
-.base64 "IzCOACEOfR8="
-bnez t5, 285b
-286:
-.base64 "g78GAKEGgzkHAAO5BwADOIcAgziFADOEPwOzuT8DIpkzOokAM4RJAbMDaQKDOQUAs4QzA7O5MwPKlDO6JAGzhEkBPo66jhOP8v8Tfz8A"
-beqz t5, 287f
-288:
-.base64 "M4kPA7O5DwMzihMDAziOAEKUMzgEASKZs7gTA8qUMzSJACaawplOlAO4DgEzuSQBRpmDOAUBszmaALMEOQEjME4BIQ6hDiEFfR8="
-bnez t5, 288b
-287:
-.base64 "E4/y/xNfLwA="
-beqz t5, 289f
-290:
-.base64 "M4kPA7O5DwMzihMDAziOAEKUMzgEASKZs7gTA8qUMzSJACaawplOlAO4DgEzuSQBRpmDOAUBszmaALMEOQEjME4BM4kPA7O5DwMzihMDAzgOAUKUMzgEASKZs7gTA8qUMzSJACaawplOlAO4jgEzuSQBRpmDOIUBszmaALMEOQEjNE4BM4kPA7O5DwMzihMDAziOAUKUMzgEASKZs7gTA8qUMzSJACaawplOlAO4DgIzuSQBRpmDOAUCszmaALMEOQEjOE4BM4kPA7O5DwMzihMDAzgOAkKUMzgEASKZs7gTA8qUMzSJACaawplOlAO4jgIzuSQBRpmDOIUCszmaALMEOQEjPE4BEw4OApOODgITBQUCfR8="
-bnez t5, 290b
-289:
-.base64 "AzmOAEqUMzokASaUszmUAE6aIzCOACM0TgETmTIAMwUlQSEF/RU="
-bnez a1, 286b
-.base64 "E5kyAEEJM4gnAZMZGQCziDdBPo7CjkaFFo8BSg=="
-291:
-.base64 "AzkOAIM5BQAzNDkBMwk5QbM0SQEzCUlBM2qUACOwLgEhDqEOIQV9Hw=="
-bnez t5, 291b
-.base64 "AzkOADM0SQGBRDOKhEA+jsKOMoUWjw=="
-292:
-.base64 "A7kOAIM5DgCzySkBs/lJAbPJKQEjMDUBIQ6hDiEFfR8="
-bnez t5, 292b
-.base64 "fRw="
-bnez s8, 284b
+260:
+.base64 "RoZWllaWVpZWllaWVpbGhtaW1pbWltaW1pbWlkaHVpdWl1aXVpdWl1aXxofWl9aXRohWmFaYVphBEQbk"
+call {vg_bignum_mont_tail}
+.base64 "omBBAX0c"
+bnez s8, 260b
 .base64 "k4MrALODUwKOAzMOfQBhDsaO1p7Wntae1p7WntaeFo8="
-293:
+261:
 .base64 "A7QOACMwjgAhDqEOfR8="
-bnez t5, 293b
+bnez t5, 261b
 .base64 "BUw="
-294:
+262:
 .base64 "kwMsALODUwKOA7MOfQDhDkaOVp5WnlaeVp5WnhaP"
-295:
+263:
 .base64 "A7QOACMwjgAhDqEOfR8="
-bnez t5, 295b
-.base64 "RoZWllaWVpZWllaWxobWltaW1pbWltaWRodWl1aXVpdWl1aXVpfGh9aX1pdGiFaYVphWmJaFPo4TjxIAAURGhQ=="
-296:
-.base64 "IzCOACEOfR8="
-bnez t5, 296b
-297:
-.base64 "g78GAKEGgzkHAAO5BwADOIcAgziFADOEPwOzuT8DIpkzOokAM4RJAbMDaQKDOQUAs4QzA7O5MwPKlDO6JAGzhEkBPo66jhOP8v8Tfz8A"
-beqz t5, 298f
-299:
-.base64 "M4kPA7O5DwMzihMDAziOAEKUMzgEASKZs7gTA8qUMzSJACaawplOlAO4DgEzuSQBRpmDOAUBszmaALMEOQEjME4BIQ6hDiEFfR8="
-bnez t5, 299b
-298:
-.base64 "E4/y/xNfLwA="
-beqz t5, 2100f
-2101:
-.base64 "M4kPA7O5DwMzihMDAziOAEKUMzgEASKZs7gTA8qUMzSJACaawplOlAO4DgEzuSQBRpmDOAUBszmaALMEOQEjME4BM4kPA7O5DwMzihMDAzgOAUKUMzgEASKZs7gTA8qUMzSJACaawplOlAO4jgEzuSQBRpmDOIUBszmaALMEOQEjNE4BM4kPA7O5DwMzihMDAziOAUKUMzgEASKZs7gTA8qUMzSJACaawplOlAO4DgIzuSQBRpmDOAUCszmaALMEOQEjOE4BM4kPA7O5DwMzihMDAzgOAkKUMzgEASKZs7gTA8qUMzSJACaawplOlAO4jgIzuSQBRpmDOIUCszmaALMEOQEjPE4BEw4OApOODgITBQUCfR8="
-bnez t5, 2101b
-2100:
-.base64 "AzmOAEqUMzokASaUszmUAE6aIzCOACM0TgETmTIAMwUlQSEF/RU="
-bnez a1, 297b
-.base64 "E5kyAEEJM4gnAZMZGQCziDdBPo7CjkaFFo8BSg=="
-2102:
-.base64 "AzkOAIM5BQAzNDkBMwk5QbM0SQEzCUlBM2qUACOwLgEhDqEOIQV9Hw=="
-bnez t5, 2102b
-.base64 "AzkOADM0SQGBRDOKhEA+jsKOMoUWjw=="
-2103:
-.base64 "A7kOAIM5DgCzySkBs/lJAbPJKQEjMDUBIQ6hDiEFfR8="
-bnez t5, 2103b
-.base64 "swN8AYkDs4NTAo4DMw59AGEOxo7Wntae1p7WntaeFo8="
-2104:
+bnez t5, 263b
+.base64 "RoZWllaWVpZWllaWxobWltaW1pbWltaWRodWl1aXVpdWl1aXVpfGh9aX1pdGiFaYVphWmEERBuQ="
+call {vg_bignum_mont_tail}
+.base64 "omBBAbMDfAGJA7ODUwKOAzMOfQBhDsaO1p7Wntae1p7WnhaP"
+264:
 .base64 "A7QOACMwjgAhDqEOfR8="
-bnez t5, 2104b
+bnez t5, 264b
 .base64 "BQyzA3xB"
-bnez t2, 294b
+bnez t2, 262b
 .base64 "3puTgwv+"
-bnez t2, 283b
+bnez t2, 259b
 .base64 "BUU="
 237:
 .base64 "AzQLCIM0iwgDOQsJgzmLCQM6CwqDOosKgzsLCwM8iwuDPAsMAz2LDIM9Cw0DO4sNgUIBJYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
 .option pop"#,
+        vg_bignum_mont_tail = sym super::dsa::vg_bignum_mont_tail::vg_bignum_mont_tail,
         VG_FFDH_VETTED_GROUPS_RISCV = sym super::consts::VG_FFDH_VETTED_GROUPS_RISCV,
     )
 }
@@ -1583,7 +1339,7 @@ bnez t2, 283b
 /// * `scratch_len` must be at least `16 * p_len + 32`.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `x`, `y`, `used`, `scratch` and `state` must not overlap each other, `domain`, `rand`, `ctx` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `x`, `y`, `used`, `domain`, `rand`, `scratch`, `state` and `ctx` may overlap the 64 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `x`, `y`, `used`, `domain`, `rand`, `scratch`, `state` and `ctx` may overlap the 96 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ffdh_generate_key_search_cached(x: *mut u8, x_len: usize, y: *mut u8, y_len: usize, used: *mut [u64; 1], domain: *const u8, domain_len: usize, p_len: usize, rand: *const u8, rand_len: usize, scratch: *mut u64, scratch_len: usize, state: *mut [u64; 16], ctx: *const u64, ctx_len: usize) -> u32 {
     core::arch::naked_asm!(
@@ -1682,7 +1438,7 @@ beqz t0, 20b
 /// * `scratch_len` must be at least `16 * out_len + 32`.
 /// * The last twelve controller words and the scratch contents are private workspace.
 /// * `out`, `used`, `scratch` and `state` must not overlap each other, `rand` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `out`, `used`, `rand`, `scratch` and `state` may overlap the 128 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `used`, `rand`, `scratch` and `state` may overlap the 160 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ffdh_generate_parameters(out: *mut u8, out_len: usize, used: *mut [u64; 1], bits: usize, generator: u32, rand: *const u8, rand_len: usize, scratch: *mut u64, scratch_len: usize, state: *mut [u64; 16]) -> u32 {
     core::arch::naked_asm!(
