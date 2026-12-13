@@ -428,22 +428,22 @@ theorem expandKey_scrubbed :
 its contract in constant time and returns without secret residue. -/
 theorem ecbEnc_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Camellia.PPC64LE.Fn.ecbEnc
-      (Spec.Camellia.ecbContract PPC64LE.abi (Proof.Camellia.PPC64LE.specDir Impl.Camellia.PPC64LE.Dir.encrypt) 3344) 0 :=
+      (Spec.Camellia.ecbContract PPC64LE.abi (Proof.Camellia.PPC64LE.specDir Impl.Camellia.PPC64LE.Dir.encrypt) 3408) 0 :=
   verifiedScrubbedWiped (api := Spec.Camellia.ecbEncryptApi) {
-      code := Impl.StackScratch.PPC64LE.withStackScratchWiped 3344 .r7 414 (Impl.Camellia.PPC64LE.ecb .encrypt)
+      code := Impl.StackScratch.PPC64LE.withStackScratchWiped 3408 .r7 422 (Impl.Camellia.PPC64LE.ecb .encrypt)
       verified := Proof.Camellia.PPC64LE.ecb_framed .encrypt }
-    3344 .r7 414 (Impl.Camellia.PPC64LE.ecb .encrypt)
+    3408 .r7 422 (Impl.Camellia.PPC64LE.ecb .encrypt)
     ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩ rfl (ecbOut .encrypt _) (by dsimp only; lit_decide)
 
 /-- `vg_camellia_ecb_decrypt` as emitted (`Impl.Camellia.PPC64LE.Fn.ecbDec`) meets
 its contract in constant time and returns without secret residue. -/
 theorem ecbDec_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Camellia.PPC64LE.Fn.ecbDec
-      (Spec.Camellia.ecbContract PPC64LE.abi (Proof.Camellia.PPC64LE.specDir Impl.Camellia.PPC64LE.Dir.decrypt) 3344) 0 :=
+      (Spec.Camellia.ecbContract PPC64LE.abi (Proof.Camellia.PPC64LE.specDir Impl.Camellia.PPC64LE.Dir.decrypt) 3408) 0 :=
   verifiedScrubbedWiped (api := Spec.Camellia.ecbDecryptApi) {
-      code := Impl.StackScratch.PPC64LE.withStackScratchWiped 3344 .r7 414 (Impl.Camellia.PPC64LE.ecb .decrypt)
+      code := Impl.StackScratch.PPC64LE.withStackScratchWiped 3408 .r7 422 (Impl.Camellia.PPC64LE.ecb .decrypt)
       verified := Proof.Camellia.PPC64LE.ecb_framed .decrypt }
-    3344 .r7 414 (Impl.Camellia.PPC64LE.ecb .decrypt)
+    3408 .r7 422 (Impl.Camellia.PPC64LE.ecb .decrypt)
     ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩ rfl (ecbOut .decrypt _) (by dsimp only; lit_decide)
 
 /-- `vg_camellia_cfb128_encrypt` as emitted (`Impl.Camellia.PPC64LE.Fn.cfbEnc`)

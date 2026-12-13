@@ -100,7 +100,7 @@ theorem loadS_L1 {a : PD × List Byte} {s : State} (h : C0 a s) : WP isa (.block
 theorem front_rel : RelCT isa (Two C0) (.block (PublicChecked.save ++ setup)) (Two MidE) := by
   refine two_post ?_ fun ⟨d, eB⟩ _ h => by
     obtain ⟨hp, rfl, he⟩ := h
-    exact WP.mono (front_ok hp) fun _ h => ⟨h.1, (front_e hp h.2.2.2).trans he⟩
+    exact WP.mono (front_ok hp) fun _ h => ⟨h.1, (front_e hp (frame_savRA h.2.2.2)).trans he⟩
   unfold PublicChecked.save
   rw [List.append_assoc]
   exact RelCT.block_append (RelCT.seq (two_post (two_taint _ pins_C0 (by taint_decide)) fun _ _ h => loadS_L1 h)
@@ -121,9 +121,18 @@ theorem prep_rel : RelCT isa (Two MidE) prep (Two Pw) := by
   · rw [g _ (by decide), k5.gpr (by decide)]; exact h.s11
   · rw [g _ (by decide), h5.s7, PD.ev, he]
 
+/-- `front_rel`, and the return address into the header, which moves no
+public data. -/
+theorem frontRa_rel :
+    RelCT isa (Two C0) (.seq (.block (PublicChecked.save ++ setup)) (.block [.store .d .ra .s6 raOff]))
+      (Two MidE) :=
+  two_post (RelCT.seq front_rel (two_taint _ pins_MidE (by taint_decide))) fun ⟨d, eB⟩ _ h => by
+    obtain ⟨hp, rfl, he⟩ := h
+    exact WP.mono (frontRa_ok hp) fun _ h => ⟨h.1, (front_e hp h.2.2.2.2).trans he⟩
+
 theorem fn_rel : RelCT isa (Two C0) publicChecked fun _ _ => True := by
   unfold publicChecked
-  exact RelCT.seq front_rel (RelCT.seq prep_rel (two_taint _ pins_Pw (by taint_decide)))
+  exact RelCT.assoc (RelCT.seq frontRa_rel (RelCT.seq prep_rel (two_taint _ pins_Pw (by taint_decide))))
 
 /-- Equal public data give equal bytes of `e`. -/
 theorem e_eq {s t : State} {n : Nat} {p q : Addr} {a b : Addr} {l : Nat}

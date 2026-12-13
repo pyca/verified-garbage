@@ -172,7 +172,7 @@ theorem any_agree {p : GenPublic} {rs : List Reg} {s₁ s₂ : State} (h₁ : An
     simp only [X86_64.Taint.byteAddr, X86_64.Taint.region, hw, genWr, List.getD_cons_zero]
   refine ⟨⟨fun r hr => ?_, fun hf => by cases hf⟩, fun _ => by rw [g₁.wr_eq, g₂.wr_eq],
     wf g₁.wr_eq g₁.r12, wf g₂.wr_eq g₂.r12, fun sl hsl => ?_, fun sl hsl k hk₁ hk₂ => ?_, X86_64.Taint.noLo,
-    X86_64.Taint.noXr⟩
+    X86_64.Taint.noXr, X86_64.Taint.noKr⟩
   · rcases List.mem_append.mp (RegSet.mem_ofList.mp hr) with hr | hr
     · exact hrs r hr
     · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -247,7 +247,7 @@ theorem alloc_agree {p : GenPublic} {rs : List Reg} {k : Nat} (hk : k ≤ 392) {
       X86_64.Taint.byteAddr (allocated k s) 1 j = p.F + BitVec.ofNat 64 j := fun g j => by
     simp only [X86_64.Taint.byteAddr, X86_64.Taint.region, hwr g, genWr, List.getD_cons_succ, List.getD_cons_zero]
   refine ⟨⟨fun r hr => ?_, fun hf => by cases hf⟩, fun _ => by rw [hwr g₁, hwr g₂], wf g₁, wf g₂,
-    fun sl hsl => ?_, fun sl hsl j hj₁ hj₂ => ?_, X86_64.Taint.noLo, X86_64.Taint.noXr⟩
+    fun sl hsl => ?_, fun sl hsl j hj₁ hj₂ => ?_, X86_64.Taint.noLo, X86_64.Taint.noXr, X86_64.Taint.noKr⟩
   · rcases List.mem_append.mp (RegSet.mem_ofList.mp hr) with hr | hr
     · exact hrs r hr
     · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr

@@ -32,7 +32,6 @@ import VerifiedGarbage.Proof.MlDsa.AArch64.Pack.Unpack
 import VerifiedGarbage.Proof.MlDsa.AArch64.Round.Arith
 import VerifiedGarbage.Proof.MlDsa.AArch64.Round.Basic
 import VerifiedGarbage.Proof.MlDsa.AArch64.Round.NormLt
-import VerifiedGarbage.Proof.MlDsa.AArch64.Sample.Depth
 import VerifiedGarbage.Proof.MlDsa.AArch64.Sample.ExpandMask
 import VerifiedGarbage.Proof.MlDsa.Round.Ones
 import VerifiedGarbage.Proof.MlDsa.Sign.Bounds

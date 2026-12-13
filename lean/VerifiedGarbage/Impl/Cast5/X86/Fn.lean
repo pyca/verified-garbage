@@ -33,7 +33,7 @@ def modeWords : List Nat := [1, 2, 3, 4, 5, 6, 7, 8]
 
 /-- `Spec.Cast5.expandKeyApi`'s function as emitted. -/
 def expandKey : Prog isa :=
-  Impl.Scrub.X86.scrubSel 0 4 noWords
+  Impl.Scrub.X86.scrubSel 0 8 noWords
     (Impl.Cast5.X86.expandKey)
 
 /-- `Spec.Cast5.ecbEncryptApi`'s function as emitted. -/

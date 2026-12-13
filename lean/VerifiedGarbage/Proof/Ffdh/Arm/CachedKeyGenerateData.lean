@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Ffdh.Arm.CheckPublicBody
 public import VerifiedGarbage.Proof.Ffdh.CachedGenerateKeyContract
 public import VerifiedGarbage.Proof.Ffdh.Arm.CachedGenerationEnvironment
 import VerifiedGarbage.Proof.Framework.AddrArith
@@ -40,7 +41,6 @@ import VerifiedGarbage.Proof.Framework.Block
 public import VerifiedGarbage.Proof.Ffdh.Arm.KeyByteCT
 public import VerifiedGarbage.Proof.Ffdh.Arm.KeyScalarSpec
 public import VerifiedGarbage.Proof.Ffdh.Arm.PrepareStack
-import VerifiedGarbage.Proof.Ffdh.Arm.CheckPublicMain
 import VerifiedGarbage.Proof.Ffdh.Arm.ImportAt
 public import VerifiedGarbage.Impl.Ffdh.Arm.Domain
 import VerifiedGarbage.Proof.Ffdh.Arm.Head

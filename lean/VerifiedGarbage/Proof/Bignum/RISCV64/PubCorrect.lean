@@ -26,6 +26,7 @@ public import VerifiedGarbage.Proof.Bignum.Layout
 import VerifiedGarbage.Proof.Bignum.RISCV64.PreLoad
 import VerifiedGarbage.Proof.Bignum.RISCV64.PreSave
 import VerifiedGarbage.Proof.Framework.Range
+import VerifiedGarbage.Proof.Framework.RelCTAssoc
 
 /-! ### `Bignum.RISCV64.PubSave`, which only this module used -/
 
@@ -52,6 +53,9 @@ open VG.Proof.Bignum (slot)
 
 /-- The saved registers' words, 96 bytes. -/
 abbrev savR (w : Addr) : Region := ⟨w, 96⟩
+
+/-- The saved registers' words and the return address's after them. -/
+abbrev savRA (w : Addr) : Region := ⟨w, 104⟩
 
 theorem saved_inj : ∀ i < 12, ∀ j < 12, saved i = saved j → i = j := by decide
 
@@ -375,8 +379,8 @@ structure Mid (d : PD) (s : State) : Prop where
 
 /-- The registers from `readE` to `output`. -/
 def midRegs : List Reg :=
-  [.a0, .a1, .a2, .a3, .a4, .a5, .a6, .a7, .t1, .t2, .t3, .t4, .t5, .t6, .s0, .s1, .s2, .s3, .s4, .s7, .s8,
-    .s9]
+  [.ra, .a0, .a1, .a2, .a3, .a4, .a5, .a6, .a7, .t1, .t2, .t3, .t4, .t5, .t6, .s0, .s1, .s2, .s3, .s4, .s7,
+    .s8, .s9]
 
 /-- What holds after `output`: the result, with only the arrays and `out`
 changed. -/
@@ -570,9 +574,9 @@ theorem mid8_ok {d : PD} {s t s₇ : State} {Q : State → Prop} (h : Mid d s) (
         simp only [Mont.ofs, ofs] at hx ⊢ <;> omega_arith
     exact (h5.frame.trans (Mont.Outside.mono out7' (by omega_arith) (by omega_arith))).trans o8
 
-theorem midOut_ok {d : PD} {s u : State} {N : Nat} {Q : State → Prop} (h : Mid d s) (h8 : M8 d s u N)
-    (hQ : ∀ t, MidPost d s t → WP isa (.block PublicChecked.restore) t Q) :
-    WP isa (.seq output (.block PublicChecked.restore)) u Q := by
+theorem midOut_ok {d : PD} {s u : State} {N : Nat} {c : Prog isa} {Q : State → Prop} (h : Mid d s)
+    (h8 : M8 d s u N) (hQ : ∀ t, MidPost d s t → WP isa c t Q) :
+    WP isa (.seq output c) u Q := by
   have hnw := h.scr.nowrap
   have hwd : d.w = (d.k + 7) / 8 := rfl
   obtain hkw : d.k ≤ 8 * d.w := by omega_arith
@@ -632,9 +636,9 @@ theorem midOut_ok {d : PD} {s u : State} {N : Nat} {Q : State → Prop} (h : Mid
       zero_bytes fun i hi => by rw [ob i hi]; simp only [hb, Bool.false_eq_true, ↓reduceIte]⟩
 
 /-- From `setup` to the output. -/
-theorem mid_ok {d : PD} {s : State} {Q : State → Prop} (h : Mid d s)
-    (hQ : ∀ t, MidPost d s t → WP isa (.block PublicChecked.restore) t Q) :
-    WP isa (.seq prep (.seq power (.seq output (.block PublicChecked.restore)))) s Q :=
+theorem mid_ok {d : PD} {s : State} {c : Prog isa} {Q : State → Prop} (h : Mid d s)
+    (hQ : ∀ t, MidPost d s t → WP isa c t Q) :
+    WP isa (.seq prep (.seq power (.seq output c))) s Q :=
   WP.seq (WP.mono (prep_ok h) fun _ ⟨_, h5, h7⟩ => WP.seq (mid8_ok h h5 h7 fun _ _ h8 => midOut_ok h h8 hQ))
 
 end VG.Proof.Bignum.RISCV64.Pub
@@ -718,7 +722,7 @@ theorem ne_of_disjoint {A S : Addr} {n Z : Nat} (h : (⟨A, n⟩ : Region).Disjo
 
 theorem saved_ne_t0 : ∀ i < 12, PublicChecked.saved i ≠ .t0 := by decide
 
-theorem sav_al {S : Addr} (hS : S.toNat % 8 = 0) (hn : S.toNat + 256 ≤ 2 ^ 64) {i : Nat} (hi : i < 12) :
+theorem sav_al' {S : Addr} (hS : S.toNat % 8 = 0) (hn : S.toNat + 256 ≤ 2 ^ 64) {i : Nat} (hi : i < 13) :
     (off (savW S) (8 * i)).toNat % 8 = 0 := by
   have e : off (savW S) (8 * i) = S + BitVec.ofNat 64 (128 + 8 * i) := by
     show S + BitVec.ofNat 64 128 + BitVec.ofNat 64 (8 * i) = _
@@ -727,6 +731,10 @@ theorem sav_al {S : Addr} (hS : S.toNat % 8 = 0) (hn : S.toNat + 256 ≤ 2 ^ 64)
     rw [BitVec.toNat_add, BitVec.toNat_ofNat]; omega_using [hn, hi]
   rw [e, h2]
   omega_using [hS]
+
+theorem sav_al {S : Addr} (hS : S.toNat % 8 = 0) (hn : S.toNat + 256 ≤ 2 ^ 64) {i : Nat} (hi : i < 12) :
+    (off (savW S) (8 * i)).toNat % 8 = 0 :=
+  sav_al' hS hn (by omega_using [hi])
 
 /-- `save` and `setup`: `Mid`, with the callee-saved registers saved. -/
 theorem front_ok {s : State} (h : fnContract.pre s) :
@@ -786,22 +794,80 @@ theorem front_ok {s : State} (h : fnContract.pre s) :
   · rw [jm, ← a0', hS.saved i hi, k1.gpr fun h => saved_ne_t0 i hi (List.mem_singleton.mp h)]
   · rw [jm, ← m1, ← a0']; exact hS.frame
 
+theorem frame_savRA {w : Addr} {m m' : Mem} (h : Frame [savR w] m m') : Frame [savRA w] m m' :=
+  h.sub fun r hr => ⟨_, List.mem_singleton_self _, by
+    rw [List.mem_singleton.mp hr]; exact Region.sub_prefix (by decide)⟩
+
 /-- `e`'s bytes, apart from the saved registers. -/
-theorem front_e {s s₃ : State} (h : fnContract.pre s) (fr : Frame [savR (savW (stackArg s 0))] s.mem s₃.mem) :
-    Spec.Rsa.bytesAt s₃.mem (s.gpr .a4) (s.gpr .a5).toNat = Spec.Rsa.bytesAt s.mem (s.gpr .a4) (s.gpr .a5).toNat := by
+theorem front_e {s : State} {m : Mem} (h : fnContract.pre s) (fr : Frame [savRA (savW (stackArg s 0))] s.mem m) :
+    Spec.Rsa.bytesAt m (s.gpr .a4) (s.gpr .a5).toNat = Spec.Rsa.bytesAt s.mem (s.gpr .a4) (s.gpr .a5).toNat := by
   obtain ⟨-, -, -, -, -, -, -, -, dES, -, -, -, -, -, -, nwS, -, -, -, -, -, hsl, -, -, -⟩ := h
   simp only [Spec.Rsa.publicScratchWords] at hsl
-  have savR_sub : Region.Sub (savR (savW (stackArg s 0))) ⟨stackArg s 0, (stackArg s 1).toNat * 8⟩ :=
+  have savR_sub : Region.Sub (savRA (savW (stackArg s 0))) ⟨stackArg s 0, (stackArg s 1).toNat * 8⟩ :=
     Offset.sub_base _ (by omega_arith)
   refine VG.Proof.Rsa.rsa_bytes_frame fr (s.gpr .a5).isLt fun r hr => ?_
   simp only [List.mem_singleton] at hr
   subst hr
   exact dES.sub_right savR_sub
 
-theorem ra_free : Reg.ra ∉ midRegs ∧ Reg.ra ∉ (([.t0, .s6] : List Reg) ++ ([.a7, .s5, .s10, .s11, .t0] : List Reg)) ∧
+theorem ra_free : Reg.ra ∉ (([.t0, .s6] : List Reg) ++ ([.a7, .s5, .s10, .s11, .t0] : List Reg)) ∧
     ∀ i < 12, Reg.ra ≠ PublicChecked.saved i := by decide
 
 theorem pres_saved : ∀ r ∈ preserved, ∃ i < 12, r = PublicChecked.saved i := by decide
+
+/-- `Mid` holds of every memory. -/
+theorem Mid.withMem {d : PD} {s : State} (h : Mid d s) (m : Mem) : Mid d { s with mem := m } :=
+  ⟨h.scr.congr rfl, h.outW, h.nwO, h.k64, h.k1024, h.hZ, h.L1, h.Lk, h.nwP, h.alP, h.sepP, h.sepO, h.sepE,
+    h.sepX, h.rdP, h.rdE, h.rdX, h.a2, h.a4, h.a5, h.a6, h.s6, h.s10, h.s11, h.a7, h.t0, h.s5⟩
+
+/-- `ra` into the working space's word at `raOff`. -/
+theorem raSave_ok {s : State} {a : Addr} (e : s.gpr .s6 + BitVec.ofNat 64 raOff = a) (hal : a.toNat % 8 = 0)
+    (hin : InRegions s.wr a 8) {Q : State → Prop} (h : Q { s with mem := s.mem.writeW a (s.gpr .ra) }) :
+    WP isa (.block [.store .d .ra .s6 raOff]) s Q := by
+  apply WP.of_runBlock
+  simp only [runBlock_cons, runStep_some, runBlock_nil,
+    exec_store_d (show raOff < 2048 by decide) (e ▸ hal) (e ▸ hin), Option.some.injEq, exists_eq_left', e]
+  exact h
+
+/-- `ra` back from the working space's word at `raOff`. -/
+theorem raLoad_ok {s : State} {a : Addr} (e : s.gpr .s6 + BitVec.ofNat 64 raOff = a) (hal : a.toNat % 8 = 0)
+    (hin : InRegions (s.rd ++ s.wr) a 8) {Q : State → Prop} (h : Q (s.write .ra (s.mem.readW a 64))) :
+    WP isa (.block [.load .d .ra .s6 raOff]) s Q := by
+  apply WP.of_runBlock
+  simp only [runBlock_cons, runStep_some, runBlock_nil,
+    exec_load_d (show raOff < 2048 by decide) (e ▸ hal) (e ▸ hin), Option.some.injEq, exists_eq_left', e]
+  exact h
+
+/-- `save`, `setup` and the return address into the header: `Mid`, with the
+callee-saved registers and the return address saved. -/
+theorem frontRa_ok {s : State} (h : fnContract.pre s) :
+    WP isa (.seq (.block (PublicChecked.save ++ setup)) (.block [.store .d .ra .s6 raOff])) s fun s₄ =>
+      Mid (dataOf s) s₄ ∧
+        (∀ i < 12, s₄.mem.readW (off (savW (stackArg s 0)) (8 * i)) 64 = s.gpr (PublicChecked.saved i)) ∧
+        s₄.mem.readW (off (savW (stackArg s 0)) (8 * 12)) 64 = s.gpr .ra ∧ s₄.wr = s.wr ∧
+        Frame [savRA (savW (stackArg s 0))] s.mem s₄.mem := by
+  have hpre := h
+  obtain ⟨hrd, hwr, dOP, dOE, dOX, dOS, dOA, dPS, dES, dXS, dSA, nwO, nwP, nwE, nwX, nwS, ⟨hk, hk'⟩, hpl,
+    hxl, hL1, hLk, hsl, alP, alS, alsp⟩ := h
+  simp only [Spec.Rsa.precomputedWords, Spec.Rsa.modulusWords, Spec.Rsa.publicScratchWords] at hpl hsl
+  refine WP.seq (WP.mono (front_ok hpre) fun s₃ ⟨hM, hsv, k3, fr3⟩ => ?_)
+  obtain e6 : s₃.gpr .s6 + BitVec.ofNat 64 raOff = off (savW (stackArg s 0)) (8 * 12) := by
+    rw [hM.s6]; exact saveOff_eq _ 12
+  have hin : InRegions s₃.wr (off (savW (stackArg s 0)) (8 * 12)) 8 := by
+    rw [k3.2.2, hwr]
+    show InRegions _ (stackArg s 0 + BitVec.ofNat 64 128 + BitVec.ofNat 64 (8 * 12)) 8
+    rw [Offset.add_add]
+    exact ⟨_, List.mem_cons_of_mem _ (List.mem_singleton_self _),
+      Offset.contains_base _ (by omega_arith) (by omega_arith)⟩
+  refine raSave_ok e6 (sav_al' alS (by omega_arith) (by decide)) hin
+    ⟨hM.withMem _, fun i hi => ?_, ?_, k3.2.2, ?_⟩
+  · show (s₃.mem.writeW _ _).readW _ 64 = _
+    rw [Mem.readW_writeW_sep (Offset.sep _ (by omega_arith) (by omega_arith) (by omega_arith)) (by decide)]
+    exact hsv i hi
+  · show (s₃.mem.writeW _ _).readW _ 64 = _
+    rw [Mem.readW_writeW_self64]; exact k3.gpr ra_free.1
+  · exact (frame_savRA fr3).writeW (List.mem_singleton_self _) _
+      (Offset.contains_base _ (by omega_arith) (by omega_arith))
 
 theorem fn_correct (s : State) (h : fnContract.pre s) :
     ∃ tr t, Exec isa publicChecked s tr t ∧ abiPreserved s t ∧ fnContract.post s t := by
@@ -814,54 +880,64 @@ theorem fn_correct (s : State) (h : fnContract.pre s) :
     hxl, hL1, hLk, hsl, alP, alS, alsp⟩ := h
   simp only [Spec.Rsa.precomputedWords, Spec.Rsa.modulusWords, Spec.Rsa.publicScratchWords] at hpl hsl
   have hh : hdrBytes = 256 := rfl
-  have sav_sub : ∀ i < 12, Region.Sub ⟨off (savW (stackArg s 0)) (8 * i), 8⟩
+  have sav_sub : ∀ i < 13, Region.Sub ⟨off (savW (stackArg s 0)) (8 * i), 8⟩
       ⟨stackArg s 0, (stackArg s 1).toNat * 8⟩ := fun i hi => by
     show Region.Sub ⟨stackArg s 0 + BitVec.ofNat 64 128 + BitVec.ofNat 64 (8 * i), 8⟩ _
     rw [Offset.add_add]; exact Offset.sub_base _ (by omega_arith)
-  have savR_sub : Region.Sub (savR (savW (stackArg s 0))) ⟨stackArg s 0, (stackArg s 1).toNat * 8⟩ :=
+  have savR_sub : Region.Sub (savRA (savW (stackArg s 0))) ⟨stackArg s 0, (stackArg s 1).toNat * 8⟩ :=
     Offset.sub_base _ (by omega_arith)
+  have hinW : ∀ (u : State), u.wr = s.wr → ∀ i < 13, InRegions u.wr (off (savW (stackArg s 0)) (8 * i)) 8 :=
+    fun u hu i hi => by
+      rw [hu, hwr]
+      show InRegions _ (stackArg s 0 + BitVec.ofNat 64 128 + BitVec.ofNat 64 (8 * i)) 8
+      rw [Offset.add_add]
+      exact ⟨_, List.mem_cons_of_mem _ (List.mem_singleton_self _),
+        Offset.contains_base _ (by omega_arith) (by omega_arith)⟩
   unfold publicChecked
-  refine WP.seq (WP.mono (front_ok hpre) fun s₃ ⟨hM, hsv, k3, fr3⟩ => ?_)
-  refine mid_ok hM fun t ⟨hpost, hfr, kt⟩ => ?_
-  have hin : ∀ i < 12, InRegions t.wr (off (savW (stackArg s 0)) (8 * i)) 8 := fun i hi => by
-    rw [kt.2.2, k3.2.2, hwr]
-    show InRegions _ (stackArg s 0 + BitVec.ofNat 64 128 + BitVec.ofNat 64 (8 * i)) 8
-    rw [Offset.add_add]
-    exact ⟨_, List.mem_cons_of_mem _ (List.mem_singleton_self _),
-      Offset.contains_base _ (by omega_arith) (by omega_arith)⟩
-  have hsav : ∀ i < 12, t.mem.readW (off (savW (stackArg s 0)) (8 * i)) 64 = s.gpr (PublicChecked.saved i) :=
-    fun i hi => by
-      rw [hfr.readW (r := ⟨off (savW (stackArg s 0)) (8 * i), 8⟩) (by simp [Region.Contains]) ?_ (by decide)]
-      · exact hsv i hi
-      · intro r' hr'
-        simp only [List.mem_cons, List.not_mem_nil, or_false] at hr'
-        rcases hr' with rfl | rfl
-        · show Region.Disjoint ⟨stackArg s 0 + BitVec.ofNat 64 128 + BitVec.ofNat 64 (8 * i), 8⟩
-            ⟨stackArg s 0 + BitVec.ofNat 64 (slot (dataOf s).w 0), _⟩
-          rw [Offset.add_add]
-          exact Offset.disjoint _ (Or.inl (by unfold slot; rw [hh]; omega_arith)) (by omega_arith)
-            (by have := hM.hZ; unfold slot at this ⊢; rw [hh] at this ⊢; show _ ≤ 2 ^ 64
-                have := hM.scr.nowrap; omega_arith)
-        · exact (dOS.symm.sub_left (sav_sub i hi))
-  refine WP.mono (restore_ok t (S := stackArg s 0) (v := fun i => s.gpr (PublicChecked.saved i))
-    (by rw [kt.gpr (by decide)]; exact hM.s6) hin (fun i hi => sav_al alS (by omega_arith) hi) hsav)
+  refine WP.assoc (WP.seq (WP.mono (frontRa_ok hpre) fun s₄ ⟨hM, hsv, hra4, hw4, fr4⟩ => ?_))
+  refine mid_ok (d := dataOf s) hM fun t ⟨hpost, hfr, kt⟩ => ?_
+  have hdis : ∀ i < 13, ∀ r' ∈ [(⟨off (dataOf s).S (slot (dataOf s).w 0), 8 * (8 * ((dataOf s).w + 2))⟩ : Region),
+      ⟨(dataOf s).O, (dataOf s).k⟩], Region.Disjoint ⟨off (savW (stackArg s 0)) (8 * i), 8⟩ r' := by
+    intro i hi r' hr'
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr'
+    rcases hr' with rfl | rfl
+    · show Region.Disjoint ⟨stackArg s 0 + BitVec.ofNat 64 128 + BitVec.ofNat 64 (8 * i), 8⟩
+        ⟨stackArg s 0 + BitVec.ofNat 64 (slot (dataOf s).w 0), _⟩
+      rw [Offset.add_add]
+      exact Offset.disjoint _ (Or.inl (by unfold slot; rw [hh]; omega_arith)) (by omega_arith)
+        (by have := hM.hZ; unfold slot at this ⊢; rw [hh] at this ⊢; show _ ≤ 2 ^ 64
+            have := hM.scr.nowrap; omega_arith)
+    · exact (dOS.symm.sub_left (sav_sub i hi))
+  have hreadT : ∀ i < 13, t.mem.readW (off (savW (stackArg s 0)) (8 * i)) 64 =
+      s₄.mem.readW (off (savW (stackArg s 0)) (8 * i)) 64 := fun i hi =>
+    hfr.readW (r := ⟨off (savW (stackArg s 0)) (8 * i), 8⟩) (by simp [Region.Contains]) (hdis i hi) (by decide)
+  have tw : t.wr = s.wr := by rw [kt.2.2]; exact hw4
+  have t6 : t.gpr .s6 = stackArg s 0 := by rw [kt.gpr (by decide)]; exact hM.s6
+  refine WP.seq (raLoad_ok (by rw [t6]; exact saveOff_eq _ 12) (sav_al' alS (by omega_arith) (by decide))
+    (by obtain ⟨r, hr, hc⟩ := hinW t tw 12 (by decide); exact ⟨r, List.mem_append_right _ hr, hc⟩) ?_)
+  refine WP.mono (restore_ok _ (S := stackArg s 0) (v := fun i => s.gpr (PublicChecked.saved i))
+    (by rw [RegUpd.gpr_write]; exact t6) (fun i hi => by rw [RegUpd.wr_write]; exact hinW t tw i (by omega_arith))
+    (fun i hi => sav_al alS (by omega_arith) hi)
+    (fun i hi => by rw [RegUpd.mem_write, hreadT i (by omega_arith)]; exact hsv i hi))
     fun u ⟨urs, uot, um, _, _, _⟩ => ⟨⟨fun r hr => ?_, ?_⟩, ?_⟩
   · obtain ⟨i, hi, rfl⟩ := pres_saved r hr
     exact urs i hi
-  · rw [uot .ra ra_free.2.2, kt.gpr ra_free.1, k3.gpr ra_free.2.1]
+  · rw [uot .ra ra_free.2, RegUpd.gpr_write]; simp only [↓reduceIte]
+    rw [hreadT 12 (by decide)]; exact hra4
   · intro nB hl hpp
-    rw [uot .a0 (by decide), um]
-    have hP : Spec.Rsa.wordsAt s₃.mem (s.gpr .a2) (2 * (dataOf s).w) =
+    rw [uot .a0 (by decide), RegUpd.gpr_write, um, RegUpd.mem_write]
+    simp only [reduceCtorEq, ↓reduceIte]
+    have hP : Spec.Rsa.wordsAt s₄.mem (s.gpr .a2) (2 * (dataOf s).w) =
         Spec.Rsa.wordsAt s.mem (s.gpr .a2) (s.gpr .a3).toNat := by
       rw [show 2 * (dataOf s).w = (s.gpr .a3).toNat by show 2 * (((s.gpr .a1).toNat + 7) / 8) = _; omega_arith]
-      refine VG.Proof.Rsa.wordsAt_frame fr3 (by omega_arith) fun r hr => ?_
+      refine VG.Proof.Rsa.wordsAt_frame fr4 (by omega_arith) fun r hr => ?_
       simp only [List.mem_singleton] at hr
       subst hr
       exact (dPS.sub_left (Region.sub_prefix (by omega_arith))).sub_right savR_sub
-    have hE := front_e hpre fr3
-    have hX : Spec.Rsa.bytesAt s₃.mem (s.gpr .a6) (s.gpr .a1).toNat =
+    have hE := front_e hpre fr4
+    have hX : Spec.Rsa.bytesAt s₄.mem (s.gpr .a6) (s.gpr .a1).toNat =
         Spec.Rsa.bytesAt s.mem (s.gpr .a6) (s.gpr .a1).toNat := by
-      refine VG.Proof.Rsa.rsa_bytes_frame fr3 (s.gpr .a1).isLt fun r hr => ?_
+      refine VG.Proof.Rsa.rsa_bytes_frame fr4 (s.gpr .a1).isLt fun r hr => ?_
       simp only [List.mem_singleton] at hr
       subst hr
       exact (dXS.sub_left (Region.sub_prefix (by omega_arith))).sub_right savR_sub

@@ -33,9 +33,9 @@ private theorem keyCore_spSafe : SpSafe keyCore := by
     (Code.all_of_spTest (by lit_decide))
 
 private theorem keyCall_entry (s : State)
-    (hp : (Spec.Sm4.expandKeyContract X86_64.abi 3160).pre s) :
+    (hp : (Spec.Sm4.expandKeyContract X86_64.abi 3168).pre s) :
     let a := allocState 8 s
-    (Spec.Sm4.expandKeyContract X86_64.abi 3144).pre
+    (Spec.Sm4.expandKeyContract X86_64.abi 3152).pre
       (a.callEntry.withRegions [⟨s.gpr .rdi, 16⟩] [⟨s.gpr .rsi, 128⟩]) ∧
     Covers ([⟨s.gpr .rdi, 16⟩] ++ [⟨s.gpr .rsi, 128⟩]) (a.rd ++ a.wr) ∧
     Covers [⟨s.gpr .rsi, 128⟩] a.wr := by
@@ -44,19 +44,19 @@ private theorem keyCall_entry (s : State)
   let a := allocState 8 s
   have asp : a.gpr .rsp = s.gpr .rsp - BitVec.ofNat 64 8 := allocState_rsp' _ _
   have ag : ∀ r, r ≠ .rsp → a.gpr r = s.gpr r := fun r hr => allocState_gpr' _ _ hr
-  have hret : Region.Sub ⟨a.gpr .rsp - 8, 8⟩ (below (s.gpr .rsp) 3160) := by
+  have hret : Region.Sub ⟨a.gpr .rsp - 8, 8⟩ (below (s.gpr .rsp) 3168) := by
     rw [asp, BitVec.sub_sub]
     exact Offset.sub_below _ (a := 16) (by decide) (by decide)
-  have hstk : Region.Sub ⟨a.gpr .rsp - 8 - BitVec.ofNat 64 3144, 3144⟩
-      (below (s.gpr .rsp) 3160) := by
+  have hstk : Region.Sub ⟨a.gpr .rsp - 8 - BitVec.ofNat 64 3152, 3152⟩
+      (below (s.gpr .rsp) 3168) := by
     rw [asp, BitVec.sub_sub, BitVec.sub_sub]
-    exact Offset.sub_below _ (a := 3160) (by decide) (by decide)
-  have hpre : (Spec.Sm4.expandKeyContract X86_64.abi 3144).pre
+    exact Offset.sub_below _ (a := 3168) (by decide) (by decide)
+  have hpre : (Spec.Sm4.expandKeyContract X86_64.abi 3152).pre
       (a.callEntry.withRegions [⟨s.gpr .rdi, 16⟩] [⟨s.gpr .rsi, 128⟩]) := by
     sig_pre [Spec.Sm4.expandKeyContract, Spec.Sm4.expandKeySig, X86_64.abi, X86_64.argRegs]
     refine ⟨?_, hks, ?_, ?_, ?_, ?_, hkw, hsw⟩
     · rw [BitVec.sub_sub]
-      change 3144 ≤ (s.gpr .rsp - BitVec.ofNat 64 16).toNat
+      change 3152 ≤ (s.gpr .rsp - BitVec.ofNat 64 16).toNat
       rw [toNat_sub_ofNat (by omega_using [hst])]
       omega_using [hst]
     · simpa only [asp] using hsk.sub_left hret
@@ -76,45 +76,45 @@ private theorem keyCall_entry (s : State)
   exact ⟨hpre, hc, hw⟩
 
 private theorem keyCall_correct (s : State)
-    (hp : (Spec.Sm4.expandKeyContract X86_64.abi 3160).pre s) :
+    (hp : (Spec.Sm4.expandKeyContract X86_64.abi 3168).pre s) :
     ∃ t s', Exec isa keyCall s t s' ∧ abiPreserved s s' ∧
-      (Spec.Sm4.expandKeyContract X86_64.abi 3160).post s s' := by
+      (Spec.Sm4.expandKeyContract X86_64.abi 3168).post s s' := by
   obtain ⟨hpre, hc, hw⟩ := keyCall_entry s hp
   sig_pre [Spec.Sm4.expandKeyContract, Spec.Sm4.expandKeySig, X86_64.abi, X86_64.argRegs] at hp
   obtain ⟨hst, hrd, hwr, hks, hrk, hrs, hsk, hss, hkw, hsw⟩ := hp
   let a := allocState 8 s
   have asp : a.gpr .rsp = s.gpr .rsp - BitVec.ofNat 64 8 := allocState_rsp' _ _
   have ag : ∀ r, r ≠ .rsp → a.gpr r = s.gpr r := fun r hr => allocState_gpr' _ _ hr
-  have hret : Region.Sub ⟨a.gpr .rsp - 8, 8⟩ (below (s.gpr .rsp) 3160) := by
+  have hret : Region.Sub ⟨a.gpr .rsp - 8, 8⟩ (below (s.gpr .rsp) 3168) := by
     rw [asp, BitVec.sub_sub]
     exact Offset.sub_below _ (a := 16) (by decide) (by decide)
   suffices run : WP isa keyCall s (fun s' => abiPreserved s s' ∧
-      (Spec.Sm4.expandKeyContract X86_64.abi 3160).post s s') from
+      (Spec.Sm4.expandKeyContract X86_64.abi 3168).post s s') from
     run.elim fun t ⟨s', he, ha, hp⟩ => ⟨t, s', he, ha, hp⟩
   apply sub_frame_ok (s := s) (bytes := 8) (by decide) (by omega_using [hst])
-  refine WP.callF (c := keyCore) (k := Spec.Sm4.expandKeyContract X86_64.abi 3144)
+  refine WP.callF (c := keyCore) (k := Spec.Sm4.expandKeyContract X86_64.abi 3152)
     expandKey_framedU.1 keyCore_spSafe (by lit_decide) hpre hc hw ?_
   intro u urd uwr ucs uf ⟨v, vm, vg, vp⟩ umx
   have usp := ucs .rsp (by decide)
   refine ⟨usp, uwr, ?_⟩
   intro m U fm
   have subCall : Region.Sub (below (a.gpr .rsp) (keyCore.x86_64Depth + 8))
-      (below (s.gpr .rsp) 3160) := by
-    have hd : keyCore.x86_64Depth = 3144 := by lit_decide
+      (below (s.gpr .rsp) 3168) := by
+    have hd : keyCore.x86_64Depth = 3152 := by lit_decide
     rw [hd, asp]
-    change Region.Sub ⟨s.gpr .rsp - 8 - BitVec.ofNat 64 3152, 3152⟩ _
+    change Region.Sub ⟨s.gpr .rsp - 8 - BitVec.ofNat 64 3160, 3160⟩ _
     rw [BitVec.sub_sub]
-    exact Offset.sub_below _ (a := 3160) (by decide) (by decide)
-  have subFrame : Region.Sub ⟨s.gpr .rsp - 8, 8⟩ (below (s.gpr .rsp) 3160) :=
+    exact Offset.sub_below _ (a := 3168) (by decide) (by decide)
+  have subFrame : Region.Sub ⟨s.gpr .rsp - 8, 8⟩ (below (s.gpr .rsp) 3168) :=
     Offset.sub_below _ (a := 8) (by decide) (by decide)
-  have fc : Frame [⟨s.gpr .rsi, 128⟩, below (s.gpr .rsp) 3160] s.mem u.mem := by
+  have fc : Frame [⟨s.gpr .rsi, 128⟩, below (s.gpr .rsp) 3168] s.mem u.mem := by
     apply uf.sub
     intro r hr
     simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl
     · exact ⟨_, List.mem_cons_self .., fun _ h => h⟩
     · exact ⟨_, List.mem_cons_of_mem _ (List.mem_singleton_self _), subCall⟩
-  have ff : Frame [⟨s.gpr .rsi, 128⟩, below (s.gpr .rsp) 3160] u.mem m := by
+  have ff : Frame [⟨s.gpr .rsi, 128⟩, below (s.gpr .rsp) 3168] u.mem m := by
     apply fm.sub
     intro r hr
     simp only [List.mem_singleton] at hr
@@ -165,10 +165,10 @@ theorem keyCall_spSafe : keyCall.all (fun i => !isa.writesSp i) = true := by
   sp_safe
 
 private theorem keyCall_ct : ConstantTime isa
-    (Spec.Sm4.expandKeyContract X86_64.abi 3160).pre
-    (Spec.Sm4.expandKeyContract X86_64.abi 3160).pub keyCall := by
+    (Spec.Sm4.expandKeyContract X86_64.abi 3168).pre
+    (Spec.Sm4.expandKeyContract X86_64.abi 3168).pub keyCall := by
   refine RelCT.constantTime (Q := fun _ _ => True) (RelCT.subRsp (R := fun _ _ => True) ?_)
-  refine RelCT.callEx (k := Spec.Sm4.expandKeyContract X86_64.abi 3144)
+  refine RelCT.callEx (k := Spec.Sm4.expandKeyContract X86_64.abi 3152)
     expandKey_framedU.1 expandKey_framedU.2.1 ?_
   intro a b hab
   obtain ⟨s₁, s₂, hp, ha, hb⟩ := hab
@@ -183,7 +183,7 @@ private theorem keyCall_ct : ConstantTime isa
   · sig_pub [Spec.Sm4.expandKeyContract, Spec.Sm4.expandKeySig, X86_64.abi, X86_64.argRegs] at hp
     rw [allocState_rsp', allocState_rsp', hp.1]
 
-theorem keyCall_verified : Verified target keyCall (Spec.Sm4.expandKeyContract X86_64.abi 3160) :=
+theorem keyCall_verified : Verified target keyCall (Spec.Sm4.expandKeyContract X86_64.abi 3168) :=
   ⟨keyCall_correct, keyCall_ct,
     X86_64.sat_regs (by decide) (by decide) (by decide +kernel)
       (by rw [Curry.apply_const]; trivial)⟩

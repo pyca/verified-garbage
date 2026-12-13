@@ -63,7 +63,7 @@ namespace VG.Proof.Seed.X86.AesNi.Fb
 
 open VG VG.X86 VG.Impl.Seed.X86.AesNi VG.Impl.Modes
 open VG.Proof.Modes.X86 (SeqPre stkRegion ofb_wp cfbEnc_wp cbcEncChained_wp)
-open VG.Proof.Seed.X86.AesNi (KeyArgs coreSpec)
+open VG.Proof.Seed.X86.AesNi (KeyArgsS coreSpec)
 
 theorem scr_eq (s : State) : Modes.X86.scrR s core = ⟨(arg s 4).setWidth 64, 8 * 81⟩ := by
   simp [Modes.X86.scrR, core, Impl.Seed.X86.AesNi.slots]
@@ -145,16 +145,17 @@ theorem seqPre_of {post : State → State → Prop} {M : Mode} (hstep : M.step =
   · exact dSS.sub_right (VG.Offset.sub_base _ (by simp only [core, Impl.Seed.X86.AesNi.slots]; omega_arith))
 
 theorem keyArgs_of {post : State → State → Prop} {s : State} (h : (fbX86 post).pre s) :
-    KeyArgs s [Modes.X86.scrR s core] (Spec.Seed.scheduleAt s.mem ((arg s 0).setWidth 64)) := by
-  obtain ⟨hrd, -, dKS, -, -, -, -, -, dAS, -, -, -, dSK, -, -, -, fK, -, -, -, fE, fLo⟩ := h
+    KeyArgsS s [Modes.X86.scrR s core] (Spec.Seed.scheduleAt s.mem ((arg s 0).setWidth 64)) := by
+  obtain ⟨hrd, -, dKS, -, -, -, -, -, dAS, -, -, -, dSK, -, -, dSS, fK, -, -, -, fE, fLo⟩ := h
   obtain ⟨sA, -⟩ := stk_apart fE fLo
-  refine ⟨arg s 0, ⟨⟨argAddr s 0, 20⟩, by rw [hrd]; simp, ?_⟩, rfl, rfl, by rw [hrd]; simp, fK, fun r hr => ?_,
-    fun r hr => ?_, dSK, sA.sub_right (Region.sub_prefix (by decide))⟩
+  refine ⟨⟨arg s 0, ⟨⟨argAddr s 0, 20⟩, by rw [hrd]; simp, ?_⟩, rfl, rfl, by rw [hrd]; simp, fK, fun r hr => ?_,
+    fun r hr => ?_, dSK, sA.sub_right (Region.sub_prefix (by decide))⟩, fun r hr => ?_⟩
   · show (⟨argAddr s 0, 20⟩ : Region).Contains (argAddr s 0) 4
     simp only [Region.Contains, BitVec.sub_self, BitVec.toNat_zero]; omega_arith
   · simp only [List.mem_singleton] at hr; subst hr; rw [scr_eq]; exact dKS
   · simp only [List.mem_singleton] at hr; subst hr; rw [scr_eq]
     exact dAS.sub_left (Region.sub_prefix (by decide))
+  · simp only [List.mem_singleton] at hr; subst hr; rw [scr_eq]; exact dSS
 
 theorem core_ka : core.ka = 1 := rfl
 

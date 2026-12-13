@@ -103,11 +103,11 @@ open Proof.Aes.X86 (BlocksImpl)
 
 /-- Block functions and key expansion with no code, by a name that does not
 choose the whole blocks with AES-NI (`Impl.AesOcb.X86.hardware`). -/
-def stubCallees : Impl.AesOcb.X86.Callees := ⟨⟨"", .block []⟩, ⟨"", .block []⟩, ⟨"", .block []⟩⟩
+def stubCallees : Impl.AesOcb.X86.Callees := ⟨⟨"", .block []⟩, ⟨"", .block []⟩, ⟨"", .block []⟩, ""⟩
 
 /-- `stubCallees` by the name that chooses them. -/
 def stubCalleesNi : Impl.AesOcb.X86.Callees :=
-  ⟨⟨"vg_aes_encrypt_blocks_aesni", .block []⟩, ⟨"", .block []⟩, ⟨"", .block []⟩⟩
+  ⟨⟨"vg_aes_encrypt_blocks_aesni", .block []⟩, ⟨"", .block []⟩, ⟨"", .block []⟩, ""⟩
 
 -- OCB's own code, with the stubs, as literals for the kernel's evaluation.
 materialize_code initStub := withStackScratch 2580 3 (Impl.AesOcb.X86.init stubCallees)
@@ -119,35 +119,35 @@ materialize_code openStubNi := withStackScratch 2608 10 (Impl.AesOcb.X86.open st
 theorem init_side : scrubFSide (withStackScratch 2580 3 (Impl.AesOcb.X86.init stubCallees)) [] 2604 = true := by
   lit_decide
 
-theorem seal_side : scrubFSide (withStackScratch 2608 10 (Impl.AesOcb.X86.seal stubCallees)) [] 2632 = true := by
+theorem seal_side : scrubFSide (withStackScratch 2608 10 (Impl.AesOcb.X86.seal stubCallees)) [] 2636 = true := by
   lit_decide
 
 theorem sealNi_side :
-    scrubFSide (withStackScratch 2608 10 (Impl.AesOcb.X86.seal stubCalleesNi)) [] 2632 = true := by
+    scrubFSide (withStackScratch 2608 10 (Impl.AesOcb.X86.seal stubCalleesNi)) [] 2636 = true := by
   lit_decide
 
-theorem open_side : scrubFSide (withStackScratch 2608 10 (Impl.AesOcb.X86.open stubCallees)) [] 2632 = true := by
+theorem open_side : scrubFSide (withStackScratch 2608 10 (Impl.AesOcb.X86.open stubCallees)) [] 2636 = true := by
   lit_decide
 
 theorem openNi_side :
-    scrubFSide (withStackScratch 2608 10 (Impl.AesOcb.X86.open stubCalleesNi)) [] 2632 = true := by
+    scrubFSide (withStackScratch 2608 10 (Impl.AesOcb.X86.open stubCalleesNi)) [] 2636 = true := by
   lit_decide
 
-theorem init_fill (e d k : Impl.AesGcm.X86.Fn) (he : calleeSide e.code 0 = true)
+theorem init_fill (e d k : Impl.AesGcm.X86.Fn) (x : String) (he : calleeSide e.code 0 = true)
     (hk : calleeSide k.code 0 = true) :
     Fill 0 (withStackScratch 2580 3 (Impl.AesOcb.X86.init stubCallees))
-      (withStackScratch 2580 3 (Impl.AesOcb.X86.init ⟨e, d, k⟩)) := by
+      (withStackScratch 2580 3 (Impl.AesOcb.X86.init ⟨e, d, k, x⟩)) := by
   fill_calls
 
 /-- `scrubFSide` of `vg_aes_ocb_init`, whatever the implementation. -/
 theorem init_scrub (v : BlocksImpl) :
     scrubFSide (withStackScratch 2580 3 (Impl.AesOcb.X86.init (callees v))) [] 2604 = true :=
-  scrubFSide_of_fill (init_fill _ _ _ (calleeSide_of_eq v.encStack v.encScrub)
+  scrubFSide_of_fill (init_fill _ _ _ _ (calleeSide_of_eq v.encStack v.encScrub)
     (calleeSide_of_eq v.expandStack v.expandScrub)) init_side
 
 /-- `scrubFSide` of `vg_aes_ocb_seal`, whatever the implementation. -/
 theorem seal_scrub (v : BlocksImpl) :
-    scrubFSide (withStackScratch 2608 10 (Impl.AesOcb.X86.seal (callees v))) [] 2632 = true := by
+    scrubFSide (withStackScratch 2608 10 (Impl.AesOcb.X86.seal (callees v))) [] 2636 = true := by
   have he : calleeSide v.enc.code 0 = true := calleeSide_of_eq v.encStack v.encScrub
   by_cases h : Impl.AesOcb.X86.hardware (callees v) = true
   · exact scrubFSide_of_fill (n := 0) (by fill_calls) sealNi_side
@@ -155,7 +155,7 @@ theorem seal_scrub (v : BlocksImpl) :
 
 /-- `scrubFSide` of `vg_aes_ocb_open`, whatever the implementation. -/
 theorem open_scrub (v : BlocksImpl) :
-    scrubFSide (withStackScratch 2608 10 (Impl.AesOcb.X86.open (callees v))) [] 2632 = true := by
+    scrubFSide (withStackScratch 2608 10 (Impl.AesOcb.X86.open (callees v))) [] 2636 = true := by
   have he : calleeSide v.enc.code 0 = true := calleeSide_of_eq v.encStack v.encScrub
   have hd : calleeSide v.dec.code 0 = true := calleeSide_of_eq v.decStack v.decScrub
   by_cases h : Impl.AesOcb.X86.hardware (callees v) = true
@@ -180,25 +180,25 @@ theorem init_scrubbed (v : BlocksImpl) :
 meets its contract in constant time and returns without secret residue. -/
 theorem seal_scrubbed (v : BlocksImpl) :
     VerifiedScrubbed X86.target (Impl.AesOcb.X86.Fn.«seal» (Proof.AesOcb.X86.callees v))
-      (Spec.Ocb.sealContract X86.abi 2632) 0 :=
+      (Spec.Ocb.sealContract X86.abi 2636) 0 :=
   verifiedScrubbedAll (api := Spec.Ocb.sealApi) {
       suffix := v.suffix
       code := withStackScratch 2608 10 (Impl.AesOcb.X86.seal (callees v))
       verified := Proof.AesOcb.seal_keyed (seal_framed v)
       spSafe := Proof.CmacAes.Stream.X86.withStackScratch_spSafe (seal_spSafe v) }
-    (sealOut _) (W := 2632) (hs := seal_scrub v)
+    (sealOut _) (W := 2636) (hs := seal_scrub v)
 
 /-- `vg_aes_ocb_open` over `v` as emitted (`Impl.AesOcb.X86.Fn.«open»`)
 meets its contract in constant time and returns without secret residue. -/
 theorem open_scrubbed (v : BlocksImpl) :
     VerifiedScrubbed X86.target (Impl.AesOcb.X86.Fn.«open» (Proof.AesOcb.X86.callees v))
-      (Spec.Ocb.openContract X86.abi 2632) 32 :=
+      (Spec.Ocb.openContract X86.abi 2636) 32 :=
   verifiedScrubbedAll (api := Spec.Ocb.openApi) {
       suffix := v.suffix
       code := withStackScratch 2608 10 (Impl.AesOcb.X86.open (callees v))
       verified := Proof.AesOcb.open_keyed (open_framed v)
       spSafe := Proof.CmacAes.Stream.X86.withStackScratch_spSafe (open_spSafe v) }
-    (openOut _) (W := 2632) (hs := open_scrub v)
+    (openOut _) (W := 2636) (hs := open_scrub v)
 
 /-- `Impl.AesOcb.X86.Fn.init` writes `esp` only in its frames and calls. -/
 theorem init_fnSpSafe (v : BlocksImpl) :

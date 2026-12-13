@@ -81,7 +81,7 @@ theorem agree_regs (rs : List Reg) {s₁ s₂ : State} (h : ∀ r ∈ rs, s₁.g
     X86_64.Taint.Agree (τR rs) s₁ s₂ :=
   ⟨⟨fun r hr => h r (RegSet.mem_ofList.mp hr), fun h => by cases h⟩, fun h => absurd rfl h,
     ⟨fun h => absurd rfl h, fun _ hp => by simp at hp⟩, ⟨fun h => absurd rfl h, fun _ hp => by simp at hp⟩,
-    fun _ h => by simp at h, fun _ h => by simp at h, X86_64.Taint.noLo, X86_64.Taint.noXr⟩
+    fun _ h => by simp at h, fun _ h => by simp at h, X86_64.Taint.noLo, X86_64.Taint.noXr, X86_64.Taint.noKr⟩
 
 /-- Constant time on narrowed permissions: runs from states narrowed to the
 regions `W` (which code that terminates from them writes in) leak the same
@@ -1030,7 +1030,7 @@ theorem agree₁S {fold : Nat} {s₁ s₂ : State} (h₁ : AfterS fold s₀ s₁
   obtain ⟨-, -, -, -, p5, p6, p7, p8, p9, -⟩ := hq'
   obtain ⟨c, d, t⟩ := pub_regs hq
   refine ⟨⟨fun r hr => ?_, fun h => by cases h⟩, fun _ => ?_, h₁.wf hp, h₂.wf hp', ?_, ?_, X86_64.Taint.noLo,
-    X86_64.Taint.noXr⟩
+    X86_64.Taint.noXr, X86_64.Taint.noKr⟩
   · simp only [τ₁S, RegSet.mem_ofList, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · rw [h₁.rsi, h₂.rsi, cx, cx, p9]
@@ -5021,7 +5021,7 @@ theorem agreeM (hs : sp s₀ = sp s₀') {s₁ s₂ : State} (h₁ : PubM s₀ s
   obtain ⟨-, -, -, -, p5, p6, p7, p8, p9, -⟩ := hq'
   obtain ⟨c, d, t⟩ := pub_regs hq
   refine ⟨⟨fun r hr => ?_, fun h => by cases h⟩, fun _ => ?_, h₁.wf hp, h₂.wf hp', ?_, ?_, X86_64.Taint.noLo,
-    X86_64.Taint.noXr⟩
+    X86_64.Taint.noXr, X86_64.Taint.noKr⟩
   · simp only [τM, RegSet.mem_ofList, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · rw [h₁.r15, h₂.r15, cx, cx, p9]

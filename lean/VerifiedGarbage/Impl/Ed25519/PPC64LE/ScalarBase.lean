@@ -19,7 +19,7 @@ namespace VG.Impl.Ed25519.PPC64LE
 open VG.PPC64LE
 
 def scalarBaseEngine : Prog isa :=
-  .seq (.block initFields) (.seq combMultiply pointEncode)
+  .seq initFields (.seq combMultiply pointEncode)
 
 def scalarBaseSetup : List Instr :=
   scalarSave .r5 ++ [.addi .r6 .r5 0, .addi .r27 .r3 0, .mflr .r7, .store .d .r7 .r6 LRS,

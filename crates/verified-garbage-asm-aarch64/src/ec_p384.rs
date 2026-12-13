@@ -112,6 +112,10 @@ bl {vg_p384_mul_mod_p}
 pub(crate) mod vg_p384_comb;
 
 #[rustfmt::skip]
+#[path = "internal/vg_p384_comb_madd.rs"]
+pub(crate) mod vg_p384_comb_madd;
+
+#[rustfmt::skip]
 #[path = "internal/vg_p384_comb_point.rs"]
 pub(crate) mod vg_p384_comb_point;
 
@@ -138,14 +142,6 @@ pub(crate) mod vg_p384_plain_mul_add;
 #[rustfmt::skip]
 #[path = "internal/vg_p384_plain_mul_neg.rs"]
 pub(crate) mod vg_p384_plain_mul_neg;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p384_plain_mul_neg_select.rs"]
-pub(crate) mod vg_p384_plain_mul_neg_select;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p384_plain_mul_select.rs"]
-pub(crate) mod vg_p384_plain_mul_select;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p384_plain_mul_wide.rs"]

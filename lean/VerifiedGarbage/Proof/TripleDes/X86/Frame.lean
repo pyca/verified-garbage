@@ -2,10 +2,8 @@ module
 
 public import VerifiedGarbage.Spec.TripleDes.Contract
 public import VerifiedGarbage.Impl.StackScratch.X86
-public import VerifiedGarbage.Proof.TripleDes.X86.Bytes
 public import VerifiedGarbage.Proof.TripleDes.X86.RestoredOutput
 public import VerifiedGarbage.Impl.TripleDes.X86.ExpandKey
-import VerifiedGarbage.Proof.TripleDes.X86.WordStore
 public import VerifiedGarbage.Proof.Rc2.X86.KeySteps
 import VerifiedGarbage.Proof.Framework.X86.RegUpd
 import VerifiedGarbage.Proof.Framework.X86.Exec

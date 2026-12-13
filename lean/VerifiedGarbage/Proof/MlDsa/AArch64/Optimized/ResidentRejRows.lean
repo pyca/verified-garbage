@@ -2,7 +2,6 @@ module
 
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentMemory
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejSegmentLayout
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejState
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Sample.Rej4
 public import VerifiedGarbage.Proof.Sha3.AArch64.Hybrid.X3
 public import VerifiedGarbage.Proof.Sha3.AArch64.Neon.Pair

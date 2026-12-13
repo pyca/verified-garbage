@@ -5,201 +5,38 @@
 // gives.
 
 vg_brainpoolp384r1_mul:
-	str x30, [x0, #2608]
-	str x19, [x0, #2616]
-	movz x19, #48, lsl #0
-	movz x5, #1, lsl #0
+	str x30, [x0, #6400]
+	str x19, [x0, #6408]
+	movz x3, #6, lsl #0
+	bl {vg_ecw_init}
+	movz x19, #14, lsl #0
 20:
+	bl {vg_brainpoolp384r1_verify_add}
+	movz x3, #6, lsl #0
+	bl {vg_ecw_store}
 	sub x19, x19, #1
-	add x16, x0, x19
-	ldrb w1, [x16, #1552]
-	lsl x17, x19, #3
-	add x17, x0, x17
-	and x2, x1, x5
-	strb w2, [x17, #2224]
-	lsr x2, x1, #1
-	and x2, x2, x5
-	strb w2, [x17, #2225]
-	lsr x2, x1, #2
-	and x2, x2, x5
-	strb w2, [x17, #2226]
-	lsr x2, x1, #3
-	and x2, x2, x5
-	strb w2, [x17, #2227]
-	lsr x2, x1, #4
-	and x2, x2, x5
-	strb w2, [x17, #2228]
-	lsr x2, x1, #5
-	and x2, x2, x5
-	strb w2, [x17, #2229]
-	lsr x2, x1, #6
-	and x2, x2, x5
-	strb w2, [x17, #2230]
-	lsr x2, x1, #7
-	and x2, x2, x5
-	strb w2, [x17, #2231]
 	cbnz x19, 20b
-	ldr x1, [x0, #736]
-	str x1, [x0, #1456]
-	ldr x1, [x0, #744]
-	str x1, [x0, #1464]
-	ldr x1, [x0, #752]
-	str x1, [x0, #1472]
-	ldr x1, [x0, #760]
-	str x1, [x0, #1480]
-	ldr x1, [x0, #768]
-	str x1, [x0, #1488]
-	ldr x1, [x0, #776]
-	str x1, [x0, #1496]
-	ldr x1, [x0, #784]
-	str x1, [x0, #1504]
-	ldr x1, [x0, #792]
-	str x1, [x0, #1512]
-	ldr x1, [x0, #800]
-	str x1, [x0, #1520]
-	ldr x1, [x0, #808]
-	str x1, [x0, #1528]
-	ldr x1, [x0, #816]
-	str x1, [x0, #1536]
-	ldr x1, [x0, #824]
-	str x1, [x0, #1544]
-	ldr x1, [x0, #208]
-	str x1, [x0, #736]
-	ldr x1, [x0, #216]
-	str x1, [x0, #744]
-	ldr x1, [x0, #224]
-	str x1, [x0, #752]
-	ldr x1, [x0, #232]
-	str x1, [x0, #760]
-	ldr x1, [x0, #240]
-	str x1, [x0, #768]
-	ldr x1, [x0, #248]
-	str x1, [x0, #776]
-	ldr x1, [x0, #304]
-	str x1, [x0, #784]
-	ldr x1, [x0, #312]
-	str x1, [x0, #792]
-	ldr x1, [x0, #320]
-	str x1, [x0, #800]
-	ldr x1, [x0, #328]
-	str x1, [x0, #808]
-	ldr x1, [x0, #336]
-	str x1, [x0, #816]
-	ldr x1, [x0, #344]
-	str x1, [x0, #824]
-	ldr x1, [x0, #208]
-	str x1, [x0, #832]
-	ldr x1, [x0, #216]
-	str x1, [x0, #840]
-	ldr x1, [x0, #224]
-	str x1, [x0, #848]
-	ldr x1, [x0, #232]
-	str x1, [x0, #856]
-	ldr x1, [x0, #240]
-	str x1, [x0, #864]
-	ldr x1, [x0, #248]
-	str x1, [x0, #872]
-	movz x19, #384, lsl #0
+	movz x3, #6, lsl #0
+	bl {vg_ecw_set_o}
+	movz x19, #96, lsl #0
 21:
 	sub x19, x19, #1
-	ldr q31, [x0, #736]
-	str q31, [x0, #1024]
-	ldr q31, [x0, #752]
-	str q31, [x0, #1040]
-	ldr q31, [x0, #768]
-	str q31, [x0, #1056]
-	ldr q31, [x0, #784]
-	str q31, [x0, #1072]
-	ldr q31, [x0, #800]
-	str q31, [x0, #1088]
-	ldr q31, [x0, #816]
-	str q31, [x0, #1104]
-	ldr q31, [x0, #832]
-	str q31, [x0, #1120]
-	ldr q31, [x0, #848]
-	str q31, [x0, #1136]
-	ldr q31, [x0, #864]
-	str q31, [x0, #1152]
+	movz x2, #4, lsl #32
+	add x19, x19, x2
+22:
+	movz x3, #6, lsl #0
+	bl {vg_ecw_dbl}
 	bl {vg_brainpoolp384r1_verify_add}
-	movz x7, #0, lsl #0
-	add x16, x0, x19
-	ldrb w1, [x16, #2224]
-	sub x3, x7, x1
-	ldr x1, [x0, #1456]
-	and x1, x1, x3
-	str x1, [x0, #1024]
-	ldr x1, [x0, #1464]
-	and x1, x1, x3
-	str x1, [x0, #1032]
-	ldr x1, [x0, #1472]
-	and x1, x1, x3
-	str x1, [x0, #1040]
-	ldr x1, [x0, #1480]
-	and x1, x1, x3
-	str x1, [x0, #1048]
-	ldr x1, [x0, #1488]
-	and x1, x1, x3
-	str x1, [x0, #1056]
-	ldr x1, [x0, #1496]
-	and x1, x1, x3
-	str x1, [x0, #1064]
-	ldr x1, [x0, #304]
-	ldr x2, [x0, #1504]
-	eor x2, x2, x1
-	and x2, x2, x3
-	eor x1, x1, x2
-	str x1, [x0, #1072]
-	ldr x1, [x0, #312]
-	ldr x2, [x0, #1512]
-	eor x2, x2, x1
-	and x2, x2, x3
-	eor x1, x1, x2
-	str x1, [x0, #1080]
-	ldr x1, [x0, #320]
-	ldr x2, [x0, #1520]
-	eor x2, x2, x1
-	and x2, x2, x3
-	eor x1, x1, x2
-	str x1, [x0, #1088]
-	ldr x1, [x0, #328]
-	ldr x2, [x0, #1528]
-	eor x2, x2, x1
-	and x2, x2, x3
-	eor x1, x1, x2
-	str x1, [x0, #1096]
-	ldr x1, [x0, #336]
-	ldr x2, [x0, #1536]
-	eor x2, x2, x1
-	and x2, x2, x3
-	eor x1, x1, x2
-	str x1, [x0, #1104]
-	ldr x1, [x0, #344]
-	ldr x2, [x0, #1544]
-	eor x2, x2, x1
-	and x2, x2, x3
-	eor x1, x1, x2
-	str x1, [x0, #1112]
-	ldr x1, [x0, #304]
-	and x1, x1, x3
-	str x1, [x0, #1120]
-	ldr x1, [x0, #312]
-	and x1, x1, x3
-	str x1, [x0, #1128]
-	ldr x1, [x0, #320]
-	and x1, x1, x3
-	str x1, [x0, #1136]
-	ldr x1, [x0, #328]
-	and x1, x1, x3
-	str x1, [x0, #1144]
-	ldr x1, [x0, #336]
-	and x1, x1, x3
-	str x1, [x0, #1152]
-	ldr x1, [x0, #344]
-	and x1, x1, x3
-	str x1, [x0, #1160]
+	movz x2, #1, lsl #32
+	sub x19, x19, x2
+	lsr x2, x19, #32
+	cbnz x2, 22b
+	movz x3, #6, lsl #0
+	add x2, x19, #0
+	bl {vg_ecw_select}
 	bl {vg_brainpoolp384r1_verify_add}
 	cbnz x19, 21b
-	ldr x30, [x0, #2608]
-	ldr x19, [x0, #2616]
+	ldr x30, [x0, #6400]
+	ldr x19, [x0, #6408]
 	ret
 	.p2align 6

@@ -395,6 +395,18 @@ the first `prfsLead n` one at a time, and the others four at a time. -/
 def prfsAvx2 (N₀ n o wl : Nat) (fast : Bool := false) : Prog isa :=
   .seq (prfsScalar N₀ (prfsLead n) o wl) (prfsX4 fast (N₀ + prfsLead n) (n - prfsLead n) (o + 128 * prfsLead n) wl)
 
+/-- The symbol of `prfsX4 false N₀ n o wl` as a function of its own. -/
+def prf4Name (N₀ n o wl : Nat) : String := s!"vg_mlkem16_prf4_{N₀}_{n}_{o}_{wl}_avx2"
+
+/-- `prfsAvx2`, with the outputs four at a time in a function of their own
+(`prf4Name`), which every caller with the same outputs and working space
+calls: the decapsulation with `Â` given and the one sampling it, and
+encapsulation, share it. -/
+def prfsAvx2C (N₀ n o wl : Nat) : Prog isa :=
+  .seq (prfsScalar N₀ (prfsLead n) o wl)
+    (.call (prf4Name (N₀ + prfsLead n) (n - prfsLead n) (o + 128 * prfsLead n) wl)
+      (prfsX4 false (N₀ + prfsLead n) (n - prfsLead n) (o + 128 * prfsLead n) wl))
+
 namespace Prf8
 
 open VG.Impl.Sha3.X86_64.X4 (vb st rcTable)
@@ -540,7 +552,7 @@ def Callee4.scalar : Callee4 := ⟨"vg_mlkem_sample_ntt4", Sample4.sampleNTT4, p
 /-- Four-way sampling with AVX2, with 16-bit coefficients; the functions of
 `u32`s, which callers run only without `s16`, are the baseline's sampler. -/
 def Callee4.avx2 : Callee4 :=
-  ⟨"vg_mlkem_sample_ntt4", Sample4.sampleNTT4, (fun n k o w => prfsAvx2 n k o w), .sse16,
+  ⟨"vg_mlkem_sample_ntt4", Sample4.sampleNTT4, prfsAvx2C, .sse16,
     some ("vg_mlkem16_sample_ntt4_avx2", Sample4.ntt4C false),
     some (Sample4.sampleHC false), some (Sample4.sampleHMC false), some (Sample4.samplePC false),
     some (Sample4.sampleGC false), .avx2, false, false, .scalar⟩

@@ -17,7 +17,8 @@ import VerifiedGarbage.Proof.Framework.Offset
 
 `init sig stack` is where the residue analysis (`RTaint.rtaint`) starts on
 a function of signature `sig`: everything in the registers is the same in
-both runs (`Outside 0`), the writable regions are its writable buffers (of
+both runs (`Outside 0`), but the opmask registers, which `Outside` does not
+compare yet (`TCB/X86_64/Residue.lean`), the writable regions are its writable buffers (of
 their lengths, if fixed, and their addresses in the argument registers),
 its window is the `stack` bytes below the stack pointer, which hold the
 same bytes in both runs, and of its stack arguments, those the contract
@@ -118,7 +119,8 @@ theorem pbInit_bit {n : Nat} {pubs : List (Nat × Nat × Nat)} {i k : Nat}
 /-- Where the analysis of a function of signature `sig` starts. -/
 def init (sig : Sig) (stack : Nat) (pubs : List (Nat × Nat × Nat) := []) : FT :=
   let ws := wrInfo sig.params 0
-  let t : Taint.T := ⟨allRegs, true, ws.map (·.2), basesAux ws 0, [], .empty, allX⟩
+  -- No opmask register is public on entry: `Outside` does not compare them.
+  let t : Taint.T := ⟨allRegs, true, ws.map (·.2), basesAux ws 0, [], .empty, allX, .empty⟩
   ⟨true, t, 0, 0, stack, 0, [], [], none, [], [], 8 * nStack sig, saOf sig, spAux ws 0, pbInit ws.length pubs⟩
 
 /-- The writable buffers. -/
@@ -583,7 +585,7 @@ theorem init_agree (hA : ScrubAbi A) {pubs : List (Nat × Nat × Nat)} (hfit : p
     · exact (hdis r hr).2 h0
   have hrsp := (s₁.gpr .rsp).isLt
   refine ⟨⟨⟨fun r _ => hgr r, fun _ => ⟨hcf, hzf, hsf, hof⟩⟩, fun _ => hwr, wf₁, wf₂,
-      fun _ h => (by cases h), fun _ h => (by cases h), noLo, fun r _ => (by rw [hx])⟩,
+      fun _ h => (by cases h), fun _ h => (by cases h), noLo, fun r _ => (by rw [hx]), noKr⟩,
     hgr .rsp, hu, hwr, ?_, Nat.zero_le _, ?_, (by simp [init]; omega_using []), fun _ h => absurd h (Nat.not_lt_zero _), ?_,
     fun _ h => (by cases h), List.Pairwise.nil, fun _ h => (by cases h), ?_, fun _ h => (by cases h),
     ⟨fun _ h => (by cases h), fun _ _ h => (by cases h), fun _ h => (by cases h), (init_sp hA h₁).1⟩,

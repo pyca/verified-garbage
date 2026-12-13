@@ -11,6 +11,7 @@ import VerifiedGarbage.Proof.Bignum.Arm.StackCT
 import VerifiedGarbage.Proof.Framework.Arm.Taint
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.RegionsSub
+public import VerifiedGarbage.Proof.Framework.Arm.Call
 meta import VerifiedGarbage.Proof.Bignum.Arm.PrecomputeState
 meta import VerifiedGarbage.Proof.Framework.RelCT
 meta import VerifiedGarbage.Proof.Bignum.Arm.LoadBEFnCT
@@ -22,6 +23,7 @@ meta import VerifiedGarbage.Proof.Bignum.Arm.StackCT
 meta import VerifiedGarbage.Proof.Framework.Arm.Taint
 meta import VerifiedGarbage.Proof.Framework.Offset
 meta import VerifiedGarbage.Proof.Framework.RegionsSub
+meta import VerifiedGarbage.Proof.Framework.Arm.Call
 
 /-! # Modulus precomputation reveals no modulus-dependent execution trace -/
 
@@ -54,9 +56,9 @@ theorem importModulus_ct {base src : BitVec 32} {len w k : Nat} :
     (fun s t h => ⟨wp s h.1, wp t h.2.1⟩)
   exact (setup.mono (fun _ _ h => h) (fun _ _ h => ⟨h.2.1, h.2.2, h.1⟩)).seq (loadBEFn_ct (by decide))
 
-theorem precomputeInverse_ct {base : BitVec 32} {len w : Nat} :
+theorem precomputeInverseBody_ct {base : BitVec 32} {len w : Nat} :
     RelCT isa (fun s t => PrecomputeModulus base len w s ∧ PrecomputeModulus base len w t)
-      precomputeInverse (fun _ _ => True) := by
+      precomputeInverseBody (fun _ _ => True) := by
   let P := PrecomputeModulus base len w
   let Q := fun s : State => s.gpr .r0 = base + BitVec.ofNat 32 (arrAt w 0) ∧ s.gpr .r12 = base
   have args : RelCT isa (fun s t => P s ∧ P t) (.block inverseArgs) (fun _ _ => True) := by
@@ -73,6 +75,28 @@ theorem precomputeInverse_ct {base : BitVec 32} {len w : Nat} :
   intro s t tr1 tr2 u v h e1 e2
   exact ⟨initInverse_ct s t tr1 tr2 u v trivial trivial
     ⟨h.1.1.trans h.2.1.symm, h.1.2.trans h.2.2.symm⟩ e1 e2, trivial⟩
+
+/-- The state a call of `precomputeInverse` enters its code in: only `lr`, `r12` and the flags change. -/
+theorem PrecomputeModulus.callEntry {base : BitVec 32} {len w : Nat} {s : State}
+    (h : PrecomputeModulus base len w s) : PrecomputeModulus base len w s.callEntry :=
+  ⟨⟨h.workspace.congr (State.callEntry_wr s), by rw [State.callEntry_mem]; exact h.layout,
+    by rw [State.callEntry_mem]; exact h.width, (State.callEntry_gpr s (by decide)).trans h.ptr,
+    by rw [State.callEntry_rd, State.callEntry_wr, State.callEntry_sp]; exact h.stackRead,
+    by rw [State.callEntry_sp]; exact h.stackSep, by rw [State.callEntry_mem, State.callEntry_sp]; exact h.saved⟩,
+    by rw [State.callEntry_mem]; exact h.large, by rw [State.callEntry_mem]; exact h.odd⟩
+
+theorem precomputeInverse_ct {base : BitVec 32} {len w : Nat} :
+    RelCT isa (fun s t => PrecomputeModulus base len w s ∧ PrecomputeModulus base len w t)
+      precomputeInverse (fun _ _ => True) := by
+  intro s t tr1 tr2 u v h e1 e2
+  cases e1 with
+  | call p1 b1 q1 =>
+    cases e2 with
+    | call p2 b2 q2 =>
+      rw [call_callEntry, Option.some.injEq] at p1 p2
+      subst p1 p2
+      obtain ⟨trace, _⟩ := precomputeInverseBody_ct _ _ _ _ _ _ ⟨h.1.callEntry, h.2.callEntry⟩ b1 b2
+      exact ⟨by simpa only [isa, List.map_nil, List.nil_append, List.append_nil] using trace, trivial⟩
 
 theorem precompute_ct {base src : BitVec 32} {len w k : Nat} (countFits : 128 * w < 2 ^ 32) :
     RelCT isa (fun s t => PrecomputeInput base src len w k s ∧

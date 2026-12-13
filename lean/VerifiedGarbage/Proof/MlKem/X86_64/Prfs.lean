@@ -22,6 +22,9 @@ import VerifiedGarbage.Proof.MlKem.X86_64.S4Loop
 import VerifiedGarbage.Proof.MlKem.X86_64.S4Squeeze
 import VerifiedGarbage.Proof.Framework.X86_64.Avx
 import VerifiedGarbage.Proof.Framework.RegionsSub
+import VerifiedGarbage.Proof.Framework.X86_64.CallBody
+import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
+import VerifiedGarbage.Proof.MlKem.X86_64.KCall
 meta import VerifiedGarbage.Impl.MlKem.X86_64.Frag
 meta import VerifiedGarbage.Proof.MlKem.KPke
 meta import VerifiedGarbage.Proof.MlKem.X86_64.Wp
@@ -38,6 +41,9 @@ meta import VerifiedGarbage.Proof.Framework.X86_64.Avx
 meta import VerifiedGarbage.Proof.Framework.Offset
 meta import VerifiedGarbage.Proof.Framework.AddrArith
 meta import VerifiedGarbage.Proof.Framework.RegionsSub
+meta import VerifiedGarbage.Proof.Framework.X86_64.CallBody
+meta import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
+meta import VerifiedGarbage.Proof.MlKem.X86_64.KCall
 
 /-! ### `MlKem.X86_64.PrfBatch`, which this module and modules that import it used -/
 
@@ -1404,5 +1410,126 @@ theorem prfsAvx2_sp {fast : Bool} (N₀ n o wl : Nat) : (prfsAvx2 (fast := fast)
 
 theorem prfsAvx2_xd {fast : Bool} (N₀ n o wl : Nat) : (prfsAvx2 (fast := fast) N₀ n o wl).x86_64Depth ≤ 16 :=
   xd_seq (prfsScalar_xd _ _ _ _) (by rw [Prf4.prfsX4_xd]; decide)
+
+/-! ## Four at a time, in a function of their own (`prfsAvx2C`) -/
+
+/-- A call of `prfsX4`: what it does, and the return address the call stores
+below `rsp`. -/
+theorem Prf4.prfsX4C_ok {fast : Bool} {nm : String} {b : Addr} {wl N₀ n o : Nat} {s : State}
+    (h : Prf4.RawPre b n o wl s) (hN : N₀ + n + 8 ≤ 256) (dW : (below (s.gpr .rsp) 16).Disjoint (Prf4.wR b wl))
+    (dO : (below (s.gpr .rsp) 16).Disjoint (Prf4.oR b o n)) (dS : (below (s.gpr .rsp) 16).Disjoint (Prf4.sR b)) :
+    WP isa (.call nm (prfsX4 fast N₀ n o wl)) s fun s' => Post s s' [Prf4.wR b wl, Prf4.oR b o n] ∧
+      ∀ k < n, bytesAt s'.mem (b + BitVec.ofNat 64 (o + 128 * k)) 128 =
+        prf 2 (Prf4.sig b s) (BitVec.ofNat 8 (N₀ + k)) := by
+  have raw : Prf4.RawPre b n o wl s.callEntry :=
+    ⟨(State.callEntry_gpr s (by decide)).trans h.rbx, h.w, h.out, h.sig, h.dWO, h.dWS, h.dOS, h.small, h.so⟩
+  have hsig : Prf4.sig b s.callEntry = Prf4.sig b s := callEntry_bytesAt s (by decide) dS
+  apply WP.callBody
+  refine WP.mono (Prf4.prfsX4_ok raw hN) fun u ⟨e, out⟩ => ?_
+  have hsp : u.gpr .rsp = s.gpr .rsp - 8 := (e.cs .rsp (by decide)).trans (State.callEntry_rsp s)
+  refine ⟨hsp, ?_, ⟨(RegUpd.rd_setReg u _ _).trans e.rd, (RegUpd.wr_setReg u _ _).trans e.wr, fun r hr => ?_, ?_⟩,
+    fun k hk => by rw [RegUpd.mem_setReg, out k hk, hsig]⟩
+  · rw [e.frame.readW (r := ⟨s.gpr .rsp - 8, 8⟩) (Region.contains_self _ _)
+      (by simpa using ⟨dW.sub_left (sub_ret _), dO.sub_left (sub_ret _)⟩) (by decide),
+      State.callEntry_mem, Mem.readW_writeW_self64]
+  · by_cases e' : r = .rsp
+    · subst e'; exact RegUpd.gpr_setReg_self u _ _
+    · rw [RegUpd.gpr_setReg_of_ne u _ e', e.cs r hr, State.callEntry_gpr s e']
+  · rw [RegUpd.mem_setReg]
+    have f₀ : Frame [below (s.gpr .rsp) 8] s.mem s.callEntry.mem := by
+      rw [State.callEntry_mem]
+      exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (below_call _ (by decide) (by decide))
+    refine (f₀.sub fun r hr => ?_).trans (e.frame.sub fun r hr => ?_)
+    · simp only [List.mem_singleton] at hr
+      subst hr
+      exact ⟨below (s.gpr .rsp) 32, List.mem_append_right _ (List.mem_singleton_self _), below_sub (by decide) (by decide)⟩
+    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl
+      · exact ⟨_, List.mem_cons_self .., fun _ h => h⟩
+      · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_self ..), fun _ h => h⟩
+
+theorem prfsAvx2C_ok {s : State} (L : Lay rbs wbs s) (hcs : ∀ b ∈ rbs ++ wbs, b.1 ∈ bases) {N₀ n o wl : Nat}
+    (hN : N₀ + n + 8 ≤ 256) (hc : prfsChk (rbs ++ wbs) wbs n o wl = true) :
+    WP isa (prfsAvx2C N₀ n o wl) s (PrfsPost s N₀ n o wl) := by
+  obtain ⟨hs, hw, ho, hsg, dwo, dws, dos, hsm, hso⟩ := prfsChk_spec hc
+  have hw' : inB wbs (sc (32 * wl)) 2368 = true := ((Bool.and_eq_true _ _).mp hw).2
+  have ho' : inB wbs (sc o) (128 * n) = true := ((Bool.and_eq_true _ _).mp ho).2
+  obtain ⟨n₀, hn₀, hl⟩ := inB_spec (rdOk_in ((Bool.and_eq_true _ _).mp ho).1)
+  have := L.small _ hn₀
+  have hb : o + 128 * n < 2 ^ 32 := Nat.lt_of_le_of_lt (show o + 128 * n ≤ n₀ from hl) this
+  have i1 := cover_in (L.cW hw')
+  have i2 := cover_in (L.cW ho')
+  have i3 := cover_in (L.cR (rdOk_in hsg))
+  have d1 := L.disj dwo
+  have d2 := L.disj dws
+  have d3 := L.disj dos
+  have k1 := L.stkD (rdOk_in ((Bool.and_eq_true _ _).mp hw).1)
+  have k2 := L.stkD (rdOk_in ((Bool.and_eq_true _ _).mp ho).1)
+  have k3 := L.stkD (rdOk_in hsg)
+  have hr := prfsLead_le n
+  unfold prfsAvx2C
+  generalize prfsLead n = r at hr ⊢
+  refine WP.seq (WP.mono (prfsScalar_lead L hcs (by omega_arith) hr fun i hi => hs i (by omega_arith)) fun s₁ h₁ => ?_)
+  have e₁ : s₁.gpr .rbx = s.gpr .rbx := h₁.post.cs .rbx (by decide)
+  have hsub : Region.Sub (Prf4.oR (s.gpr .rbx) (o + 128 * r) (n - r)) (Prf4.oR (s.gpr .rbx) o n) :=
+    Offset.sub _ (by omega_arith) (by omega_arith)
+  have raw : Prf4.RawPre (s.gpr .rbx) (n - r) (o + 128 * r) wl s₁ := by
+    refine ⟨e₁, by rw [h₁.post.wr]; exact i1, ?_, by rw [h₁.post.rd, h₁.post.wr]; exact i3, d1.sub_right hsub, d2,
+      d3.sub_left hsub, hsm, by omega_arith⟩
+    have := inRegions_sub i2 (off := 128 * r) (l := 128 * (n - r)) (by omega_arith) (Prf4.lt64 hb)
+    rw [h₁.post.wr, ← Offset.add_add]; exact this
+  have hsig : Prf4.sig (s.gpr .rbx) s₁ = bytesAt s.mem (pa s sigP) 32 := by
+    rw [← h₁.sig]; simp only [Prf4.sig, Prf4.sS, pa, e₁]
+  have k16 : Region.Sub (below (s₁.gpr .rsp) 16) (below (s.gpr .rsp) 32) := by
+    rw [h₁.post.rsp]; exact below_sub (by decide) (by decide)
+  refine WP.mono (Prf4.prfsX4C_ok (fast := false) raw (by omega_arith) (k1.sub_left k16)
+    ((k2.sub_right hsub).sub_left k16) (k3.sub_left k16)) fun s' ⟨e, out⟩ =>
+    ⟨PPost.trans h₁.post ⟨e.rd, e.wr, e.cs, e.frame.sub fun r' hr' => ?_⟩ (fun w hw => by
+      simp only [prfsW, List.mem_cons, List.not_mem_nil, or_false] at hw
+      rcases hw with rfl | rfl | rfl | rfl | rfl <;> exact rbx_cs) (fun w hw => hw) (fun w hw => hw), fun i hi => ?_⟩
+  · simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr'
+    rcases hr' with rfl | rfl | rfl
+    · refine ⟨toR s₁ (sc (32 * wl), 2368), List.mem_append_left _ (List.mem_map_of_mem
+        (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..))))), ?_⟩
+      simp only [toR, pa, e₁]; exact fun _ h => h
+    · refine ⟨toR s₁ (sc o, 128 * n), List.mem_append_left _ (List.mem_map_of_mem
+        (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+          (List.mem_singleton_self _)))))), ?_⟩
+      simp only [toR, pa, e₁]; exact hsub
+    · exact ⟨_, List.mem_append_right _ (List.mem_singleton_self _), fun _ h => h⟩
+  · rcases (by omega_arith : i < r ∨ r ≤ i) with hi' | hi'
+    · rw [bytesAt_frame e.frame (by
+        have hk : Region.Sub ⟨s.gpr .rbx + BitVec.ofNat 64 (o + 128 * i), 128⟩ (Prf4.oR (s.gpr .rbx) o n) :=
+          Offset.sub _ (by omega_arith) (by omega_arith)
+        have hd : Region.Disjoint ⟨s.gpr .rbx + BitVec.ofNat 64 (o + 128 * i), 128⟩
+            (Prf4.oR (s.gpr .rbx) (o + 128 * r) (n - r)) := Offset.disjoint _ (by omega_arith) (by omega_arith) (by omega_arith)
+        have hs₁ : Region.Disjoint ⟨s.gpr .rbx + BitVec.ofNat 64 (o + 128 * i), 128⟩ (below (s₁.gpr .rsp) 32) := by
+          rw [h₁.post.rsp]; exact (k2.sub_right hk).symm
+        simpa using ⟨(d1.sub_right hk).symm, hd, hs₁⟩) (by decide)]
+      exact h₁.outs i hi'
+    · have := out (i - r) (by omega_arith)
+      rwa [hsig, show o + 128 * r + 128 * (i - r) = o + 128 * i by omega_arith,
+        show N₀ + r + (i - r) = N₀ + i by omega_arith] at this
+
+theorem prfsAvx2C_tr (hcs : ∀ b ∈ rbs ++ wbs, b.1 ∈ bases) {N₀ n o wl : Nat} (hN : N₀ + n + 8 ≤ 256)
+    (hc : prfsChk (rbs ++ wbs) wbs n o wl = true) :
+    RelCT isa (LRel rbs wbs) (prfsAvx2C N₀ n o wl) fun _ _ => True := by
+  obtain ⟨hs, -, -, hsg, -⟩ := prfsChk_spec hc
+  have hr := prfsLead_le n
+  unfold prfsAvx2C
+  generalize prfsLead n = r at hr ⊢
+  exact RelCT.seq (prfsScalar_trL hcs (by omega_arith) fun i hi => (hs i (by omega_arith)).1)
+    (RelCT.callBody (RelCT.mono (Prf4.prfsX4_rtr _ _ _) (fun _ _ h => h) fun _ _ _ => trivial)
+      (fun x y h => by rw [State.callEntry_gpr x (by decide), State.callEntry_gpr y (by decide)]; exact h.eq (rdOk_in hsg))
+      fun _ _ h => h.2.2.2)
+
+theorem prfsAvx2C_ctl (N₀ n o wl : Nat) : ctlOk (prfsAvx2C N₀ n o wl) = true :=
+  ctlOk_seq (prfsScalar_ctl _ _ _ _) (ctlOk_call (Prf4.prfsX4_ctl _ _ _))
+
+theorem prfsAvx2C_sp (N₀ n o wl : Nat) : (prfsAvx2C N₀ n o wl).all (fun i => !isa.writesSp i) = true :=
+  all_seq (prfsScalar_sp _ _ _ _) (all_call (Prf4.prfsX4_sp _ _ _))
+
+theorem prfsAvx2C_xd (N₀ n o wl : Nat) : (prfsAvx2C N₀ n o wl).x86_64Depth ≤ 16 :=
+  xd_seq (prfsScalar_xd _ _ _ _) (by simp only [Code.x86_64Depth, Prf4.prfsX4_xd]; decide)
 
 end VG.Proof.MlKem.X86_64

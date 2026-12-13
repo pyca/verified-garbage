@@ -48,7 +48,7 @@ call {vg_rsa_pkcs1_sign_precomputed_shared}
 20:
 .base64 "xf5/RAxQxf5/RAwwxf5/RAwQxf5/RAzwg8GA"
 jne 20b
-.base64 "xf5/RCRQxf5/RCQwxf5/RCQQ8w9/BCRIgewQAgAAxf5/hCTwAQAAxf5/hCTQAQAAxf5/hCSwAQAAxf5/hCSQAQAAxf5/hCRwAQAAxf5/hCRQAQAAxf5/hCQwAQAAxf5/hCQQAQAAxf5/hCTwAAAAxf5/hCTQAAAAxf5/hCSwAAAAxf5/hCSQAAAAxf5/RCRwxf5/RCRQxf5/RCQwxf5/RCQQ8w9/BCRIgcQQAgAASIHE8A8AAEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
+.base64 "xf5/RCRQxf5/RCQwxf5/RCQQ8w9/BCRIgewQAgAAxf5/hCTwAQAAxf5/hCTQAQAAxf5/hCSwAQAAxf5/hCSQAQAAxf5/hCRwAQAAxf5/hCRQAQAAxf5/hCQwAQAAxf5/hCQQAQAAxf5/hCTwAAAAxf5/hCTQAAAAxf5/hCSwAAAAxf5/hCSQAAAAxf5/RCRwxf5/RCRQxf5/RCQwxf5/RCQQ8w9/BCRIgcQQAgAASIHE8A8AAEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSxfRHycM="
 .p2align 6"#,
         vg_rsa_pkcs1_sign_precomputed_shared = sym super::rsa::vg_rsa_pkcs1_sign_precomputed_shared::vg_rsa_pkcs1_sign_precomputed_shared,
         vg_rsa_private_checked_precomputed_ifma512 = sym super::rsa::vg_rsa_private_checked_precomputed_ifma512::vg_rsa_private_checked_precomputed_ifma512,
@@ -100,7 +100,7 @@ call {vg_rsa_pkcs1_sign_precomputed_shared}
 20:
 .base64 "xf5/RAxQxf5/RAwwxf5/RAwQxf5/RAzwg8GA"
 jne 20b
-.base64 "xf5/RCRQxf5/RCQwxf5/RCQQ8w9/BCRIgewQAgAAxf5/hCTwAQAAxf5/hCTQAQAAxf5/hCSwAQAAxf5/hCSQAQAAxf5/hCRwAQAAxf5/hCRQAQAAxf5/hCQwAQAAxf5/hCQQAQAAxf5/hCTwAAAAxf5/hCTQAAAAxf5/hCSwAAAAxf5/hCSQAAAAxf5/RCRwxf5/RCRQxf5/RCQwxf5/RCQQ8w9/BCRIgcQQAgAASIHE8A8AAEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
+.base64 "xf5/RCRQxf5/RCQwxf5/RCQQ8w9/BCRIgewQAgAAxf5/hCTwAQAAxf5/hCTQAQAAxf5/hCSwAQAAxf5/hCSQAQAAxf5/hCRwAQAAxf5/hCRQAQAAxf5/hCQwAQAAxf5/hCQQAQAAxf5/hCTwAAAAxf5/hCTQAAAAxf5/hCSwAAAAxf5/hCSQAAAAxf5/RCRwxf5/RCRQxf5/RCQwxf5/RCQQ8w9/BCRIgcQQAgAASIHE8A8AAEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSxfRHycM="
 .p2align 6"#,
         vg_rsa_pkcs1_sign_precomputed_shared = sym super::rsa::vg_rsa_pkcs1_sign_precomputed_shared::vg_rsa_pkcs1_sign_precomputed_shared,
         vg_rsa_private_checked_precomputed_ifma = sym super::rsa::vg_rsa_private_checked_precomputed_ifma::vg_rsa_private_checked_precomputed_ifma,

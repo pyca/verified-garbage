@@ -1400,6 +1400,105 @@ theorem testCore_ct (R : RoundImpl) :
         ⟨⟨sv, toc, M, h152.trans h.used⟩, h.ul, rfl, rfl, h.bl⟩)
     (two_map mrOf (fun _ _ h => h) (millerRabin_ct R))
 
+/-- A call of code proven with its caller: `bl` and `blr` leak nothing of
+their own. -/
+theorem relCT_callOf {name : String} {body : Prog isa} {P R Q : State → State → Prop}
+    (h : RelCT isa R body Q) (hpre : ∀ s t, P s t → R s.callEntry t.callEntry) :
+    RelCT isa P (.call name body) Q := by
+  intro s t ts tt s' t' hp es et
+  cases es with
+  | call cs bs rs =>
+    cases et with
+    | call ct bt rt =>
+      have hs := Option.some.inj ((call_callEntry s).symm.trans cs)
+      have ht := Option.some.inj ((call_callEntry t).symm.trans ct)
+      subst hs ht
+      obtain ⟨hl, hq⟩ := h _ _ _ _ _ _ (hpre s t hp) bs bt
+      simp only [isa, ret] at rs rt
+      split at rs <;> [skip; cases rs]
+      split at rt <;> [skip; cases rt]
+      cases rs; cases rt
+      refine ⟨?_, hq⟩
+      show [] ++ _ ++ [] = [] ++ _ ++ []
+      rw [hl]
+
+/-- At `phaseCall`'s entry, from a state before a test's set-up. -/
+def TCE (d : TD) (s : State) : Prop := ∃ s₀, TC d s₀ ∧ s = s₀.callEntry
+
+theorem pins_TCE : Pins TCE [.r31] := by
+  rintro d s₁ s₂ ⟨a, ⟨_, _, h₁⟩, rfl⟩ ⟨b, ⟨_, _, h₂⟩, rfl⟩ r hr
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+  subst hr
+  rw [State.callEntry_gpr _ (by decide), State.callEntry_gpr _ (by decide), h₁.st.r31, h₂.st.r31]; rfl
+
+/-- With the working space's word count loaded. -/
+def TE1 (d : TD) (s : State) : Prop := s.gpr .r12 = BitVec.ofNat 64 d.q.n ∧ s.gpr .r31 = d.q.B
+
+theorem pins_TE1 : Pins TE1 [.r12, .r31] := by
+  rintro d s₁ s₂ ⟨a12, a31⟩ ⟨b12, b31⟩ r hr
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl
+  · rw [a12, b12]
+  · rw [a31, b31]
+
+/-- `phaseCall`'s first block leaks the same from the same working space. -/
+theorem phaseEntry_ct : RelCT isa (Two TCE) (.block phaseEntry) (Two TC) := by
+  rw [show phaseEntry = ([.mflr .r0, ldh .r11 hW, .lsl .r11 .r11 1, ldh .r12 hWsLen] : List Instr) ++
+      ([.lsl .r12 .r12 3, .add .r12 .r31 .r12, .subi .r12 .r12 saveBytes, .store .d .r0 .r12 152] : List Instr)
+    from rfl]
+  refine two_post (RelCT.block_append (RelCT.seq (two_post (two_taint _ pins_TCE (by taint_decide)) (Ψ := TE1)
+    fun d t ⟨s₀, ⟨sv, toc, h⟩, ht⟩ => ?_) (two_taint _ pins_TE1 (by taint_decide))))
+    fun d t ⟨s₀, ⟨sv, toc, h⟩, ht⟩ => ?_
+  · subst ht
+    have hn := h.st.dims.n
+    have h31 : s₀.callEntry.gpr .r31 = (d.q.with sv toc).B := (State.callEntry_gpr _ (by decide)).trans h.st.r31
+    have l0 : InRegions (s₀.rd ++ s₀.wr) ((d.q.with sv toc).B + BitVec.ofNat 64 0) 8 := h.st.ld (d := 0) (by decide)
+    have l48 : InRegions (s₀.rd ++ s₀.wr) ((d.q.with sv toc).B + BitVec.ofNat 64 48) 8 :=
+      h.st.ld (d := 48) (by decide)
+    exact WP.mono (WP.keep [.r0, .r11, .r12] (Q := fun u => u.gpr .r12 = BitVec.ofNat 64 (d.q.with sv toc).n)
+      (by simp only [ldh, hWsLen, hW]; prun [exec_mflr, State.callEntry_rd, State.callEntry_wr,
+        State.callEntry_mem, h31, l0, l48, show s₀.mem.readW ((d.q.with sv toc).B + BitVec.ofNat 64 0) 64 =
+          BitVec.ofNat 64 (d.q.with sv toc).n from h.st.args.wsLen]) (by decide)) fun _ ⟨u12, k⟩ =>
+      ⟨u12, (k.gpr _ (by decide)).trans h31⟩
+  · subst ht
+    exact WP.mono (phaseEntry_ok h) fun _ ⟨h', _⟩ => ⟨sv, toc, h'⟩
+
+theorem pins_ME : Pins ME [.r31] := by
+  rintro a s₁ s₂ ⟨_, _, h₁⟩ ⟨_, _, h₂⟩ r hr
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+  subst hr; rw [h₁.1.st.r31, h₂.1.st.r31]; rfl
+
+/-- With the working space's word count loaded, after the witnesses. -/
+def X12 (a : MrD) (s : State) : Prop := s.gpr .r12 = BitVec.ofNat 64 a.q.n ∧ s.gpr .r31 = a.q.B
+
+theorem pins_X12 : Pins X12 [.r12, .r31] := by
+  rintro a s₁ s₂ ⟨a12, a31⟩ ⟨b12, b31⟩ r hr
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl
+  · rw [a12, b12]
+  · rw [a31, b31]
+
+/-- `phaseCall`'s last block leaks the same from the same working space. -/
+theorem phaseExit_ct : RelCT isa (Two ME) (.block phaseExit) (Two ME) := by
+  rw [show phaseExit = ([ldh .r12 hWsLen] : List Instr) ++
+    ([.lsl .r12 .r12 3, .add .r12 .r31 .r12, .subi .r12 .r12 saveBytes, .load .d .r0 .r12 152, .mtlr .r0] : List Instr)
+    from rfl]
+  refine two_post (RelCT.block_append (RelCT.seq (two_post (two_taint _ pins_ME (by taint_decide)) (Ψ := X12)
+    fun a t ⟨sv, toc, h⟩ => ?_) (two_taint _ pins_X12 (by taint_decide)))) fun a t ⟨sv, toc, h⟩ =>
+      WP.mono (phaseExit_ok h) fun _ ⟨_, h'⟩ => ⟨sv, toc, h'⟩
+  have hn := h.1.st.dims.n
+  have l0 : InRegions (t.rd ++ t.wr) ((a.q.with sv toc).B + BitVec.ofNat 64 0) 8 := h.1.st.ld (d := 0) (by decide)
+  exact WP.mono (WP.keep [.r12] (Q := fun u => u.gpr .r12 = BitVec.ofNat 64 (a.q.with sv toc).n)
+    (by simp only [ldh, hWsLen]; prun [h.1.st.r31, l0, show t.mem.readW ((a.q.with sv toc).B + BitVec.ofNat 64 0) 64 =
+      BitVec.ofNat 64 (a.q.with sv toc).n from h.1.st.args.wsLen]) (by decide)) fun _ ⟨u12, k⟩ =>
+    ⟨u12, (k.gpr _ (by decide)).trans h.1.st.r31⟩
+
+/-- `phaseCall` leaks the same from the same modulus's public data. -/
+theorem phaseCall_ct (R : RoundImpl) : RelCT isa (Two TC) (phaseCall R.name R.code) (Two ME) := by
+  unfold phaseCall
+  exact relCT_callOf (RelCT.seq phaseEntry_ct (RelCT.assoc (RelCT.seq (testCore_ct R) phaseExit_ct)))
+    fun s t ⟨d, h₁, h₂, hsp⟩ => ⟨d, ⟨s, h₁, rfl⟩, ⟨t, h₂, rfl⟩, hsp⟩
+
 /-- A test's public data: the candidate and the tape's offset. -/
 structure TQD where
   q : PP
@@ -1422,7 +1521,7 @@ theorem testQ_ct (R : RoundImpl) : RelCT isa (Two TQ) (test true (.block []) R.n
     (RelCT.seq (two_post (two_map _ (fun _ _ h => h) (two_taint _ pins_TC (by taint_decide)))
       (Ψ := fun d => TC ⟨d.q, d.q.bits - 1, (d.c - 1) / 2, d.u, Spec.Ffdh.primeChecks (d.q.bits - 1)⟩)
       fun _ _ h => WP.block_nil h)
-    (two_map _ (fun _ _ h => h) (testCore_ct R))))
+    (two_map _ (fun _ _ h => h) (phaseCall_ct R))))
   exact two_map TQD.q (fun _ _ ⟨sv, toc, h, _⟩ => ⟨sv, toc, h⟩)
     (RelCT.seq (phasePA_ct true) (two_taint _ (pins_PA true) (by taint_decide)))
 
@@ -1446,7 +1545,7 @@ theorem testP_ct (R : RoundImpl) {adjust : Prog isa} (Kf : Nat → Nat)
     (RelCT.seq (two_post (two_map _ (fun _ _ h => h) hct)
       (Ψ := fun d => TC ⟨d.q, d.q.bits, d.c, d.u, Kf (Spec.Ffdh.primeChecks d.q.bits)⟩)
       fun _ _ ⟨sv, toc, h⟩ => WP.mono (hadj h) fun _ ht => ⟨sv, toc, ht⟩)
-    (two_map _ (fun _ _ h => h) (testCore_ct R))))
+    (two_map _ (fun _ _ h => h) (phaseCall_ct R))))
   exact two_map TQD.q (fun _ _ ⟨sv, toc, h, _⟩ => ⟨sv, toc, h⟩) (RelCT.seq (phasePA_ct false) shapeP_ct)
 
 /-- p's test of its first witness. -/
@@ -1533,11 +1632,6 @@ theorem MrEnd.stat {C : Nat} {p : PP} {mb N : Nat} {res : Option (Bool × List B
   · exact (hs b rest rfl).1
 
 theorem MSt.fs {C : Nat} {p : PP} {mb N : Nat} {s : State} (h : MSt p mb N C s) : FS p s := h.st.fs
-
-theorem pins_ME : Pins ME [.r31] := by
-  rintro a s₁ s₂ ⟨_, _, h₁, -⟩ ⟨_, _, h₂, -⟩ r hr
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-  subst hr; rw [h₁.st.r31, h₂.st.r31]; rfl
 
 /-- With a test's status in `r3`. -/
 def SL (a : MrD) (t : State) : Prop :=
@@ -2323,7 +2417,7 @@ theorem sdepth_of_noFrames {c : Prog isa} (h : c.noFrames = true) : sdepth c = 0
 
 /-- The candidate uses the stack its round does. -/
 theorem candidate_stack (v : RoundImpl) : sdepth (code v.name v.code) ≤ 176 := by
-  simp only [code, main, mainQ, mainP, tests, testQ, testRest, test, millerRabin, draw, round, roundCall, pResult, qResult,
+  simp only [code, main, mainQ, mainP, tests, testQ, testRest, test, phaseCall, millerRabin, draw, round, roundCall, pResult, qResult,
     ite_true, ite_false, Bool.false_eq_true, sdepth]
   simp (disch := decide) only [sdepth_of_noFrames, Nat.max_zero, Nat.zero_max, Nat.max_self]
   exact v.stack

@@ -943,12 +943,12 @@ theorem combS_ok (K : TCombCfg) {C : Curve} {P : Point C} {tbl : List (List (Nat
 
 
 /-- The signed comb of `st` rounds with one accumulator, its combs from the
-top down: `R`'s words reduced, and `R = [hHi 0]P` for a `B` whose additions
-are exact (`SafeDown`), from the `st w J` bits of `B` at `hb`, with only the
+top down: `R`'s words reduced, and `R = [hHi 0]P` where `Q`, for a `B` whose
+additions are exact where `Q` (`SafeDown`), from the `st w J` bits of `B` at `hb`, with only the
 registers of `powClob` and the memory of `writes` changed. -/
 theorem combSD_ok (K : TCombCfg) {C : Curve} {P : Point C} {tbl : List (List (Nat × Nat))} {st hb : Nat}
     (h : HConfig K C P tbl st hb) (hC : Law C) (hS : HSafe2 C K.J K.w) {s : State} {base T : Addr} {B : Nat}
-    (hsafe : SafeDown C B K.w K.J st)
+    {Q : Prop} (hsafe : Q → SafeDown C B K.w K.J st)
     (hs : Scr s base 4096) (hf : Far s base 8192)
     (ht : TableMem s T (tableWords K C tbl)) (sym : State.addr (s.syms K.tsym) = T)
     (hd : Region.Disjoint ⟨T, 8 * (tableWords K C tbl).length⟩ ⟨base, 4096⟩)
@@ -960,7 +960,7 @@ theorem combSD_ok (K : TCombCfg) {C : Curve} {P : Point C} {tbl : List (List (Na
     WP isa (K.combS hb st (CombForm.ofA C.p C.a) bm) s fun t =>
       Rest powClob s t ∧ Unch base (writes K) s.mem t.mem ∧
       (∀ x ∈ [K.L.R.x, K.L.R.y, K.L.R.z], wordsVal t.mem base x K.L.M.n < C.p) ∧
-      OAt K C base t K.L.R (zmul (hHi B K.w st K.J 0) P) := by
+      (Q → OAt K C base t K.L.R (zmul (hHi B K.w st K.J 0) P)) := by
   apply WP.of_syms
   unfold TCombCfg.combS
   have hk3 := h.layout.n3
@@ -1032,22 +1032,22 @@ theorem combSD_ok (K : TCombCfg) {C : Curve} {P : Point C} {tbl : List (List (Na
     · exact ua
     · exact ub
   -- The additions' safety, from `SafeDown`.
-  obtain safe : ∀ k, 1 ≤ k → k ≤ st → ∀ j, 1 ≤ j → j ≤ K.J → (k - 1 = st - 1 → j < K.J) → True →
+  obtain safe : ∀ k, 1 ≤ k → k ≤ st → ∀ j, 1 ≤ j → j ≤ K.J → (k - 1 = st - 1 → j < K.J) → Q →
       zmul (2 * hHi B K.w st K.J k + hPartT B K.w st K.J (k - 1) j) P ≠ .infinity ∧
       zmul (2 * hHi B K.w st K.J k + hPartT B K.w st K.J (k - 1) j) P ≠ zmul (hDig B K.w st (j - 1) (k - 1)) P := by
-    intro k k1 k2 j j1 j2 jt _
-    obtain ⟨r, rd⟩ := hsafe (k - 1) (by omega_using [k1, k2]) j j1 j2
+    intro k k1 k2 j j1 j2 jt hq
+    obtain ⟨r, rd⟩ := hsafe hq (k - 1) (by omega_using [k1, k2]) j j1 j2
       (by by_cases hk : k - 1 = st - 1
           · exact .inl (jt hk)
           · exact .inr (by omega_using [hk, k1, k2]))
     rw [show k - 1 + 1 = k by omega_using [k1]] at r rd
     exact ⟨zmul_ne_inf_of hC hP h2 hS r, zmul_ne_of hC hP h2 hS rd⟩
   have hst1 := h.st1
-  obtain I₀ : SRounds K C P tbl base T B hb st s True st u' := by
+  obtain I₀ : SRounds K C P tbl base T B hb st s Q st u' := by
     rw [SRounds, ite_eq_right (by omega_using [hst1])]
     exact .inl ⟨rfl, rfl, by rw [hHi_top, Int.mul_zero],
       ⟨iu, gu', ku'.mono (by simp [powClob, VG.Proof.Mont.Arm.clob]), ou'⟩⟩
-  refine WP.seq (WP.mono_syms (countLoop_ok (Inv := SRounds K C P tbl base T B hb st s True)
+  refine WP.seq (WP.mono_syms (countLoop_ok (Inv := SRounds K C P tbl base T B hb st s Q)
     (fun k t h1 h2 I => roundS_ok h hC hS.am3 hd h1 h2 (safe k h1 h2) I) (fun t I => I) hst1 I₀)
     fun v I sv => ?_)
   rw [SRounds, ite_eq_left rfl] at I
@@ -1059,6 +1059,6 @@ theorem combSD_ok (K : TCombCfg) {C : Curve} {P : Point C} {tbl : List (List (Na
       (kt.mono (by simp [powClob, VG.Proof.Mont.Arm.clob]))),
       (I.ab.unch.trans ((unch_lw uw ut).cover h.layout.loop_cover)).cover fun r hr => ⟨r, by
         simpa only [List.mem_append, or_self] using hr, Nat.le_refl _, Nat.le_refl _⟩,
-      lw.congr (p' := K.P) (ct .r), OAt.congr (p' := K.P) (ct .r) (jw trivial)⟩
+      lw.congr (p' := K.P) (ct .r), fun hq => OAt.congr (p' := K.P) (ct .r) (jw hq)⟩
 
 end VG.Proof.Weierstrass.Arm.TCombS

@@ -8,7 +8,6 @@ import VerifiedGarbage.Proof.Framework.X86_64.StackArgScratch
 public import VerifiedGarbage.Proof.Framework.X86_64.Scrub
 public import VerifiedGarbage.Proof.AesGcm.X86_64.Gather.Verified
 public import VerifiedGarbage.Spec.Gcm.Contiguous
-public import VerifiedGarbage.Proof.AesGcm.X86_64.ContiguousRecord
 import VerifiedGarbage.Proof.AesGcm.X86_64.Fn
 import VerifiedGarbage.Proof.AesGcm.X86_64.StreamFinish
 import VerifiedGarbage.Proof.AesGcm.X86_64.Seal

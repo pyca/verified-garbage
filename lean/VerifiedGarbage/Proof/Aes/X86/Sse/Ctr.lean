@@ -1,7 +1,6 @@
 module
 
 public import VerifiedGarbage.Proof.Aes.X86.Sse.Blocks
-public import VerifiedGarbage.Proof.Aes.X86.Sse.Loops
 public import VerifiedGarbage.Proof.Aes.X86.Sse.Rounds
 public import VerifiedGarbage.Proof.Aes.X86.Ctr32
 public import VerifiedGarbage.Proof.Aes.Blocks

@@ -105,6 +105,23 @@ theorem Ctx.mont {s : State} {B : Addr} {Z w N : Nat} (h : Ctx s B Z w N) {o a b
   exact ⟨⟨h.of k (by decide) op, hlt, he,
     fun j hj h2 h3 hjo => h.vj hj (by simp only [List.mem_cons, List.not_mem_nil, or_false]; omega_arith) out, op⟩, k⟩
 
+/-- A Montgomery multiplication in the context, by a call of `tail`. -/
+theorem Ctx.montC {s : State} {B : Addr} {Z w N : Nat} (h : Ctx s B Z w N) {o a b : Nat} (ho : o < 8) (ha : a < 8)
+    (hb : b < 8) (ho1 : o ≠ 0) (ho2 : o ≠ 2) (ho3 : o ≠ 3) (ha2 : a ≠ 2) (hb2 : b ≠ 2) (hB : V s.mem B w b < N) :
+    WP isa (montOpC o a b) s fun t =>
+      (Ctx t B Z w N ∧ V t.mem B w o < N ∧
+        V t.mem B w o * 2 ^ (64 * w) % N = V s.mem B w a * V s.mem B w b % N ∧
+        (∀ j < 8, j ≠ 2 → j ≠ 3 → j ≠ o → V t.mem B w j = V s.mem B w j) ∧
+        Arrays B w powJs s.mem t.mem) ∧ Keep (.ra :: montRegs) s t := by
+  refine WP.mono (montOpC_ok h.scr ho ha hb ho2 ho3 ha2 hb2 h.w2 h.w31 h.hZ h.a7 h.s5 h.t0 h.inv
+    (by rw [show wordsVal s.mem B (slot w 0) w = N from h.n]; exact hB)) fun t ⟨⟨hlt, he, out⟩, k⟩ => ?_
+  obtain op : Arrays B w powJs s.mem t.mem := arrays_pow out (by
+    intro j hj; simp only [List.mem_cons, List.not_mem_nil, or_false] at hj
+    simp only [powJs, List.mem_cons, List.not_mem_nil, or_false]; omega_arith)
+  rw [show wordsVal s.mem B (slot w 0) w = N from h.n] at hlt he
+  exact ⟨⟨h.of k (by decide) op, hlt, he,
+    fun j hj h2 h3 hjo => h.vj hj (by simp only [List.mem_cons, List.not_mem_nil, or_false]; omega_arith) out, op⟩, k⟩
+
 /-- A dedicated square of the running power in the public-operation context. -/
 theorem Ctx.square {s : State} {B : Addr} {Z w N : Nat} (h : Ctx s B Z w N)
     (hA : V s.mem B w 5 < N) :
@@ -358,7 +375,7 @@ theorem initA_ok {s : State} {B : Addr} {Z w N : Nat} (h : Ctx s B Z w N) :
     fun j hj hj5 => h.vj hj (by simp only [List.mem_cons, List.not_mem_nil, or_false]; omega_arith) o, op⟩, k12⟩
 
 /-- The registers `bitStep` writes. -/
-def bitRegs : List Reg := montRegs ++ [.t3, .s7]
+def bitRegs : List Reg := montRegs ++ [.t3, .s7, .ra]
 
 /-- `bitStep`: `S R ≡ a² (mod n)`, `P R ≡ S (x R) (mod n)` and `a := P` if the
 top bit of `s7` is set, else `S`. -/
@@ -385,7 +402,7 @@ theorem bitStep_ok {s : State} {B : Addr} {Z w N : Nat} (h : Ctx s B Z w N) (hA 
   refine WP.ite (decide (2 ^ 63 ≤ (s.gpr .s7).toNat)) (by
     rw [Steps.eval_nonzero, a3, ne_zero_iff]; split <;> rename_i hb <;> simp [hb]) (fun hb => ?_) (fun hb => ?_)
   · simp only [decide_eq_true_eq] at hb
-    refine WP.mono (c2.mont (o := 5) (a := 5) (b := 6) (by decide) (by decide) (by decide) (by decide)
+    refine WP.mono (c2.montC (o := 5) (a := 5) (b := 6) (by decide) (by decide) (by decide) (by decide)
       (by decide) (by decide) (by decide) (by decide) (by rw [m2, X1]; exact hX))
       fun t ⟨⟨c3, lt3, e3, v3, o3⟩, k3⟩ => ⟨⟨c3, lt3, ⟨_, e1, by simp only [hb, ↓reduceIte]; rw [e3, m2, X1]⟩,
         fun j hj h1 h2 h3 h5 => by rw [v3 j hj h2 h3 h5, m2, v1 j hj h1 h2 h3 h5], ?_, ?_⟩,
@@ -397,7 +414,7 @@ theorem bitStep_ok {s : State} {B : Addr} {Z w N : Nat} (h : Ctx s B Z w N) (hA 
       fun j hj h1 h2 h3 h5 => by rw [m2, v1 j hj h1 h2 h3 h5], by rw [m2]; exact o1, a7⟩, k12.mono (by decide)⟩
 
 /-- The registers the power writes. -/
-def powRegs : List Reg := montRegs ++ [.t3, .s7, .s8, .s0, .t5]
+def powRegs : List Reg := montRegs ++ [.t3, .s7, .s8, .s0, .t5, .ra]
 
 /-- `lastBit`: `S R ≡ a² (mod n)`, then the result `y` in array 4 with
 `y R ≡ x S (mod n)` if the top bit of `s7` is set, else `y R ≡ S`. -/
@@ -426,7 +443,7 @@ theorem lastBit_ok {s : State} {B : Addr} {Z w N : Nat} (h : Ctx s B Z w N) (hA 
       fun t ⟨⟨_, lt3, e3, _, o3⟩, k3⟩ => ⟨⟨_, e1, by rw [e3, m2, X1]; simp only [hb, ↓reduceIte]⟩, lt3,
         by rw [m2] at o3; exact o1.trans o3, (k12.trans k3).mono (by decide)⟩
   · simp only [decide_eq_false_iff_not] at hb
-    refine WP.mono (c2.mont (o := 4) (a := 7) (b := 5) (by decide) (by decide) (by decide) (by decide)
+    refine WP.mono (c2.montC (o := 4) (a := 7) (b := 5) (by decide) (by decide) (by decide) (by decide)
       (by decide) (by decide) (by decide) (by decide) (by rw [m2]; exact lt1))
       fun t ⟨⟨_, lt3, e3, _, o3⟩, k3⟩ => ⟨⟨_, e1, by rw [e3, m2, S1]; simp only [hb, ↓reduceIte]⟩, lt3,
         by rw [m2] at o3; exact o1.trans o3, (k12.trans k3).mono (by decide)⟩
@@ -580,7 +597,7 @@ theorem power_ok {s : State} {B : Addr} {Z w E : Nat} (hs : Scr s B Z) (hw2 : 2 
   · simp only [ne_eq, decide_eq_false_iff_not, Decidable.not_not] at hp
     -- `e = 1`: out of Montgomery form.
     obtain ⟨ct, ot, _, t7, _, tA, kt, _⟩ := I4
-    refine WP.mono (ct.mont (o := 4) (a := 7) (b := 5) (by decide) (by decide) (by decide) (by decide)
+    refine WP.mono (ct.montC (o := 4) (a := 7) (b := 5) (by decide) (by decide) (by decide) (by decide)
       (by decide) (by decide) (by decide) (by decide) tA) fun u ⟨⟨_, uY, eY, _, ou⟩, ku⟩ =>
       ⟨⟨fun hv0 hE => ?_, ot.trans ou⟩, (kt.trans ku).mono (by decide)⟩
     have hf := hfound hv0

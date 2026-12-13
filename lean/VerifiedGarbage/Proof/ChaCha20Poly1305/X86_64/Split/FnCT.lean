@@ -88,7 +88,7 @@ theorem agreeR {rs : List Reg} {s₁ s₂ : State} (h : ∀ r ∈ rs, s₁.gpr r
     X86_64.Taint.Agree (τR rs) s₁ s₂ :=
   ⟨⟨fun r hr => h r (RegSet.mem_ofList.mp hr), fun h => by cases h⟩, fun h => absurd rfl h,
     ⟨fun h => absurd rfl h, fun _ h => by simp [τR] at h⟩, ⟨fun h => absurd rfl h, fun _ h => by simp [τR] at h⟩,
-    fun _ h => by simp [τR] at h, fun _ h => by simp [τR] at h, X86_64.Taint.noLo, X86_64.Taint.noXr⟩
+    fun _ h => by simp [τR] at h, fun _ h => by simp [τR] at h, X86_64.Taint.noLo, X86_64.Taint.noXr, X86_64.Taint.noKr⟩
 
 theorem PubS.eqs {s₀ s₀' : State} (hq : PubS s₀ s₀') :
     L s₀ = L s₀' ∧ SL s₀ = SL s₀' ∧ mm s₀ = mm s₀' ∧ sp s₀ = sp s₀' := by

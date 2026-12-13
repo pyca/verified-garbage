@@ -51,14 +51,15 @@ def extract : List Instr :=
    movS t0 (tailAt 0 0), .bswap t0, .store (at_ .r8 8) t0]
 
 /-- Four rounds of the key schedule, and their round keys to the schedule. -/
-def keyBody : List Instr :=
-  rounds4 .key ++ [.alu .add kp (.imm 256)] ++ fromBs ++ extract ++
-  [.alu .add .r8 (.imm 16), .alu .cmp kp (.reg .rdi)]
+def keyTail : List Instr :=
+  [.alu .add kp (.imm 256)] ++ fromBs ++ extract ++ [.alu .add .r8 (.imm 16), .alu .cmp kp (.reg .rdi)]
+
+def keyBody : Prog isa := .seq (rounds4P .key) (.block keyTail)
 
 def expandKey : Prog isa :=
   .seq (.block ([movR sb .rdx, movR .r8 .rsi] ++ saveRegs ++ setMasks keyMasks ++ ckTable ++ loadHalf 0 ++
       loadHalf 1 ++ toBs ++
       slotAddr .rdi tableEnd ++ slotAddr kp tableSlot))
-    (.seq (.loop (.block keyBody) .ne) (.block restoreRegs))
+    (.seq (.loop keyBody .ne) (.block restoreRegs))
 
 end VG.Impl.Sm4.X86_64

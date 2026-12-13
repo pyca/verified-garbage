@@ -37,7 +37,7 @@ def p384CombConsts : List (String × List (BitVec 64)) :=
 
 /-- The comb's code, from `k` in `K`: `vg_p384_mul_g`'s body. -/
 def combGeneratorP384With (u : Bool) : Prog VG.Arm.isa :=
-  (VG.Impl.Ecdsa.Arm.p384With u).hGenSD (p384CombWith u) 4 VG.Impl.Ecdsa.Arm.K
+  (VG.Impl.Ecdsa.Arm.p384With u).hGenSD (p384CombWith u) 4 VG.Impl.Ecdsa.Arm.K none
 
 /-- Where `vg_p384_mul_g` keeps the callee-saved registers: past the numbered slots, as `vg_<curve>_mul`'s. -/
 def mulGSaveP384With (u : Bool) : Nat := (VG.Impl.Ecdsa.Arm.p384With u).sl VG.Impl.Ecdsa.Arm.nslots

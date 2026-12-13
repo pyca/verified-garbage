@@ -1508,7 +1508,7 @@ theorem iEntry_pc (p : BitVec 32 × (Nat → BitVec 32)) :
       rw [e.rd, e.wr]; exact argIn_of rA (by omega_arith) (by decide)
     obtain v₀ := e.args 0 (by decide)
     refine ⟨_, by xrun [e.esp, i₀, v₀, e.esi], ?_⟩
-    obtain bsub : Region.Sub (below p.1 1460) (below p.1 1536) := VG.X86.below_sub (by decide) hc.sp
+    obtain bsub : Region.Sub (below p.1 1464) (below p.1 1536) := VG.X86.below_sub (by decide) hc.sp
     obtain hrd' : s₀.rd = [⟨w64 (p.2 0), 16⟩] := by rw [hrd, a 0 (by decide)]
     obtain hwr' : s₀.wr = [⟨w64 (p.2 1), 256⟩, ⟨w64 (p.2 2), 2560⟩, ⟨argAddr s₀ 0, 12⟩] := by
       rw [hwr, a 1 (by decide), a 2 (by decide)]
@@ -1604,7 +1604,7 @@ theorem iMid_ok {p : BitVec 32 × (Nat → BitVec 32)} (hc : InitPure p) {s₀ s
   have hfit := hc.fc
   have hfw := hc.fw
   have hsp := hc.sp
-  obtain bsub : Region.Sub (below p.1 1460) (below p.1 1536) := VG.X86.below_sub (by decide) hsp
+  obtain bsub : Region.Sub (below p.1 1464) (below p.1 1536) := VG.X86.below_sub (by decide) hsp
   have gf := g.frame
   rw [h.esp] at gf
   have go := g.out

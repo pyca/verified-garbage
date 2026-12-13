@@ -8,15 +8,16 @@ public import VerifiedGarbage.Spec.P384
 /-!
 # P-384 on AArch64, not in Montgomery's form: multiples of the generator
 
-`[k]G` for a secret `k`, by Hamburg's signed comb (`Proof/Weierstrass/HambOne.lean`) of `11` combs of `7` teeth in `5`
-rounds, from its table (`VG_P384_COMB`, `Impl/P384/HComb5Table.lean`), in one accumulator: the digits of
-`B = k + c₀` (`Impl/Weierstrass/AArch64/HambDigits.lean`), by rounds from the top, the accumulator doubled before each
-round but the first, and in each round the combs in the order `ord`, which makes every addition exact. Whether to
-double, and the table, come from the public count of digits left (`dmod`), the table at place `x` of a round being comb
-`ord x`'s (`Impl/Ecdsa/P384/AArch64/Cfg.lean`).
+`[k]G` for a secret `k`, by Hamburg's signed comb (`Proof/Weierstrass/HambOne.lean`) of `7` combs of `7` teeth in `8`
+rounds, from its table (`VG_P384_COMB`, `Impl/P384/HComb8Table.lean`), in one accumulator: the digits of
+`B = k + c₀` (`Impl/Weierstrass/AArch64/HambDigits.lean`'s `progS`: entries and signs alone), by rounds from the top,
+the accumulator doubled before each round but the first, and in each round the combs in the order `ord`, which makes
+every addition exact. Whether to double, and the table, come from the public count of digits left (`dmod`), the table
+at place `x` of a round being comb `ord x`'s (`Impl/Ecdsa/P384/AArch64/Cfg.lean`).
 
-The accumulator is `(X, Y, ZZ, ZZZ)`, the coordinates `X / ZZ` and `Y / ZZZ` with `ZZ^3 = ZZZ^2`, in slots 0 to 3. The
-sum is made in slots 4 to 7, while the next digit's point is selected, and copied back.
+The accumulator is `(X, Y, ZZ, ZZZ)`, the coordinates `X / ZZ` and `Y / ZZZ` with `ZZ^3 = ZZZ^2`, in slots 0 to 3. Each
+mixed addition is one function (`madd`), its operations inline and in place (`maddIP`), their operands and results at
+their slots' addresses (`stepAt`), woven with the selection of the next digit's point.
 -/
 
 @[expose] public section
@@ -24,7 +25,7 @@ sum is made in slots 4 to 7, while the next digit's point is selected, and copie
 namespace VG.Impl.P384.AArch64.Comb
 
 open VG VG.AArch64
-open VG.Impl.Mont.AArch64.P384Field (tl)
+open VG.Impl.Mont.AArch64.P384Field (tl th)
 open VG.Impl.Fe58.AArch64 (cnt next)
 
 /-- Words of the area: the digit's byte and the digits' words. -/
@@ -32,25 +33,25 @@ def DG : Nat := 768
 def DW : Nat := 1024
 
 /-- The comb's shape: combs, teeth, rounds, digits. -/
-def NC : Nat := 11
+def NC : Nat := 7
 def NT : Nat := 7
-def NS : Nat := 5
+def NS : Nat := 8
 def ND : Nat := NC * NS
 
 /-- The order of the combs in a round. -/
-def ord : List Nat := [0, 2, 3, 4, 5, 6, 7, 8, 9, 10, 1]
+def ord : List Nat := [0, 1, 3, 4, 5, 6, 2]
 
 /-- `c₀ = (2^N - 1 - n) / 2`. -/
 def c0 : Nat := (2 ^ (NC * NT * NS) - 1 - Spec.P384.curve.n) / 2
 
 /-- `B = k + c₀` for `k` in slot 10, and the digits' words. -/
 def digits : Prog isa :=
-  Impl.Weierstrass.AArch64.HambDigits.prog [.x1, .x2, .x3, .x4, .x5, .x6, .x7] .x8 .x9 .x10 .x13 .x14 6 480 c0 NC NT NS DW ord
+  Impl.Weierstrass.AArch64.HambDigits.progS [.x1, .x2, .x3, .x4, .x5, .x6, .x7] .x8 .x9 .x10 .x13 .x14 6 480 c0 NC NT NS DW ord
 
-/-- For the count `c` in `x2`, the place in its round of digit `n - c`, `(n - c) mod 11`, in `x16`: the quotient by a
-product and a shift, exact below `57`. -/
+/-- For the count `c` in `x2`, the place in its round of digit `n - c`, `(n - c) mod 7`, in `x16`: the quotient by a
+product and a shift, exact below `59`. -/
 def dmod (n : Nat) : List Instr :=
-  [.movz .x .x16 n 0, .sub .x .x16 .x16 .x2, .movz .x .x17 373 0, .mul .x .x17 .x16 .x17, .lsr .x .x17 .x17 12,
+  [.movz .x .x16 n 0, .sub .x .x16 .x16 .x2, .movz .x .x17 37 0, .mul .x .x17 .x16 .x17, .lsr .x .x17 .x17 8,
    .movz .x .x2 NC 0, .mul .x .x2 .x17 .x2, .sub .x .x16 .x16 .x2]
 
 /-- The next digit's word, by the count in lane 0 of `v30`: its byte in `x3` and `DG`, the entry's number in `x1`, and
@@ -72,33 +73,40 @@ def start : List Instr :=
 
 /-- `x30` kept, and at the next entry. -/
 def enter : List Instr := [.vop (.ins .d2 .v29 0 .x30), .umov .x .x30 .v29 1]
-def leave : List Instr := [.addImm .x .x30 .x30 960, .vop (.ins .d2 .v29 1 .x30), .umov .x .x30 .v29 0]
 
-/-- A step that is also a part of the selection, ten entries. -/
-def stepS (s : Step) : Prog isa :=
-  .seq (.block s.ptrs) (.call (s.k.name ++ "_select") (.block (enter ++ Impl.Weave.weave s.k.body (sel .x30 10) ++ s.k.tail ++ leave)))
+/-- Slot `n`'s address: from `x0` for slots below 10, from `x27 = x0 + 480` for the others, so that every pair of its
+words is in reach of `ldp` and `stp`. -/
+def slotAt (n : Nat) : Reg × Nat := if n < 10 then (.x0, 48 * n) else (.x27, 48 * (n - 10))
 
-def stepsS : List (Bool × Step) → Prog isa
-  | [] => .block []
-  | [(b, s)] => if b then stepS s else step s
-  | (b, s) :: ss => .seq (if b then stepS s else step s) (stepsS ss)
+/-- A step inline, its operands and its result at their slots' addresses. -/
+def stepAt (s : Step) : List Instr :=
+  s.k.bodyAt (slotAt s.a).1 (slotAt s.a).2 (slotAt s.b).1 (slotAt s.b).2 ++
+    if s.k.wide then st2 .x0 (tl ++ th) WIDE else st2 (slotAt s.o).1 tl (slotAt s.o).2
 
-/-- The point in slots 10 and 11 added to the accumulator, into slots 4 to 7. -/
-def maddS : List (Bool × Step) := [
-  (true, ⟨.mul, 12, 10, 2⟩),     -- u = x ZZ
-  (true, ⟨.mul, 13, 11, 3⟩),     -- s = y ZZZ
-  (false, ⟨.sub, 12, 12, 0⟩),    -- h = u - X
-  (false, ⟨.sub, 13, 1, 13⟩),    -- r = Y - s
-  (false, ⟨.sqr, 6, 12, 0⟩),     -- k = h²
-  (true, ⟨.muln, 12, 12, 6⟩),    -- c = -h k
-  (true, ⟨.muln, 5, 0, 6⟩),      -- v = -X k
-  (true, ⟨.mul, 6, 2, 6⟩),       -- ZZ = ZZ k
-  (true, ⟨.muln, 7, 3, 12⟩),     -- ZZZ = -ZZZ c
-  (false, ⟨.sqr2, 4, 13, 5⟩),    -- X = r² + 2 v
-  (false, ⟨.add, 4, 4, 12⟩),     -- X = X + c
-  (false, ⟨.add, 5, 4, 5⟩),      -- t = X + v
-  (false, ⟨.wmul, 8, 1, 12⟩),    -- w = Y c
-  (false, ⟨.mulw, 5, 13, 5⟩)]    -- Y = r t + w
+/-- The point in slots 10 and 11 added to the accumulator, in place. -/
+def maddIP : List Step := [
+  ⟨.mul, 12, 10, 2⟩,     -- u = x ZZ
+  ⟨.mul, 13, 11, 3⟩,     -- s = y ZZZ
+  ⟨.sub, 12, 12, 0⟩,     -- h = u - X
+  ⟨.sub, 13, 1, 13⟩,     -- r = Y - s
+  ⟨.sqr, 6, 12, 0⟩,      -- k = h²
+  ⟨.muln, 12, 12, 6⟩,    -- c = -h k
+  ⟨.muln, 5, 0, 6⟩,      -- v = -X k
+  ⟨.mul, 2, 2, 6⟩,       -- ZZ = ZZ k
+  ⟨.muln, 3, 3, 12⟩,     -- ZZZ = -ZZZ c
+  ⟨.sqr2, 0, 13, 5⟩,     -- X = r² + 2 v
+  ⟨.add, 0, 0, 12⟩,      -- X = X + c
+  ⟨.add, 5, 0, 5⟩,       -- t = X + v
+  ⟨.wmul, 8, 1, 12⟩,     -- w = Y c
+  ⟨.mulw, 1, 13, 5⟩]     -- Y = r t + w
+
+/-- The mixed addition's operations inline. -/
+def maddCode : List Instr := maddIP.flatMap stepAt
+
+/-- The mixed addition, a function, woven with the selection's last 60 entries from `x30`, `x27` at slot 10. -/
+def madd : Prog isa :=
+  .call "vg_p384_comb_madd" (.block (enter ++ [.addImm .x .x27 .x0 480] ++ Impl.Weave.weave maddCode (sel .x30 60) ++
+    [.umov .x .x30 .v29 0]))
 
 /-- The entry selected in slots 10 and 11, negated for a negative digit. -/
 def finish : List Instr :=
@@ -127,16 +135,12 @@ def dbl : List Step := [
   ⟨.add, 6, 0, 4⟩,      -- X - S
   ⟨.mulw, 1, 5, 6⟩]     -- Y = M (S - X) - W Y
 
-/-- The sum, slots 4 to 7, into slots 0 to 3. -/
-def copyAcc : List Instr :=
-  [.addImm .x .x1 .x0 192] ++ (List.range 12).flatMap fun i => [.ldrq .v21 .x1 (16 * i), .strq .v21 .x0 (16 * i)]
-
 /-- The digit's point added, after a doubling at the first position of a round, and the next one's made. -/
 def body : Prog isa :=
   .seq (.block (.umov .x .x2 .v30 0 :: dmod ND)) <|
   .seq (.ite (.zero .x .x16) (steps dbl) (.block [])) <|
-  .seq (.block (hdig ++ start)) <| .seq (stepsS maddS) <|
-  .block (copyAcc ++ finish ++ next)
+  .seq (.block (hdig ++ start)) <| .seq madd <|
+  .block (finish ++ next)
 
 def one : List Instr := [.movz .x .x1 1 0, .movz .x .x2 0 0, at_ PA 2, .stp .x1 .x2 PA 0, .stp .x2 .x2 PA 16, .stp .x2 .x2 PA 32, .stp .x1 .x2 PA 48, .stp .x2 .x2 PA 64, .stp .x2 .x2 PA 80]
 

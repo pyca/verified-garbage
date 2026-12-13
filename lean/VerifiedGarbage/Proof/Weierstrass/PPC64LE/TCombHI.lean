@@ -395,6 +395,124 @@ theorem hentryE_ok (K : TCombCfg) {C : Curve} {P : Point C} {tbl : List (List (N
     simp only [entryW, List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hw ⊢
     rcases hw with (h | h | h) | (h | h) | h <;> simp only [h, true_or, or_true]
 
+/-- `hentryE_ok` for round `i` from `r30 = i + 1` (`hentry30`, `hb ≥ 1`): the entry of comb
+`c = r31` in round `i`, signed, in the ladder's `T`: `[hDig B w st c i]P`. -/
+theorem hentryER_ok (K : TCombCfg) {C : Curve} {P : Point C} {tbl : List (List (Nat × Nat))} {st hb : Nat}
+    (h : HConfigE K C P tbl st hb) (hC : Law C) {s : State} {base T : Addr} {B i c : Nat}
+    (inp : HCurveInputsE K C tbl base T B hb st s) (hi : i < st) (hc : c < K.J)
+    (gc : s.gpr .r31 = BitVec.ofNat 64 c) (g30 : s.gpr .r30 = BitVec.ofNat 64 (i + 1)) (hb1 : 1 ≤ hb)
+    (hd : Region.Disjoint ⟨T, 8 * (tableWords K C tbl).length⟩ ⟨base, 8192⟩) :
+    WP isa (K.hentry30 hb st) s fun t =>
+      Rk fnClob s t ∧ Unch base (ladWx K.L) s.mem t.mem ∧
+      (∀ x ∈ [K.L.R.x, K.L.R.y, K.L.R.z], wordsVal t.mem base x K.L.M.n = wordsVal s.mem base x K.L.M.n) ∧
+      (∀ x ∈ [K.Q.x, K.Q.y, K.Q.z], wordsVal t.mem base x K.L.M.n < C.p) ∧
+      Rep C (tmv C K.L.M.n base t K.Q.x) (tmv C K.L.M.n base t K.Q.y) (tmv C K.L.M.n base t K.Q.z)
+        (zmul (hDig B K.w st c i) P) ∧ tmv C K.L.M.n base t K.Q.z = 1 ∧
+      Unch base (entryW K) s.mem t.mem := by
+  unfold TCombCfg.hentry30
+  obtain hp : 0 < C.p := Nat.pos_of_ne_zero (NeZero.ne C.p)
+  obtain hfit : C.p ≤ 2 ^ (64 * K.L.M.n) := Nat.le_of_lt h.modulus.m_lt
+  obtain hn1 : 1 ≤ K.L.M.n := by
+    refine Nat.pos_of_ne_zero fun e => ?_
+    have := h.modulus.m_lt
+    rw [e] at this
+    have := h.odd
+    omega_arith
+  obtain ⟨hown, lo, hqy, hqz, qap, -, -⟩ := h.layout.nums
+  simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq] at lo qap
+  obtain ⟨⟨rx, -⟩, ⟨ry, -⟩, ⟨rz, -⟩, ⟨qx, hq4⟩, ⟨qy, -⟩, ⟨qz, -⟩, ⟨ng, -⟩, ⟨zr, hz4⟩, -, -⟩ := lo
+  obtain ⟨qrx, qry, qrz, qzr, -⟩ := qap
+  have nowrap := inp.wsr.nowrap
+  have hbE := h.bitsEnd
+  obtain hH15 : K.H + 1 ≤ 2 ^ 15 := by
+    have := h.row
+    have := Nat.le_mul_of_pos_left K.H (show 0 < 16 * K.L.M.n by omega_using [hn1])
+    omega_arith
+  refine WP.seq (WP.mono_syms (hdigitR_ok K inp.wsr.ws inp.wsr.at3 h.w2 h.w9 h.ws15 hi hc hbE hb1 gc g30 inp.bits)
+    fun u ⟨gu, ku, mu⟩ syu => ?_)
+  obtain iu : HCurveInputsE K C tbl base T B hb st u :=
+    h.keep inp hd (ku.rk (rs' := fnClob)) (by decide) (by rw [mu]; exact Unch.refl _ _ _) syu
+  obtain hidx := hIdx_lt B K.w st c i
+  obtain hHd : K.H = 2 ^ (K.w - 1) := rfl
+  refine WP.seq (WP.mono_syms (selectTable_ok K (a := hIdx B K.w st c i + 1) iu.wsr hq4 hz4
+    (by omega_using [hown, qx, hqz, qz]) (by omega_using [hown, zr]) qzr
+    (Nat.lt_of_lt_of_le h.one_lt hfit) iu.zero hn1 h.n18 hH15 h.row
+    (by omega_using [hidx, hHd]) gu (by rw [ku.g]; exact gc) iu.table iu.symbol h.hamb.len h.hamb.lenH hc
+    (by have := h.J15; omega_using [this]) hp hfit hd)
+    fun v ⟨xv, yv, zv, kv, ov⟩ syv => ?_)
+  simp only [Nat.add_one_ne_zero, ↓reduceIte, Nat.add_sub_cancel] at xv yv zv
+  obtain ov3 := unch_three ov.unch
+  obtain ouv : Unch base (ladWx K.L) u.mem v.mem :=
+    ov3.cover fun w hw => h.layout.entry_cover w (List.mem_append_right _ hw)
+  obtain iv : HCurveInputsE K C tbl base T B hb st v := h.keep iu hd kv (by decide) ouv syv
+  obtain ylt : wordsVal v.mem base K.Q.y K.L.M.n < C.p := by rw [yv]; exact Nat.mod_lt _ hp
+  obtain oldR : ∀ x ∈ [K.L.R.x, K.L.R.y, K.L.R.z],
+      wordsVal v.mem base x K.L.M.n = wordsVal s.mem base x K.L.M.n := by
+    intro x hx
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+    obtain lowx : x + 8 * K.L.M.n ≤ own K.L.M.n := by rcases hx with rfl | rfl | rfl <;> with_reducible assumption
+    obtain qx' : x + 8 * K.L.M.n ≤ K.Q.x ∨ K.Q.x + 24 * K.L.M.n ≤ x := by
+      rcases hx with rfl | rfl | rfl <;> with_reducible assumption
+    rw [ov.unch.wordsVal (by simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq]; omega_using [qx'])
+      (by omega_using [hown, lowx]), mu]
+  obtain ⟨mn, mo⟩ := h.layout.neg_own
+  obtain an := h.bitsApart _ mn
+  obtain ao := h.bitsApart _ mo
+  dsimp only at an ao
+  obtain mask : ∀ a, Rk fnClob v a → Unch base [(K.neg, 8 * K.L.M.n), (own K.L.M.n, 64 * K.L.M.n)] v.mem a.mem →
+      WP isa (.block (K.hsignMaskR hb st)) a fun b =>
+        b.gpr .r10 = (if hTop B K.w st c i = true then 0 else BitVec.allOnes 64) ∧ Kp [.r4, .r6, .r10] a b ∧
+          b.mem = a.mem := by
+    intro a ka ma
+    obtain wa := iv.wsr.of_rk ka
+    refine WP.mono (hsignMaskR_ok K wa.ws wa.at3 (by have := h.w2; omega_using [this]) h.ws15 hi hc
+      hbE hb1 (by rw [ka.g, kv.g, ku.g]; exact gc) (by rw [ka.g, kv.g, ku.g]; exact g30) fun q hq => ?_)
+      fun t ⟨v', k', m'⟩ => ⟨v', k'.mono (by decide), m'⟩
+    rw [ma.byte (fun w hw' => by
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hw'
+        rcases hw' with rfl | rfl
+        · rcases an with e | e
+          · exact .inl (by omega_using [e, hq])
+          · exact .inr (by omega_using [e])
+        · rcases ao with e | e
+          · exact .inl (by omega_using [e, hq])
+          · exact .inr (by omega_using [e])) (by omega_using [hbE, hq]), iv.bits q hq]
+  refine WP.mono (negateI_ok K (hTop B K.w st c i = true) h.layout iv.wsr h.fieldM h.fieldK h.modulus iv.zero ylt
+    mask) fun t ⟨kt, ot, rt, xt, yt, zt⟩ => ?_
+  refine ⟨((ku.rk (rs' := fnClob)).trans ((kv.mono (by decide)).trans kt)), ?_,
+    fun x hx => (rt x hx).trans (oldR x hx), ?_, ?_, ?_, ?_⟩
+  · have ou : Unch base (ladWx K.L) s.mem u.mem := by rw [mu]; exact Unch.refl _ _ _
+    exact (ou.trans (ouv.trans (ot.cover fun w hw => h.layout.entry_cover w
+      (List.mem_append_left _ hw)))).cover fun w hw' => ⟨w, by
+        simpa only [List.mem_append, or_self] using hw', Nat.le_refl _, Nat.le_refl _⟩
+  · simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
+    rw [xt, yt, zt, xv, zv]
+    refine ⟨Nat.mod_lt _ hp, ?_, h.one_lt⟩
+    split
+    · exact ylt
+    · exact Nat.mod_lt _ hp
+  · obtain hR : Rep C (toM C.p (2 ^ (64 * K.L.M.n)) (wordsVal v.mem base K.Q.x K.L.M.n))
+        (toM C.p (2 ^ (64 * K.L.M.n)) (wordsVal v.mem base K.Q.y K.L.M.n))
+        (toM C.p (2 ^ (64 * K.L.M.n)) (wordsVal v.mem base K.Q.z K.L.M.n))
+        (ptN C (combAt tbl c (hIdx B K.w st c i))) := by
+      rw [xv, yv, zv, toM_mont h.unit, toM_mont h.unit, h.one]
+      exact rep_affine' hC _ _
+    show Rep C (toM _ _ _) (toM _ _ _) (toM _ _ _) _
+    rw [xt, yt, zt, hDig_pt h.hamb (by have := h.w2; omega_using [this]) hc]
+    cases ht : hTop B K.w st c i
+    · simp only [Bool.false_eq_true, ↓reduceIte]
+      rw [toM_negY ylt]
+      exact Rep.negY hR
+    · simp only [↓reduceIte]
+      exact hR
+  · show toM _ _ _ = _
+    rw [zt, zv]
+    exact h.one
+  · rw [← mu]
+    refine (ov3.trans ot).cover fun w hw => ⟨w, ?_, Nat.le_refl _, Nat.le_refl _⟩
+    simp only [entryW, List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hw ⊢
+    rcases hw with (h | h | h) | (h | h) | h <;> simp only [h, true_or, or_true]
+
 /-- `hentryE_ok` under `HConfigI`. -/
 theorem hentryI_ok (K : TCombCfg) {C : Curve} {P : Point C} {tbl : List (List (Nat × Nat))} {st hb bAt : Nat}
     (h : HConfigI K C P tbl st hb bAt) (hC : Law C) {s : State} {base T : Addr} {B i c : Nat}

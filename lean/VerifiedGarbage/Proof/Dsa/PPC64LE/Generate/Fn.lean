@@ -22,7 +22,6 @@ public import VerifiedGarbage.Proof.Dsa.PPC64LE.DeriveChecked.Fn
 import VerifiedGarbage.Proof.Framework.PPC64LE.Call
 import VerifiedGarbage.Proof.Framework.Covers
 import VerifiedGarbage.Proof.Dsa.RandomEncoding
-public import VerifiedGarbage.Proof.Dsa.PPC64LE.Random.Q
 public import VerifiedGarbage.Proof.Dsa.PPC64LE.Params.Front
 import VerifiedGarbage.Proof.Dsa.PPC64LE.Params.Fn
 public import VerifiedGarbage.Proof.Dsa.PPC64LE.Random.Env

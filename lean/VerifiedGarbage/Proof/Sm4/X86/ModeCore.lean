@@ -124,8 +124,8 @@ theorem crypt_nosp : NoSp cryptPrepared := by
 theorem prepare_stack : stackUse prepareKeys = 0 := by
   simp [prepareKeys, keys, encKeys, decKeys, keyLoop, stackUse]
 
-theorem crypt_stack : stackUse cryptPrepared = 0 := by
-  simp [cryptPrepared, crypt8, rounds, stackUse]
+theorem crypt_stack : stackUse cryptPrepared = 4 := by
+  simp [cryptPrepared, crypt8, rounds, roundsBody, rounds4P, roundP, sboxFn, stackUse]
 
 theorem toNat_wsWords : (BitVec.ofNat 32 wsWords).toNat = 179 := by decide
 
@@ -380,15 +380,23 @@ theorem crypt_wp (d : Dir) {s : State} {B : BitVec 32} {k : Spec.Sm4.Schedule} (
       exact (s12.sub_right (Region.sub_prefix (by rw [slots_eq]; decide))).symm
   refine WP.seq ?_
   refine VG.Proof.Rc2.X86.Cbc.callWithGpr (c := cryptPrepared) (k := cryptX86) crypt_correct crypt_nosp
-    (by decide) hrs (by rw [crypt_stack, esp₃]; show 12 ≤ _; omega_arith)
+    (by decide) hrs (by rw [crypt_stack, esp₃]; show 16 ≤ _; omega_arith)
     (rd := [⟨argAddr sE 0, 8⟩]) (wr := [⟨B.setWidth 64, 179 * 8⟩]) ⟨?_, ?_, ?_⟩ ?_
   · change cryptX86.pre (sE.withRegions _ _)
     simp only [cryptX86, State.withRegions_rd, State.withRegions_wr, State.withRegions_gpr, State.withRegions_mem,
       arg_withRegions, argAddr_withRegions, a0, a1, eA, eSp, toNat_wsWords]
-    refine ⟨trivial, trivial, (sW.sub_left b8).sub_right wsSub, (sW.sub_left r4).sub_right wsSub, by omega_arith, ?_,
-      by rw [size_eq, slots_eq], k, specDirX86 d, hHE⟩
-    rw [sub_toNat (by omega_arith)]
-    omega_arith
+    obtain s4 : Region.Sub (below (s.gpr .esp - BitVec.ofNat 32 12) 4) (stkRegion (s.gpr .esp) 20) := by
+      show Region.Sub ⟨(s.gpr .esp - BitVec.ofNat 32 12 - BitVec.ofNat 32 4).setWidth 64, 4⟩ _
+      rw [show s.gpr .esp - BitVec.ofNat 32 12 - BitVec.ofNat 32 4 = s.gpr .esp - BitVec.ofNat 32 16 by
+        rw [BitVec.sub_sub]; rfl]
+      exact fun x hx => below_sub (sp := s.gpr .esp) (a := 16) (b := 20) (by decide) hst' x
+        (Region.sub_prefix (len' := 16) (by decide) x hx)
+    refine ⟨trivial, trivial, (sW.sub_left b8).sub_right wsSub, (sW.sub_left r4).sub_right wsSub,
+      (sW.sub_left s4).sub_right wsSub, by omega_arith, ?_, ?_, by rw [size_eq, slots_eq], k, specDirX86 d, hHE⟩
+    · rw [sub_toNat (by omega_arith)]
+      omega_arith
+    · rw [sub_toNat (by omega_arith)]
+      omega_arith
   · refine Covers.cons (Covers.of_mem fun r hr => ?_) (Covers.cons (Covers.of_forall fun r hr => ?_) Covers.nil)
     · rw [List.mem_singleton] at hr; subst hr
       refine List.mem_append_right _ ?_
@@ -410,17 +418,19 @@ theorem crypt_wp (d : Dir) {s : State} {B : BitVec 32} {k : Spec.Sm4.Schedule} (
     obtain ⟨hE', hK⟩ := post
     obtain hE := hE' k (specDirX86 d) hHE
     rw [esp₃, m₃, crypt_stack] at frame
-    have frame' : Frame [⟨B.setWidth 64, 179 * 8⟩, stkRegion (s.gpr .esp) 12] s.mem s'.mem := frame
+    have frame' : Frame [⟨B.setWidth 64, 179 * 8⟩, stkRegion (s.gpr .esp) 16] s.mem s'.mem := frame
+    obtain s16 : Region.Disjoint (stkRegion (s.gpr .esp) 16) ⟨B.setWidth 64, 4 * 368⟩ :=
+      sW.sub_left (below_sub (by decide) hst')
     obtain edi' : s'.gpr .edi = B := (cs .edi (by decide)).trans edi₃
     obtain esp' : s'.gpr .esp = s.gpr .esp := (cs .esp (by decide)).trans esp₃
     obtain outSlot : ∀ o, 179 * 8 ≤ o → o + 4 ≤ 4 * 368 →
-        ∀ r ∈ [(⟨B.setWidth 64, 179 * 8⟩ : Region), stkRegion (s.gpr .esp) 12],
+        ∀ r ∈ [(⟨B.setWidth 64, 179 * 8⟩ : Region), stkRegion (s.gpr .esp) 16],
           Region.Disjoint ⟨addr B o, 4⟩ r := fun o h₁ h₂ r hr => by
       rw [addr_eq (by omega_arith)]
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl
       · exact VG.Offset.disjoint_base _ (by omega_arith) (by omega_arith)
-      · exact (s12.sub_right (VG.Offset.sub_base _ (by omega_arith))).symm
+      · exact (s16.sub_right (VG.Offset.sub_base _ (by omega_arith))).symm
     obtain keepD : s'.mem.readW (addr B (4 * modeDSlot)) 32 = s.mem.readW (addr B (4 * modeDSlot)) 32 :=
       frame'.readW (Region.contains_self _ _) (outSlot _ (by rw [modeDSlot_eq]; omega_arith)
         (by rw [modeDSlot_eq]; omega_arith)) (by decide)
@@ -451,7 +461,7 @@ theorem crypt_wp (d : Dir) {s : State} {B : BitVec 32} {k : Spec.Sm4.Schedule} (
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl
       · exact ⟨_, List.mem_cons_self, Region.sub_prefix (by simp only [dirCore, slots_eq]; omega_arith)⟩
-      · exact ⟨_, List.mem_cons_of_mem _ List.mem_cons_self, below_sub (by show 12 ≤ 20; decide) hst'⟩
+      · exact ⟨_, List.mem_cons_of_mem _ List.mem_cons_self, below_sub (by show 16 ≤ 20; decide) hst'⟩
     · have hj' : j < 8 := hj
       obtain ha : blkAddr (dirCore d) B j = B.setWidth 64 + BitVec.ofNat 64 layout.buf + BitVec.ofNat 64 (16 * j) := by
         simp only [blkAddr, slotA, dirCore, layout, VG.Offset.add_add]

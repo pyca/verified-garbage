@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.RsaPkcs1Enc.X86_64.EncCall
 public import VerifiedGarbage.Proof.RsaPkcs1Enc.RandomPublic
 public import VerifiedGarbage.Impl.RsaPkcs1Enc.X86_64.Random
 public import VerifiedGarbage.Proof.RsaPkcs1Enc.X86_64.EncFrame
@@ -9,7 +10,6 @@ public import VerifiedGarbage.Proof.RsaPkcs1Enc.Contract
 public import VerifiedGarbage.Proof.RsaPkcs1Enc.X86_64.PcCT
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Omega
-import VerifiedGarbage.Proof.RsaPkcs1Enc.X86_64.EncEM
 import VerifiedGarbage.Proof.Bignum.X86_64.Loop
 import VerifiedGarbage.Proof.Framework.WriteBytes
 import VerifiedGarbage.Proof.Framework.X86_64.CallSp

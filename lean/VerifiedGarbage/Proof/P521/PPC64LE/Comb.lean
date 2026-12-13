@@ -97,7 +97,7 @@ theorem comb_words_length : p521CombWords.length = 25344 := by
   unfold p521CombWords
   rw [tcombWords_length (H := 32) (J := 44) (by rfl) (by decide)]
 
-theorem comb_writes_cover : ∀ w ∈ slW p521 [PT] ++ (p521.gAt, 16) :: (hPrepWf p521 ++ [(p521.hbW, 64 * (p521.n + 1))] ++
+theorem comb_writes_cover : ∀ w ∈ slW p521 [PT] ++ (p521.gAt, 24) :: (hPrepWf p521 ++ [(p521.hbW, 64 * (p521.n + 1))] ++
     ladWx p521Comb.L ++ slW p521 [RY]),
     ∃ v ∈ ladWp (ladderAt p521 GX GY) ++ genX p521, v.1 ≤ w.1 ∧ w.1 + w.2 ≤ v.1 + v.2 := by decide
 

@@ -36,7 +36,8 @@ schedule `vg_seed_expand_key` stores. A round has the right half `R0`,
 left half, adds its keys, read through `kr`, the pointer of the keys of its
 turn, computes F, and adds the left half from where the round before left
 it. Two rounds are a turn of the loop. Every store is at a fixed place of
-the scratch buffer, through `sb`.
+the scratch buffer, through `sb`. The modes call `crypt` as one internal
+function (`cryptCall`), whose code reads nothing through `esp`.
 
 The code is `aes` and `ssse3` code: its dispatcher runs it only where the
 CPU has both.
@@ -199,9 +200,18 @@ three spare slots, the block, the four places of the state's
 halves, and the places of the 32 round keys. -/
 def slots : Nat := 152
 
+/-- Before the call, the table's address and the mask, as `crypt` begins:
+so that each mode's code carries the table of constants it names. -/
+def cryptPre : List Instr := [.mov tbr (.mem (at_ sb 0)), tb m0 oM0]
+
+/-- The call of `crypt`: one internal function, `vg_seed_crypt1_aesni`,
+which every mode calls, after `cryptPre`. Its return address takes the four
+bytes below `esp`, the core's `stack`. -/
+def cryptCall : Prog isa := .seq (.block cryptPre) (.call "vg_seed_crypt1_aesni" crypt)
+
 /-- The modes' core: one block at a time. -/
 def core : Core :=
-  { prepare := prepare, crypt := crypt, slots := slots, total := slots + 10, buf := 4, G := 1, bw := 4,
+  { prepare := prepare, crypt := cryptCall, slots := slots, total := slots + 10, buf := 4, G := 1, bw := 4,
     stack := 4, ka := 1 }
 
 end VG.Impl.Seed.X86.AesNi

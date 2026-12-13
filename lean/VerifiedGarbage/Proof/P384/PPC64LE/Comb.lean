@@ -98,7 +98,7 @@ theorem comb_words_length : p384CombWords.length = 12288 := by
   unfold p384CombWords
   rw [tcombWords_length (H := 32) (J := 32) (by rfl) (by decide)]
 
-theorem comb_writes_cover : ∀ w ∈ slW p384 [XM] ++ (p384.gAt, 16) :: (hPrepWf p384 ++
+theorem comb_writes_cover : ∀ w ∈ slW p384 [XM] ++ (p384.gAt, 24) :: (hPrepWf p384 ++
     [(p384.hbW, 64 * (p384.n + 1))] ++ ladWx p384Comb.L ++ slW p384 [RY] ++
     slW p384 [DX, ACC, TX, TY, TZ, RX, RY, RZ]),
     ∃ v ∈ ladWp (ladderAt p384 GX GY) ++ genX p384, v.1 ≤ w.1 ∧ w.1 + w.2 ≤ v.1 + v.2 := by decide

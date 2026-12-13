@@ -1,11 +1,11 @@
 module
 
+public import VerifiedGarbage.Proof.MlKem.AArch64.KgA
 public import VerifiedGarbage.Proof.MlKem.AArch64.Hybrid.Matrix
 public import VerifiedGarbage.Proof.MlKem.AArch64.Optimized.TableApart
 import VerifiedGarbage.Proof.Framework.AArch64.Syms
 import VerifiedGarbage.Proof.Framework.Offset
 public import VerifiedGarbage.Proof.MlKem.AArch64.KemCommon
-public import VerifiedGarbage.Proof.MlKem.AArch64.Paired.Last
 public import VerifiedGarbage.Proof.MlKem.AArch64.Hybrid.Correct
 public import VerifiedGarbage.Proof.MlKem.AArch64.Optimized.DotSpec
 public import VerifiedGarbage.Impl.MlKem.AArch64.Kem16
@@ -39,7 +39,6 @@ public import VerifiedGarbage.Proof.MlKem.AArch64.Optimized.KemMatrixCall
 public import VerifiedGarbage.Proof.MlKem.AArch64.Paired.LastStart
 public import VerifiedGarbage.Proof.MlKem.AArch64.Paired.Resume
 public import VerifiedGarbage.Proof.MlKem.AArch64.Paired.FastFinish
-public import VerifiedGarbage.Proof.MlKem.AArch64.KgCommon
 
 /-! ### `MlKem.AArch64.Optimized.KeyGenMatrixLast`, which this module and modules that import it used -/
 

@@ -8,17 +8,17 @@ vg_p384_comb_point:
 	umov x2, v30.d[0]
 	lsl x3, x2, #3
 	sub x3, x0, x3
-	add x3, x3, #1472
+	add x3, x3, #1480
 	ldr x3, [x3, #0]
 	and x1, x3, #0x3f
 	and x3, x3, #0xff
 	str x3, [x0, #768]
-	movz x16, #56, lsl #0
+	movz x16, #57, lsl #0
 	sub x16, x16, x2
-	movz x17, #373, lsl #0
+	movz x17, #37, lsl #0
 	mul x17, x16, x17
-	lsr x17, x17, #12
-	movz x2, #11, lsl #0
+	lsr x17, x17, #8
+	movz x2, #7, lsl #0
 	mul x2, x17, x2
 	sub x16, x16, x2
 	movz x2, #6144, lsl #0

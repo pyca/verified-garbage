@@ -1482,6 +1482,18 @@ pub(crate) mod vg_ed25519_public_key_expanded;
 pub(crate) mod vg_ed25519_public_key_expanded_umaal;
 
 #[rustfmt::skip]
+#[path = "internal/vg_ed25519_r16_copy_q.rs"]
+pub(crate) mod vg_ed25519_r16_copy_q;
+
+#[rustfmt::skip]
+#[path = "internal/vg_ed25519_r16_double_t.rs"]
+pub(crate) mod vg_ed25519_r16_double_t;
+
+#[rustfmt::skip]
+#[path = "internal/vg_ed25519_r16_double_t_umaal.rs"]
+pub(crate) mod vg_ed25519_r16_double_t_umaal;
+
+#[rustfmt::skip]
 #[path = "internal/vg_ed25519_r16_point_add.rs"]
 pub(crate) mod vg_ed25519_r16_point_add;
 

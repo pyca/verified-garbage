@@ -119,14 +119,19 @@ def window : Prog isa :=
   .seq (montOp 6 6 6) (.seq (montOp 6 6 6) (.seq (montOp 6 6 6) (.seq (montOp 6 6 6)
     (.seq (.block [.lsr .d .r18 .r24 60]) (.seq select (.seq (montOp 6 6 5) (.block [.lsl .r24 .r24 4])))))))
 
-/-- The two windows of the byte at `r30`, `r30` advanced. -/
-def byteWin : Prog isa :=
-  .seq (.block [.lbz .r24 .r30 0, .lsl .r24 .r24 56, .addi .r30 .r30 1]) (.seq window window)
+/-- The window of the next nibble of `d`, `r31` the nibbles left: at an even
+`r31` (a byte's high nibble) first the byte at `r30` into the top of `r24`,
+`r30` advanced; at an odd one, `r24` already holds the low nibble at its top. -/
+def nibWin : Prog isa :=
+  .seq (.block [.li .r3 1, .logic .and .r3 .r31 .r3])
+    (.seq (.ite (.zero .d .r3) (.block [.lbz .r24 .r30 0, .lsl .r24 .r24 56, .addi .r30 .r30 1]) (.block []))
+      window)
 
-/-- `x^d mod m` into array 4, for `d`'s `r31` bytes at `r30`: the table, the
-windows of every byte, then out of Montgomery form. -/
+/-- `x^d mod m` into array 4, for `d`'s `r31` bytes at `r30`: the table, a
+window for each of the `2 r31` nibbles, then out of Montgomery form. -/
 def powWin : Prog isa :=
-  .seq table (.seq (.loop (.seq byteWin (.block [.subi .r31 .r31 1])) (.nonzero .d .r31)) (montOp 4 6 7))
+  .seq table (.seq (.block [.add .r31 .r31 .r31])
+    (.seq (.loop (.seq nibWin (.block [.subi .r31 .r31 1])) (.nonzero .d .r31)) (montOp 4 6 7)))
 
 /-- `powWin` as the function `name`, which a call enters with `r11` and `r12`
 changed: it computes them again, `2 w` from the arrays' size `r29 = 8 (w + 2)`

@@ -30,45 +30,7 @@ vg_cast5_expand_key:
 	movq xmm0, r9
 	movq xmm4, rax
 	punpcklqdq xmm0, xmm4
-	lea r10, {VG_CAST5_S5678}
-	mov r11d, 64
-	pxor xmm1, xmm1
-	pxor xmm2, xmm2
-	pcmpeqd xmm3, xmm3
-	psrld xmm3, 31
-	movdqa xmm4, xmm0
-	pand xmm4, xmm3
-	pxor xmm6, xmm6
-	psubd xmm6, xmm4
-	movdqa xmm4, xmm0
-	psrld xmm4, 1
-	pand xmm4, xmm3
-	pxor xmm7, xmm7
-	psubd xmm7, xmm4
-	movdqa xmm8, xmm0
-	psrld xmm8, 2
-22:
-	movdqu xmm4, XMMWORD PTR [r10]
-	movdqu xmm5, XMMWORD PTR [r10+16]
-	pxor xmm5, xmm4
-	pand xmm5, xmm6
-	pxor xmm4, xmm5
-	movdqu xmm9, XMMWORD PTR [r10+32]
-	movdqu xmm5, XMMWORD PTR [r10+48]
-	pxor xmm5, xmm9
-	pand xmm5, xmm6
-	pxor xmm9, xmm5
-	pxor xmm9, xmm4
-	pand xmm9, xmm7
-	pxor xmm4, xmm9
-	movdqa xmm5, xmm8
-	pcmpeqd xmm5, xmm2
-	pand xmm4, xmm5
-	por xmm1, xmm4
-	paddd xmm2, xmm3
-	add r10, 64
-	sub r11, 1
-	jne 22b
+	call {vg_cast5_scan5678}
 	movdqu XMMWORD PTR [rcx+48], xmm1
 	movzx r9d, BYTE PTR [rcx+30]
 	movzx eax, BYTE PTR [rcx+28]
@@ -81,45 +43,7 @@ vg_cast5_expand_key:
 	movq xmm0, r9
 	movq xmm4, rax
 	punpcklqdq xmm0, xmm4
-	lea r10, {VG_CAST5_S5678}
-	mov r11d, 64
-	pxor xmm1, xmm1
-	pxor xmm2, xmm2
-	pcmpeqd xmm3, xmm3
-	psrld xmm3, 31
-	movdqa xmm4, xmm0
-	pand xmm4, xmm3
-	pxor xmm6, xmm6
-	psubd xmm6, xmm4
-	movdqa xmm4, xmm0
-	psrld xmm4, 1
-	pand xmm4, xmm3
-	pxor xmm7, xmm7
-	psubd xmm7, xmm4
-	movdqa xmm8, xmm0
-	psrld xmm8, 2
-23:
-	movdqu xmm4, XMMWORD PTR [r10]
-	movdqu xmm5, XMMWORD PTR [r10+16]
-	pxor xmm5, xmm4
-	pand xmm5, xmm6
-	pxor xmm4, xmm5
-	movdqu xmm9, XMMWORD PTR [r10+32]
-	movdqu xmm5, XMMWORD PTR [r10+48]
-	pxor xmm5, xmm9
-	pand xmm5, xmm6
-	pxor xmm9, xmm5
-	pxor xmm9, xmm4
-	pand xmm9, xmm7
-	pxor xmm4, xmm9
-	movdqa xmm5, xmm8
-	pcmpeqd xmm5, xmm2
-	pand xmm4, xmm5
-	por xmm1, xmm4
-	paddd xmm2, xmm3
-	add r10, 64
-	sub r11, 1
-	jne 23b
+	call {vg_cast5_scan5678}
 	movdqu XMMWORD PTR [rcx], xmm1
 	mov eax, DWORD PTR [rcx]
 	xor eax, DWORD PTR [rcx+4]
@@ -142,45 +66,7 @@ vg_cast5_expand_key:
 	movq xmm0, r9
 	movq xmm4, rax
 	punpcklqdq xmm0, xmm4
-	lea r10, {VG_CAST5_S5678}
-	mov r11d, 64
-	pxor xmm1, xmm1
-	pxor xmm2, xmm2
-	pcmpeqd xmm3, xmm3
-	psrld xmm3, 31
-	movdqa xmm4, xmm0
-	pand xmm4, xmm3
-	pxor xmm6, xmm6
-	psubd xmm6, xmm4
-	movdqa xmm4, xmm0
-	psrld xmm4, 1
-	pand xmm4, xmm3
-	pxor xmm7, xmm7
-	psubd xmm7, xmm4
-	movdqa xmm8, xmm0
-	psrld xmm8, 2
-24:
-	movdqu xmm4, XMMWORD PTR [r10]
-	movdqu xmm5, XMMWORD PTR [r10+16]
-	pxor xmm5, xmm4
-	pand xmm5, xmm6
-	pxor xmm4, xmm5
-	movdqu xmm9, XMMWORD PTR [r10+32]
-	movdqu xmm5, XMMWORD PTR [r10+48]
-	pxor xmm5, xmm9
-	pand xmm5, xmm6
-	pxor xmm9, xmm5
-	pxor xmm9, xmm4
-	pand xmm9, xmm7
-	pxor xmm4, xmm9
-	movdqa xmm5, xmm8
-	pcmpeqd xmm5, xmm2
-	pand xmm4, xmm5
-	por xmm1, xmm4
-	paddd xmm2, xmm3
-	add r10, 64
-	sub r11, 1
-	jne 24b
+	call {vg_cast5_scan5678}
 	movdqu XMMWORD PTR [rcx], xmm1
 	mov eax, DWORD PTR [rcx]
 	xor eax, DWORD PTR [rcx+4]
@@ -203,45 +89,7 @@ vg_cast5_expand_key:
 	movq xmm0, r9
 	movq xmm4, rax
 	punpcklqdq xmm0, xmm4
-	lea r10, {VG_CAST5_S5678}
-	mov r11d, 64
-	pxor xmm1, xmm1
-	pxor xmm2, xmm2
-	pcmpeqd xmm3, xmm3
-	psrld xmm3, 31
-	movdqa xmm4, xmm0
-	pand xmm4, xmm3
-	pxor xmm6, xmm6
-	psubd xmm6, xmm4
-	movdqa xmm4, xmm0
-	psrld xmm4, 1
-	pand xmm4, xmm3
-	pxor xmm7, xmm7
-	psubd xmm7, xmm4
-	movdqa xmm8, xmm0
-	psrld xmm8, 2
-25:
-	movdqu xmm4, XMMWORD PTR [r10]
-	movdqu xmm5, XMMWORD PTR [r10+16]
-	pxor xmm5, xmm4
-	pand xmm5, xmm6
-	pxor xmm4, xmm5
-	movdqu xmm9, XMMWORD PTR [r10+32]
-	movdqu xmm5, XMMWORD PTR [r10+48]
-	pxor xmm5, xmm9
-	pand xmm5, xmm6
-	pxor xmm9, xmm5
-	pxor xmm9, xmm4
-	pand xmm9, xmm7
-	pxor xmm4, xmm9
-	movdqa xmm5, xmm8
-	pcmpeqd xmm5, xmm2
-	pand xmm4, xmm5
-	por xmm1, xmm4
-	paddd xmm2, xmm3
-	add r10, 64
-	sub r11, 1
-	jne 25b
+	call {vg_cast5_scan5678}
 	movdqu XMMWORD PTR [rcx], xmm1
 	mov eax, DWORD PTR [rcx]
 	xor eax, DWORD PTR [rcx+4]
@@ -264,45 +112,7 @@ vg_cast5_expand_key:
 	movq xmm0, r9
 	movq xmm4, rax
 	punpcklqdq xmm0, xmm4
-	lea r10, {VG_CAST5_S5678}
-	mov r11d, 64
-	pxor xmm1, xmm1
-	pxor xmm2, xmm2
-	pcmpeqd xmm3, xmm3
-	psrld xmm3, 31
-	movdqa xmm4, xmm0
-	pand xmm4, xmm3
-	pxor xmm6, xmm6
-	psubd xmm6, xmm4
-	movdqa xmm4, xmm0
-	psrld xmm4, 1
-	pand xmm4, xmm3
-	pxor xmm7, xmm7
-	psubd xmm7, xmm4
-	movdqa xmm8, xmm0
-	psrld xmm8, 2
-26:
-	movdqu xmm4, XMMWORD PTR [r10]
-	movdqu xmm5, XMMWORD PTR [r10+16]
-	pxor xmm5, xmm4
-	pand xmm5, xmm6
-	pxor xmm4, xmm5
-	movdqu xmm9, XMMWORD PTR [r10+32]
-	movdqu xmm5, XMMWORD PTR [r10+48]
-	pxor xmm5, xmm9
-	pand xmm5, xmm6
-	pxor xmm9, xmm5
-	pxor xmm9, xmm4
-	pand xmm9, xmm7
-	pxor xmm4, xmm9
-	movdqa xmm5, xmm8
-	pcmpeqd xmm5, xmm2
-	pand xmm4, xmm5
-	por xmm1, xmm4
-	paddd xmm2, xmm3
-	add r10, 64
-	sub r11, 1
-	jne 26b
+	call {vg_cast5_scan5678}
 	movdqu XMMWORD PTR [rcx], xmm1
 	mov eax, DWORD PTR [rcx]
 	xor eax, DWORD PTR [rcx+4]
@@ -325,45 +135,7 @@ vg_cast5_expand_key:
 	movq xmm0, r9
 	movq xmm4, rax
 	punpcklqdq xmm0, xmm4
-	lea r10, {VG_CAST5_S5678}
-	mov r11d, 64
-	pxor xmm1, xmm1
-	pxor xmm2, xmm2
-	pcmpeqd xmm3, xmm3
-	psrld xmm3, 31
-	movdqa xmm4, xmm0
-	pand xmm4, xmm3
-	pxor xmm6, xmm6
-	psubd xmm6, xmm4
-	movdqa xmm4, xmm0
-	psrld xmm4, 1
-	pand xmm4, xmm3
-	pxor xmm7, xmm7
-	psubd xmm7, xmm4
-	movdqa xmm8, xmm0
-	psrld xmm8, 2
-27:
-	movdqu xmm4, XMMWORD PTR [r10]
-	movdqu xmm5, XMMWORD PTR [r10+16]
-	pxor xmm5, xmm4
-	pand xmm5, xmm6
-	pxor xmm4, xmm5
-	movdqu xmm9, XMMWORD PTR [r10+32]
-	movdqu xmm5, XMMWORD PTR [r10+48]
-	pxor xmm5, xmm9
-	pand xmm5, xmm6
-	pxor xmm9, xmm5
-	pxor xmm9, xmm4
-	pand xmm9, xmm7
-	pxor xmm4, xmm9
-	movdqa xmm5, xmm8
-	pcmpeqd xmm5, xmm2
-	pand xmm4, xmm5
-	por xmm1, xmm4
-	paddd xmm2, xmm3
-	add r10, 64
-	sub r11, 1
-	jne 27b
+	call {vg_cast5_scan5678}
 	movdqu XMMWORD PTR [rcx+48], xmm1
 	movzx r9d, BYTE PTR [rcx+38]
 	movzx eax, BYTE PTR [rcx+39]
@@ -376,45 +148,7 @@ vg_cast5_expand_key:
 	movq xmm0, r9
 	movq xmm4, rax
 	punpcklqdq xmm0, xmm4
-	lea r10, {VG_CAST5_S5678}
-	mov r11d, 64
-	pxor xmm1, xmm1
-	pxor xmm2, xmm2
-	pcmpeqd xmm3, xmm3
-	psrld xmm3, 31
-	movdqa xmm4, xmm0
-	pand xmm4, xmm3
-	pxor xmm6, xmm6
-	psubd xmm6, xmm4
-	movdqa xmm4, xmm0
-	psrld xmm4, 1
-	pand xmm4, xmm3
-	pxor xmm7, xmm7
-	psubd xmm7, xmm4
-	movdqa xmm8, xmm0
-	psrld xmm8, 2
-28:
-	movdqu xmm4, XMMWORD PTR [r10]
-	movdqu xmm5, XMMWORD PTR [r10+16]
-	pxor xmm5, xmm4
-	pand xmm5, xmm6
-	pxor xmm4, xmm5
-	movdqu xmm9, XMMWORD PTR [r10+32]
-	movdqu xmm5, XMMWORD PTR [r10+48]
-	pxor xmm5, xmm9
-	pand xmm5, xmm6
-	pxor xmm9, xmm5
-	pxor xmm9, xmm4
-	pand xmm9, xmm7
-	pxor xmm4, xmm9
-	movdqa xmm5, xmm8
-	pcmpeqd xmm5, xmm2
-	pand xmm4, xmm5
-	por xmm1, xmm4
-	paddd xmm2, xmm3
-	add r10, 64
-	sub r11, 1
-	jne 28b
+	call {vg_cast5_scan5678}
 	movdqu XMMWORD PTR [rcx], xmm1
 	mov eax, DWORD PTR [rcx]
 	xor eax, DWORD PTR [rcx+4]
@@ -433,45 +167,7 @@ vg_cast5_expand_key:
 	movq xmm0, r9
 	movq xmm4, rax
 	punpcklqdq xmm0, xmm4
-	lea r10, {VG_CAST5_S5678}
-	mov r11d, 64
-	pxor xmm1, xmm1
-	pxor xmm2, xmm2
-	pcmpeqd xmm3, xmm3
-	psrld xmm3, 31
-	movdqa xmm4, xmm0
-	pand xmm4, xmm3
-	pxor xmm6, xmm6
-	psubd xmm6, xmm4
-	movdqa xmm4, xmm0
-	psrld xmm4, 1
-	pand xmm4, xmm3
-	pxor xmm7, xmm7
-	psubd xmm7, xmm4
-	movdqa xmm8, xmm0
-	psrld xmm8, 2
-29:
-	movdqu xmm4, XMMWORD PTR [r10]
-	movdqu xmm5, XMMWORD PTR [r10+16]
-	pxor xmm5, xmm4
-	pand xmm5, xmm6
-	pxor xmm4, xmm5
-	movdqu xmm9, XMMWORD PTR [r10+32]
-	movdqu xmm5, XMMWORD PTR [r10+48]
-	pxor xmm5, xmm9
-	pand xmm5, xmm6
-	pxor xmm9, xmm5
-	pxor xmm9, xmm4
-	pand xmm9, xmm7
-	pxor xmm4, xmm9
-	movdqa xmm5, xmm8
-	pcmpeqd xmm5, xmm2
-	pand xmm4, xmm5
-	por xmm1, xmm4
-	paddd xmm2, xmm3
-	add r10, 64
-	sub r11, 1
-	jne 29b
+	call {vg_cast5_scan5678}
 	movdqu XMMWORD PTR [rcx], xmm1
 	mov eax, DWORD PTR [rcx]
 	xor eax, DWORD PTR [rcx+4]
@@ -490,45 +186,7 @@ vg_cast5_expand_key:
 	movq xmm0, r9
 	movq xmm4, rax
 	punpcklqdq xmm0, xmm4
-	lea r10, {VG_CAST5_S5678}
-	mov r11d, 64
-	pxor xmm1, xmm1
-	pxor xmm2, xmm2
-	pcmpeqd xmm3, xmm3
-	psrld xmm3, 31
-	movdqa xmm4, xmm0
-	pand xmm4, xmm3
-	pxor xmm6, xmm6
-	psubd xmm6, xmm4
-	movdqa xmm4, xmm0
-	psrld xmm4, 1
-	pand xmm4, xmm3
-	pxor xmm7, xmm7
-	psubd xmm7, xmm4
-	movdqa xmm8, xmm0
-	psrld xmm8, 2
-210:
-	movdqu xmm4, XMMWORD PTR [r10]
-	movdqu xmm5, XMMWORD PTR [r10+16]
-	pxor xmm5, xmm4
-	pand xmm5, xmm6
-	pxor xmm4, xmm5
-	movdqu xmm9, XMMWORD PTR [r10+32]
-	movdqu xmm5, XMMWORD PTR [r10+48]
-	pxor xmm5, xmm9
-	pand xmm5, xmm6
-	pxor xmm9, xmm5
-	pxor xmm9, xmm4
-	pand xmm9, xmm7
-	pxor xmm4, xmm9
-	movdqa xmm5, xmm8
-	pcmpeqd xmm5, xmm2
-	pand xmm4, xmm5
-	por xmm1, xmm4
-	paddd xmm2, xmm3
-	add r10, 64
-	sub r11, 1
-	jne 210b
+	call {vg_cast5_scan5678}
 	movdqu XMMWORD PTR [rcx], xmm1
 	mov eax, DWORD PTR [rcx]
 	xor eax, DWORD PTR [rcx+4]
@@ -547,45 +205,7 @@ vg_cast5_expand_key:
 	movq xmm0, r9
 	movq xmm4, rax
 	punpcklqdq xmm0, xmm4
-	lea r10, {VG_CAST5_S5678}
-	mov r11d, 64
-	pxor xmm1, xmm1
-	pxor xmm2, xmm2
-	pcmpeqd xmm3, xmm3
-	psrld xmm3, 31
-	movdqa xmm4, xmm0
-	pand xmm4, xmm3
-	pxor xmm6, xmm6
-	psubd xmm6, xmm4
-	movdqa xmm4, xmm0
-	psrld xmm4, 1
-	pand xmm4, xmm3
-	pxor xmm7, xmm7
-	psubd xmm7, xmm4
-	movdqa xmm8, xmm0
-	psrld xmm8, 2
-211:
-	movdqu xmm4, XMMWORD PTR [r10]
-	movdqu xmm5, XMMWORD PTR [r10+16]
-	pxor xmm5, xmm4
-	pand xmm5, xmm6
-	pxor xmm4, xmm5
-	movdqu xmm9, XMMWORD PTR [r10+32]
-	movdqu xmm5, XMMWORD PTR [r10+48]
-	pxor xmm5, xmm9
-	pand xmm5, xmm6
-	pxor xmm9, xmm5
-	pxor xmm9, xmm4
-	pand xmm9, xmm7
-	pxor xmm4, xmm9
-	movdqa xmm5, xmm8
-	pcmpeqd xmm5, xmm2
-	pand xmm4, xmm5
-	por xmm1, xmm4
-	paddd xmm2, xmm3
-	add r10, 64
-	sub r11, 1
-	jne 211b
+	call {vg_cast5_scan5678}
 	movdqu XMMWORD PTR [rcx], xmm1
 	mov eax, DWORD PTR [rcx]
 	xor eax, DWORD PTR [rcx+4]
@@ -604,45 +224,7 @@ vg_cast5_expand_key:
 	movq xmm0, r9
 	movq xmm4, rax
 	punpcklqdq xmm0, xmm4
-	lea r10, {VG_CAST5_S5678}
-	mov r11d, 64
-	pxor xmm1, xmm1
-	pxor xmm2, xmm2
-	pcmpeqd xmm3, xmm3
-	psrld xmm3, 31
-	movdqa xmm4, xmm0
-	pand xmm4, xmm3
-	pxor xmm6, xmm6
-	psubd xmm6, xmm4
-	movdqa xmm4, xmm0
-	psrld xmm4, 1
-	pand xmm4, xmm3
-	pxor xmm7, xmm7
-	psubd xmm7, xmm4
-	movdqa xmm8, xmm0
-	psrld xmm8, 2
-212:
-	movdqu xmm4, XMMWORD PTR [r10]
-	movdqu xmm5, XMMWORD PTR [r10+16]
-	pxor xmm5, xmm4
-	pand xmm5, xmm6
-	pxor xmm4, xmm5
-	movdqu xmm9, XMMWORD PTR [r10+32]
-	movdqu xmm5, XMMWORD PTR [r10+48]
-	pxor xmm5, xmm9
-	pand xmm5, xmm6
-	pxor xmm9, xmm5
-	pxor xmm9, xmm4
-	pand xmm9, xmm7
-	pxor xmm4, xmm9
-	movdqa xmm5, xmm8
-	pcmpeqd xmm5, xmm2
-	pand xmm4, xmm5
-	por xmm1, xmm4
-	paddd xmm2, xmm3
-	add r10, 64
-	sub r11, 1
-	jne 212b
+	call {vg_cast5_scan5678}
 	movdqu XMMWORD PTR [rcx+48], xmm1
 	movzx r9d, BYTE PTR [rcx+38]
 	movzx eax, BYTE PTR [rcx+36]
@@ -655,45 +237,7 @@ vg_cast5_expand_key:
 	movq xmm0, r9
 	movq xmm4, rax
 	punpcklqdq xmm0, xmm4
-	lea r10, {VG_CAST5_S5678}
-	mov r11d, 64
-	pxor xmm1, xmm1
-	pxor xmm2, xmm2
-	pcmpeqd xmm3, xmm3
-	psrld xmm3, 31
-	movdqa xmm4, xmm0
-	pand xmm4, xmm3
-	pxor xmm6, xmm6
-	psubd xmm6, xmm4
-	movdqa xmm4, xmm0
-	psrld xmm4, 1
-	pand xmm4, xmm3
-	pxor xmm7, xmm7
-	psubd xmm7, xmm4
-	movdqa xmm8, xmm0
-	psrld xmm8, 2
-213:
-	movdqu xmm4, XMMWORD PTR [r10]
-	movdqu xmm5, XMMWORD PTR [r10+16]
-	pxor xmm5, xmm4
-	pand xmm5, xmm6
-	pxor xmm4, xmm5
-	movdqu xmm9, XMMWORD PTR [r10+32]
-	movdqu xmm5, XMMWORD PTR [r10+48]
-	pxor xmm5, xmm9
-	pand xmm5, xmm6
-	pxor xmm9, xmm5
-	pxor xmm9, xmm4
-	pand xmm9, xmm7
-	pxor xmm4, xmm9
-	movdqa xmm5, xmm8
-	pcmpeqd xmm5, xmm2
-	pand xmm4, xmm5
-	por xmm1, xmm4
-	paddd xmm2, xmm3
-	add r10, 64
-	sub r11, 1
-	jne 213b
+	call {vg_cast5_scan5678}
 	movdqu XMMWORD PTR [rcx], xmm1
 	mov eax, DWORD PTR [rcx]
 	xor eax, DWORD PTR [rcx+4]
@@ -716,45 +260,7 @@ vg_cast5_expand_key:
 	movq xmm0, r9
 	movq xmm4, rax
 	punpcklqdq xmm0, xmm4
-	lea r10, {VG_CAST5_S5678}
-	mov r11d, 64
-	pxor xmm1, xmm1
-	pxor xmm2, xmm2
-	pcmpeqd xmm3, xmm3
-	psrld xmm3, 31
-	movdqa xmm4, xmm0
-	pand xmm4, xmm3
-	pxor xmm6, xmm6
-	psubd xmm6, xmm4
-	movdqa xmm4, xmm0
-	psrld xmm4, 1
-	pand xmm4, xmm3
-	pxor xmm7, xmm7
-	psubd xmm7, xmm4
-	movdqa xmm8, xmm0
-	psrld xmm8, 2
-214:
-	movdqu xmm4, XMMWORD PTR [r10]
-	movdqu xmm5, XMMWORD PTR [r10+16]
-	pxor xmm5, xmm4
-	pand xmm5, xmm6
-	pxor xmm4, xmm5
-	movdqu xmm9, XMMWORD PTR [r10+32]
-	movdqu xmm5, XMMWORD PTR [r10+48]
-	pxor xmm5, xmm9
-	pand xmm5, xmm6
-	pxor xmm9, xmm5
-	pxor xmm9, xmm4
-	pand xmm9, xmm7
-	pxor xmm4, xmm9
-	movdqa xmm5, xmm8
-	pcmpeqd xmm5, xmm2
-	pand xmm4, xmm5
-	por xmm1, xmm4
-	paddd xmm2, xmm3
-	add r10, 64
-	sub r11, 1
-	jne 214b
+	call {vg_cast5_scan5678}
 	movdqu XMMWORD PTR [rcx], xmm1
 	mov eax, DWORD PTR [rcx]
 	xor eax, DWORD PTR [rcx+4]
@@ -777,45 +283,7 @@ vg_cast5_expand_key:
 	movq xmm0, r9
 	movq xmm4, rax
 	punpcklqdq xmm0, xmm4
-	lea r10, {VG_CAST5_S5678}
-	mov r11d, 64
-	pxor xmm1, xmm1
-	pxor xmm2, xmm2
-	pcmpeqd xmm3, xmm3
-	psrld xmm3, 31
-	movdqa xmm4, xmm0
-	pand xmm4, xmm3
-	pxor xmm6, xmm6
-	psubd xmm6, xmm4
-	movdqa xmm4, xmm0
-	psrld xmm4, 1
-	pand xmm4, xmm3
-	pxor xmm7, xmm7
-	psubd xmm7, xmm4
-	movdqa xmm8, xmm0
-	psrld xmm8, 2
-215:
-	movdqu xmm4, XMMWORD PTR [r10]
-	movdqu xmm5, XMMWORD PTR [r10+16]
-	pxor xmm5, xmm4
-	pand xmm5, xmm6
-	pxor xmm4, xmm5
-	movdqu xmm9, XMMWORD PTR [r10+32]
-	movdqu xmm5, XMMWORD PTR [r10+48]
-	pxor xmm5, xmm9
-	pand xmm5, xmm6
-	pxor xmm9, xmm5
-	pxor xmm9, xmm4
-	pand xmm9, xmm7
-	pxor xmm4, xmm9
-	movdqa xmm5, xmm8
-	pcmpeqd xmm5, xmm2
-	pand xmm4, xmm5
-	por xmm1, xmm4
-	paddd xmm2, xmm3
-	add r10, 64
-	sub r11, 1
-	jne 215b
+	call {vg_cast5_scan5678}
 	movdqu XMMWORD PTR [rcx], xmm1
 	mov eax, DWORD PTR [rcx]
 	xor eax, DWORD PTR [rcx+4]
@@ -838,45 +306,7 @@ vg_cast5_expand_key:
 	movq xmm0, r9
 	movq xmm4, rax
 	punpcklqdq xmm0, xmm4
-	lea r10, {VG_CAST5_S5678}
-	mov r11d, 64
-	pxor xmm1, xmm1
-	pxor xmm2, xmm2
-	pcmpeqd xmm3, xmm3
-	psrld xmm3, 31
-	movdqa xmm4, xmm0
-	pand xmm4, xmm3
-	pxor xmm6, xmm6
-	psubd xmm6, xmm4
-	movdqa xmm4, xmm0
-	psrld xmm4, 1
-	pand xmm4, xmm3
-	pxor xmm7, xmm7
-	psubd xmm7, xmm4
-	movdqa xmm8, xmm0
-	psrld xmm8, 2
-216:
-	movdqu xmm4, XMMWORD PTR [r10]
-	movdqu xmm5, XMMWORD PTR [r10+16]
-	pxor xmm5, xmm4
-	pand xmm5, xmm6
-	pxor xmm4, xmm5
-	movdqu xmm9, XMMWORD PTR [r10+32]
-	movdqu xmm5, XMMWORD PTR [r10+48]
-	pxor xmm5, xmm9
-	pand xmm5, xmm6
-	pxor xmm9, xmm5
-	pxor xmm9, xmm4
-	pand xmm9, xmm7
-	pxor xmm4, xmm9
-	movdqa xmm5, xmm8
-	pcmpeqd xmm5, xmm2
-	pand xmm4, xmm5
-	por xmm1, xmm4
-	paddd xmm2, xmm3
-	add r10, 64
-	sub r11, 1
-	jne 216b
+	call {vg_cast5_scan5678}
 	movdqu XMMWORD PTR [rcx], xmm1
 	mov eax, DWORD PTR [rcx]
 	xor eax, DWORD PTR [rcx+4]
@@ -899,45 +329,7 @@ vg_cast5_expand_key:
 	movq xmm0, r9
 	movq xmm4, rax
 	punpcklqdq xmm0, xmm4
-	lea r10, {VG_CAST5_S5678}
-	mov r11d, 64
-	pxor xmm1, xmm1
-	pxor xmm2, xmm2
-	pcmpeqd xmm3, xmm3
-	psrld xmm3, 31
-	movdqa xmm4, xmm0
-	pand xmm4, xmm3
-	pxor xmm6, xmm6
-	psubd xmm6, xmm4
-	movdqa xmm4, xmm0
-	psrld xmm4, 1
-	pand xmm4, xmm3
-	pxor xmm7, xmm7
-	psubd xmm7, xmm4
-	movdqa xmm8, xmm0
-	psrld xmm8, 2
-217:
-	movdqu xmm4, XMMWORD PTR [r10]
-	movdqu xmm5, XMMWORD PTR [r10+16]
-	pxor xmm5, xmm4
-	pand xmm5, xmm6
-	pxor xmm4, xmm5
-	movdqu xmm9, XMMWORD PTR [r10+32]
-	movdqu xmm5, XMMWORD PTR [r10+48]
-	pxor xmm5, xmm9
-	pand xmm5, xmm6
-	pxor xmm9, xmm5
-	pxor xmm9, xmm4
-	pand xmm9, xmm7
-	pxor xmm4, xmm9
-	movdqa xmm5, xmm8
-	pcmpeqd xmm5, xmm2
-	pand xmm4, xmm5
-	por xmm1, xmm4
-	paddd xmm2, xmm3
-	add r10, 64
-	sub r11, 1
-	jne 217b
+	call {vg_cast5_scan5678}
 	movdqu XMMWORD PTR [rcx+48], xmm1
 	movzx r9d, BYTE PTR [rcx+29]
 	movzx eax, BYTE PTR [rcx+28]
@@ -950,45 +342,7 @@ vg_cast5_expand_key:
 	movq xmm0, r9
 	movq xmm4, rax
 	punpcklqdq xmm0, xmm4
-	lea r10, {VG_CAST5_S5678}
-	mov r11d, 64
-	pxor xmm1, xmm1
-	pxor xmm2, xmm2
-	pcmpeqd xmm3, xmm3
-	psrld xmm3, 31
-	movdqa xmm4, xmm0
-	pand xmm4, xmm3
-	pxor xmm6, xmm6
-	psubd xmm6, xmm4
-	movdqa xmm4, xmm0
-	psrld xmm4, 1
-	pand xmm4, xmm3
-	pxor xmm7, xmm7
-	psubd xmm7, xmm4
-	movdqa xmm8, xmm0
-	psrld xmm8, 2
-218:
-	movdqu xmm4, XMMWORD PTR [r10]
-	movdqu xmm5, XMMWORD PTR [r10+16]
-	pxor xmm5, xmm4
-	pand xmm5, xmm6
-	pxor xmm4, xmm5
-	movdqu xmm9, XMMWORD PTR [r10+32]
-	movdqu xmm5, XMMWORD PTR [r10+48]
-	pxor xmm5, xmm9
-	pand xmm5, xmm6
-	pxor xmm9, xmm5
-	pxor xmm9, xmm4
-	pand xmm9, xmm7
-	pxor xmm4, xmm9
-	movdqa xmm5, xmm8
-	pcmpeqd xmm5, xmm2
-	pand xmm4, xmm5
-	por xmm1, xmm4
-	paddd xmm2, xmm3
-	add r10, 64
-	sub r11, 1
-	jne 218b
+	call {vg_cast5_scan5678}
 	movdqu XMMWORD PTR [rcx], xmm1
 	mov eax, DWORD PTR [rcx]
 	xor eax, DWORD PTR [rcx+4]
@@ -1007,45 +361,7 @@ vg_cast5_expand_key:
 	movq xmm0, r9
 	movq xmm4, rax
 	punpcklqdq xmm0, xmm4
-	lea r10, {VG_CAST5_S5678}
-	mov r11d, 64
-	pxor xmm1, xmm1
-	pxor xmm2, xmm2
-	pcmpeqd xmm3, xmm3
-	psrld xmm3, 31
-	movdqa xmm4, xmm0
-	pand xmm4, xmm3
-	pxor xmm6, xmm6
-	psubd xmm6, xmm4
-	movdqa xmm4, xmm0
-	psrld xmm4, 1
-	pand xmm4, xmm3
-	pxor xmm7, xmm7
-	psubd xmm7, xmm4
-	movdqa xmm8, xmm0
-	psrld xmm8, 2
-219:
-	movdqu xmm4, XMMWORD PTR [r10]
-	movdqu xmm5, XMMWORD PTR [r10+16]
-	pxor xmm5, xmm4
-	pand xmm5, xmm6
-	pxor xmm4, xmm5
-	movdqu xmm9, XMMWORD PTR [r10+32]
-	movdqu xmm5, XMMWORD PTR [r10+48]
-	pxor xmm5, xmm9
-	pand xmm5, xmm6
-	pxor xmm9, xmm5
-	pxor xmm9, xmm4
-	pand xmm9, xmm7
-	pxor xmm4, xmm9
-	movdqa xmm5, xmm8
-	pcmpeqd xmm5, xmm2
-	pand xmm4, xmm5
-	por xmm1, xmm4
-	paddd xmm2, xmm3
-	add r10, 64
-	sub r11, 1
-	jne 219b
+	call {vg_cast5_scan5678}
 	movdqu XMMWORD PTR [rcx], xmm1
 	mov eax, DWORD PTR [rcx]
 	xor eax, DWORD PTR [rcx+4]
@@ -1064,45 +380,7 @@ vg_cast5_expand_key:
 	movq xmm0, r9
 	movq xmm4, rax
 	punpcklqdq xmm0, xmm4
-	lea r10, {VG_CAST5_S5678}
-	mov r11d, 64
-	pxor xmm1, xmm1
-	pxor xmm2, xmm2
-	pcmpeqd xmm3, xmm3
-	psrld xmm3, 31
-	movdqa xmm4, xmm0
-	pand xmm4, xmm3
-	pxor xmm6, xmm6
-	psubd xmm6, xmm4
-	movdqa xmm4, xmm0
-	psrld xmm4, 1
-	pand xmm4, xmm3
-	pxor xmm7, xmm7
-	psubd xmm7, xmm4
-	movdqa xmm8, xmm0
-	psrld xmm8, 2
-220:
-	movdqu xmm4, XMMWORD PTR [r10]
-	movdqu xmm5, XMMWORD PTR [r10+16]
-	pxor xmm5, xmm4
-	pand xmm5, xmm6
-	pxor xmm4, xmm5
-	movdqu xmm9, XMMWORD PTR [r10+32]
-	movdqu xmm5, XMMWORD PTR [r10+48]
-	pxor xmm5, xmm9
-	pand xmm5, xmm6
-	pxor xmm9, xmm5
-	pxor xmm9, xmm4
-	pand xmm9, xmm7
-	pxor xmm4, xmm9
-	movdqa xmm5, xmm8
-	pcmpeqd xmm5, xmm2
-	pand xmm4, xmm5
-	por xmm1, xmm4
-	paddd xmm2, xmm3
-	add r10, 64
-	sub r11, 1
-	jne 220b
+	call {vg_cast5_scan5678}
 	movdqu XMMWORD PTR [rcx], xmm1
 	mov eax, DWORD PTR [rcx]
 	xor eax, DWORD PTR [rcx+4]
@@ -1121,45 +399,7 @@ vg_cast5_expand_key:
 	movq xmm0, r9
 	movq xmm4, rax
 	punpcklqdq xmm0, xmm4
-	lea r10, {VG_CAST5_S5678}
-	mov r11d, 64
-	pxor xmm1, xmm1
-	pxor xmm2, xmm2
-	pcmpeqd xmm3, xmm3
-	psrld xmm3, 31
-	movdqa xmm4, xmm0
-	pand xmm4, xmm3
-	pxor xmm6, xmm6
-	psubd xmm6, xmm4
-	movdqa xmm4, xmm0
-	psrld xmm4, 1
-	pand xmm4, xmm3
-	pxor xmm7, xmm7
-	psubd xmm7, xmm4
-	movdqa xmm8, xmm0
-	psrld xmm8, 2
-221:
-	movdqu xmm4, XMMWORD PTR [r10]
-	movdqu xmm5, XMMWORD PTR [r10+16]
-	pxor xmm5, xmm4
-	pand xmm5, xmm6
-	pxor xmm4, xmm5
-	movdqu xmm9, XMMWORD PTR [r10+32]
-	movdqu xmm5, XMMWORD PTR [r10+48]
-	pxor xmm5, xmm9
-	pand xmm5, xmm6
-	pxor xmm9, xmm5
-	pxor xmm9, xmm4
-	pand xmm9, xmm7
-	pxor xmm4, xmm9
-	movdqa xmm5, xmm8
-	pcmpeqd xmm5, xmm2
-	pand xmm4, xmm5
-	por xmm1, xmm4
-	paddd xmm2, xmm3
-	add r10, 64
-	sub r11, 1
-	jne 221b
+	call {vg_cast5_scan5678}
 	movdqu XMMWORD PTR [rcx], xmm1
 	mov eax, DWORD PTR [rcx]
 	xor eax, DWORD PTR [rcx+4]
@@ -1178,45 +418,7 @@ vg_cast5_expand_key:
 	movq xmm0, r9
 	movq xmm4, rax
 	punpcklqdq xmm0, xmm4
-	lea r10, {VG_CAST5_S5678}
-	mov r11d, 64
-	pxor xmm1, xmm1
-	pxor xmm2, xmm2
-	pcmpeqd xmm3, xmm3
-	psrld xmm3, 31
-	movdqa xmm4, xmm0
-	pand xmm4, xmm3
-	pxor xmm6, xmm6
-	psubd xmm6, xmm4
-	movdqa xmm4, xmm0
-	psrld xmm4, 1
-	pand xmm4, xmm3
-	pxor xmm7, xmm7
-	psubd xmm7, xmm4
-	movdqa xmm8, xmm0
-	psrld xmm8, 2
-222:
-	movdqu xmm4, XMMWORD PTR [r10]
-	movdqu xmm5, XMMWORD PTR [r10+16]
-	pxor xmm5, xmm4
-	pand xmm5, xmm6
-	pxor xmm4, xmm5
-	movdqu xmm9, XMMWORD PTR [r10+32]
-	movdqu xmm5, XMMWORD PTR [r10+48]
-	pxor xmm5, xmm9
-	pand xmm5, xmm6
-	pxor xmm9, xmm5
-	pxor xmm9, xmm4
-	pand xmm9, xmm7
-	pxor xmm4, xmm9
-	movdqa xmm5, xmm8
-	pcmpeqd xmm5, xmm2
-	pand xmm4, xmm5
-	por xmm1, xmm4
-	paddd xmm2, xmm3
-	add r10, 64
-	sub r11, 1
-	jne 222b
+	call {vg_cast5_scan5678}
 	movdqu XMMWORD PTR [rcx+48], xmm1
 	movzx r9d, BYTE PTR [rcx+30]
 	movzx eax, BYTE PTR [rcx+28]
@@ -1229,45 +431,7 @@ vg_cast5_expand_key:
 	movq xmm0, r9
 	movq xmm4, rax
 	punpcklqdq xmm0, xmm4
-	lea r10, {VG_CAST5_S5678}
-	mov r11d, 64
-	pxor xmm1, xmm1
-	pxor xmm2, xmm2
-	pcmpeqd xmm3, xmm3
-	psrld xmm3, 31
-	movdqa xmm4, xmm0
-	pand xmm4, xmm3
-	pxor xmm6, xmm6
-	psubd xmm6, xmm4
-	movdqa xmm4, xmm0
-	psrld xmm4, 1
-	pand xmm4, xmm3
-	pxor xmm7, xmm7
-	psubd xmm7, xmm4
-	movdqa xmm8, xmm0
-	psrld xmm8, 2
-223:
-	movdqu xmm4, XMMWORD PTR [r10]
-	movdqu xmm5, XMMWORD PTR [r10+16]
-	pxor xmm5, xmm4
-	pand xmm5, xmm6
-	pxor xmm4, xmm5
-	movdqu xmm9, XMMWORD PTR [r10+32]
-	movdqu xmm5, XMMWORD PTR [r10+48]
-	pxor xmm5, xmm9
-	pand xmm5, xmm6
-	pxor xmm9, xmm5
-	pxor xmm9, xmm4
-	pand xmm9, xmm7
-	pxor xmm4, xmm9
-	movdqa xmm5, xmm8
-	pcmpeqd xmm5, xmm2
-	pand xmm4, xmm5
-	por xmm1, xmm4
-	paddd xmm2, xmm3
-	add r10, 64
-	sub r11, 1
-	jne 223b
+	call {vg_cast5_scan5678}
 	movdqu XMMWORD PTR [rcx], xmm1
 	mov eax, DWORD PTR [rcx]
 	xor eax, DWORD PTR [rcx+4]
@@ -1290,45 +454,7 @@ vg_cast5_expand_key:
 	movq xmm0, r9
 	movq xmm4, rax
 	punpcklqdq xmm0, xmm4
-	lea r10, {VG_CAST5_S5678}
-	mov r11d, 64
-	pxor xmm1, xmm1
-	pxor xmm2, xmm2
-	pcmpeqd xmm3, xmm3
-	psrld xmm3, 31
-	movdqa xmm4, xmm0
-	pand xmm4, xmm3
-	pxor xmm6, xmm6
-	psubd xmm6, xmm4
-	movdqa xmm4, xmm0
-	psrld xmm4, 1
-	pand xmm4, xmm3
-	pxor xmm7, xmm7
-	psubd xmm7, xmm4
-	movdqa xmm8, xmm0
-	psrld xmm8, 2
-224:
-	movdqu xmm4, XMMWORD PTR [r10]
-	movdqu xmm5, XMMWORD PTR [r10+16]
-	pxor xmm5, xmm4
-	pand xmm5, xmm6
-	pxor xmm4, xmm5
-	movdqu xmm9, XMMWORD PTR [r10+32]
-	movdqu xmm5, XMMWORD PTR [r10+48]
-	pxor xmm5, xmm9
-	pand xmm5, xmm6
-	pxor xmm9, xmm5
-	pxor xmm9, xmm4
-	pand xmm9, xmm7
-	pxor xmm4, xmm9
-	movdqa xmm5, xmm8
-	pcmpeqd xmm5, xmm2
-	pand xmm4, xmm5
-	por xmm1, xmm4
-	paddd xmm2, xmm3
-	add r10, 64
-	sub r11, 1
-	jne 224b
+	call {vg_cast5_scan5678}
 	movdqu XMMWORD PTR [rcx], xmm1
 	mov eax, DWORD PTR [rcx]
 	xor eax, DWORD PTR [rcx+4]
@@ -1351,45 +477,7 @@ vg_cast5_expand_key:
 	movq xmm0, r9
 	movq xmm4, rax
 	punpcklqdq xmm0, xmm4
-	lea r10, {VG_CAST5_S5678}
-	mov r11d, 64
-	pxor xmm1, xmm1
-	pxor xmm2, xmm2
-	pcmpeqd xmm3, xmm3
-	psrld xmm3, 31
-	movdqa xmm4, xmm0
-	pand xmm4, xmm3
-	pxor xmm6, xmm6
-	psubd xmm6, xmm4
-	movdqa xmm4, xmm0
-	psrld xmm4, 1
-	pand xmm4, xmm3
-	pxor xmm7, xmm7
-	psubd xmm7, xmm4
-	movdqa xmm8, xmm0
-	psrld xmm8, 2
-225:
-	movdqu xmm4, XMMWORD PTR [r10]
-	movdqu xmm5, XMMWORD PTR [r10+16]
-	pxor xmm5, xmm4
-	pand xmm5, xmm6
-	pxor xmm4, xmm5
-	movdqu xmm9, XMMWORD PTR [r10+32]
-	movdqu xmm5, XMMWORD PTR [r10+48]
-	pxor xmm5, xmm9
-	pand xmm5, xmm6
-	pxor xmm9, xmm5
-	pxor xmm9, xmm4
-	pand xmm9, xmm7
-	pxor xmm4, xmm9
-	movdqa xmm5, xmm8
-	pcmpeqd xmm5, xmm2
-	pand xmm4, xmm5
-	por xmm1, xmm4
-	paddd xmm2, xmm3
-	add r10, 64
-	sub r11, 1
-	jne 225b
+	call {vg_cast5_scan5678}
 	movdqu XMMWORD PTR [rcx], xmm1
 	mov eax, DWORD PTR [rcx]
 	xor eax, DWORD PTR [rcx+4]
@@ -1412,45 +500,7 @@ vg_cast5_expand_key:
 	movq xmm0, r9
 	movq xmm4, rax
 	punpcklqdq xmm0, xmm4
-	lea r10, {VG_CAST5_S5678}
-	mov r11d, 64
-	pxor xmm1, xmm1
-	pxor xmm2, xmm2
-	pcmpeqd xmm3, xmm3
-	psrld xmm3, 31
-	movdqa xmm4, xmm0
-	pand xmm4, xmm3
-	pxor xmm6, xmm6
-	psubd xmm6, xmm4
-	movdqa xmm4, xmm0
-	psrld xmm4, 1
-	pand xmm4, xmm3
-	pxor xmm7, xmm7
-	psubd xmm7, xmm4
-	movdqa xmm8, xmm0
-	psrld xmm8, 2
-226:
-	movdqu xmm4, XMMWORD PTR [r10]
-	movdqu xmm5, XMMWORD PTR [r10+16]
-	pxor xmm5, xmm4
-	pand xmm5, xmm6
-	pxor xmm4, xmm5
-	movdqu xmm9, XMMWORD PTR [r10+32]
-	movdqu xmm5, XMMWORD PTR [r10+48]
-	pxor xmm5, xmm9
-	pand xmm5, xmm6
-	pxor xmm9, xmm5
-	pxor xmm9, xmm4
-	pand xmm9, xmm7
-	pxor xmm4, xmm9
-	movdqa xmm5, xmm8
-	pcmpeqd xmm5, xmm2
-	pand xmm4, xmm5
-	por xmm1, xmm4
-	paddd xmm2, xmm3
-	add r10, 64
-	sub r11, 1
-	jne 226b
+	call {vg_cast5_scan5678}
 	movdqu XMMWORD PTR [rcx], xmm1
 	mov eax, DWORD PTR [rcx]
 	xor eax, DWORD PTR [rcx+4]
@@ -1473,45 +523,7 @@ vg_cast5_expand_key:
 	movq xmm0, r9
 	movq xmm4, rax
 	punpcklqdq xmm0, xmm4
-	lea r10, {VG_CAST5_S5678}
-	mov r11d, 64
-	pxor xmm1, xmm1
-	pxor xmm2, xmm2
-	pcmpeqd xmm3, xmm3
-	psrld xmm3, 31
-	movdqa xmm4, xmm0
-	pand xmm4, xmm3
-	pxor xmm6, xmm6
-	psubd xmm6, xmm4
-	movdqa xmm4, xmm0
-	psrld xmm4, 1
-	pand xmm4, xmm3
-	pxor xmm7, xmm7
-	psubd xmm7, xmm4
-	movdqa xmm8, xmm0
-	psrld xmm8, 2
-227:
-	movdqu xmm4, XMMWORD PTR [r10]
-	movdqu xmm5, XMMWORD PTR [r10+16]
-	pxor xmm5, xmm4
-	pand xmm5, xmm6
-	pxor xmm4, xmm5
-	movdqu xmm9, XMMWORD PTR [r10+32]
-	movdqu xmm5, XMMWORD PTR [r10+48]
-	pxor xmm5, xmm9
-	pand xmm5, xmm6
-	pxor xmm9, xmm5
-	pxor xmm9, xmm4
-	pand xmm9, xmm7
-	pxor xmm4, xmm9
-	movdqa xmm5, xmm8
-	pcmpeqd xmm5, xmm2
-	pand xmm4, xmm5
-	por xmm1, xmm4
-	paddd xmm2, xmm3
-	add r10, 64
-	sub r11, 1
-	jne 227b
+	call {vg_cast5_scan5678}
 	movdqu XMMWORD PTR [rcx+48], xmm1
 	movzx r9d, BYTE PTR [rcx+45]
 	movzx eax, BYTE PTR [rcx+44]
@@ -1524,45 +536,7 @@ vg_cast5_expand_key:
 	movq xmm0, r9
 	movq xmm4, rax
 	punpcklqdq xmm0, xmm4
-	lea r10, {VG_CAST5_S5678}
-	mov r11d, 64
-	pxor xmm1, xmm1
-	pxor xmm2, xmm2
-	pcmpeqd xmm3, xmm3
-	psrld xmm3, 31
-	movdqa xmm4, xmm0
-	pand xmm4, xmm3
-	pxor xmm6, xmm6
-	psubd xmm6, xmm4
-	movdqa xmm4, xmm0
-	psrld xmm4, 1
-	pand xmm4, xmm3
-	pxor xmm7, xmm7
-	psubd xmm7, xmm4
-	movdqa xmm8, xmm0
-	psrld xmm8, 2
-228:
-	movdqu xmm4, XMMWORD PTR [r10]
-	movdqu xmm5, XMMWORD PTR [r10+16]
-	pxor xmm5, xmm4
-	pand xmm5, xmm6
-	pxor xmm4, xmm5
-	movdqu xmm9, XMMWORD PTR [r10+32]
-	movdqu xmm5, XMMWORD PTR [r10+48]
-	pxor xmm5, xmm9
-	pand xmm5, xmm6
-	pxor xmm9, xmm5
-	pxor xmm9, xmm4
-	pand xmm9, xmm7
-	pxor xmm4, xmm9
-	movdqa xmm5, xmm8
-	pcmpeqd xmm5, xmm2
-	pand xmm4, xmm5
-	por xmm1, xmm4
-	paddd xmm2, xmm3
-	add r10, 64
-	sub r11, 1
-	jne 228b
+	call {vg_cast5_scan5678}
 	movdqu XMMWORD PTR [rcx], xmm1
 	mov eax, DWORD PTR [rcx]
 	xor eax, DWORD PTR [rcx+4]
@@ -1581,45 +555,7 @@ vg_cast5_expand_key:
 	movq xmm0, r9
 	movq xmm4, rax
 	punpcklqdq xmm0, xmm4
-	lea r10, {VG_CAST5_S5678}
-	mov r11d, 64
-	pxor xmm1, xmm1
-	pxor xmm2, xmm2
-	pcmpeqd xmm3, xmm3
-	psrld xmm3, 31
-	movdqa xmm4, xmm0
-	pand xmm4, xmm3
-	pxor xmm6, xmm6
-	psubd xmm6, xmm4
-	movdqa xmm4, xmm0
-	psrld xmm4, 1
-	pand xmm4, xmm3
-	pxor xmm7, xmm7
-	psubd xmm7, xmm4
-	movdqa xmm8, xmm0
-	psrld xmm8, 2
-229:
-	movdqu xmm4, XMMWORD PTR [r10]
-	movdqu xmm5, XMMWORD PTR [r10+16]
-	pxor xmm5, xmm4
-	pand xmm5, xmm6
-	pxor xmm4, xmm5
-	movdqu xmm9, XMMWORD PTR [r10+32]
-	movdqu xmm5, XMMWORD PTR [r10+48]
-	pxor xmm5, xmm9
-	pand xmm5, xmm6
-	pxor xmm9, xmm5
-	pxor xmm9, xmm4
-	pand xmm9, xmm7
-	pxor xmm4, xmm9
-	movdqa xmm5, xmm8
-	pcmpeqd xmm5, xmm2
-	pand xmm4, xmm5
-	por xmm1, xmm4
-	paddd xmm2, xmm3
-	add r10, 64
-	sub r11, 1
-	jne 229b
+	call {vg_cast5_scan5678}
 	movdqu XMMWORD PTR [rcx], xmm1
 	mov eax, DWORD PTR [rcx]
 	xor eax, DWORD PTR [rcx+4]
@@ -1638,45 +574,7 @@ vg_cast5_expand_key:
 	movq xmm0, r9
 	movq xmm4, rax
 	punpcklqdq xmm0, xmm4
-	lea r10, {VG_CAST5_S5678}
-	mov r11d, 64
-	pxor xmm1, xmm1
-	pxor xmm2, xmm2
-	pcmpeqd xmm3, xmm3
-	psrld xmm3, 31
-	movdqa xmm4, xmm0
-	pand xmm4, xmm3
-	pxor xmm6, xmm6
-	psubd xmm6, xmm4
-	movdqa xmm4, xmm0
-	psrld xmm4, 1
-	pand xmm4, xmm3
-	pxor xmm7, xmm7
-	psubd xmm7, xmm4
-	movdqa xmm8, xmm0
-	psrld xmm8, 2
-230:
-	movdqu xmm4, XMMWORD PTR [r10]
-	movdqu xmm5, XMMWORD PTR [r10+16]
-	pxor xmm5, xmm4
-	pand xmm5, xmm6
-	pxor xmm4, xmm5
-	movdqu xmm9, XMMWORD PTR [r10+32]
-	movdqu xmm5, XMMWORD PTR [r10+48]
-	pxor xmm5, xmm9
-	pand xmm5, xmm6
-	pxor xmm9, xmm5
-	pxor xmm9, xmm4
-	pand xmm9, xmm7
-	pxor xmm4, xmm9
-	movdqa xmm5, xmm8
-	pcmpeqd xmm5, xmm2
-	pand xmm4, xmm5
-	por xmm1, xmm4
-	paddd xmm2, xmm3
-	add r10, 64
-	sub r11, 1
-	jne 230b
+	call {vg_cast5_scan5678}
 	movdqu XMMWORD PTR [rcx], xmm1
 	mov eax, DWORD PTR [rcx]
 	xor eax, DWORD PTR [rcx+4]
@@ -1695,45 +593,7 @@ vg_cast5_expand_key:
 	movq xmm0, r9
 	movq xmm4, rax
 	punpcklqdq xmm0, xmm4
-	lea r10, {VG_CAST5_S5678}
-	mov r11d, 64
-	pxor xmm1, xmm1
-	pxor xmm2, xmm2
-	pcmpeqd xmm3, xmm3
-	psrld xmm3, 31
-	movdqa xmm4, xmm0
-	pand xmm4, xmm3
-	pxor xmm6, xmm6
-	psubd xmm6, xmm4
-	movdqa xmm4, xmm0
-	psrld xmm4, 1
-	pand xmm4, xmm3
-	pxor xmm7, xmm7
-	psubd xmm7, xmm4
-	movdqa xmm8, xmm0
-	psrld xmm8, 2
-231:
-	movdqu xmm4, XMMWORD PTR [r10]
-	movdqu xmm5, XMMWORD PTR [r10+16]
-	pxor xmm5, xmm4
-	pand xmm5, xmm6
-	pxor xmm4, xmm5
-	movdqu xmm9, XMMWORD PTR [r10+32]
-	movdqu xmm5, XMMWORD PTR [r10+48]
-	pxor xmm5, xmm9
-	pand xmm5, xmm6
-	pxor xmm9, xmm5
-	pxor xmm9, xmm4
-	pand xmm9, xmm7
-	pxor xmm4, xmm9
-	movdqa xmm5, xmm8
-	pcmpeqd xmm5, xmm2
-	pand xmm4, xmm5
-	por xmm1, xmm4
-	paddd xmm2, xmm3
-	add r10, 64
-	sub r11, 1
-	jne 231b
+	call {vg_cast5_scan5678}
 	movdqu XMMWORD PTR [rcx], xmm1
 	mov eax, DWORD PTR [rcx]
 	xor eax, DWORD PTR [rcx+4]
@@ -1752,45 +612,7 @@ vg_cast5_expand_key:
 	movq xmm0, r9
 	movq xmm4, rax
 	punpcklqdq xmm0, xmm4
-	lea r10, {VG_CAST5_S5678}
-	mov r11d, 64
-	pxor xmm1, xmm1
-	pxor xmm2, xmm2
-	pcmpeqd xmm3, xmm3
-	psrld xmm3, 31
-	movdqa xmm4, xmm0
-	pand xmm4, xmm3
-	pxor xmm6, xmm6
-	psubd xmm6, xmm4
-	movdqa xmm4, xmm0
-	psrld xmm4, 1
-	pand xmm4, xmm3
-	pxor xmm7, xmm7
-	psubd xmm7, xmm4
-	movdqa xmm8, xmm0
-	psrld xmm8, 2
-232:
-	movdqu xmm4, XMMWORD PTR [r10]
-	movdqu xmm5, XMMWORD PTR [r10+16]
-	pxor xmm5, xmm4
-	pand xmm5, xmm6
-	pxor xmm4, xmm5
-	movdqu xmm9, XMMWORD PTR [r10+32]
-	movdqu xmm5, XMMWORD PTR [r10+48]
-	pxor xmm5, xmm9
-	pand xmm5, xmm6
-	pxor xmm9, xmm5
-	pxor xmm9, xmm4
-	pand xmm9, xmm7
-	pxor xmm4, xmm9
-	movdqa xmm5, xmm8
-	pcmpeqd xmm5, xmm2
-	pand xmm4, xmm5
-	por xmm1, xmm4
-	paddd xmm2, xmm3
-	add r10, 64
-	sub r11, 1
-	jne 232b
+	call {vg_cast5_scan5678}
 	movdqu XMMWORD PTR [rcx+48], xmm1
 	movzx r9d, BYTE PTR [rcx+38]
 	movzx eax, BYTE PTR [rcx+36]
@@ -1803,45 +625,7 @@ vg_cast5_expand_key:
 	movq xmm0, r9
 	movq xmm4, rax
 	punpcklqdq xmm0, xmm4
-	lea r10, {VG_CAST5_S5678}
-	mov r11d, 64
-	pxor xmm1, xmm1
-	pxor xmm2, xmm2
-	pcmpeqd xmm3, xmm3
-	psrld xmm3, 31
-	movdqa xmm4, xmm0
-	pand xmm4, xmm3
-	pxor xmm6, xmm6
-	psubd xmm6, xmm4
-	movdqa xmm4, xmm0
-	psrld xmm4, 1
-	pand xmm4, xmm3
-	pxor xmm7, xmm7
-	psubd xmm7, xmm4
-	movdqa xmm8, xmm0
-	psrld xmm8, 2
-233:
-	movdqu xmm4, XMMWORD PTR [r10]
-	movdqu xmm5, XMMWORD PTR [r10+16]
-	pxor xmm5, xmm4
-	pand xmm5, xmm6
-	pxor xmm4, xmm5
-	movdqu xmm9, XMMWORD PTR [r10+32]
-	movdqu xmm5, XMMWORD PTR [r10+48]
-	pxor xmm5, xmm9
-	pand xmm5, xmm6
-	pxor xmm9, xmm5
-	pxor xmm9, xmm4
-	pand xmm9, xmm7
-	pxor xmm4, xmm9
-	movdqa xmm5, xmm8
-	pcmpeqd xmm5, xmm2
-	pand xmm4, xmm5
-	por xmm1, xmm4
-	paddd xmm2, xmm3
-	add r10, 64
-	sub r11, 1
-	jne 233b
+	call {vg_cast5_scan5678}
 	movdqu XMMWORD PTR [rcx], xmm1
 	mov eax, DWORD PTR [rcx]
 	xor eax, DWORD PTR [rcx+4]
@@ -1864,45 +648,7 @@ vg_cast5_expand_key:
 	movq xmm0, r9
 	movq xmm4, rax
 	punpcklqdq xmm0, xmm4
-	lea r10, {VG_CAST5_S5678}
-	mov r11d, 64
-	pxor xmm1, xmm1
-	pxor xmm2, xmm2
-	pcmpeqd xmm3, xmm3
-	psrld xmm3, 31
-	movdqa xmm4, xmm0
-	pand xmm4, xmm3
-	pxor xmm6, xmm6
-	psubd xmm6, xmm4
-	movdqa xmm4, xmm0
-	psrld xmm4, 1
-	pand xmm4, xmm3
-	pxor xmm7, xmm7
-	psubd xmm7, xmm4
-	movdqa xmm8, xmm0
-	psrld xmm8, 2
-234:
-	movdqu xmm4, XMMWORD PTR [r10]
-	movdqu xmm5, XMMWORD PTR [r10+16]
-	pxor xmm5, xmm4
-	pand xmm5, xmm6
-	pxor xmm4, xmm5
-	movdqu xmm9, XMMWORD PTR [r10+32]
-	movdqu xmm5, XMMWORD PTR [r10+48]
-	pxor xmm5, xmm9
-	pand xmm5, xmm6
-	pxor xmm9, xmm5
-	pxor xmm9, xmm4
-	pand xmm9, xmm7
-	pxor xmm4, xmm9
-	movdqa xmm5, xmm8
-	pcmpeqd xmm5, xmm2
-	pand xmm4, xmm5
-	por xmm1, xmm4
-	paddd xmm2, xmm3
-	add r10, 64
-	sub r11, 1
-	jne 234b
+	call {vg_cast5_scan5678}
 	movdqu XMMWORD PTR [rcx], xmm1
 	mov eax, DWORD PTR [rcx]
 	xor eax, DWORD PTR [rcx+4]
@@ -1925,45 +671,7 @@ vg_cast5_expand_key:
 	movq xmm0, r9
 	movq xmm4, rax
 	punpcklqdq xmm0, xmm4
-	lea r10, {VG_CAST5_S5678}
-	mov r11d, 64
-	pxor xmm1, xmm1
-	pxor xmm2, xmm2
-	pcmpeqd xmm3, xmm3
-	psrld xmm3, 31
-	movdqa xmm4, xmm0
-	pand xmm4, xmm3
-	pxor xmm6, xmm6
-	psubd xmm6, xmm4
-	movdqa xmm4, xmm0
-	psrld xmm4, 1
-	pand xmm4, xmm3
-	pxor xmm7, xmm7
-	psubd xmm7, xmm4
-	movdqa xmm8, xmm0
-	psrld xmm8, 2
-235:
-	movdqu xmm4, XMMWORD PTR [r10]
-	movdqu xmm5, XMMWORD PTR [r10+16]
-	pxor xmm5, xmm4
-	pand xmm5, xmm6
-	pxor xmm4, xmm5
-	movdqu xmm9, XMMWORD PTR [r10+32]
-	movdqu xmm5, XMMWORD PTR [r10+48]
-	pxor xmm5, xmm9
-	pand xmm5, xmm6
-	pxor xmm9, xmm5
-	pxor xmm9, xmm4
-	pand xmm9, xmm7
-	pxor xmm4, xmm9
-	movdqa xmm5, xmm8
-	pcmpeqd xmm5, xmm2
-	pand xmm4, xmm5
-	por xmm1, xmm4
-	paddd xmm2, xmm3
-	add r10, 64
-	sub r11, 1
-	jne 235b
+	call {vg_cast5_scan5678}
 	movdqu XMMWORD PTR [rcx], xmm1
 	mov eax, DWORD PTR [rcx]
 	xor eax, DWORD PTR [rcx+4]
@@ -1986,45 +694,7 @@ vg_cast5_expand_key:
 	movq xmm0, r9
 	movq xmm4, rax
 	punpcklqdq xmm0, xmm4
-	lea r10, {VG_CAST5_S5678}
-	mov r11d, 64
-	pxor xmm1, xmm1
-	pxor xmm2, xmm2
-	pcmpeqd xmm3, xmm3
-	psrld xmm3, 31
-	movdqa xmm4, xmm0
-	pand xmm4, xmm3
-	pxor xmm6, xmm6
-	psubd xmm6, xmm4
-	movdqa xmm4, xmm0
-	psrld xmm4, 1
-	pand xmm4, xmm3
-	pxor xmm7, xmm7
-	psubd xmm7, xmm4
-	movdqa xmm8, xmm0
-	psrld xmm8, 2
-236:
-	movdqu xmm4, XMMWORD PTR [r10]
-	movdqu xmm5, XMMWORD PTR [r10+16]
-	pxor xmm5, xmm4
-	pand xmm5, xmm6
-	pxor xmm4, xmm5
-	movdqu xmm9, XMMWORD PTR [r10+32]
-	movdqu xmm5, XMMWORD PTR [r10+48]
-	pxor xmm5, xmm9
-	pand xmm5, xmm6
-	pxor xmm9, xmm5
-	pxor xmm9, xmm4
-	pand xmm9, xmm7
-	pxor xmm4, xmm9
-	movdqa xmm5, xmm8
-	pcmpeqd xmm5, xmm2
-	pand xmm4, xmm5
-	por xmm1, xmm4
-	paddd xmm2, xmm3
-	add r10, 64
-	sub r11, 1
-	jne 236b
+	call {vg_cast5_scan5678}
 	movdqu XMMWORD PTR [rcx], xmm1
 	mov eax, DWORD PTR [rcx]
 	xor eax, DWORD PTR [rcx+4]
@@ -2047,45 +717,7 @@ vg_cast5_expand_key:
 	movq xmm0, r9
 	movq xmm4, rax
 	punpcklqdq xmm0, xmm4
-	lea r10, {VG_CAST5_S5678}
-	mov r11d, 64
-	pxor xmm1, xmm1
-	pxor xmm2, xmm2
-	pcmpeqd xmm3, xmm3
-	psrld xmm3, 31
-	movdqa xmm4, xmm0
-	pand xmm4, xmm3
-	pxor xmm6, xmm6
-	psubd xmm6, xmm4
-	movdqa xmm4, xmm0
-	psrld xmm4, 1
-	pand xmm4, xmm3
-	pxor xmm7, xmm7
-	psubd xmm7, xmm4
-	movdqa xmm8, xmm0
-	psrld xmm8, 2
-237:
-	movdqu xmm4, XMMWORD PTR [r10]
-	movdqu xmm5, XMMWORD PTR [r10+16]
-	pxor xmm5, xmm4
-	pand xmm5, xmm6
-	pxor xmm4, xmm5
-	movdqu xmm9, XMMWORD PTR [r10+32]
-	movdqu xmm5, XMMWORD PTR [r10+48]
-	pxor xmm5, xmm9
-	pand xmm5, xmm6
-	pxor xmm9, xmm5
-	pxor xmm9, xmm4
-	pand xmm9, xmm7
-	pxor xmm4, xmm9
-	movdqa xmm5, xmm8
-	pcmpeqd xmm5, xmm2
-	pand xmm4, xmm5
-	por xmm1, xmm4
-	paddd xmm2, xmm3
-	add r10, 64
-	sub r11, 1
-	jne 237b
+	call {vg_cast5_scan5678}
 	movdqu XMMWORD PTR [rcx+48], xmm1
 	movzx r9d, BYTE PTR [rcx+22]
 	movzx eax, BYTE PTR [rcx+23]
@@ -2098,45 +730,7 @@ vg_cast5_expand_key:
 	movq xmm0, r9
 	movq xmm4, rax
 	punpcklqdq xmm0, xmm4
-	lea r10, {VG_CAST5_S5678}
-	mov r11d, 64
-	pxor xmm1, xmm1
-	pxor xmm2, xmm2
-	pcmpeqd xmm3, xmm3
-	psrld xmm3, 31
-	movdqa xmm4, xmm0
-	pand xmm4, xmm3
-	pxor xmm6, xmm6
-	psubd xmm6, xmm4
-	movdqa xmm4, xmm0
-	psrld xmm4, 1
-	pand xmm4, xmm3
-	pxor xmm7, xmm7
-	psubd xmm7, xmm4
-	movdqa xmm8, xmm0
-	psrld xmm8, 2
-238:
-	movdqu xmm4, XMMWORD PTR [r10]
-	movdqu xmm5, XMMWORD PTR [r10+16]
-	pxor xmm5, xmm4
-	pand xmm5, xmm6
-	pxor xmm4, xmm5
-	movdqu xmm9, XMMWORD PTR [r10+32]
-	movdqu xmm5, XMMWORD PTR [r10+48]
-	pxor xmm5, xmm9
-	pand xmm5, xmm6
-	pxor xmm9, xmm5
-	pxor xmm9, xmm4
-	pand xmm9, xmm7
-	pxor xmm4, xmm9
-	movdqa xmm5, xmm8
-	pcmpeqd xmm5, xmm2
-	pand xmm4, xmm5
-	por xmm1, xmm4
-	paddd xmm2, xmm3
-	add r10, 64
-	sub r11, 1
-	jne 238b
+	call {vg_cast5_scan5678}
 	movdqu XMMWORD PTR [rcx], xmm1
 	mov eax, DWORD PTR [rcx]
 	xor eax, DWORD PTR [rcx+4]
@@ -2155,45 +749,7 @@ vg_cast5_expand_key:
 	movq xmm0, r9
 	movq xmm4, rax
 	punpcklqdq xmm0, xmm4
-	lea r10, {VG_CAST5_S5678}
-	mov r11d, 64
-	pxor xmm1, xmm1
-	pxor xmm2, xmm2
-	pcmpeqd xmm3, xmm3
-	psrld xmm3, 31
-	movdqa xmm4, xmm0
-	pand xmm4, xmm3
-	pxor xmm6, xmm6
-	psubd xmm6, xmm4
-	movdqa xmm4, xmm0
-	psrld xmm4, 1
-	pand xmm4, xmm3
-	pxor xmm7, xmm7
-	psubd xmm7, xmm4
-	movdqa xmm8, xmm0
-	psrld xmm8, 2
-239:
-	movdqu xmm4, XMMWORD PTR [r10]
-	movdqu xmm5, XMMWORD PTR [r10+16]
-	pxor xmm5, xmm4
-	pand xmm5, xmm6
-	pxor xmm4, xmm5
-	movdqu xmm9, XMMWORD PTR [r10+32]
-	movdqu xmm5, XMMWORD PTR [r10+48]
-	pxor xmm5, xmm9
-	pand xmm5, xmm6
-	pxor xmm9, xmm5
-	pxor xmm9, xmm4
-	pand xmm9, xmm7
-	pxor xmm4, xmm9
-	movdqa xmm5, xmm8
-	pcmpeqd xmm5, xmm2
-	pand xmm4, xmm5
-	por xmm1, xmm4
-	paddd xmm2, xmm3
-	add r10, 64
-	sub r11, 1
-	jne 239b
+	call {vg_cast5_scan5678}
 	movdqu XMMWORD PTR [rcx], xmm1
 	mov eax, DWORD PTR [rcx]
 	xor eax, DWORD PTR [rcx+4]
@@ -2212,45 +768,7 @@ vg_cast5_expand_key:
 	movq xmm0, r9
 	movq xmm4, rax
 	punpcklqdq xmm0, xmm4
-	lea r10, {VG_CAST5_S5678}
-	mov r11d, 64
-	pxor xmm1, xmm1
-	pxor xmm2, xmm2
-	pcmpeqd xmm3, xmm3
-	psrld xmm3, 31
-	movdqa xmm4, xmm0
-	pand xmm4, xmm3
-	pxor xmm6, xmm6
-	psubd xmm6, xmm4
-	movdqa xmm4, xmm0
-	psrld xmm4, 1
-	pand xmm4, xmm3
-	pxor xmm7, xmm7
-	psubd xmm7, xmm4
-	movdqa xmm8, xmm0
-	psrld xmm8, 2
-240:
-	movdqu xmm4, XMMWORD PTR [r10]
-	movdqu xmm5, XMMWORD PTR [r10+16]
-	pxor xmm5, xmm4
-	pand xmm5, xmm6
-	pxor xmm4, xmm5
-	movdqu xmm9, XMMWORD PTR [r10+32]
-	movdqu xmm5, XMMWORD PTR [r10+48]
-	pxor xmm5, xmm9
-	pand xmm5, xmm6
-	pxor xmm9, xmm5
-	pxor xmm9, xmm4
-	pand xmm9, xmm7
-	pxor xmm4, xmm9
-	movdqa xmm5, xmm8
-	pcmpeqd xmm5, xmm2
-	pand xmm4, xmm5
-	por xmm1, xmm4
-	paddd xmm2, xmm3
-	add r10, 64
-	sub r11, 1
-	jne 240b
+	call {vg_cast5_scan5678}
 	movdqu XMMWORD PTR [rcx], xmm1
 	mov eax, DWORD PTR [rcx]
 	xor eax, DWORD PTR [rcx+4]
@@ -2269,45 +787,7 @@ vg_cast5_expand_key:
 	movq xmm0, r9
 	movq xmm4, rax
 	punpcklqdq xmm0, xmm4
-	lea r10, {VG_CAST5_S5678}
-	mov r11d, 64
-	pxor xmm1, xmm1
-	pxor xmm2, xmm2
-	pcmpeqd xmm3, xmm3
-	psrld xmm3, 31
-	movdqa xmm4, xmm0
-	pand xmm4, xmm3
-	pxor xmm6, xmm6
-	psubd xmm6, xmm4
-	movdqa xmm4, xmm0
-	psrld xmm4, 1
-	pand xmm4, xmm3
-	pxor xmm7, xmm7
-	psubd xmm7, xmm4
-	movdqa xmm8, xmm0
-	psrld xmm8, 2
-241:
-	movdqu xmm4, XMMWORD PTR [r10]
-	movdqu xmm5, XMMWORD PTR [r10+16]
-	pxor xmm5, xmm4
-	pand xmm5, xmm6
-	pxor xmm4, xmm5
-	movdqu xmm9, XMMWORD PTR [r10+32]
-	movdqu xmm5, XMMWORD PTR [r10+48]
-	pxor xmm5, xmm9
-	pand xmm5, xmm6
-	pxor xmm9, xmm5
-	pxor xmm9, xmm4
-	pand xmm9, xmm7
-	pxor xmm4, xmm9
-	movdqa xmm5, xmm8
-	pcmpeqd xmm5, xmm2
-	pand xmm4, xmm5
-	por xmm1, xmm4
-	paddd xmm2, xmm3
-	add r10, 64
-	sub r11, 1
-	jne 241b
+	call {vg_cast5_scan5678}
 	movdqu XMMWORD PTR [rcx], xmm1
 	mov eax, DWORD PTR [rcx]
 	xor eax, DWORD PTR [rcx+4]
@@ -2334,6 +814,10 @@ vg_cast5_expand_key:
 	pxor xmm13, xmm13
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
+	xor r11d, r11d
+	sub rsp, 8
+	mov QWORD PTR [rsp], r11
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -2342,7 +826,6 @@ vg_cast5_expand_key:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
-	xor r11d, r11d
 	ret
 	.p2align 6
 
