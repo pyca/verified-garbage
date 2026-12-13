@@ -128,11 +128,15 @@ def tailG : Prog isa :=
   .seq (.block g1) <| .seq sqr4n <| .seq (.block g2) <| .seq mul4n <| .seq (.block g3) <| .seq mul4n <| .seq (.block g4) <| .seq mul4n (.block g5)
 
 /-- And `rbx` down by one. -/
-def tail : Prog isa := .call "vg_p384_hcomb4_steptail_avx2" (.seq tailG (.block [.alu .sub .rbx (.imm 1)]))
+def tailB : Prog isa := .seq tailG (.block [.alu .sub .rbx (.imm 1)])
+
+/-- `tailB` as a function, for the first entries; the step has it inline, so that calls nest no deeper than three in the
+signature (the step's products). -/
+def tail : Prog isa := .call "vg_p384_hcomb4_steptail_avx2" tailB
 
 def step : Prog isa := .call "vg_p384_hcomb4_step_avx2" <|
   .seq (.block [.alu .sub .rbx (.imm 16)]) <| .seq point <| .seq (.block [.alu .add .rbx (.imm 16)]) <| .seq (.block copyB) <|
-  .seq point <| .seq (.block g0) <| .seq mul4n tail
+  .seq point <| .seq (.block g0) <| .seq mul4n tailB
 
 /-! ## The first entries -/
 

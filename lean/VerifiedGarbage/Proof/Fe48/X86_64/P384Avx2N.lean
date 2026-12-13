@@ -1,5 +1,7 @@
 module
 
+-- separate module: the products' kernel checks, which take seconds, apart from the comb's proof that uses them
+
 public import VerifiedGarbage.Proof.Fe48.X86_64.P384Loop
 public import VerifiedGarbage.Proof.Fe48.X86_64.FldA
 public import VerifiedGarbage.Impl.Fe48.X86_64.P384Avx2N
