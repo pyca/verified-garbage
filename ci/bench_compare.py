@@ -142,6 +142,7 @@ import pathlib
 import platform
 import re
 import shutil
+import statistics
 import subprocess
 import sys
 import time
@@ -514,6 +515,153 @@ def fmt_time(ns):
     return f"{ns:.0f} ns"
 
 
+# `--layouts`' unrelated modules: each a static of this many bytes more
+# than the last, in a section of code (`.text.<module>`), in a module of its
+# own added to each generated crate's `lib.rs` (the one compiled counts).
+LAYOUT_MODULE_BYTES = (3000, 5000, 7000, 9000)
+
+
+def layout_modules(stage_dir, k):
+    """Adds `k` unrelated modules (`LAYOUT_MODULE_BYTES`) to the generated
+    crates staged at `stage_dir`, as a change to another algorithm adds a
+    module, which moves the codegen units of the crate."""
+    for lib in sorted(stage_dir.glob("crates/verified-garbage-asm-*/src/lib.rs")):
+        text = lib.read_text()
+        for i in range(k):
+            n = LAYOUT_MODULE_BYTES[i % len(LAYOUT_MODULE_BYTES)] + 2000 * (i // len(LAYOUT_MODULE_BYTES))
+            text += (f"\n#[doc(hidden)]\npub mod zz_bench_layout{i} {{\n    #[used]\n"
+                     f"    #[unsafe(link_section = \".text.zz_bench_layout{i}\")]\n"
+                     f"    pub static PAD: [u8; {n}] = [0; {n}];\n}}\n")
+        lib.write_text(text)
+
+
+def parse_layouts(spec):
+    """`--layouts`' variants: each `N` (N bytes of padding ahead of the
+    library) or `dK` (K unrelated modules added to it), in order."""
+    out = []
+    for word in spec.split():
+        if re.fullmatch(r"\d+", word):
+            out.append(word)
+        elif re.fullmatch(r"d[1-9]\d*", word):
+            out.append(word)
+        else:
+            raise SystemExit(f"--layouts: {word!r} is neither a number of bytes nor d<modules>")
+    if len(set(out)) != len(out):
+        raise SystemExit("--layouts: a variant is named twice")
+    return out
+
+
+def layouts_main(args, base, head, layouts):
+    """`--layouts`: where the library's code lands moves its speed on some
+    CPUs by a few percent, by the same amount for identical code (on the C910,
+    ECDH by up to 3.5% when unrelated modules are added to the crate), so one
+    build of each side compares two draws of placement as much as the code.
+    This builds each side in each of `layouts` (`parse_layouts`), runs the
+    selected groups from `--copies` fresh copies of each build, interleaved,
+    and keeps each benchmark's fastest time per side and variant. It reports
+    the median over the variants of each side, which the threshold applies
+    to, and the worst variant: the largest change of head from base in the
+    same variant."""
+    modules = selected_modules(head, args.modules)
+    if modules is None or (args.modules and set(modules.split()) != set(args.modules.split())):
+        raise SystemExit("head's benchmark registry does not use the selected modules")
+    binaries = {}
+    for side, checkout, bench in (("base", base, head / "bench"), ("head", head, None)):
+        for layout in layouts:
+            crate = stage(checkout, bench)
+            pad = "0"
+            if layout.startswith("d"):
+                layout_modules(STAGE, int(layout[1:]))
+            else:
+                pad = layout
+            built = bench_run.build(crate, {**os.environ, "CARGO_TARGET_DIR": str(TARGET), "VG_BENCH_PAD": pad})
+            binary = TARGET / f"primitives-{side}-{layout}"
+            shutil.copy2(built, binary)
+            if args.arch:
+                check_arch(str(binary), args.arch)
+            binaries[side, layout] = binary
+            print(f"built {side} in layout {layout}", file=sys.stderr)
+    listed, _owner = list_groups(str(binaries["head", layouts[0]]), modules)
+    if args.groups.strip():
+        listed = matching_groups(listed, args.groups)
+        if not listed:
+            raise SystemExit(f"--groups {args.groups!r} matches none of the selected benchmarks' groups")
+    seconds = sum(listed.values()) * 2 * len(layouts) * args.copies * SECONDS_PER_RUN
+    if args.budget_minutes and seconds > args.budget_minutes * 60:
+        message = over_budget(listed, seconds, args.budget_minutes)
+        print(f"::error::{message}")
+        if args.summary:
+            with args.summary.open("a") as f:
+                f.write(f"## Benchmarks\n\nNot measured. {message}\n")
+        return 1
+    groups = sorted(listed)
+    work = args.work_dir.resolve()
+    shutil.rmtree(work, ignore_errors=True)
+    times = {}
+    order = list(binaries)
+    for c in range(args.copies):
+        # A different variant first in each round, so none always runs warmer.
+        for key in order[c % len(order):] + order[:c % len(order)]:
+            side, layout = key
+            copy = fresh_copy(str(binaries[key]), c)
+            try:
+                got = run(str(copy), work / f"{side}-{layout}-{c}", VG, args, base if side == "base" else head,
+                          modules, groups)
+            finally:
+                copy.unlink()
+            for bench_id, t in got.items():
+                times.setdefault(bench_id, {}).setdefault(key, []).append(t)
+    fastest = {i: {k: min(ts) for k, ts in row.items()} for i, row in times.items()}
+    title = f"VG_CPU_FEATURES={os.environ['VG_CPU_FEATURES']}" if os.environ.get("VG_CPU_FEATURES") else ""
+    lines = [f"## Benchmarks over {len(layouts)} layouts" + (f" ({title})" if title else ""), "",
+             f"Each side built in each layout ({', '.join(f'`{l}`' for l in layouts)}: `N` puts N bytes"
+             " ahead of the library, `dK` adds K unrelated modules to its crate), and each benchmark's"
+             f" fastest of {args.copies} fresh copies of each build, interleaved. Base and head are the"
+             " medians over the layouts; slowdowns of the median of more than"
+             f" {args.threshold:.0%} are flagged. Worst is the largest change of head from base in one layout.",
+             "", "| Benchmark | Base | Head | Change | Worst layout |", "|---|--:|--:|--:|--:|"]
+    regressions = []
+    for bench_id in sorted(fastest, key=bench_key):
+        row = fastest[bench_id]
+        both = [l for l in layouts if ("base", l) in row and ("head", l) in row]
+        if not both:
+            continue
+        b = statistics.median(row["base", l] for l in both)
+        h = statistics.median(row["head", l] for l in both)
+        worst = max(both, key=lambda l: row["head", l] / row["base", l])
+        change = f"{h / b - 1:.1%} slower" if h > b else f"{1 - h / b:.1%} faster"
+        if h / b - 1 > args.threshold:
+            regressions.append(bench_id)
+            change += " 🚨"
+        lines.append(f"| `{bench_id[0]}/{bench_id[1]}` | {fmt_time(b)} | {fmt_time(h)} | {change} |"
+                     f" {row['head', worst] / row['base', worst] - 1:+.1%} (`{worst}`) |")
+    lines += ["", "<details><summary>Each layout's fastest copy, and every copy's time</summary>", "",
+              "| Benchmark | " + " | ".join(f"base `{l}`" for l in layouts) + " | "
+              + " | ".join(f"head `{l}`" for l in layouts) + " |",
+              "|---|" + "--:|" * (2 * len(layouts))]
+    for bench_id in sorted(fastest, key=bench_key):
+        cells = [fmt_time(fastest[bench_id][k]) if k in fastest[bench_id] else "–" for k in
+                 [("base", l) for l in layouts] + [("head", l) for l in layouts]]
+        lines.append(f"| `{bench_id[0]}/{bench_id[1]}` | " + " | ".join(cells) + " |")
+    lines += ["", "```"]
+    for bench_id in sorted(times, key=bench_key):
+        for key in order:
+            ts = times[bench_id].get(key, [])
+            lines.append(f"{bench_id[0]}/{bench_id[1]} {key[0]} {key[1]}: " + " ".join(f"{t:.0f}" for t in ts))
+    lines += ["```", "", "</details>", ""]
+    if regressions:
+        lines.append(f"🚨 {len(regressions)} benchmark(s) slowed down by more than {args.threshold:.0%}"
+                     " in the median over the layouts.")
+    else:
+        lines.append(f"No benchmark's median over the layouts slowed down by more than {args.threshold:.0%}.")
+    report = "\n".join(lines) + "\n"
+    print(report)
+    if args.summary:
+        with args.summary.open("a") as f:
+            f.write(report)
+    return 0
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("base", type=pathlib.Path)
@@ -544,6 +692,9 @@ def main():
     p.add_argument("--json", type=pathlib.Path, help="write a results file (ci/bench_report.py's format) here")
     p.add_argument("--meta", action="append", metavar="KEY=VALUE",
                    help="a field of the run in the results file (repeatable)")
+    p.add_argument("--layouts", default="",
+                   help="space-separated layouts to build each side in, each N (bytes of padding ahead of the"
+                        " library) or dK (K unrelated modules added to its crate); reports the median over them")
     args = p.parse_args()
     meta = bench_report.parse_meta(args.meta)
     shard, shards = map(int, (args.shard or "1/1").split("/"))
@@ -551,6 +702,10 @@ def main():
         p.error("--shard must be i/n with 1 <= i <= n")
 
     base, head = args.base.resolve(), args.head.resolve()
+    if args.layouts.strip():
+        if not base.is_dir():
+            p.error("--layouts compares with a base")
+        return layouts_main(args, base, head, parse_layouts(args.layouts))
     modules = {"head": selected_modules(head, args.modules), "base": selected_modules(base, args.modules)}
     if modules["head"] is None or (args.modules and set(modules["head"].split()) != set(args.modules.split())):
         p.error("head's benchmark registry does not use the selected modules")
