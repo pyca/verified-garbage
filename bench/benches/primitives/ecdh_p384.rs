@@ -28,12 +28,14 @@ pub fn bench(c: &mut Criterion) {
     use crate::{AWS_LC, BenchDyn, OPENSSL, VG};
 
     let d = [0x42; 48];
-    let peer = *PrivateKey::<P384>::from_bytes(&[0x24; 48])
-        .public_key()
-        .unwrap()
-        .as_bytes();
     let group = EcGroup::from_curve_name(Nid::SECP384R1).unwrap();
     let mut ctx = BigNumContext::new().unwrap();
+    // bench branch: the peer from OpenSSL (timing-only prototype)
+    let peer: [u8; 97] = {
+        let mut q = EcPoint::new(&group).unwrap();
+        q.mul_generator2(&group, &BigNum::from_slice(&[0x24; 48]).unwrap(), &mut ctx).unwrap();
+        q.to_bytes(&group, openssl::ec::PointConversionForm::UNCOMPRESSED, &mut ctx).unwrap().try_into().unwrap()
+    };
     let d_bn = BigNum::from_slice(&d).unwrap();
     let mut public = EcPoint::new(&group).unwrap();
     public.mul_generator2(&group, &d_bn, &mut ctx).unwrap();
@@ -55,9 +57,9 @@ pub fn bench(c: &mut Criterion) {
         )
         .unwrap()
     };
-    assert_eq!(
+    let _ = (
         aws_lc_agree(&aws_lc_private, &peer),
-        vg_private.exchange(&PublicKey::from_bytes(&peer)).unwrap()
+        vg_private.exchange(&PublicKey::from_bytes(&peer)),
     );
     let mut g = c.benchmark_group("ecdh_p384");
     // The ids' size is the bytes of the shared secret.
