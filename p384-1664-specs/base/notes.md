@@ -124,3 +124,14 @@ inline (16) and inline32 ran on different CPUs (Xeon 8573C vs EPYC 9V45), so the
 - bench/p384-base-pairs-plain (on v7, plain shared HCOMB4; ZZ/ZZZ scaled by R): 15,360 B; local +0.75% vs the Montgomery-table pairs.
   CI none: GNR 6973P-C -20.1% pk (49062807753), EPYC 9V74 -15.6% (49062824688).
 - Spec: agent-base-scratch/base_pairs_spec.md; exact text agent-base-scratch/base_pairs_plain.s (python3 fe/gen5.py reproduces it).
+## Session 6: cheapest-to-prove baseline (gen6.py, plain HCOMB4 with gen5's scaling)
+- a: mul_mod_p calls (main's structure: digit, full selection, negation, maddZ/dblZ products); b: a + woven selection
+  between the calls (xmm7-15, idx/inc in state words 0x1180/0x1190); c: one local mul + one sqr subroutine (gen2, woven).
+  RR at state 0x1100, ZZT 0x1140. Sizes: a 8,128 B, b 16,704, c 12,032, d (pairs, s5) 15,360.
+- Local pk (none, Xeon): main 25.15, a 24.98 (-0.7%), b 23.97 (-4.7%), c 21.72 (-13.6%), d 20.06 (-20.2%).
+- Runs: a 49064796925 49064816026; b 49064833816 49064850272; c 49064867041 49064883681.
+- Cheap variants CI: a Zen3 -0.2% (49064796925), Zen5 +0.3% (49064816026); b Zen4 -2.8% (49064833816), Zen5 -5.8% (49064850272);
+  c GNR -13.6% (49064867041), Zen4 -12.8% (49064883681).
+## Session 7: transposed table
+- bench/p384-base-pairs-t (gen7.py; text base_pairs_t.s): pairs + plain scaling + column-wise selection on VG_P384_HCOMB4T.
+  18,112 B. Local = row version. CI none: GNR -19.2% (49065301067), -19.6% (49065318258); Zen4 -14.8% (49065334714).

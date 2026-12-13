@@ -1,3 +1,61 @@
+# SHIPPED VARIANT (supersedes the row-layout text below): pairs on the TRANSPOSED plain table
+
+Branch `bench/p384-base-pairs-t` (on bench/p384-avx2-1664-v7, plus `consts/vg_p384_hcomb4t.rs` = the IFMA agent's
+`VG_P384_HCOMB4T`, checked byte for byte to be the plain HCOMB4 transposed). Exact text:
+`/tmp/claude-0/s/046297993360/scratchpad/agent-base-scratch/base_pairs_t.s` (3,515 lines; syms `{VG_P384_HCOMB4T}`,
+`{vg_p384_mul_mod_p}`); `python3 fe/gen7.py` reproduces it byte for byte (gen7 = gen5 + the selection below).
+Checks: Python reference 300 keys; `WYCHEPROOF_ROOT=... VG_CPU_FEATURES=none cargo test --release --features
+cpu-features-env -- p384`. Size 18,112 B (net with the 49,152 B table: -41,664 B vs main's mul_base + HCOMB6).
+Everything else (interface, plain-form scaling, madd/dbl pairs, mul2/sqr2 contracts, appendices A-C) is as below, with:
+frame 424 B (+ [rsp+416] mask pointer), mul2 runs 3 selection units and sqr2 4 (16 per madd), state words MASKS
+0x1200..0x1300 (16 masks) and ZEROS 0x1300..0x1500 (32 zero masks, written once in the prologue).
+
+## Measurements of the shipped variant and of cheaper ones (config none, head vs main d9f8f02 in the same job)
+| variant | branch | mul_base B | pk | sign 64/1024/16384 | CPU | run |
+|---|---|---|---|---|---|---|
+| SHIPPED: pairs, transposed plain table | bench/p384-base-pairs-t | 18,112 | -19.2% | -15.9/-15.2/-8.3% | Xeon 6975P-C (GNR) | 49065301067 |
+| same | same | same | -19.6% | -15.7/-15.0/-8.9% | Xeon 6975P-C (GNR) | 49065318258 |
+| same | same | same | -14.8% | -12.1/-11.6/-7.1% | EPYC 9V74 (Zen4) | 49065334714 |
+| pairs, row plain table | bench/p384-base-pairs-plain | 15,360 | -20.1% / -15.6% | -16.3/-15.6/-8.9 / -12.6/-12.1/-7.6% | GNR 6973P-C / Zen4 | 49062807753 / 49062824688 |
+| (a) mul_mod_p calls (main's structure) + plain scaling, row table | bench/p384-base-cheap-a | 8,128 | -0.2% / +0.3% | -0.0/-0.1/+0.0 / +0.1/+0.4/-0.3% | Zen3 7763 / Zen5 9V45 | 49064796925 / 49064816026 |
+| (b) (a) + selection woven between the calls | bench/p384-base-cheap-b | 16,704 | -2.8% / -5.8% | -2.0/-2.1/-1.3 / -4.9/-4.4/-2.6% | Zen4 9V74 / Zen5 9V45 | 49064833816 / 49064850272 |
+| (c) one local mul + one sqr subroutine, woven, row table | bench/p384-base-cheap-c | 12,032 | -13.6% / -12.8% | -11.1/-10.4/-5.9 / -10.3/-9.8/-6.1% | GNR 6975P-C / Zen4 9V74 | 49064867041 / 49064883681 |
+(a)-(c) are gen6.py (fe/), all on the plain table with the same scaling; (a) and (b) were not measured on Intel.
+
+## Transposed table: how it is read
+Comb c at HCOMB4T + 3072 c; column q (q = 0..11: x0..x5, y0..y5, qword q of every entry) at + 256 q; entry e (0..31)
+at + 8 e. A 16-byte load at comb + 256 q + 16 k gives qword q of entries 2k and 2k+1. Every selection reads the whole
+comb (12 x 16 loads of 16 bytes, 3,072 bytes), column by column within each pair index k.
+
+## Selection (column-wise, pair masks in memory)
+- sel_begin (each step's top, after the digit: r8 = idx in 1..32, rdx = comb base):
+```
+movq xmm15, r8 ; pshufd xmm15, xmm15, 0          ; idx in every dword
+mov rax, 0x100000001 ; movq xmm14, rax
+mov rax, 0x200000002 ; movq xmm13, rax
+punpcklqdq xmm14, xmm13                          ; [1, 1, 2, 2] (entry numbers 2k+1, 2k+2 per qword lane)
+pshufd xmm13, xmm13, 0                           ; [2, 2, 2, 2]
+16 x { movdqa xmm12, xmm14 ; pcmpeqd xmm12, xmm15 ; paddd xmm14, xmm13 ; movdqu [rdi+0x1200+16k], xmm12 }
+pxor xmm0..xmm11                                 ; one accumulator per column
+mov [rsp+24], rdx ; mov rax, rdi ; add rax, 0x1200 ; mov [rsp+416], rax
+```
+- unit k (woven at group boundaries in mul2/sqr2, where rax/rdx/flags are dead; slots +8 inside a call):
+```
+mov rax, [rsp+24] ; mov rdx, [rsp+416]
+movdqu xmm12, [rdx]                              ; M_k
+12 x { movdqu xmm13, [rax+256q] ; pand xmm13, xmm12 ; por xmm_q, xmm13 }
+add rax, 16 ; add rdx, 16 ; mov [rsp+24], rax ; mov [rsp+416], rdx
+```
+- sel_store (next step's top): per column pair (q, q+1): `pshufd xmm12, xmm_q, 0x4e; por xmm_q, xmm12` (and for q+1:
+  lane 0 | lane 1, i.e. the even and the odd entry, only one of which is non-zero), `punpcklqdq xmm_q, xmm_q+1`,
+  `movdqu [rdi+0x400+8q], xmm_q`: the 12 words of the entry into XS, YS (contiguous). Then the negation as before.
+- Doubling and the init/end pairs: column pointer = table base, mask pointer = ZEROS, so the units OR nothing.
+- The template's first point (comb 15, round 3) uses the same masks and 16 units in a loop with pointers in r10, r11
+  (no frame yet), then the fold; the second selection is a loop of 16 units.
+- Count per selection: masks 84 + pointers 4 + 16 units x 41 + fold 36 = 780 instructions (row layout: 692). Above the
+  660 estimated because SSE `pand` has no memory form in the model (the mask is loaded, 16) and each unit reloads and
+  stores its two pointers (96). Locally the pk time is the same as the row version (20.29 vs 20.32 us).
+
 # Baseline (no AVX2) P-384 (16,6,4) comb to ship: `vg_p384_mul_base` with pair subroutines
 
 Bench branch: `bench/p384-base-pairs-plain` (on bench/p384-avx2-1664-v7, so the table is the shared PLAIN `VG_P384_HCOMB4`).
