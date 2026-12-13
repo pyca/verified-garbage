@@ -207,33 +207,33 @@ theorem gHead_ok (s : State) {S P : Addr} {c E : Nat} (hc : c < 64) (hE : E < 2 
   obtain hl : t₁.loadMasked512B S (maskHi c) = some L := by
     unfold State.loadMasked512B
     rw [ite_eq_left (fun j hj => by rw [mem_bOn_maskHi] at hj; rw [rd₁, wr₁]; exact r j hj.1 hj.2), hL]
-  generalize ht₂ : t₁.setZ .xmm4 (L.extractLsb' 0 128) (L.extractLsb' 128 128) (L.extractLsb' 256 128)
-    (L.extractLsb' 384 128) = t₂
+  generalize ht₂ : (t₁.setZ .xmm4 (L.extractLsb' 0 128) (L.extractLsb' 128 128) (L.extractLsb' 256 128)
+    (L.extractLsb' 384 128)).setK .k1 (maskHi c) = t₂
   obtain e₁ : exec (.kLoad8 .rax .xmm4 (at_ .rsi 0)) t₁ = some t₂ := by
     simp only [exec, eaS, rax₁, hl, Option.map_some, ht₂]
   generalize hG : t₁.mem.readW P 512 = G0
   obtain hld : t₂.load512 P = some G0 := by
     unfold State.load512
-    rw [ite_eq_left (by rw [← ht₂, State.setZ_rd, State.setZ_wr, rd₁, wr₁]; exact rP), ← ht₂, State.setZ_mem, hG]
+    rw [ite_eq_left (by rw [← ht₂, State.setK_rd, State.setZ_rd, State.setK_wr, State.setZ_wr, rd₁, wr₁]; exact rP), ← ht₂, State.setK_mem, State.setZ_mem, hG]
   generalize ht₃ : t₂.setZ .xmm6 (G0.extractLsb' 0 128) (G0.extractLsb' 128 128) (G0.extractLsb' 256 128)
     (G0.extractLsb' 384 128) = t₃
   obtain e₂ : exec (.vmovdqu32Load .xmm6 (at_ .rdi 0)) t₂ = some t₃ := by
-    simp only [exec, ← ht₂, State.setZ_ea, eaP]; rw [ht₂, hld]; simp only [Option.map_some, ht₃]
+    simp only [exec, ← ht₂, State.setK_ea, State.setZ_ea, eaP]; rw [ht₂, hld]; simp only [Option.map_some, ht₃]
   generalize ht₄ : (ZOp.zbin .vporq .xmm4 .xmm4 .xmm6).exec t₃ = t₄
   obtain e₃ : exec (.zop (.zbin .vporq .xmm4 .xmm4 .xmm6)) t₃ = some t₄ := by simp only [exec, ht₄]
   obtain hV : t₄.zmm .xmm4 = L ||| G0 := by
     rw [← ht₄, zmm_vporq, ← ht₃, StraightZ.zmm_setZ_other _ (by decide), zmm_setZ_lanes, ← ht₂,
-      zmm_setZ_lanes]
+      State.setK_zmm, zmm_setZ_lanes]
   obtain wP₄ : InRegions t₄.wr P 64 := by
-    rw [← ht₄, ZOp.exec_wr, ← ht₃, State.setZ_wr, ← ht₂, State.setZ_wr, wr₁]; exact wP
+    rw [← ht₄, ZOp.exec_wr, ← ht₃, State.setZ_wr, ← ht₂, State.setK_wr, State.setZ_wr, wr₁]; exact wP
   obtain eaP₄ : t₄.ea (at_ .rdi 0) = P := by
-    rw [← ht₄, ZOp.exec_ea, ← ht₃, State.setZ_ea, ← ht₂, State.setZ_ea, eaP]
+    rw [← ht₄, ZOp.exec_ea, ← ht₃, State.setZ_ea, ← ht₂, State.setK_ea, State.setZ_ea, eaP]
   obtain e₄ : exec (.vmovdqu32Store (at_ .rdi 0) .xmm4) t₄ = some (t₄.setMem (t₄.mem.writeW P (L ||| G0))) := by
     simp only [exec, eaP₄, hV, State.store512_eq, ite_eq_left wP₄]
   refine WP.block_cons_iff.mpr ⟨_, e₁, WP.block_cons_iff.mpr ⟨_, e₂, WP.block_cons_iff.mpr ⟨_, e₃,
     WP.block_cons_iff.mpr ⟨_, e₄, WP.block_nil ?_⟩⟩⟩⟩
-  obtain g₄ : t₄.gpr = t₁.gpr := by rw [← ht₄, ZOp.exec_gpr, ← ht₃, State.setZ_gpr, ← ht₂, State.setZ_gpr]
-  obtain m₄ : t₄.mem = s.mem := by rw [← ht₄, ZOp.exec_mem, ← ht₃, State.setZ_mem, ← ht₂, State.setZ_mem, m₁]
+  obtain g₄ : t₄.gpr = t₁.gpr := by rw [← ht₄, ZOp.exec_gpr, ← ht₃, State.setZ_gpr, ← ht₂, State.setK_gpr, State.setZ_gpr]
+  obtain m₄ : t₄.mem = s.mem := by rw [← ht₄, ZOp.exec_mem, ← ht₃, State.setZ_mem, ← ht₂, State.setK_mem, State.setZ_mem, m₁]
   obtain hL' : L = Mem.readW (fun x => if (maskHi c).getLsbD (x - S).toNat then s.mem x else 0) S 512 := by
     rw [← hL, m₁]
   obtain hG' : G0 = s.mem.readW P 512 := by rw [← hG, m₁]
@@ -255,14 +255,14 @@ theorem gHead_ok (s : State) {S P : Addr} {c E : Nat} (hc : c < 64) (hE : E < 2 
   · simp only [gpr_setReg, gpr_setFlags, gpr_arithFlags, b, c, d, ite_false, State.setMem_gpr]
     rw [g₄, g₁ r a b]
   · simp only [rd_setReg, rd_setFlags, rd_arithFlags, State.setMem_rd]
-    rw [← ht₄, ZOp.exec_rd, ← ht₃, State.setZ_rd, ← ht₂, State.setZ_rd, rd₁]
+    rw [← ht₄, ZOp.exec_rd, ← ht₃, State.setZ_rd, ← ht₂, State.setK_rd, State.setZ_rd, rd₁]
   · simp only [wr_setReg, wr_setFlags, wr_arithFlags, State.setMem_wr]
-    rw [← ht₄, ZOp.exec_wr, ← ht₃, State.setZ_wr, ← ht₂, State.setZ_wr, wr₁]
+    rw [← ht₄, ZOp.exec_wr, ← ht₃, State.setZ_wr, ← ht₂, State.setK_wr, State.setZ_wr, wr₁]
   · intro x hx l hl
     simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hx
     simp only [zlane_setReg, zlane_setFlags, zlane_arithFlags, State.setMem_zlane]
     rw [← ht₄, zlane_zbin _ _ _ _ _ _ hl, ite_eq_right hx.1, ← ht₃, State.zlane_setZ _ _ _ _ _ _ _ hl, ite_eq_right hx.2,
-      ← ht₂, State.zlane_setZ _ _ _ _ _ _ _ hl, ite_eq_right hx.1, z₁ x l]
+      ← ht₂, State.setK_zlane, State.zlane_setZ _ _ _ _ _ _ _ hl, ite_eq_right hx.1, z₁ x l]
 
 /-- The whole groups after the first: the `64 (q - 1)` bytes at `S + 64`
 copied to `P + 64`, while `r10` runs from 64 to `r8 = 64 q`. -/
@@ -371,24 +371,24 @@ theorem gTail_ok (s : State) {S P : Addr} {q E : Nat} (hE : E < 2 ^ 63)
     unfold State.loadMasked512B
     rw [bOn_low hk64, ite_eq_left (fun j hj => by
       rw [rd₁, wr₁]; exact r j (List.mem_range.mp hj)), hV]
-  generalize ht₂ : t₁.setZ .xmm4 (V.extractLsb' 0 128) (V.extractLsb' 128 128) (V.extractLsb' 256 128)
-    (V.extractLsb' 384 128) = t₂
+  generalize ht₂ : (t₁.setZ .xmm4 (V.extractLsb' 0 128) (V.extractLsb' 128 128) (V.extractLsb' 256 128)
+    (V.extractLsb' 384 128)).setK .k1 (BitVec.ofNat 64 (2 ^ (E % 64) - 1)) = t₂
   obtain e₁ : exec (.kLoad8 .rax .xmm4 srcB) t₁ = some t₂ := by
     simp only [exec, hA, rax₁, hl, Option.map_some, ht₂]
   obtain hz : t₂.zmm .xmm4 = V := by rw [← ht₂]; exact zmm_setZ_lanes t₁ .xmm4 V
   obtain w₂ : InRegions t₂.wr (P + BitVec.ofNat 64 (64 * q)) 64 := by
-    rw [← ht₂, State.setZ_wr, wr₁]; exact w
+    rw [← ht₂, State.setK_wr, State.setZ_wr, wr₁]; exact w
   obtain e₂ : exec (.vmovdqu32Store dstB .xmm4) t₂ =
       some (t₂.setMem (t₂.mem.writeW (P + BitVec.ofNat 64 (64 * q)) V)) := by
-    simp only [exec, ← ht₂, State.setZ_ea, hB]; rw [ht₂, hz, State.store512_eq, ite_eq_left w₂]
+    simp only [exec, ← ht₂, State.setK_ea, State.setZ_ea, hB]; rw [ht₂, hz, State.store512_eq, ite_eq_left w₂]
   refine WP.block_cons_iff.mpr ⟨_, e₁, WP.block_cons_iff.mpr ⟨_, e₂, WP.block_nil ⟨?_, ?_, ?_, ?_, ?_⟩⟩⟩
-  · rw [State.setMem_mem, ← ht₂, State.setZ_mem, ← hV, m₁, mem_setReg, writeW_tail _ _ _ hk64]
-  · intro r a b; rw [State.setMem_gpr, ← ht₂, State.setZ_gpr, g₁' r a b]
-  · rw [State.setMem_rd, ← ht₂, State.setZ_rd, rd₁]; rfl
-  · rw [State.setMem_wr, ← ht₂, State.setZ_wr, wr₁]; rfl
+  · rw [State.setMem_mem, ← ht₂, State.setK_mem, State.setZ_mem, ← hV, m₁, mem_setReg, writeW_tail _ _ _ hk64]
+  · intro r a b; rw [State.setMem_gpr, ← ht₂, State.setK_gpr, State.setZ_gpr, g₁' r a b]
+  · rw [State.setMem_rd, ← ht₂, State.setK_rd, State.setZ_rd, rd₁]; rfl
+  · rw [State.setMem_wr, ← ht₂, State.setK_wr, State.setZ_wr, wr₁]; rfl
   · intro x hx l hl
     simp only [List.mem_singleton] at hx
-    rw [State.setMem_zlane, ← ht₂, State.zlane_setZ _ _ _ _ _ _ _ hl, ite_eq_right hx, z₁ x (by simp) l hl]
+    rw [State.setMem_zlane, ← ht₂, State.setK_zlane, State.zlane_setZ _ _ _ _ _ _ _ hl, ite_eq_right hx, z₁ x (by simp) l hl]
     rfl
 
 /-- `a - (P + d)` from `a - P`, for `d < 2⁶³`. -/

@@ -238,8 +238,9 @@ theorem wp_zcmplt {d : Reg} {a b : XReg}
       (∀ r l, s'.zlane r l = s.zlane r l) → s'.mem = s.mem → s'.rd = s.rd → s'.wr = s.wr → s'.syms = s.syms →
       WP isa (.block is) s' Q) :
     WP isa (.block (.vpcmpltuw d a b :: is)) s Q :=
-  WP.cons (s' := s.setReg32 d (cmpltuMask s a b)) rfl
-    (k _ (by simp [State.setReg32, State.setReg]) (fun r hr => by simp [State.setReg32, State.setReg, hr])
+  WP.cons (s' := (s.setReg32 d (cmpltuMask s a b)).setK .k1 ((cmpltuMask s a b).setWidth 64)) rfl
+    (k _ (by simp [State.setK, State.setReg32, State.setReg])
+      (fun r hr => by simp [State.setK, State.setReg32, State.setReg, hr])
       (fun _ _ => rfl) rfl rfl rfl rfl)
 
 end

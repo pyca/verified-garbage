@@ -1014,4 +1014,82 @@ encoding are GNU as's (Binutils 2.42) for the printed text. -/
 #guard [ZBinOp.vpaddw, .vpsubw, .vpmullw, .vpmulhw, .vpmaddwd].all fun o =>
   isa.requires (.zop (.zbin o .xmm5 .xmm0 .xmm1)) == ["avx512bw"]
 
+/-! ## The opmask registers
+
+Each expected value was computed on an Intel Xeon with AVX-512F, in C inline
+assembly: `kmovw k3, eax`, `kmovw ecx, k3`, `kxorw k2, k3, k4` and `kmovd k1,
+edx` (each read back with `kmovq r64, k`), `vpblendmq zmm2 {k3}, zmm0, zmm1`
+and `vpbroadcastq zmm5 {k6}, QWORD PTR [rdi+13]` (from all ones in `zmm5`).
+The encodings are GNU as's. -/
+
+/-- `s` with `v` in opmask register `k`. -/
+def sK (k : KReg) (v : BitVec 64) : State := s.setK k v
+
+#guard ((exec (.kmovwK .k3 .rax) (sk 0x1234ABCD)).map (·.kreg .k3)) == some 0xABCD
+#guard ((exec (.kmovwR .rcx .k3) ({ sK .k3 0xFFFF0000ABCD1234 with gpr := fun _ => -1 })).map
+  (·.gpr .rcx)) == some 0x1234
+#guard ((exec (.kxorw .k2 .k3 .k4) ((sK .k3 0xFFFF0000ABCD1234).setK .k4 0x00F0F0F0F0F0FF00)).map
+  (·.kreg .k2)) == some 0xED34
+-- What the sequences the model treats as one instruction leave in `k1`:
+-- `kmovw k1, eax`, `kmovq k1, rax` and `kmovd k1, eax`.
+#guard ((exec (.kLoad .rax .xmm5 { base := .rdi }) (sk 0x1234ABCD)).map (·.kreg .k1)) == some 0xABCD
+#guard ((exec (.kLoad8 .rax .xmm5 { base := .rdi }) (sk 0)).map (·.kreg .k1)) == some 0
+#guard ((exec (.vpcompressw .xmm5 .rax .xmm1) (sk 0xFFFFFFFF89ABCDEF)).map (·.kreg .k1)) == some 0x89ABCDEF
+#guard ((exec (.evMaskAddQ .rax (.lo .xmm5) (.lo .xmm0) (.lo .xmm1)) (sK .k1 7)).map (·.kreg .k1)) == some 0
+
+/-- `zmm2` after `vpblendmq zmm2 {k3}, zmm0, zmm1`, with `k` in `k3`. -/
+def blend (k : BitVec 64) : Option (BitVec 512) :=
+  (exec (.vpblendmq (.lo .xmm2) .k3 (.lo .xmm0) (.lo .xmm1)) (sK .k3 k)).map (·.zmm .xmm2)
+
+#guard blend 0xA5 == some 0x0f0f0f0ff0f0f0f0deadbeef00c0ffeef0e1d2c3b4a5968700112233445566770f1e2d3c4b5a6978deadbeefcafebabe89abcdef012345677fffffff12345678#512
+-- Only bits 7:0 of the mask are used.
+#guard blend 0x1234FFA5 == blend 0xA5
+-- With `k0`, which encodes no write mask, the model has no semantics.
+#guard (exec (.vpblendmq (.lo .xmm2) .k0 (.lo .xmm0) (.lo .xmm1)) s).isNone
+-- It observes nothing.
+#guard addrs (.vpblendmq (.lo .xmm2) .k3 (.lo .xmm0) (.lo .xmm1)) (sK .k3 0xA5) == []
+
+/-- `zmm5` after `vpbroadcastq zmm5 {k6}, QWORD PTR [rdi+disp]`, with `k` in
+`k6`. -/
+def kbcst (k : BitVec 64) (disp : Int) : Option (BitVec 512) :=
+  (exec (.kBroadcastLoad (.lo .xmm5) .k6 { base := .rdi, disp := disp }) (sK .k6 k)).map (·.zmm .xmm5)
+
+#guard kbcst 0x5A 13 == some 0xfffffffffffffffff08796a5b489abcdfffffffffffffffff08796a5b489abcdf08796a5b489abcdfffffffffffffffff08796a5b489abcdffffffffffffffff#512
+#guard kbcst 0x12345A 13 == kbcst 0x5A 13
+-- The model reads the quadword whatever the mask: the processor did not
+-- fault on a masked-off quadword of a page mapped `PROT_NONE`, where the
+-- model does.
+#guard (kbcst 0 64).isNone
+#guard (exec (.kBroadcastLoad (.lo .xmm5) .k0 { base := .rdi }) s).isNone
+-- It leaks its address and bits 7:0 of its mask.
+#guard addrs (.kBroadcastLoad (.lo .xmm5) .k6 { base := .rdi, disp := 13 }) (sK .k6 0x12345A) == [0x10D, 0x5A]
+
+#guard Instr.encode (.kmovwK .k3 .rax) == some [[0xc5, 0xf8, 0x92, 0xd8]]
+#guard Instr.encode (.kmovwK .k7 .r9) == some [[0xc4, 0xc1, 0x78, 0x92, 0xf9]]
+#guard Instr.encode (.kmovwR .rcx .k3) == some [[0xc5, 0xf8, 0x93, 0xcb]]
+#guard Instr.encode (.kmovwR .r10 .k6) == some [[0xc5, 0x78, 0x93, 0xd6]]
+#guard Instr.encode (.kxorw .k1 .k1 .k1) == some [[0xc5, 0xf4, 0x47, 0xc9]]
+#guard Instr.encode (.kxorw .k2 .k3 .k4) == some [[0xc5, 0xe4, 0x47, 0xd4]]
+#guard Instr.encode (.vpblendmq (.lo .xmm2) .k3 (.lo .xmm0) (.lo .xmm1)) ==
+  some [[0x62, 0xf2, 0xfd, 0x4b, 0x64, 0xd1]]
+#guard Instr.encode (.vpblendmq (.hi .xmm20) .k7 (.hi .xmm17) (.hi .xmm30)) ==
+  some [[0x62, 0x82, 0xf5, 0x47, 0x64, 0xe6]]
+#guard Instr.encode (.vpblendmq (.lo .xmm9) .k1 (.lo .xmm9) (.hi .xmm25)) ==
+  some [[0x62, 0x12, 0xb5, 0x49, 0x64, 0xc9]]
+#guard Instr.encode (.kBroadcastLoad (.lo .xmm5) .k6 { base := .rdi, disp := 13 }) ==
+  some [[0x62, 0xf2, 0xfd, 0x4e, 0x59, 0xaf, 0x0d, 0x00, 0x00, 0x00]]
+#guard Instr.encode (.kBroadcastLoad (.hi .xmm21) .k2 { base := .rdi, disp := 64 }) ==
+  some [[0x62, 0xe2, 0xfd, 0x4a, 0x59, 0x6f, 0x08]]
+#guard Instr.encode (.kBroadcastLoad (.lo .xmm12) .k4 { base := .r8, index := some .r9, scale := 8, disp := 1024 }) ==
+  some [[0x62, 0x12, 0xfd, 0x4c, 0x59, 0xa4, 0xc8, 0x00, 0x04, 0x00, 0x00]]
+#guard Instr.asm (.kmovwK .k7 .r9) == ["kmovw k7, r9d"]
+#guard Instr.asm (.kmovwR .r10 .k6) == ["kmovw r10d, k6"]
+#guard Instr.asm (.kxorw .k2 .k3 .k4) == ["kxorw k2, k3, k4"]
+#guard Instr.asm (.vpblendmq (.hi .xmm20) .k7 (.hi .xmm17) (.hi .xmm30)) == ["vpblendmq zmm20 {k7}, zmm17, zmm30"]
+#guard Instr.asm (.kBroadcastLoad (.lo .xmm5) .k6 { base := .rdi, disp := 13 }) ==
+  ["vpbroadcastq zmm5 {k6}, QWORD PTR [rdi+13]"]
+#guard [Instr.kmovwK .k1 .rax, .kmovwR .rax .k1, .kxorw .k1 .k1 .k1,
+  .vpblendmq (.lo .xmm0) .k1 (.lo .xmm0) (.lo .xmm0), .kBroadcastLoad (.lo .xmm0) .k1 { base := .rdi }].all
+  fun i => isa.requires i == ["avx512f"]
+
 end VG.Test.Avx512

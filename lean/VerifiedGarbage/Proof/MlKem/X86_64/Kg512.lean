@@ -163,7 +163,7 @@ theorem put12_ok {o : Reg} {z : Zq} {s : State} (hc : PK z s) {y : Nat → Zq}
     exact ⟨rfl, Nat.lt_trans (VG.Proof.MlKem.val_lt _) (by decide)⟩
   have S3 : Same [.xmm0, .xmm1] s s3 := (S2.trans u3).mono (by decide)
   refine WP.block_append_iff.mpr (WP.mono (kSt_ok (n := 48) (by decide +kernel) (by decide) (by rw [u3.gpr]; exact k2.r9) (by rw [S3.gpr, S3.wr]; exact hw))
-    fun s4 ⟨m, e4, f4, v4⟩ => WP.mono (add_ok s4 o (c := 48) (by decide)) fun s5 o5 => ?_)
+    fun s4 ⟨m, _, e4, f4, v4⟩ => WP.mono (add_ok s4 o (c := 48) (by decide)) fun s5 o5 => ?_)
   rw [S3.gpr] at f4 v4
   rw [S3.mem] at f4
   subst e4

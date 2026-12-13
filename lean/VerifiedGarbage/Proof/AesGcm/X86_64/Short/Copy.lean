@@ -267,8 +267,8 @@ theorem kCopy_ok (t : State) {A B : Addr} {k : Nat} (hk : k < 64)
   have hl : t.loadMasked512B A (BitVec.ofNat 64 (2 ^ k - 1)) = some V := by
     unfold State.loadMasked512B
     rw [ite_eq_left (by rw [hon]; exact fun j hj => r j (List.mem_range.mp hj)), hV]
-  generalize ht₁ : t.setZ .xmm4 (V.extractLsb' 0 128) (V.extractLsb' 128 128) (V.extractLsb' 256 128)
-    (V.extractLsb' 384 128) = t₁
+  generalize ht₁ : (t.setZ .xmm4 (V.extractLsb' 0 128) (V.extractLsb' 128 128) (V.extractLsb' 256 128)
+    (V.extractLsb' 384 128)).setK .k1 (BitVec.ofNat 64 (2 ^ k - 1)) = t₁
   have e₁ : exec (.kLoad8 .rax .xmm4 srcB) t = some t₁ := by
     simp only [exec, ha, hm, hl, Option.map_some, ht₁]
   have hz : t₁.zmm .xmm4 = V := by rw [← ht₁]; exact zmm_setZ_lanes t .xmm4 V
@@ -277,14 +277,16 @@ theorem kCopy_ok (t : State) {A B : Addr} {k : Nat} (hk : k < 64)
         (fun m j => m.writeW (B + BitVec.ofNat 64 j) (V.extractLsb' (8 * j) 8)) t₁.mem) } := by
     unfold State.storeMasked512B
     rw [hon, ite_eq_left (by
-      rw [← ht₁, State.setZ_wr]; exact fun j hj => w j (List.mem_range.mp hj))]
-  have e₂ : exec (.kStore8 dstB .rax .xmm4) t₁ = some { t₁ with mem := ((List.range k).foldl
-        (fun m j => m.writeW (B + BitVec.ofNat 64 j) (V.extractLsb' (8 * j) 8)) t₁.mem) } := by
-    simp only [exec]
-    rw [← hs, hz, ← hb, ← hm, ← ht₁, State.setZ_ea, State.setZ_gpr]
+      rw [← ht₁, State.setK_wr, State.setZ_wr]; exact fun j hj => w j (List.mem_range.mp hj))]
+  have e₂ : exec (.kStore8 dstB .rax .xmm4) t₁ = some ({ t₁ with mem := ((List.range k).foldl
+        (fun m j => m.writeW (B + BitVec.ofNat 64 j) (V.extractLsb' (8 * j) 8)) t₁.mem) }.setK .k1
+        (BitVec.ofNat 64 (2 ^ k - 1))) := by
+    have hg : t₁.gpr .rax = BitVec.ofNat 64 (2 ^ k - 1) := by rw [← ht₁, State.setK_gpr, State.setZ_gpr, hm]
+    have he : t₁.ea dstB = B := by rw [← ht₁, State.setK_ea, State.setZ_ea, hb]
+    simp only [exec, hg, he, hz, hs, Option.map_some]
   refine WP.block_cons_iff.mpr ⟨_, e₁, WP.block_cons_iff.mpr ⟨_, e₂, WP.block_nil ⟨?_, ?_, ?_, ?_, ?_⟩⟩⟩
-  · simp only
-    rw [foldl_bwrites_range _ _ _ _ (by omega_arith), ← ht₁, State.setZ_mem]
+  · simp only [State.setK_mem]
+    rw [foldl_bwrites_range _ _ _ _ (by omega_arith), ← ht₁, State.setK_mem, State.setZ_mem]
     congr 1
     simp only [bytesAt]
     refine List.map_congr_left fun j hj => ?_
@@ -292,13 +294,13 @@ theorem kCopy_ok (t : State) {A B : Addr} {k : Nat} (hk : k < 64)
     rw [← hV, readW512_byte _ _ (by omega_arith), Offset.add_sub_cancel_left, BitVec.toNat_ofNat,
       Nat.mod_eq_of_lt (by omega_arith), getLsbD_low hj hk]
     rfl
-  · simp only; rw [← ht₁, State.setZ_gpr]
-  · simp only; rw [← ht₁, State.setZ_rd]
-  · simp only; rw [← ht₁, State.setZ_wr]
+  · simp only [State.setK_gpr]; rw [← ht₁, State.setK_gpr, State.setZ_gpr]
+  · simp only [State.setK_rd]; rw [← ht₁, State.setK_rd, State.setZ_rd]
+  · simp only [State.setK_wr]; rw [← ht₁, State.setK_wr, State.setZ_wr]
   · intro x hx l hl
     simp only [List.mem_singleton] at hx
     show t₁.zlane x l = t.zlane x l
-    rw [← ht₁, State.zlane_setZ t .xmm4 x _ _ _ _ hl]
+    rw [← ht₁, State.setK_zlane, State.zlane_setZ t .xmm4 x _ _ _ _ hl]
     simp [hx]
 
 theorem in_of_covers64 {rs : List Region} {p : Addr} {n i : Nat} (h : Covers [⟨p, n⟩] rs) (hi : i + 64 ≤ n)

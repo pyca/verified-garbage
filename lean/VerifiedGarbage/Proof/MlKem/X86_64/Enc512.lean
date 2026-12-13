@@ -337,18 +337,19 @@ theorem cWords_ok {d : Nat} (hd : DS d) {s : State} (hc : KC d s) {v : Nat → Z
 
 theorem kSt_ok {n : Nat} (hn : State.bOn (BitVec.ofNat 64 (2 ^ n - 1)) = List.range n) (hn' : n ≤ 64) {o c : Reg} {x : XReg} {s : State}
     (ha : s.gpr c = BitVec.ofNat 64 (2 ^ n - 1)) (hw : (Covers [⟨s.gpr o, n⟩] s.wr)) :
-    WP isa (.block [.kStore8 (at_ o 0) c x]) s fun s' => ∃ m, s' = { s with mem := m } ∧ Frame [⟨s.gpr o, n⟩] s.mem m ∧
+    WP isa (.block [.kStore8 (at_ o 0) c x]) s fun s' => ∃ m k, s' = { s with mem := m, kreg := k } ∧ Frame [⟨s.gpr o, n⟩] s.mem m ∧
       ∀ j < n, m (s.gpr o + BitVec.ofNat 64 j) = (s.zmm x).extractLsb' (8 * j) 8 := by
   have ea : s.ea (at_ o 0) = s.gpr o := by rw [ea_at, add_ofNat_zero]
   have hj : ∀ j ∈ List.range n, (⟨s.gpr o, n⟩ : Region).Contains (s.gpr o + BitVec.ofNat 64 j) 1 := fun j h =>
     Offset.contains_base _ (List.mem_range.mp h) (by have := List.mem_range.mp h; omega)
-  refine WP.block_cons_iff.mpr ⟨{ s with mem := (List.range n).foldl (fun m j => m.writeW (s.gpr o + BitVec.ofNat 64 j) ((s.zmm x).extractLsb' (8 * j) 8)) s.mem }, ?_, WP.block_nil ⟨_, rfl, ?_, fun j hj => ?_⟩⟩
+  refine WP.block_cons_iff.mpr ⟨{ s with mem := (List.range n).foldl (fun m j => m.writeW (s.gpr o + BitVec.ofNat 64 j) ((s.zmm x).extractLsb' (8 * j) 8)) s.mem }.setK .k1 (BitVec.ofNat 64 (2 ^ n - 1)), ?_, WP.block_nil ⟨_, _, rfl, ?_, fun j hj => ?_⟩⟩
   rotate_left
   · exact foldl_bwrites_frame (fun j => (s.zmm x).extractLsb' (8 * j) 8) (List.range n) (fun j h => ⟨_, List.mem_singleton_self _, hj j h⟩) (Frame.refl _ _)
   · exact S4.foldl_bytes (fun j => (s.zmm x).extractLsb' (8 * j) 8) _ n _ (by omega) j hj
   · simp only [exec, State.storeMasked512B, ea, ha, hn]
-    exact ifp (show ∀ j ∈ List.range n, InRegions s.wr (s.gpr o + BitVec.ofNat 64 j) 1 from
-      fun j h => hw _ _ ⟨_, List.mem_singleton_self _, hj j h⟩) _ _
+    rw [ifp (show ∀ j ∈ List.range n, InRegions s.wr (s.gpr o + BitVec.ofNat 64 j) 1 from
+      fun j h => hw _ _ ⟨_, List.mem_singleton_self _, hj j h⟩) _ _]
+    rfl
 
 /-! ## A polynomial of the ciphertext -/
 
@@ -423,7 +424,7 @@ theorem c_step {i : Nat} (hi : i < 8) {s : State} (h : CI d σ out p e V i s) :
   have hon : State.bOn (BitVec.ofNat 64 (2 ^ (4 * d) - 1)) = List.range (4 * d) := by rcases hd with rfl | rfl | rfl | rfl <;> decide +kernel
   have r4 : s4.gpr .r11 = out + BitVec.ofNat 64 (4 * d * i) := by rw [S.gpr, h.r11]
   have hin : (⟨out, 32 * d⟩ : Region).Contains (out + BitVec.ofNat 64 (4 * d * i)) (4 * d) := Offset.contains_base _ hdi (by omega)
-  refine WP.mono (kSt_ok hon (by omega) k4.rax (by rw [r4, S.wr, h.keep.2.2]; exact (Covers.one ⟨_, List.mem_singleton_self _, hin⟩).trans ho)) fun s5 ⟨m, e5, f5, v5⟩ => ?_
+  refine WP.mono (kSt_ok hon (by omega) k4.rax (by rw [r4, S.wr, h.keep.2.2]; exact (Covers.one ⟨_, List.mem_singleton_self _, hin⟩).trans ho)) fun s5 ⟨m, _, e5, f5, v5⟩ => ?_
   rw [r4, S.mem] at f5
   rw [r4] at v5
   have g5 : s5.gpr = s.gpr := by rw [e5]; exact S.gpr
