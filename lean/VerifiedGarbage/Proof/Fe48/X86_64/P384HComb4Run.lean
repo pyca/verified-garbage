@@ -5,6 +5,7 @@ import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Mem
 import VerifiedGarbage.Proof.Framework.Omega
 
+-- separate module: the kernel's checks of the steps' and the quadrupling's blocks, which no change to the loop's proof should repeat
 /-!
 # P-384 on x86-64 with AVX512_IFMA: the blocks of products on `zmm` registers
 

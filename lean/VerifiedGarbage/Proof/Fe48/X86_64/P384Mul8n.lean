@@ -6,6 +6,7 @@ public import VerifiedGarbage.Proof.Fe48.X86_64.Wide
 public import VerifiedGarbage.Impl.Fe48.X86_64.P384Mul8n
 import VerifiedGarbage.Proof.Framework.KernelRfl
 
+-- separate module: the kernel's checks of mul8n's products, which no change to the comb's proof should repeat
 /-!
 # P-384 on x86-64 with AVX512_IFMA: the product of limbs that are not carried first
 

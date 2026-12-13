@@ -15,6 +15,7 @@ import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.Mem
 import VerifiedGarbage.Proof.Framework.X86_64.ZVecKeep
 
+-- separate module: the selection's proof, which no change to the loop's proof should repeat
 /-!
 # P-384 on x86-64 with AVX512_IFMA: the entries of the comb of four rounds
 

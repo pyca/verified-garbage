@@ -11,9 +11,9 @@ import VerifiedGarbage.Proof.Framework.PowLit
 import VerifiedGarbage.Proof.Framework.Mem
 import VerifiedGarbage.Proof.Framework.X86_64.Avx
 import VerifiedGarbage.Proof.Framework.X86_64.Avx512
-import VerifiedGarbage.Proof.Framework.X86.SseDword
 import VerifiedGarbage.Proof.X25519.X86_64.Ifma.Sym
 
+-- separate module: the symbolic runs of the pair conversion, which no change to the loop's proof should repeat
 /-!
 # P-384 on x86-64 with AVX512_IFMA: the pair of entries into slot `SN`
 

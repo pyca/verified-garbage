@@ -9,6 +9,7 @@ import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.PowLit
 
+-- separate module: the comb's contract, apart from the ECDSA proof that uses it, which no change to the comb should make rebuild beyond this
 /-!
 # P-384 on x86-64 with AVX512_IFMA: the comb of four rounds, composed
 

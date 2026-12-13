@@ -4,6 +4,7 @@ public import VerifiedGarbage.Proof.Fe48.X86_64.Pts
 import VerifiedGarbage.Proof.Framework.Mem
 import VerifiedGarbage.Proof.Framework.Offset
 
+-- separate module: the checker of elements bounded at both ends (Holdsu, Runu), apart from the products' proofs, which no change to it should repeat
 /-!
 # Field elements in 48-bit limbs on x86-64: bounds in a unit of one's choice
 

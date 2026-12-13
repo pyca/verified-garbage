@@ -12,6 +12,7 @@ import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.Mem
 import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
 
+-- separate module: the kernel's checks of the sum's blocks, which no change to the loop's proof should repeat
 /-!
 # P-384 on x86-64 with AVX512_IFMA: the sum of the comb of four rounds
 

@@ -16,6 +16,7 @@ import VerifiedGarbage.Proof.Weierstrass.X86_64.AddConst
 import VerifiedGarbage.Proof.Weierstrass.X86_64.Bits
 import VerifiedGarbage.Proof.Mont.WordsCanonical
 
+-- separate module: the steps, the set-up and the passes, which no change to the composition or the points' arithmetic (P384Comb4) should rebuild
 /-!
 # P-384 on x86-64 with AVX512_IFMA: a step of the comb of four rounds
 
