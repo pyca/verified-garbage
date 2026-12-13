@@ -1342,6 +1342,6 @@ theorem invPow_ok {P : InvCfg} {name : String} {base : Addr} {size p : Nat} [NeZ
       simpa only [Int.ModEq, Int.neg_one_mul, Int.zero_sub] using H
 
 theorem invSound_of_toM {p : Nat} [NeZero p] (hp : IsPrime p) (hT : InvToM p) : InvSound p :=
-  fun L hp2 hR _ hs hM hX hC => invPow_ok hp hT L hp2 hR hs hM hX hC
+  fun L hp2 hR => invPow_ok hp hT L hp2 hR
 
 end VG.Proof.Weierstrass.X86.Inv
