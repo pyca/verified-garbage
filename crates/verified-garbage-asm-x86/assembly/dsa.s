@@ -18485,10 +18485,10 @@ vg_dsa_verify_prevalidated:
 	jne 248b
 	mov eax, 0
 	mov DWORD PTR [edi+532], eax
-	mov eax, 71
+	mov eax, 20
 	push eax
 	push edi
-	call {vg_dsa_pow_3_5}
+	call {vg_dsa_pow_3}
 	pop eax
 	pop eax
 	mov esi, edi
@@ -20115,10 +20115,10 @@ vg_dsa_verify_prevalidated:
 	add edx, 32
 	cmp ebp, edx
 	jne 2137b
-	mov eax, 89
+	mov eax, 32
 	push eax
 	push edi
-	call {vg_dsa_pow_4_8}
+	call {vg_dsa_pow_4}
 	pop eax
 	pop eax
 	mov esi, edi
@@ -21672,10 +21672,10 @@ vg_dsa_verify_prevalidated:
 	add edx, 32
 	cmp ebp, edx
 	jne 2222b
-	mov eax, 89
+	mov eax, 32
 	push eax
 	push edi
-	call {vg_dsa_pow_4_8}
+	call {vg_dsa_pow_4}
 	pop eax
 	pop eax
 	mov esi, edi
@@ -23247,10 +23247,10 @@ vg_dsa_verify_prevalidated:
 	jne 2307b
 	mov eax, 0
 	mov DWORD PTR [edi+668], eax
-	mov eax, 89
+	mov eax, 28
 	push eax
 	push edi
-	call {vg_dsa_pow_4_7}
+	call {vg_dsa_pow_4}
 	pop eax
 	pop eax
 	mov esi, edi
@@ -24709,10 +24709,10 @@ vg_dsa_verify_prevalidated:
 	jne 2382b
 	mov eax, 0
 	mov DWORD PTR [edi+532], eax
-	mov eax, 71
+	mov eax, 20
 	push eax
 	push edi
-	call {vg_dsa_pow_3_5}
+	call {vg_dsa_pow_3}
 	pop eax
 	pop eax
 	mov esi, edi

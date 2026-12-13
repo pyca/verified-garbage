@@ -5354,8 +5354,8 @@ jne 247b
 248:
 .base64 "iwMPyImFAAIAAIPrBIPFBIn6g8IUOdU="
 jne 248b
-.base64 "uAAAAACJhxQCAAC4RwAAAFBX"
-call {vg_dsa_pow_3_5}
+.base64 "uAAAAACJhxQCAAC4FAAAAFBX"
+call {vg_dsa_pow_3}
 .base64 "WFiJ/oHGwDkAALn/////ifODwxCJ/Q=="
 249:
 .base64 "i4WQAQAAIcgPyIkDg+sEg8UEifqDwhQ51Q=="
@@ -5745,8 +5745,8 @@ jne 2136b
 2137:
 .base64 "iwMPyImFgAIAAIPrBIPFBIn6g8IgOdU="
 jne 2137b
-.base64 "uFkAAABQVw=="
-call {vg_dsa_pow_4_8}
+.base64 "uCAAAABQVw=="
+call {vg_dsa_pow_4}
 .base64 "WFiJ/oHGwDkAALn/////ifODwxyJ/Q=="
 2138:
 .base64 "i4XwAQAAIcgPyIkDg+sEg8UEifqDwiA51Q=="
@@ -6120,8 +6120,8 @@ jne 2221b
 2222:
 .base64 "iwMPyImFgAIAAIPrBIPFBIn6g8IgOdU="
 jne 2222b
-.base64 "uFkAAABQVw=="
-call {vg_dsa_pow_4_8}
+.base64 "uCAAAABQVw=="
+call {vg_dsa_pow_4}
 .base64 "WFiJ/oHGwDkAALn/////ifODwxyJ/Q=="
 2223:
 .base64 "i4XwAQAAIcgPyIkDg+sEg8UEifqDwiA51Q=="
@@ -6495,8 +6495,8 @@ jne 2306b
 2307:
 .base64 "iwMPyImFgAIAAIPrBIPFBIn6g8IcOdU="
 jne 2307b
-.base64 "uAAAAACJh5wCAAC4WQAAAFBX"
-call {vg_dsa_pow_4_7}
+.base64 "uAAAAACJh5wCAAC4HAAAAFBX"
+call {vg_dsa_pow_4}
 .base64 "WFiJ/oHGwDkAALn/////ifODwxiJ/Q=="
 2308:
 .base64 "i4XwAQAAIcgPyIkDg+sEg8UEifqDwhw51Q=="
@@ -6830,8 +6830,8 @@ jne 2381b
 2382:
 .base64 "iwMPyImFAAIAAIPrBIPFBIn6g8IUOdU="
 jne 2382b
-.base64 "uAAAAACJhxQCAAC4RwAAAFBX"
-call {vg_dsa_pow_3_5}
+.base64 "uAAAAACJhxQCAAC4FAAAAFBX"
+call {vg_dsa_pow_3}
 .base64 "WFiJ/oHGwDkAALn/////ifODwxCJ/Q=="
 2383:
 .base64 "i4WQAQAAIcgPyIkDg+sEg8UEifqDwhQ51Q=="
@@ -7071,14 +7071,13 @@ jmp 2367f
 23:
 .base64 "i59AIAAAi69EIAAAi7dIIAAAi79MIAAAZg/vwLkAAAAAjWQklPMPfwQk8w9/RCQQ8w9/RCQg8w9/RCQw8w9/RCRA8w9/RCRQiUwkYIlMJGSJTCRojWQkbLoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
 .p2align 6"#,
-        vg_dsa_pow_3_5 = sym super::dsa::vg_dsa_pow_3_5::vg_dsa_pow_3_5,
+        vg_dsa_pow_3 = sym super::dsa::vg_dsa_pow_3::vg_dsa_pow_3,
         vg_dsa_reduce_3 = sym super::dsa::vg_dsa_reduce_3::vg_dsa_reduce_3,
         vg_dsa_mulmod_3 = sym super::dsa::vg_dsa_mulmod_3::vg_dsa_mulmod_3,
         vg_rsa_mont_mul_at = sym super::rsa::vg_rsa_mont_mul_at::vg_rsa_mont_mul_at,
-        vg_dsa_pow_4_8 = sym super::dsa::vg_dsa_pow_4_8::vg_dsa_pow_4_8,
+        vg_dsa_pow_4 = sym super::dsa::vg_dsa_pow_4::vg_dsa_pow_4,
         vg_dsa_reduce_4 = sym super::dsa::vg_dsa_reduce_4::vg_dsa_reduce_4,
         vg_dsa_mulmod_4 = sym super::dsa::vg_dsa_mulmod_4::vg_dsa_mulmod_4,
-        vg_dsa_pow_4_7 = sym super::dsa::vg_dsa_pow_4_7::vg_dsa_pow_4_7,
     )
 }
 
@@ -9239,24 +9238,20 @@ pub(crate) mod vg_dsa_mulmod_4;
 pub(crate) mod vg_dsa_pow_16;
 
 #[rustfmt::skip]
+#[path = "internal/vg_dsa_pow_3.rs"]
+pub(crate) mod vg_dsa_pow_3;
+
+#[rustfmt::skip]
 #[path = "internal/vg_dsa_pow_32.rs"]
 pub(crate) mod vg_dsa_pow_32;
 
 #[rustfmt::skip]
-#[path = "internal/vg_dsa_pow_3_5.rs"]
-pub(crate) mod vg_dsa_pow_3_5;
+#[path = "internal/vg_dsa_pow_4.rs"]
+pub(crate) mod vg_dsa_pow_4;
 
 #[rustfmt::skip]
 #[path = "internal/vg_dsa_pow_48.rs"]
 pub(crate) mod vg_dsa_pow_48;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_pow_4_7.rs"]
-pub(crate) mod vg_dsa_pow_4_7;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_pow_4_8.rs"]
-pub(crate) mod vg_dsa_pow_4_8;
 
 #[rustfmt::skip]
 #[path = "internal/vg_dsa_probable_prime_1024.rs"]
@@ -9293,3 +9288,4 @@ pub(crate) mod vg_dsa_sign_prevalidated;
 #[rustfmt::skip]
 #[path = "internal/vg_miller_rabin_round.rs"]
 pub(crate) mod vg_miller_rabin_round;
+
