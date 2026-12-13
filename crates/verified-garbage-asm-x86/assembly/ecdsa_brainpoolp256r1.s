@@ -1068,7 +1068,53 @@ vg_ecdsa_brainpoolp256r1_verify:
 	pop eax
 	pop eax
 	pop eax
-	call {vg_brainpoolp256r1_inv_mod_n}
+	mov eax, -877392151
+	mov DWORD PTR [edi+1824], eax
+	mov eax, -545608076
+	mov DWORD PTR [edi+1828], eax
+	mov eax, 1443593074
+	mov DWORD PTR [edi+1832], eax
+	mov eax, 1942766782
+	mov DWORD PTR [edi+1836], eax
+	mov eax, -245870502
+	mov DWORD PTR [edi+1840], eax
+	mov eax, -1105617045
+	mov DWORD PTR [edi+1844], eax
+	mov eax, -361589482
+	mov DWORD PTR [edi+1848], eax
+	mov eax, 588245468
+	mov DWORD PTR [edi+1852], eax
+	mov eax, 902285683
+	mov DWORD PTR [edi+1856], eax
+	mov eax, -1211258829
+	mov DWORD PTR [edi+1860], eax
+	mov eax, 974295823
+	mov DWORD PTR [edi+1864], eax
+	mov eax, 1100309049
+	mov DWORD PTR [edi+1868], eax
+	mov eax, -1696519607
+	mov DWORD PTR [edi+1872], eax
+	mov eax, -546705915
+	mov DWORD PTR [edi+1876], eax
+	mov eax, 1408464249
+	mov DWORD PTR [edi+1880], eax
+	mov eax, 2128527327
+	mov DWORD PTR [edi+1884], eax
+	mov eax, 1949535848
+	mov DWORD PTR [edi+1888], eax
+	call {vg_inv256_mod_n}
+	mov eax, 1640
+	mov ecx, 1576
+	mov edx, 992
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_brainpoolp256r1_mul_mod_n}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
 	mov eax, 384
 	mov ecx, 1088
 	mov edx, 1344

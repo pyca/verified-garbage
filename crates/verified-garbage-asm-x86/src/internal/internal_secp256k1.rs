@@ -5,8 +5,6 @@
 include!("vg_secp256k1_add_mod_n.rs");
 include!("vg_secp256k1_add_mod_p.rs");
 include!("vg_secp256k1_comb.rs");
-include!("vg_secp256k1_inv_mod_n.rs");
-include!("vg_secp256k1_inv_mod_p.rs");
 include!("vg_secp256k1_mul_mod_n.rs");
 include!("vg_secp256k1_mul_mod_p.rs");
 include!("vg_secp256k1_sub_mod_p.rs");

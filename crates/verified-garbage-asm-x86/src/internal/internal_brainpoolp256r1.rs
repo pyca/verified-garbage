@@ -5,8 +5,6 @@
 include!("vg_brainpoolp256r1_add_mod_n.rs");
 include!("vg_brainpoolp256r1_add_mod_p.rs");
 include!("vg_brainpoolp256r1_comb.rs");
-include!("vg_brainpoolp256r1_inv_mod_n.rs");
-include!("vg_brainpoolp256r1_inv_mod_p.rs");
 include!("vg_brainpoolp256r1_mul_mod_n.rs");
 include!("vg_brainpoolp256r1_mul_mod_p.rs");
 include!("vg_brainpoolp256r1_sub_mod_p.rs");

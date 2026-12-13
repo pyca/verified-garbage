@@ -5,8 +5,6 @@
 include!("vg_p256_add_mod_n.rs");
 include!("vg_p256_add_mod_p.rs");
 include!("vg_p256_comb.rs");
-include!("vg_p256_inv_mod_n.rs");
-include!("vg_p256_inv_mod_p.rs");
 include!("vg_p256_mul_mod_n.rs");
 include!("vg_p256_mul_mod_p.rs");
 include!("vg_p256_sub_mod_p.rs");
