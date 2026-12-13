@@ -11,7 +11,8 @@ namespace VG.Impl.Ecdh.PPC64LE
 
 open VG.PPC64LE
 
-/-- `vg_ecdh_p192`. -/
-def exchangeP192 : Prog isa := Cfg.exchange Impl.Ecdsa.PPC64LE.p192
+/-- `vg_ecdh_p192`, `[d]P` by `vg_p192_windows`. -/
+def exchangeP192 : Prog isa :=
+  Cfg.exchangeWith Impl.Ecdsa.PPC64LE.p192 (Impl.Ecdsa.PPC64LE.WindowP.Cfg.mulAt Impl.Ecdsa.PPC64LE.p192 PX PY)
 
 end VG.Impl.Ecdh.PPC64LE
