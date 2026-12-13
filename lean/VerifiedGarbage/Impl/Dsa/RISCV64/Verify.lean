@@ -27,6 +27,12 @@ which branches on the public key only:
 The result is that comparison under the mask: nothing branches on the
 signature or the digest, only on their lengths and on the key. The digest's
 address is kept in the header (`hDigest`) until its scalar is read.
+
+The Montgomery multiplications are calls of `vg_bignum_mont_tail`
+(`montOpC`, `tailCall`) and the squares calls of `vg_bignum_mont_sqr`
+(`ModExp.sqrOpC`), which the other functions share. A call writes `ra`, which
+holds the signature's address, so `products` and `compare` load it again
+from the header (`hSig`).
 -/
 
 @[expose] public section
@@ -34,7 +40,7 @@ address is kept in the header (`hDigest`) until its scalar is read.
 namespace VG.Impl.Dsa.RISCV64.Verify
 
 open VG VG.RISCV64 VG.Impl.Bignum VG.Impl.Bignum.RISCV64 VG.Impl.Dsa.RISCV64
-open VG.Impl.Bignum.RISCV64.PublicChecked (base montOp one)
+open VG.Impl.Bignum.RISCV64.PublicChecked (base montOpC tailCall one)
 
 /-- `a1 := min(digest_len, 64)`, without a branch: `a7` unless `a7 >> 6` is
 not zero. -/
@@ -109,11 +115,13 @@ def scalar : Prog isa :=
   .seq scalarLen (.seq (.block [.load .d .s7 .s6 hDigest]) (.ite (.zero .s8) (zeroArr 6) (loadArr 6)))
 
 /-- `u1 = z w mod q` into array 6 and `u2 = r w mod q` into array 5, then both
-to the buffer. -/
+to the buffer; the multiplications are calls of `vg_bignum_mont_tail`, so the
+signature's address back into `ra` from `hSig` after them. -/
 def products : Prog isa :=
   .seq scalar (.seq (.block ptrR) (.seq (loadArr 5) (.seq (copy 1 24)
-    (.seq (montOp 6 6 4) (.seq (montOp 6 6 1) (.seq (montOp 5 5 4) (.seq (montOp 5 5 1)
-      (.seq (.block ptrBuf) (.seq (storeBE 6) (.seq (.block ptrBuf2) (storeBE 5)))))))))))
+    (.seq (montOpC 6 6 4) (.seq (montOpC 6 6 1) (.seq (montOpC 5 5 4) (.seq (montOpC 5 5 1)
+      (.seq (.block ptrBuf) (.seq (storeBE 6) (.seq (.block ptrBuf2)
+        (.seq (storeBE 5) (.block [.load .d .ra .s6 hSig]))))))))))))
 
 /-- In the P space, the power of the number at `s7` (`p_len` octets) by the
 `q_len` octets at `s9`, into array 4: a call of `vg_bignum_pow_win`, then
@@ -126,7 +134,7 @@ def powP : Prog isa :=
 (`ModExp.entry`, `k − c` in `s8`), then the multiplication (`tail`). -/
 def jointStep (c : Nat) : Prog isa :=
   .seq (.block (ModExp.entry .a2 .s7 ++ [.addi .s8 .s7 (-(c : Int))] ++ ModExp.entry .a3 .s8 ++
-    base .a4 (8 + c) ++ base .a5 2 ++ base .a6 3)) tail
+    base .a4 (8 + c) ++ base .a5 2 ++ base .a6 3)) tailCall
 
 /-- `jointStep c` for `k` from `k0` up to `k1 − 1`, in `s7`. -/
 def jointRun (c k0 k1 : Nat) : Prog isa :=
@@ -138,16 +146,16 @@ def jointRun (c k0 k1 : Nat) : Prog isa :=
 then `T_k = T_(k − 1) T_1` for `k` from 2 to 3 and `T_k = T_(k − 4) T_4` for `k` from 5 to 15
 (`jointRun`); then `a := T_0` in array 6. -/
 def jointTable : Prog isa :=
-  .seq one (.seq (montOp 8 1 7) (.seq (montOp 9 4 1) (.seq (montOp 12 5 1)
+  .seq one (.seq (montOpC 8 1 7) (.seq (montOpC 9 4 1) (.seq (montOpC 12 5 1)
     (.seq (jointRun 1 2 4) (.seq (jointRun 4 5 16) (ModExp.copy 6 8))))))
 
 /-- One joint window, u1's two bits at the top of `s7` and u2's at bits 54–55:
 two squares, `a := a T_(d1 + 4 d2)`, then `s7 := s7 << 2`. -/
 def jointWindow : Prog isa :=
-  .seq (ModExp.sqrOp 6 6 5) (.seq (ModExp.sqrOp 6 6 5)
+  .seq (ModExp.sqrOpC 6 6 5) (.seq (ModExp.sqrOpC 6 6 5)
     (.seq (.block [.shift .srl .d .a1 .s7 62, .shift .srl .d .t3 .s7 54, .logicImm .and .t3 .t3 3,
       .shift .sll .d .t3 .t3 2, .add .a1 .a1 .t3])
-    (.seq ModExp.select (.seq (montOp 6 6 5) (.block [.shift .sll .d .s7 .s7 2])))))
+    (.seq ModExp.select (.seq (montOpC 6 6 5) (.block [.shift .sll .d .s7 .s7 2])))))
 
 /-- One iteration of the four-window loop. -/
 def jointWindowStep : Prog isa :=
@@ -168,15 +176,19 @@ def combine : Prog isa :=
   .seq (.block (enterP ++ Precompute.minv ++ ptrBuf ++ [.addi .s9 .s7 0] ++ ptrG)) (.seq (.block (getP .s8))
     (.seq (loadArr 4) (.seq (.block ptrY) (.seq (loadArr 5) (.seq (copy 1 24) (.seq jointTable
     (.seq (.block (getQ .s10)) (.seq (.loop (.seq jointByte (.block [.addi .s10 .s10 (-1)])) (.nonzero .s10))
-    (.seq (montOp 4 6 7) (.seq (.block (bufBase .s7 .t2 ++ getP .s8)) (storeBE 4)))))))))))
+    (.seq (montOpC 4 6 7) (.seq (.block (bufBase .s7 .t2 ++ getP .s8)) (storeBE 4)))))))))))
 
 /-- In the Q space, `v mod q` (`reduce64` of the buffer's `p_len` octets)
 into array 1, r into array 5, and `a0 :=` 1 if they are equal and the mask
 in `hMask` is all ones, else 0. -/
-def compare : Prog isa :=
+def compareQ : Prog isa :=
   .seq (.block (enterQ ++ bufBase .s9 .t2 ++ getP .s10)) (.seq ModArith.reduce64
     (.seq (.block ptrR) (.seq (loadArr 5) (.seq (eqMask .a0 1 5)
       (.block [.load .d .a1 .s6 hMask, .logic .and .a0 .a0 .a1, .logicImm .and .a0 .a0 1])))))
+
+/-- `compareQ`, after the signature's address back into `ra` from `hSig`: the
+calls of `combine` write `ra`. -/
+def compare : Prog isa := .seq (.block [.load .d .ra .s6 hSig]) compareQ
 
 /-- The verification, after the check of the key. -/
 def body : Prog isa :=

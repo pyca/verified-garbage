@@ -47,6 +47,33 @@ open VG.RISCV64 VG.Impl.Bignum VG.Impl.Bignum.RISCV64 VG.Impl.Bignum.RISCV64.Pub
 def sqrOp (o a p : Nat) : Prog isa :=
   .seq (.block (base .a2 o ++ base .a3 a ++ base .a5 2 ++ base .a6 p)) sqrTail
 
+/-- `vg_bignum_mont_sqr`: `sqrTail` as a function of its own, which the
+callers of `sqrOpC` share. `w` and `-m⁻¹ mod 2⁶⁴` arrive in `a0` and `a1` (a
+call leaves `t0`–`t6` unknown), and it moves them to `t0` and `t1`, where
+`sqrTail` reads them and leaves them.
+
+The squaring starts 8 bytes past the function's start, which is 64-byte
+aligned (`align 6`): the two moves and two `mv t2, t2` (2 bytes each, run
+once a call) place it there. Its rows' loops then start at 6 and 20 mod 64
+(the cross products' and the reduction's), as the squares inside RSA's
+public-exponent loop have them on `main`. That is a measurement on the C910
+(`riscv64` Benchmarks runs 49093066430 and 49093068878), not a rule: there,
+the same code with these loops at 14 and 28 mod 64 was 1.2% slower, and with
+every loop at 0 mod 64 4–7% slower. -/
+def sqrFn : Prog isa :=
+  .seq (.block [.align 6])
+    (.seq (.block [.addi .t0 .a0 0, .addi .t1 .a1 0, .addi .t2 .t2 0, .addi .t2 .t2 0])
+      sqrTail)
+
+/-- A call of `vg_bignum_mont_sqr`, `w` and `-m⁻¹ mod 2⁶⁴` passed from `t0`
+and `t1`: as `sqrTail`, but for `ra`. -/
+def sqrCall : Prog isa :=
+  .seq (.block [.addi .a0 .t0 0, .addi .a1 .t1 0]) (.call "vg_bignum_mont_sqr" sqrFn)
+
+/-- `sqrOp`, by a call of `vg_bignum_mont_sqr`. -/
+def sqrOpC (o a p : Nat) : Prog isa :=
+  .seq (.block (base .a2 o ++ base .a3 a ++ base .a5 2 ++ base .a6 p)) sqrCall
+
 /-- `s4 :=` all ones. -/
 def ones : List Instr := [.li .s4 (-1)]
 

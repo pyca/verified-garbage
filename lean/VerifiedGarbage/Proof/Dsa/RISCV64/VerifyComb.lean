@@ -447,7 +447,7 @@ two bits of each exponent (`jointWindow_ok`); a byte of each is four windows
 
 section Joint
 open Win
-open VG.Impl.Bignum.RISCV64.PublicChecked (montOp)
+open VG.Impl.Bignum.RISCV64.PublicChecked (montOpC tailCall)
 
 /-- A Montgomery product of products of powers of `G` and `Y` in Montgomery form. -/
 theorem mont_pow2 {o a b G Y i j k l R N : Nat} (hR : Nat.Coprime R N) (ha : a % N = G ^ i * Y ^ j * R % N)
@@ -494,14 +494,14 @@ theorem JInv.after {m m' : Mem} {B : Addr} {w N G Y RR : Nat} {done : List (Nat 
 theorem montStep {s : State} {B : Addr} {Z w N G Y RR : Nat} {done : List (Nat × Nat × Nat)}
     (h : WCtx s B Z w N) (hodd : N % 2 = 1) (hj : JInv s.mem B w N G Y RR done) {k k1 k2 i1 j1 i2 j2 : Nat}
     (hk : Fresh done k = true) (h1 : (k1, i1, j1) ∈ done) (h2 : (k2, i2, j2) ∈ done) :
-    WP isa (montOp (8 + k) (8 + k1) (8 + k2)) s fun t =>
+    WP isa (montOpC (8 + k) (8 + k1) (8 + k2)) s fun t =>
       (WCtx t B Z w N ∧ WinO B w s.mem t.mem ∧
-        JInv t.mem B w N G Y RR ((k, i1 + i2, j1 + j2) :: done)) ∧ Keep Pub.montRegs s t := by
+        JInv t.mem B w N G Y RR ((k, i1 + i2, j1 + j2) :: done)) ∧ Keep (.ra :: Pub.montRegs) s t := by
   obtain hR := VG.Proof.Bignum.coprime_pow2 hodd (64 * w)
   simp only [Fresh, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true] at hk
   obtain ⟨hk16, hall⟩ := hk
   obtain f1 := hall _ h1; have f2 := hall _ h2
-  refine WP.mono (h.mont (o := 8 + k) (a := 8 + k1) (b := 8 + k2) (by omega_using [hk16]) (by omega) (by omega) (by omega_using [])
+  refine WP.mono (h.montC (o := 8 + k) (a := 8 + k1) (b := 8 + k2) (by omega_using [hk16]) (by omega) (by omega) (by omega_using [])
     (by omega_using []) (by omega_using []) (by omega_using []) (by omega_using []) (hj.good _ h2).1) fun t ⟨⟨ct, lt, e, v, o⟩, kt⟩ =>
     ⟨⟨ct, o, ?_⟩, kt⟩
   obtain hj' := hj.after (m' := t.mem) (o := 8 + k) (by omega_using [])
@@ -517,14 +517,14 @@ def jDone : List (Nat × Nat × Nat) :=
    (7, 3, 1), (6, 2, 1), (5, 1, 1), (3, 3, 0), (2, 2, 0), (4, 0, 1), (1, 1, 0), (0, 0, 0)]
 
 /-- The registers the joint table writes. -/
-def jtRegs : List Reg := Pub.montRegs ++ copyRegs ++ [.s0, .t3, .t5, .s7, .s8]
+def jtRegs : List Reg := Pub.montRegs ++ copyRegs ++ [.s0, .t3, .t5, .s7, .s8, .ra]
 
 /-- `montStep`, with what the steps before it changed. -/
 theorem montStepAcc {s₀ s : State} {B : Addr} {Z w N G Y RR : Nat} {done : List (Nat × Nat × Nat)}
     (h : WCtx s B Z w N) (hodd : N % 2 = 1) (O : WinO B w s₀.mem s.mem) (K : Keep jtRegs s₀ s)
     (hj : JInv s.mem B w N G Y RR done) {k k1 k2 i1 j1 i2 j2 : Nat}
     (hk : Fresh done k = true) (h1 : (k1, i1, j1) ∈ done) (h2 : (k2, i2, j2) ∈ done) :
-    WP isa (montOp (8 + k) (8 + k1) (8 + k2)) s fun t =>
+    WP isa (montOpC (8 + k) (8 + k1) (8 + k2)) s fun t =>
       WCtx t B Z w N ∧ WinO B w s₀.mem t.mem ∧ JInv t.mem B w N G Y RR ((k, i1 + i2, j1 + j2) :: done) ∧
         Keep jtRegs s₀ t :=
   WP.mono (montStep h hodd hj hk h1 h2) fun _ ⟨⟨c, o, J⟩, k⟩ => ⟨c, O.trans o, J, (K.trans k).mono (by decide)⟩
@@ -538,18 +538,18 @@ theorem entry3_ok {s : State} {B : Addr} {Z w N j : Nat} (h : WCtx s B Z w N)
   unfold ModExp.entry
   brun [hj, h.s5, h.a7, entry_addr]
 
-/-- `WCtx.mont` once the bases are set: `tail`. -/
-theorem wctx_tailAt {s : State} {B : Addr} {Z w N : Nat} (h : WCtx s B Z w N) {o a b : Nat} (ho : o < 24)
+/-- `WCtx.montC` once the bases are set: `tailCall`. -/
+theorem wctx_tailCallAt {s : State} {B : Addr} {Z w N : Nat} (h : WCtx s B Z w N) {o a b : Nat} (ho : o < 24)
     (ha : a < 24) (hb : b < 24) (ho1 : o ≠ 0) (ho2 : o ≠ 2) (ho3 : o ≠ 3) (ha2 : a ≠ 2) (hb2 : b ≠ 2)
     (hB : A s.mem B w b < N) (i2 : s.gpr .a2 = off B (slot w o)) (i3 : s.gpr .a3 = off B (slot w a))
     (i4 : s.gpr .a4 = off B (slot w b)) (i5 : s.gpr .a5 = off B (slot w 2))
     (i6 : s.gpr .a6 = off B (slot w 3)) :
-    WP isa tail s fun t =>
+    WP isa tailCall s fun t =>
       (WCtx t B Z w N ∧ A t.mem B w o < N ∧
         A t.mem B w o * 2 ^ (64 * w) % N = A s.mem B w a * A s.mem B w b % N ∧
         (∀ j < 24, j ≠ 2 → j ≠ 3 → j ≠ o → A t.mem B w j = A s.mem B w j) ∧
-        WinO B w s.mem t.mem) ∧ Keep tailRegs s t := by
-  refine WP.mono (tailN_ok h.scr (n := 24) (by decide) ho ha hb ho2 ho3 ha2 hb2 h.w2 h.w31 h.hZ i2 i3 i4 i5 i6
+        WinO B w s.mem t.mem) ∧ Keep (.ra :: tailRegs) s t := by
+  refine WP.mono (Pub.tailCallN_ok h.scr (n := 24) (by decide) ho ha hb ho2 ho3 ha2 hb2 h.w2 h.w31 h.hZ i2 i3 i4 i5 i6
     h.a7 h.t0 h.inv (by rw [show wordsVal s.mem B (slot w 0) w = N from h.n]; exact hB))
     fun t ⟨⟨hlt, he, out⟩, k⟩ => ?_
   obtain op := win_of_arrays out (by
@@ -569,7 +569,7 @@ theorem jointStep_ok {s : State} {B : Addr} {Z w N G Y RR c k : Nat} {done : Lis
     (h7 : s.gpr .s7 = BitVec.ofNat 64 k) :
     WP isa (jointStep c) s fun t =>
       (WCtx t B Z w N ∧ WinO B w s.mem t.mem ∧ JInv t.mem B w N G Y RR done ∧
-        JUp t.mem B w N G Y RR (k + 1)) ∧ Keep (Pub.montRegs ++ ([.s8] : List Reg)) s t := by
+        JUp t.mem B w N G Y RR (k + 1)) ∧ Keep (.ra :: Pub.montRegs ++ ([.s8] : List Reg)) s t := by
   obtain hR := VG.Proof.Bignum.coprime_pow2 hodd (64 * w)
   have hn := h.nw
   obtain ⟨hlo, hexp⟩ : (k - c) % 4 + c % 4 = k % 4 ∧ (k - c) / 4 + c / 4 = k / 4 := by
@@ -607,7 +607,7 @@ theorem jointStep_ok {s : State} {B : Addr} {Z w N G Y RR c k : Nat} {done : Lis
   obtain Uc := U c hck
   obtain Ukc := U (k - c) (by omega_arith)
   rw [← hm] at Uc Ukc
-  refine WP.mono (wctx_tailAt c6 (o := 8 + k) (a := 8 + (k - c)) (b := 8 + c) (by omega_arith) (by omega_arith)
+  refine WP.mono (wctx_tailCallAt c6 (o := 8 + k) (a := 8 + (k - c)) (b := 8 + c) (by omega_arith) (by omega_arith)
       (by omega_arith) (by omega_arith) (by omega_arith) (by omega_arith) (by omega_arith) (by omega_arith) Uc.1
       (by rw [k6.gpr (by decide), k5.gpr (by decide), k4.gpr (by decide), k3.gpr (by decide),
         k2.gpr (by decide), a2])
@@ -633,7 +633,7 @@ theorem jointRun_ok {s : State} {B : Addr} {Z w N G Y RR c k0 k1 : Nat} {done : 
     (U : JUp s.mem B w N G Y RR k0) :
     WP isa (jointRun c k0 k1) s fun t =>
       (WCtx t B Z w N ∧ WinO B w s.mem t.mem ∧ JInv t.mem B w N G Y RR done ∧
-        JUp t.mem B w N G Y RR k1) ∧ Keep (Pub.montRegs ++ ([.s8, .s7, .t2] : List Reg)) s t := by
+        JUp t.mem B w N G Y RR k1) ∧ Keep (.ra :: Pub.montRegs ++ ([.s8, .s7, .t2] : List Reg)) s t := by
   unfold jointRun
   refine WP.seq (WP.mono (WP.keep [.s7] (Q := fun t => t.gpr .s7 = BitVec.ofNat 64 k0 ∧ t.mem = s.mem)
     (by brun [exec_li_nat (s := s) (d := .s7) (n := k0) (by omega_arith)]) (by rfl) (by rfl))
@@ -643,7 +643,7 @@ theorem jointRun_ok {s : State} {B : Addr} {Z w N G Y RR c k0 k1 : Nat} {done : 
   refine WP.mono (count_loop (cr := .t2) (n := k1 - k0) (by omega_arith)
       (fun i t => WCtx t B Z w N ∧ WinO B w s₁.mem t.mem ∧ JInv t.mem B w N G Y RR done ∧
         JUp t.mem B w N G Y RR (k0 + i) ∧ t.gpr .s7 = BitVec.ofNat 64 (k0 + i) ∧
-        Keep (Pub.montRegs ++ [.s8, .s7, .t2]) s t)
+        Keep (.ra :: Pub.montRegs ++ [.s8, .s7, .t2]) s t)
       (fun i hi t ⟨ct, ot, Jt, Ut, t7, kt⟩ => ?_)
       ⟨c1, Outside.refl _ _ _ _, J, U, a7, k1'.mono (by decide)⟩)
     fun t ⟨ct, ot, Jt, Ut, _, kt⟩ => ⟨⟨ct, by rw [← m1]; exact ot, Jt, by
@@ -689,7 +689,7 @@ theorem jointTable_ok {s : State} {B : Addr} {Z w N : Nat} (h : WCtx s B Z w N) 
   obtain G1 : A s₁.mem B w 4 = G := by rw [arr_out o1 (by decide) (by decide) hn, hG]
   obtain Y1 : A s₁.mem B w 5 = Y := by rw [arr_out o1 (by decide) (by decide) hn, hY]
   -- `T_0 = R mod N`.
-  refine WP.seq (WP.mono (c1.mont (o := 8) (a := 1) (b := 7) (by decide) (by decide) (by decide) (by decide)
+  refine WP.seq (WP.mono (c1.montC (o := 8) (a := 1) (b := 7) (by decide) (by decide) (by decide) (by decide)
     (by decide) (by decide) (by decide) (by decide) (by rw [h7]; omega_arith)) fun s₂ ⟨⟨c2, lt2, e2, v2, o2⟩, k2⟩ => ?_)
   rw [h7, Nat.mul_one, R1] at e2
   obtain J2 : JInv s₂.mem B w N G Y RR [(0, 0, 0)] :=
@@ -704,7 +704,7 @@ theorem jointTable_ok {s : State} {B : Addr} {Z w N : Nat} (h : WCtx s B Z w N) 
           simp only [Nat.add_zero, Nat.pow_zero, Nat.one_mul]
           exact VG.Proof.Bignum.mont_cancel hR (by rw [e2, hE, Nat.mod_mod])⟩⟩
   -- `T_1 = G R mod N` and `T_4 = Y R mod N`.
-  refine WP.seq (WP.mono (c2.mont (o := 9) (a := 4) (b := 1) (by decide) (by decide) (by decide) (by decide)
+  refine WP.seq (WP.mono (c2.montC (o := 9) (a := 4) (b := 1) (by decide) (by decide) (by decide) (by decide)
     (by decide) (by decide) (by decide) (by decide) (by rw [J2.rr]; exact hRR))
     fun s₃ ⟨⟨c3, lt3, e3, v3, o3⟩, k3⟩ => ?_)
   rw [J2.g, J2.rr] at e3
@@ -717,7 +717,7 @@ theorem jointTable_ok {s : State} {B : Addr} {Z w N : Nat} (h : WCtx s B Z w N) 
           rw [e3, hE, Nat.mul_mod, Nat.mod_mod, ← Nat.mul_mod, Nat.pow_one, Nat.pow_zero, Nat.mul_one,
             Nat.mul_assoc])⟩
       · exact J3'.good q hq⟩
-  refine WP.seq (WP.mono (c3.mont (o := 12) (a := 5) (b := 1) (by decide) (by decide) (by decide) (by decide)
+  refine WP.seq (WP.mono (c3.montC (o := 12) (a := 5) (b := 1) (by decide) (by decide) (by decide) (by decide)
     (by decide) (by decide) (by decide) (by decide) (by rw [J3.rr]; exact hRR))
     fun s₄ ⟨⟨c4, lt4, e4, v4, o4⟩, k4⟩ => ?_)
   rw [J3.y, J3.rr] at e4
@@ -791,18 +791,18 @@ theorem digit_eq (x : BitVec 64) :
 /-- A square of `a` in the context, for powers of `G` and `Y`. -/
 theorem sq2_ok {s : State} {B : Addr} {Z w N : Nat} (h : WCtx s B Z w N) (hodd : N % 2 = 1)
     (ha : A s.mem B w 6 < N) {G Y c1 c2 : Nat} :
-    WP isa (ModExp.sqrOp 6 6 5) s fun t =>
+    WP isa (ModExp.sqrOpC 6 6 5) s fun t =>
       (WCtx t B Z w N ∧ WinO B w s.mem t.mem ∧ Fix B w s.mem t.mem ∧ A t.mem B w 6 < N ∧
         (A s.mem B w 6 % N = G ^ c1 * Y ^ c2 * 2 ^ (64 * w) % N →
-          A t.mem B w 6 % N = G ^ (c1 + c1) * Y ^ (c2 + c2) * 2 ^ (64 * w) % N)) ∧ Keep sqRegs s t := by
+          A t.mem B w 6 % N = G ^ (c1 + c1) * Y ^ (c2 + c2) * 2 ^ (64 * w) % N)) ∧ Keep (.ra :: sqRegs) s t := by
   obtain hR := VG.Proof.Bignum.coprime_pow2 hodd (64 * w)
-  exact WP.mono (h.sqr (o := 6) (a := 6) (p := 5) (by decide) (by decide) (by decide) (by decide) (by decide)
+  exact WP.mono (h.sqrC (o := 6) (a := 6) (p := 5) (by decide) (by decide) (by decide) (by decide) (by decide)
     (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) ha)
     fun t ⟨⟨ct, lt, e, v, o⟩, k⟩ =>
     ⟨⟨ct, o, fun j hj h2 h3 h5 h6 => v j hj h2 h3 h5 h6, lt, fun hA => mont_pow2 hR hA hA e⟩, k⟩
 
 /-- The registers a joint window writes. -/
-def jwRegs : List Reg := Pub.montRegs ++ sqRegs ++ selectRegs ++ [.a1, .t3, .s7]
+def jwRegs : List Reg := Pub.montRegs ++ sqRegs ++ selectRegs ++ [.a1, .t3, .s7, .ra]
 
 /-- `jointWindow`: two squares, then `a := a T_(d1 + 4 d2)`, for `d1` the top
 two bits of `s7` and `d2` its bits 54–55. -/
@@ -835,7 +835,7 @@ theorem jointWindow_ok {s : State} {B : Addr} {Z w N : Nat} (h : WCtx s B Z w N)
   refine WP.seq (WP.mono (select_ok cs3 a1 hd) fun s₄ ⟨⟨a5, v4, cs4, o4⟩, k4⟩ => ?_)
   obtain A6 : A s₄.mem B w 6 = A s₂.mem B w 6 := by rw [v4 6 (by decide) (by decide) (by decide), m3]
   rw [m3, f12 _ (by omega_using []) (by omega_using []) (by omega_using []) (by omega_using []) (by omega_using [])] at a5
-  refine WP.seq (WP.mono (cs4.mont (o := 6) (a := 6) (b := 5) (by decide) (by decide) (by decide) (by decide)
+  refine WP.seq (WP.mono (cs4.montC (o := 6) (a := 6) (b := 5) (by decide) (by decide) (by decide) (by decide)
     (by decide) (by decide) (by decide) (by decide) (by rw [a5]; exact htab _ hd))
     fun s₅ ⟨⟨cs5, l5, e5, v5, o5⟩, k5⟩ => ?_)
   refine WP.mono (WP.keep [.s7] (Q := fun t => t.gpr .s7 = s₅.gpr .s7 <<< 2 ∧ t.mem = s₅.mem)
@@ -1025,7 +1025,7 @@ theorem jointLoop_ok {s t₀ : State} {B D : Addr} {Z w N G Y RR L : Nat} (hN : 
     (h9 : t₀.gpr .s9 = off D 0) (h10 : t₀.gpr .s10 = BitVec.ofNat 64 L) (hL : 1 ≤ L) (hL' : L < 2 ^ 63)
     (hrd : ∀ i < L + 32, InRegions (t₀.rd ++ t₀.wr) (off D i) 1)
     (hsep : ∀ i < L + 32, ∀ x, VG.Proof.Bignum.ofs B x < slot w 24 → off D i ≠ x) :
-    WP isa (.seq (.loop (.seq jointByte (.block [.addi .s10 .s10 (-1)])) (.nonzero .s10)) (montOp 4 6 7)) t₀
+    WP isa (.seq (.loop (.seq jointByte (.block [.addi .s10 .s10 (-1)])) (.nonzero .s10)) (montOpC 4 6 7)) t₀
       fun t =>
       ((RR = 2 ^ (64 * w) * 2 ^ (64 * w) % N →
           A t.mem B w 4 = G ^ Spec.Rsa.os2ip (Spec.Rsa.bytesAt t₀.mem D L) *
@@ -1063,10 +1063,10 @@ theorem jointLoop_ok {s t₀ : State} {B D : Addr} {Z w N G Y RR L : Nat} (hN : 
   -- Out of Montgomery form.
   obtain t7 : A u.mem B w 7 = 1 := by
     rw [hu.fix 7 (by decide) (by decide) (by decide) (by decide) (by decide)]; exact htab.one
-  refine WP.mono (hu.ctx.mont (o := 4) (a := 6) (b := 7) (by decide) (by decide) (by decide) (by decide)
+  refine WP.mono (hu.ctx.montC (o := 4) (a := 6) (b := 7) (by decide) (by decide) (by decide) (by decide)
     (by decide) (by decide) (by decide) (by decide) (by rw [t7]; omega_arith)) fun t ⟨⟨_, lt, e, _, o⟩, k⟩ =>
-    ⟨⟨fun hE => ?_, hu.out.trans o⟩, Keep.within hu.keep k fun _ h => jw_jrun (List.mem_append_left _
-      (List.mem_append_left _ (List.mem_append_left _ h)))⟩
+    ⟨⟨fun hE => ?_, hu.out.trans o⟩, Keep.within hu.keep k fun r h => jw_jrun
+      ((by decide : ∀ r ∈ (Reg.ra :: Pub.montRegs), r ∈ jwRegs) r h)⟩
   rw [t7, Nat.mul_one] at e
   refine (Nat.mod_eq_of_lt lt).symm.trans ?_
   exact VG.Proof.Bignum.mont_cancel hR (by rw [e, hu.pw hE])
@@ -1220,7 +1220,7 @@ theorem combT_ok {s : State} {L : Lay} {key sig : Addr} {p : Nat} (hL : L.Ok) (h
     show Win.A s₆.mem L.S L.wp 1 = 2 ^ (128 * L.wp) % p from A1] at J
   obtain k57 := (k5.trans k6).trans k7
   refine WP.mono (getQ_ok (hs.congr k57.2.2) hL
-    (hr.keep k57 ((parr_win (w6.trans o7)).pbody.body hL)) .s10) fun u₂ ⟨⟨a10, mq⟩, kq⟩ => ?_
+    (hr.anyRa k57 ((parr_win (w6.trans o7)).pbody.body hL)) .s10) fun u₂ ⟨⟨a10, mq⟩, kq⟩ => ?_
   obtain g0 := J.good _ (show (0, 0, 0) ∈ jDone by decide)
   refine ⟨⟨by rw [mq]; exact J, ⟨c7.regs kq (by decide) mq, Outside.refl _ _ _ _, fun _ _ _ _ _ _ => rfl,
       by rw [mq, a6]; exact g0.1, fun hE => by rw [mq, a6]; exact g0.2 hE, Keep.refl _ _⟩,
@@ -1239,7 +1239,7 @@ theorem combL_ok {s : State} {L : Lay} {key sig : Addr} {p G Y : Nat} (hL : L.Ok
     (hj : JRun s s s L.S L.qOff L.wp p G Y (2 ^ (128 * L.wp) % p) 0 0)
     (h9 : s.gpr .s9 = off L.Buf 0) (h10 : s.gpr .s10 = BitVec.ofNat 64 L.ql) :
     WP isa (.seq (.loop (.seq jointByte (.block [.addi .s10 .s10 (-1)])) (.nonzero .s10))
-      (.seq (PublicChecked.montOp 4 6 7) (.block (bufBase .s7 .t2 ++ getP .s8)))) s fun t =>
+      (.seq (PublicChecked.montOpC 4 6 7) (.block (bufBase .s7 .t2 ++ getP .s8)))) s fun t =>
       (arrP t.mem L 4 = G ^ Spec.Rsa.os2ip (Spec.Rsa.bytesAt s.mem L.Buf L.ql) *
           Y ^ Spec.Rsa.os2ip (Spec.Rsa.bytesAt s.mem (off L.Buf 32) L.ql) % p ∧
         InP t L ∧ Outside L.S (slot L.wp 1) (23 * (8 * (L.wp + 2))) s.mem t.mem ∧
@@ -1258,7 +1258,7 @@ theorem combL_ok {s : State} {L : Lay} {key sig : Addr} {p G Y : Nat} (hL : L.Ok
               show (x - L.S).toNat < L.qOff; omega_using [hq28, hx, this])
         rwa [hb0] at this))
     fun t₁ ⟨⟨v, o8⟩, k8⟩ => ?_))
-  obtain hr8 : Regs t₁ L key sig := hr.keep k8 ((parr_win o8).pbody.body hL)
+  obtain hr8 : Regs t₁ L key (t₁.gpr .ra) := hr.anyRa k8 ((parr_win o8).pbody.body hL)
   refine WP.block_append (WP.mono (bufBase_ok (hs.congr k8.2.2) hL hr8 (rd := .s7) (t := .t2)
       (by decide) (by decide) (by decide)) fun u ⟨⟨f7, mu⟩, ku⟩ =>
     WP.mono (getP_ok (hs.congr (k8.trans ku).2.2) hL (hr8.keepM ku mu) .s8) fun t ⟨⟨f8, m9⟩, k9⟩ =>
@@ -1311,7 +1311,7 @@ theorem combine_ok {s : State} {L : Lay} {key sig : Addr} {p : Nat} (hL : L.Ok) 
   obtain pa5 : PArr L s.mem u₂.mem := pa4.trans (parr_win o5)
   obtain k15 := k14.trans k5
   -- The joint windows.
-  refine wp_seq3 (combL_ok hL (hs.congr k15.2.2) (hr.keep k15 (pa5.pbody.body hL)) in5 hp hpo J r0
+  refine wp_seq3 (combL_ok hL (hs.congr k15.2.2) (hr.anyRa k15 (pa5.pbody.body hL)) in5 hp hpo J r0
     (by rw [k5.gpr (by decide), k4.gpr (by decide), a9]) a10) fun t₁ ⟨⟨V, in6, o6, f7, f8⟩, k6⟩ => ?_
   obtain bb1 : Spec.Rsa.bytesAt u₂.mem L.Buf L.ql = Spec.Rsa.bytesAt s.mem L.Buf L.ql := by
     have := bufBytes hL pa5 (parr_q L) (o := 0) (k := L.ql) (by omega_using [hpl, hql]); rwa [hb0] at this
