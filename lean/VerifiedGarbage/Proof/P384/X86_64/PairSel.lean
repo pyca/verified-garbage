@@ -304,14 +304,14 @@ theorem st2_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {d 
     (hd63 : d + 16 < 2 ^ 63) (q : Nat) :
     WP isa (.block [.xop (.bin .punpcklqdq (selX q) (selX (q + 1))), .movdquStore (sc d) (selX q)]) s fun t =>
       word t.mem base d = qword (s.xmm (selX q)) 0 ∧ word t.mem base (d + 8) = qword (s.xmm (selX (q + 1))) 0 ∧
-      (∀ e, e + 8 ≤ d ∨ d + 16 ≤ e → e + 8 < 2 ^ 63 → word t.mem base e = word s.mem base e) ∧
+      Outside base d 16 s.mem t.mem ∧
       (∀ x, x ≠ selX q → t.xmm x = s.xmm x) ∧ GK s t := by
   have hn := hs.nowrap
   have hw : InRegions s.wr (off base d) 16 := ⟨_, hs.wr, hs.contains (d := d) hd (by decide)⟩
   apply WP.of_runBlock
   simp only [runBlock_cons, runStep_some, runBlock_nil, exec, XOp.exec, ea_sc, RegUpd.gpr_setXmm, hs.rdi,
     State.store128, RegUpd.wr_setXmm, hw, ↓reduceIte, Option.some.injEq, exists_eq_left', xmm_setXmm']
-  refine ⟨?_, ?_, fun e he he63 => ?_, fun x hx => ?_, fun _ => rfl, rfl, rfl⟩
+  refine ⟨?_, ?_, ?_, fun x hx => ?_, fun _ => rfl, rfl, rfl⟩
   · show Mem.readW _ (base + BitVec.ofNat 64 d) 64 = _
     rw [show base + BitVec.ofNat 64 d = base + BitVec.ofNat 64 d + BitVec.ofNat 64 0 by simp,
       readW_writeW_inside _ _ _ (k := 0) (n := 8) (by decide) (by decide)]
@@ -323,7 +323,7 @@ theorem st2_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {d 
       readW_writeW_inside _ _ _ (k := 8) (n := 8) (by decide) (by decide)]
     simp only [XBinOp.eval]
     exact (qword_app (qword (s.xmm (selX (q + 1))) 0) (qword (s.xmm (selX q)) 0) (i := 1) (by decide)).trans (by simp)
-  · exact readW_writeW_off _ base _ (n := 8) (by omega) (by omega) (by omega)
+  · exact writeW128_outside _ _ _ (by omega)
   · simp [hx]
 
 /-- The folded accumulators stored at `d`, two at a time. -/
@@ -332,10 +332,10 @@ theorem stores_ok {base : Addr} {size : Nat} {d : Nat} (hd : d + 96 ≤ size) (h
     WP isa (.block ((List.range k).flatMap fun i =>
         [.xop (.bin .punpcklqdq (selX (2 * i)) (selX (2 * i + 1))), .movdquStore (sc (d + 16 * i)) (selX (2 * i))])) s
       fun t => (∀ q < 2 * k, word t.mem base (d + 8 * q) = qword (s.xmm (selX q)) 0) ∧
-        (∀ e, e + 8 ≤ d ∨ d + 16 * k ≤ e → e + 8 < 2 ^ 63 → word t.mem base e = word s.mem base e) ∧
+        Outside base d (16 * k) s.mem t.mem ∧
         (∀ x, (∀ q < 12, x ≠ selX q) → t.xmm x = s.xmm x) ∧ (∀ q, 2 * k ≤ q → q < 12 → t.xmm (selX q) = s.xmm (selX q)) ∧
         GK s t
-  | 0, s, _, _ => WP.block_nil ⟨fun _ h => absurd h (Nat.not_lt_zero _), fun _ _ _ => rfl, fun _ _ => rfl,
+  | 0, s, _, _ => WP.block_nil ⟨fun _ h => absurd h (Nat.not_lt_zero _), Outside.refl _ _ _ _, fun _ _ => rfl,
       fun _ _ _ => rfl, fun _ => rfl, rfl, rfl⟩
   | k + 1, s, hk, hs => by
     rw [List.range_succ, List.flatMap_append, WP.block_append_iff]
@@ -343,14 +343,14 @@ theorem stores_ok {base : Addr} {size : Nat} {d : Nat} (hd : d + 96 ≤ size) (h
     rw [List.flatMap_singleton]
     have ht : Scr t base size := ⟨(f.1 _).trans hs.rdi, f.2.2 ▸ hs.wr, hs.nowrap⟩
     refine WP.mono (st2_ok ht (d := d + 16 * k) (by omega) (by omega) (2 * k))
-      fun u ⟨a', b', c', e', f'⟩ => ⟨fun q hq => ?_, fun x hx hx63 => ?_, fun x hx => ?_, fun q hq hq12 => ?_, f.trans f'⟩
+      fun u ⟨a', b', c', e', f'⟩ => ⟨fun q hq => ?_, ?_, fun x hx => ?_, fun q hq hq12 => ?_, f.trans f'⟩
     · by_cases h1 : q < 2 * k
-      · rw [c' _ (by omega) (by omega)]; exact a q h1
+      · rw [c'.word (by omega) (by omega)]; exact a q h1
       · by_cases h2 : q = 2 * k
         · subst h2; rw [show d + 8 * (2 * k) = d + 16 * k by omega, a', e _ (Nat.le_refl _) (by omega)]
         · rw [show q = 2 * k + 1 by omega, show d + 8 * (2 * k + 1) = d + 16 * k + 8 by omega, b',
             e _ (by omega) (by omega)]
-    · rw [c' _ (by omega) hx63, b _ (by omega) hx63]
+    · exact (b.mono (Nat.le_refl _) (by omega)).trans (c'.mono (by omega) (by omega))
     · rw [e' _ (hx _ (by omega)), c x hx]
     · rw [e' _ (fun h => by have := selX_inj q hq12 (2 * k) (by omega) h; omega), e q (by omega) hq12]
 
@@ -606,7 +606,7 @@ theorem fold_ok (K : TCombCfg) {s : State} {base : Addr} {size : Nat} (hs : Scr 
     WP isa (.block (fold K)) s fun t =>
       wordsVal t.mem base K.E.x 6 = (VG.Proof.Weierstrass.combAt tbl c (i - 1)).1 ∧
       wordsVal t.mem base (K.E.x + 48) 6 = (VG.Proof.Weierstrass.combAt tbl c (i - 1)).2 ∧
-      (∀ e, e + 8 ≤ K.E.x ∨ K.E.x + 96 ≤ e → e + 8 < 2 ^ 63 → word t.mem base e = word s.mem base e) ∧ GK s t := by
+      Outside base K.E.x 96 s.mem t.mem ∧ GK s t := by
   rw [fold, WP.block_append_iff]
   refine WP.mono (foldAll_ok 12 s (Nat.le_refl _)) fun t₁ ⟨a₁, _, c₁⟩ => ?_
   have hs₁ : Scr t₁ base size := hs.of_keeps c₁ (by decide)
@@ -626,11 +626,11 @@ theorem fold_ok (K : TCombCfg) {s : State} {base : Addr} {size : Nat} (hs : Scr 
       show c * 3072 + (8 * (i - 1) + 256 * q) = 8 * (c * 384 + (q * 32 + (i - 1))) by omega,
       hTM _ (by rw [hlen]; have := Nat.mul_le_mul_left 384 (show c + 1 ≤ tbl.length by omega); omega),
       cols_word hl hc hq (by omega)]
-  refine ⟨wordsVal_wordOf hx fun j hj => ?_, wordsVal_wordOf hy fun j hj => ?_, fun e he he63 => ?_, ?_⟩
+  refine ⟨wordsVal_wordOf hx fun j hj => ?_, wordsVal_wordOf hy fun j hj => ?_, ?_, ?_⟩
   · rw [hw j (by omega)]; simp [show j < 6 by omega, Nat.mod_eq_of_lt hj]
   · rw [show K.E.x + 48 + 8 * j = K.E.x + 8 * (6 + j) by omega, hw (6 + j) (by omega)]
     simp only [show (6 + j) % 6 = j by omega, show ¬ (6 + j < 6) by omega, ↓reduceIte]
-  · rw [b e (by omega) he63]; exact congrArg (word · base e) c₁.2.1
+  · rw [← c₁.2.1]; exact b
   · exact ⟨fun r => (g.1 r).trans (c₁.1 r (by simp)), g.2.1.trans c₁.2.2.1, g.2.2.trans c₁.2.2.2⟩
 
 end VG.Proof.P384.X86_64.Pairs
