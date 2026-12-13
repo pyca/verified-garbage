@@ -5,6 +5,7 @@
 // gives.
 
 vg_triple_des_pass:
+	.p2align 6
 	lis %r11, -1
 	ori %r11, %r11, 65535
 	li %r5, 8

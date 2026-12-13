@@ -8,6 +8,7 @@ vg_cast5_decrypt_block:
 	li %r0, 0
 	lwbrx %r8, %r5, %r0
 	addi %r24, %r5, 4
+	.p2align 6
 	lwbrx %r9, %r24, %r0
 	rldicr %r24, %r4, 2, 61
 	add %r10, %r3, %r24

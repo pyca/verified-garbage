@@ -5,6 +5,7 @@
 // gives.
 
 vg_cast5_encrypt_block:
+	.p2align 6
 	li %r0, 0
 	lwbrx %r8, %r5, %r0
 	addi %r24, %r5, 4
