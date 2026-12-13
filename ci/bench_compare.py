@@ -534,7 +534,7 @@ def main():
     p.add_argument("head", type=pathlib.Path)
     p.add_argument("--summary", type=pathlib.Path)
     p.add_argument("--rounds", type=int, default=1)
-    p.add_argument("--copies", type=int, default=8,
+    p.add_argument("--copies", type=int, default=4,
                    help="copies of each binary that run the groups of FRESH_COPIES (1: only the binary)")
     p.add_argument("--confirm", type=int, default=2,
                    help="runs of each side again for the benchmarks over the threshold")
