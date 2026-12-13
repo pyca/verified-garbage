@@ -794,7 +794,7 @@ theorem ladders_ok (hc : CfgOk c) (h3 : 3 ≤ c.n) (hC : Law c.C) {s₀ : State}
   obtain apL : ∀ {gx gy i : Nat}, i < 45 → i ∉ ACC :: PT :: XM :: ladIx → ∀ w ∈ ladWp (ladderAt c gx gy) ++ genX c,
       c.sl i + 8 * c.n ≤ w.1 ∨ w.1 + w.2 ≤ c.sl i := fun hi hl =>
     apart_append (apart_ladWp h3 h7 hi (nmem_of hl (by decide))) (apart_genX h7 hi (nmem_of hl (by decide)))
-  obtain tbL : ∀ {gx gy j t : Nat}, j ≠ 0 → j < 4 → t < 64 * c.n → ∀ w ∈ ladWp (ladderAt c gx gy) ++ genX c,
+  obtain tbL : ∀ {gx gy j t : Nat}, j ≠ 0 → j < 3 → t < 64 * c.n → ∀ w ∈ ladWp (ladderAt c gx gy) ++ genX c,
       bitsAt c.n j + t + 1 ≤ w.1 ∨ w.1 + w.2 ≤ bitsAt c.n j + t := fun hj hj4 ht =>
     apart_append (tbl_apart_ladWp h3 h7 _ _ _ _) (tbl_apart_genX h7 hj hj4 ht)
   rw [ladders_eq]
