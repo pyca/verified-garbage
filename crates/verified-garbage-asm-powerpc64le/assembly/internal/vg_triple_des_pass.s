@@ -1,17 +1,17 @@
-// The functions of `src/internal/vg_triple_des_pass_encrypt.rs` of `verified-garbage-asm-powerpc64le`, as text: generated from
+// The functions of `src/internal/vg_triple_des_pass.rs` of `verified-garbage-asm-powerpc64le`, as text: generated from
 // Lean (`lean/VerifiedGarbage/TCB/Rust.lean`) with them, and not compiled.
 // Each instruction the printer encodes is here as its text, and in
 // `src/` as its machine code, which `lean/VerifiedGarbage/TCB/<ISA>/Encode.lean`
 // gives.
 
-vg_triple_des_pass_encrypt:
+vg_triple_des_pass:
 	lis %r11, -1
 	ori %r11, %r11, 65535
 	li %r5, 8
 20:
 	ld %r9, 0(%r3)
 	xor %r9, %r9, %r11
-	addi %r3, %r3, 8
+	add %r3, %r3, %r30
 	rldicr %r12, %r9, 21, 42
 	rldicl %r12, %r12, 1, 63
 	addi %r12, %r12, -1
@@ -775,7 +775,7 @@ vg_triple_des_pass_encrypt:
 	std %r0, 240(%r10)
 	ld %r9, 0(%r3)
 	xor %r9, %r9, %r11
-	addi %r3, %r3, 8
+	add %r3, %r3, %r30
 	rldicr %r12, %r9, 21, 42
 	rldicl %r12, %r12, 1, 63
 	addi %r12, %r12, -1
