@@ -193,7 +193,7 @@ theorem qcopy_ok {sz : Nat} {s : State} {base : Addr} (hs : Scr s base sz) {d a 
 abbrev pcs (n : Nat) : Nat := (3 * n + 1) / 2
 
 /-- The table's offset. -/
-abbrev tbN (n : Nat) : Nat := (360 * n + 79) / 16 * 16
+abbrev tbN (_n : Nat) : Nat := 4096
 
 theorem slotA_ok {s : State} {base : Addr} {n : Nat} (h0 : s.gpr .x0 = base) (h3 : s.gpr .x3 = BitVec.ofNat 64 n)
     (hn : n ≤ 8) {d : Reg} {i : Nat} (hi : i < 64) (hd9 : d ≠ .x9) :
@@ -238,19 +238,15 @@ theorem nqS_ok {s : State} {n : Nat} (h3 : s.gpr .x3 = BitVec.ofNat 64 n) (hn : 
   · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
     simp only [RegUpd.gpr_write, hr.1, hr.2, ite_false]
 
-theorem tbA_ok {s : State} {base : Addr} {n : Nat} (h0 : s.gpr .x0 = base) (h3 : s.gpr .x3 = BitVec.ofNat 64 n)
-    (hn : n ≤ 8) :
+theorem tbA_ok {s : State} {base : Addr} {n : Nat} (h0 : s.gpr .x0 = base) (_h3 : s.gpr .x3 = BitVec.ofNat 64 n)
+    (_hn : n ≤ 8) :
     WP isa (.block tbA) s fun t => t.gpr .x13 = off base (tbN n) ∧ VKeep [.x13] [] s t := by
   apply WP.of_runBlock
-  simp only [tbA, runBlock_cons, runStep_some, runBlock_nil, exec, read_x, show (79 : Nat) < 4096 by decide,
-    show 16 * 0 < Size.x.bits by decide, show (4 : Nat) < Size.x.bits by decide,
-    ite_true, RegUpd.gpr_write, ite_false, reduceCtorEq, BitVec.setWidth_eq, Option.some.injEq, exists_eq_left']
+  simp only [tbA, runBlock_cons, runStep_some, runBlock_nil, exec, read_x,
+    show 16 * 0 < Size.x.bits by decide, ite_true, RegUpd.gpr_write, ite_false, reduceCtorEq, BitVec.setWidth_eq,
+    Option.some.injEq, exists_eq_left']
   refine ⟨?_, ⟨fun r hr => ?_, rfl, rfl, rfl, rfl, fun _ _ => rfl⟩⟩
-  · rw [h0, h3, off]; congr 1; apply BitVec.eq_of_toNat_eq
-    simp only [BitVec.toNat_add, BitVec.toNat_mul, BitVec.toNat_ofNat, BitVec.toNat_shiftLeft, BitVec.toNat_ushiftRight,
-      BitVec.toNat_setWidth, Size.bits, Nat.mul_zero, Nat.shiftRight_eq_div_pow,
-      Nat.shiftLeft_eq, Nat.reducePow, BitVec.reduceToNat, Nat.reduceMod, Nat.reduceMul, tbN]
-    omega
+  · rw [h0, off]; rfl
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     simp only [RegUpd.gpr_write, hr, ite_false]
 

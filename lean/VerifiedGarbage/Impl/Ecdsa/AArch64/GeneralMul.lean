@@ -36,10 +36,9 @@ def slotA (d : Reg) (i : Nat) : List Instr :=
 def nqS : List Instr :=
   [.movz .x .x10 3 0, .mul .x .x10 .x3 .x10, .addImm .x .x10 .x10 1, .lsr .x .x10 .x10 1, .lsl .x .x12 .x10 4]
 
-/-- `x13 = x0 + align16 (64 + 360 n)`: the table, past the slots. -/
-def tbA : List Instr :=
-  [.movz .x .x13 360 0, .mul .x .x13 .x3 .x13, .addImm .x .x13 .x13 79, .lsr .x .x13 .x13 4,
-   .lsl .x .x13 .x13 4, .add .x .x13 .x0 .x13]
+/-- `x13 = x0 + 4096`: the table, past the slots and the products' temporary
+area (`Mont.moAt`), which ends at byte 4096. -/
+def tbA : List Instr := [.movz .x .x13 4096 0, .add .x .x13 .x0 .x13]
 
 /-- `[x1 …] = [x2 …]`, `x4 ≥ 1` pieces. -/
 def qcopy : Prog isa :=
@@ -104,11 +103,11 @@ variable (c : Ecdsa.AArch64.Cfg)
 
 def setN : Instr := .movz .x .x3 (BitVec.ofNat 16 c.n) 0
 
-/-- The table's first byte. -/
-def tbl : Nat := (bitsAt c.n 0 + 15) / 16 * 16
+/-- The table's first byte (`tbA`). -/
+def tbl : Nat := 4096
 
 /-- Where the function keeps its registers: past the table. -/
-def wSave : Nat := tbl c + 256 * ((3 * c.n + 1) / 2)
+def wSave : Nat := tbl + 256 * ((3 * c.n + 1) / 2)
 
 /-- The table `[0 … 15]P`: entries 0 and 1 (`init`), then `R = R + P` stored
 as entry `16 - x19` for `x19 = 14 … 1`. -/

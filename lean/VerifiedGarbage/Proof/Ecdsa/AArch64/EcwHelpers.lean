@@ -126,8 +126,7 @@ theorem storeIdx_ok {s : State} {base : Addr} {n j : Nat} (hn : n ≤ 8) (hj : j
     have hprod : (16 - j) * (16 * pcs n) < 2 ^ 64 := by
       have : (16 - j) * (16 * pcs n) ≤ 16 * (16 * 12) := Nat.mul_le_mul (by omega) (by omega)
       omega
-    have a3 : (360 * n + 79) / 16 * 16 % 2 ^ 64 = (360 * n + 79) / 16 * 16 := Nat.mod_eq_of_lt (by omega)
-    rw [e1, a2, Nat.mod_eq_of_lt hprod, a3, Nat.mul_comm (16 - j)]
+    rw [e1, a2, Nat.mod_eq_of_lt hprod, Nat.mul_comm (16 - j)]
   · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
     simp only [RegUpd.gpr_write, hr.1, hr.2, ite_false]
 
