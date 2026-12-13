@@ -1228,6 +1228,23 @@ theorem tailW_one (c : Cfg) (h9 : c.n ≤ 9) :
 theorem consts_le (c : Cfg) : ∀ e ∈ consts c, e.1 ≤ 55 := fun e he =>
   (by decide : ∀ i ∈ cslots, i ≤ 55) _ (mem_cslots he)
 
+/-- The constants, by a call of their function (`constsP`), which writes no
+`ra`: it changes only the registers a call may (`linkRegs`). -/
+theorem constsCall_ok (c : Cfg) (h9 : c.n ≤ 9) {s : State} {base : Addr} (hw : WsReg s base) :
+    WP isa (constsP c) s fun s' =>
+      WsReg s' base ∧ Rest linkRegs s s' ∧ Unch base ((consts c).map fun e => (c.sl e.1, 8 * c.n)) s.mem s'.mem ∧
+      ∀ e ∈ consts c, sv c base s' e.1 = e.2 % 2 ^ (64 * c.n) := by
+  obtain kc : Rest linkRegs s s.callEntry :=
+    ⟨fun r hr => State.callEntry_gpr s hr, rfl, rfl, rfl⟩
+  obtain hwc := hw.of_rest kc
+  obtain ⟨tr, t, he, r, U, e⟩ := TKit.consts_ok c h9 (consts c) hwc (consts_le c) (consts_nodup c)
+  have hret : isa.ret s.callEntry t = some t := by
+    simp only [isa, ret]
+    exact ite_eq_left_of_eq_true _ _ (eq_true (r.gpr .ra (by decide)))
+  refine ⟨_, t, Exec.call (call_callEntry s) (by rw [constCode_eq]; exact he) hret,
+    hwc.of_rest r, ⟨fun x hx => ?_, r.rd, r.wr, r.sp⟩, U, e⟩
+  rw [r.gpr x fun h => hx (by simp only [linkRegs, List.mem_cons] at h ⊢; rcases h with h | h <;> simp_all), kc.gpr x hx]
+
 end TKit
 
 end VG.Proof.Ecdh.RISCV64

@@ -32,7 +32,8 @@ def pointOut224 (xo yo : Nat) : List Instr :=
 /-- `vg_ecdh_p224(out = a0, d = a1, peer = a2, scratch = a3)`. -/
 def ecdhP224 : Prog isa :=
   .seq (.block (Cfg.saveCode .a3 ++ loadNum4 3 (p224.sl K) .a1 0 ++ loadNum4 3 (p224.sl CX) .a2 1 ++
-    loadNum4 3 (p224.sl CY) .a2 29 ++ leadMask .a2 ++ sdAt .a7 wb (p224.sl FLAG) ++ Cfg.constCode p224)) <|
+    loadNum4 3 (p224.sl CY) .a2 29 ++ leadMask .a2 ++ sdAt .a7 wb (p224.sl FLAG))) <|
+  .seq (Cfg.constsP p224) <|
   .seq (Cfg.wsCall "vg_p224_check_point" checkP224) <|
   .seq (.block (copy 4 (p224.sl RX) (p224.sl CPX) ++ copy 4 (p224.sl RY) (p224.sl CPY))) <|
   .seq (Cfg.tail p224 "vg_p224_mul" mulP224) <|

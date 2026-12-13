@@ -32,7 +32,8 @@ def pointOut192 (xo yo : Nat) : List Instr :=
 /-- `vg_ecdh_p192(out = a0, d = a1, peer = a2, scratch = a3)`. -/
 def ecdhP192 : Prog isa :=
   .seq (.block (Cfg.saveCode .a3 ++ loadNum0 3 (p192.sl K) .a1 0 ++ loadNum0 3 (p192.sl CX) .a2 1 ++
-    loadNum0 3 (p192.sl CY) .a2 25 ++ leadMask .a2 ++ sdAt .a7 wb (p192.sl FLAG) ++ Cfg.constCode p192)) <|
+    loadNum0 3 (p192.sl CY) .a2 25 ++ leadMask .a2 ++ sdAt .a7 wb (p192.sl FLAG))) <|
+  .seq (Cfg.constsP p192) <|
   .seq (Cfg.wsCall "vg_p192_check_point" checkP192) <|
   .seq (.block (copy 4 (p192.sl RX) (p192.sl CPX) ++ copy 4 (p192.sl RY) (p192.sl CPY))) <|
   .seq (Cfg.tail p192 "vg_p192_mul" mulP192) <|
