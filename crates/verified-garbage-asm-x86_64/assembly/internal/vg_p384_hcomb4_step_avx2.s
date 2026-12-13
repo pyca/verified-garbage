@@ -88,57 +88,49 @@ vg_p384_hcomb4_step_avx2:
 	vpshufd ymm8, ymm8, 78
 	vpsubq ymm0, ymm0, ymm8
 	vmovdqu YMMWORD PTR [rdi+3008], ymm0
-	vmovdqu YMMWORD PTR [rdi+992], ymm0
 	vbroadcasti128 ymm8, XMMWORD PTR [rdi+2544]
 	vmovdqu ymm15, YMMWORD PTR [rdi+2784]
 	vpblendd ymm8, ymm8, ymm15, 240
 	vpshufd ymm8, ymm8, 78
 	vpsubq ymm1, ymm1, ymm8
 	vmovdqu YMMWORD PTR [rdi+3040], ymm1
-	vmovdqu YMMWORD PTR [rdi+1024], ymm1
 	vbroadcasti128 ymm8, XMMWORD PTR [rdi+2576]
 	vmovdqu ymm15, YMMWORD PTR [rdi+2816]
 	vpblendd ymm8, ymm8, ymm15, 240
 	vpshufd ymm8, ymm8, 78
 	vpsubq ymm2, ymm2, ymm8
 	vmovdqu YMMWORD PTR [rdi+3072], ymm2
-	vmovdqu YMMWORD PTR [rdi+1056], ymm2
 	vbroadcasti128 ymm8, XMMWORD PTR [rdi+2608]
 	vmovdqu ymm15, YMMWORD PTR [rdi+2848]
 	vpblendd ymm8, ymm8, ymm15, 240
 	vpshufd ymm8, ymm8, 78
 	vpsubq ymm3, ymm3, ymm8
 	vmovdqu YMMWORD PTR [rdi+3104], ymm3
-	vmovdqu YMMWORD PTR [rdi+1088], ymm3
 	vbroadcasti128 ymm8, XMMWORD PTR [rdi+2640]
 	vmovdqu ymm15, YMMWORD PTR [rdi+2880]
 	vpblendd ymm8, ymm8, ymm15, 240
 	vpshufd ymm8, ymm8, 78
 	vpsubq ymm4, ymm4, ymm8
 	vmovdqu YMMWORD PTR [rdi+3136], ymm4
-	vmovdqu YMMWORD PTR [rdi+1120], ymm4
 	vbroadcasti128 ymm8, XMMWORD PTR [rdi+2672]
 	vmovdqu ymm15, YMMWORD PTR [rdi+2912]
 	vpblendd ymm8, ymm8, ymm15, 240
 	vpshufd ymm8, ymm8, 78
 	vpsubq ymm5, ymm5, ymm8
 	vmovdqu YMMWORD PTR [rdi+3168], ymm5
-	vmovdqu YMMWORD PTR [rdi+1152], ymm5
 	vbroadcasti128 ymm8, XMMWORD PTR [rdi+2704]
 	vmovdqu ymm15, YMMWORD PTR [rdi+2944]
 	vpblendd ymm8, ymm8, ymm15, 240
 	vpshufd ymm8, ymm8, 78
 	vpsubq ymm6, ymm6, ymm8
 	vmovdqu YMMWORD PTR [rdi+3200], ymm6
-	vmovdqu YMMWORD PTR [rdi+1184], ymm6
 	vbroadcasti128 ymm8, XMMWORD PTR [rdi+2736]
 	vmovdqu ymm15, YMMWORD PTR [rdi+2976]
 	vpblendd ymm8, ymm8, ymm15, 240
 	vpshufd ymm8, ymm8, 78
 	vpsubq ymm7, ymm7, ymm8
 	vmovdqu YMMWORD PTR [rdi+3232], ymm7
-	vmovdqu YMMWORD PTR [rdi+1216], ymm7
-	call {vg_p384_mul4n_avx2}
+	call {vg_p384_sqr4n_avx2}
 	vmovdqu YMMWORD PTR [rdi+4096], ymm0
 	vpermq ymm8, ymm0, 128
 	vmovdqu YMMWORD PTR [rdi+992], ymm8

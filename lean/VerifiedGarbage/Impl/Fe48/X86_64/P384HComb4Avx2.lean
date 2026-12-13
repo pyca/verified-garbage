@@ -15,7 +15,7 @@ Two accumulators (`[ZZ, ZZZ, Y, X]`, in slots `SA` and `SB`) take the digits of 
 2 and 3, then, after each is doubled twice (`dbl2`), rounds 0 and 1. A step adds comb `j`'s entry of each, in five products
 of four, the second a square, both additions' products side by side (`step`, `tail`). After the second phase, the second
 accumulator is doubled (`dbl3`) and added to the first (`P384HCombAvx2.lean`'s `sum`): the result is
-`R₀ + 2 R₁ + 4 R₂ + 8 R₃` for the rounds' sums `R_r`. The products are `mul4n`'s (`P384Avx2N.lean`). No addition
+`R₀ + 2 R₁ + 4 R₂ + 8 R₃` for the rounds' sums `R_r`. The products are `mul4n` and `sqr4n` (`P384Avx2N.lean`). No addition
 is of a point to itself or its negative but the last, for `k₁` and `n - k₁` only (`P384HComb.lean`), whose results the code
 that calls the comb sets.
 -/
@@ -169,9 +169,9 @@ def copyB : List Instr := (List.range 8).flatMap fun i => [ld 8 (sl SE i), st (s
 def g0 : List Instr := (List.range 8).flatMap fun i =>
   [ld 8 (sl SE i), bc2 15 (sl U3 i), bd 9 8 15 240, st (sl YS i) 9, ld 10 (sl SA i), bc2 15 (sl SB i), bd i 10 15 240]
 
-/-- After `[U₂_A, S₂_A, U₂_B, S₂_B]`: `[P_A, R_A, P_B, R_B]` to slot `ST`, and squared, by itself in slot `YS`. -/
+/-- After `[U₂_A, S₂_A, U₂_B, S₂_B]`: `[P_A, R_A, P_B, R_B]` to slot `ST`, and squared. -/
 def g1 : List Instr := (List.range 8).flatMap fun i =>
-  [bc2 8 (sl (SA + 16) i), ld 15 (sl SB i), bd 8 8 15 240, sw 8 8, sub i i 8, st (sl ST i) i, st (sl YS i) i]
+  [bc2 8 (sl (SA + 16) i), ld 15 (sl SB i), bd 8 8 15 240, sw 8 8, sub i i 8, st (sl ST i) i]
 
 /-- After `[PP_A, RR_A, PP_B, RR_B]`, to slot `U0`: `[P_A, X_A, ZZ_A, P_B]` by `[PP_A, PP_A, PP_A, PP_B]`. -/
 def g2 : List Instr := (List.range 8).flatMap fun i =>
@@ -198,7 +198,7 @@ def g5 : List Instr := (List.range 8).flatMap fun i =>
 
 /-- The step's products from its second. -/
 def tailG : Prog isa :=
-  .seq (.block g1) <| .seq mul4n <| .seq (.block g2) <| .seq mul4n <| .seq (.block g3) <| .seq mul4n <| .seq (.block g4) <| .seq mul4n (.block g5)
+  .seq (.block g1) <| .seq sqr4n <| .seq (.block g2) <| .seq mul4n <| .seq (.block g3) <| .seq mul4n <| .seq (.block g4) <| .seq mul4n (.block g5)
 
 /-- And `rbx` down by one. -/
 def tailB : Prog isa := .seq tailG (.block [.alu .sub .rbx (.imm 1)])
