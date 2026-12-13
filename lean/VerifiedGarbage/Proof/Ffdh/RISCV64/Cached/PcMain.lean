@@ -184,12 +184,12 @@ theorem TS.load {s : State} {B C : Addr} {M : Mem} {Z w P j a : Nat} (h : TS s B
 /-- A Montgomery product in `TS`. -/
 theorem TS.mont {s : State} {B C : Addr} {M : Mem} {Z w P : Nat} (h : TS s B C Z w P M) {o a b : Nat} (ho : o < 24) (ha : a < 24)
     (hb : b < 24) (ho1 : o ≠ 0) (ho2 : o ≠ 2) (ho3 : o ≠ 3) (ha2 : a ≠ 2) (hb2 : b ≠ 2) (hB : A s.mem B w b < P) :
-    WP isa (PublicChecked.montOp o a b) s fun t =>
+    WP isa (PublicChecked.montOpC o a b) s fun t =>
       (A t.mem B w o < P ∧ A t.mem B w o * 2 ^ (64 * w) % P = A s.mem B w a * A s.mem B w b % P ∧
         (∀ j < 24, j ≠ 2 → j ≠ 3 → j ≠ o → A t.mem B w j = A s.mem B w j) ∧
         Outside C (8 * ctxWords w) (2 ^ 64) s.mem t.mem ∧ TS t B C Z w P M ∧ WinO B w s.mem t.mem) ∧
-        Keep Pub.montRegs s t := by
-  refine WP.mono (h.win.mont ho ha hb ho1 ho2 ho3 ha2 hb2 hB) fun t ⟨⟨_, lt, eq, fr, out⟩, k⟩ =>
+        Keep (.ra :: Pub.montRegs) s t := by
+  refine WP.mono (h.win.montC ho ha hb ho1 ho2 ho3 ha2 hb2 hB) fun t ⟨⟨_, lt, eq, fr, out⟩, k⟩ =>
     ⟨⟨lt, eq, fr, h.ctx_out out (by have := h.win.hZ; have := slot24 w; omega_arith),
       h.keep k (by decide) fun y hy => out y (Or.inl hy), out⟩, k⟩
 
@@ -274,17 +274,17 @@ theorem squares_ok {s : State} {B C : Addr} {M : Mem} {Z w P G E rows : Nat} (h 
     WP isa squares s fun t =>
       (A t.mem B w 6 = combM G P w (E * 2 ^ rows) ∧
         (∀ c < 24, c ≠ 2 → c ≠ 3 → c ≠ 6 → A t.mem B w c = A s.mem B w c) ∧
-        Outside C (8 * ctxWords w) (2 ^ 64) s.mem t.mem ∧ TS t B C Z w P M) ∧ Keep (.s8 :: Pub.montRegs) s t := by
+        Outside C (8 * ctxWords w) (2 ^ 64) s.mem t.mem ∧ TS t B C Z w P M) ∧ Keep (.s8 :: .ra :: Pub.montRegs) s t := by
   have hP : 0 < P := by have := h.one; omega_arith
   unfold squares
   refine WP.seq (WP.mono (WP.keep [.s8] (Q := fun t => t.gpr .s8 = BitVec.ofNat 64 rows ∧ t.mem = s.mem)
     (by brun [h9, add_ofNat_zero]) (by rfl) (by rfl)) fun s₁ ⟨⟨a8, m1⟩, k1⟩ => ?_)
   have h1 := h.same k1 (by decide) m1
-  refine WP.mono (wp_countdown (body := .seq (PublicChecked.montOp 6 6 6) (.block [.addi .s8 .s8 (-1)]))
+  refine WP.mono (wp_countdown (body := .seq (PublicChecked.montOpC 6 6 6) (.block [.addi .s8 .s8 (-1)]))
     (cnt := .s8) (N := rows) (by omega_arith) (by omega_arith)
     (fun i t => (A t.mem B w 6 = combM G P w (E * 2 ^ i) ∧
         (∀ c < 24, c ≠ 2 → c ≠ 3 → c ≠ 6 → A t.mem B w c = A s.mem B w c) ∧
-        Outside C (8 * ctxWords w) (2 ^ 64) s.mem t.mem ∧ TS t B C Z w P M) ∧ Keep (.s8 :: Pub.montRegs) s t)
+        Outside C (8 * ctxWords w) (2 ^ 64) s.mem t.mem ∧ TS t B C Z w P M) ∧ Keep (.s8 :: .ra :: Pub.montRegs) s t)
     (fun i _ t ⟨⟨t6, tc, tctx, ht⟩, kt⟩ _ => ?_)
     ⟨⟨by rw [m1, hx, Nat.pow_zero, Nat.mul_one], fun c _ _ _ _ => by rw [m1],
       fun y _ => by rw [m1], h1⟩, k1.mono (by decide)⟩ a8) fun t h => h
@@ -302,7 +302,7 @@ theorem squares_ok {s : State} {B C : Addr} {M : Mem} {Z w P G E rows : Nat} (h 
 /-! ## The products -/
 
 /-- The registers the table writes. -/
-def tabRegs : List Reg := [.t2, .s7, .s8, .a6] ++ Pub.montRegs ++ copyRegs ++ [.a0, .a1, .a7, .s0, .t3, .t4, .t5]
+def tabRegs : List Reg := [.t2, .s7, .s8, .a6, .ra] ++ Pub.montRegs ++ copyRegs ++ [.a0, .a1, .a7, .s0, .t3, .t4, .t5]
 
 /-- Within the table: `TS`, the rows in `s9`. -/
 structure TT (B C : Addr) (Z w P rows : Nat) (s₀ t : State) : Prop where

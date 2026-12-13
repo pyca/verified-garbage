@@ -259,4 +259,54 @@ theorem cgFront_ok {s : State} (h : cgContract.pre s) :
     rw [← e, ← (k1.gpr (by decide)).trans a0', hS.saved i hi, k1.gpr fun h => hne1 i hi (by simpa using h),
       k0.gpr fun h => Pub.saved_ne_t0 i hi (List.mem_singleton.mp h)]
 
+/-- `Base` after a store to the header's word at 224, which it does not read. -/
+theorem Base.withRa {x : XD} {s : State} (h : Base x s) {m : Mem} (hm : Outside x.S 224 8 s.mem m) :
+    Base x { s with mem := m } := by
+  have c := h.ctx
+  have hn := c.scr.nowrap
+  have hZ := c.hZ
+  have h24 : 256 ≤ slot x.w 24 := by unfold slot hdrBytes; omega_arith
+  have hw : ∀ d, d + 8 ≤ 224 → word m x.S d = word s.mem x.S d := fun d hd =>
+    Outside.word hm (Or.inl hd) (by omega_arith)
+  exact ⟨⟨c.scr.congr rfl, c.k64, c.k1024, c.hL, c.hZ, c.nwO, c.outW, c.sepO, c.rdD, c.sepD, c.rdY, c.sepY,
+    c.rdX, c.sepX, c.xl1, c.xlk, by rw [Pub.bytes_apart hm (by omega_arith) c.sepD]; exact c.bD,
+    by rw [hw 0 (by decide)]; exact c.hO, by rw [hw 8 (by decide)]; exact c.hX,
+    by rw [hw 16 (by decide)]; exact c.hXL, by rw [hw 24 (by decide)]; exact c.hY⟩,
+    h.s6, h.a7, h.s5, h.t0, h.s7, h.s8, h.s10, h.s11⟩
+
+/-- `Generate.front`, then the return address into the header's word after the
+saved registers (`PublicChecked.raOff`): `cgFront_ok`'s facts, and that word. -/
+theorem cgFrontRa_ok {s : State} (h : cgContract.pre s) :
+    WP isa (.seq (.block Generate.front) (.block [.store .d .ra .s6 PublicChecked.raOff])) s fun t =>
+      Base (cgx s) t ∧ AR (cgx s) t ∧ t.gpr .t1 = s.gpr .a7 ∧
+        (∀ i < 12, t.mem.readW (off (savW (stackArg s 1)) (8 * i)) 64 = s.gpr (PublicChecked.saved i)) ∧
+        CH (stackArg s 1) (stackArg s 3) s.mem t.mem ∧
+        Keep cgFrontRegs s t ∧ Outside (stackArg s 1) 0 256 s.mem t.mem ∧
+        t.mem.readW (off (stackArg s 1) 224) 64 = s.gpr .ra := by
+  refine WP.seq (WP.mono (cgFront_ok h) fun t ⟨hb, ha, ht1, hsv, hch, k, o⟩ => ?_)
+  have c := hb.ctx
+  have hn := c.scr.nowrap
+  have hZ := c.hZ
+  have h24 : 256 ≤ slot (cgx s).w 24 := by unfold slot hdrBytes; omega_arith
+  have e6 : t.gpr .s6 + BitVec.ofNat 64 PublicChecked.raOff = off (stackArg s 1) 224 := by
+    rw [hb.s6]; rfl
+  refine Pub.raSave_ok e6 (c.scr.al8 (d := 224) (by omega_arith) (by decide))
+    (c.scr.st (d := 224) (n := 8) (by omega_arith)) ?_
+  have ow := VG.Proof.Bignum.writeW_outside t.mem (stackArg s 1) (d := 224) (t.gpr .ra) (by omega_arith)
+  have hw : ∀ d, d + 8 ≤ 224 → word (t.mem.writeW (off (stackArg s 1) 224) (t.gpr .ra)) (stackArg s 1) d =
+      word t.mem (stackArg s 1) d := fun d hd => ow.word (Or.inl hd) (by omega_arith)
+  refine ⟨Base.withRa hb ow, ⟨ha.a2, ha.a3, ha.a4, ha.a5, ha.a6⟩, ht1, fun i hi => ?_, ⟨?_, ?_, ?_, ?_⟩, k,
+    o.trans (ow.mono (by omega_arith) (by omega_arith)), ?_⟩
+  · have e : off (savW (stackArg s 1)) (8 * i) = off (stackArg s 1) (128 + 8 * i) := by
+      rw [off, off, Offset.add_add]
+    show (t.mem.writeW _ _).readW _ 64 = _
+    rw [e]
+    exact (hw (128 + 8 * i) (by omega_arith)).trans (by show t.mem.readW _ 64 = _; rw [← e]; exact hsv i hi)
+  · exact (hw 32 (by decide)).trans hch.ctx
+  · exact (hw 40 (by decide)).trans hch.bits
+  · exact (hw 48 (by decide)).trans hch.bytes
+  · exact (hw 56 (by decide)).trans hch.rows
+  · show (t.mem.writeW _ _).readW _ 64 = _
+    rw [Mem.readW_writeW_self64]; exact k.gpr (by decide)
+
 end VG.Proof.Ffdh.RISCV64.Cached

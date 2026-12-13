@@ -65,20 +65,26 @@ structure CX (x : XD) (C : Addr) (bits G : Nat) (s : State) : Prop where
   b1 : 1 ≤ bits
   bk : bits ≤ 8 * x.k
 
-/-- `CX` after a change of the arrays. -/
-theorem CX.keep {x : XD} {C : Addr} {bits G : Nat} {s t : State} (h : CX x C bits G s) (hc : Ctx x s)
-    (hrd : t.rd = s.rd) (hwr : t.wr = s.wr) (hm : Arr x s.mem t.mem) : CX x C bits G t := by
-  have hZ := hc.hZ
-  unfold slot hdrBytes at hZ
-  have hw : ∀ d, d + 8 ≤ 256 → word t.mem x.S d = word s.mem x.S d := fun d hd =>
-    Outside.word hm (Or.inl hd) (by have := hc.scr.nowrap; omega_arith)
-  have hctx : Outside C (8 * ctxWords x.w) (2 ^ 64) s.mem t.mem := ctx_of_scr hm (by omega_arith) h.ctx.sep
+/-- `CX` after a change of the working space from byte `o ≥ 64` on. -/
+theorem CX.keepO {x : XD} {C : Addr} {bits G : Nat} {s t : State} (h : CX x C bits G s) (hc : Ctx x s)
+    (hrd : t.rd = s.rd) (hwr : t.wr = s.wr) {o n : Nat} (hm : Outside x.S o n s.mem t.mem) (ho : 64 ≤ o)
+    (hon : o + n ≤ x.Z) : CX x C bits G t := by
+  have hw : ∀ d, d + 8 ≤ 64 → word t.mem x.S d = word s.mem x.S d := fun d hd =>
+    Outside.word hm (Or.inl (by omega_arith)) (by have := hc.scr.nowrap; omega_arith)
+  have hctx : Outside C (8 * ctxWords x.w) (2 ^ 64) s.mem t.mem := ctx_of_scr hm hon h.ctx.sep
   have hr1 := row_fits (w := x.w) (j := 1) (by decide)
   exact ⟨by rw [hw 32 (by decide)]; exact h.hC, by rw [hw 40 (by decide)]; exact h.hbw,
     by rw [hw 48 (by decide)]; exact h.hyw, by rw [hw 56 (by decide)]; exact h.hRw, h.ctx.congr hrd hwr, h.sepX,
     h.sepO, fun a ha => by rw [ent_keep hctx h.ctx.hn ha]; exact h.ents a ha,
     by rw [Outside.wordsVal hctx (Or.inl hr1) (by have := h.ctx.hn; omega_arith)]; exact h.r2,
-    by rw [Pub.bytes_apart hm (by omega_arith) hc.sepY]; exact h.hG, h.b1, h.bk⟩
+    by rw [Pub.bytes_apart hm hon hc.sepY]; exact h.hG, h.b1, h.bk⟩
+
+/-- `CX` after a change of the arrays. -/
+theorem CX.keep {x : XD} {C : Addr} {bits G : Nat} {s t : State} (h : CX x C bits G s) (hc : Ctx x s)
+    (hrd : t.rd = s.rd) (hwr : t.wr = s.wr) (hm : Arr x s.mem t.mem) : CX x C bits G t := by
+  have hZ := hc.hZ
+  unfold slot hdrBytes at hZ
+  exact h.keepO hc hrd hwr hm (by decide) (by omega_arith)
 
 /-- `CX` after a change of x's octets. -/
 theorem CX.ofX {x : XD} {R C : Addr} {bits G : Nat} {s t : State} (h : CX x C bits G s) (hc : Ctx x s)
@@ -447,9 +453,9 @@ theorem pres_saved : ∀ r ∈ preserved, ∃ i < 12, r = PublicChecked.saved i 
 theorem cg_correct (s : State) (h : cgContract.pre s) :
     ∃ tr t, Exec isa Generate.code s tr t ∧ abiPreserved s t ∧ cgContract.post s t := by
   show WP isa Generate.code s fun t => abiPreserved s t ∧ cgContract.post s t
-  suffices main : WP isa Generate.code s fun t => (∀ r ∈ preserved, t.gpr r = s.gpr r) ∧ cgContract.post s t from
-    WP.mono (WP.rdwr (WP.keep cgNotRa main (by rfl))) fun t ⟨⟨⟨hp, hpost⟩, kra⟩, _, _, hsp⟩ =>
-      ⟨⟨hp, hsp, kra.gpr (by decide)⟩, hpost⟩
+  suffices main : WP isa Generate.code s fun t =>
+      ((∀ r ∈ preserved, t.gpr r = s.gpr r) ∧ t.gpr .ra = s.gpr .ra) ∧ cgContract.post s t from
+    WP.mono (WP.rdwr main) fun t ⟨⟨⟨hp, hra⟩, hpost⟩, _, _, hsp⟩ => ⟨⟨hp, hsp, hra⟩, hpost⟩
   have hpre := h
   obtain ⟨hrd, hwr, dXY, dXD, dXR, dXS, dXC, dXA, dYD, dYR, dYS, dYC, dYA, dDS, dRS, dSC, dSA, nwX, nwY, nwD,
     nwR, nwS, nwC, ⟨hk, hk'⟩, hL, hxl, hyl, hrl, hsl, hdv, hctx, alS, alC, alsp⟩ := h
@@ -457,7 +463,7 @@ theorem cg_correct (s : State) (h : cgContract.pre s) :
   have hLk : 2 * (s.gpr .a6).toNat ≤ (s.gpr .a5).toNat ∧ (s.gpr .a5).toNat ≤ 3 * (s.gpr .a6).toNat := by
     simp only [Spec.Ffdh.domainLenValid] at hL; omega_arith
   unfold Generate.code
-  refine WP.seq (WP.mono (WP.rdwr (cgFront_ok hpre)) fun s₃ ⟨⟨hb3, ha3, ht1, hsv, hch3, k3, o3⟩, r3, w3, _⟩ => ?_)
+  refine WP.seq (WP.mono (WP.rdwr (cgFrontRa_ok hpre)) fun s₃ ⟨⟨hb3, ha3, ht1, hsv, hch3, k3, o3, hra3⟩, r3, w3, _⟩ => ?_)
   have hx3 : XR (cgx s) (s.gpr .a7) s₃ := cgXR hpre r3 w3
   have hc := hb3.ctx
   have hnS := hc.scr.nowrap
@@ -494,10 +500,20 @@ theorem cg_correct (s : State) (h : cgContract.pre s) :
     rw [← hsv i hi, e]
     show word t₅.mem (stackArg s 1) (128 + 8 * i) = word s₃.mem (stackArg s 1) (128 + 8 * i)
     exact (tw (128 + 8 * i) (by omega_arith)).trans (Outside.word a4 (Or.inl (by omega_arith)) (by omega_arith))
-  refine WP.mono (Pub.restore_ok t₅ (S := stackArg s 1) (v := fun i => s.gpr (PublicChecked.saved i)) t6 hin
-    (fun i hi => Pub.sav_al alS (by omega_arith) hi) hsav) fun u ⟨urs, uot, um, _, _, _⟩ => ⟨fun r hr => ?_, ?_⟩
+  -- The return address back from the header.
+  have hra5 : t₅.mem.readW (off (stackArg s 1) 224) 64 = s.gpr .ra := by
+    show word t₅.mem (stackArg s 1) 224 = _
+    exact (tw 224 (by omega_arith)).trans ((Outside.word a4 (Or.inl (by omega_arith)) (by omega_arith)).trans hra3)
+  refine WP.seq (Pub.raLoad_ok (Q := fun u => WP isa (.block VG.Impl.Bignum.RISCV64.PublicChecked.restore) u _)
+    (show t₅.gpr .s6 + BitVec.ofNat 64 PublicChecked.raOff = off (stackArg s 1) 224 by rw [t6]; rfl)
+    (hc.scr.al8 (d := 224) (by omega_arith) (by decide))
+    (by rw [r5, w5, r4, w4]; exact hc.scr.ld (d := 224) (n := 8) (by omega_arith)) ?_)
+  refine WP.mono (Pub.restore_ok (t₅.write .ra (t₅.mem.readW (off (stackArg s 1) 224) 64)) (S := stackArg s 1)
+    (v := fun i => s.gpr (PublicChecked.saved i)) (by rw [RegUpd.gpr_write_of_ne _ _ (by decide)]; exact t6) hin
+    (fun i hi => Pub.sav_al alS (by omega_arith) hi) hsav) fun u ⟨urs, uot, um, _, _, _⟩ => ⟨⟨fun r hr => ?_, ?_⟩, ?_⟩
   · obtain ⟨i, hi, rfl⟩ := pres_saved r hr
     exact urs i hi
+  · rw [uot .ra (by decide), RegUpd.gpr_write_self, hra5]
   -- The postcondition.
   have hOZ : Outside (stackArg s 1) 0 ((stackArg s 2).toNat * 8) s.mem s₄.mem :=
     hOZ3.trans (a4.mono (by omega_arith) (by omega_arith))
@@ -539,7 +555,7 @@ theorem cg_correct (s : State) (h : cgContract.pre s) :
     rw [bB]
   rw [hst] at ta tO tX
   show _ ∧ _
-  rw [um, uot .a0 (by decide), ta, ret_status _ (by
+  rw [um, RegUpd.mem_write, uot .a0 (by decide), RegUpd.gpr_write_of_ne _ _ (by decide), ta, ret_status _ (by
     have := stat_lt (cgx s) s₄.mem (cgA s).g (Spec.Rsa.os2ip (xoOf s₄.mem (s.gpr .a7) (cgx s).k (cgBits s)))
     rw [hst] at this; omega_arith)]
   refine ⟨rfl, ?_⟩

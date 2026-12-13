@@ -578,7 +578,7 @@ theorem win_byte {B X : Addr} {Z w n : Nat} {m m' : Mem} (h : WinO B w m m') (hZ
     · omega_arith))
 
 /-- The registers a row writes. -/
-def stepRegs : List Reg := Pub.montRegs ++ digitRegs ++ selERegs ++ [.s9]
+def stepRegs : List Reg := .ra :: Pub.montRegs ++ digitRegs ++ selERegs ++ [.s9]
 
 /-- The comb with `n` rows left (`s9`), from `s₀`, the accumulator (array 6)
 `Acc`; the context at `C` (`s10`), x's octets at `X` (`s8`). -/
@@ -642,7 +642,7 @@ theorem step_ok {s₀ u : State} {B C X : Addr} {Z w : Nat} {xb : List Byte} {P 
   unfold step
   simp only [seqs]
   -- The square.
-  refine WP.seq (WP.mono (h.win.mont (o := 6) (a := 6) (b := 6) (by decide) (by decide) (by decide) (by decide)
+  refine WP.seq (WP.mono (h.win.montC (o := 6) (a := 6) (b := 6) (by decide) (by decide) (by decide) (by decide)
     (by decide) (by decide) (by decide) (by decide) (by rw [h.acc]; exact combM_lt hP _))
     fun u₁ ⟨⟨_, lt1, eq1, fr1, o1⟩, k1⟩ => ?_)
   rw [h.acc] at eq1
@@ -663,7 +663,7 @@ theorem step_ok {s₀ u : State} {B C X : Addr} {Z w : Nat} {xb : List Byte} {P 
     (win_of_arrays o3 (by simp)) (arr_eq o3 (by decide) (by simp) hnw) k3 (by decide)
     (by rw [k3.gpr (by decide)]; exact c2.h9) (by rw [arr_eq o3 (by decide) (by simp) hnw]; exact c2.acc)
   -- The product.
-  refine WP.seq (WP.mono (c3.win.mont (o := 6) (a := 6) (b := 4) (by decide) (by decide) (by decide) (by decide)
+  refine WP.seq (WP.mono (c3.win.montC (o := 6) (a := 6) (b := 4) (by decide) (by decide) (by decide) (by decide)
     (by decide) (by decide) (by decide) (by decide) (by rw [a3]; exact combM_lt hP _))
     fun u₄ ⟨⟨_, lt4, eq4, fr4, o4⟩, k4⟩ => ?_)
   rw [c3.acc, a3] at eq4
@@ -792,7 +792,7 @@ theorem combRest_ok {s s₁ : State} {B C X : Addr} {Z w : Nat} {xb : List Byte}
   have c4 := c3.of k4 (by decide) (arrO o4 (by decide) (by decide))
   have r4 : A s₄.mem B w 1 = 2 ^ (64 * w) * 2 ^ (64 * w) % P := by rw [Win.arr_out o4 (by decide) (by decide) hnw]; exact r3
   -- Montgomery one in array 6.
-  refine WP.seq (WP.mono (c4.mont (o := 6) (a := 1) (b := 7) (by decide) (by decide) (by decide) (by decide)
+  refine WP.seq (WP.mono (c4.montC (o := 6) (a := 1) (b := 7) (by decide) (by decide) (by decide) (by decide)
     (by decide) (by decide) (by decide) (by decide) (by rw [show A s₄.mem B w 7 = 1 from one4]; exact hq.one))
     fun s₅ ⟨⟨c5, lt5, eq5, fr5, o5⟩, k5⟩ => ?_)
   rw [r4, show A s₄.mem B w 7 = 1 from one4] at eq5
@@ -826,7 +826,7 @@ theorem combRest_ok {s s₁ : State} {B C X : Addr} {Z w : Nat} {xb : List Byte}
   -- The rows.
   refine WP.seq (WP.mono (rows_ok hq c6 hpos) fun v hv => ?_)
   -- Out of Montgomery form.
-  refine WP.mono (hv.win.mont (o := 4) (a := 6) (b := 7) (by decide) (by decide) (by decide) (by decide) (by decide)
+  refine WP.mono (hv.win.montC (o := 4) (a := 6) (b := 7) (by decide) (by decide) (by decide) (by decide) (by decide)
     (by decide) (by decide) (by decide) (by rw [hv.one]; exact hq.one)) fun t ⟨⟨ct, lt7, eq7, fr7, o7⟩, k7⟩ =>
       ⟨⟨?_, ?_, o16.trans (hv.out.trans o7)⟩, ?_⟩
   · rw [hv.acc, hv.one, Nat.mul_one, Nat.mod_mod] at eq7
