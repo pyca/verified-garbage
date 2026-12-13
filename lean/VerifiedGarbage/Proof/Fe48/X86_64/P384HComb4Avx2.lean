@@ -4,6 +4,7 @@ public import VerifiedGarbage.Proof.Fe48.X86_64.P384Avx2N
 public import VerifiedGarbage.Impl.Fe48.X86_64.P384HComb4Avx2
 import VerifiedGarbage.Proof.Framework.PowLit
 public import VerifiedGarbage.Proof.Weierstrass.HambTwo
+public import VerifiedGarbage.Proof.Fe48.X86_64.Wide
 
 /-!
 # P-384 on x86-64 with AVX2: `[k]G` by the signed comb of four rounds
@@ -176,5 +177,35 @@ theorem tailX (A B : J3 p) (ua sa ub sb : Fin p) : ∀ i < 8, seqX (tV A B ua sa
   all_goals simp only [tailB, seqX, Blk.val, outX, g1O, g2O, g3O, g4O, g5O, evF, ml4, sq4, List.getD_cons_zero, List.getD_cons_succ, tV, accV,
       J3.next, Bool.cond_true, Bool.cond_false, Nat.reduceLT, ite_true, ite_false, Nat.reduceSub, Nat.reduceAdd, fin1, fin2, fin3, Fin.zero_add, Fin.one_mul]
   all_goals grind -lia
+
+/-! ## The sum
+
+`P384HCombAvx2.lean`'s blocks, with `ρ = 1`: `Wide.lean`'s, with the second factors in their slots. -/
+
+/-- The second factors at place `63`. -/
+def mo (l : List Out) : List Out := l.map fun o => if o.b = 8 then { o with b := 63 } else o
+
+theorem outX_mo {m : Nat} [NeZero m] (x : Nat → Fin m) (l : List Out) : outX x (mo l) = outX x l := by
+  funext i
+  unfold outX mo
+  rw [List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD, List.getElem?_map]
+  cases l[i]? with
+  | none => rfl
+  | some o => by_cases h : o.b = 8 <;> simp [h]
+
+def uA' : List Blk := [.lin (mo (Wide.u0O 8 102)) (Impl.Fe48.X86_64.P384.Avx2.HComb.sum0 8 SLOTS), .mul, .lin (mo (Wide.u1O 8 102)) (Impl.Fe48.X86_64.P384.Avx2.HComb.sum1 8 SLOTS), .mul]
+def uB' : List Blk := [.lin (mo (Wide.u2O 8 102)) (Impl.Fe48.X86_64.P384.Avx2.HComb.sum2 8 SLOTS), .mul, .lin (mo (Wide.u3O 8 102)) (Impl.Fe48.X86_64.P384.Avx2.HComb.sum3 8 SLOTS), .mul,
+  .lin (mo (Wide.u4O 8)) (Impl.Fe48.X86_64.P384.Avx2.HComb.sum4 8 SLOTS), .mul]
+
+/-- Between the sum's two parts: `[U₁, S₁, U₂, S₂]`'s products, `U₁` and `S₁` in slot `ST`, and `P` and `R` in slot `SE`. -/
+def uMA : List EntA := [⟨0, 0, 1, 0⟩, ⟨0, 1, 1, 0⟩, ⟨0, 2, 1, 0⟩, ⟨0, 3, 1, 0⟩, ⟨126, 0, 1, 0⟩, ⟨126, 1, 1, 0⟩, ⟨102, 0, 1, 1⟩, ⟨102, 1, 1, 1⟩]
+
+theorem uA_run : RunA parG 8 63 7 40 Avx2.zones accK uA' uMA := by decide +kernel
+theorem uB_run : RunA parG 8 63 7 40 Avx2.zones (uMA ++ [⟨63, 1, 1, 0⟩]) uB' one4A := by decide +kernel
+
+theorem seqX_uA {m : Nat} [NeZero m] (x : Nat → Fin m) : seqX x uA' = seqX x (Wide.uA 8 102 SLOTS) := by
+  simp only [uA', Wide.uA, seqX, Blk.val, outX_mo]
+theorem seqX_uB {m : Nat} [NeZero m] (x : Nat → Fin m) : seqX x uB' = seqX x (Wide.uB 8 102 SLOTS) := by
+  simp only [uB', Wide.uB, seqX, Blk.val, outX_mo]
 
 end VG.Proof.Fe48.X86_64.P384.Avx2.HComb4
