@@ -566,11 +566,18 @@ def layouts_main(args, base, head, layouts):
     if modules is None or (args.modules and set(modules.split()) != set(args.modules.split())):
         raise SystemExit("head's benchmark registry does not use the selected modules")
     binaries = {}
+    # Each side is staged once: a padding rebuilds only the benchmark crate
+    # (Cargo tracks `option_env!`), the paddings first, then each number of
+    # modules, which rebuilds the library too.
+    order_built = sorted(layouts, key=lambda l: l.startswith("d"))
     for side, checkout, bench in (("base", base, head / "bench"), ("head", head, None)):
-        for layout in layouts:
-            crate = stage(checkout, bench)
+        crate = stage(checkout, bench)
+        libs = {lib: lib.read_text() for lib in STAGE.glob("crates/verified-garbage-asm-*/src/lib.rs")}
+        for layout in order_built:
             pad = "0"
             if layout.startswith("d"):
+                for lib, text in libs.items():
+                    lib.write_text(text)
                 layout_modules(STAGE, int(layout[1:]))
             else:
                 pad = layout
