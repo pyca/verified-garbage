@@ -152,11 +152,29 @@ four bits from the sixteen at `a0`, to `E`'s word `q`. -/
 def scanWord (q : Nat) : List Instr :=
   Comb.treeAt .a0 (jb c) 4 (8 * q) Comb.treeRegs ++ sdAt .t0 wb (c.sl c.EX + 8 * q)
 
-/-- The window's entry to `E`: the number, the masks of its four bits, the
-table's address in `a0`, and the `3 n` quadwords. -/
-def select : List Instr :=
-  window c ++ (List.range 4).flatMap Comb.Cfg.maskOfBit ++ addAt .a0 wb c.jt ++
+/-- The entry numbered in `t2` to `E`: the masks of the number's four bits,
+the table's address in `a0`, and the `3 n` quadwords. -/
+def selTail : List Instr :=
+  (List.range 4).flatMap Comb.Cfg.maskOfBit ++ addAt .a0 wb c.jt ++
     (List.range (3 * c.n)).flatMap (scanWord c)
+
+/-- The function that selects a table's entry, `vg_window_select_<n>`, which
+the windows of `vg_<curve>_mul` (`WindowA.lean`) and verification's joint
+ladder call: one copy of the scan for both, and for every curve of `n` words,
+whose table and `E` the layout puts at the same places (the emitter checks that
+every call of the name runs the same code). -/
+def selName : String :=
+  -- The digit by a list, which the kernel evaluates in the code's literal
+  -- (`materialize_code`), as it does not `Nat.repr`.
+  "vg_window_select_" ++ ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"].getD c.n "x"
+
+/-- A call of `selName`: the entry number passed in `a1` (a call leaves
+`t0`–`t6` unknown), back to `t2`, then `selTail`. -/
+def selCall : Prog isa := .call (selName c) (.block (.addi .t2 .a1 0 :: selTail c))
+
+/-- The window's entry to `E`: the number (`window`), and the call that
+selects it. -/
+def select : Prog isa := .seq (.block (window c ++ [.addi .a1 .t2 0])) (selCall c)
 
 /-- `x mod n`, `r mod n` and their difference. -/
 def compare : Prog isa :=

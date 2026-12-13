@@ -88,7 +88,7 @@ def quad : Prog isa :=
 /-- One window: `s1 -= 1`, the entry `E` of the nibble, `R = 16 R`, and
 `R = R + E`. -/
 def step : Prog isa :=
-  .seq (.block (decCounter :: select c)) <|
+  .seq (.block [decCounter]) <| .seq (select c) <|
   .seq quad <|
   .seq (addPt (c.pt RX RY RZ) (c.pt c.EX c.EY c.EZ) (c.pt TX TY TZ))
     (.block (copyPt c (c.pt RX RY RZ) (c.pt TX TY TZ)))

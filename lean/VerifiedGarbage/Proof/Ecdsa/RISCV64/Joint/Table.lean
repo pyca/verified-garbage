@@ -542,4 +542,31 @@ theorem masks4_ok {s : State} :
     exact (r₁.mono (by decide)).trans ((r₂.mono (by decide)).trans ((r₃.mono (by decide)).trans (r₄.mono (by decide))))
   · rw [m₄, m₃, m₂, m₁]
 
+/-! ## The selection, called -/
+
+/-- A call of a function that copies `a1` to `t2` and then runs `tail`
+(`Verify.Cfg.selCall`): `tail` runs from a state that is the caller's but
+for `ra`, `t0`–`t6` (which a call leaves unknown, `State.callEntry`) and `t2`,
+which holds the caller's `a1`; if `tail` keeps `ra`, the call returns,
+having changed only `linkRegs` and what `tail` changes. -/
+theorem selCall_wp {name : String} {tail : List Instr} {s : State} {ws : List Reg} {Q : State → Prop}
+    (hra : Reg.ra ∉ ws)
+    (k : ∀ t : State, t.gpr .t2 = s.gpr .a1 → (∀ r, r ∉ linkRegs → t.gpr r = s.gpr r) →
+      t.mem = s.mem → t.rd = s.rd → t.wr = s.wr → t.sp = s.sp →
+      WP isa (.block tail) t fun u => Rest ws t u ∧ Q u) :
+    WP isa (.call name (.block (.addi .t2 .a1 0 :: tail))) s fun u => Rest (linkRegs ++ ws) s u ∧ Q u := by
+  refine callBody_wp (wp_mv fun t u => WP.mono (k t ?_ ?_ ?_ ?_ ?_ ?_) fun v ⟨rv, qv⟩ => ⟨?_, ?_, qv⟩)
+  · rw [u.gpr, State.callEntry_gpr _ (by decide)]
+  · intro r hr
+    rw [u.other r (fun e => hr (e ▸ by decide)), State.callEntry_gpr _ hr]
+  · rw [u.mem, State.callEntry_mem]
+  · rw [u.rd, State.callEntry_rd]
+  · rw [u.wr, State.callEntry_wr]
+  · rw [u.sp, State.callEntry_sp]
+  · rw [rv.gpr _ hra, u.other _ (by decide)]
+  · refine ⟨fun r hr => ?_, by rw [rv.rd, u.rd, State.callEntry_rd], by rw [rv.wr, u.wr, State.callEntry_wr],
+      by rw [rv.sp, u.sp, State.callEntry_sp]⟩
+    obtain ⟨h1, h2⟩ : r ∉ linkRegs ∧ r ∉ ws := by simpa using hr
+    rw [rv.gpr _ h2, u.other r (fun e => h1 (e ▸ by decide)), State.callEntry_gpr _ h1]
+
 end VG.Proof.Ecdsa.RISCV64.Joint

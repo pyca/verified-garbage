@@ -101,7 +101,7 @@ theorem mul_one' {C : Spec.Weierstrass.Curve} (P : Point C) : mul 1 P = P := by
   rfl
 
 /-- The registers the selection writes. -/
-abbrev selRegs : List Reg := [.t0, .t1, .t2, .t3, .t4, .t5, .t6, .a0, .a1, .a2, .a3, .a4]
+abbrev selRegs : List Reg := [.ra, .t0, .t1, .t2, .t3, .t4, .t5, .t6, .a0, .a1, .a2, .a3, .a4]
 
 /-- The element at slot `x`. -/
 abbrev ev (base : Addr) (s : State) (x : Nat) : Fe W := uf (wordsVal s.mem base x 9)
@@ -636,37 +636,46 @@ theorem build_ok (hL : Law W) {base : Addr} {s : State} (hp : WPre base s) :
 
 /-! ## The nibble's entry -/
 
-open VG.Proof.Ecdsa.RISCV64.Joint (scansJ_ok masks4_ok wordsVal_of_words wp_addAt) in
+open VG.Proof.Ecdsa.RISCV64.Joint (scansJ_ok masks4_ok wordsVal_of_words wp_addAt selCall_wp) in
 open VG.Impl.Ecdsa.RISCV64.Comb (maskReg treeRegs) in
 /-- The window's entry `[k_j]Q` to `E`. -/
 theorem select_ok {s : State} {base : Addr} (hw : WsReg s base) {j : Nat} (hj : j < 144)
     (h1 : s.gpr .s1 = BitVec.ofNat 64 j) {Q : Point W} (hT : TabTo base s Q 15) :
-    WP isa (.block (select c)) s fun s' =>
+    WP isa (select c) s fun s' =>
       PtOk base s' (c.pt c.EX c.EY c.EZ) (mul ((wordsVal s.mem base (c.sl K) 9 >>> (4 * j)) % 16) Q) ∧
       Outside base 3376 216 s.mem s'.mem ∧ Rest selRegs s s' := by
   have hn := hw.nowrap
-  rw [select]
-  simp only [List.append_assoc]
-  refine WP.block_append (WP.mono (nibble_ok c hw hj (by decide) h1) fun s₁ ⟨v₁, r₁, m₁⟩ => ?_)
-  generalize ha : (wordsVal s.mem base (c.sl K) 9 >>> (4 * j)) % 16 = a at v₁
+  rw [select, Verify.Cfg.selCall]
+  refine WP.seq (WP.block_append (WP.mono (nibble_ok c hw hj (by decide) h1) fun s₁ ⟨v₁, r₁, m₁⟩ => ?_))
+  refine wp_mv fun s₂ u₂ => WP.block_nil ?_
+  generalize ha : (wordsVal s.mem base (c.sl K) 9 >>> (4 * j)) % 16 = a at v₁ ⊢
   obtain ha16 : a < 16 := ha ▸ Nat.mod_lt _ (by decide)
-  obtain hw₁ := hw.of_rest r₁
-  refine WP.block_append (WP.mono masks4_ok fun s₂ ⟨v₂, r₂, m₂⟩ => ?_)
-  obtain hw₂ := hw₁.of_rest r₂
+  obtain r₂ : Rest [.t0, .t1, .t2, .t3, .a1] s s₂ := (r₁.mono (by decide)).trans (u₂.rest (by decide))
+  refine WP.mono (selCall_wp (ws := [.t0, .t1, .t2, .t3, .t4, .t5, .t6, .a0, .a1, .a2, .a3, .a4])
+    (Q := fun s' => PtOk base s' (c.pt c.EX c.EY c.EZ) (mul a Q) ∧ Outside base 3376 216 s.mem s'.mem) (by decide)
+    fun t vt gt mt rdt wrt spt => ?_) fun s' ⟨rr, post⟩ =>
+      ⟨post.1, post.2, (r₂.mono (by decide)).trans (rr.mono (by decide))⟩
+  obtain hwt : WsReg t base :=
+    ⟨by rw [gt _ (by decide), r₂.gpr _ (by decide), hw.s0], by rw [wrt, r₂.wr]; exact hw.wr, hw.nowrap, hw.al⟩
+  obtain v₁' : t.gpr .t2 = BitVec.ofNat 64 a := by rw [vt, u₂.gpr, v₁]
+  rw [Verify.Cfg.selTail]
+  simp only [List.append_assoc]
+  refine WP.block_append (WP.mono masks4_ok fun s₃ ⟨v₂, r₃, m₃⟩ => ?_)
+  obtain hw₃ := hwt.of_rest r₃
   refine wp_addAt (by decide) fun s₄ u₄ => ?_
-  obtain r₄ : Rest [.a0] s₂ s₄ := u₄.rest (by decide)
-  obtain hw₄ := hw₂.of_rest r₄
+  obtain r₄ : Rest [.a0] s₃ s₄ := u₄.rest (by decide)
+  obtain hw₄ := hw₃.of_rest r₄
   obtain h0 : s₄.gpr .a0 = base + BitVec.ofNat 64 c.jt := by
-    rw [u₄.gpr, r₂.gpr _ (by decide), r₁.gpr _ (by decide), hw.s0]
+    rw [u₄.gpr, r₃.gpr _ (by decide), hwt.s0]
   obtain hm : ∀ b < 4, s₄.gpr (maskReg b) = maskOf (a.testBit b) := fun b hb => by
     rw [r₄.gpr _ (by
       have : b = 0 ∨ b = 1 ∨ b = 2 ∨ b = 3 := by omega_using [hb]
-      rcases this with rfl | rfl | rfl | rfl <;> decide), v₂ b hb, v₁, BitVec.getLsbD_ofNat]
+      rcases this with rfl | rfl | rfl | rfl <;> decide), v₂ b hb, v₁', BitVec.getLsbD_ofNat]
     simp [show b < 64 by omega_using [hb]]
   refine WP.mono (WP.rdwr (scansJ_ok c (by decide) (by decide) (by decide) (by decide) (by decide) 27
     (Nat.le_refl _) hw₄ h0 hm)) fun s₅ ⟨⟨v₅, O₅, k₅⟩, rd₅, wr₅, sp₅⟩ => ?_
   simp only [show c.sl c.EX = 3376 from rfl, Nat.reduceMul] at v₅ O₅
-  obtain m₄ : s₄.mem = s.mem := by rw [u₄.mem, m₂, m₁]
+  obtain m₄ : s₄.mem = s.mem := by rw [u₄.mem, m₃, mt, u₂.mem, m₁]
   rw [m₄] at v₅ O₅
   rw [Nat.mod_eq_of_lt ha16] at v₅
   obtain he : PtOk base s (ent a) (mul a Q) := hT a (by omega_using [ha])
@@ -674,10 +683,9 @@ theorem select_ok {s : State} {base : Addr} (hw : WsReg s base) {j : Nat} (hj : 
     fun b hb => wordsVal_of_words 9 fun q hq => by
       rw [show 3376 + 72 * b + 8 * q = 3376 + 8 * (9 * b + q) by omega_using [], v₅ _ (by omega_using [hb, hq])]
       congr 1; omega_using []
-  refine ⟨he.move (wv 0 (by decide)) (wv 1 (by decide)) (wv 2 (by decide)), O₅.mono (Nat.le_refl _) (by omega_using []), ?_⟩
-  exact ((r₁.mono (by decide)).trans ((r₂.mono (by decide)).trans ((r₄.mono (by decide)).trans
-    ⟨fun r hr => k₅.1 r (fun h => hr ((by decide : ∀ r ∈ treeRegs, r ∈ selRegs) r h)),
-      rd₅, wr₅, sp₅⟩)))
+  refine ⟨(r₃.mono (by decide)).trans ((r₄.mono (by decide)).trans
+    ⟨fun r hr => k₅.1 r (fun h => hr ((by decide : ∀ r ∈ treeRegs, r ∈ [Reg.t0, .t1, .t2, .t3, .t4, .t5, .t6, .a0, .a1, .a2, .a3, .a4]) r h)),
+      rd₅, wr₅, sp₅⟩), he.move (wv 0 (by decide)) (wv 1 (by decide)) (wv 2 (by decide)), O₅.mono (Nat.le_refl _) (by omega_using [])⟩
 
 /-! ## The windows -/
 
@@ -714,6 +722,7 @@ theorem step_ok (hL : Law W) {base : Addr} {s₀ : State} {Q : Point W} {k : Nat
     (.inr (by omega_using [h1])) (by omega_using [h2])) (by decide)
   rw [step]
   refine WP.seq (wp_decCounter hj1 hI.ctr fun s₁ u₁ => ?_)
+  refine WP.block_nil (WP.seq ?_)
   obtain hw₁ := hI.ws.of_kc (Kc.of_rest (u₁.rest (ws := [.s1]) (by decide)))
   refine WP.mono (select_ok hw₁ (j := j - 1) (by omega_using [hj]) u₁.gpr
     (hT.of_eq (fun d _ _ => by rw [u₁.mem]) (by decide))) fun s₂ ⟨pE, O₂, r₂⟩ => ?_

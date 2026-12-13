@@ -23,9 +23,10 @@ Montgomery's form, the result in `R`), with the curve's Jacobian doubling
    unrolled: `mulFnU`);
 2. from `R = O`, for the windows `j` from `16 n - 1` down to `0`,
    `R = 16 R + [k_j]Q`:
-   * the nibble `k_j` (`nibble`) and the masks of its four bits, then the
-     entry by the comb's tree of selections over the sixteen entries at
-     `a0 = s0 + jt` (`scanWord`), into `E`;
+   * the nibble `k_j` (`nibble`), then the entry by verification's
+     function `vg_window_select_<n>` (`Verify.Cfg.selCall`: the masks of its
+     four bits and the comb's tree of selections over the sixteen entries at
+     `a0 = s0 + jt`), into `E`;
    * `R = 16 R` (`quad`): `R` in Jacobian coordinates, four doublings by
      `dbl`, back in projective coordinates, and `Y = 1` where `Z = 0`;
    * `T = R + E` by the complete addition, copied to `R`.
@@ -85,12 +86,9 @@ def nibble : List Instr :=
   [.shift .srl .d .t0 ctr 4, .shift .sll .d .t0 .t0 3, .add .t0 .t0 wb] ++ ldAt .t2 .t0 (c.sl K) ++
     [.shift .sll .d .t1 ctr 2, .shiftReg .srl .d .t2 .t2 .t1, .logicImm .and .t2 .t2 15]
 
-/-- The entry of the nibble to `E`: the nibble, its bits' masks, `a0` at the
-table, and its `3 n` quadwords, as verification selects its table's
-(`Verify.Cfg.scanWord`). -/
-def select : List Instr :=
-  nibble c ++ (List.range 4).flatMap Comb.Cfg.maskOfBit ++ addAt .a0 wb c.jt ++
-    (List.range (3 * c.n)).flatMap (Verify.Cfg.scanWord c)
+/-- The entry of the nibble to `E`: the nibble, and verification's call that
+selects it (`Verify.Cfg.selCall`), the same function. -/
+def select : Prog isa := .seq (.block (nibble c ++ [.addi .a1 .t2 0])) (Verify.Cfg.selCall c)
 
 /-- `R = 16 R`: to Jacobian coordinates in `D`, four doublings between `D`
 and `T`, back to `R`, then `Y = 1` where `Z` is zero. -/
@@ -106,7 +104,7 @@ def quad : Prog isa :=
 /-- One window: `s1 -= 1`, the entry `E` of the nibble, `R = 16 R`, and
 `R = R + E`. -/
 def step : Prog isa :=
-  .seq (.block (decCounter :: select c)) <|
+  .seq (.block [decCounter]) <| .seq (select c) <|
   .seq (quad c dbl) <|
   .seq (Verify.Cfg.addPt c (c.pt RX RY RZ) (c.pt c.EX c.EY c.EZ) (c.pt TX TY TZ))
     (.block (copyPt c (c.pt RX RY RZ) (c.pt TX TY TZ)))
