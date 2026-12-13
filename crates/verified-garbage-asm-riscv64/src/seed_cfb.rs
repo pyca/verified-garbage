@@ -15,42 +15,42 @@
 /// * `iv` must be valid for reads and writes of 16 bytes.
 /// * `data` must be valid for reads and writes of `16 * n` bytes.
 /// * `iv` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv` and `data` may overlap the 1120 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv` and `data` may overlap the 1136 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_seed_cfb128_encrypt(schedule: *const [u8; 128], iv: *mut [u8; 16], data: *mut [u8; 16], n: usize) {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "EwEBuoqCI7CSACO0IgEjuDIBI7xCARaKroQuibaJg0IJAINDGQCiA7PicgCDQykAwgOz4nIAg0M5AOIDs+JyACMgWgKDQkkAg0NZAKIDs+JyAINDaQDCA7PicgCDQ3kA4gOz4nIAIyJaAoNCiQCDQ5kAogOz4nIAg0OpAMIDs+JyAINDuQDiA7PicgAjJFoCg0LJAIND2QCiA7PicgCDQ+kAwgOz4nIAg0P5AOIDs+JyACMmWgIyiZMPCn+Tjw/GI7AfAA=="
+.base64 "EwEBuYqCI7CSACO0IgEjuDIBI7xCARaKroQuibaJg0IJAINDGQCiA7PicgCDQykAwgOz4nIAg0M5AOIDs+JyACMgWgKDQkkAg0NZAKIDs+JyAINDaQDCA7PicgCDQ3kA4gOz4nIAIyJaAoNCiQCDQ5kAogOz4nIAg0OpAMIDs+JyAINDuQDiA7PicgAjJFoCg0LJAIND2QCiA7PicgCDQ+kAwgOz4nIAg0P5AOIDs+JyACMmWgIyiZMPCn+Tjw/HI7AfAA=="
 call {vg_legacy_modes_prepare_empty}
-.base64 "kw8Kf5OPD8aDsA8Ak3I5AA=="
+.base64 "kw8Kf5OPD8eDsA8Ak3I5AA=="
 beqz t0, 20f
 beqz s3, 22f
 23:
-.base64 "g2IKAiMsWkKDYkoCIy5aQoNiigIjIFpEg2LKAiMiWkSTDwp/k48PxiOwHwA="
+.base64 "g2IKAiMkWkSDYkoCIyZaRINiigIjKFpEg2LKAiMqWkSTDwp/k48PxyOwHwA="
 call {vg_seed_modes_crypt_encrypt_1}
-.base64 "kw8Kf5OPD8aDsA8Ag0IJAINDGQCiA7PicgCDQykAwgOz4nIAg0M5AOIDs+JyAANjikOzwmIAIwBZAJPTggCjAHkAk9MCASMBeQCT04IBowF5AINCSQCDQ1kAogOz4nIAg0NpAMIDs+JyAINDeQDiA7PicgADY8pDs8JiACMCWQCT04IAowJ5AJPTAgEjA3kAk9OCAaMDeQCDQokAg0OZAKIDs+JyAINDqQDCA7PicgCDQ7kA4gOz4nIAA2MKRLPCYgAjBFkAk9OCAKMEeQCT0wIBIwV5AJPTggGjBXkAg0LJAIND2QCiA7PicgCDQ+kAwgOz4nIAg0P5AOIDs+JyAANjSkSzwmIAIwZZAJPTggCjBnkAk9MCASMHeQCT04IBowd5AINCCQCDQxkAogOz4nIAg0MpAMIDs+JyAINDOQDiA7PicgAjIFoCg0JJAINDWQCiA7PicgCDQ2kAwgOz4nIAg0N5AOIDs+JyACMiWgKDQokAg0OZAKIDs+JyAINDqQDCA7PicgCDQ7kA4gOz4nIAIyRaAoNCyQCDQ9kAogOz4nIAg0PpAMIDs+JyAIND+QDiA7PicgAjJloCQQn9GQ=="
+.base64 "kw8Kf5OPD8eDsA8Ag0IJAINDGQCiA7PicgCDQykAwgOz4nIAg0M5AOIDs+JyAANjikSzwmIAIwBZAJPTggCjAHkAk9MCASMBeQCT04IBowF5AINCSQCDQ1kAogOz4nIAg0NpAMIDs+JyAINDeQDiA7PicgADY8pEs8JiACMCWQCT04IAowJ5AJPTAgEjA3kAk9OCAaMDeQCDQokAg0OZAKIDs+JyAINDqQDCA7PicgCDQ7kA4gOz4nIAA2MKRbPCYgAjBFkAk9OCAKMEeQCT0wIBIwV5AJPTggGjBXkAg0LJAIND2QCiA7PicgCDQ+kAwgOz4nIAg0P5AOIDs+JyAANjSkWzwmIAIwZZAJPTggCjBnkAk9MCASMHeQCT04IBowd5AINCCQCDQxkAogOz4nIAg0MpAMIDs+JyAINDOQDiA7PicgAjIFoCg0JJAINDWQCiA7PicgCDQ2kAwgOz4nIAg0N5AOIDs+JyACMiWgKDQokAg0OZAKIDs+JyAINDqQDCA7PicgCDQ7kA4gOz4nIAIyRaAoNCyQCDQ9kAogOz4nIAg0PpAMIDs+JyAIND+QDiA7PicgAjJloCQQn9GQ=="
 bnez s3, 23b
 22:
 j 21f
 20:
 beqz s3, 24f
 25:
-.base64 "g2IKAiMsWkKDYkoCIy5aQoNiigIjIFpEg2LKAiMiWkSTDwp/k48PxiOwHwA="
+.base64 "g2IKAiMkWkSDYkoCIyZaRINiigIjKFpEg2LKAiMqWkSTDwp/k48PxyOwHwA="
 call {vg_seed_modes_crypt_encrypt_1}
-.base64 "kw8Kf5OPD8aDsA8Ag2IJAANjikOzwmIAIyBZAINiSQADY8pDs8JiACMiWQCDYokAA2MKRLPCYgAjJFkAg2LJAANjSkSzwmIAIyZZAINiCQAjIFoCg2JJACMiWgKDYokAIyRaAoNiyQAjJloCQQn9GQ=="
+.base64 "kw8Kf5OPD8eDsA8Ag2IJAANjikSzwmIAIyBZAINiSQADY8pEs8JiACMiWQCDYokAA2MKRbPCYgAjJFkAg2LJAANjSkWzwmIAIyZZAINiCQAjIFoCg2JJACMiWgKDYokAIyRaAoNiyQAjJloCQQn9GQ=="
 bnez s3, 25b
 24:
 21:
-.base64 "JomDYgoCIwBZAJPTggCjAHkAk9MCASMBeQCT04IBowF5AINiSgIjAlkAk9OCAKMCeQCT0wIBIwN5AJPTggGjA3kAg2KKAiMEWQCT04IAowR5AJPTAgEjBXkAk9OCAaMFeQCDYsoCIwZZAJPTggCjBnkAk9MCASMHeQCT04IBowd5AFKOgzQOAAM5jgCDOQ4BAzqOAYFCcoOTA8AI"
+.base64 "JomDYgoCIwBZAJPTggCjAHkAk9MCASMBeQCT04IBowF5AINiSgIjAlkAk9OCAKMCeQCT0wIBIwN5AJPTggGjA3kAg2KKAiMEWQCT04IAowR5AJPTAgEjBXkAk9OCAaMFeQCDYsoCIwZZAJPTggCjBnkAk9MCASMHeQCT04IBowd5AFKOgzQOAAM5jgCDOQ4BAzqOAYFCcoOTA+AI"
 26:
 .base64 "IzBTACED/RM="
 bnez t2, 26b
-.base64 "EwEBRoFCEwEBugqDxUM="
+.base64 "EwEBR4FCEwEBuQqDxUM="
 27:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 27b
-.base64 "IzBTACM0UwAjOFMAIzxTABMBAUYBRYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
+.base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCEwEBRwFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
 .p2align 6
 .option pop"#,
         vg_legacy_modes_prepare_empty = sym super::seed_cbc::vg_legacy_modes_prepare_empty::vg_legacy_modes_prepare_empty,
@@ -70,26 +70,26 @@ bnez t2, 27b
 /// * `iv` must be valid for reads and writes of 16 bytes.
 /// * `data` must be valid for reads and writes of `16 * n` bytes.
 /// * `iv` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv` and `data` may overlap the 1360 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv` and `data` may overlap the 1376 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_seed_cfb128_decrypt(schedule: *const [u8; 128], iv: *mut [u8; 16], data: *mut [u8; 16], n: usize) {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "EwEBq4qCI7CSACO0IgEjuDIBI7xCARaKroQuibaJg0IJAINDGQCiA7PicgCDQykAwgOz4nIAg0M5AOIDs+JyACMgWgKDQkkAg0NZAKIDs+JyAINDaQDCA7PicgCDQ3kA4gOz4nIAIyJaAoNCiQCDQ5kAogOz4nIAg0OpAMIDs+JyAINDuQDiA7PicgAjJFoCg0LJAIND2QCiA7PicgCDQ+kAwgOz4nIAg0P5AOIDs+JyACMmWgIyiZMPCn+Tjw/VI7AfAA=="
+.base64 "EwEBqoqCI7CSACO0IgEjuDIBI7xCARaKroQuibaJg0IJAINDGQCiA7PicgCDQykAwgOz4nIAg0M5AOIDs+JyACMgWgKDQkkAg0NZAKIDs+JyAINDaQDCA7PicgCDQ3kA4gOz4nIAIyJaAoNCiQCDQ5kAogOz4nIAg0OpAMIDs+JyAINDuQDiA7PicgAjJFoCg0LJAIND2QCiA7PicgCDQ+kAwgOz4nIAg0P5AOIDs+JyACMmWgIyiZMPCn+Tjw/WI7AfAA=="
 call {vg_legacy_modes_prepare_empty}
-.base64 "kw8Kf5OPD9WDsA8Ak3I5AA=="
+.base64 "kw8Kf5OPD9aDsA8Ak3I5AA=="
 beqz t0, 20f
 .base64 "k9JJAA=="
 beqz t0, 22f
 23:
-.base64 "Ew6KQ8qOQU8="
+.base64 "Ew6KRMqOQU8="
 24:
 .base64 "g2IKAiMgXgCDYkoCIyJeAINiigIjJF4Ag2LKAiMmXgCDwg4Ag8MeAKIDs+JyAIPDLgDCA7PicgCDwz4A4gOz4nIAIyBaAoPCTgCDw14AogOz4nIAg8NuAMIDs+JyAIPDfgDiA7PicgAjIloCg8KOAIPDngCiA7PicgCDw64AwgOz4nIAg8O+AOIDs+JyACMkWgKDws4Ag8PeAKIDs+JyAIPD7gDCA7PicgCDw/4A4gOz4nIAIyZaAkEOwQ59Hw=="
 bnez t5, 24b
-.base64 "kw8Kf5OPD9UjsB8A"
+.base64 "kw8Kf5OPD9YjsB8A"
 call {vg_seed_modes_crypt_encrypt_16}
-.base64 "kw8Kf5OPD9WDsA8AEw6KQ8qOQU8="
+.base64 "kw8Kf5OPD9aDsA8AEw6KRMqOQU8="
 25:
 .base64 "g8IOAIPDHgCiA7PicgCDwy4AwgOz4nIAg8M+AOIDs+JyAANjDgCzwmIAI4BeAJPTggCjgH4Ak9MCASOBfgCT04IBo4F+AIPCTgCDw14AogOz4nIAg8NuAMIDs+JyAIPDfgDiA7PicgADY04As8JiACOCXgCT04IAo4J+AJPTAgEjg34Ak9OCAaODfgCDwo4Ag8OeAKIDs+JyAIPDrgDCA7PicgCDw74A4gOz4nIAA2OOALPCYgAjhF4Ak9OCAKOEfgCT0wIBI4V+AJPTggGjhX4Ag8LOAIPD3gCiA7PicgCDw+4AwgOz4nIAg8P+AOIDs+JyAANjzgCzwmIAI4ZeAJPTggCjhn4Ak9MCASOHfgCT04IBo4d+AEEOwQ59Hw=="
 bnez t5, 25b
@@ -99,13 +99,13 @@ bnez t0, 23b
 .base64 "k9I5AA=="
 beqz t0, 26f
 27:
-.base64 "Ew6KQ8qOIU8="
+.base64 "Ew6KRMqOIU8="
 28:
 .base64 "g2IKAiMgXgCDYkoCIyJeAINiigIjJF4Ag2LKAiMmXgCDwg4Ag8MeAKIDs+JyAIPDLgDCA7PicgCDwz4A4gOz4nIAIyBaAoPCTgCDw14AogOz4nIAg8NuAMIDs+JyAIPDfgDiA7PicgAjIloCg8KOAIPDngCiA7PicgCDw64AwgOz4nIAg8O+AOIDs+JyACMkWgKDws4Ag8PeAKIDs+JyAIPD7gDCA7PicgCDw/4A4gOz4nIAIyZaAkEOwQ59Hw=="
 bnez t5, 28b
-.base64 "kw8Kf5OPD9UjsB8A"
+.base64 "kw8Kf5OPD9YjsB8A"
 call {vg_seed_modes_crypt_encrypt_16}
-.base64 "kw8Kf5OPD9WDsA8AEw6KQ8qOIU8="
+.base64 "kw8Kf5OPD9aDsA8AEw6KRMqOIU8="
 29:
 .base64 "g8IOAIPDHgCiA7PicgCDwy4AwgOz4nIAg8M+AOIDs+JyAANjDgCzwmIAI4BeAJPTggCjgH4Ak9MCASOBfgCT04IBo4F+AIPCTgCDw14AogOz4nIAg8NuAMIDs+JyAIPDfgDiA7PicgADY04As8JiACOCXgCT04IAo4J+AJPTAgEjg34Ak9OCAaODfgCDwo4Ag8OeAKIDs+JyAIPDrgDCA7PicgCDw74A4gOz4nIAA2OOALPCYgAjhF4Ak9OCAKOEfgCT0wIBI4V+AJPTggGjhX4Ag8LOAIPD3gCiA7PicgCDw+4AwgOz4nIAg8P+AOIDs+JyAANjzgCzwmIAI4ZeAJPTggCjhn4Ak9MCASOHfgCT04IBo4d+AEEOwQ59Hw=="
 bnez t5, 29b
@@ -115,13 +115,13 @@ bnez t0, 27b
 .base64 "k9IpAA=="
 beqz t0, 210f
 211:
-.base64 "Ew6KQ8qOEU8="
+.base64 "Ew6KRMqOEU8="
 212:
 .base64 "g2IKAiMgXgCDYkoCIyJeAINiigIjJF4Ag2LKAiMmXgCDwg4Ag8MeAKIDs+JyAIPDLgDCA7PicgCDwz4A4gOz4nIAIyBaAoPCTgCDw14AogOz4nIAg8NuAMIDs+JyAIPDfgDiA7PicgAjIloCg8KOAIPDngCiA7PicgCDw64AwgOz4nIAg8O+AOIDs+JyACMkWgKDws4Ag8PeAKIDs+JyAIPD7gDCA7PicgCDw/4A4gOz4nIAIyZaAkEOwQ59Hw=="
 bnez t5, 212b
-.base64 "kw8Kf5OPD9UjsB8A"
+.base64 "kw8Kf5OPD9YjsB8A"
 call {vg_seed_modes_crypt_encrypt_16}
-.base64 "kw8Kf5OPD9WDsA8AEw6KQ8qOEU8="
+.base64 "kw8Kf5OPD9aDsA8AEw6KRMqOEU8="
 213:
 .base64 "g8IOAIPDHgCiA7PicgCDwy4AwgOz4nIAg8M+AOIDs+JyAANjDgCzwmIAI4BeAJPTggCjgH4Ak9MCASOBfgCT04IBo4F+AIPCTgCDw14AogOz4nIAg8NuAMIDs+JyAIPDfgDiA7PicgADY04As8JiACOCXgCT04IAo4J+AJPTAgEjg34Ak9OCAaODfgCDwo4Ag8OeAKIDs+JyAIPDrgDCA7PicgCDw74A4gOz4nIAA2OOALPCYgAjhF4Ak9OCAKOEfgCT0wIBI4V+AJPTggGjhX4Ag8LOAIPD3gCiA7PicgCDw+4AwgOz4nIAg8P+AOIDs+JyAANjzgCzwmIAI4ZeAJPTggCjhn4Ak9MCASOHfgCT04IBo4d+AEEOwQ59Hw=="
 bnez t5, 213b
@@ -131,13 +131,13 @@ bnez t0, 211b
 .base64 "k9IZAA=="
 beqz t0, 214f
 215:
-.base64 "Ew6KQ8qOCU8="
+.base64 "Ew6KRMqOCU8="
 216:
 .base64 "g2IKAiMgXgCDYkoCIyJeAINiigIjJF4Ag2LKAiMmXgCDwg4Ag8MeAKIDs+JyAIPDLgDCA7PicgCDwz4A4gOz4nIAIyBaAoPCTgCDw14AogOz4nIAg8NuAMIDs+JyAIPDfgDiA7PicgAjIloCg8KOAIPDngCiA7PicgCDw64AwgOz4nIAg8O+AOIDs+JyACMkWgKDws4Ag8PeAKIDs+JyAIPD7gDCA7PicgCDw/4A4gOz4nIAIyZaAkEOwQ59Hw=="
 bnez t5, 216b
-.base64 "kw8Kf5OPD9UjsB8A"
+.base64 "kw8Kf5OPD9YjsB8A"
 call {vg_seed_modes_crypt_encrypt_16}
-.base64 "kw8Kf5OPD9WDsA8AEw6KQ8qOCU8="
+.base64 "kw8Kf5OPD9aDsA8AEw6KRMqOCU8="
 217:
 .base64 "g8IOAIPDHgCiA7PicgCDwy4AwgOz4nIAg8M+AOIDs+JyAANjDgCzwmIAI4BeAJPTggCjgH4Ak9MCASOBfgCT04IBo4F+AIPCTgCDw14AogOz4nIAg8NuAMIDs+JyAIPDfgDiA7PicgADY04As8JiACOCXgCT04IAo4J+AJPTAgEjg34Ak9OCAaODfgCDwo4Ag8OeAKIDs+JyAIPDrgDCA7PicgCDw74A4gOz4nIAA2OOALPCYgAjhF4Ak9OCAKOEfgCT0wIBI4V+AJPTggGjhX4Ag8LOAIPD3gCiA7PicgCDw+4AwgOz4nIAg8P+AOIDs+JyAANjzgCzwmIAI4ZeAJPTggCjhn4Ak9MCASOHfgCT04IBo4d+AEEOwQ59Hw=="
 bnez t5, 217b
@@ -146,9 +146,9 @@ bnez t0, 215b
 214:
 beqz s3, 218f
 219:
-.base64 "g2IKAiMsWkKDYkoCIy5aQoNiigIjIFpEg2LKAiMiWkSDQgkAg0MZAKIDs+JyAINDKQDCA7PicgCDQzkA4gOz4nIAIyBaAoNCSQCDQ1kAogOz4nIAg0NpAMIDs+JyAINDeQDiA7PicgAjIloCg0KJAINDmQCiA7PicgCDQ6kAwgOz4nIAg0O5AOIDs+JyACMkWgKDQskAg0PZAKIDs+JyAIND6QDCA7PicgCDQ/kA4gOz4nIAIyZaApMPCn+Tjw/VI7AfAA=="
+.base64 "g2IKAiMkWkSDYkoCIyZaRINiigIjKFpEg2LKAiMqWkSDQgkAg0MZAKIDs+JyAINDKQDCA7PicgCDQzkA4gOz4nIAIyBaAoNCSQCDQ1kAogOz4nIAg0NpAMIDs+JyAINDeQDiA7PicgAjIloCg0KJAINDmQCiA7PicgCDQ6kAwgOz4nIAg0O5AOIDs+JyACMkWgKDQskAg0PZAKIDs+JyAIND6QDCA7PicgCDQ/kA4gOz4nIAIyZaApMPCn+Tjw/WI7AfAA=="
 call {vg_seed_modes_crypt_encrypt_16}
-.base64 "kw8Kf5OPD9WDsA8Ag0IJAINDGQCiA7PicgCDQykAwgOz4nIAg0M5AOIDs+JyAANjikOzwmIAIwBZAJPTggCjAHkAk9MCASMBeQCT04IBowF5AINCSQCDQ1kAogOz4nIAg0NpAMIDs+JyAINDeQDiA7PicgADY8pDs8JiACMCWQCT04IAowJ5AJPTAgEjA3kAk9OCAaMDeQCDQokAg0OZAKIDs+JyAINDqQDCA7PicgCDQ7kA4gOz4nIAA2MKRLPCYgAjBFkAk9OCAKMEeQCT0wIBIwV5AJPTggGjBXkAg0LJAIND2QCiA7PicgCDQ+kAwgOz4nIAg0P5AOIDs+JyAANjSkSzwmIAIwZZAJPTggCjBnkAk9MCASMHeQCT04IBowd5AEEJ/Rk="
+.base64 "kw8Kf5OPD9aDsA8Ag0IJAINDGQCiA7PicgCDQykAwgOz4nIAg0M5AOIDs+JyAANjikSzwmIAIwBZAJPTggCjAHkAk9MCASMBeQCT04IBowF5AINCSQCDQ1kAogOz4nIAg0NpAMIDs+JyAINDeQDiA7PicgADY8pEs8JiACMCWQCT04IAowJ5AJPTAgEjA3kAk9OCAaMDeQCDQokAg0OZAKIDs+JyAINDqQDCA7PicgCDQ7kA4gOz4nIAA2MKRbPCYgAjBFkAk9OCAKMEeQCT0wIBIwV5AJPTggGjBXkAg0LJAIND2QCiA7PicgCDQ+kAwgOz4nIAg0P5AOIDs+JyAANjSkWzwmIAIwZZAJPTggCjBnkAk9MCASMHeQCT04IBowd5AEEJ/Rk="
 bnez s3, 219b
 218:
 j 21f
@@ -156,13 +156,13 @@ j 21f
 .base64 "k9JJAA=="
 beqz t0, 220f
 221:
-.base64 "Ew6KQ8qOQU8="
+.base64 "Ew6KRMqOQU8="
 222:
 .base64 "g2IKAiMgXgCDYkoCIyJeAINiigIjJF4Ag2LKAiMmXgCD4g4AIyBaAoPiTgAjIloCg+KOACMkWgKD4s4AIyZaAkEOwQ59Hw=="
 bnez t5, 222b
-.base64 "kw8Kf5OPD9UjsB8A"
+.base64 "kw8Kf5OPD9YjsB8A"
 call {vg_seed_modes_crypt_encrypt_16}
-.base64 "kw8Kf5OPD9WDsA8AEw6KQ8qOQU8="
+.base64 "kw8Kf5OPD9aDsA8AEw6KRMqOQU8="
 223:
 .base64 "g+IOAANjDgCzwmIAI6BeAIPiTgADY04As8JiACOiXgCD4o4AA2OOALPCYgAjpF4Ag+LOAANjzgCzwmIAI6ZeAEEOwQ59Hw=="
 bnez t5, 223b
@@ -172,13 +172,13 @@ bnez t0, 221b
 .base64 "k9I5AA=="
 beqz t0, 224f
 225:
-.base64 "Ew6KQ8qOIU8="
+.base64 "Ew6KRMqOIU8="
 226:
 .base64 "g2IKAiMgXgCDYkoCIyJeAINiigIjJF4Ag2LKAiMmXgCD4g4AIyBaAoPiTgAjIloCg+KOACMkWgKD4s4AIyZaAkEOwQ59Hw=="
 bnez t5, 226b
-.base64 "kw8Kf5OPD9UjsB8A"
+.base64 "kw8Kf5OPD9YjsB8A"
 call {vg_seed_modes_crypt_encrypt_16}
-.base64 "kw8Kf5OPD9WDsA8AEw6KQ8qOIU8="
+.base64 "kw8Kf5OPD9aDsA8AEw6KRMqOIU8="
 227:
 .base64 "g+IOAANjDgCzwmIAI6BeAIPiTgADY04As8JiACOiXgCD4o4AA2OOALPCYgAjpF4Ag+LOAANjzgCzwmIAI6ZeAEEOwQ59Hw=="
 bnez t5, 227b
@@ -188,13 +188,13 @@ bnez t0, 225b
 .base64 "k9IpAA=="
 beqz t0, 228f
 229:
-.base64 "Ew6KQ8qOEU8="
+.base64 "Ew6KRMqOEU8="
 230:
 .base64 "g2IKAiMgXgCDYkoCIyJeAINiigIjJF4Ag2LKAiMmXgCD4g4AIyBaAoPiTgAjIloCg+KOACMkWgKD4s4AIyZaAkEOwQ59Hw=="
 bnez t5, 230b
-.base64 "kw8Kf5OPD9UjsB8A"
+.base64 "kw8Kf5OPD9YjsB8A"
 call {vg_seed_modes_crypt_encrypt_16}
-.base64 "kw8Kf5OPD9WDsA8AEw6KQ8qOEU8="
+.base64 "kw8Kf5OPD9aDsA8AEw6KRMqOEU8="
 231:
 .base64 "g+IOAANjDgCzwmIAI6BeAIPiTgADY04As8JiACOiXgCD4o4AA2OOALPCYgAjpF4Ag+LOAANjzgCzwmIAI6ZeAEEOwQ59Hw=="
 bnez t5, 231b
@@ -204,13 +204,13 @@ bnez t0, 229b
 .base64 "k9IZAA=="
 beqz t0, 232f
 233:
-.base64 "Ew6KQ8qOCU8="
+.base64 "Ew6KRMqOCU8="
 234:
 .base64 "g2IKAiMgXgCDYkoCIyJeAINiigIjJF4Ag2LKAiMmXgCD4g4AIyBaAoPiTgAjIloCg+KOACMkWgKD4s4AIyZaAkEOwQ59Hw=="
 bnez t5, 234b
-.base64 "kw8Kf5OPD9UjsB8A"
+.base64 "kw8Kf5OPD9YjsB8A"
 call {vg_seed_modes_crypt_encrypt_16}
-.base64 "kw8Kf5OPD9WDsA8AEw6KQ8qOCU8="
+.base64 "kw8Kf5OPD9aDsA8AEw6KRMqOCU8="
 235:
 .base64 "g+IOAANjDgCzwmIAI6BeAIPiTgADY04As8JiACOiXgCD4o4AA2OOALPCYgAjpF4Ag+LOAANjzgCzwmIAI6ZeAEEOwQ59Hw=="
 bnez t5, 235b
@@ -219,21 +219,21 @@ bnez t0, 233b
 232:
 beqz s3, 236f
 237:
-.base64 "g2IKAiMsWkKDYkoCIy5aQoNiigIjIFpEg2LKAiMiWkSDYgkAIyBaAoNiSQAjIloCg2KJACMkWgKDYskAIyZaApMPCn+Tjw/VI7AfAA=="
+.base64 "g2IKAiMkWkSDYkoCIyZaRINiigIjKFpEg2LKAiMqWkSDYgkAIyBaAoNiSQAjIloCg2KJACMkWgKDYskAIyZaApMPCn+Tjw/WI7AfAA=="
 call {vg_seed_modes_crypt_encrypt_16}
-.base64 "kw8Kf5OPD9WDsA8Ag2IJAANjikOzwmIAIyBZAINiSQADY8pDs8JiACMiWQCDYokAA2MKRLPCYgAjJFkAg2LJAANjSkSzwmIAIyZZAEEJ/Rk="
+.base64 "kw8Kf5OPD9aDsA8Ag2IJAANjikSzwmIAIyBZAINiSQADY8pEs8JiACMiWQCDYokAA2MKRbPCYgAjJFkAg2LJAANjSkWzwmIAIyZZAEEJ/Rk="
 bnez s3, 237b
 236:
 21:
-.base64 "JomDYgoCIwBZAJPTggCjAHkAk9MCASMBeQCT04IBowF5AINiSgIjAlkAk9OCAKMCeQCT0wIBIwN5AJPTggGjA3kAg2KKAiMEWQCT04IAowR5AJPTAgEjBXkAk9OCAaMFeQCDYsoCIwZZAJPTggCjBnkAk9MCASMHeQCT04IBowd5AFKOgzQOAAM5jgCDOQ4BAzqOAYFCcoOTA6AK"
+.base64 "JomDYgoCIwBZAJPTggCjAHkAk9MCASMBeQCT04IBowF5AINiSgIjAlkAk9OCAKMCeQCT0wIBIwN5AJPTggGjA3kAg2KKAiMEWQCT04IAowR5AJPTAgEjBXkAk9OCAaMFeQCDYsoCIwZZAJPTggCjBnkAk9MCASMHeQCT04IBowd5AFKOgzQOAAM5jgCDOQ4BAzqOAYFCcoOTA8AK"
 238:
 .base64 "IzBTACED/RM="
 bnez t2, 238b
-.base64 "EwEBVYFCEwEBqwqD1UM="
+.base64 "EwEBVoFCEwEBqgqD1UM="
 239:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 239b
-.base64 "IzBTACM0UwATAQFVAUWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPgoA="
+.base64 "IzBTACM0UwAjOFMAIzxTABMBAVYBRYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
 .p2align 6
 .option pop"#,
         vg_legacy_modes_prepare_empty = sym super::seed_cbc::vg_legacy_modes_prepare_empty::vg_legacy_modes_prepare_empty,
@@ -253,26 +253,26 @@ bnez t2, 239b
 /// * `iv` must be valid for reads and writes of 16 bytes.
 /// * `data` must be valid for reads and writes of `len` bytes.
 /// * `iv` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv` and `data` may overlap the 1120 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv` and `data` may overlap the 1136 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_seed_cfb128_encrypt_final(schedule: *const [u8; 128], iv: *mut [u8; 16], data: *mut u8, len: usize) {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "EwEBuoqCI7CSACO0IgEjuDIBI7xCARaKroQuibaJg0IJAINDGQCiA7PicgCDQykAwgOz4nIAg0M5AOIDs+JyACMgWgKDQkkAg0NZAKIDs+JyAINDaQDCA7PicgCDQ3kA4gOz4nIAIyJaAoNCiQCDQ5kAogOz4nIAg0OpAMIDs+JyAINDuQDiA7PicgAjJFoCg0LJAIND2QCiA7PicgCDQ+kAwgOz4nIAg0P5AOIDs+JyACMmWgIyiZMPCn+Tjw/GI7AfAA=="
+.base64 "EwEBuYqCI7CSACO0IgEjuDIBI7xCARaKroQuibaJg0IJAINDGQCiA7PicgCDQykAwgOz4nIAg0M5AOIDs+JyACMgWgKDQkkAg0NZAKIDs+JyAINDaQDCA7PicgCDQ3kA4gOz4nIAIyJaAoNCiQCDQ5kAogOz4nIAg0OpAMIDs+JyAINDuQDiA7PicgAjJFoCg0LJAIND2QCiA7PicgCDQ+kAwgOz4nIAg0P5AOIDs+JyACMmWgIyiZMPCn+Tjw/HI7AfAA=="
 call {vg_legacy_modes_prepare_empty}
-.base64 "kw8Kf5OPD8aDsA8Ak3I5AA=="
+.base64 "kw8Kf5OPD8eDsA8Ak3I5AA=="
 beqz t0, 20f
 beqz s3, 22f
 23:
-.base64 "g2IKAiMsWkKDYkoCIy5aQoNiigIjIFpEg2LKAiMiWkSTDwp/k48PxiOwHwA="
+.base64 "g2IKAiMkWkSDYkoCIyZaRINiigIjKFpEg2LKAiMqWkSTDwp/k48PxyOwHwA="
 call {vg_seed_modes_crypt_encrypt_1}
-.base64 "kw8Kf5OPD8aDsA8AwUI="
+.base64 "kw8Kf5OPD8eDsA8AwUI="
 bltu s3, t0, 24f
-.base64 "g0IJAINDGQCiA7PicgCDQykAwgOz4nIAg0M5AOIDs+JyAANjikOzwmIAIwBZAJPTggCjAHkAk9MCASMBeQCT04IBowF5AINCSQCDQ1kAogOz4nIAg0NpAMIDs+JyAINDeQDiA7PicgADY8pDs8JiACMCWQCT04IAowJ5AJPTAgEjA3kAk9OCAaMDeQCDQokAg0OZAKIDs+JyAINDqQDCA7PicgCDQ7kA4gOz4nIAA2MKRLPCYgAjBFkAk9OCAKMEeQCT0wIBIwV5AJPTggGjBXkAg0LJAIND2QCiA7PicgCDQ+kAwgOz4nIAg0P5AOIDs+JyAANjSkSzwmIAIwZZAJPTggCjBnkAk9MCASMHeQCT04IBowd5AINCCQCDQxkAogOz4nIAg0MpAMIDs+JyAINDOQDiA7PicgAjIFoCg0JJAINDWQCiA7PicgCDQ2kAwgOz4nIAg0N5AOIDs+JyACMiWgKDQokAg0OZAKIDs+JyAINDqQDCA7PicgCDQ7kA4gOz4nIAIyRaAoNCyQCDQ9kAogOz4nIAg0PpAMIDs+JyAIND+QDiA7PicgAjJloCQQnBGQ=="
+.base64 "g0IJAINDGQCiA7PicgCDQykAwgOz4nIAg0M5AOIDs+JyAANjikSzwmIAIwBZAJPTggCjAHkAk9MCASMBeQCT04IBowF5AINCSQCDQ1kAogOz4nIAg0NpAMIDs+JyAINDeQDiA7PicgADY8pEs8JiACMCWQCT04IAowJ5AJPTAgEjA3kAk9OCAaMDeQCDQokAg0OZAKIDs+JyAINDqQDCA7PicgCDQ7kA4gOz4nIAA2MKRbPCYgAjBFkAk9OCAKMEeQCT0wIBIwV5AJPTggGjBXkAg0LJAIND2QCiA7PicgCDQ+kAwgOz4nIAg0P5AOIDs+JyAANjSkWzwmIAIwZZAJPTggCjBnkAk9MCASMHeQCT04IBowd5AINCCQCDQxkAogOz4nIAg0MpAMIDs+JyAINDOQDiA7PicgAjIFoCg0JJAINDWQCiA7PicgCDQ2kAwgOz4nIAg0N5AOIDs+JyACMiWgKDQokAg0OZAKIDs+JyAINDqQDCA7PicgCDQ7kA4gOz4nIAIyRaAoNCyQCDQ9kAogOz4nIAg0PpAMIDs+JyAIND+QDiA7PicgAjJloCQQnBGQ=="
 j 25f
 24:
-.base64 "g2KKQyMgWgKDYspDIyJaAoNiCkQjJFoCg2JKRCMmWgKTA4pD"
+.base64 "g2KKRCMgWgKDYspEIyJaAoNiCkUjJFoCg2JKRSMmWgKTA4pE"
 26:
 .base64 "g0IJAAPDAwCzwmIAIwBZAAUJhQP9GQ=="
 bnez s3, 26b
@@ -283,14 +283,14 @@ j 21f
 20:
 beqz s3, 27f
 28:
-.base64 "g2IKAiMsWkKDYkoCIy5aQoNiigIjIFpEg2LKAiMiWkSTDwp/k48PxiOwHwA="
+.base64 "g2IKAiMkWkSDYkoCIyZaRINiigIjKFpEg2LKAiMqWkSTDwp/k48PxyOwHwA="
 call {vg_seed_modes_crypt_encrypt_1}
-.base64 "kw8Kf5OPD8aDsA8AwUI="
+.base64 "kw8Kf5OPD8eDsA8AwUI="
 bltu s3, t0, 29f
-.base64 "g2IJAANjikOzwmIAIyBZAINiSQADY8pDs8JiACMiWQCDYokAA2MKRLPCYgAjJFkAg2LJAANjSkSzwmIAIyZZAINiCQAjIFoCg2JJACMiWgKDYokAIyRaAoNiyQAjJloCQQnBGQ=="
+.base64 "g2IJAANjikSzwmIAIyBZAINiSQADY8pEs8JiACMiWQCDYokAA2MKRbPCYgAjJFkAg2LJAANjSkWzwmIAIyZZAINiCQAjIFoCg2JJACMiWgKDYokAIyRaAoNiyQAjJloCQQnBGQ=="
 j 210f
 29:
-.base64 "g2KKQyMgWgKDYspDIyJaAoNiCkQjJFoCg2JKRCMmWgKTA4pD"
+.base64 "g2KKRCMgWgKDYspEIyJaAoNiCkUjJFoCg2JKRSMmWgKTA4pE"
 211:
 .base64 "g0IJAAPDAwCzwmIAIwBZAAUJhQP9GQ=="
 bnez s3, 211b
@@ -298,15 +298,15 @@ bnez s3, 211b
 bnez s3, 28b
 27:
 21:
-.base64 "JomDYgoCIwBZAJPTggCjAHkAk9MCASMBeQCT04IBowF5AINiSgIjAlkAk9OCAKMCeQCT0wIBIwN5AJPTggGjA3kAg2KKAiMEWQCT04IAowR5AJPTAgEjBXkAk9OCAaMFeQCDYsoCIwZZAJPTggCjBnkAk9MCASMHeQCT04IBowd5AFKOgzQOAAM5jgCDOQ4BAzqOAYFCcoOTA8AI"
+.base64 "JomDYgoCIwBZAJPTggCjAHkAk9MCASMBeQCT04IBowF5AINiSgIjAlkAk9OCAKMCeQCT0wIBIwN5AJPTggGjA3kAg2KKAiMEWQCT04IAowR5AJPTAgEjBXkAk9OCAaMFeQCDYsoCIwZZAJPTggCjBnkAk9MCASMHeQCT04IBowd5AFKOgzQOAAM5jgCDOQ4BAzqOAYFCcoOTA+AI"
 212:
 .base64 "IzBTACED/RM="
 bnez t2, 212b
-.base64 "EwEBRoFCEwEBugqDxUM="
+.base64 "EwEBR4FCEwEBuQqDxUM="
 213:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 213b
-.base64 "IzBTACM0UwAjOFMAIzxTABMBAUYBRYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
+.base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCEwEBRwFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
 .p2align 6
 .option pop"#,
         vg_legacy_modes_prepare_empty = sym super::seed_cbc::vg_legacy_modes_prepare_empty::vg_legacy_modes_prepare_empty,
@@ -326,26 +326,26 @@ bnez t2, 213b
 /// * `iv` must be valid for reads and writes of 16 bytes.
 /// * `data` must be valid for reads and writes of `len` bytes.
 /// * `iv` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv` and `data` may overlap the 1120 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv` and `data` may overlap the 1136 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_seed_cfb128_decrypt_final(schedule: *const [u8; 128], iv: *mut [u8; 16], data: *mut u8, len: usize) {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "EwEBuoqCI7CSACO0IgEjuDIBI7xCARaKroQuibaJg0IJAINDGQCiA7PicgCDQykAwgOz4nIAg0M5AOIDs+JyACMgWgKDQkkAg0NZAKIDs+JyAINDaQDCA7PicgCDQ3kA4gOz4nIAIyJaAoNCiQCDQ5kAogOz4nIAg0OpAMIDs+JyAINDuQDiA7PicgAjJFoCg0LJAIND2QCiA7PicgCDQ+kAwgOz4nIAg0P5AOIDs+JyACMmWgIyiZMPCn+Tjw/GI7AfAA=="
+.base64 "EwEBuYqCI7CSACO0IgEjuDIBI7xCARaKroQuibaJg0IJAINDGQCiA7PicgCDQykAwgOz4nIAg0M5AOIDs+JyACMgWgKDQkkAg0NZAKIDs+JyAINDaQDCA7PicgCDQ3kA4gOz4nIAIyJaAoNCiQCDQ5kAogOz4nIAg0OpAMIDs+JyAINDuQDiA7PicgAjJFoCg0LJAIND2QCiA7PicgCDQ+kAwgOz4nIAg0P5AOIDs+JyACMmWgIyiZMPCn+Tjw/HI7AfAA=="
 call {vg_legacy_modes_prepare_empty}
-.base64 "kw8Kf5OPD8aDsA8Ak3I5AA=="
+.base64 "kw8Kf5OPD8eDsA8Ak3I5AA=="
 beqz t0, 20f
 beqz s3, 22f
 23:
-.base64 "g2IKAiMsWkKDYkoCIy5aQoNiigIjIFpEg2LKAiMiWkSTDwp/k48PxiOwHwA="
+.base64 "g2IKAiMkWkSDYkoCIyZaRINiigIjKFpEg2LKAiMqWkSTDwp/k48PxyOwHwA="
 call {vg_seed_modes_crypt_encrypt_1}
-.base64 "kw8Kf5OPD8aDsA8AwUI="
+.base64 "kw8Kf5OPD8eDsA8AwUI="
 bltu s3, t0, 24f
-.base64 "g0IJAINDGQCiA7PicgCDQykAwgOz4nIAg0M5AOIDs+JyACMgWgKDQkkAg0NZAKIDs+JyAINDaQDCA7PicgCDQ3kA4gOz4nIAIyJaAoNCiQCDQ5kAogOz4nIAg0OpAMIDs+JyAINDuQDiA7PicgAjJFoCg0LJAIND2QCiA7PicgCDQ+kAwgOz4nIAg0P5AOIDs+JyACMmWgKDQgkAg0MZAKIDs+JyAINDKQDCA7PicgCDQzkA4gOz4nIAA2OKQ7PCYgAjAFkAk9OCAKMAeQCT0wIBIwF5AJPTggGjAXkAg0JJAINDWQCiA7PicgCDQ2kAwgOz4nIAg0N5AOIDs+JyAANjykOzwmIAIwJZAJPTggCjAnkAk9MCASMDeQCT04IBowN5AINCiQCDQ5kAogOz4nIAg0OpAMIDs+JyAINDuQDiA7PicgADYwpEs8JiACMEWQCT04IAowR5AJPTAgEjBXkAk9OCAaMFeQCDQskAg0PZAKIDs+JyAIND6QDCA7PicgCDQ/kA4gOz4nIAA2NKRLPCYgAjBlkAk9OCAKMGeQCT0wIBIwd5AJPTggGjB3kAQQnBGQ=="
+.base64 "g0IJAINDGQCiA7PicgCDQykAwgOz4nIAg0M5AOIDs+JyACMgWgKDQkkAg0NZAKIDs+JyAINDaQDCA7PicgCDQ3kA4gOz4nIAIyJaAoNCiQCDQ5kAogOz4nIAg0OpAMIDs+JyAINDuQDiA7PicgAjJFoCg0LJAIND2QCiA7PicgCDQ+kAwgOz4nIAg0P5AOIDs+JyACMmWgKDQgkAg0MZAKIDs+JyAINDKQDCA7PicgCDQzkA4gOz4nIAA2OKRLPCYgAjAFkAk9OCAKMAeQCT0wIBIwF5AJPTggGjAXkAg0JJAINDWQCiA7PicgCDQ2kAwgOz4nIAg0N5AOIDs+JyAANjykSzwmIAIwJZAJPTggCjAnkAk9MCASMDeQCT04IBowN5AINCiQCDQ5kAogOz4nIAg0OpAMIDs+JyAINDuQDiA7PicgADYwpFs8JiACMEWQCT04IAowR5AJPTAgEjBXkAk9OCAaMFeQCDQskAg0PZAKIDs+JyAIND6QDCA7PicgCDQ/kA4gOz4nIAA2NKRbPCYgAjBlkAk9OCAKMGeQCT0wIBIwd5AJPTggGjB3kAQQnBGQ=="
 j 25f
 24:
-.base64 "g2KKQyMgWgKDYspDIyJaAoNiCkQjJFoCg2JKRCMmWgKTA4pD"
+.base64 "g2KKRCMgWgKDYspEIyJaAoNiCkUjJFoCg2JKRSMmWgKTA4pE"
 26:
 .base64 "g0IJAAPDAwCzwmIAIwBZAAUJhQP9GQ=="
 bnez s3, 26b
@@ -356,14 +356,14 @@ j 21f
 20:
 beqz s3, 27f
 28:
-.base64 "g2IKAiMsWkKDYkoCIy5aQoNiigIjIFpEg2LKAiMiWkSTDwp/k48PxiOwHwA="
+.base64 "g2IKAiMkWkSDYkoCIyZaRINiigIjKFpEg2LKAiMqWkSTDwp/k48PxyOwHwA="
 call {vg_seed_modes_crypt_encrypt_1}
-.base64 "kw8Kf5OPD8aDsA8AwUI="
+.base64 "kw8Kf5OPD8eDsA8AwUI="
 bltu s3, t0, 29f
-.base64 "g2IJACMgWgKDYkkAIyJaAoNiiQAjJFoCg2LJACMmWgKDYgkAA2OKQ7PCYgAjIFkAg2JJAANjykOzwmIAIyJZAINiiQADYwpEs8JiACMkWQCDYskAA2NKRLPCYgAjJlkAQQnBGQ=="
+.base64 "g2IJACMgWgKDYkkAIyJaAoNiiQAjJFoCg2LJACMmWgKDYgkAA2OKRLPCYgAjIFkAg2JJAANjykSzwmIAIyJZAINiiQADYwpFs8JiACMkWQCDYskAA2NKRbPCYgAjJlkAQQnBGQ=="
 j 210f
 29:
-.base64 "g2KKQyMgWgKDYspDIyJaAoNiCkQjJFoCg2JKRCMmWgKTA4pD"
+.base64 "g2KKRCMgWgKDYspEIyJaAoNiCkUjJFoCg2JKRSMmWgKTA4pE"
 211:
 .base64 "g0IJAAPDAwCzwmIAIwBZAAUJhQP9GQ=="
 bnez s3, 211b
@@ -371,15 +371,15 @@ bnez s3, 211b
 bnez s3, 28b
 27:
 21:
-.base64 "JomDYgoCIwBZAJPTggCjAHkAk9MCASMBeQCT04IBowF5AINiSgIjAlkAk9OCAKMCeQCT0wIBIwN5AJPTggGjA3kAg2KKAiMEWQCT04IAowR5AJPTAgEjBXkAk9OCAaMFeQCDYsoCIwZZAJPTggCjBnkAk9MCASMHeQCT04IBowd5AFKOgzQOAAM5jgCDOQ4BAzqOAYFCcoOTA8AI"
+.base64 "JomDYgoCIwBZAJPTggCjAHkAk9MCASMBeQCT04IBowF5AINiSgIjAlkAk9OCAKMCeQCT0wIBIwN5AJPTggGjA3kAg2KKAiMEWQCT04IAowR5AJPTAgEjBXkAk9OCAaMFeQCDYsoCIwZZAJPTggCjBnkAk9MCASMHeQCT04IBowd5AFKOgzQOAAM5jgCDOQ4BAzqOAYFCcoOTA+AI"
 212:
 .base64 "IzBTACED/RM="
 bnez t2, 212b
-.base64 "EwEBRoFCEwEBugqDxUM="
+.base64 "EwEBR4FCEwEBuQqDxUM="
 213:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 213b
-.base64 "IzBTACM0UwAjOFMAIzxTABMBAUYBRYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
+.base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCEwEBRwFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
 .p2align 6
 .option pop"#,
         vg_legacy_modes_prepare_empty = sym super::seed_cbc::vg_legacy_modes_prepare_empty::vg_legacy_modes_prepare_empty,

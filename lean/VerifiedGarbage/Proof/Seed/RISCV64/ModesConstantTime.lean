@@ -20,10 +20,11 @@ meta import VerifiedGarbage.Proof.Seed.RISCV64.Lit
 
 Only the pointers and the count (`a0`–`a3`) and the stack pointer are
 public. The modes keep their state in `s1`–`s4`; around the block the core
-keeps `s1`–`s3` in `a1`, `a2` and `ra`, which the rounds never write, and
-computes `s4` again from ECB's base, so none of them passes through memory.
-`ra` itself does, and comes back secret, but nothing addresses or branches on
-it.
+keeps `s1`–`s3` in `a1`, `a2` and `a6`, which the rounds function keeps
+(`a6` in `ra`), and computes `s4` again from ECB's base, so none of them
+passes through memory. `ra` itself does, and the rounds function's own
+return address, and come back secret, but nothing addresses or branches on
+them.
 
 Encryption's sixteen rounds, which the code of every mode but CBC decryption
 has, are analysed once, as a summary (`roundsSum`), which the modes' checks

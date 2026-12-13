@@ -21,13 +21,14 @@ under the schedule at `a0`, read in place, the round keys in the order of the
 direction `d`: encryption's for CBC encryption, OFB and CFB, decryption's
 for CBC decryption.
 
-The rounds keep only `ra`, `a0`–`a3` and `a5`, and memory is secret to the
-analysis of constant time, so the modes' state (`s1`–`s3`, which address
-and count) waits in `a1`, `a2` and `ra` (`park`), `ra` itself in the core's
-last slot (`raSlot`); the frame's base (`s4`) is ECB's base less `ecbOff`.
-After the block, ECB's epilogue restores `s0`–`s11`, then the modes' state
-and `ra` are put back (`coreOut`). `136 + 2 g` slots in all, with the
-modes'.
+The rounds function (`rounds`, a call) keeps only `a0`–`a3`, `a5` and `a6`
+(which it holds in `ra`), and memory is secret to the analysis of constant
+time, so the modes' state (`s1`–`s3`, which address and count) waits in
+`a1`, `a2` and `a6` (`park`), `ra` itself in the slot after ECB's
+(`raOff`), before the buffer; the frame's base (`s4`) is ECB's base less
+`ecbOff`. After the block, ECB's epilogue restores `s0`–`s11`, then the
+modes' state and `ra` are put back (`coreOut`). `140 + 2 g` slots in all,
+with the modes' and one that keeps the frame aligned.
 
 `cbcEncryptChained`, `ofb` and `cfbEncrypt` (schedule = a0, iv = a1,
 data = a2, n = a3), whose blocks each need the one before, are the modes over
@@ -56,45 +57,48 @@ open VG.Spec.Seed (Direction)
 /-- ECB's scratch buffer: the core's slots, from `coreSlot`. -/
 def ecbOff : Nat := 8 * Modes.RISCV64.coreSlot
 
-/-- The core's buffer, after ECB's slots. -/
-def bufSlot : Nat := Modes.RISCV64.coreSlot + scratchSlots
+/-- Where `ra` waits during the block, after ECB's slots, as an offset from
+ECB's base. -/
+def raOff : Nat := 8 * scratchSlots
 
-/-- Where `ra` waits during the block, after the buffer's `g` blocks, as an
-offset from ECB's base. -/
-def raOff (g : Nat) : Nat := 8 * (scratchSlots + 2 * g)
+/-- The core's buffer, after ECB's slots and `ra`'s. -/
+def bufSlot : Nat := Modes.RISCV64.coreSlot + scratchSlots + 1
 
-/-- The modes' state to `a1`, `a2` and `ra`, `ra` to its slot. -/
-def park (g : Nat) : List Instr := [.store .d .ra sb (raOff g), movR .a1 .s1, movR .a2 .s2, movR .ra .s3]
+/-- The buffer's offset from ECB's base. -/
+def bufOff : Nat := 8 * (scratchSlots + 1)
+
+/-- The modes' state to `a1`, `a2` and `a6`, `ra` to its slot. -/
+def park : List Instr := [.store .d .ra sb raOff, movR .a1 .s1, movR .a2 .s2, movR .a6 .s3]
 
 /-- The key pointer at the first round's key; `g` blocks to copy, from the
 buffer, into lanes `0`–`g - 1`. -/
 def copyFrom (d : Direction) (g : Nat) : List Instr :=
-  [.addi .a0 .a0 (keyStart d), .li t2 (g : Int), .addi .t3 sb ((8 * scratchSlots : Nat) : Int), movR .t4 sb]
+  [.addi .a0 .a0 (keyStart d), .li t2 (g : Int), .addi .t3 sb (bufOff : Int), movR .t4 sb]
 
 /-- ECB's base and prologue, and the modes' state parked. -/
 def coreIn (d : Direction) (g : Nat) : List Instr :=
-  [.addi t0 Modes.RISCV64.sb ecbOff] ++ prologue t0 ++ park g ++ copyFrom d g
+  [.addi t0 Modes.RISCV64.sb ecbOff] ++ prologue t0 ++ park ++ copyFrom d g
 
 /-- `g` blocks to copy out, from lanes `0`–`g - 1` to the buffer. -/
-def copyTo (g : Nat) : List Instr := [.li t2 (g : Int), .addi .t3 sb ((8 * scratchSlots : Nat) : Int), movR .t4 sb]
+def copyTo (g : Nat) : List Instr := [.li t2 (g : Int), .addi .t3 sb (bufOff : Int), movR .t4 sb]
 
 /-- The key pointer back, the caller's registers restored, the modes' state
 and `ra` back, and the frame's base. -/
-def coreOut (d : Direction) (g : Nat) : List Instr :=
+def coreOut (d : Direction) : List Instr :=
   [.addi .a0 .a0 (-(keyStart d : Int))] ++ seedRestore ++
-    [movR .s1 .a1, movR .s2 .a2, movR .s3 .ra, .load .d .ra sb (raOff g),
+    [movR .s1 .a1, movR .s2 .a2, movR .s3 .a6, .load .d .ra sb raOff,
       .addi Modes.RISCV64.sb sb (-(ecbOff : Int))]
 
 /-- The blocks: copied into the first `g` lanes, enciphered, and copied back. -/
 def coreCrypt (d : Direction) (g : Nat) : Prog isa :=
   .seq (.block (coreIn d g)) (.seq (.loop (.block copyInBody) (.nonzero t2)) (.seq (rounds d)
-    (.seq (.block (copyTo g)) (.seq (.loop (.block copyOutBody) (.nonzero t2)) (.block (coreOut d g))))))
+    (.seq (.block (copyTo g)) (.seq (.loop (.block copyOutBody) (.nonzero t2)) (.block (coreOut d))))))
 
 /-- SEED's core for the modes, in the direction `d`, on `g` blocks (1 or 16). -/
 def inlineCore (d : Direction) (g : Nat) : Modes.RISCV64.Core where
   prepare := .block []
   crypt := coreCrypt d g
-  total := bufSlot + 1 + 2 * g
+  total := bufSlot + 2 * g + 1
   buf := bufSlot
   G := g
   bw := 4

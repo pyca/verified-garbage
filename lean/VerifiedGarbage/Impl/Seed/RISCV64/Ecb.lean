@@ -16,8 +16,9 @@ holds `g16`'s slots, the blocks' state as four arrays of sixteen 32-bit
 words, one per word of the block (`L0`, `L1`, `R0`, `R1`:
 `arrSlot 0 … arrSlot 3`), the intermediate arrays `a`, `c` and `d` of the
 round function, the masks of `g16`'s linear layers (from slot `kSlot`,
-built once by `buildMasks`, and pointed to by `a3`), and the callee-saved
-registers `s0`–`s11`, which `g16` uses.
+built once by `buildMasks`, and pointed to by `a3`), the callee-saved
+registers `s0`–`s11`, which `g16` uses, and the rounds function's return
+address (slot `roundsRaSlot`).
 
 * A batch copies its blocks' big-endian words, a byte at a time (the
   contract states no alignment for the data), into the arrays, and back the
@@ -30,9 +31,14 @@ registers `s0`–`s11`, which `g16` uses.
   exchanged (`swapHalves`). After sixteen rounds, the halves are exchanged
   once too often, so the copy out takes `R` first. The sums are 64-bit
   `add`s of the zero-extended words, of which `sw` keeps the low 32 bits.
-* Encryption steps through the round keys from the first, decryption from
-  the last (`keyStart`); the key pointer is moved back after the sixteen
-  rounds.
+* The rounds are one internal function for both directions and every
+  caller (`rounds`, `roundsBody`), which steps the key pointer by `8` or
+  `-8` as the count of key bytes left in `a4` is positive or negative:
+  encryption steps through the round keys from the first, decryption from
+  the last (`keyStart`, `keyCount`); the caller moves the key pointer back
+  after the sixteen rounds. The function keeps its return address in slot
+  `roundsRaSlot`, and moves `a6` to `ra`, which `g16` keeps, and back: ECB
+  keeps its own return address there.
 * The key pointer (`a0`), the data pointer (`a1`), the blocks left (`a2`),
   the masks' pointer (`a3`) and the rounds left (`a4`) stay in registers that
   `g16` does not write. Every address and branch depends only on them, the
@@ -59,8 +65,11 @@ def seedSaved : List (Reg × Nat) :=
   [(.s0, 117), (.s1, 118), (.s2, 119), (.s3, 120), (.s4, 121), (.s5, 122), (.s6, 123),
    (.s7, 124), (.s8, 125), (.s9, 126), (.s10, 127), (.s11, 128)]
 
+/-- Where the rounds function (`roundsCall`) keeps its return address. -/
+def roundsRaSlot : Nat := 129
+
 /-- The scratch buffer's size, in slots. -/
-def scratchSlots : Nat := 129
+def scratchSlots : Nat := 130
 
 /-! ## 32-bit lanes -/
 
@@ -108,26 +117,39 @@ def keyStart : Direction → Nat
   | .encrypt => 0
   | .decrypt => 120
 
-/-- Moves the key pointer to the next round's key. -/
-def keyNext : Direction → Instr
-  | .encrypt => .addi .a0 .a0 8
-  | .decrypt => .addi .a0 .a0 (-8)
-
 /-- Moves the key pointer back by sixteen rounds' keys. -/
 def keyBack : Direction → Instr
   | .encrypt => .addi .a0 .a0 (-128)
   | .decrypt => .addi .a0 .a0 128
 
-/-- One round, with its key at `a0`; advances `a0` and counts down `a4`. -/
-def round (d : Direction) : List Instr :=
+/-- The step to the next round's key, `8` or `-8` as `a4` is positive or
+negative, into `t0`, added to `a0` and taken from `a4`. -/
+def keyStep : List Instr :=
+  [.shift .sra .d t0 .a4 63, shlI t0 t0 4, .addi t0 t0 8, .add .a0 .a0 t0, .sub .a4 .a4 t0]
+
+/-- One round, with its key at `a0`; steps `a0` and `a4` (`keyStep`). -/
+def round : List Instr :=
   loadLE32 k0R t0 .a0 0 ++ loadLE32 k1R t0 .a0 4 ++
   lanes16 step1 ++ g16 ++ lanes16 step2 ++ g16 ++ lanes16 step3 ++ g16 ++ lanes16 step4 ++
-  swapHalves ++ [keyNext d, .addi .a4 .a4 (-1)]
+  swapHalves ++ keyStep
 
-/-- Sixteen rounds, then the key pointer back to the first round's key. -/
+/-- The rounds function's code: its return address to its slot and `a6` to
+`ra`, which `g16` keeps; the rounds until `a4` is zero; and back. -/
+def roundsBody : Prog isa :=
+  .seq (.block [stS roundsRaSlot .ra, movR .ra .a6])
+    (.seq (.loop (.block round) (.nonzero .a4)) (.block [movR .a6 .ra, ldS .ra roundsRaSlot]))
+
+/-- Sixteen rounds' keys, in bytes, signed by the direction. -/
+def keyCount : Direction → Int
+  | .encrypt => 128
+  | .decrypt => -128
+
+/-- Sixteen rounds, by a call of the rounds function (one for both
+directions and every caller), then the key pointer back to the first
+round's key. -/
 def rounds (d : Direction) : Prog isa :=
-  .seq (.block [.li .a4 16])
-    (.seq (.loop (.block (round d)) (.nonzero .a4)) (.block [keyBack d]))
+  .seq (.block [.li .a4 (keyCount d)])
+    (.seq (.call "vg_seed_rounds" roundsBody) (.block [keyBack d]))
 
 /-! ## Batches -/
 
@@ -179,9 +201,11 @@ def prologue (r : Reg) : List Instr :=
 def setup (d : Direction) : List Instr :=
   prologue .a3 ++ ([.addi .a0 .a0 (keyStart d)] : List Instr)
 
+/-- ECB: its return address waits in `a6`, which the rounds function keeps. -/
 def ecb (d : Direction) : Prog isa :=
-  .seq (.block (setup d)) (.seq (.ite (.zero .a2) (.block []) (.loop (batch d) (.nonzero .a2)))
-    (.block seedRestore))
+  .seq (.block (setup d ++ [movR .a6 .ra]))
+    (.seq (.ite (.zero .a2) (.block []) (.loop (batch d) (.nonzero .a2)))
+      (.block (movR .ra .a6 :: seedRestore)))
 
 def encrypt : Prog isa := ecb .encrypt
 def decrypt : Prog isa := ecb .decrypt

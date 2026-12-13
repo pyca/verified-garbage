@@ -40,34 +40,34 @@ def ecbDecrypt : Prog isa :=
 
 /-- `Spec.Seed.cbcEncryptChainedApi`'s function as emitted. -/
 def cbcEncryptChained : Prog isa :=
-  scrubAll 0 1120 Impl.Seed.RISCV64.cbcEncryptChained
+  scrubAll 0 1136 Impl.Seed.RISCV64.cbcEncryptChained
 
 /-- `Spec.Seed.cbcDecryptChainedApi`'s function as emitted. -/
 def cbcDecryptChained : Prog isa :=
-  scrubAll 0 1360 Impl.Seed.RISCV64.cbcDecryptChained
+  scrubAll 0 1376 Impl.Seed.RISCV64.cbcDecryptChained
 
 /-- `Spec.Seed.cfbEncryptApi`'s function as emitted. -/
 def cfbEncrypt : Prog isa :=
-  scrubAll 0 1120 Impl.Seed.RISCV64.cfbEncrypt
+  scrubAll 0 1136 Impl.Seed.RISCV64.cfbEncrypt
 
 /-- `Spec.Seed.cfbDecryptApi`'s function as emitted. -/
 def cfbDecrypt : Prog isa :=
-  scrubAll 0 1360 Impl.Seed.RISCV64.cfbDecrypt
+  scrubAll 0 1376 Impl.Seed.RISCV64.cfbDecrypt
 
 /-- `Spec.Seed.cfbEncryptFinalApi`'s function as emitted. -/
 def cfbEncryptFinal : Prog isa :=
-  scrubAll 0 1120 Impl.Seed.RISCV64.cfbEncryptFinal
+  scrubAll 0 1136 Impl.Seed.RISCV64.cfbEncryptFinal
 
 /-- `Spec.Seed.cfbDecryptFinalApi`'s function as emitted. -/
 def cfbDecryptFinal : Prog isa :=
-  scrubAll 0 1120 Impl.Seed.RISCV64.cfbDecryptFinal
+  scrubAll 0 1136 Impl.Seed.RISCV64.cfbDecryptFinal
 
 /-- `Spec.Seed.ofbApi`'s function as emitted. -/
 def ofb : Prog isa :=
-  scrubAll 0 1120 Impl.Seed.RISCV64.ofb
+  scrubAll 0 1136 Impl.Seed.RISCV64.ofb
 
 /-- `Spec.Seed.ofbFinalApi`'s function as emitted. -/
 def ofbFinal : Prog isa :=
-  scrubAll 0 1120 Impl.Seed.RISCV64.ofbFinal
+  scrubAll 0 1136 Impl.Seed.RISCV64.ofbFinal
 
 end VG.Impl.Seed.RISCV64.Fn
