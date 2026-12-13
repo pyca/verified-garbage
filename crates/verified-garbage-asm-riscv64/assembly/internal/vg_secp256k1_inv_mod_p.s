@@ -915,7 +915,10 @@ vg_secp256k1_inv_mod_p:
 	addi a2, zero, 992
 	addi a3, zero, 1568
 	call {vg_secp256k1_mul_mod_p}
-	addi s1, zero, 8
+	lui s1, 1696
+	addi s1, s1, 8
+	call {vg_secp256k1_sqmul_mod_p}
+	addi s1, zero, 2
 261:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -924,20 +927,6 @@ vg_secp256k1_inv_mod_p:
 	addi a3, zero, 992
 	call {vg_secp256k1_mul_mod_p}
 	bnez s1, 261b
-	addi a0, s0, 0
-	addi a1, zero, 992
-	addi a2, zero, 992
-	addi a3, zero, 1696
-	call {vg_secp256k1_mul_mod_p}
-	addi s1, zero, 2
-262:
-	addi s1, s1, -1
-	addi a0, s0, 0
-	addi a1, zero, 992
-	addi a2, zero, 992
-	addi a3, zero, 992
-	call {vg_secp256k1_mul_mod_p}
-	bnez s1, 262b
 	addi a0, s0, 0
 	addi a1, zero, 992
 	addi a2, zero, 992

@@ -1163,7 +1163,10 @@ vg_p384_inv_mod_p:
 	addi a3, zero, 2047
 	addi a3, a3, 561
 	call {vg_p384_mul_mod_p}
-	addi s1, zero, 68
+	lui s1, 2608
+	addi s1, s1, 68
+	call {vg_p384_sqmul_mod_p}
+	addi s1, zero, 4
 271:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -1262,21 +1265,6 @@ vg_p384_inv_mod_p:
 	addi a3, zero, 1456
 	call {vg_p384_mul_mod_p}
 	bnez s1, 277b
-	addi a0, s0, 0
-	addi a1, zero, 1456
-	addi a2, zero, 1456
-	addi a3, zero, 2047
-	addi a3, a3, 561
-	call {vg_p384_mul_mod_p}
-	addi s1, zero, 4
-278:
-	addi s1, s1, -1
-	addi a0, s0, 0
-	addi a1, zero, 1456
-	addi a2, zero, 1456
-	addi a3, zero, 1456
-	call {vg_p384_mul_mod_p}
-	bnez s1, 278b
 	addi a0, s0, 0
 	addi a1, zero, 1456
 	addi a2, zero, 1456

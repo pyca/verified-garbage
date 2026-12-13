@@ -848,7 +848,10 @@ vg_p384_inv_mod_n:
 	addi a3, zero, 2047
 	addi a3, a3, 273
 	call {vg_p384_mul_mod_n}
-	addi s1, zero, 7
+	lui s1, 2560
+	addi s1, s1, 7
+	call {vg_p384_sqmul_mod_n}
+	addi s1, zero, 6
 250:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -863,7 +866,7 @@ vg_p384_inv_mod_n:
 	addi a3, zero, 2047
 	addi a3, a3, 513
 	call {vg_p384_mul_mod_n}
-	addi s1, zero, 6
+	addi s1, zero, 1
 251:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -876,9 +879,12 @@ vg_p384_inv_mod_n:
 	addi a1, zero, 1456
 	addi a2, zero, 1456
 	addi a3, zero, 2047
-	addi a3, a3, 513
+	addi a3, a3, 225
 	call {vg_p384_mul_mod_n}
-	addi s1, zero, 1
+	lui s1, 2608
+	addi s1, s1, 10
+	call {vg_p384_sqmul_mod_n}
+	addi s1, zero, 3
 252:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -891,9 +897,12 @@ vg_p384_inv_mod_n:
 	addi a1, zero, 1456
 	addi a2, zero, 1456
 	addi a3, zero, 2047
-	addi a3, a3, 225
+	addi a3, a3, 321
 	call {vg_p384_mul_mod_n}
-	addi s1, zero, 10
+	lui s1, 2560
+	addi s1, s1, 8
+	call {vg_p384_sqmul_mod_n}
+	addi s1, zero, 2
 253:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -906,9 +915,9 @@ vg_p384_inv_mod_n:
 	addi a1, zero, 1456
 	addi a2, zero, 1456
 	addi a3, zero, 2047
-	addi a3, a3, 561
+	addi a3, a3, 273
 	call {vg_p384_mul_mod_n}
-	addi s1, zero, 3
+	addi s1, zero, 6
 254:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -921,9 +930,9 @@ vg_p384_inv_mod_n:
 	addi a1, zero, 1456
 	addi a2, zero, 1456
 	addi a3, zero, 2047
-	addi a3, a3, 321
+	addi a3, a3, 465
 	call {vg_p384_mul_mod_n}
-	addi s1, zero, 8
+	addi s1, zero, 4
 255:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -936,9 +945,9 @@ vg_p384_inv_mod_n:
 	addi a1, zero, 1456
 	addi a2, zero, 1456
 	addi a3, zero, 2047
-	addi a3, a3, 513
+	addi a3, a3, 369
 	call {vg_p384_mul_mod_n}
-	addi s1, zero, 2
+	addi s1, zero, 5
 256:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -951,9 +960,9 @@ vg_p384_inv_mod_n:
 	addi a1, zero, 1456
 	addi a2, zero, 1456
 	addi a3, zero, 2047
-	addi a3, a3, 273
+	addi a3, a3, 561
 	call {vg_p384_mul_mod_n}
-	addi s1, zero, 6
+	addi s1, zero, 3
 257:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -966,9 +975,9 @@ vg_p384_inv_mod_n:
 	addi a1, zero, 1456
 	addi a2, zero, 1456
 	addi a3, zero, 2047
-	addi a3, a3, 465
+	addi a3, a3, 321
 	call {vg_p384_mul_mod_n}
-	addi s1, zero, 4
+	addi s1, zero, 3
 258:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -981,9 +990,15 @@ vg_p384_inv_mod_n:
 	addi a1, zero, 1456
 	addi a2, zero, 1456
 	addi a3, zero, 2047
-	addi a3, a3, 369
+	addi a3, a3, 273
 	call {vg_p384_mul_mod_n}
-	addi s1, zero, 5
+	lui s1, 2560
+	addi s1, s1, 10
+	call {vg_p384_sqmul_mod_n}
+	lui s1, 2560
+	addi s1, s1, 9
+	call {vg_p384_sqmul_mod_n}
+	addi s1, zero, 4
 259:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -996,9 +1011,9 @@ vg_p384_inv_mod_n:
 	addi a1, zero, 1456
 	addi a2, zero, 1456
 	addi a3, zero, 2047
-	addi a3, a3, 561
+	addi a3, a3, 465
 	call {vg_p384_mul_mod_n}
-	addi s1, zero, 3
+	addi s1, zero, 6
 260:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -1011,7 +1026,7 @@ vg_p384_inv_mod_n:
 	addi a1, zero, 1456
 	addi a2, zero, 1456
 	addi a3, zero, 2047
-	addi a3, a3, 321
+	addi a3, a3, 417
 	call {vg_p384_mul_mod_n}
 	addi s1, zero, 3
 261:
@@ -1026,9 +1041,15 @@ vg_p384_inv_mod_n:
 	addi a1, zero, 1456
 	addi a2, zero, 1456
 	addi a3, zero, 2047
-	addi a3, a3, 273
+	addi a3, a3, 225
 	call {vg_p384_mul_mod_n}
-	addi s1, zero, 10
+	lui s1, 2512
+	addi s1, s1, 7
+	call {vg_p384_sqmul_mod_n}
+	lui s1, 2368
+	addi s1, s1, 7
+	call {vg_p384_sqmul_mod_n}
+	addi s1, zero, 5
 262:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -1041,9 +1062,9 @@ vg_p384_inv_mod_n:
 	addi a1, zero, 1456
 	addi a2, zero, 1456
 	addi a3, zero, 2047
-	addi a3, a3, 513
+	addi a3, a3, 369
 	call {vg_p384_mul_mod_n}
-	addi s1, zero, 9
+	addi s1, zero, 5
 263:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -1056,9 +1077,9 @@ vg_p384_inv_mod_n:
 	addi a1, zero, 1456
 	addi a2, zero, 1456
 	addi a3, zero, 2047
-	addi a3, a3, 513
+	addi a3, a3, 561
 	call {vg_p384_mul_mod_n}
-	addi s1, zero, 4
+	addi s1, zero, 5
 264:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -1073,7 +1094,7 @@ vg_p384_inv_mod_n:
 	addi a3, zero, 2047
 	addi a3, a3, 465
 	call {vg_p384_mul_mod_n}
-	addi s1, zero, 6
+	addi s1, zero, 4
 265:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -1086,9 +1107,9 @@ vg_p384_inv_mod_n:
 	addi a1, zero, 1456
 	addi a2, zero, 1456
 	addi a3, zero, 2047
-	addi a3, a3, 417
+	addi a3, a3, 465
 	call {vg_p384_mul_mod_n}
-	addi s1, zero, 3
+	addi s1, zero, 5
 266:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -1101,9 +1122,9 @@ vg_p384_inv_mod_n:
 	addi a1, zero, 1456
 	addi a2, zero, 1456
 	addi a3, zero, 2047
-	addi a3, a3, 225
+	addi a3, a3, 369
 	call {vg_p384_mul_mod_n}
-	addi s1, zero, 7
+	addi s1, zero, 3
 267:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -1116,9 +1137,12 @@ vg_p384_inv_mod_n:
 	addi a1, zero, 1456
 	addi a2, zero, 1456
 	addi a3, zero, 2047
-	addi a3, a3, 465
+	addi a3, a3, 273
 	call {vg_p384_mul_mod_n}
-	addi s1, zero, 7
+	lui s1, 2320
+	addi s1, s1, 7
+	call {vg_p384_sqmul_mod_n}
+	addi s1, zero, 6
 268:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -1131,9 +1155,9 @@ vg_p384_inv_mod_n:
 	addi a1, zero, 1456
 	addi a2, zero, 1456
 	addi a3, zero, 2047
-	addi a3, a3, 321
+	addi a3, a3, 465
 	call {vg_p384_mul_mod_n}
-	addi s1, zero, 5
+	addi s1, zero, 4
 269:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -1146,9 +1170,9 @@ vg_p384_inv_mod_n:
 	addi a1, zero, 1456
 	addi a2, zero, 1456
 	addi a3, zero, 2047
-	addi a3, a3, 369
+	addi a3, a3, 321
 	call {vg_p384_mul_mod_n}
-	addi s1, zero, 5
+	addi s1, zero, 3
 270:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -1161,9 +1185,9 @@ vg_p384_inv_mod_n:
 	addi a1, zero, 1456
 	addi a2, zero, 1456
 	addi a3, zero, 2047
-	addi a3, a3, 561
+	addi a3, a3, 273
 	call {vg_p384_mul_mod_n}
-	addi s1, zero, 5
+	addi s1, zero, 4
 271:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -1176,7 +1200,7 @@ vg_p384_inv_mod_n:
 	addi a1, zero, 1456
 	addi a2, zero, 1456
 	addi a3, zero, 2047
-	addi a3, a3, 465
+	addi a3, a3, 273
 	call {vg_p384_mul_mod_n}
 	addi s1, zero, 4
 272:
@@ -1191,9 +1215,9 @@ vg_p384_inv_mod_n:
 	addi a1, zero, 1456
 	addi a2, zero, 1456
 	addi a3, zero, 2047
-	addi a3, a3, 465
+	addi a3, a3, 273
 	call {vg_p384_mul_mod_n}
-	addi s1, zero, 5
+	addi s1, zero, 6
 273:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -1206,9 +1230,9 @@ vg_p384_inv_mod_n:
 	addi a1, zero, 1456
 	addi a2, zero, 1456
 	addi a3, zero, 2047
-	addi a3, a3, 369
+	addi a3, a3, 321
 	call {vg_p384_mul_mod_n}
-	addi s1, zero, 3
+	addi s1, zero, 5
 274:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -1221,9 +1245,9 @@ vg_p384_inv_mod_n:
 	addi a1, zero, 1456
 	addi a2, zero, 1456
 	addi a3, zero, 2047
-	addi a3, a3, 273
+	addi a3, a3, 321
 	call {vg_p384_mul_mod_n}
-	addi s1, zero, 7
+	addi s1, zero, 6
 275:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -1236,9 +1260,9 @@ vg_p384_inv_mod_n:
 	addi a1, zero, 1456
 	addi a2, zero, 1456
 	addi a3, zero, 2047
-	addi a3, a3, 273
+	addi a3, a3, 465
 	call {vg_p384_mul_mod_n}
-	addi s1, zero, 6
+	addi s1, zero, 1
 276:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -1251,7 +1275,7 @@ vg_p384_inv_mod_n:
 	addi a1, zero, 1456
 	addi a2, zero, 1456
 	addi a3, zero, 2047
-	addi a3, a3, 465
+	addi a3, a3, 225
 	call {vg_p384_mul_mod_n}
 	addi s1, zero, 4
 277:
@@ -1262,126 +1286,6 @@ vg_p384_inv_mod_n:
 	addi a3, zero, 1456
 	call {vg_p384_mul_mod_n}
 	bnez s1, 277b
-	addi a0, s0, 0
-	addi a1, zero, 1456
-	addi a2, zero, 1456
-	addi a3, zero, 2047
-	addi a3, a3, 321
-	call {vg_p384_mul_mod_n}
-	addi s1, zero, 3
-278:
-	addi s1, s1, -1
-	addi a0, s0, 0
-	addi a1, zero, 1456
-	addi a2, zero, 1456
-	addi a3, zero, 1456
-	call {vg_p384_mul_mod_n}
-	bnez s1, 278b
-	addi a0, s0, 0
-	addi a1, zero, 1456
-	addi a2, zero, 1456
-	addi a3, zero, 2047
-	addi a3, a3, 273
-	call {vg_p384_mul_mod_n}
-	addi s1, zero, 4
-279:
-	addi s1, s1, -1
-	addi a0, s0, 0
-	addi a1, zero, 1456
-	addi a2, zero, 1456
-	addi a3, zero, 1456
-	call {vg_p384_mul_mod_n}
-	bnez s1, 279b
-	addi a0, s0, 0
-	addi a1, zero, 1456
-	addi a2, zero, 1456
-	addi a3, zero, 2047
-	addi a3, a3, 273
-	call {vg_p384_mul_mod_n}
-	addi s1, zero, 4
-280:
-	addi s1, s1, -1
-	addi a0, s0, 0
-	addi a1, zero, 1456
-	addi a2, zero, 1456
-	addi a3, zero, 1456
-	call {vg_p384_mul_mod_n}
-	bnez s1, 280b
-	addi a0, s0, 0
-	addi a1, zero, 1456
-	addi a2, zero, 1456
-	addi a3, zero, 2047
-	addi a3, a3, 273
-	call {vg_p384_mul_mod_n}
-	addi s1, zero, 6
-281:
-	addi s1, s1, -1
-	addi a0, s0, 0
-	addi a1, zero, 1456
-	addi a2, zero, 1456
-	addi a3, zero, 1456
-	call {vg_p384_mul_mod_n}
-	bnez s1, 281b
-	addi a0, s0, 0
-	addi a1, zero, 1456
-	addi a2, zero, 1456
-	addi a3, zero, 2047
-	addi a3, a3, 321
-	call {vg_p384_mul_mod_n}
-	addi s1, zero, 5
-282:
-	addi s1, s1, -1
-	addi a0, s0, 0
-	addi a1, zero, 1456
-	addi a2, zero, 1456
-	addi a3, zero, 1456
-	call {vg_p384_mul_mod_n}
-	bnez s1, 282b
-	addi a0, s0, 0
-	addi a1, zero, 1456
-	addi a2, zero, 1456
-	addi a3, zero, 2047
-	addi a3, a3, 321
-	call {vg_p384_mul_mod_n}
-	addi s1, zero, 6
-283:
-	addi s1, s1, -1
-	addi a0, s0, 0
-	addi a1, zero, 1456
-	addi a2, zero, 1456
-	addi a3, zero, 1456
-	call {vg_p384_mul_mod_n}
-	bnez s1, 283b
-	addi a0, s0, 0
-	addi a1, zero, 1456
-	addi a2, zero, 1456
-	addi a3, zero, 2047
-	addi a3, a3, 465
-	call {vg_p384_mul_mod_n}
-	addi s1, zero, 1
-284:
-	addi s1, s1, -1
-	addi a0, s0, 0
-	addi a1, zero, 1456
-	addi a2, zero, 1456
-	addi a3, zero, 1456
-	call {vg_p384_mul_mod_n}
-	bnez s1, 284b
-	addi a0, s0, 0
-	addi a1, zero, 1456
-	addi a2, zero, 1456
-	addi a3, zero, 2047
-	addi a3, a3, 225
-	call {vg_p384_mul_mod_n}
-	addi s1, zero, 4
-285:
-	addi s1, s1, -1
-	addi a0, s0, 0
-	addi a1, zero, 1456
-	addi a2, zero, 1456
-	addi a3, zero, 1456
-	call {vg_p384_mul_mod_n}
-	bnez s1, 285b
 	addi a0, s0, 0
 	addi a1, zero, 1456
 	addi a2, zero, 1456

@@ -1466,7 +1466,16 @@ vg_p521_inv_mod_n:
 	addi a3, zero, 2047
 	addi a3, a3, 1401
 	call {vg_p521_mul_mod_n}
-	addi s1, zero, 8
+	lui s1, 3808
+	addi s1, s1, 8
+	call {vg_p521_sqmul_mod_n}
+	lui s1, 3880
+	addi s1, s1, 8
+	call {vg_p521_sqmul_mod_n}
+	lui s1, 3592
+	addi s1, s1, 8
+	call {vg_p521_sqmul_mod_n}
+	addi s1, zero, 5
 267:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -1484,9 +1493,9 @@ vg_p521_inv_mod_n:
 	addi a2, zero, 2047
 	addi a2, a2, 105
 	addi a3, zero, 2047
-	addi a3, a3, 1761
+	addi a3, a3, 1833
 	call {vg_p521_mul_mod_n}
-	addi s1, zero, 8
+	addi s1, zero, 2
 268:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -1504,9 +1513,9 @@ vg_p521_inv_mod_n:
 	addi a2, zero, 2047
 	addi a2, a2, 105
 	addi a3, zero, 2047
-	addi a3, a3, 1833
+	addi a3, a3, 1401
 	call {vg_p521_mul_mod_n}
-	addi s1, zero, 8
+	addi s1, zero, 6
 269:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -1524,9 +1533,9 @@ vg_p521_inv_mod_n:
 	addi a2, zero, 2047
 	addi a2, a2, 105
 	addi a3, zero, 2047
-	addi a3, a3, 1545
+	addi a3, a3, 1689
 	call {vg_p521_mul_mod_n}
-	addi s1, zero, 5
+	addi s1, zero, 3
 270:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -1544,9 +1553,9 @@ vg_p521_inv_mod_n:
 	addi a2, zero, 2047
 	addi a2, a2, 105
 	addi a3, zero, 2047
-	addi a3, a3, 1833
+	addi a3, a3, 1545
 	call {vg_p521_mul_mod_n}
-	addi s1, zero, 2
+	addi s1, zero, 6
 271:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -1564,7 +1573,7 @@ vg_p521_inv_mod_n:
 	addi a2, zero, 2047
 	addi a2, a2, 105
 	addi a3, zero, 2047
-	addi a3, a3, 1401
+	addi a3, a3, 1689
 	call {vg_p521_mul_mod_n}
 	addi s1, zero, 6
 272:
@@ -1584,9 +1593,9 @@ vg_p521_inv_mod_n:
 	addi a2, zero, 2047
 	addi a2, a2, 105
 	addi a3, zero, 2047
-	addi a3, a3, 1689
+	addi a3, a3, 1761
 	call {vg_p521_mul_mod_n}
-	addi s1, zero, 3
+	addi s1, zero, 5
 273:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -1604,9 +1613,9 @@ vg_p521_inv_mod_n:
 	addi a2, zero, 2047
 	addi a2, a2, 105
 	addi a3, zero, 2047
-	addi a3, a3, 1545
+	addi a3, a3, 1761
 	call {vg_p521_mul_mod_n}
-	addi s1, zero, 6
+	addi s1, zero, 4
 274:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -1624,9 +1633,9 @@ vg_p521_inv_mod_n:
 	addi a2, zero, 2047
 	addi a2, a2, 105
 	addi a3, zero, 2047
-	addi a3, a3, 1689
+	addi a3, a3, 1833
 	call {vg_p521_mul_mod_n}
-	addi s1, zero, 6
+	addi s1, zero, 4
 275:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -1644,9 +1653,9 @@ vg_p521_inv_mod_n:
 	addi a2, zero, 2047
 	addi a2, a2, 105
 	addi a3, zero, 2047
-	addi a3, a3, 1761
+	addi a3, a3, 1833
 	call {vg_p521_mul_mod_n}
-	addi s1, zero, 5
+	addi s1, zero, 4
 276:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -1664,9 +1673,12 @@ vg_p521_inv_mod_n:
 	addi a2, zero, 2047
 	addi a2, a2, 105
 	addi a3, zero, 2047
-	addi a3, a3, 1761
+	addi a3, a3, 1401
 	call {vg_p521_mul_mod_n}
-	addi s1, zero, 4
+	lui s1, 3520
+	addi s1, s1, 12
+	call {vg_p521_sqmul_mod_n}
+	addi s1, zero, 3
 277:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -1684,8 +1696,11 @@ vg_p521_inv_mod_n:
 	addi a2, zero, 2047
 	addi a2, a2, 105
 	addi a3, zero, 2047
-	addi a3, a3, 1833
+	addi a3, a3, 1329
 	call {vg_p521_mul_mod_n}
+	lui s1, 3880
+	addi s1, s1, 7
+	call {vg_p521_sqmul_mod_n}
 	addi s1, zero, 4
 278:
 	addi s1, s1, -1
@@ -1704,9 +1719,12 @@ vg_p521_inv_mod_n:
 	addi a2, zero, 2047
 	addi a2, a2, 105
 	addi a3, zero, 2047
-	addi a3, a3, 1833
+	addi a3, a3, 1545
 	call {vg_p521_mul_mod_n}
-	addi s1, zero, 4
+	lui s1, 3664
+	addi s1, s1, 8
+	call {vg_p521_sqmul_mod_n}
+	addi s1, zero, 3
 279:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -1724,9 +1742,9 @@ vg_p521_inv_mod_n:
 	addi a2, zero, 2047
 	addi a2, a2, 105
 	addi a3, zero, 2047
-	addi a3, a3, 1401
+	addi a3, a3, 1473
 	call {vg_p521_mul_mod_n}
-	addi s1, zero, 12
+	addi s1, zero, 6
 280:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -1744,7 +1762,7 @@ vg_p521_inv_mod_n:
 	addi a2, zero, 2047
 	addi a2, a2, 105
 	addi a3, zero, 2047
-	addi a3, a3, 1473
+	addi a3, a3, 1689
 	call {vg_p521_mul_mod_n}
 	addi s1, zero, 3
 281:
@@ -1764,9 +1782,12 @@ vg_p521_inv_mod_n:
 	addi a2, zero, 2047
 	addi a2, a2, 105
 	addi a3, zero, 2047
-	addi a3, a3, 1329
+	addi a3, a3, 1473
 	call {vg_p521_mul_mod_n}
-	addi s1, zero, 7
+	lui s1, 3592
+	addi s1, s1, 9
+	call {vg_p521_sqmul_mod_n}
+	addi s1, zero, 4
 282:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -1784,9 +1805,9 @@ vg_p521_inv_mod_n:
 	addi a2, zero, 2047
 	addi a2, a2, 105
 	addi a3, zero, 2047
-	addi a3, a3, 1833
+	addi a3, a3, 1545
 	call {vg_p521_mul_mod_n}
-	addi s1, zero, 4
+	addi s1, zero, 5
 283:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -1804,9 +1825,9 @@ vg_p521_inv_mod_n:
 	addi a2, zero, 2047
 	addi a2, a2, 105
 	addi a3, zero, 2047
-	addi a3, a3, 1545
+	addi a3, a3, 1761
 	call {vg_p521_mul_mod_n}
-	addi s1, zero, 8
+	addi s1, zero, 4
 284:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -1824,9 +1845,9 @@ vg_p521_inv_mod_n:
 	addi a2, zero, 2047
 	addi a2, a2, 105
 	addi a3, zero, 2047
-	addi a3, a3, 1617
+	addi a3, a3, 1545
 	call {vg_p521_mul_mod_n}
-	addi s1, zero, 3
+	addi s1, zero, 6
 285:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -1844,9 +1865,9 @@ vg_p521_inv_mod_n:
 	addi a2, zero, 2047
 	addi a2, a2, 105
 	addi a3, zero, 2047
-	addi a3, a3, 1473
+	addi a3, a3, 1617
 	call {vg_p521_mul_mod_n}
-	addi s1, zero, 6
+	addi s1, zero, 4
 286:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -1866,7 +1887,7 @@ vg_p521_inv_mod_n:
 	addi a3, zero, 2047
 	addi a3, a3, 1689
 	call {vg_p521_mul_mod_n}
-	addi s1, zero, 3
+	addi s1, zero, 1
 287:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -1884,9 +1905,9 @@ vg_p521_inv_mod_n:
 	addi a2, zero, 2047
 	addi a2, a2, 105
 	addi a3, zero, 2047
-	addi a3, a3, 1473
+	addi a3, a3, 1329
 	call {vg_p521_mul_mod_n}
-	addi s1, zero, 9
+	addi s1, zero, 4
 288:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -1904,8 +1925,11 @@ vg_p521_inv_mod_n:
 	addi a2, zero, 2047
 	addi a2, a2, 105
 	addi a3, zero, 2047
-	addi a3, a3, 1545
+	addi a3, a3, 1329
 	call {vg_p521_mul_mod_n}
+	lui s1, 3664
+	addi s1, s1, 7
+	call {vg_p521_sqmul_mod_n}
 	addi s1, zero, 4
 289:
 	addi s1, s1, -1
@@ -1924,9 +1948,9 @@ vg_p521_inv_mod_n:
 	addi a2, zero, 2047
 	addi a2, a2, 105
 	addi a3, zero, 2047
-	addi a3, a3, 1545
+	addi a3, a3, 1617
 	call {vg_p521_mul_mod_n}
-	addi s1, zero, 5
+	addi s1, zero, 2
 290:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -1944,7 +1968,7 @@ vg_p521_inv_mod_n:
 	addi a2, zero, 2047
 	addi a2, a2, 105
 	addi a3, zero, 2047
-	addi a3, a3, 1761
+	addi a3, a3, 1401
 	call {vg_p521_mul_mod_n}
 	addi s1, zero, 4
 291:
@@ -1964,9 +1988,12 @@ vg_p521_inv_mod_n:
 	addi a2, zero, 2047
 	addi a2, a2, 105
 	addi a3, zero, 2047
-	addi a3, a3, 1545
+	addi a3, a3, 1329
 	call {vg_p521_mul_mod_n}
-	addi s1, zero, 6
+	lui s1, 3880
+	addi s1, s1, 7
+	call {vg_p521_sqmul_mod_n}
+	addi s1, zero, 5
 292:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -1984,9 +2011,9 @@ vg_p521_inv_mod_n:
 	addi a2, zero, 2047
 	addi a2, a2, 105
 	addi a3, zero, 2047
-	addi a3, a3, 1617
+	addi a3, a3, 1689
 	call {vg_p521_mul_mod_n}
-	addi s1, zero, 4
+	addi s1, zero, 3
 293:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -2004,9 +2031,9 @@ vg_p521_inv_mod_n:
 	addi a2, zero, 2047
 	addi a2, a2, 105
 	addi a3, zero, 2047
-	addi a3, a3, 1689
+	addi a3, a3, 1473
 	call {vg_p521_mul_mod_n}
-	addi s1, zero, 1
+	addi s1, zero, 4
 294:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -2024,9 +2051,9 @@ vg_p521_inv_mod_n:
 	addi a2, zero, 2047
 	addi a2, a2, 105
 	addi a3, zero, 2047
-	addi a3, a3, 1329
+	addi a3, a3, 1545
 	call {vg_p521_mul_mod_n}
-	addi s1, zero, 4
+	addi s1, zero, 5
 295:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -2044,9 +2071,9 @@ vg_p521_inv_mod_n:
 	addi a2, zero, 2047
 	addi a2, a2, 105
 	addi a3, zero, 2047
-	addi a3, a3, 1329
+	addi a3, a3, 1761
 	call {vg_p521_mul_mod_n}
-	addi s1, zero, 7
+	addi s1, zero, 4
 296:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -2064,9 +2091,9 @@ vg_p521_inv_mod_n:
 	addi a2, zero, 2047
 	addi a2, a2, 105
 	addi a3, zero, 2047
-	addi a3, a3, 1617
+	addi a3, a3, 1689
 	call {vg_p521_mul_mod_n}
-	addi s1, zero, 4
+	addi s1, zero, 3
 297:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -2084,9 +2111,9 @@ vg_p521_inv_mod_n:
 	addi a2, zero, 2047
 	addi a2, a2, 105
 	addi a3, zero, 2047
-	addi a3, a3, 1617
+	addi a3, a3, 1545
 	call {vg_p521_mul_mod_n}
-	addi s1, zero, 2
+	addi s1, zero, 5
 298:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -2104,9 +2131,9 @@ vg_p521_inv_mod_n:
 	addi a2, zero, 2047
 	addi a2, a2, 105
 	addi a3, zero, 2047
-	addi a3, a3, 1401
+	addi a3, a3, 1761
 	call {vg_p521_mul_mod_n}
-	addi s1, zero, 4
+	addi s1, zero, 2
 299:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -2124,9 +2151,12 @@ vg_p521_inv_mod_n:
 	addi a2, zero, 2047
 	addi a2, a2, 105
 	addi a3, zero, 2047
-	addi a3, a3, 1329
+	addi a3, a3, 1401
 	call {vg_p521_mul_mod_n}
-	addi s1, zero, 7
+	lui s1, 3880
+	addi s1, s1, 7
+	call {vg_p521_sqmul_mod_n}
+	addi s1, zero, 5
 2100:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -2144,9 +2174,12 @@ vg_p521_inv_mod_n:
 	addi a2, zero, 2047
 	addi a2, a2, 105
 	addi a3, zero, 2047
-	addi a3, a3, 1833
+	addi a3, a3, 1617
 	call {vg_p521_mul_mod_n}
-	addi s1, zero, 5
+	lui s1, 3664
+	addi s1, s1, 7
+	call {vg_p521_sqmul_mod_n}
+	addi s1, zero, 2
 2101:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -2164,9 +2197,9 @@ vg_p521_inv_mod_n:
 	addi a2, zero, 2047
 	addi a2, a2, 105
 	addi a3, zero, 2047
-	addi a3, a3, 1689
+	addi a3, a3, 1401
 	call {vg_p521_mul_mod_n}
-	addi s1, zero, 3
+	addi s1, zero, 6
 2102:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -2184,9 +2217,9 @@ vg_p521_inv_mod_n:
 	addi a2, zero, 2047
 	addi a2, a2, 105
 	addi a3, zero, 2047
-	addi a3, a3, 1473
+	addi a3, a3, 1401
 	call {vg_p521_mul_mod_n}
-	addi s1, zero, 4
+	addi s1, zero, 3
 2103:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -2204,248 +2237,11 @@ vg_p521_inv_mod_n:
 	addi a2, zero, 2047
 	addi a2, a2, 105
 	addi a3, zero, 2047
-	addi a3, a3, 1545
-	call {vg_p521_mul_mod_n}
-	addi s1, zero, 5
-2104:
-	addi s1, s1, -1
-	addi a0, s0, 0
-	addi a1, zero, 2047
-	addi a1, a1, 105
-	addi a2, zero, 2047
-	addi a2, a2, 105
-	addi a3, zero, 2047
-	addi a3, a3, 105
-	call {vg_p521_mul_mod_n}
-	bnez s1, 2104b
-	addi a0, s0, 0
-	addi a1, zero, 2047
-	addi a1, a1, 105
-	addi a2, zero, 2047
-	addi a2, a2, 105
-	addi a3, zero, 2047
-	addi a3, a3, 1761
-	call {vg_p521_mul_mod_n}
-	addi s1, zero, 4
-2105:
-	addi s1, s1, -1
-	addi a0, s0, 0
-	addi a1, zero, 2047
-	addi a1, a1, 105
-	addi a2, zero, 2047
-	addi a2, a2, 105
-	addi a3, zero, 2047
-	addi a3, a3, 105
-	call {vg_p521_mul_mod_n}
-	bnez s1, 2105b
-	addi a0, s0, 0
-	addi a1, zero, 2047
-	addi a1, a1, 105
-	addi a2, zero, 2047
-	addi a2, a2, 105
-	addi a3, zero, 2047
-	addi a3, a3, 1689
-	call {vg_p521_mul_mod_n}
-	addi s1, zero, 3
-2106:
-	addi s1, s1, -1
-	addi a0, s0, 0
-	addi a1, zero, 2047
-	addi a1, a1, 105
-	addi a2, zero, 2047
-	addi a2, a2, 105
-	addi a3, zero, 2047
-	addi a3, a3, 105
-	call {vg_p521_mul_mod_n}
-	bnez s1, 2106b
-	addi a0, s0, 0
-	addi a1, zero, 2047
-	addi a1, a1, 105
-	addi a2, zero, 2047
-	addi a2, a2, 105
-	addi a3, zero, 2047
-	addi a3, a3, 1545
-	call {vg_p521_mul_mod_n}
-	addi s1, zero, 5
-2107:
-	addi s1, s1, -1
-	addi a0, s0, 0
-	addi a1, zero, 2047
-	addi a1, a1, 105
-	addi a2, zero, 2047
-	addi a2, a2, 105
-	addi a3, zero, 2047
-	addi a3, a3, 105
-	call {vg_p521_mul_mod_n}
-	bnez s1, 2107b
-	addi a0, s0, 0
-	addi a1, zero, 2047
-	addi a1, a1, 105
-	addi a2, zero, 2047
-	addi a2, a2, 105
-	addi a3, zero, 2047
-	addi a3, a3, 1761
-	call {vg_p521_mul_mod_n}
-	addi s1, zero, 2
-2108:
-	addi s1, s1, -1
-	addi a0, s0, 0
-	addi a1, zero, 2047
-	addi a1, a1, 105
-	addi a2, zero, 2047
-	addi a2, a2, 105
-	addi a3, zero, 2047
-	addi a3, a3, 105
-	call {vg_p521_mul_mod_n}
-	bnez s1, 2108b
-	addi a0, s0, 0
-	addi a1, zero, 2047
-	addi a1, a1, 105
-	addi a2, zero, 2047
-	addi a2, a2, 105
-	addi a3, zero, 2047
-	addi a3, a3, 1401
-	call {vg_p521_mul_mod_n}
-	addi s1, zero, 7
-2109:
-	addi s1, s1, -1
-	addi a0, s0, 0
-	addi a1, zero, 2047
-	addi a1, a1, 105
-	addi a2, zero, 2047
-	addi a2, a2, 105
-	addi a3, zero, 2047
-	addi a3, a3, 105
-	call {vg_p521_mul_mod_n}
-	bnez s1, 2109b
-	addi a0, s0, 0
-	addi a1, zero, 2047
-	addi a1, a1, 105
-	addi a2, zero, 2047
-	addi a2, a2, 105
-	addi a3, zero, 2047
-	addi a3, a3, 1833
-	call {vg_p521_mul_mod_n}
-	addi s1, zero, 5
-2110:
-	addi s1, s1, -1
-	addi a0, s0, 0
-	addi a1, zero, 2047
-	addi a1, a1, 105
-	addi a2, zero, 2047
-	addi a2, a2, 105
-	addi a3, zero, 2047
-	addi a3, a3, 105
-	call {vg_p521_mul_mod_n}
-	bnez s1, 2110b
-	addi a0, s0, 0
-	addi a1, zero, 2047
-	addi a1, a1, 105
-	addi a2, zero, 2047
-	addi a2, a2, 105
-	addi a3, zero, 2047
-	addi a3, a3, 1617
-	call {vg_p521_mul_mod_n}
-	addi s1, zero, 7
-2111:
-	addi s1, s1, -1
-	addi a0, s0, 0
-	addi a1, zero, 2047
-	addi a1, a1, 105
-	addi a2, zero, 2047
-	addi a2, a2, 105
-	addi a3, zero, 2047
-	addi a3, a3, 105
-	call {vg_p521_mul_mod_n}
-	bnez s1, 2111b
-	addi a0, s0, 0
-	addi a1, zero, 2047
-	addi a1, a1, 105
-	addi a2, zero, 2047
-	addi a2, a2, 105
-	addi a3, zero, 2047
-	addi a3, a3, 1617
-	call {vg_p521_mul_mod_n}
-	addi s1, zero, 2
-2112:
-	addi s1, s1, -1
-	addi a0, s0, 0
-	addi a1, zero, 2047
-	addi a1, a1, 105
-	addi a2, zero, 2047
-	addi a2, a2, 105
-	addi a3, zero, 2047
-	addi a3, a3, 105
-	call {vg_p521_mul_mod_n}
-	bnez s1, 2112b
-	addi a0, s0, 0
-	addi a1, zero, 2047
-	addi a1, a1, 105
-	addi a2, zero, 2047
-	addi a2, a2, 105
-	addi a3, zero, 2047
-	addi a3, a3, 1401
-	call {vg_p521_mul_mod_n}
-	addi s1, zero, 6
-2113:
-	addi s1, s1, -1
-	addi a0, s0, 0
-	addi a1, zero, 2047
-	addi a1, a1, 105
-	addi a2, zero, 2047
-	addi a2, a2, 105
-	addi a3, zero, 2047
-	addi a3, a3, 105
-	call {vg_p521_mul_mod_n}
-	bnez s1, 2113b
-	addi a0, s0, 0
-	addi a1, zero, 2047
-	addi a1, a1, 105
-	addi a2, zero, 2047
-	addi a2, a2, 105
-	addi a3, zero, 2047
-	addi a3, a3, 1401
-	call {vg_p521_mul_mod_n}
-	addi s1, zero, 3
-2114:
-	addi s1, s1, -1
-	addi a0, s0, 0
-	addi a1, zero, 2047
-	addi a1, a1, 105
-	addi a2, zero, 2047
-	addi a2, a2, 105
-	addi a3, zero, 2047
-	addi a3, a3, 105
-	call {vg_p521_mul_mod_n}
-	bnez s1, 2114b
-	addi a0, s0, 0
-	addi a1, zero, 2047
-	addi a1, a1, 105
-	addi a2, zero, 2047
-	addi a2, a2, 105
-	addi a3, zero, 2047
 	addi a3, a3, 1329
 	call {vg_p521_mul_mod_n}
-	addi s1, zero, 10
-2115:
-	addi s1, s1, -1
-	addi a0, s0, 0
-	addi a1, zero, 2047
-	addi a1, a1, 105
-	addi a2, zero, 2047
-	addi a2, a2, 105
-	addi a3, zero, 2047
-	addi a3, a3, 105
-	call {vg_p521_mul_mod_n}
-	bnez s1, 2115b
-	addi a0, s0, 0
-	addi a1, zero, 2047
-	addi a1, a1, 105
-	addi a2, zero, 2047
-	addi a2, a2, 105
-	addi a3, zero, 2047
-	addi a3, a3, 1545
-	call {vg_p521_mul_mod_n}
+	lui s1, 3592
+	addi s1, s1, 10
+	call {vg_p521_sqmul_mod_n}
 	addi ra, s0, 2047
 	ld ra, 1257(ra)
 	ret

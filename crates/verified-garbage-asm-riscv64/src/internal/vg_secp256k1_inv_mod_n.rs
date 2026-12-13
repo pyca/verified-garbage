@@ -332,107 +332,93 @@ call {vg_secp256k1_mul_mod_n}
 bnez s1, 242b
 .base64 "IoWTBQA+EwYAPpMGAGQ="
 call {vg_secp256k1_mul_mod_n}
-.base64 "qUQ="
+.base64 "twRmAKkE"
+call {vg_secp256k1_sqmul_mod_n}
+.base64 "kUQ="
 243:
 .base64 "/RQihZMFAD4TBgA+kwYAPg=="
 call {vg_secp256k1_mul_mod_n}
 bnez s1, 243b
 .base64 "IoWTBQA+EwYAPpMGAGY="
 call {vg_secp256k1_mul_mod_n}
-.base64 "kUQ="
+.base64 "lUQ="
 244:
 .base64 "/RQihZMFAD4TBgA+kwYAPg=="
 call {vg_secp256k1_mul_mod_n}
 bnez s1, 244b
-.base64 "IoWTBQA+EwYAPpMGAGY="
+.base64 "IoWTBQA+EwYAPpMGAG4="
 call {vg_secp256k1_mul_mod_n}
-.base64 "lUQ="
+.base64 "kUQ="
 245:
 .base64 "/RQihZMFAD4TBgA+kwYAPg=="
 call {vg_secp256k1_mul_mod_n}
 bnez s1, 245b
 .base64 "IoWTBQA+EwYAPpMGAG4="
 call {vg_secp256k1_mul_mod_n}
-.base64 "kUQ="
+.base64 "lUQ="
 246:
 .base64 "/RQihZMFAD4TBgA+kwYAPg=="
 call {vg_secp256k1_mul_mod_n}
 bnez s1, 246b
-.base64 "IoWTBQA+EwYAPpMGAG4="
+.base64 "IoWTBQA+EwYAPpMGAGg="
 call {vg_secp256k1_mul_mod_n}
-.base64 "lUQ="
+.base64 "mUQ="
 247:
 .base64 "/RQihZMFAD4TBgA+kwYAPg=="
 call {vg_secp256k1_mul_mod_n}
 bnez s1, 247b
-.base64 "IoWTBQA+EwYAPpMGAGg="
+.base64 "IoWTBQA+EwYAPpMGAGo="
 call {vg_secp256k1_mul_mod_n}
-.base64 "mUQ="
+.base64 "kUQ="
 248:
 .base64 "/RQihZMFAD4TBgA+kwYAPg=="
 call {vg_secp256k1_mul_mod_n}
 bnez s1, 248b
-.base64 "IoWTBQA+EwYAPpMGAGo="
+.base64 "IoWTBQA+EwYAPpMGAGw="
 call {vg_secp256k1_mul_mod_n}
-.base64 "kUQ="
+.base64 "lUQ="
 249:
 .base64 "/RQihZMFAD4TBgA+kwYAPg=="
 call {vg_secp256k1_mul_mod_n}
 bnez s1, 249b
-.base64 "IoWTBQA+EwYAPpMGAGw="
+.base64 "IoWTBQA+EwYAPpMGAGI="
 call {vg_secp256k1_mul_mod_n}
-.base64 "lUQ="
+.base64 "mUQ="
 250:
 .base64 "/RQihZMFAD4TBgA+kwYAPg=="
 call {vg_secp256k1_mul_mod_n}
 bnez s1, 250b
-.base64 "IoWTBQA+EwYAPpMGAGI="
+.base64 "IoWTBQA+EwYAPpMGAGw="
 call {vg_secp256k1_mul_mod_n}
-.base64 "mUQ="
+.base64 "twRsAKkE"
+call {vg_secp256k1_sqmul_mod_n}
+.base64 "kUQ="
 251:
 .base64 "/RQihZMFAD4TBgA+kwYAPg=="
 call {vg_secp256k1_mul_mod_n}
 bnez s1, 251b
-.base64 "IoWTBQA+EwYAPpMGAGw="
+.base64 "IoWTBQA+EwYAPpMGAGg="
 call {vg_secp256k1_mul_mod_n}
-.base64 "qUQ="
+.base64 "twRoAKUE"
+call {vg_secp256k1_sqmul_mod_n}
+.base64 "kUQ="
 252:
 .base64 "/RQihZMFAD4TBgA+kwYAPg=="
 call {vg_secp256k1_mul_mod_n}
 bnez s1, 252b
-.base64 "IoWTBQA+EwYAPpMGAGw="
+.base64 "IoWTBQA+EwYAPpMGAG4="
 call {vg_secp256k1_mul_mod_n}
-.base64 "kUQ="
+.base64 "hUQ="
 253:
 .base64 "/RQihZMFAD4TBgA+kwYAPg=="
 call {vg_secp256k1_mul_mod_n}
 bnez s1, 253b
-.base64 "IoWTBQA+EwYAPpMGAGg="
-call {vg_secp256k1_mul_mod_n}
-.base64 "pUQ="
-254:
-.base64 "/RQihZMFAD4TBgA+kwYAPg=="
-call {vg_secp256k1_mul_mod_n}
-bnez s1, 254b
-.base64 "IoWTBQA+EwYAPpMGAGg="
-call {vg_secp256k1_mul_mod_n}
-.base64 "kUQ="
-255:
-.base64 "/RQihZMFAD4TBgA+kwYAPg=="
-call {vg_secp256k1_mul_mod_n}
-bnez s1, 255b
-.base64 "IoWTBQA+EwYAPpMGAG4="
-call {vg_secp256k1_mul_mod_n}
-.base64 "hUQ="
-256:
-.base64 "/RQihZMFAD4TBgA+kwYAPg=="
-call {vg_secp256k1_mul_mod_n}
-bnez s1, 256b
 .base64 "IoWTBQA+EwYAPpMGAGA="
 call {vg_secp256k1_mul_mod_n}
 .base64 "gzAEXoKA"
 .p2align 6
 .option pop"#,
         vg_secp256k1_mul_mod_n = sym crate::ecdsa_secp256k1::vg_secp256k1_mul_mod_n::vg_secp256k1_mul_mod_n,
+        vg_secp256k1_sqmul_mod_n = sym crate::ecdsa_secp256k1::vg_secp256k1_sqmul_mod_n::vg_secp256k1_sqmul_mod_n,
     )
 }

@@ -528,7 +528,9 @@ call {vg_p384_mul_mod_p}
 bnez s1, 270b
 .base64 "IoWTBQBbEwYAW5MG8H+ThhYj"
 call {vg_p384_mul_mod_p}
-.base64 "kwRABA=="
+.base64 "twSjAJOERAQ="
+call {vg_p384_sqmul_mod_p}
+.base64 "kUQ="
 271:
 .base64 "/RQihZMFAFsTBgBbkwYAWw=="
 call {vg_p384_mul_mod_p}
@@ -575,18 +577,12 @@ call {vg_p384_mul_mod_p}
 .base64 "/RQihZMFAFsTBgBbkwYAWw=="
 call {vg_p384_mul_mod_p}
 bnez s1, 277b
-.base64 "IoWTBQBbEwYAW5MG8H+ThhYj"
-call {vg_p384_mul_mod_p}
-.base64 "kUQ="
-278:
-.base64 "/RQihZMFAFsTBgBbkwYAWw=="
-call {vg_p384_mul_mod_p}
-bnez s1, 278b
 .base64 "IoWTBQBbEwYAW5MG8H+ThhYg"
 call {vg_p384_mul_mod_p}
 .base64 "kwD0f4OwEAuCgA=="
 .p2align 6
 .option pop"#,
         vg_p384_mul_mod_p = sym crate::ec_p384::vg_p384_mul_mod_p::vg_p384_mul_mod_p,
+        vg_p384_sqmul_mod_p = sym crate::ec_p384::vg_p384_sqmul_mod_p::vg_p384_sqmul_mod_p,
     )
 }

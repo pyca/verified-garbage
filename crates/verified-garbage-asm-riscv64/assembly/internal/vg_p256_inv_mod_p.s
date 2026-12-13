@@ -159,7 +159,13 @@ vg_p256_inv_mod_p:
 	addi a2, zero, 992
 	addi a3, zero, 1760
 	call {vg_p256_mul_mod_p}
-	addi s1, zero, 32
+	lui s1, 1536
+	addi s1, s1, 32
+	call {vg_p256_sqmul_mod_p}
+	lui s1, 1760
+	addi s1, s1, 100
+	call {vg_p256_sqmul_mod_p}
+	addi s1, zero, 4
 27:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -171,9 +177,9 @@ vg_p256_inv_mod_p:
 	addi a0, s0, 0
 	addi a1, zero, 992
 	addi a2, zero, 992
-	addi a3, zero, 1536
+	addi a3, zero, 1760
 	call {vg_p256_mul_mod_p}
-	addi s1, zero, 100
+	addi s1, zero, 4
 28:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -476,34 +482,6 @@ vg_p256_inv_mod_p:
 	addi a3, zero, 992
 	call {vg_p256_mul_mod_p}
 	bnez s1, 229b
-	addi a0, s0, 0
-	addi a1, zero, 992
-	addi a2, zero, 992
-	addi a3, zero, 1760
-	call {vg_p256_mul_mod_p}
-	addi s1, zero, 4
-230:
-	addi s1, s1, -1
-	addi a0, s0, 0
-	addi a1, zero, 992
-	addi a2, zero, 992
-	addi a3, zero, 992
-	call {vg_p256_mul_mod_p}
-	bnez s1, 230b
-	addi a0, s0, 0
-	addi a1, zero, 992
-	addi a2, zero, 992
-	addi a3, zero, 1760
-	call {vg_p256_mul_mod_p}
-	addi s1, zero, 4
-231:
-	addi s1, s1, -1
-	addi a0, s0, 0
-	addi a1, zero, 992
-	addi a2, zero, 992
-	addi a3, zero, 992
-	call {vg_p256_mul_mod_p}
-	bnez s1, 231b
 	addi a0, s0, 0
 	addi a1, zero, 992
 	addi a2, zero, 992

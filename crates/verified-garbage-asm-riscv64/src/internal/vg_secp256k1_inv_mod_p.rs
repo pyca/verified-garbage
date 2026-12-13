@@ -458,23 +458,19 @@ call {vg_secp256k1_mul_mod_p}
 bnez s1, 260b
 .base64 "IoWTBQA+EwYAPpMGAGI="
 call {vg_secp256k1_mul_mod_p}
-.base64 "oUQ="
+.base64 "twRqAKEE"
+call {vg_secp256k1_sqmul_mod_p}
+.base64 "iUQ="
 261:
 .base64 "/RQihZMFAD4TBgA+kwYAPg=="
 call {vg_secp256k1_mul_mod_p}
 bnez s1, 261b
-.base64 "IoWTBQA+EwYAPpMGAGo="
-call {vg_secp256k1_mul_mod_p}
-.base64 "iUQ="
-262:
-.base64 "/RQihZMFAD4TBgA+kwYAPg=="
-call {vg_secp256k1_mul_mod_p}
-bnez s1, 262b
 .base64 "IoWTBQA+EwYAPpMGAGA="
 call {vg_secp256k1_mul_mod_p}
 .base64 "gzAEXoKA"
 .p2align 6
 .option pop"#,
         vg_secp256k1_mul_mod_p = sym crate::ec_secp256k1::vg_secp256k1_mul_mod_p::vg_secp256k1_mul_mod_p,
+        vg_secp256k1_sqmul_mod_p = sym crate::ec_secp256k1::vg_secp256k1_sqmul_mod_p::vg_secp256k1_sqmul_mod_p,
     )
 }

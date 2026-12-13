@@ -467,7 +467,10 @@ vg_p192_inv_mod_n:
 	addi a2, zero, 992
 	addi a3, zero, 1536
 	call {vg_p192_mul_mod_n}
-	addi s1, zero, 9
+	lui s1, 1728
+	addi s1, s1, 9
+	call {vg_p192_sqmul_mod_n}
+	addi s1, zero, 1
 229:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -479,9 +482,15 @@ vg_p192_inv_mod_n:
 	addi a0, s0, 0
 	addi a1, zero, 992
 	addi a2, zero, 992
-	addi a3, zero, 1728
+	addi a3, zero, 1536
 	call {vg_p192_mul_mod_n}
-	addi s1, zero, 1
+	lui s1, 1600
+	addi s1, s1, 7
+	call {vg_p192_sqmul_mod_n}
+	lui s1, 1728
+	addi s1, s1, 7
+	call {vg_p192_sqmul_mod_n}
+	addi s1, zero, 5
 230:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -493,9 +502,9 @@ vg_p192_inv_mod_n:
 	addi a0, s0, 0
 	addi a1, zero, 992
 	addi a2, zero, 992
-	addi a3, zero, 1536
+	addi a3, zero, 1760
 	call {vg_p192_mul_mod_n}
-	addi s1, zero, 7
+	addi s1, zero, 6
 231:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -507,9 +516,9 @@ vg_p192_inv_mod_n:
 	addi a0, s0, 0
 	addi a1, zero, 992
 	addi a2, zero, 992
-	addi a3, zero, 1600
+	addi a3, zero, 1664
 	call {vg_p192_mul_mod_n}
-	addi s1, zero, 7
+	addi s1, zero, 4
 232:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -521,9 +530,12 @@ vg_p192_inv_mod_n:
 	addi a0, s0, 0
 	addi a1, zero, 992
 	addi a2, zero, 992
-	addi a3, zero, 1728
+	addi a3, zero, 1696
 	call {vg_p192_mul_mod_n}
-	addi s1, zero, 5
+	lui s1, 1728
+	addi s1, s1, 7
+	call {vg_p192_sqmul_mod_n}
+	addi s1, zero, 3
 233:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -535,7 +547,7 @@ vg_p192_inv_mod_n:
 	addi a0, s0, 0
 	addi a1, zero, 992
 	addi a2, zero, 992
-	addi a3, zero, 1760
+	addi a3, zero, 1600
 	call {vg_p192_mul_mod_n}
 	addi s1, zero, 6
 234:
@@ -549,9 +561,9 @@ vg_p192_inv_mod_n:
 	addi a0, s0, 0
 	addi a1, zero, 992
 	addi a2, zero, 992
-	addi a3, zero, 1664
+	addi a3, zero, 1728
 	call {vg_p192_mul_mod_n}
-	addi s1, zero, 4
+	addi s1, zero, 3
 235:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -563,9 +575,9 @@ vg_p192_inv_mod_n:
 	addi a0, s0, 0
 	addi a1, zero, 992
 	addi a2, zero, 992
-	addi a3, zero, 1696
+	addi a3, zero, 1536
 	call {vg_p192_mul_mod_n}
-	addi s1, zero, 7
+	addi s1, zero, 6
 236:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -577,9 +589,12 @@ vg_p192_inv_mod_n:
 	addi a0, s0, 0
 	addi a1, zero, 992
 	addi a2, zero, 992
-	addi a3, zero, 1728
+	addi a3, zero, 1600
 	call {vg_p192_mul_mod_n}
-	addi s1, zero, 3
+	lui s1, 1696
+	addi s1, s1, 9
+	call {vg_p192_sqmul_mod_n}
+	addi s1, zero, 2
 237:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -588,76 +603,6 @@ vg_p192_inv_mod_n:
 	addi a3, zero, 992
 	call {vg_p192_mul_mod_n}
 	bnez s1, 237b
-	addi a0, s0, 0
-	addi a1, zero, 992
-	addi a2, zero, 992
-	addi a3, zero, 1600
-	call {vg_p192_mul_mod_n}
-	addi s1, zero, 6
-238:
-	addi s1, s1, -1
-	addi a0, s0, 0
-	addi a1, zero, 992
-	addi a2, zero, 992
-	addi a3, zero, 992
-	call {vg_p192_mul_mod_n}
-	bnez s1, 238b
-	addi a0, s0, 0
-	addi a1, zero, 992
-	addi a2, zero, 992
-	addi a3, zero, 1728
-	call {vg_p192_mul_mod_n}
-	addi s1, zero, 3
-239:
-	addi s1, s1, -1
-	addi a0, s0, 0
-	addi a1, zero, 992
-	addi a2, zero, 992
-	addi a3, zero, 992
-	call {vg_p192_mul_mod_n}
-	bnez s1, 239b
-	addi a0, s0, 0
-	addi a1, zero, 992
-	addi a2, zero, 992
-	addi a3, zero, 1536
-	call {vg_p192_mul_mod_n}
-	addi s1, zero, 6
-240:
-	addi s1, s1, -1
-	addi a0, s0, 0
-	addi a1, zero, 992
-	addi a2, zero, 992
-	addi a3, zero, 992
-	call {vg_p192_mul_mod_n}
-	bnez s1, 240b
-	addi a0, s0, 0
-	addi a1, zero, 992
-	addi a2, zero, 992
-	addi a3, zero, 1600
-	call {vg_p192_mul_mod_n}
-	addi s1, zero, 9
-241:
-	addi s1, s1, -1
-	addi a0, s0, 0
-	addi a1, zero, 992
-	addi a2, zero, 992
-	addi a3, zero, 992
-	call {vg_p192_mul_mod_n}
-	bnez s1, 241b
-	addi a0, s0, 0
-	addi a1, zero, 992
-	addi a2, zero, 992
-	addi a3, zero, 1696
-	call {vg_p192_mul_mod_n}
-	addi s1, zero, 2
-242:
-	addi s1, s1, -1
-	addi a0, s0, 0
-	addi a1, zero, 992
-	addi a2, zero, 992
-	addi a3, zero, 992
-	call {vg_p192_mul_mod_n}
-	bnez s1, 242b
 	addi a0, s0, 0
 	addi a1, zero, 992
 	addi a2, zero, 992

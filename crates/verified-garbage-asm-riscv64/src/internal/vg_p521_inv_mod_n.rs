@@ -500,352 +500,293 @@ call {vg_p521_mul_mod_n}
 bnez s1, 266b
 .base64 "IoWTBfB/k4WVBhMG8H8TBpYGkwbwf5OGllc="
 call {vg_p521_mul_mod_n}
-.base64 "oUQ="
+.base64 "twTuAKEE"
+call {vg_p521_sqmul_mod_n}
+.base64 "t4TyAKEE"
+call {vg_p521_sqmul_mod_n}
+.base64 "t4TgAKEE"
+call {vg_p521_sqmul_mod_n}
+.base64 "lUQ="
 267:
 .base64 "/RQihZMF8H+ThZUGEwbwfxMGlgaTBvB/k4aWBg=="
 call {vg_p521_mul_mod_n}
 bnez s1, 267b
-.base64 "IoWTBfB/k4WVBhMG8H8TBpYGkwbwf5OGFm4="
+.base64 "IoWTBfB/k4WVBhMG8H8TBpYGkwbwf5OGlnI="
 call {vg_p521_mul_mod_n}
-.base64 "oUQ="
+.base64 "iUQ="
 268:
 .base64 "/RQihZMF8H+ThZUGEwbwfxMGlgaTBvB/k4aWBg=="
 call {vg_p521_mul_mod_n}
 bnez s1, 268b
-.base64 "IoWTBfB/k4WVBhMG8H8TBpYGkwbwf5OGlnI="
+.base64 "IoWTBfB/k4WVBhMG8H8TBpYGkwbwf5OGllc="
 call {vg_p521_mul_mod_n}
-.base64 "oUQ="
+.base64 "mUQ="
 269:
 .base64 "/RQihZMF8H+ThZUGEwbwfxMGlgaTBvB/k4aWBg=="
 call {vg_p521_mul_mod_n}
 bnez s1, 269b
-.base64 "IoWTBfB/k4WVBhMG8H8TBpYGkwbwf5OGlmA="
+.base64 "IoWTBfB/k4WVBhMG8H8TBpYGkwbwf5OGlmk="
 call {vg_p521_mul_mod_n}
-.base64 "lUQ="
+.base64 "jUQ="
 270:
 .base64 "/RQihZMF8H+ThZUGEwbwfxMGlgaTBvB/k4aWBg=="
 call {vg_p521_mul_mod_n}
 bnez s1, 270b
-.base64 "IoWTBfB/k4WVBhMG8H8TBpYGkwbwf5OGlnI="
+.base64 "IoWTBfB/k4WVBhMG8H8TBpYGkwbwf5OGlmA="
 call {vg_p521_mul_mod_n}
-.base64 "iUQ="
+.base64 "mUQ="
 271:
 .base64 "/RQihZMF8H+ThZUGEwbwfxMGlgaTBvB/k4aWBg=="
 call {vg_p521_mul_mod_n}
 bnez s1, 271b
-.base64 "IoWTBfB/k4WVBhMG8H8TBpYGkwbwf5OGllc="
+.base64 "IoWTBfB/k4WVBhMG8H8TBpYGkwbwf5OGlmk="
 call {vg_p521_mul_mod_n}
 .base64 "mUQ="
 272:
 .base64 "/RQihZMF8H+ThZUGEwbwfxMGlgaTBvB/k4aWBg=="
 call {vg_p521_mul_mod_n}
 bnez s1, 272b
-.base64 "IoWTBfB/k4WVBhMG8H8TBpYGkwbwf5OGlmk="
+.base64 "IoWTBfB/k4WVBhMG8H8TBpYGkwbwf5OGFm4="
 call {vg_p521_mul_mod_n}
-.base64 "jUQ="
+.base64 "lUQ="
 273:
 .base64 "/RQihZMF8H+ThZUGEwbwfxMGlgaTBvB/k4aWBg=="
 call {vg_p521_mul_mod_n}
 bnez s1, 273b
-.base64 "IoWTBfB/k4WVBhMG8H8TBpYGkwbwf5OGlmA="
+.base64 "IoWTBfB/k4WVBhMG8H8TBpYGkwbwf5OGFm4="
 call {vg_p521_mul_mod_n}
-.base64 "mUQ="
+.base64 "kUQ="
 274:
 .base64 "/RQihZMF8H+ThZUGEwbwfxMGlgaTBvB/k4aWBg=="
 call {vg_p521_mul_mod_n}
 bnez s1, 274b
-.base64 "IoWTBfB/k4WVBhMG8H8TBpYGkwbwf5OGlmk="
+.base64 "IoWTBfB/k4WVBhMG8H8TBpYGkwbwf5OGlnI="
 call {vg_p521_mul_mod_n}
-.base64 "mUQ="
+.base64 "kUQ="
 275:
 .base64 "/RQihZMF8H+ThZUGEwbwfxMGlgaTBvB/k4aWBg=="
 call {vg_p521_mul_mod_n}
 bnez s1, 275b
-.base64 "IoWTBfB/k4WVBhMG8H8TBpYGkwbwf5OGFm4="
+.base64 "IoWTBfB/k4WVBhMG8H8TBpYGkwbwf5OGlnI="
 call {vg_p521_mul_mod_n}
-.base64 "lUQ="
+.base64 "kUQ="
 276:
 .base64 "/RQihZMF8H+ThZUGEwbwfxMGlgaTBvB/k4aWBg=="
 call {vg_p521_mul_mod_n}
 bnez s1, 276b
-.base64 "IoWTBfB/k4WVBhMG8H8TBpYGkwbwf5OGFm4="
+.base64 "IoWTBfB/k4WVBhMG8H8TBpYGkwbwf5OGllc="
 call {vg_p521_mul_mod_n}
-.base64 "kUQ="
+.base64 "twTcALEE"
+call {vg_p521_sqmul_mod_n}
+.base64 "jUQ="
 277:
 .base64 "/RQihZMF8H+ThZUGEwbwfxMGlgaTBvB/k4aWBg=="
 call {vg_p521_mul_mod_n}
 bnez s1, 277b
-.base64 "IoWTBfB/k4WVBhMG8H8TBpYGkwbwf5OGlnI="
+.base64 "IoWTBfB/k4WVBhMG8H8TBpYGkwbwf5OGFlM="
 call {vg_p521_mul_mod_n}
+.base64 "t4TyAJ0E"
+call {vg_p521_sqmul_mod_n}
 .base64 "kUQ="
 278:
 .base64 "/RQihZMF8H+ThZUGEwbwfxMGlgaTBvB/k4aWBg=="
 call {vg_p521_mul_mod_n}
 bnez s1, 278b
-.base64 "IoWTBfB/k4WVBhMG8H8TBpYGkwbwf5OGlnI="
+.base64 "IoWTBfB/k4WVBhMG8H8TBpYGkwbwf5OGlmA="
 call {vg_p521_mul_mod_n}
-.base64 "kUQ="
+.base64 "twTlAKEE"
+call {vg_p521_sqmul_mod_n}
+.base64 "jUQ="
 279:
 .base64 "/RQihZMF8H+ThZUGEwbwfxMGlgaTBvB/k4aWBg=="
 call {vg_p521_mul_mod_n}
 bnez s1, 279b
-.base64 "IoWTBfB/k4WVBhMG8H8TBpYGkwbwf5OGllc="
+.base64 "IoWTBfB/k4WVBhMG8H8TBpYGkwbwf5OGFlw="
 call {vg_p521_mul_mod_n}
-.base64 "sUQ="
+.base64 "mUQ="
 280:
 .base64 "/RQihZMF8H+ThZUGEwbwfxMGlgaTBvB/k4aWBg=="
 call {vg_p521_mul_mod_n}
 bnez s1, 280b
-.base64 "IoWTBfB/k4WVBhMG8H8TBpYGkwbwf5OGFlw="
+.base64 "IoWTBfB/k4WVBhMG8H8TBpYGkwbwf5OGlmk="
 call {vg_p521_mul_mod_n}
 .base64 "jUQ="
 281:
 .base64 "/RQihZMF8H+ThZUGEwbwfxMGlgaTBvB/k4aWBg=="
 call {vg_p521_mul_mod_n}
 bnez s1, 281b
-.base64 "IoWTBfB/k4WVBhMG8H8TBpYGkwbwf5OGFlM="
+.base64 "IoWTBfB/k4WVBhMG8H8TBpYGkwbwf5OGFlw="
 call {vg_p521_mul_mod_n}
-.base64 "nUQ="
+.base64 "t4TgAKUE"
+call {vg_p521_sqmul_mod_n}
+.base64 "kUQ="
 282:
 .base64 "/RQihZMF8H+ThZUGEwbwfxMGlgaTBvB/k4aWBg=="
 call {vg_p521_mul_mod_n}
 bnez s1, 282b
-.base64 "IoWTBfB/k4WVBhMG8H8TBpYGkwbwf5OGlnI="
+.base64 "IoWTBfB/k4WVBhMG8H8TBpYGkwbwf5OGlmA="
 call {vg_p521_mul_mod_n}
-.base64 "kUQ="
+.base64 "lUQ="
 283:
 .base64 "/RQihZMF8H+ThZUGEwbwfxMGlgaTBvB/k4aWBg=="
 call {vg_p521_mul_mod_n}
 bnez s1, 283b
-.base64 "IoWTBfB/k4WVBhMG8H8TBpYGkwbwf5OGlmA="
+.base64 "IoWTBfB/k4WVBhMG8H8TBpYGkwbwf5OGFm4="
 call {vg_p521_mul_mod_n}
-.base64 "oUQ="
+.base64 "kUQ="
 284:
 .base64 "/RQihZMF8H+ThZUGEwbwfxMGlgaTBvB/k4aWBg=="
 call {vg_p521_mul_mod_n}
 bnez s1, 284b
-.base64 "IoWTBfB/k4WVBhMG8H8TBpYGkwbwf5OGFmU="
+.base64 "IoWTBfB/k4WVBhMG8H8TBpYGkwbwf5OGlmA="
 call {vg_p521_mul_mod_n}
-.base64 "jUQ="
+.base64 "mUQ="
 285:
 .base64 "/RQihZMF8H+ThZUGEwbwfxMGlgaTBvB/k4aWBg=="
 call {vg_p521_mul_mod_n}
 bnez s1, 285b
-.base64 "IoWTBfB/k4WVBhMG8H8TBpYGkwbwf5OGFlw="
+.base64 "IoWTBfB/k4WVBhMG8H8TBpYGkwbwf5OGFmU="
 call {vg_p521_mul_mod_n}
-.base64 "mUQ="
+.base64 "kUQ="
 286:
 .base64 "/RQihZMF8H+ThZUGEwbwfxMGlgaTBvB/k4aWBg=="
 call {vg_p521_mul_mod_n}
 bnez s1, 286b
 .base64 "IoWTBfB/k4WVBhMG8H8TBpYGkwbwf5OGlmk="
 call {vg_p521_mul_mod_n}
-.base64 "jUQ="
+.base64 "hUQ="
 287:
 .base64 "/RQihZMF8H+ThZUGEwbwfxMGlgaTBvB/k4aWBg=="
 call {vg_p521_mul_mod_n}
 bnez s1, 287b
-.base64 "IoWTBfB/k4WVBhMG8H8TBpYGkwbwf5OGFlw="
+.base64 "IoWTBfB/k4WVBhMG8H8TBpYGkwbwf5OGFlM="
 call {vg_p521_mul_mod_n}
-.base64 "pUQ="
+.base64 "kUQ="
 288:
 .base64 "/RQihZMF8H+ThZUGEwbwfxMGlgaTBvB/k4aWBg=="
 call {vg_p521_mul_mod_n}
 bnez s1, 288b
-.base64 "IoWTBfB/k4WVBhMG8H8TBpYGkwbwf5OGlmA="
+.base64 "IoWTBfB/k4WVBhMG8H8TBpYGkwbwf5OGFlM="
 call {vg_p521_mul_mod_n}
+.base64 "twTlAJ0E"
+call {vg_p521_sqmul_mod_n}
 .base64 "kUQ="
 289:
 .base64 "/RQihZMF8H+ThZUGEwbwfxMGlgaTBvB/k4aWBg=="
 call {vg_p521_mul_mod_n}
 bnez s1, 289b
-.base64 "IoWTBfB/k4WVBhMG8H8TBpYGkwbwf5OGlmA="
+.base64 "IoWTBfB/k4WVBhMG8H8TBpYGkwbwf5OGFmU="
 call {vg_p521_mul_mod_n}
-.base64 "lUQ="
+.base64 "iUQ="
 290:
 .base64 "/RQihZMF8H+ThZUGEwbwfxMGlgaTBvB/k4aWBg=="
 call {vg_p521_mul_mod_n}
 bnez s1, 290b
-.base64 "IoWTBfB/k4WVBhMG8H8TBpYGkwbwf5OGFm4="
+.base64 "IoWTBfB/k4WVBhMG8H8TBpYGkwbwf5OGllc="
 call {vg_p521_mul_mod_n}
 .base64 "kUQ="
 291:
 .base64 "/RQihZMF8H+ThZUGEwbwfxMGlgaTBvB/k4aWBg=="
 call {vg_p521_mul_mod_n}
 bnez s1, 291b
-.base64 "IoWTBfB/k4WVBhMG8H8TBpYGkwbwf5OGlmA="
+.base64 "IoWTBfB/k4WVBhMG8H8TBpYGkwbwf5OGFlM="
 call {vg_p521_mul_mod_n}
-.base64 "mUQ="
+.base64 "t4TyAJ0E"
+call {vg_p521_sqmul_mod_n}
+.base64 "lUQ="
 292:
 .base64 "/RQihZMF8H+ThZUGEwbwfxMGlgaTBvB/k4aWBg=="
 call {vg_p521_mul_mod_n}
 bnez s1, 292b
-.base64 "IoWTBfB/k4WVBhMG8H8TBpYGkwbwf5OGFmU="
+.base64 "IoWTBfB/k4WVBhMG8H8TBpYGkwbwf5OGlmk="
 call {vg_p521_mul_mod_n}
-.base64 "kUQ="
+.base64 "jUQ="
 293:
 .base64 "/RQihZMF8H+ThZUGEwbwfxMGlgaTBvB/k4aWBg=="
 call {vg_p521_mul_mod_n}
 bnez s1, 293b
-.base64 "IoWTBfB/k4WVBhMG8H8TBpYGkwbwf5OGlmk="
+.base64 "IoWTBfB/k4WVBhMG8H8TBpYGkwbwf5OGFlw="
 call {vg_p521_mul_mod_n}
-.base64 "hUQ="
+.base64 "kUQ="
 294:
 .base64 "/RQihZMF8H+ThZUGEwbwfxMGlgaTBvB/k4aWBg=="
 call {vg_p521_mul_mod_n}
 bnez s1, 294b
-.base64 "IoWTBfB/k4WVBhMG8H8TBpYGkwbwf5OGFlM="
+.base64 "IoWTBfB/k4WVBhMG8H8TBpYGkwbwf5OGlmA="
 call {vg_p521_mul_mod_n}
-.base64 "kUQ="
+.base64 "lUQ="
 295:
 .base64 "/RQihZMF8H+ThZUGEwbwfxMGlgaTBvB/k4aWBg=="
 call {vg_p521_mul_mod_n}
 bnez s1, 295b
-.base64 "IoWTBfB/k4WVBhMG8H8TBpYGkwbwf5OGFlM="
+.base64 "IoWTBfB/k4WVBhMG8H8TBpYGkwbwf5OGFm4="
 call {vg_p521_mul_mod_n}
-.base64 "nUQ="
+.base64 "kUQ="
 296:
 .base64 "/RQihZMF8H+ThZUGEwbwfxMGlgaTBvB/k4aWBg=="
 call {vg_p521_mul_mod_n}
 bnez s1, 296b
-.base64 "IoWTBfB/k4WVBhMG8H8TBpYGkwbwf5OGFmU="
+.base64 "IoWTBfB/k4WVBhMG8H8TBpYGkwbwf5OGlmk="
 call {vg_p521_mul_mod_n}
-.base64 "kUQ="
+.base64 "jUQ="
 297:
 .base64 "/RQihZMF8H+ThZUGEwbwfxMGlgaTBvB/k4aWBg=="
 call {vg_p521_mul_mod_n}
 bnez s1, 297b
-.base64 "IoWTBfB/k4WVBhMG8H8TBpYGkwbwf5OGFmU="
+.base64 "IoWTBfB/k4WVBhMG8H8TBpYGkwbwf5OGlmA="
 call {vg_p521_mul_mod_n}
-.base64 "iUQ="
+.base64 "lUQ="
 298:
 .base64 "/RQihZMF8H+ThZUGEwbwfxMGlgaTBvB/k4aWBg=="
 call {vg_p521_mul_mod_n}
 bnez s1, 298b
-.base64 "IoWTBfB/k4WVBhMG8H8TBpYGkwbwf5OGllc="
+.base64 "IoWTBfB/k4WVBhMG8H8TBpYGkwbwf5OGFm4="
 call {vg_p521_mul_mod_n}
-.base64 "kUQ="
+.base64 "iUQ="
 299:
 .base64 "/RQihZMF8H+ThZUGEwbwfxMGlgaTBvB/k4aWBg=="
 call {vg_p521_mul_mod_n}
 bnez s1, 299b
-.base64 "IoWTBfB/k4WVBhMG8H8TBpYGkwbwf5OGFlM="
+.base64 "IoWTBfB/k4WVBhMG8H8TBpYGkwbwf5OGllc="
 call {vg_p521_mul_mod_n}
-.base64 "nUQ="
+.base64 "t4TyAJ0E"
+call {vg_p521_sqmul_mod_n}
+.base64 "lUQ="
 2100:
 .base64 "/RQihZMF8H+ThZUGEwbwfxMGlgaTBvB/k4aWBg=="
 call {vg_p521_mul_mod_n}
 bnez s1, 2100b
-.base64 "IoWTBfB/k4WVBhMG8H8TBpYGkwbwf5OGlnI="
+.base64 "IoWTBfB/k4WVBhMG8H8TBpYGkwbwf5OGFmU="
 call {vg_p521_mul_mod_n}
-.base64 "lUQ="
+.base64 "twTlAJ0E"
+call {vg_p521_sqmul_mod_n}
+.base64 "iUQ="
 2101:
 .base64 "/RQihZMF8H+ThZUGEwbwfxMGlgaTBvB/k4aWBg=="
 call {vg_p521_mul_mod_n}
 bnez s1, 2101b
-.base64 "IoWTBfB/k4WVBhMG8H8TBpYGkwbwf5OGlmk="
+.base64 "IoWTBfB/k4WVBhMG8H8TBpYGkwbwf5OGllc="
 call {vg_p521_mul_mod_n}
-.base64 "jUQ="
+.base64 "mUQ="
 2102:
 .base64 "/RQihZMF8H+ThZUGEwbwfxMGlgaTBvB/k4aWBg=="
 call {vg_p521_mul_mod_n}
 bnez s1, 2102b
-.base64 "IoWTBfB/k4WVBhMG8H8TBpYGkwbwf5OGFlw="
+.base64 "IoWTBfB/k4WVBhMG8H8TBpYGkwbwf5OGllc="
 call {vg_p521_mul_mod_n}
-.base64 "kUQ="
+.base64 "jUQ="
 2103:
 .base64 "/RQihZMF8H+ThZUGEwbwfxMGlgaTBvB/k4aWBg=="
 call {vg_p521_mul_mod_n}
 bnez s1, 2103b
-.base64 "IoWTBfB/k4WVBhMG8H8TBpYGkwbwf5OGlmA="
-call {vg_p521_mul_mod_n}
-.base64 "lUQ="
-2104:
-.base64 "/RQihZMF8H+ThZUGEwbwfxMGlgaTBvB/k4aWBg=="
-call {vg_p521_mul_mod_n}
-bnez s1, 2104b
-.base64 "IoWTBfB/k4WVBhMG8H8TBpYGkwbwf5OGFm4="
-call {vg_p521_mul_mod_n}
-.base64 "kUQ="
-2105:
-.base64 "/RQihZMF8H+ThZUGEwbwfxMGlgaTBvB/k4aWBg=="
-call {vg_p521_mul_mod_n}
-bnez s1, 2105b
-.base64 "IoWTBfB/k4WVBhMG8H8TBpYGkwbwf5OGlmk="
-call {vg_p521_mul_mod_n}
-.base64 "jUQ="
-2106:
-.base64 "/RQihZMF8H+ThZUGEwbwfxMGlgaTBvB/k4aWBg=="
-call {vg_p521_mul_mod_n}
-bnez s1, 2106b
-.base64 "IoWTBfB/k4WVBhMG8H8TBpYGkwbwf5OGlmA="
-call {vg_p521_mul_mod_n}
-.base64 "lUQ="
-2107:
-.base64 "/RQihZMF8H+ThZUGEwbwfxMGlgaTBvB/k4aWBg=="
-call {vg_p521_mul_mod_n}
-bnez s1, 2107b
-.base64 "IoWTBfB/k4WVBhMG8H8TBpYGkwbwf5OGFm4="
-call {vg_p521_mul_mod_n}
-.base64 "iUQ="
-2108:
-.base64 "/RQihZMF8H+ThZUGEwbwfxMGlgaTBvB/k4aWBg=="
-call {vg_p521_mul_mod_n}
-bnez s1, 2108b
-.base64 "IoWTBfB/k4WVBhMG8H8TBpYGkwbwf5OGllc="
-call {vg_p521_mul_mod_n}
-.base64 "nUQ="
-2109:
-.base64 "/RQihZMF8H+ThZUGEwbwfxMGlgaTBvB/k4aWBg=="
-call {vg_p521_mul_mod_n}
-bnez s1, 2109b
-.base64 "IoWTBfB/k4WVBhMG8H8TBpYGkwbwf5OGlnI="
-call {vg_p521_mul_mod_n}
-.base64 "lUQ="
-2110:
-.base64 "/RQihZMF8H+ThZUGEwbwfxMGlgaTBvB/k4aWBg=="
-call {vg_p521_mul_mod_n}
-bnez s1, 2110b
-.base64 "IoWTBfB/k4WVBhMG8H8TBpYGkwbwf5OGFmU="
-call {vg_p521_mul_mod_n}
-.base64 "nUQ="
-2111:
-.base64 "/RQihZMF8H+ThZUGEwbwfxMGlgaTBvB/k4aWBg=="
-call {vg_p521_mul_mod_n}
-bnez s1, 2111b
-.base64 "IoWTBfB/k4WVBhMG8H8TBpYGkwbwf5OGFmU="
-call {vg_p521_mul_mod_n}
-.base64 "iUQ="
-2112:
-.base64 "/RQihZMF8H+ThZUGEwbwfxMGlgaTBvB/k4aWBg=="
-call {vg_p521_mul_mod_n}
-bnez s1, 2112b
-.base64 "IoWTBfB/k4WVBhMG8H8TBpYGkwbwf5OGllc="
-call {vg_p521_mul_mod_n}
-.base64 "mUQ="
-2113:
-.base64 "/RQihZMF8H+ThZUGEwbwfxMGlgaTBvB/k4aWBg=="
-call {vg_p521_mul_mod_n}
-bnez s1, 2113b
-.base64 "IoWTBfB/k4WVBhMG8H8TBpYGkwbwf5OGllc="
-call {vg_p521_mul_mod_n}
-.base64 "jUQ="
-2114:
-.base64 "/RQihZMF8H+ThZUGEwbwfxMGlgaTBvB/k4aWBg=="
-call {vg_p521_mul_mod_n}
-bnez s1, 2114b
 .base64 "IoWTBfB/k4WVBhMG8H8TBpYGkwbwf5OGFlM="
 call {vg_p521_mul_mod_n}
-.base64 "qUQ="
-2115:
-.base64 "/RQihZMF8H+ThZUGEwbwfxMGlgaTBvB/k4aWBg=="
-call {vg_p521_mul_mod_n}
-bnez s1, 2115b
-.base64 "IoWTBfB/k4WVBhMG8H8TBpYGkwbwf5OGlmA="
-call {vg_p521_mul_mod_n}
+.base64 "t4TgAKkE"
+call {vg_p521_sqmul_mod_n}
 .base64 "kwD0f4OwkE6CgA=="
 .p2align 6
 .option pop"#,
         vg_p521_mul_mod_n = sym crate::ecdsa_p521::vg_p521_mul_mod_n::vg_p521_mul_mod_n,
+        vg_p521_sqmul_mod_n = sym crate::ecdsa_p521::vg_p521_sqmul_mod_n::vg_p521_sqmul_mod_n,
     )
 }

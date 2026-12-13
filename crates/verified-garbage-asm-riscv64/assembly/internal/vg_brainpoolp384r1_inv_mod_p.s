@@ -143,7 +143,10 @@ vg_brainpoolp384r1_inv_mod_p:
 	addi a3, zero, 2047
 	addi a3, a3, 417
 	call {vg_brainpoolp384r1_mul_mod_p}
-	addi s1, zero, 7
+	lui s1, 2608
+	addi s1, s1, 7
+	call {vg_brainpoolp384r1_sqmul_mod_p}
+	addi s1, zero, 2
 23:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -156,8 +159,11 @@ vg_brainpoolp384r1_inv_mod_p:
 	addi a1, zero, 1456
 	addi a2, zero, 1456
 	addi a3, zero, 2047
-	addi a3, a3, 561
+	addi a3, a3, 225
 	call {vg_brainpoolp384r1_mul_mod_p}
+	lui s1, 2368
+	addi s1, s1, 8
+	call {vg_brainpoolp384r1_sqmul_mod_p}
 	addi s1, zero, 2
 24:
 	addi s1, s1, -1
@@ -173,7 +179,7 @@ vg_brainpoolp384r1_inv_mod_p:
 	addi a3, zero, 2047
 	addi a3, a3, 225
 	call {vg_brainpoolp384r1_mul_mod_p}
-	addi s1, zero, 8
+	addi s1, zero, 5
 25:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -186,9 +192,9 @@ vg_brainpoolp384r1_inv_mod_p:
 	addi a1, zero, 1456
 	addi a2, zero, 1456
 	addi a3, zero, 2047
-	addi a3, a3, 321
+	addi a3, a3, 273
 	call {vg_brainpoolp384r1_mul_mod_p}
-	addi s1, zero, 2
+	addi s1, zero, 5
 26:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -201,9 +207,12 @@ vg_brainpoolp384r1_inv_mod_p:
 	addi a1, zero, 1456
 	addi a2, zero, 1456
 	addi a3, zero, 2047
-	addi a3, a3, 225
+	addi a3, a3, 369
 	call {vg_brainpoolp384r1_mul_mod_p}
-	addi s1, zero, 5
+	lui s1, 2560
+	addi s1, s1, 8
+	call {vg_brainpoolp384r1_sqmul_mod_p}
+	addi s1, zero, 3
 27:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -216,7 +225,7 @@ vg_brainpoolp384r1_inv_mod_p:
 	addi a1, zero, 1456
 	addi a2, zero, 1456
 	addi a3, zero, 2047
-	addi a3, a3, 273
+	addi a3, a3, 321
 	call {vg_brainpoolp384r1_mul_mod_p}
 	addi s1, zero, 5
 28:
@@ -231,9 +240,12 @@ vg_brainpoolp384r1_inv_mod_p:
 	addi a1, zero, 1456
 	addi a2, zero, 1456
 	addi a3, zero, 2047
-	addi a3, a3, 369
+	addi a3, a3, 321
 	call {vg_brainpoolp384r1_mul_mod_p}
-	addi s1, zero, 8
+	lui s1, 2608
+	addi s1, s1, 11
+	call {vg_brainpoolp384r1_sqmul_mod_p}
+	addi s1, zero, 5
 29:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -246,7 +258,7 @@ vg_brainpoolp384r1_inv_mod_p:
 	addi a1, zero, 1456
 	addi a2, zero, 1456
 	addi a3, zero, 2047
-	addi a3, a3, 513
+	addi a3, a3, 465
 	call {vg_brainpoolp384r1_mul_mod_p}
 	addi s1, zero, 3
 210:
@@ -276,9 +288,9 @@ vg_brainpoolp384r1_inv_mod_p:
 	addi a1, zero, 1456
 	addi a2, zero, 1456
 	addi a3, zero, 2047
-	addi a3, a3, 321
+	addi a3, a3, 513
 	call {vg_brainpoolp384r1_mul_mod_p}
-	addi s1, zero, 11
+	addi s1, zero, 3
 212:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -291,7 +303,7 @@ vg_brainpoolp384r1_inv_mod_p:
 	addi a1, zero, 1456
 	addi a2, zero, 1456
 	addi a3, zero, 2047
-	addi a3, a3, 561
+	addi a3, a3, 369
 	call {vg_brainpoolp384r1_mul_mod_p}
 	addi s1, zero, 5
 213:
@@ -306,9 +318,9 @@ vg_brainpoolp384r1_inv_mod_p:
 	addi a1, zero, 1456
 	addi a2, zero, 1456
 	addi a3, zero, 2047
-	addi a3, a3, 465
+	addi a3, a3, 561
 	call {vg_brainpoolp384r1_mul_mod_p}
-	addi s1, zero, 3
+	addi s1, zero, 2
 214:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -321,7 +333,7 @@ vg_brainpoolp384r1_inv_mod_p:
 	addi a1, zero, 1456
 	addi a2, zero, 1456
 	addi a3, zero, 2047
-	addi a3, a3, 321
+	addi a3, a3, 273
 	call {vg_brainpoolp384r1_mul_mod_p}
 	addi s1, zero, 5
 215:
@@ -336,9 +348,12 @@ vg_brainpoolp384r1_inv_mod_p:
 	addi a1, zero, 1456
 	addi a2, zero, 1456
 	addi a3, zero, 2047
-	addi a3, a3, 513
+	addi a3, a3, 321
 	call {vg_brainpoolp384r1_mul_mod_p}
-	addi s1, zero, 3
+	lui s1, 2416
+	addi s1, s1, 7
+	call {vg_brainpoolp384r1_sqmul_mod_p}
+	addi s1, zero, 4
 216:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -351,9 +366,9 @@ vg_brainpoolp384r1_inv_mod_p:
 	addi a1, zero, 1456
 	addi a2, zero, 1456
 	addi a3, zero, 2047
-	addi a3, a3, 369
+	addi a3, a3, 273
 	call {vg_brainpoolp384r1_mul_mod_p}
-	addi s1, zero, 5
+	addi s1, zero, 3
 217:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -366,9 +381,12 @@ vg_brainpoolp384r1_inv_mod_p:
 	addi a1, zero, 1456
 	addi a2, zero, 1456
 	addi a3, zero, 2047
-	addi a3, a3, 561
+	addi a3, a3, 225
 	call {vg_brainpoolp384r1_mul_mod_p}
-	addi s1, zero, 2
+	lui s1, 2416
+	addi s1, s1, 8
+	call {vg_brainpoolp384r1_sqmul_mod_p}
+	addi s1, zero, 5
 218:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -381,9 +399,9 @@ vg_brainpoolp384r1_inv_mod_p:
 	addi a1, zero, 1456
 	addi a2, zero, 1456
 	addi a3, zero, 2047
-	addi a3, a3, 273
+	addi a3, a3, 561
 	call {vg_brainpoolp384r1_mul_mod_p}
-	addi s1, zero, 5
+	addi s1, zero, 1
 219:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -396,9 +414,9 @@ vg_brainpoolp384r1_inv_mod_p:
 	addi a1, zero, 1456
 	addi a2, zero, 1456
 	addi a3, zero, 2047
-	addi a3, a3, 321
+	addi a3, a3, 225
 	call {vg_brainpoolp384r1_mul_mod_p}
-	addi s1, zero, 7
+	addi s1, zero, 6
 220:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -411,9 +429,9 @@ vg_brainpoolp384r1_inv_mod_p:
 	addi a1, zero, 1456
 	addi a2, zero, 1456
 	addi a3, zero, 2047
-	addi a3, a3, 369
+	addi a3, a3, 321
 	call {vg_brainpoolp384r1_mul_mod_p}
-	addi s1, zero, 4
+	addi s1, zero, 5
 221:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -426,9 +444,9 @@ vg_brainpoolp384r1_inv_mod_p:
 	addi a1, zero, 1456
 	addi a2, zero, 1456
 	addi a3, zero, 2047
-	addi a3, a3, 273
+	addi a3, a3, 417
 	call {vg_brainpoolp384r1_mul_mod_p}
-	addi s1, zero, 3
+	addi s1, zero, 5
 222:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -441,9 +459,9 @@ vg_brainpoolp384r1_inv_mod_p:
 	addi a1, zero, 1456
 	addi a2, zero, 1456
 	addi a3, zero, 2047
-	addi a3, a3, 225
+	addi a3, a3, 561
 	call {vg_brainpoolp384r1_mul_mod_p}
-	addi s1, zero, 8
+	addi s1, zero, 4
 223:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -458,7 +476,7 @@ vg_brainpoolp384r1_inv_mod_p:
 	addi a3, zero, 2047
 	addi a3, a3, 369
 	call {vg_brainpoolp384r1_mul_mod_p}
-	addi s1, zero, 5
+	addi s1, zero, 4
 224:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -471,9 +489,12 @@ vg_brainpoolp384r1_inv_mod_p:
 	addi a1, zero, 1456
 	addi a2, zero, 1456
 	addi a3, zero, 2047
-	addi a3, a3, 561
+	addi a3, a3, 225
 	call {vg_brainpoolp384r1_mul_mod_p}
-	addi s1, zero, 1
+	lui s1, 2464
+	addi s1, s1, 8
+	call {vg_brainpoolp384r1_sqmul_mod_p}
+	addi s1, zero, 3
 225:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -486,9 +507,9 @@ vg_brainpoolp384r1_inv_mod_p:
 	addi a1, zero, 1456
 	addi a2, zero, 1456
 	addi a3, zero, 2047
-	addi a3, a3, 225
+	addi a3, a3, 369
 	call {vg_brainpoolp384r1_mul_mod_p}
-	addi s1, zero, 6
+	addi s1, zero, 5
 226:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -501,9 +522,9 @@ vg_brainpoolp384r1_inv_mod_p:
 	addi a1, zero, 1456
 	addi a2, zero, 1456
 	addi a3, zero, 2047
-	addi a3, a3, 321
+	addi a3, a3, 513
 	call {vg_brainpoolp384r1_mul_mod_p}
-	addi s1, zero, 5
+	addi s1, zero, 4
 227:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -516,9 +537,9 @@ vg_brainpoolp384r1_inv_mod_p:
 	addi a1, zero, 1456
 	addi a2, zero, 1456
 	addi a3, zero, 2047
-	addi a3, a3, 417
+	addi a3, a3, 321
 	call {vg_brainpoolp384r1_mul_mod_p}
-	addi s1, zero, 5
+	addi s1, zero, 2
 228:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -531,9 +552,9 @@ vg_brainpoolp384r1_inv_mod_p:
 	addi a1, zero, 1456
 	addi a2, zero, 1456
 	addi a3, zero, 2047
-	addi a3, a3, 561
+	addi a3, a3, 225
 	call {vg_brainpoolp384r1_mul_mod_p}
-	addi s1, zero, 4
+	addi s1, zero, 6
 229:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -546,9 +567,9 @@ vg_brainpoolp384r1_inv_mod_p:
 	addi a1, zero, 1456
 	addi a2, zero, 1456
 	addi a3, zero, 2047
-	addi a3, a3, 369
+	addi a3, a3, 321
 	call {vg_brainpoolp384r1_mul_mod_p}
-	addi s1, zero, 4
+	addi s1, zero, 5
 230:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -561,9 +582,9 @@ vg_brainpoolp384r1_inv_mod_p:
 	addi a1, zero, 1456
 	addi a2, zero, 1456
 	addi a3, zero, 2047
-	addi a3, a3, 225
+	addi a3, a3, 513
 	call {vg_brainpoolp384r1_mul_mod_p}
-	addi s1, zero, 8
+	addi s1, zero, 5
 231:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -576,9 +597,12 @@ vg_brainpoolp384r1_inv_mod_p:
 	addi a1, zero, 1456
 	addi a2, zero, 1456
 	addi a3, zero, 2047
-	addi a3, a3, 417
+	addi a3, a3, 513
 	call {vg_brainpoolp384r1_mul_mod_p}
-	addi s1, zero, 3
+	lui s1, 2464
+	addi s1, s1, 9
+	call {vg_brainpoolp384r1_sqmul_mod_p}
+	addi s1, zero, 5
 232:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -591,9 +615,9 @@ vg_brainpoolp384r1_inv_mod_p:
 	addi a1, zero, 1456
 	addi a2, zero, 1456
 	addi a3, zero, 2047
-	addi a3, a3, 369
+	addi a3, a3, 465
 	call {vg_brainpoolp384r1_mul_mod_p}
-	addi s1, zero, 5
+	addi s1, zero, 6
 233:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -606,9 +630,9 @@ vg_brainpoolp384r1_inv_mod_p:
 	addi a1, zero, 1456
 	addi a2, zero, 1456
 	addi a3, zero, 2047
-	addi a3, a3, 513
+	addi a3, a3, 369
 	call {vg_brainpoolp384r1_mul_mod_p}
-	addi s1, zero, 4
+	addi s1, zero, 5
 234:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -621,9 +645,9 @@ vg_brainpoolp384r1_inv_mod_p:
 	addi a1, zero, 1456
 	addi a2, zero, 1456
 	addi a3, zero, 2047
-	addi a3, a3, 321
+	addi a3, a3, 513
 	call {vg_brainpoolp384r1_mul_mod_p}
-	addi s1, zero, 2
+	addi s1, zero, 6
 235:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -636,7 +660,7 @@ vg_brainpoolp384r1_inv_mod_p:
 	addi a1, zero, 1456
 	addi a2, zero, 1456
 	addi a3, zero, 2047
-	addi a3, a3, 225
+	addi a3, a3, 273
 	call {vg_brainpoolp384r1_mul_mod_p}
 	addi s1, zero, 6
 236:
@@ -651,9 +675,9 @@ vg_brainpoolp384r1_inv_mod_p:
 	addi a1, zero, 1456
 	addi a2, zero, 1456
 	addi a3, zero, 2047
-	addi a3, a3, 321
+	addi a3, a3, 465
 	call {vg_brainpoolp384r1_mul_mod_p}
-	addi s1, zero, 5
+	addi s1, zero, 4
 237:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -666,9 +690,9 @@ vg_brainpoolp384r1_inv_mod_p:
 	addi a1, zero, 1456
 	addi a2, zero, 1456
 	addi a3, zero, 2047
-	addi a3, a3, 513
+	addi a3, a3, 561
 	call {vg_brainpoolp384r1_mul_mod_p}
-	addi s1, zero, 5
+	addi s1, zero, 4
 238:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -683,7 +707,7 @@ vg_brainpoolp384r1_inv_mod_p:
 	addi a3, zero, 2047
 	addi a3, a3, 513
 	call {vg_brainpoolp384r1_mul_mod_p}
-	addi s1, zero, 9
+	addi s1, zero, 4
 239:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -696,9 +720,9 @@ vg_brainpoolp384r1_inv_mod_p:
 	addi a1, zero, 1456
 	addi a2, zero, 1456
 	addi a3, zero, 2047
-	addi a3, a3, 417
+	addi a3, a3, 465
 	call {vg_brainpoolp384r1_mul_mod_p}
-	addi s1, zero, 5
+	addi s1, zero, 1
 240:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -711,9 +735,9 @@ vg_brainpoolp384r1_inv_mod_p:
 	addi a1, zero, 1456
 	addi a2, zero, 1456
 	addi a3, zero, 2047
-	addi a3, a3, 465
+	addi a3, a3, 225
 	call {vg_brainpoolp384r1_mul_mod_p}
-	addi s1, zero, 6
+	addi s1, zero, 4
 241:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -726,9 +750,12 @@ vg_brainpoolp384r1_inv_mod_p:
 	addi a1, zero, 1456
 	addi a2, zero, 1456
 	addi a3, zero, 2047
-	addi a3, a3, 369
+	addi a3, a3, 225
 	call {vg_brainpoolp384r1_mul_mod_p}
-	addi s1, zero, 5
+	lui s1, 2464
+	addi s1, s1, 7
+	call {vg_brainpoolp384r1_sqmul_mod_p}
+	addi s1, zero, 6
 242:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -741,9 +768,9 @@ vg_brainpoolp384r1_inv_mod_p:
 	addi a1, zero, 1456
 	addi a2, zero, 1456
 	addi a3, zero, 2047
-	addi a3, a3, 513
+	addi a3, a3, 369
 	call {vg_brainpoolp384r1_mul_mod_p}
-	addi s1, zero, 6
+	addi s1, zero, 5
 243:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -756,7 +783,7 @@ vg_brainpoolp384r1_inv_mod_p:
 	addi a1, zero, 1456
 	addi a2, zero, 1456
 	addi a3, zero, 2047
-	addi a3, a3, 273
+	addi a3, a3, 465
 	call {vg_brainpoolp384r1_mul_mod_p}
 	addi s1, zero, 6
 244:
@@ -771,9 +798,9 @@ vg_brainpoolp384r1_inv_mod_p:
 	addi a1, zero, 1456
 	addi a2, zero, 1456
 	addi a3, zero, 2047
-	addi a3, a3, 465
+	addi a3, a3, 513
 	call {vg_brainpoolp384r1_mul_mod_p}
-	addi s1, zero, 4
+	addi s1, zero, 5
 245:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -786,9 +813,9 @@ vg_brainpoolp384r1_inv_mod_p:
 	addi a1, zero, 1456
 	addi a2, zero, 1456
 	addi a3, zero, 2047
-	addi a3, a3, 561
+	addi a3, a3, 369
 	call {vg_brainpoolp384r1_mul_mod_p}
-	addi s1, zero, 4
+	addi s1, zero, 5
 246:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -801,9 +828,9 @@ vg_brainpoolp384r1_inv_mod_p:
 	addi a1, zero, 1456
 	addi a2, zero, 1456
 	addi a3, zero, 2047
-	addi a3, a3, 513
+	addi a3, a3, 417
 	call {vg_brainpoolp384r1_mul_mod_p}
-	addi s1, zero, 4
+	addi s1, zero, 2
 247:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -816,9 +843,9 @@ vg_brainpoolp384r1_inv_mod_p:
 	addi a1, zero, 1456
 	addi a2, zero, 1456
 	addi a3, zero, 2047
-	addi a3, a3, 465
+	addi a3, a3, 273
 	call {vg_brainpoolp384r1_mul_mod_p}
-	addi s1, zero, 1
+	addi s1, zero, 5
 248:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -831,7 +858,7 @@ vg_brainpoolp384r1_inv_mod_p:
 	addi a1, zero, 1456
 	addi a2, zero, 1456
 	addi a3, zero, 2047
-	addi a3, a3, 225
+	addi a3, a3, 321
 	call {vg_brainpoolp384r1_mul_mod_p}
 	addi s1, zero, 4
 249:
@@ -846,9 +873,9 @@ vg_brainpoolp384r1_inv_mod_p:
 	addi a1, zero, 1456
 	addi a2, zero, 1456
 	addi a3, zero, 2047
-	addi a3, a3, 225
+	addi a3, a3, 273
 	call {vg_brainpoolp384r1_mul_mod_p}
-	addi s1, zero, 7
+	addi s1, zero, 3
 250:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -861,9 +888,12 @@ vg_brainpoolp384r1_inv_mod_p:
 	addi a1, zero, 1456
 	addi a2, zero, 1456
 	addi a3, zero, 2047
-	addi a3, a3, 417
+	addi a3, a3, 225
 	call {vg_brainpoolp384r1_mul_mod_p}
-	addi s1, zero, 6
+	lui s1, 2416
+	addi s1, s1, 10
+	call {vg_brainpoolp384r1_sqmul_mod_p}
+	addi s1, zero, 2
 251:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -876,8 +906,11 @@ vg_brainpoolp384r1_inv_mod_p:
 	addi a1, zero, 1456
 	addi a2, zero, 1456
 	addi a3, zero, 2047
-	addi a3, a3, 369
+	addi a3, a3, 225
 	call {vg_brainpoolp384r1_mul_mod_p}
+	lui s1, 2560
+	addi s1, s1, 7
+	call {vg_brainpoolp384r1_sqmul_mod_p}
 	addi s1, zero, 5
 252:
 	addi s1, s1, -1
@@ -891,9 +924,9 @@ vg_brainpoolp384r1_inv_mod_p:
 	addi a1, zero, 1456
 	addi a2, zero, 1456
 	addi a3, zero, 2047
-	addi a3, a3, 465
+	addi a3, a3, 369
 	call {vg_brainpoolp384r1_mul_mod_p}
-	addi s1, zero, 6
+	addi s1, zero, 5
 253:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -906,9 +939,12 @@ vg_brainpoolp384r1_inv_mod_p:
 	addi a1, zero, 1456
 	addi a2, zero, 1456
 	addi a3, zero, 2047
-	addi a3, a3, 513
+	addi a3, a3, 273
 	call {vg_brainpoolp384r1_mul_mod_p}
-	addi s1, zero, 5
+	lui s1, 2416
+	addi s1, s1, 7
+	call {vg_brainpoolp384r1_sqmul_mod_p}
+	addi s1, zero, 2
 254:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -921,9 +957,9 @@ vg_brainpoolp384r1_inv_mod_p:
 	addi a1, zero, 1456
 	addi a2, zero, 1456
 	addi a3, zero, 2047
-	addi a3, a3, 369
+	addi a3, a3, 225
 	call {vg_brainpoolp384r1_mul_mod_p}
-	addi s1, zero, 5
+	addi s1, zero, 6
 255:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -936,9 +972,12 @@ vg_brainpoolp384r1_inv_mod_p:
 	addi a1, zero, 1456
 	addi a2, zero, 1456
 	addi a3, zero, 2047
-	addi a3, a3, 417
+	addi a3, a3, 369
 	call {vg_brainpoolp384r1_mul_mod_p}
-	addi s1, zero, 2
+	lui s1, 2464
+	addi s1, s1, 15
+	call {vg_brainpoolp384r1_sqmul_mod_p}
+	addi s1, zero, 4
 256:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -951,9 +990,9 @@ vg_brainpoolp384r1_inv_mod_p:
 	addi a1, zero, 1456
 	addi a2, zero, 1456
 	addi a3, zero, 2047
-	addi a3, a3, 273
+	addi a3, a3, 417
 	call {vg_brainpoolp384r1_mul_mod_p}
-	addi s1, zero, 5
+	addi s1, zero, 1
 257:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -966,7 +1005,7 @@ vg_brainpoolp384r1_inv_mod_p:
 	addi a1, zero, 1456
 	addi a2, zero, 1456
 	addi a3, zero, 2047
-	addi a3, a3, 321
+	addi a3, a3, 225
 	call {vg_brainpoolp384r1_mul_mod_p}
 	addi s1, zero, 4
 258:
@@ -981,9 +1020,12 @@ vg_brainpoolp384r1_inv_mod_p:
 	addi a1, zero, 1456
 	addi a2, zero, 1456
 	addi a3, zero, 2047
-	addi a3, a3, 273
+	addi a3, a3, 225
 	call {vg_brainpoolp384r1_mul_mod_p}
-	addi s1, zero, 3
+	lui s1, 2608
+	addi s1, s1, 9
+	call {vg_brainpoolp384r1_sqmul_mod_p}
+	addi s1, zero, 4
 259:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -996,9 +1038,9 @@ vg_brainpoolp384r1_inv_mod_p:
 	addi a1, zero, 1456
 	addi a2, zero, 1456
 	addi a3, zero, 2047
-	addi a3, a3, 225
+	addi a3, a3, 513
 	call {vg_brainpoolp384r1_mul_mod_p}
-	addi s1, zero, 10
+	addi s1, zero, 1
 260:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -1011,9 +1053,9 @@ vg_brainpoolp384r1_inv_mod_p:
 	addi a1, zero, 1456
 	addi a2, zero, 1456
 	addi a3, zero, 2047
-	addi a3, a3, 369
+	addi a3, a3, 225
 	call {vg_brainpoolp384r1_mul_mod_p}
-	addi s1, zero, 2
+	addi s1, zero, 6
 261:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -1026,9 +1068,9 @@ vg_brainpoolp384r1_inv_mod_p:
 	addi a1, zero, 1456
 	addi a2, zero, 1456
 	addi a3, zero, 2047
-	addi a3, a3, 225
+	addi a3, a3, 321
 	call {vg_brainpoolp384r1_mul_mod_p}
-	addi s1, zero, 7
+	addi s1, zero, 4
 262:
 	addi s1, s1, -1
 	addi a0, s0, 0
@@ -1037,216 +1079,6 @@ vg_brainpoolp384r1_inv_mod_p:
 	addi a3, zero, 1456
 	call {vg_brainpoolp384r1_mul_mod_p}
 	bnez s1, 262b
-	addi a0, s0, 0
-	addi a1, zero, 1456
-	addi a2, zero, 1456
-	addi a3, zero, 2047
-	addi a3, a3, 513
-	call {vg_brainpoolp384r1_mul_mod_p}
-	addi s1, zero, 5
-263:
-	addi s1, s1, -1
-	addi a0, s0, 0
-	addi a1, zero, 1456
-	addi a2, zero, 1456
-	addi a3, zero, 1456
-	call {vg_brainpoolp384r1_mul_mod_p}
-	bnez s1, 263b
-	addi a0, s0, 0
-	addi a1, zero, 1456
-	addi a2, zero, 1456
-	addi a3, zero, 2047
-	addi a3, a3, 369
-	call {vg_brainpoolp384r1_mul_mod_p}
-	addi s1, zero, 5
-264:
-	addi s1, s1, -1
-	addi a0, s0, 0
-	addi a1, zero, 1456
-	addi a2, zero, 1456
-	addi a3, zero, 1456
-	call {vg_brainpoolp384r1_mul_mod_p}
-	bnez s1, 264b
-	addi a0, s0, 0
-	addi a1, zero, 1456
-	addi a2, zero, 1456
-	addi a3, zero, 2047
-	addi a3, a3, 273
-	call {vg_brainpoolp384r1_mul_mod_p}
-	addi s1, zero, 7
-265:
-	addi s1, s1, -1
-	addi a0, s0, 0
-	addi a1, zero, 1456
-	addi a2, zero, 1456
-	addi a3, zero, 1456
-	call {vg_brainpoolp384r1_mul_mod_p}
-	bnez s1, 265b
-	addi a0, s0, 0
-	addi a1, zero, 1456
-	addi a2, zero, 1456
-	addi a3, zero, 2047
-	addi a3, a3, 369
-	call {vg_brainpoolp384r1_mul_mod_p}
-	addi s1, zero, 2
-266:
-	addi s1, s1, -1
-	addi a0, s0, 0
-	addi a1, zero, 1456
-	addi a2, zero, 1456
-	addi a3, zero, 1456
-	call {vg_brainpoolp384r1_mul_mod_p}
-	bnez s1, 266b
-	addi a0, s0, 0
-	addi a1, zero, 1456
-	addi a2, zero, 1456
-	addi a3, zero, 2047
-	addi a3, a3, 225
-	call {vg_brainpoolp384r1_mul_mod_p}
-	addi s1, zero, 6
-267:
-	addi s1, s1, -1
-	addi a0, s0, 0
-	addi a1, zero, 1456
-	addi a2, zero, 1456
-	addi a3, zero, 1456
-	call {vg_brainpoolp384r1_mul_mod_p}
-	bnez s1, 267b
-	addi a0, s0, 0
-	addi a1, zero, 1456
-	addi a2, zero, 1456
-	addi a3, zero, 2047
-	addi a3, a3, 369
-	call {vg_brainpoolp384r1_mul_mod_p}
-	addi s1, zero, 15
-268:
-	addi s1, s1, -1
-	addi a0, s0, 0
-	addi a1, zero, 1456
-	addi a2, zero, 1456
-	addi a3, zero, 1456
-	call {vg_brainpoolp384r1_mul_mod_p}
-	bnez s1, 268b
-	addi a0, s0, 0
-	addi a1, zero, 1456
-	addi a2, zero, 1456
-	addi a3, zero, 2047
-	addi a3, a3, 417
-	call {vg_brainpoolp384r1_mul_mod_p}
-	addi s1, zero, 4
-269:
-	addi s1, s1, -1
-	addi a0, s0, 0
-	addi a1, zero, 1456
-	addi a2, zero, 1456
-	addi a3, zero, 1456
-	call {vg_brainpoolp384r1_mul_mod_p}
-	bnez s1, 269b
-	addi a0, s0, 0
-	addi a1, zero, 1456
-	addi a2, zero, 1456
-	addi a3, zero, 2047
-	addi a3, a3, 417
-	call {vg_brainpoolp384r1_mul_mod_p}
-	addi s1, zero, 1
-270:
-	addi s1, s1, -1
-	addi a0, s0, 0
-	addi a1, zero, 1456
-	addi a2, zero, 1456
-	addi a3, zero, 1456
-	call {vg_brainpoolp384r1_mul_mod_p}
-	bnez s1, 270b
-	addi a0, s0, 0
-	addi a1, zero, 1456
-	addi a2, zero, 1456
-	addi a3, zero, 2047
-	addi a3, a3, 225
-	call {vg_brainpoolp384r1_mul_mod_p}
-	addi s1, zero, 4
-271:
-	addi s1, s1, -1
-	addi a0, s0, 0
-	addi a1, zero, 1456
-	addi a2, zero, 1456
-	addi a3, zero, 1456
-	call {vg_brainpoolp384r1_mul_mod_p}
-	bnez s1, 271b
-	addi a0, s0, 0
-	addi a1, zero, 1456
-	addi a2, zero, 1456
-	addi a3, zero, 2047
-	addi a3, a3, 225
-	call {vg_brainpoolp384r1_mul_mod_p}
-	addi s1, zero, 9
-272:
-	addi s1, s1, -1
-	addi a0, s0, 0
-	addi a1, zero, 1456
-	addi a2, zero, 1456
-	addi a3, zero, 1456
-	call {vg_brainpoolp384r1_mul_mod_p}
-	bnez s1, 272b
-	addi a0, s0, 0
-	addi a1, zero, 1456
-	addi a2, zero, 1456
-	addi a3, zero, 2047
-	addi a3, a3, 561
-	call {vg_brainpoolp384r1_mul_mod_p}
-	addi s1, zero, 4
-273:
-	addi s1, s1, -1
-	addi a0, s0, 0
-	addi a1, zero, 1456
-	addi a2, zero, 1456
-	addi a3, zero, 1456
-	call {vg_brainpoolp384r1_mul_mod_p}
-	bnez s1, 273b
-	addi a0, s0, 0
-	addi a1, zero, 1456
-	addi a2, zero, 1456
-	addi a3, zero, 2047
-	addi a3, a3, 513
-	call {vg_brainpoolp384r1_mul_mod_p}
-	addi s1, zero, 1
-274:
-	addi s1, s1, -1
-	addi a0, s0, 0
-	addi a1, zero, 1456
-	addi a2, zero, 1456
-	addi a3, zero, 1456
-	call {vg_brainpoolp384r1_mul_mod_p}
-	bnez s1, 274b
-	addi a0, s0, 0
-	addi a1, zero, 1456
-	addi a2, zero, 1456
-	addi a3, zero, 2047
-	addi a3, a3, 225
-	call {vg_brainpoolp384r1_mul_mod_p}
-	addi s1, zero, 6
-275:
-	addi s1, s1, -1
-	addi a0, s0, 0
-	addi a1, zero, 1456
-	addi a2, zero, 1456
-	addi a3, zero, 1456
-	call {vg_brainpoolp384r1_mul_mod_p}
-	bnez s1, 275b
-	addi a0, s0, 0
-	addi a1, zero, 1456
-	addi a2, zero, 1456
-	addi a3, zero, 2047
-	addi a3, a3, 321
-	call {vg_brainpoolp384r1_mul_mod_p}
-	addi s1, zero, 4
-276:
-	addi s1, s1, -1
-	addi a0, s0, 0
-	addi a1, zero, 1456
-	addi a2, zero, 1456
-	addi a3, zero, 1456
-	call {vg_brainpoolp384r1_mul_mod_p}
-	bnez s1, 276b
 	addi a0, s0, 0
 	addi a1, zero, 1456
 	addi a2, zero, 1456
