@@ -90,26 +90,71 @@ def xyS4 (c e : Nat) : Fin p × Fin p := (Fin.ofNat p (combAt Impl.P384.hcomb64 
 theorem hcomb64_shape : Impl.P384.hcomb64.length = 16 ∧ ∀ c < 16, (Impl.P384.hcomb64.getD c []).length = 32 :=
   Proof.Weierstrass.hamb_shape_of_check Proof.P384.hcomb64Checks
 
-theorem ofNat_mod1 (x : Nat) : Fin.ofNat p (x * 1 % p) = Fin.ofNat p x := by
-  rw [Nat.mul_one]; exact Fin.ext (by simp only [Fin.val_ofNat, Nat.mod_mod])
+theorem colsVal_of_shifts (m : Mem) (T : Addr) : ∀ (d n x : Nat), x < 2 ^ (64 * n) →
+    (∀ j < n, m.readW (T + BitVec.ofNat 64 (d + 256 * j)) 64 = BitVec.ofNat 64 (x >>> (64 * j))) →
+    VG.Proof.Fe48.X86_64.P384.Avx2.HComb4.colsVal m T d n = x
+  | _, 0, x, hx, _ => by simp only [Nat.mul_zero, Nat.pow_zero] at hx; simp only [VG.Proof.Fe48.X86_64.P384.Avx2.HComb4.colsVal]; omega
+  | d, n + 1, x, hx, h => by
+    have h0 := h 0 (by omega)
+    simp only [Nat.mul_zero, Nat.add_zero, Nat.shiftRight_zero] at h0
+    have hr := colsVal_of_shifts m T (d + 256) n (x >>> 64) (by
+        rw [Nat.shiftRight_eq_div_pow]
+        rw [show 64 * (n + 1) = 64 + 64 * n by omega, Nat.pow_add] at hx
+        exact Nat.div_lt_of_lt_mul hx) fun j hj => by
+      rw [show d + 256 + 256 * j = d + 256 * (j + 1) by omega, h (j + 1) (by omega), ← Nat.shiftRight_add,
+        show 64 + 64 * j = 64 * (j + 1) by omega]
+    rw [VG.Proof.Fe48.X86_64.P384.Avx2.HComb4.colsVal, hr, h0, BitVec.toNat_ofNat, Nat.shiftRight_eq_div_pow]
+    have := Nat.mod_add_div x (2 ^ 64)
+    omega
 
-/-- The tables, plain. -/
-theorem htab4_of {base T : Addr} {s : State} (hs : s.syms "VG_P384_HCOMB64" = T) (hl : p < 2 ^ (64 * 6))
-    (hT : TblMem s T (tcombWords 6 1 p Impl.P384.hcomb64))
-    (hlen : (tcombWords 6 1 p Impl.P384.hcomb64).length = 6144)
-    (hout : ∀ i < (tcombWords 6 1 p Impl.P384.hcomb64).length, ∀ b < 8, 8192 ≤ ofs base (T + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b)) :
+/-- Word `j` of column `c` of table `t`: word `c mod n` of the entry's `x` (`c < n`) or `y`. -/
+theorem tcombWordsCols_getD {n H J : Nat} {tbl : List (List (Nat × Nat))} (hJ : tbl.length = J)
+    (hH : ∀ j < J, (tbl.getD j []).length = H) {j c m : Nat} (hj : j < J) (hc : c < 2 * n) (hm : m < H) :
+    (tcombWordsCols n tbl).getD (j * (2 * n * H) + (c * H + m)) 0 =
+      wordOf (if c < n then (combAt tbl j m).1 else (combAt tbl j m).2) (c % n) := by
+  unfold tcombWordsCols
+  have hl : ∀ t ∈ tbl, ((List.range (2 * n)).flatMap fun c => t.map fun e => wordOf (if c < n then e.1 else e.2) (c % n)).length =
+      2 * n * H := fun t ht => by
+    obtain ⟨j', hj', rfl⟩ := List.getElem_of_mem ht
+    have := hH j' (by omega)
+    rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hj'] at this
+    simp only [Option.getD_some] at this
+    rw [length_flatMap_uniform _ H _ fun c _ => by rw [List.length_map, this]]
+    simp
+  rw [getD_flatMap_uniform _ (2 * n * H) 0 tbl [] hl j (by omega) _ (by
+      have := Nat.mul_le_mul_right H (show c + 1 ≤ 2 * n from hc); rw [Nat.succ_mul] at this; omega)]
+  have hr : (List.range (2 * n)).getD c 0 = c := by rw [List.getD_eq_getElem?_getD, List.getElem?_range hc]; rfl
+  have hm' : m < (tbl.getD j []).length := by rw [hH j hj]; exact hm
+  rw [getD_flatMap_uniform _ H 0 _ 0 (fun c _ => by rw [List.length_map, hH j hj]) c (by simp; exact hc) m hm,
+    List.getD_eq_getElem?_getD, List.getElem?_map, hr, List.getElem?_eq_getElem hm']
+  simp only [Option.map_some, Option.getD_some, combAt]
+  rw [show (tbl.getD j []).getD m (0, 0) = (tbl.getD j [])[m] by rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hm']; rfl]
+
+/-- The tables stored by columns, plain. -/
+theorem htab4_of {base T : Addr} {s : State} (hs : s.syms "VG_P384_HCOMB64" = T) (hok : HambOk Cv (ptN Cv Proof.P384.hcombP) 16 6 4 Impl.P384.hcomb64)
+    (hT : TblMem s T (tcombWordsCols 6 Impl.P384.hcomb64))
+    (hlen : (tcombWordsCols 6 Impl.P384.hcomb64).length = 6144)
+    (hout : ∀ i < (tcombWordsCols 6 Impl.P384.hcomb64).length, ∀ b < 8, 8192 ≤ ofs base (T + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b)) :
     HTab4 base T xyS4 s := by
   rw [hlen] at hout
   refine ⟨hs, by have := hT.rd; rw [hlen] at this; exact this, fun i hi => ?_, fun j hj e he => ?_⟩
   · have := hout (i / 8) (by omega) (i % 8) (by omega)
     rw [Offset.add_add, Nat.div_add_mod] at this
     exact this
-  · have h0 : 0 < p := by decide +kernel
-    have hx : ∀ x, x * 1 % p < 2 ^ (64 * 6) := fun x => Nat.lt_trans (Nat.mod_lt _ h0) hl
-    obtain ⟨ex, ey⟩ := tbl_entry hT hcomb64_shape.1 hcomb64_shape.2 hj he (hx _) (hx _)
-    rw [tbl_at, show j * (16 * 6 * 32) + 16 * 6 * e = 3072 * j + 96 * e by omega_using []] at ex
-    rw [tbl_at, show j * (16 * 6 * 32) + (16 * 6 * e + 8 * 6) = 3072 * j + 96 * e + 48 by omega_using []] at ey
-    rw [ex, ey, VG.Proof.Fe48.X86_64.P384.Avx2.HComb4.tenc, Fin.mul_one, Fin.mul_one, ofNat_mod1, ofNat_mod1]
+  · have hp : p < 2 ^ (64 * 6) := by decide +kernel
+    have hlt := hok.lt j hj e (by decide +revert)
+    have wd : ∀ k < 12, s.mem.readW (T + BitVec.ofNat 64 (3072 * j + 8 * e + 256 * k)) 64 =
+        wordOf (if k < 6 then (combAt Impl.P384.hcomb64 j e).1 else (combAt Impl.P384.hcomb64 j e).2) (k % 6) := fun k hk => by
+      have := hT.val (j * (2 * 6 * 32) + (k * 32 + e)) (by rw [hlen]; omega)
+      rw [tcombWordsCols_getD hok.len (fun c hc => hok.lenH c hc) hj (by omega) he] at this
+      rw [← this]
+      exact congrArg (fun x => s.mem.readW (T + BitVec.ofNat 64 x) 64) (by omega)
+    have cx := colsVal_of_shifts s.mem T (3072 * j + 8 * e) 6 _ (Nat.lt_trans hlt.1 hp) fun k hk => by
+      rw [wd k (by omega), ifT hk, Nat.mod_eq_of_lt hk]; rfl
+    have cy := colsVal_of_shifts s.mem T (3072 * j + 8 * e + 1536) 6 _ (Nat.lt_trans hlt.2 hp) fun k hk => by
+      rw [show 3072 * j + 8 * e + 1536 + 256 * k = 3072 * j + 8 * e + 256 * (6 + k) by omega, wd (6 + k) (by omega),
+        ifF (by omega), show (6 + k) % 6 = k by omega]; rfl
+    rw [cx, cy, VG.Proof.Fe48.X86_64.P384.Avx2.HComb4.tenc, Fin.mul_one, Fin.mul_one]
     rfl
 
 theorem hent4_of (hL : Law Spec.P384.curve) : ∀ c < 16, ∀ e < 32,
@@ -125,8 +170,8 @@ theorem fix_okA (hL : Law Spec.P384.curve) : ∀ f ∈ Impl.Fe48.X86_64.P384.HCo
   · exact ⟨by decide +kernel, by decide +kernel, by decide +kernel, Proof.P384.mulNK1 hL⟩
 
 /-- The comb's tables at `VG_P384_HCOMB64`, plain. -/
-theorem wordsP : p384s.combWords p384h4.d = tcombWords 6 1 p Impl.P384.hcomb64 := by
-  sorry -- WIP: waits for the plain encoding of `VG_P384_HCOMB64`
+theorem wordsP : p384s.combWords p384h4.d = tcombWordsCols 6 Impl.P384.hcomb64 := by
+  sorry -- WIP: `VG_P384_HCOMB64` becomes `tcombWordsCols 6 Impl.P384.hcomb64` at integration
 
 theorem fprog_inlineOk : (fprogB p384s.MP' [.mul 832 832 880]).InlineOk = true := by decide +kernel
 
@@ -154,12 +199,12 @@ theorem mulBaseAvx2_gMul (hI : InvSounds) (hL : Law Spec.P384.curve) (hO : Prime
   have hs₁ : Scr s₁ base size := ⟨by rw [g₁]; exact hs.rdi, by rw [wr₁]; exact hs.wr, hn⟩
   have F₁ := hS.fixed.unch hc.n10 hn (by unfold FixedOk; decide) U₁
   have hTM₁ := hTM.of_unch (s' := s₁) (by rw [rd₁, wr₁]) U₁ (by decide) hout
-  have hlen : (tcombWords 6 1 p Impl.P384.hcomb64).length = 6144 := by decide +kernel
+  have hlen : (tcombWordsCols 6 Impl.P384.hcomb64).length = 6144 := by decide +kernel
   rw [wordsP] at hTM₁ hout
   have hk : wordsVal s₁.mem base 1552 6 = kv p384s s₀ := (U₁.wordsVal (by decide) (by decide)).trans hS.k
   have hT6 := Proof.P384.hcomb64Ok hL
   refine WP.seq (WP.mono_syms (comb4_ok ⟨rfl, rfl, rfl⟩ fprog_inlineOk hs₁ (modP_of hc F₁.mp)
-    (htab4_of (by rw [sy₁]; rfl) (p_lt6 (n := p384s.n) (m := p384s.C.p) rfl rfl hc.p_lt) hTM₁ hlen hout)
+    (htab4_of (by rw [sy₁]; rfl) hT6 hTM₁ hlen hout)
     hL (p384s_ok hI).am3 hO hT6.onP (fun h => by unfold ptN at h; cases h) hT6.dbl hT6.ord (hent4_of hL) hk) fun s₂ ⟨K₂, U₂, M₂, L₂, R₂⟩ sy₂ => ?_)
   have hs₂ : Scr s₂ base size := hs₁.of_keepRegs K₂ (by decide)
   have hk₂ : wordsVal s₂.mem base (p384s.sl K) p384s.n = kv p384s s₀ := (U₂.wordsVal (by decide) (by decide)).trans hk
