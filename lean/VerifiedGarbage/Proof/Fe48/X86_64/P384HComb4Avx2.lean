@@ -3,6 +3,7 @@ module
 -- separate module: the comb's proof, apart from the signature's (VerifiedAvx2), whose literal and checks it need not rebuild
 
 public import VerifiedGarbage.Proof.Fe48.X86_64.P384Avx2N
+import VerifiedGarbage.Proof.Fe48.X86_64.P384SelT4
 public import VerifiedGarbage.Impl.Fe48.X86_64.P384HComb4Avx2
 import VerifiedGarbage.Proof.Framework.PowLit
 public import VerifiedGarbage.Proof.Weierstrass.HambTwo
@@ -361,22 +362,52 @@ open VG.Impl.Fe48.X86_64.P384.Avx2.HComb4 (K4)
 /-- The form of the table's coordinates: as they are. -/
 def tenc : Fin p := 1
 
-/-- The tables: entry `e` of comb `c` is `xy c e`. -/
+/-- `n` words `256` bytes apart from `T + d`: a coordinate of an entry of the tables stored by columns. -/
+def colsVal (m : Mem) (T : Addr) (d : Nat) : Nat → Nat
+  | 0 => 0
+  | k + 1 => (m.readW (T + BitVec.ofNat 64 d) 64).toNat + 2 ^ 64 * colsVal m T (d + 256) k
+
+theorem colsVal_congr {m m' : Mem} {T : Addr} : ∀ (n d : Nat), (∀ i < n, m'.readW (T + BitVec.ofNat 64 (d + 256 * i)) 64 =
+    m.readW (T + BitVec.ofNat 64 (d + 256 * i)) 64) → colsVal m' T d n = colsVal m T d n
+  | 0, _, _ => rfl
+  | n + 1, d, h => by
+    simp only [colsVal]
+    have h0 := h 0 (by omega)
+    simp only [Nat.mul_zero, Nat.add_zero] at h0
+    have h1 : ∀ i < n, m'.readW (T + BitVec.ofNat 64 (d + 256 + 256 * i)) 64 = m.readW (T + BitVec.ofNat 64 (d + 256 + 256 * i)) 64 :=
+      fun i hi => by have := h (i + 1) (by omega); rw [show d + 256 * (i + 1) = d + 256 + 256 * i by omega] at this; exact this
+    rw [h0, colsVal_congr n (d + 256) h1]
+
+theorem words_cols {m m' : Mem} {B T : Addr} : ∀ (n o d : Nat), (∀ i < n, Mont.word m B (o + 8 * i) =
+    m'.readW (T + BitVec.ofNat 64 (d + 256 * i)) 64) → wordsVal m B o n = colsVal m' T d n
+  | 0, _, _, _ => rfl
+  | n + 1, o, d, h => by
+    simp only [wordsVal, colsVal]
+    have h0 := h 0 (by omega)
+    simp only [Nat.mul_zero, Nat.add_zero] at h0
+    have h1 : ∀ i < n, Mont.word m B (o + 8 + 8 * i) = m'.readW (T + BitVec.ofNat 64 (d + 256 + 256 * i)) 64 := fun i hi => by
+      have := h (i + 1) (by omega)
+      rw [show o + 8 * (i + 1) = o + 8 + 8 * i by omega, show d + 256 * (i + 1) = d + 256 + 256 * i by omega] at this
+      exact this
+    rw [h0, words_cols n (o + 8) (d + 256) h1]
+
+/-- The tables, by columns: comb `c`'s entry `e` has its word `j` at `3072 c + 256 j + 8 e`, and is `xy c e`. -/
 structure HTab4 (base T : Addr) (xy : Nat → Nat → Fin p × Fin p) (s : State) : Prop where
   sym : s.syms "VG_P384_HCOMB64" = T
   rd : InRegions (s.rd ++ s.wr) T 49152
   far : Far base T 49152
-  val : ∀ c < 16, ∀ e < 32, xy c e = (Fin.ofNat p (wordsVal s.mem T (3072 * c + 96 * e) 6) * tenc,
-    Fin.ofNat p (wordsVal s.mem T (3072 * c + 96 * e + 48) 6) * tenc)
+  val : ∀ c < 16, ∀ e < 32, xy c e = (Fin.ofNat p (colsVal s.mem T (3072 * c + 8 * e) 6) * tenc,
+    Fin.ofNat p (colsVal s.mem T (3072 * c + 8 * e + 1536) 6) * tenc)
 
 theorem HTab4.word {xy : Nat → Nat → Fin p × Fin p} {s : State} (h : HTab4 base T xy s) {m : Mem} {W : List (Nat × Nat)} (hU : Unch base W s.mem m)
-    (hW : ∀ w ∈ W, w.1 + w.2 ≤ 8192) {a n : Nat} (ha : a + 8 * n ≤ 49152) : wordsVal m T a n = wordsVal s.mem T a n :=
-  words_eq n a a fun _ _ => h.far.word hU hW (by omega)
+    (hW : ∀ w ∈ W, w.1 + w.2 ≤ 8192) {a : Nat} (ha : a + 8 ≤ 49152) : m.readW (T + BitVec.ofNat 64 a) 64 = s.mem.readW (T + BitVec.ofNat 64 a) 64 :=
+  h.far.word hU hW ha
 
 theorem HTab4.next {xy : Nat → Nat → Fin p × Fin p} {s t : State} (h : HTab4 base T xy s) {rs : List Reg} (k : KeepRegs rs s t) {W : List (Nat × Nat)}
     (hU : Unch base W s.mem t.mem) (hW : ∀ w ∈ W, w.1 + w.2 ≤ 8192) (hs : t.syms = s.syms) : HTab4 base T xy t :=
   ⟨by rw [hs]; exact h.sym, by rw [k.rd, k.wr]; exact h.rd, h.far, fun j hj e he => by
-    rw [h.word hU hW (by omega), h.word hU hW (by omega)]; exact h.val j hj e he⟩
+    rw [colsVal_congr 6 _ fun i hi => h.word hU hW (by omega), colsVal_congr 6 _ fun i hi => h.word hU hW (by omega)]
+    exact h.val j hj e he⟩
 
 /-- Digit `j`'s point: comb `j mod 16`'s entry, negated where its top tooth is clear. -/
 def hpt4 (xy : Nat → Nat → Fin p × Fin p) (X j : Nat) : Fin p × Fin p :=
@@ -417,21 +448,6 @@ theorem table4_ok {s : State} {j : Nat} (hj : j < 64) (hb : s.gpr .rbx = BitVec.
       Nat.and_two_pow_sub_one_eq_mod, Nat.mul_comm]
   rw [e]
   rfl
-
-/-- The words of the entry that `selPassY` selects. -/
-theorem sel_wordsH {s t : State} {X : Addr} {m H : Nat} (h1 : 1 ≤ m) (hm : m ≤ H)
-    (hv : ∀ c < 6, t.mem.readW (off base (3648 + 16 * c)) 128 = VG.Proof.Weierstrass.X86_64.accVal s.mem X 96 (16 * ·) m H c) :
-    ∀ i < 12, Mont.word t.mem base (3648 + 8 * i) = s.mem.readW (X + BitVec.ofNat 64 (96 * (m - 1) + 8 * i)) 64 := by
-  intro i hi
-  have h := congrArg (BitVec.extractLsb' (8 * (8 * (i % 2))) (8 * 8)) (hv (i / 2) (by omega))
-  rw [readW_extract _ _ (by omega)] at h
-  unfold off at h
-  rw [Offset.add_add, show 3648 + 16 * (i / 2) + 8 * (i % 2) = 3648 + 8 * i by omega] at h
-  show t.mem.readW (off base (3648 + 8 * i)) 64 = _
-  unfold off
-  rw [h, VG.Proof.Weierstrass.X86_64.accVal, ite_eq_left ⟨h1, hm⟩, readW_extract _ _ (by omega), Offset.add_add]
-  congr 3
-  omega
 
 /-- What the code of `point` has done when it stores the entry. -/
 structure PG4 (base : Addr) (xy : Nat → Nat → Fin p × Fin p) (X i : Nat) (s g : State) : Prop where
@@ -478,11 +494,12 @@ theorem pointG4_ok {xy : Nat → Nat → Fin p × Fin p} {X : Nat} {s : State} (
   rw [sd, sc, sb, sa, sa0, hT.sym] at fd
   have o32 : 3072 * ((63 - i) % 16) + 3072 ≤ 49152 := by have := Nat.mod_lt (63 - i) (show 16 > 0 by decide); omega
   rw [WP.block_append_iff]
-  refine WP.mono (selPassYSt_ok hc' (X := T + BitVec.ofNat 64 (3072 * ((63 - i) % 16))) (a := hIdx X 6 4 (63 - i) 0 + 1) (o := 3648) (n := 6) (st := 96) (H := 32)
-    (by decide) (by decide) (by decide) (by omega) (by decide) (by decide) (by rw [kf.gpr _ (by decide)]; exact d8) fd
-    (sub_in (by rw [k0.rd, k0.wr]; exact hT.rd) o32) (by decide)) fun g ⟨hv, O, kg⟩ => ?_
+  refine WP.mono (VG.Proof.Fe48.X86_64.P384.Avx2.SelT4.sel_ok f hc' (X := T + BitVec.ofNat 64 (3072 * ((63 - i) % 16)))
+    (a := hIdx X 6 4 (63 - i) 0 + 1) (by decide) (by omega) (by omega) (by rw [kf.gpr _ (by decide)]; exact d8) fd
+    (sub_in (by rw [k0.rd, k0.wr]; exact hT.rd) o32) fun j hj => by
+      have := hT.far (3072 * ((63 - i) % 16) + j) (by omega)
+      rw [Offset.add_add]; exact Nat.le_trans (by decide) this) fun g ⟨hv, O, kg⟩ => ?_
   rw [m0] at hv
-  have hw := sel_wordsH (by omega) (by omega) hv
   have hg := hc'.of_keepRegs kg (by decide)
   have h3 : WP isa (.block [.mov .rdx (.reg .rdi), .alu .add .rdx (.imm (BitVec.ofNat 32 Impl.Fe48.X86_64.P384.Avx2.HComb4.EN))]) g fun u =>
       (u.gpr .rdx = g.gpr .rdi + BitVec.ofNat 64 3648 ∧ u.mem = g.mem) ∧ KeepRegs [.rdx] g u := by
@@ -497,16 +514,18 @@ theorem pointG4_ok {xy : Nat → Nat → Fin p × Fin p} {X : Nat} {s : State} (
   have fd'' : f'.gpr .rdx = base + BitVec.ofNat 64 3648 := by rw [fd', hg.rdi]
   have tv := hT.val ((63 - i) % 16) (Nat.mod_lt _ (by decide)) _ he
   have wv (o : Nat) (ho : o = 0 ∨ o = 6) : wordsVal f'.mem (f'.gpr .rdx) (8 * o) 6 =
-      wordsVal s.mem T (3072 * ((63 - i) % 16) + 96 * hIdx X 6 4 (63 - i) 0 + 8 * o) 6 := by
+      colsVal s.mem T (3072 * ((63 - i) % 16) + 8 * hIdx X 6 4 (63 - i) 0 + 256 * o) 6 := by
     rw [fd'', wv_off, fm']
-    refine words_eq 6 _ _ fun k hk => ?_
-    rw [Nat.add_assoc, ← Nat.mul_add, hw _ (by omega), Nat.add_sub_cancel]
-    show _ = s.mem.readW (off T _) 64
-    unfold off
-    rw [Offset.add_add, show 3072 * ((63 - i) % 16) + (96 * hIdx X 6 4 (63 - i) 0 + 8 * (o + k)) =
-      3072 * ((63 - i) % 16) + 96 * hIdx X 6 4 (63 - i) 0 + 8 * o + 8 * k by omega]
-  have w0 := (wv 0 (Or.inl rfl)).trans (by rw [Nat.mul_zero, Nat.add_zero])
-  have w1 := (wv 6 (Or.inr rfl)).trans (by rw [show 8 * 6 = 48 from rfl])
+    refine words_cols 6 _ _ fun k hk => ?_
+    have h := hv (o + k) (by omega)
+    rw [Nat.add_sub_cancel, Offset.add_add] at h
+    show g.mem.readW (off base _) 64 = _
+    rw [show 3648 + 8 * o + 8 * k = Impl.Fe48.X86_64.P384.Avx2.HComb4.EN + 8 * (o + k) by
+      show _ = 3648 + _; omega, h]
+    exact congrArg (fun x => s.mem.readW (T + BitVec.ofNat 64 x) 64) (by omega)
+  have w0 : wordsVal f'.mem (f'.gpr .rdx) 0 6 = colsVal s.mem T (3072 * ((63 - i) % 16) + 8 * hIdx X 6 4 (63 - i) 0) 6 := wv 0 (Or.inl rfl)
+  have w1 : wordsVal f'.mem (f'.gpr .rdx) 48 6 = colsVal s.mem T (3072 * ((63 - i) % 16) + 8 * hIdx X 6 4 (63 - i) 0 + 1536) 6 :=
+    wv 6 (Or.inr rfl)
   rw [WP.block_append_iff]
   refine WP.mono (limbsV_ok (A := .avx2) hf.scr (by decide) hf.r10 hf.kok (b := !hTop X 6 4 (63 - i) 0) ?_ fun o n hon => ?_)
     fun g' ⟨⟨gg, gm, gr, gw⟩, hl⟩ => ?_

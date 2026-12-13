@@ -74,10 +74,52 @@ def K4 : TCombCfg := { Ecdsa.X86_64.p384x.combCfgHJ Ecdsa.X86_64.p384h4 with bit
 def table : List Instr :=
   [.mov .rax (.reg .rbx), .alu .and .rax (.imm 15), .mov32 .rcx (.imm 3072), .mul .rcx, .leaSym .rdx "VG_P384_HCOMB64", .alu .add .rdx (.reg .rax)]
 
+/-! ### The selection from the tables stored by columns
+
+Comb `c`'s table is 12 columns of 32 quadwords, column `j` word `j` of each entry, entry `e` at `3072 c + 256 j + 8 e`.
+With `r8 = e + 1`: the masks of the entries `4 g + k` (`ymm g`, quadword `k`), then for each 4 columns the quadwords of
+entry `e` under the masks (`ymm8` to `ymm11`), each moved to every quadword (`vpermd` by `ymm13`, quadword `e mod 4`)
+and blended into one row at `EN`. -/
+
+/-- `r8` in every doubleword of `ymm13`, 4 in `ymm12`, and the doublewords `1, 1, 2, 2, 3, 3, 4, 4` in `ymm14`. -/
+def t4Pre : List Instr :=
+  [.vop (.vmovq .xmm13 .r8), .vop (.vpbroadcastd .l256 .xmm13 .xmm13), .mov32 .rcx (.imm 1), .vop (.vmovq .xmm12 .rcx),
+    .vop (.vpbroadcastd .l256 .xmm12 .xmm12), .movImm64 .rax 0x100000001, .vop (.vmovq .xmm14 .rax),
+    .movImm64 .rax 0x200000002, .vop (.vmovq .xmm9 .rax), .vop (.vbin .vpunpcklqdq .l128 .xmm14 .xmm14 .xmm9),
+    .movImm64 .rax 0x300000003, .vop (.vmovq .xmm10 .rax), .movImm64 .rax 0x400000004, .vop (.vmovq .xmm9 .rax),
+    .vop (.vbin .vpunpcklqdq .l128 .xmm10 .xmm10 .xmm9), .vop (.vinserti128 .xmm14 .xmm14 .xmm10 1),
+    .vop (.vshift .pslld .l256 .xmm12 .xmm12 2)]
+
+/-- The mask of the entries `4 g` to `4 g + 3` into `ymm g`. -/
+def t4Mask (g : Nat) : List Instr := [bin .vpcmpeqd g 14 13, bin .vpaddd 14 14 12]
+
+/-- `ymm13` the doublewords `2 k, 2 k + 1` in every quadword, for `k = (r8 - 1) mod 4`. -/
+def t4Idx : List Instr :=
+  [.mov .rax (.reg .r8), .alu .sub .rax (.imm 1), .alu .and .rax (.imm 3), .alu .add .rax (.reg .rax), .mov .rcx (.reg .rax),
+    .alu .add .rcx (.imm 1), .shift .shl .rcx 32, .alu .or .rax (.reg .rcx), .vop (.vmovq .xmm13 .rax),
+    .vop (.vpbroadcastq .l256 .xmm13 .xmm13)]
+
+/-- Group `g` of the 4 columns from `4 b`: the entries `4 g` to `4 g + 3` under their mask, into `ymm8` to `ymm11`. -/
+def t4Grp (b g : Nat) : List Instr :=
+  (List.range 4).flatMap fun j =>
+    if g = 0 then [.vbinLoad .vpand .l256 (yr (8 + j)) (yr 0) (tblAt (1024 * b + 256 * j))]
+    else [.vbinLoad .vpand .l256 (yr 12) (yr g) (tblAt (1024 * b + 256 * j + 32 * g)), bin .vpor (8 + j) (8 + j) 12]
+
+/-- Columns `4 b` to `4 b + 3` of the entry, into row `b` at `EN`. -/
+def t4Blk (b : Nat) : List Instr :=
+  (List.range 8).flatMap (t4Grp b) ++
+  [.vop (.vpermd (yr 8) (yr 13) (yr 8)), .vop (.vpermd (yr 9) (yr 13) (yr 9)), .vop (.vpermd (yr 10) (yr 13) (yr 10)),
+    .vop (.vpermd (yr 11) (yr 13) (yr 11)), .vop (.vpblendd .l256 (yr 14) (yr 8) (yr 9) 12),
+    .vop (.vpblendd .l256 (yr 14) (yr 14) (yr 10) 48), .vop (.vpblendd .l256 (yr 14) (yr 14) (yr 11) 192),
+    .vmovdquStore .l256 (at_ .rdi (EN + 32 * b)) (yr 14)]
+
+/-- The selection of entry `r8 - 1` of the table at `rdx` into the 12 words at `EN`. -/
+def t4Sel : List Instr := t4Pre ++ (List.range 8).flatMap t4Mask ++ t4Idx ++ (List.range 3).flatMap t4Blk
+
 /-- The point of digit `63 - rbx` into slot `SE`, as `(x, y, 0, 0)`, negated if its top tooth is clear. -/
 def pointCode : List Instr :=
   ([.alu .xor .rbx (.imm 63)] : List Instr) ++ K4.hsignMask 4 0 ++ ([.mov .r9 (.reg .rcx)] : List Instr) ++ K4.hdigit 4 0 ++
-    CombAvx2.index ++ table ++ selPassY EN 32 96 3 (qY 6) ++
+    CombAvx2.index ++ table ++ t4Sel ++
     ([.mov .rdx (.reg .rdi), .alu .add .rdx (.imm (BitVec.ofNat 32 EN))] : List Instr) ++ limbsV .avx2 ++ saveE .avx2 ++
     ([.alu .xor .rbx (.imm 63)] : List Instr)
 
