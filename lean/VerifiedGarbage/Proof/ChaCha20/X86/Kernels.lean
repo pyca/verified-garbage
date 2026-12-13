@@ -3,6 +3,7 @@ module
 import VerifiedGarbage.Proof.Framework.Range
 import VerifiedGarbage.Proof.Framework.X86.SseDword
 import VerifiedGarbage.Proof.Framework.X86.Wp
+import VerifiedGarbage.Proof.Framework.X86.RegUpd
 import VerifiedGarbage.Proof.Framework.X86.Sse
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.AddrArith
@@ -586,6 +587,33 @@ end
 
 /-! ## Double rounds -/
 
+/-- `RI`, but `eax`, which counts the passes of the rounds' loop. -/
+structure RIa (buf : Addr) (L : Loc) (vs : Nat → CState) (s₀ s : State) : Prop where
+  holds : HoldsR buf L vs s
+  frame : Frame [slotsR buf] s₀.mem s.mem
+  gpr : ∀ r, r ≠ .eax → s.gpr r = s₀.gpr r
+  rd : s.rd = s₀.rd
+  wr : s.wr = s₀.wr
+
+theorem HoldsR.of_eq {buf : Addr} {L : Loc} {vs : Nat → CState} {s s' : State} (hx : s'.xmm = s.xmm)
+    (hm : s'.mem = s.mem) (h : HoldsR buf L vs s) : HoldsR buf L vs s' := fun k hk l hl => by
+  rw [← h k hk l hl]; simp only [val, hx, hm]
+
+/-- `RI` as `RIa`. -/
+theorem RI.toRIa {buf : Addr} {L : Loc} {vs : Nat → CState} {s₀ s : State} (h : RI buf L vs s₀ s) :
+    RIa buf L vs s₀ s := ⟨h.holds, h.frame, fun r _ => congrFun h.gpr r, h.rd, h.wr⟩
+
+/-- `RI` from `s` and `RIa` from `s₀` to `s`: `RIa` from `s₀`. -/
+theorem RIa.trans {buf : Addr} {L L' : Loc} {vs vs' : Nat → CState} {s₀ s s' : State}
+    (h : RIa buf L vs s₀ s) (h' : RI buf L' vs' s s') : RIa buf L' vs' s₀ s' :=
+  ⟨h'.holds, h.frame.trans h'.frame, fun r hr => (congrFun h'.gpr r).trans (h.gpr r hr), h'.rd.trans h.rd,
+    h'.wr.trans h.wr⟩
+
+/-- `RIa` restarted at `s`: `RI` from `s` to itself. -/
+theorem RIa.self {buf : Addr} {L : Loc} {vs : Nat → CState} {s₀ s : State} (h : RIa buf L vs s₀ s) :
+    RI buf L vs s s := ⟨h.holds, Frame.refl _ _, rfl, rfl, rfl⟩
+
+
 /-- The rounds invariant with every word in its slot. -/
 abbrev RI4 (buf : Addr) (vs : Nat → CState) (s₀ s : State) : Prop := RI buf (fun _ => none) vs s₀ s
 
@@ -618,11 +646,59 @@ theorem doubleRound4_ok {k : Kernel} (K : KernelOk k) (hinv : K.Inv buf s₀.mem
       = fun l => innerBlock (vs l) := funext fun l => K.sched.round (vs l)
   exact e ▸ h8.congr K.sched.back
 
-theorem rounds4_ok {k : Kernel} (K : KernelOk k) (hinv : K.Inv buf s₀.mem) {vs : Nat → CState}
-    {s : State} (h : RI buf (loc₀ k.sched) vs s₀ s) :
-    ∀ n, WP isa (rounds4 k n) s (RI buf (loc₀ k.sched) (fun l => Nat.repeat innerBlock n (vs l)) s₀)
-  | 0 => WP.block_nil h
-  | n + 1 => WP.seq (WP.mono (rounds4_ok K hinv h n) fun _ h' => doubleRound4_ok hb hwb K hinv h')
+/-- The base of the section's lemmas, `edi` and the writable regions, moved
+to a state `RIa` reaches from `s₀`. -/
+theorem base_of {L : Loc} {vs : Nat → CState} {s : State} (h : RIa buf L vs s₀ s) :
+    (∀ d, d < 320 → s.ea (at_ .edi d) = buf + BitVec.ofNat 64 d) ∧ bufR buf ∈ s.wr :=
+  ⟨fun d hd => by rw [← hb d hd]; simp only [State.ea, at_, h.gpr .edi (by decide)], h.wr ▸ hwb⟩
+
+/-- A pass of the rounds' loop from `eax = m + 1`: a double round more, and
+`eax = m`, ZF set if `m = 0`. -/
+theorem roundPass_ok {k : Kernel} (K : KernelOk k) (hinv : K.Inv buf s₀.mem) {vs : Nat → CState}
+    {s : State} {m : Nat} (h : RIa buf (loc₀ k.sched) vs s₀ s) (he : s.gpr .eax = BitVec.ofNat 32 (m + 1)) :
+    WP isa (roundPass k) s (fun s' => RIa buf (loc₀ k.sched) (fun l => innerBlock (vs l)) s₀ s' ∧
+      s'.gpr .eax = BitVec.ofNat 32 m ∧ s'.zf = some (BitVec.ofNat 32 m == 0)) := by
+  obtain ⟨hb', hwb'⟩ := base_of hb hwb h
+  refine WP.seq (WP.mono (doubleRound4_ok hb' hwb' K (K.inv_frame hinv h.frame (by simpa using kR_slots buf))
+    h.self) fun s₁ h₁ => ?_)
+  have he₁ : s₁.gpr .eax = BitVec.ofNat 32 (m + 1) := by rw [h₁.gpr, he]
+  have hm : s₁.gpr .eax - 1 = BitVec.ofNat 32 m := by
+    rw [he₁, BitVec.ofNat_add]; exact BitVec.add_sub_cancel _ _
+  refine Wp.cons (s' := (arithFlags s₁ (s₁.gpr .eax - 1) (decide ((s₁.gpr .eax).toNat < (1 : BitVec 32).toNat))
+      (subOverflow (s₁.gpr .eax) 1 (s₁.gpr .eax - 1))).setReg .eax (s₁.gpr .eax - 1))
+    (by simp only [reduceExec, execAlu, readSrc, Option.bind_some]) (WP.block_nil ?_)
+  refine ⟨⟨h₁.holds.of_eq rfl rfl, h.frame.trans h₁.frame, fun r hr => ?_, h₁.rd.trans h.rd,
+    h₁.wr.trans h.wr⟩, ?_, ?_⟩
+  · rw [RegUpd.gpr_setReg_of_ne _ _ hr, RegUpd.gpr_arithFlags, h₁.gpr]; exact h.gpr r hr
+  · rw [RegUpd.gpr_setReg_self, hm]
+  · rw [RegUpd.zf_setReg, RegUpd.zf_arithFlags, hm]
+
+/-- The rounds' loop from `eax = m + 1` with `9 - m` double rounds done:
+all ten done. -/
+theorem roundLoop_ok {k : Kernel} (K : KernelOk k) (hinv : K.Inv buf s₀.mem) {vs : Nat → CState} :
+    ∀ (m : Nat) (s : State), m < 10 → RIa buf (loc₀ k.sched) (fun l => Nat.repeat innerBlock (9 - m) (vs l)) s₀ s →
+      s.gpr .eax = BitVec.ofNat 32 (m + 1) →
+      WP isa (.loop (roundPass k) .ne) s
+        (RIa buf (loc₀ k.sched) (fun l => Nat.repeat innerBlock 10 (vs l)) s₀) := by
+  intro m s hm h he
+  refine WP.loop (M := isa) (fun (m : Nat) (s : State) => m < 10 ∧
+      RIa buf (loc₀ k.sched) (fun l => Nat.repeat innerBlock (9 - m) (vs l)) s₀ s ∧
+      s.gpr .eax = BitVec.ofNat 32 (m + 1)) ?_ m s ⟨hm, h, he⟩
+  rintro m (s : State) ⟨hm, h, he⟩
+  refine WP.mono (roundPass_ok hb hwb K hinv h he) fun s' ⟨h', he', hz⟩ => ?_
+  have hr : (fun l => innerBlock (Nat.repeat innerBlock (9 - m) (vs l))) =
+      fun l => Nat.repeat innerBlock (9 - m + 1) (vs l) := rfl
+  rcases m with _ | m
+  · left
+    refine ⟨by show Option.map (fun b => !b) s'.zf = _; rw [hz]; rfl, ?_⟩
+    rw [hr] at h'; exact h'
+  · right
+    have hne : (BitVec.ofNat 32 (m + 1) == 0) = false := by
+      have : (BitVec.ofNat 32 (m + 1)).toNat ≠ 0 := by
+        rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]; omega
+      simp only [beq_eq_false_iff_ne]; exact fun e => this (by rw [e]; rfl)
+    refine ⟨by show Option.map (fun b => !b) s'.zf = _; rw [hz, hne]; rfl, m, by omega, by omega, ?_, he'⟩
+    rw [hr, show 9 - (m + 1) + 1 = 9 - m by omega] at h'; exact h'
 
 omit hb hwb in
 theorem enter_eq (sc : Sched) : sc.cached.map (fun p => ld p.2 p.1) = (enter sc).map fun p => ld p.1 p.2 := by
@@ -630,15 +706,22 @@ theorem enter_eq (sc : Sched) : sc.cached.map (fun p => ld p.2 p.1) = (enter sc)
 
 theorem rounds_ok {k : Kernel} (K : KernelOk k) (hinv : K.Inv buf s₀.mem) {vs : Nat → CState}
     (h : Holds4 buf vs s₀.mem) :
-    WP isa (rounds10 k) s₀ (RI4 buf (fun l => Nat.repeat innerBlock 10 (vs l)) s₀) := by
+    WP isa (rounds10 k) s₀ (RIa buf (fun _ => none) (fun l => Nat.repeat innerBlock 10 (vs l)) s₀) := by
   unfold rounds10
   rw [enter_eq]
-  refine WP.seq (WP.mono (loads_ok hb hwb (vs := vs) (enter k.sched) (fun _ => none) s₀ K.sched.enter
-    ⟨h, Frame.refl _ _, rfl, rfl, rfl⟩) fun s₁ h₁ => ?_)
-  refine WP.seq (WP.mono (rounds4_ok hb hwb K hinv h₁ 10) fun s₂ h₂ => ?_)
-  exact WP.mono (stores_ok hb hwb k.sched.cached (loc₀ k.sched) s₂ K.sched.leave h₂) fun _ h₃ =>
-    h₃.congr K.sched.left
-
+  refine WP.seq ?_
+  rw [WP.block_append_iff]
+  refine WP.mono (loads_ok hb hwb (vs := vs) (enter k.sched) (fun _ => none) s₀ K.sched.enter
+    ⟨h, Frame.refl _ _, rfl, rfl, rfl⟩) fun s₁ h₁ => ?_
+  refine Wp.cons (s' := s₁.setReg .eax 10) rfl (WP.block_nil ?_)
+  have hA : RIa buf (loc₀ k.sched) (fun l => Nat.repeat innerBlock (9 - 9) (vs l)) s₀ (s₁.setReg .eax 10) :=
+    ⟨h₁.holds.of_eq rfl rfl, h₁.frame, fun r hr => by
+      rw [RegUpd.gpr_setReg_of_ne _ _ hr]; exact congrFun h₁.gpr r, h₁.rd, h₁.wr⟩
+  refine WP.seq (WP.mono (roundLoop_ok hb hwb K hinv 9 _ (by decide) hA (RegUpd.gpr_setReg_self _ _ _))
+    fun s₂ h₂ => ?_)
+  obtain ⟨hb₂, hwb₂⟩ := base_of hb hwb h₂
+  exact WP.mono (stores_ok hb₂ hwb₂ k.sched.cached (loc₀ k.sched) s₂ K.sched.leave h₂.self) fun _ h₃ =>
+    h₂.trans (h₃.congr K.sched.left)
 end
 
 /-! ## The context -/
@@ -661,6 +744,11 @@ theorem Ctx.of {st buf : Addr} {s s' : State} (h : Ctx st buf s) (hg : s'.gpr = 
     (hw : s'.wr = s.wr) : Ctx st buf s' :=
   ⟨fun d hd => (ea_gpr hg _).trans (h.eaS d hd), fun d hd => (ea_gpr hg _).trans (h.eaB d hd),
     hw ▸ h.wst, hw ▸ h.wb, h.sb⟩
+
+theorem Ctx.ofRegs {st buf : Addr} {s s' : State} (h : Ctx st buf s) (hbx : s'.gpr .ebx = s.gpr .ebx)
+    (hdi : s'.gpr .edi = s.gpr .edi) (hw : s'.wr = s.wr) : Ctx st buf s' :=
+  ⟨fun d hd => by rw [← h.eaS d hd]; simp only [State.ea, at_, hbx],
+    fun d hd => by rw [← h.eaB d hd]; simp only [State.ea, at_, hdi], hw ▸ h.wst, hw ▸ h.wb, h.sb⟩
 
 theorem in_st {rs ws : List Region} {st : Addr} (hw : stR st ∈ ws) {d n : Nat} (h : d + n ≤ 64) :
     InRegions (rs ++ ws) (st + BitVec.ofNat 64 d) n :=
