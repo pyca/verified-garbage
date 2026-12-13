@@ -10,6 +10,8 @@ import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.Mem
 import VerifiedGarbage.Proof.Framework.PowLit
+import VerifiedGarbage.Proof.Weierstrass.X86_64.Copy
+import VerifiedGarbage.Proof.Mont.WordsCanonical
 
 /-!
 # P-384 on x86-64 with AVX512_IFMA: a step of the comb of four rounds
@@ -933,6 +935,72 @@ theorem set4_ok {X : Nat} {s : State} (r : Rd4 base s) (hT : HTab4 base T s) (hB
       (show t.gpr .rdi = base by rw [kct.gpr _ (by decide)]; exact Rc.scr.rdi) (W := [])
       (by show Unch base [] (nmem geo4 base h d.mem) (nmem geo4 base h t.mem); rw [tm]; exact Unch.refl _ _ _)
       (lo := 160) (hi := 200) (by simp) (by decide) (by decide) (Hd h hh)
+end
+
+/-! ## The bits of a pass -/
+
+section
+variable {base : Addr}
+
+/-- The bits of `B` at `TB2`. -/
+def Bits2 (B : Nat) (base : Addr) (m : Mem) : Prop := ∀ q < 448, m (off base (7168 + q)) = if B.testBit q then 1 else 0
+
+/-- What a pass reads: the bits of `⌊B / 2^sh⌋`, then those of `⌊B / 2^(sh + 1)⌋`. -/
+def XB (B sh : Nat) : Nat := 2 ^ 384 * (B / 2 ^ (sh + 1) % 2 ^ 384) + B / 2 ^ sh % 2 ^ 384
+
+theorem XB_bitG (B sh w : Nat) {q : Nat} (hq : q < 2 * w) :
+    (2 ^ w * (B / 2 ^ (sh + 1) % 2 ^ w) + B / 2 ^ sh % 2 ^ w).testBit q = if q < w then B.testBit (q + sh) else B.testBit (q - w + (sh + 1)) := by
+  rw [Nat.testBit_two_pow_mul_add _ (Nat.mod_lt _ (Nat.two_pow_pos _))]
+  split
+  · rw [Nat.testBit_mod_two_pow, decide_eq_true (by assumption : q < w), Bool.true_and, Nat.testBit_div_two_pow]
+  · rw [Nat.testBit_mod_two_pow, decide_eq_true (by omega : q - w < w), Bool.true_and, Nat.testBit_div_two_pow]
+
+theorem XB_bit (B sh : Nat) {q : Nat} (hq : q < 768) : (XB B sh).testBit q = if q < 384 then B.testBit (q + sh) else B.testBit (q - 384 + (sh + 1)) := by
+  unfold XB; exact XB_bitG B sh 384 hq
+
+theorem byte_w (m : Mem) (d : Nat) {b : Nat} (hb : b < 8) : m (off base (d + b)) = (Mont.word m base d).extractLsb' (8 * b) 8 := by
+  show m (base + BitVec.ofNat 64 (d + b)) = (m.readW (base + BitVec.ofNat 64 d) 64).extractLsb' (8 * b) 8
+  rw [← Offset.add_add, ← Mem.extractLsb'_read m _ (n := 8) hb]
+  rfl
+
+theorem copy_b {m m' : Mem} {o a n : Nat} (h : wordsVal m' base o n = wordsVal m base a n) {i : Nat} (hi : i < 8 * n) :
+    m' (off base (o + i)) = m (off base (a + i)) := by
+  have hw : Mont.word m' base (o + 8 * (i / 8)) = Mont.word m base (a + 8 * (i / 8)) :=
+    BitVec.eq_of_toNat_eq (by rw [← wordsVal_word (j := i / 8) (n := n) (by omega), ← wordsVal_word (j := i / 8) (n := n) (by omega), h])
+  have e (x : Nat) : x + i = x + 8 * (i / 8) + i % 8 := by omega
+  rw [e o, e a, byte_w m' _ (Nat.mod_lt i (by decide)), byte_w m _ (Nat.mod_lt i (by decide)), hw]
+
+theorem ubt {m m' : Mem} {W : List (Nat × Nat)} (h : Unch base W m m') {x : Nat} (hx : x < 8192) (hW : ∀ w ∈ W, x < w.1 ∨ w.1 + w.2 ≤ x) :
+    m' (off base x) = m (off base x) :=
+  h _ (by rw [Wide.ofs_off' base (by omega)]; exact hW)
+
+/-- The bits a pass reads, copied from those of `B`. -/
+theorem retable_ok {s : State} (hs : Scr s base 8192) {B sh : Nat} (hsh : sh ≤ 3) (h2 : Bits2 B base s.mem) :
+    WP isa (.block (Impl.Weierstrass.X86_64.copy 48 TB4 (TB2 + sh) ++ Impl.Weierstrass.X86_64.copy 48 (TB4 + 384) (TB2 + sh + 1))) s fun t =>
+      KeepRegs [.rax] s t ∧ Unch base [(2240, 768)] s.mem t.mem ∧ Bits4 (XB B sh) base t.mem := by
+  have hn := hs.nowrap
+  rw [WP.block_append_iff]
+  refine WP.mono (copy_ok 48 hs (o := 2240) (a := 7168 + sh) (by decide) (by omega) (Or.inl (by omega))) fun c ⟨cv, kc, Oc⟩ => ?_
+  have hc := hs.of_keepRegs kc (by decide)
+  refine WP.mono (copy_ok 48 hc (o := 2624) (a := 7168 + sh + 1) (by decide) (by omega) (Or.inl (by omega))) fun d ⟨dv, kd, Od⟩ => ?_
+  refine ⟨kc.trans kd, (Oc.unch.trans Od.unch).cover fun w hw => ?_, fun q hq => ?_⟩
+  · simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hw
+    rcases hw with rfl | rfl
+    · exact ⟨(2240, 768), List.mem_singleton_self _, Nat.le_refl _, by decide⟩
+    · exact ⟨(2240, 768), List.mem_singleton_self _, by decide, by decide⟩
+  · rw [XB_bit _ _ hq]
+    by_cases h1 : q < 384
+    · rw [ite_eq_left h1, ubt Od.unch (by omega) fun w hw => by simp only [List.mem_singleton] at hw; subst hw; dsimp only; omega]
+      have := copy_b (base := base) cv (i := q) (by omega)
+      rw [this, show 7168 + sh + q = 7168 + (q + sh) by omega]
+      exact h2 _ (by omega)
+    · rw [ite_eq_right h1]
+      have := copy_b (base := base) dv (i := q - 384) (by omega)
+      rw [show 2624 + (q - 384) = 2240 + q by omega] at this
+      rw [this, ubt Oc.unch (by omega) fun w hw => by simp only [List.mem_singleton] at hw; subst hw; dsimp only; omega,
+        show 7168 + sh + 1 + (q - 384) = 7168 + (q - 384 + (sh + 1)) by omega]
+      exact h2 _ (by omega)
+
 end
 
 end VG.Proof.Fe48.X86_64.P384.HComb4
