@@ -182,7 +182,7 @@ theorem pPow_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base size)
   · rename_i hfast
     have h4 := hfast.1
     obtain ⟨sound, ok⟩ := hc.inv_p hfast
-    have H := invCall_ok (name := "vg_inv256_mod_p") sound (invLay_of hc h4 (M := c.MP') rfl (jm := MP) rfl (Or.inl rfl) rfl
+    have H := invCall_ok (name := s!"vg_{c.SP.curve}_inv_mod_p") sound (invLay_of hc h4 (M := c.MP') rfl (jm := MP) rfl (Or.inl rfl) rfl
       (base := RZ) (Or.inl rfl) c.C.p) (by have := hc.p_ge; omega_using [this])
       (by simpa only [h4] using hR) hs hst hsp24 (by
         intro i hi
@@ -212,7 +212,7 @@ theorem nPow_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base size)
   · rename_i hfast
     have h4 := hfast.1
     obtain ⟨sound, ok⟩ := hc.inv_n hfast
-    have H := invCall_ok (name := "vg_inv256_mod_n") sound (invLay_of hc h4 (M := c.MN') rfl (jm := MN) rfl (Or.inr rfl) rfl
+    have H := invCall_ok (name := s!"vg_{c.SP.curve}_inv_mod_n") sound (invLay_of hc h4 (M := c.MN') rfl (jm := MN) rfl (Or.inr rfl) rfl
       (base := KM) (Or.inr rfl) c.C.n) (by have := hc.n_ge; omega_using [this])
       (by simpa only [h4] using hR) hs hst hsp24 (by
         intro i hi
