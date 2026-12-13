@@ -5,6 +5,18 @@ public import VerifiedGarbage.Impl.Fe48.X86_64.P384HComb4Avx2
 import VerifiedGarbage.Proof.Framework.PowLit
 public import VerifiedGarbage.Proof.Weierstrass.HambTwo
 public import VerifiedGarbage.Proof.Fe48.X86_64.Wide
+public import VerifiedGarbage.Proof.Fe48.X86_64.P384CombAvx2
+import VerifiedGarbage.Proof.Fe48.X86_64.Joint
+import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.X86_64.Exec
+import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
+import VerifiedGarbage.Proof.Framework.X86_64.Avx
+import VerifiedGarbage.Proof.MlKem.X86_64.Wp
+import VerifiedGarbage.Proof.Weierstrass.X86_64.TCombSelectY
+import VerifiedGarbage.Proof.Weierstrass.X86_64.HEntry
+import VerifiedGarbage.Proof.Framework.AddrArith
+import VerifiedGarbage.Proof.Framework.Omega
+import VerifiedGarbage.Proof.Framework.Mem
 
 /-!
 # P-384 on x86-64 with AVX2: `[k]G` by the signed comb of four rounds
@@ -38,9 +50,9 @@ theorem parG_sub : SubZ parG.zs Avx2.zones := by decide
 theorem prodsG : ProdsA parG p 8 63 U 7 Avx2.zones Avx2N.sqN Avx2N.mlN := prodsN parG_sub
 
 /-- The accumulators `[ZZ, ZZZ, Y, X]` in slots `SA` and `SB`. -/
-def accK : List EntA := [⟨110, 0, 1, 0⟩, ⟨110, 1, 1, 0⟩, ⟨110, 2, 1, 1⟩, ⟨110, 3, 1, 3⟩, ⟨118, 0, 1, 0⟩, ⟨118, 1, 1, 0⟩, ⟨118, 2, 1, 1⟩, ⟨118, 3, 1, 3⟩]
+def accK : List EntN := [⟨110, 0, 1, 0⟩, ⟨110, 1, 1, 0⟩, ⟨110, 2, 1, 1⟩, ⟨110, 3, 1, 3⟩, ⟨118, 0, 1, 0⟩, ⟨118, 1, 1, 0⟩, ⟨118, 2, 1, 1⟩, ⟨118, 3, 1, 3⟩]
 /-- And the entries `(x, y)` of chain A in slot `SE` and of chain B in slot `U3`. -/
-def stK : List EntA := accK ++ [⟨102, 0, 1, 0⟩, ⟨102, 1, 1, 1⟩, ⟨184, 0, 1, 0⟩, ⟨184, 1, 1, 1⟩]
+def stK : List EntN := accK ++ [⟨102, 0, 1, 0⟩, ⟨102, 1, 1, 1⟩, ⟨184, 0, 1, 0⟩, ⟨184, 1, 1, 1⟩]
 
 def g0O : List Out := [⟨0, 0, [⟨0, 1, false⟩]⟩, ⟨0, 1, [⟨1, 1, false⟩]⟩, ⟨0, 2, [⟨4, 1, false⟩]⟩, ⟨0, 3, [⟨5, 1, false⟩]⟩, ⟨63, 0, [⟨8, 1, false⟩]⟩, ⟨63, 1, [⟨9, 1, false⟩]⟩, ⟨63, 2, [⟨10, 1, false⟩]⟩, ⟨63, 3, [⟨11, 1, false⟩]⟩, ⟨110, 0, [⟨0, 1, false⟩]⟩, ⟨110, 1, [⟨1, 1, false⟩]⟩, ⟨110, 2, [⟨2, 1, false⟩]⟩, ⟨110, 3, [⟨3, 1, false⟩]⟩, ⟨118, 0, [⟨4, 1, false⟩]⟩, ⟨118, 1, [⟨5, 1, false⟩]⟩, ⟨118, 2, [⟨6, 1, false⟩]⟩, ⟨118, 3, [⟨7, 1, false⟩]⟩]
 def g1O : List Out := [⟨0, 0, [⟨0, 1, false⟩, ⟨7, 1, true⟩]⟩, ⟨0, 1, [⟨1, 1, false⟩, ⟨6, 1, true⟩]⟩, ⟨0, 2, [⟨2, 1, false⟩, ⟨11, 1, true⟩]⟩, ⟨0, 3, [⟨3, 1, false⟩, ⟨10, 1, true⟩]⟩, ⟨110, 0, [⟨4, 1, false⟩]⟩, ⟨110, 1, [⟨5, 1, false⟩]⟩, ⟨110, 2, [⟨6, 1, false⟩]⟩, ⟨110, 3, [⟨7, 1, false⟩]⟩, ⟨118, 0, [⟨8, 1, false⟩]⟩, ⟨118, 1, [⟨9, 1, false⟩]⟩, ⟨118, 2, [⟨10, 1, false⟩]⟩, ⟨118, 3, [⟨11, 1, false⟩]⟩, ⟨126, 0, [⟨0, 1, false⟩, ⟨7, 1, true⟩]⟩, ⟨126, 1, [⟨1, 1, false⟩, ⟨6, 1, true⟩]⟩, ⟨126, 2, [⟨2, 1, false⟩, ⟨11, 1, true⟩]⟩, ⟨126, 3, [⟨3, 1, false⟩, ⟨10, 1, true⟩]⟩]
@@ -88,7 +100,7 @@ theorem stepX (A B : J3 p) (xa ya xb yb : Fin p) : ∀ i < 8, seqX (stV A B xa y
 /-! ## The doublings -/
 
 /-- The accumulators, and `1` in lane 0 of the slot at `ONE`. -/
-def dK : List EntA := accK ++ [⟨192, 0, 1, 0⟩]
+def dK : List EntN := accK ++ [⟨192, 0, 1, 0⟩]
 
 def d0O : List Out := [⟨0, 0, [⟨0, 1, false⟩]⟩, ⟨0, 1, [⟨2, 2, false⟩]⟩, ⟨0, 2, [⟨4, 1, false⟩]⟩, ⟨0, 3, [⟨6, 2, false⟩]⟩, ⟨63, 0, [⟨8, 1, false⟩]⟩, ⟨63, 1, [⟨2, 2, false⟩]⟩, ⟨63, 2, [⟨8, 1, false⟩]⟩, ⟨63, 3, [⟨6, 2, false⟩]⟩, ⟨110, 0, [⟨0, 1, false⟩]⟩, ⟨110, 1, [⟨1, 1, false⟩]⟩, ⟨110, 2, [⟨2, 1, false⟩]⟩, ⟨110, 3, [⟨3, 1, false⟩]⟩, ⟨118, 0, [⟨4, 1, false⟩]⟩, ⟨118, 1, [⟨5, 1, false⟩]⟩, ⟨118, 2, [⟨6, 1, false⟩]⟩, ⟨118, 3, [⟨7, 1, false⟩]⟩]
 def d1O : List Out := [⟨0, 0, [⟨0, 1, true⟩, ⟨7, 1, false⟩]⟩, ⟨0, 1, [⟨7, 1, false⟩]⟩, ⟨0, 2, [⟨6, 2, false⟩]⟩, ⟨0, 3, [⟨1, 1, false⟩]⟩, ⟨63, 0, [⟨0, 1, false⟩, ⟨7, 1, false⟩]⟩, ⟨63, 1, [⟨1, 1, false⟩]⟩, ⟨63, 2, [⟨1, 1, false⟩]⟩, ⟨63, 3, [⟨4, 1, false⟩]⟩, ⟨110, 1, [⟨5, 1, false⟩]⟩, ⟨110, 2, [⟨6, 1, false⟩]⟩, ⟨118, 0, [⟨8, 1, false⟩]⟩, ⟨118, 1, [⟨9, 1, false⟩]⟩, ⟨118, 2, [⟨10, 1, false⟩]⟩, ⟨118, 3, [⟨11, 1, false⟩]⟩, ⟨160, 2, [⟨2, 1, false⟩]⟩, ⟨160, 3, [⟨3, 1, false⟩]⟩]
@@ -141,7 +153,7 @@ def accO : List Out := [⟨118, 0, [⟨2, 1, false⟩]⟩, ⟨118, 1, [⟨2, 1, 
 def firstO : List Out := [⟨0, 0, [⟨0, 1, false⟩]⟩, ⟨0, 1, [⟨1, 1, false⟩]⟩, ⟨0, 2, [⟨2, 1, false⟩]⟩, ⟨0, 3, [⟨3, 1, false⟩]⟩]
 
 /-- An entry `(x, y)` in slot `SE`, and `1`. -/
-def eK : List EntA := [⟨102, 0, 1, 0⟩, ⟨102, 1, 1, 1⟩, ⟨192, 0, 1, 0⟩]
+def eK : List EntN := [⟨102, 0, 1, 0⟩, ⟨102, 1, 1, 1⟩, ⟨192, 0, 1, 0⟩]
 
 theorem acc_chk : linChkA parG 8 40 eK (accO.map fun o => { o with b := 118 }) (acc Impl.Fe48.X86_64.P384.Avx2.HComb4.SB) = some () := by
   decide +kernel
@@ -149,12 +161,12 @@ theorem accA_chk : linChkA parG 8 40 eK (accO.map fun o => { o with b := 110 }) 
   decide +kernel
 
 /-- Both entries, chain A's in slot `SE` and chain B's in slot `U3`. -/
-def fK : List EntA := [⟨102, 0, 1, 0⟩, ⟨102, 1, 1, 1⟩, ⟨184, 0, 1, 0⟩, ⟨184, 1, 1, 1⟩]
+def fK : List EntN := [⟨102, 0, 1, 0⟩, ⟨102, 1, 1, 1⟩, ⟨184, 0, 1, 0⟩, ⟨184, 1, 1, 1⟩]
 
 theorem first_chk : linChkA parG 8 40 fK firstO first = some () := by decide +kernel
 
 /-- The first madds' factors, `[x_A, y_A, x_B, y_B]`, and the accumulators. -/
-def tK : List EntA := [⟨0, 0, 1, 0⟩, ⟨0, 1, 1, 1⟩, ⟨0, 2, 1, 0⟩, ⟨0, 3, 1, 1⟩] ++ accK
+def tK : List EntN := [⟨0, 0, 1, 0⟩, ⟨0, 1, 1, 1⟩, ⟨0, 2, 1, 0⟩, ⟨0, 3, 1, 1⟩] ++ accK
 
 theorem tail_run : RunA parG 8 63 7 40 Avx2.zones tK tailB accK := by decide +kernel
 
@@ -198,7 +210,7 @@ def uB' : List Blk := [.lin (mo (Wide.u2O 8 102)) (Impl.Fe48.X86_64.P384.Avx2.HC
   .lin (mo (Wide.u4O 8)) (Impl.Fe48.X86_64.P384.Avx2.HComb.sum4 8 SLOTS), .mul]
 
 /-- Between the sum's two parts: `[U₁, S₁, U₂, S₂]`'s products, `U₁` and `S₁` in slot `ST`, and `P` and `R` in slot `SE`. -/
-def uMA : List EntA := [⟨0, 0, 1, 0⟩, ⟨0, 1, 1, 0⟩, ⟨0, 2, 1, 0⟩, ⟨0, 3, 1, 0⟩, ⟨126, 0, 1, 0⟩, ⟨126, 1, 1, 0⟩, ⟨102, 0, 1, 1⟩, ⟨102, 1, 1, 1⟩]
+def uMA : List EntN := [⟨0, 0, 1, 0⟩, ⟨0, 1, 1, 0⟩, ⟨0, 2, 1, 0⟩, ⟨0, 3, 1, 0⟩, ⟨126, 0, 1, 0⟩, ⟨126, 1, 1, 0⟩, ⟨102, 0, 1, 1⟩, ⟨102, 1, 1, 1⟩]
 
 theorem uA_run : RunA parG 8 63 7 40 Avx2.zones accK uA' uMA := by decide +kernel
 theorem uB_run : RunA parG 8 63 7 40 Avx2.zones (uMA ++ [⟨63, 1, 1, 0⟩]) uB' one4A := by decide +kernel
@@ -207,5 +219,264 @@ theorem seqX_uA {m : Nat} [NeZero m] (x : Nat → Fin m) : seqX x uA' = seqX x (
   simp only [uA', Wide.uA, seqX, Blk.val, outX_mo]
 theorem seqX_uB {m : Nat} [NeZero m] (x : Nat → Fin m) : seqX x uB' = seqX x (Wide.uB 8 102 SLOTS) := by
   simp only [uB', Wide.uB, seqX, Blk.val, outX_mo]
+
+/-! ## The working space -/
+
+section
+variable {base : Addr}
+open VG.Proof.Fe48.X86_64.P384.Avx2.Comb (CR)
+open VG.Proof.Mont (word)
+open VG.Proof.Weierstrass (Unch)
+
+/-- The products' constants past `P384CombAvx2.lean`'s: four zero words and `nb`'s. -/
+def NbOk (base : Addr) (m : Mem) : Prop := ∀ i < 16, word m base (3520 + 8 * i) = BitVec.ofNat 64 (cstN.getD (28 + i) 0)
+
+/-- What the blocks need. -/
+structure CRN (base : Addr) (s : State) : Prop where
+  cr : CR base s
+  nb : NbOk base s.mem
+
+theorem NbOk.unch {m m' : Mem} (h : NbOk base m) {W : List (Nat × Nat)} (hU : Unch base W m m') (hW : ∀ w ∈ W, 3648 ≤ w.1 ∨ w.1 + w.2 ≤ 3520) :
+    NbOk base m' := fun i hi => by
+  rw [hU.word (fun w hw => by have := hW w hw; omega) (by omega), h i hi]
+
+theorem CRN.ctx {s : State} (h : CRN base s) : Ctx parG s := by
+  have hc := h.cr
+  have hs := hc.scr
+  have hn := hs.nowrap
+  have c0 : Ctx { par0 .avx2 with cst := cstN } s := ctxG_ok (A := .avx2) hs (cst := cstN) (by decide) hc.r10 (fun i hi => by
+    have hi : i < 44 := hi
+    by_cases h3 : i < 28
+    · rw [hc.kok i h3]
+      exact congrArg _ (by rw [List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD]; rcases (by omega : i < 28) with _; simp only [cstN, cst] ; rw [List.getElem?_append_left (by simp only [kwLit2]; omega)])
+    · have e := h.nb (i - 28) (by omega)
+      rw [show 3520 + 8 * (i - 28) = 3296 + 8 * i by omega, show 28 + (i - 28) = i by omega] at e
+      exact e) (by decide) (by decide)
+  refine ⟨c0.win, c0.small, c0.rd, fun b d _ _ hd => absurd (show d + 32 ≤ 0 from hd) (by omega), c0.crd, fun d hd z hz => ?_, c0.cst, c0.cb⟩
+  rcases List.mem_cons.1 hz with rfl | hz
+  · have hd' : d + 32 ≤ 8 * 44 := hd
+    show Mem.Sep (s.gpr .r10 + _) 32 (s.gpr .rdi + BitVec.ofNat 64 4096) 1024
+    rw [hc.r10, hs.rdi, Offset.add_add]
+    exact Offset.sep base (Or.inl (by omega)) (by omega) (by omega)
+  · exact c0.csep d hd z hz
+
+end
+
+/-! ## The entries -/
+
+section
+open Spec.Weierstrass VG.Proof.Weierstrass VG.Proof.Weierstrass.X86_64
+open VG.Proof.Mont VG.Proof.Mont.X86_64
+open VG.Proof.Bignum.X86_64.Ifma (qv)
+open VG.Proof.Weierstrass.OddComb (sgn)
+
+/-- An entry's limbs in the registers' lanes 0 and 1: `x`'s in `[0, 2^48)` and `y`'s within `±2^48`. -/
+def pK : List EntN := [⟨0, 0, 1, 0⟩, ⟨0, 1, 1, 1⟩]
+
+theorem limbs_holdN {m : Mem} {A : Addr} {b : Bool} {t : State} (h : ∀ i < 8, ∀ k < 4, qv t (v i) k = limL m A b i k) :
+    HoldsA U 0 8 t pK (e4 (Fin.ofNat p (wordsVal m A 0 6)) (sgn b (Fin.ofNat p (wordsVal m A 48 6)))) := by
+  have e (i : Nat) (hi : i < 8) (k : Nat) (hk : k < 4) : (envOf t).v (0 + i) k = (limL m A b i k).toInt := by
+    rw [Nat.zero_add, ← h i hi k hk]; rfl
+  have lt (o i : Nat) : (rawL m A o i &&& BitVec.ofNat 64 (2 ^ 48 - 1)).toNat < 2 ^ 48 := by rw [and48]; exact Nat.mod_lt _ (by decide)
+  have e0 (i : Nat) : (limL m A b i 0).toInt = ((rawL m A 0 i &&& BitVec.ofNat 64 (2 ^ 48 - 1)).toNat : Int) := toInt48 (lt 0 i)
+  have e1 (i : Nat) : (limL m A b i 1).toInt = if b then -((rawL m A 48 i &&& BitVec.ofNat 64 (2 ^ 48 - 1)).toNat : Int) else
+      ((rawL m A 48 i &&& BitVec.ofNat 64 (2 ^ 48 - 1)).toNat : Int) := sg_int (lt 48 i) b
+  have hU : (2 ^ 48 : Nat) ≤ U := by unfold U; omega
+  intro i hi
+  have hi : i < 2 := hi
+  rcases (by omega : i = 0 ∨ i = 1) with rfl | rfl
+  · refine (hdA_reg (by decide)).2 ⟨fun j hj => by rw [e j hj 0 (by decide), e0]; have := lt 0 j; omega, ?_⟩
+    have hs : nR 8 t 0 0 = (wordsVal m A 0 6 : Nat) := sum_limbs (wordsVal_lt m A 0 6) _ fun i hi => by
+      rw [e i hi 0 (by decide), e0, rawL_val m A 0 hi]
+    rw [hs, ofI_natCast]; rfl
+  · refine (hdA_reg (by decide)).2 ⟨fun j hj => by rw [e j hj 1 (by decide), e1]; have := lt 48 j; split <;> omega, ?_⟩
+    have hs := sum_limbs (wordsVal_lt m A 48 6) (fun i => ((rawL m A 48 i &&& BitVec.ofNat 64 (2 ^ 48 - 1)).toNat : Int)) fun i hi => by
+      rw [rawL_val m A 48 hi]
+    cases b with
+    | false =>
+      have h1 : nR 8 t 0 1 = (wordsVal m A 48 6 : Nat) := by
+        rw [← hs]; exact sumL_congr fun j hj => by rw [e j (List.mem_range.1 hj) 1 (by decide), e1]; rfl
+      rw [h1, ofI_natCast]; rfl
+    | true =>
+      have h1 : nR 8 t 0 1 = 0 + (-1) * (wordsVal m A 48 6 : Nat) := by
+        rw [← hs]
+        have := sumL_lin (fun _ => 0) (fun i => ((rawL m A 48 i &&& BitVec.ofNat 64 (2 ^ 48 - 1)).toNat : Int)) (-1) (wds 8) (List.range 8)
+        refine Eq.trans ?_ this
+        exact sumL_congr fun j hj => by rw [e j (List.mem_range.1 hj) 1 (by decide), e1]; simp only [ite_true]; omega
+      rw [h1, show (0 : Int) + (-1) * (wordsVal m A 48 6 : Nat) = 0 - (wordsVal m A 48 6 : Nat) by omega, ofI_sub, ofI_natCast]
+      show ofI p 0 - _ = -_
+      rw [ofI_zero]
+      grind
+
+variable {base T : Addr}
+open VG.Proof.Fe48.X86_64.Comb (words_eq sub_in Far)
+open VG.Proof.Fe48.X86_64.P384.Avx2.Comb (CR CK ptR index_ok wv_off)
+open VG.Impl.Fe48.X86_64.P384.Avx2.HComb4 (K4)
+
+/-- The form of the table's coordinates: as they are. -/
+def tenc : Fin p := 1
+
+/-- The tables: entry `e` of comb `c` is `xy c e`. -/
+structure HTab4 (base T : Addr) (xy : Nat → Nat → Fin p × Fin p) (s : State) : Prop where
+  sym : s.syms "VG_P384_HCOMB64" = T
+  rd : InRegions (s.rd ++ s.wr) T 49152
+  far : Far base T 49152
+  val : ∀ c < 16, ∀ e < 32, xy c e = (Fin.ofNat p (wordsVal s.mem T (3072 * c + 96 * e) 6) * tenc,
+    Fin.ofNat p (wordsVal s.mem T (3072 * c + 96 * e + 48) 6) * tenc)
+
+theorem HTab4.word {xy : Nat → Nat → Fin p × Fin p} {s : State} (h : HTab4 base T xy s) {m : Mem} {W : List (Nat × Nat)} (hU : Unch base W s.mem m)
+    (hW : ∀ w ∈ W, w.1 + w.2 ≤ 8192) {a n : Nat} (ha : a + 8 * n ≤ 49152) : wordsVal m T a n = wordsVal s.mem T a n :=
+  words_eq n a a fun _ _ => h.far.word hU hW (by omega)
+
+theorem HTab4.next {xy : Nat → Nat → Fin p × Fin p} {s t : State} (h : HTab4 base T xy s) {rs : List Reg} (k : KeepRegs rs s t) {W : List (Nat × Nat)}
+    (hU : Unch base W s.mem t.mem) (hW : ∀ w ∈ W, w.1 + w.2 ≤ 8192) (hs : t.syms = s.syms) : HTab4 base T xy t :=
+  ⟨by rw [hs]; exact h.sym, by rw [k.rd, k.wr]; exact h.rd, h.far, fun j hj e he => by
+    rw [h.word hU hW (by omega), h.word hU hW (by omega)]; exact h.val j hj e he⟩
+
+/-- Digit `j`'s point: comb `j mod 16`'s entry, negated where its top tooth is clear. -/
+def hpt4 (xy : Nat → Nat → Fin p × Fin p) (X j : Nat) : Fin p × Fin p :=
+  ((xy (j % 16) (hIdx X 6 4 j 0)).1, sgn (!hTop X 6 4 j 0) (xy (j % 16) (hIdx X 6 4 j 0)).2)
+
+/-- What making an entry needs: the tables, and the bits of `X` at `TB`. -/
+structure HEnt4 (base T : Addr) (xy : Nat → Nat → Fin p × Fin p) (X : Nat) (s : State) : Prop where
+  tab : HTab4 base T xy s
+  bits : ∀ q < 1536, s.mem (off base (6272 + q)) = if X.testBit q then 1 else 0
+
+theorem kw4 : K4.w = 6 := rfl
+theorem kb4 : K4.bits = 6272 := rfl
+
+theorem bm_sg (b : Bool) : bmask b = sg b := by cases b <;> rfl
+
+theorem mov9_ok (s : State) : WP isa (.block [.mov .r9 (.reg .rcx)]) s fun t => (t.gpr .r9 = s.gpr .rcx ∧ t.mem = s.mem) ∧ KeepRegs [.r9] s t := by
+  refine wpk _ ?_ rfl
+  xrun []
+
+theorem xor63_ok (s : State) {i : Nat} (hi : i < 64) (hb : s.gpr .rbx = BitVec.ofNat 64 i) :
+    WP isa (.block [.alu .xor .rbx (.imm 63)]) s fun t => (t.gpr .rbx = BitVec.ofNat 64 (63 - i) ∧ t.mem = s.mem) ∧ KeepRegs [.rbx] s t := by
+  refine wpk _ ?_ rfl
+  have e6 : BitVec.signExtend 64 (63 : BitVec 32) = BitVec.ofNat 64 63 := by decide
+  have e : ∀ i < 64, BitVec.ofNat 64 i ^^^ BitVec.ofNat 64 63 = BitVec.ofNat 64 (63 - i) := by decide
+  xrun [hb, e6, e i hi]
+
+/-- The digit's comb's table. -/
+theorem table4_ok {s : State} {j : Nat} (hj : j < 64) (hb : s.gpr .rbx = BitVec.ofNat 64 j) :
+    WP isa (.block Impl.Fe48.X86_64.P384.Avx2.HComb4.table) s fun t =>
+      (t.gpr .rdx = s.syms "VG_P384_HCOMB64" + BitVec.ofNat 64 (3072 * (j % 16)) ∧ t.mem = s.mem) ∧ KeepRegs [.rax, .rcx, .rdx] s t := by
+  refine wpk _ ?_ rfl
+  unfold Impl.Fe48.X86_64.P384.Avx2.HComb4.table
+  xrun [hb]
+  have s15 : BitVec.signExtend 64 (15 : BitVec 32) = BitVec.ofNat 64 (2 ^ 4 - 1) := by decide
+  have w : (BitVec.setWidth 64 (3072 : BitVec 32)).toNat = 3072 := by decide
+  have e : (BitVec.ofNat 64 j &&& BitVec.signExtend 64 (15 : BitVec 32)).toNat * (BitVec.setWidth 64 (3072 : BitVec 32)).toNat = 3072 * (j % 16) := by
+    rw [BitVec.toNat_and, s15, w, BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega : j < 2 ^ 64), Nat.mod_eq_of_lt (by decide : 2 ^ 4 - 1 < 2 ^ 64),
+      Nat.and_two_pow_sub_one_eq_mod, Nat.mul_comm]
+  rw [e]
+  rfl
+
+/-- The words of the entry that `selPassY` selects. -/
+theorem sel_wordsH {s t : State} {X : Addr} {m H : Nat} (h1 : 1 ≤ m) (hm : m ≤ H)
+    (hv : ∀ c < 6, t.mem.readW (off base (3648 + 16 * c)) 128 = VG.Proof.Weierstrass.X86_64.accVal s.mem X 96 (16 * ·) m H c) :
+    ∀ i < 12, Mont.word t.mem base (3648 + 8 * i) = s.mem.readW (X + BitVec.ofNat 64 (96 * (m - 1) + 8 * i)) 64 := by
+  intro i hi
+  have h := congrArg (BitVec.extractLsb' (8 * (8 * (i % 2))) (8 * 8)) (hv (i / 2) (by omega))
+  rw [readW_extract _ _ (by omega)] at h
+  unfold off at h
+  rw [Offset.add_add, show 3648 + 16 * (i / 2) + 8 * (i % 2) = 3648 + 8 * i by omega] at h
+  show t.mem.readW (off base (3648 + 8 * i)) 64 = _
+  unfold off
+  rw [h, VG.Proof.Weierstrass.X86_64.accVal, ite_eq_left ⟨h1, hm⟩, readW_extract _ _ (by omega), Offset.add_add]
+  congr 3
+  omega
+
+/-- What the code of `point` has done when it stores the entry. -/
+structure PG4 (base : Addr) (xy : Nat → Nat → Fin p × Fin p) (X i : Nat) (s g : State) : Prop where
+  ck : CK base (.rbx :: ptR) s g
+  rbx : g.gpr .rbx = BitVec.ofNat 64 (63 - i)
+  ent : ∃ x y, HoldsA U 0 8 g pK (e4 x y) ∧ x * tenc = (hpt4 xy X (63 - i)).1 ∧ y * tenc = (hpt4 xy X (63 - i)).2
+  ue : Unch base [(3648, 96)] s.mem g.mem
+
+theorem pointG4_ok {xy : Nat → Nat → Fin p × Fin p} {X : Nat} {s : State} (hc : CR base s) (hI : HEnt4 base T xy X s) {i : Nat} (hi : i < 64)
+    (hb : s.gpr .rbx = BitVec.ofNat 64 i) {Q : State → Prop}
+    (hQ : ∀ g, PG4 base xy X i s g → WP isa (.block (saveE .avx2 ++ ([.alu .xor .rbx (.imm 63)] : List Instr))) g Q) :
+    WP isa (.block Impl.Fe48.X86_64.P384.Avx2.HComb4.pointCode) s Q := by
+  have hs := hc.scr
+  have nw := hs.nowrap
+  have hT := hI.tab
+  have hj : 63 - i < 64 := by omega
+  have he : hIdx X 6 4 (63 - i) 0 < 32 := hIdx_lt X 6 4 _ 0
+  unfold Impl.Fe48.X86_64.P384.Avx2.HComb4.pointCode
+  simp only [List.append_assoc]
+  rw [WP.block_append_iff]
+  refine WP.mono_syms (xor63_ok s hi hb) fun a0 ⟨⟨a0b, a0m⟩, ka0⟩ sa0 => ?_
+  have ha0 := hs.of_keepRegs ka0 (by decide)
+  have bits0 : ∀ q < 1536, a0.mem (off base (6272 + q)) = if X.testBit q then 1 else 0 := by rw [a0m]; exact hI.bits
+  rw [WP.block_append_iff]
+  refine WP.mono_syms (hsignMask_ok K4 ha0 (B := X) (st := 4) (i := 0) (c := 63 - i) (N := 1536) (by decide) (by decide) (by decide) (by rw [kw4]; omega)
+    (by decide) a0b bits0) fun a ⟨a1, ka⟩ sa => ?_
+  have ha := ha0.of_keepRegs (VG.Proof.Mont.X86_64.Keeps.regs ka) (by decide)
+  rw [WP.block_append_iff]
+  refine WP.mono_syms (mov9_ok a) fun b ⟨⟨b9, bm⟩, kb⟩ sb => ?_
+  have hb' := ha.of_keepRegs kb (by decide)
+  have bbx : b.gpr .rbx = BitVec.ofNat 64 (63 - i) := by rw [kb.gpr _ (by decide), ka.1 _ (by decide), a0b]
+  rw [WP.block_append_iff]
+  refine WP.mono_syms (hdigit_ok K4 hb' (B := X) (st := 4) (i := 0) (c := 63 - i) (N := 1536) (by decide) (by decide) (by decide) (by decide)
+    (by rw [kw4]; omega) (by decide) bbx (by rw [bm, ka.2.1]; exact bits0)) fun c ⟨c1, c8, kc⟩ sc => ?_
+  rw [WP.block_append_iff]
+  refine WP.mono_syms (index_ok (m := hIdx X 6 4 (63 - i) 0 + 1) (by omega) c1) fun d ⟨⟨d8, d12, dm⟩, kd⟩ sd => ?_
+  rw [decide_eq_false (by omega)] at d12
+  rw [WP.block_append_iff]
+  refine WP.mono_syms (table4_ok hj (by rw [kd.gpr _ (by decide), kc.1 _ (by decide), bbx])) fun f ⟨⟨fd, fm⟩, kf⟩ sf => ?_
+  have k0 : KeepRegs (.rbx :: ptR) s f := ((((ka0.mono (by decide)).trans ((VG.Proof.Mont.X86_64.Keeps.regs ka).mono (by decide))).trans (kb.mono (by decide))).trans
+    (((VG.Proof.Mont.X86_64.Keeps.regs kc).mono (by decide)).trans (kd.mono (by decide)))).trans (kf.mono (by decide))
+  have m0 : f.mem = s.mem := fm.trans (dm.trans (kc.2.1.trans (bm.trans (ka.2.1.trans a0m))))
+  have hc' := hs.of_keepRegs k0 (by decide)
+  rw [sd, sc, sb, sa, sa0, hT.sym] at fd
+  have o32 : 3072 * ((63 - i) % 16) + 3072 ≤ 49152 := by have := Nat.mod_lt (63 - i) (show 16 > 0 by decide); omega
+  rw [WP.block_append_iff]
+  refine WP.mono (selPassYSt_ok hc' (X := T + BitVec.ofNat 64 (3072 * ((63 - i) % 16))) (a := hIdx X 6 4 (63 - i) 0 + 1) (o := 3648) (n := 6) (st := 96) (H := 32)
+    (by decide) (by decide) (by decide) (by omega) (by decide) (by decide) (by rw [kf.gpr _ (by decide)]; exact d8) fd
+    (sub_in (by rw [k0.rd, k0.wr]; exact hT.rd) o32) (by decide)) fun g ⟨hv, O, kg⟩ => ?_
+  rw [m0] at hv
+  have hw := sel_wordsH (by omega) (by omega) hv
+  have hg := hc'.of_keepRegs kg (by decide)
+  have h3 : WP isa (.block [.mov .rdx (.reg .rdi), .alu .add .rdx (.imm (BitVec.ofNat 32 Impl.Fe48.X86_64.P384.Avx2.HComb4.EN))]) g fun u =>
+      (u.gpr .rdx = g.gpr .rdi + BitVec.ofNat 64 3648 ∧ u.mem = g.mem) ∧ KeepRegs [.rdx] g u := by
+    refine wpk _ ?_ rfl
+    have i1 : (BitVec.ofNat 32 Impl.Fe48.X86_64.P384.Avx2.HComb4.EN).signExtend 64 = BitVec.ofNat 64 3648 := by decide
+    xrun [i1]
+  rw [WP.block_append_iff]
+  refine WP.mono h3 fun f' ⟨⟨fd', fm'⟩, kf'⟩ => ?_
+  have k1 : CK base (.rbx :: ptR) s f' :=
+    ⟨(k0.trans (kg.mono (by decide))).trans (kf'.mono (by decide)), by rw [fm', ← m0]; exact O.unch.mono (by decide)⟩
+  have hf := hc.ck k1 (by decide)
+  have fd'' : f'.gpr .rdx = base + BitVec.ofNat 64 3648 := by rw [fd', hg.rdi]
+  have tv := hT.val ((63 - i) % 16) (Nat.mod_lt _ (by decide)) _ he
+  have wv (o : Nat) (ho : o = 0 ∨ o = 6) : wordsVal f'.mem (f'.gpr .rdx) (8 * o) 6 =
+      wordsVal s.mem T (3072 * ((63 - i) % 16) + 96 * hIdx X 6 4 (63 - i) 0 + 8 * o) 6 := by
+    rw [fd'', wv_off, fm']
+    refine words_eq 6 _ _ fun k hk => ?_
+    rw [Nat.add_assoc, ← Nat.mul_add, hw _ (by omega), Nat.add_sub_cancel]
+    show _ = s.mem.readW (off T _) 64
+    unfold off
+    rw [Offset.add_add, show 3072 * ((63 - i) % 16) + (96 * hIdx X 6 4 (63 - i) 0 + 8 * (o + k)) =
+      3072 * ((63 - i) % 16) + 96 * hIdx X 6 4 (63 - i) 0 + 8 * o + 8 * k by omega]
+  have w0 := (wv 0 (Or.inl rfl)).trans (by rw [Nat.mul_zero, Nat.add_zero])
+  have w1 := (wv 6 (Or.inr rfl)).trans (by rw [show 8 * 6 = 48 from rfl])
+  rw [WP.block_append_iff]
+  refine WP.mono (limbsV_ok (A := .avx2) hf.scr (by decide) hf.r10 hf.kok (b := !hTop X 6 4 (63 - i) 0) ?_ fun o n hon => ?_)
+    fun g' ⟨⟨gg, gm, gr, gw⟩, hl⟩ => ?_
+  · rw [kf'.gpr _ (by decide), kg.gpr _ (by decide), kf.gpr _ (by decide), kd.gpr _ (by decide), kc.1 _ (by decide), b9, a1, bm_sg, kw4]
+  · rw [fd'', Offset.add_add]
+    exact ⟨_, List.mem_append_right _ hf.scr.wr, Offset.contains_base base (by omega) (by omega)⟩
+  have lg : CK base [] f' g' := .regs ⟨fun r _ => by rw [gg], gr, gw⟩ gm
+  have k2 := k1.trans (lg.mono (by simp))
+  refine hQ g' ⟨k2, ?_, ⟨_, _, limbs_holdN hl, ?_, ?_⟩, ?_⟩
+  · rw [gg, kf'.gpr _ (by decide), kg.gpr _ (by decide), kf.gpr _ (by decide), kd.gpr _ (by decide), kc.1 _ (by decide), kb.gpr _ (by decide),
+      ka.1 _ (by decide), a0b]
+  · rw [w0]; unfold hpt4; rw [tv]
+  · rw [w1, sgn_mul]; unfold hpt4; rw [tv]
+  · rw [gm, fm', ← m0]; exact O.unch.mono (by decide)
+
+end
 
 end VG.Proof.Fe48.X86_64.P384.Avx2.HComb4
