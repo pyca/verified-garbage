@@ -43,6 +43,7 @@ vg_idea_cbc_encrypt_chained:
 	andi t0, s2, 3
 	beqz t0, 20f
 	beqz s3, 22f
+	.p2align 6
 23:
 	lbu t0, 0(s2)
 	lbu t2, 1(s2)
@@ -104,6 +105,7 @@ vg_idea_cbc_encrypt_chained:
 	j 21f
 20:
 	beqz s3, 24f
+	.p2align 6
 25:
 	lwu t0, 0(s2)
 	lwu t1, 32(s4)
@@ -236,6 +238,7 @@ vg_idea_cbc_decrypt_chained:
 	andi t0, s2, 3
 	beqz t0, 20f
 	beqz s3, 22f
+	.p2align 6
 23:
 	lbu t0, 0(s2)
 	lbu t2, 1(s2)
@@ -319,6 +322,7 @@ vg_idea_cbc_decrypt_chained:
 	j 21f
 20:
 	beqz s3, 24f
+	.p2align 6
 25:
 	lwu t0, 0(s2)
 	sw t0, 48(s4)
