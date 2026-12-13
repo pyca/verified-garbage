@@ -46,7 +46,18 @@ str r4, [r12, #4036]
 add lr, r12, r1
 add r1, r12, r2
 add r4, r12, r3
-mov r7, #0
+movw r7, #1
+str r7, [r12, #4068]
+b {vg_mont_mul_0}",
+        vg_mont_mul_0 = sym crate::ec_p256::vg_p256_mul_mod_p::vg_mont_mul_0,
+    )
+}
+
+/// Prototype (bench only): the body of the baseline `mul_mod_<p|n>` of 10 functions.
+#[unsafe(naked)]
+pub(crate) unsafe extern "C" fn vg_mont_mul_0() {
+    core::arch::naked_asm!(
+        r"mov r7, #0
 str r7, [r12, #3840]
 str r7, [r12, #3844]
 str r7, [r12, #3848]
@@ -226,7 +237,7 @@ ldr r7, [r0, #3908]
 add r7, r7, r5, lsr #16
 str r7, [r0, #3908]
 ldr r2, [r0, #3840]
-movw r7, #1
+ldr r7, [r12, #4068]
 mul r2, r2, r7
 and r2, r2, r6
 mov r3, #0
@@ -504,7 +515,7 @@ ldr r7, [r0, #3908]
 add r7, r7, r5, lsr #16
 str r7, [r0, #3908]
 ldr r2, [r0, #3840]
-movw r7, #1
+ldr r7, [r12, #4068]
 mul r2, r2, r7
 and r2, r2, r6
 mov r3, #0
