@@ -42253,6 +42253,10 @@ bx lr",
 }
 
 #[rustfmt::skip]
+#[path = "internal/vg_bignum_precompute_inverse.rs"]
+pub(crate) mod vg_bignum_precompute_inverse;
+
+#[rustfmt::skip]
 #[path = "internal/vg_dsa_check_parameters.rs"]
 pub(crate) mod vg_dsa_check_parameters;
 
