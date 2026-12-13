@@ -290,12 +290,6 @@ theorem Wh_CW {y : Nat} (h : Wh y) : CW y := by
   · exact .inr ⟨1504, by simp [cWr], by omega, by omega⟩
   · exact .inl h
 
-theorem negW_CW {y : Nat} (h : (1504 ≤ y ∧ y < 1552) ∨ (1072 ≤ y ∧ y < 1120) ∨ (4048 ≤ y ∧ y < 4096)) : CW y := by
-  rcases h with h | h | h
-  · exact .inr ⟨1504, by simp [cWr], h⟩
-  · exact .inr ⟨1072, by simp [cWr], h⟩
-  · exact .inl (.inr (.inr (by unfold P2H; omega)))
-
 theorem pClob_head : ∀ r ∈ ([.rax, .rcx, .rdx, .rbp, .r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15] : List Reg),
     r ∈ pClob := by decide
 

@@ -13,6 +13,8 @@ import VerifiedGarbage.Proof.Mont.X86_64.Row
 public import VerifiedGarbage.Proof.Mont.X86_64.Csub
 import VerifiedGarbage.Proof.Framework.X86_64.VecKeep
 
+-- separate module: the products' columns and reductions, which build alongside the selection's proofs (`PairSel`)
+
 /-!
 # P-384's products two at a time on x86-64: the parts
 
@@ -1082,18 +1084,6 @@ theorem cmovsX_ok {size : Nat} {o : Nat} {c : Bool} : ∀ (ts : List Reg) {s : S
     rw [regsVal, regsVal, htt, e₂, e₁, hR, k₁.2.1, List.length_cons, wordsVal,
       show o + d + 8 = o + (d + 8) by omega_arith]
     cases c <;> rfl
-
-/-- `mov r, [d]`. -/
-theorem movW_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) (r : Reg) {d : Nat}
-    (hd : d + 8 ≤ size) :
-    WP isa (.block [.mov r (.mem (sc d))]) s fun s' => s'.gpr r = word s.mem base d ∧ s'.cf = s.cf ∧
-      Keeps [r] s s' := by
-  apply WP.of_runBlock
-  simp only [runBlock_cons, runStep_some, runBlock_nil, exec, readSrc_sc hs hd, Option.map_some,
-    RegUpd.gpr_setReg_self, RegUpd.cf_setReg, Option.some.injEq, exists_eq_left']
-  refine ⟨trivial, trivial, fun q hq => ?_, rfl, rfl, rfl⟩
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  simp only [RegUpd.gpr_setReg_of_ne _ _ hq]
 
 /-- `movq r, x`. -/
 theorem movqR_ok (s : State) (r : Reg) (x : XReg) :

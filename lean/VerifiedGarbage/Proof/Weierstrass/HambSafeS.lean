@@ -2,6 +2,9 @@ module
 
 public import VerifiedGarbage.Proof.Weierstrass.HambSafeTwo
 import VerifiedGarbage.Proof.Framework.Omega
+import VerifiedGarbage.Proof.Framework.PowLit
+
+-- separate module: the curve's and target's comb proofs that `MulBaseH` imports build alongside it
 
 /-!
 # The signed comb's mixed additions, of any number of rounds, never add a point to itself

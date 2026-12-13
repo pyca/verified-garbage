@@ -18,7 +18,6 @@ import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
 import VerifiedGarbage.Proof.Framework.Mem
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.PowLit
-import VerifiedGarbage.Proof.P384.Curve
 
 /-!
 # `vg_p384_mul_base` by the comb of products in pairs on x86-64
@@ -44,7 +43,7 @@ private theorem pk_p384b : PK (p384b.combCfgHJ p384hP) (p384b.sl ONE) :=
   ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 private theorem p384_eq : Spec.P384.curve.p = VG.Proof.P384.X86_64.Pairs.p384 := by
-  rw [VG.Proof.P384.curve_p]
+  rw [show Spec.P384.curve.p = 39402006196394479212279040100143613805079739270465446667948293404245721771496870329047266088258938001861606973112319 by decide +kernel]
 
 private theorem scal_p384b (o a b : Nat) :
     scalCode (.block (opCode (p384b.combCfgHJ p384hP).M (.add o a b))) = true ∧

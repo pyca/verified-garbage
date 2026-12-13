@@ -105,23 +105,6 @@ theorem tmp_selW {y : Nat} (h : selW y) : Tmp y := by unfold selW Tmp CTR O1W at
 theorem p1At_tmp {c y : Nat} (hc : c < 12) (h : at8 (p1At c) y) : Tmp y ∧ ¬ selW y := by
   unfold at8 p1At P1L at h; unfold Tmp selW P1L P2L O1W CTR; omega_using [h, hc]
 
-theorem p1Lay {size a b : Nat} (hsz : 4096 ≤ size) (hnw : size ≤ 2 ^ 64) (ha : a + 48 ≤ size) (hb : b + 48 ≤ size)
-    (hoa : Out a) (hob : Out b) : StepLay size a b p1At selW where
-  la := ha
-  lb := hb
-  nw := hnw
-  ldst c hc := by unfold p1At P1L; omega_using [hc, hsz]
-  ldA c hc y hy := by
-    have ht := (p1At_tmp hc hy).1
-    exact ⟨Classical.byContradiction fun h => hoa y (by omega_using [h]) (by omega_using [h]) ht,
-      Classical.byContradiction fun h => hob y (by omega_using [h]) (by omega_using [h]) ht⟩
-  ldd c hc c' hc' hne := by unfold p1At; omega_using [hne]
-  lW y hy := by
-    have ht := tmp_selW hy
-    refine ⟨Classical.byContradiction fun h => hoa y (by omega_using [h]) (by omega_using [h]) ht,
-      Classical.byContradiction fun h => hob y (by omega_using [h]) (by omega_using [h]) ht, fun c hc h => ?_⟩
-    exact (p1At_tmp hc h).2 hy
-
 /-- Product 1's twelve columns into `P1L`, `P1H`, `o₁`, `o₂`, `rbx` and `rsi` kept in `xmm0` … `xmm3`. -/
 theorem phase1_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) (hsz : 4096 ≤ size)
     {ra rb : Reg} (hrb' : rb ≠ .rax) (hra' : ra ∉ accRegs ∧ ra ≠ .rax ∧ ra ≠ .rdx ∧ ra ≠ .rdi)
@@ -469,14 +452,6 @@ theorem phase2_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) 
       · exact .inr h
 
 /-! ## Phase 3 -/
-
-theorem wins_rax {k : Nat} {q : Reg} (hq : q ∈ wins k) : q ≠ .rax := by
-  have hw : ∀ q ∈ wins k, q ∈ winRegs := fun q hq => by
-    rw [wins_eq] at hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> exact win7_mem _
-  have := hw q hq
-  revert this; generalize q = r; revert r; decide
 
 theorem addHigh_scal' (t : Nat) : scalCode (.block (addHigh t)) = true := by
   simp only [addHigh, hiRegs, chain, scalCode, List.all_append, List.all_cons, List.all_nil, scalarI]; rfl

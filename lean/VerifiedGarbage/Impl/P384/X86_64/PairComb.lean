@@ -10,19 +10,16 @@ The signed comb of `TCombCfg.combHJ` (`Impl/Weierstrass/X86_64/TCombHJ.lean`) fo
 combs of 6 teeth in 4 rounds, all its combs in one loop (`rbx = c + 16 r + 1` counting down), but:
 
 * its table plain (not in Montgomery's form) and by columns (`tcombWordsCols`, at the static
-  `tsym`), each entry selected one step ahead, during the previous comb's mixed addition: the
-  calls of `vg_p384_mul2` and `vg_p384_sqr2` run its units (`selUnit`), 16 of them a selection,
-  from the column pointer and the counter that `selSet` sets, and `fold` stores the entry to
+  `tsym`), each step's entry selected at its start by 16 units (`selLoop` of `selUnit`), from
+  the column pointer and the counter that `selBegin` sets, and `fold` stores the entry to
   `E.x`, `E.y`;
 * `A`'s `ZZ` and `ZZZ` scaled by `R`, so that the mixed addition of a plain entry
   (`maddP`) is the sum's (`R²` in `ZZ` and `ZZZ` at the start, `A`'s `X` and `Y` the entry's
   times `R²`), and the doubling (`dblP`) and the end unscale them by a product with the
-  integer 1 (`setOne`, in `E.y`);
-* the doubling's and the end's units read the table under a mask that is never set
-  (`zeroSel`: index zero), so that they keep the accumulators.
+  integer 1 (`setConst`, in `E.y`).
 
-`rsi`, which the products change, is kept at `RSIW` and restored at the end; `rbx` at `RBXW`
-while the next selection is set up for comb `rbx - 1` (comb `0` again after comb `0`).
+The products keep `rbx` and `rsi` (in vector registers: `Impl/P384/X86_64/Pairs.lean`), so that
+nothing the comb's constant-time analysis must trust is kept in memory.
 -/
 
 @[expose] public section

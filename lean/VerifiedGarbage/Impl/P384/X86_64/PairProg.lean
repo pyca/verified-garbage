@@ -53,12 +53,6 @@ def PStep.ops : PStep → List FOp
   | .mul2 o1 a1 b1 o2 a2 b2 => [.mul o1 a1 b1, .mul o2 a2 b2]
   | .sqr2 o1 a1 o2 a2 => [.mul o1 a1 a1, .mul o2 a2 a2]
 
-/-- The units of the selection a step runs. -/
-def PStep.units : PStep → Nat
-  | .op _ => 0
-  | .mul2 .. => 3
-  | .sqr2 .. => 4
-
 /-- A call's first output apart from what its second product reads and writes. -/
 def PStep.ok : PStep → Bool
   | .op (.mul ..) => false

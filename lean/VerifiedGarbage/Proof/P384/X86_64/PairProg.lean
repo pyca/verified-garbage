@@ -10,13 +10,14 @@ import VerifiedGarbage.Proof.Framework.Block
 import VerifiedGarbage.Proof.Framework.X86_64.VecKeep
 import VerifiedGarbage.Proof.Weierstrass.X86_64.HEntry
 
+-- separate module: the formulas over the products, which build alongside the selection's proofs (`PairSel`)
+
 /-!
 # P-384's XYZZ formulas by products two at a time, on x86-64: their proofs
 
 A step of `Impl/P384/X86_64/PairProg.lean` (`PStep`) keeps the invariant of
 field programs (`Inv`, `Proof/Weierstrass/X86_64/Fprog.lean`), what its slots
-stand for following its field operations (`PStep.ops`), and runs its units of
-the selection (`pstep_ok`); steps one after the other run the operations of
+stand for following its field operations (`PStep.ops`) (`pstep_ok`); steps one after the other run the operations of
 all of them (`psteps_ok`). The mixed addition's steps (`maddP`) compute
 `maddZF` and the doubling's (`dblP`) `dblZF` of a sum whose `ZZ` and `ZZZ`
 the slots hold scaled by `R` and the entry plain (`maddP_run`, `dblP_run`).
@@ -353,12 +354,6 @@ theorem PW.mono {os os' : List Nat} (h : ∀ o ∈ os, o ∈ os') {y : Nat} (hy 
   · exact .inl hy
   · exact .inr ⟨o, h o ho, hy⟩
 
-/-- The units of steps. -/
-def units (l : List PStep) : Nat := (l.map PStep.units).sum
-
-theorem units_cons (st : PStep) (l : List PStep) : units (st :: l) = st.units + units l := by
-  simp only [units, List.map_cons, List.sum_cons]
-
 /-- Steps one after the other. -/
 theorem psteps_ok (h : PCtx M size Sl) (hp : m = p384) (hm : UnitMod m (2 ^ (64 * 6))) :
     ∀ (l : List PStep) {V : List Nat} {E : Nat → Fin m} {s : State},
@@ -457,11 +452,11 @@ theorem dblN_run {F : Type _} [Lean.Grind.CommRing F] (e : Nat → F) :
 
 theorem maddN_facts : (∀ st ∈ maddP numS, st.ok = true ∧ ∀ op ∈ st.ops, ∀ x ∈ op.out :: op.ins, x < 15) ∧
     (∀ op ∈ (maddP numS).flatMap PStep.ops, op.out < 13) ∧
-    readsOk ((maddP numS).flatMap PStep.ops) [0, 1, 2, 3, 4, 5] = true ∧ units (maddP numS) = 16 := by decide
+    readsOk ((maddP numS).flatMap PStep.ops) [0, 1, 2, 3, 4, 5] = true := by decide
 
 theorem dblN_facts : (∀ st ∈ dblP numS, st.ok = true ∧ ∀ op ∈ st.ops, ∀ x ∈ op.out :: op.ins, x < 15) ∧
     (∀ op ∈ (dblP numS).flatMap PStep.ops, op.out < 13) ∧
-    readsOk ((dblP numS).flatMap PStep.ops) [0, 1, 2, 3, 13, 14] = true ∧ units (dblP numS) = 19 := by decide
+    readsOk ((dblP numS).flatMap PStep.ops) [0, 1, 2, 3, 13, 14] = true := by decide
 
 /-- The slots are distinct. -/
 def PNd (S : PSl) : Prop := (pAll S).Nodup
@@ -489,11 +484,6 @@ theorem pσ_mem (S : PSl) (i : Nat) : pσ S i ∈ pAll S := by
   · rw [pσ_lt S hi]; exact List.getElem_mem _
   · rw [pσ_ge S (by omega_using [hi])]; simp [pAll]
 
-theorem pσ_wr (S : PSl) {i : Nat} (hi : i < 13) : pσ S i ∈ pWr S := by
-  rw [pσ_lt S (by omega_using [hi]), pWr]
-  exact List.mem_iff_getElem.mpr ⟨i, by simp only [pAll, List.length_take, List.length_cons, List.length_nil]; omega_using [hi],
-    by rw [List.getElem_take]⟩
-
 /-! ## Scaling -/
 
 /-- The mixed addition of a sum whose `ZZ` and `ZZZ` are scaled by `r` and an entry by `ρ = r⁻¹` is the sum's,
@@ -519,13 +509,6 @@ theorem dblPF_scale {F : Type _} [Lean.Grind.CommRing F] {ρ r : F} (h : ρ * r 
 theorem ops_rename (f : Nat → Nat) (st : PStep) : (pRen f st).ops = st.ops.map (FOp.rename f) := by
   cases st <;> rfl
 
-theorem units_rename (f : Nat → Nat) (st : PStep) : (pRen f st).units = st.units := by
-  cases st <;> rfl
-
-theorem units_map (f : Nat → Nat) : ∀ l : List PStep, units (l.map (pRen f)) = units l
-  | [] => rfl
-  | st :: l => by rw [List.map_cons, units_cons, units_cons, units_rename, units_map f l]
-
 theorem slot_rename {f : Nat → Nat} {op : FOp} {x : Nat} (h : x ∈ (op.rename f).out :: (op.rename f).ins) :
     ∃ y, x = f y := by
   cases op <;> simp only [FOp.rename, FOp.out, FOp.ins, List.mem_cons, List.not_mem_nil, or_false] at h <;>
@@ -544,15 +527,6 @@ theorem steps_facts {S : PSl} (hnd : PNd S) {Sl : Nat → Prop} (hSl : ∀ x ∈
     obtain ⟨op₀, -, rfl⟩ := List.mem_map.mp hop
     obtain ⟨y, rfl⟩ := slot_rename hx
     exact hSl _ (pσ_mem S y)
-
-theorem outs_wr {S : PSl} {N : List PStep} (hN : ∀ op ∈ N.flatMap PStep.ops, op.out < 13) :
-    ∀ o ∈ ((N.map (pRen (pσ S))).flatMap PStep.ops).map FOp.out, o ∈ pWr S := by
-  intro o ho
-  rw [flat_rename] at ho
-  obtain ⟨op, hop, rfl⟩ := List.mem_map.mp ho
-  obtain ⟨op₀, h₀, rfl⟩ := List.mem_map.mp hop
-  rw [FOp.out_rename]
-  exact pσ_wr S (hN op₀ h₀)
 
 theorem outs_in {S : PSl} {N : List PStep} {I : List Nat} (hN : ∀ op ∈ N.flatMap PStep.ops, op.out ∈ I) :
     ∀ o ∈ ((N.map (pRen (pσ S))).flatMap PStep.ops).map FOp.out, o ∈ I.map (pσ S) := by
@@ -601,12 +575,6 @@ theorem dblP_run {F : Type _} [Lean.Grind.CommRing F] {S : PSl} (hnd : PNd S) (e
   exact (congr (congrArg Prod.mk (k 0)) (congr (congrArg Prod.mk (k 1)) (congr (congrArg Prod.mk (k 2)) (k 3)))).trans
     (dblN_run _)
 
-theorem one_zero_wr {S : PSl} (hnd : PNd S) : S.one ∉ pWr S ∧ S.zero ∉ pWr S := by
-  have hnd' : (pWr S ++ [S.one, S.zero]).Nodup := hnd
-  have hd := (List.nodup_append.mp hnd').2.2
-  exact ⟨fun h => hd _ h _ (List.mem_cons_self ..) rfl,
-    fun h => hd _ h _ (List.mem_cons_of_mem _ (List.mem_singleton_self _)) rfl⟩
-
 section
 variable {M : Mod} {base : Addr} {size : Nat} {Sl : Nat → Prop} {m : Nat} [NeZero m]
 
@@ -621,7 +589,7 @@ theorem maddP_ok (h : PCtx M size Sl) (hp : m = p384) (hm : UnitMod m (2 ^ (64 *
   obtain ⟨hok, hS⟩ := steps_facts hnd hSl maddN_facts.1
   have hR : readsOk (((maddP numS).map (pRen (pσ S))).flatMap PStep.ops) V = true := by
     rw [flat_rename]
-    exact readsOk_mono (readsOk_rename (pσ S) maddN_facts.2.2.1) fun x hx => hV x (by
+    exact readsOk_mono (readsOk_rename (pσ S) maddN_facts.2.2) fun x hx => hV x (by
       simp only [List.map_cons, List.map_nil] at hx; exact hx)
   rw [maddP_eq]
   refine WP.mono (psteps_ok h hp hm _ hok hS hR hI) fun s' ⟨f, I, x⟩ => ?_
@@ -639,7 +607,7 @@ theorem dblP_ok (h : PCtx M size Sl) (hp : m = p384) (hm : UnitMod m (2 ^ (64 * 
   obtain ⟨hok, hS⟩ := steps_facts hnd hSl dblN_facts.1
   have hR : readsOk (((dblP numS).map (pRen (pσ S))).flatMap PStep.ops) V = true := by
     rw [flat_rename]
-    exact readsOk_mono (readsOk_rename (pσ S) dblN_facts.2.2.1) fun x hx => hV x (by
+    exact readsOk_mono (readsOk_rename (pσ S) dblN_facts.2.2) fun x hx => hV x (by
       simp only [List.map_cons, List.map_nil] at hx; exact hx)
   rw [dblP_eq]
   refine WP.mono (psteps_ok h hp hm _ hok hS hR hI) fun s' ⟨f, I, x⟩ => ?_

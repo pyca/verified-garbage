@@ -20,6 +20,8 @@ import VerifiedGarbage.Proof.Weierstrass.X86_64.Loop
 import VerifiedGarbage.Proof.Framework.X86_64.VecKeep
 public import VerifiedGarbage.Proof.Weierstrass.X86_64.TCombLay
 
+-- separate module: the selection by columns, which builds alongside the products' proofs (`PairsFn`, `PairProg`)
+
 /-!
 # P-384's selection by columns, on x86-64: what its units leave
 
@@ -158,11 +160,6 @@ theorem accW_16 {m₀ : Mem} {B : Addr} {i : Nat} (hi1 : 1 ≤ i) (hi : i ≤ 32
   · simp only [e, false_and, and_false, ↓reduceIte]
     simp
 
-/-- Index zero keeps the accumulators. -/
-theorem accW_0 (m₀ : Mem) (B : Addr) (ini : Nat → Nat → BitVec 64) (u q l : Nat) :
-    accW m₀ B 0 ini u q l = ini q l := by
-  unfold accW; simp
-
 /-- The two quadwords of an accumulator or'd: the entry's word. -/
 theorem fold_word {m₀ : Mem} {B : Addr} {i : Nat} (hi1 : 1 ≤ i) (hi : i ≤ 32) {q : Nat} :
     accW m₀ B i (fun _ _ => 0) 16 q 0 ||| accW m₀ B i (fun _ _ => 0) 16 q 1 =
@@ -173,12 +170,6 @@ theorem fold_word {m₀ : Mem} {B : Addr} {i : Nat} (hi1 : 1 ≤ i) (hi : i ≤ 
 /-! ## The start of a selection -/
 
 theorem shuf0 (x : BitVec 128) : shufDwords x 0 = bc32 (dword x 0) := rfl
-
-theorem ctr0_eq :
-    shufDwords (XBinOp.eval .punpckldq ((0 : BitVec 64) ++ BitVec.ofNat 64 1) ((0 : BitVec 64) ++ BitVec.ofNat 64 2))
-      0x50 = ctrv 0 := by decide
-
-theorem inc_eq : shufDwords ((0 : BitVec 64) ++ BitVec.ofNat 64 2) 0 = bc32 (BitVec.ofNat 32 2) := by decide
 
 /-- The fixed part of `selSet`: the column pointer, the counter, its step and the index. -/
 theorem selSetHead_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) (hsz : CTR + 16 ≤ size)
