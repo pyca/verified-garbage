@@ -36,7 +36,7 @@ public import VerifiedGarbage.Proof.Ed25519.Recover
 public import VerifiedGarbage.Proof.X25519.Invert
 public import VerifiedGarbage.Proof.X25519.Field32Contract
 public import VerifiedGarbage.Proof.X448.RISCV64.R64.Basic
-import VerifiedGarbage.Proof.Framework.RISCV64.Call
+public import VerifiedGarbage.Proof.Framework.RISCV64.Call
 public import VerifiedGarbage.Proof.Ed25519.RISCV64.MulFn
 public import VerifiedGarbage.Proof.Ed25519.Point32Contract
 import VerifiedGarbage.Proof.Framework.RISCV64.Keep
@@ -329,11 +329,19 @@ theorem opMul_update (o : Slot) (e : Env) (v : Spec.X25519.Fe) :
 /-- What the chain writes: bytes 512 to 1023 of the working space. -/
 abbrev PR (b : Addr) : Region := ⟨b + BitVec.ofNat 64 512, 512⟩
 
-/-- `c` maps the slots by `f`, changing no register but `t1` and `clob64`
+/-- The registers the chain may change: `clob64`, the counter `t1`, and what a
+call of a squaring loop changes (`ra`, `t0`–`t6`). -/
+def chainWrites : List Reg := .ra :: .t1 :: .t2 :: clob64
+
+/-- `c` maps the slots by `f`, changing no register but `chainWrites`
 and no memory but `PR`. -/
 def PSpec (b : Addr) (c : Prog isa) (f : Env → Env) : Prop :=
   ∀ s, Ctx b s → WP isa c s fun t =>
-    Rest (.t1 :: clob64) s t ∧ Frame [PR b] s.mem t.mem ∧ env t.mem b = f (env s.mem b)
+    Rest chainWrites s t ∧ Frame [PR b] s.mem t.mem ∧ env t.mem b = f (env s.mem b)
+
+theorem PSpec.congr {b : Addr} {c : Prog isa} {f g : Env → Env} (h : PSpec b c f) (e : ∀ x, f x = g x) :
+    PSpec b c g :=
+  fun s hc => WP.mono (h s hc) fun _ ⟨r, fr, en⟩ => ⟨r, fr, by rw [en, e]⟩
 
 theorem PSpec.seq {b : Addr} {c₁ c₂ : Prog isa} {f g : Env → Env}
     (h₁ : PSpec b c₁ f) (h₂ : PSpec b c₂ g) : PSpec b (.seq c₁ c₂) fun e => g (f e) :=
@@ -401,16 +409,65 @@ theorem sqLoop_ok {s₀ : State} {b : Addr} (hc : Ctx b s₀) (o : Slot) (ho : 1
   · exact .inl ⟨by simp [hm], k2, f2, by rw [e2, hm, Nat.sub_zero]⟩
   · exact .inr ⟨by simp [hm], m - 1, by omega_arith, by omega_arith, by omega_arith, k2, f2, b2, e2⟩
 
-theorem sqnS (b : Addr) (o a : Slot) (n : Nat) (ho : 14 ≤ o.val) (hn : 2 ≤ n) (hn' : n < 2048) :
-    PSpec b (Impl.Ed25519.RISCV64.sqn o a n) (opSqn o a n) := by
+/-- A call of code that leaves `ra` as the call left it. -/
+theorem callKeepRa {name : String} {c : Prog isa} {s : State} {Q : State → Prop}
+    (h : WP isa c s.callEntry fun s₂ => s₂.gpr .ra = s.callEntry.gpr .ra ∧ Q s₂) :
+    WP isa (.call name c) s Q := by
+  obtain ⟨t, s₂, he, hra, hq⟩ := h
+  refine ⟨_, _, Exec.call (call_callEntry s) he ?_, hq⟩
+  simp only [isa, ret]
+  exact ite_eq_left_of_eq_true _ _ (eq_true hra)
+
+theorem link_chainWrites : ∀ r ∈ linkRegs, r ∈ chainWrites := by decide
+
+theorem rest_callEntry (s : State) : Rest chainWrites s s.callEntry :=
+  ⟨fun r hr => State.callEntry_gpr s fun hl => hr (link_chainWrites r hl), rfl, rfl, rfl⟩
+
+/-- `vg_gf25519_r32_sq{o}`'s code: slot `o` squared `n` times, `n` in `a1`. -/
+theorem sqFn_ok {b : Addr} {s : State} (hc : Ctx b s) (o : Slot) (ho : 14 ≤ o.val) {n : Nat}
+    (h1 : 1 ≤ n) (hn : n < 2048) (hm : s.gpr .a1 = BitVec.ofNat 64 n) :
+    WP isa (sqFn o) s fun t =>
+      Rest (.t1 :: clob64) s t ∧ Frame [PR b] s.mem t.mem ∧ env t.mem b = opSqn o o n (env s.mem b) := by
+  refine WP.seq (WP.cons (exec_logicImm (by decide)) (WP.block_nil ?_))
+  have u1 := Upd.write s .t1 (s.gpr .a1 ||| BitVec.ofInt 64 0)
+  generalize s.write .t1 (s.gpr .a1 ||| BitVec.ofInt 64 0) = s1 at u1
+  refine sqLoop_ok hc o ho (env s.mem b o) n hn n s1 h1 (Nat.le_refl n) (u1.rest (by decide))
+    (by rw [u1.mem]; exact Frame.refl _ _) (by rw [u1.gpr, hm]; simp) ?_
+  rw [u1.mem, Nat.sub_self]
+  exact (Fun.update_eq_self o _).symm
+
+theorem sqCallS (b : Addr) (o : Slot) (n : Nat) (ho : 14 ≤ o.val) (h1 : 1 ≤ n) (hn : n < 2048) :
+    PSpec b (sqCall o n) (opSqn o o n) := by
   intro s hc
-  refine WP.seq (WP.mono (mulP_ok hc o a a ho) fun s1 ⟨r1, f1, e1⟩ => ?_)
-  refine WP.seq (wp_li (by omega_arith) fun s2 u2 => WP.block_nil ?_)
-  have k2 : Rest (.t1 :: clob64) s s2 := (r1.mono (by decide)).trans (u2.rest (by decide))
-  refine sqLoop_ok hc o ho (env s.mem b a) n hn' (n - 1) s2 (by omega_arith) (by omega_arith) k2
-    (by rw [u2.mem]; exact f1) u2.gpr ?_
-  rw [u2.mem, e1, show n - (n - 1) = 1 by omega_arith]
-  rfl
+  refine WP.seq (wp_li hn fun s1 u1 => WP.block_nil ?_)
+  have r1 : Rest chainWrites s s1 := u1.rest (by decide)
+  have hc2 : Ctx b s1.callEntry := (hc.of_rest r1 (by decide)).of_rest (rest_callEntry s1) (by decide)
+  have hm : s1.callEntry.gpr .a1 = BitVec.ofNat 64 n := by
+    rw [State.callEntry_gpr _ (by decide), u1.gpr]
+  refine callKeepRa (WP.mono (sqFn_ok hc2 o ho h1 hn hm) fun t ⟨r, f, e⟩ => ⟨r.gpr _ (by decide), ?_, ?_, ?_⟩)
+  · exact (r1.trans (rest_callEntry s1)).trans (r.mono (by decide))
+  · rw [State.callEntry_mem, u1.mem] at f; exact f
+  · rw [e, State.callEntry_mem, u1.mem]
+
+/-- Slot `a` copied to slot `o`. -/
+theorem copyS (b : Addr) (o a : Slot) (ho : 14 ≤ o.val) :
+    PSpec b (.block (copyField o a)) fun e => Fun.update e o (e a) := by
+  intro s hc
+  have hA := eACC_eq
+  have hs := slot_range o
+  refine WP.mono (copyField_op hc o a) fun t ⟨r, f, e⟩ => ⟨r.mono (by decide), ?_, ?_⟩
+  · refine f.sub fun x hx => ⟨_, List.mem_singleton_self _, ?_⟩
+    rw [List.mem_singleton.mp hx]
+    exact Offset.sub _ (by simp only [offset]; omega_arith) (by simp only [offset]; omega_arith)
+  · have f' : Frame [⟨b + BitVec.ofNat 64 (offset o), 32⟩, ⟨b + BitVec.ofNat 64 768, 0⟩] s.mem t.mem :=
+      f.mono fun x hx => by rw [List.mem_singleton.mp hx]; exact List.mem_cons_self
+    rw [field_update o (by decide) (by decide) f']
+    exact congrArg _ e
+
+theorem sqnCS (b : Addr) (o a : Slot) (n : Nat) (ho : 14 ≤ o.val) (h1 : 1 ≤ n) (hn : n < 2048) :
+    PSpec b (sqnC o a n) (opSqn o a n) :=
+  ((copyS b o a ho).seq (sqCallS b o n ho h1 hn)).congr fun e => by
+    simp only [opSqn, Fun.update_self, Fun.update_idem]
 
 def power250Env (e : Env) : Env :=
   opMul 15 16 15 (opSqn 16 16 50 (opMul 16 17 16 (opSqn 17 16 100
@@ -427,19 +484,19 @@ theorem chain250S (b : Addr) : PSpec b chain250 power250Env :=
   (mulPS b 14 14 15 (by decide)).seq <|
   (mulPS b 16 14 14 (by decide)).seq <|
   (mulPS b 15 15 16 (by decide)).seq <|
-  (sqnS b 16 15 5 (by decide) (by decide) (by decide)).seq <|
+  (sqnCS b 16 15 5 (by decide) (by decide) (by decide)).seq <|
   (mulPS b 15 16 15 (by decide)).seq <|
-  (sqnS b 16 15 10 (by decide) (by decide) (by decide)).seq <|
+  (sqnCS b 16 15 10 (by decide) (by decide) (by decide)).seq <|
   (mulPS b 16 16 15 (by decide)).seq <|
-  (sqnS b 17 16 20 (by decide) (by decide) (by decide)).seq <|
+  (sqnCS b 17 16 20 (by decide) (by decide) (by decide)).seq <|
   (mulPS b 16 17 16 (by decide)).seq <|
-  (sqnS b 16 16 10 (by decide) (by decide) (by decide)).seq <|
+  (sqCallS b 16 10 (by decide) (by decide) (by decide)).seq <|
   (mulPS b 15 16 15 (by decide)).seq <|
-  (sqnS b 16 15 50 (by decide) (by decide) (by decide)).seq <|
+  (sqnCS b 16 15 50 (by decide) (by decide) (by decide)).seq <|
   (mulPS b 16 16 15 (by decide)).seq <|
-  (sqnS b 17 16 100 (by decide) (by decide) (by decide)).seq <|
+  (sqnCS b 17 16 100 (by decide) (by decide) (by decide)).seq <|
   (mulPS b 16 17 16 (by decide)).seq <|
-  (sqnS b 16 16 50 (by decide) (by decide) (by decide)).seq <|
+  (sqCallS b 16 50 (by decide) (by decide) (by decide)).seq <|
   (mulPS b 15 16 15 (by decide))
 
 theorem power250Env_eval (e : Env) :
@@ -452,12 +509,26 @@ theorem power250Env_eval (e : Env) :
 theorem pow250Fn_ok {b : Addr} {s : State} (h3 : s.gpr .a0 = b) (hal : b.toNat % 8 = 0)
     (hw : (⟨b, 4096⟩ : Region) ∈ s.wr) :
     WP isa pow250Fn s fun t =>
-      Rest (.a3 :: .t1 :: clob64) s t ∧ Frame [PR b] s.mem t.mem ∧ env t.mem b = power250Env (env s.mem b) := by
-  refine WP.seq (wp_mv fun s1 u1 => WP.block_nil ?_)
-  have hc : Ctx b s1 := ⟨by rw [u1.gpr, h3], hal, fun d n hd => by
-    rw [u1.wr]; exact in_base hw (by omega_using [hd]) (by omega_using [hd])⟩
-  refine WP.mono (chain250S b s1 hc) fun t ⟨hr, hf, he⟩ => ⟨?_, by rw [u1.mem] at hf; exact hf, by rw [he, u1.mem]⟩
-  exact (u1.rest (by decide)).trans (hr.mono (by decide))
+      Rest [.a0, .a1, .a2, .a3, .a4, .a5, .a6, .a7, .t0, .t1, .t2, .t3, .t4, .t5, .t6] s t ∧
+        Frame [PR b] s.mem t.mem ∧ env t.mem b = power250Env (env s.mem b) ∧ t.gpr .a0 = s.gpr .a0 := by
+  refine WP.seq (wp_mv fun s1 u1 => wp_mv fun s2 u2 => WP.block_nil ?_)
+  have hc : Ctx b s2 := ⟨by rw [u2.other _ (by decide), u1.gpr, h3], hal, fun d n hd => by
+    rw [u2.wr, u1.wr]; exact in_base hw (by omega_using [hd]) (by omega_using [hd])⟩
+  refine WP.seq (WP.mono (chain250S b s2 hc) fun t ⟨hr, hf, he⟩ =>
+    wp_mv fun t1 v1 => wp_mv fun t2 v2 => WP.block_nil ⟨⟨fun r hr' => ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_⟩)
+  · by_cases hra : r = .ra
+    · subst hra
+      rw [v2.other _ (by decide), v1.gpr, hr.gpr _ (by decide), u2.gpr, u1.other _ (by decide)]
+    · have hr2 : r ∉ chainWrites := fun h => by revert hr' hra; revert r; decide
+      have hr1 : r ≠ .a0 := fun h => hr' (by rw [h]; decide)
+      have hr3 : r ≠ .a3 := fun h => hr' (by rw [h]; decide)
+      rw [v2.other _ hr1, v1.other _ hra, hr.gpr _ hr2, u2.other _ hr1, u1.other _ hr3]
+  · rw [v2.rd, v1.rd, hr.rd, u2.rd, u1.rd]
+  · rw [v2.wr, v1.wr, hr.wr, u2.wr, u1.wr]
+  · rw [v2.sp, v1.sp, hr.sp, u2.sp, u1.sp]
+  · rw [v2.mem, v1.mem]; rw [u2.mem, u1.mem] at hf; exact hf
+  · rw [v2.mem, v1.mem, he, u2.mem, u1.mem]
+  · rw [v2.gpr, v1.other _ (by decide), hr.gpr _ (by decide), u2.other _ (by decide), u1.gpr]
 
 end VG.Proof.Ed25519.RISCV64
 
@@ -546,19 +617,20 @@ def powRV : Contract isa where
         valAt s.mem (s.gpr .a0) (BitVec.ofNat 32 Proof.X25519.Field32.aAt) ^ (2 ^ 250 - 1) % P ∧
       valAt s'.mem (s.gpr .a0) (BitVec.ofNat 32 Proof.X25519.Field32.eAt) % P =
         valAt s.mem (s.gpr .a0) (BitVec.ofNat 32 Proof.X25519.Field32.aAt) ^ 11 % P ∧
-      Keeps₂ (s.gpr .a0) s.mem s'.mem
+      Keeps₂ (s.gpr .a0) s.mem s'.mem ∧ s'.gpr .a0 = s.gpr .a0
   pub := wsPub
 
 theorem pow_ok' (s : State) (hs : powRV.pre s) :
     ∃ t s', Exec isa pow250Fn s t s' ∧ abiPreserved s s' ∧ powRV.post s s' := by
   obtain ⟨_, hwr, hal⟩ := hs
-  obtain ⟨t, s', he, ⟨_, hF, hE⟩, hk⟩ := WP.keep fnWrites
-    (pow250Fn_ok (s := s) rfl hal (by rw [hwr]; exact List.mem_singleton_self _)) (by decide +kernel)
+  obtain ⟨t, s', he, hR, hF, hE, h0⟩ :=
+    pow250Fn_ok (s := s) rfl hal (by rw [hwr]; exact List.mem_singleton_self _)
   have h15 : env s'.mem (s.gpr .a0) 15 = Proof.X25519.pw (env s.mem (s.gpr .a0) 2) (2 ^ 250 - 1) := by
     rw [congrFun hE 15, (power250Env_eval _).1, Proof.X25519.chainF_eq]
   have h14 : env s'.mem (s.gpr .a0) 14 = Proof.X25519.pw (env s.mem (s.gpr .a0) 2) 11 := by
     rw [congrFun hE 14, (power250Env_eval _).2, Proof.X25519.chainF_eq]
-  refine ⟨t, s', he, abiPreserved_of_keep he hk (by decide) (by decide), ?_, ?_, keeps_pow hF⟩
+  refine ⟨t, s', he, ⟨fun r hr => hR.gpr r (by revert r; decide), hR.sp, hR.gpr _ (by decide)⟩, ?_, ?_,
+    keeps_pow hF, h0⟩
   · rw [show Proof.X25519.Field32.oAt = offset 15 from rfl, show Proof.X25519.Field32.aAt = offset 2 from rfl,
       valAt_ofNat, valAt_ofNat]
     have h := val_of_env h15
@@ -612,13 +684,6 @@ theorem env_keeps₂ {b : Addr} {m m' : Mem} (h : Proof.X25519.Field32.Keeps₂ 
   exact h (offset i + j) (by simp only [Proof.X25519.Field32.wsBytes]; omega_arith)
     (by simp only [Proof.X25519.Field32.eAt]; omega_arith)
 
-/-- `vg_gf25519_r32_pow250` never writes `a0`. -/
-theorem pow250Fn_a0 : ∀ i ∈ instrs pow250Fn, dstOf i ≠ some Reg.a0 := by
-  have nw : ((instrs pow250Fn).all fun i => dstOf i != some Reg.a0) = true := by
-    rw [← Code.allInstrs_eq]; decide +kernel
-  intro i hi
-  simpa using List.all_eq_true.mp nw i hi
-
 /-- **A call of `vg_gf25519_r32_pow250`**: slot 15 `z^(2^250 - 1)` and slot 14 `z^11`, for `z` in
 slot 2; slots 0–13 kept. -/
 theorem power250_ok {b : Addr} {s : State} (hc : Ctx8 b s) :
@@ -636,11 +701,11 @@ theorem power250_ok {b : Addr} {s : State} (hc : Ctx8 b s) :
     ⟨rfl, by rw [g _ (by decide), e0]; rfl,
       by rw [g _ (by decide), e0]; exact hc.al⟩
     (by rw [List.nil_append]; exact hw1.right) hw1 ?_ (by decide +kernel))
-  intro t hrd hwr hsp hfr hpres hg ⟨h15, h14, hks⟩
+  intro t hrd hwr hsp hfr hpres hg ⟨h15, h14, hks, h0⟩
   have c0 : (s1.callEntry.withRegions [] [⟨b, 4096⟩]).gpr .a0 = b := by rw [g _ (by decide), e0]
+  have ha0 : t.gpr .a0 = b := by rw [State.withRegions_gpr] at h0; rw [h0, c0]
   simp only [State.withRegions_mem, State.callEntry_mem, State.withRegions_gpr] at h15 h14 hks
   rw [show (s1.callEntry.gpr .a0) = b from c0, u1.mem] at h15 h14 hks
-  have ha0 : t.gpr .a0 = b := by rw [hg .a0 (by decide) pow250Fn_a0, e0]
   -- The elements, as the contract reads them.
   have hv : ∀ i : Slot, ∀ {m : Mem}, Proof.X25519.Field32.valAt m b (BitVec.ofNat 32 (offset i)) = V m b (offset i) :=
     fun i m => valAt_ofNat m b i
