@@ -131,7 +131,7 @@ public def artifacts : List (Artifact X86_64.target) := [
       spSafe := Proof.Ecdsa.Verify.X86_64.P384.verifyHashIfma_spSafe },
   Spec.Ecdsa.P384.verifyHashApi.artifact X86_64.target
     { suffix := "_avx2"
-      code := Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHashAvx Spec.Ecdsa.P384.inst.curve.len false Impl.Ecdsa.Verify.X86_64.jointVerifyP384Avx2NoAdx 120
+      code := Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHashAvx Spec.Ecdsa.P384.inst.curve.len false Impl.Ecdsa.Verify.X86_64.jointVerifyP384Avx2NoAdx 128
       verified := Proof.Ecdsa.Verify.X86_64.P384.NoAdx.verifyHashAvx2_scrubbed hasLaw.law (Proof.P384.gtabOk9 hasLaw.law) hasLaw.inv hasLaw.prime
       spSafe := Proof.Ecdsa.Verify.X86_64.P384.NoAdx.verifyHashAvx2_spSafe },
   Spec.Ecdsa.P384.verifyHashApi.artifact X86_64.target

@@ -127,11 +127,18 @@ theorem mulQP384Vec_eq : mulQP384Vec A = .seq (.block (Impl.Ecdh.X86_64.Cfg.mask
 theorem n_lt2 : 2 ^ (64 * p384x.n) + 2 * p384x.C.n ≤ 2 * 32 ^ (Impl.Ecdh.X86_64.Cfg.jwinJ p384x - 1) := by
   decide +kernel
 
+/-- `mulQP384Vec` with its window inlined at every depth (its products call their tiles). -/
+def mulQV (A : Impl.Fe48.X86_64.Vec) : Prog isa := .seq (.block (Impl.Ecdh.X86_64.Cfg.maskK p384x))
+    (.seq (Impl.Ecdh.X86_64.Cfg.jwinPrepO p384x (2 * p384x.C.n))
+      (.seq (Impl.Fe48.X86_64.P384.vwindow (jwQO p384x) (Impl.Ecdh.X86_64.Cfg.invJACall p384x)
+          (2 * (2 ^ (64 * (jwQO p384x).M.n) * 2 ^ (64 * (jwQO p384x).M.n)) % Proof.Fe48.X86_64.P384.Cv.p) Impl.Fe48.X86_64.P384.rInv A).inlineAll
+        (.block (Impl.Ecdh.X86_64.Cfg.fixSign p384x))))
+
 /-- The window method with its loop in vectors computes `[d]P` on P-384. -/
 theorem mulQP384Vec_ok (hI : Weierstrass.X86_64.InvSounds) (hL : Weierstrass.Law Spec.P384.curve)
     (hO : Weierstrass.PrimeOrder Spec.P384.curve) (hK : Weierstrass.KilledByN Spec.P384.curve) :
-    MulOk p384x (mulQP384Vec A) (mulQJW p384x ++ eV A) := by
-  rw [mulQP384Vec_eq]
+    MulOk p384x (mulQV A) (mulQJW p384x ++ eV A) := by
+  unfold mulQV
   refine mulQJE_with (p384x_ok hI) (Or.inr rfl) hL hK (by decide) (m := 2) rfl n_lt2
     (by cases A <;> (unfold FixedOk; decide)) (by cases A <;> decide) fun hP k hkJ base s hs hM hF => ?_
   have h1 := vLay (A := A) hI
@@ -141,7 +148,8 @@ theorem mulQP384Vec_ok (hI : Weierstrass.X86_64.InvSounds) (hL : Weierstrass.Law
   have h5 : (jwQO p384x).one < Spec.P384.curve.p := Nat.mod_lt _ (Nat.lt_of_lt_of_le (by decide) (p384x_ok hI).p_ge)
   have h6 := invSpecJO (p384x_ok hI) rfl nofun (base := base) (by decide +kernel)
   have h7 := Proof.Fe48.X86_64.P384.toM_ri h2 (ri := Impl.Fe48.X86_64.P384.rInv) (by decide +kernel)
-  have hw := Proof.Fe48.X86_64.P384.vwindow_ok h1 vW h2 hL (p384x_ok hI).am3 hO (by decide +kernel) h3 h5 h4 (by decide +kernel) h7 hP hkJ h6 hs hM hF
+  rw [Proof.Fe48.X86_64.P384.inline_inlineAll]
+  have hw := Proof.Fe48.X86_64.P384.vwindow_ok h1 vW h2 hL (p384x_ok hI).am3 hO (by decide +kernel) h3 h5 h4 (by decide +kernel) h7 hP hkJ h6 (by kernel_rfl) (by kernel_rfl) hs hM hF
   refine WP.mono hw fun s' ⟨a, b, c, d, e⟩ => ⟨a, b, c, d, fun hk => e hk⟩
 
 /-- What the multiplication writes keeps the constants, `d` and the flag (`MulW`). -/
@@ -154,7 +162,7 @@ theorem mulQP384Vec_w (hI : Weierstrass.X86_64.InvSounds) : MulW p384x (mulQJW p
 method call the products), and inlined at every depth it is the code the proofs run. -/
 structure VecCode (A : Impl.Fe48.X86_64.Vec) (code : Prog isa) : Prop where
   ok : code.InlineOkN 2 = true
-  all : code.inlineAll = (Impl.Ecdh.X86_64.Cfg.exchangeWith p384x (mulQP384Vec A) true).inline
+  all : code.inlineAll = (Impl.Ecdh.X86_64.Cfg.exchangeWith p384x (mulQV A) true).inline
   mxcsr : code.allInstrs (fun i => !loadsMxcsr i) = true
   ct : ConstantTime isa ecdhX86_64.pre ecdhX86_64.pub code
 
@@ -329,11 +337,18 @@ theorem mulQP384Vec_eq : mulQP384Vec A (fun _ c => c) p384xNoAdx = .seq (.block 
 theorem n_lt2 : 2 ^ (64 * p384xNoAdx.n) + 2 * p384xNoAdx.C.n ≤ 2 * 32 ^ (Impl.Ecdh.X86_64.Cfg.jwinJ p384xNoAdx - 1) := by
   decide +kernel
 
+/-- `mulQP384Vec` with its window inlined at every depth (its products call their tiles). -/
+def mulQV (A : Impl.Fe48.X86_64.Vec) : Prog isa := .seq (.block (Impl.Ecdh.X86_64.Cfg.maskK p384xNoAdx))
+    (.seq (Impl.Ecdh.X86_64.Cfg.jwinPrepO p384xNoAdx (2 * p384xNoAdx.C.n))
+      (.seq (Impl.Fe48.X86_64.P384.vwindow (jwQO p384xNoAdx) (Impl.Ecdh.X86_64.Cfg.invJACall p384xNoAdx)
+          (2 * (2 ^ (64 * (jwQO p384xNoAdx).M.n) * 2 ^ (64 * (jwQO p384xNoAdx).M.n)) % Proof.Fe48.X86_64.P384.Cv.p) Impl.Fe48.X86_64.P384.rInv A).inlineAll
+        (.block (Impl.Ecdh.X86_64.Cfg.fixSign p384xNoAdx))))
+
 /-- The window method with its loop in vectors computes `[d]P` on P-384. -/
 theorem mulQP384Vec_ok (hI : Weierstrass.X86_64.InvSounds) (hL : Weierstrass.Law Spec.P384.curve)
     (hO : Weierstrass.PrimeOrder Spec.P384.curve) (hK : Weierstrass.KilledByN Spec.P384.curve) :
-    MulOk p384xNoAdx (mulQP384Vec A (fun _ c => c) p384xNoAdx) (mulQJW p384xNoAdx ++ eV A) := by
-  rw [mulQP384Vec_eq]
+    MulOk p384xNoAdx (mulQV A) (mulQJW p384xNoAdx ++ eV A) := by
+  unfold mulQV
   refine mulQJE_with (p384xNoAdx_ok hI) (Or.inr rfl) hL hK (by decide) (m := 2) rfl n_lt2
     (by cases A <;> (unfold FixedOk; decide)) (by cases A <;> decide) fun hP k hkJ base s hs hM hF => ?_
   have h1 := vLay (A := A) hI
@@ -343,7 +358,8 @@ theorem mulQP384Vec_ok (hI : Weierstrass.X86_64.InvSounds) (hL : Weierstrass.Law
   have h5 : (jwQO p384xNoAdx).one < Spec.P384.curve.p := Nat.mod_lt _ (Nat.lt_of_lt_of_le (by decide) (p384xNoAdx_ok hI).p_ge)
   have h6 := invSpecJO (p384xNoAdx_ok hI) rfl nofun (base := base) (by decide +kernel)
   have h7 := Proof.Fe48.X86_64.P384.toM_ri h2 (ri := Impl.Fe48.X86_64.P384.rInv) (by decide +kernel)
-  have hw := Proof.Fe48.X86_64.P384.vwindow_ok h1 vW h2 hL (p384xNoAdx_ok hI).am3 hO (by decide +kernel) h3 h5 h4 (by decide +kernel) h7 hP hkJ h6 hs hM hF
+  rw [Proof.Fe48.X86_64.P384.inline_inlineAll]
+  have hw := Proof.Fe48.X86_64.P384.vwindow_ok h1 vW h2 hL (p384xNoAdx_ok hI).am3 hO (by decide +kernel) h3 h5 h4 (by decide +kernel) h7 hP hkJ h6 (by kernel_rfl) (by kernel_rfl) hs hM hF
   refine WP.mono hw fun s' ⟨a, b, c, d, e⟩ => ⟨a, b, c, d, fun hk => e hk⟩
 
 /-- What the multiplication writes keeps the constants, `d` and the flag (`MulW`). -/
@@ -352,11 +368,11 @@ theorem mulQP384Vec_w (hI : Weierstrass.X86_64.InvSounds) : MulW p384xNoAdx (mul
   d := apart_append (mulQJ_w (p384xNoAdx_ok hI)).d (by cases A <;> decide)
   flag := apart_append (mulQJ_w (p384xNoAdx_ok hI)).flag (by cases A <;> decide)
 
-/-- What the proof of `Verified` needs of an exchange's code: its calls are nested two deep (the parts of the window
-method call the products), and inlined at every depth it is the code the proofs run. -/
+/-- What the proof of `Verified` needs of an exchange's code: its calls are nested three deep (the parts of the window
+method call the products, which call their tiles), and inlined at every depth it is the code the proofs run. -/
 structure VecCode (A : Impl.Fe48.X86_64.Vec) (code : Prog isa) : Prop where
-  ok : code.InlineOkN 2 = true
-  all : code.inlineAll = (Impl.Ecdh.X86_64.Cfg.exchangeWith p384xNoAdx (mulQP384Vec A (fun _ c => c) p384xNoAdx) true).inline
+  ok : code.InlineOkN 3 = true
+  all : code.inlineAll = (Impl.Ecdh.X86_64.Cfg.exchangeWith p384xNoAdx (mulQV A) true).inline
   mxcsr : code.allInstrs (fun i => !loadsMxcsr i) = true
   ct : ConstantTime isa ecdhX86_64.pre ecdhX86_64.pub code
 
@@ -379,14 +395,30 @@ theorem vecCode_avx2 : VecCode .avx2 exchangeP384Avx2NoAdx where
   mxcsr := by lit_decide
   ct := ecdh_ct_avx2
 
+theorem implies24 :
+    ecdhX86_64.Implies (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P384.inst X86_64.abi 24) :=
+  implies.stack_abi (by
+    sig_implies_sat [Spec.EcKey.P384.inst, Spec.Ecdh.Instance.exchangeContract,
+      Spec.Ecdh.Instance.exchangeSig, Spec.P384.curve, Spec.EcKey.scratchWords, X86_64.abi,
+      X86_64.argRegs, satState] [satState] using satState)
+
+/-- The output is apart from the calls' return addresses. -/
+theorem ecdh_patch24 (s b : State) (hv : Mem) (u : Nat → BitVec 64)
+    (hs : (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P384.inst X86_64.abi 24).pre s)
+    (hp : ecdhX86_64.post s b) : ecdhX86_64.post s (b.patch (holeN (s.gpr .rsp) 3) hv u) := by
+  obtain ⟨-, hwr, -⟩ := implies24.pre s hs
+  have hb := Clear.wr_bytes (Sig.clearN_of_pre (d := 2) hs) (p := s.gpr .rdi) (n := 48)
+    (by rw [hwr]; simp) (by decide)
+  simpa only [ecdhX86_64, State.patch_gpr, EcKey.bytesAt_patch hb] using hp
+
 theorem ecdh_verified_vec {code : Prog isa} (h : VecCode A code) (hL : Weierstrass.Law Spec.P384.curve) (hI : Weierstrass.X86_64.InvSounds)
     (hO : Weierstrass.PrimeOrder Spec.P384.curve) (hK : Weierstrass.KilledByN Spec.P384.curve) :
-    Verified X86_64.target code (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P384.inst X86_64.abi 16) :=
+    Verified X86_64.target code (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P384.inst X86_64.abi 24) :=
   Verified.of_inlineAll_ct h.ok (by decide)
     (fun s hs => ecdh_abi_of
       (by rw [h.all]; exact exchangeWith_ok (p384xNoAdx_ok hI) hL (mulQP384Vec_ok hI hL hO hK) (mulQP384Vec_w hI) (pre_of_x hs) true)
       (fun _ _ => post_of_x) (Code.clobbers_rsp_of_inlineOkN h.ok) (Code.noCalls_inlineAll h.ok) (Code.allInstrs_inlineAll h.mxcsr) hs)
-    h.ct implies16 (fun _ h => Sig.clearN_of_pre (d := 1) h) ecdh_patch16
+    h.ct implies24 (fun _ h => Sig.clearN_of_pre (d := 2) h) ecdh_patch24
 
 theorem exchangeAvx2_codeSp : exchangeP384Avx2NoAdx.all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   sp_safe
@@ -395,10 +427,10 @@ theorem exchangeAvx2_codeSp : exchangeP384Avx2NoAdx.all (fun i => !VG.X86_64.isa
 meets its contract in constant time and returns without secret residue. -/
 theorem exchangeAvx2_scrubbed (hL : Weierstrass.Law Spec.P384.curve) (hI : Weierstrass.X86_64.InvSounds)
     (hO : Weierstrass.PrimeOrder Spec.P384.curve) (hK : Weierstrass.KilledByN Spec.P384.curve) :
-    VerifiedScrubbed X86_64.target Impl.Ecdh.X86_64.Fn.exchangeP384Avx2NoAdx (Spec.Ecdh.P384.exchangeApi.contract X86_64.abi 16) 32 :=
+    VerifiedScrubbed X86_64.target Impl.Ecdh.X86_64.Fn.exchangeP384Avx2NoAdx (Spec.Ecdh.P384.exchangeApi.contract X86_64.abi 24) 32 :=
   X86_64.Scrub.verifiedScrubbedAll (api := Spec.Ecdh.P384.exchangeApi)
     { code := exchangeP384Avx2NoAdx
-      stack := 16
+      stack := 24
       verified := ecdh_verified_vec vecCode_avx2 hL hI hO hK
       spSafe := exchangeAvx2_codeSp } .avx (VG.Proof.EcKey.X86_64.Scrub.exchangeOut _ _)
 

@@ -409,9 +409,10 @@ vg_ec_p384_public_key_avx2:
 	xor r11d, r11d
 	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	sub rsp, 16
-	movdqu XMMWORD PTR [rsp], xmm0
-	add rsp, 16
+	sub rsp, 24
+	movdqu XMMWORD PTR [rsp+8], xmm0
+	mov QWORD PTR [rsp], r11
+	add rsp, 24
 	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx

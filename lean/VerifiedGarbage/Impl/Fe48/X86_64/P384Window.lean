@@ -43,12 +43,12 @@ def part (n : String) (c : Prog isa) : Prog isa :=
 def sqr4 : Prog isa :=
   match a with
   | .ifma => .call "vg_p384_sqr4_ifma" (.block (carI ++ sqrI))
-  | .avx2 => .call "vg_p384_sqr4_avx2" (.block (Avx2.sqrSplit ++ Avx2.sqrTiles))
+  | .avx2 => .call "vg_p384_sqr4_avx2" (.seq (.block Avx2.sqrSplit) Avx2.sqrT)
 /-- `ymm0`–`ymm7` by the second factors. -/
 def mul4 : Prog isa :=
   match a with
   | .ifma => .call "vg_p384_mul4_ifma" (.block (car2I ++ mulI))
-  | .avx2 => .call "vg_p384_mul4_avx2" (.block (Avx2.mulSplit ++ Avx2.mulTiles))
+  | .avx2 => .call "vg_p384_mul4_avx2" (.seq (.block Avx2.mulSplit) Avx2.mulT)
 /-- `ymm0`–`ymm7` carried. -/
 def carE : List Instr := match a with | .ifma => carI | .avx2 => Avx2.car
 
