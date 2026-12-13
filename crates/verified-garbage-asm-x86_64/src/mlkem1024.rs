@@ -779,10 +779,6 @@ pub(crate) mod vg_mlkem1024_decaps_matrix_body_vbmi2;
 pub(crate) mod vg_mlkem1024_decode_decompress;
 
 #[rustfmt::skip]
-#[path = "internal/vg_mlkem1024_decrypt_mul.rs"]
-pub(crate) mod vg_mlkem1024_decrypt_mul;
-
-#[rustfmt::skip]
 #[path = "internal/vg_mlkem1024_encaps_body.rs"]
 pub(crate) mod vg_mlkem1024_encaps_body;
 
@@ -977,6 +973,10 @@ pub(crate) mod vg_mlkem_decode12;
 #[rustfmt::skip]
 #[path = "internal/vg_mlkem_decode_decompress.rs"]
 pub(crate) mod vg_mlkem_decode_decompress;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mlkem_decrypt_mul.rs"]
+pub(crate) mod vg_mlkem_decrypt_mul;
 
 #[rustfmt::skip]
 #[path = "internal/vg_mlkem_encode12.rs"]

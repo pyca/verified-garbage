@@ -156,7 +156,7 @@ theorem rootPower_apart {c : Cfg} (hc : CfgOk c) {i j : Nat} (hi : i < 45)
 /-- Materializing an exponent and running the field power. -/
 theorem rootPower_ok {c : Cfg} (hc : CfgOk c) {e j : Nat}
     (hj : j < 3) (he : e < 2 ^ (64 * c.n))
-    {base : Addr} {s : State} (hs : Scr s base size)
+    {base : Addr} {s : State} (hs : Scr s base size c.dep)
     (_hM : ModOkW c.MP' size c.C.p s.mem base) (hB : sv c base s W2 < c.C.p)
     (hO : sv c base s ONEP = 2 ^ (64 * c.n) % c.C.p) :
     WP isa (Impl.EcKey.Compressed.X86.rootPower c e j) s fun s' =>
@@ -245,7 +245,7 @@ abbrev rootThreeWrites (c : Cfg) : List (Nat × Nat) :=
 
 /-- The three-mod-four candidate uses an exponent derived from the prime. -/
 theorem rootThree_ok {c : Cfg} (hc : CfgOk c) (hp : c.C.p % 4 = 3)
-    {base : Addr} {s : State} (hs : Scr s base size)
+    {base : Addr} {s : State} (hs : Scr s base size c.dep)
     (_hM : ModOkW c.MP' size c.C.p s.mem base) (hB : sv c base s W2 < c.C.p) :
     WP isa (Impl.EcKey.Compressed.X86.rootCandidate c) s fun s' =>
       Keeps powClob s s' ∧ Unch base (rootThreeWrites c) s.mem s'.mem ∧
@@ -311,7 +311,7 @@ structure CandidatePost (c : Cfg) (root : Spec.Weierstrass.Fe c.C → Spec.Weier
 
 /-- This is discharged by the assembly proofs for each root method. -/
 def CandidateCorrect (c : Cfg) (root : Spec.Weierstrass.Fe c.C → Spec.Weierstrass.Fe c.C) : Prop :=
-  ∀ (base : Addr) (s : State), Scr s base size →
+  ∀ (base : Addr) (s : State), Scr s base size c.dep →
     ModOkW c.MP' size c.C.p s.mem base → sv c base s W2 < c.C.p →
     sv c base s ONEP = 2 ^ (64 * c.n) % c.C.p →
     WP isa (Impl.EcKey.Compressed.X86.rootCandidate c) s (CandidatePost c root base s)
@@ -360,7 +360,7 @@ open VG VG.X86 VG.Impl.Ecdsa.X86 VG.Impl.Mont VG.Impl.Weierstrass.X86
 open VG.Proof.Ecdsa.X86 VG.Proof.Mont VG.Proof.Mont.X86 VG.Proof.Weierstrass.X86
 
 theorem slSub_ok {c : Cfg} (hc : CfgOk c) {base : Addr} {s : State}
-    (hs : Scr s base size) {o a b : Nat} (ho : o < 45) (ha : a < 45) (hb : b < 45)
+    (hs : Scr s base size c.dep) {o a b : Nat} (ho : o < 45) (ha : a < 45) (hb : b < 45)
     (hA : sv c base s a < c.C.p) (hB : sv c base s b < c.C.p) :
     WP isa (Mont.subCall c.SP (c.sl o) (c.sl a) (c.sl b)) s fun t =>
       CKeep c.MP' base c.wk (c.sl o) s t ∧
@@ -386,8 +386,8 @@ namespace VG.Proof.EcKey.Compressed.X86
 open VG VG.X86
 
 def decompressContract (C : Spec.Weierstrass.Curve)
-    (root : Spec.Weierstrass.Fe C → Spec.Weierstrass.Fe C) (wide : Bool := false) : Contract isa where
-  pre := codecPre (C.len + 1) (2 * C.len + 1) wide
+    (root : Spec.Weierstrass.Fe C → Spec.Weierstrass.Fe C) (wide : Bool := false) (stk : Nat := 28) : Contract isa where
+  pre := codecPre (C.len + 1) (2 * C.len + 1) wide stk
   post s s' :=
     match Impl.EcKey.Compressed.decode C root (Spec.EcKey.bytesAt s.mem ((arg s 1).setWidth 64) (C.len + 1)) with
     | some Q => (s'.gpr .edx ++ s'.gpr .eax).setWidth 32 = 1 ∧
@@ -396,12 +396,13 @@ def decompressContract (C : Spec.Weierstrass.Curve)
         Spec.EcKey.bytesAt s'.mem ((arg s 0).setWidth 64) (2 * C.len + 1) = List.replicate (2 * C.len + 1) 0
   pub s t := s.gpr .esp = t.gpr .esp ∧ arg s 0 = arg t 0 ∧ arg s 1 = arg t 1 ∧ arg s 2 = arg t 2
 
-theorem decompress_implies (I : Spec.EcKey.Instance)
+theorem decompress_implies {stk : Nat} (I : Spec.EcKey.Instance)
     (root : Spec.Weierstrass.Fe I.curve → Spec.Weierstrass.Fe I.curve)
-    (hf : RootFacts root)
-    (hsat : ∃ s, (I.decompressPublicKeyContract abi 28).pre s) :
-    (decompressContract I.curve root true).Implies (I.decompressPublicKeyContract abi 28) where
+    (hf : RootFacts root) (hstk : stk = 28 ∨ stk = 32)
+    (hsat : ∃ s, (I.decompressPublicKeyContract abi stk).pre s) :
+    (decompressContract I.curve root true stk).Implies (I.decompressPublicKeyContract abi stk) where
   pre := by
+    rcases hstk with rfl | rfl <;>
     sig_implies_pre [Spec.EcKey.Instance.decompressPublicKeyContract,
       Spec.EcKey.Instance.decompressPublicKeySig, Spec.EcKey.scratchWords,
       abi, argSlots, argVal, argBytes, stackBelow, decompressContract, codecPre]
@@ -458,7 +459,7 @@ theorem xor_low_mask32 (x y : BitVec 32) :
   by_cases h : x.toNat % 2 = y.toNat % 2 <;> simp [h, mask32]
 
 theorem parityMask_ok {c : Cfg} {s : State} {base : Addr}
-    (hs : Scr s base size) (hn : 0 < c.n)
+    (hs : Scr s base size c.dep) (hn : 0 < c.n)
     (hy : c.sl Impl.Ecdh.X86.QY + 4 ≤ size) (ht : c.sl D + 4 ≤ size) :
     WP isa (.block (Impl.EcKey.Compressed.X86.parityMask c)) s fun t =>
       t.gpr .ecx = mask32 (sv c base s Impl.Ecdh.X86.QY % 2 ≠
@@ -541,7 +542,7 @@ theorem rhsTail_slots : ∀ op ∈ rhsTail, ∀ x ∈ op.out :: op.ins, x ∈ rh
 theorem rhsTail_out : ∀ op ∈ rhsTail, op.out ∈ [W1, W2, W3, TMP] := by decide
 
 structure RhsPost (c : Cfg) (base : Addr) (s s' : State) : Prop where
-  scr : Scr s' base size
+  scr : Scr s' base size c.dep
   mod : ModOkW c.MP' size c.C.p s'.mem base
   rest : Keeps clob s s'
   rd : s'.rd = s.rd
@@ -553,7 +554,7 @@ structure RhsPost (c : Cfg) (base : Addr) (s s' : State) : Prop where
     x * x * x + Fin.ofNat c.C.p c.C.a * x + Fin.ofNat c.C.p c.C.b
 
 theorem rhs_ok {c : Cfg} (hc : CfgOk c) {base : Addr} {s : State}
-    (hs : Scr s base size) (hM : ModOkW c.MP' size c.C.p s.mem base)
+    (hs : Scr s base size c.dep) (hM : ModOkW c.MP' size c.C.p s.mem base)
     (hr2 : sv c base s R2P = c.R * c.R % c.C.p)
     (hap : sv c base s AP = c.mont c.C.a) (hbp : sv c base s BP = c.mont c.C.b) :
     WP isa (Impl.Weierstrass.X86.fprog c.SP (rhsOps c)) s (RhsPost c base s) := by
@@ -583,7 +584,7 @@ theorem rhs_ok {c : Cfg} (hc : CfgOk c) {base : Addr} {s : State}
     obtain H : ∀ i ∈ rhsSlots, i < 45 := by decide
     exact sl_below_wk c (H i hi)
   obtain I : Inv c.MP' base size c.C.p (· ∈ rhsSlots.map c.sl) ([QXM, AP, BP].map c.sl)
-      (fun o => toM c.C.p (2 ^ (64 * c.n)) (wordsVal s₁.mem base o c.n)) s₁ := by
+      (fun o => toM c.C.p (2 ^ (64 * c.n)) (wordsVal s₁.mem base o c.n)) s₁ c.dep := by
     refine ⟨hs₁, hM₁, ?_, ?_, fun _ _ => rfl⟩
     · intro x hx
       obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hx
@@ -657,7 +658,7 @@ private theorem tag_key (b : Byte) :
   revert b; decide +kernel
 
 theorem decompressTag_ok {c : Cfg} {s : State} {base : Addr} {q : BitVec 32}
-    (hs : Scr s base size) (hq : readSrc s (.mem (Cfg.argOp 1)) = some q)
+    (hs : Scr s base size c.dep) (hq : readSrc s (.mem (Cfg.argOp 1)) = some q)
     (hin : InRegions (s.rd ++ s.wr) (q.setWidth 64) 1) (hD : c.sl D + 4 ≤ size) :
     WP isa (.block (Impl.EcKey.Compressed.X86.decompressTag c)) s fun t =>
       t.gpr .edx = mask32 (s.mem (q.setWidth 64) = 2 ∨ s.mem (q.setWidth 64) = 3) ∧
@@ -710,7 +711,7 @@ theorem decompressPeer_eq (c : Cfg) : Impl.EcKey.Compressed.X86.decompressPeer c
     List.flatMap_cons, List.flatMap_nil, List.append_nil, List.append_assoc]
 
 theorem decompressPeer_ok {c : Cfg} (hc : CfgOk c) {base : Addr} {s : State} {q32 : BitVec 32}
-    (hs : Scr s base size)
+    (hs : Scr s base size c.dep)
     (hq : ∀ t : State, t.gpr .esp = s.gpr .esp → t.rd ++ t.wr = s.rd ++ s.wr →
       Outside base 0 size s.mem t.mem → readSrc t (.mem (Cfg.argOp 1)) = some q32)
     (hqfit : q32.toNat + (1 + c.C.len) ≤ 2 ^ 32)
@@ -718,7 +719,7 @@ theorem decompressPeer_ok {c : Cfg} (hc : CfgOk c) {base : Addr} {s : State} {q3
     (hd : Region.Disjoint ⟨q32.setWidth 64, 1 + c.C.len⟩ ⟨base, size⟩)
     (hmp : sv c base s MP = c.C.p) (hf : flagW c base s = BitVec.allOnes 32) :
     WP isa (.block (Impl.EcKey.Compressed.X86.decompressPeer c)) s fun t =>
-      Scr t base size ∧ Keeps [.eax, .ebx, .edx] s t ∧
+      Scr t base size c.dep ∧ Keeps [.eax, .ebx, .edx] s t ∧
       Unch base (slW c [R2P, BP, E, D, FLAG]) s.mem t.mem ∧
       sv c base t R2P = c.R * c.R % c.C.p ∧ sv c base t BP = c.mont c.C.b ∧
       sv c base t E = ofBytes (Spec.Ecdsa.bytesAt s.mem (q32.setWidth 64 + 1) c.C.len) ∧
@@ -850,7 +851,7 @@ abbrev CompressedPrefix (c : Cfg) (s : State) : Prop :=
   (s.mem (ptr s 1) = 2 ∨ s.mem (ptr s 1) = 3) ∧ keyX c s < c.C.p
 
 structure DecompressFront (c : Cfg) (s₀ s : State) : Prop where
-  scr : Scr s (ptr s₀ 2) size
+  scr : Scr s (ptr s₀ 2) size c.dep
   fixed : Fixed c (ptr s₀ 2) s₀.gpr s.mem
   x : sv c (ptr s₀ 2) s E = keyX c s₀
   tag : s.mem.readW (off (ptr s₀ 2) (c.sl D)) 32 = (s₀.mem (ptr s₀ 1)).setWidth 32
@@ -991,7 +992,7 @@ theorem raw_r2_mul {c : Cfg} (hc : CfgOk c) (a : Nat) :
   grind
 
 structure CheckPolyPost (c : Cfg) (base : Addr) (s s' : State) : Prop where
-  scr : Scr s' base size
+  scr : Scr s' base size c.dep
   keep : Keeps clob s s'
   unch : Unch base (slWk c [QYM, W1, W3, TMP]) s.mem s'.mem
   lt : sv c base s' W3 < c.C.p
@@ -1000,7 +1001,7 @@ structure CheckPolyPost (c : Cfg) (base : Addr) (s s' : State) : Prop where
       toM c.C.p (2 ^ (64 * c.n)) (sv c base s W2)
 
 theorem checkPoly_ok {c : Cfg} (hc : CfgOk c) {base : Addr} {s : State}
-    (hs : Scr s base size) (hM : ModOkW c.MP' size c.C.p s.mem base)
+    (hs : Scr s base size c.dep) (hM : ModOkW c.MP' size c.C.p s.mem base)
     (hy : sv c base s QY < c.C.p) (hr : sv c base s W2 < c.C.p)
     (hr2 : sv c base s R2P = c.R * c.R % c.C.p) :
     WP isa (Impl.Weierstrass.X86.fprog c.SP
@@ -1014,7 +1015,7 @@ theorem checkPoly_ok {c : Cfg} (hc : CfgOk c) {base : Addr} {s : State}
     obtain H : ∀ i ∈ checkSlots, i < 45 := by decide
     exact sl_below_wk c (H i hi)
   obtain I : Inv c.MP' base size c.C.p (· ∈ checkSlots.map c.sl) ([QY, R2P, W2].map c.sl)
-      (fun o => toM c.C.p (2 ^ (64 * c.n)) (wordsVal s.mem base o c.n)) s := by
+      (fun o => toM c.C.p (2 ^ (64 * c.n)) (wordsVal s.mem base o c.n)) s c.dep := by
     refine ⟨hs, hM, ?_, ?_, fun _ _ => rfl⟩
     · intro x hx
       obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hx
@@ -1063,7 +1064,7 @@ theorem checkPoly_ok {c : Cfg} (hc : CfgOk c) {base : Addr} {s : State}
     simpa only [hr2, raw_r2_mul hc] using vt
 
 structure CheckRootPost (c : Cfg) (base : Addr) (P : Prop) [Decidable P] (s s' : State) : Prop where
-  scr : Scr s' base size
+  scr : Scr s' base size c.dep
   keep : Keeps clob s s'
   unch : Unch base (slWk c [QYM, W1, W3, TMP, FLAG]) s.mem s'.mem
   flag : flagW c base s' = mask32
@@ -1072,7 +1073,7 @@ structure CheckRootPost (c : Cfg) (base : Addr) (P : Prop) [Decidable P] (s s' :
       sv c base s QY % 2 = (s.mem.readW (off base (c.sl D)) 32).toNat % 2)
 
 theorem checkRoot_ok {c : Cfg} (hc : CfgOk c) {base : Addr} {s : State}
-    (hs : Scr s base size) (hM : ModOkW c.MP' size c.C.p s.mem base)
+    (hs : Scr s base size c.dep) (hM : ModOkW c.MP' size c.C.p s.mem base)
     (hy : sv c base s QY < c.C.p) (hr : sv c base s W2 < c.C.p)
     (hr2 : sv c base s R2P = c.R * c.R % c.C.p) {P : Prop} [Decidable P]
     (hf : flagW c base s = mask32 P) :
@@ -1164,7 +1165,7 @@ open VG.Proof.Ecdsa.X86 VG.Proof.Mont VG.Proof.Mont.X86
 open VG.Proof.Weierstrass VG.Proof.Weierstrass.X86
 
 structure SelectPost (c : Cfg) (base : Addr) (s s' : State) : Prop where
-  scr : Scr s' base size
+  scr : Scr s' base size c.dep
   mod : ModOkW c.MP' size c.C.p s'.mem base
   keep : Keeps clob s s'
   unch : Unch base (slWk c [QY, W0, TMP]) s.mem s'.mem
@@ -1174,7 +1175,7 @@ structure SelectPost (c : Cfg) (base : Addr) (s s' : State) : Prop where
     if y.val % 2 = (s.mem.readW (off base (c.sl D)) 32).toNat % 2 then y else -y
 
 theorem selectRoot_ok {c : Cfg} (hc : CfgOk c) {base : Addr} {s : State}
-    (hs : Scr s base size) (hM : ModOkW c.MP' size c.C.p s.mem base)
+    (hs : Scr s base size c.dep) (hM : ModOkW c.MP' size c.C.p s.mem base)
     (hOne : sv c base s ONE = 1) (hZero : sv c base s ZERO = 0) :
     WP isa (Impl.EcKey.Compressed.X86.selectRoot c) s (SelectPost c base s) := by
   have h0 := hc.n0
@@ -1300,7 +1301,7 @@ instance (c : Cfg) (root : Spec.Weierstrass.Fe c.C → Spec.Weierstrass.Fe c.C) 
 structure DecompressChecked (c : Cfg)
     (root : Spec.Weierstrass.Fe c.C → Spec.Weierstrass.Fe c.C)
     (s₀ : State) (s : State) : Prop where
-  scr : Scr s (ptr s₀ 2) size
+  scr : Scr s (ptr s₀ 2) size c.dep
   saved : ∀ rd ∈ Cfg.saved, s.mem.readW (off (ptr s₀ 2) rd.2) 32 = s₀.gpr rd.1
   x : sv c (ptr s₀ 2) s E = keyX c s₀
   y : sv c (ptr s₀ 2) s QY = (keyRoot c root s₀).val
@@ -1377,7 +1378,7 @@ open VG.Proof.Weierstrass VG.Proof.Weierstrass.X86 Spec.Weierstrass
 open VG.Proof.EcKey.X86 (pointFinish_ok)
 variable {c : Cfg}
 
-theorem decompressFinish_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base size) {o32 : BitVec 32}
+theorem decompressFinish_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base size c.dep) {o32 : BitVec 32}
     (hout : readSrc s (.mem (Cfg.argOp 0)) = some o32) (hofit : o32.toNat + (1 + 2 * c.C.len) ≤ 2 ^ 32)
     (hw : (⟨o32.setWidth 64, 1 + 2 * c.C.len⟩ : Region) ∈ s.wr)
     (hd : Region.Disjoint ⟨o32.setWidth 64, 1 + 2 * c.C.len⟩ ⟨base, size⟩)
@@ -1436,17 +1437,17 @@ theorem decompressBody_ok {c : Cfg} (hc : CfgOk c)
 
 theorem decompress_correct (c : Cfg) (hc : CfgOk c)
     (root : Fe c.C → Fe c.C) (hroot : CandidateCorrect c root)
-    (hsp : SpOk (Impl.EcKey.Compressed.X86.decompress c) 28)
-    (s : State) (hs : (decompressContract c.C root).pre s) :
+    (hsp : SpOk (Impl.EcKey.Compressed.X86.decompress c) (28 + c.dep))
+    (s : State) (hs : (decompressContract c.C root false (28 + c.dep)).pre s) :
     ∃ t s', Exec isa (Impl.EcKey.Compressed.X86.decompress c) s t s' ∧
-      abiPreserved s s' ∧ (decompressContract c.C root).post s s' := by
+      abiPreserved s s' ∧ (decompressContract c.C root false (28 + c.dep)).post s s' := by
   have hp := codec_input (c := c) hs
   obtain ⟨hrd, hwr, how, hpo, hpw, hao, haw, hro, hrw, hfit, hpk, hws, hsf, hlo, hso, hsw⟩ := hs
   simp only [Bool.false_eq_true, ite_false] at hrd hwr
-  have hbody : SpOk (decompressBody c) 28 :=
+  have hbody : SpOk (decompressBody c) (28 + c.dep) :=
     hsp.left.seq (hsp.right.left.seq (hsp.right.right.left.seq hsp.right.right.right.left))
   have hrun : WP isa (Impl.EcKey.Compressed.X86.decompress c) s fun u =>
-      (decompressContract c.C root).post s u ∧
+      (decompressContract c.C root false (28 + c.dep)).post s u ∧
       (∀ rd ∈ Cfg.saved, u.gpr rd.1 = s.gpr rd.1) ∧ u.gpr .esp = s.gpr .esp := by
     change WP isa ([.block (c.setupWith Impl.EcKey.Compressed.X86.args),
       .block (Impl.EcKey.Compressed.X86.decompressPeer c),
@@ -1458,7 +1459,7 @@ theorem decompress_correct (c : Cfg) (hc : CfgOk c)
       (by simpa only [Nat.add_comm] using hp))) fun t ⟨F, W⟩ => ?_)
     have hin : InRegions (s.rd ++ s.wr) (argAddr s 0) 4 :=
       ⟨_, by rw [hrd, hwr]; simp, arg_containsN (k := 3) (by omega_using [hsf]) (by decide)⟩
-    have hdarg : ∀ r ∈ s.wr ++ [below (s.gpr .esp) 28], Region.Disjoint ⟨argAddr s 0, 4⟩ r := by
+    have hdarg : ∀ r ∈ s.wr ++ [below (s.gpr .esp) (28 + c.dep)], Region.Disjoint ⟨argAddr s 0, 4⟩ r := by
       intro r hr
       rw [hwr] at hr
       simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -1519,23 +1520,23 @@ theorem decompress_verified {c : Cfg} (hc : CfgOk c) (I : Spec.EcKey.Instance) (
     (root : Spec.Weierstrass.Fe c.C → Spec.Weierstrass.Fe c.C)
     (hroot : CandidateCorrect c root)
     (facts : RootFacts (hC ▸ root))
-    (hsp : SpOk (Impl.EcKey.Compressed.X86.decompress c) 28)
-    (hct : ConstantTime isa (decompressContract c.C root).pre (decompressContract c.C root).pub
+    (hsp : SpOk (Impl.EcKey.Compressed.X86.decompress c) (28 + c.dep))
+    (hct : ConstantTime isa (decompressContract c.C root false (28 + c.dep)).pre (decompressContract c.C root false (28 + c.dep)).pub
       (Impl.EcKey.Compressed.X86.decompress c))
-    (hsig : ∃ s, (I.decompressPublicKeyContract abi 28).pre s) :
-    Verified target (Impl.EcKey.Compressed.X86.decompress c) (I.decompressPublicKeyContract abi 28) := by
-  have heq : decompressContract c.C root = decompressContract I.curve (hC ▸ root) := by
+    (hsig : ∃ s, (I.decompressPublicKeyContract abi (28 + c.dep)).pre s) :
+    Verified target (Impl.EcKey.Compressed.X86.decompress c) (I.decompressPublicKeyContract abi (28 + c.dep)) := by
+  have heq : decompressContract c.C root false (28 + c.dep) = decompressContract I.curve (hC ▸ root) false (28 + c.dep) := by
     rcases I with ⟨C, name, title⟩
     cases hC
     rfl
-  have himp := decompress_implies I (hC ▸ root) facts hsig
+  have himp := decompress_implies I (hC ▸ root) facts ((Cfg.dep_cases c).imp (fun h => by rw [h]) (fun h => by rw [h])) hsig
   have hsat := himp.sat_left
-  have localSat : ∃ s, (decompressContract c.C root).pre s := by
+  have localSat : ∃ s, (decompressContract c.C root false (28 + c.dep)).pre s := by
     obtain ⟨s, hs⟩ := hsat
     refine ⟨s.withRegions (codecRd (I.curve.len + 1) s) (codecWr (2 * I.curve.len + 1) s), ?_⟩
     rw [heq]
     exact codecWide_pre hs
-  have localVerified : Verified target (Impl.EcKey.Compressed.X86.decompress c) (decompressContract I.curve (hC ▸ root)) := by
+  have localVerified : Verified target (Impl.EcKey.Compressed.X86.decompress c) (decompressContract I.curve (hC ▸ root) false (28 + c.dep)) := by
     rw [← heq]
     exact Verified.of_correct (decompress_correct c hc root hroot hsp) hct (.refl localSat)
   apply Verified.of_implies (Verified.narrowTo localVerified

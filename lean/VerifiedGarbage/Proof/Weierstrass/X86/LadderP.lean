@@ -246,7 +246,7 @@ theorem Eb_dbl {k m : Nat} [NeZero m] (mem : Mem) (base : Addr) :
 
 /-- An iteration. -/
 theorem ladderPBody_ok {k : Nat} {Q : Nat → Spec.Weierstrass.Fe C → Spec.Weierstrass.Fe C → Spec.Weierstrass.Fe C → Prop}
-    (hL : LadLay L size) (hW : LadWk L F C.p size wk) (hk6 : L.M.n ≤ 6) (hP : LadPt L)
+    (hL : LadLay L size) (hW : LadWk L F C.p size wk) (hu0 : stackUse (Impl.Weierstrass.X86.Mont.mulFn F.k F.m) = 0) (hk6 : L.M.n ≤ 6) (hP : LadPt L)
     {s₀ : State} (hlt₀ : ∀ x ∈ ladRo L, wordsVal s₀.mem base x L.M.n < C.p)
     {a0 : Bool} (hstep : Step L C base s₀ k Q a0)
     (hbits : ∀ t < L.nbits, s₀.mem (off base (L.bits + t)) = if k.testBit t then 1 else 0)
@@ -301,7 +301,7 @@ theorem ladderPBody_ok {k : Nat} {Q : Nat → Spec.Weierstrass.Fe C → Spec.Wei
   obtain lry : wordsVal s.mem base L.R.y L.M.n < C.p := hI.lt _ (by simp)
   obtain lrz : wordsVal s.mem base L.R.z L.M.n < C.p := hI.lt _ (by simp)
   -- `O = P + P`.
-  refine WP.seq (WP.mono (ptCall_ok hFn hm hk hodd hk3 hk6 true (hsz ▸ hs₂) arg₂.s28 arg₂.sz arg₂.rd arg₂.val
+  refine WP.seq (WP.mono (ptCall_ok hFn hu0 hm hk hodd hk3 hk6 true (hsz ▸ hs₂) arg₂.s28 arg₂.sz arg₂.rd arg₂.val
       arg₂.aw arg₂.as (rIds_lt_of true fun x hx => by
       simp only [↓reduceIte, List.mem_cons, List.not_mem_nil, or_false] at hx
       rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -341,7 +341,7 @@ theorem ladderPBody_ok {k : Nat} {Q : Nat → Spec.Weierstrass.Fe C → Spec.Wei
       (by apart_ranges)
   obtain ⟨gx₄, gy₄, gz₄, ga₄, gb₄⟩ := cp₄
   -- `O = P + Q`.
-  refine WP.seq (WP.mono (ptCall_ok hFn hm hk hodd hk3 hk6 false (hsz ▸ hs₄) arg₄.s28 arg₄.sz arg₄.rd arg₄.val
+  refine WP.seq (WP.mono (ptCall_ok hFn hu0 hm hk hodd hk3 hk6 false (hsz ▸ hs₄) arg₄.s28 arg₄.sz arg₄.rd arg₄.val
       arg₄.aw arg₄.as (rIds_lt_of false fun x hx => by
       simp only [Bool.false_eq_true, ↓reduceIte, List.mem_cons, List.not_mem_nil, or_false] at hx
       rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -502,7 +502,7 @@ whose bits are the table at `L.bits`; only `powClob` and `ladWp` change. As
 `ladder_ok`, for the slots below the point functions' (`LadPt`) and the
 caller's argument holding `edi` (`LadArg`, which it keeps) if it calls them. -/
 theorem ladderP_ok {k : Nat} {Q : Nat → Spec.Weierstrass.Fe C → Spec.Weierstrass.Fe C → Spec.Weierstrass.Fe C → Prop}
-    (hL : LadLay L size) (hW : LadWk L F C.p size wk) (hP : 3 ≤ L.M.n ∧ L.M.n ≤ 6 → LadPt L)
+    (hL : LadLay L size) (hW : LadWk L F C.p size wk) (hu0 : stackUse (Impl.Weierstrass.X86.Mont.mulFn F.k F.m) = 0) (hP : 3 ≤ L.M.n ∧ L.M.n ≤ 6 → LadPt L)
     (hp : UnitMod C.p (2 ^ (64 * L.M.n))) {s : State} (hs : Scr s base size)
     (hA : 3 ≤ L.M.n ∧ L.M.n ≤ 6 → LadArg s base ao) (hM : ModOkW L.M size C.p s.mem base)
     (hlt : ∀ x ∈ ladR L, wordsVal s.mem base x L.M.n < C.p) {a0 : Bool}
@@ -520,7 +520,7 @@ theorem ladderP_ok {k : Nat} {Q : Nat → Spec.Weierstrass.Fe C → Spec.Weierst
   · simp only [hk, ↓reduceIte, List.append_nil]
     cases a0
     swap; · exact absurd (ha0 rfl) hk
-    exact WP.mono (ladder_ok hL hW hp hs hM hlt hstep hR hbits) fun _ ⟨a, b, c, d, e⟩ =>
+    exact WP.mono (ladder_ok hL hW hp (by rw [← Mont.stackUse_mulFn hW.fn, hu0]; exact hs) hM hlt hstep hR hbits) fun _ ⟨a, b, c, d, e⟩ =>
       ⟨a, b, c, d, e, fun h => h.elim⟩
   simp only [hk]
   obtain hPt := hP hk
@@ -576,7 +576,7 @@ theorem ladderP_ok {k : Nat} {Q : Nat → Spec.Weierstrass.Fe C → Spec.Weierst
       wordsVal s₄.mem base x L.M.n = wordsVal s.mem base x L.M.n := fun hx =>
     U₁₃.wordsVal (by apart_ranges) (by omega_arith)
   refine countLoop_ok (Inv := fun j s' => LadInvP L wk C base size ao Q s s' j) (n := L.nbits)
-    (fun j s' h1 h2 hi => ladderPBody_ok hL hW hk6 hPt (fun x hx => hlt x (mem_ladRo_ladR hx))
+    (fun j s' h1 h2 hi => ladderPBody_ok hL hW hu0 hk6 hPt (fun x hx => hlt x (mem_ladRo_ladR hx))
       hstep hbits h1 h2 hi)
     (fun s' hi => ⟨hi.keep, hi.unch, hi.mod, hi.lt, hi.q, fun _ => hi.arg⟩) hL.nbits.1
     ⟨hs.of_keeps K₄ (by decide), u₄.gpr, K₄, U₁₃.mono fun w hw => List.mem_append_right _ hw,

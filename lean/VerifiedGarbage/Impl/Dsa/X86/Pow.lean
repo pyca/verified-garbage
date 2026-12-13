@@ -9,7 +9,10 @@ public import VerifiedGarbage.Impl.Dsa.HelperLayout
 /-! # Shared DSA modular exponentiation on IA-32
 
 The caller loads the modulus, base and exponent into the existing Montgomery
-workspace. Each width has one callable setup-and-exponentiation body.
+workspace. Each width has one callable setup-and-exponentiation body; from 6
+words of modulus (`coreW`) it serves every exponent length of its width, which
+its caller passes as the second argument, the exponent's length in bytes
+(`expBytes`), and is `vg_dsa_pow_{n}`; below, `vg_dsa_pow_{n}_{e}`.
 
 The modulus is public (DSA's p or q, or a candidate of the parameter search),
 so the context's setup (`Comb.seed`) starts from the modulus's top bit where
@@ -172,26 +175,47 @@ def tableW (n : Nat) : Prog isa :=
   .seq (mul n 7 4 5) <| .seq (copyWords n (slot n 7) (slot n 4)) <|
   .seq (mul n 7 7 5) (copyWords n (slot n 7) (cellGY n))
 
-/-- The window: the exponent's top two bits. -/
-def digitW (n e : Nat) : List Instr :=
-  [.mov .eax (.mem (sc (slot n 8 + 4 * (e - 1)))), .shift .shr .eax 30, .store (sc windowOffset) .eax]
+/-! The window's pass takes the exponent's length from its caller, so that one
+function serves every exponent of a width: the second argument, `4 e` bytes, at
+`[esp + 8]` throughout the body, whose stack pointer is the one it was called
+with (`expBytes`). It counts the iterations, finds the exponent's top word and
+bounds the exponent's shifts, whose end it computes once, before their loop. -/
+
+/-- The exponent's length in bytes, `4 e`: the second argument. -/
+def expBytes : Src := .mem (at_ .esp 8)
+
+/-- `Comb.shiftOne`, over the exponent's `e` words at `o`: its loop's bound,
+`edi + 4 e` in `edx`, set before it. -/
+def shiftOneE (o : Nat) : Prog isa :=
+  .seq (.block [.mov .ecx (.imm 0), .mov .ebp (.reg .edi), .mov .edx (.reg .edi), .alu .add .edx expBytes])
+    (.loop (.block [.mov .eax (.mem (at_ .ebp o)), .mov .ebx (.reg .eax), .shift .shr .ebx 31,
+      .alu .add .eax (.reg .eax), .alu .add .eax (.reg .ecx), .store (at_ .ebp o) .eax, .mov .ecx (.reg .ebx),
+      .alu .add .ebp (.imm 4), .alu .cmp .ebp (.reg .edx)]) .ne)
+
+/-- The window: the exponent's top two bits, from its top word, at
+`slot n 8 + 4 e - 4`. -/
+def digitW (n : Nat) : List Instr :=
+  [.mov .eax expBytes, .alu .add .eax (.reg .edi), .mov .eax (.mem (at_ .eax (slot n 8 - 4))),
+   .shift .shr .eax 30, .store (sc windowOffset) .eax]
 
 /-- An iteration: the result squared twice, times the entry of the
 exponent's top two bits; the exponent shifted up by them, the count
 decremented. -/
-def stepW (n e : Nat) : Prog isa :=
-  .seq (mul n 6 6 6) <| .seq (mul n 6 6 6) <| .seq (.block (digitW n e)) <| .seq (select2 n) <|
-  .seq (mul n 6 6 7) <| .seq (Comb.shiftOne e (slot n 8)) <| .seq (Comb.shiftOne e (slot n 8))
+def stepW (n : Nat) : Prog isa :=
+  .seq (mul n 6 6 6) <| .seq (mul n 6 6 6) <| .seq (.block (digitW n)) <| .seq (select2 n) <|
+  .seq (mul n 6 6 7) <| .seq (shiftOneE (slot n 8)) <| .seq (shiftOneE (slot n 8))
     (.block [.alu .sub .esi (.imm 1), .alu .cmp .esi (.imm 0)])
 
-def coreW (n e : Nat) : Prog isa :=
-  .seq (setup2 n) <| .seq (tableW n) <|
-  .seq (.block [.mov .esi (.imm (BitVec.ofNat 32 (16 * e)))]) <|
-  .seq (.loop (stepW n e) .ne) (finish n)
+/-- The count of iterations, `16 e`, four times the exponent's bytes. -/
+def startW : List Instr := [.mov .esi expBytes, .alu .add .esi (.reg .esi), .alu .add .esi (.reg .esi)]
+
+def coreW (n : Nat) : Prog isa :=
+  .seq (setup2 n) <| .seq (tableW n) <| .seq (.block startW) <| .seq (.loop (stepW n) .ne) (finish n)
 
 /-- `[slot 6] = [slot 5]^[slot 8] mod [slot 0]`, the exponent of `e` 32-bit
-words: by the window from 6 words of modulus. -/
-def core (n e : Nat) : Prog isa := if 6 ≤ n then coreW n e else coreBits n e
+words: by the window from 6 words of modulus, whose code does not depend on
+`e`. -/
+def core (n e : Nat) : Prog isa := if 6 ≤ n then coreW n else coreBits n e
 
 def body (n e : Nat) : Prog isa :=
   .seq (.block save) (.seq (core n e) (.block restore))
@@ -208,11 +232,19 @@ def layout (n e : Nat) : Impl.Dsa.ModPow.Layout where
   scratch := scratch n
   size := contextBytes n
 
-def name (n e : Nat) : String := s!"vg_dsa_pow_{(layout n e).n}_{(layout n e).e}"
+/-- One function per width from 6 words, which serves every exponent; one
+per width and exponent length below. -/
+def name (n e : Nat) : String :=
+  if 6 ≤ n then s!"vg_dsa_pow_{(layout n e).n}" else s!"vg_dsa_pow_{(layout n e).n}_{(layout n e).e}"
 
-/-- Pass the workspace and its length using cdecl's two stack arguments. -/
+/-- The second argument: the exponent's length in bytes, `4 e`, for the
+window's pass; the context's length in words below, which that body does not
+read. -/
+def arg2 (n e : Nat) : Nat := if 6 ≤ n then 4 * e else contextBytes n / 8
+
+/-- Pass the workspace and `arg2` using cdecl's two stack arguments. -/
 def call (n e : Nat) : Prog isa :=
-  .seq (.block [.mov .eax (.imm (BitVec.ofNat 32 (contextBytes n / 8)))])
+  .seq (.block [.mov .eax (.imm (BitVec.ofNat 32 (arg2 n e)))])
     (.frame (.push [.eax, .edi]) (.call (name n e) (body n e)) (.pop .eax 2))
 
 end VG.Impl.Dsa.X86.Pow

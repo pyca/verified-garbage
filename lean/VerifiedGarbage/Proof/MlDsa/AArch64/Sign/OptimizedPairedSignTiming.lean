@@ -50,14 +50,12 @@ meta import VerifiedGarbage.Proof.MlDsa.AArch64.Call.Entry
 meta import VerifiedGarbage.Proof.Framework.Offset
 meta import VerifiedGarbage.Proof.Framework.RegionsSub
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Sign.OptimizedPairedHints
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedChallenge
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedLowState
+public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedLoopEnd
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.PairedRoots
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.Ntt
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedZTiming
 meta import VerifiedGarbage.Impl.MlDsa.AArch64.Sign.OptimizedPairedHints
-meta import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedChallenge
-meta import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedLowState
+meta import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedLoopEnd
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.PairedRoots
 meta import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.Ntt
 

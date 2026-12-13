@@ -18,7 +18,6 @@ public import VerifiedGarbage.Proof.AesXts.X86_64.AesNi.Verified
 public import VerifiedGarbage.Impl.AesXts.X86_64Unit
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.RegionsSub
-public import VerifiedGarbage.Proof.AesXts.X86_64.VaesTo.Verified
 public import VerifiedGarbage.Proof.AesXts.X86_64.VaesZ.Verified
 public import VerifiedGarbage.Proof.Framework.X86_64.ResidueScrub
 public import VerifiedGarbage.Impl.AesXts.X86_64UnitTo

@@ -77,7 +77,7 @@ open VG VG.X86 VG.X86.Wp VG.Impl.Mont.X86 VG.Impl.Weierstrass.X86
   VG.Proof.Mont.X86 VG.Proof.Mont
 
 theorem batchStart_ok {P : InvCfg} {s : State} {base : Addr} {size : Nat}
-    (hs : Scr s base size) (ht : P.tbl + 320 ≤ size) :
+    {dd : Nat} (hs : Scr s base size dd) (ht : P.tbl + 320 ≤ size) :
     WP isa (.block P.batchStart) s fun u =>
       wordState u.mem base P.sW =
         ⟨s.mem.readW (off base P.sW) 32, s.mem.readW (off base P.sF) 32,
@@ -143,7 +143,7 @@ theorem low_cong32 {m : Mem} {base : Addr} {d : Nat} {x : Int}
   rw [E, ← Int.emod_emod_of_dvd _ D, h, Int.emod_emod_of_dvd _ D]
 
 theorem words_ok {P : InvCfg} {s : State} {base : Addr} {size : Nat} {I : Divstep.W32.IState}
-    (hs : Scr s base size) (ht : P.tbl + 320 ≤ size) (hI : StateAt P base I s)
+    {dd : Nat} (hs : Scr s base size dd) (ht : P.tbl + 320 ≤ size) (hI : StateAt P base I s)
     (hd : |I.d| + 64 < 2 ^ 30) (hf : I.f % 2 = 1) :
     WP isa (.seq (.block P.batchStart) (VG.Impl.Weierstrass.X86.Inv.wordSteps P.sW 30)) s fun z =>
       MatrixAt P base (Divstep.msteps 30 (Divstep.MSt.init I.d I.f I.g)) z ∧
@@ -176,7 +176,7 @@ open VG VG.X86 VG.X86.Wp VG.Impl.Mont.X86 VG.Impl.Weierstrass.X86
   VG.Proof.Mont.X86 VG.Proof.Mont
 
 theorem batchEnd_ok {P : InvCfg} {s : State} {base : Addr} {size j : Nat}
-    (hs : Scr s base size) (ht : P.tbl + 320 ≤ size) (hj : 1 ≤ j) (hj32 : j < 2 ^ 32)
+    {dd : Nat} (hs : Scr s base size dd) (ht : P.tbl + 320 ≤ size) (hj : 1 ≤ j) (hj32 : j < 2 ^ 32)
     (hc : w32 s.mem base P.sCount = j) :
     WP isa (.block P.batchEnd) s fun z =>
       w32 z.mem base P.sCount = j - 1 ∧ z.zf = some (decide (j - 1 = 0)) ∧
@@ -226,7 +226,7 @@ open VG VG.X86 VG.X86.Wp VG.Impl.Mont.X86 VG.Impl.Weierstrass.X86.Inv
   VG.Proof.Mont.X86 VG.Proof.Mont VG.Proof.Weierstrass
 
 theorem redSum_ok {s : State} {base : Addr} {size acc modulus tmp n : Nat} (minv : BitVec 32)
-    (hs : Scr s base size) (ha : acc + 4 * (n + 2) ≤ size) (hm : modulus + 4 * n ≤ size)
+    {dd : Nat} (hs : Scr s base size dd) (ha : acc + 4 * (n + 2) ≤ size) (hm : modulus + 4 * n ≤ size)
     (ht : tmp + 4 ≤ size)
     (sta : tmp + 4 ≤ acc ∨ acc + 4 * (n + 2) ≤ tmp)
     (sam : acc + 4 * (n + 2) ≤ modulus ∨ modulus + 4 * n ≤ acc)
@@ -478,7 +478,7 @@ structure RedLay (M : Mod) (size acc tmp out n : Nat) : Prop where
   os : out + 4 * n ≤ M.tmp ∨ M.tmp + 4 * n ≤ out
 
 theorem reduce_ok {s : State} {base : Addr} {size acc tmp out n p : Nat} {M : Mod} {t : Int}
-    (hs : Scr s base size) (L : RedLay M size acc tmp out n)
+    {dd : Nat} (hs : Scr s base size dd) (L : RedLay M size acc tmp out n)
     (hp : 0 < p) (hm : val32 s.mem base M.mo n = p)
     (hinv : (p * (minv32 M).toNat + 1) % 2 ^ 32 = 0)
     (ht : |t| ≤ 2 ^ 31 * p)
@@ -581,7 +581,7 @@ open VG VG.X86 VG.X86.Wp VG.Impl.Mont.X86 VG.Impl.Weierstrass.X86.Inv
   VG.Proof.Mont.X86 VG.Proof.Mont VG.Proof.Weierstrass VG.Impl.Mont
 
 theorem abHalf_ok {s : State} {base : Addr} {size u v acc a b tmp out k p : Nat}
-    {M : Mod} {cu cv x y : Int} (hs : Scr s base size)
+    {M : Mod} {cu cv x y : Int} {dd : Nat} (hs : Scr s base size dd)
     (L : LinearLay size u v acc a b tmp (k + 1) k) (R : RedLay M size acc tmp out (k + 1))
     (hp : 0 < p) (hm : val32 s.mem base M.mo (k + 1) = p)
     (hinv : (p * (minv32 M).toNat + 1) % 2 ^ 32 = 0)
@@ -680,7 +680,7 @@ local macro "apart" : tactic => `(tactic|
                      InvCfg.sF, InvCfg.sG, InvCfg.sA, InvCfg.sB, InvCfg.sNF, InvCfg.sNG, InvCfg.sT, InvCfg.sU, InvCfg.sW]) <;> omega_arith))
 
 theorem fgUpdate_ok {P : InvCfg} {s : State} {base : Addr} {size p : Nat} {T : Divstep.MSt} {f g : Int}
-    (hs : Scr s base size) (ht : P.tbl + 320 ≤ size) (hT : MatrixAt P base T s)
+    {dd : Nat} (hs : Scr s base size dd) (ht : P.tbl + 320 ≤ size) (hT : MatrixAt P base T s)
     (huv : |T.u| + |T.v| ≤ 2 ^ 30) (hqr : |T.q| + |T.r| ≤ 2 ^ 30)
     (hf : (val32 s.mem base P.sF 9 : Int) % 2 ^ 288 = f % 2 ^ 288)
     (hg : (val32 s.mem base P.sG 9 : Int) % 2 ^ 288 = g % 2 ^ 288)
@@ -761,7 +761,7 @@ local macro "apart" : tactic => `(tactic|
                      InvCfg.sF, InvCfg.sG, InvCfg.sA, InvCfg.sB, InvCfg.sNF, InvCfg.sT, InvCfg.sU, InvCfg.sW]) <;> omega_arith))
 
 theorem abUpdate_ok {P : InvCfg} {s : State} {base : Addr} {size p : Nat} {T : Divstep.MSt} {a b : Int}
-    (hs : Scr s base size) (L : WorkLay P size) (hT : MatrixAt P base T s)
+    {dd : Nat} (hs : Scr s base size dd) (L : WorkLay P size) (hT : MatrixAt P base T s)
     (huv : |T.u| + |T.v| ≤ 2 ^ 30) (hqr : |T.q| + |T.r| ≤ 2 ^ 30)
     (hp : 0 < p) (hm : val32 s.mem base P.M.mo 8 = p)
     (hinv : (p * (minv32 P.M).toNat + 1) % 2 ^ 32 = 0)
@@ -835,7 +835,7 @@ local macro "apart" : tactic => `(tactic|
                      InvCfg.sF, InvCfg.sG, InvCfg.sA, InvCfg.sB, InvCfg.sW, InvCfg.sCount]) <;> omega_arith))
 
 theorem batch_ok {P : InvCfg} {s : State} {base : Addr} {size p j : Nat} {I : Divstep.W32.IState}
-    (hs : Scr s base size) (L : WorkLay P size) (hI : StateAt P base I s)
+    {dd : Nat} (hs : Scr s base size dd) (L : WorkLay P size) (hI : StateAt P base I s)
     (hd : |I.d| + 64 < 2 ^ 30) (hf : I.f % 2 = 1)
     (hfb : |I.f| ≤ p) (hgb : |I.g| ≤ p) (hab : |I.a| ≤ p) (hbb : |I.b| ≤ p)
     (hp : 0 < p) (hp256 : p < 2 ^ 256) (hm : val32 s.mem base P.M.mo 8 = p)
@@ -923,7 +923,7 @@ local macro "apart" : tactic => `(tactic|
   plain_simp_names ((try simp only [InvCfg.sF, InvCfg.sG, InvCfg.sA, InvCfg.sB, InvCfg.sW, InvCfg.sCount]) <;> omega))
 
 theorem init_ok {P : InvCfg} {s : State} {base : Addr} {size p : Nat}
-    (hs : Scr s base size) (L : InvLay P size) (hm : val32 s.mem base P.M.mo 8 = p) :
+    {dd : Nat} (hs : Scr s base size dd) (L : InvLay P size) (hm : val32 s.mem base P.M.mo 8 = p) :
     WP isa (.block P.init) s fun z =>
       StateAt P base ⟨1, p, val32 s.mem base P.base 8, 0, 1⟩ z ∧
       w32 z.mem base P.sCount = 20 ∧ Keeps [.eax] s z ∧ Outside base P.tbl 320 s.mem z.mem := by
@@ -998,7 +998,7 @@ structure BatchFacts (I : Divstep.W32.IState) (p : Nat) : Prop where
     2 ^ 30 ∣ T.u * I.f + T.v * I.g ∧ 2 ^ 30 ∣ T.q * I.f + T.r * I.g
 
 theorem run_ok {P : InvCfg} {s : State} {base : Addr} {size p x : Nat}
-    (hs : Scr s base size) (L : WorkLay P size) (hp : 0 < p) (hp256 : p < 2 ^ 256)
+    {dd : Nat} (hs : Scr s base size dd) (L : WorkLay P size) (hp : 0 < p) (hp256 : p < 2 ^ 256)
     (hm : val32 s.mem base P.M.mo 8 = p) (hinv : (p * (minv32 P.M).toNat + 1) % 2 ^ 32 = 0)
     (hI : StateAt P base (Divstep.W32.invRun 30 p (minv32 P.M).toNat x 0) s)
     (hc : w32 s.mem base P.sCount = 20)
@@ -1031,7 +1031,7 @@ theorem run_ok {P : InvCfg} {s : State} {base : Addr} {size p x : Nat}
   · intro u hJ
     obtain ⟨_, Iu, _, Ku, Ou⟩ := hJ
     exact ⟨Iu, Ku, Ou⟩
-  · exact ⟨hs, hI, hc, Keeps.refl _ _, Unch.refl _ _ _⟩
+  · exact ⟨hs.mono (Nat.zero_le _), hI, hc, Keeps.refl _ _, Unch.refl _ _ _⟩
 
 end VG.Proof.Weierstrass.X86.Inv
 
@@ -1084,12 +1084,13 @@ theorem finish_sign {P : InvCfg} {base : Addr} {s : State} {f : Int}
 
 theorem invPow_ok {P : InvCfg} {base : Addr} {size p : Nat} [NeZero p]
     (hpr : IsPrime p) (hT : InvToM p) (L : InvLay P size) (hp2 : 2 < p)
-    (hR : UnitMod p (2 ^ 256)) {s : State} (hs : Scr s base size)
+    (hR : UnitMod p (2 ^ 256)) {s : State} (hs' : Scr s base size (Mont.mulDepth P.F))
     (hM : ModOkW P.M size p s.mem base) (hX : val32 s.mem base P.base 8 < p) (hC : InvOk P p) :
     WP isa P.inv s fun z => Keeps invClob s z ∧ Unch base (invW P) s.mem z.mem ∧
       val32 z.mem base P.out 8 < p ∧
       toM p (2 ^ 256) (val32 z.mem base P.out 8) =
         toM p (2 ^ 256) (val32 s.mem base P.base 8) ^ (p - 2) := by
+  have hs := hs'.mono (Mont.mulDepth_ge _)
   have hn := hs.nowrap
   have ht := L.tbl_bound; have hmod := L.mod_bound
   have htm := L.tbl_mod; have hmt := L.mod_tmp
@@ -1121,7 +1122,7 @@ theorem invPow_ok {P : InvCfg} {base : Addr} {size p : Nat} [NeZero p]
     simpa only [L.n4, wordsVal_eq_val32] using (modU U₁).val
   refine WP.seq (WP.mono (run_ok hs₁ L.toWorkLay (by omega_using [hp2]) hp256 hm₁ hinv I₁ C₁
     (fun _ hk => runFacts odd (by omega_using [hp2]) hinvI hX hk)) fun s₂ ⟨I₂, K₂, U₂⟩ => ?_)
-  have hs₂ := hs₁.of_keeps K₂ (by decide)
+  have hs₂ := (hs'.of_keeps K₁ (by decide)).of_keeps K₂ (by decide)
   have U : Unch base [(P.tbl, 320), (P.M.tmp, 32)] s.mem s₂.mem :=
     fun q hq => (U₂ q hq).trans (U₁ q hq)
   refine WP.mono (finish_ok hs₂ L hC hp256 hCm hCnm)

@@ -81,6 +81,44 @@ def combS (hb w' : Nat) (f : CombForm) (bm : Nat) : Prog isa :=
   .seq (opsCall K.F "zdbla" (dblZAIP sId pId oId.z)) <| .seq (K.roundS hb w' 0 false) <|
   .seq (opsCall K.F "ztoh" (ztohIP pId oId.z)) (.block (copyPt K.L.M.n K.L.R K.P ++ K.zeroFix))
 
+/-! ## The rounds as one loop
+
+`combSL` is `combS` with its two rounds one loop over `r30`, the round plus
+one, from 2 down: each round doubles the accumulator but the first
+(`r30 = 2`), then runs its top comb, which loads the entry into the
+accumulator in the first round and adds it otherwise, and its full combs
+from `J - 1` down. The digits read the round from `r30` (`hentry30`,
+`hentryR30`), so the selection and the addition of an entry are emitted once
+for the full combs and once for the top comb. -/
+
+/-- Round `r30 - 1`'s top comb: its signed entry to `Q`, loaded to `P` (and
+`Q`'s `Z` to `O.z`) in the first round (`r30 = 2`), else added to it. -/
+def topSL (hb w' : Nat) : Prog isa :=
+  .seq (.block [.li .r31 0, .li .r12 (K.topRow w')]) <|
+  .seq ((K.topK w').hentryR30 (hb + 2 * K.w * K.J) 2) <|
+  .seq (.block [.subi .r6 .r30 2]) <|
+  .ite (.zero .d .r6) (.block (copyPt K.L.M.n K.P K.Q ++ copy K.L.M.n K.O.z K.Q.z))
+    (opsCall K.F "zmadd" (maddZIP sId pId qId oId.z))
+
+/-- Comb `r31 - 1` of round `r30 - 1`: `r31 -= 1`, its signed entry added to
+`P` in place. -/
+def stepSL (hb : Nat) : Prog isa :=
+  .seq (.block [decCounter]) <| .seq (K.hentry30 hb 2) (opsCall K.F "zmadd" (maddZIP sId pId qId oId.z))
+
+/-- Round `r30 - 1`: the accumulator doubled but in the first round, its top
+comb, its combs `J - 1` down to `0`, then `r30 -= 1`. -/
+def roundSL (hb w' : Nat) : Prog isa :=
+  .seq (.block [.subi .r6 .r30 2]) <|
+  .seq (.ite (.zero .d .r6) (.block []) (opsCall K.F "zdbla" (dblZAIP sId pId oId.z))) <|
+  .seq (K.topSL hb w') <| .seq (.block [.li .r31 K.J]) <| .seq (.loop (K.stepSL hb) more) <|
+  .block [.subi .r30 .r30 1]
+
+/-- `combS`, its rounds one loop (`roundSL`, `r30` from 2 down to 1). -/
+def combSL (hb w' : Nat) (f : CombForm) (bm : Nat) : Prog isa :=
+  .seq (.block (ladderSetup K.L ++ K.formSetup f bm ++ [.li .r30 2])) <|
+  .seq (.loop (K.roundSL hb w') (.nonzero .d .r30)) <|
+  .seq (opsCall K.F "ztoh" (ztohIP pId oId.z)) (.block (copyPt K.L.M.n K.L.R K.P ++ K.zeroFix))
+
 /-! ## The formulas inlined
 
 `combS` for curves whose coordinates do not fit the point functions' slots

@@ -80,12 +80,44 @@ theorem bodyIn_of {n size m : Nat} {s : State} (h : CallIn n size m s) :
     simp only [Region.Contains, ofs] at h₂ this
     omega_using [h108, sep, hz, nw, spBound, fit, tsp, h₂, this]
 
+/-- The second argument the callee finds: the `eax` pushed. -/
+theorem argIn_of {n e size m : Nat} {s : State} (h : CallIn n size m s)
+    (hax : s.gpr .eax = BitVec.ofNat 32 (arg2 n e)) :
+    ArgIn n e size (pushed [.eax, .edi] s).callEntry := by
+  obtain ⟨base, hs, ⟨h108, sep⟩, hz, hm, h1, hodd⟩ := h
+  have nw := hs.nowrap
+  have spBound := (s.gpr .esp).isLt
+  have fit : 4 * [Reg.eax, .edi].length + 4 ≤ (s.gpr .esp).toNat := by simp; omega_using [h108]
+  have tsp : ((pushed [.eax, .edi] s).callEntry.gpr .esp).toNat = (s.gpr .esp).toNat - 12 := by
+    rw [callEntry_espNat fit]; rfl
+  have a0 : arg (pushed [.eax, .edi] s).callEntry 0 = s.gpr .edi := callEntry_arg fit (by decide) (by decide)
+  refine ⟨?_, ⟨below (s.gpr .esp) 8, ?_, ?_⟩, by rw [tsp]; omega, ?_⟩
+  · rw [show arg (pushed [Reg.eax, .edi] s).callEntry 1 = s.gpr .eax from callEntry_arg fit (by decide) (by decide)]
+    exact hax
+  · simp only [State.callEntry_rd, State.callEntry_wr, pushed_rd, pushed_wr]
+    exact List.mem_append_right _ (List.mem_cons_self ..)
+  · have e4 : argAddr (pushed [Reg.eax, .edi] s).callEntry 1 = (s.gpr .esp - BitVec.ofNat 32 4).setWidth 64 := by
+      rw [argAddr_callEntry, pushed_esp]
+      congr 1
+      have : 8 ≤ (s.gpr .esp).toNat := by omega
+      apply BitVec.eq_of_toNat_eq
+      simp only [List.length_cons, List.length_nil, BitVec.toNat_add, BitVec.toNat_sub, BitVec.toNat_ofNat]
+      omega
+    rw [e4]
+    exact below_top (by decide) (by omega) (by decide)
+  · rw [a0, hs.edi]
+    have retN : (((pushed [Reg.eax, .edi] s).callEntry.gpr .esp).setWidth 64).toNat = (s.gpr .esp).toNat - 12 := by
+      rw [BitVec.toNat_setWidth, tsp]; exact Nat.mod_eq_of_lt (by omega)
+    exact Region.disjoint_of_le (by simp only; rw [retN]; omega) (by simp only; rw [retN]; omega)
+      (by simp only; omega)
+
 theorem framed_relCT (n e size m : Nat) (hn : 2 ≤ n) (hn48 : n ≤ 48) (he : 1 < e) (hen : e ≤ 2 * n) :
-    RelCT isa (fun s t => s.gpr .esp = t.gpr .esp ∧ s.gpr .edi = t.gpr .edi ∧ CallIn n size m s ∧ CallIn n size m t)
+    RelCT isa (fun s t => s.gpr .esp = t.gpr .esp ∧ s.gpr .edi = t.gpr .edi ∧ CallIn n size m s ∧ CallIn n size m t ∧
+      s.gpr .eax = BitVec.ofNat 32 (arg2 n e) ∧ t.gpr .eax = BitVec.ofNat 32 (arg2 n e))
       (.frame (.push [.eax, .edi]) (.call (name n e) (body n e)) (.pop .eax 2))
       (fun _ _ => True) := by
   refine RelCT.frame (R := fun _ _ => True) (fun _ _ H => H.1) ?_
-  rintro _ _ tr ur sf tf ⟨s, t, ⟨SP, DI, C₁, C₂⟩, rfl, rfl⟩ E F
+  rintro _ _ tr ur sf tf ⟨s, t, ⟨SP, DI, C₁, C₂, X₁, X₂⟩, rfl, rfl⟩ E F
   have fit : 12 ≤ (s.gpr .esp).toNat := by obtain ⟨_, _, ⟨h, _⟩, _⟩ := C₁; omega_using [h]
   cases E with
   | call C E R =>
@@ -102,7 +134,7 @@ theorem framed_relCT (n e size m : Nat) (hn : 2 ≤ n) (hn48 : n ≤ 48) (he : 1
           callEntry_arg (rs := [.eax, .edi]) (s := t) (by rw [← SP]; exact fit) (by decide) (by decide)]
         exact DI
       have traces := (body_relCT n e size m hn hn48 he hen) _ _ _ _ _ _
-        ⟨sp, args, body_readArg E, body_readArg F, bodyIn_of C₁, bodyIn_of C₂⟩ E F
+        ⟨sp, args, body_readArg E, body_readArg F, bodyIn_of C₁, bodyIn_of C₂, argIn_of C₁ X₁, argIn_of C₂ X₂⟩ E F
       have r := (ret_gpr R .esp).1
       have q := (ret_gpr S .esp).1
       refine ⟨?_, trivial⟩
@@ -114,9 +146,9 @@ theorem call_relCT (n e size m : Nat) (hn : 2 ≤ n) (hn48 : n ≤ 48) (he : 1 <
   unfold Impl.Dsa.X86.Pow.call
   refine RelCT.seq ?_ (framed_relCT n e size m hn hn48 he hen)
   intro s t tr ur sf tf H E F
-  have W (s : State) : WP isa (.block [.mov .eax (.imm (BitVec.ofNat 32 (VG.Impl.Mont.X86.Dynamic.contextBytes n / 8)))]) s
-      (fun t => VG.Proof.Mont.X86.Keeps [.eax] s t ∧ t.mem = s.mem) :=
-    wp_movS rfl fun _ U _ => WP.block_nil ⟨U.keeps, U.mem⟩
+  have W (s : State) : WP isa (.block [.mov .eax (.imm (BitVec.ofNat 32 (arg2 n e)))]) s
+      (fun t => VG.Proof.Mont.X86.Keeps [.eax] s t ∧ t.mem = s.mem ∧ t.gpr .eax = BitVec.ofNat 32 (arg2 n e)) :=
+    wp_movS rfl fun _ U _ => WP.block_nil ⟨U.keeps, U.mem, U.gpr⟩
   have K := wp_result (W s) E
   have L := wp_result (W t) F
   have keep : ∀ {u v : State}, VG.Proof.Mont.X86.Keeps [.eax] u v → v.mem = u.mem → CallIn n size m u → CallIn n size m v :=
@@ -131,6 +163,6 @@ theorem call_relCT (n e size m : Nat) (hn : 2 ≤ n) (hn48 : n ≤ 48) (he : 1 <
         exact E.2.symm.trans F.2
   · dsimp only
     rw [K.1.1 .esp (by decide), L.1.1 .esp (by decide), K.1.1 .edi (by decide), L.1.1 .edi (by decide)]
-    exact ⟨H.1, H.2.1, keep K.1 K.2 H.2.2.1, keep L.1 L.2 H.2.2.2⟩
+    exact ⟨H.1, H.2.1, keep K.1 K.2.1 H.2.2.1, keep L.1 L.2.1 H.2.2.2, K.2.2, L.2.2⟩
 
 end VG.Proof.Dsa.X86.Pow

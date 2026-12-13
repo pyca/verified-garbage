@@ -43,7 +43,7 @@ theorem coreK_p192 : coreK Impl.Ecdsa.AArch64.p192 =
     Proof.Ecdsa.AArch64.P192.signAArch64 := by
   have fit : (0 : Addr).toNat + 0 ≤ 2 ^ 64 := by decide
   simp only [fit, coreK, tableRegions, tableAddr, TblOk, Impl.Ecdsa.AArch64.p192,
-    Impl.Ecdsa.AArch64.Cfg.combWords, Impl.Weierstrass.tcombWords,
+    Impl.Ecdsa.AArch64.Cfg.combWords, Option.getD_none, Impl.Weierstrass.tcombWords,
     List.isEmpty_nil, ↓reduceIte, List.flatMap_nil, List.length_nil,
     List.append_nil, Nat.mul_zero, Nat.not_lt_zero, false_implies, implies_true,
     empty_disjoint, and_true, Proof.Ecdsa.AArch64.P192.signAArch64]

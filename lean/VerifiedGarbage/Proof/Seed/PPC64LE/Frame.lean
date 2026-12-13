@@ -946,8 +946,8 @@ section
 # SEED ECB on PPC64LE: calls of the blocks functions
 
 `vg_seed_ecb_encrypt` and `vg_seed_ecb_decrypt` allocate their working
-space on the stack (1088 bytes, as `vg_seed_{en,de}crypt_blocks` need) and
-call the blocks function of their direction with it (`ecbCall`), the link
+space on the stack (1088 bytes, as `vg_seed_blocks` needs) and call the
+blocks function in their direction with it (`ecbCall`), the link
 register saved in a 48-byte frame. `ecbCall_verified` proves that code from
 the blocks functions' code (`ecb_correct`), with the working space as an
 argument and 48 bytes of stack; `ecbCall_framed` adds the frame of the
@@ -1018,25 +1018,28 @@ theorem call_correct (d : Spec.Seed.Direction) (s₀ : State) (hs : (ecbCallPPC6
       · exact sS.sub_left hsub
     -- The call.
     let F := framed .r0 s₁
-    have g : ∀ r, r ≠ .r0 → r ∉ linkRegs → F.callEntry.gpr r = s₀.gpr r := fun r h0 hl => by
-      rw [State.callEntry_gpr _ hl]
+    let F7 := F.write .r7 (BitVec.ofNat 64 (keyStart d))
+    have g : ∀ r, r ≠ .r0 → r ≠ .r7 → r ∉ linkRegs → F7.callEntry.gpr r = s₀.gpr r := fun r h0 h7 hl => by
+      rw [State.callEntry_gpr _ hl, RegUpd.gpr_write_of_ne _ _ h7]
       show (s₀.write .r0 s₀.lr).gpr r = s₀.gpr r
       exact RegUpd.gpr_write_of_ne _ _ h0
     have hc : ∀ (c : Prog isa) (name : String),
         (∀ s, (contract d 1088).pre s → ∃ t s', Exec isa c s t s' ∧ abiPreserved s s' ∧ (contract d 1088).post s s') →
         c.noFrames = true →
-        WP isa (.call name c) F fun s₂ => ∀ m u, Frame [⟨s₁.sp - 48, 48⟩] s₂.mem m →
+        WP isa (.call name c) F7 fun s₂ => ∀ m u, Frame [⟨s₁.sp - 48, 48⟩] s₂.mem m →
           WP isa (.block [.mtlr .r0]) { s₂.write .r0 (s₁.gpr .r0) with sp := s₁.sp, mem := m, unknowns := u }
           fun s' => abiPreserved s₀ s' ∧ (ecbCallPPC64LE d).post s₀ s' := by
       intro c name hv hn'
-      refine WP.call (k := contract d 1088) (s := F) hv (rd := s₀.rd) (wr := s₀.wr) ?_
+      refine WP.call (k := contract d 1088) (s := F7) hv (rd := s₀.rd) (wr := s₀.wr) ?_
         (fun _ _ h => h) (fun _ _ h => h) (fun s' rd' wr' sp' hf hp _ hpost m u f => ?_) hn'
-      · have r3 := g .r3 (by decide) (by decide)
-        have r4 := g .r4 (by decide) (by decide)
-        have r5 := g .r5 (by decide) (by decide)
-        have r6 := g .r6 (by decide) (by decide)
-        refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
-          simp only [State.withRegions_gpr, State.withRegions_rd, State.withRegions_wr, r3, r4, r5, r6]
+      · have r3 := g .r3 (by decide) (by decide) (by decide)
+        have r4 := g .r4 (by decide) (by decide) (by decide)
+        have r5 := g .r5 (by decide) (by decide) (by decide)
+        have r6 := g .r6 (by decide) (by decide) (by decide)
+        have r7 : F7.callEntry.gpr .r7 = BitVec.ofNat 64 (keyStart d) := by
+          rw [State.callEntry_gpr _ (by decide), RegUpd.gpr_write_self]
+        refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+          simp only [State.withRegions_gpr, State.withRegions_rd, State.withRegions_wr, r3, r4, r5, r6, r7]
         · exact hrd
         · rw [hwr, Nat.mul_comm]
         · rw [Nat.mul_comm]; exact dKD
@@ -1045,16 +1048,17 @@ theorem call_correct (d : Spec.Seed.Direction) (s₀ : State) (hs : (ecbCallPPC6
         · rw [Nat.mul_comm]; exact fitD
       · refine WP.cons exec_mtlr (WP.block_nil ⟨⟨fun r hr => ?_, rfl, ?_⟩, ?_⟩)
         · have h0 : r ≠ .r0 := by revert r hr; decide
+          have h7 : r ≠ .r7 := by revert r hr; decide
           show (s'.write .r0 (s₁.gpr .r0)).gpr r = s₀.gpr r
-          rw [RegUpd.gpr_write_of_ne _ _ h0, hp r hr]
+          rw [RegUpd.gpr_write_of_ne _ _ h0, hp r hr, RegUpd.gpr_write_of_ne _ _ h7]
           exact RegUpd.gpr_write_of_ne _ _ h0
         · show (s'.write .r0 (s₁.gpr .r0)).gpr .r0 = s₀.lr
           rw [RegUpd.gpr_write_self]; rfl
         · have hm : (s'.withRegions s₀.rd s₀.wr).mem = s'.mem := rfl
-          have hm₀ : (F.callEntry.withRegions s₀.rd s₀.wr).mem = F.mem := rfl
-          have r3 := g .r3 (by decide) (by decide)
-          have r4 := g .r4 (by decide) (by decide)
-          have r5 := g .r5 (by decide) (by decide)
+          have hm₀ : (F7.callEntry.withRegions s₀.rd s₀.wr).mem = F.mem := rfl
+          have r3 := g .r3 (by decide) (by decide) (by decide)
+          have r4 := g .r4 (by decide) (by decide) (by decide)
+          have r5 := g .r5 (by decide) (by decide) (by decide)
           simp only [contract, State.withRegions_gpr, hm, hm₀, r3, r4, r5] at hpost
           show Spec.Seed.blocksAt m (s₀.gpr .r4) (s₀.gpr .r5).toNat = _
           -- The pop loses the frame's bytes, which lie apart from the data.
@@ -1068,9 +1072,10 @@ theorem call_correct (d : Spec.Seed.Direction) (s₀ : State) (hs : (ecbCallPPC6
           rw [hpost, show F.mem = (s₁.mem.write (s₁.sp - 48) 8 s₁.sp).write (s₁.sp - 48 + 32) 8 (s₁.gpr .r0) from rfl,
             hsch, hblk]
           rfl
-    cases d
-    · exact hc _ _ (ecb_correct .encrypt (by decide)) (by lit_decide)
-    · exact hc _ _ (ecb_correct .decrypt (by decide)) (by lit_decide)
+    rw [blockCall]
+    refine WP.seq (WP.of_runBlock ⟨F7, by
+      rw [runBlock_cons, exec_li (by cases d <;> decide), runStep_some, runBlock_nil], ?_⟩)
+    exact hc _ _ (ecb_correct d (by decide)) (by lit_decide)
   obtain ⟨t, s', he, h⟩ := hw
   exact ⟨t, s', he, h⟩
 

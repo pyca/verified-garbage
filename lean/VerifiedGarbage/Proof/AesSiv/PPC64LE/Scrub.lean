@@ -4,8 +4,11 @@ public import VerifiedGarbage.Impl.AesSiv.PPC64LE
 public import VerifiedGarbage.Impl.AesSiv.PPC64LE.Fn
 public import VerifiedGarbage.Impl.StackScratch.PPC64LE
 public import VerifiedGarbage.Proof.AesCcm.PPC64LE.Rel
+public import VerifiedGarbage.Proof.AesCtr.PPC64LE.Call
+public import VerifiedGarbage.Proof.AesSiv.PPC64LE.CtrLoop
 public import VerifiedGarbage.Proof.AesSiv.PPC64LE.Enc
 public import VerifiedGarbage.Proof.AesSiv.PPC64LE.Entry
+public import VerifiedGarbage.Proof.AesSiv.PPC64LE.Env
 public import VerifiedGarbage.Proof.AesSiv.PPC64LE.MacCT
 public import VerifiedGarbage.Proof.AesSiv.PPC64LE.S2v
 public import VerifiedGarbage.Proof.AesSiv.Scratch
@@ -17,13 +20,14 @@ public import VerifiedGarbage.Proof.Framework.Registration
 public import VerifiedGarbage.Proof.Gather.PPC64LE.LoopCT
 public import VerifiedGarbage.TCB.Artifact
 public import VerifiedGarbage.TCB.PPC64LE.Target
+import VerifiedGarbage.Proof.AesCcm.BytesAt
 import VerifiedGarbage.Proof.AesCcm.PPC64LE.Wp
-import VerifiedGarbage.Proof.AesSiv.PPC64LE.CtrCT
-import VerifiedGarbage.Proof.AesSiv.PPC64LE.Dec
+import VerifiedGarbage.Proof.AesSiv.Ctr32
 import VerifiedGarbage.Proof.AesSiv.PPC64LE.Fn
 import VerifiedGarbage.Proof.AesSiv.PPC64LE.Init
 import VerifiedGarbage.Proof.AesSiv.PPC64LE.Long
-import VerifiedGarbage.Proof.AesSiv.PPC64LE.Rel
+import VerifiedGarbage.Proof.AesSiv.PPC64LE.Mac
+import VerifiedGarbage.Proof.Cmac.Frame
 import VerifiedGarbage.Proof.Cmac.Spec
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.Lit
@@ -34,16 +38,313 @@ import VerifiedGarbage.Proof.Framework.RelCTAssoc
 import VerifiedGarbage.Proof.Siv.Spec
 meta import VerifiedGarbage.Proof.AesCcm.PPC64LE.Rel
 meta import VerifiedGarbage.Proof.AesCcm.PPC64LE.Wp
-meta import VerifiedGarbage.Proof.AesSiv.PPC64LE.CtrCT
-meta import VerifiedGarbage.Proof.AesSiv.PPC64LE.Dec
+meta import VerifiedGarbage.Proof.AesSiv.Ctr32
+meta import VerifiedGarbage.Proof.AesSiv.PPC64LE.CtrLoop
 meta import VerifiedGarbage.Proof.AesSiv.PPC64LE.Enc
 meta import VerifiedGarbage.Proof.AesSiv.PPC64LE.Fn
 meta import VerifiedGarbage.Proof.AesSiv.PPC64LE.Long
+meta import VerifiedGarbage.Proof.AesSiv.PPC64LE.Mac
 meta import VerifiedGarbage.Proof.AesSiv.PPC64LE.MacCT
-meta import VerifiedGarbage.Proof.AesSiv.PPC64LE.Rel
 meta import VerifiedGarbage.Proof.Framework.PPC64LE.Step
 meta import VerifiedGarbage.Proof.Framework.RelCTAssoc
 meta import VerifiedGarbage.Proof.Gather.PPC64LE.LoopCT
+
+/-!
+# AES-SIV on PPC64LE: `decrypt`
+
+Untrusted: everything here is checked by Lean. After S2V of the associated
+data (`encS2v_wp`), `decrypt` copies the received synthetic IV `V` to `W`,
+decrypts the data in place by CTR from `V`'s counter, finishes S2V with the
+plaintext into `W + 112`, compares the two IVs without a branch, ANDs every
+byte of the data with the mask of the comparison and returns its result
+(`decrypt_wp`).
+-/
+
+@[expose] public section
+
+namespace VG.Proof.AesSiv.PPC64LE
+
+open VG VG.Impl.AesSiv.PPC64LE VG.WriteBytes
+open VG.PPC64LE hiding wp_add wp_addi wp_and wp_ld wp_li wp_lsl wp_lsr wp_lwz wp_std wp_stw wp_sub wp_subi
+  wp_xor Upd Mupd
+open VG.Proof.ChaCha20Poly1305.PPC64LE (Upd Mupd)
+open VG.Proof.AesCcm.PPC64LE (wp_mv)
+open VG.Spec.Aes (bytesAt)
+
+/-- `vg_aes_siv_decrypt`: with `P` the plaintext of the data under the
+received synthetic IV `V` and `T` S2V's IV of it, the result is whether
+`V = T`, and the data is `P`, or zeros if not. -/
+theorem decrypt_wp {c : Cx} {s : State} (Ar : Args c s) (hA : Ads c s.mem s) :
+    WP isa decrypt s fun s' => abiPreserved s s' ∧
+      let mac := Spec.Siv.ctxMac s.mem c.C c.R
+      let V := bytesAt s.mem c.V 16
+      let P := Spec.Siv.ctr (Spec.Siv.ctxCiph s.mem c.C c.R) (Spec.Siv.counter V) (bytesAt s.mem c.D c.n)
+      let T := Spec.Siv.s2vFinish mac (Spec.Siv.s2vAcc mac (Spec.Siv.components 64 s.mem c.A c.N)) P
+      s'.gpr .r3 = BitVec.ofNat 64 (if V = T then 1 else 0) ∧
+        bytesAt s'.mem c.D c.n = P.map fun b => if V = T then b else 0 := by
+  have L := Ar.lay
+  have hn := L.n_lt
+  unfold decrypt
+  refine encS2v_wp Ar hA fun s₁ s₄ S _ _ => ?_
+  obtain ⟨wf₄, acc₄⟩ := S.facts L hA
+  have E₄ := S.inv.env
+  -- The received IV in.
+  refine WP.seq (WP.mono (sivIn_wp L E₄) fun s₅ ⟨pk₅, m₅⟩ => ?_)
+  obtain E₅ := E₄.of_pk pk₅
+  obtain wf₅ : WF c s.mem s₅.mem := wf₄.trans (by
+    rw [m₅]; exact WF.of (copy2Mem_frame _ _ _) fun r hr => by
+      simp only [List.mem_singleton] at hr; subst hr; exact Region.sub_prefix (by decide))
+  obtain v₅ : bytesAt s₅.mem (c.W + BitVec.ofNat 64 0) 16 = bytesAt s.mem c.V 16 := by
+    rw [BitVec.add_zero, m₅, copy2Mem_bytes]
+    exact Proof.Cmac.bytesAt_frame wf₄ (fun r hr => by
+      simp only [List.mem_singleton] at hr; subst hr; exact L.v_w) (by decide)
+  obtain a₅ : bytesAt s₅.mem (c.W + BitVec.ofNat 64 dO) 16 = bytesAt s₄.mem (c.W + BitVec.ofNat 64 dO) 16 := by
+    rw [m₅]
+    exact Proof.Cmac.bytesAt_frame (copy2Mem_frame _ _ _) (fun r hr => by
+      simp only [List.mem_singleton] at hr; subst hr
+      exact (Lay.w0_w (c := c) (n := 16) (d := dO) (k := 16) (by decide) (by decide)).symm) (by decide)
+  -- CTR.
+  refine WP.seq (WP.mono (ctr_wp L E₅ (src := 0) (by decide) (by decide)) fun s₆ ⟨pk₆, f₆, d₆⟩ => ?_)
+  obtain E₆ := E₅.of_pk pk₆
+  obtain v₆ : bytesAt s₆.mem (c.W + BitVec.ofNat 64 0) 16 = bytesAt s₅.mem (c.W + BitVec.ofNat 64 0) 16 :=
+    Proof.Cmac.bytesAt_frame f₆ (ctrR_W0 L) (by decide)
+  obtain a₆ : bytesAt s₆.mem (c.W + BitVec.ofNat 64 dO) 16 = bytesAt s₅.mem (c.W + BitVec.ofNat 64 dO) 16 :=
+    Proof.Cmac.bytesAt_frame f₆ (fun r hr => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl
+      · exact (L.d_w' (by decide)).symm
+      · exact L.w_w (.inr (by decide)) (by decide) (by decide)) (by decide)
+  obtain mac₆ : Spec.Siv.ctxMac s₆.mem c.C c.R = Spec.Siv.ctxMac s.mem c.C c.R := by
+    rw [ctxMac_frame f₆ (ctrR_c L) L.rb, wf₅.ctxMac L]
+  -- The plaintext as S2V's string, and S2V's end.
+  refine WP.seq (wp_mv fun s₇ u₇ => wp_mv fun s₈ u₈ => WP.block_nil ?_)
+  obtain pk₈ : PK s₆ s₈ := (PK.ofUpd u₇).trans (PK.ofUpd u₈)
+  obtain E₈ := E₆.of_pk pk₈
+  obtain m₈ : s₈.mem = s₆.mem := by rw [u₈.mem, u₇.mem]
+  refine WP.seq (WP.mono (finish_wp L E₈ (L.bufD E₈.perm) (by rw [u₈.other _ (by decide), u₇.gpr, E₆.r22])
+    (by rw [u₈.gpr, u₇.other _ (by decide), E₆.r23]) (out := tO) (.inr rfl)) fun s₉ ⟨pk₉, f₉, t₉⟩ => ?_)
+  obtain E₉ := E₈.of_pk pk₉
+  obtain v₉ : bytesAt s₉.mem c.W 16 = bytesAt s₈.mem c.W 16 := by
+    have := Proof.Cmac.bytesAt_frame f₉ (fun r hr => by
+      rcases List.mem_cons.mp hr with rfl | hr
+      · exact L.w_w (.inl (by decide)) (by decide) (by decide)
+      · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+        rcases hr with rfl | rfl
+        · exact L.w_w (.inl (by decide)) (by decide) (by decide)
+        · exact L.w_w (.inl (by decide)) (by decide) (by decide)) (p := c.W + BitVec.ofNat 64 0) (n := 16)
+      (by decide)
+    rwa [BitVec.add_zero] at this
+  obtain wf₉ : WF c s₈.mem s₉.mem := WF.of f₉ (oR_sub (by decide))
+  -- The comparison and the mask.
+  refine WP.seq (WP.mono (compare_wp E₉) fun s₁₀ ⟨pk₁₀, m₁₀, r25₁₀⟩ => ?_)
+  obtain E₁₀ := E₉.of_pk pk₁₀
+  refine WP.seq (WP.mono (mask_wp L E₁₀ r25₁₀) fun s₁₁ ⟨pk₁₁, r25₁₁, m₁₁⟩ => ?_)
+  obtain E₁₁ := E₁₀.of_pk pk₁₁
+  refine WP.block_append_iff.mpr (wp_mv fun s₁₂ u₁₂ => WP.block_nil ?_)
+  obtain E₁₂ := E₁₁.of_pk (PK.ofUpd u₁₂)
+  obtain pk₁₂ : PK s₁ s₁₂ := S.inv.pk.trans (pk₅.trans (pk₆.trans (pk₈.trans (pk₉.trans (pk₁₀.trans (pk₁₁.trans
+    (PK.ofUpd u₁₂)))))))
+  -- Our caller's registers, in their slots.
+  obtain fd : Frame [⟨c.D, c.n⟩] s₁₀.mem s₁₁.mem := by
+    rw [m₁₁]
+    exact writeBytes_frame _ _ _ (by
+      rw [List.length_map, Proof.Cmac.bytesAt_length]; exact Region.contains_self _ _)
+  obtain f₄₅ : Frame (mutR c) s₄.mem s₅.mem := by
+    rw [m₅]
+    refine (copy2Mem_frame _ _ _).sub fun r hr => ?_
+    simp only [List.mem_singleton] at hr; subst hr
+    exact ⟨⟨c.W, 128⟩, by simp, Region.sub_prefix (by decide)⟩
+  obtain f₆₉ : Frame (mutR c) s₆.mem s₉.mem := by rw [← m₈]; exact f₉.sub (mutR_oR (by decide))
+  obtain f₉₁₁ : Frame (mutR c) s₉.mem s₁₁.mem := by
+    rw [← m₁₀]
+    refine fd.sub fun r hr => ?_
+    simp only [List.mem_singleton] at hr; subst hr; exact sub_data
+  obtain fm : Frame (mutR c) s₁.mem s₁₂.mem := by
+    rw [u₁₂.mem]
+    exact ((((S.inv.frame.sub mutR_wR).trans f₄₅).trans (f₆.sub mutR_ctrR)).trans f₆₉).trans f₉₁₁
+  refine WP.mono (exit_wp E₁₂ (saved_mut L fm S.en.saved) (by rw [pk₁₂.sp, S.en.sp]) fun r hr => by
+      rw [pk₁₂.gpr r (other_keep r hr), S.en.others r hr]) fun s₁₃ ⟨ab, m₁₃, r3₁₃⟩ => ⟨ab, ?_⟩
+  -- The IVs, the plaintext and the result.
+  obtain hV : bytesAt s₉.mem c.W 16 = bytesAt s.mem c.V 16 := by
+    have := v₆.trans v₅
+    rw [BitVec.add_zero] at this
+    rw [v₉, m₈, this]
+  obtain hP : bytesAt s₉.mem c.D c.n = Spec.Siv.ctr (Spec.Siv.ctxCiph s.mem c.C c.R)
+      (Spec.Siv.counter (bytesAt s.mem c.V 16)) (bytesAt s.mem c.D c.n) := by
+    rw [wf₉.data L, m₈, d₆, v₅, wf₅.ctxCiph L, wf₅.data L]
+  obtain hT : bytesAt s₉.mem (c.W + BitVec.ofNat 64 tO) 16 = Spec.Siv.s2vFinish (Spec.Siv.ctxMac s.mem c.C c.R)
+      (Spec.Siv.s2vAcc (Spec.Siv.ctxMac s.mem c.C c.R) (Spec.Siv.components 64 s.mem c.A c.N))
+      (Spec.Siv.ctr (Spec.Siv.ctxCiph s.mem c.C c.R) (Spec.Siv.counter (bytesAt s.mem c.V 16))
+        (bytesAt s.mem c.D c.n)) := by
+    rw [t₉, m₈, mac₆, a₆, a₅, acc₄, ← hP, wf₉.data L, m₈]
+  refine ⟨?_, ?_⟩
+  · rw [r3₁₃, u₁₂.gpr, r25₁₁, r25₁₀, hV, hT]
+  · rw [m₁₃, u₁₂.mem, m₁₁, m₁₀, hV, hT, hP]
+    obtain key : ∀ xs : List Byte, xs.length = c.n → bytesAt (writeBytes s₉.mem c.D xs) c.D c.n = xs := by
+      intro xs hx
+      have := Proof.AesCcm.bytesAt_writeBytes_base s₉.mem c.D xs (n := c.n) (by omega_using [hx]) hn
+      rwa [hx, List.drop_eq_nil_of_le (by rw [Proof.Cmac.bytesAt_length]), List.append_nil] at this
+    exact key _ (by rw [List.length_map, ← hP, Proof.Cmac.bytesAt_length])
+
+end VG.Proof.AesSiv.PPC64LE
+
+end
+
+/-!
+# AES-SIV on PPC64LE: CTR in two runs
+
+Untrusted: everything here is checked by Lean. `ctrWhole`, a block of the
+rest (`ctrBody`) and the whole of `ctr src`, run from two states in the same
+environment, leak the same: the code between calls by the taint analysis
+(`rel_env`), from the environment's registers and the data pointer and
+length left, `r19` and `r20`, which are public in both runs, and each call of
+`vg_aes_ctr32` by its proof (`rel_ctr`). The counter `Q` is the IV's and
+differs between the runs, but only its bytes in memory, never an address or
+a branch. The loop of blocks relates two runs after the same number of
+blocks, which the correctness proofs describe (`CInv`).
+-/
+
+@[expose] public section
+
+namespace VG.Proof.AesSiv.PPC64LE
+
+open VG VG.Impl.AesSiv.PPC64LE
+open VG.PPC64LE hiding wp_add wp_addi wp_and wp_ld wp_li wp_lsl wp_lsr wp_lwz wp_std wp_stw wp_sub wp_subi
+  wp_xor Upd Mupd
+open VG.Proof.ChaCha20Poly1305.PPC64LE (Upd Mupd wp_addi wp_li)
+open VG.Proof.AesCcm.PPC64LE (wp_mv Runs Runs.of_wp rel_seqR rel_of_eq2 rel_post)
+open VG.Proof.AesCtr.PPC64LE (CtrCallF ctr_callF)
+open VG.Proof.Gather.PPC64LE (Eq2 TT rel_ite eval_zero eval_nonzero)
+open VG.Spec.Aes (bytesAt)
+
+/-- `ctrPre`: the arguments of `vg_aes_ctr32` for the keystream block. -/
+theorem ctrPre_wp {c : Cx} (L : Lay c) {s : State} (E : Env c s) :
+    WP isa (.block ctrPre) s fun s' => PK s s' ∧ s'.gpr .r19 = s.gpr .r19 ∧ s'.gpr .r20 = s.gpr .r20 ∧
+      CtrCallF s' (c.C + BitVec.ofNat 64 272) (c.W + BitVec.ofNat 64 cbO) (c.W + BitVec.ofNat 64 ksO)
+        c.R 1 := by
+  unfold ctrPre
+  simp only [List.append_assoc]
+  refine zero16_wp E (d := ksO) (by decide) (by decide) fun s₁ pk₁ g₁ _ => ?_
+  have E₁ := E.of_pk pk₁
+  refine copy16_wp E₁ (by decide) (by decide) (by decide) (by decide) (by decide) fun s₂ pk₂ g₂ _ => ?_
+  unfold ctrArgs
+  simp only [List.cons_append, List.nil_append]
+  refine wp_addi (by decide) (by decide) fun s₃ u₃ => wp_mv fun s₄ u₄ => wp_addi (by decide) (by decide)
+    fun s₅ u₅ => wp_addi (by decide) (by decide) fun s₇ u₇ =>
+    wp_li (by decide) fun s₈ u₈ => WP.block_nil ?_
+  have pk₈ : PK s₂ s₈ := (PK.ofUpd u₃).trans ((PK.ofUpd u₄).trans ((PK.ofUpd u₅).trans
+    ((PK.ofUpd u₇).trans (PK.ofUpd u₈))))
+  have E₈ := E.of_pk (pk₁.trans (pk₂.trans pk₈))
+  refine ⟨pk₁.trans (pk₂.trans pk₈),
+    by simp (disch := decide) only [u₈.other, u₇.other, u₅.other, u₄.other, u₃.other, g₂, g₁],
+    by simp (disch := decide) only [u₈.other, u₇.other, u₅.other, u₄.other, u₃.other, g₂, g₁], ?_⟩
+  exact cargs L E₈ (E₈.perm.wC (by decide)) (by rw [L.wrapW (by decide)]; have := L.ww; simp only [ksO]; omega_arith)
+    (L.c_w' (by decide) (by decide)) (L.w_w (.inr (by decide)) (by decide) (by decide))
+    (by simp (disch := decide) only [u₈.other, u₇.other, u₅.other, u₄.other, u₃.gpr, g₂, g₁, E.r15])
+    (by simp (disch := decide) only [u₈.other, u₇.other, u₅.other, u₄.gpr, u₃.other, g₂, g₁, E.r16])
+    (by simp (disch := decide) only [u₈.other, u₇.other, u₅.gpr, u₄.other, u₃.other, g₂, g₁, E.r14])
+    (by simp (disch := decide) only [u₈.other, u₇.gpr, u₅.other, u₄.other, u₃.other, g₂, g₁, E.r14])
+    (by simp (disch := decide) only [u₈.gpr])
+
+/-- What a call of `vg_aes_ctr32` keeps. -/
+theorem ctrCall_keep {s : State} {K C D : Addr} {R n : Nat} (h : CtrCallF s K C D R n) :
+    Runs Impl.AesCtr.PPC64LE.ctrCall s fun t => PK s t ∧ t.gpr .r19 = s.gpr .r19 ∧ t.gpr .r20 = s.gpr .r20 :=
+  Runs.of_wp (WP.mono (ctr_callF h) fun _ h' =>
+    ⟨PK.ofSaved h'.rd h'.wr h'.sp h'.saved, h'.saved _ (by decide), h'.saved _ (by decide)⟩)
+
+/-- What a block of CTR leaves, from block `i`. -/
+theorem ctrBody_runs {c : Cx} (L : Lay c) {s₀ s : State} {q : List Byte} {i : Nat} (E₀ : Env c s₀)
+    (hlow64 : Spec.Siv.beNat q % 2 ^ 64 < 2 ^ 63) (I : CInv c s₀ q i s) (hi : 16 * i < c.n) :
+    Runs ctrBody s (Stepped c s₀ q i s) :=
+  Runs.of_wp (by unfold ctrBody; exact ctrHead_wp L I hi E₀ fun _ H => ctrTail_wp L I hi E₀ hlow64 H)
+
+/-! ## Two runs -/
+
+section
+variable {c : Cx} (L : Lay c) {σ₁ σ₂ : State} (E₁ : Env c σ₁) (E₂ : Env c σ₂) (hsp : σ₁.sp = σ₂.sp)
+include L E₁ E₂ hsp
+
+/-- `ctrWhole`: the whole blocks by one call. -/
+theorem ctrWhole_rel : RelCT isa (Eq2 σ₁ σ₂) ctrWhole TT := by
+  unfold ctrWhole
+  refine rel_seqR (rel_env [] E₁ E₂ hsp agree_nil ⟨_, by taint_decide⟩) (Runs.of_wp (wholePre_wp L E₁))
+    (Runs.of_wp (wholePre_wp L E₂)) fun τ₁ τ₂ ⟨pk₁, r19₁, r20₁, _, C₁⟩ ⟨pk₂, r19₂, r20₂, _, C₂⟩ => ?_
+  have hspτ : τ₁.sp = τ₂.sp := by rw [pk₁.sp, pk₂.sp, hsp]
+  refine rel_seqR (rel_ctr C₁ C₂ hspτ) (ctrCall_keep C₁) (ctrCall_keep C₂)
+    fun ρ₁ ρ₂ ⟨k₁, a19₁, a20₁⟩ ⟨k₂, a19₂, a20₂⟩ => ?_
+  exact rel_env [.r19, .r20] (E₁.of_pk (pk₁.trans k₁)) (E₂.of_pk (pk₂.trans k₂)) (by rw [k₁.sp, k₂.sp, hspτ])
+    (agree_cons (by rw [a19₁, a19₂, r19₁, r19₂]) (agree_cons (by rw [a20₁, a20₂, r20₁, r20₂]) agree_nil))
+    ⟨_, by taint_decide⟩
+
+/-- A block of CTR, from two states that agree on the data pointer and the
+length left. -/
+theorem ctrBody_rel (h19 : σ₁.gpr .r19 = σ₂.gpr .r19) (h20 : σ₁.gpr .r20 = σ₂.gpr .r20) :
+    RelCT isa (Eq2 σ₁ σ₂) ctrBody TT := by
+  unfold ctrBody
+  refine rel_seqR (rel_env [] E₁ E₂ hsp agree_nil ⟨_, by taint_decide⟩) (Runs.of_wp (ctrPre_wp L E₁))
+    (Runs.of_wp (ctrPre_wp L E₂)) fun τ₁ τ₂ ⟨pk₁, r19₁, r20₁, C₁⟩ ⟨pk₂, r19₂, r20₂, C₂⟩ => ?_
+  have hspτ : τ₁.sp = τ₂.sp := by rw [pk₁.sp, pk₂.sp, hsp]
+  refine rel_seqR (rel_ctr C₁ C₂ hspτ) (ctrCall_keep C₁) (ctrCall_keep C₂)
+    fun ρ₁ ρ₂ ⟨k₁, a19₁, a20₁⟩ ⟨k₂, a19₂, a20₂⟩ => ?_
+  exact rel_env [.r19, .r20] (E₁.of_pk (pk₁.trans k₁)) (E₂.of_pk (pk₂.trans k₂)) (by rw [k₁.sp, k₂.sp, hspτ])
+    (agree_cons (by rw [a19₁, a19₂, r19₁, r19₂, h19]) (agree_cons (by rw [a20₁, a20₂, r20₁, r20₂, h20]) agree_nil))
+    ⟨_, by taint_decide⟩
+
+/-- `ctr src`: CTR from the counter of the IV at `W + src`. -/
+theorem ctr_rel {src : Nat} (hsrc : src + 16 ≤ cntO) (hsrc8 : src % 8 = 0) : RelCT isa (Eq2 σ₁ σ₂) (ctr src) TT := by
+  have hn := L.n_lt
+  have hk := wholeOf_le c.n
+  have t : ∃ h, (taint.check (Taint.ofRegs (envRegs ++ [])) (.block (counter src)) h).isSome = true := by
+    have : src = 0 ∨ src = 8 ∨ src = 16 ∨ src = 24 ∨ src = 32 ∨ src = 40 ∨ src = 48 := by
+      simp only [cntO] at hsrc; omega_arith
+    rcases this with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> exact ⟨_, by taint_decide⟩
+  -- The counter `Q`, in each run.
+  have start : ∀ {σ : State}, Env c σ → Runs (.block (counter src)) σ fun τ => PK σ τ ∧ ∃ q : List Byte,
+      q.length = 16 ∧ Spec.Siv.beNat q % 2 ^ 32 < 2 ^ 31 ∧ Spec.Siv.beNat q % 2 ^ 64 < 2 ^ 63 ∧
+        CntAt τ.mem c.W q 0 := fun E =>
+    Runs.of_wp (by
+      rw [← List.append_nil (counter src)]
+      exact counter_wp E hsrc hsrc8 fun _ pk _ hq =>
+        WP.block_nil ⟨pk, _, length_counter _, counter_low _, counter_low64 _, cnt_init hq⟩)
+  unfold ctr
+  refine rel_seqR (rel_env [] E₁ E₂ hsp agree_nil t) (start E₁) (start E₂)
+    fun τ₁ τ₂ ⟨pk₁, Q₁, hl₁, lo₁, hi₁, q₁⟩ ⟨pk₂, Q₂, hl₂, lo₂, hi₂, q₂⟩ => ?_
+  have F₁ := E₁.of_pk pk₁
+  have F₂ := E₂.of_pk pk₂
+  have hspτ : τ₁.sp = τ₂.sp := by rw [pk₁.sp, pk₂.sp, hsp]
+  refine rel_seqR (ctrWhole_rel L F₁ F₂ hspτ) (Runs.of_wp (ctrWhole_wp L F₁ hl₁ lo₁ hi₁ q₁))
+    (Runs.of_wp (ctrWhole_wp L F₂ hl₂ lo₂ hi₂ q₂)) fun ρ₁ ρ₂ I₁ I₂ => ?_
+  refine rel_ite (eval_zero I₁.r20 (by omega_arith)) (eval_zero I₂.r20 (by omega_arith)) (fun _ => ?_) (fun hf => ?_)
+  · exact rel_env [] (F₁.of_pk I₁.pk) (F₂.of_pk I₂.pk) (by rw [I₁.pk.sp, I₂.pk.sp, hspτ]) agree_nil
+      ⟨_, by taint_decide⟩
+  have h0 : 16 * wholeOf c.n < c.n := by
+    have : c.n - 16 * wholeOf c.n ≠ 0 := by simpa using hf
+    omega_arith
+  refine (RelCT.loop (Q := TT) (fun m (a b : State) => ∃ i, m = c.n - 16 * i ∧ 16 * i < c.n ∧
+      CInv c τ₁ Q₁ i a ∧ CInv c τ₂ Q₂ i b) (fun m => ?_) (c.n - 16 * wholeOf c.n)).mono
+    (fun a b hab => by
+      obtain ⟨rfl, rfl⟩ := hab
+      exact ⟨wholeOf c.n, rfl, h0, I₁, I₂⟩) fun _ _ h => h
+  refine rel_of_eq2 fun a b ⟨i, hm, hi, J₁, J₂⟩ => ?_
+  refine (rel_post (ctrBody_rel L (F₁.of_pk J₁.pk) (F₂.of_pk J₂.pk) (by rw [J₁.pk.sp, J₂.pk.sp, hspτ])
+      (by rw [J₁.r19, J₂.r19]) (by rw [J₁.r20, J₂.r20]))
+    (ctrBody_runs L F₁ hi₁ J₁ hi) (ctrBody_runs L F₂ hi₂ J₂ hi)).mono (fun _ _ h => h) fun a' b' ⟨S₁, S₂⟩ => ?_
+  have ev₁ := eval_nonzero S₁.r20 (by omega_arith)
+  have ev₂ := eval_nonzero S₂.r20 (by omega_arith)
+  refine ⟨by rw [ev₁, ev₂], fun _ => trivial, fun ht => ?_⟩
+  rw [ev₁] at ht
+  have hgt : 16 < c.n - 16 * i := by simp at ht; omega_arith
+  have mk : ∀ {τ u u' : State} {q : List Byte}, CInv c τ q i u → Stepped c τ q i u u' →
+      CInv c τ q (i + 1) u' := fun J S =>
+    ⟨J.pk.trans S.pk, S.r19, by rw [S.r20]; congr 1; omega_arith, by omega_arith, S.cnt, by rw [S.data]; congr 1; omega_arith,
+      S.frame⟩
+  exact ⟨c.n - 16 * (i + 1), by omega_arith, i + 1, rfl, by omega_arith, mk J₁ S₁, mk J₂ S₂⟩
+
+end
+
+end VG.Proof.AesSiv.PPC64LE
+
+end
 
 /-!
 # AES-SIV on PPC64LE: constant time of `encrypt` and `decrypt`

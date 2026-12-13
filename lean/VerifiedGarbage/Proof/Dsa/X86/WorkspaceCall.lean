@@ -19,18 +19,19 @@ namespace VG.Proof.Dsa.X86
 open VG VG.X86 VG.X86.Wp VG.Proof.Mont VG.Proof.Mont.X86
 open VG.Impl.Mont.X86 VG.Impl.Mont.X86.Dynamic
 
-theorem workspaceCall_ok {s : State} {base : Addr} {size bytes : Nat}
+theorem workspaceCallW_ok {s : State} {base : Addr} {size w : Nat}
     {rs : List (Nat × Nat)} {P Q : Mem → Prop} {code : Prog isa} {name : String}
     (hs : Scr s base size) (room : Pow.Room (s.gpr .esp) base size)
     (hused : VG.Impl.Dsa.Layout.usedBytes≤size)
     (safe : NoSp code) (depth : stackUse code≤96)
     (fits : ∀ r∈rs, r.1+r.2≤size)
     (input : ∀ mem, Frame [below (s.gpr .esp) 12] s.mem mem → P mem)
-    (correct : ∀ v, Pow.Entry v base size → CallRoom (v.gpr .esp) base size → P v.mem → WP isa code v fun w =>
+    (correct : ∀ v, Pow.Entry v base size → CallRoom (v.gpr .esp) base size → Arg1 w v → P v.mem →
+      WP isa code v fun w =>
       Q w.mem ∧ Pow.OutsS base (v.gpr .esp) rs v.mem w.mem ∧
       (∀ r∈calleeSaved, w.gpr r=v.gpr r) ∧ w.rd=v.rd ∧ w.wr=v.wr)
     (keep : ∀ mem mem', Frame [below (s.gpr .esp) 12] mem mem' → Q mem → Q mem') :
-    WP isa (.seq (.block [.mov .eax (.imm (BitVec.ofNat 32 (bytes/8)))])
+    WP isa (.seq (.block [.mov .eax (.imm (BitVec.ofNat 32 w))])
       (.frame (.push [.eax,.edi]) (.call name code) (.pop .eax 2))) s fun t =>
       Q t.mem ∧ StackOuts base (s.gpr .esp) rs s.mem t.mem ∧ Keeps [.eax,.ecx,.edx] s t := by
   have nw := hs.nowrap
@@ -75,15 +76,33 @@ theorem workspaceCall_ok {s : State} {base : Addr} {size bytes : Nat}
   have ret : Region.Disjoint ⟨(t.gpr .esp).setWidth 64,4⟩ ⟨base,size⟩ :=
     Region.disjoint_of_le (by simp only; rw [retN]; omega)
       (by simp only; rw [retN]; omega) (by simp only; omega)
+  have A1 : Arg1 w t := by
+    refine ⟨?_, ⟨below (u.gpr .esp) 8, List.mem_cons_self .., ?_⟩, by rw [tsp]; omega, fun r hr => ?_⟩
+    · rw [show arg t 1 = u.gpr .eax from callEntry_arg fit (by decide) (by decide)]
+      exact U.gpr
+    · have e4 : argAddr t 1 = (u.gpr .esp - BitVec.ofNat 32 4).setWidth 64 := by
+        show argAddr (pushed [Reg.eax,.edi] u).callEntry 1 = _
+        rw [argAddr_callEntry, pushed_esp]
+        congr 1
+        have : 8 ≤ (u.gpr .esp).toNat := by rw [usp]; omega
+        apply BitVec.eq_of_toNat_eq
+        simp only [List.length_cons, List.length_nil, BitVec.toNat_add, BitVec.toNat_sub, BitVec.toNat_ofNat]
+        omega
+      rw [e4]
+      exact below_top (by decide) (by rw [usp]; omega) (by decide)
+    · change r ∈ [⟨base,size⟩] at hr
+      rw [List.mem_singleton.mp hr]
+      exact Region.disjoint_of_le (by simp only; rw [retN]; omega)
+        (by simp only; rw [retN]; omega) (by simp only; omega)
   let K : Contract isa :=
     { pre := fun v => Pow.Entry v base size ∧ CallRoom (v.gpr .esp) base size ∧
-        Region.Disjoint ⟨(v.gpr .esp).setWidth 64,4⟩ ⟨base,size⟩ ∧ P v.mem
+        Region.Disjoint ⟨(v.gpr .esp).setWidth 64,4⟩ ⟨base,size⟩ ∧ Arg1 w v ∧ P v.mem
       post := fun v w => Q w.mem ∧ Pow.OutsS base (v.gpr .esp) rs v.mem w.mem
       pub := fun _ _ => True }
-  refine WP.callWith (k := K) (fun v ⟨Ev,Cv,Rv,Pv⟩ => ?_) safe (by decide) (by decide)
+  refine WP.callWith (k := K) (fun v ⟨Ev,Cv,Rv,Av,Pv⟩ => ?_) safe (by decide) (by decide)
     (by rw [usp]; simp; omega) (rd := [below (u.gpr .esp) 8]) (wr := [⟨base,size⟩])
-    ⟨⟨E,room,ret,input _ fr⟩,?_,?_⟩ ?_
-  · obtain ⟨tr,w,ex,V,O,R,_,_⟩ := correct v Ev Cv Pv
+    ⟨⟨E,room,ret,A1,input _ fr⟩,?_,?_⟩ ?_
+  · obtain ⟨tr,w,ex,V,O,R,_,_⟩ := correct v Ev Cv Av Pv
     have nwv := Ev.nowrap
     have F : Frame [⟨base,size⟩, below (v.gpr .esp) 96] v.mem w.mem := by
       intro x hx
@@ -130,5 +149,21 @@ theorem workspaceCall_ok {s : State} {base : Addr} {size bytes : Nat}
     · refine ⟨fun r hr => ?_,rd.trans U.rd,wr.trans U.wr⟩
       have cr : r∈calleeSaved := by revert hr; cases r <;> decide
       rw [cs r cr,U.other r (by simp only [List.mem_cons,List.not_mem_nil,or_false,not_or] at hr; exact hr.1)]
+
+theorem workspaceCall_ok {s : State} {base : Addr} {size bytes : Nat}
+    {rs : List (Nat × Nat)} {P Q : Mem → Prop} {code : Prog isa} {name : String}
+    (hs : Scr s base size) (room : Pow.Room (s.gpr .esp) base size)
+    (hused : VG.Impl.Dsa.Layout.usedBytes≤size)
+    (safe : NoSp code) (depth : stackUse code≤96)
+    (fits : ∀ r∈rs, r.1+r.2≤size)
+    (input : ∀ mem, Frame [below (s.gpr .esp) 12] s.mem mem → P mem)
+    (correct : ∀ v, Pow.Entry v base size → CallRoom (v.gpr .esp) base size → P v.mem → WP isa code v fun w =>
+      Q w.mem ∧ Pow.OutsS base (v.gpr .esp) rs v.mem w.mem ∧
+      (∀ r∈calleeSaved, w.gpr r=v.gpr r) ∧ w.rd=v.rd ∧ w.wr=v.wr)
+    (keep : ∀ mem mem', Frame [below (s.gpr .esp) 12] mem mem' → Q mem → Q mem') :
+    WP isa (.seq (.block [.mov .eax (.imm (BitVec.ofNat 32 (bytes/8)))])
+      (.frame (.push [.eax,.edi]) (.call name code) (.pop .eax 2))) s fun t =>
+      Q t.mem ∧ StackOuts base (s.gpr .esp) rs s.mem t.mem ∧ Keeps [.eax,.ecx,.edx] s t :=
+  workspaceCallW_ok hs room hused safe depth fits input (fun v E C _ p => correct v E C p) keep
 
 end VG.Proof.Dsa.X86

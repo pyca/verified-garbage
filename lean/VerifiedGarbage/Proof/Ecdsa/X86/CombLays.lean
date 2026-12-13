@@ -145,43 +145,43 @@ theorem Cfg.sh_withComb4 (c : Cfg) (d : CombData) : Cfg.sh { c with comb := some
 /-- A curve the proof supports, with a comb: its tables change nothing of what the proof needs
 of the curve. -/
 theorem CfgOk.withComb (h : CfgOk c) (d : CombData) : CfgOk { c with comb := some d } := by
-  rcases h with ⟨a, b, c', d', e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t⟩
-  exact ⟨a, b, c', d', e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t⟩
+  rcases h with ⟨a, b, c', d', e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t, u⟩
+  exact ⟨a, b, c', d', e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t, u⟩
 
 /-- ... and with the comb of `TCombCfg.combS` or not (`short`). -/
 theorem CfgOk.withShort (h : CfgOk c) (o : Option (Nat × Nat)) : CfgOk { c with short := o } := by
-  rcases h with ⟨a, b, c', d', e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t⟩
-  exact ⟨a, b, c', d', e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t⟩
+  rcases h with ⟨a, b, c', d', e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t, u⟩
+  exact ⟨a, b, c', d', e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t, u⟩
 
 /-- ... and with the scalars its comb cannot give or not (`fix`). -/
 theorem CfgOk.withFix (h : CfgOk c) (o : Option (Nat × Nat × Nat)) : CfgOk { c with fix := o } := by
-  rcases h with ⟨a, b, c', d', e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t⟩
-  exact ⟨a, b, c', d', e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t⟩
+  rcases h with ⟨a, b, c', d', e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t, u⟩
+  exact ⟨a, b, c', d', e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t, u⟩
 
 /-- ... and with its additions woven with the selection or not (`woven`). -/
 theorem CfgOk.withWoven (h : CfgOk c) (b : Bool) : CfgOk { c with woven := b } := by
-  rcases h with ⟨a, b, c', d', e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t⟩
-  exact ⟨a, b, c', d', e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t⟩
+  rcases h with ⟨a, b, c', d', e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t, u⟩
+  exact ⟨a, b, c', d', e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t, u⟩
 
 /-- ... and with its rounds one loop or not (`looped`). -/
 theorem CfgOk.withLooped (h : CfgOk c) (b : Bool) : CfgOk { c with looped := b } := by
-  rcases h with ⟨a, b, c', d', e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t⟩
-  exact ⟨a, b, c', d', e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t⟩
+  rcases h with ⟨a, b, c', d', e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t, u⟩
+  exact ⟨a, b, c', d', e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t, u⟩
 
 /-- ... and with every comb of the table's teeth or not (`folded`). -/
 theorem CfgOk.withFolded (h : CfgOk c) (b : Bool) : CfgOk { c with folded := b } := by
-  rcases h with ⟨a, b, c', d', e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t⟩
-  exact ⟨a, b, c', d', e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t⟩
+  rcases h with ⟨a, b, c', d', e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t, u⟩
+  exact ⟨a, b, c', d', e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t, u⟩
 
 /-- ... and with its rows selected from the counter's low byte or not (`rowR`). -/
 theorem CfgOk.withRowR (h : CfgOk c) (b : Bool) : CfgOk { c with rowR := b } := by
-  rcases h with ⟨a, b, c', d', e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t⟩
-  exact ⟨a, b, c', d', e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t⟩
+  rcases h with ⟨a, b, c', d', e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t, u⟩
+  exact ⟨a, b, c', d', e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t, u⟩
 
 /-- ... and with its comb in four rounds or not (`hc4`). -/
 theorem CfgOk.withHc4 (h : CfgOk c) (b : Bool) : CfgOk { c with hc4 := b } := by
-  rcases h with ⟨a, b, c', d', e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t⟩
-  exact ⟨a, b, c', d', e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t⟩
+  rcases h with ⟨a, b, c', d', e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t, u⟩
+  exact ⟨a, b, c', d', e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t, u⟩
 
 theorem combW_eq (c : Cfg) (d : CombData) : combW (c.combCfg d).toComb = slW c [RX, RY, RZ, TX, TY, TZ, PT,
     T0, T1, T2, T3, T4, T5, DX, DY, DZ, TMP] := rfl

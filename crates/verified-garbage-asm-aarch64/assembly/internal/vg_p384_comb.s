@@ -388,60 +388,48 @@ vg_p384_comb:
 	movi v5.2d, #0
 	cmeq v18.2d, v19.2d, v24.2d
 	add v19.2d, v19.2d, v20.2d
-	ldr q17, [x16, #0]
+	ldp q17, q16, [x16, #0]
 	bit v0.16b, v17.16b, v18.16b
-	ldr q17, [x16, #16]
-	bit v1.16b, v17.16b, v18.16b
-	ldr q17, [x16, #32]
+	bit v1.16b, v16.16b, v18.16b
+	ldp q17, q16, [x16, #32]
 	bit v2.16b, v17.16b, v18.16b
-	ldr q17, [x16, #48]
-	bit v3.16b, v17.16b, v18.16b
-	ldr q17, [x16, #64]
+	bit v3.16b, v16.16b, v18.16b
+	ldp q17, q16, [x16, #64]
 	bit v4.16b, v17.16b, v18.16b
-	ldr q17, [x16, #80]
-	bit v5.16b, v17.16b, v18.16b
+	bit v5.16b, v16.16b, v18.16b
 	cmeq v18.2d, v19.2d, v24.2d
 	add v19.2d, v19.2d, v20.2d
-	ldr q17, [x16, #96]
+	ldp q17, q16, [x16, #96]
 	bit v0.16b, v17.16b, v18.16b
-	ldr q17, [x16, #112]
-	bit v1.16b, v17.16b, v18.16b
-	ldr q17, [x16, #128]
+	bit v1.16b, v16.16b, v18.16b
+	ldp q17, q16, [x16, #128]
 	bit v2.16b, v17.16b, v18.16b
-	ldr q17, [x16, #144]
-	bit v3.16b, v17.16b, v18.16b
-	ldr q17, [x16, #160]
+	bit v3.16b, v16.16b, v18.16b
+	ldp q17, q16, [x16, #160]
 	bit v4.16b, v17.16b, v18.16b
-	ldr q17, [x16, #176]
-	bit v5.16b, v17.16b, v18.16b
+	bit v5.16b, v16.16b, v18.16b
 	cmeq v18.2d, v19.2d, v24.2d
 	add v19.2d, v19.2d, v20.2d
-	ldr q17, [x16, #192]
+	ldp q17, q16, [x16, #192]
 	bit v0.16b, v17.16b, v18.16b
-	ldr q17, [x16, #208]
-	bit v1.16b, v17.16b, v18.16b
-	ldr q17, [x16, #224]
+	bit v1.16b, v16.16b, v18.16b
+	ldp q17, q16, [x16, #224]
 	bit v2.16b, v17.16b, v18.16b
-	ldr q17, [x16, #240]
-	bit v3.16b, v17.16b, v18.16b
-	ldr q17, [x16, #256]
+	bit v3.16b, v16.16b, v18.16b
+	ldp q17, q16, [x16, #256]
 	bit v4.16b, v17.16b, v18.16b
-	ldr q17, [x16, #272]
-	bit v5.16b, v17.16b, v18.16b
+	bit v5.16b, v16.16b, v18.16b
 	cmeq v18.2d, v19.2d, v24.2d
 	add v19.2d, v19.2d, v20.2d
-	ldr q17, [x16, #288]
+	ldp q17, q16, [x16, #288]
 	bit v0.16b, v17.16b, v18.16b
-	ldr q17, [x16, #304]
-	bit v1.16b, v17.16b, v18.16b
-	ldr q17, [x16, #320]
+	bit v1.16b, v16.16b, v18.16b
+	ldp q17, q16, [x16, #320]
 	bit v2.16b, v17.16b, v18.16b
-	ldr q17, [x16, #336]
-	bit v3.16b, v17.16b, v18.16b
-	ldr q17, [x16, #352]
+	bit v3.16b, v16.16b, v18.16b
+	ldp q17, q16, [x16, #352]
 	bit v4.16b, v17.16b, v18.16b
-	ldr q17, [x16, #368]
-	bit v5.16b, v17.16b, v18.16b
+	bit v5.16b, v16.16b, v18.16b
 	add x16, x16, #384
 	mov v29.d[1], x16
 	bl {vg_p384_comb_madd}

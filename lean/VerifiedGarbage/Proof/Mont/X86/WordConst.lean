@@ -25,7 +25,7 @@ theorem ite_of_neg {α : Type} {p : Prop} [Decidable p] {a b : α} (h : ¬p) : (
   simp only [h, ite_false]
 
 /-- The stores of `x`'s nonzero words, over zeros. -/
-theorem constWords_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {o x k : Nat}
+theorem constWords_ok {s : State} {base : Addr} {size : Nat} {dd : Nat} (hs : Scr s base size dd) {o x k : Nat}
     (hk : o + 4 * k ≤ size) (hz : ∀ i < k, w32 s.mem base (o + 4 * i) = 0) :
     ∀ j ≤ k, WP isa (.block ((List.range j).flatMap fun i =>
       if x >>> (32 * i) % 2 ^ 32 = 0 then []
@@ -67,7 +67,7 @@ theorem constWords_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base si
         · rw [ite_of_neg hij, ite_of_neg (by omega_using [hji, hij])]
 
 /-- `[o] = x` (`k` words), for `x < 2^(32k)`. -/
-theorem setConstW_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {o k x : Nat}
+theorem setConstW_ok {s : State} {base : Addr} {size : Nat} {dd : Nat} (hs : Scr s base size dd) {o k x : Nat}
     (hk0 : 0 < k) (hk : o + 4 * k ≤ size) (hx : x < 2 ^ (32 * k)) :
     WP isa (setConstW k o x) s fun u =>
       val32 u.mem base o k = x ∧ Keeps [.eax, .ebp, .edx] s u ∧ Outside base o (4 * k) s.mem u.mem := by

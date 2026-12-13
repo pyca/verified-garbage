@@ -310,9 +310,17 @@ def chkCall (nm : String) (is : List Instr) : Prog isa :=
   .seq (.block [.mov .r10 (.reg .lr), .mov .r0 (.reg wb)])
     (.seq (.call nm (.block (.mov wb (.reg .r0) :: is))) (.block [.mov .lr (.reg .r10)]))
 
-/-- `checkRange a`, as the function `vg_<curve>_check_range_<tag>`, `tag` naming the slot `a`. -/
+/-- `64 n` in decimal, for the names of functions shared by the curves of `n` words (by cases, which
+the kernel evaluates where it would not evaluate `toString`). -/
+def bitsTag : Nat → String
+  | 3 => "192" | 4 => "256" | 5 => "320" | 6 => "384" | 8 => "512" | 9 => "576"
+  | _ => "w"
+
+/-- `checkRange a`, as the function `vg_ec<64 n>_check_range_<tag>`, `tag` naming the slot `a`:
+its code depends only on `n` and the slots, so the curves of `n` words share it (the emitter checks
+that every call of a name is of the same code). -/
 def checkRangeC (tag : String) (a : Nat) : Prog isa :=
-  chkCall ("vg_" ++ c.SN.curve ++ "_check_range_" ++ tag) (c.checkRange a)
+  chkCall ("vg_ec" ++ bitsTag c.n ++ "_check_range_" ++ tag) (c.checkRange a)
 
 /-- `[a] ≠ 0`: the flag `&=` its mask. -/
 def checkNonzero (a : Nat) : List Instr := c.nonzero a ++ c.andFlag
@@ -513,7 +521,10 @@ arguments and result, with branches and addresses that depend on `k` and
 `pubAdd` is the Jacobian addition (`jacHead`, `jacTail`: 16 products) where
 neither point is the point at infinity and they have distinct `x` (both `Z`
 and `H = X₂Z₁² - X₁Z₂²` are not zero), and else the complete addition, on
-the points in projective coordinates (`pubSlow`).
+the points in projective coordinates (`pubSlow`). Both the table and the
+digits add by calls of one function, `vg_<curve>_mul_public_add`
+(`pubAddFn`, `pubAddCall`), so `lr` is not kept across the body: `pubFn`
+keeps it, and `r10`, in memory.
 
 The code between two branches on `k` or `Q` is one definition
 (`pubAddHead`, `pubTableLoad`, `pubStepHead`, …), a piece with no such
@@ -552,6 +563,21 @@ it may change. -/
 def pubAdd (p q o : Pt) : Prog isa :=
   .seq (c.pubAddHead p q) (.ite .ne (fprog c.SP (jacTail c.rcbSlots p q o) c.umaal) (c.pubSlow p q o))
 
+/-- The function `vg_<curve>_mul_public_add`: `R = D + T` by `pubAdd`, the
+working space passed in `r0`. -/
+def pubAddFn : Prog isa :=
+  .seq (.block [.mov wb (.reg .r0)]) (c.pubAdd (c.pt DX DY DZ) (c.pt TX TY TZ) (c.pt RX RY RZ))
+
+/-- `vg_<curve>_mul_public_add`'s name, or with `umaal` its `_umaal` variant's. -/
+def pubAddName : String :=
+  s!"vg_{c.SP.curve}_mul_public_add" ++ if c.umaal then "_umaal" else ""
+
+/-- `R = D + T` by a call of `vg_<curve>_mul_public_add`, on the working
+space at `r12`: `vg_<curve>_mul_public`'s body keeps nothing in `lr`, which
+the call changes (`pubFn`). -/
+def pubAddCall : Prog isa :=
+  .seq (.block [.mov .r0 (.reg wb)]) (.call c.pubAddName c.pubAddFn)
+
 /-- `T = [2]Q`, from the table of bits' place, and `D = R`. -/
 def pubTableLoad : List Instr :=
   farPtr .r5 (bitsAt c.n 0) ++ loadPt c.n 0 (c.pt TX TY TZ) ++ Point.copyPt c.n (c.pt DX DY DZ) (c.pt RX RY RZ)
@@ -565,7 +591,7 @@ def pubTableStore : List Instr :=
 /-- Entry `r11` of the table: `R = R + [2]Q`, through `D`, stored. -/
 def pubTableStep : Prog isa :=
   .seq (.block c.pubTableLoad) <|
-  .seq (c.pubAdd (c.pt DX DY DZ) (c.pt TX TY TZ) (c.pt RX RY RZ)) (.block c.pubTableStore)
+  .seq c.pubAddCall (.block c.pubTableStore)
 
 /-- The table's start: `Q = (x : y : 1)` stored as entry 0, `[2]Q` in the
 table of bits' place, and `r11 = 1`. -/
@@ -613,7 +639,7 @@ def pubStepHead : Prog isa :=
 def pubStep : Prog isa :=
   .seq c.pubStepHead <|
   .seq (.ite .ne
-    (.seq (.block (c.pubEntry (c.pt TX TY TZ))) (c.pubAdd (c.pt DX DY DZ) (c.pt TX TY TZ) (c.pt RX RY RZ)))
+    (.seq (.block (c.pubEntry (c.pt TX TY TZ))) c.pubAddCall)
     (.block (Point.copyPt c.n (c.pt RX RY RZ) (c.pt DX DY DZ))))
     (.block [testCounter])
 
@@ -631,8 +657,16 @@ def pubBody : Prog isa :=
   .seq (.block [testCounter]) <|
   .seq (.ite .ne (.loop c.pubStep .ne) (.block [])) c.pubFinal
 
-/-- `vg_<curve>_mul_public`: as `mulFn`, around `pubBody`. -/
-def pubFn : Prog isa := c.mulFnOf c.pubBody
+/-- Where `vg_<curve>_mul_public` keeps the callee-saved registers: where
+`vg_<curve>_mul` does, and `r10` too (`saved`). -/
+def pubSaved : List (Reg × Nat) := saved.map fun (r, d) => (r, c.sl nslots + d)
+
+/-- `vg_<curve>_mul_public`: `pubBody`, from the working space at `r0` to
+`r12`, with the callee-saved registers and `lr` kept around it in
+`pubSaved`, so that the body may change `lr` (`pubAddCall`). -/
+def pubFn : Prog isa :=
+  .seq (.block (.mov wb (.reg .r0) :: c.pubSaved.map fun (r, d) => .str r wb d)) <|
+  .seq c.pubBody (.block (c.pubSaved.map fun (r, d) => .ldr r wb d))
 
 /-- The point at `px`, `py` copied to `R`'s first two slots, `lr` kept in
 `r10` across the call to come, as the calls of the point and Montgomery

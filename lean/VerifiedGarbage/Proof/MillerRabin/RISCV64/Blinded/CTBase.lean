@@ -76,13 +76,13 @@ theorem pins_RC : Pins RC [.a7, .s5, .t0, .s6] := by
   · rw [h₁.env.s6, h₂.env.s6]
 
 theorem rcPre_ok {d : RcD} {s : State} (h : RC d s) :
-    WP isa (.seq (PublicChecked.montOp 5 4 1) (.block [.addi .a0 .s6 0, ldh .a1 hWsLen])) s (RCm d) := by
+    WP isa (.seq (PublicChecked.montOpC 5 4 1) (.block [.addi .a0 .s6 0, ldh .a1 hWsLen])) s (RCm d) := by
   obtain ⟨hp, ha, hac, hk⟩ := h
   refine WP.mono (WP.rdwr (rcHead_ok hp ha hac)) fun t ⟨m, _, _, sp⟩ => ?_
   exact ⟨m.prep, m.a5, m.a0, m.a1, by simp only [RcStk, sp]; exact hk⟩
 
 theorem rcPre_ct : RelCT isa (Two RC)
-    (.seq (PublicChecked.montOp 5 4 1) (.block [.addi .a0 .s6 0, ldh .a1 hWsLen])) (Two RCm) :=
+    (.seq (PublicChecked.montOpC 5 4 1) (.block [.addi .a0 .s6 0, ldh .a1 hWsLen])) (Two RCm) :=
   two_post (two_taint _ pins_RC (by taint_decide)) fun _ _ h => rcPre_ok h
 
 theorem rcm_pre {d : RcD} {s : State} (h : RCm d s) :
@@ -161,7 +161,7 @@ theorem pins_RCw : Pins RCw [.a7, .s5, .t0, .s6] := by
   · rw [h₁.1.env.s6, h₂.1.env.s6]
 
 theorem rcPre_ctw : RelCT isa (Two RCw)
-    (.seq (PublicChecked.montOp 5 4 1) (.block [.addi .a0 .s6 0, ldh .a1 hWsLen])) (Two RCmw) :=
+    (.seq (PublicChecked.montOpC 5 4 1) (.block [.addi .a0 .s6 0, ldh .a1 hWsLen])) (Two RCmw) :=
   two_post (two_taint _ pins_RCw (by taint_decide)) fun _ _ ⟨c, a, h⟩ =>
     WP.mono (rcPre_ok h) fun _ ht => ⟨c, a, ht⟩
 

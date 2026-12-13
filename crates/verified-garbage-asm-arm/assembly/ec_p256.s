@@ -246,7 +246,7 @@ vg_ec_p256_public_key:
 	mov lr, r10
 	mov r10, lr
 	mov r0, r12
-	bl {vg_p256_check_range_d}
+	bl {vg_ec256_check_range_d}
 	mov lr, r10
 	ldr r5, [r12, #576]
 	ldr r4, [r12, #580]
@@ -600,7 +600,7 @@ vg_ec_p256_public_key_umaal:
 	mov lr, r10
 	mov r10, lr
 	mov r0, r12
-	bl {vg_p256_check_range_d}
+	bl {vg_ec256_check_range_d}
 	mov lr, r10
 	ldr r5, [r12, #576]
 	ldr r4, [r12, #580]

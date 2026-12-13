@@ -87,10 +87,10 @@ def ceAt (cs : Codecs) (f : Ptr) (d : Nat) (out : Ptr) : Prog isa := ceCall (L.c
 
 /-- `NTT⁻¹(ŝ^⊺ ∘ NTT(u'))` to `w`, for the `k` polynomials `ŝ` from `s` and
 `u'` from `u`, with the working space `z` (4096 bytes):
-`vg_mlkem*_decrypt_mul`, with the arithmetic of `A`. -/
+`vg_mlkem_decrypt_mul` of rank `k` (in `r8`), with the arithmetic of `A`. -/
 def decMulAt (A : Arith) (w s u z : Ptr) : Prog isa :=
-  .seq (.block (lea .rdi w ++ lea .rsi s ++ lea .rdx u ++ lea .rcx z))
-    (.call (L.p.fn "decrypt_mul" ++ A.sfx) (A.decMul L.k))
+  .seq (.block (lea .rdi w ++ lea .rsi s ++ lea .rdx u ++ lea .rcx z ++ [.mov32 .r8 (.imm (BitVec.ofNat 32 L.k))]))
+    (.call ("vg_mlkem_decrypt_mul" ++ A.sfx) (A.decMul L.k))
 
 /-- `NTT⁻¹(Â^⊺ ∘ NTT(y))` and `NTT⁻¹(t̂^⊺ ∘ NTT(y))` to the `k + 1`
 polynomials from `u`, for the `k²` polynomials of `Â` from `a` and the `k`

@@ -1,31 +1,77 @@
 module
 
-public import VerifiedGarbage.Proof.Ffdh.X86_64.Cached.SearchProof.CTData
+public import VerifiedGarbage.Impl.Ffdh.X86_64.KeyGeneration.Search
 public import VerifiedGarbage.Proof.Ffdh.X86_64.Cached.SearchProof.Attempt
 public import VerifiedGarbage.Proof.Ffdh.X86_64.Cached.SearchProof.AttemptRun
+public import VerifiedGarbage.Proof.Ffdh.X86_64.Cached.SearchProof.Data
 import VerifiedGarbage.Proof.Ffdh.X86_64.Cached.SearchProof.AttemptStep
-import VerifiedGarbage.Proof.Framework.X86_64.RelCT
+import VerifiedGarbage.Proof.Ffdh.X86_64.Cached.SearchProof.Exits
+import VerifiedGarbage.Proof.Ffdh.X86_64.Cached.SearchProof.Live
+import VerifiedGarbage.Proof.Ffdh.X86_64.Cached.SearchProof.Outputs
+import VerifiedGarbage.Proof.Ffdh.X86_64.Generation.ZeroOut
+import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.RegionsSub
+import VerifiedGarbage.Proof.Framework.X86_64.RelCT
 import VerifiedGarbage.Proof.RsaKeyGen.Hdr
-meta import VerifiedGarbage.Proof.Ffdh.X86_64.Cached.SearchProof.CTData
+import VerifiedGarbage.Proof.RsaKeyGen.Slots
+import VerifiedGarbage.Proof.RsaKeyGen.Table
+meta import VerifiedGarbage.Impl.Ffdh.X86_64.KeyGeneration.Search
 meta import VerifiedGarbage.Proof.Ffdh.X86_64.Cached.SearchProof.Attempt
 meta import VerifiedGarbage.Proof.Ffdh.X86_64.Cached.SearchProof.AttemptRun
 meta import VerifiedGarbage.Proof.Ffdh.X86_64.Cached.SearchProof.AttemptStep
-meta import VerifiedGarbage.Proof.Framework.X86_64.RelCT
+meta import VerifiedGarbage.Proof.Ffdh.X86_64.Cached.SearchProof.Exits
+meta import VerifiedGarbage.Proof.Ffdh.X86_64.Cached.SearchProof.Live
+meta import VerifiedGarbage.Proof.Ffdh.X86_64.Cached.SearchProof.Outputs
+meta import VerifiedGarbage.Proof.Ffdh.X86_64.Generation.ZeroOut
 meta import VerifiedGarbage.Proof.Framework.Offset
 meta import VerifiedGarbage.Proof.Framework.RegionsSub
+meta import VerifiedGarbage.Proof.Framework.X86_64.RelCT
 meta import VerifiedGarbage.Proof.RsaKeyGen.Hdr
-public import VerifiedGarbage.Impl.Ffdh.X86_64.KeyGeneration.Search
-import VerifiedGarbage.Proof.Ffdh.X86_64.Cached.SearchProof.Exits
-import VerifiedGarbage.Proof.Ffdh.X86_64.Cached.SearchProof.Outputs
-import VerifiedGarbage.Proof.Ffdh.X86_64.Cached.SearchProof.Live
-import VerifiedGarbage.Proof.Ffdh.X86_64.Generation.ZeroOut
-meta import VerifiedGarbage.Impl.Ffdh.X86_64.KeyGeneration.Search
-meta import VerifiedGarbage.Proof.Ffdh.X86_64.Cached.SearchProof.Exits
-meta import VerifiedGarbage.Proof.Ffdh.X86_64.Cached.SearchProof.Outputs
-meta import VerifiedGarbage.Proof.Ffdh.X86_64.Cached.SearchProof.Live
-meta import VerifiedGarbage.Proof.Ffdh.X86_64.Generation.ZeroOut
+
+/-! # Public positions in the key search
+
+Two runs agree on the public descriptor, the octets consumed, the budgets
+left and the statuses of the attempts still to come, which the search from
+there gives for each run's own tape.
+-/
+
+@[expose] public section
+
+namespace VG.Proof.Ffdh.X86_64.Cached.SearchProof
+
+open VG VG.X86_64 VG.Proof.Bignum.X86_64
+
+/-- Some loop state of the search with the public descriptor `p`. -/
+def KeyAny (p : KeyPublic) (s : State) : Prop :=
+  ∃ original used keys scalars, KeyLive p original used keys scalars s
+
+structure KeyPoint where
+  inputs : KeyPublic
+  used : Nat
+  keys : Nat
+  scalars : Nat
+  statuses : List Nat
+
+def KeyCTL (q : KeyPoint) (s : State) : Prop :=
+  ∃ original, KeyLive q.inputs original q.used q.keys q.scalars s ∧
+    (q.inputs.tail (keyRand original) q.used q.keys q.scalars).statuses = q.statuses
+
+theorem KeyCTL.any {q : KeyPoint} {s : State} (h : KeyCTL q s) : KeyAny q.inputs s :=
+  let ⟨original, h, _⟩ := h; ⟨original, _, _, _, h⟩
+
+theorem key_any_pins : Pins KeyAny [.r12, .rsp] := by
+  intro p s t ⟨_, _, _, _, h₁⟩ ⟨_, _, _, _, h₂⟩ r hr
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl
+  exacts [h₁.r12.trans h₂.r12.symm, h₁.rsp.trans h₂.rsp.symm]
+
+theorem key_ctl_pins : Pins KeyCTL [.r12, .rsp] :=
+  fun _ _ _ h₁ h₂ => key_any_pins _ _ _ h₁.any h₂.any
+
+end VG.Proof.Ffdh.X86_64.Cached.SearchProof
+
+end
 
 /-! ### `Ffdh.X86_64.Cached.SearchProof.LeafCT`, which the modules that import this one used -/
 

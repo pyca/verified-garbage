@@ -384,7 +384,7 @@ theorem jointVerify_secp256k1_public_ct :
   have hc := secp256k1v_ok hI
   refine jointVerify_ct_of_points hc joint_before_ct ?_ joint_after_ct
   intro s₀ t₀ ps pt pub
-  exact jointPoints_relCT (j := publicJointF) hc hL (jdblOk_dblJ0 hL secp256k1_a0) (.ofGTab rfl hT (by decide) (by decide) rfl rfl rfl) rfl
+  exact jointPoints_relCT (j := publicJointF) hc hL (jdblOk_dblJ0 hL secp256k1_a0) (.ofGTab rfl hT (by decide) (by decide) rfl rfl rfl rfl) rfl
     (by decide +kernel) joint_add_layout joint_init_layout joint_prep_layout (joint_doubler hc hL)
     joint_mul_checks (fun h => absurd h (by decide)) ps pt pub
 
@@ -417,7 +417,7 @@ theorem jointVerify_secp256k1_ok {s : State} (hp : VPre secp256k1v s) :
   have hc := secp256k1v_ok hI
   refine jointVerify_ok hc hL rfl (by decide +kernel) (by decide +kernel) hp ?_
   intro a g hM Q hQ hRep
-  exact jointPoints_ok (j := publicJointF) hc hL (.ofGTab rfl hT (by decide) (by decide) rfl rfl rfl) rfl
+  exact jointPoints_ok (j := publicJointF) hc hL (.ofGTab rfl hT (by decide) (by decide) rfl rfl rfl rfl) rfl
     (jdblOk_dblJ0 hL secp256k1_a0)
     (by decide +kernel) joint_add_layout joint_init_layout joint_prep_layout joint_frame_layout
     (joint_doubler hc hL) (fun h => absurd h (by decide)) hp hM hQ hRep

@@ -31,7 +31,7 @@ theorem word32_at (m : Mem) (base : Addr) (d n j : Nat) (hj : j < n) :
   rw [hn, ← low32]
 
 theorem setMatrix_ok {s : State} {base : Addr} {size dst : Nat}
-    (hs : Scr s base size) (hd : dst + 16 ≤ size) :
+    {dd : Nat} (hs : Scr s base size dd) (hd : dst + 16 ≤ size) :
     WP isa (.block (setConst 2 dst (1 + 2 ^ 96))) s fun u =>
       w32 u.mem base dst = 1 ∧ w32 u.mem base (dst + 4) = 0 ∧
       w32 u.mem base (dst + 8) = 0 ∧ w32 u.mem base (dst + 12) = 1 ∧

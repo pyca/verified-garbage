@@ -1,38 +1,605 @@
 module
 
-public import VerifiedGarbage.Spec.Blowfish.Contract
+public import VerifiedGarbage.Impl.Blowfish.Arm.FbFinal
+public import VerifiedGarbage.Impl.Blowfish.Arm.Fn
+public import VerifiedGarbage.Impl.Blowfish.Arm.Modes
+public import VerifiedGarbage.Proof.Blowfish.Arm.Frame
+public import VerifiedGarbage.Proof.Blowfish.CbcScratch
+public import VerifiedGarbage.Proof.Blowfish.FbScratch
+public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
+public import VerifiedGarbage.Proof.Framework.Scratch
+public import VerifiedGarbage.Proof.Modes.Arm.Cbc
+public import VerifiedGarbage.Proof.Modes.Arm.Core
+public import VerifiedGarbage.Proof.Modes.Arm.ScrubCode
+public import VerifiedGarbage.Proof.Modes.Arm.SeqFinalCT
+public import VerifiedGarbage.Proof.Modes.CfbFinalScratch
 public import VerifiedGarbage.Spec.Blowfish.Cbc
 public import VerifiedGarbage.Spec.Blowfish.Cfb
 public import VerifiedGarbage.Spec.Blowfish.CfbFinal
+public import VerifiedGarbage.Spec.Blowfish.Contract
 public import VerifiedGarbage.Spec.Blowfish.Ofb
 public import VerifiedGarbage.Spec.Blowfish.OfbFinal
-public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
-public import VerifiedGarbage.Impl.Blowfish.Arm.Fn
-public import VerifiedGarbage.Proof.Blowfish.Arm.Frame
-public import VerifiedGarbage.Proof.Blowfish.Arm.CbcVerified
-public import VerifiedGarbage.Proof.Blowfish.Arm.FbVerified
-public import VerifiedGarbage.Proof.Blowfish.Arm.FbFinalVerified
-public import VerifiedGarbage.Proof.Modes.Arm.ScrubCode
-import VerifiedGarbage.Proof.Blowfish.ScrubLocal
+import VerifiedGarbage.Proof.Blowfish.Arm.Ecb
 import VerifiedGarbage.Proof.Blowfish.Arm.Lit
+import VerifiedGarbage.Proof.Blowfish.Schedule
+import VerifiedGarbage.Proof.Blowfish.ScrubLocal
+import VerifiedGarbage.Proof.Framework.Arm.Contract
+import VerifiedGarbage.Proof.Framework.Arm.StackScratch
+import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.Lit
-meta import VerifiedGarbage.Spec.Blowfish.Contract
+import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.RegionsSub
+import VerifiedGarbage.Proof.Framework.TaintSum
+import VerifiedGarbage.Proof.Modes.Arm.CbcChained
+import VerifiedGarbage.Proof.Modes.Arm.OfbCfb
+meta import VerifiedGarbage.Impl.Blowfish.Arm.FbFinal
+meta import VerifiedGarbage.Impl.Blowfish.Arm.Fn
+meta import VerifiedGarbage.Proof.Blowfish.Arm.Ecb
+meta import VerifiedGarbage.Proof.Blowfish.Arm.Frame
+meta import VerifiedGarbage.Proof.Blowfish.Arm.Lit
+meta import VerifiedGarbage.Proof.Blowfish.CbcScratch
+meta import VerifiedGarbage.Proof.Blowfish.FbScratch
+meta import VerifiedGarbage.Proof.Blowfish.Schedule
+meta import VerifiedGarbage.Proof.Blowfish.ScrubLocal
+meta import VerifiedGarbage.Proof.Framework.Arm.Contract
+meta import VerifiedGarbage.Proof.Framework.Arm.Lit
+meta import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
+meta import VerifiedGarbage.Proof.Framework.Arm.StackScratch
+meta import VerifiedGarbage.Proof.Framework.Contract
+meta import VerifiedGarbage.Proof.Framework.Lit
+meta import VerifiedGarbage.Proof.Framework.Scratch
+meta import VerifiedGarbage.Proof.Modes.Arm.Cbc
+meta import VerifiedGarbage.Proof.Modes.Arm.CbcChained
+meta import VerifiedGarbage.Proof.Modes.Arm.OfbCfb
+meta import VerifiedGarbage.Proof.Modes.Arm.ScrubCode
+meta import VerifiedGarbage.Proof.Modes.Arm.SeqFinalCT
+meta import VerifiedGarbage.Proof.Modes.CfbFinalScratch
 meta import VerifiedGarbage.Spec.Blowfish.Cbc
 meta import VerifiedGarbage.Spec.Blowfish.Cfb
 meta import VerifiedGarbage.Spec.Blowfish.CfbFinal
+meta import VerifiedGarbage.Spec.Blowfish.Contract
 meta import VerifiedGarbage.Spec.Blowfish.Ofb
 meta import VerifiedGarbage.Spec.Blowfish.OfbFinal
-meta import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
-meta import VerifiedGarbage.Impl.Blowfish.Arm.Fn
-meta import VerifiedGarbage.Proof.Blowfish.Arm.Frame
-meta import VerifiedGarbage.Proof.Blowfish.Arm.CbcVerified
-meta import VerifiedGarbage.Proof.Blowfish.Arm.FbVerified
-meta import VerifiedGarbage.Proof.Blowfish.Arm.FbFinalVerified
-meta import VerifiedGarbage.Proof.Modes.Arm.ScrubCode
-meta import VerifiedGarbage.Proof.Blowfish.ScrubLocal
-meta import VerifiedGarbage.Proof.Blowfish.Arm.Lit
-meta import VerifiedGarbage.Proof.Framework.Lit
-meta import VerifiedGarbage.Proof.Framework.Arm.Lit
+
+/-!
+# Blowfish's ECB functions on ARMv7 as the modes' core
+
+`ecbSpec up`: what the modes need of `vg_blowfish_ecb_encrypt` (`up`) and
+`vg_blowfish_ecb_decrypt` (`Proof.Modes.Arm.CoreSpec`), from their shared
+contract (`Spec.Blowfish.ecbContract`, with 256 bytes of stack) and its
+proof (`ecb_framed`): the schedule is Blowfish's 4168-byte schedule, and the
+cipher on a block is `Spec.Blowfish.cipher` or `Spec.Blowfish.invCipher` of
+it.
+-/
+
+@[expose] public section
+
+namespace VG.Proof.Blowfish.Arm
+
+open VG VG.Arm VG.Impl.Blowfish.Arm VG.Impl.Modes.Arm VG.Proof.Modes.Arm
+open VG.Spec.Aes (bytesAt)
+open VG.Proof.Modes (blocksOf)
+
+/-- The cipher of `up`, on blocks as lists. -/
+def dirCipher (up : Bool) : Spec.Blowfish.Schedule → Spec.Cbc.Cipher :=
+  if up then Spec.Blowfish.cipher else Spec.Blowfish.invCipher
+
+/-- The block function of `up`. -/
+def dirBlock (up : Bool) : Spec.Blowfish.Schedule → Spec.Blowfish.Block → Spec.Blowfish.Block :=
+  if up then Spec.Blowfish.encryptBlock else Spec.Blowfish.decryptBlock
+
+theorem blocksOf_eq (m : Mem) (p : Addr) (n : Nat) :
+    blocksOf 8 m p n = (Spec.Blowfish.blocksAt m p n).map Vector.toList := by
+  simp only [VG.Proof.Modes.blocksOf, Spec.Blowfish.blocksAt, List.map_map]
+  refine List.map_congr_left fun i _ => ?_
+  apply List.ext_getElem (by simp [bytesAt])
+  intro j h₁ _
+  simp [bytesAt, Spec.Blowfish.blockAt]
+
+theorem ofFn_getD (v : Spec.Blowfish.Block) : (Vector.ofFn fun i : Fin 8 => v.toList.getD i.val 0) = v := by
+  apply Vector.ext; intro i hi; simp [List.getD_eq_getElem?_getD]
+
+theorem dirCipher_toList (up : Bool) (k : Spec.Blowfish.Schedule) (v : Spec.Blowfish.Block) :
+    dirCipher up k v.toList = (dirBlock up k v).toList := by
+  cases up <;> simp only [dirCipher, dirBlock, Spec.Blowfish.cipher, Spec.Blowfish.invCipher, ofFn_getD,
+    Bool.false_eq_true, ↓reduceIte]
+
+theorem ecb_dir (up : Bool) (k : Spec.Blowfish.Schedule) (xs : List Spec.Blowfish.Block) :
+    Spec.Blowfish.ecb k (dir up) xs = xs.map (dirBlock up k) := by
+  cases up <;> rfl
+
+theorem ecb_stack (up : Bool) : VG.Arm.FrameStack.armStack (ecbCode up) ≤ 256 := by
+  cases up <;> decide +kernel
+
+/-- Blowfish's ECB function of `up`, as the modes' core. -/
+def ecbSpec (up : Bool) : CoreSpec (ecbCore up) where
+  keyLen := 4168
+  stack := 256
+  ciphAt m K _ := dirCipher up (Spec.Blowfish.scheduleAt m K)
+  contract := Spec.Blowfish.ecbContract Arm.abi (dir up) 256
+  correct := (ecb_framed up).1
+  ct := (ecb_framed up).2.1
+  depth := ecb_stack up
+  pre_of _ s h := by
+    obtain ⟨stk, rd, wr, kd, bk, bd, fK, fD, -⟩ := h
+    sig_pre [Spec.Blowfish.ecbContract, Spec.Blowfish.ecbSig, Arm.abi, Arm.argRegs, Arm.reduceClassify,
+      Arm.Loc.val]
+    exact ⟨stk, by have := s.sp.isLt; omega_using [], rd, wr, kd, bk, bd, fK, fD⟩
+  post_of _ s s' _ h := by
+    sig_post [Spec.Blowfish.ecbContract, Spec.Blowfish.ecbSig, Spec.Blowfish.ecbPost, Arm.abi, Arm.argRegs,
+      Arm.reduceClassify, Arm.Loc.val] at h
+    show blocksOf 8 _ _ _ = (blocksOf 8 _ _ _).map _
+    rw [show (ecbCore up).dReg = .r1 from rfl, show (ecbCore up).nReg = .r2 from rfl]
+    simp only [State.addr]
+    rw [blocksOf_eq, blocksOf_eq, h, ecb_dir, List.map_map, List.map_map]
+    exact List.map_congr_left fun v _ => (dirCipher_toList up _ v).symm
+  pub_of _ s₁ s₂ h0 h1 h2 h3 _ := by
+    sig_pub [Spec.Blowfish.ecbContract, Spec.Blowfish.ecbSig, Arm.abi, Arm.argRegs, Arm.reduceClassify,
+      Arm.Loc.val]
+    exact ⟨h0, h1, h2, h3⟩
+  ciphAt_congr h := by simp only [Proof.Blowfish.scheduleAt_congr h]
+  ciphAt_R _ _ _ _ _ := rfl
+  cipher_len m K _ b _ := by cases up <;> (simp [dirCipher, Spec.Blowfish.cipher, Spec.Blowfish.invCipher]; rfl)
+  bw_pos := by cases up <;> decide
+  bw_le := by cases up <;> decide
+  bs_enc := by cases up <;> decide
+
+end VG.Proof.Blowfish.Arm
+
+end
+
+/-!
+# Blowfish-OFB and Blowfish-CFB128 on ARMv7 meet their contracts
+
+The generic OFB and CFB one block at a time over Blowfish's ECB encryption
+(`Proof.Modes.Arm.seq_verified` with `ecbSpec true`) meet the contracts
+with a scratch buffer of 7 words (`Proof.Blowfish.fbScratchContract`), with the
+256 bytes of stack the ECB function uses; the `_framed` theorems keep the
+buffer on the stack, which the functions' cleanup (`scrubAll`) zeroes: 64
+bytes more.
+-/
+
+@[expose] public section
+
+namespace VG.Proof.Blowfish.Arm
+
+open VG VG.Arm VG.Impl.Blowfish.Arm VG.Impl.Modes.Arm VG.Proof.Modes.Arm
+
+/-- A state satisfying the precondition with the scratch buffer (one block at
+`0x5000`), the IV read and written. -/
+def fbSat (len : Nat) : State where
+  gpr r := match r with
+    | .r0 => 0x1000 | .r1 => 0x4000 | .r2 => 0x5000 | .r3 => 1 | _ => 0
+  sp := 0x8000
+  n := false
+  z := false
+  c := false
+  v := false
+  mem _ := 0
+  rd := [⟨0x1000, 4168⟩, ⟨0x8000, 4⟩]
+  wr := [⟨0x4000, 8⟩, ⟨0x5000, len⟩, ⟨0, 56⟩]
+
+/-- A state satisfying the functions' precondition. -/
+def fbFrameSat (len : Nat) : State := { fbSat len with rd := [⟨0x1000, 4168⟩], wr := [⟨0x4000, 8⟩, ⟨0x5000, len⟩] }
+
+theorem ofbTaint : SeqTaint (ecbCore true) VG.Impl.Modes.Arm.ofb :=
+  ⟨⟨_, by taint_decide⟩, ⟨_, by taint_decide⟩, ⟨_, by taint_decide⟩, ⟨_, by taint_decide⟩⟩
+
+theorem ofb_implies : (seqArm (ecbCore true) (ecbSpec true) VG.Impl.Modes.Arm.ofb).Implies
+    (Proof.Blowfish.fbScratchContract Arm.abi 7 Proof.Blowfish.ofbPost 256) where
+  pre s h := seqArm_pre_rw rfl (len := (· * 8)) (fun n => rfl) (by
+    sig_pre [Proof.Blowfish.fbScratchContract, Proof.Blowfish.fbScratchSig, Spec.Blowfish.ofbSig, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val] at h
+    exact h)
+  post s s' _ h := by
+    sig_post [Proof.Blowfish.fbScratchContract, Proof.Blowfish.fbScratchSig, Proof.Blowfish.ofbPost, Spec.Blowfish.ofbSig, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val]
+    have e := ofb_post h
+    obtain ⟨e1, e2, e3, -, -⟩ := args_plain (c := ecbCore true) rfl s
+    simp only [show (ecbCore true).bs = 8 from rfl, e1, e2, e3] at e
+    simp only [ecbSpec, dirCipher, State.addr, blocksOf_eq, ↓reduceIte] at e
+    exact e
+  pub s₁ s₂ _ _ h := by
+    sig_pub [Proof.Blowfish.fbScratchContract, Proof.Blowfish.fbScratchSig, Spec.Blowfish.ofbSig, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val] at h
+    exact seqArm_pub rfl h
+  sat := by
+    sig_implies_sat [Proof.Blowfish.fbScratchContract, Proof.Blowfish.fbScratchSig, Spec.Blowfish.ofbSig, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val,
+      Arm.State.addr] [fbSat, stackArg, stackArgAddr, Mem.readW, Mem.read] using fbSat 8
+
+theorem ofb_verified : Verified Arm.target ofb (Proof.Blowfish.fbScratchContract Arm.abi 7 Proof.Blowfish.ofbPost 256) :=
+  seq_verified (ecbSpec true) (ofb_ok _) ofbTaint ofb_implies
+
+theorem ofbFrameSat : ∃ s, (Spec.Blowfish.ofbContract Arm.abi 320).pre s := by
+  implies_sat [Spec.Blowfish.ofbContract, Spec.Blowfish.ofbSig, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val,
+    Arm.State.addr] [fbFrameSat, fbSat] using fbFrameSat 8
+
+/-- `ofb`, with its scratch buffer on the stack, which its function's
+cleanup (`scrubAll`) zeroes. -/
+theorem ofb_framed :
+    Verified Arm.target (Impl.StackScratch.Arm.withStackScratch 64 0 ofb) (Spec.Blowfish.ofbContract Arm.abi 320) :=
+  Arm.Verified.stackScratch (sig := Spec.Blowfish.ofbSig) (nm := "scratch") (e := .u64) (n := 7)
+    (post := Proof.Blowfish.ofbPost Arm.abi.ptrBits) (wa := true) (stack := 256) (m := 0) (bytes := 64)
+    ofb_verified (by decide) (by decide) (by decide) (by decide)
+    (fun _ _ _ _ _ _ => by rw [Curry.apply_const]; trivial) (Proof.Blowfish.ofbPost_local _)
+    (fun vs mm m₁ m₂ r hl _ => Proof.Blowfish.ofbPostOut_local _ vs mm m₁ m₂ r hl) ofbFrameSat
+
+theorem cfbEncryptTaint : SeqTaint (ecbCore true) cfbEnc :=
+  ⟨⟨_, by taint_decide⟩, ⟨_, by taint_decide⟩, ⟨_, by taint_decide⟩, ⟨_, by taint_decide⟩⟩
+
+theorem cfbEncrypt_implies : (seqArm (ecbCore true) (ecbSpec true) cfbEnc).Implies
+    (Proof.Blowfish.fbScratchContract Arm.abi 7 Proof.Blowfish.cfbEncPost 256) where
+  pre s h := seqArm_pre_rw rfl (len := (· * 8)) (fun n => rfl) (by
+    sig_pre [Proof.Blowfish.fbScratchContract, Proof.Blowfish.fbScratchSig, Spec.Blowfish.ofbSig, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val] at h
+    exact h)
+  post s s' _ h := by
+    sig_post [Proof.Blowfish.fbScratchContract, Proof.Blowfish.fbScratchSig, Proof.Blowfish.cfbEncPost, Spec.Blowfish.ofbSig, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val]
+    have e := cfbEnc_post h
+    obtain ⟨e1, e2, e3, -, -⟩ := args_plain (c := ecbCore true) rfl s
+    simp only [show (ecbCore true).bs = 8 from rfl, e1, e2, e3] at e
+    simp only [ecbSpec, dirCipher, State.addr, blocksOf_eq, ↓reduceIte] at e
+    exact e
+  pub s₁ s₂ _ _ h := by
+    sig_pub [Proof.Blowfish.fbScratchContract, Proof.Blowfish.fbScratchSig, Spec.Blowfish.ofbSig, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val] at h
+    exact seqArm_pub rfl h
+  sat := by
+    sig_implies_sat [Proof.Blowfish.fbScratchContract, Proof.Blowfish.fbScratchSig, Spec.Blowfish.ofbSig, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val,
+      Arm.State.addr] [fbSat, stackArg, stackArgAddr, Mem.readW, Mem.read] using fbSat 8
+
+theorem cfbEncrypt_verified : Verified Arm.target cfbEncrypt (Proof.Blowfish.fbScratchContract Arm.abi 7 Proof.Blowfish.cfbEncPost 256) :=
+  seq_verified (ecbSpec true) (cfbEnc_ok _) cfbEncryptTaint cfbEncrypt_implies
+
+theorem cfbEncryptFrameSat : ∃ s, (Spec.Blowfish.cfbEncryptContract Arm.abi 320).pre s := by
+  implies_sat [Spec.Blowfish.cfbEncryptContract, Spec.Blowfish.cfbSig, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val,
+    Arm.State.addr] [fbFrameSat, fbSat] using fbFrameSat 8
+
+/-- `cfbEncrypt`, with its scratch buffer on the stack, which its function's
+cleanup (`scrubAll`) zeroes. -/
+theorem cfbEncrypt_framed :
+    Verified Arm.target (Impl.StackScratch.Arm.withStackScratch 64 0 cfbEncrypt) (Spec.Blowfish.cfbEncryptContract Arm.abi 320) :=
+  Arm.Verified.stackScratch (sig := Spec.Blowfish.cfbSig) (nm := "scratch") (e := .u64) (n := 7)
+    (post := Proof.Blowfish.cfbEncPost Arm.abi.ptrBits) (wa := true) (stack := 256) (m := 0) (bytes := 64)
+    cfbEncrypt_verified (by decide) (by decide) (by decide) (by decide)
+    (fun _ _ _ _ _ _ => by rw [Curry.apply_const]; trivial) (Proof.Blowfish.cfbEncPost_local _)
+    (fun vs mm m₁ m₂ r hl _ => Proof.Blowfish.cfbEncPostOut_local _ vs mm m₁ m₂ r hl) cfbEncryptFrameSat
+
+theorem cfbDecryptTaint : SeqTaint (ecbCore true) cfbDec :=
+  ⟨⟨_, by taint_decide⟩, ⟨_, by taint_decide⟩, ⟨_, by taint_decide⟩, ⟨_, by taint_decide⟩⟩
+
+theorem cfbDecrypt_implies : (seqArm (ecbCore true) (ecbSpec true) cfbDec).Implies
+    (Proof.Blowfish.fbScratchContract Arm.abi 7 Proof.Blowfish.cfbDecPost 256) where
+  pre s h := seqArm_pre_rw rfl (len := (· * 8)) (fun n => rfl) (by
+    sig_pre [Proof.Blowfish.fbScratchContract, Proof.Blowfish.fbScratchSig, Spec.Blowfish.ofbSig, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val] at h
+    exact h)
+  post s s' _ h := by
+    sig_post [Proof.Blowfish.fbScratchContract, Proof.Blowfish.fbScratchSig, Proof.Blowfish.cfbDecPost, Spec.Blowfish.ofbSig, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val]
+    have e := cfbDec_post h
+    obtain ⟨e1, e2, e3, -, -⟩ := args_plain (c := ecbCore true) rfl s
+    simp only [show (ecbCore true).bs = 8 from rfl, e1, e2, e3] at e
+    simp only [ecbSpec, dirCipher, State.addr, blocksOf_eq, ↓reduceIte] at e
+    exact e
+  pub s₁ s₂ _ _ h := by
+    sig_pub [Proof.Blowfish.fbScratchContract, Proof.Blowfish.fbScratchSig, Spec.Blowfish.ofbSig, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val] at h
+    exact seqArm_pub rfl h
+  sat := by
+    sig_implies_sat [Proof.Blowfish.fbScratchContract, Proof.Blowfish.fbScratchSig, Spec.Blowfish.ofbSig, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val,
+      Arm.State.addr] [fbSat, stackArg, stackArgAddr, Mem.readW, Mem.read] using fbSat 8
+
+theorem cfbDecrypt_verified : Verified Arm.target cfbDecrypt (Proof.Blowfish.fbScratchContract Arm.abi 7 Proof.Blowfish.cfbDecPost 256) :=
+  seq_verified (ecbSpec true) (cfbDec_ok _) cfbDecryptTaint cfbDecrypt_implies
+
+theorem cfbDecryptFrameSat : ∃ s, (Spec.Blowfish.cfbDecryptContract Arm.abi 320).pre s := by
+  implies_sat [Spec.Blowfish.cfbDecryptContract, Spec.Blowfish.cfbSig, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val,
+    Arm.State.addr] [fbFrameSat, fbSat] using fbFrameSat 8
+
+/-- `cfbDecrypt`, with its scratch buffer on the stack, which its function's
+cleanup (`scrubAll`) zeroes. -/
+theorem cfbDecrypt_framed :
+    Verified Arm.target (Impl.StackScratch.Arm.withStackScratch 64 0 cfbDecrypt) (Spec.Blowfish.cfbDecryptContract Arm.abi 320) :=
+  Arm.Verified.stackScratch (sig := Spec.Blowfish.cfbSig) (nm := "scratch") (e := .u64) (n := 7)
+    (post := Proof.Blowfish.cfbDecPost Arm.abi.ptrBits) (wa := true) (stack := 256) (m := 0) (bytes := 64)
+    cfbDecrypt_verified (by decide) (by decide) (by decide) (by decide)
+    (fun _ _ _ _ _ _ => by rw [Curry.apply_const]; trivial) (Proof.Blowfish.cfbDecPost_local _)
+    (fun vs mm m₁ m₂ r hl _ => Proof.Blowfish.cfbDecPostOut_local _ vs mm m₁ m₂ r hl) cfbDecryptFrameSat
+
+end VG.Proof.Blowfish.Arm
+
+end
+
+/-!
+# Blowfish-CBC on ARMv7 meets its contracts
+
+`cbcEncryptChained_verified`, `cbcDecryptChained_verified`: the generic CBC
+encryption and decryption one block at a time, which return the chaining
+value in the IV (`Impl/Modes/Arm/CbcChained.lean`), over Blowfish's ECB
+functions (`Proof.Modes.Arm.seq_verified` with `ecbSpec`) meet the chained
+contracts with a scratch buffer, as OFB and CFB do (`FbVerified.lean`), whose
+IV is also read and written; the `_framed` theorems keep the buffer on the
+stack, which the functions' cleanup (`scrubAll`) zeroes.
+-/
+
+@[expose] public section
+
+namespace VG.Proof.Blowfish.Arm
+
+open VG VG.Arm VG.Impl.Blowfish.Arm VG.Impl.Modes.Arm VG.Proof.Modes.Arm
+
+/-- A state satisfying the precondition with the scratch buffer (one block at
+`0x5000`), the IV read and written. -/
+def cbcSat (len : Nat) : State where
+  gpr r := match r with
+    | .r0 => 0x1000 | .r1 => 0x4000 | .r2 => 0x5000 | .r3 => 1 | _ => 0
+  sp := 0x8000
+  n := false
+  z := false
+  c := false
+  v := false
+  mem _ := 0
+  rd := [⟨0x1000, 4168⟩, ⟨0x8000, 4⟩]
+  wr := [⟨0x4000, 8⟩, ⟨0x5000, len⟩, ⟨0, 56⟩]
+
+/-- A state satisfying the functions' precondition. -/
+def cbcFrameSat (len : Nat) : State := { cbcSat len with rd := [⟨0x1000, 4168⟩], wr := [⟨0x4000, 8⟩, ⟨0x5000, len⟩] }
+
+theorem cbcEncryptChainedTaint : SeqTaint (ecbCore true) cbcEncChained :=
+  ⟨⟨_, by taint_decide⟩, ⟨_, by taint_decide⟩, ⟨_, by taint_decide⟩, ⟨_, by taint_decide⟩⟩
+
+theorem cbcEncryptChained_implies : (seqArm (ecbCore true) (ecbSpec true) cbcEncChained).Implies
+    (Proof.Blowfish.cbcEncChainedScratchContract Arm.abi 7 256) where
+  pre s h := seqArm_pre_rw rfl (len := (· * 8)) (fun n => rfl) (by
+    sig_pre [Proof.Blowfish.cbcEncChainedScratchContract, Proof.Blowfish.cbcChainedScratchSig, Spec.Blowfish.cbcChainedSig, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val] at h
+    exact h)
+  post s s' _ h := by
+    sig_post [Proof.Blowfish.cbcEncChainedScratchContract, Proof.Blowfish.cbcChainedScratchSig, Proof.Blowfish.cbcEncChainedPost, Spec.Blowfish.cbcChainedSig, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val]
+    have e := cbcEncChained_post h
+    obtain ⟨e1, e2, e3, -, -⟩ := args_plain (c := ecbCore true) rfl s
+    simp only [show (ecbCore true).bs = 8 from rfl, e1, e2, e3] at e
+    simp only [ecbSpec, dirCipher, State.addr, blocksOf_eq, ↓reduceIte] at e
+    exact e
+  pub s₁ s₂ _ _ h := by
+    sig_pub [Proof.Blowfish.cbcEncChainedScratchContract, Proof.Blowfish.cbcChainedScratchSig, Spec.Blowfish.cbcChainedSig, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val] at h
+    exact seqArm_pub rfl h
+  sat := by
+    sig_implies_sat [Proof.Blowfish.cbcEncChainedScratchContract, Proof.Blowfish.cbcChainedScratchSig, Spec.Blowfish.cbcChainedSig, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val,
+      Arm.State.addr] [cbcSat, stackArg, stackArgAddr, Mem.readW, Mem.read] using cbcSat 8
+
+theorem cbcEncryptChained_verified : Verified Arm.target cbcEncryptChained (Proof.Blowfish.cbcEncChainedScratchContract Arm.abi 7 256) :=
+  seq_verified (ecbSpec true) (cbcEncChained_ok _) cbcEncryptChainedTaint cbcEncryptChained_implies
+
+theorem cbcEncryptChainedFrameSat : ∃ s, (Spec.Blowfish.cbcEncryptChainedContract Arm.abi 320).pre s := by
+  implies_sat [Spec.Blowfish.cbcEncryptChainedContract, Spec.Blowfish.cbcChainedSig, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val,
+    Arm.State.addr] [cbcFrameSat, cbcSat] using cbcFrameSat 8
+
+/-- `cbcEncryptChained`, with its scratch buffer on the stack, which its function's
+cleanup (`scrubAll`) zeroes. -/
+theorem cbcEncryptChained_framed :
+    Verified Arm.target (Impl.StackScratch.Arm.withStackScratch 64 0 cbcEncryptChained) (Spec.Blowfish.cbcEncryptChainedContract Arm.abi 320) :=
+  Arm.Verified.stackScratch (sig := Spec.Blowfish.cbcChainedSig) (nm := "scratch") (e := .u64) (n := 7)
+    (post := Proof.Blowfish.cbcEncChainedPost Arm.abi.ptrBits) (wa := true) (stack := 256) (m := 0) (bytes := 64)
+    cbcEncryptChained_verified (by decide) (by decide) (by decide) (by decide)
+    (fun _ _ _ _ _ _ => by rw [Curry.apply_const]; trivial) (Proof.Blowfish.cbcEncChainedPost_local _)
+    (fun vs mm m₁ m₂ r hl _ => Proof.Blowfish.cbcEncChainedPostOut_local _ vs mm m₁ m₂ r hl) cbcEncryptChainedFrameSat
+
+theorem cbcDecryptChainedTaint : SeqTaint (ecbCore false) cbcDecChained :=
+  ⟨⟨_, by taint_decide⟩, ⟨_, by taint_decide⟩, ⟨_, by taint_decide⟩, ⟨_, by taint_decide⟩⟩
+
+theorem cbcDecryptChained_implies : (seqArm (ecbCore false) (ecbSpec false) cbcDecChained).Implies
+    (Proof.Blowfish.cbcDecChainedScratchContract Arm.abi 7 256) where
+  pre s h := seqArm_pre_rw rfl (len := (· * 8)) (fun n => rfl) (by
+    sig_pre [Proof.Blowfish.cbcDecChainedScratchContract, Proof.Blowfish.cbcChainedScratchSig, Spec.Blowfish.cbcChainedSig, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val] at h
+    exact h)
+  post s s' _ h := by
+    sig_post [Proof.Blowfish.cbcDecChainedScratchContract, Proof.Blowfish.cbcChainedScratchSig, Proof.Blowfish.cbcDecChainedPost, Spec.Blowfish.cbcChainedSig, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val]
+    have e := cbcDecChained_post h
+    obtain ⟨e1, e2, e3, -, -⟩ := args_plain (c := ecbCore false) rfl s
+    simp only [show (ecbCore false).bs = 8 from rfl, e1, e2, e3] at e
+    simp only [ecbSpec, dirCipher, State.addr, blocksOf_eq] at e
+    exact e
+  pub s₁ s₂ _ _ h := by
+    sig_pub [Proof.Blowfish.cbcDecChainedScratchContract, Proof.Blowfish.cbcChainedScratchSig, Spec.Blowfish.cbcChainedSig, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val] at h
+    exact seqArm_pub rfl h
+  sat := by
+    sig_implies_sat [Proof.Blowfish.cbcDecChainedScratchContract, Proof.Blowfish.cbcChainedScratchSig, Spec.Blowfish.cbcChainedSig, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val,
+      Arm.State.addr] [cbcSat, stackArg, stackArgAddr, Mem.readW, Mem.read] using cbcSat 8
+
+theorem cbcDecryptChained_verified : Verified Arm.target cbcDecryptChained (Proof.Blowfish.cbcDecChainedScratchContract Arm.abi 7 256) :=
+  seq_verified (ecbSpec false) (cbcDecChained_ok _) cbcDecryptChainedTaint cbcDecryptChained_implies
+
+theorem cbcDecryptChainedFrameSat : ∃ s, (Spec.Blowfish.cbcDecryptChainedContract Arm.abi 320).pre s := by
+  implies_sat [Spec.Blowfish.cbcDecryptChainedContract, Spec.Blowfish.cbcChainedSig, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val,
+    Arm.State.addr] [cbcFrameSat, cbcSat] using cbcFrameSat 8
+
+/-- `cbcDecryptChained`, with its scratch buffer on the stack, which its function's
+cleanup (`scrubAll`) zeroes. -/
+theorem cbcDecryptChained_framed :
+    Verified Arm.target (Impl.StackScratch.Arm.withStackScratch 64 0 cbcDecryptChained) (Spec.Blowfish.cbcDecryptChainedContract Arm.abi 320) :=
+  Arm.Verified.stackScratch (sig := Spec.Blowfish.cbcChainedSig) (nm := "scratch") (e := .u64) (n := 7)
+    (post := Proof.Blowfish.cbcDecChainedPost Arm.abi.ptrBits) (wa := true) (stack := 256) (m := 0) (bytes := 64)
+    cbcDecryptChained_verified (by decide) (by decide) (by decide) (by decide)
+    (fun _ _ _ _ _ _ => by rw [Curry.apply_const]; trivial) (Proof.Blowfish.cbcDecChainedPost_local _)
+    (fun vs mm m₁ m₂ r hl _ => Proof.Blowfish.cbcDecChainedPostOut_local _ vs mm m₁ m₂ r hl) cbcDecryptChainedFrameSat
+
+end VG.Proof.Blowfish.Arm
+
+end
+
+/-!
+# Blowfish-CFB64 and Blowfish-OFB of a message's last piece on ARMv7 meet their contracts
+
+The generic CFB and OFB over a message's last piece (`Proof.Modes.Arm.seqFinal_verified`)
+over Blowfish's ECB function (`ecbSpec true`) meet the contracts with a scratch
+buffer of 7 words, as the whole-block functions do (`FbVerified.lean`), with
+the specification's results (`Proof.Modes.Arm.cfbEncFinal_post`, …,
+`Proof.Modes.Arm.ofbFinal_post`); the
+`_framed` theorems keep the buffer on the stack, which the functions' cleanup
+(`scrubAll`) zeroes: 64 bytes more.
+-/
+
+@[expose] public section
+
+namespace VG.Proof.Blowfish.Arm
+
+open VG VG.Arm VG.Impl.Blowfish.Arm VG.Impl.Modes.Arm VG.Proof.Modes.Arm
+
+/-- Blowfish's cipher of the schedule at `k`. -/
+abbrev ciphAt (m : Mem) (k : Addr) : Spec.Cbc.Cipher := Spec.Blowfish.cipher (Spec.Blowfish.scheduleAt m k)
+
+/-- The final functions' signature. -/
+abbrev finalSig : Sig := Proof.Modes.finalSig "schedule" .u8 4168 8
+
+theorem ciphAt_congr {m₁ m₂ : Mem} {k : Addr}
+    (h : ∀ i < 4168 * Elem.size .u8, m₂ (k + BitVec.ofNat 64 i) = m₁ (k + BitVec.ofNat 64 i)) :
+    ciphAt m₂ k = ciphAt m₁ k := by
+  simp only [ciphAt, Proof.Blowfish.scheduleAt_congr (m := m₁) (m' := m₂) h]
+
+theorem cfbEncryptFinalTaint : FinalTaint (ecbCore true) cfbEnc :=
+  ⟨cfbEncryptTaint.pro, ⟨_, by taint_decide⟩, ⟨_, by taint_decide⟩, cfbEncryptTaint.epi⟩
+
+theorem cfbEncryptFinal_implies : (seqFinalArm (ecbCore true) (ecbSpec true) cfbEnc).Implies
+    (Sig.scratchContract Arm.abi finalSig "scratch" .u64 7 (Curry.const (fun _ => True) _)
+      (Proof.Modes.encFinalPost ciphAt 8 Arm.abi.ptrBits) true 256) where
+  pre s h := seqArm_pre_rw (M := byteMode) rfl (len := fun n => n) (fun n => (Nat.mul_one n).symm) (by
+    sig_pre [Sig.scratchContract, Sig.withScratch, Curry.withScratch, Curry.app, Proof.Modes.finalSig, Arm.abi,
+      Arm.argRegs, Arm.reduceClassify, Arm.Loc.val] at h
+    exact h)
+  post s s' _ h := by
+    sig_post [Sig.scratchContract, Sig.withScratch, Curry.withScratch, Curry.app, Proof.Modes.finalSig,
+      Proof.Modes.encFinalPost, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val]
+    have e := cfbEncFinal_post h
+    obtain ⟨e1, e2, e3, -, -⟩ := args_plain (c := (ecbCore true)) rfl s
+    simp only [show (ecbCore true).bs = 8 from rfl, e1, e2, e3] at e
+    simp only [ecbSpec, dirCipher, State.addr, ↓reduceIte] at e
+    exact e
+  pub s₁ s₂ _ _ h := by
+    sig_pub [Sig.scratchContract, Sig.withScratch, Curry.withScratch, Curry.app, Proof.Modes.finalSig, Arm.abi,
+      Arm.argRegs, Arm.reduceClassify, Arm.Loc.val] at h
+    exact seqArm_pub (M := byteMode) rfl h
+  sat := by
+    sig_implies_sat [Sig.scratchContract, Sig.withScratch, Curry.withScratch, Curry.app, Proof.Modes.finalSig, Arm.abi,
+      Arm.argRegs, Arm.reduceClassify, Arm.Loc.val, Arm.State.addr] [fbSat, stackArg, stackArgAddr, Mem.readW,
+      Mem.read] using fbSat 1
+
+theorem cfbEncryptFinal_verified : Verified Arm.target cfbEncryptFinal
+    (Sig.scratchContract Arm.abi finalSig "scratch" .u64 7 (Curry.const (fun _ => True) _)
+      (Proof.Modes.encFinalPost ciphAt 8 Arm.abi.ptrBits) true 256) :=
+  seqFinal_verified (ecbSpec true) (cfbEnc_finalOk _ (by decide) (by decide) (by decide)) cfbEncryptFinalTaint
+    cfbEncryptFinal_implies
+
+theorem cfbDecryptFinalTaint : FinalTaint (ecbCore true) cfbDecF :=
+  ⟨cfbDecryptTaint.pro, ⟨_, by taint_decide⟩, ⟨_, by taint_decide⟩, cfbDecryptTaint.epi⟩
+
+theorem cfbDecryptFinal_implies : (seqFinalArm (ecbCore true) (ecbSpec true) cfbDecF).Implies
+    (Sig.scratchContract Arm.abi finalSig "scratch" .u64 7 (Curry.const (fun _ => True) _)
+      (Proof.Modes.decFinalPost ciphAt 8 Arm.abi.ptrBits) true 256) where
+  pre s h := seqArm_pre_rw (M := byteMode) rfl (len := fun n => n) (fun n => (Nat.mul_one n).symm) (by
+    sig_pre [Sig.scratchContract, Sig.withScratch, Curry.withScratch, Curry.app, Proof.Modes.finalSig, Arm.abi,
+      Arm.argRegs, Arm.reduceClassify, Arm.Loc.val] at h
+    exact h)
+  post s s' _ h := by
+    sig_post [Sig.scratchContract, Sig.withScratch, Curry.withScratch, Curry.app, Proof.Modes.finalSig,
+      Proof.Modes.decFinalPost, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val]
+    have e := cfbDecFinal_post h
+    obtain ⟨e1, e2, e3, -, -⟩ := args_plain (c := (ecbCore true)) rfl s
+    simp only [show (ecbCore true).bs = 8 from rfl, e1, e2, e3] at e
+    simp only [ecbSpec, dirCipher, State.addr, ↓reduceIte] at e
+    exact e
+  pub s₁ s₂ _ _ h := by
+    sig_pub [Sig.scratchContract, Sig.withScratch, Curry.withScratch, Curry.app, Proof.Modes.finalSig, Arm.abi,
+      Arm.argRegs, Arm.reduceClassify, Arm.Loc.val] at h
+    exact seqArm_pub (M := byteMode) rfl h
+  sat := by
+    sig_implies_sat [Sig.scratchContract, Sig.withScratch, Curry.withScratch, Curry.app, Proof.Modes.finalSig, Arm.abi,
+      Arm.argRegs, Arm.reduceClassify, Arm.Loc.val, Arm.State.addr] [fbSat, stackArg, stackArgAddr, Mem.readW,
+      Mem.read] using fbSat 1
+
+theorem cfbDecryptFinal_verified : Verified Arm.target cfbDecryptFinal
+    (Sig.scratchContract Arm.abi finalSig "scratch" .u64 7 (Curry.const (fun _ => True) _)
+      (Proof.Modes.decFinalPost ciphAt 8 Arm.abi.ptrBits) true 256) :=
+  seqFinal_verified (ecbSpec true) (cfbDecF_finalOk _ (by decide) (by decide) (by decide)) cfbDecryptFinalTaint
+    cfbDecryptFinal_implies
+
+theorem cfbEncryptFinalFrameSat : ∃ s, (Spec.Blowfish.cfbEncryptFinalContract Arm.abi 320).pre s := by
+  implies_sat [Spec.Blowfish.cfbEncryptFinalContract, Spec.Blowfish.cfbFinalSig, Arm.abi, Arm.argRegs, Arm.reduceClassify,
+    Arm.Loc.val, Arm.State.addr] [fbFrameSat, fbSat] using fbFrameSat 1
+
+/-- `cfbEncryptFinal`, with its scratch buffer on the stack, which its function's
+cleanup (`scrubAll`) zeroes. -/
+theorem cfbEncryptFinal_framed :
+    Verified Arm.target (Impl.StackScratch.Arm.withStackScratch 64 0 cfbEncryptFinal)
+      (Spec.Blowfish.cfbEncryptFinalContract Arm.abi 320) :=
+  Arm.Verified.stackScratch (sig := Spec.Blowfish.cfbFinalSig) (nm := "scratch") (e := .u64) (n := 7)
+    (post := Proof.Modes.encFinalPost ciphAt 8 Arm.abi.ptrBits) (wa := true) (stack := 256) (m := 0) (bytes := 64)
+    cfbEncryptFinal_verified (by decide) (by decide) (by decide) (by decide)
+    (fun _ _ _ _ _ _ => by rw [Curry.apply_const]; trivial) (Proof.Modes.encFinalPostIn_local _ ciphAt_congr)
+    (fun vs mm m₁ m₂ r hl _ => Proof.Modes.encFinalPost_local _ vs mm m₁ m₂ r hl) cfbEncryptFinalFrameSat
+
+theorem cfbDecryptFinalFrameSat : ∃ s, (Spec.Blowfish.cfbDecryptFinalContract Arm.abi 320).pre s := by
+  implies_sat [Spec.Blowfish.cfbDecryptFinalContract, Spec.Blowfish.cfbFinalSig, Arm.abi, Arm.argRegs, Arm.reduceClassify,
+    Arm.Loc.val, Arm.State.addr] [fbFrameSat, fbSat] using fbFrameSat 1
+
+/-- `cfbDecryptFinal`, with its scratch buffer on the stack, which its function's
+cleanup (`scrubAll`) zeroes. -/
+theorem cfbDecryptFinal_framed :
+    Verified Arm.target (Impl.StackScratch.Arm.withStackScratch 64 0 cfbDecryptFinal)
+      (Spec.Blowfish.cfbDecryptFinalContract Arm.abi 320) :=
+  Arm.Verified.stackScratch (sig := Spec.Blowfish.cfbFinalSig) (nm := "scratch") (e := .u64) (n := 7)
+    (post := Proof.Modes.decFinalPost ciphAt 8 Arm.abi.ptrBits) (wa := true) (stack := 256) (m := 0) (bytes := 64)
+    cfbDecryptFinal_verified (by decide) (by decide) (by decide) (by decide)
+    (fun _ _ _ _ _ _ => by rw [Curry.apply_const]; trivial) (Proof.Modes.decFinalPostIn_local _ ciphAt_congr)
+    (fun vs mm m₁ m₂ r hl _ => Proof.Modes.decFinalPost_local _ vs mm m₁ m₂ r hl) cfbDecryptFinalFrameSat
+
+/-! ## OFB of a message's last piece -/
+
+theorem ofbFinalTaint : FinalTaint (ecbCore true) VG.Impl.Modes.Arm.ofb :=
+  ⟨ofbTaint.pro, ⟨_, by taint_decide⟩, ⟨_, by taint_decide⟩, ofbTaint.epi⟩
+
+theorem ofbFinal_implies : (seqFinalArm (ecbCore true) (ecbSpec true) VG.Impl.Modes.Arm.ofb).Implies
+    (Sig.scratchContract Arm.abi finalSig "scratch" .u64 7 (Curry.const (fun _ => True) _)
+      (Proof.Modes.ofbFinalPost ciphAt 8 Arm.abi.ptrBits) true 256) where
+  pre s h := seqArm_pre_rw (M := byteMode) rfl (len := fun n => n) (fun n => (Nat.mul_one n).symm) (by
+    sig_pre [Sig.scratchContract, Sig.withScratch, Curry.withScratch, Curry.app, Proof.Modes.finalSig, Arm.abi,
+      Arm.argRegs, Arm.reduceClassify, Arm.Loc.val] at h
+    exact h)
+  post s s' _ h := by
+    sig_post [Sig.scratchContract, Sig.withScratch, Curry.withScratch, Curry.app, Proof.Modes.finalSig,
+      Proof.Modes.ofbFinalPost, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val]
+    have e := ofbFinal_post h fun b => by
+      simp only [ecbSpec, dirCipher, ↓reduceIte]
+      simp [Spec.Blowfish.cipher]; rfl
+    obtain ⟨e1, e2, e3, -, -⟩ := args_plain (c := (ecbCore true)) rfl s
+    simp only [show (ecbCore true).bs = 8 from rfl, e1, e2, e3] at e
+    simp only [ecbSpec, dirCipher, State.addr, ↓reduceIte] at e
+    exact e
+  pub s₁ s₂ _ _ h := by
+    sig_pub [Sig.scratchContract, Sig.withScratch, Curry.withScratch, Curry.app, Proof.Modes.finalSig, Arm.abi,
+      Arm.argRegs, Arm.reduceClassify, Arm.Loc.val] at h
+    exact seqArm_pub (M := byteMode) rfl h
+  sat := by
+    sig_implies_sat [Sig.scratchContract, Sig.withScratch, Curry.withScratch, Curry.app, Proof.Modes.finalSig, Arm.abi,
+      Arm.argRegs, Arm.reduceClassify, Arm.Loc.val, Arm.State.addr] [fbSat, stackArg, stackArgAddr, Mem.readW,
+      Mem.read] using fbSat 1
+
+theorem ofbFinal_verified : Verified Arm.target ofbFinal
+    (Sig.scratchContract Arm.abi finalSig "scratch" .u64 7 (Curry.const (fun _ => True) _)
+      (Proof.Modes.ofbFinalPost ciphAt 8 Arm.abi.ptrBits) true 256) :=
+  seqFinal_verified (ecbSpec true) (ofb_finalOk _ (by decide) (by decide) (by decide)) ofbFinalTaint
+    ofbFinal_implies
+
+theorem ofbFinalFrameSat : ∃ s, (Spec.Blowfish.ofbFinalContract Arm.abi 320).pre s := by
+  implies_sat [Spec.Blowfish.ofbFinalContract, Spec.Blowfish.ofbFinalSig, Arm.abi, Arm.argRegs, Arm.reduceClassify,
+    Arm.Loc.val, Arm.State.addr] [fbFrameSat, fbSat] using fbFrameSat 1
+
+/-- `ofbFinal`, with its scratch buffer on the stack, which its function's
+cleanup (`scrubAll`) zeroes. -/
+theorem ofbFinal_framed :
+    Verified Arm.target (Impl.StackScratch.Arm.withStackScratch 64 0 ofbFinal)
+      (Spec.Blowfish.ofbFinalContract Arm.abi 320) :=
+  Arm.Verified.stackScratch (sig := Spec.Blowfish.ofbFinalSig) (nm := "scratch") (e := .u64) (n := 7)
+    (post := Proof.Modes.ofbFinalPost ciphAt 8 Arm.abi.ptrBits) (wa := true) (stack := 256) (m := 0) (bytes := 64)
+    ofbFinal_verified (by decide) (by decide) (by decide) (by decide)
+    (fun _ _ _ _ _ _ => by rw [Curry.apply_const]; trivial) (Proof.Modes.ofbFinalPostIn_local _ ciphAt_congr)
+    (fun vs mm m₁ m₂ r hl _ => Proof.Modes.ofbFinalPost_local _ vs mm m₁ m₂ r hl) ofbFinalFrameSat
+
+end VG.Proof.Blowfish.Arm
+
+end
 
 /-!
 # Blowfish on ARMv7, without secret residue

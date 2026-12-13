@@ -395,14 +395,21 @@ theorem toM_negY {p R y : Nat} [NeZero p] (hlt : y < p) : toM p R ((p - y) % p) 
   simp only [Nat.zero_add, toM_zero] at sub
   grind
 
-/-- The entry of comb `c = r31` in round `i`, signed, in the point functions'
-`Q`: `[hDig B w st c i]P`. -/
-theorem hentry_ok (K : TCombCfg) {C : Curve} {P : Point C} {tbl : List (List (Nat × Nat))} {st hb : Nat}
+/-- `hentry`'s run, of any code `dg` for the digit and `sm` for the sign's
+mask that give what `hdigit` and `hsignMask` give (`hentry_ok`, `hentry30_ok`). -/
+theorem hentryG_ok (K : TCombCfg) {C : Curve} {P : Point C} {tbl : List (List (Nat × Nat))} {st hb : Nat}
     (h : HConfig K C P tbl st hb) (hC : Law C) {s : State} {base T : Addr} {B i c : Nat}
-    (inp : HCurveInputs K C tbl base T B hb st s) (hi : i < st) (hc : c < K.J)
+    (inp : HCurveInputs K C tbl base T B hb st s) (hc : c < K.J)
     (gc : s.gpr .r31 = BitVec.ofNat 64 c)
-    (hd : Region.Disjoint ⟨T, 8 * (tableWords K C tbl).length⟩ ⟨base, 8192⟩) :
-    WP isa (K.hentry hb st i) s fun t =>
+    (hd : Region.Disjoint ⟨T, 8 * (tableWords K C tbl).length⟩ ⟨base, 8192⟩) {dg sm : List Instr}
+    (hdg : WP isa (.block dg) s fun t =>
+      t.gpr .r9 = BitVec.ofNat 64 (hIdx B K.w st c i + 1) ∧ Kp [.r4, .r5, .r9, .r10] s t ∧ t.mem = s.mem)
+    (hsm : ∀ a, Rk fnClob s a → WsReg a base →
+      (∀ q < K.w * st * K.J, a.mem (off base (hb + q)) = if B.testBit q then 1 else 0) →
+      WP isa (.block sm) a fun b =>
+        b.gpr .r10 = (if hTop B K.w st c i then 0 else BitVec.allOnes 64) ∧ Kp [.r4, .r10] a b ∧ b.mem = a.mem) :
+    WP isa (.seq (.block dg) <| .seq K.select <| .seq (subCall K.F K.neg K.zero K.Q.y) <|
+      .seq (.block sm) (.block (sel K.L.M.n K.Q.y K.Q.y K.neg))) s fun t =>
       Rk fnClob s t ∧ Unch base (loopWrites K) s.mem t.mem ∧
       (∀ x ∈ [K.L.R.x, K.L.R.y, K.L.R.z], wordsVal t.mem base x K.L.M.n = wordsVal s.mem base x K.L.M.n) ∧
       (∀ x ∈ [K.Q.x, K.Q.y, K.Q.z], wordsVal t.mem base x K.L.M.n < C.p) ∧
@@ -410,7 +417,6 @@ theorem hentry_ok (K : TCombCfg) {C : Curve} {P : Point C} {tbl : List (List (Na
         (zmul (hDig B K.w st c i) P) ∧ tmv C K.L.M.n base t K.Q.z = 1 ∧
       (∀ x ∈ [K.P.x, K.P.y, K.P.z, K.O.x, K.O.y, K.O.z],
         wordsVal t.mem base x K.L.M.n = wordsVal s.mem base x K.L.M.n) := by
-  unfold TCombCfg.hentry
   obtain hp : 0 < C.p := Nat.pos_of_ne_zero (NeZero.ne C.p)
   obtain hfit : C.p ≤ 2 ^ (64 * K.L.M.n) := Nat.le_of_lt h.modulus.m_lt
   obtain hl := layH_lin h.layout.point.k3 h.layout.point.k6
@@ -424,8 +430,7 @@ theorem hentry_ok (K : TCombCfg) {C : Curve} {P : Point C} {tbl : List (List (Na
     have := h.row
     have := Nat.le_mul_of_pos_left K.H (show 0 < 16 * K.L.M.n by have := h.layout.point.k3; omega_using [this])
     omega_arith
-  refine WP.seq (WP.mono_syms (hdigit_ok K inp.wsr.ws inp.wsr.at3 h.w2 h.w9 h.ws15 hi hc
-    (by omega_using [hbE]) gc inp.bits) fun u ⟨gu, ku, mu⟩ syu => ?_)
+  refine WP.seq (WP.mono_syms hdg fun u ⟨gu, ku, mu⟩ syu => ?_)
   obtain iu : HCurveInputs K C tbl base T B hb st u :=
     h.keep inp hd (ku.rk (rs' := fnClob)) (by decide) (by rw [mu]; exact Unch.refl _ _ _) syu
   obtain hidx := hIdx_lt B K.w st c i
@@ -454,13 +459,12 @@ theorem hentry_ok (K : TCombCfg) {C : Curve} {P : Point C} {tbl : List (List (Na
     rw [ov.wordsVal (.inl (by omega_using [hqx, lowx])) (by omega_using [hl, lowx]), mu]
   obtain hbL := h.loopApart
   obtain mask : ∀ a, Rk fnClob v a → Unch base [(K.neg, 8 * K.L.M.n), (own K.L.M.n, 64 * K.L.M.n)] v.mem a.mem →
-      WP isa (.block (K.hsignMask hb st i)) a fun b =>
+      WP isa (.block sm) a fun b =>
         b.gpr .r10 = (if hTop B K.w st c i = true then 0 else BitVec.allOnes 64) ∧ Kp [.r4, .r6, .r10] a b ∧
           b.mem = a.mem := by
     intro a ka ma
     obtain wa := iv.wsr.of_rk ka
-    refine WP.mono (hsignMask_ok K wa.ws wa.at3 (by have := h.w2; omega_using [this]) h.ws15 hi hc
-      (by omega_using [hbE]) (by rw [ka.g, kv.g, ku.g]; exact gc) fun q hq => ?_)
+    refine WP.mono (hsm a (((ku.rk (rs' := fnClob)).trans (kv.mono (by decide))).trans ka) wa fun q hq => ?_)
       fun t ⟨v', k', m'⟩ => ⟨v', k'.mono (by decide), m'⟩
     obtain an := hbL (K.neg, 8 * K.L.M.n) (by simp [loopWrites])
     obtain ao := hbL (ownAt K.L.M.n, 4096 - ownAt K.L.M.n) (by simp [loopWrites])
@@ -509,6 +513,47 @@ theorem hentry_ok (K : TCombCfg) {C : Curve} {P : Point C} {tbl : List (List (Na
       simp only [TCombCfg.P, TCombCfg.O, ptAt, List.mem_cons, List.not_mem_nil, or_false] at hx
       rcases hx with rfl | rfl | rfl | rfl | rfl | rfl <;> omega_using [he, hp, ho, hqx]
     rw [pt x hx, ov.wordsVal (.inl px) (by omega_using [hl, px, hqx, hqa, hown]), mu]
+
+/-- The entry of comb `c = r31` in round `i`, signed, in the point functions'
+`Q`: `[hDig B w st c i]P`. -/
+theorem hentry_ok (K : TCombCfg) {C : Curve} {P : Point C} {tbl : List (List (Nat × Nat))} {st hb : Nat}
+    (h : HConfig K C P tbl st hb) (hC : Law C) {s : State} {base T : Addr} {B i c : Nat}
+    (inp : HCurveInputs K C tbl base T B hb st s) (hi : i < st) (hc : c < K.J)
+    (gc : s.gpr .r31 = BitVec.ofNat 64 c)
+    (hd : Region.Disjoint ⟨T, 8 * (tableWords K C tbl).length⟩ ⟨base, 8192⟩) :
+    WP isa (K.hentry hb st i) s fun t =>
+      Rk fnClob s t ∧ Unch base (loopWrites K) s.mem t.mem ∧
+      (∀ x ∈ [K.L.R.x, K.L.R.y, K.L.R.z], wordsVal t.mem base x K.L.M.n = wordsVal s.mem base x K.L.M.n) ∧
+      (∀ x ∈ [K.Q.x, K.Q.y, K.Q.z], wordsVal t.mem base x K.L.M.n < C.p) ∧
+      Rep C (tmv C K.L.M.n base t K.Q.x) (tmv C K.L.M.n base t K.Q.y) (tmv C K.L.M.n base t K.Q.z)
+        (zmul (hDig B K.w st c i) P) ∧ tmv C K.L.M.n base t K.Q.z = 1 ∧
+      (∀ x ∈ [K.P.x, K.P.y, K.P.z, K.O.x, K.O.y, K.O.z],
+        wordsVal t.mem base x K.L.M.n = wordsVal s.mem base x K.L.M.n) := by
+  have hbE := h.bitsEnd
+  exact hentryG_ok K h hC inp hc gc hd
+    (hdigit_ok K inp.wsr.ws inp.wsr.at3 h.w2 h.w9 h.ws15 hi hc (by omega_using [hbE]) gc inp.bits)
+    fun a ka wa hbits => hsignMask_ok K wa.ws wa.at3 (by have := h.w2; omega_using [this]) h.ws15 hi hc
+      (by omega_using [hbE]) (by rw [ka.g]; exact gc) hbits
+
+/-- `hentry_ok` for round `i` from `r30 = i + 1` (`hentry30`, `hb ≥ 1`). -/
+theorem hentry30_ok (K : TCombCfg) {C : Curve} {P : Point C} {tbl : List (List (Nat × Nat))} {st hb : Nat}
+    (h : HConfig K C P tbl st hb) (hC : Law C) {s : State} {base T : Addr} {B i c : Nat}
+    (inp : HCurveInputs K C tbl base T B hb st s) (hi : i < st) (hc : c < K.J)
+    (gc : s.gpr .r31 = BitVec.ofNat 64 c) (g30 : s.gpr .r30 = BitVec.ofNat 64 (i + 1)) (hb1 : 1 ≤ hb)
+    (hd : Region.Disjoint ⟨T, 8 * (tableWords K C tbl).length⟩ ⟨base, 8192⟩) :
+    WP isa (K.hentry30 hb st) s fun t =>
+      Rk fnClob s t ∧ Unch base (loopWrites K) s.mem t.mem ∧
+      (∀ x ∈ [K.L.R.x, K.L.R.y, K.L.R.z], wordsVal t.mem base x K.L.M.n = wordsVal s.mem base x K.L.M.n) ∧
+      (∀ x ∈ [K.Q.x, K.Q.y, K.Q.z], wordsVal t.mem base x K.L.M.n < C.p) ∧
+      Rep C (tmv C K.L.M.n base t K.Q.x) (tmv C K.L.M.n base t K.Q.y) (tmv C K.L.M.n base t K.Q.z)
+        (zmul (hDig B K.w st c i) P) ∧ tmv C K.L.M.n base t K.Q.z = 1 ∧
+      (∀ x ∈ [K.P.x, K.P.y, K.P.z, K.O.x, K.O.y, K.O.z],
+        wordsVal t.mem base x K.L.M.n = wordsVal s.mem base x K.L.M.n) := by
+  have hbE := h.bitsEnd
+  exact hentryG_ok K h hC inp hc gc hd
+    (hdigitR_ok K inp.wsr.ws inp.wsr.at3 h.w2 h.w9 h.ws15 hi hc (by omega_using [hbE]) hb1 gc g30 inp.bits)
+    fun a ka wa hbits => hsignMaskR_ok K wa.ws wa.at3 (by have := h.w2; omega_using [this]) h.ws15 hi hc
+      (by omega_using [hbE]) hb1 (by rw [ka.g]; exact gc) (by rw [ka.g]; exact g30) hbits
 
 /-! ## The additions -/
 

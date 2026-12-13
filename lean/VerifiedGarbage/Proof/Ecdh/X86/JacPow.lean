@@ -19,7 +19,7 @@ variable {c : Cfg}
 abbrev ecJacW (c : Cfg) : List (Nat × Nat) := jwinW c ++ pwW c
 
 structure JacPost (c : Cfg) (base : Addr) (k : Nat) (P : Point c.C) (s s' : State) : Prop where
-  scr : Scr s' base size
+  scr : Scr s' base size c.dep
   gpr : ∀ r, r ∉ powClob → s'.gpr r = s.gpr r
   rd : s'.rd = s.rd
   wr : s'.wr = s.wr
@@ -30,7 +30,7 @@ structure JacPost (c : Cfg) (base : Addr) (k : Nat) (P : Point c.C) (s s' : Stat
   acc : toM c.C.p (2 ^ (64 * c.n)) (sv c base s' ACC) = tmv c.C c.n base s' (c.sl RZ) ^ (c.C.p - 2)
   rz_lt : sv c base s' RZ < c.C.p
 
-theorem jwinPow_ok (hc : CfgOk c) (h4 : c.n = 4) (hC : Law c.C) (ham3 : AM3 c.C)
+theorem jwinPow_ok (hc : CfgOk c) (h4 : c.n = 4) (h0 : c.dep = 0) (hC : Law c.C) (ham3 : AM3 c.C)
     (hO : PrimeOrder c.C) (hn17 : c.C.n%32=17) (hn64 : 64≤c.C.n)
     {s₀ : State} {base : Addr} {s : State} (Kp : Keep c s₀ base s)
     (hst : ∀ r ∈ s₀.wr, Region.Disjoint (below (s₀.gpr .esp) c.stk) r)
@@ -49,7 +49,7 @@ theorem jwinPow_ok (hc : CfgOk c) (h4 : c.n = 4) (hC : Law c.C) (ham3 : AM3 c.C)
   have h7 := hc.n10
   have hn := hs.nowrap
   have hpR := unitMod_pow_two hc.p_odd (64 * c.n)
-  refine WP.seq (Kp.withSp hsp₁ (WP.mono (jwinMul_ok hc h4 hC ham3 hO hn17 hn64 hs F hP hP0 hpx hpy hQ) fun s₅ ⟨K₅, U₅, M₅, L₅, R₅⟩ f₅ => ?_))
+  refine WP.seq (Kp.withSp hsp₁ (WP.mono (jwinMul_ok hc h4 h0 hC ham3 hO hn17 hn64 hs F hP hP0 hpx hpy hQ) fun s₅ ⟨K₅, U₅, M₅, L₅, R₅⟩ f₅ => ?_))
   have hs₅ := hs.of_keeps K₅ (by decide)
   have F₅ := F.unch h7 hn (jwinW_fixed h4) U₅
   have k₅ : Keep c s₀ base s₅ := ⟨hs₅, by rw [K₅.1 _ (by decide), Kp.esp], by rw [K₅.2.1, Kp.rd],

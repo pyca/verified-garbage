@@ -192,7 +192,7 @@ theorem stepKD_nil (h : τ.bases = []) {i : Instr} {τ' : T} (hs : stepKD τ i =
   | vpmovmskb _ d _ => cases hs; exact k d
   | vpcmpltuw d _ _ | evCmpUq _ d _ _ | kmovwR d _ => cases hs; exact k d
   | movqR d _ => cases hs; exact k d
-  | movdquLoad _ m => obtain ⟨-, rfl⟩ := some_cond hs; exact nx
+  | movdquLoad _ m => obtain ⟨-, rfl⟩ := some_cond hs; exact h
   | movdquStore m _ => exact storeStepKD_nil h hs
   | xop op => cases op <;> (cases hs; exact h)
   | vop _ => cases hs; exact nx

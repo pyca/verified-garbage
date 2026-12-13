@@ -388,7 +388,7 @@ open VG VG.RISCV64 VG.RISCV64.RegUpd VG.Proof.Mont VG.Proof.Bignum.RISCV64
 open VG.Impl.Bignum VG.Impl.Bignum.RISCV64 VG.Impl.Dsa.RISCV64 VG.Impl.Dsa.RISCV64.Verify VG.Proof.Dsa.RISCV64
 open VG.Proof.Bignum.RISCV64.Pre (Pins)
 open VG.Proof.Bignum (slot)
-open VG.Impl.Bignum.RISCV64.PublicChecked (montOp)
+open VG.Impl.Bignum.RISCV64.PublicChecked (montOpC)
 
 /-! ## `products` -/
 
@@ -416,11 +416,30 @@ theorem QI.arr {v : VD} {s t : State} {j n : Nat} (h : QI v s) (h4 : arrQ s.mem 
   · rw [arrQ, o.wordsVal (by omega_using [h24, e24, e25]) (by omega_arith)]; exact q24
   · rw [arrQ, o.wordsVal (by omega_using [h4', e4, e5]) (by omega_arith)]; exact h4
 
+/-- The registers a cut fixes once a call has written `ra`: `S` and the key. -/
+abbrev fixBr (v : VD) : List (Reg × BitVec 64) := [(.s6, v.L.S), (.s11, v.key)]
+
+/-- In the Q space after a call, which writes `ra`. -/
+abbrev QR (v : VD) (t : State) : Prop := v.L.Ok ∧ QS t v.L v.key (t.gpr .ra)
+
+theorem fix_QR {v : VD} {t : State} (h : QR v t) : Fix (fixBr v ++ envQ v) t :=
+  Fix.app ⟨h.2.regs.s6, h.2.regs.s11, trivial⟩ (fix_envQ h.2.inq)
+
+theorem QR.step {v : VD} {s t : State} {rs : List Reg} (h : QR v s) (k : Keep rs s t)
+    (qb : QBuf v.L s.mem t.mem) (hr : ∀ r ∈ inRegs ++ regsRegs, r ∉ rs := by decide) : QR v t := by
+  have := h.2.step k (qb.body h.1) hr
+  rw [← k.gpr (r := .ra) (hr _ (by decide))] at this
+  exact ⟨h.1, this⟩
+
+theorem QR.stepM {v : VD} {s t : State} {rs : List Reg} (h : QR v s) (k : Keep rs s t) (hm : t.mem = s.mem)
+    (hr : ∀ r ∈ inRegs ++ regsRegs, r ∉ rs := by decide) : QR v t :=
+  h.step k (by rw [hm]; exact Outside.refl _ _ _ _) hr
+
 /-- `products` before its stores. -/
 theorem prod_pre {v : VD} {s : State} {c : Prog isa} {Q : State → Prop} (h : QI v s) (h4 : arrQ s.mem v.L 4 < v.q)
-    (hqb : v.qb ≤ v.L.ql) (hq : 2 ≤ v.q) (hc : ∀ t, QB v t → WP isa c t Q) :
-    WP isa (.seq scalar (.seq (.block ptrR) (.seq (loadArr 5) (.seq (copy 1 24) (.seq (montOp 6 6 4)
-      (.seq (montOp 6 6 1) (.seq (montOp 5 5 4) (.seq (montOp 5 5 1) c)))))))) s Q := by
+    (hqb : v.qb ≤ v.L.ql) (hq : 2 ≤ v.q) (hc : ∀ t, QR v t → WP isa c t Q) :
+    WP isa (.seq scalar (.seq (.block ptrR) (.seq (loadArr 5) (.seq (copy 1 24) (.seq (montOpC 6 6 4)
+      (.seq (montOpC 6 6 1) (.seq (montOpC 5 5 4) (.seq (montOpC 5 5 1) c)))))))) s Q := by
   have hL := h.1.base.ok
   have hwq := hL.wq_ge
   have hql := h.1.base.ql
@@ -445,60 +464,60 @@ theorem prod_pre {v : VD} {s : State} {c : Prog isa} {Q : State → Prop} (h : Q
     rw [arrQ, wordsVal_congr (m := s₃.mem) (d := slot v.L.wq 24) fun i hi => c1 i (by omega)]; exact I3.2.2
   obtain hR : 2 ^ (128 * v.L.wq) % v.q < v.q := Nat.mod_lt _ (by omega)
   -- The four multiplications, each keeping arrays 0, 1 and 4.
-  refine WP.seq (WP.mono (qmont_ok hL I4.1.qs I4.2.1 (o := 6) (a := 6) (b := 4) (by decide) (by decide)
+  refine WP.seq (WP.mono (qmontC_ok hL I4.1.qs I4.2.1 (o := 6) (a := 6) (b := 4) (by decide) (by decide)
     (by decide) (by decide) (by decide) (by rw [I4.1.q0]; exact h44)) fun s₅ ⟨⟨Q5, I5, _, _, k5a, qa5⟩, k5⟩ => ?_)
-  obtain B5 := I4.1.stepQ Q5 k5.2.1 k5.2.2 (qa5.qbuf hL)
+  obtain q5 := (qa5.arr0 hL).trans I4.1.q0
   obtain A51 := (k5a 1 (by decide) (by decide) (by decide) (by decide)).trans A1
   obtain A54 := (k5a 4 (by decide) (by decide) (by decide) (by decide)).trans (show arrQ s₄.mem v.L 4 = _ from rfl)
-  refine WP.seq (WP.mono (qmont_ok hL Q5 I5 (o := 6) (a := 6) (b := 1) (by decide) (by decide)
-    (by decide) (by decide) (by decide) (by rw [A51, B5.q0]; exact hR)) fun s₆ ⟨⟨Q6, I6, _, _, k6a, qa6⟩, k6⟩ => ?_)
-  obtain B6 := B5.stepQ Q6 k6.2.1 k6.2.2 (qa6.qbuf hL)
+  refine WP.seq (WP.mono (qmontC_ok hL Q5 I5 (o := 6) (a := 6) (b := 1) (by decide) (by decide)
+    (by decide) (by decide) (by decide) (by rw [A51, q5]; exact hR)) fun s₆ ⟨⟨Q6, I6, _, _, k6a, qa6⟩, k6⟩ => ?_)
+  obtain q6 := (qa6.arr0 hL).trans q5
   obtain A61 := (k6a 1 (by decide) (by decide) (by decide) (by decide)).trans A51
   obtain A64 := (k6a 4 (by decide) (by decide) (by decide) (by decide)).trans A54
-  refine WP.seq (WP.mono (qmont_ok hL Q6 I6 (o := 5) (a := 5) (b := 4) (by decide) (by decide)
-    (by decide) (by decide) (by decide) (by rw [A64, B6.q0]; exact h44)) fun s₇ ⟨⟨Q7, I7, _, _, k7a, qa7⟩, k7⟩ => ?_)
-  obtain B7 := B6.stepQ Q7 k7.2.1 k7.2.2 (qa7.qbuf hL)
+  refine WP.seq (WP.mono (qmontC_ok hL Q6 I6 (o := 5) (a := 5) (b := 4) (by decide) (by decide)
+    (by decide) (by decide) (by decide) (by rw [A64, q6]; exact h44)) fun s₇ ⟨⟨Q7, I7, _, _, k7a, qa7⟩, k7⟩ => ?_)
+  obtain q7 := (qa7.arr0 hL).trans q6
   obtain A71 := (k7a 1 (by decide) (by decide) (by decide) (by decide)).trans A61
-  refine WP.seq (WP.mono (qmont_ok hL Q7 I7 (o := 5) (a := 5) (b := 1) (by decide) (by decide)
-    (by decide) (by decide) (by decide) (by rw [A71, B7.q0]; exact hR)) fun t ⟨⟨Q8, _, _, _, _, qa8⟩, k8⟩ =>
-      hc t (B7.stepQ Q8 k8.2.1 k8.2.2 (qa8.qbuf hL)))
+  refine WP.seq (WP.mono (qmontC_ok hL Q7 I7 (o := 5) (a := 5) (b := 1) (by decide) (by decide)
+    (by decide) (by decide) (by decide) (by rw [A71, q7]; exact hR)) fun t ⟨⟨Q8, _, _, _, _, _⟩, _⟩ =>
+      hc t ⟨hL, Q8⟩)
 
 /-- The products' stores' first block. -/
-theorem pinsB116 {Φ : VD → State → Prop} (hsem : ∀ v u, Φ v u → SB v u) :
-    Pins (At Φ FB 116) [.s6, .s11, .ra, .a7, .s5, .t0, .s7, .s8] :=
-  pins_at_fix (fun v => fixB v ++ envQ v ++ [(.s7, v.L.Buf), (.s8, BitVec.ofNat 64 v.L.ql)])
+theorem pinsB92 {Φ : VD → State → Prop} (hsem : ∀ v u, Φ v u → SB v u) :
+    Pins (At Φ FB 92) [.s6, .s11, .a7, .s5, .t0, .s7, .s8] :=
+  pins_at_fix (fun v => fixBr v ++ envQ v ++ [(.s7, v.L.Buf), (.s8, BitVec.ofNat 64 v.L.ql)])
     (fun _ => rfl) fun _ _ h =>
     WP.of_flat (c := .seq ranges (.seq (.block keepMask) (.seq rrQ (.seq qMinus2 (.seq inverse
-      (.seq scalar (.seq (.block ptrR) (.seq (loadArr 5) (.seq (copy 1 24) (.seq (montOp 6 6 4)
-      (.seq (montOp 6 6 1) (.seq (montOp 5 5 4) (.seq (montOp 5 5 1) (.block ptrBuf)))))))))))))) (by kernel_rfl)
+      (.seq scalar (.seq (.block ptrR) (.seq (loadArr 5) (.seq (copy 1 24) (.seq (montOpC 6 6 4)
+      (.seq (montOpC 6 6 1) (.seq (montOpC 5 5 4) (.seq (montOpC 5 5 1) (.block ptrBuf)))))))))))))) (by kernel_rfl)
       (stQ5 (hsem _ _ h) fun _ I h4 _ => prod_pre I h4 (hsem _ _ h).vals.2.2.2.1 (hsem _ _ h).vals.1 fun _ B =>
-        WP.mono (ptrBuf_ok B.base.scr B.base.ok B.base.regs) fun _ ⟨⟨b7, b8, m⟩, k'⟩ =>
-          (fix_QB (B.stepM k' m)).app ⟨b7, b8, trivial⟩)
+        WP.mono (ptrBuf_ok B.2.scr B.1 B.2.regs) fun _ ⟨⟨b7, b8, m⟩, k'⟩ =>
+          (fix_QR (B.stepM k' m)).app ⟨b7, b8, trivial⟩)
 
-theorem pinsB119 {Φ : VD → State → Prop} (hsem : ∀ v u, Φ v u → SB v u) :
-    Pins (At Φ FB 119) [.s6, .s11, .ra, .a7, .s5, .t0, .s7, .s8] :=
-  pins_at_fix (fun v => fixB v ++ envQ v ++ [(.s7, off v.L.Buf 32), (.s8, BitVec.ofNat 64 v.L.ql)])
+theorem pinsB95 {Φ : VD → State → Prop} (hsem : ∀ v u, Φ v u → SB v u) :
+    Pins (At Φ FB 95) [.s6, .s11, .a7, .s5, .t0, .s7, .s8] :=
+  pins_at_fix (fun v => fixBr v ++ envQ v ++ [(.s7, off v.L.Buf 32), (.s8, BitVec.ofNat 64 v.L.ql)])
     (fun _ => rfl) fun v _ h =>
     WP.of_flat (c := .seq ranges (.seq (.block keepMask) (.seq rrQ (.seq qMinus2 (.seq inverse
-      (.seq scalar (.seq (.block ptrR) (.seq (loadArr 5) (.seq (copy 1 24) (.seq (montOp 6 6 4)
-      (.seq (montOp 6 6 1) (.seq (montOp 5 5 4) (.seq (montOp 5 5 1) (.seq (.block ptrBuf)
+      (.seq scalar (.seq (.block ptrR) (.seq (loadArr 5) (.seq (copy 1 24) (.seq (montOpC 6 6 4)
+      (.seq (montOpC 6 6 1) (.seq (montOpC 5 5 4) (.seq (montOpC 5 5 1) (.seq (.block ptrBuf)
       (.seq (storeBE 6) (.block ptrBuf2)))))))))))))))) (by kernel_rfl)
       (stQ5 (hsem _ _ h) fun _ I h4 _ => prod_pre I h4 (hsem _ _ h).vals.2.2.2.1 (hsem _ _ h).vals.1 fun _ B => by
-        have hL := B.base.ok
-        have hql := B.base.ql
-        have hpl := B.base.pl
+        have hL := B.1
+        have hql : 20 ≤ v.L.ql ∧ v.L.ql ≤ 32 := by rcases hL.ql with e | e | e <;> omega_using [e]
+        have hpl : 128 ≤ v.L.pl ∧ v.L.pl ≤ 384 := by rcases hL.pl with e | e | e <;> omega_using [e]
         have hwq := hL.wq_ge
-        refine WP.seq (WP.mono (ptrBuf_ok B.base.scr hL B.base.regs) fun s₉ ⟨⟨b7, b8, m9⟩, k9⟩ => ?_)
+        refine WP.seq (WP.mono (ptrBuf_ok B.2.scr hL B.2.regs) fun s₉ ⟨⟨b7, b8, m9⟩, k9⟩ => ?_)
         obtain B9 := B.stepM k9 m9
-        refine WP.seq (WP.mono (storeBE_ok (j := 6) (O := v.L.Buf) (k := v.L.ql) B9.qs.inq.env (by decide)
-          (by have := ScrL.bufSt B9.base.scr hL (o := 0) (k := v.L.ql) (by omega_using [hql, hpl])
+        refine WP.seq (WP.mono (storeBE_ok (j := 6) (O := v.L.Buf) (k := v.L.ql) B9.2.inq.env (by decide)
+          (by have := ScrL.bufSt B9.2.scr hL (o := 0) (k := v.L.ql) (by omega_using [hql, hpl])
               simpa only [off, BitVec.add_zero] using this)
           (by have := buf_nowrap hL (o := 0) (k := v.L.ql) (by omega_using [hql, hpl]) (by omega_using [hql])
               simpa only [off, BitVec.add_zero] using this)
           b7 b8 (by omega_using [hql]) (by omega_using [hwq]) (m2_sep hL)) fun _ ⟨⟨_, ot⟩, k10⟩ => ?_)
         obtain B10 := B9.step k10 (QBuf.ofBuf hL ot (by omega_using [hql, hpl]))
-        exact WP.mono (ptrBuf2_ok B10.base.scr hL B10.base.regs) fun _ ⟨⟨c7, c8, m⟩, k'⟩ =>
-          (fix_QB (B10.stepM k' m)).app ⟨c7, c8, trivial⟩)
+        exact WP.mono (ptrBuf2_ok B10.2.scr hL B10.2.regs) fun _ ⟨⟨c7, c8, m⟩, k'⟩ =>
+          (fix_QR (B10.stepM k' m)).app ⟨c7, c8, trivial⟩)
 
 /-- Up to `products`, then `c`. -/
 theorem stQ6 {v : VD} {s : State} {c : Prog isa} {Q : State → Prop} (h : SB v s)
@@ -509,7 +528,8 @@ theorem stQ6 {v : VD} {s : State} {c : Prog isa} {Q : State → Prop} (h : SB v 
   refine stQ5 h fun t ⟨B, I, h24⟩ h4 mw => ?_
   have hL := B.base.ok
   obtain h4' : v.d < 2 ^ 16 := by show min v.dl 64 < 2 ^ 16; simp only [Nat.reducePow]; omega_using []
-  refine WP.seq (WP.mono (products_ok (W := arrQ t.mem v.L 4) hL B.qs I (B.base.sg B.vb) (B.base.dig8 B.vb.1) B.lens hqb h4'
+  refine WP.seq (WP.mono (products_ok (W := arrQ t.mem v.L 4) hL B.qs I (B.base.sg B.vb) (B.base.dig8 B.vb.1) B.base.hsig
+    B.lens hqb h4'
     (B.base.hdg.take (Nat.min_le_left _ _)) (by rw [B.q0]; exact hq) (by rw [B.q0]; exact hqo)
     (by rw [B.q0]; exact hql) (by rw [h24, B.q0]) rfl (by rw [B.q0]; exact h4))
     fun u ⟨⟨Q, _, _, qb⟩, k⟩ => hc u (B.stepQ Q k.2.1 k.2.2 qb) (mw.body (qb.body hL)))
@@ -565,8 +585,8 @@ theorem powP_pre {v : VD} {s : State} {N X : Addr} (h : CB v s) (hN : Src s v.L 
       ⟨(k4.gpr (r := .s9) (by decide)).trans ((k3.gpr (r := .s9) (by decide)).trans ((k2.gpr (r := .s9) (by decide)).trans
         ((k1.gpr (r := .s9) (by decide)).trans h9))), a10, trivial⟩
 
-theorem pinsB123 {Φ : VD → State → Prop} (hsem : ∀ v u, Φ v u → SB v u) :
-    Pins (At Φ FB 123) [.s6, .s11, .ra, .a7, .s5, .t0, .s7, .s8, .s9] :=
+theorem pinsB100 {Φ : VD → State → Prop} (hsem : ∀ v u, Φ v u → SB v u) :
+    Pins (At Φ FB 100) [.s6, .s11, .ra, .a7, .s5, .t0, .s7, .s8, .s9] :=
   pins_at_fix (fun v => fixB v ++ envP v ++ [(.s7, off v.key (v.L.pl + v.L.ql)), (.s8, BitVec.ofNat 64 v.L.pl),
       (.s9, off v.L.Buf 0)]) (fun _ => rfl) fun _ _ h =>
     WP.of_flat (c := .seq ranges (.seq (.block keepMask) (.seq rrQ (.seq qMinus2 (.seq inverse (.seq products
@@ -605,8 +625,29 @@ theorem w_CB {v : VD} {s t : State} {rs : List Reg} (h : CB v s) (ip : InP t v.L
   show ((word t.mem v.L.S (slot v.L.wp 0)).toNat * (t.gpr .t1).toNat + 1) % 2 ^ 64 = 0
   rw [o.word (by omega_using [e0, e1]) (by omega_arith), k.gpr ht1]; exact I
 
-theorem pinsB131 {Φ : VD → State → Prop} (hsem : ∀ v u, Φ v u → SB v u) :
-    Pins (At Φ FB 131) [.s6, .s11, .ra, .a7, .s5, .t0, .s7, .s8, .s9] :=
+/-- In the P space after a call, which writes `ra`. -/
+structure CR (v : VD) (t : State) : Prop where
+  ok : v.L.Ok
+  scr : ScrL t v.L
+  regs : Regs t v.L v.key (t.gpr .ra)
+  ip : InP t v.L
+
+theorem fix_CR {v : VD} {t : State} (h : CR v t) : Fix (fixBr v ++ envP v) t :=
+  Fix.app ⟨h.regs.s6, h.regs.s11, trivial⟩ (fix_envP h.ip)
+
+/-- `CR` after code that writes arrays 1–23 (the joint table's or windows'). -/
+theorem w_CR {v : VD} {s t : State} {rs : List Reg} (h : CB v s) (ip : InP t v.L)
+    (o : Outside v.L.S (slot v.L.wp 1) (23 * (8 * (v.L.wp + 2))) s.mem t.mem) (k : Keep rs s t)
+    (hr : ∀ r ∈ ([.s6, .s11] : List Reg), r ∉ rs := by decide) : CR v t := by
+  have hL := h.1.ok
+  have hw := hL.wp_ge
+  obtain e := Lay.slot_eq v.L.wp
+  obtain e1 := e 1; have e28 := e 28
+  exact ⟨hL, h.1.scr.congr k.2.2, h.1.regs.anyRa k
+    (Body.ofP hL o (by omega_using [e1]) (by simp only [Lay.qOff]; omega_using [e1, e28])) hr, ip⟩
+
+theorem pinsB108 {Φ : VD → State → Prop} (hsem : ∀ v u, Φ v u → SB v u) :
+    Pins (At Φ FB 108) [.s6, .s11, .ra, .a7, .s5, .t0, .s7, .s8, .s9] :=
   pins_at_fix (fun v => fixB v ++ envP v ++ [(.s7, off v.key (2 * v.L.pl + v.L.ql)), (.s8, BitVec.ofNat 64 v.L.pl),
       (.s9, off v.L.Buf 0)]) (fun _ => rfl) fun _ _ h =>
     WP.of_flat (c := .seq ranges (.seq (.block keepMask) (.seq rrQ (.seq qMinus2 (.seq inverse (.seq products
@@ -626,9 +667,9 @@ theorem stC1 {v : VD} {s : State} {c : Prog isa} {Q : State → Prop} (h : SB v 
     wp_seq3 (combG_ok c1.1.ok c1.1.scr c1.1.regs (c1.1.hk.take B.ky) c1.2.1 a7) fun t ⟨⟨_, ip, o, b7, b8⟩, k⟩ =>
       hc t (g_CB c1 ip o k) ((c1.1.hk.take B.ky).keep k.2.1 k.2.2) b7 b8 ((k.gpr (r := .s9) (by decide)).trans a9))
 
-theorem pinsB179 {Φ : VD → State → Prop} (hsem : ∀ v u, Φ v u → SB v u) :
-    Pins (At Φ FB 179) [.s6, .s11, .ra, .a7, .s5, .t0, .s9, .s10] :=
-  pins_at_fix (fun v => fixB v ++ envP v ++ [(.s9, off v.L.Buf 0), (.s10, BitVec.ofNat 64 v.L.ql)])
+theorem pinsB138 {Φ : VD → State → Prop} (hsem : ∀ v u, Φ v u → SB v u) :
+    Pins (At Φ FB 138) [.s6, .s11, .a7, .s5, .t0, .s9, .s10] :=
+  pins_at_fix (fun v => fixBr v ++ envP v ++ [(.s9, off v.L.Buf 0), (.s10, BitVec.ofNat 64 v.L.ql)])
     (fun _ => rfl) fun _ _ h =>
     WP.of_flat (c := .seq ranges (.seq (.block keepMask) (.seq rrQ (.seq qMinus2 (.seq inverse (.seq products
       (.seq (.block HEAD) (.seq (.block (getP .s8)) (.seq (loadArr 4) (.seq (.block ptrY)
@@ -637,11 +678,11 @@ theorem pinsB179 {Φ : VD → State → Prop} (hsem : ∀ v u, Φ v u → SB v u
       obtain ⟨-, -, -, -, hp, hpo⟩ := (hsem _ _ h).vals
       exact WP.mono (combT_ok c.1.ok c.1.scr c.1.regs hk c.2.1 c.2.2.1 c.2.2.2.1 hp hpo c.2.2.2.2 a7 a8)
         fun _ ⟨⟨_, _, ip, o, a10⟩, k⟩ =>
-          (fix_CB (w_CB c ip o k)).app ⟨(k.gpr (r := .s9) (by decide)).trans a9, a10, trivial⟩)
+          (fix_CR (w_CR c ip o k)).app ⟨(k.gpr (r := .s9) (by decide)).trans a9, a10, trivial⟩)
 
 /-- `combine` up to the joint windows, then `c`. -/
 theorem stC2 {v : VD} {s : State} {c : Prog isa} {Q : State → Prop} (h : SB v s)
-    (hc : ∀ t G Y, CB v t → JInv t.mem v.L.S v.L.wp v.p G Y (2 ^ (128 * v.L.wp) % v.p) jDone →
+    (hc : ∀ t G Y, CR v t → JInv t.mem v.L.S v.L.wp v.p G Y (2 ^ (128 * v.L.wp) % v.p) jDone →
       JRun t t t v.L.S v.L.qOff v.L.wp v.p G Y (2 ^ (128 * v.L.wp) % v.p) 0 0 →
       t.gpr .s9 = off v.L.Buf 0 → t.gpr .s10 = BitVec.ofNat 64 v.L.ql → WP isa c t Q) :
     WP isa (.seq ranges (.seq (.block keepMask) (.seq rrQ (.seq qMinus2 (.seq inverse (.seq products
@@ -650,29 +691,44 @@ theorem stC2 {v : VD} {s : State} {c : Prog isa} {Q : State → Prop} (h : SB v 
   obtain ⟨-, -, -, -, hp, hpo⟩ := h.vals
   exact stC1 h fun _ c hk a7 a8 a9 =>
     wp_seq4 (combT_ok c.1.ok c.1.scr c.1.regs hk c.2.1 c.2.2.1 c.2.2.2.1 hp hpo c.2.2.2.2 a7 a8)
-      fun t ⟨⟨J, r, ip, o, a10⟩, k⟩ => hc t _ _ (w_CB c ip o k) J r ((k.gpr (r := .s9) (by decide)).trans a9) a10
+      fun t ⟨⟨J, r, ip, o, a10⟩, k⟩ => hc t _ _ (w_CR c ip o k) J r ((k.gpr (r := .s9) (by decide)).trans a9) a10
 
-theorem pinsB190 {Φ : VD → State → Prop} (hsem : ∀ v u, Φ v u → SB v u) :
-    Pins (At Φ FB 190) [.s6, .s11, .ra, .a7, .s5, .t0, .s7, .s8] :=
-  pins_at_fix (fun v => fixB v ++ envP v ++ [(.s7, v.L.Buf), (.s8, BitVec.ofNat 64 v.L.pl)]) (fun _ => rfl)
-    fun _ _ h => WP.of_flat (c := .seq ranges (.seq (.block keepMask) (.seq rrQ (.seq qMinus2 (.seq inverse
+theorem pinsB143 {Φ : VD → State → Prop} (hsem : ∀ v u, Φ v u → SB v u) :
+    Pins (At Φ FB 143) [.s6, .s11, .a7, .s5, .t0, .s7, .s8] :=
+  pins_at_fix (fun v => fixBr v ++ envP v ++ [(.s7, v.L.Buf), (.s8, BitVec.ofNat 64 v.L.pl)]) (fun _ => rfl)
+    fun v _ h => WP.of_flat (c := .seq ranges (.seq (.block keepMask) (.seq rrQ (.seq qMinus2 (.seq inverse
       (.seq products (.seq (.block HEAD) (.seq (.block (getP .s8)) (.seq (loadArr 4) (.seq (.block ptrY)
       (.seq (loadArr 5) (.seq (copy 1 24) (.seq jointTable (.seq (.block (getQ .s10))
       (.seq (.loop (.seq jointByte (.block [.addi .s10 .s10 (-1)])) (.nonzero .s10))
-      (.seq (montOp 4 6 7) (.block (bufBase .s7 .t2 ++ getP .s8)))))))))))))))))) (by kernel_rfl)
+      (.seq (montOpC 4 6 7) (.block (bufBase .s7 .t2 ++ getP .s8)))))))))))))))))) (by kernel_rfl)
       (stC2 (hsem _ _ h) fun _ _ _ c J r a9 a10 => by
         obtain ⟨-, -, -, -, hp, hpo⟩ := (hsem _ _ h).vals
-        exact WP.mono (combL_ok c.1.ok c.1.scr c.1.regs c.2.1 hp hpo J r a9 a10)
-          fun _ ⟨⟨_, ip, o, f7, f8⟩, k⟩ => (fix_CB (w_CB c ip o k)).app ⟨f7, f8, trivial⟩)
+        exact WP.mono (combL_ok c.ok c.scr c.regs c.ip hp hpo J r a9 a10)
+          fun _ ⟨⟨_, ip, o, f7, f8⟩, k⟩ => by
+            obtain hL := c.ok
+            obtain e := Lay.slot_eq v.L.wp
+            obtain e1 := e 1; have e28 := e 28
+            have hw := hL.wp_ge
+            exact (fix_CR ⟨hL, c.scr.congr k.2.2, c.regs.anyRa k (Body.ofP hL o (by omega_using [e1])
+              (by simp only [Lay.qOff]; omega_using [e1, e28])), ip⟩).app ⟨f7, f8, trivial⟩)
 
 /-- Up to `combine`, then `c`. -/
 theorem stC4 {v : VD} {s : State} {c : Prog isa} {Q : State → Prop} (h : SB v s)
     (hc : ∀ t, Base v t → arrQ t.mem v.L 0 = v.q → WP isa c t Q) :
     WP isa (.seq ranges (.seq (.block keepMask) (.seq rrQ (.seq qMinus2 (.seq inverse (.seq products
-      (.seq combine c))))))) s Q := by
+      (.seq combine (.seq (.block [.load .d .ra .s6 hSig]) c)))))))) s Q := by
   obtain ⟨-, -, -, -, hp, hpo⟩ := h.vals
   refine stQ6 h fun _ B _ => WP.seq (WP.mono (combine_ok B.base.ok B.base.scr B.base.regs (B.base.hk.take B.ky) B.p0 hp hpo
-    B.p24) fun t ⟨⟨_, _, bd, kq⟩, k⟩ => hc t (B.base.body k bd) ((keepQ_arr0 B.base.ok kq).trans B.q0))
+    B.p24) fun t ⟨⟨_, _, bd, kq⟩, k⟩ => ?_)
+  have hL := B.base.ok
+  obtain kp := Kept.ofBody hL bd
+  refine WP.seq (WP.mono (reloadSig_ok hL (B.base.scr.congr k.2.2) ((k.gpr (by decide)).trans B.base.regs.s6)
+    ((kept_sig kp).trans B.base.hsig)) fun u ⟨⟨ra, mu⟩, ku⟩ => ?_)
+  exact hc u (B.base.kept (k.trans ku) (by rw [mu]; exact kp)
+    ⟨(ku.gpr (by decide)).trans ((k.gpr (by decide)).trans B.base.regs.s6),
+      (ku.gpr (by decide)).trans ((k.gpr (by decide)).trans B.base.regs.s11), ra,
+      by rw [mu, bd.word (by decide)]; exact B.base.regs.pl, by rw [mu, bd.word (by decide)]; exact B.base.regs.ql⟩)
+    (by rw [arrQ, mu]; exact (keepQ_arr0 B.base.ok kq).trans B.q0)
 
 /-- `compare`'s first block. -/
 abbrev CMP : List Instr := enterQ ++ bufBase .s9 .t2 ++ getP .s10
@@ -689,19 +745,20 @@ theorem cmp_pre {v : VD} {s : State} (B : Base v s) :
     ⟨⟨B2.keepM k3 m3, (q1.keep k2).keep k3, (k3.gpr (by decide)).trans a9, a10, by rw [m3, m2, m1]⟩,
       (k1.trans k2).trans k3⟩
 
-theorem pinsB193 {Φ : VD → State → Prop} (hsem : ∀ v u, Φ v u → SB v u) :
-    Pins (At Φ FB 193) [.s6, .s11, .ra, .a7, .s5, .t0, .s9, .s10] :=
+theorem pinsB147 {Φ : VD → State → Prop} (hsem : ∀ v u, Φ v u → SB v u) :
+    Pins (At Φ FB 147) [.s6, .s11, .ra, .a7, .s5, .t0, .s9, .s10] :=
   pins_at_fix (fun v => fixB v ++ envQ v ++ [(.s9, v.L.Buf), (.s10, BitVec.ofNat 64 v.L.pl)]) (fun _ => rfl)
     fun _ _ h => WP.of_flat (c := .seq ranges (.seq (.block keepMask) (.seq rrQ (.seq qMinus2 (.seq inverse
-      (.seq products (.seq combine (.block CMP)))))))) (by kernel_rfl)
+      (.seq products (.seq combine (.seq (.block [.load .d .ra .s6 hSig]) (.block CMP))))))))) (by kernel_rfl)
       (stC4 (hsem _ _ h) fun _ B _ => (cmp_pre B).mono fun _ ⟨⟨B', iq, a9, a10, _⟩, _⟩ =>
         (B'.fixB.app (fix_envQ iq)).app ⟨a9, a10, trivial⟩)
 
-theorem pinsB199 {Φ : VD → State → Prop} (hsem : ∀ v u, Φ v u → SB v u) :
-    Pins (At Φ FB 199) [.s6, .s11, .ra, .a7, .s5, .t0, .s7, .s8] :=
+theorem pinsB153 {Φ : VD → State → Prop} (hsem : ∀ v u, Φ v u → SB v u) :
+    Pins (At Φ FB 153) [.s6, .s11, .ra, .a7, .s5, .t0, .s7, .s8] :=
   pins_at_fix (fun v => fixB v ++ envQ v ++ [(.s7, v.sig), (.s8, BitVec.ofNat 64 v.L.ql)]) (fun _ => rfl)
     fun v _ h => WP.of_flat (c := .seq ranges (.seq (.block keepMask) (.seq rrQ (.seq qMinus2 (.seq inverse
-      (.seq products (.seq combine (.seq (.block CMP) (.seq ModArith.reduce64 (.block ptrR)))))))))) (by kernel_rfl)
+      (.seq products (.seq combine (.seq (.block [.load .d .ra .s6 hSig]) (.seq (.block CMP)
+      (.seq ModArith.reduce64 (.block ptrR))))))))))) (by kernel_rfl)
       (stC4 (hsem _ _ h) fun _ B q0 => WP.seq ((cmp_pre B).mono fun s₁ ⟨⟨B1, iq, a9, a10, m1⟩, _⟩ => by
         have hL := B1.ok
         have hwq := hL.wq_ge

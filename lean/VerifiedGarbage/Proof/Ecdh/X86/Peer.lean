@@ -43,7 +43,7 @@ theorem ltP_eq (c : Cfg) (a : Nat) :
   rfl
 
 /-- The mask `eax` of `[a] < [MP]`; `edx` changes too. -/
-theorem ltP_ok (c : Cfg) {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {a : Nat}
+theorem ltP_ok (c : Cfg) {s : State} {base : Addr} {size : Nat} (hs : Scr s base size c.dep) {a : Nat}
     (hn : 0 < c.n) (ha : a + 8 * c.n ≤ size) (hm : c.sl MP + 8 * c.n ≤ size) :
     WP isa (.block (Impl.Ecdh.X86.Cfg.ltP c a)) s fun s' =>
       s'.gpr .eax = mask32 (wordsVal s.mem base a c.n < wordsVal s.mem base (c.sl MP) c.n) ∧
@@ -57,7 +57,7 @@ theorem ltP_ok (c : Cfg) {s : State} {base : Addr} {size : Nat} (hs : Scr s base
   simp only [mask32, decide_eq_true_eq]
 
 /-- `checkLtP a`: the flag `&=` the mask of `[a] < [MP]`. -/
-theorem checkLtP_ok (c : Cfg) {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {a : Nat}
+theorem checkLtP_ok (c : Cfg) {s : State} {base : Addr} {size : Nat} (hs : Scr s base size c.dep) {a : Nat}
     (hn : 0 < c.n) (ha : a + 8 * c.n ≤ size) (hm : c.sl MP + 8 * c.n ≤ size) (hf : c.sl FLAG + 4 ≤ size) :
     WP isa (.block (Impl.Ecdh.X86.Cfg.checkLtP c a)) s fun s' =>
       flagW c base s' = flagW c base s &&&
@@ -76,7 +76,7 @@ theorem mask_not (P : Prop) [Decidable P] : mask32 P ^^^ (-1 : BitVec 32) = mask
   by_cases h : P <;> simp only [mask32, h, not_true, not_false_eq_true, ite_true, ite_false] <;> decide
 
 /-- `checkZero a`: the flag `&=` the mask of `[a] = 0`. -/
-theorem checkZero_ok (c : Cfg) {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {a : Nat}
+theorem checkZero_ok (c : Cfg) {s : State} {base : Addr} {size : Nat} (hs : Scr s base size c.dep) {a : Nat}
     (hn : 0 < c.n) (ha : a + 8 * c.n ≤ size) (hf : c.sl FLAG + 4 ≤ size) :
     WP isa (.block (Impl.Ecdh.X86.Cfg.checkZero c a)) s fun s' =>
       flagW c base s' = flagW c base s &&& mask32 (wordsVal s.mem base a c.n = 0) ∧
@@ -111,7 +111,7 @@ theorem lead_iff (b : BitVec 8) : (b.setWidth 32 ^^^ 4 : BitVec 32).toNat < (1 :
   revert b; decide +kernel
 
 /-- `checkLeadAt i`: the flag `&=` the mask of the byte at the key argument `i` points to being `04`. -/
-theorem checkLead_ok (c : Cfg) {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {q32 : BitVec 32}
+theorem checkLead_ok (c : Cfg) {s : State} {base : Addr} {size : Nat} (hs : Scr s base size c.dep) {q32 : BitVec 32}
     {i : Nat} (hq : readSrc s (.mem (Cfg.argOp i)) = some q32) (hin : InRegions (s.rd ++ s.wr) (q32.setWidth 64) 1)
     (hf : c.sl FLAG + 4 ≤ size) :
     WP isa (.block (Impl.Ecdh.X86.Cfg.checkLeadAt c i)) s fun s' =>
@@ -167,14 +167,14 @@ theorem sv_out {base : Addr} {m m' : Mem} {j : Nat} (h : Outside base (c.sl j) (
 /-- The constants, the key's `x` and `y`, and the checks of its first byte,
 `x` and `y`. `hq` reads the key's pointer in any state that changed only the working
 space since `s`. -/
-theorem peer_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base size) {q32 : BitVec 32}
+theorem peer_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base size c.dep) {q32 : BitVec 32}
     {i : Nat} (hq : ∀ t : State, t.gpr .esp = s.gpr .esp → t.rd ++ t.wr = s.rd ++ s.wr →
       Outside base 0 size s.mem t.mem → readSrc t (.mem (Cfg.argOp i)) = some q32)
     (hqfit : q32.toNat + (1 + 2 * c.C.len) ≤ 2 ^ 32)
     (hin : (⟨q32.setWidth 64, 1 + 2 * c.C.len⟩ : Region) ∈ s.rd ++ s.wr)
     (hd : Region.Disjoint ⟨q32.setWidth 64, 1 + 2 * c.C.len⟩ ⟨base, size⟩) (hmp : sv c base s MP = c.C.p) :
     WP isa (.block (Impl.Ecdh.X86.Cfg.peerAt c i)) s fun s' =>
-      Scr s' base size ∧ Keeps [.eax, .ebx, .edx] s s' ∧
+      Scr s' base size c.dep ∧ Keeps [.eax, .ebx, .edx] s s' ∧
       Unch base (slW c [R2P, BP, E, QY] ++ [(c.sl FLAG, 4)]) s.mem s'.mem ∧
       sv c base s' R2P = c.R * c.R % c.C.p ∧ sv c base s' BP = c.mont c.C.b ∧
       sv c base s' E = ofBytes (Spec.Ecdsa.bytesAt s.mem (q32.setWidth 64 + BitVec.ofNat 64 1) c.C.len) ∧

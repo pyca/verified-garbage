@@ -14,7 +14,6 @@ import VerifiedGarbage.Proof.ChaCha20.AArch64.Small.Lit
 import VerifiedGarbage.Proof.ChaCha20.AArch64.Backends
 public import VerifiedGarbage.Proof.ChaCha20.AArch64.Neon4.Chunk
 public import VerifiedGarbage.Proof.ChaCha20.AArch64.Neon4.Finish
-import VerifiedGarbage.Proof.ChaCha20.AArch64.Neon4.Feed
 import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.AddrArith
 

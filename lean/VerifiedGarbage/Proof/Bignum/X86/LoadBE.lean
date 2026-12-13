@@ -1,18 +1,41 @@
 module
 
-public import VerifiedGarbage.Proof.Bignum.X86.ReverseBytes
-public import VerifiedGarbage.Spec.Rsa.Contract
 public import VerifiedGarbage.Impl.Bignum.X86.LoadBE
-import VerifiedGarbage.Proof.Bignum.X86.ReverseEncoding
-import VerifiedGarbage.Proof.Bignum.ByteWords
-import VerifiedGarbage.Proof.Mont.X86.WordOps
-import VerifiedGarbage.Proof.Dsa.Frame
-import VerifiedGarbage.Proof.Bignum.X86.ReverseRegion
-import VerifiedGarbage.Proof.Framework.PlainSimp
+public import VerifiedGarbage.Proof.Bignum.X86.ReverseBytes
 public import VerifiedGarbage.Proof.Framework.Semantics
 public import VerifiedGarbage.Proof.Mont.X86.Words
-import VerifiedGarbage.Proof.Mont.X86.Instr
+public import VerifiedGarbage.Spec.Rsa.Contract
+import VerifiedGarbage.Proof.Bignum.ByteWords
+import VerifiedGarbage.Proof.Bignum.ReverseEncoding
+import VerifiedGarbage.Proof.Bignum.X86.ReverseRegion
+import VerifiedGarbage.Proof.Dsa.Frame
 import VerifiedGarbage.Proof.Framework.AddrArith
+import VerifiedGarbage.Proof.Framework.PlainSimp
+import VerifiedGarbage.Proof.Mont.X86.Instr
+import VerifiedGarbage.Proof.Mont.X86.WordOps
+
+
+/-! # Byte reversal implements RSA's OS2IP -/
+
+@[expose] public section
+
+namespace VG.Proof.Bignum.X86
+open VG VG.X86 VG.Proof.Mont
+
+/-- The complete loop computes the integer of the original big-endian input. -/
+theorem ReverseInv.os2ip {s0 s : State} {src dst : BitVec 32} {n : Nat}
+    (inv : ReverseInv s0 (src + BitVec.ofNat 32 (n - 1)) dst n n s)
+    (srcFit : src.toNat + n ≤ 2 ^ 32) (dstFit : dst.toNat + n ≤ 2 ^ 32) :
+    (s.mem.read (byteAddr dst) n).toNat = Spec.Rsa.os2ip (Spec.Rsa.bytesAt s0.mem (byteAddr src) n) := by
+  apply reversed_read
+  intro j hj
+  have h := inv.copied j hj
+  rw [byteAddr_add (by omega_using [dstFit, hj]), reverse_source_addr src srcFit hj] at h
+  exact h
+
+end VG.Proof.Bignum.X86
+
+end
 
 /-! ### `Bignum.X86.LoadBEArgs`, which this module and modules that import it used -/
 

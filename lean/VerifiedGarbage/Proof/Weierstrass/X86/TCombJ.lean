@@ -51,7 +51,7 @@ theorem stepJ_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {T : Ad
     (hF : TCombFixed K C base size s₀ k T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl))
     {j : Nat} {s : State} (hj : 1 ≤ j) (hjn : j < K.J)
     (hI : TCombJInv K C base size k T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl) s₀ s j)
-    (hsp : SpOk K.stepJ 20) :
+    (hsp : SpOk K.stepJ (20 + Mont.mulDepth K.F)) :
     WP isa K.stepJ s fun s' =>
       TCombJInv K C base size k T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl) s₀ s' (j + 1) ∧
         s'.zf = some (decide (j + 1 = K.J)) := by
@@ -119,7 +119,7 @@ theorem stepJ_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {T : Ad
     · exact E₃.lt _ (by simp)
     · exact E₃.lt _ (by simp)
     · exact E₃.lt _ (by simp)
-  obtain I₃ : Inv K.M base size C.p (· ∈ combSlots K.toComb) (rcbR K.S K.A K.E) (tmv C K.M.n base s₃) s₃ :=
+  obtain I₃ : Inv K.M base size C.p (· ∈ combSlots K.toComb) (rcbR K.S K.A K.E) (tmv C K.M.n base s₃) s₃ (Mont.mulDepth K.F) :=
     ⟨E₃.scr, hM₃, hSl, hlt₃, fun _ _ => rfl⟩
   obtain hSl' : ∀ x ∈ rcbW K.S K.D ++ rcbR K.S K.A K.E, x ∈ combSlots K.toComb := by
     intro x hx
@@ -368,9 +368,9 @@ open Spec.Weierstrass
 theorem firstJ_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {T : Addr}
     {tbl : List (List (Nat × Nat))} (hL : TCombLay K size) (hC : Law C)
     (hG : onCurve C (G C) = true) (hV : TCombVals K C tbl) (hpn : C.p < 2 ^ (64 * K.M.n))
-    (hb1 : 1 ≤ K.bits) {s : State} (hs : Scr s base size) (hM : ModOkW K.M size C.p s.mem base)
+    (hb1 : 1 ≤ K.bits) {s : State} (hs : Scr s base size (Mont.mulDepth K.F)) (hM : ModOkW K.M size C.p s.mem base)
     (hF : TCombFixed K C base size s k T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl))
-    (hsp : SpOk K.first 20) :
+    (hsp : SpOk K.first (20 + Mont.mulDepth K.F)) :
     WP isa K.first s fun s' =>
       TCombJInv K C base size k T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl) s s' 1 := by
   have hn := hs.nowrap
@@ -527,9 +527,9 @@ theorem tcombJ_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {T : A
     {tbl : List (List (Nat × Nat))} (hL : TCombLay K size) (hC : Law C) (hM3 : AM3 C)
     (hG : onCurve C (G C) = true) (hV : TCombVals K C tbl) (hpn : C.p < 2 ^ (64 * K.M.n))
     (hb1 : 1 ≤ K.bits) {kmax : Nat} (hB : BoothOk C K.w K.J kmax) (hk : k < kmax) {s : State}
-    (hs : Scr s base size) (hM : ModOkW K.M size C.p s.mem base)
+    (hs : Scr s base size (Mont.mulDepth K.F)) (hM : ModOkW K.M size C.p s.mem base)
     (hF : TCombFixed K C base size s k T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl))
-    (hsp : SpOk K.combJ 20) :
+    (hsp : SpOk K.combJ (20 + Mont.mulDepth K.F)) :
     WP isa K.combJ s fun s' => KeepRegs (powClob) s s' ∧ Unch base (tcombW K) s.mem s'.mem ∧
       ModOkW K.M size C.p s'.mem base ∧
       (∀ x ∈ [K.A.x, K.A.y, K.A.z], wordsVal s'.mem base x K.M.n < C.p) ∧
@@ -548,7 +548,7 @@ theorem tcombJ_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {T : A
   obtain hle : ∀ x, x ∈ combSlots K.toComb → x + 8 * K.M.n ≤ size := fun x hx => hL.comb.lay.le x hx
   obtain hp0 : 0 < C.p := Nat.lt_of_le_of_lt (Nat.zero_le _) hV.one_lt
   obtain hNZ : NeZero C.p := ⟨by omega_arith⟩
-  obtain hspS : SpOk K.stepJ 20 := ⟨NoSp.loop hsp.right.left.1, hsp.right.left.2⟩
+  obtain hspS : SpOk K.stepJ (20 + Mont.mulDepth K.F) := ⟨NoSp.loop hsp.right.left.1, hsp.right.left.2⟩
   unfold TCombCfg.combJ
   refine WP.seq (WP.mono (firstJ_ok hL hC hG hV hpn hb1 hs hM hF hsp.left) fun s₁ I₁ => ?_)
   refine WP.seq (WP.mono (countLoop_ok (Q := fun s' =>
@@ -600,7 +600,7 @@ theorem tcombJ_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {T : A
     intro x hx
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
     rcases hx with rfl | rfl | rfl <;> tcomb_mem
-  obtain I₃ : Inv K.M base size C.p (· ∈ combSlots K.toComb) [K.A.x, K.A.y, K.A.z] (tmv C K.M.n base s₃) s₃ :=
+  obtain I₃ : Inv K.M base size C.p (· ∈ combSlots K.toComb) [K.A.x, K.A.y, K.A.z] (tmv C K.M.n base s₃) s₃ (Mont.mulDepth K.F) :=
     ⟨hs₃, hM₃, hSlA, hlt₃, fun _ _ => rfl⟩
   obtain hS : ∀ op ∈ K.outOps, ∀ x ∈ op.out :: op.ins, x ∈ combSlots K.toComb := by
     intro op hop x hx

@@ -2848,9 +2848,9 @@ vg_ecdh_p384_avx2:
 	xor r11d, r11d
 	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	sub rsp, 8
-	mov QWORD PTR [rsp], r11
-	add rsp, 8
+	sub rsp, 16
+	movdqu XMMWORD PTR [rsp], xmm0
+	add rsp, 16
 	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx

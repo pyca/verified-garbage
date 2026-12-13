@@ -20,7 +20,6 @@ import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.MlKem.AArch64.Shared
 import VerifiedGarbage.Proof.MlKem.AArch64.Lay
 import VerifiedGarbage.Proof.Sha3.AArch64.Neon.X2Lit
-import VerifiedGarbage.Proof.MlKem.AArch64.Paired.Memory
 public import VerifiedGarbage.Proof.MlKem.AArch64.Paired.NextBlock
 public import VerifiedGarbage.Proof.MlKem.AArch64.Paired.Continue
 import VerifiedGarbage.Proof.MlKem.AArch64.Paired.Output
@@ -36,7 +35,6 @@ meta import VerifiedGarbage.Proof.Framework.Offset
 meta import VerifiedGarbage.Proof.MlKem.AArch64.Shared
 meta import VerifiedGarbage.Proof.MlKem.AArch64.Lay
 meta import VerifiedGarbage.Proof.Sha3.AArch64.Neon.X2Lit
-meta import VerifiedGarbage.Proof.MlKem.AArch64.Paired.Memory
 meta import VerifiedGarbage.Proof.MlKem.AArch64.Paired.NextBlock
 meta import VerifiedGarbage.Proof.MlKem.AArch64.Paired.Continue
 meta import VerifiedGarbage.Proof.MlKem.AArch64.Paired.Output

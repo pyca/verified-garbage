@@ -5,6 +5,7 @@ public import VerifiedGarbage.Proof.Ecdsa.X86_64.CombGeneral
 import VerifiedGarbage.Proof.Ecdsa.X86_64.CombLays
 public import VerifiedGarbage.Proof.BrainpoolP320r1.HComb2
 public import VerifiedGarbage.Proof.Ecdsa.X86_64.CombTop
+public import VerifiedGarbage.Proof.Ecdsa.X86_64.CombTopL
 public import VerifiedGarbage.Proof.Framework.ConstMem
 import VerifiedGarbage.Proof.Weierstrass.TCombWords
 import VerifiedGarbage.Proof.BrainpoolP320r1.Point
@@ -244,12 +245,19 @@ theorem brainpoolp320r1S_htop (hL : Law Spec.BrainpoolP320r1.curve) :
   npr := Proof.BrainpoolP320r1.n_prime
   safe := brainpoolp320r1S_safe
 
+/-- The comb's code between the save of `rsi` in `xmm8` and its restore writes no `xmm8`. -/
+theorem brainpoolp320r1S_x8 : keepsXCode .xmm8 (.seq (.loop ((brainpoolp320r1S.combCfgGT brainpoolp320r1Comb 2).roundHJL
+    ((brainpoolp320r1S.combCfgGT brainpoolp320r1Comb 2).topCfg 2 4 brainpoolp320r1Top.1) 2).inline .ae)
+    (.seq (fprogB (brainpoolp320r1S.combCfgGT brainpoolp320r1Comb 2).cold (brainpoolp320r1S.combCfgGT brainpoolp320r1Comb 2).outOpsZ).inline
+      (.block ((brainpoolp320r1S.combCfgGT brainpoolp320r1Comb 2).outFix ++ ([.movqR .rsi .xmm8] : List Instr))))) = true := by
+  lit_decide
+
 /-- `[k]G` from slot `src` by the comb with a top comb. -/
 theorem brainpoolp320r1S_src (hI : InvSounds) (hL : Law Spec.BrainpoolP320r1.curve) {src : Nat} (hsrc : src < 45)
     (hsT : src ≠ TMP) :
     GMulSrc brainpoolp320r1S (.seq (brainpoolp320r1S.hPrepT brainpoolp320r1Comb 2 4 (brainpoolp320r1S.sl src))
-      (brainpoolp320r1S.gMulGT brainpoolp320r1Comb 2 4 brainpoolp320r1Top.1)) src :=
-  gMulHT_src (brainpoolp320r1S_ok hI) hL (brainpoolp320r1S_htop hL) rfl rfl hsrc hsT
+      (brainpoolp320r1S.gMulGTL brainpoolp320r1Comb 2 4 brainpoolp320r1Top.1)) src :=
+  gMulHTL_src (brainpoolp320r1S_ok hI) hL (brainpoolp320r1S_htop hL) rfl rfl brainpoolp320r1S_x8 hsrc hsT
 
 theorem pre_of {s : State} (h : signX86_64.pre s) : Pre brainpoolp320r1S s := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, -, -, h12, h13, held, fit⟩ := h
@@ -267,7 +275,7 @@ theorem sign_inlineOk : signBrainpoolP320r1.InlineOkN 2 = true := by lit_decide
 the code the proofs run. -/
 private theorem sign_inlineAll : signBrainpoolP320r1.joinCalls.inlineAll =
     (brainpoolp320r1S.signGW (.seq (brainpoolp320r1S.hPrepT brainpoolp320r1Comb 2 4 (brainpoolp320r1S.sl K))
-      (brainpoolp320r1S.gMulGT brainpoolp320r1Comb 2 4 brainpoolp320r1Top.1))).inline := by kernel_rfl
+      (brainpoolp320r1S.gMulGTL brainpoolp320r1Comb 2 4 brainpoolp320r1Top.1))).inline := by kernel_rfl
 
 theorem sign_x86 (hL : Law Spec.BrainpoolP320r1.curve)
     (hI : InvSounds) (s : State)

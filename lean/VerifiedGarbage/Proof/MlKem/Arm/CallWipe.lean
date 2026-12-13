@@ -22,8 +22,6 @@ public import VerifiedGarbage.Proof.MlKem.Arm.HashCT
 meta import VerifiedGarbage.Proof.MlKem.Arm.Encaps
 import VerifiedGarbage.Proof.MlKem.Arm.EncryptCT
 meta import VerifiedGarbage.Proof.MlKem.Arm.EncryptCT
-import VerifiedGarbage.Proof.MlKem.Arm.RowCT
-meta import VerifiedGarbage.Proof.MlKem.Arm.RowCT
 import VerifiedGarbage.Proof.MlKem.Arm.SampleCT
 meta import VerifiedGarbage.Proof.MlKem.Arm.SampleCT
 import VerifiedGarbage.Proof.Framework.AddrArith

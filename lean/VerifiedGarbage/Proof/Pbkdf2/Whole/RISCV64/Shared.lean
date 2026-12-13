@@ -108,6 +108,9 @@ structure FnsOK (F : Fns) where
   /-- The frames are within what `alloc` reaches. -/
   itB : F.itB < 2048
   frB : F.frB < 2048
+  /-- The state and the digest are whole words, which the frame copies. -/
+  S4 : F.H.S % 4 = 0 := by decide
+  D4 : F.H.D % 4 = 0 := by decide
 
 /-! ## The arguments and the regions -/
 
@@ -998,23 +1001,29 @@ theorem Inv.keep {k : Nat} {s s' : State} (h : Inv hF s₀ k s) (hrd : s'.rd = s
         obtain e2 : ol s₀ < 2 ^ 64 := (s₀.gpr .a6).isLt
         show dn s₀ (F := F) k ≤ 2 ^ 64; omega_using [e1, e2]) hi
 
-/-- `n` bytes copied from offset `a` of the inner frame to offset `b`, where a
-block writes. -/
+/-- `n` bytes, whole words, copied from offset `a` of the inner frame to
+offset `b`, both word-aligned, where a block writes. -/
 theorem copy_ok {k : Nat} {s : State} (h : Inv hF s₀ k s) {a b n : Nat} (hab : a + n ≤ b ∨ b + n ≤ a)
-    (ha : a + n ≤ F.frB) (hbo : F.stWO ≤ b) (hb : b + n ≤ F.frB) {rest : List Instr} {Q : State → Prop}
+    (ha : a + n ≤ F.frB) (hbo : F.stWO ≤ b) (hb : b + n ≤ F.frB) (ha4 : a % 4 = 0) (hb4 : b % 4 = 0)
+    (hn4 : n % 4 = 0) {rest : List Instr} {Q : State → Prop}
     (hk : ∀ t, Inv hF s₀ k t → (∀ r, r ≠ .t1 → t.gpr r = s.gpr r) →
       t.mem = writeBytes s.mem (sA s₀ b) (bytesAt s.mem (sA s₀ a) n) → WP isa (.block rest) t Q) :
-    WP isa (.block (It.cp .s1 .s1 a b n ++ rest)) s Q := by
+    WP isa (.block (It.cpW .s1 .s1 a b (n / 4) ++ rest)) s Q := by
   obtain hz := sizes hF; have hfr := hz.frB
+  obtain hn : 4 * (n / 4) = n := by omega_using [hn4]
   obtain e : ∀ o j, s.gpr .s1 + BitVec.ofNat 64 o + BitVec.ofNat 64 j = sA s₀ (o + j) := fun o j => by
     rw [h.kr.s1, sA_add]
-  refine VG.Proof.Pbkdf2.RISCV64.cp_ok (src := .s1) (dst := .s1) (by decide) (by decide) a b n (by omega_using [ha, hfr])
-    (by omega_using [hb, hfr]) rest s Q
-    (fun j hj => by rw [e]; exact in_fr' hp h.kr.wr (by omega_using [ha, hj]) (by omega_using [hfr]))
-    (fun j hj => by rw [e]; exact in_fr hp h.kr.wr (by omega_using [hb, hj]) (by omega_using [hfr]))
-    (by rw [h.kr.s1]; exact Offset.sep _ hab (by have := hp.top; omega_using [ha, hfr]) (by have := hp.top; omega_using [hb, hfr]))
+  obtain al : ∀ o, o < 2048 → o % 4 = 0 → (s.gpr .s1 + BitVec.ofNat 64 o).toNat % 4 = 0 := fun o ho h4 => by
+    have := hp.al
+    rw [h.kr.s1, BitVec.toNat_add, BitVec.toNat_ofNat]; omega_using [ho, h4, this]
+  refine VG.Proof.Pbkdf2.RISCV64.cpW_ok (src := .s1) (dst := .s1) (by decide) (by decide) a b (n / 4)
+    (by omega_using [ha, hfr, hn]) (by omega_using [hb, hfr, hn]) rest s Q (al a (by omega_using [ha, hfr]) ha4)
+    (al b (by omega_using [hb, hfr]) hb4)
+    (fun j hj => by rw [e]; exact in_fr' hp h.kr.wr (by omega_using [ha, hj, hn]) (by omega_using [hfr]))
+    (fun j hj => by rw [e]; exact in_fr hp h.kr.wr (by omega_using [hb, hj, hn]) (by omega_using [hfr]))
+    (by rw [hn, h.kr.s1]; exact Offset.sep _ hab (by have := hp.top; omega_using [ha, hfr]) (by have := hp.top; omega_using [hb, hfr]))
     fun t g rd wr sp m => ?_
-  rw [h.kr.s1] at m
+  rw [h.kr.s1, hn] at m
   refine hk t (h.keep hp rd wr sp (fun r hr => g r (by revert r; decide)) (rs := [sR s₀ b n]) ?_
     (fun r hr => by simp only [List.mem_singleton] at hr; subst hr; exact .inl ⟨b, n, rfl, hbo, hb⟩)) g m
   rw [m]
@@ -1028,8 +1037,9 @@ theorem b1_ok {k : Nat} {s : State} (h : Inv hF s₀ k s) :
       t.gpr .a1 = BitVec.ofNat 64 F.H.B ∧ t.gpr .a2 = salt s₀ ∧ t.gpr .a3 = s₀.gpr .a3 := by
   obtain hz := sizes hF; have hl := layout (F := F); have hfr := hz.frB
   unfold Fns.saltArgs
+  have h4 := hF.S4
   refine copy_ok hp h (a := Fns.st0O) (b := F.stWO) (n := F.H.S) (by omega_using [hl]) (by omega_using [hl]) (Nat.le_refl _)
-    (by omega_using [hl]) fun t ht g m => ?_
+    (by omega_using [hl]) (by omega_using [hl]) (by omega_using [hl, h4]) h4 fun t ht g m => ?_
   refine wp_addi (by omega_using [hl, hfr]) fun s₁ u₁ => wp_li (by rcases hz.B with h | h <;> rw [h] <;> decide) fun s₂ u₂ =>
     wp_mv fun s₃ u₃ => wp_mv fun s₄ u₄ => WP.block_nil ?_
   obtain mm : s₄.mem = t.mem := by rw [u₄.mem, u₃.mem, u₂.mem, u₁.mem]
@@ -1351,8 +1361,9 @@ theorem b7_ok {k : Nat} {s : State} (h : Inv hF s₀ k s) :
       t.gpr .a3 = sA s₀ F.tO ∧ t.gpr .a4 = sA s₀ F.frB := by
   obtain hz := sizes hF; have hl := layout (F := F); have hfr := hz.frB; have hD := hz.D
   unfold Fns.iterArgs
+  have h4 := hF.S4; have h4' := hF.D4
   refine copy_ok hp h (a := F.uO) (b := F.tO) (n := F.H.D) (by omega_using [hl]) (by omega_using [hl]) (by omega_using [hl]) (by omega_using [hl])
-    fun t ht g m => ?_
+    (by omega_using [hl, h4]) (by omega_using [hl, h4, h4']) h4' fun t ht g m => ?_
   refine wp_addi (by simp only [Fns.st0O]; omega_using []) fun s₁ u₁ => wp_addi (by omega_using [hl, hfr]) fun s₂ u₂ =>
     wp_subi (imm := 1) (by decide) fun s₃ u₃ => wp_addi (by omega_using [hl, hfr]) fun s₄ u₄ => wp_addi hfr fun s₅ u₅ =>
     WP.block_nil ?_

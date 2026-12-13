@@ -109,6 +109,8 @@ structure NafEntryChecks (K : WinCfg) (F : Impl.Weierstrass.Mont.Modulus) : Prop
   sign : RegCT [.ebx] (.block [.alu .cmp .ebx (.imm 128)])
   abs : RegCT [.ebx] (.block [.mov .eax (.imm 256),.alu .sub .eax (.reg .ebx),.mov .ebx (.reg .eax)])
   neg : ScratchCT (opCode F (.sub K.E.y K.zero K.E.y))
+  /-- The multiplication's calls use no stack beyond their 20 bytes. -/
+  dep0 : Mont.mulDepth F = 0
 
 theorem nafSigned_relCT {counter : BitVec 32} {F : Impl.Weierstrass.Mont.Modulus}
     {K : WinCfg} {base : Addr} {size m wk : Nat} [NeZero m]
@@ -162,7 +164,7 @@ theorem nafSigned_relCT {counter : BitVec 32} {F : Impl.Weierstrass.Mont.Modulus
         (fun s t => ∃ E'',FieldPair K.M base size m Sl (jacCoords K.E++V) E'' counter s t) := by
       have op := fieldProgram_relCT (counter:=counter) (base:=base) hc.neg
         (fun s (hi : Inv K.M base size m Sl (jacCoords K.E++V) E' s) =>
-          WP.mono (fop_ok hL hW hm hi (op:=.sub K.E.y K.zero K.E.y) (by
+          WP.mono (fop_ok hL hW hm (hi.depth hc.dep0.symm) (op:=.sub K.E.y K.zero K.E.y) (by
             intro x hx
             simp only [FOp.out,FOp.ins,List.mem_cons,List.not_mem_nil,or_false] at hx
             rcases hx with rfl|rfl|rfl
@@ -170,7 +172,7 @@ theorem nafSigned_relCT {counter : BitVec 32} {F : Impl.Weierstrass.Mont.Modulus
             · exact hi.sl _ (List.mem_append_right _ hZero)
             · exact hD _ (by simp [jacCoords])) (by
               simp [FOp.ins,jacCoords,hZero])) (fun t ⟨kt,it⟩ =>
-                ⟨⟨kt.gpr,kt.rd,kt.wr⟩,it.sub (fun _ hx => List.mem_cons_of_mem _ hx)⟩))
+                ⟨⟨kt.gpr,kt.rd,kt.wr⟩,(it.depth hc.dep0).sub (fun _ hx => List.mem_cons_of_mem _ hx)⟩))
       exact op.mono (fun _ _ hp => hp) (fun _ _ hp => ⟨_,hp⟩)
     intro s t ts tt u v ⟨⟨hp,ps,pt⟩,he⟩ es et
     have hb := of_decide_eq_false (Option.some.inj (ps.1.symm.trans he))
@@ -312,8 +314,10 @@ theorem nafDigit_relCT {F : Impl.Weierstrass.Mont.Modulus}
     exact nafDigit_fields_relCT hL hJ hW hm hOne hj hc _ _ _ _ _ _
       ⟨h,cs.stable.bits j hj,ct.stable.bits j hj⟩ es et
   exact raw.wp (fun s t ⟨⟨_,h⟩,cs,ct⟩ =>
-    ⟨WP.mono (nafDigit_ok hL hJ hW hBitsWk hm hC ha hOne hj hP cs h.count₁) (fun _ h => h.2),
-     WP.mono (nafDigit_ok hL hJ hW hBitsWk hm hC ha hOne hj hP ct h.count₂) (fun _ h => h.2)⟩)
+    ⟨WP.mono (nafDigit_ok hL hJ hW hBitsWk hm hC ha hOne hj hP (cs.depth hc.add.dep0.symm) h.count₁)
+      (fun _ h => h.2.depth hc.add.dep0),
+     WP.mono (nafDigit_ok hL hJ hW hBitsWk hm hC ha hOne hj hP (ct.depth hc.add.dep0.symm) h.count₂)
+      (fun _ h => h.2.depth hc.add.dep0)⟩)
 
 theorem nafDoubleCore_relCT {counter : BitVec 32} {F : Impl.Weierstrass.Mont.Modulus}
     {K : WinCfg} {C : Curve} {base : Addr} {size wk e : Nat} {P : Point C} {β : Nat → BitVec 8}
@@ -321,16 +325,16 @@ theorem nafDoubleCore_relCT {counter : BitVec 32} {F : Impl.Weierstrass.Mont.Mod
     (hBitsWk : K.bits+260≤wk) (hm : UnitMod C.p (2^(64*K.M.n)))
     (hC : Law C) (ha : AM3 C) (hP : onCurve C P=true)
     (hd : ScratchCT (fprog F (dblJMul K.S K.R K.D)))
-    (hcp : ScratchCT (.block (copyPt K.M.n K.R K.D))) :
+    (hcp : ScratchCT (.block (copyPt K.M.n K.R K.D))) (h0 : Mont.mulDepth F = 0) :
     RelCT isa (NafRunPair K C base size P β e counter)
       (.seq (fprog F (dblJMul K.S K.R K.D)) (.block (copyPt 4 K.R K.D)))
       (NafRunPair K C base size P β (2*e) counter) := by
   have raw := (RelCT.exists_ (fun E => nafDouble_relCT (E:=E) (counter:=counter)
-    (base:=base) hL hW hm hd hcp)).mono
+    (base:=base) hL hW hm hd hcp h0)).mono
     (P':=NafRunPair K C base size P β e counter) (fun _ _ h => h.1) (fun _ _ h => h)
   exact raw.wp (fun _ _ ⟨_,cs,ct⟩ =>
-    ⟨WP.mono (nafDoubleCore_ok hL hW hBitsWk hJ hm hC ha hP cs) (fun _ h => h.2),
-     WP.mono (nafDoubleCore_ok hL hW hBitsWk hJ hm hC ha hP ct) (fun _ h => h.2)⟩)
+    ⟨WP.mono (nafDoubleCore_ok hL hW hBitsWk hJ hm hC ha hP (cs.depth h0.symm)) (fun _ h => h.2.depth h0),
+     WP.mono (nafDoubleCore_ok hL hW hBitsWk hJ hm hC ha hP (ct.depth h0.symm)) (fun _ h => h.2.depth h0)⟩)
 
 end VG.Proof.Weierstrass.X86
 
@@ -403,7 +407,7 @@ theorem nafStep_relCT {F : Impl.Weierstrass.Mont.Modulus}
   rw [Naf.windowStep]
   apply RelCT.seq (dec.mono (fun _ _ h => h) (fun _ _ h => h.1))
   apply RelCT.assoc
-  apply RelCT.seq (nafDoubleCore_relCT hL hJ hW hBitsWk hm hC ha hP hc.double hc.digit.copy)
+  apply RelCT.seq (nafDoubleCore_relCT hL hJ hW hBitsWk hm hC ha hP hc.double hc.digit.copy hc.digit.add.dep0)
   apply RelCT.seq (nafDigit_relCT hL hJ hW hBitsWk hm hC ha hOne (by omega_arith) hP hc.digit)
   exact nafRun_keeps_relCT (ws:=[]) (by simp) hc.test (fun _ ct =>
     wp_testCounter (by omega_arith) ct (fun _ ft zt => WP.block_nil
@@ -528,15 +532,16 @@ theorem nafWindow_relCT {counter : BitVec 32} {F : Impl.Weierstrass.Mont.Modulus
     RelCT isa (fun s t => FieldPair K.M base size C.p (·∈nafSlots K) (winRo K) E counter s t ∧
       NafInput K C base P k s ∧ NafInput K C base P k t)
       (Naf.window K F) (NafRunPair K C base size P (Naf5.byte k) k 0) := by
+  obtain h0 := hc.step.digit.add.dep0
   have raw := (nafWindow_init_fields_relCT (base:=base) (E:=E) (counter:=counter) hL hJ hW hm hOne hc).mono
     (P':=fun (s t : State) => FieldPair K.M base size C.p (·∈nafSlots K) (winRo K) E counter s t ∧
       NafInput K C base P k s ∧ NafInput K C base P k t)
     (fun _ _ h => h.1) (fun _ _ h => h)
   have init := raw.wp (fun _ _ ⟨h,ps,pt⟩ =>
-    ⟨WP.mono (nafWindow_init_ok hL hJ hW hBitsWk hm hC ha hOne hP h.left.to_tmv ps.point ps.zero ps.bits)
-        (fun _ h => h.2.2.1),
-     WP.mono (nafWindow_init_ok hL hJ hW hBitsWk hm hC ha hOne hP h.right.to_tmv pt.point pt.zero pt.bits)
-        (fun _ h => h.2.2.1)⟩)
+    ⟨WP.mono (nafWindow_init_ok hL hJ hW hBitsWk hm hC ha hOne hP (h.left.to_tmv.depth h0.symm) ps.point ps.zero
+        ps.bits) (fun _ h => h.2.2.1.depth h0),
+     WP.mono (nafWindow_init_ok hL hJ hW hBitsWk hm hC ha hOne hP (h.right.to_tmv.depth h0.symm) pt.point pt.zero
+        pt.bits) (fun _ h => h.2.2.1.depth h0)⟩)
   unfold Naf.window
   apply RelCT.assoc
   exact init.seq (nafRun_relCT hL hJ hW hBitsWk hm hC ha hOne hk hP hc.step)
@@ -623,7 +628,7 @@ theorem nafRunFinish_ct : ScratchCT nafRunFinish :=
 
 theorem nafWindow_checks : NafWindowChecks nafK p256Comb.SP :=
   ⟨nafTable_checks,
-    ⟨⟨nafRunRead_ct,⟨nafRunLookup_ct,nafRunSign_ct,nafRunAbs_ct,nafRunNeg_ct⟩,
+    ⟨⟨nafRunRead_ct,⟨nafRunLookup_ct,nafRunSign_ct,nafRunAbs_ct,nafRunNeg_ct,by decide⟩,
       nafDigitAdd_checks,nafRunCopy_ct⟩,nafRunDouble_ct,nafRunDec_ct,nafRunTest_ct⟩,
     nafRunInfinity_ct,nafRunInitCounter_ct,nafRunFinish_ct⟩
 

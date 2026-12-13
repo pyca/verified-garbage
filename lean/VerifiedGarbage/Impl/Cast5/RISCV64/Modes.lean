@@ -1,6 +1,6 @@
 module
 
-public import VerifiedGarbage.Impl.Modes.RISCV64.Seq
+public import VerifiedGarbage.Impl.Modes.RISCV64.Shared
 public import VerifiedGarbage.Impl.Modes.CbcChained
 public import VerifiedGarbage.Impl.Cast5.RISCV64
 
@@ -18,7 +18,10 @@ block function writes `s0`–`s10`, among them the mode's `s1`–`s4`, but not
 `ra` meanwhile, rather than in memory, so they stay public, and restores
 them all after. Each block, it forms the buffer's address, the table's
 (`lla`) and the count of rounds in the registers the block function reads
-them from. 16 slots in all.
+them from. 16 slots. `dirCore` sets the count of rounds and calls the
+rest as an internal function, one for each direction
+(`Modes.RISCV64.sharedCall`, `Impl/Modes/RISCV64/Shared.lean`), which every
+mode calls: two slots more, which keep the mode's return address.
 
 The functions take the number of rounds as their second argument, which the
 modes' code does not: `modeFn m` moves `rounds` to `t0` and the others down
@@ -54,14 +57,39 @@ def modeCrypt (up : Bool) (n : Nat) : Prog isa :=
       (.block (([mov .s1 .a3, mov .s2 .a4, mov .s3 .s11, mov .s4 .ra] : List Instr) ++
         modeSaved.map (fun (r, d) => .load .d r sb d))))
 
-/-- CAST5's core for the modes, encrypting (`up`) or decrypting with `n` rounds. -/
-def dirCore (up : Bool) (n : Nat) : Modes.RISCV64.Core where
+/-- CAST5's core for the modes, encrypting (`up`) or decrypting with `n`
+rounds, inlined. -/
+def inlineCore (up : Bool) (n : Nat) : Modes.RISCV64.Core where
   prepare := .block []
   crypt := modeCrypt up n
   total := 16
   buf := bufSlot
   G := 1
   bw := 2
+
+/-- `modeCrypt up n` but the count of rounds, which `dirCore`'s caller sets:
+the code of `vg_cast5_modes_crypt_encrypt` and `vg_cast5_modes_crypt_decrypt`. -/
+def modeCryptBody (up : Bool) : Prog isa :=
+  .seq (.block (modeSaved.map (fun (r, d) => .store .d r sb d) ++
+      ([.addi dat sb (8 * bufSlot), mov .a3 .s1, mov .a4 .s2, mov .s11 .s3, mov .ra .s4, .lla tbl s1234Sym] :
+        List Instr)))
+    (.seq (crypt up dat)
+      (.block (([mov .s1 .a3, mov .s2 .a4, mov .s3 .s11, mov .s4 .ra] : List Instr) ++
+        modeSaved.map (fun (r, d) => .load .d r sb d))))
+
+/-- The name of the shared block function of the direction `up`. -/
+def cryptName (up : Bool) : String :=
+  "vg_cast5_modes_crypt_" ++ (if up then "encrypt" else "decrypt")
+
+/-- CAST5's core for the modes, as calls: the count of rounds into `rnd`, then
+a call of one internal function for each direction (`modeCryptBody`), which
+every mode and both of its loops call, the mode's return address saved in
+slot 16 around it (`Modes.RISCV64.sharedCall`). Two slots more than
+`inlineCore`'s, the second keeping the frame 16-byte aligned. -/
+def dirCore (up : Bool) (n : Nat) : Modes.RISCV64.Core :=
+  { inlineCore up n with
+    crypt := .seq (.block [.li rnd n]) (Modes.RISCV64.sharedCall (cryptName up) (modeCryptBody up) 16)
+    total := 18 }
 
 /-- `f(schedule = a0, rounds = a1, iv = a2, data = a3, n = a4)`: the mode
 `m 12` or `m 16`, as `rounds` says, with the arguments in the modes'

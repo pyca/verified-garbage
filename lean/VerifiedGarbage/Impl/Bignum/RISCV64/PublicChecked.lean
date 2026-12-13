@@ -156,6 +156,10 @@ without slowing its verifications. -/
 def montOpC (o a b : Nat) : Prog isa :=
   .seq (.block (base .a2 o ++ base .a3 a ++ base .a4 b ++ base .a5 2 ++ base .a6 3)) tailCall
 
+/-- `montOpC`, then `ra := a7`: for code that keeps a copy of array 0's base
+in `ra`, which the call writes. -/
+def montOpCR (o a b : Nat) : Prog isa := .seq (montOpC o a b) (.block [.addi .ra .a7 0])
+
 /-- 1 in array 7. -/
 def one : Prog isa :=
   .seq (.block (base .t3 7)) (.seq Precompute.zeroWords

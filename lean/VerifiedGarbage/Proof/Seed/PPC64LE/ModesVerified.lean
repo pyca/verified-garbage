@@ -1,46 +1,176 @@
 module
 
-public import VerifiedGarbage.Proof.Seed.PPC64LE.ModesConstantTime
+public import VerifiedGarbage.Impl.Modes.Ops
+public import VerifiedGarbage.Impl.Seed.PPC64LE.Modes
+public import VerifiedGarbage.Proof.Framework.Block
+public import VerifiedGarbage.Proof.Framework.Contract
+public import VerifiedGarbage.Proof.Framework.Covers
+public import VerifiedGarbage.Proof.Framework.PPC64LE.Call
+public import VerifiedGarbage.Proof.Framework.PPC64LE.RegUpd
+public import VerifiedGarbage.Proof.Framework.PPC64LE.SlotTaint
+public import VerifiedGarbage.Proof.Framework.PPC64LE.VectorBytes
+public import VerifiedGarbage.Proof.Framework.PowLit
+public import VerifiedGarbage.Proof.Modes.PPC64LE.Core
+public import VerifiedGarbage.Proof.Modes.PPC64LE.Seq
+public import VerifiedGarbage.Proof.Modes.PPC64LE.Wide
 public import VerifiedGarbage.Proof.Seed.CbcScratch
 public import VerifiedGarbage.Proof.Seed.FbScratch
-import VerifiedGarbage.Proof.Modes.PPC64LE.Modes
-public import VerifiedGarbage.Proof.Modes.PPC64LE.Wide
-public import VerifiedGarbage.Proof.Modes.PPC64LE.Seq
-import VerifiedGarbage.Proof.Modes.Steps
-import VerifiedGarbage.Proof.Framework.Contract
-import VerifiedGarbage.Proof.Seed.PPC64LE.ModesLit
-meta import VerifiedGarbage.Proof.Seed.PPC64LE.ModesLit
-public import VerifiedGarbage.Impl.Modes.Ops
-public import VerifiedGarbage.Proof.Framework.PowLit
+public import VerifiedGarbage.Proof.Seed.G
+public import VerifiedGarbage.Proof.Seed.ModeBytes
+public import VerifiedGarbage.Proof.Seed.PPC64LE.SerialSbox
+public import VerifiedGarbage.Proof.Seed.PPC64LE.Verified
+public import VerifiedGarbage.Proof.Seed.Rounds
 public import VerifiedGarbage.Spec.Cfb
 public import VerifiedGarbage.Spec.Ofb
-public import VerifiedGarbage.Proof.Seed.PPC64LE.SerialSbox
-public import VerifiedGarbage.Proof.Framework.Block
-public import VerifiedGarbage.Proof.Framework.PPC64LE.VectorBytes
 public import VerifiedGarbage.TCB.PPC64LE.Isa
-public import VerifiedGarbage.Proof.Seed.G
-public import VerifiedGarbage.Proof.Seed.Rounds
-import VerifiedGarbage.Proof.Framework.PPC64LE.Exec
-public import VerifiedGarbage.Proof.Framework.PPC64LE.RegUpd
-import VerifiedGarbage.Proof.Framework.PPC64LE.CallOf
-import VerifiedGarbage.Proof.Framework.PPC64LE.Vector
 import VerifiedGarbage.Proof.Aes.Vector
-import VerifiedGarbage.Proof.Framework.Interleave
-public import VerifiedGarbage.Proof.Modes.PPC64LE.Core
-import VerifiedGarbage.Proof.Seed.Memory
-import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.Bswap
-public import VerifiedGarbage.Impl.Seed.PPC64LE.Modes
-public import VerifiedGarbage.Proof.Seed.ModeBytes
-public import VerifiedGarbage.Proof.Seed.PPC64LE.Verified
-public import VerifiedGarbage.Proof.Framework.PPC64LE.Call
-public import VerifiedGarbage.Proof.Framework.Covers
-import VerifiedGarbage.Proof.Seed.PPC64LE.Lit
+import VerifiedGarbage.Proof.Framework.Interleave
+import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.PPC64LE.CallOf
+import VerifiedGarbage.Proof.Framework.PPC64LE.Exec
 import VerifiedGarbage.Proof.Framework.PPC64LE.Lit
-meta import VerifiedGarbage.Proof.Seed.PPC64LE.Lit
-meta import VerifiedGarbage.Proof.Framework.PPC64LE.Lit
 import VerifiedGarbage.Proof.Framework.PPC64LE.Step
+import VerifiedGarbage.Proof.Framework.PPC64LE.Vector
+import VerifiedGarbage.Proof.Framework.Taint
+import VerifiedGarbage.Proof.Modes.PPC64LE.Modes
+import VerifiedGarbage.Proof.Modes.Steps
+import VerifiedGarbage.Proof.Seed.Memory
+import VerifiedGarbage.Proof.Seed.PPC64LE.CallSum
+import VerifiedGarbage.Proof.Seed.PPC64LE.Lit
+import VerifiedGarbage.Proof.Seed.PPC64LE.ModesLit
+meta import VerifiedGarbage.Impl.Seed.PPC64LE.Modes
+meta import VerifiedGarbage.Proof.Framework.Contract
+meta import VerifiedGarbage.Proof.Framework.PPC64LE.Lit
+meta import VerifiedGarbage.Proof.Framework.PPC64LE.SlotTaint
+meta import VerifiedGarbage.Proof.Framework.PPC64LE.Vector
+meta import VerifiedGarbage.Proof.Framework.RegSet
+meta import VerifiedGarbage.Proof.Framework.Taint
+meta import VerifiedGarbage.Proof.Seed.PPC64LE.CallSum
+meta import VerifiedGarbage.Proof.Seed.PPC64LE.Lit
+meta import VerifiedGarbage.Proof.Seed.PPC64LE.ModesLit
+
+/-!
+# Constant-time SEED modes on PPC64LE
+
+Only the pointers and the count (`r3`–`r7`) are public. The analysis is
+`VG.PPC64LE.slotTaint`: the modes keep their state (the IV's address, the
+steps left and the data pointer) in `r29`–`r31`, which the blocks function
+saves in its working space (the scratch buffer, the third writable region)
+around each batch's rounds and restores from there; between the two it
+stores only at known offsets of the working space, so the analysis knows
+that those slots survive, and finds them as public after the call as before.
+The core takes `sb` back from `r8`, which the analysis knows to point at the
+scratch buffer. The blocks functions are analysed once, as summaries of their
+calls (`CallSum.lean`). The serial modes (CBC and CFB encryption, OFB) run
+the single-block core (`Impl/Seed/PPC64LE/Serial.lean`), a call of a
+function that calls nothing, so the vector analysis (`vectorTaint`) proves
+them, from the public arguments (`modes_agreeV`).
+
+`modeContract post` is the modes' contract with the working space as the
+fifth argument: its precondition gives the writable regions and the
+registers that point at them (`modes_agree`).
+-/
+
+@[expose] public section
+
+namespace VG.Proof.Seed.PPC64LE
+
+open VG VG.PPC64LE VG.Impl.Seed.PPC64LE
+
+/-- The modes' public arguments: the stack pointer and `r3`–`r7`. -/
+def modePub (s₁ s₂ : State) : Prop :=
+  s₁.sp = s₂.sp ∧ ∀ r ∈ [Reg.r3, .r4, .r5, .r6, .r7], s₁.gpr r = s₂.gpr r
+
+/-- A mode's function on PPC64LE with its working space of `w` words as the
+fifth argument, and the postcondition `post`. -/
+def modeContract (w : Nat) (post : State → State → Prop) : Contract isa where
+  pre s :=
+    let key : Region := ⟨s.gpr .r3, 128⟩
+    let iv : Region := ⟨s.gpr .r4, 16⟩
+    let data : Region := ⟨s.gpr .r5, 16 * (s.gpr .r6).toNat⟩
+    let scratch : Region := ⟨s.gpr .r7, 8 * w⟩
+    s.rd = [key] ∧ s.wr = [iv, data, scratch] ∧
+      key.Disjoint iv ∧ key.Disjoint data ∧ key.Disjoint scratch ∧ iv.Disjoint data ∧
+      iv.Disjoint scratch ∧ data.Disjoint scratch ∧
+      (s.gpr .r4).toNat + 16 ≤ 2 ^ 64 ∧ (s.gpr .r5).toNat + 16 * (s.gpr .r6).toNat ≤ 2 ^ 64 ∧
+      (s.gpr .r7).toNat + 8 * w ≤ 2 ^ 64
+  post := post
+  pub := modePub
+
+/-- The taint on entry: the arguments public, the IV, the data and the
+scratch buffer the writable regions at `r4`, `r5` and `r7`, the scratch
+buffer's whole length known. -/
+def modeTaint (w : Nat) : SlotTaint.T := SlotTaint.mk' [.r3, .r4, .r5, .r6, .r7] [16, 0, 8 * w]
+  [(.r4, 0), (.r5, 1), (.r7, 2)]
+
+theorem modes_agree {w : Nat} {post : State → State → Prop} (s₁ s₂ : State)
+    (h₁ : (modeContract w post).pre s₁) (h₂ : (modeContract w post).pre s₂) (hp : modePub s₁ s₂) :
+    SlotTaint.Agree (modeTaint w) s₁ s₂ := by
+  obtain ⟨-, hw₁, -, -, -, dVD, dVS, dDS, fV, fD, fS⟩ := h₁
+  obtain ⟨-, hw₂, -⟩ := h₂
+  obtain ⟨hsp, hr⟩ := hp
+  have r4 := hr .r4 (by simp)
+  have r5 := hr .r5 (by simp)
+  have r6 := hr .r6 (by simp)
+  have r7 := hr .r7 (by simp)
+  refine SlotTaint.agree_mk' hsp (fun r h => hr r (by simpa using h)) (by rw [hw₁, hw₂, r4, r5, r6, r7])
+    ?_ ?_ ?_ ?_ ?_
+  · rw [hw₁]
+    exact .cons (Nat.le_refl _) (.cons (Nat.zero_le _) (.cons (Nat.le_refl _) .nil))
+  · rw [hw₁]
+    refine .cons (fun r hr => ?_) (.cons (fun r hr => ?_) (.cons (fun r hr => absurd hr List.not_mem_nil) .nil))
+    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl
+      · exact dVD
+      · exact dVS
+    · simp only [List.mem_singleton] at hr; subst hr; exact dDS
+  · rw [hw₁]
+    intro r hr
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl | rfl <;> dsimp only <;> omega_arith
+  · intro p hp
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
+    rcases hp with rfl | rfl | rfl <;> simp [SlotTaint.region, hw₁]
+  · intro p hp
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
+    rcases hp with rfl | rfl | rfl <;> simp [SlotTaint.region, hw₂]
+
+/-- The public arguments agree: the vector analysis's taint on entry, for
+the modes over the single-block core, which call only its function. -/
+theorem modes_agreeV {w : Nat} {post : State → State → Prop} (s₁ s₂ : State)
+    (_ : (modeContract w post).pre s₁) (_ : (modeContract w post).pre s₂) (hp : modePub s₁ s₂) :
+    VG.PPC64LE.Taint.Agree (VG.PPC64LE.Taint.ofRegs [.r3, .r4, .r5, .r6, .r7]) s₁ s₂ := by
+  obtain ⟨hsp, hr⟩ := hp
+  refine ⟨hsp, fun r h => hr r ?_⟩
+  simpa only [VG.PPC64LE.Taint.mem_ofRegs] using h
+
+theorem cbcEncryptChained_constantTime {post : State → State → Prop} :
+    ConstantTime isa (modeContract 144 post).pre modePub cbcEncryptChained :=
+  VG.Taint.constantTime (A := vectorTaint) (Taint.ofRegs [.r3, .r4, .r5, .r6, .r7]) modes_agreeV
+    (by taint_decide)
+
+theorem cbcDecryptChained_constantTime {post : State → State → Prop} :
+    ConstantTime isa (modeContract 174 post).pre modePub cbcDecryptChained :=
+  VG.Taint.constantTime_of_exists (A := slotTaint) (modeTaint 174) modes_agree (by taint_decide_sum [decryptSumW])
+
+theorem ofb_constantTime {post : State → State → Prop} : ConstantTime isa (modeContract 144 post).pre modePub ofb :=
+  VG.Taint.constantTime (A := vectorTaint) (Taint.ofRegs [.r3, .r4, .r5, .r6, .r7]) modes_agreeV
+    (by taint_decide)
+
+theorem cfbEncrypt_constantTime {post : State → State → Prop} :
+    ConstantTime isa (modeContract 144 post).pre modePub cfbEncrypt :=
+  VG.Taint.constantTime (A := vectorTaint) (Taint.ofRegs [.r3, .r4, .r5, .r6, .r7]) modes_agreeV
+    (by taint_decide)
+
+theorem cfbDecrypt_constantTime {post : State → State → Prop} :
+    ConstantTime isa (modeContract 174 post).pre modePub cfbDecrypt :=
+  VG.Taint.constantTime_of_exists (A := slotTaint) (modeTaint 174) modes_agree (by taint_decide_sum [encryptSumW])
+
+end VG.Proof.Seed.PPC64LE
+
+end
 
 /-! ### `Seed.PPC64LE.SerialCore`, which this module and modules that import it used -/
 
@@ -153,23 +283,29 @@ def blocksCall (d : Direction) : Contract isa where
   pub := (contract d 1088).pub
 
 theorem blocks_correct (d : Direction) (s : State) (hs : (blocksCall d).pre s) :
-    ∃ t s', Exec isa (ecb d) s t s' ∧ abiPreserved s s' ∧ (blocksCall d).post s s' := by
+    ∃ t s', Exec isa blocks s t s' ∧ abiPreserved s s' ∧ (blocksCall d).post s s' := by
   obtain ⟨t, s', he, ha, -, hp⟩ := ecb_correct' d (n := 1088) (by decide) s hs
   exact ⟨t, s', he, ha, hp⟩
 
+/-- The state of the call: `keyStart d` in `r7`. -/
+abbrev withStart (d : Direction) (s : State) : State := s.write .r7 (BitVec.ofNat 64 (keyStart d))
+
+theorem preserved_ne_r7 : ∀ r ∈ preserved, r ≠ .r7 := by decide
+
 /-- A call of the blocks function in the direction `d`. -/
 theorem blockCall_wp (d : Direction) {s : State} {rd wr : List Region}
-    (hpre : (blocksCall d).pre (s.callEntry.withRegions rd wr))
+    (hpre : (blocksCall d).pre ((withStart d s).callEntry.withRegions rd wr))
     (hc : Covers (rd ++ wr) (s.rd ++ s.wr)) (hw : Covers wr s.wr) {Q : State → Prop}
     (hQ : ∀ s', s'.rd = s.rd → s'.wr = s.wr → s'.sp = s.sp → Frame wr s.mem s'.mem →
       (∀ r ∈ preserved, s'.gpr r = s.gpr r) →
-      (blocksCall d).post (s.callEntry.withRegions rd wr) (s'.withRegions rd wr) → Q s') :
+      (blocksCall d).post ((withStart d s).callEntry.withRegions rd wr) (s'.withRegions rd wr) → Q s') :
     WP isa (blockCall d) s Q := by
-  cases d
-  · exact WP.call (blocks_correct .encrypt) hpre hc hw (fun s' a b c e f _ g => hQ s' a b c e f g)
-      (by lit_decide)
-  · exact WP.call (blocks_correct .decrypt) hpre hc hw (fun s' a b c e f _ g => hQ s' a b c e f g)
-      (by lit_decide)
+  refine WP.seq (WP.of_runBlock ⟨withStart d s, by
+    rw [runBlock_cons, exec_li (by cases d <;> decide), runStep_some, runBlock_nil], ?_⟩)
+  exact WP.call (blocks_correct d) hpre hc hw
+    (fun s' a b c e f _ g => hQ s' a b c e
+      (fun r hr => (f r hr).trans (gpr_write_of_ne _ _ (preserved_ne_r7 r hr))) g)
+    (by lit_decide)
 
 theorem not_head : ∀ r ∈ kept, r ≠ .r3 → r ≠ .r4 ∧ r ≠ .r5 ∧ r ≠ .r6 ∧ r ∈ preserved := by decide
 
@@ -204,13 +340,19 @@ theorem crypt_ok (d : Direction) {g : Nat} (hg : 0 < g ∧ g ≤ 16) {s : State}
   have wr₃ : s₃.wr = s.wr := by rw [u₃.wr, u₂.wr, u₁.wr]
   -- The call, on the buffer's blocks, with the working space in the first 136 slots.
   let wr : List Region := [⟨bufA B, 16 * g⟩, ⟨B, 1088⟩]
-  let E := s₃.callEntry.withRegions [keyR s] wr
-  have c3 : E.gpr .r3 = s.gpr .r3 := by rw [State.withRegions_gpr, State.callEntry_gpr _ (by decide), r3₃]
-  have c4 : E.gpr .r4 = bufA B := by rw [State.withRegions_gpr, State.callEntry_gpr _ (by decide), r4₃]
+  let E := (withStart d s₃).callEntry.withRegions [keyR s] wr
+  have c3 : E.gpr .r3 = s.gpr .r3 := by
+    rw [State.withRegions_gpr, State.callEntry_gpr _ (by decide), gpr_write_of_ne _ _ (by decide), r3₃]
+  have c4 : E.gpr .r4 = bufA B := by
+    rw [State.withRegions_gpr, State.callEntry_gpr _ (by decide), gpr_write_of_ne _ _ (by decide), r4₃]
   have c5 : (E.gpr .r5).toNat = g := by
-    rw [State.withRegions_gpr, State.callEntry_gpr _ (by decide), r5₃, BitVec.toNat_ofNat]; omega_using [hg]
-  have c6 : E.gpr .r6 = B := by rw [State.withRegions_gpr, State.callEntry_gpr _ (by decide), r6₃]
-  have cm : E.mem = s.mem := by rw [State.withRegions_mem, State.callEntry_mem, m₃]
+    rw [State.withRegions_gpr, State.callEntry_gpr _ (by decide), gpr_write_of_ne _ _ (by decide), r5₃,
+      BitVec.toNat_ofNat]; omega_using [hg]
+  have c6 : E.gpr .r6 = B := by
+    rw [State.withRegions_gpr, State.callEntry_gpr _ (by decide), gpr_write_of_ne _ _ (by decide), r6₃]
+  have c7 : E.gpr .r7 = BitVec.ofNat 64 (keyStart d) := by
+    rw [State.withRegions_gpr, State.callEntry_gpr _ (by decide), gpr_write_self]
+  have cm : E.mem = s.mem := by rw [State.withRegions_mem, State.callEntry_mem, mem_write, m₃]
   have hP : (bufA B).toNat = B.toNat + 8 * bufSlot := by
     rw [BitVec.toNat_add, BitVec.toNat_ofNat]; omega_using [hfit]
   have hcov : Covers wr s.wr := Covers.of_sub fun r hr => by
@@ -223,7 +365,7 @@ theorem crypt_ok (d : Direction) {g : Nat} (hg : 0 < g ∧ g ≤ 16) {s : State}
       simp only [List.mem_singleton] at hr; subst hr; rw [rd₃]; exact hkin))
       (Covers.right (by rw [wr₃]; exact hcov))) (by rw [wr₃]; exact hcov)
     (fun s' rd' wr' _ hf hp hpost => ?_))
-  · refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+  · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, c7⟩
     · simp only [State.withRegions_rd]; rw [c3]
     · simp only [State.withRegions_wr]; rw [c4, c5, c6]
     · rw [c3, c4, c5]

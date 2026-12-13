@@ -74,14 +74,17 @@ def doubleFour : Prog isa :=
 def storeCached : Prog isa :=
   .seq (fieldCode (savePointOps ++ cacheOps)) (.seq (.block (tableAddr TA ++ pointToTable)) restorePoint)
 
+/-- A call of `vg_ed25519_verify_store_cached`, `storeCached`. -/
+def storeCachedCall : Prog isa := .call "vg_ed25519_verify_store_cached" storeCached
+
 /-- `A` (in slots 0–3) cached into the table's entry 0 and into slots 4–7. -/
 def aTableInit : Prog isa :=
-  .seq (.block [.li .s2 0]) (.seq storeCached (.block (tableAddr TA ++ pointFromTableQ ++ [.li .s2 1])))
+  .seq (.block [.li .s2 0]) (.seq storeCachedCall (.block (tableAddr TA ++ pointFromTableQ ++ [.li .s2 1])))
 
 /-- Entry `s2` = entry `s2 - 1` (in slots 0–3) + `A` (cached in slots 4–7), cached; `a4` is
 nonzero while another entry follows. -/
 def aTableBody : Prog isa :=
-  .seq (.call "vg_ed25519_verify_add_cached" addCached) (.seq storeCached (.block [.addi .s2 .s2 1, .addi .a4 .s2 (-15)]))
+  .seq (.call "vg_ed25519_verify_add_cached" addCached) (.seq storeCachedCall (.block [.addi .s2 .s2 1, .addi .a4 .s2 (-15)]))
 
 /-- Entries `j < 15` of the table at `TA` are the cached `[j + 1]A`, for `A` in slots 0–3. -/
 def aTable : Prog isa := .seq aTableInit (.loop aTableBody (.nonzero .a4))

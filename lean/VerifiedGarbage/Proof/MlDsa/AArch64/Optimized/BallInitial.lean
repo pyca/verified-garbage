@@ -1,33 +1,238 @@
 module
 
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.BallLoop
-public import VerifiedGarbage.Proof.Sha3.AArch64.Neon.Pair
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Sample.Sponge
-import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.BallFirst
-import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.BallFrame
-import VerifiedGarbage.Proof.Framework.Range
-import VerifiedGarbage.Proof.Framework.AArch64.VecPreserved
-import VerifiedGarbage.Proof.MlKem.Mem
-import VerifiedGarbage.Proof.Framework.Offset
-import VerifiedGarbage.Proof.Framework.Block
-import VerifiedGarbage.Proof.Framework.Contract
-import VerifiedGarbage.Proof.Framework.RegionsSub
-import VerifiedGarbage.Proof.Framework.TacticTemplate
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Sample.BallLoop
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Sample.Rel
+public import VerifiedGarbage.Proof.MlDsa.AArch64.Sample.Sponge
+public import VerifiedGarbage.Proof.MlKem.AArch64.Wp
+public import VerifiedGarbage.Proof.Sha3.AArch64.Neon.Pair
+import VerifiedGarbage.Proof.Framework.AArch64.VecPreserved
+import VerifiedGarbage.Proof.Framework.Block
+import VerifiedGarbage.Proof.Framework.Contract
+import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.Range
+import VerifiedGarbage.Proof.Framework.RegionsSub
+import VerifiedGarbage.Proof.Framework.TacticTemplate
+import VerifiedGarbage.Proof.Framework.TaintSumGeneric
 import VerifiedGarbage.Proof.MlDsa.AArch64.Sample.RejNttCT
+import VerifiedGarbage.Proof.MlDsa.AArch64.Sample.RejNttLoop
+import VerifiedGarbage.Proof.MlDsa.Sample.LeWord
 import VerifiedGarbage.Proof.MlKem.AArch64.Sample
-import VerifiedGarbage.Proof.MlDsa.AArch64.Sample.Zero
 import VerifiedGarbage.Proof.MlKem.Bits
-meta import VerifiedGarbage.Proof.MlDsa.AArch64.Sample.BallLoop
-meta import VerifiedGarbage.Proof.MlDsa.AArch64.Sample.Rel
-meta import VerifiedGarbage.Proof.MlDsa.AArch64.Sample.Sponge
-meta import VerifiedGarbage.Proof.MlDsa.AArch64.Sample.RejNttCT
-meta import VerifiedGarbage.Proof.MlKem.AArch64.Sample
-meta import VerifiedGarbage.Proof.MlDsa.AArch64.Sample.Zero
-meta import VerifiedGarbage.Proof.MlKem.Bits
+import VerifiedGarbage.Proof.MlKem.Mem
+import VerifiedGarbage.Proof.Sha3.AArch64.Sums
 meta import VerifiedGarbage.Proof.Framework.Offset
 meta import VerifiedGarbage.Proof.Framework.RegionsSub
+meta import VerifiedGarbage.Proof.MlDsa.AArch64.Sample.BallLoop
+meta import VerifiedGarbage.Proof.MlDsa.AArch64.Sample.RejNttCT
+meta import VerifiedGarbage.Proof.MlDsa.AArch64.Sample.Rel
+meta import VerifiedGarbage.Proof.MlDsa.AArch64.Sample.Sponge
+meta import VerifiedGarbage.Proof.MlKem.AArch64.Sample
+meta import VerifiedGarbage.Proof.MlKem.Bits
+
+/-! ## From `BallSetup.lean` -/
+
+@[expose] public section
+
+section
+
+namespace VG.Proof.MlDsa.AArch64.Optimized.Ball
+open VG VG.AArch64
+open VG.Proof.MlKem.AArch64
+open VG.Proof.MlDsa.Sample
+open VG.Proof.MlDsa.AArch64.Sample.Ball (CStored W)
+open VG.Proof.MlDsa.AArch64.Sample.RejNtt (movQ_ok q_eq)
+open VG.Impl.MlDsa.AArch64.Sample (bSetup movQ)
+open VG.Impl.MlKem.AArch64 (mov)
+open VG.Spec.MlDsa (n)
+open VG.Proof.MlDsa (coeffAt)
+
+/-- Initialize the first128-byte chunk after loading the eight sign bytes. -/
+theorem setup_ok {X : List Byte} {a b : Addr} {τ : Nat} {s : State}
+    (h25 : s.gpr .x25+BitVec.ofNat 64 840=b) (h26 : s.gpr .x26=a)
+    (h27 : (s.gpr .x27).toNat=τ) (hτ : τ≤256)
+    (hin : InRegions (s.rd++s.wr) b 8)
+    (hbuf : ∀ j<8,s.mem (b+BitVec.ofNat 64 j)=X.getD j 0)
+    (hz : ∀ j<256,coeffAt s.mem a j=0) :
+    WP isa (.block (bSetup ++ ([.movz .x .x5 128 0] : List Instr))) s fun u =>
+      Keep [.x2,.x5,.x9,.x10,.x11,.x12,.x15] s u ∧ u.mem=s.mem ∧
+      u.gpr .x2=b+8 ∧ (u.gpr .x5).toNat=128 ∧
+      Parser a (Vector.replicate n 0) (256-τ) (W X) u := by
+  unfold bSetup movQ
+  simp only [List.cons_append,List.nil_append]
+  refine wp_ldrx (a := b) (by decide) h25 hin fun s₁ o₁ e₁ => wp_movz fun s₂ o₂ e₂ =>
+    wp_sub fun s₃ o₃ e₃ => wp_mov fun s₄ o₄ e₄ => wp_addImm (by decide) fun s₅ o₅ e₅ =>
+    wp_movz fun s₆ o₆ e₆ => movQ_ok fun s₇ o₇ e₇ => wp_subImm (by decide) fun s₈ o₈ e₈ =>
+    wp_movz fun s₉ o₉ e₉ => wp_movz fun u hu eu => wp_nil ?_
+  have k₉ := ((((((((o₁.keep.trans o₂.keep).trans o₃.keep).trans o₄.keep).trans o₅.keep).trans o₆.keep).trans
+    o₇.keep).trans o₈.keep).trans o₉.keep)
+  have ku : Keep [.x2,.x5,.x9,.x10,.x11,.x12,.x15] s u := (k₉.trans hu.keep).mono (by decide)
+  have mu : u.mem=s.mem := by
+    rw [hu.mem,o₉.mem,o₈.mem,o₇.mem,o₆.mem,o₅.mem,o₄.mem,o₃.mem,o₂.mem,o₁.mem]
+  refine ⟨ku,mu,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩
+  · rw [hu.get .x2,o₉.get .x2,o₈.get .x2,o₇.get .x2,o₆.get .x2,e₅,o₄.get .x25,o₃.get .x25,
+      o₂.get .x25,o₁.get .x25,← h25,BitVec.add_assoc]
+    rfl
+  · rw [eu]; rfl
+  · rw [ku.get .x26,h26]
+  · rw [hu.get .x9,o₉.get .x9,o₈.get .x9,o₇.get .x9,o₆.get .x9,o₅.get .x9,o₄.get .x9,o₃.get .x9,
+      o₂.get .x9,e₁]
+    exact readW_leNat _ _ _ hbuf
+  · rw [hu.get .x10,o₉.get .x10,o₈.get .x10,o₇.get .x10,o₆.get .x10,o₅.get .x10,o₄.get .x10,e₃,
+      BitVec.toNat_sub,e₂,o₂.get .x27,o₁.get .x27,h27]
+    simp; omega_arith
+  · rw [hu.get .x11,o₉.get .x11,o₈.get .x11,o₇.get .x11,o₆.get .x11,o₅.get .x11,e₄,
+      o₃.get .x27,o₂.get .x27,o₁.get .x27,h27]
+    omega_arith
+  · rw [hu.get .x12,o₉.get .x12,e₈,toNat_sub_n (by rw [e₇,q_eq]; decide),e₇,q_eq]; rfl
+  · rw [hu.get .x15,e₉]; rfl
+  · rw [mu]; intro j hj
+    rw [hz j hj,getElem!_pos _ j (by exact hj),Vector.getElem_replicate]; rfl
+end VG.Proof.MlDsa.AArch64.Optimized.Ball
+
+end
+
+/-! ## From `BallFirst.lean` -/
+
+section
+
+namespace VG.Proof.MlDsa.AArch64.Optimized.Ball
+open VG VG.AArch64
+open VG.Proof.MlKem.AArch64
+open VG.Proof.MlDsa.Sample
+open VG.Spec.MlDsa (n)
+open VG.Proof.MlDsa (coeffAt)
+open VG.Proof.MlDsa.AArch64.Sample.Ball (W St lRegs sign_bit)
+
+structure FirstPost (X : List Byte) (a : Addr) (τ : Nat) (s u : State) : Prop where
+  keep : Keep lRegs s u
+  frame : Frame [polyR a] s.mem u.mem
+  parser : Parser a (St X τ 128).1 (St X τ 128).2 (W X >>> ((St X τ 128).2-(256-τ))) u
+
+theorem first_ok {X : List Byte} (hX : X.length=136) {a b : Addr} {τ : Nat} {s : State}
+    (h25 : s.gpr .x25+BitVec.ofNat 64 840=b) (h26 : s.gpr .x26=a)
+    (h27 : (s.gpr .x27).toNat=τ) (hτ : τ≤64)
+    (hinw : InRegions (s.rd++s.wr) b 8)
+    (hin : ∀ j<136,InRegions (s.rd++s.wr) (b+BitVec.ofNat 64 j) 1)
+    (hbuf : ∀ j<136,s.mem (b+BitVec.ofNat 64 j)=X.getD j 0)
+    (hw : ∀ j<256,InRegions s.wr (coeffAddr a j) 4)
+    (hsep : (⟨b,136⟩ : Region).Disjoint (polyR a))
+    (hz : ∀ j<256,coeffAt s.mem a j=0) :
+    WP isa Impl.MlDsa.AArch64.Optimized.Ball.first s (FirstPost X a τ s) := by
+  refine WP.seq (WP.mono (setup_ok h25 h26 h27 (by omega_arith) hinw (fun j hj => hbuf j (by omega_using [hj])) hz)
+    fun t ⟨kt,mt,t2,t5,tp⟩ => ?_)
+  have len : (X.drop 8).length=128 := by rw [List.length_drop,hX]
+  have addr (j : Nat) : b+8+BitVec.ofNat 64 j=b+BitVec.ofNat 64 (8+j) := by
+    rw [BitVec.add_assoc,BitVec.ofNat_add]; rfl
+  refine WP.mono (chunk_ok (L := X.drop 8) (b := b+8) (τ := τ) (h := signs X)
+    (by rw [len]; decide) (by rw [len]; decide) (by omega_using []) tp t2 (by rw [len]; exact t5)
+    (fun j hj => ?_) (fun j hj => ?_) (by rw [kt.wr]; exact hw) ?_
+    (fun j hj hjn => sign_bit (by omega_arith) hj hjn hτ)) fun u hu => ?_
+  · rw [mt,addr,hbuf _ (by rw [len] at hj; omega_using [hj])]
+    simp only [List.getD_eq_getElem?_getD,List.getElem?_drop]
+  · rw [kt.rd,kt.wr,addr]; exact hin _ (by rw [len] at hj; omega_using [hj])
+  · exact hsep.sub_left (Offset.sub_base b (d := 8) (by rw [len]))
+  · refine ⟨(kt.trans hu.keep).mono (by decide),?_,?_⟩
+    · rw [← mt]; exact hu.frame
+    · simpa only [len,Fold,St] using hu.parser
+end VG.Proof.MlDsa.AArch64.Optimized.Ball
+
+end
+
+/-! ### `MlDsa.AArch64.Optimized.BallSave`, which this module and modules that import it used -/
+
+section
+
+@[expose] public section
+
+namespace VG.Proof.MlDsa.AArch64.Optimized.Ball
+open VG VG.AArch64
+open VG.Proof.MlKem.AArch64
+open VG.Proof.MlDsa.AArch64.Sample
+
+abbrev parserSaves (p : Addr) : List Region :=
+  [⟨p+1800,8⟩,⟨p+1808,8⟩,⟨p+1816,8⟩]
+
+structure Saved (p : Addr) (w9 w10 w11 : BitVec 64) (s : State) : Prop where
+  r9 : s.mem.readW (p+1800) 64=w9
+  r10 : s.mem.readW (p+1808) 64=w10
+  r11 : s.mem.readW (p+1816) 64=w11
+
+theorem save_ok {s : State} {p : Addr} (h25 : s.gpr .x25=p)
+    (hin : ∀ d∈[1800,1808,1816],InRegions s.wr (p+BitVec.ofNat 64 d) 8) :
+    WP isa (.block [.str .x .x9 .x25 1800,.str .x .x10 .x25 1808,.str .x .x11 .x25 1816]) s fun u =>
+      Keep [] s u ∧ Frame (parserSaves p) s.mem u.mem ∧ Saved p (s.gpr .x9) (s.gpr .x10) (s.gpr .x11) u := by
+  refine wp_strx (a := p+1800) (by decide) (by rw [h25]; rfl) (hin _ (by simp)) fun s₁ h₁ =>
+    wp_strx (a := p+1808) (by decide) (by rw [h₁.gpr,h25]; rfl) (by rw [h₁.wr]; exact hin _ (by simp)) fun s₂ h₂ =>
+    wp_strx (a := p+1816) (by decide) (by rw [h₂.gpr,h₁.gpr,h25]; rfl)
+      (by rw [h₂.wr,h₁.wr]; exact hin _ (by simp)) fun u hu => wp_nil ?_
+  have m : u.mem=((s.mem.writeW (p+1800) (s.gpr .x9)).writeW (p+1808) (s.gpr .x10)).writeW
+      (p+1816) (s.gpr .x11) := by rw [hu.mem,h₂.mem,h₁.mem,h₂.gpr,h₁.gpr]
+  have sep (a b : Nat) (h : a+8≤b ∨ b+8≤a) (ha : a+8≤2048) (hb : b+8≤2048) :
+      Mem.Sep (p+BitVec.ofNat 64 a) 8 (p+BitVec.ofNat 64 b) 8 :=
+    Offset.sep p h (by omega_using [ha]) (by omega_using [hb])
+  refine ⟨((h₁.keep.trans h₂.keep).trans hu.keep).mono (by simp),?_,?_,?_,?_⟩
+  · rw [m]
+    exact (((Frame.refl _ _).writeW (by simp [parserSaves]) _ (Region.contains_self _ _)).writeW
+      (by simp [parserSaves]) _ (Region.contains_self _ _)).writeW (by simp [parserSaves]) _ (Region.contains_self _ _)
+  · rw [m,Mem.readW_writeW_sep (sep 1800 1816 (by omega_using []) (by omega_using []) (by omega_using [])) (by decide),
+      Mem.readW_writeW_sep (sep 1800 1808 (by omega_using []) (by omega_using []) (by omega_using [])) (by decide),Mem.readW_writeW_self64]
+  · rw [m,Mem.readW_writeW_sep (sep 1808 1816 (by omega_using []) (by omega_using []) (by omega_using [])) (by decide),Mem.readW_writeW_self64]
+  · rw [m,Mem.readW_writeW_self64]
+
+/-- The exact parser values survive any disjoint scratch/stack call. -/
+theorem Saved.keep {p : Addr} {w9 w10 w11 : BitVec 64} {s u : State} {rs : List Region}
+    (h : Saved p w9 w10 w11 s) (hf : Frame rs s.mem u.mem)
+    (hd : ∀ d∈[1800,1808,1816],∀ r∈rs,(⟨p+BitVec.ofNat 64 d,8⟩ : Region).Disjoint r) :
+    Saved p w9 w10 w11 u := by
+  have e (d : Nat) (hd' : d∈[1800,1808,1816]) :
+      u.mem.readW (p+BitVec.ofNat 64 d) 64=s.mem.readW (p+BitVec.ofNat 64 d) 64 :=
+    hf.readW (r := ⟨p+BitVec.ofNat 64 d,8⟩) (Region.contains_self _ _) (hd d hd') (by decide)
+  exact ⟨(e 1800 (by simp)).trans h.r9,(e 1808 (by simp)).trans h.r10,(e 1816 (by simp)).trans h.r11⟩
+end VG.Proof.MlDsa.AArch64.Optimized.Ball
+
+end
+
+end
+
+@[expose] public section
+
+namespace VG.Proof.MlDsa.AArch64.Optimized.Ball
+open VG VG.AArch64
+open VG.Proof.MlDsa.Sample
+open VG.Proof.MlDsa.AArch64.Sample
+open VG.Proof.MlDsa.AArch64.Sample.Ball (CStored)
+open VG.Proof.MlKem.AArch64
+
+/-- Frame transport for a polynomial, including its representation. -/
+theorem stored_frame {rs : List Region} {s u : State} {a : Addr} {c : Spec.MlDsa.IPoly}
+    (hc : CStored s.mem a c) (hf : Frame rs s.mem u.mem)
+    (hd : ∀ r∈rs,(polyR a).Disjoint r) : CStored u.mem a c := by
+  intro k hk
+  change u.mem.readW (coeffAddr a k) 32=_
+  rw [hf.readW (coeff_contains a hk) hd (by decide)]
+  exact hc k hk
+
+/-- Retain the precise Keccak state through disjoint parser writes. -/
+theorem state_frame {rs : List Region} {s u : State} {p : Addr}
+    (hf : Frame rs s.mem u.mem) (hd : ∀ r∈rs,(⟨p,200⟩ : Region).Disjoint r) :
+    Spec.Sha3.stateAt u.mem p=Spec.Sha3.stateAt s.mem p := by
+  apply Vector.ext
+  intro k hk
+  simp only [Spec.Sha3.stateAt,Vector.getElem_ofFn]
+  exact hf.readW (r := ⟨p,200⟩) (Offset.contains_base p (by omega_using [hk]) (by omega_using [hk])) hd (by decide)
+
+theorem env_saved {P : Sp} {σ s u : State} (hp : SpOk P σ) (he : Env P σ s)
+    (hk : Keep [] s u) (hf : Frame (parserSaves P.scr) s.mem u.mem) : Env P σ u :=
+  he.call hp ⟨fun r _ _ => hk.get r (by simp),hk.sp,hk.rd,hk.wr,hf,hk.vcs⟩ (by
+    intro r hr
+    rcases mem3 hr with rfl|rfl|rfl
+    · exact .inl ⟨1800,8,rfl,by decide⟩
+    · exact .inl ⟨1808,8,rfl,by decide⟩
+    · exact .inl ⟨1816,8,rfl,by decide⟩)
+end VG.Proof.MlDsa.AArch64.Optimized.Ball
+
+end
 
 /-! ### `MlDsa.AArch64.Sample.Ball`, which this module and modules that import it used -/
 
@@ -245,7 +450,6 @@ theorem spongeResume_ok (v : Proof.Sha3.AArch64.Permutation) {rate outlen : Nat}
     WP.seq (WP.mono ((call1With_ok (v := v)) hp hr h1) fun _ h2 => WP.seq (WP.mono (blk2_ok hr h2) fun _ h3 =>
       WP.seq (WP.mono ((call2With_ok (v := v)) hp hr h3) fun _ h4 =>
         WP.seq (WP.mono (blk3_ok hr (by omega_using [ho]) h4) fun _ h5 => (call3Resume_ok (v := v)) hp hr ho h5)))))
-
 
 end VG.Proof.MlDsa.AArch64.Optimized.Ball
 end

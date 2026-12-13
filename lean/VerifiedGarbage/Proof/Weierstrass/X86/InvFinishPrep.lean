@@ -79,7 +79,7 @@ local macro "apart" : tactic => `(tactic|
   plain_simp_names ((try simp only [InvCfg.sF, InvCfg.sNF, InvCfg.sNG]) <;> omega))
 
 theorem finishPrep_ok {P : InvCfg} {s : State} {base : Addr} {size : Nat}
-    (hs : Scr s base size) (ht : P.tbl + 320 ≤ size)
+    {dd : Nat} (hs : Scr s base size dd) (ht : P.tbl + 320 ≤ size)
     (hC : P.C < 2 ^ 256) (hCn : P.Cn < 2 ^ 256) :
     WP isa (.block (setConst 4 P.sNF P.C ++ setConst 4 P.sNG P.Cn ++
       VG.Impl.Weierstrass.X86.Inv.maskOf P.sF ++ sel 8 P.sNF P.sNF P.sNG)) s fun z =>

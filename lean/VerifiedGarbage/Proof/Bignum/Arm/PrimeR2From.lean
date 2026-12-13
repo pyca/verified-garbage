@@ -2,7 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.Bignum.Arm.PrimeR2From
 public import VerifiedGarbage.Proof.Bignum.Arm.CrtNarrowPrime
-import VerifiedGarbage.Proof.Bignum.Arm.CrtPrimeAcceptance
+import VerifiedGarbage.Proof.Bignum.Arm.PrepareAcceptedPrime
 import VerifiedGarbage.Proof.Bignum.Arm.SanitizeModulus
 import VerifiedGarbage.Proof.Bignum.Arm.PrecomputeInverse
 import VerifiedGarbage.Proof.Bignum.Arm.RestoreBase

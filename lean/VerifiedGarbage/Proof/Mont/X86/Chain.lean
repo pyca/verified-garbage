@@ -50,7 +50,7 @@ theorem sub_toNat (a b : BitVec 32) : (a - b).toNat = (a.toNat + 2 ^ 32 * 2 - b.
   omega_arith
 
 /-- A word of an addition, with the carry in `cin` (none for `add`). -/
-theorem tripleAdd_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {op : AluOp} {cin : Bool}
+theorem tripleAdd_ok {s : State} {base : Addr} {size : Nat} {dd : Nat} (hs : Scr s base size dd) {op : AluOp} {cin : Bool}
     (hop : (op = .add ∧ cin = false) ∨ (op = .adc ∧ s.cf = some cin)) {acc a b j : Nat}
     (ha : a + 4 * j + 4 ≤ size) (hb : b + 4 * j + 4 ≤ size) (hacc : acc + 4 * j + 4 ≤ size) :
     WP isa (.block (triple op acc a b j)) s fun u =>
@@ -88,7 +88,7 @@ theorem tripleAdd_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base siz
         simp only [h, decide_true, decide_false, Bool.toNat_true, Bool.toNat_false] <;> omega_arith
 
 /-- A word of a subtraction, with the borrow in `cin` (none for `sub`). -/
-theorem tripleSub_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {op : AluOp} {cin : Bool}
+theorem tripleSub_ok {s : State} {base : Addr} {size : Nat} {dd : Nat} (hs : Scr s base size dd) {op : AluOp} {cin : Bool}
     (hop : (op = .sub ∧ cin = false) ∨ (op = .sbb ∧ s.cf = some cin)) {acc a b j : Nat}
     (ha : a + 4 * j + 4 ≤ size) (hb : b + 4 * j + 4 ≤ size) (hacc : acc + 4 * j + 4 ≤ size) :
     WP isa (.block (triple op acc a b j)) s fun u =>
@@ -126,7 +126,7 @@ theorem tripleSub_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base siz
         simp only [h, decide_true, decide_false, Bool.toNat_true, Bool.toNat_false] <;> omega_arith
 
 /-- `[acc] = [a] + [b]` (`k + 1` words), and the carry. -/
-theorem chainAdd_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {acc a b : Nat} :
+theorem chainAdd_ok {s : State} {base : Addr} {size : Nat} {dd : Nat} (hs : Scr s base size dd) {acc a b : Nat} :
     ∀ k, acc + 4 * (k + 1) ≤ size → a + 4 * (k + 1) ≤ size → b + 4 * (k + 1) ≤ size →
     (acc + 4 * (k + 1) ≤ a ∨ a + 4 * (k + 1) ≤ acc) → (acc + 4 * (k + 1) ≤ b ∨ b + 4 * (k + 1) ≤ acc) →
     WP isa (.block (chainK .add .adc acc a b (k + 1))) s fun u =>
@@ -156,7 +156,7 @@ theorem chainAdd_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size
     grind
 
 /-- `[acc] = [a] - [b]` (`k + 1` words), and the borrow. -/
-theorem chainSub_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {acc a b : Nat} :
+theorem chainSub_ok {s : State} {base : Addr} {size : Nat} {dd : Nat} (hs : Scr s base size dd) {acc a b : Nat} :
     ∀ k, acc + 4 * (k + 1) ≤ size → a + 4 * (k + 1) ≤ size → b + 4 * (k + 1) ≤ size →
     (acc + 4 * (k + 1) ≤ a ∨ a + 4 * (k + 1) ≤ acc) → (acc + 4 * (k + 1) ≤ b ∨ b + 4 * (k + 1) ≤ acc) →
     WP isa (.block (chainK .sub .sbb acc a b (k + 1))) s fun u =>

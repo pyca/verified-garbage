@@ -8,11 +8,9 @@ meta import VerifiedGarbage.Proof.Rsa.X86_64.KeyCode
 meta import VerifiedGarbage.Proof.Bignum.X86_64.CTMain
 meta import VerifiedGarbage.Proof.Framework.RelCTAssoc
 meta import VerifiedGarbage.Proof.Bignum.Octets
-import VerifiedGarbage.Proof.Rsa.X86_64.KeyWide
 import VerifiedGarbage.Proof.Rsa.X86_64.CrtKeyPhases
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.RegionsSub
-meta import VerifiedGarbage.Proof.Rsa.X86_64.KeyWide
 meta import VerifiedGarbage.Proof.Rsa.X86_64.CrtKeyPhases
 meta import VerifiedGarbage.Proof.Framework.Offset
 meta import VerifiedGarbage.Proof.Framework.RegionsSub

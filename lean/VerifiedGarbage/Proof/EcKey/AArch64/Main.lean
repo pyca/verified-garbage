@@ -579,9 +579,10 @@ theorem publicKeyWith_ok (hc : BaseCfgOk c) (hC : Law c.C) (comb : Prog isa)
   WP.mono (publicKeyWith_keep hc hC comb hcomb hp) fun _ h => h.2
 
 theorem publicKey_ok (hc : CfgOk c) (hC : Law c.C)
-    (hT : CombOkW c.C Cfg.combW (Cfg.combJ c.n) c.tbl c.start) {s₀ : State} (hp : PkPre c s₀) :
+    (hT : CombOkW c.C Cfg.combW (Cfg.combJ c.n) c.tbl c.start) {s₀ : State} (hp : PkPre c s₀)
+    (hw : c.words = none := by rfl) :
     WP isa (Impl.EcKey.AArch64.Cfg.publicKey c) s₀ fun s' =>
       (∀ r ∈ Cfg.saved.map Prod.fst, s'.gpr r = s₀.gpr r) ∧ PkPost c s₀ s' :=
-  publicKeyWith_ok hc hC _ (combCorrect hc hC hT) hp
+  publicKeyWith_ok hc hC _ (combCorrect hc hC hT hw) hp
 
 end VG.Proof.EcKey.AArch64

@@ -54,12 +54,10 @@ meta import VerifiedGarbage.Proof.AesGcm.X86_64.Split.Contract
 meta import VerifiedGarbage.Proof.Framework.Sig
 meta import VerifiedGarbage.Proof.Framework.SigEval
 meta import VerifiedGarbage.Impl.Aes.X86_64.Alloc
-public import VerifiedGarbage.Proof.AesGcm.X86_64.Gather.Mid
 public import VerifiedGarbage.Proof.Gcm.SealGather
 public import VerifiedGarbage.Proof.Framework.X86_64.Frame
 public import VerifiedGarbage.Proof.Gcm.PrecomputedContract
 public import VerifiedGarbage.Proof.AesGcm.Rounds
-meta import VerifiedGarbage.Proof.AesGcm.X86_64.Gather.Mid
 meta import VerifiedGarbage.Proof.Gcm.SealGather
 meta import VerifiedGarbage.Proof.Framework.X86_64.Frame
 meta import VerifiedGarbage.Proof.Gcm.PrecomputedContract

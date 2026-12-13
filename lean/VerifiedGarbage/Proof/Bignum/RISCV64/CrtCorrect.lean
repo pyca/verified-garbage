@@ -219,7 +219,8 @@ then `a qInv R⁻¹ mod p` into array 5 and `a qInv mod p` into array 4, from
 theorem recMont_ok {s : State} {B BX : Addr} {Z ZX w wX Pv a QI : Nat} (hs : Scr s B Z) (hx : Scr s BX ZX)
     (hsep : ∀ x, ofs BX x < ZX → Z ≤ ofs B x) (hZ : slot w 8 ≤ Z) (hZX : slot wX 8 ≤ ZX) (hwX : w ≤ wX)
     (hw2 : 2 ≤ w) (hw' : w < 2 ^ 31)
-    (h7 : s.gpr .a7 = off B (slot w 0)) (h5 : s.gpr .s5 = BitVec.ofNat 64 (8 * (w + 2)))
+    (h7 : s.gpr .a7 = off B (slot w 0)) (hra : s.gpr .ra = off B (slot w 0))
+    (h5 : s.gpr .s5 = BitVec.ofNat 64 (8 * (w + 2)))
     (ht0 : s.gpr .t0 = BitVec.ofNat 64 w)
     (h6 : s.gpr .s6 = BX) (h11 : s.gpr .s11 = BitVec.ofNat 64 (8 * (wX + 2)))
     (hinv : ((Mont.word s.mem B (slot w 0)).toNat * (s.gpr .t1).toNat + 1) % 2 ^ 64 = 0)
@@ -227,7 +228,7 @@ theorem recMont_ok {s : State} {B BX : Addr} {Z ZX w wX Pv a QI : Nat} (hs : Scr
     (ha : wordsVal s.mem B (slot w 3) w = a)
     (hRR : wordsVal s.mem B (slot w 1) w = 2 ^ (64 * w) * 2 ^ (64 * w) % Pv)
     (hQ : wordsVal s.mem BX (slot wX 7) w = QI) (hQP : QI < Pv) :
-    WP isa (.seq (.block (base .t3 6 ++ xb .t4 7)) (.seq copyN (.seq (montOp 5 3 6) (montOp 4 5 1)))) s
+    WP isa (.seq (.block (base .t3 6 ++ xb .t4 7)) (.seq copyN (.seq (montOpCR 5 3 6) (montOpCR 4 5 1)))) s
       fun t => (wordsVal t.mem B (slot w 4) w = a * QI % Pv ∧ Arrays B w [2, 3, 4, 5, 6] s.mem t.mem) ∧
         Keep recMRegs s t := by
   have hnw := hs.nowrap
@@ -261,10 +262,11 @@ theorem recMont_ok {s : State} {B BX : Addr} {Z ZX w wX Pv a QI : Nat} (hs : Scr
   obtain w03 : Mont.word s₃.mem B (slot w 0) = Mont.word s.mem B (slot w 0) :=
     r3.word0_of_not_mem (by decide) (by decide) (by omega_arith) (by omega_arith)
   obtain hP0 : 0 < Pv := by omega_arith
-  refine WP.seq (WP.mono (Pub.montOp_ok (o := 5) (a := 3) (b := 6) (hs.congr k13.2.2) (by decide) (by decide)
+  refine WP.seq (WP.mono (Pub.montOpCR_ok (o := 5) (a := 3) (b := 6) (hs.congr k13.2.2) (by decide) (by decide)
     (by decide) (by decide) (by decide) (by decide) (by decide) hw2 hw' hZ ((k13.gpr (by decide)).trans h7)
     ((k13.gpr (by decide)).trans h5) ((k13.gpr (by decide)).trans ht0)
-    (by rw [show word s₃.mem B (slot w 0) = Mont.word s.mem B (slot w 0) from w03, k13.gpr (by decide)]; exact hinv) (by rw [q6, p3]; exact hQP))
+    (by rw [show word s₃.mem B (slot w 0) = Mont.word s.mem B (slot w 0) from w03, k13.gpr (by decide)]; exact hinv) (by rw [q6, p3]; exact hQP)
+    (by rw [k13.gpr (r := .ra) (by decide), k13.gpr (r := .a7) (by decide), hra, h7]))
     fun s₄ ⟨⟨x5P, x5R, r4⟩, k4⟩ => ?_)
   obtain k14 := k13.trans k4
   rw [p3, a3, q6] at x5R
@@ -275,10 +277,11 @@ theorem recMont_ok {s : State} {B BX : Addr} {Z ZX w wX Pv a QI : Nat} (hs : Scr
     (Pub.arrays_V r4 (j := 1) (by decide) (hfit 1 (by decide))).trans rr3
   obtain w04 : Mont.word s₄.mem B (slot w 0) = Mont.word s.mem B (slot w 0) :=
     (r4.word0_of_not_mem (by decide) (by decide) (by omega_arith) (by omega_arith)).trans w03
-  refine WP.mono (Pub.montOp_ok (o := 4) (a := 5) (b := 1) (hs.congr k14.2.2) (by decide) (by decide)
+  refine WP.mono (Pub.montOpCR_ok (o := 4) (a := 5) (b := 1) (hs.congr k14.2.2) (by decide) (by decide)
     (by decide) (by decide) (by decide) (by decide) (by decide) hw2 hw' hZ ((k14.gpr (by decide)).trans h7)
     ((k14.gpr (by decide)).trans h5) ((k14.gpr (by decide)).trans ht0)
-    (by rw [show word s₄.mem B (slot w 0) = Mont.word s.mem B (slot w 0) from w04, k14.gpr (by decide)]; exact hinv) (by rw [rr4, p4]; exact Nat.mod_lt _ hP0))
+    (by rw [show word s₄.mem B (slot w 0) = Mont.word s.mem B (slot w 0) from w04, k14.gpr (by decide)]; exact hinv) (by rw [rr4, p4]; exact Nat.mod_lt _ hP0)
+    (by rw [k14.gpr (r := .ra) (by decide), k14.gpr (r := .a7) (by decide), hra, h7]))
     fun t ⟨⟨x4P, x4R, r5⟩, k5⟩ => ⟨⟨?_, ?_⟩, (k14.trans k5).mono (by decide)⟩
   · rw [p4, rr4] at x4R
     rw [p4] at x4P
@@ -518,7 +521,7 @@ theorem recombineP_ok {s : State} {B BX : Addr} {Z ZX w wX k Pv m1 M2 QI : Nat}
   obtain w09 : Win.WinO B w s.mem s₉.mem := w08.trans (Win.win_of_arrays r9 (by decide))
   -- `h = a qInv mod p` into array 4.
   refine WP.mono (recMont_ok (a := (m1 + Pv - M2 % Pv) % Pv) (QI := QI) (hs.congr k19.2.2) (hx.congr k19.2.2)
-    hsep (by omega_arith) hZX hwX hw2 hw' h79 (by rw [k9.gpr (by decide)]; exact c8.s5)
+    hsep (by omega_arith) hZX hwX hw2 hw' h79 ((k19.gpr (by decide)).trans hra) (by rw [k9.gpr (by decide)]; exact c8.s5)
     (by rw [k9.gpr (by decide)]; exact c8.t0)
     ((k19.gpr (by decide)).trans h6) ((k19.gpr (by decide)).trans h11) ?_
     (by rw [u9 0 (by decide) (by decide) (by decide)]; exact c8.n) hodd a9 ?_
@@ -721,7 +724,7 @@ theorem recombineX_ok {s : State} {S BP BQ : Addr} {ZX ZP ZQ wX lp lq qv : Nat}
   obtain e0' : slot wX 0 = hdrBytes := by simp [slot]
   refine WP.seq (WP.mono (WP.keep [.a7, .ra, .s5, .t0, .t1] (Q := fun s₃ => s₃.gpr .a7 = off S (slot wX 0) ∧
       s₃.gpr .s5 = BitVec.ofNat 64 (8 * (wX + 2)) ∧ s₃.gpr .t0 = BitVec.ofNat 64 wX ∧ s₃.gpr .t1 = 1 ∧
-      s₃.mem = s₂.mem) ?_ (by rfl) (by rfl)) fun s₃ ⟨⟨c7, c5, c0, c1, m3⟩, k3⟩ => ?_)
+      s₃.mem = s₂.mem ∧ s₃.gpr .ra = s₃.gpr .a7) ?_ (by rfl) (by rfl)) fun s₃ ⟨⟨c7, c5, c0, c1, m3, cra⟩, k3⟩ => ?_)
   · simp only [Crt.wX]
     rw [e0']
     brun [exec_addi_nat (show hdrBytes < 2048 by decide), (k12.gpr (r := .s6) (by decide)).trans h6,
@@ -730,10 +733,10 @@ theorem recombineX_ok {s : State} {S BP BQ : Addr} {ZX ZP ZQ wX lp lq qv : Nat}
   rw [← m3] at m0 q5 v7' v6
   -- `q h mod M = q h` into array 4.
   obtain w0 : (Mont.word s₃.mem S (slot wX 0)).toNat = 2 ^ 64 - 1 := word0_ones (by omega_using [hw2]) m0
-  refine WP.seq (WP.mono (Pub.montOp_ok (o := 4) (a := 5) (b := 7) (hx.congr k13.2.2) (by decide) (by decide)
+  refine WP.seq (WP.mono (Pub.montOpCR_ok (o := 4) (a := 5) (b := 7) (hx.congr k13.2.2) (by decide) (by decide)
     (by decide) (by decide) (by decide) (by decide) (by decide) hw2 hw' hZX c7 c5 c0
     (by rw [show (word s₃.mem S (slot wX 0)).toNat = 2 ^ 64 - 1 from w0, c1]; decide)
-    (by rw [v7', m0]; exact hH)) fun s₄ ⟨⟨x4P, x4R, r4⟩, k4⟩ => ?_)
+    (by rw [v7', m0]; exact hH) cra) fun s₄ ⟨⟨x4P, x4R, r4⟩, k4⟩ => ?_)
   obtain k14 := k13.trans k4
   rw [m0] at x4P
   rw [m0, q5, v7'] at x4R

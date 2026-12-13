@@ -419,7 +419,7 @@ theorem rtWs_callEntry {L : VG.Impl.Rsa.X86.KeyRt.Lay} {s : State} {B : Addr} {Z
   refine ⟨{ h.ws with workspace := ⟨?_, ?_, h.ws.workspace.nowrap, ?_⟩ }, ?_, ?_, h.lenLe, Nat.le_add_left _ _⟩
   · rw [State.callEntry_gpr _ (by decide)]; exact h.ws.workspace.edi
   · rw [State.callEntry_wr]; exact h.ws.workspace.wr
-  · unfold StkOk
+  · simp only [StkOkD]
     rw [State.callEntry_esp, sp4]
     omega_using [low, apart]
   · obtain ⟨a, l, k, c⟩ := h.lenArg

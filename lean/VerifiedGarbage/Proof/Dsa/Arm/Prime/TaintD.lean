@@ -1,10 +1,9 @@
 module
 
-public import VerifiedGarbage.Proof.Dsa.Arm.Prime.Taint0
 import VerifiedGarbage.Impl.Dsa.Arm.ProbablePrime
 import VerifiedGarbage.Proof.Framework.Mem
 import VerifiedGarbage.Proof.Framework.RegionsSub
-meta import VerifiedGarbage.Proof.Dsa.Arm.Prime.Taint0
+meta import VerifiedGarbage.Proof.Dsa.Arm.Prime.St
 meta import VerifiedGarbage.Impl.Dsa.Arm.ProbablePrime
 meta import VerifiedGarbage.Proof.Framework.Mem
 meta import VerifiedGarbage.Proof.Framework.RegionsSub

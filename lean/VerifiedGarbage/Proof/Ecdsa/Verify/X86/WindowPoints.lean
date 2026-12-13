@@ -41,7 +41,7 @@ theorem pointsCombLadder_ok (hc : CfgOk c) (hC : Law c.C) (hne : c.C.n < 2 ^ (8 
         Region.Disjoint ⟨(s₀.gpr .eax).setWidth 64, 8 * (c.combWords d).length⟩ r)
     (hPc : onCurve c.C P = true)
     (hQ : Rep c.C (tmv c.C c.n base s (c.sl PX)) (tmv c.C c.n base s (c.sl PY)) 1 P)
-    (hst : ∀ r ∈ s₀.wr, Region.Disjoint (below (s₀.gpr .esp) c.stk) r) (h24 : c.stk = 24)
+    (hst : ∀ r ∈ s₀.wr, Region.Disjoint (below (s₀.gpr .esp) c.stk) r) (h24 : c.stk = 24 + c.dep)
     (hspG : SpOk c.gMul c.stk)
     (hsp : SpOk (Impl.Ecdsa.Verify.X86.Cfg.pointsCombLadder c) c.stk) {rest : Prog isa} {Q : State → Prop}
     (h : ∀ s', Pts c s₀ base (fun j X Y Z => Rep c.C X Y Z (mul (sv c base s U >>> j) (G c.C)))
@@ -105,7 +105,7 @@ theorem pointsCombLadder_ok (hc : CfgOk c) (hC : Law c.C) (hne : c.C.n < 2 ^ (8 
     rw [v₄ (by decide), v₄ (by decide), W₃ (by decide) (by decide), W₃ (by decide) (by decide)]
     exact hQ
   have hlen := hc.len_hi
-  obtain hspW : SpOk (c.ecdhMul PX PY) 24 := by
+  obtain hspW : SpOk (c.ecdhMul PX PY) (24 + c.dep) := by
     have := (show SpOk (Impl.Ecdsa.Verify.X86.Cfg.pointsCombLadder c) c.stk from hsp)
     unfold Impl.Ecdsa.Verify.X86.Cfg.pointsCombLadder at this
     rw [h24] at this
@@ -220,7 +220,7 @@ open VG.Proof.Ecdsa.X86 Spec.Weierstrass
 variable {c : Impl.Ecdsa.X86.Cfg}
 
 theorem windowMulQ_ok (hc : CfgOk c) (h4 : c.n = 4) (hC : Law c.C) (hM3 : AM3 c.C)
-    {s : State} {base : Addr} {g : Reg → BitVec 32} (hs : Scr s base size) (F : Fixed c base g s.mem)
+    {s : State} {base : Addr} {g : Reg → BitVec 32} (hs : Scr s base size c.dep) (F : Fixed c base g s.mem)
     {P : Point c.C} (hP : onCurve c.C P = true)
     (hpx : sv c base s PX < c.C.p) (hpy : sv c base s PY < c.C.p)
     (hQ : Rep c.C (tmv c.C c.n base s (c.sl PX)) (tmv c.C c.n base s (c.sl PY))
@@ -427,7 +427,7 @@ theorem pointsComb_ok (hc : CfgOk c) (hC : Law c.C) (hne : c.C.n < 2 ^ (8 * c.C.
     (hPc : onCurve c.C P = true)
     (hQ : Rep c.C (tmv c.C c.n base s (c.sl PX)) (tmv c.C c.n base s (c.sl PY))
       (tmv c.C c.n base s (c.sl ONEP)) P) (hst : ∀ r ∈ s₀.wr, Region.Disjoint (below (s₀.gpr .esp) c.stk) r)
-    (h24 : c.stk = 24) (hspG : SpOk c.gMul c.stk)
+    (h24 : c.stk = 24 + c.dep) (hspG : SpOk c.gMul c.stk)
     (hsp : SpOk (Impl.Ecdsa.Verify.X86.Cfg.pointsComb c) c.stk) {rest : Prog isa} {Q : State → Prop}
     (h : ∀ s', Pts c s₀ base (fun j X Y Z => Rep c.C X Y Z (mul (sv c base s U >>> j) (G c.C)))
       (fun j X Y Z => Rep c.C X Y Z (mul (sv c base s V >>> j) P)) s' →

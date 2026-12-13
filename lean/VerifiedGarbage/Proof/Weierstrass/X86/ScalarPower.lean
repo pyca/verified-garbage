@@ -25,7 +25,7 @@ theorem p256ScalarPrefix_bound : ∀ op ∈ p256ScalarPrefixOps, powerOpBound op
 
 theorem p256ScalarPower_ok {P : PowCfg} {F : Impl.Weierstrass.Mont.Modulus} {base : Addr} {size wk m : Nat} [NeZero m]
     (hL : PowLay P size) (hW : PowWk P F m size wk) (hm : UnitMod m (2 ^ (64 * P.M.n)))
-    {s : State} (hs : Scr s base size) (hM : ModOkW P.M size m s.mem base)
+    {s : State} (hs : Scr s base size (Mont.mulDepth F)) (hM : ModOkW P.M size m s.mem base)
     (hB : wordsVal s.mem base P.base P.M.n < m) (hnb : 128 ≤ P.nbits)
     (hbits : ∀ t < P.nbits, s.mem (off base (P.bits + t)) =
       if (p256Order - 2).testBit t then 1 else 0) :
@@ -38,7 +38,7 @@ theorem p256ScalarPower_ok {P : PowCfg} {F : Impl.Weierstrass.Mont.Modulus} {bas
     p256ScalarPrefix_bound (v := (1, 1)) I₁) fun s₂ ⟨I₂, K₂, U₂⟩ => ?_)
   rw [p256ScalarPrefix_exponent] at I₂
   refine WP.seq (wp_movS rfl fun s₃ u₃ _ => WP.block_nil ?_)
-  refine countLoop_ok (Inv := fun j u => PowInv P wk base size m (p256Order - 2) s u j)
+  refine countLoop_ok (Inv := fun j u => PowInv P wk base size m (p256Order - 2) s u j (Mont.mulDepth F))
     (n := 128)
     (fun j u h1 h2 hi => powBody_ok hL hW hm hB hbits h1 (by omega_using [hnb, h2]) hi)
     (fun u hi => ⟨hi.keep, hi.unch, hi.lt, by rw [hi.val, Nat.shiftRight_zero]⟩)
@@ -55,7 +55,7 @@ theorem prefixPower_ok {P : PowCfg} {F : Impl.Weierstrass.Mont.Modulus} {base : 
     (hL : PowLay P size) (hW : PowWk P F m size wk) (hm : UnitMod m (2 ^ (64 * P.M.n)))
     (ops : List PowerOp) (hb : ∀ op ∈ ops, powerOpBound op) {e low t : Nat}
     (he : chainExponents ops (1, 1) = (e >>> low, t)) (hlow : 1 ≤ low) (hnb : low ≤ P.nbits)
-    {s : State} (hs : Scr s base size) (hM : ModOkW P.M size m s.mem base)
+    {s : State} (hs : Scr s base size (Mont.mulDepth F)) (hM : ModOkW P.M size m s.mem base)
     (hB : wordsVal s.mem base P.base P.M.n < m)
     (hbits : ∀ t < P.nbits, s.mem (off base (P.bits + t)) = if e.testBit t then 1 else 0) :
     WP isa (prefixPower P F ops low) s fun u => Keeps powClob s u ∧
@@ -66,7 +66,7 @@ theorem prefixPower_ok {P : PowCfg} {F : Impl.Weierstrass.Mont.Modulus} {base : 
   refine WP.seq (WP.mono (powerChain_ok hL hW hm ops hb (v := (1, 1)) I₁) fun s₂ ⟨I₂, K₂, U₂⟩ => ?_)
   rw [he] at I₂
   refine WP.seq (wp_movS rfl fun s₃ u₃ _ => WP.block_nil ?_)
-  refine countLoop_ok (Inv := fun j u => PowInv P wk base size m e s u j) (n := low)
+  refine countLoop_ok (Inv := fun j u => PowInv P wk base size m e s u j (Mont.mulDepth F)) (n := low)
     (fun j u h1 h2 hi => powBody_ok hL hW hm hB hbits h1 (by omega_using [hnb, h2]) hi)
     (fun u hi => ⟨hi.keep, hi.unch, hi.lt, by rw [hi.val, Nat.shiftRight_zero]⟩) hlow ?_
   refine ⟨I₂.scr.of_keeps u₃.keeps (by decide), u₃.gpr,
@@ -87,7 +87,7 @@ theorem p521ScalarPrefix_bound : ∀ op ∈ p521ScalarPrefixOps, powerOpBound op
 
 theorem powScalar_ok {P : PowCfg} {F : Impl.Weierstrass.Mont.Modulus} {base : Addr} {size wk m : Nat} [NeZero m]
     (hL : PowLay P size) (hW : PowWk P F m size wk) (hm : UnitMod m (2 ^ (64 * P.M.n)))
-    {s : State} (hs : Scr s base size) (hM : ModOkW P.M size m s.mem base)
+    {s : State} (hs : Scr s base size (Mont.mulDepth F)) (hM : ModOkW P.M size m s.mem base)
     (hB : wordsVal s.mem base P.base P.M.n < m)
     (hO : wordsVal s.mem base P.one P.M.n = 2 ^ (64 * P.M.n) % m)
     (hbits : ∀ t < P.nbits, s.mem (off base (P.bits + t)) = if (m - 2).testBit t then 1 else 0)

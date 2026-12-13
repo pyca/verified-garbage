@@ -24,7 +24,7 @@ import VerifiedGarbage.Proof.AesGcm.X86_64.StreamTo.CT
 import VerifiedGarbage.Proof.AesSiv.X86_64.Verified
 import VerifiedGarbage.Proof.Framework.X86_64.StackArgScratch
 public import VerifiedGarbage.Proof.ChaCha20Poly1305.X86_64.Gather.LoopCT
-public import VerifiedGarbage.Proof.AesGcm.X86_64.Gather.Mid
+public import VerifiedGarbage.Proof.AesGcm.X86_64.Gather.CopyCT
 public import VerifiedGarbage.Proof.Gcm.SealGather
 public import VerifiedGarbage.Proof.Framework.X86_64.Frame
 public import VerifiedGarbage.Proof.Gcm.PrecomputedContract

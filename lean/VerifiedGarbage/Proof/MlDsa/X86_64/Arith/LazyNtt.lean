@@ -16,14 +16,12 @@ meta import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.YBase
 meta import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.VLay
 import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.Mxcsr
 public import VerifiedGarbage.Proof.Framework.X86_64.Mxcsr
-public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.YLay
 public import VerifiedGarbage.Proof.MlKem.X86_64.VMxcsr
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.YLay21
 import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.NttInv
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.VMem
 import VerifiedGarbage.Proof.MlKem.X86_64.WritesOnly
 meta import VerifiedGarbage.Proof.Framework.X86_64.Mxcsr
-meta import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.YLay
 meta import VerifiedGarbage.Proof.MlKem.X86_64.VMxcsr
 meta import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.YLay21
 meta import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.NttInv

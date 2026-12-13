@@ -13,7 +13,6 @@ public import VerifiedGarbage.Proof.MlKem.AArch64.CodecV.CeLoop
 import VerifiedGarbage.Proof.MlKem.Arith
 import VerifiedGarbage.Proof.Framework.Block
 public import VerifiedGarbage.Proof.MlKem.AArch64.CodecV.Blocks
-import VerifiedGarbage.Proof.MlKem.AArch64.CodecV.Ce4
 import VerifiedGarbage.Proof.MlKem.AArch64.CodecV.Lane
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.TacticTemplate
@@ -24,7 +23,6 @@ meta import VerifiedGarbage.Proof.MlKem.AArch64.CodecV.CeLoop
 meta import VerifiedGarbage.Proof.MlKem.Arith
 meta import VerifiedGarbage.Proof.Framework.Block
 meta import VerifiedGarbage.Proof.MlKem.AArch64.CodecV.Blocks
-meta import VerifiedGarbage.Proof.MlKem.AArch64.CodecV.Ce4
 meta import VerifiedGarbage.Proof.MlKem.AArch64.CodecV.Lane
 meta import VerifiedGarbage.Proof.Framework.Contract
 meta import VerifiedGarbage.Proof.Framework.TacticTemplate

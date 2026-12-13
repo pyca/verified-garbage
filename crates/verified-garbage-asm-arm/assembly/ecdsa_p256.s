@@ -624,11 +624,11 @@ vg_ecdsa_p256_verify:
 	str r4, [r12, #1468]
 	mov r10, lr
 	mov r0, r12
-	bl {vg_p256_check_range_k}
+	bl {vg_ec256_check_range_k}
 	mov lr, r10
 	mov r10, lr
 	mov r0, r12
-	bl {vg_p256_check_range_pt}
+	bl {vg_ec256_check_range_pt}
 	mov lr, r10
 	mov r10, lr
 	mov r0, r12
@@ -2111,11 +2111,11 @@ vg_ecdsa_p256_verify_umaal:
 	str r4, [r12, #1468]
 	mov r10, lr
 	mov r0, r12
-	bl {vg_p256_check_range_k}
+	bl {vg_ec256_check_range_k}
 	mov lr, r10
 	mov r10, lr
 	mov r0, r12
-	bl {vg_p256_check_range_pt}
+	bl {vg_ec256_check_range_pt}
 	mov lr, r10
 	mov r10, lr
 	mov r0, r12

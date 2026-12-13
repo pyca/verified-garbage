@@ -24,14 +24,24 @@ def recoverAdjustSign (umaal : Bool) : Prog isa :=
 
 def signTest : List Instr := [.ldr .r3 .r0 60, .cmp .r3 (.imm 0)]
 
-def recoverSign (umaal : Bool) : Prog isa :=
-  .seq (fieldZero 0) (.ite .eq
-    (.seq (.block signTest) (.ite .ne recoverInvalid (recoverAdjustSign umaal))) (recoverAdjustSign umaal))
+/-- Z clear iff the sign must be rejected: `x` (slot 0) is zero and the encoded sign is set. -/
+def signCheck : Prog isa :=
+  .seq (fieldZero 0) (.ite .eq (.block signTest) (.block [.cmp .r3 (.reg .r3)]))
 
-def recoverPoint (umaal : Bool) : Prog isa :=
-  .seq (recoverCandidate umaal) (.seq (fieldEqual 11 6) (.ite .eq (recoverSign umaal)
+/-- The sign checked once, and `recoverAdjustSign` run once, on either path to it. -/
+def recoverSign (umaal : Bool) : Prog isa :=
+  .seq signCheck (.ite .ne recoverInvalid (recoverAdjustSign umaal))
+
+/-- Z set iff the candidate in slot 0 is a root (`v x² = u`), or becomes one times `√-1`
+(`v x² = -u`, slot 0 then multiplied by `√-1`). -/
+def rootCheck (umaal : Bool) : Prog isa :=
+  .seq (fieldEqual 11 6) (.ite .eq (.block [])
     (.seq (fieldEqual 11 12) (.ite .eq
-      (.seq (fieldCode umaal [.const 18 Spec.Ed25519.sqrtM1, .mulc 0 0 18]) (recoverSign umaal))
-      recoverInvalid))))
+      (.seq (fieldCode umaal [.const 18 Spec.Ed25519.sqrtM1, .mulc 0 0 18]) (.block [.cmp .r3 (.reg .r3)]))
+      (.block []))))
+
+/-- The candidate, its check, and `recoverSign` once, on either root. -/
+def recoverPoint (umaal : Bool) : Prog isa :=
+  .seq (recoverCandidate umaal) (.seq (rootCheck umaal) (.ite .eq (recoverSign umaal) recoverInvalid))
 
 end VG.Impl.Ed25519.Arm

@@ -1,36 +1,36 @@
 module
 
-public import VerifiedGarbage.Proof.MlDsa.Arm.Verify.Cmp
-import VerifiedGarbage.Proof.MlDsa.Arm.Verify.Row
-import VerifiedGarbage.Proof.MlDsa.Arm.Verify.Control
-import VerifiedGarbage.Proof.Framework.NativeTaintCore
-meta import VerifiedGarbage.Proof.MlDsa.Arm.Verify.Cmp
-meta import VerifiedGarbage.Proof.MlDsa.Arm.Verify.Row
-meta import VerifiedGarbage.Proof.MlDsa.Arm.Verify.Control
-meta import VerifiedGarbage.Proof.Framework.NativeTaintCore
-import VerifiedGarbage.Proof.Framework.Contract
-meta import VerifiedGarbage.Proof.Framework.Contract
-meta import VerifiedGarbage.Proof.Framework.Arm.NativeHintData
-public import VerifiedGarbage.Proof.MlDsa.Arm.Verify.SampA
-meta import VerifiedGarbage.Proof.MlDsa.Arm.Verify.SampA
-import VerifiedGarbage.Proof.Framework.TaintSum
-meta import VerifiedGarbage.Proof.Framework.TaintSum
-import VerifiedGarbage.Proof.MlDsa.Arm.KeyGen.Piece
-meta import VerifiedGarbage.Proof.MlDsa.Arm.KeyGen.Piece
+public import VerifiedGarbage.Proof.MlDsa.Arm.Verify.Compute
 import VerifiedGarbage.Proof.Framework.Arm.NativeHintData
+import VerifiedGarbage.Proof.Framework.Contract
+import VerifiedGarbage.Proof.Framework.NativeTaintCore
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.RegionsSub
+import VerifiedGarbage.Proof.Framework.TaintSum
+import VerifiedGarbage.Proof.MlDsa.Arm.KeyGen.Piece
+import VerifiedGarbage.Proof.MlDsa.Arm.Verify.Control
+import VerifiedGarbage.Proof.MlDsa.Arm.Verify.Row
+import VerifiedGarbage.Proof.MlKem.Arm.CmpSel
 import VerifiedGarbage.Proof.Sha256.Stream
 meta import VerifiedGarbage.Proof.Framework.AddrArith
+meta import VerifiedGarbage.Proof.Framework.Arm.NativeHintData
 meta import VerifiedGarbage.Proof.Framework.Arm.NativeTaint
 meta import VerifiedGarbage.Proof.Framework.Arm.RelCT
+meta import VerifiedGarbage.Proof.Framework.Contract
+meta import VerifiedGarbage.Proof.Framework.NativeTaintCore
 meta import VerifiedGarbage.Proof.Framework.Offset
 meta import VerifiedGarbage.Proof.Framework.Range
 meta import VerifiedGarbage.Proof.Framework.RegionsSub
+meta import VerifiedGarbage.Proof.Framework.TaintSum
 meta import VerifiedGarbage.Proof.MlDsa.Arm.KeyGen.Call
+meta import VerifiedGarbage.Proof.MlDsa.Arm.KeyGen.Piece
 meta import VerifiedGarbage.Proof.MlDsa.Arm.KeyGen.Samp
+meta import VerifiedGarbage.Proof.MlDsa.Arm.Verify.Control
+meta import VerifiedGarbage.Proof.MlDsa.Arm.Verify.Row
+meta import VerifiedGarbage.Proof.MlDsa.Arm.Verify.Compute
 meta import VerifiedGarbage.Proof.MlDsa.Verify.Bounds
 meta import VerifiedGarbage.Proof.MlDsa.Verify.Norm
+meta import VerifiedGarbage.Proof.MlKem.Arm.CmpSel
 meta import VerifiedGarbage.Proof.MlKem.Arm.Loops
 meta import VerifiedGarbage.Proof.MlKem.Arm.NttInv
 meta import VerifiedGarbage.Proof.MlKem.Arm.RowSum
@@ -39,6 +39,262 @@ meta import VerifiedGarbage.Proof.Sha256.Stream
 meta import VerifiedGarbage.Proof.Sha3.Arith
 meta import VerifiedGarbage.Proof.Sha3.Arm.Stream.Absorb
 meta import VerifiedGarbage.Proof.Sha3.Arm.Stream.Pad
+
+/-!
+# ML-DSA verification on 32-bit ARM: `c̃′ = H(μ ‖ w1Encode(w′₁), λ/4)`
+
+Once every row of `w′₁` is packed to `B`, the commitment hash of `μ` and `B`,
+to `CT` (`vhash_piece`).
+-/
+
+@[expose] public section
+
+namespace VG.Proof.MlDsa.Arm.Verify
+
+open VG VG.Arm VG.Arm.RegUpd VG.Proof.MlKem.Arm
+open VG.Proof.MlDsa.Arm.KeyGen (Site OkW ix tri lpa scrLen PtrIn Piece Two Rel2 rel_of relInv hashLay hashLay_ptr
+  hashS hashS_tr pieceS ix_ne1 shake31)
+open VG.Impl.MlDsa.Arm.Verify
+open VG.Impl.MlKem.Arm (hash)
+open VG.Spec.MlDsa (Params toRq ntt simpleBitPack)
+open VG.Proof.MlDsa (HintIs PolyIs polyAt Reduced)
+open VG.Proof.MlDsa.Verify (vZ zHat w1Row)
+open VG.Spec.Sha3 (bytesAt)
+
+/-- The buffers of the sponge: `mu` and `scratch`. -/
+abbrev Kmu : Nat → Bool := fun i => i == 3
+
+theorem kmu : ∀ i < 5, ∀ j < 5, i ≠ j → 2 ≤ i → 2 ≤ j → Kmu i = true → Kmu j = true → i ∈ vWb ∨ j ∈ vWb :=
+  fun i _ j _ hij _ _ hi hj => by
+    simp only [Kmu, beq_iff_eq] at hi hj; omega
+
+/-- `w1Encode(w′₁)` of rows `A'`, `cc` and `h`. -/
+abbrev w1Enc (p : Params) (σ : State) (A' : Nat → Nat → Spec.MlDsa.Poly) (cc : Spec.MlDsa.Poly)
+    (h : List (Vector Bool Spec.MlDsa.n)) : List Byte :=
+  (List.range p.k).flatMap fun r => simpleBitPack (w1Row p (pkOf p σ) (sgOf p σ) A' (ntt cc) h r) (w1Max p)
+
+theorem flatMap_congr_mem' {α β : Type} {f g : α → List β} : ∀ {l : List α}, (∀ x ∈ l, f x = g x) →
+    l.flatMap f = l.flatMap g
+  | [], _ => rfl
+  | x :: l, h => by
+    rw [List.flatMap_cons, List.flatMap_cons, h x (List.mem_cons_self ..),
+      flatMap_congr_mem' fun y hy => h y (List.mem_cons_of_mem _ hy)]
+
+/-- After the hash. -/
+abbrev KF (p : Params) (STK : Nat) (σ s : State) : Prop :=
+  ∃ A' cc h R, KC5 p STK σ A' cc h R p.ℓ true p.k s ∧
+    bytesAt s.mem ((vlay p STK σ).A 0 oCT) p.ctildeLen = Spec.MlDsa.H (muOf σ ++ w1Enc p σ A' cc h) p.ctildeLen
+
+theorem vhPieces {p : Params} (hF : VFacts p) {STK : Nat} {σ s : State} (hs : Site (vlay p STK σ) vWb STK s) :
+    (∀ pc ∈ ([⟨.r5, 0, 64⟩, ⟨.r7, oB, p.k * w1Len p⟩] : List Impl.MlKem.Arm.Piece),
+      PieceOk (hashLay (vlay p STK σ) s Kmu) ix s false pc) ∧
+    PieceOk (hashLay (vlay p STK σ) s Kmu) ix s true (⟨.r7, oCT, p.ctildeLen⟩ : Impl.MlKem.Arm.Piece) := by
+  have hk := hF.k
+  obtain ⟨w1a, w1b, w1c⟩ := hF.w1
+  refine ⟨fun pc hpc => ?_, pieceS hs rfl (show encodable (BitVec.ofNat 32 oCT) = true by decide)
+    (show encodable (BitVec.ofNat 32 p.ctildeLen) = true by rcases hF.ct with e | e | e <;> rw [e] <;> decide)
+    (show 0 < p.ctildeLen by rcases hF.ct with e | e | e <;> omega_using [e])
+    (show oCT + p.ctildeLen < 2 ^ 32 by simp only [oCT]; rcases hF.ct with e | e | e <;> omega_using [e])
+    (by rcases hF.ct with e | e | e <;> vsep hF [hashLay, Lay.size, e]) (.inl rfl)
+    fun _ => show ix Reg.r7 ∈ vWb by decide⟩
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hpc
+  rcases hpc with rfl | rfl
+  · exact pieceS hs rfl (show encodable (BitVec.ofNat 32 0) = true by decide)
+      (show encodable (BitVec.ofNat 32 64) = true by decide) (by decide) (by decide)
+      (by vsep hF [hashLay, Lay.size]) (.inr rfl) fun h => absurd h (by decide)
+  · exact pieceS hs rfl (show encodable (BitVec.ofNat 32 oB) = true by decide) w1c w1b (by simp only [oB]; omega_using [w1a])
+      (by rcases hF.w1l with e | ⟨e, _⟩ <;> vsep hF [hashLay, Lay.size, e]) (.inl rfl) fun h => absurd h (by decide)
+
+theorem B_bytes {p : Params} {STK : Nat} {σ : State} {A' cc h R nz nc} {s : State}
+    (hk5 : KC5 p STK σ A' cc h R nz nc p.k s) :
+    bytesAt s.mem ((vlay p STK σ).A 0 oB) (p.k * w1Len p) = w1Enc p σ A' cc h := by
+  rw [Nat.mul_comm, Lay.A, Proof.MlDsa.KeyGen.bytesAt_pieces s.mem _ oB (w1Len p) p.k]
+  exact flatMap_congr_mem' fun r hr => hk5.rows r (List.mem_range.mp hr)
+
+theorem vhash_ok {p : Params} (hF : VFacts p) {STK : Nat} {σ : State} {A' cc h R} {s : State}
+    (hk5 : KC5 p STK σ A' cc h R p.ℓ true p.k s) :
+    WP isa (hash 136 0x1f [⟨.r5, 0, 64⟩, ⟨.r7, oB, p.k * w1Len p⟩] [⟨.r7, oCT, p.ctildeLen⟩]) s (KF p STK σ) := by
+  have hk := hF.k
+  have hs := hk5.vc.site
+  obtain ⟨hin, hq⟩ := vhPieces hF hs
+  refine WP.mono (hashS hs kmu (rate := 136) (sfx := 0x1f) (by decide) (by decide) (by decide) (by decide)
+    (by simp) hin hq) fun s' ⟨k', o'⟩ => ⟨A', cc, h, R, hk5.keep hF k' ?_, ?_⟩
+  · have : p.ctildeLen ≤ 64 := by rcases hF.ct with e | e | e <;> omega_using [e]
+    k5chks hF (Nat.le_refl _)
+  · have o₃ : bytesAt s'.mem ((vlay p STK σ).A 0 oCT) p.ctildeLen = _ := o'
+    rw [o₃]
+    simp only [List.map_cons, List.map_nil, List.flatten_cons, List.flatten_nil, List.append_nil, Lay.pb,
+      hashLay_ptr _ _ _ (ix_ne1 _)]
+    have e1 : bytesAt s.mem (State.addr ((vlay p STK σ).ptr (ix Reg.r5)) + BitVec.ofNat 64 0) 64 = muOf σ :=
+      hk5.vc.mu
+    have e2 : bytesAt s.mem (State.addr ((vlay p STK σ).ptr (ix Reg.r7)) + BitVec.ofNat 64 oB) (p.k * w1Len p) =
+        w1Enc p σ A' cc h := B_bytes hk5
+    rw [e1, e2, shake31]
+    exact (Proof.MlKem.shake256_eq _ _).symm
+
+theorem vhash_piece {p : Params} (hF : VFacts p) {STK : Nat} :
+    VPiece p STK (KX p STK p.ℓ true p.k) (KF p STK)
+      (hash 136 0x1f [⟨.r5, 0, 64⟩, ⟨.r7, oB, p.k * w1Len p⟩] [⟨.r7, oCT, p.ctildeLen⟩]) :=
+  ⟨fun _ _ _ ⟨_, _, _, _, h⟩ => vhash_ok hF h,
+    rel_of (RelCT.exists_ fun σ => hashS_tr kmu (rate := 136) (sfx := 0x1f) (by decide) (by decide) (by decide)
+      (by simp) (fun s hs => (vhPieces hF (σ := σ) hs).1) (fun s hs => (vhPieces hF hs).2) fun _ _ h => h)
+      fun σ₁ _ _ _ _ _ pub ⟨_, _, _, _, h₁⟩ ⟨_, _, _, _, h₂⟩ => ⟨σ₁, vc_twoL pub h₁.vc h₂.vc⟩⟩
+
+end VG.Proof.MlDsa.Arm.Verify
+
+end
+
+/-!
+# ML-DSA verification on 32-bit ARM: `c̃′ = c̃`
+
+`cmpAnd` ORs the XORs of the bytes of `c̃′` and `c̃` into `r12` (ML-KEM's
+`cmp_step`), and ANDs `r11` with 1 exactly when that is 0 (`cmpAnd_ok`),
+without a branch.
+-/
+
+@[expose] public section
+
+namespace VG.Proof.MlDsa.Arm.Verify
+
+open VG VG.Arm VG.Arm.RegUpd VG.Proof.MlKem.Arm
+open VG.Proof.MlDsa.Arm.KeyGen (Site OkW ix tri lpa scrLen PtrIn Piece Two Rel2 rel_of relInv argOk base_pres ldc_eq)
+open VG.Impl.MlDsa.Arm.Verify
+open VG.Impl.MlDsa.Arm.KeyGen (Ptr Arg ldc)
+open VG.Impl.MlKem.Arm (cmpBody)
+open VG.Spec.MlDsa (Params)
+open VG.Spec.Sha3 (bytesAt)
+
+/-! ## The comparison -/
+
+theorem cmpPre_ok {a b : Ptr} (ha : argOk (.ptr a) = true) (hb : argOk (.ptr b) = true) (n : Nat) (s : State) :
+    WP isa (.block (Arg.instrs .r0 (.ptr a) ++ Arg.instrs .r1 (.ptr b) ++ ldc .r9 n ++
+      ([.mov .r12 (.imm 0)] : List Instr))) s fun s' =>
+      s'.gpr .r0 = s.gpr a.1 + BitVec.ofNat 32 a.2 ∧ s'.gpr .r1 = s.gpr b.1 + BitVec.ofNat 32 b.2 ∧
+      s'.gpr .r9 = BitVec.ofNat 32 n ∧ s'.gpr .r12 = 0 ∧ (∀ r ∈ preserved, r ≠ .r9 → s'.gpr r = s.gpr r) ∧
+      s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp := by
+  obtain ⟨na0, -, -, -, -⟩ := pres_ne (base_pres (r := a.1) (by simpa [argOk] using ha)).1
+    (base_pres (r := a.1) (by simpa [argOk] using ha)).2
+  obtain ⟨nb0, nb1, -, -, -⟩ := pres_ne (base_pres (r := b.1) (by simpa [argOk] using hb)).1
+    (base_pres (r := b.1) (by simpa [argOk] using hb)).2
+  apply WP.of_runBlock
+  simp (config := { decide := true }) only [Arg.instrs, ldc, List.cons_append, List.nil_append,
+    runBlock_cons, runStep_some, runBlock_nil, isa, exec, Op2.eval, Option.map_some, Option.some.injEq,
+    exists_eq_left', gpr_setReg, mem_setReg, rd_setReg, wr_setReg, sp_setReg, na0,
+    nb0, nb1, ldc_eq, ↓reduceIte, true_and, and_true]
+  intro r hr h9
+  have : ¬ r = .r0 ∧ ¬ r = .r1 ∧ ¬ r = .r12 := by
+    simp only [preserved, List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
+  simp only [this, h9, ↓reduceIte]
+
+theorem shr31_eq : ∀ n < 256, (BitVec.ofNat 32 n - 1) >>> 31 = if n = 0 then (1 : BitVec 32) else 0 := by
+  decide +kernel
+
+theorem shr31_of {v : BitVec 32} (h : v.toNat < 256) : (v - 1) >>> 31 = if v = 0 then (1 : BitVec 32) else 0 := by
+  have := shr31_eq v.toNat h
+  rw [BitVec.ofNat_toNat, BitVec.setWidth_eq] at this
+  rw [this]
+  by_cases e : v = 0
+  · rw [e]; rfl
+  · rw [ite_eq_right (fun h' => e (BitVec.eq_of_toNat_eq (by rw [h']; rfl))), ite_eq_right e]
+
+theorem cmpPost_ok (s : State) :
+    WP isa (.block [.dp .sub .r12 .r12 (.imm 1), .mov .r12 (.shifted .r12 .lsr 31), .dp .and .r11 .r11 (.reg .r12)]) s
+      fun s' => s'.gpr .r11 = s.gpr .r11 &&& ((s.gpr .r12 - 1) >>> 31) ∧
+        (∀ r ∈ [Reg.r4, .r5, .r6, .r7, .r8], s'.gpr r = s.gpr r) ∧ s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
+        s'.sp = s.sp := by
+  apply WP.of_runBlock
+  simp (config := { decide := true }) only [runBlock_cons, runStep_some, runBlock_nil, isa, exec, Op2.eval,
+    Option.map_some, Option.some.injEq, exists_eq_left', gpr_setReg, mem_setReg, rd_setReg, wr_setReg, sp_setReg,
+    ↓reduceIte, and_true, List.forall_mem_cons, List.not_mem_nil, false_imp_iff, implies_true]
+
+/-- `r11 ← r11 ∧ (the `n` bytes at `a` and `b` are equal)`. -/
+theorem cmpAnd_okS {L : Lay} {Wb : List Nat} {STK : Nat} {s : State} (hs : Site L Wb STK s) {a b : Ptr} {n : Nat}
+    (pa : PtrIn L a n) (pb : PtrIn L b n) (hn : 0 < n) (hn' : n < 2 ^ 32) :
+    WP isa (cmpAnd a b n) s fun s' =>
+      s'.gpr .r11 = s.gpr .r11 &&& flag (decide (bytesAt s.mem (lpa L a) n = bytesAt s.mem (lpa L b) n)) ∧
+      (∀ r ∈ [Reg.r4, .r5, .r6, .r7, .r8], s'.gpr r = s.gpr r) ∧ s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
+      s'.sp = s.sp := by
+  have fS := hs.fitE pa hn
+  have fD := hs.fitE pb hn
+  have cr : Covers [⟨State.addr (L.ptr (ix a.1) + BitVec.ofNat 32 a.2), n⟩,
+      ⟨State.addr (L.ptr (ix b.1) + BitVec.ofNat 32 b.2), n⟩] (s.rd ++ s.wr) := by
+    rw [hs.addrE pa hn, hs.addrE pb hn]
+    exact Sample.covers_cons (hs.crE pa) (Sample.covers_cons (hs.crE pb) Sample.covers_nil)
+  unfold cmpAnd
+  refine WP.seq (WP.mono (cmpPre_ok pa.1 pb.1 n s) fun s₁ ⟨g0, g1, g9, g12, cs, m, rd, wr, sp⟩ => ?_)
+  rw [hs.base (r := a.1) (by simpa [argOk] using pa.1)] at g0
+  rw [hs.base (r := b.1) (by simpa [argOk] using pb.1)] at g1
+  refine WP.seq (wp_loop_ne (CmpInv (L.ptr (ix a.1) + BitVec.ofNat 32 a.2) (L.ptr (ix b.1) + BitVec.ofNat 32 b.2)
+      n s₁) (N := n) hn (fun k hk s h => cmp_step fS fD hn' (by rw [rd, wr]; exact cr) hk h) (fun s₂ h => ?_)
+    ⟨by rw [g0]; simp, by rw [g1]; simp, by rw [g9]; simp, fun _ _ _ => rfl, rfl, rfl, rfl, rfl,
+      by rw [g12]; decide, by rw [g12]; exact ⟨fun _ _ h => absurd h (Nat.not_lt_zero _), fun _ => rfl⟩⟩)
+  refine WP.mono (cmpPost_ok s₂) fun s' ⟨r11, rs, m', rd', wr', sp'⟩ => ⟨?_, fun r hr => ?_,
+    m'.trans (h.mem.trans m), rd'.trans (h.rd.trans rd), wr'.trans (h.wr.trans wr), sp'.trans (h.sp.trans sp)⟩
+  · have e11 : s₂.gpr .r11 = s.gpr .r11 :=
+      (h.cs .r11 (by decide) (by decide)).trans (cs .r11 (by decide) (by decide))
+    rw [r11, shr31_of h.lt, e11]
+    congr 1
+    have key : s₂.gpr .r12 = 0 ↔ bytesAt s.mem (lpa L a) n = bytesAt s.mem (lpa L b) n := by
+      rw [h.eq, m, ← hs.addrE pa hn, ← hs.addrE pb hn]
+      constructor
+      · intro he
+        exact Proof.MlKem.bytesAt_eq (Proof.MlKem.bytesAt_length _ _ _) fun t ht => by rw [he t ht, Proof.MlKem.bytesAt_getElem]
+      · intro he t ht
+        have := congrArg (fun L : List Byte => L[t]!) he
+        simp only [Proof.MlKem.bytesAt_getElem! _ _ ht] at this
+        exact this
+    by_cases e : s₂.gpr .r12 = 0
+    · simp only [e, decide_eq_true (key.mp e), ↓reduceIte, flag]
+    · simp only [e, decide_eq_false (fun h' => e (key.mpr h')), ↓reduceIte, flag, Bool.false_eq_true]
+  · rw [rs r hr]
+    have hp : r ∈ preserved := by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl | rfl | rfl | rfl <;> decide
+    have h9 : r ≠ .r9 := by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl | rfl | rfl | rfl <;> decide
+    exact (h.cs r hp h9).trans (cs r hp h9)
+
+/-! ## After the comparison -/
+
+/-- At the end of `compute`: `r11` is the samplers' result `R` and whether
+`c̃′ = c̃`. -/
+abbrev KE (p : Params) (STK : Nat) (σ s : State) : Prop :=
+  ∃ A' cc h R, VC p STK σ s ∧ hintOf p σ = some h ∧ h.length = p.k ∧ Gd p σ A' cc R ∧
+    s.gpr .r11 = R &&& flag (decide (Spec.MlDsa.H (muOf σ ++ w1Enc p σ A' cc h) p.ctildeLen =
+      Proof.MlDsa.Verify.vCt p (sgOf p σ)))
+
+theorem cmp_ok {p : Params} (hF : VFacts p) {STK : Nat} {σ s : State} (h : KF p STK σ s) :
+    WP isa (cmpAnd (sc oCT) (.r6, 0) p.ctildeLen) s (KE p STK σ) := by
+  obtain ⟨A', cc, hh, R, hk5, hb⟩ := h
+  have hk := hF.k
+  have hct := hF.ct
+  have pa : PtrIn (vlay p STK σ) (sc oCT) p.ctildeLen := by
+    refine ⟨rfl, ?_⟩; rcases hct with e | e | e <;> vsep hF [e]
+  have pb : PtrIn (vlay p STK σ) (.r6, 0) p.ctildeLen := by
+    refine ⟨rfl, ?_⟩; have := hF.sig; have := hF.hint; vsep hF
+  refine WP.mono (cmpAnd_okS hk5.vc.site pa pb (by omega_using [hct]) (by omega_using [hct]))
+    fun s' ⟨r11, rs, m, rd, wr, sp⟩ => ⟨A', cc, hh, R, hk5.vc.congr rs m sp rd wr, hk5.hh, hk5.hint.1, hk5.gd, ?_⟩
+  have e4 : bytesAt s.mem (lpa (vlay p STK σ) (.r6, 0)) p.ctildeLen = Proof.MlDsa.Verify.vCt p (sgOf p σ) := by
+    have := sig_slice hk5.vc (o := 0) (l := p.ctildeLen) (by have := hF.sig; have := hF.hint; omega_arith)
+    rw [List.drop_zero] at this
+    exact this
+  have e0 : bytesAt s.mem (lpa (vlay p STK σ) (sc oCT)) p.ctildeLen = _ := hb
+  rw [r11, e0, e4, hk5.r11]
+
+theorem cmp_taint {n : Nat} (hn : n = 32 ∨ n = 48 ∨ n = 64) : ∃ hc, (VG.Arm.taint.check
+    (Taint.ofRegs [.r4, .r5, .r6, .r7]) (cmpAnd (sc oCT) (.r6, 0) n) hc).isSome = true := by
+  rcases hn with rfl | rfl | rfl <;> exact ⟨_, by native_taint_decide⟩
+
+theorem cmp_piece {p : Params} (hF : VFacts p) {STK : Nat} :
+    VPiece p STK (KF p STK) (KE p STK) (cmpAnd (sc oCT) (.r6, 0) p.ctildeLen) :=
+  ⟨fun _ _ _ h => cmp_ok hF h, rel_of (vtaint4 (cmp_taint hF.ct).choose_spec)
+    fun σ₁ _ _ _ _ _ pub ⟨_, _, _, _, h₁, _⟩ ⟨_, _, _, _, h₂, _⟩ => ⟨σ₁, vc_twoL pub h₁.vc h₂.vc⟩⟩
+
+end VG.Proof.MlDsa.Arm.Verify
+
+end
 
 /-! ### `MlDsa.Arm.Verify.SampC`, which only this module used -/
 

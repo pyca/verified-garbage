@@ -15,8 +15,7 @@ meta import VerifiedGarbage.Proof.Framework.PPC64LE.Lit
 namespace VG.Impl.Seed.PPC64LE
 
 materialize_value g16
-materialize_code encrypt
-materialize_code decrypt
+materialize_code blocks
 materialize_code expandKey
 
 end VG.Impl.Seed.PPC64LE

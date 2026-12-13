@@ -68,7 +68,7 @@ def p224 (hL : Weierstrass.Law Spec.P224.curve)
   coreN := "vg_ecdsa_p224_sign_k"
   coreC := Impl.Ecdsa.X86_64.signP224
   coreX := by rw [coreK_p224]; exact coreX_of2 (fun s h hc => Proof.Ecdsa.X86_64.P224.sign_call_x86 hL hI s h hc)
-  coreCT := by rw [coreK_p224]; exact Proof.Ecdsa.X86_64.P224.sign_ct
+  coreCT := by rw [coreK_p224]; exact coreCT_of Proof.Ecdsa.X86_64.P224.sign_ct
   coreNs := Code.noRsp_of_bits rfl p224_bits
   coreSp := Code.sp_of_bits rfl p224_bits
   coreMx := Code.noMx_of_bits rfl p224_bits

@@ -65,10 +65,14 @@ structure FPre (s₀ : State) : Prop where
   scr_fit : (FS s₀).toNat + 640 ≤ 2 ^ 32
   esp_fit : (s₀.gpr .esp).toNat + 24 ≤ 2 ^ 32
   len : FL s₀ ≤ 8
+  b_fit : 16 ≤ (s₀.gpr .esp).toNat
+  b_key : (below (s₀.gpr .esp) 16).Disjoint (keyR s₀)
+  b_st : (below (s₀.gpr .esp) 16).Disjoint (fstR s₀)
+  b_scr : (below (s₀.gpr .esp) 16).Disjoint (fscrR s₀)
 
 theorem FPre.of {s₀ : State} (h : finalizeX86.pre s₀) : FPre s₀ :=
-  let ⟨a, b, c, d, e, f, g, h, i, j, k, l, m, n, o, p, q⟩ := h
-  ⟨a, b, c, d, e, f, g, h, i, j, k, l, m, n, o, p, q⟩
+  let ⟨a, b, c, d, e, f, g, h, i, j, k, l, m, n, o, p, q, r, t, u, v⟩ := h
+  ⟨a, b, c, d, e, f, g, h, i, j, k, l, m, n, o, p, q, r, t, u, v⟩
 
 /-- The last block `Mₙ` (§6.2 step 4), from the key and the last bytes in `m`. -/
 abbrev mn (m : Mem) (W P : Addr) (L : Nat) : List Byte :=

@@ -36,7 +36,6 @@ public import VerifiedGarbage.Proof.Ed25519.X86.VerifyCTInputs
 public import VerifiedGarbage.Proof.Framework.Contract
 public import VerifiedGarbage.Proof.Framework.X86.Inline
 import VerifiedGarbage.Proof.Ed25519.Group.Decode
-import VerifiedGarbage.Proof.Ed25519.X86.RecoverCTBlocks
 import VerifiedGarbage.Proof.Ed25519.X86.ScalarBaseMain
 import VerifiedGarbage.Proof.Ed25519.X86.CommonMemory
 import VerifiedGarbage.Proof.Framework.NativeTaintCore
@@ -51,7 +50,6 @@ meta import VerifiedGarbage.Proof.Ed25519.X86.VerifyCTInputs
 meta import VerifiedGarbage.Proof.Framework.Contract
 meta import VerifiedGarbage.Proof.Framework.X86.Inline
 meta import VerifiedGarbage.Proof.Ed25519.Group.Decode
-meta import VerifiedGarbage.Proof.Ed25519.X86.RecoverCTBlocks
 meta import VerifiedGarbage.Proof.Ed25519.X86.ScalarBaseMain
 meta import VerifiedGarbage.Proof.Ed25519.X86.CommonMemory
 meta import VerifiedGarbage.Proof.Ed25519.X86.ScalarCodec
@@ -62,12 +60,10 @@ meta import VerifiedGarbage.Proof.Ed25519.X86.VerifyLit
 meta import VerifiedGarbage.Proof.Framework.AddrArith
 meta import VerifiedGarbage.Proof.Framework.X86.NativeHintData
 public import VerifiedGarbage.Proof.Ed25519.Group.Double
-import VerifiedGarbage.Proof.Ed25519.X86.VerifyPoints
 import VerifiedGarbage.Proof.Framework.X86.TaintSym
 import VerifiedGarbage.Proof.Ed25519.Window
 import VerifiedGarbage.Proof.Ed25519.X86.VerifyCTLit
 meta import VerifiedGarbage.Proof.Ed25519.Group.Double
-meta import VerifiedGarbage.Proof.Ed25519.X86.VerifyPoints
 meta import VerifiedGarbage.Proof.Framework.X86.TaintSym
 meta import VerifiedGarbage.Proof.Ed25519.Window
 meta import VerifiedGarbage.Proof.Ed25519.X86.VerifyCTLit

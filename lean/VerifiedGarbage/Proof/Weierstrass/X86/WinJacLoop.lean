@@ -111,8 +111,8 @@ theorem coProg_ok {K : JacWinCfg} {C : Curve} {base : Addr} {size wk : Nat}
     obtain ⟨op',_,rfl⟩ := List.mem_map.mp ho
     cases op' <;> simp only [FOp.rename,FOp.out,FOp.ins,List.mem_cons,List.not_mem_nil,or_false] <;>
       rintro x (rfl|rfl|rfl) <;> exact hmem _
-  refine WP.mono (fprog_ok hL.lay hW hm _ hi hS hr) fun t ⟨kt,it⟩ =>
-    ⟨kt.mono ?_,it,?_⟩
+  refine WP.mono (fprog_ok hL.lay hW hm _ (hi.depth hL.dep0.symm) hS hr) fun t ⟨kt,it⟩ =>
+    ⟨kt.mono ?_,it.depth hL.dep0,?_⟩
   · intro x hx
     obtain ⟨op,ho,rfl⟩ := List.mem_map.mp hx
     obtain ⟨op',ho',rfl⟩ := List.mem_map.mp ho
@@ -281,7 +281,7 @@ theorem dbl_field_ok {K : JacWinCfg} {base : Addr} {size wk : Nat} {C : Curve} {
     (hm : UnitMod C.p (2^(64*K.M.n)))
     {p : Pt} (hN : (rcbW K.S p).Nodup) (hA : K.S.a∉rcbW K.S p)
     (hSl : ∀ x∈rcbW K.S p,Sl x) {V : List Nat} {E : Nat → Fe C} {s : State}
-    (hI : Inv K.M base size C.p Sl V E s) (hV : ∀ x∈[p.x,p.y,p.z],x∈V) :
+    (hI : Inv K.M base size C.p Sl V E s) (hV : ∀ x∈[p.x,p.y,p.z],x∈V) (h0 : Mont.mulDepth K.F = 0) :
     WP isa (K.dbl p) s fun t => ProgKeep K.M base wk (rcbW K.S p) s t ∧
       Inv K.M base size C.p Sl ([p.x,p.y,p.z]++V) (runOps (dblJMul K.S p p) E) t ∧
       (runOps (dblJMul K.S p p) E p.x,runOps (dblJMul K.S p p) E p.y,
@@ -296,7 +296,7 @@ theorem dbl_field_ok {K : JacWinCfg} {base : Addr} {size wk : Nat} {C : Curve} {
     rw [dbl_eq]
     exact readsOk_mono (readsOk_rename (dblσ K.S p)
       (show readsOk dblN [6,7,8]=true by decide)) hV
-  refine WP.mono (fprog_ok hL hW hm _ hI hs hr) fun t ⟨kt,it⟩ => ⟨kt.mono ?_,it.sub ?_,?_⟩
+  refine WP.mono (fprog_ok hL hW hm _ (hI.depth h0.symm) hs hr) fun t ⟨kt,it⟩ => ⟨kt.mono ?_,(it.depth h0).sub ?_,?_⟩
   · intro x hx
     obtain ⟨op,hop,rfl⟩ := List.mem_map.mp hx
     simp only [dblJMul,List.mem_cons,List.not_mem_nil,or_false] at hop
@@ -952,7 +952,7 @@ theorem double_accum_ok {K : JacWinCfg} {C : Curve} {base : Addr} {size wk k e :
   refine WP.mono (dbl_field_ok hL.lay hW hm (rcb_R_nd hL)
     (fun hx => hL.readonly K.S.a (by simp [ro]) (rcb_R_work K _ hx))
     (fun x hx => List.mem_append_right _ (rcb_R_work K x hx)) hi
-    (fun _ hx => List.mem_append_right _ hx)) fun t ⟨kt,it,et⟩ => ?_
+    (fun _ hx => List.mem_append_right _ hx) hL.dep0) fun t ⟨kt,it,et⟩ => ?_
   refine ⟨⟨h.frame.field hL hW kt (rcb_R_work K),h.table.field_keep hL h.frame.scr kt (rcb_R_work K)
     (by decide),fun x hx => it.lt x (List.mem_append_left _ hx),?_⟩,kt⟩
   intro hk
@@ -1309,12 +1309,13 @@ theorem neg_fields_ok {K : JacWinCfg} {C : Curve} {base : Addr} {size wk v j : N
     rcases hx with rfl|rfl|rfl <;> simp [slots,ro,work]
   unfold TCombCfg.negY
   apply WP.seq
-  refine WP.mono (fop_ok hL.lay hW hm hi hs (by
+  refine WP.mono (fop_ok hL.lay hW hm (hi.depth hL.dep0.symm) hs (by
     intro x hx
     simp only [FOp.ins,List.mem_cons,List.not_mem_nil,or_false] at hx
     rcases hx with rfl|rfl
     · exact hv0
     · exact hy)) fun a ⟨ka,ia⟩ => ?_
+  replace ia := ia.depth hL.dep0
   obtain kaw : ProgKeep K.M base wk [K.neg,K.E.y] s a := ka.mono (by simp [FOp.out])
   obtain aa := h.field hL hW kaw hw
   obtain bs : ∀ i<260,a.mem (off base (K.bits+i))=if v.testBit i then 1 else 0 := by
@@ -1469,7 +1470,7 @@ theorem cadd_ok {K : JacWinCfg} {base : Addr} {size wk m : Nat} [NeZero m] {Sl :
     (hSl : ∀ x∈(rcbW K.S K.D++rcbR K.S K.R K.E)++[K.z2,K.z3],Sl x)
     {V : List Nat} {E : Nat → Fin m} {s : State} (hI : Inv K.M base size m Sl V E s)
     (hV : ∀ x∈rcbR K.S K.R K.E++[K.z2,K.z3],x∈V)
-    (h2 : E K.z2=E K.E.z*E K.E.z) (h3 : E K.z3=E K.z2*E K.E.z) :
+    (h2 : E K.z2=E K.E.z*E K.E.z) (h3 : E K.z3=E K.z2*E K.E.z) (h0 : Mont.mulDepth K.F = 0) :
     WP isa (fprog K.F K.addOps) s fun t =>
       ProgKeep K.M base wk (rcbW K.S K.D) s t ∧
       Inv K.M base size m Sl ([K.D.x,K.D.y,K.D.z]++V) (runOps K.addOps E) t ∧
@@ -1490,7 +1491,7 @@ theorem cadd_ok {K : JacWinCfg} {base : Addr} {size wk m : Nat} [NeZero m] {Sl :
     intro op hop x hx
     apply hSl x
     simpa only [e3] using CachedJac.slots op hop x hx
-  refine WP.mono (fprog_ok hL hW hm _ hI hs hr) fun t ⟨kt,it⟩ => ⟨kt.mono ?_,it.sub ?_,?_⟩
+  refine WP.mono (fprog_ok hL hW hm _ (hI.depth h0.symm) hs hr) fun t ⟨kt,it⟩ => ⟨kt.mono ?_,(it.depth h0).sub ?_,?_⟩
   · intro x hx
     obtain ⟨op,hop,rfl⟩ := List.mem_map.mp hx
     rw [eqops] at hop
@@ -1779,8 +1780,9 @@ theorem finish_ok {K : JacWinCfg} {C : Curve} {base : Addr} {size wk k e : Nat}
     rcases hop with rfl|rfl|rfl <;>
       simp only [FOp.out,FOp.ins,List.mem_cons,List.not_mem_nil,or_false] at hx <;>
       rcases hx with rfl|rfl|rfl <;> simp [work,temps]
-  refine WP.mono (fprog_ok hL.lay hAcc hm K.tc.outOps ia opsSl
+  refine WP.mono (fprog_ok hL.lay hAcc hm K.tc.outOps (ia.depth hL.dep0.symm) opsSl
     (by simp [readsOk,TCombCfg.outOps,JacWinCfg.tc,jacCoords,FOp.ins,FOp.out])) fun t ⟨pt,it⟩ => ?_
+  replace it := it.depth hL.dep0
   obtain vr : ∀ x∈jacCoords K.R,x∈validAfter K.tc.outOps (jacCoords K.R) :=
     fun x hx => (mem_validAfter _ _).mpr (Or.inl hx)
   refine ⟨(pa.mono (by intro x hx; rw [List.mem_singleton.mp hx]; exact wr _ (by simp [jacCoords]))).trans
@@ -2049,7 +2051,7 @@ theorem add_step_ok {K : JacWinCfg} {C : Curve} {base : Addr} {size wk k j : Nat
     simp only [rcbR,ro,coords,List.mem_append,List.mem_cons,List.not_mem_nil,or_false] at hx ⊢
     grind
   apply WP.seq
-  refine WP.mono (cadd_ok hL.lay hW hm hA.1 hA.2.1 hA.2.2 sl hi hv he.z2 he.z3)
+  refine WP.mono (cadd_ok hL.lay hW hm hA.1 hA.2.1 hA.2.2 sl hi hv he.z2 he.z3 hL.dep0)
     fun a ⟨ka,ia,da⟩ => ?_
   obtain fa := h.frame.field hL hW ka (rcb_D_work K)
   obtain ba : ∀ i<260,a.mem (off base (K.bits+i))=if (k+16*Window5.geom K.J).testBit i then 1 else 0 := by

@@ -11,7 +11,6 @@ import VerifiedGarbage.Proof.Bignum.Arm.HeaderBridge
 import VerifiedGarbage.Proof.Bignum.Arm.StackCT
 import VerifiedGarbage.Proof.Framework.Arm.TaintErase
 public import VerifiedGarbage.Proof.Bignum.Arm.PrepareAcceptedPrime
-import VerifiedGarbage.Proof.Bignum.Arm.CrtPrimeAcceptance
 import VerifiedGarbage.Proof.Bignum.Arm.PreparePrime
 import VerifiedGarbage.Proof.Bignum.Arm.PrecomputeState
 import VerifiedGarbage.Proof.Bignum.Arm.PrecomputeCT

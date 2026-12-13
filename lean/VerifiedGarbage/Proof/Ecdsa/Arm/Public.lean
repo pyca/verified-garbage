@@ -15,6 +15,7 @@ import VerifiedGarbage.Proof.Weierstrass.JacMadd
 import VerifiedGarbage.Proof.Framework.Block
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.PowLit
+import VerifiedGarbage.Proof.Framework.Arm.Call
 
 /-!
 # `[k]Q` for a public `k` on 32-bit ARM: correctness
@@ -30,7 +31,8 @@ for any curve the code supports (`CfgOk`) whose group law the proofs support
 * `pubAdd_ok`: the sum of two Jacobian points, by the Jacobian addition
   where neither is the point at infinity and their `x` differ
   (`InvJ.add_ne'`), else by the complete addition on their projective
-  coordinates (`pubSlow_ok`);
+  coordinates (`pubSlow_ok`), and by a call of `vg_<curve>_mul_public_add`,
+  whose code it is (`pubAddCall_ok`), which also changes `lr`;
 * `pubTable_ok`: the table holds `[2e + 1]Q` for `e < 8` (`OddOk`);
 * `pubStep_ok`: a digit takes a Jacobian triple of `[m]Q` to one of
   `[2m + d]Q`, so the digits from the top one down give `[k]Q`
@@ -550,6 +552,63 @@ theorem pubAdd_ok (hc : CfgOk c) (hC : Law c.C) {base : Addr} {s : State} (ctx :
         rw [M.eT _ mem3₁, M.eT _ mem3₂, M.eT _ mem3₃]; exact JB))
       fun s₉ ⟨K₉, U₉, L₉, J₉⟩ => ⟨M.keep.trans K₉, unch_winWr_trans M.unch U₉, L₉, J₉⟩
 
+/-- The registers a call of `vg_<curve>_mul_public_add` changes: a field
+call's, and `lr`, the call's return address. -/
+def addClob : List Reg := .lr :: Mont.callClob
+
+/-- The registers `vg_<curve>_mul_public`'s body changes: the windows', and
+`lr` (`pubAddCall`). -/
+def pubClob : List Reg := .lr :: powClob
+
+/-- From `s`, `r0 = r12`, the call's entry and `r12 = r0`: only `r0` and
+`lr` differ from `s`. -/
+theorem addEntry_rest {s s₁ u : State} (u₁ : Upd s s₁ .r0 (s.gpr .r12))
+    (u₂ : Upd s₁.callEntry u .r12 (s₁.callEntry.gpr .r0)) : Rest [.r0, .lr] s u ∧ u.mem = s.mem :=
+  ⟨⟨fun r hr => by
+      by_cases h12 : r = .r12
+      · subst h12
+        rw [u₂.gpr, State.callEntry_gpr _ (by decide), u₁.gpr]
+      · rw [u₂.other _ h12, State.callEntry_gpr _ (by
+          simp only [VG.Arm.linkRegs, List.mem_cons, List.not_mem_nil, or_false, not_or]
+          exact ⟨h12, fun e => hr (by simp [e])⟩), u₁.other _ (fun e => hr (by simp [e]))],
+    by rw [u₂.rd]; exact u₁.rd, by rw [u₂.wr]; exact u₁.wr, by rw [u₂.sp]; exact u₁.sp⟩,
+    by rw [u₂.mem, State.callEntry_mem, u₁.mem]⟩
+
+/-- `pubAddCall`: `R = D + T`, as `pubAdd_ok`, by a call of
+`vg_<curve>_mul_public_add`, whose code is `pubAdd`'s after `r12 = r0`. -/
+theorem pubAddCall_ok (hc : CfgOk c) (hC : Law c.C) {base : Addr} {s : State} (ctx : CoreCtx c base s)
+    {A B : Point c.C} (hA : onCurve c.C A = true) (hB : onCurve c.C B = true)
+    (hp : ∀ i ∈ [DX, DY, DZ], sv c base s i < c.C.p)
+    (hq : ∀ i ∈ [TX, TY, TZ], sv c base s i < c.C.p)
+    (JA : InvJ c.C (fv c base s DX) (fv c base s DY) (fv c base s DZ) A)
+    (JB : InvJ c.C (fv c base s TX) (fv c base s TY) (fv c base s TZ) B) :
+    WP isa c.pubAddCall s fun s' =>
+      Rest addClob s s' ∧ Unch base (pW c winWr) s.mem s'.mem ∧
+      (∀ i ∈ [RX, RY, RZ], sv c base s' i < c.C.p) ∧
+      InvJ c.C (fv c base s' RX) (fv c base s' RY) (fv c base s' RZ) (Spec.Weierstrass.add A B) := by
+  rw [Cfg.pubAddCall]
+  refine WP.seq (wp_mov (op2_reg _ _) fun s₁ u₁ => WP.block_nil ?_)
+  obtain ⟨tr, t, he, hl, q⟩ : WP isa c.pubAddFn s₁.callEntry fun t =>
+      t.gpr .lr = s₁.callEntry.gpr .lr ∧ (Rest addClob s t ∧ Unch base (pW c winWr) s.mem t.mem ∧
+        (∀ i ∈ [RX, RY, RZ], sv c base t i < c.C.p) ∧
+        InvJ c.C (fv c base t RX) (fv c base t RY) (fv c base t RZ) (Spec.Weierstrass.add A B)) := by
+    rw [Cfg.pubAddFn]
+    refine WP.seq (wp_mov (op2_reg _ _) fun u u₂ => WP.block_nil ?_)
+    obtain ⟨R, M⟩ := addEntry_rest u₁ u₂
+    obtain e : ∀ i, sv c base u i = sv c base s i := fun i => by
+      show wordsVal u.mem _ _ _ = wordsVal s.mem _ _ _; rw [M]
+    refine WP.mono (pubAdd_ok hc hC (ctx.same hc R (by decide) M) false hA hB
+      (fun i hi => by rw [e]; exact hp i hi) (fun i hi => by rw [e]; exact hq i hi)
+      (by
+        show InvJ _ (toM _ _ (sv c base u _)) (toM _ _ (sv c base u _)) (toM _ _ (sv c base u _)) _
+        rw [e, e, e]; exact JA)
+      (by
+        show InvJ _ (toM _ _ (sv c base u _)) (toM _ _ (sv c base u _)) (toM _ _ (sv c base u _)) _
+        rw [e, e, e]; exact JB))
+      fun t ⟨K, U, L, J⟩ => ⟨?_, (R.mono (by decide)).trans (K.mono (by decide)), by rw [← M]; exact U, L, J⟩
+    rw [K.gpr _ (by decide), u₂.other _ (by decide)]
+  exact ⟨_, t, .call (call_callEntry s₁) he (by show (if _ then _ else _) = _; rw [ite_eq_left hl]), q⟩
+
 /-! ## The table of odd multiples -/
 
 /-- The first `cnt` entries of the table are, below `p`, Jacobian triples of
@@ -639,7 +698,7 @@ holds the last, `[2e - 1]P`, and `[2]P` is kept. -/
 structure PubBuildInv (c : Cfg) (base : Addr) (P : Point c.C) (s₀ s : State) (e : Nat) : Prop where
   ctx : CoreCtx c base s
   r11 : s.gpr .r11 = BitVec.ofNat 32 e
-  keep : Rest powClob s₀ s
+  keep : Rest pubClob s₀ s
   unch : Unch base (mulBW c) s₀.mem s.mem
   tbl : OddOk c base P s.mem e
   two : TwoOk c base P s.mem
@@ -740,11 +799,11 @@ theorem pubTableStep_ok (hc : CfgOk c) (hC : Law c.C) {base : Addr} {P : Point c
   -- `T = [2]P` and `D = R`.
   refine WP.seq (WP.mono (pubTableLoad_ok hc I) fun s₃ M => ?_)
   -- `R = D + [2]P`.
-  refine WP.seq (WP.mono (pubAdd_ok hc hC M.ctx false (hC.onCurve_mul hP _) (hC.onCurve_mul hP _)
+  refine WP.seq (WP.mono (pubAddCall_ok hc hC M.ctx (hC.onCurve_mul hP _) (hC.onCurve_mul hP _)
     M.ltD M.ltT M.repD M.repT) fun s₄ ⟨K₄, U₄, L₄, J₄⟩ => ?_)
   obtain ctx₄ := M.ctx.next hc K₄ (by decide) U₄ (winW_winWr h7)
   rw [hC.add_mul_mul hP, show 2 * e - 1 + 2 = 2 * e + 1 by omega_using [he1]] at J₄
-  obtain g₄ : s₄.gpr .r11 = BitVec.ofNat 32 e := by rw [K₄.gpr _ r11_not_clob, M.r11]
+  obtain g₄ : s₄.gpr .r11 = BitVec.ofNat 32 e := by rw [K₄.gpr _ (by decide), M.r11]
   -- The entry, stored.
   rw [Cfg.pubTableStore]
   simp only [List.append_assoc]
@@ -908,7 +967,7 @@ theorem pubTableInit_ok (hc : CfgOk c) (hC : Law c.C) {base : Addr} {P : Point c
   obtain ty : wordsVal s₆.mem base (bitsAt c.n 0 + 0 + 8 * c.n) c.n = sv c base s₄ DY := ty.trans (e₅ DY)
   obtain tz : wordsVal s₆.mem base (bitsAt c.n 0 + 0 + 16 * c.n) c.n = sv c base s₄ DZ := tz.trans (e₅ DZ)
   obtain U₆ : Unch base [(bitsAt c.n 0 + 0, 24 * c.n)] s₄.mem s₆.mem := by rw [← m₅]; exact O₆.unch
-  obtain k₇ : Rest powClob s s₇ := ((((((k₁.mono (by decide)).trans (k₂.mono (by decide))).trans
+  obtain k₇ : Rest pubClob s s₇ := ((((((k₁.mono (by decide)).trans (k₂.mono (by decide))).trans
     (k₃.mono (by decide))).trans (K₄.mono (by decide))).trans (k₅.mono (by decide))).trans
     (k₆.mono (by decide))).trans (u₇.rest (by decide))
   obtain m₇ : s₇.mem = s₆.mem := u₇.mem
@@ -954,7 +1013,7 @@ for the affine point `P` in `R`'s first two slots. -/
 theorem pubTable_ok (hc : CfgOk c) (hC : Law c.C) {base : Addr} {P : Point c.C} (hP : onCurve c.C P = true)
     {s : State} (ctx : CoreCtx c base s) (hqx : sv c base s RX < c.C.p) (hqy : sv c base s RY < c.C.p)
     (hG : Rep c.C (fv c base s RX) (fv c base s RY) 1 P) :
-    WP isa c.pubTable s fun s' => CoreCtx c base s' ∧ Rest powClob s s' ∧
+    WP isa c.pubTable s fun s' => CoreCtx c base s' ∧ Rest pubClob s s' ∧
       Unch base (mulBW c) s.mem s'.mem ∧ OddOk c base P s'.mem 8 := by
   rw [Cfg.pubTable]
   refine WP.seq (WP.mono (pubTableInit_ok hc hC hP ctx hqx hqy hG) fun s₁ I₁ => ?_)
@@ -1239,7 +1298,7 @@ of the multiple of `P` by what the digits from `j` up weigh. -/
 structure PubInv (c : Cfg) (base : Addr) (P : Point c.C) (k : Nat) (s₀ s : State) (j : Nat) : Prop where
   ctx : PubCtx c base P k s
   r11 : s.gpr .r11 = BitVec.ofNat 32 j
-  keep : Rest powClob s₀ s
+  keep : Rest pubClob s₀ s
   unch : Unch base (mulBW c) s₀.mem s.mem
   lt : ∀ i ∈ [RX, RY, RZ], sv c base s i < c.C.p
   rep : InvJ c.C (fv c base s RX) (fv c base s RY) (fv c base s RZ)
@@ -1265,7 +1324,7 @@ structure StepMid (c : Cfg) (base : Addr) (P : Point c.C) (k : Nat) (s₀ s : St
   r11 : s.gpr .r11 = BitVec.ofNat 32 (j - 1)
   r9 : s.gpr .r9 = BitVec.ofNat 32 (Slide.digits c.pubBits k (j - 1))
   z : s.z = decide (Slide.digits c.pubBits k (j - 1) = 0)
-  keep : Rest powClob s₀ s
+  keep : Rest pubClob s₀ s
   unch : Unch base (mulBW c) s₀.mem s.mem
   ltD : ∀ i ∈ [DX, DY, DZ], sv c base s i < c.C.p
   repD : InvJ c.C (fv c base s DX) (fv c base s DY) (fv c base s DZ)
@@ -1315,7 +1374,7 @@ theorem pubStepHead_ok (hc : CfgOk c) (hC : Law c.C) {base : Addr} {P : Point c.
   have e₃ : ∀ i, sv c base s₃ i = sv c base s₂ i := fun i => by
     show wordsVal s₃.mem _ _ _ = _; rw [m₃]
   obtain g11₃ : s₃.gpr .r11 = BitVec.ofNat 32 (j - 1) := by rw [k₃.gpr _ (by decide), g₂]
-  obtain k₀₃ : Rest powClob s₀ s₃ := ((I.keep.trans (u₁.rest (by decide))).trans (K₂.mono (by decide))).trans
+  obtain k₀₃ : Rest pubClob s₀ s₃ := ((I.keep.trans (u₁.rest (by decide))).trans (K₂.mono (by decide))).trans
     (k₃.mono (by decide))
   obtain U₀₃ : Unch base (mulBW c) s₀.mem s₃.mem := by
     rw [m₃]; exact unch_mulBW_trans I.unch (unch_mulBW_winWr (by rw [← u₁.mem]; exact U₂'))
@@ -1355,7 +1414,7 @@ theorem pubStep_ok (hc : CfgOk c) (hC : Law c.C) {base : Addr} {P : Point c.C} (
     rw [show c.pubBits - (j - 1) = c.pubBits - j + 1 by omega_using [hj1, hj], Slide.wsum_succ,
       show j - 1 + 1 = j by omega_using [hj1]]
   -- What is left after the digit's addition, or none: the test of the position.
-  have fin : ∀ t, PubCtx c base P k t → t.gpr .r11 = BitVec.ofNat 32 (j - 1) → Rest powClob s₀ t →
+  have fin : ∀ t, PubCtx c base P k t → t.gpr .r11 = BitVec.ofNat 32 (j - 1) → Rest pubClob s₀ t →
       Unch base (mulBW c) s₀.mem t.mem → (∀ i ∈ [RX, RY, RZ], sv c base t i < c.C.p) →
       InvJ c.C (fv c base t RX) (fv c base t RY) (fv c base t RZ)
         (mul (Slide.wsum (Slide.digits c.pubBits k) (j - 1) (c.pubBits - (j - 1))) P) →
@@ -1389,10 +1448,10 @@ theorem pubStep_ok (hc : CfgOk c) (hC : Law c.C) {base : Addr} {P : Point c.C} (
     refine WP.seq (WP.ite true (by change some (!s₃.z) = some true; rw [M.z, decide_eq_false hd0]; rfl)
       (fun _ => ?_) (fun impossible => nomatch impossible))
     refine WP.seq (WP.mono (pubStepEntry_ok hc M hd0) fun s₄ ⟨A₄, ctx₄, k₄, U₄⟩ => ?_)
-    refine WP.mono (pubAdd_ok hc hC A₄.ctx false (hC.onCurve_mul hP _) (hC.onCurve_mul hP _)
+    refine WP.mono (pubAddCall_ok hc hC A₄.ctx (hC.onCurve_mul hP _) (hC.onCurve_mul hP _)
       A₄.ltD A₄.ltT A₄.repD A₄.repT) fun s₅ ⟨K₅, U₅, L₅, J₅⟩ => ?_
     refine fin s₅ (ctx₄.next hc K₅ (by decide) U₅)
-      (by rw [K₅.gpr _ r11_not_clob, k₄.gpr _ (by decide), M.r11])
+      (by rw [K₅.gpr _ (by decide), k₄.gpr _ (by decide), M.r11])
       ((M.keep.trans (k₄.mono (by decide))).trans (K₅.mono (by decide)))
       (unch_mulBW_trans M.unch (unch_mulBW_winWr (unch_winWr_trans U₄ U₅))) L₅ ?_
     rw [hw, Nat.add_comm, ← hC.add_mul_mul hP]; exact J₅
@@ -1426,17 +1485,17 @@ def pubTopPos (c : Cfg) (k : Nat) : Nat := Slide.topPos (Slide.digits c.pubBits 
 
 /-- After `pubTable`, from `s₀`: the table, and `k` still at `K`'s slot. -/
 def PubS1 (c : Cfg) (base : Addr) (P : Point c.C) (k : Nat) (s₀ s : State) : Prop :=
-  CoreCtx c base s ∧ Rest powClob s₀ s ∧ Unch base (mulBW c) s₀.mem s.mem ∧ OddOk c base P s.mem 8 ∧
+  CoreCtx c base s ∧ Rest pubClob s₀ s ∧ Unch base (mulBW c) s₀.mem s.mem ∧ OddOk c base P s.mem 8 ∧
     sv c base s K = k
 
 /-- After `bits`: the table, and the table of `k`'s bits. -/
 def PubS2 (c : Cfg) (base : Addr) (P : Point c.C) (k : Nat) (s₀ s : State) : Prop :=
-  CoreCtx c base s ∧ Rest powClob s₀ s ∧ Unch base (mulBW c) s₀.mem s.mem ∧ OddOk c base P s.mem 8 ∧
+  CoreCtx c base s ∧ Rest pubClob s₀ s ∧ Unch base (mulBW c) s₀.mem s.mem ∧ OddOk c base P s.mem 8 ∧
     ∀ t < c.pubBits, s.mem (off base (bitsAt c.n 0 + t)) = if k.testBit t then 1 else 0
 
 /-- After `recode`: the table and `k`'s digits. -/
 def PubS3 (c : Cfg) (base : Addr) (P : Point c.C) (k : Nat) (s₀ s : State) : Prop :=
-  PubCtx c base P k s ∧ Rest powClob s₀ s ∧ Unch base (mulBW c) s₀.mem s.mem
+  PubCtx c base P k s ∧ Rest pubClob s₀ s ∧ Unch base (mulBW c) s₀.mem s.mem
 
 /-- After `pubTop`: the top position in `r11` and its digit in `r9`. -/
 def PubS4 (c : Cfg) (base : Addr) (P : Point c.C) (k : Nat) (s₀ s : State) : Prop :=
@@ -1531,7 +1590,7 @@ theorem pubS6_ok (hc : CfgOk c) {base : Addr} {P : Point c.C} {k : Nat} {s₀ s 
 /-- `pubFinal`: `R` in projective coordinates, after every digit. -/
 theorem pubFinal_ok (hc : CfgOk c) (hC : Law c.C) {base : Addr} {P : Point c.C} {k : Nat}
     (hk : k < 2 ^ c.pubBits) {s₀ t : State} (I : PubInv c base P k s₀ t 0) :
-    WP isa c.pubFinal t fun s' => Rest powClob s₀ s' ∧ Unch base (mulBW c) s₀.mem s'.mem ∧
+    WP isa c.pubFinal t fun s' => Rest pubClob s₀ s' ∧ Unch base (mulBW c) s₀.mem s'.mem ∧
       sv c base s' MP = c.C.p ∧ (∀ i ∈ [RX, RY, RZ], sv c base s' i < c.C.p) ∧
       Rep c.C (fv c base s' RX) (fv c base s' RY) (fv c base s' RZ) (mul k P) := by
   have h7 := hc.n10
@@ -1604,14 +1663,14 @@ theorem pubDigits_ok (hc : CfgOk c) (hC : Law c.C) {base : Addr} {P : Point c.C}
 
 /-- `pubBody`: `R` holds a representative of `[k]P`, below `p`, for the
 affine point `P` of the curve in `R`'s first two slots and the number
-`k < 2^(8 len)` at `K`'s slot; only `powClob` and `mulBW` change. -/
+`k < 2^(8 len)` at `K`'s slot; only `pubClob` and `mulBW` change. -/
 theorem pubBody_ok (hc : CfgOk c) (hC : Law c.C) {base : Addr} {s : State} (hs : Scr s base size)
     (hf : Far s base 8192) (hmp : sv c base s MP = c.C.p) (hap : sv c base s AP = c.mont c.C.a)
     (hb3 : sv c base s B3P = c.mont (3 * c.C.b)) (hzero : sv c base s ZERO = 0)
     (hone : sv c base s ONEP = 2 ^ (64 * c.n) % c.C.p) (hqx : sv c base s RX < c.C.p)
     (hqy : sv c base s RY < c.C.p) {P : Point c.C} (hP : onCurve c.C P = true)
     (hG : Rep c.C (fv c base s RX) (fv c base s RY) 1 P) (hk : sv c base s K < 2 ^ (8 * c.C.len)) :
-    WP isa c.pubBody s fun s' => Rest powClob s s' ∧ Unch base (mulBW c) s.mem s'.mem ∧
+    WP isa c.pubBody s fun s' => Rest pubClob s s' ∧ Unch base (mulBW c) s.mem s'.mem ∧
       sv c base s' MP = c.C.p ∧ (∀ i ∈ [RX, RY, RZ], sv c base s' i < c.C.p) ∧
       Rep c.C (fv c base s' RX) (fv c base s' RY) (fv c base s' RZ) (mul (sv c base s K) P) := by
   rw [Cfg.pubBody]

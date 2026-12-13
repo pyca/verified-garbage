@@ -20,7 +20,6 @@ import VerifiedGarbage.Proof.Dsa.X86_64.Generation.ContextFrame
 import VerifiedGarbage.Proof.Dsa.X86_64.Generation.ContextSuccess
 import VerifiedGarbage.Proof.Dsa.X86_64.Generation.GeometryWork
 import VerifiedGarbage.Proof.Dsa.X86_64.Generation.Memory
-import VerifiedGarbage.Proof.Dsa.X86_64.Generation.OnSuccess
 import VerifiedGarbage.Proof.Dsa.X86_64.Generation.SeedPrime
 import VerifiedGarbage.Proof.Dsa.X86_64.Generation.SeedSubgroup
 import VerifiedGarbage.Proof.Framework.Contract

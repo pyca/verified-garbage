@@ -1,37 +1,412 @@
 module
 
 public import VerifiedGarbage.Impl.Bignum.X86.PrecomputeFn
-public import VerifiedGarbage.Proof.Weierstrass.PointContract
+public import VerifiedGarbage.Proof.Bignum.X86.PrecomputeInputs
+public import VerifiedGarbage.Proof.Bignum.X86.PrecomputeInstalled
+public import VerifiedGarbage.Proof.Bignum.X86.PrecomputeRt.In
+public import VerifiedGarbage.Proof.Bignum.X86.PrecomputeValid
+public import VerifiedGarbage.Proof.Bignum.X86.PublicArgumentTiming
+public import VerifiedGarbage.Proof.Bignum.X86.PublicRt.TimeExp
+public import VerifiedGarbage.Proof.Bignum.X86.PublicRt.TimeMul
+public import VerifiedGarbage.Proof.Bignum.X86.R2Words.Main
+public import VerifiedGarbage.Proof.Dsa.X86.VerifyingABI
 public import VerifiedGarbage.Proof.Framework.Contract
 public import VerifiedGarbage.Proof.Framework.Lit
+public import VerifiedGarbage.Proof.Framework.Semantics
+public import VerifiedGarbage.Proof.Weierstrass.PointContract
 public import VerifiedGarbage.Spec.Rsa.Contract
 public import VerifiedGarbage.TCB.X86.Target
-import VerifiedGarbage.Proof.Bignum.Words
-public import VerifiedGarbage.Proof.Bignum.X86.PrecomputeInstalled
-import VerifiedGarbage.Proof.Bignum.X86.PublicEntryTiming
-import VerifiedGarbage.Proof.Bignum.X86.PrecomputeOperation
 import VerifiedGarbage.Proof.Bignum.MemoryFrame
-import VerifiedGarbage.Proof.Dsa.X86.TimingBlocks
-import VerifiedGarbage.Proof.Framework.X86.RelCT
-import VerifiedGarbage.Proof.Framework.RelCTAssoc
+import VerifiedGarbage.Proof.Bignum.Words
+import VerifiedGarbage.Proof.Bignum.X86.CrtRt.TimeBase
 import VerifiedGarbage.Proof.Bignum.X86.ModulusCheck
+import VerifiedGarbage.Proof.Bignum.X86.PrecomputeOperation
 import VerifiedGarbage.Proof.Bignum.X86.PublicArgs
-import VerifiedGarbage.Proof.Bignum.X86.PrecomputeRt.TimeCompute
-public import VerifiedGarbage.Proof.Bignum.X86.PrecomputeValid
-import VerifiedGarbage.Proof.Bignum.X86.PublicRt.TimeMul
-public import VerifiedGarbage.Proof.Bignum.X86.PublicArgumentTiming
-public import VerifiedGarbage.Proof.Bignum.X86.PrecomputeInputs
-public import VerifiedGarbage.Proof.Bignum.X86.PrecomputeRt.In
-public import VerifiedGarbage.Proof.Bignum.X86.PublicRt.TimeExp
-import VerifiedGarbage.Proof.Framework.KernelRfl
-public import VerifiedGarbage.Proof.Dsa.X86.VerifyingABI
-import VerifiedGarbage.Proof.Framework.GetElem
-public import VerifiedGarbage.Proof.Framework.Semantics
+import VerifiedGarbage.Proof.Bignum.X86.PublicEntryTiming
 import VerifiedGarbage.Proof.Bignum.X86.PublicReturn
+import VerifiedGarbage.Proof.Bignum.X86.PublicRt.Correct
 import VerifiedGarbage.Proof.Bignum.X86.PublicSave
 import VerifiedGarbage.Proof.Dsa.X86.EntrySave
-import VerifiedGarbage.Proof.Bignum.X86.PublicRt.Correct
+import VerifiedGarbage.Proof.Dsa.X86.TimingBlocks
+import VerifiedGarbage.Proof.Framework.GetElem
+import VerifiedGarbage.Proof.Framework.KernelRfl
 import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.Omega
+import VerifiedGarbage.Proof.Framework.RelCTAssoc
+import VerifiedGarbage.Proof.Framework.X86.RelCT
+import VerifiedGarbage.Proof.Mont.X86.Sse2.AtVerified
+meta import VerifiedGarbage.Proof.Bignum.X86.PrecomputeValid
+meta import VerifiedGarbage.Proof.Bignum.X86.R2Words.Main
+
+/-! # What the timing of the precomputation at a run-time width checks its pieces from
+
+As for public RSA (`PublicRt/TimeBase.lean`): the six arguments above `esp`,
+`edi` and `esp` are public (`τA`; `τF` inside the frame of a
+multiplication's call), on states whose permissions are narrowed to `pre` and
+the working space (`ArgsOk`). Two runs of the square `mul 4 4 4 5` leak the
+same trace when each is ready for it (`MulIn`) from the same `esp`
+(`mul_relCT`).
+-/
+
+@[expose] public section
+
+namespace VG.Proof.Bignum.X86.PrecomputeRt
+
+open VG VG.X86 VG.X86.Wp VG.Impl.Mont.X86 VG.Impl.Bignum.X86 VG.Impl.Bignum.X86.PublicRt VG.Proof.Mont
+open VG.Proof.Mont.X86 VG.Proof.Mont.X86.Rt VG.Proof.Bignum.X86 VG.Proof.Bignum.X86.RtCall
+open VG.Proof.Bignum.X86.PublicRt (Both relCT_both argByte_alloc calleeOf calleeOf_eq rtPub_of callee_pre argAt_alloc
+  mulBody_noSp mulArgs_ok mulArg numAt wb nw)
+
+/-- The arguments, `edi` and `esp`. -/
+def τA : VG.X86.Taint.T := { regs := .ofList [.edi, .esp], flags := false, argLen := 28 }
+
+/-- `τA` in the frame of a multiplication's call. -/
+def τF : VG.X86.Taint.T := { regs := .ofList [.edi, .esp], flags := false, argLen := 28, stk := [some 36] }
+
+/-- The return address and the arguments lie apart from every writable region. -/
+def ArgsOk (s : State) : Prop :=
+  (s.gpr .esp).toNat + 28 ≤ 2 ^ 32 ∧ ∀ r ∈ s.wr, Region.Disjoint ⟨(s.gpr .esp).setWidth 64, 28⟩ r
+
+theorem ArgsOk.keep {s t : State} (A : ArgsOk s) {rs : List Reg} (K : Keeps rs s t) (sp : .esp ∉ rs := by decide) :
+    ArgsOk t :=
+  ⟨by rw [K.1 _ sp]; exact A.1, by rw [K.2.2, K.1 _ sp]; exact A.2⟩
+
+theorem τA_wf {s : State} (A : ArgsOk s) : VG.X86.Taint.Wf τA s :=
+  VG.X86.Taint.Wf.entry rfl rfl ⟨fun h => absurd rfl h, fun _ h => (List.not_mem_nil h).elim,
+    fun _ h => (List.not_mem_nil h).elim, fun _ => A, fun _ h => (List.not_mem_nil h).elim⟩
+
+section
+variable {base : Addr} {bytes len : Nat} {args : Nat → BitVec 32}
+
+theorem agreeA {s₁ s₂ : State} (h₁ : PcIn base bytes len args s₁) (h₂ : PcIn base bytes len args s₂)
+    (A₁ : ArgsOk s₁) (A₂ : ArgsOk s₂) (sp : s₁.gpr .esp = s₂.gpr .esp) : VG.X86.Taint.Agree τA s₁ s₂ := by
+  have f₁ := A₁.1
+  have f₂ := A₂.1
+  refine ⟨⟨fun r hr => ?_, fun h => nomatch h⟩, fun h => absurd rfl h, τA_wf A₁, τA_wf A₂,
+    VG.X86.Taint.slotsOk_empty, VG.X86.Taint.slotsAgree_empty, fun _ => sp, fun k h4 hk => ?_⟩
+  · simp only [τA, RegSet.mem_ofList, List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl
+    · exact BitVec.eq_of_toNat_eq (h₁.edi.trans h₂.edi.symm)
+    · exact sp
+  · simp only [τA] at hk
+    rw [show VG.X86.Taint.depth τA.stk = 0 from rfl, Nat.zero_add,
+      VG.X86.Taint.argByte_eq f₁ h4 hk, VG.X86.Taint.argByte_eq f₂ h4 hk,
+      Mem.readW_byte s₁.mem _ (Nat.mod_lt _ (by decide)), Mem.readW_byte s₂.mem _ (Nat.mod_lt _ (by decide))]
+    exact congrArg _ (show arg s₁ _ = arg s₂ _ from
+      (h₁.stack _ (by omega_using [hk])).value.trans (h₂.stack _ (by omega_using [hk])).value.symm)
+
+theorem τF_wf {s : State} (A : ArgsOk s) (low : 36 ≤ (s.gpr .esp).toNat) :
+    VG.X86.Taint.Wf τF (allocFrame 36 s) := by
+  have f := A.1
+  refine ⟨fun h => absurd rfl h, fun _ h => (List.not_mem_nil h).elim, fun _ h => (List.not_mem_nil h).elim,
+    fun _ => ⟨?_, fun r hr => ?_⟩, fun _ h => (List.not_mem_nil h).elim, ?_, fun p hp => ?_, fun h => absurd h (by decide)⟩
+  · show _ + 36 + 28 ≤ _
+    rw [allocFrame_esp, sub_toNat low]; omega_using [f]
+  · rw [show VG.X86.Taint.depth τF.stk = 36 + 0 from rfl, argByte_alloc low, VG.X86.Taint.argByte, BitVec.add_zero]
+    rw [allocFrame_wr, List.mem_cons] at hr
+    rcases hr with rfl | hr
+    · rw [VG.X86.Taint.sub_setWidth low]
+      exact (Offset.base_disjoint_below _ (by decide)).symm.symm
+    · exact A.2 r hr
+  · show _ + 36 < _
+    rw [allocFrame_esp, sub_toNat low]; omega_using []
+  · simp only [τF, VG.X86.Taint.frameList, List.mem_singleton] at hp
+    subst hp
+    simp only [allocFrame_wr, allocFrame_esp, List.getElem?_cons_zero, addr, BitVec.add_zero]
+
+theorem agreeF {s₁ s₂ : State} (h₁ : PcIn base bytes len args s₁) (h₂ : PcIn base bytes len args s₂)
+    (A₁ : ArgsOk s₁) (A₂ : ArgsOk s₂) (sp : s₁.gpr .esp = s₂.gpr .esp) (low : 36 ≤ (s₁.gpr .esp).toNat) :
+    VG.X86.Taint.Agree τF (allocFrame 36 s₁) (allocFrame 36 s₂) := by
+  have G := agreeA h₁ h₂ A₁ A₂ sp
+  have low₂ : 36 ≤ (s₂.gpr .esp).toNat := sp ▸ low
+  refine ⟨⟨fun r hr => ?_, fun h => nomatch h⟩, fun h => absurd rfl h, τF_wf A₁ low, τF_wf A₂ low₂,
+    VG.X86.Taint.slotsOk_empty, VG.X86.Taint.slotsAgree_empty, fun _ => by simp only [allocFrame_esp, sp],
+    fun k h4 hk => ?_⟩
+  · simp only [τF, RegSet.mem_ofList, List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl
+    · rw [allocFrame_gpr _ _ (by decide), allocFrame_gpr _ _ (by decide)]
+      exact G.rf.1 _ (by simp [τA])
+    · simp only [allocFrame_esp, sp]
+  · rw [show VG.X86.Taint.depth τF.stk = 36 from rfl, argByte_alloc low, argByte_alloc low₂, allocFrame_mem,
+      allocFrame_mem]
+    have := G.argMem k h4 hk
+    rwa [show VG.X86.Taint.depth τA.stk = 0 from rfl, Nat.zero_add] at this
+
+theorem taint_both {P F : State → Prop} {c : Prog isa}
+    (hag : ∀ s t, P s → P t → VG.X86.Taint.Agree τA s t)
+    (hc : VG.Taint.Hint VG.X86.Taint.T) (hT : (VG.Taint.check taint τA c hc).isSome = true)
+    (hw : ∀ s, P s → WP isa c s F) : RelCT isa (Both P) c (Both F) :=
+  relCT_both (RelCT.taint (A := taint) τA (fun s t h => hag s t h.1 h.2) hT) hw
+
+/-- What the square needs of a run: `PcIn`, the room for calls, the modulus `M`, its inverse and number 4
+below it. -/
+structure Ready (base : Addr) (bytes len : Nat) (args : Nat → BitVec 32) (M : Nat) (s : State) : Prop where
+  pi : PcIn base bytes len args s
+  room : CallRoom (s.gpr .esp) base bytes
+  top : (s.gpr .esp).toNat + 28 ≤ 2 ^ 32
+  mod : val32 s.mem base numOff (nw len) = M
+  inv : (M * w32 s.mem base invOff + 1) % 2 ^ 32 = 0
+  lt : val32 s.mem base (numAt len 4) (nw len) < M
+
+/-- What a run of the square needs: `Ready`, the arguments apart and `esp`. -/
+def MulIn (base : Addr) (bytes len : Nat) (args : Nat → BitVec 32) (sp : BitVec 32) (s : State) : Prop :=
+  (∃ M, Ready base bytes len args M s) ∧ ArgsOk s ∧ s.gpr .esp = sp
+
+/-- The state of the call: the callee's precondition, its arguments and the regions it is given. -/
+def CallOk (base : Addr) (bytes len : Nat) (args : Nat → BitVec 32) (sp : BitVec 32) (g : State) : Prop :=
+  (Proof.Rsa.MontMul.mulContract abi 56).pre (calleeOf g base bytes) ∧ g.gpr .esp = sp - BitVec.ofNat 32 36 ∧
+    (∀ i < 9, arg (calleeOf g base bytes) i = callArg (BitVec.ofNat 32 base.toNat) (args 5)
+      (Spec.Rsa.modulusWords len) numOff invOff (numAt len 5) (numAt len 4) (numAt len 4) (numAt len 4) i) ∧
+    (⟨(g.gpr .esp).setWidth 64, 36⟩ : Region) ∈ g.wr ∧ (⟨base, bytes⟩ : Region) ∈ g.wr
+
+theorem mulArgs_call {sp : BitVec 32} {s : State} (I : MulIn base bytes len args sp s) :
+    WP isa (.block (mulArgs 4 4 4 5)) (allocFrame 36 s) (CallOk base bytes len args sp) := by
+  obtain ⟨⟨M, C⟩, -, hsp⟩ := I
+  have h := C.pi
+  have R := C.room
+  have low := R.low
+  have hsp' := (s.gpr .esp).isLt
+  have nwr := h.scratch.nowrap
+  have fEsp : (allocFrame 36 s).gpr .esp = s.gpr .esp - BitVec.ofNat 32 36 := allocFrame_esp _ _
+  refine WP.mono (mulArgs_ok (f := allocFrame 36 s) (len := len) (o := 4) (a := 4) (b := 4) (wl := 5)
+    (argAt_alloc h.width) (argAt_alloc (h.stack 5 (by decide)).readSrc) h.upper (by omega_using []) (by omega_using [])
+    (by omega_using []) (by rw [fEsp, VG.X86.sub_toNat (by omega_using [low])]; omega_using [])
+    (by rw [allocFrame_wr, fEsp]; exact List.mem_cons_self ..)) fun g ⟨Kg, Fg, Rg⟩ => ?_
+  have gEsp : g.gpr .esp = s.gpr .esp - BitVec.ofNat 32 36 := by rw [Kg.1 _ (by decide), fEsp]
+  have hFg : Frame [below (s.gpr .esp) 36] s.mem g.mem := by
+    have := Fg; rwa [fEsp, allocFrame_mem] at this
+  have hread : ∀ i < 9, g.mem.readW ((g.gpr .esp).setWidth 64 + BitVec.ofNat 64 (4 * i)) 32 =
+      callArg (s.gpr .edi) (args 5) (Spec.Rsa.modulusWords len) numOff invOff (numAt len 5) (numAt len 4)
+        (numAt len 4) (numAt len 4) i := by
+    intro i hi; rw [Kg.1 _ (by decide), Rg i hi, mulArg_eq, allocFrame_gpr _ _ (by decide)]
+  have edi : s.gpr .edi = BitVec.ofNat 32 base.toNat := by
+    apply BitVec.eq_of_toNat_eq
+    rw [h.edi, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by have := (h.fits (j := 0) (by decide)).1; have := VG.Proof.Bignum.X86.PublicRt.wb_ge h.lower; omega_arith)]
+  refine ⟨callee_pre (callee_abi h.scratch h.hbytes R h.offs gEsp hFg hread (by rw [C.mod]; exact C.inv)
+    (by rw [C.mod]; exact C.lt)) R gEsp, by rw [gEsp, hsp], fun i hi => ?_, ?_, ?_⟩
+  · rw [callee_arg (base := base) (bytes := bytes) low gEsp hread hi, edi]
+  · rw [Kg.2.2, allocFrame_wr, gEsp]; exact List.mem_cons_self ..
+  · rw [Kg.2.2, allocFrame_wr]; exact List.mem_cons_of_mem _ h.scratch.wr
+
+theorem mul_relCT (sp : BitVec 32)
+    (hT : (VG.Taint.check taint τF (.block (mulArgs 4 4 4 5)) (.block [])).isSome = true) :
+    RelCT isa (Both (MulIn base bytes len args sp)) (PublicRt.mul 4 4 4 5) (fun _ _ => True) := by
+  unfold PublicRt.mul
+  refine RelCT.frameAlloc (R := fun _ _ => True) ?_
+  have blk := (RelCT.taint (A := taint) (P := fun f₁ f₂ => ∃ s₁ s₂, Both (MulIn base bytes len args sp) s₁ s₂ ∧
+      f₁ = allocFrame 36 s₁ ∧ f₂ = allocFrame 36 s₂) τF (fun _ _ ⟨s₁, s₂, ⟨I₁, I₂⟩, q₁, q₂⟩ => by
+        obtain ⟨⟨M₁, C₁⟩, A₁, e₁⟩ := I₁
+        obtain ⟨⟨M₂, C₂⟩, A₂, e₂⟩ := I₂
+        subst q₁ q₂
+        exact agreeF C₁.pi C₂.pi A₁ A₂ (e₁.trans e₂.symm) (by have := C₁.room.low; omega_using [this])) hT).wp
+    (F₁ := CallOk base bytes len args sp) (F₂ := CallOk base bytes len args sp)
+    (fun _ _ ⟨s₁, s₂, ⟨I₁, I₂⟩, q₁, q₂⟩ => by
+      subst q₁ q₂
+      exact ⟨mulArgs_call I₁, mulArgs_call I₂⟩)
+  refine VG.RelCT.seq blk ?_
+  refine RelCT.call (k := Proof.Rsa.MontMul.mulContract abi 56) VG.Proof.Mont.X86.Sse2.at_correct
+    VG.Proof.Mont.X86.Sse2.at_constantTime
+    [⟨(sp - BitVec.ofNat 32 36).setWidth 64, 36⟩] [⟨base, bytes⟩] ?_
+  rintro g₁ g₂ ⟨-, ⟨A₁, sp₁, arg₁, fr₁, sc₁⟩, ⟨A₂, sp₂, arg₂, fr₂, sc₂⟩⟩
+  have c₁ := calleeOf_eq (base := base) (bytes := bytes) sp₁
+  have c₂ := calleeOf_eq (base := base) (bytes := bytes) sp₂
+  rw [sp₁] at fr₁
+  rw [sp₂] at fr₂
+  refine ⟨c₁ ▸ A₁, c₂ ▸ A₂, ?_, Covers.of_mem fun r hr => ?_, Covers.of_mem fun r hr => ?_,
+    Covers.of_mem fun r hr => ?_, Covers.of_mem fun r hr => ?_, by rw [sp₁, sp₂]⟩
+  · rw [← c₁, ← c₂]
+    refine rtPub_of ?_ fun i hi => (arg₁ i hi).trans (arg₂ i hi).symm
+    simp only [calleeOf, State.withRegions_gpr, State.callEntry_esp, sp₁, sp₂]
+  · rcases List.mem_append.mp hr with hr | hr <;> rw [List.mem_singleton.mp hr]
+    · exact List.mem_append_right _ fr₁
+    · exact List.mem_append_right _ sc₁
+  · rw [List.mem_singleton.mp hr]; exact sc₁
+  · rcases List.mem_append.mp hr with hr | hr <;> rw [List.mem_singleton.mp hr]
+    · exact List.mem_append_right _ fr₂
+    · exact List.mem_append_right _ sc₂
+  · rw [List.mem_singleton.mp hr]; exact sc₂
+
+end
+
+end VG.Proof.Bignum.X86.PrecomputeRt
+
+end
+
+/-! # The trace of the precomputation's computation, at a run-time width
+
+`finish` and the pieces of `start` but the steps' loop are checked by the
+taint analysis (`τA`): the loop, whose count is in the working area, is
+related by that count, the same in both runs (`SIn`, `LIn`); the two squares
+by `mul_relCT`, from what each run keeps (`MulIn`, `sq_ready`): runs from
+states each meeting `CIn` (on permissions narrowed to `pre` and the working
+space) leak the same trace (`compute_relCT`).
+-/
+
+@[expose] public section
+
+namespace VG.Proof.Bignum.X86.PrecomputeRt
+
+open VG VG.X86 VG.X86.Wp VG.Impl.Mont.X86 VG.Impl.Bignum.X86 VG.Impl.Bignum.X86.PublicRt VG.Proof.Mont
+open VG.Proof.Mont.X86 VG.Proof.Mont.X86.Rt VG.Proof.Bignum.X86
+open VG.Proof.Bignum.X86.PublicRt (Both relCT_both mulFrame_val32 mulFrame_hdr numAt wb nw count1_zf)
+open VG.Proof.Bignum.X86.PublicContext (pcStart_ok pcFinish_ok PcStarted pcLoad_ok)
+
+section
+variable {base : Addr} {bytes len : Nat} {args : Nat → BitVec 32}
+
+/-- What a run of `compute` needs. -/
+def CIn (base : Addr) (bytes len : Nat) (args : Nat → BitVec 32) (sp : BitVec 32) (s : State) : Prop :=
+  PcIn base bytes len args s ∧ CallRoom (s.gpr .esp) base bytes ∧ (s.gpr .esp).toNat + 28 ≤ 2 ^ 32 ∧
+    ArgsOk s ∧ s.gpr .esp = sp ∧
+    Spec.Rsa.modulusValid (Spec.Rsa.os2ip (Spec.Rsa.bytesAt s.mem (byteAddr (args 2)) len)) len = true
+
+/-- What `finish` needs. -/
+def FIn (base : Addr) (bytes len : Nat) (args : Nat → BitVec 32) (sp : BitVec 32) (s : State) : Prop :=
+  PcIn base bytes len args s ∧ ArgsOk s ∧ s.gpr .esp = sp
+
+theorem sq_ready {sp : BitVec 32} {s : State} (I : MulIn base bytes len args sp s) :
+    WP isa (PublicRt.mul 4 4 4 5) s fun u => MulIn base bytes len args sp u ∧ u.gpr .esi = s.gpr .esi := by
+  obtain ⟨⟨M, C⟩, A, hsp⟩ := I
+  have h := C.pi
+  have R := C.room
+  have nw' := h.scratch.nowrap
+  have f5 := (h.fits (j := 5) (by decide)).2
+  have f4 := (h.fits (j := 4) (by decide)).1
+  have f0 := (h.fits (j := 0) (by decide)).1
+  have wbe := VG.Proof.Bignum.X86.PublicRt.wb_eq len
+  refine WP.mono (sq_ok h R (by rw [C.mod]; exact C.inv) (by rw [C.mod]; exact C.lt))
+    fun u ⟨cs, rd, wr, F, L, _⟩ => ?_
+  have Ku : Keeps [.eax, .ecx, .edx] s u :=
+    ⟨fun r hr => cs r (by revert hr; cases r <;> simp [calleeSaved]), rd, wr⟩
+  have Fs : Frame [⟨base, bytes⟩, below (s.gpr .esp) 96] s.mem u.mem := F.sub fun r hr => by
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl | rfl
+    · exact ⟨_, List.mem_cons_self .., Offset.sub_base base (by omega_using [f4])⟩
+    · exact ⟨_, List.mem_cons_self .., Offset.sub_base base (by omega_using [f5])⟩
+    · exact ⟨_, by simp, fun _ h => h⟩
+  have sp' : u.gpr .esp = s.gpr .esp := Ku.1 _ (by decide)
+  have Mu : val32 u.mem base numOff (nw len) = M := by
+    rw [← C.mod, show numOff = numAt len 0 by simp [numAt]]
+    exact mulFrame_val32 R nw' F (.inl (by simp only [numAt]; omega_using [wbe])) (by simp only [numAt]; omega_using [wbe])
+      (by simp only [numAt] at f0 ⊢; omega_using [f0, wbe]) f4 f5
+  have Iu : w32 u.mem base invOff = w32 s.mem base invOff := by
+    unfold w32
+    simp only [Mem.readW]
+    rw [mulFrame_hdr R nw' F (d := invOff) (k := 4) (by decide) (by simp only [numAt, numOff, invOff] at f0 ⊢; omega_using [f0])
+      f4 f5]
+  rw [C.mod] at L
+  refine ⟨⟨⟨M, h.keepF Ku (by decide) (by decide) R C.top Fs, by rw [sp']; exact R, by rw [sp']; exact C.top, Mu,
+    by rw [Iu]; exact C.inv, L⟩, A.keep Ku, sp'.trans hsp⟩, Ku.1 _ (by decide)⟩
+
+theorem squares_relCT (sp : BitVec 32) :
+    RelCT isa (Both (MulIn base bytes len args sp)) PrecomputeFn.squares (Both (FIn base bytes len args sp)) := by
+  let I : Nat → State → Prop := fun j t => MulIn base bytes len args sp t ∧ (t.gpr .esi).toNat = 2 - j
+  have agr : ∀ {j k : Nat} {s t : State}, I j s → I k t → VG.X86.Taint.Agree τA s t :=
+    fun ⟨⟨⟨_, C₁⟩, A₁, e₁⟩, _⟩ ⟨⟨⟨_, C₂⟩, A₂, e₂⟩, _⟩ => agreeA C₁.pi C₂.pi A₁ A₂ (e₁.trans e₂.symm)
+  unfold PrecomputeFn.squares
+  refine VG.RelCT.seq (taint_both (F := I 0) (fun s t ⟨⟨_, C₁⟩, A₁, e₁⟩ ⟨⟨_, C₂⟩, A₂, e₂⟩ =>
+    agreeA C₁.pi C₂.pi A₁ A₂ (e₁.trans e₂.symm)) (.block []) (by taint_decide) fun s ⟨⟨M, C⟩, A, e⟩ =>
+      wp_movS rfl fun t u _ => WP.block_nil ?_) ?_
+  · refine ⟨⟨⟨M, C.pi.keep u.keeps (by decide) (by decide) (by rw [u.mem]; exact Outside.refl _ _ _ _),
+      by rw [u.other _ (by decide)]; exact C.room, by rw [u.other _ (by decide)]; exact C.top, by rw [u.mem]; exact C.mod,
+      by rw [u.mem]; exact C.inv, by rw [u.mem]; exact C.lt⟩, A.keep u.keeps, by rw [u.other _ (by decide)]; exact e⟩,
+      by rw [u.gpr]; rfl⟩
+  refine (VG.Proof.Bignum.X86.CrtRt.relCT_countLoop (N := 2) (by decide) I fun j hj => ?_).mono (fun _ _ h => h)
+    fun _ _ ⟨⟨⟨⟨_, C₁⟩, A₁, e₁⟩, _⟩, ⟨⟨⟨_, C₂⟩, A₂, e₂⟩, _⟩⟩ => ⟨⟨C₁.pi, A₁, e₁⟩, ⟨C₂.pi, A₂, e₂⟩⟩
+  refine VG.RelCT.seq (R := Both (I j)) (relCT_both ((mul_relCT sp (by taint_decide)).mono
+    (fun _ _ h => ⟨h.1.1, h.2.1⟩) fun _ _ h => h) fun t ⟨M, e⟩ => WP.mono (sq_ready M) fun u ⟨Mu, eu⟩ =>
+      ⟨Mu, by rw [eu]; exact e⟩) ?_
+  refine taint_both (fun s t h₁ h₂ => agr h₁ h₂) (.block []) (by taint_decide) fun t ⟨⟨⟨M, C⟩, A, e⟩, n⟩ =>
+    wp_subZ rfl fun u uu z => WP.block_nil ?_
+  obtain ⟨c₁, c₂⟩ := count1_zf (N := 2) (x := t.gpr .esi) n hj
+  exact ⟨⟨⟨⟨M, C.pi.keep uu.keeps (by decide) (by decide) (by rw [uu.mem]; exact Outside.refl _ _ _ _),
+    by rw [uu.other _ (by decide)]; exact C.room, by rw [uu.other _ (by decide)]; exact C.top,
+    by rw [uu.mem]; exact C.mod, by rw [uu.mem]; exact C.inv, by rw [uu.mem]; exact C.lt⟩, A.keep uu.keeps,
+    by rw [uu.other _ (by decide)]; exact e⟩, by rw [uu.gpr]; exact c₁⟩, by rw [z, c₂]⟩
+
+/-- What `run` needs: the modulus and its inverse. -/
+def SIn (base : Addr) (bytes len : Nat) (args : Nat → BitVec 32) (sp : BitVec 32) (s : State) : Prop :=
+  (∃ M, PcIn base bytes len args s ∧ R2Words.ModIn s base len M ∧ (M * w32 s.mem base invOff + 1) % 2 ^ 32 = 0) ∧
+    CallRoom (s.gpr .esp) base bytes ∧ (s.gpr .esp).toNat + 28 ≤ 2 ^ 32 ∧ ArgsOk s ∧ s.gpr .esp = sp
+
+/-- What the steps' loop keeps after `j` steps, from the state `s₃` before them. -/
+def LIn (base : Addr) (bytes len : Nat) (args : Nat → BitVec 32) (sp : BitVec 32) (j : Nat) (u : State) : Prop :=
+  ∃ M s₃ z, R2Words.LoopPre s₃ base bytes len args M z ∧ R2Words.StI s₃ base bytes len args M j u ∧
+    val32 s₃.mem base (numAt len 0) (nw len) = M ∧
+    (∀ o, numAt len 4 + 4 * R2Words.wp len ≤ o → o + 4 ≤ numAt len 5 → (o - numAt len 4) % 4 = 0 →
+      w32 s₃.mem base o = 0) ∧
+    (M * w32 s₃.mem base invOff + 1) % 2 ^ 32 = 0 ∧ CallRoom (s₃.gpr .esp) base bytes ∧
+    (s₃.gpr .esp).toNat + 28 ≤ 2 ^ 32 ∧ ArgsOk s₃ ∧ s₃.gpr .esp = sp
+
+theorem LIn.agree {sp : BitVec 32} {j k : Nat} {u v : State} (h₁ : LIn base bytes len args sp j u)
+    (h₂ : LIn base bytes len args sp k v) : VG.X86.Taint.Agree τA u v := by
+  obtain ⟨_, _, _, _, I₁, _, _, _, _, _, A₁, e₁⟩ := h₁
+  obtain ⟨_, _, _, _, I₂, _, _, _, _, _, A₂, e₂⟩ := h₂
+  exact agreeA I₁.pi I₂.pi (A₁.keep I₁.keep) (A₂.keep I₂.keep)
+    (((I₁.keep.1 _ (by decide)).trans e₁).trans ((I₂.keep.1 _ (by decide)).trans e₂).symm)
+
+theorem compute_relCT (sp : BitVec 32) :
+    RelCT isa (Both (CIn base bytes len args sp)) PrecomputeFn.compute fun _ _ => True := by
+  unfold PrecomputeFn.compute PrecomputeFn.start R2Words.run R2Words.stepLoop
+  -- The modulus and its inverse.
+  refine VG.RelCT.seq (R := Both (MulIn base bytes len args sp)) (VG.RelCT.seq (taint_both (F := SIn base bytes len args sp)
+    (fun _ _ ⟨h₁, _, _, A₁, e₁, _⟩ ⟨h₂, _, _, A₂, e₂, _⟩ => agreeA h₁ h₂ A₁ A₂ (e₁.trans e₂.symm))
+    (VG.Taint.hintOf taint τA (.seq (load 0 2 3) (.block (VG.Impl.Mont.X86.Dynamic.setupInverse numOff invOff))))
+    (by taint_decide) fun s ⟨h, R, top, A, e, V⟩ => WP.mono (pcLoad_ok h V) fun u L => ?_) ?_) ?_
+  · have sp' : u.gpr .esp = s.gpr .esp := L.keep.1 _ (by decide)
+    exact ⟨⟨_, L.pi, L.mod, L.inv⟩, by rw [sp']; exact R, by rw [sp']; exact top, A.keep L.keep, sp'.trans e⟩
+  -- `prep`.
+  · refine VG.RelCT.seq (R := Both (LIn base bytes len args sp 0)) (taint_both (F := LIn base bytes len args sp 0)
+      (fun _ _ ⟨⟨_, h₁, _⟩, _, _, A₁, e₁⟩ ⟨⟨_, h₂, _⟩, _, _, A₂, e₂⟩ => agreeA h₁ h₂ A₁ A₂ (e₁.trans e₂.symm))
+      (VG.Taint.hintOf taint τA R2Words.prep) (by taint_decide) fun s ⟨⟨M, h, Mo, inv⟩, R, top, A, e⟩ =>
+        WP.mono (R2Words.prep_ok h Mo) fun u ⟨s₃, z, L, I₀, N₃, Z₃, O₃, K₃⟩ => ?lin) ?rest
+    case lin =>
+      have nw' := L.pi.scratch.nowrap
+      have dims := L.pi.dimensions
+      have f4 := (L.pi.fits (j := 4) (by decide)).1
+      have wbe := VG.Proof.Bignum.X86.PublicRt.wb_eq len
+      have sp' : s₃.gpr .esp = s.gpr .esp := K₃.1 _ (by decide)
+      refine ⟨M, s₃, z, L, I₀, ?_, Z₃, ?_, by rw [sp']; exact R, by rw [sp']; exact top, A.keep K₃, sp'.trans e⟩
+      · rw [← Mo.val]; exact val32_congr fun j hj => N₃ _ (by omega_using []) (by simp [numAt, numOff] at *; omega_using [wbe, hj])
+      · rw [O₃.w32 (.inl (by simp only [invOff, R2Words.oP]; omega_using [])) (by decide)]; exact inv
+    -- The steps' loop, by its count.
+    case rest =>
+      by_cases hb : 64 ≤ len ∧ len ≤ 1024
+      swap
+      · exact VG.RelCT.of_false fun _ _ ⟨⟨_, _, _, L, _⟩, _⟩ => hb ⟨L.pi.lower, L.pi.upper⟩
+      refine VG.RelCT.seq (R := Both (LIn base bytes len args sp (R2Words.nSteps len)))
+        ((VG.Proof.Bignum.X86.CrtRt.relCT_countLoop (N := R2Words.nSteps len) ?_
+        (LIn base bytes len args sp) fun j hj => ?_).mono (fun _ _ h => h) fun _ _ h => h) ?_
+      · exact R2Words.nSteps_pos hb.1 hb.2
+      · refine taint_both (fun _ _ h₁ h₂ => LIn.agree h₁ h₂)
+          (VG.Taint.hintOf taint τA (.seq R2Words.step (.block [.mov .eax (.mem (R2Words.hd R2Words.oSteps)),
+            .alu .sub .eax (.imm 1), .store (R2Words.hd R2Words.oSteps) .eax])))
+          (by taint_decide) fun u ⟨M, s₃, z, L, I, hM₃, Z₃, inv, R, top, A, e⟩ =>
+            WP.mono (R2Words.stepIter_ok L hj I) fun v ⟨I', zv⟩ => ⟨⟨M, s₃, z, L, I', hM₃, Z₃, inv, R, top, A, e⟩, zv⟩
+      -- `tail`.
+      · refine taint_both (F := MulIn base bytes len args sp) (fun _ _ h₁ h₂ => LIn.agree h₁ h₂)
+          (VG.Taint.hintOf taint τA R2Words.tail) (by taint_decide)
+          fun u ⟨M, s₃, z, L, I, hM₃, Z₃, inv, R, top, A, e⟩ => WP.mono (R2Words.fin_ok L I hM₃ Z₃)
+            fun t ⟨V, Mt, O, K⟩ => ?_
+        have h := L.pi
+        have nw' := h.scratch.nowrap
+        have f0 := (h.fits (j := 0) (by decide)).1
+        have e0 : numAt len 0 = 256 := by simp [numAt, numOff]
+        have sp' : t.gpr .esp = s₃.gpr .esp := K.1 _ (by decide)
+        refine ⟨⟨M, h.keep K (by decide) (by decide) (O.mono (Nat.zero_le _) (by simp only [R2Words.oMask]; omega_using [f0, e0])),
+          by rw [sp']; exact R, by rw [sp']; exact top, by rw [show numOff = numAt len 0 by simp [numAt]]; exact Mt, ?_,
+          ?_⟩, A.keep K, sp'.trans e⟩
+        · rw [O.w32 (.inl (by simp only [invOff, R2Words.oMask]; omega_using [])) (by decide)]; exact inv
+        · rw [V]; exact Nat.mod_lt _ (Nat.lt_of_le_of_lt (Nat.zero_le _) L.hxm)
+  refine VG.RelCT.seq (squares_relCT sp) ?_
+  exact RelCT.taint (A := taint) τA (fun _ _ ⟨⟨h₁, A₁, e₁⟩, ⟨h₂, A₂, e₂⟩⟩ => agreeA h₁ h₂ A₁ A₂ (e₁.trans e₂.symm))
+    (hc := VG.Taint.hintOf taint τA PrecomputeFn.finish) (by taint_decide)
+
+end
+
+end VG.Proof.Bignum.X86.PrecomputeRt
+
+end
 
 /-! ### `Bignum.X86.PrecomputePair`, which only this module used -/
 

@@ -65,17 +65,18 @@ structure CombOk (c : Cfg) (d : CombData) : Prop where
 
 /-- What `vg_<curve>_mul_base`'s signed comb of `h` (`Cfg.mulBaseH`) needs
 of the curve, over `P` (`2 P = G`): its tables right (`HambOk`) and the
-configuration's `gtab`, two rounds, `w` teeth (at least four, so that the
+configuration's `gtab`, `s ≥ 2` rounds (dividing 8, for the planes of `bitsPl`), `w` teeth (at least four, so that the
 digits read below the temporary area), `N ≤ 64 n` bits with `n < 2^N`, `a =
 -3` unless it doubles by the formulas for any `a` (`h.dblA`), and every point but `O` of order `n`; the results it selects, `[k]G` for
 each `(k, x, y)` of `h.fix`; and for every other `k < n`, no mixed addition
 of the comb, from the bits of `B = k + c₀`, adding a point to itself or to
 `O` (`hsafe`: `HSafeZ` of `Proof/Weierstrass/HambSafeTwo.lean`, which
-`hsafe_of_bound` gives where `2^N < 2 n`). -/
+`hsafe_of_bound` gives where `2^N < 2 n`, `Proof/Weierstrass/HambSafeS.lean`). -/
 structure HCombJFacts (c : Cfg) (h : HCombData) (P : Point c.C) : Prop where
   hamb : HambOk c.C P (c.hcombNc h.d h.s) h.d.w h.s h.d.tbl
   gtab : c.gtab = some h.d
-  s2 : h.s = 2
+  s2 : 2 ≤ h.s
+  sa : h.s * (8 / h.s) = 8
   w : 4 ≤ h.d.w ∧ h.d.w < 9
   nc : 2 ≤ c.hcombNc h.d h.s ∧ c.hcombNc h.d h.s < 2 ^ 31
   N : c.hcombN h.d h.s ≤ 64 * c.n

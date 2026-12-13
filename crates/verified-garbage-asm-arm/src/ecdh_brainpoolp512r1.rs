@@ -974,7 +974,7 @@ bl {vg_brainpoolp512r1_mul_mod_p}
 mov lr, r10
 mov r10, lr
 mov r0, r12
-bl {vg_brainpoolp512r1_check_range_d}
+bl {vg_ec512_check_range_d}
 mov lr, r10
 ldr r5, [r12, #1088]
 ldr r4, [r12, #1092]
@@ -1105,7 +1105,7 @@ bx lr
         vg_brainpoolp512r1_add_mod_p = sym super::ec_brainpoolp512r1::vg_brainpoolp512r1_add_mod_p::vg_brainpoolp512r1_add_mod_p,
         vg_brainpoolp512r1_sub_mod_p = sym super::ec_brainpoolp512r1::vg_brainpoolp512r1_sub_mod_p::vg_brainpoolp512r1_sub_mod_p,
         vg_brainpoolp512r1_mul = sym super::ecdh_brainpoolp512r1::vg_brainpoolp512r1_mul::vg_brainpoolp512r1_mul,
-        vg_brainpoolp512r1_check_range_d = sym super::ec_brainpoolp512r1::vg_brainpoolp512r1_check_range_d::vg_brainpoolp512r1_check_range_d,
+        vg_ec512_check_range_d = sym super::ec_brainpoolp512r1::vg_ec512_check_range_d::vg_ec512_check_range_d,
         VG_BRAINPOOLP512R1_FRAME_CONSTS = sym super::consts::VG_BRAINPOOLP512R1_FRAME_CONSTS,
     )
 }
@@ -2087,7 +2087,7 @@ bl {vg_brainpoolp512r1_mul_mod_p_umaal}
 mov lr, r10
 mov r10, lr
 mov r0, r12
-bl {vg_brainpoolp512r1_check_range_d}
+bl {vg_ec512_check_range_d}
 mov lr, r10
 ldr r5, [r12, #1088]
 ldr r4, [r12, #1092]
@@ -2218,7 +2218,7 @@ bx lr
         vg_brainpoolp512r1_add_mod_p_umaal = sym super::ec_brainpoolp512r1::vg_brainpoolp512r1_add_mod_p_umaal::vg_brainpoolp512r1_add_mod_p_umaal,
         vg_brainpoolp512r1_sub_mod_p_umaal = sym super::ec_brainpoolp512r1::vg_brainpoolp512r1_sub_mod_p_umaal::vg_brainpoolp512r1_sub_mod_p_umaal,
         vg_brainpoolp512r1_mul_umaal = sym super::ecdh_brainpoolp512r1::vg_brainpoolp512r1_mul_umaal::vg_brainpoolp512r1_mul_umaal,
-        vg_brainpoolp512r1_check_range_d = sym super::ec_brainpoolp512r1::vg_brainpoolp512r1_check_range_d::vg_brainpoolp512r1_check_range_d,
+        vg_ec512_check_range_d = sym super::ec_brainpoolp512r1::vg_ec512_check_range_d::vg_ec512_check_range_d,
         VG_BRAINPOOLP512R1_FRAME_CONSTS = sym super::consts::VG_BRAINPOOLP512R1_FRAME_CONSTS,
     )
 }

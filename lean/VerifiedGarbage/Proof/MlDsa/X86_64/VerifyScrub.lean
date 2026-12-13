@@ -52,7 +52,6 @@ public import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.BallCT
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Verify.CTCompute
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Verify.CTStages
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Verify.Control
-public import VerifiedGarbage.Proof.MlDsa.X86_64.Verify.Correct
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Message.VerifyVerified
 public import VerifiedGarbage.Spec.MlDsa.CachedVerify
 public import VerifiedGarbage.Proof.Framework.X86_64.Frame

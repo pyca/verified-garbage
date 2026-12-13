@@ -20,7 +20,6 @@ import VerifiedGarbage.Proof.Cmac.Frame
 import VerifiedGarbage.Proof.Aes.PPC64LE.Blocks
 import VerifiedGarbage.Proof.AesCbc.PPC64LE.Body
 import VerifiedGarbage.Proof.AesCbc.PPC64LE.CT
-import VerifiedGarbage.Proof.AesCfb.PPC64LE.Body
 import VerifiedGarbage.Proof.Modes.PPC64LE.SeqFinal
 meta import VerifiedGarbage.Impl.AesCfb.PPC64LE.Final
 meta import VerifiedGarbage.Proof.AesCfb.Final
@@ -42,7 +41,6 @@ meta import VerifiedGarbage.Proof.Cmac.Frame
 meta import VerifiedGarbage.Proof.Aes.PPC64LE.Blocks
 meta import VerifiedGarbage.Proof.AesCbc.PPC64LE.Body
 meta import VerifiedGarbage.Proof.AesCbc.PPC64LE.CT
-meta import VerifiedGarbage.Proof.AesCfb.PPC64LE.Body
 meta import VerifiedGarbage.Proof.Modes.PPC64LE.SeqFinal
 
 /-!

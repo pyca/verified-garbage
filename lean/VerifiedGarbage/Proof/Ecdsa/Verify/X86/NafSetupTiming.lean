@@ -45,8 +45,8 @@ materialize_code nafSetB
 theorem nafSetB_ct : ScratchCT nafSetB :=
   Taint.constantTime (A:=taint) _ (fun _ _ _ _ h => h) (by taint_decide)
 
-theorem nafSetB_ok (hc : CfgOk p256Comb) {s : State} {base : Addr} (hs : Scr s base size) :
-    WP isa nafSetB s fun t => Keeps powClob s t ∧ Scr t base size ∧
+theorem nafSetB_ok (hc : CfgOk p256Comb) {s : State} {base : Addr} {dd : Nat} (hs : Scr s base size dd) :
+    WP isa nafSetB s fun t => Keeps powClob s t ∧ Scr t base size dd ∧
       val32 t.mem base (p256Comb.sl V) 8=val32 s.mem base (p256Comb.sl V) 8 := by
   have hp := hc.p_ge
   refine WP.mono (setConst_ok hs (sl_le p256Comb hc.n10 (i:=EM) (by decide))

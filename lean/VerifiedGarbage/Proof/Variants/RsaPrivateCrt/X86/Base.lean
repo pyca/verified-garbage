@@ -27,7 +27,6 @@ public import VerifiedGarbage.Proof.Bignum.X86.CrtInstalled
 public import VerifiedGarbage.Proof.Bignum.X86.CrtEntryTiming
 public import VerifiedGarbage.Proof.Bignum.X86.CrtSave
 public import VerifiedGarbage.Proof.Bignum.X86.ExponentScan
-public import VerifiedGarbage.Proof.Bignum.X86.ExponentCheck
 public import VerifiedGarbage.Proof.Bignum.X86.ExponentCheckTiming
 public import VerifiedGarbage.Proof.Bignum.X86.ExportBE
 public import VerifiedGarbage.Proof.Bignum.X86.LoadBE
@@ -38,14 +37,12 @@ public import VerifiedGarbage.Proof.Bignum.X86.PrecomputeOperation
 public import VerifiedGarbage.Proof.Bignum.X86.PrecomputedResources
 public import VerifiedGarbage.Proof.Bignum.X86.PublicArgs
 public import VerifiedGarbage.Proof.Bignum.X86.PublicRt.Top
-public import VerifiedGarbage.Proof.Bignum.X86.PublicEntry
 public import VerifiedGarbage.Proof.Bignum.X86.PublicEntryTiming
 public import VerifiedGarbage.Proof.Bignum.X86.PublicFailure
 public import VerifiedGarbage.Proof.Bignum.X86.PublicReturn
 public import VerifiedGarbage.Proof.Bignum.X86.PublicSave
 public import VerifiedGarbage.Proof.Bignum.X86.ReverseBuffer
 public import VerifiedGarbage.Proof.Bignum.X86.ReverseByteStep
-public import VerifiedGarbage.Proof.Bignum.X86.ReverseEncoding
 public import VerifiedGarbage.Proof.Bignum.X86.ReverseRegion
 public import VerifiedGarbage.Proof.Dsa.Arithmetic
 public import VerifiedGarbage.Proof.Dsa.Digest

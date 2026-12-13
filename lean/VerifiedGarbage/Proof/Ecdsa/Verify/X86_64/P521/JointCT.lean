@@ -85,7 +85,7 @@ theorem p521vx_shv : p521vx.sh = p521v.sh := by
 
 theorem p521vx_combWords : p521vx.combWords p521GTab = p521GW := by
   unfold p521GW Cfg.combWords Cfg.R
-  rw [p521vx_Cv, p521vx_nv]
+  rw [p521vx_Cv, p521vx_nv, show p521vx.colsH = p521v.colsH from rfl]
 
 theorem p521v_combConsts : p521v.combConsts = [("VG_P521_GTAB", p521GW)] := by
   unfold Cfg.combConsts
@@ -347,7 +347,7 @@ theorem jointVerify_p521_public_ct :
   have hc := p521v_ok hI
   refine jointVerify_ct_of_pointsP pre_of hc.toBaseCfgOk joint_before_ct ?_ joint_after_ct
   intro s₀ t₀ ps pt pub
-  exact jointPointsS_relCT hc.toBaseCfgOk hL (hc.jdbl hL) (.ofGTab rfl hT (by decide) (by decide) rfl rfl rfl) rfl
+  exact jointPointsS_relCT hc.toBaseCfgOk hL (hc.jdbl hL) (.ofGTab rfl hT (by decide) (by decide) rfl rfl rfl rfl) rfl
     (by decide +kernel) (by decide) joint_add_layout joint_init_layout joint_prep_layout (joint_doubler hc hL)
     joint_mul_checks (fun h => absurd h (by decide)) (pre_of ps) (pre_of pt) (wr16 ps) (wr16 pt) (fit16 ps) pub
 

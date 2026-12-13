@@ -110,7 +110,7 @@ theorem comb_words_length : brainpoolp256r1CombWords.length = 5392 := by
     tcombWords_length (H := 2) (J := 1) rfl (by decide)]
   rfl
 
-theorem comb_writes_cover : ∀ w ∈ hPrepWf brainpoolp256r1 ++ (brainpoolp256r1.gAt, 16) :: writes brainpoolp256r1Comb,
+theorem comb_writes_cover : ∀ w ∈ hPrepWf brainpoolp256r1 ++ (brainpoolp256r1.gAt, 24) :: writes brainpoolp256r1Comb,
     ∃ v ∈ ladWp (ladderAt brainpoolp256r1 GX GY) ++ genX brainpoolp256r1, v.1 ≤ w.1 ∧ w.1 + w.2 ≤ v.1 + v.2 := by decide
 
 /-- No scalar below `n` makes the comb's last addition exceptional. -/
@@ -127,14 +127,14 @@ theorem comb_gen_ok (hC : Law Spec.BrainpoolP256r1.curve) {s : State} {base : Ad
     (hd : Region.Disjoint ⟨T, 8 * brainpoolp256r1CombWords.length⟩ ⟨base, 8192⟩)
     {src k : Nat} (hsrc1 : ACC < src) (hsrc2 : src < 45) (hk : sv brainpoolp256r1 base s src = k)
     (hkl : k < 2 ^ (8 * Spec.BrainpoolP256r1.curve.len)) :
-    WP isa (brainpoolp256r1.hGenSG brainpoolp256r1Comb 2 src) s (GeneratorPost brainpoolp256r1 base k (G Spec.BrainpoolP256r1.curve) s) := by
+    WP isa (brainpoolp256r1.hGenSGL brainpoolp256r1Comb 2 src) s (GeneratorPost brainpoolp256r1 base k (G Spec.BrainpoolP256r1.curve) s) := by
   have eC : brainpoolp256r1.C = Spec.BrainpoolP256r1.curve := rfl
   have ht' : TableMem s T (tableWords brainpoolp256r1Comb brainpoolp256r1.C hcomb2) := by
     rw [eC, comb_words_eq]; exact ht
   have hd' : Region.Disjoint ⟨T, 8 * (tableWords brainpoolp256r1Comb brainpoolp256r1.C hcomb2).length⟩ ⟨base, 8192⟩ := by
     rw [eC, comb_words_eq]; exact hd
   obtain hT := comb_top hC
-  exact hGenSG_ok brainpoolp256r1_ok (by decide) hT hC
+  exact hGenSGL_ok brainpoolp256r1_ok (by decide) hT hC
     (SSafe.of_prime hC hT.rows.onP hT.rows.dbl hT.rows.ord Proof.BrainpoolP256r1.n_prime (by decide) (by decide))
     (fun k' hk' => lastSafe_of_evCheck (by decide) (by decide) (by decide) (by decide) comb_last hk')
     rfl rfl rfl rfl (by decide) comb_writes_cover (by decide) (by decide) (by decide) (by decide) (by decide)

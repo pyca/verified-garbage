@@ -6,7 +6,7 @@ import VerifiedGarbage.Proof.Framework.Lit
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.InverseSetup
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.InverseFinalSlice
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.HighPackInit
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.InverseRoots
+public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.InversePackedRun
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.Loads
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.InverseFive
 import VerifiedGarbage.Proof.MlDsa.AArch64.Arith.Basic

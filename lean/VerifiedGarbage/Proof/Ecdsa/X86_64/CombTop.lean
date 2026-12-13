@@ -179,7 +179,8 @@ theorem gMulGT_okG (hc : BaseCfgOk c) (hC : Law c.C) {d : CombData} {st t : Nat}
       size ≤ ofs base (s.syms d.tsym + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b))
     (hTMt : TblMem s (s.syms tsT) (tcombWords c.n c.R c.C.p [rowT]))
     (houtT : ∀ i < (tcombWords c.n c.R c.C.p [rowT]).length, ∀ b < 8,
-      size ≤ ofs base (s.syms tsT + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b)) :
+      size ≤ ofs base (s.syms tsT + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b))
+    (hcw : c.colsH = false := by decide) :
     WP isa (c.gMulGT d st t tsT ap fn).inline s fun s' =>
       KeepRegs (powClob c.n) s s' ∧ Unch base (tcombW (c.combCfgGT d st ap fn)) s.mem s'.mem ∧
       ModOkW c.MP' size c.C.p s'.mem base ∧
@@ -187,6 +188,8 @@ theorem gMulGT_okG (hc : BaseCfgOk c) (hC : Law c.C) {d : CombData} {st t : Nat}
       (k < c.C.n → ¬ (c.C.n : Int) ∣ ((k : Int) - hDig (k + c.hcombC0T d st t) d.w st 0 0) →
         Rep c.C (tmv c.C c.n base s' (c.sl RX)) (tmv c.C c.n base s' (c.sl RY))
         (tmv c.C c.n base s' (c.sl RZ)) (mul k (G c.C))) := by
+  rw [show c.combWords d = tcombWords c.n c.R c.C.p d.tbl by
+    simp only [Cfg.combWords, hcw, Bool.false_eq_true, ↓reduceIte]] at hTM hout
   obtain rfl : st = 2 := hd.s2
   have hn := hs.nowrap
   have h7 := hc.n10
@@ -297,21 +300,23 @@ theorem gMulGT_ok (hc : BaseCfgOk c) (hC : Law c.C) {d : CombData} {st t : Nat} 
       size ≤ ofs base (s.syms d.tsym + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b))
     (hTMt : TblMem s (s.syms tsT) (tcombWords c.n c.R c.C.p [rowT]))
     (houtT : ∀ i < (tcombWords c.n c.R c.C.p [rowT]).length, ∀ b < 8,
-      size ≤ ofs base (s.syms tsT + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b)) :
+      size ≤ ofs base (s.syms tsT + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b))
+    (hcw : c.colsH = false := by decide) :
     WP isa (c.gMulGT d st t tsT ap fn).inline s fun s' =>
       KeepRegs (powClob c.n) s s' ∧ Unch base (tcombW (c.combCfgGT d st ap fn)) s.mem s'.mem ∧
       ModOkW c.MP' size c.C.p s'.mem base ∧
       (∀ x ∈ [c.sl RX, c.sl RY, c.sl RZ], wordsVal s'.mem base x c.n < c.C.p) ∧
       (k < c.C.n → Rep c.C (tmv c.C c.n base s' (c.sl RX)) (tmv c.C c.n base s' (c.sl RY))
         (tmv c.C c.n base s' (c.sl RZ)) (mul k (G c.C))) :=
-  WP.mono (gMulGT_okG hc hC hd.toHCombTBase hapS hs hmp hz hap hb hTM hout hTMt houtT)
+  WP.mono (gMulGT_okG (hcw := hcw) hc hC hd.toHCombTBase hapS hs hmp hz hap hb hTM hout hTMt houtT)
     fun _ ⟨K', U', M', L', R'⟩ => ⟨K', U', M', L', fun hlt => R' hlt (hd.safe k hlt)⟩
 
 /-- `R = [k]G` by the signed comb with a top comb, for `k` in slot `src`: `k + c₀` and its
 bits (`hPrepT`), then the comb (`gMulGT`), its tables the configuration's `gtab` and `gtop`. -/
 theorem gMulHT_src (hc : BaseCfgOk c) (hC : Law c.C) {d : CombData} {st t : Nat} {tsT : String}
     {rowT : List (Nat × Nat)} {P : Point c.C} (hd : HCombTOk c d st t rowT P) (hcd : c.gtab = some d)
-    (hct : c.gtop = some (tsT, rowT)) {src : Nat} (hsrc : src < 45) (hsT : src ≠ TMP) :
+    (hct : c.gtop = some (tsT, rowT)) {src : Nat} (hsrc : src < 45) (hsT : src ≠ TMP)
+    (hcw : c.colsH = false := by decide) :
     GMulSrc c (.seq (c.hPrepT d st t (c.sl src)) (c.gMulGT d st t tsT)) src := by
   intro s₀ base g s hs F htb hsc hrd hsy hu
   obtain ⟨hTM, hout⟩ := tbl_of_held_mem (gtab_mem_consts hcd) htb hsc hrd hu
@@ -361,7 +366,7 @@ theorem gMulHT_src (hc : BaseCfgOk c) (hC : Law c.C) {d : CombData} {st t : Nat}
     hT.of_unch (by rw [k₂.rd, k₂.wr, k₁.rd, k₁.wr]) U₂ (fun w hw => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
       rcases hw with rfl | rfl <;> dsimp only <;> omega_arith) ho
-  refine WP.mono (gMulGT_ok hc hC hd (Or.inl rfl) hs₂ F₂.mp F₂.zero F₂.ap (k := wordsVal s.mem base (c.sl src) c.n)
+  refine WP.mono (gMulGT_ok (hcw := hcw) hc hC hd (Or.inl rfl) hs₂ F₂.mp F₂.zero F₂.ap (k := wordsVal s.mem base (c.sl src) c.n)
       (fun q hq => b₂ q (by omega_arith)) (by rw [hsy₂]; exact hTb hTM hout) (by rw [hsy₂]; exact hout)
       (by rw [hsy₂]; exact hTb hTMt houtT) (by rw [hsy₂]; exact houtT))
     fun s' ⟨K', U', M', L', R'⟩ => ⟨?_, ?_, M', L', R'⟩
@@ -407,7 +412,8 @@ theorem mulBaseT_ok (hc : BaseCfgOk c) (hC : Law c.C) {d : CombData} {st : Nat}
       size ≤ ofs base (s.syms d.tsym + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b))
     (hTMt : TblMem s (s.syms top.1) (tcombWords c.n c.R c.C.p [top.2]))
     (houtT : ∀ i < (tcombWords c.n c.R c.C.p [top.2]).length, ∀ b < 8,
-      size ≤ ofs base (s.syms top.1 + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b)) :
+      size ≤ ofs base (s.syms top.1 + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b))
+    (hcw : c.colsH = false := by decide) :
     WP isa (c.mulBaseT d st top).inline s fun s' => KeepRegs (powClob c.n) s s' ∧
       Unch base (slW c [RX, RY, RZ, TX, TY, TZ, PT, T0, T1, T2, T3, T4, T5, DX, DY, DZ, TMP, EM] ++
         [(bitsAt c.n 0, 64 * c.n + 8)]) s.mem s'.mem ∧
@@ -488,7 +494,7 @@ theorem mulBaseT_ok (hc : BaseCfgOk c) (hC : Law c.C) {d : CombData} {st : Nat}
   obtain hTMt₃ : TblMem s₃ (s₃.syms top.1) (tcombWords c.n c.R c.C.p [top.2]) := by
     rw [hsy₃]; exact hTMt.of_unch (by rw [hrd₃.1, hrd₃.2]) U₃ hU₃ houtT
   -- The comb, from the bits of `k + c₀` below `N ≤ 64 n`.
-  refine WP.seq (WP.mono_syms (gMulGT_okG hc hC hd (Or.inr rfl) (fn := some c.mulBaseCurve) hs₃ hmp₃ hz₃ e₃
+  refine WP.seq (WP.mono_syms (gMulGT_okG (hcw := hcw) hc hC hd (Or.inr rfl) (fn := some c.mulBaseCurve) hs₃ hmp₃ hz₃ e₃
     (k := k) (fun q hq => ?_) hTM₃ (by rw [hsy₃]; exact hout) hTMt₃ (by rw [hsy₃]; exact houtT))
     fun s₄ ⟨K₄, U₄, M₄, L₄, R₄⟩ sy₄ => ?_)
   · have hq' : q < 64 * c.n := Nat.lt_of_lt_of_le hq hN64

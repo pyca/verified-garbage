@@ -9,7 +9,6 @@ public import VerifiedGarbage.Proof.Dsa.Arm.Prime.Exp7
 public import VerifiedGarbage.Proof.Dsa.Arm.Prime.Mont1
 public import VerifiedGarbage.Proof.Dsa.Arm.Prime.Mont2
 public import VerifiedGarbage.Proof.Dsa.Arm.Prime.St
-public import VerifiedGarbage.Proof.Dsa.Arm.Prime.Taint0
 public import VerifiedGarbage.Proof.Framework.Arm.Contract
 public import VerifiedGarbage.Proof.Rsa.Arm.KeyOps
 public import VerifiedGarbage.Proof.Rsa.Arm.PrivSetupCT
@@ -40,7 +39,7 @@ import VerifiedGarbage.Proof.Rsa.Arm.Stage.Tools
 import VerifiedGarbage.Proof.Rsa.TwosMath
 import VerifiedGarbage.Proof.RsaKeyGen.Arm.Key.St
 meta import VerifiedGarbage.Impl.RsaKeyGen.Arm.Candidate
-meta import VerifiedGarbage.Proof.Dsa.Arm.Prime.Taint0
+meta import VerifiedGarbage.Proof.Dsa.Arm.Prime.St
 meta import VerifiedGarbage.Proof.Framework.Mem
 meta import VerifiedGarbage.Proof.Framework.RegionsSub
 

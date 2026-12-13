@@ -4,7 +4,7 @@ public import VerifiedGarbage.Proof.Rsa.AArch64.PrivCallees
 public import VerifiedGarbage.Proof.Bignum.AArch64.Mont
 public import VerifiedGarbage.Proof.Bignum.AArch64.MulFixedCallMont
 public import VerifiedGarbage.Proof.Bignum.AArch64.CrtWindowBody
-import VerifiedGarbage.Proof.Bignum.AArch64.CrtWindowTakeBit
+import VerifiedGarbage.Proof.Bignum.AArch64.CrtWindowPendingInv
 import VerifiedGarbage.Proof.Framework.ModArith
 public import VerifiedGarbage.Impl.Rsa.AArch64.WindowDispatch
 public import VerifiedGarbage.Proof.Rsa.Contract
@@ -39,17 +39,14 @@ meta import VerifiedGarbage.Proof.Bignum.AArch64.BlockedRedcMont
 public import VerifiedGarbage.TCB.AArch64.Target
 meta import VerifiedGarbage.Proof.Framework.Contract
 meta import VerifiedGarbage.TCB.AArch64.Target
-public import VerifiedGarbage.Proof.Bignum.AArch64.ProductEightMont
 public import VerifiedGarbage.Proof.Bignum.AArch64.CrtWindowVectorGuard
 public import VerifiedGarbage.Impl.Rsa.AArch64.WindowShared
-import VerifiedGarbage.Proof.Bignum.AArch64.CrtWindowReset
 import VerifiedGarbage.Proof.Bignum.AArch64.BlockedRedcLayout
 public import VerifiedGarbage.Proof.Bignum.AArch64.CrtWindowTable
 public import VerifiedGarbage.Proof.Framework.AArch64.LaneRestore
-meta import VerifiedGarbage.Proof.Bignum.AArch64.ProductEightMont
+meta import VerifiedGarbage.Proof.Bignum.AArch64.MulFixedCallMont
 meta import VerifiedGarbage.Proof.Bignum.AArch64.CrtWindowVectorGuard
 meta import VerifiedGarbage.Impl.Rsa.AArch64.WindowShared
-meta import VerifiedGarbage.Proof.Bignum.AArch64.CrtWindowReset
 meta import VerifiedGarbage.Proof.Bignum.AArch64.BlockedRedcLayout
 meta import VerifiedGarbage.Proof.Bignum.AArch64.CrtWindowTable
 meta import VerifiedGarbage.Proof.Framework.AArch64.LaneRestore

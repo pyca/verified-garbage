@@ -11,9 +11,8 @@ import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.MlDsa.AArch64.Arith.Basic
-import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.Layout
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.SliceFrame
-import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.Table
+import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.OuterRun
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.Vec
 
 

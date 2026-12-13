@@ -16,9 +16,15 @@ namespace VG.Impl.Ecdsa.AArch64
 open VG.AArch64 VG.Impl.Mont VG.Impl.Mont.AArch64 VG.Impl.Weierstrass VG.Impl.Weierstrass.AArch64
 open VG.Impl.Fe58.AArch64.Area (at_ near)
 
+/-- `v` in nine 58-bit limbs. -/
+def limbs58 (v : Nat) : List (BitVec 64) := (List.range 9).map fun i => BitVec.ofNat 64 ((v >>> (58 * i)) % 2 ^ 58)
+
+/-- The comb's table, each coordinate in nine 58-bit limbs, as the comb reads them (`Fe58.AArch64.Comb.finish`). -/
+def p521LimbWords : List (BitVec 64) := Impl.P521.hcomb5.flatMap fun t => t.flatMap fun (x, y) => limbs58 x ++ limbs58 y
+
 /-- P-521 as the code has it. -/
 def p521 : Cfg := ⟨9, Spec.P521.curve, Impl.P521.hcomb5, Impl.P521.p521Comb75Start, "VG_P521_COMB", true,
-  some Impl.Weierstrass.Inverse.p521, none⟩
+  some Impl.Weierstrass.Inverse.p521, none, some p521LimbWords⟩
 
 /-- `[k]G` for `k` from 1 to `n - 1`, in 58-bit limbs in the second half of the working space
 (`Impl/Fe58/AArch64/P521Comb.lean`). -/

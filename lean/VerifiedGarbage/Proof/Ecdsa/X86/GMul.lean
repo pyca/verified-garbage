@@ -99,16 +99,16 @@ theorem flag_unch_gW {base : Addr} {m m' : Mem} (hu : Unch base (gW c) m m')
 pointer. -/
 theorem combPrepare_ok (hc : CfgOk c) {d : CombData} (hcd : c.comb = some d) (x : Nat)
     {base : Addr} {g : Reg → BitVec 32} {s : State} {k : Nat}
-    (hs : Scr s base size) (F : Fixed c base g s.mem) (hkl : k < 2 ^ (64 * c.n))
+    (hs : Scr s base size c.dep) (F : Fixed c base g s.mem) (hkl : k < 2 ^ (64 * c.n))
     (ht₀ : ∀ t < 64 * c.n, s.mem (off base (bitsAt c.n 0 + t)) = if k.testBit t then 1 else 0)
     (hTM : TblMem s ((g .eax).setWidth 64) (c.combWords d))
     (hout : ∀ i < (c.combWords d).length, ∀ b < 8,
       size ≤ ofs base ((g .eax).setWidth 64 + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b))
-    (hap : ∀ r ∈ s.wr ++ [below (s.gpr .esp) 20],
+    (hap : ∀ r ∈ s.wr ++ [below (s.gpr .esp) (20 + c.dep)],
       Region.Disjoint ⟨(g .eax).setWidth 64, 8 * (c.combWords d).length⟩ r)
-    (hsp : 20 ≤ (s.gpr .esp).toNat) :
+    (hsp : (20 + c.dep) ≤ (s.gpr .esp).toNat) :
     WP isa (.block (setConst c.n (c.sl EM) (c.mont x))) s fun s₁ =>
-      Keeps [.eax] s s₁ ∧ Scr s₁ base size ∧ ModOkW c.MP' size c.C.p s₁.mem base ∧
+      Keeps [.eax] s s₁ ∧ Scr s₁ base size c.dep ∧ ModOkW c.MP' size c.C.p s₁.mem base ∧
       TCombFixed (c.combCfg d) c.C base size s₁ k ((g .eax).setWidth 64) (c.combWords d) ∧
       Unch base (slW c [EM]) s.mem s₁.mem ∧ sv c base s₁ EM = c.mont x := by
   have h7 := hc.n10
@@ -147,14 +147,14 @@ theorem combPrepare_ok (hc : CfgOk c) {d : CombData} (hcd : c.comb = some d) (x 
 from the table of `k`'s bits and the comb's tables. -/
 theorem combBody_ok (hc : CfgOk c) (hC : Law c.C) (hT : CombTbls c) {d : CombData}
     (hcd : c.comb = some d) (hd : CombOk c d) {base : Addr} {g : Reg → BitVec 32}
-    {s : State} (hs : Scr s base size) (F : Fixed c base g s.mem) {k : Nat} (hkl : k < 2 ^ (64 * c.n))
+    {s : State} (hs : Scr s base size c.dep) (F : Fixed c base g s.mem) {k : Nat} (hkl : k < 2 ^ (64 * c.n))
     (ht₀ : ∀ t < 64 * c.n, s.mem (off base (bitsAt c.n 0 + t)) = if k.testBit t then 1 else 0)
     (hTM : TblMem s ((g .eax).setWidth 64) (c.combWords d))
     (hout : ∀ i < (c.combWords d).length, ∀ b < 8,
       size ≤ ofs base ((g .eax).setWidth 64 + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b))
-    (hap : ∀ r ∈ s.wr ++ [below (s.gpr .esp) 20],
+    (hap : ∀ r ∈ s.wr ++ [below (s.gpr .esp) (20 + c.dep)],
       Region.Disjoint ⟨(g .eax).setWidth 64, 8 * (c.combWords d).length⟩ r)
-    (hsp20 : 20 ≤ (s.gpr .esp).toNat) (hsp : SpOk (c.combBody d) 20) :
+    (hsp20 : 20 + c.dep ≤ (s.gpr .esp).toNat) (hsp : SpOk (c.combBody d) (20 + c.dep)) :
     WP isa (c.combBody d) s fun s' => Keeps (powClob) s s' ∧ Unch base (gW c) s.mem s'.mem ∧
       ModOkW c.MP' size c.C.p s'.mem base ∧
       (∀ x ∈ [c.sl RX, c.sl RY, c.sl RZ], wordsVal s'.mem base x c.n < c.C.p) ∧
@@ -259,7 +259,7 @@ theorem combBody_ok (hc : CfgOk c) (hC : Law c.C) (hT : CombTbls c) {d : CombDat
         exact ⟨_, List.mem_append_right _ (by simp), Nat.le_refl _, Nat.le_refl _⟩
     rcases hfx : c.fix with _ | ⟨e, x, y⟩
     · intro hsp'
-      change SpOk (.seq (c.sPrep (Cfg.sN d.w J w')) (c.scomb d J w')) 20 at hsp'
+      change SpOk (.seq (c.sPrep (Cfg.sN d.w J w')) (c.scomb d J w')) (20 + c.dep) at hsp'
       change WP isa (.seq (c.sPrep (Cfg.sN d.w J w')) (c.scomb d J w')) s₁ _
       refine WP.seq (WP.mono (sPrep_ok hc hN1 hNn hn8 hs₁ hkl hF.bits) fun s₂ ⟨hB, k₂, U₂, _⟩ => ?_)
       have hs₂ := hs₁.of_keeps k₂ (by decide)
@@ -272,7 +272,7 @@ theorem combBody_ok (hc : CfgOk c) (hC : Law c.C) (hT : CombTbls c) {d : CombDat
       exact R' k _ hk' hkk (Nat.mod_eq_of_lt hB') (fun e x y h => by rw [hfx] at h; cases h)
     · intro hsp'
       change SpOk (.seq (c.sPrep (Cfg.sN d.w J w')) (.seq (c.scomb d J w')
-        (.block (c.sFix (Cfg.sN d.w J w') e x y)))) 20 at hsp'
+        (.block (c.sFix (Cfg.sN d.w J w') e x y)))) (20 + c.dep) at hsp'
       change WP isa (.seq (c.sPrep (Cfg.sN d.w J w')) (.seq (c.scomb d J w')
         (.block (c.sFix (Cfg.sN d.w J w') e x y)))) s₁ _
       obtain hfo := hSF.fix e x y hfx
@@ -367,7 +367,7 @@ theorem combBody_ok (hc : CfgOk c) (hC : Law c.C) (hT : CombTbls c) {d : CombDat
     | none =>
     intro hsp'
     obtain ⟨hw7, hHF⟩ := hTn hsh
-    change SpOk (.seq (c.hPrep d.w) (c.hcomb d)) 20 at hsp'
+    change SpOk (.seq (c.hPrep d.w) (c.hcomb d)) (20 + c.dep) at hsp'
     change WP isa (.seq (c.hPrep d.w) (c.hcomb d)) s₁ _
     have hred : c.combShort = true → c.C.n < 2 ^ (8 * c.C.len) := fun h => (hd.shortOf hcd h).2
     refine WP.seq (WP.mono (hPrep_ok hc hd.w (fun h => (hd.shortOf hcd h).1) (fun h => (hd.redOf hcd h).1) hs₁ hkl
@@ -443,19 +443,19 @@ theorem combBody_ok (hc : CfgOk c) (hC : Law c.C) (hT : CombTbls c) {d : CombDat
 /-- What the comb reads, in the state a call of it leaves (`State.callEntry`,
 `callEntry_ws`), whose return address is apart from the tables. -/
 theorem combEntry (hc : CfgOk c) {d : CombData} {base : Addr} {g : Reg → BitVec 32}
-    {s : State} (hs : Scr s base size) (F : Fixed c base g s.mem) {k : Nat}
+    {s : State} (hs : Scr s base size c.dep) (F : Fixed c base g s.mem) {k : Nat}
     (ht₀ : ∀ t < 64 * c.n, s.mem (off base (bitsAt c.n 0 + t)) = if k.testBit t then 1 else 0)
     (hTM : TblMem s ((g .eax).setWidth 64) (c.combWords d))
-    (hap : ∀ r ∈ s.wr ++ [below (s.gpr .esp) 24],
+    (hap : ∀ r ∈ s.wr ++ [below (s.gpr .esp) (24 + c.dep)],
       Region.Disjoint ⟨(g .eax).setWidth 64, 8 * (c.combWords d).length⟩ r)
-    (hst : ∀ r ∈ s.wr, Region.Disjoint (below (s.gpr .esp) 24) r)
-    (hsp24 : 24 ≤ (s.gpr .esp).toNat) :
-    Scr s.callEntry base size ∧ Fixed c base g s.callEntry.mem ∧
+    (hst : ∀ r ∈ s.wr, Region.Disjoint (below (s.gpr .esp) (24 + c.dep)) r)
+    (hsp24 : 24 + c.dep ≤ (s.gpr .esp).toNat) :
+    Scr s.callEntry base size c.dep ∧ Fixed c base g s.callEntry.mem ∧
       (∀ t < 64 * c.n, s.callEntry.mem (off base (bitsAt c.n 0 + t)) = if k.testBit t then 1 else 0) ∧
       TblMem s.callEntry ((g .eax).setWidth 64) (c.combWords d) ∧
-      (∀ r ∈ s.callEntry.wr ++ [below (s.callEntry.gpr .esp) 20],
+      (∀ r ∈ s.callEntry.wr ++ [below (s.callEntry.gpr .esp) (20 + c.dep)],
         Region.Disjoint ⟨(g .eax).setWidth 64, 8 * (c.combWords d).length⟩ r) ∧
-      20 ≤ (s.callEntry.gpr .esp).toNat ∧ Unch base (wkW c) s.mem s.callEntry.mem := by
+      20 + c.dep ≤ (s.callEntry.gpr .esp).toNat ∧ Unch base (wkW c) s.mem s.callEntry.mem := by
   have h7 := hc.n10
   have hn := hs.nowrap
   obtain ⟨hs', h20, fr, U₁, s20, s4⟩ := callEntry_ws hs hst hsp24
@@ -469,7 +469,7 @@ theorem combEntry (hc : CfgOk c) {d : CombData} {base : Addr} {g : Reg → BitVe
     hTM.of_frame rfl fr fun r hr => by
       rw [List.mem_singleton.mp hr]
       exact (hap _ (List.mem_append_right _ (List.mem_singleton_self _))).sub_right s4
-  obtain hap' : ∀ r ∈ s.callEntry.wr ++ [below (s.callEntry.gpr .esp) 20],
+  obtain hap' : ∀ r ∈ s.callEntry.wr ++ [below (s.callEntry.gpr .esp) (20 + c.dep)],
       Region.Disjoint ⟨(g .eax).setWidth 64, 8 * (c.combWords d).length⟩ r := fun r hr => by
     rw [State.callEntry_wr] at hr
     rcases List.mem_append.mp hr with hr | hr
@@ -482,15 +482,15 @@ theorem combEntry (hc : CfgOk c) {d : CombData} {base : Addr} {g : Reg → BitVe
 state the call leaves (`combEntry`), and back (`WP.callWs`). -/
 theorem combCall_ok (hc : CfgOk c) (hC : Law c.C) (hT : CombTbls c) {d : CombData}
     (hcd : c.comb = some d) (hd : CombOk c d) {base : Addr} {g : Reg → BitVec 32}
-    {s : State} (hs : Scr s base size) (F : Fixed c base g s.mem) {k : Nat} (hkl : k < 2 ^ (64 * c.n))
+    {s : State} (hs : Scr s base size c.dep) (F : Fixed c base g s.mem) {k : Nat} (hkl : k < 2 ^ (64 * c.n))
     (ht₀ : ∀ t < 64 * c.n, s.mem (off base (bitsAt c.n 0 + t)) = if k.testBit t then 1 else 0)
     (hTM : TblMem s ((g .eax).setWidth 64) (c.combWords d))
     (hout : ∀ i < (c.combWords d).length, ∀ b < 8,
       size ≤ ofs base ((g .eax).setWidth 64 + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b))
-    (hap : ∀ r ∈ s.wr ++ [below (s.gpr .esp) 24],
+    (hap : ∀ r ∈ s.wr ++ [below (s.gpr .esp) (24 + c.dep)],
       Region.Disjoint ⟨(g .eax).setWidth 64, 8 * (c.combWords d).length⟩ r)
-    (hst : ∀ r ∈ s.wr, Region.Disjoint (below (s.gpr .esp) 24) r)
-    (hsp24 : 24 ≤ (s.gpr .esp).toNat) (hsp : SpOk (.call c.combName (c.combBody d)) 24) :
+    (hst : ∀ r ∈ s.wr, Region.Disjoint (below (s.gpr .esp) (24 + c.dep)) r)
+    (hsp24 : 24 + c.dep ≤ (s.gpr .esp).toNat) (hsp : SpOk (.call c.combName (c.combBody d)) (24 + c.dep)) :
     WP isa (.call c.combName (c.combBody d)) s fun s' => Keeps (powClob) s s' ∧
       Unch base (gW c) s.mem s'.mem ∧
       ModOkW c.MP' size c.C.p s'.mem base ∧
@@ -499,8 +499,9 @@ theorem combCall_ok (hc : CfgOk c) (hC : Law c.C) (hT : CombTbls c) {d : CombDat
         Rep c.C (tmv c.C c.n base s' (c.sl RX)) (tmv c.C c.n base s' (c.sl RY))
           (tmv c.C c.n base s' (c.sl RZ)) (mul k (G c.C))) := by
   obtain ⟨hs', F', ht', hTM', hap', h20, U₀⟩ := combEntry hc hs F ht₀ hTM hap hst hsp24
-  obtain hspB : SpOk (c.combBody d) 20 := ⟨fun i hi => hsp.1 i hi,
-    Nat.le_of_add_le_add_right (show stackUse (c.combBody d) + 4 ≤ 20 + 4 from hsp.2)⟩
+  obtain hspB : SpOk (c.combBody d) (20 + c.dep) := ⟨fun i hi => hsp.1 i hi,
+    Nat.le_of_add_le_add_right (show stackUse (c.combBody d) + 4 ≤ 20 + c.dep + 4 from
+      Nat.le_trans hsp.2 (by omega_arith))⟩
   refine WP.callWs hs hst hsp24 hspB (WP.mono
     (combBody_ok hc hC hT hcd hd hs' F' hkl ht' hTM' hout hap' h20 hspB)
     fun u ⟨K, U, M, L, R⟩ => ⟨K, ?_, M, L, R⟩)
@@ -516,7 +517,7 @@ comb reads them, and the stack the call uses apart from the writable regions
 (`hst`). -/
 theorem gMul_ok' (hc : CfgOk c) (hC : Law c.C) (hT : CombTbls c)
     (hCo : ∀ d, c.comb = some d → CombOk c d) {base : Addr} {g : Reg → BitVec 32}
-    {s : State} (hs : Scr s base size) (F : Fixed c base g s.mem) {k : Nat} (hkl : k < 2 ^ (64 * c.n))
+    {s : State} (hs : Scr s base size c.dep) (F : Fixed c base g s.mem) {k : Nat} (hkl : k < 2 ^ (64 * c.n))
     (hrx : sv c base s RX = 0) (hry : sv c base s RY = c.mont 1) (hrz : sv c base s RZ = 0)
     (ht₀ : ∀ t < 64 * c.n, s.mem (off base (bitsAt c.n 0 + t)) = if k.testBit t then 1 else 0)
     (hTb : ∀ d, c.comb = some d → TblMem s ((g .eax).setWidth 64) (c.combWords d) ∧
@@ -584,7 +585,7 @@ theorem gMul_ok' (hc : CfgOk c) (hC : Law c.C) (hT : CombTbls c)
       · exact List.mem_append_right _ (List.mem_append_left _ hw), Nat.le_refl _, Nat.le_refl _⟩
   | some d =>
     obtain ⟨hTM, hout, hap⟩ := hTb d hcd
-    obtain e24 : c.stk = 24 := Cfg.stk_comb hcd
+    obtain e24 : c.stk = 24 + c.dep := Cfg.stk_comb hcd
     rw [e24] at hap hst hspz hsp
     unfold Cfg.gMul at hsp
     rw [hcd] at hsp

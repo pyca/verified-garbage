@@ -22,9 +22,7 @@ public import VerifiedGarbage.Proof.Bignum.X86_64.Mont
 public import VerifiedGarbage.Proof.Bignum.X86_64.AdxHeaderSave
 meta import VerifiedGarbage.Proof.Bignum.X86_64.Mont
 meta import VerifiedGarbage.Proof.Bignum.X86_64.AdxHeaderSave
-import VerifiedGarbage.Proof.Bignum.X86_64.AdxTiledRow
 import VerifiedGarbage.Proof.Bignum.X86_64.AdxTiledTail
-meta import VerifiedGarbage.Proof.Bignum.X86_64.AdxTiledRow
 meta import VerifiedGarbage.Proof.Bignum.X86_64.AdxTiledTail
 public import VerifiedGarbage.Impl.Bignum.X86_64.AdxTiledProduct
 meta import VerifiedGarbage.Impl.Bignum.X86_64.AdxTiledProduct

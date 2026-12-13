@@ -13,7 +13,7 @@ theorem nafPublicFields_ok {F : Impl.Weierstrass.Mont.Modulus} {K : WinCfg} {bas
     {Sl : Nat → Prop} (hL : Lay K.M size Sl) (hAcc : WkOk F K.M C.p size wk Sl) (hn : K.M.n=4)
     (hy : K.E.y=K.E.x+32) (hz : K.E.z=K.E.x+64)
     {V : List Nat} {E : Nat → Fe C} {s : State}
-    (hI : Inv K.M base size C.p Sl V E s)
+    {d : Nat} (hI : Inv K.M base size C.p Sl V E s d)
     (h8 : s.gpr .ebx=BitVec.ofNat 32 a) (ha : 1≤a) (ha' : a≤15)
     (hT : K.tbl+768≤size)
     (hD : ∀ x∈jacCoords K.E, Sl x)
@@ -23,7 +23,7 @@ theorem nafPublicFields_ok {F : Impl.Weierstrass.Mont.Modulus} {K : WinCfg} {bas
     WP isa (.block (Naf.publicEntry K)) s fun t =>
       ProgKeep K.M base wk (jacCoords K.E) s t ∧
       Inv K.M base size C.p Sl (jacCoords K.E++V)
-        (pointTransferEnv E K.E (K.tblPt ((a-1)/2+1))) t := by
+        (pointTransferEnv E K.E (K.tblPt ((a-1)/2+1))) t d := by
   have hdz := hL.le K.E.z (hD _ (by simp [jacCoords]))
   rw [hn,hz] at hdz
   refine WP.mono (nafPublicEntry_ok hI.scr ha ha' h8 hT (by omega_using [hdz]) hSep)

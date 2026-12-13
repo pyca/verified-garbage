@@ -41,7 +41,6 @@ public import VerifiedGarbage.TCB.X86.Isa
 import VerifiedGarbage.Proof.Bignum.MemoryFrame
 import VerifiedGarbage.Proof.Bignum.Octets
 import VerifiedGarbage.Proof.Bignum.Words
-import VerifiedGarbage.Proof.Bignum.X86.ExponentCheck
 import VerifiedGarbage.Proof.Bignum.X86.ExponentCheckTiming
 import VerifiedGarbage.Proof.Bignum.X86.ModulusCheck
 import VerifiedGarbage.Proof.Bignum.X86.PublicArgs

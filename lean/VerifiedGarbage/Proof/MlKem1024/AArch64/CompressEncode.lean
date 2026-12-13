@@ -12,7 +12,6 @@ meta import VerifiedGarbage.Proof.MlKem.AArch64.CodecV.CeRun
 meta import VerifiedGarbage.Proof.MlKem.AArch64.CompressEncode
 meta import VerifiedGarbage.Proof.MlKem1024.AArch64.CodecV.Dword88
 meta import VerifiedGarbage.Proof.Rc4.AArch64.Vec
-import VerifiedGarbage.Proof.MlKem.AArch64.CodecV.Ce4
 import VerifiedGarbage.Proof.MlKem.AArch64.CodecV.Lane
 import VerifiedGarbage.Proof.Framework.Block
 import VerifiedGarbage.Proof.MlKem.AArch64.CodecV.Blocks
@@ -24,7 +23,6 @@ import VerifiedGarbage.Proof.Framework.Taint
 import VerifiedGarbage.Proof.MlKem.Arith
 import VerifiedGarbage.Proof.MlKem.AArch64.NttVec
 public import VerifiedGarbage.Proof.MlKem.AArch64.CodecV.CeLoop
-meta import VerifiedGarbage.Proof.MlKem.AArch64.CodecV.Ce4
 meta import VerifiedGarbage.Proof.MlKem.AArch64.CodecV.Lane
 meta import VerifiedGarbage.Proof.Framework.Block
 meta import VerifiedGarbage.Proof.MlKem.AArch64.CodecV.Blocks

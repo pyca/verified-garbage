@@ -13,8 +13,8 @@ meta import VerifiedGarbage.Proof.Framework.RegSet
 /-!
 # The constant-time analysis of the PPC64LE modes' calls of SEED, once
 
-Every mode (`Impl/Seed/PPC64LE/Modes.lean`) calls `vg_seed_encrypt_blocks`
-or `vg_seed_decrypt_blocks` at the same taint (`τCall`): the arguments
+Every mode (`Impl/Seed/PPC64LE/Modes.lean`) calls `vg_seed_blocks`, in
+either direction, at the same taint (`τCall`): the arguments
 `r3`–`r6`, `r7` and the modes' `r29`–`r31` public, the buffer's block in
 `r4` and the working space in `r6` at known offsets of the scratch buffer,
 no slot public. The analysis of each call is a summary (`taint_summary`),

@@ -33,7 +33,6 @@ public import VerifiedGarbage.Proof.Bignum.AArch64.CrtWindowCodeCT
 public import VerifiedGarbage.Proof.Bignum.AArch64.CrtWindowExp
 public import VerifiedGarbage.Proof.Bignum.AArch64.CrtWindowFinish
 public import VerifiedGarbage.Proof.Bignum.AArch64.CrtWindowHead
-public import VerifiedGarbage.Proof.Bignum.AArch64.CrtWindowTakeBit
 public import VerifiedGarbage.Proof.Bignum.AArch64.CrtWindowPendingInv
 public import VerifiedGarbage.Proof.Bignum.AArch64.CrtWindowBody
 public import VerifiedGarbage.Proof.Bignum.AArch64.CrtWindowVectorLoop
@@ -49,7 +48,6 @@ public import VerifiedGarbage.Proof.Bignum.AArch64.FoldedExp
 public import VerifiedGarbage.Proof.Bignum.AArch64.FoldedDispatch
 public import VerifiedGarbage.Proof.Bignum.AArch64.FoldedFinish
 public import VerifiedGarbage.Proof.Bignum.AArch64.FoldedFixed
-public import VerifiedGarbage.Proof.Bignum.AArch64.FoldedTest
 public import VerifiedGarbage.Proof.Bignum.AArch64.PcCT
 public import VerifiedGarbage.Proof.Bignum.AArch64.PcMain
 public import VerifiedGarbage.Proof.Bignum.AArch64.PdCT

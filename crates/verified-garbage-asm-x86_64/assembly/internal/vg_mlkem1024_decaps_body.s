@@ -72,7 +72,8 @@ vg_mlkem1024_decaps_body:
 	add rdx, 4096
 	mov rcx, rbx
 	add rcx, 12288
-	call {vg_mlkem1024_decrypt_mul}
+	mov r8d, 4
+	call {vg_mlkem_decrypt_mul}
 	mov rdi, r14
 	add rdi, 1408
 	mov esi, 160

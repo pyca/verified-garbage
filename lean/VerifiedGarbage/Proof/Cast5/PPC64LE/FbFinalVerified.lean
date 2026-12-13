@@ -1,6 +1,5 @@
 module
 
-public import VerifiedGarbage.Proof.Cast5.PPC64LE.ModesVerified
 public import VerifiedGarbage.Proof.Cast5.PPC64LE.ModesFrame
 public import VerifiedGarbage.Proof.Cast5.CfbFinal
 public import VerifiedGarbage.Proof.Modes.PPC64LE.SeqFinal
@@ -15,7 +14,6 @@ import VerifiedGarbage.Proof.Framework.PPC64LE.Consts
 import VerifiedGarbage.Proof.Framework.PPC64LE.StackScratchConsts
 import VerifiedGarbage.Proof.Framework.Contract
 meta import VerifiedGarbage.Proof.Cast5.PPC64LE.FbFinalLit
-meta import VerifiedGarbage.Proof.Cast5.PPC64LE.ModesVerified
 meta import VerifiedGarbage.Proof.Cast5.PPC64LE.ModesFrame
 meta import VerifiedGarbage.Proof.Cast5.CfbFinal
 meta import VerifiedGarbage.Proof.Modes.PPC64LE.SeqFinal

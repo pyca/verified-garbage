@@ -1140,8 +1140,8 @@ jne 250b
 251:
 .base64 "iYWUEAAAg8UEifqBwuwAAAA51Q=="
 jne 251b
-.base64 "uFECAABQVw=="
-call {vg_dsa_pow_32_5}
+.base64 "uBQAAABQVw=="
+call {vg_dsa_pow_32}
 .base64 "WFiJ/oHGYDoAALn/////ifOBw/wAAACJ/Q=="
 252:
 .base64 "i4VwDAAAIcgPyIkDg+sEg8UEifqBwgABAAA51Q=="
@@ -1194,8 +1194,8 @@ jne 263b
 264:
 .base64 "iYWUEAAAg8UEifqBwuwAAAA51Q=="
 jne 264b
-.base64 "uFECAABQVw=="
-call {vg_dsa_pow_32_5}
+.base64 "uBQAAABQVw=="
+call {vg_dsa_pow_32}
 .base64 "WFiJ/oHG4DsAALn/////ifOBw/wAAACJ/Q=="
 265:
 .base64 "i4VwDAAAIcgPyIkDg+sEg8UEifqBwgABAAA51Q=="
@@ -1411,8 +1411,8 @@ jne 2116b
 2117:
 .base64 "iYWgGAAAg8UEifqBwmABAAA51Q=="
 jne 2117b
-.base64 "uHEDAABQVw=="
-call {vg_dsa_pow_48_8}
+.base64 "uCAAAABQVw=="
+call {vg_dsa_pow_48}
 .base64 "WFiJ/oHGYDoAALn/////ifOBw3wBAACJ/Q=="
 2118:
 .base64 "i4VwEgAAIcgPyIkDg+sEg8UEifqBwoABAAA51Q=="
@@ -1465,8 +1465,8 @@ jne 2129b
 2130:
 .base64 "iYWgGAAAg8UEifqBwmABAAA51Q=="
 jne 2130b
-.base64 "uHEDAABQVw=="
-call {vg_dsa_pow_48_8}
+.base64 "uCAAAABQVw=="
+call {vg_dsa_pow_48}
 .base64 "WFiJ/oHG4DsAALn/////ifOBw3wBAACJ/Q=="
 2131:
 .base64 "i4VwEgAAIcgPyIkDg+sEg8UEifqBwoABAAA51Q=="
@@ -1666,8 +1666,8 @@ jne 2178b
 2179:
 .base64 "iYWgEAAAg8UEifqBwuAAAAA51Q=="
 jne 2179b
-.base64 "uFECAABQVw=="
-call {vg_dsa_pow_32_8}
+.base64 "uCAAAABQVw=="
+call {vg_dsa_pow_32}
 .base64 "WFiJ/oHGYDoAALn/////ifOBw/wAAACJ/Q=="
 2180:
 .base64 "i4VwDAAAIcgPyIkDg+sEg8UEifqBwgABAAA51Q=="
@@ -1720,8 +1720,8 @@ jne 2191b
 2192:
 .base64 "iYWgEAAAg8UEifqBwuAAAAA51Q=="
 jne 2192b
-.base64 "uFECAABQVw=="
-call {vg_dsa_pow_32_8}
+.base64 "uCAAAABQVw=="
+call {vg_dsa_pow_32}
 .base64 "WFiJ/oHG4DsAALn/////ifOBw/wAAACJ/Q=="
 2193:
 .base64 "i4VwDAAAIcgPyIkDg+sEg8UEifqBwgABAAA51Q=="
@@ -1921,8 +1921,8 @@ jne 2240b
 2241:
 .base64 "iYWcEAAAg8UEifqBwuQAAAA51Q=="
 jne 2241b
-.base64 "uFECAABQVw=="
-call {vg_dsa_pow_32_7}
+.base64 "uBwAAABQVw=="
+call {vg_dsa_pow_32}
 .base64 "WFiJ/oHGYDoAALn/////ifOBw/wAAACJ/Q=="
 2242:
 .base64 "i4VwDAAAIcgPyIkDg+sEg8UEifqBwgABAAA51Q=="
@@ -1975,8 +1975,8 @@ jne 2253b
 2254:
 .base64 "iYWcEAAAg8UEifqBwuQAAAA51Q=="
 jne 2254b
-.base64 "uFECAABQVw=="
-call {vg_dsa_pow_32_7}
+.base64 "uBwAAABQVw=="
+call {vg_dsa_pow_32}
 .base64 "WFiJ/oHG4DsAALn/////ifOBw/wAAACJ/Q=="
 2255:
 .base64 "i4VwDAAAIcgPyIkDg+sEg8UEifqBwgABAAA51Q=="
@@ -2136,8 +2136,8 @@ jne 2292b
 2293:
 .base64 "iYWUCAAAg8UEifqDwmw51Q=="
 jne 2293b
-.base64 "uDEBAABQVw=="
-call {vg_dsa_pow_16_5}
+.base64 "uBQAAABQVw=="
+call {vg_dsa_pow_16}
 .base64 "WFiJ/oHGYDoAALn/////ifODw3yJ/Q=="
 2294:
 .base64 "i4VwBgAAIcgPyIkDg+sEg8UEifqBwoAAAAA51Q=="
@@ -2190,8 +2190,8 @@ jne 2305b
 2306:
 .base64 "iYWUCAAAg8UEifqDwmw51Q=="
 jne 2306b
-.base64 "uDEBAABQVw=="
-call {vg_dsa_pow_16_5}
+.base64 "uBQAAABQVw=="
+call {vg_dsa_pow_16}
 .base64 "WFiJ/oHG4DsAALn/////ifODw3yJ/Q=="
 2307:
 .base64 "i4VwBgAAIcgPyIkDg+sEg8UEifqBwoAAAAA51Q=="
@@ -2244,12 +2244,10 @@ jne 2317b
 .base64 "i59AIAAAi69EIAAAi7dIIAAAi79MIAAAZg/vwLkAAAAAjWQklPMPfwQk8w9/RCQQ8w9/RCQg8w9/RCQw8w9/RCRA8w9/RCRQiUwkYIlMJGSJTCRojWQkbLoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
 .p2align 6"#,
         vg_dsa_reduce_3 = sym super::dsa::vg_dsa_reduce_3::vg_dsa_reduce_3,
-        vg_dsa_pow_32_5 = sym super::dsa::vg_dsa_pow_32_5::vg_dsa_pow_32_5,
+        vg_dsa_pow_32 = sym super::dsa::vg_dsa_pow_32::vg_dsa_pow_32,
         vg_dsa_reduce_4 = sym super::dsa::vg_dsa_reduce_4::vg_dsa_reduce_4,
-        vg_dsa_pow_48_8 = sym super::dsa::vg_dsa_pow_48_8::vg_dsa_pow_48_8,
-        vg_dsa_pow_32_8 = sym super::dsa::vg_dsa_pow_32_8::vg_dsa_pow_32_8,
-        vg_dsa_pow_32_7 = sym super::dsa::vg_dsa_pow_32_7::vg_dsa_pow_32_7,
-        vg_dsa_pow_16_5 = sym super::dsa::vg_dsa_pow_16_5::vg_dsa_pow_16_5,
+        vg_dsa_pow_48 = sym super::dsa::vg_dsa_pow_48::vg_dsa_pow_48,
+        vg_dsa_pow_16 = sym super::dsa::vg_dsa_pow_16::vg_dsa_pow_16,
     )
 }
 
@@ -2477,8 +2475,8 @@ jne 260b
 261:
 .base64 "iYWUEAAAg8UEifqBwuwAAAA51Q=="
 jne 261b
-.base64 "uFECAABQVw=="
-call {vg_dsa_pow_32_5}
+.base64 "uBQAAABQVw=="
+call {vg_dsa_pow_32}
 .base64 "WFiJ/oHGYDoAALn/////ifOBw/wAAACJ/Q=="
 262:
 .base64 "i4VwDAAAIcgPyIkDg+sEg8UEifqBwgABAAA51Q=="
@@ -2547,8 +2545,8 @@ jne 277b
 278:
 .base64 "iYWUEAAAg8UEifqBwuwAAAA51Q=="
 jne 278b
-.base64 "uFECAABQVw=="
-call {vg_dsa_pow_32_5}
+.base64 "uBQAAABQVw=="
+call {vg_dsa_pow_32}
 .base64 "WFiJ/oHGYDoAALn/////ifOBw/wAAACJ/Q=="
 279:
 .base64 "i4VwDAAAIcgPyIkDg+sEg8UEifqBwgABAAA51Q=="
@@ -2781,8 +2779,8 @@ jne 2134b
 2135:
 .base64 "iYWgGAAAg8UEifqBwmABAAA51Q=="
 jne 2135b
-.base64 "uHEDAABQVw=="
-call {vg_dsa_pow_48_8}
+.base64 "uCAAAABQVw=="
+call {vg_dsa_pow_48}
 .base64 "WFiJ/oHGYDoAALn/////ifOBw3wBAACJ/Q=="
 2136:
 .base64 "i4VwEgAAIcgPyIkDg+sEg8UEifqBwoABAAA51Q=="
@@ -2851,8 +2849,8 @@ jne 2151b
 2152:
 .base64 "iYWgGAAAg8UEifqBwmABAAA51Q=="
 jne 2152b
-.base64 "uHEDAABQVw=="
-call {vg_dsa_pow_48_8}
+.base64 "uCAAAABQVw=="
+call {vg_dsa_pow_48}
 .base64 "WFiJ/oHGYDoAALn/////ifOBw3wBAACJ/Q=="
 2153:
 .base64 "i4VwEgAAIcgPyIkDg+sEg8UEifqBwoABAAA51Q=="
@@ -3069,8 +3067,8 @@ jne 2204b
 2205:
 .base64 "iYWgEAAAg8UEifqBwuAAAAA51Q=="
 jne 2205b
-.base64 "uFECAABQVw=="
-call {vg_dsa_pow_32_8}
+.base64 "uCAAAABQVw=="
+call {vg_dsa_pow_32}
 .base64 "WFiJ/oHGYDoAALn/////ifOBw/wAAACJ/Q=="
 2206:
 .base64 "i4VwDAAAIcgPyIkDg+sEg8UEifqBwgABAAA51Q=="
@@ -3139,8 +3137,8 @@ jne 2221b
 2222:
 .base64 "iYWgEAAAg8UEifqBwuAAAAA51Q=="
 jne 2222b
-.base64 "uFECAABQVw=="
-call {vg_dsa_pow_32_8}
+.base64 "uCAAAABQVw=="
+call {vg_dsa_pow_32}
 .base64 "WFiJ/oHGYDoAALn/////ifOBw/wAAACJ/Q=="
 2223:
 .base64 "i4VwDAAAIcgPyIkDg+sEg8UEifqBwgABAAA51Q=="
@@ -3357,8 +3355,8 @@ jne 2274b
 2275:
 .base64 "iYWcEAAAg8UEifqBwuQAAAA51Q=="
 jne 2275b
-.base64 "uFECAABQVw=="
-call {vg_dsa_pow_32_7}
+.base64 "uBwAAABQVw=="
+call {vg_dsa_pow_32}
 .base64 "WFiJ/oHGYDoAALn/////ifOBw/wAAACJ/Q=="
 2276:
 .base64 "i4VwDAAAIcgPyIkDg+sEg8UEifqBwgABAAA51Q=="
@@ -3427,8 +3425,8 @@ jne 2291b
 2292:
 .base64 "iYWcEAAAg8UEifqBwuQAAAA51Q=="
 jne 2292b
-.base64 "uFECAABQVw=="
-call {vg_dsa_pow_32_7}
+.base64 "uBwAAABQVw=="
+call {vg_dsa_pow_32}
 .base64 "WFiJ/oHGYDoAALn/////ifOBw/wAAACJ/Q=="
 2293:
 .base64 "i4VwDAAAIcgPyIkDg+sEg8UEifqBwgABAAA51Q=="
@@ -3605,8 +3603,8 @@ jne 2334b
 2335:
 .base64 "iYWUCAAAg8UEifqDwmw51Q=="
 jne 2335b
-.base64 "uDEBAABQVw=="
-call {vg_dsa_pow_16_5}
+.base64 "uBQAAABQVw=="
+call {vg_dsa_pow_16}
 .base64 "WFiJ/oHGYDoAALn/////ifODw3yJ/Q=="
 2336:
 .base64 "i4VwBgAAIcgPyIkDg+sEg8UEifqBwoAAAAA51Q=="
@@ -3675,8 +3673,8 @@ jne 2351b
 2352:
 .base64 "iYWUCAAAg8UEifqDwmw51Q=="
 jne 2352b
-.base64 "uDEBAABQVw=="
-call {vg_dsa_pow_16_5}
+.base64 "uBQAAABQVw=="
+call {vg_dsa_pow_16}
 .base64 "WFiJ/oHGYDoAALn/////ifODw3yJ/Q=="
 2353:
 .base64 "i4VwBgAAIcgPyIkDg+sEg8UEifqBwoAAAAA51Q=="
@@ -3706,12 +3704,10 @@ jmp 2307f
 .base64 "i59AIAAAi69EIAAAi7dIIAAAi79MIAAAZg/vwLkAAAAAjWQklPMPfwQk8w9/RCQQ8w9/RCQg8w9/RCQw8w9/RCRA8w9/RCRQiUwkYIlMJGSJTCRojWQkbLoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
 .p2align 6"#,
         vg_dsa_reduce_3 = sym super::dsa::vg_dsa_reduce_3::vg_dsa_reduce_3,
-        vg_dsa_pow_32_5 = sym super::dsa::vg_dsa_pow_32_5::vg_dsa_pow_32_5,
+        vg_dsa_pow_32 = sym super::dsa::vg_dsa_pow_32::vg_dsa_pow_32,
         vg_dsa_reduce_4 = sym super::dsa::vg_dsa_reduce_4::vg_dsa_reduce_4,
-        vg_dsa_pow_48_8 = sym super::dsa::vg_dsa_pow_48_8::vg_dsa_pow_48_8,
-        vg_dsa_pow_32_8 = sym super::dsa::vg_dsa_pow_32_8::vg_dsa_pow_32_8,
-        vg_dsa_pow_32_7 = sym super::dsa::vg_dsa_pow_32_7::vg_dsa_pow_32_7,
-        vg_dsa_pow_16_5 = sym super::dsa::vg_dsa_pow_16_5::vg_dsa_pow_16_5,
+        vg_dsa_pow_48 = sym super::dsa::vg_dsa_pow_48::vg_dsa_pow_48,
+        vg_dsa_pow_16 = sym super::dsa::vg_dsa_pow_16::vg_dsa_pow_16,
     )
 }
 
@@ -4108,8 +4104,8 @@ jne 260b
 261:
 .base64 "iYWUEAAAg8UEifqBwuwAAAA51Q=="
 jne 261b
-.base64 "uFECAABQVw=="
-call {vg_dsa_pow_32_5}
+.base64 "uBQAAABQVw=="
+call {vg_dsa_pow_32}
 .base64 "WFiJ/oHGYDoAALn/////ifOBw/wAAACJ/Q=="
 262:
 .base64 "i4VwDAAAIcgPyIkDg+sEg8UEifqBwgABAAA51Q=="
@@ -4146,8 +4142,8 @@ jne 269b
 270:
 .base64 "iYWUEAAAg8UEifqBwuwAAAA51Q=="
 jne 270b
-.base64 "uFECAABQVw=="
-call {vg_dsa_pow_32_5}
+.base64 "uBQAAABQVw=="
+call {vg_dsa_pow_32}
 .base64 "WFiJ/oHGYDoAALn/////ifOBw/wAAACJ/Q=="
 271:
 .base64 "i4VwDAAAIcgPyIkDg+sEg8UEifqBwgABAAA51Q=="
@@ -4380,8 +4376,8 @@ jne 2126b
 2127:
 .base64 "iYWgGAAAg8UEifqBwmABAAA51Q=="
 jne 2127b
-.base64 "uHEDAABQVw=="
-call {vg_dsa_pow_48_8}
+.base64 "uCAAAABQVw=="
+call {vg_dsa_pow_48}
 .base64 "WFiJ/oHGYDoAALn/////ifOBw3wBAACJ/Q=="
 2128:
 .base64 "i4VwEgAAIcgPyIkDg+sEg8UEifqBwoABAAA51Q=="
@@ -4418,8 +4414,8 @@ jne 2135b
 2136:
 .base64 "iYWgGAAAg8UEifqBwmABAAA51Q=="
 jne 2136b
-.base64 "uHEDAABQVw=="
-call {vg_dsa_pow_48_8}
+.base64 "uCAAAABQVw=="
+call {vg_dsa_pow_48}
 .base64 "WFiJ/oHGYDoAALn/////ifOBw3wBAACJ/Q=="
 2137:
 .base64 "i4VwEgAAIcgPyIkDg+sEg8UEifqBwoABAAA51Q=="
@@ -4636,8 +4632,8 @@ jne 2188b
 2189:
 .base64 "iYWgEAAAg8UEifqBwuAAAAA51Q=="
 jne 2189b
-.base64 "uFECAABQVw=="
-call {vg_dsa_pow_32_8}
+.base64 "uCAAAABQVw=="
+call {vg_dsa_pow_32}
 .base64 "WFiJ/oHGYDoAALn/////ifOBw/wAAACJ/Q=="
 2190:
 .base64 "i4VwDAAAIcgPyIkDg+sEg8UEifqBwgABAAA51Q=="
@@ -4674,8 +4670,8 @@ jne 2197b
 2198:
 .base64 "iYWgEAAAg8UEifqBwuAAAAA51Q=="
 jne 2198b
-.base64 "uFECAABQVw=="
-call {vg_dsa_pow_32_8}
+.base64 "uCAAAABQVw=="
+call {vg_dsa_pow_32}
 .base64 "WFiJ/oHGYDoAALn/////ifOBw/wAAACJ/Q=="
 2199:
 .base64 "i4VwDAAAIcgPyIkDg+sEg8UEifqBwgABAAA51Q=="
@@ -4892,8 +4888,8 @@ jne 2250b
 2251:
 .base64 "iYWcEAAAg8UEifqBwuQAAAA51Q=="
 jne 2251b
-.base64 "uFECAABQVw=="
-call {vg_dsa_pow_32_7}
+.base64 "uBwAAABQVw=="
+call {vg_dsa_pow_32}
 .base64 "WFiJ/oHGYDoAALn/////ifOBw/wAAACJ/Q=="
 2252:
 .base64 "i4VwDAAAIcgPyIkDg+sEg8UEifqBwgABAAA51Q=="
@@ -4930,8 +4926,8 @@ jne 2259b
 2260:
 .base64 "iYWcEAAAg8UEifqBwuQAAAA51Q=="
 jne 2260b
-.base64 "uFECAABQVw=="
-call {vg_dsa_pow_32_7}
+.base64 "uBwAAABQVw=="
+call {vg_dsa_pow_32}
 .base64 "WFiJ/oHGYDoAALn/////ifOBw/wAAACJ/Q=="
 2261:
 .base64 "i4VwDAAAIcgPyIkDg+sEg8UEifqBwgABAAA51Q=="
@@ -5108,8 +5104,8 @@ jne 2302b
 2303:
 .base64 "iYWUCAAAg8UEifqDwmw51Q=="
 jne 2303b
-.base64 "uDEBAABQVw=="
-call {vg_dsa_pow_16_5}
+.base64 "uBQAAABQVw=="
+call {vg_dsa_pow_16}
 .base64 "WFiJ/oHGYDoAALn/////ifODw3yJ/Q=="
 2304:
 .base64 "i4VwBgAAIcgPyIkDg+sEg8UEifqBwoAAAAA51Q=="
@@ -5146,8 +5142,8 @@ jne 2311b
 2312:
 .base64 "iYWUCAAAg8UEifqDwmw51Q=="
 jne 2312b
-.base64 "uDEBAABQVw=="
-call {vg_dsa_pow_16_5}
+.base64 "uBQAAABQVw=="
+call {vg_dsa_pow_16}
 .base64 "WFiJ/oHGYDoAALn/////ifODw3yJ/Q=="
 2313:
 .base64 "i4VwBgAAIcgPyIkDg+sEg8UEifqBwoAAAAA51Q=="
@@ -5177,12 +5173,10 @@ jmp 2275f
 .base64 "i59AIAAAi69EIAAAi7dIIAAAi79MIAAAZg/vwLkAAAAAjWQklPMPfwQk8w9/RCQQ8w9/RCQg8w9/RCQw8w9/RCRA8w9/RCRQiUwkYIlMJGSJTCRojWQkbLoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
 .p2align 6"#,
         vg_dsa_reduce_3 = sym super::dsa::vg_dsa_reduce_3::vg_dsa_reduce_3,
-        vg_dsa_pow_32_5 = sym super::dsa::vg_dsa_pow_32_5::vg_dsa_pow_32_5,
+        vg_dsa_pow_32 = sym super::dsa::vg_dsa_pow_32::vg_dsa_pow_32,
         vg_dsa_reduce_4 = sym super::dsa::vg_dsa_reduce_4::vg_dsa_reduce_4,
-        vg_dsa_pow_48_8 = sym super::dsa::vg_dsa_pow_48_8::vg_dsa_pow_48_8,
-        vg_dsa_pow_32_8 = sym super::dsa::vg_dsa_pow_32_8::vg_dsa_pow_32_8,
-        vg_dsa_pow_32_7 = sym super::dsa::vg_dsa_pow_32_7::vg_dsa_pow_32_7,
-        vg_dsa_pow_16_5 = sym super::dsa::vg_dsa_pow_16_5::vg_dsa_pow_16_5,
+        vg_dsa_pow_48 = sym super::dsa::vg_dsa_pow_48::vg_dsa_pow_48,
+        vg_dsa_pow_16 = sym super::dsa::vg_dsa_pow_16::vg_dsa_pow_16,
     )
 }
 
@@ -7376,8 +7370,8 @@ jne 269b
 270:
 .base64 "i4VgLwAAi5VgLwAAMcIhyjHQiYWAGAAAg8UEifqBwmQBAAA51Q=="
 jne 270b
-.base64 "uHEDAABQVw=="
-call {vg_dsa_pow_48_89}
+.base64 "uGQBAABQVw=="
+call {vg_dsa_pow_48}
 .base64 "WFi5AAAAAIn9"
 271:
 .base64 "i4XwMAAAugAAAAA5yhuFcBIAAImFgDIAABnJg8UEifqBwoABAAA51Q=="
@@ -7704,8 +7698,8 @@ jne 2160b
 2161:
 .base64 "i4VgLwAAi5VgLwAAMcIhyjHQiYWAEAAAg8UEifqBwuQAAAA51Q=="
 jne 2161b
-.base64 "uFECAABQVw=="
-call {vg_dsa_pow_32_57}
+.base64 "uOQAAABQVw=="
+call {vg_dsa_pow_32}
 .base64 "WFi5AAAAAIn9"
 2162:
 .base64 "i4XwMAAAugAAAAA5yhuFcAwAAImFgDIAABnJg8UEifqBwgABAAA51Q=="
@@ -8033,8 +8027,8 @@ jne 2251b
 2252:
 .base64 "i4VgLwAAi5VgLwAAMcIhyjHQiYWACAAAg8UEifqDwnA51Q=="
 jne 2252b
-.base64 "uDEBAABQVw=="
-call {vg_dsa_pow_16_28}
+.base64 "uHAAAABQVw=="
+call {vg_dsa_pow_16}
 .base64 "WFi5AAAAAIn9"
 2253:
 .base64 "i4XwMAAAugAAAAA5yhuFcAYAAImFgDIAABnJg8UEifqBwoAAAAA51Q=="
@@ -8148,14 +8142,14 @@ jmp 2269f
         vg_sha256_compress_shani = sym super::sha256::vg_sha256_compress_shani::vg_sha256_compress_shani,
         vg_dsa_probable_prime_256 = sym super::dsa::vg_dsa_probable_prime_256::vg_dsa_probable_prime_256,
         vg_dsa_probable_prime_3072 = sym super::dsa::vg_dsa_probable_prime_3072::vg_dsa_probable_prime_3072,
-        vg_dsa_pow_48_89 = sym super::dsa::vg_dsa_pow_48_89::vg_dsa_pow_48_89,
+        vg_dsa_pow_48 = sym super::dsa::vg_dsa_pow_48::vg_dsa_pow_48,
         vg_dsa_check_parameters = sym super::dsa::vg_dsa_check_parameters::vg_dsa_check_parameters,
         vg_dsa_probable_prime_2048 = sym super::dsa::vg_dsa_probable_prime_2048::vg_dsa_probable_prime_2048,
-        vg_dsa_pow_32_57 = sym super::dsa::vg_dsa_pow_32_57::vg_dsa_pow_32_57,
+        vg_dsa_pow_32 = sym super::dsa::vg_dsa_pow_32::vg_dsa_pow_32,
         vg_sha1_compress_shani = sym super::sha1::vg_sha1_compress_shani::vg_sha1_compress_shani,
         vg_dsa_probable_prime_160 = sym super::dsa::vg_dsa_probable_prime_160::vg_dsa_probable_prime_160,
         vg_dsa_probable_prime_1024 = sym super::dsa::vg_dsa_probable_prime_1024::vg_dsa_probable_prime_1024,
-        vg_dsa_pow_16_28 = sym super::dsa::vg_dsa_pow_16_28::vg_dsa_pow_16_28,
+        vg_dsa_pow_16 = sym super::dsa::vg_dsa_pow_16::vg_dsa_pow_16,
     )
 }
 
@@ -8405,8 +8399,8 @@ jne 269b
 270:
 .base64 "i4VgLwAAi5VgLwAAMcIhyjHQiYWAGAAAg8UEifqBwmQBAAA51Q=="
 jne 270b
-.base64 "uHEDAABQVw=="
-call {vg_dsa_pow_48_89}
+.base64 "uGQBAABQVw=="
+call {vg_dsa_pow_48}
 .base64 "WFi5AAAAAIn9"
 271:
 .base64 "i4XwMAAAugAAAAA5yhuFcBIAAImFgDIAABnJg8UEifqBwoABAAA51Q=="
@@ -8733,8 +8727,8 @@ jne 2160b
 2161:
 .base64 "i4VgLwAAi5VgLwAAMcIhyjHQiYWAEAAAg8UEifqBwuQAAAA51Q=="
 jne 2161b
-.base64 "uFECAABQVw=="
-call {vg_dsa_pow_32_57}
+.base64 "uOQAAABQVw=="
+call {vg_dsa_pow_32}
 .base64 "WFi5AAAAAIn9"
 2162:
 .base64 "i4XwMAAAugAAAAA5yhuFcAwAAImFgDIAABnJg8UEifqBwgABAAA51Q=="
@@ -9062,8 +9056,8 @@ jne 2251b
 2252:
 .base64 "i4VgLwAAi5VgLwAAMcIhyjHQiYWACAAAg8UEifqDwnA51Q=="
 jne 2252b
-.base64 "uDEBAABQVw=="
-call {vg_dsa_pow_16_28}
+.base64 "uHAAAABQVw=="
+call {vg_dsa_pow_16}
 .base64 "WFi5AAAAAIn9"
 2253:
 .base64 "i4XwMAAAugAAAAA5yhuFcAYAAImFgDIAABnJg8UEifqBwoAAAAA51Q=="
@@ -9177,14 +9171,14 @@ jmp 2269f
         vg_sha256_compress = sym super::sha256::vg_sha256_compress::vg_sha256_compress,
         vg_dsa_probable_prime_256 = sym super::dsa::vg_dsa_probable_prime_256::vg_dsa_probable_prime_256,
         vg_dsa_probable_prime_3072 = sym super::dsa::vg_dsa_probable_prime_3072::vg_dsa_probable_prime_3072,
-        vg_dsa_pow_48_89 = sym super::dsa::vg_dsa_pow_48_89::vg_dsa_pow_48_89,
+        vg_dsa_pow_48 = sym super::dsa::vg_dsa_pow_48::vg_dsa_pow_48,
         vg_dsa_check_parameters = sym super::dsa::vg_dsa_check_parameters::vg_dsa_check_parameters,
         vg_dsa_probable_prime_2048 = sym super::dsa::vg_dsa_probable_prime_2048::vg_dsa_probable_prime_2048,
-        vg_dsa_pow_32_57 = sym super::dsa::vg_dsa_pow_32_57::vg_dsa_pow_32_57,
+        vg_dsa_pow_32 = sym super::dsa::vg_dsa_pow_32::vg_dsa_pow_32,
         vg_sha1_compress = sym super::sha1::vg_sha1_compress::vg_sha1_compress,
         vg_dsa_probable_prime_160 = sym super::dsa::vg_dsa_probable_prime_160::vg_dsa_probable_prime_160,
         vg_dsa_probable_prime_1024 = sym super::dsa::vg_dsa_probable_prime_1024::vg_dsa_probable_prime_1024,
-        vg_dsa_pow_16_28 = sym super::dsa::vg_dsa_pow_16_28::vg_dsa_pow_16_28,
+        vg_dsa_pow_16 = sym super::dsa::vg_dsa_pow_16::vg_dsa_pow_16,
     )
 }
 
@@ -9241,40 +9235,20 @@ pub(crate) mod vg_dsa_mulmod_3;
 pub(crate) mod vg_dsa_mulmod_4;
 
 #[rustfmt::skip]
-#[path = "internal/vg_dsa_pow_16_28.rs"]
-pub(crate) mod vg_dsa_pow_16_28;
+#[path = "internal/vg_dsa_pow_16.rs"]
+pub(crate) mod vg_dsa_pow_16;
 
 #[rustfmt::skip]
-#[path = "internal/vg_dsa_pow_16_5.rs"]
-pub(crate) mod vg_dsa_pow_16_5;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_pow_32_5.rs"]
-pub(crate) mod vg_dsa_pow_32_5;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_pow_32_57.rs"]
-pub(crate) mod vg_dsa_pow_32_57;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_pow_32_7.rs"]
-pub(crate) mod vg_dsa_pow_32_7;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_pow_32_8.rs"]
-pub(crate) mod vg_dsa_pow_32_8;
+#[path = "internal/vg_dsa_pow_32.rs"]
+pub(crate) mod vg_dsa_pow_32;
 
 #[rustfmt::skip]
 #[path = "internal/vg_dsa_pow_3_5.rs"]
 pub(crate) mod vg_dsa_pow_3_5;
 
 #[rustfmt::skip]
-#[path = "internal/vg_dsa_pow_48_8.rs"]
-pub(crate) mod vg_dsa_pow_48_8;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_pow_48_89.rs"]
-pub(crate) mod vg_dsa_pow_48_89;
+#[path = "internal/vg_dsa_pow_48.rs"]
+pub(crate) mod vg_dsa_pow_48;
 
 #[rustfmt::skip]
 #[path = "internal/vg_dsa_pow_4_7.rs"]

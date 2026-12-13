@@ -196,4 +196,8 @@ def combMultiply (fld : Arith) : Prog isa :=
     (.seq (.block [.alu32 .xor .rbx (.reg .rbx)]) (.seq (.loop combStep .ne)
       (.seq (.block ztail1) (.seq vdbl5 (.block (ztail2 ++ vstore))))))
 
+/-- `combMultiply` as the function `vg_ed25519_comb_ifma`, which Ed25519's and X25519's
+base-point multiplications with AVX512_IFMA both call. -/
+def combCall (fld : Arith) : Prog isa := .call "vg_ed25519_comb_ifma" (combMultiply fld)
+
 end VG.Impl.Ed25519.X86_64.Zmm

@@ -20,7 +20,6 @@ public import VerifiedGarbage.Proof.Bignum.AArch64.MontCore
 public import Aesop.BuiltinRules
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Bignum.AArch64.CrtExp
-import VerifiedGarbage.Proof.Bignum.AArch64.CrtWindowTakeBit
 public import VerifiedGarbage.Proof.Bignum.AArch64.CrtTab
 
 /-! ### `Bignum.AArch64.CrtWindowAppliedStep`, which this module and modules that import it used -/

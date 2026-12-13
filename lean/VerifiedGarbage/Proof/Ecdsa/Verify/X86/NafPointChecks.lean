@@ -127,7 +127,7 @@ theorem nafTable_init_relCT {counter : BitVec 32} {F : Impl.Weierstrass.Mont.Mod
       simp only [rcbW,rcbR,jacCoords,winRo,winOther,List.mem_append,List.mem_cons,List.not_mem_nil,or_false] at hx ⊢
       grind
     exact he.elim (List.mem_append_left _) (nafTblPt_mem K hL.n (by decide) (by decide) x)
-  apply RelCT.seq (doubleFieldPlain_relCT hL.lay hW hm ds dv hc.double)
+  apply RelCT.seq (doubleFieldPlain_relCT hL.lay hW hm ds dv hc.double hc.add.dep0)
   rw [List.append_assoc,←hL.n]
   apply RelCT.block_append
   apply RelCT.seq (copyPoint_relCT hL.lay hW (nafTblPt_mem K hL.n (by decide) (by decide))

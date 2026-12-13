@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Impl.Ecdsa.X86_64
 public import VerifiedGarbage.Impl.Weierstrass.X86_64.TCombGeneral
 public import VerifiedGarbage.Impl.Weierstrass.X86_64.TCombHJ
+public import VerifiedGarbage.Impl.Weierstrass.X86_64.TCombHJL
 
 /-!
 # ECDSA's signature on x86-64 with a comb for any `a`
@@ -11,7 +12,7 @@ public import VerifiedGarbage.Impl.Weierstrass.X86_64.TCombHJ
 (so that `Cfg.comb`, whose additions are for `a = -3`, is none): `d`'s full combs and a
 narrower top comb (`gtop`), with XYZZ mixed additions and the doubling for any `a`
 (`gMulGT`), from the bits of `k + c₀` (`hPrepT`), as a call of `vg_<curve>_comb_g`
-(`gMulGTC`), which the public key and verification call too (`signGW` with any code
+(`gMulGTC`, its rounds one loop: `gMulGTL`), which the public key and verification call too (`signGW` with any code
 for `[k]G`). `gMulGT`, `combCfgGT`, `hcombNT` and `hcombC0T` (`Impl/Ecdsa/X86_64.lean`) are
 shared with `vg_<curve>_mul_base`'s signed comb with a top comb (`Cfg.mulBaseT`).
 
@@ -39,8 +40,14 @@ def combGFn : String :=
 def hPrepT (d : CombData) (s t src : Nat) : Prog isa :=
   .seq (.block (WinCfg.addConst c.n src c.winK (c.hcombC0T d s t))) (bits c.winK (bitsAt c.n 0) (8 * (c.n + 1)))
 
-/-- `gMulGT`, as the call of its function (`combGFn`). -/
-def gMulGTC (d : CombData) (s t : Nat) (tsT : String) : Prog isa := .call c.combGFn (c.gMulGT d s t tsT)
+/-- `gMulGT` with its rounds one loop (`TCombCfg.combHJTL`), so that the code of a comb's entry and
+addition, and of the top comb's, is emitted once. -/
+def gMulGTL (d : CombData) (s t : Nat) (tsT : String) (ap : Nat := AP) (fn : Option String := none) :
+    Prog isa :=
+  (c.combCfgGT d s ap fn).combHJTL ((c.combCfgGT d s ap fn).topCfg s t tsT) s
+
+/-- `gMulGTL`, as the call of its function (`combGFn`). -/
+def gMulGTC (d : CombData) (s t : Nat) (tsT : String) : Prog isa := .call c.combGFn (c.gMulGTL d s t tsT)
 
 
 /-- `vg_ecdsa_<curve>_sign` with `[k]G` by `gm`, from `k` (in `K`). -/

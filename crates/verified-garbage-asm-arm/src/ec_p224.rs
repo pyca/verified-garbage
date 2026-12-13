@@ -258,7 +258,7 @@ bl {vg_p224_mul_mod_p}
 mov lr, r10
 mov r10, lr
 mov r0, r12
-bl {vg_p224_check_range_d}
+bl {vg_ec256_check_range_d}
 mov lr, r10
 ldr r5, [r12, #576]
 ldr r4, [r12, #580]
@@ -364,7 +364,7 @@ bx lr
         vg_p224_bit_tables = sym super::ec_p224::vg_p224_bit_tables::vg_p224_bit_tables,
         vg_p224_mul_g = sym super::ec_p224::vg_p224_mul_g::vg_p224_mul_g,
         vg_p224_mul_mod_p = sym super::ec_p224::vg_p224_mul_mod_p::vg_p224_mul_mod_p,
-        vg_p224_check_range_d = sym super::ec_p224::vg_p224_check_range_d::vg_p224_check_range_d,
+        vg_ec256_check_range_d = sym super::ec_brainpoolp224r1::vg_ec256_check_range_d::vg_ec256_check_range_d,
         VG_P224_FRAME_CONSTS = sym super::consts::VG_P224_FRAME_CONSTS,
     )
 }
@@ -630,7 +630,7 @@ bl {vg_p224_mul_mod_p_umaal}
 mov lr, r10
 mov r10, lr
 mov r0, r12
-bl {vg_p224_check_range_d}
+bl {vg_ec256_check_range_d}
 mov lr, r10
 ldr r5, [r12, #576]
 ldr r4, [r12, #580]
@@ -736,7 +736,7 @@ bx lr
         vg_p224_bit_tables = sym super::ec_p224::vg_p224_bit_tables::vg_p224_bit_tables,
         vg_p224_mul_g_umaal = sym super::ec_p224::vg_p224_mul_g_umaal::vg_p224_mul_g_umaal,
         vg_p224_mul_mod_p_umaal = sym super::ec_p224::vg_p224_mul_mod_p_umaal::vg_p224_mul_mod_p_umaal,
-        vg_p224_check_range_d = sym super::ec_p224::vg_p224_check_range_d::vg_p224_check_range_d,
+        vg_ec256_check_range_d = sym super::ec_brainpoolp224r1::vg_ec256_check_range_d::vg_ec256_check_range_d,
         VG_P224_FRAME_CONSTS = sym super::consts::VG_P224_FRAME_CONSTS,
     )
 }
@@ -752,10 +752,6 @@ pub(crate) mod vg_p224_add_mod_p_umaal;
 #[rustfmt::skip]
 #[path = "internal/vg_p224_bit_tables.rs"]
 pub(crate) mod vg_p224_bit_tables;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p224_check_range_d.rs"]
-pub(crate) mod vg_p224_check_range_d;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p224_mul_g.rs"]

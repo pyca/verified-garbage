@@ -35,6 +35,12 @@ def hentryR (hb s i : Nat) : Prog isa :=
   .seq (subCall K.F K.neg K.zero K.Q.y) <|
   .seq (.block (K.hsignMask hb s i)) (.block (sel K.L.M.n K.Q.y K.Q.y K.neg))
 
+/-- `hentryR` of round `r30 - 1` (`hentry30`, from the row in `r12`). -/
+def hentryR30 (hb s : Nat) : Prog isa :=
+  .seq (.block (K.hdigitR hb s)) <| .seq (K.selectR .r12) <|
+  .seq (subCall K.F K.neg K.zero K.Q.y) <|
+  .seq (.block (K.hsignMaskR hb s)) (.block (sel K.L.M.n K.Q.y K.Q.y K.neg))
+
 /-- The row of comb `c = r31` in round `i` to `r12`: `J - 1 + i` for the top
 comb, else `c`, through `r6`. -/
 def hrow (i : Nat) : Prog isa :=

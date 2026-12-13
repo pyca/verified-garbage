@@ -20,7 +20,7 @@ public import VerifiedGarbage.Proof.RsaPss.PPC64LE.Shift
 public import VerifiedGarbage.Proof.RsaPss.VerifyCases
 import VerifiedGarbage.Proof.RsaPss.EncBytes
 public import VerifiedGarbage.Proof.RsaPss.PPC64LE.MHash
-import VerifiedGarbage.Proof.RsaPss.PPC64LE.Select
+import VerifiedGarbage.Proof.RsaPss.PPC64LE.MComp
 import VerifiedGarbage.Proof.RsaPss.PPC64LE.ShiftV
 public import VerifiedGarbage.Proof.RsaPss.PPC64LE.Mid
 public import VerifiedGarbage.Proof.RsaOaep.PPC64LE.MgfT

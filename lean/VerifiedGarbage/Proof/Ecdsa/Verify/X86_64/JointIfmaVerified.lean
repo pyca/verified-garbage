@@ -619,7 +619,7 @@ theorem ifmaPoints_ok {s₀ s : State} {g : Reg → BitVec 64} (hp : VPre p256vx
     WP isa ifmaPointsI.inline s (JointPointsPost p256vx s₀ s g Q) := by
   have hcc := p256vx_ok hI
   have hc := hcc.toBaseCfgOk
-  have hG : JointGTable p256vx publicJointAdx p256GTab 1 := .ofGTab rfl hT (by decide) (by decide) rfl rfl rfl
+  have hG : JointGTable p256vx publicJointAdx p256GTab 1 := .ofGTab rfl hT (by decide) (by decide) rfl rfl rfl rfl
   have hK : publicJointAdx.K = p256vx.winCfg PX PY BP := rfl
   have field := jointMid_field hc hK (by decide +kernel) h
   have point := jointMid_point hc hL hK h hq
@@ -665,7 +665,7 @@ theorem ifmaPoints_relCT {s₀ t₀ : State} (ps : VPre p256vx s₀) (pt : VPre 
   intro s t ls lt s' t' ⟨⟨g, hs⟩, ⟨h, ht⟩⟩ es et
   have hcc := p256vx_ok hI
   have hc := hcc.toBaseCfgOk
-  have hG : JointGTable p256vx publicJointAdx p256GTab 1 := .ofGTab rfl hT (by decide) (by decide) rfl rfl rfl
+  have hG : JointGTable p256vx publicJointAdx p256GTab 1 := .ofGTab rfl hT (by decide) (by decide) rfl rfl rfl rfl
   have hK : publicJointAdx.K = p256vx.winCfg PX PY BP := rfl
   have base : s₀.gpr .rcx = t₀.gpr .rcx := pub.regs.rf.1 .rcx (by decide)
   have ht' : Mid p256vx t₀ (s₀.gpr .rcx) h t := by rw [base]; exact ht

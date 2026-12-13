@@ -78,7 +78,7 @@ def p256 (hL : Weierstrass.Law Spec.P256.curve)
   coreN := "vg_ecdsa_p256_sign_k"
   coreC := Impl.Ecdsa.X86_64.signP256
   coreX := by rw [coreK_p256]; exact coreX_of2 (Proof.Ecdsa.X86_64.sign_call_x86 hL hI)
-  coreCT := by rw [coreK_p256]; exact Proof.Ecdsa.X86_64.sign_ct
+  coreCT := by rw [coreK_p256]; exact coreCT_of Proof.Ecdsa.X86_64.sign_ct
   coreNs := Code.noRsp_of_bits rfl p256_bits
   coreSp := Code.sp_of_bits rfl p256_bits
   coreMx := Code.noMx_of_bits rfl p256_bits
@@ -128,7 +128,7 @@ def p256x (hL : Weierstrass.Law Spec.P256.curve)
   coreN := "vg_ecdsa_p256_sign_k" ++ "_adx"
   coreC := Impl.Ecdsa.X86_64.signP256Adx
   coreX := by rw [coreK_p256x]; exact coreX_of2 (Proof.Ecdsa.X86_64.sign_call_x86_adx hL hI)
-  coreCT := by rw [coreK_p256x]; exact Proof.Ecdsa.X86_64.sign_ct_adx
+  coreCT := by rw [coreK_p256x]; exact coreCT_of Proof.Ecdsa.X86_64.sign_ct_adx
   coreNs := Code.noRsp_of_bits rfl p256x_bits
   coreSp := Code.sp_of_bits rfl p256x_bits
   coreMx := Code.noMx_of_bits rfl p256x_bits
@@ -140,6 +140,9 @@ def p256Of (adx : Bool) (hL : Weierstrass.Law Spec.P256.curve)
     (hI : Weierstrass.X86_64.InvSounds) : RfcCurve :=
   bif adx then p256x hL hI else p256 hL hI
 
+theorem p256Of_xs (adx : Bool) (hL : Weierstrass.Law Spec.P256.curve) (hI : Weierstrass.X86_64.InvSounds) :
+    (p256Of adx hL hI).xs = 0 := by
+  cases adx <;> rfl
 
 /-- `vg_ecdsa_p256_sign` (`_adx`, with BMI2 and ADX), with the tables of `vs`. -/
 theorem p256T_verified (adx : Bool) (hL : Weierstrass.Law Spec.P256.curve)
@@ -173,7 +176,7 @@ theorem p256T_scrubbed (adx : Bool) (hL : Weierstrass.Law Spec.P256.curve) (hI :
       code := signCodeT (p256Of adx hL hI) Spec.Ecdsa.Rfc6979.Curves.p256.tries vs
       verified := p256T_verified adx hL hI vs h
       spSafe := signCode_sp _ _ _ }
-    (signOut _ Impl.Ecdsa.X86_64.p256.combConsts _ _) rfl rfl hu (p256_stub adx hL hI)
+    (signOut _ Impl.Ecdsa.X86_64.p256.combConsts _ _) rfl rfl hu (p256_stub adx hL hI) (by rw [p256Of_xs])
 
 theorem p256T_spSafe (adx : Bool) (hL : Weierstrass.Law Spec.P256.curve) (hI : Weierstrass.X86_64.InvSounds) (vs : List Proof.Pbkdf2.Md.X86_64.MdHash) :
     (Impl.Ecdsa.Rfc6979.X86_64.Fn.sign (cfgT (p256Of adx hL hI) Spec.Ecdsa.Rfc6979.Curves.p256.tries vs)).all

@@ -8,8 +8,8 @@ public import VerifiedGarbage.Impl.Seed.PPC64LE.Serial
 /-!
 # SEED's modes on PPC64LE
 
-`blockCall d`: a call of `vg_seed_encrypt_blocks` or `vg_seed_decrypt_blocks`
-(ECB's code, `Ecb.lean`, with the working space as an argument), which
+`blockCall d`: a call of `vg_seed_blocks` in the direction `d` (ECB's code,
+`Ecb.lean`, with the working space as an argument), which
 `vg_seed_ecb_{en,de}crypt` make within a frame saving the link register
 (`ecbCall d`, with their working space on the stack), and the modes' core
 makes on one block.
@@ -50,11 +50,11 @@ open VG.PPC64LE
 open VG.Impl.Modes.PPC64LE (mov)
 open VG.Spec.Seed (Direction)
 
-/-- A call of `vg_seed_encrypt_blocks` or `vg_seed_decrypt_blocks` (the ECB
-code with the working space as an argument). -/
-def blockCall : Direction → Prog isa
-  | .encrypt => .call "vg_seed_encrypt_blocks" encrypt
-  | .decrypt => .call "vg_seed_decrypt_blocks" decrypt
+/-- A call of `vg_seed_blocks` (the ECB code with the working space as an
+argument) in the direction `d`: the first round's key's offset in the
+schedule in `r7`. -/
+def blockCall (d : Direction) : Prog isa :=
+  .seq (.block [.li .r7 (keyStart d)]) (.call "vg_seed_blocks" blocks)
 
 /-- `vg_seed_ecb_encrypt` or `vg_seed_ecb_decrypt` within its frame, which
 allocates the working space at `r6`: a call of the blocks function in the

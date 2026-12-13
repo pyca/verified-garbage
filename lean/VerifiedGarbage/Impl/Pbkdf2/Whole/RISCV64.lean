@@ -115,7 +115,7 @@ def loopInit : List Instr := [.li .s7 1]
 /-- The key's inner state copied into the working one, and `update`'s
 arguments for the salt: the working state, from a `count` of `B`. -/
 def saltArgs : List Instr :=
-  It.cp .s1 .s1 st0O F.stWO F.H.S ++ [.addi .a0 .s1 F.stWO, .li .a1 F.H.B, mov .a2 .s6, mov .a3 .s2]
+  It.cpW .s1 .s1 st0O F.stWO (F.H.S / 4) ++ [.addi .a0 .s1 F.stWO, .li .a1 F.H.B, mov .a2 .s6, mov .a3 .s2]
 
 /-- `INT (i)`, big-endian, and `update`'s arguments for it: the working
 state, and the bytes absorbed. -/
@@ -132,7 +132,7 @@ def finArgs : List Instr :=
 /-- `U` copied into `T`, and `iterate`'s arguments: the key's states, `U`,
 `c - 1`, `T` and the outer frame. -/
 def iterArgs : List Instr :=
-  It.cp .s1 .s1 F.uO F.tO F.H.D ++
+  It.cpW .s1 .s1 F.uO F.tO (F.H.D / 4) ++
     [.addi .a0 .s1 st0O, .addi .a1 .s1 F.uO, .addi .a2 .s3 (-1), .addi .a3 .s1 F.tO, .addi .a4 .s1 F.frB]
 
 /-- The bytes of `T` the output still needs, `min (s5, D)`, in `t2`. -/

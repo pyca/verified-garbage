@@ -53,7 +53,7 @@ def p384i (hL : Weierstrass.Law Spec.P384.curve)
   coreN := "vg_ecdsa_p384_sign_k" ++ "_ifma"
   coreC := Impl.Ecdsa.X86_64.signP384Ifma
   coreX := by rw [coreK_p384xs]; exact coreX_of2 (Proof.Ecdsa.X86_64.P384.sign_call_x86_ifma hL hO hI)
-  coreCT := by rw [coreK_p384xs]; exact Proof.Ecdsa.X86_64.P384.sign_ct_ifma
+  coreCT := by rw [coreK_p384xs]; exact coreCT_of Proof.Ecdsa.X86_64.P384.sign_ct_ifma
   coreNs := Code.noRsp_of_bits rfl p384i_bits
   coreSp := Code.sp_of_bits rfl p384i_bits
   coreMx := Code.noMx_of_bits rfl p384i_bits
@@ -64,7 +64,7 @@ def p384i (hL : Weierstrass.Law Spec.P384.curve)
 theorem p384Ti_verified (hL : Weierstrass.Law Spec.P384.curve)
     (hO : Weierstrass.PrimeOrder Spec.P384.curve)
     (hI : Weierstrass.X86_64.InvSounds)
-    (vs : List Proof.Pbkdf2.Md.X86_64.MdHash) (h : OK vs ∧ "VG_P384_HCOMB6" ∉ Proof.HmacTable.X86_64.names vs) :
+    (vs : List Proof.Pbkdf2.Md.X86_64.MdHash) (h : OK vs ∧ "VG_P384_HCOMB64" ∉ Proof.HmacTable.X86_64.names vs) :
     Verified X86_64.target (signCodeT (p384i hL hO hI) Spec.Ecdsa.Rfc6979.Curves.p384.tries vs)
       (specK Spec.Ecdsa.Rfc6979.Curves.p384 Impl.Ecdsa.X86_64.p384s.combConsts vs) := by
   have hsat := sat_one (T := Spec.Ecdsa.Rfc6979.Curves.p384) h.1 Proof.Ecdsa.X86_64.P384.satMemS h.2
@@ -78,7 +78,7 @@ theorem p384i_stub (hL : Weierstrass.Law Spec.P384.curve) (hO : Weierstrass.Prim
 /-- `vg_ecdsa_p384_sign_ifma`, with the tables of `vs`, as emitted (`Impl.Ecdsa.Rfc6979.X86_64.Fn.signEvex`), its
 cleanup included, meets its contract in constant time and returns without secret residue. -/
 theorem p384Ti_scrubbed (hL : Weierstrass.Law Spec.P384.curve) (hO : Weierstrass.PrimeOrder Spec.P384.curve)
-    (hI : Weierstrass.X86_64.InvSounds) (vs : List Proof.Pbkdf2.Md.X86_64.MdHash) (h : OK vs ∧ "VG_P384_HCOMB6" ∉ Proof.HmacTable.X86_64.names vs)
+    (hI : Weierstrass.X86_64.InvSounds) (vs : List Proof.Pbkdf2.Md.X86_64.MdHash) (h : OK vs ∧ "VG_P384_HCOMB64" ∉ Proof.HmacTable.X86_64.names vs)
     (hu : ∀ w ∈ vs, Proof.HmacTable.X86_64.HmacUp w) :
     VerifiedScrubbed X86_64.target (Impl.Ecdsa.Rfc6979.X86_64.Fn.signEvex (cfgT (p384i hL hO hI) Spec.Ecdsa.Rfc6979.Curves.p384.tries vs))
       (specK Spec.Ecdsa.Rfc6979.Curves.p384 Impl.Ecdsa.X86_64.p384s.combConsts vs) 32 :=

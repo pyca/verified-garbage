@@ -238,6 +238,6 @@ bnez t5, 264b
 .base64 "BUUzdZUBgzALDgM0CwiDNIsIAzkLCYM5iwkDOgsKgzqLCoM7CwsDPIsLgzwLDAM9iwyDPQsNAzuLDYKA"
 .p2align 6
 .option pop"#,
-        vg_bignum_mont_tail = sym crate::rsa_oaep::vg_bignum_mont_tail::vg_bignum_mont_tail,
+        vg_bignum_mont_tail = sym crate::dsa::vg_bignum_mont_tail::vg_bignum_mont_tail,
     )
 }

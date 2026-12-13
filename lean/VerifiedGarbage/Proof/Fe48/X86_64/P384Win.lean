@@ -66,6 +66,68 @@ theorem packE_val (a b c d : BitVec 64) : a.toNat + 2 ^ 64 * ((b <<< 32).toNat +
 theorem la_eq (l i : Nat) : la Impl.Fe48.X86_64.ST l i = 3008 + 32 * i + 8 * l := by unfold la Impl.Fe48.X86_64.ST SLOTS; omega
 
 section
+open VG.Impl.Weierstrass VG.Impl.Weierstrass.X86_64
+
+/-- Code inlined at every depth has no calls left: inlining it again changes nothing. -/
+theorem inline_inlineAll {I C : Type} : ∀ c : Code I C, c.inlineAll.inline = c.inlineAll
+  | .block _ => rfl
+  | .seq a b => by simp only [Code.inlineAll, Code.inline, inline_inlineAll a, inline_inlineAll b]
+  | .ite _ t e => by simp only [Code.inlineAll, Code.inline, inline_inlineAll t, inline_inlineAll e]
+  | .loop b _ => by simp only [Code.inlineAll, Code.inline, inline_inlineAll b]
+  | .call _ b => inline_inlineAll b
+  | .frame _ b _ => by simp only [Code.inlineAll, Code.inline, inline_inlineAll b]
+  | .icall i n b nx => by
+    cases nx with
+    | block l => cases l with
+      | nil => exact inline_inlineAll b
+      | cons _ _ => rfl
+    | _ => rfl
+
+/-- The bodies of the products' functions call nothing. -/
+theorem callOf_flat {M : Mod} {f : String} {b : Prog isa} (h : VG.Impl.Weierstrass.X86_64.Mont.callOf M = some (f, b)) : b.inlineAll = b := by
+  unfold VG.Impl.Weierstrass.X86_64.Mont.callOf at h
+  repeat' split at h
+  all_goals first | (cases h; rfl) | cases h
+
+theorem opCall_inlineAll (M : Mod) (o a b : Nat) (c : Prog isa) (hc : c.inlineAll = c.inline) :
+    (((match Mont.callOf M with
+      | some (f, body) => if Mont.lowArgs M.n o a b = true then some (Mont.mulCall f body o a b) else none
+      | none => none) : Option (Prog isa)).getD c).inlineAll =
+    (((match Mont.callOf M with
+      | some (f, body) => if Mont.lowArgs M.n o a b = true then some (Mont.mulCall f body o a b) else none
+      | none => none) : Option (Prog isa)).getD c).inline := by
+  rcases h : Mont.callOf M with _ | ⟨g, body⟩
+  · exact hc
+  · simp only
+    split
+    · simp only [Option.getD, Mont.mulCall, Code.inlineAll, Code.inline, callOf_flat h]
+    · exact hc
+
+theorem opProg_inlineAll (M : Mod) (op : VG.Impl.Weierstrass.FOp) : (opProg M op).inlineAll = (opProg M op).inline := by
+  cases op with
+  | mul o a b =>
+    rcases hf : M.fn with _ | f
+    · simp only [opProg, fnCall?, opCall?, hf, Option.bind]
+      exact opCall_inlineAll M o a b _ rfl
+    · rcases hp : Impl.Mont.X86_64.ptrOf M with _ | P
+      · simp only [opProg, fnCall?, opCall?, hf, hp, Option.bind, Option.map]
+        exact opCall_inlineAll M o a b _ rfl
+      · simp only [opProg, fnCall?, hf, hp, Option.bind, Option.map, Option.getD]; rfl
+  | _ => rfl
+
+/-- `fprogB`'s calls call nothing: inlined at every depth, it is inlined once. -/
+theorem fprogB_inlineAll (M : Mod) (ops : List VG.Impl.Weierstrass.FOp) : (fprogB M ops).inlineAll = (fprogB M ops).inline := by
+  unfold fprogB
+  induction ops with
+  | nil => rfl
+  | cons op ops ih =>
+    cases ops with
+    | nil => exact opProg_inlineAll M op
+    | cons op' ops' => simp only [List.map_cons, progs, Code.inlineAll, Code.inline] at ih ⊢; rw [opProg_inlineAll, ih]
+
+end
+
+section
 variable {base : Addr} {size : Nat} {s : State}
 
 theorem packO_ok (hs : Scr s base size) (hz : 3536 ≤ size) {l : Nat} (hl : l < 4) :
@@ -279,19 +341,19 @@ abbrev xyK : List Ent := Fe48.X86_64.xyK 102
 theorem tz_chk : linChk (par A) 8 (stK.drop 8) tzO (tz 8 base A) = some () := by cases A <;> decide +kernel
 
 /-- The double's blocks, with their products in place. -/
-def tdblC (A : Vec := .ifma) : Prog isa := seqC (sqC A) (mlC A) (tdblB 8 102 base A)
+def tdblC (A : Vec := .ifma) : Prog isa := seqCP (sqP A) (mlP A) (tdblB 8 102 base A)
 
 /-- An addition's. -/
-def taddC (A : Vec := .ifma) : Prog isa := seqC (sqC A) (mlC A) (taddB 8 102 base A)
+def taddC (A : Vec := .ifma) : Prog isa := seqCP (sqP A) (mlP A) (taddB 8 102 base A)
 
 theorem tdbl_ok {s₀ : State} (hc : Ctx (par A) s₀) {x y : Fin p}
     (hH : Holds 0 8 s₀ ([⟨0, 0, 1⟩, ⟨0, 1, 1⟩, ⟨0, 2, 1⟩, ⟨0, 3, 1⟩] ++ xyK) fun i => xyX x y (if i < 4 then i else i - 4)) :
     WP isa (tdblC A) s₀ fun s => Vs (par A) s₀ s ∧ Holds 0 8 s (stK A) (stX (CoZ.dbl x y)) :=
-  WP.mono (pts.tdbl_ok hc hH) fun _ ⟨v, _, h⟩ => ⟨v, h⟩
+  WP.mono (seqCP_of sqP_of mlP_of _ _ _ (pts.tdbl_ok hc hH)) fun _ ⟨v, _, h⟩ => ⟨v, h⟩
 
 theorem tadd_ok {s₀ : State} (hc : Ctx (par A) s₀) {t : CoZ p} (hH : Holds 0 8 s₀ (stK A) (stX t)) :
     WP isa (taddC A) s₀ fun s => Vs (par A) s₀ s ∧ Holds 0 8 s (stK A) (stX t.next) ∧ Holds 0 8 s sumK (sumX t) :=
-  WP.mono (pts.tadd_ok hc hH) fun _ ⟨v, _, h⟩ => ⟨v, h⟩
+  WP.mono (seqCP_of sqP_of mlP_of _ _ _ (pts.tadd_ok hc hH)) fun _ ⟨v, _, h⟩ => ⟨v, h⟩
 
 end VG.Proof.Fe48.X86_64.P384
 
@@ -573,11 +635,11 @@ structure FInv (K : JacWinCfg) (base : Addr) (size : Nat) (x y : Fin p) (s₀ : 
 
 theorem tfwd_ok {K : JacWinCfg} {base : Addr} {size : Nat} (hT : TPl K size A) {n : Nat} (h1 : 1 ≤ n) (hn : n ≤ 15) {s : State} (hs : Scr s base size)
     (hk : KOk base s.mem A) (h10 : s.gpr .r10 = base + BitVec.ofNat 64 3296) {x y : Fin p} (hH : Holds 0 8 s fstK (xyX x y)) :
-    WP isa (tfwd K n A).inline s fun t => FInv K base size x y s n t A := by
+    WP isa (tfwd K n A).inlineAll s fun t => FInv K base size x y s n t A := by
   have hz := hT.sz; have hle := hT.le; have hv := hT.v; have hw := hs.nowrap
   have hk' {t : State} (h : Fr base size (fW K A) s t) : KOk base t.mem A := hk.unch h.unch (k_xz (by simp; omega))
   have hc {t : State} (h : Fr base size (fW K A) s t) (h10 : t.gpr .r10 = base + BitVec.ofNat 64 3296) : Ctx (par A) t := ctx_ok h.scr hT.wz h10 (hk' h)
-  have e0 : (tfwd K n A).inline = .seq (.block ((List.range 8).map fun i => A.lds 8 SLOTS i SE i)) (.seq (tdblC A) (.seq (.block [.alu32 .xor .rbx (.reg .rbx)])
+  have e0 : (tfwd K n A).inlineAll = .seq (.block ((List.range 8).map fun i => A.lds 8 SLOTS i SE i)) (.seq (tdblC A) (.seq (.block [.alu32 .xor .rbx (.reg .rbx)])
     (.loop (.seq (taddC A) (.block (tptr K.tbl ++ (tput A ++ [.alu .add .rbx (.imm 1), .alu .cmp .rbx (.imm (BitVec.ofNat 32 n))])))) .ne))) := by cases A <;> rfl
   rw [e0]
   refine WP.seq (WP.mono (lin_ok (show (0 : Nat) < 32 by decide) (hc (Fr.refl hs) h10) hH fst_chk) fun a ⟨⟨_, ra⟩, ha⟩ => ?_)
@@ -635,13 +697,13 @@ theorem tfwd_ok {K : JacWinCfg} {base : Addr} {size : Nat} (hT : TPl K size A) {
 /-! ## Affine coordinates -/
 
 /-- A sum's blocks, with their products in place. -/
-def taffC (A : Vec := .ifma) : Prog isa := seqC (sqC A) (mlC A) (taffB 8 102 VG.Proof.Fe48.X86_64.P384.base A)
+def taffC (A : Vec := .ifma) : Prog isa := seqCP (sqP A) (mlP A) (taffB 8 102 VG.Proof.Fe48.X86_64.P384.base A)
 
 theorem aff_ok {base : Addr} {size : Nat} {s : State} (hs : Scr s base size) (hz : wz A ≤ size) (hk : KOk base s.mem A)
     (h10 : s.gpr .r10 = base + BitVec.ofNat 64 3296) {w : Fin p} {q : Nat → Fin p} (hw : Hd 0 8 s ⟨102, 0, 1⟩ w) (hS : Holds 0 8 s sumK q) :
     WP isa (taffC A) s fun t => KeepRegs [] s t ∧ Unch base ((2240, 1056) :: xz A) s.mem t.mem ∧ Hd 0 8 t ⟨102, 0, 1⟩ (w * q 2) ∧
       ∃ r, Holds 0 8 t one4 r ∧ r 0 = q 0 * (w * w) ∧ r 1 = w * q 1 * (w * w) :=
-  WP.mono (pts.aff_ok (ctx0_ok hs hz h10 hk) hw hS) fun t ⟨v, _, h⟩ => ⟨⟨fun r _ => by rw [v.gpr], v.rd, v.wr⟩, by
+  WP.mono (seqCP_of sqP_of mlP_of _ _ _ (pts.aff_ok (ctx0_ok hs hz h10 hk) hw hS)) fun t ⟨v, _, h⟩ => ⟨⟨fun r _ => by rw [v.gpr], v.rd, v.wr⟩, by
     have := v.mem
     rw [hs.rdi] at this; exact this, h⟩
 
@@ -745,10 +807,10 @@ structure BInv (K : JacWinCfg) (base : Addr) (size : Nat) (P : Point Cv) (x y : 
 theorem tback_ok {K : JacWinCfg} {base : Addr} {size : Nat} (hT : BPl K size A) {n : Nat} (h1 : 1 ≤ n) (hn : n ≤ 15) {s : State} (hs : Scr s base size)
     (hk : KOk base s.mem A) (hM : ModOkW K.M size Cv.p s.mem base) (hC : Law Cv) {P : Point Cv} {x y : Fin p} (hz : ∀ k ≤ 15, CzOk P k (cz x y k))
     (hwz : ∃ w : Fin p, Hd 0 8 s ⟨102, 0, 1⟩ w ∧ w * (cz x y n).Z = 1) (hS : Sums K base s.mem (cz x y) n) :
-    WP isa (tback K n A).inline s fun t => Fr base size (bW K A) s t ∧ ∀ m, 2 ≤ m → m ≤ n + 1 → EntA K base P t.mem m := by
+    WP isa (tback K n A).inlineAll s fun t => Fr base size (bW K A) s t ∧ ∀ m, 2 ≤ m → m ≤ n + 1 → EntA K base P t.mem m := by
   have hsz := hT.sz; have hle := hT.le; have hv := hT.v; have hw := hs.nowrap
   have hk' {t : State} (h : Fr base size (bW K A) s t) : KOk base t.mem A := hk.unch h.unch (k_xz (by have := hT.dv; have := hT.tv; simp; omega))
-  have e0 : (tback K n A).inline = .seq (.block [.mov32 .rbx (.imm (BitVec.ofNat 32 n))]) (.loop (.seq (.block ([.alu .sub .rbx (.imm 1)] ++ ptr ++ tptr K.tbl ++ tget A)) (.seq (taffC A)
+  have e0 : (tback K n A).inlineAll = .seq (.block [.mov32 .rbx (.imm (BitVec.ofNat 32 n))]) (.loop (.seq (.block ([.alu .sub .rbx (.imm 1)] ++ ptr ++ tptr K.tbl ++ tget A)) (.seq (taffC A)
     (.block (carE A ++ save Impl.Fe48.X86_64.ST A ++ [.vop .vzeroupper] ++ pack K.M 0 K.D.x ++ pack K.M 1 K.D.y ++ tent K ++ [.alu .test .rbx (.reg .rbx)])))) .ne) := by cases A <;> rfl
   have hn6 := hT.n6; have hdy := hT.dy; have hdle := hT.dle; have hdv := hT.dv; have hdt := hT.dt; have hdmo := hT.dmo
   have htv := hT.tv; have htt := hT.tt; have htd := hT.td; have hmv := hT.mv; have hmt := hT.mt
@@ -1038,8 +1100,8 @@ theorem xyP_ok {s : State} (hs : Scr s base size) (hM : ModOkW K.M size Cv.p s.m
     (hF : JacWinPt K Cv base s P) {rest : Prog isa} {Q : State → Prop}
     (hr : ∀ c, Scr c base size → ModOkW K.M size Cv.p c.mem base → KeepRegs (powClob 6) s c → Unch base (jwW K) s.mem c.mem →
       wordsVal c.mem base K.R.x 6 < p → wordsVal c.mem base (K.R.x + 48) 6 < p →
-      InvJ Cv (Fin.ofNat p (wordsVal c.mem base K.R.x 6)) (Fin.ofNat p (wordsVal c.mem base (K.R.x + 48) 6)) 1 P → WP isa rest.inline c Q) :
-    WP isa (Code.seq (.block (setConst K.M.n K.D.y 1)) (.seq (fprogB K.M [.mul K.R.x K.P.x K.D.y, .mul K.R.y K.P.y K.D.y]) rest)).inline s Q := by
+      InvJ Cv (Fin.ofNat p (wordsVal c.mem base K.R.x 6)) (Fin.ofNat p (wordsVal c.mem base (K.R.x + 48) 6)) 1 P → WP isa rest.inlineAll c Q) :
+    WP isa (Code.seq (.block (setConst K.M.n K.D.y 1)) (.seq (fprogB K.M [.mul K.R.x K.P.x K.D.y, .mul K.R.y K.P.y K.D.y]) rest)).inlineAll s Q := by
   have hJ := hL.lay
   have h6 := hL.n6
   have hn := hs.nowrap
@@ -1053,7 +1115,7 @@ theorem xyP_ok {s : State} (hs : Scr s base size) (hM : ModOkW K.M size Cv.p s.m
   have ro {x y : Nat} (hx : x ∈ jwRo K) (hy : y ∈ jwOther K) : x ≠ y := fun e => hJ.ro x hx (e ▸ hy)
   have nxy : K.R.x ≠ K.R.y := hJ.oth_ne (i := 0) (j := 1) (by decide) (by decide) (by decide)
   have nxd : K.R.x ≠ K.D.y := hJ.oth_ne (i := 0) (j := 4) (by decide) (by decide) (by decide)
-  simp only [Code.inline]
+  simp only [Code.inlineAll]
   refine WP.seq (WP.mono (setConst_ok hs (hJ.le (ws_mem hD)) (x := 1) (by rw [h6]; decide)) fun a ⟨a1, ka, Oa⟩ => ?_)
   have Ua : Unch base (jwW K) s.mem a.mem := Oa.unch.mono fun w hw => by
     simp only [List.mem_singleton] at hw; subst hw; exact mem_jwW_ws hD
@@ -1062,7 +1124,7 @@ theorem xyP_ok {s : State} (hs : Scr s base size) (hM : ModOkW K.M size Cv.p s.m
     Oa.wordsVal (hJ.lay.apart _ _ (ro_mem hx) (ws_mem hD) (ro hx Dy)) (by have := hJ.le (ro_mem hx); omega)
   have la {x : Nat} (hx : x ∈ jwRo K) (h : x ∈ [K.P.x, K.P.y, K.P.z]) : wordsVal a.mem base x K.M.n < Cv.p := by rw [ea hx]; exact hF.ro_lt x h
   apply WP.seq
-  rw [fprogB_cons_iff]
+  rw [fprogB_inlineAll, fprogB_cons_iff]
   refine WP.mono (slotMulJ_ok hJ hp sa (hM.unch Ua (hJ.w_mo hM) hn) (other_ws Rx) (ro_mem Px) (ws_mem hD) (la Px (by simp)) (by rw [a1]; exact h1p))
     fun b ⟨sb, kb, Ub, Mb, lb, vb, eb⟩ => ?_
   rw [fprogB_single]
@@ -1137,14 +1199,14 @@ omit hL hp hC in
 def iW (K : JacWinCfg) (IW : List (Nat × Nat)) (A : Vec := .ifma) : List (Nat × Nat) := [(2240, 1056), (3296, 240), (K.R.z, 48), (K.D.y, 48), (K.E.x, 48), (K.M.tmp, 48)] ++ (IW ++ xz A)
 
 /-- The inverse of the last sum's `Z`, into the entry's slot. -/
-theorem tinv_ok {inv : Prog isa} (hI : InvSpecJ K Cv base size inv IW) {s : State} (hs : Scr s base size) (hM : ModOkW K.M size Cv.p s.mem base)
+theorem tinv_ok {inv : Prog isa} (hI : InvSpecJ K Cv base size inv IW) (hinv : inv.inlineAll = inv.inline) {s : State} (hs : Scr s base size) (hM : ModOkW K.M size Cv.p s.mem base)
     (h10 : s.gpr .r10 = base + BitVec.ofNat 64 3296) (hk : KOk base s.mem A) {z : CoZ p} (hH : Holds 0 8 s (stK A) (stX z))
     (hZ : z.Z ≠ 0) {ri : Nat} (hri : ri < Cv.p) (hri' : toM Cv.p (2 ^ (64 * K.M.n)) ri = toM Cv.p (2 ^ (64 * K.M.n)) 1 * toM Cv.p (2 ^ (64 * K.M.n)) 1)
     {rest : Prog isa} {Q : State → Prop}
-    (hr : ∀ t, Fr base size (iW K IW A) s t → KOk base t.mem A → (∃ w : Fin p, Hd 0 8 t ⟨102, 0, 1⟩ w ∧ w * z.Z = 1) → WP isa rest.inline t Q) :
+    (hr : ∀ t, Fr base size (iW K IW A) s t → KOk base t.mem A → (∃ w : Fin p, Hd 0 8 t ⟨102, 0, 1⟩ w ∧ w * z.Z = 1) → WP isa rest.inlineAll t Q) :
     WP isa (Code.seq (.block (tz 8 SLOTS A ++ carE A ++ save Impl.Fe48.X86_64.ST A ++ ([.vop .vzeroupper] : List Instr) ++ pack K.M 0 K.R.z)) <|
       .seq inv <| .seq (.block (setConst K.M.n K.D.y ri)) <| .seq (fprogB K.M [.mul K.E.x K.E.x K.D.y]) <| .seq (consts A) <|
-      .seq (.block (limbs6 K.E.x 0)) rest).inline s Q := by
+      .seq (.block (limbs6 K.E.x 0)) rest).inlineAll s Q := by
   have hJ := hL.lay
   have h6 := hL.n6
   have hz := hL.sz
@@ -1169,7 +1231,7 @@ theorem tinv_ok {inv : Prog isa} (hI : InvSpecJ K Cv base size inv IW) {s : Stat
       rcases hw with rfl | rfl | rfl | rfl | rfl | rfl <;> dsimp only <;> omega
     · exact (List.mem_append.1 hw).elim (hI.mo hJ hM w) fun hw => by rw [h6]; exact hL.xmo w hw
   have hm {t : State} (F : Fr base size (iW K IW A) s t) : ModOkW K.M size Cv.p t.mem base := hM.unch F.unch hWm hn
-  simp only [Code.inline]
+  simp only [Code.inlineAll]
   apply WP.seq
   simp only [List.append_assoc]
   rw [WP.block_append_iff]
@@ -1199,6 +1261,7 @@ theorem tinv_ok {inv : Prog isa} (hI : InvSpecJ K Cv base size inv IW) {s : Stat
     unfold tmv toM
     rw [e, h1, Lean.Grind.Semiring.one_mul]
   apply WP.seq
+  rw [hinv]
   refine WP.mono (hI.ok d Fd.scr (hm Fd) (by rw [h6, d1]; exact Nat.mod_lt _ hp0)) fun e ⟨ke, Ue, le', ve⟩ => ?_
   rw [h6] at ke
   have Fe := Fd.next ke (by decide) Ue fun w hw => ⟨w, List.mem_append_right _ (List.mem_append_left _ hw), Nat.le_refl _, Nat.le_refl _⟩
@@ -1207,12 +1270,12 @@ theorem tinv_ok {inv : Prog isa} (hI : InvSpecJ K Cv base size inv IW) {s : Stat
   have Ff := Fe.next kf (by decide) Of.unch (by rw [h6]; simp [iW])
   have fe : wordsVal f.mem base K.E.x K.M.n = wordsVal e.mem base K.E.x K.M.n := Of.wordsVal (by rw [h6]; exact hap) (by rw [h6]; omega)
   apply WP.seq
-  rw [fprogB_single]
+  rw [fprogB_inlineAll, fprogB_single]
   refine WP.mono (sMul_ok hL hp Ff.scr (hm Ff) Ex Dy (by rw [fe]; exact le') (by rw [f1]; exact hri)) fun g ⟨kg, Ug, vg, _⟩ => ?_
   rw [h6] at kg
   have Fg := Ff.next kg (by decide) Ug (by simp [iW])
   apply WP.seq
-  simp only [consts, Code.inline]
+  simp only [consts, Code.inlineAll]
   refine WP.mono (setConst_ok Fg.scr (n := (kw A).length) (o := KB) (x := knum A) (by have := kw_len A; unfold KB; omega) (by cases A <;> decide +kernel))
     fun i ⟨i1, ki, Oi⟩ => ?_
   have hi : KOk base i.mem A := kok_of i1
@@ -1234,10 +1297,11 @@ include hV
 
 /-- The table of `P`, `3 P`, …, in affine coordinates and not in Montgomery's form. -/
 theorem vtab_ok (hO : PrimeOrder Cv) (hM3 : AM3 Cv) {P : Point Cv} (hP : onCurve Cv P = true) (hP0 : P ≠ .infinity) {inv : Prog isa}
+    (hinv : inv.inlineAll = inv.inline)
     (hI : InvSpecJ K Cv base size inv IW) {n : Nat} (h1 : 1 ≤ n) (hn15 : n ≤ 15) {ri : Nat} (hri : ri < Cv.p)
     (hri' : toM Cv.p (2 ^ (64 * K.M.n)) ri = toM Cv.p (2 ^ (64 * K.M.n)) 1 * toM Cv.p (2 ^ (64 * K.M.n)) 1) {s : State} (hs : Scr s base size)
     (hM : ModOkW K.M size Cv.p s.mem base) (hF : JacWinPt K Cv base s P) :
-    WP isa (vtab K n inv ri A).inline s fun t => Scr t base size ∧ ModOkW K.M size Cv.p t.mem base ∧ KeepRegs (powClob 6) s t ∧
+    WP isa (vtab K n inv ri A).inlineAll s fun t => Scr t base size ∧ ModOkW K.M size Cv.p t.mem base ∧ KeepRegs (powClob 6) s t ∧
       Unch base (jwW K ++ V) s.mem t.mem ∧ KOk base t.mem A ∧ ∀ m, 1 ≤ m → m ≤ n + 1 → EntA K base P t.mem m := by
   have hJ := hL.lay
   have h6 := hL.n6
@@ -1254,7 +1318,7 @@ theorem vtab_ok (hO : PrimeOrder Cv) (hM3 : AM3 Cv) {P : Point Cv} (hP : onCurve
   generalize hx : (Fin.ofNat p (wordsVal c.mem base K.R.x 6)) = x at J
   generalize hy : (Fin.ofNat p (wordsVal c.mem base (K.R.x + 48) 6)) = y at J
   have hcz := cz_ok hC hO hM3 (by decide +kernel) hP hP0 J
-  simp only [consts, Code.inline]
+  simp only [consts, Code.inlineAll]
   apply WP.seq
   refine WP.mono (setConst_ok sc (n := (kw A).length) (o := KB) (x := knum A) (by have := kw_len A; unfold KB; omega) (by cases A <;> decide +kernel))
     fun d ⟨d1, kd, Od⟩ => ?_
@@ -1286,7 +1350,7 @@ theorem vtab_ok (hO : PrimeOrder Cv) (hM3 : AM3 Cv) {P : Point Cv} (hP : onCurve
   have tv := hB.v
   have Ff := Fe'.next If.fr.keep ⟨fun _ h => h, by decide⟩ If.fr.unch (aW_x (by simp))
   have hkf := hke.unch If.fr.unch (k_xz (by simp; omega))
-  refine tinv_ok hL hp hC hI Ff.scr (hm Ff) If.ptr hkf If.st (hcz n hn15).z hri hri' (rest := .seq (tback K n A) (.block (Impl.Weierstrass.X86_64.copy 12 (K.ent 1 0) K.R.x)))
+  refine tinv_ok hL hp hC hI hinv Ff.scr (hm Ff) If.ptr hkf If.st (hcz n hn15).z hri hri' (rest := .seq (tback K n A) (.block (Impl.Weierstrass.X86_64.copy 12 (K.ent 1 0) K.R.x)))
     fun g Fg hkg hw => ?_
   have rt := hJ.tbl _ (List.mem_append_right _ Rx)
   have rt' := hJ.tbl _ (List.mem_append_right _ Ry)
@@ -1306,7 +1370,7 @@ theorem vtab_ok (hO : PrimeOrder Cv) (hM3 : AM3 Cv) {P : Point Cv} (hP : onCurve
     rcases List.mem_append.1 hw with hw | hw
     · exact aW_l (W := [(2240, 1056), (3296, 240), (K.R.z, 48), (K.D.y, 48), (K.E.x, 48), (K.M.tmp, 48)]) (by simp; omega) w hw
     · exact ⟨w, List.mem_append_right _ hw, Nat.le_refl _, Nat.le_refl _⟩
-  simp only [Code.inline]
+  simp only [Code.inlineAll]
   apply WP.seq
   refine WP.mono (tback_ok hB h1 hn15 Fg'.scr hkg (hm Fg') hC hcz hw hSg) fun h ⟨Fh, eh⟩ => ?_
   have Fh' := Fg'.next Fh.keep ⟨fun _ h => h, by decide⟩ Fh.unch (aW_x (by simp))
@@ -1384,14 +1448,14 @@ theorem fstX {m : Nat} [NeZero m] (x y : Fin m) : ∀ i < 7, outX (sq4 (outX (xy
 
 theorem first_ok {K : JacWinCfg} {base : Addr} {size : Nat} {V : List (Nat × Nat)} {P : Point Cv} {k : Nat} {s₀ s : State}
     (hL : VLay K size A) (hV : VV V A) (hkJ : k ≤ 2 * 32 ^ (K.J - 1)) (h : VFr K base size V P k s₀ s A) :
-    WP isa (first K A).inline s fun t => VInv K base size V P k s₀ (K.J - 1) t A := by
+    WP isa (first K A).inlineAll s fun t => VInv K base size V P k s₀ (K.J - 1) t A := by
   have hJ := hL.lay
   have hJ4 := hJ.J
   have hz := hL.sz
   have hn := h.scr.nowrap
-  have e0 : (first K A).inline = .seq (.block ((ptr ++ (zeroE A ++ (entry K.tbl ++
+  have e0 : (first K A).inlineAll = .seq (.block ((ptr ++ (zeroE A ++ (entry K.tbl ++
       [.mov32 .rax (.imm 1), .store (sc (la SE 3 0)) .rax]))) ++ (List.range 8).map fun i => A.lds 8 SLOTS i SE i))
-    (.seq (.block (sqC A)) (.block (set1 8 SLOTS A ++ ([.alu32 .xor .rax (.reg .rax), .store (sc (la SE 3 0)) .rax] ++
+    (.seq (sqP A) (.block (set1 8 SLOTS A ++ ([.alu32 .xor .rax (.reg .rax), .store (sc (la SE 3 0)) .rax] ++
       [.mov32 .rbx (.imm (BitVec.ofNat 32 (K.J - 1)))])))) := by
     cases A <;> rfl
   rw [e0]
@@ -1415,7 +1479,7 @@ theorem first_ok {K : JacWinCfg} {base : Addr} {size : Nat} {V : List (Nat × Na
   have f10 : f.gpr .r10 = base + BitVec.ofNat 64 3296 := by rw [vf.gpr]; exact e10
   -- its square
   apply WP.seq
-  refine WP.mono (prods.sqr_ok (Ff.ctx hL f10) (by cases A <;> decide) hf) fun g ⟨vg, hg⟩ => ?_
+  refine WP.mono (sqP_of _ _ (prods.sqr_ok (Ff.ctx hL f10) (by cases A <;> decide) hf)) fun g ⟨vg, hg⟩ => ?_
   have Fg := Ff.vs hL hV vg
   have g10 : g.gpr .r10 = base + BitVec.ofNat 64 3296 := by rw [vg.gpr]; exact f10
   rw [WP.block_append_iff]
@@ -1461,16 +1525,16 @@ def oW (K : JacWinCfg) (A : Vec := .ifma) : List (Nat × Nat) := [(K.R.x, 48), (
 theorem outR_core {K : JacWinCfg} {base : Addr} {size : Nat} (hL : VLay K size A) (hp : UnitMod Cv.p (2 ^ (64 * K.M.n))) {s : State} (hs : Scr s base size)
     (hM : ModOkW K.M size Cv.p s.mem base) (hk : KOk base s.mem A) (h10 : s.gpr .r10 = base + BitVec.ofNat 64 3296) {X Y Z : Fin p}
     (hX : Holds 0 8 s accT fun i => accX X Y Z (i + 4)) :
-    WP isa (outR K (2 * (2 ^ (64 * K.M.n) * 2 ^ (64 * K.M.n)) % Cv.p) A).inline s fun t => Fr base size (oW K A) s t ∧ ModOkW K.M size Cv.p t.mem base ∧
+    WP isa (outR K (2 * (2 ^ (64 * K.M.n) * 2 ^ (64 * K.M.n)) % Cv.p) A).inlineAll s fun t => Fr base size (oW K A) s t ∧ ModOkW K.M size Cv.p t.mem base ∧
       (∀ x ∈ [K.R.x, K.R.y, K.R.z], wordsVal t.mem base x K.M.n < Cv.p) ∧ tmv Cv K.M.n base t K.R.x = (4 * X : Fin p) ∧ tmv Cv K.M.n base t K.R.y = (8 * Y : Fin p) ∧
       tmv Cv K.M.n base t K.R.z = (2 * Z : Fin p) := by
   have hJ := hL.lay
   have hz := hL.sz
   have hn := hs.nowrap
-  have e0 : (outR K (2 * (2 ^ (64 * K.M.n) * 2 ^ (64 * K.M.n)) % Cv.p) A).inline = .seq (.block (out1 8 SLOTS A ++ (carE A ++ save Impl.Fe48.X86_64.ST A) ++ ([.vop .vzeroupper] ++ (pack K.M 0 K.R.x ++ (pack K.M 1 K.R.y ++
+  have e0 : (outR K (2 * (2 ^ (64 * K.M.n) * 2 ^ (64 * K.M.n)) % Cv.p) A).inlineAll = .seq (.block (out1 8 SLOTS A ++ (carE A ++ save Impl.Fe48.X86_64.ST A) ++ ([.vop .vzeroupper] ++ (pack K.M 0 K.R.x ++ (pack K.M 1 K.R.y ++
       (pack K.M 2 K.R.z ++ setConst K.M.n K.D.y (2 * (2 ^ (64 * K.M.n) * 2 ^ (64 * K.M.n)) % Cv.p)))))))
-      (fprogB K.M [.mul K.R.x K.R.x K.D.y, .mul K.R.y K.R.y K.D.y, .mul K.R.z K.R.z K.D.y]).inline := by
-    simp only [outR, Code.inline, List.append_assoc]
+      (fprogB K.M [.mul K.R.x K.R.x K.D.y, .mul K.R.y K.R.y K.D.y, .mul K.R.z K.R.z K.D.y]).inlineAll := by
+    simp only [outR, Code.inlineAll, List.append_assoc]
   have h6 := hL.n6
   have Rx : K.R.x ∈ jwOther K := by jw_mem
   have Ry : K.R.y ∈ jwOther K := by jw_mem
@@ -1565,7 +1629,7 @@ theorem outR_core {K : JacWinCfg} {base : Addr} {size : Nat} (hL : VLay K size A
     rw [hx, hy, toM_in hp]
     exact congrArg (fun z : Fin p => 2 * z) (ofNat_mod n)
   have mc : (∀ r ∈ Mont.X86_64.clob K.M.n, r ∈ powClob 6) ∧ .rdi ∉ Mont.X86_64.clob K.M.n := by rw [h6]; decide
-  rw [fprogB_cons_iff]
+  rw [fprogB_inlineAll, fprogB_cons_iff]
   refine WP.mono (sMul_ok hL hp Ff.scr (hm Ff) (other_mem Rx) (other_mem Dy) (by rw [fx]; exact pl _) (by rw [f1]; exact h2lt)) fun g ⟨kg, Ug, vg, lg⟩ => ?_
   have Fg := Ff.next kg mc Ug (w1 (by simp))
   rw [fprogB_cons_iff]
@@ -1592,7 +1656,7 @@ theorem outR_core {K : JacWinCfg} {base : Addr} {size : Nat} (hL : VLay K size A
 theorem outR_ok {K : JacWinCfg} {base : Addr} {size : Nat} {V : List (Nat × Nat)} {P : Point Cv} {k : Nat} {s₀ s : State}
     (hL : VLay K size A) (hV : VV V A) (hp : UnitMod Cv.p (2 ^ (64 * K.M.n))) (hC : Law Cv) (h2 : (2 : Fe Cv) ≠ 0)
     (h : VInv K base size V P k s₀ 0 s A) :
-    WP isa (outR K (2 * (2 ^ (64 * K.M.n) * 2 ^ (64 * K.M.n)) % Cv.p) A).inline s fun t => Scr t base size ∧ ModOkW K.M size Cv.p t.mem base ∧ KeepRegs (powClob 6) s₀ t ∧
+    WP isa (outR K (2 * (2 ^ (64 * K.M.n) * 2 ^ (64 * K.M.n)) % Cv.p) A).inlineAll s fun t => Scr t base size ∧ ModOkW K.M size Cv.p t.mem base ∧ KeepRegs (powClob 6) s₀ t ∧
       Unch base (jwW K ++ V) s₀.mem t.mem ∧ wordsVal t.mem base K.zero K.M.n = 0 ∧ (∀ x ∈ [K.R.x, K.R.y, K.R.z], wordsVal t.mem base x K.M.n < Cv.p) ∧
       (KIn k → InvJ Cv (tmv Cv K.M.n base t K.R.x) (tmv Cv K.M.n base t K.R.y) (tmv Cv K.M.n base t K.R.z) (mul k P)) := by
   obtain ⟨X, Y, Z, hX, hQ⟩ := h.acc
@@ -1620,9 +1684,11 @@ theorem vwindow_ok {K : JacWinCfg} {size : Nat} {V IW : List (Nat × Nat)} (hL :
     (hC : Law Cv) (hM3 : AM3 Cv) (hO : PrimeOrder Cv)
     (h2 : (2 : Fe Cv) ≠ 0) (hpn : Cv.p < 2 ^ (64 * K.M.n)) (hone_lt : K.one < Cv.p) (hone : toM Cv.p (2 ^ (64 * K.M.n)) K.one = 1)
     {inv : Prog isa} {ri : Nat} (hri : ri < Cv.p) (hri' : toM Cv.p (2 ^ (64 * K.M.n)) ri = toM Cv.p (2 ^ (64 * K.M.n)) 1 * toM Cv.p (2 ^ (64 * K.M.n)) 1)
-    {P : Point Cv} (hP : onCurve Cv P = true) {k : Nat} (hkJ : k ≤ 2 * 32 ^ (K.J - 1)) {base : Addr} (hI : InvSpecJ K Cv base size inv IW) {s : State}
+    {P : Point Cv} (hP : onCurve Cv P = true) {k : Nat} (hkJ : k ≤ 2 * 32 ^ (K.J - 1)) {base : Addr} (hI : InvSpecJ K Cv base size inv IW)
+    (hinv : inv.inlineAll = inv.inline) (hcold : (coldB K.coldFn K.M K.tc.outOps).inlineAll = (coldB K.coldFn K.M K.tc.outOps).inline)
+    {s : State}
     (hs : Scr s base size) (hM : ModOkW K.M size Cv.p s.mem base) (hF : JacWinFixedO K Cv base s P k) :
-    WP isa (vwindow K inv (2 * (2 ^ (64 * K.M.n) * 2 ^ (64 * K.M.n)) % Cv.p) ri A).inline s fun s' => KeepRegs (powClob K.M.n) s s' ∧
+    WP isa (vwindow K inv (2 * (2 ^ (64 * K.M.n) * 2 ^ (64 * K.M.n)) % Cv.p) ri A).inlineAll s fun s' => KeepRegs (powClob K.M.n) s s' ∧
       Unch base (jwW K ++ V) s.mem s'.mem ∧ ModOkW K.M size Cv.p s'.mem base ∧
       (∀ x ∈ [K.R.x, K.R.y, K.R.z], wordsVal s'.mem base x K.M.n < Cv.p) ∧
       (KIn k → Rep Cv (tmv Cv K.M.n base s' K.R.x) (tmv Cv K.M.n base s' K.R.y) (tmv Cv K.M.n base s' K.R.z) (mul k P)) := by
@@ -1632,8 +1698,8 @@ theorem vwindow_ok {K : JacWinCfg} {size : Nat} {V IW : List (Nat × Nat)} (hL :
   have hJ4 := hJ.J
   have hP0 := hF.ne_infinity hC
   rw [vwindow]
-  simp only [Code.inline]
-  refine WP.seq (WP.mono (vtab_ok hL hV hp hC hO hM3 hP hP0 hI (n := 15) (by decide) (by decide) hri hri' hs hM hF.toJacWinPt)
+  simp only [Code.inlineAll]
+  refine WP.seq (WP.mono (vtab_ok hL hV hp hC hO hM3 hP hP0 hinv hI (n := 15) (by decide) (by decide) hri hri' hs hM hF.toJacWinPt)
     fun b ⟨sb, Mb, kb, Ub, kkb, Tb⟩ => ?_)
   have Fb : JacWinFixedO K Cv base b P k := fixedO_unch hJ hF Ub hn (fun x hx w hw => by
       rcases List.mem_append.1 hw with h | h
@@ -1652,6 +1718,7 @@ theorem vwindow_ok {K : JacWinCfg} {size : Nat} {V IW : List (Nat × Nat)} (hL :
     (Inv := fun j t => VInv K base size V P k s j t A) (n := K.J - 1)
     (fun j t h1 hj hi => vstep_ok hL hV.v hC hM3 hO h2 hP hP0 (Nat.lt_trans hone_lt hpn) h1 (by omega) hi) (fun _ h => h) (by omega) hc) fun d hd => ?_)
   refine WP.seq (WP.mono (outR_ok hL hV.v hp hC h2 hd) fun e ⟨se, Me, ke, Ue, ez, el, eI⟩ => ?_)
+  rw [hcold]
   refine WP.mono (joutO_ok hJ hp hC hpn hone_lt hone (JFrame.refl se Me) ez el) fun t ⟨Ft, tl, tR⟩ => ?_
   refine ⟨by rw [h6]; have := Ft.keep; rw [h6] at this; exact ke.trans this, (Ue.trans Ft.unch).mono fun w hw => ?_, Ft.mod, tl, fun hk => tR _ (eI hk)⟩
   simp only [List.mem_append] at hw ⊢

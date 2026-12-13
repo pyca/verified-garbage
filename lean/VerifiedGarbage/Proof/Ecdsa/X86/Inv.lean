@@ -144,18 +144,21 @@ theorem powW_pwW {P : PowCfg} (h : powWx P c.wk = slW c [ACC, PT, TMP] ++ wkW c)
   · exact ⟨w, List.mem_append_right _ (List.mem_cons_of_mem _ hw), Nat.le_refl _, Nat.le_refl _⟩
 
 /-- The original inversion body uses only the final multiplication's call frame. -/
-theorem inv_stackUse (P : InvCfg) : stackUse P.inv = 20 := by
+theorem inv_stackUse {P : InvCfg} (hF : Mont.FnOk P.F) : stackUse P.inv = 20 + Mont.mulDepth P.F := by
   simp only [InvCfg.inv, InvCfg.batch, Inv.wordSteps, InvCfg.finish, Mont.mulCall,
-    Mont.callOp, stackUse, Mont.mulFn_stackUse]
-  rfl
+    Mont.callOp, stackUse, Mont.stackUse_mulFn hF]
+  rw [show frameBytes (Instr.push [Reg.eax, Reg.ecx, Reg.edx, Reg.edi]) = 16 from rfl]
+  simp only [Nat.zero_max, Nat.max_zero, Nat.add_assoc]
+  exact Nat.add_comm _ _
 
 /-- Share an inversion without changing its arithmetic contract or the caller's stack budget. -/
 theorem invCall_ok {p : Nat} [NeZero p] (sound : InvSound p) {P : InvCfg} {name : String}
     (L : InvLay P size) (hp : 2 < p) (hR : UnitMod p (2 ^ 256))
-    {base : Addr} {s : State} (hs : Scr s base size)
-    (hst : ∀ r ∈ s.wr, Region.Disjoint (below (s.gpr .esp) 24) r)
-    (hsp24 : 24 ≤ (s.gpr .esp).toNat) (hsp : NoSp P.inv)
-    (hM : ModOkW P.M size p s.mem base) (hB : val32 s.mem base P.base 8 < p) (ok : InvOk P p) :
+    {base : Addr} {s : State} {dd e : Nat} (hs : Scr s base size dd)
+    (hst : ∀ r ∈ s.wr, Region.Disjoint (below (s.gpr .esp) (24 + e)) r)
+    (hsp24 : 24 + e ≤ (s.gpr .esp).toNat) (hsp : NoSp P.inv)
+    (hM : ModOkW P.M size p s.mem base) (hB : val32 s.mem base P.base 8 < p) (ok : InvOk P p)
+    (hd : Mont.mulDepth P.F ≤ e) :
     WP isa (.call name P.inv) s fun z => Keeps powClob s z ∧
       Unch base (invW P) s.mem z.mem ∧ val32 z.mem base P.out 8 < p ∧
       toM p (2 ^ 256) (val32 z.mem base P.out 8) =
@@ -172,8 +175,8 @@ theorem invCall_ok {p : Nat} [NeZero p] (sound : InvSound p) {P : InvCfg} {name 
       rw [List.mem_singleton.mp hw]; exact Or.inl (by have := L.base_bound; omega_using [this]))
       (by have := L.base_bound; omega_using [this, hn])
   rw [← e] at hB
-  refine WP.callWs hs hst hsp24 ⟨hsp, by rw [inv_stackUse]⟩
-    (WP.mono (sound L hp hR hs' hM' hB ok) fun u ⟨K, U, lt, v⟩ => ?_)
+  refine WP.callWs hs hst hsp24 ⟨hsp, by rw [inv_stackUse ok.fn]; omega_arith⟩
+    (WP.mono (sound L hp hR (hs'.mono hd) hM' hB ok) fun u ⟨K, U, lt, v⟩ => ?_)
   refine ⟨K.mono (by decide), ?_, lt, ?_⟩
   · rw [RegUpd.mem_setReg]
     refine Unch.cover (U₀.trans U) fun w hw => ?_
@@ -183,9 +186,9 @@ theorem invCall_ok {p : Nat} [NeZero p] (sound : InvSound p) {P : InvCfg} {name 
     · exact ⟨w, hw, Nat.le_refl _, Nat.le_refl _⟩
   · simpa only [RegUpd.mem_setReg, e] using v
 
-theorem pPow_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base size)
-    (hst : ∀ r ∈ s.wr, Region.Disjoint (below (s.gpr .esp) 24) r)
-    (hsp24 : 24 ≤ (s.gpr .esp).toNat) (hsp : NoSp c.pPow)
+theorem pPow_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base size c.dep)
+    (hst : ∀ r ∈ s.wr, Region.Disjoint (below (s.gpr .esp) (24 + c.dep)) r)
+    (hsp24 : 24 + c.dep ≤ (s.gpr .esp).toNat) (hsp : NoSp c.pPow)
     (hM : ModOkW c.MP' size c.C.p s.mem base) (hB : wordsVal s.mem base (c.sl RZ) c.n < c.C.p)
     (hO : wordsVal s.mem base (c.sl ONEP) c.n = 2 ^ (64 * c.n) % c.C.p)
     (hbits : ∀ t < 64 * c.n, s.mem (off base (bitsAt c.n 1 + t)) = if (c.C.p - 2).testBit t then 1 else 0)
@@ -206,16 +209,16 @@ theorem pPow_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base size)
         intro i hi
         apply hsp i
         rw [Cfg.pPow, ite_eq_left hfast]
-        exact hi) hM (by simpa only [h4, wordsVal_eq_val32, InvCfg.ofMod] using hB) ok
+        exact hi) hM (by simpa only [h4, wordsVal_eq_val32, InvCfg.ofMod] using hB) ok (Nat.le_refl _)
     refine WP.mono H fun z ⟨K, U, lt, v⟩ => ⟨K.mono (by decide), Unch.cover U (invW_pwW h4 rfl), ?_, ?_⟩
     · simpa only [h4, wordsVal_eq_val32, InvCfg.ofMod] using lt
     · simpa only [h4, wordsVal_eq_val32, InvCfg.ofMod] using v
   · exact WP.mono (powField_ok (P := c.powP) (powLayP hc) (powWkP hc) hR hs hM hB hO hbits he)
       fun z ⟨K, U, lt, v⟩ => ⟨K.mono (by decide), Unch.cover U (powW_pwW (powWxP_eq c)), lt, v⟩
 
-theorem nPow_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base size)
-    (hst : ∀ r ∈ s.wr, Region.Disjoint (below (s.gpr .esp) 24) r)
-    (hsp24 : 24 ≤ (s.gpr .esp).toNat) (hsp : NoSp c.nPow)
+theorem nPow_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base size c.dep)
+    (hst : ∀ r ∈ s.wr, Region.Disjoint (below (s.gpr .esp) (24 + c.dep)) r)
+    (hsp24 : 24 + c.dep ≤ (s.gpr .esp).toNat) (hsp : NoSp c.nPow)
     (hM : ModOkW c.MN' size c.C.n s.mem base) (hB : wordsVal s.mem base (c.sl KM) c.n < c.C.n)
     (hO : wordsVal s.mem base (c.sl ONEN) c.n = 2 ^ (64 * c.n) % c.C.n)
     (hbits : ∀ t < 64 * c.n, s.mem (off base (bitsAt c.n 2 + t)) = if (c.C.n - 2).testBit t then 1 else 0)
@@ -236,11 +239,11 @@ theorem nPow_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base size)
         intro i hi
         apply hsp i
         rw [Cfg.nPow, ite_eq_left hfast]
-        exact hi) hM (by simpa only [h4, wordsVal_eq_val32, InvCfg.ofMod] using hB) ok
+        exact hi) hM (by simpa only [h4, wordsVal_eq_val32, InvCfg.ofMod] using hB) ok hc.depN
     refine WP.mono H fun z ⟨K, U, lt, v⟩ => ⟨K.mono (by decide), Unch.cover U (invW_pwW h4 rfl), ?_, ?_⟩
     · simpa only [h4, wordsVal_eq_val32, InvCfg.ofMod] using lt
     · simpa only [h4, wordsVal_eq_val32, InvCfg.ofMod] using v
-  · exact WP.mono (powScalar_ok (P := c.powN) (powLayN hc) (powWkN hc) hR hs hM hB hO hbits he)
+  · exact WP.mono (powScalar_ok (P := c.powN) (powLayN hc) (powWkN hc) hR (hs.mono hc.depN) hM hB hO hbits he)
       fun z ⟨K, U, lt, v⟩ => ⟨K.mono (by decide), Unch.cover U (powW_pwW (powWxN_eq c)), lt, v⟩
 
 end VG.Proof.Ecdsa.X86

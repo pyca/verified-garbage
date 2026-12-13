@@ -291,7 +291,7 @@ theorem hornerStride_ok {v : Nat → Nat} (hv : ∀ i, v i ≤ 1) (st : Nat) :
       simp only [RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, hr'.1, hr'.2, ite_false]
       exact k₁.1 r (by simpa using hr')
 
-private theorem hidx_fact : ∀ w < 8, ∀ l < 2 ^ w, ∀ b < 2,
+theorem hidx_fact : ∀ w < 8, ∀ l < 2 ^ w, ∀ b < 2,
     (BitVec.ofNat 64 l ^^^ ((BitVec.ofNat 64 b - (1 : BitVec 32).signExtend 64) &&&
         (BitVec.ofNat 32 (2 ^ w - 1)).signExtend 64)) + (1 : BitVec 32).signExtend 64 =
       BitVec.ofNat 64 ((if b = 1 then l else 2 ^ w - 1 - l) + 1) := by
@@ -451,6 +451,19 @@ structure HValsR (K : TCombCfg) (C : Curve) (P : Point C) (nc st : Nat) (tbl : L
 theorem HVals.toR {K : TCombCfg} {C : Curve} {P : Point C} {nc st : Nat} {tbl : List (List (Nat × Nat))}
     (h : HVals K C P nc st tbl) : HValsR K C P nc st tbl := ⟨hRows_of_hamb h.hamb, h.unit, h.one_lt, h.one⟩
 
+private theorem rsi_not_clobE (n : Nat) : Reg.rsi ∉ clob n := by
+  intro h
+  rcases List.mem_append.mp h with h | h
+  swap
+  · split at h <;> simp at h
+  simp only [List.mem_cons] at h
+  rcases h with h | h | h | h | h
+  · exact absurd h (by decide)
+  · exact absurd h (by decide)
+  · exact absurd h (by decide)
+  · exact absurd h (by decide)
+  · exact absurd (List.mem_of_mem_take h) (by decide)
+
 /-- The entry of comb `c` (`rbx = c`) in round `i`, selected and negated for a clear top tooth,
 by any code `dig` for its digit and `sgn` for its sign that does what `hdigit` and `hsignMask` do
 (for the round's offset read from where the entry's slots are not). -/
@@ -469,7 +482,7 @@ theorem hentrySel_okG {K : TCombCfg} {C : Curve} {base : Addr} {size B B' nc st 
     (hsgn : ∀ {t : State}, Scr t base size → t.gpr .rbx = BitVec.ofNat 64 x →
       (∀ q < K.w * K.J, t.mem (off base (K.bits + q)) = if B'.testBit q then 1 else 0) →
       Unch base [(K.E.x, 8 * K.M.n), (K.E.y, 8 * K.M.n), (K.E.z, 8 * K.M.n), (K.neg, 8 * K.M.n),
-        (K.M.tmp, 8 * K.M.n)] s.mem t.mem →
+        (K.M.tmp, 8 * K.M.n)] s.mem t.mem → t.gpr .rsi = s.gpr .rsi →
       WP isa (.block sgn) t fun t' => t'.gpr .rcx = bmask (!hTop B K.w st c i) ∧ Keeps [.rax, .rcx, .rdx] t t') :
     WP isa (.block dig) s fun s₁ => WP isa sel s₁ fun s₂ =>
       WP isa (.block (VG.Impl.Mont.X86_64.sub K.M K.neg K.zero K.E.y ++ sgn ++
@@ -579,7 +592,8 @@ theorem hentrySel_okG {K : TCombCfg} {C : Curve} {base : Addr} {size B B' nc st 
   rw [WP.block_append_iff]
   refine WP.mono (hsgn hs₃ hx₃ hbits₃ ((U₂.trans U₃).mono fun w hw => by
       simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hw ⊢
-      rcases hw with (h | h | h) | h | h <;> simp [h])) fun s₄ ⟨x₄, k₄⟩ => ?_
+      rcases hw with (h | h | h) | h | h <;> simp [h])
+      (by rw [k₃.gpr _ (rsi_not_clobE _), k₂.gpr _ (by decide), k₁.1 _ (by decide)])) fun s₄ ⟨x₄, k₄⟩ => ?_
   obtain hs₄ := hs₃.of_keeps k₄ (by decide)
   refine WP.mono (sel_ok (!hTop B K.w st c i) K.M.n hs₄ x₄ (o := K.E.y)
     (a := K.E.y) (b := K.neg) hEy hEy hneg (Or.inl (Nat.le_refl _))
@@ -689,7 +703,7 @@ theorem hentrySel_okR {K : TCombCfg} {C : Curve} {base : Addr} {size B nc st i c
     rw [hJ, ← Nat.mul_assoc]; exact this
   exact hentrySel_okG (B' := B) hL hC hV hpn hs hM hi hc hx hbits hz hT hTM hsel.x
     (hdigit_ok K hs (B := B) (c := c) (N := K.w * K.J) hw.1 hw.2 hws hi hwi (by omega_using [hzw, hbits']) hx hbits)
-    fun ht hxt hbt _ => hsignMask_ok K ht (B := B) (c := c) (N := K.w * K.J) hw.1 hws hi hwi
+    fun ht hxt hbt _ _ => hsignMask_ok K ht (B := B) (c := c) (N := K.w * K.J) hw.1 hws hi hwi
       (by omega_using [hzw, hbits']) hxt hbt
 
 /-- `hentrySel_okR` for the selection by a loop (`selectL`). -/

@@ -9,6 +9,7 @@ public import VerifiedGarbage.Proof.Weierstrass.Unch
 public import VerifiedGarbage.Proof.Weierstrass.X86_64.WinJacOddState
 public import VerifiedGarbage.Proof.Weierstrass.X86_64.WinJacOddWin
 public import VerifiedGarbage.Proof.Weierstrass.X86_64.WinJacA
+public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
 import VerifiedGarbage.Proof.Framework.PowLit
 import VerifiedGarbage.Proof.Mont.WordsCanonical
 import VerifiedGarbage.Proof.Framework.X86_64.Exec
@@ -121,11 +122,26 @@ theorem pts : PtOk (par A) (par0 A) p 8 (pz A) 102 base (sqC A) (mlC A) A where
 
 theorem load_chk : linChk (par A) 8 accS loadO (load 8 base) = some () := pts.load.ok.1
 
+/-- The products' code as they run, with any calls of theirs inlined: `sqC` and `mlC` (`sqP_of`, `mlP_of`). -/
+def sqP (A : Vec := .ifma) : Prog isa := (sqr4 A).inlineAll
+def mlP (A : Vec := .ifma) : Prog isa := (mul4 A).inlineAll
+
+theorem sqP_of (s : State) (Q : State → Prop) (h : WP isa (.block (sqC A)) s Q) : WP isa (sqP A) s Q := by
+  cases A
+  · exact h
+  · exact h
+
+theorem mlP_of (s : State) (Q : State → Prop) (h : WP isa (.block (mlC A)) s Q) : WP isa (mlP A) s Q := by
+  cases A
+  · exact h
+  · show WP isa (.seq (.block Avx2.mulSplit) (.block Avx2.mulTiles)) s Q
+    exact WP.seq ((WP.block_append_iff).1 h)
+
 /-- A doubling, with its products in place. -/
-def dblC (A : Vec := .ifma) : Prog isa := seqC (sqC A) (mlC A) (dblB 8 102 base A)
+def dblC (A : Vec := .ifma) : Prog isa := seqCP (sqP A) (mlP A) (dblB 8 102 base A)
 
 /-- An addition, with its products in place. -/
-def addC (A : Vec := .ifma) : Prog isa := seqC (sqC A) (mlC A) (addB 8 102 base A)
+def addC (A : Vec := .ifma) : Prog isa := seqCP (sqP A) (mlP A) (addB 8 102 base A)
 
 theorem cst4 : 4 ≤ (par A).cst.length := by cases A <;> decide
 
@@ -133,13 +149,13 @@ theorem dbl_ok {s₀ : State} (hc : Ctx (par A) s₀) {X Y Z : Fin p} (hH : Hold
     (h1 : X' = 6 * (X * X - Z * Z * (Z * Z)) * (6 * (X * X - Z * Z * (Z * Z))) - 32 * X * Y * Y)
     (h2 : Y' = 6 * (X * X - Z * Z * (Z * Z)) * (16 * X * Y * Y - X') - 64 * Y * Y * Y * Y) (h3 : Z' = 4 * Y * Z) :
     WP isa (dblC A) s₀ fun s => Vs (par A) s₀ s ∧ Holds 0 8 s accK (accX X' Y' Z') :=
-  WP.mono (pts.dbl_ok hc hH h1 h2 h3) fun _ ⟨v, _, h⟩ => ⟨v, h⟩
+  WP.mono (seqCP_of sqP_of mlP_of _ _ _ (pts.dbl_ok hc hH h1 h2 h3)) fun _ ⟨v, _, h⟩ => ⟨v, h⟩
 
 theorem add_ok {s₀ : State} (hc : Ctx (par A) s₀) {X Y Z x y : Fin p} (hH : Holds 0 8 s₀ entK (addX X Y Z x y)) {X' Y' Z' h r : Fin p}
     (hh : h = x * (Z * Z) - X) (hr : r = 2 * (y * Z * (Z * Z)) - 2 * Y)
     (h1 : X' = r * r - 4 * h * h * h - 8 * X * h * h) (h2 : Y' = r * (4 * X * h * h - X') - 8 * Y * h * h * h) (h3 : Z' = 2 * Z * h) :
     WP isa (addC A) s₀ fun s => Vs (par A) s₀ s ∧ Holds 0 8 s accK (accX X' Y' Z') :=
-  WP.mono (pts.add_ok hc hH hh hr h1 h2 h3) fun _ ⟨v, _, h⟩ => ⟨v, h⟩
+  WP.mono (seqCP_of sqP_of mlP_of _ _ _ (pts.add_ok hc hH hh hr h1 h2 h3)) fun _ ⟨v, _, h⟩ => ⟨v, h⟩
 
 end VG.Proof.Fe48.X86_64.P384
 
@@ -775,11 +791,11 @@ structure VInv (K : JacWinCfg) (base : Addr) (size : Nat) (V : List (Nat × Nat)
 theorem vstep_ok (hL : VLay K size A) (hV : VV V A) (hC : Law Cv) (ha : AM3 Cv) (hO : PrimeOrder Cv) (h2 : (2 : Fe Cv) ≠ 0)
     (hP : onCurve Cv P = true) (hP0 : P ≠ .infinity) (hone : K.one < 2 ^ (64 * K.M.n)) {j : Nat} (hj1 : 1 ≤ j) (hjJ : j < K.J)
     {s : State} (h : VInv K base size V P k s₀ j s A) :
-    WP isa (step K A).inline s fun t => VInv K base size V P k s₀ (j - 1) t A ∧ t.zf = some (decide (j - 1 = 0)) := by
+    WP isa (step K A).inlineAll s fun t => VInv K base size V P k s₀ (j - 1) t A ∧ t.zf = some (decide (j - 1 = 0)) := by
   obtain ⟨X, Y, Z, hX, hQ⟩ := h.acc
   have hJ := hL.lay
   have hz := hL.sz
-  have e0 : (step K A).inline = .seq (.block ([.alu .sub .rbx (.imm 1)] ++ K.digitO ++ K.selectA)) (.seq (.block K.tc.negY)
+  have e0 : (step K A).inlineAll = .seq (.block ([.alu .sub .rbx (.imm 1)] ++ K.digitO ++ K.selectA)) (.seq (.block K.tc.negY)
     (.seq (.block (entry K.E.x ++ ptr ++ load 8 SLOTS ++ [.mov32 .r11 (.imm 5)])) (.seq (.loop (.seq (dblC A) (.block [.alu .sub .r11 (.imm 1)])) .ne)
       (.seq (addC A) (.block [.alu .test .rbx (.reg .rbx)]))))) := by cases A <;> rfl
   rw [e0, WP.seq_iff]

@@ -74,7 +74,7 @@ theorem Verified.scrubU {c : Prog isa} {v : VecLevel} {xs : List XReg} {ps gs : 
       ∀ n ∈ UpperLock.inames c, s₁.syms n = s₂.syms n) :
     Verified target (Impl.Scrub.X86_64.scrubWith v (sig.retBits A.ptrBits) xs ps gs ks cs c)
         (sig.contract A pre post wa stack leak) ∧
-      NoResidue (Impl.Scrub.X86_64.scrubWith v (sig.retBits A.ptrBits) xs ps gs ks cs c)
+      NoResidueBut (Impl.Scrub.X86_64.kRegsOf c) (Impl.Scrub.X86_64.scrubWith v (sig.retBits A.ptrBits) xs ps gs ks cs c)
         (sig.contract A pre post wa stack leak) (sig.retBits A.ptrBits) := by
   have hnps : ∀ r, r ∉ scratchRegs → r ∉ ps := fun r h h' => h (ht.psOk r h')
   have hngs : ∀ r, r ∉ scratchRegs → r ∉ gs := fun r h h' => h (ht.gsOk r h')
@@ -165,7 +165,7 @@ theorem Verified.scrubU {c : Prog isa} {v : VecLevel} {xs : List XReg} {ps gs : 
     obtain ⟨ha₁, -, -, -⟩ := run s₁ _ _ h₁ a₁
     obtain ⟨ha₂, -, -, -⟩ := run s₂ _ _ h₂ a₂
     have ho' := ho
-    obtain ⟨hrd, hwr, hg, -, -, -, -, -, hxm, hy, hz, hyH, hzH, hmx, hm⟩ := ho
+    obtain ⟨hrd, hwr, hg, -, -, -, -, -, hxm, hy, hz, hyH, hzH, hmx, hk', hm⟩ := ho
     have hsp' : s₁.gpr .rsp = s₂.gpr .rsp := hg .rsp (by decide)
     have rw₁ := Exec.rdwr a₁
     have rw₂ := Exec.rdwr a₂
@@ -185,7 +185,10 @@ theorem Verified.scrubU {c : Prog isa} {v : VecLevel} {xs : List XReg} {ps gs : 
     have cs_ : ∀ r : Reg, r ∉ scratchRegs → r ≠ .rax → r ∈ calleeSaved := by intro r; cases r <;> decide
     have upper : ∀ x, ¬ (v ≠ .sse ∧ x ∈ xs) → u₁.ymmHi x = u₂.ymmHi x ∧ u₁.zmmHi x = u₂.zmmHi x :=
       hup _ _ _ _ _ _ h₁ h₂ hp ho' a₁ a₂
-    refine ⟨⟨?_, ?_, fun r hr => ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, fun x hx => ?_⟩, finState_flags⟩
+    refine ⟨⟨?_, ?_, fun r hr => ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, fun x hx => ?_⟩,
+      fun q hq => ?_, finState_flags⟩
+    rotate_right
+    · rw [finState_kreg, finState_kreg, Exec.kregKeepOf hq a₁, Exec.kregKeepOf hq a₂, hk']
     · rw [finState_other.2.1, finState_other.2.1, rw₁.1, rw₂.1, hrd]
     · rw [finState_other.2.2.1, finState_other.2.2.1, rw₁.2, rw₂.2, hwr]
     · by_cases hs : r ∈ scratchRegs
@@ -280,7 +283,7 @@ theorem upperOk_lock {A : Abi isa} {sig : Sig} {pre : Curry (sig.words A.ptrBits
     (hup : UpperLock.up c true = true) : UpperOk .sse xs c (sig.contract A pre post wa stack leak) := by
   intro s₁ s₂ t₁ t₂ u₁ u₂ h₁ h₂ hp ho a₁ a₂ x _
   have ht := hct s₁ s₂ t₁ t₂ u₁ u₂ h₁ h₂ hp a₁ a₂
-  obtain ⟨-, -, -, -, -, -, -, -, -, hy, hz, -, -, -, -⟩ := ho
+  obtain ⟨-, -, -, -, -, -, -, -, -, hy, hz, -, -, -, -, -⟩ := ho
   have hu := (UpperLock.lock a₁ a₂ (r₁ := []) (r₂ := []) (by rw [ht]) (hsy _ _ (contract_pub hp))).2 true hup
     fun _ => ⟨hy, hz⟩
   exact ⟨congrFun hu.1 x, congrFun hu.2 x⟩

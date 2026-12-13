@@ -27,22 +27,27 @@ open VG VG.X86 VG.Impl.Mont.X86 VG.Impl.Mont VG.Impl.Weierstrass.X86 VG.Proof.Mo
 
 /-- The `z` bytes below `sp` (`z ≥ 20`), apart from the `size` bytes at
 `base`, as `Scr` has them. -/
-theorem stkOk_of {sp : BitVec 32} {base : Addr} {size z : Nat} (hz : 20 ≤ z) (hsp : z ≤ sp.toNat)
+theorem stkOkD_of {sp : BitVec 32} {base : Addr} {size z d : Nat} (hz : d ≤ z) (h20 : 20 ≤ z) (hsp : z ≤ sp.toNat)
     (hn : base.toNat + size ≤ 2 ^ 32) (hs : 0 < size)
-    (hd : Region.Disjoint ⟨sp.setWidth 64 - BitVec.ofNat 64 z, z⟩ ⟨base, size⟩) : StkOk sp base size := by
+    (hd : Region.Disjoint ⟨sp.setWidth 64 - BitVec.ofNat 64 z, z⟩ ⟨base, size⟩) : StkOkD d sp base size := by
   refine ⟨by omega_using [hz, hsp], ?_⟩
   by_contra h
   simp only [not_or, Nat.not_le] at h
   have hb := sp.isLt
   by_cases hc : base.toNat + z ≤ sp.toNat
   · refine hd (sp.setWidth 64 - BitVec.ofNat 64 z) ?_ ?_
-    · simp only [Region.Contains, BitVec.sub_self, BitVec.toNat_zero]; omega_using [hz]
+    · simp only [Region.Contains, BitVec.sub_self, BitVec.toNat_zero]; omega_using [h20]
     · simp only [Region.Contains]
       bv_omega
   · refine hd base ?_ ?_
     · simp only [Region.Contains]
       bv_omega
     · simp only [Region.Contains, BitVec.sub_self, BitVec.toNat_zero]; omega_using [hs]
+
+theorem stkOk_of {sp : BitVec 32} {base : Addr} {size z : Nat} (hz : 20 ≤ z) (hsp : z ≤ sp.toNat)
+    (hn : base.toNat + size ≤ 2 ^ 32) (hs : 0 < size)
+    (hd : Region.Disjoint ⟨sp.setWidth 64 - BitVec.ofNat 64 z, z⟩ ⟨base, size⟩) : StkOk sp base size :=
+  stkOkD_of hz hz hsp hn hs hd
 
 /-- The functions of `F` compute modulo `m` on numbers of `M.n` words, in a
 working space of 8192 bytes, with their own working space at `wk`. -/
@@ -67,8 +72,8 @@ structure CKeep (M : Mod) (base : Addr) (wk o : Nat) (s s' : State) : Prop where
   wr : s'.wr = s.wr
   mem : Outs base [(o, 8 * M.n), (M.tmp, 8 * M.n), (wk, 64 * M.n), Mont.outW] s.mem s'.mem
 
-theorem CKeep.scr {M : Mod} {base : Addr} {wk o size : Nat} {s s' : State}
-    (h : CKeep M base wk o s s') (hs : Scr s base size) : Scr s' base size :=
+theorem CKeep.scr {M : Mod} {base : Addr} {wk o size d : Nat} {s s' : State}
+    (h : CKeep M base wk o s s') (hs : Scr s base size d) : Scr s' base size d :=
   hs.of_eq (h.gpr _ (by decide)) (h.gpr _ (by decide)) h.wr
 
 theorem CKeep.unch {M : Mod} {base : Addr} {wk o : Nat} {s s' : State} (h : CKeep M base wk o s s') :
@@ -88,13 +93,9 @@ theorem CKeep.of_call {F : Impl.Weierstrass.Mont.Modulus} {M : Mod} {base : Addr
     simp only [Mont.callW, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl <;> simp [hk, hwk])⟩
 
-section
-variable {F : Impl.Weierstrass.Mont.Modulus} {M : Mod} {m size wk : Nat} (hC : CallCfg F M m size wk)
-  {s : State} {base : Addr} (hs : Scr s base size) {o a b : Nat} (ho : o + 8 * M.n ≤ wk)
-  (ha : a + 8 * M.n ≤ wk) (hb : b + 8 * M.n ≤ wk)
-include hC hs ho ha hb
-
-theorem mulC_ok (hB : wordsVal s.mem base b M.n < m) :
+theorem mulC_ok {F : Impl.Weierstrass.Mont.Modulus} {M : Mod} {m size wk : Nat} (hC : CallCfg F M m size wk)
+    {s : State} {base : Addr} (hs : Scr s base size (Mont.mulDepth F)) {o a b : Nat} (ho : o + 8 * M.n ≤ wk)
+    (ha : a + 8 * M.n ≤ wk) (hb : b + 8 * M.n ≤ wk) (hB : wordsVal s.mem base b M.n < m) :
     WP isa (Mont.mulCall F o a b) s fun s' => CKeep M base wk o s s' ∧
       wordsVal s'.mem base o M.n < m ∧
       wordsVal s'.mem base o M.n * 2 ^ (64 * M.n) % m =
@@ -106,11 +107,17 @@ theorem mulC_ok (hB : wordsVal s.mem base b M.n < m) :
   rw [hk, hfm] at L E
   exact ⟨CKeep.of_call hk hwk K, L, E⟩
 
+section
+variable {F : Impl.Weierstrass.Mont.Modulus} {M : Mod} {m size wk : Nat} (hC : CallCfg F M m size wk)
+  {s : State} {base : Addr} {dd : Nat} (hs : Scr s base size dd) {o a b : Nat} (ho : o + 8 * M.n ≤ wk)
+  (ha : a + 8 * M.n ≤ wk) (hb : b + 8 * M.n ≤ wk)
+include hC hs ho ha hb
+
 theorem addC_ok (hAB : wordsVal s.mem base a M.n + wordsVal s.mem base b M.n < 2 * m) :
     WP isa (Mont.addCall F o a b) s fun s' => CKeep M base wk o s s' ∧
       wordsVal s'.mem base o M.n = (wordsVal s.mem base a M.n + wordsVal s.mem base b M.n) % m := by
   have hk := hC.k; have hfm := hC.fm; have hwk := hC.own
-  refine WP.mono (Mont.addCall_ok hC.fn (hC.size ▸ hs) (by rw [hk, ← hwk]; exact ho)
+  refine WP.mono (Mont.addCall_ok hC.fn (hC.size ▸ hs.mono (Nat.zero_le _)) (by rw [hk, ← hwk]; exact ho)
     (by rw [hk, ← hwk]; exact ha) (by rw [hk, ← hwk]; exact hb) (by rw [hk, hfm]; exact hAB))
     fun s' ⟨K, E⟩ => ?_
   rw [hk, hfm] at E
@@ -120,7 +127,7 @@ theorem subC_ok (hA : wordsVal s.mem base a M.n < m) (hB : wordsVal s.mem base b
     WP isa (Mont.subCall F o a b) s fun s' => CKeep M base wk o s s' ∧
       wordsVal s'.mem base o M.n = (wordsVal s.mem base a M.n + m - wordsVal s.mem base b M.n) % m := by
   have hk := hC.k; have hfm := hC.fm; have hwk := hC.own
-  refine WP.mono (Mont.subCall_ok hC.fn (hC.size ▸ hs) (by rw [hk, ← hwk]; exact ho)
+  refine WP.mono (Mont.subCall_ok hC.fn (hC.size ▸ hs.mono (Nat.zero_le _)) (by rw [hk, ← hwk]; exact ho)
     (by rw [hk, ← hwk]; exact ha) (by rw [hk, ← hwk]; exact hb) (by rw [hk, hfm]; exact hA)
     (by rw [hk, hfm]; exact hB))
     fun s' ⟨K, E⟩ => ?_

@@ -7,7 +7,6 @@ public import VerifiedGarbage.Proof.Rsa.Contract
 public import VerifiedGarbage.Proof.RsaPkcs1Sig.X86.EncodeHash
 public import VerifiedGarbage.Proof.RsaPkcs1Sig.X86.VerifyContext
 public import VerifiedGarbage.Proof.RsaPkcs1Sig.X86.VerifyFnInput
-public import VerifiedGarbage.Proof.RsaPkcs1Sig.X86.VerifyLocal
 public import VerifiedGarbage.Proof.RsaPkcs1Sig.X86.VerifyPublicCall
 public import VerifiedGarbage.Proof.Weierstrass.PointContract
 public import VerifiedGarbage.Spec.RsaPkcs1Sig.Contract
@@ -37,7 +36,6 @@ import VerifiedGarbage.Proof.RsaPkcs1Sig.X86.EncodeDispatch
 import VerifiedGarbage.Proof.RsaPkcs1Sig.X86.EncodeTiming
 import VerifiedGarbage.Proof.RsaPkcs1Sig.X86.SignRestore
 import VerifiedGarbage.Proof.RsaPkcs1Sig.X86.VerifyPublicBytes
-import VerifiedGarbage.Proof.RsaPkcs1Sig.X86.VerifyStackWord
 import VerifiedGarbage.Spec.Weierstrass
 
 

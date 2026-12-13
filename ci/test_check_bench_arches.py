@@ -1160,13 +1160,15 @@ if __name__ == '__main__':
 
 
 class FreshCopies(unittest.TestCase):
-    def test_only_the_p521_comb_chacha20poly1305_aes_gcm_sha512_family_mlkem_and_sha256_groups_run_from_copies(self):
+    def test_only_the_p521_comb_chacha20poly1305_block_cipher_sha512_family_mlkem_and_sha256_groups_run_from_copies(self):
         # P-521's comb table (747 KB) moved its times by up to 7% between
         # identical copies of one binary; P-256's did not move. P-384's
         # AArch64 comb (43–67 KB) is judged from copies too, as P-521's is.
         # ChaCha20-Poly1305's moved by up to 29% on AMD's Zen 3, and
-        # AES-GCM's by up to 35%; ChaCha20's, Poly1305's and AES-GCM-SIV's
-        # own groups are not known to. The SHA-512 family's digests and
+        # AES-GCM's by up to 35%; ChaCha20's and Poly1305's own groups are
+        # not known to. Every block cipher's groups run from copies, in
+        # every mode: Blowfish-OFB's moved by 1.2% between two runs of one
+        # binary on POWER10. The SHA-512 family's digests and
         # PBKDF2's moved by up to 11% and 9% on AMD's Zen 4, and their
         # HMAC's by 3–4% on Zen 5. ML-KEM's moved by up to 14%. SHA-256's and
         # SHA-224's digests, HMACs and PBKDF2's moved by up to 3.5%, 1.6% and
@@ -1194,13 +1196,27 @@ class FreshCopies(unittest.TestCase):
                       'ecdsa_brainpoolp256r1_sha256_sign', 'ecdsa_brainpoolp320r1_sha384_sign_prehashed', 'x448_public_key', 'x448_generate',
                       'ed448_keygen', 'ed448_sign', 'ecdh_p521', 'ecdh_secp256k1',
                       'ecdh_brainpoolp224r1', 'ecdh_p384', 'ec_p256_public_key', 'ec_validate_p256',
-                      'ec_compressed_p256_decompress']:
+                      'ec_compressed_p256_decompress',
+                      'aes-128-gcm-siv-encrypt', 'aes-256-gcm-siv-decrypt', 'aes-ctr-128', 'aes-ecb-encrypt-256',
+                      'aes-cbc-decrypt-192', 'aes-cfb128-encrypt-128', 'aes-cfb8-decrypt-256', 'aes-ofb-128',
+                      'aes-xts-256', 'aes-xts-256-out-of-place', 'aes-128-ccm-encrypt', 'aes-128-ocb-decrypt',
+                      'aes-128-siv-encrypt', 'aes-128-cmac', 'aes-256-cmac-verify', 'quic-hp-aes-128',
+                      'blowfish-ecb-encrypt', 'blowfish-cbc-decrypt', 'blowfish-cfb-encrypt', 'blowfish-ofb',
+                      'camellia-cbc-encrypt-128', 'camellia-ctr-reused-256', 'camellia-ofb-192',
+                      'cast5-cbc-decrypt', 'cast5-ecb-encrypt-reused-5', 'cast5-cfb-encrypt', 'cast5-ofb',
+                      'idea-ecb-encrypt', 'idea-ofb', 'rc2-cbc-encrypt', 'seed-cbc-decrypt-reused', 'seed-ofb',
+                      'sm4-ecb-encrypt', 'sm4-cfb128-decrypt', 'sm4-ctr', 'sm4-gcm-stream-encrypt', 'sm4-ofb',
+                      '3des-ecb-encrypt-24', 'triple-des-cbc-decrypt', 'triple-des-cfb8-encrypt',
+                      'triple-des-cfb64-decrypt', 'triple-des-ofb', 'tdes-cmac', 'tdes-cmac-verify',
+                      'rsa_pkcs1_sign', 'rsa_pkcs1_verify', 'dsa_sign_q160', 'dsa_verify_q256',
+                      'dsa_verify_cold_q224', 'dsa_sign_cold_q160']:
             self.assertTrue(bench_compare.FRESH_COPIES.match(group), group)
         for group in ['x25519', 'ed25519_verify', 'x448', 'ed448_verify',
-                      'chacha20', 'poly1305', 'xchacha20poly1305',
-                      'aes-128-gcm-siv-encrypt', 'aes-128-gcm-siv-decrypt', 'aes-128-ctr', 'gcm-ghash',
+                      'chacha20', 'poly1305', 'xchacha20poly1305', 'rc4', 'quic-hp-chacha20', 'gcm-ghash',
                       'sha512-256-hash', 'sha512-verify', 'mldsa65_sign', 'sha1', 'hmac-sha1',
-                      'pbkdf2-hmac-sha1', 'hmac-md5', 'sha256-hash', 'sha3-256']:
+                      'pbkdf2-hmac-sha1', 'hmac-md5', 'sha256-hash', 'sha3-256',
+                      'rsa_keygen_generate', 'dsa_generate_parameters', 'ffdh_generate_parameters',
+                      'rsa_pkcs1_sign_once', 'dsa_generate_key_q256']:
             self.assertFalse(bench_compare.FRESH_COPIES.match(group), group)
 
     def test_the_copies_select_only_the_modules_with_those_groups(self):
@@ -1212,7 +1228,7 @@ class FreshCopies(unittest.TestCase):
         selected = [name for name, uses in catalog.items()
                     if any(m in uses for m in modules)]
         # The copies' runs set up the benchmarks holding those groups, and
-        # beyond the four that used to run from copies, only benchmarks of
+        # beyond those and every block cipher's benchmarks, only benchmarks of
         # code built on SHA-512 or SHA-256 (which the `sha512` and `sha256`
         # modules select).
         held = ['aes_gcm', 'aes_gcm_siv', 'chacha20poly1305', 'ecdsa_p521', 'mlkem1024', 'mlkem768',
@@ -1222,7 +1238,15 @@ class FreshCopies(unittest.TestCase):
                 'pbkdf2_sha224', 'pbkdf2_sha256', 'ecdsa_p192', 'ecdsa_p224', 'ecdsa_p256', 'ecdsa_p384',
                 'ecdsa_secp256k1', 'ecdsa_brainpoolp224r1', 'ecdsa_brainpoolp256r1', 'ecdsa_brainpoolp320r1',
                 'x25519', 'ed25519', 'x448', 'ed448',
-                'ecdh_p192', 'ec_compressed_p192', 'ecdh_p224', 'ec_compressed_p224', 'ecdh_p256', 'ec_compressed_p256', 'ecdh_p384', 'ec_compressed_p384', 'ecdh_p521', 'ec_compressed_p521', 'ecdh_secp256k1', 'ec_compressed_secp256k1', 'ecdh_brainpoolp224r1', 'ec_compressed_brainpoolp224r1', 'ecdh_brainpoolp256r1', 'ec_compressed_brainpoolp256r1', 'ecdh_brainpoolp320r1', 'ec_compressed_brainpoolp320r1', 'ecdh_brainpoolp384r1', 'ec_compressed_brainpoolp384r1', 'ecdh_brainpoolp512r1', 'ec_compressed_brainpoolp512r1', 'ecdsa_brainpoolp384r1', 'ecdsa_brainpoolp512r1']
+                'ecdh_p192', 'ec_compressed_p192', 'ecdh_p224', 'ec_compressed_p224', 'ecdh_p256', 'ec_compressed_p256', 'ecdh_p384', 'ec_compressed_p384', 'ecdh_p521', 'ec_compressed_p521', 'ecdh_secp256k1', 'ec_compressed_secp256k1', 'ecdh_brainpoolp224r1', 'ec_compressed_brainpoolp224r1', 'ecdh_brainpoolp256r1', 'ec_compressed_brainpoolp256r1', 'ecdh_brainpoolp320r1', 'ec_compressed_brainpoolp320r1', 'ecdh_brainpoolp384r1', 'ec_compressed_brainpoolp384r1', 'ecdh_brainpoolp512r1', 'ec_compressed_brainpoolp512r1', 'ecdsa_brainpoolp384r1', 'ecdsa_brainpoolp512r1',
+                'aes_cbc', 'aes_ccm', 'aes_cfb', 'aes_cfb8', 'aes_ctr', 'aes_ecb', 'aes_ocb', 'aes_ofb', 'aes_siv',
+                'aes_xts', 'cmac_aes', 'quic_hp', 'blowfish_cbc', 'blowfish_cfb', 'blowfish_ecb', 'blowfish_ofb',
+                'camellia_cbc', 'camellia_cfb', 'camellia_ctr', 'camellia_ecb', 'camellia_ofb',
+                'cast5_cbc', 'cast5_cfb', 'cast5_ecb', 'cast5_ofb', 'idea_cbc', 'idea_cfb', 'idea_ecb', 'idea_ofb',
+                'rc2_cbc', 'seed_cbc', 'seed_cfb', 'seed_ecb', 'seed_ofb',
+                'sm4_cbc', 'sm4_cfb', 'sm4_ctr', 'sm4_ecb', 'sm4_gcm', 'sm4_ofb', 'cmac_triple_des',
+                'triple_des_cbc', 'triple_des_cfb', 'triple_des_cfb8', 'triple_des_ecb', 'triple_des_ofb',
+                'rsa_pkcs1_sig', 'dsa']
         self.assertLessEqual(set(held), set(selected))
         for name in set(selected) - set(held):
             self.assertTrue('sha512' in catalog[name] or 'sha256' in catalog[name], name)
@@ -1259,6 +1283,13 @@ class FreshCopies(unittest.TestCase):
         source = (root / 'bench/benches/primitives/aes_gcm.rs').read_text()
         for group in ['aes-128-gcm-encrypt', 'aes-128-gcm-decrypt', 'aes-{bits}-gcm-tls-seal',
                       'aes-{bits}-gcm-tls-open']:
+            self.assertIn(f'"{group}"', source)
+        for bench, group in [('blowfish_ofb', 'blowfish-ofb'), ('blowfish_ecb', 'blowfish-ecb-encrypt'),
+                             ('cast5_ofb', 'cast5-ofb'), ('idea_ofb', 'idea-ofb'), ('rc2_cbc', 'rc2-cbc-encrypt'),
+                             ('seed_ofb', 'seed-ofb'), ('sm4_ctr', 'sm4-ctr'), ('triple_des_ofb', 'triple-des-ofb'),
+                             ('cmac_triple_des', 'tdes-cmac'), ('aes_ocb', 'aes-128-ocb-encrypt'),
+                             ('aes_siv', 'aes-128-siv-encrypt')]:
+            source = (root / f'bench/benches/primitives/{bench}.rs').read_text()
             self.assertIn(f'"{group}"', source)
 
     def test_both_sides_are_built_at_one_path(self):

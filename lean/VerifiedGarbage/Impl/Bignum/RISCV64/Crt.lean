@@ -55,7 +55,7 @@ registers (`ModArith`, `ModExp`).
 namespace VG.Impl.Bignum.RISCV64.Crt
 
 open VG.RISCV64 VG.Impl.Bignum VG.Impl.Bignum.RISCV64
-open VG.Impl.Bignum.RISCV64.PublicChecked (base montOp output)
+open VG.Impl.Bignum.RISCV64.PublicChecked (base montOp montOpCR output)
 
 /-- The header's words. -/
 def oOut : Nat := 0
@@ -248,7 +248,7 @@ p` (into array 3, `p` added back under the borrow, then back into array 4);
 `s10 -= w`, and `t2 :=` 1 if any words remain (`s10 > 0`), else 0. -/
 def chunkStep : Prog isa :=
   .seq (.block (base .t3 6 ++ [.addi .t4 .s9 0])) (.seq copyN
-  (.seq (.block [.addi .s9 .t4 0]) (.seq (montOp 7 6 5) (.seq (montOp 5 5 1)
+  (.seq (.block [.addi .s9 .t4 0]) (.seq (montOpCR 7 6 5) (.seq (montOpCR 5 5 1)
   (.seq (.block (base .t3 4 ++ [.add .t3 .t3 .s5, .addi .t3 .t3 (-16), .li .s0 0, .store .d .s0 .t3 0] ++
       base .a5 4 ++ base .a6 3 ++ base .a7 7))
   (.seq subMod64 (.seq (.block ([.addi .a7 .ra 0] ++ base .t3 3 ++ base .t4 0))
@@ -264,7 +264,7 @@ into array 5, `S := 0` in array 4, then `chunkStep` for each chunk `C_i` of
 def reduceIn : Prog isa :=
   .seq (.block (base .t3 8 ++ [.addi .t4 .a7 0])) (.seq copyN
   (.seq (.block (base .t3 8 ++ [.load .d .s0 .t3 0, .addi .s0 .s0 (-1), .store .d .s0 .t3 0]))
-  (.seq (montOp 5 1 8) (.seq (.block (base .t3 4)) (.seq Precompute.zeroWords
+  (.seq (montOpCR 5 1 8) (.seq (.block (base .t3 4)) (.seq Precompute.zeroWords
   (.seq (.block (xb .s9 6 ++ [.load .d .s10 .s6 oNLen, .addi .s10 .s10 7, .shift .srl .d .s10 .s10 3]))
     (.loop chunkStep (.nonzero .t2))))))))
 
@@ -323,7 +323,7 @@ def recombineP : Prog isa :=
   (.seq subMod64 (.seq (.block ([.addi .a7 .ra 0] ++ base .t3 3 ++ base .t4 0)) (.seq ModArith.addMask64
   -- `qInv` into array 6; `h` into array 4.
   (.seq (.block (base .t3 6 ++ xb .t4 7)) (.seq copyN
-  (.seq (montOp 5 3 6) (montOp 4 5 1)))))))))))
+  (.seq (montOpCR 5 3 6) (montOpCR 4 5 1)))))))))))
 
 /-- `t0 := W`, `X`'s words, from its arrays' size `s11 = 8 W + 16`. -/
 def wX : List Instr := [.addi .t0 .s11 (-16), .shift .srl .d .t0 .t0 3]
@@ -341,7 +341,7 @@ def recombineX : Prog isa :=
   .seq (widen oBP oPLen 7) (.seq (widen oBQ oQLen 6)
   -- `q h` modulo `M`, exactly; `+ m₂`.
   (.seq (.block ([.addi .a7 .s6 hdrBytes, .addi .ra .a7 0, .addi .s5 .s11 0] ++ wX ++ [.li .t1 1]))
-  (.seq (montOp 4 5 7) (.seq (.block (xb .t3 4 ++ xb .t4 6 ++ [.li .s4 (-1)])) ModArith.addMask64))))
+  (.seq (montOpCR 4 5 7) (.seq (.block (xb .t3 4 ++ xb .t4 6 ++ [.li .s4 (-1)])) ModArith.addMask64))))
 
 /-- `vg_rsa_private_crt`, or with `pc` `vg_rsa_private_crt_precomputed`,
 which takes in `s1` the address of the cached `R² mod p` and `R² mod q`. -/

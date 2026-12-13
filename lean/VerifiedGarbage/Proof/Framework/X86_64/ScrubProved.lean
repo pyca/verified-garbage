@@ -231,7 +231,7 @@ theorem scrubSideG_ok {api : Api} (r : Unscrubbed api target) (v f : VecLevel) (
     (hpost : PostOut r.contract (retBitsOf r))
     (hres : ResOk r.code r.contract r.stack ks cs) (hne : f ≠ .evex) :
     Verified target (scrubWith v (retBitsOf r) (xsFor vec ks) (psOf ks) gs ks cs r.code f) r.contract ∧
-      NoResidue (scrubWith v (retBitsOf r) (xsFor vec ks) (psOf ks) gs ks cs r.code f) r.contract
+      NoResidueBut (kRegsOf r.code) (scrubWith v (retBitsOf r) (xsFor vec ks) (psOf ks) gs ks cs r.code f) r.contract
         (retBitsOf r) := by
   obtain ⟨hcs, hcv⟩ := scrubSideG_cs hs
   simp only [scrubSideG, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq, beq_iff_eq, Nat.ble_eq, depthK_eq] at hs
@@ -274,7 +274,7 @@ theorem verifiedScrubbedKs {api : Api} (r : Unscrubbed api target) (v : VecLevel
     VerifiedScrubbed target (scrubKs v rb n ks r.code) r.contract rb := by
   subst hn hb
   have h := scrubSideG_ok r v .avx true ks (chunksA r.stack) (gsAll ks) hs hpost hres (by decide)
-  exact VerifiedScrubbed.kSeq ⟨h.1, h.2, fun ty _ h => by cases ty <;> cases h⟩ hpost _
+  exact VerifiedScrubbed.kSeq h.1 h.2 (fun ty _ h => by cases ty <;> cases h) hpost
 
 /-- What the cleanup `scrubKs v rb n ks` needs of its literals alone, the
 stack `n` of the code and the result's bits `rb`: the chunks `chunksA n`
@@ -339,7 +339,7 @@ theorem verifiedScrubbedKsF {api : Api} (r : Unscrubbed api target) (v : VecLeve
   have key := Verified.scrubM (f := .avx) (ScrubAbi.of r.consts api.sig r.tables) hv (SpSafe.of_all r.spSafe) hd
     hcs hst hcv' hlv' (fun _ => hmx) hrb' hp hr ht (.inl mem_xregs) (fun _ => mem_xregs)
     (fun _ _ e => absurd e (by decide)) hgk
-  exact VerifiedScrubbed.kSeq ⟨key.1, key.2 (tablesCall_syms hic rfl), fun ty _ h => by cases ty <;> cases h⟩ hp _
+  exact VerifiedScrubbed.kSeq key.1 (key.2 (tablesCall_syms hic rfl)) (fun ty _ h => by cases ty <;> cases h) hp
 
 /-- `verifiedScrubbedKsF` for `scrubAll v rb n`, which wipes every granule
 of the stack: for code generic over an implementation it calls. -/

@@ -1613,7 +1613,7 @@ theorem hentryPl_ok {K : TCombCfg} {base : Addr} {size B nc st : Nat} {T : Addr}
   obtain hdig := hdigit_ok K hs (B := planes B st (K.w * nc)) (st := 1) (i := 0) (c := x) (N := K.w * K.J)
     hw.1 hw.2 (by omega_using [hw]) (by decide) hwi (by omega_using [hzw, hbits']) hx hbits
   rw [eI] at hdig
-  exact hentrySel_okG (B := B) hL hC hV hpn hs hM hr2 hcn hx hbits hz hT hTM hsel hdig fun ht hxt hbt _ => by
+  exact hentrySel_okG (B := B) hL hC hV hpn hs hM hr2 hcn hx hbits hz hT hTM hsel hdig fun ht hxt hbt _ _ => by
     have h := hsignMask_ok K ht (B := planes B st (K.w * nc)) (st := 1) (i := 0) (c := x) (N := K.w * K.J)
       hw.1 (by omega_using [hw]) (by decide) hwi (by omega_using [hzw, hbits']) hxt hbt
     rw [eT] at h; exact h

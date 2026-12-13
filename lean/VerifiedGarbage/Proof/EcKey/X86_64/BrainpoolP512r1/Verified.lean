@@ -157,7 +157,7 @@ theorem pk_inlineOk : publicKeyBrainpoolP512r1.InlineOkN 2 = true := by lit_deci
 /-- Inlined at every depth, the code the proofs run: the signature's `[k]G` by the signed comb. -/
 private theorem pk_inlineAll : publicKeyBrainpoolP512r1.joinCalls.inlineAll =
     publicKeyP brainpoolp512r1S (Code.seq (brainpoolp512r1S.hPrepT brainpoolp512r1Comb 2 4 (brainpoolp512r1S.sl K))
-      (brainpoolp512r1S.gMulGT brainpoolp512r1Comb 2 4 brainpoolp512r1Top.1) : Prog isa).inline := by kernel_rfl
+      (brainpoolp512r1S.gMulGTL brainpoolp512r1Comb 2 4 brainpoolp512r1Top.1) : Prog isa).inline := by kernel_rfl
 
 theorem pk_x86 (hL : Weierstrass.Law Spec.BrainpoolP512r1.curve) (hI : Weierstrass.X86_64.InvSounds) (s : State) (hs : pkX86_64.pre s) :
     ∃ t s', Exec isa publicKeyBrainpoolP512r1.inlineAll s t s' ∧ abiPreserved s s' ∧ pkX86_64.post s s' := by

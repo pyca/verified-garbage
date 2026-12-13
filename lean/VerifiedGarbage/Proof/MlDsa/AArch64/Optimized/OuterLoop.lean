@@ -1,12 +1,43 @@
 module
 
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.Slice
+public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.Ntt
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.OuterRun
-
-import VerifiedGarbage.Proof.MlDsa.AArch64.Arith.Basic
-import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.Layout
-import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
+public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.Slice
 import VerifiedGarbage.Proof.Framework.AArch64.Exec
+import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
+import VerifiedGarbage.Proof.MlDsa.AArch64.Arith.Basic
+
+
+/-! ## MlDsa.AArch64.Optimized.Layout -/
+
+@[expose] public section
+
+namespace VG.Proof.MlDsa.AArch64.Optimized
+open VG VG.AArch64
+open VG.Impl.MlDsa.AArch64.Optimized.Ntt
+
+/-- Physical destinations at the interface between the fused groups. -/
+theorem renThree_data (outer : Bool) :
+    (renThree outer).data = ⟨#[.v0,.v22,.v23,.v1,.v24,.v5,.v6,.v7], rfl⟩ := by
+  cases outer <;> decide
+
+theorem renThree_free (outer : Bool) : (renThree outer).free = .v21 := by
+  cases outer <;> decide
+
+theorem renThree_injective (outer : Bool) :
+    Function.Injective (fun i : Fin 8 => (renThree outer).data[i.val]) := by
+  rw [renThree_data]
+  change ∀ i j : Fin 8, _ → i = j
+  decide
+
+theorem renThree_apart (outer : Bool) :
+    ∀ i : Fin 8, (renThree outer).data[i.val] ≠ (renThree outer).free := by
+  rw [renThree_data, renThree_free]
+  decide
+
+end VG.Proof.MlDsa.AArch64.Optimized
+
+end
 
 -- Formerly `VerifiedGarbage/Proof/MlDsa/AArch64/Optimized/OuterSlice.lean`, which only this module imported.
 section

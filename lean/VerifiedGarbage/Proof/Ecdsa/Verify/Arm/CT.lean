@@ -294,7 +294,7 @@ theorem verifyWith_ct (hc : CfgOk c) (hC : Law c.C) {C : Impl.Weierstrass.Mul.Cu
   have hw : ∀ s₀, Pre s₀ → WP isa (.seq (verifyHead c generator) (.call (pubName c C) c.pubFn)) s₀
       fun s' => s'.gpr .r12 = s₀.gpr .r3 := fun s₀ hp =>
     WP.seq (WP.mono (hwp s₀ hp) fun s₄ ⟨sm, s, hM, pts, M⟩ =>
-      WP.mono (callMulCall_ok hc (pubBody_bodyOk hc hC) _ (hc.pubNf C hm) pts.scr pts.far M pts.fixed.mp
+      WP.mono (callMulCall_ok (pubFn_ok hc hC) _ (hc.pubNf C hm) pts.scr pts.far M pts.fixed.mp
         pts.fixed.ap pts.fixed.b3p pts.fixed.onep pts.fixed.zero pts.px_lt pts.py_lt
         (peerPt_onCurve hc _ _ _) pts.rep (by
           rw [pts.k (by rw [hm]; rfl)]; exact Nat.lt_trans hM.v_lt hc.n_enc))

@@ -4,7 +4,6 @@ public import VerifiedGarbage.Proof.RsaPss.PPC64LE.MComp
 public import VerifiedGarbage.Proof.RsaPss.PPC64LE.Hash
 public import VerifiedGarbage.Proof.Pbkdf2.MdStep
 public import VerifiedGarbage.Proof.RsaPss.CtPad
-import VerifiedGarbage.Proof.RsaPss.PPC64LE.Select
 import VerifiedGarbage.Proof.RsaOaep.PPC64LE.View
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.PPC64LE.Syms

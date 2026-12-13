@@ -1,7 +1,6 @@
 module
 
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.CachedVerifyPre
-import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.CachedVerifyCorrect
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.CachedVerifyCT
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Message.VerifyCall
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.RootedCachedVerifyPre

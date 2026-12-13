@@ -41,7 +41,7 @@ theorem table2_noSp (n : Nat) : NoSp (table2 n) :=
   nosp_seq (mul_noSp n 6 4 6) <| nosp_seq (NoSp.of_all rfl) <| nosp_seq (mul_noSp n 4 5 7) <|
   nosp_seq (NoSp.of_all rfl) (NoSp.of_all rfl)
 
-theorem coreW_noSp (n e : Nat) : NoSp (coreW n e) :=
+theorem coreW_noSp (n : Nat) : NoSp (coreW n) :=
   nosp_seq (nosp_seq (NoSp.of_all rfl) (squarings_noSp n 6)) <|
   nosp_seq (nosp_seq (NoSp.of_all rfl) <| nosp_seq (table2_noSp n) <| nosp_seq (mul_noSp n 7 4 5) <|
     nosp_seq (NoSp.of_all rfl) <| nosp_seq (mul_noSp n 7 7 5) (NoSp.of_all rfl)) <|
@@ -54,7 +54,7 @@ theorem coreW_noSp (n e : Nat) : NoSp (coreW n e) :=
 theorem core_noSp (n e : Nat) : NoSp (core n e) := by
   unfold core
   split
-  · exact coreW_noSp n e
+  · exact coreW_noSp n
   · exact coreBits_noSp n e
 
 theorem body_noSp (n e : Nat) : NoSp (body n e) :=
@@ -75,7 +75,7 @@ theorem core_stackUse (n e : Nat) : stackUse (core n e) ≤ 96 := by
   have h₄ : stackUse (shiftDown e (slot n 8)) = 0 := rfl
   have h₅ : ∀ a b, stackUse (copyWords n a b) = 0 := fun _ _ => rfl
   have h₆ : stackUse (select2 n) = 0 := rfl
-  have h₇ : stackUse (VG.Impl.Mont.X86.Comb.shiftOne e (slot n 8)) = 0 := rfl
+  have h₇ : stackUse (shiftOneE (slot n 8)) = 0 := rfl
   unfold core
   split
   · simp only [coreW, setup2, tableW, table2, stepW, finish, stackUse, mul_stackUse, h₁, h₂, h₅, h₆, h₇,

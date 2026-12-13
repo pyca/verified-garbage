@@ -26,7 +26,6 @@ import VerifiedGarbage.Proof.MlDsa.X86_64.Message.SignCall
 import VerifiedGarbage.Proof.MlDsa.X86_64.Message.SignVerified
 import VerifiedGarbage.Proof.MlDsa.X86_64.Sign.BlockTr
 import VerifiedGarbage.Proof.MlDsa.X86_64.Sign.Verified
-import VerifiedGarbage.Proof.MlDsa.X86_64.Verify.Correct
 import VerifiedGarbage.Proof.MlKem.Mem
 import VerifiedGarbage.Proof.MlKem.X86_64.KCall
 import VerifiedGarbage.Proof.MlKem.X86_64.Rel

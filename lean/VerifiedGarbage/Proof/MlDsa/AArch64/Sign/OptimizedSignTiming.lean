@@ -1,75 +1,109 @@
 module
 
-import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.SignCT
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.PhaseA3CT
-public import VerifiedGarbage.Impl.MlDsa.AArch64.Sign.OptimizedLoop
+public import VerifiedGarbage.Impl.MlDsa.AArch64.Arith.Common
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Sign.OptimizedInitialization
-public import VerifiedGarbage.Impl.MlDsa.AArch64.Sign.OptimizedOutput
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Sign.OptimizedLoop
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedLoopEndTiming
-import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.StaticRootsPrologue
-import VerifiedGarbage.Proof.Framework.AArch64.Syms
-import Std.Tactic.BVDecide.Normalize.Prop
-import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejVerified
-import VerifiedGarbage.Proof.MlDsa.DecideAt
-import VerifiedGarbage.TCB.Axioms
-meta import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.SignCT
-meta import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.PhaseA3CT
-meta import VerifiedGarbage.Impl.MlDsa.AArch64.Sign.OptimizedLoop
-meta import VerifiedGarbage.Impl.MlDsa.AArch64.Sign.OptimizedInitialization
-meta import VerifiedGarbage.Impl.MlDsa.AArch64.Sign.OptimizedOutput
-meta import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.StaticRootsPrologue
-meta import VerifiedGarbage.Proof.Framework.AArch64.Syms
-meta import Std.Tactic.BVDecide.Normalize.Prop
-meta import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejVerified
-meta import VerifiedGarbage.Proof.MlDsa.DecideAt
-meta import VerifiedGarbage.TCB.Axioms
-meta import VerifiedGarbage.Impl.MlDsa.AArch64.Sign.OptimizedLoop
-meta import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedLoopEndTiming
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedChecksEnd
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.PhaseOCT
-import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedCommitmentTiming
-import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.PhaseCCTBase
-import VerifiedGarbage.Proof.MlDsa.AArch64.Call.Entry
-import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedChallenge
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedInitialization
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedDecodeTiming
-meta import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedChecksEnd
-meta import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.PhaseOCT
-meta import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedCommitmentTiming
-meta import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.PhaseCCTBase
-meta import VerifiedGarbage.Proof.MlDsa.AArch64.Call.Entry
-meta import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedChallenge
-meta import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedInitialization
-meta import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedDecodeTiming
+public import VerifiedGarbage.Impl.MlDsa.AArch64.Sign.OptimizedOutput
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Arith.Neon.Lit
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.BallResident
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Pack.Lit
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejLit
+public import VerifiedGarbage.Proof.MlDsa.AArch64.Pack.Lit
+public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedChecksEnd
+public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedDecodeTiming
+public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedMasks
+public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedLoopEndTiming
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.PhaseA
+public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.PhaseA3CT
+public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.PhaseOCT
+public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.StaticRoots
+public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.StaticRootsEntry
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Verify.Samp
 public import VerifiedGarbage.Proof.Sha3.AArch64.Neon.X2Lit
 public import VerifiedGarbage.Proof.Sha3.AArch64.Sha3.Lit
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.StaticRoots
-import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.StaticRootsExecution
-import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.PhaseA3
-import VerifiedGarbage.Proof.MlDsa.AArch64.Message.Depth
-public import VerifiedGarbage.Impl.MlDsa.AArch64.Arith.Common
 public import VerifiedGarbage.Spec.MlDsa
+import Std.Tactic.BVDecide.Normalize.Prop
+import VerifiedGarbage.Proof.Framework.AArch64.Syms
+import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.MlDsa.AArch64.Call.Entry
+import VerifiedGarbage.Proof.MlDsa.AArch64.Message.Depth
+import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejVerified
+import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedLoopEnd
+import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedCommitmentTiming
+import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.PhaseA3
+import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.PhaseCCTBase
+import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.SignCT
+import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.StaticRootsExecution
+import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.StaticRootsFrame
+import VerifiedGarbage.Proof.MlDsa.DecideAt
+import VerifiedGarbage.TCB.Axioms
+meta import Std.Tactic.BVDecide.Normalize.Prop
+meta import VerifiedGarbage.Impl.MlDsa.AArch64.Arith.Common
+meta import VerifiedGarbage.Impl.MlDsa.AArch64.Sign.OptimizedInitialization
+meta import VerifiedGarbage.Impl.MlDsa.AArch64.Sign.OptimizedLoop
+meta import VerifiedGarbage.Impl.MlDsa.AArch64.Sign.OptimizedOutput
+meta import VerifiedGarbage.Proof.Framework.AArch64.Syms
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.Arith.Neon.Lit
+meta import VerifiedGarbage.Proof.MlDsa.AArch64.Call.Entry
+meta import VerifiedGarbage.Proof.MlDsa.AArch64.Message.Depth
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.BallResident
-meta import VerifiedGarbage.Proof.MlDsa.AArch64.Pack.Lit
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejLit
+meta import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejVerified
+meta import VerifiedGarbage.Proof.MlDsa.AArch64.Pack.Lit
+meta import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedLoopEnd
+meta import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedChecksEnd
+meta import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedCommitmentTiming
+meta import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedDecodeTiming
+meta import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedMasks
+meta import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedLoopEndTiming
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.PhaseA
-meta import VerifiedGarbage.Proof.MlDsa.AArch64.Verify.Samp
-meta import VerifiedGarbage.Proof.Sha3.AArch64.Neon.X2Lit
-meta import VerifiedGarbage.Proof.Sha3.AArch64.Sha3.Lit
+meta import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.PhaseA3
+meta import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.PhaseA3CT
+meta import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.PhaseCCTBase
+meta import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.PhaseOCT
+meta import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.SignCT
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.StaticRoots
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.StaticRootsExecution
-meta import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.PhaseA3
-meta import VerifiedGarbage.Proof.MlDsa.AArch64.Message.Depth
-meta import VerifiedGarbage.Impl.MlDsa.AArch64.Arith.Common
+meta import VerifiedGarbage.Proof.MlDsa.AArch64.Verify.Samp
+meta import VerifiedGarbage.Proof.MlDsa.DecideAt
+meta import VerifiedGarbage.Proof.Sha3.AArch64.Neon.X2Lit
+meta import VerifiedGarbage.Proof.Sha3.AArch64.Sha3.Lit
 meta import VerifiedGarbage.Spec.MlDsa
+meta import VerifiedGarbage.TCB.Axioms
+
+/-! ## MlDsa.AArch64.Sign.StaticRootsPrologue -/
+
+@[expose] public section
+
+namespace VG.Proof.MlDsa.AArch64.Sign
+open VG VG.AArch64 VG.Spec.MlDsa
+open VG.Impl.MlDsa.AArch64.Sign
+
+/-- The existing save prologue establishes the optimized invariant without
+changing code or requiring an additional scratch region. -/
+theorem rooted_prologue {p : Params} {S : Nat} {σ : State} (h3 : Ok3 p)
+    (hp : (signK p S).pre σ) (hr : StaticRoots S σ) :
+    WP isa (.block pro) σ fun s => RootedSt p S σ s ∧ s.gpr .x24=1 := by
+  have hc := fChk_ok h3
+  simp only [fChk,Bool.and_eq_true,decide_eq_true_eq] at hc
+  obtain ⟨_,_,_,_,hlen⟩ := hc
+  have hw : InRegions σ.wr (σ.gpr .x4+BitVec.ofNat 64 oSV) 344 := by
+    refine ⟨⟨σ.gpr .x4,scrLen p⟩,?_,Offset.contains_base _ hlen (by decide)⟩
+    rw [hp.2.1]
+    simp
+  obtain ⟨r1,r2,r3⟩ := rnd_in h3 hp
+  refine WP.mono_syms (pro_ok (pro_in h3 hp) r1 r2 r3) fun s hs hy => ?_
+  obtain ⟨ht,hflag,hframe,hrnd⟩ := hs
+  have rf := hr.forward.frame hframe (fun r hm => by
+    obtain rfl := List.mem_singleton.mp hm
+    exact hr.forward.apart_write hw) ht.rd ht.wr ht.sp hy
+  have ri := hr.inverse.frame hframe (fun r hm => by
+    obtain rfl := List.mem_singleton.mp hm
+    exact hr.inverse.apart_write hw) ht.rd ht.wr ht.sp hy
+  exact ⟨⟨entry_st h3 hp ht hframe hrnd,⟨rf,ri⟩⟩,hflag⟩
+
+end VG.Proof.MlDsa.AArch64.Sign
+
+end
 
 /-! ### `MlDsa.AArch64.Sign.OptimizedExpansion`, which this module and modules that import it used -/
 

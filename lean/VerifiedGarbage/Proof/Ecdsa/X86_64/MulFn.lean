@@ -113,6 +113,18 @@ theorem fixedOk_gW : FixedOk c (gW c) := by
   rw [List.mem_singleton.mp hw]
   exact Or.inr (Nat.le_trans (Nat.le_add_right _ _) (sl_below_bits c (by decide) 0 _))
 
+/-- Without a table by columns, the comb's tables are Montgomery's rows. -/
+theorem combWords_rows (h : c.colsH = false) (d : CombData) : c.combWords d = tcombWords c.n c.R c.C.p d.tbl := by
+  unfold Cfg.combWords; rw [h]; rfl
+
+/-- With a table by columns (`colsH`), the comb's tables are plain columns. -/
+theorem combWords_cols (h : c.colsH = true) (d : CombData) : c.combWords d = tcombWordsCols c.n d.tbl := by
+  unfold Cfg.combWords; rw [h]; rfl
+
+/-- A configuration with a comb (`comb`) has its tables by rows. -/
+theorem colsH_of_comb {d : CombData} (hcd : c.comb = some d) : c.colsH = false := by
+  unfold Cfg.colsH; rw [hcd]; rfl
+
 /-- `R = [k]G`, if `k < n`, by a comb `P` (`d`'s, with its tables where it
 reads them), after `b R mod p` is put in `EM`: what `P` gives from
 `TCombFixed`, `gMul`'s postcondition. -/
@@ -157,7 +169,8 @@ theorem gMulComb_ok' (hc : BaseCfgOk c) {d : CombData} (hcd : c.comb = some d) {
     fun t ht => by
       rw [tbl_unch (W := slW c [EM]) O₁.unch h7 hn (j := 0) (by decide) ht (tbl_apart_slW (by decide) 0 t ht)]
       exact ht₀ t ht
-  have hTM₁ : TblMem s₁ (s.syms d.tsym) (c.combWords d) :=
+  rw [combWords_rows (colsH_of_comb hcd)] at hTM hout
+  have hTM₁ : TblMem s₁ (s.syms d.tsym) (tcombWords c.n c.R c.C.p d.tbl) :=
     hTM.of_unch (by rw [k₁.rd, k₁.wr]) O₁.unch (fun w hw => by
       rw [List.mem_singleton.mp hw]; exact sl_le c h7 (by decide)) hout
   have hF : TCombFixed (c.combCfg d) c.C base size s₁ (k % 2 ^ c.combBits) (s₁.syms d.tsym)
@@ -445,11 +458,11 @@ theorem mulBodyOk_booth (hc : BaseCfgOk c) (hC : Law c.C) (hT : CombTbls c) {d :
 /-- With the signed comb of `h` with Jacobian additions (`hcomb`), the body
 is `mulBaseH` (`mulBaseHJ_ok`). -/
 theorem mulBodyOk_hcomb (hc : BaseCfgOk c) (hC : Law c.C) (hT : CombTbls c) {h : HCombData}
-    (hj : c.hcomb = some h) : MulBodyOk c h.d := fun hs hmp hz hTM hout _ => by
+    (hj : c.hcomb = some h) (hn : h.cols = false) : MulBodyOk c h.d := fun hs hmp hz hTM hout _ => by
   obtain ⟨P, hf⟩ := hT.2 h hj
   unfold Cfg.mulBaseBody
   rw [hj]
-  exact mulBaseHJ_ok hc hC hf hs hmp hz hTM hout
+  exact mulBaseHJ_ok hc hC hf hn (by unfold Cfg.colsH Cfg.hcols; rw [hj]; dsimp only; rw [hn, Bool.and_false]) hs hmp hz hTM hout
 
 theorem mulBaseSlots_sub {i : Nat} (h : i ∈ c.mulBaseSlots) : i = ACC ∨ i = TT := by
   unfold Cfg.mulBaseSlots at h
@@ -605,13 +618,13 @@ products written out (the functions call no other, but `mulAdd`'s ladder,
 inline, its additions, whose products are written out: `MulFnOk`). -/
 def MulBaseOk (c : Cfg) : Prop :=
   (c.mulBase.isSome = true → ∃ d, c.mulBaseTbl = some d ∧ 3 ≤ c.n ∧ c.mulBaseFn.noCalls = true) ∧
-    (c.mul.isSome = true → MulFnOk c) ∧ (c.hmb ≠ 0 → ∀ d, c.gtab = some d → MulBodyOk c d)
+    (c.mul.isSome = true → MulFnOk c) ∧ (c.hmb ≠ 0 ∨ c.hcols = true → ∀ d, c.gtab = some d → MulBodyOk c d)
 
 /-- `MulBaseOk`, but `vg_<curve>_mul_base` may call functions (P-521's, its
 products), which the proofs run inlined (`gMulKCI`). -/
 def MulBaseOkI (c : Cfg) : Prop :=
   (c.mulBase.isSome = true → ∃ d, c.mulBaseTbl = some d ∧ 3 ≤ c.n) ∧ (c.mul.isSome = true → MulFnOk c) ∧
-    (c.hmb ≠ 0 → ∀ d, c.gtab = some d → MulBodyOk c d)
+    (c.hmb ≠ 0 ∨ c.hcols = true → ∀ d, c.gtab = some d → MulBodyOk c d)
 
 theorem MulBaseOk.toI {c : Cfg} (h : MulBaseOk c) : MulBaseOkI c :=
   ⟨fun hm => let ⟨d, h₁, h₂, _⟩ := h.1 hm; ⟨d, h₁, h₂⟩, h.2.1, h.2.2⟩
@@ -639,10 +652,13 @@ theorem mulBodyOk_of (hc : BaseCfgOk c) (hmb : MulBaseOkI c) (hC : Law c.C) (hT 
   · rename_i hh
     cases hj : c.hcomb with
     | some h =>
-      obtain ⟨P, hf⟩ := hT.2 h hj
-      obtain rfl : d = h.d := Option.some.inj (hcd.symm.trans hf.gtab)
-      exact mulBodyOk_hcomb hc hC hT hj
-    | none => exact hmb.2.2 (fun h0 => hh ⟨h0, by rw [hj]; rfl⟩) d hcd
+      cases hn : h.cols with
+      | false =>
+        obtain ⟨P, hf⟩ := hT.2 h hj
+        obtain rfl : d = h.d := Option.some.inj (hcd.symm.trans hf.gtab)
+        exact mulBodyOk_hcomb hc hC hT hj hn
+      | true => exact hmb.2.2 (.inr (by unfold Cfg.hcols; rw [hj]; exact hn)) d hcd
+    | none => exact hmb.2.2 (.inl fun h0 => hh ⟨h0, by rw [hj]; rfl⟩) d hcd
 
 /-- `R = [k]G` as the proofs run it: `gMulKC` inlined, but a call of
 `vg_<curve>_mul_base` its code with its own calls inlined. -/

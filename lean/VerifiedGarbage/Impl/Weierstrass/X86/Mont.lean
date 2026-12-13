@@ -453,10 +453,13 @@ def mulBody (k m : Nat) : Prog isa :=
       (.ite .e (.block (colsSquare k m)) (.block (colsMul k m)))
   else .block (rowsF k m (2 * k))
 
-/-- `vg_<curve>_mul_mod_<p|n>`. -/
-def mulFn (k m : Nat) : Prog isa :=
+/-- `vg_<curve>_mul_mod_<p|n>`, with the modulus's words as immediates. -/
+def mulFnI (k m : Nat) : Prog isa :=
   .seq (.block (mulEntry k)) <| .seq (mulBody k m) <|
     .block (csubOut k m (own k + 4 * (2 * k)) (mulRestoreSI k) ++ restoreBP k)
+
+/-- `vg_<curve>_mul_mod_<p|n>`. -/
+def mulFn (k m : Nat) : Prog isa := mulFnI k m
 
 /-- The entry of `add` and `sub`: `ebp` saved, `ebp = ws`, `ecx = ws + a`,
 `edx = ws + b`. -/

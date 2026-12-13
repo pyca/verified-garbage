@@ -63,7 +63,7 @@ theorem input_setup {c : Cfg} {len : Nat} {s : State}
     have := args_idx h
     have := hp.sp_fit
     omega_arith
-  · exact stkOk_of (Cfg.stk_ge c) hp.sp_lo
+  · exact stkOkD_of (Cfg.stk_dep c) (Cfg.stk_ge c) hp.sp_lo
       (by rw [BitVec.toNat_setWidth, Nat.mod_eq_of_lt (by have := hp.ws_fit; omega_using [])]; exact hp.ws_fit)
       (by decide) hp.stk_sc
 
@@ -96,14 +96,14 @@ open VG VG.X86 VG.Impl.Ecdsa.X86 VG.Proof.Ecdsa.X86
 open VG.Proof.Mont VG.Proof.Mont.X86 VG.Proof.Weierstrass.X86
 
 theorem codec_input {c : Cfg} {inputLen outputLen : Nat} {s : State}
-    (h : codecPre inputLen outputLen false s) : InputPre c inputLen s := by
+    (h : codecPre inputLen outputLen false (28 + c.dep) s) : InputPre c inputLen s := by
   obtain ⟨hrd, hwr, _, _, hpk, _, hargs, _, _, _, hpf, hwf, hsp, hlo, _, hstk⟩ := h
   have lo : c.stk ≤ (s.gpr .esp).toNat := Nat.le_trans (Cfg.stk_le c) hlo
   have stk : Region.Disjoint ⟨(s.gpr .esp).setWidth 64 - BitVec.ofNat 64 c.stk, c.stk⟩
       ⟨ptr s 2, size⟩ := by
     have sub := below_le_sub (sp := s.gpr .esp) (Cfg.stk_le c) hlo
     change Region.Sub ⟨((s.gpr .esp) - BitVec.ofNat 32 c.stk).setWidth 64, c.stk⟩
-      ⟨((s.gpr .esp) - BitVec.ofNat 32 28).setWidth 64, 28⟩ at sub
+      ⟨((s.gpr .esp) - BitVec.ofNat 32 (28 + c.dep)).setWidth 64, 28 + c.dep⟩ at sub
     rw [Taint.sub_setWidth lo, Taint.sub_setWidth hlo] at sub
     exact hstk.sub_left sub
   exact ⟨by rw [hrd, hwr]; simp, by rw [hwr]; simp, hpk, hpf, hwf,
@@ -135,7 +135,7 @@ open VG.Impl.Ecdh.X86 (QY R2P BP QXM QYM W0 W1 W2 W3 PY)
     OnCurve c (Fin.ofNat c.C.p (keyX c s)) (Fin.ofNat c.C.p (keyY c s))
 
  structure Front (c : Cfg) (s₀ s : State) : Prop where
-  scr : Scr s (ptr s₀ 2) size
+  scr : Scr s (ptr s₀ 2) size c.dep
   saved : ∀ rd ∈ Cfg.saved, s.mem.readW (off (ptr s₀ 2) rd.2) 32 = s₀.gpr rd.1
   x : sv c (ptr s₀ 2) s E = keyX c s₀
   y : sv c (ptr s₀ 2) s QY = keyY c s₀

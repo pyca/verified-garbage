@@ -2,7 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.Ecdh.RISCV64.TailAll
 public import VerifiedGarbage.Proof.Ecdh.RISCV64.Bytes
-public import VerifiedGarbage.Proof.Ecdsa.RISCV64.P256.MulFn
+public import VerifiedGarbage.Proof.Ecdsa.RISCV64.Comb.Main
 public import VerifiedGarbage.Proof.Weierstrass.CheckPointContract
 public import VerifiedGarbage.Impl.Ecdh.P256.RISCV64
 public import VerifiedGarbage.TCB.RISCV64.Target
@@ -41,7 +41,7 @@ meta import VerifiedGarbage.Proof.Weierstrass.RISCV64.Ladder
 meta import VerifiedGarbage.Proof.Ecdh.RISCV64.Bytes
 meta import VerifiedGarbage.Proof.Ecdsa.RISCV64.P256.WindowLit
 meta import VerifiedGarbage.Proof.Ecdsa.RISCV64.Window4All
-meta import VerifiedGarbage.Proof.Ecdsa.RISCV64.P256.MulFn
+meta import VerifiedGarbage.Proof.Ecdsa.RISCV64.Comb.Main
 
 /-! ### `Ecdsa.RISCV64.P256.MulVerified`, which this module and modules that import it used -/
 

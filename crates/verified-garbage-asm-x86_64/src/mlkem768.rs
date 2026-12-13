@@ -811,10 +811,6 @@ pub(crate) mod vg_mlkem768_decaps_matrix_body_avx512;
 pub(crate) mod vg_mlkem768_decaps_matrix_body_vbmi2;
 
 #[rustfmt::skip]
-#[path = "internal/vg_mlkem768_decrypt_mul.rs"]
-pub(crate) mod vg_mlkem768_decrypt_mul;
-
-#[rustfmt::skip]
 #[path = "internal/vg_mlkem768_encaps_body.rs"]
 pub(crate) mod vg_mlkem768_encaps_body;
 

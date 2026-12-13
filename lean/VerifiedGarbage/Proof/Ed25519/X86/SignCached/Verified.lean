@@ -77,11 +77,9 @@ public import VerifiedGarbage.Proof.Ed25519.X86.SignCached.Args
 import VerifiedGarbage.Proof.Framework.AddrArith
 meta import VerifiedGarbage.Proof.Ed25519.X86.SignCached.Args
 meta import VerifiedGarbage.Proof.Framework.AddrArith
-public import VerifiedGarbage.Proof.Ed25519.X86.SignCached.Calls
 public import VerifiedGarbage.Proof.Ed25519.X86.ScalarBaseMain
 public import VerifiedGarbage.Proof.Ed25519.X86.Whole.Hash
 import VerifiedGarbage.Proof.Framework.X86.CallWith
-meta import VerifiedGarbage.Proof.Ed25519.X86.SignCached.Calls
 meta import VerifiedGarbage.Proof.Ed25519.X86.ScalarBaseMain
 meta import VerifiedGarbage.Proof.Ed25519.X86.Whole.Hash
 meta import VerifiedGarbage.Proof.Framework.X86.CallWith

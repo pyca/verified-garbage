@@ -39,7 +39,6 @@ meta import VerifiedGarbage.Proof.Bignum.AArch64.CrtCTRedc
 public import VerifiedGarbage.Proof.Dsa.AArch64.PowerCallCT
 import VerifiedGarbage.Proof.Dsa.AArch64.Load
 public import VerifiedGarbage.Proof.Dsa.AArch64.ReduceByte
-public import VerifiedGarbage.Proof.Dsa.AArch64.PowerCT
 import VerifiedGarbage.Proof.Bignum.AArch64.CrtArith
 meta import VerifiedGarbage.Proof.Bignum.AArch64.CrtArith
 public import VerifiedGarbage.Proof.Bignum.AArch64.MontCore

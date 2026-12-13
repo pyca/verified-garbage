@@ -62,7 +62,7 @@ pub const VG_EC_P384_PUBLIC_KEY_AVX2_FEATURES: verified_garbage_cpu::Features = 
 /// * `scratch` must be valid for reads and writes of 8192 bytes.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `out` and `scratch` must not overlap each other or `d` (distinct Rust objects never do).
-/// * None of `out`, `d` and `scratch` may overlap the return address on the stack or the 16 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `d` and `scratch` may overlap the return address on the stack or the 32 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx` and `avx2` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ec_p384_public_key_avx2(out: *mut [u8; 97], d: *const [u8; 48], scratch: *mut [u64; 1024]) -> u32 {
@@ -80,7 +80,7 @@ call {vg_p384_mul_mod_p}
 call {vg_p384_mul_mod_p}
 .base64 "TInmSYn0vlAIAAC6YAcAALkAAQAA"
 call {vg_p384_mul_mod_p}
-.base64 "TInmSIuXQAYAAEgrV3BIi5dIBgAASBtXeEiLl1AGAABIG5eAAAAASIuXWAYAAEgbl4gAAABIi5dgBgAASBuXkAAAAEiLl2gGAABIG5eYAAAASBnASInFSIuXQAYAAEgLl0gGAABIC5dQBgAASAuXWAYAAEgLl2AGAABIC5doBgAAMclIKdFIGdJIIepIi4eACAAASCHQSImHgAgAAEiLl0ADAABIC5dIAwAASAuXUAMAAEgLl1gDAABIC5dgAwAASAuXaAMAADHJSCnRSBnSSIuHgAgAAEgh0EiJh4AIAABIi4+ACAAAuAQAAABIIciIBkiLh9AGAABIIchID8hIiUYpSIuH2AYAAEghyEgPyEiJRiFIi4fgBgAASCHISA/ISIlGGUiLh+gGAABIIchID8hIiUYRSIuH8AYAAEghyEgPyEiJRglIi4f4BgAASCHISA/ISIlGAUiLh1AIAABIIchID8hIiUZZSIuHWAgAAEghyEgPyEiJRlFIi4dgCAAASCHISA/ISIlGSUiLh2gIAABIIchID8hIiUZBSIuHcAgAAEghyEgPyEiJRjlIi4d4CAAASCHISA/ISIlGMUiJyEiD4AFIix9Ii28ITItnEEyLbxhMi3cgTIt/KMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7AhMiRwkSIPsCEyJHCRIg8QISIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
+.base64 "TInmSIuXQAYAAEgrV3BIi5dIBgAASBtXeEiLl1AGAABIG5eAAAAASIuXWAYAAEgbl4gAAABIi5dgBgAASBuXkAAAAEiLl2gGAABIG5eYAAAASBnASInFSIuXQAYAAEgLl0gGAABIC5dQBgAASAuXWAYAAEgLl2AGAABIC5doBgAAMclIKdFIGdJIIepIi4eACAAASCHQSImHgAgAAEiLl0ADAABIC5dIAwAASAuXUAMAAEgLl1gDAABIC5dgAwAASAuXaAMAADHJSCnRSBnSSIuHgAgAAEgh0EiJh4AIAABIi4+ACAAAuAQAAABIIciIBkiLh9AGAABIIchID8hIiUYpSIuH2AYAAEghyEgPyEiJRiFIi4fgBgAASCHISA/ISIlGGUiLh+gGAABIIchID8hIiUYRSIuH8AYAAEghyEgPyEiJRglIi4f4BgAASCHISA/ISIlGAUiLh1AIAABIIchID8hIiUZZSIuHWAgAAEghyEgPyEiJRlFIi4dgCAAASCHISA/ISIlGSUiLh2gIAABIIchID8hIiUZBSIuHcAgAAEghyEgPyEiJRjlIi4d4CAAASCHISA/ISIlGMUiJyEiD4AFIix9Ii28ITItnEEyLbxhMi3cgTIt/KMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7AhMiRwkSIPsGPMPf0QkCEyJHCRIg8QYSIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
         vg_p384_setup = sym super::ec_p384::vg_p384_setup::vg_p384_setup,
         vg_p384_mul_base_avx2_noadx = sym super::ec_p384::vg_p384_mul_base_avx2_noadx::vg_p384_mul_base_avx2_noadx,
@@ -133,20 +133,60 @@ call {vg_p384_mul_mod_p}
 pub(crate) mod vg_inv6;
 
 #[rustfmt::skip]
+#[path = "internal/vg_p384_add.rs"]
+pub(crate) mod vg_p384_add;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p384_comb_fold.rs"]
+pub(crate) mod vg_p384_comb_fold;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p384_comb_negy.rs"]
+pub(crate) mod vg_p384_comb_negy;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p384_comb_next.rs"]
+pub(crate) mod vg_p384_comb_next;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p384_comb_one.rs"]
+pub(crate) mod vg_p384_comb_one;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p384_comb_sel.rs"]
+pub(crate) mod vg_p384_comb_sel;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p384_hcomb4_dbl2_avx2.rs"]
+pub(crate) mod vg_p384_hcomb4_dbl2_avx2;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p384_hcomb4_step_avx2.rs"]
+pub(crate) mod vg_p384_hcomb4_step_avx2;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p384_hcomb_pair_ifma.rs"]
+pub(crate) mod vg_p384_hcomb_pair_ifma;
+
+#[rustfmt::skip]
 #[path = "internal/vg_p384_hcomb_point_avx2.rs"]
 pub(crate) mod vg_p384_hcomb_point_avx2;
 
 #[rustfmt::skip]
-#[path = "internal/vg_p384_hcomb_point_ifma.rs"]
-pub(crate) mod vg_p384_hcomb_point_ifma;
+#[path = "internal/vg_p384_hcomb_sel_ifma.rs"]
+pub(crate) mod vg_p384_hcomb_sel_ifma;
 
 #[rustfmt::skip]
-#[path = "internal/vg_p384_mul4_avx2.rs"]
-pub(crate) mod vg_p384_mul4_avx2;
+#[path = "internal/vg_p384_mul2.rs"]
+pub(crate) mod vg_p384_mul2;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p384_mul4_ifma.rs"]
 pub(crate) mod vg_p384_mul4_ifma;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p384_mul4n_avx2.rs"]
+pub(crate) mod vg_p384_mul4n_avx2;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p384_mul8_ifma.rs"]
@@ -173,5 +213,21 @@ pub(crate) mod vg_p384_mul_mod_p;
 pub(crate) mod vg_p384_mul_mod_p_adx;
 
 #[rustfmt::skip]
+#[path = "internal/vg_p384_mul_tiles_avx2.rs"]
+pub(crate) mod vg_p384_mul_tiles_avx2;
+
+#[rustfmt::skip]
 #[path = "internal/vg_p384_setup.rs"]
 pub(crate) mod vg_p384_setup;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p384_sqr4n_avx2.rs"]
+pub(crate) mod vg_p384_sqr4n_avx2;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p384_sqr_tiles_avx2.rs"]
+pub(crate) mod vg_p384_sqr_tiles_avx2;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p384_sub.rs"]
+pub(crate) mod vg_p384_sub;

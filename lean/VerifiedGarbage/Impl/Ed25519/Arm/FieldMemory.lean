@@ -29,7 +29,11 @@ def restorePoint : Prog isa := fieldCode false restorePointOps
 
 def copyPointToQ : Prog isa := fieldCode false copyPointToQOps
 
-/-- Initialize every working field limb to zero. -/
-def initFields : List Instr := [.mov .r3 (.imm 0)] ++ storeN .r3 64 352
+/-- Initialize every working field limb to zero: the 352 words from byte 64, four a pass from the
+pointer in `r2`, 88 passes counted by `r1`. -/
+def initFields : Prog isa :=
+  .seq (.block [.mov .r3 (.imm 0), .dp .add .r2 .r0 (.imm 64), .mov .r1 (.imm 88)])
+    (.loop (.block [.str .r3 .r2 0, .str .r3 .r2 4, .str .r3 .r2 8, .str .r3 .r2 12,
+      .dp .add .r2 .r2 (.imm 16), .subs .r1 .r1 (.imm 1)]) .ne)
 
 end VG.Impl.Ed25519.Arm

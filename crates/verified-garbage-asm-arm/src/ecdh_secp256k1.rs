@@ -582,7 +582,7 @@ bl {vg_secp256k1_mul_mod_p}
 mov lr, r10
 mov r10, lr
 mov r0, r12
-bl {vg_secp256k1_check_range_d}
+bl {vg_ec256_check_range_d}
 mov lr, r10
 ldr r5, [r12, #576]
 ldr r4, [r12, #580]
@@ -665,7 +665,7 @@ bx lr
         vg_secp256k1_add_mod_p = sym super::ec_secp256k1::vg_secp256k1_add_mod_p::vg_secp256k1_add_mod_p,
         vg_secp256k1_sub_mod_p = sym super::ec_secp256k1::vg_secp256k1_sub_mod_p::vg_secp256k1_sub_mod_p,
         vg_secp256k1_mul = sym super::ecdh_secp256k1::vg_secp256k1_mul::vg_secp256k1_mul,
-        vg_secp256k1_check_range_d = sym super::ec_secp256k1::vg_secp256k1_check_range_d::vg_secp256k1_check_range_d,
+        vg_ec256_check_range_d = sym super::ec_brainpoolp224r1::vg_ec256_check_range_d::vg_ec256_check_range_d,
         VG_SECP256K1_FRAME_CONSTS = sym super::consts::VG_SECP256K1_FRAME_CONSTS,
     )
 }
@@ -1255,7 +1255,7 @@ bl {vg_secp256k1_mul_mod_p_umaal}
 mov lr, r10
 mov r10, lr
 mov r0, r12
-bl {vg_secp256k1_check_range_d}
+bl {vg_ec256_check_range_d}
 mov lr, r10
 ldr r5, [r12, #576]
 ldr r4, [r12, #580]
@@ -1338,7 +1338,7 @@ bx lr
         vg_secp256k1_add_mod_p_umaal = sym super::ec_secp256k1::vg_secp256k1_add_mod_p_umaal::vg_secp256k1_add_mod_p_umaal,
         vg_secp256k1_sub_mod_p_umaal = sym super::ec_secp256k1::vg_secp256k1_sub_mod_p_umaal::vg_secp256k1_sub_mod_p_umaal,
         vg_secp256k1_mul_umaal = sym super::ecdh_secp256k1::vg_secp256k1_mul_umaal::vg_secp256k1_mul_umaal,
-        vg_secp256k1_check_range_d = sym super::ec_secp256k1::vg_secp256k1_check_range_d::vg_secp256k1_check_range_d,
+        vg_ec256_check_range_d = sym super::ec_brainpoolp224r1::vg_ec256_check_range_d::vg_ec256_check_range_d,
         VG_SECP256K1_FRAME_CONSTS = sym super::consts::VG_SECP256K1_FRAME_CONSTS,
     )
 }

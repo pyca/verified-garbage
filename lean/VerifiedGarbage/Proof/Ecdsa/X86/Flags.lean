@@ -44,7 +44,7 @@ abbrev flagW (c : Cfg) (base : Addr) (s : State) : BitVec 32 := s.mem.readW (off
 /-! ## Nonzero -/
 
 /-- The `or`s of `nonzero`. -/
-theorem ors_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {a : Nat} :
+theorem ors_ok {s : State} {base : Addr} {size : Nat} {dd : Nat} (hs : Scr s base size dd) {a : Nat} :
     ∀ k, a + 4 * (k + 1) ≤ size →
     WP isa (.block ((List.range k).map fun j => .alu .or .edx (.mem (sc (a + 4 * (j + 1)))))) s fun s' =>
       (s'.gpr .edx = 0 ↔ s.gpr .edx = 0 ∧ ∀ j < k, w32 s.mem base (a + 4 * (j + 1)) = 0) ∧
@@ -79,7 +79,7 @@ theorem sbb_mask (x : BitVec 32) (c : Bool) :
   cases c <;> decide
 
 /-- `edx` is all ones iff `[a] ≠ 0`; `ecx` changes too. -/
-theorem nonzero_ok (c : Cfg) {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {a : Nat}
+theorem nonzero_ok (c : Cfg) {s : State} {base : Addr} {size : Nat} {dd : Nat} (hs : Scr s base size dd) {a : Nat}
     (hn : 0 < c.n) (ha : a + 8 * c.n ≤ size) :
     WP isa (.block (c.nonzero a)) s fun s' =>
       s'.gpr .edx = mask32 (wordsVal s.mem base a c.n ≠ 0) ∧ Keeps [.ecx, .edx] s s' ∧ s'.mem = s.mem := by
@@ -120,7 +120,7 @@ theorem ltN_eq (c : Cfg) (a : Nat) :
     c.ltN a = (List.range (2 * c.n)).flatMap (ltStep a (c.sl MN)) ++ ([.alu .sbb .eax (.reg .eax)] : List Instr) :=
   rfl
 
-theorem ltStep_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {a m j : Nat} {cin : Bool}
+theorem ltStep_ok {s : State} {base : Addr} {size : Nat} {dd : Nat} (hs : Scr s base size dd) {a m j : Nat} {cin : Bool}
     (hop : (j = 0 ∧ cin = false) ∨ (j ≠ 0 ∧ s.cf = some cin))
     (ha : a + 4 * j + 4 ≤ size) (hm : m + 4 * j + 4 ≤ size) :
     WP isa (.block (ltStep a m j)) s fun s' =>
@@ -137,7 +137,7 @@ theorem ltStep_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) 
     refine wp_sbbS (readSrc_sc hs₁ (d := m + 4 * j) (by omega_using [hm])) (by rw [cf₁]; exact hc) fun s₂ u₂ c₂ =>
       WP.block_nil ⟨by rw [c₂, u₁.gpr, u₁.mem], u₁.keeps.trans u₂.keeps, by rw [u₂.mem, u₁.mem]⟩
 
-theorem ltSteps_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {a m : Nat} :
+theorem ltSteps_ok {s : State} {base : Addr} {size : Nat} {dd : Nat} (hs : Scr s base size dd) {a m : Nat} :
     ∀ k, a + 4 * (k + 1) ≤ size → m + 4 * (k + 1) ≤ size →
     WP isa (.block ((List.range (k + 1)).flatMap (ltStep a m))) s fun s' =>
       s'.cf = some (decide (val32 s.mem base a (k + 1) < val32 s.mem base m (k + 1))) ∧
@@ -158,7 +158,7 @@ theorem ltSteps_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size)
     exact congrArg some (decide_eq_decide.mpr (lt_top (val32_lt _ _ _ _) (val32_lt _ _ _ _)).symm)
 
 /-- `eax` is all ones iff `[a] < [MN]`; `edx` changes too. -/
-theorem ltN_ok (c : Cfg) {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {a : Nat}
+theorem ltN_ok (c : Cfg) {s : State} {base : Addr} {size : Nat} {dd : Nat} (hs : Scr s base size dd) {a : Nat}
     (hn : 0 < c.n) (ha : a + 8 * c.n ≤ size) (hm : c.sl MN + 8 * c.n ≤ size) :
     WP isa (.block (c.ltN a)) s fun s' =>
       s'.gpr .eax = mask32 (wordsVal s.mem base a c.n < wordsVal s.mem base (c.sl MN) c.n) ∧
@@ -174,7 +174,7 @@ theorem ltN_ok (c : Cfg) {s : State} {base : Addr} {size : Nat} (hs : Scr s base
 /-! ## The flag -/
 
 /-- `[FLAG] &= edx`, through `eax`. -/
-theorem andFlag_ok (c : Cfg) {s : State} {base : Addr} {size : Nat} (hs : Scr s base size)
+theorem andFlag_ok (c : Cfg) {s : State} {base : Addr} {size : Nat} {dd : Nat} (hs : Scr s base size dd)
     (hf : c.sl FLAG + 4 ≤ size) :
     WP isa (.block c.andFlag) s fun s' =>
       flagW c base s' = flagW c base s &&& s.gpr .edx ∧
@@ -191,7 +191,7 @@ theorem andFlag_ok (c : Cfg) {s : State} {base : Addr} {size : Nat} (hs : Scr s 
   · rw [m₃.mem, u₂.mem, u₁.mem]; exact writeW32_outside _ _ _ (by have := hs.nowrap; omega_using [hf, this])
 
 /-- `checkRange a`: the flag `&=` the mask of `0 < [a] < [MN]`. -/
-theorem checkRange_ok (c : Cfg) {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {a : Nat}
+theorem checkRange_ok (c : Cfg) {s : State} {base : Addr} {size : Nat} {dd : Nat} (hs : Scr s base size dd) {a : Nat}
     (hn : 0 < c.n) (ha : a + 8 * c.n ≤ size) (hm : c.sl MN + 8 * c.n ≤ size) (hf : c.sl FLAG + 4 ≤ size) :
     WP isa (.block (c.checkRange a)) s fun s' =>
       flagW c base s' = flagW c base s &&&
@@ -214,7 +214,7 @@ theorem checkRange_ok (c : Cfg) {s : State} {base : Addr} {size : Nat} (hs : Scr
   simp only [Nat.pos_iff_ne_zero]
 
 /-- `checkNonzero a`: the flag `&=` the mask of `[a] ≠ 0`. -/
-theorem checkNonzero_ok (c : Cfg) {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {a : Nat}
+theorem checkNonzero_ok (c : Cfg) {s : State} {base : Addr} {size : Nat} {dd : Nat} (hs : Scr s base size dd) {a : Nat}
     (hn : 0 < c.n) (ha : a + 8 * c.n ≤ size) (hf : c.sl FLAG + 4 ≤ size) :
     WP isa (.block (c.checkNonzero a)) s fun s' =>
       flagW c base s' = flagW c base s &&& mask32 (wordsVal s.mem base a c.n ≠ 0) ∧

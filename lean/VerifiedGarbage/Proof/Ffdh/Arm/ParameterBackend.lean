@@ -52,7 +52,6 @@ import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.CandidateResidue
 import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.CandidateSat
 import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.PairStep
 import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.SaveWord
-import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.SieveControl
 import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.Status
 import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.TrialFlag
 import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.TrialStart

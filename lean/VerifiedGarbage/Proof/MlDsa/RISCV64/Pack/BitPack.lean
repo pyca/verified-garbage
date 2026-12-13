@@ -17,13 +17,11 @@ meta import VerifiedGarbage.Proof.Framework.Sig
 import VerifiedGarbage.Impl.Sha3.RISCV64.Stream
 import all Init.Data.Nat.Bitwise.Basic
 meta import Init.Data.Nat.Bitwise.Basic
-public import VerifiedGarbage.Proof.MlDsa.RISCV64.Pack.Stream
 public import VerifiedGarbage.Proof.MlDsa.Contract
 public import VerifiedGarbage.Proof.MlDsa.Pack.Bits
 public import VerifiedGarbage.Proof.MlDsa.Pack.Mem
 import VerifiedGarbage.Proof.MlKem.Mem
 import VerifiedGarbage.Proof.Framework.Offset
-meta import VerifiedGarbage.Proof.MlDsa.RISCV64.Pack.Stream
 meta import VerifiedGarbage.Proof.MlDsa.Pack.Bits
 meta import VerifiedGarbage.Proof.MlDsa.Pack.Mem
 meta import VerifiedGarbage.Proof.MlKem.Mem

@@ -34,7 +34,7 @@ private theorem doubled : ∀ i < 4,
 theorem column_bound : ∀ i < 5, 2^i < 2^32 := by decide
 
 theorem columnAdvance_ok {s : State} {base : Addr} {size i : Nat}
-    (hs : Scr s base size) (hz : 32 ≤ size) (hi : i < 4) (h : w32 s.mem base 28 = 2^i) :
+    {dd : Nat} (hs : Scr s base size dd) (hz : 32 ≤ size) (hi : i < 4) (h : w32 s.mem base 28 = 2^i) :
     WP isa VG.Impl.Mont.X86.Comb.columnAdvance s fun t =>
       Outside base 28 4 s.mem t.mem ∧ w32 t.mem base 28 = 2^(i+1) ∧
       t.gpr .esi = BitVec.ofNat 32 (2^(i+1)) ∧ Keeps [.esi] s t := by

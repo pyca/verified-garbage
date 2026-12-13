@@ -121,15 +121,15 @@ variable {c : Impl.Ecdsa.X86.Cfg}
 
 /-- The front starts at the function's entry: its arguments public, the
 fourth the base of the working space, and the calls' stack below. -/
-def vFrontτ : VG.X86.Taint.T :=
+def vFrontτ (room : Nat := 20) : VG.X86.Taint.T :=
   { regs := .ofList [.esp], flags := false, lens := [8192], argLen := 20, argBases := [(16, 0)],
-    room := 20 }
+    room := room }
 
-theorem vFrontWf {s : State} {extra : List Region} (hp : VPre c s extra) : VG.X86.Taint.Wf vFrontτ s := by
+theorem vFrontWf {s : State} {extra : List Region} (hp : VPre c s extra) : VG.X86.Taint.Wf (vFrontτ (20 + c.dep)) s := by
   have hsc := hp.sc_fit; have hs := hp.sp_fit
   refine VG.X86.Taint.Wf.entryRoom rfl ⟨fun _ => ⟨by simp [hp.wr, vFrontτ], by simp [hp.wr], ?_⟩,
     fun _ h => (List.not_mem_nil h).elim, fun _ h => (List.not_mem_nil h).elim,
-    fun _ => ⟨hs, ?_⟩, ?_⟩ fun _ => ⟨Nat.le_trans (Cfg.stk_ge c) hp.sp_lo, ?_⟩
+    fun _ => ⟨hs, ?_⟩, ?_⟩ fun _ => ⟨Nat.le_trans (Cfg.stk_dep c) hp.sp_lo, ?_⟩
   · simp only [hp.wr, List.mem_cons, List.not_mem_nil, or_false]
     rintro r rfl; simp only [ptr, BitVec.toNat_setWidth]; omega_using [hsc]
   · simp only [hp.wr, List.mem_cons, List.not_mem_nil, or_false]
@@ -138,17 +138,17 @@ theorem vFrontWf {s : State} {extra : List Region} (hp : VPre c s extra) : VG.X8
   · intro p hp'
     simp only [vFrontτ, List.mem_cons, List.not_mem_nil, or_false] at hp'
     subst hp'
-    refine ⟨by decide, ?_⟩
+    refine ⟨by simp only [vFrontτ]; decide, ?_⟩
     simp [VG.X86.Taint.region, hp.wr, addr, arg, argAddr, ptr]
   · simp only [hp.wr, List.mem_cons, List.not_mem_nil, or_false]
     rintro r rfl
-    have := Cfg.stk_ge c
-    exact hp.stk_sc.sub_left (Offset.sub_below _ (a := 20) (n := 20) this (by omega_using [this]))
+    have := Cfg.stk_dep c
+    exact hp.stk_sc.sub_left (Offset.sub_below _ (a := 20 + c.dep) (n := 20 + c.dep) this (by omega_using [this]))
 
 /-- Equal stack pointers and arguments establish the front's agreement. -/
 theorem vFrontAgree {s t : State} {extra₁ extra₂ : List Region} (hp : VPre c s extra₁)
     (hq : VPre c t extra₂) (he : s.gpr .esp = t.gpr .esp) (ha : ∀ j < 4, arg s j = arg t j) :
-    VG.X86.Taint.Agree vFrontτ s t := by
+    VG.X86.Taint.Agree (vFrontτ (20 + c.dep)) s t := by
   refine ⟨⟨fun r hr => ?_, fun h => nomatch h⟩, fun _ => ?_, vFrontWf hp, vFrontWf hq,
     VG.X86.Taint.slotsOk_empty, VG.X86.Taint.slotsAgree_empty, fun _ => he,
     fun k h4 hk => ?_⟩
@@ -156,7 +156,7 @@ theorem vFrontAgree {s t : State} {extra₁ extra₂ : List Region} (hp : VPre c
     subst hr; exact he
   · rw [hp.wr, hq.wr]; simp only [ptr, ha 3 (by decide)]
   · simp only [vFrontτ] at hk
-    rw [show VG.X86.Taint.depth vFrontτ.stk = 0 from rfl, Nat.zero_add]
+    rw [show VG.X86.Taint.depth (vFrontτ (20 + c.dep)).stk = 0 from rfl, Nat.zero_add]
     rw [VG.X86.Taint.argByte_eq (by have := hp.sp_fit; omega_using [this]) h4 hk,
       VG.X86.Taint.argByte_eq (by have := hq.sp_fit; omega_using [this]) h4 hk,
       Mem.readW_byte s.mem _ (Nat.mod_lt _ (by decide)), Mem.readW_byte t.mem _ (Nat.mod_lt _ (by decide))]
@@ -215,14 +215,14 @@ theorem vKeepArgAgree {s₀ t₀ s t : State} {extra₁ extra₂ : List Region}
     rw [vKeep_arg hp ks hj, vKeep_arg hq kt hj, ha j hj]
 
 theorem vKeepCombWf {s₀ s : State} {extra : List Region} (hp : VPre c s₀ extra)
-    (ks : Keep c s₀ (ptr s₀ 3) s) : VG.X86.Taint.Wf (combτAt false) s := by
+    (ks : Keep c s₀ (ptr s₀ 3) s) : VG.X86.Taint.Wf (combτAt false (20 + c.dep)) s := by
   refine VG.X86.Taint.Wf.entryRoom rfl ⟨?_, ?_, ?_, ?_, ?_⟩ fun _ => ⟨?_, ?_⟩
   rotate_right 2
-  · rw [ks.esp]; exact Nat.le_trans (Cfg.stk_ge c) hp.sp_lo
+  · rw [ks.esp]; exact Nat.le_trans (Cfg.stk_dep c) hp.sp_lo
   · rw [ks.esp, ks.wr, hp.wr]
     intro r hr
     rw [List.mem_singleton.mp hr]
-    exact hp.stk_sc.sub_left (stk20_sub (Cfg.stk_ge c) hp.sp_lo)
+    exact hp.stk_sc.sub_left (stk20_sub (Cfg.stk_dep c) hp.sp_lo)
   · intro _
     rw [ks.wr, hp.wr]
     refine ⟨by simp [combτAt, size], by simp, ?_⟩
@@ -377,7 +377,7 @@ theorem vPrefixTables {s t : State} (hcd : c.comb = some d) (hp : VCombPre c s)
 /-- The taint checks of the stages of a curve's verification around its points: the checks of
 the key, from the arguments; the scalars; and the final comparison. -/
 structure VerifyStagesCT (c : Cfg) : Prop where
-  front : RelCT isa (VG.X86.Taint.Agree vFrontτ) (Impl.Ecdsa.Verify.X86.Cfg.combFront c) (fun _ _ => True)
+  front : RelCT isa (VG.X86.Taint.Agree (vFrontτ (20 + c.dep))) (Impl.Ecdsa.Verify.X86.Cfg.combFront c) (fun _ _ => True)
   mid : RelCT isa (VG.X86.Taint.Agree (scratchArgτ 4 false c.stk))
     (Impl.Ecdsa.Verify.X86.Cfg.combMid c) (fun _ _ => True)
   final : RelCT isa (VG.X86.Taint.Agree (scratchArgτ 4 false c.stk))

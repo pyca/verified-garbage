@@ -2,7 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedCommitmentHash
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedDecodeTiming
-import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.HighPackCall
+import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.PhaseCBase
 import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.PhaseC
 import VerifiedGarbage.Proof.Framework.AArch64.Syms
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedMasks

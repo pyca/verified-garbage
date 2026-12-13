@@ -63,7 +63,7 @@ abbrev vR (p : Addr) (k : Nat) : Region := ⟨p, 1024 * k⟩
 /-- `scratch` (4096 bytes), at `p`. -/
 abbrev cR (p : Addr) : Region := ⟨p, 4096⟩
 
-/-- `vg_mlkem*_decrypt_mul(w = rdi, s = rsi, u = rdx, scratch = rcx)` of rank `k`. -/
+/-- `vg_mlkem*_decrypt_mul(w = rdi, s = rsi, u = rdx, scratch = rcx)` of rank `k`, as code inlines it. -/
 def decMulK (k : Nat) : Contract isa where
   pre s :=
     s.rd = [vR (s.gpr .rsi) k, vR (s.gpr .rdx) k] ∧ s.wr = [pR (s.gpr .rdi), cR (s.gpr .rcx)] ∧
@@ -77,6 +77,13 @@ def decMulK (k : Nat) : Contract isa where
     PolyIs s'.mem (s.gpr .rdi) (nttInv (dot (vecAt s.mem (s.gpr .rsi) k) ((vecAt s.mem (s.gpr .rdx) k).map ntt)))
   pub s₁ s₂ := s₁.gpr .rdi = s₂.gpr .rdi ∧ s₁.gpr .rsi = s₂.gpr .rsi ∧ s₁.gpr .rdx = s₂.gpr .rdx ∧
     s₁.gpr .rcx = s₂.gpr .rcx ∧ s₁.gpr .rsp = s₂.gpr .rsp
+
+/-- `vg_mlkem_decrypt_mul(w = rdi, s = rsi, u = rdx, scratch = rcx, k = r8)`, of rank `k`:
+`decMulK k`, with `k` in `r8`. -/
+def decMulRK (k : Nat) : Contract isa where
+  pre s := (decMulK k).pre s ∧ s.gpr .r8 = BitVec.ofNat 64 k
+  post := (decMulK k).post
+  pub := (decMulK k).pub
 
 namespace DecMul
 
@@ -459,8 +466,8 @@ theorem start_ok {s : State} (hbx : s.gpr .rbx = cP s₀) (hbp : s.gpr .rbp = wP
     exact (dis_wc hp (by decide)).symm
 
 /-- The whole function. -/
-theorem wp_all (hk0 : 0 < k) :
-    WP isa (decryptMul B k) s₀ fun s' => gprPreserved s₀ s' ∧ (decMulK k).post s₀ s' := by
+theorem wp_all (hk0 : 0 < k) (hr8 : s₀.gpr .r8 = BitVec.ofNat 64 k) :
+    WP isa (decryptMul B) s₀ fun s' => gprPreserved s₀ s' ∧ (decMulK k).post s₀ s' := by
   obtain hcw : cR (cP s₀) ∈ s₀.wr := by rw [hp.2.1]; simp
   unfold decryptMul
   refine WP.seq ?_
@@ -471,7 +478,7 @@ theorem wp_all (hk0 : 0 < k) :
       s1.wr = s₀.wr ∧ s1.mem = Spill.saveMem s₀.mem (cP s₀) s₀.gpr KpkeMul.slots) (by
         vrunm
         apply BitVec.eq_of_toNat_eq
-        rw [BitVec.toNat_setWidth, BitVec.toNat_ofNat, BitVec.toNat_ofNat]
+        rw [BitVec.toNat_setWidth, BitVec.toNat_setWidth, hr8, BitVec.toNat_ofNat]
         omega_using [hk]) fun s1 ⟨h1bx, h1bp, h112, h113, h114, h1sp, h1rd, h1wr, hm1⟩ => ?_
   refine WP.seq (WP.mono (noMx_ok (sP := cP s₀)
     (Q := fun s' => s'.gpr .rbx = cP s₀ ∧ s'.gpr .rsp = s₀.gpr .rsp ∧ s'.rd = s₀.rd ∧ s'.wr = s₀.wr ∧

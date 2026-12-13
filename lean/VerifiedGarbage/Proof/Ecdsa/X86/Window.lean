@@ -286,7 +286,7 @@ theorem WinW.fixedOk {W : List (Nat × Nat)} (hW : WinW c W) (h7 : c.n < 10) : F
 /-- What the windows' code keeps throughout: the working space, the prime,
 the constants of the formulas, and the table of the bits of `k`. -/
 structure WinCtx (c : Cfg) (base : Addr) (k : Nat) (s : State) : Prop where
-  scr : Scr s base size
+  scr : Scr s base size c.dep
   mp : sv c base s MP = c.C.p
   ap : sv c base s AP = c.mont c.C.a
   b3p : sv c base s B3P = c.mont (3 * c.C.b)
@@ -364,7 +364,7 @@ theorem ptOp_ok (hc : CfgOk c) {N : List FOp} (hN : NumOk N) {p₁ p₂ p₃ q�
     (hnd : [T0, T1, T2, T3, T4, T5, o₁, o₂, o₃].Nodup)
     (hap : ∀ i ∈ [AP, B3P, p₁, p₂, p₃, q₁, q₂, q₃], i ∉ [T0, T1, T2, T3, T4, T5, o₁, o₂, o₃])
     (hin : ∀ i ∈ [p₁, p₂, p₃, q₁, q₂, q₃, o₁, o₂, o₃], SlotOk i)
-    {s : State} {base : Addr} (hs : Scr s base size) (hM : sv c base s MP = c.C.p)
+    {s : State} {base : Addr} (hs : Scr s base size c.dep) (hM : sv c base s MP = c.C.p)
     (hlt : ∀ i ∈ [AP, B3P, p₁, p₂, p₃, q₁, q₂, q₃], sv c base s i < c.C.p) :
     WP isa (fprog c.SP (ofN N c.rcbSlots (c.pt p₁ p₂ p₃) (c.pt q₁ q₂ q₃) (c.pt o₁ o₂ o₃))) s fun s' =>
       Keeps clob s s' ∧
@@ -391,7 +391,7 @@ theorem ptOp_ok (hc : CfgOk c) {N : List FOp} (hN : NumOk N) {p₁ p₂ p₃ q�
   obtain I : Inv c.MP' base size c.C.p
       (winSl c ([T0, T1, T2, T3, T4, T5, o₁, o₂, o₃] ++ [AP, B3P, p₁, p₂, p₃, q₁, q₂, q₃]))
       (rcbR c.rcbSlots (c.pt p₁ p₂ p₃) (c.pt q₁ q₂ q₃))
-      (tmv c.C c.n base s) s :=
+      (tmv c.C c.n base s) s c.dep :=
     ⟨hs, modP_of hc hM, fun x hx => hSl x (List.mem_append_right _ hx), fun x hx => by
       have hx' : x ∈ [AP, B3P, p₁, p₂, p₃, q₁, q₂, q₃].map c.sl := hx
       obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hx'
@@ -718,7 +718,7 @@ theorem TblOk.unch {base : Addr} {P : Point c.C} {W : List (Nat × Nat)} {m m' :
 
 /-- `eax` is the `cnt` low bits of window `j` of the number whose bits are
 the bytes at `bits`, for `j` in `esi`. -/
-theorem winBits_ok {s : State} {base : Addr} (hs : Scr s base size) {w bits k j cnt N : Nat}
+theorem winBits_ok {s : State} {base : Addr} {dd : Nat} (hs : Scr s base size dd) {w bits k j cnt N : Nat}
     (hw : w < 9) (hc : cnt ≤ w) (hj : w * j + cnt ≤ N) (hj32 : j < 2 ^ 32) (hN : bits + N ≤ size)
     (hx : s.gpr .esi = BitVec.ofNat 32 j)
     (hbits : ∀ t < N, s.mem (off base (bits + t)) = if k.testBit t then 1 else 0)
@@ -776,7 +776,7 @@ theorem winDigit_ok (hc : CfgOk c) {base : Addr} {k : Nat} {s : State} (ctx : Wi
   refine WP.seq (WP.mono (topTest_ok c.winScan s (j := j) hj (by rw [winScan_J]; omega_using [hJ]) gj)
     fun s₁ ⟨z₁, k₁⟩ => ?_)
   rw [winScan_J] at z₁
-  have hs₁ : Scr s₁ base size := ctx.scr.of_keeps k₁.keeps (by decide)
+  have hs₁ : Scr s₁ base size _ := ctx.scr.of_keeps k₁.keeps (by decide)
   have hx₁ : s₁.gpr .esi = BitVec.ofNat 32 j := by rw [k₁.1 _ List.not_mem_nil, gj]
   have hb₁ : ∀ t < 8 * c.C.len, s₁.mem (off base (bitsAt c.n 0 + t)) = if k.testBit t then 1 else 0 :=
     fun t ht => by rw [k₁.2.1]; exact ctx.bits t ht
@@ -818,7 +818,7 @@ theorem off_toNat {base : Addr} {d : Nat} (h : base.toNat + d < 2 ^ 64) : (off b
   omega_using [h]
 
 /-- `winTblPtr`: `edx` is the table's address. -/
-theorem winTblPtr_ok {s : State} {base : Addr} (hs : Scr s base size) (ht : c.winTbl < size) :
+theorem winTblPtr_ok {s : State} {base : Addr} {dd : Nat} (hs : Scr s base size dd) (ht : c.winTbl < size) :
     WP isa (.block c.winTblPtr) s fun t =>
       (t.gpr .edx).setWidth 64 = off base c.winTbl ∧ CKeeps [.edx] s t := by
   refine wp_mov fun s₁ u₁ => wp_addS rfl fun s₂ u₂ _ => WP.block_nil ⟨?_, fun r hr => ?_, ?_, ?_, ?_⟩
@@ -845,7 +845,7 @@ theorem selE_le (h7 : c.n < 10) : c.sl TX + 16 * c.winPc ≤ 4096 - 64 * c.n := 
 /-- The scans of the table from pass `i`: the pieces of the entry `a` (from
 1) into `T`, six to a pass. -/
 theorem winPasses_ok {base : Addr} {a : Nat} (ha : a < 2 ^ 31) (h7 : c.n < 10) {s₀ : State}
-    (hs₀ : Scr s₀ base size) (g8 : s₀.gpr .ebx = BitVec.ofNat 32 a)
+    {dd : Nat} (hs₀ : Scr s₀ base size dd) (g8 : s₀.gpr .ebx = BitVec.ofNat 32 a)
     (gx : (s₀.gpr .edx).setWidth 64 = off base c.winTbl) :
     ∀ (k i : Nat) {s : State}, 6 * (i + k) < c.winPc + 6 → KeepRegs [.ecx] s₀ s →
       Outside base (c.sl TX) (16 * c.winPc) s₀.mem s.mem →
@@ -864,7 +864,7 @@ theorem winPasses_ok {base : Addr} {a : Nat} (ha : a < 2 ^ 31) (h7 : c.n < 10) {
     have hE := selE_le (c := c) h7
     have hH : c.winScan.H = 2 ^ c.winW := winScan_H c
     have h16 := (pow_winW_le c).1
-    have hs : Scr s base size := hs₀.of_keeps K (by decide)
+    have hs : Scr s base size _ := hs₀.of_keeps K (by decide)
     have hi : 6 * i < c.winPc := by omega_using [hk]
     rw [Cfg.winPasses, WP.block_append_iff]
     refine WP.mono (selPassAt_ok c.winScan hs (X := off base c.winTbl) (a := a) (c₀ := 6 * i)
@@ -899,7 +899,7 @@ theorem winPasses_ok {base : Addr} {a : Nat} (ha : a < 2 ^ 31) (h7 : c.n < 10) {
     exact ih
 
 /-- `winSel`: `T` holds entry `a` of the table, for `a + 1` in `ebx`. -/
-theorem winSel_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base size)
+theorem winSel_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base size c.dep)
     {a : Nat} (ha : a < 2 ^ c.winW) (ga : s.gpr .ebx = BitVec.ofNat 32 (a + 1)) :
     WP isa (.block c.winSel) s fun t =>
       (∀ j < 3, sv c base t (TX + j) = wordsVal s.mem base (tblAt c a (c.n * j)) c.n) ∧
@@ -936,7 +936,7 @@ theorem winSel_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base size
 
 /-- `o = a`, for points of numbered slots, `o`'s apart from each other and
 from `a`'s. -/
-theorem copySlots_ok (hc : CfgOk c) {s : State} {base : Addr} (hs : Scr s base size)
+theorem copySlots_ok (hc : CfgOk c) {s : State} {base : Addr} (hs : Scr s base size c.dep)
     {o₁ o₂ o₃ a₁ a₂ a₃ : Nat} (h45 : ∀ i ∈ [o₁, o₂, o₃, a₁, a₂, a₃], i < 45) (hnd : [o₁, o₂, o₃].Nodup)
     (hoa : ∀ i ∈ [o₁, o₂, o₃], i ∉ [a₁, a₂, a₃]) :
     WP isa (.block (copyPt c.n (c.pt o₁ o₂ o₃) (c.pt a₁ a₂ a₃))) s fun s' =>
@@ -984,7 +984,7 @@ theorem tblAt_le (hc : CfgOk c) {e : Nat} (he : e < 2 ^ c.winW) : tblAt c e 0 + 
 
 /-- `winEntryAddr`: `edx` is the address of entry `e` of the table, for `e`
 in `esi`. -/
-theorem winEntryAddr_ok (hc : CfgOk c) {s : State} {base : Addr} (hs : Scr s base size) {e : Nat}
+theorem winEntryAddr_ok (hc : CfgOk c) {s : State} {base : Addr} (hs : Scr s base size c.dep) {e : Nat}
     (he : e < 2 ^ c.winW) (ge : s.gpr .esi = BitVec.ofNat 32 e) :
     WP isa (.block c.winEntryAddr) s fun t =>
       (t.gpr .edx).setWidth 64 = off base (tblAt c e 0) ∧ CKeeps [.eax, .ecx, .edx] s t := by
@@ -1010,7 +1010,7 @@ theorem winEntryAddr_ok (hc : CfgOk c) {s : State} {base : Addr} (hs : Scr s bas
   · rw [u₆.wr, u₅.wr, u₄.wr, u₃.wr, u₂.wr, u₁.wr]
 
 /-- `winStore`: entry `e` of the table holds `T`, for `e` in `esi`. -/
-theorem winStore_ok (hc : CfgOk c) {s : State} {base : Addr} (hs : Scr s base size) {e : Nat}
+theorem winStore_ok (hc : CfgOk c) {s : State} {base : Addr} (hs : Scr s base size c.dep) {e : Nat}
     (he : e < 2 ^ c.winW) (ge : s.gpr .esi = BitVec.ofNat 32 e) :
     WP isa (.block c.winStore) s fun t =>
       (∀ j < 3, wordsVal t.mem base (tblAt c e (c.n * j)) c.n = sv c base s (TX + j)) ∧
@@ -1556,7 +1556,7 @@ affine point `P` of the curve at `px`, `py` and the number `k < 2^(8 len)`
 whose bits are table 0; only `powClob` and what the windows write (`winTW`)
 change. -/
 theorem winMul_ok (hc : CfgOk c) (hC : Law c.C) {px py : Nat} (hpx : PtSlot px) (hpy : PtSlot py)
-    {base : Addr} {s : State} (hs : Scr s base size)
+    {base : Addr} {s : State} (hs : Scr s base size c.dep)
     (hmp : sv c base s MP = c.C.p) (hap : sv c base s AP = c.mont c.C.a)
     (hb3 : sv c base s B3P = c.mont (3 * c.C.b)) (hzero : sv c base s ZERO = 0)
     (hone : sv c base s ONEP = 2 ^ (64 * c.n) % c.C.p) (hqx : sv c base s px < c.C.p)
@@ -1695,7 +1695,7 @@ theorem swin_pt {C : Curve} (hC : Law C) {P : Point C} (hP : onCurve C P = true)
     rw [hC.add_mul_neg hP hle, e]
 
 /-- A byte of the table of bits at a constant offset from window `esi`'s. -/
-theorem winBit_ok {s : State} {base : Addr} (hs : Scr s base size) {k j N D t bits w : Nat}
+theorem winBit_ok {s : State} {base : Addr} {dd : Nat} (hs : Scr s base size dd) {k j N D t bits w : Nat}
     (hw : w < 2 ^ 32) (hj : j < 2 ^ 32) (hD : D + w * j = bits + t) (ht : t < N) (hN : bits + N ≤ size)
     (hx : s.gpr .esi = BitVec.ofNat 32 j)
     (hbits : ∀ t < N, s.mem (off base (bits + t)) = if k.testBit t then 1 else 0) :
@@ -1764,7 +1764,7 @@ theorem swinDigit_ok (hc : CfgOk c) {base : Addr} {k : Nat} {s : State} (ctx : W
             ((if combWin 4 k j < 8 then combWin 4 k j + 16 else combWin 4 k j) + cc) % 8 + 1) ∧
           CKeeps [.eax, .ebx, .ecx, .edx] s u := by
     intro t cc hcc kt gb
-    have hst : Scr t base size := ctx.scr.of_keeps kt.keeps (by decide)
+    have hst : Scr t base size _ := ctx.scr.of_keeps kt.keeps (by decide)
     have hxt : t.gpr .esi = BitVec.ofNat 32 j := by rw [kt.1 _ (by decide), gj]
     have hbt : ∀ i < 8 * c.C.len, t.mem (off base (bitsAt c.n 0 + i)) = if k.testBit i then 1 else 0 :=
       fun i hi => by rw [kt.2.1]; exact ctx.bits i hi
@@ -1805,7 +1805,7 @@ theorem swinDigit_ok (hc : CfgOk c) {base : Addr} {k : Nat} {s : State} (ctx : W
     have hcz : (if 0 < j ∧ k.testBit (4 * j - 1) = true then 1 else 0) = (k.testBit (4 * j - 1)).toNat := by
       have : 0 < j := by omega_arith
       cases k.testBit (4 * j - 1) <;> simp [this]
-    have hs₁ : Scr s₁ base size := ctx.scr.of_keeps k₁.keeps (by decide)
+    have hs₁ : Scr s₁ base size _ := ctx.scr.of_keeps k₁.keeps (by decide)
     have hx₁ : s₁.gpr .esi = BitVec.ofNat 32 j := by rw [k₁.1 _ List.not_mem_nil, gj]
     have hb₁ : ∀ i < 8 * c.C.len, s₁.mem (off base (bitsAt c.n 0 + i)) = if k.testBit i then 1 else 0 :=
       fun i hi => by rw [k₁.2.1]; exact ctx.bits i hi
@@ -1822,7 +1822,7 @@ theorem swinDigit_ok (hc : CfgOk c) {base : Addr} {k : Nat} {s : State} (ctx : W
     exact ⟨va, vb, vk⟩
 
 /-- A slot kept, or replaced by another under the mask in `ecx`. -/
-theorem selSlot_ok (hc : CfgOk c) {s : State} {base : Addr} (hs : Scr s base size) (b : Bool)
+theorem selSlot_ok (hc : CfgOk c) {s : State} {base : Addr} (hs : Scr s base size c.dep) (b : Bool)
     (hm : s.gpr .ecx = if b then BitVec.allOnes 32 else 0) {o a x : Nat} (ho : o < 45) (ha : a < 45)
     (hx : x < 45) :
     WP isa (.block (sel (2 * c.n) (c.sl o) (c.sl a) (c.sl x))) s fun s' =>
@@ -1846,7 +1846,7 @@ theorem selSlot_ok (hc : CfgOk c) {s : State} {base : Addr} (hs : Scr s base siz
     exact O.unch
 
 /-- A point's slots kept, or replaced by another's under the mask in `ecx`. -/
-theorem selSelf3_ok (hc : CfgOk c) {s : State} {base : Addr} (hs : Scr s base size) (b : Bool)
+theorem selSelf3_ok (hc : CfgOk c) {s : State} {base : Addr} (hs : Scr s base size c.dep) (b : Bool)
     (hm : s.gpr .ecx = if b then BitVec.allOnes 32 else 0) {o₁ o₂ o₃ x₁ x₂ x₃ : Nat}
     (h45 : ∀ i ∈ [o₁, o₂, o₃, x₁, x₂, x₃], i < 45) (hnd : [o₁, o₂, o₃].Nodup)
     (hxo : ∀ i ∈ [x₁, x₂, x₃], i ∉ [o₁, o₂, o₃]) :
@@ -2298,7 +2298,7 @@ theorem swinTop_ok (hc : CfgOk c) (hC : Law c.C) (h3 : c.winW = 3) {px py : Nat}
 
 /-- `R = [k]P` by signed windows of four bits: `winMul_ok`'s statement. -/
 theorem swinMul_ok (hc : CfgOk c) (hC : Law c.C) (h3 : c.winW = 3) {px py : Nat} (hpx : PtSlot px)
-    (hpy : PtSlot py) {base : Addr} {s : State} (hs : Scr s base size)
+    (hpy : PtSlot py) {base : Addr} {s : State} (hs : Scr s base size c.dep)
     (hmp : sv c base s MP = c.C.p) (hap : sv c base s AP = c.mont c.C.a)
     (hb3 : sv c base s B3P = c.mont (3 * c.C.b)) (hzero : sv c base s ZERO = 0)
     (hone : sv c base s ONEP = 2 ^ (64 * c.n) % c.C.p) (hqx : sv c base s px < c.C.p)
@@ -2419,7 +2419,7 @@ theorem swinMul_ok (hc : CfgOk c) (hC : Law c.C) (h3 : c.winW = 3) {px py : Nat}
 /-- The windows' code (`Cfg.ecdhMulBody`, the body of `vg_<curve>_window`):
 `winMul_ok`'s statement. -/
 theorem ecdhMulBody_ok (hc : CfgOk c) (hC : Law c.C) {px py : Nat} (hpx : PtSlot px) (hpy : PtSlot py)
-    {base : Addr} {s : State} (hs : Scr s base size)
+    {base : Addr} {s : State} (hs : Scr s base size c.dep)
     (hmp : sv c base s MP = c.C.p) (hap : sv c base s AP = c.mont c.C.a)
     (hb3 : sv c base s B3P = c.mont (3 * c.C.b)) (hzero : sv c base s ZERO = 0)
     (hone : sv c base s ONEP = 2 ^ (64 * c.n) % c.C.p) (hqx : sv c base s px < c.C.p)
@@ -2443,15 +2443,15 @@ theorem ecdhMulBody_ok (hc : CfgOk c) (hC : Law c.C) {px py : Nat} (hpx : PtSlot
 return address is below `esp`, apart from the working space, and back
 (`WP.callWs`). -/
 theorem ecdhMul_ok (hc : CfgOk c) (hC : Law c.C) {px py : Nat} (hpx : PtSlot px) (hpy : PtSlot py)
-    {base : Addr} {s : State} (hs : Scr s base size)
+    {base : Addr} {s : State} (hs : Scr s base size c.dep)
     (hmp : sv c base s MP = c.C.p) (hap : sv c base s AP = c.mont c.C.a)
     (hb3 : sv c base s B3P = c.mont (3 * c.C.b)) (hzero : sv c base s ZERO = 0)
     (hone : sv c base s ONEP = 2 ^ (64 * c.n) % c.C.p) (hqx : sv c base s px < c.C.p)
     (hqy : sv c base s py < c.C.p) {P : Point c.C} (hP : onCurve c.C P = true)
     (hG : Rep c.C (fv c base s px) (fv c base s py) 1 P) {k : Nat} (hk : k < 2 ^ (8 * c.C.len))
     (hbits : ∀ t < 8 * c.C.len, s.mem (off base (bitsAt c.n 0 + t)) = if k.testBit t then 1 else 0)
-    (hst : ∀ r ∈ s.wr, Region.Disjoint (below (s.gpr .esp) 24) r)
-    (hsp24 : 24 ≤ (s.gpr .esp).toNat) (hsp : SpOk (c.ecdhMul px py) 24) :
+    (hst : ∀ r ∈ s.wr, Region.Disjoint (below (s.gpr .esp) (24 + c.dep)) r)
+    (hsp24 : 24 + c.dep ≤ (s.gpr .esp).toNat) (hsp : SpOk (c.ecdhMul px py) (24 + c.dep)) :
     WP isa (c.ecdhMul px py) s fun s' => Keeps powClob s s' ∧ Unch base (winTW c) s.mem s'.mem ∧
       (∀ i ∈ [RX, RY, RZ], sv c base s' i < c.C.p) ∧
       Rep c.C (fv c base s' RX) (fv c base s' RY) (fv c base s' RZ) (mul k P) := by
@@ -2462,8 +2462,9 @@ theorem ecdhMul_ok (hc : CfgOk c) (hC : Law c.C) {px py : Nat} (hpx : PtSlot px)
     U₁.mono fun w hw => by rw [List.mem_singleton.mp hw]; simp [wkW]
   obtain e : ∀ {i}, i < 45 → sv c base s.callEntry i = sv c base s i :=
     fun hi => sv_unch U₀ h7 hn hi (apart_wk hi)
-  obtain hspB : SpOk (c.ecdhMulBody px py) 20 := ⟨fun i hi => hsp.1 i hi,
-    Nat.le_of_add_le_add_right (show stackUse (c.ecdhMulBody px py) + 4 ≤ 20 + 4 from hsp.2)⟩
+  obtain hspB : SpOk (c.ecdhMulBody px py) (20 + c.dep) := ⟨fun i hi => hsp.1 i hi,
+    Nat.le_of_add_le_add_right (show stackUse (c.ecdhMulBody px py) + 4 ≤ 20 + c.dep + 4 from
+      Nat.le_trans hsp.2 (by omega_arith))⟩
   have hlen := hc.len_hi
   refine WP.callWs hs hst hsp24 hspB (WP.mono
     (ecdhMulBody_ok hc hC hpx hpy hs' (by rw [e (by decide)]; exact hmp) (by rw [e (by decide)]; exact hap)

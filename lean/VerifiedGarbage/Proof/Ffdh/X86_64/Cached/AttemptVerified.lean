@@ -1,111 +1,175 @@
 module
 
-public import VerifiedGarbage.Proof.Ffdh.CachedGenerateKeyContract
-public import VerifiedGarbage.Proof.MillerRabin.X86_64.Backend
-public import VerifiedGarbage.Spec.Ffdh.CachedKeyGenerationContract
 public import VerifiedGarbage.Impl.Ffdh.X86_64.Cached
-import VerifiedGarbage.Proof.Bignum.X86_64.Template
-import VerifiedGarbage.Proof.Bignum.X86_64.CallPost
-import VerifiedGarbage.Proof.Weierstrass.X86_64.CallVerified
-import VerifiedGarbage.Proof.Framework.X86_64.CallInlineSig
-public import VerifiedGarbage.Proof.Bignum.X86_64.R2Impl
-meta import VerifiedGarbage.Proof.MillerRabin.X86_64.Backend
-meta import VerifiedGarbage.Impl.Ffdh.X86_64.Cached
-public import VerifiedGarbage.Proof.Ffdh.X86_64.Cached.CombCT
-public import VerifiedGarbage.Proof.Ffdh.X86_64.GenerateKey.Math
-public import VerifiedGarbage.Proof.Ffdh.X86_64.CheckPrivate.TailCT
 public import VerifiedGarbage.Proof.Bignum.X86_64.CrtCTDefs
-import VerifiedGarbage.Proof.Framework.X86_64.Taint
-import VerifiedGarbage.Proof.Framework.RelCTAssoc
-import VerifiedGarbage.Proof.Rsa.X86_64.CTBase
-import VerifiedGarbage.Proof.Bignum.X86_64.CTMain
-import VerifiedGarbage.Proof.Bignum.X86_64.CrtCTGPow
-import VerifiedGarbage.Proof.Framework.Omega
-import VerifiedGarbage.Proof.Ffdh.X86_64.GenerateKey.Sample
-import VerifiedGarbage.Proof.Bignum.Octets
-import VerifiedGarbage.Proof.Ffdh.KeyScalar
-public import VerifiedGarbage.Proof.Ffdh.X86_64.CheckPrivate.ScalarCT
-import VerifiedGarbage.Proof.Ffdh.X86_64.CheckPrivate.Scalar
-import VerifiedGarbage.Proof.Ffdh.X86_64.CheckPrivate.Start
-import VerifiedGarbage.Proof.Ffdh.X86_64.Moves
-import VerifiedGarbage.Proof.Ffdh.X86_64.GenerateKey.Zero
-import VerifiedGarbage.Proof.Ffdh.X86_64.FrontCT
-meta import VerifiedGarbage.Proof.Ffdh.X86_64.Cached.CombCT
-meta import VerifiedGarbage.Proof.Bignum.X86_64.CrtCTDefs
-meta import VerifiedGarbage.Proof.Framework.X86_64.Taint
-meta import VerifiedGarbage.Proof.Framework.RelCTAssoc
-meta import VerifiedGarbage.Proof.Rsa.X86_64.CTBase
-public import VerifiedGarbage.Proof.Ffdh.X86_64.GenerateKey.Start
-import VerifiedGarbage.Proof.Framework.Offset
-import VerifiedGarbage.Proof.Framework.RegionsSub
-meta import VerifiedGarbage.Proof.Bignum.X86_64.R2Impl
-meta import VerifiedGarbage.Proof.Ffdh.X86_64.GenerateKey.Start
-meta import VerifiedGarbage.Proof.Ffdh.X86_64.FrontCT
-meta import VerifiedGarbage.Proof.Framework.Offset
-meta import VerifiedGarbage.Proof.Framework.RegionsSub
-public import VerifiedGarbage.Proof.Ffdh.X86_64.GenerateKey.Data
-meta import VerifiedGarbage.Proof.Ffdh.X86_64.GenerateKey.Data
-meta import VerifiedGarbage.Proof.Ffdh.X86_64.GenerateKey.Zero
-meta import VerifiedGarbage.Proof.Bignum.X86_64.CTMain
-meta import VerifiedGarbage.Proof.Ffdh.X86_64.GenerateKey.Math
-meta import VerifiedGarbage.Proof.Ffdh.X86_64.CheckPrivate.ScalarCT
-meta import VerifiedGarbage.Proof.Ffdh.X86_64.CheckPrivate.Scalar
-meta import VerifiedGarbage.Proof.Ffdh.X86_64.Moves
-meta import VerifiedGarbage.Proof.Bignum.Octets
-public import VerifiedGarbage.Proof.Ffdh.X86_64.SetupCT
-import VerifiedGarbage.Proof.Ffdh.X86_64.CheckPrivate.StagesCT
-import VerifiedGarbage.Proof.Bignum.X86_64.CrtCTSetupLoad
-meta import VerifiedGarbage.Proof.Ffdh.X86_64.SetupCT
-meta import VerifiedGarbage.Proof.Ffdh.X86_64.CheckPrivate.StagesCT
-meta import VerifiedGarbage.Proof.Bignum.X86_64.CrtCTSetupLoad
-public import VerifiedGarbage.Proof.Ffdh.X86_64.CheckPrivate.Flags
-public import VerifiedGarbage.Proof.Ffdh.X86_64.CheckPrivate.Arithmetic
-meta import VerifiedGarbage.Proof.Ffdh.X86_64.CheckPrivate.TailCT
-meta import VerifiedGarbage.Impl.Ffdh.X86_64.GenerateKey
-meta import VerifiedGarbage.Proof.Ffdh.X86_64.CheckPrivate.Flags
-meta import VerifiedGarbage.Proof.Ffdh.X86_64.CheckPrivate.Arithmetic
-public import VerifiedGarbage.Proof.Ffdh.X86_64.GenerateKey.CutInputs
-meta import VerifiedGarbage.Proof.Ffdh.X86_64.GenerateKey.CutInputs
-meta import VerifiedGarbage.Proof.Ffdh.X86_64.GenerateKey.Sample
-public import VerifiedGarbage.Proof.Ffdh.X86_64.GenerateKey.Bound
-public import VerifiedGarbage.Proof.Ffdh.X86_64.ScanCT
-import VerifiedGarbage.Proof.Ffdh.X86_64.ScanRawCT
-meta import VerifiedGarbage.Proof.Ffdh.X86_64.GenerateKey.Bound
-meta import VerifiedGarbage.Proof.Ffdh.X86_64.ScanCT
-meta import VerifiedGarbage.Proof.Ffdh.X86_64.ScanRawCT
-import VerifiedGarbage.Proof.Bignum.X86_64.PubCode
-import VerifiedGarbage.Proof.Framework.AddrArith
-import VerifiedGarbage.Proof.Ffdh.Domain
-import VerifiedGarbage.Proof.Ffdh.X86_64.Exit
-import VerifiedGarbage.Proof.Bignum.Math
-public import VerifiedGarbage.Proof.Framework.Contract
+public import VerifiedGarbage.Proof.Bignum.X86_64.R2Impl
+public import VerifiedGarbage.Proof.Ffdh.CachedGenerateKeyContract
 public import VerifiedGarbage.Proof.Ffdh.GenerationPrecompute
 public import VerifiedGarbage.Proof.Ffdh.ScalarWidth
+public import VerifiedGarbage.Proof.Ffdh.X86_64.Cached.CombCT
+public import VerifiedGarbage.Proof.Ffdh.X86_64.CheckPrivate.Arithmetic
+public import VerifiedGarbage.Proof.Ffdh.X86_64.CheckPrivate.Flags
+public import VerifiedGarbage.Proof.Ffdh.X86_64.CheckPrivate.ScalarCT
+public import VerifiedGarbage.Proof.Ffdh.X86_64.CheckPrivate.TailCT
+public import VerifiedGarbage.Proof.Ffdh.X86_64.GenerateKey.Bound
+public import VerifiedGarbage.Proof.Ffdh.X86_64.GenerateKey.CutInputs
+public import VerifiedGarbage.Proof.Ffdh.X86_64.GenerateKey.Data
+public import VerifiedGarbage.Proof.Ffdh.X86_64.GenerateKey.Math
+public import VerifiedGarbage.Proof.Ffdh.X86_64.GenerateKey.Start
+public import VerifiedGarbage.Proof.Ffdh.X86_64.ScanCT
+public import VerifiedGarbage.Proof.Ffdh.X86_64.SetupCT
+public import VerifiedGarbage.Proof.Framework.Contract
+public import VerifiedGarbage.Proof.Framework.PowLit
+public import VerifiedGarbage.Proof.MillerRabin.X86_64.Backend
+public import VerifiedGarbage.Spec.Ffdh.CachedKeyGenerationContract
+public import VerifiedGarbage.TCB.X86_64.Target
+import Batteries.Logic
+import VerifiedGarbage.Proof.Bignum.Math
+import VerifiedGarbage.Proof.Bignum.Octets
+import VerifiedGarbage.Proof.Bignum.X86_64.CTMain
+import VerifiedGarbage.Proof.Bignum.X86_64.CallPost
+import VerifiedGarbage.Proof.Bignum.X86_64.CrtCTGPow
+import VerifiedGarbage.Proof.Bignum.X86_64.CrtCTSetupLoad
+import VerifiedGarbage.Proof.Bignum.X86_64.PubCode
+import VerifiedGarbage.Proof.Bignum.X86_64.Template
+import VerifiedGarbage.Proof.Ffdh.CachedSat
+import VerifiedGarbage.Proof.Ffdh.Domain
+import VerifiedGarbage.Proof.Ffdh.KeyScalar
 import VerifiedGarbage.Proof.Ffdh.VettedPolicy
 import VerifiedGarbage.Proof.Ffdh.X86_64.Cached.Front
-public import VerifiedGarbage.TCB.X86_64.Target
-public import VerifiedGarbage.Proof.Framework.PowLit
-import VerifiedGarbage.Proof.Ffdh.CachedSat
-meta import VerifiedGarbage.Proof.Framework.Contract
-meta import VerifiedGarbage.Spec.Ffdh.CachedKeyGenerationContract
-meta import VerifiedGarbage.TCB.X86_64.Target
-import Batteries.Logic
-meta import VerifiedGarbage.Proof.Bignum.X86_64.PubCode
-meta import VerifiedGarbage.Proof.Framework.Omega
-meta import VerifiedGarbage.Proof.Framework.AddrArith
-meta import VerifiedGarbage.Proof.Ffdh.Domain
-meta import VerifiedGarbage.Proof.Ffdh.X86_64.Exit
+import VerifiedGarbage.Proof.Ffdh.X86_64.CheckPrivate.Scalar
+import VerifiedGarbage.Proof.Ffdh.X86_64.CheckPrivate.StagesCT
+import VerifiedGarbage.Proof.Ffdh.X86_64.CheckPrivate.Start
+import VerifiedGarbage.Proof.Ffdh.X86_64.Exit
+import VerifiedGarbage.Proof.Ffdh.X86_64.FrontCT
+import VerifiedGarbage.Proof.Ffdh.X86_64.GenerateKey.Sample
+import VerifiedGarbage.Proof.Ffdh.X86_64.Moves
+import VerifiedGarbage.Proof.Ffdh.X86_64.ScanRawCT
+import VerifiedGarbage.Proof.Framework.AddrArith
+import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.Omega
+import VerifiedGarbage.Proof.Framework.RegionsSub
+import VerifiedGarbage.Proof.Framework.RelCTAssoc
+import VerifiedGarbage.Proof.Framework.X86_64.CallInlineSig
+import VerifiedGarbage.Proof.Framework.X86_64.Taint
+import VerifiedGarbage.Proof.Rsa.X86_64.CTBase
+import VerifiedGarbage.Proof.Rsa.X86_64.CvFail
+import VerifiedGarbage.Proof.Weierstrass.X86_64.CallVerified
+meta import Batteries.Logic
+meta import VerifiedGarbage.Impl.Ffdh.X86_64.Cached
+meta import VerifiedGarbage.Impl.Ffdh.X86_64.GenerateKey
 meta import VerifiedGarbage.Proof.Bignum.Math
-meta import VerifiedGarbage.Proof.Ffdh.X86_64.CheckPrivate.Start
+meta import VerifiedGarbage.Proof.Bignum.Octets
+meta import VerifiedGarbage.Proof.Bignum.X86_64.CTMain
+meta import VerifiedGarbage.Proof.Bignum.X86_64.CrtCTDefs
+meta import VerifiedGarbage.Proof.Bignum.X86_64.CrtCTSetupLoad
+meta import VerifiedGarbage.Proof.Bignum.X86_64.PubCode
+meta import VerifiedGarbage.Proof.Bignum.X86_64.R2Impl
+meta import VerifiedGarbage.Proof.Ffdh.CachedGenerateKeyContract
+meta import VerifiedGarbage.Proof.Ffdh.CachedSat
+meta import VerifiedGarbage.Proof.Ffdh.Domain
 meta import VerifiedGarbage.Proof.Ffdh.GenerationPrecompute
+meta import VerifiedGarbage.Proof.Ffdh.KeyScalar
 meta import VerifiedGarbage.Proof.Ffdh.ScalarWidth
 meta import VerifiedGarbage.Proof.Ffdh.VettedPolicy
+meta import VerifiedGarbage.Proof.Ffdh.X86_64.Cached.CombCT
 meta import VerifiedGarbage.Proof.Ffdh.X86_64.Cached.Front
-meta import VerifiedGarbage.Proof.Ffdh.KeyScalar
-meta import VerifiedGarbage.Proof.Ffdh.CachedGenerateKeyContract
+meta import VerifiedGarbage.Proof.Ffdh.X86_64.CheckPrivate.Arithmetic
+meta import VerifiedGarbage.Proof.Ffdh.X86_64.CheckPrivate.Flags
+meta import VerifiedGarbage.Proof.Ffdh.X86_64.CheckPrivate.Scalar
+meta import VerifiedGarbage.Proof.Ffdh.X86_64.CheckPrivate.ScalarCT
+meta import VerifiedGarbage.Proof.Ffdh.X86_64.CheckPrivate.StagesCT
+meta import VerifiedGarbage.Proof.Ffdh.X86_64.CheckPrivate.Start
+meta import VerifiedGarbage.Proof.Ffdh.X86_64.CheckPrivate.TailCT
+meta import VerifiedGarbage.Proof.Ffdh.X86_64.Exit
+meta import VerifiedGarbage.Proof.Ffdh.X86_64.FrontCT
+meta import VerifiedGarbage.Proof.Ffdh.X86_64.GenerateKey.Bound
+meta import VerifiedGarbage.Proof.Ffdh.X86_64.GenerateKey.CutInputs
+meta import VerifiedGarbage.Proof.Ffdh.X86_64.GenerateKey.Data
+meta import VerifiedGarbage.Proof.Ffdh.X86_64.GenerateKey.Math
+meta import VerifiedGarbage.Proof.Ffdh.X86_64.GenerateKey.Sample
+meta import VerifiedGarbage.Proof.Ffdh.X86_64.GenerateKey.Start
+meta import VerifiedGarbage.Proof.Ffdh.X86_64.Moves
+meta import VerifiedGarbage.Proof.Ffdh.X86_64.ScanCT
+meta import VerifiedGarbage.Proof.Ffdh.X86_64.ScanRawCT
+meta import VerifiedGarbage.Proof.Ffdh.X86_64.SetupCT
+meta import VerifiedGarbage.Proof.Framework.AddrArith
+meta import VerifiedGarbage.Proof.Framework.Contract
+meta import VerifiedGarbage.Proof.Framework.Offset
+meta import VerifiedGarbage.Proof.Framework.Omega
 meta import VerifiedGarbage.Proof.Framework.PowLit
-meta import VerifiedGarbage.Proof.Ffdh.CachedSat
-meta import Batteries.Logic
+meta import VerifiedGarbage.Proof.Framework.RegionsSub
+meta import VerifiedGarbage.Proof.Framework.RelCTAssoc
+meta import VerifiedGarbage.Proof.Framework.X86_64.Taint
+meta import VerifiedGarbage.Proof.MillerRabin.X86_64.Backend
+meta import VerifiedGarbage.Proof.Rsa.X86_64.CTBase
+meta import VerifiedGarbage.Spec.Ffdh.CachedKeyGenerationContract
+meta import VerifiedGarbage.TCB.X86_64.Target
+
+/-! # FFDH key generation on x86-64: initialize the public output -/
+
+@[expose] public section
+
+namespace VG.Proof.Ffdh.X86_64.GenerateKey
+
+open VG VG.X86_64 VG.Impl.Bignum.X86_64 VG.Impl.Bignum.X86_64.Public
+open VG.Impl.Ffdh.X86_64.Domain
+open VG.Proof.Bignum VG.Proof.Bignum.X86_64 VG.Proof.Rsa.X86_64 VG.Proof.MlKem.X86_64
+
+/-- The initial public output is zero, and readable by the shared private-key core. -/
+theorem zero_ok {p : GkP} {rb : List Byte} {s : State} (h : Base p rb s) (hd : s.gpr .rdi = p.B) :
+    WP isa (VG.Impl.Rsa.X86_64.Keys.zeroOut sY sK) s fun t =>
+      Base p rb t ∧ Src t p.B p.Z p.yp (List.replicate p.k 0) ∧
+      (∀ a, (∀ i < p.k, a ≠ off p.yp i) → t.mem a = s.mem a) ∧
+      (∀ d, d + 8 ≤ p.Z → word t.mem p.B d = word s.mem p.B d) ∧
+      Keep [.rsi, .rcx, .rax] s t := by
+  have hk := h.k1
+  have hk' := h.k2
+  have hZ := h.hZ
+  refine WP.mono (zeroOut_ok h.scr hd (by omega_using [hZ]) (by decide) (by decide)
+    (h.hdr (sY, p.yp) (by simp [GkP.headers]))
+    (h.hdr (sK, BitVec.ofNat 64 p.k) (by simp [GkP.headers])) (by omega_using [hk]) (by omega_using [hk']) h.y)
+    fun t ⟨hz, hf, k⟩ => ?_
+  have hout : Outside p.B p.Z (2 ^ 64 - p.Z) s.mem t.mem := by
+    intro a ha
+    have ha64 : ofs p.B a < 2 ^ 64 := (a - p.B).isLt
+    apply hf
+    intro i hi he
+    have := h.y.sep i hi
+    rw [← he] at this
+    omega_using [ha, ha64, this]
+  have hh : ∀ d, d + 8 ≤ p.Z → word t.mem p.B d = word s.mem p.B d :=
+    fun d hd => hout.word (Or.inl hd) (by have := h.scr.nowrap; omega_using [hd, this])
+  have hdom : Src t p.B p.Z p.dp p.dom := ⟨fun i hi => by rw [k.2.1, k.2.2]; exact h.dom.rd i hi,
+    fun i hi => by rw [hf _ (fun j hj => Ne.symm (h.yd j hj i (by rw [← h.doml]; exact hi)))]; exact h.dom.val i hi,
+    h.dom.out⟩
+  have hrand : Src t p.B p.Z p.rp rb := ⟨fun i hi => by rw [k.2.1, k.2.2]; exact h.rand.rd i hi,
+    fun i hi => by rw [hf _ (fun j hj => Ne.symm (h.yr j hj i (by rw [← h.rl]; exact hi)))]; exact h.rand.val i hi,
+    h.rand.out⟩
+  refine ⟨⟨h.k1, h.k2, h.dl, h.doml, h.rl, h.hZ, h.scr.congr k.2.2, hdom, hrand,
+    ⟨fun i hi => by rw [k.2.2]; exact h.x.wr i hi, h.x.sep⟩,
+    ⟨fun i hi => by rw [k.2.2]; exact h.y.wr i hi, h.y.sep⟩,
+    h.xy, h.xd, h.xr, h.yd, h.yr, ?_, h.valid, h.ldk, h.cutv⟩, ?_, hf, hh, k⟩
+  · intro e he
+    rw [hh _ (by
+      simp only [GkP.headers, List.mem_cons, List.not_mem_nil, or_false] at he
+      rcases he with rfl | rfl | rfl | rfl | rfl | rfl <;>
+        simp only [sDom, sDomLen, sK, sY, sX, sRand, sFn] <;> omega_using [hZ])]
+    exact h.hdr e he
+  · refine ⟨?_, ?_, ?_⟩
+    · intro i hi
+      have hi' : i < p.k := by simpa only [List.length_replicate] using hi
+      obtain ⟨r, hr, hc⟩ := h.y.wr i hi'
+      exact ⟨r, List.mem_append_right _ (by rw [k.2.2]; exact hr), hc⟩
+    · intro i hi
+      rw [hz i (by simpa only [List.length_replicate] using hi)]
+      exact (List.getElem_replicate hi).symm
+    · intro i hi
+      exact h.y.sep i (by simpa only [List.length_replicate] using hi)
+
+end VG.Proof.Ffdh.X86_64.GenerateKey
+
+end
 
 /-! ### `Ffdh.X86_64.Cached.AttemptCT`, which this module and modules that import it used -/
 
@@ -531,7 +595,6 @@ end VG.Proof.Ffdh.X86_64.GenerateKey
 end
 
 end
-
 
 /-! # FFDH key generation from the context on x86-64: the attempt meets its contract -/
 
@@ -1623,7 +1686,6 @@ theorem ready_q0 (q : AQ) (s : State) (h : ReadyInC q s) : Q0 (combQ q) s := by
     show 5 * Spec.Rsa.FixedBaseComb.rows (Spec.Ffdh.generationScalarBits q.1.params) < 2 ^ 31 by omega_using [hrs],
     by rw [hxl]; change 8 * q.1.kp.xl < 2 ^ 32; omega_using [hk, hxk], xb_lt hcut hrl (by omega_using [h1, h8])⟩, hsp⟩
 
-
 theorem work_readyC (Mo : Mont) (R : R2Impl Mo) (q : AQ) (s : State) (h : WorkInC q s) :
     WP isa (.seq (.block r2Head) R.code) s (ReadyInC q) := by
   obtain ⟨⟨rb, mi, hw, hd, hm, hb, hrl⟩, hx⟩ := h
@@ -1658,7 +1720,6 @@ theorem tailC_ct (Mo : Mont) (R : R2Impl Mo) :
   exact two_map Prod.fst (fun _ _ h => h) (RelCT.seqs_append (a := VG.Impl.Ffdh.X86_64.Domain.GenerateKey.publicOutput)
     (by simp [VG.Impl.Ffdh.X86_64.Domain.GenerateKey.publicOutput]) (by simp)
     (RelCT.seq public_mask_ct mask_status_ct))
-
 
 /-! ## The core -/
 
@@ -1717,7 +1778,6 @@ theorem coreC_ct (Mo : Mont) (R : R2Impl Mo) :
   exact two_ite (fun _ _ _ h₁ h₂ => by rw [branch_eval h₁.cb, branch_eval h₂.cb])
     (two_map Prod.fst (fun _ _ h => ⟨h.1.cb, h.2⟩) reject_ct)
     (two_map id (fun _ _ h => h.1.1) (tailC_ct Mo R))
-
 
 /-! ## The attempt -/
 
@@ -1824,7 +1884,6 @@ theorem codeC_ct (Mo : Mont) (R : R2Impl Mo) :
     (two_post (bodyC_ct Mo R) fun q s h =>
       WP.mono (cgBody_ok Mo R h.1) fun t ⟨_, hd, _⟩ => by rw [← h.2]; exact hd)
     (two_taint [.rdi] (pins_rdiB (fun q : AQ => q.1.B) fun _ _ h => h) (by taint_decide))
-
 
 theorem cg_constantTime (Mo : Mont) (R : R2Impl Mo) :
     ConstantTime isa cgContract.pre cgContract.pub

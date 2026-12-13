@@ -17,7 +17,6 @@ import VerifiedGarbage.Proof.Dsa.X86_64.Generation.ContextFrame
 import VerifiedGarbage.Proof.Dsa.X86_64.Generation.SearchBody
 import VerifiedGarbage.Proof.Dsa.Generation.Search
 import VerifiedGarbage.Proof.Dsa.Generation.RandomSuffix
-import VerifiedGarbage.Proof.Dsa.X86_64.Generation.SearchLoop
 import VerifiedGarbage.Proof.Dsa.X86_64.Generation.SearchStable
 import VerifiedGarbage.Proof.Dsa.Generation.Memory
 import VerifiedGarbage.Proof.Dsa.X86_64.Generation.AttemptStatus

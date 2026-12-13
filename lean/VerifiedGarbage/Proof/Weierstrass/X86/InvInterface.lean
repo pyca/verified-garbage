@@ -38,7 +38,8 @@ structure InvOk (P : InvCfg) (p : Nat) : Prop where
 
 def InvSound (p : Nat) [NeZero p] : Prop :=
   ∀ {P : InvCfg} {base : Addr} {size : Nat}, InvLay P size → 2 < p → UnitMod p (2 ^ 256) →
-    ∀ {s : State}, Scr s base size → ModOkW P.M size p s.mem base → val32 s.mem base P.base 8 < p →
+    ∀ {s : State}, Scr s base size (Mont.mulDepth P.F) → ModOkW P.M size p s.mem base →
+      val32 s.mem base P.base 8 < p →
       InvOk P p → WP isa P.inv s fun z =>
         Keeps invClob s z ∧ Unch base (invW P) s.mem z.mem ∧ val32 z.mem base P.out 8 < p ∧
         toM p (2 ^ 256) (val32 z.mem base P.out 8) = toM p (2 ^ 256) (val32 s.mem base P.base 8) ^ (p - 2)
@@ -68,7 +69,7 @@ open VG VG.X86 VG.X86.Wp VG.Impl.Mont.X86 VG.Impl.Weierstrass.X86
   VG.Proof.Mont.X86 VG.Proof.Mont VG.Proof.Weierstrass
 
 theorem finish_ok {P : InvCfg} {s : State} {base : Addr} {size p : Nat}
-    (hs : Scr s base size) (L : InvLay P size) (hOk : InvOk P p)
+    (hs : Scr s base size (Mont.mulDepth P.F)) (L : InvLay P size) (hOk : InvOk P p)
     (hp256 : p < 2 ^ 256) (hC : P.C < p) (hCn : P.Cn < p) :
     WP isa P.finish s fun z =>
       val32 z.mem base P.out 8 < p ∧
@@ -80,9 +81,9 @@ theorem finish_ok {P : InvCfg} {s : State} {base : Addr} {size p : Nat}
   have hsz := L.size_eq
   have hk := hOk.k; have hfm := hOk.fm
   unfold InvCfg.finish
-  refine WP.seq (WP.mono (finishPrep_ok hs ht (Nat.lt_trans hC hp256) (Nat.lt_trans hCn hp256))
+  refine WP.seq (WP.mono (finishPrep_ok (hs.mono (Mont.mulDepth_ge _)) ht (Nat.lt_trans hC hp256) (Nat.lt_trans hCn hp256))
     fun s₁ ⟨C₁, K₁, O₁⟩ => ?_)
-  have hs₁ : Scr s₁ base 8192 := hsz ▸ hs.of_keeps K₁ (by decide)
+  have hs₁ : Scr s₁ base 8192 (Mont.mulDepth P.F) := hsz ▸ hs.of_keeps K₁ (by decide)
   refine WP.mono (Mont.mulCall_ok hOk.fn hs₁ (o := P.out) (a := P.sA) (b := P.sNF)
     (by rw [hk]; exact hoo) (by rw [hk]; simp only [InvCfg.sA]; omega_using [hto])
     (by rw [hk]; simp only [InvCfg.sNF]; omega_using [hto]) (by

@@ -99,9 +99,14 @@ structure ArithOk (A : Arith) : Prop extends PrimsOk A.toPrims where
   nttInv : CalleeOk (inPlaceK nttInv) A.nttInv
   cbd : CalleeOk cbd2K A.cbd
   cbd16 : CalleeOk Cbd16.cbd2_16K A.cbd16
-  dm : ∀ k, k = 3 ∨ k = 4 → CalleeOk (decMulK k) (A.decMul k)
+  dm : ∀ k, k = 3 ∨ k = 4 → CalleeOk (decMulRK k) (A.decMul k)
   em : ∀ k, k = 3 ∨ k = 4 → CalleeOk (encMulK k) (A.encMul k)
   km : ∀ k, k = 3 ∨ k = 4 → CalleeOk (kgMulK k) (keygenMul A.bodies k)
+
+/-- The facts about the code of `vg_mlkem_decrypt_mul`, which is the same for every rank. -/
+theorem decMulSse_nosp : NoSp (decryptMul .sse) := nosp_of (by lit_decide)
+theorem decMulSse_depth : (decryptMul .sse).depth = 0 := by lit_decide
+theorem decMulSse_sp : (decryptMul .sse).all (fun i => !isa.writesSp i) = true := Code.all_of_spTest (by lit_decide)
 
 theorem ArithOk.sse : ArithOk .sse where
   nttInv := ⟨nttInv_correct, nttInv_ct, nosp_of (by lit_decide), by lit_decide, by lit_decide,
@@ -118,12 +123,7 @@ theorem ArithOk.sse : ArithOk .sse where
     Code.all_of_spTest (by lit_decide)⟩
   enc12 := ⟨encode12_correct, encode12_ct, nosp_of (by lit_decide), by lit_decide, by lit_decide,
     Code.all_of_spTest (by lit_decide)⟩
-  dm k hk := by
-    rcases hk with rfl | rfl
-    · exact ⟨decMulSse3_correct, decMulSse3_ct, nosp_of (by lit_decide), by lit_decide, decMulSse3_ctl,
-        Code.all_of_spTest (by lit_decide)⟩
-    · exact ⟨decMulSse4_correct, decMulSse4_ct, nosp_of (by lit_decide), by lit_decide, decMulSse4_ctl,
-        Code.all_of_spTest (by lit_decide)⟩
+  dm k hk := ⟨decMulSse_correct hk, decMulSse_ct k, decMulSse_nosp, decMulSse_depth, decMulSse_ctl, decMulSse_sp⟩
   em k hk := by
     rcases hk with rfl | rfl
     · exact ⟨encMulSse3_correct, encMulSse3_ct, nosp_of (by lit_decide), by lit_decide, encMulSse3_ctl,

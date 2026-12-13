@@ -215,6 +215,48 @@ theorem montOpC_ok {s : State} {B : Addr} {Z w : Nat} (hs : Scr s B Z)
       Keep (.ra :: montRegs) s t :=
   montOpCN_ok hs (by decide) ho ha hb ho2 ho3 ha2 hb2 hw2 hw' hZ h7 h5 ht0 hinv hB
 
+/-- `montOpCR o a b`: `montOpCN_ok`, with `ra` back at `a7`, where it was. -/
+theorem montOpCRN_ok {s : State} {B : Addr} {Z w : Nat} (hs : Scr s B Z)
+    {n o a b : Nat} (hn : 4 ≤ n) (ho : o < n) (ha : a < n) (hb : b < n) (ho2 : o ≠ 2) (ho3 : o ≠ 3) (ha2 : a ≠ 2)
+    (hb2 : b ≠ 2) (hw2 : 2 ≤ w) (hw' : w < 2 ^ 31) (hZ : slot w n ≤ Z)
+    (h7 : s.gpr .a7 = off B (slot w 0)) (h5 : s.gpr .s5 = BitVec.ofNat 64 (8 * (w + 2)))
+    (ht0 : s.gpr .t0 = BitVec.ofNat 64 w)
+    (hinv : ((word s.mem B (slot w 0)).toNat * (s.gpr .t1).toNat + 1) % 2 ^ 64 = 0)
+    (hB : wordsVal s.mem B (slot w b) w < wordsVal s.mem B (slot w 0) w)
+    (hra : s.gpr .ra = s.gpr .a7) :
+    WP isa (montOpCR o a b) s fun t =>
+      (wordsVal t.mem B (slot w o) w < wordsVal s.mem B (slot w 0) w ∧
+        wordsVal t.mem B (slot w o) w * 2 ^ (64 * w) % wordsVal s.mem B (slot w 0) w =
+          wordsVal s.mem B (slot w a) w * wordsVal s.mem B (slot w b) w % wordsVal s.mem B (slot w 0) w ∧
+        Arrays B w [2, 3, o] s.mem t.mem) ∧
+      Keep montRegs s t := by
+  unfold montOpCR
+  refine WP.seq (WP.mono (montOpCN_ok hs hn ho ha hb ho2 ho3 ha2 hb2 hw2 hw' hZ h7 h5 ht0 hinv hB)
+    fun u ⟨h, k⟩ => ?_)
+  refine WP.mono (WP.keep [.ra] (Q := fun t => t.gpr .ra = u.gpr .a7 ∧ t.mem = u.mem)
+    (by brun [BitVec.add_zero]) (by rfl) (by rfl)) fun t ⟨⟨ra, m⟩, k'⟩ => ⟨by rw [m]; exact h, ?_⟩
+  refine ⟨fun r hr => ?_, k'.2.1.trans k.2.1, k'.2.2.trans k.2.2⟩
+  by_cases e : r = .ra
+  · subst e; rw [ra, k.gpr (by decide), hra]
+  · rw [k'.gpr (by simpa using e), k.gpr (by simp only [List.mem_cons, not_or]; exact ⟨e, hr⟩)]
+
+/-- `montOpCRN_ok` for arrays below 8. -/
+theorem montOpCR_ok {s : State} {B : Addr} {Z w : Nat} (hs : Scr s B Z)
+    {o a b : Nat} (ho : o < 8) (ha : a < 8) (hb : b < 8) (ho2 : o ≠ 2) (ho3 : o ≠ 3) (ha2 : a ≠ 2)
+    (hb2 : b ≠ 2) (hw2 : 2 ≤ w) (hw' : w < 2 ^ 31) (hZ : slot w 8 ≤ Z)
+    (h7 : s.gpr .a7 = off B (slot w 0)) (h5 : s.gpr .s5 = BitVec.ofNat 64 (8 * (w + 2)))
+    (ht0 : s.gpr .t0 = BitVec.ofNat 64 w)
+    (hinv : ((word s.mem B (slot w 0)).toNat * (s.gpr .t1).toNat + 1) % 2 ^ 64 = 0)
+    (hB : wordsVal s.mem B (slot w b) w < wordsVal s.mem B (slot w 0) w)
+    (hra : s.gpr .ra = s.gpr .a7) :
+    WP isa (montOpCR o a b) s fun t =>
+      (wordsVal t.mem B (slot w o) w < wordsVal s.mem B (slot w 0) w ∧
+        wordsVal t.mem B (slot w o) w * 2 ^ (64 * w) % wordsVal s.mem B (slot w 0) w =
+          wordsVal s.mem B (slot w a) w * wordsVal s.mem B (slot w b) w % wordsVal s.mem B (slot w 0) w ∧
+        Arrays B w [2, 3, o] s.mem t.mem) ∧
+      Keep montRegs s t :=
+  montOpCRN_ok hs (by decide) ho ha hb ho2 ho3 ha2 hb2 hw2 hw' hZ h7 h5 ht0 hinv hB hra
+
 /-- The public exponent's running square, with the dead R-squared array as
 its temporary. No input, Montgomery base, or ordinary one is overwritten. -/
 theorem square_ok {s : State} {B : Addr} {Z w : Nat} (hs : Scr s B Z)

@@ -61,9 +61,8 @@ meta import VerifiedGarbage.Proof.Framework.Omega
 meta import VerifiedGarbage.Proof.Dsa.X86_64.Generation.ArenaSource
 meta import VerifiedGarbage.Proof.Framework.AddrArith
 meta import VerifiedGarbage.Proof.Ffdh.X86_64.ParameterCandidate.ShapeCT
-import VerifiedGarbage.Proof.Dsa.X86_64.Generation.OnSuccess
 meta import VerifiedGarbage.Impl.Dsa.X86_64.Generation.SeedSearch
-meta import VerifiedGarbage.Proof.Dsa.X86_64.Generation.OnSuccess
+meta import VerifiedGarbage.Proof.Dsa.X86_64.Generation.ContextSuccess
 import VerifiedGarbage.Proof.Dsa.X86_64.Generation.ValidateCore
 meta import VerifiedGarbage.Impl.Dsa.X86_64.Generation.Validate
 public import VerifiedGarbage.Proof.Dsa.X86_64.ParametersCT
@@ -71,11 +70,10 @@ public import VerifiedGarbage.Proof.Dsa.X86_64.Generation.DomainCall
 import VerifiedGarbage.Proof.Framework.X86_64.CallBody
 meta import VerifiedGarbage.Proof.Framework.X86_64.CallBody
 import VerifiedGarbage.Proof.Dsa.X86_64.Generation.SearchStable
-import VerifiedGarbage.Proof.Dsa.X86_64.Generation.SearchLoop
 import VerifiedGarbage.Proof.Dsa.X86_64.Generation.AttemptStatus
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.RegionsSub
-meta import VerifiedGarbage.Proof.Dsa.X86_64.Generation.SearchLoop
+meta import VerifiedGarbage.Proof.Dsa.X86_64.Generation.SearchStable
 meta import VerifiedGarbage.Proof.Dsa.X86_64.Generation.AttemptStatus
 meta import VerifiedGarbage.Proof.Framework.Offset
 meta import VerifiedGarbage.Proof.Framework.RegionsSub

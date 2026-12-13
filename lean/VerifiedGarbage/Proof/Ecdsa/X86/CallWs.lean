@@ -36,18 +36,19 @@ theorem _root_.VG.Proof.Weierstrass.X86.SpOk.le {p : Prog isa} {n m : Nat} (h : 
 
 /-- The return address a call stores, apart from the stack its callee's
 calls use. -/
-theorem ret_below_disjoint {sp : BitVec 32} (h : 24 ≤ sp.toNat) :
-    Region.Disjoint (below sp 4) (below (sp - BitVec.ofNat 32 4) 20) := by
+theorem ret_below_disjoint {sp : BitVec 32} {w : Nat} (h : 24 + w ≤ sp.toNat) :
+    Region.Disjoint (below sp 4) (below (sp - BitVec.ofNat 32 4) (20 + w)) := by
   intro a h₁ h₂
   simp only [Region.Contains] at h₁ h₂
   have hb := sp.isLt
   have e₁ : ((sp - BitVec.ofNat 32 4).setWidth 64).toNat = sp.toNat - 4 := by
     rw [BitVec.toNat_setWidth, X86.sub_toNat (by omega_using [h])]
     exact Nat.mod_eq_of_lt (by omega_using [hb])
-  have e₂ : ((sp - BitVec.ofNat 32 4 - BitVec.ofNat 32 20).setWidth 64).toNat = sp.toNat - 24 := by
+  have e₂ : ((sp - BitVec.ofNat 32 4 - BitVec.ofNat 32 (20 + w)).setWidth 64).toNat = sp.toNat - (24 + w) := by
     have e : (sp - BitVec.ofNat 32 4).toNat = sp.toNat - 4 := X86.sub_toNat (by omega_using [h])
-    rw [BitVec.toNat_setWidth, X86.sub_toNat (by omega_using [h, e]), e]
-    exact Nat.mod_eq_of_lt (by omega_using [hb])
+    rw [BitVec.toNat_setWidth, X86.sub_toNat (by omega_using [h, e]), e, Nat.sub_sub,
+      Nat.mod_eq_of_lt (by omega_using [hb])]
+    omega_using []
   rw [BitVec.toNat_sub, e₁] at h₁
   rw [BitVec.toNat_sub, e₂] at h₂
   have ha := a.isLt
@@ -57,14 +58,14 @@ theorem ret_below_disjoint {sp : BitVec 32} (h : 24 ≤ sp.toNat) :
 it, with 20 bytes of stack below `esp`; memory changed only below the
 caller's `esp`, so the working space and all below its byte 8192 as they
 were. -/
-theorem callEntry_ws {s : State} {base : Addr} (hs : Scr s base size)
-    (hst : ∀ r ∈ s.wr, Region.Disjoint (below (s.gpr .esp) 24) r)
-    (hsp24 : 24 ≤ (s.gpr .esp).toNat) :
-    Scr s.callEntry base size ∧ 20 ≤ (s.callEntry.gpr .esp).toNat ∧
+theorem callEntry_ws {s : State} {base : Addr} {dd e : Nat} (hs : Scr s base size dd)
+    (hst : ∀ r ∈ s.wr, Region.Disjoint (below (s.gpr .esp) (24 + e)) r)
+    (hsp24 : 24 + e ≤ (s.gpr .esp).toNat) :
+    Scr s.callEntry base size e ∧ 20 + e ≤ (s.callEntry.gpr .esp).toNat ∧
       Frame [below (s.gpr .esp) 4] s.mem s.callEntry.mem ∧
       Unch base [Mont.outW] s.mem s.callEntry.mem ∧
-      Region.Sub (below (s.callEntry.gpr .esp) 20) (below (s.gpr .esp) 24) ∧
-      Region.Sub (below (s.gpr .esp) 4) (below (s.gpr .esp) 24) := by
+      Region.Sub (below (s.callEntry.gpr .esp) (20 + e)) (below (s.gpr .esp) (24 + e)) ∧
+      Region.Sub (below (s.gpr .esp) 4) (below (s.gpr .esp) (24 + e)) := by
   have hn := hs.nowrap
   obtain e4 : (s.gpr .esp - 4 : BitVec 32) = s.gpr .esp - BitVec.ofNat 32 4 := rfl
   obtain hesp : (s.callEntry.gpr .esp).toNat = (s.gpr .esp).toNat - 4 := by
@@ -72,11 +73,11 @@ theorem callEntry_ws {s : State} {base : Addr} (hs : Scr s base size)
   obtain fr : Frame [below (s.gpr .esp) 4] s.mem s.callEntry.mem :=
     Frame.writeW (Frame.refl _ _) (List.mem_singleton_self _) _
       (by rw [e4]; exact below_top (k := 4) (Nat.le_refl _) (by omega_using [hsp24]) (Nat.le_refl _))
-  obtain s4 : Region.Sub (below (s.gpr .esp) 4) (below (s.gpr .esp) 24) :=
-    below_le_sub (by decide) hsp24
-  obtain s20 : Region.Sub (below (s.callEntry.gpr .esp) 20) (below (s.gpr .esp) 24) := by
-    rw [State.callEntry_esp, e4]; exact below_inner (by decide) hsp24
-  obtain hws : Region.Disjoint (below (s.gpr .esp) 24) ⟨base, size⟩ := hst _ hs.wr
+  obtain s4 : Region.Sub (below (s.gpr .esp) 4) (below (s.gpr .esp) (24 + e)) :=
+    below_le_sub (by omega_arith) hsp24
+  obtain s20 : Region.Sub (below (s.callEntry.gpr .esp) (20 + e)) (below (s.gpr .esp) (24 + e)) := by
+    rw [State.callEntry_esp, e4]; exact below_inner (by omega_arith) hsp24
+  obtain hws : Region.Disjoint (below (s.gpr .esp) (24 + e)) ⟨base, size⟩ := hst _ hs.wr
   obtain U₀ : Unch base [Mont.outW] s.mem s.callEntry.mem := fun x hx => fr x fun r hr hcx => by
     rw [List.mem_singleton.mp hr] at hcx
     have hx' := hx Mont.outW (List.mem_singleton_self _)
@@ -86,7 +87,7 @@ theorem callEntry_ws {s : State} {base : Addr} (hs : Scr s base size)
       simp only [ofs] at hx' ⊢; omega_using [hx', this, e]
     exact hws x (s4 x hcx) (by simp only [Region.Contains]; simp only [ofs] at hlt; omega_using [hlt])
   refine ⟨⟨by rw [State.callEntry_gpr _ (by decide)]; exact hs.edi, hs.wr, hn,
-      stkOk_of (z := 20) (Nat.le_refl _) (by omega_using [hesp, hsp24]) hn (by decide) (by
+      stkOkD_of (z := 20 + e) (Nat.le_refl _) (by omega_arith) (by omega_using [hesp, hsp24]) hn (by decide) (by
         have := hws.sub_left s20
         simp only [below] at this
         rwa [VG.X86.Taint.sub_setWidth (by omega_using [hesp, hsp24])] at this)⟩,
@@ -95,9 +96,9 @@ theorem callEntry_ws {s : State} {base : Addr} (hs : Scr s base size)
 /-- A call of code that keeps the registers but `powClob` and uses 20 bytes
 of stack: it returns, with `esp` where it was and the other registers as the
 code leaves them, in the state `Q` takes. -/
-theorem WP.callWs {name : String} {body : Prog isa} {s : State} {base : Addr} (hs : Scr s base size)
-    (hst : ∀ r ∈ s.wr, Region.Disjoint (below (s.gpr .esp) 24) r)
-    (hsp24 : 24 ≤ (s.gpr .esp).toNat) (hsp : SpOk body 20) {Q : State → Prop}
+theorem WP.callWs {name : String} {body : Prog isa} {s : State} {base : Addr} {dd e : Nat} (hs : Scr s base size dd)
+    (hst : ∀ r ∈ s.wr, Region.Disjoint (below (s.gpr .esp) (24 + e)) r)
+    (hsp24 : 24 + e ≤ (s.gpr .esp).toNat) (hsp : SpOk body (20 + e)) {Q : State → Prop}
     (h : WP isa body s.callEntry fun u => Keeps powClob s.callEntry u ∧ Q (u.setReg .esp (s.gpr .esp))) :
     WP isa (.call name body) s fun s' => Keeps powClob s s' ∧ Q s' := by
   obtain ⟨-, h20, -, -, s20, s4⟩ := callEntry_ws hs hst hsp24
@@ -110,7 +111,7 @@ theorem WP.callWs {name : String} {body : Prog isa} {s : State} {base : Addr} (h
   · -- The return address is where the call stored it.
     obtain hc4 : (below (s.gpr .esp) 4).Contains ((s.gpr .esp - 4).setWidth 64) (32 / 8) := by
       rw [e4]; exact below_top (k := 4) (Nat.le_refl _) (by omega_using [hsp24]) (by decide)
-    obtain hd4 : ∀ r ∈ s.callEntry.wr ++ [below (s.callEntry.gpr .esp) 20],
+    obtain hd4 : ∀ r ∈ s.callEntry.wr ++ [below (s.callEntry.gpr .esp) (20 + e)],
         (below (s.gpr .esp) 4).Disjoint r := fun r hr => by
       rw [State.callEntry_wr] at hr
       rcases List.mem_append.mp hr with hr | hr

@@ -1,7 +1,7 @@
 module
 public import VerifiedGarbage.Proof.AesGcm.X86_64.Short.BoundedSpans
 public import VerifiedGarbage.Proof.AesGcm.X86_64.DirectGather.Post
-import VerifiedGarbage.Proof.AesGcm.X86_64.Gather.Mid
+import VerifiedGarbage.Proof.AesGcm.X86_64.Gather.CopyCT
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Gcm.Compose
 import VerifiedGarbage.Proof.Aes.KeyWords

@@ -11,7 +11,7 @@ import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Mont.Read
 import VerifiedGarbage.Proof.Bignum.ByteWords
-import VerifiedGarbage.Proof.Bignum.X86.ReverseEncoding
+import VerifiedGarbage.Proof.Bignum.X86.LoadBE
 
 /-! ### `Bignum.X86.CrtRt.Load`, which this module and modules that import it used -/
 

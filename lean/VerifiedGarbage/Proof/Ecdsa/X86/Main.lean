@@ -74,7 +74,7 @@ theorem step_congr {L L' : LadderCfg} {C : Curve} {base : Addr} {s s' : State} {
   exact h j (hb ▸ hj) X Y Z X2 Y2 Z2 X3 Y3 Z3 hq h2 h3'
 
 /-- `[o] = [a]`, on numbered slots. -/
-theorem copySl_ok (hc : CfgOk c) {s : State} {base : Addr} (hs : Scr s base size) {o a : Nat}
+theorem copySl_ok (hc : CfgOk c) {s : State} {base : Addr} (hs : Scr s base size c.dep) {o a : Nat}
     (ho : o < 45) (ha : a < 45) (hoa : o ≠ a) :
     WP isa (.block (copy (2 * c.n) (c.sl o) (c.sl a))) s fun s' =>
       sv c base s' o = sv c base s a ∧ Keeps [.eax] s s' ∧
@@ -162,7 +162,7 @@ abbrev mulBW (c : Cfg) : List (Nat × Nat) := ladWx c.mulLadder c.wk ++ mulBX c
 `RY`, `ONEP` that accepts `O` (as zero and one hold it), for the scalar at
 `K`'s slot, `Q 0` accepts what `R` holds at the end; only `powClob` and
 `mulBW` change. -/
-theorem mulBody_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base size)
+theorem mulBody_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base size c.dep)
     (hmp : sv c base s MP = c.C.p)
     (hap : sv c base s AP < c.C.p) (hb3 : sv c base s B3P < c.C.p) (hone : sv c base s ONEP < c.C.p)
     (hzero : sv c base s ZERO < c.C.p) (hqx : sv c base s RX < c.C.p) (hqy : sv c base s RY < c.C.p)
@@ -363,7 +363,7 @@ theorem mulSaves_ok {s : State} {base : Addr} {o : Nat} (ho : o + 16 ≤ size)
 
 /-- The callee-saved registers restored from `o` past the working space,
 through `edx`, `edi` last. -/
-theorem mulLoads_ok {base : Addr} {s : State} (hs : Scr s base size) {o : Nat} (ho : o + 16 ≤ size)
+theorem mulLoads_ok {base : Addr} {s : State} {dd : Nat} (hs : Scr s base size dd) {o : Nat} (ho : o + 16 ≤ size)
     {g : Reg → BitVec 32} (hsv : ∀ rd ∈ Cfg.saved, s.mem.readW (off base (o + rd.2)) 32 = g rd.1) :
     WP isa (.block [.mov .edx (.reg .edi), .mov .ebx (.mem (at_ .edx o)), .mov .esi (.mem (at_ .edx (o + 4))),
         .mov .ebp (.mem (at_ .edx (o + 12))), .mov .edi (.mem (at_ .edx (o + 8)))]) s
@@ -407,7 +407,8 @@ theorem mulLoads_ok {base : Addr} {s : State} (hs : Scr s base size) {o : Nat} (
 writable, apart from the stack its calls use) and what `mulBody_ok` needs of
 it: it returns with the callee-saved registers kept, having changed only
 `mulFW`, with `Q 0` accepting what `R` holds. -/
-theorem mulFn_ok (hc : CfgOk c) {s : State} {base : Addr} (hp : Point.ArgP s base)
+theorem mulFn_ok (hc : CfgOk c) (hu0 : stackUse (Impl.Weierstrass.X86.Mont.mulFn c.SP.k c.SP.m) = 0)
+    {s : State} {base : Addr} (hp : Point.ArgP s base)
     (hmp : sv c base s MP = c.C.p)
     (hap : sv c base s AP < c.C.p) (hb3 : sv c base s B3P < c.C.p) (hone : sv c base s ONEP < c.C.p)
     (hzero : sv c base s ZERO < c.C.p) (hqx : sv c base s RX < c.C.p) (hqy : sv c base s RY < c.C.p)
@@ -439,7 +440,8 @@ theorem mulFn_ok (hc : CfgOk c) {s : State} {base : Addr} (hp : Point.ArgP s bas
   obtain esp₂ : s₂.gpr .esp = s.gpr .esp := by rw [u₂.other _ (by decide), g₁, u₀.other _ (by decide)]
   obtain wr₂ : s₂.wr = s.wr := by rw [u₂.wr, w₁, u₀.wr]
   obtain rd₂ : s₂.rd = s.rd := by rw [u₂.rd, r₁, u₀.rd]
-  obtain hs₂ : Scr s₂ base size := ⟨by rw [edi₂]; exact hp.ws, by rw [wr₂]; exact hp.wr, hn, by rw [esp₂]; exact hp.stk⟩
+  obtain hs₂ : Scr s₂ base size c.dep := by
+    rw [Cfg.dep_zero hc hu0]; exact ⟨by rw [edi₂]; exact hp.ws, by rw [wr₂]; exact hp.wr, hn, by rw [esp₂]; exact hp.stk⟩
   obtain e₂ : ∀ {i}, i < 45 → sv c base s₂ i = sv c base s i := fun hi => by
     show wordsVal s₂.mem _ _ _ = wordsVal s.mem _ _ _
     rw [m₂, show s.mem = s₀.mem from u₀.mem.symm]
@@ -561,7 +563,7 @@ theorem flag_apart_genX (h0 : 0 < c.n) (h7 : c.n < 10) : ∀ w ∈ genX c, c.sl 
 
 /-- Memory that changed only in the 8 bytes below `esp` (a push and a return
 address) keeps the working space. -/
-theorem unch_of_frame8 {s : State} {base : Addr} (hs : Scr s base 8192) {m m' : Mem}
+theorem unch_of_frame8 {s : State} {base : Addr} {dd : Nat} (hs : Scr s base 8192 dd) {m m' : Mem}
     (hF : Frame [below (s.gpr .esp) 8] m m') (h28 : 28 ≤ (s.gpr .esp).toNat)
     (hz : (s.gpr .esp).toNat ≤ base.toNat ∨ base.toNat + 8192 + 28 ≤ (s.gpr .esp).toNat) :
     Unch base [Mont.outW] m m' := fun x hx => hF x fun r hr hc => by
@@ -596,7 +598,7 @@ def mulK (c : Cfg) (base : Addr) (s₀ : State) (Q : Nat → Fe c.C → Fe c.C �
     Q 0 (tmv c.C c.n base u' (c.sl RX)) (tmv c.C c.n base u' (c.sl RY)) (tmv c.C c.n base u' (c.sl RZ))
   pub _ _ := True
 
-theorem mulK_ok (hc : CfgOk c) (hsp : SpOk c.mulFn 20) {s₀ : State} {base : Addr}
+theorem mulK_ok (hc : CfgOk c) (hu0 : stackUse (Impl.Weierstrass.X86.Mont.mulFn c.SP.k c.SP.m) = 0) (hsp : SpOk c.mulFn 20) {s₀ : State} {base : Addr}
     (hmp : sv c base s₀ MP = c.C.p)
     (hap : sv c base s₀ AP < c.C.p) (hb3 : sv c base s₀ B3P < c.C.p) (hone : sv c base s₀ ONEP < c.C.p)
     (hzero : sv c base s₀ ZERO < c.C.p) (hqx : sv c base s₀ RX < c.C.p) (hqy : sv c base s₀ RY < c.C.p)
@@ -622,7 +624,7 @@ theorem mulK_ok (hc : CfgOk c) (hsp : SpOk c.mulFn 20) {s₀ : State} {base : Ad
       (tmv c.C c.n base u (c.sl ZERO)) := by
     rw [tv (by decide), tv (by decide)]; exact hO
   have h20 := hpu.stk.1
-  obtain ⟨tr, u', he, ⟨G, -, -, U, L, R⟩, F⟩ := WP.spFrame hsp h20 (mulFn_ok hc hpu
+  obtain ⟨tr, u', he, ⟨G, -, -, U, L, R⟩, F⟩ := WP.spFrame hsp h20 (mulFn_ok hc hu0 hpu
     (by rw [sv_u (by decide)]; exact hmp) (by rw [sv_u (by decide)]; exact hap)
     (by rw [sv_u (by decide)]; exact hb3) (by rw [sv_u (by decide)]; exact hone)
     (by rw [sv_u (by decide)]; exact hzero) (by rw [sv_u (by decide)]; exact hqx)
@@ -638,8 +640,8 @@ theorem mulK_ok (hc : CfgOk c) (hsp : SpOk c.mulFn 20) {s₀ : State} {base : Ad
 /-- The call of `vg_<curve>_mul` on `Q` at `R`'s first two slots, from the
 working space at `edi`, which is then loaded again from the caller's
 argument at `[esp + ao]`. -/
-theorem mulCall_ok (hc : CfgOk c) (hsp : SpOk c.mulFn 20) {C : Impl.Weierstrass.Mul.Curve} {ao : Nat}
-    {s : State} {base : Addr} (hs : Scr s base size) (hA : Point.LadArg s base ao)
+theorem mulCall_ok (hc : CfgOk c) (hu0 : stackUse (Impl.Weierstrass.X86.Mont.mulFn c.SP.k c.SP.m) = 0) (hsp : SpOk c.mulFn 20) {C : Impl.Weierstrass.Mul.Curve} {ao : Nat}
+    {s : State} {base : Addr} (hs : Scr s base size c.dep) (hA : Point.LadArg s base ao)
     (hmp : sv c base s MP = c.C.p)
     (hap : sv c base s AP < c.C.p) (hb3 : sv c base s B3P < c.C.p) (hone : sv c base s ONEP < c.C.p)
     (hzero : sv c base s ZERO < c.C.p) (hqx : sv c base s RX < c.C.p) (hqy : sv c base s RY < c.C.p)
@@ -691,7 +693,7 @@ theorem mulCall_ok (hc : CfgOk c) (hsp : SpOk c.mulFn 20) {C : Impl.Weierstrass.
       · rw [List.mem_singleton.mp hr]; simp
       · rw [List.mem_singleton.mp hr]; exact List.mem_append_right _ (List.mem_cons_of_mem _ hs.wr)
     · exact Covers.of_mem fun r hr => by rw [List.mem_singleton.mp hr]; exact List.mem_cons_of_mem _ hs.wr
-  refine WP.seq (WP.callWith (k := mulK c base s Q) (mulK_ok hc hsp hmp hap hb3 hone hzero hqx hqy hstep hO)
+  refine WP.seq (WP.callWith (k := mulK c base s Q) (mulK_ok hc hu0 hsp hmp hap hb3 hone hzero hqx hqy hstep hO)
     hsp.1 (by decide) (by decide) (by simp only [List.length_cons, List.length_nil]; omega_arith) hpre ?_)
   intro s' rd' wr' cs' F' ⟨s₃, m₃, U₃, L₃, R₃⟩
   obtain F₂ : Frame [⟨base, 8192⟩, below (s.gpr .esp) 28] s.mem s'.mem := by
@@ -754,12 +756,12 @@ theorem mulFn_spOk {gx gy ao : Nat} {C : Impl.Weierstrass.Mul.Curve} (hC : c.mul
 /-- `R = [k]P` for the point at `gx`, `gy`, `ONEP`: the call of
 `vg_<curve>_mul` if the curve has it, from `k` at `K`'s slot, else the ladder
 inline, from the table of `k`'s bits. -/
-theorem qMul_ok (hc : CfgOk c) {gx gy ao : Nat} (hgx : gx < 45) (hgy : gy < 45) (hg1 : gx ≠ RX)
+theorem qMul_ok (hc : CfgOk c) (hu0 : stackUse (Impl.Weierstrass.X86.Mont.mulFn c.SP.k c.SP.m) = 0) {gx gy ao : Nat} (hgx : gx < 45) (hgy : gy < 45) (hg1 : gx ≠ RX)
     (hg2 : gy ≠ RX) (hg3 : gy ≠ RY)
     (hL : LadLay (ladAt c gx gy) size) (hW : LadWk (ladAt c gx gy) c.SP c.C.p size c.wk)
     (hP : 3 ≤ c.n ∧ c.n ≤ 6 → Point.LadPt (ladAt c gx gy))
     (hsp : SpOk (c.qMul gx gy ao) 28)
-    {s : State} {base : Addr} (hs : Scr s base size)
+    {s : State} {base : Addr} (hs : Scr s base size c.dep)
     (hA : c.mul.isSome ∨ 3 ≤ c.n ∧ c.n ≤ 6 → Point.LadArg s base ao)
     (hmp : sv c base s MP = c.C.p)
     (hap : sv c base s AP < c.C.p) (hb3 : sv c base s B3P < c.C.p) (hone : sv c base s ONEP < c.C.p)
@@ -820,7 +822,7 @@ theorem qMul_ok (hc : CfgOk c) {gx gy ao : Nat} (hgx : gx < 45) (hgy : gy < 45) 
       rw [tv (e₂ (i := ZERO) (by decide) (by decide) (by decide)),
         tv (e₂ (i := ONEP) (by decide) (by decide) (by decide))]
       exact hO
-    refine WP.mono (mulCall_ok hc (mulFn_spOk hC hsp) (C := C) hs₂ hA₂
+    refine WP.mono (mulCall_ok hc hu0 (mulFn_spOk hC hsp) (C := C) hs₂ hA₂
       (by rw [e₂ (by decide) (by decide) (by decide)]; exact hmp)
       (by rw [e₂ (by decide) (by decide) (by decide)]; exact hap)
       (by rw [e₂ (by decide) (by decide) (by decide)]; exact hb3)
@@ -859,7 +861,7 @@ theorem qMul_ok (hc : CfgOk c) {gx gy ao : Nat} (hgx : gx < 45) (hgy : gy < 45) 
       · exact hry
       · exact hrz
     have hnone : c.mul = none := hN
-    refine WP.mono (Point.ladderP_ok (L := ladAt c gx gy) (k := k) hL hW hP hpR hs
+    refine WP.mono (Point.ladderP_ok (L := ladAt c gx gy) (k := k) hL hW hu0 hP hpR (hs.mono (Nat.zero_le _))
       (fun h => hA (.inr h)) (modP_of hc hmp) hlt (fun h => by
         simp only [Cfg.qA0, Bool.and_eq_true, decide_eq_true_eq] at h
         exact h.2.2) hstep hR (ht hnone)) fun s' ⟨K, U, _, L, R, A⟩ =>
@@ -970,7 +972,8 @@ theorem flag_unchG {base : Addr} {l : List Nat} {m m' : Mem} (hu : Unch base (sl
   · exact flag_apart_genX h0 h7 w hw
 
 /-- `[k]G` (`gen`), then `Z^(p-2)`. -/
-theorem stage₂ (hc : CfgOk c) (hC : Law c.C) (hcomb : c.comb = none) {s₀ : State} {base : Addr} {s : State}
+theorem stage₂ (hc : CfgOk c) (hC : Law c.C) (hcomb : c.comb = none)
+    (hu0 : stackUse (Impl.Weierstrass.X86.Mont.mulFn c.SP.k c.SP.m) = 0) {s₀ : State} {base : Addr} {s : State}
     (hS : St₁ c A s₀ base s)
     (hst : ∀ r ∈ s₀.wr, Region.Disjoint (below (s₀.gpr .esp) c.stk) r)
     (hsp₁ : SpOk (c.gen A.ao) c.stk) (hsp₂ : SpOk c.pPow c.stk)
@@ -1012,9 +1015,9 @@ theorem stage₂ (hc : CfgOk c) (hC : Law c.C) (hcomb : c.comb = none) {s₀ : S
       rw [h.2.1]; rfl, by
       show toM c.C.p (2 ^ (64 * c.n)) (wordsVal s.mem base (c.sl ONEP) c.n) = 1
       rw [F.onep]; exact toM_one hpR⟩)
-  refine WP.seq (hS.withSp hsp₁ (WP.mono (qMul_ok hc (gx := GX) (gy := GY) (by decide) (by decide)
+  refine WP.seq (hS.withSp hsp₁ (WP.mono (qMul_ok hc hu0 (gx := GX) (gy := GY) (by decide) (by decide)
     (by decide) (by decide) (by decide) (ladLay hc) (ladWk hc) ladPt
-    ⟨hsp₁.1, Nat.le_trans hsp₁.2 (Cfg.stk_le c)⟩ hS.scr
+    ⟨hsp₁.1, Nat.le_trans hsp₁.2 (by have := Cfg.stk_le c; rw [Cfg.dep_zero hc hu0] at this; exact this)⟩ hS.scr
     (fun h => hS.arg (Cfg.stk_28q hcomb h)) F.mp
     (lt_of_eq_of_lt F.ap (hmont _)) (lt_of_eq_of_lt F.b3p (hmont _))
     (lt_of_eq_of_lt F.onep (Nat.mod_lt _ (by omega_arith))) (lt_of_eq_of_lt F.zero (by omega_arith))
@@ -1302,12 +1305,13 @@ theorem SignSp.of (h : SpOk c.sign c.stk) : SignSp c := by
 
 /-- `vg_ecdsa_<curve>_sign` computes the specification's signature, restores
 the callee-saved registers and changes only the working space and `out`. -/
-theorem sign_ok (hc : CfgOk c) (hC : Law c.C) (hcomb : c.comb = none) (hsp : SpOk c.sign c.stk) {s₀ : State}
+theorem sign_ok (hc : CfgOk c) (hC : Law c.C) (hcomb : c.comb = none)
+    (hu0 : stackUse (Impl.Weierstrass.X86.Mont.mulFn c.SP.k c.SP.m) = 0) (hsp : SpOk c.sign c.stk) {s₀ : State}
     (hp : Pre c s₀) :
     WP isa c.sign s₀ fun s' => SignKeep c s₀ s' ∧ SignPost c s₀ s' := by
   obtain H := SignSp.of hsp
   rw [sign_eq]
-  exact stage₁ hc hp.setup fun _ S₁ => stage₂ hc hC hcomb S₁ hp.stk_wr H.ladder H.pPow fun _ S₂ =>
+  exact stage₁ hc hp.setup fun _ S₁ => stage₂ hc hC hcomb hu0 S₁ hp.stk_wr H.ladder H.pPow fun _ S₂ =>
     stage₃ hc S₂ hp.stk_wr H.middle H.nPow fun _ S₃ => stage₄ hc hC hp rfl S₃ H.scalar
 
 end VG.Proof.Ecdsa.X86

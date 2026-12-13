@@ -23,7 +23,7 @@ theorem window_mask (x : BitVec 32) (hx : x.toNat < 32) {j : Nat} (hj : j < 32) 
   rw [e, window_mask_small _ hx _ hj, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_arith)]
 
 /-- ECX all ones exactly when the window word is `j`. -/
-theorem windowMask_ok {s : State} {base : Addr} {size j : Nat} (hs : Scr s base size)
+theorem windowMask_ok {s : State} {base : Addr} {size j : Nat} {dd : Nat} (hs : Scr s base size dd)
     (hsz : 8 ≤ size) (hw : w32 s.mem base 4 < 32) (hj : j < 32) :
     WP isa (.block (VG.Impl.Mont.X86.Dynamic.windowMask j)) s fun t =>
       t.mem = s.mem ∧
@@ -45,7 +45,7 @@ theorem windowMask_ok {s : State} {base : Addr} {size j : Nat} (hs : Scr s base 
 
 /-- Copy `n` 64-bit words. -/
 theorem copyWords_ok {s : State} {base : Addr} {bytes n src dst : Nat}
-    (hs : Scr s base bytes) (hn : 0 < n) (hsrc : src + 8 * n ≤ bytes) (hdst : dst + 8 * n ≤ bytes)
+    {dd : Nat} (hs : Scr s base bytes dd) (hn : 0 < n) (hsrc : src + 8 * n ≤ bytes) (hdst : dst + 8 * n ≤ bytes)
     (apart : dst = src ∨ dst + 8 * n ≤ src ∨ src + 8 * n ≤ dst) :
     WP isa (VG.Impl.Mont.X86.Dynamic.copyWords n src dst) s fun t =>
       wordsVal t.mem base dst n = wordsVal s.mem base src n ∧

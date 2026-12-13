@@ -17,15 +17,15 @@ def pointTransferEnv {F : Type _} (E : Nat → F) (o q : Pt) (x : Nat) : F :=
 theorem Inv.transferPointFields {FM : Impl.Weierstrass.Mont.Modulus} {wk : Nat} {M : Mod} {base : Addr} {size m : Nat} [NeZero m]
     {Sl : Nat → Prop} (hL : Lay M size Sl) (hW : WkOk FM M m size wk Sl)
     {o q : Pt} (hy : o.y=o.x+8*M.n) (hz : o.z=o.x+16*M.n)
-    {V : List Nat} {E : Nat → Fin m} {s t : State}
-    (hI : Inv M base size m Sl V E s)
+    {V : List Nat} {E : Nat → Fin m} {s t : State} {d : Nat}
+    (hI : Inv M base size m Sl V E s d)
     (hD : ∀ x∈jacCoords o, Sl x) (hQ : ∀ x∈jacCoords q, x∈V)
     (vx : wordsVal t.mem base o.x M.n=wordsVal s.mem base q.x M.n)
     (vy : wordsVal t.mem base o.y M.n=wordsVal s.mem base q.y M.n)
     (vz : wordsVal t.mem base o.z M.n=wordsVal s.mem base q.z M.n)
     (hk : KeepRegs [.eax,.ecx,.edx] s t) (ho : Outside base o.x (24*M.n) s.mem t.mem) :
     ProgKeep M base wk (jacCoords o) s t ∧
-    Inv M base size m Sl (jacCoords o++V) (pointTransferEnv E o q) t := by
+    Inv M base size m Sl (jacCoords o++V) (pointTransferEnv E o q) t d := by
   have kp : ProgKeep M base wk (jacCoords o) s t := by
     refine ⟨fun r hr => hk.gpr r (fun hh => hr ?_),hk.rd,hk.wr,fun x hx => ho x ?_⟩
     · simp only [List.mem_cons,List.not_mem_nil,or_false] at hh
