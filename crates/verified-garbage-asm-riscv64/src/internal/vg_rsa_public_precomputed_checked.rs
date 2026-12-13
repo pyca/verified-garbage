@@ -68,6 +68,34 @@ j 212f
 bnez s8, 213f
 j 214f
 213:
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
 215:
 .base64 "RoZWllaWVpZWllaWxobWltaW1pbWltaWxofWl9aXRohWmD6OM49SAAkPAUQ="
 216:
@@ -126,6 +154,37 @@ call {vg_bignum_mont_tail}
 bnez s8, 215b
 214:
 .base64 "RoZWllaWVpZWllaWxobWltaW1pbWltaWxofWl9aXRohWmD6OM49SAAkPAUQ="
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
 232:
 .base64 "IzCOACEOfR8="
 bnez t5, 232b
