@@ -1,6 +1,6 @@
 module
 
-public import VerifiedGarbage.Impl.Modes.RISCV64.Seq
+public import VerifiedGarbage.Impl.Modes.RISCV64.Shared
 public import VerifiedGarbage.Impl.Modes.CbcChained
 public import VerifiedGarbage.Impl.Cast5.RISCV64
 
@@ -18,7 +18,10 @@ block function writes `s0`–`s10`, among them the mode's `s1`–`s4`, but not
 `ra` meanwhile, rather than in memory, so they stay public, and restores
 them all after. Each block, it forms the buffer's address, the table's
 (`lla`) and the count of rounds in the registers the block function reads
-them from. 16 slots in all.
+them from. 16 slots. `dirCore` makes that code an internal call
+(`Core.shared`, `Impl/Modes/RISCV64/Shared.lean`), one function for each
+direction and count, which every mode calls: two slots more, which keep
+the mode's return address.
 
 The functions take the number of rounds as their second argument, which the
 modes' code does not: `modeFn m` moves `rounds` to `t0` and the others down
@@ -54,14 +57,22 @@ def modeCrypt (up : Bool) (n : Nat) : Prog isa :=
       (.block (([mov .s1 .a3, mov .s2 .a4, mov .s3 .s11, mov .s4 .ra] : List Instr) ++
         modeSaved.map (fun (r, d) => .load .d r sb d))))
 
-/-- CAST5's core for the modes, encrypting (`up`) or decrypting with `n` rounds. -/
-def dirCore (up : Bool) (n : Nat) : Modes.RISCV64.Core where
+/-- CAST5's core for the modes, encrypting (`up`) or decrypting with `n`
+rounds, inlined. -/
+def inlineCore (up : Bool) (n : Nat) : Modes.RISCV64.Core where
   prepare := .block []
   crypt := modeCrypt up n
   total := 16
   buf := bufSlot
   G := 1
   bw := 2
+
+/-- CAST5's core for the modes, as calls (`Core.shared`): its block code is
+one internal function for each direction and count of rounds, which every
+mode and both of its loops call. -/
+def dirCore (up : Bool) (n : Nat) : Modes.RISCV64.Core :=
+  (inlineCore up n).shared "vg_legacy_modes_prepare_empty"
+    ("vg_cast5_modes_crypt_" ++ (if up then "encrypt" else "decrypt") ++ (if n = 12 then "_12" else "_16"))
 
 /-- `f(schedule = a0, rounds = a1, iv = a2, data = a3, n = a4)`: the mode
 `m 12` or `m 16`, as `rounds` says, with the arguments in the modes'

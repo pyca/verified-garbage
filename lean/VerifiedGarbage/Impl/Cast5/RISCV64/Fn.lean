@@ -33,34 +33,34 @@ def ecbDecrypt : Prog isa :=
 
 /-- `Spec.Cast5.cbcEncryptChainedApi`'s function as emitted. -/
 def cbcEncryptChained : Prog isa :=
-  scrubAll 0 128 Impl.Cast5.RISCV64.cbcEncryptChained
+  scrubAll 0 144 Impl.Cast5.RISCV64.cbcEncryptChained
 
 /-- `Spec.Cast5.cbcDecryptChainedApi`'s function as emitted. -/
 def cbcDecryptChained : Prog isa :=
-  scrubAll 0 128 Impl.Cast5.RISCV64.cbcDecryptChained
+  scrubAll 0 144 Impl.Cast5.RISCV64.cbcDecryptChained
 
 /-- `Spec.Cast5.cfbEncryptApi`'s function as emitted. -/
 def cfbEncrypt : Prog isa :=
-  scrubAll 0 128 Impl.Cast5.RISCV64.cfbEncrypt
+  scrubAll 0 144 Impl.Cast5.RISCV64.cfbEncrypt
 
 /-- `Spec.Cast5.cfbDecryptApi`'s function as emitted. -/
 def cfbDecrypt : Prog isa :=
-  scrubAll 0 128 Impl.Cast5.RISCV64.cfbDecrypt
+  scrubAll 0 144 Impl.Cast5.RISCV64.cfbDecrypt
 
 /-- `Spec.Cast5.cfbEncryptFinalApi`'s function as emitted. -/
 def cfbEncryptFinal : Prog isa :=
-  scrubAll 0 128 Impl.Cast5.RISCV64.cfbEncryptFinal
+  scrubAll 0 144 Impl.Cast5.RISCV64.cfbEncryptFinal
 
 /-- `Spec.Cast5.cfbDecryptFinalApi`'s function as emitted. -/
 def cfbDecryptFinal : Prog isa :=
-  scrubAll 0 128 Impl.Cast5.RISCV64.cfbDecryptFinal
+  scrubAll 0 144 Impl.Cast5.RISCV64.cfbDecryptFinal
 
 /-- `Spec.Cast5.ofbApi`'s function as emitted. -/
 def ofb : Prog isa :=
-  scrubAll 0 128 Impl.Cast5.RISCV64.ofb
+  scrubAll 0 144 Impl.Cast5.RISCV64.ofb
 
 /-- `Spec.Cast5.ofbFinalApi`'s function as emitted. -/
 def ofbFinal : Prog isa :=
-  scrubAll 0 128 Impl.Cast5.RISCV64.ofbFinal
+  scrubAll 0 144 Impl.Cast5.RISCV64.ofbFinal
 
 end VG.Impl.Cast5.RISCV64.Fn

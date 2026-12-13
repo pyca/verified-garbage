@@ -5,6 +5,7 @@ public import VerifiedGarbage.Proof.Modes.RISCV64.Core
 public import VerifiedGarbage.Proof.Framework.RISCV64.Call
 public import VerifiedGarbage.Proof.Framework.RISCV64.Steps
 import VerifiedGarbage.Proof.Framework.RISCV64.Spill
+import VerifiedGarbage.Proof.Framework.RISCV64.Syms
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.Offset
 public import VerifiedGarbage.Proof.Framework.Covers
@@ -63,6 +64,7 @@ structure SharedInput (s t : State) (B : Addr) (n : Nat) : Prop where
   mem : t.mem = s.mem.writeW (slotA B n) (s.gpr .ra)
   rd : t.rd = s.rd
   wr : t.wr = s.wr
+  syms : t.syms = s.syms
 
 /-- The callee's result after the caller's return address is restored. -/
 structure SharedOutput (s u v : State) : Prop where
@@ -71,6 +73,7 @@ structure SharedOutput (s u v : State) : Prop where
   mem : v.mem = u.mem
   rd : v.rd = s.rd
   wr : v.wr = s.wr
+  syms : v.syms = u.syms
 
 /-- Running an unchanged core body through a call. The body's frame
 keeps the saved return address outside the original core's slots. -/
@@ -94,14 +97,14 @@ theorem sharedCall_wp {c : Core} (hc : Layout c) (hn : c.total ≤ 761)
   have hdis : Region.Disjoint ⟨slotA B c.total, 8⟩ (coreRegion c B) :=
     (Offset.disjoint_base B (by omega_using []) (by omega_using [hn])).sub_right hcore
   unfold sharedCall
-  refine WP.seq ?_
+  refine WP.seq (WP.of_syms ?_)
   rw [WP.block_append_iff]
   refine WP.mono (returnAddr_wp hB hn) fun a ha => ?_
   refine wp_sd (a := slotA B c.total) (by decide) (by rw [ha.gpr, BitVec.add_zero]) hal
-    (by rw [ha.wr]; exact hin) fun b hb => WP.block_nil ?_
+    (by rw [ha.wr]; exact hin) fun b hb => WP.block_nil fun syb => ?_
   let t := b.callEntry
   have hi : SharedInput s t B c.total := by
-    refine ⟨fun r hr hra => ?_, ?_, hb.rd.trans ha.rd, hb.wr.trans ha.wr⟩
+    refine ⟨fun r hr hra => ?_, ?_, hb.rd.trans ha.rd, hb.wr.trans ha.wr, syb⟩
     · rw [State.callEntry_gpr _ (by
         simp only [kept, List.mem_cons] at hr
         rcases hr with rfl | rfl | hr
@@ -122,13 +125,14 @@ theorem sharedCall_wp {c : Core} (hc : Layout c) (hn : c.total ≤ 761)
       simp only [List.mem_singleton] at hr; subst hr; exact hdis) (by decide), hi.mem,
       Mem.readW_writeW_self64]
   change WP isa (.block (returnAddr c.total ++ [.load .d .ra .t6 0])) u _
+  refine WP.of_syms ?_
   rw [WP.block_append_iff]
   refine WP.mono (returnAddr_wp huB hn) fun d hd => ?_
   refine wp_ld (a := slotA B c.total) (by decide) (by rw [hd.gpr, BitVec.add_zero]) hal
     (by rw [hd.rd, hd.wr, rdu, wru, hi.rd, hi.wr]
-        obtain ⟨r, hr, hc⟩ := hin; exact ⟨r, List.mem_append_right _ hr, hc⟩) fun v hv => WP.block_nil ?_
+        obtain ⟨r, hr, hc⟩ := hin; exact ⟨r, List.mem_append_right _ hr, hc⟩) fun v hv => WP.block_nil fun syv => ?_
   refine ⟨t, u, hi, ku, fu, rdu, wru, pu, ⟨fun r hra ht6 => by rw [hv.other r hra, hd.other r ht6],
-    ?_, hv.mem.trans hd.mem, by rw [hv.rd, hd.rd, rdu, hi.rd], by rw [hv.wr, hd.wr, wru, hi.wr]⟩⟩
+    ?_, hv.mem.trans hd.mem, by rw [hv.rd, hd.rd, rdu, hi.rd], by rw [hv.wr, hd.wr, wru, hi.wr], syv⟩⟩
   rw [hv.gpr, hd.mem, hum]
 
 /-- The original core gets a single region for its frame when it needs one.
@@ -195,12 +199,12 @@ theorem shared_layout {c : Core} (hc : Layout c) (hn : c.total ≤ 761) (pn cn) 
 restricted to subregions of the caller's writable regions. -/
 def KeyMove {c : Core} (cs : CoreSpec c) : Prop :=
   ∀ {s t rs ts k}, cs.KeyArgs s rs k → t.gpr .a0 = s.gpr .a0 → t.rd = s.rd →
-    (∃ extra, t.wr = extra ++ s.wr) → Frame rs s.mem t.mem → Within ts rs → cs.KeyArgs t ts k
+    (∃ extra, t.wr = extra ++ s.wr) → t.syms = s.syms → Frame rs s.mem t.mem → Within ts rs → cs.KeyArgs t ts k
 
 /-- Readiness depends on the key pointer, permissions and memory. -/
 def ReadyMove {c : Core} (cs : CoreSpec c) : Prop :=
   ∀ {s t B ws k rs}, cs.Ready s B ws k → t.gpr .a0 = s.gpr .a0 → t.rd = s.rd → t.wr = s.wr →
-    Frame rs s.mem t.mem → Within rs ws →
+    t.syms = s.syms → Frame rs s.mem t.mem → Within rs ws →
     (∀ r ∈ rs, Region.Disjoint (coreRegion c B) r ∨ Region.Sub r (blkRegion c B)) → cs.Ready t B ws k
 
 theorem SharedInput.frame {s t B n} (hi : SharedInput s t B n) :
@@ -233,7 +237,7 @@ theorem output_ready {s u v : State} {B : Addr} {ws : List Region} {k : cs.Key}
     (ha : v.gpr .a0 = u.gpr .a0) (rd : u.rd = s.rd) (wr : u.wr = s.wr) :
     SharedReady cs v B ws k := by
   obtain ⟨rs, hs, hr⟩ := hr
-  refine ⟨rs, hs, hready hr ha (hv.rd.trans rd.symm) ?_ (by change Frame [] u.mem v.mem; rw [hv.mem]; exact Frame.refl _ _)
+  refine ⟨rs, hs, hready hr ha (hv.rd.trans rd.symm) ?_ hv.syms (by change Frame [] u.mem v.mem; rw [hv.mem]; exact Frame.refl _ _)
     (fun r h => absurd h List.not_mem_nil) (fun r h => absurd h List.not_mem_nil)⟩
   change originalWr c B v.wr = originalWr c B u.wr
   rw [hv.wr, wr]
@@ -252,7 +256,7 @@ theorem shared_prepare {s : State} {B : Addr} {rs : List Region} {k : cs.Key}
     have hsT : ScrIn t B (c.total + 2) := hS.congr hi.wr
     have hK : cs.KeyArgs (originalState c t B) (⟨B, 8 * c.total⟩ :: rs) k :=
       hkey hk (hi.regs _ (by decide) (by decide)) hi.rd
-        (by obtain ⟨extra, he⟩ := original_extra c t B; exact ⟨extra, he.trans (by rw [hi.wr])⟩)
+        (by obtain ⟨extra, he⟩ := original_extra c t B; exact ⟨extra, he.trans (by rw [hi.wr])⟩) hi.syms
         (hi.frame.sub fun r hr => by
           simp only [List.mem_singleton] at hr; subst hr
           exact ⟨_, hm, Offset.sub_base B (by omega_using [])⟩)
@@ -300,7 +304,7 @@ theorem shared_crypt {s : State} {B : Addr} {ws : List Region} {k : cs.Key}
     have hsT : ScrIn t B (c.total + 2) := hS.congr hi.wr
     have hrT : cs.Ready (originalState c t B) B rs k :=
       hready hr (hi.regs _ (by decide) (by decide)) hi.rd
-        (by change originalWr c B t.wr = originalWr c B s.wr; rw [hi.wr]) hi.frame
+        (by change originalWr c B t.wr = originalWr c B s.wr; rw [hi.wr]) hi.syms hi.frame
         (fun r h => by
           simp only [List.mem_singleton] at h; subst h
           obtain ⟨r', hr', sub⟩ := hrs _ List.mem_cons_self
@@ -360,7 +364,7 @@ def shared : CoreSpec (c.shared pn cn) where
   keyArgs_congr := cs.keyArgs_congr
   ready_frame {s t B ws k rs} hr hk rd wr sy fr hs hd := by
     obtain ⟨rawrs, cover, hr⟩ := hr
-    refine ⟨rawrs, cover, hready hr hk.a0 rd ?_ fr ?_ ?_⟩
+    refine ⟨rawrs, cover, hready hr hk.a0 rd ?_ sy fr ?_ ?_⟩
     · change originalWr c B t.wr = originalWr c B s.wr; rw [wr]
     · intro r h
       obtain ⟨r', hr', sub⟩ := hs r h

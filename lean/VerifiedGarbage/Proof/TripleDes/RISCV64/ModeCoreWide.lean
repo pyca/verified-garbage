@@ -377,14 +377,14 @@ def wideInlineSpec (d : Direction) : CoreSpec (wideInline d) where
 open VG.Proof.Modes.RISCV64 (KeyMove ReadyMove SharedReady originalState)
 
 theorem shared_keyW (d : Direction) : KeyMove (wideInlineSpec d) := by
-  intro s t rs ts k hk ha rd wr hf hs
+  intro s t rs ts k hk ha rd wr _ hf hs
   obtain ⟨hk, hin, hd⟩ := keyArgs_congr hk ha rd wr hf
   exact ⟨hk, hin, fun r hr => by
     obtain ⟨r', hr', sub⟩ := hs r hr
     exact (hd r' hr').sub_right sub⟩
 
 theorem shared_readyW (d : Direction) : ReadyMove (wideInlineSpec d) := by
-  intro s t B ws k rs hr ha rd wr hf hs hd
+  intro s t B ws k rs hr ha rd wr _ hf hs hd
   exact ready_frameW d (ws := ws) hr hf hd
 
 /-- The core as the modes call it: its code in two functions they share. -/
@@ -461,7 +461,7 @@ theorem wideOne_wp (d : Direction) {s : State} {B : Addr} {ws : List Region} {k 
     have hrT : SharedReady (wideInlineSpec d) t B ws k := ⟨rs, hrs,
       shared_readyW d hr (hi.regs _ (by decide) (by decide)) hi.rd
         (by change VG.Proof.Modes.RISCV64.originalWr (wideInline d) B t.wr =
-            VG.Proof.Modes.RISCV64.originalWr (wideInline d) B s.wr; rw [hi.wr]) hi.frame
+            VG.Proof.Modes.RISCV64.originalWr (wideInline d) B s.wr; rw [hi.wr]) hi.syms hi.frame
         (fun r h => by
           simp only [List.mem_singleton] at h; subst h
           obtain ⟨r', hr', sub⟩ := hrs _ List.mem_cons_self

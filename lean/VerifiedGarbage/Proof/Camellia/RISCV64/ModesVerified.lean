@@ -733,14 +733,14 @@ def inlineCoreSpec (d : Dir) (R : Nat) (hR : R = 18 ∨ R = 24) : CoreSpec (inli
 open VG.Proof.Modes.RISCV64 (KeyMove ReadyMove)
 
 theorem shared_key (d : Dir) {R : Nat} (hR : R = 18 ∨ R = 24) : KeyMove (inlineCoreSpec d R hR) := by
-  intro s t rs ts k hk ha rd wr hf hs
+  intro s t rs ts k hk ha rd wr _ hf hs
   obtain ⟨p, hp, hw, hin, fit, hd⟩ := keyArgs_congr hk ha rd hf hR
   exact ⟨p, hp, hw, hin, fit, fun r hr => by
     obtain ⟨r', hr', sub⟩ := hs r hr
     exact (hd r' hr').sub_right sub⟩
 
 theorem shared_ready (d : Dir) {R : Nat} (hR : R = 18 ∨ R = 24) : ReadyMove (inlineCoreSpec d R hR) := by
-  intro s t B ws k rs hr ha rd wr hf hs hd
+  intro s t B ws k rs hr ha rd wr _ hf hs hd
   exact ready_frame (ws := ws) hR hr hf hd
 
 def dirCoreSpec (d : Dir) (R : Nat) (hR : R = 18 ∨ R = 24) : CoreSpec (dirCore d R) :=

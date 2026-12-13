@@ -160,7 +160,7 @@ theorem cfbEncryptFinal_correct (s : State) (hs : (finalPC encFinalPost).pre s) 
     (dirCoreSpec true _ (roundsF_of hs)) (seqPreF_of hs h₁ true) (keyArgsF_of hs h₁ true))
     fun s' ⟨h1, h2, _⟩ => ⟨h₁.abi h1, ?_⟩
   obtain ⟨e1, e2, e3⟩ := argsF_eq h₁
-  simp only [dirCore, dirCoreSpec, Proof.Cast5.dirCipher, ↓reduceIte] at h2
+  simp only [dirCore, dirCoreSpec, Proof.Modes.RISCV64.CoreSpec.shared, Mode.inlineCoreSpec, VG.Impl.Modes.RISCV64.Core.shared, inlineCore, Proof.Cast5.dirCipher, ↓reduceIte] at h2
   rw [e1, e2, e3, h₁.mem] at h2
   exact h2
 
@@ -170,7 +170,7 @@ theorem cfbDecryptFinal_correct (s : State) (hs : (finalPC decFinalPost).pre s) 
     (dirCoreSpec true _ (roundsF_of hs)) (seqPreF_of hs h₁ true) (keyArgsF_of hs h₁ true))
     fun s' ⟨h1, h2, _⟩ => ⟨h₁.abi h1, ?_⟩
   obtain ⟨e1, e2, e3⟩ := argsF_eq h₁
-  simp only [dirCore, dirCoreSpec, Proof.Cast5.dirCipher, ↓reduceIte] at h2
+  simp only [dirCore, dirCoreSpec, Proof.Modes.RISCV64.CoreSpec.shared, Mode.inlineCoreSpec, VG.Impl.Modes.RISCV64.Core.shared, inlineCore, Proof.Cast5.dirCipher, ↓reduceIte] at h2
   rw [e1, e2, e3, h₁.mem] at h2
   exact h2
 
@@ -180,7 +180,7 @@ theorem ofbFinal_correct (s : State) (hs : (finalPC ofbFinalPost).pre s) :
     (dirCoreSpec true _ (roundsF_of hs)) (seqPreF_of hs h₁ true) (keyArgsF_of hs h₁ true))
     fun s' ⟨h1, h2, _⟩ => ⟨h₁.abi h1, ?_⟩
   obtain ⟨e1, e2, e3⟩ := argsF_eq h₁
-  simp only [dirCore, dirCoreSpec, Proof.Cast5.dirCipher, ↓reduceIte] at h2
+  simp only [dirCore, dirCoreSpec, Proof.Modes.RISCV64.CoreSpec.shared, Mode.inlineCoreSpec, VG.Impl.Modes.RISCV64.Core.shared, inlineCore, Proof.Cast5.dirCipher, ↓reduceIte] at h2
   rw [e1, e2, e3, h₁.mem] at h2
   exact h2
 

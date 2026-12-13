@@ -638,14 +638,14 @@ def inlineCoreSpec (d : Dir) : CoreSpec (inlineCore d) where
 open VG.Proof.Modes.RISCV64 (KeyMove ReadyMove)
 
 theorem shared_key (d : Dir) : KeyMove (inlineCoreSpec d) := by
-  intro s t rs ts k hk ha rd wr hf hs
+  intro s t rs ts k hk ha rd wr _ hf hs
   obtain ⟨hk, hin, fit, hd⟩ := keyArgs_congr hk ha rd wr hf
   exact ⟨hk, hin, fit, fun r hr => by
     obtain ⟨r', hr', sub⟩ := hs r hr
     exact (hd r' hr').sub_right sub⟩
 
 theorem shared_ready (d : Dir) : ReadyMove (inlineCoreSpec d) := by
-  intro s t B ws k rs hr ha rd wr hf hs hd
+  intro s t B ws k rs hr ha rd wr _ hf hs hd
   exact ready_frame (ws := ws) d hr ha hf hd
 
 def dirCoreSpec (d : Dir) : CoreSpec (dirCore d) :=

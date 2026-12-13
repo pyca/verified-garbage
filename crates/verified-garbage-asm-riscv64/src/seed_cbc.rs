@@ -53,7 +53,7 @@ bnez t2, 27b
 .base64 "IzBTACM0UwAjOFMAIzxTABMBAUYBRYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
 .p2align 6
 .option pop"#,
-        vg_legacy_modes_prepare_empty = sym super::seed_cbc::vg_legacy_modes_prepare_empty::vg_legacy_modes_prepare_empty,
+        vg_legacy_modes_prepare_empty = sym super::cast5_cbc::vg_legacy_modes_prepare_empty::vg_legacy_modes_prepare_empty,
         vg_seed_modes_crypt_encrypt_1 = sym super::seed::vg_seed_modes_crypt_encrypt_1::vg_seed_modes_crypt_encrypt_1,
     )
 }
@@ -236,11 +236,7 @@ bnez t2, 239b
 .base64 "IzBTACM0UwATAQFVAUWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPgoA="
 .p2align 6
 .option pop"#,
-        vg_legacy_modes_prepare_empty = sym super::seed_cbc::vg_legacy_modes_prepare_empty::vg_legacy_modes_prepare_empty,
+        vg_legacy_modes_prepare_empty = sym super::cast5_cbc::vg_legacy_modes_prepare_empty::vg_legacy_modes_prepare_empty,
         vg_seed_modes_crypt_decrypt_16 = sym super::seed::vg_seed_modes_crypt_decrypt_16::vg_seed_modes_crypt_decrypt_16,
     )
 }
-
-#[rustfmt::skip]
-#[path = "internal/vg_legacy_modes_prepare_empty.rs"]
-pub(crate) mod vg_legacy_modes_prepare_empty;

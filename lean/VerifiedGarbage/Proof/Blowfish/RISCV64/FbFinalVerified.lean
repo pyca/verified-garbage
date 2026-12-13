@@ -593,28 +593,28 @@ def inlineCoreSpec2 (up : Bool) : CoreSpec (inlineCore2 up) where
 open VG.Proof.Modes.RISCV64 (KeyMove ReadyMove)
 
 theorem shared_key (up : Bool) : KeyMove (inlineCoreSpec up) := by
-  intro s t rs ts k hk ha rd wr hf hs
+  intro s t rs ts k hk ha rd wr _ hf hs
   obtain ⟨hk, hin, hd⟩ := keyArgs_congr hk ha rd wr hf
   exact ⟨hk, hin, fun r hr => by
     obtain ⟨r', hr', sub⟩ := hs r hr
     exact (hd r' hr').sub_right sub⟩
 
 theorem shared_ready (up : Bool) : ReadyMove (inlineCoreSpec up) := by
-  intro s t B ws k rs hr ha rd wr hf hs hd
+  intro s t B ws k rs hr ha rd wr _ hf hs hd
   exact ready_frame (ws := ws) up hr hf hd
 
 def dirCoreSpec (up : Bool) : CoreSpec (dirCore up) :=
   (inlineCoreSpec up).shared (by dsimp only [inlineCore, inlineCore2]; decide) (by dsimp only [inlineCore, inlineCore2]; decide) (shared_key up) (shared_ready up) (by cases up <;> rfl) (by cases up <;> rfl) _ _
 
 theorem shared_key2 (up : Bool) : KeyMove (inlineCoreSpec2 up) := by
-  intro s t rs ts k hk ha rd wr hf hs
+  intro s t rs ts k hk ha rd wr _ hf hs
   obtain ⟨hk, hin, hd⟩ := keyArgs_congr hk ha rd wr hf
   exact ⟨hk, hin, fun r hr => by
     obtain ⟨r', hr', sub⟩ := hs r hr
     exact (hd r' hr').sub_right sub⟩
 
 theorem shared_ready2 (up : Bool) : ReadyMove (inlineCoreSpec2 up) := by
-  intro s t B ws k rs hr ha rd wr hf hs hd
+  intro s t B ws k rs hr ha rd wr _ hf hs hd
   exact ready2_frame (ws := ws) up hr hf hd
 
 def dirCoreSpec2 (up : Bool) : CoreSpec (dirCore2 up) :=

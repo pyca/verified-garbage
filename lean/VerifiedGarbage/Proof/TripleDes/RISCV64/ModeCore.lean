@@ -1757,14 +1757,14 @@ def inlineCoreSpec (d : Direction) : CoreSpec (inlineCore d) where
 open VG.Proof.Modes.RISCV64 (KeyMove ReadyMove)
 
 theorem shared_key (d : Direction) : KeyMove (inlineCoreSpec d) := by
-  intro s t rs ts k hk ha rd wr hf hs
+  intro s t rs ts k hk ha rd wr _ hf hs
   obtain ⟨hk', hin, hd⟩ := keyArgs_congr hk ha rd wr hf
   exact ⟨hk', hin, fun r hr => by
     obtain ⟨r', hr', sub⟩ := hs r hr
     exact (hd r' hr').sub_right sub⟩
 
 theorem shared_ready (d : Direction) : ReadyMove (inlineCoreSpec d) := by
-  intro s t B ws k rs hr _ _ _ hf _ hd
+  intro s t B ws k rs hr _ _ _ _ hf _ hd
   exact ready_frame (ws := ws) d hr hf hd
 
 /-- The core with its preparation and block called (`Impl.TripleDes.RISCV64.dirCore d`). -/

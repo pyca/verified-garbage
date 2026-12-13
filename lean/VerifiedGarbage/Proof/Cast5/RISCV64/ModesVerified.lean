@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.Cast5.Rounds
 public import VerifiedGarbage.Proof.Modes.RISCV64.Core
+public import VerifiedGarbage.Proof.Modes.RISCV64.Shared
 public import VerifiedGarbage.Impl.Cast5.RISCV64.Modes
 public import VerifiedGarbage.Proof.Cast5.ModeCipher
 public import VerifiedGarbage.Proof.Cast5.RISCV64.Ecb
@@ -191,15 +192,15 @@ theorem ready_frame {s s' : State} {B : Addr} {ws : List Region} {k : Spec.Cast5
   refine ⟨h.args.congr e.a0 hrd ⟨[], by rw [hwr]; rfl⟩ hsy hf hk ht, by rw [keyR, e.a0]; exact h.keyScr,
     by rw [tblR, hsy]; exact h.tblScr⟩
 
-theorem layout (up : Bool) (n : Nat) : Layout (dirCore up n) :=
+theorem inlineLayout (up : Bool) (n : Nat) : Layout (inlineCore up n) :=
   ⟨Nat.one_pos, .inl rfl, show 6 ≤ 6 by decide, show 8 * 6 + 4 * 2 * 1 ≤ 8 * 16 by decide,
     show 8 * 6 + 4 * 2 * 1 ≤ 2032 by decide, show 16 % 2 = 0 by decide, show 16 < 2048 by decide⟩
 
 theorem prepare_wp (up : Bool) (n : Nat) {s : State} {B : Addr} {rs : List Region} {k : Spec.Cast5.Schedule}
-    (hB : s.gpr sb = B) (_hS : ScrIn s B (dirCore up n).total)
-    (hm : (⟨B, 8 * (dirCore up n).total⟩ : Region) ∈ rs) (hk : KeyArgs s rs k) :
-    WP isa (dirCore up n).prepare s fun s' => Ready s' B rs k ∧ s'.gpr sb = B ∧
-      (∀ r ∈ kept, s'.gpr r = s.gpr r) ∧ Frame [coreRegion (dirCore up n) B] s.mem s'.mem ∧
+    (hB : s.gpr sb = B) (_hS : ScrIn s B (inlineCore up n).total)
+    (hm : (⟨B, 8 * (inlineCore up n).total⟩ : Region) ∈ rs) (hk : KeyArgs s rs k) :
+    WP isa (inlineCore up n).prepare s fun s' => Ready s' B rs k ∧ s'.gpr sb = B ∧
+      (∀ r ∈ kept, s'.gpr r = s.gpr r) ∧ Frame [coreRegion (inlineCore up n) B] s.mem s'.mem ∧
       s'.rd = s.rd ∧ s'.wr = s.wr :=
   WP.block_nil ⟨⟨hk, hk.keyOut _ hm, hk.tblOut _ hm⟩, hB, fun _ _ => rfl, Frame.refl _ _, rfl, rfl⟩
 
@@ -240,12 +241,12 @@ theorem bytesAt_frame {rs : List Region} {m m' : Mem} (hf : Frame rs m m') {p : 
     hf.bytes (R := ⟨p, 8⟩) hd (by show (8 : Nat) ≤ 2 ^ 64; decide) (List.mem_range.mp hi)
 
 theorem crypt_wp (up : Bool) {n : Nat} (hn : n = 12 ∨ n = 16) {s : State} {B : Addr} {ws : List Region}
-    {k : Spec.Cast5.Schedule} (hB : s.gpr sb = B) (hS : ScrIn s B (dirCore up n).total)
+    {k : Spec.Cast5.Schedule} (hB : s.gpr sb = B) (hS : ScrIn s B (inlineCore up n).total)
     (hR : Ready s B ws k) :
-    WP isa (dirCore up n).crypt s fun s' => s'.gpr sb = B ∧ (∀ r ∈ kept, s'.gpr r = s.gpr r) ∧
-      Ready s' B ws k ∧ Frame [coreRegion (dirCore up n) B] s.mem s'.mem ∧
-      (∀ j < (dirCore up n).G, Spec.Aes.bytesAt s'.mem (blkAddr (dirCore up n) B j) (4 * (dirCore up n).bw) =
-        dirCipher up k n (Spec.Aes.bytesAt s.mem (blkAddr (dirCore up n) B j) (4 * (dirCore up n).bw))) ∧
+    WP isa (inlineCore up n).crypt s fun s' => s'.gpr sb = B ∧ (∀ r ∈ kept, s'.gpr r = s.gpr r) ∧
+      Ready s' B ws k ∧ Frame [coreRegion (inlineCore up n) B] s.mem s'.mem ∧
+      (∀ j < (inlineCore up n).G, Spec.Aes.bytesAt s'.mem (blkAddr (inlineCore up n) B j) (4 * (inlineCore up n).bw) =
+        dirCipher up k n (Spec.Aes.bytesAt s.mem (blkAddr (inlineCore up n) B j) (4 * (inlineCore up n).bw))) ∧
       s'.rd = s.rd ∧ s'.wr = s.wr := by
   have hfit : B.toNat + 128 ≤ 2 ^ 64 := hS.fit
   obtain hW : (⟨B, 128⟩ : Region) ∈ s.wr := hS.whole (by show 8 * 16 ≤ 4064; decide)
@@ -379,28 +380,62 @@ theorem crypt_wp (up : Bool) {n : Nat} (hn : n = 12 ∨ n = 16) {s : State} {B :
     rw [gx r h1 h2 h3 h4, gv r hr1, g₇ r hr2]
   · -- The block.
     obtain rfl : j = 0 := by have : j < 1 := hj; omega_using [this]
-    obtain ea : blkAddr (dirCore up n) B 0 = B + BitVec.ofNat 64 48 := by
-      simp [blkAddr, slotA, dirCore, bufSlot]
+    obtain ea : blkAddr (inlineCore up n) B 0 = B + BitVec.ofNat 64 48 := by
+      simp [blkAddr, slotA, inlineCore, bufSlot]
     obtain hb : Spec.Aes.bytesAt M (B + BitVec.ofNat 64 48) 8 = Spec.Aes.bytesAt s.mem (B + BitVec.ofNat 64 48) 8 :=
       bytesAt_frame fM fun r hr => by
         simp only [List.mem_singleton] at hr; subst hr
         exact Offset.disjoint _ (.inl (by decide)) (by decide) (by omega_arith)
     obtain hkk : Spec.Cast5.scheduleAt M (s.gpr .a0) = k := by rw [scheduleAt_frame fM hkM, hk.sched]
-    rw [ea, show 4 * (dirCore up n).bw = 8 from rfl, memF, Proof.Cast5.bytesAt_eq, hv.blk, m₇, dirCipher_bytes, hkk,
+    rw [ea, show 4 * (inlineCore up n).bw = 8 from rfl, memF, Proof.Cast5.bytesAt_eq, hv.blk, m₇, dirCipher_bytes, hkk,
       ← ofFn_bytesAt M (B + BitVec.ofNat 64 48), hb, ofFn_bytesAt]
 
-/-- CAST5's core with `n` rounds, in the direction `up`, meets what the modes need. -/
-def dirCoreSpec (up : Bool) (n : Nat) (hn : n = 12 ∨ n = 16) : CoreSpec (dirCore up n) where
+/-- CAST5's core with `n` rounds, in the direction `up`, inlined, meets what the modes need. -/
+def inlineCoreSpec (up : Bool) (n : Nat) (hn : n = 12 ∨ n = 16) : CoreSpec (inlineCore up n) where
   Key := Spec.Cast5.Schedule
   cipher k := dirCipher up k n
   KeyArgs := KeyArgs
   Ready := Ready
   cipher_len k b := dirCipher_length up k n b
-  layout := layout up n
+  layout := inlineLayout up n
   keyArgs_congr h e r w y f := keyArgs_congr h e r w y f
   ready_frame h e r w y f hs _ := ready_frame h e r w y f hs
   prepare_wp := prepare_wp up n
   crypt_wp := crypt_wp up hn
+
+open VG.Proof.Modes.RISCV64 (KeyMove ReadyMove)
+
+theorem shared_key (up : Bool) (n : Nat) (hn : n = 12 ∨ n = 16) : KeyMove (inlineCoreSpec up n hn) := by
+  intro s t rs ts k hk ha rd wr sy hf hs
+  obtain ⟨extra, hw⟩ := wr
+  have hk' := hk.congr ha rd ⟨extra, hw⟩ sy hf hk.keyOut hk.tblOut
+  exact { hk' with
+    keyOut := fun r hr => by
+      obtain ⟨r', hr', sub⟩ := hs r hr
+      rw [keyR, ha]; exact (hk.keyOut r' hr').sub_right sub
+    tblOut := fun r hr => by
+      obtain ⟨r', hr', sub⟩ := hs r hr
+      rw [tblR, sy]; exact (hk.tblOut r' hr').sub_right sub }
+
+theorem shared_ready (up : Bool) (n : Nat) (hn : n = 12 ∨ n = 16) : ReadyMove (inlineCoreSpec up n hn) := by
+  intro s t B ws k rs hr ha rd wr sy hf hs _
+  obtain hk : ∀ r ∈ rs, (keyR s).Disjoint r := fun r h => by
+    obtain ⟨r', hr', hsub⟩ := hs r h
+    exact (hr.args.keyOut r' hr').sub_right hsub
+  obtain ht : ∀ r ∈ rs, (tblR s).Disjoint r := fun r h => by
+    obtain ⟨r', hr', hsub⟩ := hs r h
+    exact (hr.args.tblOut r' hr').sub_right hsub
+  exact ⟨hr.args.congr ha rd ⟨[], by rw [wr]; rfl⟩ sy hf hk ht, by rw [keyR, ha]; exact hr.keyScr,
+    by rw [tblR, sy]; exact hr.tblScr⟩
+
+/-- CAST5's core with `n` rounds, in the direction `up`, as calls, meets what
+the modes need. -/
+def dirCoreSpec (up : Bool) (n : Nat) (hn : n = 12 ∨ n = 16) : CoreSpec (dirCore up n) :=
+  (inlineCoreSpec up n hn).shared (by dsimp only [inlineCore]; decide) (by dsimp only [inlineCore]; decide) (shared_key up n hn) (shared_ready up n hn)
+    rfl (by cases up <;> rfl) _ _
+
+theorem layout (up : Bool) (n : Nat) : Layout (dirCore up n) :=
+  VG.Proof.Modes.RISCV64.shared_layout (inlineLayout up n) (by dsimp only [inlineCore]; decide) _ _
 
 end VG.Proof.Cast5.RISCV64.Mode
 
@@ -417,7 +452,7 @@ the count of rounds `n` (`modeFn_wp`), and each `m n` is a mode of
 `Proof/Modes/RISCV64/` over CAST5's core with `n` rounds
 (`Mode.dirCoreSpec`), as on PPC64LE (`Proof/Cast5/PPC64LE/ModesVerified.lean`).
 `cbcEncryptChained_verified`, `ofb_verified`, …: each meets the shared
-contract with `stack := 128` (the mode's frame of 16 slots below the stack
+contract with `stack := 144` (the mode's frame of 18 slots below the stack
 pointer, which it zeroes before returning), under the calling convention
 with the table (`abi.withConsts ecbConsts`). The proof's contract (`modePC`)
 is `modeP` for the state without the table's region, with what the contract
@@ -435,7 +470,7 @@ open VG.Proof.Cast5.RISCV64.Mode (dirCoreSpec KeyArgs layout)
 open VG.Proof.Cast5.RISCV64 (modePub s1234_len ecbSatMem ecbSatMem_held ecbConsts_eq)
 
 /-- The frame's bytes. -/
-abbrev frameBytes : Nat := 128
+abbrev frameBytes : Nat := 144
 
 /-! ## The arguments -/
 
@@ -628,7 +663,7 @@ theorem cbcEncryptChained_correct (s : State) (hs : (modePC cbcEncPost).pre s) :
     (keyArgs_of hs h₁ true (M := Mode.cbcEncChained 2) rfl)) fun s' ⟨h1, h2, h3⟩ => ⟨h₁.abi h1, ?_⟩
   obtain ⟨d0, i0, -⟩ := post_eq h₁ (m := s₁.mem)
   obtain ⟨d', i', -⟩ := post_eq h₁ (m := s'.mem)
-  simp only [dirCore, dirCoreSpec, Proof.Cast5.dirCipher, Proof.Modes.RISCV64.iv0, Proof.Modes.RISCV64.blocks0,
+  simp only [dirCore, dirCoreSpec, Proof.Modes.RISCV64.CoreSpec.shared, Mode.inlineCoreSpec, VG.Impl.Modes.RISCV64.Core.shared, inlineCore, Proof.Cast5.dirCipher, Proof.Modes.RISCV64.iv0, Proof.Modes.RISCV64.blocks0,
     ↓reduceIte] at h2 h3
   rw [d', d0, i0, h₁.mem] at h2
   rw [i', d0, i0, h₁.mem] at h3
@@ -641,7 +676,7 @@ theorem cbcDecryptChained_correct (s : State) (hs : (modePC cbcDecPost).pre s) :
     (keyArgs_of hs h₁ false (M := Mode.cbcDecChained 2) rfl)) fun s' ⟨h1, h2, h3⟩ => ⟨h₁.abi h1, ?_⟩
   obtain ⟨d0, i0, -⟩ := post_eq h₁ (m := s₁.mem)
   obtain ⟨d', i', -⟩ := post_eq h₁ (m := s'.mem)
-  simp only [dirCore, dirCoreSpec, Proof.Cast5.dirCipher, Proof.Modes.RISCV64.iv0, Proof.Modes.RISCV64.blocks0,
+  simp only [dirCore, dirCoreSpec, Proof.Modes.RISCV64.CoreSpec.shared, Mode.inlineCoreSpec, VG.Impl.Modes.RISCV64.Core.shared, inlineCore, Proof.Cast5.dirCipher, Proof.Modes.RISCV64.iv0, Proof.Modes.RISCV64.blocks0,
     Bool.false_eq_true, ↓reduceIte] at h2 h3
   rw [d', d0, i0, h₁.mem] at h2
   rw [i', d0, i0, h₁.mem] at h3
@@ -654,7 +689,7 @@ theorem ofb_correct (s : State) (hs : (modePC ofbPost).pre s) :
     (keyArgs_of hs h₁ true (M := Mode.ofb 2) rfl)) fun s' ⟨h1, h2, h3⟩ => ⟨h₁.abi h1, ?_⟩
   obtain ⟨d0, i0, n0⟩ := post_eq h₁ (m := s₁.mem)
   obtain ⟨d', i', -⟩ := post_eq h₁ (m := s'.mem)
-  simp only [dirCore, dirCoreSpec, Proof.Cast5.dirCipher, Proof.Modes.RISCV64.iv0, Proof.Modes.RISCV64.blocks0,
+  simp only [dirCore, dirCoreSpec, Proof.Modes.RISCV64.CoreSpec.shared, Mode.inlineCoreSpec, VG.Impl.Modes.RISCV64.Core.shared, inlineCore, Proof.Cast5.dirCipher, Proof.Modes.RISCV64.iv0, Proof.Modes.RISCV64.blocks0,
     ↓reduceIte] at h2 h3
   rw [d', d0, i0, h₁.mem] at h2
   rw [i', i0, n0, h₁.mem] at h3
@@ -667,7 +702,7 @@ theorem cfbEncrypt_correct (s : State) (hs : (modePC cfbEncPost).pre s) :
     (keyArgs_of hs h₁ true (M := Mode.cfbEnc 2) rfl)) fun s' ⟨h1, h2, h3⟩ => ⟨h₁.abi h1, ?_⟩
   obtain ⟨d0, i0, -⟩ := post_eq h₁ (m := s₁.mem)
   obtain ⟨d', i', -⟩ := post_eq h₁ (m := s'.mem)
-  simp only [dirCore, dirCoreSpec, Proof.Cast5.dirCipher, Proof.Modes.RISCV64.iv0, Proof.Modes.RISCV64.blocks0,
+  simp only [dirCore, dirCoreSpec, Proof.Modes.RISCV64.CoreSpec.shared, Mode.inlineCoreSpec, VG.Impl.Modes.RISCV64.Core.shared, inlineCore, Proof.Cast5.dirCipher, Proof.Modes.RISCV64.iv0, Proof.Modes.RISCV64.blocks0,
     ↓reduceIte] at h2 h3
   rw [d', d0, i0, h₁.mem] at h2
   rw [i', d0, i0, h₁.mem] at h3
@@ -680,7 +715,7 @@ theorem cfbDecrypt_correct (s : State) (hs : (modePC cfbDecPost).pre s) :
     (keyArgs_of hs h₁ true (M := Mode.cfbDec 2) rfl)) fun s' ⟨h1, h2, h3⟩ => ⟨h₁.abi h1, ?_⟩
   obtain ⟨d0, i0, -⟩ := post_eq h₁ (m := s₁.mem)
   obtain ⟨d', i', -⟩ := post_eq h₁ (m := s'.mem)
-  simp only [dirCore, dirCoreSpec, Proof.Cast5.dirCipher, Proof.Modes.RISCV64.iv0, Proof.Modes.RISCV64.blocks0,
+  simp only [dirCore, dirCoreSpec, Proof.Modes.RISCV64.CoreSpec.shared, Mode.inlineCoreSpec, VG.Impl.Modes.RISCV64.Core.shared, inlineCore, Proof.Cast5.dirCipher, Proof.Modes.RISCV64.iv0, Proof.Modes.RISCV64.blocks0,
     ↓reduceIte] at h2 h3
   rw [d', d0, i0, h₁.mem] at h2
   rw [i', d0, i0, h₁.mem] at h3
