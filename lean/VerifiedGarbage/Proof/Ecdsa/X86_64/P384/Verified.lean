@@ -9,6 +9,7 @@ meta import VerifiedGarbage.Proof.Ecdsa.X86_64.P384.Lit
 public import VerifiedGarbage.Proof.Ecdsa.X86_64.Main
 public import VerifiedGarbage.Proof.Ecdsa.X86_64.MulFn
 import VerifiedGarbage.Proof.Ecdsa.X86_64.MulBaseH
+import VerifiedGarbage.Proof.Ecdsa.X86_64.P384.MulBaseP
 public import VerifiedGarbage.Proof.Ecdsa.Contract
 import VerifiedGarbage.Proof.Ecdsa.X86_64.P384.LitErase
 import VerifiedGarbage.Proof.P384.Point
@@ -125,6 +126,10 @@ abbrev p384sW : List (BitVec 64) := p384s.combWords p384h4.d
 
 theorem p384s_combConsts : p384s.combConsts = [("VG_P384_HCOMB64", p384sW)] := rfl
 
+/-- The table is plain and by columns (`HCombData.cols`). -/
+theorem p384s_combWords : p384s.combWords p384h4.d = Impl.Weierstrass.tcombWordsCols 6 Impl.P384.hcomb64 :=
+  VG.Proof.Ecdsa.X86_64.combWords_cols (c := p384s) rfl p384h4.d
+
 /-- The signed comb's table at the static `VG_P384_HCOMB64`, held, not
 wrapping around, and apart from the regions `wr`. -/
 def TblHeldS (s : State) (wr : List Region) : Prop :=
@@ -132,11 +137,19 @@ def TblHeldS (s : State) (wr : List Region) : Prop :=
   (s.syms "VG_P384_HCOMB64").toNat + 8 * p384sW.length ≤ 2 ^ 64 ∧
   ∀ r ∈ wr, Region.Disjoint ⟨s.syms "VG_P384_HCOMB64", 8 * p384sW.length⟩ r
 
-/-- `p384sW` has `32 · 32 · 12` words. -/
-theorem p384sW_length : p384sW.length = 6144 :=
-  (Proof.Weierstrass.tcombWords_length (n := p384s.n) (R := p384s.R) (p := p384s.C.p) (H := 32)
-    (tbl := Impl.P384.hcomb64) (Proof.Weierstrass.hamb_shape_of_check Proof.P384.hcomb64Checks).1
-    (Proof.Weierstrass.hamb_shape_of_check Proof.P384.hcomb64Checks).2).trans rfl
+/-- `p384sW` has `16 · 12 · 32` words. -/
+theorem p384sW_length : p384sW.length = 6144 := by
+  have hs := Proof.Weierstrass.hamb_shape_of_check Proof.P384.hcomb64Checks
+  unfold p384sW
+  rw [p384s_combWords]
+  unfold Impl.Weierstrass.tcombWordsCols
+  rw [Proof.Weierstrass.length_flatMap_uniform _ (2 * 6 * 32) _ (fun t ht => by
+    obtain ⟨j', hj', rfl⟩ := List.getElem_of_mem ht
+    have := hs.2 j' (by rw [← hs.1]; exact hj')
+    rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hj'] at this
+    simp only [Option.getD_some] at this
+    rw [Proof.Weierstrass.length_flatMap_uniform _ 32 _ fun _ _ => by rw [List.length_map]; exact this,
+      List.length_range]), hs.1]
 
 /-- The table's region, `8 · 6144` bytes at the static's address. -/
 theorem p384s_constRegions (f : String → BitVec 64) :
@@ -414,10 +427,13 @@ theorem preS_of {s : State} (h : signX86_64S.pre s) : Pre p384s s := by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr ⊢
     rcases hr with h | h <;> simp [h]
 
-/-- `[k]G` is a call of `vg_p384_mul_base`, by the signed comb, which calls
-the products of its additions. -/
-theorem p384s_mulBase : MulBaseOkI p384s :=
-  ⟨fun _ => ⟨_, rfl, by decide⟩, fun h => absurd h (by decide), fun h => absurd h (by decide)⟩
+/-- `[k]G` is a call of `vg_p384_mul_base`, by the comb of products in pairs (`mulBodyOk_p384s`), which calls
+the pairs of products. -/
+theorem p384s_mulBase (hL : Law Spec.P384.curve) (hO : PrimeOrder Spec.P384.curve) (hI : InvSounds) :
+    MulBaseOkI p384s :=
+  ⟨fun _ => ⟨_, rfl, by decide⟩, fun h => absurd h (by decide), fun _ d hd => by
+    cases hd
+    exact mulBodyOk_p384s (p384s_ok hI).toBaseCfgOk hL (p384s_hfacts hL hO) p384s_nc⟩
 
 /-- `InlineOkN`, calls nested two deep (`vg_p384_mul_base` calls the
 products), checked once for every theorem that needs it. -/
@@ -431,7 +447,7 @@ theorem sign_x86 (hL : Law Spec.P384.curve)
     (hs : signX86_64S.pre s) :
     ∃ t s', Exec isa signP384.inlineAll s t s' ∧ abiPreserved s s' ∧ signX86_64S.post s s' := by
   obtain ⟨t, s', he, hsv, hpost⟩ := sign_okI (c := p384s) (p384s_ok hI).toBaseCfgOk hL
-    (p384s_tbls hL hO) (preS_of hs) p384s_mulBase
+    (p384s_tbls hL hO) (preS_of hs) (p384s_mulBase hL hO hI)
   rw [← sign_inlineAll] at he
   have hsp := Code.clobbers_rsp_of_inlineOkN sign_inlineOk
   have hmx : signP384.inlineAll.allInstrs (fun i => !loadsMxcsr i) = true := by

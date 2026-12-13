@@ -348,7 +348,7 @@ theorem pk_x86 (hL : Weierstrass.Law Spec.P384.curve)
     (s : State) (hs : pkX86_64S.pre s) :
     ∃ t s', Exec isa publicKeyP384.inlineAll s t s' ∧ abiPreserved s s' ∧ pkX86_64S.post s s' := by
   obtain ⟨t, s', he, hsv, hpost⟩ := publicKey_okI (c := p384s) (p384s_ok hI).toBaseCfgOk hL
-    (p384s_tbls hL hO) (pre_ofS hs) p384s_mulBase
+    (p384s_tbls hL hO) (pre_ofS hs) (p384s_mulBase hL hO hI)
   rw [← pk_inlineAll] at he
   have hsp := Code.clobbers_rsp_of_inlineOkN pk_inlineOk
   have F := (Exec.regions he (Code.noCalls_inlineAll pk_inlineOk)).2.2
