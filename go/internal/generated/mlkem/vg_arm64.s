@@ -10699,6 +10699,7 @@ TEXT vg_keccak_f1600<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x4e080f78	// dup v24.2d, x27
 	WORD $0x4e080fd9	// dup v25.2d, x30
 	WORD $0x4e080c1d	// dup v29.2d, x0
+	WORD $0x4e080c3e	// dup v30.2d, x1
 	WORD $0x4e083fb0	// umov x16, v29.d[0]
 	WORD $0xf9400200	// ldr x0, [x16, #0]
 	WORD $0xf9400601	// ldr x1, [x16, #8]
@@ -10813,6 +10814,7 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x4e080fdb	// dup v27.2d, x30
 	MOVD $VG_KECCAK_RC<>(SB), R16
 	WORD $0x4e080e1c	// dup v28.2d, x16
+	WORD $0x4e083fde	// umov x30, v30.d[0]
 	WORD $0xcac6b030	// eor x16, x1, x6, ror #44
 	WORD $0xcacbce10	// eor x16, x16, x11, ror #51
 	WORD $0xcad34a10	// eor x16, x16, x19, ror #18
@@ -10821,26 +10823,27 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0xcaca2231	// eor x17, x17, x10, ror #8
 	WORD $0xcacf1231	// eor x17, x17, x15, ror #4
 	WORD $0xcad78631	// eor x17, x17, x23, ror #33
-	WORD $0xcac73c5e	// eor x30, x2, x7, ror #15
-	WORD $0xcaccc3de	// eor x30, x30, x12, ror #48
-	WORD $0xcad4e3de	// eor x30, x30, x20, ror #56
-	WORD $0xcad933de	// eor x30, x30, x25, ror #12
-	WORD $0x4e080c23	// dup v3.2d, x1
+	WORD $0xf90003d3	// str x19, [x30, #0]
+	WORD $0xcac73c53	// eor x19, x2, x7, ror #15
+	WORD $0xcaccc273	// eor x19, x19, x12, ror #48
+	WORD $0xcad4e273	// eor x19, x19, x20, ror #56
+	WORD $0xcad93273	// eor x19, x19, x25, ror #12
+	WORD $0xf90007c1	// str x1, [x30, #8]
 	WORD $0xcac89061	// eor x1, x3, x8, ror #36
 	WORD $0xcacd8421	// eor x1, x1, x13, ror #33
 	WORD $0xcad52021	// eor x1, x1, x21, ror #8
 	WORD $0xcada8421	// eor x1, x1, x26, ror #33
-	WORD $0x4e080d64	// dup v4.2d, x11
+	WORD $0xf9000bcb	// str x11, [x30, #16]
 	WORD $0xcac93c8b	// eor x11, x4, x9, ror #15
 	WORD $0xcacec16b	// eor x11, x11, x14, ror #48
 	WORD $0xcad6296b	// eor x11, x11, x22, ror #10
 	WORD $0xcadb396b	// eor x11, x11, x27, ror #14
-	WORD $0x4e080f05	// dup v5.2d, x24
+	WORD $0xf9000fd8	// str x24, [x30, #24]
 	WORD $0xcad03978	// eor x24, x11, x16, ror #14
 	WORD $0xcac14610	// eor x16, x16, x1, ror #17
 	WORD $0xcad1fc21	// eor x1, x1, x17, ror #63
-	WORD $0xcade7a31	// eor x17, x17, x30, ror #30
-	WORD $0xcacbffde	// eor x30, x30, x11, ror #63
+	WORD $0xcad37a31	// eor x17, x17, x19, ror #30
+	WORD $0xcacbfe73	// eor x19, x19, x11, ror #63
 	WORD $0xcad87c00	// eor x0, x0, x24, ror #31
 	WORD $0xcad8eca5	// eor x5, x5, x24, ror #59
 	WORD $0xcad85d4a	// eor x10, x10, x24, ror #23
@@ -10851,11 +10854,11 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0xcad07d8c	// eor x12, x12, x16, ror #31
 	WORD $0xcad05e94	// eor x20, x20, x16, ror #23
 	WORD $0xcad00f39	// eor x25, x25, x16, ror #3
-	WORD $0xcade7c63	// eor x3, x3, x30, ror #31
-	WORD $0xcadeed08	// eor x8, x8, x30, ror #59
-	WORD $0xcadef9ad	// eor x13, x13, x30, ror #62
-	WORD $0xcade5eb5	// eor x21, x21, x30, ror #23
-	WORD $0xcadefb5a	// eor x26, x26, x30, ror #62
+	WORD $0xcad37c63	// eor x3, x3, x19, ror #31
+	WORD $0xcad3ed08	// eor x8, x8, x19, ror #59
+	WORD $0xcad3f9ad	// eor x13, x13, x19, ror #62
+	WORD $0xcad35eb5	// eor x21, x21, x19, ror #23
+	WORD $0xcad3fb5a	// eor x26, x26, x19, ror #62
 	WORD $0xcac18484	// eor x4, x4, x1, ror #33
 	WORD $0xcac14929	// eor x9, x9, x1, ror #18
 	WORD $0xcac1c5ce	// eor x14, x14, x1, ror #49
@@ -10872,7 +10875,8 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x8aeb2990	// bic x16, x12, x11, ror #10
 	WORD $0xcad8156c	// eor x12, x11, x24, ror #5
 	WORD $0xcad09000	// eor x0, x0, x16, ror #36
-	WORD $0xca11026b	// eor x11, x19, x17
+	WORD $0xf94003cb	// ldr x11, [x30, #0]
+	WORD $0xca11016b	// eor x11, x11, x17
 	WORD $0x8af92878	// bic x24, x3, x25, ror #10
 	WORD $0x8ae32930	// bic x16, x9, x3, ror #10
 	WORD $0x8ae95553	// bic x19, x10, x9, ror #21
@@ -10883,7 +10887,7 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x8aeb9730	// bic x16, x25, x11, ror #37
 	WORD $0xcacbbf19	// eor x25, x24, x11, ror #47
 	WORD $0xcaca5e0a	// eor x10, x16, x10, ror #23
-	WORD $0x4e083c6b	// umov x11, v3.d[0]
+	WORD $0xf94007cb	// ldr x11, [x30, #8]
 	WORD $0xcad1496b	// eor x11, x11, x17, ror #18
 	WORD $0x8ae781b8	// bic x24, x13, x7, ror #32
 	WORD $0x8aed9ed0	// bic x16, x22, x13, ror #39
@@ -10895,30 +10899,34 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x8aeb14f0	// bic x16, x7, x11, ror #5
 	WORD $0xcacb9707	// eor x7, x24, x11, ror #37
 	WORD $0xcad066f7	// eor x23, x23, x16, ror #25
-	WORD $0x4e083c98	// umov x24, v4.d[0]
+	WORD $0xf90003c0	// str x0, [x30, #0]
+	WORD $0xf9400bd8	// ldr x24, [x30, #16]
 	WORD $0xcad17f18	// eor x24, x24, x17, ror #31
 	WORD $0x8af47f50	// bic x16, x26, x20, ror #31
-	WORD $0x8afa949e	// bic x30, x4, x26, ror #37
+	WORD $0x8afa9480	// bic x0, x4, x26, ror #37
 	WORD $0x8ae410ab	// bic x11, x5, x4, ror #4
 	WORD $0xcacb5f4b	// eor x11, x26, x11, ror #23
 	WORD $0x8ae5a71a	// bic x26, x24, x5, ror #41
 	WORD $0xcada4c9a	// eor x26, x4, x26, ror #19
-	WORD $0xcadef284	// eor x4, x20, x30, ror #60
-	WORD $0x8af83e9e	// bic x30, x20, x24, ror #15
+	WORD $0xcac0f284	// eor x4, x20, x0, ror #60
+	WORD $0x8af83e80	// bic x0, x20, x24, ror #15
 	WORD $0xcad04b14	// eor x20, x24, x16, ror #18
-	WORD $0xcade20a5	// eor x5, x5, x30, ror #8
-	WORD $0x4e083cb0	// umov x16, v5.d[0]
+	WORD $0xcac020a5	// eor x5, x5, x0, ror #8
+	WORD $0xf94003c0	// ldr x0, [x30, #0]
+	WORD $0xf90003c0	// str x0, [x30, #0]
+	WORD $0xf9400fd0	// ldr x16, [x30, #24]
 	WORD $0xcad14e10	// eor x16, x16, x17, ror #19
-	WORD $0x8ae2d11e	// bic x30, x8, x2, ror #52
-	WORD $0x8ae815d1	// bic x17, x14, x8, ror #5
+	WORD $0x8ae2d111	// bic x17, x8, x2, ror #52
+	WORD $0x8ae815c0	// bic x0, x14, x8, ror #5
 	WORD $0x8aee35f8	// bic x24, x15, x14, ror #13
 	WORD $0xcad8b918	// eor x24, x8, x24, ror #46
 	WORD $0x8aefc208	// bic x8, x16, x15, ror #48
 	WORD $0xcacef508	// eor x8, x8, x14, ror #61
-	WORD $0xcad11c4e	// eor x14, x2, x17, ror #7
-	WORD $0x8af02851	// bic x17, x2, x16, ror #10
-	WORD $0xcad0fbc2	// eor x2, x30, x16, ror #62
-	WORD $0xcacfea2f	// eor x15, x17, x15, ror #58
+	WORD $0xcac01c4e	// eor x14, x2, x0, ror #7
+	WORD $0x8af02840	// bic x0, x2, x16, ror #10
+	WORD $0xcad0fa22	// eor x2, x17, x16, ror #62
+	WORD $0xcacfe80f	// eor x15, x0, x15, ror #58
+	WORD $0xf94003c0	// ldr x0, [x30, #0]
 	WORD $0x4e083f90	// umov x16, v28.d[0]
 	WORD $0xf9400210	// ldr x16, [x16, #0]
 	WORD $0xca100000	// eor x0, x0, x16
@@ -10930,26 +10938,27 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0xcac72231	// eor x17, x17, x7, ror #8
 	WORD $0xcada1231	// eor x17, x17, x26, ror #4
 	WORD $0xcace8631	// eor x17, x17, x14, ror #33
-	WORD $0xcaca3f7e	// eor x30, x27, x10, ror #15
-	WORD $0xcac1c3de	// eor x30, x30, x1, ror #48
-	WORD $0xcad4e3de	// eor x30, x30, x20, ror #56
-	WORD $0xcac833de	// eor x30, x30, x8, ror #12
-	WORD $0x4e080d83	// dup v3.2d, x12
+	WORD $0xf90003c5	// str x5, [x30, #0]
+	WORD $0xcaca3f65	// eor x5, x27, x10, ror #15
+	WORD $0xcac1c0a5	// eor x5, x5, x1, ror #48
+	WORD $0xcad4e0a5	// eor x5, x5, x20, ror #56
+	WORD $0xcac830a5	// eor x5, x5, x8, ror #12
+	WORD $0xf90007cc	// str x12, [x30, #8]
 	WORD $0xcad990cc	// eor x12, x6, x25, ror #36
 	WORD $0xcacd858c	// eor x12, x12, x13, ror #33
 	WORD $0xcac4218c	// eor x12, x12, x4, ror #8
 	WORD $0xcacf858c	// eor x12, x12, x15, ror #33
-	WORD $0x4e080ec4	// dup v4.2d, x22
+	WORD $0xf9000bd6	// str x22, [x30, #16]
 	WORD $0xcac93eb6	// eor x22, x21, x9, ror #15
 	WORD $0xcad7c2d6	// eor x22, x22, x23, ror #48
 	WORD $0xcacb2ad6	// eor x22, x22, x11, ror #10
 	WORD $0xcac23ad6	// eor x22, x22, x2, ror #14
-	WORD $0x4e080f05	// dup v5.2d, x24
+	WORD $0xf9000fd8	// str x24, [x30, #24]
 	WORD $0xcad03ad8	// eor x24, x22, x16, ror #14
 	WORD $0xcacc4610	// eor x16, x16, x12, ror #17
 	WORD $0xcad1fd8c	// eor x12, x12, x17, ror #63
-	WORD $0xcade7a31	// eor x17, x17, x30, ror #30
-	WORD $0xcad6ffde	// eor x30, x30, x22, ror #63
+	WORD $0xcac57a31	// eor x17, x17, x5, ror #30
+	WORD $0xcad6fca5	// eor x5, x5, x22, ror #63
 	WORD $0xcad87c00	// eor x0, x0, x24, ror #31
 	WORD $0xcad8ee73	// eor x19, x19, x24, ror #59
 	WORD $0xcad85ce7	// eor x7, x7, x24, ror #23
@@ -10960,11 +10969,11 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0xcad07c21	// eor x1, x1, x16, ror #31
 	WORD $0xcad05e94	// eor x20, x20, x16, ror #23
 	WORD $0xcad00d08	// eor x8, x8, x16, ror #3
-	WORD $0xcade7cc6	// eor x6, x6, x30, ror #31
-	WORD $0xcadeef39	// eor x25, x25, x30, ror #59
-	WORD $0xcadef9ad	// eor x13, x13, x30, ror #62
-	WORD $0xcade5c84	// eor x4, x4, x30, ror #23
-	WORD $0xcadef9ef	// eor x15, x15, x30, ror #62
+	WORD $0xcac57cc6	// eor x6, x6, x5, ror #31
+	WORD $0xcac5ef39	// eor x25, x25, x5, ror #59
+	WORD $0xcac5f9ad	// eor x13, x13, x5, ror #62
+	WORD $0xcac55c84	// eor x4, x4, x5, ror #23
+	WORD $0xcac5f9ef	// eor x15, x15, x5, ror #62
 	WORD $0xcacc86b5	// eor x21, x21, x12, ror #33
 	WORD $0xcacc4929	// eor x9, x9, x12, ror #18
 	WORD $0xcaccc6f7	// eor x23, x23, x12, ror #49
@@ -10981,7 +10990,8 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x8af62830	// bic x16, x1, x22, ror #10
 	WORD $0xcad816c1	// eor x1, x22, x24, ror #5
 	WORD $0xcad09000	// eor x0, x0, x16, ror #36
-	WORD $0xca1100b6	// eor x22, x5, x17
+	WORD $0xf94003d6	// ldr x22, [x30, #0]
+	WORD $0xca1102d6	// eor x22, x22, x17
 	WORD $0x8ae828d8	// bic x24, x6, x8, ror #10
 	WORD $0x8ae62930	// bic x16, x9, x6, ror #10
 	WORD $0x8ae954e5	// bic x5, x7, x9, ror #21
@@ -10992,7 +11002,7 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x8af69510	// bic x16, x8, x22, ror #37
 	WORD $0xcad6bf08	// eor x8, x24, x22, ror #47
 	WORD $0xcac75e07	// eor x7, x16, x7, ror #23
-	WORD $0x4e083c76	// umov x22, v3.d[0]
+	WORD $0xf94007d6	// ldr x22, [x30, #8]
 	WORD $0xcad14ad6	// eor x22, x22, x17, ror #18
 	WORD $0x8aea81b8	// bic x24, x13, x10, ror #32
 	WORD $0x8aed9d70	// bic x16, x11, x13, ror #39
@@ -11004,30 +11014,34 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x8af61550	// bic x16, x10, x22, ror #5
 	WORD $0xcad6970a	// eor x10, x24, x22, ror #37
 	WORD $0xcad065ce	// eor x14, x14, x16, ror #25
-	WORD $0x4e083c98	// umov x24, v4.d[0]
+	WORD $0xf90003c0	// str x0, [x30, #0]
+	WORD $0xf9400bd8	// ldr x24, [x30, #16]
 	WORD $0xcad17f18	// eor x24, x24, x17, ror #31
 	WORD $0x8af47df0	// bic x16, x15, x20, ror #31
-	WORD $0x8aef96be	// bic x30, x21, x15, ror #37
+	WORD $0x8aef96a0	// bic x0, x21, x15, ror #37
 	WORD $0x8af51276	// bic x22, x19, x21, ror #4
 	WORD $0xcad65df6	// eor x22, x15, x22, ror #23
 	WORD $0x8af3a70f	// bic x15, x24, x19, ror #41
 	WORD $0xcacf4eaf	// eor x15, x21, x15, ror #19
-	WORD $0xcadef295	// eor x21, x20, x30, ror #60
-	WORD $0x8af83e9e	// bic x30, x20, x24, ror #15
+	WORD $0xcac0f295	// eor x21, x20, x0, ror #60
+	WORD $0x8af83e80	// bic x0, x20, x24, ror #15
 	WORD $0xcad04b14	// eor x20, x24, x16, ror #18
-	WORD $0xcade2273	// eor x19, x19, x30, ror #8
-	WORD $0x4e083cb0	// umov x16, v5.d[0]
+	WORD $0xcac02273	// eor x19, x19, x0, ror #8
+	WORD $0xf94003c0	// ldr x0, [x30, #0]
+	WORD $0xf90003c0	// str x0, [x30, #0]
+	WORD $0xf9400fd0	// ldr x16, [x30, #24]
 	WORD $0xcad14e10	// eor x16, x16, x17, ror #19
-	WORD $0x8afbd33e	// bic x30, x25, x27, ror #52
-	WORD $0x8af916f1	// bic x17, x23, x25, ror #5
+	WORD $0x8afbd331	// bic x17, x25, x27, ror #52
+	WORD $0x8af916e0	// bic x0, x23, x25, ror #5
 	WORD $0x8af73758	// bic x24, x26, x23, ror #13
 	WORD $0xcad8bb38	// eor x24, x25, x24, ror #46
 	WORD $0x8afac219	// bic x25, x16, x26, ror #48
 	WORD $0xcad7f739	// eor x25, x25, x23, ror #61
-	WORD $0xcad11f77	// eor x23, x27, x17, ror #7
-	WORD $0x8af02b71	// bic x17, x27, x16, ror #10
-	WORD $0xcad0fbdb	// eor x27, x30, x16, ror #62
-	WORD $0xcadaea3a	// eor x26, x17, x26, ror #58
+	WORD $0xcac01f77	// eor x23, x27, x0, ror #7
+	WORD $0x8af02b60	// bic x0, x27, x16, ror #10
+	WORD $0xcad0fa3b	// eor x27, x17, x16, ror #62
+	WORD $0xcadae81a	// eor x26, x0, x26, ror #58
+	WORD $0xf94003c0	// ldr x0, [x30, #0]
 	WORD $0x4e083f90	// umov x16, v28.d[0]
 	WORD $0xf9400610	// ldr x16, [x16, #8]
 	WORD $0xca100000	// eor x0, x0, x16
@@ -11039,26 +11053,27 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0xcaca2231	// eor x17, x17, x10, ror #8
 	WORD $0xcacf1231	// eor x17, x17, x15, ror #4
 	WORD $0xcad78631	// eor x17, x17, x23, ror #33
-	WORD $0xcac73c5e	// eor x30, x2, x7, ror #15
-	WORD $0xcaccc3de	// eor x30, x30, x12, ror #48
-	WORD $0xcad4e3de	// eor x30, x30, x20, ror #56
-	WORD $0xcad933de	// eor x30, x30, x25, ror #12
-	WORD $0x4e080c23	// dup v3.2d, x1
+	WORD $0xf90003d3	// str x19, [x30, #0]
+	WORD $0xcac73c53	// eor x19, x2, x7, ror #15
+	WORD $0xcaccc273	// eor x19, x19, x12, ror #48
+	WORD $0xcad4e273	// eor x19, x19, x20, ror #56
+	WORD $0xcad93273	// eor x19, x19, x25, ror #12
+	WORD $0xf90007c1	// str x1, [x30, #8]
 	WORD $0xcac89061	// eor x1, x3, x8, ror #36
 	WORD $0xcacd8421	// eor x1, x1, x13, ror #33
 	WORD $0xcad52021	// eor x1, x1, x21, ror #8
 	WORD $0xcada8421	// eor x1, x1, x26, ror #33
-	WORD $0x4e080d64	// dup v4.2d, x11
+	WORD $0xf9000bcb	// str x11, [x30, #16]
 	WORD $0xcac93c8b	// eor x11, x4, x9, ror #15
 	WORD $0xcacec16b	// eor x11, x11, x14, ror #48
 	WORD $0xcad6296b	// eor x11, x11, x22, ror #10
 	WORD $0xcadb396b	// eor x11, x11, x27, ror #14
-	WORD $0x4e080f05	// dup v5.2d, x24
+	WORD $0xf9000fd8	// str x24, [x30, #24]
 	WORD $0xcad03978	// eor x24, x11, x16, ror #14
 	WORD $0xcac14610	// eor x16, x16, x1, ror #17
 	WORD $0xcad1fc21	// eor x1, x1, x17, ror #63
-	WORD $0xcade7a31	// eor x17, x17, x30, ror #30
-	WORD $0xcacbffde	// eor x30, x30, x11, ror #63
+	WORD $0xcad37a31	// eor x17, x17, x19, ror #30
+	WORD $0xcacbfe73	// eor x19, x19, x11, ror #63
 	WORD $0xcad87c00	// eor x0, x0, x24, ror #31
 	WORD $0xcad8eca5	// eor x5, x5, x24, ror #59
 	WORD $0xcad85d4a	// eor x10, x10, x24, ror #23
@@ -11069,11 +11084,11 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0xcad07d8c	// eor x12, x12, x16, ror #31
 	WORD $0xcad05e94	// eor x20, x20, x16, ror #23
 	WORD $0xcad00f39	// eor x25, x25, x16, ror #3
-	WORD $0xcade7c63	// eor x3, x3, x30, ror #31
-	WORD $0xcadeed08	// eor x8, x8, x30, ror #59
-	WORD $0xcadef9ad	// eor x13, x13, x30, ror #62
-	WORD $0xcade5eb5	// eor x21, x21, x30, ror #23
-	WORD $0xcadefb5a	// eor x26, x26, x30, ror #62
+	WORD $0xcad37c63	// eor x3, x3, x19, ror #31
+	WORD $0xcad3ed08	// eor x8, x8, x19, ror #59
+	WORD $0xcad3f9ad	// eor x13, x13, x19, ror #62
+	WORD $0xcad35eb5	// eor x21, x21, x19, ror #23
+	WORD $0xcad3fb5a	// eor x26, x26, x19, ror #62
 	WORD $0xcac18484	// eor x4, x4, x1, ror #33
 	WORD $0xcac14929	// eor x9, x9, x1, ror #18
 	WORD $0xcac1c5ce	// eor x14, x14, x1, ror #49
@@ -11090,7 +11105,8 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x8aeb2990	// bic x16, x12, x11, ror #10
 	WORD $0xcad8156c	// eor x12, x11, x24, ror #5
 	WORD $0xcad09000	// eor x0, x0, x16, ror #36
-	WORD $0xca11026b	// eor x11, x19, x17
+	WORD $0xf94003cb	// ldr x11, [x30, #0]
+	WORD $0xca11016b	// eor x11, x11, x17
 	WORD $0x8af92878	// bic x24, x3, x25, ror #10
 	WORD $0x8ae32930	// bic x16, x9, x3, ror #10
 	WORD $0x8ae95553	// bic x19, x10, x9, ror #21
@@ -11101,7 +11117,7 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x8aeb9730	// bic x16, x25, x11, ror #37
 	WORD $0xcacbbf19	// eor x25, x24, x11, ror #47
 	WORD $0xcaca5e0a	// eor x10, x16, x10, ror #23
-	WORD $0x4e083c6b	// umov x11, v3.d[0]
+	WORD $0xf94007cb	// ldr x11, [x30, #8]
 	WORD $0xcad1496b	// eor x11, x11, x17, ror #18
 	WORD $0x8ae781b8	// bic x24, x13, x7, ror #32
 	WORD $0x8aed9ed0	// bic x16, x22, x13, ror #39
@@ -11113,30 +11129,34 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x8aeb14f0	// bic x16, x7, x11, ror #5
 	WORD $0xcacb9707	// eor x7, x24, x11, ror #37
 	WORD $0xcad066f7	// eor x23, x23, x16, ror #25
-	WORD $0x4e083c98	// umov x24, v4.d[0]
+	WORD $0xf90003c0	// str x0, [x30, #0]
+	WORD $0xf9400bd8	// ldr x24, [x30, #16]
 	WORD $0xcad17f18	// eor x24, x24, x17, ror #31
 	WORD $0x8af47f50	// bic x16, x26, x20, ror #31
-	WORD $0x8afa949e	// bic x30, x4, x26, ror #37
+	WORD $0x8afa9480	// bic x0, x4, x26, ror #37
 	WORD $0x8ae410ab	// bic x11, x5, x4, ror #4
 	WORD $0xcacb5f4b	// eor x11, x26, x11, ror #23
 	WORD $0x8ae5a71a	// bic x26, x24, x5, ror #41
 	WORD $0xcada4c9a	// eor x26, x4, x26, ror #19
-	WORD $0xcadef284	// eor x4, x20, x30, ror #60
-	WORD $0x8af83e9e	// bic x30, x20, x24, ror #15
+	WORD $0xcac0f284	// eor x4, x20, x0, ror #60
+	WORD $0x8af83e80	// bic x0, x20, x24, ror #15
 	WORD $0xcad04b14	// eor x20, x24, x16, ror #18
-	WORD $0xcade20a5	// eor x5, x5, x30, ror #8
-	WORD $0x4e083cb0	// umov x16, v5.d[0]
+	WORD $0xcac020a5	// eor x5, x5, x0, ror #8
+	WORD $0xf94003c0	// ldr x0, [x30, #0]
+	WORD $0xf90003c0	// str x0, [x30, #0]
+	WORD $0xf9400fd0	// ldr x16, [x30, #24]
 	WORD $0xcad14e10	// eor x16, x16, x17, ror #19
-	WORD $0x8ae2d11e	// bic x30, x8, x2, ror #52
-	WORD $0x8ae815d1	// bic x17, x14, x8, ror #5
+	WORD $0x8ae2d111	// bic x17, x8, x2, ror #52
+	WORD $0x8ae815c0	// bic x0, x14, x8, ror #5
 	WORD $0x8aee35f8	// bic x24, x15, x14, ror #13
 	WORD $0xcad8b918	// eor x24, x8, x24, ror #46
 	WORD $0x8aefc208	// bic x8, x16, x15, ror #48
 	WORD $0xcacef508	// eor x8, x8, x14, ror #61
-	WORD $0xcad11c4e	// eor x14, x2, x17, ror #7
-	WORD $0x8af02851	// bic x17, x2, x16, ror #10
-	WORD $0xcad0fbc2	// eor x2, x30, x16, ror #62
-	WORD $0xcacfea2f	// eor x15, x17, x15, ror #58
+	WORD $0xcac01c4e	// eor x14, x2, x0, ror #7
+	WORD $0x8af02840	// bic x0, x2, x16, ror #10
+	WORD $0xcad0fa22	// eor x2, x17, x16, ror #62
+	WORD $0xcacfe80f	// eor x15, x0, x15, ror #58
+	WORD $0xf94003c0	// ldr x0, [x30, #0]
 	WORD $0x4e083f90	// umov x16, v28.d[0]
 	WORD $0xf9400a10	// ldr x16, [x16, #16]
 	WORD $0xca100000	// eor x0, x0, x16
@@ -11148,26 +11168,27 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0xcac72231	// eor x17, x17, x7, ror #8
 	WORD $0xcada1231	// eor x17, x17, x26, ror #4
 	WORD $0xcace8631	// eor x17, x17, x14, ror #33
-	WORD $0xcaca3f7e	// eor x30, x27, x10, ror #15
-	WORD $0xcac1c3de	// eor x30, x30, x1, ror #48
-	WORD $0xcad4e3de	// eor x30, x30, x20, ror #56
-	WORD $0xcac833de	// eor x30, x30, x8, ror #12
-	WORD $0x4e080d83	// dup v3.2d, x12
+	WORD $0xf90003c5	// str x5, [x30, #0]
+	WORD $0xcaca3f65	// eor x5, x27, x10, ror #15
+	WORD $0xcac1c0a5	// eor x5, x5, x1, ror #48
+	WORD $0xcad4e0a5	// eor x5, x5, x20, ror #56
+	WORD $0xcac830a5	// eor x5, x5, x8, ror #12
+	WORD $0xf90007cc	// str x12, [x30, #8]
 	WORD $0xcad990cc	// eor x12, x6, x25, ror #36
 	WORD $0xcacd858c	// eor x12, x12, x13, ror #33
 	WORD $0xcac4218c	// eor x12, x12, x4, ror #8
 	WORD $0xcacf858c	// eor x12, x12, x15, ror #33
-	WORD $0x4e080ec4	// dup v4.2d, x22
+	WORD $0xf9000bd6	// str x22, [x30, #16]
 	WORD $0xcac93eb6	// eor x22, x21, x9, ror #15
 	WORD $0xcad7c2d6	// eor x22, x22, x23, ror #48
 	WORD $0xcacb2ad6	// eor x22, x22, x11, ror #10
 	WORD $0xcac23ad6	// eor x22, x22, x2, ror #14
-	WORD $0x4e080f05	// dup v5.2d, x24
+	WORD $0xf9000fd8	// str x24, [x30, #24]
 	WORD $0xcad03ad8	// eor x24, x22, x16, ror #14
 	WORD $0xcacc4610	// eor x16, x16, x12, ror #17
 	WORD $0xcad1fd8c	// eor x12, x12, x17, ror #63
-	WORD $0xcade7a31	// eor x17, x17, x30, ror #30
-	WORD $0xcad6ffde	// eor x30, x30, x22, ror #63
+	WORD $0xcac57a31	// eor x17, x17, x5, ror #30
+	WORD $0xcad6fca5	// eor x5, x5, x22, ror #63
 	WORD $0xcad87c00	// eor x0, x0, x24, ror #31
 	WORD $0xcad8ee73	// eor x19, x19, x24, ror #59
 	WORD $0xcad85ce7	// eor x7, x7, x24, ror #23
@@ -11178,11 +11199,11 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0xcad07c21	// eor x1, x1, x16, ror #31
 	WORD $0xcad05e94	// eor x20, x20, x16, ror #23
 	WORD $0xcad00d08	// eor x8, x8, x16, ror #3
-	WORD $0xcade7cc6	// eor x6, x6, x30, ror #31
-	WORD $0xcadeef39	// eor x25, x25, x30, ror #59
-	WORD $0xcadef9ad	// eor x13, x13, x30, ror #62
-	WORD $0xcade5c84	// eor x4, x4, x30, ror #23
-	WORD $0xcadef9ef	// eor x15, x15, x30, ror #62
+	WORD $0xcac57cc6	// eor x6, x6, x5, ror #31
+	WORD $0xcac5ef39	// eor x25, x25, x5, ror #59
+	WORD $0xcac5f9ad	// eor x13, x13, x5, ror #62
+	WORD $0xcac55c84	// eor x4, x4, x5, ror #23
+	WORD $0xcac5f9ef	// eor x15, x15, x5, ror #62
 	WORD $0xcacc86b5	// eor x21, x21, x12, ror #33
 	WORD $0xcacc4929	// eor x9, x9, x12, ror #18
 	WORD $0xcaccc6f7	// eor x23, x23, x12, ror #49
@@ -11199,7 +11220,8 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x8af62830	// bic x16, x1, x22, ror #10
 	WORD $0xcad816c1	// eor x1, x22, x24, ror #5
 	WORD $0xcad09000	// eor x0, x0, x16, ror #36
-	WORD $0xca1100b6	// eor x22, x5, x17
+	WORD $0xf94003d6	// ldr x22, [x30, #0]
+	WORD $0xca1102d6	// eor x22, x22, x17
 	WORD $0x8ae828d8	// bic x24, x6, x8, ror #10
 	WORD $0x8ae62930	// bic x16, x9, x6, ror #10
 	WORD $0x8ae954e5	// bic x5, x7, x9, ror #21
@@ -11210,7 +11232,7 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x8af69510	// bic x16, x8, x22, ror #37
 	WORD $0xcad6bf08	// eor x8, x24, x22, ror #47
 	WORD $0xcac75e07	// eor x7, x16, x7, ror #23
-	WORD $0x4e083c76	// umov x22, v3.d[0]
+	WORD $0xf94007d6	// ldr x22, [x30, #8]
 	WORD $0xcad14ad6	// eor x22, x22, x17, ror #18
 	WORD $0x8aea81b8	// bic x24, x13, x10, ror #32
 	WORD $0x8aed9d70	// bic x16, x11, x13, ror #39
@@ -11222,30 +11244,34 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x8af61550	// bic x16, x10, x22, ror #5
 	WORD $0xcad6970a	// eor x10, x24, x22, ror #37
 	WORD $0xcad065ce	// eor x14, x14, x16, ror #25
-	WORD $0x4e083c98	// umov x24, v4.d[0]
+	WORD $0xf90003c0	// str x0, [x30, #0]
+	WORD $0xf9400bd8	// ldr x24, [x30, #16]
 	WORD $0xcad17f18	// eor x24, x24, x17, ror #31
 	WORD $0x8af47df0	// bic x16, x15, x20, ror #31
-	WORD $0x8aef96be	// bic x30, x21, x15, ror #37
+	WORD $0x8aef96a0	// bic x0, x21, x15, ror #37
 	WORD $0x8af51276	// bic x22, x19, x21, ror #4
 	WORD $0xcad65df6	// eor x22, x15, x22, ror #23
 	WORD $0x8af3a70f	// bic x15, x24, x19, ror #41
 	WORD $0xcacf4eaf	// eor x15, x21, x15, ror #19
-	WORD $0xcadef295	// eor x21, x20, x30, ror #60
-	WORD $0x8af83e9e	// bic x30, x20, x24, ror #15
+	WORD $0xcac0f295	// eor x21, x20, x0, ror #60
+	WORD $0x8af83e80	// bic x0, x20, x24, ror #15
 	WORD $0xcad04b14	// eor x20, x24, x16, ror #18
-	WORD $0xcade2273	// eor x19, x19, x30, ror #8
-	WORD $0x4e083cb0	// umov x16, v5.d[0]
+	WORD $0xcac02273	// eor x19, x19, x0, ror #8
+	WORD $0xf94003c0	// ldr x0, [x30, #0]
+	WORD $0xf90003c0	// str x0, [x30, #0]
+	WORD $0xf9400fd0	// ldr x16, [x30, #24]
 	WORD $0xcad14e10	// eor x16, x16, x17, ror #19
-	WORD $0x8afbd33e	// bic x30, x25, x27, ror #52
-	WORD $0x8af916f1	// bic x17, x23, x25, ror #5
+	WORD $0x8afbd331	// bic x17, x25, x27, ror #52
+	WORD $0x8af916e0	// bic x0, x23, x25, ror #5
 	WORD $0x8af73758	// bic x24, x26, x23, ror #13
 	WORD $0xcad8bb38	// eor x24, x25, x24, ror #46
 	WORD $0x8afac219	// bic x25, x16, x26, ror #48
 	WORD $0xcad7f739	// eor x25, x25, x23, ror #61
-	WORD $0xcad11f77	// eor x23, x27, x17, ror #7
-	WORD $0x8af02b71	// bic x17, x27, x16, ror #10
-	WORD $0xcad0fbdb	// eor x27, x30, x16, ror #62
-	WORD $0xcadaea3a	// eor x26, x17, x26, ror #58
+	WORD $0xcac01f77	// eor x23, x27, x0, ror #7
+	WORD $0x8af02b60	// bic x0, x27, x16, ror #10
+	WORD $0xcad0fa3b	// eor x27, x17, x16, ror #62
+	WORD $0xcadae81a	// eor x26, x0, x26, ror #58
+	WORD $0xf94003c0	// ldr x0, [x30, #0]
 	WORD $0x4e083f90	// umov x16, v28.d[0]
 	WORD $0xf9400e10	// ldr x16, [x16, #24]
 	WORD $0xca100000	// eor x0, x0, x16
@@ -11257,26 +11283,27 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0xcaca2231	// eor x17, x17, x10, ror #8
 	WORD $0xcacf1231	// eor x17, x17, x15, ror #4
 	WORD $0xcad78631	// eor x17, x17, x23, ror #33
-	WORD $0xcac73c5e	// eor x30, x2, x7, ror #15
-	WORD $0xcaccc3de	// eor x30, x30, x12, ror #48
-	WORD $0xcad4e3de	// eor x30, x30, x20, ror #56
-	WORD $0xcad933de	// eor x30, x30, x25, ror #12
-	WORD $0x4e080c23	// dup v3.2d, x1
+	WORD $0xf90003d3	// str x19, [x30, #0]
+	WORD $0xcac73c53	// eor x19, x2, x7, ror #15
+	WORD $0xcaccc273	// eor x19, x19, x12, ror #48
+	WORD $0xcad4e273	// eor x19, x19, x20, ror #56
+	WORD $0xcad93273	// eor x19, x19, x25, ror #12
+	WORD $0xf90007c1	// str x1, [x30, #8]
 	WORD $0xcac89061	// eor x1, x3, x8, ror #36
 	WORD $0xcacd8421	// eor x1, x1, x13, ror #33
 	WORD $0xcad52021	// eor x1, x1, x21, ror #8
 	WORD $0xcada8421	// eor x1, x1, x26, ror #33
-	WORD $0x4e080d64	// dup v4.2d, x11
+	WORD $0xf9000bcb	// str x11, [x30, #16]
 	WORD $0xcac93c8b	// eor x11, x4, x9, ror #15
 	WORD $0xcacec16b	// eor x11, x11, x14, ror #48
 	WORD $0xcad6296b	// eor x11, x11, x22, ror #10
 	WORD $0xcadb396b	// eor x11, x11, x27, ror #14
-	WORD $0x4e080f05	// dup v5.2d, x24
+	WORD $0xf9000fd8	// str x24, [x30, #24]
 	WORD $0xcad03978	// eor x24, x11, x16, ror #14
 	WORD $0xcac14610	// eor x16, x16, x1, ror #17
 	WORD $0xcad1fc21	// eor x1, x1, x17, ror #63
-	WORD $0xcade7a31	// eor x17, x17, x30, ror #30
-	WORD $0xcacbffde	// eor x30, x30, x11, ror #63
+	WORD $0xcad37a31	// eor x17, x17, x19, ror #30
+	WORD $0xcacbfe73	// eor x19, x19, x11, ror #63
 	WORD $0xcad87c00	// eor x0, x0, x24, ror #31
 	WORD $0xcad8eca5	// eor x5, x5, x24, ror #59
 	WORD $0xcad85d4a	// eor x10, x10, x24, ror #23
@@ -11287,11 +11314,11 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0xcad07d8c	// eor x12, x12, x16, ror #31
 	WORD $0xcad05e94	// eor x20, x20, x16, ror #23
 	WORD $0xcad00f39	// eor x25, x25, x16, ror #3
-	WORD $0xcade7c63	// eor x3, x3, x30, ror #31
-	WORD $0xcadeed08	// eor x8, x8, x30, ror #59
-	WORD $0xcadef9ad	// eor x13, x13, x30, ror #62
-	WORD $0xcade5eb5	// eor x21, x21, x30, ror #23
-	WORD $0xcadefb5a	// eor x26, x26, x30, ror #62
+	WORD $0xcad37c63	// eor x3, x3, x19, ror #31
+	WORD $0xcad3ed08	// eor x8, x8, x19, ror #59
+	WORD $0xcad3f9ad	// eor x13, x13, x19, ror #62
+	WORD $0xcad35eb5	// eor x21, x21, x19, ror #23
+	WORD $0xcad3fb5a	// eor x26, x26, x19, ror #62
 	WORD $0xcac18484	// eor x4, x4, x1, ror #33
 	WORD $0xcac14929	// eor x9, x9, x1, ror #18
 	WORD $0xcac1c5ce	// eor x14, x14, x1, ror #49
@@ -11308,7 +11335,8 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x8aeb2990	// bic x16, x12, x11, ror #10
 	WORD $0xcad8156c	// eor x12, x11, x24, ror #5
 	WORD $0xcad09000	// eor x0, x0, x16, ror #36
-	WORD $0xca11026b	// eor x11, x19, x17
+	WORD $0xf94003cb	// ldr x11, [x30, #0]
+	WORD $0xca11016b	// eor x11, x11, x17
 	WORD $0x8af92878	// bic x24, x3, x25, ror #10
 	WORD $0x8ae32930	// bic x16, x9, x3, ror #10
 	WORD $0x8ae95553	// bic x19, x10, x9, ror #21
@@ -11319,7 +11347,7 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x8aeb9730	// bic x16, x25, x11, ror #37
 	WORD $0xcacbbf19	// eor x25, x24, x11, ror #47
 	WORD $0xcaca5e0a	// eor x10, x16, x10, ror #23
-	WORD $0x4e083c6b	// umov x11, v3.d[0]
+	WORD $0xf94007cb	// ldr x11, [x30, #8]
 	WORD $0xcad1496b	// eor x11, x11, x17, ror #18
 	WORD $0x8ae781b8	// bic x24, x13, x7, ror #32
 	WORD $0x8aed9ed0	// bic x16, x22, x13, ror #39
@@ -11331,30 +11359,34 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x8aeb14f0	// bic x16, x7, x11, ror #5
 	WORD $0xcacb9707	// eor x7, x24, x11, ror #37
 	WORD $0xcad066f7	// eor x23, x23, x16, ror #25
-	WORD $0x4e083c98	// umov x24, v4.d[0]
+	WORD $0xf90003c0	// str x0, [x30, #0]
+	WORD $0xf9400bd8	// ldr x24, [x30, #16]
 	WORD $0xcad17f18	// eor x24, x24, x17, ror #31
 	WORD $0x8af47f50	// bic x16, x26, x20, ror #31
-	WORD $0x8afa949e	// bic x30, x4, x26, ror #37
+	WORD $0x8afa9480	// bic x0, x4, x26, ror #37
 	WORD $0x8ae410ab	// bic x11, x5, x4, ror #4
 	WORD $0xcacb5f4b	// eor x11, x26, x11, ror #23
 	WORD $0x8ae5a71a	// bic x26, x24, x5, ror #41
 	WORD $0xcada4c9a	// eor x26, x4, x26, ror #19
-	WORD $0xcadef284	// eor x4, x20, x30, ror #60
-	WORD $0x8af83e9e	// bic x30, x20, x24, ror #15
+	WORD $0xcac0f284	// eor x4, x20, x0, ror #60
+	WORD $0x8af83e80	// bic x0, x20, x24, ror #15
 	WORD $0xcad04b14	// eor x20, x24, x16, ror #18
-	WORD $0xcade20a5	// eor x5, x5, x30, ror #8
-	WORD $0x4e083cb0	// umov x16, v5.d[0]
+	WORD $0xcac020a5	// eor x5, x5, x0, ror #8
+	WORD $0xf94003c0	// ldr x0, [x30, #0]
+	WORD $0xf90003c0	// str x0, [x30, #0]
+	WORD $0xf9400fd0	// ldr x16, [x30, #24]
 	WORD $0xcad14e10	// eor x16, x16, x17, ror #19
-	WORD $0x8ae2d11e	// bic x30, x8, x2, ror #52
-	WORD $0x8ae815d1	// bic x17, x14, x8, ror #5
+	WORD $0x8ae2d111	// bic x17, x8, x2, ror #52
+	WORD $0x8ae815c0	// bic x0, x14, x8, ror #5
 	WORD $0x8aee35f8	// bic x24, x15, x14, ror #13
 	WORD $0xcad8b918	// eor x24, x8, x24, ror #46
 	WORD $0x8aefc208	// bic x8, x16, x15, ror #48
 	WORD $0xcacef508	// eor x8, x8, x14, ror #61
-	WORD $0xcad11c4e	// eor x14, x2, x17, ror #7
-	WORD $0x8af02851	// bic x17, x2, x16, ror #10
-	WORD $0xcad0fbc2	// eor x2, x30, x16, ror #62
-	WORD $0xcacfea2f	// eor x15, x17, x15, ror #58
+	WORD $0xcac01c4e	// eor x14, x2, x0, ror #7
+	WORD $0x8af02840	// bic x0, x2, x16, ror #10
+	WORD $0xcad0fa22	// eor x2, x17, x16, ror #62
+	WORD $0xcacfe80f	// eor x15, x0, x15, ror #58
+	WORD $0xf94003c0	// ldr x0, [x30, #0]
 	WORD $0x4e083f90	// umov x16, v28.d[0]
 	WORD $0xf9401210	// ldr x16, [x16, #32]
 	WORD $0xca100000	// eor x0, x0, x16
@@ -11366,26 +11398,27 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0xcac72231	// eor x17, x17, x7, ror #8
 	WORD $0xcada1231	// eor x17, x17, x26, ror #4
 	WORD $0xcace8631	// eor x17, x17, x14, ror #33
-	WORD $0xcaca3f7e	// eor x30, x27, x10, ror #15
-	WORD $0xcac1c3de	// eor x30, x30, x1, ror #48
-	WORD $0xcad4e3de	// eor x30, x30, x20, ror #56
-	WORD $0xcac833de	// eor x30, x30, x8, ror #12
-	WORD $0x4e080d83	// dup v3.2d, x12
+	WORD $0xf90003c5	// str x5, [x30, #0]
+	WORD $0xcaca3f65	// eor x5, x27, x10, ror #15
+	WORD $0xcac1c0a5	// eor x5, x5, x1, ror #48
+	WORD $0xcad4e0a5	// eor x5, x5, x20, ror #56
+	WORD $0xcac830a5	// eor x5, x5, x8, ror #12
+	WORD $0xf90007cc	// str x12, [x30, #8]
 	WORD $0xcad990cc	// eor x12, x6, x25, ror #36
 	WORD $0xcacd858c	// eor x12, x12, x13, ror #33
 	WORD $0xcac4218c	// eor x12, x12, x4, ror #8
 	WORD $0xcacf858c	// eor x12, x12, x15, ror #33
-	WORD $0x4e080ec4	// dup v4.2d, x22
+	WORD $0xf9000bd6	// str x22, [x30, #16]
 	WORD $0xcac93eb6	// eor x22, x21, x9, ror #15
 	WORD $0xcad7c2d6	// eor x22, x22, x23, ror #48
 	WORD $0xcacb2ad6	// eor x22, x22, x11, ror #10
 	WORD $0xcac23ad6	// eor x22, x22, x2, ror #14
-	WORD $0x4e080f05	// dup v5.2d, x24
+	WORD $0xf9000fd8	// str x24, [x30, #24]
 	WORD $0xcad03ad8	// eor x24, x22, x16, ror #14
 	WORD $0xcacc4610	// eor x16, x16, x12, ror #17
 	WORD $0xcad1fd8c	// eor x12, x12, x17, ror #63
-	WORD $0xcade7a31	// eor x17, x17, x30, ror #30
-	WORD $0xcad6ffde	// eor x30, x30, x22, ror #63
+	WORD $0xcac57a31	// eor x17, x17, x5, ror #30
+	WORD $0xcad6fca5	// eor x5, x5, x22, ror #63
 	WORD $0xcad87c00	// eor x0, x0, x24, ror #31
 	WORD $0xcad8ee73	// eor x19, x19, x24, ror #59
 	WORD $0xcad85ce7	// eor x7, x7, x24, ror #23
@@ -11396,11 +11429,11 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0xcad07c21	// eor x1, x1, x16, ror #31
 	WORD $0xcad05e94	// eor x20, x20, x16, ror #23
 	WORD $0xcad00d08	// eor x8, x8, x16, ror #3
-	WORD $0xcade7cc6	// eor x6, x6, x30, ror #31
-	WORD $0xcadeef39	// eor x25, x25, x30, ror #59
-	WORD $0xcadef9ad	// eor x13, x13, x30, ror #62
-	WORD $0xcade5c84	// eor x4, x4, x30, ror #23
-	WORD $0xcadef9ef	// eor x15, x15, x30, ror #62
+	WORD $0xcac57cc6	// eor x6, x6, x5, ror #31
+	WORD $0xcac5ef39	// eor x25, x25, x5, ror #59
+	WORD $0xcac5f9ad	// eor x13, x13, x5, ror #62
+	WORD $0xcac55c84	// eor x4, x4, x5, ror #23
+	WORD $0xcac5f9ef	// eor x15, x15, x5, ror #62
 	WORD $0xcacc86b5	// eor x21, x21, x12, ror #33
 	WORD $0xcacc4929	// eor x9, x9, x12, ror #18
 	WORD $0xcaccc6f7	// eor x23, x23, x12, ror #49
@@ -11417,7 +11450,8 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x8af62830	// bic x16, x1, x22, ror #10
 	WORD $0xcad816c1	// eor x1, x22, x24, ror #5
 	WORD $0xcad09000	// eor x0, x0, x16, ror #36
-	WORD $0xca1100b6	// eor x22, x5, x17
+	WORD $0xf94003d6	// ldr x22, [x30, #0]
+	WORD $0xca1102d6	// eor x22, x22, x17
 	WORD $0x8ae828d8	// bic x24, x6, x8, ror #10
 	WORD $0x8ae62930	// bic x16, x9, x6, ror #10
 	WORD $0x8ae954e5	// bic x5, x7, x9, ror #21
@@ -11428,7 +11462,7 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x8af69510	// bic x16, x8, x22, ror #37
 	WORD $0xcad6bf08	// eor x8, x24, x22, ror #47
 	WORD $0xcac75e07	// eor x7, x16, x7, ror #23
-	WORD $0x4e083c76	// umov x22, v3.d[0]
+	WORD $0xf94007d6	// ldr x22, [x30, #8]
 	WORD $0xcad14ad6	// eor x22, x22, x17, ror #18
 	WORD $0x8aea81b8	// bic x24, x13, x10, ror #32
 	WORD $0x8aed9d70	// bic x16, x11, x13, ror #39
@@ -11440,30 +11474,34 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x8af61550	// bic x16, x10, x22, ror #5
 	WORD $0xcad6970a	// eor x10, x24, x22, ror #37
 	WORD $0xcad065ce	// eor x14, x14, x16, ror #25
-	WORD $0x4e083c98	// umov x24, v4.d[0]
+	WORD $0xf90003c0	// str x0, [x30, #0]
+	WORD $0xf9400bd8	// ldr x24, [x30, #16]
 	WORD $0xcad17f18	// eor x24, x24, x17, ror #31
 	WORD $0x8af47df0	// bic x16, x15, x20, ror #31
-	WORD $0x8aef96be	// bic x30, x21, x15, ror #37
+	WORD $0x8aef96a0	// bic x0, x21, x15, ror #37
 	WORD $0x8af51276	// bic x22, x19, x21, ror #4
 	WORD $0xcad65df6	// eor x22, x15, x22, ror #23
 	WORD $0x8af3a70f	// bic x15, x24, x19, ror #41
 	WORD $0xcacf4eaf	// eor x15, x21, x15, ror #19
-	WORD $0xcadef295	// eor x21, x20, x30, ror #60
-	WORD $0x8af83e9e	// bic x30, x20, x24, ror #15
+	WORD $0xcac0f295	// eor x21, x20, x0, ror #60
+	WORD $0x8af83e80	// bic x0, x20, x24, ror #15
 	WORD $0xcad04b14	// eor x20, x24, x16, ror #18
-	WORD $0xcade2273	// eor x19, x19, x30, ror #8
-	WORD $0x4e083cb0	// umov x16, v5.d[0]
+	WORD $0xcac02273	// eor x19, x19, x0, ror #8
+	WORD $0xf94003c0	// ldr x0, [x30, #0]
+	WORD $0xf90003c0	// str x0, [x30, #0]
+	WORD $0xf9400fd0	// ldr x16, [x30, #24]
 	WORD $0xcad14e10	// eor x16, x16, x17, ror #19
-	WORD $0x8afbd33e	// bic x30, x25, x27, ror #52
-	WORD $0x8af916f1	// bic x17, x23, x25, ror #5
+	WORD $0x8afbd331	// bic x17, x25, x27, ror #52
+	WORD $0x8af916e0	// bic x0, x23, x25, ror #5
 	WORD $0x8af73758	// bic x24, x26, x23, ror #13
 	WORD $0xcad8bb38	// eor x24, x25, x24, ror #46
 	WORD $0x8afac219	// bic x25, x16, x26, ror #48
 	WORD $0xcad7f739	// eor x25, x25, x23, ror #61
-	WORD $0xcad11f77	// eor x23, x27, x17, ror #7
-	WORD $0x8af02b71	// bic x17, x27, x16, ror #10
-	WORD $0xcad0fbdb	// eor x27, x30, x16, ror #62
-	WORD $0xcadaea3a	// eor x26, x17, x26, ror #58
+	WORD $0xcac01f77	// eor x23, x27, x0, ror #7
+	WORD $0x8af02b60	// bic x0, x27, x16, ror #10
+	WORD $0xcad0fa3b	// eor x27, x17, x16, ror #62
+	WORD $0xcadae81a	// eor x26, x0, x26, ror #58
+	WORD $0xf94003c0	// ldr x0, [x30, #0]
 	WORD $0x4e083f90	// umov x16, v28.d[0]
 	WORD $0xf9401610	// ldr x16, [x16, #40]
 	WORD $0xca100000	// eor x0, x0, x16
@@ -11475,26 +11513,27 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0xcaca2231	// eor x17, x17, x10, ror #8
 	WORD $0xcacf1231	// eor x17, x17, x15, ror #4
 	WORD $0xcad78631	// eor x17, x17, x23, ror #33
-	WORD $0xcac73c5e	// eor x30, x2, x7, ror #15
-	WORD $0xcaccc3de	// eor x30, x30, x12, ror #48
-	WORD $0xcad4e3de	// eor x30, x30, x20, ror #56
-	WORD $0xcad933de	// eor x30, x30, x25, ror #12
-	WORD $0x4e080c23	// dup v3.2d, x1
+	WORD $0xf90003d3	// str x19, [x30, #0]
+	WORD $0xcac73c53	// eor x19, x2, x7, ror #15
+	WORD $0xcaccc273	// eor x19, x19, x12, ror #48
+	WORD $0xcad4e273	// eor x19, x19, x20, ror #56
+	WORD $0xcad93273	// eor x19, x19, x25, ror #12
+	WORD $0xf90007c1	// str x1, [x30, #8]
 	WORD $0xcac89061	// eor x1, x3, x8, ror #36
 	WORD $0xcacd8421	// eor x1, x1, x13, ror #33
 	WORD $0xcad52021	// eor x1, x1, x21, ror #8
 	WORD $0xcada8421	// eor x1, x1, x26, ror #33
-	WORD $0x4e080d64	// dup v4.2d, x11
+	WORD $0xf9000bcb	// str x11, [x30, #16]
 	WORD $0xcac93c8b	// eor x11, x4, x9, ror #15
 	WORD $0xcacec16b	// eor x11, x11, x14, ror #48
 	WORD $0xcad6296b	// eor x11, x11, x22, ror #10
 	WORD $0xcadb396b	// eor x11, x11, x27, ror #14
-	WORD $0x4e080f05	// dup v5.2d, x24
+	WORD $0xf9000fd8	// str x24, [x30, #24]
 	WORD $0xcad03978	// eor x24, x11, x16, ror #14
 	WORD $0xcac14610	// eor x16, x16, x1, ror #17
 	WORD $0xcad1fc21	// eor x1, x1, x17, ror #63
-	WORD $0xcade7a31	// eor x17, x17, x30, ror #30
-	WORD $0xcacbffde	// eor x30, x30, x11, ror #63
+	WORD $0xcad37a31	// eor x17, x17, x19, ror #30
+	WORD $0xcacbfe73	// eor x19, x19, x11, ror #63
 	WORD $0xcad87c00	// eor x0, x0, x24, ror #31
 	WORD $0xcad8eca5	// eor x5, x5, x24, ror #59
 	WORD $0xcad85d4a	// eor x10, x10, x24, ror #23
@@ -11505,11 +11544,11 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0xcad07d8c	// eor x12, x12, x16, ror #31
 	WORD $0xcad05e94	// eor x20, x20, x16, ror #23
 	WORD $0xcad00f39	// eor x25, x25, x16, ror #3
-	WORD $0xcade7c63	// eor x3, x3, x30, ror #31
-	WORD $0xcadeed08	// eor x8, x8, x30, ror #59
-	WORD $0xcadef9ad	// eor x13, x13, x30, ror #62
-	WORD $0xcade5eb5	// eor x21, x21, x30, ror #23
-	WORD $0xcadefb5a	// eor x26, x26, x30, ror #62
+	WORD $0xcad37c63	// eor x3, x3, x19, ror #31
+	WORD $0xcad3ed08	// eor x8, x8, x19, ror #59
+	WORD $0xcad3f9ad	// eor x13, x13, x19, ror #62
+	WORD $0xcad35eb5	// eor x21, x21, x19, ror #23
+	WORD $0xcad3fb5a	// eor x26, x26, x19, ror #62
 	WORD $0xcac18484	// eor x4, x4, x1, ror #33
 	WORD $0xcac14929	// eor x9, x9, x1, ror #18
 	WORD $0xcac1c5ce	// eor x14, x14, x1, ror #49
@@ -11526,7 +11565,8 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x8aeb2990	// bic x16, x12, x11, ror #10
 	WORD $0xcad8156c	// eor x12, x11, x24, ror #5
 	WORD $0xcad09000	// eor x0, x0, x16, ror #36
-	WORD $0xca11026b	// eor x11, x19, x17
+	WORD $0xf94003cb	// ldr x11, [x30, #0]
+	WORD $0xca11016b	// eor x11, x11, x17
 	WORD $0x8af92878	// bic x24, x3, x25, ror #10
 	WORD $0x8ae32930	// bic x16, x9, x3, ror #10
 	WORD $0x8ae95553	// bic x19, x10, x9, ror #21
@@ -11537,7 +11577,7 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x8aeb9730	// bic x16, x25, x11, ror #37
 	WORD $0xcacbbf19	// eor x25, x24, x11, ror #47
 	WORD $0xcaca5e0a	// eor x10, x16, x10, ror #23
-	WORD $0x4e083c6b	// umov x11, v3.d[0]
+	WORD $0xf94007cb	// ldr x11, [x30, #8]
 	WORD $0xcad1496b	// eor x11, x11, x17, ror #18
 	WORD $0x8ae781b8	// bic x24, x13, x7, ror #32
 	WORD $0x8aed9ed0	// bic x16, x22, x13, ror #39
@@ -11549,30 +11589,34 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x8aeb14f0	// bic x16, x7, x11, ror #5
 	WORD $0xcacb9707	// eor x7, x24, x11, ror #37
 	WORD $0xcad066f7	// eor x23, x23, x16, ror #25
-	WORD $0x4e083c98	// umov x24, v4.d[0]
+	WORD $0xf90003c0	// str x0, [x30, #0]
+	WORD $0xf9400bd8	// ldr x24, [x30, #16]
 	WORD $0xcad17f18	// eor x24, x24, x17, ror #31
 	WORD $0x8af47f50	// bic x16, x26, x20, ror #31
-	WORD $0x8afa949e	// bic x30, x4, x26, ror #37
+	WORD $0x8afa9480	// bic x0, x4, x26, ror #37
 	WORD $0x8ae410ab	// bic x11, x5, x4, ror #4
 	WORD $0xcacb5f4b	// eor x11, x26, x11, ror #23
 	WORD $0x8ae5a71a	// bic x26, x24, x5, ror #41
 	WORD $0xcada4c9a	// eor x26, x4, x26, ror #19
-	WORD $0xcadef284	// eor x4, x20, x30, ror #60
-	WORD $0x8af83e9e	// bic x30, x20, x24, ror #15
+	WORD $0xcac0f284	// eor x4, x20, x0, ror #60
+	WORD $0x8af83e80	// bic x0, x20, x24, ror #15
 	WORD $0xcad04b14	// eor x20, x24, x16, ror #18
-	WORD $0xcade20a5	// eor x5, x5, x30, ror #8
-	WORD $0x4e083cb0	// umov x16, v5.d[0]
+	WORD $0xcac020a5	// eor x5, x5, x0, ror #8
+	WORD $0xf94003c0	// ldr x0, [x30, #0]
+	WORD $0xf90003c0	// str x0, [x30, #0]
+	WORD $0xf9400fd0	// ldr x16, [x30, #24]
 	WORD $0xcad14e10	// eor x16, x16, x17, ror #19
-	WORD $0x8ae2d11e	// bic x30, x8, x2, ror #52
-	WORD $0x8ae815d1	// bic x17, x14, x8, ror #5
+	WORD $0x8ae2d111	// bic x17, x8, x2, ror #52
+	WORD $0x8ae815c0	// bic x0, x14, x8, ror #5
 	WORD $0x8aee35f8	// bic x24, x15, x14, ror #13
 	WORD $0xcad8b918	// eor x24, x8, x24, ror #46
 	WORD $0x8aefc208	// bic x8, x16, x15, ror #48
 	WORD $0xcacef508	// eor x8, x8, x14, ror #61
-	WORD $0xcad11c4e	// eor x14, x2, x17, ror #7
-	WORD $0x8af02851	// bic x17, x2, x16, ror #10
-	WORD $0xcad0fbc2	// eor x2, x30, x16, ror #62
-	WORD $0xcacfea2f	// eor x15, x17, x15, ror #58
+	WORD $0xcac01c4e	// eor x14, x2, x0, ror #7
+	WORD $0x8af02840	// bic x0, x2, x16, ror #10
+	WORD $0xcad0fa22	// eor x2, x17, x16, ror #62
+	WORD $0xcacfe80f	// eor x15, x0, x15, ror #58
+	WORD $0xf94003c0	// ldr x0, [x30, #0]
 	WORD $0x4e083f90	// umov x16, v28.d[0]
 	WORD $0xf9401a10	// ldr x16, [x16, #48]
 	WORD $0xca100000	// eor x0, x0, x16
@@ -11584,26 +11628,27 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0xcac72231	// eor x17, x17, x7, ror #8
 	WORD $0xcada1231	// eor x17, x17, x26, ror #4
 	WORD $0xcace8631	// eor x17, x17, x14, ror #33
-	WORD $0xcaca3f7e	// eor x30, x27, x10, ror #15
-	WORD $0xcac1c3de	// eor x30, x30, x1, ror #48
-	WORD $0xcad4e3de	// eor x30, x30, x20, ror #56
-	WORD $0xcac833de	// eor x30, x30, x8, ror #12
-	WORD $0x4e080d83	// dup v3.2d, x12
+	WORD $0xf90003c5	// str x5, [x30, #0]
+	WORD $0xcaca3f65	// eor x5, x27, x10, ror #15
+	WORD $0xcac1c0a5	// eor x5, x5, x1, ror #48
+	WORD $0xcad4e0a5	// eor x5, x5, x20, ror #56
+	WORD $0xcac830a5	// eor x5, x5, x8, ror #12
+	WORD $0xf90007cc	// str x12, [x30, #8]
 	WORD $0xcad990cc	// eor x12, x6, x25, ror #36
 	WORD $0xcacd858c	// eor x12, x12, x13, ror #33
 	WORD $0xcac4218c	// eor x12, x12, x4, ror #8
 	WORD $0xcacf858c	// eor x12, x12, x15, ror #33
-	WORD $0x4e080ec4	// dup v4.2d, x22
+	WORD $0xf9000bd6	// str x22, [x30, #16]
 	WORD $0xcac93eb6	// eor x22, x21, x9, ror #15
 	WORD $0xcad7c2d6	// eor x22, x22, x23, ror #48
 	WORD $0xcacb2ad6	// eor x22, x22, x11, ror #10
 	WORD $0xcac23ad6	// eor x22, x22, x2, ror #14
-	WORD $0x4e080f05	// dup v5.2d, x24
+	WORD $0xf9000fd8	// str x24, [x30, #24]
 	WORD $0xcad03ad8	// eor x24, x22, x16, ror #14
 	WORD $0xcacc4610	// eor x16, x16, x12, ror #17
 	WORD $0xcad1fd8c	// eor x12, x12, x17, ror #63
-	WORD $0xcade7a31	// eor x17, x17, x30, ror #30
-	WORD $0xcad6ffde	// eor x30, x30, x22, ror #63
+	WORD $0xcac57a31	// eor x17, x17, x5, ror #30
+	WORD $0xcad6fca5	// eor x5, x5, x22, ror #63
 	WORD $0xcad87c00	// eor x0, x0, x24, ror #31
 	WORD $0xcad8ee73	// eor x19, x19, x24, ror #59
 	WORD $0xcad85ce7	// eor x7, x7, x24, ror #23
@@ -11614,11 +11659,11 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0xcad07c21	// eor x1, x1, x16, ror #31
 	WORD $0xcad05e94	// eor x20, x20, x16, ror #23
 	WORD $0xcad00d08	// eor x8, x8, x16, ror #3
-	WORD $0xcade7cc6	// eor x6, x6, x30, ror #31
-	WORD $0xcadeef39	// eor x25, x25, x30, ror #59
-	WORD $0xcadef9ad	// eor x13, x13, x30, ror #62
-	WORD $0xcade5c84	// eor x4, x4, x30, ror #23
-	WORD $0xcadef9ef	// eor x15, x15, x30, ror #62
+	WORD $0xcac57cc6	// eor x6, x6, x5, ror #31
+	WORD $0xcac5ef39	// eor x25, x25, x5, ror #59
+	WORD $0xcac5f9ad	// eor x13, x13, x5, ror #62
+	WORD $0xcac55c84	// eor x4, x4, x5, ror #23
+	WORD $0xcac5f9ef	// eor x15, x15, x5, ror #62
 	WORD $0xcacc86b5	// eor x21, x21, x12, ror #33
 	WORD $0xcacc4929	// eor x9, x9, x12, ror #18
 	WORD $0xcaccc6f7	// eor x23, x23, x12, ror #49
@@ -11635,7 +11680,8 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x8af62830	// bic x16, x1, x22, ror #10
 	WORD $0xcad816c1	// eor x1, x22, x24, ror #5
 	WORD $0xcad09000	// eor x0, x0, x16, ror #36
-	WORD $0xca1100b6	// eor x22, x5, x17
+	WORD $0xf94003d6	// ldr x22, [x30, #0]
+	WORD $0xca1102d6	// eor x22, x22, x17
 	WORD $0x8ae828d8	// bic x24, x6, x8, ror #10
 	WORD $0x8ae62930	// bic x16, x9, x6, ror #10
 	WORD $0x8ae954e5	// bic x5, x7, x9, ror #21
@@ -11646,7 +11692,7 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x8af69510	// bic x16, x8, x22, ror #37
 	WORD $0xcad6bf08	// eor x8, x24, x22, ror #47
 	WORD $0xcac75e07	// eor x7, x16, x7, ror #23
-	WORD $0x4e083c76	// umov x22, v3.d[0]
+	WORD $0xf94007d6	// ldr x22, [x30, #8]
 	WORD $0xcad14ad6	// eor x22, x22, x17, ror #18
 	WORD $0x8aea81b8	// bic x24, x13, x10, ror #32
 	WORD $0x8aed9d70	// bic x16, x11, x13, ror #39
@@ -11658,30 +11704,34 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x8af61550	// bic x16, x10, x22, ror #5
 	WORD $0xcad6970a	// eor x10, x24, x22, ror #37
 	WORD $0xcad065ce	// eor x14, x14, x16, ror #25
-	WORD $0x4e083c98	// umov x24, v4.d[0]
+	WORD $0xf90003c0	// str x0, [x30, #0]
+	WORD $0xf9400bd8	// ldr x24, [x30, #16]
 	WORD $0xcad17f18	// eor x24, x24, x17, ror #31
 	WORD $0x8af47df0	// bic x16, x15, x20, ror #31
-	WORD $0x8aef96be	// bic x30, x21, x15, ror #37
+	WORD $0x8aef96a0	// bic x0, x21, x15, ror #37
 	WORD $0x8af51276	// bic x22, x19, x21, ror #4
 	WORD $0xcad65df6	// eor x22, x15, x22, ror #23
 	WORD $0x8af3a70f	// bic x15, x24, x19, ror #41
 	WORD $0xcacf4eaf	// eor x15, x21, x15, ror #19
-	WORD $0xcadef295	// eor x21, x20, x30, ror #60
-	WORD $0x8af83e9e	// bic x30, x20, x24, ror #15
+	WORD $0xcac0f295	// eor x21, x20, x0, ror #60
+	WORD $0x8af83e80	// bic x0, x20, x24, ror #15
 	WORD $0xcad04b14	// eor x20, x24, x16, ror #18
-	WORD $0xcade2273	// eor x19, x19, x30, ror #8
-	WORD $0x4e083cb0	// umov x16, v5.d[0]
+	WORD $0xcac02273	// eor x19, x19, x0, ror #8
+	WORD $0xf94003c0	// ldr x0, [x30, #0]
+	WORD $0xf90003c0	// str x0, [x30, #0]
+	WORD $0xf9400fd0	// ldr x16, [x30, #24]
 	WORD $0xcad14e10	// eor x16, x16, x17, ror #19
-	WORD $0x8afbd33e	// bic x30, x25, x27, ror #52
-	WORD $0x8af916f1	// bic x17, x23, x25, ror #5
+	WORD $0x8afbd331	// bic x17, x25, x27, ror #52
+	WORD $0x8af916e0	// bic x0, x23, x25, ror #5
 	WORD $0x8af73758	// bic x24, x26, x23, ror #13
 	WORD $0xcad8bb38	// eor x24, x25, x24, ror #46
 	WORD $0x8afac219	// bic x25, x16, x26, ror #48
 	WORD $0xcad7f739	// eor x25, x25, x23, ror #61
-	WORD $0xcad11f77	// eor x23, x27, x17, ror #7
-	WORD $0x8af02b71	// bic x17, x27, x16, ror #10
-	WORD $0xcad0fbdb	// eor x27, x30, x16, ror #62
-	WORD $0xcadaea3a	// eor x26, x17, x26, ror #58
+	WORD $0xcac01f77	// eor x23, x27, x0, ror #7
+	WORD $0x8af02b60	// bic x0, x27, x16, ror #10
+	WORD $0xcad0fa3b	// eor x27, x17, x16, ror #62
+	WORD $0xcadae81a	// eor x26, x0, x26, ror #58
+	WORD $0xf94003c0	// ldr x0, [x30, #0]
 	WORD $0x4e083f90	// umov x16, v28.d[0]
 	WORD $0xf9401e10	// ldr x16, [x16, #56]
 	WORD $0xca100000	// eor x0, x0, x16
@@ -11693,26 +11743,27 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0xcaca2231	// eor x17, x17, x10, ror #8
 	WORD $0xcacf1231	// eor x17, x17, x15, ror #4
 	WORD $0xcad78631	// eor x17, x17, x23, ror #33
-	WORD $0xcac73c5e	// eor x30, x2, x7, ror #15
-	WORD $0xcaccc3de	// eor x30, x30, x12, ror #48
-	WORD $0xcad4e3de	// eor x30, x30, x20, ror #56
-	WORD $0xcad933de	// eor x30, x30, x25, ror #12
-	WORD $0x4e080c23	// dup v3.2d, x1
+	WORD $0xf90003d3	// str x19, [x30, #0]
+	WORD $0xcac73c53	// eor x19, x2, x7, ror #15
+	WORD $0xcaccc273	// eor x19, x19, x12, ror #48
+	WORD $0xcad4e273	// eor x19, x19, x20, ror #56
+	WORD $0xcad93273	// eor x19, x19, x25, ror #12
+	WORD $0xf90007c1	// str x1, [x30, #8]
 	WORD $0xcac89061	// eor x1, x3, x8, ror #36
 	WORD $0xcacd8421	// eor x1, x1, x13, ror #33
 	WORD $0xcad52021	// eor x1, x1, x21, ror #8
 	WORD $0xcada8421	// eor x1, x1, x26, ror #33
-	WORD $0x4e080d64	// dup v4.2d, x11
+	WORD $0xf9000bcb	// str x11, [x30, #16]
 	WORD $0xcac93c8b	// eor x11, x4, x9, ror #15
 	WORD $0xcacec16b	// eor x11, x11, x14, ror #48
 	WORD $0xcad6296b	// eor x11, x11, x22, ror #10
 	WORD $0xcadb396b	// eor x11, x11, x27, ror #14
-	WORD $0x4e080f05	// dup v5.2d, x24
+	WORD $0xf9000fd8	// str x24, [x30, #24]
 	WORD $0xcad03978	// eor x24, x11, x16, ror #14
 	WORD $0xcac14610	// eor x16, x16, x1, ror #17
 	WORD $0xcad1fc21	// eor x1, x1, x17, ror #63
-	WORD $0xcade7a31	// eor x17, x17, x30, ror #30
-	WORD $0xcacbffde	// eor x30, x30, x11, ror #63
+	WORD $0xcad37a31	// eor x17, x17, x19, ror #30
+	WORD $0xcacbfe73	// eor x19, x19, x11, ror #63
 	WORD $0xcad87c00	// eor x0, x0, x24, ror #31
 	WORD $0xcad8eca5	// eor x5, x5, x24, ror #59
 	WORD $0xcad85d4a	// eor x10, x10, x24, ror #23
@@ -11723,11 +11774,11 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0xcad07d8c	// eor x12, x12, x16, ror #31
 	WORD $0xcad05e94	// eor x20, x20, x16, ror #23
 	WORD $0xcad00f39	// eor x25, x25, x16, ror #3
-	WORD $0xcade7c63	// eor x3, x3, x30, ror #31
-	WORD $0xcadeed08	// eor x8, x8, x30, ror #59
-	WORD $0xcadef9ad	// eor x13, x13, x30, ror #62
-	WORD $0xcade5eb5	// eor x21, x21, x30, ror #23
-	WORD $0xcadefb5a	// eor x26, x26, x30, ror #62
+	WORD $0xcad37c63	// eor x3, x3, x19, ror #31
+	WORD $0xcad3ed08	// eor x8, x8, x19, ror #59
+	WORD $0xcad3f9ad	// eor x13, x13, x19, ror #62
+	WORD $0xcad35eb5	// eor x21, x21, x19, ror #23
+	WORD $0xcad3fb5a	// eor x26, x26, x19, ror #62
 	WORD $0xcac18484	// eor x4, x4, x1, ror #33
 	WORD $0xcac14929	// eor x9, x9, x1, ror #18
 	WORD $0xcac1c5ce	// eor x14, x14, x1, ror #49
@@ -11744,7 +11795,8 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x8aeb2990	// bic x16, x12, x11, ror #10
 	WORD $0xcad8156c	// eor x12, x11, x24, ror #5
 	WORD $0xcad09000	// eor x0, x0, x16, ror #36
-	WORD $0xca11026b	// eor x11, x19, x17
+	WORD $0xf94003cb	// ldr x11, [x30, #0]
+	WORD $0xca11016b	// eor x11, x11, x17
 	WORD $0x8af92878	// bic x24, x3, x25, ror #10
 	WORD $0x8ae32930	// bic x16, x9, x3, ror #10
 	WORD $0x8ae95553	// bic x19, x10, x9, ror #21
@@ -11755,7 +11807,7 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x8aeb9730	// bic x16, x25, x11, ror #37
 	WORD $0xcacbbf19	// eor x25, x24, x11, ror #47
 	WORD $0xcaca5e0a	// eor x10, x16, x10, ror #23
-	WORD $0x4e083c6b	// umov x11, v3.d[0]
+	WORD $0xf94007cb	// ldr x11, [x30, #8]
 	WORD $0xcad1496b	// eor x11, x11, x17, ror #18
 	WORD $0x8ae781b8	// bic x24, x13, x7, ror #32
 	WORD $0x8aed9ed0	// bic x16, x22, x13, ror #39
@@ -11767,30 +11819,34 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x8aeb14f0	// bic x16, x7, x11, ror #5
 	WORD $0xcacb9707	// eor x7, x24, x11, ror #37
 	WORD $0xcad066f7	// eor x23, x23, x16, ror #25
-	WORD $0x4e083c98	// umov x24, v4.d[0]
+	WORD $0xf90003c0	// str x0, [x30, #0]
+	WORD $0xf9400bd8	// ldr x24, [x30, #16]
 	WORD $0xcad17f18	// eor x24, x24, x17, ror #31
 	WORD $0x8af47f50	// bic x16, x26, x20, ror #31
-	WORD $0x8afa949e	// bic x30, x4, x26, ror #37
+	WORD $0x8afa9480	// bic x0, x4, x26, ror #37
 	WORD $0x8ae410ab	// bic x11, x5, x4, ror #4
 	WORD $0xcacb5f4b	// eor x11, x26, x11, ror #23
 	WORD $0x8ae5a71a	// bic x26, x24, x5, ror #41
 	WORD $0xcada4c9a	// eor x26, x4, x26, ror #19
-	WORD $0xcadef284	// eor x4, x20, x30, ror #60
-	WORD $0x8af83e9e	// bic x30, x20, x24, ror #15
+	WORD $0xcac0f284	// eor x4, x20, x0, ror #60
+	WORD $0x8af83e80	// bic x0, x20, x24, ror #15
 	WORD $0xcad04b14	// eor x20, x24, x16, ror #18
-	WORD $0xcade20a5	// eor x5, x5, x30, ror #8
-	WORD $0x4e083cb0	// umov x16, v5.d[0]
+	WORD $0xcac020a5	// eor x5, x5, x0, ror #8
+	WORD $0xf94003c0	// ldr x0, [x30, #0]
+	WORD $0xf90003c0	// str x0, [x30, #0]
+	WORD $0xf9400fd0	// ldr x16, [x30, #24]
 	WORD $0xcad14e10	// eor x16, x16, x17, ror #19
-	WORD $0x8ae2d11e	// bic x30, x8, x2, ror #52
-	WORD $0x8ae815d1	// bic x17, x14, x8, ror #5
+	WORD $0x8ae2d111	// bic x17, x8, x2, ror #52
+	WORD $0x8ae815c0	// bic x0, x14, x8, ror #5
 	WORD $0x8aee35f8	// bic x24, x15, x14, ror #13
 	WORD $0xcad8b918	// eor x24, x8, x24, ror #46
 	WORD $0x8aefc208	// bic x8, x16, x15, ror #48
 	WORD $0xcacef508	// eor x8, x8, x14, ror #61
-	WORD $0xcad11c4e	// eor x14, x2, x17, ror #7
-	WORD $0x8af02851	// bic x17, x2, x16, ror #10
-	WORD $0xcad0fbc2	// eor x2, x30, x16, ror #62
-	WORD $0xcacfea2f	// eor x15, x17, x15, ror #58
+	WORD $0xcac01c4e	// eor x14, x2, x0, ror #7
+	WORD $0x8af02840	// bic x0, x2, x16, ror #10
+	WORD $0xcad0fa22	// eor x2, x17, x16, ror #62
+	WORD $0xcacfe80f	// eor x15, x0, x15, ror #58
+	WORD $0xf94003c0	// ldr x0, [x30, #0]
 	WORD $0x4e083f90	// umov x16, v28.d[0]
 	WORD $0xf9402210	// ldr x16, [x16, #64]
 	WORD $0xca100000	// eor x0, x0, x16
@@ -11802,26 +11858,27 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0xcac72231	// eor x17, x17, x7, ror #8
 	WORD $0xcada1231	// eor x17, x17, x26, ror #4
 	WORD $0xcace8631	// eor x17, x17, x14, ror #33
-	WORD $0xcaca3f7e	// eor x30, x27, x10, ror #15
-	WORD $0xcac1c3de	// eor x30, x30, x1, ror #48
-	WORD $0xcad4e3de	// eor x30, x30, x20, ror #56
-	WORD $0xcac833de	// eor x30, x30, x8, ror #12
-	WORD $0x4e080d83	// dup v3.2d, x12
+	WORD $0xf90003c5	// str x5, [x30, #0]
+	WORD $0xcaca3f65	// eor x5, x27, x10, ror #15
+	WORD $0xcac1c0a5	// eor x5, x5, x1, ror #48
+	WORD $0xcad4e0a5	// eor x5, x5, x20, ror #56
+	WORD $0xcac830a5	// eor x5, x5, x8, ror #12
+	WORD $0xf90007cc	// str x12, [x30, #8]
 	WORD $0xcad990cc	// eor x12, x6, x25, ror #36
 	WORD $0xcacd858c	// eor x12, x12, x13, ror #33
 	WORD $0xcac4218c	// eor x12, x12, x4, ror #8
 	WORD $0xcacf858c	// eor x12, x12, x15, ror #33
-	WORD $0x4e080ec4	// dup v4.2d, x22
+	WORD $0xf9000bd6	// str x22, [x30, #16]
 	WORD $0xcac93eb6	// eor x22, x21, x9, ror #15
 	WORD $0xcad7c2d6	// eor x22, x22, x23, ror #48
 	WORD $0xcacb2ad6	// eor x22, x22, x11, ror #10
 	WORD $0xcac23ad6	// eor x22, x22, x2, ror #14
-	WORD $0x4e080f05	// dup v5.2d, x24
+	WORD $0xf9000fd8	// str x24, [x30, #24]
 	WORD $0xcad03ad8	// eor x24, x22, x16, ror #14
 	WORD $0xcacc4610	// eor x16, x16, x12, ror #17
 	WORD $0xcad1fd8c	// eor x12, x12, x17, ror #63
-	WORD $0xcade7a31	// eor x17, x17, x30, ror #30
-	WORD $0xcad6ffde	// eor x30, x30, x22, ror #63
+	WORD $0xcac57a31	// eor x17, x17, x5, ror #30
+	WORD $0xcad6fca5	// eor x5, x5, x22, ror #63
 	WORD $0xcad87c00	// eor x0, x0, x24, ror #31
 	WORD $0xcad8ee73	// eor x19, x19, x24, ror #59
 	WORD $0xcad85ce7	// eor x7, x7, x24, ror #23
@@ -11832,11 +11889,11 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0xcad07c21	// eor x1, x1, x16, ror #31
 	WORD $0xcad05e94	// eor x20, x20, x16, ror #23
 	WORD $0xcad00d08	// eor x8, x8, x16, ror #3
-	WORD $0xcade7cc6	// eor x6, x6, x30, ror #31
-	WORD $0xcadeef39	// eor x25, x25, x30, ror #59
-	WORD $0xcadef9ad	// eor x13, x13, x30, ror #62
-	WORD $0xcade5c84	// eor x4, x4, x30, ror #23
-	WORD $0xcadef9ef	// eor x15, x15, x30, ror #62
+	WORD $0xcac57cc6	// eor x6, x6, x5, ror #31
+	WORD $0xcac5ef39	// eor x25, x25, x5, ror #59
+	WORD $0xcac5f9ad	// eor x13, x13, x5, ror #62
+	WORD $0xcac55c84	// eor x4, x4, x5, ror #23
+	WORD $0xcac5f9ef	// eor x15, x15, x5, ror #62
 	WORD $0xcacc86b5	// eor x21, x21, x12, ror #33
 	WORD $0xcacc4929	// eor x9, x9, x12, ror #18
 	WORD $0xcaccc6f7	// eor x23, x23, x12, ror #49
@@ -11853,7 +11910,8 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x8af62830	// bic x16, x1, x22, ror #10
 	WORD $0xcad816c1	// eor x1, x22, x24, ror #5
 	WORD $0xcad09000	// eor x0, x0, x16, ror #36
-	WORD $0xca1100b6	// eor x22, x5, x17
+	WORD $0xf94003d6	// ldr x22, [x30, #0]
+	WORD $0xca1102d6	// eor x22, x22, x17
 	WORD $0x8ae828d8	// bic x24, x6, x8, ror #10
 	WORD $0x8ae62930	// bic x16, x9, x6, ror #10
 	WORD $0x8ae954e5	// bic x5, x7, x9, ror #21
@@ -11864,7 +11922,7 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x8af69510	// bic x16, x8, x22, ror #37
 	WORD $0xcad6bf08	// eor x8, x24, x22, ror #47
 	WORD $0xcac75e07	// eor x7, x16, x7, ror #23
-	WORD $0x4e083c76	// umov x22, v3.d[0]
+	WORD $0xf94007d6	// ldr x22, [x30, #8]
 	WORD $0xcad14ad6	// eor x22, x22, x17, ror #18
 	WORD $0x8aea81b8	// bic x24, x13, x10, ror #32
 	WORD $0x8aed9d70	// bic x16, x11, x13, ror #39
@@ -11876,30 +11934,34 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x8af61550	// bic x16, x10, x22, ror #5
 	WORD $0xcad6970a	// eor x10, x24, x22, ror #37
 	WORD $0xcad065ce	// eor x14, x14, x16, ror #25
-	WORD $0x4e083c98	// umov x24, v4.d[0]
+	WORD $0xf90003c0	// str x0, [x30, #0]
+	WORD $0xf9400bd8	// ldr x24, [x30, #16]
 	WORD $0xcad17f18	// eor x24, x24, x17, ror #31
 	WORD $0x8af47df0	// bic x16, x15, x20, ror #31
-	WORD $0x8aef96be	// bic x30, x21, x15, ror #37
+	WORD $0x8aef96a0	// bic x0, x21, x15, ror #37
 	WORD $0x8af51276	// bic x22, x19, x21, ror #4
 	WORD $0xcad65df6	// eor x22, x15, x22, ror #23
 	WORD $0x8af3a70f	// bic x15, x24, x19, ror #41
 	WORD $0xcacf4eaf	// eor x15, x21, x15, ror #19
-	WORD $0xcadef295	// eor x21, x20, x30, ror #60
-	WORD $0x8af83e9e	// bic x30, x20, x24, ror #15
+	WORD $0xcac0f295	// eor x21, x20, x0, ror #60
+	WORD $0x8af83e80	// bic x0, x20, x24, ror #15
 	WORD $0xcad04b14	// eor x20, x24, x16, ror #18
-	WORD $0xcade2273	// eor x19, x19, x30, ror #8
-	WORD $0x4e083cb0	// umov x16, v5.d[0]
+	WORD $0xcac02273	// eor x19, x19, x0, ror #8
+	WORD $0xf94003c0	// ldr x0, [x30, #0]
+	WORD $0xf90003c0	// str x0, [x30, #0]
+	WORD $0xf9400fd0	// ldr x16, [x30, #24]
 	WORD $0xcad14e10	// eor x16, x16, x17, ror #19
-	WORD $0x8afbd33e	// bic x30, x25, x27, ror #52
-	WORD $0x8af916f1	// bic x17, x23, x25, ror #5
+	WORD $0x8afbd331	// bic x17, x25, x27, ror #52
+	WORD $0x8af916e0	// bic x0, x23, x25, ror #5
 	WORD $0x8af73758	// bic x24, x26, x23, ror #13
 	WORD $0xcad8bb38	// eor x24, x25, x24, ror #46
 	WORD $0x8afac219	// bic x25, x16, x26, ror #48
 	WORD $0xcad7f739	// eor x25, x25, x23, ror #61
-	WORD $0xcad11f77	// eor x23, x27, x17, ror #7
-	WORD $0x8af02b71	// bic x17, x27, x16, ror #10
-	WORD $0xcad0fbdb	// eor x27, x30, x16, ror #62
-	WORD $0xcadaea3a	// eor x26, x17, x26, ror #58
+	WORD $0xcac01f77	// eor x23, x27, x0, ror #7
+	WORD $0x8af02b60	// bic x0, x27, x16, ror #10
+	WORD $0xcad0fa3b	// eor x27, x17, x16, ror #62
+	WORD $0xcadae81a	// eor x26, x0, x26, ror #58
+	WORD $0xf94003c0	// ldr x0, [x30, #0]
 	WORD $0x4e083f90	// umov x16, v28.d[0]
 	WORD $0xf9402610	// ldr x16, [x16, #72]
 	WORD $0xca100000	// eor x0, x0, x16
@@ -11911,26 +11973,27 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0xcaca2231	// eor x17, x17, x10, ror #8
 	WORD $0xcacf1231	// eor x17, x17, x15, ror #4
 	WORD $0xcad78631	// eor x17, x17, x23, ror #33
-	WORD $0xcac73c5e	// eor x30, x2, x7, ror #15
-	WORD $0xcaccc3de	// eor x30, x30, x12, ror #48
-	WORD $0xcad4e3de	// eor x30, x30, x20, ror #56
-	WORD $0xcad933de	// eor x30, x30, x25, ror #12
-	WORD $0x4e080c23	// dup v3.2d, x1
+	WORD $0xf90003d3	// str x19, [x30, #0]
+	WORD $0xcac73c53	// eor x19, x2, x7, ror #15
+	WORD $0xcaccc273	// eor x19, x19, x12, ror #48
+	WORD $0xcad4e273	// eor x19, x19, x20, ror #56
+	WORD $0xcad93273	// eor x19, x19, x25, ror #12
+	WORD $0xf90007c1	// str x1, [x30, #8]
 	WORD $0xcac89061	// eor x1, x3, x8, ror #36
 	WORD $0xcacd8421	// eor x1, x1, x13, ror #33
 	WORD $0xcad52021	// eor x1, x1, x21, ror #8
 	WORD $0xcada8421	// eor x1, x1, x26, ror #33
-	WORD $0x4e080d64	// dup v4.2d, x11
+	WORD $0xf9000bcb	// str x11, [x30, #16]
 	WORD $0xcac93c8b	// eor x11, x4, x9, ror #15
 	WORD $0xcacec16b	// eor x11, x11, x14, ror #48
 	WORD $0xcad6296b	// eor x11, x11, x22, ror #10
 	WORD $0xcadb396b	// eor x11, x11, x27, ror #14
-	WORD $0x4e080f05	// dup v5.2d, x24
+	WORD $0xf9000fd8	// str x24, [x30, #24]
 	WORD $0xcad03978	// eor x24, x11, x16, ror #14
 	WORD $0xcac14610	// eor x16, x16, x1, ror #17
 	WORD $0xcad1fc21	// eor x1, x1, x17, ror #63
-	WORD $0xcade7a31	// eor x17, x17, x30, ror #30
-	WORD $0xcacbffde	// eor x30, x30, x11, ror #63
+	WORD $0xcad37a31	// eor x17, x17, x19, ror #30
+	WORD $0xcacbfe73	// eor x19, x19, x11, ror #63
 	WORD $0xcad87c00	// eor x0, x0, x24, ror #31
 	WORD $0xcad8eca5	// eor x5, x5, x24, ror #59
 	WORD $0xcad85d4a	// eor x10, x10, x24, ror #23
@@ -11941,11 +12004,11 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0xcad07d8c	// eor x12, x12, x16, ror #31
 	WORD $0xcad05e94	// eor x20, x20, x16, ror #23
 	WORD $0xcad00f39	// eor x25, x25, x16, ror #3
-	WORD $0xcade7c63	// eor x3, x3, x30, ror #31
-	WORD $0xcadeed08	// eor x8, x8, x30, ror #59
-	WORD $0xcadef9ad	// eor x13, x13, x30, ror #62
-	WORD $0xcade5eb5	// eor x21, x21, x30, ror #23
-	WORD $0xcadefb5a	// eor x26, x26, x30, ror #62
+	WORD $0xcad37c63	// eor x3, x3, x19, ror #31
+	WORD $0xcad3ed08	// eor x8, x8, x19, ror #59
+	WORD $0xcad3f9ad	// eor x13, x13, x19, ror #62
+	WORD $0xcad35eb5	// eor x21, x21, x19, ror #23
+	WORD $0xcad3fb5a	// eor x26, x26, x19, ror #62
 	WORD $0xcac18484	// eor x4, x4, x1, ror #33
 	WORD $0xcac14929	// eor x9, x9, x1, ror #18
 	WORD $0xcac1c5ce	// eor x14, x14, x1, ror #49
@@ -11962,7 +12025,8 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x8aeb2990	// bic x16, x12, x11, ror #10
 	WORD $0xcad8156c	// eor x12, x11, x24, ror #5
 	WORD $0xcad09000	// eor x0, x0, x16, ror #36
-	WORD $0xca11026b	// eor x11, x19, x17
+	WORD $0xf94003cb	// ldr x11, [x30, #0]
+	WORD $0xca11016b	// eor x11, x11, x17
 	WORD $0x8af92878	// bic x24, x3, x25, ror #10
 	WORD $0x8ae32930	// bic x16, x9, x3, ror #10
 	WORD $0x8ae95553	// bic x19, x10, x9, ror #21
@@ -11973,7 +12037,7 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x8aeb9730	// bic x16, x25, x11, ror #37
 	WORD $0xcacbbf19	// eor x25, x24, x11, ror #47
 	WORD $0xcaca5e0a	// eor x10, x16, x10, ror #23
-	WORD $0x4e083c6b	// umov x11, v3.d[0]
+	WORD $0xf94007cb	// ldr x11, [x30, #8]
 	WORD $0xcad1496b	// eor x11, x11, x17, ror #18
 	WORD $0x8ae781b8	// bic x24, x13, x7, ror #32
 	WORD $0x8aed9ed0	// bic x16, x22, x13, ror #39
@@ -11985,30 +12049,34 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x8aeb14f0	// bic x16, x7, x11, ror #5
 	WORD $0xcacb9707	// eor x7, x24, x11, ror #37
 	WORD $0xcad066f7	// eor x23, x23, x16, ror #25
-	WORD $0x4e083c98	// umov x24, v4.d[0]
+	WORD $0xf90003c0	// str x0, [x30, #0]
+	WORD $0xf9400bd8	// ldr x24, [x30, #16]
 	WORD $0xcad17f18	// eor x24, x24, x17, ror #31
 	WORD $0x8af47f50	// bic x16, x26, x20, ror #31
-	WORD $0x8afa949e	// bic x30, x4, x26, ror #37
+	WORD $0x8afa9480	// bic x0, x4, x26, ror #37
 	WORD $0x8ae410ab	// bic x11, x5, x4, ror #4
 	WORD $0xcacb5f4b	// eor x11, x26, x11, ror #23
 	WORD $0x8ae5a71a	// bic x26, x24, x5, ror #41
 	WORD $0xcada4c9a	// eor x26, x4, x26, ror #19
-	WORD $0xcadef284	// eor x4, x20, x30, ror #60
-	WORD $0x8af83e9e	// bic x30, x20, x24, ror #15
+	WORD $0xcac0f284	// eor x4, x20, x0, ror #60
+	WORD $0x8af83e80	// bic x0, x20, x24, ror #15
 	WORD $0xcad04b14	// eor x20, x24, x16, ror #18
-	WORD $0xcade20a5	// eor x5, x5, x30, ror #8
-	WORD $0x4e083cb0	// umov x16, v5.d[0]
+	WORD $0xcac020a5	// eor x5, x5, x0, ror #8
+	WORD $0xf94003c0	// ldr x0, [x30, #0]
+	WORD $0xf90003c0	// str x0, [x30, #0]
+	WORD $0xf9400fd0	// ldr x16, [x30, #24]
 	WORD $0xcad14e10	// eor x16, x16, x17, ror #19
-	WORD $0x8ae2d11e	// bic x30, x8, x2, ror #52
-	WORD $0x8ae815d1	// bic x17, x14, x8, ror #5
+	WORD $0x8ae2d111	// bic x17, x8, x2, ror #52
+	WORD $0x8ae815c0	// bic x0, x14, x8, ror #5
 	WORD $0x8aee35f8	// bic x24, x15, x14, ror #13
 	WORD $0xcad8b918	// eor x24, x8, x24, ror #46
 	WORD $0x8aefc208	// bic x8, x16, x15, ror #48
 	WORD $0xcacef508	// eor x8, x8, x14, ror #61
-	WORD $0xcad11c4e	// eor x14, x2, x17, ror #7
-	WORD $0x8af02851	// bic x17, x2, x16, ror #10
-	WORD $0xcad0fbc2	// eor x2, x30, x16, ror #62
-	WORD $0xcacfea2f	// eor x15, x17, x15, ror #58
+	WORD $0xcac01c4e	// eor x14, x2, x0, ror #7
+	WORD $0x8af02840	// bic x0, x2, x16, ror #10
+	WORD $0xcad0fa22	// eor x2, x17, x16, ror #62
+	WORD $0xcacfe80f	// eor x15, x0, x15, ror #58
+	WORD $0xf94003c0	// ldr x0, [x30, #0]
 	WORD $0x4e083f90	// umov x16, v28.d[0]
 	WORD $0xf9402a10	// ldr x16, [x16, #80]
 	WORD $0xca100000	// eor x0, x0, x16
@@ -12020,26 +12088,27 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0xcac72231	// eor x17, x17, x7, ror #8
 	WORD $0xcada1231	// eor x17, x17, x26, ror #4
 	WORD $0xcace8631	// eor x17, x17, x14, ror #33
-	WORD $0xcaca3f7e	// eor x30, x27, x10, ror #15
-	WORD $0xcac1c3de	// eor x30, x30, x1, ror #48
-	WORD $0xcad4e3de	// eor x30, x30, x20, ror #56
-	WORD $0xcac833de	// eor x30, x30, x8, ror #12
-	WORD $0x4e080d83	// dup v3.2d, x12
+	WORD $0xf90003c5	// str x5, [x30, #0]
+	WORD $0xcaca3f65	// eor x5, x27, x10, ror #15
+	WORD $0xcac1c0a5	// eor x5, x5, x1, ror #48
+	WORD $0xcad4e0a5	// eor x5, x5, x20, ror #56
+	WORD $0xcac830a5	// eor x5, x5, x8, ror #12
+	WORD $0xf90007cc	// str x12, [x30, #8]
 	WORD $0xcad990cc	// eor x12, x6, x25, ror #36
 	WORD $0xcacd858c	// eor x12, x12, x13, ror #33
 	WORD $0xcac4218c	// eor x12, x12, x4, ror #8
 	WORD $0xcacf858c	// eor x12, x12, x15, ror #33
-	WORD $0x4e080ec4	// dup v4.2d, x22
+	WORD $0xf9000bd6	// str x22, [x30, #16]
 	WORD $0xcac93eb6	// eor x22, x21, x9, ror #15
 	WORD $0xcad7c2d6	// eor x22, x22, x23, ror #48
 	WORD $0xcacb2ad6	// eor x22, x22, x11, ror #10
 	WORD $0xcac23ad6	// eor x22, x22, x2, ror #14
-	WORD $0x4e080f05	// dup v5.2d, x24
+	WORD $0xf9000fd8	// str x24, [x30, #24]
 	WORD $0xcad03ad8	// eor x24, x22, x16, ror #14
 	WORD $0xcacc4610	// eor x16, x16, x12, ror #17
 	WORD $0xcad1fd8c	// eor x12, x12, x17, ror #63
-	WORD $0xcade7a31	// eor x17, x17, x30, ror #30
-	WORD $0xcad6ffde	// eor x30, x30, x22, ror #63
+	WORD $0xcac57a31	// eor x17, x17, x5, ror #30
+	WORD $0xcad6fca5	// eor x5, x5, x22, ror #63
 	WORD $0xcad87c00	// eor x0, x0, x24, ror #31
 	WORD $0xcad8ee73	// eor x19, x19, x24, ror #59
 	WORD $0xcad85ce7	// eor x7, x7, x24, ror #23
@@ -12050,11 +12119,11 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0xcad07c21	// eor x1, x1, x16, ror #31
 	WORD $0xcad05e94	// eor x20, x20, x16, ror #23
 	WORD $0xcad00d08	// eor x8, x8, x16, ror #3
-	WORD $0xcade7cc6	// eor x6, x6, x30, ror #31
-	WORD $0xcadeef39	// eor x25, x25, x30, ror #59
-	WORD $0xcadef9ad	// eor x13, x13, x30, ror #62
-	WORD $0xcade5c84	// eor x4, x4, x30, ror #23
-	WORD $0xcadef9ef	// eor x15, x15, x30, ror #62
+	WORD $0xcac57cc6	// eor x6, x6, x5, ror #31
+	WORD $0xcac5ef39	// eor x25, x25, x5, ror #59
+	WORD $0xcac5f9ad	// eor x13, x13, x5, ror #62
+	WORD $0xcac55c84	// eor x4, x4, x5, ror #23
+	WORD $0xcac5f9ef	// eor x15, x15, x5, ror #62
 	WORD $0xcacc86b5	// eor x21, x21, x12, ror #33
 	WORD $0xcacc4929	// eor x9, x9, x12, ror #18
 	WORD $0xcaccc6f7	// eor x23, x23, x12, ror #49
@@ -12071,7 +12140,8 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x8af62830	// bic x16, x1, x22, ror #10
 	WORD $0xcad816c1	// eor x1, x22, x24, ror #5
 	WORD $0xcad09000	// eor x0, x0, x16, ror #36
-	WORD $0xca1100b6	// eor x22, x5, x17
+	WORD $0xf94003d6	// ldr x22, [x30, #0]
+	WORD $0xca1102d6	// eor x22, x22, x17
 	WORD $0x8ae828d8	// bic x24, x6, x8, ror #10
 	WORD $0x8ae62930	// bic x16, x9, x6, ror #10
 	WORD $0x8ae954e5	// bic x5, x7, x9, ror #21
@@ -12082,7 +12152,7 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x8af69510	// bic x16, x8, x22, ror #37
 	WORD $0xcad6bf08	// eor x8, x24, x22, ror #47
 	WORD $0xcac75e07	// eor x7, x16, x7, ror #23
-	WORD $0x4e083c76	// umov x22, v3.d[0]
+	WORD $0xf94007d6	// ldr x22, [x30, #8]
 	WORD $0xcad14ad6	// eor x22, x22, x17, ror #18
 	WORD $0x8aea81b8	// bic x24, x13, x10, ror #32
 	WORD $0x8aed9d70	// bic x16, x11, x13, ror #39
@@ -12094,30 +12164,34 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x8af61550	// bic x16, x10, x22, ror #5
 	WORD $0xcad6970a	// eor x10, x24, x22, ror #37
 	WORD $0xcad065ce	// eor x14, x14, x16, ror #25
-	WORD $0x4e083c98	// umov x24, v4.d[0]
+	WORD $0xf90003c0	// str x0, [x30, #0]
+	WORD $0xf9400bd8	// ldr x24, [x30, #16]
 	WORD $0xcad17f18	// eor x24, x24, x17, ror #31
 	WORD $0x8af47df0	// bic x16, x15, x20, ror #31
-	WORD $0x8aef96be	// bic x30, x21, x15, ror #37
+	WORD $0x8aef96a0	// bic x0, x21, x15, ror #37
 	WORD $0x8af51276	// bic x22, x19, x21, ror #4
 	WORD $0xcad65df6	// eor x22, x15, x22, ror #23
 	WORD $0x8af3a70f	// bic x15, x24, x19, ror #41
 	WORD $0xcacf4eaf	// eor x15, x21, x15, ror #19
-	WORD $0xcadef295	// eor x21, x20, x30, ror #60
-	WORD $0x8af83e9e	// bic x30, x20, x24, ror #15
+	WORD $0xcac0f295	// eor x21, x20, x0, ror #60
+	WORD $0x8af83e80	// bic x0, x20, x24, ror #15
 	WORD $0xcad04b14	// eor x20, x24, x16, ror #18
-	WORD $0xcade2273	// eor x19, x19, x30, ror #8
-	WORD $0x4e083cb0	// umov x16, v5.d[0]
+	WORD $0xcac02273	// eor x19, x19, x0, ror #8
+	WORD $0xf94003c0	// ldr x0, [x30, #0]
+	WORD $0xf90003c0	// str x0, [x30, #0]
+	WORD $0xf9400fd0	// ldr x16, [x30, #24]
 	WORD $0xcad14e10	// eor x16, x16, x17, ror #19
-	WORD $0x8afbd33e	// bic x30, x25, x27, ror #52
-	WORD $0x8af916f1	// bic x17, x23, x25, ror #5
+	WORD $0x8afbd331	// bic x17, x25, x27, ror #52
+	WORD $0x8af916e0	// bic x0, x23, x25, ror #5
 	WORD $0x8af73758	// bic x24, x26, x23, ror #13
 	WORD $0xcad8bb38	// eor x24, x25, x24, ror #46
 	WORD $0x8afac219	// bic x25, x16, x26, ror #48
 	WORD $0xcad7f739	// eor x25, x25, x23, ror #61
-	WORD $0xcad11f77	// eor x23, x27, x17, ror #7
-	WORD $0x8af02b71	// bic x17, x27, x16, ror #10
-	WORD $0xcad0fbdb	// eor x27, x30, x16, ror #62
-	WORD $0xcadaea3a	// eor x26, x17, x26, ror #58
+	WORD $0xcac01f77	// eor x23, x27, x0, ror #7
+	WORD $0x8af02b60	// bic x0, x27, x16, ror #10
+	WORD $0xcad0fa3b	// eor x27, x17, x16, ror #62
+	WORD $0xcadae81a	// eor x26, x0, x26, ror #58
+	WORD $0xf94003c0	// ldr x0, [x30, #0]
 	WORD $0x4e083f90	// umov x16, v28.d[0]
 	WORD $0xf9402e10	// ldr x16, [x16, #88]
 	WORD $0xca100000	// eor x0, x0, x16
@@ -12129,26 +12203,27 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0xcaca2231	// eor x17, x17, x10, ror #8
 	WORD $0xcacf1231	// eor x17, x17, x15, ror #4
 	WORD $0xcad78631	// eor x17, x17, x23, ror #33
-	WORD $0xcac73c5e	// eor x30, x2, x7, ror #15
-	WORD $0xcaccc3de	// eor x30, x30, x12, ror #48
-	WORD $0xcad4e3de	// eor x30, x30, x20, ror #56
-	WORD $0xcad933de	// eor x30, x30, x25, ror #12
-	WORD $0x4e080c23	// dup v3.2d, x1
+	WORD $0xf90003d3	// str x19, [x30, #0]
+	WORD $0xcac73c53	// eor x19, x2, x7, ror #15
+	WORD $0xcaccc273	// eor x19, x19, x12, ror #48
+	WORD $0xcad4e273	// eor x19, x19, x20, ror #56
+	WORD $0xcad93273	// eor x19, x19, x25, ror #12
+	WORD $0xf90007c1	// str x1, [x30, #8]
 	WORD $0xcac89061	// eor x1, x3, x8, ror #36
 	WORD $0xcacd8421	// eor x1, x1, x13, ror #33
 	WORD $0xcad52021	// eor x1, x1, x21, ror #8
 	WORD $0xcada8421	// eor x1, x1, x26, ror #33
-	WORD $0x4e080d64	// dup v4.2d, x11
+	WORD $0xf9000bcb	// str x11, [x30, #16]
 	WORD $0xcac93c8b	// eor x11, x4, x9, ror #15
 	WORD $0xcacec16b	// eor x11, x11, x14, ror #48
 	WORD $0xcad6296b	// eor x11, x11, x22, ror #10
 	WORD $0xcadb396b	// eor x11, x11, x27, ror #14
-	WORD $0x4e080f05	// dup v5.2d, x24
+	WORD $0xf9000fd8	// str x24, [x30, #24]
 	WORD $0xcad03978	// eor x24, x11, x16, ror #14
 	WORD $0xcac14610	// eor x16, x16, x1, ror #17
 	WORD $0xcad1fc21	// eor x1, x1, x17, ror #63
-	WORD $0xcade7a31	// eor x17, x17, x30, ror #30
-	WORD $0xcacbffde	// eor x30, x30, x11, ror #63
+	WORD $0xcad37a31	// eor x17, x17, x19, ror #30
+	WORD $0xcacbfe73	// eor x19, x19, x11, ror #63
 	WORD $0xcad87c00	// eor x0, x0, x24, ror #31
 	WORD $0xcad8eca5	// eor x5, x5, x24, ror #59
 	WORD $0xcad85d4a	// eor x10, x10, x24, ror #23
@@ -12159,11 +12234,11 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0xcad07d8c	// eor x12, x12, x16, ror #31
 	WORD $0xcad05e94	// eor x20, x20, x16, ror #23
 	WORD $0xcad00f39	// eor x25, x25, x16, ror #3
-	WORD $0xcade7c63	// eor x3, x3, x30, ror #31
-	WORD $0xcadeed08	// eor x8, x8, x30, ror #59
-	WORD $0xcadef9ad	// eor x13, x13, x30, ror #62
-	WORD $0xcade5eb5	// eor x21, x21, x30, ror #23
-	WORD $0xcadefb5a	// eor x26, x26, x30, ror #62
+	WORD $0xcad37c63	// eor x3, x3, x19, ror #31
+	WORD $0xcad3ed08	// eor x8, x8, x19, ror #59
+	WORD $0xcad3f9ad	// eor x13, x13, x19, ror #62
+	WORD $0xcad35eb5	// eor x21, x21, x19, ror #23
+	WORD $0xcad3fb5a	// eor x26, x26, x19, ror #62
 	WORD $0xcac18484	// eor x4, x4, x1, ror #33
 	WORD $0xcac14929	// eor x9, x9, x1, ror #18
 	WORD $0xcac1c5ce	// eor x14, x14, x1, ror #49
@@ -12180,7 +12255,8 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x8aeb2990	// bic x16, x12, x11, ror #10
 	WORD $0xcad8156c	// eor x12, x11, x24, ror #5
 	WORD $0xcad09000	// eor x0, x0, x16, ror #36
-	WORD $0xca11026b	// eor x11, x19, x17
+	WORD $0xf94003cb	// ldr x11, [x30, #0]
+	WORD $0xca11016b	// eor x11, x11, x17
 	WORD $0x8af92878	// bic x24, x3, x25, ror #10
 	WORD $0x8ae32930	// bic x16, x9, x3, ror #10
 	WORD $0x8ae95553	// bic x19, x10, x9, ror #21
@@ -12191,7 +12267,7 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x8aeb9730	// bic x16, x25, x11, ror #37
 	WORD $0xcacbbf19	// eor x25, x24, x11, ror #47
 	WORD $0xcaca5e0a	// eor x10, x16, x10, ror #23
-	WORD $0x4e083c6b	// umov x11, v3.d[0]
+	WORD $0xf94007cb	// ldr x11, [x30, #8]
 	WORD $0xcad1496b	// eor x11, x11, x17, ror #18
 	WORD $0x8ae781b8	// bic x24, x13, x7, ror #32
 	WORD $0x8aed9ed0	// bic x16, x22, x13, ror #39
@@ -12203,30 +12279,34 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x8aeb14f0	// bic x16, x7, x11, ror #5
 	WORD $0xcacb9707	// eor x7, x24, x11, ror #37
 	WORD $0xcad066f7	// eor x23, x23, x16, ror #25
-	WORD $0x4e083c98	// umov x24, v4.d[0]
+	WORD $0xf90003c0	// str x0, [x30, #0]
+	WORD $0xf9400bd8	// ldr x24, [x30, #16]
 	WORD $0xcad17f18	// eor x24, x24, x17, ror #31
 	WORD $0x8af47f50	// bic x16, x26, x20, ror #31
-	WORD $0x8afa949e	// bic x30, x4, x26, ror #37
+	WORD $0x8afa9480	// bic x0, x4, x26, ror #37
 	WORD $0x8ae410ab	// bic x11, x5, x4, ror #4
 	WORD $0xcacb5f4b	// eor x11, x26, x11, ror #23
 	WORD $0x8ae5a71a	// bic x26, x24, x5, ror #41
 	WORD $0xcada4c9a	// eor x26, x4, x26, ror #19
-	WORD $0xcadef284	// eor x4, x20, x30, ror #60
-	WORD $0x8af83e9e	// bic x30, x20, x24, ror #15
+	WORD $0xcac0f284	// eor x4, x20, x0, ror #60
+	WORD $0x8af83e80	// bic x0, x20, x24, ror #15
 	WORD $0xcad04b14	// eor x20, x24, x16, ror #18
-	WORD $0xcade20a5	// eor x5, x5, x30, ror #8
-	WORD $0x4e083cb0	// umov x16, v5.d[0]
+	WORD $0xcac020a5	// eor x5, x5, x0, ror #8
+	WORD $0xf94003c0	// ldr x0, [x30, #0]
+	WORD $0xf90003c0	// str x0, [x30, #0]
+	WORD $0xf9400fd0	// ldr x16, [x30, #24]
 	WORD $0xcad14e10	// eor x16, x16, x17, ror #19
-	WORD $0x8ae2d11e	// bic x30, x8, x2, ror #52
-	WORD $0x8ae815d1	// bic x17, x14, x8, ror #5
+	WORD $0x8ae2d111	// bic x17, x8, x2, ror #52
+	WORD $0x8ae815c0	// bic x0, x14, x8, ror #5
 	WORD $0x8aee35f8	// bic x24, x15, x14, ror #13
 	WORD $0xcad8b918	// eor x24, x8, x24, ror #46
 	WORD $0x8aefc208	// bic x8, x16, x15, ror #48
 	WORD $0xcacef508	// eor x8, x8, x14, ror #61
-	WORD $0xcad11c4e	// eor x14, x2, x17, ror #7
-	WORD $0x8af02851	// bic x17, x2, x16, ror #10
-	WORD $0xcad0fbc2	// eor x2, x30, x16, ror #62
-	WORD $0xcacfea2f	// eor x15, x17, x15, ror #58
+	WORD $0xcac01c4e	// eor x14, x2, x0, ror #7
+	WORD $0x8af02840	// bic x0, x2, x16, ror #10
+	WORD $0xcad0fa22	// eor x2, x17, x16, ror #62
+	WORD $0xcacfe80f	// eor x15, x0, x15, ror #58
+	WORD $0xf94003c0	// ldr x0, [x30, #0]
 	WORD $0x4e083f90	// umov x16, v28.d[0]
 	WORD $0xf9403210	// ldr x16, [x16, #96]
 	WORD $0xca100000	// eor x0, x0, x16
@@ -12238,26 +12318,27 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0xcac72231	// eor x17, x17, x7, ror #8
 	WORD $0xcada1231	// eor x17, x17, x26, ror #4
 	WORD $0xcace8631	// eor x17, x17, x14, ror #33
-	WORD $0xcaca3f7e	// eor x30, x27, x10, ror #15
-	WORD $0xcac1c3de	// eor x30, x30, x1, ror #48
-	WORD $0xcad4e3de	// eor x30, x30, x20, ror #56
-	WORD $0xcac833de	// eor x30, x30, x8, ror #12
-	WORD $0x4e080d83	// dup v3.2d, x12
+	WORD $0xf90003c5	// str x5, [x30, #0]
+	WORD $0xcaca3f65	// eor x5, x27, x10, ror #15
+	WORD $0xcac1c0a5	// eor x5, x5, x1, ror #48
+	WORD $0xcad4e0a5	// eor x5, x5, x20, ror #56
+	WORD $0xcac830a5	// eor x5, x5, x8, ror #12
+	WORD $0xf90007cc	// str x12, [x30, #8]
 	WORD $0xcad990cc	// eor x12, x6, x25, ror #36
 	WORD $0xcacd858c	// eor x12, x12, x13, ror #33
 	WORD $0xcac4218c	// eor x12, x12, x4, ror #8
 	WORD $0xcacf858c	// eor x12, x12, x15, ror #33
-	WORD $0x4e080ec4	// dup v4.2d, x22
+	WORD $0xf9000bd6	// str x22, [x30, #16]
 	WORD $0xcac93eb6	// eor x22, x21, x9, ror #15
 	WORD $0xcad7c2d6	// eor x22, x22, x23, ror #48
 	WORD $0xcacb2ad6	// eor x22, x22, x11, ror #10
 	WORD $0xcac23ad6	// eor x22, x22, x2, ror #14
-	WORD $0x4e080f05	// dup v5.2d, x24
+	WORD $0xf9000fd8	// str x24, [x30, #24]
 	WORD $0xcad03ad8	// eor x24, x22, x16, ror #14
 	WORD $0xcacc4610	// eor x16, x16, x12, ror #17
 	WORD $0xcad1fd8c	// eor x12, x12, x17, ror #63
-	WORD $0xcade7a31	// eor x17, x17, x30, ror #30
-	WORD $0xcad6ffde	// eor x30, x30, x22, ror #63
+	WORD $0xcac57a31	// eor x17, x17, x5, ror #30
+	WORD $0xcad6fca5	// eor x5, x5, x22, ror #63
 	WORD $0xcad87c00	// eor x0, x0, x24, ror #31
 	WORD $0xcad8ee73	// eor x19, x19, x24, ror #59
 	WORD $0xcad85ce7	// eor x7, x7, x24, ror #23
@@ -12268,11 +12349,11 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0xcad07c21	// eor x1, x1, x16, ror #31
 	WORD $0xcad05e94	// eor x20, x20, x16, ror #23
 	WORD $0xcad00d08	// eor x8, x8, x16, ror #3
-	WORD $0xcade7cc6	// eor x6, x6, x30, ror #31
-	WORD $0xcadeef39	// eor x25, x25, x30, ror #59
-	WORD $0xcadef9ad	// eor x13, x13, x30, ror #62
-	WORD $0xcade5c84	// eor x4, x4, x30, ror #23
-	WORD $0xcadef9ef	// eor x15, x15, x30, ror #62
+	WORD $0xcac57cc6	// eor x6, x6, x5, ror #31
+	WORD $0xcac5ef39	// eor x25, x25, x5, ror #59
+	WORD $0xcac5f9ad	// eor x13, x13, x5, ror #62
+	WORD $0xcac55c84	// eor x4, x4, x5, ror #23
+	WORD $0xcac5f9ef	// eor x15, x15, x5, ror #62
 	WORD $0xcacc86b5	// eor x21, x21, x12, ror #33
 	WORD $0xcacc4929	// eor x9, x9, x12, ror #18
 	WORD $0xcaccc6f7	// eor x23, x23, x12, ror #49
@@ -12289,7 +12370,8 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x8af62830	// bic x16, x1, x22, ror #10
 	WORD $0xcad816c1	// eor x1, x22, x24, ror #5
 	WORD $0xcad09000	// eor x0, x0, x16, ror #36
-	WORD $0xca1100b6	// eor x22, x5, x17
+	WORD $0xf94003d6	// ldr x22, [x30, #0]
+	WORD $0xca1102d6	// eor x22, x22, x17
 	WORD $0x8ae828d8	// bic x24, x6, x8, ror #10
 	WORD $0x8ae62930	// bic x16, x9, x6, ror #10
 	WORD $0x8ae954e5	// bic x5, x7, x9, ror #21
@@ -12300,7 +12382,7 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x8af69510	// bic x16, x8, x22, ror #37
 	WORD $0xcad6bf08	// eor x8, x24, x22, ror #47
 	WORD $0xcac75e07	// eor x7, x16, x7, ror #23
-	WORD $0x4e083c76	// umov x22, v3.d[0]
+	WORD $0xf94007d6	// ldr x22, [x30, #8]
 	WORD $0xcad14ad6	// eor x22, x22, x17, ror #18
 	WORD $0x8aea81b8	// bic x24, x13, x10, ror #32
 	WORD $0x8aed9d70	// bic x16, x11, x13, ror #39
@@ -12312,30 +12394,34 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x8af61550	// bic x16, x10, x22, ror #5
 	WORD $0xcad6970a	// eor x10, x24, x22, ror #37
 	WORD $0xcad065ce	// eor x14, x14, x16, ror #25
-	WORD $0x4e083c98	// umov x24, v4.d[0]
+	WORD $0xf90003c0	// str x0, [x30, #0]
+	WORD $0xf9400bd8	// ldr x24, [x30, #16]
 	WORD $0xcad17f18	// eor x24, x24, x17, ror #31
 	WORD $0x8af47df0	// bic x16, x15, x20, ror #31
-	WORD $0x8aef96be	// bic x30, x21, x15, ror #37
+	WORD $0x8aef96a0	// bic x0, x21, x15, ror #37
 	WORD $0x8af51276	// bic x22, x19, x21, ror #4
 	WORD $0xcad65df6	// eor x22, x15, x22, ror #23
 	WORD $0x8af3a70f	// bic x15, x24, x19, ror #41
 	WORD $0xcacf4eaf	// eor x15, x21, x15, ror #19
-	WORD $0xcadef295	// eor x21, x20, x30, ror #60
-	WORD $0x8af83e9e	// bic x30, x20, x24, ror #15
+	WORD $0xcac0f295	// eor x21, x20, x0, ror #60
+	WORD $0x8af83e80	// bic x0, x20, x24, ror #15
 	WORD $0xcad04b14	// eor x20, x24, x16, ror #18
-	WORD $0xcade2273	// eor x19, x19, x30, ror #8
-	WORD $0x4e083cb0	// umov x16, v5.d[0]
+	WORD $0xcac02273	// eor x19, x19, x0, ror #8
+	WORD $0xf94003c0	// ldr x0, [x30, #0]
+	WORD $0xf90003c0	// str x0, [x30, #0]
+	WORD $0xf9400fd0	// ldr x16, [x30, #24]
 	WORD $0xcad14e10	// eor x16, x16, x17, ror #19
-	WORD $0x8afbd33e	// bic x30, x25, x27, ror #52
-	WORD $0x8af916f1	// bic x17, x23, x25, ror #5
+	WORD $0x8afbd331	// bic x17, x25, x27, ror #52
+	WORD $0x8af916e0	// bic x0, x23, x25, ror #5
 	WORD $0x8af73758	// bic x24, x26, x23, ror #13
 	WORD $0xcad8bb38	// eor x24, x25, x24, ror #46
 	WORD $0x8afac219	// bic x25, x16, x26, ror #48
 	WORD $0xcad7f739	// eor x25, x25, x23, ror #61
-	WORD $0xcad11f77	// eor x23, x27, x17, ror #7
-	WORD $0x8af02b71	// bic x17, x27, x16, ror #10
-	WORD $0xcad0fbdb	// eor x27, x30, x16, ror #62
-	WORD $0xcadaea3a	// eor x26, x17, x26, ror #58
+	WORD $0xcac01f77	// eor x23, x27, x0, ror #7
+	WORD $0x8af02b60	// bic x0, x27, x16, ror #10
+	WORD $0xcad0fa3b	// eor x27, x17, x16, ror #62
+	WORD $0xcadae81a	// eor x26, x0, x26, ror #58
+	WORD $0xf94003c0	// ldr x0, [x30, #0]
 	WORD $0x4e083f90	// umov x16, v28.d[0]
 	WORD $0xf9403610	// ldr x16, [x16, #104]
 	WORD $0xca100000	// eor x0, x0, x16
@@ -12347,26 +12433,27 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0xcaca2231	// eor x17, x17, x10, ror #8
 	WORD $0xcacf1231	// eor x17, x17, x15, ror #4
 	WORD $0xcad78631	// eor x17, x17, x23, ror #33
-	WORD $0xcac73c5e	// eor x30, x2, x7, ror #15
-	WORD $0xcaccc3de	// eor x30, x30, x12, ror #48
-	WORD $0xcad4e3de	// eor x30, x30, x20, ror #56
-	WORD $0xcad933de	// eor x30, x30, x25, ror #12
-	WORD $0x4e080c23	// dup v3.2d, x1
+	WORD $0xf90003d3	// str x19, [x30, #0]
+	WORD $0xcac73c53	// eor x19, x2, x7, ror #15
+	WORD $0xcaccc273	// eor x19, x19, x12, ror #48
+	WORD $0xcad4e273	// eor x19, x19, x20, ror #56
+	WORD $0xcad93273	// eor x19, x19, x25, ror #12
+	WORD $0xf90007c1	// str x1, [x30, #8]
 	WORD $0xcac89061	// eor x1, x3, x8, ror #36
 	WORD $0xcacd8421	// eor x1, x1, x13, ror #33
 	WORD $0xcad52021	// eor x1, x1, x21, ror #8
 	WORD $0xcada8421	// eor x1, x1, x26, ror #33
-	WORD $0x4e080d64	// dup v4.2d, x11
+	WORD $0xf9000bcb	// str x11, [x30, #16]
 	WORD $0xcac93c8b	// eor x11, x4, x9, ror #15
 	WORD $0xcacec16b	// eor x11, x11, x14, ror #48
 	WORD $0xcad6296b	// eor x11, x11, x22, ror #10
 	WORD $0xcadb396b	// eor x11, x11, x27, ror #14
-	WORD $0x4e080f05	// dup v5.2d, x24
+	WORD $0xf9000fd8	// str x24, [x30, #24]
 	WORD $0xcad03978	// eor x24, x11, x16, ror #14
 	WORD $0xcac14610	// eor x16, x16, x1, ror #17
 	WORD $0xcad1fc21	// eor x1, x1, x17, ror #63
-	WORD $0xcade7a31	// eor x17, x17, x30, ror #30
-	WORD $0xcacbffde	// eor x30, x30, x11, ror #63
+	WORD $0xcad37a31	// eor x17, x17, x19, ror #30
+	WORD $0xcacbfe73	// eor x19, x19, x11, ror #63
 	WORD $0xcad87c00	// eor x0, x0, x24, ror #31
 	WORD $0xcad8eca5	// eor x5, x5, x24, ror #59
 	WORD $0xcad85d4a	// eor x10, x10, x24, ror #23
@@ -12377,11 +12464,11 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0xcad07d8c	// eor x12, x12, x16, ror #31
 	WORD $0xcad05e94	// eor x20, x20, x16, ror #23
 	WORD $0xcad00f39	// eor x25, x25, x16, ror #3
-	WORD $0xcade7c63	// eor x3, x3, x30, ror #31
-	WORD $0xcadeed08	// eor x8, x8, x30, ror #59
-	WORD $0xcadef9ad	// eor x13, x13, x30, ror #62
-	WORD $0xcade5eb5	// eor x21, x21, x30, ror #23
-	WORD $0xcadefb5a	// eor x26, x26, x30, ror #62
+	WORD $0xcad37c63	// eor x3, x3, x19, ror #31
+	WORD $0xcad3ed08	// eor x8, x8, x19, ror #59
+	WORD $0xcad3f9ad	// eor x13, x13, x19, ror #62
+	WORD $0xcad35eb5	// eor x21, x21, x19, ror #23
+	WORD $0xcad3fb5a	// eor x26, x26, x19, ror #62
 	WORD $0xcac18484	// eor x4, x4, x1, ror #33
 	WORD $0xcac14929	// eor x9, x9, x1, ror #18
 	WORD $0xcac1c5ce	// eor x14, x14, x1, ror #49
@@ -12398,7 +12485,8 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x8aeb2990	// bic x16, x12, x11, ror #10
 	WORD $0xcad8156c	// eor x12, x11, x24, ror #5
 	WORD $0xcad09000	// eor x0, x0, x16, ror #36
-	WORD $0xca11026b	// eor x11, x19, x17
+	WORD $0xf94003cb	// ldr x11, [x30, #0]
+	WORD $0xca11016b	// eor x11, x11, x17
 	WORD $0x8af92878	// bic x24, x3, x25, ror #10
 	WORD $0x8ae32930	// bic x16, x9, x3, ror #10
 	WORD $0x8ae95553	// bic x19, x10, x9, ror #21
@@ -12409,7 +12497,7 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x8aeb9730	// bic x16, x25, x11, ror #37
 	WORD $0xcacbbf19	// eor x25, x24, x11, ror #47
 	WORD $0xcaca5e0a	// eor x10, x16, x10, ror #23
-	WORD $0x4e083c6b	// umov x11, v3.d[0]
+	WORD $0xf94007cb	// ldr x11, [x30, #8]
 	WORD $0xcad1496b	// eor x11, x11, x17, ror #18
 	WORD $0x8ae781b8	// bic x24, x13, x7, ror #32
 	WORD $0x8aed9ed0	// bic x16, x22, x13, ror #39
@@ -12421,30 +12509,34 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x8aeb14f0	// bic x16, x7, x11, ror #5
 	WORD $0xcacb9707	// eor x7, x24, x11, ror #37
 	WORD $0xcad066f7	// eor x23, x23, x16, ror #25
-	WORD $0x4e083c98	// umov x24, v4.d[0]
+	WORD $0xf90003c0	// str x0, [x30, #0]
+	WORD $0xf9400bd8	// ldr x24, [x30, #16]
 	WORD $0xcad17f18	// eor x24, x24, x17, ror #31
 	WORD $0x8af47f50	// bic x16, x26, x20, ror #31
-	WORD $0x8afa949e	// bic x30, x4, x26, ror #37
+	WORD $0x8afa9480	// bic x0, x4, x26, ror #37
 	WORD $0x8ae410ab	// bic x11, x5, x4, ror #4
 	WORD $0xcacb5f4b	// eor x11, x26, x11, ror #23
 	WORD $0x8ae5a71a	// bic x26, x24, x5, ror #41
 	WORD $0xcada4c9a	// eor x26, x4, x26, ror #19
-	WORD $0xcadef284	// eor x4, x20, x30, ror #60
-	WORD $0x8af83e9e	// bic x30, x20, x24, ror #15
+	WORD $0xcac0f284	// eor x4, x20, x0, ror #60
+	WORD $0x8af83e80	// bic x0, x20, x24, ror #15
 	WORD $0xcad04b14	// eor x20, x24, x16, ror #18
-	WORD $0xcade20a5	// eor x5, x5, x30, ror #8
-	WORD $0x4e083cb0	// umov x16, v5.d[0]
+	WORD $0xcac020a5	// eor x5, x5, x0, ror #8
+	WORD $0xf94003c0	// ldr x0, [x30, #0]
+	WORD $0xf90003c0	// str x0, [x30, #0]
+	WORD $0xf9400fd0	// ldr x16, [x30, #24]
 	WORD $0xcad14e10	// eor x16, x16, x17, ror #19
-	WORD $0x8ae2d11e	// bic x30, x8, x2, ror #52
-	WORD $0x8ae815d1	// bic x17, x14, x8, ror #5
+	WORD $0x8ae2d111	// bic x17, x8, x2, ror #52
+	WORD $0x8ae815c0	// bic x0, x14, x8, ror #5
 	WORD $0x8aee35f8	// bic x24, x15, x14, ror #13
 	WORD $0xcad8b918	// eor x24, x8, x24, ror #46
 	WORD $0x8aefc208	// bic x8, x16, x15, ror #48
 	WORD $0xcacef508	// eor x8, x8, x14, ror #61
-	WORD $0xcad11c4e	// eor x14, x2, x17, ror #7
-	WORD $0x8af02851	// bic x17, x2, x16, ror #10
-	WORD $0xcad0fbc2	// eor x2, x30, x16, ror #62
-	WORD $0xcacfea2f	// eor x15, x17, x15, ror #58
+	WORD $0xcac01c4e	// eor x14, x2, x0, ror #7
+	WORD $0x8af02840	// bic x0, x2, x16, ror #10
+	WORD $0xcad0fa22	// eor x2, x17, x16, ror #62
+	WORD $0xcacfe80f	// eor x15, x0, x15, ror #58
+	WORD $0xf94003c0	// ldr x0, [x30, #0]
 	WORD $0x4e083f90	// umov x16, v28.d[0]
 	WORD $0xf9403a10	// ldr x16, [x16, #112]
 	WORD $0xca100000	// eor x0, x0, x16
@@ -12456,26 +12548,27 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0xcac72231	// eor x17, x17, x7, ror #8
 	WORD $0xcada1231	// eor x17, x17, x26, ror #4
 	WORD $0xcace8631	// eor x17, x17, x14, ror #33
-	WORD $0xcaca3f7e	// eor x30, x27, x10, ror #15
-	WORD $0xcac1c3de	// eor x30, x30, x1, ror #48
-	WORD $0xcad4e3de	// eor x30, x30, x20, ror #56
-	WORD $0xcac833de	// eor x30, x30, x8, ror #12
-	WORD $0x4e080d83	// dup v3.2d, x12
+	WORD $0xf90003c5	// str x5, [x30, #0]
+	WORD $0xcaca3f65	// eor x5, x27, x10, ror #15
+	WORD $0xcac1c0a5	// eor x5, x5, x1, ror #48
+	WORD $0xcad4e0a5	// eor x5, x5, x20, ror #56
+	WORD $0xcac830a5	// eor x5, x5, x8, ror #12
+	WORD $0xf90007cc	// str x12, [x30, #8]
 	WORD $0xcad990cc	// eor x12, x6, x25, ror #36
 	WORD $0xcacd858c	// eor x12, x12, x13, ror #33
 	WORD $0xcac4218c	// eor x12, x12, x4, ror #8
 	WORD $0xcacf858c	// eor x12, x12, x15, ror #33
-	WORD $0x4e080ec4	// dup v4.2d, x22
+	WORD $0xf9000bd6	// str x22, [x30, #16]
 	WORD $0xcac93eb6	// eor x22, x21, x9, ror #15
 	WORD $0xcad7c2d6	// eor x22, x22, x23, ror #48
 	WORD $0xcacb2ad6	// eor x22, x22, x11, ror #10
 	WORD $0xcac23ad6	// eor x22, x22, x2, ror #14
-	WORD $0x4e080f05	// dup v5.2d, x24
+	WORD $0xf9000fd8	// str x24, [x30, #24]
 	WORD $0xcad03ad8	// eor x24, x22, x16, ror #14
 	WORD $0xcacc4610	// eor x16, x16, x12, ror #17
 	WORD $0xcad1fd8c	// eor x12, x12, x17, ror #63
-	WORD $0xcade7a31	// eor x17, x17, x30, ror #30
-	WORD $0xcad6ffde	// eor x30, x30, x22, ror #63
+	WORD $0xcac57a31	// eor x17, x17, x5, ror #30
+	WORD $0xcad6fca5	// eor x5, x5, x22, ror #63
 	WORD $0xcad87c00	// eor x0, x0, x24, ror #31
 	WORD $0xcad8ee73	// eor x19, x19, x24, ror #59
 	WORD $0xcad85ce7	// eor x7, x7, x24, ror #23
@@ -12486,11 +12579,11 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0xcad07c21	// eor x1, x1, x16, ror #31
 	WORD $0xcad05e94	// eor x20, x20, x16, ror #23
 	WORD $0xcad00d08	// eor x8, x8, x16, ror #3
-	WORD $0xcade7cc6	// eor x6, x6, x30, ror #31
-	WORD $0xcadeef39	// eor x25, x25, x30, ror #59
-	WORD $0xcadef9ad	// eor x13, x13, x30, ror #62
-	WORD $0xcade5c84	// eor x4, x4, x30, ror #23
-	WORD $0xcadef9ef	// eor x15, x15, x30, ror #62
+	WORD $0xcac57cc6	// eor x6, x6, x5, ror #31
+	WORD $0xcac5ef39	// eor x25, x25, x5, ror #59
+	WORD $0xcac5f9ad	// eor x13, x13, x5, ror #62
+	WORD $0xcac55c84	// eor x4, x4, x5, ror #23
+	WORD $0xcac5f9ef	// eor x15, x15, x5, ror #62
 	WORD $0xcacc86b5	// eor x21, x21, x12, ror #33
 	WORD $0xcacc4929	// eor x9, x9, x12, ror #18
 	WORD $0xcaccc6f7	// eor x23, x23, x12, ror #49
@@ -12507,7 +12600,8 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x8af62830	// bic x16, x1, x22, ror #10
 	WORD $0xcad816c1	// eor x1, x22, x24, ror #5
 	WORD $0xcad09000	// eor x0, x0, x16, ror #36
-	WORD $0xca1100b6	// eor x22, x5, x17
+	WORD $0xf94003d6	// ldr x22, [x30, #0]
+	WORD $0xca1102d6	// eor x22, x22, x17
 	WORD $0x8ae828d8	// bic x24, x6, x8, ror #10
 	WORD $0x8ae62930	// bic x16, x9, x6, ror #10
 	WORD $0x8ae954e5	// bic x5, x7, x9, ror #21
@@ -12518,7 +12612,7 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x8af69510	// bic x16, x8, x22, ror #37
 	WORD $0xcad6bf08	// eor x8, x24, x22, ror #47
 	WORD $0xcac75e07	// eor x7, x16, x7, ror #23
-	WORD $0x4e083c76	// umov x22, v3.d[0]
+	WORD $0xf94007d6	// ldr x22, [x30, #8]
 	WORD $0xcad14ad6	// eor x22, x22, x17, ror #18
 	WORD $0x8aea81b8	// bic x24, x13, x10, ror #32
 	WORD $0x8aed9d70	// bic x16, x11, x13, ror #39
@@ -12530,30 +12624,34 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x8af61550	// bic x16, x10, x22, ror #5
 	WORD $0xcad6970a	// eor x10, x24, x22, ror #37
 	WORD $0xcad065ce	// eor x14, x14, x16, ror #25
-	WORD $0x4e083c98	// umov x24, v4.d[0]
+	WORD $0xf90003c0	// str x0, [x30, #0]
+	WORD $0xf9400bd8	// ldr x24, [x30, #16]
 	WORD $0xcad17f18	// eor x24, x24, x17, ror #31
 	WORD $0x8af47df0	// bic x16, x15, x20, ror #31
-	WORD $0x8aef96be	// bic x30, x21, x15, ror #37
+	WORD $0x8aef96a0	// bic x0, x21, x15, ror #37
 	WORD $0x8af51276	// bic x22, x19, x21, ror #4
 	WORD $0xcad65df6	// eor x22, x15, x22, ror #23
 	WORD $0x8af3a70f	// bic x15, x24, x19, ror #41
 	WORD $0xcacf4eaf	// eor x15, x21, x15, ror #19
-	WORD $0xcadef295	// eor x21, x20, x30, ror #60
-	WORD $0x8af83e9e	// bic x30, x20, x24, ror #15
+	WORD $0xcac0f295	// eor x21, x20, x0, ror #60
+	WORD $0x8af83e80	// bic x0, x20, x24, ror #15
 	WORD $0xcad04b14	// eor x20, x24, x16, ror #18
-	WORD $0xcade2273	// eor x19, x19, x30, ror #8
-	WORD $0x4e083cb0	// umov x16, v5.d[0]
+	WORD $0xcac02273	// eor x19, x19, x0, ror #8
+	WORD $0xf94003c0	// ldr x0, [x30, #0]
+	WORD $0xf90003c0	// str x0, [x30, #0]
+	WORD $0xf9400fd0	// ldr x16, [x30, #24]
 	WORD $0xcad14e10	// eor x16, x16, x17, ror #19
-	WORD $0x8afbd33e	// bic x30, x25, x27, ror #52
-	WORD $0x8af916f1	// bic x17, x23, x25, ror #5
+	WORD $0x8afbd331	// bic x17, x25, x27, ror #52
+	WORD $0x8af916e0	// bic x0, x23, x25, ror #5
 	WORD $0x8af73758	// bic x24, x26, x23, ror #13
 	WORD $0xcad8bb38	// eor x24, x25, x24, ror #46
 	WORD $0x8afac219	// bic x25, x16, x26, ror #48
 	WORD $0xcad7f739	// eor x25, x25, x23, ror #61
-	WORD $0xcad11f77	// eor x23, x27, x17, ror #7
-	WORD $0x8af02b71	// bic x17, x27, x16, ror #10
-	WORD $0xcad0fbdb	// eor x27, x30, x16, ror #62
-	WORD $0xcadaea3a	// eor x26, x17, x26, ror #58
+	WORD $0xcac01f77	// eor x23, x27, x0, ror #7
+	WORD $0x8af02b60	// bic x0, x27, x16, ror #10
+	WORD $0xcad0fa3b	// eor x27, x17, x16, ror #62
+	WORD $0xcadae81a	// eor x26, x0, x26, ror #58
+	WORD $0xf94003c0	// ldr x0, [x30, #0]
 	WORD $0x4e083f90	// umov x16, v28.d[0]
 	WORD $0xf9403e10	// ldr x16, [x16, #120]
 	WORD $0xca100000	// eor x0, x0, x16
@@ -12565,26 +12663,27 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0xcaca2231	// eor x17, x17, x10, ror #8
 	WORD $0xcacf1231	// eor x17, x17, x15, ror #4
 	WORD $0xcad78631	// eor x17, x17, x23, ror #33
-	WORD $0xcac73c5e	// eor x30, x2, x7, ror #15
-	WORD $0xcaccc3de	// eor x30, x30, x12, ror #48
-	WORD $0xcad4e3de	// eor x30, x30, x20, ror #56
-	WORD $0xcad933de	// eor x30, x30, x25, ror #12
-	WORD $0x4e080c23	// dup v3.2d, x1
+	WORD $0xf90003d3	// str x19, [x30, #0]
+	WORD $0xcac73c53	// eor x19, x2, x7, ror #15
+	WORD $0xcaccc273	// eor x19, x19, x12, ror #48
+	WORD $0xcad4e273	// eor x19, x19, x20, ror #56
+	WORD $0xcad93273	// eor x19, x19, x25, ror #12
+	WORD $0xf90007c1	// str x1, [x30, #8]
 	WORD $0xcac89061	// eor x1, x3, x8, ror #36
 	WORD $0xcacd8421	// eor x1, x1, x13, ror #33
 	WORD $0xcad52021	// eor x1, x1, x21, ror #8
 	WORD $0xcada8421	// eor x1, x1, x26, ror #33
-	WORD $0x4e080d64	// dup v4.2d, x11
+	WORD $0xf9000bcb	// str x11, [x30, #16]
 	WORD $0xcac93c8b	// eor x11, x4, x9, ror #15
 	WORD $0xcacec16b	// eor x11, x11, x14, ror #48
 	WORD $0xcad6296b	// eor x11, x11, x22, ror #10
 	WORD $0xcadb396b	// eor x11, x11, x27, ror #14
-	WORD $0x4e080f05	// dup v5.2d, x24
+	WORD $0xf9000fd8	// str x24, [x30, #24]
 	WORD $0xcad03978	// eor x24, x11, x16, ror #14
 	WORD $0xcac14610	// eor x16, x16, x1, ror #17
 	WORD $0xcad1fc21	// eor x1, x1, x17, ror #63
-	WORD $0xcade7a31	// eor x17, x17, x30, ror #30
-	WORD $0xcacbffde	// eor x30, x30, x11, ror #63
+	WORD $0xcad37a31	// eor x17, x17, x19, ror #30
+	WORD $0xcacbfe73	// eor x19, x19, x11, ror #63
 	WORD $0xcad87c00	// eor x0, x0, x24, ror #31
 	WORD $0xcad8eca5	// eor x5, x5, x24, ror #59
 	WORD $0xcad85d4a	// eor x10, x10, x24, ror #23
@@ -12595,11 +12694,11 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0xcad07d8c	// eor x12, x12, x16, ror #31
 	WORD $0xcad05e94	// eor x20, x20, x16, ror #23
 	WORD $0xcad00f39	// eor x25, x25, x16, ror #3
-	WORD $0xcade7c63	// eor x3, x3, x30, ror #31
-	WORD $0xcadeed08	// eor x8, x8, x30, ror #59
-	WORD $0xcadef9ad	// eor x13, x13, x30, ror #62
-	WORD $0xcade5eb5	// eor x21, x21, x30, ror #23
-	WORD $0xcadefb5a	// eor x26, x26, x30, ror #62
+	WORD $0xcad37c63	// eor x3, x3, x19, ror #31
+	WORD $0xcad3ed08	// eor x8, x8, x19, ror #59
+	WORD $0xcad3f9ad	// eor x13, x13, x19, ror #62
+	WORD $0xcad35eb5	// eor x21, x21, x19, ror #23
+	WORD $0xcad3fb5a	// eor x26, x26, x19, ror #62
 	WORD $0xcac18484	// eor x4, x4, x1, ror #33
 	WORD $0xcac14929	// eor x9, x9, x1, ror #18
 	WORD $0xcac1c5ce	// eor x14, x14, x1, ror #49
@@ -12616,7 +12715,8 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x8aeb2990	// bic x16, x12, x11, ror #10
 	WORD $0xcad8156c	// eor x12, x11, x24, ror #5
 	WORD $0xcad09000	// eor x0, x0, x16, ror #36
-	WORD $0xca11026b	// eor x11, x19, x17
+	WORD $0xf94003cb	// ldr x11, [x30, #0]
+	WORD $0xca11016b	// eor x11, x11, x17
 	WORD $0x8af92878	// bic x24, x3, x25, ror #10
 	WORD $0x8ae32930	// bic x16, x9, x3, ror #10
 	WORD $0x8ae95553	// bic x19, x10, x9, ror #21
@@ -12627,7 +12727,7 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x8aeb9730	// bic x16, x25, x11, ror #37
 	WORD $0xcacbbf19	// eor x25, x24, x11, ror #47
 	WORD $0xcaca5e0a	// eor x10, x16, x10, ror #23
-	WORD $0x4e083c6b	// umov x11, v3.d[0]
+	WORD $0xf94007cb	// ldr x11, [x30, #8]
 	WORD $0xcad1496b	// eor x11, x11, x17, ror #18
 	WORD $0x8ae781b8	// bic x24, x13, x7, ror #32
 	WORD $0x8aed9ed0	// bic x16, x22, x13, ror #39
@@ -12639,30 +12739,34 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x8aeb14f0	// bic x16, x7, x11, ror #5
 	WORD $0xcacb9707	// eor x7, x24, x11, ror #37
 	WORD $0xcad066f7	// eor x23, x23, x16, ror #25
-	WORD $0x4e083c98	// umov x24, v4.d[0]
+	WORD $0xf90003c0	// str x0, [x30, #0]
+	WORD $0xf9400bd8	// ldr x24, [x30, #16]
 	WORD $0xcad17f18	// eor x24, x24, x17, ror #31
 	WORD $0x8af47f50	// bic x16, x26, x20, ror #31
-	WORD $0x8afa949e	// bic x30, x4, x26, ror #37
+	WORD $0x8afa9480	// bic x0, x4, x26, ror #37
 	WORD $0x8ae410ab	// bic x11, x5, x4, ror #4
 	WORD $0xcacb5f4b	// eor x11, x26, x11, ror #23
 	WORD $0x8ae5a71a	// bic x26, x24, x5, ror #41
 	WORD $0xcada4c9a	// eor x26, x4, x26, ror #19
-	WORD $0xcadef284	// eor x4, x20, x30, ror #60
-	WORD $0x8af83e9e	// bic x30, x20, x24, ror #15
+	WORD $0xcac0f284	// eor x4, x20, x0, ror #60
+	WORD $0x8af83e80	// bic x0, x20, x24, ror #15
 	WORD $0xcad04b14	// eor x20, x24, x16, ror #18
-	WORD $0xcade20a5	// eor x5, x5, x30, ror #8
-	WORD $0x4e083cb0	// umov x16, v5.d[0]
+	WORD $0xcac020a5	// eor x5, x5, x0, ror #8
+	WORD $0xf94003c0	// ldr x0, [x30, #0]
+	WORD $0xf90003c0	// str x0, [x30, #0]
+	WORD $0xf9400fd0	// ldr x16, [x30, #24]
 	WORD $0xcad14e10	// eor x16, x16, x17, ror #19
-	WORD $0x8ae2d11e	// bic x30, x8, x2, ror #52
-	WORD $0x8ae815d1	// bic x17, x14, x8, ror #5
+	WORD $0x8ae2d111	// bic x17, x8, x2, ror #52
+	WORD $0x8ae815c0	// bic x0, x14, x8, ror #5
 	WORD $0x8aee35f8	// bic x24, x15, x14, ror #13
 	WORD $0xcad8b918	// eor x24, x8, x24, ror #46
 	WORD $0x8aefc208	// bic x8, x16, x15, ror #48
 	WORD $0xcacef508	// eor x8, x8, x14, ror #61
-	WORD $0xcad11c4e	// eor x14, x2, x17, ror #7
-	WORD $0x8af02851	// bic x17, x2, x16, ror #10
-	WORD $0xcad0fbc2	// eor x2, x30, x16, ror #62
-	WORD $0xcacfea2f	// eor x15, x17, x15, ror #58
+	WORD $0xcac01c4e	// eor x14, x2, x0, ror #7
+	WORD $0x8af02840	// bic x0, x2, x16, ror #10
+	WORD $0xcad0fa22	// eor x2, x17, x16, ror #62
+	WORD $0xcacfe80f	// eor x15, x0, x15, ror #58
+	WORD $0xf94003c0	// ldr x0, [x30, #0]
 	WORD $0x4e083f90	// umov x16, v28.d[0]
 	WORD $0xf9404210	// ldr x16, [x16, #128]
 	WORD $0xca100000	// eor x0, x0, x16
@@ -12674,26 +12778,27 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0xcac72231	// eor x17, x17, x7, ror #8
 	WORD $0xcada1231	// eor x17, x17, x26, ror #4
 	WORD $0xcace8631	// eor x17, x17, x14, ror #33
-	WORD $0xcaca3f7e	// eor x30, x27, x10, ror #15
-	WORD $0xcac1c3de	// eor x30, x30, x1, ror #48
-	WORD $0xcad4e3de	// eor x30, x30, x20, ror #56
-	WORD $0xcac833de	// eor x30, x30, x8, ror #12
-	WORD $0x4e080d83	// dup v3.2d, x12
+	WORD $0xf90003c5	// str x5, [x30, #0]
+	WORD $0xcaca3f65	// eor x5, x27, x10, ror #15
+	WORD $0xcac1c0a5	// eor x5, x5, x1, ror #48
+	WORD $0xcad4e0a5	// eor x5, x5, x20, ror #56
+	WORD $0xcac830a5	// eor x5, x5, x8, ror #12
+	WORD $0xf90007cc	// str x12, [x30, #8]
 	WORD $0xcad990cc	// eor x12, x6, x25, ror #36
 	WORD $0xcacd858c	// eor x12, x12, x13, ror #33
 	WORD $0xcac4218c	// eor x12, x12, x4, ror #8
 	WORD $0xcacf858c	// eor x12, x12, x15, ror #33
-	WORD $0x4e080ec4	// dup v4.2d, x22
+	WORD $0xf9000bd6	// str x22, [x30, #16]
 	WORD $0xcac93eb6	// eor x22, x21, x9, ror #15
 	WORD $0xcad7c2d6	// eor x22, x22, x23, ror #48
 	WORD $0xcacb2ad6	// eor x22, x22, x11, ror #10
 	WORD $0xcac23ad6	// eor x22, x22, x2, ror #14
-	WORD $0x4e080f05	// dup v5.2d, x24
+	WORD $0xf9000fd8	// str x24, [x30, #24]
 	WORD $0xcad03ad8	// eor x24, x22, x16, ror #14
 	WORD $0xcacc4610	// eor x16, x16, x12, ror #17
 	WORD $0xcad1fd8c	// eor x12, x12, x17, ror #63
-	WORD $0xcade7a31	// eor x17, x17, x30, ror #30
-	WORD $0xcad6ffde	// eor x30, x30, x22, ror #63
+	WORD $0xcac57a31	// eor x17, x17, x5, ror #30
+	WORD $0xcad6fca5	// eor x5, x5, x22, ror #63
 	WORD $0xcad87c00	// eor x0, x0, x24, ror #31
 	WORD $0xcad8ee73	// eor x19, x19, x24, ror #59
 	WORD $0xcad85ce7	// eor x7, x7, x24, ror #23
@@ -12704,11 +12809,11 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0xcad07c21	// eor x1, x1, x16, ror #31
 	WORD $0xcad05e94	// eor x20, x20, x16, ror #23
 	WORD $0xcad00d08	// eor x8, x8, x16, ror #3
-	WORD $0xcade7cc6	// eor x6, x6, x30, ror #31
-	WORD $0xcadeef39	// eor x25, x25, x30, ror #59
-	WORD $0xcadef9ad	// eor x13, x13, x30, ror #62
-	WORD $0xcade5c84	// eor x4, x4, x30, ror #23
-	WORD $0xcadef9ef	// eor x15, x15, x30, ror #62
+	WORD $0xcac57cc6	// eor x6, x6, x5, ror #31
+	WORD $0xcac5ef39	// eor x25, x25, x5, ror #59
+	WORD $0xcac5f9ad	// eor x13, x13, x5, ror #62
+	WORD $0xcac55c84	// eor x4, x4, x5, ror #23
+	WORD $0xcac5f9ef	// eor x15, x15, x5, ror #62
 	WORD $0xcacc86b5	// eor x21, x21, x12, ror #33
 	WORD $0xcacc4929	// eor x9, x9, x12, ror #18
 	WORD $0xcaccc6f7	// eor x23, x23, x12, ror #49
@@ -12725,7 +12830,8 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x8af62830	// bic x16, x1, x22, ror #10
 	WORD $0xcad816c1	// eor x1, x22, x24, ror #5
 	WORD $0xcad09000	// eor x0, x0, x16, ror #36
-	WORD $0xca1100b6	// eor x22, x5, x17
+	WORD $0xf94003d6	// ldr x22, [x30, #0]
+	WORD $0xca1102d6	// eor x22, x22, x17
 	WORD $0x8ae828d8	// bic x24, x6, x8, ror #10
 	WORD $0x8ae62930	// bic x16, x9, x6, ror #10
 	WORD $0x8ae954e5	// bic x5, x7, x9, ror #21
@@ -12736,7 +12842,7 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x8af69510	// bic x16, x8, x22, ror #37
 	WORD $0xcad6bf08	// eor x8, x24, x22, ror #47
 	WORD $0xcac75e07	// eor x7, x16, x7, ror #23
-	WORD $0x4e083c76	// umov x22, v3.d[0]
+	WORD $0xf94007d6	// ldr x22, [x30, #8]
 	WORD $0xcad14ad6	// eor x22, x22, x17, ror #18
 	WORD $0x8aea81b8	// bic x24, x13, x10, ror #32
 	WORD $0x8aed9d70	// bic x16, x11, x13, ror #39
@@ -12748,30 +12854,34 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x8af61550	// bic x16, x10, x22, ror #5
 	WORD $0xcad6970a	// eor x10, x24, x22, ror #37
 	WORD $0xcad065ce	// eor x14, x14, x16, ror #25
-	WORD $0x4e083c98	// umov x24, v4.d[0]
+	WORD $0xf90003c0	// str x0, [x30, #0]
+	WORD $0xf9400bd8	// ldr x24, [x30, #16]
 	WORD $0xcad17f18	// eor x24, x24, x17, ror #31
 	WORD $0x8af47df0	// bic x16, x15, x20, ror #31
-	WORD $0x8aef96be	// bic x30, x21, x15, ror #37
+	WORD $0x8aef96a0	// bic x0, x21, x15, ror #37
 	WORD $0x8af51276	// bic x22, x19, x21, ror #4
 	WORD $0xcad65df6	// eor x22, x15, x22, ror #23
 	WORD $0x8af3a70f	// bic x15, x24, x19, ror #41
 	WORD $0xcacf4eaf	// eor x15, x21, x15, ror #19
-	WORD $0xcadef295	// eor x21, x20, x30, ror #60
-	WORD $0x8af83e9e	// bic x30, x20, x24, ror #15
+	WORD $0xcac0f295	// eor x21, x20, x0, ror #60
+	WORD $0x8af83e80	// bic x0, x20, x24, ror #15
 	WORD $0xcad04b14	// eor x20, x24, x16, ror #18
-	WORD $0xcade2273	// eor x19, x19, x30, ror #8
-	WORD $0x4e083cb0	// umov x16, v5.d[0]
+	WORD $0xcac02273	// eor x19, x19, x0, ror #8
+	WORD $0xf94003c0	// ldr x0, [x30, #0]
+	WORD $0xf90003c0	// str x0, [x30, #0]
+	WORD $0xf9400fd0	// ldr x16, [x30, #24]
 	WORD $0xcad14e10	// eor x16, x16, x17, ror #19
-	WORD $0x8afbd33e	// bic x30, x25, x27, ror #52
-	WORD $0x8af916f1	// bic x17, x23, x25, ror #5
+	WORD $0x8afbd331	// bic x17, x25, x27, ror #52
+	WORD $0x8af916e0	// bic x0, x23, x25, ror #5
 	WORD $0x8af73758	// bic x24, x26, x23, ror #13
 	WORD $0xcad8bb38	// eor x24, x25, x24, ror #46
 	WORD $0x8afac219	// bic x25, x16, x26, ror #48
 	WORD $0xcad7f739	// eor x25, x25, x23, ror #61
-	WORD $0xcad11f77	// eor x23, x27, x17, ror #7
-	WORD $0x8af02b71	// bic x17, x27, x16, ror #10
-	WORD $0xcad0fbdb	// eor x27, x30, x16, ror #62
-	WORD $0xcadaea3a	// eor x26, x17, x26, ror #58
+	WORD $0xcac01f77	// eor x23, x27, x0, ror #7
+	WORD $0x8af02b60	// bic x0, x27, x16, ror #10
+	WORD $0xcad0fa3b	// eor x27, x17, x16, ror #62
+	WORD $0xcadae81a	// eor x26, x0, x26, ror #58
+	WORD $0xf94003c0	// ldr x0, [x30, #0]
 	WORD $0x4e083f90	// umov x16, v28.d[0]
 	WORD $0xf9404610	// ldr x16, [x16, #136]
 	WORD $0xca100000	// eor x0, x0, x16
@@ -12783,26 +12893,27 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0xcaca2231	// eor x17, x17, x10, ror #8
 	WORD $0xcacf1231	// eor x17, x17, x15, ror #4
 	WORD $0xcad78631	// eor x17, x17, x23, ror #33
-	WORD $0xcac73c5e	// eor x30, x2, x7, ror #15
-	WORD $0xcaccc3de	// eor x30, x30, x12, ror #48
-	WORD $0xcad4e3de	// eor x30, x30, x20, ror #56
-	WORD $0xcad933de	// eor x30, x30, x25, ror #12
-	WORD $0x4e080c23	// dup v3.2d, x1
+	WORD $0xf90003d3	// str x19, [x30, #0]
+	WORD $0xcac73c53	// eor x19, x2, x7, ror #15
+	WORD $0xcaccc273	// eor x19, x19, x12, ror #48
+	WORD $0xcad4e273	// eor x19, x19, x20, ror #56
+	WORD $0xcad93273	// eor x19, x19, x25, ror #12
+	WORD $0xf90007c1	// str x1, [x30, #8]
 	WORD $0xcac89061	// eor x1, x3, x8, ror #36
 	WORD $0xcacd8421	// eor x1, x1, x13, ror #33
 	WORD $0xcad52021	// eor x1, x1, x21, ror #8
 	WORD $0xcada8421	// eor x1, x1, x26, ror #33
-	WORD $0x4e080d64	// dup v4.2d, x11
+	WORD $0xf9000bcb	// str x11, [x30, #16]
 	WORD $0xcac93c8b	// eor x11, x4, x9, ror #15
 	WORD $0xcacec16b	// eor x11, x11, x14, ror #48
 	WORD $0xcad6296b	// eor x11, x11, x22, ror #10
 	WORD $0xcadb396b	// eor x11, x11, x27, ror #14
-	WORD $0x4e080f05	// dup v5.2d, x24
+	WORD $0xf9000fd8	// str x24, [x30, #24]
 	WORD $0xcad03978	// eor x24, x11, x16, ror #14
 	WORD $0xcac14610	// eor x16, x16, x1, ror #17
 	WORD $0xcad1fc21	// eor x1, x1, x17, ror #63
-	WORD $0xcade7a31	// eor x17, x17, x30, ror #30
-	WORD $0xcacbffde	// eor x30, x30, x11, ror #63
+	WORD $0xcad37a31	// eor x17, x17, x19, ror #30
+	WORD $0xcacbfe73	// eor x19, x19, x11, ror #63
 	WORD $0xcad87c00	// eor x0, x0, x24, ror #31
 	WORD $0xcad8eca5	// eor x5, x5, x24, ror #59
 	WORD $0xcad85d4a	// eor x10, x10, x24, ror #23
@@ -12813,11 +12924,11 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0xcad07d8c	// eor x12, x12, x16, ror #31
 	WORD $0xcad05e94	// eor x20, x20, x16, ror #23
 	WORD $0xcad00f39	// eor x25, x25, x16, ror #3
-	WORD $0xcade7c63	// eor x3, x3, x30, ror #31
-	WORD $0xcadeed08	// eor x8, x8, x30, ror #59
-	WORD $0xcadef9ad	// eor x13, x13, x30, ror #62
-	WORD $0xcade5eb5	// eor x21, x21, x30, ror #23
-	WORD $0xcadefb5a	// eor x26, x26, x30, ror #62
+	WORD $0xcad37c63	// eor x3, x3, x19, ror #31
+	WORD $0xcad3ed08	// eor x8, x8, x19, ror #59
+	WORD $0xcad3f9ad	// eor x13, x13, x19, ror #62
+	WORD $0xcad35eb5	// eor x21, x21, x19, ror #23
+	WORD $0xcad3fb5a	// eor x26, x26, x19, ror #62
 	WORD $0xcac18484	// eor x4, x4, x1, ror #33
 	WORD $0xcac14929	// eor x9, x9, x1, ror #18
 	WORD $0xcac1c5ce	// eor x14, x14, x1, ror #49
@@ -12834,7 +12945,8 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x8aeb2990	// bic x16, x12, x11, ror #10
 	WORD $0xcad8156c	// eor x12, x11, x24, ror #5
 	WORD $0xcad09000	// eor x0, x0, x16, ror #36
-	WORD $0xca11026b	// eor x11, x19, x17
+	WORD $0xf94003cb	// ldr x11, [x30, #0]
+	WORD $0xca11016b	// eor x11, x11, x17
 	WORD $0x8af92878	// bic x24, x3, x25, ror #10
 	WORD $0x8ae32930	// bic x16, x9, x3, ror #10
 	WORD $0x8ae95553	// bic x19, x10, x9, ror #21
@@ -12845,7 +12957,7 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x8aeb9730	// bic x16, x25, x11, ror #37
 	WORD $0xcacbbf19	// eor x25, x24, x11, ror #47
 	WORD $0xcaca5e0a	// eor x10, x16, x10, ror #23
-	WORD $0x4e083c6b	// umov x11, v3.d[0]
+	WORD $0xf94007cb	// ldr x11, [x30, #8]
 	WORD $0xcad1496b	// eor x11, x11, x17, ror #18
 	WORD $0x8ae781b8	// bic x24, x13, x7, ror #32
 	WORD $0x8aed9ed0	// bic x16, x22, x13, ror #39
@@ -12857,30 +12969,34 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x8aeb14f0	// bic x16, x7, x11, ror #5
 	WORD $0xcacb9707	// eor x7, x24, x11, ror #37
 	WORD $0xcad066f7	// eor x23, x23, x16, ror #25
-	WORD $0x4e083c98	// umov x24, v4.d[0]
+	WORD $0xf90003c0	// str x0, [x30, #0]
+	WORD $0xf9400bd8	// ldr x24, [x30, #16]
 	WORD $0xcad17f18	// eor x24, x24, x17, ror #31
 	WORD $0x8af47f50	// bic x16, x26, x20, ror #31
-	WORD $0x8afa949e	// bic x30, x4, x26, ror #37
+	WORD $0x8afa9480	// bic x0, x4, x26, ror #37
 	WORD $0x8ae410ab	// bic x11, x5, x4, ror #4
 	WORD $0xcacb5f4b	// eor x11, x26, x11, ror #23
 	WORD $0x8ae5a71a	// bic x26, x24, x5, ror #41
 	WORD $0xcada4c9a	// eor x26, x4, x26, ror #19
-	WORD $0xcadef284	// eor x4, x20, x30, ror #60
-	WORD $0x8af83e9e	// bic x30, x20, x24, ror #15
+	WORD $0xcac0f284	// eor x4, x20, x0, ror #60
+	WORD $0x8af83e80	// bic x0, x20, x24, ror #15
 	WORD $0xcad04b14	// eor x20, x24, x16, ror #18
-	WORD $0xcade20a5	// eor x5, x5, x30, ror #8
-	WORD $0x4e083cb0	// umov x16, v5.d[0]
+	WORD $0xcac020a5	// eor x5, x5, x0, ror #8
+	WORD $0xf94003c0	// ldr x0, [x30, #0]
+	WORD $0xf90003c0	// str x0, [x30, #0]
+	WORD $0xf9400fd0	// ldr x16, [x30, #24]
 	WORD $0xcad14e10	// eor x16, x16, x17, ror #19
-	WORD $0x8ae2d11e	// bic x30, x8, x2, ror #52
-	WORD $0x8ae815d1	// bic x17, x14, x8, ror #5
+	WORD $0x8ae2d111	// bic x17, x8, x2, ror #52
+	WORD $0x8ae815c0	// bic x0, x14, x8, ror #5
 	WORD $0x8aee35f8	// bic x24, x15, x14, ror #13
 	WORD $0xcad8b918	// eor x24, x8, x24, ror #46
 	WORD $0x8aefc208	// bic x8, x16, x15, ror #48
 	WORD $0xcacef508	// eor x8, x8, x14, ror #61
-	WORD $0xcad11c4e	// eor x14, x2, x17, ror #7
-	WORD $0x8af02851	// bic x17, x2, x16, ror #10
-	WORD $0xcad0fbc2	// eor x2, x30, x16, ror #62
-	WORD $0xcacfea2f	// eor x15, x17, x15, ror #58
+	WORD $0xcac01c4e	// eor x14, x2, x0, ror #7
+	WORD $0x8af02840	// bic x0, x2, x16, ror #10
+	WORD $0xcad0fa22	// eor x2, x17, x16, ror #62
+	WORD $0xcacfe80f	// eor x15, x0, x15, ror #58
+	WORD $0xf94003c0	// ldr x0, [x30, #0]
 	WORD $0x4e083f90	// umov x16, v28.d[0]
 	WORD $0xf9404a10	// ldr x16, [x16, #144]
 	WORD $0xca100000	// eor x0, x0, x16
@@ -12892,26 +13008,27 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0xcac72231	// eor x17, x17, x7, ror #8
 	WORD $0xcada1231	// eor x17, x17, x26, ror #4
 	WORD $0xcace8631	// eor x17, x17, x14, ror #33
-	WORD $0xcaca3f7e	// eor x30, x27, x10, ror #15
-	WORD $0xcac1c3de	// eor x30, x30, x1, ror #48
-	WORD $0xcad4e3de	// eor x30, x30, x20, ror #56
-	WORD $0xcac833de	// eor x30, x30, x8, ror #12
-	WORD $0x4e080d83	// dup v3.2d, x12
+	WORD $0xf90003c5	// str x5, [x30, #0]
+	WORD $0xcaca3f65	// eor x5, x27, x10, ror #15
+	WORD $0xcac1c0a5	// eor x5, x5, x1, ror #48
+	WORD $0xcad4e0a5	// eor x5, x5, x20, ror #56
+	WORD $0xcac830a5	// eor x5, x5, x8, ror #12
+	WORD $0xf90007cc	// str x12, [x30, #8]
 	WORD $0xcad990cc	// eor x12, x6, x25, ror #36
 	WORD $0xcacd858c	// eor x12, x12, x13, ror #33
 	WORD $0xcac4218c	// eor x12, x12, x4, ror #8
 	WORD $0xcacf858c	// eor x12, x12, x15, ror #33
-	WORD $0x4e080ec4	// dup v4.2d, x22
+	WORD $0xf9000bd6	// str x22, [x30, #16]
 	WORD $0xcac93eb6	// eor x22, x21, x9, ror #15
 	WORD $0xcad7c2d6	// eor x22, x22, x23, ror #48
 	WORD $0xcacb2ad6	// eor x22, x22, x11, ror #10
 	WORD $0xcac23ad6	// eor x22, x22, x2, ror #14
-	WORD $0x4e080f05	// dup v5.2d, x24
+	WORD $0xf9000fd8	// str x24, [x30, #24]
 	WORD $0xcad03ad8	// eor x24, x22, x16, ror #14
 	WORD $0xcacc4610	// eor x16, x16, x12, ror #17
 	WORD $0xcad1fd8c	// eor x12, x12, x17, ror #63
-	WORD $0xcade7a31	// eor x17, x17, x30, ror #30
-	WORD $0xcad6ffde	// eor x30, x30, x22, ror #63
+	WORD $0xcac57a31	// eor x17, x17, x5, ror #30
+	WORD $0xcad6fca5	// eor x5, x5, x22, ror #63
 	WORD $0xcad87c00	// eor x0, x0, x24, ror #31
 	WORD $0xcad8ee73	// eor x19, x19, x24, ror #59
 	WORD $0xcad85ce7	// eor x7, x7, x24, ror #23
@@ -12922,11 +13039,11 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0xcad07c21	// eor x1, x1, x16, ror #31
 	WORD $0xcad05e94	// eor x20, x20, x16, ror #23
 	WORD $0xcad00d08	// eor x8, x8, x16, ror #3
-	WORD $0xcade7cc6	// eor x6, x6, x30, ror #31
-	WORD $0xcadeef39	// eor x25, x25, x30, ror #59
-	WORD $0xcadef9ad	// eor x13, x13, x30, ror #62
-	WORD $0xcade5c84	// eor x4, x4, x30, ror #23
-	WORD $0xcadef9ef	// eor x15, x15, x30, ror #62
+	WORD $0xcac57cc6	// eor x6, x6, x5, ror #31
+	WORD $0xcac5ef39	// eor x25, x25, x5, ror #59
+	WORD $0xcac5f9ad	// eor x13, x13, x5, ror #62
+	WORD $0xcac55c84	// eor x4, x4, x5, ror #23
+	WORD $0xcac5f9ef	// eor x15, x15, x5, ror #62
 	WORD $0xcacc86b5	// eor x21, x21, x12, ror #33
 	WORD $0xcacc4929	// eor x9, x9, x12, ror #18
 	WORD $0xcaccc6f7	// eor x23, x23, x12, ror #49
@@ -12943,7 +13060,8 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x8af62830	// bic x16, x1, x22, ror #10
 	WORD $0xcad816c1	// eor x1, x22, x24, ror #5
 	WORD $0xcad09000	// eor x0, x0, x16, ror #36
-	WORD $0xca1100b6	// eor x22, x5, x17
+	WORD $0xf94003d6	// ldr x22, [x30, #0]
+	WORD $0xca1102d6	// eor x22, x22, x17
 	WORD $0x8ae828d8	// bic x24, x6, x8, ror #10
 	WORD $0x8ae62930	// bic x16, x9, x6, ror #10
 	WORD $0x8ae954e5	// bic x5, x7, x9, ror #21
@@ -12954,7 +13072,7 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x8af69510	// bic x16, x8, x22, ror #37
 	WORD $0xcad6bf08	// eor x8, x24, x22, ror #47
 	WORD $0xcac75e07	// eor x7, x16, x7, ror #23
-	WORD $0x4e083c76	// umov x22, v3.d[0]
+	WORD $0xf94007d6	// ldr x22, [x30, #8]
 	WORD $0xcad14ad6	// eor x22, x22, x17, ror #18
 	WORD $0x8aea81b8	// bic x24, x13, x10, ror #32
 	WORD $0x8aed9d70	// bic x16, x11, x13, ror #39
@@ -12966,30 +13084,34 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x8af61550	// bic x16, x10, x22, ror #5
 	WORD $0xcad6970a	// eor x10, x24, x22, ror #37
 	WORD $0xcad065ce	// eor x14, x14, x16, ror #25
-	WORD $0x4e083c98	// umov x24, v4.d[0]
+	WORD $0xf90003c0	// str x0, [x30, #0]
+	WORD $0xf9400bd8	// ldr x24, [x30, #16]
 	WORD $0xcad17f18	// eor x24, x24, x17, ror #31
 	WORD $0x8af47df0	// bic x16, x15, x20, ror #31
-	WORD $0x8aef96be	// bic x30, x21, x15, ror #37
+	WORD $0x8aef96a0	// bic x0, x21, x15, ror #37
 	WORD $0x8af51276	// bic x22, x19, x21, ror #4
 	WORD $0xcad65df6	// eor x22, x15, x22, ror #23
 	WORD $0x8af3a70f	// bic x15, x24, x19, ror #41
 	WORD $0xcacf4eaf	// eor x15, x21, x15, ror #19
-	WORD $0xcadef295	// eor x21, x20, x30, ror #60
-	WORD $0x8af83e9e	// bic x30, x20, x24, ror #15
+	WORD $0xcac0f295	// eor x21, x20, x0, ror #60
+	WORD $0x8af83e80	// bic x0, x20, x24, ror #15
 	WORD $0xcad04b14	// eor x20, x24, x16, ror #18
-	WORD $0xcade2273	// eor x19, x19, x30, ror #8
-	WORD $0x4e083cb0	// umov x16, v5.d[0]
+	WORD $0xcac02273	// eor x19, x19, x0, ror #8
+	WORD $0xf94003c0	// ldr x0, [x30, #0]
+	WORD $0xf90003c0	// str x0, [x30, #0]
+	WORD $0xf9400fd0	// ldr x16, [x30, #24]
 	WORD $0xcad14e10	// eor x16, x16, x17, ror #19
-	WORD $0x8afbd33e	// bic x30, x25, x27, ror #52
-	WORD $0x8af916f1	// bic x17, x23, x25, ror #5
+	WORD $0x8afbd331	// bic x17, x25, x27, ror #52
+	WORD $0x8af916e0	// bic x0, x23, x25, ror #5
 	WORD $0x8af73758	// bic x24, x26, x23, ror #13
 	WORD $0xcad8bb38	// eor x24, x25, x24, ror #46
 	WORD $0x8afac219	// bic x25, x16, x26, ror #48
 	WORD $0xcad7f739	// eor x25, x25, x23, ror #61
-	WORD $0xcad11f77	// eor x23, x27, x17, ror #7
-	WORD $0x8af02b71	// bic x17, x27, x16, ror #10
-	WORD $0xcad0fbdb	// eor x27, x30, x16, ror #62
-	WORD $0xcadaea3a	// eor x26, x17, x26, ror #58
+	WORD $0xcac01f77	// eor x23, x27, x0, ror #7
+	WORD $0x8af02b60	// bic x0, x27, x16, ror #10
+	WORD $0xcad0fa3b	// eor x27, x17, x16, ror #62
+	WORD $0xcadae81a	// eor x26, x0, x26, ror #58
+	WORD $0xf94003c0	// ldr x0, [x30, #0]
 	WORD $0x4e083f90	// umov x16, v28.d[0]
 	WORD $0xf9404e10	// ldr x16, [x16, #152]
 	WORD $0xca100000	// eor x0, x0, x16
@@ -13001,26 +13123,27 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0xcaca2231	// eor x17, x17, x10, ror #8
 	WORD $0xcacf1231	// eor x17, x17, x15, ror #4
 	WORD $0xcad78631	// eor x17, x17, x23, ror #33
-	WORD $0xcac73c5e	// eor x30, x2, x7, ror #15
-	WORD $0xcaccc3de	// eor x30, x30, x12, ror #48
-	WORD $0xcad4e3de	// eor x30, x30, x20, ror #56
-	WORD $0xcad933de	// eor x30, x30, x25, ror #12
-	WORD $0x4e080c23	// dup v3.2d, x1
+	WORD $0xf90003d3	// str x19, [x30, #0]
+	WORD $0xcac73c53	// eor x19, x2, x7, ror #15
+	WORD $0xcaccc273	// eor x19, x19, x12, ror #48
+	WORD $0xcad4e273	// eor x19, x19, x20, ror #56
+	WORD $0xcad93273	// eor x19, x19, x25, ror #12
+	WORD $0xf90007c1	// str x1, [x30, #8]
 	WORD $0xcac89061	// eor x1, x3, x8, ror #36
 	WORD $0xcacd8421	// eor x1, x1, x13, ror #33
 	WORD $0xcad52021	// eor x1, x1, x21, ror #8
 	WORD $0xcada8421	// eor x1, x1, x26, ror #33
-	WORD $0x4e080d64	// dup v4.2d, x11
+	WORD $0xf9000bcb	// str x11, [x30, #16]
 	WORD $0xcac93c8b	// eor x11, x4, x9, ror #15
 	WORD $0xcacec16b	// eor x11, x11, x14, ror #48
 	WORD $0xcad6296b	// eor x11, x11, x22, ror #10
 	WORD $0xcadb396b	// eor x11, x11, x27, ror #14
-	WORD $0x4e080f05	// dup v5.2d, x24
+	WORD $0xf9000fd8	// str x24, [x30, #24]
 	WORD $0xcad03978	// eor x24, x11, x16, ror #14
 	WORD $0xcac14610	// eor x16, x16, x1, ror #17
 	WORD $0xcad1fc21	// eor x1, x1, x17, ror #63
-	WORD $0xcade7a31	// eor x17, x17, x30, ror #30
-	WORD $0xcacbffde	// eor x30, x30, x11, ror #63
+	WORD $0xcad37a31	// eor x17, x17, x19, ror #30
+	WORD $0xcacbfe73	// eor x19, x19, x11, ror #63
 	WORD $0xcad87c00	// eor x0, x0, x24, ror #31
 	WORD $0xcad8eca5	// eor x5, x5, x24, ror #59
 	WORD $0xcad85d4a	// eor x10, x10, x24, ror #23
@@ -13031,11 +13154,11 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0xcad07d8c	// eor x12, x12, x16, ror #31
 	WORD $0xcad05e94	// eor x20, x20, x16, ror #23
 	WORD $0xcad00f39	// eor x25, x25, x16, ror #3
-	WORD $0xcade7c63	// eor x3, x3, x30, ror #31
-	WORD $0xcadeed08	// eor x8, x8, x30, ror #59
-	WORD $0xcadef9ad	// eor x13, x13, x30, ror #62
-	WORD $0xcade5eb5	// eor x21, x21, x30, ror #23
-	WORD $0xcadefb5a	// eor x26, x26, x30, ror #62
+	WORD $0xcad37c63	// eor x3, x3, x19, ror #31
+	WORD $0xcad3ed08	// eor x8, x8, x19, ror #59
+	WORD $0xcad3f9ad	// eor x13, x13, x19, ror #62
+	WORD $0xcad35eb5	// eor x21, x21, x19, ror #23
+	WORD $0xcad3fb5a	// eor x26, x26, x19, ror #62
 	WORD $0xcac18484	// eor x4, x4, x1, ror #33
 	WORD $0xcac14929	// eor x9, x9, x1, ror #18
 	WORD $0xcac1c5ce	// eor x14, x14, x1, ror #49
@@ -13052,7 +13175,8 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x8aeb2990	// bic x16, x12, x11, ror #10
 	WORD $0xcad8156c	// eor x12, x11, x24, ror #5
 	WORD $0xcad09000	// eor x0, x0, x16, ror #36
-	WORD $0xca11026b	// eor x11, x19, x17
+	WORD $0xf94003cb	// ldr x11, [x30, #0]
+	WORD $0xca11016b	// eor x11, x11, x17
 	WORD $0x8af92878	// bic x24, x3, x25, ror #10
 	WORD $0x8ae32930	// bic x16, x9, x3, ror #10
 	WORD $0x8ae95553	// bic x19, x10, x9, ror #21
@@ -13063,7 +13187,7 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x8aeb9730	// bic x16, x25, x11, ror #37
 	WORD $0xcacbbf19	// eor x25, x24, x11, ror #47
 	WORD $0xcaca5e0a	// eor x10, x16, x10, ror #23
-	WORD $0x4e083c6b	// umov x11, v3.d[0]
+	WORD $0xf94007cb	// ldr x11, [x30, #8]
 	WORD $0xcad1496b	// eor x11, x11, x17, ror #18
 	WORD $0x8ae781b8	// bic x24, x13, x7, ror #32
 	WORD $0x8aed9ed0	// bic x16, x22, x13, ror #39
@@ -13075,30 +13199,34 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x8aeb14f0	// bic x16, x7, x11, ror #5
 	WORD $0xcacb9707	// eor x7, x24, x11, ror #37
 	WORD $0xcad066f7	// eor x23, x23, x16, ror #25
-	WORD $0x4e083c98	// umov x24, v4.d[0]
+	WORD $0xf90003c0	// str x0, [x30, #0]
+	WORD $0xf9400bd8	// ldr x24, [x30, #16]
 	WORD $0xcad17f18	// eor x24, x24, x17, ror #31
 	WORD $0x8af47f50	// bic x16, x26, x20, ror #31
-	WORD $0x8afa949e	// bic x30, x4, x26, ror #37
+	WORD $0x8afa9480	// bic x0, x4, x26, ror #37
 	WORD $0x8ae410ab	// bic x11, x5, x4, ror #4
 	WORD $0xcacb5f4b	// eor x11, x26, x11, ror #23
 	WORD $0x8ae5a71a	// bic x26, x24, x5, ror #41
 	WORD $0xcada4c9a	// eor x26, x4, x26, ror #19
-	WORD $0xcadef284	// eor x4, x20, x30, ror #60
-	WORD $0x8af83e9e	// bic x30, x20, x24, ror #15
+	WORD $0xcac0f284	// eor x4, x20, x0, ror #60
+	WORD $0x8af83e80	// bic x0, x20, x24, ror #15
 	WORD $0xcad04b14	// eor x20, x24, x16, ror #18
-	WORD $0xcade20a5	// eor x5, x5, x30, ror #8
-	WORD $0x4e083cb0	// umov x16, v5.d[0]
+	WORD $0xcac020a5	// eor x5, x5, x0, ror #8
+	WORD $0xf94003c0	// ldr x0, [x30, #0]
+	WORD $0xf90003c0	// str x0, [x30, #0]
+	WORD $0xf9400fd0	// ldr x16, [x30, #24]
 	WORD $0xcad14e10	// eor x16, x16, x17, ror #19
-	WORD $0x8ae2d11e	// bic x30, x8, x2, ror #52
-	WORD $0x8ae815d1	// bic x17, x14, x8, ror #5
+	WORD $0x8ae2d111	// bic x17, x8, x2, ror #52
+	WORD $0x8ae815c0	// bic x0, x14, x8, ror #5
 	WORD $0x8aee35f8	// bic x24, x15, x14, ror #13
 	WORD $0xcad8b918	// eor x24, x8, x24, ror #46
 	WORD $0x8aefc208	// bic x8, x16, x15, ror #48
 	WORD $0xcacef508	// eor x8, x8, x14, ror #61
-	WORD $0xcad11c4e	// eor x14, x2, x17, ror #7
-	WORD $0x8af02851	// bic x17, x2, x16, ror #10
-	WORD $0xcad0fbc2	// eor x2, x30, x16, ror #62
-	WORD $0xcacfea2f	// eor x15, x17, x15, ror #58
+	WORD $0xcac01c4e	// eor x14, x2, x0, ror #7
+	WORD $0x8af02840	// bic x0, x2, x16, ror #10
+	WORD $0xcad0fa22	// eor x2, x17, x16, ror #62
+	WORD $0xcacfe80f	// eor x15, x0, x15, ror #58
+	WORD $0xf94003c0	// ldr x0, [x30, #0]
 	WORD $0x4e083f90	// umov x16, v28.d[0]
 	WORD $0xf9405210	// ldr x16, [x16, #160]
 	WORD $0xca100000	// eor x0, x0, x16
@@ -13110,26 +13238,27 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0xcac72231	// eor x17, x17, x7, ror #8
 	WORD $0xcada1231	// eor x17, x17, x26, ror #4
 	WORD $0xcace8631	// eor x17, x17, x14, ror #33
-	WORD $0xcaca3f7e	// eor x30, x27, x10, ror #15
-	WORD $0xcac1c3de	// eor x30, x30, x1, ror #48
-	WORD $0xcad4e3de	// eor x30, x30, x20, ror #56
-	WORD $0xcac833de	// eor x30, x30, x8, ror #12
-	WORD $0x4e080d83	// dup v3.2d, x12
+	WORD $0xf90003c5	// str x5, [x30, #0]
+	WORD $0xcaca3f65	// eor x5, x27, x10, ror #15
+	WORD $0xcac1c0a5	// eor x5, x5, x1, ror #48
+	WORD $0xcad4e0a5	// eor x5, x5, x20, ror #56
+	WORD $0xcac830a5	// eor x5, x5, x8, ror #12
+	WORD $0xf90007cc	// str x12, [x30, #8]
 	WORD $0xcad990cc	// eor x12, x6, x25, ror #36
 	WORD $0xcacd858c	// eor x12, x12, x13, ror #33
 	WORD $0xcac4218c	// eor x12, x12, x4, ror #8
 	WORD $0xcacf858c	// eor x12, x12, x15, ror #33
-	WORD $0x4e080ec4	// dup v4.2d, x22
+	WORD $0xf9000bd6	// str x22, [x30, #16]
 	WORD $0xcac93eb6	// eor x22, x21, x9, ror #15
 	WORD $0xcad7c2d6	// eor x22, x22, x23, ror #48
 	WORD $0xcacb2ad6	// eor x22, x22, x11, ror #10
 	WORD $0xcac23ad6	// eor x22, x22, x2, ror #14
-	WORD $0x4e080f05	// dup v5.2d, x24
+	WORD $0xf9000fd8	// str x24, [x30, #24]
 	WORD $0xcad03ad8	// eor x24, x22, x16, ror #14
 	WORD $0xcacc4610	// eor x16, x16, x12, ror #17
 	WORD $0xcad1fd8c	// eor x12, x12, x17, ror #63
-	WORD $0xcade7a31	// eor x17, x17, x30, ror #30
-	WORD $0xcad6ffde	// eor x30, x30, x22, ror #63
+	WORD $0xcac57a31	// eor x17, x17, x5, ror #30
+	WORD $0xcad6fca5	// eor x5, x5, x22, ror #63
 	WORD $0xcad87c00	// eor x0, x0, x24, ror #31
 	WORD $0xcad8ee73	// eor x19, x19, x24, ror #59
 	WORD $0xcad85ce7	// eor x7, x7, x24, ror #23
@@ -13140,11 +13269,11 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0xcad07c21	// eor x1, x1, x16, ror #31
 	WORD $0xcad05e94	// eor x20, x20, x16, ror #23
 	WORD $0xcad00d08	// eor x8, x8, x16, ror #3
-	WORD $0xcade7cc6	// eor x6, x6, x30, ror #31
-	WORD $0xcadeef39	// eor x25, x25, x30, ror #59
-	WORD $0xcadef9ad	// eor x13, x13, x30, ror #62
-	WORD $0xcade5c84	// eor x4, x4, x30, ror #23
-	WORD $0xcadef9ef	// eor x15, x15, x30, ror #62
+	WORD $0xcac57cc6	// eor x6, x6, x5, ror #31
+	WORD $0xcac5ef39	// eor x25, x25, x5, ror #59
+	WORD $0xcac5f9ad	// eor x13, x13, x5, ror #62
+	WORD $0xcac55c84	// eor x4, x4, x5, ror #23
+	WORD $0xcac5f9ef	// eor x15, x15, x5, ror #62
 	WORD $0xcacc86b5	// eor x21, x21, x12, ror #33
 	WORD $0xcacc4929	// eor x9, x9, x12, ror #18
 	WORD $0xcaccc6f7	// eor x23, x23, x12, ror #49
@@ -13161,7 +13290,8 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x8af62830	// bic x16, x1, x22, ror #10
 	WORD $0xcad816c1	// eor x1, x22, x24, ror #5
 	WORD $0xcad09000	// eor x0, x0, x16, ror #36
-	WORD $0xca1100b6	// eor x22, x5, x17
+	WORD $0xf94003d6	// ldr x22, [x30, #0]
+	WORD $0xca1102d6	// eor x22, x22, x17
 	WORD $0x8ae828d8	// bic x24, x6, x8, ror #10
 	WORD $0x8ae62930	// bic x16, x9, x6, ror #10
 	WORD $0x8ae954e5	// bic x5, x7, x9, ror #21
@@ -13172,7 +13302,7 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x8af69510	// bic x16, x8, x22, ror #37
 	WORD $0xcad6bf08	// eor x8, x24, x22, ror #47
 	WORD $0xcac75e07	// eor x7, x16, x7, ror #23
-	WORD $0x4e083c76	// umov x22, v3.d[0]
+	WORD $0xf94007d6	// ldr x22, [x30, #8]
 	WORD $0xcad14ad6	// eor x22, x22, x17, ror #18
 	WORD $0x8aea81b8	// bic x24, x13, x10, ror #32
 	WORD $0x8aed9d70	// bic x16, x11, x13, ror #39
@@ -13184,30 +13314,34 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x8af61550	// bic x16, x10, x22, ror #5
 	WORD $0xcad6970a	// eor x10, x24, x22, ror #37
 	WORD $0xcad065ce	// eor x14, x14, x16, ror #25
-	WORD $0x4e083c98	// umov x24, v4.d[0]
+	WORD $0xf90003c0	// str x0, [x30, #0]
+	WORD $0xf9400bd8	// ldr x24, [x30, #16]
 	WORD $0xcad17f18	// eor x24, x24, x17, ror #31
 	WORD $0x8af47df0	// bic x16, x15, x20, ror #31
-	WORD $0x8aef96be	// bic x30, x21, x15, ror #37
+	WORD $0x8aef96a0	// bic x0, x21, x15, ror #37
 	WORD $0x8af51276	// bic x22, x19, x21, ror #4
 	WORD $0xcad65df6	// eor x22, x15, x22, ror #23
 	WORD $0x8af3a70f	// bic x15, x24, x19, ror #41
 	WORD $0xcacf4eaf	// eor x15, x21, x15, ror #19
-	WORD $0xcadef295	// eor x21, x20, x30, ror #60
-	WORD $0x8af83e9e	// bic x30, x20, x24, ror #15
+	WORD $0xcac0f295	// eor x21, x20, x0, ror #60
+	WORD $0x8af83e80	// bic x0, x20, x24, ror #15
 	WORD $0xcad04b14	// eor x20, x24, x16, ror #18
-	WORD $0xcade2273	// eor x19, x19, x30, ror #8
-	WORD $0x4e083cb0	// umov x16, v5.d[0]
+	WORD $0xcac02273	// eor x19, x19, x0, ror #8
+	WORD $0xf94003c0	// ldr x0, [x30, #0]
+	WORD $0xf90003c0	// str x0, [x30, #0]
+	WORD $0xf9400fd0	// ldr x16, [x30, #24]
 	WORD $0xcad14e10	// eor x16, x16, x17, ror #19
-	WORD $0x8afbd33e	// bic x30, x25, x27, ror #52
-	WORD $0x8af916f1	// bic x17, x23, x25, ror #5
+	WORD $0x8afbd331	// bic x17, x25, x27, ror #52
+	WORD $0x8af916e0	// bic x0, x23, x25, ror #5
 	WORD $0x8af73758	// bic x24, x26, x23, ror #13
 	WORD $0xcad8bb38	// eor x24, x25, x24, ror #46
 	WORD $0x8afac219	// bic x25, x16, x26, ror #48
 	WORD $0xcad7f739	// eor x25, x25, x23, ror #61
-	WORD $0xcad11f77	// eor x23, x27, x17, ror #7
-	WORD $0x8af02b71	// bic x17, x27, x16, ror #10
-	WORD $0xcad0fbdb	// eor x27, x30, x16, ror #62
-	WORD $0xcadaea3a	// eor x26, x17, x26, ror #58
+	WORD $0xcac01f77	// eor x23, x27, x0, ror #7
+	WORD $0x8af02b60	// bic x0, x27, x16, ror #10
+	WORD $0xcad0fa3b	// eor x27, x17, x16, ror #62
+	WORD $0xcadae81a	// eor x26, x0, x26, ror #58
+	WORD $0xf94003c0	// ldr x0, [x30, #0]
 	WORD $0x4e083f90	// umov x16, v28.d[0]
 	WORD $0xf9405610	// ldr x16, [x16, #168]
 	WORD $0xca100000	// eor x0, x0, x16
@@ -13219,26 +13353,27 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0xcaca2231	// eor x17, x17, x10, ror #8
 	WORD $0xcacf1231	// eor x17, x17, x15, ror #4
 	WORD $0xcad78631	// eor x17, x17, x23, ror #33
-	WORD $0xcac73c5e	// eor x30, x2, x7, ror #15
-	WORD $0xcaccc3de	// eor x30, x30, x12, ror #48
-	WORD $0xcad4e3de	// eor x30, x30, x20, ror #56
-	WORD $0xcad933de	// eor x30, x30, x25, ror #12
-	WORD $0x4e080c23	// dup v3.2d, x1
+	WORD $0xf90003d3	// str x19, [x30, #0]
+	WORD $0xcac73c53	// eor x19, x2, x7, ror #15
+	WORD $0xcaccc273	// eor x19, x19, x12, ror #48
+	WORD $0xcad4e273	// eor x19, x19, x20, ror #56
+	WORD $0xcad93273	// eor x19, x19, x25, ror #12
+	WORD $0xf90007c1	// str x1, [x30, #8]
 	WORD $0xcac89061	// eor x1, x3, x8, ror #36
 	WORD $0xcacd8421	// eor x1, x1, x13, ror #33
 	WORD $0xcad52021	// eor x1, x1, x21, ror #8
 	WORD $0xcada8421	// eor x1, x1, x26, ror #33
-	WORD $0x4e080d64	// dup v4.2d, x11
+	WORD $0xf9000bcb	// str x11, [x30, #16]
 	WORD $0xcac93c8b	// eor x11, x4, x9, ror #15
 	WORD $0xcacec16b	// eor x11, x11, x14, ror #48
 	WORD $0xcad6296b	// eor x11, x11, x22, ror #10
 	WORD $0xcadb396b	// eor x11, x11, x27, ror #14
-	WORD $0x4e080f05	// dup v5.2d, x24
+	WORD $0xf9000fd8	// str x24, [x30, #24]
 	WORD $0xcad03978	// eor x24, x11, x16, ror #14
 	WORD $0xcac14610	// eor x16, x16, x1, ror #17
 	WORD $0xcad1fc21	// eor x1, x1, x17, ror #63
-	WORD $0xcade7a31	// eor x17, x17, x30, ror #30
-	WORD $0xcacbffde	// eor x30, x30, x11, ror #63
+	WORD $0xcad37a31	// eor x17, x17, x19, ror #30
+	WORD $0xcacbfe73	// eor x19, x19, x11, ror #63
 	WORD $0xcad87c00	// eor x0, x0, x24, ror #31
 	WORD $0xcad8eca5	// eor x5, x5, x24, ror #59
 	WORD $0xcad85d4a	// eor x10, x10, x24, ror #23
@@ -13249,11 +13384,11 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0xcad07d8c	// eor x12, x12, x16, ror #31
 	WORD $0xcad05e94	// eor x20, x20, x16, ror #23
 	WORD $0xcad00f39	// eor x25, x25, x16, ror #3
-	WORD $0xcade7c63	// eor x3, x3, x30, ror #31
-	WORD $0xcadeed08	// eor x8, x8, x30, ror #59
-	WORD $0xcadef9ad	// eor x13, x13, x30, ror #62
-	WORD $0xcade5eb5	// eor x21, x21, x30, ror #23
-	WORD $0xcadefb5a	// eor x26, x26, x30, ror #62
+	WORD $0xcad37c63	// eor x3, x3, x19, ror #31
+	WORD $0xcad3ed08	// eor x8, x8, x19, ror #59
+	WORD $0xcad3f9ad	// eor x13, x13, x19, ror #62
+	WORD $0xcad35eb5	// eor x21, x21, x19, ror #23
+	WORD $0xcad3fb5a	// eor x26, x26, x19, ror #62
 	WORD $0xcac18484	// eor x4, x4, x1, ror #33
 	WORD $0xcac14929	// eor x9, x9, x1, ror #18
 	WORD $0xcac1c5ce	// eor x14, x14, x1, ror #49
@@ -13270,7 +13405,8 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x8aeb2990	// bic x16, x12, x11, ror #10
 	WORD $0xcad8156c	// eor x12, x11, x24, ror #5
 	WORD $0xcad09000	// eor x0, x0, x16, ror #36
-	WORD $0xca11026b	// eor x11, x19, x17
+	WORD $0xf94003cb	// ldr x11, [x30, #0]
+	WORD $0xca11016b	// eor x11, x11, x17
 	WORD $0x8af92878	// bic x24, x3, x25, ror #10
 	WORD $0x8ae32930	// bic x16, x9, x3, ror #10
 	WORD $0x8ae95553	// bic x19, x10, x9, ror #21
@@ -13281,7 +13417,7 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x8aeb9730	// bic x16, x25, x11, ror #37
 	WORD $0xcacbbf19	// eor x25, x24, x11, ror #47
 	WORD $0xcaca5e0a	// eor x10, x16, x10, ror #23
-	WORD $0x4e083c6b	// umov x11, v3.d[0]
+	WORD $0xf94007cb	// ldr x11, [x30, #8]
 	WORD $0xcad1496b	// eor x11, x11, x17, ror #18
 	WORD $0x8ae781b8	// bic x24, x13, x7, ror #32
 	WORD $0x8aed9ed0	// bic x16, x22, x13, ror #39
@@ -13293,30 +13429,34 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x8aeb14f0	// bic x16, x7, x11, ror #5
 	WORD $0xcacb9707	// eor x7, x24, x11, ror #37
 	WORD $0xcad066f7	// eor x23, x23, x16, ror #25
-	WORD $0x4e083c98	// umov x24, v4.d[0]
+	WORD $0xf90003c0	// str x0, [x30, #0]
+	WORD $0xf9400bd8	// ldr x24, [x30, #16]
 	WORD $0xcad17f18	// eor x24, x24, x17, ror #31
 	WORD $0x8af47f50	// bic x16, x26, x20, ror #31
-	WORD $0x8afa949e	// bic x30, x4, x26, ror #37
+	WORD $0x8afa9480	// bic x0, x4, x26, ror #37
 	WORD $0x8ae410ab	// bic x11, x5, x4, ror #4
 	WORD $0xcacb5f4b	// eor x11, x26, x11, ror #23
 	WORD $0x8ae5a71a	// bic x26, x24, x5, ror #41
 	WORD $0xcada4c9a	// eor x26, x4, x26, ror #19
-	WORD $0xcadef284	// eor x4, x20, x30, ror #60
-	WORD $0x8af83e9e	// bic x30, x20, x24, ror #15
+	WORD $0xcac0f284	// eor x4, x20, x0, ror #60
+	WORD $0x8af83e80	// bic x0, x20, x24, ror #15
 	WORD $0xcad04b14	// eor x20, x24, x16, ror #18
-	WORD $0xcade20a5	// eor x5, x5, x30, ror #8
-	WORD $0x4e083cb0	// umov x16, v5.d[0]
+	WORD $0xcac020a5	// eor x5, x5, x0, ror #8
+	WORD $0xf94003c0	// ldr x0, [x30, #0]
+	WORD $0xf90003c0	// str x0, [x30, #0]
+	WORD $0xf9400fd0	// ldr x16, [x30, #24]
 	WORD $0xcad14e10	// eor x16, x16, x17, ror #19
-	WORD $0x8ae2d11e	// bic x30, x8, x2, ror #52
-	WORD $0x8ae815d1	// bic x17, x14, x8, ror #5
+	WORD $0x8ae2d111	// bic x17, x8, x2, ror #52
+	WORD $0x8ae815c0	// bic x0, x14, x8, ror #5
 	WORD $0x8aee35f8	// bic x24, x15, x14, ror #13
 	WORD $0xcad8b918	// eor x24, x8, x24, ror #46
 	WORD $0x8aefc208	// bic x8, x16, x15, ror #48
 	WORD $0xcacef508	// eor x8, x8, x14, ror #61
-	WORD $0xcad11c4e	// eor x14, x2, x17, ror #7
-	WORD $0x8af02851	// bic x17, x2, x16, ror #10
-	WORD $0xcad0fbc2	// eor x2, x30, x16, ror #62
-	WORD $0xcacfea2f	// eor x15, x17, x15, ror #58
+	WORD $0xcac01c4e	// eor x14, x2, x0, ror #7
+	WORD $0x8af02840	// bic x0, x2, x16, ror #10
+	WORD $0xcad0fa22	// eor x2, x17, x16, ror #62
+	WORD $0xcacfe80f	// eor x15, x0, x15, ror #58
+	WORD $0xf94003c0	// ldr x0, [x30, #0]
 	WORD $0x4e083f90	// umov x16, v28.d[0]
 	WORD $0xf9405a10	// ldr x16, [x16, #176]
 	WORD $0xca100000	// eor x0, x0, x16
@@ -13328,26 +13468,27 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0xcac72231	// eor x17, x17, x7, ror #8
 	WORD $0xcada1231	// eor x17, x17, x26, ror #4
 	WORD $0xcace8631	// eor x17, x17, x14, ror #33
-	WORD $0xcaca3f7e	// eor x30, x27, x10, ror #15
-	WORD $0xcac1c3de	// eor x30, x30, x1, ror #48
-	WORD $0xcad4e3de	// eor x30, x30, x20, ror #56
-	WORD $0xcac833de	// eor x30, x30, x8, ror #12
-	WORD $0x4e080d83	// dup v3.2d, x12
+	WORD $0xf90003c5	// str x5, [x30, #0]
+	WORD $0xcaca3f65	// eor x5, x27, x10, ror #15
+	WORD $0xcac1c0a5	// eor x5, x5, x1, ror #48
+	WORD $0xcad4e0a5	// eor x5, x5, x20, ror #56
+	WORD $0xcac830a5	// eor x5, x5, x8, ror #12
+	WORD $0xf90007cc	// str x12, [x30, #8]
 	WORD $0xcad990cc	// eor x12, x6, x25, ror #36
 	WORD $0xcacd858c	// eor x12, x12, x13, ror #33
 	WORD $0xcac4218c	// eor x12, x12, x4, ror #8
 	WORD $0xcacf858c	// eor x12, x12, x15, ror #33
-	WORD $0x4e080ec4	// dup v4.2d, x22
+	WORD $0xf9000bd6	// str x22, [x30, #16]
 	WORD $0xcac93eb6	// eor x22, x21, x9, ror #15
 	WORD $0xcad7c2d6	// eor x22, x22, x23, ror #48
 	WORD $0xcacb2ad6	// eor x22, x22, x11, ror #10
 	WORD $0xcac23ad6	// eor x22, x22, x2, ror #14
-	WORD $0x4e080f05	// dup v5.2d, x24
+	WORD $0xf9000fd8	// str x24, [x30, #24]
 	WORD $0xcad03ad8	// eor x24, x22, x16, ror #14
 	WORD $0xcacc4610	// eor x16, x16, x12, ror #17
 	WORD $0xcad1fd8c	// eor x12, x12, x17, ror #63
-	WORD $0xcade7a31	// eor x17, x17, x30, ror #30
-	WORD $0xcad6ffde	// eor x30, x30, x22, ror #63
+	WORD $0xcac57a31	// eor x17, x17, x5, ror #30
+	WORD $0xcad6fca5	// eor x5, x5, x22, ror #63
 	WORD $0xcad87c00	// eor x0, x0, x24, ror #31
 	WORD $0xcad8ee73	// eor x19, x19, x24, ror #59
 	WORD $0xcad85ce7	// eor x7, x7, x24, ror #23
@@ -13358,11 +13499,11 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0xcad07c21	// eor x1, x1, x16, ror #31
 	WORD $0xcad05e94	// eor x20, x20, x16, ror #23
 	WORD $0xcad00d08	// eor x8, x8, x16, ror #3
-	WORD $0xcade7cc6	// eor x6, x6, x30, ror #31
-	WORD $0xcadeef39	// eor x25, x25, x30, ror #59
-	WORD $0xcadef9ad	// eor x13, x13, x30, ror #62
-	WORD $0xcade5c84	// eor x4, x4, x30, ror #23
-	WORD $0xcadef9ef	// eor x15, x15, x30, ror #62
+	WORD $0xcac57cc6	// eor x6, x6, x5, ror #31
+	WORD $0xcac5ef39	// eor x25, x25, x5, ror #59
+	WORD $0xcac5f9ad	// eor x13, x13, x5, ror #62
+	WORD $0xcac55c84	// eor x4, x4, x5, ror #23
+	WORD $0xcac5f9ef	// eor x15, x15, x5, ror #62
 	WORD $0xcacc86b5	// eor x21, x21, x12, ror #33
 	WORD $0xcacc4929	// eor x9, x9, x12, ror #18
 	WORD $0xcaccc6f7	// eor x23, x23, x12, ror #49
@@ -13379,7 +13520,8 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x8af62830	// bic x16, x1, x22, ror #10
 	WORD $0xcad816c1	// eor x1, x22, x24, ror #5
 	WORD $0xcad09000	// eor x0, x0, x16, ror #36
-	WORD $0xca1100b6	// eor x22, x5, x17
+	WORD $0xf94003d6	// ldr x22, [x30, #0]
+	WORD $0xca1102d6	// eor x22, x22, x17
 	WORD $0x8ae828d8	// bic x24, x6, x8, ror #10
 	WORD $0x8ae62930	// bic x16, x9, x6, ror #10
 	WORD $0x8ae954e5	// bic x5, x7, x9, ror #21
@@ -13390,7 +13532,7 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x8af69510	// bic x16, x8, x22, ror #37
 	WORD $0xcad6bf08	// eor x8, x24, x22, ror #47
 	WORD $0xcac75e07	// eor x7, x16, x7, ror #23
-	WORD $0x4e083c76	// umov x22, v3.d[0]
+	WORD $0xf94007d6	// ldr x22, [x30, #8]
 	WORD $0xcad14ad6	// eor x22, x22, x17, ror #18
 	WORD $0x8aea81b8	// bic x24, x13, x10, ror #32
 	WORD $0x8aed9d70	// bic x16, x11, x13, ror #39
@@ -13402,30 +13544,34 @@ TEXT vg_keccak_f1600_lanes<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x8af61550	// bic x16, x10, x22, ror #5
 	WORD $0xcad6970a	// eor x10, x24, x22, ror #37
 	WORD $0xcad065ce	// eor x14, x14, x16, ror #25
-	WORD $0x4e083c98	// umov x24, v4.d[0]
+	WORD $0xf90003c0	// str x0, [x30, #0]
+	WORD $0xf9400bd8	// ldr x24, [x30, #16]
 	WORD $0xcad17f18	// eor x24, x24, x17, ror #31
 	WORD $0x8af47df0	// bic x16, x15, x20, ror #31
-	WORD $0x8aef96be	// bic x30, x21, x15, ror #37
+	WORD $0x8aef96a0	// bic x0, x21, x15, ror #37
 	WORD $0x8af51276	// bic x22, x19, x21, ror #4
 	WORD $0xcad65df6	// eor x22, x15, x22, ror #23
 	WORD $0x8af3a70f	// bic x15, x24, x19, ror #41
 	WORD $0xcacf4eaf	// eor x15, x21, x15, ror #19
-	WORD $0xcadef295	// eor x21, x20, x30, ror #60
-	WORD $0x8af83e9e	// bic x30, x20, x24, ror #15
+	WORD $0xcac0f295	// eor x21, x20, x0, ror #60
+	WORD $0x8af83e80	// bic x0, x20, x24, ror #15
 	WORD $0xcad04b14	// eor x20, x24, x16, ror #18
-	WORD $0xcade2273	// eor x19, x19, x30, ror #8
-	WORD $0x4e083cb0	// umov x16, v5.d[0]
+	WORD $0xcac02273	// eor x19, x19, x0, ror #8
+	WORD $0xf94003c0	// ldr x0, [x30, #0]
+	WORD $0xf90003c0	// str x0, [x30, #0]
+	WORD $0xf9400fd0	// ldr x16, [x30, #24]
 	WORD $0xcad14e10	// eor x16, x16, x17, ror #19
-	WORD $0x8afbd33e	// bic x30, x25, x27, ror #52
-	WORD $0x8af916f1	// bic x17, x23, x25, ror #5
+	WORD $0x8afbd331	// bic x17, x25, x27, ror #52
+	WORD $0x8af916e0	// bic x0, x23, x25, ror #5
 	WORD $0x8af73758	// bic x24, x26, x23, ror #13
 	WORD $0xcad8bb38	// eor x24, x25, x24, ror #46
 	WORD $0x8afac219	// bic x25, x16, x26, ror #48
 	WORD $0xcad7f739	// eor x25, x25, x23, ror #61
-	WORD $0xcad11f77	// eor x23, x27, x17, ror #7
-	WORD $0x8af02b71	// bic x17, x27, x16, ror #10
-	WORD $0xcad0fbdb	// eor x27, x30, x16, ror #62
-	WORD $0xcadaea3a	// eor x26, x17, x26, ror #58
+	WORD $0xcac01f77	// eor x23, x27, x0, ror #7
+	WORD $0x8af02b60	// bic x0, x27, x16, ror #10
+	WORD $0xcad0fa3b	// eor x27, x17, x16, ror #62
+	WORD $0xcadae81a	// eor x26, x0, x26, ror #58
+	WORD $0xf94003c0	// ldr x0, [x30, #0]
 	WORD $0x4e083f90	// umov x16, v28.d[0]
 	WORD $0xf9405e10	// ldr x16, [x16, #184]
 	WORD $0xca100000	// eor x0, x0, x16
@@ -27151,6 +27297,7 @@ TEXT vg_keccak_f1600_x3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x4e080f78	// dup v24.2d, x27
 	WORD $0x4e080fd9	// dup v25.2d, x30
 	WORD $0x4e080c1d	// dup v29.2d, x0
+	WORD $0x4e080c5e	// dup v30.2d, x2
 	WORD $0x4e080c3f	// dup v31.2d, x1
 	WORD $0x4e083fb0	// umov x16, v29.d[0]
 	WORD $0xf9400200	// ldr x0, [x16, #0]
@@ -27467,6 +27614,7 @@ TEXT vg_keccak_f1600_x2<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x4e080f78	// dup v24.2d, x27
 	WORD $0x4e080fd9	// dup v25.2d, x30
 	WORD $0x4e080c1d	// dup v29.2d, x0
+	WORD $0x4e080c3e	// dup v30.2d, x1
 	WORD $0x4e083fb0	// umov x16, v29.d[0]
 	WORD $0xf9400200	// ldr x0, [x16, #0]
 	WORD $0xf9400a01	// ldr x1, [x16, #16]
