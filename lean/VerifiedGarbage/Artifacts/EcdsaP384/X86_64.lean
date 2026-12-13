@@ -111,7 +111,7 @@ def artifacts : List (Artifact X86_64.target) :=
         verified := Proof.Ecdsa.Rfc6979.X86_64.p384TaN_scrubbed hasLaw.law hasLaw.prime hasLaw.inv variants hv Proof.HmacTable.X86_64.variants_up
         spSafe := Proof.Ecdsa.Rfc6979.X86_64.p384TaN_spSafe hasLaw.law hasLaw.prime hasLaw.inv variants }]
   else []) ++
-  if hv : OK variants ∧ "VG_P384_HCOMB64" ∉ names variants ∧ "VG_P384_HCOMB4T" ∉ names variants then [
+  if hv : OK variants ∧ "VG_P384_HCOMB64" ∉ names variants then [
     Spec.Ecdsa.Rfc6979.Curves.p384SignApi.artifact X86_64.target
       { tables := [("hmac", tables variants)]
         code := Impl.Ecdsa.Rfc6979.X86_64.Fn.sign (Proof.Ecdsa.Rfc6979.X86_64.cfgT (Proof.Ecdsa.Rfc6979.X86_64.p384 hasLaw.law hasLaw.prime hasLaw.inv) Spec.Ecdsa.Rfc6979.Curves.p384.tries variants)

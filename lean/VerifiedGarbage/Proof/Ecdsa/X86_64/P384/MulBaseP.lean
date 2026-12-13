@@ -22,10 +22,10 @@ import VerifiedGarbage.Proof.Framework.PowLit
 /-!
 # `vg_p384_mul_base` by the comb of products in pairs on x86-64
 
-`Cfg.mulBaseH p384hP` (`Impl/Ecdsa/X86_64.lean`) for the baseline's P-384 (`p384b`): `k + c₀` into `DX`
+`Cfg.mulBaseH p384h4` (`Impl/Ecdsa/X86_64.lean`) for the baseline's P-384 (`p384s`): `k + c₀` into `DX`
 (`n + 1` words), the planes of its low 384 bits (`bitsPl_ok`), then the comb with its products in pairs on
-the table by columns at `VG_P384_HCOMB4T` (`Pairs.combP_ok`), whose scalars all give `[k]G` (`p384hP.fix` is
-empty): `mulBodyOk_p384b`, what `MulBaseOkI` asks of the configuration's body.
+the table by columns at `VG_P384_HCOMB64` (`Pairs.combP_ok`), whose scalars all give `[k]G` (`p384h4.fix` is
+empty): `mulBodyOk_p384s`, what `MulBaseOkI` asks of the configuration's body.
 -/
 
 @[expose] public section
@@ -38,19 +38,19 @@ open VG.Proof.Ecdsa.X86_64
 open VG.Proof.P384.X86_64.Pairs (PK CFix CPost combP_ok CW cWr PCtx cSl)
 open VG.Proof.X25519.X86_64 (Keeps Keeps.trans Keeps.mono)
 
-/-- The pairs comb's slots in `p384b`'s working space. -/
-private theorem pk_p384b : PK (p384b.combCfgHJ p384hP) (p384b.sl ONE) :=
+/-- The pairs comb's slots in `p384s`'s working space. -/
+private theorem pk_p384s : PK (p384s.combCfgHJ p384h4) (p384s.sl ONE) :=
   ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 private theorem p384_eq : Spec.P384.curve.p = VG.Proof.P384.X86_64.Pairs.p384 := by
   rw [show Spec.P384.curve.p = 39402006196394479212279040100143613805079739270465446667948293404245721771496870329047266088258938001861606973112319 by decide +kernel]
 
-private theorem scal_p384b (o a b : Nat) :
-    scalCode (.block (opCode (p384b.combCfgHJ p384hP).M (.add o a b))) = true ∧
-      scalCode (.block (opCode (p384b.combCfgHJ p384hP).M (.sub o a b))) = true := by
-  have e1 : (p384b.combCfgHJ p384hP).M.n = 6 := rfl
-  have e2 : (p384b.combCfgHJ p384hP).M.adx = false := rfl
-  generalize (p384b.combCfgHJ p384hP).M = M at e1 e2 ⊢
+private theorem scal_p384s (o a b : Nat) :
+    scalCode (.block (opCode (p384s.combCfgHJ p384h4).M (.add o a b))) = true ∧
+      scalCode (.block (opCode (p384s.combCfgHJ p384h4).M (.sub o a b))) = true := by
+  have e1 : (p384s.combCfgHJ p384h4).M.n = 6 := rfl
+  have e2 : (p384s.combCfgHJ p384h4).M.adx = false := rfl
+  generalize (p384s.combCfgHJ p384h4).M = M at e1 e2 ⊢
   constructor
   · cases hs : M.sparse <;>
     simp [scalCode, opCode, VG.Impl.Mont.X86_64.add, addR, csub, csubS, csubM, selects, loads, chain, stores, low,
@@ -62,11 +62,11 @@ private theorem scal_p384b (o a b : Nat) :
 private theorem cSl_list {x : Nat} (h : cSl x) :
     x ∈ [736, 784, 832, 1408, 1024, 1072, 1120, 1168, 1216, 1264, 1312, 1360, 1504, 256, 208] := h
 
-private theorem pctx_p384b : PCtx (p384b.combCfgHJ p384hP).M size cSl where
+private theorem pctx_p384s : PCtx (p384s.combCfgHJ p384h4).M size cSl where
   lay := by
-    have e1 : (p384b.combCfgHJ p384hP).M.n = 6 := rfl
-    have e2 : (p384b.combCfgHJ p384hP).M.mo = 64 := rfl
-    have e3 : (p384b.combCfgHJ p384hP).M.tmp = 4048 := rfl
+    have e1 : (p384s.combCfgHJ p384h4).M.n = 6 := rfl
+    have e2 : (p384s.combCfgHJ p384h4).M.mo = 64 := rfl
+    have e3 : (p384s.combCfgHJ p384h4).M.tmp = 4048 := rfl
     have hs : size = 8192 := rfl
     refine ⟨fun x hx => ?_, fun x y hx hy hne => ?_, fun x hx => ?_, fun x hx => ?_⟩ <;> rw [e1] <;>
       [rw [hs]; skip; rw [e2]; rw [e3]]
@@ -94,12 +94,12 @@ private theorem pctx_p384b : PCtx (p384b.combCfgHJ p384hP).M size cSl where
     rcases hx' with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> omega
   sz := by show 4096 ≤ 8192; decide
   sz' := by show 8192 ≤ 2 ^ 31; decide
-  scal := scal_p384b
+  scal := scal_p384s
 
 /-- What the comb of products in pairs needs of a configuration and its signed comb: P-384's, on the table by
 columns at `t`, with no scalars to fix. -/
-structure PairsFacts (c : Cfg) (h : HCombData) (t : String) : Prop where
-  cols : h.cols = some t
+structure PairsFacts (c : Cfg) (h : HCombData) : Prop where
+  cols : h.cols = true
   fix : h.fix = []
   n6 : c.n = 6
   w6 : h.d.w = 6
@@ -108,7 +108,7 @@ structure PairsFacts (c : Cfg) (h : HCombData) (t : String) : Prop where
   pk : PK (c.combCfgHJ h) (c.sl ONE)
   ctx : PCtx (c.combCfgHJ h).M size cSl
   hp : c.C.p = VG.Proof.P384.X86_64.Pairs.p384
-  tb : TCombCfg.tblBytes { c.combCfgHJ h with tsym := t } = 3072
+  tb : TCombCfg.tblBytes { c.combCfgHJ h with tsym := h.d.tsym } = 3072
   dblA : h.dblA = false
 
 variable {c : Cfg}
@@ -116,11 +116,11 @@ variable {c : Cfg}
 /-- `vg_<curve>_mul_base`'s body by the comb of products in pairs (`Cfg.mulBaseH` with `h.cols`): `R = [k]G`
 for the scalar `k < n` in `K`, having written only what `[k]G` may write (`gW`). -/
 theorem mulBaseHP_ok (hc : BaseCfgOk c) (hC : Law c.C) {h : HCombData} {P : Point c.C} (hf : HCombJFacts c h P)
-    {t : String} (hq : PairsFacts c h t) {base : Addr} {s : State} (hs : Scr s base size)
+    (hq : PairsFacts c h) {base : Addr} {s : State} (hs : Scr s base size)
     (hmp : wordsVal s.mem base (c.sl MP) c.n = c.C.p) (hz : wordsVal s.mem base (c.sl ZERO) c.n = 0)
-    (hTc : TblMem s (s.syms t) (tcombWordsCols c.n h.d.tbl))
+    (hTc : TblMem s (s.syms h.d.tsym) (tcombWordsCols c.n h.d.tbl))
     (houtc : ∀ i < (tcombWordsCols c.n h.d.tbl).length, ∀ b < 8,
-      size ≤ ofs base (s.syms t + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b)) :
+      size ≤ ofs base (s.syms h.d.tsym + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b)) :
     WP isa (c.mulBaseH h).inline s fun s' => KeepRegs (powClob c.n) s s' ∧ Unch base (gW c) s.mem s'.mem ∧
       ModOkW c.MP' size c.C.p s'.mem base ∧
       (∀ x ∈ [c.sl RX, c.sl RY, c.sl RZ], wordsVal s'.mem base x c.n < c.C.p) ∧
@@ -148,7 +148,7 @@ theorem mulBaseHP_ok (hc : BaseCfgOk c) (hC : Law c.C) {h : HCombData} {P : Poin
   rw [hq.cols, hq.fix]
   show WP isa (.seq (.block (WinCfg.addConst c.n (c.sl K) (c.sl DX) (c.hcombC0 h.d h.s)))
     (.seq (bitsPl h.s (c.hcombN h.d h.s) (c.sl DX) (bitsAt c.n 0))
-    (.seq (Impl.P384.X86_64.Pairs.combP (c.combCfgHJ h) t (c.sl ONE)).inline (.block ([] : List Instr))))) s _
+    (.seq (Impl.P384.X86_64.Pairs.combP (c.combCfgHJ h) h.d.tsym (c.sl ONE)).inline (.block ([] : List Instr))))) s _
   -- `k + c₀` into `DX`.
   refine WP.seq (WP.mono_syms (addConst_ok hs (n := c.n) (src := c.sl K) (dst := c.sl DX)
     (c := c.hcombC0 h.d h.s) h0 hKle (by omega_arith) (Or.inr (by omega_arith)) (by omega_arith)
@@ -192,7 +192,7 @@ theorem mulBaseHP_ok (hc : BaseCfgOk c) (hC : Law c.C) {h : HCombData} {P : Poin
   obtain eBits : bitsAt c.n 0 = 2224 := by rw [hn6]; rfl
   obtain ⟨B, hB⟩ : ∃ B, B = (k + c.hcombC0 h.d h.s) % 2 ^ c.hcombN h.d h.s := ⟨_, rfl⟩
   obtain eN : c.hcombN h.d h.s = 384 := by rw [eN2, hq.nc, hq.s4, hq.w6]
-  obtain hTM₂ : TblMem s₂ (s.syms t) (tcombWordsCols c.n h.d.tbl) :=
+  obtain hTM₂ : TblMem s₂ (s.syms h.d.tsym) (tcombWordsCols c.n h.d.tbl) :=
     hTc.of_unch (by rw [k₂.rd, k₂.wr, k₁.rd, k₁.wr]) U₂ (fun w hw => by
       rcases List.mem_append.mp hw with hw | hw
       · obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hw
@@ -201,7 +201,7 @@ theorem mulBaseHP_ok (hc : BaseCfgOk c) (hC : Law c.C) {h : HCombData} {P : Poin
       · rw [List.mem_singleton.mp hw]; exact Nat.le_trans (Nat.add_le_add_left (by omega_arith) _) hbl) houtc
   haveI : NeZero c.C.p := ⟨by omega_arith⟩
   obtain hU : UnitMod c.C.p (2 ^ (64 * 6)) := unitMod_pow_two hc.p_odd _
-  obtain hF : CFix (c.combCfgHJ h) t c.C P base size B (s.syms t) h.d.tbl s₂ := by
+  obtain hF : CFix (c.combCfgHJ h) h.d.tsym c.C P base size B (s.syms h.d.tsym) h.d.tbl s₂ := by
     refine ⟨hq.ctx, hq.hp, modP_of hc hmp₂, by rw [eZ, hn6] at hz₂; exact hz₂, fun q hq' => ?_,
       by rw [sy₂, sy₁], by rw [hn6] at hTM₂; exact hTM₂, by rw [hn6] at houtc; exact houtc,
       by have := hf.hamb; rwa [hq.nc, hq.w6, hq.s4] at this, hU, hC, hf.am3 hq.dblA,
@@ -283,18 +283,18 @@ theorem mulBaseHP_ok (hc : BaseCfgOk c) (hC : Law c.C) {h : HCombData} {P : Poin
     exact R'
 
 
-/-- `p384hP`'s facts for the comb of products in pairs. -/
-private theorem pairsFacts_p384b (hnc : p384b.hcombNc p384hP.d p384hP.s = 16) :
-    PairsFacts p384b p384hP "VG_P384_HCOMB4T" :=
-  ⟨rfl, rfl, rfl, rfl, rfl, hnc, pk_p384b, pctx_p384b, p384_eq, rfl, rfl⟩
+/-- `p384h4`'s facts for the comb of products in pairs. -/
+private theorem pairsFacts_p384s (hnc : p384s.hcombNc p384h4.d p384h4.s = 16) :
+    PairsFacts p384s p384h4 :=
+  ⟨rfl, rfl, rfl, rfl, rfl, hnc, pk_p384s, pctx_p384s, p384_eq, rfl, rfl⟩
 
-/-- `vg_p384_mul_base`'s body for the baseline (`p384b`), by the comb of products in pairs on the table by
+/-- `vg_p384_mul_base`'s body for the baseline (`p384s`), by the comb of products in pairs on the table by
 columns (`mulBaseHP_ok`), what `MulBaseOkI` asks of it. -/
-theorem mulBodyOk_p384b (hc : BaseCfgOk p384b) (hC : Law p384b.C) {P : Point p384b.C}
-    (hf : HCombJFacts p384b p384hP P) (hnc : p384b.hcombNc p384hP.d p384hP.s = 16) :
-    MulBodyOk p384b p384hP.d := fun hs hmp hz _ _ htop => by
-  obtain ⟨hTc, houtc⟩ := htop.2 (n := "VG_P384_HCOMB4T") (tbl := p384hP.d.tbl) rfl
-  show WP isa (p384b.mulBaseH p384hP).inline _ _
-  exact mulBaseHP_ok hc hC hf (pairsFacts_p384b hnc) hs hmp hz hTc houtc
+theorem mulBodyOk_p384s (hc : BaseCfgOk p384s) (hC : Law p384s.C) {P : Point p384s.C}
+    (hf : HCombJFacts p384s p384h4 P) (hnc : p384s.hcombNc p384h4.d p384h4.s = 16) :
+    MulBodyOk p384s p384h4.d := fun hs hmp hz hTc houtc _ => by
+  rw [combWords_cols (c := p384s) rfl] at hTc houtc
+  show WP isa (p384s.mulBaseH p384h4).inline _ _
+  exact mulBaseHP_ok hc hC hf (pairsFacts_p384s hnc) hs hmp hz hTc houtc
 
 end VG.Proof.Ecdsa.X86_64.P384

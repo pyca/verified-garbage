@@ -37,8 +37,8 @@ section
 P-384 as the proof's curve (`p384`): scalars of 6 words, the order `n` of
 exactly 384 bits with `2^384 < 2 n`, and `vg_ecdsa_p384_sign`, proven correct
 (given the group law and the comb's tables) and constant time against its
-contract (`coreK` at P-384's sizes, which is `Proof.Ecdsa.X86_64.P384.signX86_64B`,
-its tables `VG_P384_HCOMB64` and, by columns, `VG_P384_HCOMB4T`).
+contract (`coreK` at P-384's sizes, which is `Proof.Ecdsa.X86_64.P384.signX86_64S`,
+its signed comb's table `VG_P384_HCOMB64`).
 -/
 
 @[expose] public section
@@ -62,9 +62,13 @@ theorem coreK_p384 : coreK Impl.Ecdsa.X86_64.p384 = Proof.Ecdsa.X86_64.P384.sign
     false_implies, implies_true, and_true, Proof.Ecdsa.X86_64.P384.signX86_64, Proof.Ecdsa.X86_64.P384.TblHeld]
   rfl
 
-/-- `coreK` of `p384b`, whose `[k]G` is by the comb of products in pairs, is
-`Proof.Ecdsa.X86_64.P384.signX86_64B`. -/
-theorem coreK_p384b : coreK Impl.Ecdsa.X86_64.p384b = Proof.Ecdsa.X86_64.P384.signX86_64B :=
+/-- `coreK` of `p384s`, whose `[k]G` is by the signed comb, is
+`Proof.Ecdsa.X86_64.P384.signX86_64S`. -/
+theorem coreK_p384s : coreK Impl.Ecdsa.X86_64.p384s = Proof.Ecdsa.X86_64.P384.signX86_64S := by
+  simp only [coreK, TblsOk, Proof.Ecdsa.X86_64.P384.p384s_combConsts, Abi.constRegions_cons,
+    Abi.constRegions_nil, Sig.forall_mem_const_single]
+  simp only [Abi.constsHeld, List.cons_append, List.nil_append, List.forall_mem_cons, List.not_mem_nil,
+    false_implies, implies_true, and_true, Proof.Ecdsa.X86_64.P384.signX86_64S, Proof.Ecdsa.X86_64.P384.TblHeldS]
   rfl
 
 /-! ## The curve's blocks -/
@@ -77,11 +81,11 @@ match for each instruction (`Proof/Framework/X86_64/InstrBits.lean`). -/
 theorem p384_bits : Impl.Ecdsa.X86_64.signP384.allInstrs (hasBits (bMx + bSp + bNs)) = true := by
   lit_decide
 
-/-- P-384 with the comb of products in pairs (`p384b`), with the group law `hL`, its prime
+/-- P-384 with the signed comb (`p384s`), with the group law `hL`, its prime
 order `hO` and the inversions' soundness `hI`. -/
 def p384 (hL : Weierstrass.Law Spec.P384.curve) (hO : Weierstrass.PrimeOrder Spec.P384.curve)
     (hI : Weierstrass.X86_64.InvSounds) : RfcCurve where
-  E := Impl.Ecdsa.X86_64.p384b
+  E := Impl.Ecdsa.X86_64.p384s
   inst := Spec.Ecdsa.P384.inst
   curve := rfl
   big := false
@@ -91,8 +95,8 @@ def p384 (hL : Weierstrass.Law Spec.P384.curve) (hO : Weierstrass.PrimeOrder Spe
   sh_eq := Proof.Ecdsa.X86_64.P384.p384_sh
   coreN := "vg_ecdsa_p384_sign_k"
   coreC := Impl.Ecdsa.X86_64.signP384
-  coreX := by rw [coreK_p384b]; exact coreX_of2 (Proof.Ecdsa.X86_64.P384.sign_call_x86 hL hO hI)
-  coreCT := by rw [coreK_p384b]; exact Proof.Ecdsa.X86_64.P384.sign_ct
+  coreX := by rw [coreK_p384s]; exact coreX_of2 (Proof.Ecdsa.X86_64.P384.sign_call_x86 hL hO hI)
+  coreCT := by rw [coreK_p384s]; exact Proof.Ecdsa.X86_64.P384.sign_ct
   coreNs := Code.noRsp_of_bits rfl p384_bits
   coreSp := Code.sp_of_bits rfl p384_bits
   coreMx := Code.noMx_of_bits rfl p384_bits
@@ -158,14 +162,11 @@ def p384x (hL : Weierstrass.Law Spec.P384.curve)
 /-- `vg_ecdsa_p384_sign`, with the tables of `vs`. -/
 theorem p384T_verified (hL : Weierstrass.Law Spec.P384.curve) (hO : Weierstrass.PrimeOrder Spec.P384.curve)
     (hI : Weierstrass.X86_64.InvSounds)
-    (vs : List Proof.Pbkdf2.Md.X86_64.MdHash) (h : OK vs ∧ "VG_P384_HCOMB64" ∉ Proof.HmacTable.X86_64.names vs ∧
-      "VG_P384_HCOMB4T" ∉ Proof.HmacTable.X86_64.names vs) :
+    (vs : List Proof.Pbkdf2.Md.X86_64.MdHash) (h : OK vs ∧ "VG_P384_HCOMB64" ∉ Proof.HmacTable.X86_64.names vs) :
     Verified X86_64.target (signCodeT (p384 hL hO hI) Spec.Ecdsa.Rfc6979.Curves.p384.tries vs)
-      (specK Spec.Ecdsa.Rfc6979.Curves.p384 Impl.Ecdsa.X86_64.p384b.combConsts vs) := by
-  have hsat := sat_two (T := Spec.Ecdsa.Rfc6979.Curves.p384) h.1 Proof.Ecdsa.X86_64.P384.satMemB h.2.1 h.2.2
-    (by decide) (by rw [Proof.Ecdsa.X86_64.P384.p384bW_length]; decide)
-    (by rw [Proof.Ecdsa.X86_64.P384.p384bTW_length]; decide) Proof.Ecdsa.X86_64.P384.satMemB_held
-    Proof.Ecdsa.X86_64.P384.satMemB_heldT (by decide) rfl
+      (specK Spec.Ecdsa.Rfc6979.Curves.p384 Impl.Ecdsa.X86_64.p384s.combConsts vs) := by
+  have hsat := sat_one (T := Spec.Ecdsa.Rfc6979.Curves.p384) h.1 Proof.Ecdsa.X86_64.P384.satMemS h.2
+    (by rw [Proof.Ecdsa.X86_64.P384.p384sW_length]; decide) Proof.Ecdsa.X86_64.P384.satMemS_held (by decide) rfl
   exact signT_verified ⟨rfl, by decide, by decide⟩ rfl h.1 hsat
 
 
@@ -178,17 +179,16 @@ theorem p384_stub (hL : Weierstrass.Law Spec.P384.curve) (hO : Weierstrass.Prime
 /-- `vg_ecdsa_p384_sign`, with the tables of `vs`, as emitted (`Impl.Ecdsa.Rfc6979.X86_64.Fn.sign`), its
 cleanup included, meets its contract in constant time and returns without secret residue. -/
 theorem p384T_scrubbed (hL : Weierstrass.Law Spec.P384.curve) (hO : Weierstrass.PrimeOrder Spec.P384.curve) (hI : Weierstrass.X86_64.InvSounds)
-    (vs : List Proof.Pbkdf2.Md.X86_64.MdHash) (h : OK vs ∧ "VG_P384_HCOMB64" ∉ Proof.HmacTable.X86_64.names vs ∧
-      "VG_P384_HCOMB4T" ∉ Proof.HmacTable.X86_64.names vs)
+    (vs : List Proof.Pbkdf2.Md.X86_64.MdHash) (h : OK vs ∧ "VG_P384_HCOMB64" ∉ Proof.HmacTable.X86_64.names vs)
     (hu : ∀ w ∈ vs, Proof.HmacTable.X86_64.HmacUp w) :
     VerifiedScrubbed X86_64.target (Impl.Ecdsa.Rfc6979.X86_64.Fn.sign (cfgT (p384 hL hO hI) Spec.Ecdsa.Rfc6979.Curves.p384.tries vs))
-      (specK Spec.Ecdsa.Rfc6979.Curves.p384 Impl.Ecdsa.X86_64.p384b.combConsts vs) 32 :=
+      (specK Spec.Ecdsa.Rfc6979.Curves.p384 Impl.Ecdsa.X86_64.p384s.combConsts vs) 32 :=
   sign_scrubbed (api := Spec.Ecdsa.Rfc6979.Curves.p384SignApi)
     { tables := [("hmac", Proof.HmacTable.X86_64.tables vs)]
       code := signCodeT (p384 hL hO hI) Spec.Ecdsa.Rfc6979.Curves.p384.tries vs
       verified := p384T_verified hL hO hI vs h
       spSafe := signCode_sp _ _ _ }
-    (signOut _ Impl.Ecdsa.X86_64.p384b.combConsts _ _) rfl rfl hu (p384_stub hL hO hI)
+    (signOut _ Impl.Ecdsa.X86_64.p384s.combConsts _ _) rfl rfl hu (p384_stub hL hO hI)
 
 theorem p384T_spSafe (hL : Weierstrass.Law Spec.P384.curve) (hO : Weierstrass.PrimeOrder Spec.P384.curve) (hI : Weierstrass.X86_64.InvSounds)
     (vs : List Proof.Pbkdf2.Md.X86_64.MdHash) :

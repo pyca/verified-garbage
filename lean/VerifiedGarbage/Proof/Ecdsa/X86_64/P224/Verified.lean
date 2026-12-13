@@ -325,7 +325,7 @@ theorem p224_mulBase (hL : Law Spec.P224.curve) (hI : InvSounds) : MulBaseOkI p2
     cases hd
     intro _ _ hs hmp hz hTM hout htop
     rw [mulBaseBody_top (st := 1) rfl rfl rfl rfl]
-    obtain ⟨hT, ho⟩ := htop.1 (n := p224HTop.1) (row := p224HTop.2) rfl
+    obtain ⟨hT, ho⟩ := htop (n := p224HTop.1) (row := p224HTop.2) rfl
     exact mulBaseT_ok (c := p224) (d := p224HComb) (st := 2) (top := p224HTop) (p224_ok hI).toBaseCfgOk hL
       (p224_htop hL) p224_hN (p224_fix hL) p224_safe hs hmp hz hTM hout hT ho⟩
 

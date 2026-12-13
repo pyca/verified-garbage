@@ -68,7 +68,7 @@ theorem p256x_mulBase (hL : Law Spec.P256.curve) (hI : InvSounds) : MulBaseOkI p
     cases hd
     intro _ _ hs hmp hz hTM hout htop
     rw [mulBaseBody_top (st := 1) rfl rfl rfl rfl]
-    obtain ⟨hT, ho⟩ := htop.1 (n := p256HTop.1) (row := p256HTop.2) rfl
+    obtain ⟨hT, ho⟩ := htop (n := p256HTop.1) (row := p256HTop.2) rfl
     exact mulBaseT_ok (c := p256x) (d := p256HComb) (st := 2) (top := p256HTop) (p256x_ok hI).toBaseCfgOk hL
       (p256x_htop hL) p256_hN (p256_fix hL) p256_safe hs hmp hz hTM hout hT ho⟩
 
