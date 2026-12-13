@@ -68,13 +68,27 @@ def store (len output : Nat) : Prog isa :=
 def storeV (len output : Nat) : Prog isa :=
   Validate.viaR0 ("vg_dsa_store_" ++ toString len ++ "_" ++ toString output) (store len output)
 
+/-- `loadV` where `shared`, else `load` inline. -/
+def loadC (shared : Bool) (n len dst : Nat) (p : Pointer) : Prog isa :=
+  if shared then loadV n len dst p else load n len dst p
+
+/-- `storeV` where `shared`, else `store` inline. -/
+def storeC (shared : Bool) (len output : Nat) : Prog isa :=
+  if shared then storeV len output else store len output
+
+/-- Whether `power` and `productMod` of a `len`-byte value load and store it by calls: all but
+the 1024-bit p's (`n = 16`), whose verification measured slower with them. -/
+def sharesLoads (len : Nat) : Bool := decide ((len + 7) / 8 ≠ 16)
+
 /-- The modulus, the base and the exponent, then a call of
-`vg_dsa_pow_{n}_{e}` (`Pow.lean`), which sets up their context itself. -/
+`vg_dsa_pow_{n}_{e}` (`Pow.lean`), which sets up their context itself. The loads and store are
+calls but at `n = 16` (`sharesLoads`). -/
 def power (len expLen : Nat) (modulus : Field) (a e : Pointer) (output : Nat) : Prog isa :=
   let n := (len + 7) / 8
-  .seq (loadV n len (modS n) (.input modulus))
-  (.seq (.seq (loadV n len (baseS n) a) (loadV n expLen (expS n) e))
-  (.seq (Pow.call umaal n ((expLen + 3) / 4)) (storeV len output)))
+  let sh := sharesLoads len
+  .seq (loadC sh n len (modS n) (.input modulus))
+  (.seq (.seq (loadC sh n len (baseS n) a) (loadC sh n expLen (expS n) e))
+  (.seq (Pow.call umaal n ((expLen + 3) / 4)) (storeC sh len output)))
 
 /-- The exponents' words in `vg_dsa_pow2_{n}_{e}`: the most of any width's (`q_len ≤ 32`), but no
 more than a value's `2 n`. -/
@@ -101,14 +115,6 @@ larger. Chosen when the code is generated, from the widths. -/
 def sharesPow2 (len : Nat) : Bool :=
   decide (1 < (widths.filter fun w => (w.1 + 7) / 8 = (len + 7) / 8).length)
 
-/-- `loadV` where `shared`, else `load` inline. -/
-def loadC (shared : Bool) (n len dst : Nat) (p : Pointer) : Prog isa :=
-  if shared then loadV n len dst p else load n len dst p
-
-/-- `storeV` where `shared`, else `store` inline. -/
-def storeC (shared : Bool) (len output : Nat) : Prog isa :=
-  if shared then storeV len output else store len output
-
 /-- `[slot 9] = [slot 8]^E · [slot 28]^E2 mod m` for the exponents of `w` words in slots 11 and 29,
 by `vg_dsa_pow2_{n}_{e}` where other widths share it (`sharesPow2`), else inline. -/
 def powers (len n w : Nat) : Prog isa :=
@@ -130,9 +136,10 @@ def power2 (len expLen : Nat) (modulus : Field) (a e a2 e2 : Pointer) (output : 
 /-- As `power`, calling `vg_dsa_mulmod_{n}` (`Arith.lean`). -/
 def productMod (len : Nat) (modulus : Field) (a b : Pointer) (output : Nat) : Prog isa :=
   let n := (len + 7) / 8
-  .seq (loadV n len (modS n) (.input modulus))
-  (.seq (.seq (loadV n len (baseS n) a) (loadV n len (expS n) b))
-  (.seq (Arith.mulCall umaal n) (storeV len output)))
+  let sh := sharesLoads len
+  .seq (loadC sh n len (modS n) (.input modulus))
+  (.seq (.seq (loadC sh n len (baseS n) a) (loadC sh n len (expS n) b))
+  (.seq (Arith.mulCall umaal n) (storeC sh len output)))
 
 def product (len : Nat) (a b : Pointer) (output : Nat) : Prog isa :=
   productMod umaal len .q a b output

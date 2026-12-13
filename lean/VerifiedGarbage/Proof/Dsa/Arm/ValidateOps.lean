@@ -796,17 +796,17 @@ theorem power_ok {s : State} {base : Addr} {size len expLen n m output : Nat} {a
   unfold Core.power
   dsimp only
   rw [← w.n_eq]
-  refine WP.seq (WP.mono (loadV_ok (n := n) (dst := modS n) hs (by omega_arith) Rq (by simp only [modS]; omega_arith)
+  refine WP.seq (WP.mono (loadC_ok (n := n) (dst := modS n) hs (by omega_arith) Rq (by simp only [modS]; omega_arith)
     (by simp only [modS]; omega_arith) (by omega_arith) w.four hl w.word (by simp only [modS]; omega_arith))
     fun u ⟨wu, Vu, Ru, Ou⟩ => ?_)
   obtain Ou' := Outs.of_slot (i := 0) Ou (by decide) n48
   obtain Rau := Ra.keep_rest Ru (O := Ou') (hO := arith_hdr)
   obtain Rbu := Rb.keep_rest Ru (O := Ou') (hO := arith_hdr)
-  refine WP.seq (WP.seq (WP.mono (loadV_ok (n := n) (dst := baseS n) wu (by omega_arith) Rau
+  refine WP.seq (WP.seq (WP.mono (loadC_ok (n := n) (dst := baseS n) wu (by omega_arith) Rau
     (by simp only [baseS]; omega_arith) (by simp only [baseS]; omega_arith) (by omega_arith) w.four hl w.word
     (by simp only [baseS]; omega_arith)) fun u₁ ⟨w₁, A₁, R₁, O₁⟩ => ?_))
   obtain Rb₁ := Rbu.keep_rest R₁ (O := Outs.of_slot (i := 8) O₁ (by decide) n48) (hO := arith_hdr)
-  refine WP.mono (loadV_ok (n := n) (dst := expS n) w₁ (by omega_arith) Rb₁
+  refine WP.mono (loadC_ok (n := n) (dst := expS n) w₁ (by omega_arith) Rb₁
     (by simp only [expS]; omega_arith) (by simp only [expS]; omega_arith) (by omega_arith) he4 (by omega_arith) hwe
     (by simp only [expS]; omega_arith)) fun u₂ ⟨w₂, B₂, R₂, O₂⟩ => ?_
   obtain K₂ : Outs base arithRanges s.mem u₂.mem :=
@@ -830,7 +830,7 @@ theorem power_ok {s : State} {base : Addr} {size len expLen n m output : Nat} {a
     rw [val32_prefix_of_lt ek (by rw [B₂']; exact decoded_exponent_fits _ _ _), B₂']
   refine WP.seq (WP.mono (Pow.call_ok w₂ (by omega_arith) n0 n48 (by omega_arith) ek M₂ hm1 hodd)
     fun u₃ ⟨w₃, V₃, O₃, R₃⟩ => ?_)
-  refine WP.mono (storeV_ok (output := output) w₃ w.n_eq.symm w.four w.word (by omega_arith) (by omega_arith) ho'
+  refine WP.mono (storeC_ok (output := output) w₃ w.n_eq.symm w.four w.word (by omega_arith) (by omega_arith) ho'
     h16o (by omega_arith)) fun t ⟨Vt, Rt, Ot⟩ => ⟨?_, R₂'.trans ((R₃.mono (by decide)).trans (Rt.mono (by decide))),
       ((Outs.arith_out K₂ _ _).trans (Outs.arith_out (Outs.arith O₃ (scratch_arith n48)) _ _)).trans
         (Outs.out Ot)⟩
@@ -1072,17 +1072,17 @@ theorem productMod_ok {s : State} {base : Addr} {size len n m output : Nat} {a b
   unfold Core.productMod
   dsimp only
   rw [← w.n_eq]
-  refine WP.seq (WP.mono (loadV_ok (n := n) (dst := modS n) hs (by omega_arith) Rq (by simp only [modS]; omega_arith)
+  refine WP.seq (WP.mono (loadC_ok (n := n) (dst := modS n) hs (by omega_arith) Rq (by simp only [modS]; omega_arith)
     (by simp only [modS]; omega_arith) (by omega_arith) w.four hl w.word (by simp only [modS]; omega_arith))
     fun u ⟨wu, Vu, Ru, Ou⟩ => ?_)
   obtain Ou' := Outs.of_slot (i := 0) Ou (by decide) n48
   obtain Rau := Ra.keep_rest Ru (O := Ou') (hO := arith_hdr)
   obtain Rbu := Rb.keep_rest Ru (O := Ou') (hO := arith_hdr)
-  refine WP.seq (WP.seq (WP.mono (loadV_ok (n := n) (dst := baseS n) wu (by omega_arith) Rau
+  refine WP.seq (WP.seq (WP.mono (loadC_ok (n := n) (dst := baseS n) wu (by omega_arith) Rau
     (by simp only [baseS]; omega_arith) (by simp only [baseS]; omega_arith) (by omega_arith) w.four hl w.word
     (by simp only [baseS]; omega_arith)) fun u₁ ⟨w₁, A₁, R₁, O₁⟩ => ?_))
   obtain Rb₁ := Rbu.keep_rest R₁ (O := Outs.of_slot (i := 8) O₁ (by decide) n48) (hO := arith_hdr)
-  refine WP.mono (loadV_ok (n := n) (dst := expS n) w₁ (by omega_arith) Rb₁
+  refine WP.mono (loadC_ok (n := n) (dst := expS n) w₁ (by omega_arith) Rb₁
     (by simp only [expS]; omega_arith) (by simp only [expS]; omega_arith) (by omega_arith) w.four hl w.word
     (by simp only [expS]; omega_arith)) fun u₂ ⟨w₂, B₂, R₂, O₂⟩ => ?_
   obtain K₂ : Outs base arithRanges s.mem u₂.mem :=
@@ -1101,7 +1101,7 @@ theorem productMod_ok {s : State} {base : Addr} {size len n m output : Nat} {a b
       Rbu.bytes (Outs.of_slot (i := 8) O₁ (by decide) n48) (by decide)]
     exact Rb.arith (Ru.gpr .r12 (by decide)) Ou'
   refine WP.seq (WP.mono (Pow.mulCall_ok w₂ (by omega_arith) n0 n48 M₂ hm1 hodd) fun u₃ ⟨w₃, V₃, O₃, R₃⟩ => ?_)
-  refine WP.mono (storeV_ok (output := output) w₃ w.n_eq.symm w.four w.word (by omega_arith) (by omega_arith) ho'
+  refine WP.mono (storeC_ok (output := output) w₃ w.n_eq.symm w.four w.word (by omega_arith) (by omega_arith) ho'
     h16o (by omega_arith)) fun t ⟨Vt, Rt, Ot⟩ => ⟨?_, R₂'.trans ((R₃.mono (by decide)).trans (Rt.mono (by decide))),
       ((Outs.arith_out K₂ _ _).trans (Outs.arith_out (Outs.arith O₃ (scratch_arith n48)) _ _)).trans
         (Outs.out Ot)⟩

@@ -259,7 +259,7 @@ theorem power_trace {s₁ s₂ : State} {base : Addr} {size₁ size₂ len expLe
   have z₂ := P₂.hz
   obtain cb := contextBytes_le n48
   obtain ek : (expLen + 3) / 4 ≤ 2 * n := by omega_arith
-  refine opLoads_trace (sh := true) P₁ P₂ Ra₁ Ra₂ Rb₁ hem hea heb Rb₂ he4 he hwe fun x₁ x₂ w₁ w₂ V₁ V₂ => ?_
+  refine opLoads_trace P₁ P₂ Ra₁ Ra₂ Rb₁ hem hea heb Rb₂ he4 he hwe fun x₁ x₂ w₁ w₂ V₁ V₂ => ?_
   have m₁ := P₁.hm1
   have m₂ := P₂.hm1
   refine SameTrace.seq (Pow.call_trace w₁ w₂ (by omega_arith) (by omega_arith) n0 n48 (by omega_arith) ek
@@ -267,7 +267,7 @@ theorem power_trace {s₁ s₂ : State} {base : Addr} {size₁ size₂ len expLe
       (by rw [V₁, V₂, hm]))
     (Pow.call_ok w₁ (by omega_arith) n0 n48 (by omega_arith) ek V₁ m₁ P₁.hodd)
     (Pow.call_ok w₂ (by omega_arith) n0 n48 (by omega_arith) ek V₂ m₂ P₂.hodd) fun t₁ t₂ ⟨y₁, _⟩ ⟨y₂, _⟩ => ?_
-  exact storeV_trace y₁ y₂
+  exact storeC_trace y₁ y₂
 
 /-- What a run of `powers` keeps that its trace needs: the working space. -/
 theorem powers_ws {len n size m w : Nat} {base : Addr} {s : State} (h : Context n m base size s)
@@ -396,7 +396,7 @@ theorem productMod_trace {s₁ s₂ : State} {base : Addr} {size₁ size₂ len 
   have z₁ := P₁.hz
   have z₂ := P₂.hz
   obtain cb := contextBytes_le n48
-  refine opLoads_trace (sh := true) P₁ P₂ Ra₁ Ra₂ Rb₁ hem hea heb Rb₂ P₁.w.four (Nat.le_refl _) P₁.w.word
+  refine opLoads_trace P₁ P₂ Ra₁ Ra₂ Rb₁ hem hea heb Rb₂ P₁.w.four (Nat.le_refl _) P₁.w.word
     fun x₁ x₂ w₁ w₂ V₁ V₂ => ?_
   have m₁ := P₁.hm1
   have m₂ := P₂.hm1
@@ -405,7 +405,7 @@ theorem productMod_trace {s₁ s₂ : State} {base : Addr} {size₁ size₂ len 
       (by rw [V₁, V₂, hm]))
     (Pow.mulCall_ok w₁ (by omega_arith) n0 n48 V₁ m₁ P₁.hodd)
     (Pow.mulCall_ok w₂ (by omega_arith) n0 n48 V₂ m₂ P₂.hodd) fun t₁ t₂ ⟨y₁, _⟩ ⟨y₂, _⟩ => ?_
-  exact storeV_trace y₁ y₂
+  exact storeC_trace y₁ y₂
 
 theorem sum_trace {s₁ s₂ : State} {base : Addr} {size₁ size₂ len n m₁ m₂ output : Nat}
     {a b : Pointer} (P₁ : OpPre s₁ base size₁ len n m₁ .q) (P₂ : OpPre s₂ base size₂ len n m₂ .q)
