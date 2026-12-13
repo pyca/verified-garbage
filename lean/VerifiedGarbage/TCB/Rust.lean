@@ -62,11 +62,17 @@ of the same target, if there is one, and otherwise an *internal function*
 only the code of artifacts calls needs no `Api`, contract or proof of its
 own, as the proof of every artifact that calls it covers its code. Each is a
 naked function of no parameters in a file of its own, `internal/<name>.rs`
-of the crate's `codeDir` (its text in `assembly/internal/<name>.s`), a
-module that the file of one module calling it declares (`Internal.owner`,
-`internalOwner`: that of the algorithm the function's name starts with, so
-that changes to different algorithms change different files), `pub(crate)`,
-so that only the generated code of the crate can name it:
+of the crate's `codeDir` (its text in `assembly/internal/<name>.s`),
+`pub(crate)`, so that only the generated code of the crate can name it. The
+internal functions named after the same module (`vg_<module>_…`, the
+longest such) or, named after none, with the same word after `vg_` (their
+group, `internalGroup`: `brainpoolp224r1` for `vg_brainpoolp224r1_mul_mod_p`) are
+one module, `internal_<group>`, whose file includes theirs, so that the
+compiler keeps them in one codegen unit, in order of their names, whatever
+the crate's other modules: adding a module to the crate does not move them
+apart. The file of one module calling one of them declares it
+(`Internal.owner`, `internalOwner`: the module named as the group, if there
+is one, so that changes to different algorithms change different files):
 
 ```rust
 // internal/<name>.rs
@@ -75,10 +81,13 @@ pub(crate) unsafe extern "<abi>" fn <name>() {
     core::arch::naked_asm!(…)
 }
 
+// internal/internal_<group>.rs
+include!("<name>.rs");
+
 // <owner>.rs
 #[rustfmt::skip]
-#[path = "internal/<name>.rs"]
-pub(crate) mod <name>;
+#[path = "internal/internal_<group>.rs"]
+pub(crate) mod internal_<group>;
 ```
 
 Its name comes from code no one reviews (`Impl/`), so `files` checks that
@@ -1068,7 +1077,9 @@ the functions it calls, requires (`requiresDedup`), which its function's
 constants its instructions carry (`Printer.codeTables`), and the tables its printed code names. -/
 structure Internal (T : EmitTarget) where
   name : String
-  /-- The module whose file declares the internal function's (`internalOwner`). -/
+  /-- Its group (`internalGroup`). -/
+  group : String
+  /-- The module whose file declares the module of its group (`internalOwner`). -/
   owner : String
   /-- The functions of its target's tables of functions. -/
   tabled : List String
@@ -1083,28 +1094,46 @@ structure Internal (T : EmitTarget) where
   tables_eq : tables = T.printer.codeTables code
   syms_eq : syms = dedup (lines.filterMap fun | .sym _ _ n => some n | _ => none)
 
-/-- The module whose file declares the internal function `name`: of the
-modules `modules` of its target, the longest whose name `name` starts with,
-after `vg_` and before `_` (`sha256` for `vg_sha256_compress`), or else the
-first, in order of their names, of the modules `callers` of the artifacts
-that call it. It only
-decides where the function's module is declared, so that a change to the
-internal functions of one algorithm changes the files of that algorithm's
-modules rather than a list every algorithm's changes edit; what the function
-is does not depend on it. -/
-def internalOwner (name : String) (modules callers : List String) : String :=
-  let sorted := callers.mergeSort (· ≤ ·)
+/-- The group of the internal function `name` (`internalName`) among the
+modules `modules` of its target: the longest module whose name `name` starts
+with, after `vg_` and before `_` (`ecdsa_p256` for `vg_ecdsa_p256_sign_k`),
+or else the word of its name after `vg_` and before the next `_`
+(`brainpoolp224r1` for `vg_brainpoolp224r1_mul_mod_p`, `p256` for
+`vg_p256_mul_p` whichever curve's code calls it). The internal functions of a
+group are one Rust module, `internal_<group>` (`internalGroupModule`), so
+that the compiler, which splits a crate into codegen units by module and
+orders each unit's functions by name, keeps them together, in the same order,
+whatever the other modules of the crate: a change to another algorithm, which
+adds or removes a module, does not move them apart. -/
+def internalGroup (modules : List String) (name : String) : String :=
   let named := modules.filter fun m => name.startsWith s!"vg_{m}_"
   match named.foldl (init := none) fun best m => match best with
     | some b => if m.length > b.length then some m else some b
     | none => some m with
   | some m => m
-  | none => sorted.headD ""
+  | none => String.ofList (((name.drop 3).toString.toList).takeWhile (· != '_'))
 
-/-- The internal function `name` of the code `c`, declared by the module `owner`. -/
-def Internal.of {T : EmitTarget} (name owner : String) (tabled : List String) (c : Prog T.isa) :
-    Internal T :=
-  ⟨name, owner, tabled, c, _, _, _, _, rfl, rfl, rfl, rfl⟩
+/-- The Rust module of the internal functions of the group `g` (`internalGroup`),
+`internal_<g>`: the file `internal/internal_<g>.rs`, which includes the file of
+each (`internalGroupFile`). -/
+def internalGroupModule (g : String) : String := s!"internal_{g}"
+
+/-- The module whose file declares the module of the group `group` of
+internal functions (`internalGroup`): of the modules `modules` of its target,
+the one named `group`, if there is one (the module the group's functions are
+named after), or else the first, in order of their names, of the modules
+`callers` of the artifacts that call one of its functions. It only decides where the group's module is declared, so that a
+change to the internal functions of one algorithm changes the files of that
+algorithm's modules rather than a list every algorithm's changes edit; what
+the functions are does not depend on it. -/
+def internalOwner (group : String) (modules callers : List String) : String :=
+  if modules.contains group then group else (callers.mergeSort (· ≤ ·)).headD ""
+
+/-- The internal function `name` of the code `c`, of the group `group`, whose module the
+module `owner` declares. -/
+def Internal.of {T : EmitTarget} (name group owner : String) (tabled : List String)
+    (c : Prog T.isa) : Internal T :=
+  ⟨name, group, owner, tabled, c, _, _, _, _, rfl, rfl, rfl, rfl⟩
 
 /-- The target's printer can encode every instruction of the code of the
 internal function `h` as the model describes it (`checkEncodable`). -/
@@ -1138,10 +1167,15 @@ def internalsOf {T : EmitTarget} (ps : List (Prepared T)) : List (Internal T) :=
   let modules := Rust.dedup (ps.map (·.own.module))
   let tabled := Rust.dedup (ps.flatMap fun q => FnTable.tablesFns q.own.tables)
   -- Each internal function's printed code on one of `tasks` tasks, as `prepareAll`.
+  -- The modules of the artifacts that call a function of each group.
+  let groupCallers : ByName (List String) := found.foldl (init := {}) fun m (n, _) =>
+    let g := internalGroup modules n
+    m.insert g (((m.find? g).getD []) ++ (callers.find? n).getD [])
   let size := (found.length + tasks - 1) / tasks
   let parts := (List.range tasks).map fun j =>
     Task.spawn fun _ => ((found.drop (j * size)).take size).map fun (n, c) =>
-      Internal.of n (internalOwner n modules ((callers.find? n).getD [])) tabled c
+      let g := internalGroup modules n
+      Internal.of n g (internalOwner g modules ((groupCallers.find? g).getD [])) tabled c
   (parts.map Task.get).flatten
 
 /-- The functions of a target: its artifacts, its internal functions, and both by
@@ -1177,7 +1211,7 @@ def Linked.printed? {T : EmitTarget} (l : Linked T) (n : String) : Option (Print
 
 /-- An internal function's name is a Rust function's starting with `vg_`:
 `vg_`, then lowercase ASCII letters, digits and underscores; so it is never
-a Rust keyword, and is the name of its module (`<owner>::<name>`) too. Its
+a Rust keyword, and its group (`internalGroup`) is part of a module's name. Its
 code, and so its name, is not reviewed (`Impl/`), and the emitter writes the
 name into Rust code: nothing else may be written there. -/
 def internalName (n : String) : Bool :=
@@ -1577,18 +1611,37 @@ def targetRoot (t cfg : String) (mods : List String) : String :=
   modDecls mods (fun _ => some cfg)
 
 /-- The module of the internal function `h` (`Internal`), under the crate's
-root: `<owner>::<name>`, the file `internal/<name>.rs` of its `codeDir`, which
-the file of the module `owner` declares (`internalDecls`). -/
-def internalModule {T : EmitTarget} (h : Internal T) : String := s!"{h.owner}::{h.name}"
+root: `<owner>::internal_<group>` (`internalGroup`, `internalGroupModule`), the
+module of its group, which the file of the module `owner` declares
+(`internalDecls`), and which includes its file, `internal/<name>.rs` of its
+`codeDir` (`internalGroupFile`). -/
+def internalModule {T : EmitTarget} (h : Internal T) : String :=
+  s!"{h.owner}::{internalGroupModule h.group}"
 
-/-- The declarations of the modules of the internal functions `hs` in the file
-of the module that declares each (`Internal.owner`): each the file
-`internal/<name>.rs` (a `path` relative to the directory of that file,
-`codeDir`), `pub(crate)`, so that the generated code of the crate can name
-them and nothing outside it can. -/
+/-- The groups (`internalGroup`) of the internal functions `hs`, each once, in
+order of their names. -/
+def internalGroups {T : EmitTarget} (hs : List (Internal T)) : List String :=
+  (dedup (hs.map (·.group))).mergeSort (· ≤ ·)
+
+/-- The declarations of the modules of the groups of the internal functions
+`hs` in the file of the module that declares each (`Internal.owner`): each
+the file `internal/internal_<group>.rs` (a `path` relative to the directory of
+that file, `codeDir`), `pub(crate)`, so that the generated code of the crate
+can name them and nothing outside it can. -/
 def internalDecls {T : EmitTarget} (hs : List (Internal T)) : String :=
-  String.join (hs.map fun h =>
-    s!"\n#[rustfmt::skip]\n#[path = \"internal/{h.name}.rs\"]\npub(crate) mod {h.name};\n")
+  String.join ((internalGroups hs).map fun g =>
+    let m := internalGroupModule g
+    s!"\n#[rustfmt::skip]\n#[path = \"internal/{m}.rs\"]\npub(crate) mod {m};\n")
+
+/-- The file of the module of the group `g` of internal functions,
+`internal/internal_<g>.rs`: it includes the file of each of its functions `hs`
+(`internalFile`, a path relative to its own directory), in order of their
+names, so that they are items of this one module. -/
+def internalGroupFile {T : EmitTarget} (g : String) (hs : List (Internal T)) : String :=
+  header ++ s!"//! The internal functions of the group `{g}` for `{T.name}` (`VG.Rust.internalGroup`).\n" ++
+  "#![allow(dead_code)]\n\n" ++
+  String.join ((hs.map (·.name)).mergeSort (· ≤ ·) |>.map fun n =>
+    s!"include!(\"{n}.rs\");\n")
 
 /-- The documentation of every internal function. -/
 def internalDoc : String :=
@@ -1600,16 +1653,18 @@ def internalDoc : String :=
   * Only the verified functions of this crate may call it, as their code does: it is not \
   visible outside the crate."
 
-/-- The file of the internal function `h`, `internal/<name>.rs`: the function, a
+/-- The file of the internal function `h`, `internal/<name>.rs`, which the file
+of the module of its group includes (`internalGroupFile`), so it has no inner
+attribute or documentation: the function, a
 naked function of no parameters, `pub(crate)`, with the `cfg` attribute of
 the CPU features its code needs (`Printer.featureCfg`); `moduleOf` gives the
 module of each function it calls, from the crate's root (`internalModule`
 for an internal function). -/
 def internalFile {T : EmitTarget} (h : Internal T) (moduleOf : String → String) : String :=
   let gate := cfgGate (h.features.filterMap T.printer.featureCfg)
-  header ++ s!"//! The internal function `{h.name}` for `{T.name}`, whose text is in\n" ++
-  s!"//! `{assemblyFile s!"internal/{h.name}"}`.\n" ++
-  "#![allow(dead_code)]\n\n" ++
+  header ++ s!"// The internal function `{h.name}` for `{T.name}`, whose text is in\n" ++
+  s!"// `{assemblyFile s!"internal/{h.name}"}`; the file of the module of its group,\n" ++
+  s!"// `internal/{internalGroupModule h.group}.rs`, includes it.\n\n" ++
   docComment "" internalDoc ++
   gate ++
   "#[unsafe(naked)]\n" ++
@@ -2446,6 +2501,9 @@ def render {T : EmitTarget} (l : Linked T) (moduleOf : String → String) (disp 
      (s!"{crateDir t}/{assemblyFile m}", assemblyHeader t m ++
        moduleAssembly.functionAssembly T h.name (bodyLines T h.lines))]).flatMap
     Task.get ++
+  ((internalGroups hs).map fun g =>
+    (s!"{src}/internal/{internalGroupModule g}.rs",
+      internalGroupFile g (hs.filter (·.group == g)))) ++
   -- Each module's files on a task of their own: a part (`Emit.run`) has one target.
   ((modules.map fun m => Task.spawn fun _ =>
     let items := moduleItems moduleOf (l.ps.filter (·.own.module == m))
