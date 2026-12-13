@@ -115,7 +115,12 @@ copies of each side, both jobs measured it 0.6% faster. So do secp256k1's public
 key and signing on POWER10: one run of each side of a change that left
 their code byte for byte the same measured `ec_secp256k1_public_key` 2.8%
 slower (base 27.31–27.56 µs, head 28.06–28.26 µs) and signing 1.3–1.7%
-slower; from 8 copies of each side, both were 0.2–0.4% faster. X448's and
+slower; from 8 copies of each side, both were 0.2–0.4% faster. So do brainpool's
+public keys and signing on x86-64: one run of each side of a change that
+left their code byte for byte the same measured `ec_brainpoolp224r1_public_key`
+13.1% slower (base 9.87–10.95 µs, head 10.14–11.55 µs) and
+`ecdsa_brainpoolp224r1_sha224_sign_prehashed` 13.8% slower on a Xeon 6973P-C;
+from 8 copies of each side, every such row was within 0.3%. X448's and
 Ed448's groups that read their comb table of 51–58 KiB (public keys, key
 generation, signing) run from copies for the same reason.
 
@@ -174,7 +179,7 @@ FRESH_COPIES = re.compile(
     r"^(?:ec_p521_public_key|ecdsa_p521_|ec_p384_public_key|ecdsa_p384_|chacha20poly1305|aes-(?:128|256)-gcm-(?!siv)"
     r"|pbkdf2-hmac-sha(?:384|512)|sha(?:384|512)(?:-224|-256)?$|mlkem(?:768|1024)_"
     r"|ecdsa_brainpoolp(?:384|512)r1_.*_sign|hmac-sha(?:384|512)(?:-224|-256)?(?:-verify)?$"
-    r"|sha(?:224|256)$|(?:hmac|pbkdf2-hmac)-sha(?:224|256)(?:-verify)?$|ecdsa_\w+_verify(?:_prehashed)?$|x(?:25519|448)_(?:public_key|generate)$|ed(?:25519|448)_(?:keygen|sign)$|ec_secp256k1_public_key|ecdsa_secp256k1_\w+_sign(?:_prehashed)?$)")
+    r"|sha(?:224|256)$|(?:hmac|pbkdf2-hmac)-sha(?:224|256)(?:-verify)?$|ecdsa_\w+_verify(?:_prehashed)?$|x(?:25519|448)_(?:public_key|generate)$|ed(?:25519|448)_(?:keygen|sign)$|ec_secp256k1_public_key|ecdsa_secp256k1_\w+_sign(?:_prehashed)?$|ec_brainpoolp\d+r1_public_key|ecdsa_brainpoolp\d+r1_\w+_sign(?:_prehashed)?$)")
 # The `VG_BENCH_MODULES` of the copies' runs when the sides are not
 # interleaved (which select each benchmark by `VG_BENCHES`): the modules
 # whose benchmarks hold those groups. The binary sets up every selected
