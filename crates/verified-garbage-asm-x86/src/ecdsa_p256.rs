@@ -73,9 +73,11 @@ call {vg_p256_add_mod_p}
 call {vg_p256_sub_mod_p}
 .base64 "WFhYWIuXYAUAAAuXZAUAAAuXaAUAAAuXbAUAAAuXcAUAAAuXdAUAAAuXeAUAAAuXfAUAALkAAAAAKdEZ0oPy/4uHwAUAACHQiYfABQAAi4/ABQAAi4dAAQAAi5eABAAAMcIhyjHQiYcABQAAi4dEAQAAi5eEBAAAMcIhyjHQiYcEBQAAi4dIAQAAi5eIBAAAMcIhyjHQiYcIBQAAi4dMAQAAi5eMBAAAMcIhyjHQiYcMBQAAi4dQAQAAi5eQBAAAMcIhyjHQiYcQBQAAi4dUAQAAi5eUBAAAMcIhyjHQiYcUBQAAi4dYAQAAi5eYBAAAMcIhyjHQiYcYBQAAi4dcAQAAi5ecBAAAMcIhyjHQiYccBQAAi4dgAQAAi5egBAAAMcIhyjHQiYegBQAAi4dkAQAAi5ekBAAAMcIhyjHQiYekBQAAi4doAQAAi5eoBAAAMcIhyjHQiYeoBQAAi4dsAQAAi5esBAAAMcIhyjHQiYesBQAAi4dwAQAAi5ewBAAAMcIhyjHQiYewBQAAi4d0AQAAi5e0BAAAMcIhyjHQiYe0BQAAi4d4AQAAi5e4BAAAMcIhyjHQiYe4BQAAi4d8AQAAi5e8BAAAMcIhyjHQiYe8BQAAi5cgBAAAK1dgi5ckBAAAG1dki5coBAAAG1doi5csBAAAG1dsi5cwBAAAG1dwi5c0BAAAG1d0i5c4BAAAG1d4i5c8BAAAG1d8GcCJw4uXIAQAAAuXJAQAAAuXKAQAAAuXLAQAAAuXMAQAAAuXNAQAAAuXOAQAAAuXPAQAALkAAAAAKdEZ0iHai4fABQAAIdCJh8AFAACLlwAEAAArV2CLlwQEAAAbV2SLlwgEAAAbV2iLlwwEAAAbV2yLlxAEAAAbV3CLlxQEAAAbV3SLlxgEAAAbV3iLlxwEAAAbV3wZwInDi5cABAAAC5cEBAAAC5cIBAAAC5cMBAAAC5cQBAAAC5cUBAAAC5cYBAAAC5ccBAAAuQAAAAAp0RnSIdqLh8AFAAAh0ImHwAUAALiAAQAAuQAEAAC64AQAAFBRUlc="
 call {vg_p256_mul_mod_n}
-.base64 "WFhYWA=="
-call {vg_p256_inv_mod_n}
-.base64 "uIABAAC5QAQAALpABQAAUFFSVw=="
+.base64 "WFhYWLhPvADuiYcgBwAAuAysCXuJhyQHAAC43LDozImHKAcAALjN7TF1iYcsBwAAuJYeg/aJhzAHAAC47ENEJomHNAcAALgmP+mliYc4BwAAuLc8ZAmJhzwHAAC4iUwTQomHQAcAALhFeVmBiYdEBwAAuOYZ0SaJh0gHAAC4t7DlMYmHTAcAALgX3GPGiYdQBwAAuBK8u9mJh1QHAAC42cAWWomHWAcAALhJw5v2iYdcBwAAuHWz7L2Jh2AHAAA="
+call {vg_inv256_mod_n}
+.base64 "uGgGAAC5KAYAALrgAwAAUFFSVw=="
+call {vg_p256_mul_mod_n}
+.base64 "WFhYWLiAAQAAuUAEAAC6QAUAAFBRUlc="
 call {vg_p256_mul_mod_n}
 .base64 "WFhYWLiAAQAAuSAEAAC6IAUAAFBRUlc="
 call {vg_p256_mul_mod_n}
@@ -654,7 +656,7 @@ call {vg_p256_sub_mod_p}
         vg_p256_add_mod_p = sym super::ec_p256::vg_p256_add_mod_p::vg_p256_add_mod_p,
         vg_p256_sub_mod_p = sym super::ec_p256::vg_p256_sub_mod_p::vg_p256_sub_mod_p,
         vg_p256_mul_mod_n = sym super::ecdsa_p256::vg_p256_mul_mod_n::vg_p256_mul_mod_n,
-        vg_p256_inv_mod_n = sym super::ecdsa_p256::vg_p256_inv_mod_n::vg_p256_inv_mod_n,
+        vg_inv256_mod_n = sym super::ecdsa_brainpoolp224r1::vg_inv256_mod_n::vg_inv256_mod_n,
         vg_p256_comb = sym super::ec_p256::vg_p256_comb::vg_p256_comb,
         VG_P256_COMB = sym super::consts::VG_P256_COMB,
     )
@@ -741,10 +743,6 @@ pub(crate) mod vg_ecdsa_p256_sign_k;
 #[rustfmt::skip]
 #[path = "internal/vg_p256_add_mod_n.rs"]
 pub(crate) mod vg_p256_add_mod_n;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p256_inv_mod_n.rs"]
-pub(crate) mod vg_p256_inv_mod_n;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p256_mul_mod_n.rs"]
