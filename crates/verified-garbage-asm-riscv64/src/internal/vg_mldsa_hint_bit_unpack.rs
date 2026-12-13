@@ -68,6 +68,7 @@ j 216f
 bnez t0, 214b
 213:
 .base64 "swJmQJPS8gMFRTMFVUCCgA=="
+.p2align 4
 .option pop"#,
     )
 }
