@@ -29,6 +29,6 @@ namespace VG.Impl.Ecdh.X86.Fn
 open VG.X86
 
 /-- `vg_ecdh_brainpoolp384r1`, as emitted. -/
-def exchangeBrainpoolP384r1 : Prog isa := Impl.Scrub.X86.scrubAll 32 28 Impl.Ecdh.X86.exchangeBrainpoolP384r1
+def exchangeBrainpoolP384r1 : Prog isa := Impl.Scrub.X86.scrubAll 32 32 Impl.Ecdh.X86.exchangeBrainpoolP384r1
 
 end VG.Impl.Ecdh.X86.Fn

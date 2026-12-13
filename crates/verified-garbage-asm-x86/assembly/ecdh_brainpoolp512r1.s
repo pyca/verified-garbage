@@ -1714,11 +1714,12 @@ vg_ecdh_brainpoolp512r1:
 	mov edi, DWORD PTR [edx+8]
 	pxor xmm0, xmm0
 	mov ecx, 0
-	lea esp, [esp-24]
+	lea esp, [esp-28]
 	movdqu XMMWORD PTR [esp], xmm0
 	mov DWORD PTR [esp+16], ecx
 	mov DWORD PTR [esp+20], ecx
-	lea esp, [esp+24]
+	mov DWORD PTR [esp+24], ecx
+	lea esp, [esp+28]
 	mov edx, 0
 	xor ecx, ecx
 	pxor xmm0, xmm0

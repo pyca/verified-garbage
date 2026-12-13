@@ -735,13 +735,10 @@ vg_ec_brainpoolp224r1_compress_public_key:
 	mov ebp, DWORD PTR [edx+12]
 	mov edi, DWORD PTR [edx+8]
 	pxor xmm0, xmm0
-	mov ecx, 0
-	lea esp, [esp-28]
+	lea esp, [esp-32]
 	movdqu XMMWORD PTR [esp], xmm0
-	mov DWORD PTR [esp+16], ecx
-	mov DWORD PTR [esp+20], ecx
-	mov DWORD PTR [esp+24], ecx
-	lea esp, [esp+28]
+	movdqu XMMWORD PTR [esp+16], xmm0
+	lea esp, [esp+32]
 	mov edx, 0
 	xor ecx, ecx
 	pxor xmm0, xmm0
@@ -3023,13 +3020,10 @@ vg_ec_brainpoolp224r1_decompress_public_key:
 	mov ebp, DWORD PTR [edx+12]
 	mov edi, DWORD PTR [edx+8]
 	pxor xmm0, xmm0
-	mov ecx, 0
-	lea esp, [esp-28]
+	lea esp, [esp-32]
 	movdqu XMMWORD PTR [esp], xmm0
-	mov DWORD PTR [esp+16], ecx
-	mov DWORD PTR [esp+20], ecx
-	mov DWORD PTR [esp+24], ecx
-	lea esp, [esp+28]
+	movdqu XMMWORD PTR [esp+16], xmm0
+	lea esp, [esp+32]
 	mov edx, 0
 	xor ecx, ecx
 	pxor xmm0, xmm0

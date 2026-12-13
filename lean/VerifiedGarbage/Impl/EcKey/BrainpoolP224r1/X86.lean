@@ -31,12 +31,12 @@ namespace VG.Impl.EcKey.X86.Fn
 open VG.X86
 
 /-- `vg_ec_brainpoolp224r1_public_key`, as emitted. -/
-def publicKeyBrainpoolP224r1 : Prog isa := Impl.Scrub.X86.scrubAll 32 24 Impl.EcKey.X86.publicKeyBrainpoolP224r1
+def publicKeyBrainpoolP224r1 : Prog isa := Impl.Scrub.X86.scrubAll 32 28 Impl.EcKey.X86.publicKeyBrainpoolP224r1
 
 /-- `vg_ec_brainpoolp224r1_compress_public_key`, as emitted. -/
-def compressBrainpoolP224r1 : Prog isa := Impl.Scrub.X86.scrubAll 32 28 (Impl.EcKey.Compressed.X86.compress Impl.Ecdsa.X86.brainpoolp224r1)
+def compressBrainpoolP224r1 : Prog isa := Impl.Scrub.X86.scrubAll 32 32 (Impl.EcKey.Compressed.X86.compress Impl.Ecdsa.X86.brainpoolp224r1)
 
 /-- `vg_ec_brainpoolp224r1_decompress_public_key`, as emitted. -/
-def decompressBrainpoolP224r1 : Prog isa := Impl.Scrub.X86.scrubAll 32 28 (Impl.EcKey.Compressed.X86.decompress Impl.Ecdsa.X86.brainpoolp224r1)
+def decompressBrainpoolP224r1 : Prog isa := Impl.Scrub.X86.scrubAll 32 32 (Impl.EcKey.Compressed.X86.decompress Impl.Ecdsa.X86.brainpoolp224r1)
 
 end VG.Impl.EcKey.X86.Fn

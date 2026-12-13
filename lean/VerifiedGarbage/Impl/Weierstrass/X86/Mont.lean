@@ -458,8 +458,110 @@ def mulFnI (k m : Nat) : Prog isa :=
   .seq (.block (mulEntry k)) <| .seq (mulBody k m) <|
     .block (csubOut k m (own k + 4 * (2 * k)) (mulRestoreSI k) ++ restoreBP k)
 
+/-! ## One product for two moduli
+
+A curve whose `p` and `n` have their zero words at the same places
+(brainpool's, `sharedCurve`) has one product, `vg_<curve>_mul_mod`
+(`mulCoreFn`), which reads the modulus's words and `-m⁻¹ mod 2³²` from the
+own working space (`modAt`) rather than from immediates: its code depends on
+`m` only through which of its words are zero. `vg_<curve>_mul_mod_<p|n>`
+(`mulFnW`) stores them there (`modStores`) and calls it, which finds its
+arguments a word further up the stack, above the return address of that
+call: the call uses 4 more bytes of stack (`stackUse`). -/
+
+/-- The modulus's `2k` words, then `-m⁻¹ mod 2³²`, after the saved registers. -/
+def modAt (k : Nat) : Nat := saveAt k + 16
+
+/-- Column `c` of `[Q] m`, without `q_c m_0`: `redTerms`, with the words of
+`m` read at `[edi + modAt k + 4j]`. -/
+def redTermsW (k m Q N c : Nat) : List Impl.X25519.X86.Term :=
+  (List.range c).filterMap fun i =>
+    if i < N ∧ c - i < N ∧ mw m (c - i) ≠ 0 then some (.mulM (Q + 4 * i) (modAt k + 4 * (c - i))) else none
+
+/-- `colDigit`, with `-m⁻¹` and `m_0` read from the working space. -/
+def colDigitW (k o : Nat) : List Instr :=
+  .mov .eax (.reg .ebx) ::
+    ([.mov .edx (.mem (Impl.X25519.X86.sc (modAt k + 8 * k))), .mul .edx] ++
+      .store (Impl.X25519.X86.sc o) .eax :: (Impl.X25519.X86.accMul (.mem (Impl.X25519.X86.sc (modAt k))) ++
+        [.mov .ebx (.reg .ecx), .mov .ecx (.reg .ebp), .mov .ebp (.imm 0)]))
+
+/-- Columns `0 … n - 1`, the modulus in the working space. -/
+def lowColsW (k m Q : Nat) (ts : Nat → List Impl.X25519.X86.Term) : Nat → List Instr
+  | 0 => []
+  | n + 1 => lowColsW k m Q ts n ++ ((ts n ++ redTermsW k m Q (2 * k) n).flatMap Impl.X25519.X86.Term.code ++
+      colDigitW k (Q + 4 * n))
+
+/-- The columns from `N`, the modulus in the working space. -/
+def highColsW (k m Q : Nat) (ts : Nat → List Impl.X25519.X86.Term) : List Instr :=
+  Impl.X25519.X86.cols Q (2 * k) fun j => ts (2 * k + j) ++ redTermsW k m Q (2 * k) (2 * k + j)
+
+/-- `montCols`, the modulus in the working space. -/
+def montColsW (k m : Nat) (ts : Nat → List Impl.X25519.X86.Term) : List Instr :=
+  .mov .edi (.reg .ebp) :: (Impl.X25519.X86.zeroAcc ++
+    ((lowColsW k m (own k + 4 * (2 * k)) ts (2 * k) ++ highColsW k m (own k + 4 * (2 * k)) ts) ++
+      [.store (Impl.X25519.X86.sc (own k + 16 * k)) .ebx, .mov .ebp (.reg .edi)]))
+
+/-- `[ebp + tmp] = [ebp + src] - m`, `N` words, the nonzero words of `m` read
+at `[ebp + modAt k + 4j]`. -/
+def diffsW (k m src tmp N : Nat) : List Instr :=
+  (List.range N).flatMap fun j =>
+    [.mov .eax (.mem (bp (src + 4 * j))),
+      .alu (if j = 0 then .sub else .sbb) .eax (if mw m j = 0 then .imm 0 else .mem (bp (modAt k + 4 * j))),
+      .store (bp (tmp + 4 * j)) .eax]
+
+/-- `ecx = ws + o`, `o` a word further up the stack. -/
+def outPtrW : List Instr := [.mov .ecx (.mem (at_ .esp 12)), .alu .add .ecx (.reg .ebp)]
+
+/-- `mulEntry`, the arguments a word further up the stack. -/
+def mulEntryW (k : Nat) : List Instr :=
+  [.mov .eax (.mem (at_ .esp 8)), .store (at_ .eax (saveAt k)) .ebx, .store (at_ .eax (saveAt k + 4)) .esi,
+    .store (at_ .eax (saveAt k + 8)) .edi, .store (at_ .eax (saveAt k + 12)) .ebp,
+    .mov .ebp (.reg .eax),
+    .mov .esi (.mem (at_ .esp 20)), .alu .add .esi (.reg .ebp),
+    .mov .edi (.mem (at_ .esp 16)), .alu .add .edi (.reg .ebp)]
+
+/-- `vg_<curve>_mul_mod`: the product modulo the modulus in the working
+space, by columns (a square at equal public operand pointers). -/
+def mulCoreFn (k m : Nat) : Prog isa :=
+  .seq (.block (mulEntryW k)) <| .seq (.seq (.block [.alu .cmp .edi (.reg .esi)])
+      (.ite .e (.block (copyWords .edi (own k) (2 * k) ++ montColsW k m (sqTerms (own k) (2 * k))))
+        (.block (copyWords .edi (own k) (2 * k) ++ (copyWords .esi (tmpAt k) (2 * k) ++
+          montColsW k m (mulTerms (own k) (tmpAt k) (2 * k))))))) <|
+    .block (diffsW k m (own k + 4 * (2 * k)) (tmpAt k) (2 * k) ++ maskTop (own k + 4 * (2 * k)) (2 * k) ++
+      outPtrW ++ mulRestoreSI k ++ selectsP (own k + 4 * (2 * k)) (tmpAt k) (2 * k) ++ restoreBP k)
+
+/-- The nonzero words of `m` and `-m⁻¹ mod 2³²` stored at `modAt k`, through
+`ecx`, `eax = ws`. -/
+def modStores (k m : Nat) : List Instr :=
+  .mov .eax (.mem (at_ .esp 4)) ::
+    (((List.range (2 * k)).filter fun j => mw m j ≠ 0).flatMap fun j =>
+      [.mov .ecx (.imm (mw m j)), .store (at_ .eax (modAt k + 4 * j)) .ecx]) ++
+    [.mov .ecx (.imm (minv32 (mod k m))), .store (at_ .eax (modAt k + 8 * k)) .ecx]
+
+/-- `vg_<curve>_mul_mod_<p|n>` for a curve that shares its product. -/
+def mulFnW (c : String) (k m : Nat) : Prog isa :=
+  .seq (.block (modStores k m)) (.call s!"vg_{c}_mul_mod" (mulCoreFn k m))
+
+/-- The moduli of the curves whose `p` and `n` share one product:
+brainpool's (their words are all nonzero, but brainpoolP224r1's top word, of
+both), but brainpoolP320r1's, which keeps a product for each: its
+verification was measured slower with one on an Intel Xeon 6975P-C. -/
+def sharedModuli : List Impl.Weierstrass.Mont.Modulus :=
+  [Impl.Weierstrass.Mont.brainpoolp224r1p, Impl.Weierstrass.Mont.brainpoolp224r1n,
+    Impl.Weierstrass.Mont.brainpoolp256r1p, Impl.Weierstrass.Mont.brainpoolp256r1n,
+    Impl.Weierstrass.Mont.brainpoolp384r1p, Impl.Weierstrass.Mont.brainpoolp384r1n,
+    Impl.Weierstrass.Mont.brainpoolp512r1p, Impl.Weierstrass.Mont.brainpoolp512r1n]
+
+/-- The curve whose `p` and `n` share one product, if `m` of `k` words is
+one of `sharedModuli`. -/
+def sharedCurve (k m : Nat) : Option String :=
+  (sharedModuli.find? fun S => S.k == k && S.m == m).map (·.curve)
+
 /-- `vg_<curve>_mul_mod_<p|n>`. -/
-def mulFn (k m : Nat) : Prog isa := mulFnI k m
+def mulFn (k m : Nat) : Prog isa :=
+  match sharedCurve k m with
+  | some c => mulFnW c k m
+  | none => mulFnI k m
 
 /-- The entry of `add` and `sub`: `ebp` saved, `ebp = ws`, `ecx = ws + a`,
 `edx = ws + b`. -/

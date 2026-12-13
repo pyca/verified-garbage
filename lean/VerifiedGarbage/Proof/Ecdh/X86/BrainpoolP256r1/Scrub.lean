@@ -29,7 +29,7 @@ instance : SpSafeCode Impl.Ecdh.X86.Fn.exchangeBrainpoolP256r1 := spSafe_scrubAl
 
 /-- `vg_ecdh_brainpoolp256r1`. -/
 theorem exchange_scrubbed (hL : Weierstrass.Law Spec.BrainpoolP256r1.curve) (hI : Weierstrass.X86.Inv.InvSounds) :
-    VerifiedScrubbed target Impl.Ecdh.X86.Fn.exchangeBrainpoolP256r1 (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.BrainpoolP256r1.inst X86.abi 28) 32 :=
+    VerifiedScrubbed target Impl.Ecdh.X86.Fn.exchangeBrainpoolP256r1 (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.BrainpoolP256r1.inst X86.abi 32) 32 :=
   verifiedScrubbedAll (api := Spec.Ecdh.BrainpoolP256r1.exchangeApi)
     { code := Impl.Ecdh.X86.exchangeBrainpoolP256r1
       verified := Proof.Ecdh.X86.BrainpoolP256r1.ecdh_verified hL hI

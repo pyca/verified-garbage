@@ -6430,7 +6430,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	lea esp, [esp+108]
 	pxor xmm0, xmm0
 	mov ecx, 0
-	lea esp, [esp-132]
+	lea esp, [esp-136]
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -6440,7 +6440,8 @@ vg_ecdsa_brainpoolp512r1_verify:
 	movdqu XMMWORD PTR [esp+96], xmm0
 	movdqu XMMWORD PTR [esp+112], xmm0
 	mov DWORD PTR [esp+128], ecx
-	lea esp, [esp+132]
+	mov DWORD PTR [esp+132], ecx
+	lea esp, [esp+136]
 	mov edx, 0
 	xor ecx, ecx
 	pxor xmm0, xmm0

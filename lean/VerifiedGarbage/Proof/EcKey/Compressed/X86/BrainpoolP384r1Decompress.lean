@@ -40,19 +40,19 @@ abbrev code : Prog isa := Impl.EcKey.Compressed.X86.decompress brainpoolp384r1
 materialize_aliases fns := code
 materialize_shared baseline := code
 
-theorem sp : SpOk code 28 := ⟨NoSp.of_all (by lit_decide), by lit_decide⟩
+theorem sp : SpOk code 32 := ⟨NoSp.of_all (by lit_decide), by lit_decide⟩
 
-taint_summary mulCodecSum : taint (codecMulT (2 * Spec.BrainpoolP384r1.curve.len + 1))
+taint_summary mulCodecSum : taint (codecMulT (2 * Spec.BrainpoolP384r1.curve.len + 1) 32)
   (Impl.Weierstrass.X86.Mont.mulFn Impl.Weierstrass.Mont.brainpoolp384r1p.k Impl.Weierstrass.Mont.brainpoolp384r1p.m)
 
-theorem ct : ConstantTime isa (decompressContract Spec.BrainpoolP384r1.curve Impl.EcKey.Compressed.rootThreeModFour).pre
-    (decompressContract Spec.BrainpoolP384r1.curve Impl.EcKey.Compressed.rootThreeModFour).pub code := by
-  obtain ⟨_, hc⟩ : ∃ h, (taint.check (codecT (2 * Spec.BrainpoolP384r1.curve.len + 1)) code h).isSome = true := by
+theorem ct : ConstantTime isa (decompressContract Spec.BrainpoolP384r1.curve Impl.EcKey.Compressed.rootThreeModFour false 32).pre
+    (decompressContract Spec.BrainpoolP384r1.curve Impl.EcKey.Compressed.rootThreeModFour false 32).pub code := by
+  obtain ⟨_, hc⟩ : ∃ h, (taint.check (codecT (2 * Spec.BrainpoolP384r1.curve.len + 1) 32) code h).isSome = true := by
     native_taint_decide_sum [mulCodecSum]
-  exact VG.Taint.constantTime (A := taint) (codecT (2 * Spec.BrainpoolP384r1.curve.len + 1))
+  exact VG.Taint.constantTime (A := taint) (codecT (2 * Spec.BrainpoolP384r1.curve.len + 1) 32)
     (fun _ _ hs ht hp => codec_agree hs ht hp) hc
 
-theorem sat : ∃ s, (Spec.EcKey.BrainpoolP384r1.inst.decompressPublicKeyContract abi 28).pre s := by
+theorem sat : ∃ s, (Spec.EcKey.BrainpoolP384r1.inst.decompressPublicKeyContract abi 32).pre s := by
   have a0 : arg (satState 49 97) 0 = 0x1000 := by decide
   have a1 : arg (satState 49 97) 1 = 0x2000 := by decide
   have a2 : arg (satState 49 97) 2 = 0x8000 := by decide
@@ -64,7 +64,7 @@ theorem sat : ∃ s, (Spec.EcKey.BrainpoolP384r1.inst.decompressPublicKeyContrac
     abi, argSlots, argVal, argBytes, stackBelow, satState] [a0, a1, a2, ea, esp] using (satState 49 97)
 
 theorem verified (hL : Proof.Weierstrass.Law Spec.BrainpoolP384r1.curve) :
-    Verified target code (Spec.EcKey.BrainpoolP384r1.inst.decompressPublicKeyContract abi 28) :=
+    Verified target code (Spec.EcKey.BrainpoolP384r1.inst.decompressPublicKeyContract abi 32) :=
   decompress_verified (brainpoolp384r1_ok) Spec.EcKey.BrainpoolP384r1.inst rfl Impl.EcKey.Compressed.rootThreeModFour (candidateThree_correct (brainpoolp384r1_ok) (by decide +kernel)) (Proof.Weierstrass.rootFacts_three_mod_four hL (by decide +kernel)) sp ct sat
 
 end VG.Proof.EcKey.Compressed.X86.BrainpoolP384r1Decompress

@@ -1,7 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.Weierstrass.Unch
-public import VerifiedGarbage.Proof.Weierstrass.X86.MontCall
+public import VerifiedGarbage.Proof.Weierstrass.X86.MontShared
 public import VerifiedGarbage.Proof.Mont.X86.Loop
 import VerifiedGarbage.Proof.Framework.Contract
 
@@ -10,7 +10,7 @@ import VerifiedGarbage.Proof.Framework.Contract
 
 The field operations of the curves' code are calls of the functions of a
 modulus `F` (`Impl/Weierstrass/X86/Mont.lean`): `mulC_ok`, `addC_ok` and
-`subC_ok` state `mulCall_ok`, `addCall_ok` and `subCall_ok` (`MontCall.lean`)
+`subC_ok` state `mulCall_ok`, `addCall_ok` and `subCall_ok` (`MontShared.lean`)
 for numbers of `M.n` 64-bit words modulo `m`, as `Proof/Mont/X86/Ops.lean`'s
 `mul_ok`, `add_ok` and `sub_ok` state the inline operations: the functions'
 own working space is at `wk`, above the operands (`CallCfg`), and an

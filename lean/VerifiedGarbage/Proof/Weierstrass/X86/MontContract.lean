@@ -1,6 +1,6 @@
 module
 
-public import VerifiedGarbage.Proof.Weierstrass.X86.MontCall
+public import VerifiedGarbage.Proof.Weierstrass.X86.MontShared
 import VerifiedGarbage.Proof.Weierstrass.X86.MontLit.P224
 import VerifiedGarbage.Proof.Weierstrass.X86.MontLit.P256
 import VerifiedGarbage.Proof.Weierstrass.X86.MontLit.P384
@@ -63,6 +63,7 @@ theorem p384p_ok : FnOk p384p where
   nsMul := NoSp.of_all (by lit_decide)
   nsAdd := NoSp.of_all (by lit_decide)
   nsSub := NoSp.of_all (by lit_decide)
+  dep := by rw [mulFn_stackUse]; decide +kernel
 
 theorem p384n_ok : FnOk p384n where
   mul := ⟨by decide, by decide +kernel, by decide +kernel⟩
@@ -70,6 +71,7 @@ theorem p384n_ok : FnOk p384n where
   nsMul := NoSp.of_all (by lit_decide)
   nsAdd := NoSp.of_all (by lit_decide)
   nsSub := NoSp.of_all (by lit_decide)
+  dep := by rw [mulFn_stackUse]; decide +kernel
 
 theorem p521p_ok : FnOk p521p where
   mul := ⟨by decide, by decide +kernel, by decide +kernel⟩
