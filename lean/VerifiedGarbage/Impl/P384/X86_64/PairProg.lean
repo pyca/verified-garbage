@@ -8,9 +8,9 @@ public import VerifiedGarbage.Impl.Weierstrass.X86_64
 
 The mixed addition and the doubling of the baseline signed comb as steps
 (`PStep`): a field operation of `Impl/Weierstrass/X86_64.lean` (a sum or a
-difference, inline), or two products in one call of `vg_p384_mul2` or
-`vg_p384_sqr2` (`Impl/P384/X86_64/Pairs.lean`), their offsets in the
-registers those take. As field operations (`PStep.ops`) the steps are the
+difference, by a call of `vg_p384_add` or `vg_p384_sub`), or two products in one call of `vg_p384_mul2`
+(`Impl/P384/X86_64/Pairs.lean`; two squares the same, then a call of `vg_p384_unit` for the selection's
+fourth unit), their offsets in the registers those take. As field operations (`PStep.ops`) the steps are the
 formulas of `maddZ` and `dblZ` (`Impl/Weierstrass/Xyzz.lean`), in their
 order but grouped in pairs, with the products of `dblZ` by `ZZ` but `ZZ₃`
 by a true `ZZ` that one more product (by the integer 1, `one`) unscales
@@ -36,12 +36,6 @@ def mul2Args (o1 a1 b1 o2 a2 b2 : Nat) : List Instr :=
   [.mov32 .rsi (.imm (BitVec.ofNat 32 a1)), .mov32 .rbp (.imm (BitVec.ofNat 32 b1)),
     .mov32 .rbx (.imm (BitVec.ofNat 32 o1)), .mov32 .r14 (.imm (BitVec.ofNat 32 a2)),
     .mov32 .r15 (.imm (BitVec.ofNat 32 b2)), .mov32 .r13 (.imm (BitVec.ofNat 32 o2))]
-
-/-- The offsets of `vg_p384_sqr2`'s operands into its registers. -/
-def sqr2Args (o1 a1 o2 a2 : Nat) : List Instr :=
-  [.mov32 .rsi (.imm (BitVec.ofNat 32 a1)), .mov32 .rbp (.imm (BitVec.ofNat 32 0)),
-    .mov32 .rbx (.imm (BitVec.ofNat 32 o1)),
-    .mov32 .r14 (.imm (BitVec.ofNat 32 a2)), .mov32 .r13 (.imm (BitVec.ofNat 32 o2))]
 
 /-- `[rdi + r + d]`: an operand of a sum or difference at the offset in `r`. -/
 def ixr (r : Reg) (d : Nat) : MemOp := { base := .rdi, index := some r, disp := d }
@@ -84,7 +78,8 @@ def PStep.code (M : Mod) : PStep → Prog isa
   | .op (.sub o a b) => .seq (.block (opArgs o a b)) (.call "vg_p384_sub" subBody)
   | .op o => .block (opCode M o)
   | .mul2 o1 a1 b1 o2 a2 b2 => .seq (.block (mul2Args o1 a1 b1 o2 a2 b2)) (.call "vg_p384_mul2" mul2Body)
-  | .sqr2 o1 a1 o2 a2 => .seq (.block (sqr2Args o1 a1 o2 a2)) (.call "vg_p384_mul2" mul2Body)
+  | .sqr2 o1 a1 o2 a2 => .seq (.block (mul2Args o1 a1 a1 o2 a2 a2))
+      (.seq (.call "vg_p384_mul2" mul2Body) (.call "vg_p384_unit" (.block selUnit)))
 
 /-- A step as field operations. -/
 def PStep.ops : PStep → List FOp

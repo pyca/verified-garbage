@@ -11,7 +11,7 @@ combs of 6 teeth in 4 rounds, all its combs in one loop (`rbx = c + 16 r + 1` co
 
 * its table plain (not in Montgomery's form) and by columns (`tcombWordsCols`, at the static
   `tsym`), each entry selected one step ahead, during the previous comb's mixed addition: the
-  calls of `vg_p384_mul2` and `vg_p384_sqr2` run its units (`selUnit`), 16 of them a selection,
+  calls of `vg_p384_mul2` (and `vg_p384_unit`) run its units (`selUnit`), 16 of them a selection,
   from the column pointer and the counter that `selSet` sets, and `fold` stores the entry to
   `E.x`, `E.y`;
 * `A`'s `ZZ` and `ZZZ` scaled by `R`, so that the mixed addition of a plain entry

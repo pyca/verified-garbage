@@ -107,10 +107,6 @@ private theorem pctx_p384s : PCtx (p384s.combCfgHJ p384h4).M size cSl where
     show VG.Impl.Mont.X86_64.sub _ o a b = _
     unfold VG.Impl.Mont.X86_64.sub
     rw [ite_eq_right_of_eq_false _ _ (eq_false (by rw [e2]; simp)), ite_eq_left_of_eq_true _ _ (eq_true ⟨e3, e1⟩)]
-  ne0 x hx := by
-    have hx' := cSl_list hx
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hx'
-    omega
   scal := scal_p384s
 
 /-- What the comb of products in pairs needs of a configuration and its signed comb: P-384's, on the table by

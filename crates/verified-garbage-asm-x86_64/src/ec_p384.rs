@@ -227,3 +227,7 @@ pub(crate) mod vg_p384_sqr4n_avx2;
 #[rustfmt::skip]
 #[path = "internal/vg_p384_sub.rs"]
 pub(crate) mod vg_p384_sub;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p384_unit.rs"]
+pub(crate) mod vg_p384_unit;
