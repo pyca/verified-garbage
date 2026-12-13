@@ -544,11 +544,11 @@ def mulFnW (c : String) (k m : Nat) : Prog isa :=
 
 /-- The moduli of the curves whose `p` and `n` share one product:
 brainpool's (their words are all nonzero, but brainpoolP224r1's top word, of
-both). -/
+both), but brainpoolP320r1's, which keeps a product for each: its
+verification was measured slower with one on an Intel Xeon 6975P-C. -/
 def sharedModuli : List Impl.Weierstrass.Mont.Modulus :=
   [Impl.Weierstrass.Mont.brainpoolp224r1p, Impl.Weierstrass.Mont.brainpoolp224r1n,
     Impl.Weierstrass.Mont.brainpoolp256r1p, Impl.Weierstrass.Mont.brainpoolp256r1n,
-    Impl.Weierstrass.Mont.brainpoolp320r1p, Impl.Weierstrass.Mont.brainpoolp320r1n,
     Impl.Weierstrass.Mont.brainpoolp384r1p, Impl.Weierstrass.Mont.brainpoolp384r1n,
     Impl.Weierstrass.Mont.brainpoolp512r1p, Impl.Weierstrass.Mont.brainpoolp512r1n]
 
