@@ -184,7 +184,7 @@ FRESH_COPIES = re.compile(r"")
 # whose benchmarks hold those groups. The binary sets up every selected
 # benchmark before criterion's filter applies (RSA keys of up to 4096 bits
 # among them), which took about 110 s of each copy's run with every module.
-FRESH_COPIES_MODULES = ("rsa rsa_keygen rsa_pkcs1_sig")
+FRESH_COPIES_MODULES = ("hmac_md5 hmac_sha1 hmac_sha224 hmac_sha256 hmac_sha384 hmac_sha512 hmac_sha512_224 hmac_sha512_256 seed_ecb seed_cbc seed_cfb seed_ofb camellia_ecb camellia_cbc camellia_cfb camellia_ctr camellia_ofb sm4_ecb sm4_cbc sm4_cfb sm4_ctr sm4_ofb triple_des_ecb triple_des_cbc triple_des_cfb")
 
 # The seconds one run of one benchmark id takes, with the default 0.1 s
 # warm-up and 0.3 s measurement and Criterion's analysis: a shard of 48
