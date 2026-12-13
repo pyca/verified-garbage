@@ -38,10 +38,10 @@ def x25519Base (fld : Arith) : Prog isa := scalarBaseWith (engine fld)
 def x25519BaseAdx : Prog isa :=
   scalarBaseWith (engineOf VG.Impl.X25519.X86_64.adx (combMultiply VG.Impl.X25519.X86_64.adx combSelectY))
 
-/-- With the comb of AVX512_IFMA in `zmm` registers (`Ed25519.X86_64.Zmm.combMultiply`), and
+/-- With the comb of AVX512_IFMA in `zmm` registers (`Ed25519.X86_64.Zmm.combMultiply`, called), and
 BMI2's and ADX's field multiplications for the rest. -/
 def x25519BaseIfma : Prog isa :=
-  scalarBaseWith (engineOf VG.Impl.X25519.X86_64.adx (Zmm.combMultiply VG.Impl.X25519.X86_64.adx))
+  scalarBaseWith (engineOf VG.Impl.X25519.X86_64.adx (Zmm.combCall VG.Impl.X25519.X86_64.adx))
 
 end VG.Impl.X25519.X86_64.Base
 

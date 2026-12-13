@@ -41,8 +41,8 @@ theorem combOk : CombOk (Impl.Ed25519.X86_64.Zmm.combMultiply Impl.X25519.X86_64
   ⟨fun hs hS _ hb ht hfar => Zmm.zcomb_ok hs hS hb ht hfar,
     fun _ hp => taintSymFld (Taint.ofRegs [.rdi]) hp (by exact ⟨_, by taint_decide⟩)⟩
 
-theorem comb_inline : (Impl.Ed25519.X86_64.Zmm.combMultiply Impl.X25519.X86_64.adx).inline =
-    Impl.Ed25519.X86_64.Zmm.combMultiply Impl.X25519.X86_64.adx := Code.inline_of_noCalls (by lit_decide)
+theorem comb_inline : (Impl.Ed25519.X86_64.Zmm.combCall Impl.X25519.X86_64.adx).inline =
+    Impl.Ed25519.X86_64.Zmm.combMultiply Impl.X25519.X86_64.adx := rfl
 
 theorem scalarBase_ifma_okI [X25519.X86_64.DivstepInv] (s : State) (hs : scalarBaseLocal.pre s) :
     ∃ t s', Exec isa scalarBase_ifma.inline s t s' ∧ abiPreserved s s' ∧ scalarBaseLocal.post s s' := by

@@ -26,9 +26,9 @@ def scalarBase_adx : Prog isa :=
   scalarBaseWith (scalarBaseEngineOf VG.Impl.X25519.X86_64.adx
     (combMultiply VG.Impl.X25519.X86_64.adx combSelectY))
 
-/-- With the comb of AVX512_IFMA in `zmm` registers (`Zmm.combMultiply`), and BMI2's and ADX's
+/-- With the comb of AVX512_IFMA in `zmm` registers (`Zmm.combMultiply`, called), and BMI2's and ADX's
 field multiplications for the rest. -/
 def scalarBase_ifma : Prog isa :=
-  scalarBaseWith (scalarBaseEngineOf VG.Impl.X25519.X86_64.adx (Zmm.combMultiply VG.Impl.X25519.X86_64.adx))
+  scalarBaseWith (scalarBaseEngineOf VG.Impl.X25519.X86_64.adx (Zmm.combCall VG.Impl.X25519.X86_64.adx))
 
 end VG.Impl.Ed25519.X86_64
