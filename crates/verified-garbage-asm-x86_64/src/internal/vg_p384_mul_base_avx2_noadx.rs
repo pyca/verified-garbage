@@ -407,69 +407,85 @@ mov    QWORD PTR [rdi+0xe30],rax
 mov    QWORD PTR [rdi+0xe38],rax
 add rbx, 0x2f
 call {vg_p384_hcomb_point_avx2}
-vpermq ymm8, YMMWORD PTR [rdi+0x8c0], 0x10
+vmovdqu ymm15, YMMWORD PTR [rdi+0x8c0]
+vpermq ymm8, ymm15, 0x10
 vpbroadcastq ymm9, QWORD PTR [rdi+0x1e00]
 vpblendd ymm8, ymm8, ymm9, 0xf
 vmovdqu YMMWORD PTR [rdi+0xac0], ymm8
-vpermq ymm8, YMMWORD PTR [rdi+0x8e0], 0x10
+vmovdqu ymm15, YMMWORD PTR [rdi+0x8e0]
+vpermq ymm8, ymm15, 0x10
 vpbroadcastq ymm9, QWORD PTR [rdi+0x1e08]
 vpblendd ymm8, ymm8, ymm9, 0xf
 vmovdqu YMMWORD PTR [rdi+0xae0], ymm8
-vpermq ymm8, YMMWORD PTR [rdi+0x900], 0x10
+vmovdqu ymm15, YMMWORD PTR [rdi+0x900]
+vpermq ymm8, ymm15, 0x10
 vpbroadcastq ymm9, QWORD PTR [rdi+0x1e10]
 vpblendd ymm8, ymm8, ymm9, 0xf
 vmovdqu YMMWORD PTR [rdi+0xb00], ymm8
-vpermq ymm8, YMMWORD PTR [rdi+0x920], 0x10
+vmovdqu ymm15, YMMWORD PTR [rdi+0x920]
+vpermq ymm8, ymm15, 0x10
 vpbroadcastq ymm9, QWORD PTR [rdi+0x1e18]
 vpblendd ymm8, ymm8, ymm9, 0xf
 vmovdqu YMMWORD PTR [rdi+0xb20], ymm8
-vpermq ymm8, YMMWORD PTR [rdi+0x940], 0x10
+vmovdqu ymm15, YMMWORD PTR [rdi+0x940]
+vpermq ymm8, ymm15, 0x10
 vpbroadcastq ymm9, QWORD PTR [rdi+0x1e20]
 vpblendd ymm8, ymm8, ymm9, 0xf
 vmovdqu YMMWORD PTR [rdi+0xb40], ymm8
-vpermq ymm8, YMMWORD PTR [rdi+0x960], 0x10
+vmovdqu ymm15, YMMWORD PTR [rdi+0x960]
+vpermq ymm8, ymm15, 0x10
 vpbroadcastq ymm9, QWORD PTR [rdi+0x1e28]
 vpblendd ymm8, ymm8, ymm9, 0xf
 vmovdqu YMMWORD PTR [rdi+0xb60], ymm8
-vpermq ymm8, YMMWORD PTR [rdi+0x980], 0x10
+vmovdqu ymm15, YMMWORD PTR [rdi+0x980]
+vpermq ymm8, ymm15, 0x10
 vpbroadcastq ymm9, QWORD PTR [rdi+0x1e30]
 vpblendd ymm8, ymm8, ymm9, 0xf
 vmovdqu YMMWORD PTR [rdi+0xb80], ymm8
-vpermq ymm8, YMMWORD PTR [rdi+0x9a0], 0x10
+vmovdqu ymm15, YMMWORD PTR [rdi+0x9a0]
+vpermq ymm8, ymm15, 0x10
 vpbroadcastq ymm9, QWORD PTR [rdi+0x1e38]
 vpblendd ymm8, ymm8, ymm9, 0xf
 vmovdqu YMMWORD PTR [rdi+0xba0], ymm8
 add rbx, 0x10
 call {vg_p384_hcomb_point_avx2}
-vpermq ymm8, YMMWORD PTR [rdi+0x8c0], 0x10
+vmovdqu ymm15, YMMWORD PTR [rdi+0x8c0]
+vpermq ymm8, ymm15, 0x10
 vpbroadcastq ymm9, QWORD PTR [rdi+0x1e00]
 vpblendd ymm8, ymm8, ymm9, 0xf
 vmovdqu YMMWORD PTR [rdi+0x9c0], ymm8
-vpermq ymm8, YMMWORD PTR [rdi+0x8e0], 0x10
+vmovdqu ymm15, YMMWORD PTR [rdi+0x8e0]
+vpermq ymm8, ymm15, 0x10
 vpbroadcastq ymm9, QWORD PTR [rdi+0x1e08]
 vpblendd ymm8, ymm8, ymm9, 0xf
 vmovdqu YMMWORD PTR [rdi+0x9e0], ymm8
-vpermq ymm8, YMMWORD PTR [rdi+0x900], 0x10
+vmovdqu ymm15, YMMWORD PTR [rdi+0x900]
+vpermq ymm8, ymm15, 0x10
 vpbroadcastq ymm9, QWORD PTR [rdi+0x1e10]
 vpblendd ymm8, ymm8, ymm9, 0xf
 vmovdqu YMMWORD PTR [rdi+0xa00], ymm8
-vpermq ymm8, YMMWORD PTR [rdi+0x920], 0x10
+vmovdqu ymm15, YMMWORD PTR [rdi+0x920]
+vpermq ymm8, ymm15, 0x10
 vpbroadcastq ymm9, QWORD PTR [rdi+0x1e18]
 vpblendd ymm8, ymm8, ymm9, 0xf
 vmovdqu YMMWORD PTR [rdi+0xa20], ymm8
-vpermq ymm8, YMMWORD PTR [rdi+0x940], 0x10
+vmovdqu ymm15, YMMWORD PTR [rdi+0x940]
+vpermq ymm8, ymm15, 0x10
 vpbroadcastq ymm9, QWORD PTR [rdi+0x1e20]
 vpblendd ymm8, ymm8, ymm9, 0xf
 vmovdqu YMMWORD PTR [rdi+0xa40], ymm8
-vpermq ymm8, YMMWORD PTR [rdi+0x960], 0x10
+vmovdqu ymm15, YMMWORD PTR [rdi+0x960]
+vpermq ymm8, ymm15, 0x10
 vpbroadcastq ymm9, QWORD PTR [rdi+0x1e28]
 vpblendd ymm8, ymm8, ymm9, 0xf
 vmovdqu YMMWORD PTR [rdi+0xa60], ymm8
-vpermq ymm8, YMMWORD PTR [rdi+0x980], 0x10
+vmovdqu ymm15, YMMWORD PTR [rdi+0x980]
+vpermq ymm8, ymm15, 0x10
 vpbroadcastq ymm9, QWORD PTR [rdi+0x1e30]
 vpblendd ymm8, ymm8, ymm9, 0xf
 vmovdqu YMMWORD PTR [rdi+0xa80], ymm8
-vpermq ymm8, YMMWORD PTR [rdi+0x9a0], 0x10
+vmovdqu ymm15, YMMWORD PTR [rdi+0x9a0]
+vpermq ymm8, ymm15, 0x10
 vpbroadcastq ymm9, QWORD PTR [rdi+0x1e38]
 vpblendd ymm8, ymm8, ymm9, 0xf
 vmovdqu YMMWORD PTR [rdi+0xaa0], ymm8
@@ -495,21 +511,29 @@ vmovdqu ymm8, YMMWORD PTR [rdi+0x9a0]
 vmovdqu YMMWORD PTR [rdi+0x13e0], ymm8
 call {vg_p384_hcomb_point_avx2}
 vmovdqu ymm8, YMMWORD PTR [rdi+0x8c0]
-vperm2i128 ymm0, ymm8, YMMWORD PTR [rdi+0x1300], 0x20
+vbroadcasti128 ymm15, XMMWORD PTR [rdi+0x1300]
+vpblendd ymm0, ymm8, ymm15, 0xf0
 vmovdqu ymm8, YMMWORD PTR [rdi+0x8e0]
-vperm2i128 ymm1, ymm8, YMMWORD PTR [rdi+0x1320], 0x20
+vbroadcasti128 ymm15, XMMWORD PTR [rdi+0x1320]
+vpblendd ymm1, ymm8, ymm15, 0xf0
 vmovdqu ymm8, YMMWORD PTR [rdi+0x900]
-vperm2i128 ymm2, ymm8, YMMWORD PTR [rdi+0x1340], 0x20
+vbroadcasti128 ymm15, XMMWORD PTR [rdi+0x1340]
+vpblendd ymm2, ymm8, ymm15, 0xf0
 vmovdqu ymm8, YMMWORD PTR [rdi+0x920]
-vperm2i128 ymm3, ymm8, YMMWORD PTR [rdi+0x1360], 0x20
+vbroadcasti128 ymm15, XMMWORD PTR [rdi+0x1360]
+vpblendd ymm3, ymm8, ymm15, 0xf0
 vmovdqu ymm8, YMMWORD PTR [rdi+0x940]
-vperm2i128 ymm4, ymm8, YMMWORD PTR [rdi+0x1380], 0x20
+vbroadcasti128 ymm15, XMMWORD PTR [rdi+0x1380]
+vpblendd ymm4, ymm8, ymm15, 0xf0
 vmovdqu ymm8, YMMWORD PTR [rdi+0x960]
-vperm2i128 ymm5, ymm8, YMMWORD PTR [rdi+0x13a0], 0x20
+vbroadcasti128 ymm15, XMMWORD PTR [rdi+0x13a0]
+vpblendd ymm5, ymm8, ymm15, 0xf0
 vmovdqu ymm8, YMMWORD PTR [rdi+0x980]
-vperm2i128 ymm6, ymm8, YMMWORD PTR [rdi+0x13c0], 0x20
+vbroadcasti128 ymm15, XMMWORD PTR [rdi+0x13c0]
+vpblendd ymm6, ymm8, ymm15, 0xf0
 vmovdqu ymm8, YMMWORD PTR [rdi+0x9a0]
-vperm2i128 ymm7, ymm8, YMMWORD PTR [rdi+0x13e0], 0x20
+vbroadcasti128 ymm15, XMMWORD PTR [rdi+0x13e0]
+vpblendd ymm7, ymm8, ymm15, 0xf0
 call {vg_p384_hcomb4_steptail_avx2}
 21:
 call {vg_p384_hcomb4_step_avx2}
