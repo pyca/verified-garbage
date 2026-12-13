@@ -12,6 +12,26 @@ values use big-endian buffers outside the reused Montgomery context.
 -/
 
 @[expose] public section
+
+/-! The validation's functions' wrapper (`Validate.lean`), here so that the operations below share
+their loads and stores by it too. -/
+namespace VG.Impl.Dsa.Arm.Validate
+open VG VG.Arm VG.Impl.Mont.Arm VG.Impl.Mont.Arm.Dynamic VG.Impl.Dsa.Layout
+
+/-- `body` as the function `nm`, entered with the working space's base in `r0` (a call changes `r12`),
+which `body` keeps in `r12` and returns with, with the return address in `lr`: code that every caller of
+the same operands shares, which writes neither. -/
+def viaR0 (nm : String) (body : Prog isa) : Prog isa :=
+  .seq (.block [.mov .r0 (.reg .r12)]) (.call nm (.seq (.block [.mov .r12 (.reg .r0)]) body))
+
+/-- A pointer's part of a function's name. -/
+def ptrTag : Pointer → String
+  | .input f => toString f.offset
+  | .local o => "l" ++ toString o
+  | .signatureS => "s"
+
+end VG.Impl.Dsa.Arm.Validate
+
 namespace VG.Impl.Dsa.Arm.Core
 open VG VG.Arm VG.Impl.Mont.Arm VG.Impl.Mont.Arm.Dynamic
 open VG.Impl.Dsa.Layout
@@ -30,6 +50,11 @@ def pointer : Pointer → List Instr
 def load (n len dst : Nat) (p : Pointer) : Prog isa :=
   .seq (.block (pointer p)) (loadComponent len n dst)
 
+/-- `load`, as a function that every operation of the same operands calls. -/
+def loadV (n len dst : Nat) (p : Pointer) : Prog isa :=
+  Validate.viaR0 ("vg_dsa_load_" ++ toString n ++ "_" ++ toString len ++ "_" ++ toString dst ++ "_" ++
+    Validate.ptrTag p) (load n len dst p)
+
 /-- Nonmultiplicative operations need the modulus and inverse, but no R². -/
 def setup (len : Nat) (modulus : Field) : Prog isa :=
   .seq (load ((len + 7) / 8) len (modS ((len + 7) / 8)) (.input modulus)) (Context.light ((len + 7) / 8))
@@ -39,13 +64,17 @@ def store (len output : Nat) : Prog isa :=
   .seq (.block (pointer (.local output) ++ allOnes ++ [.mov .r3 (.reg .r4)]))
     (storeComponent len (resS ((len + 7) / 8)))
 
+/-- `store`, as a function that every operation of the same result calls. -/
+def storeV (len output : Nat) : Prog isa :=
+  Validate.viaR0 ("vg_dsa_store_" ++ toString len ++ "_" ++ toString output) (store len output)
+
 /-- The modulus, the base and the exponent, then a call of
 `vg_dsa_pow_{n}_{e}` (`Pow.lean`), which sets up their context itself. -/
 def power (len expLen : Nat) (modulus : Field) (a e : Pointer) (output : Nat) : Prog isa :=
   let n := (len + 7) / 8
-  .seq (load n len (modS n) (.input modulus))
-  (.seq (.seq (load n len (baseS n) a) (load n expLen (expS n) e))
-  (.seq (Pow.call umaal n ((expLen + 3) / 4)) (store len output)))
+  .seq (loadV n len (modS n) (.input modulus))
+  (.seq (.seq (loadV n len (baseS n) a) (loadV n expLen (expS n) e))
+  (.seq (Pow.call umaal n ((expLen + 3) / 4)) (storeV len output)))
 
 /-- The exponents' words in `vg_dsa_pow2_{n}_{e}`: the most of any width's (`q_len ≤ 32`), but no
 more than a value's `2 n`. -/
@@ -82,17 +111,17 @@ def powers (len n w : Nat) : Prog isa :=
 base and exponent, then the context, set up here, and the product. -/
 def power2 (len expLen : Nat) (modulus : Field) (a e a2 e2 : Pointer) (output : Nat) : Prog isa :=
   let n := (len + 7) / 8
-  .seq (load n len (base2S n) a2) <| .seq (load n expLen (exp2S n) e2) <|
-  .seq (load n len (modS n) (.input modulus))
-  (.seq (.seq (load n len (baseS n) a) (load n expLen (expS n) e))
-  (.seq (.seq (Context.call umaal n) (powers umaal len n ((expLen + 3) / 4))) (store len output)))
+  .seq (loadV n len (base2S n) a2) <| .seq (loadV n expLen (exp2S n) e2) <|
+  .seq (loadV n len (modS n) (.input modulus))
+  (.seq (.seq (loadV n len (baseS n) a) (loadV n expLen (expS n) e))
+  (.seq (.seq (Context.call umaal n) (powers umaal len n ((expLen + 3) / 4))) (storeV len output)))
 
 /-- As `power`, calling `vg_dsa_mulmod_{n}` (`Arith.lean`). -/
 def productMod (len : Nat) (modulus : Field) (a b : Pointer) (output : Nat) : Prog isa :=
   let n := (len + 7) / 8
-  .seq (load n len (modS n) (.input modulus))
-  (.seq (.seq (load n len (baseS n) a) (load n len (expS n) b))
-  (.seq (Arith.mulCall umaal n) (store len output)))
+  .seq (loadV n len (modS n) (.input modulus))
+  (.seq (.seq (loadV n len (baseS n) a) (loadV n len (expS n) b))
+  (.seq (Arith.mulCall umaal n) (storeV len output)))
 
 def product (len : Nat) (a b : Pointer) (output : Nat) : Prog isa :=
   productMod umaal len .q a b output
@@ -117,9 +146,9 @@ def countEnd : Count → List Instr
 /-- Reduce `count` bytes at `input` modulo q, by a call of `vg_dsa_reduce_{n}`. -/
 def reduce (qLen : Nat) (count : Count) (input : Pointer) (output : Nat) : Prog isa :=
   let n := (qLen + 7) / 8
-  .seq (load n qLen (modS n) (.input .q))
+  .seq (loadV n qLen (modS n) (.input .q))
   (.seq (.block (pointer input ++ countEnd count))
-  (.seq (Arith.reduceCall n) (store qLen output)))
+  (.seq (Arith.reduceCall n) (storeV qLen output)))
 
 /-- The digest prefix the shape check saved. -/
 def digestPrefix : Count := .field .digestPrefixLen

@@ -20,18 +20,6 @@ def lowerTwo (n : Nat) : Prog isa :=
   .seq (lessThanConstant (2 * n) (baseS n) (prodS n) 2)
     (.block (allOnes ++ [.dp .eor .r2 .r2 (.reg .r4)] ++ accumulate))
 
-/-- `body` as the function `nm`, entered with the working space's base in `r0` (a call changes `r12`),
-which `body` keeps in `r12` and returns with, with the return address in `lr`: code that every caller of
-the same operands shares, which writes neither. -/
-def viaR0 (nm : String) (body : Prog isa) : Prog isa :=
-  .seq (.block [.mov .r0 (.reg .r12)]) (.call nm (.seq (.block [.mov .r12 (.reg .r0)]) body))
-
-/-- A pointer's part of a function's name. -/
-def ptrTag : Pointer → String
-  | .input f => toString f.offset
-  | .local o => "l" ++ toString o
-  | .signatureS => "s"
-
 def rangeBody (len : Nat) (modulus : Field) (input : Pointer) (aboveOne : Bool) : Prog isa :=
   let n := (len + 7) / 8
   .seq (Core.load n len (modS n) (.input modulus)) (.seq (Core.load n len (baseS n) input)

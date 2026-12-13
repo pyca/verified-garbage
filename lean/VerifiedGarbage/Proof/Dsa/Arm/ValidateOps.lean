@@ -601,6 +601,60 @@ theorem store_ok {s : State} {base : Addr} {size n len output : Nat} (hs : Ws s 
   · rw [pa, mu] at Ot
     exact outside_rebase Ot (by omega_using [h16, h16o])
 
+/-- What the caller's state and the state a call of `nm` runs `body` from (`wp_viaR0`) share. -/
+theorem Ready.of_entry {s u : State} {base : Addr} {p : Pointer} {len : Nat} (R : Ready s base p len)
+    (K : Rest [.r0, .lr] s u) (M : u.mem = s.mem) : Ready u base p len :=
+  R.keep_rest K (O := fun _ _ => by rw [M]) (hO := fun _ h => nomatch h) (rs := [])
+
+theorem operand_of_entry {s u : State} {base : Addr} {p : Pointer} {len : Nat} (R : Ready s base p len)
+    (K : Rest [.r0, .lr] s u) (M : u.mem = s.mem) : operand base u p len = operand base s p len := by
+  rw [operand, operand, pointerValue_keep (K.gpr .r12 (by decide)) (rs := []) (fun _ _ => by rw [M])
+    (fun _ h => nomatch h) R.ok, M]
+
+theorem pointerValue_of_entry {s u : State} {base : Addr} {p : Pointer} (hp : PtrOk p)
+    (K : Rest [.r0, .lr] s u) (M : u.mem = s.mem) : pointerValue base u p = pointerValue base s p :=
+  pointerValue_keep (K.gpr .r12 (by decide)) (rs := []) (fun _ _ => by rw [M]) (fun _ h => nomatch h) hp
+
+theorem load_writes (n len dst : Nat) (p : Pointer) : writesOnly notLr (Core.load n len dst p) = true := by
+  cases p <;>
+  simp [writesOnly, instrs, Core.load, Core.pointer, loadComponent, zeroPad, zeroPadLoop, apply_ite instrs, ptr,
+    ptrLoop, bump, dsts, dstOf, -List.all_eq_true] <;> split <;> simp
+
+theorem load_noCalls (n len dst : Nat) (p : Pointer) : (Core.load n len dst p).noCalls = true := by
+  simp [Code.noCalls, Core.load, loadComponent, zeroPad, zeroPadLoop, apply_ite Code.noCalls, ptrLoop]
+
+/-- `load_ok`, by a call of the function every operation of the same operands shares. -/
+theorem loadV_ok {s : State} {base : Addr} {size n len dst : Nat} {p : Pointer} (hs : Ws s base size)
+    (hz : 120 ≤ size) (R : Ready s base p len) (ho : dst + 8 * n ≤ size) (h16 : dst + len < 2 ^ 16)
+    (hpad : 8 * n ≤ len + 4096) (h4 : 4 ≤ len) (hlen : len ≤ 8 * n) (hw4 : len % 4 = 0)
+    (hd : dst + 8 * n ≤ 12016) :
+    WP isa (Core.loadV n len dst p) s fun t => Ws t base size ∧
+      val32 t.mem base dst (2 * n) = operand base s p len ∧
+      Rest [.r0, .lr, .r4, .r8, .r9, .r10, .r11] s t ∧ Outside base dst (8 * n) s.mem t.mem :=
+  wp_viaR0 (load_writes _ _ _ _) (load_noCalls _ _ _ _) fun u K M =>
+    WP.mono (load_ok (hs.of_rest K (by decide)) hz (R.of_entry K M) ho h16 hpad h4 hlen hw4 hd)
+      fun t ⟨wt, V, R', O⟩ => ⟨wt, by rw [V, operand_of_entry R K M],
+        (K.mono (by decide)).trans (R'.mono (by decide)), by rw [← M]; exact O⟩
+
+theorem store_writes (len output : Nat) : writesOnly notLr (Core.store len output) = true := by
+  simp [writesOnly, instrs, Core.store, Core.pointer, storeComponent, allOnes, ptr, ptrLoop, bump, dsts, dstOf,
+    -List.all_eq_true]
+
+theorem store_noCalls (len output : Nat) : (Core.store len output).noCalls = true := by
+  simp [Code.noCalls, Core.store, storeComponent, ptrLoop]
+
+/-- `store_ok`, by a call of the function every operation of the same result shares. -/
+theorem storeV_ok {s : State} {base : Addr} {size n len output : Nat} (hs : Ws s base size)
+    (hn : (len + 7) / 8 = n) (h4 : 4 ≤ len) (hw4 : len % 4 = 0)
+    (hb : slot n 9 + 8 * n ≤ size) (h16 : slot n 9 + len < 2 ^ 16)
+    (ho : output + len ≤ size) (h16o : output < 2 ^ 16) (hsep : slot n 9 + 8 * n ≤ output) :
+    WP isa (Core.storeV len output) s fun t =>
+      Spec.Rsa.bytesAt t.mem (off base output) len = Spec.Dsa.encodeBE len (val32 s.mem base (slot n 9) (len / 4)) ∧
+      Rest [.r0, .lr, .r3, .r4, .r8, .r9, .r10, .r11] s t ∧ Outside base output len s.mem t.mem :=
+  wp_viaR0 (store_writes _ _) (store_noCalls _ _) fun u K M =>
+    WP.mono (store_ok (hs.of_rest K (by decide)) hn h4 hw4 hb h16 ho h16o hsep) fun t ⟨V, R', O⟩ =>
+      ⟨by rw [V, M], (K.mono (by decide)).trans (R'.mono (by decide)), by rw [← M]; exact O⟩
+
 end VG.Proof.Dsa.Arm
 
 end
@@ -718,17 +772,17 @@ theorem power_ok {s : State} {base : Addr} {size len expLen n m output : Nat} {a
   unfold Core.power
   dsimp only
   rw [← w.n_eq]
-  refine WP.seq (WP.mono (load_ok (n := n) (dst := modS n) hs (by omega_arith) Rq (by simp only [modS]; omega_arith)
+  refine WP.seq (WP.mono (loadV_ok (n := n) (dst := modS n) hs (by omega_arith) Rq (by simp only [modS]; omega_arith)
     (by simp only [modS]; omega_arith) (by omega_arith) w.four hl w.word (by simp only [modS]; omega_arith))
     fun u ⟨wu, Vu, Ru, Ou⟩ => ?_)
   obtain Ou' := Outs.of_slot (i := 0) Ou (by decide) n48
   obtain Rau := Ra.keep_rest Ru (O := Ou') (hO := arith_hdr)
   obtain Rbu := Rb.keep_rest Ru (O := Ou') (hO := arith_hdr)
-  refine WP.seq (WP.seq (WP.mono (load_ok (n := n) (dst := baseS n) wu (by omega_arith) Rau
+  refine WP.seq (WP.seq (WP.mono (loadV_ok (n := n) (dst := baseS n) wu (by omega_arith) Rau
     (by simp only [baseS]; omega_arith) (by simp only [baseS]; omega_arith) (by omega_arith) w.four hl w.word
     (by simp only [baseS]; omega_arith)) fun u₁ ⟨w₁, A₁, R₁, O₁⟩ => ?_))
   obtain Rb₁ := Rbu.keep_rest R₁ (O := Outs.of_slot (i := 8) O₁ (by decide) n48) (hO := arith_hdr)
-  refine WP.mono (load_ok (n := n) (dst := expS n) w₁ (by omega_arith) Rb₁
+  refine WP.mono (loadV_ok (n := n) (dst := expS n) w₁ (by omega_arith) Rb₁
     (by simp only [expS]; omega_arith) (by simp only [expS]; omega_arith) (by omega_arith) he4 (by omega_arith) hwe
     (by simp only [expS]; omega_arith)) fun u₂ ⟨w₂, B₂, R₂, O₂⟩ => ?_
   obtain K₂ : Outs base arithRanges s.mem u₂.mem :=
@@ -752,7 +806,7 @@ theorem power_ok {s : State} {base : Addr} {size len expLen n m output : Nat} {a
     rw [val32_prefix_of_lt ek (by rw [B₂']; exact decoded_exponent_fits _ _ _), B₂']
   refine WP.seq (WP.mono (Pow.call_ok w₂ (by omega_arith) n0 n48 (by omega_arith) ek M₂ hm1 hodd)
     fun u₃ ⟨w₃, V₃, O₃, R₃⟩ => ?_)
-  refine WP.mono (store_ok (output := output) w₃ w.n_eq.symm w.four w.word (by omega_arith) (by omega_arith) ho'
+  refine WP.mono (storeV_ok (output := output) w₃ w.n_eq.symm w.four w.word (by omega_arith) (by omega_arith) ho'
     h16o (by omega_arith)) fun t ⟨Vt, Rt, Ot⟩ => ⟨?_, R₂'.trans ((R₃.mono (by decide)).trans (Rt.mono (by decide))),
       ((Outs.arith_out K₂ _ _).trans (Outs.arith_out (Outs.arith O₃ (scratch_arith n48)) _ _)).trans
         (Outs.out Ot)⟩
@@ -890,30 +944,30 @@ theorem power2_ok {s : State} {base : Addr} {size len expLen n m output : Nat} {
   dsimp only
   rw [← w.n_eq]
   -- The second base and exponent.
-  refine WP.seq (WP.mono (load_ok (n := n) (dst := base2S n) hs (by omega_arith) Ra2
+  refine WP.seq (WP.mono (loadV_ok (n := n) (dst := base2S n) hs (by omega_arith) Ra2
     (by simp only [base2S]; omega_arith) (by simp only [base2S]; omega_arith) (by omega_arith) w.four hl w.word
     (by simp only [base2S]; omega_arith)) fun u₁ ⟨w₁, V₁, C₁, O₁⟩ => ?_)
   obtain K₁ := Outs.of_slot (i := 28) O₁ (by decide) n48
-  refine WP.seq (WP.mono (load_ok (n := n) (dst := exp2S n) w₁ (by omega_arith)
+  refine WP.seq (WP.mono (loadV_ok (n := n) (dst := exp2S n) w₁ (by omega_arith)
     (Rb2.keep_rest C₁ (O := K₁) (hO := arith_hdr)) (by simp only [exp2S]; omega_arith)
     (by simp only [exp2S]; omega_arith) (by omega_arith) he4 (by omega_arith) hwe
     (by simp only [exp2S]; omega_arith)) fun u₂ ⟨w₂, V₂, C₂, O₂⟩ => ?_)
   obtain K₂ := K₁.trans (Outs.of_slot (i := 29) O₂ (by decide) n48)
   obtain C₂' := C₁.trans C₂
   -- The modulus, the first base and exponent.
-  refine WP.seq (WP.mono (load_ok (n := n) (dst := modS n) w₂ (by omega_arith)
+  refine WP.seq (WP.mono (loadV_ok (n := n) (dst := modS n) w₂ (by omega_arith)
     (Rq.keep_rest C₂' (O := K₂) (hO := arith_hdr)) (by simp only [modS]; omega_arith)
     (by simp only [modS]; omega_arith) (by omega_arith) w.four hl w.word (by simp only [modS]; omega_arith))
     fun u₃ ⟨w₃, V₃, C₃, O₃⟩ => ?_)
   obtain K₃ := K₂.trans (Outs.of_slot (i := 0) O₃ (by decide) n48)
   obtain C₃' := C₂'.trans C₃
-  refine WP.seq (WP.seq (WP.mono (load_ok (n := n) (dst := baseS n) w₃ (by omega_arith)
+  refine WP.seq (WP.seq (WP.mono (loadV_ok (n := n) (dst := baseS n) w₃ (by omega_arith)
     (Ra.keep_rest C₃' (O := K₃) (hO := arith_hdr)) (by simp only [baseS]; omega_arith)
     (by simp only [baseS]; omega_arith) (by omega_arith) w.four hl w.word (by simp only [baseS]; omega_arith))
     fun u₄ ⟨w₄, V₄, C₄, O₄⟩ => ?_))
   obtain K₄ := K₃.trans (Outs.of_slot (i := 8) O₄ (by decide) n48)
   obtain C₄' := C₃'.trans C₄
-  refine WP.mono (load_ok (n := n) (dst := expS n) w₄ (by omega_arith)
+  refine WP.mono (loadV_ok (n := n) (dst := expS n) w₄ (by omega_arith)
     (Rb.keep_rest C₄' (O := K₄) (hO := arith_hdr)) (by simp only [expS]; omega_arith)
     (by simp only [expS]; omega_arith) (by omega_arith) he4 (by omega_arith) hwe
     (by simp only [expS]; omega_arith)) fun u₅ ⟨w₅, V₅, C₅, O₅⟩ => ?_
@@ -965,7 +1019,7 @@ theorem power2_ok {s : State} {base : Addr} {size len expLen n m output : Nat} {
     (by rw [kc (.inr (.inr (.inr rfl))) ek8, kc (.inr (.inr (.inr rfl))) ek, E2₅8, E2₅])
     (by rw [kc (.inr (.inl rfl)) ek, E₅]; exact fitw) (by rw [kc (.inr (.inr (.inr rfl))) ek, E2₅]; exact fitw))
     fun u₇ ⟨w₇, V₇, O₇, R₇⟩ => ?_
-  refine WP.mono (store_ok (output := output) w₇ w.n_eq.symm w.four w.word (by omega_arith) (by omega_arith) ho'
+  refine WP.mono (storeV_ok (output := output) w₇ w.n_eq.symm w.four w.word (by omega_arith) (by omega_arith) ho'
     h16o (by omega_arith)) fun t ⟨Vt, Rt, Ot⟩ => ⟨?_, (C₅'.mono (by decide)).trans (((R₆.mono (by decide)).trans
       (R₇.mono (by decide))).trans (Rt.mono (by decide))),
       (((Outs.arith_out K₅ _ _).trans (Outs.arith_out (Outs.arith O₆ (setupRanges_arith n48)) _ _)).trans
@@ -994,17 +1048,17 @@ theorem productMod_ok {s : State} {base : Addr} {size len n m output : Nat} {a b
   unfold Core.productMod
   dsimp only
   rw [← w.n_eq]
-  refine WP.seq (WP.mono (load_ok (n := n) (dst := modS n) hs (by omega_arith) Rq (by simp only [modS]; omega_arith)
+  refine WP.seq (WP.mono (loadV_ok (n := n) (dst := modS n) hs (by omega_arith) Rq (by simp only [modS]; omega_arith)
     (by simp only [modS]; omega_arith) (by omega_arith) w.four hl w.word (by simp only [modS]; omega_arith))
     fun u ⟨wu, Vu, Ru, Ou⟩ => ?_)
   obtain Ou' := Outs.of_slot (i := 0) Ou (by decide) n48
   obtain Rau := Ra.keep_rest Ru (O := Ou') (hO := arith_hdr)
   obtain Rbu := Rb.keep_rest Ru (O := Ou') (hO := arith_hdr)
-  refine WP.seq (WP.seq (WP.mono (load_ok (n := n) (dst := baseS n) wu (by omega_arith) Rau
+  refine WP.seq (WP.seq (WP.mono (loadV_ok (n := n) (dst := baseS n) wu (by omega_arith) Rau
     (by simp only [baseS]; omega_arith) (by simp only [baseS]; omega_arith) (by omega_arith) w.four hl w.word
     (by simp only [baseS]; omega_arith)) fun u₁ ⟨w₁, A₁, R₁, O₁⟩ => ?_))
   obtain Rb₁ := Rbu.keep_rest R₁ (O := Outs.of_slot (i := 8) O₁ (by decide) n48) (hO := arith_hdr)
-  refine WP.mono (load_ok (n := n) (dst := expS n) w₁ (by omega_arith) Rb₁
+  refine WP.mono (loadV_ok (n := n) (dst := expS n) w₁ (by omega_arith) Rb₁
     (by simp only [expS]; omega_arith) (by simp only [expS]; omega_arith) (by omega_arith) w.four hl w.word
     (by simp only [expS]; omega_arith)) fun u₂ ⟨w₂, B₂, R₂, O₂⟩ => ?_
   obtain K₂ : Outs base arithRanges s.mem u₂.mem :=
@@ -1023,7 +1077,7 @@ theorem productMod_ok {s : State} {base : Addr} {size len n m output : Nat} {a b
       Rbu.bytes (Outs.of_slot (i := 8) O₁ (by decide) n48) (by decide)]
     exact Rb.arith (Ru.gpr .r12 (by decide)) Ou'
   refine WP.seq (WP.mono (Pow.mulCall_ok w₂ (by omega_arith) n0 n48 M₂ hm1 hodd) fun u₃ ⟨w₃, V₃, O₃, R₃⟩ => ?_)
-  refine WP.mono (store_ok (output := output) w₃ w.n_eq.symm w.four w.word (by omega_arith) (by omega_arith) ho'
+  refine WP.mono (storeV_ok (output := output) w₃ w.n_eq.symm w.four w.word (by omega_arith) (by omega_arith) ho'
     h16o (by omega_arith)) fun t ⟨Vt, Rt, Ot⟩ => ⟨?_, R₂'.trans ((R₃.mono (by decide)).trans (Rt.mono (by decide))),
       ((Outs.arith_out K₂ _ _).trans (Outs.arith_out (Outs.arith O₃ (scratch_arith n48)) _ _)).trans
         (Outs.out Ot)⟩
@@ -1137,7 +1191,7 @@ theorem reduce_ok {s : State} {base : Addr} {size len n m output : Nat} {count :
   unfold Core.reduce
   dsimp only
   rw [← w.n_eq]
-  refine WP.seq (WP.mono (load_ok (n := n) (dst := modS n) hs (by omega_arith) Rq (by simp only [modS]; omega_arith)
+  refine WP.seq (WP.mono (loadV_ok (n := n) (dst := modS n) hs (by omega_arith) Rq (by simp only [modS]; omega_arith)
     (by simp only [modS]; omega_arith) (by omega_arith) w.four hl w.word (by simp only [modS]; omega_arith))
     fun u ⟨wu, Vu, Ru, Ou⟩ => ?_)
   obtain Ou' := Outs.of_slot (i := 0) Ou (by decide) n48
@@ -1163,7 +1217,7 @@ theorem reduce_ok {s : State} {base : Addr} {size len n m output : Nat} {count :
     simpa only [BitVec.add_zero] using this
   refine WP.seq (WP.mono (Pow.reduceCall_ok wx (by omega_arith) n0 n48 Vx hm255 hodd r11 Lx Riu.fits
     (by rw [Cu]; exact cl) hrx (Riu.apart.sub_right (Region.sub_prefix cb))) fun y ⟨wy, Vy, Oy, Ry⟩ => ?_)
-  refine WP.mono (store_ok (output := output) wy w.n_eq.symm w.four w.word (by omega_arith) (by omega_arith) ho'
+  refine WP.mono (storeV_ok (output := output) wy w.n_eq.symm w.four w.word (by omega_arith) (by omega_arith) ho'
     h16o (by omega_arith)) fun t ⟨Vt, Rt, Ot⟩ => ⟨?_, ((Ru.mono (by decide)).trans (Rux.mono (by decide))).trans
       ((Ry.mono (by decide)).trans (Rt.mono (by decide))),
       ((Outs.arith_out Ou' _ _).trans (Outs.arith_out (Outs.arith (by rw [Mx, Mv] at Oy; exact Oy)
@@ -1316,16 +1370,6 @@ theorem rangeBody_noCalls (len : Nat) (modulus : Field) (input : Pointer) (above
   cases input <;> cases aboveOne <;>
   simp [Code.noCalls, Validate.rangeBody, Core.load, loadComponent, zeroPad, zeroPadLoop, apply_ite Code.noCalls,
     ptrLoop, checkRange, lessThan, nonzero, Validate.lowerTwo, lessThanConstant, Dynamic.setConst, Dynamic.zeros]
-
-/-- What the caller's state and the state a call of `nm` runs `body` from (`wp_viaR0`) share. -/
-theorem Ready.of_entry {s u : State} {base : Addr} {p : Pointer} {len : Nat} (R : Ready s base p len)
-    (K : Rest [.r0, .lr] s u) (M : u.mem = s.mem) : Ready u base p len :=
-  R.keep_rest K (O := fun _ _ => by rw [M]) (hO := fun _ h => nomatch h) (rs := [])
-
-theorem operand_of_entry {s u : State} {base : Addr} {p : Pointer} {len : Nat} (R : Ready s base p len)
-    (K : Rest [.r0, .lr] s u) (M : u.mem = s.mem) : operand base u p len = operand base s p len := by
-  rw [operand, operand, pointerValue_keep (K.gpr .r12 (by decide)) (rs := []) (fun _ _ => by rw [M])
-    (fun _ h => nomatch h) R.ok, M]
 
 theorem Stage.of_entry {s u t : State} {base : Addr} {output len : Nat} (K : Rest [.r0, .lr] s u)
     (M : u.mem = s.mem) (h : Stage base u t output len) : Stage base s t output len :=

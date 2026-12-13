@@ -28,23 +28,8 @@ mov r0, r12
 bl {vg_dsa_range_128_256_280_1}
 mov r0, r12
 bl {vg_dsa_minus_128_256_1_14944}
-ldr r11, [r12, #68]
-movw r8, #16
-add r8, r11, r8
-movw r10, #256
-add r10, r12, r10
-movw r9, #276
-add r9, r12, r9
-20:
-ldr r4, [r8, #0]
-rev r4, r4
-str r4, [r10, #0]
-sub r8, r8, #4
-add r10, r10, #4
-cmp r10, r9
-bne 20b
-mov r4, #0
-str r4, [r10, #0]
+mov r0, r12
+bl {vg_dsa_load_3_20_256_264}
 movw r11, #14944
 add r11, r12, r11
 movw lr, #128
@@ -56,188 +41,40 @@ mov r0, r12
 movw r1, #152
 bl {vg_dsa_reduce_3}
 mov r12, r11
-movw r11, #14816
-add r11, r12, r11
-mov r4, #0
-sub r4, r4, #1
-mov r3, r4
-movw r8, #16
-add r8, r11, r8
-movw r10, #544
-add r10, r12, r10
-movw r9, #564
-add r9, r12, r9
-21:
-ldr r4, [r10, #0]
-and r4, r4, r3
-rev r4, r4
-str r4, [r8, #0]
-sub r8, r8, #4
-add r10, r10, #4
-cmp r10, r9
-bne 21b
+mov r0, r12
+bl {vg_dsa_store_20_14816}
 mov r0, r12
 bl {vg_dsa_zero_20_l14816}
 mov r0, r12
 bl {vg_dsa_minus_20_264_2_14912}
-ldr r11, [r12, #64]
-movw r8, #124
-add r8, r11, r8
-movw r10, #256
-add r10, r12, r10
-movw r9, #384
-add r9, r12, r9
-22:
-ldr r4, [r8, #0]
-rev r4, r4
-str r4, [r10, #0]
-sub r8, r8, #4
-add r10, r10, #4
-cmp r10, r9
-bne 22b
-ldr r11, [r12, #72]
-movw r8, #124
-add r8, r11, r8
-movw r10, #1344
-add r10, r12, r10
-movw r9, #1472
-add r9, r12, r9
-23:
-ldr r4, [r8, #0]
-rev r4, r4
-str r4, [r10, #0]
-sub r8, r8, #4
-add r10, r10, #4
-cmp r10, r9
-bne 23b
-ldr r11, [r12, #68]
-movw r8, #16
-add r8, r11, r8
-movw r10, #1752
-add r10, r12, r10
-movw r9, #1772
-add r9, r12, r9
-24:
-ldr r4, [r8, #0]
-rev r4, r4
-str r4, [r10, #0]
-sub r8, r8, #4
-add r10, r10, #4
-cmp r10, r9
-bne 24b
-movw r9, #108
-add r9, r10, r9
-mov r4, #0
-25:
-str r4, [r10, #0]
-add r10, r10, #4
-cmp r10, r9
-bne 25b
+mov r0, r12
+bl {vg_dsa_load_16_128_256_256}
+mov r0, r12
+bl {vg_dsa_load_16_128_1344_272}
+mov r0, r12
+bl {vg_dsa_load_16_20_1752_264}
 mov r11, r12
 mov r0, r12
 movw r1, #542
 bl {vg_dsa_pow_16_5_umaal}
 mov r12, r11
-movw r11, #14944
-add r11, r12, r11
-mov r4, #0
-sub r4, r4, #1
-mov r3, r4
-movw r8, #124
-add r8, r11, r8
-movw r10, #1480
-add r10, r12, r10
-movw r9, #1608
-add r9, r12, r9
-26:
-ldr r4, [r10, #0]
-and r4, r4, r3
-rev r4, r4
-str r4, [r8, #0]
-sub r8, r8, #4
-add r10, r10, #4
-cmp r10, r9
-bne 26b
+mov r0, r12
+bl {vg_dsa_store_128_14944}
 mov r0, r12
 bl {vg_dsa_is_one_128_l14944}
-ldr r11, [r12, #64]
-movw r8, #124
-add r8, r11, r8
-movw r10, #256
-add r10, r12, r10
-movw r9, #384
-add r9, r12, r9
-27:
-ldr r4, [r8, #0]
-rev r4, r4
-str r4, [r10, #0]
-sub r8, r8, #4
-add r10, r10, #4
-cmp r10, r9
-bne 27b
-ldr r11, [r12, #76]
-movw r8, #124
-add r8, r11, r8
-movw r10, #1344
-add r10, r12, r10
-movw r9, #1472
-add r9, r12, r9
-28:
-ldr r4, [r8, #0]
-rev r4, r4
-str r4, [r10, #0]
-sub r8, r8, #4
-add r10, r10, #4
-cmp r10, r9
-bne 28b
-ldr r11, [r12, #68]
-movw r8, #16
-add r8, r11, r8
-movw r10, #1752
-add r10, r12, r10
-movw r9, #1772
-add r9, r12, r9
-29:
-ldr r4, [r8, #0]
-rev r4, r4
-str r4, [r10, #0]
-sub r8, r8, #4
-add r10, r10, #4
-cmp r10, r9
-bne 29b
-movw r9, #108
-add r9, r10, r9
-mov r4, #0
-210:
-str r4, [r10, #0]
-add r10, r10, #4
-cmp r10, r9
-bne 210b
+mov r0, r12
+bl {vg_dsa_load_16_128_256_256}
+mov r0, r12
+bl {vg_dsa_load_16_128_1344_280}
+mov r0, r12
+bl {vg_dsa_load_16_20_1752_264}
 mov r11, r12
 mov r0, r12
 movw r1, #542
 bl {vg_dsa_pow_16_5_umaal}
 mov r12, r11
-movw r11, #14944
-add r11, r12, r11
-mov r4, #0
-sub r4, r4, #1
-mov r3, r4
-movw r8, #124
-add r8, r11, r8
-movw r10, #1480
-add r10, r12, r10
-movw r9, #1608
-add r9, r12, r9
-211:
-ldr r4, [r10, #0]
-and r4, r4, r3
-rev r4, r4
-str r4, [r8, #0]
-sub r8, r8, #4
-add r10, r10, #4
-cmp r10, r9
-bne 211b
+mov r0, r12
+bl {vg_dsa_store_128_14944}
 mov r0, r12
 bl {vg_dsa_is_one_128_l14944}
 ldr r4, [r12, #168]
@@ -254,10 +91,17 @@ bx lr
         vg_dsa_range_128_256_272_1 = sym crate::dsa::vg_dsa_range_128_256_272_1::vg_dsa_range_128_256_272_1,
         vg_dsa_range_128_256_280_1 = sym crate::dsa::vg_dsa_range_128_256_280_1::vg_dsa_range_128_256_280_1,
         vg_dsa_minus_128_256_1_14944 = sym crate::dsa::vg_dsa_minus_128_256_1_14944::vg_dsa_minus_128_256_1_14944,
+        vg_dsa_load_3_20_256_264 = sym crate::dsa::vg_dsa_load_3_20_256_264::vg_dsa_load_3_20_256_264,
         vg_dsa_reduce_3 = sym crate::dsa::vg_dsa_reduce_3::vg_dsa_reduce_3,
+        vg_dsa_store_20_14816 = sym crate::dsa::vg_dsa_store_20_14816::vg_dsa_store_20_14816,
         vg_dsa_zero_20_l14816 = sym crate::dsa::vg_dsa_zero_20_l14816::vg_dsa_zero_20_l14816,
         vg_dsa_minus_20_264_2_14912 = sym crate::dsa::vg_dsa_minus_20_264_2_14912::vg_dsa_minus_20_264_2_14912,
+        vg_dsa_load_16_128_256_256 = sym crate::dsa::vg_dsa_load_16_128_256_256::vg_dsa_load_16_128_256_256,
+        vg_dsa_load_16_128_1344_272 = sym crate::dsa::vg_dsa_load_16_128_1344_272::vg_dsa_load_16_128_1344_272,
+        vg_dsa_load_16_20_1752_264 = sym crate::dsa::vg_dsa_load_16_20_1752_264::vg_dsa_load_16_20_1752_264,
         vg_dsa_pow_16_5_umaal = sym crate::dsa::vg_dsa_pow_16_5_umaal::vg_dsa_pow_16_5_umaal,
+        vg_dsa_store_128_14944 = sym crate::dsa::vg_dsa_store_128_14944::vg_dsa_store_128_14944,
         vg_dsa_is_one_128_l14944 = sym crate::dsa::vg_dsa_is_one_128_l14944::vg_dsa_is_one_128_l14944,
+        vg_dsa_load_16_128_1344_280 = sym crate::dsa::vg_dsa_load_16_128_1344_280::vg_dsa_load_16_128_1344_280,
     )
 }
