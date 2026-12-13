@@ -164,3 +164,11 @@ pub(crate) mod vg_gf25519_r32_mul;
 #[rustfmt::skip]
 #[path = "internal/vg_gf25519_r32_pow250.rs"]
 pub(crate) mod vg_gf25519_r32_pow250;
+
+#[rustfmt::skip]
+#[path = "internal/vg_gf25519_r32_sq16.rs"]
+pub(crate) mod vg_gf25519_r32_sq16;
+
+#[rustfmt::skip]
+#[path = "internal/vg_gf25519_r32_sq17.rs"]
+pub(crate) mod vg_gf25519_r32_sq17;
