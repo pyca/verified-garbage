@@ -173,7 +173,7 @@ TARGET = pathlib.Path("bench-target").resolve()
 FRESH_COPIES = re.compile(
     r"^(?:ec_p521_public_key|ecdsa_p521_|ec_p384_public_key|ecdsa_p384_|chacha20poly1305|aes-(?:128|256)-gcm-(?!siv)"
     r"|pbkdf2-hmac-sha(?:384|512)|sha(?:384|512)(?:-224|-256)?$|mlkem(?:768|1024)_"
-    r"|ecdsa_brainpoolp(?:384|512)r1_.*_sign|hmac-sha(?:384|512)(?:-224|-256)?(?:-verify)?$"
+    r"|ecdsa_brainpoolp(?:384|512)r1_.*_sign|ec_brainpoolp(?:384|512)r1_public_key|hmac-sha(?:384|512)(?:-224|-256)?(?:-verify)?$"
     r"|sha(?:224|256)$|(?:hmac|pbkdf2-hmac)-sha(?:224|256)(?:-verify)?$|ecdsa_\w+_verify(?:_prehashed)?$|x(?:25519|448)_(?:public_key|generate)$|ed(?:25519|448)_(?:keygen|sign)$|ec_secp256k1_public_key|ecdsa_secp256k1_\w+_sign(?:_prehashed)?$)")
 # The `VG_BENCH_MODULES` of the copies' runs when the sides are not
 # interleaved (which select each benchmark by `VG_BENCHES`): the modules
