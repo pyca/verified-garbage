@@ -22,11 +22,11 @@ def verifyScalar : List Instr :=
 /-- `[S]B` by the comb (`combMultiply`), into the table at 8032. -/
 def verifyLhs (umaal : Bool) : Prog isa :=
   .seq (.block (loadHeader 8164 ++ [.dp .add .r12 .r12 (.imm 32)]))
-    (.seq (combMultiply umaal) (.block (pointTableWrite 8032)))
+    (.seq (combMultiply umaal) (pointTableWriteC 8032))
 
 def verifyCombine (umaal : Bool) : Prog isa :=
-  .seq Point16.copyQCall (.seq (.block (pointTableRead 7904))
-    (.seq (Point16.addCall umaal) (.seq Point16.copyQCall (.block (pointTableRead 8032)))))
+  .seq Point16.copyQCall (.seq (pointTableReadC 7904)
+    (.seq (Point16.addCall umaal) (.seq Point16.copyQCall (pointTableReadC 8032))))
 
 /-! ## `[k]A` with a sliding window on `k`, which is public
 
@@ -110,15 +110,15 @@ def entryAddr : List Instr :=
 /-- `d` in slot 16, `A` (slots 0–3) to entry 0, `[2]A` with its `T` in slots 4–7, `A` in slots
 0–3 again, and the next entry's index. -/
 def oddTableInit (umaal : Bool) : Prog isa :=
-  .seq (fieldCode false [.const 16 Spec.Ed25519.d]) <| .seq (.block (pointTableWrite TBA)) <|
+  .seq (fieldCode false [.const 16 Spec.Ed25519.d]) <| .seq (pointTableWriteC TBA) <|
   .seq (Point16.doubleCall umaal) <| .seq (Point16.doubleTCall umaal) <|
-  .seq Point16.copyQCall (.block (pointTableRead TBA ++ [.mov .r11 (.imm 1)]))
+  .seq Point16.copyQCall (.seq (pointTableReadC TBA) (.block [.mov .r11 (.imm 1)]))
 
 /-- Entry `r11` = entry `r11 - 1` (in slots 0–3) + `[2]A` (in slots 4–7). Z is set after
 entry 7. -/
 def oddTableStep (umaal : Bool) : Prog isa :=
   .seq (Point16.addCall umaal)
-    (.block (entryAddr ++ pointToTable ++ [.dp .add .r11 .r11 (.imm 1), .cmp .r11 (.imm 8)]))
+    (.seq (.block entryAddr) (.seq toTableCall (.block [.dp .add .r11 .r11 (.imm 1), .cmp .r11 (.imm 8)])))
 
 /-- Entries `m < 8` of the table at `TBA` are `[2m + 1]A`, for `A` in slots 0–3. -/
 def oddTable (umaal : Bool) : Prog isa := .seq (oddTableInit umaal) (.loop (oddTableStep umaal) .ne)
@@ -140,7 +140,7 @@ def digitAddr : List Instr :=
 /-- The entry of the digit `r10` added to the sum: the sum to slots 4–7, the entry to slots
 0–3, and their sum. -/
 def addEntry (umaal : Bool) : Prog isa :=
-  .seq Point16.copyQCall (.seq (.block (digitAddr ++ pointFromTable)) (Point16.addCall umaal))
+  .seq Point16.copyQCall (.seq (.seq (.block digitAddr) fromTableCall) (Point16.addCall umaal))
 
 /-- After the doubling, with Z set if the digit is zero: for a digit that is not zero, the
 sum's `T` and the digit's entry added; for one that is, the sum's `T` only after digit 0. -/
@@ -166,7 +166,7 @@ def topDigit : Prog isa := .seq (.block [.mov .r11 (.imm 256)]) (.loop topStep .
 /-- The sum's start: the entry of the top digit `r10`, or the identity if it is zero. -/
 def slideStart : Prog isa :=
   .seq (.block [.cmp .r10 (.imm 0)])
-    (.ite .ne (.block (digitAddr ++ pointFromTable)) (constPoint Spec.Ed25519.identity))
+    (.ite .ne (.seq (.block digitAddr) fromTableCall) (constPoint Spec.Ed25519.identity))
 
 /-- The digits below the top one, at `r11`, if any. -/
 def slideRest (umaal : Bool) : Prog isa :=
@@ -179,7 +179,7 @@ def publicMul (umaal : Bool) : Prog isa :=
   .seq slideStart (slideRest umaal)
 
 def verifyRhs (umaal : Bool) : Prog isa :=
-  .seq (.block (pointTableRead 7776 ++ loadHeader 8168))
+  .seq (.seq (pointTableReadC 7776) (.block (loadHeader 8168)))
     (.seq (publicMul umaal) (.seq (verifyCombine umaal) (pointEqual umaal)))
 
 def verifyEquationPoints (umaal : Bool) : Prog isa := .seq (verifyLhs umaal) (verifyRhs umaal)
@@ -196,17 +196,22 @@ def decodeStart : List Instr :=
   loadHeader 8160 ++ [.str .r12 .r0 DPTR, .movw .r3 7776, .str .r3 .r0 DTAB, .mov .r3 (.imm 1),
     .str .r3 .r0 DOK]
 
-/-- The decoding's result ANDed into `DOK`, the point to the table at `[DTAB]`, then `R`'s
-pointer (its header at 8164) and the next entry; `Z` set after `R`'s. -/
-def decodeNext : List Instr :=
+/-- The decoding's result ANDed into `DOK`, and `r12` = the table entry `[DTAB]`. -/
+def decodeNextPre : List Instr :=
   [.ldr .r3 .r0 DOK, .dp .and .r3 .r3 (.reg .r9), .str .r3 .r0 DOK, .ldr .r12 .r0 DTAB,
-    .dp .add .r12 .r0 (.reg .r12)] ++ pointToTable ++ loadHeader 8164 ++
-  [.str .r12 .r0 DPTR, .ldr .r3 .r0 DTAB, .dp .add .r3 .r3 (.imm 128), .str .r3 .r0 DTAB,
-    .movw .r2 8032, .cmp .r3 (.reg .r2)]
+    .dp .add .r12 .r0 (.reg .r12)]
+
+/-- After the point's write: `R`'s pointer, the next entry, and `Z` set after `R`'s. -/
+def decodeNextPost : List Instr :=
+  loadHeader 8164 ++ [.str .r12 .r0 DPTR, .ldr .r3 .r0 DTAB, .dp .add .r3 .r3 (.imm 128),
+    .str .r3 .r0 DTAB, .movw .r2 8032, .cmp .r3 (.reg .r2)]
+
+/-- `decodeNextPre`, the point to the table by a call, and `decodeNextPost`. -/
+def decodeNext : Prog isa := .seq (.block decodeNextPre) (.seq toTableCall (.block decodeNextPost))
 
 /-- One decoding, of the encoding at `[DPTR]`. -/
 def decodeBody (umaal : Bool) : Prog isa :=
-  .seq (.block [.ldr .r12 .r0 DPTR]) (.seq (pointDecode umaal) (.block decodeNext))
+  .seq (.block [.ldr .r12 .r0 DPTR]) (.seq (pointDecode umaal) decodeNext)
 
 /-- `A` and `R` decoded, by one loop of two iterations. -/
 def decodeBoth (umaal : Bool) : Prog isa := .seq (.block decodeStart) (.loop (decodeBody umaal) .ne)

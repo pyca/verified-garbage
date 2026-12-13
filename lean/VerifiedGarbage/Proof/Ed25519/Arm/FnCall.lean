@@ -4,6 +4,8 @@ import VerifiedGarbage.Proof.Framework.Arm.Call
 import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.PlainSimp
 public import VerifiedGarbage.Impl.Ed25519.Arm.Point16
+public import VerifiedGarbage.Proof.Framework.Arm.Inline
+public import VerifiedGarbage.TCB.Arm.Target
 public import VerifiedGarbage.Proof.Ed25519.Arm.FieldProg
 import VerifiedGarbage.Proof.Ed25519.Arm.FieldMemory
 import VerifiedGarbage.Proof.X25519.Arm.Mul
@@ -446,5 +448,46 @@ theorem copyQCall_ok {b : BitVec 32} {s : State} (hc : Ctx b s) (hl : AllLim s.m
     WP isa Point16.copyQCall s fun t => Keep b s t ∧ AllLim t.mem b ∧
       env t.mem b = evalOps copyPointToQOps (env s.mem b) :=
   fnCall_ok (fun _ hc hl => asFnAll_ok (umaal := false) rfl hc hl) copyQFn_noCalls hc hl
+
+/-- What `wsCall_ok` asks of the function: entered on the working space with the memory `m` and
+the registers `g` (but the linker's), it changes no register but `R` and ends with `P m` of its
+memory. -/
+def wsK (b : BitVec 32) (m : Mem) (g : Reg → BitVec 32) (R : List Reg) (P : Mem → Mem → Prop) :
+    Contract isa where
+  pre t := t.rd = [] ∧ t.wr = [⟨State.addr b, 8192⟩] ∧ Ctx b t ∧ t.mem = m ∧
+    ∀ q, q ∉ VG.Arm.linkRegs → t.gpr q = g q
+  post t t' := Rest R t t' ∧ P m t'.mem
+  pub _ _ := True
+
+/-- A call of a function on the working space at `r0` that reads the caller's registers (but
+`r12` and `lr`, which the call changes), changes no callee-saved register, and ends with a
+memory `P` relates to the caller's. -/
+theorem wsCall_ok {n : String} {c : Prog isa} {b : BitVec 32} {R : List Reg} {P : Mem → Mem → Prop}
+    {s : State} (hR : ∀ r ∈ preserved, r ∉ R)
+    (hfn : ∀ t, Ctx b t → t.mem = s.mem → (∀ q, q ∉ VG.Arm.linkRegs → t.gpr q = s.gpr q) →
+      WP isa c t fun t' => Rest R t t' ∧ P s.mem t'.mem)
+    (hn : c.noCalls = true) (hc : Ctx b s) :
+    WP isa (.call n c) s fun t => Rest (R ++ VG.Arm.linkRegs) s t ∧ P s.mem t.mem := by
+  have hv : ∀ t, (wsK b s.mem s.gpr R P).pre t →
+      ∃ tr t', Exec isa c t tr t' ∧ abiPreserved t t' ∧ (wsK b s.mem s.gpr R P).post t t' :=
+    fun t ⟨_, _, ht, hm, hg⟩ => by
+      obtain ⟨tr, t', he, hr, hp⟩ := hfn t ht hm hg
+      exact ⟨tr, t', he, ⟨fun r hr' => hr.gpr r (hR r hr'), hr.sp⟩, hr, hp⟩
+  have g : ∀ q, q ∉ VG.Arm.linkRegs →
+      (s.callEntry.withRegions [] [⟨State.addr b, 8192⟩]).gpr q = s.gpr q :=
+    fun q hq => by rw [State.withRegions_gpr, State.callEntry_gpr _ hq]
+  have hcov : Covers [⟨State.addr b, 8192⟩] s.wr :=
+    Covers.of_mem fun r hr => by rw [List.mem_singleton.mp hr]; exact hc.wr
+  refine WP.call (k := wsK b s.mem s.gpr R P) hv (rd := []) (wr := [⟨State.addr b, 8192⟩])
+    ⟨rfl, rfl, ⟨by rw [g _ (by decide)]; exact hc.r0, hc.fit, List.mem_singleton_self _⟩,
+      by rw [State.withRegions_mem, State.callEntry_mem], g⟩
+    (Covers.right hcov) hcov ?_ hn
+  intro t hrd hwr hsp _ _ _ ⟨hr, hp⟩
+  simp only [State.withRegions_mem] at hp
+  refine ⟨⟨fun q hq => ?_, hrd, hwr, hsp⟩, hp⟩
+  rw [List.mem_append, not_or] at hq
+  have h := hr.gpr q hq.1
+  simp only [State.withRegions_gpr] at h
+  rw [h, State.callEntry_gpr _ hq.2]
 
 end VG.Proof.Ed25519.Arm

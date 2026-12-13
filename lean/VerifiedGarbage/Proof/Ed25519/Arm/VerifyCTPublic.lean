@@ -133,6 +133,92 @@ theorem pointTableRead_ok {b : BitVec 32} {s : State} (hc : Ctx b s) (hl : AllLi
     tp.trans (congrArg (fun m => tablePoint m b o) um), fun i hi => ?_⟩
   exact (tk.high i hi).trans (congrArg (fun m => env m b i) um)
 
+theorem fromTableFn_noCalls : fromTableFn.noCalls = true := rfl
+theorem toTableFn_noCalls : toTableFn.noCalls = true := rfl
+
+/-- The registers a call of a table function changes. -/
+abbrev tabClob : List Reg := [.r1, .r2, .r3, .r12, .lr]
+
+/-- A call of `vg_ed25519_r16_point_from_table` for the entry at `r12`, as `pointFromTable`. -/
+theorem fromTableCall_ok {b : BitVec 32} {s : State} (hc : Ctx b s) (hl : AllLim s.mem b)
+    {o : Nat} (hp : s.gpr .r12 = b + BitVec.ofNat 32 o) (hlo : 1632 ≤ o) (ho : o + 128 ≤ 8192) :
+    WP isa fromTableCall s fun t => Rest tabClob s t ∧
+      Frame [⟨State.addr b + BitVec.ofNat 64 64, 256⟩] s.mem t.mem ∧ AllLim t.mem b ∧
+      point (env t.mem b) 0 1 2 3 = tablePoint s.mem b o ∧
+      ∀ i : Slot, 4 ≤ i.val → env t.mem b i = env s.mem b i := by
+  rw [fromTableCall]
+  refine WP.seq (wp_mov (op2_reg _ _) fun u uu => WP.block_nil ?_)
+  refine WP.mono (wsCall_ok (R := [.r2, .r3, .r12])
+      (P := fun m m' => Frame [⟨State.addr b + BitVec.ofNat 64 64, 256⟩] m m' ∧ AllLim m' b ∧
+        point (env m' b) 0 1 2 3 = tablePoint m b o ∧ ∀ i : Slot, 4 ≤ i.val → env m' b i = env m b i)
+      (by decide) (fun t ht hm hg => ?_) fromTableFn_noCalls (hc.of_rest (uu.rest (ws := [.r1]) (by decide)) (by decide)))
+    fun t ⟨tr, tf, tl, tp, th⟩ => ?_
+  · rw [fromTableFn]
+    refine wp_mov (op2_reg _ _) fun v vv => ?_
+    obtain cv := ht.of_rest (vv.rest (ws := [.r12]) (by decide)) (by decide)
+    obtain mv : v.mem = s.mem := by rw [vv.mem, hm, uu.mem]
+    refine WP.mono (pointFromTable_ok cv (by rw [mv]; exact hl)
+      (by rw [vv.gpr, hg .r1 (by decide), uu.gpr]; exact hp) hlo ho) fun w ⟨wp, wl, wk⟩ => ?_
+    obtain mu : u.mem = s.mem := uu.mem
+    refine ⟨(vv.rest (by decide)).trans (wk.rest.mono (by decide)), by rw [mu, ← mv]; exact wk.frame, wl,
+      by rw [wp, mv, mu], fun i hi => by rw [wk.high i hi, mv, mu]⟩
+  · obtain mu : u.mem = s.mem := uu.mem
+    rw [mu] at tf tp th
+    exact ⟨(uu.rest (by decide)).trans (tr.mono (by decide)), tf, tl, tp, th⟩
+
+/-- A call of `vg_ed25519_r16_point_to_table` for the entry at `r12`, as `pointToTable`. -/
+theorem toTableCall_ok {b : BitVec 32} {s : State} (hc : Ctx b s) (hl : AllLim s.mem b)
+    {o : Nat} (hp : s.gpr .r12 = b + BitVec.ofNat 32 o) (hlo : 1632 ≤ o) (ho : o + 128 ≤ 8192) :
+    WP isa toTableCall s fun t => Rest tabClob s t ∧
+      Frame [⟨State.addr b + BitVec.ofNat 64 o, 128⟩] s.mem t.mem ∧ AllLim t.mem b ∧
+      env t.mem b = env s.mem b ∧ tablePoint t.mem b o = point (env s.mem b) 0 1 2 3 := by
+  rw [toTableCall]
+  refine WP.seq (wp_mov (op2_reg _ _) fun u uu => WP.block_nil ?_)
+  refine WP.mono (wsCall_ok (R := [.r2, .r3, .r12])
+      (P := fun m m' => Frame [⟨State.addr b + BitVec.ofNat 64 o, 128⟩] m m' ∧ AllLim m' b ∧
+        env m' b = env m b ∧ tablePoint m' b o = point (env m b) 0 1 2 3)
+      (by decide) (fun t ht hm hg => ?_) toTableFn_noCalls (hc.of_rest (uu.rest (ws := [.r1]) (by decide)) (by decide)))
+    fun t ⟨tr, tf, tl, te, tp⟩ => ?_
+  · rw [toTableFn]
+    refine wp_mov (op2_reg _ _) fun v vv => ?_
+    obtain cv := ht.of_rest (vv.rest (ws := [.r12]) (by decide)) (by decide)
+    obtain mv : v.mem = s.mem := by rw [vv.mem, hm, uu.mem]
+    refine WP.mono (pointToTable_ok cv (by rw [mv]; exact hl)
+      (by rw [vv.gpr, hg .r1 (by decide), uu.gpr]; exact hp) hlo ho) fun w ⟨wp, wk⟩ => ?_
+    obtain mu : u.mem = s.mem := uu.mem
+    refine ⟨(vv.rest (by decide)).trans (wk.rest.mono (by decide)), by rw [mu, ← mv]; exact wk.frame,
+      wk.lim hlo ho (by rw [mv]; exact hl), by rw [wk.env hlo ho, mv, mu], by rw [wp, mv, mu]⟩
+  · obtain mu : u.mem = s.mem := uu.mem
+    rw [mu] at tf te tp
+    exact ⟨(uu.rest (by decide)).trans (tr.mono (by decide)), tf, tl, te, tp⟩
+
+/-- What a call of `vg_ed25519_r16_point_from_table` keeps, as `AccKeep`. -/
+theorem AccKeep.of_fromTable {b : BitVec 32} {s t : State} (hr : Rest tabClob s t)
+    (hf : Frame [⟨State.addr b + BitVec.ofNat 64 64, 256⟩] s.mem t.mem) : AccKeep b s t :=
+  ⟨hr.mono (by decide), hf.sub fun r hm => ⟨_, List.mem_singleton_self _, by
+    rw [List.mem_singleton.mp hm]; exact Offset.sub _ (by decide) (by decide)⟩⟩
+
+theorem pointTableWriteC_ok {b : BitVec 32} {s : State} (hc : Ctx b s) (hl : AllLim s.mem b)
+    (o : Nat) (ho : 1632 ≤ o) (hn : o + 128 ≤ 8192) :
+    WP isa (pointTableWriteC o) s fun t => PowersKeep b o 128 s t ∧ AllLim t.mem b ∧
+      env t.mem b = env s.mem b ∧ tablePoint t.mem b o = point (env s.mem b) 0 1 2 3 := by
+  rw [pointTableWriteC]
+  refine WP.seq (WP.mono (scratchAddr_ok hc o (by omega_using [hn])) fun u ⟨ur, um, up⟩ => ?_)
+  refine WP.mono (toTableCall_ok (hc.of_rest ur (by decide)) (um ▸ hl) up ho hn) fun t ⟨tr, tf, tl, te, tp⟩ => ?_
+  refine ⟨⟨(ur.mono (by decide)).trans (tr.mono (by decide)), by rw [← um]; exact TableFrame.table tf⟩, tl,
+    te.trans (by rw [um]), by rw [tp, um]⟩
+
+theorem pointTableReadC_ok {b : BitVec 32} {s : State} (hc : Ctx b s) (hl : AllLim s.mem b)
+    (o : Nat) (ho : 1632 ≤ o) (hn : o + 128 ≤ 8192) :
+    WP isa (pointTableReadC o) s fun t => AccKeep b s t ∧ AllLim t.mem b ∧
+      point (env t.mem b) 0 1 2 3 = tablePoint s.mem b o ∧
+      ∀ i : Slot, 4 ≤ i.val → env t.mem b i = env s.mem b i := by
+  rw [pointTableReadC]
+  refine WP.seq (WP.mono (scratchAddr_ok hc o (by omega_using [hn])) fun u ⟨ur, um, up⟩ => ?_)
+  refine WP.mono (fromTableCall_ok (hc.of_rest ur (by decide)) (um ▸ hl) up ho hn) fun t ⟨tr, tf, tl, tp, th⟩ => ?_
+  exact ⟨(AccKeep.of_rest ur (by decide) um).trans (AccKeep.of_fromTable tr tf), tl, by rw [tp, um],
+    fun i hi => by rw [th i hi, um]⟩
+
 end VG.Proof.Ed25519.Arm
 end
 
@@ -409,7 +495,7 @@ theorem verifyCombine_ok {b : BitVec 32} {s : State} (hc : Ctx b s) (hl : AllLim
   refine WP.seq (WP.mono (copyQCall_ok hc hl) fun a ⟨ak, al, ae⟩ => ?_)
   obtain aq := (congrArg (fun e => point e 4 5 6 7) ae).trans (copyPointToQ_eval _)
   obtain ad : env a.mem b 16 = Spec.Ed25519.d := by rw [ae, copyPointToQ_d, hd]
-  refine WP.seq (WP.mono (pointTableRead_ok (ak.ctx hc) al 7904 (by decide) (by decide))
+  refine WP.seq (WP.mono (pointTableReadC_ok (ak.ctx hc) al 7904 (by decide) (by decide))
     fun c ⟨ck, cl, cp, ch⟩ => ?_)
   obtain kc := (AccKeep.of_keep ak).trans ck
   obtain cq : point (env c.mem b) 4 5 6 7 = point (env s.mem b) 0 1 2 3 :=
@@ -422,7 +508,7 @@ theorem verifyCombine_ok {b : BitVec 32} {s : State} (hc : Ctx b s) (hl : AllLim
   refine WP.seq (WP.mono (copyQCall_ok (kd.ctx hc) dl) fun e ⟨ek, el, ee⟩ => ?_)
   obtain ke := kd.trans (AccKeep.of_keep ek)
   obtain eqp := ((congrArg (fun f => point f 4 5 6 7) ee).trans (copyPointToQ_eval _)).trans dp'
-  refine WP.mono (pointTableRead_ok (ke.ctx hc) el 8032 (by decide) (by decide))
+  refine WP.mono (pointTableReadC_ok (ke.ctx hc) el 8032 (by decide) (by decide))
     fun t ⟨tk, tl, tp, th⟩ => ?_
   exact ⟨ke.trans tk, tl, tp.trans (workspace_tablePoint ke.frame (by decide) (by decide)),
     (point_congr _ _ _ _ (th 4 (by decide)) (th 5 (by decide)) (th 6 (by decide)) (th 7 (by decide))).trans eqp⟩
@@ -1028,7 +1114,7 @@ theorem oddTableInit_ok {b : BitVec 32} {s : State} (hc : Ctx b s) (hl : AllLim 
   obtain cu := uk.ctx hc
   obtain ud : env u.mem b 16 = Spec.Ed25519.d := by rw [ue]; rfl
   obtain up : point (env u.mem b) 0 1 2 3 = point (env s.mem b) 0 1 2 3 := by rw [ue]; rfl
-  refine WP.seq (WP.mono (pointTableWrite_ok cu ul TBA (by decide) (by decide)) fun v ⟨vk, vl, ve, vt⟩ => ?_)
+  refine WP.seq (WP.mono (pointTableWriteC_ok cu ul TBA (by decide) (by decide)) fun v ⟨vk, vl, ve, vt⟩ => ?_)
   obtain cv := vk.ctx cu
   obtain vd : env v.mem b 16 = Spec.Ed25519.d := by rw [ve]; exact ud
   refine WP.seq (WP.mono (doubleCall_ok cv vl) fun w ⟨wk, wl, we⟩ => ?_)
@@ -1048,8 +1134,7 @@ theorem oddTableInit_ok {b : BitVec 32} {s : State} (hc : Ctx b s) (hl : AllLim 
   obtain xt : tablePoint x.mem b TBA = point (env s.mem b) 0 1 2 3 := by
     rw [workspace_tablePoint xk.frame (by decide) (by decide), workspace_tablePoint tk.frame (by decide) (by decide),
       workspace_tablePoint wk.frame (by decide) (by decide), vt, up]
-  rw [WP.block_append_iff]
-  refine WP.mono (pointTableRead_ok cx xl TBA (by decide) (by decide)) fun y ⟨yk, yl, yp, yh⟩ => ?_
+  refine WP.seq (WP.mono (pointTableReadC_ok cx xl TBA (by decide) (by decide)) fun y ⟨yk, yl, yp, yh⟩ => ?_)
   refine wp_mov (op2_imm (by decide)) fun t ut => WP.block_nil ?_
   obtain kt : MulKeep b 1632 6144 y t := MulKeep.of_rest (ut.rest (ws := [.r11]) (by decide)) (by decide) ut.mem
   refine ⟨(MulKeep.of_powers (PowersKeep.of_keep uk)).trans ((MulKeep.of_powers (vk.mono (by decide) (by decide))).trans
@@ -1078,31 +1163,30 @@ theorem oddTableStep_ok {a : Spec.Ed25519.Point} {b : BitVec 32} {m : Nat} {s : 
     rw [ue, pointAdd_eval _ h.d, h.acc, h.q]
     obtain ⟨k, rfl⟩ : ∃ k, m = k + 1 := ⟨m - 1, by omega_using [h1]⟩
     rfl
-  rw [WP.block_append_iff, WP.block_append_iff]
-  refine WP.mono (entryAddr_ok cu h8 ((uk.rest.gpr _ (by decide)).trans h.r11)) fun v ⟨vr, vm, vp⟩ => ?_
+  refine WP.seq (WP.mono (entryAddr_ok cu h8 ((uk.rest.gpr _ (by decide)).trans h.r11)) fun v ⟨vr, vm, vp⟩ => ?_)
   obtain cv := cu.of_rest vr (by decide)
   obtain ho : 1632 ≤ TBA + 128 * m := by simp only [TBA]; omega_using []
   obtain hn : TBA + 128 * m + 128 ≤ 7776 := by simp only [TBA]; omega_using [h8]
-  refine WP.mono (pointToTable_ok cv (by rw [vm]; exact ul) vp ho (by omega_using [hn])) fun w ⟨wt, wk⟩ => ?_
-  obtain cw := wk.ctx cv
-  obtain we : env w.mem b = env u.mem b :=
-    (wk.env ho (by omega_using [hn])).trans (congrArg (fun m => env m b) vm)
+  refine WP.seq (WP.mono (toTableCall_ok cv (by rw [vm]; exact ul) vp ho (by omega_using [hn]))
+    fun w ⟨wr, wf, wl, we', wt⟩ => ?_)
+  obtain cw := cv.of_rest wr (by decide)
+  obtain we : env w.mem b = env u.mem b := we'.trans (congrArg (fun m => env m b) vm)
   refine wp_dp (op2_imm (by decide)) fun x ux => wp_cmp (op2_imm (by decide)) fun t ft zt => WP.block_nil ?_
   obtain mt : t.mem = w.mem := by rw [ft.mem, ux.mem]
   obtain rt : Rest [.r11] w t := (ux.rest (by decide)).trans (ft.rest _)
   obtain g11 : x.gpr .r11 = BitVec.ofNat 32 (m + 1) := by
-    rw [ux.gpr, dpVal, wk.rest.gpr _ (by decide), vr.gpr _ (by decide), uk.rest.gpr _ (by decide), h.r11]
+    rw [ux.gpr, dpVal, wr.gpr _ (by decide), vr.gpr _ (by decide), uk.rest.gpr _ (by decide), h.r11]
     exact ofNat_add_one m
   refine ⟨(MulKeep.of_powers (PowersKeep.of_keep uk)).trans ((MulKeep.of_rest vr (by decide) vm).trans
-      ((MulKeep.of_high wk.rest (by decide) wk.frame ho hn).trans (MulKeep.of_rest rt (by decide) mt))),
-    ⟨cw.of_rest rt (by decide), by rw [mt]; exact wk.lim ho (by omega_using [hn]) (by rw [vm]; exact ul),
+      ((MulKeep.of_high wr (by decide) wf ho hn).trans (MulKeep.of_rest rt (by decide) mt))),
+    ⟨cw.of_rest rt (by decide), by rw [mt]; exact wl,
       by rw [mt, we]; exact ud, by rw [mt, we]; exact uq, by rw [mt, we, Nat.add_sub_cancel]; exact up,
       by rw [ft.gpr]; exact g11, fun j hj => ?_⟩, ?_⟩
   · rw [mt]
     rcases (by omega_using [hj] : j = m ∨ j < m) with rfl | hj'
     · rw [wt, vm]
       exact up
-    · rw [tablePoint_frame wk.frame (fun r hr => by
+    · rw [tablePoint_frame wf (fun r hr => by
         rw [List.mem_singleton.mp hr]
         exact Offset.disjoint _ (.inl (by omega_using [hj'])) (by simp only [TBA]; omega_using [hj', h8])
           (by omega_using [hn])), vm, tab_keep uk.frame (by omega_using [hj', h8])]
@@ -1231,24 +1315,23 @@ theorem addEntry_ok {a q : Spec.Ed25519.Point} {b : BitVec 32} {d : Nat} {s : St
   obtain uq := ((congrArg (fun e => point e 4 5 6 7) ue).trans (copyPointToQ_eval _)).trans hq
   obtain ud : env u.mem b 16 = Spec.Ed25519.d := by rw [ue, copyPointToQ_d]; exact hd
   refine WP.seq ?_
-  rw [WP.block_append_iff]
-  refine WP.mono (digitAddr_ok cu hD ho ((uk.rest.gpr _ (by decide)).trans h10)) fun v ⟨vr, vm, vp⟩ => ?_
+  refine WP.seq (WP.mono (digitAddr_ok cu hD ho ((uk.rest.gpr _ (by decide)).trans h10)) fun v ⟨vr, vm, vp⟩ => ?_)
   obtain cv := cu.of_rest vr (by decide)
   obtain hj : (d - 1) / 2 < 8 := by omega_using [hD]
-  refine WP.mono (pointFromTable_ok cv (by rw [vm]; exact ul) vp (by simp only [TBA]; omega_using [])
-    (by simp only [TBA]; omega_using [hj])) fun w ⟨wp, wl, wk⟩ => ?_
-  obtain cw := wk.ctx cv
+  refine WP.mono (fromTableCall_ok cv (by rw [vm]; exact ul) vp (by simp only [TBA]; omega_using [])
+    (by simp only [TBA]; omega_using [hj])) fun w ⟨wr, wf, wl, wp, wh⟩ => ?_
+  obtain cw := cv.of_rest wr (by decide)
   obtain wp' : point (env w.mem b) 0 1 2 3 = oddMul a ((d - 1) / 2) := by
     rw [wp, vm, tab_keep uk.frame hj]
     exact ht _ hj
   obtain wq : point (env w.mem b) 4 5 6 7 = q := by
-    rw [point_congr _ _ _ _ (wk.high 4 (by decide)) (wk.high 5 (by decide)) (wk.high 6 (by decide))
-      (wk.high 7 (by decide)), vm]
+    rw [point_congr _ _ _ _ (wh 4 (by decide)) (wh 5 (by decide)) (wh 6 (by decide))
+      (wh 7 (by decide)), vm]
     exact uq
-  obtain wd : env w.mem b 16 = Spec.Ed25519.d := by rw [wk.high 16 (by decide), vm]; exact ud
+  obtain wd : env w.mem b 16 = Spec.Ed25519.d := by rw [wh 16 (by decide), vm]; exact ud
   refine WP.mono (addCall_ok cw wl) fun t ⟨tk, tl, te⟩ => ?_
   refine ⟨(AccKeep.of_keep uk).trans ((AccKeep.of_rest vr (by decide) vm).trans
-      ((AccKeep.of_table wk (by decide) (by decide)).trans (AccKeep.of_keep tk))), tl,
+      ((AccKeep.of_fromTable wr wf).trans (AccKeep.of_keep tk))), tl,
     by rw [te, pointAdd_high _ _ (by decide)]; exact wd, ?_⟩
   rw [te, pointAdd_eval _ wd, wp', wq]
 
@@ -1429,14 +1512,13 @@ theorem slideStart_ok {a : Spec.Ed25519.Point} {D : Nat → Nat} {b : BitVec 32}
     obtain hne : D p₀ ≠ 0 := by simpa using hb
     obtain ⟨ho, _⟩ := hD.resolve_left hne
     obtain hj : (D p₀ - 1) / 2 < 8 := by omega_using [hlt]
-    rw [WP.block_append_iff]
-    refine WP.mono (digitAddr_ok cu hlt ho (by rw [fu.gpr]; exact h10)) fun v ⟨vr, vm, vp⟩ => ?_
+    refine WP.seq (WP.mono (digitAddr_ok cu hlt ho (by rw [fu.gpr]; exact h10)) fun v ⟨vr, vm, vp⟩ => ?_)
     obtain cv := cu.of_rest vr (by decide)
-    refine WP.mono (pointFromTable_ok cv (by rw [vm, fu.mem]; exact hl) vp (by simp only [TBA]; omega_using [])
-      (by simp only [TBA]; omega_using [hj])) fun t ⟨tp, tl, tk⟩ => ?_
+    refine WP.mono (fromTableCall_ok cv (by rw [vm, fu.mem]; exact hl) vp (by simp only [TBA]; omega_using [])
+      (by simp only [TBA]; omega_using [hj])) fun t ⟨tr, tf, tl, tp, th⟩ => ?_
     obtain kt : AccKeep b s t :=
-      ku.trans ((AccKeep.of_rest vr (by decide) vm).trans (AccKeep.of_table tk (by decide) (by decide)))
-    refine ⟨kt, kt.ctx hc, tl, by rw [tk.high 16 (by decide), vm, fu.mem]; exact hd, ?_,
+      ku.trans ((AccKeep.of_rest vr (by decide) vm).trans (AccKeep.of_fromTable tr tf))
+    refine ⟨kt, kt.ctx hc, tl, by rw [th 16 (by decide), vm, fu.mem]; exact hd, ?_,
       (kt.rest.gpr _ (by decide)).trans h11, fun j hj => by rw [tab_keep kt.frame hj]; exact ht j hj,
       fun q hq => by rw [dig_keep kt.frame hq]; exact hg q hq⟩
     rw [tp, vm, fu.mem, ht _ hj, Nat.sub_self, slideVal_zero, ite_eq_right hne]
@@ -1536,8 +1618,7 @@ theorem verifyRhs_ok {b pk sig challenge : BitVec 32} {s : State}
           (slide (tablePoint s.mem b 7776)
             (Spec.Ed25519.decodeLE (Spec.Ed25519.bytesAt s.mem (State.addr challenge) 32))))).toNat := by
   refine WP.seq ?_
-  rw [WP.block_append_iff]
-  refine WP.mono (pointTableRead_ok hc.ctx hl 7776 (by decide) (by decide)) fun a ⟨ak, al, ap, _⟩ => ?_
+  refine WP.seq (WP.mono (pointTableReadC_ok hc.ctx hl 7776 (by decide) (by decide)) fun a ⟨ak, al, ap, _⟩ => ?_)
   refine WP.mono (loadHeader_ok (ak.ctx hc.ctx) 8168 (by decide)) fun c ⟨cr, cm, cp⟩ => ?_
   obtain kc := ak.trans (AccKeep.of_rest cr (by decide) cm)
   obtain cpk : PointKeep b s c := PointKeep.of_mul (MulKeep.of_powers (PowersKeep.of_acc kc))
@@ -1593,7 +1674,7 @@ theorem verifyLhs_ok {b pk sig challenge T : BitVec 32} {s : State}
     cT ((congrFun (syc.trans sya) _).trans ht.sym) ht.apart) fun e ⟨ek, el, ep⟩ => ?_)
   obtain ke := kc.toCombKeep.trans ek
   rw [(hc.sigInput.suffix32).bytes (VerifyKeep.of_point kc)] at ep
-  refine WP.mono (pointTableWrite_ok (ke.ctx hc.ctx) el 8032 (by decide) (by decide))
+  refine WP.mono (pointTableWriteC_ok (ke.ctx hc.ctx) el 8032 (by decide) (by decide))
     fun t ⟨tk, tl, _, tp⟩ => ?_
   refine ⟨(VerifyKeep.of_comb ke).trans (VerifyKeep.of_powers tk (by decide) (by decide)), tl,
     tp ▸ ep, ?_, ?_⟩
@@ -1788,12 +1869,6 @@ theorem decodeStart_ok {b pk sig challenge : BitVec 32} {s : State}
   · rw [mt, lw_write _ _ _ (by decide) (by decide) (by decide), ite_eq_left rfl]
     rfl
 
-theorem decodeNext_eq : decodeNext = ([.ldr .r3 .r0 DOK, .dp .and .r3 .r3 (.reg .r9), .str .r3 .r0 DOK,
-    .ldr .r12 .r0 DTAB, .dp .add .r12 .r0 (.reg .r12)] : List Instr) ++ (pointToTable ++ (loadHeader 8164 ++
-    ([.str .r12 .r0 DPTR, .ldr .r3 .r0 DTAB, .dp .add .r3 .r3 (.imm 128), .str .r3 .r0 DTAB,
-      .movw .r2 8032, .cmp .r3 (.reg .r2)] : List Instr))) := by
-  simp only [decodeNext, List.append_assoc]
-
 /-- The result ANDed into `DOK`, the point to the table at `[DTAB]` (`o = 7776 + 128 k`), `R`'s
 pointer and the next entry. -/
 theorem decodeNext_ok {b pk sig challenge : BitVec 32} {s : State} (hc : VerifyContext b pk sig challenge s)
@@ -1801,7 +1876,7 @@ theorem decodeNext_ok {b pk sig challenge : BitVec 32} {s : State} (hc : VerifyC
     (hflag : s.gpr .r9 = BitVec.ofNat 32 p.isSome.toNat)
     (hpt : ∀ q, p = some q → point (env s.mem b) 0 1 2 3 = q)
     (htab : lw s.mem b DTAB = BitVec.ofNat 32 (7776 + 128 * k)) :
-    WP isa (.block decodeNext) s fun t => VerifyKeep b s t ∧ AllLim t.mem b ∧
+    WP isa decodeNext s fun t => VerifyKeep b s t ∧ AllLim t.mem b ∧
       lw t.mem b DOK = (lw s.mem b DOK &&& BitVec.ofNat 32 p.isSome.toNat) ∧
       lw t.mem b DPTR = sig ∧
       lw t.mem b DTAB = BitVec.ofNat 32 (7776 + 128 * (k + 1)) ∧
@@ -1811,7 +1886,9 @@ theorem decodeNext_ok {b pk sig challenge : BitVec 32} {s : State} (hc : VerifyC
   have cs := hc.ctx
   obtain ho : 1632 ≤ 7776 + 128 * k := by omega_arith
   obtain hn : 7776 + 128 * k + 128 ≤ 8192 := by omega_arith
-  rw [decodeNext_eq, WP.block_append_iff]
+  rw [decodeNext]
+  refine WP.seq ?_
+  rw [decodeNextPre]
   refine ldrLow_ok cs (d := DOK) (by decide) .r3 fun u1 h1 => ?_
   obtain c1 : Ctx b u1 := cs.of_rest (h1.rest (ws := [.r3]) (by decide)) (by decide)
   refine wp_dp (op2_reg _ _) fun u2 h2 => ?_
@@ -1838,14 +1915,13 @@ theorem decodeNext_ok {b pk sig challenge : BitVec 32} {s : State} (hc : VerifyC
     change u4.gpr .r0 + u4.gpr .r12 = _
     rw [h4.gpr, h4.other _ (by decide), c3.r0, m3, lw_write _ _ _ (by decide) (by decide) (by decide),
       ite_eq_right (by decide), htab]
-  rw [WP.block_append_iff]
-  refine WP.mono (pointToTable_ok c5 l5 r5 ho hn) fun x ⟨xp, xk⟩ => ?_
-  obtain cx : Ctx b x := xk.ctx c5
-  obtain lx : AllLim x.mem b := xk.lim ho hn l5
+  refine WP.seq (WP.mono (toTableCall_ok c5 l5 r5 ho hn) fun x ⟨xr, xf, lx, _, xp⟩ => ?_)
+  obtain cx : Ctx b x := c5.of_rest xr (by decide)
+  rw [decodeNextPost]
   obtain kx : VerifyKeep b s x :=
     (VerifyKeep.of_small (((((h1.rest (ws := [.r3, .r12]) (by decide)).trans (h2.rest (by decide))).trans
       (h3.rest _)).trans (h4.rest (by decide))).trans (h5.rest (by decide))) (by decide) f5 (by decide) (by decide)).trans
-      (VerifyKeep.of_powers ⟨xk.rest.mono (by decide), TableFrame.table xk.frame⟩ (by omega_arith) (by omega_arith))
+      (VerifyKeep.of_powers ⟨xr.mono (by decide), TableFrame.table xf⟩ (by omega_arith) (by omega_arith))
   rw [WP.block_append_iff]
   refine WP.mono (loadHeader_ok cx 8164 (by decide)) fun y ⟨yr, ym, yp⟩ => ?_
   obtain cy : Ctx b y := cx.of_rest yr (by decide)
@@ -1861,7 +1937,7 @@ theorem decodeNext_ok {b pk sig challenge : BitVec 32} {s : State} (hc : VerifyC
   refine wp_movw fun y5 g5 => wp_cmp (op2_reg _ _) fun t ht hz => WP.block_nil ?_
   -- What the stores leave.
   obtain lwx : ∀ d, d + 4 ≤ 64 → lw x.mem b d = lw u5.mem b d := fun d hd =>
-    lw_frame xk.frame (Or.inl (by omega_arith)) hn (by omega_arith)
+    lw_frame xf (Or.inl (by omega_arith)) hn (by omega_arith)
   obtain tab3 : y3.gpr .r3 = BitVec.ofNat 32 (7776 + 128 * (k + 1)) := by
     rw [g3.gpr]
     change y2.gpr .r3 + (128 : BitVec 32) = _
@@ -1889,7 +1965,7 @@ theorem decodeNext_ok {b pk sig challenge : BitVec 32} {s : State} (hc : VerifyC
   · rw [mt, lw_write _ _ _ (by decide) (by decide) (by decide), ite_eq_left rfl]
   · rw [tpt _ hn ho, xp, e5]; exact hpt q hq
   · rw [tpt _ (by omega_arith) h1]
-    refine (tablePoint_frame xk.frame fun r hr => ?_).trans ?_
+    refine (tablePoint_frame xf fun r hr => ?_).trans ?_
     · rw [List.mem_singleton.mp hr]; exact Offset.disjoint _ (Or.inl h2) (by omega_arith) (by omega_arith)
     · exact tablePoint_frame f5 fun r hr => by
         rw [List.mem_singleton.mp hr]; exact Offset.disjoint _ (Or.inr (by omega_arith)) (by omega_arith) (by omega_arith)
