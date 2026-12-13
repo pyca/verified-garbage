@@ -914,22 +914,36 @@ theorem addsAt_ct {badd : Prog isa}
       (addB_ct hct hdg hp)
   · exact (addA_ct false hdg hp).mono (fun x y h => ⟨h.1.1.2, h.1.2.2⟩) (fun _ _ h => h)
 
-/-- The doubling: the branch is on whether a digit at `p` is nonzero. -/
+/-- The doubling: the doubling without `T`, then the branch on whether a digit at `p` is
+nonzero, to `T`'s product. -/
 theorem dblAt_ct {R₀ : State → Prop} {base kp sp T : Addr} {A : EPoint dZ} {fA fB : Nat → Nat} {top p : Nat}
     (hdg : Digits fA fB top) (hp : p ≤ top) :
     RelCT isa (fun x y => AtRun R₀ base kp sp T A fA fB (winVal A fA fB top (p + 1)) p x ∧
       AtRun R₀ base kp sp T A fA fB (winVal A fA fB top (p + 1)) p y) (dblAt fld) (fun _ _ => True) := by
-  have w (x : State) (h : AtRun R₀ base kp sp T A fA fB (winVal A fA fB top (p + 1)) p x) :
-      WP isa (.block digitsAt) x fun u => u.gpr .rdi = base ∧ u.zf = some (decide (fA p = 0 ∧ fB p = 0)) := by
+  have w1 (x : State) (h : AtRun R₀ base kp sp T A fA fB (winVal A fA fB top (p + 1)) p x) :
+      WP isa (dblIn fld false) x fun u => Scratch u base ∧ u.mem.readW (off base 56) 64 = BitVec.ofNat 64 p ∧
+        dig u.mem base 0 p = fA p ∧ dig u.mem base 1 p = fB p := by
     obtain ⟨_, _, h⟩ := h
-    refine WP.mono (digitsAt_ok h.ctx.scratch (by have := hdg.top; omega_using [hp, this]) h.counter) fun u ⟨uz, ku⟩ => ?_
-    rw [(h.digits p (by have := hdg.top; omega_using [hp, this])).1, (h.digits p (by have := hdg.top; omega_using [hp, this])).2] at uz
-    exact ⟨(ku.1 _ (by decide)).trans h.ctx.scratch.rdi, uz⟩
+    rw [dblIn]
+    refine WP.mono (fieldCodeWide_ok (fld := fld) h.ctx.scratch _) fun u ⟨ku, _⟩ => ?_
+    obtain kuw : WinKeep base x u := WinKeep.of_keep ku
+    obtain hd := h.digits.of_byte (ByteKeep.of_win kuw).mem p (by have := hdg.top; omega_using [hp, this])
+    exact ⟨(h.ctx.of_keep kuw).scratch, kuw.counter.trans h.counter, hd.1, hd.2⟩
+  have w2 (x : State) (h : Scratch x base ∧ x.mem.readW (off base 56) 64 = BitVec.ofNat 64 p ∧
+      dig x.mem base 0 p = fA p ∧ dig x.mem base 1 p = fB p) :
+      WP isa (.block digitsAt) x fun u => u.gpr .rdi = base ∧ u.zf = some (decide (fA p = 0 ∧ fB p = 0)) := by
+    refine WP.mono (digitsAt_ok h.1 (by have := hdg.top; omega_using [hp, this]) h.2.1) fun u ⟨uz, ku⟩ => ?_
+    rw [h.2.2.1, h.2.2.2] at uz
+    exact ⟨(ku.1 _ (by decide)).trans h.1.rdi, uz⟩
   rw [dblAt]
-  refine seq_same (digitsAt_ct fun x h => by obtain ⟨_, _, h⟩ := h; exact ⟨h.ctx.scratch, h.counter⟩) w ?_
-  refine VG.RelCT.ite (fun x y h => by simp only [eval, h.1.2, h.2.2]) ?_ ?_
-  · exact (dblBlock_ct true).mono (fun x y h => h.1.1.1.trans h.1.2.1.symm) (fun _ _ h => h)
-  · exact (dblBlock_ct false).mono (fun x y h => h.1.1.1.trans h.1.2.1.symm) (fun _ _ h => h)
+  refine seq_same ((dblBlock_ct false).mono (fun x y h => by
+    obtain ⟨_, _, hx⟩ := h.1; obtain ⟨_, _, hy⟩ := h.2
+    exact hx.ctx.scratch.rdi.trans hy.ctx.scratch.rdi.symm) (fun _ _ h => h)) w1 ?_
+  refine seq_same (digitsAt_ct fun x h => ⟨h.1, h.2.1⟩) w2 ?_
+  refine VG.RelCT.ite (fun x y h => by simp only [eval, h.1.2, h.2.2]) ?_ (VG.RelCT.block_nil fun _ _ _ => trivial)
+  rw [dblTIn]
+  exact (taintFld (Taint.ofRegs [.rdi]) (fun _ _ h => agree_rdi h) (by fld_taint_decide)).mono
+    (fun x y h => h.1.1.1.trans h.1.2.1.symm) (fun _ _ h => h)
 
 theorem stepAt_ct {R₀ : State → Prop} {base kp sp T : Addr} {A : EPoint dZ} {fA fB : Nat → Nat} {top p : Nat}
     (hdg : Digits fA fB top) (hp : p ≤ top) :

@@ -230,9 +230,13 @@ def addsAt (pt : Point64.Ops) (badd : Prog isa) : Prog isa :=
 /-- A doubling of the chain, inline, computing `T` if `t`. -/
 def dblIn (fld : Arith) (t : Bool) : Prog isa := .block (fieldCode fld (dblOpsH t))
 
-/-- One doubling, computing `T` only if a digit at the counter's position will read it. -/
+/-- The doubling's `T`, `X Y / Z^2` (`dblOpsH true`'s last product). -/
+def dblTIn (fld : Arith) : Prog isa := .block (fieldCode fld [.mul 3 11 14])
+
+/-- One doubling, computing `T` only if a digit at the counter's position will read it: the
+doubling without `T`, then its product if a digit is nonzero. -/
 def dblAt (fld : Arith) : Prog isa :=
-  .seq (.block digitsAt) (.ite .ne (dblIn fld true) (dblIn fld false))
+  .seq (dblIn fld false) (.seq (.block digitsAt) (.ite .ne (dblTIn fld) (.block [])))
 
 /-- The position below: the counter moved down, a doubling and its digits. -/
 def stepAt (fld : Arith) (pt : Point64.Ops) : Prog isa :=

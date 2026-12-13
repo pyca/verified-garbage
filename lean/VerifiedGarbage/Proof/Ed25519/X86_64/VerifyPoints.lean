@@ -499,33 +499,35 @@ theorem dblAt_ok {s₀ s : State} {base kp sp T : Addr} {A : EPoint dZ} {fA fB :
     WP isa (dblAt fld) s (WinMid s₀ base kp sp T A fA fB top p) := by
   have hb := h.ctx.scratch.nowrap
   rw [dblAt]
-  refine WP.seq (WP.mono (digitsAt_ok h.ctx.scratch (by have := hdg.top; omega_arith) h.counter) fun a ⟨az, ka⟩ => ?_)
-  rw [(h.digits p (by have := hdg.top; omega_arith)).1, (h.digits p (by have := hdg.top; omega_arith)).2] at az
-  obtain kaw : WinKeep base s a := WinKeep.of_keeps ka (by decide)
-  obtain ha := h.ctx.of_keep kaw
-  obtain aenv : env a.mem base = env s.mem base := by rw [ka.2.1]
-  obtain hv : RepP (point (env a.mem base) 0 1 2 3) (winVal A fA fB top (p + 1)) := by rw [aenv]; exact h.value
+  refine WP.seq (WP.mono (fieldCodeWide_ok (fld := fld) h.ctx.scratch (dblOpsH false)) fun u ⟨ku, vu⟩ => ?_)
+  obtain kuw : WinKeep base s u := WinKeep.of_keep ku
+  obtain hu := h.ctx.of_keep kuw
+  obtain ucnt : u.mem.readW (off base 56) 64 = BitVec.ofNat 64 p := kuw.counter.trans h.counter
+  obtain udig := h.digits.of_byte (ByteKeep.of_win kuw).mem
+  refine WP.seq (WP.mono (digitsAt_ok hu.scratch (by have := hdg.top; omega_arith) ucnt) fun a ⟨az, ka⟩ => ?_)
+  rw [(udig p (by have := hdg.top; omega_arith)).1, (udig p (by have := hdg.top; omega_arith)).2] at az
+  obtain kaw : WinKeep base u a := WinKeep.of_keeps ka (by decide)
+  obtain ha := hu.of_keep kaw
+  obtain aenv : env a.mem base = evalOps (dblOpsH false) (env s.mem base) := by rw [ka.2.1]; exact vu
   have fin (t : State) (b : Bool) (kt : Keep base a t)
-      (tp : RepP (point (env t.mem base) 0 1 2 3) (winVal A fA fB top (p + 1) + winVal A fA fB top (p + 1)))
-      (tf : b = true → Rep (point (env t.mem base) 0 1 2 3)
-        (winVal A fA fB top (p + 1) + winVal A fA fB top (p + 1)))
-      (th : ∀ i : Slot, 16 ≤ i.val → env t.mem base i = env a.mem base i)
+      (tv : env t.mem base = evalOps (dblOpsH b) (env s.mem base))
       (hbz : (fA p ≠ 0 ∨ fB p ≠ 0) → b = true) :
       WinMid s₀ base kp sp T A fA fB top p t := by
+    obtain ⟨tp, tf, th⟩ := dblH_post b tv h.value
     obtain e : winVal A fA fB top (p + 1) + winVal A fA fB top (p + 1) = (2 : Int) • winVal A fA fB top (p + 1) := by
       rw [two_zsmul]
     rw [e] at tp tf
-    obtain kt' : ByteKeep base s t := (ByteKeep.of_win kaw).trans (ByteKeep.of_win (WinKeep.of_keep kt))
-    exact ⟨h.ctx.of_byte kt', by rw [th 16 (by decide), aenv]; exact h.d,
-      (kt.mem.word (Or.inl (by decide)) (by decide)).trans (kaw.counter.trans h.counter),
+    obtain kt' : ByteKeep base s t :=
+      ((ByteKeep.of_win kuw).trans (ByteKeep.of_win kaw)).trans (ByteKeep.of_win (WinKeep.of_keep kt))
+    exact ⟨h.ctx.of_byte kt', by rw [th 16 (by decide)]; exact h.d,
+      (kt.mem.word (Or.inl (by decide)) (by decide)).trans (kaw.counter.trans ucnt),
       h.digits.of_byte kt'.mem, tp, fun hf => tf (hbz hf), h.keep.trans kt'⟩
   refine WP.ite (!decide (fA p = 0 ∧ fB p = 0)) (by simp only [eval, az, Option.map_some]) (fun hz => ?_)
     (fun hz => ?_)
-  · refine WP.mono (dblH_ok (fld := fld) ha.scratch true hv) fun t ⟨kt, tp, tf, th⟩ => ?_
-    exact fin t true kt tp tf th fun _ => rfl
+  · refine WP.mono (fieldCodeWide_ok (fld := fld) ha.scratch [.mul 3 11 14]) fun t ⟨kt, vt⟩ => ?_
+    exact fin t true kt (by rw [vt, aenv]; exact dblOpsH_split _) fun _ => rfl
   · have h0 : fA p = 0 ∧ fB p = 0 := by simpa using hz
-    refine WP.mono (dblH_ok (fld := fld) ha.scratch false hv) fun t ⟨kt, tp, tf, th⟩ => ?_
-    exact fin t false kt tp tf th fun hf => by omega_arith
+    exact WP.block_nil (fin a false (Keep.refl _ _) aenv fun hf => by omega_arith)
 
 /-- The position below: from after `p + 1` to after `p`, ZF set if `p` is zero. -/
 theorem stepAt_ok {s₀ s : State} {base kp sp T : Addr} {A : EPoint dZ} {fA fB : Nat → Nat} {top p : Nat}

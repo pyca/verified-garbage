@@ -1011,19 +1011,17 @@ theorem WinKeep.counter {base : Addr} {s t : State} (h : WinKeep base s t) :
 
 /-! ## Four doublings -/
 
-theorem dblH_ok {s : State} {base : Addr} (hs : Scratch s base) (t : Bool) {a : EPoint dZ}
-    (ha : RepP (point (env s.mem base) 0 1 2 3) a) :
-    WP isa (.block (fieldCode fld (dblOpsH t))) s fun u => Keep base s u ∧
-      RepP (point (env u.mem base) 0 1 2 3) (a + a) ∧
-      (t = true → Rep (point (env u.mem base) 0 1 2 3) (a + a)) ∧
-      ∀ i : Slot, 16 ≤ i.val → env u.mem base i = env s.mem base i := by
-  refine WP.mono (fieldCodeWide_ok hs _) fun u ⟨ku, vu⟩ => ?_
+/-- What `dblOpsH t` gives of a point it doubles. -/
+theorem dblH_post (t : Bool) {e e' : Env} {a : EPoint dZ} (hv : e' = evalOps (dblOpsH t) e)
+    (ha : RepP (point e 0 1 2 3) a) :
+    RepP (point e' 0 1 2 3) (a + a) ∧ (t = true → Rep (point e' 0 1 2 3) (a + a)) ∧
+      ∀ i : Slot, 16 ≤ i.val → e' i = e i := by
   obtain hr := dblPoint_rep ha
-  refine ⟨ku, ?_, fun ht => ?_, fun i hi => by
-    rw [vu]; exact point_ops_high _ (by cases t <;> decide) _ i hi⟩
-  · rw [vu]
+  refine ⟨?_, fun ht => ?_, fun i hi => by
+    rw [hv]; exact point_ops_high _ (by cases t <;> decide) _ i hi⟩
+  · rw [hv]
     cases t
-    · obtain ⟨_, ex, ey, ez⟩ := dblOpsH_eval (env s.mem base)
+    · obtain ⟨_, ex, ey, ez⟩ := dblOpsH_eval e
       refine ⟨?_, ?_, ?_⟩
       · show toZ (evalOps _ _ 2) ≠ 0
         rw [ez]; exact hr.z
@@ -1033,7 +1031,19 @@ theorem dblH_ok {s : State} {base : Addr} (hs : Scratch s base) (t : Bool) {a : 
         rw [ey, ez]; exact hr.y
     · rw [(dblOpsH_eval _).1]; exact hr.proj
   · subst ht
-    rw [vu, (dblOpsH_eval _).1]; exact hr
+    rw [hv, (dblOpsH_eval _).1]; exact hr
+
+theorem dblH_ok {s : State} {base : Addr} (hs : Scratch s base) (t : Bool) {a : EPoint dZ}
+    (ha : RepP (point (env s.mem base) 0 1 2 3) a) :
+    WP isa (.block (fieldCode fld (dblOpsH t))) s fun u => Keep base s u ∧
+      RepP (point (env u.mem base) 0 1 2 3) (a + a) ∧
+      (t = true → Rep (point (env u.mem base) 0 1 2 3) (a + a)) ∧
+      ∀ i : Slot, 16 ≤ i.val → env u.mem base i = env s.mem base i :=
+  WP.mono (fieldCodeWide_ok hs _) fun _ ⟨ku, vu⟩ => ⟨ku, dblH_post t vu ha⟩
+
+/-- `dblOpsH false` then `T`'s product is `dblOpsH true`. -/
+theorem dblOpsH_split (e : Env) :
+    evalOps [.mul 3 11 14] (evalOps (dblOpsH false) e) = evalOps (dblOpsH true) e := rfl
 
 /-! ## Digits -/
 
