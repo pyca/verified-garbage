@@ -52,6 +52,8 @@ b 211f
 211:
 .base64 "//9rOQAAKyg="
 bne %cr0, 20b
-.base64 "LAUlfQQABTssBRh9IACATg==""#,
+.base64 "LAUlfQQABTssBRh9IACATg=="
+.p2align 6
+"#,
     )
 }
