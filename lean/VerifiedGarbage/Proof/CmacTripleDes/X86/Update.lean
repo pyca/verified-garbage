@@ -15,8 +15,7 @@ import VerifiedGarbage.Proof.CmacTripleDes.Words
 import VerifiedGarbage.Proof.Cmac.Spec
 public import VerifiedGarbage.Proof.Framework.X86.CallWith
 import VerifiedGarbage.Proof.Rc2.X86.Cbc.CallFrame
-import VerifiedGarbage.Proof.TripleDes.X86.Bytes
-import VerifiedGarbage.Proof.TripleDes.X86.WordStore
+import VerifiedGarbage.Proof.TripleDes.X86.RestoredOutput
 import VerifiedGarbage.Proof.TripleDes.Schedule
 import VerifiedGarbage.Proof.TripleDes.Bytes
 import VerifiedGarbage.Proof.TripleDes.X86.FunctionsLit

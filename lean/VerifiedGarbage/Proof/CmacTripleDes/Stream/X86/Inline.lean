@@ -5,7 +5,7 @@ public import VerifiedGarbage.Proof.CmacTripleDes.X86.Contract
 public import VerifiedGarbage.Proof.Framework.Semantics
 import VerifiedGarbage.Proof.CmacTripleDes.X86.Finalize
 import VerifiedGarbage.Proof.CmacTripleDes.Words
-import VerifiedGarbage.Proof.TripleDes.X86.Bytes
+import VerifiedGarbage.Proof.TripleDes.X86.RestoredOutput
 import VerifiedGarbage.Proof.CmacTripleDes.Bytes
 public import VerifiedGarbage.Proof.CmacTripleDes.Cmac
 import VerifiedGarbage.Proof.Cmac.Block
