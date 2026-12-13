@@ -24,7 +24,6 @@ import VerifiedGarbage.Proof.Bignum.AArch64.CrtCTRedc
 import VerifiedGarbage.Proof.Bignum.AArch64.CrtCTSetupLoad
 import VerifiedGarbage.Proof.Bignum.AArch64.CrtChecks
 import VerifiedGarbage.Proof.Bignum.AArch64.CrtGPow
-import VerifiedGarbage.Proof.Bignum.AArch64.CrtMain
 import VerifiedGarbage.Proof.Bignum.AArch64.CrtSetup
 import VerifiedGarbage.Proof.Bignum.AArch64.PubValid
 import VerifiedGarbage.Proof.Bignum.AArch64.Store
@@ -55,7 +54,6 @@ meta import VerifiedGarbage.Proof.Bignum.AArch64.CrtChecks
 meta import VerifiedGarbage.Proof.Bignum.AArch64.CrtCode
 meta import VerifiedGarbage.Proof.Bignum.AArch64.CrtFront
 meta import VerifiedGarbage.Proof.Bignum.AArch64.CrtGPow
-meta import VerifiedGarbage.Proof.Bignum.AArch64.CrtMain
 meta import VerifiedGarbage.Proof.Bignum.AArch64.CrtQ
 meta import VerifiedGarbage.Proof.Bignum.AArch64.CrtSetup
 meta import VerifiedGarbage.Proof.Bignum.AArch64.CrtWindowBody

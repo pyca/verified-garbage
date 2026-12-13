@@ -1,7 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.Variants.DsaArithmetic.AArch64.Base
-import VerifiedGarbage.Proof.Bignum.AArch64.ProductEightMont
+import VerifiedGarbage.Proof.Bignum.AArch64.MulFixedCallMont
 
 /-! # The implementations of `DsaArithmetic` on AArch64 -/
 

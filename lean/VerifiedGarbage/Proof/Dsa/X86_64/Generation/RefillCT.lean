@@ -51,11 +51,9 @@ meta import VerifiedGarbage.Proof.Dsa.X86_64.Generation.ContextSlice
 meta import VerifiedGarbage.Proof.Dsa.X86_64.Generation.ContextFrame
 meta import VerifiedGarbage.Proof.Dsa.X86_64.Generation.ContextSuccess
 meta import VerifiedGarbage.Proof.Dsa.X86_64.Generation.ParameterInvariant
-import VerifiedGarbage.Proof.Dsa.X86_64.Generation.OnSuccess
 import VerifiedGarbage.Proof.RsaOaep.X86_64.Out
 import VerifiedGarbage.Proof.RsaOaep.X86_64.Mgf
 import VerifiedGarbage.Proof.Bignum.X86_64.Loop
-meta import VerifiedGarbage.Proof.Dsa.X86_64.Generation.OnSuccess
 meta import VerifiedGarbage.Proof.Dsa.X86_64.Generation.RefillABI
 meta import VerifiedGarbage.Proof.RsaOaep.X86_64.Out
 meta import VerifiedGarbage.Proof.RsaOaep.X86_64.Mgf

@@ -1,10 +1,8 @@
 module
 
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Sign.OptimizedPairedChecks
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedChallenge
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.PairedRoots
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedChecksEnd
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedLowState
 import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedZ
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedPairedHints
 import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.PairedRootsExec
@@ -25,7 +23,6 @@ meta import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedHintState
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedZTiming
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.PairedRootsTiming
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.PairedLowCorrect
-meta import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedChallenge
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.PairedRootsExec
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedCommitmentTiming
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.Call.Entry
@@ -39,7 +36,6 @@ meta import VerifiedGarbage.Impl.MlDsa.AArch64.Sign.OptimizedLow
 import Mathlib.Tactic.FinCases
 import VerifiedGarbage.Proof.Framework.AArch64.Syms
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.PairedRoots
-meta import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedLowState
 meta import VerifiedGarbage.Proof.Framework.AArch64.Syms
 meta import Mathlib.Tactic.FinCases
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedLoopEnd

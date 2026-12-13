@@ -3,7 +3,6 @@ module
 public import VerifiedGarbage.Impl.StackScratch.X86_64
 public import VerifiedGarbage.Proof.AesGcm.Flag
 public import VerifiedGarbage.Proof.AesGcm.ScratchOpenTo
-public import VerifiedGarbage.Proof.AesGcm.X86_64.OpenTo.CT
 public import VerifiedGarbage.Proof.AesGcm.X86_64.OpenTo.Verified
 public import VerifiedGarbage.Proof.AesGcm.X86_64.OpenToSplit.Fn
 public import VerifiedGarbage.Proof.Framework.Contract
@@ -28,7 +27,7 @@ import VerifiedGarbage.Proof.Framework.X86_64.RelCT
 import VerifiedGarbage.Proof.Framework.X86_64.StackArgScratch
 meta import VerifiedGarbage.Impl.AesGcm.X86_64.OpenTo
 meta import VerifiedGarbage.Impl.AesGcm.X86_64.OpenToSplit
-meta import VerifiedGarbage.Proof.AesGcm.X86_64.OpenTo.CT
+meta import VerifiedGarbage.Proof.AesGcm.X86_64.OpenTo.Verified
 meta import VerifiedGarbage.Proof.AesGcm.X86_64.OpenToSplit.Fn
 meta import VerifiedGarbage.Proof.AesGcm.X86_64.Run
 meta import VerifiedGarbage.Proof.Framework.AddrArith

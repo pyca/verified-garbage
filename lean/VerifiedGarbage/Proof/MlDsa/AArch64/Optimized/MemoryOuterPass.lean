@@ -11,7 +11,6 @@ import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.Mem
 import VerifiedGarbage.Proof.Framework.PlainSimp
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.MemoryBank
-import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.TraversalCorrect
 
 
 /-! ## MlDsa.AArch64.Optimized.MemorySchedule -/

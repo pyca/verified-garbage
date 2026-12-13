@@ -28,13 +28,11 @@ meta import VerifiedGarbage.Proof.Dsa.X86_64.Generation.LoopInit
 public import VerifiedGarbage.Proof.Dsa.X86_64.Generation.LoopState
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Dsa.X86_64.Generation.LoopStep
-import VerifiedGarbage.Proof.Dsa.X86_64.Generation.TapeCheck
 import VerifiedGarbage.Proof.RsaKeyGen.X86_64.MrMain
 public import VerifiedGarbage.Impl.Dsa.X86_64.Generation.PrimeLoop
 import VerifiedGarbage.Proof.Dsa.X86_64.Generation.DrawRound
 import VerifiedGarbage.Proof.RsaKeyGen.X86_64.CTBase
 meta import VerifiedGarbage.Impl.Dsa.X86_64.Generation.PrimeLoop
-meta import VerifiedGarbage.Proof.Dsa.X86_64.Generation.TapeCheck
 meta import VerifiedGarbage.Proof.Dsa.X86_64.Generation.DrawRound
 meta import VerifiedGarbage.Proof.RsaKeyGen.X86_64.CTBase
 public import VerifiedGarbage.Proof.Dsa.X86_64.Generation.DrawBuffer

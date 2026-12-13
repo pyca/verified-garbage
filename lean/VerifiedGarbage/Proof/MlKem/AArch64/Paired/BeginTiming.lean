@@ -27,9 +27,9 @@ import VerifiedGarbage.Proof.Sha3.AArch64.Neon.X2Sums
 meta import VerifiedGarbage.Proof.Sha3.AArch64.Neon.X2Sums
 meta import VerifiedGarbage.Proof.Framework.RegSet
 public import VerifiedGarbage.Proof.Framework.RelCT
-import VerifiedGarbage.Proof.MlKem.AArch64.Paired.Memory
+import VerifiedGarbage.Proof.MlKem.AArch64.Paired.Resume
 meta import VerifiedGarbage.Proof.Framework.RelCT
-meta import VerifiedGarbage.Proof.MlKem.AArch64.Paired.Memory
+meta import VerifiedGarbage.Proof.MlKem.AArch64.Paired.Resume
 public import VerifiedGarbage.Proof.Framework.AArch64.TaintEraseOff
 public import VerifiedGarbage.Proof.MlKem.AArch64.Paired.NextBlock
 public import VerifiedGarbage.Impl.MlKem.AArch64.Paired

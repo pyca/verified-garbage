@@ -54,8 +54,6 @@ public import VerifiedGarbage.Impl.Dsa.X86_64.Generation.SeedAdd
 public import VerifiedGarbage.Proof.Bignum.X86_64.Mont
 meta import VerifiedGarbage.Impl.Dsa.X86_64.Generation.SeedAdd
 meta import VerifiedGarbage.Proof.Bignum.X86_64.Mont
-import VerifiedGarbage.Proof.Dsa.X86_64.Generation.Subtract
-meta import VerifiedGarbage.Proof.Dsa.X86_64.Generation.Subtract
 import VerifiedGarbage.Proof.Rsa.X86_64.CvCT
 import VerifiedGarbage.Proof.Bignum.X86_64.Bytes
 import VerifiedGarbage.Proof.Rsa.Ranges

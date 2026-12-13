@@ -7,7 +7,7 @@ public import VerifiedGarbage.Proof.RsaKeyGen.MrIter
 import VerifiedGarbage.Proof.Bignum.Arm.PrecomputeState
 import VerifiedGarbage.Proof.Dsa.Arm.Prime.Instr
 import VerifiedGarbage.Proof.Dsa.Arm.Prime.Mont8
-import VerifiedGarbage.Proof.Dsa.Arm.Prime.Taint3
+import VerifiedGarbage.Proof.Dsa.Arm.Prime.Stage
 import VerifiedGarbage.Proof.Dsa.Arm.Prime.Vals
 import VerifiedGarbage.Proof.Dsa.Generation.Primality
 import VerifiedGarbage.Proof.Framework.Omega

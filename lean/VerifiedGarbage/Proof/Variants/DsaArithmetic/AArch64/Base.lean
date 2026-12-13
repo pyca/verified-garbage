@@ -25,7 +25,6 @@ public import VerifiedGarbage.Proof.Bignum.Octets
 public import VerifiedGarbage.Proof.Dsa.AArch64.VerifyingInput
 public import VerifiedGarbage.Spec.Dsa.PrevalidatedSign
 import VerifiedGarbage.Proof.Dsa.AArch64.PublicSlices
-public import VerifiedGarbage.Proof.Bignum.AArch64.ProductEightMont
 import VerifiedGarbage.Proof.Framework.Lit
 
 /-! ### `Dsa.AArch64.PrevalidatedVerified`, which only this module used -/

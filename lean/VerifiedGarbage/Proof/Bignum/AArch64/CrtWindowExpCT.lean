@@ -13,23 +13,19 @@ meta import VerifiedGarbage.Proof.Framework.Offset
 meta import VerifiedGarbage.Proof.Framework.RegionsSub
 meta import VerifiedGarbage.Proof.Framework.TaintBatch
 public import VerifiedGarbage.Impl.Rsa.AArch64.WindowLoop
-import VerifiedGarbage.Proof.Bignum.AArch64.CrtWindowReset
 public import VerifiedGarbage.Proof.Bignum.AArch64.CrtCTExp
 import VerifiedGarbage.Proof.Framework.RelCTAssoc
 meta import VerifiedGarbage.Impl.Rsa.AArch64.WindowLoop
-meta import VerifiedGarbage.Proof.Bignum.AArch64.CrtWindowReset
 meta import VerifiedGarbage.Proof.Bignum.AArch64.CrtCTExp
 meta import VerifiedGarbage.Proof.Framework.RelCTAssoc
 meta import VerifiedGarbage.Proof.Bignum.Math
 import VerifiedGarbage.Proof.Bignum.CrtMath
 meta import VerifiedGarbage.Proof.Bignum.CrtMath
-public import VerifiedGarbage.Proof.Bignum.AArch64.CrtWindowTableCT
 import VerifiedGarbage.Proof.Bignum.AArch64.CrtChecks
 import VerifiedGarbage.Proof.Bignum.AArch64.PubOut
 import VerifiedGarbage.Proof.Bignum.AArch64.CTR2
 import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
 import VerifiedGarbage.Proof.Framework.AArch64.Exec
-meta import VerifiedGarbage.Proof.Bignum.AArch64.CrtWindowTableCT
 meta import VerifiedGarbage.Proof.Bignum.AArch64.CrtChecks
 meta import VerifiedGarbage.Proof.Bignum.AArch64.PubOut
 meta import VerifiedGarbage.Proof.Bignum.AArch64.CTR2
@@ -43,11 +39,9 @@ import VerifiedGarbage.Proof.Bignum.AArch64.MulAdd
 public import VerifiedGarbage.Impl.Rsa.AArch64.WindowTail
 public import VerifiedGarbage.Proof.Bignum.AArch64.CrtWindowBody
 import VerifiedGarbage.Proof.Bignum.AArch64.CrtWindowPendingInv
-import VerifiedGarbage.Proof.Bignum.AArch64.CrtWindowTakeBit
 meta import VerifiedGarbage.Impl.Rsa.AArch64.WindowTail
 meta import VerifiedGarbage.Proof.Bignum.AArch64.CrtWindowBody
 meta import VerifiedGarbage.Proof.Bignum.AArch64.CrtWindowPendingInv
-meta import VerifiedGarbage.Proof.Bignum.AArch64.CrtWindowTakeBit
 public import VerifiedGarbage.Proof.Bignum.AArch64.CrtWindowCore
 meta import VerifiedGarbage.Proof.Bignum.AArch64.CrtWindowCore
 public import VerifiedGarbage.Proof.Bignum.AArch64.CrtWindowPrefixInv

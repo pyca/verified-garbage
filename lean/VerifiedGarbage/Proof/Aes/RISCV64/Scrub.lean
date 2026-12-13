@@ -11,7 +11,6 @@ public import VerifiedGarbage.Proof.AesCtr.RISCV64.Final
 public import VerifiedGarbage.Proof.AesCtr.RISCV64.Verified
 public import VerifiedGarbage.Proof.AesEcb.RISCV64
 public import VerifiedGarbage.Proof.AesOfb.RISCV64.Final
-public import VerifiedGarbage.Proof.AesOfb.RISCV64.Verified
 public import VerifiedGarbage.Proof.Framework.RISCV64.Scrub
 public import VerifiedGarbage.Proof.Framework.RISCV64.ScrubProved
 public import VerifiedGarbage.Proof.Framework.RISCV64.ScrubSel
@@ -40,7 +39,6 @@ meta import VerifiedGarbage.Proof.AesCtr.RISCV64.Verified
 meta import VerifiedGarbage.Proof.AesEcb.RISCV64
 meta import VerifiedGarbage.Proof.AesEcb.Wipe
 meta import VerifiedGarbage.Proof.AesOfb.RISCV64.Final
-meta import VerifiedGarbage.Proof.AesOfb.RISCV64.Verified
 meta import VerifiedGarbage.Proof.Framework.Omega
 meta import VerifiedGarbage.Proof.Framework.RISCV64.Scrub
 meta import VerifiedGarbage.Proof.Framework.RISCV64.ScrubProved

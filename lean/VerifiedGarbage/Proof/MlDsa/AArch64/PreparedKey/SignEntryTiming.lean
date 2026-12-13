@@ -30,7 +30,7 @@ public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.CachedVerified
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.Inst
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.Inv
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedDecodeTiming
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedInitialization
+public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedMasks
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedLoopEndTiming
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedPairedSignTiming
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedSat
@@ -42,7 +42,6 @@ public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.StaticRoots
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Verify.Compute
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Verify.Final
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Verify.Samp
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Verify.Samp3
 public import VerifiedGarbage.Proof.MlDsa.PreparedKeyContract
 public import VerifiedGarbage.Proof.MlDsa.Sign.Iter
 public import VerifiedGarbage.Proof.Sha3.AArch64.Neon.X2Lit
@@ -76,7 +75,7 @@ import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.InverseSpecPre
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.InverseTableWords
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.MatrixMask
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.NttCallTiming
-import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.NttCallee
+import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.NttCall
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.NttOutVerified
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.PairedTableMemory
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejVerified
@@ -93,10 +92,8 @@ import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.SignCT
 import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.StaticRootsEntry
 import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.StaticRootsExecution
 import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.StaticRootsFrame
-import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.StaticRootsPrologue
 import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.Three
 import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.Verified
-import VerifiedGarbage.Proof.MlDsa.AArch64.Verify.Cmp
 import VerifiedGarbage.Proof.MlDsa.AArch64.Verify.Lay
 import VerifiedGarbage.Proof.MlDsa.DecideAt
 import VerifiedGarbage.Proof.MlDsa.KeyGen.Rest

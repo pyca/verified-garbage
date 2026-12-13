@@ -24,9 +24,8 @@ meta import VerifiedGarbage.Proof.Framework.X86_64.Syms
 public import VerifiedGarbage.Proof.Dsa.X86_64.Generation.RefillAttempt
 public import VerifiedGarbage.Proof.Dsa.X86_64.Generation.ParameterCTState
 import VerifiedGarbage.Proof.Dsa.X86_64.Generation.SeedPhaseStableCT
-import VerifiedGarbage.Proof.Dsa.X86_64.Generation.OnSuccess
 import VerifiedGarbage.Proof.Dsa.X86_64.Generation.AttemptStatus
-meta import VerifiedGarbage.Proof.Dsa.X86_64.Generation.OnSuccess
+meta import VerifiedGarbage.Proof.Dsa.X86_64.Generation.ContextSuccess
 meta import VerifiedGarbage.Proof.Dsa.X86_64.Generation.AttemptStatus
 public import VerifiedGarbage.Impl.Dsa.X86_64.Generation.Refill
 public import VerifiedGarbage.Proof.Dsa.X86_64.Generation.RefillOutcome

@@ -3,7 +3,7 @@ module
 public import VerifiedGarbage.Proof.Bignum.ExponentCheckMath
 public import VerifiedGarbage.Proof.Bignum.ExportEncoding
 public import VerifiedGarbage.Proof.Bignum.X86.PrecomputedABI
-public import VerifiedGarbage.Proof.Bignum.X86.PrecomputedInputs
+public import VerifiedGarbage.Proof.Bignum.X86.PublicRt.Load
 public import VerifiedGarbage.Proof.Bignum.X86.PrecomputedRt.Key
 public import VerifiedGarbage.Proof.Bignum.X86.PublicRt.Correct
 public import VerifiedGarbage.Proof.Bignum.X86.PublicRt.Double
@@ -27,10 +27,8 @@ import VerifiedGarbage.Proof.Bignum.Math
 import VerifiedGarbage.Proof.Bignum.MemoryFrame
 import VerifiedGarbage.Proof.Bignum.Octets
 import VerifiedGarbage.Proof.Bignum.WordsFrame
-import VerifiedGarbage.Proof.Bignum.X86.ExponentCheck
 import VerifiedGarbage.Proof.Bignum.X86.PrecomputedResources
 import VerifiedGarbage.Proof.Bignum.X86.PublicArgs
-import VerifiedGarbage.Proof.Bignum.X86.PublicEntry
 import VerifiedGarbage.Proof.Bignum.X86.PublicFailure
 import VerifiedGarbage.Proof.Bignum.X86.PublicLayout
 import VerifiedGarbage.Proof.Bignum.X86.PublicSave

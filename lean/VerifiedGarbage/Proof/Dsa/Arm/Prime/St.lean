@@ -1,22 +1,45 @@
 module
 
 public import VerifiedGarbage.Proof.Dsa.Arm.Prime.Base
-import VerifiedGarbage.Proof.RsaKeyGen.Arm.Key.St
-import VerifiedGarbage.Proof.Rsa.Arm.KeyEq
+public import VerifiedGarbage.Proof.Framework.Arm.Taint
 public import VerifiedGarbage.Proof.Rsa.Arm.Stage.Sk
-public import VerifiedGarbage.Proof.Dsa.Arm.Prime.Taint0
-import VerifiedGarbage.Proof.Rsa.Arm.KeyBits
-import VerifiedGarbage.Proof.Framework.Block
-import VerifiedGarbage.Proof.Rsa.Arm.RdTwos
-import VerifiedGarbage.Proof.Rsa.TwosMath
+import VerifiedGarbage.Impl.RsaKeyGen.Arm.Candidate
 import VerifiedGarbage.Proof.Bignum.Arm.PrecomputeState
-import VerifiedGarbage.Proof.Rsa.Arm.Stage.Mont
-import VerifiedGarbage.Proof.Rsa.Arm.Stage.Tools
-import VerifiedGarbage.Proof.Rsa.Arm.Stage.MM
+import VerifiedGarbage.Proof.Framework.Block
+import VerifiedGarbage.Proof.Framework.Mem
+import VerifiedGarbage.Proof.Rsa.Arm.KeyBits
+import VerifiedGarbage.Proof.Rsa.Arm.KeyEq
+import VerifiedGarbage.Proof.Rsa.Arm.RdTwos
 import VerifiedGarbage.Proof.Rsa.Arm.Stage.KS
+import VerifiedGarbage.Proof.Rsa.Arm.Stage.MM
+import VerifiedGarbage.Proof.Rsa.Arm.Stage.Mont
 import VerifiedGarbage.Proof.Rsa.Arm.Stage.Taint2
+import VerifiedGarbage.Proof.Rsa.Arm.Stage.Tools
 import VerifiedGarbage.Proof.Rsa.Arm.Stage.VP
 import VerifiedGarbage.Proof.Rsa.BoolNat
+import VerifiedGarbage.Proof.Rsa.TwosMath
+import VerifiedGarbage.Proof.RsaKeyGen.Arm.Key.St
+import VerifiedGarbage.TCB.Arm.Isa
+
+
+/-! # A candidate on ARMv7: pieces the taint analysis checks
+
+`Cert c`: the piece `c` leaks only what the working space's registers
+`r7`–`r9` determine.
+-/
+
+@[expose] public section
+
+namespace VG.Proof.Dsa.Arm.Prime
+open VG VG.Arm VG.Impl.Rsa.Arm.Keys VG.Impl.RsaKeyGen.Arm.Candidate
+
+/-- A piece the taint analysis checks with `r7`–`r9` public. -/
+abbrev Cert (c : Prog isa) : Prop :=
+  ∃ hc, (VG.Taint.check VG.Arm.taint (Taint.ofRegs [.r7, .r8, .r9]) c hc).isSome = true
+
+end VG.Proof.Dsa.Arm.Prime
+
+end
 
 /-! # An RSA key on ARMv7: the operations as pieces
 

@@ -16,7 +16,6 @@ import VerifiedGarbage.Proof.Ffdh.Arm.ParameterSearch.CompareResult
 import VerifiedGarbage.Proof.Ffdh.Arm.ParameterSearch.Live
 import VerifiedGarbage.Proof.Ffdh.Arm.ParameterSearch.LivePolicy
 import VerifiedGarbage.Proof.Ffdh.Arm.ParameterSearch.Memory
-import VerifiedGarbage.Proof.Ffdh.Arm.ParameterSearch.PolicyMemory
 import VerifiedGarbage.Proof.Framework.Arm.Exec
 import VerifiedGarbage.Proof.Framework.Arm.Syms
 import VerifiedGarbage.Proof.Framework.Block

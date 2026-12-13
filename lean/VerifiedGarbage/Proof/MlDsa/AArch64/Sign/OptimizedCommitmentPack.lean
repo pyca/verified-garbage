@@ -9,7 +9,7 @@ import VerifiedGarbage.Proof.MlDsa.AArch64.Call.Entry
 import VerifiedGarbage.Proof.Framework.AArch64.Syms
 import VerifiedGarbage.Proof.MlKem.Arith
 import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.PhaseC
-import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.HighPackCall
+import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.PhaseCBase
 import VerifiedGarbage.Proof.MlKem.Mem
 
 /-! ### `MlDsa.AArch64.Sign.OptimizedDot`, which only this module used -/

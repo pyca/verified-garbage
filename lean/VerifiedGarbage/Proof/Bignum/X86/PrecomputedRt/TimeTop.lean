@@ -1,6 +1,6 @@
 module
 
-public import VerifiedGarbage.Proof.Bignum.X86.PrecomputedInputs
+public import VerifiedGarbage.Proof.Bignum.X86.PublicRt.Load
 public import VerifiedGarbage.Proof.Bignum.X86.PrecomputedRt.Correct
 public import VerifiedGarbage.Proof.Bignum.X86.PublicArgumentTiming
 public import VerifiedGarbage.Proof.Bignum.X86.PublicEntryTiming

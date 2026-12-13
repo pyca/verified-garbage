@@ -2,7 +2,6 @@ module
 
 public import VerifiedGarbage.Impl.Ed448.AArch64.Sparse.Joint
 public import VerifiedGarbage.Proof.Ed448.AArch64.Sparse.JointDigits
-public import VerifiedGarbage.Proof.Ed448.AArch64.Sparse.JointLoop
 public import VerifiedGarbage.Proof.Ed448.AArch64.Sparse.TimingAdd
 public import VerifiedGarbage.Proof.Framework.AArch64.TaintSym
 import VerifiedGarbage.Proof.Framework.AArch64.Exec

@@ -17,7 +17,6 @@ public import VerifiedGarbage.Impl.ChaCha20Poly1305.AArch64.Stitched
 public import VerifiedGarbage.Proof.ChaCha20Poly1305.AArch64.Stitch.Bulk
 import VerifiedGarbage.Proof.ChaCha20.AArch64.Neon4.Setup
 import VerifiedGarbage.Proof.ChaCha20.AArch64.Neon4.Finish
-import VerifiedGarbage.Proof.ChaCha20.AArch64.Neon4.Feed
 import VerifiedGarbage.Proof.ChaCha20.AArch64.Neon4.Chunk
 public import VerifiedGarbage.Proof.ChaCha20.Keystream
 import VerifiedGarbage.Proof.ChaCha20.Stream

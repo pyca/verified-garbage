@@ -1,7 +1,6 @@
 module
 
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.OuterRun
-import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.Table
 
 /-! ## From `InnerGroup.lean` -/
 

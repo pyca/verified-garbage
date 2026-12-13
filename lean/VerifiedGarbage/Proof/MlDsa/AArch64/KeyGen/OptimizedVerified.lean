@@ -10,7 +10,6 @@ public import VerifiedGarbage.Impl.MlDsa.AArch64.KeyGen.OptimizedRow
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.MatrixMask
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Arith.Neon.Lit
 public import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.Lay
-public import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.RestBase
 public import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.RestRow
 public import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.Samp
 public import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.Samp3
@@ -37,7 +36,6 @@ import VerifiedGarbage.Proof.MlDsa.AArch64.Call.Blocks
 import VerifiedGarbage.Proof.MlDsa.AArch64.Call.Entry
 import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.Call3
 import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.Inst
-import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.Main
 import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.OptimizedSat
 import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.OptimizedSecrets
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.EtaParse
@@ -64,11 +62,11 @@ meta import VerifiedGarbage.Proof.MlDsa.DecideAt
 meta import VerifiedGarbage.Proof.Framework.Range
 meta import VerifiedGarbage.Proof.Framework.Offset
 meta import VerifiedGarbage.Proof.Framework.RegionsSub
-meta import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.Main
+meta import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.Inst
 meta import VerifiedGarbage.Proof.MlKem.Mem
 meta import VerifiedGarbage.Proof.Sha3.AArch64.Neon.X2Lit
 meta import VerifiedGarbage.TCB.Axioms
-meta import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.RestBase
+meta import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.RestRow
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.Representation
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.LazyInv
 meta import VerifiedGarbage.Proof.Framework.Contract

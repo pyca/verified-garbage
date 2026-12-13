@@ -3,7 +3,6 @@ module
 public import VerifiedGarbage.Impl.RsaKeyGen.Arm.Candidate
 public import VerifiedGarbage.Proof.Dsa.Arm.Prime.St
 public import VerifiedGarbage.Proof.Dsa.Arm.Prime.Stage
-public import VerifiedGarbage.Proof.Dsa.Arm.Prime.Taint0
 public import VerifiedGarbage.Proof.MillerRabin.Contract
 public import VerifiedGarbage.Proof.Rsa.BoolNat
 public import VerifiedGarbage.Proof.Rsa.Iterate
@@ -34,7 +33,7 @@ import VerifiedGarbage.Proof.Rsa.TwosMath
 import VerifiedGarbage.Proof.RsaKeyGen.Arm.Key.St
 import VerifiedGarbage.TCB.Arm.Isa
 meta import VerifiedGarbage.Impl.RsaKeyGen.Arm.Candidate
-meta import VerifiedGarbage.Proof.Dsa.Arm.Prime.Taint0
+meta import VerifiedGarbage.Proof.Dsa.Arm.Prime.St
 meta import VerifiedGarbage.Proof.Framework.Mem
 meta import VerifiedGarbage.Proof.Framework.RegionsSub
 

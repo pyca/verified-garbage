@@ -5,7 +5,6 @@ public import Mathlib.Tactic.SetNotationForOrder
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.Inverse
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.Paired
 public import VerifiedGarbage.Proof.Framework.TacticTemplate
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.HighPackMath
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.InverseFinalSlice
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.Loads
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.PairedFirstMemory

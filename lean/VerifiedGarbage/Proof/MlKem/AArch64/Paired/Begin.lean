@@ -28,7 +28,6 @@ public import VerifiedGarbage.Proof.MlKem.AArch64.Rej8Vector
 public import VerifiedGarbage.Proof.MlKem.AArch64.Rej8Segment
 import VerifiedGarbage.Proof.MlKem.AArch64.Rej8Keep
 import VerifiedGarbage.Proof.MlKem.AArch64.HashProof
-import VerifiedGarbage.Proof.MlKem.AArch64.Paired.Memory
 import VerifiedGarbage.Proof.Framework.RelCTAssoc
 import VerifiedGarbage.Proof.Framework.AddrArith
 

@@ -7,7 +7,6 @@ public import VerifiedGarbage.Proof.Dsa.X86_64.GenerateKeyCorrect
 public import VerifiedGarbage.Proof.Dsa.X86_64.GenerateKeyVerified
 public import VerifiedGarbage.Proof.Dsa.X86_64.PrevalidatedSignVerified
 public import VerifiedGarbage.Proof.Dsa.X86_64.RandomSignCall
-public import VerifiedGarbage.Proof.Dsa.X86_64.RandomSignCode
 public import VerifiedGarbage.Proof.Dsa.X86_64.RandomSignPublic
 public import VerifiedGarbage.Proof.Dsa.X86_64.RandomSignSingle
 public import VerifiedGarbage.Proof.Dsa.X86_64.Scrub
@@ -28,7 +27,6 @@ import VerifiedGarbage.Proof.Framework.X86_64.ForwardSlots
 meta import VerifiedGarbage.Proof.Dsa.X86_64.RandomSignBody
 meta import VerifiedGarbage.Proof.Dsa.X86_64.RandomSignBodyCT
 meta import VerifiedGarbage.Proof.Dsa.X86_64.RandomSignCall
-meta import VerifiedGarbage.Proof.Dsa.X86_64.RandomSignCode
 meta import VerifiedGarbage.Proof.Dsa.X86_64.RandomSignFinishAgreement
 meta import VerifiedGarbage.Proof.Dsa.X86_64.RandomSignPublic
 meta import VerifiedGarbage.Proof.Dsa.X86_64.RandomSignSingleCT

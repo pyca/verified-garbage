@@ -17,7 +17,6 @@ public import VerifiedGarbage.Proof.Framework.X86_64.Taint
 public import VerifiedGarbage.Proof.Idea.CbcScratch
 public import VerifiedGarbage.Proof.Idea.Inverse
 public import VerifiedGarbage.Proof.Idea.X86_64.Block
-public import VerifiedGarbage.Proof.Idea.X86_64.ConstantTime
 public import VerifiedGarbage.Proof.Idea.X86_64.FbVerified
 public import VerifiedGarbage.Proof.Idea.X86_64.SharedLit
 public import VerifiedGarbage.Proof.Idea.X86_64.Verified
@@ -88,7 +87,6 @@ meta import VerifiedGarbage.Proof.Idea.Memory
 meta import VerifiedGarbage.Proof.Idea.ModeBytes
 meta import VerifiedGarbage.Proof.Idea.ScrubLocal
 meta import VerifiedGarbage.Proof.Idea.X86_64.Block
-meta import VerifiedGarbage.Proof.Idea.X86_64.ConstantTime
 meta import VerifiedGarbage.Proof.Idea.X86_64.FbFinalLit
 meta import VerifiedGarbage.Proof.Idea.X86_64.FbVerified
 meta import VerifiedGarbage.Proof.Idea.X86_64.Lit

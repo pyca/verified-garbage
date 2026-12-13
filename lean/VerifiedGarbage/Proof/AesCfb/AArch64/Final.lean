@@ -2,7 +2,6 @@ module
 
 public import VerifiedGarbage.Impl.AesCfb.AArch64.Final
 public import VerifiedGarbage.Proof.AesCfb.Final
-public import VerifiedGarbage.Proof.AesCfb.AArch64.Verified
 public import VerifiedGarbage.Proof.AesCfb.AArch64.Caller
 public import VerifiedGarbage.Proof.Framework.Scratch
 public import VerifiedGarbage.Proof.Framework.AArch64.Spill
@@ -31,7 +30,6 @@ import VerifiedGarbage.Proof.AesCfb.AArch64.Neon.Verified
 import VerifiedGarbage.Proof.AesCfb.AArch64.Decrypt.Lit
 meta import VerifiedGarbage.Impl.AesCfb.AArch64.Final
 meta import VerifiedGarbage.Proof.AesCfb.Final
-meta import VerifiedGarbage.Proof.AesCfb.AArch64.Verified
 meta import VerifiedGarbage.Proof.AesCfb.AArch64.Caller
 meta import VerifiedGarbage.Proof.Framework.Scratch
 meta import VerifiedGarbage.Proof.Framework.AArch64.Spill

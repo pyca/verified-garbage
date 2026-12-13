@@ -8,7 +8,6 @@ import VerifiedGarbage.Proof.Bignum.AArch64.CTR2
 import VerifiedGarbage.Proof.Bignum.AArch64.FoldedDispatch
 import VerifiedGarbage.Proof.Bignum.AArch64.FoldedFinish
 import VerifiedGarbage.Proof.Bignum.AArch64.FoldedFixed
-import VerifiedGarbage.Proof.Bignum.AArch64.FoldedTest
 import VerifiedGarbage.Proof.Framework.AArch64.Exec
 import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
 import VerifiedGarbage.Proof.Framework.Offset
@@ -22,7 +21,6 @@ meta import VerifiedGarbage.Proof.Bignum.AArch64.FoldedDispatch
 meta import VerifiedGarbage.Proof.Bignum.AArch64.FoldedExp
 meta import VerifiedGarbage.Proof.Bignum.AArch64.FoldedFinish
 meta import VerifiedGarbage.Proof.Bignum.AArch64.FoldedFixed
-meta import VerifiedGarbage.Proof.Bignum.AArch64.FoldedTest
 meta import VerifiedGarbage.Proof.Bignum.AArch64.PdCTExp
 meta import VerifiedGarbage.Proof.Framework.AArch64.Exec
 meta import VerifiedGarbage.Proof.Framework.AArch64.RegUpd

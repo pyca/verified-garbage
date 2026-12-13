@@ -7,7 +7,7 @@ meta import VerifiedGarbage.Proof.AesGcm.X86_64.Split.CT
 meta import VerifiedGarbage.Proof.Gcm.X86_64.Stitch.Lit
 meta import VerifiedGarbage.Proof.AesGcm.X86_64.StreamTo.CT
 import VerifiedGarbage.Proof.Framework.Omega
-public import VerifiedGarbage.Proof.AesGcm.X86_64.Split.PreG
+public import VerifiedGarbage.Proof.AesGcm.X86_64.Split.Run
 public import VerifiedGarbage.Proof.Gcm.X86_64.StitchR.OnePass
 import VerifiedGarbage.Proof.AesGcm.X86_64.Gather.Copy
 import VerifiedGarbage.Proof.AesGcm.X86_64.Fn
@@ -16,7 +16,7 @@ import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.X86_64.Exec
 meta import VerifiedGarbage.Proof.Framework.Omega
-meta import VerifiedGarbage.Proof.AesGcm.X86_64.Split.PreG
+meta import VerifiedGarbage.Proof.AesGcm.X86_64.Split.Run
 meta import VerifiedGarbage.Proof.Gcm.X86_64.StitchR.OnePass
 meta import VerifiedGarbage.Proof.AesGcm.X86_64.Gather.Copy
 meta import VerifiedGarbage.Proof.AesGcm.X86_64.Fn

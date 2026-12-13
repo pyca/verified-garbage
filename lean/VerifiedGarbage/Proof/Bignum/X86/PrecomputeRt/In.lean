@@ -9,7 +9,7 @@ import VerifiedGarbage.Proof.Dsa.Frame
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Bignum.X86.ReverseRegion
-import VerifiedGarbage.Proof.Bignum.X86.ReverseEncoding
+import VerifiedGarbage.Proof.Bignum.X86.LoadBE
 import VerifiedGarbage.Proof.Bignum.ByteWords
 public import VerifiedGarbage.Proof.Bignum.MemoryFrame
 public import VerifiedGarbage.Impl.Bignum.X86.PublicRt

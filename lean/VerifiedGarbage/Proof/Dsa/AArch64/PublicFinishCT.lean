@@ -21,10 +21,8 @@ meta import VerifiedGarbage.Proof.Dsa.AArch64.Load
 meta import VerifiedGarbage.Proof.Framework.Offset
 meta import VerifiedGarbage.Proof.Framework.RegionsSub
 meta import VerifiedGarbage.Proof.Framework.TaintBatch
-public import VerifiedGarbage.Proof.Dsa.AArch64.PowerCT
 public import VerifiedGarbage.Impl.Dsa.AArch64.PublicPower
 import VerifiedGarbage.Proof.Dsa.AArch64.EncodePower
-meta import VerifiedGarbage.Proof.Dsa.AArch64.PowerCT
 meta import VerifiedGarbage.Proof.Dsa.AArch64.PublicPower
 meta import VerifiedGarbage.Proof.Dsa.AArch64.EncodePower
 public import VerifiedGarbage.Proof.Bignum.AArch64.CrtCTExp

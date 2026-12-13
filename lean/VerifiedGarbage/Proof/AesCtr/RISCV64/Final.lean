@@ -3,7 +3,6 @@ module
 public import VerifiedGarbage.Impl.AesCtr.RISCV64.Final
 public import VerifiedGarbage.Proof.AesCtr.Final
 public import VerifiedGarbage.Proof.AesCtr.RISCV64.Verified
-public import VerifiedGarbage.Proof.AesCtr.RISCV64.CT
 public import VerifiedGarbage.Proof.AesCfb.RISCV64.Final
 public import VerifiedGarbage.Proof.Framework.Scratch
 public import VerifiedGarbage.Proof.Framework.RISCV64.Spill
@@ -32,7 +31,6 @@ import VerifiedGarbage.Proof.Framework.AddrArith
 meta import VerifiedGarbage.Impl.AesCtr.RISCV64.Final
 meta import VerifiedGarbage.Proof.AesCtr.Final
 meta import VerifiedGarbage.Proof.AesCtr.RISCV64.Verified
-meta import VerifiedGarbage.Proof.AesCtr.RISCV64.CT
 meta import VerifiedGarbage.Proof.AesCfb.RISCV64.Final
 meta import VerifiedGarbage.Proof.Framework.Scratch
 meta import VerifiedGarbage.Proof.Framework.RISCV64.Spill

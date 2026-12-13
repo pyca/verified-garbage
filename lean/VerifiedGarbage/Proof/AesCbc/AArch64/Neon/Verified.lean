@@ -7,7 +7,6 @@ public import VerifiedGarbage.Proof.Aes.AArch64.Neon.Ctr32
 public import VerifiedGarbage.Impl.AesCbc.AArch64.Neon
 public import VerifiedGarbage.Proof.Framework.AArch64.CallLink
 import VerifiedGarbage.Proof.Framework.Contract
-import VerifiedGarbage.Proof.AesCbc.AArch64.Decrypt.Result
 import VerifiedGarbage.Proof.AesCbc.AArch64.Decrypt.Correct
 import VerifiedGarbage.Proof.AesCbc.AArch64.Neon.Lit
 import VerifiedGarbage.Proof.Framework.Taint
@@ -23,7 +22,6 @@ meta import VerifiedGarbage.Proof.AesCbc.AArch64.Decrypt.Group
 meta import VerifiedGarbage.Proof.Aes.AArch64.Neon.Ctr32
 meta import VerifiedGarbage.Impl.AesCbc.AArch64.Neon
 meta import VerifiedGarbage.Proof.Framework.Contract
-meta import VerifiedGarbage.Proof.AesCbc.AArch64.Decrypt.Result
 meta import VerifiedGarbage.Proof.AesCbc.AArch64.Decrypt.Correct
 meta import VerifiedGarbage.Proof.AesCbc.AArch64.Neon.Lit
 meta import VerifiedGarbage.Proof.Framework.Taint

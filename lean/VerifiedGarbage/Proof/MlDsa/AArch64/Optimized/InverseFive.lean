@@ -4,7 +4,6 @@ import VerifiedGarbage.Proof.Framework.KernelRfl
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.Lit
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.InversePackedRun
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.InverseRoots
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.InverseRun
 
 /-! ### `MlDsa.AArch64.Optimized.InverseLocalTable`, which this module and modules that import it used -/

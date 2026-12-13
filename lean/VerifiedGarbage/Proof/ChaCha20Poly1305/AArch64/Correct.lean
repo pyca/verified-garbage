@@ -15,7 +15,6 @@ import VerifiedGarbage.Proof.ChaCha20Poly1305.Spec
 public import VerifiedGarbage.Proof.Framework.TacticTemplate
 public meta import VerifiedGarbage.Proof.Framework.TacticTemplate
 import VerifiedGarbage.Proof.ChaCha20.AArch64.Backends
-import VerifiedGarbage.Proof.ChaCha20.AArch64.Mixed5.Counter
 import VerifiedGarbage.Proof.ChaCha20.AArch64.Mixed5.Rounds
 import VerifiedGarbage.Proof.ChaCha20.AArch64.Mixed5.Scalar
 public import VerifiedGarbage.Proof.ChaCha20.AArch64.Mixed5.Tail
@@ -26,10 +25,9 @@ import VerifiedGarbage.Proof.ChaCha20.AArch64.Mixed8.Save
 import VerifiedGarbage.Proof.ChaCha20.AArch64.Mixed8.Tail
 import VerifiedGarbage.Proof.ChaCha20.AArch64.Mixed8.Xor
 import VerifiedGarbage.Proof.ChaCha20.AArch64.Neon.Lanes
-import VerifiedGarbage.Proof.ChaCha20.AArch64.Neon4.Feed
 import VerifiedGarbage.Proof.ChaCha20.AArch64.Neon4.Rotate
 import VerifiedGarbage.Proof.ChaCha20.AArch64.Neon4.Chunk
-import VerifiedGarbage.Proof.ChaCha20.AArch64.Neon4.Transpose
+import VerifiedGarbage.Proof.ChaCha20.AArch64.Neon4.Finish
 import VerifiedGarbage.Proof.ChaCha20.AArch64.Neon4.Xor
 import VerifiedGarbage.Proof.ChaCha20.AArch64.Rows6.CachedAdd
 import VerifiedGarbage.Proof.ChaCha20.AArch64.Rows6.Save

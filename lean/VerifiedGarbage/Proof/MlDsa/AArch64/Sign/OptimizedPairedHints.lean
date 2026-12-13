@@ -38,7 +38,6 @@ public import VerifiedGarbage.Impl.MlDsa.AArch64.Sign.OptimizedResponse
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.Representation
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.PhaseK
 public import VerifiedGarbage.Proof.MlDsa.Arith.Mem
-import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedLowState
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedHintState
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Sign.OptimizedPairedHints
 import VerifiedGarbage.Proof.MlKem.Arith

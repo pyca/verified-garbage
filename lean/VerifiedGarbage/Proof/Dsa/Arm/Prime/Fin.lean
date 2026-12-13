@@ -6,7 +6,6 @@ public import VerifiedGarbage.Proof.Bignum.Arm.DoubleBackend
 public import VerifiedGarbage.Proof.Dsa.Arm.Prime.Mont1
 public import VerifiedGarbage.Proof.Dsa.Arm.Prime.Mr1
 public import VerifiedGarbage.Proof.Dsa.Arm.Prime.St
-public import VerifiedGarbage.Proof.Dsa.Arm.Prime.Taint0
 public import VerifiedGarbage.Proof.Dsa.ProbablePrimeContract
 public import VerifiedGarbage.Proof.MillerRabin.Arm.Backend
 public import VerifiedGarbage.Proof.MillerRabin.Arm.Contract
@@ -44,7 +43,7 @@ import VerifiedGarbage.Proof.Rsa.TwosMath
 import VerifiedGarbage.Proof.RsaKeyGen.Arm.Key.St
 import VerifiedGarbage.Proof.RsaKeyGen.MrMont
 meta import VerifiedGarbage.Impl.RsaKeyGen.Arm.Candidate
-meta import VerifiedGarbage.Proof.Dsa.Arm.Prime.Taint0
+meta import VerifiedGarbage.Proof.Dsa.Arm.Prime.St
 meta import VerifiedGarbage.Proof.Framework.Mem
 meta import VerifiedGarbage.Proof.Framework.RegionsSub
 

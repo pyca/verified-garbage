@@ -5,7 +5,6 @@ public import VerifiedGarbage.Proof.Ecdsa.Verify.X86.CombCT
 public import VerifiedGarbage.Proof.Ecdsa.Verify.X86.CombMain
 public import VerifiedGarbage.Proof.Ecdsa.Verify.X86.CombPointTail
 public import VerifiedGarbage.Proof.Ecdsa.Verify.X86.NafCallerKeep
-public import VerifiedGarbage.Proof.Ecdsa.Verify.X86.NafMulReady
 public import VerifiedGarbage.Proof.Ecdsa.X86.CombFunctionCT
 public import VerifiedGarbage.Proof.Ecdsa.X86.CombTaint
 public import VerifiedGarbage.Proof.Weierstrass.X86.CallOps

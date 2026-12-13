@@ -21,7 +21,7 @@ import VerifiedGarbage.Proof.Bignum.Arm.R2PublicCT
 import VerifiedGarbage.Proof.Bignum.Arm.KeepsLayout
 import VerifiedGarbage.Proof.Bignum.Arm.SubModArrayArgs
 import VerifiedGarbage.Proof.Bignum.Arm.CrtNarrowPrime
-import VerifiedGarbage.Proof.Bignum.Arm.CrtPrimeAcceptance
+import VerifiedGarbage.Proof.Bignum.Arm.PrepareAcceptedPrime
 import VerifiedGarbage.Proof.Bignum.Arm.SanitizeModulusCT
 import VerifiedGarbage.Proof.Bignum.Arm.PrecomputeCT
 public import VerifiedGarbage.Proof.Bignum.Arm.PrecomputeState
@@ -54,7 +54,7 @@ meta import VerifiedGarbage.Proof.Bignum.Arm.R2CT
 meta import VerifiedGarbage.Proof.Bignum.Arm.KeepsLayout
 meta import VerifiedGarbage.Proof.Bignum.Arm.SubModArrayArgs
 meta import VerifiedGarbage.Proof.Bignum.Arm.CrtNarrowPrime
-meta import VerifiedGarbage.Proof.Bignum.Arm.CrtPrimeAcceptance
+meta import VerifiedGarbage.Proof.Bignum.Arm.PrepareAcceptedPrime
 meta import VerifiedGarbage.Proof.Bignum.Arm.SanitizeModulusCT
 meta import VerifiedGarbage.Proof.Bignum.Arm.PrecomputeCT
 meta import VerifiedGarbage.Proof.Bignum.Arm.PrecomputeState

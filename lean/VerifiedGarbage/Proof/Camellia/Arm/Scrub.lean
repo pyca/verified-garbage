@@ -4,7 +4,6 @@ public import VerifiedGarbage.Impl.Camellia.Arm.FbFinal
 public import VerifiedGarbage.Impl.Camellia.Arm.Fn
 public import VerifiedGarbage.Proof.Camellia.Arm.CtrFinal
 public import VerifiedGarbage.Proof.Camellia.Arm.CtrVerified
-public import VerifiedGarbage.Proof.Camellia.Arm.FbVerified
 public import VerifiedGarbage.Proof.Camellia.Arm.KeyVerified
 public import VerifiedGarbage.Proof.Camellia.Arm.Keyed
 public import VerifiedGarbage.Proof.Camellia.Arm.Verified
@@ -33,7 +32,6 @@ meta import VerifiedGarbage.Impl.Camellia.Arm.FbFinal
 meta import VerifiedGarbage.Impl.Camellia.Arm.Fn
 meta import VerifiedGarbage.Proof.Camellia.Arm.CtrFinal
 meta import VerifiedGarbage.Proof.Camellia.Arm.CtrVerified
-meta import VerifiedGarbage.Proof.Camellia.Arm.FbVerified
 meta import VerifiedGarbage.Proof.Camellia.Arm.KeyVerified
 meta import VerifiedGarbage.Proof.Camellia.Arm.Keyed
 meta import VerifiedGarbage.Proof.Camellia.Arm.Lit

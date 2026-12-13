@@ -65,7 +65,7 @@ import VerifiedGarbage.Proof.Framework.PlainSimp
 import VerifiedGarbage.Proof.Framework.RegionsSub
 import VerifiedGarbage.Proof.Framework.RelCTAssoc
 import VerifiedGarbage.Proof.Framework.TacticTemplate
-import VerifiedGarbage.Proof.P256.EcdhJac.Frame
+import VerifiedGarbage.Proof.P256.EcdhJac.Dblu
 import VerifiedGarbage.Proof.P256.EcdhJac.Setup
 import VerifiedGarbage.Proof.P256.EcdhJac.Timing
 import VerifiedGarbage.Proof.P256.Prime

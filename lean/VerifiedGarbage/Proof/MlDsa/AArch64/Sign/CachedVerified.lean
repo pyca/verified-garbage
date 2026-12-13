@@ -38,7 +38,6 @@ meta import VerifiedGarbage.Proof.MlDsa.DecideAt
 meta import VerifiedGarbage.TCB.Axioms
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedLoopEnd
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Sign.OptimizedPairedChecks
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedChallenge
 import VerifiedGarbage.Proof.Framework.AArch64.Syms
 import VerifiedGarbage.Proof.Framework.Block
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedPairedHints
@@ -47,13 +46,11 @@ import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedZCheck
 import Mathlib.Tactic.FinCases
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedLoopEnd
 meta import VerifiedGarbage.Impl.MlDsa.AArch64.Sign.OptimizedPairedChecks
-meta import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedChallenge
 meta import VerifiedGarbage.Proof.Framework.AArch64.Syms
 meta import VerifiedGarbage.Proof.Framework.Block
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedZ
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedZCheck
 meta import Mathlib.Tactic.FinCases
-import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.StaticRootsPrologue
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.PairedRoots
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.StaticRoots
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.Verified
@@ -64,7 +61,6 @@ import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.InverseTableWords
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.TableWords
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.InverseSpecPre
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.NttOutVerified
-meta import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.StaticRootsPrologue
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.PairedRoots
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.StaticRoots
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.Verified
@@ -93,7 +89,7 @@ public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.PhaseA3
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Arith.Common
 public import VerifiedGarbage.Spec.MlDsa
 import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.Blocks
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.Top
+public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.Inv
 import VerifiedGarbage.Proof.MlDsa.Sign.Bounds
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.Arith.Neon.Lit
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.BallResident
@@ -107,7 +103,7 @@ meta import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.PhaseA3
 meta import VerifiedGarbage.Impl.MlDsa.AArch64.Arith.Common
 meta import VerifiedGarbage.Spec.MlDsa
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.Blocks
-meta import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.Top
+meta import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.Inv
 meta import VerifiedGarbage.Proof.MlDsa.Sign.Bounds
 
 /-! ### `MlDsa.AArch64.Sign.PairedRootsPrologue`, which this module and modules that import it used -/

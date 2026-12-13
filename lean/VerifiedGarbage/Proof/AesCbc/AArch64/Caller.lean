@@ -18,7 +18,6 @@ meta import VerifiedGarbage.Proof.AesCbc.AArch64.Encrypt.Lit
 meta import VerifiedGarbage.Proof.Framework.Contract
 public import VerifiedGarbage.Proof.AesCbc.AArch64.Block
 public import VerifiedGarbage.Proof.Aes.AArch64.Aese.Rounds
-import VerifiedGarbage.Proof.AesCbc.AArch64.Decrypt.Result
 import VerifiedGarbage.Proof.Cmac.Spec
 
 /-! ### `AesCbc.AArch64.Encrypt.Verified`, which only this module used -/

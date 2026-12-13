@@ -13,7 +13,7 @@ import VerifiedGarbage.Proof.Framework.Block
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.RegionsSub
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Call.Call
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.Top
+public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.Inv
 import VerifiedGarbage.Proof.MlDsa.AArch64.Pack.Lit
 public import VerifiedGarbage.Proof.MlDsa.Contract
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Sign.CommitTail

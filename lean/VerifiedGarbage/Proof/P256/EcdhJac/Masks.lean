@@ -15,7 +15,6 @@ import VerifiedGarbage.Proof.Ed25519.AArch64.Mem
 import VerifiedGarbage.Proof.Framework.AArch64.Exec
 import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
 import VerifiedGarbage.Proof.Framework.RegionsSub
-import VerifiedGarbage.Proof.P256.EcdhJac.Frame
 import VerifiedGarbage.Proof.P256.EcdhJac.StoreWords
 import VerifiedGarbage.Proof.P256.EcdhJac.ZadduCertificate
 import VerifiedGarbage.Proof.P256.VerifySparse.Fprog

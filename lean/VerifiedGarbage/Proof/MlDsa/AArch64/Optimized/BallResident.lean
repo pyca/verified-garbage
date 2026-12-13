@@ -4,7 +4,6 @@ public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.Ball
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Sample.Ball
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Sample.RejNtt
 public import VerifiedGarbage.Proof.Framework.RelCT
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.BallFrame
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.BallInitial
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.BallLoop
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Sample.BallLoop
@@ -16,7 +15,6 @@ import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.RegionsSub
 import VerifiedGarbage.Proof.Framework.RelCTAssoc
-import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.BallFirst
 import VerifiedGarbage.Proof.MlDsa.AArch64.Sample.RejNttCT
 import VerifiedGarbage.Proof.MlDsa.AArch64.Sample.RejNttLoop
 import VerifiedGarbage.Proof.MlDsa.Pack.Coeffs
@@ -33,8 +31,6 @@ meta import VerifiedGarbage.Proof.Framework.Offset
 meta import VerifiedGarbage.Proof.Framework.RegionsSub
 meta import VerifiedGarbage.Proof.Framework.RelCT
 meta import VerifiedGarbage.Proof.Framework.RelCTAssoc
-meta import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.BallFirst
-meta import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.BallFrame
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.BallInitial
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.BallLoop
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.Sample.RejNttCT
