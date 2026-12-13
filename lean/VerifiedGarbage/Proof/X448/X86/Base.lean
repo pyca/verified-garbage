@@ -2,7 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.X448.X86.Verified
 public import VerifiedGarbage.Impl.X448.X86.Base
-public import VerifiedGarbage.Proof.Ed448.SignedComb
+public import VerifiedGarbage.Proof.Ed448.HComb
 public import VerifiedGarbage.Proof.X448.X86.BaseLit
 public import VerifiedGarbage.Proof.Framework.Contract
 public import VerifiedGarbage.Proof.Ed448.X86.BaseCT
@@ -60,13 +60,13 @@ meta import VerifiedGarbage.Proof.Framework.X86.Lit
 # X448 of the base point on x86 (32-bit): `Verified`
 
 `vg_x448_base` is Ed448's base-point multiplication on this target, the
-signed radix-16 comb (`Proof/Ed448/X86/CombBase.lean`'s `combBase_ok`), on the
-bits of the decoded scalar (X448's `bitsData_ok`, and `zeroTop_ok` for the
-eight bits above them), then `Y² / X²` of the comb's point by the ladder's
+signed comb of 3 combs of 5 teeth (`Proof/Ed448/X86/CombBase.lean`'s `combBase_ok`), on the
+bits of the decoded scalar (X448's `bitsData_ok`, and `zeroBits_ok` for the
+17 bits above them), then `Y² / X²` of the comb's point by the ladder's
 inversion and output (`invert_ok`, `finishX_ok`): `x448Base_main`, and
 `x448Base_ok` given that this is X448 of the base point
-(`Proof.Ed448.SignedBaseUOk`, proven with the group law in
-`Proof/Ed448/SignedCombFacts.lean`, which only the registration file imports).
+(`HCombUOk` for the comb's tables, proven with the group law in
+`Proof/Ed448/HComb53Table.lean`, which only the scrub's module imports).
 
 Constant time is run by run, as Ed448's base-point multiplication's
 (`Proof/Ed448/X86/BaseCT.lean`, whose `combBaseG_tr` relates the comb's runs):
@@ -109,9 +109,10 @@ end VG.Proof.X448
 namespace VG.Proof.X448.X86
 
 open VG VG.X86 VG.Impl.X448.X86 VG.Proof.X448.Radix16
-open VG.Proof.Ed448 (SignedBaseUOk signedComb pt)
+open VG.Proof.Ed448 (pt)
+open VG.Proof.Ed448.HComb (HCombUOk)
 open VG.Proof.Ed448.X86 (Args CombInit combInit combBase_ok CombKeep CombG CombP initSlots_ok initSlots_E
-  combVal_lt BitsAtB stkR_below combBaseG_tr far_out Input TblR CombHeld TblMem TblWords combWords_length
+  combVal_lt CombBits stkR_below hc53 zeroBits_ok bit_mod combBaseG_tr far_out Input TblR CombHeld TblMem TblWords combWords_length
   combConsts_eq satMemWith satMemWith_out satMemWith_held)
 open VG.Impl.Ed448.X86 (combSym combVal combBase combConsts)
 
@@ -187,37 +188,6 @@ theorem decodeScalar448_top (kb : List Byte) {t : Nat} (ht : 448 ≤ t) :
 
 /-! ## The entry -/
 
-/-- The bytes of bits 448–455 at `BITS` are zero. -/
-theorem zeroTop_ok {s : State} {base : Addr} (hs : Scr s base) :
-    WP isa (.block zeroTop) s fun t =>
-      (∀ j < 8, t.mem (off base (BITS + 448 + j)) = 0) ∧ Outside base (BITS + 448) 8 s.mem t.mem ∧
-        Keeps [.edx] s t := by
-  have hB : BITS = 3072 := rfl
-  unfold zeroTop
-  refine wp_mov rfl fun u hu => ?_
-  obtain ku : Keeps [.edx] s u := hu.rest (by decide)
-  obtain hsu := hs.of_keeps ku (by decide)
-  let inv := fun n (t : State) =>
-    (∀ j < n, t.mem (off base (BITS + 448 + j)) = 0) ∧ Outside base (BITS + 448) 8 u.mem t.mem ∧ Keeps [] u t
-  obtain step : ∀ n t, n < 8 → inv n t →
-      WP isa (.block [.store8 (sc (BITS + 448 + n)) .dl]) t (inv (n + 1)) := by
-    intro n t hn ⟨tf, tm, tk⟩
-    refine WP.mono (storeByte_ok (hsu.of_keeps tk (by decide)) (d := BITS + 448 + n) (by omega_using [hB, hn]))
-      fun v ⟨vm, vk⟩ => ⟨fun j hj => ?_, tm.trans ?_, tk.trans vk⟩
-    · rw [vm, writeW8_apply]
-      obtain eq : off base (BITS + 448 + j) = off base (BITS + 448 + n) ↔ j = n := by
-        rw [off_eq_iff base (by omega_using [hB, hj, hn]) (by omega_using [hB, hn])]
-        omega_using []
-      by_cases he : j = n
-      · rw [ite_eq_left (eq.mpr he), tk.1 _ (by decide), hu.gpr]; rfl
-      · rw [ite_eq_right (fun h => he (eq.mp h))]; exact tf j (by omega_using [hj, he])
-    · intro x hx
-      rw [vm]
-      exact writeW8_outside _ _ _ (by omega_using [hB, hn]) (by omega_using [hn, hx])
-  refine WP.mono (wp_range_flatMap (M := isa) (N := 8) inv step 8 (by decide) u
-    ⟨fun _ hj => absurd hj (Nat.not_lt_zero _), Outside.refl _ _ _ _, Keeps.refl _ _⟩) fun t ⟨tf, tm, tk⟩ =>
-    ⟨tf, by rw [← hu.mem]; exact tm, ku.trans (tk.mono (by simp))⟩
-
 /-- After the entry, from the entry state `σ`. -/
 structure XMid (σ s : State) : Prop where
   pre : BPre σ
@@ -225,7 +195,7 @@ structure XMid (σ s : State) : Prop where
   rd : s.rd = σ.rd
   saved : Saved (bsX σ) σ.gpr s.mem
   syms : s.syms = σ.syms
-  bits : BitsAtB (bsX σ) (kX σ) s.mem
+  bits : CombBits (bsX σ) (kX σ) s.mem
   init : CombInit (E s.mem (bsX σ))
 
 /-- The comb's tables, from the entry state's. -/
@@ -247,7 +217,7 @@ theorem entryB_stage {s₀ : State} (h : BPre s₀) : WP isa baseEntry s₀ (XMi
   refine WP.seq (WP.mono (Proof.Ed448.X86.save_ok hA) fun s₁ ⟨hs₁, sv₁, o₁, k₁⟩ => ?_)
   refine WP.seq (WP.mono (initSlots_ok hs₁ combVal) fun s₂ ⟨l₂, o₂, k₂⟩ => ?_)
   obtain hs₂ := hs₁.of_keeps k₂ (by decide)
-  refine WP.seq (WP.mono (zeroTop_ok hs₂) fun s₃ ⟨z₃, o₃, k₃⟩ => ?_)
+  refine WP.seq (WP.mono (zeroBits_ok hs₂ 448) fun s₃ ⟨z₃, o₃, k₃⟩ => ?_)
   obtain hs₃ := hs₂.of_keeps k₃ (by decide)
   obtain k03 : Keeps [.eax, .ebx, .ebp, .edi, .edx] s₀ s₃ :=
     (k₁.mono (by decide)).trans ((k₂.mono (by decide)).trans (k₃.mono (by decide)))
@@ -262,11 +232,11 @@ theorem entryB_stage {s₀ : State} (h : BPre s₀) : WP isa baseEntry s₀ (XMi
     (by rw [u₄.rd, u₄.wr, k03.2.1, k03.2.2]; exact hin.read) hin.far) fun s₅ ⟨k₅, o₅, bits₅⟩ sy => ?_
   rw [u₄.mem, bytesAt_outside o03 hin.far] at bits₅
   obtain hs₅ := hs₄.of_keeps k₅ (by decide)
-  obtain bits : BitsAtB (bsX s₀) (kX s₀) s₅.mem := fun t ht => by
+  obtain bits : CombBits (bsX s₀) (kX s₀) s₅.mem := fun t ht => by
     rcases Nat.lt_or_ge t 448 with h448 | h448
-    · exact bits₅ t h448
+    · rw [bits₅ t h448, ← bit_mod]; rfl
     · rw [o₅ _ (Or.inr (by rw [ofs_off' _ (by omega_using [hB, ht])]; omega_using [h448])), u₄.mem,
-        decodeScalar448_top _ h448, show BITS + t = BITS + 448 + (t - 448) by omega_using [h448]]
+        ← bit_mod, decodeScalar448_top _ h448, show BITS + t = BITS + 448 + (t - 448) by omega_using [h448]]
       exact z₃ (t - 448) (by omega_using [ht, h448])
   obtain e₅ : ∀ i : Index, E s₅.mem (bsX s₀) i = Proof.X448.toFe (combVal i.val) := fun i => by
     have hi := i.isLt
@@ -297,11 +267,11 @@ structure XL (σ s : State) : Prop where
   fe : FE bsX σ s
   rd : s.rd = σ.rd
   saved : Saved (bsX σ) σ.gpr s.mem
-  r : pt (E s.mem (bsX σ)) 0 1 2 = signedComb (kX σ)
+  r : pt (E s.mem (bsX σ)) 0 1 2 = hc53 (kX σ)
 
 theorem combB_stage {σ s : State} (h : XMid σ s) : WP isa combBase s (XL σ) :=
   WP.mono (h.fe.wp (NoSp.of_all (by lit_decide)) (by lit_decide)
-    (Q := fun t => CombKeep (bsX σ) s t ∧ pt (E t.mem (bsX σ)) 0 1 2 = signedComb (kX σ))
+    (Q := fun t => CombKeep (bsX σ) s t ∧ pt (E t.mem (bsX σ)) 0 1 2 = hc53 (kX σ))
     (WP.mono (combBase_ok h.fe.fin.scr h.fe.fin.ctx (congrFun h.syms _) (h.pre.tblMem h.fe h.rd) h.bits h.init)
       fun t ⟨k, r⟩ => ⟨⟨h.fe.fin.scr.of_keeps k.regs (by decide), h.fe.fin.ctx.keep (k.regs.1 _ (by decide))⟩,
         k.regs.1 _ (by decide), k.regs.2.2, k, r⟩))
@@ -320,8 +290,8 @@ structure XI (σ s : State) : Prop where
   rd : s.rd = σ.rd
   saved : Saved (bsX σ) σ.gpr s.mem
   val : E s.mem (bsX σ) 1 * E s.mem (bsX σ) 21 =
-    (signedComb (kX σ)).Y * (signedComb (kX σ)).Y *
-      Proof.X448.invert ((signedComb (kX σ)).X * (signedComb (kX σ)).X)
+    (hc53 (kX σ)).Y * (hc53 (kX σ)).Y *
+      Proof.X448.invert ((hc53 (kX σ)).X * (hc53 (kX σ)).X)
 
 /-- After the squares. -/
 structure XU (σ s : State) : Prop where
@@ -329,15 +299,15 @@ structure XU (σ s : State) : Prop where
   fe : FE bsX σ s
   rd : s.rd = σ.rd
   saved : Saved (bsX σ) σ.gpr s.mem
-  x : E s.mem (bsX σ) 2 = (signedComb (kX σ)).X * (signedComb (kX σ)).X
-  y : E s.mem (bsX σ) 1 = (signedComb (kX σ)).Y * (signedComb (kX σ)).Y
+  x : E s.mem (bsX σ) 2 = (hc53 (kX σ)).X * (hc53 (kX σ)).X
+  y : E s.mem (bsX σ) 1 = (hc53 (kX σ)).Y * (hc53 (kX σ)).Y
 
 theorem squaresB_stage {σ s : State} (h : XL σ s) :
     WP isa (ops (uFields.map FieldOp.impl)) s (XU σ) := by
   have fe := h.fe
   refine WP.mono (ops_FE fe uFields) fun t ⟨fe', k, e⟩ => ?_
-  obtain hX : E s.mem (bsX σ) 0 = (signedComb (kX σ)).X := congrArg Spec.Ed448.Point.X h.r
-  obtain hY : E s.mem (bsX σ) 1 = (signedComb (kX σ)).Y := congrArg Spec.Ed448.Point.Y h.r
+  obtain hX : E s.mem (bsX σ) 0 = (hc53 (kX σ)).X := congrArg Spec.Ed448.Point.X h.r
+  obtain hY : E s.mem (bsX σ) 1 = (hc53 (kX σ)).Y := congrArg Spec.Ed448.Point.Y h.r
   exact ⟨h.pre, fe', k.regs.2.1.trans h.rd, h.saved.wsout2 k.mem (by decide) (by decide),
     by rw [e, ← hX]; rfl, by rw [e, ← hY]; rfl⟩
 
@@ -416,8 +386,8 @@ theorem finishX_ok {s₀ s : State} {n sc : Nat} (hA : Args s₀ n sc) (h0 : 0 <
 theorem finishB_stage {σ s : State} (h : XI σ s) :
     WP isa finish s fun t => abiPreserved σ t ∧
       Spec.X448.bytesAt t.mem ((arg σ 0).setWidth 64) 56 = Spec.X448.encodeUCoordinate
-        ((signedComb (kX σ)).Y * (signedComb (kX σ)).Y *
-          Proof.X448.invert ((signedComb (kX σ)).X * (signedComb (kX σ)).X)) := by
+        ((hc53 (kX σ)).Y * (hc53 (kX σ)).Y *
+          Proof.X448.invert ((hc53 (kX σ)).X * (hc53 (kX σ)).X)) := by
   have hp := h.pre
   have fe := h.fe
   refine WP.mono (finishX_ok hp.args (by decide) fe.sp h.rd fe.wr fe.frame hp.args_wr fe.fin.scr fe.fin.ctx
@@ -447,14 +417,14 @@ theorem finishB_stage {σ s : State} (h : XI σ s) :
 theorem x448Base_main {s₀ : State} (h : BPre s₀) :
     WP isa x448Base s₀ fun t => abiPreserved s₀ t ∧
       Spec.X448.bytesAt t.mem ((arg s₀ 0).setWidth 64) 56 = Spec.X448.encodeUCoordinate
-        ((signedComb (kX s₀)).Y * (signedComb (kX s₀)).Y *
-          Proof.X448.invert ((signedComb (kX s₀)).X * (signedComb (kX s₀)).X)) := by
+        ((hc53 (kX s₀)).Y * (hc53 (kX s₀)).Y *
+          Proof.X448.invert ((hc53 (kX s₀)).X * (hc53 (kX s₀)).X)) := by
   unfold x448Base
   rw [uFields_impl]
   exact WP.seq (WP.mono (entryB_stage h) fun _ m => WP.seq (WP.mono (combB_stage m) fun _ l =>
     WP.seq (WP.mono (squaresB_stage l) fun _ u => WP.seq (WP.mono (invertB_stage u) fun _ i => finishB_stage i))))
 
-theorem x448Base_ok (hu : SignedBaseUOk) (s : State) (hs : Proof.X448.x448BaseX86.pre s) :
+theorem x448Base_ok (hu : HCombUOk Impl.Ed448.HComb53.table 5 3 31 Impl.Ed448.HComb53.start) (s : State) (hs : Proof.X448.x448BaseX86.pre s) :
     ∃ t s', Exec isa Impl.X448.X86.x448Base s t s' ∧ abiPreserved s s' ∧
       Proof.X448.x448BaseX86.post s s' := by
   obtain ⟨tr, t, he, h1, h2⟩ := x448Base_main (BPre.of hs)
@@ -585,7 +555,7 @@ def satBaseState : State where
   sf := none
   of := none
   mem := satMemWith satBaseMem
-  rd := [⟨0x2000, 56⟩, ⟨0x8004, 12⟩, ⟨0x100000, 51072⟩]
+  rd := [⟨0x2000, 56⟩, ⟨0x8004, 12⟩, ⟨0x100000, 5376⟩]
   wr := [⟨0x1000, 56⟩, ⟨0x4000, 8192⟩]
   syms _ := 0x100000
 
@@ -596,7 +566,7 @@ theorem satBase_arg (j : Nat) (hj : j < 3) :
   intro b hb
   change satMemWith satBaseMem _ = _
   rw [satMemWith_out]
-  have : ∀ j < 3, ∀ b < 4, 8 * 57 * 112 ≤ (argAddr satBaseState j + BitVec.ofNat 64 b - 0x100000).toNat := by
+  have : ∀ j < 3, ∀ b < 4, 8 * 3 * 224 ≤ (argAddr satBaseState j + BitVec.ofNat 64 b - 0x100000).toNat := by
     decide
   exact this j hj b (by omega_using [hb])
 
@@ -651,7 +621,7 @@ theorem x448Base_implies :
     exact ⟨hsp, h0, h1, h2, hsy⟩
   sat := ⟨satBaseState, satBase⟩
 
-theorem x448Base_verified (hu : SignedBaseUOk) : Verified X86.target Impl.X448.X86.x448Base
+theorem x448Base_verified (hu : HCombUOk Impl.Ed448.HComb53.table 5 3 31 Impl.Ed448.HComb53.start) : Verified X86.target Impl.X448.X86.x448Base
     (Spec.X448.x448BaseContract (X86.abi.withConsts combConsts) 20) :=
   Verified.of_correct (x448Base_ok hu) x448Base_ct x448Base_implies
 

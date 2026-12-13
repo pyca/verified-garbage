@@ -135,7 +135,7 @@ structure BMid (σ s : State) : Prop where
   rd : s.rd = σ.rd
   syms : s.syms = σ.syms
   saved : Saved (bsB σ) σ.gpr s.mem
-  bits : BitsAt (bsB σ) (kB σ) s.mem
+  bits : CombBits (bsB σ) (kB σ) s.mem
   init : CombInit (E s.mem (bsB σ))
 
 /-- The comb's tables, from the entry state's. -/
@@ -175,7 +175,7 @@ theorem entry_stage {s₀ : State} (h : BasePre s₀) :
   have hB : BITS = 3072 := rfl
   have hk : VG.Proof.Ed448.Below456 (kB s₀) :=
     VG.Proof.Ed448.decodeLE_below (by simp [Spec.Ed448.bytesAt])
-  have bits : BitsAt (bsB s₀) (kB s₀) s₅.mem := fun t ht => by
+  have bits : CombBits (bsB s₀) (kB s₀) s₅.mem := fun t ht => by
     rcases Nat.lt_or_ge t 456 with h456 | h456
     · rw [o₅ _ (Or.inl (by rw [ofs_off' _ (by omega_using [hB, ht])]; omega_using [h456])), bits₄ t h456, bit_mod]
     · rw [show BITS + t = BITS + 456 + (t - 456) by omega_using [h456], z₅ (t - 456) (by omega_using [ht, h456]),
@@ -336,7 +336,7 @@ variable {P₀ : State → State → Prop} {bs : State → Addr} {k : State → 
 structure CombG (bs : State → Addr) (k : State → Nat) (σ t : State) : Prop where
   fe : FE bs σ t
   rd : t.rd = σ.rd
-  bits : BitsAt (bs σ) (k σ) t.mem
+  bits : CombBits (bs σ) (k σ) t.mem
   tm : ∀ u, FE bs σ u → u.rd = σ.rd → TblMem (σ.syms combSym) u
 
 /-- In column `j`, with `n` at `JC`. -/

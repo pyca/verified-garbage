@@ -164,7 +164,7 @@ theorem add_ofNat (a b : Nat) : BitVec.ofNat 32 a + BitVec.ofNat 32 b = BitVec.o
   (BitVec.ofNat_add _ _).symm
 
 /-- Bit `t` of `k`, a byte, for the comb's 465 bits. -/
-abbrev BitsAt (base : Addr) (k : Nat) (m : Mem) : Prop :=
+abbrev CombBits (base : Addr) (k : Nat) (m : Mem) : Prop :=
   ∀ t < 465, m (off base (BITS + t)) = BitVec.ofNat 8 (bit k t)
 
 /-! ## The selection -/
@@ -398,7 +398,7 @@ theorem dig_val : ∀ b0 < 2, ∀ b1 < 2, ∀ b2 < 2, ∀ b3 < 2, ∀ tp < 2,
 
 /-- **The digit**: comb `c`'s index at column `j`, from the bits at `[BP]`. -/
 theorem combDigitT_ok {s : State} {base : Addr} (hs : Scr s base) {k c j : Nat} (hc : c < 3) (hj : j < 31)
-    (p1 : s.gpr .ebp = s.gpr .edi + BitVec.ofNat 32 (BITS + j + 155 * c)) (hb : BitsAt base k s.mem) :
+    (p1 : s.gpr .ebp = s.gpr .edi + BitVec.ofNat 32 (BITS + j + 155 * c)) (hb : CombBits base k s.mem) :
     WP isa (.block digitT) s fun t =>
       t.gpr .ecx = BitVec.ofNat 32 (HComb.idx 5 31 k c j) ∧
       Keeps [.eax, .ebx, .ecx] s t ∧ t.mem = s.mem := by
@@ -446,7 +446,7 @@ theorem combDigitT_ok {s : State} {base : Addr} (hs : Scr s base) {k c j : Nat} 
   exact dig_val _ (l _) _ (l _) _ (l _) _ (l _) _ (l _)
 
 theorem combDigit_ok {s : State} {base : Addr} (hs : Scr s base) {k c j : Nat} (hc : c < 3) (hj : j < 31)
-    (hp : word s.mem base BP = s.gpr .edi + BitVec.ofNat 32 (BITS + j + 155 * c)) (hb : BitsAt base k s.mem) :
+    (hp : word s.mem base BP = s.gpr .edi + BitVec.ofNat 32 (BITS + j + 155 * c)) (hb : CombBits base k s.mem) :
     WP isa (.block digit) s fun t =>
       t.gpr .ecx = BitVec.ofNat 32 (HComb.idx 5 31 k c j) ∧
       Keeps [.eax, .ebx, .ecx, .ebp] s t ∧ t.mem = s.mem := by
@@ -459,7 +459,7 @@ theorem combDigit_ok {s : State} {base : Addr} (hs : Scr s base) {k c j : Nat} (
 theorem combSelect_ok {s : State} {base : Addr} {P : BitVec 32} (hs : Scr s base) (ht : TblAt base P s)
     {k c j : Nat} (hc : c < 3) (hj : j < 31)
     (hp : word s.mem base BP = s.gpr .edi + BitVec.ofNat 32 (BITS + j + 155 * c))
-    (htp : word s.mem base TP = P + BitVec.ofNat 32 (1792 * c)) (hb : BitsAt base k s.mem) :
+    (htp : word s.mem base TP = P + BitVec.ofNat 32 (1792 * c)) (hb : CombBits base k s.mem) :
     WP isa (.block select) s fun t => Keep base s t ∧
       E t.mem base = selEnvT (Impl.Ed448.HComb53.table c (HComb.idx 5 31 k c j)) (E s.mem base) := by
   have e : select = digit ++ (ld .ebp TP :: (.mov .eax (.imm 0) :: zeroSlot (slot 8) ++ zeroSlot (slot 9) ++
@@ -484,7 +484,7 @@ theorem bit_mask : ∀ b < 2, (BitVec.ofNat 8 b).setWidth 32 - (1 : BitVec 32) =
 
 /-- **The negation**, from `ebp`: the entry's `x` negated (swapped with slot 12's) if the top bit is 0. -/
 theorem combNegateT_ok {s : State} {base : Addr} (hs : Scr s base) {k c j : Nat} (hc : c < 3) (hj : j < 31)
-    (p1 : s.gpr .ebp = s.gpr .edi + BitVec.ofNat 32 (BITS + j + 155 * c)) (hb : BitsAt base k s.mem) :
+    (p1 : s.gpr .ebp = s.gpr .edi + BitVec.ofNat 32 (BITS + j + 155 * c)) (hb : CombBits base k s.mem) :
     WP isa (.block negateT) s fun t => Keep base s t ∧
       E t.mem base = opSwap 8 12 (decide (top 5 31 k c j = 0)) (E s.mem base) := by
   have hB : BITS = 3072 := rfl
@@ -505,7 +505,7 @@ theorem combNegateT_ok {s : State} {base : Addr} (hs : Scr s base) {k c j : Nat}
 
 /-- **The negation**, from the bits at `[BP]`. -/
 theorem combNegate_ok {s : State} {base : Addr} (hs : Scr s base) {k c j : Nat} (hc : c < 3) (hj : j < 31)
-    (hp : word s.mem base BP = s.gpr .edi + BitVec.ofNat 32 (BITS + j + 155 * c)) (hb : BitsAt base k s.mem) :
+    (hp : word s.mem base BP = s.gpr .edi + BitVec.ofNat 32 (BITS + j + 155 * c)) (hb : CombBits base k s.mem) :
     WP isa (.block negate) s fun t => Keep base s t ∧
       E t.mem base = opSwap 8 12 (decide (top 5 31 k c j = 0)) (E s.mem base) := by
   unfold negate
@@ -564,8 +564,8 @@ theorem sel_assoc : [ld .ebp BP] ++ digitT ++ [ld .ebp TP] ++ scan = select := b
   simp only [select, List.append_assoc]
 
 
-theorem BitsAt.keep {base : Addr} {k : Nat} {m m' : Mem} (h : BitsAt base k m)
-    (hm : WsOut2 base 64 2816 ACC 512 m m') : BitsAt base k m' := fun t ht => by
+theorem CombBits.keep {base : Addr} {k : Nat} {m m' : Mem} (h : CombBits base k m)
+    (hm : WsOut2 base 64 2816 ACC 512 m m') : CombBits base k m' := fun t ht => by
   have hB : BITS = 3072 := rfl
   have hA : ACC = 3584 := rfl
   rw [hm _ (by rw [ofs_off' base (by omega_using [ht, hB])]; omega_using [ht, hB])
@@ -577,7 +577,7 @@ theorem BitsAt.keep {base : Addr} {k : Nat} {m m' : Mem} (h : BitsAt base k m)
 theorem combAdd_ok {s : State} {base : Addr} {P : BitVec 32} (hs : Scr s base) (hc : CallCtx s base)
     (ht : TblAt base P s) {k c j : Nat} (hc3 : c < 3) (hj : j < 31)
     (hp : word s.mem base BP = s.gpr .edi + BitVec.ofNat 32 (BITS + j + 155 * c))
-    (htp : word s.mem base TP = P + BitVec.ofNat 32 (1792 * c)) (hb : BitsAt base k s.mem) :
+    (htp : word s.mem base TP = P + BitVec.ofNat 32 (1792 * c)) (hb : CombBits base k s.mem) :
     WP isa Impl.Ed448.X86.combAdd s fun t => Keep base s t ∧
       E t.mem base = digitEnv (Impl.Ed448.HComb53.table c (HComb.idx 5 31 k c j))
         (decide (top 5 31 k c j = 0)) (E s.mem base) := by
@@ -603,7 +603,7 @@ section
 variable {is : List Instr} {s : State} {Q : State → Prop}
 
 /-- A store to the working space, which keeps the flags. -/
-theorem storeZ_ok {base : Addr} (hs : Scr s base) {r : Reg} {o : Nat} (ho : o + 4 ≤ 8192)
+theorem combStoreZ_ok {base : Addr} (hs : Scr s base) {r : Reg} {o : Nat} (ho : o + 4 ≤ 8192)
     (k : ∀ t, Mupd s t (s.mem.writeW (off base o) (s.gpr r)) → t.zf = s.zf → WP isa (.block is) t Q) :
     WP isa (.block (st r o :: is)) s Q :=
   WP.cons (t := {s with mem := s.mem.writeW (off base o) (s.gpr r)})
@@ -620,7 +620,7 @@ theorem aluWord_ok {s : State} {base : Addr} (hs : Scr s base) {op : AluOp} (hop
       Keeps [.eax] s t ∧ Outside base b 4 s.mem t.mem ∧ t.mem = s.mem.writeW (off base b) (aluVal op (word s.mem base a) v) := by
   refine load_ok hs ha fun u1 v1 => ?_
   refine wp_alu (by rcases hop with rfl | rfl; exacts [Or.inl rfl, Or.inr (Or.inl rfl)]) rfl fun u2 v2 z2 => ?_
-  refine storeZ_ok ((hs.of_upd v1 (by decide)).of_upd v2 (by decide)) hb fun t ht zt => WP.block_nil ?_
+  refine combStoreZ_ok ((hs.of_upd v1 (by decide)).of_upd v2 (by decide)) hb fun t ht zt => WP.block_nil ?_
   have g : u2.gpr .eax = aluVal op (word s.mem base a) v := by rw [v2.gpr, v1.gpr]
   have m : t.mem = s.mem.writeW (off base b) (aluVal op (word s.mem base a) v) := by rw [ht.mem, v2.mem, v1.mem, g]
   refine ⟨by rw [m]; exact Mem.readW_writeW_self32 _ _ _, by rw [zt, z2, v1.gpr], ?_, by rw [m]; exact writeW_outside _ _ _ hb, m⟩
@@ -649,7 +649,7 @@ structure CInv (base : Addr) (P : BitVec 32) (k : Nat) (s₀ s : State) : Prop w
   regs : Keeps (.esi :: workRegs) s₀ s
   mem : WsOut2 base 64 2816 ACC 532 s₀.mem s.mem
   tbl : TblAt base P s
-  bits : BitsAt base k s.mem
+  bits : CombBits base k s.mem
   one : E s.mem base 10 = 1
   d : E s.mem base 11 = Spec.Ed448.d
   zero : E s.mem base 21 = 0
@@ -661,8 +661,8 @@ theorem wsOut {base : Addr} {m m' : Mem} {o n : Nat} (h : Outside base o n m m')
     (hn : o + n ≤ ACC + 532) : WsOut2 base 64 2816 ACC 532 m m' :=
   fun p _ _ h2 => h p (by rcases h2 with h2 | h2 <;> [exact Or.inl (by omega_using [h2, ho]); exact Or.inr (by omega_using [h2, hn])])
 
-theorem BitsAt.out {base : Addr} {k : Nat} {m m' : Mem} (h : BitsAt base k m) {o n : Nat}
-    (hm : Outside base o n m m') (ho : BITS + 465 ≤ o) : BitsAt base k m' := fun t ht => by
+theorem CombBits.out {base : Addr} {k : Nat} {m m' : Mem} (h : CombBits base k m) {o n : Nat}
+    (hm : Outside base o n m m') (ho : BITS + 465 ≤ o) : CombBits base k m' := fun t ht => by
   have hB : BITS = 3072 := rfl
   rw [hm _ (Or.inl (by rw [ofs_off' base (by omega_using [ht, hB])]; omega_using [ht, ho]))]
   exact h t ht
@@ -997,7 +997,7 @@ theorem combInit (e : Env) (he : ∀ i : Index, e i = Proof.X448.toFe (Impl.Ed44
 
 /-- **The comb**: `hcomb … k` into slots 0–2. -/
 theorem combBase_ok {s : State} {base : Addr} {P : BitVec 32} (hs : Scr s base) (hc : CallCtx s base)
-    (hP : s.syms combSym = P) (ht : TblMem P s) {k : Nat} (hb : BitsAt base k s.mem) (hi : CombInit (E s.mem base)) :
+    (hP : s.syms combSym = P) (ht : TblMem P s) {k : Nat} (hb : CombBits base k s.mem) (hi : CombInit (E s.mem base)) :
     WP isa combBase s fun t => CombKeep base s t ∧
       pt (E t.mem base) 0 1 2 = HComb.hcomb Impl.Ed448.HComb53.table 5 3 31 Impl.Ed448.HComb53.start k := by
   have hB : BITS = 3072 := rfl
@@ -1013,7 +1013,7 @@ theorem combBase_ok {s : State} {base : Addr} {P : BitVec 32} (hs : Scr s base) 
       (Or.inl (by have := i.isLt; simp only [slot, TPTR]; omega_using [this, hj]))
       (Or.inl (by have := i.isLt; simp only [slot, TPTR]; omega_using [this, hj]))
       (by have := i.isLt; simp only [slot]; omega_using [this, hj])))
-  have b1 : BitsAt base k s1.mem := fun q hq => by
+  have b1 : CombBits base k s1.mem := fun q hq => by
     rw [o1 _ (by rw [ofs_off' base (by omega_using [hq, hB])]; omega_using [hq, hB])
       (Or.inl (by rw [ofs_off' base (by omega_using [hq, hB])]; simp only [TPTR]; omega_using [hq, hB]))
       (Or.inl (by rw [ofs_off' base (by omega_using [hq, hB])]; simp only [TPTR]; omega_using [hq, hB]))]

@@ -6,7 +6,7 @@ public import VerifiedGarbage.Impl.X448.X86.Base
 public import VerifiedGarbage.Proof.Framework.Registration
 public import VerifiedGarbage.Proof.X448.X86.Exchange
 public import VerifiedGarbage.Proof.X448.X86.Base
-public import VerifiedGarbage.Proof.Ed448.SignedCombFacts
+public import VerifiedGarbage.Proof.Ed448.HComb53Table
 import VerifiedGarbage.Proof.X448.X86.Lit
 import VerifiedGarbage.Proof.X448.X86.BaseLit
 import VerifiedGarbage.Proof.Framework.Offset
@@ -18,7 +18,7 @@ meta import VerifiedGarbage.Impl.X448.X86.Base
 meta import VerifiedGarbage.Proof.Framework.Registration
 meta import VerifiedGarbage.Proof.X448.X86.Exchange
 meta import VerifiedGarbage.Proof.X448.X86.Base
-meta import VerifiedGarbage.Proof.Ed448.SignedCombFacts
+meta import VerifiedGarbage.Proof.Ed448.HComb53Table
 meta import VerifiedGarbage.Proof.X448.X86.Lit
 meta import VerifiedGarbage.Proof.X448.X86.BaseLit
 meta import VerifiedGarbage.Proof.Framework.Offset
@@ -105,7 +105,7 @@ theorem base_scrubbed :
       (Spec.X448.x448BaseContract (X86.abi.withConsts Impl.Ed448.X86.combConsts) 20) 0 :=
   verifiedScrubbedAll (api := Spec.X448.x448BaseApi)
     { code := Impl.X448.X86.x448Base
-      verified := Proof.X448.X86.x448Base_verified Proof.Ed448.signedBaseU_ok }
+      verified := Proof.X448.X86.x448Base_verified Proof.Ed448.HComb53.hcomb53UOk }
     (baseOut Impl.Ed448.X86.combConsts 20)
 
 end VG.Proof.X448.X86.Scrub
