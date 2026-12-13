@@ -301,11 +301,20 @@ def sum : Prog isa :=
   .seq (.seq (.block (HComb.sum0 8 SLOTS)) <| .seq mul4n <| .seq (.block (HComb.sum1 8 SLOTS)) mul4n) <| .seq (.block riO) <|
   .seq (.block (HComb.sum2 8 SLOTS)) <| .seq mul4n <| .seq (.block (HComb.sum3 8 SLOTS)) <| .seq mul4n <| .seq (.block (HComb.sum4 8 SLOTS)) mul4n
 
+/-- One word of each of the copies of `shifts`, below `rbx`. -/
+def shBody : List Instr :=
+  [.mov .rax (.mem (tbl (TB + 1 - 8))), .store (tbl (TB + 384 - 8)) .rax, .mov .rax (.mem (tbl (TB + 2 - 8))), .store (tbl (TB + 768 - 8)) .rax,
+    .mov .rax (.mem (tbl (TB + 3 - 8))), .store (tbl (TB + 1152 - 8)) .rax, .alu .sub .rbx (.imm 8)]
+
+/-- The table of bits from bit `r` on, at `TB + 384 r`, for `r = 1, 2, 3`: copies of its bytes from `TB + r`, a word of each a round,
+from the top down, so that each reads the bytes from `TB + 384` before the first copy writes them. -/
+def shifts : Prog isa :=
+  .seq (.block [.mov32 .rbx (.imm 384)]) (.loop (.block shBody) .ne)
+
 /-- `B`, the table of its bits and its bits from the second, third and fourth on, and the constants. -/
 def init : Prog isa :=
-  .seq (.block (WinCfg.addConst 6 KS KD c0)) <| .seq (bits KD TB 56) <|
-  .block (copy 48 (TB + 1152) (TB + 3) ++ copy 48 (TB + 768) (TB + 2) ++ copy 1 (TB + 760) (TB + 377) ++ copy 47 (TB + 384) (TB + 1) ++
-    one ++ setConst 44 KC Avx2.knumN ++ setConst 24 MK mkNum ++
+  .seq (.block (WinCfg.addConst 6 KS KD c0)) <| .seq (bits KD TB 56) <| .seq shifts <|
+  .block (one ++ setConst 44 KC Avx2.knumN ++ setConst 24 MK mkNum ++
     ([.mov .r10 (.reg .rdi), .alu .add .r10 (.imm (BitVec.ofNat 32 KC))] : List Instr))
 
 /-- `R` from the sum: its coordinates carried and packed, and `Z` reduced. -/
