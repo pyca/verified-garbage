@@ -70,9 +70,10 @@ theorem mont_xy {R : Nat} (hR : UnitMod p R) (hp : 0 < p) {a b X Y : Nat} (ex : 
 theorem p_lt9 {n m : Nat} (hn : n = 9) (hm : m = p) (h : m < 2 ^ (64 * n)) : p < 2 ^ (64 * 9) := by
   subst hn hm; exact h
 
-theorem words9 {c : Cfg} (hn : c.n = 9) (hp : c.C.p = p) (d : CombData) : c.combWords d = tcombWords 9 (2 ^ (64 * 9)) p d.tbl := by
+theorem words9 {c : Cfg} (hn : c.n = 9) (hp : c.C.p = p) (hr : c.colsH = false) (d : CombData) :
+    c.combWords d = tcombWords 9 (2 ^ (64 * 9)) p d.tbl := by
   unfold Cfg.combWords Cfg.R
-  rw [hn, hp]
+  rw [hr, hn, hp]; rfl
 
 theorem tm9 {n : Nat} (hn : n = 9) {base : Addr} {s : State} {x : Nat} : tmv Cv n base s x = tm base s.mem x := by
   subst hn; rfl
@@ -208,9 +209,9 @@ theorem mulBaseIfma_gMul (hI : InvSounds) (hL : Law Spec.P521.curve) (hO : Prime
   have hlen : (tcombWords 9 (2 ^ (64 * 9)) p p521h.d.tbl).length = 25344 := by
     have e := p521sW_length
     dsimp only [p521sW] at e
-    rw [words9 (c := p521s) rfl rfl p521h.d] at e
+    rw [words9 (c := p521s) rfl rfl rfl p521h.d] at e
     exact e
-  rw [words9 (c := p521xs) rfl rfl p521h.d] at hTM₁ hout
+  rw [words9 (c := p521xs) rfl rfl rfl p521h.d] at hTM₁ hout
   have hk : wordsVal s₁.mem base 2296 9 = kv p521xs s₀ := (U₁.wordsVal (by decide) (by decide)).trans hS.k
   have hT6 := Proof.P521.hcomb6Ok hL
   refine WP.seq (WP.mono_syms (VG.Proof.Fe48.X86_64.P521.HComb.comb_ok ⟨rfl, rfl, rfl⟩ hs₁ (modP_of hc F₁.mp)

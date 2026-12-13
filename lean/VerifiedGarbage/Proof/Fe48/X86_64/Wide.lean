@@ -52,9 +52,9 @@ structure Geo.Ok (g : Geo) : Prop where
   l : g.l % 32 = 0
   n : g.n + g.l ≤ 8192
   w : g.w + 2 * g.l ≤ 8192
-  k : g.k + 304 ≤ 8192
-  kn : g.k + 304 ≤ g.n ∨ g.n + g.l ≤ g.k
-  kw : g.k + 304 ≤ g.w ∨ g.w + 2 * g.l ≤ g.k
+  k : g.k + 400 ≤ 8192
+  kn : g.k + 400 ≤ g.n ∨ g.n + g.l ≤ g.k
+  kw : g.k + 400 ≤ g.w ∨ g.w + 2 * g.l ≤ g.k
 
 /-- The offset of the byte that half `h` has at offset `o`. -/
 def Geo.src (g : Geo) (h o : Nat) : Option Nat :=
@@ -312,7 +312,7 @@ def nar1 (g : Geo) : Instr → Option Instr
     | _ => (g.slot m).map fun j => .evLoad d (at_ .rdi (g.n + 32 * j))
   | .e5Store m r => (g.slot m).map fun j => .evStore (at_ .rdi (g.n + 32 * j)) r
   | .e5Broadcast d m => match baseOff m with
-    | some (.r10, o) => if o + 32 ≤ 240 then some (.evLoad d m) else none
+    | some (.r10, o) => if o + 32 ≤ 240 ∨ 272 ≤ o ∧ o + 32 ≤ 400 then some (.evLoad d m) else none
     | _ => none
   | _ => none
 

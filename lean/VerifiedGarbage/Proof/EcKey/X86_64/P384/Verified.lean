@@ -161,7 +161,7 @@ theorem implies :
     exact ⟨h0, h1, h2, h3, hs⟩
   sat := ⟨satState, sat_spec⟩
 
-/-! The contract with the signed comb's table at `VG_P384_HCOMB6` (`p384s`),
+/-! The contract with the signed comb's table at `VG_P384_HCOMB64` (`p384s`),
 which `vg_ec_p384_public_key` runs. -/
 
 def pkX86_64S : Contract X86_64.isa where
@@ -170,7 +170,7 @@ def pkX86_64S : Contract X86_64.isa where
     let d : Region := ⟨s.gpr .rsi, 48⟩
     let scratch : Region := ⟨s.gpr .rdx, 8192⟩
     let ret : Region := ⟨s.gpr .rsp, 8⟩
-    s.rd = [d, ⟨s.syms "VG_P384_HCOMB6", 8 * p384sW.length⟩] ∧ s.wr = [out, scratch] ∧
+    s.rd = [d, ⟨s.syms "VG_P384_HCOMB64", 8 * p384sW.length⟩] ∧ s.wr = [out, scratch] ∧
       out.Disjoint scratch ∧ out.Disjoint d ∧ d.Disjoint scratch ∧
       ret.Disjoint out ∧ ret.Disjoint scratch ∧
       (s.gpr .rdi).toNat + 97 ≤ 2 ^ 64 ∧ (s.gpr .rdx).toNat + 8192 ≤ 2 ^ 64 ∧ TblHeldS s [out, scratch, ret]
@@ -179,7 +179,7 @@ def pkX86_64S : Contract X86_64.isa where
     | some (.affine x y) => (s'.gpr .rax).setWidth 32 = 1 ∧ bytesAt s'.mem (s.gpr .rdi) 97 = encodePoint (.affine x y)
     | _ => (s'.gpr .rax).setWidth 32 = 0 ∧ bytesAt s'.mem (s.gpr .rdi) 97 = List.replicate 97 0
   pub s₁ s₂ := s₁.gpr .rsp = s₂.gpr .rsp ∧ s₁.gpr .rdi = s₂.gpr .rdi ∧ s₁.gpr .rsi = s₂.gpr .rsi ∧
-    s₁.gpr .rdx = s₂.gpr .rdx ∧ s₁.syms "VG_P384_HCOMB6" = s₂.syms "VG_P384_HCOMB6"
+    s₁.gpr .rdx = s₂.gpr .rdx ∧ s₁.syms "VG_P384_HCOMB64" = s₂.syms "VG_P384_HCOMB64"
 
 /-- A state satisfying the precondition. -/
 def satStateS : State where
@@ -191,13 +191,13 @@ def satStateS : State where
   sf := none
   of := none
   mem := satMemS
-  rd := [⟨0x2000, 48⟩, ⟨0x100000, 98304⟩]
+  rd := [⟨0x2000, 48⟩, ⟨0x100000, 49152⟩]
   wr := [⟨0x1000, 97⟩, ⟨0x8000, 8192⟩]
   syms _ := 0x100000
 
 /-- The shared contract's precondition, from its facts. -/
 theorem spec_preS {s : State}
-    (hrd : s.rd = [⟨s.gpr .rsi, 48⟩, ⟨s.syms "VG_P384_HCOMB6", 8 * p384sW.length⟩])
+    (hrd : s.rd = [⟨s.gpr .rsi, 48⟩, ⟨s.syms "VG_P384_HCOMB64", 8 * p384sW.length⟩])
     (hw : s.wr = [⟨s.gpr .rdi, 97⟩, ⟨s.gpr .rdx, 8192⟩])
     (h1 : Region.Disjoint ⟨s.gpr .rdi, 97⟩ ⟨s.gpr .rsi, 48⟩)
     (h2 : Region.Disjoint ⟨s.gpr .rdi, 97⟩ ⟨s.gpr .rdx, 8192⟩)
@@ -207,7 +207,7 @@ theorem spec_preS {s : State}
     (f0 : (s.gpr .rdi).toNat + 97 ≤ 2 ^ 64) (f1 : (s.gpr .rsi).toNat + 48 ≤ 2 ^ 64)
     (f2 : (s.gpr .rdx).toNat + 8192 ≤ 2 ^ 64)
     (ht : TblHeldS s [⟨s.gpr .rdi, 97⟩, ⟨s.gpr .rdx, 8192⟩, ⟨s.gpr .rsp, 8⟩])
-    (hal : (s.syms "VG_P384_HCOMB6").toNat % 64 = 0) :
+    (hal : (s.syms "VG_P384_HCOMB64").toNat % 64 = 0) :
     (Spec.EcKey.P384.inst.publicKeyContract (X86_64.abi.withConsts p384s.combConsts)).pre s := by
   sig_pre [Spec.EcKey.P384.inst, Spec.EcKey.Instance.publicKeyContract,
     Spec.EcKey.Instance.publicKeySig, Spec.P384.curve, Spec.EcKey.scratchWords, X86_64.abi,
@@ -220,7 +220,7 @@ theorem spec_preS {s : State}
 theorem sat_specS : (Spec.EcKey.P384.inst.publicKeyContract (X86_64.abi.withConsts p384s.combConsts)).pre
     satStateS := by
   have hl := p384sW_length
-  have held : ∀ i < p384sW.length, satStateS.mem.readW (satStateS.syms "VG_P384_HCOMB6" +
+  have held : ∀ i < p384sW.length, satStateS.mem.readW (satStateS.syms "VG_P384_HCOMB64" +
       BitVec.ofNat 64 (8 * i)) 64 = p384sW.getD i 0 := satMemS_held
   refine spec_preS (by rw [hl]; rfl) rfl (Region.disjoint_of_sep (by decide))
     (Region.disjoint_of_sep (by decide)) (Region.disjoint_of_sep (by decide))
@@ -272,7 +272,7 @@ end
 # P-384 public keys on x86-64: `Verified`
 
 P-384 is a curve the proof supports (`p384s_ok`, `[k]G` by the signed comb
-of `Impl.P384.hcomb6`), given `Law` for its group law, `PrimeOrder` and
+of `Impl.P384.hcomb64`), given `Law` for its group law, `PrimeOrder` and
 `InvSounds` for its inversions, which the registration file supplies, so
 `publicKey_ok` gives the contract (`pkX86_64S`)'s postcondition; the callee-saved registers are restored, `rsp` is
 never written, and every store is to `out` or `scratch`, which the return
@@ -348,7 +348,7 @@ theorem pk_x86 (hL : Weierstrass.Law Spec.P384.curve)
     (s : State) (hs : pkX86_64S.pre s) :
     ∃ t s', Exec isa publicKeyP384.inlineAll s t s' ∧ abiPreserved s s' ∧ pkX86_64S.post s s' := by
   obtain ⟨t, s', he, hsv, hpost⟩ := publicKey_okI (c := p384s) (p384s_ok hI).toBaseCfgOk hL
-    (p384s_tbls hL hO) (pre_ofS hs) p384s_mulBase
+    (p384s_tbls hL hO) (pre_ofS hs) (p384s_mulBase hL hO hI)
   rw [← pk_inlineAll] at he
   have hsp := Code.clobbers_rsp_of_inlineOkN pk_inlineOk
   have F := (Exec.regions he (Code.noCalls_inlineAll pk_inlineOk)).2.2
@@ -376,7 +376,7 @@ theorem pk_x86 (hL : Weierstrass.Law Spec.P384.curve)
       · exact hrs) (by decide)
 
 theorem pk_ct : ConstantTime isa pkX86_64S.pre pkX86_64S.pub publicKeyP384 :=
-  VG.Taint.constantTime_mapBlocks (c' := publicKeyP384Erased) (taintSym_eraseInv ["VG_P384_HCOMB6"])
+  VG.Taint.constantTime_mapBlocks (c' := publicKeyP384Erased) (taintSym_eraseInv ["VG_P384_HCOMB64"])
     (Taint.ofRegs [.rdi, .rsi, .rdx, .rsp]) rfl
     (fun _ _ _ _ ⟨h0, h1, h2, h3, hsy⟩ => ⟨Taint.agree_ofRegs fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -414,7 +414,7 @@ theorem pk_patch (s b : State) (hv : Mem) (u : Nat → BitVec 64)
 
 theorem sat_spec16S :
     (Spec.EcKey.P384.inst.publicKeyContract (X86_64.abi.withConsts p384s.combConsts) 16).pre satStateS := by
-  have held : ∀ i < p384sW.length, satStateS.mem.readW (satStateS.syms "VG_P384_HCOMB6" +
+  have held : ∀ i < p384sW.length, satStateS.mem.readW (satStateS.syms "VG_P384_HCOMB64" +
       BitVec.ofNat 64 (8 * i)) 64 = p384sW.getD i 0 := satMemS_held
   sig_pre [Spec.EcKey.P384.inst, Spec.EcKey.Instance.publicKeyContract,
     Spec.EcKey.Instance.publicKeySig, Spec.P384.curve, Spec.EcKey.scratchWords, X86_64.abi,

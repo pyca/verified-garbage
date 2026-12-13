@@ -1032,7 +1032,7 @@ its doublings `dbl`, from the bits of `k + c₀` at the table of `k`'s bits
 `add` and `dbl` add at every state the comb reaches from one whose only
 change is `b R mod p` in `EM`. -/
 theorem gMulGW_ok (hc : BaseCfgOk c) (hC : Law c.C) {d : CombData} {st : Nat} {P : Point c.C}
-    (hd : HCombOk c d st P) {base : Addr} {s : State} (hs : Scr s base size)
+    (hd : HCombOk c d st P) (hcw : c.colsH = false) {base : Addr} {s : State} (hs : Scr s base size)
     (hmp : wordsVal s.mem base (c.sl MP) c.n = c.C.p) (hz : wordsVal s.mem base (c.sl ZERO) c.n = 0) {k : Nat}
     (hb : ∀ t < c.hcombN d st, s.mem (off base (bitsAt c.n 0 + t)) =
       if (k + c.hcombC0 d st).testBit t then 1 else 0)
@@ -1074,7 +1074,9 @@ theorem gMulGW_ok (hc : BaseCfgOk c) (hC : Law c.C) {d : CombData} {st : Nat} {P
     (sv_unch O₃.unch h7 hn (i := MP) (by decide) (apart_slW (l := [EM]) (by decide))).trans hmp
   obtain hz₃ : wordsVal s₃.mem base (c.sl ZERO) c.n = 0 :=
     (sv_unch O₃.unch h7 hn (i := ZERO) (by decide) (apart_slW (l := [EM]) (by decide))).trans hz
-  obtain hTM₃ : TblMem s₃ (s.syms d.tsym) (c.combWords d) :=
+  rw [show c.combWords d = tcombWords c.n c.R c.C.p d.tbl by
+    simp only [Cfg.combWords, hcw, Bool.false_eq_true, ↓reduceIte]] at hTM hout
+  obtain hTM₃ : TblMem s₃ (s.syms d.tsym) (tcombWords c.n c.R c.C.p d.tbl) :=
     hTM.of_unch (by rw [k₃.rd, k₃.wr]) O₃.unch (fun w hw => by
       rw [List.mem_singleton.mp hw]; exact sl_le c h7 (by decide)) hout
   -- The comb, from the bits of `B = (k + c₀) mod 2^N`.
@@ -1117,7 +1119,8 @@ from `K` to `T0` and the bits of its `n` low words (`hPrepB`), then the
 signed comb with the additions for `a = -3` (`gMulM3`), from `p`, zero and the
 comb's tables: only what `[k]G` may write (`gW`) changes. -/
 theorem mulBaseH_ok (hc : BaseCfgOk c) (hC : Law c.C) (hM3 : AM3 c.C) {d : CombData} {st : Nat}
-    {P : Point c.C} (hd : HCombOk c d st P) (hN : c.hcombN d st ≤ 64 * c.n) (hnc : Mont.callOf c.MP' = none)
+    {P : Point c.C} (hd : HCombOk c d st P) (hcw : c.colsH = false) (hN : c.hcombN d st ≤ 64 * c.n)
+    (hnc : Mont.callOf c.MP' = none)
     {base : Addr} {s : State}
     (hs : Scr s base size) (hmp : wordsVal s.mem base (c.sl MP) c.n = c.C.p)
     (hz : wordsVal s.mem base (c.sl ZERO) c.n = 0) (hTM : TblMem s (s.syms d.tsym) (c.combWords d))
@@ -1191,7 +1194,7 @@ theorem mulBaseH_ok (hc : BaseCfgOk c) (hC : Law c.C) (hM3 : AM3 c.C) {d : CombD
       tmv c.C (c.combCfgG d st).M.n base s₃ (c.combCfgG d st).S.b3 = Fin.ofNat c.C.p c.C.b := fun s₃ e₃ => by
     show toM c.C.p (2 ^ (64 * c.n)) (wordsVal s₃.mem _ (c.sl EM) c.n) = _
     rw [e₃]; exact toM_cmont hc _
-  refine WP.mono (gMulGW_ok hc hC hd hs₂ hmp₂ hz₂ (k := wordsVal s.mem base (c.sl K) c.n)
+  refine WP.mono (gMulGW_ok hc hC hd hcw hs₂ hmp₂ hz₂ (k := wordsVal s.mem base (c.sl K) c.n)
       (add := c.hm3Add d st) (dbl := c.hm3Dbl d st)
       (fun t ht => by
         rw [b₂ t (by omega_arith), Nat.testBit_mod_two_pow, decide_eq_true (by omega_arith), Bool.true_and])
