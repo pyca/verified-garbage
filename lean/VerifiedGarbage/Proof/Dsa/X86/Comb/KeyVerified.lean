@@ -38,6 +38,8 @@ public import VerifiedGarbage.Proof.Dsa.X86.KeyRandom.CallPre
 public import VerifiedGarbage.Proof.Dsa.X86.KeyRandom.CheckCall
 public import VerifiedGarbage.Proof.Framework.X86.Call
 import VerifiedGarbage.Proof.Framework.X86.CallWith
+import VerifiedGarbage.Proof.Framework.X86.CallBody
+import VerifiedGarbage.Proof.Dsa.X86.CheckingVerified
 public import VerifiedGarbage.Impl.Dsa.X86.GenerateKey
 import VerifiedGarbage.Proof.Dsa.X86.KeyRandom.Correct
 public import VerifiedGarbage.Proof.Dsa.X86.ScheduleFrame
@@ -412,6 +414,45 @@ theorem inlineInvoke_ok {body : Prog isa} {s : State} {rd wr : List Region} {Q :
 
 end VG.Proof.Dsa.X86.KeyRandom
 
+@[expose] public section
+namespace VG.Proof.Dsa.X86.KeyRandom
+open VG VG.X86
+
+/-- Calling a cdecl body: `inlineInvoke_ok` for a call, whose return
+address takes the place of the inlined body's reserved slot. -/
+theorem callInvoke_ok {name : String} {body : Prog isa} {s : State} {rd wr : List Region}
+    {Q : Mem → BitVec 32 → Prop}
+    (safe : NoSp body) (depth : stackUse body≤108) (low : 112≤(s.gpr .esp).toNat)
+    (reads : Covers (rd++wr) (s.rd++s.wr)) (writes : Covers wr s.wr)
+    (correct : WP isa body (s.callEntry.withRegions rd wr) fun u =>
+      abiPreserved (s.callEntry.withRegions rd wr) u ∧ Q u.mem (u.gpr .eax)) :
+    WP isa (.call name body) s fun u =>
+      u.rd=s.rd ∧ u.wr=s.wr ∧ (∀ r∈calleeSaved, u.gpr r=s.gpr r) ∧
+      Frame (wr++[below (s.gpr .esp) 112]) s.mem u.mem ∧ Q u.mem (u.gpr .eax) := by
+  refine WP.call (k := ⟨fun v => v=s.callEntry.withRegions rd wr,
+      fun _ u => Q u.mem (u.gpr .eax), fun _ _ => True, none⟩)
+    (fun v hv => by
+      subst hv
+      obtain ⟨tr,u,E,ABI,V⟩ := correct
+      exact ⟨tr,u,E,ABI,V⟩)
+    safe (by omega_using [depth, low]) rfl reads writes ?_
+  intro u rdu wru K F _ ⟨s₂,M,G,V⟩
+  refine ⟨rdu,wru,K,Frame.below_mono F (by omega_using [depth]) low,?_⟩
+  change Q s₂.mem (s₂.gpr .eax) at V
+  rwa [M,G .eax (by decide)] at V
+
+/-- A call's body runs as it would with its permissions narrowed. -/
+theorem callInvoke_trace {body : Prog isa} {s t : State} {rd wr : List Region} {tr : List Leak}
+    (reads : Covers (rd++wr) (s.rd++s.wr)) (writes : Covers wr s.wr)
+    (terminates : WP isa body (s.callEntry.withRegions rd wr) (fun _ => True))
+    (E : Exec isa body s.callEntry tr t) :
+    ∃ u, Exec isa body (s.callEntry.withRegions rd wr) tr u := by
+  obtain ⟨trace,u,Run,_⟩ := terminates
+  obtain ⟨rfl,_⟩ := Exec.det E (regionModel.inline (s := s.callEntry) Run reads writes).1
+  exact ⟨u,Run⟩
+
+end VG.Proof.Dsa.X86.KeyRandom
+
 end
 
 end
@@ -462,37 +503,11 @@ theorem derivingABI_congr {s t : State} (A : DerivingABI s)
   · simpa only [argumentPointer,argAddr,sp,args 0 (by decide),args 1 (by decide),args 2 (by decide),args 3 (by decide),args 4 (by decide),args 5 (by decide),args 6 (by decide),args 7 (by decide),args 8 (by decide),rd,wr] using A.outLength
   · simpa only [argumentPointer,argAddr,sp,args 0 (by decide),args 1 (by decide),args 2 (by decide),args 3 (by decide),args 4 (by decide),args 5 (by decide),args 6 (by decide),args 7 (by decide),args 8 (by decide),rd,wr] using A.scratchLength
 
-theorem checkingABI_congr {s t : State} (A : CheckingABI s)
-    (sp : t.gpr .esp=s.gpr .esp) (args : ∀ i<6, arg t i=arg s i)
-    (rd : t.rd=s.rd) (wr : t.wr=s.wr) : CheckingABI t := by
-  constructor
-  · simpa only [argumentPointer,argAddr,sp,args 0 (by decide),args 1 (by decide),args 2 (by decide),args 3 (by decide),args 4 (by decide),args 5 (by decide),rd,wr] using A.stackLow
-  · simpa only [argumentPointer,argAddr,sp,args 0 (by decide),args 1 (by decide),args 2 (by decide),args 3 (by decide),args 4 (by decide),args 5 (by decide),rd,wr] using A.stackBound
-  · simpa only [argumentPointer,argAddr,sp,args 0 (by decide),args 1 (by decide),args 2 (by decide),args 3 (by decide),args 4 (by decide),args 5 (by decide),rd,wr] using A.rd
-  · simpa only [argumentPointer,argAddr,sp,args 0 (by decide),args 1 (by decide),args 2 (by decide),args 3 (by decide),args 4 (by decide),args 5 (by decide),rd,wr] using A.wr
-  · simpa only [argumentPointer,argAddr,sp,args 0 (by decide),args 1 (by decide),args 2 (by decide),args 3 (by decide),args 4 (by decide),args 5 (by decide),rd,wr] using A.keyScratch
-  · simpa only [argumentPointer,argAddr,sp,args 0 (by decide),args 1 (by decide),args 2 (by decide),args 3 (by decide),args 4 (by decide),args 5 (by decide),rd,wr] using A.scratchArgs
-  · simpa only [argumentPointer,argAddr,sp,args 0 (by decide),args 1 (by decide),args 2 (by decide),args 3 (by decide),args 4 (by decide),args 5 (by decide),rd,wr] using A.retScratch
-  · simpa only [argumentPointer,argAddr,sp,args 0 (by decide),args 1 (by decide),args 2 (by decide),args 3 (by decide),args 4 (by decide),args 5 (by decide),rd,wr] using A.belowScratch
-  · simpa only [argumentPointer,argAddr,sp,args 0 (by decide),args 1 (by decide),args 2 (by decide),args 3 (by decide),args 4 (by decide),args 5 (by decide),rd,wr] using A.belowKey
-  · simpa only [argumentPointer,argAddr,sp,args 0 (by decide),args 1 (by decide),args 2 (by decide),args 3 (by decide),args 4 (by decide),args 5 (by decide),rd,wr] using A.keyBound
-  · simpa only [argumentPointer,argAddr,sp,args 0 (by decide),args 1 (by decide),args 2 (by decide),args 3 (by decide),args 4 (by decide),args 5 (by decide),rd,wr] using A.scratchBound
-  · simpa only [argumentPointer,argAddr,sp,args 0 (by decide),args 1 (by decide),args 2 (by decide),args 3 (by decide),args 4 (by decide),args 5 (by decide),rd,wr] using A.lengths
-  · simpa only [argumentPointer,argAddr,sp,args 0 (by decide),args 1 (by decide),args 2 (by decide),args 3 (by decide),args 4 (by decide),args 5 (by decide),rd,wr] using A.keyLength
-  · simpa only [argumentPointer,argAddr,sp,args 0 (by decide),args 1 (by decide),args 2 (by decide),args 3 (by decide),args 4 (by decide),args 5 (by decide),rd,wr] using A.scratchLength
-
 theorem allocated_derivingABI {s₀ t : State} (A : KeyABI s₀) (R : Ready s₀ t) (C : CallSlots s₀ t) :
     DerivingABI ((allocated 4 t).withRegions (callRd s₀) (callWr s₀)) := by
   apply derivingABI_congr (t := (allocated 4 t).withRegions (callRd s₀) (callWr s₀)) (derivingABI_of (call_pre A R C)) rfl ?_ rfl rfl
   intro i hi
   rw [allocated_arg R (by omega_using [hi]),ce_arg A R C _ _ hi]
-  exact C i hi
-
-theorem allocated_checkingABI {s₀ t : State} (A : KeyABI s₀) (R : Ready s₀ t) (C : CheckCall.CallSlots s₀ t) :
-    CheckingABI ((allocated 4 t).withRegions (CheckCall.callRd s₀) (CheckCall.callWr s₀)) := by
-  apply checkingABI_congr (t := (allocated 4 t).withRegions (CheckCall.callRd s₀) (CheckCall.callWr s₀)) (checkingABI_of (CheckCall.call_pre A R C)) rfl ?_ rfl rfl
-  intro i hi
-  rw [allocated_arg R (by omega_using [hi]),CheckCall.ce_arg A R C _ _ hi]
   exact C i hi
 
 end VG.Proof.Dsa.X86.KeyRandom
@@ -948,7 +963,7 @@ open VG VG.X86 VG.Impl.Dsa.X86.Comb
 
 theorem check_noSp : NoSp checkParameters := NoSp.of_all (by decide +kernel)
 theorem derive_noSp : NoSp deriveKey := NoSp.of_all (by decide +kernel)
-theorem check_invoke_noSp : NoSp (invoke checkParameters) := NoSp.of_all (by decide +kernel)
+theorem check_call_noSp : NoSp (.call "vg_dsa_check_parameters" checkParameters : Prog isa) := check_noSp
 theorem derive_invoke_noSp : NoSp (invoke deriveKey) := NoSp.of_all (by decide +kernel)
 
 theorem check_depth : stackUse checkParameters≤108 := by decide +kernel
@@ -970,25 +985,34 @@ section
 namespace VG.Proof.Dsa.X86.Comb
 open VG VG.X86 VG.Proof.Dsa.X86.KeyRandom
 
-theorem check_allocated_args {s t : State} (R : Ready s t) (C : CheckCall.CallSlots s t)
-    (i : Nat) (hi : i<6) :
-    arg ((allocated 4 t).withRegions (CheckCall.callRd s) (CheckCall.callWr s)) i=
-      CheckCall.callVal s (t.gpr .esp) i := by
-  rw [allocated_arg R (by omega_using [hi])]; exact C i hi
-
 theorem derive_allocated_args {s t : State} (R : Ready s t) (C : CallSlots s t)
     (i : Nat) (hi : i<9) :
     arg ((allocated 4 t).withRegions (callRd s) (callWr s)) i=callVal s (t.gpr .esp) i := by
   rw [allocated_arg R (by omega_using [hi])]; exact C i hi
 
-theorem check_allocated_params {s t : State} (A : KeyABI s) (R : Ready s t) (C : CheckCall.CallSlots s t) :
-    checkingParams ((allocated 4 t).withRegions (CheckCall.callRd s) (CheckCall.callWr s))=
+/-- The domain the checking call reads, on its entry. -/
+theorem callEntry_key {s₀ t : State} (A : KeyABI s₀) (R : Ready s₀ t) (rd wr : List Region) :
+    Spec.Rsa.bytesAt (t.callEntry.withRegions rd wr).mem (argumentPointer s₀ 3) (arg s₀ 4).toNat=
+      (rInput s₀).key := by
+  rw [← callKey A R]
+  change Spec.Rsa.bytesAt (t.mem.writeW ((t.gpr .esp-4).setWidth 64) (t.unknowns 0)) _ _=_
+  refine rBytes_frame (rs := [⟨(t.gpr .esp-4).setWidth 64,4⟩])
+    (Frame.writeW (Frame.refl _ _) (List.mem_singleton_self _) _ (Region.contains_self _ 4))
+    (fun r hr => ?_) (Nat.le_of_lt (Nat.lt_of_lt_of_le (BitVec.isLt _) (by decide)))
+  obtain rfl := List.mem_singleton.mp hr
+  rw [CheckCall.esp_sub4 A R]
+  exact A.stackKeyWide.symm.sub_right (CheckCall.stk_sub s₀ (by omega_using []))
+
+theorem check_call_params {s t : State} (A : KeyABI s) (R : Ready s t) (C : CheckCall.CallSlots s t) :
+    checkingParams (t.callEntry.withRegions (CheckCall.callRd s) (CheckCall.callWr s))=
       Spec.Dsa.paramsBytes (arg s 5).toNat (arg s 6).toNat (rInput s).key := by
   unfold checkingParams
-  simp only [argumentPointer,check_allocated_args R C 0 (by decide),check_allocated_args R C 1 (by decide),
-    check_allocated_args R C 2 (by decide),check_allocated_args R C 3 (by decide),CheckCall.callVal]
-  change Spec.Dsa.paramsBytes _ _ (Spec.Rsa.bytesAt t.mem (argumentPointer s 3) (arg s 4).toNat)=_
-  rw [callKey A R]
+  simp only [argumentPointer,CheckCall.ce_arg A R C _ _ (show 0<6 by decide),
+    CheckCall.ce_arg A R C _ _ (show 1<6 by decide),CheckCall.ce_arg A R C _ _ (show 2<6 by decide),
+    CheckCall.ce_arg A R C _ _ (show 3<6 by decide),CheckCall.callVal]
+  change Spec.Dsa.paramsBytes _ _ (Spec.Rsa.bytesAt
+    (t.callEntry.withRegions (CheckCall.callRd s) (CheckCall.callWr s)).mem (argumentPointer s 3) (arg s 4).toNat)=_
+  rw [callEntry_key A R]
 
 theorem derive_allocated_params {s t : State} (A : KeyABI s) (R : Ready s t) (C : CallSlots s t) :
     derivingParams ((allocated 4 t).withRegions (callRd s) (callWr s))=
@@ -1035,44 +1059,43 @@ namespace VG.Proof.Dsa.X86.Comb
 open VG VG.X86 VG.Proof.Dsa.X86.KeyRandom VG.Impl.Dsa.X86.Comb
 
 def checkInvoke : CheckInvoke keyInvariant where
-  code := invoke checkParameters
+  code := .call "vg_dsa_check_parameters" checkParameters
   correct := by
     intro s₀ t A R C
     obtain ⟨reads,writes⟩ := CheckCall.call_covers A R
     have low : 112≤(t.gpr .esp).toNat := by have := CheckCall.esp_toNat A R; have := rLow_toNat A; have := A.stackLow; omega_arith
-    let v := (allocated 4 t).withRegions (CheckCall.callRd s₀) (CheckCall.callWr s₀)
-    have args (i : Nat) (hi : i<6) : arg v i=CheckCall.callVal s₀ (t.gpr .esp) i := by
-      rw [allocated_arg R (by omega_using [hi])]
-      exact C i hi
+    let v := t.callEntry.withRegions (CheckCall.callRd s₀) (CheckCall.callWr s₀)
+    have args (i : Nat) (hi : i<6) : arg v i=CheckCall.callVal s₀ (t.gpr .esp) i :=
+      CheckCall.ce_arg A R C _ _ hi
+    have Key := callEntry_key A R (CheckCall.callRd s₀) (CheckCall.callWr s₀)
     have body : WP isa checkParameters v fun u => abiPreserved v u ∧
         (u.gpr .eax).toNat=(if CheckCall.callResult s₀ t then 1 else 0) ∧
         (CheckCall.callResult s₀ t=true → keyInvariant s₀ u.mem) := by
-      refine WP.mono (checkingOperation_spec (allocated_checkingABI A R C)) fun u ⟨V,ABI,_,_,_,I⟩ => ?_
-      have V' := V
-      simp only [args 0 (by decide),args 1 (by decide),args 2 (by decide),args 3 (by decide),
-        argumentPointer,CheckCall.callVal] at V'
-      refine ⟨ABI,V',?_⟩
-      intro ok
-      have Inv : checkContext v u.mem := I (by
+      refine WP.mono (checkingOperation_spec (checkingABI_of (CheckCall.call_pre A R C)))
+        fun u ⟨V,ABI,_,_,_,I⟩ => ?_
+      have Res : Spec.Dsa.checkParametersBytes (arg v 2).toNat (arg v 3).toNat
+          (Spec.Rsa.bytesAt v.mem (argumentPointer v 0) (arg v 1).toNat)=CheckCall.callResult s₀ t := by
         simp only [argumentPointer,args 0 (by decide),args 1 (by decide),args 2 (by decide),
           args 3 (by decide),CheckCall.callVal]
-        exact ok)
+        change Spec.Dsa.checkParametersBytes (arg s₀ 5).toNat (arg s₀ 6).toNat
+          (Spec.Rsa.bytesAt v.mem (argumentPointer s₀ 3) (arg s₀ 4).toNat)=_
+        rw [Key]
+        unfold CheckCall.callResult
+        rw [callKey A R]
+      rw [Res] at V I
+      refine ⟨ABI,V,fun ok => ?_⟩
+      have Inv : checkContext v u.mem := I ok
       refine ⟨A,?_⟩
       unfold checkContext parameterContext at Inv
       simp only [argumentPointer,args 0 (by decide),args 1 (by decide),args 2 (by decide),
         args 3 (by decide),args 4 (by decide),CheckCall.callVal] at Inv
       change parameterContext (argumentPointer s₀ 9) (arg s₀ 5).toNat (arg s₀ 6).toNat
-        (Spec.Rsa.bytesAt t.mem (argumentPointer s₀ 3) (arg s₀ 4).toNat) u.mem at Inv
-      rw [callKey A R] at Inv
+        (Spec.Rsa.bytesAt v.mem (argumentPointer s₀ 3) (arg s₀ 4).toNat) u.mem at Inv
+      rw [Key] at Inv
       exact Inv
-    have stackOf : ∀ {m m' : Mem}, Frame [below (t.gpr .esp) 112] m m' → Frame [rStack s₀] m m' := fun F => by
-      rw [invocation_below A R] at F
-      exact F.sub fun r hr => by
-        obtain rfl := List.mem_singleton.mp hr
-        exact ⟨_, List.mem_singleton_self _, Region.sub_prefix (by decide)⟩
-    refine WP.mono (inlineInvoke_ok (Q := fun mem ax => ax.toNat=(if CheckCall.callResult s₀ t then 1 else 0) ∧
-      (CheckCall.callResult s₀ t=true → keyInvariant s₀ mem)) check_noSp check_depth low reads writes body
-      fun _ _ _ F ⟨e,I⟩ => ⟨e,fun h => keyInvariant_frame (stackOf F) (I h)⟩) fun u ⟨rd,wr,K,F,V,I⟩ => ?_
+    refine WP.mono (callInvoke_ok (Q := fun mem ax => ax.toNat=(if CheckCall.callResult s₀ t then 1 else 0) ∧
+      (CheckCall.callResult s₀ t=true → keyInvariant s₀ mem)) check_noSp check_depth low reads writes body)
+      fun u ⟨rd,wr,K,F,V,I⟩ => ?_
     rw [invocation_below A R] at F
     have Frame : VG.Frame (CheckCall.callWrites s₀) t.mem u.mem := F
     refine ⟨R.returned rd wr (K .esp (by simp [calleeSaved])) (checkFrame_outer Frame),Frame,K,?_,I⟩
@@ -1442,25 +1465,31 @@ namespace VG.Proof.Dsa.X86.Comb
 open VG VG.X86 VG.Proof.Dsa.X86.KeyRandom VG.Impl.Dsa.X86.Comb
 
 theorem checkInvoke_ct : CheckInvokeCT checkInvoke := by
-  intro s t tr ur sf tf ⟨s₀,t₀,A,B,Pub,Key,R,S,C,D⟩ E F
-  let u := (allocated 4 s).withRegions (CheckCall.callRd s₀) (CheckCall.callWr s₀)
-  let v := (allocated 4 t).withRegions (CheckCall.callRd t₀) (CheckCall.callWr t₀)
-  have Au : CheckingABI u := allocated_checkingABI A R C
-  have Bv : CheckingABI v := allocated_checkingABI B S D
+  refine RelCT.callBody (R := fun a b => ∃ s t, CheckCall.CallRel s t ∧ a=s.callEntry ∧ b=t.callEntry) ?_
+    (fun s t H => ⟨s,t,H,rfl,rfl⟩)
+    (fun s t ⟨_,_,_,_,Pub,_,R,S,_,_⟩ => esp_of_rf R.rf (pub_rBase Pub ▸ S.rf))
+  intro a b tr ur sf tf H E F
+  obtain ⟨s,t,⟨s₀,t₀,A,B,Pub,Key,R,S,C,D⟩,rfl,rfl⟩ := H
+  let u := s.callEntry.withRegions (CheckCall.callRd s₀) (CheckCall.callWr s₀)
+  let v := t.callEntry.withRegions (CheckCall.callRd t₀) (CheckCall.callWr t₀)
+  have Au : CheckingABI u := checkingABI_of (CheckCall.call_pre A R C)
+  have Bv : CheckingABI v := checkingABI_of (CheckCall.call_pre B S D)
   obtain ⟨rs,ws⟩ := CheckCall.call_covers A R
   obtain ⟨rt,wt⟩ := CheckCall.call_covers B S
-  obtain ⟨uf,Eu⟩ := inlineInvoke_trace rs ws ((checkingOperation_spec Au).mono (fun _ _ => trivial)) E
-  obtain ⟨vf,Ev⟩ := inlineInvoke_trace rt wt ((checkingOperation_spec Bv).mono (fun _ _ => trivial)) F
+  obtain ⟨uf,Eu⟩ := callInvoke_trace rs ws ((checkingOperation_spec Au).mono (fun _ _ => trivial)) E
+  obtain ⟨vf,Ev⟩ := callInvoke_trace rt wt ((checkingOperation_spec Bv).mono (fun _ _ => trivial)) F
   have SP := esp_of_rf R.rf (pub_rBase Pub ▸ S.rf)
   have args (i : Nat) (hi : i<6) : arg u i=arg v i := by
-    rw [check_allocated_args R C i hi,check_allocated_args S D i hi]
+    rw [CheckCall.ce_arg A R C _ _ hi,CheckCall.ce_arg B S D _ _ hi]
     interval_cases i <;> simp only [CheckCall.callVal] <;> exact pub_arg Pub _ (by decide)
   have KeyEq : (rInput s₀).key=(rInput t₀).key :=
     (List.map_injective_iff.mpr (fun _ _ h => BitVec.eq_of_toNat_eq h)) Key
   have Params : checkingParams u=checkingParams v := by
-    rw [check_allocated_params A R C,check_allocated_params B S D,
+    rw [check_call_params A R C,check_call_params B S D,
       pub_arg Pub 5 (by decide),pub_arg Pub 6 (by decide),KeyEq]
-  exact ⟨checkingOperation_agrees Au Bv args (by change s.gpr .esp-4=t.gpr .esp-4; rw [SP])
+  have SPu : u.gpr .esp=v.gpr .esp := by
+    simp only [u,v,State.withRegions_gpr,State.callEntry_esp,SP]
+  exact ⟨checkingOperation_agrees Au Bv args SPu
     (congrArg Spec.Dsa.Params.p Params) (congrArg Spec.Dsa.Params.q Params)
     (congrArg Spec.Dsa.Params.g Params) Eu Ev,trivial⟩
 
@@ -1660,6 +1689,37 @@ open VG VG.X86 VG.Impl.Dsa.X86.Comb
 
 theorem key_verified : Verified target generateKey (Spec.Dsa.generateKeyContract abi 232) :=
   KeyRandom.verifiedWith checkInvoke deriveInvoke keyInvariant_stable
-    check_invoke_noSp derive_invoke_noSp checkInvoke_ct deriveInvoke_ct
+    check_call_noSp derive_invoke_noSp checkInvoke_ct deriveInvoke_ct
+
+end VG.Proof.Dsa.X86.Comb
+
+/-! # The comb checker is the parameter search's internal checker -/
+
+@[expose] public section
+namespace VG.Proof.Dsa.X86.Comb
+open VG VG.X86 VG.Impl.Dsa.X86.Comb
+
+theorem checkingCorrect (s : State) (h : (Proof.Dsa.checkParametersContract abi 108).pre s) :
+    ∃ trace t, Exec isa checkParameters s trace t ∧ abiPreserved s t ∧
+      (Proof.Dsa.checkParametersContract abi 108).post s t := by
+  obtain ⟨trace, t, E, V, ABI, _⟩ := checkingOperation_spec (checkingABI_of h)
+  refine ⟨trace, t, E, ABI, ?_⟩
+  sig_post [Proof.Dsa.checkParametersContract, Proof.Dsa.checkParametersSig, abi, argSlots, argVal, argBytes]
+  change ((t.gpr .edx ++ t.gpr .eax).setWidth 32).toNat = _
+  rw [BitVec.setWidth_append_eq_right]
+  exact V
+
+theorem checkingConstantTime : ConstantTime isa (Proof.Dsa.checkParametersContract abi 108).pre
+    (Proof.Dsa.checkParametersContract abi 108).pub checkParameters := by
+  intro s t tr ur sf tf S T H E F
+  have Args := checkingPublicArgs H
+  have Params := checkingPublicParams H
+  exact checkingOperation_agrees (checkingABI_of S) (checkingABI_of T) Args.2 Args.1
+    (congrArg Spec.Dsa.Params.p Params) (congrArg Spec.Dsa.Params.q Params)
+    (congrArg Spec.Dsa.Params.g Params) E F
+
+theorem checking_verified :
+    Verified target checkParameters (Proof.Dsa.checkParametersContract abi 108) :=
+  ⟨checkingCorrect, checkingConstantTime, checkingSatisfiable⟩
 
 end VG.Proof.Dsa.X86.Comb

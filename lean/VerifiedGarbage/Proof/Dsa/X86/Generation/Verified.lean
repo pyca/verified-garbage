@@ -769,7 +769,7 @@ theorem generate1_noSp (v1 : Proof.Sha1.X86.Variants.Backend) (v : RoundImpl) : 
 theorem generate256_noSp (pLen : Nat) (v256 : Proof.Sha256.X86.Variants.Backend) (v : RoundImpl) :
     NoSp (geo256 pLen v256 v).generate :=
   Geo.generate_noSp v256.cmpSp sha256_outNoSp (ProbablePrime.code_noSp compact_noSp v.noSp _ _ _)
-    (ProbablePrime.code_noSp compact_noSp v.noSp _ _ _) check_noSp
+    (ProbablePrime.code_noSp compact_noSp v.noSp _ _ _) Proof.Dsa.X86.Comb.check_noSp
 
 theorem verified (v1 : Proof.Sha1.X86.Variants.Backend) (v256 : Proof.Sha256.X86.Variants.Backend) (v : RoundImpl) :
     Verified target (code (geo1 v1 v) (geo256 256 v256 v) (geo256 384 v256 v)) genContract :=

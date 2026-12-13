@@ -17,6 +17,7 @@ public import VerifiedGarbage.Proof.RsaKeyGen.X86.CandidateResultTiming
 public import VerifiedGarbage.Proof.RsaKeyGen.X86.CandidateTestCoreTiming
 public import VerifiedGarbage.Proof.Dsa.X86.ProbablePrime.Width
 public import VerifiedGarbage.Proof.Dsa.X86.CheckingVerified
+public import VerifiedGarbage.Proof.Dsa.X86.Comb.KeyVerified
 import VerifiedGarbage.Proof.RsaKeyGen.X86.CandidateStack
 import VerifiedGarbage.Proof.RsaKeyGen.X86.WorkspaceDisjoint
 import VerifiedGarbage.Proof.RsaKeyGen.RandMemory
@@ -1989,11 +1990,7 @@ def geo (pLen qLen : Nat) (H : Impl.Pbkdf2.Md.X86.Hash) (iv : List (BitVec 32)) 
   pName := s!"vg_dsa_probable_prime_{(Impl.Dsa.X86.ProbablePrime.layout (8 * pLen)).bits}" ++ v.suffix
   pCode := Impl.Dsa.X86.ProbablePrime.code (8 * pLen) montName montCode v.name v.code
   checkName := "vg_dsa_check_parameters"
-  checkCode := Impl.Dsa.X86.Generate.checkParameters
-
-theorem check_noSp : NoSp Impl.Dsa.X86.Generate.checkParameters := NoSp.of_all (by decide +kernel)
-
-theorem check_stack : stackUse Impl.Dsa.X86.Generate.checkParameters ≤ 108 := by decide +kernel
+  checkCode := Impl.Dsa.X86.Comb.checkParameters
 
 /-- The geometry `(pLen, qLen)` is one the proofs support. -/
 def geoOk {pLen qLen : Nat} {H : Impl.Pbkdf2.Md.X86.Hash} {iv : List (BitVec 32)} (v : RoundImpl)
@@ -2026,9 +2023,9 @@ def geoOk {pLen qLen : Nat} {H : Impl.Pbkdf2.Md.X86.Hash} {iv : List (BitVec 32)
     v.stack (8 * pLen) pWide pNarrow pWhole
   pNoSp := ProbablePrime.code_noSp compact_noSp v.noSp _ _ _
   pStack := ProbablePrime.code_stack compact_stack v.stack _ _ _
-  cv := Proof.Dsa.X86.checking_verified
-  cNoSp := check_noSp
-  cStack := check_stack
+  cv := Proof.Dsa.X86.Comb.checking_verified
+  cNoSp := Proof.Dsa.X86.Comb.check_noSp
+  cStack := Proof.Dsa.X86.Comb.check_depth
   prepCt := prepCt
   outCt := outCt
   outCtS := outCtS

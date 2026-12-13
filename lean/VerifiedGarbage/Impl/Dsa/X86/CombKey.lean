@@ -13,7 +13,10 @@ open VG VG.X86
 def invoke (body : Prog isa) : Prog isa :=
   .frame (.alloc 4) body (.free 4)
 
+/-- The domain check is the parameter search's internal function
+(`Generation.Geo.checkName`), which retains the comb table that the
+derivation reads. -/
 def generateKey : Prog isa :=
-  GenerateKey.codeWith (invoke checkParameters) (invoke deriveKey)
+  GenerateKey.codeWith (.call "vg_dsa_check_parameters" checkParameters) (invoke deriveKey)
 
 end VG.Impl.Dsa.X86.Comb

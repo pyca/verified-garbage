@@ -576,10 +576,10 @@ vg_dsa_check_parameters:
 	add edx, 236
 	cmp ebp, edx
 	jne 251b
-	mov eax, 593
+	mov eax, 3136
 	push eax
 	push edi
-	call {vg_dsa_pow_32_5}
+	call {vg_dsa_comb_prepare_32_5}
 	pop eax
 	pop eax
 	mov esi, edi
@@ -1286,10 +1286,10 @@ vg_dsa_check_parameters:
 	add edx, 352
 	cmp ebp, edx
 	jne 298b
-	mov eax, 881
+	mov eax, 3680
 	push eax
 	push edi
-	call {vg_dsa_pow_48_8}
+	call {vg_dsa_comb_prepare_48_8}
 	pop eax
 	pop eax
 	mov esi, edi
@@ -1943,10 +1943,10 @@ vg_dsa_check_parameters:
 	add edx, 224
 	cmp ebp, edx
 	jne 2141b
-	mov eax, 593
+	mov eax, 3136
 	push eax
 	push edi
-	call {vg_dsa_pow_32_8}
+	call {vg_dsa_comb_prepare_32_8}
 	pop eax
 	pop eax
 	mov esi, edi
@@ -2606,10 +2606,10 @@ vg_dsa_check_parameters:
 	add edx, 228
 	cmp ebp, edx
 	jne 2184b
-	mov eax, 593
+	mov eax, 3136
 	push eax
 	push edi
-	call {vg_dsa_pow_32_7}
+	call {vg_dsa_comb_prepare_32_7}
 	pop eax
 	pop eax
 	mov esi, edi
@@ -3136,10 +3136,10 @@ vg_dsa_check_parameters:
 	add edx, 108
 	cmp ebp, edx
 	jne 2217b
-	mov eax, 305
+	mov eax, 1696
 	push eax
 	push edi
-	call {vg_dsa_pow_16_5}
+	call {vg_dsa_comb_prepare_16_5}
 	pop eax
 	pop eax
 	mov esi, edi
