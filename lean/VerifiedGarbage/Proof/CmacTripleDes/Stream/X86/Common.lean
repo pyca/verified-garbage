@@ -28,8 +28,10 @@ The artifacts' contracts are the shared ones of
 (`Proof/CmacTripleDes/StreamScratch.lean`, `StreamScratchW.lean`), which
 imply these (`Implies.lean`). The arguments are on the stack, from
 `[esp + 4]` (cdecl). The functions push the arguments of the code they run
-inline below the stack pointer: 20 bytes for `stream_init`, 24 for `absorb`
-and `finish`, which may not overlap any buffer.
+inline below the stack pointer, and that code calls Triple DES's block
+function below them: 36 bytes for `stream_init`, 40 for `absorb` and
+`finish` (24 for the variants that chain with `vg_cmac_triple_des_chain_ssse3`,
+`absorbX86`, `finishX86`), which may not overlap any buffer.
 -/
 
 @[expose] public section
@@ -49,34 +51,35 @@ def initX86 : Contract isa where
     let scr : Region := ⟨(arg s 3).setWidth 64, 640⟩
     let args : Region := ⟨argAddr s 0, 16⟩
     let ret : Region := ⟨(s.gpr .esp).setWidth 64, 4⟩
-    let stack : Region := ⟨(s.gpr .esp).setWidth 64 - BitVec.ofNat 64 20, 20⟩
+    let stack : Region := ⟨(s.gpr .esp).setWidth 64 - BitVec.ofNat 64 36, 36⟩
     s.rd = [key, args] ∧ s.wr = [state, scr] ∧
       state.Disjoint key ∧ state.Disjoint scr ∧ key.Disjoint scr ∧ args.Disjoint state ∧ args.Disjoint scr ∧
       ret.Disjoint state ∧ ret.Disjoint scr ∧
       stack.Disjoint state ∧ stack.Disjoint key ∧ stack.Disjoint scr ∧
       (arg s 0).toNat + 416 ≤ 2 ^ 32 ∧ (arg s 1).toNat + (arg s 2).toNat ≤ 2 ^ 32 ∧
-      (arg s 3).toNat + 640 ≤ 2 ^ 32 ∧ 20 ≤ (s.gpr .esp).toNat ∧ (s.gpr .esp).toNat + 20 ≤ 2 ^ 32 ∧
+      (arg s 3).toNat + 640 ≤ 2 ^ 32 ∧ 36 ≤ (s.gpr .esp).toNat ∧ (s.gpr .esp).toNat + 20 ≤ 2 ^ 32 ∧
       Spec.TripleDes.validKey (arg s 2).toNat
   post s s' :=
     Spec.Cmac.tdesRepr s'.mem ((arg s 0).setWidth 64)
       (Spec.TripleDes.bytesAt s.mem ((arg s 1).setWidth 64) (arg s 2).toNat) []
   pub s₁ s₂ := s₁.gpr .esp = s₂.gpr .esp ∧ ∀ i < 4, arg s₁ i = arg s₂ i
 
-/-- `vg_cmac_triple_des_absorb(state, count, data, len, scratch)`. -/
-def absorbX86 : Contract isa where
+/-- `vg_cmac_triple_des_absorb(state, count, data, len, scratch)`, with `b`
+bytes of stack below `esp`. -/
+def absorbX86B (b : Nat) : Contract isa where
   pre s :=
     let state : Region := ⟨(arg s 0).setWidth 64, 416⟩
     let data : Region := ⟨(arg s 3).setWidth 64, (arg s 4).toNat⟩
     let scr : Region := ⟨(arg s 5).setWidth 64, 688⟩
     let args : Region := ⟨argAddr s 0, 24⟩
     let ret : Region := ⟨(s.gpr .esp).setWidth 64, 4⟩
-    let stack : Region := ⟨(s.gpr .esp).setWidth 64 - BitVec.ofNat 64 24, 24⟩
+    let stack : Region := ⟨(s.gpr .esp).setWidth 64 - BitVec.ofNat 64 b, b⟩
     s.rd = [data, args] ∧ s.wr = [state, scr] ∧
       state.Disjoint data ∧ state.Disjoint scr ∧ data.Disjoint scr ∧ args.Disjoint state ∧ args.Disjoint scr ∧
       ret.Disjoint state ∧ ret.Disjoint scr ∧
       stack.Disjoint state ∧ stack.Disjoint data ∧ stack.Disjoint scr ∧
       (arg s 0).toNat + 416 ≤ 2 ^ 32 ∧ (arg s 3).toNat + (arg s 4).toNat ≤ 2 ^ 32 ∧
-      (arg s 5).toNat + 688 ≤ 2 ^ 32 ∧ 24 ≤ (s.gpr .esp).toNat ∧ (s.gpr .esp).toNat + 28 ≤ 2 ^ 32
+      (arg s 5).toNat + 688 ≤ 2 ^ 32 ∧ b ≤ (s.gpr .esp).toNat ∧ (s.gpr .esp).toNat + 28 ≤ 2 ^ 32
   post s s' :=
     ∀ key msg, Spec.Cmac.tdesRepr s.mem ((arg s 0).setWidth 64) key msg →
       countX86 s = BitVec.ofNat 64 msg.length → msg.length + (arg s 4).toNat < 2 ^ 64 →
@@ -84,27 +87,35 @@ def absorbX86 : Contract isa where
         (msg ++ Spec.Aes.bytesAt s.mem ((arg s 3).setWidth 64) (arg s 4).toNat)
   pub s₁ s₂ := s₁.gpr .esp = s₂.gpr .esp ∧ ∀ i < 6, arg s₁ i = arg s₂ i
 
-/-- `vg_cmac_triple_des_finish(state, count, out, scratch)`. -/
-def finishX86 : Contract isa where
+/-- `absorb`'s contract with 24 bytes of stack, those of the frame of the
+code it runs. -/
+abbrev absorbX86 : Contract isa := absorbX86B 24
+
+/-- `vg_cmac_triple_des_finish(state, count, out, scratch)`, with `b` bytes
+of stack below `esp`. -/
+def finishX86B (b : Nat) : Contract isa where
   pre s :=
     let state : Region := ⟨(arg s 0).setWidth 64, 416⟩
     let out : Region := ⟨(arg s 3).setWidth 64, 8⟩
     let scr : Region := ⟨(arg s 4).setWidth 64, 688⟩
     let args : Region := ⟨argAddr s 0, 20⟩
     let ret : Region := ⟨(s.gpr .esp).setWidth 64, 4⟩
-    let stack : Region := ⟨(s.gpr .esp).setWidth 64 - BitVec.ofNat 64 24, 24⟩
+    let stack : Region := ⟨(s.gpr .esp).setWidth 64 - BitVec.ofNat 64 b, b⟩
     s.rd = [args] ∧ s.wr = [state, out, scr] ∧
       state.Disjoint out ∧ state.Disjoint scr ∧ out.Disjoint scr ∧
       args.Disjoint state ∧ args.Disjoint out ∧ args.Disjoint scr ∧
       ret.Disjoint state ∧ ret.Disjoint out ∧ ret.Disjoint scr ∧
       stack.Disjoint state ∧ stack.Disjoint out ∧ stack.Disjoint scr ∧
       (arg s 0).toNat + 416 ≤ 2 ^ 32 ∧ (arg s 3).toNat + 8 ≤ 2 ^ 32 ∧
-      (arg s 4).toNat + 688 ≤ 2 ^ 32 ∧ 24 ≤ (s.gpr .esp).toNat ∧ (s.gpr .esp).toNat + 24 ≤ 2 ^ 32
+      (arg s 4).toNat + 688 ≤ 2 ^ 32 ∧ b ≤ (s.gpr .esp).toNat ∧ (s.gpr .esp).toNat + 24 ≤ 2 ^ 32
   post s s' :=
     ∀ key msg, Spec.Cmac.tdesRepr s.mem ((arg s 0).setWidth 64) key msg →
       countX86 s = BitVec.ofNat 64 msg.length → msg.length < 2 ^ 64 →
       Spec.Aes.bytesAt s'.mem ((arg s 3).setWidth 64) 8 = Spec.Cmac.tdesCmac key 8 msg
   pub s₁ s₂ := s₁.gpr .esp = s₂.gpr .esp ∧ ∀ i < 5, arg s₁ i = arg s₂ i
+
+/-- `finish`'s contract with 24 bytes of stack. -/
+abbrev finishX86 : Contract isa := finishX86B 24
 
 end VG.Proof.CmacTripleDes.Stream.X86
 

@@ -95,8 +95,10 @@ end
 The shared contracts with the working space as an argument
 (`Proof/CmacTripleDes/StreamScratch.lean`, `StreamScratchW.lean`), which
 `Frame.lean` moves to the shared contracts of
-`Spec/Cmac/TripleDesContract.lean`: with 20 bytes of stack for
-`stream_init` and 24 for `absorb` and `finish` (the arguments they push).
+`Spec/Cmac/TripleDesContract.lean`: with 36 bytes of stack for
+`stream_init` and 40 for `absorb` and `finish` (the arguments they push and
+the call of the block function below them), and 24 for the variants that
+call nothing below their pushes.
 -/
 
 @[expose] public section
@@ -119,7 +121,7 @@ def initSat : State where
   rd := [⟨0x3000, 16⟩, ⟨0x8004, 16⟩]
   wr := [⟨0x1000, 416⟩, ⟨0x4000, 640⟩]
 
-theorem init_implies : initX86.Implies (streamInitScratchContract X86.abi 20) := by
+theorem init_implies : initX86.Implies (streamInitScratchContract X86.abi 36) := by
   have a0 : arg initSat 0 = 0x1000 := by decide
   have a1 : arg initSat 1 = 0x3000 := by decide
   have a2 : arg initSat 2 = 16 := by decide
@@ -153,7 +155,19 @@ theorem absorb_implies : absorbX86.Implies (absorbScratchContract X86.abi 24) :=
   have e : argAddr absorbSat 0 = 0x8004 := by decide
   have esp : absorbSat.gpr .esp = 0x8000 := rfl
   sig_implies [absorbScratchContract, absorbScratchSig, Spec.Cmac.tdesAbsorbPost, X86.abi, X86.argSlots,
-    X86.argVal, X86.argBytes, absorbX86, countX86] [a0, a1, a2, a3, a4, a5, e, esp] using absorbSat
+    X86.argVal, X86.argBytes, absorbX86, absorbX86B, countX86] [a0, a1, a2, a3, a4, a5, e, esp] using absorbSat
+
+theorem absorb_implies40 : (absorbX86B 40).Implies (absorbScratchContract X86.abi 40) := by
+  have a0 : arg absorbSat 0 = 0x1000 := by decide
+  have a1 : arg absorbSat 1 = 0 := by decide
+  have a2 : arg absorbSat 2 = 0 := by decide
+  have a3 : arg absorbSat 3 = 0x3000 := by decide
+  have a4 : arg absorbSat 4 = 0 := by decide
+  have a5 : arg absorbSat 5 = 0x4000 := by decide
+  have e : argAddr absorbSat 0 = 0x8004 := by decide
+  have esp : absorbSat.gpr .esp = 0x8000 := rfl
+  sig_implies [absorbScratchContract, absorbScratchSig, Spec.Cmac.tdesAbsorbPost, X86.abi, X86.argSlots,
+    X86.argVal, X86.argBytes, absorbX86B, countX86] [a0, a1, a2, a3, a4, a5, e, esp] using absorbSat
 
 /-- A state satisfying `vg_cmac_triple_des_finish`'s precondition: the state
 at `0x1000`, `count` 0, `out` at `0x2000` and the scratch buffer at
@@ -177,7 +191,19 @@ theorem finish_implies : finishX86.Implies (finishScratchContract86 X86.abi 24) 
   have e : argAddr finishSat 0 = 0x8004 := by decide
   have esp : finishSat.gpr .esp = 0x8000 := rfl
   sig_implies [finishScratchContract86, finishScratchSig86, Spec.Cmac.tdesFinishPost, X86.abi, X86.argSlots,
-    X86.argVal, X86.argBytes, finishX86, countX86] [a0, a1, a2, a3, a4, e, esp] using finishSat
+    X86.argVal, X86.argBytes, finishX86, finishX86B, countX86] [a0, a1, a2, a3, a4, e, esp] using finishSat
+
+
+theorem finish_implies40 : (finishX86B 40).Implies (finishScratchContract86 X86.abi 40) := by
+  have a0 : arg finishSat 0 = 0x1000 := by decide
+  have a1 : arg finishSat 1 = 0 := by decide
+  have a2 : arg finishSat 2 = 0 := by decide
+  have a3 : arg finishSat 3 = 0x2000 := by decide
+  have a4 : arg finishSat 4 = 0x4000 := by decide
+  have e : argAddr finishSat 0 = 0x8004 := by decide
+  have esp : finishSat.gpr .esp = 0x8000 := rfl
+  sig_implies [finishScratchContract86, finishScratchSig86, Spec.Cmac.tdesFinishPost, X86.abi, X86.argSlots,
+    X86.argVal, X86.argBytes, finishX86B, countX86] [a0, a1, a2, a3, a4, e, esp] using finishSat
 
 end VG.Proof.CmacTripleDes.Stream.X86
 
@@ -212,6 +238,8 @@ f`, whether to chain the block held back (`b1`), the blocks chained after it
 @[expose] public section
 
 namespace VG.Proof.CmacTripleDes.Stream.X86
+
+variable {b : Nat}
 
 open VG VG.X86 VG.Impl.CmacTripleDes.Stream.X86
 
@@ -281,13 +309,14 @@ abbrev adR : Region := ⟨(aD s₀).setWidth 64, aL s₀⟩
 abbrev ascR : Region := ⟨(aSc s₀).setWidth 64, 688⟩
 abbrev aaR : Region := ⟨argAddr s₀ 0, 24⟩
 
-/-- Where the function writes: the state, the scratch buffer and the stack. -/
-abbrev ABig : List Region := [astR s₀, ascR s₀, below (aE s₀) 24]
+/-- Where the function writes: the state, the scratch buffer and the `b`
+bytes of stack. -/
+abbrev ABig (b : Nat) : List Region := [astR s₀, ascR s₀, below (aE s₀) b]
 
 end
 
 /-- The precondition, by name. -/
-structure APre (s₀ : State) : Prop where
+structure APre (b : Nat) (s₀ : State) : Prop where
   rd : s₀.rd = [adR s₀, aaR s₀]
   wr : s₀.wr = [astR s₀, ascR s₀]
   st_d : (astR s₀).Disjoint (adR s₀)
@@ -297,26 +326,29 @@ structure APre (s₀ : State) : Prop where
   a_s : (aaR s₀).Disjoint (ascR s₀)
   ret_st : (⟨(aE s₀).setWidth 64, 4⟩ : Region).Disjoint (astR s₀)
   ret_s : (⟨(aE s₀).setWidth 64, 4⟩ : Region).Disjoint (ascR s₀)
-  b_st' : (⟨(aE s₀).setWidth 64 - BitVec.ofNat 64 24, 24⟩ : Region).Disjoint (astR s₀)
-  b_d' : (⟨(aE s₀).setWidth 64 - BitVec.ofNat 64 24, 24⟩ : Region).Disjoint (adR s₀)
-  b_s' : (⟨(aE s₀).setWidth 64 - BitVec.ofNat 64 24, 24⟩ : Region).Disjoint (ascR s₀)
+  b_st' : (⟨(aE s₀).setWidth 64 - BitVec.ofNat 64 b, b⟩ : Region).Disjoint (astR s₀)
+  b_d' : (⟨(aE s₀).setWidth 64 - BitVec.ofNat 64 b, b⟩ : Region).Disjoint (adR s₀)
+  b_s' : (⟨(aE s₀).setWidth 64 - BitVec.ofNat 64 b, b⟩ : Region).Disjoint (ascR s₀)
   fSt : (aSt s₀).toNat + 416 ≤ 2 ^ 32
   fD : (aD s₀).toNat + aL s₀ ≤ 2 ^ 32
   fS : (aSc s₀).toNat + 688 ≤ 2 ^ 32
-  esp24 : 24 ≤ (aE s₀).toNat
+  esp24 : b ≤ (aE s₀).toNat
   espfit : (aE s₀).toNat + 28 ≤ 2 ^ 32
+  b24 : 24 ≤ b
 
-theorem APre.of {s₀ : State} (h : absorbX86.pre s₀) : APre s₀ :=
+theorem APre.ofB {s₀ : State} (hb : 24 ≤ b) (h : (absorbX86B b).pre s₀) : APre b s₀ :=
   let ⟨a, b, c, d, e, f, g, h, i, j, k, l, m, n, o, p, q⟩ := h
-  ⟨a, b, c, d, e, f, g, h, i, j, k, l, m, n, o, p, q⟩
+  ⟨a, b, c, d, e, f, g, h, i, j, k, l, m, n, o, p, q, hb⟩
+
+theorem APre.of {s₀ : State} (h : absorbX86.pre s₀) : APre 24 s₀ := APre.ofB (Nat.le_refl _) h
 
 namespace APre
-variable {s₀ : State} (hp : APre s₀)
+variable {s₀ : State} (hp : APre b s₀)
 include hp
 
-theorem b_st : (below (aE s₀) 24).Disjoint (astR s₀) := by rw [below_eq hp.esp24]; exact hp.b_st'
-theorem b_d : (below (aE s₀) 24).Disjoint (adR s₀) := by rw [below_eq hp.esp24]; exact hp.b_d'
-theorem b_s : (below (aE s₀) 24).Disjoint (ascR s₀) := by rw [below_eq hp.esp24]; exact hp.b_s'
+theorem b_st : (below (aE s₀) b).Disjoint (astR s₀) := by rw [below_eq hp.esp24]; exact hp.b_st'
+theorem b_d : (below (aE s₀) b).Disjoint (adR s₀) := by rw [below_eq hp.esp24]; exact hp.b_d'
+theorem b_s : (below (aE s₀) b).Disjoint (ascR s₀) := by rw [below_eq hp.esp24]; exact hp.b_s'
 
 theorem fit : (s₀.gpr .esp).toNat + 4 + 4 * 6 ≤ 2 ^ 32 := by have := hp.espfit; omega_arith
 
@@ -324,7 +356,7 @@ theorem arg_in {i : Nat} (hi : i < 6) : InRegions (s₀.rd ++ s₀.wr) (argAddr 
   ⟨aaR s₀, by simp [hp.rd], arg_contains hp.fit hi⟩
 
 /-- The stack arguments are unchanged where only `ABig` changes. -/
-theorem keep {m : Mem} (hf : Frame (ABig s₀) s₀.mem m) {i : Nat} (hi : i < 6) :
+theorem keep {m : Mem} (hf : Frame (ABig s₀ b) s₀.mem m) {i : Nat} (hi : i < 6) :
     m.readW (argAddr s₀ i) 32 = arg s₀ i :=
   arg_keep hf fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -343,9 +375,9 @@ theorem argsOut : ArgsOut 6 s₀ := by
 
 end APre
 
-theorem APre.lt {s₀ : State} (_hp : APre s₀) : aL s₀ < 2 ^ 32 := (arg s₀ 4).isLt
+theorem APre.lt {s₀ : State} (_hp : APre b s₀) : aL s₀ < 2 ^ 32 := (arg s₀ 4).isLt
 
-theorem APre.savedMem_big {s₀ : State} (_hp : APre s₀) : Frame (ABig s₀) s₀.mem (savedMem s₀ (aSc s₀)) :=
+theorem APre.savedMem_big {s₀ : State} (_hp : APre b s₀) : Frame (ABig s₀ b) s₀.mem (savedMem s₀ (aSc s₀)) :=
   (savedMem_frame _ _).sub fun r hr => by
     simp only [List.mem_singleton] at hr; subst hr
     exact ⟨ascR s₀, by simp, Offset.sub_base _ (by decide)⟩
@@ -360,8 +392,8 @@ structure ACtx (s₀ s : State) : Prop where
   wr : s.wr = s₀.wr
   args : ∀ i < 6, s.mem.readW (argAddr s₀ i) 32 = arg s₀ i
 
-theorem ACtx.of_frame {s₀ s : State} (hp : APre s₀) (hesp : s.gpr .esp = aE s₀) (hrd : s.rd = s₀.rd)
-    (hwr : s.wr = s₀.wr) (hf : Frame (ABig s₀) s₀.mem s.mem) : ACtx s₀ s :=
+theorem ACtx.of_frame {s₀ s : State} (hp : APre b s₀) (hesp : s.gpr .esp = aE s₀) (hrd : s.rd = s₀.rd)
+    (hwr : s.wr = s₀.wr) (hf : Frame (ABig s₀ b) s₀.mem s.mem) : ACtx s₀ s :=
   ⟨hesp, hrd, hwr, fun _ hi => hp.keep hf hi⟩
 
 theorem ACtx.upd {s₀ s s' : State} {d : Reg} {v : BitVec 32} (h : ACtx s₀ s) (u : Upd s s' d v)
@@ -374,7 +406,7 @@ theorem ACtx.fupd {s₀ s s' : State} (h : ACtx s₀ s) (u : Fupd s s') : ACtx s
 theorem ACtx.pt {s₀ s : State} (h : ACtx s₀ s) : Pt 6 s₀ s := ⟨h.esp, h.wr, h.args⟩
 
 /-- `mov d, [esp + 4 + 4 i]`. -/
-theorem ACtx.wp_arg {s₀ s : State} (hp : APre s₀) (h : ACtx s₀ s) {d : Reg} (hd : d ≠ .esp) {i : Nat} (hi : i < 6)
+theorem ACtx.wp_arg {s₀ s : State} (hp : APre b s₀) (h : ACtx s₀ s) {d : Reg} (hd : d ≠ .esp) {i : Nat} (hi : i < 6)
     {is : List Instr} {Q : State → Prop}
     (k : ∀ s', Upd s s' d (arg s₀ i) → ACtx s₀ s' → WP isa (.block is) s' Q) :
     WP isa (.block (.mov d (.mem (argOp i)) :: is)) s Q :=
@@ -392,7 +424,7 @@ structure Filled (s₀ s s' : State) : Prop where
   esi : s'.gpr .esi = aD s₀
   edi : s'.gpr .edi = aSt s₀ + BitVec.ofNat 32 (408 + held (aC s₀))
 
-theorem fill_wp {s₀ s : State} (hp : APre s₀) (h : ACtx s₀ s)
+theorem fill_wp {s₀ s : State} (hp : APre b s₀) (h : ACtx s₀ s)
     (hax : s.gpr .eax = BitVec.ofNat 32 (held (aC s₀))) : WP isa fill s (Filled s₀ s) := by
   obtain hh := held_le (aC s₀)
   have hL := hp.lt
@@ -439,16 +471,16 @@ theorem fill_wp {s₀ s : State} (hp : APre s₀) (h : ACtx s₀ s)
 
 /-- The arguments of a call of `vg_cmac_aes_update` on `n` blocks at `Dd`,
 from a state with the regions and stack of `s₀`. -/
-theorem APre.uargs {s₀ s : State} (hp : APre s₀) {Dd : BitVec 32} {n : Nat}
+theorem APre.uargs {s₀ s : State} (hp : APre b s₀) {Dd : BitVec 32} {n : Nat}
     (heax : s.gpr .eax = aSt s₀)
     (hedx : s.gpr .edx = aSt s₀ + BitVec.ofNat 32 400) (hebx : s.gpr .ebx = Dd)
     (hesi : s.gpr .esi = BitVec.ofNat 32 n) (hedi : s.gpr .edi = aSc s₀) (hesp : s.gpr .esp = aE s₀)
     (hrd : s.rd = s₀.rd) (hwr : s.wr = s₀.wr) (hn : 8 * n < 2 ^ 32)
     (hdc : (⟨Dd.setWidth 64, 8 * n⟩ : Region).Disjoint ⟨(aSt s₀).setWidth 64 + BitVec.ofNat 64 400, 8⟩)
     (hds : (⟨Dd.setWidth 64, 8 * n⟩ : Region).Disjoint ⟨(aSc s₀).setWidth 64, 640⟩)
-    (hstk : (below (aE s₀) 24).Disjoint ⟨Dd.setWidth 64, 8 * n⟩) (hfD : Dd.toNat + 8 * n ≤ 2 ^ 32)
+    (hstk : (below (aE s₀) b).Disjoint ⟨Dd.setWidth 64, 8 * n⟩) (hfD : Dd.toNat + 8 * n ≤ 2 ^ 32)
     (hcov : ∃ r' ∈ s₀.rd ++ s₀.wr, ∃ off, Dd.setWidth 64 = r'.base + BitVec.ofNat 64 off ∧ off + 8 * n ≤ r'.len) :
-    UArgs s (aSt s₀) (aSt s₀ + BitVec.ofNat 32 400) Dd (aSc s₀) n := by
+    UArgsB b s (aSt s₀) (aSt s₀ + BitVec.ofNat 32 400) Dd (aSc s₀) n := by
   have fSt : (aSt s₀).toNat + 416 ≤ 2 ^ 32 := hp.fSt
   have fS : (aSc s₀).toNat + 688 ≤ 2 ^ 32 := hp.fS
   obtain p400 : (aSt s₀ + BitVec.ofNat 32 400).setWidth 64 = (aSt s₀).setWidth 64 + BitVec.ofNat 64 400 :=
@@ -487,15 +519,15 @@ theorem APre.uargs {s₀ s : State} (hp : APre s₀) {Dd : BitVec 32} {n : Nat}
       · exact ⟨ascR s₀, by simp, 0, by simp, by simp⟩ }
 
 /-- What `chain1` leaves. -/
-structure Chained₁ (s₀ s s' : State) : Prop where
-  args : UArgs s' (aSt s₀) (aSt s₀ + BitVec.ofNat 32 400) (aSt s₀ + BitVec.ofNat 32 408) (aSc s₀)
+structure Chained₁ (b : Nat) (s₀ s s' : State) : Prop where
+  args : UArgsB b s' (aSt s₀) (aSt s₀ + BitVec.ofNat 32 400) (aSt s₀ + BitVec.ofNat 32 408) (aSc s₀)
     (b1Of (aC s₀) (aL s₀))
   ctx : ACtx s₀ s'
   ebp : s'.gpr .ebp = s.gpr .ebp
   mem : s'.mem = s.mem
 
-theorem chain1_wp {s₀ s : State} (hp : APre s₀) (h : ACtx s₀ s)
-    (hbp : s.gpr .ebp = BitVec.ofNat 32 (fOf (aC s₀) (aL s₀))) : WP isa chain1 s (Chained₁ s₀ s) := by
+theorem chain1_wp {s₀ s : State} (hp : APre b s₀) (h : ACtx s₀ s)
+    (hbp : s.gpr .ebp = BitVec.ofNat 32 (fOf (aC s₀) (aL s₀))) : WP isa chain1 s (Chained₁ b s₀ s) := by
   have hL := hp.lt
   have ⟨hfL, _⟩ := f_le (aC s₀) (aL s₀)
   have fSt : (aSt s₀).toNat + 416 ≤ 2 ^ 32 := hp.fSt
@@ -555,14 +587,14 @@ def d2Of (s₀ : State) : BitVec 32 :=
   if leftOf (aC s₀) (aL s₀) = 0 then aSt s₀ + BitVec.ofNat 32 408 else aD s₀ + BitVec.ofNat 32 (fOf (aC s₀) (aL s₀))
 
 /-- What `chain2` leaves. -/
-structure Chained₂ (s₀ s s' : State) : Prop where
-  args : UArgs s' (aSt s₀) (aSt s₀ + BitVec.ofNat 32 400) (d2Of s₀) (aSc s₀) (nbOf (aC s₀) (aL s₀))
+structure Chained₂ (b : Nat) (s₀ s s' : State) : Prop where
+  args : UArgsB b s' (aSt s₀) (aSt s₀ + BitVec.ofNat 32 400) (d2Of s₀) (aSc s₀) (nbOf (aC s₀) (aL s₀))
   ctx : ACtx s₀ s'
   ebp : s'.gpr .ebp = BitVec.ofNat 32 (fOf (aC s₀) (aL s₀) + 8 * nbOf (aC s₀) (aL s₀))
   mem : s'.mem = s.mem
 
-theorem chain2_wp {s₀ s : State} (hp : APre s₀) (h : ACtx s₀ s)
-    (hbp : s.gpr .ebp = BitVec.ofNat 32 (fOf (aC s₀) (aL s₀))) : WP isa chain2 s (Chained₂ s₀ s) := by
+theorem chain2_wp {s₀ s : State} (hp : APre b s₀) (h : ACtx s₀ s)
+    (hbp : s.gpr .ebp = BitVec.ofNat 32 (fOf (aC s₀) (aL s₀))) : WP isa chain2 s (Chained₂ b s₀ s) := by
   have hL := hp.lt
   have ⟨hfL, _⟩ := f_le (aC s₀) (aL s₀)
   obtain hsum := nb_le (aC s₀) (aL s₀)
@@ -676,7 +708,7 @@ structure Rested (s₀ s s' : State) : Prop where
   edi : s'.gpr .edi = aSt s₀ + BitVec.ofNat 32 408
   ecx : s'.gpr .ecx = BitVec.ofNat 32 (restOf (aC s₀) (aL s₀))
 
-theorem rest_wp {s₀ s : State} (hp : APre s₀) (h : ACtx s₀ s)
+theorem rest_wp {s₀ s : State} (hp : APre b s₀) (h : ACtx s₀ s)
     (hbp : s.gpr .ebp = BitVec.ofNat 32 (fOf (aC s₀) (aL s₀) + 8 * nbOf (aC s₀) (aL s₀))) :
     WP isa (.block rest) s (Rested s₀ s) := by
   obtain hsum := nb_le (aC s₀) (aL s₀)
@@ -713,6 +745,8 @@ second run (`AMid₂`).
 
 namespace VG.Proof.CmacTripleDes.Stream.X86
 
+variable {b : Nat}
+
 open VG VG.X86 VG.Impl.CmacTripleDes.Stream.X86
 
 open VG.WriteBytes
@@ -729,14 +763,14 @@ theorem m4_frame (s₀ : State) :
       (savedMem s₀ (aSc s₀)) (m4 s₀) :=
   writeBytes_frame _ _ _ (by rw [Proof.Cmac.bytesAt_length]; exact Region.contains_self _ _)
 
-theorem m4_big {s₀ : State} (hp : APre s₀) : Frame (ABig s₀) s₀.mem (m4 s₀) := by
+theorem m4_big {s₀ : State} (hp : APre b s₀) : Frame (ABig s₀ b) s₀.mem (m4 s₀) := by
   have := f_le (aC s₀) (aL s₀)
   exact hp.savedMem_big.trans ((m4_frame s₀).sub fun r hr => by
     simp only [List.mem_singleton] at hr; subst hr
     exact ⟨astR s₀, by simp, Offset.sub_base _ (by omega_using [this])⟩)
 
 /-- The save. -/
-theorem absSave_wp {s₀ : State} (hp : APre s₀) :
+theorem absSave_wp {s₀ : State} (hp : APre b s₀) :
     WP isa (.block absSave) s₀ fun s => ACtx s₀ s ∧ s.mem = savedMem s₀ (aSc s₀) := by
   have fS : (arg s₀ 5).toNat + 688 ≤ 2 ^ 32 := hp.fS
   rw [show absSave = .mov .eax (.mem (argOp 5)) :: (save ++ []) from rfl]
@@ -753,14 +787,14 @@ theorem absSave_wp {s₀ : State} (hp : APre s₀) :
     (hm₂ ▸ hp.savedMem_big), hm₂⟩
 
 /-- What the code before the first run of `update` leaves. -/
-structure AMid₁ (s₀ s : State) : Prop where
-  args : UArgs s (aSt s₀) (aSt s₀ + BitVec.ofNat 32 400) (aSt s₀ + BitVec.ofNat 32 408) (aSc s₀)
+structure AMid₁ (b : Nat) (s₀ s : State) : Prop where
+  args : UArgsB b s (aSt s₀) (aSt s₀ + BitVec.ofNat 32 400) (aSt s₀ + BitVec.ofNat 32 408) (aSc s₀)
     (b1Of (aC s₀) (aL s₀))
   ctx : ACtx s₀ s
   ebp : s.gpr .ebp = BitVec.ofNat 32 (fOf (aC s₀) (aL s₀))
   mem : s.mem = m4 s₀
 
-theorem absorbPre_wp {s₀ : State} (hp : APre s₀) : WP isa absorbPre s₀ (AMid₁ s₀) := by
+theorem absorbPre_wp {s₀ : State} (hp : APre b s₀) : WP isa absorbPre s₀ (AMid₁ b s₀) := by
   have hL := hp.lt
   have ⟨hfL, hfh⟩ := f_le (aC s₀) (aL s₀)
   have fSt : (aSt s₀).toNat + 416 ≤ 2 ^ 32 := hp.fSt
@@ -805,19 +839,19 @@ theorem absorbPre_wp {s₀ : State} (hp : APre s₀) : WP isa absorbPre s₀ (AM
 /-! ## After the runs of `update` -/
 
 /-- What is known after a run of `update`. -/
-structure AAft (s₀ : State) (v : Nat) (s : State) : Prop where
+structure AAft (b : Nat) (s₀ : State) (v : Nat) (s : State) : Prop where
   ctx : ACtx s₀ s
   ebp : s.gpr .ebp = BitVec.ofNat 32 v
-  frame : Frame (ABig s₀) s₀.mem s.mem
+  frame : Frame (ABig s₀ b) s₀.mem s.mem
 
 /-- A run of `update` keeps `AAft`. -/
-theorem upd_aft {s₀ s s' : State} (hp : APre s₀) {Dd : BitVec 32} {n v : Nat}
-    (hf : Frame (ABig s₀) s₀.mem s.mem) (hc : ACtx s₀ s) (hbp : s.gpr .ebp = BitVec.ofNat 32 v)
-    (h : UPost s (aSt s₀) (aSt s₀ + BitVec.ofNat 32 400) Dd (aSc s₀) n s') : AAft s₀ v s' := by
+theorem upd_aft {s₀ s s' : State} (hp : APre b s₀) {Dd : BitVec 32} {n v : Nat}
+    (hf : Frame (ABig s₀ b) s₀.mem s.mem) (hc : ACtx s₀ s) (hbp : s.gpr .ebp = BitVec.ofNat 32 v)
+    (h : UPostB b s (aSt s₀) (aSt s₀ + BitVec.ofNat 32 400) Dd (aSc s₀) n s') : AAft b s₀ v s' := by
   have fSt : (aSt s₀).toNat + 416 ≤ 2 ^ 32 := hp.fSt
   have fr := h.frame
   rw [hc.esp, add_setWidth (by omega_using [fSt])] at fr
-  have F : Frame (ABig s₀) s₀.mem s'.mem := hf.trans (fr.sub fun r hr => by
+  have F : Frame (ABig s₀ b) s₀.mem s'.mem := hf.trans (fr.sub fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl
     · exact ⟨astR s₀, by simp, Offset.sub_base _ (by decide)⟩
@@ -826,21 +860,21 @@ theorem upd_aft {s₀ s s' : State} (hp : APre s₀) {Dd : BitVec 32} {n v : Nat
   exact ⟨ACtx.of_frame hp (by rw [h.saved .esp (by simp [calleeSaved]), hc.esp]) (by rw [h.rd, hc.rd])
     (by rw [h.wr, hc.wr]) F, by rw [h.saved .ebp (by simp [calleeSaved]), hbp], F⟩
 
-theorem upd1_after {s₀ s : State} (hp : APre s₀) (h : AMid₁ s₀ s) :
-    WP isa updFrame s (AAft s₀ (fOf (aC s₀) (aL s₀))) :=
+theorem upd1_after {s₀ s : State} (hp : APre 40 s₀) (h : AMid₁ 40 s₀ s) :
+    WP isa updFrame s (AAft 40 s₀ (fOf (aC s₀) (aL s₀))) :=
   WP.mono (upd_wp h.args) fun _ h' => upd_aft hp (h.mem ▸ m4_big hp) h.ctx h.ebp h'
 
 /-- What `chain2` leaves, for the second run. -/
-structure AMid₂ (s₀ s : State) : Prop where
-  args : UArgs s (aSt s₀) (aSt s₀ + BitVec.ofNat 32 400) (d2Of s₀) (aSc s₀) (nbOf (aC s₀) (aL s₀))
-  aft : AAft s₀ (fOf (aC s₀) (aL s₀) + 8 * nbOf (aC s₀) (aL s₀)) s
+structure AMid₂ (b : Nat) (s₀ s : State) : Prop where
+  args : UArgsB b s (aSt s₀) (aSt s₀ + BitVec.ofNat 32 400) (d2Of s₀) (aSc s₀) (nbOf (aC s₀) (aL s₀))
+  aft : AAft b s₀ (fOf (aC s₀) (aL s₀) + 8 * nbOf (aC s₀) (aL s₀)) s
 
-theorem chain2_mid {s₀ s : State} (hp : APre s₀) (h : AAft s₀ (fOf (aC s₀) (aL s₀)) s) :
-    WP isa chain2 s fun s' => AMid₂ s₀ s' ∧ s'.mem = s.mem :=
+theorem chain2_mid {s₀ s : State} (hp : APre b s₀) (h : AAft b s₀ (fOf (aC s₀) (aL s₀)) s) :
+    WP isa chain2 s fun s' => AMid₂ b s₀ s' ∧ s'.mem = s.mem :=
   WP.mono (chain2_wp hp h.ctx h.ebp) fun _ h' => ⟨⟨h'.args, h'.ctx, h'.ebp, h'.mem ▸ h.frame⟩, h'.mem⟩
 
-theorem upd2_after {s₀ s : State} (hp : APre s₀) (h : AMid₂ s₀ s) :
-    WP isa updFrame s (AAft s₀ (fOf (aC s₀) (aL s₀) + 8 * nbOf (aC s₀) (aL s₀))) :=
+theorem upd2_after {s₀ s : State} (hp : APre 40 s₀) (h : AMid₂ 40 s₀ s) :
+    WP isa updFrame s (AAft 40 s₀ (fOf (aC s₀) (aL s₀) + 8 * nbOf (aC s₀) (aL s₀))) :=
   WP.mono (upd_wp h.args) fun _ h' => upd_aft hp h.aft.frame h.aft.ctx h.aft.ebp h'
 
 end VG.Proof.CmacTripleDes.Stream.X86
@@ -863,6 +897,8 @@ and the data is appended to the bytes held back (`repr_fill`); otherwise
 @[expose] public section
 
 namespace VG.Proof.CmacTripleDes.Stream.X86
+
+variable {b : Nat}
 
 open VG VG.X86 VG.Impl.CmacTripleDes.Stream.X86
 
@@ -888,10 +924,10 @@ theorem bytesAt_zero (m : Mem) (p : Addr) : Spec.Aes.bytesAt m p 0 = [] := rfl
 /-- `absorb` over any code `u` that does what a run of `update` in its frame
 does (`upd_wp`). -/
 theorem absorbWith_wp {u : Prog isa}
-    (hu : ∀ {s : State} {W C D S : BitVec 32} {n : Nat}, UArgs s W C D S n → WP isa u s (UPost s W C D S n))
-    {s₀ : State} (h0 : absorbX86.pre s₀) :
-    WP isa (absorbWith u) s₀ fun s' => abiPreserved s₀ s' ∧ absorbX86.post s₀ s' := by
-  obtain hp := APre.of h0
+    (hu : ∀ {s : State} {W C D S : BitVec 32} {n : Nat}, UArgsB b s W C D S n → WP isa u s (UPostB b s W C D S n))
+    {s₀ : State} (h0 : (absorbX86B b).pre s₀) (hb : 24 ≤ b := by decide) :
+    WP isa (absorbWith u) s₀ fun s' => abiPreserved s₀ s' ∧ (absorbX86B b).post s₀ s' := by
+  obtain hp := APre.ofB hb h0
   have hL := hp.lt
   have fSt : (aSt s₀).toNat + 416 ≤ 2 ^ 32 := hp.fSt
   have fD : (aD s₀).toNat + aL s₀ ≤ 2 ^ 32 := hp.fD
@@ -937,10 +973,10 @@ theorem absorbWith_wp {u : Prog isa}
   obtain ⟨m₁₀, g₁₀, rd₁₀, wr₁₀⟩ := h₁₀
   -- The frames.
   obtain f6 : Frame [⟨(aSt s₀).setWidth 64 + BitVec.ofNat 64 400, 8⟩, ⟨(aSc s₀).setWidth 64, 640⟩,
-      below (aE s₀) 24] s₅.mem s₆.mem := by
+      below (aE s₀) b] s₅.mem s₆.mem := by
     have := h₆.frame; rw [h₅.ctx.esp, add_setWidth (by omega_using [fSt])] at this; exact this
   obtain f8 : Frame [⟨(aSt s₀).setWidth 64 + BitVec.ofNat 64 400, 8⟩, ⟨(aSc s₀).setWidth 64, 640⟩,
-      below (aE s₀) 24] s₆.mem s₈.mem := by
+      below (aE s₀) b] s₆.mem s₈.mem := by
     have := h₈.frame; rw [h₇.aft.ctx.esp, add_setWidth (by omega_using [fSt]), m₇] at this; exact this
   obtain m₁₀' : s₁₀.mem = writeBytes s₈.mem ((aSt s₀).setWidth 64 + BitVec.ofNat 64 408)
       (Spec.Aes.bytesAt s₈.mem ((aD s₀).setWidth 64 + BitVec.ofNat 64 (fOf (aC s₀) (aL s₀) + 8 * nbOf (aC s₀) (aL s₀)))
@@ -960,13 +996,13 @@ theorem absorbWith_wp {u : Prog isa}
       (savedMem s₀ (aSc s₀)) s₅.mem := by rw [h₅.mem]; exact m4_frame s₀
   let K : List Region := [⟨(aSc s₀).setWidth 64 + BitVec.ofNat 64 640, 16⟩,
     ⟨(aSt s₀).setWidth 64 + BitVec.ofNat 64 (408 + held (aC s₀)), fOf (aC s₀) (aL s₀)⟩,
-    ⟨(aSt s₀).setWidth 64 + BitVec.ofNat 64 400, 8⟩, ⟨(aSc s₀).setWidth 64, 640⟩, below (aE s₀) 24,
+    ⟨(aSt s₀).setWidth 64 + BitVec.ofNat 64 400, 8⟩, ⟨(aSc s₀).setWidth 64, 640⟩, below (aE s₀) b,
     ⟨(aSt s₀).setWidth 64 + BitVec.ofNat 64 408, restOf (aC s₀) (aL s₀)⟩]
   obtain F5 : Frame K s₀.mem s₅.mem := (fSv.mono (by simp [K])).trans (fC1.mono (by simp [K]))
   obtain F6 : Frame K s₀.mem s₆.mem := F5.trans (f6.mono (by simp [K]))
   obtain F8 : Frame K s₀.mem s₈.mem := F6.trans (f8.mono (by simp [K]))
   obtain F10 : Frame K s₀.mem s₁₀.mem := F8.trans (fC2.mono (by simp [K]))
-  obtain KB : Frame (ABig s₀) s₀.mem s₁₀.mem := F10.sub fun r hr => by
+  obtain KB : Frame (ABig s₀ b) s₀.mem s₁₀.mem := F10.sub fun r hr => by
     simp only [K, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl
     · exact ⟨ascR s₀, by simp, Offset.sub_base _ (by decide)⟩
@@ -1112,7 +1148,7 @@ theorem absorbWith_wp {u : Prog isa}
       obtain sub : Region.Sub ⟨(aSt s₀).setWidth 64 + BitVec.ofNat 64 408, held (aC s₀) + aL s₀⟩ (astR s₀) :=
         Offset.sub_base _ (by omega_using [hfh, hfL'])
       obtain dj : ∀ r ∈ [⟨(aSt s₀).setWidth 64 + BitVec.ofNat 64 400, 8⟩, ⟨(aSc s₀).setWidth 64, 640⟩,
-          below (aE s₀) 24], (⟨(aSt s₀).setWidth 64 + BitVec.ofNat 64 408, held (aC s₀) + aL s₀⟩ : Region).Disjoint r := by
+          below (aE s₀) b], (⟨(aSt s₀).setWidth 64 + BitVec.ofNat 64 408, held (aC s₀) + aL s₀⟩ : Region).Disjoint r := by
         intro r hr
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
         rcases hr with rfl | rfl | rfl
@@ -1154,8 +1190,8 @@ theorem absorbWith_wp {u : Prog isa}
         List.take_of_length_le (by simp only [List.length_drop, hdl]; unfold restOf leftOf; omega_using []),
         List.drop_drop, ← hn, hf']
 
-theorem absorb_wp {s₀ : State} (h0 : absorbX86.pre s₀) :
-    WP isa absorb s₀ fun s' => abiPreserved s₀ s' ∧ absorbX86.post s₀ s' := absorbWith_wp upd_wp h0
+theorem absorb_wp {s₀ : State} (h0 : (absorbX86B 40).pre s₀) :
+    WP isa absorb s₀ fun s' => abiPreserved s₀ s' ∧ (absorbX86B 40).post s₀ s' := absorbWith_wp upd_wp h0
 
 end VG.Proof.CmacTripleDes.Stream.X86
 
@@ -1182,6 +1218,8 @@ arguments pinned by `HMid`.
 
 namespace VG.Proof.CmacTripleDes.Stream.X86
 
+variable {b : Nat}
+
 open VG VG.X86 VG.Impl.CmacTripleDes.Stream.X86
 
 open VG.WriteBytes
@@ -1206,12 +1244,12 @@ abbrev haR : Region := ⟨argAddr s₀ 0, 20⟩
 abbrev hH : Nat := held (countX86 s₀).toNat
 
 /-- Where the function writes: the state, `out`, the scratch buffer and the stack. -/
-abbrev HBig : List Region := [hstR s₀, hoR s₀, hscR s₀, below (hE s₀) 24]
+abbrev HBig (b : Nat) : List Region := [hstR s₀, hoR s₀, hscR s₀, below (hE s₀) b]
 
 end
 
 /-- The precondition, by name. -/
-structure HPre (s₀ : State) : Prop where
+structure HPre (b : Nat) (s₀ : State) : Prop where
   rd : s₀.rd = [haR s₀]
   wr : s₀.wr = [hstR s₀, hoR s₀, hscR s₀]
   st_o : (hstR s₀).Disjoint (hoR s₀)
@@ -1223,26 +1261,29 @@ structure HPre (s₀ : State) : Prop where
   ret_st : (⟨(hE s₀).setWidth 64, 4⟩ : Region).Disjoint (hstR s₀)
   ret_o : (⟨(hE s₀).setWidth 64, 4⟩ : Region).Disjoint (hoR s₀)
   ret_s : (⟨(hE s₀).setWidth 64, 4⟩ : Region).Disjoint (hscR s₀)
-  b_st' : (⟨(hE s₀).setWidth 64 - BitVec.ofNat 64 24, 24⟩ : Region).Disjoint (hstR s₀)
-  b_o' : (⟨(hE s₀).setWidth 64 - BitVec.ofNat 64 24, 24⟩ : Region).Disjoint (hoR s₀)
-  b_s' : (⟨(hE s₀).setWidth 64 - BitVec.ofNat 64 24, 24⟩ : Region).Disjoint (hscR s₀)
+  b_st' : (⟨(hE s₀).setWidth 64 - BitVec.ofNat 64 b, b⟩ : Region).Disjoint (hstR s₀)
+  b_o' : (⟨(hE s₀).setWidth 64 - BitVec.ofNat 64 b, b⟩ : Region).Disjoint (hoR s₀)
+  b_s' : (⟨(hE s₀).setWidth 64 - BitVec.ofNat 64 b, b⟩ : Region).Disjoint (hscR s₀)
   fSt : (hSt s₀).toNat + 416 ≤ 2 ^ 32
   fO : (hO s₀).toNat + 8 ≤ 2 ^ 32
   fS : (hSc s₀).toNat + 688 ≤ 2 ^ 32
-  esp24 : 24 ≤ (hE s₀).toNat
+  esp24 : b ≤ (hE s₀).toNat
   espfit : (hE s₀).toNat + 24 ≤ 2 ^ 32
+  b24 : 24 ≤ b
 
-theorem HPre.of {s₀ : State} (h : finishX86.pre s₀) : HPre s₀ :=
+theorem HPre.ofB {s₀ : State} (hb : 24 ≤ b) (h : (finishX86B b).pre s₀) : HPre b s₀ :=
   let ⟨a, b, c, d, e, f, g, h, i, j, k, l, m, n, o, p, q, r, t⟩ := h
-  ⟨a, b, c, d, e, f, g, h, i, j, k, l, m, n, o, p, q, r, t⟩
+  ⟨a, b, c, d, e, f, g, h, i, j, k, l, m, n, o, p, q, r, t, hb⟩
+
+theorem HPre.of {s₀ : State} (h : finishX86.pre s₀) : HPre 24 s₀ := HPre.ofB (Nat.le_refl _) h
 
 namespace HPre
-variable {s₀ : State} (hp : HPre s₀)
+variable {s₀ : State} (hp : HPre b s₀)
 include hp
 
-theorem b_st : (below (hE s₀) 24).Disjoint (hstR s₀) := by rw [below_eq hp.esp24]; exact hp.b_st'
-theorem b_o : (below (hE s₀) 24).Disjoint (hoR s₀) := by rw [below_eq hp.esp24]; exact hp.b_o'
-theorem b_s : (below (hE s₀) 24).Disjoint (hscR s₀) := by rw [below_eq hp.esp24]; exact hp.b_s'
+theorem b_st : (below (hE s₀) b).Disjoint (hstR s₀) := by rw [below_eq hp.esp24]; exact hp.b_st'
+theorem b_o : (below (hE s₀) b).Disjoint (hoR s₀) := by rw [below_eq hp.esp24]; exact hp.b_o'
+theorem b_s : (below (hE s₀) b).Disjoint (hscR s₀) := by rw [below_eq hp.esp24]; exact hp.b_s'
 
 theorem fit : (s₀.gpr .esp).toNat + 4 + 4 * 5 ≤ 2 ^ 32 := by have := hp.espfit; omega_arith
 
@@ -1250,7 +1291,7 @@ theorem arg_in {i : Nat} (hi : i < 5) : InRegions (s₀.rd ++ s₀.wr) (argAddr 
   ⟨haR s₀, by simp [hp.rd], arg_contains hp.fit hi⟩
 
 /-- The stack arguments are unchanged where only `HBig` changes. -/
-theorem keep {m : Mem} (hf : Frame (HBig s₀) s₀.mem m) {i : Nat} (hi : i < 5) :
+theorem keep {m : Mem} (hf : Frame (HBig s₀ b) s₀.mem m) {i : Nat} (hi : i < 5) :
     m.readW (argAddr s₀ i) 32 = arg s₀ i :=
   arg_keep hf fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -1271,7 +1312,7 @@ theorem argsOut : ArgsOut 5 s₀ := by
 
 end HPre
 
-theorem HPre.savedMem_big {s₀ : State} (_hp : HPre s₀) : Frame (HBig s₀) s₀.mem (savedMem s₀ (hSc s₀)) :=
+theorem HPre.savedMem_big {s₀ : State} (_hp : HPre b s₀) : Frame (HBig s₀ b) s₀.mem (savedMem s₀ (hSc s₀)) :=
   (savedMem_frame _ _).sub fun r hr => by
     simp only [List.mem_singleton] at hr; subst hr
     exact ⟨hscR s₀, by simp, Offset.sub_base _ (by decide)⟩
@@ -1291,7 +1332,7 @@ structure HS₁ (s₀ s : State) : Prop where
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
 
-theorem finSave_wp {s₀ : State} (hp : HPre s₀) : WP isa (.block finSave) s₀ (HS₁ s₀) := by
+theorem finSave_wp {s₀ : State} (hp : HPre b s₀) : WP isa (.block finSave) s₀ (HS₁ s₀) := by
   have fS : (arg s₀ 4).toNat + 688 ≤ 2 ^ 32 := hp.fS
   rw [finSave_eq]
   refine wp_arg (s₀ := s₀) rfl (hp.arg_in (by decide)) rfl fun s₁ u₁ => ?_
@@ -1327,19 +1368,19 @@ def hMem (s₀ : State) : Mem :=
 theorem hMem_out (s₀ : State) : Frame [hoR s₀] (savedMem s₀ (hSc s₀)) (hMem s₀) :=
   writeBytes_frame _ _ _ (R := hoR s₀) (by rw [Proof.Cmac.bytesAt_length]; exact Region.contains_self _ _)
 
-theorem hMem_frame {s₀ : State} (hp : HPre s₀) : Frame (HBig s₀) s₀.mem (hMem s₀) :=
+theorem hMem_frame {s₀ : State} (hp : HPre b s₀) : Frame (HBig s₀ b) s₀.mem (hMem s₀) :=
   hp.savedMem_big.trans ((hMem_out s₀).sub fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr; exact ⟨hoR s₀, by simp, fun _ h => h⟩)
 
 /-- What the code before `finalize` leaves. -/
-structure HMid (s₀ s : State) : Prop where
-  args : FArgs s (hSt s₀) (hO s₀) (hSt s₀ + BitVec.ofNat 32 408) (hSc s₀) (hH s₀)
+structure HMid (b : Nat) (s₀ s : State) : Prop where
+  args : FArgsB b s (hSt s₀) (hO s₀) (hSt s₀ + BitVec.ofNat 32 408) (hSc s₀) (hH s₀)
   esp : s.gpr .esp = hE s₀
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
   mem : s.mem = hMem s₀
 
-theorem finPre_wp {s₀ : State} (hp : HPre s₀) : WP isa finPre s₀ (HMid s₀) := by
+theorem finPre_wp {s₀ : State} (hp : HPre b s₀) : WP isa finPre s₀ (HMid b s₀) := by
   have fS : (arg s₀ 4).toNat + 688 ≤ 2 ^ 32 := hp.fS
   have fSt : (arg s₀ 0).toNat + 416 ≤ 2 ^ 32 := hp.fSt
   have fO : (arg s₀ 3).toNat + 8 ≤ 2 ^ 32 := hp.fO
@@ -1443,10 +1484,10 @@ theorem finPre_wp {s₀ : State} (hp : HPre s₀) : WP isa finPre s₀ (HMid s�
 /-- `finish` over any code `f` that does what a run of `finalize` in its
 frame does (`fin_wp`). -/
 theorem finishWith_wp {f : Prog isa}
-    (hf : ∀ {s : State} {K St P S : BitVec 32} {L : Nat}, FArgs s K St P S L → WP isa f s (FPost s K St P S L))
-    {s₀ : State} (h0 : finishX86.pre s₀) :
-    WP isa (finishWith f) s₀ fun s' => abiPreserved s₀ s' ∧ finishX86.post s₀ s' := by
-  obtain hp := HPre.of h0
+    (hf : ∀ {s : State} {K St P S : BitVec 32} {L : Nat}, FArgsB b s K St P S L → WP isa f s (FPostB b s K St P S L))
+    {s₀ : State} (h0 : (finishX86B b).pre s₀) (hb : 24 ≤ b := by decide) :
+    WP isa (finishWith f) s₀ fun s' => abiPreserved s₀ s' ∧ (finishX86B b).post s₀ s' := by
+  obtain hp := HPre.ofB hb h0
   have fS : (arg s₀ 4).toNat + 688 ≤ 2 ^ 32 := hp.fS
   have fSt : (arg s₀ 0).toNat + 416 ≤ 2 ^ 32 := hp.fSt
   have fSt₂ : (hSt s₀).toNat + 416 ≤ 2 ^ 32 := hp.fSt
@@ -1455,9 +1496,9 @@ theorem finishWith_wp {f : Prog isa}
   unfold finishWith
   refine WP.seq (WP.mono (finPre_wp hp) fun s₁ h₁ => ?_)
   refine WP.seq (WP.mono (hf h₁.args) fun s₂ h₂ => ?_)
-  obtain f₂ : Frame [hoR s₀, ⟨(hSc s₀).setWidth 64, 640⟩, below (hE s₀) 24] s₁.mem s₂.mem := by
+  obtain f₂ : Frame [hoR s₀, ⟨(hSc s₀).setWidth 64, 640⟩, below (hE s₀) b] s₁.mem s₂.mem := by
     have := h₂.frame; rw [h₁.esp] at this; exact this
-  obtain F₂ : Frame (HBig s₀) s₀.mem s₂.mem := (h₁.mem ▸ hMem_frame hp).trans (f₂.sub fun r hr => by
+  obtain F₂ : Frame (HBig s₀ b) s₀.mem s₂.mem := (h₁.mem ▸ hMem_frame hp).trans (f₂.sub fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl
     · exact ⟨hoR s₀, by simp, fun _ h => h⟩
@@ -1534,16 +1575,16 @@ theorem finishWith_wp {f : Prog isa}
 
 /-! ## Constant time -/
 
-theorem finish_wp {s₀ : State} (h0 : finishX86.pre s₀) :
-    WP isa finish s₀ fun s' => abiPreserved s₀ s' ∧ finishX86.post s₀ s' := finishWith_wp fin_wp h0
+theorem finish_wp {s₀ : State} (h0 : (finishX86B 40).pre s₀) :
+    WP isa finish s₀ fun s' => abiPreserved s₀ s' ∧ (finishX86B 40).post s₀ s' := finishWith_wp fin_wp h0
 
 /-- What `finalize` leaves. -/
-structure HAft (s₀ s : State) : Prop where
+structure HAft (b : Nat) (s₀ s : State) : Prop where
   esp : s.gpr .esp = hE s₀
   wr : s.wr = s₀.wr
-  frame : Frame (HBig s₀) s₀.mem s.mem
+  frame : Frame (HBig s₀ b) s₀.mem s.mem
 
-theorem fin_after {s₀ s : State} (hp : HPre s₀) (h : HMid s₀ s) : WP isa finFrame s (HAft s₀) :=
+theorem fin_after {s₀ s : State} (hp : HPre 40 s₀) (h : HMid 40 s₀ s) : WP isa finFrame s (HAft 40 s₀) :=
   WP.mono (fin_wp h.args) fun s' h' => by
     have fr := h'.frame
     rw [h.esp] at fr
@@ -1555,11 +1596,11 @@ theorem fin_after {s₀ s : State} (hp : HPre s₀) (h : HMid s₀ s) : WP isa f
     · exact ⟨hscR s₀, by simp, Region.sub_prefix (by decide)⟩
     · exact ⟨_, by simp, fun _ h => h⟩
 
-theorem finish_rel {s₀ s₀' : State} (h0 : finishX86.pre s₀) (h0' : finishX86.pre s₀')
-    (hq : finishX86.pub s₀ s₀') :
+theorem finish_rel {s₀ s₀' : State} (h0 : (finishX86B 40).pre s₀) (h0' : (finishX86B 40).pre s₀')
+    (hq : (finishX86B 40).pub s₀ s₀') :
     RelCT isa (fun a b => a = s₀ ∧ b = s₀') finish fun _ _ => True := by
-  obtain hp := HPre.of h0
-  obtain hp' := HPre.of h0'
+  obtain hp := HPre.ofB (by decide) h0
+  obtain hp' := HPre.ofB (by decide) h0'
   obtain ⟨qE, qa⟩ := hq
   obtain e0 : hSt s₀ = hSt s₀' := qa 0 (by decide)
   obtain eH : hH s₀ = hH s₀' := by rw [hH, hH, countX86, countX86, qa 1 (by decide), qa 2 (by decide)]
@@ -1569,19 +1610,19 @@ theorem finish_rel {s₀ s₀' : State} (h0 : finishX86.pre s₀) (h0' : finishX
     fun h₁ h₂ => Pt.agree qE qa hp.argsOut hp'.argsOut h₁ h₂ fun r hr => by simp at hr
   obtain a := ((RelCT.taint (A := taint) (P := fun a b => a = s₀ ∧ b = s₀') (argTaint [] (4 + 4 * 5))
     (fun a b h => by obtain ⟨rfl, rfl⟩ := h; exact ag (Pt.refl _ _) (Pt.refl _ _))
-    (c := finPre) (by taint_decide)).wp (F₁ := HMid s₀) (F₂ := HMid s₀')
+    (c := finPre) (by taint_decide)).wp (F₁ := HMid 40 s₀) (F₂ := HMid 40 s₀')
     fun a b h => by obtain ⟨rfl, rfl⟩ := h; exact ⟨finPre_wp hp, finPre_wp hp'⟩).mono (fun _ _ h => h)
     fun _ _ h => h.2
-  obtain c := ((fin_rel (E := hE s₀) (Q := fun a b => HMid s₀ a ∧ HMid s₀' b) fun a b h =>
+  obtain c := ((fin_rel (E := hE s₀) (Q := fun a b => HMid 40 s₀ a ∧ HMid 40 s₀' b) fun a b h =>
       ⟨h.1.args, by rw [e0, eH, e3, e4]; exact h.2.args, h.1.esp, by rw [h.2.esp]; exact qE.symm⟩).wp
-      (F₁ := HAft s₀) (F₂ := HAft s₀') fun _ _ h => ⟨fin_after hp h.1, fin_after hp' h.2⟩).mono
+      (F₁ := HAft 40 s₀) (F₂ := HAft 40 s₀') fun _ _ h => ⟨fin_after hp h.1, fin_after hp' h.2⟩).mono
       (fun _ _ h => h) fun _ _ h => h.2
-  obtain b := RelCT.taint (A := taint) (P := fun a b => HAft s₀ a ∧ HAft s₀' b) (argTaint [] (4 + 4 * 5))
+  obtain b := RelCT.taint (A := taint) (P := fun a b => HAft 40 s₀ a ∧ HAft 40 s₀' b) (argTaint [] (4 + 4 * 5))
     (fun _ _ h => ag ⟨h.1.esp, h.1.wr, fun _ hi => hp.keep h.1.frame hi⟩
       ⟨h.2.esp, h.2.wr, fun _ hi => hp'.keep h.2.frame hi⟩) (c := .block (restore 4)) (by taint_decide)
   exact a.seq (c.seq b)
 
-theorem finish_ct : ConstantTime isa finishX86.pre finishX86.pub finish :=
+theorem finish_ct : ConstantTime isa (finishX86B 40).pre (finishX86B 40).pub finish :=
   fun _ _ _ _ _ _ h₁ h₂ hq e₁ e₂ => (finish_rel h₁ h₂ hq _ _ _ _ _ _ ⟨rfl, rfl⟩ e₁ e₂).1
 
 end VG.Proof.CmacTripleDes.Stream.X86
@@ -1628,7 +1669,7 @@ abbrev iscR : Region := ⟨(iSc s₀).setWidth 64, 640⟩
 abbrev iaR : Region := ⟨argAddr s₀ 0, 16⟩
 
 /-- Where the function writes: the state, the scratch buffer and the stack. -/
-abbrev IBig : List Region := [istR s₀, iscR s₀, below (iE s₀) 20]
+abbrev IBig : List Region := [istR s₀, iscR s₀, below (iE s₀) 36]
 
 /-- The memory with `ebx` kept in the chaining value's place. -/
 def iMem : Mem := s₀.mem.writeW ((iSt s₀).setWidth 64 + BitVec.ofNat 64 400) (s₀.gpr .ebx)
@@ -1646,13 +1687,13 @@ structure IPre (s₀ : State) : Prop where
   a_s : (iaR s₀).Disjoint (iscR s₀)
   ret_st : (⟨(iE s₀).setWidth 64, 4⟩ : Region).Disjoint (istR s₀)
   ret_s : (⟨(iE s₀).setWidth 64, 4⟩ : Region).Disjoint (iscR s₀)
-  b_st' : (⟨(iE s₀).setWidth 64 - BitVec.ofNat 64 20, 20⟩ : Region).Disjoint (istR s₀)
-  b_k' : (⟨(iE s₀).setWidth 64 - BitVec.ofNat 64 20, 20⟩ : Region).Disjoint (ikR s₀)
-  b_s' : (⟨(iE s₀).setWidth 64 - BitVec.ofNat 64 20, 20⟩ : Region).Disjoint (iscR s₀)
+  b_st' : (⟨(iE s₀).setWidth 64 - BitVec.ofNat 64 36, 36⟩ : Region).Disjoint (istR s₀)
+  b_k' : (⟨(iE s₀).setWidth 64 - BitVec.ofNat 64 36, 36⟩ : Region).Disjoint (ikR s₀)
+  b_s' : (⟨(iE s₀).setWidth 64 - BitVec.ofNat 64 36, 36⟩ : Region).Disjoint (iscR s₀)
   fSt : (iSt s₀).toNat + 416 ≤ 2 ^ 32
   fK : (iKp s₀).toNat + iKL s₀ ≤ 2 ^ 32
   fS : (iSc s₀).toNat + 640 ≤ 2 ^ 32
-  esp20 : 20 ≤ (iE s₀).toNat
+  esp20 : 36 ≤ (iE s₀).toNat
   espfit : (iE s₀).toNat + 20 ≤ 2 ^ 32
   klen : Spec.TripleDes.validKey (iKL s₀)
 
@@ -1664,9 +1705,9 @@ namespace IPre
 variable {s₀ : State} (hp : IPre s₀)
 include hp
 
-theorem b_st : (below (iE s₀) 20).Disjoint (istR s₀) := by rw [below_eq hp.esp20]; exact hp.b_st'
-theorem b_k : (below (iE s₀) 20).Disjoint (ikR s₀) := by rw [below_eq hp.esp20]; exact hp.b_k'
-theorem b_s : (below (iE s₀) 20).Disjoint (iscR s₀) := by rw [below_eq hp.esp20]; exact hp.b_s'
+theorem b_st : (below (iE s₀) 36).Disjoint (istR s₀) := by rw [below_eq hp.esp20]; exact hp.b_st'
+theorem b_k : (below (iE s₀) 36).Disjoint (ikR s₀) := by rw [below_eq hp.esp20]; exact hp.b_k'
+theorem b_s : (below (iE s₀) 36).Disjoint (iscR s₀) := by rw [below_eq hp.esp20]; exact hp.b_s'
 
 theorem fit : (s₀.gpr .esp).toNat + 4 + 4 * 4 ≤ 2 ^ 32 := by have := hp.espfit; omega
 
@@ -1794,7 +1835,7 @@ theorem IMid₁.after {s₀ s s' : State} (hp : IPre s₀) (h : IMid₁ s₀ s)
     rcases hr with rfl | rfl | rfl
     · exact ⟨istR s₀, by simp, Region.sub_prefix (by decide)⟩
     · exact ⟨iscR s₀, by simp, fun _ h => h⟩
-    · exact ⟨below (iE s₀) 20, by simp, fun _ h => h⟩
+    · exact ⟨below (iE s₀) 36, by simp, fun _ h => h⟩
   · obtain ⟨h1, h3, h4⟩ := calleeSaved_ne r hr
     rw [h'.saved r hr]; exact h.keep r h1 hb h3 h4
   · have sub : Region.Sub ⟨(iSt s₀).setWidth 64 + BitVec.ofNat 64 400, 4⟩ (istR s₀) :=
@@ -1954,9 +1995,10 @@ end
 Correctness, constant time and satisfiability under this target's contracts
 (`Contract.lean`), and the shared contracts with the working space as an
 argument (`Proof/CmacTripleDes/StreamScratch.lean`, `StreamScratchW.lean`),
-which imply them: with 20 bytes of stack for `stream_init` and 24 for
+which imply them: with 36 bytes of stack for `stream_init` and 40 for
 `absorb` and `finish` (the arguments of the code they run inline, which they
-push, and a word in the return address's place).
+push, and a word in the return address's place, and the 16 bytes of the
+block function's call in that code).
 
 Two runs of `absorb` from states that agree on the public arguments are
 related piece by piece (`RelCT`): the taint analysis covers the code between
@@ -1972,11 +2014,11 @@ namespace VG.Proof.CmacTripleDes.Stream.X86
 
 open VG VG.X86 VG.Impl.CmacTripleDes.Stream.X86
 
-theorem absorb_rel {s₀ s₀' : State} (h0 : absorbX86.pre s₀) (h0' : absorbX86.pre s₀')
-    (hq : absorbX86.pub s₀ s₀') :
+theorem absorb_rel {s₀ s₀' : State} (h0 : (absorbX86B 40).pre s₀) (h0' : (absorbX86B 40).pre s₀')
+    (hq : (absorbX86B 40).pub s₀ s₀') :
     RelCT isa (fun a b => a = s₀ ∧ b = s₀') absorb fun _ _ => True := by
-  have hp := APre.of h0
-  have hp' := APre.of h0'
+  have hp := APre.ofB (by decide) h0
+  have hp' := APre.ofB (by decide) h0'
   obtain ⟨qE, qa⟩ := hq
   have eSt : aSt s₀ = aSt s₀' := qa 0 (by decide)
   have eC : aC s₀ = aC s₀' := by rw [aC, aC, countX86, countX86, qa 1 (by decide), qa 2 (by decide)]
@@ -1987,50 +2029,50 @@ theorem absorb_rel {s₀ s₀' : State} (h0 : absorbX86.pre s₀) (h0' : absorbX
   have ag : ∀ {rs : List Reg} {a b : State}, Pt 6 s₀ a → Pt 6 s₀' b → (∀ r ∈ rs, a.gpr r = b.gpr r) →
       VG.X86.Taint.Agree (argTaint rs (4 + 4 * 6)) a b :=
     fun h₁ h₂ hr => Pt.agree qE qa hp.argsOut hp'.argsOut h₁ h₂ hr
-  have bp : ∀ {v v' : Nat} {a b : State}, v = v' → AAft s₀ v a → AAft s₀' v' b → ∀ r ∈ [Reg.ebp], a.gpr r = b.gpr r :=
+  have bp : ∀ {v v' : Nat} {a b : State}, v = v' → AAft 40 s₀ v a → AAft 40 s₀' v' b → ∀ r ∈ [Reg.ebp], a.gpr r = b.gpr r :=
     fun e h₁ h₂ r hr => by
       simp only [List.mem_singleton] at hr; subst hr; rw [h₁.ebp, h₂.ebp, e]
   have a := ((RelCT.taint (A := taint) (P := fun a b => a = s₀ ∧ b = s₀') (argTaint [] (4 + 4 * 6))
     (fun a b h => by
       obtain ⟨rfl, rfl⟩ := h; exact ag (Pt.refl _ _) (Pt.refl _ _) fun r hr => by simp at hr)
-    (c := absorbPre) (by taint_decide)).wp (F₁ := AMid₁ s₀) (F₂ := AMid₁ s₀')
+    (c := absorbPre) (by taint_decide)).wp (F₁ := AMid₁ 40 s₀) (F₂ := AMid₁ 40 s₀')
     fun a b h => by obtain ⟨rfl, rfl⟩ := h; exact ⟨absorbPre_wp hp, absorbPre_wp hp'⟩).mono (fun _ _ h => h)
     fun _ _ h => h.2
-  have c₁ := ((upd_rel (E := aE s₀) (P := fun a b => AMid₁ s₀ a ∧ AMid₁ s₀' b) fun a b h =>
+  have c₁ := ((upd_rel (E := aE s₀) (P := fun a b => AMid₁ 40 s₀ a ∧ AMid₁ 40 s₀' b) fun a b h =>
       ⟨h.1.args, by rw [eSt, eS, eC, eL]; exact h.2.args, h.1.ctx.esp,
         by rw [h.2.ctx.esp]; exact qE.symm⟩).wp
-      (F₁ := AAft s₀ (fOf (aC s₀) (aL s₀))) (F₂ := AAft s₀' (fOf (aC s₀') (aL s₀')))
+      (F₁ := AAft 40 s₀ (fOf (aC s₀) (aL s₀))) (F₂ := AAft 40 s₀' (fOf (aC s₀') (aL s₀')))
       fun _ _ h => ⟨upd1_after hp h.1, upd1_after hp' h.2⟩).mono (fun _ _ h => h) fun _ _ h => h.2
-  have m := ((RelCT.taint (A := taint) (P := fun a b => AAft s₀ (fOf (aC s₀) (aL s₀)) a ∧
-      AAft s₀' (fOf (aC s₀') (aL s₀')) b) (argTaint [.ebp] (4 + 4 * 6))
+  have m := ((RelCT.taint (A := taint) (P := fun a b => AAft 40 s₀ (fOf (aC s₀) (aL s₀)) a ∧
+      AAft 40 s₀' (fOf (aC s₀') (aL s₀')) b) (argTaint [.ebp] (4 + 4 * 6))
     (fun _ _ h => ag h.1.ctx.pt h.2.ctx.pt (bp (by rw [eC, eL]) h.1 h.2))
-    (c := chain2) (by taint_decide)).wp (F₁ := AMid₂ s₀) (F₂ := AMid₂ s₀')
+    (c := chain2) (by taint_decide)).wp (F₁ := AMid₂ 40 s₀) (F₂ := AMid₂ 40 s₀')
     fun _ _ h => ⟨WP.mono (chain2_mid hp h.1) fun _ h => h.1, WP.mono (chain2_mid hp' h.2) fun _ h => h.1⟩).mono
     (fun _ _ h => h) fun _ _ h => h.2
-  have c₂ := ((upd_rel (E := aE s₀) (P := fun a b => AMid₂ s₀ a ∧ AMid₂ s₀' b) fun a b h =>
+  have c₂ := ((upd_rel (E := aE s₀) (P := fun a b => AMid₂ 40 s₀ a ∧ AMid₂ 40 s₀' b) fun a b h =>
       ⟨h.1.args, by rw [eSt, eS, eC, eL, e2]; exact h.2.args, h.1.aft.ctx.esp,
         by rw [h.2.aft.ctx.esp]; exact qE.symm⟩).wp
-      (F₁ := AAft s₀ (fOf (aC s₀) (aL s₀) + 8 * nbOf (aC s₀) (aL s₀)))
-      (F₂ := AAft s₀' (fOf (aC s₀') (aL s₀') + 8 * nbOf (aC s₀') (aL s₀')))
+      (F₁ := AAft 40 s₀ (fOf (aC s₀) (aL s₀) + 8 * nbOf (aC s₀) (aL s₀)))
+      (F₂ := AAft 40 s₀' (fOf (aC s₀') (aL s₀') + 8 * nbOf (aC s₀') (aL s₀')))
       fun _ _ h => ⟨upd2_after hp h.1, upd2_after hp' h.2⟩).mono (fun _ _ h => h) fun _ _ h => h.2
-  have p := RelCT.taint (A := taint) (P := fun a b => AAft s₀ (fOf (aC s₀) (aL s₀) + 8 * nbOf (aC s₀) (aL s₀)) a ∧
-      AAft s₀' (fOf (aC s₀') (aL s₀') + 8 * nbOf (aC s₀') (aL s₀')) b) (argTaint [.ebp] (4 + 4 * 6))
+  have p := RelCT.taint (A := taint) (P := fun a b => AAft 40 s₀ (fOf (aC s₀) (aL s₀) + 8 * nbOf (aC s₀) (aL s₀)) a ∧
+      AAft 40 s₀' (fOf (aC s₀') (aL s₀') + 8 * nbOf (aC s₀') (aL s₀')) b) (argTaint [.ebp] (4 + 4 * 6))
     (fun _ _ h => ag h.1.ctx.pt h.2.ctx.pt (bp (by rw [eC, eL]) h.1 h.2)) (c := absorbPost) (by taint_decide)
   exact a.seq (c₁.seq (m.seq (c₂.seq p)))
 
-theorem absorb_ct : ConstantTime isa absorbX86.pre absorbX86.pub absorb :=
+theorem absorb_ct : ConstantTime isa (absorbX86B 40).pre (absorbX86B 40).pub absorb :=
   fun _ _ _ _ _ _ h₁ h₂ hq e₁ e₂ => (absorb_rel h₁ h₂ hq _ _ _ _ _ _ ⟨rfl, rfl⟩ e₁ e₂).1
 
 /-! ## `Verified` -/
 
-theorem init_verified : Verified X86.target streamInit (streamInitScratchContract X86.abi 20) :=
+theorem init_verified : Verified X86.target streamInit (streamInitScratchContract X86.abi 36) :=
   Verified.of_correct (fun _ hs => init_wp hs) init_ct init_implies
 
-theorem absorb_verified : Verified X86.target absorb (absorbScratchContract X86.abi 24) :=
-  Verified.of_correct (fun _ hs => absorb_wp hs) absorb_ct absorb_implies
+theorem absorb_verified : Verified X86.target absorb (absorbScratchContract X86.abi 40) :=
+  Verified.of_correct (fun _ hs => absorb_wp hs) absorb_ct absorb_implies40
 
-theorem finish_verified : Verified X86.target finish (finishScratchContract86 X86.abi 24) :=
-  Verified.of_correct (fun _ hs => finish_wp hs) finish_ct finish_implies
+theorem finish_verified : Verified X86.target finish (finishScratchContract86 X86.abi 40) :=
+  Verified.of_correct (fun _ hs => finish_wp hs) finish_ct finish_implies40
 
 end VG.Proof.CmacTripleDes.Stream.X86
 
@@ -2062,7 +2104,7 @@ without the working space: the state at `0x1000` and a 16-byte key at
 def initFrameSat : State :=
   { initSat with rd := [⟨0x3000, 16⟩, ⟨0x8004, 12⟩], wr := [⟨0x1000, 416⟩] }
 
-theorem initFrameSat_pre : ∃ s, (Spec.Cmac.tdesStreamInitContract X86.abi 680).pre s := by
+theorem initFrameSat_pre : ∃ s, (Spec.Cmac.tdesStreamInitContract X86.abi 696).pre s := by
   implies_sat [Spec.Cmac.tdesStreamInitContract, Spec.Cmac.tdesStreamInitSig, Spec.Cmac.tdesStreamInitPre,
     Spec.Cmac.tdesStreamInitPost, X86.abi, X86.argSlots, X86.argVal, X86.argBytes]
     [initFrameSat, initSat, X86.arg, X86.argAddr, Mem.readW, Mem.read] using initFrameSat
@@ -2072,7 +2114,7 @@ the working space: as `absorbSat`. -/
 def absorbFrameSat : State :=
   { absorbSat with rd := [⟨0x3000, 0⟩, ⟨0x8004, 20⟩], wr := [⟨0x1000, 416⟩] }
 
-theorem absorbFrameSat_pre : ∃ s, (Spec.Cmac.tdesAbsorbContract X86.abi 740).pre s := by
+theorem absorbFrameSat_pre : ∃ s, (Spec.Cmac.tdesAbsorbContract X86.abi 756).pre s := by
   implies_sat [Spec.Cmac.tdesAbsorbContract, Spec.Cmac.tdesAbsorbSig, Spec.Cmac.tdesAbsorbPost,
     X86.abi, X86.argSlots, X86.argVal, X86.argBytes]
     [absorbFrameSat, absorbSat, X86.arg, X86.argAddr, Mem.readW, Mem.read] using absorbFrameSat
@@ -2082,30 +2124,30 @@ the working space: as `finishSat`. -/
 def finishFrameSat : State :=
   { finishSat with rd := [⟨0x8004, 16⟩], wr := [⟨0x1000, 416⟩, ⟨0x2000, 8⟩] }
 
-theorem finishFrameSat_pre : ∃ s, (Spec.Cmac.tdesFinishContract X86.abi 736).pre s := by
+theorem finishFrameSat_pre : ∃ s, (Spec.Cmac.tdesFinishContract X86.abi 752).pre s := by
   implies_sat [Spec.Cmac.tdesFinishContract, Spec.Cmac.tdesFinishSig, Spec.Cmac.tdesFinishPost,
     X86.abi, X86.argSlots, X86.argVal, X86.argBytes]
     [finishFrameSat, finishSat, X86.arg, X86.argAddr, Mem.readW, Mem.read] using finishFrameSat
 
 theorem init_framed : Verified X86.target (Impl.StackScratch.X86.withStackScratch 660 3 streamInit)
-    (Spec.Cmac.tdesStreamInitContract X86.abi 680) :=
+    (Spec.Cmac.tdesStreamInitContract X86.abi 696) :=
   X86.Verified.stackScratch (sig := Spec.Cmac.tdesStreamInitSig) (nm := "scratch") (e := .u64) (n := 80)
     (pre := Spec.Cmac.tdesStreamInitPre X86.abi.ptrBits) (post := Spec.Cmac.tdesStreamInitPost X86.abi.ptrBits)
-    (wa := false) (stack := 20) (bytes := 660) init_verified (by decide) (by lit_decide) (by lit_decide)
+    (wa := false) (stack := 36) (bytes := 660) init_verified (by decide) (by lit_decide) (by lit_decide)
     (streamInitPre_local _) (streamInitPost_local _) (fun vs m m₁ m₂ r hl _ => streamInitPostOut_local _ vs m m₁ m₂ r hl) initFrameSat_pre
 
 theorem absorb_framed : Verified X86.target (Impl.StackScratch.X86.withStackScratch 716 5 absorb)
-    (Spec.Cmac.tdesAbsorbContract X86.abi 740) :=
+    (Spec.Cmac.tdesAbsorbContract X86.abi 756) :=
   X86.Verified.stackScratch (sig := Spec.Cmac.tdesAbsorbSig) (nm := "scratch") (e := .u64) (n := 86)
     (post := Spec.Cmac.tdesAbsorbPost X86.abi.ptrBits)
-    (wa := false) (stack := 24) (bytes := 716) absorb_verified (by decide) (by lit_decide) (by lit_decide)
+    (wa := false) (stack := 40) (bytes := 716) absorb_verified (by decide) (by lit_decide) (by lit_decide)
     (fun _ _ _ _ _ _ => by rw [Curry.apply_const]; trivial) (absorbPost_local _) (fun vs m m₁ m₂ r hl _ => absorbPostOut_local _ vs m m₁ m₂ r hl) absorbFrameSat_pre
 
 theorem finish_framed : Verified X86.target (Impl.StackScratch.X86.withStackScratch 712 4 finish)
-    (Spec.Cmac.tdesFinishContract X86.abi 736) :=
+    (Spec.Cmac.tdesFinishContract X86.abi 752) :=
   X86.Verified.stackScratch (sig := Spec.Cmac.tdesFinishSig) (nm := "scratch") (e := .u64) (n := 86)
     (post := Spec.Cmac.tdesFinishPost X86.abi.ptrBits)
-    (wa := false) (stack := 24) (bytes := 712) finish_verified (by decide) (by lit_decide) (by lit_decide)
+    (wa := false) (stack := 40) (bytes := 712) finish_verified (by decide) (by lit_decide) (by lit_decide)
     (fun _ _ _ _ _ _ => by rw [Curry.apply_const]; trivial) (finishPost_local _) (fun vs m m₁ m₂ r hl _ => finishPostOut_local _ vs m m₁ m₂ r hl) finishFrameSat_pre
 
 end VG.Proof.CmacTripleDes.Stream.X86

@@ -217,14 +217,14 @@ open VG.X86
 
 /-- `Spec.Cmac.tdesStreamInitApi`'s function as emitted. -/
 def init : Prog isa :=
-  Impl.Scrub.X86.scrubAll 0 680 (Impl.StackScratch.X86.withStackScratch 660 3 Impl.CmacTripleDes.Stream.X86.streamInit)
+  Impl.Scrub.X86.scrubAll 0 696 (Impl.StackScratch.X86.withStackScratch 660 3 Impl.CmacTripleDes.Stream.X86.streamInit)
 
 /-- `Spec.Cmac.tdesAbsorbApi`'s function as emitted. -/
 def absorb : Prog isa :=
-  Impl.Scrub.X86.scrubAll 0 740 (Impl.StackScratch.X86.withStackScratch 716 5 Impl.CmacTripleDes.Stream.X86.absorb)
+  Impl.Scrub.X86.scrubAll 0 756 (Impl.StackScratch.X86.withStackScratch 716 5 Impl.CmacTripleDes.Stream.X86.absorb)
 
 /-- `Spec.Cmac.tdesFinishApi`'s function as emitted. -/
 def finish : Prog isa :=
-  Impl.Scrub.X86.scrubAll 0 736 (Impl.StackScratch.X86.withStackScratch 712 4 Impl.CmacTripleDes.Stream.X86.finish)
+  Impl.Scrub.X86.scrubAll 0 752 (Impl.StackScratch.X86.withStackScratch 712 4 Impl.CmacTripleDes.Stream.X86.finish)
 
 end VG.Impl.CmacTripleDes.Stream.X86.Fn

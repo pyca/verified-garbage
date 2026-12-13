@@ -10,7 +10,8 @@ public import VerifiedGarbage.Spec.Cmac
 Untrusted: everything here is checked by Lean. These are the contracts of
 the code the streaming functions run inline
 (`Proof/CmacTripleDes/Stream/X86/Inline.lean`). The arguments are on the stack, from `[esp + 4]` (cdecl);
-the functions call nothing and use no stack.
+the functions call Triple DES's encryption block function, whose call
+takes the 16 bytes of stack below `esp` (`stk16`).
 -/
 
 @[expose] public section
@@ -21,6 +22,10 @@ open VG VG.X86
 
 /-- `CIPH_K` for TDEA with the key schedule at `w`, in `m`. -/
 abbrev ciphAt (m : Mem) (w : Addr) : Spec.Cmac.Cipher := Spec.Cmac.tdesWith (Spec.TripleDes.scheduleAt m w)
+
+/-- The 16 bytes below `esp`, which the call of the block function uses
+(`Proof.Framework.X86.Call`'s `below`). -/
+abbrev stk16 (s : State) : Region := ⟨(s.gpr .esp - BitVec.ofNat 32 16).setWidth 64, 16⟩
 
 /-- `vg_cmac_triple_des_init(key, key_len, out, scratch)`. -/
 def initX86 : Contract isa where
@@ -34,7 +39,8 @@ def initX86 : Contract isa where
       args.Disjoint out ∧ args.Disjoint scr ∧ ret.Disjoint out ∧ ret.Disjoint scr ∧
       (arg s 0).toNat + (arg s 1).toNat ≤ 2 ^ 32 ∧ (arg s 2).toNat + 400 ≤ 2 ^ 32 ∧
       (arg s 3).toNat + 640 ≤ 2 ^ 32 ∧ (s.gpr .esp).toNat + 20 ≤ 2 ^ 32 ∧
-      Spec.TripleDes.validKey (arg s 1).toNat
+      Spec.TripleDes.validKey (arg s 1).toNat ∧
+      16 ≤ (s.gpr .esp).toNat ∧ (stk16 s).Disjoint out ∧ (stk16 s).Disjoint scr
   post s s' :=
     let k := Spec.TripleDes.expandKey (Spec.TripleDes.bytesAt s.mem ((arg s 0).setWidth 64) (arg s 1).toNat)
     let ks := Spec.Cmac.subkeys (Spec.Cmac.tdesWith k) 8
@@ -56,7 +62,9 @@ def updateX86 : Contract isa where
       state.Disjoint scr ∧ args.Disjoint state ∧ args.Disjoint scr ∧ ret.Disjoint state ∧ ret.Disjoint scr ∧
       (arg s 0).toNat + 384 ≤ 2 ^ 32 ∧ (arg s 1).toNat + 8 ≤ 2 ^ 32 ∧
       (arg s 2).toNat + 8 * (arg s 3).toNat ≤ 2 ^ 32 ∧ (arg s 4).toNat + 640 ≤ 2 ^ 32 ∧
-      (s.gpr .esp).toNat + 24 ≤ 2 ^ 32
+      (s.gpr .esp).toNat + 24 ≤ 2 ^ 32 ∧
+      16 ≤ (s.gpr .esp).toNat ∧ (stk16 s).Disjoint sched ∧ (stk16 s).Disjoint data ∧ (stk16 s).Disjoint state ∧
+      (stk16 s).Disjoint scr
   post s s' :=
     Spec.Aes.bytesAt s'.mem ((arg s 1).setWidth 64) 8 =
       Spec.Cmac.chain (ciphAt s.mem ((arg s 0).setWidth 64)) (Spec.Aes.bytesAt s.mem ((arg s 1).setWidth 64) 8)
@@ -77,7 +85,8 @@ def finalizeX86 : Contract isa where
       state.Disjoint scr ∧ args.Disjoint state ∧ args.Disjoint scr ∧ ret.Disjoint state ∧ ret.Disjoint scr ∧
       (arg s 0).toNat + 400 ≤ 2 ^ 32 ∧ (arg s 1).toNat + 8 ≤ 2 ^ 32 ∧
       (arg s 2).toNat + (arg s 3).toNat ≤ 2 ^ 32 ∧ (arg s 4).toNat + 640 ≤ 2 ^ 32 ∧
-      (s.gpr .esp).toNat + 24 ≤ 2 ^ 32 ∧ (arg s 3).toNat ≤ 8
+      (s.gpr .esp).toNat + 24 ≤ 2 ^ 32 ∧ (arg s 3).toNat ≤ 8 ∧
+      16 ≤ (s.gpr .esp).toNat ∧ (stk16 s).Disjoint key ∧ (stk16 s).Disjoint state ∧ (stk16 s).Disjoint scr
   post s s' :=
     let ciph := ciphAt s.mem ((arg s 0).setWidth 64)
     let ks := Spec.Cmac.subkeys ciph 8
