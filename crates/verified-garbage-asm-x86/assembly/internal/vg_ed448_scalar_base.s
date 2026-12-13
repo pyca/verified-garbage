@@ -204,35 +204,10 @@ vg_ed448_scalar_base:
 	xor eax, 1
 	add ecx, eax
 	mov ebp, DWORD PTR [edi+4104]
-	mov eax, 0
-	mov DWORD PTR [edi+1088], eax
-	mov DWORD PTR [edi+1092], eax
-	mov DWORD PTR [edi+1096], eax
-	mov DWORD PTR [edi+1100], eax
-	mov DWORD PTR [edi+1104], eax
-	mov DWORD PTR [edi+1108], eax
-	mov DWORD PTR [edi+1112], eax
-	mov DWORD PTR [edi+1116], eax
-	mov DWORD PTR [edi+1120], eax
-	mov DWORD PTR [edi+1124], eax
-	mov DWORD PTR [edi+1128], eax
-	mov DWORD PTR [edi+1132], eax
-	mov DWORD PTR [edi+1136], eax
-	mov DWORD PTR [edi+1140], eax
-	mov DWORD PTR [edi+1216], eax
-	mov DWORD PTR [edi+1220], eax
-	mov DWORD PTR [edi+1224], eax
-	mov DWORD PTR [edi+1228], eax
-	mov DWORD PTR [edi+1232], eax
-	mov DWORD PTR [edi+1236], eax
-	mov DWORD PTR [edi+1240], eax
-	mov DWORD PTR [edi+1244], eax
-	mov DWORD PTR [edi+1248], eax
-	mov DWORD PTR [edi+1252], eax
-	mov DWORD PTR [edi+1256], eax
-	mov DWORD PTR [edi+1260], eax
-	mov DWORD PTR [edi+1264], eax
-	mov DWORD PTR [edi+1268], eax
+	pxor xmm0, xmm0
+	pxor xmm1, xmm1
+	pxor xmm2, xmm2
+	pxor xmm3, xmm3
 	add ecx, 1
 	mov edx, 16
 	add ebp, 840
@@ -243,121 +218,61 @@ vg_ed448_scalar_base:
 	shr eax, 31
 	mov ebx, 0
 	sub ebx, eax
-	mov eax, DWORD PTR [ebp]
-	and eax, ebx
-	or eax, DWORD PTR [edi+1088]
-	mov DWORD PTR [edi+1088], eax
-	mov eax, DWORD PTR [ebp+4]
-	and eax, ebx
-	or eax, DWORD PTR [edi+1092]
-	mov DWORD PTR [edi+1092], eax
-	mov eax, DWORD PTR [ebp+8]
-	and eax, ebx
-	or eax, DWORD PTR [edi+1096]
-	mov DWORD PTR [edi+1096], eax
-	mov eax, DWORD PTR [ebp+12]
-	and eax, ebx
-	or eax, DWORD PTR [edi+1100]
-	mov DWORD PTR [edi+1100], eax
-	mov eax, DWORD PTR [ebp+16]
-	and eax, ebx
-	or eax, DWORD PTR [edi+1104]
-	mov DWORD PTR [edi+1104], eax
-	mov eax, DWORD PTR [ebp+20]
-	and eax, ebx
-	or eax, DWORD PTR [edi+1108]
-	mov DWORD PTR [edi+1108], eax
-	mov eax, DWORD PTR [ebp+24]
-	and eax, ebx
-	or eax, DWORD PTR [edi+1112]
-	mov DWORD PTR [edi+1112], eax
-	mov eax, DWORD PTR [ebp+28]
-	and eax, ebx
-	or eax, DWORD PTR [edi+1116]
-	mov DWORD PTR [edi+1116], eax
-	mov eax, DWORD PTR [ebp+32]
-	and eax, ebx
-	or eax, DWORD PTR [edi+1120]
-	mov DWORD PTR [edi+1120], eax
-	mov eax, DWORD PTR [ebp+36]
-	and eax, ebx
-	or eax, DWORD PTR [edi+1124]
-	mov DWORD PTR [edi+1124], eax
-	mov eax, DWORD PTR [ebp+40]
-	and eax, ebx
-	or eax, DWORD PTR [edi+1128]
-	mov DWORD PTR [edi+1128], eax
-	mov eax, DWORD PTR [ebp+44]
-	and eax, ebx
-	or eax, DWORD PTR [edi+1132]
-	mov DWORD PTR [edi+1132], eax
-	mov eax, DWORD PTR [ebp+48]
-	and eax, ebx
-	or eax, DWORD PTR [edi+1136]
-	mov DWORD PTR [edi+1136], eax
-	mov eax, DWORD PTR [ebp+52]
-	and eax, ebx
-	or eax, DWORD PTR [edi+1140]
-	mov DWORD PTR [edi+1140], eax
-	mov eax, DWORD PTR [ebp+896]
-	and eax, ebx
-	or eax, DWORD PTR [edi+1216]
-	mov DWORD PTR [edi+1216], eax
-	mov eax, DWORD PTR [ebp+900]
-	and eax, ebx
-	or eax, DWORD PTR [edi+1220]
-	mov DWORD PTR [edi+1220], eax
-	mov eax, DWORD PTR [ebp+904]
-	and eax, ebx
-	or eax, DWORD PTR [edi+1224]
-	mov DWORD PTR [edi+1224], eax
-	mov eax, DWORD PTR [ebp+908]
-	and eax, ebx
-	or eax, DWORD PTR [edi+1228]
-	mov DWORD PTR [edi+1228], eax
-	mov eax, DWORD PTR [ebp+912]
-	and eax, ebx
-	or eax, DWORD PTR [edi+1232]
-	mov DWORD PTR [edi+1232], eax
-	mov eax, DWORD PTR [ebp+916]
-	and eax, ebx
-	or eax, DWORD PTR [edi+1236]
-	mov DWORD PTR [edi+1236], eax
-	mov eax, DWORD PTR [ebp+920]
-	and eax, ebx
-	or eax, DWORD PTR [edi+1240]
-	mov DWORD PTR [edi+1240], eax
-	mov eax, DWORD PTR [ebp+924]
-	and eax, ebx
-	or eax, DWORD PTR [edi+1244]
-	mov DWORD PTR [edi+1244], eax
-	mov eax, DWORD PTR [ebp+928]
-	and eax, ebx
-	or eax, DWORD PTR [edi+1248]
-	mov DWORD PTR [edi+1248], eax
-	mov eax, DWORD PTR [ebp+932]
-	and eax, ebx
-	or eax, DWORD PTR [edi+1252]
-	mov DWORD PTR [edi+1252], eax
-	mov eax, DWORD PTR [ebp+936]
-	and eax, ebx
-	or eax, DWORD PTR [edi+1256]
-	mov DWORD PTR [edi+1256], eax
-	mov eax, DWORD PTR [ebp+940]
-	and eax, ebx
-	or eax, DWORD PTR [edi+1260]
-	mov DWORD PTR [edi+1260], eax
-	mov eax, DWORD PTR [ebp+944]
-	and eax, ebx
-	or eax, DWORD PTR [edi+1264]
-	mov DWORD PTR [edi+1264], eax
-	mov eax, DWORD PTR [ebp+948]
-	and eax, ebx
-	or eax, DWORD PTR [edi+1268]
-	mov DWORD PTR [edi+1268], eax
+	movd xmm7, ebx
+	pshufd xmm7, xmm7, 0
+	movdqu xmm4, XMMWORD PTR [ebp]
+	pand xmm4, xmm7
+	por xmm0, xmm4
+	movdqu xmm4, XMMWORD PTR [ebp+16]
+	pand xmm4, xmm7
+	por xmm1, xmm4
+	movdqu xmm4, XMMWORD PTR [ebp+32]
+	pand xmm4, xmm7
+	por xmm2, xmm4
+	movq xmm4, QWORD PTR [ebp+48]
+	pand xmm4, xmm7
+	por xmm3, xmm4
 	sub ebp, 56
 	sub edx, 1
 	jne 23b
+	movdqu XMMWORD PTR [edi+1088], xmm0
+	movdqu XMMWORD PTR [edi+1104], xmm1
+	movdqu XMMWORD PTR [edi+1120], xmm2
+	movq QWORD PTR [edi+1136], xmm3
+	pxor xmm0, xmm0
+	pxor xmm1, xmm1
+	pxor xmm2, xmm2
+	pxor xmm3, xmm3
+	mov edx, 16
+	add ebp, 896
+24:
+	mov eax, ecx
+	xor eax, edx
+	sub eax, 1
+	shr eax, 31
+	mov ebx, 0
+	sub ebx, eax
+	movd xmm7, ebx
+	pshufd xmm7, xmm7, 0
+	movdqu xmm4, XMMWORD PTR [ebp+896]
+	pand xmm4, xmm7
+	por xmm0, xmm4
+	movdqu xmm4, XMMWORD PTR [ebp+912]
+	pand xmm4, xmm7
+	por xmm1, xmm4
+	movdqu xmm4, XMMWORD PTR [ebp+928]
+	pand xmm4, xmm7
+	por xmm2, xmm4
+	movq xmm4, QWORD PTR [ebp+944]
+	pand xmm4, xmm7
+	por xmm3, xmm4
+	sub ebp, 56
+	sub edx, 1
+	jne 24b
+	movdqu XMMWORD PTR [edi+1216], xmm0
+	movdqu XMMWORD PTR [edi+1232], xmm1
+	movdqu XMMWORD PTR [edi+1248], xmm2
+	movq QWORD PTR [edi+1264], xmm3
 	mov eax, 1600
 	mov ecx, 2752
 	mov edx, 1088
@@ -717,7 +632,7 @@ vg_ed448_scalar_base:
 	mov DWORD PTR [edi+4104], eax
 	sub esi, 1
 	jne 22b
-24:
+25:
 	mov eax, 1600
 	mov ecx, 64
 	mov edx, 192
@@ -872,7 +787,7 @@ vg_ed448_scalar_base:
 	add eax, 3584
 	mov DWORD PTR [edi+4104], eax
 	mov esi, 3
-25:
+26:
 	mov ebp, DWORD PTR [edi+4100]
 	movzx ebx, BYTE PTR [ebp+124]
 	mov ecx, 0
@@ -897,160 +812,75 @@ vg_ed448_scalar_base:
 	xor eax, 1
 	add ecx, eax
 	mov ebp, DWORD PTR [edi+4104]
-	mov eax, 0
-	mov DWORD PTR [edi+1088], eax
-	mov DWORD PTR [edi+1092], eax
-	mov DWORD PTR [edi+1096], eax
-	mov DWORD PTR [edi+1100], eax
-	mov DWORD PTR [edi+1104], eax
-	mov DWORD PTR [edi+1108], eax
-	mov DWORD PTR [edi+1112], eax
-	mov DWORD PTR [edi+1116], eax
-	mov DWORD PTR [edi+1120], eax
-	mov DWORD PTR [edi+1124], eax
-	mov DWORD PTR [edi+1128], eax
-	mov DWORD PTR [edi+1132], eax
-	mov DWORD PTR [edi+1136], eax
-	mov DWORD PTR [edi+1140], eax
-	mov DWORD PTR [edi+1216], eax
-	mov DWORD PTR [edi+1220], eax
-	mov DWORD PTR [edi+1224], eax
-	mov DWORD PTR [edi+1228], eax
-	mov DWORD PTR [edi+1232], eax
-	mov DWORD PTR [edi+1236], eax
-	mov DWORD PTR [edi+1240], eax
-	mov DWORD PTR [edi+1244], eax
-	mov DWORD PTR [edi+1248], eax
-	mov DWORD PTR [edi+1252], eax
-	mov DWORD PTR [edi+1256], eax
-	mov DWORD PTR [edi+1260], eax
-	mov DWORD PTR [edi+1264], eax
-	mov DWORD PTR [edi+1268], eax
+	pxor xmm0, xmm0
+	pxor xmm1, xmm1
+	pxor xmm2, xmm2
+	pxor xmm3, xmm3
 	add ecx, 1
 	mov edx, 16
 	add ebp, 840
-26:
+27:
 	mov eax, ecx
 	xor eax, edx
 	sub eax, 1
 	shr eax, 31
 	mov ebx, 0
 	sub ebx, eax
-	mov eax, DWORD PTR [ebp]
-	and eax, ebx
-	or eax, DWORD PTR [edi+1088]
-	mov DWORD PTR [edi+1088], eax
-	mov eax, DWORD PTR [ebp+4]
-	and eax, ebx
-	or eax, DWORD PTR [edi+1092]
-	mov DWORD PTR [edi+1092], eax
-	mov eax, DWORD PTR [ebp+8]
-	and eax, ebx
-	or eax, DWORD PTR [edi+1096]
-	mov DWORD PTR [edi+1096], eax
-	mov eax, DWORD PTR [ebp+12]
-	and eax, ebx
-	or eax, DWORD PTR [edi+1100]
-	mov DWORD PTR [edi+1100], eax
-	mov eax, DWORD PTR [ebp+16]
-	and eax, ebx
-	or eax, DWORD PTR [edi+1104]
-	mov DWORD PTR [edi+1104], eax
-	mov eax, DWORD PTR [ebp+20]
-	and eax, ebx
-	or eax, DWORD PTR [edi+1108]
-	mov DWORD PTR [edi+1108], eax
-	mov eax, DWORD PTR [ebp+24]
-	and eax, ebx
-	or eax, DWORD PTR [edi+1112]
-	mov DWORD PTR [edi+1112], eax
-	mov eax, DWORD PTR [ebp+28]
-	and eax, ebx
-	or eax, DWORD PTR [edi+1116]
-	mov DWORD PTR [edi+1116], eax
-	mov eax, DWORD PTR [ebp+32]
-	and eax, ebx
-	or eax, DWORD PTR [edi+1120]
-	mov DWORD PTR [edi+1120], eax
-	mov eax, DWORD PTR [ebp+36]
-	and eax, ebx
-	or eax, DWORD PTR [edi+1124]
-	mov DWORD PTR [edi+1124], eax
-	mov eax, DWORD PTR [ebp+40]
-	and eax, ebx
-	or eax, DWORD PTR [edi+1128]
-	mov DWORD PTR [edi+1128], eax
-	mov eax, DWORD PTR [ebp+44]
-	and eax, ebx
-	or eax, DWORD PTR [edi+1132]
-	mov DWORD PTR [edi+1132], eax
-	mov eax, DWORD PTR [ebp+48]
-	and eax, ebx
-	or eax, DWORD PTR [edi+1136]
-	mov DWORD PTR [edi+1136], eax
-	mov eax, DWORD PTR [ebp+52]
-	and eax, ebx
-	or eax, DWORD PTR [edi+1140]
-	mov DWORD PTR [edi+1140], eax
-	mov eax, DWORD PTR [ebp+896]
-	and eax, ebx
-	or eax, DWORD PTR [edi+1216]
-	mov DWORD PTR [edi+1216], eax
-	mov eax, DWORD PTR [ebp+900]
-	and eax, ebx
-	or eax, DWORD PTR [edi+1220]
-	mov DWORD PTR [edi+1220], eax
-	mov eax, DWORD PTR [ebp+904]
-	and eax, ebx
-	or eax, DWORD PTR [edi+1224]
-	mov DWORD PTR [edi+1224], eax
-	mov eax, DWORD PTR [ebp+908]
-	and eax, ebx
-	or eax, DWORD PTR [edi+1228]
-	mov DWORD PTR [edi+1228], eax
-	mov eax, DWORD PTR [ebp+912]
-	and eax, ebx
-	or eax, DWORD PTR [edi+1232]
-	mov DWORD PTR [edi+1232], eax
-	mov eax, DWORD PTR [ebp+916]
-	and eax, ebx
-	or eax, DWORD PTR [edi+1236]
-	mov DWORD PTR [edi+1236], eax
-	mov eax, DWORD PTR [ebp+920]
-	and eax, ebx
-	or eax, DWORD PTR [edi+1240]
-	mov DWORD PTR [edi+1240], eax
-	mov eax, DWORD PTR [ebp+924]
-	and eax, ebx
-	or eax, DWORD PTR [edi+1244]
-	mov DWORD PTR [edi+1244], eax
-	mov eax, DWORD PTR [ebp+928]
-	and eax, ebx
-	or eax, DWORD PTR [edi+1248]
-	mov DWORD PTR [edi+1248], eax
-	mov eax, DWORD PTR [ebp+932]
-	and eax, ebx
-	or eax, DWORD PTR [edi+1252]
-	mov DWORD PTR [edi+1252], eax
-	mov eax, DWORD PTR [ebp+936]
-	and eax, ebx
-	or eax, DWORD PTR [edi+1256]
-	mov DWORD PTR [edi+1256], eax
-	mov eax, DWORD PTR [ebp+940]
-	and eax, ebx
-	or eax, DWORD PTR [edi+1260]
-	mov DWORD PTR [edi+1260], eax
-	mov eax, DWORD PTR [ebp+944]
-	and eax, ebx
-	or eax, DWORD PTR [edi+1264]
-	mov DWORD PTR [edi+1264], eax
-	mov eax, DWORD PTR [ebp+948]
-	and eax, ebx
-	or eax, DWORD PTR [edi+1268]
-	mov DWORD PTR [edi+1268], eax
+	movd xmm7, ebx
+	pshufd xmm7, xmm7, 0
+	movdqu xmm4, XMMWORD PTR [ebp]
+	pand xmm4, xmm7
+	por xmm0, xmm4
+	movdqu xmm4, XMMWORD PTR [ebp+16]
+	pand xmm4, xmm7
+	por xmm1, xmm4
+	movdqu xmm4, XMMWORD PTR [ebp+32]
+	pand xmm4, xmm7
+	por xmm2, xmm4
+	movq xmm4, QWORD PTR [ebp+48]
+	pand xmm4, xmm7
+	por xmm3, xmm4
 	sub ebp, 56
 	sub edx, 1
-	jne 26b
+	jne 27b
+	movdqu XMMWORD PTR [edi+1088], xmm0
+	movdqu XMMWORD PTR [edi+1104], xmm1
+	movdqu XMMWORD PTR [edi+1120], xmm2
+	movq QWORD PTR [edi+1136], xmm3
+	pxor xmm0, xmm0
+	pxor xmm1, xmm1
+	pxor xmm2, xmm2
+	pxor xmm3, xmm3
+	mov edx, 16
+	add ebp, 896
+28:
+	mov eax, ecx
+	xor eax, edx
+	sub eax, 1
+	shr eax, 31
+	mov ebx, 0
+	sub ebx, eax
+	movd xmm7, ebx
+	pshufd xmm7, xmm7, 0
+	movdqu xmm4, XMMWORD PTR [ebp+896]
+	pand xmm4, xmm7
+	por xmm0, xmm4
+	movdqu xmm4, XMMWORD PTR [ebp+912]
+	pand xmm4, xmm7
+	por xmm1, xmm4
+	movdqu xmm4, XMMWORD PTR [ebp+928]
+	pand xmm4, xmm7
+	por xmm2, xmm4
+	movq xmm4, QWORD PTR [ebp+944]
+	pand xmm4, xmm7
+	por xmm3, xmm4
+	sub ebp, 56
+	sub edx, 1
+	jne 28b
+	movdqu XMMWORD PTR [edi+1216], xmm0
+	movdqu XMMWORD PTR [edi+1232], xmm1
+	movdqu XMMWORD PTR [edi+1248], xmm2
+	movq QWORD PTR [edi+1264], xmm3
 	mov eax, 1600
 	mov ecx, 2752
 	mov edx, 1088
@@ -1409,11 +1239,11 @@ vg_ed448_scalar_base:
 	sub eax, 1792
 	mov DWORD PTR [edi+4104], eax
 	sub esi, 1
-	jne 25b
+	jne 26b
 	mov eax, DWORD PTR [edi+4112]
 	sub eax, 1
 	mov DWORD PTR [edi+4112], eax
-	jne 24b
+	jne 25b
 	mov eax, DWORD PTR [edi+320]
 	mov DWORD PTR [edi+1856], eax
 	mov eax, DWORD PTR [edi+324]
@@ -1443,7 +1273,7 @@ vg_ed448_scalar_base:
 	mov eax, DWORD PTR [edi+372]
 	mov DWORD PTR [edi+1908], eax
 	mov esi, 1
-27:
+29:
 	mov eax, 1856
 	mov ecx, 1856
 	push ecx
@@ -1454,7 +1284,7 @@ vg_ed448_scalar_base:
 	pop eax
 	pop eax
 	sub esi, 1
-	jne 27b
+	jne 29b
 	mov eax, 1856
 	mov ecx, 1856
 	mov edx, 320
@@ -1496,7 +1326,7 @@ vg_ed448_scalar_base:
 	mov eax, DWORD PTR [edi+1908]
 	mov DWORD PTR [edi+2036], eax
 	mov esi, 2
-28:
+210:
 	mov eax, 1984
 	mov ecx, 1984
 	push ecx
@@ -1507,7 +1337,7 @@ vg_ed448_scalar_base:
 	pop eax
 	pop eax
 	sub esi, 1
-	jne 28b
+	jne 210b
 	mov eax, 1984
 	mov ecx, 1984
 	mov edx, 1856
@@ -1549,7 +1379,7 @@ vg_ed448_scalar_base:
 	mov eax, DWORD PTR [edi+2036]
 	mov DWORD PTR [edi+2164], eax
 	mov esi, 4
-29:
+211:
 	mov eax, 2112
 	mov ecx, 2112
 	push ecx
@@ -1560,7 +1390,7 @@ vg_ed448_scalar_base:
 	pop eax
 	pop eax
 	sub esi, 1
-	jne 29b
+	jne 211b
 	mov eax, 2112
 	mov ecx, 2112
 	mov edx, 1984
@@ -1602,7 +1432,7 @@ vg_ed448_scalar_base:
 	mov eax, DWORD PTR [edi+2164]
 	mov DWORD PTR [edi+2292], eax
 	mov esi, 8
-210:
+212:
 	mov eax, 2240
 	mov ecx, 2240
 	push ecx
@@ -1613,7 +1443,7 @@ vg_ed448_scalar_base:
 	pop eax
 	pop eax
 	sub esi, 1
-	jne 210b
+	jne 212b
 	mov eax, 2240
 	mov ecx, 2240
 	mov edx, 2112
@@ -1655,7 +1485,7 @@ vg_ed448_scalar_base:
 	mov eax, DWORD PTR [edi+2292]
 	mov DWORD PTR [edi+2420], eax
 	mov esi, 16
-211:
+213:
 	mov eax, 2368
 	mov ecx, 2368
 	push ecx
@@ -1666,7 +1496,7 @@ vg_ed448_scalar_base:
 	pop eax
 	pop eax
 	sub esi, 1
-	jne 211b
+	jne 213b
 	mov eax, 2368
 	mov ecx, 2368
 	mov edx, 2240
@@ -1708,7 +1538,7 @@ vg_ed448_scalar_base:
 	mov eax, DWORD PTR [edi+2420]
 	mov DWORD PTR [edi+2548], eax
 	mov esi, 32
-212:
+214:
 	mov eax, 2496
 	mov ecx, 2496
 	push ecx
@@ -1719,7 +1549,7 @@ vg_ed448_scalar_base:
 	pop eax
 	pop eax
 	sub esi, 1
-	jne 212b
+	jne 214b
 	mov eax, 2496
 	mov ecx, 2496
 	mov edx, 2368
@@ -1761,56 +1591,6 @@ vg_ed448_scalar_base:
 	mov eax, DWORD PTR [edi+2548]
 	mov DWORD PTR [edi+2676], eax
 	mov esi, 64
-213:
-	mov eax, 2624
-	mov ecx, 2624
-	push ecx
-	push eax
-	push edi
-	call {vg_gf448_r32_sqr}
-	pop eax
-	pop eax
-	pop eax
-	sub esi, 1
-	jne 213b
-	mov eax, 2624
-	mov ecx, 2624
-	mov edx, 2496
-	push edx
-	push ecx
-	push eax
-	push edi
-	call {vg_gf448_r32_mul}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov esi, 64
-214:
-	mov eax, 2624
-	mov ecx, 2624
-	push ecx
-	push eax
-	push edi
-	call {vg_gf448_r32_sqr}
-	pop eax
-	pop eax
-	pop eax
-	sub esi, 1
-	jne 214b
-	mov eax, 2624
-	mov ecx, 2624
-	mov edx, 2496
-	push edx
-	push ecx
-	push eax
-	push edi
-	call {vg_gf448_r32_mul}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov esi, 16
 215:
 	mov eax, 2624
 	mov ecx, 2624
@@ -1825,7 +1605,7 @@ vg_ed448_scalar_base:
 	jne 215b
 	mov eax, 2624
 	mov ecx, 2624
-	mov edx, 2240
+	mov edx, 2496
 	push edx
 	push ecx
 	push eax
@@ -1835,7 +1615,7 @@ vg_ed448_scalar_base:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 8
+	mov esi, 64
 216:
 	mov eax, 2624
 	mov ecx, 2624
@@ -1850,7 +1630,7 @@ vg_ed448_scalar_base:
 	jne 216b
 	mov eax, 2624
 	mov ecx, 2624
-	mov edx, 2112
+	mov edx, 2496
 	push edx
 	push ecx
 	push eax
@@ -1860,7 +1640,7 @@ vg_ed448_scalar_base:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 4
+	mov esi, 16
 217:
 	mov eax, 2624
 	mov ecx, 2624
@@ -1875,7 +1655,7 @@ vg_ed448_scalar_base:
 	jne 217b
 	mov eax, 2624
 	mov ecx, 2624
-	mov edx, 1984
+	mov edx, 2240
 	push edx
 	push ecx
 	push eax
@@ -1885,7 +1665,7 @@ vg_ed448_scalar_base:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 2
+	mov esi, 8
 218:
 	mov eax, 2624
 	mov ecx, 2624
@@ -1898,6 +1678,56 @@ vg_ed448_scalar_base:
 	pop eax
 	sub esi, 1
 	jne 218b
+	mov eax, 2624
+	mov ecx, 2624
+	mov edx, 2112
+	push edx
+	push ecx
+	push eax
+	push edi
+	call {vg_gf448_r32_mul}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov esi, 4
+219:
+	mov eax, 2624
+	mov ecx, 2624
+	push ecx
+	push eax
+	push edi
+	call {vg_gf448_r32_sqr}
+	pop eax
+	pop eax
+	pop eax
+	sub esi, 1
+	jne 219b
+	mov eax, 2624
+	mov ecx, 2624
+	mov edx, 1984
+	push edx
+	push ecx
+	push eax
+	push edi
+	call {vg_gf448_r32_mul}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov esi, 2
+220:
+	mov eax, 2624
+	mov ecx, 2624
+	push ecx
+	push eax
+	push edi
+	call {vg_gf448_r32_sqr}
+	pop eax
+	pop eax
+	pop eax
+	sub esi, 1
+	jne 220b
 	mov eax, 2624
 	mov ecx, 2624
 	mov edx, 1856
@@ -1939,7 +1769,7 @@ vg_ed448_scalar_base:
 	mov eax, DWORD PTR [edi+2676]
 	mov DWORD PTR [edi+2804], eax
 	mov esi, 1
-219:
+221:
 	mov eax, 2752
 	mov ecx, 2752
 	push ecx
@@ -1950,7 +1780,7 @@ vg_ed448_scalar_base:
 	pop eax
 	pop eax
 	sub esi, 1
-	jne 219b
+	jne 221b
 	mov eax, 2752
 	mov ecx, 2752
 	mov edx, 320
@@ -1964,7 +1794,7 @@ vg_ed448_scalar_base:
 	pop eax
 	pop eax
 	mov esi, 225
-220:
+222:
 	mov eax, 2752
 	mov ecx, 2752
 	push ecx
@@ -1975,9 +1805,9 @@ vg_ed448_scalar_base:
 	pop eax
 	pop eax
 	sub esi, 1
-	jne 220b
+	jne 222b
 	mov esi, 2
-221:
+223:
 	mov eax, 2624
 	mov ecx, 2624
 	push ecx
@@ -1988,7 +1818,7 @@ vg_ed448_scalar_base:
 	pop eax
 	pop eax
 	sub esi, 1
-	jne 221b
+	jne 223b
 	mov eax, 2624
 	mov ecx, 2624
 	mov edx, 320
