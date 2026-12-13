@@ -460,12 +460,16 @@ def setupTail (hs : Option Nat) (cs : List Instr := c.consts.flatMap fun (i, x) 
   cs ++
   setConst 1 (c.sl FLAG) (2 ^ 64 - 1)
 
-/-- The function of the curve's `setupTail`, for the curves whose field has a
-shared product. -/
+/-- The function of the curve's `setupTail`, for the curves with an inverse
+of their own. -/
 def setupFn : Option String :=
-  match prodField? c.MP' with
-  | none => none
-  | some _ => c.inverse.map fun C => s!"vg_{C.curve}_setup"
+  c.inverse.map fun C => s!"vg_{C.curve}_setup"
+
+/-- `setupFn`, for a setup that shifts the slot `hs` holding a hash: none
+where that shift has code, which the function's other callers do not run. -/
+def setupFor : Option Nat → Option String
+  | none => c.setupFn
+  | some _ => if c.sh = 0 then c.setupFn else none
 
 /-- `setupWith`, its constants as `setupFn` stores them, without a call. -/
 def setupHere (hs : Option Nat) : List Instr := setupHead ++ c.setupTail hs c.constCode
@@ -473,7 +477,7 @@ def setupHere (hs : Option Nat) : List Instr := setupHead ++ c.setupTail hs c.co
 /-- `setupWith`: its constants by a call of `setupFn`, if any, after which the
 saved `x30` is read back. -/
 def setupP (hs : Option Nat) : Prog isa :=
-  match c.setupFn with
+  match c.setupFor hs with
   | none => .block (c.setupWith hs)
   | some f => .seq (.block setupHead) (.seq (.call f (.block (c.setupTail hs c.constCode))) (.block [ld .x30 56]))
 
