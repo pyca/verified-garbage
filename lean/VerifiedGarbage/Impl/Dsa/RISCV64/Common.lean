@@ -27,7 +27,7 @@ in arrays 24–27: `R² mod m` in array 24.
 
 Unlike PPC64LE's, the modulus's top word may be zero: a valid domain's p may
 have fewer significant octets than `p_len`, and q than `q_len`. So `R² mod m`
-(`rr`) is `2^(128 w) mod m` by `Precompute.r2`'s steps or `r2Words`, which
+(`rrC`, `rrS`) is `2^(128 w) mod m` by `Precompute.r2`'s steps or `r2Words`, which
 need the top word set, only if it is, and otherwise by `128 w` doublings of 1
 (`MontMul.lean`'s `doubleMod64`), which need only `m ≥ 2`: p and q are
 public. And an array's word `w` is set
@@ -161,37 +161,21 @@ def rrDbl : Prog isa :=
     (.seq (.block [.li .s0 1, .store .d .s0 .a2 0, .shift .sll .d .a1 .t0 7])
       (.loop (.seq Precompute.doubleMod64 (.block [.addi .a1 .a1 (-1)])) (.nonzero .a1))))
 
-/-- `R² mod m` into array 1, for an odd `m` whose top word is not zero and
-`-m⁻¹ mod 2⁶⁴` in `t1`, by `Precompute.r2`'s steps: doublings to `2^w R mod m`,
-then its six Montgomery squares, counted by `s7`. -/
-def rrSqr : Prog isa :=
-  .seq Precompute.r2HiDbl (.seq (.block [.li .s7 6])
-    (.loop (.seq Precompute.r2Sq (.block [.addi .s7 .s7 (-1)])) (.nonzero .s7)))
-
-/-- `R² mod m` into array 1, for an odd `m` whose top word is not zero and
-`-m⁻¹ mod 2⁶⁴` in `t1`: by `rrSqr` for `w < 4`, else by long division
-(`Precompute.r2Words`). -/
-def rrHi : Prog isa :=
-  .seq (.block [.li .t3 4]) (.ite (.ltu .t0 .t3) rrSqr (.seq Precompute.lz Precompute.r2Words))
-
 /-- `m`'s top word (word `w - 1` of array 0) into `s0`. -/
 def rrTop : List Instr :=
   [.shift .sll .d .t3 .t0 3, .add .t3 .t3 .a7, .addi .t3 .t3 (-8), .load .d .s0 .t3 0]
 
-/-- `R² mod m = 2^(128 w) mod m` into array 1 and array 24, for an odd `m` and
-`-m⁻¹ mod 2⁶⁴` in `t1`: by `rrDbl` if `m`'s top word is zero, else by
-`rrHi`. `m` is public. -/
-def rr : Prog isa :=
-  .seq (.block (base .a2 1)) (.seq (.block (base .a5 2)) (.seq (.block (base .a6 3)) (.seq (.block rrTop)
-    (.seq (.ite (.zero .s0) rrDbl rrHi) (copy 24 1)))))
-
-/-- `rrSqr` with its squares by calls of `vg_bignum_mont_tail`
-(`PublicChecked.r2SqC`), which write `ra`. -/
+/-- `R² mod m` into array 1, for an odd `m` whose top word is not zero and
+`-m⁻¹ mod 2⁶⁴` in `t1`, by `Precompute.r2`'s steps: doublings to `2^w R mod m`,
+then its six Montgomery squares, counted by `s7`, by calls of
+`vg_bignum_mont_tail` (`PublicChecked.r2SqC`), which write `ra`. -/
 def rrSqrC : Prog isa :=
   .seq Precompute.r2HiDbl (.seq (.block [.li .s7 6])
     (.loop (.seq PublicChecked.r2SqC (.block [.addi .s7 .s7 (-1)])) (.nonzero .s7)))
 
-/-- `rrHi` with `rrSqrC`. -/
+/-- `R² mod m` into array 1, for an odd `m` whose top word is not zero and
+`-m⁻¹ mod 2⁶⁴` in `t1`: by `rrSqrC` for `w < 4`, else by long division
+(`Precompute.r2Words`). -/
 def rrHiC : Prog isa :=
   .seq (.block [.li .t3 4]) (.ite (.ltu .t0 .t3) rrSqrC (.seq Precompute.lz Precompute.r2Words))
 
@@ -200,11 +184,25 @@ def copyRa (o a : Nat) : Prog isa :=
   .seq (.block ([.load .d .ra .s6 hSig] ++ base .t3 o ++ base .t4 a ++ [.addi .t5 .t0 2]))
     (countLoop .t5 [.load .d .s0 .t4 0, .store .d .s0 .t3 0, .addi .t3 .t3 8, .addi .t4 .t4 8])
 
-/-- `rr` with `rrHiC`, whose squares are calls, which write `ra`: `ra` is
+/-- `R² mod m = 2^(128 w) mod m` into array 1 and array 24, for an odd `m` and
+`-m⁻¹ mod 2⁶⁴` in `t1`: by `rrDbl` if `m`'s top word is zero, else by
+`rrHiC`, whose squares are calls, which write `ra`. `m` is public. `ra` is
 loaded again from `hSig` before the copy into array 24 (`copyRa`). -/
 def rrC : Prog isa :=
   .seq (.block (base .a2 1)) (.seq (.block (base .a5 2)) (.seq (.block (base .a6 3)) (.seq (.block rrTop)
     (.seq (.ite (.zero .s0) rrDbl rrHiC) (copyRa 24 1)))))
+
+/-- `copy o a`, after `ra := s8`, where `setupPBody` keeps its return address
+while `rrHiC`'s calls write `ra`. -/
+def copyS8 (o a : Nat) : Prog isa :=
+  .seq (.block ([.addi .ra .s8 0] ++ base .t3 o ++ base .t4 a ++ [.addi .t5 .t0 2]))
+    (countLoop .t5 [.load .d .s0 .t4 0, .store .d .s0 .t3 0, .addi .t3 .t3 8, .addi .t4 .t4 8])
+
+/-- `rrC` with `ra` set again from `s8` before the copy into array 24
+(`copyS8`), for `vg_dsa_setup_p`, which keeps its return address there. -/
+def rrS : Prog isa :=
+  .seq (.block (base .a2 1)) (.seq (.block (base .a5 2)) (.seq (.block (base .a6 3)) (.seq (.block rrTop)
+    (.seq (.ite (.zero .s0) rrDbl rrHiC) (copyS8 24 1)))))
 
 /-- `R² mod m = 2^(128 w) mod m` into array 1 and array 24, for any `m`:
 `rrDbl`. -/
@@ -289,13 +287,15 @@ def pModQ : Prog isa :=
       (.seq PublicChecked.one (.seq (eqMask .a0 1 7) (.block unmask)))))
 
 /-- In the P space: p into array 0, `-p⁻¹ mod 2⁶⁴` into `t1`, `R² mod p`
-into arrays 1 and 24 (`rr`). -/
+into arrays 1 and 24 (`rrS`, whose squares are calls), with the return
+address kept in `s8` (free once p is loaded) and back in `ra` at the end. -/
 def setupPBody : Prog isa :=
-  .seq (.block enterP) (.seq (.seq (.block ptrP) (loadArr 0)) (.seq (.block Precompute.minv) rr))
+  .seq (.block enterP) (.seq (.seq (.block ptrP) (loadArr 0))
+    (.seq (.block ([.addi .s8 .ra 0] ++ Precompute.minv)) rrS))
 
 /-- `setupPBody` as the function `vg_dsa_setup_p`, which a call enters with
-`ra` and `t0`–`t6` changed: it sets up `t0` and `t1` itself and does not
-write `ra`; after it `ra` is loaded again from `hSig`. -/
+`ra` and `t0`–`t6` changed: it sets up `t0` and `t1` itself and returns
+with `ra` as it entered; after it `ra` is loaded again from `hSig`. -/
 def setupP : Prog isa :=
   .seq (.call "vg_dsa_setup_p" setupPBody) (.block [.load .d .ra .s6 hSig])
 

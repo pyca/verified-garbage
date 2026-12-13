@@ -12,7 +12,7 @@ PPC64LE (`Impl/Dsa/PPC64LE/Verify.lean`), after `checkKey` (`Common.lean`),
 which branches on the public key only:
 
 * in the Q space, the mask of `0 < r < q` and `0 < s < q` (`below` and
-  `eqMask` with 0), `R² mod q` (`rr`, into arrays 1 and 24), `q − 2`
+  `eqMask` with 0), `R² mod q` (`rrC`, into arrays 1 and 24), `q − 2`
   (`minus2`) to the buffer, `w = s^(q − 2) mod q` (`powWin` over its
   octets), then `u1 = z w mod q` and `u2 = r w mod q` (two Montgomery
   multiplications each, by w and by R²), for the digest's scalar `z` (its

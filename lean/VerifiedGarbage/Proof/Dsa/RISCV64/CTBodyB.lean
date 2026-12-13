@@ -194,7 +194,7 @@ theorem stQ3 {v : VD} {s : State} {c : Prog isa} {Q : State → Prop} (h : SB v 
     fun _ ⟨B', mw⟩ => WP.seq (WP.mono (rrQ_QB B' hq hqo) fun t ⟨⟨I, qb⟩, _⟩ =>
       hc t I (mw.body (qb.body B'.base.ok)))))
 
-/-- Before `minv` and `rr`. -/
+/-- Before `minv` and `rrC`. -/
 theorem pre_B39 {Φ : VD → State → Prop} (hsem : ∀ v u, Φ v u → SB v u) {v : VD} {u : State}
     (h : At Φ FB 39 v u) : RrPre u v.L.Q 1600 v.L.wq v.q ∧ HdrS v.L.S u :=
   at_sem (M := fun v u => RrPre u v.L.Q 1600 v.L.wq v.q ∧ HdrS v.L.S u)

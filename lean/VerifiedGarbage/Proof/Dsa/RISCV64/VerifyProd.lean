@@ -830,14 +830,6 @@ theorem QS.anyRa {s t : State} {L : Lay} {key sig : Addr} {rs : List Reg} (h : Q
   ⟨h.inq.keep k fun r h' => hr r (List.mem_append_left _ h'), h.scr.congr k.2.2,
     h.regs.anyRa k hb fun r h' => hr r (List.mem_append_right _ h')⟩
 
-/-- `Keep` without `ra`, when `ra` ends as it began. -/
-theorem keep_dropRa {rs : List Reg} {s t : State} (k : Keep (.ra :: rs) s t) (h : t.gpr .ra = s.gpr .ra) :
-    Keep rs s t :=
-  ⟨fun r hr => by
-    by_cases e : r = .ra
-    · subst e; exact h
-    · exact k.gpr (by simp only [List.mem_cons, not_or]; exact ⟨e, hr⟩), k.2.1, k.2.2⟩
-
 /-- `ra :=` the signature's address, from the header's `hSig`. -/
 theorem reloadSig_ok {s : State} {L : Lay} {sig : Addr} (hL : L.Ok) (hs : ScrL s L) (h6 : s.gpr .s6 = L.S)
     (hsw : word s.mem L.S hSig = sig) :
