@@ -405,8 +405,7 @@ levels or CA to clear, `r12` among those it zeroes when there are levels,
 `r11` when the wipe loops, and only scratch registers among `gs`. -/
 structure Clear.WF (cl : Clear) (cs : List Nat) : Prop where
   r0 : cs ≠ [] ∨ cl.ca = true → cl.r0 = true
-  r12 : cs ≠ [] → .r12 ∈ cl.gs
-  r11 : wipeLoops cs = true → .r11 ∈ cl.gs
+  r12 : cs ≠ [] → .r12 ∈ cl.gs ∧ (wipeLoops cs = true → .r11 ∈ cl.gs)
   gs : ∀ r ∈ cl.gs, r ∈ scratchRegs
 
 /-- Code keeps what `cl` does not clear: the volatile registers but `r3`, `r3`
@@ -428,8 +427,7 @@ theorem Clear.of_wf (c : Prog isa) (cs : List Nat) : (Clear.of c cs).WF cs where
   r12 h := by
     cases cs with
     | nil => exact absurd rfl h
-    | cons => simp [Clear.of, scratchRegs]
-  r11 h := by simp [Clear.of, scratchRegs, h]
+    | cons => exact ⟨by simp [Clear.of, scratchRegs], fun hl => by simp [Clear.of, scratchRegs, hl]⟩
   gs r h := by simp only [Clear.of, List.mem_filter] at h; exact h.1
 
 theorem Clear.of_keep (c : Prog isa) (cs : List Nat) : (Clear.of c cs).Keeps c := by

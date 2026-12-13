@@ -44,7 +44,7 @@ theorem wf_of_wfB {cl : Clear} {cs : List Nat} (h : wfB cl cs = true) : cl.WF cs
   simp only [wfB, Bool.and_eq_true, Bool.or_eq_true, List.isEmpty_iff, Bool.not_eq_true',
     List.all_eq_true, List.contains_iff_mem] at h
   obtain ⟨⟨⟨h0, h12⟩, h11⟩, hg⟩ := h
-  refine ⟨fun hc => ?_, fun hc => ?_, fun hl => ?_, hg⟩
+  refine ⟨fun hc => ?_, fun hc => ⟨?_, fun hl => ?_⟩, hg⟩
   · rcases h0 with ⟨he, hca⟩ | h0
     · rcases hc with hc | hc
       · exact absurd he hc

@@ -1324,14 +1324,14 @@ theorem tail_run {rb : Nat} {cs : List Nat} {cl : Clear} (hv : ChunksOk cs) (hwf
           · by_cases h12 : r = .r12
             · subst h12
               have hc : cs = [] := by
-                by_contra hc; exact h (hwf.r12 hc)
+                by_contra hc; exact h (hwf.r12 hc).1
               rw [hg _ (.inr hc)]; simp [h0]
             · have h11 : r ≠ .r11 ∨ wipeLoops cs = false := by
                 by_cases h11 : r = .r11
                 · subst h11; right
                   cases hl : wipeLoops cs
                   · rfl
-                  · exact absurd (hwf.r11 hl) h
+                  · exact absurd ((hwf.r12 (by rintro rfl; cases hl)).2 hl) h
                 · exact .inl h11
               rw [hg r (.inl ⟨h12, h11⟩)]; simp [h0]
           · rw [hg .r3 (.inl ⟨by decide, .inl (by decide)⟩)]; simp
