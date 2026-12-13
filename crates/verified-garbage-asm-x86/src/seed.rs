@@ -323,3 +323,7 @@ pub(crate) mod vg_seed_crypt4_aesni;
 #[rustfmt::skip]
 #[path = "internal/vg_seed_g16_sse2.rs"]
 pub(crate) mod vg_seed_g16_sse2;
+
+#[rustfmt::skip]
+#[path = "internal/vg_seed_crypt1_aesni.rs"]
+pub(crate) mod vg_seed_crypt1_aesni;

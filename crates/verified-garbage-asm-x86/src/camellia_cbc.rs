@@ -26,35 +26,303 @@ pub const VG_CAMELLIA_CBC_ENCRYPT_CHAINED_AESNI_FEATURES: verified_garbage_cpu::
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_camellia_cbc_encrypt_chained_aesni(schedule: *const [u8; 272], rounds: usize, iv: *mut [u8; 16], data: *mut [u8; 16], n: usize) {
     core::arch::naked_asm!(
-        r#".base64 "jaQkwP3//4uEJEQCAACJRCQEi4QkSAIAAIlEJAiLhCRMAgAAiUQkDIuEJFACAACJRCQQi4QkVAIAAIlEJBSJ4IPAHIlEJBiLRCQYiZj4AQAAibD8AQAAibgAAgAAiagEAgAAiceLdCQMiwaJhxACAACLRgSJhxQCAACLRgiJhxgCAACLRgyJhxwCAAA="
+        r#"lea esp, [esp-576]
+mov eax, DWORD PTR [esp+580]
+mov DWORD PTR [esp+4], eax
+mov eax, DWORD PTR [esp+584]
+mov DWORD PTR [esp+8], eax
+mov eax, DWORD PTR [esp+588]
+mov DWORD PTR [esp+12], eax
+mov eax, DWORD PTR [esp+592]
+mov DWORD PTR [esp+16], eax
+mov eax, DWORD PTR [esp+596]
+mov DWORD PTR [esp+20], eax
+mov eax, esp
+add eax, 28
+mov DWORD PTR [esp+24], eax
+mov eax, DWORD PTR [esp+24]
+mov DWORD PTR [eax+504], ebx
+mov DWORD PTR [eax+508], esi
+mov DWORD PTR [eax+512], edi
+mov DWORD PTR [eax+516], ebp
+mov edi, eax
+mov esi, DWORD PTR [esp+12]
+mov eax, DWORD PTR [esi]
+mov DWORD PTR [edi+528], eax
+mov eax, DWORD PTR [esi+4]
+mov DWORD PTR [edi+532], eax
+mov eax, DWORD PTR [esi+8]
+mov DWORD PTR [edi+536], eax
+mov eax, DWORD PTR [esi+12]
+mov DWORD PTR [edi+540], eax
 call 2f
 2:
 mov eax, DWORD PTR [esp]
 .byte 0x81, 192
 .long {VG_CAMELLIA_AESNI} - 2b
-.base64 "WYkHicOLRCQEi0wkCMHpA4PBAYn+g8YY8w9vO/MPbwDzD29LEGYPOADBZg9vyGYP289mD3LQBGYP28fzD29TQGYPOADR8w9vWzBmD9vLZg/b2PMPb2NQZg84AOBmD+/U8w9vY2BmDzgA4WYP79TzD29jcGYPOADjZg/v1GYPb/I="
+pop ecx
+mov DWORD PTR [edi], eax
+mov ebx, eax
+mov eax, DWORD PTR [esp+4]
+mov ecx, DWORD PTR [esp+8]
+shr ecx, 3
+add ecx, 1
+mov esi, edi
+add esi, 24
+movdqu xmm7, XMMWORD PTR [ebx]
+movdqu xmm0, XMMWORD PTR [eax]
+movdqu xmm1, XMMWORD PTR [ebx+16]
+pshufb xmm0, xmm1
+movdqa xmm1, xmm0
+pand xmm1, xmm7
+psrld xmm0, 4
+pand xmm0, xmm7
+movdqu xmm2, XMMWORD PTR [ebx+64]
+pshufb xmm2, xmm1
+movdqu xmm3, XMMWORD PTR [ebx+48]
+pand xmm1, xmm3
+pand xmm3, xmm0
+movdqu xmm4, XMMWORD PTR [ebx+80]
+pshufb xmm4, xmm0
+pxor xmm2, xmm4
+movdqu xmm4, XMMWORD PTR [ebx+96]
+pshufb xmm4, xmm1
+pxor xmm2, xmm4
+movdqu xmm4, XMMWORD PTR [ebx+112]
+pshufb xmm4, xmm3
+pxor xmm2, xmm4
+movdqa xmm6, xmm2
 20:
-.base64 "8w9vQBDzD29LEGYPOADBZg9vyGYP289mD3LQBGYP28fzD29TQGYPOADR8w9vWzBmD9vLZg/b2PMPb2NQZg84AOBmD+/U8w9vY2BmDzgA4WYP79TzD29jcGYPOADjZg/v1GYPb+rzD2+D0AEAAGYP78VmD+/G8w9/BmYP7/bzD29AIPMPb0sQZg84AMFmD2/IZg/bz2YPctAEZg/bx/MPb1NAZg84ANHzD29bMGYP28tmD9vY8w9vY1BmDzgA4GYP79TzD29jYGYPOADhZg/v1PMPb2NwZg84AONmD+/UZg/v6vMPb4PgAQAAZg/v6PMPf24QZg9v6vMPb0Aw8w9vSxBmDzgAwWYPb8hmD9vPZg9y0ARmD9vH8w9vU0BmDzgA0fMPb1swZg/by2YP29jzD29jUGYPOADgZg/v1PMPb2NgZg84AOFmD+/U8w9vY3BmDzgA42YP79RmD+/q8w9vg+ABAABmD+/o8w9/biDzD2+D8AEAAGYP79DzD39WMIPpAQ=="
+movdqu xmm0, XMMWORD PTR [eax+16]
+movdqu xmm1, XMMWORD PTR [ebx+16]
+pshufb xmm0, xmm1
+movdqa xmm1, xmm0
+pand xmm1, xmm7
+psrld xmm0, 4
+pand xmm0, xmm7
+movdqu xmm2, XMMWORD PTR [ebx+64]
+pshufb xmm2, xmm1
+movdqu xmm3, XMMWORD PTR [ebx+48]
+pand xmm1, xmm3
+pand xmm3, xmm0
+movdqu xmm4, XMMWORD PTR [ebx+80]
+pshufb xmm4, xmm0
+pxor xmm2, xmm4
+movdqu xmm4, XMMWORD PTR [ebx+96]
+pshufb xmm4, xmm1
+pxor xmm2, xmm4
+movdqu xmm4, XMMWORD PTR [ebx+112]
+pshufb xmm4, xmm3
+pxor xmm2, xmm4
+movdqa xmm5, xmm2
+movdqu xmm0, XMMWORD PTR [ebx+464]
+pxor xmm0, xmm5
+pxor xmm0, xmm6
+movdqu XMMWORD PTR [esi], xmm0
+pxor xmm6, xmm6
+movdqu xmm0, XMMWORD PTR [eax+32]
+movdqu xmm1, XMMWORD PTR [ebx+16]
+pshufb xmm0, xmm1
+movdqa xmm1, xmm0
+pand xmm1, xmm7
+psrld xmm0, 4
+pand xmm0, xmm7
+movdqu xmm2, XMMWORD PTR [ebx+64]
+pshufb xmm2, xmm1
+movdqu xmm3, XMMWORD PTR [ebx+48]
+pand xmm1, xmm3
+pand xmm3, xmm0
+movdqu xmm4, XMMWORD PTR [ebx+80]
+pshufb xmm4, xmm0
+pxor xmm2, xmm4
+movdqu xmm4, XMMWORD PTR [ebx+96]
+pshufb xmm4, xmm1
+pxor xmm2, xmm4
+movdqu xmm4, XMMWORD PTR [ebx+112]
+pshufb xmm4, xmm3
+pxor xmm2, xmm4
+pxor xmm5, xmm2
+movdqu xmm0, XMMWORD PTR [ebx+480]
+pxor xmm5, xmm0
+movdqu XMMWORD PTR [esi+16], xmm5
+movdqa xmm5, xmm2
+movdqu xmm0, XMMWORD PTR [eax+48]
+movdqu xmm1, XMMWORD PTR [ebx+16]
+pshufb xmm0, xmm1
+movdqa xmm1, xmm0
+pand xmm1, xmm7
+psrld xmm0, 4
+pand xmm0, xmm7
+movdqu xmm2, XMMWORD PTR [ebx+64]
+pshufb xmm2, xmm1
+movdqu xmm3, XMMWORD PTR [ebx+48]
+pand xmm1, xmm3
+pand xmm3, xmm0
+movdqu xmm4, XMMWORD PTR [ebx+80]
+pshufb xmm4, xmm0
+pxor xmm2, xmm4
+movdqu xmm4, XMMWORD PTR [ebx+96]
+pshufb xmm4, xmm1
+pxor xmm2, xmm4
+movdqu xmm4, XMMWORD PTR [ebx+112]
+pshufb xmm4, xmm3
+pxor xmm2, xmm4
+pxor xmm5, xmm2
+movdqu xmm0, XMMWORD PTR [ebx+480]
+pxor xmm5, xmm0
+movdqu XMMWORD PTR [esi+32], xmm5
+movdqu xmm0, XMMWORD PTR [ebx+496]
+pxor xmm2, xmm0
+movdqu XMMWORD PTR [esi+48], xmm2
+sub ecx, 1
 je 21f
-.base64 "8w9vQEDzD29LEGYPOADBZg9vyPMPb5OQAQAAZg/vyvMPb5OgAQAAZg/byvMPf05AZg9vyPMPb5OwAQAAZg/vyvMPb5PAAQAAZg/byvMPf05QZg9z0CDzD39GYIPAQIPGcIXJ"
+movdqu xmm0, XMMWORD PTR [eax+64]
+movdqu xmm1, XMMWORD PTR [ebx+16]
+pshufb xmm0, xmm1
+movdqa xmm1, xmm0
+movdqu xmm2, XMMWORD PTR [ebx+400]
+pxor xmm1, xmm2
+movdqu xmm2, XMMWORD PTR [ebx+416]
+pand xmm1, xmm2
+movdqu XMMWORD PTR [esi+64], xmm1
+movdqa xmm1, xmm0
+movdqu xmm2, XMMWORD PTR [ebx+432]
+pxor xmm1, xmm2
+movdqu xmm2, XMMWORD PTR [ebx+448]
+pand xmm1, xmm2
+movdqu XMMWORD PTR [esi+80], xmm1
+psrlq xmm0, 32
+movdqu XMMWORD PTR [esi+96], xmm0
+add eax, 64
+add esi, 112
+test ecx, ecx
 21:
 jne 20b
-.base64 "8w9vQEDzD39GQItEJBCJhwgCAACLRCQUiYcMAgAAhcA="
+movdqu xmm0, XMMWORD PTR [eax+64]
+movdqu XMMWORD PTR [esi+64], xmm0
+mov eax, DWORD PTR [esp+16]
+mov DWORD PTR [edi+520], eax
+mov eax, DWORD PTR [esp+20]
+mov DWORD PTR [edi+524], eax
+test eax, eax
 je 22f
 23:
-.base64 "i7cIAgAAi68MAgAAiwYzhxACAACJRwiLRgQzhxQCAACJRwyLRggzhxgCAACJRxCLRgwzhxwCAACJRxSLH4tMJAjB6QODwQGJ/oPGGPMPb0cI8w9vO/MPb2sQZg84AMVmD2/QZg/b12YPctAEZg/bx/MPb1tAZg84ANrzD29jMGYP29RmD9vg8w9va1BmDzgA6GYP793zD29rYGYPOADqZg/v3fMPb2twZg84AOxmD+/d8w9vLmYP791mD+/SZg9wy05mD2zKZg9vw2YPbMI="
-24:
-.base64 "Zg9w0E5mD+/Q8w9+bhBmD+/FZg843ddmD2/aZg/b32YPctIEZg/b1/MPb6PAAAAAZg84AOPzD2+z0AAAAGYPOADyZg/v5mYPb+zzD2+zQAEAAGYPOADuZg/vzfMPb7NQAQAAZg84AOZmD+/M8w9vq+AAAABmDzgA6/MPb7PwAAAAZg84APJmD+/u8w9vs2ABAABmDzgA7mYP783zD2+jAAEAAGYPOADj8w9vsxABAABmDzgA8mYP7+bzD2+zcAEAAGYPOADmZg/vzPMPb6sgAQAAZg84AOvzD2+zMAEAAGYPOADyZg/v7vMPb7OAAQAAZg84AO5mD+/NZg9w0U5mD+/R8w9+bhhmD+/NZg843ddmD2/aZg/b32YPctIEZg/b1/MPb6PAAAAAZg84AOPzD2+z0AAAAGYPOADyZg/v5mYPb+zzD2+zQAEAAGYPOADuZg/vxfMPb7NQAQAAZg84AOZmD+/E8w9vq+AAAABmDzgA6/MPb7PwAAAAZg84APJmD+/u8w9vs2ABAABmDzgA7mYP78XzD2+jAAEAAGYPOADj8w9vsxABAABmDzgA8mYP7+bzD2+zcAEAAGYPOADmZg/vxPMPb6sgAQAAZg84AOvzD2+zMAEAAGYPOADyZg/v7vMPb7OAAQAAZg84AO5mD+/FZg9w0E5mD+/Q8w9+biBmD+/FZg843ddmD2/aZg/b32YPctIEZg/b1/MPb6PAAAAAZg84AOPzD2+z0AAAAGYPOADyZg/v5mYPb+zzD2+zQAEAAGYPOADuZg/vzfMPb7NQAQAAZg84AOZmD+/M8w9vq+AAAABmDzgA6/MPb7PwAAAAZg84APJmD+/u8w9vs2ABAABmDzgA7mYP783zD2+jAAEAAGYPOADj8w9vsxABAABmDzgA8mYP7+bzD2+zcAEAAGYPOADmZg/vzPMPb6sgAQAAZg84AOvzD2+zMAEAAGYPOADyZg/v7vMPb7OAAQAAZg84AO5mD+/NZg9w0U5mD+/R8w9+bihmD+/NZg843ddmD2/aZg/b32YPctIEZg/b1/MPb6PAAAAAZg84AOPzD2+z0AAAAGYPOADyZg/v5mYPb+zzD2+zQAEAAGYPOADuZg/vxfMPb7NQAQAAZg84AOZmD+/E8w9vq+AAAABmDzgA6/MPb7PwAAAAZg84APJmD+/u8w9vs2ABAABmDzgA7mYP78XzD2+jAAEAAGYPOADj8w9vsxABAABmDzgA8mYP7+bzD2+zcAEAAGYPOADmZg/vxPMPb6sgAQAAZg84AOvzD2+zMAEAAGYPOADyZg/v7vMPb7OAAQAAZg84AO5mD+/FZg9w0E5mD+/Q8w9+bjBmD+/FZg843ddmD2/aZg/b32YPctIEZg/b1/MPb6PAAAAAZg84AOPzD2+z0AAAAGYPOADyZg/v5mYPb+zzD2+zQAEAAGYPOADuZg/vzfMPb7NQAQAAZg84AOZmD+/M8w9vq+AAAABmDzgA6/MPb7PwAAAAZg84APJmD+/u8w9vs2ABAABmDzgA7mYP783zD2+jAAEAAGYPOADj8w9vsxABAABmDzgA8mYP7+bzD2+zcAEAAGYPOADmZg/vzPMPb6sgAQAAZg84AOvzD2+zMAEAAGYPOADyZg/v7vMPb7OAAQAAZg84AO5mD+/NZg9w0U5mD+/R8w9+bjhmD+/NZg843ddmD2/aZg/b32YPctIEZg/b1/MPb6PAAAAAZg84AOPzD2+z0AAAAGYPOADyZg/v5mYPb+zzD2+zQAEAAGYPOADuZg/vxfMPb7NQAQAAZg84AOZmD+/E8w9vq+AAAABmDzgA6/MPb7PwAAAAZg84APJmD+/u8w9vs2ABAABmDzgA7mYP78XzD2+jAAEAAGYPOADj8w9vsxABAABmDzgA8mYP7+bzD2+zcAEAAGYPOADmZg/vxPMPb6sgAQAAZg84AOvzD2+zMAEAAGYPOADyZg/v7vMPb7OAAQAAZg84AO5mD+/Fg+kB"
-je 25f
-.base64 "Zg9w0E5mD+/QZg9w2U5mD+/ZZg9s02YPb9pmD9vfZg9y0gRmD9vX8w9vo4AAAABmDzgA4/MPb2swZg/b3WYP2+rzD2+zkAAAAGYPOADyZg/v5vMPb7OgAAAAZg84APNmD+/m8w9vs7AAAABmDzgA9WYP7+bzD29WQGYP29RmD2/aZg9v6mYPcvUBZg9y0h9mD+vqZg9z9SBmD3PTIGYP7+VmD+/j8w9vVmBmD+/i8w9vVlBmD9vUZg9v2mYPb+pmD3L1AWYPctIfZg/r6mYPc/UgZg9z0yBmD+/lZg/v42YPb9RmD9vXZg9y1ARmD9vn8w9vW0BmDzgA2vMPb2swZg/b1WYP2+zzD29zUGYPOAD0Zg/v3vMPb3NgZg84APJmD+/e8w9vc3BmDzgA9WYP797zD29ucGYP791mD+/SZg9wy05mD2zKZg9vw2YPbMKDxnCFyQ=="
-25:
-jne 24b
-.base64 "Zg9w0E5mD+/QZg9w2U5mD+/ZZg9s02YPb9pmD9vfZg9y0gRmD9vX8w9vs4AAAABmDzgA8/MPb2MwZg/b3GYP2+LzD2+rkAAAAGYPOADqZg/v9fMPb6ugAAAAZg84AOtmD+/18w9vq7AAAABmDzgA7GYP7/XzD29rIGYPOAD18w9vbkBmD+/18w9/dwiLtwgCAACLrwwCAACLRwiJhxACAACLRwyJhxQCAACLRxCJhxgCAACLRxSJhxwCAACLRwiJBotHDIlGBItHEIlGCItHFIlGDIPGEIPtAYm3CAIAAImvDAIAAA=="
+mov esi, DWORD PTR [edi+520]
+mov ebp, DWORD PTR [edi+524]
+mov eax, DWORD PTR [esi]
+xor eax, DWORD PTR [edi+528]
+mov DWORD PTR [edi+8], eax
+mov eax, DWORD PTR [esi+4]
+xor eax, DWORD PTR [edi+532]
+mov DWORD PTR [edi+12], eax
+mov eax, DWORD PTR [esi+8]
+xor eax, DWORD PTR [edi+536]
+mov DWORD PTR [edi+16], eax
+mov eax, DWORD PTR [esi+12]
+xor eax, DWORD PTR [edi+540]
+mov DWORD PTR [edi+20], eax
+mov ecx, DWORD PTR [esp+8]
+call {vg_camellia_crypt1_aesni}
+mov esi, DWORD PTR [edi+520]
+mov ebp, DWORD PTR [edi+524]
+mov eax, DWORD PTR [edi+8]
+mov DWORD PTR [edi+528], eax
+mov eax, DWORD PTR [edi+12]
+mov DWORD PTR [edi+532], eax
+mov eax, DWORD PTR [edi+16]
+mov DWORD PTR [edi+536], eax
+mov eax, DWORD PTR [edi+20]
+mov DWORD PTR [edi+540], eax
+mov eax, DWORD PTR [edi+8]
+mov DWORD PTR [esi], eax
+mov eax, DWORD PTR [edi+12]
+mov DWORD PTR [esi+4], eax
+mov eax, DWORD PTR [edi+16]
+mov DWORD PTR [esi+8], eax
+mov eax, DWORD PTR [edi+20]
+mov DWORD PTR [esi+12], eax
+add esi, 16
+sub ebp, 1
+mov DWORD PTR [edi+520], esi
+mov DWORD PTR [edi+524], ebp
 jne 23b
 22:
-.base64 "i3QkDIuHEAIAAIkGi4cUAgAAiUYEi4cYAgAAiUYIi4ccAgAAiUYMi5/4AQAAi7f8AQAAi68EAgAAi78AAgAAZg/vwLkAAAAA8w9/RCQc8w9/RCQs8w9/RCQ88w9/RCRM8w9/RCRc8w9/RCRs8w9/RCR88w9/hCSMAAAA8w9/hCScAAAA8w9/hCSsAAAA8w9/hCS8AAAA8w9/hCTMAAAA8w9/hCTcAAAA8w9/hCTsAAAA8w9/hCT8AAAA8w9/hCQMAQAA8w9/hCQcAQAA8w9/hCQsAQAA8w9/hCQ8AQAA8w9/hCRMAQAA8w9/hCRcAQAA8w9/hCRsAQAA8w9/hCR8AQAA8w9/hCSMAQAA8w9/hCScAQAA8w9/hCSsAQAA8w9/hCS8AQAA8w9/hCTMAQAA8w9/hCTcAQAA8w9/hCTsAQAA8w9/hCT8AQAA8w9/hCQMAgAA8w9/hCQcAgAA8w9/hCQsAgAAjaQkQAIAAI2kJLz9//+5AAAAAIlMJASJTCQIiUwkDIlMJBCJTCQUiUwkGIlMJByJjCRAAgAAjaQkRAIAALgAAAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
+mov esi, DWORD PTR [esp+12]
+mov eax, DWORD PTR [edi+528]
+mov DWORD PTR [esi], eax
+mov eax, DWORD PTR [edi+532]
+mov DWORD PTR [esi+4], eax
+mov eax, DWORD PTR [edi+536]
+mov DWORD PTR [esi+8], eax
+mov eax, DWORD PTR [edi+540]
+mov DWORD PTR [esi+12], eax
+mov ebx, DWORD PTR [edi+504]
+mov esi, DWORD PTR [edi+508]
+mov ebp, DWORD PTR [edi+516]
+mov edi, DWORD PTR [edi+512]
+pxor xmm0, xmm0
+mov ecx, 0
+movdqu XMMWORD PTR [esp+28], xmm0
+movdqu XMMWORD PTR [esp+44], xmm0
+movdqu XMMWORD PTR [esp+60], xmm0
+movdqu XMMWORD PTR [esp+76], xmm0
+movdqu XMMWORD PTR [esp+92], xmm0
+movdqu XMMWORD PTR [esp+108], xmm0
+movdqu XMMWORD PTR [esp+124], xmm0
+movdqu XMMWORD PTR [esp+140], xmm0
+movdqu XMMWORD PTR [esp+156], xmm0
+movdqu XMMWORD PTR [esp+172], xmm0
+movdqu XMMWORD PTR [esp+188], xmm0
+movdqu XMMWORD PTR [esp+204], xmm0
+movdqu XMMWORD PTR [esp+220], xmm0
+movdqu XMMWORD PTR [esp+236], xmm0
+movdqu XMMWORD PTR [esp+252], xmm0
+movdqu XMMWORD PTR [esp+268], xmm0
+movdqu XMMWORD PTR [esp+284], xmm0
+movdqu XMMWORD PTR [esp+300], xmm0
+movdqu XMMWORD PTR [esp+316], xmm0
+movdqu XMMWORD PTR [esp+332], xmm0
+movdqu XMMWORD PTR [esp+348], xmm0
+movdqu XMMWORD PTR [esp+364], xmm0
+movdqu XMMWORD PTR [esp+380], xmm0
+movdqu XMMWORD PTR [esp+396], xmm0
+movdqu XMMWORD PTR [esp+412], xmm0
+movdqu XMMWORD PTR [esp+428], xmm0
+movdqu XMMWORD PTR [esp+444], xmm0
+movdqu XMMWORD PTR [esp+460], xmm0
+movdqu XMMWORD PTR [esp+476], xmm0
+movdqu XMMWORD PTR [esp+492], xmm0
+movdqu XMMWORD PTR [esp+508], xmm0
+movdqu XMMWORD PTR [esp+524], xmm0
+movdqu XMMWORD PTR [esp+540], xmm0
+movdqu XMMWORD PTR [esp+556], xmm0
+lea esp, [esp+576]
+lea esp, [esp-580]
+mov ecx, 0
+mov DWORD PTR [esp+4], ecx
+mov DWORD PTR [esp+8], ecx
+mov DWORD PTR [esp+12], ecx
+mov DWORD PTR [esp+16], ecx
+mov DWORD PTR [esp+20], ecx
+mov DWORD PTR [esp+24], ecx
+mov DWORD PTR [esp+28], ecx
+mov DWORD PTR [esp+576], ecx
+lea esp, [esp+580]
+mov eax, 0
+mov edx, 0
+xor ecx, ecx
+pxor xmm0, xmm0
+pxor xmm1, xmm1
+pxor xmm2, xmm2
+pxor xmm3, xmm3
+pxor xmm4, xmm4
+pxor xmm5, xmm5
+pxor xmm6, xmm6
+pxor xmm7, xmm7
+ret
 .p2align 6"#,
-        VG_CAMELLIA_AESNI = sym super::consts::VG_CAMELLIA_AESNI,
+        VG_CAMELLIA_AESNI = sym crate::consts::VG_CAMELLIA_AESNI,
+        vg_camellia_crypt1_aesni = sym crate::camellia::vg_camellia_crypt1_aesni::vg_camellia_crypt1_aesni,
     )
 }
 

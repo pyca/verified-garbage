@@ -420,3 +420,7 @@ pub(crate) mod vg_camellia_crypt16_sse2;
 #[rustfmt::skip]
 #[path = "internal/vg_camellia_crypt4_aesni.rs"]
 pub(crate) mod vg_camellia_crypt4_aesni;
+
+#[rustfmt::skip]
+#[path = "internal/vg_camellia_crypt1_aesni.rs"]
+pub(crate) mod vg_camellia_crypt1_aesni;

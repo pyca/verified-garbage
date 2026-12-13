@@ -25,29 +25,188 @@ pub const VG_SEED_OFB_AESNI_FEATURES: verified_garbage_cpu::Features = verified_
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_seed_ofb_aesni(schedule: *const [u8; 128], iv: *mut [u8; 16], data: *mut [u8; 16], n: usize) {
     core::arch::naked_asm!(
-        r#".base64 "jaQkXP3//4uEJKgCAACJRCQEi4QkrAIAAIlEJAiLhCSwAgAAiUQkDIuEJLQCAACJRCQQieCDwBiJRCQUi0QkFImYYAIAAImwZAIAAIm4aAIAAImobAIAAInHi3QkCIsGiYd4AgAAi0YEiYd8AgAAi0YIiYeAAgAAi0YMiYeEAgAA"
+        r#"lea esp, [esp-676]
+mov eax, DWORD PTR [esp+680]
+mov DWORD PTR [esp+4], eax
+mov eax, DWORD PTR [esp+684]
+mov DWORD PTR [esp+8], eax
+mov eax, DWORD PTR [esp+688]
+mov DWORD PTR [esp+12], eax
+mov eax, DWORD PTR [esp+692]
+mov DWORD PTR [esp+16], eax
+mov eax, esp
+add eax, 24
+mov DWORD PTR [esp+20], eax
+mov eax, DWORD PTR [esp+20]
+mov DWORD PTR [eax+608], ebx
+mov DWORD PTR [eax+612], esi
+mov DWORD PTR [eax+616], edi
+mov DWORD PTR [eax+620], ebp
+mov edi, eax
+mov esi, DWORD PTR [esp+8]
+mov eax, DWORD PTR [esi]
+mov DWORD PTR [edi+632], eax
+mov eax, DWORD PTR [esi+4]
+mov DWORD PTR [edi+636], eax
+mov eax, DWORD PTR [esi+8]
+mov DWORD PTR [edi+640], eax
+mov eax, DWORD PTR [esi+12]
+mov DWORD PTR [edi+644], eax
 call 2f
 2:
 mov eax, DWORD PTR [esp]
 .byte 0x81, 192
 .long {VG_SEED_AESNI} - 2b
-.base64 "WYkHicOLRCQEif6DxmC5CAAAAA=="
+pop ecx
+mov DWORD PTR [edi], eax
+mov ebx, eax
+mov eax, DWORD PTR [esp+4]
+mov esi, edi
+add esi, 96
+mov ecx, 8
 20:
-.base64 "8w9vAGYPcOAA8w9/JmYPcOBV8w9/ZhBmD3DgqvMPf2YgZg9w4P/zD39mMIPAEIPGQIPpAQ=="
+movdqu xmm0, XMMWORD PTR [eax]
+pshufd xmm4, xmm0, 0
+movdqu XMMWORD PTR [esi], xmm4
+pshufd xmm4, xmm0, 85
+movdqu XMMWORD PTR [esi+16], xmm4
+pshufd xmm4, xmm0, 170
+movdqu XMMWORD PTR [esi+32], xmm4
+pshufd xmm4, xmm0, 255
+movdqu XMMWORD PTR [esi+48], xmm4
+add eax, 16
+add esi, 64
+sub ecx, 1
 jne 20b
-.base64 "i0QkDImHcAIAAItEJBCJh3QCAACFwA=="
+mov eax, DWORD PTR [esp+12]
+mov DWORD PTR [edi+624], eax
+mov eax, DWORD PTR [esp+16]
+mov DWORD PTR [edi+628], eax
+test eax, eax
 je 21f
 22:
-.base64 "i7dwAgAAi690AgAAi4d4AgAAiUcQi4d8AgAAiUcUi4eAAgAAiUcYi4eEAgAAiUccix+J/oPGYLgIAAAA8w9vRxDzD2878w9vo6AAAABmDzgAxGYPcMgA8w9/TyBmD3DIVfMPf08wZg9w6KpmD3DA/w=="
-23:
-.base64 "8w9/b0DzD39HUPMPbw5mD+/p8w9vThBmD+/BZg/vxWYPb8hmD3LRBGYP289mD9vH8w9vUxBmDzgA0PMPb1sgZg84ANlmD+/T8w9vm5AAAABmDzgA02YPON3XZg9vymYPctEEZg/bz2YP29fzD29DMGYPOADC8w9vW0BmDzgA2WYP78PzD29jUGYPOADi8w9vW2BmDzgA2WYP7+PzD29bcGYP28PzD2+bgAAAAGYP2+NmD+/EZg9wyDlmD3DQTmYPcNiTZg/vwWYP79NmD+/CZg9v8GYP/sVmD2/IZg9y0QRmD9vPZg/bx/MPb1MQZg84ANDzD29bIGYPOADZZg/v0/MPb5uQAAAAZg84ANNmDzjd12YPb8pmD3LRBGYP289mD9vX8w9vQzBmDzgAwvMPb1tAZg84ANlmD+/D8w9vY1BmDzgA4vMPb1tgZg84ANlmD+/j8w9vW3BmD9vD8w9vm4AAAABmD9vjZg/vxGYPcMg5Zg9w0E5mD3DYk2YP78FmD+/TZg/vwmYPb+hmD/7GZg9vyGYPctEEZg/bz2YP28fzD29TEGYPOADQ8w9vWyBmDzgA2WYP79PzD2+bkAAAAGYPOADTZg843ddmD2/KZg9y0QRmD9vPZg/b1/MPb0MwZg84AMLzD29bQGYPOADZZg/vw/MPb2NQZg84AOLzD29bYGYPOADZZg/v4/MPb1twZg/bw/MPb5uAAAAAZg/b42YP78RmD3DIOWYPcNBOZg9w2JNmD+/BZg/v02YP78JmD/7o8w9vTyBmD+/p8w9vTzBmD+/B8w9/byDzD39HMPMPb04gZg/v6fMPb04wZg/vwWYP78VmD2/IZg9y0QRmD9vPZg/bx/MPb1MQZg84ANDzD29bIGYPOADZZg/v0/MPb5uQAAAAZg84ANNmDzjd12YPb8pmD3LRBGYP289mD9vX8w9vQzBmDzgAwvMPb1tAZg84ANlmD+/D8w9vY1BmDzgA4vMPb1tgZg84ANlmD+/j8w9vW3BmD9vD8w9vm4AAAABmD9vjZg/vxGYPcMg5Zg9w0E5mD3DYk2YP78FmD+/TZg/vwmYPb/BmD/7FZg9vyGYPctEEZg/bz2YP28fzD29TEGYPOADQ8w9vWyBmDzgA2WYP79PzD2+bkAAAAGYPOADTZg843ddmD2/KZg9y0QRmD9vPZg/b1/MPb0MwZg84AMLzD29bQGYPOADZZg/vw/MPb2NQZg84AOLzD29bYGYPOADZZg/v4/MPb1twZg/bw/MPb5uAAAAAZg/b42YP78RmD3DIOWYPcNBOZg9w2JNmD+/BZg/v02YP78JmD2/oZg/+xmYPb8hmD3LRBGYP289mD9vH8w9vUxBmDzgA0PMPb1sgZg84ANlmD+/T8w9vm5AAAABmDzgA02YPON3XZg9vymYPctEEZg/bz2YP29fzD29DMGYPOADC8w9vW0BmDzgA2WYP78PzD29jUGYPOADi8w9vW2BmDzgA2WYP7+PzD29bcGYP28PzD2+bgAAAAGYP2+NmD+/EZg9wyDlmD3DQTmYPcNiTZg/vwWYP79NmD+/CZg/+6PMPb09AZg/v6fMPb09QZg/vwYPGQIPoAQ=="
-jne 23b
-.base64 "Zg9s6GYPcO2I8w9vTyDzD29XMGYPbMpmD3DJiGYPbOnzD2+joAAAAGYPOADs8w9/bxCLt3ACAACLr3QCAACLRxCJh3gCAACLRxSJh3wCAACLRxiJh4ACAACLRxyJh4QCAACLBjNHEIkGi0YEM0cUiUYEi0YIM0cYiUYIi0YMM0cciUYMg8YQg+0BibdwAgAAia90AgAA"
+mov esi, DWORD PTR [edi+624]
+mov ebp, DWORD PTR [edi+628]
+mov eax, DWORD PTR [edi+632]
+mov DWORD PTR [edi+16], eax
+mov eax, DWORD PTR [edi+636]
+mov DWORD PTR [edi+20], eax
+mov eax, DWORD PTR [edi+640]
+mov DWORD PTR [edi+24], eax
+mov eax, DWORD PTR [edi+644]
+mov DWORD PTR [edi+28], eax
+call {vg_seed_crypt1_aesni}
+mov esi, DWORD PTR [edi+624]
+mov ebp, DWORD PTR [edi+628]
+mov eax, DWORD PTR [edi+16]
+mov DWORD PTR [edi+632], eax
+mov eax, DWORD PTR [edi+20]
+mov DWORD PTR [edi+636], eax
+mov eax, DWORD PTR [edi+24]
+mov DWORD PTR [edi+640], eax
+mov eax, DWORD PTR [edi+28]
+mov DWORD PTR [edi+644], eax
+mov eax, DWORD PTR [esi]
+xor eax, DWORD PTR [edi+16]
+mov DWORD PTR [esi], eax
+mov eax, DWORD PTR [esi+4]
+xor eax, DWORD PTR [edi+20]
+mov DWORD PTR [esi+4], eax
+mov eax, DWORD PTR [esi+8]
+xor eax, DWORD PTR [edi+24]
+mov DWORD PTR [esi+8], eax
+mov eax, DWORD PTR [esi+12]
+xor eax, DWORD PTR [edi+28]
+mov DWORD PTR [esi+12], eax
+add esi, 16
+sub ebp, 1
+mov DWORD PTR [edi+624], esi
+mov DWORD PTR [edi+628], ebp
 jne 22b
 21:
-.base64 "i3QkCIuHeAIAAIkGi4d8AgAAiUYEi4eAAgAAiUYIi4eEAgAAiUYMi59gAgAAi7dkAgAAi69sAgAAi79oAgAAZg/vwLkAAAAA8w9/RCQY8w9/RCQo8w9/RCQ48w9/RCRI8w9/RCRY8w9/RCRo8w9/RCR48w9/hCSIAAAA8w9/hCSYAAAA8w9/hCSoAAAA8w9/hCS4AAAA8w9/hCTIAAAA8w9/hCTYAAAA8w9/hCToAAAA8w9/hCT4AAAA8w9/hCQIAQAA8w9/hCQYAQAA8w9/hCQoAQAA8w9/hCQ4AQAA8w9/hCRIAQAA8w9/hCRYAQAA8w9/hCRoAQAA8w9/hCR4AQAA8w9/hCSIAQAA8w9/hCSYAQAA8w9/hCSoAQAA8w9/hCS4AQAA8w9/hCTIAQAA8w9/hCTYAQAA8w9/hCToAQAA8w9/hCT4AQAA8w9/hCQIAgAA8w9/hCQYAgAA8w9/hCQoAgAA8w9/hCQ4AgAA8w9/hCRIAgAA8w9/hCRYAgAA8w9/hCRoAgAA8w9/hCR4AgAA8w9/hCSIAgAAiYwkmAIAAImMJJwCAACNpCSkAgAAjaQkWP3//7kAAAAAiUwkBIlMJAiJTCQMiUwkEIlMJBSJTCQYiYwkpAIAAI2kJKgCAAC4AAAAALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
+mov esi, DWORD PTR [esp+8]
+mov eax, DWORD PTR [edi+632]
+mov DWORD PTR [esi], eax
+mov eax, DWORD PTR [edi+636]
+mov DWORD PTR [esi+4], eax
+mov eax, DWORD PTR [edi+640]
+mov DWORD PTR [esi+8], eax
+mov eax, DWORD PTR [edi+644]
+mov DWORD PTR [esi+12], eax
+mov ebx, DWORD PTR [edi+608]
+mov esi, DWORD PTR [edi+612]
+mov ebp, DWORD PTR [edi+620]
+mov edi, DWORD PTR [edi+616]
+pxor xmm0, xmm0
+mov ecx, 0
+movdqu XMMWORD PTR [esp+24], xmm0
+movdqu XMMWORD PTR [esp+40], xmm0
+movdqu XMMWORD PTR [esp+56], xmm0
+movdqu XMMWORD PTR [esp+72], xmm0
+movdqu XMMWORD PTR [esp+88], xmm0
+movdqu XMMWORD PTR [esp+104], xmm0
+movdqu XMMWORD PTR [esp+120], xmm0
+movdqu XMMWORD PTR [esp+136], xmm0
+movdqu XMMWORD PTR [esp+152], xmm0
+movdqu XMMWORD PTR [esp+168], xmm0
+movdqu XMMWORD PTR [esp+184], xmm0
+movdqu XMMWORD PTR [esp+200], xmm0
+movdqu XMMWORD PTR [esp+216], xmm0
+movdqu XMMWORD PTR [esp+232], xmm0
+movdqu XMMWORD PTR [esp+248], xmm0
+movdqu XMMWORD PTR [esp+264], xmm0
+movdqu XMMWORD PTR [esp+280], xmm0
+movdqu XMMWORD PTR [esp+296], xmm0
+movdqu XMMWORD PTR [esp+312], xmm0
+movdqu XMMWORD PTR [esp+328], xmm0
+movdqu XMMWORD PTR [esp+344], xmm0
+movdqu XMMWORD PTR [esp+360], xmm0
+movdqu XMMWORD PTR [esp+376], xmm0
+movdqu XMMWORD PTR [esp+392], xmm0
+movdqu XMMWORD PTR [esp+408], xmm0
+movdqu XMMWORD PTR [esp+424], xmm0
+movdqu XMMWORD PTR [esp+440], xmm0
+movdqu XMMWORD PTR [esp+456], xmm0
+movdqu XMMWORD PTR [esp+472], xmm0
+movdqu XMMWORD PTR [esp+488], xmm0
+movdqu XMMWORD PTR [esp+504], xmm0
+movdqu XMMWORD PTR [esp+520], xmm0
+movdqu XMMWORD PTR [esp+536], xmm0
+movdqu XMMWORD PTR [esp+552], xmm0
+movdqu XMMWORD PTR [esp+568], xmm0
+movdqu XMMWORD PTR [esp+584], xmm0
+movdqu XMMWORD PTR [esp+600], xmm0
+movdqu XMMWORD PTR [esp+616], xmm0
+movdqu XMMWORD PTR [esp+632], xmm0
+movdqu XMMWORD PTR [esp+648], xmm0
+mov DWORD PTR [esp+664], ecx
+mov DWORD PTR [esp+668], ecx
+lea esp, [esp+676]
+lea esp, [esp-680]
+mov ecx, 0
+mov DWORD PTR [esp+4], ecx
+mov DWORD PTR [esp+8], ecx
+mov DWORD PTR [esp+12], ecx
+mov DWORD PTR [esp+16], ecx
+mov DWORD PTR [esp+20], ecx
+mov DWORD PTR [esp+24], ecx
+mov DWORD PTR [esp+676], ecx
+lea esp, [esp+680]
+mov eax, 0
+mov edx, 0
+xor ecx, ecx
+pxor xmm0, xmm0
+pxor xmm1, xmm1
+pxor xmm2, xmm2
+pxor xmm3, xmm3
+pxor xmm4, xmm4
+pxor xmm5, xmm5
+pxor xmm6, xmm6
+pxor xmm7, xmm7
+ret
 .p2align 6"#,
-        VG_SEED_AESNI = sym super::consts::VG_SEED_AESNI,
+        VG_SEED_AESNI = sym crate::consts::VG_SEED_AESNI,
+        vg_seed_crypt1_aesni = sym crate::seed::vg_seed_crypt1_aesni::vg_seed_crypt1_aesni,
     )
 }
 
@@ -116,39 +275,214 @@ pub const VG_SEED_OFB_FINAL_AESNI_FEATURES: verified_garbage_cpu::Features = ver
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_seed_ofb_final_aesni(schedule: *const [u8; 128], iv: *mut [u8; 16], data: *mut u8, len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "jaQkXP3//4uEJKgCAACJRCQEi4QkrAIAAIlEJAiLhCSwAgAAiUQkDIuEJLQCAACJRCQQieCDwBiJRCQUi0QkFImYYAIAAImwZAIAAIm4aAIAAImobAIAAInHi3QkCIsGiYd4AgAAi0YEiYd8AgAAi0YIiYeAAgAAi0YMiYeEAgAA"
+        r#"lea esp, [esp-676]
+mov eax, DWORD PTR [esp+680]
+mov DWORD PTR [esp+4], eax
+mov eax, DWORD PTR [esp+684]
+mov DWORD PTR [esp+8], eax
+mov eax, DWORD PTR [esp+688]
+mov DWORD PTR [esp+12], eax
+mov eax, DWORD PTR [esp+692]
+mov DWORD PTR [esp+16], eax
+mov eax, esp
+add eax, 24
+mov DWORD PTR [esp+20], eax
+mov eax, DWORD PTR [esp+20]
+mov DWORD PTR [eax+608], ebx
+mov DWORD PTR [eax+612], esi
+mov DWORD PTR [eax+616], edi
+mov DWORD PTR [eax+620], ebp
+mov edi, eax
+mov esi, DWORD PTR [esp+8]
+mov eax, DWORD PTR [esi]
+mov DWORD PTR [edi+632], eax
+mov eax, DWORD PTR [esi+4]
+mov DWORD PTR [edi+636], eax
+mov eax, DWORD PTR [esi+8]
+mov DWORD PTR [edi+640], eax
+mov eax, DWORD PTR [esi+12]
+mov DWORD PTR [edi+644], eax
 call 2f
 2:
 mov eax, DWORD PTR [esp]
 .byte 0x81, 192
 .long {VG_SEED_AESNI} - 2b
-.base64 "WYkHicOLRCQEif6DxmC5CAAAAA=="
+pop ecx
+mov DWORD PTR [edi], eax
+mov ebx, eax
+mov eax, DWORD PTR [esp+4]
+mov esi, edi
+add esi, 96
+mov ecx, 8
 20:
-.base64 "8w9vAGYPcOAA8w9/JmYPcOBV8w9/ZhBmD3DgqvMPf2YgZg9w4P/zD39mMIPAEIPGQIPpAQ=="
+movdqu xmm0, XMMWORD PTR [eax]
+pshufd xmm4, xmm0, 0
+movdqu XMMWORD PTR [esi], xmm4
+pshufd xmm4, xmm0, 85
+movdqu XMMWORD PTR [esi+16], xmm4
+pshufd xmm4, xmm0, 170
+movdqu XMMWORD PTR [esi+32], xmm4
+pshufd xmm4, xmm0, 255
+movdqu XMMWORD PTR [esi+48], xmm4
+add eax, 16
+add esi, 64
+sub ecx, 1
 jne 20b
-.base64 "i0QkDImHcAIAAItEJBCJh3QCAACFwA=="
+mov eax, DWORD PTR [esp+12]
+mov DWORD PTR [edi+624], eax
+mov eax, DWORD PTR [esp+16]
+mov DWORD PTR [edi+628], eax
+test eax, eax
 je 21f
 22:
-.base64 "i7dwAgAAi690AgAAi4d4AgAAiUcQi4d8AgAAiUcUi4eAAgAAiUcYi4eEAgAAiUccix+J/oPGYLgIAAAA8w9vRxDzD2878w9vo6AAAABmDzgAxGYPcMgA8w9/TyBmD3DIVfMPf08wZg9w6KpmD3DA/w=="
-23:
-.base64 "8w9/b0DzD39HUPMPbw5mD+/p8w9vThBmD+/BZg/vxWYPb8hmD3LRBGYP289mD9vH8w9vUxBmDzgA0PMPb1sgZg84ANlmD+/T8w9vm5AAAABmDzgA02YPON3XZg9vymYPctEEZg/bz2YP29fzD29DMGYPOADC8w9vW0BmDzgA2WYP78PzD29jUGYPOADi8w9vW2BmDzgA2WYP7+PzD29bcGYP28PzD2+bgAAAAGYP2+NmD+/EZg9wyDlmD3DQTmYPcNiTZg/vwWYP79NmD+/CZg9v8GYP/sVmD2/IZg9y0QRmD9vPZg/bx/MPb1MQZg84ANDzD29bIGYPOADZZg/v0/MPb5uQAAAAZg84ANNmDzjd12YPb8pmD3LRBGYP289mD9vX8w9vQzBmDzgAwvMPb1tAZg84ANlmD+/D8w9vY1BmDzgA4vMPb1tgZg84ANlmD+/j8w9vW3BmD9vD8w9vm4AAAABmD9vjZg/vxGYPcMg5Zg9w0E5mD3DYk2YP78FmD+/TZg/vwmYPb+hmD/7GZg9vyGYPctEEZg/bz2YP28fzD29TEGYPOADQ8w9vWyBmDzgA2WYP79PzD2+bkAAAAGYPOADTZg843ddmD2/KZg9y0QRmD9vPZg/b1/MPb0MwZg84AMLzD29bQGYPOADZZg/vw/MPb2NQZg84AOLzD29bYGYPOADZZg/v4/MPb1twZg/bw/MPb5uAAAAAZg/b42YP78RmD3DIOWYPcNBOZg9w2JNmD+/BZg/v02YP78JmD/7o8w9vTyBmD+/p8w9vTzBmD+/B8w9/byDzD39HMPMPb04gZg/v6fMPb04wZg/vwWYP78VmD2/IZg9y0QRmD9vPZg/bx/MPb1MQZg84ANDzD29bIGYPOADZZg/v0/MPb5uQAAAAZg84ANNmDzjd12YPb8pmD3LRBGYP289mD9vX8w9vQzBmDzgAwvMPb1tAZg84ANlmD+/D8w9vY1BmDzgA4vMPb1tgZg84ANlmD+/j8w9vW3BmD9vD8w9vm4AAAABmD9vjZg/vxGYPcMg5Zg9w0E5mD3DYk2YP78FmD+/TZg/vwmYPb/BmD/7FZg9vyGYPctEEZg/bz2YP28fzD29TEGYPOADQ8w9vWyBmDzgA2WYP79PzD2+bkAAAAGYPOADTZg843ddmD2/KZg9y0QRmD9vPZg/b1/MPb0MwZg84AMLzD29bQGYPOADZZg/vw/MPb2NQZg84AOLzD29bYGYPOADZZg/v4/MPb1twZg/bw/MPb5uAAAAAZg/b42YP78RmD3DIOWYPcNBOZg9w2JNmD+/BZg/v02YP78JmD2/oZg/+xmYPb8hmD3LRBGYP289mD9vH8w9vUxBmDzgA0PMPb1sgZg84ANlmD+/T8w9vm5AAAABmDzgA02YPON3XZg9vymYPctEEZg/bz2YP29fzD29DMGYPOADC8w9vW0BmDzgA2WYP78PzD29jUGYPOADi8w9vW2BmDzgA2WYP7+PzD29bcGYP28PzD2+bgAAAAGYP2+NmD+/EZg9wyDlmD3DQTmYPcNiTZg/vwWYP79NmD+/CZg/+6PMPb09AZg/v6fMPb09QZg/vwYPGQIPoAQ=="
-jne 23b
-.base64 "Zg9s6GYPcO2I8w9vTyDzD29XMGYPbMpmD3DJiGYPbOnzD2+joAAAAGYPOADs8w9/bxCLt3ACAACLr3QCAACD/RA="
+mov esi, DWORD PTR [edi+624]
+mov ebp, DWORD PTR [edi+628]
+mov eax, DWORD PTR [edi+632]
+mov DWORD PTR [edi+16], eax
+mov eax, DWORD PTR [edi+636]
+mov DWORD PTR [edi+20], eax
+mov eax, DWORD PTR [edi+640]
+mov DWORD PTR [edi+24], eax
+mov eax, DWORD PTR [edi+644]
+mov DWORD PTR [edi+28], eax
+call {vg_seed_crypt1_aesni}
+mov esi, DWORD PTR [edi+624]
+mov ebp, DWORD PTR [edi+628]
+cmp ebp, 16
 jb 24f
-.base64 "i0cQiYd4AgAAi0cUiYd8AgAAi0cYiYeAAgAAi0cciYeEAgAAiwYzRxCJBotGBDNHFIlGBItGCDNHGIlGCItGDDNHHIlGDIPGEIPtEIm3cAIAAImvdAIAAA=="
+mov eax, DWORD PTR [edi+16]
+mov DWORD PTR [edi+632], eax
+mov eax, DWORD PTR [edi+20]
+mov DWORD PTR [edi+636], eax
+mov eax, DWORD PTR [edi+24]
+mov DWORD PTR [edi+640], eax
+mov eax, DWORD PTR [edi+28]
+mov DWORD PTR [edi+644], eax
+mov eax, DWORD PTR [esi]
+xor eax, DWORD PTR [edi+16]
+mov DWORD PTR [esi], eax
+mov eax, DWORD PTR [esi+4]
+xor eax, DWORD PTR [edi+20]
+mov DWORD PTR [esi+4], eax
+mov eax, DWORD PTR [esi+8]
+xor eax, DWORD PTR [edi+24]
+mov DWORD PTR [esi+8], eax
+mov eax, DWORD PTR [esi+12]
+xor eax, DWORD PTR [edi+28]
+mov DWORD PTR [esi+12], eax
+add esi, 16
+sub ebp, 16
+mov DWORD PTR [edi+624], esi
+mov DWORD PTR [edi+628], ebp
 jmp 25f
 24:
-.base64 "i0cQiYd4AgAAi0cUiYd8AgAAi0cYiYeAAgAAi0cciYeEAgAAifuDwxA="
+mov eax, DWORD PTR [edi+16]
+mov DWORD PTR [edi+632], eax
+mov eax, DWORD PTR [edi+20]
+mov DWORD PTR [edi+636], eax
+mov eax, DWORD PTR [edi+24]
+mov DWORD PTR [edi+640], eax
+mov eax, DWORD PTR [edi+28]
+mov DWORD PTR [edi+644], eax
+mov ebx, edi
+add ebx, 16
 26:
-.base64 "D7YDD7YOMcGIDoPDAYPGAYPtAQ=="
+movzx eax, BYTE PTR [ebx]
+movzx ecx, BYTE PTR [esi]
+xor ecx, eax
+mov BYTE PTR [esi], cl
+add ebx, 1
+add esi, 1
+sub ebp, 1
 jne 26b
-.base64 "ibdwAgAAia90AgAA"
+mov DWORD PTR [edi+624], esi
+mov DWORD PTR [edi+628], ebp
 25:
 jne 22b
 21:
-.base64 "i3QkCIuHeAIAAIkGi4d8AgAAiUYEi4eAAgAAiUYIi4eEAgAAiUYMi59gAgAAi7dkAgAAi69sAgAAi79oAgAAZg/vwLkAAAAA8w9/RCQY8w9/RCQo8w9/RCQ48w9/RCRI8w9/RCRY8w9/RCRo8w9/RCR48w9/hCSIAAAA8w9/hCSYAAAA8w9/hCSoAAAA8w9/hCS4AAAA8w9/hCTIAAAA8w9/hCTYAAAA8w9/hCToAAAA8w9/hCT4AAAA8w9/hCQIAQAA8w9/hCQYAQAA8w9/hCQoAQAA8w9/hCQ4AQAA8w9/hCRIAQAA8w9/hCRYAQAA8w9/hCRoAQAA8w9/hCR4AQAA8w9/hCSIAQAA8w9/hCSYAQAA8w9/hCSoAQAA8w9/hCS4AQAA8w9/hCTIAQAA8w9/hCTYAQAA8w9/hCToAQAA8w9/hCT4AQAA8w9/hCQIAgAA8w9/hCQYAgAA8w9/hCQoAgAA8w9/hCQ4AgAA8w9/hCRIAgAA8w9/hCRYAgAA8w9/hCRoAgAA8w9/hCR4AgAA8w9/hCSIAgAAiYwkmAIAAImMJJwCAACNpCSkAgAAjaQkWP3//7kAAAAAiUwkBIlMJAiJTCQMiUwkEIlMJBSJTCQYiYwkpAIAAI2kJKgCAAC4AAAAALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
+mov esi, DWORD PTR [esp+8]
+mov eax, DWORD PTR [edi+632]
+mov DWORD PTR [esi], eax
+mov eax, DWORD PTR [edi+636]
+mov DWORD PTR [esi+4], eax
+mov eax, DWORD PTR [edi+640]
+mov DWORD PTR [esi+8], eax
+mov eax, DWORD PTR [edi+644]
+mov DWORD PTR [esi+12], eax
+mov ebx, DWORD PTR [edi+608]
+mov esi, DWORD PTR [edi+612]
+mov ebp, DWORD PTR [edi+620]
+mov edi, DWORD PTR [edi+616]
+pxor xmm0, xmm0
+mov ecx, 0
+movdqu XMMWORD PTR [esp+24], xmm0
+movdqu XMMWORD PTR [esp+40], xmm0
+movdqu XMMWORD PTR [esp+56], xmm0
+movdqu XMMWORD PTR [esp+72], xmm0
+movdqu XMMWORD PTR [esp+88], xmm0
+movdqu XMMWORD PTR [esp+104], xmm0
+movdqu XMMWORD PTR [esp+120], xmm0
+movdqu XMMWORD PTR [esp+136], xmm0
+movdqu XMMWORD PTR [esp+152], xmm0
+movdqu XMMWORD PTR [esp+168], xmm0
+movdqu XMMWORD PTR [esp+184], xmm0
+movdqu XMMWORD PTR [esp+200], xmm0
+movdqu XMMWORD PTR [esp+216], xmm0
+movdqu XMMWORD PTR [esp+232], xmm0
+movdqu XMMWORD PTR [esp+248], xmm0
+movdqu XMMWORD PTR [esp+264], xmm0
+movdqu XMMWORD PTR [esp+280], xmm0
+movdqu XMMWORD PTR [esp+296], xmm0
+movdqu XMMWORD PTR [esp+312], xmm0
+movdqu XMMWORD PTR [esp+328], xmm0
+movdqu XMMWORD PTR [esp+344], xmm0
+movdqu XMMWORD PTR [esp+360], xmm0
+movdqu XMMWORD PTR [esp+376], xmm0
+movdqu XMMWORD PTR [esp+392], xmm0
+movdqu XMMWORD PTR [esp+408], xmm0
+movdqu XMMWORD PTR [esp+424], xmm0
+movdqu XMMWORD PTR [esp+440], xmm0
+movdqu XMMWORD PTR [esp+456], xmm0
+movdqu XMMWORD PTR [esp+472], xmm0
+movdqu XMMWORD PTR [esp+488], xmm0
+movdqu XMMWORD PTR [esp+504], xmm0
+movdqu XMMWORD PTR [esp+520], xmm0
+movdqu XMMWORD PTR [esp+536], xmm0
+movdqu XMMWORD PTR [esp+552], xmm0
+movdqu XMMWORD PTR [esp+568], xmm0
+movdqu XMMWORD PTR [esp+584], xmm0
+movdqu XMMWORD PTR [esp+600], xmm0
+movdqu XMMWORD PTR [esp+616], xmm0
+movdqu XMMWORD PTR [esp+632], xmm0
+movdqu XMMWORD PTR [esp+648], xmm0
+mov DWORD PTR [esp+664], ecx
+mov DWORD PTR [esp+668], ecx
+lea esp, [esp+676]
+lea esp, [esp-680]
+mov ecx, 0
+mov DWORD PTR [esp+4], ecx
+mov DWORD PTR [esp+8], ecx
+mov DWORD PTR [esp+12], ecx
+mov DWORD PTR [esp+16], ecx
+mov DWORD PTR [esp+20], ecx
+mov DWORD PTR [esp+24], ecx
+mov DWORD PTR [esp+676], ecx
+lea esp, [esp+680]
+mov eax, 0
+mov edx, 0
+xor ecx, ecx
+pxor xmm0, xmm0
+pxor xmm1, xmm1
+pxor xmm2, xmm2
+pxor xmm3, xmm3
+pxor xmm4, xmm4
+pxor xmm5, xmm5
+pxor xmm6, xmm6
+pxor xmm7, xmm7
+ret
 .p2align 6"#,
-        VG_SEED_AESNI = sym super::consts::VG_SEED_AESNI,
+        VG_SEED_AESNI = sym crate::consts::VG_SEED_AESNI,
+        vg_seed_crypt1_aesni = sym crate::seed::vg_seed_crypt1_aesni::vg_seed_crypt1_aesni,
     )
 }
 
