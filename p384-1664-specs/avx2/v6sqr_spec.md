@@ -236,7 +236,7 @@ Then `toRv`: carE, ST, `vzeroupper`, pack to RX, RY, RZ, and RZ·DX (DX = 2^384 
 | 192 | 2^46 | `reduce` (`k46`) |
 | 256 | NB_0 = 2^52 − 2^4 + 2^36 = 0x10000ffffffff0 | lazy split and carN, limb 0 |
 | 288 | NB_1 = NB_3..7 = 2^52 − 2^4 = 0xffffffffffff0 | limbs 1, 3–7 |
-| 320 | NB_2 = 2^52 − 2^4 − 2^36 = 0xfffefffffffe0 | limb 2 |
+| 320 | NB_2 = 2^52 − 2^5 − 2^36 = 0xfffefffffffe0 | limb 2 |
 
 **Why NB is a multiple of p.** Σ_i NB_i 2^(48i) = 16 p.
 
