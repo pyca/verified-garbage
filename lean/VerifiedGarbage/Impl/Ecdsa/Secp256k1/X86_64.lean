@@ -2,7 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.Ecdsa.X86_64
 
-/-! # secp256k1 signing on x86-64, using the general complete-addition ladder -/
+/-! # secp256k1 signing on x86-64: `[k]Q` by windows for `a = 0` (`Cfg.mulFnW`) -/
 
 @[expose] public section
 
@@ -14,6 +14,7 @@ def secp256k1 : Cfg where
   n := 4
   C := Spec.Secp256k1.curve
   windows := false
+  mulWin := true
   mul := some Impl.Weierstrass.Mul.secp256k1
   inverse := some Impl.Weierstrass.Inverse.secp256k1
   invShared := true

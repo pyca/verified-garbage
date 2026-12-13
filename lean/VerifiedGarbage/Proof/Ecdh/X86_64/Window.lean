@@ -679,7 +679,7 @@ theorem mulPow_ok (hc : BaseCfgOk c) (hC : Law c.C) {base : Addr} {s : State} (h
       cases hma : c.mulAdd
       · show WP isa c.mulFn s₂ _
         rw [← Code.inline_of_noCalls (hnc hma)]
-        refine WP.mono (mulFn_ok hc h4 hC hs₂ ((e₂ (by decide) (by decide)).trans F.mp)
+        refine WP.mono (mulFn_ok hc h4 hC (mulFn_eq_of_noCalls (hnc hma)) hs₂ ((e₂ (by decide) (by decide)).trans F.mp)
           ((e₂ (by decide) (by decide)).trans F.zero) ((e₂ (by decide) (by decide)).trans F.onep)
           ((e₂ (by decide) (by decide)).trans F.ap) ((e₂ (by decide) (by decide)).trans F.b3p)
           (by rw [rx₂]; exact hpx) (by rw [ry₂]; exact hpy) (by rw [eP]; exact hP))

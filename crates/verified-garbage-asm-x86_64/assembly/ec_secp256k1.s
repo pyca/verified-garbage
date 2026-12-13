@@ -666,6 +666,9 @@ vg_ec_secp256k1_public_key:
 	xor r11d, r11d
 	sub rsp, 8
 	mov QWORD PTR [rsp], r11
+	sub rsp, 8
+	mov QWORD PTR [rsp], r11
+	add rsp, 8
 	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx

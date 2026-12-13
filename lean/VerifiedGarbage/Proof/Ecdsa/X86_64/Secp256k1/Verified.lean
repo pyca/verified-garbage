@@ -5,6 +5,9 @@ import VerifiedGarbage.Proof.Secp256k1.Point
 import VerifiedGarbage.Proof.Secp256k1.Prime
 public import VerifiedGarbage.Proof.Framework.X86_64.TaintErase
 public import VerifiedGarbage.Proof.Ecdsa.X86_64.MulFn
+public import VerifiedGarbage.Proof.Ecdsa.X86_64.MulWin
+public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
+import VerifiedGarbage.Proof.Framework.KernelRfl
 import VerifiedGarbage.Proof.Weierstrass.X86_64.CallVerified
 import VerifiedGarbage.Proof.Framework.X86_64.CallInlineSig
 import VerifiedGarbage.Proof.Ecdsa.X86_64.Secp256k1.Lit
@@ -17,6 +20,8 @@ meta import VerifiedGarbage.Proof.Secp256k1.Point
 meta import VerifiedGarbage.Proof.Secp256k1.Prime
 meta import VerifiedGarbage.Proof.Framework.X86_64.TaintErase
 meta import VerifiedGarbage.Proof.Ecdsa.X86_64.MulFn
+meta import VerifiedGarbage.Proof.Ecdsa.X86_64.MulWin
+meta import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
 meta import VerifiedGarbage.Proof.Weierstrass.X86_64.CallVerified
 meta import VerifiedGarbage.Proof.Framework.X86_64.CallInlineSig
 meta import VerifiedGarbage.Proof.Ecdsa.X86_64.Secp256k1.Lit
@@ -86,7 +91,7 @@ end
 
 /-! # secp256k1 signing on x86-64: correctness, memory safety and constant time
 
-The general complete-addition ladder works with `a = 0`. Field and scalar
+`[k]G` is a call of `vg_secp256k1_mul`, by windows for `a = 0` (`gMulW_gMul`). Field and scalar
 inversions use the existing divsteps implementation, instantiated with
 kernel-checked primality certificates.
 -/
@@ -152,20 +157,32 @@ theorem pre_of {s : State} (h : signX86_64.pre s) : Pre secp256k1 s := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, -, -, h12, h13⟩ := h
   exact ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h12, h13, by simp [TblsHeld, Cfg.combConsts, secp256k1, Abi.constsHeld, Abi.constRegions]⟩
 
-/-- `[k]G` is a call of `vg_secp256k1_mul`, which calls no other function. -/
-theorem secp256k1_mulBase : MulBaseOk secp256k1 :=
-  ⟨fun h => absurd h (by decide), fun _ => ⟨.inl rfl, fun _ => by lit_decide, fun h => absurd h (by decide)⟩, fun h => absurd h (by decide)⟩
+/-- secp256k1's `a` is zero. -/
+theorem secp256k1_a0 : A0 secp256k1.C := Fin.ext (by decide +kernel)
+
+/-- `[k]G` and ECDH's `[k]P` are a call of `vg_secp256k1_mul`, by windows for
+`a = 0` (`mulFnW_ok`): four words, `a = 0`, and the scalars' 256 bits. -/
+theorem secp256k1_gMul (hL : Law Spec.Secp256k1.curve) (hI : InvSounds) :
+    GMul secp256k1 secp256k1.callsMul (gMulW secp256k1) (gMulWW secp256k1) :=
+  gMulW_gMul (secp256k1_ok hI) rfl hL secp256k1_a0 (by decide)
+
+/-- `InlineOkN`, calls nested two deep (`vg_secp256k1_mul` calls
+`vg_secp256k1_mul_p`), checked once for every theorem that needs it. -/
+theorem sign_inlineOk : signSecp256k1.InlineOkN 2 = true := by lit_decide
+
+/-- The signature inlined at every depth is the code the proofs run. -/
+theorem sign_inlineAll : signSecp256k1.inlineAll = signP secp256k1 (gMulW secp256k1) := by kernel_rfl
 
 theorem sign_x86 (hL : Law Spec.Secp256k1.curve)
     (hI : InvSounds) (s : State)
     (hs : signX86_64.pre s) :
-    ∃ t s', Exec isa signSecp256k1.inline s t s' ∧ abiPreserved s s' ∧ signX86_64.post s s' := by
-  obtain ⟨t, s', he, hsv, hpost⟩ := sign_ok (secp256k1_ok hI) hL secp256k1_tbls (pre_of hs) secp256k1_mulBase
-  have hok : signSecp256k1.InlineOk = true := by lit_decide
-  have hsp := Code.clobbers_rsp_of_inlineOk hok
-  have hmx : signSecp256k1.inline.allInstrs (fun i => !loadsMxcsr i) = true := by
-    rw [Code.allInstrs_inline]; lit_decide
-  have F := (Exec.regions he (Code.noCalls_inline hok)).2.2
+    ∃ t s', Exec isa signSecp256k1.inlineAll s t s' ∧ abiPreserved s s' ∧ signX86_64.post s s' := by
+  obtain ⟨t, s', he, hsv, hpost⟩ := sign_okP (secp256k1_ok hI) hL (secp256k1_gMul hL hI) (pre_of hs)
+  rw [← sign_inlineAll] at he
+  have hsp := Code.clobbers_rsp_of_inlineOkN sign_inlineOk
+  have hmx : signSecp256k1.inlineAll.allInstrs (fun i => !loadsMxcsr i) = true :=
+    Code.allInstrs_inlineAll (by lit_decide)
+  have F := (Exec.regions he (Code.noCalls_inlineAll sign_inlineOk)).2.2
   obtain ⟨-, hwr, -, -, -, -, -, -, -, hro, hrs, -, -⟩ := hs
   refine ⟨t, s', he, abiPreserved_of_exec hmx he
     ⟨fun r hr => ?_, ?_⟩, hpost⟩
@@ -205,19 +222,19 @@ theorem sign_ct : ConstantTime isa signX86_64.pre signX86_64.pub signSecp256k1 :
       · exact h5
       · exact h0) rfl (by taint_decide)
 
-/-- The output is apart from the calls' return address. -/
+/-- The output is apart from the calls' return addresses. -/
 theorem post_patch (s b : State) (hv : Mem) (u : Nat → BitVec 64) (hs : signX86_64.pre s)
-    (hc : Clear (hole (s.gpr .rsp)) s) (hp : signX86_64.post s b) :
-    signX86_64.post s (b.patch (hole (s.gpr .rsp)) hv u) := by
+    (hc : Clear (holeN (s.gpr .rsp) 2) s) (hp : signX86_64.post s b) :
+    signX86_64.post s (b.patch (holeN (s.gpr .rsp) 2) hv u) := by
   have hb := Clear.wr_bytes hc (p := s.gpr .rdi) (n := 64) (by rw [hs.2.1]; simp) (by decide)
   simpa only [signX86_64, State.patch_gpr, bytesAt_patch hb] using hp
 
 /-- The function with its calls, for a caller (RFC 6979's) that keeps its
-buffers off the 8 bytes below `rsp`. -/
+buffers off the 16 bytes below `rsp`. -/
 theorem sign_call_x86 (hL : Law Spec.Secp256k1.curve) (hI : InvSounds) (s : State) (hs : signX86_64.pre s)
-    (hc : Clear (hole (s.gpr .rsp)) s) :
+    (hc : Clear (holeN (s.gpr .rsp) 2) s) :
     ∃ t s', Exec isa signSecp256k1 s t s' ∧ abiPreserved s s' ∧ signX86_64.post s s' :=
-  ok_of_inline (k := signX86_64) (by lit_decide) (sign_x86 hL hI)
+  ok_of_inlineAll (k := signX86_64) sign_inlineOk (by decide) (sign_x86 hL hI)
     (fun s b hv u hs hc hp => post_patch s b hv u hs hc hp) s ⟨hs, hc⟩
 
 end VG.Proof.Ecdsa.X86_64.Secp256k1

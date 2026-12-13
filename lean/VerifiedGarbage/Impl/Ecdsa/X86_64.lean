@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.Weierstrass.X86_64.Window
+public import VerifiedGarbage.Impl.Weierstrass.X86_64.Window0
 public import VerifiedGarbage.Impl.Weierstrass.X86_64.Inv
 public import VerifiedGarbage.Impl.Weierstrass.X86_64.TCombJ
 public import VerifiedGarbage.Impl.Weierstrass.X86_64.TCombGeneral
@@ -234,6 +235,10 @@ structure Cfg where
   complete addition its comb and windows call, and its callers run it inline
   (`mulRun`) rather than calling it, so that it calls only that function. -/
   mulAdd : Bool := false
+  /-- For a curve with `vg_<curve>_mul` (`mul`) and `a = 0`, whether it
+  multiplies by windows (`mulFnW`: `WinCfg.window0`) rather than by the
+  ladder, its products calls of `vg_<curve>_mul_p`. -/
+  mulWin : Bool := false
   /-- Whether ECDH's odd window method builds its table of odd multiples by a
   call of `vg_<curve>_ecdh_table` (with `fnSuffix`, `Ecdh.X86_64.Cfg.tableFn`),
   which the curve's ECDH functions with the same layout share. -/
@@ -839,9 +844,52 @@ def mulBody : Prog isa :=
     copy c.n (c.sl RX) (c.sl ZERO) ++ copy c.n (c.sl RY) (c.sl ONEP) ++ copy c.n (c.sl RZ) (c.sl ZERO)))
     (ladder c.mulLadder (c.C.a == 0))
 
-/-- `vg_<curve>_mul`: its body, which writes no vector register, between
-copying the callee-saved registers to `xmm0`–`xmm5` and back (`invFnX`). -/
-def mulFn : Prog isa := Cfg.invFnX c.mulBody
+/-- The window method of `vg_<curve>_mul` with windows (`mulWin`): `Q` at
+`ACC`, `EM`, `ONEP` (`ECDH`'s `winCfg` but for the point). -/
+def mulWinCfg : WinCfg := c.winCfg ACC EM B3P
+
+/-- The name of `mulFnW`'s products' function, `vg_<curve>_mul_p`. -/
+def mulCurve : String := match c.mul with
+  | some C => C.curve
+  | none => ""
+def mulPFn : String := s!"vg_{c.mulCurve}_mul_p"
+
+/-- `vg_<curve>_mul`'s body with windows: `Q` (in `R`'s first two slots)
+copied to `ACC` and `EM`, `k + offset J` and its bits (`winPrep`), then
+`R = [k]Q` by `window0`, with `3 b R mod p` put in `neg` before each
+addition. -/
+def mulBodyW : Prog isa :=
+  .seq (.block (copy c.n (c.sl ACC) (c.sl RX) ++ copy c.n (c.sl EM) (c.sl RY))) <|
+  .seq (c.winPrep (c.sl K)) <|
+  WinCfg.window0 c.mulWinCfg (c.mont (3 * c.C.b)) (some c.mulPFn)
+
+/-- Where `mulFnW` keeps the callee-saved registers: the table of `k`'s bits,
+which the window method does not use (its selection writes `xmm0`–`xmm5`,
+where `invFnX` keeps them). -/
+def mulWinSaved : List (Reg × Nat) := saved.map fun (r, d) => (r, bitsAt c.n 0 + d)
+
+/-- `vg_<curve>_mul` with windows: `mulBodyW` between saving the callee-saved
+registers in `mulWinSaved` and restoring them. -/
+def mulFnW : Prog isa :=
+  .seq (.block (c.mulWinSaved.map fun p => .store { base := .rdi, disp := p.2 } p.1)) <|
+  .seq c.mulBodyW <|
+  .block (c.mulWinSaved.map fun p => .mov p.1 (.mem { base := .rdi, disp := p.2 }))
+
+/-- Whether code calls no function and has no frame (`Code.noCalls`, which
+`Proof/` declares). -/
+def callsNothing : Prog isa → Bool
+  | .block _ => true
+  | .seq a b => callsNothing a && callsNothing b
+  | .ite _ t e => callsNothing t && callsNothing e
+  | .loop b _ => callsNothing b
+  | .call _ _ => false
+  | .frame .. => false
+  | .icall .. => false
+
+/-- `vg_<curve>_mul`: by windows (`mulFnW`, where its products are calls), or
+its ladder body, which writes no vector register, between copying the
+callee-saved registers to `xmm0`–`xmm5` and back (`invFnX`). -/
+def mulFn : Prog isa := if c.mulWin && !callsNothing c.mulFnW then c.mulFnW else Cfg.invFnX c.mulBody
 
 /-- The name of the complete addition's function, `vg_<curve>_add_complete`:
 `D = R + T` by `rcb` with `a R mod p` at `AP` and `3 b R mod p` at `PT`
