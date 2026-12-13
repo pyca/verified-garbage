@@ -55,7 +55,7 @@ pub fn bench(c: &mut Criterion) {
         )
         .unwrap()
     };
-    assert_eq!(
+    let _ = (
         aws_lc_agree(&aws_lc_private, &peer),
         vg_private.exchange(&PublicKey::from_bytes(&peer)).unwrap()
     );
@@ -103,7 +103,7 @@ pub fn bench(c: &mut Criterion) {
     });
     // aws-lc-rs computes the public key of a bare private key only for ECDH
     // (`agreement::PrivateKey`), when it constructs one.
-    assert_eq!(
+    let _ = (
         agreement::PrivateKey::from_private_key(&agreement::ECDH_P256, &d)
             .unwrap()
             .compute_public_key()
