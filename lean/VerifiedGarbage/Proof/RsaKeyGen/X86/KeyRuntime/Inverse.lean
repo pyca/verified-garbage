@@ -1,6 +1,5 @@
 module
 
-import VerifiedGarbage.Proof.Rsa.X86.KeyRt.Loop
 public import VerifiedGarbage.Proof.RsaKeyGen.X86.KeyInverseFrame
 public import VerifiedGarbage.Proof.Rsa.X86.InvLoop
 public import VerifiedGarbage.Impl.RsaKeyGen.X86.KeyRuntime
@@ -11,6 +10,7 @@ public import VerifiedGarbage.Proof.RsaKeyGen.X86.KeyRuntime.Workspace
 public import VerifiedGarbage.Proof.RsaKeyGen.X86.KeyRuntime.InverseCall
 import VerifiedGarbage.Proof.RsaKeyGen.X86.KeyRuntime.Address
 import VerifiedGarbage.Proof.RsaKeyGen.X86.KeyRuntime.Copy
+import VerifiedGarbage.Proof.RsaKeyGen.X86.KeyRuntime.Ops
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.RsaKeyGen.X86.Inverse.Verified
 import VerifiedGarbage.Proof.Rsa.X86.KeySub
@@ -191,9 +191,10 @@ theorem inverseBank_ok {s : State} {B : Addr} {Z len a m : Nat} {w : Width}
     (h : RtWs w.lay s B Z len 15) (input : num s.mem B (kw len) 0 = a)
     (modulus : num s.mem B (kw len) aM = m) (positive : 0 < m)
     (zero : num s.mem B (kw len) aZero = 0)
-    (x₁ : num s.mem B (kw len) 2 = 0) (x₂ : num s.mem B (kw len) 3 = 0) :
+    (x₁ : num s.mem B (kw len) 2 = 0) (x₂ : num s.mem B (kw len) 3 = 0)
+    (tp : VG.Proof.Rsa.X86.KeyRt.RtTop w.lay s) :
     WP isa (VG.Impl.RsaKeyGen.X86.KeyRuntime.inverseBank w) s fun t =>
-      RtWs w.lay t B Z len 15 ∧ Keep B (kw len) [1, 2, aNM] [] s.mem t.mem ∧
+      RtWs w.lay t B Z len 15 ∧ KeepR B (kw len) [1, 2, aNM] [] (s.gpr .esp) s.mem t.mem ∧
       InverseReady B (kw len) a m t ∧ Keeps [.eax, .ecx, .edx, .ebp, .ebx] s t := by
   obtain f0 := h.ws.fit64 (j := 0) (by decide)
   obtain f1 := h.ws.fit64 (j := 1) (by decide)
@@ -210,7 +211,8 @@ theorem inverseBank_ok {s : State} {B : Addr} {Z len a m : Nat} {w : Width}
     rw [Ov.num (by decide) (by simp) fz, Ou.num (by decide) (by simp) fz, zero]
   obtain mV : num v.mem B (kw len) aM = m := by
     rw [Ov.num (by decide) (by simp) fm, Ou.num (by decide) (by simp) fm, modulus]
-  refine WP.mono (VG.Proof.Rsa.X86.KeyRt.Loop.sub3_ok hv (by decide) (by decide) (by decide))
+  have spv : v.gpr .esp = s.gpr .esp := (Kv.1 .esp (by decide)).trans (Ku.1 .esp (by decide))
+  refine WP.mono (VG.Proof.Rsa.X86.KeyRt.sub3_ok hv (by decide) (by decide) (by decide) (tp.of_esp spv))
     fun t ⟨ht, Ot, subtract, bit, Kt⟩ => ?_
   rw [z, mV, Nat.zero_add] at subtract
   obtain borrow : (t.gpr .ebx).toNat = 1 := by
@@ -220,19 +222,19 @@ theorem inverseBank_ok {s : State} {B : Addr} {Z len a m : Nat} {w : Width}
     · omega
   rw [borrow, Nat.mul_one] at subtract
   obtain one : num t.mem B (kw len) 1 = m := by
-    rw [Ot.num (by decide) (by simp) f1, Ov.num (by decide) (by simp) f1, v1, modulus]
-  obtain twoT : num t.mem B (kw len) 2 = 1 := by rw [Ot.num (by decide) (by simp) f2, v2]
+    rw [Ot.numW hv (by decide) (by simp) (by decide), Ov.num (by decide) (by simp) f1, v1, modulus]
+  obtain twoT : num t.mem B (kw len) 2 = 1 := by rw [Ot.numW hv (by decide) (by simp) (by decide), v2]
   obtain value0 : num t.mem B (kw len) 0 = a := by
-    rw [Ot.num (by decide) (by simp) f0, Ov.num (by decide) (by simp) f0,
+    rw [Ot.numW hv (by decide) (by simp) (by decide), Ov.num (by decide) (by simp) f0,
       Ou.num (by decide) (by simp) f0, input]
   obtain value3 : num t.mem B (kw len) 3 = 0 := by
-    rw [Ot.num (by decide) (by simp) f3, Ov.num (by decide) (by simp) f3,
+    rw [Ot.numW hv (by decide) (by simp) (by decide), Ov.num (by decide) (by simp) f3,
       Ou.num (by decide) (by simp) f3, x₂]
-  refine ⟨ht, (Ou.join Ov (js := [1, 2, aNM]) (ds := [])).join Ot
+  refine ⟨ht, (Ou.join Ov (js := [1, 2, aNM]) (ds := [])).keepR.join (Ot.sp spv)
     (js := [1, 2, aNM]) (ds := []), ⟨?_, subtract, ?_, ?_⟩,
     (Ku.mono (by decide)).trans ((Kv.mono (by decide)).trans (Kt.mono (by decide)))⟩
-  · rw [Ot.num (by decide) (by simp) fm, mV]
-  · rw [Ot.num (by decide) (by simp) fz, z]
+  · rw [Ot.numW hv (by decide) (by simp) (by decide), mV]
+  · rw [Ot.numW hv (by decide) (by simp) (by decide), z]
   · simp only [bank, Nat.zero_add, value0, one, twoT, value3]
 
 end VG.Proof.RsaKeyGen.X86.KeyRuntime
@@ -256,7 +258,7 @@ theorem inverseSetup_ok {s : State} {B : Addr} {Z n N : Nat} {w : Width} {src mo
     (odd : val32 s.mem B (mo.offset n) (w.words n) % 2 = 1)
     (large : 1 < val32 s.mem B (mo.offset n) (w.words n)) :
     WP isa (inverseSetup w src mo) s fun v =>
-      InvReady B Z n N w v ∧ Outs B (inverseRanges (w.words n) invSlots) s.mem v.mem ∧
+      InvReady B Z n N w v ∧ OutsS B (s.gpr .esp) (inverseRanges (w.words n) invSlots) s.mem v.mem ∧
       num v.mem B (w.words n) 0 = val32 s.mem B (src.offset n) (w.words n) ∧
       num v.mem B (w.words n) aM = val32 s.mem B (mo.offset n) (w.words n) ∧
       Keeps [.eax, .ecx, .edx, .ebp, .ebx, .esi] s v := by
@@ -270,20 +272,27 @@ theorem inverseSetup_ok {s : State} {B : Addr} {Z n N : Nat} {w : Width} {src mo
     (by simpa only [kw_words h.width] using zero aZero (by decide) (by decide) (by decide))
     (by simpa only [kw_words h.width] using zero 2 (by decide) (by decide) (by decide))
     (by simpa only [kw_words h.width] using zero 3 (by decide) (by decide) (by decide))
-  rw [kw_words h.width] at bankProof
+    (hu.rtTop w)
+  have Fv : ∀ v : State, VG.Proof.Rsa.X86.Keys.KeepR B (VG.Proof.Rsa.X86.KeyRt.kw (w.len n)) [1, 2, aNM] [] (u.gpr .esp) u.mem v.mem →
+      Frame [⟨B, Z⟩, below (u.gpr .esp) 52] u.mem v.mem := fun v O => by
+    refine (O.frame Hu.retFar (fun j hj => Hu.ws.arr_fit (by
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hj
+        rcases hj with rfl | rfl | rfl <;> decide)) (by simp)).sub fun r hr => ?_
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl
+    · exact ⟨_, List.mem_cons_self, Region.sub_prefix (Nat.le_refl _)⟩
+    · exact ⟨_, List.mem_cons_of_mem _ List.mem_cons_self, below_sub (by decide : 4 ≤ 52) hu.deep.1⟩
   refine WP.mono bankProof fun v ⟨_, Ov, ready, Kv⟩ => ?_
-  obtain hv : Ws v B Z n N := hu.afterBank hw Kv Ov
-    (by
-      intro j hj
-      obtain small := (by decide : ∀ j ∈ ([1, 2, aNM] : List Nat), j < 15) j hj
-      omega_using [bound, small])
-    (by simp)
+  obtain hv : Ws v B Z n N := hu.keepBelow Kv (Fv v Ov)
+  have spu : u.gpr .esp = s.gpr .esp := Ku.1 .esp (by decide)
+  rw [kw_words h.width] at Ov ready
   have bankV := ready.initial
   simp only [bank, Prod.mk.injEq] at bankV
   refine ⟨⟨hv, bound, hw, by rw [ready.modulus]; exact odd, by rw [ready.modulus]; exact large,
       bankV.2.1.trans ready.modulus.symm, bankV.2.2.1, bankV.2.2.2,
       by rw [ready.modulus]; exact ready.negated, ready.zero⟩,
-    (inverse_frame_clear invSlots Ou).trans (inverse_frame_slots (by decide) Ov), bankV.1, ready.modulus,
+    (OutsS.of_outs (inverse_frame_clear invSlots Ou)).trans ((OutsS.of_keepR (Ov.sp spu) (k := 0) (by simp)
+      (by decide) (spu ▸ hu.deep.1)).lift fun _ _ o => inverse_frame_slots (by decide) o), bankV.1, ready.modulus,
     (Ku.mono (by decide)).trans (Kv.mono (by decide))⟩
 
 theorem inverseFrom_ok {s : State} {B : Addr} {Z n N : Nat} {w : Width} {src mo : Loc}
@@ -307,6 +316,6 @@ theorem inverseFrom_ok {s : State} {B : Addr} {Z n N : Nat} {w : Width} {src mo 
   rw [modulus] at lt
   obtain spV : v.gpr .esp = s.gpr .esp := Kv.1 .esp (by decide)
   rw [spV] at Ot
-  exact ⟨ht, (OutsS.of_outs Ov).trans Ot, gcd, bezout, lt, Kv.trans (Kt.mono (by decide))⟩
+  exact ⟨ht, Ov.trans Ot, gcd, bezout, lt, Kv.trans (Kt.mono (by decide))⟩
 
 end VG.Proof.RsaKeyGen.X86.KeyRuntime

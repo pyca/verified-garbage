@@ -19,7 +19,7 @@ below the entry's stack pointer, the saved words and a call's return address, li
 working space. -/
 def runtimeTaint : VG.X86.Taint.T := {
   regs := .ofList [.edi, .esi, .esp], flags := false
-  argLen := 76, stk := [none, none, none, none], room := 20 }
+  argLen := 76, stk := [none, none, none, none], room := 24 }
 
 def Public (c : Prog isa) : Prop := ∃ hint out,
   VG.Taint.check sseTaint runtimeTaint c hint = some out ∧ sseTaint.le runtimeTaint out = true

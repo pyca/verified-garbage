@@ -239,7 +239,7 @@ theorem context_argumentWindow {s : State} {B : Addr} {Z : Nat} {p : BitVec 32} 
 address, lie outside the working space. -/
 theorem context_roomWindow {s : State} {B : Addr} {Z : Nat} {p : BitVec 32} {args : Nat → BitVec 32}
     (C : Context B Z p args s) (large : 160 ≤ Z) :
-    (⟨VG.X86.Taint.argByte s 16 - BitVec.ofNat 64 20, 20⟩ : Region).Disjoint ⟨B, Z⟩ := by
+    (⟨VG.X86.Taint.argByte s 16 - BitVec.ofNat 64 24, 24⟩ : Region).Disjoint ⟨B, Z⟩ := by
   have fit := C.fit
   have nowrap := C.scratch.nowrap
   have nat20 : (argsRegion p).base.toNat = p.toNat + 20 := by
@@ -254,24 +254,24 @@ theorem context_roomWindow {s : State} {B : Addr} {Z : Nat} {p : BitVec 32} {arg
   rw [nat20] at bounds
   have stack := C.scratch.stk
   rw [C.sp] at stack
-  have nat4 : (VG.X86.Taint.argByte s 16 - BitVec.ofNat 64 20).toNat = p.toNat - 4 := by
+  have nat4 : (VG.X86.Taint.argByte s 16 - BitVec.ofNat 64 24).toNat = p.toNat - 8 := by
     rw [BitVec.toNat_sub, nat16, BitVec.toNat_ofNat]
     have bound := p.isLt
     omega_using [stack.1]
   rcases stack.2 with before | after
   · have above : p.toNat + 92 ≤ B.toNat := by omega_using [large, bounds, before]
     apply Offset.disjoint_of_le
-    · change (VG.X86.Taint.argByte s 16 - BitVec.ofNat 64 20).toNat + 20 ≤ B.toNat
+    · change (VG.X86.Taint.argByte s 16 - BitVec.ofNat 64 24).toNat + 24 ≤ B.toNat
       rw [nat4]
       omega_using [above, stack.1]
     · change B.toNat + Z ≤ 2 ^ 64
       omega_using [nowrap]
   · apply Region.Disjoint.symm
     apply Offset.disjoint_of_le
-    · change B.toNat + Z ≤ (VG.X86.Taint.argByte s 16 - BitVec.ofNat 64 20).toNat
+    · change B.toNat + Z ≤ (VG.X86.Taint.argByte s 16 - BitVec.ofNat 64 24).toNat
       rw [nat4]
       omega_using [after]
-    · change (VG.X86.Taint.argByte s 16 - BitVec.ofNat 64 20).toNat + 20 ≤ 2 ^ 64
+    · change (VG.X86.Taint.argByte s 16 - BitVec.ofNat 64 24).toNat + 24 ≤ 2 ^ 64
       rw [nat4]
       omega_using [fit]
 
@@ -299,12 +299,12 @@ theorem readonly_wf {s : State} {B : Addr} {Z : Nat} {p : BitVec 32} {args : Nat
   · change (s.gpr .esp).toNat + 16 < 2 ^ 32
     rw [C.sp]
     omega_using [fit]
-  · change 20 ≤ (s.gpr .esp).toNat + 16
+  · change 24 ≤ (s.gpr .esp).toNat + 16
     have low := C.scratch.stk.1
     omega_using [low]
   · intro r hr
     obtain rfl := List.mem_singleton.mp hr
-    change (⟨VG.X86.Taint.argByte s 16 - BitVec.ofNat 64 20, 20⟩ : Region).Disjoint ⟨B, Z⟩
+    change (⟨VG.X86.Taint.argByte s 16 - BitVec.ofNat 64 24, 24⟩ : Region).Disjoint ⟨B, Z⟩
     exact context_roomWindow C large
 
 theorem readonly_agree {s t : State} {B : Addr} {Z : Nat} {p : BitVec 32} {args : Nat → BitVec 32}
@@ -467,7 +467,7 @@ open VG.Impl.RsaKeyGen.X86.KeyRuntime
 theorem smallMask_ok {s : State} {B : Addr} {Z n : Nat} (h : Ws s B Z n 32)
     (bit : slot s.mem B kOk ≤ 1) :
     WP isa smallMask s fun t =>
-      Ws t B Z n 32 ∧ Keep B n [aT1, aT2] [] s.mem t.mem ∧
+      Ws t B Z n 32 ∧ KeepR B n [aT1, aT2] [] (s.gpr .esp) s.mem t.mem ∧
       isa.eval .e t = some (decide (¬(slot s.mem B kOk = 1 ∧ num s.mem B n aD ≤ 2 ^ (16 * n)))) ∧
       Keeps [.eax, .ecx, .edx, .ebp, .ebx] s t := by
   have head := h.hdr_le
@@ -482,7 +482,8 @@ theorem smallMask_ok {s : State} {B : Addr} {Z n : Nat} (h : Ws s B Z n 32)
   have borrow := VG.Proof.Rsa.borrow_iff subtract (val32_lt _ _ _ _) borrowBit
   have borrowOne : (v.gpr .ebx).toNat = 1 ↔ num s.mem B n aD ≤ 2 ^ (16 * n) := by omega_using [borrowBit, borrow]
   have maskV : slot v.mem B kOk = slot s.mem B kOk :=
-    (Ov.slot (by decide) (by simp)).trans (Ou.slot (by decide) (by simp))
+    (Ov.slotK hu (by decide) (by simp)).trans (Ou.slot (by decide) (by simp))
+  have spu : u.gpr .esp = s.gpr .esp := Ku.1 .esp (by decide)
   refine wp_movS (readSrc_sc hv.old.workspace (by unfold kOk hdr at *; omega_using [head])) fun w W _ => ?_
   refine wp_logicS (.inl rfl) rfl fun a A => ?_
   refine wp_cmpS rfl fun t T flag => WP.block_nil ?_
@@ -490,7 +491,7 @@ theorem smallMask_ok {s : State} {B : Addr} {Z n : Nat} (h : Ws s B Z n 32)
   have memory : t.mem = v.mem := T.mem.trans (A.mem.trans W.mem)
   refine ⟨hv.keep Ktail (by rw [memory]; exact Outside.refl _ _ _ _), ?_, ?_, (Ku.mono (by decide)).trans (Kv.trans (Ktail.mono (by decide)))⟩
   · rw [memory]
-    exact Ou.join Ov (js := [aT1, aT2]) (ds := [])
+    exact Ou.keepR.join (Ov.sp spu) (js := [aT1, aT2]) (ds := [])
   · change t.zf = _
     rw [flag]
     change some (a.gpr .eax - 0#32 == 0#32) = _
@@ -653,8 +654,8 @@ theorem qinvPart_ok {s : State} {B : Addr} {Z n k : Nat}
   refine WP.seq (WP.mono (oddModulus_ok h (by decide) (by decide) (by decide))
     fun u ⟨hu, Ou, _, modulus, Ku⟩ => ?_)
   change num u.mem B n aDen = M at modulus
-  obtain Qu : num u.mem B n aQa = Q := Ou.num (by decide) (by decide) (h.fit64 (by decide))
-  obtain maskU : slot u.mem B kOk = slot s.mem B kOk := Ou.slot (by decide) (by decide)
+  obtain Qu : num u.mem B n aQa = Q := Ou.numK h (by decide) (by decide) (by decide)
+  obtain maskU : slot u.mem B kOk = slot s.mem B kOk := Ou.slotK h (by decide) (by decide)
   obtain lowQ : val32 u.mem B (arr n aQa) k = Q :=
     (VG.Proof.RsaKeyGen.WordBounds32.low_eq small (by change num u.mem B n aQa < _; rw [Qu]; exact boundQ)).trans Qu
   obtain lowM : val32 u.mem B (arr n aDen) k = M :=
@@ -686,9 +687,9 @@ theorem qinvPart_ok {s : State} {B : Addr} {Z n k : Nat}
   change slot w.mem B kFlag = (if num v.mem B (n / 2) 1 = 1 then 1 else 0) at flag
   rw [half, gcd] at flag
   obtain Xw : num w.mem B k 3 = num v.mem B k 3 :=
-    Ow.num (by decide) (by decide) (hvSmall.fit64 (by decide))
+    Ow.num hv.retFar (by decide) (by decide) (hvSmall.arr_fit (by decide))
   obtain maskW : slot w.mem B kOk = slot s.mem B kOk :=
-    (Ow.slot (by decide) (by decide)).trans maskV
+    (Ow.slot hv.retFar (by decide) hv.hdr_le (by decide)).trans maskV
   refine WP.seq (WP.mono (andS_ok hw (by decide) (by decide) (by decide)
     (by rw [maskW]; exact bit) (by rw [flag]; split <;> omega_using []))
     fun a ⟨ha, Oa, maskA, Ka⟩ => ?_)
@@ -722,21 +723,24 @@ theorem qinvPart_ok {s : State} {B : Addr} {Z n k : Nat}
   obtain X : num t.mem B n aQi = num v.mem B k 3 := coefficient.trans Xa
   obtain maskT : slot t.mem B kOk = slot a.mem B kOk :=
     Ot.w32 (Nat.le_trans (by decide : kOk + 4 ≤ hdr) (Nat.le_add_right ..) |> Or.inl) (by decide)
-  obtain frameU : Outs B (stageRanges n qinvArrays) s.mem u.mem :=
-    stage_keep (Nat.le_refl n) (by simp only [eq_self, true_and]; decide) (by decide) Ou
+  obtain frameU : OutsS B (s.gpr .esp) (stageRanges n qinvArrays) s.mem u.mem :=
+    (OutsS.of_keepR Ou (k := 0) (by simp) (by decide) h.deep.1).lift
+      fun _ _ o => stage_keep (Nat.le_refl n) (by simp only [eq_self, true_and]; decide) (by decide) o
   obtain spU : u.gpr .esp = s.gpr .esp := Ku.1 .esp (by decide)
   obtain frameV : OutsS B (s.gpr .esp) (stageRanges n qinvArrays) u.mem v.mem := by
     rw [← spU]
     exact OutsS.lift (fun _ _ => stage_inverse small) Ov
-  obtain frameW : Outs B (stageRanges n qinvArrays) v.mem w.mem :=
-    stage_keep small (by
-      intro j hj
-      left
-      obtain H : ∀ j ∈ [aT2, aT1], j < 15 := by decide
-      exact H j hj) (by decide) Ow
+  obtain spV : v.gpr .esp = s.gpr .esp := (Kv.1 .esp (by decide)).trans spU
+  obtain frameW : OutsS B (s.gpr .esp) (stageRanges n qinvArrays) v.mem w.mem :=
+    (OutsS.of_keepR (Ow.sp spV) (k := 0) (by simp) (by decide) (spV ▸ hv.deep.1)).lift
+      fun _ _ o => stage_keep small (by
+        intro j hj
+        left
+        obtain H : ∀ j ∈ [aT2, aT1], j < 15 := by decide
+        exact H j hj) (by decide) o
   obtain frameA : Outs B (stageRanges n qinvArrays) w.mem a.mem :=
     stage_keep (Nat.le_refl n) (by simp) (by decide) Oa
-  refine ⟨ht, ((((OutsS.of_outs frameU).trans frameV).trans (OutsS.of_outs frameW)).trans
+  refine ⟨ht, (((frameU.trans frameV).trans frameW).trans
       (OutsS.of_outs frameA)).trans (OutsS.of_outs (stage_outside (by decide) Ot)),
     ?_, ?_, ?_, (Ku.mono (by decide)).trans (Kv.trans ((Kw.mono (by decide)).trans
       ((Ka.mono (by decide)).trans (Kt.mono (by decide)))))⟩
@@ -878,7 +882,7 @@ open VG.Impl.RsaKeyGen.X86.KeyRuntime
 theorem exponentAtLeastThree_ok {s : State} {B : Addr} {Z n : Nat} (h : Ws s B Z n 32)
     (bit : slot s.mem B kOk ≤ 1) :
     WP isa exponentAtLeastThree s fun t =>
-      Ws t B Z n 32 ∧ Keep B n [aT1, aT2] [kFlag, kOk] s.mem t.mem ∧
+      Ws t B Z n 32 ∧ KeepR B n [aT1, aT2] [kFlag, kOk] (s.gpr .esp) s.mem t.mem ∧
       slot t.mem B kOk = (if 3 ≤ num s.mem B n aE ∧ slot s.mem B kOk = 1 then 1 else 0) ∧
       Keeps [.eax, .ecx, .edx, .ebp, .ebx] s t := by
   unfold exponentAtLeastThree seqs
@@ -890,14 +894,15 @@ theorem exponentAtLeastThree_ok {s : State} {B : Addr} {Z n : Nat} (h : Ws s B Z
   rw [E, constant] at subtract
   obtain iffBorrow := VG.Proof.Rsa.borrow_iff subtract (val32_lt _ _ _ _) borrow
   obtain maskV : slot v.mem B kOk = slot s.mem B kOk :=
-    (Ov.slot (by decide) (by simp)).trans (Ou.slot (by decide) (by simp))
+    (Ov.slotK hu (by decide) (by simp)).trans (Ou.slot (by decide) (by simp))
+  have spu : u.gpr .esp = s.gpr .esp := Ku.1 .esp (by decide)
   refine WP.seq (WP.mono (saveSlot_ok hv (by decide) (by decide)) fun w ⟨hw, Ow, flag, Kw⟩ => ?_)
   rw [maskV] at flag
   obtain borrowW : (w.gpr .ebx).toNat = (v.gpr .ebx).toNat := congrArg BitVec.toNat (Kw.1 .ebx (by decide))
   refine WP.mono (borrowMask_ok hw (by rw [borrowW]; exact borrow)
     (by rw [flag]; exact bit)) fun t ⟨ht, Ot, value, Kt⟩ => ?_
-  refine ⟨ht, ((Ou.join Ov (js := [aT1, aT2]) (ds := [])).join Ow
-    (js := [aT1, aT2]) (ds := [kFlag])).join Ot (js := [aT1, aT2]) (ds := [kFlag, kOk]), ?_,
+  refine ⟨ht, ((Ou.keepR.join (Ov.sp spu) (js := [aT1, aT2]) (ds := [])).join Ow.keepR
+    (js := [aT1, aT2]) (ds := [kFlag])).join Ot.keepR (js := [aT1, aT2]) (ds := [kFlag, kOk]), ?_,
     (Ku.mono (by decide)).trans (Kv.trans ((Kw.mono (by decide)).trans (Kt.mono (by decide))))⟩
   simpa only [borrowW, iffBorrow, flag] using value
 
@@ -917,7 +922,7 @@ open VG.Proof.RsaKeyGen.X86.Key (mask_bit mask_ite_one maskFlag_preserves_e)
 theorem finalMask_ok {s : State} {B : Addr} {Z n : Nat} (h : Ws s B Z n 32)
     (bit : slot s.mem B kOk ≤ 1) (loaded : num s.mem B n aE = val32 s.mem B kEv 2) :
     WP isa finalMask s fun t =>
-      Ws t B Z n 32 ∧ Keep B n [aT1, aT2] [kFlag, kOk] s.mem t.mem ∧
+      Ws t B Z n 32 ∧ KeepR B n [aT1, aT2] [kFlag, kOk] (s.gpr .esp) s.mem t.mem ∧
       slot t.mem B kOk = (if slot s.mem B kOk = 1 ∧
         2 ^ (32 * n - 1) ≤ num s.mem B n aN ∧
         num s.mem B n aPa % 2 = 1 ∧ num s.mem B n aQa % 2 = 1 ∧
@@ -955,7 +960,9 @@ theorem finalMask_ok {s : State} {B : Addr} {Z n : Nat} (h : Ws s B Z n 32)
   refine WP.mono (exponentAtLeastThree_ok hb (by rw [Mb]; exact mask_bit _))
     fun t ⟨ht, Ot, Mt, Kt⟩ => ?_
   rw [Eb, Mb] at Mt
-  refine ⟨ht, Fb.join Ot (js := [aT1, aT2]) (ds := [kFlag, kOk]), ?_,
+  have spb : b.gpr .esp = s.gpr .esp := (Kb.1 .esp (by decide)).trans ((Ka.1 .esp (by decide)).trans
+    ((Kw.1 .esp (by decide)).trans ((Kv.1 .esp (by decide)).trans (Ku.1 .esp (by decide)))))
+  refine ⟨ht, Fb.keepR.join (Ot.sp spb) (js := [aT1, aT2]) (ds := [kFlag, kOk]), ?_,
     (Ku.mono (by decide)).trans ((Kv.mono (by decide)).trans ((Kw.mono (by decide)).trans
       ((Ka.mono (by decide)).trans ((Kb.mono (by decide)).trans Kt))))⟩
   exact Mt.trans (Key.finalMask_cond _ _ _ _ _ _)
@@ -983,7 +990,7 @@ open VG.Impl.RsaKeyGen.X86.KeyRuntime
 theorem divisorOf_ok {s : State} {B : Addr} {Z n input : Nat} (h : Ws s B Z n 32)
     (hi : input < 32) (ip : 16 ≤ input) (one : num s.mem B n aOne = 1) :
     WP isa (divisorOf input) s fun t =>
-      Ws t B Z n 32 ∧ Keep B n [aT1, aT2, aDen] [sT, kFlag] s.mem t.mem ∧
+      Ws t B Z n 32 ∧ KeepR B n [aT1, aT2, aDen] [sT, kFlag] (s.gpr .esp) s.mem t.mem ∧
       num t.mem B n aDen = (if num s.mem B n input = 0 then 1 else num s.mem B n input) ∧
       Keeps [.eax, .ecx, .edx, .ebp, .ebx] s t := by
   obtain fi := h.fit64 hi
@@ -1000,13 +1007,14 @@ theorem divisorOf_ok {s : State} {B : Addr} {Z n input : Nat} (h : Ws s B Z n 32
     (by unfold aT2; omega) (by decide) (by decide)) fun v ⟨hv, Ov, flag, Kv⟩ => ?_)
   rw [Iu, zero] at flag
   obtain Iv : num v.mem B n input = num s.mem B n input :=
-    (Ov.num (by simp only [List.mem_singleton]; unfold aT2; omega) (by decide) fi).trans Iu
+    (Ov.numK hu (by simp only [List.mem_singleton]; unfold aT2; omega) (by decide) hi).trans Iu
   obtain oneV : num v.mem B n aOne = 1 :=
-    (Ov.num (by decide) (by decide) fo).trans oneU
+    (Ov.numK hu (by decide) (by decide) (by decide)).trans oneU
+  have spu : u.gpr .esp = s.gpr .esp := Ku.1 .esp (by decide)
   obtain bit : slot v.mem B kFlag ≤ 1 := by rw [flag]; split <;> omega
   refine WP.mono (sel_ok hv (by decide) hi (by decide) (by decide) bit (by right; decide))
     fun t ⟨ht, Ot, selected, Kt⟩ => ?_
-  refine ⟨ht, (Ou.join Ov (js := [aT1, aT2, aDen]) (ds := [sT, kFlag])).join Ot
+  refine ⟨ht, (Ou.keepR.join (Ov.sp spu) (js := [aT1, aT2, aDen]) (ds := [sT, kFlag])).join Ot.keepR
     (js := [aT1, aT2, aDen]) (ds := [sT, kFlag]), ?_,
     (Ku.mono (by decide)).trans (Kv.trans (Kt.mono (by decide)))⟩
   rw [selected, flag, Iv, oneV]
@@ -1044,10 +1052,11 @@ theorem crtPart_ok {s : State} {B : Addr} {Z n : Nat} (h : Ws s B Z n 32)
   unfold crtPart VG.Impl.Rsa.X86.Keys.seqs
   refine WP.seq (WP.mono (divisorOf_ok h (by decide) (by decide) one)
     fun u ⟨hu, Ou, divisorP, Ku⟩ => ?_)
-  obtain frameU : Outs B (stageRanges n crtArrays) s.mem u.mem :=
-    stage_keep (Nat.le_refl n) (by simp only [eq_self, true_and]; decide) (by decide) Ou
+  obtain frameU : OutsS B (s.gpr .esp) (stageRanges n crtArrays) s.mem u.mem :=
+    (OutsS.of_keepR Ou (k := 0) (by simp) (by decide) h.deep.1).lift
+      fun _ _ o => stage_keep (Nat.le_refl n) (by simp only [eq_self, true_and]; decide) (by decide) o
   obtain Du : num u.mem B n aD = num s.mem B n aD :=
-    Ou.num (by decide) (by decide) fd
+    Ou.numK h (by decide) (by decide) (by decide)
   obtain divP : 0 < num u.mem B n aDen := by rw [divisorP]; split <;> omega
   refine WP.seq (WP.mono (arrayDivision_ok hu (by decide) (by decide) (by decide) (by decide)
     (by decide) (by decide) (by decide) (by decide) (by decide) divP)
@@ -1057,7 +1066,7 @@ theorem crtPart_ok {s : State} {B : Addr} {Z n : Nat} (h : Ws s B Z n 32)
   obtain frameV : OutsS B (s.gpr .esp) (stageRanges n crtArrays) u.mem v.mem := by
     rw [← spU]
     exact Ov.lift fun _ _ O => stage_division (by decide) (by decide) O
-  obtain prefixFrame := (OutsS.of_outs frameU).trans frameV
+  obtain prefixFrame := frameU.trans frameV
   obtain Qv : num v.mem B n aQm = num s.mem B n aQm :=
     h.read_num (by decide) prefixFrame fun O => stage_preserves_num (by decide) (by decide) fq O
   obtain Dv : num v.mem B n aD = num s.mem B n aD :=
@@ -1067,11 +1076,13 @@ theorem crtPart_ok {s : State} {B : Addr} {Z n : Nat} (h : Ws s B Z n 32)
   refine WP.seq (WP.mono (divisorOf_ok hv (by decide) (by decide) oneV)
     fun w ⟨hw, Ow, divisorQ, Kw⟩ => ?_)
   rw [Qv] at divisorQ
-  obtain frameW : Outs B (stageRanges n crtArrays) v.mem w.mem :=
-    stage_keep (Nat.le_refl n) (by simp only [eq_self, true_and]; decide) (by decide) Ow
+  obtain spV : v.gpr .esp = s.gpr .esp := (Kv.1 .esp (by decide)).trans spU
+  obtain frameW : OutsS B (s.gpr .esp) (stageRanges n crtArrays) v.mem w.mem :=
+    (OutsS.of_keepR (Ow.sp spV) (k := 0) (by simp) (by decide) (spV ▸ hv.deep.1)).lift
+      fun _ _ o => stage_keep (Nat.le_refl n) (by simp only [eq_self, true_and]; decide) (by decide) o
   obtain Dw : num w.mem B n aD = num s.mem B n aD :=
-    (Ow.num (by decide) (by decide) fd).trans Dv
-  obtain Pw : num w.mem B n aDp = num v.mem B n aDp := Ow.num (by decide) (by decide) fp
+    (Ow.numK hv (by decide) (by decide) (by decide)).trans Dv
+  obtain Pw : num w.mem B n aDp = num v.mem B n aDp := Ow.numK hv (by decide) (by decide) (by decide)
   obtain divQ : 0 < num w.mem B n aDen := by rw [divisorQ]; split <;> omega
   refine WP.mono (arrayDivision_ok hw (by decide) (by decide) (by decide) (by decide)
     (by decide) (by decide) (by decide) (by decide) (by decide) divQ)
@@ -1081,10 +1092,10 @@ theorem crtPart_ok {s : State} {B : Addr} {Z n : Nat} (h : Ws s B Z n 32)
   obtain frameT : OutsS B (s.gpr .esp) (stageRanges n crtArrays) w.mem t.mem := by
     rw [← spW]
     exact Ot.lift fun _ _ O => stage_division (by decide) (by decide) O
-  exact ⟨ht, (prefixFrame.trans (OutsS.of_outs frameW)).trans frameT,
+  exact ⟨ht, (prefixFrame.trans frameW).trans frameT,
     ((hw.div_num (by decide) (by decide) (by decide) (by decide) fp Ot).trans Pw).trans P,
-    Q, (hw.div_slot (by decide) Ot).trans ((Ow.slot (by decide) (by decide)).trans
-      ((hu.div_slot (by decide) Ov).trans (Ou.slot (by decide) (by decide)))),
+    Q, (hw.div_slot (by decide) Ot).trans ((Ow.slotK hv (by decide) (by decide)).trans
+      ((hu.div_slot (by decide) Ov).trans (Ou.slotK h (by decide) (by decide)))),
     (Ku.mono (by decide)).trans (Kv.trans ((Kw.mono (by decide)).trans Kt))⟩
 
 end VG.Proof.RsaKeyGen.X86.KeyRuntime
@@ -1159,27 +1170,30 @@ theorem keyPart_ok {s : State} {B : Addr} {Z n k : Nat}
   rw [Mw, N, Pw, Qw, Ew] at Ma
   simp only [mask_ite_one, and_assoc] at Ma
   refine WP.mono (saveSlot_ok ha (by decide) (by decide)) fun t ⟨ht, Ot, status, Kt⟩ => ?_
-  obtain last : Keep B n [aT1, aT2] [kFlag, kOk, kStatus] w.mem t.mem :=
-    Oa.join Ot (js := [aT1, aT2]) (ds := [kFlag, kOk, kStatus])
-  obtain tail : Keep B n [aN, aT1, aT2] (productScalars ++ [kFlag, kOk, kStatus]) v.mem t.mem :=
-    Ow.join last (js := [aN, aT1, aT2]) (ds := (productScalars ++ [kFlag, kOk, kStatus]))
+  obtain spW : w.gpr .esp = s.gpr .esp :=
+    (Kw.1 .esp (by decide)).trans ((Kv.1 .esp (by decide)).trans spU)
+  obtain last : KeepR B n [aT1, aT2] [kFlag, kOk, kStatus] (s.gpr .esp) w.mem t.mem :=
+    (Oa.sp spW).join Ot.keepR (js := [aT1, aT2]) (ds := [kFlag, kOk, kStatus])
+  obtain tail : KeepR B n [aN, aT1, aT2] (productScalars ++ [kFlag, kOk, kStatus]) (s.gpr .esp) v.mem t.mem :=
+    Ow.keepR.join last (js := [aN, aT1, aT2]) (ds := (productScalars ++ [kFlag, kOk, kStatus]))
       (by decide) (by decide) (by decide) (by decide)
   obtain qiT : num t.mem B n aQi = num u.mem B n aQi :=
-    (tail.num (by decide) (by decide) (h.fit64 (by decide))).trans qiV
-  obtain frameA : Outs B (stageRanges n keyPartArrays) w.mem a.mem :=
-    stage_keep (Nat.le_refl n) (by
-      intro j hj
-      left
-      obtain H : ∀ j ∈ [aT1, aT2], j < 15 := by decide
-      exact H j hj) (by decide) Oa
+    (tail.num h.retFar (by decide) (by decide) (h.arr_fit (by decide))).trans qiV
+  obtain frameA : OutsS B (s.gpr .esp) (stageRanges n keyPartArrays) w.mem a.mem :=
+    (OutsS.of_keepR (Oa.sp spW) (k := 0) (by simp) (by decide) h.deep.1).lift
+      fun _ _ o => stage_keep (Nat.le_refl n) (by
+        intro j hj
+        left
+        obtain H : ∀ j ∈ [aT1, aT2], j < 15 := by decide
+        exact H j hj) (by decide) o
   obtain frameT : Outs B (stageRanges n keyPartArrays) a.mem t.mem :=
     stage_keep (Nat.le_refl n) (by simp) (by decide) Ot
   obtain maskT : slot t.mem B kOk = slot a.mem B kOk := Ot.slot (by decide) (by decide)
-  refine ⟨ht, (fullPrefix.trans (OutsS.of_outs frameA)).trans (OutsS.of_outs frameT), ⟨?_, ?_, ?_, ?_, ?_, maskT.trans Ma, ?_⟩,
+  refine ⟨ht, (fullPrefix.trans frameA).trans (OutsS.of_outs frameT), ⟨?_, ?_, ?_, ?_, ?_, maskT.trans Ma, ?_⟩,
     Ku.trans (Kv.trans ((Kw.mono (by decide)).trans ((Ka.mono (by decide)).trans (Kt.mono (by decide)))))⟩
-  · exact (last.num (by decide) (by decide) (h.fit64 (by decide))).trans N
-  · exact (tail.num (by decide) (by decide) (h.fit64 (by decide))).trans Dp
-  · exact (tail.num (by decide) (by decide) (h.fit64 (by decide))).trans Dq
+  · exact (last.num h.retFar (by decide) (by decide) (h.arr_fit (by decide))).trans N
+  · exact (tail.num h.retFar (by decide) (by decide) (h.arr_fit (by decide))).trans Dp
+  · exact (tail.num h.retFar (by decide) (by decide) (h.arr_fit (by decide))).trans Dq
   · rw [qiT]
     exact boundQi
   · rw [qiT]
@@ -1222,11 +1236,12 @@ theorem deriveLoaded_ok {s : State} {B : Addr} {Z n k : Nat}
     OutsS.lift (fun _ _ => stage_mono (by decide)) Ou
   obtain spU : u.gpr .esp = s.gpr .esp := Ku.1 .esp (by decide)
   refine WP.seq (WP.mono (smallMask_ok hu R.bit) fun v ⟨hv, Ov, flag, Kv⟩ => ?_)
-  obtain ready := KeyReady.small hu.old R Ov
-  obtain maskV : slot v.mem B kOk = slot u.mem B kOk := Ov.slot (by decide) (by simp)
-  obtain DV : num v.mem B n aD = num u.mem B n aD := Ov.num (by decide) (by simp) (h.fit64 (by decide))
-  obtain frameV : Outs B (stageRanges n deriveArrays) u.mem v.mem :=
-    stage_keep (Nat.le_refl n) (by simp only [eq_self, true_and]; decide) (by simp) Ov
+  obtain ready := KeyReady.smallR hu.old R hu.retFar Ov
+  obtain maskV : slot v.mem B kOk = slot u.mem B kOk := Ov.slotK hu (by decide) (by simp)
+  obtain DV : num v.mem B n aD = num u.mem B n aD := Ov.numK hu (by decide) (by simp) (by decide)
+  obtain frameV : OutsS B (s.gpr .esp) (stageRanges n deriveArrays) u.mem v.mem :=
+    (OutsS.of_keepR (Ov.sp spU) (k := 0) (by simp) (by decide) h.deep.1).lift
+      fun _ _ o => stage_keep (Nat.le_refl n) (by simp only [eq_self, true_and]; decide) (by simp) o
   obtain branch : isa.eval .ne v = some (decide (slot u.mem B kOk = 1 ∧ num u.mem B n aD ≤ 2 ^ (16 * n))) := by
     change v.zf.map Bool.not = _
     change v.zf = some (decide (¬(slot u.mem B kOk = 1 ∧ num u.mem B n aD ≤ 2 ^ (16 * n)))) at flag
@@ -1237,7 +1252,7 @@ theorem deriveLoaded_ok {s : State} {B : Addr} {Z n k : Nat}
     refine WP.mono (retry_ok hv) fun t ⟨ht, Ot, mask, status, Kt⟩ => ?_
     obtain frameT : Outs B (stageRanges n deriveArrays) v.mem t.mem :=
       stage_keep (Nat.le_refl n) (by simp) (by decide) Ot
-    exact ⟨ht, (frameU.trans (OutsS.of_outs frameV)).trans (OutsS.of_outs frameT), R.retry small.1 small.2 mask status,
+    exact ⟨ht, (frameU.trans frameV).trans (OutsS.of_outs frameT), R.retry small.1 small.2 mask status,
       Ku.trans ((Kv.mono (by decide)).trans (Kt.mono (by decide)))⟩
   · have notSmall : ¬(slot v.mem B kOk = 1 ∧ num v.mem B n aD ≤ 2 ^ (16 * n)) := by
       rw [maskV, DV]
@@ -1254,7 +1269,7 @@ theorem deriveLoaded_ok {s : State} {B : Addr} {Z n k : Nat}
     obtain frameT : OutsS B (s.gpr .esp) (stageRanges n deriveArrays) v.mem t.mem := by
       rw [← spV]
       exact OutsS.lift (fun _ _ => stage_mono (by decide)) Ot
-    exact ⟨ht, (frameU.trans (OutsS.of_outs frameV)).trans frameT,
+    exact ⟨ht, (frameU.trans frameV).trans frameT,
       KeyReady.part_of lower upper boundP' boundQ' ready notSmall
         (hv.read_num (by decide) Ot (stage_preserves_num (by decide) (by decide) (h.fit64 (by decide))))
         (hv.read_num (by decide) Ot (stage_preserves_num (by decide) (by decide) (h.fit64 (by decide))))
@@ -1399,9 +1414,10 @@ theorem beforeExponent_ok {s : State} {B : Addr} {Z n k : Nat}
   refine WP.seq (WP.mono (primes_ok h width positive even boundP boundQ zero one)
     fun u ⟨hu, Ou, _, _, Pm, Qm, product, Ku⟩ => ?_)
   have oneU : num u.mem B n aOne = 1 :=
-    (Ou.num (by decide) (by decide) (h.fit64 (by decide))).trans one
-  have frameU : Outs B (stageRanges n prepareArrays) s.mem u.mem :=
-    stage_keep (Nat.le_refl n) (by simp only [eq_self, true_and]; decide) (by decide) Ou
+    (Ou.numK h (by decide) (by decide) (by decide)).trans one
+  have frameU : OutsS B (s.gpr .esp) (stageRanges n prepareArrays) s.mem u.mem :=
+    (OutsS.of_keepR Ou (k := 0) (by simp) (by decide) h.deep.1).lift
+      fun _ _ o => stage_keep (Nat.le_refl n) (by simp only [eq_self, true_and]; decide) (by decide) o
   refine WP.mono (lcmPart_ok hu width positive
     (by rw [Pm]; exact Nat.lt_of_le_of_lt (Nat.sub_le _ _) pBound)
     (by rw [Qm]; exact Nat.lt_of_le_of_lt (Nat.sub_le _ _) qBound) product oneU)
@@ -1410,8 +1426,8 @@ theorem beforeExponent_ok {s : State} {B : Addr} {Z n k : Nat}
   have frameT : OutsS B (s.gpr .esp) (stageRanges n prepareArrays) u.mem t.mem := by
     rw [← spU]
     exact OutsS.lift (fun _ _ O => stage_mono (by decide) (lcm_stage_frame small O)) Ot
-  exact ⟨ht, h.read_val32 (by decide) ((OutsS.of_outs frameU).trans frameT) stage_preserves_e,
-    h.read_num (by decide) ((OutsS.of_outs frameU).trans frameT)
+  exact ⟨ht, h.read_val32 (by decide) (frameU.trans frameT) stage_preserves_e,
+    h.read_num (by decide) (frameU.trans frameT)
       (stage_preserves_num (by decide) (by decide) (h.fit64 (by decide)))⟩
 
 end VG.Proof.RsaKeyGen.X86.KeyRuntime
@@ -1570,8 +1586,8 @@ theorem smallMask_trace (B : Addr) (Z n e p q p' q' : Nat)
   obtain ⟨rightWs, rightFrame, rightFlag, _⟩ := wp_result (smallMask_ok P.right P.rightReady.bit) C
   have leftEval := retry_eval leftFlag
   have rightEval := retry_eval rightFlag
-  refine ⟨trace, ⟨leftWs, rightWs, agree, P.leftReady.small P.left.old leftFrame,
-    P.rightReady.small P.right.old rightFrame⟩, ?_⟩
+  refine ⟨trace, ⟨leftWs, rightWs, agree, P.leftReady.smallR P.left.old P.left.retFar leftFrame,
+    P.rightReady.smallR P.right.old P.right.retFar rightFrame⟩, ?_⟩
   rw [leftEval, rightEval]
   congr 1
   apply Bool.eq_iff_iff.mpr
