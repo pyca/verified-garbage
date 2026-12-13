@@ -23,12 +23,14 @@
  *
  * x86-64 Linux only.
  *
- * Usage: vg_unwind_check [-R] [-c calls] [-s steps] SYMFILE -- PROGRAM [ARGS...]
+ * Usage: vg_unwind_check [-R] [-c calls] [-s steps] [-n steps] SYMFILE -- PROGRAM [ARGS...]
  *
  * SYMFILE lists one function a line, "<hex address> <hex size> <name>", the
  * address as the symbol table gives it (`nm -S`). `-c` is the number of calls
  * of each function to check (default 2), `-s` the most instructions to step
- * through in one call (default 100000): the rest of a longer call runs
+ * through in one call (default 100000), `-n` the most in a row that reach no
+ * instruction not checked before (default 20000: a long loop, whose
+ * instructions are checked on its first pass): the rest of the call runs
  * unchecked.
  * A walk that libunwind ends inside the functions, as it does at a frame
  * whose rules say `rbp` is not known, is counted, not failed; `-R` does not
@@ -67,7 +69,7 @@ struct fn {
 
 static struct fn *fns;
 static size_t nfns;
-static long max_calls = 2, max_steps = 100000;
+static long max_calls = 2, max_steps = 100000, max_stale = 20000;
 static long failures, points, calls, truncated;
 static int skip_rbp;
 static unw_addr_space_t as;
@@ -407,6 +409,7 @@ static void check_call(pid_t tid, struct fn *f, struct user_regs_struct *regs) {
   static size_t stack_cap;
   size_t depth = 0;
   int sig = 0;
+  long last_new = 0;
   for (long steps = 0;; steps++) {
     while (depth && regs->rip == stack[depth - 1].ra && regs->rsp == stack[depth - 1].sp + 8)
       stack[--depth].f->done++;
@@ -419,8 +422,9 @@ static void check_call(pid_t tid, struct fn *f, struct user_regs_struct *regs) {
       fail(&e, regs->rip, "left the verified functions at 0x%llx", regs->rip);
       goto done;
     }
-    if (steps == max_steps) break;
+    if (steps == max_steps || steps - last_new == max_stale) break;
     if (set_add(&seen, regs->rip)) {
+      last_new = steps;
       if (mem_fd == -1) read_maps(tid);
       cur_regs = regs;
       check(ui, &e, regs->rip);
@@ -507,14 +511,15 @@ static void read_syms(const char *path) {
 
 int main(int argc, char **argv) {
   int opt;
-  while ((opt = getopt(argc, argv, "+c:s:R")) != -1) {
+  while ((opt = getopt(argc, argv, "+c:s:n:R")) != -1) {
     if (opt == 'R') skip_rbp = 1;
     else if (opt == 'c') max_calls = atol(optarg);
     else if (opt == 's') max_steps = atol(optarg);
+    else if (opt == 'n') max_stale = atol(optarg);
     else return 2;
   }
   if (argc - optind < 3 || strcmp(argv[optind + 1], "--") != 0) {
-    fprintf(stderr, "usage: %s [-R] [-c calls] [-s steps] SYMFILE -- PROGRAM [ARGS...]\n", argv[0]);
+    fprintf(stderr, "usage: %s [-R] [-c calls] [-s steps] [-n steps] SYMFILE -- PROGRAM [ARGS...]\n", argv[0]);
     return 2;
   }
   read_syms(argv[optind]);
