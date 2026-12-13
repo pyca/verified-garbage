@@ -264,4 +264,15 @@ theorem hsum4_ok {m : Nat} [NeZero m] (H : WideOk P m n zs g q sq ml mz) (U : Su
 
 end
 
+theorem sokS : SumOk4 par0 8 102 [(3264, 32)] geoS where
+  pz := rfl
+  nar := narS
+  ld := by decide +kernel
+  le := by decide
+  a := P384.Comb.sok.a
+  b4 := runB4
+
+theorem dokS : DblOk par0 8 102 [(3264, 32)] geoS where
+  run := by decide +kernel
+
 end VG.Proof.Fe48.X86_64.P384.Sum4

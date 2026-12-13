@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Proof.Fe48.X86_64.P384Pair
 public import VerifiedGarbage.Proof.Fe48.X86_64.P384Sel4
 public import VerifiedGarbage.Proof.Fe48.X86_64.P384HComb4Run
+public import VerifiedGarbage.Proof.Fe48.X86_64.P384Sum4
 import VerifiedGarbage.Proof.Framework.X86_64.Exec
 import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
 import VerifiedGarbage.Proof.Framework.Offset
@@ -1453,6 +1454,62 @@ theorem init4_ok {s : State} (hs : Scr s base 8192) :
       (Oe.unch.word (fun w hw => by simp only [List.mem_singleton] at hw; subst hw; dsimp only [P384.Comb.KC]; omega) (by omega) : Mont.word e.mem base (7680 + 8 * i) = _),
       show (7680 : Nat) + 8 * i = RI4 + 8 * i from rfl, words_of dv hi]
     exact congrArg _ ((by decide +kernel : ∀ i < 8, P384.limbWords P384.rInv / 2 ^ (64 * i) % 2 ^ 64 = P384.Comb.riL i) i hi)
+end
+
+/-! ## The sum's halves -/
+
+section
+variable {base : Addr}
+open VG.Proof.Fe48.X86_64.P384.Sum4 (geoS K4)
+open VG.Proof.Fe48.X86_64.P384.Quad (mK0)
+
+theorem nmem_wordS {m : Mem} {h j k : Nat} (hj : 32 * j + 32 ≤ 1056) (hk : k < 4) :
+    (nmem geoS base h m).readW (base + BitVec.ofNat 64 (2240 + 32 * j + 8 * k)) 64 = m.readW (base + BitVec.ofNat 64 (4096 + 64 * j + 32 * h + 8 * k)) 64 :=
+  Wide.readW_congr2 fun i hi => by
+    rw [Offset.add_add, Offset.add_add]
+    refine (Wide.nmem_off (g := geoS) (by have := hi; omega)).trans ?_
+    have e := geoS.src_slot (h := h) (j := j) hj (i := 8 * k + i) (by have := hi; omega)
+    rw [show geoS.n + 32 * j + (8 * k + i) = 2240 + 32 * j + 8 * k + i by show 2240 + _ + _ = _; omega] at e
+    rw [e]; show m (base + BitVec.ofNat 64 (4096 + 64 * j + 32 * h + (8 * k + i))) = _; rw [Nat.add_assoc (4096 + 64 * j + 32 * h)]
+
+/-- Slot `SA` of a half, as the sum's halves have it. -/
+theorem pl_SA {t : State} (hrdi : t.gpr .rdi = base) {h j k : Nat} (hj : j < 8) (hk : k < 4) :
+    pl 0 (view geoS base h t) (110 + j) k = pl 0 (view geo4 base h t) (168 + j) k := by
+  unfold pl leafP
+  rw [show Nat.blt (110 + j) 32 = false from Bool.eq_false_iff.mpr fun hb => by have := Nat.blt_eq.mp hb; omega,
+    show Nat.blt (168 + j) 32 = false from Bool.eq_false_iff.mpr fun hb => by have := Nat.blt_eq.mp hb; omega]
+  show ((nmem geoS base h t.mem).readW (t.gpr .rdi + BitVec.ofNat 64 (Nat.add 0 (Nat.mul 32 (Nat.sub (110 + j) 32)) + 8 * k)) 64).toInt =
+    ((nmem geo4 base h t.mem).readW (t.gpr .rdi + BitVec.ofNat 64 (Nat.add 0 (Nat.mul 32 (Nat.sub (168 + j) 32)) + 8 * k)) 64).toInt
+  rw [hrdi, show Nat.add 0 (Nat.mul 32 (Nat.sub (110 + j) 32)) + 8 * k = 2240 + 32 * (8 + j) + 8 * k by show 0 + 32 * (110 + j - 32) + 8 * k = _; omega,
+    show Nat.add 0 (Nat.mul 32 (Nat.sub (168 + j) 32)) + 8 * k = 4096 + 32 * (8 + j) + 8 * k by show 0 + 32 * (168 + j - 32) + 8 * k = _; omega,
+    nmem_wordS (by omega) hk, Pair.nmem_word4 (by omega) hk]
+
+theorem bd_mono {u D E : Nat} {v : Int} (hDE : D ≤ E) (h : -((u * D : Nat) : Int) ≤ v ∧ v ≤ (u * D : Nat)) :
+    -((u * E : Nat) : Int) ≤ v ∧ v ≤ (u * E : Nat) := by
+  have := Nat.mul_le_mul_left u hDE
+  omega
+
+/-- The first accumulator's elements, for the sum. -/
+theorem holds_sum {t : State} (hrdi : t.gpr .rdi = base) {h : Nat} {x : Nat → Fin p} (H : Holdsu U8 0 8 (view geo4 base h t) mK0 x) :
+    Holds 0 8 (view geoS base h t) (K4 8 102) x := fun i hi => by
+  have hi : i < 4 := hi
+  have H' := H i (by simp [mK0]; omega)
+  have hK : mK0.getD i .zero = ⟨168, i, (K4 8 102).getD i .zero |>.u⟩ := by
+    rcases (by omega : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3) with rfl | rfl | rfl | rfl <;> rfl
+  have hK' : (K4 8 102).getD i .zero = ⟨110, i, (K4 8 102).getD i .zero |>.u⟩ := by
+    rcases (by omega : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3) with rfl | rfl | rfl | rfl <;> rfl
+  rw [hK] at H'
+  rw [hK']
+  have e : ∀ j < 8, pl 0 (view geoS base h t) (110 + j) i = pl 0 (view geo4 base h t) (168 + j) i := fun j hj => pl_SA hrdi hj hi
+  have hu : ((K4 8 102).getD i .zero).u ≤ 4 := by rcases (by omega : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3) with rfl | rfl | rfl | rfl <;> decide
+  refine ⟨fun j hj => ?_, ?_⟩
+  · have b := H'.bd j hj
+    rw [e j hj]
+    simp only [U8, Nat.sub_zero] at b
+    rw [show nn 8 = 0 from rfl, Nat.sub_zero]
+    exact bd_mono (by decide) b
+  · rw [← H'.val]; exact congrArg _ (sumL_congr fun j hj => e j (List.mem_range.1 hj))
+
 end
 
 end VG.Proof.Fe48.X86_64.P384.HComb4
