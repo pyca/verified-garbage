@@ -206,7 +206,7 @@ theorem oddModulus_ok {s : State} {B : Addr} {Z n input out : Nat}
     (h : Ws s B Z n 32) (hi : input < 32) (ho : out < 32)
     (ip : 16 ≤ input) :
     WP isa (oddModulus input out) s fun t =>
-      Ws t B Z n 32 ∧ Keep B n [aT1, aT2, out] [kFlag] s.mem t.mem ∧
+      Ws t B Z n 32 ∧ VG.Proof.Rsa.X86.Keys.KeepR B n [aT1, aT2, out] [kFlag] (s.gpr .esp) s.mem t.mem ∧
       slot t.mem B kFlag = (if num s.mem B n input % 2 = 1 ∧ 3 ≤ num s.mem B n input then 1 else 0) ∧
       num t.mem B n out = (if num s.mem B n input % 2 = 1 ∧ 3 ≤ num s.mem B n input then num s.mem B n input else 3) ∧
       Keeps [.eax, .ecx, .edx, .ebp, .ebx] s t := by
@@ -221,9 +221,10 @@ theorem oddModulus_ok {s : State} {B : Addr} {Z n input out : Nat}
   refine WP.seq (WP.mono (sub_ok hu (by decide) hi (by decide)) fun v ⟨hv, Ov, subtract, bit, Kv⟩ => ?_)
   rw [Iu, constant] at subtract
   have borrow := VG.Proof.Rsa.borrow_iff subtract (val32_lt _ _ _ _) bit
+  have spU : u.gpr .esp = s.gpr .esp := Ku.1 .esp (by decide)
   have Iv : num v.mem B n input = num s.mem B n input := by
-    rw [Ov.num (by simp only [List.mem_singleton]; intro k e; subst k; unfold aT2; omega_using [ip]) (by simp) fi, Iu]
-  have Cv : num v.mem B n aT1 = 3 := by rw [Ov.num (by decide) (by simp) fc, constant]
+    rw [Ov.numK hu (by simp only [List.mem_singleton]; intro k e; subst k; unfold aT2; omega_using [ip]) (by simp) hi, Iu]
+  have Cv : num v.mem B n aT1 = 3 := by rw [Ov.numK hu (by decide) (by simp) (by decide), constant]
   refine WP.seq (WP.mono (oddFlag_ok hv hi bit) fun w ⟨hw, Ow, flag, Kw⟩ => ?_)
   rw [Iv] at flag
   have valid : slot w.mem B kFlag =
@@ -248,8 +249,8 @@ theorem oddModulus_ok {s : State} {B : Addr} {Z n input out : Nat}
     by_cases e : out = aT1
     · right; rw [e]; unfold aT1; omega_using [ip]
     · exact Or.inl e)) fun t ⟨ht, Ot, selected, Kt⟩ => ?_
-  refine ⟨ht, (((Ou.join Ov (js := [aT1, aT2, out]) (ds := [])).join Ow
-    (js := [aT1, aT2, out]) (ds := [kFlag])).join Ot
+  refine ⟨ht, (((Ou.keepR.join (Ov.sp spU) (js := [aT1, aT2, out]) (ds := [])).join Ow.keepR
+    (js := [aT1, aT2, out]) (ds := [kFlag])).join Ot.keepR
     (js := [aT1, aT2, out]) (ds := [kFlag])), ?_, ?_,
     (Ku.mono (by decide)).trans (Kv.trans ((Kw.mono (by decide)).trans (Kt.mono (by decide))))⟩
   · rw [Ot.slot hf (by simp), valid]

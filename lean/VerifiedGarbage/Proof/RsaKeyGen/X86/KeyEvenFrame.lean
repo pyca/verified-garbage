@@ -309,6 +309,36 @@ theorem KeyReady.small {s : State} {B : Addr} {Z n e p q : Nat} {m' : Mem}
   · rw [mask]
     exact R.bit
 
+/-- `KeyReady.small` through a call's return address below `sp`. -/
+theorem KeyReady.smallR {s : State} {B : Addr} {Z n e p q : Nat} {m' : Mem} {sp : BitVec 32}
+    (h : Ws s B Z n 32) (R : KeyReady B n e p q s.mem) (far : RetFar B sp Z)
+    (O : KeepR B n [aT1, aT2] [] sp s.mem m') : KeyReady B n e p q m' := by
+  have same (j : Nat) (bound : j < 32) (persistent : 15 ≤ j) : num m' B n j = num s.mem B n j := by
+    exact O.num far (by
+      intro a ha
+      have H : ∀ a ∈ [aT1, aT2], a < 15 := by decide
+      have Ha := H a ha
+      omega_using [persistent, Ha]) (by simp) (h.arr_fit bound)
+  have E : val32 m' B kEv 2 = val32 s.mem B kEv 2 := by
+    apply O.vals far _ (Nat.le_trans (by decide : kEv + 4 * 2 ≤ hdr) h.hdr_le)
+    intro r hr
+    change r ∈ [(arr n aT1, S n), (arr n aT2, S n)] at hr
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl
+    all_goals exact Or.inl (Nat.le_trans (by decide : kEv + 8 ≤ hdr) (Nat.le_add_right ..))
+  have mask : slot m' B kOk = slot s.mem B kOk := O.slot far (by decide) h.hdr_le (by simp)
+  refine ⟨(same _ (by decide) (by decide)).trans R.pValue,
+    (same _ (by decide) (by decide)).trans R.qValue,
+    (same _ (by decide) (by decide)).trans R.pm,
+    (same _ (by decide) (by decide)).trans R.qm,
+    (same _ (by decide) (by decide)).trans R.lcm, E.trans R.exponent,
+    (same _ (by decide) (by decide)).trans R.loaded,
+    (same _ (by decide) (by decide)).trans R.one, ?_, ?_⟩
+  · rw [mask, same _ (by decide) (by decide)]
+    exact R.inverse
+  · rw [mask]
+    exact R.bit
+
 theorem KeyReady.retry {B : Addr} {n e p q : Nat} {m m' : Mem} (R : KeyReady B n e p q m)
     (unit : slot m B kOk = 1) (small : num m B n aD ≤ 2 ^ (16 * n))
     (mask : slot m' B kOk = 0) (status : slot m' B kStatus = 2) : CoreOutcome B n e p q m' := by
