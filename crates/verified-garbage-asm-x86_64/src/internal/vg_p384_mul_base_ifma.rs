@@ -11,62 +11,2198 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_p384_mul_base_ifma() {
     core::arch::naked_asm!(
-        r#".base64 "SImfsAUAAEiJr7gFAABMiafABQAATImvyAUAAEyJt9AFAABMib/YBQAASLhGa52ZSvOJiUiJh4APAABIuEKsp9sm+fJTSImHiA8AAEi4EGnkBT9ZThxIiYeQDwAAMcBIiYeYDwAASImHoA8AAEiJh6gPAABIiYewDwAATIuHgA8AAEwDhxAGAABMiYeADwAATIuHiA8AAEwThxgGAABMiYeIDwAATIuHkA8AAEwThyAGAABMiYeQDwAATIuHmA8AAEwThygGAABMiYeYDwAATIuHoA8AAEwThzAGAABMiYegDwAATIuHqA8AAEwThzgGAABMiYeoDwAATIuHsA8AAEmD0ABMiYewDwAAMds="
+        r#"mov QWORD PTR [rdi+0x5b0],rbx
+	mov QWORD PTR [rdi+0x5b8],rbp
+	mov QWORD PTR [rdi+0x5c0],r12
+	mov QWORD PTR [rdi+0x5c8],r13
+	mov QWORD PTR [rdi+0x5d0],r14
+	mov QWORD PTR [rdi+0x5d8],r15
+	movabs rax,0x8989f34a999d6b46
+	mov QWORD PTR [rdi+0x370],rax
+	movabs rax,0x53f2f926dba7ac42
+	mov QWORD PTR [rdi+0x378],rax
+	movabs rax,0x1c4e593f05e46910
+	mov QWORD PTR [rdi+0x380],rax
+	xor eax,eax
+	mov QWORD PTR [rdi+0x388],rax
+	mov QWORD PTR [rdi+0x390],rax
+	mov QWORD PTR [rdi+0x398],rax
+	mov QWORD PTR [rdi+0x3a0],rax
+	mov r8,QWORD PTR [rdi+0x370]
+	add r8,QWORD PTR [rdi+0x610]
+	mov QWORD PTR [rdi+0x370],r8
+	mov r8,QWORD PTR [rdi+0x378]
+	adc r8,QWORD PTR [rdi+0x618]
+	mov QWORD PTR [rdi+0x378],r8
+	mov r8,QWORD PTR [rdi+0x380]
+	adc r8,QWORD PTR [rdi+0x620]
+	mov QWORD PTR [rdi+0x380],r8
+	mov r8,QWORD PTR [rdi+0x388]
+	adc r8,QWORD PTR [rdi+0x628]
+	mov QWORD PTR [rdi+0x388],r8
+	mov r8,QWORD PTR [rdi+0x390]
+	adc r8,QWORD PTR [rdi+0x630]
+	mov QWORD PTR [rdi+0x390],r8
+	mov r8,QWORD PTR [rdi+0x398]
+	adc r8,QWORD PTR [rdi+0x638]
+	mov QWORD PTR [rdi+0x398],r8
+	mov r8,QWORD PTR [rdi+0x3a0]
+	adc r8,0x0
+	mov QWORD PTR [rdi+0x3a0],r8
+	xor ebx,ebx
 20:
-.base64 "D7aEH4APAABIicJIg+IBiJTfgBgAAEiJwkjR6kiD4gGIlN+BGAAASInCSMHqAkiD4gGIlN+CGAAASInCSMHqA0iD4gGIlN+DGAAASInCSMHqBEiD4gGIlN+EGAAASInCSMHqBUiD4gGIlN+FGAAASInCSMHqBkiD4gGIlN+GGAAASInCSMHqB0iD4gGIlN+HGAAASIPDAUiD+zg="
-jne 20b
-.base64 "SIuH+RkAAEiJh3gbAABIi4eBGAAASImHABoAAEiLh4kYAABIiYcIGgAASIuHkRgAAEiJhxAaAABIi4eZGAAASImHGBoAAEiLh6EYAABIiYcgGgAASIuHqRgAAEiJhygaAABIi4exGAAASImHMBoAAEiLh7kYAABIiYc4GgAASIuHwRgAAEiJh0AaAABIi4fJGAAASImHSBoAAEiLh9EYAABIiYdQGgAASIuH2RgAAEiJh1gaAABIi4fhGAAASImHYBoAAEiLh+kYAABIiYdoGgAASIuH8RgAAEiJh3AaAABIi4f5GAAASImHeBoAAEiLhwEZAABIiYeAGgAASIuHCRkAAEiJh4gaAABIi4cRGQAASImHkBoAAEiLhxkZAABIiYeYGgAASIuHIRkAAEiJh6AaAABIi4cpGQAASImHqBoAAEiLhzEZAABIiYewGgAASIuHORkAAEiJh7gaAABIi4dBGQAASImHwBoAAEiLh0kZAABIiYfIGgAASIuHURkAAEiJh9AaAABIi4dZGQAASImH2BoAAEiLh2EZAABIiYfgGgAASIuHaRkAAEiJh+gaAABIi4dxGQAASImH8BoAAEiLh3kZAABIiYf4GgAASIuHgRkAAEiJhwAbAABIi4eJGQAASImHCBsAAEiLh5EZAABIiYcQGwAASIuHmRkAAEiJhxgbAABIi4ehGQAASImHIBsAAEiLh6kZAABIiYcoGwAASIuHsRkAAEiJhzAbAABIi4e5GQAASImHOBsAAEiLh8EZAABIiYdAGwAASIuHyRkAAEiJh0gbAABIi4fRGQAASImHUBsAAEiLh9kZAABIiYdYGwAASIuH4RkAAEiJh2AbAABIi4fpGQAASImHaBsAAEiLh/EZAABIiYdwGwAASLgGAAAA4f8AAEiJhwAQAABIuP//2P///wAASImHCBAAAEi46/////3/AABIiYcQEAAASLj///v///8AAEiJhxgQAABIuPr////8/wAASImHIBAAALj//wIASImHKBAAAEi4DAAAABQAAABIiYcwEAAAuAAAFABIiYc4EAAASLgBAAAA//8AAEiJh4AbAABIuP///////wAASImHiBsAAEi4AAAAAAEAAABIiYeQGwAAMcBIiYeYGwAASImHoBsAAEiJh6gbAABIiYewGwAASImHuBsAAEi4AMD///8/AEBIiYfgDAAASImH6AwAAEiJh/AMAABIiYf4DAAASLgAwP//////P0iJhwANAABIiYcIDQAASImHEA0AAEiJhxgNAABIuACA////v/8/SImHIA0AAEiJhygNAABIiYcwDQAASImHOA0AAEi4////////AABIiYdADQAASImHSA0AAEiJh1ANAABIiYdYDQAAMcBIiYdgDQAASImHaA0AAEjHwP////9IiYdwDQAAMcBIiYd4DQAASImHgA0AAEiJh4gNAABIx8D/////SImHkA0AAEiJh5gNAAAxwEiJh6ANAABIiYeoDQAASLiAgICAAAGAgEiJh7ANAABIuICAgIAICYCASImHuA0AAEi4gICAgAABgIBIiYfADQAASLiAgICACAmAgEiJh8gNAABJifpJgcLgDAAAMds="
-call {vg_p384_hcomb_point_ifma}
-.base64 "YvH+KH+HQBYAAGLx/ih/j4AWAABi8f4of5fAFgAAYvH+KH+fABcAAGLx/ih/p0AXAABi8f4of6+AFwAAYvH+KH+3wBcAAGLx/ih/vwAYAABNieVIg8Mg"
-call {vg_p384_hcomb_point_ifma}
-.base64 "YvH+KH+HYBYAAGLx/ih/j6AWAABi8f4of5fgFgAAYvH+KH+fIBcAAGLx/ih/p2AXAABi8f4of6+gFwAAYvH+KH+34BcAAGLx/ih/vyAYAABIg+sgSIPDAQ=="
-call {vg_p384_hcomb_point_ifma}
-.base64 "YvH+KH+HQBAAAGLx/ih/j4AQAABi8f4of5fAEAAAYvH+KH+fABEAAGLx/ih/p0ARAABi8f4of6+AEQAAYvH+KH+3wBEAAGLx/ih/vwASAABNieVIg8Mg"
-call {vg_p384_hcomb_point_ifma}
-.base64 "YvH+KH+HYBAAAGLx/ih/j6AQAABi8f4of5fgEAAAYvH+KH+fIBEAAGLx/ih/p2ARAABi8f4of6+gEQAAYvH+KH+34BEAAGLx/ih/vyASAABIg+sgYkL9SFt6BWLx/khvR0Fi4f5Ib0dZYqP9SADAEGKT/UAlx9hi8f5Ib09CYuH+SG9HWmKj/UgAwBBik/1AJc/YYvH+SG9XQ2Lh/khvR1tio/1IAMAQYpP9QCXX2GLx/khvX0Ri4f5Ib0dcYqP9SADAEGKT/UAl39hi8f5Ib2dFYuH+SG9HXWKj/UgAwBBik/1AJefYYvH+SG9vRmLh/khvR15io/1IAMAQYpP9QCXv2GLx/khvd0di4f5Ib0dfYqP9SADAEGKT/UAl99hi8f5Ib39IYuH+SG9HYGKj/UgAwBBik/1AJf/YYnL9KFmHABAAAGJTvUg6wAFicv0oWY8IEAAAYlO1SDrJAWJy/ShZlxAQAABiU61IOtIBYnL9KFmfGBAAAGJTpUg62wFicv0oWacgEAAAYlOdSDrkAWJy/ShZrygQAABiU5VIOu0BYnL9KFm3MBAAAGJTjUg69gFicv0oWb84EAAAYlOFSDr/AQ=="
-call {vg_p384_mul8_ifma}
-.base64 "YnL9KFmHABAAAGJTvUg6wAFicv0oWY8IEAAAYlO1SDrJAWJy/ShZlxAQAABiU61IOtIBYnL9KFmfGBAAAGJTpUg62wFicv0oWacgEAAAYlOdSDrkAWJy/ShZrygQAABiU5VIOu0BYnL9KFm3MBAAAGJTjUg69gFicv0oWb84EAAAYlOFSDr/AWJC/UhburAAAABi4/1IAMAVYuH9QPvAYuH+SH9HUWKTvUglx9hi8f5If0dJYuP9SADBFWLh/UD7wWLh/kh/R1Jik7VIJc/YYvH+SH9PSmLj/UgAwhVi4f1A+8Ji4f5If0dTYpOtSCXX2GLx/kh/V0ti4/1IAMMVYuH9QPvDYuH+SH9HVGKTpUgl39hi8f5If19MYuP9SADEFWLh/UD7xGLh/kh/R1Vik51IJefYYvH+SH9nTWLj/UgAxRVi4f1A+8Vi4f5If0dWYpOVSCXv2GLx/kh/b05i4/1IAMYVYuH9QPvGYuH+SH9HV2KTjUgl99hi8f5If3dPYuP9SADHFWLh/UD7x2Lh/kh/R1hik4VIJf/YYvH+SH9/UA=="
+	movzx eax,BYTE PTR [rdi+rbx*1+0x370]
+	mov rdx,rax
+	and rdx,0x1
+	mov BYTE PTR [rdi+rbx*8+0x8b0],dl
+	mov rdx,rax
+	shr rdx,1
+	and rdx,0x1
+	mov BYTE PTR [rdi+rbx*8+0x8b1],dl
+	mov rdx,rax
+	shr rdx,0x2
+	and rdx,0x1
+	mov BYTE PTR [rdi+rbx*8+0x8b2],dl
+	mov rdx,rax
+	shr rdx,0x3
+	and rdx,0x1
+	mov BYTE PTR [rdi+rbx*8+0x8b3],dl
+	mov rdx,rax
+	shr rdx,0x4
+	and rdx,0x1
+	mov BYTE PTR [rdi+rbx*8+0x8b4],dl
+	mov rdx,rax
+	shr rdx,0x5
+	and rdx,0x1
+	mov BYTE PTR [rdi+rbx*8+0x8b5],dl
+	mov rdx,rax
+	shr rdx,0x6
+	and rdx,0x1
+	mov BYTE PTR [rdi+rbx*8+0x8b6],dl
+	mov rdx,rax
+	shr rdx,0x7
+	and rdx,0x1
+	mov BYTE PTR [rdi+rbx*8+0x8b7],dl
+	add rbx,0x1
+	cmp rbx,0x30
+	jne 20b
+	movabs rax,0x81188719d412dcc
+	mov QWORD PTR [rdi+0x7c0],rax
+	movabs rax,0xf729add87a4c32ec
+	mov QWORD PTR [rdi+0x7c8],rax
+	movabs rax,0x77f2209b1920022e
+	mov QWORD PTR [rdi+0x7d0],rax
+	movabs rax,0xe3374bee94938ae2
+	mov QWORD PTR [rdi+0x7d8],rax
+	movabs rax,0xb62b21f41f022094
+	mov QWORD PTR [rdi+0x7e0],rax
+	movabs rax,0xcd08114b604fbff9
+	mov QWORD PTR [rdi+0x7e8],rax
+	mov ebx,0xf
+	mov rax,rbx
+	mov ecx,0x18
+	mul rcx
+	mov rcx,rax
+	xor eax,eax
+	add rax,rax
+	movzx edx,BYTE PTR [rdi+rcx*1+0x8c3]
+	add rax,rdx
+	add rax,rax
+	movzx edx,BYTE PTR [rdi+rcx*1+0x8bf]
+	add rax,rdx
+	add rax,rax
+	movzx edx,BYTE PTR [rdi+rcx*1+0x8bb]
+	add rax,rdx
+	add rax,rax
+	movzx edx,BYTE PTR [rdi+rcx*1+0x8b7]
+	add rax,rdx
+	add rax,rax
+	movzx edx,BYTE PTR [rdi+rcx*1+0x8b3]
+	add rax,rdx
+	movzx edx,BYTE PTR [rdi+rcx*1+0x8c7]
+	sub rdx,0x1
+	and rdx,0x1f
+	xor rax,rdx
+	add rax,0x1
+	mov r8,rax
+	mov rax,rbx
+	mov ecx,0xc00
+	mul rcx
+	lea rdx, [rip + {VG_P384_HCOMB4}]
+	add rdx,rax
+	vmovq xmm13,r8
+	vpshufd xmm13,xmm13,0x0
+	mov ecx,0x1
+	vmovq xmm12,rcx
+	vpshufd xmm12,xmm12,0x0
+	vmovdqa xmm11,xmm12
+	vpxor xmm0, xmm0, xmm0
+	vpxor xmm1, xmm1, xmm1
+	vpxor xmm2, xmm2, xmm2
+	vpxor xmm3, xmm3, xmm3
+	vpxor xmm4, xmm4, xmm4
+	vpxor xmm5, xmm5, xmm5
+	mov ecx,0x20
 21:
-.base64 "TYmq8AAAAE2JqvgAAABNiaoAAQAATYmqCAEAAE2JohABAABNiaIYAQAATYmiIAEAAE2JoigBAABIg8MBSIP7IA=="
-je 22f
-call {vg_p384_hcomb_point_ifma}
-.base64 "YvH+KH+HQBAAAGLx/ih/j4AQAABi8f4of5fAEAAAYvH+KH+fABEAAGLx/ih/p0ARAABi8f4of6+AEQAAYvH+KH+3wBEAAGLx/ih/vwASAABNieVIg8Mg"
-call {vg_p384_hcomb_point_ifma}
-.base64 "YvH+KH+HYBAAAGLx/ih/j6AQAABi8f4of5fgEAAAYvH+KH+fIBEAAGLx/ih/p2ARAABi8f4of6+gEQAAYvH+KH+34BEAAGLx/ih/vyASAABIg+sg"
+	vmovdqa xmm15,xmm11
+	vpcmpeqd xmm15, xmm15, xmm13
+	vpaddd xmm11, xmm11, xmm12
+	vmovdqu xmm14,XMMWORD PTR [rdx]
+	vpand xmm14, xmm14, xmm15
+	vpor xmm0, xmm0, xmm14
+	vmovdqu xmm14,XMMWORD PTR [rdx+0x10]
+	vpand xmm14, xmm14, xmm15
+	vpor xmm1, xmm1, xmm14
+	vmovdqu xmm14,XMMWORD PTR [rdx+0x20]
+	vpand xmm14, xmm14, xmm15
+	vpor xmm2, xmm2, xmm14
+	vmovdqu xmm14,XMMWORD PTR [rdx+0x30]
+	vpand xmm14, xmm14, xmm15
+	vpor xmm3, xmm3, xmm14
+	vmovdqu xmm14,XMMWORD PTR [rdx+0x40]
+	vpand xmm14, xmm14, xmm15
+	vpor xmm4, xmm4, xmm14
+	vmovdqu xmm14,XMMWORD PTR [rdx+0x50]
+	vpand xmm14, xmm14, xmm15
+	vpor xmm5, xmm5, xmm14
+	add rdx,0x60
+	sub rcx,0x1
+	jne 21b
+	vmovdqu XMMWORD PTR [rdi+0x400],xmm0
+	vmovdqu XMMWORD PTR [rdi+0x410],xmm1
+	vmovdqu XMMWORD PTR [rdi+0x420],xmm2
+	vmovdqu XMMWORD PTR [rdi+0x430],xmm3
+	vmovdqu XMMWORD PTR [rdi+0x440],xmm4
+	vmovdqu XMMWORD PTR [rdi+0x450],xmm5
+	mov rcx,r8
+	cmp rcx,0x1
+	sbb rcx,rcx
+	movabs rax,0xffffffff00000001
+	and rax,rcx
+	or rax,QWORD PTR [rdi+0x430]
+	mov QWORD PTR [rdi+0x430],rax
+	mov eax,0xffffffff
+	and rax,rcx
+	or rax,QWORD PTR [rdi+0x438]
+	mov QWORD PTR [rdi+0x438],rax
+	mov eax,0x1
+	and rax,rcx
+	or rax,QWORD PTR [rdi+0x440]
+	mov QWORD PTR [rdi+0x440],rax
+	xor eax,eax
+	and rax,rcx
+	or rax,QWORD PTR [rdi+0x448]
+	mov QWORD PTR [rdi+0x448],rax
+	xor eax,eax
+	and rax,rcx
+	or rax,QWORD PTR [rdi+0x450]
+	mov QWORD PTR [rdi+0x450],rax
+	xor eax,eax
+	and rax,rcx
+	or rax,QWORD PTR [rdi+0x458]
+	mov QWORD PTR [rdi+0x458],rax
+	xor rcx,0xffffffffffffffff
+	movabs rax,0xffffffff00000001
+	and rax,rcx
+	mov QWORD PTR [rdi+0x460],rax
+	mov eax,0xffffffff
+	and rax,rcx
+	mov QWORD PTR [rdi+0x468],rax
+	mov eax,0x1
+	and rax,rcx
+	mov QWORD PTR [rdi+0x470],rax
+	xor eax,eax
+	and rax,rcx
+	mov QWORD PTR [rdi+0x478],rax
+	xor eax,eax
+	and rax,rcx
+	mov QWORD PTR [rdi+0x480],rax
+	xor eax,eax
+	and rax,rcx
+	mov QWORD PTR [rdi+0x488],rax
+	mov r8,QWORD PTR [rdi+0xd0]
+	mov r9,QWORD PTR [rdi+0xd8]
+	mov r10,QWORD PTR [rdi+0xe0]
+	mov r11,QWORD PTR [rdi+0xe8]
+	mov r12,QWORD PTR [rdi+0xf0]
+	mov r13,QWORD PTR [rdi+0xf8]
+	sub r8,QWORD PTR [rdi+0x430]
+	sbb r9,QWORD PTR [rdi+0x438]
+	sbb r10,QWORD PTR [rdi+0x440]
+	sbb r11,QWORD PTR [rdi+0x448]
+	sbb r12,QWORD PTR [rdi+0x450]
+	sbb r13,QWORD PTR [rdi+0x458]
+	sbb rax,rax
+	mov ecx,eax
+	mov rdx,rax
+	shl rdx,0x20
+	mov rbp,rax
+	shl rbp,1
+	add r8,rcx
+	adc r9,rdx
+	adc r10,rbp
+	adc r11,rax
+	adc r12,rax
+	adc r13,rax
+	mov QWORD PTR [rdi+0x5e0],r8
+	mov QWORD PTR [rdi+0x5e8],r9
+	mov QWORD PTR [rdi+0x5f0],r10
+	mov QWORD PTR [rdi+0x5f8],r11
+	mov QWORD PTR [rdi+0x600],r12
+	mov QWORD PTR [rdi+0x608],r13
+	mov rax,rbx
+	mov ecx,0x18
+	mul rcx
+	mov rcx,rax
+	movzx eax,BYTE PTR [rdi+rcx*1+0x8c7]
+	sub rax,0x1
+	mov rcx,rax
+	mov rax,QWORD PTR [rdi+0x430]
+	mov rdx,QWORD PTR [rdi+0x5e0]
+	xor rdx,rax
+	and rdx,rcx
+	xor rax,rdx
+	mov QWORD PTR [rdi+0x430],rax
+	mov rax,QWORD PTR [rdi+0x438]
+	mov rdx,QWORD PTR [rdi+0x5e8]
+	xor rdx,rax
+	and rdx,rcx
+	xor rax,rdx
+	mov QWORD PTR [rdi+0x438],rax
+	mov rax,QWORD PTR [rdi+0x440]
+	mov rdx,QWORD PTR [rdi+0x5f0]
+	xor rdx,rax
+	and rdx,rcx
+	xor rax,rdx
+	mov QWORD PTR [rdi+0x440],rax
+	mov rax,QWORD PTR [rdi+0x448]
+	mov rdx,QWORD PTR [rdi+0x5f8]
+	xor rdx,rax
+	and rdx,rcx
+	xor rax,rdx
+	mov QWORD PTR [rdi+0x448],rax
+	mov rax,QWORD PTR [rdi+0x450]
+	mov rdx,QWORD PTR [rdi+0x600]
+	xor rdx,rax
+	and rdx,rcx
+	xor rax,rdx
+	mov QWORD PTR [rdi+0x450],rax
+	mov rax,QWORD PTR [rdi+0x458]
+	mov rdx,QWORD PTR [rdi+0x608]
+	xor rdx,rax
+	and rdx,rcx
+	xor rax,rdx
+	mov QWORD PTR [rdi+0x458],rax
+	mov rax,QWORD PTR [rdi+0x400]
+	mov QWORD PTR [rdi+0x2e0],rax
+	mov rax,QWORD PTR [rdi+0x408]
+	mov QWORD PTR [rdi+0x2e8],rax
+	mov rax,QWORD PTR [rdi+0x410]
+	mov QWORD PTR [rdi+0x2f0],rax
+	mov rax,QWORD PTR [rdi+0x418]
+	mov QWORD PTR [rdi+0x2f8],rax
+	mov rax,QWORD PTR [rdi+0x420]
+	mov QWORD PTR [rdi+0x300],rax
+	mov rax,QWORD PTR [rdi+0x428]
+	mov QWORD PTR [rdi+0x308],rax
+	mov rax,QWORD PTR [rdi+0x430]
+	mov QWORD PTR [rdi+0x310],rax
+	mov rax,QWORD PTR [rdi+0x438]
+	mov QWORD PTR [rdi+0x318],rax
+	mov rax,QWORD PTR [rdi+0x440]
+	mov QWORD PTR [rdi+0x320],rax
+	mov rax,QWORD PTR [rdi+0x448]
+	mov QWORD PTR [rdi+0x328],rax
+	mov rax,QWORD PTR [rdi+0x450]
+	mov QWORD PTR [rdi+0x330],rax
+	mov rax,QWORD PTR [rdi+0x458]
+	mov QWORD PTR [rdi+0x338],rax
+	mov rax,QWORD PTR [rdi+0x460]
+	mov QWORD PTR [rdi+0x340],rax
+	mov rax,QWORD PTR [rdi+0x468]
+	mov QWORD PTR [rdi+0x348],rax
+	mov rax,QWORD PTR [rdi+0x470]
+	mov QWORD PTR [rdi+0x350],rax
+	mov rax,QWORD PTR [rdi+0x478]
+	mov QWORD PTR [rdi+0x358],rax
+	mov rax,QWORD PTR [rdi+0x480]
+	mov QWORD PTR [rdi+0x360],rax
+	mov rax,QWORD PTR [rdi+0x488]
+	mov QWORD PTR [rdi+0x368],rax
+	mov rax,QWORD PTR [rdi+0x460]
+	mov QWORD PTR [rdi+0x580],rax
+	mov rax,QWORD PTR [rdi+0x468]
+	mov QWORD PTR [rdi+0x588],rax
+	mov rax,QWORD PTR [rdi+0x470]
+	mov QWORD PTR [rdi+0x590],rax
+	mov rax,QWORD PTR [rdi+0x478]
+	mov QWORD PTR [rdi+0x598],rax
+	mov rax,QWORD PTR [rdi+0x480]
+	mov QWORD PTR [rdi+0x5a0],rax
+	mov rax,QWORD PTR [rdi+0x488]
+	mov QWORD PTR [rdi+0x5a8],rax
+	sub rsp, 424
+	mov QWORD PTR [rsp], rsi
+	mov QWORD PTR [rsp+8], 15
+	mov QWORD PTR [rsp+16], 3
+	mov QWORD PTR [rsp+32], 14
+	imul rcx, QWORD PTR [rsp+32], 24
+	add rcx, QWORD PTR [rsp+16]
+	movzx eax, BYTE PTR [rdi+rcx+2240]
+	add rax, rax
+	movzx edx, BYTE PTR [rdi+rcx+2236]
+	add rax, rdx
+	add rax, rax
+	movzx edx, BYTE PTR [rdi+rcx+2232]
+	add rax, rdx
+	add rax, rax
+	movzx edx, BYTE PTR [rdi+rcx+2228]
+	add rax, rdx
+	add rax, rax
+	movzx edx, BYTE PTR [rdi+rcx+2224]
+	add rax, rdx
+	movzx r9d, BYTE PTR [rdi+rcx+2244]
+	lea rdx, [r9-1]
+	and edx, 31
+	xor rax, rdx
+	lea r8, [rax+1]
+	imul rax, QWORD PTR [rsp+32], 3072
+	lea rdx, [rip + {VG_P384_HCOMB4}]
+	add rdx, rax
+	mov QWORD PTR [rsp+40], r9
+	vmovq xmm13, r8
+	vpbroadcastd ymm13, xmm13
+	mov ecx, 1
+	vmovq xmm12, rcx
+	vpbroadcastd ymm12, xmm12
+	vmovdqa ymm11, ymm12
+	vpxor ymm0, ymm0, ymm0
+	vpxor ymm1, ymm1, ymm1
+	vpxor ymm2, ymm2, ymm2
+	mov QWORD PTR [rsp+24], rdx
+	mov ecx, 32
+79:
+	mov rax, QWORD PTR [rsp+24]
+	vpcmpeqd ymm15, ymm11, ymm13
+	vpaddd ymm11, ymm11, ymm12
+	vpand ymm14, ymm15, YMMWORD PTR [rax+0]
+	vpor ymm0, ymm0, ymm14
+	vpand ymm14, ymm15, YMMWORD PTR [rax+32]
+	vpor ymm1, ymm1, ymm14
+	vpand ymm14, ymm15, YMMWORD PTR [rax+64]
+	vpor ymm2, ymm2, ymm14
+	add rax, 96
+	mov QWORD PTR [rsp+24], rax
+	sub ecx, 1
+	jne 79b
 22:
-.base64 "YkL9SFtqBWLx/khvR0li4f5Ib0dRYnH+SG9HQWKT/UAlxdhiE/1AJcXYYvH+SG9PSmLh/khvR1Jicf5Ib09CYpP9QCXN2GIT/UAlzdhi8f5Ib1dLYuH+SG9HU2Jx/khvV0Nik/1AJdXYYhP9QCXV2GLx/khvX0xi4f5Ib0dUYnH+SG9fRGKT/UAl3dhiE/1AJd3YYvH+SG9nTWLh/khvR1Vicf5Ib2dFYpP9QCXl2GIT/UAl5dhi8f5Ib29OYuH+SG9HVmJx/khvb0Zik/1AJe3YYhP9QCXt2GLx/khvd09i4f5Ib0dXYnH+SG93R2KT/UAl9dhiE/1AJfXYYvH+SG9/UGLh/khvR1hicf5Ib39IYpP9QCX92GIT/UAl/dg="
-call {vg_p384_mul8_ifma}
-.base64 "YkL9SFu6kAAAAGJC/UhbspgAAABi8f5If0dBYnP9SADA/2Lh/khvR0lio/1IAMAwYuH+SG9PUWKD9UAlxthig/1IJcfYYrH9SG/AYvH+SH9PQmJz/UgAyf9i4f5Ib0dKYqP9SADAMGLh/khvT1Jig/VAJcbYYoP1SCXH2GKx/UhvyGLx/kh/V0Nic/1IANL/YuH+SG9HS2Kj/UgAwDBi4f5Ib09TYoP1QCXG2GKD7Uglx9hisf1Ib9Bi8f5If19EYnP9SADb/2Lh/khvR0xio/1IAMAwYuH+SG9PVGKD9UAlxthig+VIJcfYYrH9SG/YYvH+SH9nRWJz/UgA5P9i4f5Ib0dNYqP9SADAMGLh/khvT1Vig/VAJcbYYoPdSCXH2GKx/Uhv4GLx/kh/b0Zic/1IAO3/YuH+SG9HTmKj/UgAwDBi4f5Ib09WYoP1QCXG2GKD1Uglx9hisf1Ib+hi8f5If3dHYnP9SAD2/2Lh/khvR09io/1IAMAwYuH+SG9PV2KD9UAlxthig81IJcfYYrH9SG/wYvH+SH9/SGJz/UgA//9i4f5Ib0dQYqP9SADAMGLh/khvT1hig/VAJcbYYoPFSCXH2GKx/Uhv+A=="
-call {vg_p384_mul8_ifma}
-.base64 "YkL9SFuqiAAAAGJC/UhbcgRic/1IAMD/YuH9SNTAYsH9QNTAYuH+SG9PQWKh9UD7wGKh/Uj70GIT7UAlxthik/1AJcbYYvH+SH9HWWLh/khvR0lio/1IAMCVYoP1QCXF2GLh/khvV1Fig+1AJcbYYrH9SG/AYnP9SADJ/2Lh9UjUwWLB/UDUwWLh/khvT0JiofVA+8BiofVI+9BiE+1AJc7YYpP9QCXO2GLx/kh/T1pi4f5Ib0dKYqP9SADAlWKD9UAlxdhi4f5Ib1dSYoPtQCXG2GKx/UhvyGJz/UgA0v9i4e1I1MJiwf1A1MJi4f5Ib09DYqH1QPvAYqHtSPvQYhPtQCXW2GKT/UAl1thi8f5If1dbYuH+SG9HS2Kj/UgAwJVig/VAJcXYYuH+SG9XU2KD7UAlxthisf1Ib9Bic/1IANv/YuHlSNTDYsH9QNTDYuH+SG9PRGKh9UD7wGKh5Uj70GIT7UAl3thik/1AJd7YYvH+SH9fXGLh/khvR0xio/1IAMCVYoP1QCXF2GLh/khvV1Rig+1AJcbYYrH9SG/YYnP9SADk/2Lh3UjUxGLB/UDUxGLh/khvT0ViofVA+8Biod1I+9BiE+1AJebYYpP9QCXm2GLx/kh/Z11i4f5Ib0dNYqP9SADAlWKD9UAlxdhi4f5Ib1dVYoPtQCXG2GKx/Uhv4GJz/UgA7f9i4dVI1MViwf1A1MVi4f5Ib09GYqH1QPvAYqHVSPvQYhPtQCXu2GKT/UAl7thi8f5If29eYuH+SG9HTmKj/UgAwJVig/VAJcXYYuH+SG9XVmKD7UAlxthisf1Ib+hic/1IAPb/YuHNSNTGYsH9QNTGYuH+SG9PR2Kh9UD7wGKhzUj70GIT7UAl9thik/1AJfbYYvH+SH93X2Lh/khvR09io/1IAMCVYoP1QCXF2GLh/khvV1dig+1AJcbYYrH9SG/wYnP9SAD//2LhxUjUx2LB/UDUx2Lh/khvT0hiofVA+8BiocVI+9BiE+1AJf7YYpP9QCX+2GLx/kh/f2Bi4f5Ib0dQYqP9SADAlWKD9UAlxdhi4f5Ib1dYYoPtQCXG2GKx/Uhv+A=="
-call {vg_p384_mul8_ifma}
-.base64 "YkL9SFuaiAAAAGJC/UhbYgRiQv1IW6qQAAAAYkH+SG+y8AAAAGLh/khvR1liof1Ib8hig/1IJc3YYqP9SADJoWLj/UgA0P9iof1I+9Jig+1AJczYYuH+SG9XSWKD7UAlzthi4f5If09JYoP9SCXD2GLh/khvV0Fig+1AJcbYYqP9SADAFWKh/UD7wWLh/kh/R1Fi4f5Ib0daYqH9SG/IYoP1SCXN2GKj/UgAyaFi4/1IANH/YqH1SPvSYoPtQCXM2GLh/khvV0pig+1AJc7YYuH+SH9PSmKD9Uglw9hi4f5Ib1dCYoPtQCXG2GKj/UgAwBViof1A+8Fi4f5If0dSYuH+SG9HW2Kh/UhvyGKD7Uglzdhio/1IAMmhYuP9SADS/2Kh7Uj70mKD7UAlzNhi4f5Ib1dLYoPtQCXO2GLh/kh/T0tig+1IJcPYYuH+SG9XQ2KD7UAlxthio/1IAMAVYqH9QPvBYuH+SH9HU2Lh/khvR1xiof1Ib8hig+VIJc3YYqP9SADJoWLj/UgA0/9ioeVI+9Jig+1AJczYYuH+SG9XTGKD7UAlzthi4f5If09MYoPlSCXD2GLh/khvV0Rig+1AJcbYYqP9SADAFWKh/UD7wWLh/kh/R1Ri4f5Ib0ddYqH9SG/IYoPdSCXN2GKj/UgAyaFi4/1IANT/YqHdSPvSYoPtQCXM2GLh/khvV01ig+1AJc7YYuH+SH9PTWKD3Uglw9hi4f5Ib1dFYoPtQCXG2GKj/UgAwBViof1A+8Fi4f5If0dVYuH+SG9HXmKh/UhvyGKD1Uglzdhio/1IAMmhYuP9SADV/2Kh1Uj70mKD7UAlzNhi4f5Ib1dOYoPtQCXO2GLh/kh/T05ig9VIJcPYYuH+SG9XRmKD7UAlxthio/1IAMAVYqH9QPvBYuH+SH9HVmLh/khvR19iof1Ib8hig81IJc3YYqP9SADJoWLj/UgA1v9ioc1I+9Jig+1AJczYYuH+SG9XT2KD7UAlzthi4f5If09PYoPNSCXD2GLh/khvV0dig+1AJcbYYqP9SADAFWKh/UD7wWLh/kh/R1di4f5Ib0dgYqH9SG/IYoPFSCXN2GKj/UgAyaFi4/1IANf/YqHFSPvSYoPtQCXM2GLh/khvV1Big+1AJc7YYuH+SH9PUGKDxUglw9hi4f5Ib1dIYoPtQCXG2GKj/UgAwBViof1A+8Fi4f5If0dYSIP7IA=="
-jne 21b
-.base64 "YvH+SG9HSWLx/khvT0pi8f5Ib1dLYvH+SG9fTGLx/khvZ01i8f5Ib29OYvH+SG93T2Lx/khvf1Bi8f4of0dOYvP9SDtHVgFi8f4of09PYvP9SDtPVwFi8f4of1dQYvP9SDtXWAFi8f4of19RYvP9SDtfWQFi8f4of2dSYvP9SDtnWgFi8f4of29TYvP9SDtvWwFi8f4of3dUYvP9SDt3XAFi8f4of39VYvP9SDt/XQFicv0oWYeAGwAAYnL9KFmPiBsAAGJy/ShZl5AbAABicv0oWZ+YGwAAYnL9KFmnoBsAAGJy/ShZr6gbAABicv0oWbewGwAAYnL9KFm/uBsAAGJB/ihvuogAAABi8f4ob0dWYuH9KNTAYqP9KADAqmKT/SAlx9hiE/0gJcfYYvH+KG9PV2Lh9SjUwWKj/SgAwKpik/0gJc/YYhP9ICXP2GLx/ihvV1hi4e0o1MJio/0oAMCqYpP9ICXX2GIT/SAl19hi8f4ob19ZYuHlKNTDYqP9KADAqmKT/SAl39hiE/0gJd/YYvH+KG9nWmLh3SjUxGKj/SgAwKpik/0gJefYYhP9ICXn2GLx/ihvb1ti4dUo1MVio/0oAMCqYpP9ICXv2GIT/SAl79hi8f4ob3dcYuHNKNTGYqP9KADAqmKT/SAl99hiE/0gJffYYvH+KG9/XWLhxSjUx2Kj/SgAwKpik/0gJf/YYhP9ICX/2A=="
-call {vg_p384_mul4_ifma}
-.base64 "YkH+KG+qkAAAAGJB/ihvcgRiQf4ob7qYAAAAYuH+KG9HVmLj/SgAyADEY/0AwFVis/0oAMD/YqH9KPvRYqH9KNTJYqH9INTYYqP9KADgAGKT7SAlxdhik+UgJcbYYpO9KCXH2GIT9SAlxdhiE90gJcfYYuH+KG9HV2Lj/SgAyQDEY/0AyVVis/0oAMj/YqH1KPvRYqH1KNTJYqH9INTYYqP9KADgAGKT7SAlzdhik+UgJc7YYpO1KCXP2GIT9SAlzdhiE90gJc/YYuH+KG9HWGLj/SgAygDEY/0A0lVis/0oAND/YqHtKPvRYqHtKNTJYqH9INTYYqP9KADgAGKT7SAl1dhik+UgJdbYYpOtKCXX2GIT9SAl1dhiE90gJdfYYuH+KG9HWWLj/SgAywDEY/0A21Vis/0oANj/YqHlKPvRYqHlKNTJYqH9INTYYqP9KADgAGKT7SAl3dhik+UgJd7YYpOlKCXf2GIT9SAl3dhiE90gJd/YYuH+KG9HWmLj/SgAzADEY/0A5FVis/0oAOD/YqHdKPvRYqHdKNTJYqH9INTYYqP9KADgAGKT7SAl5dhik+UgJebYYpOdKCXn2GIT9SAl5dhiE90gJefYYuH+KG9HW2Lj/SgAzQDEY/0A7VVis/0oAOj/YqHVKPvRYqHVKNTJYqH9INTYYqP9KADgAGKT7SAl7dhik+UgJe7YYpOVKCXv2GIT9SAl7dhiE90gJe/YYuH+KG9HXGLj/SgAzgDEY/0A9lVis/0oAPD/YqHNKPvRYqHNKNTJYqH9INTYYqP9KADgAGKT7SAl9dhik+UgJfbYYpONKCX32GIT9SAl9dhiE90gJffYYuH+KG9HXWLj/SgAzwDEY/0A/1Vis/0oAPj/YqHFKPvRYqHFKNTJYqH9INTYYqP9KADgAGKT7SAl/dhik+UgJf7YYpOFKCX/2GIT9SAl/dhiE90gJf/Y"
-call {vg_p384_mul4_ifma}
-.base64 "YkH+KG+qkAAAAGJB/ihvsqgAAABi8f4of0deYuH+KG9HVmLh/SjUyGLh9SDUyGKj/SgAyQBi4f4of09GxOP9AMCqYpP1ICXF2GIx/ShvwWIT/SAlxthi8f4of09fYuH+KG9HV2Lh9SjUyWLh9SDUyWKj/SgAyQBi4f4of09HxOP9AMmqYpP1ICXN2GIx/ShvyWIT/SAlzthi8f4of1dgYuH+KG9HWGLh7SjUymLh9SDUymKj/SgAyQBi4f4of09IxOP9ANKqYpP1ICXV2GIx/Shv0WIT/SAl1thi8f4of19hYuH+KG9HWWLh5SjUy2Lh9SDUy2Kj/SgAyQBi4f4of09JxOP9ANuqYpP1ICXd2GIx/Shv2WIT/SAl3thi8f4of2diYuH+KG9HWmLh3SjUzGLh9SDUzGKj/SgAyQBi4f4of09KxOP9AOSqYpP1ICXl2GIx/Shv4WIT/SAl5thi8f4of29jYuH+KG9HW2Lh1SjUzWLh9SDUzWKj/SgAyQBi4f4of09LxOP9AO2qYpP1ICXt2GIx/Shv6WIT/SAl7thi8f4of3dkYuH+KG9HXGLhzSjUzmLh9SDUzmKj/SgAyQBi4f4of09MxOP9APaqYpP1ICX12GIx/Shv8WIT/SAl9thi8f4of39lYuH+KG9HXWLhxSjUz2Lh9SDUz2Kj/SgAyQBi4f4of09NxOP9AP+qYpP1ICX92GIx/Shv+WIT/SAl/tg="
-call {vg_p384_mul4_ifma}
-.base64 "YkH+KG+qkAAAAGJB/ihvspgAAABi4f4ob0deYqP9KADg/2Kj/SgAwFVi4/0oAMgAYqH9INTQYqH1IPvSYqH9IPvaYpPtICXG2GKT3SAlxdhi8f4of0dWYvH+KG9HRsTj/QDAAGIx/Shvw2Lh/ihvR19io/0oAOD/YqP9KADAVWLj/SgAyQBiof0g1NBiofUg+9Jiof0g+9pik+0gJc7YYpPdICXN2GLx/ih/T1di8f4ob09HxOP9AMkAYjH9KG/LYuH+KG9HYGKj/SgA4P9io/0oAMBVYuP9KADKAGKh/SDU0GKh9SD70mKh/SD72mKT7SAl1thik90gJdXYYvH+KH9XWGLx/ihvV0jE4/0A0gBiMf0ob9Ni4f4ob0dhYqP9KADg/2Kj/SgAwFVi4/0oAMsAYqH9INTQYqH1IPvSYqH9IPvaYpPtICXe2GKT3SAl3dhi8f4of19ZYvH+KG9fScTj/QDbAGIx/Shv22Lh/ihvR2Jio/0oAOD/YqP9KADAVWLj/SgAzABiof0g1NBiofUg+9Jiof0g+9pik+0gJebYYpPdICXl2GLx/ih/Z1pi8f4ob2dKxOP9AOQAYjH9KG/jYuH+KG9HY2Kj/SgA4P9io/0oAMBVYuP9KADNAGKh/SDU0GKh9SD70mKh/SD72mKT7SAl7thik90gJe3YYvH+KH9vW2Lx/ihvb0vE4/0A7QBiMf0ob+ti4f4ob0dkYqP9KADg/2Kj/SgAwFVi4/0oAM4AYqH9INTQYqH1IPvSYqH9IPvaYpPtICX22GKT3SAl9dhi8f4of3dcYvH+KG93TMTj/QD2AGIx/Shv82Lh/ihvR2Vio/0oAOD/YqP9KADAVWLj/SgAzwBiof0g1NBiofUg+9Jiof0g+9pik+0gJf7YYpPdICX92GLx/ih/f11i8f4ob39NxOP9AP8AYjH9KG/7"
-call {vg_p384_mul4_ifma}
-.base64 "YkH+KG96BGLh/ihvR1Zi4/0oAMgAYqH1IPvIYoP1ICXH2GLh/ih/R1Zi4f4ob0dXYuP9KADJAGKh9SD7yGKD9SAlx9hi4f4of0dXYuH+KG9HWGLj/SgAygBiofUg+8hig/UgJcfYYuH+KH9HWGLh/ihvR1li4/0oAMsAYqH1IPvIYoP1ICXH2GLh/ih/R1li4f4ob0daYuP9KADMAGKh9SD7yGKD9SAlx9hi4f4of0daYuH+KG9HW2Lj/SgAzQBiofUg+8hig/UgJcfYYuH+KH9HW2Lh/ihvR1xi4/0oAM4AYqH1IPvIYoP1ICXH2GLh/ih/R1xi4f4ob0ddYuP9KADPAGKh9SD7yGKD9SAlx9hi4f4of0ddYkH+KG96BWLx/ihvR05i4f4ob0dWYjP9KADARGLj/SgAyERiE/UgJcfYxOP9AMC7YqP9KADAu2KT/SAlx9hi8f4ob09PYuH+KG9HV2Iz/SgAyERi4/0oAMlEYhP1ICXP2MTj/QDJu2Kj/SgAwLtik/0gJc/YYvH+KG9XUGLh/ihvR1hiM/0oANBEYuP9KADKRGIT9SAl19jE4/0A0rtio/0oAMC7YpP9ICXX2GLx/ihvX1Fi4f4ob0dZYjP9KADYRGLj/SgAy0RiE/UgJd/YxOP9ANu7YqP9KADAu2KT/SAl39hi8f4ob2dSYuH+KG9HWmIz/SgA4ERi4/0oAMxEYhP1ICXn2MTj/QDku2Kj/SgAwLtik/0gJefYYvH+KG9vU2Lh/ihvR1tiM/0oAOhEYuP9KADNRGIT9SAl79jE4/0A7btio/0oAMC7YpP9ICXv2GLx/ihvd1Ri4f4ob0dcYjP9KADwRGLj/SgAzkRiE/UgJffYxOP9APa7YqP9KADAu2KT/SAl99hi8f4ob39VYuH+KG9HXWIz/SgA+ERi4/0oAM9EYhP1ICX/2MTj/QD/u2Kj/SgAwLtik/0gJf/Y"
-call {vg_p384_mul4_ifma}
-.base64 "YkH+KG96BWLx/ih/R15i4/0oAMDuYvH9IPvAYvH+KH9HRmLh/ihvR05io/0oAMBEYuH+KG9PVmKj/SgAyURicf0ob8BiE/UgJcfYYpP9ICXH2GLx/ih/T19i4/0oAMHuYvH9IPvJYvH+KH9PR2Lh/ihvR09io/0oAMBEYuH+KG9PV2Kj/SgAyURicf0ob8liE/UgJc/YYpP9ICXP2GLx/ih/V2Bi4/0oAMLuYvH9IPvSYvH+KH9XSGLh/ihvR1Bio/0oAMBEYuH+KG9PWGKj/SgAyURicf0ob9JiE/UgJdfYYpP9ICXX2GLx/ih/X2Fi4/0oAMPuYvH9IPvbYvH+KH9fSWLh/ihvR1Fio/0oAMBEYuH+KG9PWWKj/SgAyURicf0ob9tiE/UgJd/YYpP9ICXf2GLx/ih/Z2Ji4/0oAMTuYvH9IPvkYvH+KH9nSmLh/ihvR1Jio/0oAMBEYuH+KG9PWmKj/SgAyURicf0ob+RiE/UgJefYYpP9ICXn2GLx/ih/b2Ni4/0oAMXuYvH9IPvtYvH+KH9vS2Lh/ihvR1Nio/0oAMBEYuH+KG9PW2Kj/SgAyURicf0ob+1iE/UgJe/YYpP9ICXv2GLx/ih/d2Ri4/0oAMbuYvH9IPv2YvH+KH93TGLh/ihvR1Rio/0oAMBEYuH+KG9PXGKj/SgAyURicf0ob/ZiE/UgJffYYpP9ICX32GLx/ih/f2Vi4/0oAMfuYvH9IPv/YvH+KH9/TWLh/ihvR1Vio/0oAMBEYuH+KG9PXWKj/SgAyURicf0ob/9iE/UgJf/YYpP9ICX/2A=="
-call {vg_p384_mul4_ifma}
-.base64 "YnL9KFmHABAAAGJy/ShZjwgQAABicv0oWZcQEAAAYnL9KFmfGBAAAGJy/ShZpyAQAABicv0oWa8oEAAAYnL9KFm3MBAAAGJy/ShZvzgQAABiQf4ob6qQAAAAYkH+KG+yiAAAAGJB/ihvegRi8f4of0dOYuP9KADAAGKDvSglxthiMf0ob8DE4/0AwJVi4f4ob0dGYpP9ICXF2GLh/ihvT15io/0oAMkAYpP1ICXH2GLx/ih/T09i4/0oAMEAYoO1KCXG2GIx/ShvyMTj/QDJlWLh/ihvR0dik/0gJc3YYuH+KG9PX2Kj/SgAyQBik/UgJc/YYvH+KH9XUGLj/SgAwgBig60oJcbYYjH9KG/QxOP9ANKVYuH+KG9HSGKT/SAl1dhi4f4ob09gYqP9KADJAGKT9SAl19hi8f4of19RYuP9KADDAGKDpSglxthiMf0ob9jE4/0A25Vi4f4ob0dJYpP9ICXd2GLh/ihvT2Fio/0oAMkAYpP1ICXf2GLx/ih/Z1Ji4/0oAMQAYoOdKCXG2GIx/Shv4MTj/QDklWLh/ihvR0pik/0gJeXYYuH+KG9PYmKj/SgAyQBik/UgJefYYvH+KH9vU2Lj/SgAxQBig5UoJcbYYjH9KG/oxOP9AO2VYuH+KG9HS2KT/SAl7dhi4f4ob09jYqP9KADJAGKT9SAl79hi8f4of3dUYuP9KADGAGKDjSglxthiMf0ob/DE4/0A9pVi4f4ob0dMYpP9ICX12GLh/ihvT2Rio/0oAMkAYpP1ICX32GLx/ih/f1Vi4/0oAMcAYoOFKCXG2GIx/Shv+MTj/QD/lWLh/ihvR01ik/0gJf3YYuH+KG9PZWKj/SgAyQBik/UgJf/Y"
-call {vg_p384_mul4_ifma}
-.base64 "YkH+KG+qkAAAAGJB/ihvsogAAABiQf4ob3oEYuP9KADAVWLj/SgAyKrEY/0AwABiwf0g+8Biof0g+8Fiof0g+8FiofUg+8hiE/UgJcXYYpP9ICXF2GLx/ih/R1Zi8f4ob0dGxOP9AMBVYuH+KG9HXmKT/SAlxthi4f4ob09OYqP9KADJ/2KT9SAlx9hi4/0oAMFVYuP9KADJqsRj/QDJAGLB/SD7wWKh/SD7wWKh/SD7wWKh9SD7yGIT9SAlzdhik/0gJc3YYvH+KH9PV2Lx/ihvT0fE4/0AyVVi4f4ob0dfYpP9ICXO2GLh/ihvT09io/0oAMn/YpP1ICXP2GLj/SgAwlVi4/0oAMqqxGP9ANIAYsH9IPvCYqH9IPvBYqH9IPvBYqH1IPvIYhP1ICXV2GKT/SAl1dhi8f4of1dYYvH+KG9XSMTj/QDSVWLh/ihvR2Bik/0gJdbYYuH+KG9PUGKj/SgAyf9ik/UgJdfYYuP9KADDVWLj/SgAy6rEY/0A2wBiwf0g+8Niof0g+8Fiof0g+8FiofUg+8hiE/UgJd3YYpP9ICXd2GLx/ih/X1li8f4ob19JxOP9ANtVYuH+KG9HYWKT/SAl3thi4f4ob09RYqP9KADJ/2KT9SAl39hi4/0oAMRVYuP9KADMqsRj/QDkAGLB/SD7xGKh/SD7wWKh/SD7wWKh9SD7yGIT9SAl5dhik/0gJeXYYvH+KH9nWmLx/ihvZ0rE4/0A5FVi4f4ob0diYpP9ICXm2GLh/ihvT1Jio/0oAMn/YpP1ICXn2GLj/SgAxVVi4/0oAM2qxGP9AO0AYsH9IPvFYqH9IPvBYqH9IPvBYqH1IPvIYhP1ICXt2GKT/SAl7dhi8f4of29bYvH+KG9vS8Tj/QDtVWLh/ihvR2Nik/0gJe7YYuH+KG9PU2Kj/SgAyf9ik/UgJe/YYuP9KADGVWLj/SgAzqrEY/0A9gBiwf0g+8Ziof0g+8Fiof0g+8FiofUg+8hiE/UgJfXYYpP9ICX12GLx/ih/d1xi8f4ob3dMxOP9APZVYuH+KG9HZGKT/SAl9thi4f4ob09UYqP9KADJ/2KT9SAl99hi4/0oAMdVYuP9KADPqsRj/QD/AGLB/SD7x2Kh/SD7wWKh/SD7wWKh9SD7yGIT9SAl/dhik/0gJf3YYvH+KH9/XWLx/ihvf03E4/0A/1Vi4f4ob0dlYpP9ICX+2GLh/ihvT1Vio/0oAMn/YpP1ICX/2A=="
-call {vg_p384_mul4_ifma}
-.base64 "YkH+KG+qkAAAAGJB/ihvsogAAABi4/0oAMAAYuH9IPvAxGP9AMCqYuH+KG9PVmKz/SgAwf9iE/0oJcbYYpP1ICXF2GKT/SAlxthi4/0oAMEAYuH9IPvBxGP9AMmqYuH+KG9PV2Kz/SgAyf9iE/UoJc7YYpP1ICXN2GKT/SAlzthi4/0oAMIAYuH9IPvCxGP9ANKqYuH+KG9PWGKz/SgA0f9iE+0oJdbYYpP1ICXV2GKT/SAl1thi4/0oAMMAYuH9IPvDxGP9ANuqYuH+KG9PWWKz/SgA2f9iE+UoJd7YYpP1ICXd2GKT/SAl3thi4/0oAMQAYuH9IPvExGP9AOSqYuH+KG9PWmKz/SgA4f9iE90oJebYYpP1ICXl2GKT/SAl5thi4/0oAMUAYuH9IPvFxGP9AO2qYuH+KG9PW2Kz/SgA6f9iE9UoJe7YYpP1ICXt2GKT/SAl7thi4/0oAMYAYuH9IPvGxGP9APaqYuH+KG9PXGKz/SgA8f9iE80oJfbYYpP1ICX12GKT/SAl9thi4/0oAMcAYuH9IPvHxGP9AP+qYuH+KG9PXWKz/SgA+f9iE8UoJf7YYpP1ICX92GKT/SAl/tg="
-call {vg_p384_mul4_ifma}
-.base64 "YkH+KG86YgH9KNT/YkH+KG9yAWIB9SjU9mJB/ihvagJiAe0o1O1iQf4ob2IBYgHlKNTkYkH+KG9aAWIB3SjU22JB/ihvUgFiAdUo1NJiQf4ob0oBYgHNKNTJYkH+KG9CAWIBxSjUwGKRxSBz0DBisc0gc/cgYsH+KG9qA2KhvSDb7WIhhSD7/mIhhSDU/2IhlSDU7mIhlSDU72LR/ihvQgNi8YUg28BiQf4ob0IDYgGNINvAYsH+KG96A2KhlSDb/2LB/ihvcgNioZ0g2/Ziwf4ob2IDYqGlINvkYsH+KG9aA2KhrSDb22LB/ihvUgNiobUg29JikYUgc9cwYpGNIHPWMGKRlSBz1TBikZ0gc9QwYpGlIHPTMGKRrSBz0jBikbUgc9EwYpG9INTPYpHFINTWYpHNINTdYpHdINTkYpHlINTrYpHtINTyYpHVINT5YvH+KH9HXmLx/ih/T19i8f4of1dgYvH+KH9fYWLx/ih/Z2Ji8f4of29jYvH+KH93ZGLx/ih/f2XF+HdIi4fgCwAASIuPIAwAAEiLl2AMAABMi7egDAAASYnAScHgMEjB6BBJiclJweEQSMHpMEmJ0knB4jBJCcpIweoQTYnzScHjEEnB7jBMiYfgAgAASImH6AIAAEyJj/ACAABMiZf4AgAASImXAAMAAEyJnwgDAABMi4fACwAATIuPAAwAAE2JyknB4SBJweogTIufQAwAAEyLp4AMAABNieVJweQgScHtIEwDh+ACAABME4/oAgAATBOX8AIAAEwTn/gCAABME6cAAwAATBOvCAMAAEmD1gBMK0dATBtPSEwbV1BMG19YTBtnYEwbb2hJg94ASBnAicFIicJIweIgSInFSNHlSQHISRHRSRHqSRHDSRHESRHFTImH4AIAAEyJj+gCAABMiZfwAgAATImf+AIAAEyJpwADAABMia8IAwAASIuH6AsAAEiLjygMAABIi5doDAAATIu3qAwAAEmJwEnB4DBIwegQSYnJScHhEEjB6TBJidJJweIwSQnKSMHqEE2J80nB4xBJwe4wTImHEAMAAEiJhxgDAABMiY8gAwAATImXKAMAAEiJlzADAABMiZ84AwAATIuHyAsAAEyLjwgMAABNicpJweEgScHqIEyLn0gMAABMi6eIDAAATYnlScHkIEnB7SBMA4cQAwAATBOPGAMAAEwTlyADAABME58oAwAATBOnMAMAAEwTrzgDAABJg9YATCtHQEwbT0hMG1dQTBtfWEwbZ2BMG29oSYPeAEgZwInBSInCSMHiIEiJxUjR5UkByEkR0UkR6kkRw0kRxEkRxUyJhxADAABMiY8YAwAATImXIAMAAEyJnygDAABMiacwAwAATImvOAMAAEiLh/ALAABIi48wDAAASIuXcAwAAEyLt7AMAABJicBJweAwSMHoEEmJyUnB4RBIwekwSYnSScHiMEkJykjB6hBNifNJweMQScHuMEyJh0ADAABIiYdIAwAATImPUAMAAEyJl1gDAABIiZdgAwAATImfaAMAAEyLh9ALAABMi48QDAAATYnKScHhIEnB6iBMi59QDAAATIunkAwAAE2J5UnB5CBJwe0gTAOHQAMAAEwTj0gDAABME5dQAwAATBOfWAMAAEwTp2ADAABME69oAwAASYPWAEwrR0BMG09ITBtXUEwbX1hMG2dgTBtvaEmD3gBIGcCJwUiJwkjB4iBIicVI0eVJAchJEdFJEepJEcNJEcRJEcVMiYdAAwAATImPSAMAAEyJl1ADAABMiZ9YAwAATImnYAMAAEyJr2gDAABIuAEAAAD+////SImHcAMAAEi4AAAAAAIAAABIiYd4AwAASLgAAAAA/v///0iJh4ADAABIuAAAAAACAAAASImHiAMAALgBAAAASImHkAMAADHASImHmAMAAEmJ9L5AAwAAukADAAC5cAMAAA=="
-call {vg_p384_mul_mod_p_adx}
-.base64 "TInmSLgzLdXMKk2trEiJh3ADAABIuCqztEyzTEtNSImHeAMAAEi4yywztdRMM9NIiYeAAwAASLiqqqqqqqqqqkiJh4gDAABIiYeQAwAASImHmAMAADHASImHoAMAAEyLh3ADAABMA4cQBgAATImHcAMAAEyLh3gDAABME4cYBgAATImHeAMAAEyLh4ADAABME4cgBgAATImHgAMAAEyLh4gDAABME4coBgAATImHiAMAAEyLh5ADAABME4cwBgAATImHkAMAAEyLh5gDAABME4c4BgAATImHmAMAAEyLh6ADAABJg9AATImHoAMAAEiLh3ADAABIC4d4AwAASAuHgAMAAEgLh4gDAABIC4eQAwAASAuHmAMAADHJSCnBSBnJSLiv0TzhXo2bvkiJhwAEAABIuF69Zpw7i5BbSImHCAQAAEi479+MDaF/I+VIiYcQBAAASLjA7941QfN6WUiJhxgEAABIuFBI5aMTnXO0SImHIAQAAEi4yLK8tfCvvKFIiYcoBAAASLgzIPV5EWNnEEiJhzAEAABIuH4uIUuDEj3qSImHOAQAAEi4VUcAUfqdZUlIiYdABAAASLjBFqCksdkGf0iJh0gEAABIuP9Ui4id8ArySImHUAQAAEi47FxhR1b5voRIiYdYBAAASLgBAAAA/////0iJh2AEAAC4/////0iJh2gEAAC4AQAAAEiJh3AEAAAxwEiJh3gEAABIiYeABAAASImHiAQAAEiLhwAEAABIi5fgAgAASDHCSCHKSDHQSImH4AIAAEiLhwgEAABIi5foAgAASDHCSCHKSDHQSImH6AIAAEiLhxAEAABIi5fwAgAASDHCSCHKSDHQSImH8AIAAEiLhxgEAABIi5f4AgAASDHCSCHKSDHQSImH+AIAAEiLhyAEAABIi5cAAwAASDHCSCHKSDHQSImHAAMAAEiLhygEAABIi5cIAwAASDHCSCHKSDHQSImHCAMAAEiLhzAEAABIi5cQAwAASDHCSCHKSDHQSImHEAMAAEiLhzgEAABIi5cYAwAASDHCSCHKSDHQSImHGAMAAEiLh0AEAABIi5cgAwAASDHCSCHKSDHQSImHIAMAAEiLh0gEAABIi5coAwAASDHCSCHKSDHQSImHKAMAAEiLh1AEAABIi5cwAwAASDHCSCHKSDHQSImHMAMAAEiLh1gEAABIi5c4AwAASDHCSCHKSDHQSImHOAMAAEiLh2AEAABIi5dAAwAASDHCSCHKSDHQSImHQAMAAEiLh2gEAABIi5dIAwAASDHCSCHKSDHQSImHSAMAAEiLh3AEAABIi5dQAwAASDHCSCHKSDHQSImHUAMAAEiLh3gEAABIi5dYAwAASDHCSCHKSDHQSImHWAMAAEiLh4AEAABIi5dgAwAASDHCSCHKSDHQSImHYAMAAEiLh4gEAABIi5doAwAASDHCSCHKSDHQSImHaAMAAEi4WqllZmqZZmZIiYdwAwAASLhapZpqmqWaWkiJh3gDAABIuFWllVapZWllSImHgAMAAEi4VVVVVVVVVVVIiYeIAwAASImHkAMAAEiJh5gDAAAxwEiJh6ADAABMi4dwAwAATAOHEAYAAEyJh3ADAABMi4d4AwAATBOHGAYAAEyJh3gDAABMi4eAAwAATBOHIAYAAEyJh4ADAABMi4eIAwAATBOHKAYAAEyJh4gDAABMi4eQAwAATBOHMAYAAEyJh5ADAABMi4eYAwAATBOHOAYAAEyJh5gDAABMi4egAwAASYPQAEyJh6ADAABIi4dwAwAASAuHeAMAAEgLh4ADAABIC4eIAwAASAuHkAMAAEgLh5gDAAAxyUgpwUgZyUi4r9E84V6Nm75IiYcABAAASLhevWacO4uQW0iJhwgEAABIuO/fjA2hfyPlSImHEAQAAEi4wO/eNUHzellIiYcYBAAASLhQSOWjE51ztEiJhyAEAABIuMiyvLXwr7yhSImHKAQAAEi4zN8Khu+cmO9IiYcwBAAASLiB0d60e+3CFUiJhzgEAABIuKm4/64FYpq2SImHQAQAAEi4PulfW04m+YBIiYdIBAAASLgAq3R3Yg/1DUiJh1AEAABIuBOjnripBkF7SImHWAQAAEi4AQAAAP////9IiYdgBAAAuP////9IiYdoBAAAuAEAAABIiYdwBAAAMcBIiYd4BAAASImHgAQAAEiJh4gEAABIi4cABAAASIuX4AIAAEgxwkghykgx0EiJh+ACAABIi4cIBAAASIuX6AIAAEgxwkghykgx0EiJh+gCAABIi4cQBAAASIuX8AIAAEgxwkghykgx0EiJh/ACAABIi4cYBAAASIuX+AIAAEgxwkghykgx0EiJh/gCAABIi4cgBAAASIuXAAMAAEgxwkghykgx0EiJhwADAABIi4coBAAASIuXCAMAAEgxwkghykgx0EiJhwgDAABIi4cwBAAASIuXEAMAAEgxwkghykgx0EiJhxADAABIi4c4BAAASIuXGAMAAEgxwkghykgx0EiJhxgDAABIi4dABAAASIuXIAMAAEgxwkghykgx0EiJhyADAABIi4dIBAAASIuXKAMAAEgxwkghykgx0EiJhygDAABIi4dQBAAASIuXMAMAAEgxwkghykgx0EiJhzADAABIi4dYBAAASIuXOAMAAEgxwkghykgx0EiJhzgDAABIi4dgBAAASIuXQAMAAEgxwkghykgx0EiJh0ADAABIi4doBAAASIuXSAMAAEgxwkghykgx0EiJh0gDAABIi4dwBAAASIuXUAMAAEgxwkghykgx0EiJh1ADAABIi4d4BAAASIuXWAMAAEgxwkghykgx0EiJh1gDAABIi4eABAAASIuXYAMAAEgxwkghykgx0EiJh2ADAABIi4eIBAAASIuXaAMAAEgxwkghykgx0EiJh2gDAABIi5+wBQAASIuvuAUAAEyLp8AFAABMi6/IBQAATIu30AUAAEyLv9gFAADD"
+	sub QWORD PTR [rsp+8], 1
+	vmovdqu YMMWORD PTR [rdi+1024], ymm0
+	vmovdqu YMMWORD PTR [rdi+1056], ymm1
+	vmovdqu YMMWORD PTR [rdi+1088], ymm2
+	mov r9, QWORD PTR [rsp+40]
+	mov rax, QWORD PTR [rdi+64]
+	mov rbx, QWORD PTR [rdi+72]
+	mov rcx, QWORD PTR [rdi+80]
+	mov rdx, QWORD PTR [rdi+88]
+	mov rsi, QWORD PTR [rdi+96]
+	mov rbp, QWORD PTR [rdi+104]
+	sub rax, QWORD PTR [rdi+1072]
+	sbb rbx, QWORD PTR [rdi+1080]
+	sbb rcx, QWORD PTR [rdi+1088]
+	sbb rdx, QWORD PTR [rdi+1096]
+	sbb rsi, QWORD PTR [rdi+1104]
+	sbb rbp, QWORD PTR [rdi+1112]
+	mov r10, QWORD PTR [rdi+1072]
+	mov r11, QWORD PTR [rdi+1080]
+	mov r12, QWORD PTR [rdi+1088]
+	mov r13, QWORD PTR [rdi+1096]
+	mov r14, QWORD PTR [rdi+1104]
+	mov r15, QWORD PTR [rdi+1112]
+	test r9, r9
+	cmovz r10, rax
+	cmovz r11, rbx
+	cmovz r12, rcx
+	cmovz r13, rdx
+	cmovz r14, rsi
+	cmovz r15, rbp
+	mov QWORD PTR [rdi+1072], r10
+	mov QWORD PTR [rdi+1080], r11
+	mov QWORD PTR [rdi+1088], r12
+	mov QWORD PTR [rdi+1096], r13
+	mov QWORD PTR [rdi+1104], r14
+	mov QWORD PTR [rdi+1112], r15
+	mov rax, QWORD PTR [rsp+8]
+	mov rcx, QWORD PTR [rsp+16]
+	lea rdx, [rax-1]
+	lea rsi, [rcx-1]
+	test rax, rax
+	mov r8d, 15
+	cmovz rdx, r8
+	cmovnz rsi, rcx
+	xor r8d, r8d
+	test rsi, rsi
+	cmovs rsi, r8
+	mov QWORD PTR [rsp+32], rdx
+	mov QWORD PTR [rsp+48], rsi
+	imul rcx, QWORD PTR [rsp+32], 24
+	add rcx, QWORD PTR [rsp+48]
+	movzx eax, BYTE PTR [rdi+rcx+2240]
+	add rax, rax
+	movzx edx, BYTE PTR [rdi+rcx+2236]
+	add rax, rdx
+	add rax, rax
+	movzx edx, BYTE PTR [rdi+rcx+2232]
+	add rax, rdx
+	add rax, rax
+	movzx edx, BYTE PTR [rdi+rcx+2228]
+	add rax, rdx
+	add rax, rax
+	movzx edx, BYTE PTR [rdi+rcx+2224]
+	add rax, rdx
+	movzx r9d, BYTE PTR [rdi+rcx+2244]
+	lea rdx, [r9-1]
+	and edx, 31
+	xor rax, rdx
+	lea r8, [rax+1]
+	imul rax, QWORD PTR [rsp+32], 3072
+	lea rdx, [rip + {VG_P384_HCOMB4}]
+	add rdx, rax
+	mov QWORD PTR [rsp+40], r9
+	vmovq xmm13, r8
+	vpbroadcastd ymm13, xmm13
+	mov ecx, 1
+	vmovq xmm12, rcx
+	vpbroadcastd ymm12, xmm12
+	vmovdqa ymm11, ymm12
+	vpxor ymm0, ymm0, ymm0
+	vpxor ymm1, ymm1, ymm1
+	vpxor ymm2, ymm2, ymm2
+	mov QWORD PTR [rsp+24], rdx
+	lea rsi, [rdi+1024]
+	lea rbp, [rdi+832]
+	lea rbx, [rdi+1120]
+	lea r14, [rdi+1072]
+	lea r15, [rdi+1408]
+	lea r13, [rdi+1168]
+	call 90f
+	mov r8, QWORD PTR [rdi+1120]
+	mov r9, QWORD PTR [rdi+1128]
+	mov r10, QWORD PTR [rdi+1136]
+	mov r11, QWORD PTR [rdi+1144]
+	mov r12, QWORD PTR [rdi+1152]
+	mov r13, QWORD PTR [rdi+1160]
+	sub r8, QWORD PTR [rdi+736]
+	sbb r9, QWORD PTR [rdi+744]
+	sbb r10, QWORD PTR [rdi+752]
+	sbb r11, QWORD PTR [rdi+760]
+	sbb r12, QWORD PTR [rdi+768]
+	sbb r13, QWORD PTR [rdi+776]
+	sbb rax, rax
+	mov ecx, eax
+	mov rdx, rax
+	shl rdx, 32
+	lea rbp, [rax+rax]
+	add r8, rcx
+	adc r9, rdx
+	adc r10, rbp
+	adc r11, rax
+	adc r12, rax
+	adc r13, rax
+	mov QWORD PTR [rdi+1120], r8
+	mov QWORD PTR [rdi+1128], r9
+	mov QWORD PTR [rdi+1136], r10
+	mov QWORD PTR [rdi+1144], r11
+	mov QWORD PTR [rdi+1152], r12
+	mov QWORD PTR [rdi+1160], r13
+	mov r8, QWORD PTR [rdi+1168]
+	mov r9, QWORD PTR [rdi+1176]
+	mov r10, QWORD PTR [rdi+1184]
+	mov r11, QWORD PTR [rdi+1192]
+	mov r12, QWORD PTR [rdi+1200]
+	mov r13, QWORD PTR [rdi+1208]
+	sub r8, QWORD PTR [rdi+784]
+	sbb r9, QWORD PTR [rdi+792]
+	sbb r10, QWORD PTR [rdi+800]
+	sbb r11, QWORD PTR [rdi+808]
+	sbb r12, QWORD PTR [rdi+816]
+	sbb r13, QWORD PTR [rdi+824]
+	sbb rax, rax
+	mov ecx, eax
+	mov rdx, rax
+	shl rdx, 32
+	lea rbp, [rax+rax]
+	add r8, rcx
+	adc r9, rdx
+	adc r10, rbp
+	adc r11, rax
+	adc r12, rax
+	adc r13, rax
+	mov QWORD PTR [rdi+1168], r8
+	mov QWORD PTR [rdi+1176], r9
+	mov QWORD PTR [rdi+1184], r10
+	mov QWORD PTR [rdi+1192], r11
+	mov QWORD PTR [rdi+1200], r12
+	mov QWORD PTR [rdi+1208], r13
+	lea rsi, [rdi+1120]
+	lea rbp, [rdi+1120]
+	lea rbx, [rdi+1216]
+	lea r14, [rdi+1168]
+	lea r15, [rdi+1168]
+	lea r13, [rdi+1264]
+	call 90f
+	lea rsi, [rdi+1120]
+	lea rbp, [rdi+1216]
+	lea rbx, [rdi+1312]
+	lea r14, [rdi+736]
+	lea r15, [rdi+1216]
+	lea r13, [rdi+1360]
+	call 90f
+	lea rsi, [rdi+1408]
+	lea rbp, [rdi+1312]
+	lea rbx, [rdi+1408]
+	lea r14, [rdi+784]
+	lea r15, [rdi+1312]
+	lea r13, [rdi+1504]
+	call 90f
+	mov r8, QWORD PTR [rdi+1264]
+	mov r9, QWORD PTR [rdi+1272]
+	mov r10, QWORD PTR [rdi+1280]
+	mov r11, QWORD PTR [rdi+1288]
+	mov r12, QWORD PTR [rdi+1296]
+	mov r13, QWORD PTR [rdi+1304]
+	sub r8, QWORD PTR [rdi+1312]
+	sbb r9, QWORD PTR [rdi+1320]
+	sbb r10, QWORD PTR [rdi+1328]
+	sbb r11, QWORD PTR [rdi+1336]
+	sbb r12, QWORD PTR [rdi+1344]
+	sbb r13, QWORD PTR [rdi+1352]
+	sbb rax, rax
+	mov ecx, eax
+	mov rdx, rax
+	shl rdx, 32
+	lea rbp, [rax+rax]
+	add r8, rcx
+	adc r9, rdx
+	adc r10, rbp
+	adc r11, rax
+	adc r12, rax
+	adc r13, rax
+	sub r8, QWORD PTR [rdi+1360]
+	sbb r9, QWORD PTR [rdi+1368]
+	sbb r10, QWORD PTR [rdi+1376]
+	sbb r11, QWORD PTR [rdi+1384]
+	sbb r12, QWORD PTR [rdi+1392]
+	sbb r13, QWORD PTR [rdi+1400]
+	sbb rax, rax
+	mov ecx, eax
+	mov rdx, rax
+	shl rdx, 32
+	lea rbp, [rax+rax]
+	add r8, rcx
+	adc r9, rdx
+	adc r10, rbp
+	adc r11, rax
+	adc r12, rax
+	adc r13, rax
+	sub r8, QWORD PTR [rdi+1360]
+	sbb r9, QWORD PTR [rdi+1368]
+	sbb r10, QWORD PTR [rdi+1376]
+	sbb r11, QWORD PTR [rdi+1384]
+	sbb r12, QWORD PTR [rdi+1392]
+	sbb r13, QWORD PTR [rdi+1400]
+	sbb rax, rax
+	mov ecx, eax
+	mov rdx, rax
+	shl rdx, 32
+	lea rbp, [rax+rax]
+	add r8, rcx
+	adc r9, rdx
+	adc r10, rbp
+	adc r11, rax
+	adc r12, rax
+	adc r13, rax
+	mov QWORD PTR [rdi+736], r8
+	mov QWORD PTR [rdi+744], r9
+	mov QWORD PTR [rdi+752], r10
+	mov QWORD PTR [rdi+760], r11
+	mov QWORD PTR [rdi+768], r12
+	mov QWORD PTR [rdi+776], r13
+	mov r8, QWORD PTR [rdi+1360]
+	mov r9, QWORD PTR [rdi+1368]
+	mov r10, QWORD PTR [rdi+1376]
+	mov r11, QWORD PTR [rdi+1384]
+	mov r12, QWORD PTR [rdi+1392]
+	mov r13, QWORD PTR [rdi+1400]
+	sub r8, QWORD PTR [rdi+736]
+	sbb r9, QWORD PTR [rdi+744]
+	sbb r10, QWORD PTR [rdi+752]
+	sbb r11, QWORD PTR [rdi+760]
+	sbb r12, QWORD PTR [rdi+768]
+	sbb r13, QWORD PTR [rdi+776]
+	sbb rax, rax
+	mov ecx, eax
+	mov rdx, rax
+	shl rdx, 32
+	lea rbp, [rax+rax]
+	add r8, rcx
+	adc r9, rdx
+	adc r10, rbp
+	adc r11, rax
+	adc r12, rax
+	adc r13, rax
+	mov QWORD PTR [rdi+1264], r8
+	mov QWORD PTR [rdi+1272], r9
+	mov QWORD PTR [rdi+1280], r10
+	mov QWORD PTR [rdi+1288], r11
+	mov QWORD PTR [rdi+1296], r12
+	mov QWORD PTR [rdi+1304], r13
+	lea rsi, [rdi+832]
+	lea rbp, [rdi+1216]
+	lea rbx, [rdi+832]
+	lea r14, [rdi+1168]
+	lea r15, [rdi+1264]
+	lea r13, [rdi+1360]
+	call 90f
+	mov r8, QWORD PTR [rdi+1360]
+	mov r9, QWORD PTR [rdi+1368]
+	mov r10, QWORD PTR [rdi+1376]
+	mov r11, QWORD PTR [rdi+1384]
+	mov r12, QWORD PTR [rdi+1392]
+	mov r13, QWORD PTR [rdi+1400]
+	sub r8, QWORD PTR [rdi+1504]
+	sbb r9, QWORD PTR [rdi+1512]
+	sbb r10, QWORD PTR [rdi+1520]
+	sbb r11, QWORD PTR [rdi+1528]
+	sbb r12, QWORD PTR [rdi+1536]
+	sbb r13, QWORD PTR [rdi+1544]
+	sbb rax, rax
+	mov ecx, eax
+	mov rdx, rax
+	shl rdx, 32
+	lea rbp, [rax+rax]
+	add r8, rcx
+	adc r9, rdx
+	adc r10, rbp
+	adc r11, rax
+	adc r12, rax
+	adc r13, rax
+	mov QWORD PTR [rdi+784], r8
+	mov QWORD PTR [rdi+792], r9
+	mov QWORD PTR [rdi+800], r10
+	mov QWORD PTR [rdi+808], r11
+	mov QWORD PTR [rdi+816], r12
+	mov QWORD PTR [rdi+824], r13
+	mov rax, QWORD PTR [rsp+24]
+	vpcmpeqd ymm15, ymm11, ymm13
+	vpaddd ymm11, ymm11, ymm12
+	vpand ymm14, ymm15, YMMWORD PTR [rax+0]
+	vpor ymm0, ymm0, ymm14
+	vpand ymm14, ymm15, YMMWORD PTR [rax+32]
+	vpor ymm1, ymm1, ymm14
+	vpand ymm14, ymm15, YMMWORD PTR [rax+64]
+	vpor ymm2, ymm2, ymm14
+	vpcmpeqd ymm15, ymm11, ymm13
+	vpaddd ymm11, ymm11, ymm12
+	vpand ymm14, ymm15, YMMWORD PTR [rax+96]
+	vpor ymm0, ymm0, ymm14
+	vpand ymm14, ymm15, YMMWORD PTR [rax+128]
+	vpor ymm1, ymm1, ymm14
+	vpand ymm14, ymm15, YMMWORD PTR [rax+160]
+	vpor ymm2, ymm2, ymm14
+	add rax, 192
+	mov QWORD PTR [rsp+24], rax
+	cmp QWORD PTR [rsp+8], 0
+	jne 22b
+	cmp QWORD PTR [rsp+16], 0
+	je 23f
+	sub QWORD PTR [rsp+16], 1
+	mov QWORD PTR [rsp+8], 16
+	lea rax, [rip + {VG_P384_HCOMB4}]
+	mov QWORD PTR [rsp+24], rax
+	mov r8, QWORD PTR [rdi+784]
+	mov r9, QWORD PTR [rdi+792]
+	mov r10, QWORD PTR [rdi+800]
+	mov r11, QWORD PTR [rdi+808]
+	mov r12, QWORD PTR [rdi+816]
+	mov r13, QWORD PTR [rdi+824]
+	xor eax, eax
+	add r8, QWORD PTR [rdi+784]
+	adc r9, QWORD PTR [rdi+792]
+	adc r10, QWORD PTR [rdi+800]
+	adc r11, QWORD PTR [rdi+808]
+	adc r12, QWORD PTR [rdi+816]
+	adc r13, QWORD PTR [rdi+824]
+	adc eax, 0
+	sub r8, QWORD PTR [rdi+64]
+	sbb r9, QWORD PTR [rdi+72]
+	sbb r10, QWORD PTR [rdi+80]
+	sbb r11, QWORD PTR [rdi+88]
+	sbb r12, QWORD PTR [rdi+96]
+	sbb r13, QWORD PTR [rdi+104]
+	sbb rax, 0
+	mov ecx, eax
+	mov rdx, rax
+	shl rdx, 32
+	lea rbp, [rax+rax]
+	add r8, rcx
+	adc r9, rdx
+	adc r10, rbp
+	adc r11, rax
+	adc r12, rax
+	adc r13, rax
+	mov QWORD PTR [rdi+1120], r8
+	mov QWORD PTR [rdi+1128], r9
+	mov QWORD PTR [rdi+1136], r10
+	mov QWORD PTR [rdi+1144], r11
+	mov QWORD PTR [rdi+1152], r12
+	mov QWORD PTR [rdi+1160], r13
+	lea rsi, [rdi+1120]
+	lea rbp, [rdi+1120]
+	lea rbx, [rdi+1168]
+	lea r14, [rdi+1120]
+	lea r15, [rdi+1120]
+	lea r13, [rsp+376]
+	call 90f
+	mov r8, QWORD PTR [rdi+736]
+	mov r9, QWORD PTR [rdi+744]
+	mov r10, QWORD PTR [rdi+752]
+	mov r11, QWORD PTR [rdi+760]
+	mov r12, QWORD PTR [rdi+768]
+	mov r13, QWORD PTR [rdi+776]
+	sub r8, QWORD PTR [rdi+832]
+	sbb r9, QWORD PTR [rdi+840]
+	sbb r10, QWORD PTR [rdi+848]
+	sbb r11, QWORD PTR [rdi+856]
+	sbb r12, QWORD PTR [rdi+864]
+	sbb r13, QWORD PTR [rdi+872]
+	sbb rax, rax
+	mov ecx, eax
+	mov rdx, rax
+	shl rdx, 32
+	lea rbp, [rax+rax]
+	add r8, rcx
+	adc r9, rdx
+	adc r10, rbp
+	adc r11, rax
+	adc r12, rax
+	adc r13, rax
+	mov QWORD PTR [rdi+1312], r8
+	mov QWORD PTR [rdi+1320], r9
+	mov QWORD PTR [rdi+1328], r10
+	mov QWORD PTR [rdi+1336], r11
+	mov QWORD PTR [rdi+1344], r12
+	mov QWORD PTR [rdi+1352], r13
+	mov r8, QWORD PTR [rdi+736]
+	mov r9, QWORD PTR [rdi+744]
+	mov r10, QWORD PTR [rdi+752]
+	mov r11, QWORD PTR [rdi+760]
+	mov r12, QWORD PTR [rdi+768]
+	mov r13, QWORD PTR [rdi+776]
+	xor eax, eax
+	add r8, QWORD PTR [rdi+832]
+	adc r9, QWORD PTR [rdi+840]
+	adc r10, QWORD PTR [rdi+848]
+	adc r11, QWORD PTR [rdi+856]
+	adc r12, QWORD PTR [rdi+864]
+	adc r13, QWORD PTR [rdi+872]
+	adc eax, 0
+	sub r8, QWORD PTR [rdi+64]
+	sbb r9, QWORD PTR [rdi+72]
+	sbb r10, QWORD PTR [rdi+80]
+	sbb r11, QWORD PTR [rdi+88]
+	sbb r12, QWORD PTR [rdi+96]
+	sbb r13, QWORD PTR [rdi+104]
+	sbb rax, 0
+	mov ecx, eax
+	mov rdx, rax
+	shl rdx, 32
+	lea rbp, [rax+rax]
+	add r8, rcx
+	adc r9, rdx
+	adc r10, rbp
+	adc r11, rax
+	adc r12, rax
+	adc r13, rax
+	mov QWORD PTR [rdi+1360], r8
+	mov QWORD PTR [rdi+1368], r9
+	mov QWORD PTR [rdi+1376], r10
+	mov QWORD PTR [rdi+1384], r11
+	mov QWORD PTR [rdi+1392], r12
+	mov QWORD PTR [rdi+1400], r13
+	lea rsi, [rdi+1120]
+	lea rbp, [rdi+1168]
+	lea rbx, [rdi+1216]
+	lea r14, [rdi+736]
+	lea r15, [rdi+1168]
+	lea r13, [rdi+1264]
+	call 90f
+	lea rsi, [rdi+1312]
+	lea rbp, [rdi+1360]
+	lea rbx, [rdi+1504]
+	lea r14, [rdi+1168]
+	lea r15, [rdi+832]
+	lea r13, [rdi+832]
+	call 90f
+	mov r8, QWORD PTR [rdi+1504]
+	mov r9, QWORD PTR [rdi+1512]
+	mov r10, QWORD PTR [rdi+1520]
+	mov r11, QWORD PTR [rdi+1528]
+	mov r12, QWORD PTR [rdi+1536]
+	mov r13, QWORD PTR [rdi+1544]
+	xor eax, eax
+	add r8, QWORD PTR [rdi+1504]
+	adc r9, QWORD PTR [rdi+1512]
+	adc r10, QWORD PTR [rdi+1520]
+	adc r11, QWORD PTR [rdi+1528]
+	adc r12, QWORD PTR [rdi+1536]
+	adc r13, QWORD PTR [rdi+1544]
+	adc eax, 0
+	sub r8, QWORD PTR [rdi+64]
+	sbb r9, QWORD PTR [rdi+72]
+	sbb r10, QWORD PTR [rdi+80]
+	sbb r11, QWORD PTR [rdi+88]
+	sbb r12, QWORD PTR [rdi+96]
+	sbb r13, QWORD PTR [rdi+104]
+	sbb rax, 0
+	mov ecx, eax
+	mov rdx, rax
+	shl rdx, 32
+	lea rbp, [rax+rax]
+	add r8, rcx
+	adc r9, rdx
+	adc r10, rbp
+	adc r11, rax
+	adc r12, rax
+	adc r13, rax
+	xor eax, eax
+	add r8, QWORD PTR [rdi+1504]
+	adc r9, QWORD PTR [rdi+1512]
+	adc r10, QWORD PTR [rdi+1520]
+	adc r11, QWORD PTR [rdi+1528]
+	adc r12, QWORD PTR [rdi+1536]
+	adc r13, QWORD PTR [rdi+1544]
+	adc eax, 0
+	sub r8, QWORD PTR [rdi+64]
+	sbb r9, QWORD PTR [rdi+72]
+	sbb r10, QWORD PTR [rdi+80]
+	sbb r11, QWORD PTR [rdi+88]
+	sbb r12, QWORD PTR [rdi+96]
+	sbb r13, QWORD PTR [rdi+104]
+	sbb rax, 0
+	mov ecx, eax
+	mov rdx, rax
+	shl rdx, 32
+	lea rbp, [rax+rax]
+	add r8, rcx
+	adc r9, rdx
+	adc r10, rbp
+	adc r11, rax
+	adc r12, rax
+	adc r13, rax
+	mov QWORD PTR [rdi+1312], r8
+	mov QWORD PTR [rdi+1320], r9
+	mov QWORD PTR [rdi+1328], r10
+	mov QWORD PTR [rdi+1336], r11
+	mov QWORD PTR [rdi+1344], r12
+	mov QWORD PTR [rdi+1352], r13
+	lea rsi, [rdi+1216]
+	lea rbp, [rdi+1408]
+	lea rbx, [rdi+1408]
+	lea r14, [rdi+1216]
+	lea r15, [rdi+784]
+	lea r13, [rdi+1360]
+	call 90f
+	lea rsi, [rdi+1312]
+	lea rbp, [rdi+1312]
+	lea rbx, [rdi+1504]
+	lea r14, [rdi+1312]
+	lea r15, [rdi+1312]
+	lea r13, [rsp+376]
+	call 90f
+	mov r8, QWORD PTR [rdi+1504]
+	mov r9, QWORD PTR [rdi+1512]
+	mov r10, QWORD PTR [rdi+1520]
+	mov r11, QWORD PTR [rdi+1528]
+	mov r12, QWORD PTR [rdi+1536]
+	mov r13, QWORD PTR [rdi+1544]
+	sub r8, QWORD PTR [rdi+1264]
+	sbb r9, QWORD PTR [rdi+1272]
+	sbb r10, QWORD PTR [rdi+1280]
+	sbb r11, QWORD PTR [rdi+1288]
+	sbb r12, QWORD PTR [rdi+1296]
+	sbb r13, QWORD PTR [rdi+1304]
+	sbb rax, rax
+	mov ecx, eax
+	mov rdx, rax
+	shl rdx, 32
+	lea rbp, [rax+rax]
+	add r8, rcx
+	adc r9, rdx
+	adc r10, rbp
+	adc r11, rax
+	adc r12, rax
+	adc r13, rax
+	sub r8, QWORD PTR [rdi+1264]
+	sbb r9, QWORD PTR [rdi+1272]
+	sbb r10, QWORD PTR [rdi+1280]
+	sbb r11, QWORD PTR [rdi+1288]
+	sbb r12, QWORD PTR [rdi+1296]
+	sbb r13, QWORD PTR [rdi+1304]
+	sbb rax, rax
+	mov ecx, eax
+	mov rdx, rax
+	shl rdx, 32
+	lea rbp, [rax+rax]
+	add r8, rcx
+	adc r9, rdx
+	adc r10, rbp
+	adc r11, rax
+	adc r12, rax
+	adc r13, rax
+	mov QWORD PTR [rdi+736], r8
+	mov QWORD PTR [rdi+744], r9
+	mov QWORD PTR [rdi+752], r10
+	mov QWORD PTR [rdi+760], r11
+	mov QWORD PTR [rdi+768], r12
+	mov QWORD PTR [rdi+776], r13
+	mov r8, QWORD PTR [rdi+1264]
+	mov r9, QWORD PTR [rdi+1272]
+	mov r10, QWORD PTR [rdi+1280]
+	mov r11, QWORD PTR [rdi+1288]
+	mov r12, QWORD PTR [rdi+1296]
+	mov r13, QWORD PTR [rdi+1304]
+	sub r8, QWORD PTR [rdi+736]
+	sbb r9, QWORD PTR [rdi+744]
+	sbb r10, QWORD PTR [rdi+752]
+	sbb r11, QWORD PTR [rdi+760]
+	sbb r12, QWORD PTR [rdi+768]
+	sbb r13, QWORD PTR [rdi+776]
+	sbb rax, rax
+	mov ecx, eax
+	mov rdx, rax
+	shl rdx, 32
+	lea rbp, [rax+rax]
+	add r8, rcx
+	adc r9, rdx
+	adc r10, rbp
+	adc r11, rax
+	adc r12, rax
+	adc r13, rax
+	mov QWORD PTR [rdi+1264], r8
+	mov QWORD PTR [rdi+1272], r9
+	mov QWORD PTR [rdi+1280], r10
+	mov QWORD PTR [rdi+1288], r11
+	mov QWORD PTR [rdi+1296], r12
+	mov QWORD PTR [rdi+1304], r13
+	lea rsi, [rdi+1312]
+	lea rbp, [rdi+1264]
+	lea rbx, [rdi+1504]
+	lea r14, [rdi+1312]
+	lea r15, [rdi+1264]
+	lea r13, [rsp+376]
+	call 90f
+	mov r8, QWORD PTR [rdi+1504]
+	mov r9, QWORD PTR [rdi+1512]
+	mov r10, QWORD PTR [rdi+1520]
+	mov r11, QWORD PTR [rdi+1528]
+	mov r12, QWORD PTR [rdi+1536]
+	mov r13, QWORD PTR [rdi+1544]
+	sub r8, QWORD PTR [rdi+1360]
+	sbb r9, QWORD PTR [rdi+1368]
+	sbb r10, QWORD PTR [rdi+1376]
+	sbb r11, QWORD PTR [rdi+1384]
+	sbb r12, QWORD PTR [rdi+1392]
+	sbb r13, QWORD PTR [rdi+1400]
+	sbb rax, rax
+	mov ecx, eax
+	mov rdx, rax
+	shl rdx, 32
+	lea rbp, [rax+rax]
+	add r8, rcx
+	adc r9, rdx
+	adc r10, rbp
+	adc r11, rax
+	adc r12, rax
+	adc r13, rax
+	mov QWORD PTR [rdi+784], r8
+	mov QWORD PTR [rdi+792], r9
+	mov QWORD PTR [rdi+800], r10
+	mov QWORD PTR [rdi+808], r11
+	mov QWORD PTR [rdi+816], r12
+	mov QWORD PTR [rdi+824], r13
+	jmp 22b
+23:
+	vzeroupper
+	mov rsi, QWORD PTR [rsp]
+	add rsp, 424
+	mov r12,rsi
+	mov esi,0x2e0
+	mov edx,0x2e0
+	mov ecx,0x580
+	call {vg_p384_mul_mod_p_adx}
+	mov rsi,r12
+	mov r12,rsi
+	mov esi,0x310
+	mov edx,0x310
+	mov ecx,0x340
+	call {vg_p384_mul_mod_p_adx}
+	mov rsi,r12
+	mov r12,rsi
+	mov esi,0x340
+	mov edx,0x340
+	mov ecx,0x580
+	call {vg_p384_mul_mod_p_adx}
+	mov rsi,r12
+	mov rax,QWORD PTR [rdi+0x340]
+	or rax,QWORD PTR [rdi+0x348]
+	or rax,QWORD PTR [rdi+0x350]
+	or rax,QWORD PTR [rdi+0x358]
+	or rax,QWORD PTR [rdi+0x360]
+	or rax,QWORD PTR [rdi+0x368]
+	xor ecx,ecx
+	sub rcx,rax
+	sbb rcx,rcx
+	mov rax,QWORD PTR [rdi+0xd0]
+	mov rdx,QWORD PTR [rdi+0x310]
+	xor rdx,rax
+	and rdx,rcx
+	xor rax,rdx
+	mov QWORD PTR [rdi+0x310],rax
+	mov rax,QWORD PTR [rdi+0xd8]
+	mov rdx,QWORD PTR [rdi+0x318]
+	xor rdx,rax
+	and rdx,rcx
+	xor rax,rdx
+	mov QWORD PTR [rdi+0x318],rax
+	mov rax,QWORD PTR [rdi+0xe0]
+	mov rdx,QWORD PTR [rdi+0x320]
+	xor rdx,rax
+	and rdx,rcx
+	xor rax,rdx
+	mov QWORD PTR [rdi+0x320],rax
+	mov rax,QWORD PTR [rdi+0xe8]
+	mov rdx,QWORD PTR [rdi+0x328]
+	xor rdx,rax
+	and rdx,rcx
+	xor rax,rdx
+	mov QWORD PTR [rdi+0x328],rax
+	mov rax,QWORD PTR [rdi+0xf0]
+	mov rdx,QWORD PTR [rdi+0x330]
+	xor rdx,rax
+	and rdx,rcx
+	xor rax,rdx
+	mov QWORD PTR [rdi+0x330],rax
+	mov rax,QWORD PTR [rdi+0xf8]
+	mov rdx,QWORD PTR [rdi+0x338]
+	xor rdx,rax
+	and rdx,rcx
+	xor rax,rdx
+	mov QWORD PTR [rdi+0x338],rax
+	xor rcx,0xffffffffffffffff
+	movabs rax,0xffffffff00000001
+	and rax,rcx
+	or rax,QWORD PTR [rdi+0x310]
+	mov QWORD PTR [rdi+0x310],rax
+	mov eax,0xffffffff
+	and rax,rcx
+	or rax,QWORD PTR [rdi+0x318]
+	mov QWORD PTR [rdi+0x318],rax
+	mov eax,0x1
+	and rax,rcx
+	or rax,QWORD PTR [rdi+0x320]
+	mov QWORD PTR [rdi+0x320],rax
+	xor eax,eax
+	and rax,rcx
+	or rax,QWORD PTR [rdi+0x328]
+	mov QWORD PTR [rdi+0x328],rax
+	xor eax,eax
+	and rax,rcx
+	or rax,QWORD PTR [rdi+0x330]
+	mov QWORD PTR [rdi+0x330],rax
+	xor eax,eax
+	and rax,rcx
+	or rax,QWORD PTR [rdi+0x338]
+	mov QWORD PTR [rdi+0x338],rax
+	mov rax,0xfffffffffffffd33
+	mov QWORD PTR [rdi+0x370],rax
+	mov rax,0xffffffffffffffff
+	mov QWORD PTR [rdi+0x378],rax
+	mov QWORD PTR [rdi+0x380],rax
+	mov QWORD PTR [rdi+0x388],rax
+	mov QWORD PTR [rdi+0x390],rax
+	mov QWORD PTR [rdi+0x398],rax
+	xor eax,eax
+	mov QWORD PTR [rdi+0x3a0],rax
+	mov r8,QWORD PTR [rdi+0x370]
+	add r8,QWORD PTR [rdi+0x610]
+	mov QWORD PTR [rdi+0x370],r8
+	mov r8,QWORD PTR [rdi+0x378]
+	adc r8,QWORD PTR [rdi+0x618]
+	mov QWORD PTR [rdi+0x378],r8
+	mov r8,QWORD PTR [rdi+0x380]
+	adc r8,QWORD PTR [rdi+0x620]
+	mov QWORD PTR [rdi+0x380],r8
+	mov r8,QWORD PTR [rdi+0x388]
+	adc r8,QWORD PTR [rdi+0x628]
+	mov QWORD PTR [rdi+0x388],r8
+	mov r8,QWORD PTR [rdi+0x390]
+	adc r8,QWORD PTR [rdi+0x630]
+	mov QWORD PTR [rdi+0x390],r8
+	mov r8,QWORD PTR [rdi+0x398]
+	adc r8,QWORD PTR [rdi+0x638]
+	mov QWORD PTR [rdi+0x398],r8
+	mov r8,QWORD PTR [rdi+0x3a0]
+	adc r8,0x0
+	mov QWORD PTR [rdi+0x3a0],r8
+	mov rax,QWORD PTR [rdi+0x370]
+	or rax,QWORD PTR [rdi+0x378]
+	or rax,QWORD PTR [rdi+0x380]
+	or rax,QWORD PTR [rdi+0x388]
+	or rax,QWORD PTR [rdi+0x390]
+	or rax,QWORD PTR [rdi+0x398]
+	xor ecx,ecx
+	sub rcx,rax
+	sbb rcx,rcx
+	movabs rax,0xa351ac34381642b1
+	mov QWORD PTR [rdi+0x400],rax
+	movabs rax,0x837365ca4540b2b9
+	mov QWORD PTR [rdi+0x408],rax
+	movabs rax,0x7770ffe9c3944e11
+	mov QWORD PTR [rdi+0x410],rax
+	movabs rax,0xb652223adddf90ec
+	mov QWORD PTR [rdi+0x418],rax
+	movabs rax,0xcbd3cf46fd153a39
+	mov QWORD PTR [rdi+0x420],rax
+	movabs rax,0xddc461e76b6559ce
+	mov QWORD PTR [rdi+0x428],rax
+	movabs rax,0xea934bbaf1c54eaf
+	mov QWORD PTR [rdi+0x430],rax
+	movabs rax,0xf24fe50157a7efd4
+	mov QWORD PTR [rdi+0x438],rax
+	movabs rax,0x11d9679782433e41
+	mov QWORD PTR [rdi+0x440],rax
+	movabs rax,0x41a32ab240fb0296
+	mov QWORD PTR [rdi+0x448],rax
+	movabs rax,0x409cf3c280214a84
+	mov QWORD PTR [rdi+0x450],rax
+	movabs rax,0x25a96b0529097cb
+	mov QWORD PTR [rdi+0x458],rax
+	movabs rax,0xffffffff00000001
+	mov QWORD PTR [rdi+0x460],rax
+	mov eax,0xffffffff
+	mov QWORD PTR [rdi+0x468],rax
+	mov eax,0x1
+	mov QWORD PTR [rdi+0x470],rax
+	xor eax,eax
+	mov QWORD PTR [rdi+0x478],rax
+	mov QWORD PTR [rdi+0x480],rax
+	mov QWORD PTR [rdi+0x488],rax
+	mov rax,QWORD PTR [rdi+0x400]
+	mov rdx,QWORD PTR [rdi+0x2e0]
+	xor rdx,rax
+	and rdx,rcx
+	xor rax,rdx
+	mov QWORD PTR [rdi+0x2e0],rax
+	mov rax,QWORD PTR [rdi+0x408]
+	mov rdx,QWORD PTR [rdi+0x2e8]
+	xor rdx,rax
+	and rdx,rcx
+	xor rax,rdx
+	mov QWORD PTR [rdi+0x2e8],rax
+	mov rax,QWORD PTR [rdi+0x410]
+	mov rdx,QWORD PTR [rdi+0x2f0]
+	xor rdx,rax
+	and rdx,rcx
+	xor rax,rdx
+	mov QWORD PTR [rdi+0x2f0],rax
+	mov rax,QWORD PTR [rdi+0x418]
+	mov rdx,QWORD PTR [rdi+0x2f8]
+	xor rdx,rax
+	and rdx,rcx
+	xor rax,rdx
+	mov QWORD PTR [rdi+0x2f8],rax
+	mov rax,QWORD PTR [rdi+0x420]
+	mov rdx,QWORD PTR [rdi+0x300]
+	xor rdx,rax
+	and rdx,rcx
+	xor rax,rdx
+	mov QWORD PTR [rdi+0x300],rax
+	mov rax,QWORD PTR [rdi+0x428]
+	mov rdx,QWORD PTR [rdi+0x308]
+	xor rdx,rax
+	and rdx,rcx
+	xor rax,rdx
+	mov QWORD PTR [rdi+0x308],rax
+	mov rax,QWORD PTR [rdi+0x430]
+	mov rdx,QWORD PTR [rdi+0x310]
+	xor rdx,rax
+	and rdx,rcx
+	xor rax,rdx
+	mov QWORD PTR [rdi+0x310],rax
+	mov rax,QWORD PTR [rdi+0x438]
+	mov rdx,QWORD PTR [rdi+0x318]
+	xor rdx,rax
+	and rdx,rcx
+	xor rax,rdx
+	mov QWORD PTR [rdi+0x318],rax
+	mov rax,QWORD PTR [rdi+0x440]
+	mov rdx,QWORD PTR [rdi+0x320]
+	xor rdx,rax
+	and rdx,rcx
+	xor rax,rdx
+	mov QWORD PTR [rdi+0x320],rax
+	mov rax,QWORD PTR [rdi+0x448]
+	mov rdx,QWORD PTR [rdi+0x328]
+	xor rdx,rax
+	and rdx,rcx
+	xor rax,rdx
+	mov QWORD PTR [rdi+0x328],rax
+	mov rax,QWORD PTR [rdi+0x450]
+	mov rdx,QWORD PTR [rdi+0x330]
+	xor rdx,rax
+	and rdx,rcx
+	xor rax,rdx
+	mov QWORD PTR [rdi+0x330],rax
+	mov rax,QWORD PTR [rdi+0x458]
+	mov rdx,QWORD PTR [rdi+0x338]
+	xor rdx,rax
+	and rdx,rcx
+	xor rax,rdx
+	mov QWORD PTR [rdi+0x338],rax
+	mov rax,QWORD PTR [rdi+0x460]
+	mov rdx,QWORD PTR [rdi+0x340]
+	xor rdx,rax
+	and rdx,rcx
+	xor rax,rdx
+	mov QWORD PTR [rdi+0x340],rax
+	mov rax,QWORD PTR [rdi+0x468]
+	mov rdx,QWORD PTR [rdi+0x348]
+	xor rdx,rax
+	and rdx,rcx
+	xor rax,rdx
+	mov QWORD PTR [rdi+0x348],rax
+	mov rax,QWORD PTR [rdi+0x470]
+	mov rdx,QWORD PTR [rdi+0x350]
+	xor rdx,rax
+	and rdx,rcx
+	xor rax,rdx
+	mov QWORD PTR [rdi+0x350],rax
+	mov rax,QWORD PTR [rdi+0x478]
+	mov rdx,QWORD PTR [rdi+0x358]
+	xor rdx,rax
+	and rdx,rcx
+	xor rax,rdx
+	mov QWORD PTR [rdi+0x358],rax
+	mov rax,QWORD PTR [rdi+0x480]
+	mov rdx,QWORD PTR [rdi+0x360]
+	xor rdx,rax
+	and rdx,rcx
+	xor rax,rdx
+	mov QWORD PTR [rdi+0x360],rax
+	mov rax,QWORD PTR [rdi+0x488]
+	mov rdx,QWORD PTR [rdi+0x368]
+	xor rdx,rax
+	and rdx,rcx
+	xor rax,rdx
+	mov QWORD PTR [rdi+0x368],rax
+	movabs rax,0x1313e695333ad95a
+	mov QWORD PTR [rdi+0x370],rax
+	movabs rax,0xa7e5f24db74f5885
+	mov QWORD PTR [rdi+0x378],rax
+	movabs rax,0x389cb27e0bc8d220
+	mov QWORD PTR [rdi+0x380],rax
+	xor eax,eax
+	mov QWORD PTR [rdi+0x388],rax
+	mov QWORD PTR [rdi+0x390],rax
+	mov QWORD PTR [rdi+0x398],rax
+	mov QWORD PTR [rdi+0x3a0],rax
+	mov r8,QWORD PTR [rdi+0x370]
+	add r8,QWORD PTR [rdi+0x610]
+	mov QWORD PTR [rdi+0x370],r8
+	mov r8,QWORD PTR [rdi+0x378]
+	adc r8,QWORD PTR [rdi+0x618]
+	mov QWORD PTR [rdi+0x378],r8
+	mov r8,QWORD PTR [rdi+0x380]
+	adc r8,QWORD PTR [rdi+0x620]
+	mov QWORD PTR [rdi+0x380],r8
+	mov r8,QWORD PTR [rdi+0x388]
+	adc r8,QWORD PTR [rdi+0x628]
+	mov QWORD PTR [rdi+0x388],r8
+	mov r8,QWORD PTR [rdi+0x390]
+	adc r8,QWORD PTR [rdi+0x630]
+	mov QWORD PTR [rdi+0x390],r8
+	mov r8,QWORD PTR [rdi+0x398]
+	adc r8,QWORD PTR [rdi+0x638]
+	mov QWORD PTR [rdi+0x398],r8
+	mov r8,QWORD PTR [rdi+0x3a0]
+	adc r8,0x0
+	mov QWORD PTR [rdi+0x3a0],r8
+	mov rax,QWORD PTR [rdi+0x370]
+	or rax,QWORD PTR [rdi+0x378]
+	or rax,QWORD PTR [rdi+0x380]
+	or rax,QWORD PTR [rdi+0x388]
+	or rax,QWORD PTR [rdi+0x390]
+	or rax,QWORD PTR [rdi+0x398]
+	xor ecx,ecx
+	sub rcx,rax
+	sbb rcx,rcx
+	movabs rax,0xa351ac34381642b1
+	mov QWORD PTR [rdi+0x400],rax
+	movabs rax,0x837365ca4540b2b9
+	mov QWORD PTR [rdi+0x408],rax
+	movabs rax,0x7770ffe9c3944e11
+	mov QWORD PTR [rdi+0x410],rax
+	movabs rax,0xb652223adddf90ec
+	mov QWORD PTR [rdi+0x418],rax
+	movabs rax,0xcbd3cf46fd153a39
+	mov QWORD PTR [rdi+0x420],rax
+	movabs rax,0xddc461e76b6559ce
+	mov QWORD PTR [rdi+0x428],rax
+	movabs rax,0x156cb4460e3ab150
+	mov QWORD PTR [rdi+0x430],rax
+	movabs rax,0xdb01afda858102b
+	mov QWORD PTR [rdi+0x438],rax
+	movabs rax,0xee2698687dbcc1bd
+	mov QWORD PTR [rdi+0x440],rax
+	movabs rax,0xbe5cd54dbf04fd69
+	mov QWORD PTR [rdi+0x448],rax
+	movabs rax,0xbf630c3d7fdeb57b
+	mov QWORD PTR [rdi+0x450],rax
+	movabs rax,0xfda5694fad6f6834
+	mov QWORD PTR [rdi+0x458],rax
+	movabs rax,0xffffffff00000001
+	mov QWORD PTR [rdi+0x460],rax
+	mov eax,0xffffffff
+	mov QWORD PTR [rdi+0x468],rax
+	mov eax,0x1
+	mov QWORD PTR [rdi+0x470],rax
+	xor eax,eax
+	mov QWORD PTR [rdi+0x478],rax
+	mov QWORD PTR [rdi+0x480],rax
+	mov QWORD PTR [rdi+0x488],rax
+	mov rax,QWORD PTR [rdi+0x400]
+	mov rdx,QWORD PTR [rdi+0x2e0]
+	xor rdx,rax
+	and rdx,rcx
+	xor rax,rdx
+	mov QWORD PTR [rdi+0x2e0],rax
+	mov rax,QWORD PTR [rdi+0x408]
+	mov rdx,QWORD PTR [rdi+0x2e8]
+	xor rdx,rax
+	and rdx,rcx
+	xor rax,rdx
+	mov QWORD PTR [rdi+0x2e8],rax
+	mov rax,QWORD PTR [rdi+0x410]
+	mov rdx,QWORD PTR [rdi+0x2f0]
+	xor rdx,rax
+	and rdx,rcx
+	xor rax,rdx
+	mov QWORD PTR [rdi+0x2f0],rax
+	mov rax,QWORD PTR [rdi+0x418]
+	mov rdx,QWORD PTR [rdi+0x2f8]
+	xor rdx,rax
+	and rdx,rcx
+	xor rax,rdx
+	mov QWORD PTR [rdi+0x2f8],rax
+	mov rax,QWORD PTR [rdi+0x420]
+	mov rdx,QWORD PTR [rdi+0x300]
+	xor rdx,rax
+	and rdx,rcx
+	xor rax,rdx
+	mov QWORD PTR [rdi+0x300],rax
+	mov rax,QWORD PTR [rdi+0x428]
+	mov rdx,QWORD PTR [rdi+0x308]
+	xor rdx,rax
+	and rdx,rcx
+	xor rax,rdx
+	mov QWORD PTR [rdi+0x308],rax
+	mov rax,QWORD PTR [rdi+0x430]
+	mov rdx,QWORD PTR [rdi+0x310]
+	xor rdx,rax
+	and rdx,rcx
+	xor rax,rdx
+	mov QWORD PTR [rdi+0x310],rax
+	mov rax,QWORD PTR [rdi+0x438]
+	mov rdx,QWORD PTR [rdi+0x318]
+	xor rdx,rax
+	and rdx,rcx
+	xor rax,rdx
+	mov QWORD PTR [rdi+0x318],rax
+	mov rax,QWORD PTR [rdi+0x440]
+	mov rdx,QWORD PTR [rdi+0x320]
+	xor rdx,rax
+	and rdx,rcx
+	xor rax,rdx
+	mov QWORD PTR [rdi+0x320],rax
+	mov rax,QWORD PTR [rdi+0x448]
+	mov rdx,QWORD PTR [rdi+0x328]
+	xor rdx,rax
+	and rdx,rcx
+	xor rax,rdx
+	mov QWORD PTR [rdi+0x328],rax
+	mov rax,QWORD PTR [rdi+0x450]
+	mov rdx,QWORD PTR [rdi+0x330]
+	xor rdx,rax
+	and rdx,rcx
+	xor rax,rdx
+	mov QWORD PTR [rdi+0x330],rax
+	mov rax,QWORD PTR [rdi+0x458]
+	mov rdx,QWORD PTR [rdi+0x338]
+	xor rdx,rax
+	and rdx,rcx
+	xor rax,rdx
+	mov QWORD PTR [rdi+0x338],rax
+	mov rax,QWORD PTR [rdi+0x460]
+	mov rdx,QWORD PTR [rdi+0x340]
+	xor rdx,rax
+	and rdx,rcx
+	xor rax,rdx
+	mov QWORD PTR [rdi+0x340],rax
+	mov rax,QWORD PTR [rdi+0x468]
+	mov rdx,QWORD PTR [rdi+0x348]
+	xor rdx,rax
+	and rdx,rcx
+	xor rax,rdx
+	mov QWORD PTR [rdi+0x348],rax
+	mov rax,QWORD PTR [rdi+0x470]
+	mov rdx,QWORD PTR [rdi+0x350]
+	xor rdx,rax
+	and rdx,rcx
+	xor rax,rdx
+	mov QWORD PTR [rdi+0x350],rax
+	mov rax,QWORD PTR [rdi+0x478]
+	mov rdx,QWORD PTR [rdi+0x358]
+	xor rdx,rax
+	and rdx,rcx
+	xor rax,rdx
+	mov QWORD PTR [rdi+0x358],rax
+	mov rax,QWORD PTR [rdi+0x480]
+	mov rdx,QWORD PTR [rdi+0x360]
+	xor rdx,rax
+	and rdx,rcx
+	xor rax,rdx
+	mov QWORD PTR [rdi+0x360],rax
+	mov rax,QWORD PTR [rdi+0x488]
+	mov rdx,QWORD PTR [rdi+0x368]
+	xor rdx,rax
+	and rdx,rcx
+	xor rax,rdx
+	mov QWORD PTR [rdi+0x368],rax
+	mov rbx,QWORD PTR [rdi+0x5b0]
+	mov rbp,QWORD PTR [rdi+0x5b8]
+	mov r12,QWORD PTR [rdi+0x5c0]
+	mov r13,QWORD PTR [rdi+0x5c8]
+	mov r14,QWORD PTR [rdi+0x5d0]
+	mov r15,QWORD PTR [rdi+0x5d8]
+	ret
+	.p2align 6
+	.p2align 4
+90:
+	mov QWORD PTR [rsp+64], rbx
+	mov QWORD PTR [rsp+72], r13
+	mov QWORD PTR [rsp+80], rdi
+	mov rdx, QWORD PTR [rsi+0]
+	mulx r8, rcx, QWORD PTR [rbp+0]
+	mulx r9, rdi, QWORD PTR [rbp+8]
+	add r8, rdi
+	mulx r10, rdi, QWORD PTR [rbp+16]
+	adc r9, rdi
+	mulx r11, rdi, QWORD PTR [rbp+24]
+	adc r10, rdi
+	mulx r12, rdi, QWORD PTR [rbp+32]
+	adc r11, rdi
+	mulx r13, rdi, QWORD PTR [rbp+40]
+	adc r12, rdi
+	adc r13, 0
+	mov QWORD PTR [rsp+96], rcx
+	mov rdx, QWORD PTR [rsi+8]
+	xor ecx, ecx
+	xor eax, eax
+	mulx rbx, rdi, QWORD PTR [rbp+0]
+	adcx r8, rdi
+	adox r9, rbx
+	mulx rbx, rdi, QWORD PTR [rbp+8]
+	adcx r9, rdi
+	adox r10, rbx
+	mulx rbx, rdi, QWORD PTR [rbp+16]
+	adcx r10, rdi
+	adox r11, rbx
+	mulx rbx, rdi, QWORD PTR [rbp+24]
+	adcx r11, rdi
+	adox r12, rbx
+	mulx rbx, rdi, QWORD PTR [rbp+32]
+	adcx r12, rdi
+	adox r13, rbx
+	mulx rbx, rdi, QWORD PTR [rbp+40]
+	adcx r13, rdi
+	adox rcx, rbx
+	adcx rcx, rax
+	mov QWORD PTR [rsp+104], r8
+	mov rdx, QWORD PTR [rsi+16]
+	xor r8d, r8d
+	xor eax, eax
+	mulx rbx, rdi, QWORD PTR [rbp+0]
+	adcx r9, rdi
+	adox r10, rbx
+	mulx rbx, rdi, QWORD PTR [rbp+8]
+	adcx r10, rdi
+	adox r11, rbx
+	mulx rbx, rdi, QWORD PTR [rbp+16]
+	adcx r11, rdi
+	adox r12, rbx
+	mulx rbx, rdi, QWORD PTR [rbp+24]
+	adcx r12, rdi
+	adox r13, rbx
+	mulx rbx, rdi, QWORD PTR [rbp+32]
+	adcx r13, rdi
+	adox rcx, rbx
+	mulx rbx, rdi, QWORD PTR [rbp+40]
+	adcx rcx, rdi
+	adox r8, rbx
+	adcx r8, rax
+	mov QWORD PTR [rsp+112], r9
+	mov rax, QWORD PTR [rsp+32]
+	vpcmpeqd ymm15, ymm11, ymm13
+	vpaddd ymm11, ymm11, ymm12
+	vpand ymm14, ymm15, YMMWORD PTR [rax+0]
+	vpor ymm0, ymm0, ymm14
+	vpand ymm14, ymm15, YMMWORD PTR [rax+32]
+	vpor ymm1, ymm1, ymm14
+	vpand ymm14, ymm15, YMMWORD PTR [rax+64]
+	vpor ymm2, ymm2, ymm14
+	add rax, 96
+	mov QWORD PTR [rsp+32], rax
+	mov rdx, QWORD PTR [rsi+24]
+	xor r9d, r9d
+	xor eax, eax
+	mulx rbx, rdi, QWORD PTR [rbp+0]
+	adcx r10, rdi
+	adox r11, rbx
+	mulx rbx, rdi, QWORD PTR [rbp+8]
+	adcx r11, rdi
+	adox r12, rbx
+	mulx rbx, rdi, QWORD PTR [rbp+16]
+	adcx r12, rdi
+	adox r13, rbx
+	mulx rbx, rdi, QWORD PTR [rbp+24]
+	adcx r13, rdi
+	adox rcx, rbx
+	mulx rbx, rdi, QWORD PTR [rbp+32]
+	adcx rcx, rdi
+	adox r8, rbx
+	mulx rbx, rdi, QWORD PTR [rbp+40]
+	adcx r8, rdi
+	adox r9, rbx
+	adcx r9, rax
+	mov QWORD PTR [rsp+120], r10
+	mov rdx, QWORD PTR [rsi+32]
+	xor r10d, r10d
+	xor eax, eax
+	mulx rbx, rdi, QWORD PTR [rbp+0]
+	adcx r11, rdi
+	adox r12, rbx
+	mulx rbx, rdi, QWORD PTR [rbp+8]
+	adcx r12, rdi
+	adox r13, rbx
+	mulx rbx, rdi, QWORD PTR [rbp+16]
+	adcx r13, rdi
+	adox rcx, rbx
+	mulx rbx, rdi, QWORD PTR [rbp+24]
+	adcx rcx, rdi
+	adox r8, rbx
+	mulx rbx, rdi, QWORD PTR [rbp+32]
+	adcx r8, rdi
+	adox r9, rbx
+	mulx rbx, rdi, QWORD PTR [rbp+40]
+	adcx r9, rdi
+	adox r10, rbx
+	adcx r10, rax
+	mov QWORD PTR [rsp+128], r11
+	mov rdx, QWORD PTR [rsi+40]
+	xor r11d, r11d
+	xor eax, eax
+	mulx rbx, rdi, QWORD PTR [rbp+0]
+	adcx r12, rdi
+	adox r13, rbx
+	mulx rbx, rdi, QWORD PTR [rbp+8]
+	adcx r13, rdi
+	adox rcx, rbx
+	mulx rbx, rdi, QWORD PTR [rbp+16]
+	adcx rcx, rdi
+	adox r8, rbx
+	mulx rbx, rdi, QWORD PTR [rbp+24]
+	adcx r8, rdi
+	adox r9, rbx
+	mulx rbx, rdi, QWORD PTR [rbp+32]
+	adcx r9, rdi
+	adox r10, rbx
+	mulx rbx, rdi, QWORD PTR [rbp+40]
+	adcx r10, rdi
+	adox r11, rbx
+	adcx r11, rax
+	mov QWORD PTR [rsp+136], r12
+	mov QWORD PTR [rsp+192], r13
+	mov QWORD PTR [rsp+200], rcx
+	mov QWORD PTR [rsp+208], r8
+	mov QWORD PTR [rsp+216], r9
+	mov QWORD PTR [rsp+224], r10
+	mov QWORD PTR [rsp+232], r11
+	mov rdi, QWORD PTR [rsp+80]
+	mov rax, QWORD PTR [r14+0]
+	mul QWORD PTR [r15+0]
+	mov rcx, rax
+	mov r8, rdx
+	mov rbx, QWORD PTR [rsp+96]
+	mov rbp, QWORD PTR [rsp+104]
+	mov rsi, QWORD PTR [rsp+112]
+	mov r10, QWORD PTR [rsp+120]
+	mov r11, QWORD PTR [rsp+128]
+	mov r12, QWORD PTR [rsp+136]
+	mov QWORD PTR [rsp+240], rcx
+	xor r9d, r9d
+	xor ecx, ecx
+	mov rax, QWORD PTR [r14+0]
+	mul QWORD PTR [r15+8]
+	add r8, rax
+	adc r9, rdx
+	adc rcx, 0
+	mov r13, rbx
+	shl r13, 32
+	add r13, rbx
+	mov rax, QWORD PTR [rsp+32]
+	vpcmpeqd ymm15, ymm11, ymm13
+	vpaddd ymm11, ymm11, ymm12
+	vpand ymm14, ymm15, YMMWORD PTR [rax+0]
+	vpor ymm0, ymm0, ymm14
+	vpand ymm14, ymm15, YMMWORD PTR [rax+32]
+	vpor ymm1, ymm1, ymm14
+	vpand ymm14, ymm15, YMMWORD PTR [rax+64]
+	vpor ymm2, ymm2, ymm14
+	add rax, 96
+	mov QWORD PTR [rsp+32], rax
+	movabs rax, 0xffffffff00000001
+	mul r13
+	mov rbx, rdx
+	mov eax, 0xffffffff
+	mul r13
+	add rbx, rax
+	adc rdx, r13
+	mov eax, 0
+	adc eax, eax
+	sub rbp, rbx
+	sbb rsi, rdx
+	sbb r10, rax
+	sbb r11, 0
+	sbb r12, 0
+	sbb r13, 0
+	mov rax, QWORD PTR [r14+8]
+	mul QWORD PTR [r15+0]
+	add r8, rax
+	adc r9, rdx
+	adc rcx, 0
+	mov QWORD PTR [rsp+248], r8
+	xor r8d, r8d
+	mov rax, QWORD PTR [r14+0]
+	mul QWORD PTR [r15+16]
+	add r9, rax
+	adc rcx, rdx
+	adc r8, 0
+	mov rax, QWORD PTR [r14+8]
+	mul QWORD PTR [r15+8]
+	add r9, rax
+	adc rcx, rdx
+	adc r8, 0
+	mov rbx, rbp
+	shl rbx, 32
+	add rbx, rbp
+	movabs rax, 0xffffffff00000001
+	mul rbx
+	mov rbp, rdx
+	mov rax, QWORD PTR [r14+16]
+	mul QWORD PTR [r15+0]
+	add r9, rax
+	adc rcx, rdx
+	adc r8, 0
+	mov eax, 0xffffffff
+	mul rbx
+	add rbp, rax
+	adc rdx, rbx
+	mov eax, 0
+	adc eax, eax
+	sub rsi, rbp
+	sbb r10, rdx
+	sbb r11, rax
+	sbb r12, 0
+	sbb r13, 0
+	sbb rbx, 0
+	mov QWORD PTR [rsp+256], r9
+	xor r9d, r9d
+	mov rax, QWORD PTR [r14+0]
+	mul QWORD PTR [r15+24]
+	add rcx, rax
+	adc r8, rdx
+	adc r9, 0
+	mov rax, QWORD PTR [r14+8]
+	mul QWORD PTR [r15+16]
+	add rcx, rax
+	adc r8, rdx
+	adc r9, 0
+	mov rbp, rsi
+	shl rbp, 32
+	add rbp, rsi
+	movabs rax, 0xffffffff00000001
+	mul rbp
+	mov rsi, rdx
+	mov rax, QWORD PTR [r14+16]
+	mul QWORD PTR [r15+8]
+	add rcx, rax
+	adc r8, rdx
+	adc r9, 0
+	mov eax, 0xffffffff
+	mul rbp
+	add rsi, rax
+	adc rdx, rbp
+	mov eax, 0
+	adc eax, eax
+	sub r10, rsi
+	sbb r11, rdx
+	sbb r12, rax
+	sbb r13, 0
+	sbb rbx, 0
+	sbb rbp, 0
+	mov rax, QWORD PTR [r14+24]
+	mul QWORD PTR [r15+0]
+	add rcx, rax
+	adc r8, rdx
+	adc r9, 0
+	mov QWORD PTR [rsp+264], rcx
+	xor ecx, ecx
+	mov rax, QWORD PTR [r14+0]
+	mul QWORD PTR [r15+32]
+	add r8, rax
+	adc r9, rdx
+	adc rcx, 0
+	mov rsi, r10
+	shl rsi, 32
+	add rsi, r10
+	mov rax, QWORD PTR [rsp+32]
+	vpcmpeqd ymm15, ymm11, ymm13
+	vpaddd ymm11, ymm11, ymm12
+	vpand ymm14, ymm15, YMMWORD PTR [rax+0]
+	vpor ymm0, ymm0, ymm14
+	vpand ymm14, ymm15, YMMWORD PTR [rax+32]
+	vpor ymm1, ymm1, ymm14
+	vpand ymm14, ymm15, YMMWORD PTR [rax+64]
+	vpor ymm2, ymm2, ymm14
+	add rax, 96
+	mov QWORD PTR [rsp+32], rax
+	movabs rax, 0xffffffff00000001
+	mul rsi
+	mov r10, rdx
+	mov rax, QWORD PTR [r14+8]
+	mul QWORD PTR [r15+24]
+	add r8, rax
+	adc r9, rdx
+	adc rcx, 0
+	mov eax, 0xffffffff
+	mul rsi
+	add r10, rax
+	adc rdx, rsi
+	mov eax, 0
+	adc eax, eax
+	sub r11, r10
+	sbb r12, rdx
+	sbb r13, rax
+	sbb rbx, 0
+	sbb rbp, 0
+	sbb rsi, 0
+	mov rax, QWORD PTR [r14+16]
+	mul QWORD PTR [r15+16]
+	add r8, rax
+	adc r9, rdx
+	adc rcx, 0
+	mov rax, QWORD PTR [r14+24]
+	mul QWORD PTR [r15+8]
+	add r8, rax
+	adc r9, rdx
+	adc rcx, 0
+	mov rax, QWORD PTR [r14+32]
+	mul QWORD PTR [r15+0]
+	add r8, rax
+	adc r9, rdx
+	adc rcx, 0
+	mov r10, r11
+	shl r10, 32
+	add r10, r11
+	movabs rax, 0xffffffff00000001
+	mul r10
+	mov r11, rdx
+	mov QWORD PTR [rsp+272], r8
+	xor r8d, r8d
+	mov rax, QWORD PTR [r14+0]
+	mul QWORD PTR [r15+40]
+	add r9, rax
+	adc rcx, rdx
+	adc r8, 0
+	mov eax, 0xffffffff
+	mul r10
+	add r11, rax
+	adc rdx, r10
+	mov eax, 0
+	adc eax, eax
+	sub r12, r11
+	sbb r13, rdx
+	sbb rbx, rax
+	sbb rbp, 0
+	sbb rsi, 0
+	sbb r10, 0
+	mov rax, QWORD PTR [r14+8]
+	mul QWORD PTR [r15+32]
+	add r9, rax
+	adc rcx, rdx
+	adc r8, 0
+	mov rax, QWORD PTR [r14+16]
+	mul QWORD PTR [r15+24]
+	add r9, rax
+	adc rcx, rdx
+	adc r8, 0
+	mov r11, r12
+	shl r11, 32
+	add r11, r12
+	movabs rax, 0xffffffff00000001
+	mul r11
+	mov r12, rdx
+	mov rax, QWORD PTR [r14+24]
+	mul QWORD PTR [r15+16]
+	add r9, rax
+	adc rcx, rdx
+	adc r8, 0
+	mov eax, 0xffffffff
+	mul r11
+	add r12, rax
+	adc rdx, r11
+	mov eax, 0
+	adc eax, eax
+	sub r13, r12
+	sbb rbx, rdx
+	sbb rbp, rax
+	sbb rsi, 0
+	sbb r10, 0
+	sbb r11, 0
+	mov rax, QWORD PTR [r14+32]
+	mul QWORD PTR [r15+8]
+	add r9, rax
+	adc rcx, rdx
+	adc r8, 0
+	mov rax, QWORD PTR [r14+40]
+	mul QWORD PTR [r15+0]
+	add r9, rax
+	adc rcx, rdx
+	adc r8, 0
+	xor r12d, r12d
+	add r13, QWORD PTR [rsp+192]
+	adc rbx, QWORD PTR [rsp+200]
+	adc rbp, QWORD PTR [rsp+208]
+	adc rsi, QWORD PTR [rsp+216]
+	adc r10, QWORD PTR [rsp+224]
+	adc r11, QWORD PTR [rsp+232]
+	adc r12, 0
+	mov rax, QWORD PTR [rsp+32]
+	vpcmpeqd ymm15, ymm11, ymm13
+	vpaddd ymm11, ymm11, ymm12
+	vpand ymm14, ymm15, YMMWORD PTR [rax+0]
+	vpor ymm0, ymm0, ymm14
+	vpand ymm14, ymm15, YMMWORD PTR [rax+32]
+	vpor ymm1, ymm1, ymm14
+	vpand ymm14, ymm15, YMMWORD PTR [rax+64]
+	vpor ymm2, ymm2, ymm14
+	add rax, 96
+	mov QWORD PTR [rsp+32], rax
+	mov QWORD PTR [rsp+280], r9
+	xor r9d, r9d
+	mov rax, QWORD PTR [r14+8]
+	mul QWORD PTR [r15+40]
+	add rcx, rax
+	adc r8, rdx
+	adc r9, 0
+	mov rax, QWORD PTR [r14+16]
+	mul QWORD PTR [r15+32]
+	add rcx, rax
+	adc r8, rdx
+	adc r9, 0
+	mov rax, QWORD PTR [rsp+64]
+	mov QWORD PTR [rax+0], r13
+	mov QWORD PTR [rax+8], rbx
+	mov QWORD PTR [rax+16], rbp
+	mov QWORD PTR [rax+24], rsi
+	mov QWORD PTR [rax+32], r10
+	mov QWORD PTR [rax+40], r11
+	sub r13, QWORD PTR [rdi+64]
+	sbb rbx, QWORD PTR [rdi+72]
+	sbb rbp, QWORD PTR [rdi+80]
+	sbb rsi, QWORD PTR [rdi+88]
+	sbb r10, QWORD PTR [rdi+96]
+	sbb r11, QWORD PTR [rdi+104]
+	sbb r12, 0
+	cmovc r13, QWORD PTR [rax+0]
+	cmovc rbx, QWORD PTR [rax+8]
+	cmovc rbp, QWORD PTR [rax+16]
+	cmovc rsi, QWORD PTR [rax+24]
+	cmovc r10, QWORD PTR [rax+32]
+	cmovc r11, QWORD PTR [rax+40]
+	mov QWORD PTR [rax+0], r13
+	mov QWORD PTR [rax+8], rbx
+	mov QWORD PTR [rax+16], rbp
+	mov QWORD PTR [rax+24], rsi
+	mov QWORD PTR [rax+32], r10
+	mov QWORD PTR [rax+40], r11
+	mov rax, QWORD PTR [r14+24]
+	mul QWORD PTR [r15+24]
+	add rcx, rax
+	adc r8, rdx
+	adc r9, 0
+	mov rax, QWORD PTR [r14+32]
+	mul QWORD PTR [r15+16]
+	add rcx, rax
+	adc r8, rdx
+	adc r9, 0
+	mov rax, QWORD PTR [r14+40]
+	mul QWORD PTR [r15+8]
+	add rcx, rax
+	adc r8, rdx
+	adc r9, 0
+	mov QWORD PTR [rsp+336], rcx
+	xor ecx, ecx
+	mov rax, QWORD PTR [r14+16]
+	mul QWORD PTR [r15+40]
+	add r8, rax
+	adc r9, rdx
+	adc rcx, 0
+	mov rax, QWORD PTR [r14+24]
+	mul QWORD PTR [r15+32]
+	add r8, rax
+	adc r9, rdx
+	adc rcx, 0
+	mov rax, QWORD PTR [r14+32]
+	mul QWORD PTR [r15+24]
+	add r8, rax
+	adc r9, rdx
+	adc rcx, 0
+	mov rax, QWORD PTR [r14+40]
+	mul QWORD PTR [r15+16]
+	add r8, rax
+	adc r9, rdx
+	adc rcx, 0
+	mov QWORD PTR [rsp+344], r8
+	xor r8d, r8d
+	mov rax, QWORD PTR [r14+24]
+	mul QWORD PTR [r15+40]
+	add r9, rax
+	adc rcx, rdx
+	adc r8, 0
+	mov rax, QWORD PTR [r14+32]
+	mul QWORD PTR [r15+32]
+	add r9, rax
+	adc rcx, rdx
+	adc r8, 0
+	mov rax, QWORD PTR [r14+40]
+	mul QWORD PTR [r15+24]
+	add r9, rax
+	adc rcx, rdx
+	adc r8, 0
+	mov QWORD PTR [rsp+352], r9
+	xor r9d, r9d
+	mov rax, QWORD PTR [r14+32]
+	mul QWORD PTR [r15+40]
+	add rcx, rax
+	adc r8, rdx
+	adc r9, 0
+	mov rax, QWORD PTR [r14+40]
+	mul QWORD PTR [r15+32]
+	add rcx, rax
+	adc r8, rdx
+	adc r9, 0
+	mov rax, QWORD PTR [rsp+32]
+	vpcmpeqd ymm15, ymm11, ymm13
+	vpaddd ymm11, ymm11, ymm12
+	vpand ymm14, ymm15, YMMWORD PTR [rax+0]
+	vpor ymm0, ymm0, ymm14
+	vpand ymm14, ymm15, YMMWORD PTR [rax+32]
+	vpor ymm1, ymm1, ymm14
+	vpand ymm14, ymm15, YMMWORD PTR [rax+64]
+	vpor ymm2, ymm2, ymm14
+	add rax, 96
+	mov QWORD PTR [rsp+32], rax
+	mov QWORD PTR [rsp+360], rcx
+	mov rax, QWORD PTR [r14+40]
+	mul QWORD PTR [r15+40]
+	add r8, rax
+	adc r9, rdx
+	mov QWORD PTR [rsp+368], r8
+	mov QWORD PTR [rsp+376], r9
+	mov rbx, QWORD PTR [rsp+240]
+	mov rbp, QWORD PTR [rsp+248]
+	mov rsi, QWORD PTR [rsp+256]
+	mov r10, QWORD PTR [rsp+264]
+	mov r11, QWORD PTR [rsp+272]
+	mov r12, QWORD PTR [rsp+280]
+	mov r13, rbx
+	shl r13, 32
+	add r13, rbx
+	movabs rax, 0xffffffff00000001
+	mul r13
+	mov rbx, rdx
+	mov eax, 0xffffffff
+	mul r13
+	add rbx, rax
+	adc rdx, r13
+	mov eax, 0
+	adc eax, eax
+	sub rbp, rbx
+	sbb rsi, rdx
+	sbb r10, rax
+	sbb r11, 0
+	sbb r12, 0
+	sbb r13, 0
+	mov rbx, rbp
+	shl rbx, 32
+	add rbx, rbp
+	movabs rax, 0xffffffff00000001
+	mul rbx
+	mov rbp, rdx
+	mov eax, 0xffffffff
+	mul rbx
+	add rbp, rax
+	adc rdx, rbx
+	mov eax, 0
+	adc eax, eax
+	sub rsi, rbp
+	sbb r10, rdx
+	sbb r11, rax
+	sbb r12, 0
+	sbb r13, 0
+	sbb rbx, 0
+	mov rbp, rsi
+	shl rbp, 32
+	add rbp, rsi
+	movabs rax, 0xffffffff00000001
+	mul rbp
+	mov rsi, rdx
+	mov eax, 0xffffffff
+	mul rbp
+	add rsi, rax
+	adc rdx, rbp
+	mov eax, 0
+	adc eax, eax
+	sub r10, rsi
+	sbb r11, rdx
+	sbb r12, rax
+	sbb r13, 0
+	sbb rbx, 0
+	sbb rbp, 0
+	mov rsi, r10
+	shl rsi, 32
+	add rsi, r10
+	movabs rax, 0xffffffff00000001
+	mul rsi
+	mov r10, rdx
+	mov eax, 0xffffffff
+	mul rsi
+	add r10, rax
+	adc rdx, rsi
+	mov eax, 0
+	adc eax, eax
+	sub r11, r10
+	sbb r12, rdx
+	sbb r13, rax
+	sbb rbx, 0
+	sbb rbp, 0
+	sbb rsi, 0
+	mov r10, r11
+	shl r10, 32
+	add r10, r11
+	movabs rax, 0xffffffff00000001
+	mul r10
+	mov r11, rdx
+	mov eax, 0xffffffff
+	mul r10
+	add r11, rax
+	adc rdx, r10
+	mov eax, 0
+	adc eax, eax
+	sub r12, r11
+	sbb r13, rdx
+	sbb rbx, rax
+	sbb rbp, 0
+	sbb rsi, 0
+	sbb r10, 0
+	mov rax, QWORD PTR [rsp+32]
+	vpcmpeqd ymm15, ymm11, ymm13
+	vpaddd ymm11, ymm11, ymm12
+	vpand ymm14, ymm15, YMMWORD PTR [rax+0]
+	vpor ymm0, ymm0, ymm14
+	vpand ymm14, ymm15, YMMWORD PTR [rax+32]
+	vpor ymm1, ymm1, ymm14
+	vpand ymm14, ymm15, YMMWORD PTR [rax+64]
+	vpor ymm2, ymm2, ymm14
+	add rax, 96
+	mov QWORD PTR [rsp+32], rax
+	mov r11, r12
+	shl r11, 32
+	add r11, r12
+	movabs rax, 0xffffffff00000001
+	mul r11
+	mov r12, rdx
+	mov eax, 0xffffffff
+	mul r11
+	add r12, rax
+	adc rdx, r11
+	mov eax, 0
+	adc eax, eax
+	sub r13, r12
+	sbb rbx, rdx
+	sbb rbp, rax
+	sbb rsi, 0
+	sbb r10, 0
+	sbb r11, 0
+	xor r12d, r12d
+	add r13, QWORD PTR [rsp+336]
+	adc rbx, QWORD PTR [rsp+344]
+	adc rbp, QWORD PTR [rsp+352]
+	adc rsi, QWORD PTR [rsp+360]
+	adc r10, QWORD PTR [rsp+368]
+	adc r11, QWORD PTR [rsp+376]
+	adc r12, 0
+	mov rax, QWORD PTR [rsp+72]
+	mov QWORD PTR [rax+0], r13
+	mov QWORD PTR [rax+8], rbx
+	mov QWORD PTR [rax+16], rbp
+	mov QWORD PTR [rax+24], rsi
+	mov QWORD PTR [rax+32], r10
+	mov QWORD PTR [rax+40], r11
+	sub r13, QWORD PTR [rdi+64]
+	sbb rbx, QWORD PTR [rdi+72]
+	sbb rbp, QWORD PTR [rdi+80]
+	sbb rsi, QWORD PTR [rdi+88]
+	sbb r10, QWORD PTR [rdi+96]
+	sbb r11, QWORD PTR [rdi+104]
+	sbb r12, 0
+	cmovc r13, QWORD PTR [rax+0]
+	cmovc rbx, QWORD PTR [rax+8]
+	cmovc rbp, QWORD PTR [rax+16]
+	cmovc rsi, QWORD PTR [rax+24]
+	cmovc r10, QWORD PTR [rax+32]
+	cmovc r11, QWORD PTR [rax+40]
+	mov QWORD PTR [rax+0], r13
+	mov QWORD PTR [rax+8], rbx
+	mov QWORD PTR [rax+16], rbp
+	mov QWORD PTR [rax+24], rsi
+	mov QWORD PTR [rax+32], r10
+	mov QWORD PTR [rax+40], r11
+	ret
 .p2align 6"#,
-        vg_p384_hcomb_point_ifma = sym crate::ec_p384::vg_p384_hcomb_point_ifma::vg_p384_hcomb_point_ifma,
-        vg_p384_mul8_ifma = sym crate::ec_p384::vg_p384_mul8_ifma::vg_p384_mul8_ifma,
-        vg_p384_mul4_ifma = sym crate::ec_p384::vg_p384_mul4_ifma::vg_p384_mul4_ifma,
         vg_p384_mul_mod_p_adx = sym crate::ec_p384::vg_p384_mul_mod_p_adx::vg_p384_mul_mod_p_adx,
+        VG_P384_HCOMB4 = sym crate::consts::VG_P384_HCOMB4,
     )
 }
