@@ -7,7 +7,7 @@
 vg_seed_ofb:
 	.option push
 	.option arch, +m, +c
-	addi sp, sp, -1120
+	addi sp, sp, -1136
 	addi t0, sp, 0
 	sd s1, 0(t0)
 	sd s2, 8(t0)
@@ -63,38 +63,38 @@ vg_seed_ofb:
 	sw t0, 44(s4)
 	addi s2, a2, 0
 	addi t6, s4, 2032
-	addi t6, t6, -928
+	addi t6, t6, -912
 	sd ra, 0(t6)
 	call {vg_legacy_modes_prepare_empty}
 	addi t6, s4, 2032
-	addi t6, t6, -928
+	addi t6, t6, -912
 	ld ra, 0(t6)
 	andi t0, s2, 3
 	beqz t0, 20f
 	beqz s3, 22f
 23:
 	lwu t0, 32(s4)
-	sw t0, 1080(s4)
+	sw t0, 1096(s4)
 	lwu t0, 36(s4)
-	sw t0, 1084(s4)
+	sw t0, 1100(s4)
 	lwu t0, 40(s4)
-	sw t0, 1088(s4)
+	sw t0, 1104(s4)
 	lwu t0, 44(s4)
-	sw t0, 1092(s4)
+	sw t0, 1108(s4)
 	addi t6, s4, 2032
-	addi t6, t6, -928
+	addi t6, t6, -912
 	sd ra, 0(t6)
 	call {vg_seed_modes_crypt_encrypt_1}
 	addi t6, s4, 2032
-	addi t6, t6, -928
+	addi t6, t6, -912
 	ld ra, 0(t6)
-	lwu t0, 1080(s4)
+	lwu t0, 1096(s4)
 	sw t0, 32(s4)
-	lwu t0, 1084(s4)
+	lwu t0, 1100(s4)
 	sw t0, 36(s4)
-	lwu t0, 1088(s4)
+	lwu t0, 1104(s4)
 	sw t0, 40(s4)
-	lwu t0, 1092(s4)
+	lwu t0, 1108(s4)
 	sw t0, 44(s4)
 	lbu t0, 0(s2)
 	lbu t2, 1(s2)
@@ -106,7 +106,7 @@ vg_seed_ofb:
 	lbu t2, 3(s2)
 	slli t2, t2, 24
 	or t0, t0, t2
-	lwu t1, 1080(s4)
+	lwu t1, 1096(s4)
 	xor t0, t0, t1
 	sb t0, 0(s2)
 	srli t2, t0, 8
@@ -125,7 +125,7 @@ vg_seed_ofb:
 	lbu t2, 7(s2)
 	slli t2, t2, 24
 	or t0, t0, t2
-	lwu t1, 1084(s4)
+	lwu t1, 1100(s4)
 	xor t0, t0, t1
 	sb t0, 4(s2)
 	srli t2, t0, 8
@@ -144,7 +144,7 @@ vg_seed_ofb:
 	lbu t2, 11(s2)
 	slli t2, t2, 24
 	or t0, t0, t2
-	lwu t1, 1088(s4)
+	lwu t1, 1104(s4)
 	xor t0, t0, t1
 	sb t0, 8(s2)
 	srli t2, t0, 8
@@ -163,7 +163,7 @@ vg_seed_ofb:
 	lbu t2, 15(s2)
 	slli t2, t2, 24
 	or t0, t0, t2
-	lwu t1, 1092(s4)
+	lwu t1, 1108(s4)
 	xor t0, t0, t1
 	sb t0, 12(s2)
 	srli t2, t0, 8
@@ -181,42 +181,42 @@ vg_seed_ofb:
 	beqz s3, 24f
 25:
 	lwu t0, 32(s4)
-	sw t0, 1080(s4)
+	sw t0, 1096(s4)
 	lwu t0, 36(s4)
-	sw t0, 1084(s4)
+	sw t0, 1100(s4)
 	lwu t0, 40(s4)
-	sw t0, 1088(s4)
+	sw t0, 1104(s4)
 	lwu t0, 44(s4)
-	sw t0, 1092(s4)
+	sw t0, 1108(s4)
 	addi t6, s4, 2032
-	addi t6, t6, -928
+	addi t6, t6, -912
 	sd ra, 0(t6)
 	call {vg_seed_modes_crypt_encrypt_1}
 	addi t6, s4, 2032
-	addi t6, t6, -928
+	addi t6, t6, -912
 	ld ra, 0(t6)
-	lwu t0, 1080(s4)
+	lwu t0, 1096(s4)
 	sw t0, 32(s4)
-	lwu t0, 1084(s4)
+	lwu t0, 1100(s4)
 	sw t0, 36(s4)
-	lwu t0, 1088(s4)
+	lwu t0, 1104(s4)
 	sw t0, 40(s4)
-	lwu t0, 1092(s4)
+	lwu t0, 1108(s4)
 	sw t0, 44(s4)
 	lwu t0, 0(s2)
-	lwu t1, 1080(s4)
+	lwu t1, 1096(s4)
 	xor t0, t0, t1
 	sw t0, 0(s2)
 	lwu t0, 4(s2)
-	lwu t1, 1084(s4)
+	lwu t1, 1100(s4)
 	xor t0, t0, t1
 	sw t0, 4(s2)
 	lwu t0, 8(s2)
-	lwu t1, 1088(s4)
+	lwu t1, 1104(s4)
 	xor t0, t0, t1
 	sw t0, 8(s2)
 	lwu t0, 12(s2)
-	lwu t1, 1092(s4)
+	lwu t1, 1108(s4)
 	xor t0, t0, t1
 	sw t0, 12(s2)
 	addi s2, s2, 16
@@ -264,15 +264,15 @@ vg_seed_ofb:
 	ld s4, 24(t3)
 	addi t0, zero, 0
 	addi t1, t3, 0
-	addi t2, zero, 140
+	addi t2, zero, 142
 26:
 	sd t0, 0(t1)
 	addi t1, t1, 8
 	addi t2, t2, -1
 	bnez t2, 26b
-	addi sp, sp, 1120
+	addi sp, sp, 1136
 	addi t0, zero, 0
-	addi sp, sp, -1120
+	addi sp, sp, -1136
 	addi t1, sp, 0
 	addi t2, zero, 17
 27:
@@ -291,7 +291,9 @@ vg_seed_ofb:
 	sd t0, 8(t1)
 	sd t0, 16(t1)
 	sd t0, 24(t1)
-	addi sp, sp, 1120
+	sd t0, 32(t1)
+	sd t0, 40(t1)
+	addi sp, sp, 1136
 	addi a0, zero, 0
 	addi a1, zero, 0
 	addi a2, zero, 0
@@ -314,7 +316,7 @@ vg_seed_ofb:
 vg_seed_ofb_final:
 	.option push
 	.option arch, +m, +c
-	addi sp, sp, -1120
+	addi sp, sp, -1136
 	addi t0, sp, 0
 	sd s1, 0(t0)
 	sd s2, 8(t0)
@@ -370,40 +372,40 @@ vg_seed_ofb_final:
 	sw t0, 44(s4)
 	addi s2, a2, 0
 	addi t6, s4, 2032
-	addi t6, t6, -928
+	addi t6, t6, -912
 	sd ra, 0(t6)
 	call {vg_legacy_modes_prepare_empty}
 	addi t6, s4, 2032
-	addi t6, t6, -928
+	addi t6, t6, -912
 	ld ra, 0(t6)
 	andi t0, s2, 3
 	beqz t0, 20f
 	beqz s3, 22f
 23:
 	lwu t0, 32(s4)
-	sw t0, 1080(s4)
+	sw t0, 1096(s4)
 	lwu t0, 36(s4)
-	sw t0, 1084(s4)
+	sw t0, 1100(s4)
 	lwu t0, 40(s4)
-	sw t0, 1088(s4)
+	sw t0, 1104(s4)
 	lwu t0, 44(s4)
-	sw t0, 1092(s4)
+	sw t0, 1108(s4)
 	addi t6, s4, 2032
-	addi t6, t6, -928
+	addi t6, t6, -912
 	sd ra, 0(t6)
 	call {vg_seed_modes_crypt_encrypt_1}
 	addi t6, s4, 2032
-	addi t6, t6, -928
+	addi t6, t6, -912
 	ld ra, 0(t6)
 	addi t0, zero, 16
 	bltu s3, t0, 24f
-	lwu t0, 1080(s4)
+	lwu t0, 1096(s4)
 	sw t0, 32(s4)
-	lwu t0, 1084(s4)
+	lwu t0, 1100(s4)
 	sw t0, 36(s4)
-	lwu t0, 1088(s4)
+	lwu t0, 1104(s4)
 	sw t0, 40(s4)
-	lwu t0, 1092(s4)
+	lwu t0, 1108(s4)
 	sw t0, 44(s4)
 	lbu t0, 0(s2)
 	lbu t2, 1(s2)
@@ -415,7 +417,7 @@ vg_seed_ofb_final:
 	lbu t2, 3(s2)
 	slli t2, t2, 24
 	or t0, t0, t2
-	lwu t1, 1080(s4)
+	lwu t1, 1096(s4)
 	xor t0, t0, t1
 	sb t0, 0(s2)
 	srli t2, t0, 8
@@ -434,7 +436,7 @@ vg_seed_ofb_final:
 	lbu t2, 7(s2)
 	slli t2, t2, 24
 	or t0, t0, t2
-	lwu t1, 1084(s4)
+	lwu t1, 1100(s4)
 	xor t0, t0, t1
 	sb t0, 4(s2)
 	srli t2, t0, 8
@@ -453,7 +455,7 @@ vg_seed_ofb_final:
 	lbu t2, 11(s2)
 	slli t2, t2, 24
 	or t0, t0, t2
-	lwu t1, 1088(s4)
+	lwu t1, 1104(s4)
 	xor t0, t0, t1
 	sb t0, 8(s2)
 	srli t2, t0, 8
@@ -472,7 +474,7 @@ vg_seed_ofb_final:
 	lbu t2, 15(s2)
 	slli t2, t2, 24
 	or t0, t0, t2
-	lwu t1, 1092(s4)
+	lwu t1, 1108(s4)
 	xor t0, t0, t1
 	sb t0, 12(s2)
 	srli t2, t0, 8
@@ -485,15 +487,15 @@ vg_seed_ofb_final:
 	addi s3, s3, -16
 	j 25f
 24:
-	lwu t0, 1080(s4)
+	lwu t0, 1096(s4)
 	sw t0, 32(s4)
-	lwu t0, 1084(s4)
+	lwu t0, 1100(s4)
 	sw t0, 36(s4)
-	lwu t0, 1088(s4)
+	lwu t0, 1104(s4)
 	sw t0, 40(s4)
-	lwu t0, 1092(s4)
+	lwu t0, 1108(s4)
 	sw t0, 44(s4)
-	addi t2, s4, 1080
+	addi t2, s4, 1096
 26:
 	lbu t0, 0(s2)
 	lbu t1, 0(t2)
@@ -511,59 +513,59 @@ vg_seed_ofb_final:
 	beqz s3, 27f
 28:
 	lwu t0, 32(s4)
-	sw t0, 1080(s4)
+	sw t0, 1096(s4)
 	lwu t0, 36(s4)
-	sw t0, 1084(s4)
+	sw t0, 1100(s4)
 	lwu t0, 40(s4)
-	sw t0, 1088(s4)
+	sw t0, 1104(s4)
 	lwu t0, 44(s4)
-	sw t0, 1092(s4)
+	sw t0, 1108(s4)
 	addi t6, s4, 2032
-	addi t6, t6, -928
+	addi t6, t6, -912
 	sd ra, 0(t6)
 	call {vg_seed_modes_crypt_encrypt_1}
 	addi t6, s4, 2032
-	addi t6, t6, -928
+	addi t6, t6, -912
 	ld ra, 0(t6)
 	addi t0, zero, 16
 	bltu s3, t0, 29f
-	lwu t0, 1080(s4)
+	lwu t0, 1096(s4)
 	sw t0, 32(s4)
-	lwu t0, 1084(s4)
+	lwu t0, 1100(s4)
 	sw t0, 36(s4)
-	lwu t0, 1088(s4)
+	lwu t0, 1104(s4)
 	sw t0, 40(s4)
-	lwu t0, 1092(s4)
+	lwu t0, 1108(s4)
 	sw t0, 44(s4)
 	lwu t0, 0(s2)
-	lwu t1, 1080(s4)
+	lwu t1, 1096(s4)
 	xor t0, t0, t1
 	sw t0, 0(s2)
 	lwu t0, 4(s2)
-	lwu t1, 1084(s4)
+	lwu t1, 1100(s4)
 	xor t0, t0, t1
 	sw t0, 4(s2)
 	lwu t0, 8(s2)
-	lwu t1, 1088(s4)
+	lwu t1, 1104(s4)
 	xor t0, t0, t1
 	sw t0, 8(s2)
 	lwu t0, 12(s2)
-	lwu t1, 1092(s4)
+	lwu t1, 1108(s4)
 	xor t0, t0, t1
 	sw t0, 12(s2)
 	addi s2, s2, 16
 	addi s3, s3, -16
 	j 210f
 29:
-	lwu t0, 1080(s4)
+	lwu t0, 1096(s4)
 	sw t0, 32(s4)
-	lwu t0, 1084(s4)
+	lwu t0, 1100(s4)
 	sw t0, 36(s4)
-	lwu t0, 1088(s4)
+	lwu t0, 1104(s4)
 	sw t0, 40(s4)
-	lwu t0, 1092(s4)
+	lwu t0, 1108(s4)
 	sw t0, 44(s4)
-	addi t2, s4, 1080
+	addi t2, s4, 1096
 211:
 	lbu t0, 0(s2)
 	lbu t1, 0(t2)
@@ -617,15 +619,15 @@ vg_seed_ofb_final:
 	ld s4, 24(t3)
 	addi t0, zero, 0
 	addi t1, t3, 0
-	addi t2, zero, 140
+	addi t2, zero, 142
 212:
 	sd t0, 0(t1)
 	addi t1, t1, 8
 	addi t2, t2, -1
 	bnez t2, 212b
-	addi sp, sp, 1120
+	addi sp, sp, 1136
 	addi t0, zero, 0
-	addi sp, sp, -1120
+	addi sp, sp, -1136
 	addi t1, sp, 0
 	addi t2, zero, 17
 213:
@@ -644,7 +646,9 @@ vg_seed_ofb_final:
 	sd t0, 8(t1)
 	sd t0, 16(t1)
 	sd t0, 24(t1)
-	addi sp, sp, 1120
+	sd t0, 32(t1)
+	sd t0, 40(t1)
+	addi sp, sp, 1136
 	addi a0, zero, 0
 	addi a1, zero, 0
 	addi a2, zero, 0
