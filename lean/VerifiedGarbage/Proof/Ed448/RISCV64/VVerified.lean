@@ -497,16 +497,36 @@ theorem fs_zero {m : Mem} {b : Addr} {o : Nat} {w : Nat → Nat} (hw : val32 w 1
     FS m b o = 0 ↔ val32 w 14 = 0 := by
   rw [hw, FS, ← VG.Proof.X448.toFe_zero, VG.Proof.X448.toFe_eq_iff, Nat.zero_mod]
 
+section
+variable {b : Addr} {s0 : State} {a : BitVec 64}
+
+theorem sqrAt_ok {o y : Nat} {qs : List Nat} {v : Nat → Fe}
+    (hq : R64.Sep8 o qs = true) (ob : o + 56 ≤ ACC) (yb : y + 56 ≤ ACC)
+    (sep : o + 56 ≤ DSV ∨ DSV + 56 ≤ o) (hy : y ∈ qs) (hR : R64.Sep8 DSV qs = true) (noR : DSV ∉ qs)
+    {s : State} (h : R64.CurE b s0 a qs v s) :
+    WP isa (sqrAt o y) s (R64.CurE b s0 a (o :: qs) (upd v o (v y * v y))) :=
+  R64.sqrToAt_ok (by decide) (by decide) hq ob yb sep hy hR noR h
+
+theorem mulAt_ok {o y : Nat} {qs : List Nat} {v : Nat → Fe}
+    (hq : R64.Sep8 o qs = true) (ob : o + 56 ≤ ACC) (yb : y + 56 ≤ ACC)
+    (ne : o ≠ y) (hx : o ∈ qs) (hy : y ∈ qs) (hR : R64.Sep8 DSV qs = true) (noR : DSV ∉ qs)
+    {s : State} (h : R64.CurE b s0 a qs v s) :
+    WP isa (mulAt o y) s (R64.CurE b s0 a (o :: qs) (upd v o (v o * v y))) :=
+  R64.mulLoopAt_ok (by decide) (by decide) hq ob yb ne hx hy hR noR h
+
+theorem subE_ok {o x y : Nat} {qs : List Nat} {v : Nat → Fe} (hq : R64.Sep8 o qs = true)
+    (ho : o + 56 ≤ ACC) (hx : x ∈ qs) (hy : y ∈ qs) {s : State} (h : R64.CurE b s0 a qs v s) :
+    WP isa (.block (Impl.X448.RISCV64.R64.sub o x y)) s (R64.CurE b s0 a (o :: qs) (upd v o (v x - v y))) :=
+  let ⟨c, h⟩ := h
+  WP.mono (R64.opSub hq ho hx hy h) fun _ h' => ⟨c, h'⟩
+
+end
+
 /-- The slots `decodeCheck` keeps. -/
 def CQ : List Nat := [DXX, DV, DU, DY, DK, DTMP]
 
 section
 variable {b : Addr}
-
-theorem decodeCheck_eq : decodeCheck = R64.opsCode [.mul DTMP DXX DXX, .mul DTMP DV DTMP]
-    (.block (Impl.X448.RISCV64.R64.sub X2 DTMP DU ++ freeze ++ outZero ++ copy X2 DXX ++ freeze ++ outOr ++
-      ([.addi .a7 .a7 (-1), .shift .srl .d .a7 .a7 63, .load .b .a4 .a3 SIGN, .logic .and .a5 .a7 .a4] : List Instr) ++
-        orBad .a5)) := rfl
 
 theorem decodeCheck_ok {s : State} (hc : VCtx b s) {x v u : Fe} (hx : FS s.mem b DXX = x)
     (hv : FS s.mem b DV = v) (hu : FS s.mem b DU = u) {sg : Nat} (hsg : sg ≤ 1)
@@ -520,9 +540,12 @@ theorem decodeCheck_ok {s : State} (hc : VCtx b s) {x v u : Fe} (hx : FS s.mem b
   have hA := ACC_eq
   have hX : X2 = 56 := rfl
   have hY : Y = 896 := rfl
-  obtain h0 : R64.Cur b s (s.gpr .t2) (s.gpr .t1) CQ (FS s.mem b) s := ⟨hc.ctx, R64.Stp.refl _ _, rfl, rfl, fun _ _ => rfl⟩
-  rw [decodeCheck_eq]
-  refine R64.ops_ok _ CQ _ s (by decide) h0 fun s1 h1 => ?_
+  obtain h0 : R64.CurE b s (s.gpr .t2) CQ (FS s.mem b) s := ⟨_, hc.ctx, R64.Stp.refl _ _, rfl, rfl, fun _ _ => rfl⟩
+  unfold decodeCheck
+  refine WP.seq (WP.mono (sqrAt_ok (o := DTMP) (y := DXX) (by decide) (by decide) (by decide) (by decide)
+    (by decide) (by decide) (by decide) h0) fun s0' h0' => ?_)
+  refine WP.seq (WP.mono (mulAt_ok (o := DTMP) (y := DV) (by decide) (by decide) (by decide) (by decide)
+    (by decide) (by decide) (by decide) (by decide) h0') fun s1 ⟨c1, h1⟩ => ?_)
   simp only [outZero, copy, List.append_assoc, List.cons_append, List.nil_append]
   obtain hc1 : VCtx b s1 := hc.of_rest h1.stp.rest (by decide) (by decide)
   -- `v x² - u` into `X2`.
@@ -534,7 +557,8 @@ theorem decodeCheck_ok {s : State} (hc : VCtx b s) {x v u : Fe} (hx : FS s.mem b
     have hx' : FS s.mem b 672 = x := hx
     have hv' : FS s.mem b 448 = v := hv
     have hu' : FS s.mem b 392 = u := hu
-    simp only [upd, runOps, FOp.out, FOp.val, X2, DTMP, DXX, DV, DU, Nat.reduceEqDiff, ↓reduceIte, hx', hv', hu']
+    simp only [upd, X2, DTMP, DXX, DV, DU, Nat.reduceEqDiff, ↓reduceIte, hx', hv', hu']
+    rw [Fin.mul_comm (x * x)]
   -- Its full reduction, checked to be 0.
   refine WP.append (freeze_ok hc2.ctx hc2.a0 (fun k hk => by rw [Offset.add_add]; exact hc2.inW (by omega_arith))
     ((Offset.disjoint_base b (d := OUT) (n := 56) (k := 2048) (by omega_arith) (by omega_arith)).symm))
@@ -605,7 +629,7 @@ theorem decodeCheck_ok {s : State} (hc : VCtx b s) {x v u : Fe} (hx : FS s.mem b
     rw [hS5 q (by simp only [List.mem_cons, List.not_mem_nil, or_false] at hq; rcases hq with rfl | rfl | rfl <;> decide)]
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
     rcases hq with rfl | rfl | rfl <;>
-      simp only [upd, runOps, FOp.out, X2, DTMP, DXX, DY, DK, Nat.reduceEqDiff, ↓reduceIte]
+      simp only [upd, X2, DTMP, DXX, DY, DK, Nat.reduceEqDiff, ↓reduceIte]
   obtain kt : ∀ q ∈ [DXX, DY, DK], FS t.mem b q = FS s5.mem b q := by
     intro q hq
     obtain hq' : (q = 672 ∨ q = 168 ∨ q = 336) := by
@@ -895,7 +919,8 @@ section
 variable {b : Addr}
 
 theorem rootQ_ok {qs : List Nat} (hq : R64.Sep8 R qs = true) (hZ : Z2 ∈ qs)
-    (hT : R64.TempsOk qs = true) {a : BitVec 64} {v : Nat → Fe} {s : State} (hc : Ctx b s)
+    (hT : R64.TempsOk qs = true) (hsv : R64.Sep8 DSV (R :: T6 :: qs.filter (· ≠ R)) = true)
+    (nsv : DSV ∉ R :: T6 :: qs.filter (· ≠ R)) {a : BitVec 64} {v : Nat → Fe} {s : State} (hc : Ctx b s)
     (hS : ∀ q ∈ qs, q ≠ R → FS s.mem b q = v q) (h0 : s.gpr .t2 = a) :
     WP isa root s fun s' => R64.Stp b s s' ∧ Ctx b s' ∧
       SlotsOk s'.mem b qs (upd v R (VG.Proof.X448.pw (v Z2) RE)) := by
@@ -905,10 +930,11 @@ theorem rootQ_ok {qs : List Nat} (hq : R64.Sep8 R qs = true) (hZ : Z2 ∈ qs)
   unfold root
   refine WP.seq (WP.mono (R64.chain223Call_ok hfR (by simp) hZf hfT hC) fun s1 h1 => ?_)
   obtain ⟨f6, _⟩ := R64.temps_get hfT (t := T6) (by decide)
-  refine WP.seq (WP.mono (R64.sqnP (z := v Z2) (ea := 2 ^ 223 - 1) (by decide) (by decide) (by sep8)
-    (by decide) (by simp) (by look) h1) fun s2 h2 => ?_)
-  refine WP.mono (R64.opMulP (z := v Z2) (ea := (2 ^ 223 - 1) * 2 ^ 223) (eb := 2 ^ 222 - 1) (ee := RE)
-    (by sep8) (by decide) (by simp) (by simp) (by look) (by look) root_exp h2) fun s3 ⟨c3, h3⟩ =>
+  refine WP.seq (WP.mono (R64.squareLoopAtP (sv := DSV) (z := v Z2) (ea := 2 ^ 223 - 1) (by decide)
+    (by decide) (by sep8) (by decide) (by simp) hsv nsv (by decide) (by decide) (by look) h1) fun s2 h2 => ?_)
+  refine WP.mono (R64.mulLoopAtP (sv := DSV) (z := v Z2) (ea := (2 ^ 223 - 1) * 2 ^ 223) (eb := 2 ^ 222 - 1)
+    (ee := RE) (by decide) (by decide) (by sep8) (by decide) (by decide) (by decide) (by simp) (by simp)
+    (R64.sep8_cons (by decide) hsv) (by simpa using nsv) (by look) (by look) root_exp h2) fun s3 ⟨c3, h3⟩ =>
     ⟨h3.stp, h3.ctx, fun q hq' => ?_⟩
   by_cases eR : q = R
   · subst eR
@@ -946,22 +972,16 @@ open VG.Proof.X25519
 open VG.Impl.X448.RISCV64 (R Z2)
 open VG.Spec.X448 (P Fe)
 
-/-- The field operations of `decodeX` before the power. -/
-def xOps : List FOp :=
-  [.mul DYY DY DY, .sub DU DYY DON, .mul DV DK DYY, .sub DV DV DON, .mul DT DU DU, .mul DT DT DU,
-    .mul DT DT DV, .mul DW DU DV, .mul DW DW DW, .mul Z2 DT DW]
-
-theorem decodeX_eq : decodeX = R64.opsCode xOps (.seq root (Impl.X448.RISCV64.R64.mul DXX DT R)) := rfl
-
 /-- The slots `decodeX` reads, and `R` and `Z2`. -/
 def XQ : List Nat := [DY, DON, DK, R, Z2]
 
-theorem xOps_ok : R64.opsOk xOps XQ = true := by decide
+/-- The slots known before `root`. -/
+def XQ11 : List Nat := [Z2, Z2, Z2, Z2, DT, DT, DT, DV, DYY, DU, DYY, DY, DON, DK, R, Z2]
 
 /-- The slots kept across `root`: not `DYY` and `DW`, which its chain uses. -/
 def RootQ : List Nat := [R, Z2, DT, DV, DU, DY, DK]
 
-theorem RootQ_sub : ∀ q ∈ RootQ, q ∈ outsQ xOps XQ := by decide
+theorem RootQ_sub : ∀ q ∈ RootQ, q ∈ XQ11 := by decide
 
 /-- `u`, `v`, `t` and the candidate `x` for `y`. -/
 def uOf (y : Fe) : Fe := y * y - 1
@@ -969,6 +989,10 @@ def vOf (y : Fe) : Fe := Spec.Ed448.d * (y * y) - 1
 def tOf (y : Fe) : Fe := uOf y * uOf y * uOf y * vOf y
 def xOf (y : Fe) : Fe :=
   tOf y * VG.Proof.X448.pw (tOf y * ((uOf y * vOf y) * (uOf y * vOf y))) RE
+
+/-- The candidate's power's argument, as `decodeX` computes it. -/
+theorem z2_val (u v t : Fe) : u * u * v * v * t = t * ((u * v) * (u * v)) := by
+  rw [Fin.mul_comm t]; simp only [Fin.mul_assoc]; rw [mul_left_comm v u]
 
 section
 variable {b : Addr}
@@ -980,11 +1004,33 @@ theorem decodeX_ok {s : State} (hc : Ctx b s) {y : Fe} (hy : FS s.mem b DY = y) 
   have hy' : FS s.mem b 168 = y := hy
   have hon' : FS s.mem b 224 = 1 := hon
   have hd' : FS s.mem b 336 = Spec.Ed448.d := hd
-  obtain h0 : R64.Cur b s (s.gpr .t2) (s.gpr .t1) XQ (FS s.mem b) s := ⟨hc, R64.Stp.refl _ _, rfl, rfl, fun _ _ => rfl⟩
-  rw [decodeX_eq]
-  refine R64.ops_ok xOps XQ _ s xOps_ok h0 fun s1 h1 => ?_
-  refine WP.seq (WP.mono (rootQ_ok (qs := RootQ) (by decide) (by decide) (by decide) h1.ctx
-    (fun q hq _ => h1.slots q (RootQ_sub q hq)) h1.t2) fun s2 ⟨hst2, hc2, hS2⟩ => ?_)
+  obtain h0 : R64.CurE b s (s.gpr .t2) XQ (FS s.mem b) s :=
+    ⟨_, hc, R64.Stp.refl _ _, rfl, rfl, fun _ _ => rfl⟩
+  unfold decodeX
+  refine WP.seq (WP.mono (sqrAt_ok (o := DYY) (y := DY) (by decide) (by decide) (by decide) (by decide)
+    (by decide) (by decide) (by decide) h0) fun s1 h1 => ?_)
+  refine WP.seq (WP.mono (subE_ok (o := DU) (x := DYY) (y := DON) (by decide) (by decide) (by decide)
+    (by decide) h1) fun s2 h2 => ?_)
+  refine WP.seq (WP.mono (mulAt_ok (o := DYY) (y := DK) (by decide) (by decide) (by decide) (by decide)
+    (by decide) (by decide) (by decide) (by decide) h2) fun s3 h3 => ?_)
+  refine WP.seq (WP.mono (subE_ok (o := DV) (x := DYY) (y := DON) (by decide) (by decide) (by decide)
+    (by decide) h3) fun s4 h4 => ?_)
+  refine WP.seq (WP.mono (sqrAt_ok (o := DT) (y := DU) (by decide) (by decide) (by decide) (by decide)
+    (by decide) (by decide) (by decide) h4) fun s5 h5 => ?_)
+  refine WP.seq (WP.mono (mulAt_ok (o := DT) (y := DU) (by decide) (by decide) (by decide) (by decide)
+    (by decide) (by decide) (by decide) (by decide) h5) fun s6 h6 => ?_)
+  refine WP.seq (WP.mono (mulAt_ok (o := DT) (y := DV) (by decide) (by decide) (by decide) (by decide)
+    (by decide) (by decide) (by decide) (by decide) h6) fun s7 h7 => ?_)
+  refine WP.seq (WP.mono (sqrAt_ok (o := Z2) (y := DU) (by decide) (by decide) (by decide) (by decide)
+    (by decide) (by decide) (by decide) h7) fun s8 h8 => ?_)
+  refine WP.seq (WP.mono (mulAt_ok (o := Z2) (y := DV) (by decide) (by decide) (by decide) (by decide)
+    (by decide) (by decide) (by decide) (by decide) h8) fun s9 h9 => ?_)
+  refine WP.seq (WP.mono (mulAt_ok (o := Z2) (y := DV) (by decide) (by decide) (by decide) (by decide)
+    (by decide) (by decide) (by decide) (by decide) h9) fun s10 h10 => ?_)
+  refine WP.seq (WP.mono (mulAt_ok (o := Z2) (y := DT) (by decide) (by decide) (by decide) (by decide)
+    (by decide) (by decide) (by decide) (by decide) h10) fun s1 ⟨c1, h1⟩ => ?_)
+  refine WP.seq (WP.mono (rootQ_ok (qs := RootQ) (by decide) (by decide) (by decide) (by decide) (by decide)
+    h1.ctx (fun q hq _ => h1.slots q (RootQ_sub q hq)) h1.t2) fun s2 ⟨hst2, hc2, hS2⟩ => ?_)
   refine WP.mono (R64.mulS (o := DXX) (x := DT) (y := R) (by decide) (by decide) (by decide) (by decide) hc2 hS2)
     fun t ⟨hrt, hft, hSt⟩ => ?_
   refine ⟨h1.stp.trans (hst2.trans ⟨hrt.mono (by decide), hft⟩), hc2.of_rest hrt (by decide), ?_, ?_, ?_, ?_, ?_⟩
@@ -993,8 +1039,11 @@ theorem decodeX_ok {s : State} (hc : Ctx b s) {y : Fe} (hy : FS s.mem b DY = y) 
     | rw [hSt DXX (by decide)] | rw [hSt DV (by decide)] | rw [hSt DU (by decide)]
     | rw [hSt DY (by decide)] | rw [hSt DK (by decide)]
   all_goals
-    simp only [upd, runOps, xOps, FOp.out, FOp.val, DXX, DT, DV, DU, DY, DK, DW, DYY, DON, R, Z2,
-      Nat.reduceEqDiff, ↓reduceIte, hy', hon', hd', xOf, tOf, uOf, vOf]
+    simp only [upd, DXX, DT, DV, DU, DY, DK, DYY, DON, R, Z2,
+      Nat.reduceEqDiff, ↓reduceIte, hy', hd', xOf, tOf, uOf, vOf]
+  all_goals rw [hon']
+  all_goals try rw [Fin.mul_comm (y * y) Spec.Ed448.d]
+  rw [z2_val]
 end
 
 end VG.Proof.Ed448.RISCV64

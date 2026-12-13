@@ -309,7 +309,7 @@ private theorem read_spill {b : Addr} {sv o d : Nat} {m m' : Mem} (svb : sv + 56
       (by omega_using [ob, hA])
   · exact Offset.disjoint b (.inl svb) (by omega_using [svb, hA]) (by omega_using [hA])
 
-private theorem squareLoopAt_ok {sv o n : Nat} {qs : List Nat} {v : Nat → Fe}
+theorem squareLoopAt_ok {sv o n : Nat} {qs : List Nat} {v : Nat → Fe}
     (svb : sv + 56 ≤ ACC) (sva : sv % 8 = 0)
     (hq : Sep8 o qs = true) (ob : o + 56 ≤ ACC) (hx : o ∈ qs)
     (hR : Sep8 sv qs = true) (noR : sv ∉ qs) (n1 : 1 ≤ n) (nmax : n < 2048)
@@ -605,7 +605,7 @@ private theorem pairCall_ok {name : String} {body : Prog isa} {o y : Nat} {qs : 
   pairCallAt_ok (by decide) (by decide) ob yb sep hR noR run h
 
 /-- `[o] = [o] · [y]` by the shared product, saving in the dead slot `sv`. -/
-private theorem mulLoopAt_ok {sv o y : Nat} {qs : List Nat} {v : Nat → Fe}
+theorem mulLoopAt_ok {sv o y : Nat} {qs : List Nat} {v : Nat → Fe}
     (svb : sv + 56 ≤ ACC) (sva : sv % 8 = 0)
     (hq : Sep8 o qs = true) (ob : o + 56 ≤ ACC) (yb : y + 56 ≤ ACC)
     (ne : o ≠ y) (hx : o ∈ qs) (hy : y ∈ qs) (hR : Sep8 sv qs = true) (noR : sv ∉ qs)
@@ -666,6 +666,16 @@ private theorem sqrTo_ok {o y : Nat} {qs : List Nat} {v : Nat → Fe}
     {s : State} (h : CurE b s0 a qs v s) :
     WP isa (sqrTo o y) s (CurE b s0 a (o :: qs) (upd v o (v y * v y))) :=
   pairCall_ok ob yb sep hR noR (fun h' pa pb => sharedSqrRun_ok hq ob yb hy h' pa pb) h
+
+/-- `[o] = [y]²` by the shared square, saving in the dead slot `sv`. -/
+theorem sqrToAt_ok {sv o y : Nat} {qs : List Nat} {v : Nat → Fe}
+    (svb : sv + 56 ≤ ACC) (sva : sv % 8 = 0)
+    (hq : Sep8 o qs = true) (ob : o + 56 ≤ ACC) (yb : y + 56 ≤ ACC)
+    (sep : o + 56 ≤ sv ∨ sv + 56 ≤ o) (hy : y ∈ qs) (hR : Sep8 sv qs = true) (noR : sv ∉ qs)
+    {s : State} (h : CurE b s0 a qs v s) :
+    WP isa (pairCallAt sv "vg_x448_square_to" sharedSqrRun o y) s
+      (CurE b s0 a (o :: qs) (upd v o (v y * v y))) :=
+  pairCallAt_ok svb sva ob yb sep hR noR (fun h' pa pb => sharedSqrRun_ok hq ob yb hy h' pa pb) h
 
 private theorem sqn_one_add (y : Fe) (m : Nat) :
     VG.Proof.X448.sqn (VG.Proof.X448.sqn y 1) m = VG.Proof.X448.sqn y (m + 1) := by
