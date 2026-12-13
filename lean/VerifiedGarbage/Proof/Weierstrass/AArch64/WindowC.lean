@@ -3,7 +3,7 @@ module
 
 public import VerifiedGarbage.Proof.Weierstrass.AArch64.WinSelV
 public import VerifiedGarbage.Proof.Weierstrass.AArch64.WindowBase
-import VerifiedGarbage.Proof.Weierstrass.AArch64.WindowTable
+import VerifiedGarbage.Proof.Weierstrass.AArch64.WindowEntry
 import VerifiedGarbage.Proof.Weierstrass.AArch64.WindowQuad
 import VerifiedGarbage.Proof.Weierstrass.AArch64.WindowSum
 import VerifiedGarbage.Proof.Weierstrass.AArch64.AddCall
