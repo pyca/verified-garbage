@@ -322,9 +322,11 @@ def swapHalves : List Instr :=
 def onesCode : List Instr := [.lis ones 0xFFFF, .ori ones ones 0xFFFF]
 
 /-- A DES pass, from the round key at `r3`, stepping by `r30`: all ones
-into `r11`, then eight pairs of rounds and the exchange of the halves. -/
+into `r11`, then eight pairs of rounds and the exchange of the halves. The
+count of pairs follows `align 6`, so that the loop starts 4 bytes into a
+64-byte line (`TCB/PPC64LE/Print.lean`), where it measured fastest. -/
 def passBody : Prog isa :=
-  .seq (.block (onesCode ++ [.li pairs 8])) (.seq (.loop (.block roundPair) (.nonzero .d pairs)) (.block swapHalves))
+  .seq (.block (onesCode ++ [.align 6, .li pairs 8])) (.seq (.loop (.block roundPair) (.nonzero .d pairs)) (.block swapHalves))
 
 /-- The call of the pass. -/
 def passCall : Prog isa := .call "vg_triple_des_pass" passBody

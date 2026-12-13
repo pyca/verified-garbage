@@ -815,6 +815,8 @@ theorem ones_eq : ((0xFFFF : BitVec 16) ++ (0 : BitVec 16)).signExtend 64 ||| (0
 
 /-- A pass, from its entry `u` with the key pointer set: the state `e` after all ones and the
 count, from which the pairs of rounds run. -/
+private theorem exec_align {s : State} : exec (.align 6) s = some s := rfl
+
 theorem passBody_ok (c : Nat) (hc : c < 3) (d : Direction) {u : State} (h : Room u) (hs : Sched u)
     (hp : u.gpr .r3 = passP u c d) (hstep : u.gpr .r30 = δ d) :
     WP isa passBody u fun s' =>
@@ -830,7 +832,8 @@ theorem passBody_ok (c : Nat) (hc : c < 3) (d : Direction) {u : State} (h : Room
   refine WP.of_runBlock ⟨e, by
     rw [onesCode, show ones = .r11 from rfl, show Impl.TripleDes.PPC64LE.Bitslice.pairs = Reg.r5 from rfl,
       List.cons_append, List.cons_append, List.nil_append, runBlock_cons, exec_lis, runStep_some,
-      runBlock_cons, exec_ori, runStep_some, runBlock_cons, exec_li (by decide), runStep_some, runBlock_nil], ?_⟩
+      runBlock_cons, exec_ori, runStep_some, runBlock_cons, exec_align, runStep_some, runBlock_cons,
+      exec_li (by decide), runStep_some, runBlock_nil], ?_⟩
   obtain g : ∀ r, r ≠ .r11 → r ≠ .r5 → e.gpr r = u.gpr r := fun r a b => by
     simp [e, e₂, e₁, gpr_write, a, b]
   obtain ho : Ones e := by
