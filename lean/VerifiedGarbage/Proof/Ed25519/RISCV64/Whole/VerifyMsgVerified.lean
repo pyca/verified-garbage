@@ -444,6 +444,39 @@ theorem storeCached_ok {s : State} (hc : Ctx8 b s) (hd : env s.mem b 16 = Spec.E
   · rw [rt4]; simp only [point, k2, q1 4 (by decide), q1 5 (by decide), q1 6 (by decide), q1 7 (by decide)]
   · rw [rt16, k2, q1 16 (by decide)]
 
+/-- A call of code with no calls of its own that never writes `ra`: what the code gives from
+the call's entry. -/
+private theorem noRaCall_ok {name : String} {c : Prog isa} (hn : c.noCalls = true)
+    (hra : c.allInstrs (fun i => dstOf i != some .ra) = true) {s : State} {P : State → Prop}
+    (h : WP isa c s.callEntry P) : WP isa (.call name c) s P := by
+  obtain ⟨trace, t, he, ht⟩ := h
+  have keepRa : t.gpr .ra = s.callEntry.gpr .ra := Exec.gpr (fun i hi => by
+    have h := List.all_eq_true.mp (by rw [← Code.allInstrs_eq]; exact hra) i hi
+    simpa using h) he (.inl hn)
+  have retok : isa.ret s.callEntry t = some t := by
+    simp only [isa, ret, keepRa, ite_true]
+  exact ⟨_, t, Exec.call (call_callEntry s) he retok, ht⟩
+
+/-- A call of `vg_ed25519_verify_store_cached`, as `storeCached`. -/
+theorem storeCachedCall_ok {s : State} (hc : Ctx8 b s) (hd : env s.mem b 16 = Spec.Ed25519.d) {n : Nat}
+    (hn : n < 15) (h16 : s.gpr .s2 = BitVec.ofNat 64 n) :
+    WP isa storeCachedCall s fun t => Rest (.a4 :: .s0 :: fclob) s t ∧ Frame [FA b, entryR b n] s.mem t.mem ∧
+      tableAt t.mem b (TA + 128 * n) = cache (point (env s.mem b) 0 1 2 3) ∧
+      point (env t.mem b) 0 1 2 3 = point (env s.mem b) 0 1 2 3 ∧
+      point (env t.mem b) 4 5 6 7 = point (env s.mem b) 4 5 6 7 ∧ env t.mem b 16 = env s.mem b 16 := by
+  have ce : Ctx8 b s.callEntry :=
+    ⟨by rw [State.callEntry_gpr _ (by decide)]; exact hc.a3, hc.al, by rw [State.callEntry_wr]; exact hc.wr⟩
+  have rc : Rest fclob s s.callEntry := ⟨fun r hr => State.callEntry_gpr _ fun hl => hr (by
+      simp only [linkRegs, List.mem_cons, List.not_mem_nil, or_false] at hl
+      rcases hl with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide),
+    State.callEntry_rd _, State.callEntry_wr _, State.callEntry_sp _⟩
+  refine noRaCall_ok (by show storeCached.noCalls = true; lit_decide)
+    (by show storeCached.allInstrs _ = true; lit_decide)
+    (WP.mono (storeCached_ok ce (by rw [State.callEntry_mem]; exact hd) hn
+      (by rw [State.callEntry_gpr _ (by decide)]; exact h16)) fun t ⟨r, f, tb, p, q, d⟩ => ?_)
+  simp only [State.callEntry_mem] at f tb p q d
+  exact ⟨(rc.mono (by decide)).trans r, f, tb, p, q, d⟩
+
 /-- While filling the table of `A`: entries `j < n` written, the sum `aMult A (n - 1)` in slots 0–3
 and the cached `A` in slots 4–7. -/
 structure ATabInv (b : Addr) (s0 : State) (A : Spec.Ed25519.Point) (n : Nat) (s : State) : Prop where
@@ -488,7 +521,7 @@ theorem aTable_ok {s : State} (hc : Ctx8 b s) (hd : env s.mem b 16 = Spec.Ed2551
   unfold aTable aTableInit
   refine WP.seq (WP.seq (wp_li (by decide) fun s1 u1 => WP.block_nil ?_))
   obtain hc1 : Ctx8 b s1 := hc.of_rest (u1.rest (ws := [.s2]) (by decide)) (by decide)
-  refine WP.seq (WP.mono (storeCached_ok hc1 (by rw [u1.mem]; exact hd) (n := 0) (by decide) u1.gpr)
+  refine WP.seq (WP.mono (storeCachedCall_ok hc1 (by rw [u1.mem]; exact hd) (n := 0) (by decide) u1.gpr)
     fun s2 ⟨r2, f2, tb2, p2, _, d2⟩ => ?_)
   rw [u1.mem] at f2 tb2 p2 d2
   obtain hc2 : Ctx8 b s2 := hc1.of_rest r2 (by decide)
@@ -541,7 +574,7 @@ theorem aTable_ok {s : State} (hc : Ctx8 b s) (hd : env s.mem b 16 = Spec.Ed2551
     simp only [point, kv 4 (by decide), kv 5 (by decide), kv 6 (by decide), kv 7 (by decide)]
     exact h.q
   obtain dv1 : env v1.mem b 16 = Spec.Ed25519.d := by rw [kv 16 (by decide)]; exact h.d
-  refine WP.seq (WP.mono (storeCached_ok hcv1 dv1 (n := n' + 1) h.lt (by rw [kv1.rest.gpr _ (by decide), h.s2]))
+  refine WP.seq (WP.mono (storeCachedCall_ok hcv1 dv1 (n := n' + 1) h.lt (by rw [kv1.rest.gpr _ (by decide), h.s2]))
     fun v2 ⟨r6, f6, tb6, p6, q6, d6⟩ => ?_)
   obtain hcv2 : Ctx8 b v2 := hcv1.of_rest r6 (by decide)
   refine wp_addi (by decide) fun v3 u7 => wp_subi (imm := 15) (by decide) fun v4 u8 => WP.block_nil ?_
