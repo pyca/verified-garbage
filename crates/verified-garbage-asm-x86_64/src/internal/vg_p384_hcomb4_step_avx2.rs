@@ -11,8 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_p384_hcomb4_step_avx2() {
     core::arch::naked_asm!(
-        r#"vpxor ymm15,ymm15,ymm15
-vmovdqu ymm9,YMMWORD PTR [rdi+0x9c0]
+        r#"vmovdqu ymm9,YMMWORD PTR [rdi+0x9c0]
 vpermq ymm10,ymm0,0xff
 vpsubq ymm10,ymm10,ymm0
 vpblendd ymm9,ymm9,ymm10,0x30
@@ -84,7 +83,6 @@ vpermq ymm11,ymm7,0x40
 vpermq ymm12,ymm9,0xbf
 vpsubq ymm11,ymm11,ymm12
 vmovdqu YMMWORD PTR [rdi+0xca0],ymm11
-vpxor ymm15,ymm15,ymm15
 vmovdqu ymm0,YMMWORD PTR [rdi+0xac0]
 vmovdqu ymm9,YMMWORD PTR [rdi+0xbc0]
 vpblendd ymm0,ymm0,ymm9,0xf0
@@ -134,7 +132,6 @@ vmovdqu ymm8,YMMWORD PTR [rdi+0x13e0]
 vpblendd ymm8,ymm8,ymm9,0xf0
 vmovdqu YMMWORD PTR [rdi+0x4c0],ymm8
 call {vg_p384_mul4n_avx2}
-vpxor ymm15,ymm15,ymm15
 vmovdqu YMMWORD PTR [rdi+0x1100],ymm0
 vmovdqu ymm9,YMMWORD PTR [rdi+0xac0]
 vpermq ymm10,ymm9,0xbb
@@ -240,7 +237,6 @@ vpblendd ymm8,ymm8,ymm10,0xf
 vmovdqa ymm7,ymm11
 vmovdqu YMMWORD PTR [rdi+0x4c0],ymm8
 call {vg_p384_mul4n_avx2}
-vpxor ymm15,ymm15,ymm15
 vmovdqu YMMWORD PTR [rdi+0x1200],ymm0
 vmovdqu ymm10,YMMWORD PTR [rdi+0xac0]
 vpermq ymm10,ymm10,0xc
@@ -338,7 +334,6 @@ vpblendd ymm8,ymm8,ymm13,0xc0
 vmovdqa ymm7,ymm10
 vmovdqu YMMWORD PTR [rdi+0x4c0],ymm8
 call {vg_p384_mul4n_avx2}
-vpxor ymm15,ymm15,ymm15
 vpbroadcastq ymm9,QWORD PTR [rdi+0x1208]
 vpermq ymm10,ymm0,0xaa
 vpermq ymm11,ymm0,0x55
@@ -503,27 +498,12 @@ sub rbx,0x1
 cmp rbx,0x2f
 je 20f
 sub rbx,0x10
+lea r12,[rdi+0x1300]
 call {vg_p384_hcomb_point_avx2}
 add rbx,0x10
-vmovdqu ymm9,YMMWORD PTR [rdi+0x8c0]
-vmovdqu YMMWORD PTR [rdi+0x1300],ymm9
-vmovdqu ymm9,YMMWORD PTR [rdi+0x8e0]
-vmovdqu YMMWORD PTR [rdi+0x1320],ymm9
-vmovdqu ymm9,YMMWORD PTR [rdi+0x900]
-vmovdqu YMMWORD PTR [rdi+0x1340],ymm9
-vmovdqu ymm9,YMMWORD PTR [rdi+0x920]
-vmovdqu YMMWORD PTR [rdi+0x1360],ymm9
-vmovdqu ymm9,YMMWORD PTR [rdi+0x940]
-vmovdqu YMMWORD PTR [rdi+0x1380],ymm9
-vmovdqu ymm9,YMMWORD PTR [rdi+0x960]
-vmovdqu YMMWORD PTR [rdi+0x13a0],ymm9
-vmovdqu ymm9,YMMWORD PTR [rdi+0x980]
-vmovdqu YMMWORD PTR [rdi+0x13c0],ymm9
-vmovdqu ymm9,YMMWORD PTR [rdi+0x9a0]
-vmovdqu YMMWORD PTR [rdi+0x13e0],ymm9
+lea r12,[rdi+0x8c0]
 call {vg_p384_hcomb_point_avx2}
 20:
-vpxor ymm15,ymm15,ymm15
 vmovdqu ymm0,YMMWORD PTR [rdi+0xac0]
 vpbroadcastq ymm9,QWORD PTR [rdi+0x1008]
 vpblendd ymm0,ymm0,ymm9,0x3
@@ -565,7 +545,6 @@ vpblendd ymm7,ymm7,ymm9,0x3
 vpbroadcastq ymm10,QWORD PTR [rdi+0xaa8]
 vpblendd ymm7,ymm7,ymm10,0xc0
 call {vg_p384_mul4n_avx2}
-vpxor ymm15,ymm15,ymm15
 vpermq ymm9,ymm0,0x0
 vpsubq ymm9,ymm9,ymm0
 vmovdqu ymm10,YMMWORD PTR [rdi+0xac0]
