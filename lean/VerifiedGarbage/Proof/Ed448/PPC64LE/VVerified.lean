@@ -686,9 +686,10 @@ theorem vSetup_ok {s : State} (hp : VPre s) :
 
 /-! ## The decodings, by a call -/
 
-/-- What `decodeCall` writes: `decode`'s regions, and its slots at `DIN`. -/
+/-- What `decodeCall` writes: `decode`'s regions, its slots at `DIN`, and
+the return address's at `DLR`. -/
 abbrev dcW (b : Addr) (xo yo : Nat) : List Region :=
-  decW b xo yo ++ [⟨b + BitVec.ofNat 64 DIN, 176⟩]
+  decW b xo yo ++ [⟨b + BitVec.ofNat 64 DIN, 176⟩, ⟨b + BitVec.ofNat 64 DLR, 8⟩]
 
 theorem disj_dcW {d n xo yo : Nat} (h1 : 1240 ≤ d) (h2 : d + n ≤ 3520 ∨ 3529 ≤ d ∧ d + n ≤ 4096)
     (hxo : d + n ≤ xo ∨ xo + 56 ≤ d) (hyo : d + n ≤ yo ∨ yo + 56 ≤ d) (hx : xo + 56 ≤ 4096)
@@ -697,11 +698,87 @@ theorem disj_dcW {d n xo yo : Nat} (h1 : 1240 ≤ d) (h2 : d + n ≤ 3520 ∨ 35
   intro r hr
   rcases List.mem_append.mp hr with hr | hr
   · exact disj_decW (by omega_arith) h2 hxo hyo hx hy r hr
-  · rw [List.mem_singleton.mp hr]
-    exact Offset.disjoint _ (by unfold DIN; omega_arith) (by omega_arith) (by unfold DIN; omega_arith)
+  · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl
+    · exact Offset.disjoint _ (by unfold DIN; omega_arith) (by omega_arith) (by unfold DIN; omega_arith)
+    · exact Offset.disjoint _ (by unfold DLR; omega_arith) (by omega_arith) (by unfold DLR; omega_arith)
 
-/-- `vg_ed448_decode` writes no link register. -/
-theorem decodeFn_lrSafe : lrSafe decodeFn = true := by lit_decide
+/-- `mflr`, which keeps the link register. -/
+theorem wp_mflrL {s : State} {is : List Instr} {Q : State → Prop} {d : Reg}
+    (k : ∀ s', Upd s s' d s.lr → s'.lr = s.lr → WP isa (.block is) s' Q) :
+    WP isa (.block (.mflr d :: is)) s Q :=
+  VG.PPC64LE.WP.cons exec_mflr (k _ (Upd.write _ _ _) rfl)
+
+/-- `std`, which keeps the link register. -/
+theorem wp_stdL {s : State} {is : List Instr} {Q : State → Prop} {t n : Reg} {off : Nat} {a : Addr}
+    (hn : n ≠ .r0) (ho : off < 2 ^ 15 ∧ off % 4 = 0) (ha : s.gpr n + BitVec.ofNat 64 off = a)
+    (hout : InRegions s.wr a 8)
+    (k : ∀ s', Mupd s s' (s.mem.writeW a (s.gpr t)) → s'.lr = s.lr → WP isa (.block is) s' Q) :
+    WP isa (.block (.store .d t n off :: is)) s Q := by
+  subst ha
+  exact VG.PPC64LE.WP.cons (exec_store_d hn ho hout) (k _ ⟨rfl, rfl, rfl, rfl, rfl⟩ rfl)
+
+/-- `vg_ed448_decode`: `decode_ok`, its return address kept at `DLR` around
+the calls of `vg_x448_mul_core` and loaded back. -/
+theorem decodeFn_ok (hR : Proof.Ed448.RecoverOk) {s : State} (hc : VCtx b s)
+    (hd : FS s.mem b DK = Spec.Ed448.d) :
+    WP isa decodeFn s fun t => t.lr = s.lr ∧ VCtx b t ∧ Rest work s t ∧
+      Frame (decW b DOX DOY ++ [⟨b + BitVec.ofNat 64 DLR, 8⟩]) s.mem t.mem ∧
+      FS t.mem b DK = Spec.Ed448.d ∧
+      (bad t.mem b = 0 ↔ bad s.mem b = 0 ∧
+        (Spec.Ed448.decodePoint (Spec.Ed448.bytesAt s.mem (b + BitVec.ofNat 64 DIN) 57)).isSome) ∧
+      ∀ pt, Spec.Ed448.decodePoint (Spec.Ed448.bytesAt s.mem (b + BitVec.ofNat 64 DIN) 57) = some pt →
+        FS t.mem b DOX = 0 - pt.X ∧ FS t.mem b DOY = pt.Y ∧ pt.Z = 1 := by
+  have hL : DLR = 4152 := rfl
+  unfold decodeFn
+  refine WP.seq (wp_mflrL fun s1 u1 l1 => ?_)
+  obtain hc1 : VCtx b s1 := hc.of_rest (u1.rest (ws := [.r7]) (by decide)) (by decide) (by decide)
+  refine wp_stdL (by decide) ⟨by omega_using [hL], by omega_using [hL]⟩ (by rw [hc1.ctx.r6])
+    (hc1.inW (by omega_using [hL])) fun s2 u2 l2 => WP.block_nil ?_
+  obtain hc2 : VCtx b s2 := hc1.of_rest (u2.rest []) (by decide) (by decide)
+  obtain hm2 : s2.mem = s.mem.writeW (b + BitVec.ofNat 64 DLR) s.lr := by rw [u2.mem, u1.gpr, u1.mem]
+  obtain fw : Frame [⟨b + BitVec.ofNat 64 DLR, 8⟩] s.mem s2.mem := by
+    rw [hm2]
+    exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _
+      (Offset.contains _ (by omega_using []) (by omega_using []) (by omega_using [hL]))
+  obtain dL : ∀ {d n : Nat}, d + n ≤ 4096 → n ≤ 4096 →
+      ∀ r ∈ [(⟨b + BitVec.ofNat 64 DLR, 8⟩ : Region)], Region.Disjoint ⟨b + BitVec.ofNat 64 d, n⟩ r :=
+    fun h h' r hr => by
+      rw [List.mem_singleton.mp hr]; exact Offset.disjoint _ (by omega_using [hL, h]) (by omega_using [h])
+        (by omega_using [hL])
+  obtain eb : Spec.Ed448.bytesAt s2.mem (b + BitVec.ofNat 64 DIN) 57 =
+      Spec.Ed448.bytesAt s.mem (b + BitVec.ofNat 64 DIN) 57 :=
+    bytes_keep fw (dL (by unfold DIN; omega_arith) (by decide)) (by decide)
+  obtain hd2 : FS s2.mem b DK = Spec.Ed448.d := by
+    rw [fs_disj fw (dL (by unfold DK; omega_arith) (by decide)), hd]
+  obtain hb2 : bad s2.mem b = bad s.mem b := bad_keep fw (dL (by unfold BAD; omega_arith) (by decide))
+  refine WP.seq (WP.mono (decode_ok hR hc2 (p := DIN) (by decide) (by decide)
+    (xo := DOX) (yo := DOY) ⟨by decide, by decide, by decide, by decide, by decide⟩ hd2)
+    fun s3 ⟨hc3, hr3, hf3, hd3, hb3, hv3⟩ => ?_)
+  rw [eb, hb2] at hb3
+  rw [eb] at hv3
+  obtain eL : s3.mem.readW (b + BitVec.ofNat 64 DLR) 64 = s.lr := by
+    rw [dw_disj hf3 fun r hr => by
+        obtain ⟨o1, o2, o3, o4⟩ := offs
+        simp only [decW, yW, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
+        rcases hr with rfl | rfl | rfl | rfl | rfl | rfl
+        · exact Offset.disjoint_base _ (by omega_arith) (by omega_arith)
+        all_goals exact Offset.disjoint _ (by unfold DOX DOY at *; omega_arith) (by omega_arith) (by unfold DOX DOY at *; omega_arith),
+      hm2, Mem.readW_writeW_self64]
+  refine wp_ldd (by decide) ⟨by omega_using [hL], by omega_using [hL]⟩ (by rw [hc3.ctx.r6])
+    (hc3.inR (by omega_using [hL])) fun s4 u4 => wp_mtlr fun t g5 m5 rd5 wr5 sp5 l5 => WP.block_nil ?_
+  obtain r45 : Rest work s3 t :=
+    ⟨fun r hr => by rw [g5, u4.other r (by rintro rfl; exact hr (by decide))], by rw [rd5, u4.rd],
+      by rw [wr5, u4.wr], by rw [sp5, u4.sp]⟩
+  obtain hmt : t.mem = s3.mem := by rw [m5, u4.mem]
+  refine ⟨by rw [l5, u4.gpr, eL], hc3.of_rest r45 (by decide) (by decide),
+    ((u1.rest (ws := work) (by decide)).trans ((u2.rest _).trans hr3)).trans r45, ?_, ?_, ?_, ?_⟩
+  · rw [hmt]
+    exact (fw.sub fun r hr => ⟨r, by simp [List.mem_singleton.mp hr], fun _ h => h⟩).trans
+      (hf3.sub fun r hr => ⟨r, List.mem_append_left _ hr, fun _ h => h⟩)
+  · rw [hmt]; exact hd3
+  · rw [hmt]; exact hb3
+  · rw [hmt]; exact hv3
 
 /-- `decodeCall p xo yo`: `decode_ok`, by a call of `vg_ed448_decode` on a
 copy of the bytes at `p`, the elements copied from `DOX` and `DOY`. -/
@@ -752,9 +829,8 @@ theorem decodeCall_ok (hR : Proof.Ed448.RecoverOk) {s : State} (hc : VCtx b s) {
   obtain hcE : VCtx b s1.callEntry :=
     ⟨⟨by rw [State.callEntry_gpr s1 (by decide)]; exact hc1.ctx.r6, by rw [State.callEntry_wr]; exact hc1.ctx.wr⟩,
       by rw [State.callEntry_wr]; exact hc1.ws, by rw [State.callEntry_gpr s1 (by decide)]; exact hc1.r3⟩
-  refine WP.seq (WP.callSafe decodeFn_lrSafe (WP.mono (decode_ok hR hcE (p := DIN) (by decide) (by decide)
-    (xo := DOX) (yo := DOY) ⟨by decide, by decide, by decide, by decide, by decide⟩
-    (by rw [State.callEntry_mem]; exact hd1)) fun s2 ⟨hc2, hr2, hf2, hd2, hb2, hv2⟩ => ?_))
+  refine WP.seq (WP.callOf (WP.mono (decodeFn_ok hR hcE (by rw [State.callEntry_mem]; exact hd1))
+    fun s2 ⟨hl2, hc2, hr2, hf2, hd2, hb2, hv2⟩ => ⟨hl2, ?_⟩))
   rw [State.callEntry_mem] at hf2 hb2 hv2
   rw [e1] at hb2 hv2
   obtain hr2' : Rest work s1 s2 := ⟨fun r hr => by
@@ -785,17 +861,18 @@ theorem decodeCall_ok (hR : Proof.Ed448.RecoverOk) {s : State} (hc : VCtx b s) {
   · obtain F1 : Frame (dcW b xo yo) s.mem s1.mem := by
       rw [← m0]
       exact C1.frame.sub (rs' := dcW b xo yo) fun r hr => ⟨⟨b + BitVec.ofNat 64 DIN, 176⟩,
-        List.mem_append_right _ (List.mem_singleton_self _), by
+        by simp, by
           rw [List.mem_singleton.mp hr]; exact Offset.sub _ (Nat.le_refl _) (by unfold DIN; omega_arith)⟩
     obtain F2 : Frame (dcW b xo yo) s1.mem s2.mem :=
       hf2.sub (rs' := dcW b xo yo) fun r hr => by
         simp only [decW, List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hr
-        rcases hr with (rfl | rfl | rfl | rfl) | rfl | rfl
+        rcases hr with ((rfl | rfl | rfl | rfl) | rfl | rfl) | rfl
         iterate 4 exact ⟨_, by simp, fun _ h => h⟩
-        · exact ⟨_, List.mem_append_right _ (List.mem_singleton_self _),
+        · exact ⟨⟨b + BitVec.ofNat 64 DIN, 176⟩, by simp,
             Offset.sub _ (by unfold DOX DIN; omega_arith) (by unfold DOX DIN; omega_arith)⟩
-        · exact ⟨_, List.mem_append_right _ (List.mem_singleton_self _),
+        · exact ⟨⟨b + BitVec.ofNat 64 DIN, 176⟩, by simp,
             Offset.sub _ (by unfold DOY DIN; omega_arith) (by unfold DOY DIN; omega_arith)⟩
+        · exact ⟨_, by simp, fun _ h => h⟩
     obtain F3 : Frame (dcW b xo yo) s2.mem s3.mem := hf3.mono fun r hr => by
       rw [List.mem_singleton.mp hr]; simp
     obtain F4 : Frame (dcW b xo yo) s3.mem t.mem := hft.mono fun r hr => by
