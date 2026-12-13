@@ -544,6 +544,8 @@ def parse_layouts(spec):
             out.append(word)
         elif re.fullmatch(r"d[1-9]\d*", word):
             out.append(word)
+        elif re.fullmatch(r"a\d+", word):  # bench branch only: the inversion's loop at offset N
+            out.append(word)
         else:
             raise SystemExit(f"--layouts: {word!r} is neither a number of bytes nor d<modules>")
     if len(set(out)) != len(out):
@@ -575,7 +577,14 @@ def layouts_main(args, base, head, layouts):
         libs = {lib: lib.read_text() for lib in STAGE.glob("crates/verified-garbage-asm-*/src/lib.rs")}
         for layout in order_built:
             pad = "0"
-            if layout.startswith("d"):
+            for f in STAGE.glob("crates/verified-garbage-asm-x86/src/internal/vg_inv256_mod_*.rs"):
+                text = libs.setdefault(f, f.read_text())
+                if layout.startswith("a"):
+                    text = text.replace("\n21:\n", f"\n.p2align 6, 0x90\n.fill {layout[1:]}, 1, 0x90\n21:\n", 1)
+                f.write_text(text)
+            if layout.startswith("a"):
+                pass
+            elif layout.startswith("d"):
                 for lib, text in libs.items():
                     lib.write_text(text)
                 layout_modules(STAGE, int(layout[1:]))
