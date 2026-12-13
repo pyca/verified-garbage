@@ -190,7 +190,7 @@ theorem clampCopy_ok {s : State} {b : Addr} (hc : Ctx8 b s) :
       (Offset.contains _ (by omega_using []) (by omega_using []) (by omega_using [hS]))).writeW
       (List.mem_singleton_self _) _ (Offset.contains _ (by omega_using []) (by omega_using []) (by omega_using [hS]))
   · have lt8 : ∀ n, n < 16 → n < 2 ^ 8 := fun n h => by omega_using [h]
-    unfold nibC clampN
+    unfold nibC byteAt clampN
     rw [mt, VG.WriteBytes.writeW8_apply, VG.WriteBytes.writeW8_apply]
     by_cases h63 : i = 63
     · subst h63
@@ -248,7 +248,7 @@ theorem engine_ok : EngineOk engine (fun kb => Spec.X25519.x25519 kb Spec.X25519
     have := Proof.Ed25519.decodeLE_lt (clampL (Spec.Ed25519.bytesAt s.mem p 32))
     rw [show (clampL (Spec.Ed25519.bytesAt s.mem p 32)).length = 32 by simp [clampL, hk]] at this
     exact Nat.lt_of_lt_of_le this (by decide)
-  refine WP.mono (combRun_ok hcv hTv (by rw [syv, syu, sy1, hsym]) apart hS hn) fun x ⟨rx, fx, px⟩ => ?_
+  refine WP.mono (combFn_ok hcv hTv (by rw [syv, syu, sy1, hsym]) apart hS hn) fun x ⟨rx, fx, px⟩ => ?_
   obtain hcx : Ctx8 b x := hcv.of_rest rx (by decide)
   unfold uEncode
   refine WP.seq (WP.mono (fieldCode_ok uOps hcx.ctx) fun y ⟨ky, ey⟩ => ?_)
@@ -369,7 +369,7 @@ theorem tblMem_held : ∀ i < combWords.length,
 
 /-- `baseSat` with the table. -/
 def baseSatC : State :=
-  { baseSat with mem := tblMem, rd := baseSat.rd ++ [⟨0x100000, 49152⟩], syms := fun _ => 0x100000 }
+  { baseSat with mem := tblMem, rd := baseSat.rd ++ [⟨0x100000, 24576⟩], syms := fun _ => 0x100000 }
 
 theorem baseC_sat : (Spec.X25519.x25519BaseContract (PPC64LE.abi.withConsts combConsts)).pre baseSatC := by
   have hl := combWords_length

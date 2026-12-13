@@ -22,6 +22,7 @@ import VerifiedGarbage.Proof.X448.X86.Counters
 import VerifiedGarbage.Proof.X448.X86.FnLit
 import VerifiedGarbage.Proof.X448.X86.Frame
 import VerifiedGarbage.Proof.X448.X86.Iter
+import VerifiedGarbage.Proof.Framework.X86.NoXmm
 
 /-!
 # edwards448's comb on x86 (32-bit)
@@ -29,12 +30,12 @@ import VerifiedGarbage.Proof.X448.X86.Iter
 The signed comb of 3 combs of 5 teeth, 31 bits apart (`Proof/Ed448/HComb.lean`, the tables
 of `Impl/Ed448/HComb53.lean` in the static `combSym`).
 
-* `digit_ok`: the index of comb `c`'s entry at column `j`, from its teeth's bits (a byte each at
+* `combDigit_ok`: the index of comb `c`'s entry at column `j`, from its teeth's bits (a byte each at
   `BITS + j + 155 c + 31 m`, `[BP]` pointing at the first), and its top tooth's bit.
-* `select_ok`: the entry of that index into slots 8 and 9, scanning all 16 entries of comb `c`'s
-  table (`[TP]`), each entry's words halves of the static's 64-bit words (`tbl_word`), ORed in
-  under the mask of its index being the digit's.
-* `negate_ok`: its `x` negated if the top bit is 0.
+* `combSelect_ok`: the entry of that index into slots 8 and 9, scanning all 16 entries of comb
+  `c`'s table (`[TP]`) in a loop from entry 15 down (`selScan_ok`), each entry's words halves of
+  the static's 64-bit words (`tbl_word`), ORed in under the mask of its index being the digit's.
+* `combNegate_ok`: its `x` negated if the top bit is 0.
 * `combStep_ok`: the signed entry added to the accumulator by the field program `addAff`
   (`affAdd`), and `BP`, `TP` and `esi` moved to the next comb down; `combColumn_ok`: a column, the
   3 combs from 2 down; `combRounds_ok`: the 31 columns, a doubling between two. So `combBase_ok`
@@ -50,8 +51,8 @@ open VG.Proof.Ed448 (double pt affAdd)
 open VG.Proof.X448 (negAff addPt basePt)
 open VG.Proof.Ed448.HComb (bit top entry)
 open VG.Impl.Ed448 (doubleOps)
-open VG.Impl.Ed448.X86 (toOp field combSym TPTR BP TP JB JC digit selEntry select negate addAff combStep
-  combColumn combRounds tblSetup combBase combWord combWords selWordT selCoordT selMask zeroSlot combAdd scan negateT digitT)
+open VG.Impl.Ed448.X86 (toOp field combSym TPTR BP TP JB JC digit negate addAff combStep
+  combColumn combRounds tblSetup combBase combWord combWords selMask combAdd scan scanInit scanStep scanMid accX accZero accStore selChunk negateT digitT)
 open VG.Impl.X448.X86 (BITS slot ACC ld st sc at_ cswap)
 open VG.Proof.X25519.X86 (num num_congr)
 
@@ -141,25 +142,6 @@ theorem Cands.keep {base : Addr} {a : BitVec 32} {c : Nat} {V : Nat → Nat} {s 
   rw [← h3]
   exact Mem.readW_congr fun i hi => ho _ (Or.inr (Nat.le_trans hn (h2 i hi)))
 
-/-- The words of coordinate `co` of entry `m` of comb `c`, whose table's address is `P + 1792 c`. -/
-theorem TblAt.cands {base : Addr} {P : BitVec 32} {s : State} (h : TblAt base P s) (hs : Scr s base) {c co m : Nat}
-    (hc : c < 3) (hco : co < 2) (hm : m < 16) :
-    Cands base (P + BitVec.ofNat 32 (1792 * c)) (896 * co + 56 * m)
-      (fun w => coord co (Impl.Ed448.HComb53.table c m) / 2 ^ (32 * w)) s := fun w hw => by
-  have hf := h.fit
-  have hl := combWords_length
-  have hd : (TblR (P.setWidth 64)).Disjoint ⟨base, 8192⟩ := h.far _ (List.mem_append_left _ hs.wr)
-  have e : addr (P + BitVec.ofNat 32 (1792 * c)) (896 * co + 56 * m + 4 * w) =
-      P.setWidth 64 + BitVec.ofNat 64 (1792 * c + 896 * co + 56 * m + 4 * w) := by
-    have e : 1792 * c + (896 * co + 56 * m + 4 * w) = 1792 * c + 896 * co + 56 * m + 4 * w := by omega_using []
-    rw [addr, Offset.add_add, e]
-    exact addr_eq (by omega_using [hf, hl, hc, hco, hm, hw])
-  rw [e]
-  refine ⟨⟨_, List.mem_append_left _ h.rd, Offset.contains_base _ (by omega_using [hl, hc, hco, hm, hw])
-    (by omega_using [hc, hco, hm, hw])⟩, fun i hi => ?_, tbl_word h.words hc hco hm hw⟩
-  rw [Offset.add_add]
-  exact VG.Proof.Ed448.X86.far hd (by omega_using [hl, hc, hco, hm, hw, hi]) (by omega_using [hl])
-
 theorem add_ofNat (a b : Nat) : BitVec.ofNat 32 a + BitVec.ofNat 32 b = BitVec.ofNat 32 (a + b) :=
   (BitVec.ofNat_add _ _).symm
 
@@ -172,167 +154,483 @@ abbrev CombBits (base : Addr) (k : Nat) (m : Mem) : Prop :=
 /-- Word `j` of coordinate `co` of entry `i` of comb `c`. -/
 def tblLimb (c i co j : Nat) : Nat := coord co (Impl.Ed448.HComb53.table c i) / 2 ^ (32 * j) % 2 ^ 32
 
-/-- The selection so far: slots 8 and 9 hold the entry of index `d` if it is below `n`, and zero
-otherwise. -/
-def SelT (base : Addr) (c d n : Nat) (m : Mem) : Prop :=
-  ∀ co < 2, ∀ j < 14, word m base (slot (8 + co) + 4 * j) =
-    if d < n then BitVec.ofNat 32 (tblLimb c d co j) else 0
-
-theorem selWordT_ok {s : State} {base : Addr} (hs : Scr s base) {o j c : Nat} (ho : o + 56 ≤ 4096)
-    (hj : j < 14) {V : Nat → Nat} (hv : Cands base (s.gpr .ebp) c V s) {b : Bool} (h4 : s.gpr .ebx = mask b) :
-    WP isa (.block (selWordT o c j)) s fun t =>
-      t.mem = s.mem.writeW (off base (o + 4 * j))
-        ((BitVec.ofNat 32 (V j) &&& mask b) ||| word s.mem base (o + 4 * j)) ∧
-      Keeps [.eax] s t := by
-  obtain ⟨hr, _, hval⟩ := hv j hj
-  unfold selWordT
-  refine wp_load (a := addr (s.gpr .ebp) (c + 4 * j)) rfl hr fun u1 v1 =>
-    wp_alu (Or.inr (Or.inr (Or.inl rfl))) rfl fun u2 v2 _ => ?_
-  obtain hs2 : Scr u2 base := (hs.of_upd v1 (by decide)).of_upd v2 (by decide)
-  refine wp_alu (Or.inr (Or.inr (Or.inr (Or.inl rfl)))) (readSc hs2 (by omega_using [ho, hj])) fun u3 v3 _ => ?_
-  refine store_ok (hs2.of_upd v3 (by decide)) (by omega_using [ho, hj]) fun u4 v4 => WP.block_nil ⟨?_, ?_⟩
-  · rw [v4.mem, v3.mem, v3.gpr]
-    change u2.mem.writeW _ (u2.gpr .eax ||| word u2.mem base _) = _
-    rw [v2.gpr, v2.mem, v1.mem]
-    change s.mem.writeW _ ((u1.gpr .eax &&& u1.gpr .ebx) ||| _) = _
-    rw [v1.gpr, v1.other _ (by decide), h4, hval]
-  · exact (v1.rest (by decide)).trans ((v2.rest (by decide)).trans ((v3.rest (by decide)).trans (v4.rest _)))
-
-theorem selCoordT_ok {s : State} {base : Addr} (hs : Scr s base) {o c : Nat} (ho : o + 56 ≤ 4096)
-    {a : BitVec 32} (ha : s.gpr .ebp = a) {V : Nat → Nat} (hv : Cands base a c V s) {b : Bool}
-    (h4 : s.gpr .ebx = mask b) :
-    WP isa (.block (selCoordT o c)) s fun t =>
-      (∀ j < 14, word t.mem base (o + 4 * j) =
-        (BitVec.ofNat 32 (V j) &&& mask b) ||| word s.mem base (o + 4 * j)) ∧
-      Outside base o 56 s.mem t.mem ∧ Keeps [.eax] s t := by
-  let inv := fun n (t : State) =>
-    (∀ j < n, word t.mem base (o + 4 * j) =
-      (BitVec.ofNat 32 (V j) &&& mask b) ||| word s.mem base (o + 4 * j)) ∧
-    (∀ j, n ≤ j → j < 14 → word t.mem base (o + 4 * j) = word s.mem base (o + 4 * j)) ∧
-    Outside base o 56 s.mem t.mem ∧ Keeps [.eax] s t
-  obtain step : ∀ n t, n < 14 → inv n t → WP isa (.block (selWordT o c n)) t (inv (n + 1)) := by
-    intro n t hn ⟨tf, ta, tm, tk⟩
-    refine WP.mono (selWordT_ok (V := V) (hs.of_keeps tk (by decide)) ho hn
-      (by rw [tk.1 _ (by decide), ha]; exact hv.keep (by omega_using [ho]) tm tk) ((tk.1 _ (by decide)).trans h4))
-      fun u ⟨um, uk⟩ => ?_
-    obtain out : Outside base (o + 4 * n) 4 t.mem u.mem := by
-      rw [um]; exact writeW_outside _ _ _ (by omega_using [ho, hn])
-    refine ⟨fun j hj => ?_, fun j hj hj' => ?_, tm.trans (out.mono (by omega_using []) (by omega_using [hn])),
-      tk.trans uk⟩
-    · rw [um, word_write t.mem base (by omega_using [ho, hn]) (by omega_using [ho, hn, hj])]
-      by_cases h : j = n
-      · rw [ite_eq_left h, h, ta n (Nat.le_refl _) hn]
-      · rw [ite_eq_right h]; exact tf j (by omega_using [hj, h])
-    · rw [out.word (by omega_using [hj]) (by omega_using [ho, hj'])]
-      exact ta j (by omega_using [hj]) hj'
-  refine WP.mono (wp_range_flatMap (M := isa) (N := 14) inv step 14 (by decide) s ?_)
-    fun t ⟨tf, _, tm, tk⟩ => ⟨tf, tm, tk⟩
-  exact ⟨fun _ hj => absurd hj (Nat.not_lt_zero _), fun _ _ _ => rfl, Outside.refl _ _ _ _, Keeps.refl _ _⟩
-
-/-- The address of comb `c`'s table in `ebp`, its entries' words (`TblAt.cands`). -/
-def RowAt (base : Addr) (c : Nat) (s : State) : Prop :=
-  ∀ m < 16, ∀ co < 2, Cands base (s.gpr .ebp) (896 * co + 56 * m)
-    (fun w => coord co (Impl.Ed448.HComb53.table c m) / 2 ^ (32 * w)) s
-
-theorem RowAt.keep {base : Addr} {c : Nat} {s t : State} (h : RowAt base c s) {o n : Nat} (hn : o + n ≤ 8192)
-    (ho : Outside base o n s.mem t.mem) {rs : List Reg} (hk : Keeps rs s t) (hp : .ebp ∉ rs) :
-    RowAt base c t := fun m hm co hco => by rw [hk.1 _ hp]; exact (h m hm co hco).keep hn ho hk
-
 /-- A word of the selection after entry `n`, whose words are not reduced. -/
 theorem selT_word {c d n co j : Nat} {w : BitVec 32}
-    (hw : w = if d < n then BitVec.ofNat 32 (tblLimb c d co j) else 0) :
+    (hw : w = if n + 1 ≤ d then BitVec.ofNat 32 (tblLimb c d co j) else 0) :
     (BitVec.ofNat 32 (coord co (Impl.Ed448.HComb53.table c n) / 2 ^ (32 * j)) &&& mask (decide (d = n))) ||| w =
-      if d < n + 1 then BitVec.ofNat 32 (tblLimb c d co j) else 0 := by
+      if n ≤ d then BitVec.ofNat 32 (tblLimb c d co j) else 0 := by
   have e : BitVec.ofNat 32 (coord co (Impl.Ed448.HComb53.table c n) / 2 ^ (32 * j)) =
       BitVec.ofNat 32 (tblLimb c n co j) := BitVec.eq_of_toNat_eq (by
     simp only [BitVec.toNat_ofNat, tblLimb, Nat.mod_mod])
   rw [e]
-  exact sel_word hw (fun h => by rw [h])
+  by_cases h : d = n
+  · subst h
+    rw [hw, ite_eq_right (by omega_using []), ite_eq_left (Nat.le_refl _), decide_eq_true rfl]
+    exact and_mask_true_or _
+  · rw [decide_eq_false h, and_mask_false_or, hw]
+    by_cases hlt : n + 1 ≤ d
+    · rw [ite_eq_left hlt, ite_eq_left (by omega_using [hlt])]
+    · rw [ite_eq_right hlt, ite_eq_right (by omega_using [hlt, h])]
 
-theorem selEntry_ok {s : State} {base : Addr} (hs : Scr s base) {c d m : Nat} (hd : d < 16) (hm : m < 16)
-    (h5 : s.gpr .ecx = BitVec.ofNat 32 d) (hrow : RowAt base c s) (hsel : SelT base c d m s.mem) :
-    WP isa (.block (selEntry m)) s fun t =>
-      SelT base c d (m + 1) t.mem ∧ Outside base (slot 8) 240 s.mem t.mem ∧ Keeps [.eax, .ebx] s t := by
-  have h8 : slot 8 = 1088 := rfl
-  have h9 : slot 9 = 1216 := rfl
-  unfold selEntry
-  rw [List.append_assoc, WP.block_append_iff]
-  refine WP.mono (selMask_ok s hd (i := m) hm h5) fun u ⟨u4, uk, um⟩ => ?_
-  obtain hsu := hs.of_keeps uk (by decide)
-  obtain ru : RowAt base c u := hrow.keep (o := 0) (n := 0) (by decide) (by rw [um]; exact Outside.refl _ _ _ _) uk (by decide)
+theorem decEdx_ok {s : State} {k : Nat} (hk : k < 2 ^ 16) (hb : s.gpr .edx = BitVec.ofNat 32 (k + 1)) :
+    WP isa (.block [.alu .sub .edx (.imm 1)]) s fun t =>
+      t.gpr .edx = BitVec.ofNat 32 k ∧ Keeps [.edx] s t ∧ t.mem = s.mem ∧ t.zf = some (decide (k = 0)) := by
+  have he : s.gpr .edx - (1 : BitVec 32) = BitVec.ofNat 32 k := by
+    change s.gpr .edx - BitVec.ofNat 32 1 = _
+    rw [hb, BitVec.ofNat_add, BitVec.add_sub_cancel]
+  refine wp_alu (Or.inr (Or.inl rfl)) rfl fun t ht hz => WP.block_nil
+    ⟨ht.gpr.trans he, ht.rest (by decide), ht.mem, ?_⟩
+  rw [hz]
+  change some (s.gpr .edx - (1 : BitVec 32) == 0) = _
+  rw [he, ofNat_beq_zero (by omega_using [hk])]
+
+/-! ## The selection, in SSE2 accumulators -/
+
+/-- A 16-byte load's lanes are the 4-byte words at its address. -/
+theorem readW128_lane (m : Mem) (a : Addr) {l : Nat} (hl : l < 4) :
+    m.readW (a + BitVec.ofNat 64 (4 * l)) 32 = dword (m.readW a 128) l := by
+  show (m.read (a + BitVec.ofNat 64 (4 * l)) 4).setWidth 32 = ((m.read a 16).setWidth 128).extractLsb' (32 * l) 32
+  rw [Mem.read_eq_of_bytes (n := 4) (v := ((m.read a 16).setWidth 128).extractLsb' (32 * l) 32) fun j hj => ?_]
+  · exact BitVec.setWidth_eq _
+  · rw [Offset.add_add, ← Mem.extractLsb'_read m a (n := 16) (j := 4 * l + j) (by omega_using [hl, hj])]
+    ext i hi
+    simp only [BitVec.getElem_extractLsb', BitVec.getLsbD_extractLsb', BitVec.getLsbD_setWidth]
+    rw [decide_eq_true (by omega_using [hl, hj, hi] : 32 * l + (8 * j + i) < 128), Bool.true_and,
+      decide_eq_true (by omega_using [hj, hi] : 8 * j + i < 8 * 4), Bool.true_and]
+    congr 1
+    omega_using []
+
+/-- An 8-byte load's low lanes are the 4-byte words at its address. -/
+theorem readW64_lane (m : Mem) (a : Addr) {l : Nat} (hl : l < 2) :
+    m.readW (a + BitVec.ofNat 64 (4 * l)) 32 = dword ((0 : BitVec 64) ++ m.readW a 64) l := by
+  rcases (by omega_using [hl] : l = 0 ∨ l = 1) with rfl | rfl
+  · rw [show 4 * 0 = 0 from rfl, show BitVec.ofNat 64 0 = 0#64 from rfl, BitVec.add_zero, Mem.readW_lo32 rfl]
+    ext i hi
+    simp only [dword, BitVec.getElem_extractLsb', BitVec.getElem_setWidth, BitVec.getLsbD_append]
+    rw [ite_eq_left (by omega_using [hi]), Nat.mul_zero, Nat.zero_add]
+  · rw [Mem.readW_hi32 rfl]
+    ext i hi
+    simp only [dword, BitVec.getElem_extractLsb', BitVec.getLsbD_append]
+    rw [ite_eq_left (by omega_using [hi])]
+
+theorem readW64_hi (v : BitVec 64) {l : Nat} (hl2 : 2 ≤ l) : dword ((0 : BitVec 64) ++ v) l = 0 := by
+  ext i hi
+  simp only [dword, BitVec.getElem_extractLsb', BitVec.getLsbD_append]
+  rw [ite_eq_right (by omega_using [hl2])]
+  simp
+
+theorem dword_zero (l : Nat) : dword (0#128) l = 0#32 := by
+  ext i hi
+  simp [dword]
+
+theorem setXmm_self (s : State) (r : XReg) (v : BitVec 128) : (s.setXmm r v).xmm r = v := by
+  show (if r = r then v else s.xmm r) = v
+  exact ite_eq_left rfl
+
+theorem setXmm_ne (s : State) {r r' : XReg} (v : BitVec 128) (h : r' ≠ r) : (s.setXmm r v).xmm r' = s.xmm r' := by
+  show (if r' = r then v else s.xmm r') = s.xmm r'
+  exact ite_eq_right h
+
+theorem sub_ofNat (x : BitVec 32) (a b : Nat) : x + BitVec.ofNat 32 (a + b) - BitVec.ofNat 32 b = x + BitVec.ofNat 32 a := by
+  rw [← add_ofNat, ← BitVec.add_assoc, BitVec.add_sub_cancel]
+
+theorem dword_and (a b : BitVec 128) (l : Nat) : dword (a &&& b) l = dword a l &&& dword b l := by
+  ext i hi
+  simp only [dword, BitVec.getElem_extractLsb', BitVec.getElem_and, BitVec.getLsbD_and]
+
+theorem dword_or (a b : BitVec 128) (l : Nat) : dword (a ||| b) l = dword a l ||| dword b l := by
+  ext i hi
+  simp only [dword, BitVec.getElem_extractLsb', BitVec.getElem_or, BitVec.getLsbD_or]
+
+theorem dword_xor_self (a : BitVec 128) (l : Nat) : dword (a ^^^ a) l = 0 := by
+  rw [BitVec.xor_self]
+  ext i hi
+  simp [dword]
+
+/-- `mask b` broadcast to the four lanes (`movd`, `pshufd … 0`). -/
+theorem bcast_mask (b : Bool) {l : Nat} (hl : l < 4) :
+    dword (shufDwords ((0 : BitVec 96) ++ mask b) 0) l = mask b := by
+  rcases (by omega_using [hl] : l = 0 ∨ l = 1 ∨ l = 2 ∨ l = 3) with rfl | rfl | rfl | rfl <;> cases b <;> decide
+
+theorem accX_ne4 (i : Nat) : accX i ≠ .xmm4 := by
+  unfold accX; split <;> decide
+
+theorem accX_ne7 (i : Nat) : accX i ≠ .xmm7 := by
+  unfold accX; split <;> decide
+
+theorem accX_inj {i j : Nat} (hi : i < 4) (hj : j < 4) (h : accX i = accX j) : i = j := by
+  rcases (by omega_using [hi] : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3) with rfl | rfl | rfl | rfl <;>
+  rcases (by omega_using [hj] : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3) with rfl | rfl | rfl | rfl <;>
+  first | rfl | exact absurd h (by decide)
+
+/-- An address in comb `c`'s table, from `ebp` at entry `n`. -/
+theorem ebp_addr {P : BitVec 32} {a b d : Nat} (h : P.toNat + (a + b + d) < 2 ^ 32) :
+    addr (P + BitVec.ofNat 32 a + BitVec.ofNat 32 b) d = P.setWidth 64 + BitVec.ofNat 64 (a + b + d) := by
+  rw [show addr (P + BitVec.ofNat 32 a + BitVec.ofNat 32 b) d = addr P (a + b + d) by
+    simp only [addr, BitVec.add_assoc, add_ofNat, Nat.add_assoc]]
+  exact addr_eq h
+
+/-- What the accumulator of chunk `i` holds after entries `n … 15` of coordinate `co`: lane `l` is
+word `4 i + l` of the entry of index `d` if `n ≤ d` (and there is such a word), and zero otherwise. -/
+def AccL (c d n co i : Nat) (v : BitVec 128) : Prop :=
+  ∀ l < 4, dword v l = if 4 * i + l < 14 ∧ n ≤ d then BitVec.ofNat 32 (tblLimb c d co (4 * i + l)) else 0
+
+/-- The four accumulators. -/
+def AccT (c d n co : Nat) (s : State) : Prop := ∀ i < 4, AccL c d n co i (s.xmm (accX i))
+
+theorem accL_zero (c d co i : Nat) (hd : d < 16) {v : BitVec 128} (h : ∀ l < 4, dword v l = 0) :
+    AccL c d 16 co i v := fun l hl => by
+  rw [h l hl, ite_eq_right (fun h' => by omega_using [h'.2, hd])]
+
+/-- The mask and the OR of a chunk loaded into `xmm4`, whose lanes are `L`'s. -/
+theorem selChunkTail_ok {s : State} {L : BitVec 128} {c d n co i : Nat}
+    (h4 : s.xmm .xmm4 = L)
+    (hL : ∀ l < 4, dword L l =
+      if 4 * i + l < 14 then BitVec.ofNat 32 (coord co (Impl.Ed448.HComb53.table c n) / 2 ^ (32 * (4 * i + l))) else 0)
+    (h7 : ∀ l < 4, dword (s.xmm .xmm7) l = mask (decide (d = n)))
+    (ha : AccL c d (n + 1) co i (s.xmm (accX i))) :
+    WP isa (.block [.xop (.bin .pand .xmm4 .xmm7), .xop (.bin .por (accX i) .xmm4)]) s fun t =>
+      AccL c d n co i (t.xmm (accX i)) ∧ (∀ r, r ≠ accX i → r ≠ .xmm4 → t.xmm r = s.xmm r) ∧
+      t.gpr = s.gpr ∧ t.mem = s.mem ∧ t.rd = s.rd ∧ t.wr = s.wr ∧ t.zf = s.zf := by
+  refine VG.X86.Wp.cons rfl (VG.X86.Wp.cons rfl (WP.block_nil ⟨fun l hl => ?_, fun r h1 h2 => ?_, rfl, rfl, rfl, rfl, rfl⟩))
+  · simp only [XOp.exec, XBinOp.eval, State.setXmm, ite_true, ite_eq_right (accX_ne4 i)]
+    rw [dword_or, dword_and, h4, hL l hl, h7 l hl, ha l hl]
+    by_cases h14 : 4 * i + l < 14
+    · simp only [h14, true_and, ite_true]
+      rw [BitVec.or_comm]
+      exact selT_word rfl
+    · rw [ite_eq_right h14, ite_eq_right (fun h => h14 h.1), ite_eq_right (fun h => h14 h.1)]
+      simp
+  · simp only [XOp.exec, XBinOp.eval, State.setXmm, ite_eq_right h1, ite_eq_right h2]
+
+/-- The tail's result, from the state before the load. -/
+theorem chunkFinish {s : State} {L : BitVec 128} {c d n co i : Nat} {is : List Instr}
+    (h : WP isa (.block is) (s.setXmm .xmm4 L) fun t =>
+      AccL c d n co i (t.xmm (accX i)) ∧ (∀ r, r ≠ accX i → r ≠ .xmm4 → t.xmm r = (s.setXmm .xmm4 L).xmm r) ∧
+      t.gpr = s.gpr ∧ t.mem = s.mem ∧ t.rd = s.rd ∧ t.wr = s.wr ∧ t.zf = s.zf) :
+    WP isa (.block is) (s.setXmm .xmm4 L) fun t =>
+      AccL c d n co i (t.xmm (accX i)) ∧ (∀ r, r ≠ accX i → r ≠ .xmm4 → t.xmm r = s.xmm r) ∧
+      t.gpr = s.gpr ∧ t.mem = s.mem ∧ t.rd = s.rd ∧ t.wr = s.wr ∧ t.zf = s.zf :=
+  WP.mono h fun _ ⟨a, x, g, m, r, w, z⟩ => ⟨a, fun r h1 h2 => by rw [x r h1 h2, setXmm_ne _ _ h2], g, m, r, w, z⟩
+
+/-- **One chunk** of an entry: its 16 (or last 8) bytes, under the mask in `xmm7`, ORed into
+its accumulator. -/
+theorem selChunk_ok {s : State} {P : BitVec 32} (ht : StMem combWords P s) {c d n co i : Nat}
+    (hc : c < 3) (hco : co < 2) (hn : n < 16) (hi : i < 4)
+    (hp : s.gpr .ebp = P + BitVec.ofNat 32 (1792 * c) + BitVec.ofNat 32 (56 * n))
+    (h7 : ∀ l < 4, dword (s.xmm .xmm7) l = mask (decide (d = n)))
+    (ha : AccL c d (n + 1) co i (s.xmm (accX i))) :
+    WP isa (.block (selChunk (896 * co) i)) s fun t =>
+      AccL c d n co i (t.xmm (accX i)) ∧ (∀ r, r ≠ accX i → r ≠ .xmm4 → t.xmm r = s.xmm r) ∧
+      t.gpr = s.gpr ∧ t.mem = s.mem ∧ t.rd = s.rd ∧ t.wr = s.wr ∧ t.zf = s.zf := by
+  have hf := ht.fit
+  have hl := combWords_length
+  -- The chunk's address `A`, readable.
+  have hA : addr (s.gpr .ebp) (896 * co + 16 * i) =
+      P.setWidth 64 + BitVec.ofNat 64 (1792 * c + 56 * n + (896 * co + 16 * i)) := by
+    rw [hp]; exact ebp_addr (by omega_using [hf, hl, hc, hco, hn, hi])
+  have hreg : ∀ w, 16 * i + w ≤ 56 →
+      InRegions (s.rd ++ s.wr) (P.setWidth 64 + BitVec.ofNat 64 (1792 * c + 56 * n + (896 * co + 16 * i))) w :=
+    fun w hw => ⟨_, List.mem_append_left _ ht.rd,
+      Offset.contains_base _ (by omega_using [hl, hc, hco, hn, hw]) (by omega_using [hc, hco, hn, hi])⟩
+  -- Its words.
+  have hword : ∀ l < 4, 4 * i + l < 14 →
+      s.mem.readW (P.setWidth 64 + BitVec.ofNat 64 (1792 * c + 56 * n + (896 * co + 16 * i)) +
+        BitVec.ofNat 64 (4 * l)) 32 =
+      BitVec.ofNat 32 (coord co (Impl.Ed448.HComb53.table c n) / 2 ^ (32 * (4 * i + l))) := fun l _ h14 => by
+    rw [Offset.add_add, show 1792 * c + 56 * n + (896 * co + 16 * i) + 4 * l =
+      1792 * c + 896 * co + 56 * n + 4 * (4 * i + l) by omega_using []]
+    exact tbl_word ht.words hc hco hn h14
+  by_cases h3 : i < 3
+  · rw [selChunk, ite_eq_left h3]
+    refine VG.X86.Wp.cons (s' := s.setXmm .xmm4
+        (s.mem.readW (P.setWidth 64 + BitVec.ofNat 64 (1792 * c + 56 * n + (896 * co + 16 * i))) 128))
+      (by
+        have hea : s.ea (at_ .ebp (896 * co + 16 * i)) =
+            P.setWidth 64 + BitVec.ofNat 64 (1792 * c + 56 * n + (896 * co + 16 * i)) := hA
+        simp only [exec, hea, State.load128, hreg 16 (by omega_using [h3]), ite_true, Option.map_some]) ?_
+    refine chunkFinish (selChunkTail_ok (setXmm_self _ _ _)
+      (fun l hl' => by
+        rw [ite_eq_left (by omega_using [h3, hl']), ← readW128_lane _ _ hl']
+        exact hword l hl' (by omega_using [h3, hl']))
+      (fun l hl' => by rw [setXmm_ne _ _ (by decide)]; exact h7 l hl')
+      (by rw [setXmm_ne _ _ (accX_ne4 i)]; exact ha))
+  · obtain rfl : i = 3 := by omega_using [hi, h3]
+    rw [selChunk, ite_eq_right h3]
+    have hA' : addr (s.gpr .ebp) (896 * co + 48) =
+        P.setWidth 64 + BitVec.ofNat 64 (1792 * c + 56 * n + (896 * co + 16 * 3)) := hA
+    refine VG.X86.Wp.cons (s' := s.setXmm .xmm4 ((0 : BitVec 64) ++
+        s.mem.readW (P.setWidth 64 + BitVec.ofNat 64 (1792 * c + 56 * n + (896 * co + 16 * 3))) 64))
+      (by
+        have hea : s.ea (at_ .ebp (896 * co + 48)) =
+            P.setWidth 64 + BitVec.ofNat 64 (1792 * c + 56 * n + (896 * co + 16 * 3)) := hA'
+        simp only [exec, hea, State.load64, hreg 8 (by decide), ite_true, Option.map_some]) ?_
+    refine chunkFinish (selChunkTail_ok (setXmm_self _ _ _)
+      (fun l hl' => by
+        by_cases h2 : l < 2
+        · rw [ite_eq_left (by omega_using [h2]), ← readW64_lane _ _ h2]
+          exact hword l hl' (by omega_using [h2])
+        · rw [ite_eq_right (by omega_using [h2]), readW64_hi _ (by omega_using [h2])])
+      (fun l hl' => by rw [setXmm_ne _ _ (by decide)]; exact h7 l hl')
+      (by rw [setXmm_ne _ _ (accX_ne4 3)]; exact ha))
+
+theorem StMem.out {ws : List (BitVec 64)} {P : BitVec 32} {s t : State} {base : Addr} (h : StMem ws P s)
+    (hs : Scr s base) (hsp : t.gpr .esp = s.gpr .esp) (hr : t.rd = s.rd) (hw : t.wr = s.wr) {o n : Nat}
+    (ho : Outside base o n s.mem t.mem) (h2 : o + n ≤ 8192) : StMem ws P t :=
+  h.frame hsp hr hw ((Outside.frame (base := base) (n := 8192) fun p hp => ho p (by
+      rcases hp with hp | hp
+      · exact absurd hp (Nat.not_lt_zero _)
+      · exact Or.inr (by omega_using [hp, h2]))).mono fun r hr => List.mem_append_left _ (by
+        rw [List.mem_singleton.mp hr]; exact hs.wr))
+
+theorem StMem.congr {ws : List (BitVec 64)} {P : BitVec 32} {s t : State} (h : StMem ws P s)
+    (hm : t.mem = s.mem) (hr : t.rd = s.rd) (hw : t.wr = s.wr) (hsp : t.gpr .esp = s.gpr .esp) : StMem ws P t :=
+  ⟨h.fit, hr ▸ h.rd, hm ▸ h.words, by rw [hw, hsp]; exact h.far⟩
+
+/-- `ebp` and `edx` to the entry before. -/
+theorem scanTail_ok {s : State} {n : Nat} (hn : n < 16) (h6 : s.gpr .edx = BitVec.ofNat 32 (n + 1)) :
+    WP isa (.block [.alu .sub .ebp (.imm 56), .alu .sub .edx (.imm 1)]) s fun t =>
+      t.gpr .ebp = s.gpr .ebp - BitVec.ofNat 32 56 ∧ t.gpr .edx = BitVec.ofNat 32 n ∧
+      t.zf = some (decide (n = 0)) ∧ Keeps [.ebp, .edx] s t ∧ t.mem = s.mem := by
+  refine wp_alu (Or.inr (Or.inl rfl)) rfl fun x vx _ => ?_
+  refine WP.mono (decEdx_ok (k := n) (by omega_using [hn]) (by rw [vx.other _ (by decide), h6]))
+    fun t ⟨te, tk, tm, tz⟩ => ⟨?_, te, tz, (vx.rest (by decide)).trans (tk.mono (by decide)), by rw [tm, vx.mem]⟩
+  rw [tk.1 .ebp (by decide), vx.gpr]
+  rfl
+
+/-- The mask of entry `n` broadcast into `xmm7`. -/
+theorem selMaskX_ok (s : State) {d n : Nat} (hd : d < 16) (hn : n < 16)
+    (h5 : s.gpr .ecx = BitVec.ofNat 32 (d + 1)) (h6 : s.gpr .edx = BitVec.ofNat 32 (n + 1)) :
+    WP isa (.block (selMask ++ ([.xop (.movd .xmm7 .ebx), .xop (.pshufd .xmm7 .xmm7 0)] : List Instr))) s fun v =>
+      (∀ l < 4, dword (v.xmm .xmm7) l = mask (decide (d = n))) ∧ (∀ r, r ≠ .xmm7 → v.xmm r = s.xmm r) ∧
+      Keeps [.eax, .ebx] s v ∧ v.mem = s.mem := by
   rw [WP.block_append_iff]
-  have r0 := ru m hm 0 (by decide)
-  rw [Nat.mul_zero, Nat.zero_add] at r0
-  refine WP.mono (selCoordT_ok hsu (o := slot 8) (by omega_using [h8]) rfl r0 u4)
-    fun v ⟨vf, vm, vk⟩ => ?_
-  obtain hsv := hsu.of_keeps vk (by decide)
-  obtain rv : RowAt base c v := ru.keep (by omega_using [h8]) vm vk (by decide)
-  have r1 := rv m hm 1 (by decide)
-  rw [Nat.mul_one] at r1
-  refine WP.mono (selCoordT_ok hsv (o := slot 9) (by omega_using [h9]) rfl r1
-    ((vk.1 _ (by decide)).trans u4)) fun w ⟨wf, wm, wk⟩ => ⟨?_, ?_, ?_⟩
-  · intro co hco j hj
-    rcases (by omega_using [hco] : co = 0 ∨ co = 1) with rfl | rfl
-    · rw [show slot (8 + 0) = slot 8 from rfl, wm.word (by omega_using [h8, h9, hj]) (by omega_using [h8, hj]), vf j hj, um]
-      exact selT_word (hsel 0 (by decide) j hj)
-    · rw [show slot (8 + 1) = slot 9 from rfl, wf j hj, vm.word (by omega_using [h8, h9, hj]) (by omega_using [h9, hj]), um]
-      exact selT_word (hsel 1 (by decide) j hj)
-  · rw [← um]
-    exact (vm.mono (by omega_using [h8]) (by omega_using [h8])).trans
-      (wm.mono (by omega_using [h8, h9]) (by omega_using [h8, h9]))
-  · exact uk.trans ((vk.mono (by decide)).trans (wk.mono (by decide)))
+  refine WP.mono (NoXmm.WP.keepX (by decide) (selMask_ok s hd hn h5 h6)) fun u ⟨⟨u4, uk, um⟩, ux⟩ => ?_
+  refine VG.X86.Wp.cons rfl (VG.X86.Wp.cons rfl (WP.block_nil ⟨fun l hl => ?_, fun r hr => ?_, ⟨uk.1, uk.2⟩, um⟩))
+  · simp only [XOp.exec, State.setXmm, ite_true]
+    rw [u4]
+    exact bcast_mask _ hl
+  · simp only [XOp.exec, State.setXmm, ite_eq_right hr]
+    rw [ux]
+
+/-- **One entry**: coordinate `co` of entry `n`, at `P + 1792 c + 56 n`, ORed into the accumulators under
+its mask; `ebp` and `edx` moved to the entry before it. -/
+theorem scanStep_ok {s : State} {P : BitVec 32} (ht : StMem combWords P s) {c d n co : Nat}
+    (hc : c < 3) (hco : co < 2) (hd : d < 16) (hn : n < 16)
+    (h5 : s.gpr .ecx = BitVec.ofNat 32 (d + 1)) (h6 : s.gpr .edx = BitVec.ofNat 32 (n + 1))
+    (hp : s.gpr .ebp = P + BitVec.ofNat 32 (1792 * c) + BitVec.ofNat 32 (56 * n))
+    (ha : AccT c d (n + 1) co s) :
+    WP isa (.block (scanStep (896 * co))) s fun t =>
+      AccT c d n co t ∧ Keeps [.eax, .ebx, .ebp, .edx] s t ∧ t.mem = s.mem ∧
+      t.gpr .ebp = s.gpr .ebp - BitVec.ofNat 32 56 ∧ t.gpr .edx = BitVec.ofNat 32 n ∧
+      t.zf = some (decide (n = 0)) := by
+  unfold scanStep
+  rw [List.append_assoc, WP.block_append_iff]
+  refine WP.mono (selMaskX_ok s hd hn h5 h6) fun v ⟨v7, vx, vk, vm⟩ => ?_
+  rw [WP.block_append_iff]
+  let inv := fun k (t : State) =>
+    (∀ i < 4, if i < k then AccL c d n co i (t.xmm (accX i)) else AccL c d (n + 1) co i (t.xmm (accX i))) ∧
+    (∀ l < 4, dword (t.xmm .xmm7) l = mask (decide (d = n))) ∧
+    t.gpr = v.gpr ∧ t.mem = v.mem ∧ t.rd = v.rd ∧ t.wr = v.wr
+  obtain step : ∀ k t, k < 4 → inv k t → WP isa (.block (selChunk (896 * co) k)) t (inv (k + 1)) := by
+    intro k t hk ⟨ta, t7, tg, tm, tr, tw⟩
+    have htt : StMem combWords P t := ht.congr (by rw [tm, vm]) (by rw [tr, vk.2.1]) (by rw [tw, vk.2.2])
+      (by rw [tg, vk.1 _ (by decide)])
+    refine WP.mono (selChunk_ok htt hc hco hn hk (by rw [tg, vk.1 _ (by decide), hp]) t7
+      (by have := ta k hk; rwa [ite_eq_right (Nat.lt_irrefl _)] at this))
+      fun u ⟨ua, ux, ug, um, ur, uw, _⟩ => ⟨fun i hi => ?_, fun l hl => ?_, ug.trans tg, um.trans tm, ur.trans tr,
+        uw.trans tw⟩
+    · by_cases hik : i = k
+      · subst hik; rw [ite_eq_left (Nat.lt_succ_self _)]; exact ua
+      · rw [ux _ (fun h => hik (accX_inj hi hk h)) (accX_ne4 i)]
+        have := ta i hi
+        by_cases hlt : i < k
+        · rw [ite_eq_left hlt] at this; rw [ite_eq_left (by omega_using [hlt])]; exact this
+        · rw [ite_eq_right hlt] at this; rw [ite_eq_right (by omega_using [hlt, hik])]; exact this
+    · rw [ux _ (fun h => accX_ne7 k h.symm) (by decide)]; exact t7 l hl
+  refine WP.mono (wp_range_flatMap (M := isa) (N := 4) inv step 4 (by decide) v
+    ⟨fun i hi => by rw [ite_eq_right (Nat.not_lt_zero _), vx _ (accX_ne7 i)]; exact ha i hi, v7, rfl, rfl, rfl, rfl⟩)
+    fun w ⟨wa, _, wg, wm, wr, ww⟩ => ?_
+  have hw6 : w.gpr .edx = BitVec.ofNat 32 (n + 1) := by rw [wg, vk.1 _ (by decide), h6]
+  refine WP.mono (NoXmm.WP.keepX (by decide) (scanTail_ok hn hw6)) fun t ⟨⟨tp, te, tz, tk, tm⟩, tx⟩ =>
+    ⟨fun i hi => by rw [tx]; have := wa i hi; rwa [ite_eq_left hi] at this, ?_, by rw [tm, wm, vm], ?_, te, tz⟩
+  · exact (vk.mono (by decide)).trans ((Keeps.mono (⟨fun r _ => by rw [wg], wr, ww⟩ : Keeps [] v w) (by decide)).trans
+      (tk.mono (by decide)))
+  · rw [tp, wg, vk.1 _ (by decide)]
+
+/-- The accumulators zeroed, and `ecx`, `edx` and `ebp` set for entry 15. -/
+theorem accZero_ok (s : State) {c d co : Nat} (hd : d < 16) {is : List Instr} {Q : State → Prop}
+    (k : ∀ t, AccT c d 16 co t → t.gpr = s.gpr → t.mem = s.mem → t.rd = s.rd → t.wr = s.wr → WP isa (.block is) t Q) :
+    WP isa (.block (accZero ++ is)) s Q := by
+  refine VG.X86.Wp.cons rfl (VG.X86.Wp.cons rfl (VG.X86.Wp.cons rfl (VG.X86.Wp.cons rfl (k _ ?_ rfl rfl rfl rfl))))
+  intro i hi
+  refine accL_zero c d co i hd fun l _ => ?_
+  rcases (by omega_using [hi] : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3) with rfl | rfl | rfl | rfl <;>
+    simp only [accX, XOp.exec, XBinOp.eval, State.setXmm] <;> simp [dword_zero]
+
+theorem scanInit_ok {s : State} {c d co : Nat} (hd : d < 16) (h5 : s.gpr .ecx = BitVec.ofNat 32 d) :
+    WP isa (.block scanInit) s fun t =>
+      AccT c d 16 co t ∧ Keeps [.ecx, .edx, .ebp] s t ∧ t.mem = s.mem ∧
+      t.gpr .ecx = BitVec.ofNat 32 (d + 1) ∧ t.gpr .edx = BitVec.ofNat 32 (15 + 1) ∧
+      t.gpr .ebp = s.gpr .ebp + BitVec.ofNat 32 (56 * 15) := by
+  unfold scanInit
+  refine accZero_ok (c := c) (co := co) s hd fun u ua ug um ur uw => ?_
+  refine WP.mono (NoXmm.WP.keepX
+    (c := .block [.alu .add .ecx (.imm 1), .mov .edx (.imm 16), .alu .add .ebp (.imm (15 * 56))]) (by decide)
+    (wp_alu (Or.inl rfl) rfl fun x1 v1 _ => wp_mov rfl fun x2 v2 =>
+    wp_alu (Or.inl rfl) rfl fun t v3 _ => WP.block_nil (M := isa) (Q := fun (t : State) =>
+      Keeps [.ecx, .edx, .ebp] u t ∧ t.mem = u.mem ∧ t.gpr .ecx = BitVec.ofNat 32 (d + 1) ∧
+        t.gpr .edx = BitVec.ofNat 32 (15 + 1) ∧ t.gpr .ebp = u.gpr .ebp + BitVec.ofNat 32 (56 * 15))
+      ⟨(v1.rest (by decide)).trans ((v2.rest (by decide)).trans (v3.rest (by decide))), by rw [v3.mem, v2.mem, v1.mem],
+        by rw [v3.other _ (by decide), v2.other _ (by decide), v1.gpr]; rw [ug, h5]; exact add_ofNat _ _,
+        by rw [v3.other _ (by decide), v2.gpr]; rfl,
+        by rw [v3.gpr, v2.other _ (by decide), v1.other _ (by decide)]; rfl⟩))
+    fun t ⟨⟨tk, tm, tc, te, tp⟩, tx⟩ => ⟨fun i hi => by rw [tx]; exact ua i hi,
+      ⟨fun r hr => by rw [tk.1 r hr, ug], by rw [tk.2.1, ur], by rw [tk.2.2, uw]⟩, by rw [tm, um], tc, te,
+      by rw [tp, ug]⟩
+
+private theorem ne_evalS {t : State} {b : Bool} (h : t.zf = some b) : isa.eval .ne t = some (!b) := by
+  simp only [eval, h, Option.map_some]
+
+/-- **A coordinate's loop**: entries 15 down to 0, ORed into the accumulators. -/
+theorem scanLoop_ok {s : State} {P : BitVec 32} (ht : StMem combWords P s) {c d co : Nat}
+    (hc : c < 3) (hco : co < 2) (hd : d < 16)
+    (h5 : s.gpr .ecx = BitVec.ofNat 32 (d + 1)) (h6 : s.gpr .edx = BitVec.ofNat 32 (15 + 1))
+    (hp : s.gpr .ebp = P + BitVec.ofNat 32 (1792 * c) + BitVec.ofNat 32 (56 * 15)) (ha : AccT c d 16 co s) :
+    WP isa (.loop (.block (scanStep (896 * co))) .ne) s fun t =>
+      AccT c d 0 co t ∧ Keeps [.eax, .ebx, .ebp, .edx] s t ∧ t.mem = s.mem ∧
+      t.gpr .ebp = P + BitVec.ofNat 32 (1792 * c) - BitVec.ofNat 32 56 := by
+  refine WP.loop (M := isa) (body := .block (scanStep (896 * co))) (c := .ne)
+    (fun m (t : State) => m < 16 ∧ AccT c d (m + 1) co t ∧ Keeps [.eax, .ebx, .ebp, .edx] s t ∧ t.mem = s.mem ∧
+      t.gpr .ecx = BitVec.ofNat 32 (d + 1) ∧ t.gpr .edx = BitVec.ofNat 32 (m + 1) ∧
+      t.gpr .ebp = P + BitVec.ofNat 32 (1792 * c) + BitVec.ofNat 32 (56 * m)) ?_ 15 s
+    ⟨by decide, ha, Keeps.refl _ _, rfl, h5, h6, hp⟩
+  intro m t ⟨hm, ta, tk, tm, tc, te, tp⟩
+  have htt : StMem combWords P t := ht.congr tm tk.2.1 tk.2.2 (tk.1 _ (by decide))
+  refine WP.mono (scanStep_ok htt hc hco hd hm tc te tp ta) fun u ⟨ua, uk, um, up, ue, uz⟩ => ?_
+  rw [ne_evalS uz]
+  by_cases hm0 : m = 0
+  · subst hm0
+    refine .inl ⟨rfl, ua, tk.trans uk, um.trans tm, ?_⟩
+    rw [up, tp, show BitVec.ofNat 32 (56 * 0) = 0#32 from rfl, BitVec.add_zero]
+  · obtain ⟨m', rfl⟩ : ∃ m', m = m' + 1 := ⟨m - 1, by omega_using [hm0]⟩
+    refine .inr ⟨by simp, m', by omega_using [], by omega_using [hm], ua, tk.trans uk, um.trans tm,
+      (uk.1 _ (by decide)).trans tc, ue, ?_⟩
+    rw [up, tp, show 56 * (m' + 1) = 56 * m' + 56 by omega_using []]
+    exact sub_ofNat _ _ _
+
+theorem qword_lo (x : BitVec 128) : (x.extractLsb' 0 64).setWidth 32 = dword x 0 := by
+  ext i hi
+  simp only [dword, BitVec.getElem_setWidth, BitVec.getElem_extractLsb', BitVec.getLsbD_extractLsb']
+  rw [decide_eq_true (by omega_using [hi] : i < 64), Bool.true_and]
+
+theorem qword_hi (x : BitVec 128) : (x.extractLsb' 0 64).extractLsb' 32 32 = dword x 1 := by
+  ext i hi
+  simp only [dword, BitVec.getElem_extractLsb', BitVec.getLsbD_extractLsb']
+  rw [decide_eq_true (by omega_using [hi] : 32 + i < 64), Bool.true_and]
+  congr 1
+  omega_using []
+
+theorem readW_self128 (m : Mem) (a : Addr) (v : BitVec 128) : (m.writeW a v).readW a 128 = v :=
+  Mem.readW_writeW_self m a 16 v (by decide)
+
+theorem readW_self64 (m : Mem) (a : Addr) (v : BitVec 64) : (m.writeW a v).readW a 64 = v :=
+  Mem.readW_writeW_self m a 8 v (by decide)
+
+/-- A write of `w / 8` bytes at `d` leaves the rest of the working space. -/
+theorem writeW_outsideN (m : Mem) (base : Addr) {d w : Nat} (v : BitVec w) (h : d + w / 8 ≤ 8192) :
+    Outside base d (w / 8) m (m.writeW (off base d) v) := by
+  intro x hx
+  simp only [Mem.writeW]
+  apply Mem.write_apply
+  rw [Offset.lt_iff x base (by omega_using [h])]
+  simp only [ofs] at hx
+  omega_using [hx]
+
+/-- **The accumulators' store** into the slot at `o`. -/
+theorem accStore_ok {s : State} {base : Addr} (hs : Scr s base) {o : Nat} (ho : o + 56 ≤ 4096) :
+    WP isa (.block (accStore o)) s fun t =>
+      (∀ j < 14, word t.mem base (o + 4 * j) = dword (s.xmm (accX (j / 4))) (j % 4)) ∧
+      Outside base o 56 s.mem t.mem ∧ t.gpr = s.gpr ∧ t.xmm = s.xmm ∧ t.rd = s.rd ∧ t.wr = s.wr := by
+  unfold accStore
+  let m1 := s.mem.writeW (off base o) (s.xmm .xmm0)
+  let m2 := m1.writeW (off base (o + 16)) (s.xmm .xmm1)
+  let m3 := m2.writeW (off base (o + 32)) (s.xmm .xmm2)
+  let m4 := m3.writeW (off base (o + 48)) ((s.xmm .xmm3).extractLsb' 0 64)
+  refine VG.X86.Wp.cons (s' := { s with mem := m1 })
+    (by simp only [exec, hs.ea (by omega_using [ho] : o < 8192), State.store128,
+      hs.write (d := o) (n := 16) (by omega_using [ho]), ite_true]; rfl) ?_
+  refine VG.X86.Wp.cons (s' := { s with mem := m2 })
+    (by simp only [exec, (show Scr { s with mem := m1 } base from ⟨hs.edi, hs.wr, hs.nowrap⟩).ea (by omega_using [ho] : o + 16 < 8192), State.store128,
+      (show Scr { s with mem := m1 } base from ⟨hs.edi, hs.wr, hs.nowrap⟩).write (d := o + 16) (n := 16) (by omega_using [ho]), ite_true]; rfl) ?_
+  refine VG.X86.Wp.cons (s' := { s with mem := m3 })
+    (by simp only [exec, (show Scr { s with mem := m2 } base from ⟨hs.edi, hs.wr, hs.nowrap⟩).ea (by omega_using [ho] : o + 32 < 8192), State.store128,
+      (show Scr { s with mem := m2 } base from ⟨hs.edi, hs.wr, hs.nowrap⟩).write (d := o + 32) (n := 16) (by omega_using [ho]), ite_true]; rfl) ?_
+  refine VG.X86.Wp.cons (s' := { s with mem := m4 })
+    (by simp only [exec, (show Scr { s with mem := m3 } base from ⟨hs.edi, hs.wr, hs.nowrap⟩).ea (by omega_using [ho] : o + 48 < 8192), State.store64,
+      (show Scr { s with mem := m3 } base from ⟨hs.edi, hs.wr, hs.nowrap⟩).write (d := o + 48) (n := 8) (by omega_using [ho]), ite_true]; rfl) ?_
+  have o1 : Outside base o 16 s.mem m1 := writeW_outsideN (d := o) (w := 128) s.mem base _ (by omega_using [ho])
+  have o2 : Outside base (o + 16) 16 m1 m2 := writeW_outsideN (d := o + 16) (w := 128) m1 base _ (by omega_using [ho])
+  have o3 : Outside base (o + 32) 16 m2 m3 := writeW_outsideN (d := o + 32) (w := 128) m2 base _ (by omega_using [ho])
+  have o4 : Outside base (o + 48) 8 m3 m4 := writeW_outsideN (d := o + 48) (w := 64) m3 base _ (by omega_using [ho])
+  refine WP.block_nil ⟨fun j hj => ?_, ?_, rfl, rfl, rfl, rfl⟩
+  · obtain ⟨i, l, hl, rfl⟩ : ∃ i l, l < 4 ∧ j = 4 * i + l := ⟨j / 4, j % 4, Nat.mod_lt _ (by decide), by omega_using []⟩
+    rw [show (4 * i + l) / 4 = i by omega_using [hl], show (4 * i + l) % 4 = l by omega_using [hl]]
+    have e : ∀ e, 16 * i = e → off base (o + 4 * (4 * i + l)) = off base (o + e) + BitVec.ofNat 64 (4 * l) :=
+      fun e h => by rw [Offset.add_add, ← h, show o + 16 * i + 4 * l = o + 4 * (4 * i + l) by omega_using []]
+    rcases (by omega_using [hj, hl] : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3) with rfl | rfl | rfl | rfl
+    · rw [o4.word (by omega_using [hl]) (by omega_using [ho, hl]), o3.word (by omega_using [hl]) (by omega_using [ho, hl]),
+        o2.word (by omega_using [hl]) (by omega_using [ho, hl])]
+      show (s.mem.writeW (off base o) (s.xmm .xmm0)).readW (off base (o + 4 * (4 * 0 + l))) 32 = _
+      rw [e 0 rfl, Nat.add_zero, readW128_lane _ _ hl, readW_self128]
+      rfl
+    · rw [o4.word (by omega_using [hl]) (by omega_using [ho, hl]), o3.word (by omega_using [hl]) (by omega_using [ho, hl])]
+      show (m1.writeW (off base (o + 16)) (s.xmm .xmm1)).readW (off base (o + 4 * (4 * 1 + l))) 32 = _
+      rw [e 16 rfl, readW128_lane _ _ hl, readW_self128]
+      rfl
+    · rw [o4.word (by omega_using [hl]) (by omega_using [ho, hl])]
+      show (m2.writeW (off base (o + 32)) (s.xmm .xmm2)).readW (off base (o + 4 * (4 * 2 + l))) 32 = _
+      rw [e 32 rfl, readW128_lane _ _ hl, readW_self128]
+      rfl
+    · show (m3.writeW (off base (o + 48)) ((s.xmm .xmm3).extractLsb' 0 64)).readW (off base (o + 4 * (4 * 3 + l))) 32 = _
+      rw [e 48 rfl]
+      rcases (by omega_using [hj] : l = 0 ∨ l = 1) with rfl | rfl
+      · rw [show 4 * 0 = 0 from rfl, show BitVec.ofNat 64 0 = 0#64 from rfl, BitVec.add_zero,
+          Mem.readW_lo32 (readW_self64 _ _ _)]
+        exact qword_lo _
+      · rw [Mem.readW_hi32 (readW_self64 _ _ _)]
+        exact qword_hi _
+  · exact (o1.mono (by omega_using []) (by omega_using [])).trans
+      ((o2.mono (by omega_using []) (by omega_using [])).trans
+        ((o3.mono (by omega_using []) (by omega_using [])).trans (o4.mono (by omega_using []) (by omega_using []))))
+
+theorem sub56_add (x : BitVec 32) : x - BitVec.ofNat 32 56 + BitVec.ofNat 32 (16 * 56) = x + BitVec.ofNat 32 (56 * 15) := by
+  apply BitVec.eq_of_toNat_eq
+  simp only [BitVec.toNat_add, BitVec.toNat_sub, BitVec.toNat_ofNat]
+  omega_using [x.isLt]
 
 /-- The slots after a selection of entry `(x, y)`. -/
 def selEnvT (q : Spec.X448.Fe × Spec.X448.Fe) (e : Env) : Env :=
   Fun.update (Fun.update e 8 q.1) 9 q.2
 
-/-- The entry of index `d` of comb `c`'s table at `ebp` into slots 8 and 9. -/
-theorem selScan_ok {s : State} {base : Addr} (hs : Scr s base) {c d : Nat} (hd : d < 16)
-    (h5 : s.gpr .ecx = BitVec.ofNat 32 d) (hrow : RowAt base c s) :
-    WP isa (.block (.mov .eax (.imm 0) :: zeroSlot (slot 8) ++ zeroSlot (slot 9) ++
-      (List.range 16).flatMap selEntry)) s fun t => Keep base s t ∧
-      E t.mem base = selEnvT (Impl.Ed448.HComb53.table c d) (E s.mem base) := by
-  have h8 : slot 8 = 1088 := rfl
-  have h9 : slot 9 = 1216 := rfl
-  have hA : ACC = 3584 := rfl
-  simp only [List.append_assoc, List.cons_append]
-  refine wp_mov rfl fun u hu => ?_
-  obtain ku : Keeps [.eax, .ebx] s u := hu.rest (by decide)
-  obtain hsu := hs.of_keeps ku (by decide)
-  refine WP.block_append_iff.mpr (WP.mono (zeroSlot_ok hsu (o := slot 8) (by omega_using [h8]) hu.gpr)
-    fun v ⟨vf, vm, vk⟩ => ?_)
-  obtain hsv := hsu.of_keeps vk (by decide)
-  refine WP.block_append_iff.mpr (WP.mono (zeroSlot_ok hsv (o := slot 9) (by omega_using [h9])
-    ((vk.1 _ (by decide)).trans hu.gpr)) fun w ⟨wf, wm, wk⟩ => ?_)
-  obtain kw : Keeps [.eax, .ebx] s w := ku.trans ((vk.mono (by simp)).trans (wk.mono (by simp)))
-  obtain ow : Outside base (slot 8) 240 s.mem w.mem := by
-    rw [← hu.mem]
-    exact (vm.mono (by omega_using [h8]) (by omega_using [h8])).trans
-      (wm.mono (by omega_using [h8, h9]) (by omega_using [h8, h9]))
-  obtain sel0 : SelT base c d 0 w.mem := by
-    intro co hco j hj
-    rw [ite_eq_right (Nat.not_lt_zero _)]
-    rcases (by omega_using [hco] : co = 0 ∨ co = 1) with rfl | rfl
-    · rw [show slot (8 + 0) = slot 8 from rfl, wm.word (by omega_using [h8, h9, hj]) (by omega_using [h8, hj]), vf j hj]
-    · exact wf j hj
-  let inv := fun n (t : State) =>
-    SelT base c d n t.mem ∧ Outside base (slot 8) 240 s.mem t.mem ∧ Keeps [.eax, .ebx] s t
-  obtain step : ∀ n t, n < 16 → inv n t → WP isa (.block (selEntry n)) t (inv (n + 1)) := by
-    intro n t hn ⟨ts, tm, tk⟩
-    exact WP.mono (selEntry_ok (hs.of_keeps tk (by decide)) hd hn ((tk.1 _ (by decide)).trans h5)
-      (hrow.keep (by omega_using [h8]) tm tk (by decide)) ts)
-      fun x ⟨xs, xm, xk⟩ => ⟨xs, tm.trans xm, tk.trans xk⟩
-  refine WP.mono (wp_range_flatMap (M := isa) (N := 16) inv step 16 (by decide) w ⟨sel0, ow, kw⟩)
-    fun t ⟨ts, tm, tk⟩ => ?_
+/-- Code that writes only slots 8 and 9 keeps the working space but the slots. -/
+theorem sel_wsOut {base : Addr} {m m' : Mem} (h : Outside base (slot 8) 240 m m') : WsOut2 base 64 2816 ACC 512 m m' :=
+  fun p _ hp _ => h p (by have h8 : slot 8 = 1088 := rfl; omega_using [hp, h8])
+
+/-- Slots 8 and 9 hold the entry, and the rest is kept. -/
+theorem selEnv_of {s t : State} {base : Addr} {c d : Nat}
+    (hw : ∀ co < 2, ∀ j < 14, word t.mem base (slot (8 + co) + 4 * j) = BitVec.ofNat 32 (tblLimb c d co j))
+    (tm : Outside base (slot 8) 240 s.mem t.mem) (tk : Keeps workRegs s t) :
+    Keep base s t ∧ E t.mem base = selEnvT (Impl.Ed448.HComb53.table c d) (E s.mem base) := by
   obtain lx : ∀ j < 14, limbs t.mem base (slot 8) j = (Impl.Ed448.HComb53.table c d).1.val / 2 ^ (32 * j) % 2 ^ 32 :=
     fun j hj => by
       change (word t.mem base (slot (8 + 0) + 4 * j)).toNat = _
-      rw [ts 0 (by decide) j hj, ite_eq_left hd, BitVec.toNat_ofNat, tblLimb, Nat.mod_mod]
+      rw [hw 0 (by decide) j hj, BitVec.toNat_ofNat, tblLimb, Nat.mod_mod]
       rfl
   obtain ly : ∀ j < 14, limbs t.mem base (slot 9) j = (Impl.Ed448.HComb53.table c d).2.val / 2 ^ (32 * j) % 2 ^ 32 :=
     fun j hj => by
       change (word t.mem base (slot (8 + 1) + 4 * j)).toNat = _
-      rw [ts 1 (by decide) j hj, ite_eq_left hd, BitVec.toNat_ofNat, tblLimb, Nat.mod_mod]
+      rw [hw 1 (by decide) j hj, BitVec.toNat_ofNat, tblLimb, Nat.mod_mod]
       rfl
   obtain other : ∀ i : Index, i ≠ 8 → i ≠ 9 → ∀ j < 14,
       limbs t.mem base (slot i.val) j = limbs s.mem base (slot i.val) j := fun i h8' h9' j hj => by
@@ -344,7 +642,7 @@ theorem selScan_ok {s : State} {base : Addr} (hs : Scr s base) {c d : Nat} (hd :
                        change slot i.val + 56 ≤ slot 9 ∨ slot 9 + 56 ≤ slot i.val at e9
                        simp only [slot] at e8 e9 ⊢
                        omega_using [e8, e9]) (by omega_using [hi]) hj
-  refine ⟨⟨tk.mono (by decide), fun p _ hp _ => tm p (by omega_using [hp, h8])⟩, ?_⟩
+  refine ⟨⟨tk, sel_wsOut tm⟩, ?_⟩
   funext i
   by_cases i9 : i = 9
   · subst i9; rw [selEnvT, Fun.update_self]; exact F_digits _ ly
@@ -353,6 +651,79 @@ theorem selScan_ok {s : State} {base : Addr} (hs : Scr s base) {c d : Nat} (hd :
     · subst i8; rw [Fun.update_self]; exact F_digits _ lx
     · rw [Fun.update_of_ne i8]
       exact congrArg Proof.X448.toFe (num_congr (other i i8 i9))
+
+/-- The accumulators' words, after all 16 entries. -/
+theorem accT_word {c d co : Nat} {t : State} (h : AccT c d 0 co t) {j : Nat} (hj : j < 14) :
+    dword (t.xmm (accX (j / 4))) (j % 4) = BitVec.ofNat 32 (tblLimb c d co j) := by
+  rw [h (j / 4) (by omega_using [hj]) (j % 4) (Nat.mod_lt _ (by decide)), Nat.div_add_mod,
+    ite_eq_left ⟨hj, Nat.zero_le _⟩]
+
+/-- The middle block: `x` into slot 8, the accumulators zeroed, and `edx` and `ebp` back at entry 15. -/
+theorem scanMid_ok {s : State} {base : Addr} (hs : Scr s base) {c d : Nat} (hd : d < 16) :
+    WP isa (.block scanMid) s fun y =>
+      AccT c d 16 1 y ∧ Keeps [.edx, .ebp] s y ∧ Outside base (slot 8) 56 s.mem y.mem ∧
+      (∀ j < 14, word y.mem base (slot 8 + 4 * j) = dword (s.xmm (accX (j / 4))) (j % 4)) ∧
+      y.gpr .edx = BitVec.ofNat 32 (15 + 1) ∧ y.gpr .ebp = s.gpr .ebp + BitVec.ofNat 32 (16 * 56) := by
+  have h8 : slot 8 = 1088 := rfl
+  unfold scanMid
+  rw [List.append_assoc, WP.block_append_iff]
+  refine WP.mono (accStore_ok hs (o := slot 8) (by omega_using [h8])) fun w ⟨wf, wo, wg, _, wr, ww⟩ => ?_
+  refine accZero_ok (c := c) (co := 1) w hd fun x xa xg xm xr xw => ?_
+  refine WP.mono (NoXmm.WP.keepX (c := .block [.mov .edx (.imm 16), .alu .add .ebp (.imm (16 * 56))]) (by decide)
+    (wp_mov rfl fun x2 v2 => wp_alu (Or.inl rfl) rfl fun y v3 _ =>
+      WP.block_nil (M := isa) (Q := fun (y : State) => Keeps [.edx, .ebp] x y ∧ y.mem = x.mem ∧
+        y.gpr .edx = BitVec.ofNat 32 (15 + 1) ∧ y.gpr .ebp = x.gpr .ebp + BitVec.ofNat 32 (16 * 56))
+      ⟨(v2.rest (by decide)).trans (v3.rest (by decide)), by rw [v3.mem, v2.mem],
+        by rw [v3.other _ (by decide), v2.gpr]; rfl, by rw [v3.gpr, v2.other _ (by decide)]; rfl⟩))
+    fun y ⟨⟨yk, ym, ye, yp⟩, yx⟩ => ⟨fun i hi => by rw [yx]; exact xa i hi,
+      ⟨fun r hr => by rw [yk.1 r hr, xg, wg], by rw [yk.2.1, xr, wr], by rw [yk.2.2, xw, ww]⟩,
+      by rw [ym, xm]; exact wo, fun j hj => by rw [ym, xm]; exact wf j hj, ye, by rw [yp, xg, wg]⟩
+
+/-- **The scan**: the entry of index `d` of comb `c`'s table, at `P + 1792 c` in `ebp`, into slots 8
+and 9, every entry read, `x` and then `y` from entry 15 down to 0. -/
+theorem selScan_ok {s : State} {base : Addr} {P : BitVec 32} (hs : Scr s base) (ht : StMem combWords P s)
+    {c d : Nat} (hc : c < 3) (hd : d < 16) (h5 : s.gpr .ecx = BitVec.ofNat 32 d)
+    (hp : s.gpr .ebp = P + BitVec.ofNat 32 (1792 * c)) :
+    WP isa scan s fun t => Keep base s t ∧
+      E t.mem base = selEnvT (Impl.Ed448.HComb53.table c d) (E s.mem base) := by
+  have h8 : slot 8 = 1088 := rfl
+  have h9 : slot 9 = 1216 := rfl
+  unfold scan
+  rw [WP.seq_iff]
+  refine WP.mono (scanInit_ok (c := c) (co := 0) hd h5) fun u ⟨ua, uk, um, uc, ue, up⟩ => ?_
+  rw [WP.seq_iff]
+  have hu : StMem combWords P u := ht.congr um uk.2.1 uk.2.2 (uk.1 _ (by decide))
+  refine WP.mono (scanLoop_ok (co := 0) hu hc (by decide) hd uc ue (by rw [up, hp]) ua)
+    fun v ⟨va, vk, vm, vp⟩ => ?_
+  rw [WP.seq_iff]
+  have kv : Keeps workRegs s v := (uk.mono (by decide)).trans (vk.mono (by decide))
+  refine WP.mono (scanMid_ok (c := c) (hs.of_keeps kv (by decide)) hd) fun y ⟨ya, yk, oy', yw, ye, yp⟩ => ?_
+  rw [WP.seq_iff]
+  have gy : ∀ r, r ≠ .edx → r ≠ .ebp → y.gpr r = v.gpr r := fun r h1 h2 => yk.1 r (by simp [h1, h2])
+  have oy : Outside base (slot 8) 56 s.mem y.mem := by rw [vm, um] at oy'; exact oy'
+  have ry : y.rd = s.rd := by rw [yk.2.1, kv.2.1]
+  have wy : y.wr = s.wr := by rw [yk.2.2, kv.2.2]
+  have spy : y.gpr .esp = s.gpr .esp := by rw [gy _ (by decide) (by decide), kv.1 _ (by decide)]
+  have hy : StMem combWords P y := ht.out hs spy ry wy oy (by omega_using [h8])
+  have cy : y.gpr .ecx = BitVec.ofNat 32 (d + 1) := by rw [gy _ (by decide) (by decide), vk.1 _ (by decide), uc]
+  have py : y.gpr .ebp = P + BitVec.ofNat 32 (1792 * c) + BitVec.ofNat 32 (56 * 15) := by
+    rw [yp, vp, sub56_add]
+  refine WP.mono (scanLoop_ok (co := 1) hy hc (by decide) hd cy ye py ya)
+    fun z ⟨za, zk, zm, _⟩ => ?_
+  have ky : Keeps workRegs s y := ⟨fun r hr => by
+      rw [gy r (fun h => hr (by rw [h]; decide)) (fun h => hr (by rw [h]; decide)), kv.1 r hr], ry, wy⟩
+  have kz : Keeps workRegs s z := ky.trans (zk.mono (by decide))
+  refine WP.mono (accStore_ok (hs.of_keeps kz (by decide)) (o := slot 9) (by omega_using [h9]))
+    fun t ⟨tf, tO, tg, _, tr, tw⟩ => ?_
+  refine selEnv_of (fun co hco j hj => ?_) ?_ ⟨fun r hr => by rw [tg, kz.1 r hr], by rw [tr, kz.2.1], by rw [tw, kz.2.2]⟩
+  · rcases (by omega_using [hco] : co = 0 ∨ co = 1) with rfl | rfl
+    · rw [show slot (8 + 0) = slot 8 from rfl, tO.word (by omega_using [h8, h9, hj]) (by omega_using [h8, hj]), zm,
+        yw j hj]
+      exact accT_word va hj
+    · rw [show slot (8 + 1) = slot 9 from rfl, tf j hj]
+      exact accT_word za hj
+  · rw [← zm] at oy
+    exact (oy.mono (by omega_using []) (by omega_using [h8])).trans (tO.mono (by omega_using [h8, h9]) (by omega_using [h8, h9]))
 
 /-! ## The digit -/
 
@@ -455,28 +826,26 @@ theorem combDigit_ok {s : State} {base : Addr} (hs : Scr s base) {k c j : Nat} (
   refine WP.mono (combDigitT_ok (k := k) (hs.of_upd v (by decide)) hc hj (by rw [v.gpr, v.other _ (by decide), hp])
     (by rw [v.mem]; exact hb)) fun t ⟨tc, tk, tm⟩ => ⟨tc, (v.rest (by decide)).trans (tk.mono (by simp)), by rw [tm, v.mem]⟩
 
-/-- **The selection**: comb `c`'s entry of the digit's index into slots 8 and 9. -/
+/-- **The selection**: the index from the bits at `[BP]`, the table at `[TP]`, and the scan of its
+entries, before the code `R`. -/
 theorem combSelect_ok {s : State} {base : Addr} {P : BitVec 32} (hs : Scr s base) (ht : TblAt base P s)
     {k c j : Nat} (hc : c < 3) (hj : j < 31)
     (hp : word s.mem base BP = s.gpr .edi + BitVec.ofNat 32 (BITS + j + 155 * c))
-    (htp : word s.mem base TP = P + BitVec.ofNat 32 (1792 * c)) (hb : CombBits base k s.mem) :
-    WP isa (.block select) s fun t => Keep base s t ∧
-      E t.mem base = selEnvT (Impl.Ed448.HComb53.table c (HComb.idx 5 31 k c j)) (E s.mem base) := by
-  have e : select = digit ++ (ld .ebp TP :: (.mov .eax (.imm 0) :: zeroSlot (slot 8) ++ zeroSlot (slot 9) ++
-      (List.range 16).flatMap selEntry)) := by
-    unfold select digit scan; simp only [List.append_assoc, List.cons_append, List.nil_append]
-  rw [e, WP.block_append_iff]
+    (htp : word s.mem base TP = P + BitVec.ofNat 32 (1792 * c)) (hb : CombBits base k s.mem)
+    {R : Prog isa} {Q : State → Prop}
+    (hR : ∀ t, Keep base s t →
+      E t.mem base = selEnvT (Impl.Ed448.HComb53.table c (HComb.idx 5 31 k c j)) (E s.mem base) → WP isa R t Q) :
+    WP isa (.seq (.block ([ld .ebp BP] ++ digitT ++ [ld .ebp TP])) (.seq scan R)) s Q := by
+  rw [WP.seq_iff, WP.block_append_iff]
   refine WP.mono (combDigit_ok hs hc hj hp hb) fun u ⟨uc, uk, um⟩ => ?_
   have hsu := hs.of_keeps uk (by decide)
-  refine load_ok hsu (by decide) fun v hv => ?_
+  refine load_ok hsu (by decide) fun v hv => WP.block_nil (WP.seq ?_)
   have kv : Keeps workRegs s v := (uk.mono (by decide)).trans (hv.rest (by decide))
   have mv : v.mem = s.mem := by rw [hv.mem, um]
   have pv : v.gpr .ebp = P + BitVec.ofNat 32 (1792 * c) := by rw [hv.gpr, um, htp]
-  have rv : RowAt base c v := fun m hm co hco => by
-    rw [pv]
-    exact (ht.cands hs hc hco hm).keep (o := 0) (n := 0) (by decide) (by rw [mv]; exact Outside.refl _ _ _ _) kv
-  refine WP.mono (selScan_ok (hs.of_keeps kv (by decide)) (idx_lt' k c j) (by rw [hv.other _ (by decide), uc]) rv)
-    fun t ⟨kt, et⟩ => ⟨Keep.trans ⟨kv, by rw [mv]; exact WsOut2.refl _ _ _ _ _ _⟩ kt, by rw [et, mv]⟩
+  have tv : StMem combWords P v := ht.toStMem.congr mv kv.2.1 kv.2.2 (kv.1 _ (by decide))
+  refine WP.mono (selScan_ok (hs.of_keeps kv (by decide)) tv hc (idx_lt' k c j) (by rw [hv.other _ (by decide), uc]) pv)
+    fun t ⟨kt, et⟩ => hR t (Keep.trans ⟨kv, by rw [mv]; exact WsOut2.refl _ _ _ _ _ _⟩ kt) (by rw [et, mv])
 where
   idx_lt' (k c j : Nat) : HComb.idx 5 31 k c j < 16 := VG.Proof.Ed448.HComb.idx_lt 5 31 k c j
 
@@ -560,9 +929,6 @@ theorem seq_blocks {a b : List Instr} {c : Prog isa} {s : State} {Q : State → 
   exact ⟨fun h => WP.seq (WP.block_append_iff.mpr (WP.mono (WP.seq_iff.mp h) fun _ ht => WP.seq_iff.mp ht)),
     fun h => WP.seq (WP.mono (WP.block_append_iff.mp (WP.seq_iff.mp h)) fun _ ht => WP.seq ht)⟩
 
-theorem sel_assoc : [ld .ebp BP] ++ digitT ++ [ld .ebp TP] ++ scan = select := by
-  simp only [select, List.append_assoc]
-
 
 theorem CombBits.keep {base : Addr} {k : Nat} {m m' : Mem} (h : CombBits base k m)
     (hm : WsOut2 base 64 2816 ACC 512 m m') : CombBits base k m' := fun t ht => by
@@ -582,9 +948,9 @@ theorem combAdd_ok {s : State} {base : Addr} {P : BitVec 32} (hs : Scr s base) (
       E t.mem base = digitEnv (Impl.Ed448.HComb53.table c (HComb.idx 5 31 k c j))
         (decide (top 5 31 k c j = 0)) (E s.mem base) := by
   unfold Impl.Ed448.X86.combAdd
-  refine seq_blocks.mpr (seq_blocks.mpr (seq_blocks.mpr ?_))
-  rw [sel_assoc, neg_impl, affFields_impl]
-  refine WP.seq (WP.mono (combSelect_ok hs ht hc3 hj hp htp hb) fun s1 ⟨k1, e1⟩ => ?_)
+  refine seq_blocks.mpr (seq_blocks.mpr ?_)
+  rw [neg_impl, affFields_impl]
+  refine combSelect_ok hs ht hc3 hj hp htp hb fun s1 k1 e1 => ?_
   have hs1 := k1.scr hs
   refine WP.seq (WP.mono (ops_ok hs1 (k1.ctx hc) [.sub 12 21 8]) fun s2 ⟨k2, e2⟩ => ?_)
   have k02 := k1.trans k2
@@ -625,9 +991,6 @@ theorem aluWord_ok {s : State} {base : Addr} (hs : Scr s base) {op : AluOp} (hop
   have m : t.mem = s.mem.writeW (off base b) (aluVal op (word s.mem base a) v) := by rw [ht.mem, v2.mem, v1.mem, g]
   refine ⟨by rw [m]; exact Mem.readW_writeW_self32 _ _ _, by rw [zt, z2, v1.gpr], ?_, by rw [m]; exact writeW_outside _ _ _ hb, m⟩
   exact (v1.rest (by decide)).trans ((v2.rest (by decide)).trans (ht.rest _))
-
-theorem sub_ofNat (x : BitVec 32) (a b : Nat) : x + BitVec.ofNat 32 (a + b) - BitVec.ofNat 32 b = x + BitVec.ofNat 32 a := by
-  rw [BitVec.ofNat_add, ← BitVec.add_assoc, BitVec.add_sub_cancel]
 
 theorem add_ofNat' (x : BitVec 32) (a b : Nat) : x + BitVec.ofNat 32 a + BitVec.ofNat 32 b = x + BitVec.ofNat 32 (a + b) := by
   rw [BitVec.add_assoc, add_ofNat]

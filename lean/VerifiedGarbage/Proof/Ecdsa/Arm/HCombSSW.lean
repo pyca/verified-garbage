@@ -328,7 +328,7 @@ theorem hGenUW_ok (hc : CfgOk c) (hn2 : 2 ≤ c.n) {K : TCombCfg} {st : Nat} {P 
       v.1 ≤ w.1 ∧ w.1 + w.2 ≤ v.1 + v.2)
     (hcoverF : ∀ w ∈ hfixW c, ∃ v ∈ W, v.1 ≤ w.1 ∧ w.1 + w.2 ≤ v.1 + v.2)
     (hNn : st * (K.w * K.J) ≤ 64 * (c.n + 1)) (hN1 : 1 ≤ st * (K.w * K.J))
-    (hlenN : 8 * c.C.len ≤ st * (K.w * K.J))
+    (hNC : c.C.n ≤ 2 ^ (st * (K.w * K.J)))
     (hsafe : ∀ k < c.C.n, TCombUI.SafeU c.C (k + c.hC0 (st * (K.w * K.J))) K.w K.J st)
     {s : State} {base T : Addr} (hs : Scr s base size) (hf : Far s base 8192) {g : Reg → BitVec 32}
     (F : Fixed c base g s.mem) (ht : TableMem s T (tableWords K c.C tbl))
@@ -341,8 +341,6 @@ theorem hGenUW_ok (hc : CfgOk c) (hn2 : 2 ≤ c.n) {K : TCombCfg} {st : Nat} {P 
   have h7 := hc.n10
   have hnw := hs.nowrap
   have hpw : 2 ^ (st * (K.w * K.J)) ≤ 2 ^ (64 * (c.n + 1)) := Nat.pow_le_pow_right (by decide) hNn
-  have hNC : c.C.n ≤ 2 ^ (st * (K.w * K.J)) :=
-    Nat.le_of_lt (Nat.lt_of_lt_of_le hc.n_enc (Nat.pow_le_pow_right (by decide) hlenN))
   have hn0 : 0 < c.C.n := hS.n0
   have hkn : k % c.C.n < c.C.n := Nat.mod_lt _ hn0
   have hB : k % c.C.n + c.hC0 (st * (K.w * K.J)) < 2 ^ (st * (K.w * K.J)) := by

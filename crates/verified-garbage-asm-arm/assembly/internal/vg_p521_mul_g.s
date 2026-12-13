@@ -77,7 +77,7 @@ vg_p521_mul_g:
 	movw r4, #0
 	movt r4, #0
 	str r4, [r12, #1348]
-	movw r4, #32512
+	movw r4, #256
 	movt r4, #0
 	str r4, [r12, #1352]
 	movw r4, #0
@@ -330,13 +330,13 @@ vg_p521_mul_g:
 	movw r4, #0
 	movt r4, #0
 	str r4, [r12, #2220]
-	mov r11, #4194304
-	add r11, r11, #44
+	mov r11, #8388608
+	add r11, r11, #29
 21:
 22:
 	sub r11, r11, #1
 	and r6, r11, #255
-	mov r4, #12
+	mov r4, #18
 	and r10, r11, #255
 	mul r4, r4, r10
 	add r4, r12, r4
@@ -344,21 +344,21 @@ vg_p521_mul_g:
 	add r4, r4, #4096
 	mov r9, #0
 	add r9, r9, r9
-	ldrb r5, [r4, #1736]
+	ldrb r5, [r4, #1740]
+	add r9, r9, r5
+	add r9, r9, r9
+	ldrb r5, [r4, #1737]
 	add r9, r9, r5
 	add r9, r9, r9
 	ldrb r5, [r4, #1734]
 	add r9, r9, r5
 	add r9, r9, r9
-	ldrb r5, [r4, #1732]
-	add r9, r9, r5
-	add r9, r9, r9
-	ldrb r5, [r4, #1730]
+	ldrb r5, [r4, #1731]
 	add r9, r9, r5
 	add r9, r9, r9
 	ldrb r5, [r4, #1728]
 	add r9, r9, r5
-	ldrb r10, [r4, #1738]
+	ldrb r10, [r4, #1743]
 	sub r10, r10, #1
 	lsr r10, r10, #27
 	eor r9, r9, r10
@@ -988,13 +988,13 @@ vg_p521_mul_g:
 	movw r3, #1576
 	bl {vg_p521_sub_mod_p}
 	mov lr, r10
-	mov r4, #12
+	mov r4, #18
 	and r10, r11, #255
 	mul r4, r4, r10
 	add r4, r12, r4
 	add r4, r4, r11, lsr #22
 	add r4, r4, #4096
-	ldrb r4, [r4, #1738]
+	ldrb r4, [r4, #1743]
 	sub r10, r4, #1
 	ldr r4, [r12, #1576]
 	ldr r5, [r12, #1288]
@@ -1104,8 +1104,8 @@ vg_p521_mul_g:
 	and r5, r5, r10
 	eor r4, r4, r5
 	str r4, [r12, #1644]
-	mov r4, #4194304
-	add r4, r4, #43
+	mov r4, #8388608
+	add r4, r4, #28
 	cmp r11, r4
 	beq 24f
 	mov r10, lr
@@ -1506,7 +1506,7 @@ vg_p521_mul_g:
 	bl {vg_p521_sub_mod_p}
 	mov lr, r10
 	sub r11, r11, #4194304
-	add r11, r11, #44
+	add r11, r11, #29
 	cmp r11, #0
 26:
 	bne 21b

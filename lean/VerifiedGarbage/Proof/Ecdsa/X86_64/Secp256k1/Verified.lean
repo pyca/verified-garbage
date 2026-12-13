@@ -166,9 +166,9 @@ theorem secp256k1_gMul (hL : Law Spec.Secp256k1.curve) (hI : InvSounds) :
     GMul secp256k1 secp256k1.callsMul (gMulW secp256k1) (gMulWW secp256k1) :=
   gMulW_gMul (secp256k1_ok hI) rfl hL secp256k1_a0 (by decide)
 
-/-- `InlineOkN`, calls nested two deep (`vg_secp256k1_mul` calls
+/-- `InlineOkN`, calls nested three deep (`vg_secp256k1_mul` calls `vg_secp256k1_add0`, which calls
 `vg_secp256k1_mul_p`), checked once for every theorem that needs it. -/
-theorem sign_inlineOk : signSecp256k1.InlineOkN 2 = true := by lit_decide
+theorem sign_inlineOk : signSecp256k1.InlineOkN 3 = true := by lit_decide
 
 /-- The signature inlined at every depth is the code the proofs run. -/
 theorem sign_inlineAll : signSecp256k1.inlineAll = signP secp256k1 (gMulW secp256k1) := by kernel_rfl
@@ -224,15 +224,15 @@ theorem sign_ct : ConstantTime isa signX86_64.pre signX86_64.pub signSecp256k1 :
 
 /-- The output is apart from the calls' return addresses. -/
 theorem post_patch (s b : State) (hv : Mem) (u : Nat → BitVec 64) (hs : signX86_64.pre s)
-    (hc : Clear (holeN (s.gpr .rsp) 2) s) (hp : signX86_64.post s b) :
-    signX86_64.post s (b.patch (holeN (s.gpr .rsp) 2) hv u) := by
+    (hc : Clear (holeN (s.gpr .rsp) 3) s) (hp : signX86_64.post s b) :
+    signX86_64.post s (b.patch (holeN (s.gpr .rsp) 3) hv u) := by
   have hb := Clear.wr_bytes hc (p := s.gpr .rdi) (n := 64) (by rw [hs.2.1]; simp) (by decide)
   simpa only [signX86_64, State.patch_gpr, bytesAt_patch hb] using hp
 
 /-- The function with its calls, for a caller (RFC 6979's) that keeps its
-buffers off the 16 bytes below `rsp`. -/
+buffers off the 24 bytes below `rsp`. -/
 theorem sign_call_x86 (hL : Law Spec.Secp256k1.curve) (hI : InvSounds) (s : State) (hs : signX86_64.pre s)
-    (hc : Clear (holeN (s.gpr .rsp) 2) s) :
+    (hc : Clear (holeN (s.gpr .rsp) 3) s) :
     ∃ t s', Exec isa signSecp256k1 s t s' ∧ abiPreserved s s' ∧ signX86_64.post s s' :=
   ok_of_inlineAll (k := signX86_64) sign_inlineOk (by decide) (sign_x86 hL hI)
     (fun s b hv u hs hc hp => post_patch s b hv u hs hc hp) s ⟨hs, hc⟩

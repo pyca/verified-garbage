@@ -33,8 +33,9 @@ others zero (`combVal`). Column `j`, from 30 down to 0 (`combRounds`), adds comb
 `c`'s signed entry for `c = 2, 1, 0` (`combColumn`, `combStep`): the index of its entry
 is its four low teeth's bits, each compared with the top tooth's (`digit`; the
 teeth are 31 bytes apart, from `BITS + j + 155 c`); the entry is selected into
-slots 8 and 9 from comb `c`'s 16 (`select` reads every entry of the table, and
-ORs in its words under the mask of its index being the digit's; the static
+slots 8 and 9 from comb `c`'s 16 (`scan`, two loops from entry 15 down to 0, for
+`x` and then `y`, read every entry of the table, and OR its words under the mask
+of its index being the digit's into SSE2 accumulators; the static
 `combSym`, 3 tables of 1792 bytes, `Impl/Ed448/HComb53.lean`); its `x` is negated
 if the top tooth's bit is 0 (`negate`); and the affine point is added (`addAff`:
 RFC 8032 §5.2.4's addition). Every column but the last is followed by a
@@ -135,13 +136,11 @@ def baseEntry : Prog isa := .seq (.block (save 12)) (.seq (initSlots combVal) (.
 
 /-! ## Pieces of a selection -/
 
-/-- `ebx = -(ecx = i)`: the mask of entry `i`, for the index `ecx < 16`. -/
-def selMask (i : Nat) : List Instr :=
-  [.mov .eax (.reg .ecx), .alu .xor .eax (.imm (BitVec.ofNat 32 i)), .alu .sub .eax (.imm 1),
+/-- `ebx = -(ecx = edx)`: the mask of the entry `edx` counts, for `ecx` and `edx` the index and the
+entry, each plus one. -/
+def selMask : List Instr :=
+  [.mov .eax (.reg .ecx), .alu .xor .eax (.reg .edx), .alu .sub .eax (.imm 1),
     .shift .shr .eax 31, .mov .ebx (.imm 0), .alu .sub .ebx (.reg .eax)]
-
-/-- The slot at `o` zeroed (`eax` is zero). -/
-def zeroSlot (o : Nat) : List Instr := (List.range 14).flatMap fun j => [st .eax (o + 4 * j)]
 
 /-- `T` (slots 3–5) into `R` (slots 0–2). -/
 def takeOps : List Op := [.copy (slot 0) (slot 3), .copy (slot 1) (slot 4), .copy (slot 2) (slot 5)]
@@ -184,13 +183,6 @@ def combConsts : List (String × List (BitVec 64)) := [(combSym, combWords)]
 def tblSetup : Prog isa :=
   .seq (.frame (.symPush .eax combSym) (.block []) (.pop .ecx 1)) (.block [st .eax TPTR])
 
-/-- Word `j` at `ebp + c`, under the mask `ebx`, ORed into word `j` of the slot at `o`. -/
-def selWordT (o c j : Nat) : List Instr :=
-  [.mov .eax (.mem (at_ .ebp (c + 4 * j))), .alu .and .eax (.reg .ebx),
-    .alu .or .eax (.mem (sc (o + 4 * j))), st .eax (o + 4 * j)]
-
-def selCoordT (o c : Nat) : List Instr := (List.range 14).flatMap (selWordT o c)
-
 /-- The index of the entry, from the bits at `ebp` (comb `c`'s teeth, 31 bytes apart), into `ecx`:
 bit `m` of it is 1 exactly when tooth `m < 4`'s bit is the top tooth's, whose bit is in `ebx`. -/
 def digitT : List Instr :=
@@ -202,16 +194,48 @@ def digitT : List Instr :=
 /-- The index from the bits at `[BP]`. -/
 def digit : List Instr := ld .ebp BP :: digitT
 
-/-- Entry `m` of the table at `ebp` ORed into slots 8 (`x`) and 9 (`y`) if it is the index's. -/
-def selEntry (m : Nat) : List Instr :=
-  selMask m ++ selCoordT (slot 8) (56 * m) ++ selCoordT (slot 9) (896 + 56 * m)
+/-- The accumulator of chunk `i` of a coordinate (words `4 i … 4 i + 3`): `xmm0`–`xmm3`. -/
+def accX : Nat → XReg
+  | 0 => .xmm0
+  | 1 => .xmm1
+  | 2 => .xmm2
+  | _ => .xmm3
 
-/-- The entry of index `ecx` of the table at `ebp` into slots 8 and 9, every entry read. -/
-def scan : List Instr :=
-  .mov .eax (.imm 0) :: zeroSlot (slot 8) ++ zeroSlot (slot 9) ++ (List.range 16).flatMap selEntry
+/-- The accumulators zeroed. -/
+def accZero : List Instr := (List.range 4).map fun i => .xop (.bin .pxor (accX i) (accX i))
 
-/-- The entry of the index (`digit`) of the table at `[TP]` into slots 8 and 9. -/
-def select : List Instr := [ld .ebp BP] ++ (digitT ++ ([ld .ebp TP] ++ scan))
+/-- Chunk `i` of the coordinate at `ebp + c`, under the mask in `xmm7`, ORed into its accumulator:
+16 bytes, or the last 8 (`i = 3`). -/
+def selChunk (c i : Nat) : List Instr :=
+  [if i < 3 then .movdquLoad .xmm4 (at_ .ebp (c + 16 * i)) else .movqLoad .xmm4 (at_ .ebp (c + 48)),
+    .xop (.bin .pand .xmm4 .xmm7), .xop (.bin .por (accX i) .xmm4)]
+
+/-- The index plus one in `ecx`, 16 in `edx` and the last entry's address in `ebp`, the accumulators
+zeroed. -/
+def scanInit : List Instr :=
+  accZero ++ [.alu .add .ecx (.imm 1), .mov .edx (.imm 16), .alu .add .ebp (.imm (15 * 56))]
+
+/-- Coordinate `c` (0 for `x`, 896 for `y`) of entry `edx - 1`, at `ebp`, ORed into the accumulators
+if it is the index's entry (the mask in `xmm7`); `ebp` and `edx` moved to the entry before it. ZF
+is set after entry 0. -/
+def scanStep (c : Nat) : List Instr :=
+  selMask ++ [.xop (.movd .xmm7 .ebx), .xop (.pshufd .xmm7 .xmm7 0)] ++ (List.range 4).flatMap (selChunk c) ++
+    [.alu .sub .ebp (.imm 56), .alu .sub .edx (.imm 1)]
+
+/-- The accumulators into the slot at `o`. -/
+def accStore (o : Nat) : List Instr :=
+  [.movdquStore (sc o) .xmm0, .movdquStore (sc (o + 16)) .xmm1, .movdquStore (sc (o + 32)) .xmm2,
+    .movqStore (sc (o + 48)) .xmm3]
+
+/-- `x` into slot 8, the accumulators zeroed, and `edx` and `ebp` back at entry 15. -/
+def scanMid : List Instr :=
+  accStore (slot 8) ++ accZero ++ [.mov .edx (.imm 16), .alu .add .ebp (.imm (16 * 56))]
+
+/-- The entry of index `ecx` of the table at `ebp` into slots 8 and 9, every entry read, from entry
+15 down to 0: its `x` in a loop over the entries, then its `y`, each in SSE2 accumulators. -/
+def scan : Prog isa :=
+  .seq (.block scanInit) <| .seq (.loop (.block (scanStep 0)) .ne) <| .seq (.block scanMid) <|
+    .seq (.loop (.block (scanStep 896)) .ne) (.block (accStore (slot 9)))
 
 /-- The entry's `x` negated if the top tooth's bit (at `ebp + 124`) is 0 (`ebx` = the bit less 1), by
 swapping slots 8 and 12, which holds `-x` (slot 21 is zero). -/
@@ -234,7 +258,7 @@ def addAff (x y z : Nat) : List Op := [
 /-- The signed entry of the comb at `[BP]` and `[TP]` added to the accumulator (slots 0–2): `select`,
 the negation and the addition, the pointers' loads blocks of their own. -/
 def combAdd : Prog isa :=
-  .seq (.block [ld .ebp BP]) <| .seq (.block digitT) <| .seq (.block [ld .ebp TP]) <| .seq (.block scan) <|
+  .seq (.block [ld .ebp BP]) <| .seq (.block digitT) <| .seq (.block [ld .ebp TP]) <| .seq scan <|
   .seq (ops [.sub (slot 12) (slot 21) (slot 8)]) <| .seq (.block [ld .ebp BP]) <| .seq (.block negateT) <|
     ops (addAff 0 1 2)
 

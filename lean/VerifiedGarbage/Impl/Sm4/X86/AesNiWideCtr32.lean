@@ -12,8 +12,9 @@ namespace VG.Impl.Sm4.X86.AesNiWide
 open VG.X86
 
 /-- `vg_sm4_ctr32`: CTR (`AesNiWide.ctr`) with GCM's `inc₃₂` on the counter
-block's last 32 bits, with its scratch buffer as the fifth argument. -/
-def ctr32 : Prog isa := (core .encrypt).seqLevels Modes.Mode.ctr32Wide levels Modes.Mode.ctr32Early
+block's last 32 bits, with its scratch buffer as the fifth argument, over
+the core with the block function inlined. -/
+def ctr32 : Prog isa := (coreInline .encrypt).seqLevels Modes.Mode.ctr32Wide levels Modes.Mode.ctr32Early
 
 /-- `ctr32` with its working space on the stack: the internal function
 `vg_sm4_ctr32_aesni`, which SM4-GCM's functions call. Its frame is larger

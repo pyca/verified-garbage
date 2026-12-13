@@ -310,7 +310,8 @@ theorem Permutation.absorbMain_depth (v : Permutation) :
 
 theorem Permutation.absorb_depth (v : Permutation) :
     (Impl.Sha3.AArch64.Stream.absorbWith v.callee).aarch64Depth ≤ 3 := by
-  simp only [Impl.Sha3.AArch64.Stream.absorbWith, Code.aarch64Depth, Instr.frameUnits]
+  simp only [Impl.Sha3.AArch64.Stream.absorbWith, Impl.StackScratch.AArch64.saving, Code.aarch64Depth, Instr.frameUnits,
+    Nat.zero_max, Nat.max_zero]
   exact Nat.add_le_add_right v.absorbMain_depth 1
 
 theorem Permutation.padMain_depth (v : Permutation) :
@@ -320,7 +321,8 @@ theorem Permutation.padMain_depth (v : Permutation) :
 
 theorem Permutation.pad_depth (v : Permutation) :
     (Impl.Sha3.AArch64.Stream.padWith v.callee).aarch64Depth ≤ 3 := by
-  simp only [Impl.Sha3.AArch64.Stream.padWith, Code.aarch64Depth, Instr.frameUnits]
+  simp only [Impl.Sha3.AArch64.Stream.padWith, Impl.StackScratch.AArch64.saving, Code.aarch64Depth, Instr.frameUnits,
+    Nat.zero_max, Nat.max_zero]
   exact Nat.add_le_add_right v.padMain_depth 1
 
 theorem Permutation.squeezeMain_depth (v : Permutation) :
@@ -331,7 +333,8 @@ theorem Permutation.squeezeMain_depth (v : Permutation) :
 
 theorem Permutation.squeeze_depth (v : Permutation) :
     (Impl.Sha3.AArch64.Stream.squeezeWith v.callee).aarch64Depth ≤ 3 := by
-  simp only [Impl.Sha3.AArch64.Stream.squeezeWith, Code.aarch64Depth, Instr.frameUnits]
+  simp only [Impl.Sha3.AArch64.Stream.squeezeWith, Impl.StackScratch.AArch64.saving, Code.aarch64Depth, Instr.frameUnits,
+    Nat.zero_max, Nat.max_zero]
   exact Nat.add_le_add_right v.squeezeMain_depth 1
 
 theorem Permutation.tryBlocks_noDit (v : Permutation) :
@@ -343,20 +346,20 @@ theorem Permutation.tryBlocks_noDit (v : Permutation) :
 
 theorem Permutation.absorb_noDit (v : Permutation) :
     (Impl.Sha3.AArch64.Stream.absorbWith v.callee).all (fun i => !i.touchesDit) = true := by
-  simp only [Impl.Sha3.AArch64.Stream.absorbWith, Impl.Sha3.AArch64.Stream.absorbMainWith,
+  simp only [Impl.Sha3.AArch64.Stream.absorbWith, Impl.StackScratch.AArch64.saving, Impl.Sha3.AArch64.Stream.absorbMainWith,
     Impl.Sha3.AArch64.Stream.absorbBodyWith, Impl.Sha3.AArch64.Stream.permuteAtWith, Code.all, v.noDit,
     v.tryBlocks_noDit, Bool.and_true]
   decide
 
 theorem Permutation.pad_noDit (v : Permutation) :
     (Impl.Sha3.AArch64.Stream.padWith v.callee).all (fun i => !i.touchesDit) = true := by
-  simp only [Impl.Sha3.AArch64.Stream.padWith, Impl.Sha3.AArch64.Stream.padMainWith, Code.all, v.noDit,
+  simp only [Impl.Sha3.AArch64.Stream.padWith, Impl.StackScratch.AArch64.saving, Impl.Sha3.AArch64.Stream.padMainWith, Code.all, v.noDit,
     Bool.and_true]
   decide
 
 theorem Permutation.squeeze_noDit (v : Permutation) :
     (Impl.Sha3.AArch64.Stream.squeezeWith v.callee).all (fun i => !i.touchesDit) = true := by
-  simp only [Impl.Sha3.AArch64.Stream.squeezeWith, Impl.Sha3.AArch64.Stream.squeezeMainWith,
+  simp only [Impl.Sha3.AArch64.Stream.squeezeWith, Impl.StackScratch.AArch64.saving, Impl.Sha3.AArch64.Stream.squeezeMainWith,
     Impl.Sha3.AArch64.Stream.squeezeBodyWith, Impl.Sha3.AArch64.Stream.permuteAtWith, Code.all, v.noDit,
     Bool.and_true]
   decide

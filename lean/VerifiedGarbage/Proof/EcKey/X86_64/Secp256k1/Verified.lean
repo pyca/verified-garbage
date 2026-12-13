@@ -165,9 +165,9 @@ def publicKeySecp256k1Erased : Prog isa := Code.erase publicKeySecp256k1
 
 materialize_shared publicKeySecp256k1Erased
 
-/-- `InlineOkN`, calls nested two deep (`vg_secp256k1_mul` calls
+/-- `InlineOkN`, calls nested three deep (`vg_secp256k1_mul` calls `vg_secp256k1_add0`, which calls
 `vg_secp256k1_mul_p`). -/
-theorem pk_inlineOk : publicKeySecp256k1.InlineOkN 2 = true := by lit_decide
+theorem pk_inlineOk : publicKeySecp256k1.InlineOkN 3 = true := by lit_decide
 
 /-- The public key inlined at every depth is the code the proofs run. -/
 theorem pk_inlineAll : publicKeySecp256k1.inlineAll = publicKeyP secp256k1 (gMulW secp256k1) := by kernel_rfl
@@ -213,26 +213,26 @@ theorem pk_ct : ConstantTime isa pkX86_64.pre pkX86_64.pub publicKeySecp256k1 :=
   · exact h3
   · exact h0
 
-/-- The contract with 16 bytes of stack, for the calls' return addresses. -/
-theorem implies16 : pkX86_64.Implies (Spec.EcKey.Secp256k1.inst.publicKeyContract X86_64.abi 16) :=
-  implies.stack16_abi (by
+/-- The contract with 24 bytes of stack, for the calls' return addresses. -/
+theorem implies24 : pkX86_64.Implies (Spec.EcKey.Secp256k1.inst.publicKeyContract X86_64.abi 24) :=
+  implies.stackS_abi (by
     sig_implies_sat [Spec.EcKey.Secp256k1.inst, Spec.EcKey.Instance.publicKeyContract,
       Spec.EcKey.Instance.publicKeySig, Spec.Secp256k1.curve, Spec.EcKey.scratchWords, X86_64.abi,
       X86_64.argRegs, satState] [satState] using satState)
 
 /-- The output is apart from the calls' return addresses. -/
 theorem pk_patch (s b : State) (hv : Mem) (u : Nat → BitVec 64)
-    (hs : (Spec.EcKey.Secp256k1.inst.publicKeyContract X86_64.abi 16).pre s)
-    (hp : pkX86_64.post s b) : pkX86_64.post s (b.patch (holeN (s.gpr .rsp) 2) hv u) := by
-  obtain ⟨-, hwr, -⟩ := implies16.pre s hs
-  have hb := Clear.wr_bytes (Sig.clearN_of_pre (d := 1) hs) (p := s.gpr .rdi) (n := 65)
+    (hs : (Spec.EcKey.Secp256k1.inst.publicKeyContract X86_64.abi 24).pre s)
+    (hp : pkX86_64.post s b) : pkX86_64.post s (b.patch (holeN (s.gpr .rsp) 3) hv u) := by
+  obtain ⟨-, hwr, -⟩ := implies24.pre s hs
+  have hb := Clear.wr_bytes (Sig.clearN_of_pre (d := 2) hs) (p := s.gpr .rdi) (n := 65)
     (by rw [hwr]; simp) (by decide)
   simpa only [pkX86_64, State.patch_gpr, EcKey.bytesAt_patch hb] using hp
 
 theorem pk_verified (hL : Weierstrass.Law Spec.Secp256k1.curve) (hI : Weierstrass.X86_64.InvSounds) :
-    Verified X86_64.target publicKeySecp256k1 (Spec.EcKey.Secp256k1.inst.publicKeyContract X86_64.abi 16) :=
-  Verified.of_inlineAll_ct pk_inlineOk (by decide) (pk_x86 hL hI) pk_ct implies16
-    (fun _ h => Sig.clearN_of_pre (d := 1) h) pk_patch
+    Verified X86_64.target publicKeySecp256k1 (Spec.EcKey.Secp256k1.inst.publicKeyContract X86_64.abi 24) :=
+  Verified.of_inlineAll_ct pk_inlineOk (by decide) (pk_x86 hL hI) pk_ct implies24
+    (fun _ h => Sig.clearN_of_pre (d := 2) h) pk_patch
 
 /-! ## Without secret residue -/
 
@@ -245,10 +245,10 @@ theorem publicKey_codeSp : (publicKeySecp256k1).all (fun i => !VG.X86_64.isa.wri
 constant time and returns without secret residue. -/
 theorem publicKey_scrubbed (hL : Weierstrass.Law Spec.Secp256k1.curve) (hI : Weierstrass.X86_64.InvSounds) :
     VerifiedScrubbed X86_64.target Impl.EcKey.X86_64.Fn.publicKeySecp256k1
-      (Spec.EcKey.Secp256k1.publicKeyApi.contract X86_64.abi 16) 32 :=
+      (Spec.EcKey.Secp256k1.publicKeyApi.contract X86_64.abi 24) 32 :=
   X86_64.Scrub.verifiedScrubbedAll (api := Spec.EcKey.Secp256k1.publicKeyApi)
     { code := publicKeySecp256k1
-      stack := 16
+      stack := 24
       verified := pk_verified hL hI
       spSafe := publicKey_codeSp } .sse (EcKey.X86_64.Scrub.publicKeyOut _ _)
 

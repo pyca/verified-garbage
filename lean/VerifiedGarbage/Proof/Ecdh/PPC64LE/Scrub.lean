@@ -72,6 +72,7 @@ import VerifiedGarbage.Proof.Ecdsa.PPC64LE.P384.Window
 import VerifiedGarbage.Proof.Ecdsa.PPC64LE.Secp256k1
 import VerifiedGarbage.Proof.Ecdsa.PPC64LE.Secp256k1.Window
 import VerifiedGarbage.Proof.Ecdsa.PPC64LE.Setup
+import VerifiedGarbage.Proof.Ecdsa.PPC64LE.WindowP
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.Lit
 meta import VerifiedGarbage.Impl.Ecdh.P192.PPC64LE
@@ -155,7 +156,7 @@ end
 /-!
 # ECDH over P-192 on PPC64LE: `Verified`
 
-`ecdh_ppc`: from `exchange_ok`, for P-192's configuration; `ecdh_ct`: the
+`ecdh_ppc`: from `exchangeWith_ok` with the shared windows (`WinP`), for P-192's configuration; `ecdh_ct`: the
 time depends only on `out`, `d`, `peer` and `scratch` (`taint_decide` on the
 code's literal).
 -/
@@ -191,7 +192,8 @@ theorem post_of {s s' : State} (h : EPost p192 s s') : ecdhPPC.post s s' := by
 theorem ecdh_ppc (hL : Weierstrass.Law Spec.P192.curve) (s : State) (hs : ecdhPC.pre s) :
     ∃ t s', Exec isa exchangeP192 s t s' ∧ abiPreserved s s' ∧ ecdhPC.post s s' := by
   obtain ⟨hp, hk⟩ := hs
-  obtain ⟨t, s', he, K, hpost⟩ := exchange_ok p192_ok (by decide) hL (pre_of hp hk)
+  obtain ⟨t, s', he, K, hpost⟩ := exchangeWith_ok p192_ok hL (pre_of hp hk)
+    (VG.Proof.Ecdsa.PPC64LE.WinP.mulPowOk hL _)
   exact ⟨t, s', he, ⟨K.saved, K.sp, K.lr⟩, post_of hpost⟩
 
 theorem ecdh_ct : ConstantTime isa ecdhPC.pre ecdhPC.pub exchangeP192 :=

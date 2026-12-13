@@ -6,6 +6,7 @@ public import VerifiedGarbage.Proof.Framework.AArch64.Call
 import VerifiedGarbage.Proof.Framework.Offset
 public import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.AArch64.Reduce
+import VerifiedGarbage.Proof.Framework.Block
 
 /-!
 # A scratch buffer on the stack (AArch64)
@@ -467,6 +468,63 @@ theorem Verified.stackScratch {c : Prog isa}
     obtain ⟨u₂, r₂, f₂, -, x₂, -⟩ := hrun s₂ h₂
     rw [(Exec.det e₁ x₁).1, (Exec.det e₂ x₂).1]
     exact hct _ _ _ _ _ _ (narrow_pre hk hb h₁) (narrow_pre hk hb h₂) (narrow_pub hk hp) f₁ f₂
+
+
+/-! ## Saving a register in a frame of 16 bytes -/
+
+/-- `saving r main`, as `WP.frameReg` for `.frame (.push r) main (.pop r)`:
+`main` runs from `s₀` with the stack pointer moved down by 16 and `r` stored
+there, in the permissions of `s₀`, and the reload and `free` restore `r` and
+the stack pointer. -/
+theorem WP.saving {r : Reg} {main : Prog isa} {s₀ : State} {Q : State → Prop}
+    (hsp : 16 ≤ s₀.sp.toNat) (hd : ∀ R ∈ s₀.wr, Region.Disjoint ⟨s₀.sp - 16, 16⟩ R)
+    (hmain : WP isa main { s₀ with sp := s₀.sp - 16, mem := s₀.mem.write (s₀.sp - 16) 8 (s₀.gpr r) }
+      fun s₂ => ∀ m u, Frame [⟨s₀.sp - 16, 16⟩] s₂.mem m →
+        Q { s₂.write .x r (s₀.gpr r) with sp := s₀.sp, mem := m, unknowns := u })
+    (hn : 16 * main.aarch64Depth + 16 < 2 ^ 64 := by decide +kernel) :
+    WP isa (saving r main) s₀ Q := by
+  unfold VG.Impl.StackScratch.AArch64.saving
+  refine WP.alloc (by decide) hsp ?_
+  have hslot : InRegions (allocated 16 s₀).wr ((allocated 16 s₀).sp + BitVec.ofNat 64 0) 8 :=
+    ⟨_, List.mem_cons_self .., by simp [allocated, Region.Contains]⟩
+  have hst : exec (.strSp r 0) (allocated 16 s₀) =
+      some { allocated 16 s₀ with mem := s₀.mem.write (s₀.sp - 16) 8 (s₀.gpr r) } := by
+    simp only [reduceExec, State.store, hslot, State.read, BitVec.setWidth_eq]
+    simp [allocated]
+  rw [WP.seq_iff]
+  refine WP.block_cons_iff.mpr ⟨_, hst, WP.block_nil_iff.mpr ?_⟩
+  rw [WP.seq_iff]
+  refine WP.narrowF (rd := s₀.rd) (wr := s₀.wr) hmain ?_ ?_ ?_ (by omega_using [hn])
+  · intro a n hi
+    exact InRegions_append_cons.mpr (.inr hi)
+  · intro a n hi
+    exact InRegions_append_cons (xs := []).mpr (.inr hi)
+  · intro s' hrd hwr hsp' hf hq
+    have hsp'' : s'.sp = s₀.sp - 16 := hsp'
+    have hread : s'.mem.read s'.sp 8 = s₀.gpr r := by
+      rw [hsp'', hf.read (r := ⟨s₀.sp - 16, 16⟩) (by simp [Region.Contains]) (fun R hR => ?_) (by decide)]
+      · exact read_write_self _ _ _
+      · rcases List.mem_append.mp hR with hR | hR
+        · exact hd R hR
+        · simp only [List.mem_singleton] at hR; subst hR
+          exact frame_not_below s₀.sp hn
+    have hin : InRegions (s'.rd ++ s'.wr) s'.sp 8 := by
+      rw [hsp'']
+      refine ⟨⟨s₀.sp - BitVec.ofNat 64 16, 16⟩, ?_, by simp [Region.Contains]⟩
+      rw [hwr]
+      exact List.mem_append_right _ (List.mem_cons_self ..)
+    have hld : exec (.ldrSp r 0) s' = some (s'.write .x r (s₀.gpr r)) := by
+      simp only [reduceExec, State.load, BitVec.add_zero, hin, BitVec.setWidth_eq, hread]
+      simp
+    refine WP.block_cons_iff.mpr ⟨_, hld, WP.block_nil_iff.mpr fun m u f => ?_⟩
+    have e : { freed 16 (s'.write .x r (s₀.gpr r)) with mem := m, unknowns := u } =
+        { (s'.withRegions s₀.rd s₀.wr).write .x r (s₀.gpr r) with sp := s₀.sp, mem := m, unknowns := u } := by
+      cases s'
+      simp only [allocated] at hrd hwr hsp''
+      subst hrd hwr hsp''
+      simp [freed, State.write, State.withRegions, BitVec.sub_add_cancel]
+    rw [e]
+    exact hq m u f
 
 end
 

@@ -168,9 +168,9 @@ theorem post_of {s s' : State} (h : EPost secp256k1 s s') : ecdhX86_64.post s s'
       (Spec.Ecdsa.bytesAt s.mem (s.gpr .rdx) (1 + 2 * secp256k1.C.len)) = ex s.mem (s.gpr .rsi) (s.gpr .rdx) from rfl, hq]
   rcases q with _ | z <;> exact id
 
-/-- `InlineOkN`, calls nested two deep (`vg_secp256k1_mul` calls
+/-- `InlineOkN`, calls nested three deep (`vg_secp256k1_mul` calls `vg_secp256k1_add0`, which calls
 `vg_secp256k1_mul_p`). -/
-theorem ecdh_inlineOk : exchangeSecp256k1.InlineOkN 2 = true := by lit_decide
+theorem ecdh_inlineOk : exchangeSecp256k1.InlineOkN 3 = true := by lit_decide
 
 /-- The exchange inlined at every depth is the code the proofs run. -/
 theorem ecdh_inlineAll : exchangeSecp256k1.inlineAll =
@@ -222,26 +222,26 @@ theorem ecdh_ct : ConstantTime isa ecdhX86_64.pre ecdhX86_64.pub exchangeSecp256
   · exact h4
   · exact h0
 
-/-- The contract with 16 bytes of stack, for the calls' return addresses. -/
-theorem implies16 : ecdhX86_64.Implies (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.Secp256k1.inst X86_64.abi 16) :=
-  implies.stack16_abi (by
+/-- The contract with 24 bytes of stack, for the calls' return addresses. -/
+theorem implies24 : ecdhX86_64.Implies (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.Secp256k1.inst X86_64.abi 24) :=
+  implies.stackS_abi (by
     sig_implies_sat [Spec.EcKey.Secp256k1.inst, Spec.Ecdh.Instance.exchangeContract,
       Spec.Ecdh.Instance.exchangeSig, Spec.Secp256k1.curve, Spec.EcKey.scratchWords, X86_64.abi,
       X86_64.argRegs, satState] [satState] using satState)
 
 /-- The output is apart from the calls' return addresses. -/
 theorem ecdh_patch (s b : State) (hv : Mem) (u : Nat → BitVec 64)
-    (hs : (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.Secp256k1.inst X86_64.abi 16).pre s)
-    (hp : ecdhX86_64.post s b) : ecdhX86_64.post s (b.patch (holeN (s.gpr .rsp) 2) hv u) := by
-  obtain ⟨-, hwr, -⟩ := implies16.pre s hs
-  have hb := Clear.wr_bytes (Sig.clearN_of_pre (d := 1) hs) (p := s.gpr .rdi) (n := 32)
+    (hs : (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.Secp256k1.inst X86_64.abi 24).pre s)
+    (hp : ecdhX86_64.post s b) : ecdhX86_64.post s (b.patch (holeN (s.gpr .rsp) 3) hv u) := by
+  obtain ⟨-, hwr, -⟩ := implies24.pre s hs
+  have hb := Clear.wr_bytes (Sig.clearN_of_pre (d := 2) hs) (p := s.gpr .rdi) (n := 32)
     (by rw [hwr]; simp) (by decide)
   simpa only [ecdhX86_64, State.patch_gpr, EcKey.bytesAt_patch hb] using hp
 
 theorem ecdh_verified (hL : Weierstrass.Law Spec.Secp256k1.curve) (hI : Weierstrass.X86_64.InvSounds) :
-    Verified X86_64.target exchangeSecp256k1 (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.Secp256k1.inst X86_64.abi 16) :=
-  Verified.of_inlineAll_ct ecdh_inlineOk (by decide) (ecdh_x86 hL hI) ecdh_ct implies16
-    (fun _ h => Sig.clearN_of_pre (d := 1) h) ecdh_patch
+    Verified X86_64.target exchangeSecp256k1 (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.Secp256k1.inst X86_64.abi 24) :=
+  Verified.of_inlineAll_ct ecdh_inlineOk (by decide) (ecdh_x86 hL hI) ecdh_ct implies24
+    (fun _ h => Sig.clearN_of_pre (d := 2) h) ecdh_patch
 
 /-! ## Without secret residue -/
 
@@ -251,10 +251,10 @@ theorem exchange_codeSp : exchangeSecp256k1.all (fun i => !VG.X86_64.isa.writesS
 /-- `vg_ecdh_secp256k1` as emitted (`Impl.Ecdh.X86_64.Fn.exchangeSecp256k1`), its cleanup included,
 meets its contract in constant time and returns without secret residue. -/
 theorem exchange_scrubbed (hL : Weierstrass.Law Spec.Secp256k1.curve) (hI : Weierstrass.X86_64.InvSounds) :
-    VerifiedScrubbed X86_64.target Impl.Ecdh.X86_64.Fn.exchangeSecp256k1 (Spec.Ecdh.Secp256k1.exchangeApi.contract X86_64.abi 16) 32 :=
+    VerifiedScrubbed X86_64.target Impl.Ecdh.X86_64.Fn.exchangeSecp256k1 (Spec.Ecdh.Secp256k1.exchangeApi.contract X86_64.abi 24) 32 :=
   X86_64.Scrub.verifiedScrubbedAll (api := Spec.Ecdh.Secp256k1.exchangeApi)
     { code := exchangeSecp256k1
-      stack := 16
+      stack := 24
       verified := ecdh_verified hL hI
       spSafe := exchange_codeSp } .sse (VG.Proof.EcKey.X86_64.Scrub.exchangeOut _ _)
 

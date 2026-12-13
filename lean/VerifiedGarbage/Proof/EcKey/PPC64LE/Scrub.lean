@@ -98,6 +98,7 @@ import VerifiedGarbage.Proof.EcKey.PPC64LE.P521.CombLit
 import VerifiedGarbage.Proof.EcKey.PPC64LE.Secp256k1.CombLit
 import VerifiedGarbage.Proof.Ecdsa.PPC64LE.P192
 import VerifiedGarbage.Proof.Ecdsa.PPC64LE.P256
+import VerifiedGarbage.Proof.Ecdsa.PPC64LE.WindowP
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.Offset
@@ -175,7 +176,7 @@ end
 /-!
 # P-192 public keys on PPC64LE: `Verified`
 
-`pk_ppc`: from `publicKey_ok`, for P-192's configuration; `pk_ct`: the
+`pk_ppc`: from `publicKeyWith_ok` with the shared windows (`WinP`), for P-192's configuration; `pk_ct`: the
 time depends only on `out`, `d` and `scratch` (`taint_decide` on the code's
 literal).
 -/
@@ -211,7 +212,8 @@ theorem post_of {s s' : State} (h : PkPost p192 s s') : pkPPC.post s s' := by
 theorem pk_ppc (hL : Weierstrass.Law Spec.P192.curve) (s : State) (hs : pkPC.pre s) :
     ∃ t s', Exec isa Impl.EcKey.PPC64LE.publicKeyP192 s t s' ∧ abiPreserved s s' ∧ pkPC.post s s' := by
   obtain ⟨hp, hk⟩ := hs
-  obtain ⟨t, s', he, K, hpost⟩ := publicKey_ok p192_ok (by decide) hL (pre_of hp hk)
+  obtain ⟨t, s', he, K, hpost⟩ := publicKeyWith_ok p192_ok (by decide) hL (pre_of hp hk)
+    (fun _ S _ => VG.Proof.Ecdsa.PPC64LE.WinP.gen_ok hL S)
   exact ⟨t, s', he, ⟨K.saved, K.sp, K.lr⟩, post_of hpost⟩
 
 theorem pk_ct : ConstantTime isa pkPC.pre pkPC.pub Impl.EcKey.PPC64LE.publicKeyP192 :=

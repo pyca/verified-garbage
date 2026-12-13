@@ -252,8 +252,7 @@ section
 
 The doubling and addition programs (`Impl/Ed448/Formulas.lean`) as X448's
 verified field operations on the slots, and pieces of the comb's selection
-(`Proof/Ed448/X86/CombBase.lean`): the mask of an index (`selMask_ok`) and a
-word ORed in under it (`sel_word`).
+(`Proof/Ed448/X86/CombBase.lean`): the mask of an entry (`selMask_ok`).
 -/
 
 @[expose] public section
@@ -263,7 +262,7 @@ namespace VG.Proof.Ed448.X86
 open VG VG.X86 VG.Proof.X448.X86 VG.Proof.X448.Radix16
 open VG.Proof.X25519.X86 (num num_succ num_congr)
 open VG.Impl.Ed448 (doubleOps addOps)
-open VG.Impl.Ed448.X86 (toOp selMask zeroSlot takeOps)
+open VG.Impl.Ed448.X86 (toOp selMask takeOps)
 open VG.Impl.X448.X86 (BITS slot ACC ld st sc at_)
 
 /-! ## The field programs -/
@@ -288,13 +287,15 @@ theorem addTake_impl : addOps.map toOp ++ takeOps = (addFields ++ takeFields).ma
 
 /-! ## The selection -/
 
-/-- The mask of entry `i`, for the index `d`. -/
+/-- The mask of entry `i`, for the index `d`, each plus one. -/
 theorem selMask_val : ∀ d < 16, ∀ i < 16,
-    (0 : BitVec 32) - ((BitVec.ofNat 32 d ^^^ BitVec.ofNat 32 i) - 1) >>> 31 = mask (decide (d = i)) := by
+    (0 : BitVec 32) - ((BitVec.ofNat 32 (d + 1) ^^^ BitVec.ofNat 32 (i + 1)) - 1) >>> 31 =
+      mask (decide (d = i)) := by
   decide
 
-theorem selMask_ok (s : State) {d i : Nat} (hd : d < 16) (hi : i < 16) (h5 : s.gpr .ecx = BitVec.ofNat 32 d) :
-    WP isa (.block (selMask i)) s fun u =>
+theorem selMask_ok (s : State) {d i : Nat} (hd : d < 16) (hi : i < 16)
+    (h5 : s.gpr .ecx = BitVec.ofNat 32 (d + 1)) (h6 : s.gpr .edx = BitVec.ofNat 32 (i + 1)) :
+    WP isa (.block selMask) s fun u =>
       u.gpr .ebx = mask (decide (d = i)) ∧ Keeps [.eax, .ebx] s u ∧ u.mem = s.mem := by
   unfold selMask
   refine wp_mov rfl fun u1 v1 => wp_alu (Or.inr (Or.inr (Or.inr (Or.inr rfl)))) rfl fun u2 v2 _ => ?_
@@ -303,31 +304,11 @@ theorem selMask_ok (s : State) {d i : Nat} (hd : d < 16) (hi : i < 16) (h5 : s.g
   · rw [v6.gpr]; change u5.gpr .ebx - u5.gpr .eax = _
     rw [v5.gpr, v5.other .eax (by decide), v4.gpr]; change (0 : BitVec 32) - u3.gpr .eax >>> 31 = _
     rw [v3.gpr]; change (0 : BitVec 32) - (u2.gpr .eax - 1) >>> 31 = _
-    rw [v2.gpr]; change (0 : BitVec 32) - ((u1.gpr .eax ^^^ BitVec.ofNat 32 i) - 1) >>> 31 = _
-    rw [v1.gpr, h5]; exact selMask_val d hd i hi
+    rw [v2.gpr]; change (0 : BitVec 32) - ((u1.gpr .eax ^^^ u1.gpr .edx) - 1) >>> 31 = _
+    rw [v1.gpr, v1.other .edx (by decide), h5, h6]; exact selMask_val d hd i hi
   · exact (v1.rest (by decide)).trans ((v2.rest (by decide)).trans ((v3.rest (by decide)).trans
       ((v4.rest (by decide)).trans ((v5.rest (by decide)).trans (v6.rest (by decide))))))
   · rw [v6.mem, v5.mem, v4.mem, v3.mem, v2.mem, v1.mem]
-
-theorem zeroSlot_ok {s : State} {base : Addr} (hs : Scr s base) {o : Nat} (ho : o + 56 ≤ 4096)
-    (h3 : s.gpr .eax = 0) :
-    WP isa (.block (zeroSlot o)) s fun t =>
-      (∀ j < 14, word t.mem base (o + 4 * j) = 0) ∧ Outside base o 56 s.mem t.mem ∧ Keeps [] s t := by
-  let inv := fun n (t : State) =>
-    (∀ j < n, word t.mem base (o + 4 * j) = 0) ∧ Outside base o 56 s.mem t.mem ∧ Keeps [] s t
-  obtain step : ∀ n t, n < 14 → inv n t → WP isa (.block [st .eax (o + 4 * n)]) t (inv (n + 1)) := by
-    intro n t hn ⟨tf, tm, tk⟩
-    refine store_ok (hs.of_keeps tk (by decide)) (by omega_using [ho, hn]) fun u hu => WP.block_nil ?_
-    obtain out : Outside base (o + 4 * n) 4 t.mem u.mem := by
-      rw [hu.mem]; exact writeW_outside _ _ _ (by omega_using [ho, hn])
-    refine ⟨fun j hj => ?_, tm.trans (out.mono (by omega_using []) (by omega_using [hn])),
-      tk.trans (hu.rest _)⟩
-    rw [hu.mem, word_write t.mem base (by omega_using [ho, hn]) (by omega_using [ho, hn, hj])]
-    by_cases h : j = n
-    · rw [ite_eq_left h, tk.1 _ (by decide), h3]
-    · rw [ite_eq_right h]; exact tf j (by omega_using [hj, h])
-  exact wp_range_flatMap (M := isa) (N := 14) inv step 14 (by decide) s
-    ⟨fun _ hj => absurd hj (Nat.not_lt_zero _), Outside.refl _ _ _ _, Keeps.refl _ _⟩
 
 theorem and_mask_true_or (x : BitVec 32) : (x &&& mask true) ||| (0 : BitVec 32) = x := by
   show (x &&& BitVec.allOnes 32) ||| 0 = x
@@ -339,20 +320,6 @@ theorem and_mask_false_or (w x : BitVec 32) : (x &&& mask false) ||| w = w := by
   show (x &&& 0) ||| w = w
   rw [e]
   exact BitVec.zero_or
-
-/-- A word of the selection after entry `n`. -/
-theorem sel_word {d n : Nat} {w : BitVec 32} {v v' : Nat}
-    (hw : w = if d < n then BitVec.ofNat 32 v' else 0) (hv' : d = n → v = v') :
-    (BitVec.ofNat 32 v &&& mask (decide (d = n))) ||| w =
-      if d < n + 1 then BitVec.ofNat 32 v' else 0 := by
-  by_cases h : d = n
-  · subst h
-    rw [hw, ite_eq_right (Nat.lt_irrefl _), ite_eq_left (Nat.lt_succ_self _), decide_eq_true rfl, hv' rfl]
-    exact and_mask_true_or _
-  · rw [decide_eq_false h, and_mask_false_or, hw]
-    by_cases hlt : d < n
-    · rw [ite_eq_left hlt, ite_eq_left (by omega_using [hlt])]
-    · rw [ite_eq_right hlt, ite_eq_right (by omega_using [hlt, h])]
 
 /-- A slot whose words are the digits of a field element holds it. -/
 theorem F_digits {m : Mem} {base : Addr} {o : Nat} (x : Spec.X448.Fe)

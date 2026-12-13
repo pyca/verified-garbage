@@ -13,7 +13,7 @@ What is generated and what is written by hand are told apart by directory:
   them, or add a file there. `lean/VerifiedGarbage/TCB/Go.lean` says what
   they hold. Each algorithm's functions are a package of their own, as in
   Go's `crypto/internal/fips140/`: the NIST curves' are
-  `internal/generated/nistec`, ML-KEM's (amd64 only) `internal/generated/mlkem`,
+  `internal/generated/nistec`, ML-KEM's `internal/generated/mlkem`,
   ML-DSA's (amd64 only) `internal/generated/mldsa`. A package exports each
   function's dispatcher (`ECDHP384Auto`, `MLKEM768EncapsAuto`,
   `MLDSA65SignMessageAuto`). Which package an algorithm's functions are in is

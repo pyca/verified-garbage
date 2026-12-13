@@ -79,6 +79,7 @@ structure HCombJFacts (c : Cfg) (h : HCombData) (P : Point c.C) : Prop where
   w : 4 ≤ h.d.w ∧ h.d.w < 9
   nc : 2 ≤ c.hcombNc h.d h.s ∧ c.hcombNc h.d h.s < 2 ^ 31
   N : c.hcombN h.d h.s ≤ 64 * c.n
+  N8 : 8 ∣ c.hcombN h.d h.s
   nlt : c.C.n < 2 ^ c.hcombN h.d h.s
   am3 : h.dblA = false → AM3 c.C
   ord : PrimeOrder c.C

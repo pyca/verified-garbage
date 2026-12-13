@@ -90,21 +90,25 @@ theorem finalize_wp {s₀ : State} (h0 : finalizeArm.pre s₀) :
   obtain r10₈ : s₈.gpr .r10 = FS s₀ := by rw [g₈ _ (by decide), h₁.r10]
   obtain rd₈ : s₈.rd = s₀.rd := by rw [u₈.rd, u₇.rd, u₆.rd, u₅.rd, u₄.rd, u₃.rd, w₂.rd, h₁.rd]
   obtain wr₈ : s₈.wr = s₀.wr := by rw [u₈.wr, u₇.wr, u₆.wr, u₅.wr, u₄.wr, u₃.wr, w₂.wr, h₁.wr]
-  obtain bp : BlockPre s₈ :=
+  obtain bp : CallPre s₈ :=
     { sched := ⟨400, (by rw [r9₈, rd₈, wr₈, hp.rd]; simp), (by decide), (by rw [r9₈]; exact kf)⟩
       scr := ⟨640, (by rw [r10₈, wr₈, hp.wr]; simp), (by decide), (by rw [r10₈]; exact sf)⟩
       disj := by
         rw [r9₈, r10₈]
         exact (hp.key_scr.symm.sub_left (Region.sub_prefix (by decide))).sub_right (Region.sub_prefix (by decide)) }
-  refine WP.seq (WP.mono (block_ok bp) fun s₉ ⟨same₉, r9₉, ax₉⟩ => ?_)
+  refine WP.seq (WP.mono (blockCall_ok bp) fun s₉ ⟨same₉, r9₉, ax₉⟩ => ?_)
   obtain r10₉ : s₉.gpr .r10 = FS s₀ := by rw [same₉.r10, g₈ _ (by decide), h₁.r10]
   obtain xR₈ : xR s₈ = ⟨A, 52⟩ := by rw [xR, g₈ _ (by decide), h₁.r10]
-  obtain f₉ : Frame [⟨A, 52⟩] s₈.mem s₉.mem := by rw [← xR₈]; exact same₉.frame
-  obtain outBlock : ∀ d, 52 ≤ d → d + 4 ≤ 640 →
+  obtain xS₈ : xS s₈ = ⟨A + BitVec.ofNat 64 132, 28⟩ := by rw [xS, g₈ _ (by decide), h₁.r10]
+  obtain f₉ : Frame [⟨A, 52⟩, ⟨A + BitVec.ofNat 64 132, 28⟩] s₈.mem s₉.mem := by
+    rw [← xR₈, ← xS₈]; exact same₉.frame
+  obtain outBlock : ∀ d, 52 ≤ d → d + 4 ≤ 132 →
       s₉.mem.readW (A + BitVec.ofNat 64 d) 32 = s₈.mem.readW (A + BitVec.ofNat 64 d) 32 := fun d h₁' h₂' =>
     f₉.readW (r := ⟨A + BitVec.ofNat 64 d, 4⟩) (Region.contains_self _ _) (fun r hr => by
-      simp only [List.mem_singleton] at hr; subst hr
-      exact Offset.disjoint_base _ (by omega_arith) (by omega_arith)) (by decide)
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl
+      · exact Offset.disjoint_base _ (by omega_arith) (by omega_arith)
+      · exact Offset.disjoint _ (d := d) (e := 132) (by omega_arith) (by omega_arith) (by omega_arith)) (by decide)
   obtain rdwr₉ : s₉.rd ++ s₉.wr = [keyR s₀, lastR s₀, fargsR s₀, fstR s₀, fscrR s₀] := by
     rw [same₉.rd, same₉.wr, u₈.rd, u₇.rd, u₆.rd, u₅.rd, u₄.rd, u₃.rd, w₂.rd, u₈.wr, u₇.wr, u₆.wr, u₅.wr, u₄.wr,
       u₃.wr, w₂.wr, rdwr₁]
@@ -287,14 +291,26 @@ theorem covW_push {ra : Reg} {s : State} {wr : List Region} (hw : Covers wr s.wr
   obtain ⟨r', hr', hc'⟩ := hw x n hi
   exact ⟨r', by rw [pushed_wr]; exact List.mem_cons_of_mem _ hr', hc'⟩
 
-/-- Verified code without calls, in the frame that pushes its stack argument
+/-- `WP.inline` for code without frames, which may call verified functions:
+calls change no memory (`callsKeepMem`). -/
+theorem WP.inlineNF {c : Prog isa} {k : Contract isa}
+    (hv : ∀ s, k.pre s → ∃ t s', Exec isa c s t s' ∧ abiPreserved s s' ∧ k.post s s')
+    {s : State} {rd wr : List Region} (hpre : k.pre (s.withRegions rd wr))
+    (hc : Covers (rd ++ wr) (s.rd ++ s.wr)) (hw : Covers wr s.wr) {Q : State → Prop}
+    (hQ : ∀ s', s'.rd = s.rd → s'.wr = s.wr → abiPreserved s s' → Frame wr s.mem s'.mem →
+      k.post (s.withRegions rd wr) (s'.withRegions rd wr) → Q s')
+    (hn : c.noFrames = true) : WP isa c s Q :=
+  regionModel.wp_narrow (hv _ hpre) hc hw hn (.inr callsKeepMem)
+    fun _ _ _ hr hw hf hp => hQ _ hr hw hp.1 hf hp.2
+
+/-- Verified code without frames, in the frame that pushes its stack argument
 `ra`, from its contract `k`: it runs from `view`, and changes memory only
 within the regions it may write and the 4 bytes below the stack pointer; the
 pop loads `ra` back, so it changes no callee-saved register. Once the frame is
 released, memory is the body's but in those 4 bytes. -/
 theorem WP.frameInline {ra : Reg} {c : Prog isa} {k : Contract isa}
     (hv : ∀ s, k.pre s → ∃ t s', Exec isa c s t s' ∧ abiPreserved s s' ∧ k.post s s')
-    (hn : c.noCalls = true) {s : State} (hsp : 4 ≤ s.sp.toNat)
+    (hn : c.noFrames = true) {s : State} (hsp : 4 ≤ s.sp.toNat)
     {rd wr : List Region} (hpre : k.pre (view ra s rd wr))
     (hc : Covers (rd ++ wr) ((pushed [ra] s).rd ++ (pushed [ra] s).wr))
     (hw : Covers wr (pushed [ra] s).wr) (hb : ∀ r ∈ wr, (blw4 s).Disjoint r) {Q : State → Prop}
@@ -303,7 +319,7 @@ theorem WP.frameInline {ra : Reg} {c : Prog isa} {k : Contract isa}
       Frame [blw4 s] s₂.mem s'.mem → k.post (view ra s rd wr) (s₂.withRegions rd wr) → Q s') :
     WP isa (.frame (.push [ra]) c (.pop ra 4)) s Q := by
   refine WP.frame (rs := [ra]) (r := ra) rfl (by simpa using hsp) (by simp) ?_
-  refine WP.inline (k := k) hv hpre hc hw (fun s₂ hrd₂ hwr₂ ha hf _ hpost ml ul hfl => ?_) hn
+  refine WP.inlineNF (k := k) hv hpre hc hw (fun s₂ hrd₂ hwr₂ ha hf hpost ml ul hfl => ?_) hn
   have hfl' : Frame [blw4 s] s₂.mem ml := by rw [e4, hA hsp] at hfl; exact hfl
   have hsp₂ : s₂.sp = s.sp - 4 := ha.2
   -- The slot the pop loads.
@@ -599,8 +615,8 @@ theorem IArgs.pre {s : State} {Kp O S : BitVec 32} {KL : Nat} (h : IArgs s Kp O 
 theorem init_inline_wp {s : State} {Kp O S : BitVec 32} {KL : Nat} (h : IArgs s Kp O S KL) :
     WP isa Impl.CmacTripleDes.Arm.init s (IPost s Kp O S KL) := by
   obtain hK := toNat_ofNat32 (n := KL) (by rcases h.klen with h | h <;> omega_using [h])
-  refine WP.inline (k := initArm) (fun _ hs => Proof.CmacTripleDes.Arm.init_wp hs) h.pre h.reads h.writes
-    (fun s' hrd hwr ha hf _ hpost => ⟨hrd, hwr, ha.2, ha.1, hf, ?_⟩) (by lit_decide)
+  refine WP.inlineNF (k := initArm) (fun _ hs => Proof.CmacTripleDes.Arm.init_wp hs) h.pre h.reads h.writes
+    (fun s' hrd hwr ha hf hpost => ⟨hrd, hwr, ha.2, ha.1, hf, ?_⟩) (by lit_decide)
   simp only [initArm, State.withRegions_gpr, State.withRegions_mem, h.r0, h.r1, h.r2, hK] at hpost
   exact hpost
 

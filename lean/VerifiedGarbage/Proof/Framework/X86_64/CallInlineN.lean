@@ -983,6 +983,49 @@ it: a function whose calls nest one deep, for a caller that allows two. -/
 theorem Clear.hole_of_holeN2 {sp : Addr} {s : State} (h : Clear (holeN sp 2) s) : Clear (hole sp) s :=
   fun r hr => (h r hr).sub_right (hole_sub_holeN2 sp)
 
+/-- The 16 bytes below `rsp` are among the 24 below it. -/
+theorem holeN2_sub_holeN3 (sp : Addr) : Region.Sub (holeN sp 2) (holeN sp 3) := by
+  have e₁ : holeN sp 2 = ⟨(sp - BitVec.ofNat 64 24) + BitVec.ofNat 64 8, 16⟩ := by
+    show (⟨sp - BitVec.ofNat 64 16, 16⟩ : Region) = _
+    congr 1; bv_omega
+  have e₂ : holeN sp 3 = ⟨sp - BitVec.ofNat 64 24, 24⟩ := rfl
+  rw [e₁, e₂]
+  exact Offset.sub_base _ (by omega_arith)
+
+/-- What keeps clear of the 24 bytes below `rsp` keeps clear of the 16 below
+it: a function whose calls nest two deep, for a caller that allows three. -/
+theorem Clear.holeN2_of3 {sp : Addr} {s : State} (h : Clear (holeN sp 3) s) : Clear (holeN sp 2) s :=
+  fun r hr => (h r hr).sub_right (holeN2_sub_holeN3 sp)
+
+theorem abi_wf0_S (ws : List Nat) (S : Nat) (s : State) (h : abi.wf ws S s) : abi.wf ws 0 s := by
+  simp only [abi] at h ⊢
+  split at h
+  · rename_i hl; simp only [hl, ite_true]
+  · rename_i hl; simp only [hl, ite_false]; exact ⟨trivial, h.2⟩
+
+/-- A contract with `S` bytes of stack asks more than the same with none. -/
+theorem Sig.pre_stack0_S_abi {sig : Sig} {pre : Curry (sig.words abi.ptrBits) (Mem → Prop)}
+    {post : sig.Post abi.ptrBits} {wa : Bool} {leak : Option (Curry (sig.words abi.ptrBits) (Mem → List Nat))}
+    {S : Nat} {s : State} (h : (sig.contract abi pre post wa S leak).pre s) :
+    (sig.contract abi pre post wa 0 leak).pre s := by
+  simp only [Sig.contract] at h ⊢
+  split at h
+  · exact h.elim
+  · obtain ⟨hw, hrd, hwr, hpw, hres, hb, hp⟩ := h
+    have hsub : ∀ r ∈ abi.reserved 0 s, r ∈ abi.reserved S s := by
+      intro r hr; simp only [abi, stackBelow, List.mem_cons, List.not_mem_nil, or_false] at hr ⊢
+      exact .inl hr
+    exact ⟨abi_wf0_S _ S s hw, hrd, hwr, hpw, fun r hr => hres r (hsub r hr), hb, hp⟩
+
+/-- `Contract.Implies.stack16_abi` for any number of bytes of stack. -/
+theorem _root_.VG.Contract.Implies.stackS_abi {sig : Sig} {pre : Curry (sig.words abi.ptrBits) (Mem → Prop)}
+    {post : sig.Post abi.ptrBits} {wa : Bool} {leak : Option (Curry (sig.words abi.ptrBits) (Mem → List Nat))}
+    {S : Nat} {k₀ : Contract isa} (h : k₀.Implies (sig.contract abi pre post wa 0 leak))
+    (hsat : ∃ s, (sig.contract abi pre post wa S leak).pre s) :
+    k₀.Implies (sig.contract abi pre post wa S leak) :=
+  ⟨fun s hs => h.pre s (Sig.pre_stack0_S_abi hs), fun s s' hs hp => h.post s s' (Sig.pre_stack0_S_abi hs) hp,
+    fun s₁ s₂ h₁ h₂ hp => h.pub s₁ s₂ (Sig.pre_stack0_S_abi h₁) (Sig.pre_stack0_S_abi h₂) hp, hsat⟩
+
 /-- A contract with 16 bytes of stack asks more than the same with none. -/
 theorem Sig.pre_stack0_16_abi {sig : Sig} {pre : Curry (sig.words abi.ptrBits) (Mem → Prop)}
     {post : sig.Post abi.ptrBits} {wa : Bool} {leak : Option (Curry (sig.words abi.ptrBits) (Mem → List Nat))}

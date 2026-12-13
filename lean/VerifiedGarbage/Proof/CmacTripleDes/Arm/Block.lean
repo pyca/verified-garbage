@@ -1,6 +1,9 @@
 module
 
 public import VerifiedGarbage.Proof.CmacTripleDes.Arm.RoundLit
+public import VerifiedGarbage.Impl.CmacTripleDes.Arm
+public import VerifiedGarbage.Proof.Framework.Arm.Call
+public import VerifiedGarbage.Proof.Framework.Arm.Spill
 public import VerifiedGarbage.Proof.CmacTripleDes.Block
 public import VerifiedGarbage.Proof.CmacTripleDes.Des
 public import VerifiedGarbage.Proof.CmacTripleDes.Rows
@@ -11,6 +14,7 @@ import VerifiedGarbage.Proof.CmacTripleDes.IndexLit
 import VerifiedGarbage.Proof.CmacTripleDes.Words
 import VerifiedGarbage.Proof.Framework.Arm.Exec
 import VerifiedGarbage.Proof.Framework.Arm.RegUpd
+import VerifiedGarbage.Proof.Framework.Covers
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.RegionsSub
 import VerifiedGarbage.Proof.Framework.Taint
@@ -891,5 +895,147 @@ theorem block_ok {s₀ : State} (hp : BlockPre s₀) :
   · rw [r9₅, gpr_setReg_self, h₃.r9, show 8 * kpos 3 0 = 504 from rfl,
       show (504 : BitVec 32) = BitVec.ofNat 32 504 from rfl, BitVec.add_sub_cancel]
   · rw [ax₅, g₄ _ (by decide), g₄ _ (by decide), tdes_eq, ← h₃.halves]
+
+/-- The key schedule is unchanged outside a frame. -/
+theorem scheduleAt_frame {rs : List Region} {m m' : Mem} (hf : Frame rs m m') {p : Addr}
+    (hd : ∀ r ∈ rs, (⟨p, 384⟩ : Region).Disjoint r) :
+    Spec.TripleDes.scheduleAt m' p = Spec.TripleDes.scheduleAt m p := by
+  apply Vector.ext
+  intro n hn
+  rw [← vgetD _ hn 0, ← vgetD _ hn 0, scheduleAt_getD _ _ hn, scheduleAt_getD _ _ hn]
+  exact hf.readW (r := ⟨p + BitVec.ofNat 64 (8 * n), 8⟩) (Region.contains_self _ _)
+    (fun r hr => (hd r hr).sub_left (Offset.sub_base _ (by omega_using [hn]))) (by decide)
+
+/-! ## `vg_cmac_triple_des_block` -/
+
+/-- The bytes of the scratch buffer where `blockFn` keeps registers. -/
+abbrev xS (s₀ : State) : Region := ⟨State.addr (s₀.gpr .r10) + BitVec.ofNat 64 132, 28⟩
+
+/-- `vg_cmac_triple_des_block`'s precondition: the key schedule, read only,
+and the block's words and the saved registers' bytes of the scratch buffer,
+written. -/
+structure FnPre (s : State) : Prop where
+  rd : s.rd = [⟨State.addr (s.gpr .r9), 384⟩]
+  wr : s.wr = [xR s, xS s]
+  schFit : (s.gpr .r9).toNat + 384 ≤ 2 ^ 32
+  scrFit : (s.gpr .r10).toNat + 160 ≤ 2 ^ 32
+  disj : Region.Disjoint (xR s) ⟨State.addr (s.gpr .r9), 384⟩
+  disjS : Region.Disjoint (xS s) ⟨State.addr (s.gpr .r9), 384⟩
+
+/-- The contract of `vg_cmac_triple_des_block`, an internal function. -/
+def blockContract : Contract isa where
+  pre := FnPre
+  post s s' := s'.gpr .r0 ++ s'.gpr .r1 = tdes (sch s) (s.gpr .r0 ++ s.gpr .r1)
+  pub _ _ := True
+
+theorem blockSaved_slots : Spill.Slots 132 160 blockSaved := by decide
+
+theorem blockFn_wp {s : State} (hp : FnPre s) :
+    WP isa blockFn s fun s' => (∀ r ∈ preserved, s'.gpr r = s.gpr r) ∧
+      s'.gpr .r0 ++ s'.gpr .r1 = tdes (sch s) (s.gpr .r0 ++ s.gpr .r1) := by
+  obtain hin : ∀ d, 132 ≤ d → d + 4 ≤ 160 →
+      InRegions s.wr (State.addr (s.gpr .r10) + BitVec.ofNat 64 d) 4 := fun d h₁ h₂ => by
+    rw [hp.wr]
+    exact ⟨xS s, List.mem_cons_of_mem _ List.mem_cons_self, Offset.contains _ h₁ (by omega_arith) (by decide)⟩
+  refine WP.seq (WP.mono (Spill.save_block_ok blockSaved_slots hp.scrFit hin) fun s₁ ⟨g₁, rd₁, wr₁, m₁⟩ => ?_)
+  obtain sf₁ : Frame [⟨State.addr (s.gpr .r10) + BitVec.ofNat 64 132, 160 - 132⟩] s.mem s₁.mem := by
+    rw [m₁]; exact Spill.saveMem_frame_slots blockSaved_slots _ _ _
+  obtain bp : BlockPre s₁ :=
+    { sched := ⟨384, by rw [rd₁, hp.rd, g₁]; exact List.mem_append_left _ List.mem_cons_self, Nat.le_refl _,
+        by rw [g₁]; exact hp.schFit⟩
+      scr := ⟨52, by rw [wr₁, hp.wr, g₁]; exact List.mem_cons_self, Nat.le_refl _,
+        by rw [g₁]; omega_using [hp.scrFit]⟩
+      disj := by rw [g₁]; exact hp.disj }
+  refine WP.seq (WP.mono (block_ok bp) fun s₂ ⟨same₂, r9₂, ax₂⟩ => ?_)
+  obtain sv₂ : Spill.Saved s₂.mem (State.addr (s.gpr .r10)) s.gpr blockSaved := by
+    have h := Spill.saveMem_saved (State.addr (s.gpr .r10)) s.gpr s.mem blockSaved blockSaved_slots
+    rw [← m₁] at h
+    refine h.frame blockSaved_slots same₂.frame fun r hr => ?_
+    simp only [List.mem_singleton] at hr; subst hr
+    rw [xR, g₁]
+    exact Offset.disjoint_base _ (by decide) (by decide)
+  obtain r10₂ : s₂.gpr .r10 = s.gpr .r10 := by rw [same₂.r10, g₁]
+  refine WP.mono (Spill.restore_block_ok blockSaved_slots (by decide) (g := s.gpr) (by rw [r10₂]; exact hp.scrFit)
+    (fun d h₁ h₂ => by
+      rw [same₂.rd, same₂.wr, rd₁, wr₁, r10₂]
+      obtain ⟨r, hr, hc⟩ := hin d h₁ h₂
+      exact ⟨r, List.mem_append_right _ hr, hc⟩) (by rw [r10₂]; exact sv₂))
+    fun s₃ ⟨hl, ho, _, _, _, _⟩ => ⟨fun r hr => ?_, ?_⟩
+  · by_cases hm : r ∈ blockSaved.map Prod.fst
+    · exact Spill.restored_reg hl hm
+    · rw [ho r hm]
+      obtain key : ∀ r ∈ preserved, r ∉ blockSaved.map Prod.fst → r = .r9 ∨ r = .r10 := by decide
+      rcases key r hr hm with rfl | rfl
+      · rw [r9₂, g₁]
+      · exact r10₂
+  · obtain hsch : sch s₁ = sch s := by
+      show Spec.TripleDes.scheduleAt s₁.mem (State.addr (s₁.gpr .r9)) = Spec.TripleDes.scheduleAt s.mem _
+      rw [g₁, scheduleAt_frame sf₁ fun r hr => by
+        simp only [List.mem_singleton] at hr; subst hr; exact hp.disjS.symm]
+    rw [ho .r0 (by decide), ho .r1 (by decide), ax₂, hsch, g₁]
+
+theorem blockFn_correct (s : State) (hs : blockContract.pre s) :
+    ∃ t s', Exec isa blockFn s t s' ∧ abiPreserved s s' ∧ blockContract.post s s' := by
+  obtain ⟨t, s', he, hr, hq⟩ := blockFn_wp hs
+  exact ⟨t, s', he, ⟨hr, VG.Arm.Exec.sp he⟩, hq⟩
+
+/-- What a call of the block needs: `BlockPre`, with 160 bytes of scratch
+buffer. -/
+structure CallPre (s : State) : Prop where
+  sched : ∃ len, (⟨State.addr (s.gpr .r9), len⟩ : Region) ∈ s.rd ++ s.wr ∧ 384 ≤ len ∧
+    (s.gpr .r9).toNat + len ≤ 2 ^ 32
+  scr : ∃ len, (⟨State.addr (s.gpr .r10), len⟩ : Region) ∈ s.wr ∧ 160 ≤ len ∧
+    (s.gpr .r10).toNat + len ≤ 2 ^ 32
+  disj : Region.Disjoint ⟨State.addr (s.gpr .r10), 160⟩ ⟨State.addr (s.gpr .r9), 384⟩
+
+/-- What a call of the block keeps. -/
+structure CSame (s₀ s : State) : Prop where
+  r10 : s.gpr .r10 = s₀.gpr .r10
+  sp : s.sp = s₀.sp
+  rd : s.rd = s₀.rd
+  wr : s.wr = s₀.wr
+  frame : Frame [xR s₀, xS s₀] s₀.mem s.mem
+
+/-- TDEA encryption of the block in `r0:r1` by a call of
+`vg_cmac_triple_des_block`. -/
+theorem blockCall_ok {s₀ : State} (hp : CallPre s₀) :
+    WP isa blockCall s₀ fun s =>
+      CSame s₀ s ∧ s.gpr .r9 = s₀.gpr .r9 ∧
+        s.gpr .r0 ++ s.gpr .r1 = tdes (sch s₀) (s₀.gpr .r0 ++ s₀.gpr .r1) := by
+  obtain ⟨lR, hR, hRl, hRw⟩ := hp.sched
+  obtain ⟨lX, hX, hXl, hXw⟩ := hp.scr
+  obtain e9 : s₀.callEntry.gpr .r9 = s₀.gpr .r9 := State.callEntry_gpr _ (by decide)
+  obtain e10 : s₀.callEntry.gpr .r10 = s₀.gpr .r10 := State.callEntry_gpr _ (by decide)
+  obtain sX : ∀ {d n}, d + n ≤ 160 → ∃ off, State.addr (s₀.gpr .r10) + BitVec.ofNat 64 d =
+      State.addr (s₀.gpr .r10) + BitVec.ofNat 64 off ∧ off + n ≤ lX := fun {d n} h => ⟨d, rfl, by omega_arith⟩
+  refine WP.call (k := blockContract) blockFn_correct
+    (rd := [⟨State.addr (s₀.gpr .r9), 384⟩]) (wr := [xR s₀, xS s₀]) ?_ ?_ ?_ ?_
+  · exact { rd := by rw [State.withRegions_rd, State.withRegions_gpr, e9]
+            wr := by rw [State.withRegions_wr, xR, xS, xR, xS, State.withRegions_gpr, e10]
+            schFit := by rw [State.withRegions_gpr, e9]; omega_arith
+            scrFit := by rw [State.withRegions_gpr, e10]; omega_arith
+            disj := by
+              rw [xR, State.withRegions_gpr, e9, e10]
+              exact hp.disj.sub_left (Region.sub_prefix (by decide))
+            disjS := by
+              rw [xS, State.withRegions_gpr, e9, e10]
+              exact hp.disj.sub_left (Offset.sub_base _ (by decide)) }
+  · refine Covers.of_sub fun r hr => ?_
+    simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl | rfl
+    · exact ⟨_, hR, 0, (BitVec.add_zero _).symm, by show 0 + 384 ≤ lR; omega_arith⟩
+    · exact ⟨_, List.mem_append_right _ hX, 0, (BitVec.add_zero _).symm, by show 0 + 52 ≤ lX; omega_arith⟩
+    · exact ⟨_, List.mem_append_right _ hX, 132, rfl, by show 132 + 28 ≤ lX; omega_arith⟩
+  · refine Covers.of_sub fun r hr => ?_
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl
+    · exact ⟨_, hX, 0, (BitVec.add_zero _).symm, by show 0 + 52 ≤ lX; omega_arith⟩
+    · exact ⟨_, hX, 132, rfl, by show 132 + 28 ≤ lX; omega_arith⟩
+  · intro s' rd' wr' sp' fr regs _ post
+    refine ⟨⟨regs .r10 (by decide) (by decide), sp', rd', wr', fr⟩, regs .r9 (by decide) (by decide), ?_⟩
+    simp only [blockContract, sch, State.withRegions_gpr, State.withRegions_mem, State.callEntry_mem,
+      State.callEntry_gpr _ (by decide : Reg.r0 ∉ linkRegs), State.callEntry_gpr _ (by decide : Reg.r1 ∉ linkRegs),
+      e9] at post
+    exact post
 
 end VG.Proof.CmacTripleDes.Arm

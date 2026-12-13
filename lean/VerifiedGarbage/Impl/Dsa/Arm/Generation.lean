@@ -166,11 +166,11 @@ def addStep : List Instr :=
 def addBE (n : Nat) : Prog isa :=
   .seq (.block [.mov .r2 (.imm (BitVec.ofNat 32 n))]) (.loop (.block addStep) .ne)
 
-/-- `offset + j` (the frame word `fOffset` plus `j`) added to the `n`-byte
+/-- `offset + j` (the frame words `fOffset` and `fH`) added to the `n`-byte
 seed at `sMsg`. -/
-def seedAdd (L n j : Nat) : Prog isa := seqs [
-  .block (scr L .r0 (sMsg + n - 1)), .block [ld .r1 fOffset],
-  .block [.dp .add .r1 .r1 (.imm (BitVec.ofNat 32 j))],
+def seedAdd (L n : Nat) : Prog isa := seqs [
+  .block (scr L .r0 (sMsg + n - 1)), .block [ld .r1 fOffset], .block [ld .r2 fH],
+  .block [.dp .add .r1 .r1 (.reg .r2)],
   addBE n]
 
 /-- A byte zeroed: `strb r3`, then on. -/
@@ -207,6 +207,13 @@ def hash (L : Nat) (G : Hash) (dst : Nat) : Prog isa := seqs [
   .block (scr L .r0 sState ++ ivStore G.iv ++ scr L .r1 sMsg ++ scr L .r3 sA),
   VG.Impl.MdStream.Arm.compressAt G.name G.code,
   .block (scr L .r6 dst ++ VG.Impl.MdStream.Arm.out32 G.k true ++ [.mov .r9 (.imm (BitVec.ofNat 32 (L / 4)))])]
+
+/-- `hash`, into the bytes at `r6`, which the initial hash value and the
+compression keep. -/
+def hashAt (L : Nat) (G : Hash) : Prog isa := seqs [
+  .block (scr L .r0 sState ++ ivStore G.iv ++ scr L .r1 sMsg ++ scr L .r3 sA),
+  VG.Impl.MdStream.Arm.compressAt G.name G.code,
+  .block (VG.Impl.MdStream.Arm.out32 G.k true ++ [.mov .r9 (.imm (BitVec.ofNat 32 (L / 4)))])]
 
 /-- The block's padding after a message of `n < 56` bytes. -/
 def padInit (L n : Nat) : List Instr :=
@@ -342,20 +349,26 @@ def qPart : Prog isa := seqs [
   copyS g.pLen sA sQ g.qLen,
   test g.pLen (8 * g.qLen) g.qName g.qCode]
 
-/-- The hash of `seed + offset + j`, into its place in `X`. -/
-def pHash (j : Nat) : Prog isa := seqs [
+/-- The hash of `seed + offset + j`, `j` in `fH`, into its place in `X`,
+whose address is in `fHLeft`; then the next `j` and place, Z after the
+last. -/
+def pHash : Prog isa := seqs [
   copyN (scr g.pLen .r0 sMsg) [ld .r1 fSeed] g.qLen,
-  seedAdd g.pLen g.qLen j,
-  hash g.pLen g.G (sX + g.pLen - (j + 1) * g.qLen)]
+  seedAdd g.pLen g.qLen,
+  .block [ld .r6 fHLeft],
+  hashAt g.pLen g.G,
+  .block [ld .r1 fH], .block [.dp .add .r1 .r1 (.imm 1)], .block (st .r1 fH),
+  .block [ld .r0 fHLeft], .block [.dp .sub .r0 .r0 (.imm (BitVec.ofNat 32 g.qLen))], .block (st .r0 fHLeft),
+  .block [.cmp .r1 (.imm (BitVec.ofNat 32 (g.count + 1)))]]
 
-/-- The first `m` hashes of `X`. -/
-def pHashes : Nat → Prog isa
-  | 0 => .block []
-  | m + 1 => .seq (pHashes m) (g.pHash m)
+/-- The `count + 1` hashes of `X`, the last at its end. -/
+def pHashes : Prog isa := seqs [
+  .block (stImm fH 0), .block (scr g.pLen .r0 (sX + g.pLen - g.qLen)), .block (st .r0 fHLeft),
+  .loop g.pHash .ne]
 
 /-- `X`: the hashes, the top bit set. -/
 def pX : Prog isa :=
-  .seq (g.pHashes (g.count + 1))
+  .seq g.pHashes
     (.block (scr g.pLen .r0 sX ++ [.ldrb .r1 .r0 0, .dp .orr .r1 .r1 (.imm 0x80), .strb .r1 .r0 0]))
 
 /-- A counter's candidate: `fP` := 0 if the witnesses ran out, 1 if it is a

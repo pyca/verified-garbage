@@ -155,9 +155,22 @@ def tailX : List Instr :=
 /-- The last four words to the buffer's four blocks. -/
 def cryptTail : List Instr := tailX ++ stores oB .xmm0 .xmm3 .xmm4 .xmm1
 
-/-- The four blocks of the core's buffer, enciphered in place. -/
-def crypt : Prog isa :=
+/-- The four blocks of the core's buffer, enciphered in place, as SM4-GCM's
+counter mode inlines it. -/
+def cryptFn : Prog isa :=
   .seq (.block cryptHead) (.seq (.loop (.block turn) .ne) (.block cryptTail))
+
+/-- The block function: `cryptFn` with the loop's first instruction on a
+64-byte boundary (`align 6`). -/
+def cryptFnA : Prog isa :=
+  .seq (.block cryptHead) (.seq (.seq (.block [.align 6]) (.loop (.block turn) .ne)) (.block cryptTail))
+
+/-- The four blocks of the core's buffer, enciphered in place: a call of the
+block function, `vg_sm4_crypt4_aesni`, which every mode's function calls
+rather than holding a copy of it at each width it takes blocks at. The call
+uses the four bytes below `esp`, as `prepare`'s push of the table's address
+does. -/
+def crypt : Prog isa := .call "vg_sm4_crypt4_aesni" cryptFnA
 
 /-- Where the keys' pointer starts in `prepare`: the first four places, or,
 for decryption, the last four. -/
@@ -211,6 +224,10 @@ def slots : Nat := 172
 def core (d : Dir) : Core :=
   { prepare := prepare d, crypt := crypt, slots := slots, total := slots + 10, buf := 156, G := 4, bw := 4,
     stack := 4, ka := 1 }
+
+/-- The modes' core with the block function inlined (`cryptFn`), which
+SM4-GCM's counter mode (`ctr32`) keeps. -/
+def coreInline (d : Dir) : Core := { core d with crypt := cryptFn }
 
 /-- The sizes of the groups of blocks a wide mode takes in turn, before the
 blocks left one at a time. -/
