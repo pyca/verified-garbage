@@ -690,4 +690,151 @@ theorem step_ok (hL : Law C) {base : Addr} {s₀ : State} {P : Point C} {k : Nat
     rw [← e]
     exact pO₆
 
+
+/-! ## The function's body -/
+
+/-- What the windows' body reads: the constants `a` and `3 b` (at the
+slots `AP` and `B3P`), zero and one, `P` in the point functions' `Q`, and
+`k`'s bits. -/
+structure BPre (base : Addr) (s : State) (P : Point C) (k : Nat) : Prop where
+  ws : WsReg s base
+  ap : wordsVal s.mem base 208 3 = C.a * 2 ^ (64 * 3) % C.p
+  bp : wordsVal s.mem base 232 3 = 3 * C.b * 2 ^ (64 * 3) % C.p
+  zero : wordsVal s.mem base 136 3 = 0
+  onep : wordsVal s.mem base 184 3 = 2 ^ (64 * 3) % C.p
+  q : PtOk p192 base s (WindowP.Cfg.qP p192) P
+  on : onCurve C P = true
+  bits : WAll.Bits p192 base s k
+  lt : k < 2 ^ 192
+
+/-- What the body writes: where it keeps `r30`, `R`, the point functions'
+slots and own working space, and the table. -/
+abbrev bodyW : List (Nat × Nat) := [(1160, 8), (400, 72), (3432, 664), (4672, 1152)]
+
+/-- `R = [k]P`, `r30` restored. -/
+theorem body_ok (hL : Law C) {base : Addr} {s : State} {P : Point C} {k : Nat} (hp : BPre base s P k) :
+    WP isa (WindowP.Cfg.body p192) s fun s' => Rk powClob s s' ∧ Unch base bodyW s.mem s'.mem ∧
+      PtOk p192 base s' (p192.pt RX RY RZ) (mul k P) := by
+  have hw := hp.ws
+  have hn := hw.nowrap
+  obtain hp0 : 0 < C.p := WAll.p0 p192
+  rw [WindowP.Cfg.body, List.append_assoc, show WindowP.Cfg.at30 p192 = 1160 from rfl, show 16 * p192.n = 48 from rfl]
+  -- `a`, `3 b` and `r30`.
+  refine WP.seq (WP.block_append (WP.mono (copy_ok 3 hw.ws hw.at3 (o := 3648) (a := 208) (by decide) (by decide)
+    (by decide) (by decide) (by decide)) fun s₁ ⟨e₁, k₁, O₁⟩ => ?_))
+  refine WP.block_append (WP.mono (copy_ok 3 (k₁.ws hw.ws) (k₁.at hw.at3) (o := 3672) (a := 232) (by decide)
+    (by decide) (by decide) (by decide) (by decide)) fun s₂ ⟨e₂, k₂, O₂⟩ => ?_)
+  refine wp_step (std0_ok (k₂.ws (k₁.ws hw.ws)) (k₂.at (k₁.at hw.at3)) (by decide) (by decide) (by decide)) (WP.block_nil ?_)
+  generalize hs₃ : ({ s₂ with mem := s₂.mem.writeW (off base 1160) (s₂.gpr .r30) } : State) = s₃
+  obtain k₃ : Kp [] s₂ s₃ := hs₃ ▸ Kp.store _ _ _
+  obtain m₃ : s₃.mem = s₂.mem.writeW (off base 1160) (s₂.gpr .r30) := by rw [← hs₃]
+  obtain O₃ : Outside base 1160 8 s₂.mem s₃.mem := by rw [m₃]; exact writeW_outside _ _ _ (by omega_arith)
+  obtain hw₃ : WsReg s₃ base := (hw.of_kp k₁).of_kp k₂ |>.of_kp k₃
+  obtain r30₃ : word s₃.mem base 1160 = s.gpr .r30 := by rw [m₃, word_writeW_self, k₂.g, k₁.g]
+  obtain U₃ : Unch base [(3648, 48), (1160, 8)] s.mem s₃.mem :=
+    ((O₁.unch.trans O₂.unch).trans O₃.unch).cover (by decide)
+  have far₃ : ∀ d, (d + 24 ≤ 1160 ∨ (1168 ≤ d ∧ d + 24 ≤ 3648) ∨ 3696 ≤ d) → d + 24 ≤ 8192 →
+      wordsVal s₃.mem base d 3 = wordsVal s.mem base d 3 := fun d h h' =>
+    U₃.wordsVal (by intro w hw; simp at hw; rcases hw with rfl | rfl <;> simp <;> omega_arith) (by omega_arith)
+  obtain F₃ : PF base s₃ := by
+    have ea : wordsVal s₃.mem base 3648 3 = C.a * 2 ^ (64 * 3) % C.p := by
+      rw [O₃.wordsVal (by omega_arith) (by omega_arith), O₂.wordsVal (by omega_arith) (by omega_arith), e₁, hp.ap]
+    have eb : wordsVal s₃.mem base 3672 3 = 3 * C.b * 2 ^ (64 * 3) % C.p := by
+      rw [O₃.wordsVal (by omega_arith) (by omega_arith), e₂,
+        O₁.wordsVal (by omega_arith) (by omega_arith), hp.bp]
+    refine ⟨?_, ?_, by rw [ea]; exact Nat.mod_lt _ hp0, by rw [eb]; exact Nat.mod_lt _ hp0⟩
+    · show toM C.p (2 ^ (64 * 3)) (wordsVal s₃.mem base 3648 3) = _
+      rw [ea]; exact toM_mont (unitMod_pow_two p192_ok.p_odd (64 * 3))
+    · show toM C.p (2 ^ (64 * 3)) (wordsVal s₃.mem base 3672 3) = _
+      rw [eb]; exact toM_mont (unitMod_pow_two p192_ok.p_odd (64 * 3))
+  obtain q₃ : PtOk p192 base s₃ (WindowP.Cfg.qP p192) P :=
+    hp.q.of_eq (by rw [show (WindowP.Cfg.qP p192).x = 3576 from rfl, pn]; exact far₃ _ (by decide) (by decide))
+      (by rw [show (WindowP.Cfg.qP p192).y = 3600 from rfl, pn]; exact far₃ _ (by decide) (by decide))
+      (by rw [show (WindowP.Cfg.qP p192).z = 3624 from rfl, pn]; exact far₃ _ (by decide) (by decide))
+  -- The table.
+  refine WP.seq (WP.mono (build_ok hL ⟨hw₃, F₃, q₃, hp.on⟩ (by rw [far₃ _ (by decide) (by decide)]; exact hp.zero)
+    (by rw [far₃ _ (by decide) (by decide)]; exact hp.onep)) fun s₄ ⟨K₄, U₄, B₄, T₄⟩ => ?_)
+  obtain hw₄ := B₄.ws
+  have far₄ : ∀ d, (d + 24 ≤ 3432 ∨ (3576 ≤ d ∧ d + 24 ≤ 3696) ∨ (4096 ≤ d ∧ d + 24 ≤ 4672)) →
+      wordsVal s₄.mem base d 3 = wordsVal s₃.mem base d 3 := fun d h =>
+    U₄.wordsVal (by intro w hw; simp at hw; rcases hw with rfl | rfl | rfl <;> simp <;> omega_arith) (by omega_arith)
+  -- `O = (0 : 1 : 0)`, `r31 = 48`.
+  refine WP.seq (WP.block_append (WP.mono (WAll.copyPt_ok (c := p192) hw₄ (o := WindowP.Cfg.oP p192)
+    (p := p192.pt ZERO ONEP ZERO) (by decide) (by decide) (by decide) (by decide)) fun s₅ ⟨x₅, y₅, z₅, k₅, U₅⟩ => ?_))
+  refine wp_step (exec_li (by decide)) (WP.block_nil ?_)
+  generalize hs₆ : s₅.write .r31 (BitVec.ofNat 64 48) = s₆
+  obtain k₆ : Kp [.r31] s₅ s₆ := hs₆ ▸ Kp.write _ _ (by decide)
+  obtain m₆ : s₆.mem = s₅.mem := by rw [← hs₆]; rfl
+  obtain hw₆ := (hw₄.of_kp k₅).of_kp k₆
+  simp only [show (WindowP.Cfg.oP p192).x = 3432 from rfl, show (WindowP.Cfg.oP p192).y = 3456 from rfl,
+    show (WindowP.Cfg.oP p192).z = 3480 from rfl, show (p192.pt ZERO ONEP ZERO).x = 136 from rfl,
+    show (p192.pt ZERO ONEP ZERO).y = 184 from rfl, show (p192.pt ZERO ONEP ZERO).z = 136 from rfl, pn] at x₅ y₅ z₅ U₅
+  have far₆ : ∀ d, (d + 24 ≤ 3432 ∨ 3504 ≤ d) → d + 24 ≤ 8192 → wordsVal s₆.mem base d 3 = wordsVal s₄.mem base d 3 :=
+    fun d h h' => by
+      rw [m₆]; exact U₅.wordsVal (by intro w hw; simp at hw; rcases hw with rfl | rfl | rfl <;> simp <;> omega_arith) (by omega_arith)
+  obtain hP : WFix base s₆ P k := by
+    refine ⟨fun e he => (T₄ e he).of_eq ?_ ?_ ?_, fun t ht => ?_, hp.on⟩
+    · rw [show (Window.Cfg.entry p192 e).x = 4672 + 72 * e by simp only [WAll.ent_eq, pn], pn]
+      exact far₆ _ (by omega_arith) (by omega_arith)
+    · rw [show (Window.Cfg.entry p192 e).y = 4672 + 72 * e + 24 by simp only [WAll.ent_eq, pn], pn]
+      exact far₆ _ (by omega_arith) (by omega_arith)
+    · rw [show (Window.Cfg.entry p192 e).z = 4672 + 72 * e + 48 by simp only [WAll.ent_eq, pn], pn]
+      exact far₆ _ (by omega_arith) (by omega_arith)
+    · have ht' : t < 192 := by simpa only [pn] using ht
+      rw [m₆, U₅.byte (by intro w hw; simp at hw; rcases hw with rfl | rfl | rfl <;> simp <;> omega_arith) (by omega_arith),
+        U₄.byte (by intro w hw; simp at hw; rcases hw with rfl | rfl | rfl <;> simp <;> omega_arith) (by omega_arith),
+        U₃.byte (by intro w hw; simp at hw; rcases hw with rfl | rfl <;> simp <;> omega_arith) (by omega_arith)]
+      exact hp.bits t ht
+  obtain hI : WInv base s₆ s₆ P k 48 := by
+    refine ⟨hw₆, by rw [← hs₆, write_gpr]; simp, Rk.refl _ _, Unch.refl _ _ _,
+      B₄.pf.of_eq (far₆ _ (by decide) (by decide)) (far₆ _ (by decide) (by decide)), ?_⟩
+    have ex : wordsVal s₆.mem base 3432 3 = 0 := by
+      rw [m₆, x₅, far₄ _ (by decide), far₃ _ (by decide) (by decide), hp.zero]
+    have ey : wordsVal s₆.mem base 3456 3 = 2 ^ (64 * 3) % C.p := by
+      rw [m₆, y₅, far₄ _ (by decide), far₃ _ (by decide) (by decide), hp.onep]
+    have ez : wordsVal s₆.mem base 3480 3 = 0 := by
+      rw [m₆, z₅, far₄ _ (by decide), far₃ _ (by decide) (by decide), hp.zero]
+    refine ⟨?_, ?_, ?_, ?_⟩
+    · show Rep C (toM C.p (2 ^ (64 * 3)) (wordsVal s₆.mem base 3432 3))
+        (toM C.p (2 ^ (64 * 3)) (wordsVal s₆.mem base 3456 3)) (toM C.p (2 ^ (64 * 3)) (wordsVal s₆.mem base 3480 3)) _
+      rw [ex, ey, ez, toM_zero, toM_one (unitMod_pow_two p192_ok.p_odd (64 * 3)), Window.wpt, WAll.mul_top _ hp.lt]
+      exact rep_infinity' hL
+    · show wordsVal s₆.mem base 3432 3 < _; rw [ex]; exact hp0
+    · show wordsVal s₆.mem base 3456 3 < _; rw [ey]; exact Nat.mod_lt _ hp0
+    · show wordsVal s₆.mem base 3480 3 < _; rw [ez]; exact hp0
+  -- The windows.
+  refine WP.seq (WP.mono (countLoop_ok (Inv := fun j t => WInv base s₆ t P k j) (n := 48) (fun j t hi => hi.ctr)
+    (fun j t h1 h2 hi => step_ok hL hP h1 h2 hi) (fun t hi => hi) (by decide) (by decide) hI) fun s₇ I₇ => ?_)
+  -- `R = O`, `r30` restored.
+  refine WP.block_append (WP.mono (WAll.copyPt_ok (c := p192) I₇.ws (o := p192.pt RX RY RZ) (p := WindowP.Cfg.oP p192)
+    (by decide) (by decide) (by decide) (by decide)) fun s₈ ⟨x₈, y₈, z₈, k₈, U₈⟩ => ?_)
+  obtain hw₈ := I₇.ws.of_kp k₈
+  simp only [show (p192.pt RX RY RZ).x = 400 from rfl, show (p192.pt RX RY RZ).y = 424 from rfl,
+    show (p192.pt RX RY RZ).z = 448 from rfl, pn] at x₈ y₈ z₈ U₈
+  -- `r30`'s word, unchanged since it was stored.
+  obtain w30 : word s₈.mem base 1160 = s.gpr .r30 := by
+    rw [U₈.word (by decide) (by omega_arith), I₇.unch.word (by decide) (by omega_arith), m₆,
+      U₅.word (by decide) (by omega_arith), U₄.word (by decide) (by omega_arith), r30₃]
+  refine wp_step (ld0_ok hw₈.ws hw₈.at3 (by decide) (by decide) (by decide)) (WP.block_nil ⟨?_, ?_, ?_⟩)
+  · refine ⟨fun r hr => ?_, ?_, ?_, ?_⟩
+    · by_cases h30 : r = .r30
+      · subst h30; simp only [write_gpr, ite_true]; exact w30
+      · have hr' : r ∉ wClob := by simp only [wClob, List.mem_cons, not_or]; exact ⟨h30, hr⟩
+        simp only [write_gpr, h30, ite_false]
+        rw [k₈.gpr _ (fun h => hr (by simp at h; subst h; decide)), I₇.keep.gpr _ hr',
+          k₆.gpr _ (fun h => hr (by simp at h; subst h; decide)), k₅.gpr _ (fun h => hr (by simp at h; subst h; decide)),
+          K₄.gpr _ hr, k₃.gpr _ (by simp), k₂.gpr _ (fun h => hr (by simp at h; subst h; decide)),
+          k₁.gpr _ (fun h => hr (by simp at h; subst h; decide))]
+    · simp only [write_rd]; rw [k₈.rd, I₇.keep.rd, k₆.rd, k₅.rd, K₄.rd, k₃.rd, k₂.rd, k₁.rd]
+    · simp only [write_wr]; rw [k₈.wr, I₇.keep.wr, k₆.wr, k₅.wr, K₄.wr, k₃.wr, k₂.wr, k₁.wr]
+    · simp only [write_sp]; rw [k₈.sp, I₇.keep.sp, k₆.sp, k₅.sp, K₄.sp, k₃.sp, k₂.sp, k₁.sp]
+  · have U₆ : Unch base [] s₅.mem s₆.mem := fun x _ => by rw [m₆]
+    exact (((((U₃.trans U₄).trans U₅).trans U₆).trans I₇.unch).trans U₈).cover (by decide)
+  · refine I₇.o.move ?_ ?_ ?_ <;>
+      simp only [show (p192.pt RX RY RZ).x = 400 from rfl, show (p192.pt RX RY RZ).y = 424 from rfl,
+        show (p192.pt RX RY RZ).z = 448 from rfl, show (WindowP.Cfg.oP p192).x = 3432 from rfl,
+        show (WindowP.Cfg.oP p192).y = 3456 from rfl, show (WindowP.Cfg.oP p192).z = 3480 from rfl, pn,
+        Nat.mul_zero, Nat.shiftRight_zero, Window.wpt]
+    exacts [x₈, y₈, z₈]
+
 end VG.Proof.Ecdsa.PPC64LE.WinP
