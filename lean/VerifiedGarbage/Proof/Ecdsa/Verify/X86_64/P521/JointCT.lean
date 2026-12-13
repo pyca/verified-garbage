@@ -85,7 +85,7 @@ theorem p521vx_shv : p521vx.sh = p521v.sh := by
 
 theorem p521vx_combWords : p521vx.combWords p521GTab = p521GW := by
   unfold p521GW Cfg.combWords Cfg.R
-  rw [p521vx_Cv, p521vx_nv]
+  rw [p521vx_Cv, p521vx_nv, show p521vx.colsH = p521v.colsH from rfl]
 
 theorem p521v_combConsts : p521v.combConsts = [("VG_P521_GTAB", p521GW)] := by
   unfold Cfg.combConsts
