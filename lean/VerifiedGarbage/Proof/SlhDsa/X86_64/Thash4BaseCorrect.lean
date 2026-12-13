@@ -7,7 +7,7 @@ import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.X86_64.Steps
 import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
 import VerifiedGarbage.Proof.Framework.X86_64.ResidueKeep
-import VerifiedGarbage.Proof.Sha3.X86_64.Permute
+import VerifiedGarbage.Proof.Sha3.X86_64.Stream.Pad
 import VerifiedGarbage.Proof.MlDsa.X86_64.CalleeLit
 
 -- separate module: it builds in parallel with the constant-time checks (`Thash4BaseCT`).
@@ -287,7 +287,7 @@ theorem permOne_ok (hp : Thash4Pre n 8 σ) {k : Nat} (hk : k < 4) {t : State} (h
     fun h h' => (disj_base _ h (by simp only [workLen] at h' hW; omega_using [h', hW])).symm
   have hl₁ : Lanes4 t₁.mem (W σ) Y := lanes4_frame hl f₁ fun r hr => by
     simp only [List.mem_singleton] at hr; subst hr; exact hlw (by decide) (by decide)
-  refine WP.seq (Proof.Sha3.X86_64.call_ok hdi hsi (Offset.disjoint _ (Or.inl (by decide)) (by decide) (by decide))
+  refine WP.seq (Proof.Sha3.X86_64.call_ok .scalar hdi hsi (Offset.disjoint _ (Or.inl (by decide)) (by decide) (by decide))
     (hstk (by decide)) (hstk (by decide)) ?_ fun t₆ r₆ w₆ c₆ f₆ st₆ di₆ _ => ?_)
   · rw [w₅, hp.wr]
     refine Covers.of_sub fun r hr => ?_

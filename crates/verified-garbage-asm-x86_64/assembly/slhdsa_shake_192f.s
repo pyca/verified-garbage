@@ -14,12 +14,12 @@ vg_slhdsa_shake_192f_keygen_avx512vl:
 	mov rbx, rcx
 	mov r12, rsi
 	mov r13, rdx
-	movabs rax, 1
+	mov rax, 1
 	mov QWORD PTR [rbx+1600], rax
 	mov QWORD PTR [rbx+1608], rax
 	mov QWORD PTR [rbx+1616], rax
 	mov QWORD PTR [rbx+1624], rax
-	movabs rax, 32898
+	mov rax, 32898
 	mov QWORD PTR [rbx+1632], rax
 	mov QWORD PTR [rbx+1640], rax
 	mov QWORD PTR [rbx+1648], rax
@@ -34,7 +34,7 @@ vg_slhdsa_shake_192f_keygen_avx512vl:
 	mov QWORD PTR [rbx+1704], rax
 	mov QWORD PTR [rbx+1712], rax
 	mov QWORD PTR [rbx+1720], rax
-	movabs rax, 32907
+	mov rax, 32907
 	mov QWORD PTR [rbx+1728], rax
 	mov QWORD PTR [rbx+1736], rax
 	mov QWORD PTR [rbx+1744], rax
@@ -54,12 +54,12 @@ vg_slhdsa_shake_192f_keygen_avx512vl:
 	mov QWORD PTR [rbx+1832], rax
 	mov QWORD PTR [rbx+1840], rax
 	mov QWORD PTR [rbx+1848], rax
-	movabs rax, 138
+	mov rax, 138
 	mov QWORD PTR [rbx+1856], rax
 	mov QWORD PTR [rbx+1864], rax
 	mov QWORD PTR [rbx+1872], rax
 	mov QWORD PTR [rbx+1880], rax
-	movabs rax, 136
+	mov rax, 136
 	mov QWORD PTR [rbx+1888], rax
 	mov QWORD PTR [rbx+1896], rax
 	mov QWORD PTR [rbx+1904], rax
@@ -104,7 +104,7 @@ vg_slhdsa_shake_192f_keygen_avx512vl:
 	mov QWORD PTR [rbx+2152], rax
 	mov QWORD PTR [rbx+2160], rax
 	mov QWORD PTR [rbx+2168], rax
-	movabs rax, 32778
+	mov rax, 32778
 	mov QWORD PTR [rbx+2176], rax
 	mov QWORD PTR [rbx+2184], rax
 	mov QWORD PTR [rbx+2192], rax
@@ -347,13 +347,13 @@ vg_slhdsa_shake_192f_keygen_avx512vl:
 	vpxorq zmm30, zmm30, zmm30
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-40]
+	sub rsp, 40
 	vmovdqu YMMWORD PTR [rsp+8], ymm0
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+40]
-	lea rsp, [rsp+8]
+	add rsp, 40
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -393,12 +393,12 @@ vg_slhdsa_shake_192f_sign_avx512vl:
 	mov QWORD PTR [rdi+34120], r15
 	mov rbx, rdi
 	mov rsi, QWORD PTR [rsp+64]
-	movabs rax, 1
+	mov rax, 1
 	mov QWORD PTR [rbx+1600], rax
 	mov QWORD PTR [rbx+1608], rax
 	mov QWORD PTR [rbx+1616], rax
 	mov QWORD PTR [rbx+1624], rax
-	movabs rax, 32898
+	mov rax, 32898
 	mov QWORD PTR [rbx+1632], rax
 	mov QWORD PTR [rbx+1640], rax
 	mov QWORD PTR [rbx+1648], rax
@@ -413,7 +413,7 @@ vg_slhdsa_shake_192f_sign_avx512vl:
 	mov QWORD PTR [rbx+1704], rax
 	mov QWORD PTR [rbx+1712], rax
 	mov QWORD PTR [rbx+1720], rax
-	movabs rax, 32907
+	mov rax, 32907
 	mov QWORD PTR [rbx+1728], rax
 	mov QWORD PTR [rbx+1736], rax
 	mov QWORD PTR [rbx+1744], rax
@@ -433,12 +433,12 @@ vg_slhdsa_shake_192f_sign_avx512vl:
 	mov QWORD PTR [rbx+1832], rax
 	mov QWORD PTR [rbx+1840], rax
 	mov QWORD PTR [rbx+1848], rax
-	movabs rax, 138
+	mov rax, 138
 	mov QWORD PTR [rbx+1856], rax
 	mov QWORD PTR [rbx+1864], rax
 	mov QWORD PTR [rbx+1872], rax
 	mov QWORD PTR [rbx+1880], rax
-	movabs rax, 136
+	mov rax, 136
 	mov QWORD PTR [rbx+1888], rax
 	mov QWORD PTR [rbx+1896], rax
 	mov QWORD PTR [rbx+1904], rax
@@ -483,7 +483,7 @@ vg_slhdsa_shake_192f_sign_avx512vl:
 	mov QWORD PTR [rbx+2152], rax
 	mov QWORD PTR [rbx+2160], rax
 	mov QWORD PTR [rbx+2168], rax
-	movabs rax, 32778
+	mov rax, 32778
 	mov QWORD PTR [rbx+2176], rax
 	mov QWORD PTR [rbx+2184], rax
 	mov QWORD PTR [rbx+2192], rax
@@ -985,15 +985,15 @@ vg_slhdsa_shake_192f_sign_avx512vl:
 	vpxorq zmm30, zmm30, zmm30
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-112]
+	sub rsp, 112
 	vmovdqu YMMWORD PTR [rsp+80], ymm0
 	vmovdqu YMMWORD PTR [rsp+48], ymm0
 	vmovdqu YMMWORD PTR [rsp+16], ymm0
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+112]
-	lea rsp, [rsp+8]
+	add rsp, 112
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1036,12 +1036,12 @@ vg_slhdsa_shake_192f_verify_avx512vl:
 	mov QWORD PTR [rdi+34112], r14
 	mov QWORD PTR [rdi+34120], r15
 	mov rbx, rdi
-	movabs rax, 1
+	mov rax, 1
 	mov QWORD PTR [rbx+1600], rax
 	mov QWORD PTR [rbx+1608], rax
 	mov QWORD PTR [rbx+1616], rax
 	mov QWORD PTR [rbx+1624], rax
-	movabs rax, 32898
+	mov rax, 32898
 	mov QWORD PTR [rbx+1632], rax
 	mov QWORD PTR [rbx+1640], rax
 	mov QWORD PTR [rbx+1648], rax
@@ -1056,7 +1056,7 @@ vg_slhdsa_shake_192f_verify_avx512vl:
 	mov QWORD PTR [rbx+1704], rax
 	mov QWORD PTR [rbx+1712], rax
 	mov QWORD PTR [rbx+1720], rax
-	movabs rax, 32907
+	mov rax, 32907
 	mov QWORD PTR [rbx+1728], rax
 	mov QWORD PTR [rbx+1736], rax
 	mov QWORD PTR [rbx+1744], rax
@@ -1076,12 +1076,12 @@ vg_slhdsa_shake_192f_verify_avx512vl:
 	mov QWORD PTR [rbx+1832], rax
 	mov QWORD PTR [rbx+1840], rax
 	mov QWORD PTR [rbx+1848], rax
-	movabs rax, 138
+	mov rax, 138
 	mov QWORD PTR [rbx+1856], rax
 	mov QWORD PTR [rbx+1864], rax
 	mov QWORD PTR [rbx+1872], rax
 	mov QWORD PTR [rbx+1880], rax
-	movabs rax, 136
+	mov rax, 136
 	mov QWORD PTR [rbx+1888], rax
 	mov QWORD PTR [rbx+1896], rax
 	mov QWORD PTR [rbx+1904], rax
@@ -1126,7 +1126,7 @@ vg_slhdsa_shake_192f_verify_avx512vl:
 	mov QWORD PTR [rbx+2152], rax
 	mov QWORD PTR [rbx+2160], rax
 	mov QWORD PTR [rbx+2168], rax
-	movabs rax, 32778
+	mov rax, 32778
 	mov QWORD PTR [rbx+2176], rax
 	mov QWORD PTR [rbx+2184], rax
 	mov QWORD PTR [rbx+2192], rax
@@ -1546,15 +1546,15 @@ vg_slhdsa_shake_192f_verify_avx512vl:
 	vpxorq zmm30, zmm30, zmm30
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-104]
+	sub rsp, 104
 	vmovdqu YMMWORD PTR [rsp+72], ymm0
 	vmovdqu YMMWORD PTR [rsp+40], ymm0
 	vmovdqu YMMWORD PTR [rsp+8], ymm0
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+104]
-	lea rsp, [rsp+8]
+	add rsp, 104
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1576,12 +1576,12 @@ vg_slhdsa_shake_192f_keygen_avx2:
 	mov rbx, rcx
 	mov r12, rsi
 	mov r13, rdx
-	movabs rax, 1
+	mov rax, 1
 	mov QWORD PTR [rbx+1600], rax
 	mov QWORD PTR [rbx+1608], rax
 	mov QWORD PTR [rbx+1616], rax
 	mov QWORD PTR [rbx+1624], rax
-	movabs rax, 32898
+	mov rax, 32898
 	mov QWORD PTR [rbx+1632], rax
 	mov QWORD PTR [rbx+1640], rax
 	mov QWORD PTR [rbx+1648], rax
@@ -1596,7 +1596,7 @@ vg_slhdsa_shake_192f_keygen_avx2:
 	mov QWORD PTR [rbx+1704], rax
 	mov QWORD PTR [rbx+1712], rax
 	mov QWORD PTR [rbx+1720], rax
-	movabs rax, 32907
+	mov rax, 32907
 	mov QWORD PTR [rbx+1728], rax
 	mov QWORD PTR [rbx+1736], rax
 	mov QWORD PTR [rbx+1744], rax
@@ -1616,12 +1616,12 @@ vg_slhdsa_shake_192f_keygen_avx2:
 	mov QWORD PTR [rbx+1832], rax
 	mov QWORD PTR [rbx+1840], rax
 	mov QWORD PTR [rbx+1848], rax
-	movabs rax, 138
+	mov rax, 138
 	mov QWORD PTR [rbx+1856], rax
 	mov QWORD PTR [rbx+1864], rax
 	mov QWORD PTR [rbx+1872], rax
 	mov QWORD PTR [rbx+1880], rax
-	movabs rax, 136
+	mov rax, 136
 	mov QWORD PTR [rbx+1888], rax
 	mov QWORD PTR [rbx+1896], rax
 	mov QWORD PTR [rbx+1904], rax
@@ -1666,7 +1666,7 @@ vg_slhdsa_shake_192f_keygen_avx2:
 	mov QWORD PTR [rbx+2152], rax
 	mov QWORD PTR [rbx+2160], rax
 	mov QWORD PTR [rbx+2168], rax
-	movabs rax, 32778
+	mov rax, 32778
 	mov QWORD PTR [rbx+2176], rax
 	mov QWORD PTR [rbx+2184], rax
 	mov QWORD PTR [rbx+2192], rax
@@ -1893,13 +1893,13 @@ vg_slhdsa_shake_192f_keygen_avx2:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-40]
+	sub rsp, 40
 	vmovdqu YMMWORD PTR [rsp+8], ymm0
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+40]
-	lea rsp, [rsp+8]
+	add rsp, 40
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1939,12 +1939,12 @@ vg_slhdsa_shake_192f_sign_avx2:
 	mov QWORD PTR [rdi+34120], r15
 	mov rbx, rdi
 	mov rsi, QWORD PTR [rsp+64]
-	movabs rax, 1
+	mov rax, 1
 	mov QWORD PTR [rbx+1600], rax
 	mov QWORD PTR [rbx+1608], rax
 	mov QWORD PTR [rbx+1616], rax
 	mov QWORD PTR [rbx+1624], rax
-	movabs rax, 32898
+	mov rax, 32898
 	mov QWORD PTR [rbx+1632], rax
 	mov QWORD PTR [rbx+1640], rax
 	mov QWORD PTR [rbx+1648], rax
@@ -1959,7 +1959,7 @@ vg_slhdsa_shake_192f_sign_avx2:
 	mov QWORD PTR [rbx+1704], rax
 	mov QWORD PTR [rbx+1712], rax
 	mov QWORD PTR [rbx+1720], rax
-	movabs rax, 32907
+	mov rax, 32907
 	mov QWORD PTR [rbx+1728], rax
 	mov QWORD PTR [rbx+1736], rax
 	mov QWORD PTR [rbx+1744], rax
@@ -1979,12 +1979,12 @@ vg_slhdsa_shake_192f_sign_avx2:
 	mov QWORD PTR [rbx+1832], rax
 	mov QWORD PTR [rbx+1840], rax
 	mov QWORD PTR [rbx+1848], rax
-	movabs rax, 138
+	mov rax, 138
 	mov QWORD PTR [rbx+1856], rax
 	mov QWORD PTR [rbx+1864], rax
 	mov QWORD PTR [rbx+1872], rax
 	mov QWORD PTR [rbx+1880], rax
-	movabs rax, 136
+	mov rax, 136
 	mov QWORD PTR [rbx+1888], rax
 	mov QWORD PTR [rbx+1896], rax
 	mov QWORD PTR [rbx+1904], rax
@@ -2029,7 +2029,7 @@ vg_slhdsa_shake_192f_sign_avx2:
 	mov QWORD PTR [rbx+2152], rax
 	mov QWORD PTR [rbx+2160], rax
 	mov QWORD PTR [rbx+2168], rax
-	movabs rax, 32778
+	mov rax, 32778
 	mov QWORD PTR [rbx+2176], rax
 	mov QWORD PTR [rbx+2184], rax
 	mov QWORD PTR [rbx+2192], rax
@@ -2515,15 +2515,15 @@ vg_slhdsa_shake_192f_sign_avx2:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-112]
+	sub rsp, 112
 	vmovdqu YMMWORD PTR [rsp+80], ymm0
 	vmovdqu YMMWORD PTR [rsp+48], ymm0
 	vmovdqu YMMWORD PTR [rsp+16], ymm0
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+112]
-	lea rsp, [rsp+8]
+	add rsp, 112
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -2566,12 +2566,12 @@ vg_slhdsa_shake_192f_verify_avx2:
 	mov QWORD PTR [rdi+34112], r14
 	mov QWORD PTR [rdi+34120], r15
 	mov rbx, rdi
-	movabs rax, 1
+	mov rax, 1
 	mov QWORD PTR [rbx+1600], rax
 	mov QWORD PTR [rbx+1608], rax
 	mov QWORD PTR [rbx+1616], rax
 	mov QWORD PTR [rbx+1624], rax
-	movabs rax, 32898
+	mov rax, 32898
 	mov QWORD PTR [rbx+1632], rax
 	mov QWORD PTR [rbx+1640], rax
 	mov QWORD PTR [rbx+1648], rax
@@ -2586,7 +2586,7 @@ vg_slhdsa_shake_192f_verify_avx2:
 	mov QWORD PTR [rbx+1704], rax
 	mov QWORD PTR [rbx+1712], rax
 	mov QWORD PTR [rbx+1720], rax
-	movabs rax, 32907
+	mov rax, 32907
 	mov QWORD PTR [rbx+1728], rax
 	mov QWORD PTR [rbx+1736], rax
 	mov QWORD PTR [rbx+1744], rax
@@ -2606,12 +2606,12 @@ vg_slhdsa_shake_192f_verify_avx2:
 	mov QWORD PTR [rbx+1832], rax
 	mov QWORD PTR [rbx+1840], rax
 	mov QWORD PTR [rbx+1848], rax
-	movabs rax, 138
+	mov rax, 138
 	mov QWORD PTR [rbx+1856], rax
 	mov QWORD PTR [rbx+1864], rax
 	mov QWORD PTR [rbx+1872], rax
 	mov QWORD PTR [rbx+1880], rax
-	movabs rax, 136
+	mov rax, 136
 	mov QWORD PTR [rbx+1888], rax
 	mov QWORD PTR [rbx+1896], rax
 	mov QWORD PTR [rbx+1904], rax
@@ -2656,7 +2656,7 @@ vg_slhdsa_shake_192f_verify_avx2:
 	mov QWORD PTR [rbx+2152], rax
 	mov QWORD PTR [rbx+2160], rax
 	mov QWORD PTR [rbx+2168], rax
-	movabs rax, 32778
+	mov rax, 32778
 	mov QWORD PTR [rbx+2176], rax
 	mov QWORD PTR [rbx+2184], rax
 	mov QWORD PTR [rbx+2192], rax
@@ -3060,15 +3060,15 @@ vg_slhdsa_shake_192f_verify_avx2:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-104]
+	sub rsp, 104
 	vmovdqu YMMWORD PTR [rsp+72], ymm0
 	vmovdqu YMMWORD PTR [rsp+40], ymm0
 	vmovdqu YMMWORD PTR [rsp+8], ymm0
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+104]
-	lea rsp, [rsp+8]
+	add rsp, 104
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -3090,12 +3090,12 @@ vg_slhdsa_shake_192f_keygen:
 	mov rbx, rcx
 	mov r12, rsi
 	mov r13, rdx
-	movabs rax, 1
+	mov rax, 1
 	mov QWORD PTR [rbx+1600], rax
 	mov QWORD PTR [rbx+1608], rax
 	mov QWORD PTR [rbx+1616], rax
 	mov QWORD PTR [rbx+1624], rax
-	movabs rax, 32898
+	mov rax, 32898
 	mov QWORD PTR [rbx+1632], rax
 	mov QWORD PTR [rbx+1640], rax
 	mov QWORD PTR [rbx+1648], rax
@@ -3110,7 +3110,7 @@ vg_slhdsa_shake_192f_keygen:
 	mov QWORD PTR [rbx+1704], rax
 	mov QWORD PTR [rbx+1712], rax
 	mov QWORD PTR [rbx+1720], rax
-	movabs rax, 32907
+	mov rax, 32907
 	mov QWORD PTR [rbx+1728], rax
 	mov QWORD PTR [rbx+1736], rax
 	mov QWORD PTR [rbx+1744], rax
@@ -3130,12 +3130,12 @@ vg_slhdsa_shake_192f_keygen:
 	mov QWORD PTR [rbx+1832], rax
 	mov QWORD PTR [rbx+1840], rax
 	mov QWORD PTR [rbx+1848], rax
-	movabs rax, 138
+	mov rax, 138
 	mov QWORD PTR [rbx+1856], rax
 	mov QWORD PTR [rbx+1864], rax
 	mov QWORD PTR [rbx+1872], rax
 	mov QWORD PTR [rbx+1880], rax
-	movabs rax, 136
+	mov rax, 136
 	mov QWORD PTR [rbx+1888], rax
 	mov QWORD PTR [rbx+1896], rax
 	mov QWORD PTR [rbx+1904], rax
@@ -3180,7 +3180,7 @@ vg_slhdsa_shake_192f_keygen:
 	mov QWORD PTR [rbx+2152], rax
 	mov QWORD PTR [rbx+2160], rax
 	mov QWORD PTR [rbx+2168], rax
-	movabs rax, 32778
+	mov rax, 32778
 	mov QWORD PTR [rbx+2176], rax
 	mov QWORD PTR [rbx+2184], rax
 	mov QWORD PTR [rbx+2192], rax
@@ -3407,14 +3407,14 @@ vg_slhdsa_shake_192f_keygen:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-40]
+	sub rsp, 40
 	movdqu XMMWORD PTR [rsp+24], xmm0
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+40]
-	lea rsp, [rsp+8]
+	add rsp, 40
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -3454,12 +3454,12 @@ vg_slhdsa_shake_192f_sign:
 	mov QWORD PTR [rdi+34120], r15
 	mov rbx, rdi
 	mov rsi, QWORD PTR [rsp+64]
-	movabs rax, 1
+	mov rax, 1
 	mov QWORD PTR [rbx+1600], rax
 	mov QWORD PTR [rbx+1608], rax
 	mov QWORD PTR [rbx+1616], rax
 	mov QWORD PTR [rbx+1624], rax
-	movabs rax, 32898
+	mov rax, 32898
 	mov QWORD PTR [rbx+1632], rax
 	mov QWORD PTR [rbx+1640], rax
 	mov QWORD PTR [rbx+1648], rax
@@ -3474,7 +3474,7 @@ vg_slhdsa_shake_192f_sign:
 	mov QWORD PTR [rbx+1704], rax
 	mov QWORD PTR [rbx+1712], rax
 	mov QWORD PTR [rbx+1720], rax
-	movabs rax, 32907
+	mov rax, 32907
 	mov QWORD PTR [rbx+1728], rax
 	mov QWORD PTR [rbx+1736], rax
 	mov QWORD PTR [rbx+1744], rax
@@ -3494,12 +3494,12 @@ vg_slhdsa_shake_192f_sign:
 	mov QWORD PTR [rbx+1832], rax
 	mov QWORD PTR [rbx+1840], rax
 	mov QWORD PTR [rbx+1848], rax
-	movabs rax, 138
+	mov rax, 138
 	mov QWORD PTR [rbx+1856], rax
 	mov QWORD PTR [rbx+1864], rax
 	mov QWORD PTR [rbx+1872], rax
 	mov QWORD PTR [rbx+1880], rax
-	movabs rax, 136
+	mov rax, 136
 	mov QWORD PTR [rbx+1888], rax
 	mov QWORD PTR [rbx+1896], rax
 	mov QWORD PTR [rbx+1904], rax
@@ -3544,7 +3544,7 @@ vg_slhdsa_shake_192f_sign:
 	mov QWORD PTR [rbx+2152], rax
 	mov QWORD PTR [rbx+2160], rax
 	mov QWORD PTR [rbx+2168], rax
-	movabs rax, 32778
+	mov rax, 32778
 	mov QWORD PTR [rbx+2176], rax
 	mov QWORD PTR [rbx+2184], rax
 	mov QWORD PTR [rbx+2192], rax
@@ -4030,9 +4030,9 @@ vg_slhdsa_shake_192f_sign:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-112]
+	sub rsp, 112
 	movdqu XMMWORD PTR [rsp+96], xmm0
 	movdqu XMMWORD PTR [rsp+80], xmm0
 	movdqu XMMWORD PTR [rsp+64], xmm0
@@ -4040,8 +4040,8 @@ vg_slhdsa_shake_192f_sign:
 	movdqu XMMWORD PTR [rsp+32], xmm0
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+112]
-	lea rsp, [rsp+8]
+	add rsp, 112
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -4084,12 +4084,12 @@ vg_slhdsa_shake_192f_verify:
 	mov QWORD PTR [rdi+34112], r14
 	mov QWORD PTR [rdi+34120], r15
 	mov rbx, rdi
-	movabs rax, 1
+	mov rax, 1
 	mov QWORD PTR [rbx+1600], rax
 	mov QWORD PTR [rbx+1608], rax
 	mov QWORD PTR [rbx+1616], rax
 	mov QWORD PTR [rbx+1624], rax
-	movabs rax, 32898
+	mov rax, 32898
 	mov QWORD PTR [rbx+1632], rax
 	mov QWORD PTR [rbx+1640], rax
 	mov QWORD PTR [rbx+1648], rax
@@ -4104,7 +4104,7 @@ vg_slhdsa_shake_192f_verify:
 	mov QWORD PTR [rbx+1704], rax
 	mov QWORD PTR [rbx+1712], rax
 	mov QWORD PTR [rbx+1720], rax
-	movabs rax, 32907
+	mov rax, 32907
 	mov QWORD PTR [rbx+1728], rax
 	mov QWORD PTR [rbx+1736], rax
 	mov QWORD PTR [rbx+1744], rax
@@ -4124,12 +4124,12 @@ vg_slhdsa_shake_192f_verify:
 	mov QWORD PTR [rbx+1832], rax
 	mov QWORD PTR [rbx+1840], rax
 	mov QWORD PTR [rbx+1848], rax
-	movabs rax, 138
+	mov rax, 138
 	mov QWORD PTR [rbx+1856], rax
 	mov QWORD PTR [rbx+1864], rax
 	mov QWORD PTR [rbx+1872], rax
 	mov QWORD PTR [rbx+1880], rax
-	movabs rax, 136
+	mov rax, 136
 	mov QWORD PTR [rbx+1888], rax
 	mov QWORD PTR [rbx+1896], rax
 	mov QWORD PTR [rbx+1904], rax
@@ -4174,7 +4174,7 @@ vg_slhdsa_shake_192f_verify:
 	mov QWORD PTR [rbx+2152], rax
 	mov QWORD PTR [rbx+2160], rax
 	mov QWORD PTR [rbx+2168], rax
-	movabs rax, 32778
+	mov rax, 32778
 	mov QWORD PTR [rbx+2176], rax
 	mov QWORD PTR [rbx+2184], rax
 	mov QWORD PTR [rbx+2192], rax
@@ -4578,9 +4578,9 @@ vg_slhdsa_shake_192f_verify:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-104]
+	sub rsp, 104
 	movdqu XMMWORD PTR [rsp+88], xmm0
 	movdqu XMMWORD PTR [rsp+72], xmm0
 	movdqu XMMWORD PTR [rsp+56], xmm0
@@ -4588,8 +4588,8 @@ vg_slhdsa_shake_192f_verify:
 	movdqu XMMWORD PTR [rsp+24], xmm0
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+104]
-	lea rsp, [rsp+8]
+	add rsp, 104
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx

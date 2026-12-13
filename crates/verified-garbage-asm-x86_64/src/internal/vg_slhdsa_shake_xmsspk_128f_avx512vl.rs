@@ -22,44 +22,28 @@ jmp 22f
 call {vg_slhdsa_shake_thash4_n16_avx512vl}
 .base64 "TIuTEAoAAEmDwgC4IgAAAEwp0EjB6D9MidFIg+kiugAAAABIKcJIIdFJKcpGD7acE6B2AABMO5sYCgAA"
 je 24f
-jb 26f
+jb 25f
 .base64 "TInWSMHmBEwB7kiLBkiJgxANAABIi0YISImDGA0AAA=="
-jmp 27f
-26:
-27:
-jmp 25f
-24:
 25:
+24:
 .base64 "TIuTEAoAAEmDwgG4IgAAAEwp0EjB6D9MidFIg+kiugAAAABIKcJIIdFJKcpGD7acE6B2AABMO5sYCgAA"
-je 28f
-jb 210f
+je 26f
+jb 27f
 .base64 "TInWSMHmBEwB7kiLBkiJg5ANAABIi0YISImDmA0AAA=="
-jmp 211f
-210:
-211:
-jmp 29f
-28:
-29:
+27:
+26:
 .base64 "TIuTEAoAAEmDwgK4IgAAAEwp0EjB6D9MidFIg+kiugAAAABIKcJIIdFJKcpGD7acE6B2AABMO5sYCgAA"
-je 212f
-jb 214f
+je 28f
+jb 29f
 .base64 "TInWSMHmBEwB7kiLBkiJgxAOAABIi0YISImDGA4AAA=="
-jmp 215f
-214:
-215:
-jmp 213f
-212:
-213:
+29:
+28:
 .base64 "TIuTEAoAAEmDwgO4IgAAAEwp0EjB6D9MidFIg+kiugAAAABIKcJIIdFJKcpGD7acE6B2AABMO5sYCgAA"
-je 216f
-jb 218f
+je 210f
+jb 211f
 .base64 "TInWSMHmBEwB7kiLBkiJg5AOAABIi0YISImDmA4AAA=="
-jmp 219f
-218:
-219:
-jmp 217f
-216:
-217:
+211:
+210:
 .base64 "SIuDGAoAAEiDwAFIiYMYCgAASIP4Dw=="
 jne 23b
 22:
@@ -68,18 +52,18 @@ jb 20b
 .base64 "uAEAAAAPyImDAA8AAESJ4A/IiYMEDwAAuAAAAAAPyImDCA8AALgAAAAAD8iJgwwPAABIid9IgcfgDgAAvqAIAAC6YAIAAEiJ+UiDwTBJidg="
 call {vg_slhdsa_shake_thash4_n16_avx512vl}
 .base64 "SIuDEA8AAEiJgxANAABIi4MYDwAASImDGA0AALgAAAAASImDKAoAAA=="
-220:
+212:
 .base64 "SIuLKAoAAEyJ4EjT6EiJzkjB5gRMAe5IgcYwAgAASIPgAQ=="
-je 221f
+je 213f
 .base64 "SIuDEA0AAEiJgyANAABIi4MYDQAASImDKA0AAEiLBkiJgxANAABIi0YISImDGA0AAA=="
-jmp 222f
-221:
+jmp 214f
+213:
 .base64 "SIsGSImDIA0AAEiLRghIiYMoDQAA"
-222:
+214:
 .base64 "uAIAAAAPyImDAA0AALgAAAAAD8iJgwQNAABMi5MoCgAASYPCAUSJ0A/IiYMIDQAATInRTYnjSdPrRInYD8iJgwwNAABIid9IgcfgDAAAvoAAAAC6UAAAAEiJ+UiDwTBJidg="
 call {vg_slhdsa_shake_thash4_n16_avx512vl}
 .base64 "SIuDKAoAAEiDwAFIiYMoCgAASIP4Aw=="
-jne 220b
+jne 212b
 .base64 "SIuDEA0AAEmJBkiLgxgNAABJiUYITIu7CAoAAEyLswAKAABMi6v4CQAATIuj8AkAAEiLq+gJAABIi5vgCQAAww=="
 .p2align 6"#,
         vg_slhdsa_shake_thash4_n16_avx512vl = sym crate::slhdsa_shake_128f::vg_slhdsa_shake_thash4_n16_avx512vl::vg_slhdsa_shake_thash4_n16_avx512vl,
