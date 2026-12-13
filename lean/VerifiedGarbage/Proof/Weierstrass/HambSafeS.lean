@@ -13,16 +13,16 @@ first: the sum `z` before comb `c`'s digit `d` must be neither `O` nor `d`'s
 point, `n ∤ z` and `n ∤ z - d`, for the order `n` of `P`.
 
 Write `M = nc t`, `N = M s`, and for the bit `p` of `B` its sign `ε_p`. Every
-such sum is `Σ_{q<M} g_q 2^(q s)` (`rsum`), with a digit `g_q` for each tooth
+such sum is `Σ_{q<M} g_q 2^(q s)` (`psum`), with a digit `g_q` for each tooth
 `q`. In the top round, `g_q ∈ {-1, 0, 1}` is `±1` from some `a` on: the
 lowest term makes the sum nonzero, and it is below `2^N / 3 < n` in absolute
-value (`rsum_ndvd_top`). In round `i < s - 1`, `g_q = 2 E_q + h_q`, where
+value (`psum_ndvd_top`). In round `i < s - 1`, `g_q = 2 E_q + h_q`, where
 `E_q = Σ_{x < s-1-i} 2^x ε_{q s + i + 1 + x}` is odd and `h_q ∈ {-1, 0, 1}`
 (the round's comb `q` on, less the digit added). Where `h_0 = 0`, `g_0 ≡ 2
 (mod 4)`, so the sum is too (the other terms are multiples of `2^s`), and it
-is below `2^N < 2 n`: odd `n` does not divide it (`rsum_ndvd_even`). Where
+is below `2^N < 2 n`: odd `n` does not divide it (`psum_ndvd_even`). Where
 `h_0 = ±1` (the digit of comb `0`, in a round `i ≥ 1`), the sum is odd, and
-below `2^N / 2 < n` (`rsum_ndvd_odd`). The last addition, of comb `0` in
+below `2^N / 2 < n` (`psum_ndvd_odd`). The last addition, of comb `0` in
 round `0`, is `hHi 0 - 2 d` (`hamb_last`), as for two rounds.
 -/
 
@@ -33,10 +33,10 @@ namespace VG.Proof.Weierstrass
 /-! ## Sums of digits times powers of `2^s` -/
 
 /-- `Σ_{q<M} g_q 2^(q s)`. -/
-def rsum (s : Nat) (g : Nat → Int) (M : Nat) : Int := isum (fun q => g q * 2 ^ (q * s)) M
+def psum (s : Nat) (g : Nat → Int) (M : Nat) : Int := isum (fun q => g q * 2 ^ (q * s)) M
 
-theorem rsum_succ (s : Nat) (g : Nat → Int) (M : Nat) :
-    rsum s g (M + 1) = rsum s g M + g M * 2 ^ (M * s) := rfl
+theorem psum_succ (s : Nat) (g : Nat → Int) (M : Nat) :
+    psum s g (M + 1) = psum s g M + g M * 2 ^ (M * s) := rfl
 
 theorem one_le_pow2 (x : Nat) : (1 : Int) ≤ 2 ^ x := by
   have : (0 : Int) < 2 ^ x := Int.pow_pos (by decide)
@@ -50,8 +50,8 @@ theorem pow2_mono {a b : Nat} (h : a ≤ b) : (2 : Int) ^ a ≤ 2 ^ b := by
   have := Int.mul_le_mul_of_nonneg_left h1 h2
   rwa [Int.mul_one] at this
 
-/-- One step of `rsum_bound`. -/
-theorem rsum_bound_step {Q P S K g : Int} (hq : 1 ≤ Q) (hp : 0 < P) (a : -K ≤ g) (b : g ≤ K)
+/-- One step of `psum_bound`. -/
+theorem psum_bound_step {Q P S K g : Int} (hq : 1 ≤ Q) (hp : 0 < P) (a : -K ≤ g) (b : g ≤ K)
     (h1 : (Q - 1) * S ≤ K * (P - 1)) (h2 : -(K * (P - 1)) ≤ (Q - 1) * S) :
     (Q - 1) * (S + g * P) ≤ K * (P * Q - 1) ∧ -(K * (P * Q - 1)) ≤ (Q - 1) * (S + g * P) := by
   have l1 : g * P ≤ K * P := Int.mul_le_mul_of_nonneg_right b (Int.le_of_lt hp)
@@ -70,63 +70,63 @@ theorem pow_s_succ (s q : Nat) : (2 : Int) ^ ((q + 1) * s) = 2 ^ (q * s) * 2 ^ s
   rw [Nat.succ_mul, Int.pow_add]
 
 /-- With digits in `[-K, K]`: `(2^s - 1) |Σ| ≤ K (2^(M s) - 1)`. -/
-theorem rsum_bound {s : Nat} {g : Nat → Int} {K : Int} (hK : 0 ≤ K) (hg : ∀ q, -K ≤ g q ∧ g q ≤ K) :
-    ∀ M, (2 ^ s - 1) * rsum s g M ≤ K * (2 ^ (M * s) - 1) ∧
-      -(K * (2 ^ (M * s) - 1)) ≤ (2 ^ s - 1) * rsum s g M
-  | 0 => by simp [rsum, isum]
+theorem psum_bound {s : Nat} {g : Nat → Int} {K : Int} (hK : 0 ≤ K) (hg : ∀ q, -K ≤ g q ∧ g q ≤ K) :
+    ∀ M, (2 ^ s - 1) * psum s g M ≤ K * (2 ^ (M * s) - 1) ∧
+      -(K * (2 ^ (M * s) - 1)) ≤ (2 ^ s - 1) * psum s g M
+  | 0 => by simp [psum, isum]
   | M + 1 => by
-    obtain ⟨h1, h2⟩ := rsum_bound hK hg M
-    rw [rsum_succ, pow_s_succ]
+    obtain ⟨h1, h2⟩ := psum_bound hK hg M
+    rw [psum_succ, pow_s_succ]
     obtain ⟨a, b⟩ := hg M
-    exact rsum_bound_step (one_le_pow2 s) (Int.pow_pos (by decide)) a b h1 h2
+    exact psum_bound_step (one_le_pow2 s) (Int.pow_pos (by decide)) a b h1 h2
 
 /-- The sum from `a` on, as `2^(a s)` times the sum of the digits from `a`. -/
-theorem rsum_shift (s : Nat) (g : Nat → Int) (a b : Nat) :
-    rsum s g (a + b) = rsum s g a + 2 ^ (a * s) * rsum s (fun x => g (a + x)) b := by
-  unfold rsum
+theorem psum_shift (s : Nat) (g : Nat → Int) (a b : Nat) :
+    psum s g (a + b) = psum s g a + 2 ^ (a * s) * psum s (fun x => g (a + x)) b := by
+  unfold psum
   rw [isum_add_len, ← isum_mul_left]
   congr 1
   refine isum_congr fun x _ => ?_
   rw [Nat.add_mul, Int.pow_add]; grind
 
 /-- The sum of digits all zero. -/
-theorem rsum_zero {s : Nat} {g : Nat → Int} : ∀ {a : Nat}, (∀ q < a, g q = 0) → rsum s g a = 0
+theorem psum_zero {s : Nat} {g : Nat → Int} : ∀ {a : Nat}, (∀ q < a, g q = 0) → psum s g a = 0
   | 0, _ => rfl
   | a + 1, h => by
-    rw [rsum_succ, rsum_zero (fun q hq => h q (by omega_using [hq])), h a (by omega_using [])]; simp
+    rw [psum_succ, psum_zero (fun q hq => h q (by omega_using [hq])), h a (by omega_using [])]; simp
 
 /-- The sum is its first digit plus `2^s` times the rest. -/
-theorem rsum_succ' (s : Nat) (g : Nat → Int) (b : Nat) :
-    rsum s g (b + 1) = g 0 + 2 ^ s * rsum s (fun x => g (1 + x)) b := by
-  rw [Nat.add_comm, rsum_shift]
-  simp [rsum, isum]
+theorem psum_succ' (s : Nat) (g : Nat → Int) (b : Nat) :
+    psum s g (b + 1) = g 0 + 2 ^ s * psum s (fun x => g (1 + x)) b := by
+  rw [Nat.add_comm, psum_shift]
+  simp [psum, isum]
 
-theorem rsum_add (s : Nat) (f g : Nat → Int) (M : Nat) :
-    rsum s (fun q => f q + g q) M = rsum s f M + rsum s g M := by
-  unfold rsum
+theorem psum_add (s : Nat) (f g : Nat → Int) (M : Nat) :
+    psum s (fun q => f q + g q) M = psum s f M + psum s g M := by
+  unfold psum
   rw [← isum_add_fn]
   exact isum_congr fun q _ => by rw [Int.add_mul]
 
-theorem rsum_neg (s : Nat) (f : Nat → Int) (M : Nat) : rsum s (fun q => -f q) M = -rsum s f M := by
-  unfold rsum
+theorem psum_neg (s : Nat) (f : Nat → Int) (M : Nat) : psum s (fun q => -f q) M = -psum s f M := by
+  unfold psum
   rw [← Int.neg_one_mul, ← isum_mul_left]
   exact isum_congr fun q _ => by rw [Int.neg_mul, Int.neg_mul, Int.one_mul]
 
-theorem rsum_mul (s : Nat) (c : Int) (f : Nat → Int) (M : Nat) :
-    rsum s (fun q => c * f q) M = c * rsum s f M := by
-  unfold rsum
+theorem psum_mul (s : Nat) (c : Int) (f : Nat → Int) (M : Nat) :
+    psum s (fun q => c * f q) M = c * psum s f M := by
+  unfold psum
   rw [← isum_mul_left]
   exact isum_congr fun q _ => by rw [Int.mul_assoc]
 
-theorem rsum_congr {s : Nat} {f g : Nat → Int} {M : Nat} (h : ∀ q < M, f q = g q) :
-    rsum s f M = rsum s g M :=
+theorem psum_congr {s : Nat} {f g : Nat → Int} {M : Nat} (h : ∀ q < M, f q = g q) :
+    psum s f M = psum s g M :=
   isum_congr fun q hq => by rw [h q hq]
 
 /-- A sum of digits zero from `a` on, to `M ≥ a`. -/
-theorem rsum_ext {s : Nat} {g : Nat → Int} {a M : Nat} (haM : a ≤ M) (h : ∀ q, a ≤ q → g q = 0) :
-    rsum s g M = rsum s g a := by
+theorem psum_ext {s : Nat} {g : Nat → Int} {a M : Nat} (haM : a ≤ M) (h : ∀ q, a ≤ q → g q = 0) :
+    psum s g M = psum s g a := by
   obtain ⟨b, rfl⟩ : ∃ b, M = a + b := ⟨M - a, by omega_using [haM]⟩
-  rw [rsum_shift, rsum_zero (g := fun x => g (a + x)) (fun q _ => h _ (by omega_using [])), Int.mul_zero,
+  rw [psum_shift, psum_zero (g := fun x => g (a + x)) (fun q _ => h _ (by omega_using [])), Int.mul_zero,
     Int.add_zero]
 
 /-! ## When `n` does not divide such a sum -/
@@ -176,16 +176,16 @@ theorem four_dvd_pow {s : Nat} (hs : 2 ≤ s) : (4 : Int) ∣ 2 ^ s := by
 
 /-- The top round's sums: digits in `[-1, 1]`, `±1` at `a < M`, zero below
 `a`: with `s ≥ 2` and `2^(M s) < 2 n`, `n` does not divide the sum. -/
-theorem rsum_ndvd_top {s : Nat} (hs : 2 ≤ s) {g : Nat → Int} (hg : ∀ q, -1 ≤ g q ∧ g q ≤ 1) {a M n : Nat}
+theorem psum_ndvd_top {s : Nat} (hs : 2 ≤ s) {g : Nat → Int} (hg : ∀ q, -1 ≤ g q ∧ g q ≤ 1) {a M n : Nat}
     (h0 : ∀ q < a, g q = 0) (ha : g a = 1 ∨ g a = -1) (haM : a < M) (hn : 2 ^ (M * s) < 2 * n) :
-    ¬ (n : Int) ∣ rsum s g M := by
+    ¬ (n : Int) ∣ psum s g M := by
   obtain ⟨b, rfl⟩ : ∃ b, M = a + (b + 1) := ⟨M - a - 1, by omega_using [haM]⟩
-  have hsft := rsum_shift s g a (b + 1)
-  rw [rsum_zero h0, Int.zero_add, rsum_succ'] at hsft
+  have hsft := psum_shift s g a (b + 1)
+  rw [psum_zero h0, Int.zero_add, psum_succ'] at hsft
   simp only [Nat.add_zero] at hsft
   have hp : (0 : Int) < 2 ^ (a * s) := Int.pow_pos (by decide)
   have h4 := four_dvd_pow hs
-  have hnz : rsum s g (a + (b + 1)) ≠ 0 := by
+  have hnz : psum s g (a + (b + 1)) ≠ 0 := by
     rw [hsft]
     intro h
     rcases Int.mul_eq_zero.mp h with h | h
@@ -193,11 +193,11 @@ theorem rsum_ndvd_top {s : Nat} (hs : 2 ≤ s) {g : Nat → Int} (hg : ∀ q, -1
     · obtain ⟨c, hc⟩ := h4
       rw [hc, Int.mul_assoc] at h
       omega_using [ha, h]
-  obtain ⟨u1, u2⟩ := rsum_bound (s := s) (K := 1) (by decide) hg (a + (b + 1))
+  obtain ⟨u1, u2⟩ := psum_bound (s := s) (K := 1) (by decide) hg (a + (b + 1))
   have hq := four_le_pow hs
   have hn' : ((2 ^ ((a + (b + 1)) * s) : Nat) : Int) < 2 * n := by exact_mod_cast hn
   rw [Int.natCast_pow] at hn'
-  generalize rsum s g (a + (b + 1)) = S at hnz u1 u2
+  generalize psum s g (a + (b + 1)) = S at hnz u1 u2
   generalize (2 : Int) ^ s = Q at hq u1 u2
   generalize ((2 : Nat) : Int) ^ ((a + (b + 1)) * s) = P at hn' u1 u2
   rw [Int.one_mul] at u1 u2
@@ -216,20 +216,20 @@ theorem rsum_ndvd_top {s : Nat} (hs : 2 ≤ s) {g : Nat → Int} (hg : ∀ q, -1
 /-- The lower rounds' sums, with `g_0 ≡ 2 (mod 4)` and digits in
 `[-(2^s - 1), 2^s - 1]`: for odd `n`, `s ≥ 2` and `2^(M s) < 2 n`, `n` does
 not divide the sum. -/
-theorem rsum_ndvd_even {s : Nat} (hs : 2 ≤ s) {g : Nat → Int} (hg : ∀ q, -(2 ^ s - 1) ≤ g q ∧ g q ≤ 2 ^ s - 1)
+theorem psum_ndvd_even {s : Nat} (hs : 2 ≤ s) {g : Nat → Int} (hg : ∀ q, -(2 ^ s - 1) ≤ g q ∧ g q ≤ 2 ^ s - 1)
     (h0 : g 0 % 4 = 2) {M n : Nat} (hM : 1 ≤ M) (hn : 2 ^ (M * s) < 2 * n) (hodd : n % 2 = 1) :
-    ¬ (n : Int) ∣ rsum s g M := by
+    ¬ (n : Int) ∣ psum s g M := by
   have hq := four_le_pow hs
-  obtain ⟨u1, u2⟩ := rsum_bound (s := s) (K := 2 ^ s - 1) (by omega_using [hq]) hg M
+  obtain ⟨u1, u2⟩ := psum_bound (s := s) (K := 2 ^ s - 1) (by omega_using [hq]) hg M
   have hn' : ((2 ^ (M * s) : Nat) : Int) < 2 * n := by exact_mod_cast hn
   rw [Int.natCast_pow] at hn'
-  have hmod : rsum s g M % 4 = 2 := by
+  have hmod : psum s g M % 4 = 2 := by
     obtain ⟨b, rfl⟩ : ∃ b, M = b + 1 := ⟨M - 1, by omega_using [hM]⟩
-    rw [rsum_succ']
+    rw [psum_succ']
     obtain ⟨c, hc⟩ := four_dvd_pow hs
     rw [hc, Int.mul_assoc]
     omega_using [h0]
-  generalize rsum s g M = S at u1 u2 hmod
+  generalize psum s g M = S at u1 u2 hmod
   generalize ((2 : Nat) : Int) ^ (M * s) = P at u1 u2 hn'
   generalize (2 : Int) ^ s = Q at hq u1 u2
   -- Cancel `Q - 1 > 0`.
@@ -242,23 +242,23 @@ theorem rsum_ndvd_even {s : Nat} (hs : 2 ≤ s) {g : Nat → Int} (hg : ∀ q, -
 /-- The lower rounds' sums, with `g_0` odd and digits in
 `[-(2^(s-1) - 1), 2^(s-1) - 1]`: for `s ≥ 2` and `2^(M s) < 2 n`, `n` does not
 divide the sum. -/
-theorem rsum_ndvd_odd {s : Nat} (hs : 2 ≤ s) {g : Nat → Int}
+theorem psum_ndvd_odd {s : Nat} (hs : 2 ≤ s) {g : Nat → Int}
     (hg : ∀ q, -(2 ^ (s - 1) - 1) ≤ g q ∧ g q ≤ 2 ^ (s - 1) - 1)
     (h0 : g 0 % 2 = 1) {M n : Nat} (hM : 1 ≤ M) (hn : 2 ^ (M * s) < 2 * n) :
-    ¬ (n : Int) ∣ rsum s g M := by
+    ¬ (n : Int) ∣ psum s g M := by
   have hq := four_le_pow hs
   have es : (2 : Int) ^ s = 2 * 2 ^ (s - 1) := by
     rw [show s = (s - 1) + 1 by omega_using [hs], Int.pow_succ, Nat.add_sub_cancel, Int.mul_comm]
   have hq1 : (1 : Int) ≤ 2 ^ (s - 1) := one_le_pow2 _
-  obtain ⟨u1, u2⟩ := rsum_bound (s := s) (K := 2 ^ (s - 1) - 1) (by omega_using [hq1]) hg M
+  obtain ⟨u1, u2⟩ := psum_bound (s := s) (K := 2 ^ (s - 1) - 1) (by omega_using [hq1]) hg M
   have hn' : ((2 ^ (M * s) : Nat) : Int) < 2 * n := by exact_mod_cast hn
   rw [Int.natCast_pow] at hn'
   have hP : (1 : Int) ≤ ((2 : Nat) : Int) ^ (M * s) := one_le_pow2 _
-  have hodd : rsum s g M % 2 = 1 := by
+  have hodd : psum s g M % 2 = 1 := by
     obtain ⟨b, rfl⟩ : ∃ b, M = b + 1 := ⟨M - 1, by omega_using [hM]⟩
-    rw [rsum_succ', es, Int.mul_assoc]
+    rw [psum_succ', es, Int.mul_assoc]
     omega_using [h0]
-  generalize rsum s g M = S at u1 u2 hodd
+  generalize psum s g M = S at u1 u2 hodd
   generalize ((2 : Nat) : Int) ^ (M * s) = P at u1 u2 hn' hP
   generalize (2 : Int) ^ (s - 1) = H at es hq1 u1 u2
   rw [es] at u1 u2 hq
@@ -284,9 +284,9 @@ theorem rsum_ndvd_odd {s : Nat} (hs : 2 ≤ s) {g : Nat → Int}
 `ε_{q s + i}`, times `2^(q s)`. -/
 theorem hDig_rsum (B t s c i : Nat) :
     hDig B t s c i =
-      rsum s (fun q => if c * t ≤ q ∧ q < c * t + t then hEps B (q * s + i) else 0) (c * t + t) := by
-  rw [rsum_shift, rsum_zero (fun q hq => by rw [ite_eq_right (by omega_using [hq])]), Int.zero_add]
-  unfold hDig rsum
+      psum s (fun q => if c * t ≤ q ∧ q < c * t + t then hEps B (q * s + i) else 0) (c * t + t) := by
+  rw [psum_shift, psum_zero (fun q hq => by rw [ite_eq_right (by omega_using [hq])]), Int.zero_add]
+  unfold hDig psum
   rw [← isum_mul_left]
   refine isum_congr fun j hj => ?_
   dsimp only
@@ -295,48 +295,48 @@ theorem hDig_rsum (B t s c i : Nat) :
 
 /-- The digit of comb `c`, as a sum to any `M ≥ (c + 1) t`. -/
 theorem hDig_rsumN (B t s c i : Nat) {M : Nat} (hM : c * t + t ≤ M) :
-    hDig B t s c i = rsum s (fun q => if c * t ≤ q ∧ q < c * t + t then hEps B (q * s + i) else 0) M := by
+    hDig B t s c i = psum s (fun q => if c * t ≤ q ∧ q < c * t + t then hEps B (q * s + i) else 0) M := by
   rw [hDig_rsum]
-  refine (rsum_ext hM fun q hq => ?_).symm
+  refine (psum_ext hM fun q hq => ?_).symm
   exact ite_eq_right (by omega_using [hq])
 
 /-- The digits of combs `j` to `nc - 1` of round `i`. -/
 theorem hPartT_rsum (B t s nc i : Nat) : ∀ j, j ≤ nc →
-    hPartT B t s nc i j = rsum s (fun q => if j * t ≤ q then hEps B (q * s + i) else 0) (nc * t)
+    hPartT B t s nc i j = psum s (fun q => if j * t ≤ q then hEps B (q * s + i) else 0) (nc * t)
   | j, hj => by
     induction h : nc - j generalizing j with
     | zero =>
       have : j = nc := by omega_using [h, hj]
       subst this
-      rw [hPartT_top, rsum_zero (fun q hq => by rw [ite_eq_right (by omega_using [hq])])]
+      rw [hPartT_top, psum_zero (fun q hq => by rw [ite_eq_right (by omega_using [hq])])]
     | succ m ih =>
       have hj1 : j + 1 ≤ nc := by omega_using [h]
       have e := hPartT_step (B := B) (t := t) (s := s) (i := i) (show 1 ≤ j + 1 by omega_using []) hj1
       rw [Nat.add_sub_cancel] at e
       have hjt : j * t + t ≤ nc * t := by
         have := Nat.mul_le_mul_right t hj1; rw [Nat.succ_mul] at this; exact this
-      rw [e, ih (j + 1) hj1 (by omega_using [h]), hDig_rsumN B t s j i hjt, ← rsum_add]
-      refine rsum_congr fun q _ => ?_
+      rw [e, ih (j + 1) hj1 (by omega_using [h]), hDig_rsumN B t s j i hjt, ← psum_add]
+      refine psum_congr fun q _ => ?_
       rw [Nat.succ_mul]
       by_cases h1 : j * t ≤ q <;> by_cases h2 : q < j * t + t <;> simp [h1, h2] <;> omega_using [h1, h2]
 
 /-- Round `i`'s digits, all of them. -/
 theorem hRound_rsum (B t s nc i : Nat) :
-    hRound B t s nc i = rsum s (fun q => hEps B (q * s + i)) (nc * t) := by
+    hRound B t s nc i = psum s (fun q => hEps B (q * s + i)) (nc * t) := by
   rw [← hPartT_zero, hPartT_rsum B t s nc i 0 (Nat.zero_le _)]
-  exact rsum_congr fun q _ => by simp
+  exact psum_congr fun q _ => by simp
 
 /-- The higher rounds' digits of tooth `q`, from round `r`:
 `Σ_{x < s-r} 2^x ε_{q s + r + x}`. -/
 def hiDig (B s r q : Nat) : Int := isum (fun x => 2 ^ x * hEps B (q * s + (r + x))) (s - r)
 
 /-- The rounds from `r` on, tooth by tooth. -/
-theorem hHi_rsum (B t s nc r : Nat) : hHi B t s nc r = rsum s (fun q => hiDig B s r q) (nc * t) := by
+theorem hHi_rsum (B t s nc r : Nat) : hHi B t s nc r = psum s (fun q => hiDig B s r q) (nc * t) := by
   unfold hHi hiDig
   rw [isum_congr (g := fun x => isum (fun q => 2 ^ x * hEps B (q * s + (r + x)) * 2 ^ (q * s)) (nc * t))
-    fun x _ => by rw [hRound_rsum, ← rsum_mul]; exact rsum_congr fun q _ => rfl]
+    fun x _ => by rw [hRound_rsum, ← psum_mul]; exact psum_congr fun q _ => rfl]
   rw [isum_swap]
-  unfold rsum
+  unfold psum
   refine isum_congr fun q _ => ?_
   dsimp only
   rw [Int.mul_comm (isum _ _), ← isum_mul_left]
@@ -386,7 +386,7 @@ theorem hamb_last {B t s nc : Nat} (hs : 1 ≤ s) (hnc : 1 ≤ nc) :
 
 /-- A digit of comb `j` on less (optionally) one of comb `c`, never both:
 in `[-1, 1]`. -/
-theorem pm_bound' {P Q : Prop} [Decidable P] [Decidable Q] {x y : Int} (hx : x = 1 ∨ x = -1)
+theorem pm_boundS {P Q : Prop} [Decidable P] [Decidable Q] {x y : Int} (hx : x = 1 ∨ x = -1)
     (hy : y = 1 ∨ y = -1) (h : ¬ (P ∧ Q)) :
     -1 ≤ (if P then x else 0) - (if Q then y else 0) ∧ (if P then x else 0) - (if Q then y else 0) ≤ 1 := by
   have := pm_bound hx hy h
@@ -406,19 +406,19 @@ theorem hsafeZ_gen {C : Spec.Weierstrass.Curve} {B t nc st : Nat} (hs : 2 ≤ st
   have hct : c * t + t = (c + 1) * t := (Nat.succ_mul c t).symm
   -- `z` and `z - d` as sums of digits.
   have ez : 2 * hHi B t st nc (i + 1) + hPartT B t st nc i (c + 1) =
-      rsum st (fun q => 2 * hiDig B st (i + 1) q + (if (c + 1) * t ≤ q then hEps B (q * st + i) else 0))
+      psum st (fun q => 2 * hiDig B st (i + 1) q + (if (c + 1) * t ≤ q then hEps B (q * st + i) else 0))
         (nc * t) := by
-    rw [hHi_rsum, hPartT_rsum B t st nc i (c + 1) hjn, ← rsum_mul, ← rsum_add]
+    rw [hHi_rsum, hPartT_rsum B t st nc i (c + 1) hjn, ← psum_mul, ← psum_add]
   have ed : 2 * hHi B t st nc (i + 1) + hPartT B t st nc i (c + 1) - hDig B t st c i =
-      rsum st (fun q => 2 * hiDig B st (i + 1) q + ((if (c + 1) * t ≤ q then hEps B (q * st + i) else 0) -
+      psum st (fun q => 2 * hiDig B st (i + 1) q + ((if (c + 1) * t ≤ q then hEps B (q * st + i) else 0) -
         (if c * t ≤ q ∧ q < c * t + t then hEps B (q * st + i) else 0))) (nc * t) := by
-    rw [ez, hDig_rsumN B t st c i (by rw [hct]; exact hjt), Int.sub_eq_add_neg, ← rsum_neg, ← rsum_add]
-    exact rsum_congr fun q _ => by rw [Int.sub_eq_add_neg, Int.add_assoc]
+    rw [ez, hDig_rsumN B t st c i (by rw [hct]; exact hjt), Int.sub_eq_add_neg, ← psum_neg, ← psum_add]
+    exact psum_congr fun q _ => by rw [Int.sub_eq_add_neg, Int.add_assoc]
   have hdig : ∀ q, -1 ≤ (if (c + 1) * t ≤ q then hEps B (q * st + i) else 0) -
       (if c * t ≤ q ∧ q < c * t + t then hEps B (q * st + i) else 0) ∧
       (if (c + 1) * t ≤ q then hEps B (q * st + i) else 0) -
       (if c * t ≤ q ∧ q < c * t + t then hEps B (q * st + i) else 0) ≤ 1 := fun q =>
-    pm_bound' (hEps_pm B _) (hEps_pm B _) fun ⟨a, b⟩ => by rw [hct] at b; omega_using [a, b]
+    pm_boundS (hEps_pm B _) (hEps_pm B _) fun ⟨a, b⟩ => by rw [hct] at b; omega_using [a, b]
   have hdig1 : ∀ q, -1 ≤ (if (c + 1) * t ≤ q then hEps B (q * st + i) else 0) ∧
       (if (c + 1) * t ≤ q then hEps B (q * st + i) else 0) ≤ 1 := fun q => by
     split
@@ -433,15 +433,15 @@ theorem hsafeZ_gen {C : Spec.Weierstrass.Curve} {B t nc st : Nat} (hs : 2 ≤ st
     have hc : c + 1 < nc := by omega_using [hor, htop]
     have hct' : (c + 1) * t < nc * t := Nat.mul_lt_mul_of_pos_right hc ht
     refine ⟨?_, ?_⟩
-    · rw [ez, rsum_congr (g := fun q => if (c + 1) * t ≤ q then hEps B (q * st + i) else 0)
+    · rw [ez, psum_congr (g := fun q => if (c + 1) * t ≤ q then hEps B (q * st + i) else 0)
         fun q _ => by rw [hz, Int.mul_zero, Int.zero_add]]
-      refine rsum_ndvd_top hs hdig1 (a := (c + 1) * t) (fun q hq => ite_eq_right (by omega_using [hq]))
+      refine psum_ndvd_top hs hdig1 (a := (c + 1) * t) (fun q hq => ite_eq_right (by omega_using [hq]))
         (by rw [ite_eq_left (Nat.le_refl _)]; exact hEps_pm _ _) hct' hn
-    · rw [ed, rsum_congr (g := fun q => (if (c + 1) * t ≤ q then hEps B (q * st + i) else 0) -
+    · rw [ed, psum_congr (g := fun q => (if (c + 1) * t ≤ q then hEps B (q * st + i) else 0) -
           (if c * t ≤ q ∧ q < c * t + t then hEps B (q * st + i) else 0))
         fun q _ => by rw [hz, Int.mul_zero, Int.zero_add]]
       have hlt : c * t < nc * t := by omega_using [hct', ht, hct]
-      refine rsum_ndvd_top hs hdig (a := c * t) (fun q hq => ?_) ?_ hlt hn
+      refine psum_ndvd_top hs hdig (a := c * t) (fun q hq => ?_) ?_ hlt hn
       · rw [ite_eq_right (by omega_using [hq, hct, ht]), ite_eq_right (by omega_using [hq])]; decide
       · rw [ite_eq_right (by omega_using [hct, ht]), ite_eq_left ⟨Nat.le_refl _, by omega_using [ht]⟩]
         rcases hEps_pm B (c * t * st + i) with h | h <;> rw [h] <;> decide
@@ -453,7 +453,7 @@ theorem hsafeZ_gen {C : Spec.Weierstrass.Curve} {B t nc st : Nat} (hs : 2 ≤ st
     have hn2 : 2 ^ ((nc * t) * st) < 2 * C.n := hn
     refine ⟨?_, ?_⟩
     · rw [ez]
-      refine rsum_ndvd_even hs (fun q => ?_) ?_ hM hn2 hodd
+      refine psum_ndvd_even hs (fun q => ?_) ?_ hM hn2 hodd
       · obtain ⟨-, l, u⟩ := hiDig_odd B st (i + 1) q hi1
         obtain ⟨a, b⟩ := hdig1 q
         constructor <;> omega_using [l, u, a, b, hpow, hpow']
@@ -464,7 +464,7 @@ theorem hsafeZ_gen {C : Spec.Weierstrass.Curve} {B t nc st : Nat} (hs : 2 ≤ st
       rw [ed] at hd
       by_cases hc1 : 1 ≤ c
       · -- Not comb `0`: the digit at tooth `0` is twice the odd higher one.
-        refine rsum_ndvd_even hs (fun q => ?_) ?_ hM hn2 hodd hd
+        refine psum_ndvd_even hs (fun q => ?_) ?_ hM hn2 hodd hd
         · obtain ⟨-, l, u⟩ := hiDig_odd B st (i + 1) q hi1
           obtain ⟨a, b⟩ := hdig q
           constructor <;> omega_using [l, u, a, b, hpow, hpow']
@@ -485,7 +485,7 @@ theorem hsafeZ_gen {C : Spec.Weierstrass.Curve} {B t nc st : Nat} (hs : 2 ≤ st
           have hpow2 : (2 : Int) ^ (st - (i + 1)) ≤ 2 ^ (st - 2) := pow2_mono (by omega_using [hi0])
           have hpow3 : (2 : Int) ^ (st - 1) = 2 * 2 ^ (st - 2) := by
             rw [show st - 1 = (st - 2) + 1 by omega_using [hs], Int.pow_succ, Int.mul_comm]
-          refine rsum_ndvd_odd hs (fun q => ?_) ?_ hM hn2 hd
+          refine psum_ndvd_odd hs (fun q => ?_) ?_ hM hn2 hd
           · obtain ⟨-, l, u⟩ := hiDig_odd B st (i + 1) q hi1
             obtain ⟨a, b⟩ := hdig q
             constructor <;> omega_using [l, u, a, b, hpow2, hpow3]

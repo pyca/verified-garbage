@@ -415,7 +415,8 @@ theorem p384s_hfacts (hL : Law Spec.P384.curve) (hO : PrimeOrder Spec.P384.curve
     HCombJFacts p384s p384h (ptN Spec.P384.curve Proof.P384.hcomb6P) where
   hamb := by rw [p384s_nc]; exact Proof.P384.hcomb6Ok hL
   gtab := rfl
-  s2 := rfl
+  s2 := by decide
+  sa := by decide
   w := by decide
   nc := by rw [p384s_nc]; decide
   N := by decide +kernel
@@ -428,7 +429,7 @@ theorem p384s_hfacts (hL : Law Spec.P384.curve) (hO : PrimeOrder Spec.P384.curve
     rcases hf with rfl | rfl
     · exact ⟨by decide +kernel, by decide +kernel, by decide +kernel, Proof.P384.mul717 hL⟩
     · exact ⟨by decide +kernel, by decide +kernel, by decide +kernel, Proof.P384.mulN717 hL⟩
-  hsafe := hsafe_of_bound (by decide +kernel) rfl (by decide) (by rw [p384s_nc]; decide) (by decide +kernel)
+  hsafe := hsafe_of_bound (by decide +kernel) (by decide) (by decide) (by rw [p384s_nc]; decide) (by decide +kernel)
     (by decide +kernel) p384h_safe
 
 theorem p384s_tbls (hL : Law Spec.P384.curve) (hO : PrimeOrder Spec.P384.curve) : CombTbls p384s := by
