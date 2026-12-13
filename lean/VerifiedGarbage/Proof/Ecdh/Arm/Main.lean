@@ -318,9 +318,7 @@ theorem peer_bytes (m : Mem) (p : Addr) (L : Nat) :
   rfl
 
 theorem exchange_eq' (c : Cfg) : Impl.Ecdh.Arm.Cfg.exchange c =
-    .seq (.seq (c.setupWith Args.ecdh)
-      (.seq (bits (c.sl K) (bitsAt c.n 0) (8 * c.n)) (.seq (bits (c.sl EXPP) (bitsAt c.n 1) (8 * c.n))
-      (.seq (bits (c.sl EXPN) (bitsAt c.n 2) (8 * c.n)) (.block [])))))
+    .seq (.seq (c.setupTables Args.ecdh) (.block []))
     (.seq (.block (Impl.Ecdh.Arm.Cfg.peerAt c .r2)) (.seq (Impl.Ecdh.Arm.Cfg.validate c)
     (.seq (c.qMul PX PY) (.seq (pow c.powP c.SP c.umaal) (Impl.Ecdh.Arm.Cfg.middle c))))) :=
   rfl

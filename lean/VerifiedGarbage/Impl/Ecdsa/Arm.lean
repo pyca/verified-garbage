@@ -252,6 +252,24 @@ def setupWith (A : Args) : Prog isa :=
 /-- The setup of `sign`. -/
 def setup : Prog isa := c.setupWith .sign
 
+/-- The tables of the bits of `k`, `p - 2` and `n - 2`, with the working space
+passed in `r8`. -/
+def tablesBody : Prog isa :=
+  .seq (.block [.mov wb (.reg .r8)]) <|
+  .seq (bits (c.sl K) (bitsAt c.n 0) (8 * c.n)) <|
+  .seq (bits (c.sl EXPP) (bitsAt c.n 1) (8 * c.n)) (bits (c.sl EXPN) (bitsAt c.n 2) (8 * c.n))
+
+/-- `tablesBody` as the function `vg_<curve>_bit_tables`, which every function
+of the curve that runs the setup calls: `lr` (`out`) is kept in `r6`, the
+working space is passed in `r8`, and the argument registers `r0`-`r3` are
+left. -/
+def tablesC : Prog isa :=
+  .seq (.block [.mov .r6 (.reg .lr), .mov .r8 (.reg wb)]) <|
+  .seq (.call ("vg_" ++ c.SN.curve ++ "_bit_tables") c.tablesBody) (.block [.mov .lr (.reg .r6)])
+
+/-- `setupWith A`, then the tables of `k`, `p - 2` and `n - 2` (`tablesC`). -/
+def setupTables (A : Args) : Prog isa := .seq (c.setupWith A) c.tablesC
+
 /-- The mask `r5` of `[a] ≠ 0` (all ones if it is not zero), through `r4`:
 the words or'ed, then the top bit of `x | -x`, negated. -/
 def nonzero (a : Nat) : List Instr :=
@@ -330,10 +348,7 @@ def scalar : Prog isa :=
 
 /-- `vg_ecdsa_<curve>_sign`. -/
 def signWith (generator : Prog isa) : Prog isa :=
-  .seq c.setup <|
-  .seq (bits (c.sl K) (bitsAt c.n 0) (8 * c.n)) <|
-  .seq (bits (c.sl EXPP) (bitsAt c.n 1) (8 * c.n)) <|
-  .seq (bits (c.sl EXPN) (bitsAt c.n 2) (8 * c.n)) <|
+  .seq (c.setupTables .sign) <|
   .seq generator <|
   .seq (pow c.powP c.SP c.umaal) <|
   .seq c.middle <|

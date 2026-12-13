@@ -324,102 +324,10 @@ bne 20b
 mov r4, #0
 sub r4, r4, #1
 str r4, [r12, #3232]
-mov r11, #72
-21:
-sub r11, r11, #1
-add r4, r12, r11
-ldrb r4, [r4, #2296]
-add r5, r12, r11, lsl #3
-add r5, r5, #4096
-and r7, r4, #1
-strb r7, [r5, #0]
-lsr r7, r4, #1
-and r7, r7, #1
-strb r7, [r5, #1]
-lsr r7, r4, #2
-and r7, r7, #1
-strb r7, [r5, #2]
-lsr r7, r4, #3
-and r7, r7, #1
-strb r7, [r5, #3]
-lsr r7, r4, #4
-and r7, r7, #1
-strb r7, [r5, #4]
-lsr r7, r4, #5
-and r7, r7, #1
-strb r7, [r5, #5]
-lsr r7, r4, #6
-and r7, r7, #1
-strb r7, [r5, #6]
-lsr r7, r4, #7
-and r7, r7, #1
-strb r7, [r5, #7]
-cmp r11, #0
-bne 21b
-mov r11, #72
-22:
-sub r11, r11, #1
-add r4, r12, r11
-ldrb r4, [r4, #928]
-add r5, r12, r11, lsl #3
-add r5, r5, #4096
-and r7, r4, #1
-strb r7, [r5, #576]
-lsr r7, r4, #1
-and r7, r7, #1
-strb r7, [r5, #577]
-lsr r7, r4, #2
-and r7, r7, #1
-strb r7, [r5, #578]
-lsr r7, r4, #3
-and r7, r7, #1
-strb r7, [r5, #579]
-lsr r7, r4, #4
-and r7, r7, #1
-strb r7, [r5, #580]
-lsr r7, r4, #5
-and r7, r7, #1
-strb r7, [r5, #581]
-lsr r7, r4, #6
-and r7, r7, #1
-strb r7, [r5, #582]
-lsr r7, r4, #7
-and r7, r7, #1
-strb r7, [r5, #583]
-cmp r11, #0
-bne 22b
-mov r11, #72
-23:
-sub r11, r11, #1
-add r4, r12, r11
-ldrb r4, [r4, #1000]
-add r5, r12, r11, lsl #3
-add r5, r5, #4096
-and r7, r4, #1
-strb r7, [r5, #1152]
-lsr r7, r4, #1
-and r7, r7, #1
-strb r7, [r5, #1153]
-lsr r7, r4, #2
-and r7, r7, #1
-strb r7, [r5, #1154]
-lsr r7, r4, #3
-and r7, r7, #1
-strb r7, [r5, #1155]
-lsr r7, r4, #4
-and r7, r7, #1
-strb r7, [r5, #1156]
-lsr r7, r4, #5
-and r7, r7, #1
-strb r7, [r5, #1157]
-lsr r7, r4, #6
-and r7, r7, #1
-strb r7, [r5, #1158]
-lsr r7, r4, #7
-and r7, r7, #1
-strb r7, [r5, #1159]
-cmp r11, #0
-bne 23b
+mov r6, lr
+mov r8, r12
+bl {vg_p521_bit_tables}
+mov lr, r6
 mov r10, lr
 mov r0, r12
 bl {vg_p521_mul_g}
@@ -461,7 +369,7 @@ str r4, [r12, #2216]
 ldr r4, [r12, #492]
 str r4, [r12, #2220]
 mov r11, #576
-24:
+21:
 sub r11, r11, #1
 mov r10, lr
 mov r0, r12
@@ -591,7 +499,7 @@ and r5, r5, r10
 eor r4, r4, r5
 str r4, [r12, #2220]
 cmp r11, #0
-bne 24b
+bne 21b
 mov r10, lr
 mov r0, r12
 movw r1, #2512
@@ -709,7 +617,7 @@ str r4, [r12, #2216]
 ldr r4, [r12, #924]
 str r4, [r12, #2220]
 mov r11, #576
-25:
+22:
 sub r11, r11, #1
 mov r10, lr
 mov r0, r12
@@ -839,7 +747,7 @@ and r5, r5, r10
 eor r4, r4, r5
 str r4, [r12, #2220]
 cmp r11, #0
-bne 25b
+bne 22b
 mov r10, lr
 mov r0, r12
 movw r1, #2800
@@ -1084,6 +992,7 @@ ldr r11, [r12, #28]
 ldr lr, [r12, #32]
 bx lr
 .p2align 6",
+        vg_p521_bit_tables = sym crate::ec_p521::vg_p521_bit_tables::vg_p521_bit_tables,
         vg_p521_mul_g = sym crate::ec_p521::vg_p521_mul_g::vg_p521_mul_g,
         vg_p521_mul_mod_p = sym crate::ec_p521::vg_p521_mul_mod_p::vg_p521_mul_mod_p,
         vg_p521_add_mod_n = sym crate::ecdsa_p521::vg_p521_add_mod_n::vg_p521_add_mod_n,

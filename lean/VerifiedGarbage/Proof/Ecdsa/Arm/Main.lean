@@ -24,6 +24,7 @@ public import VerifiedGarbage.Proof.Weierstrass.Arm.Ladder
 import VerifiedGarbage.Proof.Ecdsa.Arm.Setup
 import VerifiedGarbage.Proof.Weierstrass.Words
 import VerifiedGarbage.Spec.X25519
+import VerifiedGarbage.Proof.Framework.Arm.Call
 
 /-! ### `Weierstrass.Arm.Rep`, which this module and modules that import it used -/
 
@@ -86,7 +87,7 @@ namespace VG.Proof.Ecdsa.Arm
 open VG VG.Arm VG.Impl.Mont.Arm VG.Impl.Mont VG.Impl.Weierstrass.Arm VG.Impl.Weierstrass
 open VG.Impl.Ecdsa.Arm
 open VG.Proof.Mont.Arm VG.Proof.Mont VG.Proof.Weierstrass.Arm VG.Proof.Weierstrass Spec.Weierstrass
-open VG.Proof.X25519.Arm (Rest)
+open VG.Proof.X25519.Arm (Rest wp_mov op2_reg)
 
 variable {c : Cfg} {A : Args}
 
@@ -139,17 +140,57 @@ structure St₁ (c : Cfg) (A : Args) (s₀ : State) (base : Addr) (s : State) : 
   /-- The argument registers, which the setup and the tables leave. -/
   args : ∀ r ∈ [Reg.r0, .r1, .r2, .r3], s.gpr r = s₀.gpr r
 
+/-- The three tables, as the function `vg_<curve>_bit_tables` runs them. -/
+abbrev tablesBits (c : Cfg) : Prog isa :=
+  .seq (bits (c.sl K) (bitsAt c.n 0) (8 * c.n)) <|
+  .seq (bits (c.sl EXPP) (bitsAt c.n 1) (8 * c.n)) (bits (c.sl EXPN) (bitsAt c.n 2) (8 * c.n))
+
+/-- `tablesC`: `lr` kept in `r6`, the working space passed in `r8`; the tables
+write neither `r6` nor `lr`, so the function returns where it was called from,
+and the caller gets `lr` back from `r6`. -/
+theorem wp_tablesC {s : State} {Q : State → Prop}
+    (h : ∀ u, Rest [.r6, .r8, .lr] s u → u.mem = s.mem → WP isa (tablesBits c) u fun t =>
+      Rest [.r4, .r5, .r7, .r11] u t ∧
+      ∀ t', Rest [.lr] t t' → t'.mem = t.mem → t'.gpr .lr = s.gpr .lr → Q t') :
+    WP isa c.tablesC s Q := by
+  refine WP.seq (wp_mov (op2_reg _ _) fun s₀ u₀ => wp_mov (op2_reg _ _) fun s₁ u₁ => WP.block_nil ?_)
+  obtain ⟨tr, t, he, ⟨hl, q⟩⟩ : WP isa c.tablesBody s₁.callEntry fun t =>
+      t.gpr .lr = s₁.callEntry.gpr .lr ∧ WP isa (.block [.mov .lr (.reg .r6)]) t Q := by
+    refine WP.seq (wp_mov (op2_reg _ _) fun u u₂ => WP.block_nil ?_)
+    have R : Rest [.r6, .r8, .lr] s u := ⟨fun r hr => by
+        by_cases h12 : r = .r12
+        · subst h12
+          rw [u₂.gpr, State.callEntry_gpr _ (by decide), u₁.gpr, u₀.other _ (by decide)]
+        · rw [u₂.other _ h12, State.callEntry_gpr _ (by
+            simp only [linkRegs, List.mem_cons, List.not_mem_nil, or_false, not_or]
+            exact ⟨h12, fun e => hr (by simp [e])⟩), u₁.other _ (fun e => hr (by simp [e])),
+            u₀.other _ (fun e => hr (by simp [e]))],
+      by rw [u₂.rd]; exact u₁.rd.trans u₀.rd, by rw [u₂.wr]; exact u₁.wr.trans u₀.wr,
+      by rw [u₂.sp]; exact u₁.sp.trans u₀.sp⟩
+    have M : u.mem = s.mem := by rw [u₂.mem, State.callEntry_mem, u₁.mem, u₀.mem]
+    have g6 : u.gpr .r6 = s.gpr .lr := by
+      rw [u₂.other _ (by decide), State.callEntry_gpr _ (by decide), u₁.other _ (by decide), u₀.gpr]
+    refine WP.mono (h u R M) fun t ⟨k, ht⟩ => ⟨?_, ?_⟩
+    · rw [k.gpr .lr (by decide), u₂.other _ (by decide)]
+    · refine wp_mov (op2_reg _ _) fun t' ut => WP.block_nil (ht t' (ut.rest (by simp)) ut.mem ?_)
+      rw [ut.gpr, k.gpr .r6 (by decide), g6]
+  exact WP.seq ⟨_, t, .call (call_callEntry s₁) he (by show (if _ then _ else _) = _; rw [ite_eq_left hl]), q⟩
+
 /-- The setup, then the three tables. -/
 theorem stage₁ (hc : CfgOk c) {s₀ : State} (hp : SetupPre c A s₀) {rest : Prog isa} {Q : State → Prop}
     (h : ∀ s, St₁ c A s₀ (scBase A s₀) s → WP isa rest s Q) :
-    WP isa (.seq (c.setupWith A) (.seq (bits (c.sl K) (bitsAt c.n 0) (8 * c.n))
-      (.seq (bits (c.sl EXPP) (bitsAt c.n 1) (8 * c.n))
-      (.seq (bits (c.sl EXPN) (bitsAt c.n 2) (8 * c.n)) rest)))) s₀ Q := by
+    WP isa (.seq (c.setupTables A) rest) s₀ Q := by
   have h0 := hc.n0
   have h7 := hc.n10
-  refine WP.seq (WP.mono (setup_ok hc hp) fun s₁ P => ?_)
-  have hn := P.scr.nowrap
-  have hc' : ∀ ix ∈ c.consts, sv c (scBase A s₀) s₁ ix.1 = ix.2 := P.consts
+  refine WP.seq (WP.seq (WP.mono (setup_ok hc hp) fun s₁' P' => ?_))
+  refine wp_tablesC fun s₁ R M => ?_
+  -- The setup's facts, past the call's entry (which changes only `r6`, `r8` and `lr`).
+  have hscr : Scr s₁ (scBase A s₀) size := P'.scr.of_rest R (by decide)
+  have hfar : Far s₁ (scBase A s₀) 8192 := P'.far.of_rest R
+  have hsv : ∀ i, sv c (scBase A s₀) s₁ i = sv c (scBase A s₀) s₁' i := fun i => by
+    show wordsVal s₁.mem _ _ _ = wordsVal s₁'.mem _ _ _; rw [M]
+  have hn := hscr.nowrap
+  have hc' : ∀ ix ∈ c.consts, sv c (scBase A s₀) s₁ ix.1 = ix.2 := fun ix hix => (hsv _).trans (P'.consts ix hix)
   obtain fx : Fixed c (scBase A s₀) s₀.gpr s₁.mem :=
     ⟨hc' (MP, c.C.p) (by simp [Cfg.consts]), hc' (MN, c.C.n) (by simp [Cfg.consts]),
       hc' (ZERO, 0) (by simp [Cfg.consts]), hc' (ONE, 1) (by simp [Cfg.consts]),
@@ -157,12 +198,12 @@ theorem stage₁ (hc : CfgOk c) {s₀ : State} (hp : SetupPre c A s₀) {rest : 
       hc' (AP, c.mont c.C.a) (by simp [Cfg.consts]), hc' (B3P, c.mont (3 * c.C.b)) (by simp [Cfg.consts]),
       hc' (GX, c.mont c.C.gx) (by simp [Cfg.consts]), hc' (GY, c.mont c.C.gy) (by simp [Cfg.consts]),
       hc' (R2N, c.R * c.R % c.C.n) (by simp [Cfg.consts]), hc' (ONEN, c.R % c.C.n) (by simp [Cfg.consts]),
-      P.saved⟩
+      fun rd hrd => by rw [M]; exact P'.saved rd hrd⟩
   -- The table of `k`.
-  refine WP.seq (WP.mono (tbl_bits_ok hc P.scr P.far (i := K) (j := 0) (by decide) (by decide))
+  refine WP.seq (WP.mono (tbl_bits_ok hc hscr hfar (i := K) (j := 0) (by decide) (by decide))
     fun s₂ ⟨b₂, k₂, O₂⟩ => ?_)
-  obtain hs₂ := P.scr.of_rest k₂ (by decide)
-  obtain hf₂ := P.far.of_rest k₂
+  obtain hs₂ := hscr.of_rest k₂ (by decide)
+  obtain hf₂ := hfar.of_rest k₂
   have u₂ := O₂.unch
   obtain v₂ : ∀ {i}, i < 45 → sv c (scBase A s₀) s₂ i = sv c (scBase A s₀) s₁ i := fun hi =>
     sv_unch u₂ h7 hn hi (apart_tbl h7 hi 0)
@@ -175,50 +216,57 @@ theorem stage₁ (hc : CfgOk c) {s₀ : State} (hp : SetupPre c A s₀) {rest : 
   obtain v₃ : ∀ {i}, i < 45 → sv c (scBase A s₀) s₃ i = sv c (scBase A s₀) s₁ i := fun hi =>
     (sv_unch u₃ h7 hn hi (apart_tbl h7 hi 1)).trans (v₂ hi)
   -- The table of `n - 2`.
-  refine WP.seq (WP.mono (tbl_bits_ok hc hs₃ hf₃ (i := EXPN) (j := 2) (by decide) (by decide))
-    fun s₄ ⟨b₄, k₄, O₄⟩ => h s₄ ?_)
+  refine WP.mono (tbl_bits_ok hc hs₃ hf₃ (i := EXPN) (j := 2) (by decide) (by decide))
+    fun s₄ ⟨b₄, k₄, O₄⟩ => ⟨k₂.trans (k₃.trans k₄), fun t' k' m' hl => h t' ?_⟩
   have u₄ := O₄.unch
   obtain v₄ : ∀ {i}, i < 45 → sv c (scBase A s₀) s₄ i = sv c (scBase A s₀) s₁ i := fun hi =>
     (sv_unch u₄ h7 hn hi (apart_tbl h7 hi 2)).trans (v₃ hi)
-  have hk : (kv c A s₀) = sv c (scBase A s₀) s₁ K := P.k.symm
+  have hk : (kv c A s₀) = sv c (scBase A s₀) s₁ K := ((hsv K).trans P'.k).symm
   obtain hp2 : c.C.p - 2 = sv c (scBase A s₀) s₁ EXPP := (hc' (EXPP, c.C.p - 2) (by simp [Cfg.consts])).symm
   obtain hn2 : c.C.n - 2 = sv c (scBase A s₀) s₁ EXPN := (hc' (EXPN, c.C.n - 2) (by simp [Cfg.consts])).symm
   obtain K₂₄ : Rest work s₁ s₄ :=
     (k₂.mono (by decide)).trans ((k₃.mono (by decide)).trans (k₄.mono (by decide)))
   obtain A₂₄ : Rest [.r4, .r5, .r7, .r11] s₁ s₄ := k₂.trans (k₃.trans k₄)
-  refine ⟨⟨hs₃.of_rest k₄ (by decide), hf₃.of_rest k₄, (P.keep.mono (by decide)).trans (K₂₄.mono (by simp)),
-    by rw [K₂₄.gpr _ (by decide), P.lr], ?_, ?_⟩,
-    by rw [v₄ (by decide), P.k], by rw [v₄ (by decide), P.d], by rw [v₄ (by decide), P.e],
-    by rw [v₄ (by decide)]; exact hc' (RX, 0) (by simp [Cfg.consts]),
-    by rw [v₄ (by decide)]; exact hc' (RY, c.mont 1) (by simp [Cfg.consts]),
-    by rw [v₄ (by decide)]; exact hc' (RZ, 0) (by simp [Cfg.consts]), ?_, ?_, ?_, ?_, ?_⟩
-  · exact (fx.unch h7 hn (fixedOk_tbl h7 0) u₂ |>.unch h7 hn (fixedOk_tbl h7 1) u₃).unch h7 hn (fixedOk_tbl h7 2) u₄
+  obtain tv : ∀ i, sv c (scBase A s₀) t' i = sv c (scBase A s₀) s₄ i := fun i => by
+    show wordsVal t'.mem _ _ _ = _; rw [m']
+  refine ⟨⟨(hs₃.of_rest k₄ (by decide)).of_rest k' (by decide), (hf₃.of_rest k₄).of_rest k',
+    (P'.keep.mono (by decide)).trans ((R.mono (by simp)).trans ((K₂₄.mono (by simp)).trans (k'.mono (by simp)))),
+    hl.trans P'.lr, ?_, ?_⟩,
+    by rw [tv, v₄ (by decide), hsv, P'.k], by rw [tv, v₄ (by decide), hsv, P'.d],
+    by rw [tv, v₄ (by decide), hsv, P'.e],
+    by rw [tv, v₄ (by decide)]; exact hc' (RX, 0) (by simp [Cfg.consts]),
+    by rw [tv, v₄ (by decide)]; exact hc' (RY, c.mont 1) (by simp [Cfg.consts]),
+    by rw [tv, v₄ (by decide)]; exact hc' (RZ, 0) (by simp [Cfg.consts]), ?_, ?_, ?_, ?_, ?_⟩
+  · rw [m']
+    exact (fx.unch h7 hn (fixedOk_tbl h7 0) u₂ |>.unch h7 hn (fixedOk_tbl h7 1) u₃).unch h7 hn (fixedOk_tbl h7 2) u₄
   · intro x hx
     obtain hx' : 8192 ≤ ofs (scBase A s₀) x := by have := hx _ (List.mem_singleton_self _); omega_arith
-    rw [O₄ x (Or.inr (by have := bitsAt_le c h7 (j := 2) (by decide); omega_arith)),
+    rw [m', O₄ x (Or.inr (by have := bitsAt_le c h7 (j := 2) (by decide); omega_arith)),
       O₃ x (Or.inr (by have := bitsAt_le c h7 (j := 1) (by decide); omega_arith)),
-      O₂ x (Or.inr (by have := bitsAt_le c h7 (j := 0) (by decide); omega_arith)),
-      P.unch x fun w hw => by rw [List.mem_singleton.mp hw]; exact Or.inr (by dsimp only [size]; omega_arith)]
+      O₂ x (Or.inr (by have := bitsAt_le c h7 (j := 0) (by decide); omega_arith)), M,
+      P'.unch x fun w hw => by rw [List.mem_singleton.mp hw]; exact Or.inr (by dsimp only [size]; omega_arith)]
   · have hF := sl_le c h7 (i := FLAG) (by decide)
     obtain ap : ∀ j, ∀ w ∈ [(bitsAt c.n j, 64 * c.n)], c.sl FLAG + 4 ≤ w.1 ∨ w.1 + w.2 ≤ c.sl FLAG :=
       fun j w hw => by
         rw [List.mem_singleton.mp hw]
         have := sl_below_bits c hc.n10 (i := FLAG) (by decide) j 0
         exact Or.inl (by dsimp only; omega_arith)
-    rw [flagW, Unch.readW32 u₄ (ap 2) (by omega_arith), Unch.readW32 u₃ (ap 1) (by omega_arith),
-      Unch.readW32 u₂ (ap 0) (by omega_arith), ← flagW, P.flag]
+    rw [flagW, m', Unch.readW32 u₄ (ap 2) (by omega_arith), Unch.readW32 u₃ (ap 1) (by omega_arith),
+      Unch.readW32 u₂ (ap 0) (by omega_arith), M, ← flagW, P'.flag]
   · intro t ht
-    rw [tbl_unch u₄ h7 (j := 0) (by decide) ht (tbl_apart_tbl (by decide) ht),
+    rw [m', tbl_unch u₄ h7 (j := 0) (by decide) ht (tbl_apart_tbl (by decide) ht),
       tbl_unch u₃ h7 (j := 0) (by decide) ht (tbl_apart_tbl (by decide) ht), b₂ t ht, hk]
   · intro t ht
-    rw [tbl_unch u₄ h7 (j := 1) (by decide) ht (tbl_apart_tbl (by decide) ht), b₃ t ht, hp2,
+    rw [m', tbl_unch u₄ h7 (j := 1) (by decide) ht (tbl_apart_tbl (by decide) ht), b₃ t ht, hp2,
       ← v₂ (by decide)]
   · intro t ht
-    rw [b₄ t ht, hn2, ← v₃ (by decide)]
+    rw [m', b₄ t ht, hn2, ← v₃ (by decide)]
   · intro r hr
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rw [A₂₄.gpr r (by rcases hr with rfl | rfl | rfl | rfl <;> decide),
-      P.keep.gpr r (by rcases hr with rfl | rfl | rfl | rfl <;> decide)]
+    rw [k'.gpr r (by rcases hr with rfl | rfl | rfl | rfl <;> decide),
+      A₂₄.gpr r (by rcases hr with rfl | rfl | rfl | rfl <;> decide),
+      R.gpr r (by rcases hr with rfl | rfl | rfl | rfl <;> decide),
+      P'.keep.gpr r (by rcases hr with rfl | rfl | rfl | rfl <;> decide)]
 
 theorem ladWx_eq (c : Cfg) : ladWx c.ladderCfg c.wk = slW c [RX, RY, RZ, T0, T1, T2, T3, T4, T5, DX, DY, DZ,
     T0, T1, T2, T3, T4, T5, TX, TY, TZ, TMP] ++ [(c.wk, 64 * c.n)] := rfl

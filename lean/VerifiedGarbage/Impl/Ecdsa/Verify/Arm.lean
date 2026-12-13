@@ -82,10 +82,7 @@ variable (c : Impl.Ecdsa.Arm.Cfg)
 
 /-- The signature's setup, with verification's arguments, and tables of bits. -/
 def prefix' : Prog isa :=
-  .seq (c.setupWith Args.verify) <|
-  .seq (bits (c.sl K) (bitsAt c.n 0) (8 * c.n)) <|
-  .seq (bits (c.sl EXPP) (bitsAt c.n 1) (8 * c.n)) <|
-  .seq (bits (c.sl EXPN) (bitsAt c.n 2) (8 * c.n)) (.block [])
+  .seq (c.setupTables Args.verify) (.block [])
 
 /-- `s`, from `sig + len` through `r6`, into `PT`. -/
 def loadS : List Instr :=

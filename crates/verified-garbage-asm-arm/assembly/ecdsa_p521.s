@@ -888,102 +888,10 @@ vg_ecdsa_p521_verify:
 	mov r4, #0
 	sub r4, r4, #1
 	str r4, [r12, #3232]
-	mov r11, #72
-25:
-	sub r11, r11, #1
-	add r4, r12, r11
-	ldrb r4, [r4, #2296]
-	add r5, r12, r11, lsl #3
-	add r5, r5, #4096
-	and r7, r4, #1
-	strb r7, [r5, #0]
-	lsr r7, r4, #1
-	and r7, r7, #1
-	strb r7, [r5, #1]
-	lsr r7, r4, #2
-	and r7, r7, #1
-	strb r7, [r5, #2]
-	lsr r7, r4, #3
-	and r7, r7, #1
-	strb r7, [r5, #3]
-	lsr r7, r4, #4
-	and r7, r7, #1
-	strb r7, [r5, #4]
-	lsr r7, r4, #5
-	and r7, r7, #1
-	strb r7, [r5, #5]
-	lsr r7, r4, #6
-	and r7, r7, #1
-	strb r7, [r5, #6]
-	lsr r7, r4, #7
-	and r7, r7, #1
-	strb r7, [r5, #7]
-	cmp r11, #0
-	bne 25b
-	mov r11, #72
-26:
-	sub r11, r11, #1
-	add r4, r12, r11
-	ldrb r4, [r4, #928]
-	add r5, r12, r11, lsl #3
-	add r5, r5, #4096
-	and r7, r4, #1
-	strb r7, [r5, #576]
-	lsr r7, r4, #1
-	and r7, r7, #1
-	strb r7, [r5, #577]
-	lsr r7, r4, #2
-	and r7, r7, #1
-	strb r7, [r5, #578]
-	lsr r7, r4, #3
-	and r7, r7, #1
-	strb r7, [r5, #579]
-	lsr r7, r4, #4
-	and r7, r7, #1
-	strb r7, [r5, #580]
-	lsr r7, r4, #5
-	and r7, r7, #1
-	strb r7, [r5, #581]
-	lsr r7, r4, #6
-	and r7, r7, #1
-	strb r7, [r5, #582]
-	lsr r7, r4, #7
-	and r7, r7, #1
-	strb r7, [r5, #583]
-	cmp r11, #0
-	bne 26b
-	mov r11, #72
-27:
-	sub r11, r11, #1
-	add r4, r12, r11
-	ldrb r4, [r4, #1000]
-	add r5, r12, r11, lsl #3
-	add r5, r5, #4096
-	and r7, r4, #1
-	strb r7, [r5, #1152]
-	lsr r7, r4, #1
-	and r7, r7, #1
-	strb r7, [r5, #1153]
-	lsr r7, r4, #2
-	and r7, r7, #1
-	strb r7, [r5, #1154]
-	lsr r7, r4, #3
-	and r7, r7, #1
-	strb r7, [r5, #1155]
-	lsr r7, r4, #4
-	and r7, r7, #1
-	strb r7, [r5, #1156]
-	lsr r7, r4, #5
-	and r7, r7, #1
-	strb r7, [r5, #1157]
-	lsr r7, r4, #6
-	and r7, r7, #1
-	strb r7, [r5, #1158]
-	lsr r7, r4, #7
-	and r7, r7, #1
-	strb r7, [r5, #1159]
-	cmp r11, #0
-	bne 27b
+	mov r6, lr
+	mov r8, r12
+	bl {vg_p521_bit_tables}
+	mov lr, r6
 	add r6, r2, #66
 	ldr r4, [r6, #62]
 	rev r4, r4
@@ -2161,7 +2069,7 @@ vg_ecdsa_p521_verify:
 	ldr r4, [r12, #924]
 	str r4, [r12, #2220]
 	mov r11, #576
-28:
+25:
 	sub r11, r11, #1
 	mov r10, lr
 	mov r0, r12
@@ -2291,7 +2199,7 @@ vg_ecdsa_p521_verify:
 	eor r4, r4, r5
 	str r4, [r12, #2220]
 	cmp r11, #0
-	bne 28b
+	bne 25b
 	mov r10, lr
 	mov r0, r12
 	movw r1, #2944
@@ -3181,7 +3089,7 @@ vg_ecdsa_p521_verify:
 	ldr r4, [r12, #492]
 	str r4, [r12, #2220]
 	mov r11, #576
-29:
+26:
 	sub r11, r11, #1
 	mov r10, lr
 	mov r0, r12
@@ -3311,7 +3219,7 @@ vg_ecdsa_p521_verify:
 	eor r4, r4, r5
 	str r4, [r12, #2220]
 	cmp r11, #0
-	bne 29b
+	bne 26b
 	mov r10, lr
 	mov r0, r12
 	movw r1, #2512
@@ -3447,7 +3355,7 @@ vg_ecdsa_p521_verify:
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #3
-210:
+27:
 	str r2, [r12, #0]
 	str r2, [r12, #4]
 	str r2, [r12, #8]
@@ -3458,7 +3366,7 @@ vg_ecdsa_p521_verify:
 	str r2, [r12, #28]
 	add r12, r12, #32
 	subs r3, r3, #1
-	bne 210b
+	bne 27b
 	add sp, sp, #96
 	mov r1, #0
 	mov r2, #0
@@ -4352,102 +4260,10 @@ vg_ecdsa_p521_verify_umaal:
 	mov r4, #0
 	sub r4, r4, #1
 	str r4, [r12, #3232]
-	mov r11, #72
-25:
-	sub r11, r11, #1
-	add r4, r12, r11
-	ldrb r4, [r4, #2296]
-	add r5, r12, r11, lsl #3
-	add r5, r5, #4096
-	and r7, r4, #1
-	strb r7, [r5, #0]
-	lsr r7, r4, #1
-	and r7, r7, #1
-	strb r7, [r5, #1]
-	lsr r7, r4, #2
-	and r7, r7, #1
-	strb r7, [r5, #2]
-	lsr r7, r4, #3
-	and r7, r7, #1
-	strb r7, [r5, #3]
-	lsr r7, r4, #4
-	and r7, r7, #1
-	strb r7, [r5, #4]
-	lsr r7, r4, #5
-	and r7, r7, #1
-	strb r7, [r5, #5]
-	lsr r7, r4, #6
-	and r7, r7, #1
-	strb r7, [r5, #6]
-	lsr r7, r4, #7
-	and r7, r7, #1
-	strb r7, [r5, #7]
-	cmp r11, #0
-	bne 25b
-	mov r11, #72
-26:
-	sub r11, r11, #1
-	add r4, r12, r11
-	ldrb r4, [r4, #928]
-	add r5, r12, r11, lsl #3
-	add r5, r5, #4096
-	and r7, r4, #1
-	strb r7, [r5, #576]
-	lsr r7, r4, #1
-	and r7, r7, #1
-	strb r7, [r5, #577]
-	lsr r7, r4, #2
-	and r7, r7, #1
-	strb r7, [r5, #578]
-	lsr r7, r4, #3
-	and r7, r7, #1
-	strb r7, [r5, #579]
-	lsr r7, r4, #4
-	and r7, r7, #1
-	strb r7, [r5, #580]
-	lsr r7, r4, #5
-	and r7, r7, #1
-	strb r7, [r5, #581]
-	lsr r7, r4, #6
-	and r7, r7, #1
-	strb r7, [r5, #582]
-	lsr r7, r4, #7
-	and r7, r7, #1
-	strb r7, [r5, #583]
-	cmp r11, #0
-	bne 26b
-	mov r11, #72
-27:
-	sub r11, r11, #1
-	add r4, r12, r11
-	ldrb r4, [r4, #1000]
-	add r5, r12, r11, lsl #3
-	add r5, r5, #4096
-	and r7, r4, #1
-	strb r7, [r5, #1152]
-	lsr r7, r4, #1
-	and r7, r7, #1
-	strb r7, [r5, #1153]
-	lsr r7, r4, #2
-	and r7, r7, #1
-	strb r7, [r5, #1154]
-	lsr r7, r4, #3
-	and r7, r7, #1
-	strb r7, [r5, #1155]
-	lsr r7, r4, #4
-	and r7, r7, #1
-	strb r7, [r5, #1156]
-	lsr r7, r4, #5
-	and r7, r7, #1
-	strb r7, [r5, #1157]
-	lsr r7, r4, #6
-	and r7, r7, #1
-	strb r7, [r5, #1158]
-	lsr r7, r4, #7
-	and r7, r7, #1
-	strb r7, [r5, #1159]
-	cmp r11, #0
-	bne 27b
+	mov r6, lr
+	mov r8, r12
+	bl {vg_p521_bit_tables}
+	mov lr, r6
 	add r6, r2, #66
 	ldr r4, [r6, #62]
 	rev r4, r4
@@ -5625,7 +5441,7 @@ vg_ecdsa_p521_verify_umaal:
 	ldr r4, [r12, #924]
 	str r4, [r12, #2220]
 	mov r11, #576
-28:
+25:
 	sub r11, r11, #1
 	mov r10, lr
 	mov r0, r12
@@ -5755,7 +5571,7 @@ vg_ecdsa_p521_verify_umaal:
 	eor r4, r4, r5
 	str r4, [r12, #2220]
 	cmp r11, #0
-	bne 28b
+	bne 25b
 	mov r10, lr
 	mov r0, r12
 	movw r1, #2944
@@ -6645,7 +6461,7 @@ vg_ecdsa_p521_verify_umaal:
 	ldr r4, [r12, #492]
 	str r4, [r12, #2220]
 	mov r11, #576
-29:
+26:
 	sub r11, r11, #1
 	mov r10, lr
 	mov r0, r12
@@ -6775,7 +6591,7 @@ vg_ecdsa_p521_verify_umaal:
 	eor r4, r4, r5
 	str r4, [r12, #2220]
 	cmp r11, #0
-	bne 29b
+	bne 26b
 	mov r10, lr
 	mov r0, r12
 	movw r1, #2512
@@ -6911,7 +6727,7 @@ vg_ecdsa_p521_verify_umaal:
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #3
-210:
+27:
 	str r2, [r12, #0]
 	str r2, [r12, #4]
 	str r2, [r12, #8]
@@ -6922,7 +6738,7 @@ vg_ecdsa_p521_verify_umaal:
 	str r2, [r12, #28]
 	add r12, r12, #32
 	subs r3, r3, #1
-	bne 210b
+	bne 27b
 	add sp, sp, #96
 	mov r1, #0
 	mov r2, #0

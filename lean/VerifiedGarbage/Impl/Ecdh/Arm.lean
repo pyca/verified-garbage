@@ -73,10 +73,7 @@ variable (c : Impl.Ecdsa.Arm.Cfg)
 
 /-- The signature's setup, with ECDH's arguments, and tables of bits. -/
 def prefix' : Prog isa :=
-  .seq (c.setupWith Args.ecdh) <|
-  .seq (bits (c.sl K) (bitsAt c.n 0) (8 * c.n)) <|
-  .seq (bits (c.sl EXPP) (bitsAt c.n 1) (8 * c.n)) <|
-  .seq (bits (c.sl EXPN) (bitsAt c.n 2) (8 * c.n)) (.block [])
+  .seq (c.setupTables Args.ecdh) (.block [])
 
 /-- The constants ECDH adds to the signature's. -/
 def consts : List (Nat × Nat) := [(R2P, c.R * c.R % c.C.p), (BP, c.mont c.C.b)]
