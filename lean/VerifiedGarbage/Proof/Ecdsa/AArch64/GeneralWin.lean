@@ -1,4 +1,5 @@
 module
+-- separate module: the shared window method of every curve whose verification shares a complete addition, which P-192 and the Brainpool curves will import too
 
 public import VerifiedGarbage.Impl.Ecdsa.AArch64.GeneralWin
 public import VerifiedGarbage.Proof.Ecdsa.AArch64.MulFn

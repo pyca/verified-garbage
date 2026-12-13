@@ -1,4 +1,5 @@
 module
+-- separate module: the window method by calls of any complete addition, for any curve, not only the verification's
 
 public import VerifiedGarbage.Proof.Weierstrass.AArch64.WinSelV
 public import VerifiedGarbage.Proof.Weierstrass.AArch64.WindowBase

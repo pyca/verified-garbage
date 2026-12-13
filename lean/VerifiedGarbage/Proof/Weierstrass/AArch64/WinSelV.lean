@@ -1,4 +1,5 @@
 module
+-- separate module: the selection loop's proof, apart from the window method's, so that each module stays small
 
 public import VerifiedGarbage.Proof.Weierstrass.AArch64.WindowEntry
 public import VerifiedGarbage.Impl.Weierstrass.AArch64.Window
