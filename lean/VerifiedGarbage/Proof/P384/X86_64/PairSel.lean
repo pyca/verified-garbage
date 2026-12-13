@@ -20,6 +20,8 @@ import VerifiedGarbage.Proof.Weierstrass.X86_64.Loop
 import VerifiedGarbage.Proof.Framework.X86_64.VecKeep
 public import VerifiedGarbage.Proof.Weierstrass.X86_64.TCombLay
 
+-- separate module: the selection by columns, which builds alongside the products' proofs (`PairsFn`, `PairProg`)
+
 /-!
 # P-384's selection by columns, on x86-64: what its units leave
 

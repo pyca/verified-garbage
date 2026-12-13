@@ -10,6 +10,8 @@ import VerifiedGarbage.Proof.Framework.Block
 import VerifiedGarbage.Proof.Framework.X86_64.VecKeep
 import VerifiedGarbage.Proof.Weierstrass.X86_64.HEntry
 
+-- separate module: the formulas over the products, which build alongside the selection's proofs (`PairSel`)
+
 /-!
 # P-384's XYZZ formulas by products two at a time, on x86-64: their proofs
 

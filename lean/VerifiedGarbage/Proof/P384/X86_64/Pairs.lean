@@ -13,6 +13,8 @@ import VerifiedGarbage.Proof.Mont.X86_64.Row
 public import VerifiedGarbage.Proof.Mont.X86_64.Csub
 import VerifiedGarbage.Proof.Framework.X86_64.VecKeep
 
+-- separate module: the products' columns and reductions, which build alongside the selection's proofs (`PairSel`)
+
 /-!
 # P-384's products two at a time on x86-64: the parts
 
