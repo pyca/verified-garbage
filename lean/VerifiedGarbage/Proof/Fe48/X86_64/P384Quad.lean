@@ -55,6 +55,9 @@ theorem nar_quad5 : Wide.nar geo4 quad5 = some (nY quad5) := by kernel_rfl
 theorem nar_quad6 : Wide.nar geo4 quad6 = some (nY quad6) := by kernel_rfl
 theorem nar_quad7 : Wide.nar geo4 quad7 = some (nY quad7) := by kernel_rfl
 
+/-- A mask's words. -/
+def sgN (b : Bool) : Nat := if b then 2 ^ 64 - 1 else 0
+
 /-- The blocks' parameters: the constants at `r10` while the masks are `a` and `b`, and the slots. -/
 def parQ (a b : Nat) : Par := ⟨.r10, cstM a b, fun _ => 0, 5632, [(4096, 1536)], 0⟩
 
@@ -116,6 +119,9 @@ def mBB : List NBlk := [.lin mO2 (nY madd2L), .mul, .lin mO3 (nY (Comb.madd3 8 W
 theorem mrunA (a b : Nat) : decide (Runu (parQ a b) 8 8 U8 [] mK0 mBA mKA) = true := by kernel_rfl
 theorem mrunB (a b : Nat) : decide (Runu (parQ a b) 8 8 U8 [] mKA mBB mK4) = true := by kernel_rfl
 theorem mrun4 (k : Bool) (b : Nat) : linChku (parQ (if k then 2 ^ 64 - 1 else 0) b) 8 U8 mK4 (mO4 k) (nY (Comb.madd4 8 W4 true)) = some () := by
+  cases k <;> kernel_rfl
+def mBBk (k : Bool) : List NBlk := mBB ++ [.lin (mO4 k) (nY (Comb.madd4 8 W4 true))]
+theorem mrunBk (k : Bool) (b : Nat) : decide (Runu (parQ (sgN k) b) 8 8 U8 [] mKA (mBBk k) mKF) = true := by
   cases k <;> kernel_rfl
 theorem mle4 (k : Bool) : LeK (outK mK4 (mO4 k) 0) mKF := by cases k <;> decide
 

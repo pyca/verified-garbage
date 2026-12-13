@@ -25,8 +25,6 @@ open VG.Proof.Fe48.X86_64 VG.Proof.Fe48.X86_64.P384 VG.Proof.Fe48.X86_64.P384.Qu
 open VG.Impl.Fe48.X86_64 VG.Impl.Fe48.X86_64.P384 VG.Impl.Fe48.X86_64.P384.HComb4
 open VG.Spec.P384 (p)
 
-/-- A mask's words. -/
-def sgN (b : Bool) : Nat := if b then 2 ^ 64 - 1 else 0
 
 /-- What the code of products needs: where it runs, and the constants at `r10`. -/
 structure Rd4 (base : Addr) (s : State) : Prop extends At geo4 base s where
@@ -106,6 +104,32 @@ theorem sim_run {W N : Prog isa} (hS : Sim geo4 W N) {base : Addr} {s : State} (
   have hc := r.ctx hz hh
   exact WP.mono (nrun_ok (mul8n_mulu (P := parQ (sgN (z h)) (sgN (z 1))) rfl rfl []) (show 0 < 32 by decide) (of_decide_eq_true (hR _ _)) hc (hH h hh)
     fun _ _ => rfl) fun _ ⟨_, _, H⟩ => H
+
+/-- `sim_run`, with each half's blocks of its own (which differ in the elements they leave, not in their code). -/
+theorem sim_run' {W N : Prog isa} (hS : Sim geo4 W N) {base : Addr} {s : State} (r : Rd4 base s) {z : Nat → Bool} (hz : Mks geo4 base z s.mem)
+    {l : Nat → List NBlk} {K K' : List Ent} (hN : ∀ h < 2, N = nseqC mul8nY (l h))
+    (hR : ∀ h < 2, ∀ b, decide (Runu (parQ (sgN (z h)) b) 8 8 U8 [] K (l h) K') = true) {x : Nat → Nat → Fin p}
+    (hH : ∀ h < 2, Holdsu U8 0 8 (view geo4 base h s) K (x h)) :
+    WP isa W s fun t => Fr geo4 base s t ∧ ∀ h < 2, Holdsu U8 0 8 (view geo4 base h t) K' (nseqX (x h) (l h)) := by
+  refine WP.mono (hS.run base s r.toAt (fun h t => Holdsu U8 0 8 t K' (nseqX (x h) (l h))) fun h hh => ?_) fun t ⟨f, q⟩ => ⟨f, q⟩
+  have hc := r.ctx hz hh
+  rw [hN h hh]
+  exact WP.mono (nrun_ok (mul8n_mulu (P := parQ (sgN (z h)) (sgN (z 1))) rfl rfl []) (show 0 < 32 by decide) (of_decide_eq_true (hR h hh _)) hc (hH h hh)
+    fun _ _ => rfl) fun _ ⟨_, _, H⟩ => H
+
+theorem stepA_ok {base : Addr} {s : State} (r : Rd4 base s) {z : Nat → Bool} (hz : Mks geo4 base z s.mem) {x : Nat → Nat → Fin p}
+    (hH : ∀ h < 2, Holdsu U8 0 8 (view geo4 base h s) mK0 (x h)) :
+    WP isa stepA.inline s fun t => Fr geo4 base s t ∧ ∀ h < 2, Holdsu U8 0 8 (view geo4 base h t) mKA (nseqX (x h) mBA) :=
+  sim_run ((Sim.nar (by constructor <;> decide) nar_madd1).seq ((Sim.nar (by constructor <;> decide) (mul8n_nar geo4)).seq
+    (Sim.nar (by constructor <;> decide) nar_stSE))) r hz rfl mrunA hH
+
+theorem stepB_ok {base : Addr} {s : State} (r : Rd4 base s) {z : Nat → Bool} (hz : Mks geo4 base z s.mem) {x : Nat → Nat → Fin p}
+    (hH : ∀ h < 2, Holdsu U8 0 8 (view geo4 base h s) mKA (x h)) :
+    WP isa stepB.inline s fun t => Fr geo4 base s t ∧ ∀ h < 2, Holdsu U8 0 8 (view geo4 base h t) mKF (nseqX (x h) (mBBk (z h))) := by
+  have ok : geo4.Ok := by constructor <;> decide
+  have m := Sim.nar ok (mul8n_nar geo4)
+  exact sim_run' ((Sim.nar ok nar_madd2).seq (m.seq ((Sim.nar ok nar_madd3).seq (m.seq (Sim.nar ok nar_madd4))))) r hz
+    (l := fun h => mBBk (z h)) (fun _ _ => rfl) (fun h _ b => mrunBk (z h) b) hH
 
 theorem quadA_ok {base : Addr} {s : State} (r : Rd4 base s) {z : Nat → Bool} (hz : Mks geo4 base z s.mem) {x : Nat → Nat → Fin p}
     (hH : ∀ h < 2, Holdsu U8 0 8 (view geo4 base h s) qK0 (x h)) :
