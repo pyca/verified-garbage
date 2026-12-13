@@ -221,21 +221,21 @@ def modeContract (frameBytes st : Nat) (post : State → State → Prop) : Contr
   pub := modePub
 
 /-- `modeContract`'s precondition gives the modes'. -/
-theorem seqPre_of {st : Nat} {post : State → State → Prop} {M : Mode} (d : Spec.TripleDes.Direction)
+theorem seqPre_of {st : Nat} {post : State → State → Prop} {M : Mode}
     (hstep : M.step = st) (hst : 0 < st) (hst8 : st ≤ 8) {s : State} (h : (modeContract frameBytes st post).pre s) :
-    SeqPre (dirCore d) M s := by
+    SeqPre dirCore M s := by
   obtain ⟨-, hwr, -, -, dVD, fV, fD, al, sp, -, dSV, dSD⟩ := h
-  have e8 : 4 * (dirCore d).bw = 8 := rfl
-  have eS : scrRegion (dirCore d) (Fb s (dirCore d)) = ⟨s.sp - frameBytes, frameBytes⟩ := rfl
-  have eV : ivR s (dirCore d) = ⟨s.gpr .a1, 8⟩ := rfl
+  have e8 : 4 * dirCore.bw = 8 := rfl
+  have eS : scrRegion dirCore (Fb s dirCore) = ⟨s.sp - frameBytes, frameBytes⟩ := rfl
+  have eV : ivR s dirCore = ⟨s.gpr .a1, 8⟩ := rfl
   refine ⟨al, sp, by rw [eV, hwr]; simp, fun _ => by rw [eV, hwr]; simp, by rw [e8]; exact fV,
     by rw [hwr, hstep]; simp, by rw [hstep]; exact fD, by rw [hstep, eS]; exact dSD.symm,
     by rw [eV, eS]; exact dSV.symm, fun _ => by rw [eV, hstep]; exact dVD, ⟨by omega_using [hstep, hst], by rw [e8]; omega_using [hstep, hst8]⟩,
-    layout d⟩
+    layout⟩
 
-theorem keyArgs_of {st : Nat} {post : State → State → Prop} {M : Mode} (d : Spec.TripleDes.Direction)
+theorem keyArgs_of {st : Nat} {post : State → State → Prop} {M : Mode}
     (hstep : M.step = st) {s : State} (h : (modeContract frameBytes st post).pre s) :
-    KeyArgs s (Proof.Modes.RISCV64.wrs0 (dirCore d) M s) (Spec.TripleDes.scheduleAt s.mem (s.gpr .a0)) := by
+    KeyArgs s (Proof.Modes.RISCV64.wrs0 dirCore M s) (Spec.TripleDes.scheduleAt s.mem (s.gpr .a0)) := by
   obtain ⟨hrd, -, -, dKD, -, -, -, -, -, dSK, -, -⟩ := h
   refine ⟨rfl, by rw [hrd]; exact List.mem_append_left _ (List.mem_singleton_self _), fun r hr => ?_⟩
   simp only [Proof.Modes.RISCV64.wrs0, Proof.Modes.RISCV64.wrs, List.mem_cons, List.not_mem_nil,
@@ -246,21 +246,21 @@ theorem keyArgs_of {st : Nat} {post : State → State → Prop} {M : Mode} (d : 
   · exact dSK.symm
 
 /-- `seqPre_of` and `keyArgs_of`, for the core on 64 blocks. -/
-theorem seqPre_ofW {post : State → State → Prop} {M : Mode} (d : Spec.TripleDes.Direction)
+theorem seqPre_ofW {post : State → State → Prop} {M : Mode} (dec : Bool)
     (hstep : M.step = 8) {s : State} (h : (modeContract wideBytes 8 post).pre s) :
-    SeqPre (wideCore d) M s := by
+    SeqPre (wideCore dec) M s := by
   obtain ⟨-, hwr, -, -, dVD, fV, fD, al, sp, -, dSV, dSD⟩ := h
-  have e8 : 4 * (wideCore d).bw = 8 := rfl
-  have eS : scrRegion (wideCore d) (Fb s (wideCore d)) = ⟨s.sp - wideBytes, wideBytes⟩ := rfl
-  have eV : ivR s (wideCore d) = ⟨s.gpr .a1, 8⟩ := rfl
+  have e8 : 4 * (wideCore dec).bw = 8 := rfl
+  have eS : scrRegion (wideCore dec) (Fb s (wideCore dec)) = ⟨s.sp - wideBytes, wideBytes⟩ := rfl
+  have eV : ivR s (wideCore dec) = ⟨s.gpr .a1, 8⟩ := rfl
   refine ⟨al, sp, by rw [eV, hwr]; simp, fun _ => by rw [eV, hwr]; simp, by rw [e8]; exact fV,
     by rw [hwr, hstep]; simp, by rw [hstep]; exact fD, by rw [hstep, eS]; exact dSD.symm,
     by rw [eV, eS]; exact dSV.symm, fun _ => by rw [eV, hstep]; exact dVD,
-    ⟨by rw [hstep]; decide, by rw [e8, hstep]⟩, layoutS d⟩
+    ⟨by rw [hstep]; decide, by rw [e8, hstep]⟩, layoutS dec⟩
 
-theorem keyArgs_ofW {post : State → State → Prop} {M : Mode} (d : Spec.TripleDes.Direction)
+theorem keyArgs_ofW {post : State → State → Prop} {M : Mode} (dec : Bool)
     (hstep : M.step = 8) {s : State} (h : (modeContract wideBytes 8 post).pre s) :
-    KeyArgs s (Proof.Modes.RISCV64.wrs0 (wideCore d) M s) (Spec.TripleDes.scheduleAt s.mem (s.gpr .a0)) := by
+    KeyArgs s (Proof.Modes.RISCV64.wrs0 (wideCore dec) M s) (Spec.TripleDes.scheduleAt s.mem (s.gpr .a0)) := by
   obtain ⟨hrd, -, -, dKD, -, -, -, -, -, dSK, -, -⟩ := h
   refine ⟨rfl, by rw [hrd]; exact List.mem_append_left _ (List.mem_singleton_self _), fun r hr => ?_⟩
   simp only [Proof.Modes.RISCV64.wrs0, Proof.Modes.RISCV64.wrs, List.mem_cons, List.not_mem_nil,
@@ -271,7 +271,7 @@ theorem keyArgs_ofW {post : State → State → Prop} {M : Mode} (d : Spec.Tripl
   · exact dSK.symm
 
 /-- The levels' groups fit the core on 64 blocks and the mode's buffer. -/
-theorem levels_fit (d : Spec.TripleDes.Direction) : Proof.Modes.RISCV64.LevelsFit (wideCore d) levels := by
+theorem levels_fit (dec : Bool) : Proof.Modes.RISCV64.LevelsFit (wideCore dec) levels := by
   exact (by decide : ∀ lg ∈ levels, lg ≤ 11 ∧ 2 ^ lg ≤ 64 ∧ 2 ^ lg * (4 * 2) ≤ 2032)
 
 /-- The data in blocks, as the modes' steps. -/
@@ -284,56 +284,56 @@ theorem cbcBlocksAt_eq (m : Mem) (p : Addr) (n : Nat) :
 
 theorem cbcEncryptChained_correct (s : State) (hs : (modeContract frameBytes 8 cbcEncPost).pre s) :
     ∃ t s', Exec isa cbcEncryptChained s t s' ∧ abiPreserved s s' ∧ (modeContract frameBytes 8 cbcEncPost).post s s' :=
-  WP.mono (Proof.Modes.RISCV64.cbcEncChained_wp (dirCoreSpec .encrypt)
-    (seqPre_of .encrypt (M := Mode.cbcEncChained 2) rfl (by decide) (by decide) hs)
-    (keyArgs_of .encrypt (M := Mode.cbcEncChained 2) rfl hs))
+  WP.mono (Proof.Modes.RISCV64.cbcEncChained_wp dirCoreSpec
+    (seqPre_of (M := Mode.cbcEncChained 2) rfl (by decide) (by decide) hs)
+    (keyArgs_of (M := Mode.cbcEncChained 2) rfl hs))
     fun _ ⟨h1, h2, h3⟩ => ⟨h1, by rw [dataAt, dataAt, cbcBlocksAt_eq, cbcBlocksAt_eq]; exact h2,
       by rw [dataAt, cbcBlocksAt_eq]; exact h3⟩
 
 theorem cbcDecryptChained_correct (s : State) (hs : (modeContract wideBytes 8 cbcDecPost).pre s) :
     ∃ t s', Exec isa cbcDecryptChained s t s' ∧ abiPreserved s s' ∧
       (modeContract wideBytes 8 cbcDecPost).post s s' :=
-  WP.mono (Proof.Modes.RISCV64.cbcDecLevelsWith_wp (wideCoreSpec .decrypt) (wideOne_ok .decrypt)
-    (levels_fit .decrypt) (seqPre_ofW .decrypt (M := Mode.cbcDecChained 2) rfl hs)
-    (keyArgs_ofW .decrypt (M := Mode.cbcDecChained 2) rfl hs))
+  WP.mono (Proof.Modes.RISCV64.cbcDecLevelsWith_wp (wideCoreSpec true) (wideOne_ok true)
+    (levels_fit true) (seqPre_ofW true (M := Mode.cbcDecChained 2) rfl hs)
+    (keyArgs_ofW true (M := Mode.cbcDecChained 2) rfl hs))
     fun _ ⟨h1, h2, h3, _⟩ => ⟨h1, by rw [dataAt, dataAt, cbcBlocksAt_eq, cbcBlocksAt_eq]; exact h2,
       by rw [dataAt, cbcBlocksAt_eq]; exact h3⟩
 
 theorem ofb_correct (s : State) (hs : (modeContract frameBytes 8 ofbPost).pre s) :
     ∃ t s', Exec isa ofb s t s' ∧ abiPreserved s s' ∧ (modeContract frameBytes 8 ofbPost).post s s' :=
-  WP.mono (Proof.Modes.RISCV64.ofb_wp (dirCoreSpec .encrypt)
-    (seqPre_of .encrypt (M := Mode.ofb 2) rfl (by decide) (by decide) hs)
-    (keyArgs_of .encrypt (M := Mode.ofb 2) rfl hs))
+  WP.mono (Proof.Modes.RISCV64.ofb_wp dirCoreSpec
+    (seqPre_of (M := Mode.ofb 2) rfl (by decide) (by decide) hs)
+    (keyArgs_of (M := Mode.ofb 2) rfl hs))
     fun _ ⟨h1, h2, h3⟩ => ⟨h1, by rw [dataAt, dataAt, cbcBlocksAt_eq, cbcBlocksAt_eq]; exact h2, h3⟩
 
 theorem cfbEncrypt_correct (s : State) (hs : (modeContract frameBytes 8 cfbEncPost).pre s) :
     ∃ t s', Exec isa cfbEncrypt s t s' ∧ abiPreserved s s' ∧ (modeContract frameBytes 8 cfbEncPost).post s s' :=
-  WP.mono (Proof.Modes.RISCV64.cfbEnc_wp (dirCoreSpec .encrypt)
-    (seqPre_of .encrypt (M := Mode.cfbEnc 2) rfl (by decide) (by decide) hs)
-    (keyArgs_of .encrypt (M := Mode.cfbEnc 2) rfl hs))
+  WP.mono (Proof.Modes.RISCV64.cfbEnc_wp dirCoreSpec
+    (seqPre_of (M := Mode.cfbEnc 2) rfl (by decide) (by decide) hs)
+    (keyArgs_of (M := Mode.cfbEnc 2) rfl hs))
     fun _ ⟨h1, h2, h3⟩ => ⟨h1, by rw [dataAt, dataAt, cbcBlocksAt_eq, cbcBlocksAt_eq]; exact h2,
       by rw [dataAt, cbcBlocksAt_eq]; exact h3⟩
 
 theorem cfbDecrypt_correct (s : State) (hs : (modeContract wideBytes 8 cfbDecPost).pre s) :
     ∃ t s', Exec isa cfbDecrypt s t s' ∧ abiPreserved s s' ∧ (modeContract wideBytes 8 cfbDecPost).post s s' :=
-  WP.mono (Proof.Modes.RISCV64.cfbDecLevelsWith_wp (wideCoreSpec .encrypt) (wideOne_ok .encrypt)
-    (levels_fit .encrypt) (seqPre_ofW .encrypt (M := Mode.cfbDecEarly 2) rfl hs)
-    (keyArgs_ofW .encrypt (M := Mode.cfbDecEarly 2) rfl hs))
+  WP.mono (Proof.Modes.RISCV64.cfbDecLevelsWith_wp (wideCoreSpec false) (wideOne_ok false)
+    (levels_fit false) (seqPre_ofW false (M := Mode.cfbDecEarly 2) rfl hs)
+    (keyArgs_ofW false (M := Mode.cfbDecEarly 2) rfl hs))
     fun _ ⟨h1, h2, h3, _⟩ => ⟨h1, by rw [dataAt, dataAt, cbcBlocksAt_eq, cbcBlocksAt_eq]; exact h2,
       by rw [dataAt, cbcBlocksAt_eq]; exact h3⟩
 
 theorem cfb8Encrypt_correct (s : State) (hs : (modeContract frameBytes 1 cfb8EncPost).pre s) :
     ∃ t s', Exec isa cfb8Encrypt s t s' ∧ abiPreserved s s' ∧ (modeContract frameBytes 1 cfb8EncPost).post s s' :=
-  WP.mono (Proof.Modes.RISCV64.cfb8Enc_wp (dirCoreSpec .encrypt)
-    (seqPre_of .encrypt (M := Mode.cfb8Enc 2) rfl (by decide) (by decide) hs)
-    (keyArgs_of .encrypt (M := Mode.cfb8Enc 2) rfl hs))
+  WP.mono (Proof.Modes.RISCV64.cfb8Enc_wp dirCoreSpec
+    (seqPre_of (M := Mode.cfb8Enc 2) rfl (by decide) (by decide) hs)
+    (keyArgs_of (M := Mode.cfb8Enc 2) rfl hs))
     fun _ ⟨h1, h2, h3⟩ => ⟨h1, h2, h3⟩
 
 theorem cfb8Decrypt_correct (s : State) (hs : (modeContract frameBytes 1 cfb8DecPost).pre s) :
     ∃ t s', Exec isa cfb8Decrypt s t s' ∧ abiPreserved s s' ∧ (modeContract frameBytes 1 cfb8DecPost).post s s' :=
-  WP.mono (Proof.Modes.RISCV64.cfb8Dec_wp (dirCoreSpec .encrypt)
-    (seqPre_of .encrypt (M := Mode.cfb8Dec 2) rfl (by decide) (by decide) hs)
-    (keyArgs_of .encrypt (M := Mode.cfb8Dec 2) rfl hs))
+  WP.mono (Proof.Modes.RISCV64.cfb8Dec_wp dirCoreSpec
+    (seqPre_of (M := Mode.cfb8Dec 2) rfl (by decide) (by decide) hs)
+    (keyArgs_of (M := Mode.cfb8Dec 2) rfl hs))
     fun _ ⟨h1, h2, h3⟩ => ⟨h1, h2, h3⟩
 
 /-! ## The contracts -/
@@ -446,21 +446,21 @@ def finalContract (post : State → State → Prop) : Contract isa where
   pub := modePub
 
 theorem seqPreF_of {post : State → State → Prop} {s : State} (h : (finalContract post).pre s) :
-    SeqPre (dirCore .encrypt) byteMode s := by
+    SeqPre dirCore byteMode s := by
   obtain ⟨-, hwr, -, -, dVD, fV, fD, al, sp, -, dSV, dSD⟩ := h
-  have eb : 4 * (dirCore .encrypt).bw = 8 := rfl
-  have eS := (show scrRegion (dirCore .encrypt) (Fb s (dirCore .encrypt)) = ⟨s.sp - frameBytes, frameBytes⟩ from rfl)
-  have eV : ivR s (dirCore .encrypt) = ⟨s.gpr .a1, 8⟩ := rfl
+  have eb : 4 * dirCore.bw = 8 := rfl
+  have eS := (show scrRegion dirCore (Fb s dirCore) = ⟨s.sp - frameBytes, frameBytes⟩ from rfl)
+  have eV : ivR s dirCore = ⟨s.gpr .a1, 8⟩ := rfl
   have eD : Proof.Modes.RISCV64.dataRegion (s.gpr .a2) byteMode.step (s.gpr .a3).toNat =
       ⟨s.gpr .a2, (s.gpr .a3).toNat⟩ := by
     simp only [Proof.Modes.RISCV64.dataRegion, byteMode, Nat.one_mul]
   refine ⟨al, sp, by rw [eV, hwr]; simp, fun _ => by rw [eV, hwr]; simp, by rw [eb]; exact fV,
     by rw [eD, hwr]; simp, by simp only [byteMode, Nat.one_mul]; exact fD, by rw [eD, eS]; exact dSD.symm,
     by rw [eV, eS]; exact dSV.symm, fun _ => by rw [eV, eD]; exact dVD, ⟨by decide, by rw [eb]; decide⟩,
-    layout .encrypt⟩
+    layout⟩
 
 theorem keyArgsF_of {post : State → State → Prop} {s : State} (h : (finalContract post).pre s) :
-    KeyArgs s (Proof.Modes.RISCV64.wrs0 (dirCore .encrypt) byteMode s) (Spec.TripleDes.scheduleAt s.mem (s.gpr .a0)) := by
+    KeyArgs s (Proof.Modes.RISCV64.wrs0 dirCore byteMode s) (Spec.TripleDes.scheduleAt s.mem (s.gpr .a0)) := by
   obtain ⟨hrd, -, -, dKD, -, -, -, -, -, dSK, -, -⟩ := h
   refine ⟨rfl, by rw [hrd]; exact List.mem_append_left _ (List.mem_singleton_self _), fun r hr => ?_⟩
   simp only [Proof.Modes.RISCV64.wrs0, Proof.Modes.RISCV64.wrs, List.mem_cons, List.not_mem_nil,
@@ -472,17 +472,17 @@ theorem keyArgsF_of {post : State → State → Prop} {s : State} (h : (finalCon
 
 theorem cfbEncryptFinal_correct (s : State) (hs : (finalContract encFinalPost).pre s) :
     ∃ t s', Exec isa cfbEncryptFinal s t s' ∧ abiPreserved s s' ∧ (finalContract encFinalPost).post s s' :=
-  WP.mono (Proof.Modes.RISCV64.cfbEncFinal_wp (dirCoreSpec .encrypt) (seqPreF_of hs) (keyArgsF_of hs))
+  WP.mono (Proof.Modes.RISCV64.cfbEncFinal_wp dirCoreSpec (seqPreF_of hs) (keyArgsF_of hs))
     fun _ ⟨h1, h2, _⟩ => ⟨h1, h2⟩
 
 theorem cfbDecryptFinal_correct (s : State) (hs : (finalContract decFinalPost).pre s) :
     ∃ t s', Exec isa cfbDecryptFinal s t s' ∧ abiPreserved s s' ∧ (finalContract decFinalPost).post s s' :=
-  WP.mono (Proof.Modes.RISCV64.cfbDecFinal_wp (dirCoreSpec .encrypt) (seqPreF_of hs) (keyArgsF_of hs))
+  WP.mono (Proof.Modes.RISCV64.cfbDecFinal_wp dirCoreSpec (seqPreF_of hs) (keyArgsF_of hs))
     fun _ ⟨h1, h2, _⟩ => ⟨h1, h2⟩
 
 theorem ofbFinal_correct (s : State) (hs : (finalContract ofbFinalPost).pre s) :
     ∃ t s', Exec isa ofbFinal s t s' ∧ abiPreserved s s' ∧ (finalContract ofbFinalPost).post s s' :=
-  WP.mono (Proof.Modes.RISCV64.ofbFinal_wp (dirCoreSpec .encrypt) (seqPreF_of hs) (keyArgsF_of hs))
+  WP.mono (Proof.Modes.RISCV64.ofbFinal_wp dirCoreSpec (seqPreF_of hs) (keyArgsF_of hs))
     fun _ ⟨h1, h2, _⟩ => ⟨h1, h2⟩
 
 /-! ## Constant time -/
@@ -560,10 +560,10 @@ def ecbC (d : Direction) : Contract isa where
   pub s₁ s₂ := s₁.gpr .a0 = s₂.gpr .a0 ∧ s₁.gpr .a1 = s₂.gpr .a1 ∧ s₁.gpr .a2 = s₂.gpr .a2 ∧
     s₁.sp = s₂.sp
 
-theorem ecb_ok (d : Direction) (s : State) (hs : (ecbC d).pre s) :
-    ∃ t s', Exec isa (ecb d) s t s' ∧ abiPreserved s s' ∧ (ecbC d).post s s' := by
+theorem ecb_ok (dec : Bool) (s : State) (hs : (ecbC (VG.Proof.TripleDes.dirOf dec)).pre s) :
+    ∃ t s', Exec isa (ecb dec) s t s' ∧ abiPreserved s s' ∧ (ecbC (VG.Proof.TripleDes.dirOf dec)).post s s' := by
   obtain ⟨rd, wr, kd, fit, al, sp, sk, sd⟩ := hs
-  obtain ⟨t, s', he, hp, hb⟩ := ecb_wp d ⟨rd, wr, kd, fit, al, sp, sk, sd⟩
+  obtain ⟨t, s', he, hp, hb⟩ := ecb_wp dec ⟨rd, wr, kd, fit, al, sp, sk, sd⟩
   exact ⟨t, s', he, hp, VG.Proof.TripleDes.Bitslice.ecb_blocks _ _ _ _ _ _ hb⟩
 
 theorem ecb_agree (d : Direction) : ∀ s₁ s₂, (ecbC d).pre s₁ → (ecbC d).pre s₂ → (ecbC d).pub s₁ s₂ →
@@ -594,14 +594,14 @@ def ecbSat : State where
 
 theorem encrypt_verified :
     Verified RISCV64.target encrypt (Spec.TripleDes.ecbEncryptContract RISCV64.abi 1056) := by
-  refine Verified.of_correct (k := ecbC .encrypt) (ecb_ok .encrypt) encrypt_ct ?_
+  refine Verified.of_correct (k := ecbC .encrypt) (ecb_ok false) encrypt_ct ?_
   contract_implies [Spec.TripleDes.ecbEncryptContract, Spec.TripleDes.ecbContract,
     Spec.TripleDes.ecbSig, Spec.TripleDes.ecbPost, RISCV64.abi, RISCV64.argRegs, ecbC] [ecbSat]
     using ecbSat
 
 theorem decrypt_verified :
     Verified RISCV64.target decrypt (Spec.TripleDes.ecbDecryptContract RISCV64.abi 1056) := by
-  refine Verified.of_correct (k := ecbC .decrypt) (ecb_ok .decrypt) decrypt_ct ?_
+  refine Verified.of_correct (k := ecbC .decrypt) (ecb_ok true) decrypt_ct ?_
   contract_implies [Spec.TripleDes.ecbDecryptContract, Spec.TripleDes.ecbContract,
     Spec.TripleDes.ecbSig, Spec.TripleDes.ecbPost, RISCV64.abi, RISCV64.argRegs, ecbC] [ecbSat]
     using ecbSat
