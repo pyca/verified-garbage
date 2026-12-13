@@ -13,6 +13,7 @@ pub const USES: &[&str] = &["rsa"];
     target_arch = "riscv64"
 ))]
 pub fn bench(c: &mut Criterion) {
+    use std::cell::OnceCell;
     use std::hint::black_box;
 
     use aws_lc_rs::rsa::{PublicEncryptingKey, PublicKeyComponents};
@@ -28,33 +29,46 @@ pub fn bench(c: &mut Criterion) {
     // library does it. OpenSSL and AWS-LC set up the Montgomery values of `n`
     // at the key's first operation, not here, as verified-garbage does (the
     // operations' benchmarks with a key loaded once measure them).
+    // Each size's key is generated when the first of its benchmarks runs,
+    // outside the measurement (before `iter`), and only if one does, as in
+    // `rsa.rs`.
     for bits in [2048, 3072, 4096] {
-        let key = Rsa::generate(bits).unwrap();
-        let (n, e) = (key.n().to_vec(), key.e().to_vec());
-        let k = n.len();
+        let k = bits as usize / 8;
+        let cell = OnceCell::new();
+        let values = || {
+            cell.get_or_init(|| {
+                let key = Rsa::generate(bits).unwrap();
+                let (n, e) = (key.n().to_vec(), key.e().to_vec());
+                assert_eq!(n.len(), k);
+                (n, e)
+            })
+        };
         g.bench(BenchmarkId::new(VG, k), |b| {
+            let (n, e) = values();
             b.iter(|| {
                 PublicKey::new(
-                    BigUint::from_be_bytes(black_box(&n)),
-                    BigUint::from_be_bytes(black_box(&e)),
+                    BigUint::from_be_bytes(black_box(n)),
+                    BigUint::from_be_bytes(black_box(e)),
                 )
                 .unwrap()
             })
         });
         g.bench(BenchmarkId::new(OPENSSL, k), |b| {
+            let (n, e) = values();
             b.iter(|| {
                 Rsa::from_public_components(
-                    BigNum::from_slice(black_box(&n)).unwrap(),
-                    BigNum::from_slice(black_box(&e)).unwrap(),
+                    BigNum::from_slice(black_box(n)).unwrap(),
+                    BigNum::from_slice(black_box(e)).unwrap(),
                 )
                 .unwrap()
             })
         });
         g.bench(BenchmarkId::new(AWS_LC, k), |b| {
+            let (n, e) = values();
             b.iter(|| {
                 let c = PublicKeyComponents {
-                    n: black_box(&n),
-                    e: black_box(&e),
+                    n: black_box(n),
+                    e: black_box(e),
                 };
                 TryInto::<PublicEncryptingKey>::try_into(c).unwrap()
             })
