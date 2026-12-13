@@ -530,8 +530,24 @@ def shift_main(args, base, head, shifts):
             # `d<k>`: no padding, and `k` unrelated modules added to the
             # library's crate (each a naked function of some kilobytes), as
             # a change to another algorithm adds one.
-            pad = 0 if str(n).startswith("d") else n
+            pad = 0 if str(n)[:1] in "dl" else n
             text = original
+            # `l<k>`: on head, the comb's loop top (label `20`) at byte `k` of a
+            # 64-byte line, by `.p2align 6` and `k / 4` four-byte NOPs ahead of
+            # it (run once, on entry to the loop). Every head build marks the
+            # loop top with the local symbol `vg_bench_looptop`, to report it.
+            comb = STAGE / "crates/verified-garbage-asm-riscv64/src/internal/vg_ed25519_comb.rs"
+            if side == "head":
+                if not hasattr(shift_main, "comb_orig"):
+                    shift_main.comb_orig = comb.read_text()
+                ctext = shift_main.comb_orig
+                assert ctext.count("\n20:\n") == 1
+                pre = ""
+                if str(n).startswith("l"):
+                    k = int(n[1:])
+                    pre = ".p2align 6\n.option push\n.option norvc\n" + "nop\n" * (k // 4) + ".option pop\n"
+                ctext = ctext.replace("\n20:\n", "\n" + pre + "vg_bench_looptop:\n20:\n")
+                comb.write_text(ctext)
             if str(n).startswith("d"):
                 for i in range(int(n[1:])):
                     text += (f"\npub mod zz_bench_dummy{i} {{\n#[unsafe(naked)]\n"
@@ -545,6 +561,10 @@ def shift_main(args, base, head, shifts):
                 check_arch(str(binary), args.arch)
             binaries[side, n] = binary
             print(f"built {side} with {n} bytes of padding", file=sys.stderr)
+            syms = subprocess.run(["nm", str(binary)], capture_output=True, text=True).stdout
+            for line in syms.splitlines():
+                if any(k in line for k in ("vg_bench_looptop", "vg_ed25519_comb", "VG_ED25519_COMB")):
+                    print(f"address {side}+{n}: {line}", file=sys.stderr)
     listed, _owner = list_groups(str(binaries["head", shifts[0]]), modules)
     groups = sorted(matching_groups(listed, args.groups) if args.groups.strip() else listed)
     work = args.work_dir.resolve()
