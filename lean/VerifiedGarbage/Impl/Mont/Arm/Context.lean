@@ -198,15 +198,6 @@ def windowStep (n expWords : Nat) : Prog isa :=
   .seq (mul umaal (contextMod n) invO (accS n) (resS n) (resS n) (prodS n))
     (.block [.subs .lr .lr (.imm 1)])
 
-/-- `[resS] = [baseS]^[expS] mod m`, the exponent `expWords` words, with a
-public number of iterations; the base and the exponent are consumed. -/
-def exponentiate (n expWords : Nat) : Prog isa :=
-  .seq (table umaal n) <|
-  .seq (mul umaal (contextMod n) invO (accS n) (resS n) (rrS n) (oneS n)) <|
-  .seq (.block [.movw .lr (BitVec.ofNat 16 (8 * expWords))]) <|
-  .seq (.loop (windowStep umaal n expWords) .ne)
-    (mul umaal (contextMod n) invO (accS n) (resS n) (resS n) (oneS n))
-
 /-! ## A product of two powers
 
 `[baseS]^[expS] · [base2S]^[exp2S]` in one pass over both exponents, two bits

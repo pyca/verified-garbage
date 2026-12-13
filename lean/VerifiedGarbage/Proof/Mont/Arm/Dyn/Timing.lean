@@ -300,26 +300,6 @@ theorem windowStep_check (n expWords : Nat) :
           (check_seq_of (check_erased_map (mul_eraseOff ..) (wsT_noBase _ _) H₃) ?_)))⟩
   rfl
 
-/-- The exponentiation, from the working space's base alone: it sets `r11`
-and `lr` itself. -/
-theorem exponentiate_relCT (n expWords : Nat) :
-    RelCT isa (VG.Arm.Taint.Agree (wsT false false)) (exponentiate umaal n expWords)
-      (VG.Arm.Taint.Agree (wsT false false)) := by
-  obtain ⟨h₁, H₁⟩ : ∃ h, (VG.Taint.check taintU (wsT false false) (table umaal 1) h).map
-      (taintU.le (wsT true true)) = some true := by cases umaal <;> exact ⟨_, by taint_decide⟩
-  obtain ⟨h₂, H₂⟩ := mul_check (umaal := umaal) true true
-  obtain ⟨h₃, H₃⟩ := windowStep_check (umaal := umaal) n expWords
-  obtain ⟨h₄, H₄⟩ : ∃ h, (VG.Taint.check taintU (wsT true true) (mul umaal eraseMod 0 0 0 0 0) h).map
-      (taintU.le (wsT false false)) = some true := by cases umaal <;> exact ⟨_, by taint_decide⟩
-  refine relCT_of_check (h := .seq (wsT true true) h₁ (.seq (wsT true true) h₂ (.seq (wsT true true) (.block [])
-    (.seq (wsT true true) (.loop (wsT true true) h₃) h₄)))) ?_
-  unfold exponentiate
-  refine check_seq_of (check_erased_map (table_eraseOff n) (wsT_noBase _ _) H₁) ?_
-  refine check_seq_of (check_erased_map (mul_eraseOff ..) (wsT_noBase _ _) H₂) ?_
-  refine check_seq_of (check_erased_map (c₀ := .block [.movw .lr 0]) rfl (wsT_noBase _ _) rfl) ?_
-  refine check_seq_of (check_loop_of rfl H₃) ?_
-  exact check_erased_map (mul_eraseOff ..) (wsT_noBase _ _) H₄
-
 /-! ## A product of two powers -/
 
 theorem mulC_eraseOff (n o a b : Nat) :

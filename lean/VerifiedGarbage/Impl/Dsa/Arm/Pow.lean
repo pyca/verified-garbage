@@ -6,8 +6,10 @@ public import VerifiedGarbage.Impl.Dsa.Arm.Context
 
 `vg_dsa_pow_{n}_{e}` (`Proof/Dsa/ModPowContract.lean`) sets up the context of the
 modulus in slot 0 of the working space and raises the base in slot 8 to the
-exponent of `e` words in slot 11, into slot 9 (`contextSetup`,
-`exponentiate`). The working space is in `r0`, which it keeps in `r12`; it
+exponent of `e` words in slot 11, into slot 9 (`Context.call`,
+`exponentiateP`): the table of the base's powers and `R mod m`, which do not
+depend on the exponent, are `vg_dsa_pow_table_{n}`'s (`callP`), and the
+windows over the exponent its own. The working space is in `r0`, which it keeps in `r12`; it
 saves `r4`–`r11` and `lr` in the header, from its byte 8 on, past `m'`, and
 restores them on return.
 
@@ -31,8 +33,44 @@ def save : List Instr := .mov .r12 (.reg .r0) :: slots.map fun (r, o) => .str r 
 
 def restore : List Instr := slots.map fun (r, o) => .ldr r .r12 o
 
+/-! ### `vg_dsa_pow_table_{n}`: what every exponent's power shares
+
+The table of the base's powers (`table`) and `R mod m` in slot 9, from the context its caller set
+up. Its working space is in `r0`, kept in `r12`. The header's saves are its caller's, so it saves
+`r11` in the header past them, at byte 44, and `r4`–`r10` and `lr` in slot 28, which a single power
+does not use, through `r0`. -/
+
+/-- Each register saved in slot 28 and its offset there. -/
+def slotsP : List (Reg × Nat) := Context.regs.zipIdx.map fun (r, i) => (r, 4 * i)
+
+def saveP (n : Nat) : Prog isa :=
+  .seq (.block [.mov .r12 (.reg .r0), .str .r11 .r12 44])
+    (.block (ptr .r0 (base2S n) ++ slotsP.map fun (r, o) => .str r .r0 o))
+
+def restoreP (n : Nat) : Prog isa :=
+  .seq (.block (ptr .r0 (base2S n) ++ slotsP.map fun (r, o) => .ldr r .r0 o)) (.block [.ldr .r11 .r12 44])
+
+def bodyP (n : Nat) : Prog isa :=
+  .seq (saveP n) <| .seq (table umaal n) <|
+  .seq (mul umaal (contextMod n) invO (accS n) (resS n) (rrS n) (oneS n)) (restoreP n)
+
+def nameP (n : Nat) : String := s!"vg_dsa_pow_table_{n}" ++ suffix umaal
+
+/-- A call: the working space `r12`, then `r12` back from `r11`. -/
+def callP (n : Nat) : Prog isa :=
+  .seq (.block [.mov .r11 (.reg .r12), .mov .r0 (.reg .r12)])
+    (.seq (.call (nameP umaal n) (bodyP umaal n)) (.block [.mov .r12 (.reg .r11)]))
+
+/-- `[resS] = [baseS]^[expS] mod m`, the exponent `e` words, with a public number of
+iterations: the table and `R mod m` from `vg_dsa_pow_table_{n}`, then `8 e` windows. -/
+def exponentiateP (n e : Nat) : Prog isa :=
+  .seq (callP umaal n) <|
+  .seq (.block [.movw .lr (BitVec.ofNat 16 (8 * e))]) <|
+  .seq (.loop (windowStep umaal n e) .ne)
+    (mul umaal (contextMod n) invO (accS n) (resS n) (resS n) (oneS n))
+
 def body (n e : Nat) : Prog isa :=
-  .seq (.block save) (.seq (Context.call umaal n) (.seq (exponentiate umaal n e) (.block restore)))
+  .seq (.block save) (.seq (Context.call umaal n) (.seq (exponentiateP umaal n e) (.block restore)))
 
 /-- The function's own bytes: the header's first 64, and every slot but the
 modulus's. -/

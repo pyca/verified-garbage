@@ -26184,6 +26184,46 @@ pub(crate) mod vg_dsa_pow_4_8;
 pub(crate) mod vg_dsa_pow_4_8_umaal;
 
 #[rustfmt::skip]
+#[path = "internal/vg_dsa_pow_table_16.rs"]
+pub(crate) mod vg_dsa_pow_table_16;
+
+#[rustfmt::skip]
+#[path = "internal/vg_dsa_pow_table_16_umaal.rs"]
+pub(crate) mod vg_dsa_pow_table_16_umaal;
+
+#[rustfmt::skip]
+#[path = "internal/vg_dsa_pow_table_3.rs"]
+pub(crate) mod vg_dsa_pow_table_3;
+
+#[rustfmt::skip]
+#[path = "internal/vg_dsa_pow_table_32.rs"]
+pub(crate) mod vg_dsa_pow_table_32;
+
+#[rustfmt::skip]
+#[path = "internal/vg_dsa_pow_table_32_umaal.rs"]
+pub(crate) mod vg_dsa_pow_table_32_umaal;
+
+#[rustfmt::skip]
+#[path = "internal/vg_dsa_pow_table_3_umaal.rs"]
+pub(crate) mod vg_dsa_pow_table_3_umaal;
+
+#[rustfmt::skip]
+#[path = "internal/vg_dsa_pow_table_4.rs"]
+pub(crate) mod vg_dsa_pow_table_4;
+
+#[rustfmt::skip]
+#[path = "internal/vg_dsa_pow_table_48.rs"]
+pub(crate) mod vg_dsa_pow_table_48;
+
+#[rustfmt::skip]
+#[path = "internal/vg_dsa_pow_table_48_umaal.rs"]
+pub(crate) mod vg_dsa_pow_table_48_umaal;
+
+#[rustfmt::skip]
+#[path = "internal/vg_dsa_pow_table_4_umaal.rs"]
+pub(crate) mod vg_dsa_pow_table_4_umaal;
+
+#[rustfmt::skip]
 #[path = "internal/vg_dsa_probable_prime.rs"]
 pub(crate) mod vg_dsa_probable_prime;
 

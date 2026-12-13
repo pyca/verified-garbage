@@ -1713,9 +1713,9 @@ theorem mulK_ct (n : Nat) (hn : 0 < n) (hn48 : n ≤ 48) :
   · rw [Eq]; exact h₂.2.2.2.2.1
   · rw [Eq]; exact h₂.2.2.2.2.2
   · rw [← Eq] at T; exact T
-  · refine RelCT.seq (ordinaryMul_relCT n) ?_
-    exact (relCT_of_check (σ := VG.Arm.Taint.ofRegs []) (h := .block []) (by decide)).mono (fun _ _ h => h)
-      fun _ _ _ => trivial
+  · exact fun C₁ C₂ _ _ _ _ => SameTrace.of_relCT (RelCT.seq (ordinaryMul_relCT n)
+      ((relCT_of_check (σ := VG.Arm.Taint.ofRegs []) (h := .block []) (by decide)).mono (fun _ _ h => h)
+        fun _ _ _ => trivial)) (Context.agreeBase C₁.ws C₂.ws)
 
 /-- `vg_dsa_reduce_{n}`'s contract in this file's terms: the working space at
 `r0`, of `r1` words, and the `r3` bytes at `r2`, apart from it. -/
