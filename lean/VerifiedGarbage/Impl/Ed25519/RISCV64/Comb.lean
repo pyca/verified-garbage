@@ -11,8 +11,8 @@ The comb of x86-64's comb26 (`Impl/Ed25519/Comb26Table.lean`) on RISC-V's field 
 scalar's 52 chunks of 5 bits `n_i` give the digits `d_i = n_i - 16`, from `-16` to `15`.
 Table `j < 26` holds `[k]([1024^j]B)` for `k = 1 … 16` (`Comb26.combCached`), affine and
 cached (`[Y - X, Y + X, 2dT]`), each coordinate as the four doublewords a field slot holds,
-so that a selected entry is stored straight into slots 4–6: 1536 bytes a table, 39,936 bytes
-in all, the static `combSym`. The accumulator, in slots 0–3, starts at `Comb26.combStart b`
+so that a selected entry is stored straight into slots 4–6: 1536 bytes a table, and a 27th
+table of zeros, 41,472 bytes in all, the static `combSym`. The accumulator, in slots 0–3, starts at `Comb26.combStart b`
 for the scalar's bit 255 `b` (the top chunk's digit, chosen from two starts in constant time);
 steps `k < 25` add the odd digit `d_{2k+1}`'s entry of table `k`, five doublings follow, and
 steps `25 ≤ k < 51` add the even digit `d_{2(k - 25)}`'s entry of table `k - 25`.
@@ -32,8 +32,8 @@ The selection is pipelined. Each step negates the entry selected before it, deco
 step's digit, runs the first half of the addition (`addPart1`), and then the second
 (`addPart2`), which reads neither the entry nor the masks, woven with the selection of the
 next step's entry at the instruction level (`addSelect`, `Impl.Weave.weave`). The step after
-the last selects an entry no step adds, from table 1 (`combTableAddr` maps step `k` to table
-`k - 25 ⌊(5 k + 5) / 128⌋`).
+the last selects an entry no step adds, from the table of zeros (`combTableAddr` maps step
+`k` to table `k - 25 ⌊(k + 7) / 32⌋`).
 
 `s1` and `s2` are callee-saved, which the field code never writes; so are the masks' `s0`,
 `s5` and `s6`, and the doublings count in `s6`, whose mask is dead by then. The comb is one
@@ -65,8 +65,12 @@ def combDw (i m c j : Nat) : Nat := (combCoord (combCached i (m + 1)) c).val / 2
 (`m = q % 192 / 12`), coordinate `c` 4 (`c = q % 12 / 4`). -/
 def combWord (q : Nat) : BitVec 64 := BitVec.ofNat 64 (combDw (q / 192) (q % 192 / 12) (q % 12 / 4) (q % 4))
 
-/-- The doublewords of the 26 tables, as the static `combSym` holds them. -/
-def combWords : List (BitVec 64) := (List.range (26 * 192)).map combWord
+/-- Doubleword `q` of the static: the 26 tables', then a 27th table of zeros, which the
+selection after the last step reads. -/
+def tblWord (q : Nat) : BitVec 64 := if q < 26 * 192 then combWord q else 0
+
+/-- The doublewords of the 26 tables and the table of zeros, as the static `combSym` holds them. -/
+def combWords : List (BitVec 64) := (List.range (27 * 192)).map tblWord
 
 /-- The static the comb reads. -/
 def combConsts : List (String × List (BitVec 64)) := [(combSym, combWords)]
@@ -147,11 +151,11 @@ def combNeg : Prog isa :=
   .seq (fieldCode [.sub 7 21 6])
     (.block ([.load .d .t0 .a3 SGN] ++ cswap (offset 4) (offset 5) ++ cswap (offset 6) (offset 7)))
 
-/-- The address of the table of step `s1` into `s2`: table `s1 - 25 ⌊(5 s1 + 5) / 128⌋`,
-`s1` for `s1 < 25`, `s1 - 25` for `25 ≤ s1 < 51`, and table 1 for the step after the last. -/
+/-- The address of the table of step `s1` into `s2`: table `s1 - 25 ⌊(s1 + 7) / 32⌋`, `s1`
+for `s1 < 25`, `s1 - 25` for `25 ≤ s1 < 51`, and the table of zeros for the step after the
+last. -/
 def combTableAddr : List Instr :=
-  [.shift .sll .d .a2 .s1 2, .add .a2 .a2 .s1, .addi .a2 .a2 5, .shift .srl .d .a2 .a2 7,
-    .li .a5 25, .mul .a2 .a2 .a5, .sub .a1 .s1 .a2,
+  [.addi .a2 .s1 7, .shift .srl .d .a2 .a2 5, .li .a5 25, .mul .a2 .a2 .a5, .sub .a1 .s1 .a2,
     .li .a2 1536, .mul .a1 .a1 .a2, .lla .s2 combSym, .add .s2 .s2 .a1]
 
 /-! ## The addition -/
