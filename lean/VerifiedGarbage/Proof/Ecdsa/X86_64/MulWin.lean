@@ -17,6 +17,7 @@ import VerifiedGarbage.Proof.Weierstrass.X86_64.SpillUnch
 import VerifiedGarbage.Proof.Framework.X86_64.Exec
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Weierstrass.JacMadd
+import VerifiedGarbage.Proof.Weierstrass.BytesLen
 
 /-!
 # `vg_<curve>_mul` by windows for `a = 0` on x86-64
@@ -207,7 +208,7 @@ abbrev mulWW (c : Cfg) : List (Nat × Nat) := slW c [ACC, EM] ++ (winX c ++ slW 
 to `ACC` and `EM`, then `[k]Q` by `winMul0_ok`, for `k` at `K` (any number of
 `n` words, whose bits the window method's scalars have: `hnb`). -/
 theorem mulBodyW_ok (hc : BaseCfgOk c) (h9 : c.n ≤ 9) (hC : Law c.C) (ha03 : (c.C.a = 0 ∧ A0 c.C) ∨ (c.C.a ≠ 0 ∧ AM3 c.C))
-    (hnb : 64 * c.n ≤ c.nbits) {base : Addr} {s : State}
+    {base : Addr} {s : State} (hkb : sv c base s K < 2 ^ c.nbits)
     (hs : Scr s base size)
     (hmp : sv c base s MP = c.C.p) (hz : sv c base s ZERO = 0)
     (hone : sv c base s ONEP = 2 ^ (64 * c.n) % c.C.p)
@@ -252,8 +253,7 @@ theorem mulBodyW_ok (hc : BaseCfgOk c) (h9 : c.n ≤ 9) (hC : Law c.C) (ha03 : (
     rw [acc₂, em₂, one₂, toM_one hpR]
     exact rep_affine' hC _ _
   obtain k₂' : sv c base s₂ K = sv c base s K := e₂ (by decide) (by decide)
-  obtain hk : sv c base s₂ K < 2 ^ c.nbits :=
-    Nat.lt_of_lt_of_le (wordsVal_lt _ _ _ _) (Nat.pow_le_pow_right (by decide) hnb)
+  obtain hk : sv c base s₂ K < 2 ^ c.nbits := by rw [k₂']; exact hkb
   refine WP.mono (winMul0_ok hc h9 hC ha03 hs₂ ((e₂ (by decide) (by decide)).trans hmp)
     ((e₂ (by decide) (by decide)).trans hz) one₂ ((e₂ (by decide) (by decide)).trans hap)
     ((e₂ (by decide) (by decide)).trans hb3) hQ (by rw [acc₂]; exact hqx) (by rw [em₂]; exact hqy) hG hk)
@@ -281,7 +281,7 @@ theorem mulWW_apart (h4 : c.n = 4) :
 kept (saved in the table of `k`'s bits, `mulWinSaved`, and restored), and what
 its body gives (`mulBodyW_ok`), having written also those bytes. -/
 theorem mulFnW_ok (hc : BaseCfgOk c) (h4 : c.n = 4) (hC : Law c.C) (ha03 : (c.C.a = 0 ∧ A0 c.C) ∨ (c.C.a ≠ 0 ∧ AM3 c.C))
-    (hnb : 64 * c.n ≤ c.nbits) {base : Addr} {s : State}
+    {base : Addr} {s : State} (hkb : sv c base s K < 2 ^ c.nbits)
     (hs : Scr s base size)
     (hmp : sv c base s MP = c.C.p) (hz : sv c base s ZERO = 0)
     (hone : sv c base s ONEP = 2 ^ (64 * c.n) % c.C.p)
@@ -329,7 +329,7 @@ theorem mulFnW_ok (hc : BaseCfgOk c) (h4 : c.n = 4) (hC : Law c.C) (ha03 : (c.C.
     show Point.affine (toM _ _ (sv c base s₁ RX)) (toM _ _ (sv c base s₁ RY)) = _
     rw [e₁ (by decide) (by decide), e₁ (by decide) (by decide)]
   -- The body.
-  refine WP.seq (WP.mono (mulBodyW_ok hc h9 hC ha03 hnb hs₁ ((e₁ (by decide) (by decide)).trans hmp)
+  refine WP.seq (WP.mono (mulBodyW_ok hc h9 hC ha03 (by rw [e₁ (by decide) (by decide)]; exact hkb) hs₁ ((e₁ (by decide) (by decide)).trans hmp)
     ((e₁ (by decide) (by decide)).trans hz) ((e₁ (by decide) (by decide)).trans hone)
     ((e₁ (by decide) (by decide)).trans hap) ((e₁ (by decide) (by decide)).trans hb3)
     (by rw [e₁ (by decide) (by decide)]; exact hqx) (by rw [e₁ (by decide) (by decide)]; exact hqy)
@@ -389,7 +389,7 @@ theorem apart_gMulWW : ∀ i ∈ [K, D, E, FLAG], ∀ w ∈ gMulWW c, c.sl i + 8
 /-- `gMulW_ok`, as a `GMul`: `[k]G` by `vg_<curve>_mul` with windows, for four
 words and `a = 0`. -/
 theorem gMulW_gMul (hc : BaseCfgOk c) (h4 : c.n = 4) (hC : Law c.C) (ha03 : (c.C.a = 0 ∧ A0 c.C) ∨ (c.C.a ≠ 0 ∧ AM3 c.C))
-    (hnb : 64 * c.n ≤ c.nbits) :
+    (hnb : 8 * c.C.len ≤ c.nbits) :
     GMul c c.callsMul (gMulW c) (gMulWW c) := by
   refine ⟨fixedOk_gMulWW, apart_gMulWW, fun {hs s₀} hp {s} hS => ?_⟩
   have F := hS.fixed
@@ -425,7 +425,10 @@ theorem gMulW_gMul (hc : BaseCfgOk c) (h4 : c.n = 4) (hC : Law c.C) (ha03 : (c.C
   have hk : ∀ r ∈ [Reg.rax], r ∈ powClob c.n := fun r hr => by
     simp only [List.mem_singleton] at hr; simp [hr, powClob, clob]
   have k₂' : sv c (s₀.gpr .r8) s₂ K = sv c (s₀.gpr .r8) s K := e₂ (by decide) (by decide)
-  refine WP.mono (mulFnW_ok hc h4 hC ha03 hnb hs₂ ((e₂ (by decide) (by decide)).trans F.mp)
+  obtain hkb : sv c (s₀.gpr .r8) s₂ K < 2 ^ c.nbits := by
+    rw [k₂', hS.k]
+    exact Nat.lt_of_lt_of_le (ofBytes_bytesAt_lt _ _ _) (Nat.pow_le_pow_right (by decide) hnb)
+  refine WP.mono (mulFnW_ok hc h4 hC ha03 hkb hs₂ ((e₂ (by decide) (by decide)).trans F.mp)
     ((e₂ (by decide) (by decide)).trans F.zero) ((e₂ (by decide) (by decide)).trans F.onep)
     ((e₂ (by decide) (by decide)).trans F.ap) ((e₂ (by decide) (by decide)).trans F.b3p)
     (lt_of_eq_of_lt rx₂ (hmont _)) (lt_of_eq_of_lt ry₂ (hmont _)) (by rw [eG]; exact hc.onG))
@@ -442,9 +445,9 @@ def mulQW0 (c : Cfg) : Prog isa :=
 /-- `[k]P` by `vg_<curve>_mul` with windows, then `Z^(p-2)`, for four words and
 `a = 0`. -/
 theorem mulQW0_ok (hc : BaseCfgOk c) (h4 : c.n = 4) (hC : Law c.C) (ha03 : (c.C.a = 0 ∧ A0 c.C) ∨ (c.C.a ≠ 0 ∧ AM3 c.C))
-    (hnb : 64 * c.n ≤ c.nbits) :
+    (hnb : 8 * c.C.len ≤ c.nbits) :
     MulOk c (mulQW0 c) (mulQW c) := by
-  intro base s hs g F _ P hP hpx hpy hrep _ _ _ k hk _ _ rest R hpost
+  intro base s hs g F _ P hP hpx hpy hrep _ _ _ k hk hkl _ rest R hpost
   have h : ∀ s', MulPost c base P k s s' → WP isa rest s' R := fun s' L =>
     hpost s' ⟨L.scr, L.gpr _ (rsi_not_invClob _), L.rd, L.wr, L.unch,
       fun _ hn => L.q (Nat.lt_of_lt_of_le hn hc.n_bits), L.acc_lt, L.acc, L.rz_lt⟩
@@ -547,7 +550,9 @@ theorem mulQW0_ok (hc : BaseCfgOk c) (h4 : c.n = 4) (hC : Law c.C) (ha03 : (c.C.
     · exact ⟨w, List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ hw)), Nat.le_refl _,
         Nat.le_refl _⟩
     · exact ⟨w, inI (slW_mono (fun i hi => List.mem_append_left _ hi) hw), Nat.le_refl _, Nat.le_refl _⟩
-  refine WP.mono (mulFnW_ok hc h4 hC ha03 hnb hs₂ ((e₂ (by decide) (by decide)).trans F.mp)
+  obtain hkb₂ : sv c base s₂ K < 2 ^ c.nbits := by
+    rw [kk₂, hk]; exact Nat.lt_of_lt_of_le hkl (Nat.pow_le_pow_right (by decide) hnb)
+  refine WP.mono (mulFnW_ok hc h4 hC ha03 hkb₂ hs₂ ((e₂ (by decide) (by decide)).trans F.mp)
     ((e₂ (by decide) (by decide)).trans F.zero) ((e₂ (by decide) (by decide)).trans F.onep)
     ((e₂ (by decide) (by decide)).trans F.ap) ((e₂ (by decide) (by decide)).trans F.b3p)
     (by rw [rx₂]; exact hpx) (by rw [ry₂]; exact hpy) (by rw [eP]; exact hP))
