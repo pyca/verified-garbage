@@ -42,14 +42,8 @@ bne %cr0, 22b
 23:
 .base64 "////OxT6g3x4AYSIJB/lexQqo3wBAOA4ODiGfIARxZhC+IZ4ODjGfIERxZiC8IZ4ODjGfIIRxZjC6IZ4ODjGfIMRxZgC4YZ4ODjGfIQRxZhC2YZ4ODjGfIURxZiC0YZ4ODjGfIYRxZjCyYZ4ODjGfIcRxZgAAD8o"
 bne %cr0, 23b
-.base64 "AAGD6PgNg/gIAYPoAA6D+BABg+gIDoP4GAGD6BAOg/ggAYPoGA6D+CgBg+ggDoP4uACD6CgOg/jAAIPoMA6D+MgAg+g4DoP40ACD6EAOg/jYAIPoSA6D+OAAg+hQDoP46ACD6FgOg/jwAIPoYA6D+PgAg+hoDoP4wADgOw=="
-24:
-.base64 "////O5ABg+iwDYP4mAGD6LgNg/igAYPowA2D+KgBg+jIDYP4sAGD6NANg/i4AYPo2A2D+MABg+jgDYP4yAGD6OgNg/jQAYPo8A2D+A=="
-bl {vg_p192_point_double}
-.base64 "aA2D6LANg/hwDYPouA2D+HgNg+jADYP4gA2D6MgNg/iIDYPo0A2D+JANg+jYDYP4mA2D6OANg/igDYPo6A2D+KgNg+jwDYP4"
-bl {vg_p192_point_add}
-.base64 "FPqDfAAQhIgAAKA4UChEfbANg+hoDaPoeCKlfDhQpXx4KoR8kAGD+LgNg+hwDaPoeCKlfDhQpXx4KoR8mAGD+MANg+h4DaPoeCKlfDhQpXx4KoR8oAGD+MgNg+iADaPoeCKlfDhQpXx4KoR8qAGD+NANg+iIDaPoeCKlfDhQpXx4KoR8sAGD+NgNg+iQDaPoeCKlfDhQpXx4KoR8uAGD+OANg+iYDaPoeCKlfDhQpXx4KoR8wAGD+OgNg+igDaPoeCKlfDhQpXx4KoR8yAGD+PANg+ioDaPoeCKlfDhQpXx4KoR80AGD+AAAPyg="
-bne %cr0, 24b
+.base64 "AAGD6PgNg/gIAYPoAA6D+BABg+gIDoP4GAGD6BAOg/ggAYPoGA6D+CgBg+ggDoP4uACD6CgOg/jAAIPoMA6D+MgAg+g4DoP4"
+bl {vg_p192_windows}
 bl {vg_p192_inv_mod_p}
 .base64 "cAOAOJABoDj4AsA4"
 bl {vg_p192_mul_mod_p}
@@ -60,8 +54,7 @@ bl {vg_p192_mul_mod_p}
 .base64 "SASAONADoDigAMA4"
 bl {vg_p192_mul_mod_p}
 .base64 "AAAAOP//AGD//wBkAQDAOEAD44BYAAOBFALnfFA46HwUMud8IgDmeEQD44BcAAOBFALnfFA46HwUMud8IgDmeEgD44BgAAOBFALnfFA46HwUMud8IgDmeEwD44BkAAOBFALnfFA46HwUMud8IgDmeFAD44BoAAOBFALnfFA46HwUMud8IgDmeFQD44BsAAOBFALnfFA46HwUMud8IgDmeP//pjh4K6l8QAOj6EgDg+h4I6V8UAOD6HgjpXwAAIA4UCCFfHgrhHzgD4R4AACgOFAopHw4SKV8YASD6DgohHxgBIP4wAGj6MgBg+h4I6V80AGD6HgjpXwAAIA4UCCFfHgrhHzgD4R4AACgOFAopHxgBIPoOCiEfGAEg/hgBEPpBACAODhQhHwAAI6YiAOD6DhQhHwRAMA4KDWOfJADg+g4UIR8CQDAOCg1jnyYA4PoOFCEfAEAwDgoNY58SASD6DhQhHwpAMA4KDWOfFAEg+g4UIR8IQDAOCg1jnxYBIPoOFCEfBkAwDgoNY58AQCAODggRH0QAAPopgMIfAAAw+kIAOPreCODfAAAADjGB2N4IgBjeAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAORQAAHwgAIBO""#,
-        vg_p192_point_double = sym super::ec_p192::vg_p192_point_double::vg_p192_point_double,
-        vg_p192_point_add = sym super::ec_p192::vg_p192_point_add::vg_p192_point_add,
+        vg_p192_windows = sym super::ec_p192::vg_p192_windows::vg_p192_windows,
         vg_p192_inv_mod_p = sym super::ec_p192::vg_p192_inv_mod_p::vg_p192_inv_mod_p,
         vg_p192_mul_mod_p = sym super::ec_p192::vg_p192_mul_mod_p::vg_p192_mul_mod_p,
         VG_P192_FRAME_CONSTS = sym super::consts::VG_P192_FRAME_CONSTS,
@@ -91,3 +84,7 @@ pub(crate) mod vg_p192_point_double;
 #[rustfmt::skip]
 #[path = "internal/vg_p192_sub_mod_p.rs"]
 pub(crate) mod vg_p192_sub_mod_p;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p192_windows.rs"]
+pub(crate) mod vg_p192_windows;
