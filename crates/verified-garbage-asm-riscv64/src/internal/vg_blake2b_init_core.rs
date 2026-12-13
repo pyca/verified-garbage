@@ -21,6 +21,7 @@ beqz a3, 20f
 bnez a3, 21b
 20:
 .base64 "goA="
+.p2align 6
 .option pop"#,
     )
 }

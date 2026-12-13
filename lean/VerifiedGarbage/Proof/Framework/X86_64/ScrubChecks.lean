@@ -59,7 +59,7 @@ def dstOf : Instr → Option Reg
   | .mov d _ | .mov32 d _ | .alu _ d _ | .alu32 _ d _ | .shift32 _ d _ | .bswap32 d
   | .rorx32 d .. | .andn32 d .. | .rorx d .. | .andn d .. | .movzx8 d _ | .movzx16 d _ | .bswap d | .shift _ d _
   | .shiftCl _ d | .shiftx _ d .. | .movImm64 d _ | .leaSym d _ | .adcx d _ | .adox d _ | .cmov _ d _
-  | .vpmovmskb _ d _ | .vpcmpltuw d .. | .evCmpUq _ d .. | .movqR d _ | .imul d _ | .imul3 d .. | .shld d .. | .btr d _ | .popcnt d _ | .aluTbl _ d .. => some d
+  | .vpmovmskb _ d _ | .vpcmpltuw d .. | .evCmpUq _ d .. | .movqR d _ | .imul d _ | .imul3 d .. | .shld d .. | .btr d _ | .popcnt d _ | .aluTbl _ d .. | .kmovwR d _ => some d
   | .store .. | .store32 .. | .store8 .. | .store16 .. | .movdquLoad .. | .movdquStore .. | .movdquTbl .. | .xop _
   | .vop _
   | .vmovdquLoad .. | .vmovdquStore .. | .vmovdquTbl .. | .vmovdqu32Tbl .. | .vbroadcasti128 .. | .vmovqLoad .. | .vpbroadcastqLoad .. | .vbinLoad .. | .zop _
@@ -68,6 +68,7 @@ def dstOf : Instr → Option Reg
   | .eop _ | .evLoad .. | .evStore .. | .evMadd52Load .. | .kLoad .. | .kStore .. | .kLoad8 .. | .kStore8 .. | .lfence
   | .e5op _ | .evMaskAddQ .. | .evBroadcastLoad .. | .e5InsertLoad .. | .e5ExtractStore ..
   | .e5Load .. | .e5Store .. | .e5Broadcast .. | .vpcompressw ..
+  | .kmovwK .. | .kxorw .. | .vpblendmq .. | .kBroadcastLoad ..
   | .mul _ | .mulx .. | .push _ | .pop .. | .subRsp _ | .addRsp _ | .callr _ | .callm _ => none
 
 /-- Whether an instruction may write the general-purpose register `r`. -/
@@ -88,7 +89,8 @@ def Instr.vecLevel : Instr → Nat
   | .vpmadd52Load .. | .zop _ | .vmovdqu32Load .. | .vbroadcasti32x4 .. | .zbcst ..
   | .vmovshdupLoad .. | .vpbroadcastdZ .. | .zbcstd .. | .kLoad .. | .kLoad8 .. | .vpcompressw .. => 1
   | .vbroadcasti32x4H .. | .eop _ | .evLoad .. | .evMadd52Load .. | .ldmxcsr _
-  | .e5op _ | .evMaskAddQ .. | .evBroadcastLoad .. | .e5InsertLoad .. | .e5Load .. | .e5Broadcast .. => 2
+  | .e5op _ | .evMaskAddQ .. | .evBroadcastLoad .. | .e5InsertLoad .. | .e5Load .. | .e5Broadcast ..
+  | .vpblendmq .. | .kBroadcastLoad .. => 2
   | _ => 0
 
 /-- The level of the vector registers alone: `vecLevel`, but `ldmxcsr`,

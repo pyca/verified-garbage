@@ -186,6 +186,7 @@ vg_aes_ctr:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
+	.p2align 6
 	.option pop
 
 vg_aes_ctr_final:
@@ -272,4 +273,5 @@ vg_aes_ctr_final:
 	addi t6, zero, 0
 	addi a0, zero, 0
 	ret
+	.p2align 6
 	.option pop

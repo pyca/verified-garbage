@@ -1462,4 +1462,5 @@ vg_x448_chain223:
 	sd a2, 880(a3)
 	sd a4, 888(a3)
 	ret
+	.p2align 6
 	.option pop

@@ -32,6 +32,7 @@ call {vg_poly1305_update_core}
 .base64 "kwX8AMGZkwL9AJPyAv+WlcEFboY="
 call {vg_poly1305_finalize_core}
 .base64 "kwIF6IO7AiMDvIIjg7wCJAO9giSDvQIlg7CCJQO7AiYKj4FPIzD/ASM0/wEjOP8BIzz/ASMw/wMjNP8DIzj/AyM8/wMjMP8FIzT/BSM4/wUjPP8FIzD/ByM0/wcjOP8HIzz/ByMw/wkjNP8JIzj/CSM8/wkjMP8LIzT/CyM4/wsjPP8LIzD/DSM0/w0jOP8NIzz/DSMw/w8jNP8PIzj/DyM8/w8jMP8RIzT/ESM4/xEjPP8RIzD/EyM0/xMjOP8TIzz/EyMw/xUjNP8VIzj/FSM8/xUjMP8XIzT/FyM4/xcjPP8XIzD/GSM0/xkjOP8ZIzz/GSMw/xsjNP8bIzj/GyM8/xsjMP8dIzT/HSM4/x0jPP8dIzD/HyM0/x8jOP8fIzz/HyMw/yEjNP8hIzj/ISM8/yEjMP8jIzT/IyM4/yMjPP8jIzD/JSM0/yUjOP8lIzz/JSMw/ycjNP8nEwEBJ4KA"
+.p2align 6
 .option pop"#,
         vg_chacha20_block = sym crate::chacha20::vg_chacha20_block::vg_chacha20_block,
         vg_poly1305_init_core = sym crate::poly1305::vg_poly1305_init_core::vg_poly1305_init_core,

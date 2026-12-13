@@ -27,7 +27,7 @@ def brainpoolp512r1CombWith (u : Bool) : TCombCfg :=
   let c := VG.Impl.Ecdsa.Arm.brainpoolp512r1With u
   { L := c.ladderCfg, F := c.SP, w := 6, J := 42, tsym := "VG_BRAINPOOLP512R1_HCOMB"
     start := (0, 0), one := c.R % c.C.p, zero := c.sl VG.Impl.Ecdsa.Arm.ZERO,
-    neg := c.sl VG.Impl.Ecdsa.Arm.DX, u := u, qBase := c.sl VG.Impl.Ecdsa.Arm.TX, xyzz := true }
+    neg := c.sl VG.Impl.Ecdsa.Arm.DX, u := u, qBase := c.sl VG.Impl.Ecdsa.Arm.TX, xyzz := true, rsel := true }
 
 def brainpoolp512r1Comb : TCombCfg := brainpoolp512r1CombWith false
 

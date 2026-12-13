@@ -7670,4 +7670,5 @@ vg_x448_tail:
 	srli a4, a2, 24
 	sb a4, 55(a0)
 	ret
+	.p2align 6
 	.option pop

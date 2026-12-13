@@ -34,7 +34,8 @@ def writesVec : Instr → Bool
   | .zop _
   | .vmovdqu32Load .. | .vbroadcasti32x4 .. | .vbroadcasti32x4H .. | .zbcst .. | .vpbroadcastdZ .. | .vmovshdupLoad .. | .zbcstd .. | .vpmadd52Load ..
   | .eop _ | .evLoad .. | .evMadd52Load .. | .kLoad .. | .kLoad8 ..
-  | .e5op _ | .evMaskAddQ .. | .evBroadcastLoad .. | .e5InsertLoad .. | .e5Load .. | .e5Broadcast .. | .vpcompressw .. => true
+  | .e5op _ | .evMaskAddQ .. | .evBroadcastLoad .. | .e5InsertLoad .. | .e5Load .. | .e5Broadcast .. | .vpcompressw ..
+  | .vpblendmq .. | .kBroadcastLoad .. => true
   | _ => false
 
 /-- What is known of `r` after an instruction. -/
@@ -160,8 +161,10 @@ theorem exec_xmm {i : Instr} (hw : writesVec i = false) {s s' : State} (h : exec
     all_goals first
       | (simp only [reduceExec, reduceCtorEq] at h; done)
       | (simp only [reduceExec, Option.some.injEq] at h; subst h; rfl)
-      | (obtain ⟨_, rfl⟩ := State.storeMasked512_eq h; rfl)
-      | (obtain ⟨_, rfl⟩ := State.storeMasked512B_eq h; rfl)
+      | (simp only [reduceExec, Option.map_eq_some_iff] at h; obtain ⟨_, h, rfl⟩ := h
+         obtain ⟨_, rfl⟩ := State.storeMasked512_eq h; rfl)
+      | (simp only [reduceExec, Option.map_eq_some_iff] at h; obtain ⟨_, h, rfl⟩ := h
+         obtain ⟨_, rfl⟩ := State.storeMasked512B_eq h; rfl)
       | (simp only [reduceExec, State.store64, State.store32, State.store8, State.store16, State.store128, State.store512,
           State.store256] at h
          split at h <;> cases h; rfl)

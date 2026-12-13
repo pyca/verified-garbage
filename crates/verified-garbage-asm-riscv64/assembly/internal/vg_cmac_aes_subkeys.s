@@ -254,4 +254,5 @@ vg_cmac_aes_subkeys:
 	ld s1, 24(t0)
 	ld s2, 32(t0)
 	ret
+	.p2align 6
 	.option pop

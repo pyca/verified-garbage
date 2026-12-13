@@ -117,6 +117,7 @@ sub r8, r8, #4
 add r10, r10, #4
 cmp r10, r9
 bne 23b
-bx lr",
+bx lr
+.p2align 6",
     )
 }

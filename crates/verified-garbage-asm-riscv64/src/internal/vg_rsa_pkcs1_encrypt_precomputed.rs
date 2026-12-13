@@ -37,6 +37,7 @@ bnez a5, 24b
 .base64 "I4BVAIUFfR8="
 bnez t5, 25b
 .base64 "ioKDtAIBA7mCAYO5AgIDuoICg7ACAyVhEwEBf4KA"
+.p2align 6
 .option pop"#,
         vg_rsa_public_precomputed_checked = sym crate::rsa::vg_rsa_public_precomputed_checked::vg_rsa_public_precomputed_checked,
     )

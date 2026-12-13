@@ -480,6 +480,7 @@ lsr r1, r1, #31
 cmp r1, #0
 bne 211b
 mov lr, r5
-bx lr",
+bx lr
+.p2align 6",
     )
 }

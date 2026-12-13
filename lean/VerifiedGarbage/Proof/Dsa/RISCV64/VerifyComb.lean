@@ -258,7 +258,7 @@ theorem checkParams_ok {s : State} {L : Lay} {key sig : Addr} {d : Nat} {Q : Sta
       exact absurd hb₃ (by decide)) K₃ hr₃ hs₃ (keepPre (keepPre (keepPre k₁₃))))
   obtain pm : p % q = 1 := r0₃.mp (beq_iff_eq.mp hb₃)
   -- The P space.
-  refine WP.seq (WP.mono (setupP_ok hL hs₃ hr₃ (hk.keep k₁₃.2.1 k₁₃.2.2)
+  refine WP.seq (WP.mono (setupP_ok hL hs₃ hr₃ ((kept_sig K₃).trans hsw) (hk.keep k₁₃.2.1 k₁₃.2.2)
       (by rw [(vals K₃).1]; omega_using [B]) (by rw [(vals K₃).1]; exact hpo))
     fun t₄ ⟨⟨ip₄, p0₄, ptop₄, inv₄, _, p24₄, pb₄⟩, k₄⟩ => ?_)
   rw [(vals K₃).1] at p0₄ p24₄

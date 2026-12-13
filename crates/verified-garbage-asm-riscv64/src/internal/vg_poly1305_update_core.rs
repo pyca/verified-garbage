@@ -55,6 +55,7 @@ beqz a3, 212f
 bnez a3, 213b
 212:
 .base64 "FUczjuIAMzfuALMO4wAzt+4AM4/jABNXLwB9FxN/PwCzxcIB+Y2zQr4As0XTAfmNM8O+ALPF4wH5jbNDvwAjMFUAIzRlACM4dQCCgA=="
+.p2align 6
 .option pop"#,
     )
 }

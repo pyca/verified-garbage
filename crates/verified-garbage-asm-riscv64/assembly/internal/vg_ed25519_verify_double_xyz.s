@@ -1873,4 +1873,5 @@ vg_ed25519_verify_double_xyz:
 	sd t5, 144(a3)
 	sd t6, 152(a3)
 	ret
+	.p2align 6
 	.option pop

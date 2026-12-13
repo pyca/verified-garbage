@@ -10,7 +10,8 @@ model (`Instr`), and of the return: what the printer (`Print.lean`) emits,
 as its bytes (`insnBytes`), in place of the instruction's text, so that what runs
 is these words, not the assembler's reading of a mnemonic. Branches, jumps,
 calls and `lla`, whose bytes depend on where their target is, are still
-printed as text for the assembler and linker to lay out.
+printed as text for the assembler and linker to lay out, as is the
+alignment (`align`, `.p2align`), whose padding depends on where it is.
 
 The encodings are The RISC-V Instruction Set Manual, Volume I: Unprivileged
 Architecture (Version 20250508), chapter "RV32I Base Integer Instruction
@@ -137,7 +138,8 @@ end Enc
 
 /-- The words of an instruction, in order: one for each base instruction it
 stands for, the instructions `Instr.asm` (`Print.lean`) names; `none` if an
-operand does not fit its field (see the module docs), or for `lla`. -/
+operand does not fit its field (see the module docs), or for `lla` and
+`align`, which are text. -/
 def Instr.encode : Instr → Option (List Nat)
   | .add d n m => some [Enc.r 0 0 Enc.opReg d.num n.num m.num]
   | .sub d n m => some [Enc.r 0x20 0 Enc.opReg d.num n.num m.num]
@@ -191,7 +193,7 @@ def Instr.encode : Instr → Option (List Nat)
       let b ← Enc.addi Enc.sp Enc.sp 2032
       return [a, b]
   | .addSp d imm => if imm < 2048 then (Enc.addi d.num Enc.sp imm).map ([·]) else none
-  | .lla _ _ => none
+  | .lla _ _ | .align _ => none
   -- "Unconditional Jumps": `JALR`, `funct3` 0, `rd = ra`, offset 0.
   | .jalr n => (Enc.i 0 0 Enc.opJalr Reg.ra.num n.num).map ([·])
 

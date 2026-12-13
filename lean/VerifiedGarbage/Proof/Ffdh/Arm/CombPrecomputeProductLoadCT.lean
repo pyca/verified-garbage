@@ -1,18 +1,50 @@
 module
 
-public import VerifiedGarbage.Proof.Ffdh.Arm.CombPrecomputeState
 public import VerifiedGarbage.Impl.Ffdh.Arm.CombPrecompute
+public import VerifiedGarbage.Proof.Ffdh.Arm.CombPrecomputeCore
+public import VerifiedGarbage.Proof.Ffdh.Arm.CombPrecomputeState
 public import VerifiedGarbage.Proof.Framework.RelCT
-import VerifiedGarbage.Proof.Ffdh.Arm.CombPrecomputeArgs
-import VerifiedGarbage.Proof.Bignum.Arm.ImportArrayCT
-import VerifiedGarbage.Proof.Ffdh.Arm.CombPrecomputeMem
 import VerifiedGarbage.Proof.Bignum.Arm.HeaderBridge
-import VerifiedGarbage.Proof.Bignum.Arm.WindowBlocksCT
+import VerifiedGarbage.Proof.Bignum.Arm.ImportArrayCT
+import VerifiedGarbage.Proof.Bignum.Arm.SmallConst
 import VerifiedGarbage.Proof.Bignum.Arm.StackCT
-import VerifiedGarbage.Proof.Framework.RelCTAssoc
+import VerifiedGarbage.Proof.Bignum.Arm.WindowBlocksCT
 import VerifiedGarbage.Proof.Ffdh.Arm.Block
+import VerifiedGarbage.Proof.Ffdh.Arm.CombPrecomputeArgs
+import VerifiedGarbage.Proof.Framework.RelCTAssoc
 meta import VerifiedGarbage.Impl.Ffdh.Arm.CombPrecompute
 meta import VerifiedGarbage.Proof.Framework.Arm.Taint
+
+/-! Silent public argument preparation retains the builder state. -/
+
+@[expose] public section
+namespace VG.Proof.Ffdh.Arm.CombBuilder
+open VG VG.Arm VG.Proof.Bignum.Arm VG.Proof.Mont
+open VG.Proof.X25519.Arm (Rest)
+
+theorem Memory.of_mem {p : Inputs} {sp : BitVec 32} {s t : State} {rs : List Reg}
+    (h : Memory p sp s) (mem : t.mem = s.mem) (rest : Rest rs s t) (ptr : t.gpr .r0 = p.base) :
+    Memory p sp t := by
+  refine ⟨h.context.of_mem mem rest ptr,h.ready.of_mem mem rest ptr,h.calls.after rest,
+    rest.sp.trans h.fixed,h.output.after rest,h.workspaceSeparate,h.domainSeparate,h.localSeparate,
+    h.callSeparate,?_,?_⟩
+  · rw [mem]; exact h.bitsSaved
+  · rw [mem]; exact h.rowsSaved
+
+theorem Core.of_mem {p : Inputs} {sp : BitVec 32} {s t : State} {rs : List Reg}
+    (h : Core p sp s) (mem : t.mem = s.mem) (rest : Rest rs s t) (ptr : t.gpr .r0 = p.base) : Core p sp t := by
+  refine ⟨h.memory.of_mem mem rest ptr,?_,h.odd,?_,?_⟩ <;> rw [mem]
+  exacts [h.modulus,h.r2,h.one]
+
+theorem Power5.of_mem {p : Inputs} {s t : State} {exponent : Nat}
+    (h : Power5 p exponent s) (mem : t.mem = s.mem) : Power5 p exponent t := by
+  change _ = _
+  rw [mem]
+  exact h
+
+end VG.Proof.Ffdh.Arm.CombBuilder
+
+end
 
 /-! Readonly context imports have public addresses, widths, and table indices. -/
 
@@ -81,7 +113,6 @@ private theorem loadEntry_ct {p : Inputs} {sp : BitVec 32} {digit o : Nat} (ho :
       (fun _ _ h => ⟨h.1.1.ready.ptr.trans h.2.1.1.ready.ptr.symm,h.2.2⟩) (fun _ _ h => h)
   exact relCT_chain trace args args ((importArray_ct ho).mono
     (fun _ _ h => ⟨h.1.1,h.2.1.1,h.1.2,h.2.1.2⟩) (fun _ _ h => h))
-
 
 theorem productLoad_ct {p : Inputs} {sp : BitVec 32} {low : Nat} :
     RelCT isa (fun s t =>

@@ -6268,4 +6268,5 @@ vg_aes_ctr32_bs:
 	ld s11, 408(a5)
 	ld ra, 496(a5)
 	ret
+	.p2align 6
 	.option pop

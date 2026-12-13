@@ -116,9 +116,18 @@ def sumC : Prog isa :=
   .seq (.call c.addCompleteFn c.addComplete)
     (.block (copy c.n (c.sl RX) (c.sl DX) ++ copy c.n (c.sl RY) (c.sl DY) ++ copy c.n (c.sl RZ) (c.sl DZ)))
 
+/-- `R = R + U`, by a call of `vg_<curve>_add3` (the windows' addition for
+`a = -3`, `Cfg.mulAddFn`, `D = R + E`): `U` to `E` (`T`'s slots) and `b R mod p`
+to its `neg` (`PT`), the call, and `D` to `R`. -/
+def sumW : Prog isa :=
+  .seq (.block (copy c.n (c.sl TX) (c.sl UX) ++ copy c.n (c.sl TY) (c.sl UY) ++
+      copy c.n (c.sl TZ) (c.sl UZ) ++ setConst c.n (c.sl PT) (c.mont c.C.b))) <|
+  .seq (WinCfg.add3F c.mulWinCfg (some c.mulPFn) c.mulAddFn)
+    (.block (copy c.n (c.sl RX) (c.sl DX) ++ copy c.n (c.sl RY) (c.sl DY) ++ copy c.n (c.sl RZ) (c.sl DZ)))
+
 /-- `R = U + R` after `vg_<curve>_mul`'s code: `sumC` for `mulAdd`, whose
 ladder calls the same function, else `sum`. -/
-def sumM : Prog isa := if c.mulAdd then sumC c else sum c
+def sumM : Prog isa := if c.mulAdd then sumC c else if c.mulWin && c.C.a != 0 then sumW c else sum c
 
 /-- The flag's low bit to `rax`, and the callee-saved registers restored. -/
 def finish : List Instr :=

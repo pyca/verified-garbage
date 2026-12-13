@@ -14,7 +14,9 @@ public import VerifiedGarbage.Proof.X25519.Chain250
 public import VerifiedGarbage.Spec.Ed25519
 public import VerifiedGarbage.Proof.Framework.FunUpdate
 public import VerifiedGarbage.TCB.PPC64LE.Target
-import VerifiedGarbage.Proof.Framework.PPC64LE.Call
+public import VerifiedGarbage.Proof.Framework.PPC64LE.Call
+public import VerifiedGarbage.Proof.Framework.PPC64LE.RegUpd
+import VerifiedGarbage.Proof.Framework.PPC64LE.CallOf
 import VerifiedGarbage.Proof.Framework.PPC64LE.Inline
 import VerifiedGarbage.Proof.X25519.PPC64LE.AddSub
 public import VerifiedGarbage.Impl.Ed25519.PPC64LE.MulFn
@@ -837,11 +839,19 @@ theorem opMul_update (o : Slot) (e : Env) (v : Spec.X25519.Fe) :
 /-- What the chain writes: bytes 512 to 1023 of the working space. -/
 abbrev PR (b : Addr) : Region := ⟨b + BitVec.ofNat 64 512, 512⟩
 
-/-- `c` maps the slots by `f`, changing no register but `r12` and `clob`
+/-- The registers the chain may change: `clob`, the counter `r12`, and what a
+call of a squaring loop changes (`r0`, `r11`). -/
+def chainWrites : List Reg := .r0 :: .r11 :: .r12 :: clob
+
+/-- `c` maps the slots by `f`, changing no register but `chainWrites`
 and no memory but `PR`. -/
 def PSpec (b : Addr) (c : Prog isa) (f : Env → Env) : Prop :=
   ∀ s, Ctx b s → WP isa c s fun t =>
-    Rest (.r12 :: clob) s t ∧ Frame [PR b] s.mem t.mem ∧ env t.mem b = f (env s.mem b)
+    Rest chainWrites s t ∧ Frame [PR b] s.mem t.mem ∧ env t.mem b = f (env s.mem b)
+
+theorem PSpec.congr {b : Addr} {c : Prog isa} {f g : Env → Env} (h : PSpec b c f) (e : ∀ x, f x = g x) :
+    PSpec b c g :=
+  fun s hc => WP.mono (h s hc) fun _ ⟨r, fr, en⟩ => ⟨r, fr, by rw [en, e]⟩
 
 theorem PSpec.seq {b : Addr} {c₁ c₂ : Prog isa} {f g : Env → Env}
     (h₁ : PSpec b c₁ f) (h₂ : PSpec b c₂ g) : PSpec b (.seq c₁ c₂) fun e => g (f e) :=
@@ -910,16 +920,57 @@ theorem sqLoop_ok {s₀ : State} {b : Addr} (hc : Ctx b s₀) (o : Slot) (ho : 1
   · exact .inl ⟨by simp [hm], k2, f2, by rw [e2, hm, Nat.sub_zero]⟩
   · exact .inr ⟨by simp [hm], m - 1, by omega_arith, by omega_arith, by omega_arith, k2, f2, b2, e2⟩
 
-theorem sqnS (b : Addr) (o a : Slot) (n : Nat) (ho : 14 ≤ o.val) (hn : 2 ≤ n) (hn' : n < 2 ^ 15) :
-    PSpec b (Impl.Ed25519.PPC64LE.sqn o a n) (opSqn o a n) := by
+theorem link_chainWrites : ∀ r ∈ linkRegs, r ∈ chainWrites := by decide
+
+theorem rest_callEntry (s : State) : Rest chainWrites s s.callEntry :=
+  ⟨fun r hr => State.callEntry_gpr s fun hl => hr (link_chainWrites r hl), rfl, rfl, rfl⟩
+
+/-- `vg_gf25519_r32_sq{o}`'s code: slot `o` squared `n` times, `n` in `r4`. -/
+theorem sqFn_ok {b : Addr} {s : State} (hc : Ctx b s) (o : Slot) (ho : 14 ≤ o.val) {n : Nat}
+    (h1 : 1 ≤ n) (hn : n < 2 ^ 15) (hm : s.gpr .r4 = BitVec.ofNat 64 n) :
+    WP isa (sqFn o) s fun t =>
+      Rest (.r12 :: clob) s t ∧ Frame [PR b] s.mem t.mem ∧ env t.mem b = opSqn o o n (env s.mem b) := by
+  refine WP.seq (wp_addi (by decide) (by decide) fun s1 u1 => WP.block_nil ?_)
+  refine sqLoop_ok hc o ho (env s.mem b o) n hn n s1 h1 (Nat.le_refl n) (u1.rest (by decide))
+    (by rw [u1.mem]; exact Frame.refl _ _) (by rw [u1.gpr, hm]; simp) ?_
+  rw [u1.mem, Nat.sub_self]
+  exact (Fun.update_eq_self o _).symm
+
+theorem sq16_lr : lrSafe (sqFn 16) = true := by decide
+
+theorem sq17_lr : lrSafe (sqFn 17) = true := by decide
+
+theorem sqCallS (b : Addr) (o : Slot) (n : Nat) (ho : 14 ≤ o.val) (h1 : 1 ≤ n) (hn : n < 2 ^ 15)
+    (hl : lrSafe (sqFn o) = true) :
+    PSpec b (sqCall o n) (opSqn o o n) := by
   intro s hc
-  refine WP.seq (WP.mono (mulP_ok hc o a a ho) fun s1 ⟨r1, f1, e1⟩ => ?_)
-  refine WP.seq (wp_li (by omega_arith) fun s2 u2 => WP.block_nil ?_)
-  have k2 : Rest (.r12 :: clob) s s2 := (r1.mono (by decide)).trans (u2.rest (by decide))
-  refine sqLoop_ok hc o ho (env s.mem b a) n hn' (n - 1) s2 (by omega_arith) (by omega_arith) k2
-    (by rw [u2.mem]; exact f1) u2.gpr ?_
-  rw [u2.mem, e1, show n - (n - 1) = 1 by omega_arith]
-  rfl
+  refine WP.seq (wp_li hn fun s1 u1 => WP.block_nil ?_)
+  have r1 : Rest chainWrites s s1 := u1.rest (by decide)
+  have hc2 : Ctx b s1.callEntry := (hc.of_rest r1 (by decide)).of_rest (rest_callEntry s1) (by decide)
+  have hm : s1.callEntry.gpr .r4 = BitVec.ofNat 64 n := by
+    rw [State.callEntry_gpr _ (by decide), u1.gpr]
+  refine WP.callSafe hl (WP.mono (sqFn_ok hc2 o ho h1 hn hm) fun t ⟨r, f, e⟩ => ⟨?_, ?_, ?_⟩)
+  · exact (r1.trans (rest_callEntry s1)).trans (r.mono (by decide))
+  · rw [State.callEntry_mem, u1.mem] at f; exact f
+  · rw [e, State.callEntry_mem, u1.mem]
+
+/-- Slot `a` copied to slot `o`. -/
+theorem copyS (b : Addr) (o a : Slot) (ho : 14 ≤ o.val) :
+    PSpec b (.block (copyField o a)) fun e => Fun.update e o (e a) := by
+  intro s hc
+  have hs := slot_range o
+  refine WP.mono (copyField_op hc o a) fun t ⟨r, f, e⟩ => ⟨r.mono (by decide), ?_, ?_⟩
+  · refine f.sub fun x hx => ⟨_, List.mem_singleton_self _, ?_⟩
+    rw [List.mem_singleton.mp hx]
+    exact Offset.sub _ (by simp only [offset]; omega_arith) (by simp only [offset]; omega_arith)
+  · rw [field_update o (frame_o f)]
+    exact congrArg _ e
+
+theorem sqnCS (b : Addr) (o a : Slot) (n : Nat) (ho : 14 ≤ o.val) (h1 : 1 ≤ n) (hn : n < 2 ^ 15)
+    (hl : lrSafe (sqFn o) = true) :
+    PSpec b (sqnC o a n) (opSqn o a n) :=
+  ((copyS b o a ho).seq (sqCallS b o n ho h1 hn hl)).congr fun e => by
+    simp only [opSqn, Fun.update_self, Fun.update_idem]
 
 def power250Env (e : Env) : Env :=
   opMul 15 16 15 (opSqn 16 16 50 (opMul 16 17 16 (opSqn 17 16 100
@@ -936,19 +987,19 @@ theorem chain250S (b : Addr) : PSpec b chain250 power250Env :=
   (mulPS b 14 14 15 (by decide)).seq <|
   (mulPS b 16 14 14 (by decide)).seq <|
   (mulPS b 15 15 16 (by decide)).seq <|
-  (sqnS b 16 15 5 (by decide) (by decide) (by decide)).seq <|
+  (sqnCS b 16 15 5 (by decide) (by decide) (by decide) sq16_lr).seq <|
   (mulPS b 15 16 15 (by decide)).seq <|
-  (sqnS b 16 15 10 (by decide) (by decide) (by decide)).seq <|
+  (sqnCS b 16 15 10 (by decide) (by decide) (by decide) sq16_lr).seq <|
   (mulPS b 16 16 15 (by decide)).seq <|
-  (sqnS b 17 16 20 (by decide) (by decide) (by decide)).seq <|
+  (sqnCS b 17 16 20 (by decide) (by decide) (by decide) sq17_lr).seq <|
   (mulPS b 16 17 16 (by decide)).seq <|
-  (sqnS b 16 16 10 (by decide) (by decide) (by decide)).seq <|
+  (sqCallS b 16 10 (by decide) (by decide) (by decide) sq16_lr).seq <|
   (mulPS b 15 16 15 (by decide)).seq <|
-  (sqnS b 16 15 50 (by decide) (by decide) (by decide)).seq <|
+  (sqnCS b 16 15 50 (by decide) (by decide) (by decide) sq16_lr).seq <|
   (mulPS b 16 16 15 (by decide)).seq <|
-  (sqnS b 17 16 100 (by decide) (by decide) (by decide)).seq <|
+  (sqnCS b 17 16 100 (by decide) (by decide) (by decide) sq17_lr).seq <|
   (mulPS b 16 17 16 (by decide)).seq <|
-  (sqnS b 16 16 50 (by decide) (by decide) (by decide)).seq <|
+  (sqCallS b 16 50 (by decide) (by decide) (by decide) sq16_lr).seq <|
   (mulPS b 15 16 15 (by decide))
 
 theorem power250Env_eval (e : Env) :
@@ -961,11 +1012,35 @@ theorem power250Env_eval (e : Env) :
 theorem pow250Fn_ok {b : Addr} {s : State} (h3 : s.gpr .r3 = b)
     (hw : ∃ n, 4096 ≤ n ∧ (⟨b, n⟩ : Region) ∈ s.wr) :
     WP isa pow250Fn s fun t =>
-      Rest (.r6 :: .r12 :: clob) s t ∧ Frame [PR b] s.mem t.mem ∧ env t.mem b = power250Env (env s.mem b) := by
-  refine WP.seq (wp_addi (by decide) (by decide) fun s1 u1 => WP.block_nil ?_)
-  have hc : Ctx b s1 := ⟨by rw [u1.gpr, h3]; simp, by rw [u1.wr]; exact hw⟩
-  refine WP.mono (chain250S b s1 hc) fun t ⟨hr, hf, he⟩ => ⟨?_, by rw [u1.mem] at hf; exact hf, by rw [he, u1.mem]⟩
-  exact (u1.rest (by decide)).trans (hr.mono (by decide))
+      Rest (.r3 :: .r6 :: chainWrites) s t ∧ Frame [PR b] s.mem t.mem ∧
+        env t.mem b = power250Env (env s.mem b) ∧ t.gpr .r3 = s.gpr .r3 ∧ t.lr = s.lr := by
+  refine WP.seq (WP.cons (exec_addi (by decide) (by decide)) (WP.cons exec_mflr (WP.block_nil ?_)))
+  generalize hs1 : s.write .r6 (s.gpr .r3 + BitVec.ofNat 64 0) = s1
+  generalize hs2 : s1.write .r3 s1.lr = s2
+  have g6 : s2.gpr .r6 = b := by
+    rw [← hs2, RegUpd.gpr_write_of_ne _ _ (by decide), ← hs1, RegUpd.gpr_write_self, h3]; simp
+  have g3 : s2.gpr .r3 = s.lr := by rw [← hs2, RegUpd.gpr_write_self, ← hs1, RegUpd.lr_write]
+  have gr : ∀ r, r ≠ .r3 → r ≠ .r6 → s2.gpr r = s.gpr r := fun r h3' h6' => by
+    rw [← hs2, RegUpd.gpr_write_of_ne _ _ h3', ← hs1, RegUpd.gpr_write_of_ne _ _ h6']
+  have gm : s2.mem = s.mem := by rw [← hs2, ← hs1]; rfl
+  have grd : s2.rd = s.rd := by rw [← hs2, ← hs1]; rfl
+  have gwr : s2.wr = s.wr := by rw [← hs2, ← hs1]; rfl
+  have gsp : s2.sp = s.sp := by rw [← hs2, ← hs1]; rfl
+  have hc : Ctx b s2 := ⟨g6, by rw [gwr]; exact hw⟩
+  refine WP.seq (WP.mono (chain250S b s2 hc) fun t ⟨hr, hf, he⟩ =>
+    WP.cons exec_mtlr (WP.cons (exec_addi (by decide) (by decide)) (WP.block_nil ?_)))
+  have t3 : t.gpr .r3 = s.lr := by rw [hr.gpr _ (by decide), g3]
+  have t6 : t.gpr .r6 = b := by rw [hr.gpr _ (by decide), g6]
+  refine ⟨⟨fun r hr' => ?_, hr.rd.trans grd, hr.wr.trans gwr, hr.sp.trans gsp⟩, ?_, ?_, ?_, ?_⟩
+  · have hr3 : r ≠ .r3 := fun h => hr' (by rw [h]; decide)
+    have hr6 : r ≠ .r6 := fun h => hr' (by rw [h]; decide)
+    rw [RegUpd.gpr_write_of_ne _ _ hr3]
+    show t.gpr r = _
+    rw [hr.gpr _ fun h => hr' (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ h)), gr r hr3 hr6]
+  · show Frame _ _ t.mem; rw [gm] at hf; exact hf
+  · show env t.mem b = _; rw [he, gm]
+  · rw [RegUpd.gpr_write_self]; show t.gpr .r6 + _ = _; rw [t6, h3]; simp
+  · rw [RegUpd.lr_write]; exact t3
 
 end VG.Proof.Ed25519.PPC64LE
 

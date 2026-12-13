@@ -197,6 +197,7 @@ beqz a0, 249f
 .base64 "IzB3AA=="
 249:
 .base64 "goA="
+.p2align 6
 .option pop"#,
         vg_miller_rabin_round = sym crate::dsa::vg_miller_rabin_round::vg_miller_rabin_round,
         VG_RSA_KEYGEN_TRIAL32 = sym crate::consts::VG_RSA_KEYGEN_TRIAL32,

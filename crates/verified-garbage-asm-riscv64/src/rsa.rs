@@ -96,6 +96,7 @@ bnez t5, 218b
 .base64 "BUU="
 27:
 .base64 "AzQLCIM0iwgDOQsJgzmLCQM6CwqDOosKgzsLCwM8iwsDOwsMgUIBJYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
+.p2align 6
 .option pop"#,
     )
 }
@@ -789,6 +790,7 @@ bnez t5, 2184b
 .base64 "AzQOADN0ZAAjMI4AIQ59Hw=="
 bnez t5, 2185b
 .base64 "BUUzdWUAAzQLB4M0iwcDOQsIgzmLCAM6CwmDOosJgzsLCgM8iwqDPAsLAz2LC4M9CwyDMIsMAzsLDYFCASWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPgoA="
+.p2align 6
 .option pop"#,
     )
 }
@@ -1223,6 +1225,7 @@ bnez t3, 2105b
 .base64 "A7WNCw=="
 25:
 .base64 "A7QNAIO0jQADuQ0Bg7mNAQO6DQKDuo0CA7sNA4O7jQMDvA0Eg7yNBAO9DQWDvY0FgUIBJYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
+.p2align 6
 .option pop"#,
         vg_rsa_inverse_divsteps = sym super::rsa::vg_rsa_inverse_divsteps::vg_rsa_inverse_divsteps,
     )
@@ -1946,6 +1949,7 @@ bnez t3, 2178b
 .base64 "A7UNCg=="
 26:
 .base64 "A7QNAIO0jQADuQ0Bg7mNAQO6DQKDuo0CA7sNA4O7jQMDvA0Eg7yNBAO9DQWDvY0FgUIBJYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
+.p2align 6
 .option pop"#,
     )
 }
@@ -2956,6 +2960,7 @@ bnez t3, 2258b
 .base64 "A7WNDw=="
 25:
 .base64 "A7QNAIO0jQADuQ0Bg7mNAQO6DQKDuo0CA7sNA4O7jQMDvA0Eg7yNBAO9DQWDvY0FgUIBJYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
+.p2align 6
 .option pop"#,
     )
 }

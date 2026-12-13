@@ -32,7 +32,6 @@ import VerifiedGarbage.Proof.Dsa.X86.StageChecks
 import VerifiedGarbage.Proof.Framework.KernelRfl
 import VerifiedGarbage.Proof.Dsa.X86.StagePower
 import VerifiedGarbage.Proof.Dsa.X86.PowJoint
-import VerifiedGarbage.Proof.Dsa.X86.CorePowerLoad
 public import VerifiedGarbage.Proof.Dsa.X86.StackFrame
 import VerifiedGarbage.Proof.Dsa.X86.PowCallTiming
 import VerifiedGarbage.Proof.Dsa.X86.PowCall

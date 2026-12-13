@@ -3000,4 +3000,5 @@ vg_rsa_keygen_key:
 	ld s10, 80(s11)
 	ld s11, 88(s11)
 	ret
+	.p2align 6
 	.option pop

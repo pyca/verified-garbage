@@ -11,11 +11,9 @@ namespace VG.Impl.Ecdh.AArch64.Secp256k1
 open VG VG.AArch64 VG.Impl.Ecdsa.AArch64 VG.Impl.Weierstrass VG.Impl.Weierstrass.AArch64
 
 /-- `R = [k]P`, for the `k` in `K`'s slot and the point `P` at `PX` and `PY`, by
-a call of `vg_secp256k1_mul`, with `3 b R mod p` at `EXPP`'s slot for the complete
-addition that may follow. -/
-def qMul : Prog isa :=
-  .seq (.block (setConst 4 (secp256k1.sl EXPP) (secp256k1.mont (3 * secp256k1.C.b))))
-    (secp256k1.mulAt "vg_secp256k1_mul" PX PY)
+a call of `vg_secp256k1_mul` (`GeneralWin.mulAt`), which leaves `3 b R mod p`
+at `EXPP`'s slot for the complete addition that may follow. -/
+def qMul : Prog isa := VG.Impl.Ecdsa.Verify.AArch64.GeneralWin.mulAt secp256k1 "vg_secp256k1_mul" PX PY
 
 /-- ECDH with a validated peer and the general complete ladder. -/
 def exchange : Prog isa :=
@@ -38,7 +36,8 @@ def exchangeSecp256k1 : Prog VG.AArch64.isa :=
   VG.Impl.Scrub.AArch64.scrubAll 0 32
     ⟨[.x1, .x2, .x3, .x4, .x5, .x6, .x7, .x8, .x9, .x10, .x11, .x12, .x13, .x14, .x15,
       .x16, .x17],
-     [.v28, .v29, .v31],
+     [.v0, .v1, .v2, .v3, .v4, .v5, .v16, .v17, .v18, .v19, .v20, .v21, .v22, .v23, .v24, .v25, .v28,
+      .v29, .v31],
      []⟩
     VG.Impl.Ecdh.AArch64.Secp256k1.exchange
 

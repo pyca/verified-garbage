@@ -318,6 +318,7 @@ vg_chacha20_poly1305_seal:
 	addi t6, zero, 0
 	addi a0, zero, 0
 	ret
+	.p2align 6
 	.option pop
 
 vg_chacha20_poly1305_open:
@@ -715,6 +716,7 @@ vg_chacha20_poly1305_open:
 	addi t6, zero, 0
 	addiw a0, a0, 0
 	ret
+	.p2align 6
 	.option pop
 
 vg_chacha20_poly1305_open_to:
@@ -1125,6 +1127,7 @@ vg_chacha20_poly1305_open_to:
 	addi t6, zero, 0
 	addiw a0, a0, 0
 	ret
+	.p2align 6
 	.option pop
 
 vg_chacha20_poly1305_seal_gather:
@@ -1222,4 +1225,5 @@ vg_chacha20_poly1305_seal_gather:
 	addi t6, zero, 0
 	addi a0, zero, 0
 	ret
+	.p2align 6
 	.option pop

@@ -4,10 +4,8 @@ public import VerifiedGarbage.Impl.AesGcm.AArch64.Contiguous.MediumDirect
 public import VerifiedGarbage.Proof.AesGcm.AArch64.Contiguous.Short
 public import VerifiedGarbage.Proof.AesGcm.AArch64.DirectGather.MediumBody
 public import VerifiedGarbage.Proof.AesGcm.AArch64.DirectGather.MediumFinish
-public import VerifiedGarbage.Proof.AesGcm.AArch64.DirectGather.MediumLayout
 import VerifiedGarbage.Proof.AesGcm.AArch64.Contract
 import VerifiedGarbage.Proof.AesGcm.AArch64.DirectGather.FinishCT
-import VerifiedGarbage.Proof.AesGcm.AArch64.DirectGather.MediumKeys
 import VerifiedGarbage.Proof.AesGcm.AArch64.RelBase
 import VerifiedGarbage.Proof.AesGcm.AArch64.Stitch.ShortCT
 public import VerifiedGarbage.Proof.AesGcm.AArch64.Stitch.ShortSeal

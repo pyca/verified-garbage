@@ -30,6 +30,7 @@ call {vg_triple_des_ecb_encrypt_serial}
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 20b
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCEwEBYwFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
+.p2align 6
 .option pop"#,
         vg_triple_des_expand_key = sym super::triple_des::vg_triple_des_expand_key,
         vg_triple_des_ecb_encrypt_serial = sym super::triple_des::vg_triple_des_ecb_encrypt_serial::vg_triple_des_ecb_encrypt_serial,
@@ -96,6 +97,7 @@ bnez t5, 211b
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 212b
 .base64 "IzBTACM0UwAjOFMAIzxTABMBAWYBRYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
+.p2align 6
 .option pop"#,
         vg_triple_des_ecb_encrypt_serial = sym super::triple_des::vg_triple_des_ecb_encrypt_serial::vg_triple_des_ecb_encrypt_serial,
     )
@@ -146,6 +148,7 @@ call {vg_triple_des_ecb_encrypt_serial}
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 26b
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCEwEBYwFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
+.p2align 6
 .option pop"#,
         vg_triple_des_ecb_encrypt_serial = sym super::triple_des::vg_triple_des_ecb_encrypt_serial::vg_triple_des_ecb_encrypt_serial,
     )

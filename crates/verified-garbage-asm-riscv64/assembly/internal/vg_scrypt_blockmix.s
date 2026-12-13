@@ -1532,4 +1532,5 @@ vg_scrypt_blockmix:
 	ld s8, 64(s10)
 	ld s10, 72(s10)
 	ret
+	.p2align 6
 	.option pop

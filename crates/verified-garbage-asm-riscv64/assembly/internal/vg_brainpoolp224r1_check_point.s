@@ -192,4 +192,5 @@ vg_brainpoolp224r1_check_point:
 	ld ra, 136(s0)
 	ld s0, 128(s0)
 	ret
+	.p2align 6
 	.option pop

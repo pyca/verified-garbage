@@ -36,21 +36,21 @@ theorem sv_flag {base : Addr} {m m' : Mem} (h : Outside base (c.sl FLAG) 4 m m')
 /-- The checks of `d`, `k` and `r`. -/
 theorem checks_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base size)
     (hMN : sv c base s MN = c.C.n) :
-    WP isa (.block (c.checkRange (c.sl D) ++ c.checkRange (c.sl K) ++ c.checkNonzero (c.sl RR))) s
+    WP isa (.seq (c.checkRangeC "d" (c.sl D)) (.seq (c.checkRangeC "k" (c.sl K)) (.block (c.checkNonzero (c.sl RR))))) s
       fun s' => flagW c base s' = flagW c base s &&&
           mask32 (0 < sv c base s D ∧ sv c base s D < c.C.n) &&&
           mask32 (0 < sv c base s K ∧ sv c base s K < c.C.n) &&& mask32 (sv c base s RR ≠ 0) ∧
-        VG.Proof.X25519.Arm.Rest [.r3, .r4, .r5, .r6, .r7, .r8, .r9] s s' ∧ Outside base (c.sl FLAG) 4 s.mem s'.mem := by
+        VG.Proof.X25519.Arm.Rest [.r0, .r3, .r4, .r5, .r6, .r7, .r8, .r9, .r10] s s' ∧
+        Outside base (c.sl FLAG) 4 s.mem s'.mem := by
   have h0 := hc.n0
   have h7 := hc.n10
   have hn := hs.nowrap
   obtain hf : c.sl FLAG + 4 ≤ size := by have := sl_le c h7 (i := FLAG) (by decide); omega_using [h0, this]
-  rw [List.append_assoc]
-  refine VG.Proof.X25519.Arm.WP.append (checkRange_ok c hs h0 (sl_le c h7 (i := D) (by decide))
-    (sl_le c h7 (i := MN) (by decide)) hf) fun s₁ ⟨f₁, k₁, O₁⟩ => ?_
+  refine WP.seq (WP.mono (checkRangeC_ok c hs h0 (sl_le c h7 (i := D) (by decide))
+    (sl_le c h7 (i := MN) (by decide)) hf) fun s₁ ⟨f₁, k₁, O₁⟩ => ?_)
   obtain hs₁ := hs.of_rest k₁ (by decide)
-  refine VG.Proof.X25519.Arm.WP.append (checkRange_ok c hs₁ h0 (sl_le c h7 (i := K) (by decide))
-    (sl_le c h7 (i := MN) (by decide)) hf) fun s₂ ⟨f₂, k₂, O₂⟩ => ?_
+  refine WP.seq (WP.mono (checkRangeC_ok c hs₁ h0 (sl_le c h7 (i := K) (by decide))
+    (sl_le c h7 (i := MN) (by decide)) hf) fun s₂ ⟨f₂, k₂, O₂⟩ => ?_)
   obtain hs₂ := hs₁.of_rest k₂ (by decide)
   refine WP.mono (checkNonzero_ok c hs₂ h0 (sl_le c h7 (i := RR) (by decide)) hf)
     fun s₃ ⟨f₃, k₃, O₃⟩ => ⟨?_, (k₁.trans k₂).trans (k₃.mono (by simp)), O₁.trans (O₂.trans O₃)⟩

@@ -36,6 +36,7 @@ bnez a2, 26b
 bnez s6, 21b
 20:
 .base64 "k4J1EJPygv+DsAIBg7oCAAO7ggCDu4IBgoA="
+.p2align 6
 .option pop"#,
         vg_chacha20_block = sym crate::chacha20::vg_chacha20_block::vg_chacha20_block,
     )

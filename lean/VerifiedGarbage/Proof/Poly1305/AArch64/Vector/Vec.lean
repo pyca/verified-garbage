@@ -1,6 +1,5 @@
 module
 
-public import VerifiedGarbage.Proof.Poly1305.AArch64.Radix64.Absorb
 public import VerifiedGarbage.Proof.Poly1305.AArch64.Radix64.Setup
 public import VerifiedGarbage.Proof.Framework.AArch64.VecPreserved
 public import VerifiedGarbage.Proof.Poly1305.AArch64.Lit

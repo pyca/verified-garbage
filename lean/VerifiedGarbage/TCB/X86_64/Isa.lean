@@ -126,20 +126,28 @@ Modelling choices:
   are held in `ymmH` (bits 255:0) and `zmmHiH` (bits 511:256). EVEX.256 and
   EVEX.128 writes zero their upper bits; VZEROUPPER only changes registers
   0–15 (Intel SDM Vol. 2, "VZEROUPPER").
-* The opmask registers `k0`–`k7` (SDM Vol. 1, Chapter 15) are not modelled.
-  The only masked instructions are the masked 512-bit moves `kLoad` and
-  `kStore` (of quadwords) and `kLoad8` and `kStore8` (of bytes), each of
-  which the model treats as one instruction together with the `kmovw k1,
-  r32` (`kmovq k1, r64` for the bytes) before it that sets its mask, as
-  `push` is the sequence of a frame's pushes; and `vpcmpltuw`, a VPCMPUW
-  into `k1` that the model treats as one instruction together with the
-  `kmovd r32, k1` after it that moves its result to a general-purpose
-  register, and `vpcompressw`, which it treats as one with the `kmovd k1,
-  r32` before it. No modelled instruction reads `k1` otherwise, and only these
-  write it. The value they leave in `k1` is
-  never read, and the opmask registers are caller-saved (System V AMD64
-  psABI §3.2.1, Figure 3.4: `%k0`–`%k7`, "No" under "callee-saved"), so the
-  model need not know it. A masked move accesses exactly the quadwords (or
+* The opmask registers `k0`–`k7` (SDM Vol. 1, Chapter 15) are modelled,
+  64 bits each (`State.kreg`). They are caller-saved (System V AMD64 psABI
+  §3.2.1, Figure 3.4: `%k0`–`%k7`, "No" under "callee-saved"). `kmovwK`,
+  `kmovwR` and `kxorw` move to, from and between them, and `vpblendmq` and
+  `kBroadcastLoad` are masked by one of `k1`–`k7` (`k0` in `EVEX.aaa` means
+  no write mask, SDM Vol. 2 §2.7.1, and the model gives such an encoding
+  no semantics). Some masked instructions are sequences that the model
+  treats as one instruction, as `push` is the sequence of a frame's pushes:
+  the masked 512-bit moves `kLoad` and `kStore` (of quadwords) and `kLoad8`
+  and `kStore8` (of bytes), each with the `kmovw k1, r32` (`kmovq k1, r64`
+  for the bytes) before it that sets its mask; `vpcmpltuw`, a VPCMPUW into
+  `k1` with the `kmovd r32, k1` after it that moves its result to a
+  general-purpose register; `vpcompressw`, with the `kmovd k1, r32` before
+  it; and `evCmpUq` and `evMaskAddQ`, which end with `kxorw k1, k1, k1`.
+  Each leaves in `k1` what its sequence leaves there. Intel's guidance on
+  data operand independent timing ("Data Operand Independent Timing
+  Instruction Set Architecture (ISA) Guidance", the list of DOIT
+  instructions and its note on masked instructions) gives the register
+  forms of the opmask and masked instructions timing that does not depend
+  on the mask, but says that a masked instruction with a memory operand
+  may take different time depending on the mask register's value: those
+  leak the mask (`addrs`). A masked move accesses exactly the quadwords (or
   bytes) its mask enables: the others are neither read nor written, and may
   be outside the permitted regions, as their faults are suppressed (SDM Vol. 2,
   "MOVDQU,VMOVDQU8/16/32/64", whose EVEX forms have the exceptions of Type
@@ -161,8 +169,9 @@ Modelling choices:
   `vpbroadcastdZ` (`m32`) and of the embedded-broadcast forms `zbcstd`
   (`m32bcst`), the source of `vmovshdupLoad` (`m512`), the second source of
   `vbinLoad` (`xmm3/m128` or `ymm3/m256`), the 256-bit second
-  source of `vpmadd52Load` and `evMadd52Load` (`m256`), and the masked
-  moves `kLoad`, `kStore`, `kLoad8` and `kStore8` (`m512`), which (like
+  source of `vpmadd52Load` and `evMadd52Load` (`m256`), the masked
+  moves `kLoad`, `kStore`, `kLoad8` and `kStore8` (`m512`), and the quadword
+  source of `kBroadcastLoad` (`m64`), which (like
   every VEX or EVEX memory operand but those of the aligned moves) need no alignment, so
   no alignment fault needs modelling.
 * MXCSR (SDM Vol. 1 §10.2.3) is modelled as a 32-bit value that only
@@ -463,6 +472,25 @@ inductive Instr
   Add the quadwords selected by bits 3:0 of `mask`. Other quadwords retain
   their destination value. Bits above the vector length and k1 are zero. -/
   | evMaskAddQ (mask : Reg) (dst src1 src2 : VReg)
+  /-- `kmovw k1, r32` (`VEX.L0.0F.W0 92 /r`): bits 15:0 of `src` to `dst`,
+  zero-extended. -/
+  | kmovwK (dst : KReg) (src : Reg)
+  /-- `kmovw r32, k1` (`VEX.L0.0F.W0 93 /r`): bits 15:0 of `src` to `dst`,
+  zero-extended. -/
+  | kmovwR (dst : Reg) (src : KReg)
+  /-- `kxorw k1, k2, k3` (`VEX.L1.0F.W0 47 /r`) -/
+  | kxorw (dst src1 src2 : KReg)
+  /-- `vpblendmq zmm1 {k1}, zmm2, zmm3` (`EVEX.512.66.0F38.W1 64 /r`),
+  with merging-masking, of any of `zmm0`–`zmm31`: each quadword of `src2`
+  that `mask` enables, else the quadword of `src1` (`maskBlendQ`). `mask` is
+  one of `k1`–`k7`: with `k0` (no write mask) the model has no
+  semantics for it. -/
+  | vpblendmq (dst : VReg) (mask : KReg) (src1 src2 : VReg)
+  /-- `vpbroadcastq zmm1 {k1}, QWORD PTR [src]` (`EVEX.512.66.0F38.W1 59
+  /r`), with merging-masking, of any of `zmm0`–`zmm31`: the quadword at
+  `src` in each quadword of `dst` that `mask` enables, the others
+  unchanged. `mask` is one of `k1`–`k7`, as for `vpblendmq`. -/
+  | kBroadcastLoad (dst : VReg) (mask : KReg) (src : MemOp)
   /-- `stmxcsr DWORD PTR [dst]` (`NP 0F AE /3`) -/
   | stmxcsr (dst : MemOp)
   /-- `ldmxcsr DWORD PTR [src]` (`NP 0F AE /2`) -/
@@ -612,7 +640,11 @@ a write mask (`EVEX.512.F3.0F.W1 6F /r`, `7F /r`), and so for `kLoad` and
 EVEX.512 VMOVDQU8 load and store with a write mask (`EVEX.512.F2.0F.W0 6F
 /r`, `7F /r`), and so for `kLoad8` and `kStore8`, which list AVX512F too:
 software must check AVX512F before any AVX-512 subset (SDM Vol. 1 §15.2,
-"Detection of AVX-512 Foundation Instructions", and §15.3).
+"Detection of AVX-512 Foundation Instructions", and §15.3). AVX512F for
+KMOVW r32, k1 (`VEX.L0.0F.W0 93 /r`), KXORW (`VEX.L1.0F.W0 47 /r`), the
+EVEX.512 VPBLENDMQ (`EVEX.512.66.0F38.W1 64 /r`) and the EVEX.512
+VPBROADCASTQ (`EVEX.512.66.0F38.W1 59 /r`), and so for `kmovwK`, `kmovwR`,
+`kxorw`, `vpblendmq` and `kBroadcastLoad`.
 
 Vector AES/GCM additions: SDM Vol. 2, "AESENC", "AESENCLAST", "AESDEC",
 "AESDECLAST", "PCLMULQDQ", "PSHUFB", "PSLLDQ" and "PSRLDQ", opcode tables'
@@ -693,6 +725,7 @@ def Instr.requires : Instr → List String
   | .vpcompressw .. => ["avx512f", "avx512bw", "avx512vbmi2"]
   | .popcnt .. => ["popcnt"]
   | .evCmpUq .. | .evMaskAddQ .. => ["avx512f", "avx512vl"]
+  | .kmovwK .. | .kmovwR .. | .kxorw .. | .vpblendmq .. | .kBroadcastLoad .. => ["avx512f"]
   | .vop (.vsha512rnds2 ..) | .vop (.vsha512msg1 ..) | .vop (.vsha512msg2 ..) => ["sha512"]
   | .vop (.vpmadd52luq ..) | .vop (.vpmadd52huq ..) | .vpmadd52Load .. =>
     ["avx512ifma", "avx512vl"]
@@ -733,6 +766,17 @@ def maskAddQ (mask : BitVec 64) (dst a b : BitVec 256) : BitVec 256 :=
     if mask.getLsbD j then (a.extractLsb' (64 * j) 64) + (b.extractLsb' (64 * j) 64)
     else dst.extractLsb' (64 * j) 64
   lane 3 ++ lane 2 ++ lane 1 ++ lane 0
+
+/-- What `kmovw k1, r32` writes to `k1` from `r32`: bits 15:0, zero-extended
+(see `exec`). -/
+def kmovw (v : BitVec 64) : BitVec 64 := (v.setWidth 16).setWidth 64
+
+/-- Lane `i` (bits `128 i + 127 : 128 i`) of a masked quadword blend: each of
+its two quadwords, `2 i` and `2 i + 1`, from `b` if its bit of `mask` is 1,
+else from `a` (see `exec`). -/
+def maskBlendQ (mask : BitVec 64) (a b : BitVec 128) (i : Nat) : BitVec 128 :=
+  (if mask.getLsbD (2 * i + 1) then b.extractLsb' 64 64 else a.extractLsb' 64 64) ++
+    (if mask.getLsbD (2 * i) then b.extractLsb' 0 64 else a.extractLsb' 0 64)
 
 /-- Semantics of an instruction. The byte forms: SDM Vol. 2, "MOVZX":
 `DEST := ZeroExtend(SRC)` (with a 32-bit destination, zero-extended to 64
@@ -982,9 +1026,10 @@ def exec : Instr → State → Option State
   -- masked-off quadword is not accessed (its faults are suppressed: see the
   -- opmask registers above). Only bits 7:0 of `k1` are used.
   | .kLoad k d m, s => (s.loadMasked512 (s.ea m) (s.gpr k)).map fun v =>
-    s.setZ d (v.extractLsb' 0 128) (v.extractLsb' 128 128) (v.extractLsb' 256 128)
-      (v.extractLsb' 384 128)
-  | .kStore m k r, s => s.storeMasked512 (s.ea m) (s.gpr k) (s.zmm r)
+    (s.setZ d (v.extractLsb' 0 128) (v.extractLsb' 128 128) (v.extractLsb' 256 128)
+      (v.extractLsb' 384 128)).setK .k1 (kmovw (s.gpr k))
+  | .kStore m k r, s =>
+    (s.storeMasked512 (s.ea m) (s.gpr k) (s.zmm r)).map (·.setK .k1 (kmovw (s.gpr k)))
   -- SDM Vol. 2, "KMOVW/KMOVB/KMOVQ/KMOVD—Move From and to Mask Registers"
   -- (`KMOVQ k1, r64`): `DEST := SRC[63:0]`, so `k1[j]` is bit `j` of
   -- `mask`; "Flags Affected: None". Then "MOVDQU,VMOVDQU8/16/32/64",
@@ -996,9 +1041,9 @@ def exec : Instr → State → Option State
   -- masked-off byte is not accessed (its faults are suppressed: see the
   -- opmask registers above).
   | .kLoad8 k d m, s => (s.loadMasked512B (s.ea m) (s.gpr k)).map fun v =>
-    s.setZ d (v.extractLsb' 0 128) (v.extractLsb' 128 128) (v.extractLsb' 256 128)
-      (v.extractLsb' 384 128)
-  | .kStore8 m k r, s => s.storeMasked512B (s.ea m) (s.gpr k) (s.zmm r)
+    (s.setZ d (v.extractLsb' 0 128) (v.extractLsb' 128 128) (v.extractLsb' 256 128)
+      (v.extractLsb' 384 128)).setK .k1 (s.gpr k)
+  | .kStore8 m k r, s => (s.storeMasked512B (s.ea m) (s.gpr k) (s.zmm r)).map (·.setK .k1 (s.gpr k))
   -- SDM Vol. 2, "VPCMPW/VPCMPUW—Compare Packed Word Values Into Mask",
   -- VPCMPUW (EVEX encoded versions) with `(KL, VL) = (32, 512)`, a register
   -- `SRC2` and no write mask (`k2 = k0`): `CASE (COMPARISON PREDICATE) OF …
@@ -1008,7 +1053,8 @@ def exec : Instr → State → Option State
   -- flags are not affected. Then "KMOVW/KMOVB/KMOVQ/KMOVD" (`KMOVD r32,
   -- k1`): `DEST[31:0] := ZeroExtend(SRC[31:0])`, a 32-bit destination
   -- zero-extended to 64 bits (SDM Vol. 1 §3.4.1.1); "Flags Affected: None".
-  | .vpcmpltuw d a b, s => some (s.setReg32 d (cmpltuMask s a b))
+  | .vpcmpltuw d a b, s =>
+    some ((s.setReg32 d (cmpltuMask s a b)).setK .k1 ((cmpltuMask s a b).setWidth 64))
   -- SDM Vol. 2, "KMOVW/KMOVB/KMOVQ/KMOVD" (`KMOVD k1, r32`): `DEST :=
   -- SRC[31:0]`, so `k1[j]` is bit `j` of `mask`; "Flags Affected: None". Then
   -- "VPCOMPRESSB/VCOMPRESSW", VPCOMPRESSW (reg-reg form) with `(KL, VL) =
@@ -1017,9 +1063,44 @@ def exec : Instr → State → Option State
   -- `DEST[VL-1:k*16] := 0`; the flags are not affected.
   | .vpcompressw d k r, s =>
     let f (i : Nat) := ofWords fun n => compressWord s (s.gpr k) r (8 * i + n)
-    some (s.setZ d (f 0) (f 1) (f 2) (f 3))
-  | .evCmpUq gt d a b, s => some (s.setReg32 d (cmpUqMask gt (s.vy a) (s.vy b)))
-  | .evMaskAddQ k d a b, s => some (s.setVy d (maskAddQ (s.gpr k) (s.vy d) (s.vy a) (s.vy b)))
+    some ((s.setZ d (f 0) (f 1) (f 2) (f 3)).setK .k1 (((s.gpr k).setWidth 32).setWidth 64))
+  -- The last instruction of each, `kxorw k1, k1, k1`, zeroes `k1` (see
+  -- `kxorw` below).
+  | .evCmpUq gt d a b, s => some ((s.setReg32 d (cmpUqMask gt (s.vy a) (s.vy b))).setK .k1 0)
+  | .evMaskAddQ k d a b, s =>
+    some ((s.setVy d (maskAddQ (s.gpr k) (s.vy d) (s.vy a) (s.vy b))).setK .k1 0)
+  -- SDM Vol. 2, "KMOVW/KMOVB/KMOVQ/KMOVD": `KMOVW k1, r32`: `DEST :=
+  -- ZeroExtension(SRC[15:0])`; `KMOVW r32, k1`: `DEST[31:0] :=
+  -- ZeroExtension(SRC[15:0])`, a 32-bit destination zero-extended to 64
+  -- bits (SDM Vol. 1 §3.4.1.1). "KXORW/KXORB/KXORQ/KXORD": `KXORW`: `DEST[15:0]
+  -- := SRC1[15:0] BITWISE XOR SRC2[15:0]; DEST[MAX_KL-1:16] := 0`. "Flags
+  -- Affected: None", of each.
+  | .kmovwK d r, s => some (s.setK d (kmovw (s.gpr r)))
+  | .kmovwR d k, s => some (s.setReg32 d (((s.kreg k).setWidth 16).setWidth 32))
+  | .kxorw d a b, s => some (s.setK d (kmovw (s.kreg a ^^^ s.kreg b)))
+  -- SDM Vol. 2, "VPBLENDMB/VPBLENDMW/VPBLENDMD/VPBLENDMQ", VPBLENDMQ with
+  -- `(KL, VL) = (8, 512)`, a register `SRC2` and merging-masking: `FOR j :=
+  -- 0 TO KL-1; i := j * 64; IF k1[j] OR *no writemask* THEN DEST[i+63:i] :=
+  -- SRC2[i+63:i] ELSE IF *merging-masking* THEN DEST[i+63:i] :=
+  -- SRC1[i+63:i]`, then `DEST[MAXVL-1:VL] := 0`; no flags are affected.
+  -- `k0` in `EVEX.aaa` means no write mask (SDM Vol. 2 §2.7.1), which the
+  -- model does not have.
+  | .vpblendmq _ .k0 _ _, _ => none
+  | .vpblendmq d k a b, s =>
+    let f (i : Nat) := maskBlendQ (s.kreg k) (s.vz a i) (s.vz b i) i
+    some (s.setVz d (f 0) (f 1) (f 2) (f 3))
+  -- SDM Vol. 2, "VPBROADCAST—Load Integer and Broadcast", VPBROADCASTQ (EVEX
+  -- encoded versions) with `(KL, VL) = (8, 512)`, a memory source and
+  -- merging-masking: `FOR j := 0 TO KL-1; i := j * 64; IF k1[j] OR *no
+  -- writemask* THEN DEST[i+63:i] := SRC[63:0] ELSE IF *merging-masking*
+  -- THEN *DEST[i+63:i] remains unchanged*`, then `DEST[MAXVL-1:VL] := 0`.
+  -- The model reads the quadword whatever the mask (`load64`, so it faults
+  -- unless it is readable), asking no less than the processor, which may
+  -- suppress the fault of a load all of whose elements are masked off.
+  | .kBroadcastLoad _ .k0 _, _ => none
+  | .kBroadcastLoad d k m, s => (s.load64 (s.ea m)).map fun q =>
+    let f (i : Nat) := maskBlendQ (s.kreg k) (s.vz d i) (q ++ q) i
+    s.setVz d (f 0) (f 1) (f 2) (f 3)
   -- SDM Vol. 2, "STMXCSR": `m32 := MXCSR`. "LDMXCSR": `MXCSR := m32`, with
   -- #GP(0) "for an attempt to set reserved bits in MXCSR", which are bits
   -- 31:16 (SDM Vol. 1 §10.2.3); on processors without DAZ, bit 6 is
@@ -1117,6 +1198,11 @@ def addrs : Instr → State → List Addr
   | .vpcompressw _ k r, s => s.gpr k :: (List.range 8).map fun i => (s.zmm r).extractLsb' (64 * i) 64
   | .popcnt _ r, s => [s.gpr r]
   | .vpcmpltuw .., _ | .evCmpUq .., _ | .evMaskAddQ .., _ => []
+  -- Register-only opmask and masked instructions have data operand
+  -- independent timing (see the opmask registers above); a masked load
+  -- leaks its mask, bits 7:0 of `k1`, as `kLoad` does.
+  | .kmovwK .., _ | .kmovwR .., _ | .kxorw .., _ | .vpblendmq .., _ => []
+  | .kBroadcastLoad _ k m, s => [s.ea m, (s.kreg k).setWidth 8 |>.setWidth 64]
   | .stmxcsr m, s => [s.ea m]
   | .ldmxcsr m, s => [s.ea m]
   | .lfence, _ => []
@@ -1268,7 +1354,8 @@ def Instr.dst : Instr → Option Reg
   | .rorx32 d .. | .andn32 d .. | .rorx d .. | .andn d .. | .movzx8 d _ | .movzx16 d _ | .bswap d | .shift _ d _
   | .shiftCl _ d | .shiftx _ d .. | .movImm64 d _ | .leaSym d _ | .aluTbl _ d .. | .adcx d _ | .adox d _
   | .cmov _ d _ | .pop d _ | .vpmovmskb _ d _ | .movqR d _ | .imul d _
-  | .imul3 d .. | .shld d .. | .btr d _ | .popcnt d _ | .vpcmpltuw d .. | .evCmpUq _ d .. => some d
+  | .imul3 d .. | .shld d .. | .btr d _ | .popcnt d _ | .vpcmpltuw d .. | .evCmpUq _ d .. | .kmovwR d _ =>
+    some d
   | .store .. | .store32 .. | .store8 .. | .store16 .. | .movdquLoad .. | .movdquStore .. | .movdquTbl .. | .xop _
   | .vop _ | .vmovdquLoad .. | .vmovdquStore .. | .vmovdquTbl .. | .vbroadcasti128 .. | .vbinLoad .. | .zop _
   | .vmovdqu32Load .. | .vmovdqu32Store .. | .vmovdqu32Tbl .. | .vbroadcasti32x4 .. | .vbroadcasti32x4H .. | .zbcst ..
@@ -1277,7 +1364,7 @@ def Instr.dst : Instr → Option Reg
   | .vpbroadcastdZ .. | .zbcstd .. | .eop _ | .evLoad .. | .evStore .. | .evMadd52Load .. | .kLoad .. | .kStore .. | .kLoad8 .. | .kStore8 ..
   | .e5op _ | .evBroadcastLoad .. | .e5InsertLoad .. | .e5ExtractStore .. | .e5Load .. | .e5Store .. | .e5Broadcast .. | .evMaskAddQ ..
   | .vpcompressw .. | .stmxcsr _ | .ldmxcsr _ | .lfence | .mul _ | .mulx .. | .push _ | .subRsp _ | .addRsp _
-  | .callr _ | .callm _ => none
+  | .callr _ | .callm _ | .kmovwK .. | .kxorw .. | .vpblendmq .. | .kBroadcastLoad .. => none
 
 /-- The address an indirect call instruction calls: SDM Vol. 2, "CALL—Call
 Procedure", `FF /2`, "CALL r/m64": "Call near, absolute indirect, address

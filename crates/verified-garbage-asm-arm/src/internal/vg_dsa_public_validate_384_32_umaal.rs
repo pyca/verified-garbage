@@ -247,7 +247,8 @@ ldr r9, [r12, #188]
 ldr r10, [r12, #192]
 ldr r11, [r12, #196]
 ldr lr, [r12, #200]
-bx lr",
+bx lr
+.p2align 6",
         vg_dsa_range_384_256_272_1 = sym crate::dsa::vg_dsa_range_384_256_272_1::vg_dsa_range_384_256_272_1,
         vg_dsa_range_384_256_280_1 = sym crate::dsa::vg_dsa_range_384_256_280_1::vg_dsa_range_384_256_280_1,
         vg_dsa_minus_384_256_1_14944 = sym crate::dsa::vg_dsa_minus_384_256_1_14944::vg_dsa_minus_384_256_1_14944,

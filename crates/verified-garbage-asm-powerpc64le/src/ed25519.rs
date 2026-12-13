@@ -150,6 +150,10 @@ pub(crate) mod vg_ed25519_scalar_mul_add;
 pub(crate) mod vg_ed25519_scalar_reduce;
 
 #[rustfmt::skip]
+#[path = "internal/vg_ed25519_verify_add_cached.rs"]
+pub(crate) mod vg_ed25519_verify_add_cached;
+
+#[rustfmt::skip]
 #[path = "internal/vg_ed25519_verify_equation.rs"]
 pub(crate) mod vg_ed25519_verify_equation;
 
@@ -160,3 +164,11 @@ pub(crate) mod vg_gf25519_r32_mul;
 #[rustfmt::skip]
 #[path = "internal/vg_gf25519_r32_pow250.rs"]
 pub(crate) mod vg_gf25519_r32_pow250;
+
+#[rustfmt::skip]
+#[path = "internal/vg_gf25519_r32_sq16.rs"]
+pub(crate) mod vg_gf25519_r32_sq16;
+
+#[rustfmt::skip]
+#[path = "internal/vg_gf25519_r32_sq17.rs"]
+pub(crate) mod vg_gf25519_r32_sq17;

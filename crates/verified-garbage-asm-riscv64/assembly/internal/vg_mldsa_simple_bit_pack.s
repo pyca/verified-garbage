@@ -90,4 +90,5 @@ vg_mldsa_simple_bit_pack:
 	bnez t2, 26b
 21:
 	ret
+	.p2align 6
 	.option pop

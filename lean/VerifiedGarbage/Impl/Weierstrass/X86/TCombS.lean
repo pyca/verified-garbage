@@ -149,6 +149,55 @@ def combSW (J w' ptrT tslot : Nat) : Prog isa :=
   .seq (.loop (K.lRound J w' ptrT tslot) .ne) <|
   .seq (fprog K.F (ztohIP K.A K.D.x)) (.block K.outFix)
 
+/-! ### The rounds one loop, without weaving
+
+`combSL`: the comb of `combS`, its rounds one loop over `i` as `combSW`'s are (`lTop`, each
+round's top comb read from `esi = 2²² i`, loaded in round `1` and added in round `0`), but each
+full comb is `stepS`, its entry selected and then added: one copy of each comb's code. -/
+
+/-- A round, from `esi = hctr J i`: its top comb, its combs from `J - 1` down to `0`; then,
+after round `1`, the doubling and `esi = hctr J 0` (`ZF` clear), and after round `0`, `ZF` set. -/
+def lRoundL (J w' ptrT : Nat) : Prog isa :=
+  .seq (K.lTop J w' ptrT) <|
+  .seq (.block [.alu .add .esi (.imm (BitVec.ofNat 32 J))]) <| .seq (.loop K.stepS .ne) <|
+  .seq (.block [testCounter]) <|
+  .ite .e (.block []) <| .seq (fprog K.F (dblZAIP K.S K.A K.D.x)) <|
+  .block [.alu .sub .esi (.imm (BitVec.ofNat 32 4194304)), .alu .add .esi (.imm (BitVec.ofNat 32 J)), testCounter]
+
+/-- The comb: the top comb's row to `ptrT`, `esi = hctr J 1`, the rounds, then `A` in
+homogeneous coordinates, `Y = 1` for `O`. -/
+def combSL (J w' ptrT : Nat) : Prog isa :=
+  .seq (.block (K.topPtr J ptrT ++ [.mov .esi (.imm (BitVec.ofNat 32 (hctr J 1)))])) <|
+  .seq (.loop (K.lRoundL J w' ptrT) .ne) <|
+  .seq (fprog K.F (ztohIP K.A K.D.x)) (.block K.outFix)
+
+/-! ### Every comb of `w` teeth, the rounds one loop
+
+`combSF`: for a top comb as wide as the others (`w' = w`), the top comb of round `i` is comb `J`
+of the round, from row `J` of the table: the comb is `nc = J + 1` combs of `w` teeth in each round,
+as `combH`'s, with one XYZZ accumulator: comb `esi - 1` (`esi = c + 2²² i`) loaded into it if it is
+the first (`hfirst`), else added (`maddS`), and after round `1` the accumulator doubled. One copy
+of the comb's code. -/
+
+/-- Comb `esi - 1`: `esi -= 1`, its signed entry loaded into the accumulator if it is the first
+(`A = E`, `ZZZ = 1`), else added, and `ZF` for the round's last comb. -/
+def stepF (nc : Nat) : Prog isa :=
+  .seq (.block [decCounter]) <| .seq (K.hentry 2) <| .seq (.block (hfirst 2 nc)) <|
+  .seq (.ite .e (.block (copyPt K.M.n K.A K.E ++ setConst K.M.n K.D.x K.one)) K.maddS) (.block hlast)
+
+/-- A round: its combs from the last down; then, after round `1`, the doubling and
+`esi = hctr nc 0` (`ZF` clear), and after round `0`, `ZF` set. -/
+def roundF (nc : Nat) : Prog isa :=
+  .seq (.loop (K.stepF nc) .ne) <| .seq (.block [testCounter]) <|
+  .ite .e (.block []) <| .seq (fprog K.F (dblZAIP K.S K.A K.D.x)) <|
+  .block [.alu .sub .esi (.imm (BitVec.ofNat 32 4194304)), .alu .add .esi (.imm (BitVec.ofNat 32 nc)), testCounter]
+
+/-- The comb: `esi = hctr nc 1`, the rounds, then `A` in homogeneous coordinates, `Y = 1` for
+`O`. -/
+def combSF (nc : Nat) : Prog isa :=
+  .seq (.block [.mov .esi (.imm (BitVec.ofNat 32 (hctr nc 1)))]) <| .seq (.loop (K.roundF nc) .ne) <|
+  .seq (fprog K.F (ztohIP K.A K.D.x)) (.block K.outFix)
+
 end TCombCfg
 
 end VG.Impl.Weierstrass.X86

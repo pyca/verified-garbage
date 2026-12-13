@@ -24,7 +24,6 @@ import VerifiedGarbage.Proof.Framework.KernelRfl
 public import VerifiedGarbage.Impl.Ed448.AArch64.VerifyWindow
 import VerifiedGarbage.Proof.X448.AArch64.Fast.Weave
 import VerifiedGarbage.Proof.Ed448.AArch64.Point56.AsFn
-public import VerifiedGarbage.Proof.Ed448.AArch64.Window.Table
 import VerifiedGarbage.TCB.AArch64.Isa
 public import VerifiedGarbage.Impl.Ed448.AArch64.Sparse.Table
 public import VerifiedGarbage.Proof.Ed448.WnafWide.Group

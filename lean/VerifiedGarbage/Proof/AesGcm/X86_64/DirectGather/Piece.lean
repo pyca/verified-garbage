@@ -1,6 +1,5 @@
 module
 
-public import VerifiedGarbage.Proof.AesGcm.X86_64.DirectGather.Fragment
 public import VerifiedGarbage.Impl.AesGcm.X86_64.DirectGather
 import VerifiedGarbage.Proof.AesGcm.X86_64.Loops
 import VerifiedGarbage.Proof.AesGcm.X86_64.Arith

@@ -96,11 +96,6 @@ def uv : Prog isa :=
 /-- The bytes of an entry of the joint table. -/
 def jb : Nat := 24 * c.n
 
-/-- `[a6 + o] = [s0 + a]`, `k` 64-bit words, through `t0`. -/
-def copyTo : Nat → Nat → Nat → List Instr
-  | 0, _, _ => []
-  | k + 1, o, a => (ldAt .t0 wb a ++ sdAt .t0 .a6 o) ++ copyTo k (o + 8) (a + 8)
-
 /-- `o = p + q` by the complete addition for `a = -3` (Algorithm 4 of Renes,
 Costello and Batina) if `c.am3`, else by the one for any `a` (their
 Algorithm 1, `rcb`, with `a` at `AP` and `3 b` at `B3P`). -/
@@ -126,8 +121,8 @@ def qPt : Nat → Pt
 
 /-- Entry `e` from the point `p` in slots. -/
 def storePt (e : Nat) (p : Pt) : List Instr :=
-  addAt .a6 wb c.jt ++ copyTo c.n (jb c * e) p.x ++
-    copyTo c.n (jb c * e + 8 * c.n) p.y ++ copyTo c.n (jb c * e + 16 * c.n) p.z
+  addAt .a6 wb c.jt ++ Window.Cfg.copyTo c.n (jb c * e) p.x ++
+    Window.Cfg.copyTo c.n (jb c * e + 8 * c.n) p.y ++ Window.Cfg.copyTo c.n (jb c * e + 16 * c.n) p.z
 
 /-- Entry `4 a + b` (`a, b ∈ 1 … 3`): `T = [a]G + [b]Q`, stored. -/
 def mixed (a b : Nat) : Prog isa :=

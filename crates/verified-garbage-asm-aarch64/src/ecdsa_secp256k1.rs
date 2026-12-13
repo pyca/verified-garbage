@@ -254,7 +254,7 @@ bl {vg_secp256k1_mul4_mod_p}
         vg_secp256k1_check_point = sym super::ec_secp256k1_compressed::vg_secp256k1_check_point::vg_secp256k1_check_point,
         vg_secp256k1_mul4_mod_n = sym super::ecdsa_secp256k1::vg_secp256k1_mul4_mod_n::vg_secp256k1_mul4_mod_n,
         vg_inv4 = sym super::ec_brainpoolp224r1::vg_inv4::vg_inv4,
-        vg_secp256k1_verify_add = sym super::ecdsa_secp256k1::vg_secp256k1_verify_add::vg_secp256k1_verify_add,
+        vg_secp256k1_verify_add = sym super::ec_secp256k1::vg_secp256k1_verify_add::vg_secp256k1_verify_add,
         vg_secp256k1_mul4_mod_p = sym super::ec_secp256k1::vg_secp256k1_mul4_mod_p::vg_secp256k1_mul4_mod_p,
     )
 }
@@ -400,7 +400,3 @@ pub(crate) mod vg_ecdsa_secp256k1_sign_k;
 #[rustfmt::skip]
 #[path = "internal/vg_secp256k1_mul4_mod_n.rs"]
 pub(crate) mod vg_secp256k1_mul4_mod_n;
-
-#[rustfmt::skip]
-#[path = "internal/vg_secp256k1_verify_add.rs"]
-pub(crate) mod vg_secp256k1_verify_add;

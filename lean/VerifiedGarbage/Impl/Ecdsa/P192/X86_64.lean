@@ -2,7 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.Ecdsa.X86_64
 
-/-! # p192 signing on x86-64, using the general complete-addition ladder -/
+/-! # p192 signing on x86-64: `[k]G` by `vg_p192_mul`'s windows for `a = -3` -/
 
 @[expose] public section
 
@@ -15,7 +15,7 @@ def p192 : Cfg where
   C := Spec.P192.curve
   windows := false
   mul := some Impl.Weierstrass.Mul.p192
-  mulAdd := true
+  mulWin := true
   inverse := some Impl.Weierstrass.Inverse.p192
   invShared := true
   affine := true

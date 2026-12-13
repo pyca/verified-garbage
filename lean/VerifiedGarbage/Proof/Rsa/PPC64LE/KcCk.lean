@@ -7,7 +7,6 @@ public import VerifiedGarbage.Spec.Rsa
 public import VerifiedGarbage.Spec.Rsa.Contract
 import VerifiedGarbage.Proof.Rsa.PPC64LE.KeyHalf
 public import VerifiedGarbage.Proof.Rsa.PPC64LE.KeyOps
-import VerifiedGarbage.Proof.Rsa.PPC64LE.CvMid
 import VerifiedGarbage.Proof.Rsa.PPC64LE.CvLoads
 import VerifiedGarbage.Proof.Rsa.PPC64LE.CvBytes
 import VerifiedGarbage.Proof.Bignum.ByteWords

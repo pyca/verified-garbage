@@ -16,7 +16,6 @@ import VerifiedGarbage.Proof.Framework.PPC64LE.Step
 import VerifiedGarbage.Proof.Framework.Covers
 import VerifiedGarbage.Proof.Framework.PPC64LE.RegUpd
 import VerifiedGarbage.Proof.Framework.PPC64LE.Carry
-import VerifiedGarbage.Proof.Mont.PPC64LE.Carry
 import VerifiedGarbage.Proof.Framework.PPC64LE.Syms
 
 /-!

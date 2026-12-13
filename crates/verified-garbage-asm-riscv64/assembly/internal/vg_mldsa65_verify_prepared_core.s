@@ -18,4 +18,5 @@ vg_mldsa65_verify_prepared_core:
 	ld ra, 8(sp)
 	addi sp, sp, 16
 	ret
+	.p2align 6
 	.option pop

@@ -167,4 +167,5 @@ vg_hmac_sha384_finalize_core:
 	ld s8, 64(s8)
 	addi sp, sp, 96
 	ret
+	.p2align 6
 	.option pop

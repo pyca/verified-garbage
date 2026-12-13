@@ -51,4 +51,5 @@ vg_mldsa_unpack_t1:
 	addi t2, t2, -1
 	bnez t2, 20b
 	ret
+	.p2align 6
 	.option pop

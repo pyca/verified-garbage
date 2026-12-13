@@ -1,14 +1,30 @@
 module
 
+public import VerifiedGarbage.Proof.Bignum.Arm.MaskBytes
 public import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.CandidateParams
 public import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.ReadContext
 public import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.ResultContext
-public import VerifiedGarbage.Proof.Bignum.Arm.MaskBytes
-import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.SavedProject
-import VerifiedGarbage.Proof.Bignum.Arm.MaskBuffer
-import VerifiedGarbage.Proof.Rsa.Arm.Stage.Mont2
-import VerifiedGarbage.Proof.Framework.Omega
+public import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.SavedFrame
 public import VerifiedGarbage.Proof.Rsa.MontContract
+import VerifiedGarbage.Proof.Bignum.Arm.MaskBuffer
+import VerifiedGarbage.Proof.Framework.Omega
+import VerifiedGarbage.Proof.Rsa.Arm.Stage.Mont2
+
+
+/-! Restrict saved arguments to exactly the slots a native subroutine reads. -/
+
+@[expose] public section
+namespace VG.Proof.Ffdh.Arm.ParameterCandidate
+open VG VG.Arm
+
+theorem SavedFrame.project {s : State} {values nextValues : Nat → BitVec 32} {slots nextSlots : List Nat}
+    (h : SavedFrame values slots s) (subset : ∀ d ∈ nextSlots, d ∈ slots)
+    (equal : ∀ d ∈ nextSlots, values d = nextValues d) : SavedFrame nextValues nextSlots s :=
+  ⟨h.space, fun d hd => (h.saved d (subset d hd)).trans (equal d hd)⟩
+
+end VG.Proof.Ffdh.Arm.ParameterCandidate
+
+end
 
 /-! ### `Ffdh.Arm.ParameterCandidate.CandidateDimensions`, which this module and modules that import it used -/
 

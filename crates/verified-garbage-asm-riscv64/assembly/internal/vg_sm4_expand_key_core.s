@@ -535,4 +535,5 @@ vg_sm4_expand_key_core:
 	addi sp, sp, 1136
 	addi sp, sp, 2032
 	ret
+	.p2align 6
 	.option pop

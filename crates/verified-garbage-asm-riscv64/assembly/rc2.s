@@ -177,4 +177,5 @@ vg_rc2_cbc_init:
 	addi t6, zero, 0
 	addiw a0, a0, 0
 	ret
+	.p2align 6
 	.option pop

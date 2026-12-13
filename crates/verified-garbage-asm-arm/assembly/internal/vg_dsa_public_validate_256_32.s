@@ -241,3 +241,4 @@ vg_dsa_public_validate_256_32:
 	ldr r11, [r12, #196]
 	ldr lr, [r12, #200]
 	bx lr
+	.p2align 6

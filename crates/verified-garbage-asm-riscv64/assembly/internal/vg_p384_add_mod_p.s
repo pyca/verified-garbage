@@ -135,4 +135,5 @@ vg_p384_add_mod_p:
 	xor a5, a5, a4
 	sd a5, 40(t2)
 	ret
+	.p2align 6
 	.option pop

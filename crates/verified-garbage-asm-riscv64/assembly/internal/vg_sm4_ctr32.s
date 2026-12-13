@@ -1108,4 +1108,5 @@ vg_sm4_ctr32:
 	addi sp, sp, 1216
 	addi sp, sp, 2032
 	ret
+	.p2align 6
 	.option pop

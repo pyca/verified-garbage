@@ -24,7 +24,6 @@ import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.AddrArith
 public import VerifiedGarbage.Proof.Rsa.PPC64LE.KeyWs
 public import VerifiedGarbage.Proof.Rsa.BoolNat
-import VerifiedGarbage.Proof.Rsa.PPC64LE.RdMulW
 import VerifiedGarbage.Proof.Rsa.PPC64LE.KeyBits
 import VerifiedGarbage.Proof.Rsa.Octets
 public import VerifiedGarbage.Proof.Bignum.PPC64LE.PubMont

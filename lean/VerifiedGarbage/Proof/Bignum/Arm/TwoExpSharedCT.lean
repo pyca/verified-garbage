@@ -5,7 +5,6 @@ public import VerifiedGarbage.Proof.Bignum.Arm.TwoExpMontgomeryCT
 public import VerifiedGarbage.Proof.Bignum.Arm.ArithmeticReady
 public import VerifiedGarbage.Proof.Bignum.Arm.CallStack
 public import VerifiedGarbage.Proof.Bignum.Arm.MontCallEntry
-import VerifiedGarbage.Proof.Bignum.Arm.MontCallArgsReady
 public import VerifiedGarbage.Proof.Framework.RelCT
 public import VerifiedGarbage.Proof.Framework.Arm.Call
 import VerifiedGarbage.Proof.Bignum.Arm.StackCT

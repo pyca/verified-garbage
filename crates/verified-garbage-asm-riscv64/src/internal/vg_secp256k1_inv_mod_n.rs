@@ -431,6 +431,7 @@ bnez s1, 256b
 .base64 "IoWTBQA+EwYAPpMGAGA="
 call {vg_secp256k1_mul_mod_n}
 .base64 "gzAEXoKA"
+.p2align 6
 .option pop"#,
         vg_secp256k1_mul_mod_n = sym crate::ecdsa_secp256k1::vg_secp256k1_mul_mod_n::vg_secp256k1_mul_mod_n,
     )

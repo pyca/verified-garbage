@@ -25,4 +25,5 @@ vg_mldsa_norm_lt:
 	bnez t1, 20b
 	addi a0, a6, 0
 	ret
+	.p2align 6
 	.option pop

@@ -185,6 +185,7 @@ vg_rsa_pkcs1_decrypt_precomputed:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
+	.p2align 6
 	.option pop
 
 vg_rsa_pkcs1_encrypt_random:
@@ -398,4 +399,5 @@ vg_rsa_pkcs1_encrypt_random:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
+	.p2align 6
 	.option pop

@@ -5,7 +5,6 @@ public import VerifiedGarbage.Impl.Mont.PPC64LE
 public import VerifiedGarbage.Proof.Framework.Mem
 public import VerifiedGarbage.Proof.Mont.PPC64LE.Words
 import VerifiedGarbage.Proof.Mont.PPC64LE.Step
-import VerifiedGarbage.Proof.Mont.PPC64LE.Carry
 import VerifiedGarbage.Proof.Framework.PPC64LE.Carry
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.PPC64LE.Exec

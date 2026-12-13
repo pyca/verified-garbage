@@ -1211,4 +1211,5 @@ vg_camellia_modes_prepare_decrypt_24:
 	ld ra, 736(a5)
 	ld a0, 744(a5)
 	ret
+	.p2align 6
 	.option pop

@@ -9,7 +9,6 @@ public import VerifiedGarbage.Proof.Dsa.AArch64.RandomState
 import VerifiedGarbage.Proof.Dsa.RandomEncoding
 public import VerifiedGarbage.Proof.Dsa.AArch64.RandomClear
 public import VerifiedGarbage.Proof.Bignum.AArch64.PubSetup
-public import VerifiedGarbage.Proof.Dsa.AArch64.RandomMask
 public import VerifiedGarbage.Proof.Dsa.DomainShape
 public import VerifiedGarbage.Spec.Dsa.Random
 import VerifiedGarbage.Proof.Dsa.AArch64.RandomScan

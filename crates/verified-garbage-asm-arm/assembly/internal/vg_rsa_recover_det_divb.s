@@ -475,3 +475,4 @@ vg_rsa_recover_det_divb:
 	bne 211b
 	mov lr, r5
 	bx lr
+	.p2align 6

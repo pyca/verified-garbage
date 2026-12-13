@@ -103,7 +103,7 @@ open VG.Proof.P192.X86_64 (hasLaw)
 public def artifacts : List (Artifact X86_64.target) := [
   Spec.Ecdsa.P192.verifyHashApi.artifact X86_64.target
     { code := Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHash Spec.Ecdsa.P192.inst.curve.len false
-        Impl.Ecdsa.Verify.X86_64.verifyP192
+        Impl.Ecdsa.Verify.X86_64.verifyP192 112
       verified := Proof.Ecdsa.Verify.X86_64.P192.verifyHash_scrubbed hasLaw.law hasLaw.inv
       spSafe := Proof.Ecdsa.Verify.X86_64.P192.verifyHash_spSafe }] ++
   Rfc6979.artifacts

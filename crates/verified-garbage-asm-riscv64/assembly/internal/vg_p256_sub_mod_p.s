@@ -67,4 +67,5 @@ vg_p256_sub_mod_p:
 	add a7, a7, a0
 	sd t5, 24(t2)
 	ret
+	.p2align 6
 	.option pop

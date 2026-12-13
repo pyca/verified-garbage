@@ -44,6 +44,7 @@ theorem step_mono {τ σ τ' : T} (i : Instr) (h : τ.subset σ = true) (hs : st
       simp only [Bool.and_eq_true] at hab ⊢; exact ⟨pub_mono h hab.1, pub_mono h hab.2⟩
   cases i <;> simp only [step, reduceCtorEq] at hs ⊢
   all_goals first
+    | (cases hs; exact ⟨_, rfl, h⟩)
     | (cases hs; exact ⟨_, rfl, set_mono h _ and2⟩)
     | (cases hs; exact ⟨_, rfl, set_mono h _ (pub_mono h)⟩)
     | (cases hs; exact ⟨_, rfl, set_mono h _ id⟩)
@@ -99,6 +100,7 @@ theorem step_keeps {F Φ σ σ' : T} (i : Instr) (hk : keepsI F i = true) (hΦF 
   cases i <;> simp only [step, reduceCtorEq] at hs <;>
     simp only [keepsI, gprDst, Bool.not_eq_true'] at hk
   all_goals first
+    | (cases hs; exact hΦ)
     | (cases hs; exact set_keeps hΦF hΦ hk _)
     | (split at hs <;> [skip; cases hs]
        cases hs

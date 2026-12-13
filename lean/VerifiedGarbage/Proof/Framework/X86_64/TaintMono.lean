@@ -514,7 +514,7 @@ theorem step_mono (h : Le τ σ) (i : Instr) {τ' : T} (hs : step τ i = some τ
     cases hs
     rw [ite_t (hw.pubM hp)]
     exact ⟨_, rfl, h.upd (set_mono hw d id) id (h.killM d) empty_subset'⟩
-  | vpcompressw _ _ _ => simp only [reduceStep, reduceCtorEq] at hs
+  | vpcompressw _ _ _ | kBroadcastLoad _ _ _ => simp only [reduceStep, reduceCtorEq] at hs
   | movImm64 d _ =>
     simp only [reduceStep, Option.some.injEq] at hs ⊢
     cases hs
@@ -543,7 +543,7 @@ theorem step_mono (h : Le τ σ) (i : Instr) {τ' : T} (hs : step τ i = some τ
       exact hw.pubM hm
     rw [ite_t hm']
     exact ⟨_, rfl, h.clearX⟩
-  | vpmovmskb _ d _ | leaSym d _ | vpcmpltuw d _ _ | evCmpUq _ d _ _ =>
+  | vpmovmskb _ d _ | leaSym d _ | vpcmpltuw d _ _ | evCmpUq _ d _ _ | kmovwR d _ =>
     simp only [reduceStep, Option.some.injEq] at hs ⊢
     cases hs
     exact ⟨_, rfl, h.upd (set_mono hw d id) h.flags (h.killM d) empty_subset'⟩
@@ -584,11 +584,11 @@ theorem step_mono (h : Le τ σ) (i : Instr) {τ' : T} (hs : step τ i = some τ
       simp only [reduceStep, Option.some.injEq] at hs ⊢
       cases hs
       exact ⟨_, rfl, h.clearX⟩
-  | vop _ | zop _ | eop _ | e5op _ | evMaskAddQ _ _ _ _ =>
+  | vop _ | zop _ | eop _ | e5op _ | evMaskAddQ _ _ _ _ | vpblendmq _ _ _ _ =>
     simp only [reduceStep, Option.some.injEq] at hs ⊢
     cases hs
     exact ⟨_, rfl, h.clearX⟩
-  | lfence =>
+  | lfence | kmovwK _ _ | kxorw _ _ _ =>
     simp only [reduceStep, Option.some.injEq] at hs ⊢
     cases hs
     exact ⟨_, rfl, h⟩
@@ -925,7 +925,7 @@ theorem step_bits {σ σ' : T} {i : Instr} (hs : step σ i = some σ') {j : Nat}
     simp only [Option.some.injEq] at hs
     subst hs
     exact bit_set (ne_of_dst rfl hc) hr _
-  case vpcompressw => simp only [reduceStep, reduceCtorEq] at hs
+  case vpcompressw | kBroadcastLoad => simp only [reduceStep, reduceCtorEq] at hs
   all_goals
     simp only [reduceStep] at hs
     first

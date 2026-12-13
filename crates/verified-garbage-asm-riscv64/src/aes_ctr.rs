@@ -38,6 +38,7 @@ j 23f
 bnez s5, 21b
 20:
 .base64 "kwL7f6ECk/KC/4OwAgGDtIIBA7kCAoO5ggIDugIDg7qCAwO7AgSBQgFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
+.p2align 6
 .option pop"#,
         vg_aes_ctr32 = sym super::aes::vg_aes_ctr32::vg_aes_ctr32,
     )
@@ -75,6 +76,7 @@ call {vg_aes_ctr_core}
 bnez s3, 21b
 20:
 .base64 "g7ALAIO0iwADuQsBg7mLAQO6CwKDuosCA7sLA4O7iwMKj4FPIzD/ASM0/wEjOP8BIzz/ASMw/wMjNP8DIzj/AyM8/wMjMP8FIzT/BWFhgUKBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPAUWCgA=="
+.p2align 6
 .option pop"#,
         vg_aes_ctr_core = sym super::aes_ctr::vg_aes_ctr_core::vg_aes_ctr_core,
     )

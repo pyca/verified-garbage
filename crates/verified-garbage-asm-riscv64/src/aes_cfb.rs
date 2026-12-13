@@ -27,6 +27,7 @@ pub(crate) unsafe extern "C" fn vg_aes_cfb128_encrypt(schedule: *const [u8; 240]
 .base64 "k4L3f6ECk/KC/yO4EgAjvJIAvoQ="
 call {vg_aes_cfb_chain}
 .base64 "k4L0f6ECk/KC/4OwAgGDtIIBgUIBRYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
+.p2align 6
 .option pop"#,
         vg_aes_cfb_chain = sym super::aes_cfb::vg_aes_cfb_chain::vg_aes_cfb_chain,
     )
@@ -56,6 +57,7 @@ pub(crate) unsafe extern "C" fn vg_aes_cfb128_decrypt(schedule: *const [u8; 240]
 .base64 "k4L3f6ECk/KC/yO4EgAjvJIAvoQ="
 call {vg_aes_cfb_dec_wide}
 .base64 "k4L0f6ECk/KC/4OwAgGDtIIBgUIBRYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
+.p2align 6
 .option pop"#,
         vg_aes_cfb_dec_wide = sym super::aes_cfb::vg_aes_cfb_dec_wide::vg_aes_cfb_dec_wide,
     )
@@ -93,6 +95,7 @@ call {vg_aes_encrypt_blocks}
 bnez s3, 21b
 20:
 .base64 "g7ALAIO0iwADuQsBg7mLAQO6CwKDuosCA7sLA4O7iwMKj4FPIzD/ASM0/wEjOP8BIzz/ASMw/wMjNP8DIzj/AyM8/wMhYYFCgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BTwFFgoA="
+.p2align 6
 .option pop"#,
         vg_aes_cfb128_encrypt_core = sym super::aes::vg_aes_cfb128_encrypt_core::vg_aes_cfb128_encrypt_core,
         vg_aes_encrypt_blocks = sym super::aes::vg_aes_encrypt_blocks::vg_aes_encrypt_blocks,
@@ -131,6 +134,7 @@ call {vg_aes_encrypt_blocks}
 bnez s3, 21b
 20:
 .base64 "g7ALAIO0iwADuQsBg7mLAQO6CwKDuosCA7sLA4O7iwMKj4FPIzD/ASM0/wEjOP8BIzz/ASMw/wMjNP8DIzj/AyM8/wMhYYFCgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BTwFFgoA="
+.p2align 6
 .option pop"#,
         vg_aes_cfb128_decrypt_core = sym super::aes::vg_aes_cfb128_decrypt_core::vg_aes_cfb128_decrypt_core,
         vg_aes_encrypt_blocks = sym super::aes::vg_aes_encrypt_blocks::vg_aes_encrypt_blocks,

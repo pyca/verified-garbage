@@ -725,7 +725,7 @@ abbrev ptsMWr (c : Cfg) : List (Nat × Nat) := slW c ptsMW ++ [(bitsAt c.n 0, 64
 /-- `R = U + R`, by `sumM`. -/
 theorem sumM_ok (hc : BaseCfgOk c) {s : State} {base : Addr} {g : Reg → BitVec 64} (hs : Scr s base size)
     (F : Fixed c base g s.mem) (hM : ModOkW c.MP' size c.C.p s.mem base)
-    (hnca : c.mulAdd = true → Mont.callOf c.MP' = none)
+    (hnca : c.mulAdd = true → Mont.callOf c.MP' = none) (hw : (c.mulWin && c.C.a != 0) = false)
     (hlt : ∀ i ∈ sumR, sv c base s i < c.C.p) :
     WP isa (Impl.Ecdsa.Verify.X86_64.Cfg.sumM c).inline s fun s' =>
       Scr s' base size ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ Unch base (slW c sumCW) s.mem s'.mem ∧
@@ -737,7 +737,8 @@ theorem sumM_ok (hc : BaseCfgOk c) {s : State} {base : Addr} {g : Reg → BitVec
           (tmv c.C c.n base s (c.sl RX)) (tmv c.C c.n base s (c.sl RY)) (tmv c.C c.n base s (c.sl RZ)) := by
   unfold Impl.Ecdsa.Verify.X86_64.Cfg.sumM
   cases hma : c.mulAdd
-  · refine WP.mono (sum_ok hc hs hM hlt) fun s' ⟨a, b, d, U, _, e⟩ =>
+  · rw [hw]
+    refine WP.mono (sum_ok hc hs hM hlt) fun s' ⟨a, b, d, U, _, e⟩ =>
       ⟨a, b, d, U.mono fun w hw => List.map_subset _ (by decide) hw, trivial, e⟩
   · refine WP.mono (sumC_ok hc hs F (hnca hma) fun i hi => hlt i (by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hi ⊢
@@ -763,7 +764,8 @@ theorem points_eqM {C : Impl.Weierstrass.Mul.Curve} (hm : c.mul = some C) :
 `D` while `K` holds `u`, then `v`. -/
 theorem pointsM_ok {C : Impl.Weierstrass.Mul.Curve} (hm : c.mul = some C) (h4 : c.n = 4 ∨ c.n = 6 ∨ c.n = 8 ∨ c.n = 5)
     (hnc : c.mulAdd = false → c.mulFn.noCalls = true)
-    (hnca : c.mulAdd = true → Mont.callOf c.MP' = none) (hc : BaseCfgOk c) (hC : Law c.C) {s₀ : State} {base : Addr}
+    (hnca : c.mulAdd = true → Mont.callOf c.MP' = none) (hw : (c.mulWin && c.C.a != 0) = false)
+    (hc : BaseCfgOk c) (hC : Law c.C) {s₀ : State} {base : Addr}
     {g : Reg → BitVec 64} {s : State} (hM : Mid c s₀ base g s)
     {P : Point c.C} (hP : onCurve c.C P = true)
     (hrep : Rep c.C (tmv c.C c.n base s (c.sl PX)) (tmv c.C c.n base s (c.sl PY))
@@ -900,7 +902,7 @@ theorem pointsM_ok {C : Impl.Weierstrass.Mul.Curve} (hm : c.mul = some C) (h4 : 
     rcases hi with rfl | rfl | rfl <;>
       exact sv_unch V₁₀ h7 hn (by decide) (apart_append (apart_slW (by decide)) (apM (by decide) (by decide)))
   -- The sum.
-  refine WP.seq (WP.mono (sumM_ok hc hs₁₀ F₁₀ M₁₀ hnca (fun i hi => ?_))
+  refine WP.seq (WP.mono (sumM_ok hc hs₁₀ F₁₀ M₁₀ hnca hw (fun i hi => ?_))
     fun s₁₁ ⟨hs₁₁, rd₁₁, wr₁₁, U₁₁', _, rx₁₁, rz₁₁, t₁₁⟩ => ?_)
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at hi
     rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -963,7 +965,8 @@ theorem pointsM_ok {C : Impl.Weierstrass.Mul.Curve} (hm : c.mul = some C) (h4 : 
 it (of four words, that function with no calls), else inline. -/
 theorem points_ok (hc : BaseCfgOk c) (hC : Law c.C) (hT : CombTbls c)
     (hm : c.mul.isSome = true → (c.n = 4 ∨ c.n = 6 ∨ c.n = 8 ∨ c.n = 5) ∧
-      (c.mulAdd = false → c.mulFn.noCalls = true) ∧ (c.mulAdd = true → Mont.callOf c.MP' = none)) {s₀ : State} {base : Addr}
+      (c.mulAdd = false → c.mulFn.noCalls = true) ∧ (c.mulAdd = true → Mont.callOf c.MP' = none) ∧
+      (c.mulWin && c.C.a != 0) = false) {s₀ : State} {base : Addr}
     {g : Reg → BitVec 64} {s : State} (hM : Mid c s₀ base g s) (htb : TblsHeld c s₀ s₀.wr)
     (hsc : (⟨base, size⟩ : Region) ∈ s₀.wr)
     (hrdT : ∀ r ∈ Abi.constRegions (fun n => s₀.syms n) c.combConsts, r ∈ s₀.rd)
@@ -975,8 +978,8 @@ theorem points_ok (hc : BaseCfgOk c) (hC : Law c.C) (hT : CombTbls c)
   cases hmc : c.mul with
   | none => exact pointsL_ok hmc hc hC hT hM htb hsc hrdT hP hrep h
   | some C =>
-    obtain ⟨h4, hnc, hnca⟩ := hm (by rw [hmc]; rfl)
-    exact pointsM_ok hmc h4 hnc hnca hc hC hM hP hrep h
+    obtain ⟨h4, hnc, hnca, hw⟩ := hm (by rw [hmc]; rfl)
+    exact pointsM_ok hmc h4 hnc hnca hw hc hC hM hP hrep h
 
 end VG.Proof.Ecdsa.Verify.X86_64
 

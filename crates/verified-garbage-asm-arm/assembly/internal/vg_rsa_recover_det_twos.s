@@ -1626,3 +1626,4 @@ vg_rsa_recover_det_twos:
 	bne 260b
 	mov lr, r5
 	bx lr
+	.p2align 6

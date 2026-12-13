@@ -1,15 +1,34 @@
 module
 
-public import VerifiedGarbage.Proof.Dsa.X86.KeyRandom.Invoke
+public import VerifiedGarbage.Proof.Dsa.Contract
 public import VerifiedGarbage.Proof.Dsa.X86.KeyRandom.CTDefs
 public import VerifiedGarbage.Proof.Dsa.X86.KeyRandom.Call
+public import VerifiedGarbage.Proof.Dsa.X86.KeyRandom.CheckCall
+public import VerifiedGarbage.Proof.Dsa.X86.KeyRandom.Context
+public import VerifiedGarbage.Proof.Dsa.X86.KeyRandom.Invoke
+import Batteries.Logic
 import VerifiedGarbage.Proof.Dsa.X86.KeyRandom.CallResult
 import VerifiedGarbage.Proof.Framework.Offset
-import Batteries.Logic
-public import VerifiedGarbage.Proof.Dsa.X86.KeyRandom.CheckInvoke
-public import VerifiedGarbage.Proof.Dsa.X86.KeyRandom.CheckCall
 import VerifiedGarbage.Proof.Mont.X86.Instr
-public import VerifiedGarbage.Proof.Dsa.Contract
+
+
+/-! Domain checking establishes the scratch invariant consumed after sampling. -/
+
+@[expose] public section
+namespace VG.Proof.Dsa.X86.KeyRandom
+open VG VG.X86
+
+structure CheckInvoke (I : State → Mem → Prop) where
+  code : Prog isa
+  correct : ∀ {s₀ t : State}, KeyABI s₀ → Ready s₀ t → CheckCall.CallSlots s₀ t →
+    WP isa code t fun u => Ready s₀ u ∧ Frame (CheckCall.callWrites s₀) t.mem u.mem ∧
+      (∀ r∈calleeSaved, u.gpr r=t.gpr r) ∧
+      u.gpr .eax=(if CheckCall.callResult s₀ t then 1 else 0) ∧
+      (CheckCall.callResult s₀ t=true → I s₀ u.mem)
+
+end VG.Proof.Dsa.X86.KeyRandom
+
+end
 
 /-! ### `Dsa.X86.KeyRandom.CallCT`, which only this module used -/
 

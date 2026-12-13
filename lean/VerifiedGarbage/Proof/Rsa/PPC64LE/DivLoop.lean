@@ -8,7 +8,6 @@ import VerifiedGarbage.Proof.Framework.Omega
 public import VerifiedGarbage.Impl.Rsa.PPC64LE.Div
 import VerifiedGarbage.Proof.Rsa.PPC64LE.KeyBits
 import VerifiedGarbage.Proof.Bignum.PPC64LE.MontRound
-import VerifiedGarbage.Proof.Rsa.PPC64LE.Shifts
 import VerifiedGarbage.Proof.Rsa.PPC64LE.EvenW
 import VerifiedGarbage.Proof.Rsa.PPC64LE.WordLoops
 import VerifiedGarbage.Proof.Bignum.PPC64LE.MontFios

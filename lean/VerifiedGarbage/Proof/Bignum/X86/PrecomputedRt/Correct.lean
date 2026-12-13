@@ -7,7 +7,6 @@ public import VerifiedGarbage.Proof.Bignum.X86.PublicRt.Correct
 public import VerifiedGarbage.Proof.Bignum.X86.PublicRt.Double
 public import VerifiedGarbage.Proof.Bignum.X86.PublicRt.Exponentiate
 public import VerifiedGarbage.Proof.Bignum.X86.PublicRt.MulEnv
-public import VerifiedGarbage.Proof.Bignum.X86.PublicRt.Sized
 public import VerifiedGarbage.Proof.Bignum.X86.PublicRt.Top
 public import VerifiedGarbage.Proof.Framework.Mem
 public import VerifiedGarbage.Proof.Framework.Semantics

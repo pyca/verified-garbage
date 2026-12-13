@@ -62,7 +62,8 @@ def p192Order : Weierstrass.RISCV64.Field :=
 /-- P-192 as the code has it. -/
 def p192 : Cfg := { n := 4, C := Spec.P192.curve, FP := p192Field }
 
-/-- `vg_p192_mul`, by windows. -/
-def mulP192 : Prog isa := Window.Cfg.mulFn p192
+/-- `vg_p192_mul`, by windows, the table's additions unrolled: in a loop,
+verification measured up to 3.7% slower. -/
+def mulP192 : Prog isa := Window.Cfg.mulFnU p192
 
 end VG.Impl.Ecdsa.RISCV64

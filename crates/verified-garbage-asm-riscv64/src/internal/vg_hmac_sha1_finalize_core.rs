@@ -20,6 +20,7 @@ call {vg_sha1_update_core}
 .base64 "XoWTBUAFaoY="
 call {vg_sha1_finalize_core}
 .base64 "gzCMAYM7DAKDPAwDAz2MA4M9DAQDPIwCYWGCgA=="
+.p2align 6
 .option pop"#,
         vg_sha1_finalize_core = sym crate::sha1::vg_sha1_finalize_core::vg_sha1_finalize_core,
         vg_sha1_update_core = sym crate::sha1::vg_sha1_update_core::vg_sha1_update_core,

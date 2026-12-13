@@ -38,6 +38,7 @@ bnez t2, 23b
 bnez s5, 21b
 20:
 .base64 "g7AEAAO5BAGDuYQBA7oEAoO6hAIDuwQDg7uEA4RkXWFtYYKA"
+.p2align 6
 .option pop"#,
         vg_hmac_sha256_init_core = sym crate::hmac_sha256::vg_hmac_sha256_init_core::vg_hmac_sha256_init_core,
         vg_sha256_update_core = sym crate::sha256::vg_sha256_update_core::vg_sha256_update_core,

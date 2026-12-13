@@ -319,7 +319,7 @@ call {vg_ecdsa_p384_verify_tail}
         vg_p384_table_entry_avx2 = sym super::ecdh_p384::vg_p384_table_entry_avx2::vg_p384_table_entry_avx2,
         vg_p384_double_avx2 = sym super::ecdh_p384::vg_p384_double_avx2::vg_p384_double_avx2,
         vg_p384_add_or_set_avx2 = sym super::ecdsa_p384::vg_p384_add_or_set_avx2::vg_p384_add_or_set_avx2,
-        vg_p384_mul4_avx2 = sym super::ec_p384::vg_p384_mul4_avx2::vg_p384_mul4_avx2,
+        vg_p384_mul4_avx2 = sym super::ecdh_p384::vg_p384_mul4_avx2::vg_p384_mul4_avx2,
         vg_p384_result_avx2 = sym super::ecdh_p384::vg_p384_result_avx2::vg_p384_result_avx2,
         vg_p384_joint = sym super::ecdsa_p384::vg_p384_joint::vg_p384_joint,
         vg_ecdsa_p384_verify_tail = sym super::ecdsa_p384::vg_ecdsa_p384_verify_tail::vg_ecdsa_p384_verify_tail,

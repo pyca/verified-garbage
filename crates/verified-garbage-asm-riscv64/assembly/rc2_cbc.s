@@ -219,6 +219,7 @@ vg_rc2_cbc_encrypt_chained:
 	addi t6, zero, 0
 	addi a0, zero, 0
 	ret
+	.p2align 6
 	.option pop
 
 vg_rc2_cbc_decrypt_chained:
@@ -436,4 +437,5 @@ vg_rc2_cbc_decrypt_chained:
 	addi t6, zero, 0
 	addi a0, zero, 0
 	ret
+	.p2align 6
 	.option pop

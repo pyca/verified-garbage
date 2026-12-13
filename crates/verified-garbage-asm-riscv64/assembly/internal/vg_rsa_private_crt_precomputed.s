@@ -4275,4 +4275,5 @@ vg_rsa_private_crt_precomputed:
 	ld ra, 200(s6)
 	ld s6, 208(s6)
 	ret
+	.p2align 6
 	.option pop

@@ -122,6 +122,78 @@ def step0F (b3 : Nat) (cold : Option String) (fn dfn : String) : Prog isa :=
 def window0F (b3 : Nat) (cold : Option String) (fn dfn : String) : Prog isa :=
   .seq (build0F K b3 cold fn) (.seq (.block (init K)) (.loop (step0F K b3 cold fn dfn) .ne))
 
+/-! ## Windows for `a = -3`
+
+`window3` is `window0` for a curve whose `a` is `-3` (P-192's): the additions
+are the complete ones for `a = -3` (`rcb3`, Algorithm 4), with `b R mod p` in
+`neg`, and each doubling is the same addition of `R` and itself (`R` copied
+to `E`, which the doublings do not otherwise use), so that one function
+computes both. -/
+
+/-- `D = R + E` by Algorithm 4, `b R mod p` in `neg`, its products calls of
+`cold`, if any. -/
+def add3 (cold : Option String) : Prog isa :=
+  coldFB cold K.M (rcb3 { K.S with b3 := K.neg } K.R K.E K.D)
+
+/-- An entry of the table, as `buildStep0`, by `add3`. -/
+def buildStep3 (b : Nat) (cold : Option String) : Prog isa :=
+  .seq (.block [.alu .sub .rbx (.imm 1)]) <|
+  .seq (.block (setConst K.M.n K.neg b ++ copyPt K.M.n K.R K.P)) <|
+  .seq (add3 K cold) <|
+  .seq (.block (copyPt K.M.n K.E K.D)) <| .seq (storeEntry K) (.block [.alu .test .rbx (.reg .rbx)])
+
+/-- The table, as `build0`, by `buildStep3`. -/
+def build3 (b : Nat) (cold : Option String) : Prog isa :=
+  .seq (.block (copyPt K.M.n (K.tblPt 1) K.P ++ copyPt K.M.n K.E K.P ++ [.mov32 .rbx (.imm 7)]))
+    (.loop (buildStep3 K b cold) .ne)
+
+/-- `D = 2 R` by `add`: `R` copied to `E`, then `D = R + E`. -/
+def dbl3 (add : Prog isa) : Prog isa := .seq (.block (copyPt K.M.n K.E K.R)) add
+
+/-- Iteration `j = rbx - 1`, as `step0`: `R = 16 R + [d_j]P`, the doublings
+and the addition by `add3`, with `b R mod p` (`b`) in `neg`. -/
+def step3 (b : Nat) (cold : Option String) : Prog isa :=
+  .seq (.block [.alu .sub .rbx (.imm 1)]) <|
+  .seq (quad0 K b (dbl3 K (add3 K cold))) <|
+  .seq (.block ((tc K).digit ++ select K)) <|
+  .seq (.block (tc K).negY) <|
+  .seq (.block (setConst K.M.n K.neg b)) <|
+  .seq (.seq (add3 K cold) (.block (copyPt K.M.n K.R K.D))) <|
+  .block [.alu .test .rbx (.reg .rbx)]
+
+/-- `[k]P` into `R`, for the table of the bits of `k + offset J` at `K.bits`. -/
+def window3 (b : Nat) (cold : Option String) : Prog isa :=
+  .seq (build3 K b cold) (.seq (.block (init K)) (.loop (step3 K b cold) .ne))
+
+/-- `add3`, a call of `fn`. -/
+def add3F (cold : Option String) (fn : String) : Prog isa := .call fn (add3 K cold)
+
+/-- `buildStep3` with `add3F`. -/
+def buildStep3F (b : Nat) (cold : Option String) (fn : String) : Prog isa :=
+  .seq (.block [.alu .sub .rbx (.imm 1)]) <|
+  .seq (.block (setConst K.M.n K.neg b ++ copyPt K.M.n K.R K.P)) <|
+  .seq (add3F K cold fn) <|
+  .seq (.block (copyPt K.M.n K.E K.D)) <| .seq (storeEntry K) (.block [.alu .test .rbx (.reg .rbx)])
+
+/-- `build3` with `add3F`. -/
+def build3F (b : Nat) (cold : Option String) (fn : String) : Prog isa :=
+  .seq (.block (copyPt K.M.n (K.tblPt 1) K.P ++ copyPt K.M.n K.E K.P ++ [.mov32 .rbx (.imm 7)]))
+    (.loop (buildStep3F K b cold fn) .ne)
+
+/-- `step3` with `add3F`, for the doublings too. -/
+def step3F (b : Nat) (cold : Option String) (fn : String) : Prog isa :=
+  .seq (.block [.alu .sub .rbx (.imm 1)]) <|
+  .seq (quad0 K b (dbl3 K (add3F K cold fn))) <|
+  .seq (.block ((tc K).digit ++ select K)) <|
+  .seq (.block (tc K).negY) <|
+  .seq (.block (setConst K.M.n K.neg b)) <|
+  .seq (.seq (add3F K cold fn) (.block (copyPt K.M.n K.R K.D))) <|
+  .block [.alu .test .rbx (.reg .rbx)]
+
+/-- `window3` with its additions and doublings calls of `fn` (`add3F`). -/
+def window3F (b : Nat) (cold : Option String) (fn : String) : Prog isa :=
+  .seq (build3F K b cold fn) (.seq (.block (init K)) (.loop (step3F K b cold fn) .ne))
+
 end WinCfg
 
 end VG.Impl.Weierstrass.X86_64

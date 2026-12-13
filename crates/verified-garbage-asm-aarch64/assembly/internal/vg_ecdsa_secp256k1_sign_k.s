@@ -241,21 +241,14 @@ vg_ecdsa_secp256k1_sign_k:
 	str x1, [x0, #568]
 	movz x1, #20517, lsl #0
 	movk x1, #21, lsl #32
-	str x1, [x0, #288]
+	str x1, [x0, #448]
 	movz x1, #0, lsl #48
-	str x1, [x0, #296]
-	str x1, [x0, #304]
-	str x1, [x0, #312]
+	str x1, [x0, #456]
+	str x1, [x0, #464]
+	str x1, [x0, #472]
 	mov v29.d[0], x30
 	bl {vg_secp256k1_mul}
 	umov x30, v29.d[0]
-	movz x1, #6839, lsl #0
-	movk x1, #7, lsl #32
-	str x1, [x0, #288]
-	movz x1, #0, lsl #48
-	str x1, [x0, #296]
-	str x1, [x0, #304]
-	str x1, [x0, #312]
 	ldr x1, [x0, #64]
 	str x1, [x0, #2568]
 	ldr x1, [x0, #72]

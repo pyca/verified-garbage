@@ -9,7 +9,6 @@ public import VerifiedGarbage.Proof.Dsa.X86_64.RandomState
 import VerifiedGarbage.Proof.Dsa.RandomEncoding
 public import VerifiedGarbage.Proof.Dsa.X86_64.RandomClear
 public import VerifiedGarbage.Proof.Bignum.X86_64.PubSetup
-public import VerifiedGarbage.Proof.Dsa.X86_64.RandomMask
 public import VerifiedGarbage.Proof.Dsa.DomainShape
 public import VerifiedGarbage.Spec.Dsa.Random
 public import Aesop.BuiltinRules

@@ -108,6 +108,7 @@ vg_aes_ocb_init:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
+	.p2align 6
 	.option pop
 
 vg_aes_ocb_seal:
@@ -1312,6 +1313,7 @@ vg_aes_ocb_seal:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
+	.p2align 6
 	.option pop
 
 vg_aes_ocb_open:
@@ -2556,4 +2558,5 @@ vg_aes_ocb_open:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
+	.p2align 6
 	.option pop

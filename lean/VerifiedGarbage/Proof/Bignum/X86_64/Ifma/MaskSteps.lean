@@ -459,14 +459,14 @@ theorem spreadCarryMask_run (gt : Bool) (r : VReg) (j : Nat) (hj : j < 8) (s : S
   · cases gt <;> simp [spreadCarryMask, runBlock_cons, runStep_some, runBlock_nil, exec, execAlu,
       execAlu32, readSrc, readSrc32, addCarryRowBits,
       State.setReg32,
-      execImul3, State.setReg, arithFlags, State.setFlags, BitVec.ofInt_mul, -BitVec.toInt_setWidth] <;>
+      execImul3, State.setReg, State.setK, arithFlags, State.setFlags, BitVec.ofInt_mul, -BitVec.toInt_setWidth] <;>
       (try constructor) <;> (try intro q hq hd) <;> (try simp [hq, hd]) <;>
       (try intro v; cases v <;> rfl)
   · have h0 : j ≠ 0 := by omega
     cases gt <;> simp [spreadCarryMask, h0, h1, h2, runBlock_cons, runStep_some, runBlock_nil, exec,
       execAlu, execAlu32, execShift32, readSrc, readSrc32, addCarryRowBits,
       State.setReg32,
-      execImul3, State.setReg, arithFlags, State.setFlags, BitVec.ofInt_mul, -BitVec.toInt_setWidth] <;>
+      execImul3, State.setReg, State.setK, arithFlags, State.setFlags, BitVec.ofInt_mul, -BitVec.toInt_setWidth] <;>
       (try constructor) <;> (try intro q hq hd) <;> (try simp [hq, hd]) <;>
       (try intro v; cases v <;> rfl)
 
@@ -478,6 +478,20 @@ def compactCarryBits (s : State) : BitVec 64 :=
 def normalizedCarryRow (s : State) (r : VReg) : BitVec 256 :=
   lanes256 XBinOp.pand.eval (maskAddQ (compactCarryBits s) (s.vy r) (s.vy r) (s.vy (vreg 25)))
     (s.vy (vreg 24))
+
+section
+variable (s : State) (k : KReg) (x : BitVec 64)
+private theorem setK_gpr' : (s.setK k x).gpr = s.gpr := rfl
+private theorem setK_mem' : (s.setK k x).mem = s.mem := rfl
+private theorem setK_rd' : (s.setK k x).rd = s.rd := rfl
+private theorem setK_wr' : (s.setK k x).wr = s.wr := rfl
+private theorem setK_mxcsr' : (s.setK k x).mxcsr = s.mxcsr := rfl
+private theorem setK_ea' (m : MemOp) : (s.setK k x).ea m = s.ea m := rfl
+private theorem setK_vy' (r : VReg) : (s.setK k x).vy r = s.vy r := by cases r <;> rfl
+private theorem setK_xmm' : (s.setK k x).xmm = s.xmm := rfl
+private theorem setK_ymmHi' : (s.setK k x).ymmHi = s.ymmHi := rfl
+private theorem setK_ymmH' : (s.setK k x).ymmH = s.ymmH := rfl
+end
 
 private theorem vy_setVy_same (s : State) (r : VReg) (x : BitVec 256) :
     (s.setVy r x).vy r = x := by
@@ -514,15 +528,15 @@ theorem store3072Row_run (s : State) (r : VReg) (o : Nat) (hm : vreg 24 ≠ r)
   rw [he] at hw
   change InRegions s.wr (s.gpr .r11 + BitVec.ofNat 64 o) 32 at hw
   simp [store3072Row, runBlock_cons, runStep_some, exec, execAlu,
-    execShift, hh, readSrc, execImul3, BitVec.ofInt_mul, arithFlags, State.setFlags, State.setReg,
-    EOp.exec, EBinOp.sse, State.store256, State.ea, at_, normalizedCarryRow, compactCarryBits,
+    execShift, hh, readSrc, execImul3, BitVec.ofInt_mul, arithFlags, State.setFlags, State.setReg, setK_gpr', setK_mem', setK_rd', setK_wr',
+    setK_vy', setK_mxcsr', EOp.exec, EBinOp.sse, State.store256, State.ea, at_, normalizedCarryRow, compactCarryBits,
     vy_setVy_same, vy_setVy_other, setVy_frames, hm, -BitVec.toInt_and]
   rw [ite_eq_left hw]
   simp only [runStep_some, runBlock_nil, Option.some.injEq, exists_eq_left']
   refine ⟨?_, ?_, ?_, trivial, trivial, trivial⟩
   · cases r <;> rfl
   · intro v h
-    cases r <;> cases v <;> simp_all only [State.setVy, State.vy, State.setV, State.ymm,
+    cases r <;> cases v <;> simp_all only [setK_xmm', setK_ymmHi', setK_ymmH', State.setVy, State.vy, State.setV, State.ymm,
       reduceCtorEq, VReg.lo.injEq, VReg.hi.injEq, ite_false]
   · intro q h
     simp [h]

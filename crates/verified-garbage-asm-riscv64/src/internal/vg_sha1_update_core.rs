@@ -76,6 +76,7 @@ call {vg_sha1_compress}
 bnez s4, 21b
 20:
 .base64 "gzAJBYM0iQWDOYkGAzoJB4M6iQcDOwkIAzkJBklhgoA="
+.p2align 6
 .option pop"#,
         vg_sha1_compress = sym crate::sha1::vg_sha1_compress::vg_sha1_compress,
     )

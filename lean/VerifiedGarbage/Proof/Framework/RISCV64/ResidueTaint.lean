@@ -148,6 +148,7 @@ def stepB (τ : T) : Instr → Option T
         else if pubR τ t then some τ else some { τ with sec := bset τ.sec τ.sp (τ.W - τ.sp) }
       | none => if pubR τ t then some τ else some { τ with sec := bset τ.sec τ.sp (τ.W - τ.sp) }
   | .lla d _ => some (setR τ d false none none)
+  | .align _ => some τ
   | .push .. | .pop .. | .alloc .. | .free .. | .jalr .. => none
 
 /-- The base register of a load or a store. -/
@@ -526,6 +527,7 @@ def stepFn : Instr → Fn
   | .load wd t n off => ldK wd.bytes t n off
   | .store wd t n off => stK wd.bytes t n off
   | .lla d _ => wr d fun _ => false
+  | .align _ => fun W pub lo sp nf wp bp sec => some ⟨true, W, pub, lo, sp, nf, wp, bp, sec⟩
   | .push .. | .pop .. | .alloc .. | .free .. | .jalr .. => fun _ _ _ _ _ _ _ _ => none
 
 /-- `stepFn`, with its cases closed (`inline_match%`). -/
@@ -703,7 +705,7 @@ theorem stepFn_eq (i : Instr) (W : Nat) (pub : RegSet Reg) (lo sp nf : Nat) (wp 
           cases p <;> rfl
         · simp only [h, decide_false, Bool.cond_false, ↓reduceIte]
           cases p <;> rfl
-  | push | pop | alloc | free | jalr => rfl
+  | push | pop | alloc | free | jalr | align => rfl
   | add d n m | sub d n m | addw d n m | subw d n m | sltu d n m | mul d n m | mulhu d n m | logic _ d n m
   | shiftReg _ _ d n m => exact wr_eq d (fun pub => pub.mem n && pub.mem m) W pub lo sp nf wp bp sec
   | addiw d n | logicImm _ d n => exact wr_eq d (·.mem n) W pub lo sp nf wp bp sec

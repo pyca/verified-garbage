@@ -1757,4 +1757,5 @@ vg_ffdh_generate_key_cached:
 	ld s11, 208(s6)
 	ld s6, 216(s6)
 	ret
+	.p2align 6
 	.option pop

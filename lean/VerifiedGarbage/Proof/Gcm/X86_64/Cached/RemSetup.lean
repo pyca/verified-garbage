@@ -188,14 +188,14 @@ theorem xorK1_ok (src : Reg) (b : XReg) (d : Nat) (s : State) {c : Nat} (hc : c 
   let a := s.gpr .rdx + BitVec.ofNat 64 d
   let as := s.gpr src + BitVec.ofNat 64 d
   obtain ⟨v, ev, lv⟩ := State.loadMasked512_prefix (s := s) (a := as) hc hk hbk hinS
-  let s₁ := setZv s .xmm13 v
+  let s₁ := (setZv s .xmm13 v).setK .k1 (kmovw (s.gpr .r10))
   let s₂ := (ZOp.zbin .vpxord b b .xmm13).exec s₁
   let m₃ := s.mem.writeW a ((s₂.zmm b).setWidth (128 * c))
   rw [WP.block_cons_iff]
   refine ⟨s₁, by simp only [isa, exec]; rw [ea_at', ev]; rfl, ?_⟩
   rw [WP.block_cons_iff]; refine ⟨s₂, rfl, ?_⟩
   rw [WP.block_cons_iff]
-  refine ⟨{ s₂ with mem := m₃ }, by
+  refine ⟨{ s₂ with mem := m₃ }.setK .k1 (kmovw (s₂.gpr .r10)), by
     simp only [isa, exec]
     rw [ea_at', show s₂.gpr .rdx + BitVec.ofNat 64 d = a from rfl, show s₂.gpr .r10 = s.gpr .r10 from rfl,
       State.storeMasked512_prefix (s := s₂) hc hk (show InRegions s₂.wr a (16 * c) from hinD)]
@@ -203,7 +203,7 @@ theorem xorK1_ok (src : Reg) (b : XReg) (d : Nat) (s : State) {c : Nat} (hc : c 
   have z₂ : ∀ l < c, s₂.zlane b l = s.zlane b l ^^^ s.mem.readW (as + BitVec.ofNat 64 (16 * l)) 128 :=
     fun l hl => by
       simp only [s₂, zlane_zbin _ _ _ _ _ _ (show l < 4 by omega_using [hc, hl]), ite_true, ZBinOp.sse]
-      rw [zlane_setZv _ _ _ (by omega_using [hc, hl]), lv l (by omega_using [hc, hl]), ite_eq_left hl, State.zlane_setZ_ne _ hb _ _ _ _ (by omega_using [hc, hl])]
+      rw [State.setK_zlane, State.setK_zlane, zlane_setZv _ _ _ (by omega_using [hc, hl]), lv l (by omega_using [hc, hl]), ite_eq_left hl, State.zlane_setZ_ne _ hb _ _ _ _ (by omega_using [hc, hl])]
       simp only [VG.Proof.Aes.X86_64.AesNi.eval_pxor]
   have bD : ∀ l < c, blockAt m₃ (a + BitVec.ofNat 64 (16 * l)) =
       XBinOp.eval .pshufb (s₂.zlane b l) revMask := fun l hl => by
@@ -558,9 +558,10 @@ theorem ld512K_ok (x : XReg) (b : Reg) (d : Nat) (t : State) {c : Nat} (hc : c �
       ZFrame [x] t t' := by
   obtain ⟨v, ev, lv⟩ := State.loadMasked512_prefix (s := t) (a := t.gpr b + BitVec.ofNat 64 d) hc hk hbk hin
   rw [WP.block_cons_iff]
-  refine ⟨setZv t x v, by simp only [isa, exec]; rw [ea_at', ev]; rfl, WP.block_nil ⟨fun l hl => ?_,
+  refine ⟨(setZv t x v).setK .k1 (kmovw (t.gpr .r10)), by simp only [isa, exec]; rw [ea_at', ev]; rfl,
+    WP.block_nil ⟨fun l hl => ?_,
       ⟨rfl, rfl, rfl, rfl, fun r hr l hl => State.zlane_setZ_ne _ (fun h => hr (List.mem_singleton.mpr h)) _ _ _ _ hl⟩⟩⟩
-  rw [zlane_setZv _ _ _ hl, lv l hl]
+  rw [State.setK_zlane, zlane_setZv _ _ _ hl, lv l hl]
 
 /-- A register's products, as the lanes' of the next four blocks. -/
 theorem hashStep_eq {X : Nat → Block} {T : Nat → BitVec 128} {y : Block} {l j : Nat} (hl : l < 4) (p : Prod)

@@ -104,4 +104,5 @@ vg_mldsa_hint_bit_unpack:
 	addi a0, zero, 1
 	sub a0, a0, t0
 	ret
+	.p2align 6
 	.option pop

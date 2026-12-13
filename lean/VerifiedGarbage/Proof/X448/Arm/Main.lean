@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.X448.Contract
+public import VerifiedGarbage.Impl.Ed448.Arm.ScalarBase
 import VerifiedGarbage.Proof.X448.Arm.Bits
 import VerifiedGarbage.Proof.X448.Arm.Finish
 import VerifiedGarbage.Proof.X448.Arm.Inv
@@ -51,13 +52,18 @@ def x448BaseArm : Contract Arm.isa where
     let out : Region := ⟨State.addr (s.gpr .r0), 56⟩
     let scalar : Region := ⟨State.addr (s.gpr .r1), 56⟩
     let scratch : Region := ⟨State.addr (s.gpr .r2), 8192⟩
-    s.rd = [scalar] ∧ s.wr = [out, scratch] ∧ out.Disjoint scratch ∧ scalar.Disjoint scratch ∧
+    let tb : Region := ⟨State.addr (s.syms VG.Impl.Ed448.Arm.combSym), 1792⟩
+    s.rd = [scalar, tb] ∧ s.wr = [out, scratch] ∧ out.Disjoint scratch ∧ scalar.Disjoint scratch ∧
       (s.gpr .r2).toNat + 8192 ≤ 2 ^ 32 ∧
-      (s.gpr .r0).toNat + 56 ≤ 2 ^ 32 ∧ (s.gpr .r1).toNat + 56 ≤ 2 ^ 32
+      (s.gpr .r0).toNat + 56 ≤ 2 ^ 32 ∧ (s.gpr .r1).toNat + 56 ≤ 2 ^ 32 ∧
+      (s.syms VG.Impl.Ed448.Arm.combSym).toNat + 1792 ≤ 2 ^ 32 ∧
+      (∀ j < 224, s.mem.readW (State.addr (s.syms VG.Impl.Ed448.Arm.combSym) + BitVec.ofNat 64 (8 * j)) 64 =
+        VG.Impl.Ed448.Arm.combWord j) ∧
+      tb.Disjoint scratch
   post s s' := Spec.X448.bytesAt s'.mem (State.addr (s.gpr .r0)) 56 =
     Spec.X448.x448 (Spec.X448.bytesAt s.mem (State.addr (s.gpr .r1)) 56) Spec.X448.basePoint
   pub s₁ s₂ := s₁.gpr .r0 = s₂.gpr .r0 ∧ s₁.gpr .r1 = s₂.gpr .r1 ∧
-    s₁.gpr .r2 = s₂.gpr .r2 ∧ s₁.sp = s₂.sp
+    s₁.gpr .r2 = s₂.gpr .r2 ∧ s₁.sp = s₂.sp ∧ s₁.syms VG.Impl.Ed448.Arm.combSym = s₂.syms VG.Impl.Ed448.Arm.combSym
 
 end VG.Proof.X448
 
@@ -224,16 +230,20 @@ theorem correct {s₀ : State} (hp : Pre s₀) :
 
 /-- `vg_x448_base`'s precondition, by name. -/
 structure BasePre (s₀ : State) : Prop where
-  rd : s₀.rd = [scalarR s₀]
+  rd : s₀.rd = [scalarR s₀, ⟨State.addr (s₀.syms VG.Impl.Ed448.Arm.combSym), 1792⟩]
   wr : s₀.wr = [outR s₀, ⟨State.addr (s₀.gpr .r2), 8192⟩]
   out_sc : (outR s₀).Disjoint ⟨State.addr (s₀.gpr .r2), 8192⟩
   scalar_sc : (scalarR s₀).Disjoint ⟨State.addr (s₀.gpr .r2), 8192⟩
   sc_fit : (s₀.gpr .r2).toNat + 8192 ≤ 2 ^ 32
   out_fit : (s₀.gpr .r0).toNat + 56 ≤ 2 ^ 32
   scalar_fit : (s₀.gpr .r1).toNat + 56 ≤ 2 ^ 32
+  tfit : (s₀.syms VG.Impl.Ed448.Arm.combSym).toNat + 1792 ≤ 2 ^ 32
+  words : ∀ j < 224, s₀.mem.readW (State.addr (s₀.syms VG.Impl.Ed448.Arm.combSym) + BitVec.ofNat 64 (8 * j)) 64 =
+    VG.Impl.Ed448.Arm.combWord j
+  tbl_ws : (⟨State.addr (s₀.syms VG.Impl.Ed448.Arm.combSym), 1792⟩ : Region).Disjoint ⟨State.addr (s₀.gpr .r2), 8192⟩
 
 theorem BasePre.of (s₀ : State) (h : Proof.X448.x448BaseArm.pre s₀) : BasePre s₀ := by
-  obtain ⟨h1, h2, h3, h4, h5, h6, h7⟩ := h
-  exact ⟨h1, h2, h3, h4, h5, h6, h7⟩
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10⟩ := h
+  exact ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10⟩
 
 end VG.Proof.X448.Arm

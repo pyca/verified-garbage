@@ -27,4 +27,5 @@ vg_keccak_pad:
 	ld ra, 0(t0)
 	addi sp, sp, 16
 	ret
+	.p2align 6
 	.option pop

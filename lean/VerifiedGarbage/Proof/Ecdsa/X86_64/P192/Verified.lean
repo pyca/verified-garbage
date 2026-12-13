@@ -5,6 +5,9 @@ import VerifiedGarbage.Proof.P192.Point
 import VerifiedGarbage.Proof.P192.OrderPrime
 public import VerifiedGarbage.Proof.Framework.X86_64.TaintErase
 public import VerifiedGarbage.Proof.Ecdsa.X86_64.MulFn
+public import VerifiedGarbage.Proof.Ecdsa.X86_64.MulWin
+public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
+import VerifiedGarbage.Proof.Framework.KernelRfl
 import VerifiedGarbage.Proof.Weierstrass.X86_64.CallVerified
 import VerifiedGarbage.Proof.P192.Prime
 import VerifiedGarbage.Proof.Framework.X86_64.CallInlineSig
@@ -18,6 +21,8 @@ meta import VerifiedGarbage.Proof.P192.Point
 meta import VerifiedGarbage.Proof.P192.OrderPrime
 meta import VerifiedGarbage.Proof.Framework.X86_64.TaintErase
 meta import VerifiedGarbage.Proof.Ecdsa.X86_64.MulFn
+meta import VerifiedGarbage.Proof.Ecdsa.X86_64.MulWin
+meta import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
 meta import VerifiedGarbage.Proof.Weierstrass.X86_64.CallVerified
 meta import VerifiedGarbage.Proof.P192.Prime
 meta import VerifiedGarbage.Proof.Framework.X86_64.CallInlineSig
@@ -154,20 +159,32 @@ theorem pre_of {s : State} (h : signX86_64.pre s) : Pre p192 s := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, -, -, h12, h13⟩ := h
   exact ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h12, h13, by simp [TblsHeld, Cfg.combConsts, p192, Abi.constsHeld, Abi.constRegions]⟩
 
-/-- `[k]G` runs `vg_p192_mul`'s code, its additions calls of `vg_p192_add_complete`. -/
-theorem p192_mulBase : MulBaseOk p192 :=
-  ⟨fun h => absurd h (by decide), fun _ => ⟨.inl rfl, fun h => absurd h (by decide), fun _ => rfl⟩, fun h => absurd h (by decide)⟩
+/-- P-192's `a` is `-3`. -/
+theorem p192_am3 : AM3 p192.C := Fin.ext (by decide +kernel)
+
+/-- `[k]G` and ECDH's `[k]P` are a call of `vg_p192_mul`, by windows for
+`a = -3` (`mulFnW_ok`): four words, `a = -3`, and the scalars' 256 bits. -/
+theorem p192_gMul (hL : Law Spec.P192.curve) (hI : InvSounds) :
+    GMul p192 p192.callsMul (gMulW p192) (gMulWW p192) :=
+  gMulW_gMul (p192_ok hI) rfl hL (.inr ⟨by decide, p192_am3⟩) (by decide)
+
+/-- `InlineOkN`, calls nested three deep (`vg_p192_mul` calls `vg_p192_add3`, which calls
+`vg_p256_mul_p`), checked once for every theorem that needs it. -/
+theorem sign_inlineOk : signP192.InlineOkN 3 = true := by lit_decide
+
+/-- The signature inlined at every depth is the code the proofs run. -/
+theorem sign_inlineAll : signP192.inlineAll = signP p192 (gMulW p192) := by kernel_rfl
 
 theorem sign_x86 (hL : Law Spec.P192.curve)
     (hI : InvSounds) (s : State)
     (hs : signX86_64.pre s) :
-    ∃ t s', Exec isa signP192.inline s t s' ∧ abiPreserved s s' ∧ signX86_64.post s s' := by
-  obtain ⟨t, s', he, hsv, hpost⟩ := sign_ok (p192_ok hI) hL p192_tbls (pre_of hs) p192_mulBase
-  have hok : signP192.InlineOk = true := by lit_decide
-  have hsp := Code.clobbers_rsp_of_inlineOk hok
-  have hmx : signP192.inline.allInstrs (fun i => !loadsMxcsr i) = true := by
-    rw [Code.allInstrs_inline]; lit_decide
-  have F := (Exec.regions he (Code.noCalls_inline hok)).2.2
+    ∃ t s', Exec isa signP192.inlineAll s t s' ∧ abiPreserved s s' ∧ signX86_64.post s s' := by
+  obtain ⟨t, s', he, hsv, hpost⟩ := sign_okP (p192_ok hI) hL (p192_gMul hL hI) (pre_of hs)
+  rw [← sign_inlineAll] at he
+  have hsp := Code.clobbers_rsp_of_inlineOkN sign_inlineOk
+  have hmx : signP192.inlineAll.allInstrs (fun i => !loadsMxcsr i) = true :=
+    Code.allInstrs_inlineAll (by lit_decide)
+  have F := (Exec.regions he (Code.noCalls_inlineAll sign_inlineOk)).2.2
   obtain ⟨-, hwr, -, -, -, -, -, -, -, hro, hrs, -, -⟩ := hs
   refine ⟨t, s', he, abiPreserved_of_exec hmx he
     ⟨fun r hr => ?_, ?_⟩, hpost⟩
@@ -207,19 +224,19 @@ theorem sign_ct : ConstantTime isa signX86_64.pre signX86_64.pub signP192 :=
       · exact h5
       · exact h0) rfl (by taint_decide)
 
-/-- The output is apart from the calls' return address. -/
+/-- The output is apart from the calls' return addresses. -/
 theorem post_patch (s b : State) (hv : Mem) (u : Nat → BitVec 64) (hs : signX86_64.pre s)
-    (hc : Clear (hole (s.gpr .rsp)) s) (hp : signX86_64.post s b) :
-    signX86_64.post s (b.patch (hole (s.gpr .rsp)) hv u) := by
+    (hc : Clear (holeN (s.gpr .rsp) 3) s) (hp : signX86_64.post s b) :
+    signX86_64.post s (b.patch (holeN (s.gpr .rsp) 3) hv u) := by
   have hb := Clear.wr_bytes hc (p := s.gpr .rdi) (n := 48) (by rw [hs.2.1]; simp) (by decide)
   simpa only [signX86_64, State.patch_gpr, bytesAt_patch hb] using hp
 
 /-- The function with its calls, for a caller (RFC 6979's) that keeps its
-buffers off the 8 bytes below `rsp`. -/
+buffers off the 24 bytes below `rsp`. -/
 theorem sign_call_x86 (hL : Law Spec.P192.curve) (hI : InvSounds) (s : State) (hs : signX86_64.pre s)
-    (hc : Clear (hole (s.gpr .rsp)) s) :
+    (hc : Clear (holeN (s.gpr .rsp) 3) s) :
     ∃ t s', Exec isa signP192 s t s' ∧ abiPreserved s s' ∧ signX86_64.post s s' :=
-  ok_of_inline (k := signX86_64) (by lit_decide) (sign_x86 hL hI)
+  ok_of_inlineAll (k := signX86_64) sign_inlineOk (by decide) (sign_x86 hL hI)
     (fun s b hv u hs hc hp => post_patch s b hv u hs hc hp) s ⟨hs, hc⟩
 
 end VG.Proof.Ecdsa.X86_64.P192

@@ -2160,4 +2160,5 @@ vg_ed25519_verify_add_cached:
 	sd t5, 176(a3)
 	sd t6, 184(a3)
 	ret
+	.p2align 6
 	.option pop

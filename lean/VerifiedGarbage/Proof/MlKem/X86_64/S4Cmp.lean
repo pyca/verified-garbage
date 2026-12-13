@@ -218,16 +218,16 @@ theorem bOn_lowC : ∀ n < 64, State.bOn (BitVec.ofNat 64 (2 ^ n - 1)) = List.ra
 
 /-- What the two stores write. -/
 structure PutS (D : Addr) (n : Nat) (s s' : State) : Prop where
-  mem : ∃ m, s' = { s with mem := m }
+  mem : ∃ m k, s' = { s with mem := m, kreg := k }
   fr : Frame [⟨D, 2 * n⟩] s.mem s'.mem
   out : ∀ i < n, s'.mem.readW (D + BitVec.ofNat 64 (2 * i)) 16 = s.zword .xmm0 i
 
 theorem PutS.keep {D : Addr} {n : Nat} {s s' : State} (h : PutS D n s s') : Keep [] s s' := by
-  obtain ⟨m, e⟩ := h.mem; subst e; exact ⟨fun _ _ => rfl, rfl, rfl⟩
+  obtain ⟨m, k, e⟩ := h.mem; subst e; exact ⟨fun _ _ => rfl, rfl, rfl⟩
 
 theorem cstore_ok {s : State} {D : Addr} (hD : s.ea aJ16 = D) (hw : Covers [⟨D, 64⟩] s.wr) :
     WP isa (.block [.vmovdqu32Store aJ16 .xmm0]) s (PutS D 32 s) := by
-  refine WP.block_cons_iff.mpr ⟨s.setMem (s.mem.writeW D (s.zmm .xmm0)), ?_, WP.block_nil ⟨⟨_, rfl⟩, ?_, fun i hi => ?_⟩⟩
+  refine WP.block_cons_iff.mpr ⟨s.setMem (s.mem.writeW D (s.zmm .xmm0)), ?_, WP.block_nil ⟨⟨_, _, rfl⟩, ?_, fun i hi => ?_⟩⟩
   · simp only [exec, hD, State.store512_eq]
     exact ite_eq_left (hw _ _ ⟨_, List.mem_singleton_self _, Region.contains_self _ _⟩)
   · exact Frame.writeW (r := ⟨D, 2 * 32⟩) (Frame.refl _ _) (List.mem_singleton_self _) _ (Region.contains_self _ _)
@@ -240,10 +240,11 @@ theorem ckstore_ok {s : State} {D : Addr} {n : Nat} (hD : s.ea aJ16 = D) (hn : n
   have hb := bOn_lowC (2 * n) (by omega_arith)
   have hj : ∀ j ∈ List.range (2 * n), (⟨D, 2 * n⟩ : Region).Contains (D + BitVec.ofNat 64 j) 1 := fun j h =>
     Offset.contains_base _ (List.mem_range.mp h) (by have := List.mem_range.mp h; omega_arith)
-  refine WP.block_cons_iff.mpr ⟨{ s with mem := (List.range (2 * n)).foldl (fun m j => m.writeW (D + BitVec.ofNat 64 j) ((s.zmm .xmm0).extractLsb' (8 * j) 8)) s.mem }, ?_, WP.block_nil ⟨⟨_, rfl⟩, ?_, fun i hi => ?_⟩⟩
+  refine WP.block_cons_iff.mpr ⟨{ s with mem := (List.range (2 * n)).foldl (fun m j => m.writeW (D + BitVec.ofNat 64 j) ((s.zmm .xmm0).extractLsb' (8 * j) 8)) s.mem }.setK .k1 (s.gpr .rdx), ?_, WP.block_nil ⟨⟨_, _, rfl⟩, ?_, fun i hi => ?_⟩⟩
   · simp only [exec, State.storeMasked512B, hD, hx, hb]
-    exact ite_eq_left (show ∀ j ∈ List.range (2 * n), InRegions s.wr (D + BitVec.ofNat 64 j) 1 from
-      fun j h => hw _ _ ⟨_, List.mem_singleton_self _, hj j h⟩)
+    rw [ite_eq_left (show ∀ j ∈ List.range (2 * n), InRegions s.wr (D + BitVec.ofNat 64 j) 1 from
+      fun j h => hw _ _ ⟨_, List.mem_singleton_self _, hj j h⟩)]
+    rfl
   · exact foldl_bwrites_frame (fun j => (s.zmm .xmm0).extractLsb' (8 * j) 8) (List.range (2 * n)) (fun j h => ⟨_, List.mem_singleton_self _, hj j h⟩) (Frame.refl _ _)
   · have hF := foldl_bytes (fun j => (s.zmm .xmm0).extractLsb' (8 * j) 8) D (2 * n) s.mem (by omega_arith)
     generalize (List.range (2 * n)).foldl _ s.mem = m at hF ⊢
@@ -317,7 +318,7 @@ theorem cplain_ok {s : State} {aP : Addr} {L A : List Zq} (h : CPre aP L A s) (h
     (WP.mono (cstore_ok h.ea (h.cov (n := 32) (by omega_arith))) fun t ht => WP.mono (addDiAx_ok t) fun u ⟨⟨di, hm, sy, hz⟩, hk⟩ => ?_)
   have hp := h.put (n := 32) (by omega_arith) (by decide) ht (.inl hA)
   have k1 := ht.keep
-  obtain ⟨m, rfl⟩ := ht.mem
+  obtain ⟨m, _, rfl⟩ := ht.mem
   refine ⟨by rw [hm]; exact hp.1, by rw [hm]; exact hp.2, ?_, (k1.trans hk).mono (by simp), sy, hz⟩
   rw [di]
   show s.gpr .rdi + s.gpr .rax = _
@@ -339,7 +340,7 @@ theorem cmask_ok {s : State} {aP : Addr} {L A : List Zq} (h : CPre aP L A s) (hl
   refine WP.mono (ckstore_ok h'.ea (n := 256 - L.length) (by omega_arith) dx (h'.cov (by omega_arith))) fun u hu => ?_
   have hp := h'.put (n := 256 - L.length) (by omega_arith) (by omega_arith) hu (.inr (by omega_arith))
   have k2 := hu.keep
-  obtain ⟨m, rfl⟩ := hu.mem
+  obtain ⟨m, _, rfl⟩ := hu.mem
   refine WP.mono (cmask3_ok _ (j := L.length) (n := A.length) h'.rdi h'.rax hL hA) fun v ⟨⟨di, m3, sy3, z3⟩, k3⟩ => ?_
   refine ⟨by rw [m3]; exact hp.1, by rw [m3, ← m1]; exact hp.2, ?_, ((k1.trans k2).trans k3).mono (by simp), sy3.trans sy1,
     fun x l => (z3 x l).trans (z1 x l)⟩

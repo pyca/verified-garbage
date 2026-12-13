@@ -60,6 +60,7 @@ vg_md5_init:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
+	.p2align 6
 	.option pop
 
 vg_md5_update:
@@ -208,6 +209,7 @@ vg_md5_update:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
+	.p2align 6
 	.option pop
 
 vg_md5_finalize:
@@ -389,4 +391,5 @@ vg_md5_finalize:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
+	.p2align 6
 	.option pop

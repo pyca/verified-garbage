@@ -61,6 +61,12 @@ theorem exec_mem_pres (i : Instr) (s : State) (h : writesMem i = false) :
   case evMaskAddQ k d a b => cases d <;> exact Pres.some' rfl
   case eop op => simp only [reduceExec]; rw [Taint.EOp.exec_eq]; exact Pres.some' rfl
   case e5op op => simp only [reduceExec]; rw [Taint.E5Op.exec_eq]; exact Pres.some' rfl
+  case vpblendmq d k _ _ =>
+    cases k <;> simp only [reduceExec] <;>
+      first | exact Pres.none' | (rw [Taint.setVz_eq]; exact Pres.some' rfl)
+  case kBroadcastLoad d k _ =>
+    cases k <;> simp only [reduceExec] <;>
+      first | exact Pres.none' | (apply Pres.map'; intro _; rw [Taint.setVz_eq])
   case vmovdquLoad len _ _ | vbinLoad _ len _ _ _ => cases len <;> simp only [reduceExec] <;> uk_go
   case vmovdquStore len _ _ => cases len <;> cases h
   case evLoad d _ | evMadd52Load _ d _ _ | evBroadcastLoad d _ =>
@@ -904,11 +910,13 @@ theorem exec_kStore {i : Instr} {m : MemOp} (hi : kStoreOp i = some m) {s s' : S
   cases i <;> simp only [kStoreOp, reduceCtorEq, Option.some.injEq] at hi
   case kStore m' k x =>
     subst hi
-    obtain ⟨V, rfl⟩ := State.storeMasked512_eq (by simpa only [reduceExec] using e)
+    simp only [reduceExec, Option.map_eq_some_iff] at e; obtain ⟨_, e, rfl⟩ := e
+    obtain ⟨V, rfl⟩ := State.storeMasked512_eq e
     exact Mem.write_apply hy
   case kStore8 m' k x =>
     subst hi
-    obtain ⟨V, rfl⟩ := State.storeMasked512B_eq (by simpa only [reduceExec] using e)
+    simp only [reduceExec, Option.map_eq_some_iff] at e; obtain ⟨_, e, rfl⟩ := e
+    obtain ⟨V, rfl⟩ := State.storeMasked512B_eq e
     exact Mem.write_apply hy
 
 /-- The byte at offset `k` of region `j` is outside what a store bounded by

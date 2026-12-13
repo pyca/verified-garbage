@@ -1810,4 +1810,5 @@ vg_ed448_scalar_mul_add:
 	addi a4, zero, 0
 	sb a4, 56(a0)
 	ret
+	.p2align 6
 	.option pop

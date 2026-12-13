@@ -279,3 +279,4 @@ vg_gf25519_r16_freeze:
 	eor r3, r3, r2
 	str r3, [r0, #1532]
 	bx lr
+	.p2align 6

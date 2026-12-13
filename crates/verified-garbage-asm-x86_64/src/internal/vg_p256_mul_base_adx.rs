@@ -52,7 +52,7 @@ call {vg_p256_mul_p}
         vg_p256_comb_maddp_adx = sym crate::ec_p256::vg_p256_comb_maddp_adx::vg_p256_comb_maddp_adx,
         vg_p256_comb_madd_adx = sym crate::ec_p256::vg_p256_comb_madd_adx::vg_p256_comb_madd_adx,
         vg_p256_comb_dbl_adx = sym crate::ec_p256::vg_p256_comb_dbl_adx::vg_p256_comb_dbl_adx,
-        vg_p256_mul_p = sym crate::ec_p192_compressed::vg_p256_mul_p::vg_p256_mul_p,
+        vg_p256_mul_p = sym crate::ec_p192::vg_p256_mul_p::vg_p256_mul_p,
         VG_P256_COMB_TOP = sym crate::consts::VG_P256_COMB_TOP,
         VG_P256_COMB = sym crate::consts::VG_P256_COMB,
     )

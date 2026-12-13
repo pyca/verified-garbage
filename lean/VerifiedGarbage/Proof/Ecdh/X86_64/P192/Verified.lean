@@ -12,6 +12,13 @@ meta import VerifiedGarbage.Proof.Framework.Registration
 meta import VerifiedGarbage.Spec.Ecdh.P192
 public import VerifiedGarbage.Proof.Ecdh.X86_64.Main
 import VerifiedGarbage.Proof.Ecdsa.X86_64.P192.Verified
+public import VerifiedGarbage.Proof.Ecdsa.X86_64.MulWin
+public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
+import VerifiedGarbage.Proof.Framework.KernelRfl
+public import VerifiedGarbage.Proof.Ecdh.X86_64.MulOk
+meta import VerifiedGarbage.Proof.Ecdsa.X86_64.MulWin
+meta import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
+meta import VerifiedGarbage.Proof.Ecdh.X86_64.MulOk
 public import VerifiedGarbage.Proof.Framework.X86_64.TaintErase
 import VerifiedGarbage.Proof.Weierstrass.X86_64.CallVerified
 import VerifiedGarbage.Proof.Framework.X86_64.CallInlineSig
@@ -161,15 +168,23 @@ theorem post_of {s s' : State} (h : EPost p192 s s') : ecdhX86_64.post s s' := b
       (Spec.Ecdsa.bytesAt s.mem (s.gpr .rdx) (1 + 2 * p192.C.len)) = ex s.mem (s.gpr .rsi) (s.gpr .rdx) from rfl, hq]
   rcases q with _ | z <;> exact id
 
-theorem ecdh_inlineOk : exchangeP192.InlineOk = true := by lit_decide
+/-- `InlineOkN`, calls nested three deep (`vg_p192_mul` calls `vg_p192_add3`, which calls
+`vg_p256_mul_p`). -/
+theorem ecdh_inlineOk : exchangeP192.InlineOkN 3 = true := by lit_decide
+
+/-- The exchange inlined at every depth is the code the proofs run. -/
+theorem ecdh_inlineAll : exchangeP192.inlineAll =
+    (Impl.Ecdh.X86_64.Cfg.exchangeWith p192 (mulQW0 p192)).inline := by kernel_rfl
 
 theorem ecdh_x86 (hL : Weierstrass.Law Spec.P192.curve) (hI : Weierstrass.X86_64.InvSounds) (s : State) (hs : ecdhX86_64.pre s) :
-    ∃ t s', Exec isa exchangeP192.inline s t s' ∧ abiPreserved s s' ∧ ecdhX86_64.post s s' := by
-  obtain ⟨t, s', he, hsv, hpost⟩ := exchange_ok (p192_ok hI) hL (pre_of hs) p192_mulBase.2.1
-  have hsp := Code.clobbers_rsp_of_inlineOk ecdh_inlineOk
-  have F := (Exec.regions he (Code.noCalls_inline ecdh_inlineOk)).2.2
+    ∃ t s', Exec isa exchangeP192.inlineAll s t s' ∧ abiPreserved s s' ∧ ecdhX86_64.post s s' := by
+  obtain ⟨t, s', he, hsv, hpost⟩ := exchangeWith_ok (p192_ok hI) hL
+    (mulQW0_ok (p192_ok hI) rfl hL (.inr ⟨by decide, p192_am3⟩) (by decide)) (mulQ_w (p192_ok hI)) (pre_of hs)
+  rw [← ecdh_inlineAll] at he
+  have hsp := Code.clobbers_rsp_of_inlineOkN ecdh_inlineOk
+  have F := (Exec.regions he (Code.noCalls_inlineAll ecdh_inlineOk)).2.2
   obtain ⟨-, hwr, -, -, -, -, -, hro, hrs, -, -⟩ := hs
-  refine ⟨t, s', he, abiPreserved_of_exec (by rw [Code.allInstrs_inline]; lit_decide) he
+  refine ⟨t, s', he, abiPreserved_of_exec (Code.allInstrs_inlineAll (by lit_decide)) he
     ⟨fun r hr => ?_, ?_⟩, post_of hpost⟩
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -207,26 +222,26 @@ theorem ecdh_ct : ConstantTime isa ecdhX86_64.pre ecdhX86_64.pub exchangeP192 :=
   · exact h4
   · exact h0
 
-/-- The contract with 8 bytes of stack, for the calls' return address. -/
-theorem implies8 : ecdhX86_64.Implies (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P192.inst X86_64.abi 8) :=
-  implies.stack8_abi (by
+/-- The contract with 24 bytes of stack, for the calls' return addresses. -/
+theorem implies24 : ecdhX86_64.Implies (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P192.inst X86_64.abi 24) :=
+  implies.stackS_abi (by
     sig_implies_sat [Spec.EcKey.P192.inst, Spec.Ecdh.Instance.exchangeContract,
       Spec.Ecdh.Instance.exchangeSig, Spec.P192.curve, Spec.EcKey.scratchWords, X86_64.abi,
       X86_64.argRegs, satState] [satState] using satState)
 
-/-- The output is apart from the calls' return address. -/
+/-- The output is apart from the calls' return addresses. -/
 theorem ecdh_patch (s b : State) (hv : Mem) (u : Nat → BitVec 64)
-    (hs : (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P192.inst X86_64.abi 8).pre s)
-    (hp : ecdhX86_64.post s b) : ecdhX86_64.post s (b.patch (hole (s.gpr .rsp)) hv u) := by
-  obtain ⟨-, hwr, -⟩ := implies8.pre s hs
-  have hb := Clear.wr_bytes (Sig.clear_of_pre hs) (p := s.gpr .rdi) (n := 24)
+    (hs : (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P192.inst X86_64.abi 24).pre s)
+    (hp : ecdhX86_64.post s b) : ecdhX86_64.post s (b.patch (holeN (s.gpr .rsp) 3) hv u) := by
+  obtain ⟨-, hwr, -⟩ := implies24.pre s hs
+  have hb := Clear.wr_bytes (Sig.clearN_of_pre (d := 2) hs) (p := s.gpr .rdi) (n := 24)
     (by rw [hwr]; simp) (by decide)
   simpa only [ecdhX86_64, State.patch_gpr, EcKey.bytesAt_patch hb] using hp
 
 theorem ecdh_verified (hL : Weierstrass.Law Spec.P192.curve) (hI : Weierstrass.X86_64.InvSounds) :
-    Verified X86_64.target exchangeP192 (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P192.inst X86_64.abi 8) :=
-  Verified.of_inline_ct ecdh_inlineOk (ecdh_x86 hL hI) ecdh_ct implies8
-    (fun _ h => Sig.clear_of_pre h) ecdh_patch
+    Verified X86_64.target exchangeP192 (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P192.inst X86_64.abi 24) :=
+  Verified.of_inlineAll_ct ecdh_inlineOk (by decide) (ecdh_x86 hL hI) ecdh_ct implies24
+    (fun _ h => Sig.clearN_of_pre (d := 2) h) ecdh_patch
 
 /-! ## Without secret residue -/
 
@@ -236,10 +251,10 @@ theorem exchange_codeSp : exchangeP192.all (fun i => !VG.X86_64.isa.writesSp i) 
 /-- `vg_ecdh_p192` as emitted (`Impl.Ecdh.X86_64.Fn.exchangeP192`), its cleanup included,
 meets its contract in constant time and returns without secret residue. -/
 theorem exchange_scrubbed (hL : Weierstrass.Law Spec.P192.curve) (hI : Weierstrass.X86_64.InvSounds) :
-    VerifiedScrubbed X86_64.target Impl.Ecdh.X86_64.Fn.exchangeP192 (Spec.Ecdh.P192.exchangeApi.contract X86_64.abi 8) 32 :=
+    VerifiedScrubbed X86_64.target Impl.Ecdh.X86_64.Fn.exchangeP192 (Spec.Ecdh.P192.exchangeApi.contract X86_64.abi 24) 32 :=
   X86_64.Scrub.verifiedScrubbedAll (api := Spec.Ecdh.P192.exchangeApi)
     { code := exchangeP192
-      stack := 8
+      stack := 24
       verified := ecdh_verified hL hI
       spSafe := exchange_codeSp } .sse (VG.Proof.EcKey.X86_64.Scrub.exchangeOut _ _)
 

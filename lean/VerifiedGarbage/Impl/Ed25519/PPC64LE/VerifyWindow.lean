@@ -38,6 +38,10 @@ def pointAddCachedOps : List FieldOp := [
   .sub 12 9 8, .sub 13 11 10, .add 14 11 10, .add 15 9 8,
   .mul 0 12 13, .mul 1 14 15, .mul 2 13 14, .mul 3 12 15]
 
+/-- `pointAddCachedOps` as a call of `vg_ed25519_verify_add_cached`, which the
+table's loop and both windows' additions share. -/
+def addCachedCall : Prog isa := .call "vg_ed25519_verify_add_cached" (fieldCode pointAddCachedOps)
+
 /-- `[Y - X, Y + X, 2dT, 2Z]` of the point in slots 17–20 into slots 0–3, with `d` in slot 16. -/
 def cacheOps : List FieldOp := [.sub 0 18 17, .add 1 18 17, .add 2 20 20, .mul 2 2 16, .add 3 19 19]
 
@@ -56,7 +60,7 @@ def aTableInit : Prog isa :=
 /-- Entry `r16` = entry `r16 - 1` (in slots 0–3) + `A` (cached in slots 4–7), cached; `r7` is
 nonzero while another entry follows. -/
 def aTableBody : Prog isa :=
-  .seq (fieldCode pointAddCachedOps) (.seq storeCached (.block [.addi .r16 .r16 1, .subi .r7 .r16 15]))
+  .seq addCachedCall (.seq storeCached (.block [.addi .r16 .r16 1, .subi .r7 .r16 15]))
 
 /-- Entries `j < 15` of the table at `TA` are the cached `[j + 1]A`, for `A` in slots 0–3. -/
 def aTable : Prog isa := .seq aTableInit (.loop aTableBody (.nonzero .d .r7))
@@ -92,14 +96,14 @@ def nibble (p : Reg) (o : Nat) : List Instr :=
 /-- Add entry `r9 - 1` of the table at `TA` (cached `[r9]A`), unless `r9` is zero. -/
 def addA : Prog isa :=
   .ite (.nonzero .d .r9)
-    (.seq (.block ([.subi .r16 .r9 1] ++ tableAddr TA ++ pointFromTableQ)) (fieldCode pointAddCachedOps))
+    (.seq (.block ([.subi .r16 .r9 1] ++ tableAddr TA ++ pointFromTableQ)) addCachedCall)
     (.block [])
 
 /-- Add entry `r9 - 1` of the static (cached `-[r9]B`), unless `r9` is zero. -/
 def addB : Prog isa :=
   .ite (.nonzero .d .r9)
     (.seq (.block ([.subi .r7 .r9 1, .lsl .r7 .r7 7, .add .r14 .r19 .r7] ++ pointFromTableQ))
-      (fieldCode pointAddCachedOps))
+      addCachedCall)
     (.block [])
 
 /-- `S`'s digit, in the low 64 windows (`r7` zero when `r15 < 64`). -/

@@ -22,7 +22,6 @@ public import VerifiedGarbage.Proof.Bignum.Octets
 import VerifiedGarbage.Proof.Framework.GetElem
 public import VerifiedGarbage.Proof.Ffdh.AArch64.Cached.Initial
 import VerifiedGarbage.Proof.Mont.WordsCanonical
-public import VerifiedGarbage.Proof.Ffdh.AArch64.Cached.Stable
 import Mathlib.Tactic.Ring
 public import VerifiedGarbage.Proof.Ffdh.GenerationPrecompute
 public import VerifiedGarbage.Spec.Ffdh.CachedKeyGenerationContract

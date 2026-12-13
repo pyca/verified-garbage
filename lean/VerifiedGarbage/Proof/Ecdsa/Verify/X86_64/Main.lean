@@ -3,6 +3,7 @@ public import VerifiedGarbage.Proof.Ecdh.X86_64.Check
 public import VerifiedGarbage.Proof.Ecdsa.Verify.X86_64.Front
 public import VerifiedGarbage.Proof.Weierstrass.X86_64.TCombDigit
 public import VerifiedGarbage.Spec.Ecdsa.Verify
+public import VerifiedGarbage.Proof.Ecdsa.Verify.X86_64.Final
 
 import VerifiedGarbage.Proof.Ecdsa.Verify.X86_64.ProjectiveFinal
 import VerifiedGarbage.Proof.Ecdsa.Verify
@@ -68,17 +69,32 @@ theorem consts_tmv (hc : BaseCfgOk c) {base : Addr} {g : Reg → BitVec 64} {s :
   · show toM _ _ (wordsVal s.mem base (c.sl ONEP) c.n) = _
     rw [F.onep]; exact toM_one (unitMod_pow_two hc.p_odd _)
 
-/-- `vg_ecdsa_<curve>_verify` returns whether the specification's
-verification holds, and restores the callee-saved registers. -/
-theorem verify_ok (hc : BaseCfgOk c) (hC : Law c.C) (hT : CombTbls c) {s₀ : State}
-    (hp : VPre c s₀)
-    (hm : c.mul.isSome = true → (c.n = 4 ∨ c.n = 6 ∨ c.n = 8 ∨ c.n = 5) ∧
-      (c.mulAdd = false → c.mulFn.noCalls = true) ∧ (c.mulAdd = true → Mont.callOf c.MP' = none) := by exact fun h => absurd h (by decide))
+/-- `verify_inline`'s code with the points' code `pts`. -/
+def verifyPts (c : Cfg) (pts : Prog isa) : Prog isa :=
+    .seq (.block (Impl.Ecdsa.Verify.X86_64.Cfg.args c)) (.seq (.seq (.block (c.setupWith (some D)))
+      (.seq (c.kBitsIf true) (.block [])))
+      (.seq (.block (Impl.Ecdsa.Verify.X86_64.Cfg.loadS c)) (.seq (.block (Impl.Ecdh.X86_64.Cfg.peer c))
+      (.seq (Impl.Ecdh.X86_64.Cfg.check c).inline (.seq (Impl.Ecdsa.Verify.X86_64.Cfg.scalars c).inline
+      (.seq c.nPow.inline (.seq (Impl.Ecdsa.Verify.X86_64.Cfg.uv c).inline
+      (.seq pts (Impl.Ecdsa.Verify.X86_64.Cfg.tail c).inline))))))))
+
+/-- What the points' code does: from what `mid_ok` leaves, `Pts`. -/
+def PtsOk (c : Cfg) (s₀ : State) (pts : Prog isa) : Prop :=
+  ∀ {g : Reg → BitVec 64} {s : State}, Mid c s₀ (s₀.gpr .rcx) g s →
+    ∀ {P : Point c.C}, onCurve c.C P = true →
+    Rep c.C (tmv c.C c.n (s₀.gpr .rcx) s (c.sl PX)) (tmv c.C c.n (s₀.gpr .rcx) s (c.sl PY))
+      (tmv c.C c.n (s₀.gpr .rcx) s (c.sl ONEP)) P →
+    ∀ {rest : Prog isa} {Q : State → Prop},
+    (∀ s', Pts c s₀ (s₀.gpr .rcx) g (sv c (s₀.gpr .rcx) s U) (sv c (s₀.gpr .rcx) s V) P s' → WP isa rest s' Q) →
+    WP isa (.seq pts rest) s Q
+
+/-- `verify_ok`, for any points' code that does what `points` does. -/
+theorem verifyPts_ok (hc : BaseCfgOk c) (hC : Law c.C) {s₀ : State} (hp : VPre c s₀) {pts : Prog isa}
+    (hpts : PtsOk c s₀ pts)
     (hci : CheckInl c false := by first | rfl | decide | (cases ‹Bool› <;> decide)) :
-    WP isa (Impl.Ecdsa.Verify.X86_64.Cfg.verify c).inline s₀ fun s' =>
+    WP isa (verifyPts c pts) s₀ fun s' =>
       (∀ r ∈ Cfg.saved.map Prod.fst, s'.gpr r = s₀.gpr r) ∧ VPost c s₀ s' := by
   have hpR := unitMod_pow_two hc.p_odd (64 * c.n)
-  rw [verify_inline]
   refine front_ok hc hp (fun g s₁ hg hF => mid_ok hc hF fun s₂ hM => ?_) hci
   have F₂ := hM.fixed
   obtain ⟨-, -, h1⟩ := consts_tmv hc F₂
@@ -89,8 +105,7 @@ theorem verify_ok (hc : BaseCfgOk c) (hC : Law c.C) (hT : CombTbls c) {s₀ : St
       (tmv c.C c.n (s₀.gpr .rcx) s₂ (c.sl ONEP)) P := by
     rw [h1]
     exact peerPt_rep hC _ _ _ hM.px hM.py
-  refine points_ok hc hC hT hm hM hp.tbls hp.wr (fun r hr => by rw [hp.rd]; simp [hr]) hPc hQ
-    fun s₃ hP => ?_
+  refine hpts hM hPc hQ fun s₃ hP => ?_
   refine WP.mono (tail_dispatch_ok hc hC hP) fun s' ⟨saved, xo, hxo, hx, rax⟩ =>
     ⟨fun r hr => (saved r hr).trans (hg r hr), ?_⟩
   obtain ⟨X1, Y1, Z1, X2, Y2, Z2, q1, q2, hsum⟩ := hP.pt
@@ -134,5 +149,20 @@ theorem verify_ok (hc : BaseCfgOk c) (hC : Law c.C) (hT : CombTbls c) {s₀ : St
       sv c (s₀.gpr .rcx) s₃ RZ ≠ 0 ∧ Fin.ofNat c.C.n xo = Fin.ofNat c.C.n (sigR c s₀)
   · rw [ite_eq_left (decide_eq_true (hiff.mpr h)), ite_eq_left h]
   · rw [ite_eq_right (fun h' => h (hiff.mp (of_decide_eq_true h'))), ite_eq_right h]
+
+
+/-- `vg_ecdsa_<curve>_verify` returns whether the specification's
+verification holds, and restores the callee-saved registers. -/
+theorem verify_ok (hc : BaseCfgOk c) (hC : Law c.C) (hT : CombTbls c) {s₀ : State}
+    (hp : VPre c s₀)
+    (hm : c.mul.isSome = true → (c.n = 4 ∨ c.n = 6 ∨ c.n = 8 ∨ c.n = 5) ∧
+      (c.mulAdd = false → c.mulFn.noCalls = true) ∧ (c.mulAdd = true → Mont.callOf c.MP' = none) ∧
+      (c.mulWin && c.C.a != 0) = false := by exact fun h => absurd h (by decide))
+    (hci : CheckInl c false := by first | rfl | decide | (cases ‹Bool› <;> decide)) :
+    WP isa (Impl.Ecdsa.Verify.X86_64.Cfg.verify c).inline s₀ fun s' =>
+      (∀ r ∈ Cfg.saved.map Prod.fst, s'.gpr r = s₀.gpr r) ∧ VPost c s₀ s' := by
+  rw [verify_inline]
+  exact verifyPts_ok hc hC hp (fun hM _ hPc hQ _ _ h =>
+    points_ok hc hC hT hm hM hp.tbls hp.wr (fun r hr => by rw [hp.rd]; simp [hr]) hPc hQ h) hci
 
 end VG.Proof.Ecdsa.Verify.X86_64

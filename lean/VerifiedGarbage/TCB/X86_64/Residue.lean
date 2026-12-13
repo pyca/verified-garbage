@@ -43,9 +43,10 @@ and by what, the same in both runs, so a byte that is not replaced is
 compared as the function left it, and a frame that held a secret must
 still be wiped.
 
-Not covered, because the model does not have them: the opmask register `k1`
-(which the masked AVX-512 moves set from a general-purpose register), the
-parity and adjust flags, and microarchitectural state.
+Not covered: the opmask registers `k0`–`k7`, which the model has
+(`State.kreg`) but `Outside` does not yet compare; and, because the model
+does not have them, the parity and adjust flags and microarchitectural
+state.
 -/
 
 @[expose] public section

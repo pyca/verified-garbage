@@ -28,7 +28,6 @@ import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.CandidateFrame
 import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.CandidateMemory
 import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.CandidatePhaseFrame
 import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.PhaseRun
-import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.SavedProject
 import VerifiedGarbage.Proof.Framework.Arm.Exec
 import VerifiedGarbage.Proof.Framework.CallLay
 import VerifiedGarbage.Proof.Framework.Offset

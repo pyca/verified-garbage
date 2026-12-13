@@ -721,6 +721,21 @@ def SelOk (K : WinCfg) (size : Nat) (sel : List Instr) : Prop :=
       wordsVal t.mem base K.E.z K.M.n = (if mag (nib k i) = 0 then 0 else
         wordsVal s.mem base (tblSlot K 2 (mag (nib k i) - 1)) K.M.n)
 
+/-- `SelOk` for a selection that is any program (a loop, `WinCfg.selV`). -/
+def SelOkP (K : WinCfg) (size : Nat) (sel : Prog isa) : Prop :=
+  ∀ {base : Addr} {k i : Nat} {s : State}, WinLay K size → WinA K → Scr s base size → i < K.J →
+    s.gpr .x19 = BitVec.ofNat 64 i →
+    (∀ t < 4 * K.J, s.mem (off base (K.bits + t)) = if k.testBit t then 1 else 0) →
+    WP isa sel s fun t => KeepRegs (combClob K.M.n) s t ∧ t.gpr .x0 = s.gpr .x0 ∧
+      t.gpr .x19 = s.gpr .x19 ∧
+      Unch base [(K.E.x, 8 * K.M.n), (K.E.y, 8 * K.M.n), (K.E.z, 8 * K.M.n)] s.mem t.mem ∧
+      wordsVal t.mem base K.E.x K.M.n = (if mag (nib k i) = 0 then 0 else
+        wordsVal s.mem base (tblSlot K 0 (mag (nib k i) - 1)) K.M.n) ∧
+      wordsVal t.mem base K.E.y K.M.n = (if mag (nib k i) = 0 then K.one else
+        wordsVal s.mem base (tblSlot K 1 (mag (nib k i) - 1)) K.M.n) ∧
+      wordsVal t.mem base K.E.z K.M.n = (if mag (nib k i) = 0 then 0 else
+        wordsVal s.mem base (tblSlot K 2 (mag (nib k i) - 1)) K.M.n)
+
 /-- The digit's masks and the masked loads (`select`) select the entry. -/
 theorem selOk_default {K : WinCfg} {size : Nat} (h1 : K.one < 2 ^ (64 * K.M.n)) :
     SelOk K size (WinCfg.selOf K none) := by
@@ -825,9 +840,9 @@ theorem selOk_default {K : WinCfg} {size : Nat} (h1 : K.one < 2 ^ (64 * K.M.n)) 
   · intro r hr; simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl <;> simp [combClob, clob]
 
-/-- The digit's entry, selected by `WinCfg.selOf K sl` (`SelOk`), and its `y`
-negated for a negative digit. -/
-theorem winEntryR_ok {K : WinCfg} {C : Curve} {base : Addr} {size k i : Nat} (hL : WinLay K size)
+/-- The digit's entry, selected by `sel` (`SelOkP`), and its `y` negated for a
+negative digit. -/
+theorem winEntryRP_ok {K : WinCfg} {C : Curve} {base : Addr} {size k i : Nat} (hL : WinLay K size)
     (hA : WinA K) {Rp : Fe C → Fe C → Fe C → Point C → Prop} (hRp0 : Rp 0 1 0 .infinity)
     (hRpNeg : ∀ {X Y Z : Fe C} {Q : Point C}, Rp X Y Z Q → Rp X (-Y) Z (negPt Q))
     {P : Point C} (_hpn : C.p < 2 ^ (64 * K.M.n)) (hone_lt : K.one < C.p)
@@ -835,8 +850,8 @@ theorem winEntryR_ok {K : WinCfg} {C : Curve} {base : Addr} {size k i : Nat} (hL
     (hM : ModOkA K.M size C.p s.mem base) (hi : i < K.J) (hx : s.gpr .x19 = BitVec.ofNat 64 i)
     (hbits : ∀ t < 4 * K.J, s.mem (off base (K.bits + t)) = if k.testBit t then 1 else 0)
     (hz : wordsVal s.mem base K.zero K.M.n = 0) (hT : TblOkR K C base Rp P 8 s)
-    {sl : Option (List Instr)} (hS : SelOk K size (WinCfg.selOf K sl)) :
-    WP isa (.block (WinCfg.entry K sl)) s
+    {sel : Prog isa} (hS : SelOkP K size sel) :
+    WP isa (.seq sel (.block (negY K.M K.neg K.zero K.E.y K.bits))) s
       (EntryPostR K C base size Rp P k i s) := by
   have hn := hs.nowrap
   have hJ := hL.J
@@ -876,8 +891,7 @@ theorem winEntryR_ok {K : WinCfg} {C : Curve} {base : Addr} {size k i : Nat} (hL
     fun c hc o ho i' hi' => ⟨(hslot c hc i' hi').1, (hslot c hc i' hi').2,
       hsep o (sub3 o ho) c hc i' hi'⟩
   -- The selection.
-  rw [WinCfg.entry, WP.block_append_iff]
-  refine WP.mono (hS hL hA hs hi hx hbits) fun s₄ ⟨k₄, x0₄, x19₄, U₄, vx, vy, vz⟩ => ?_
+  refine WP.seq (WP.mono (hS hL hA hs hi hx hbits) fun s₄ ⟨k₄, x0₄, x19₄, U₄, vx, vy, vz⟩ => ?_)
   obtain hs₄ : Scr s₄ base size := ⟨x0₄.trans hs.x0, k₄.wr ▸ hs.wr, hs.nowrap, hs.enc⟩
   obtain hEW : ∀ w ∈ [(K.E.x, 8 * K.M.n), (K.E.y, 8 * K.M.n), (K.E.z, 8 * K.M.n), (K.neg, 8 * K.M.n),
       (K.M.tmp, 8 * K.M.n)], w ∈ winW K := by
@@ -1027,6 +1041,23 @@ theorem winEntryR_ok {K : WinCfg} {C : Curve} {base : Addr} {size k i : Nat} (hL
       have : mag (nib k i) = 8 - nib k i := by simp [mag, h8]
       rw [this] at hR
       exact hRpNeg hR
+
+/-- The digit's entry, selected by `WinCfg.selOf K sl` (`SelOk`), and its `y`
+negated for a negative digit. -/
+theorem winEntryR_ok {K : WinCfg} {C : Curve} {base : Addr} {size k i : Nat} (hL : WinLay K size)
+    (hA : WinA K) {Rp : Fe C → Fe C → Fe C → Point C → Prop} (hRp0 : Rp 0 1 0 .infinity)
+    (hRpNeg : ∀ {X Y Z : Fe C} {Q : Point C}, Rp X Y Z Q → Rp X (-Y) Z (negPt Q))
+    {P : Point C} (hpn : C.p < 2 ^ (64 * K.M.n)) (hone_lt : K.one < C.p)
+    (hone : toM C.p (2 ^ (64 * K.M.n)) K.one = 1) {s : State} (hs : Scr s base size)
+    (hM : ModOkA K.M size C.p s.mem base) (hi : i < K.J) (hx : s.gpr .x19 = BitVec.ofNat 64 i)
+    (hbits : ∀ t < 4 * K.J, s.mem (off base (K.bits + t)) = if k.testBit t then 1 else 0)
+    (hz : wordsVal s.mem base K.zero K.M.n = 0) (hT : TblOkR K C base Rp P 8 s)
+    {sl : Option (List Instr)} (hS : SelOk K size (WinCfg.selOf K sl)) :
+    WP isa (.block (WinCfg.entry K sl)) s
+      (EntryPostR K C base size Rp P k i s) := by
+  rw [WinCfg.entry, WP.block_append_iff]
+  exact WP.seq_iff.mp (winEntryRP_ok hL hA hRp0 hRpNeg hpn hone_lt hone hs hM hi hx hbits hz hT
+    (sel := .block (WinCfg.selOf K sl)) hS)
 
 /-- `winEntryR_ok` in projective coordinates. -/
 theorem winEntry_ok {K : WinCfg} {C : Curve} {base : Addr} {size k i : Nat} (hL : WinLay K size)

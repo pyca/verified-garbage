@@ -32,7 +32,6 @@ public import VerifiedGarbage.Proof.Dsa.Generation.Search
 import VerifiedGarbage.Proof.Dsa.Encoding
 import VerifiedGarbage.Proof.Dsa.Arithmetic
 public import VerifiedGarbage.Impl.Dsa.AArch64.Generation.GeneratorCall
-public import VerifiedGarbage.Proof.Dsa.AArch64.Generation.SeedOutcome
 public import VerifiedGarbage.Proof.Dsa.Generation.PDomain
 import VerifiedGarbage.Proof.Framework.Sig
 import VerifiedGarbage.Proof.Framework.Block

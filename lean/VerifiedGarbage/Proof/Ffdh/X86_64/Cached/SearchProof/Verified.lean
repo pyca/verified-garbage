@@ -3,7 +3,6 @@ module
 public import VerifiedGarbage.Impl.Ffdh.X86_64.Cached
 public import VerifiedGarbage.Impl.Ffdh.X86_64.KeyGeneration.Search
 public import VerifiedGarbage.Proof.Ffdh.X86_64.Cached.SearchProof.Attempt
-public import VerifiedGarbage.Proof.Ffdh.X86_64.Cached.SearchProof.Contract
 public import VerifiedGarbage.Proof.Ffdh.X86_64.Cached.SearchProof.Data
 public import VerifiedGarbage.Proof.Framework.Contract
 public import VerifiedGarbage.Spec.Ffdh.CachedKeyGenerationContract

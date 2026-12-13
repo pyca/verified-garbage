@@ -189,4 +189,5 @@ vg_rsa_prime_search:
 	sd t6, 0(t5)
 	addi sp, sp, 160
 	ret
+	.p2align 6
 	.option pop

@@ -32,7 +32,6 @@ public import VerifiedGarbage.Proof.ChaCha20.AArch64.Mixed5.Args
 public import VerifiedGarbage.Proof.ChaCha20.AArch64.Block
 public import VerifiedGarbage.Proof.ChaCha20.AArch64.Rows6.Rounds
 public import VerifiedGarbage.Proof.ChaCha20.Keystream
-import VerifiedGarbage.Proof.ChaCha20.AArch64.Rows6.Setup
 public import VerifiedGarbage.Proof.ChaCha20.AArch64.Xor
 import VerifiedGarbage.Proof.ChaCha20.AArch64.Mixed8.Rounds
 public import VerifiedGarbage.Proof.ChaCha20.AArch64.Neon4.Finish

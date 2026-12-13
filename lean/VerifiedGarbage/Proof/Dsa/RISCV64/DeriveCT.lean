@@ -161,8 +161,8 @@ abbrev ΦR0d (v : VD) (u : State) : Prop := At ΦX2d FX2d 12 v u ∧ u.gpr .a0 =
 abbrev ΦR1d (v : VD) (u : State) : Prop := At ΦR0d FR0d 1 v u ∧ u.gpr .a0 = 0
 abbrev ΦR2d (v : VD) (u : State) : Prop := At ΦR1d FR1d 1 v u ∧ u.gpr .a0 = 0
 abbrev ΦR3d (v : VD) (u : State) : Prop := At ΦR2d FR2d 23 v u ∧ u.gpr .a0 = 0
-abbrev ΦEgd (v : VD) (u : State) : Prop := At ΦR3d FR3d 45 v u ∧ u.gpr .a0 = 0
-abbrev ΦBd (v : VD) (u : State) : Prop := At ΦR3d FR3d 46 v u ∧ u.gpr .a0 = 0
+abbrev ΦEgd (v : VD) (u : State) : Prop := At ΦR3d FR3d 30 v u ∧ u.gpr .a0 = 0
+abbrev ΦBd (v : VD) (u : State) : Prop := At ΦR3d FR3d 31 v u ∧ u.gpr .a0 = 0
 
 theorem hFTd : (FTd.drop 5).take 1 = [.ite (.zero .a0) X1d Derive.zeroOut] := rfl
 theorem hFX1d : (FX1d.drop 5).take 1 = [.ite (.zero .a0) X2d Derive.zeroOut] := rfl
@@ -170,8 +170,8 @@ theorem hFX2d : (FX2d.drop 12).take 1 = [.ite (.zero .a0) R0d Derive.zeroOut] :=
 theorem hFR0d : (FR0d.drop 1).take 1 = [.ite (.zero .a0) R1d Derive.zeroOut] := rfl
 theorem hFR1d : (FR1d.drop 1).take 1 = [.ite (.zero .a0) R2d Derive.zeroOut] := rfl
 theorem hFR2d : (FR2d.drop 23).take 1 = [.ite (.zero .a0) R3d Derive.zeroOut] := rfl
-theorem hFR3gd : (FR3d.drop 45).take 1 = [.ite (.zero .a0) elemOrder (.block [])] := rfl
-theorem hFR3d : (FR3d.drop 46).take 1 = [.ite (.zero .a0) Derive.body Derive.zeroOut] := rfl
+theorem hFR3gd : (FR3d.drop 30).take 1 = [.ite (.zero .a0) elemOrder (.block [])] := rfl
+theorem hFR3d : (FR3d.drop 31).take 1 = [.ite (.zero .a0) Derive.body Derive.zeroOut] := rfl
 
 theorem runTd : ∀ v s, C0d v s → WP isa (Code.seqL FTd) s fun _ => True := fun _ s h =>
   let ⟨tr, t, e, _⟩ := deriveKey_correct s h.1
@@ -197,7 +197,7 @@ theorem onR3d : ∀ v u, ΦR3d v u → SR3 v u := fun _ _ h => semR3 onR2d ⟨at
 abbrev SD (v : VD) (u : State) : Prop := CK v u ∧ KM v ∧ EOk v (v.L.pl + v.L.ql)
 
 theorem onBd : ∀ v u, ΦBd v u → SD v u := fun _ _ h =>
-  let m := at_sem (Φ := ΦR3d) (F := FR3) (n := 46) (M := MR3) (fun _ _ h => midR3 onR3d h) (atL rfl h.1)
+  let m := at_sem (Φ := ΦR3d) (F := FR3) (n := 31) (M := MR3) (fun _ _ h => midR3 onR3d h) (atL rfl h.1)
   ⟨m.1, m.2.1, m.2.2.mp h.2⟩
 
 theorem oX1d : ∀ v u, ΦX1d v u → v.out = some (oOf v) := fun _ _ h => at_pure outD h.1
@@ -214,17 +214,16 @@ variable (hbody : RelCT isa (Two ΦBd) Derive.body fun _ _ => True)
 include hbody
 
 theorem R3d_rel : RelCT isa (Two ΦR3d) R3d fun _ _ => True := by
-  refine chain_start (chain_cons runR3d (m := 2) (by decide)
-    (two_taint _ (pinsL rfl (pinsR3_0 onR3d)) (by taint_decide)) ?_)
-  refine chain_cons runR3d (m := 9) (by decide) (two_taint _ (pinsL rfl (pinsR3_2 onR3d)) (by taint_decide)) ?_
-  refine chain_cons runR3d (m := 17) (by decide) (relL rfl rfl (relR3_9 onR3d)) ?_
-  refine chain_cons runR3d (m := 18) (by decide) (two_taint _ (pinsL rfl (pinsR3_17 onR3d)) (by taint_decide)) ?_
-  refine chain_cons runR3d (m := 45) (by decide) (two_taint _ (pinsL rfl (pinsR3_18 onR3d)) (by taint_decide)) ?_
-  refine chain_cons runR3d (m := 46) (by decide) (rel_ite_at hFR3gd (zeroL rfl (zeroEg onR3d))
+  refine chain_start (chain_cons runR3d (m := 1) (by decide)
+    (relL rfl rfl (relR3_0 onR3d)) ?_)
+  refine chain_cons runR3d (m := 2) (by decide) (two_taint _ (pinsL rfl (pinsR3_1 onR3d)) (by taint_decide)) ?_
+  refine chain_cons runR3d (m := 3) (by decide) (two_taint _ (pinsL rfl (pinsR3_2 onR3d)) (by taint_decide)) ?_
+  refine chain_cons runR3d (m := 30) (by decide) (two_taint _ (pinsL rfl (pinsR3_3 onR3d)) (by taint_decide)) ?_
+  refine chain_cons runR3d (m := 31) (by decide) (rel_ite_at hFR3gd (zeroL rfl (zeroEg onR3d))
     (eo_rel runEgd fun _ _ h => semEg onR3d ⟨atL rfl h.1, h.2⟩) nil_rel) ?_
-  exact chain_cons runR3d (m := 47) (by decide) (rel_ite_at hFR3d (zeroL rfl (zeroR3 onR3d)) hbody
+  exact chain_cons runR3d (m := 32) (by decide) (rel_ite_at hFR3d (zeroL rfl (zeroR3 onR3d)) hbody
     (zero_rel (run_else runR3d hFR3d)
-      (fun _ _ h => (at_sem (Φ := ΦR3d) (F := FR3) (n := 46) (M := MR3) (fun _ _ h => midR3 onR3d h) (atL rfl h.1)).1.base) fun _ _ h => at_pure oR3d h.1)) nil_rel
+      (fun _ _ h => (at_sem (Φ := ΦR3d) (F := FR3) (n := 31) (M := MR3) (fun _ _ h => midR3 onR3d h) (atL rfl h.1)).1.base) fun _ _ h => at_pure oR3d h.1)) nil_rel
 
 theorem R2d_rel : RelCT isa (Two ΦR2d) R2d fun _ _ => True := by
   refine chain_start (chain_cons runR2d (m := 2) (by decide)

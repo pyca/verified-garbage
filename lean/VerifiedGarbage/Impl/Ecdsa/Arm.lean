@@ -285,6 +285,17 @@ def andFlag : List Instr :=
 def checkRange (a : Nat) : List Instr :=
   c.ltN a ++ ([.mov .r9 (.reg .r5)] : List Instr) ++ c.nonzero a ++ ([.dp .and .r5 .r5 (.reg .r9)] : List Instr) ++ c.andFlag
 
+/-- `is` as the function `nm`, which every caller of the same code shares: `lr` (which can hold an
+argument) is kept in `r10`, and the working space is passed in `r0`, which the function moves back to
+`r12` (a call changes it); `is` writes neither `lr` nor `r12`. -/
+def chkCall (nm : String) (is : List Instr) : Prog isa :=
+  .seq (.block [.mov .r10 (.reg .lr), .mov .r0 (.reg wb)])
+    (.seq (.call nm (.block (.mov wb (.reg .r0) :: is))) (.block [.mov .lr (.reg .r10)]))
+
+/-- `checkRange a`, as the function `vg_<curve>_check_range_<tag>`, `tag` naming the slot `a`. -/
+def checkRangeC (tag : String) (a : Nat) : Prog isa :=
+  chkCall ("vg_" ++ c.SN.curve ++ "_check_range_" ++ tag) (c.checkRange a)
+
 /-- `[a] ≠ 0`: the flag `&=` its mask. -/
 def checkNonzero (a : Nat) : List Instr := c.nonzero a ++ c.andFlag
 
@@ -294,7 +305,7 @@ def middle : Prog isa :=
     Mont.mulCall c.SP (c.sl X) (c.sl XM) (c.sl ONE) c.umaal,
     Mont.addCall c.SN (c.sl RR) (c.sl X) (c.sl ZERO) c.umaal,
     Mont.mulCall c.SN (c.sl KM) (c.sl K) (c.sl R2N) c.umaal,
-    .block (c.checkRange (c.sl D) ++ c.checkRange (c.sl K) ++ c.checkNonzero (c.sl RR))]
+    c.checkRangeC "d" (c.sl D), c.checkRangeC "k" (c.sl K), .block (c.checkNonzero (c.sl RR))]
 
 /-- The callee-saved registers restored. -/
 def restore : List Instr := saved.map fun (r, d) => .ldr r wb d

@@ -121,6 +121,7 @@ call {vg_mlkem_add}
 .base64 "QUUqBW6VlUUThgtYkwYACg=="
 call {vg_mlkem1024_compress_encode}
 .base64 "UoWDsA1Vg7mNUAO6DVGDuo1RA7sNUoO7jVIDvA1Tg7yNUwO9DVSDvY1UgoA="
+.p2align 6
 .option pop"#,
         vg_keccak_absorb = sym crate::ed448::vg_keccak_absorb::vg_keccak_absorb,
         vg_keccak_pad = sym crate::ed448::vg_keccak_pad::vg_keccak_pad,

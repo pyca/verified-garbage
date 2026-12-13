@@ -576,4 +576,5 @@ vg_x448_square_run:
 	sd a4, 48(t2)
 	bnez t1, 20b
 	ret
+	.p2align 6
 	.option pop

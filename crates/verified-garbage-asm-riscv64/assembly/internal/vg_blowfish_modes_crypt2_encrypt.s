@@ -1925,4 +1925,5 @@ vg_blowfish_modes_crypt2_encrypt:
 	ld s11, 56(t0)
 	ld ra, 64(t0)
 	ret
+	.p2align 6
 	.option pop

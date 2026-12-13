@@ -4559,4 +4559,5 @@ vg_ffdh_parameter_candidate_sieved:
 	ld s11, 88(t3)
 	ld ra, 96(t3)
 	ret
+	.p2align 6
 	.option pop

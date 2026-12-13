@@ -143,4 +143,5 @@ vg_hmac_sha384_init_core:
 	ld s8, 256(s8)
 	addi sp, sp, 288
 	ret
+	.p2align 6
 	.option pop

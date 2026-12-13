@@ -33,6 +33,7 @@ j 21f
 bnez t2, 23b
 21:
 .base64 "g7CNf4O7DX0DvI19g7wNfgO9jX6DvQ1/goA="
+.p2align 6
 .option pop"#,
         vg_keccak_absorb = sym crate::ed448::vg_keccak_absorb::vg_keccak_absorb,
         vg_keccak_pad = sym crate::ed448::vg_keccak_pad::vg_keccak_pad,

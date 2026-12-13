@@ -56,6 +56,8 @@ def step (τ : T) : Instr → Option T
   -- The address of a static is secret, unless the contract makes it public
   -- (`taintSym`).
   | .lla d _ => some (set τ d false)
+  -- Alignment padding is a NOP.
+  | .align _ => some τ
   -- Frames are analysed by `push` and `pop`.
   | .push .. | .pop .. | .alloc .. | .free .. | .jalr .. => none
 
@@ -87,6 +89,10 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
     addrs i s₁ = addrs i s₂ ∧ Agree τ' s₁' s₂' := by
   cases i with
   | push | pop | alloc | free | jalr => simp only [step, reduceCtorEq] at hs
+  | align k =>
+    simp only [step, Option.some.injEq] at hs; subst hs
+    simp only [exec, Option.some.injEq] at e₁ e₂; subst e₁ e₂
+    exact ⟨rfl, ha⟩
   | lla d name =>
     simp only [step, Option.some.injEq] at hs; subst hs
     simp only [exec, Option.some.injEq] at e₁ e₂; subst e₁ e₂

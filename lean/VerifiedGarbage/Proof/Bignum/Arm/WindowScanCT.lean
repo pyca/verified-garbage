@@ -2,7 +2,6 @@ module
 
 public import VerifiedGarbage.Proof.Bignum.Arm.WindowScan
 import VerifiedGarbage.Proof.Bignum.Arm.WindowBlocksCT
-import VerifiedGarbage.Proof.Bignum.Arm.WindowSelect
 import VerifiedGarbage.Proof.Bignum.Arm.WindowCtl
 import VerifiedGarbage.Proof.Bignum.Arm.MontOpCT
 import VerifiedGarbage.Proof.Bignum.Arm.MontOp

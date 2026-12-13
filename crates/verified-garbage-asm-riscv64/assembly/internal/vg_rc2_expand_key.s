@@ -829,4 +829,5 @@ vg_rc2_expand_key:
 	bnez a5, 218b
 217:
 	ret
+	.p2align 6
 	.option pop

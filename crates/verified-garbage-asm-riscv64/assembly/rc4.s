@@ -983,6 +983,7 @@ vg_rc4_init:
 	addi t6, zero, 0
 	addiw a0, a0, 0
 	ret
+	.p2align 6
 	.option pop
 
 vg_rc4_apply:
@@ -2626,4 +2627,5 @@ vg_rc4_apply:
 	addi t6, zero, 0
 	addi a0, zero, 0
 	ret
+	.p2align 6
 	.option pop

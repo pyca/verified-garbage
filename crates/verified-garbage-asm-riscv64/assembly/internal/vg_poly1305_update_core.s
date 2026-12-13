@@ -324,4 +324,5 @@ vg_poly1305_update_core:
 	sd t1, 8(a0)
 	sd t2, 16(a0)
 	ret
+	.p2align 6
 	.option pop

@@ -5,7 +5,6 @@ public import VerifiedGarbage.Proof.X448.AArch64.Weak.Env
 public import VerifiedGarbage.Impl.X448.AArch64.Weak
 public import VerifiedGarbage.Proof.Framework.AArch64.VecPreserved
 import VerifiedGarbage.Proof.Framework.KernelRfl
-public import VerifiedGarbage.Proof.X448.AArch64.Freeze
 public import VerifiedGarbage.Proof.X448.AArch64.Finish
 import VerifiedGarbage.Proof.Curve448.AArch64.Stage
 import VerifiedGarbage.Proof.X448.AArch64.Fast.Env

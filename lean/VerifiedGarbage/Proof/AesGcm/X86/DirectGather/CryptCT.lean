@@ -1,7 +1,6 @@
 module
 
 public import VerifiedGarbage.Proof.AesGcm.X86.DirectGather.Crypt
-public import VerifiedGarbage.Proof.AesGcm.X86.DirectGather.Whole
 import VerifiedGarbage.Proof.AesGcm.X86.CryptWhole
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.X86.RegUpd

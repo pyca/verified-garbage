@@ -2380,4 +2380,5 @@ vg_sm4_expand_key_shared:
 	sub t0, a3, a4
 	bnez t0, 20b
 	ret
+	.p2align 6
 	.option pop

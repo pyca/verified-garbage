@@ -246,6 +246,11 @@ inductive Instr
   `rs1` (see `icall`). It only occurs as the instruction of an indirect call
   (`Code.icall`): as a straight-line instruction it faults. -/
   | jalr (n : Reg)
+  /-- Padding to the next multiple of `2 ^ k` bytes with NOPs, printed as
+  `.p2align k` for `k` 4, 5 or 6 only: it has no effect, accesses no memory
+  and requires no feature (RV32I, "NOP Instruction"; RVC, "NOP
+  Instruction", `c.nop`; see `Print.lean`). -/
+  | align (k : Nat)
   deriving DecidableEq, Repr
 
 /-- Branch conditions: the comparison of a conditional branch. -/
@@ -438,6 +443,7 @@ def exec : Instr → State → Option State
       (s.load a wd.bytes).map fun v => s.write t (v.setWidth 64)
   | .store wd t n off, s =>
     (addr s wd.bytes n off).bind fun a => s.store a wd.bytes ((s.gpr t).setWidth (8 * wd.bytes))
+  | .align _, s => some s
   -- Only the push and pop of a frame (`push`, `pop`), and the instruction
   -- of an indirect call (`icall`).
   | .push _, _ | .pop _, _ | .alloc _, _ | .free _, _ | .jalr _, _ => none

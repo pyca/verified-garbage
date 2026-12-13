@@ -33,7 +33,6 @@ import VerifiedGarbage.Proof.Sm4.AArch64.Prologue
 public import VerifiedGarbage.Proof.Sm4.AArch64.Round
 import VerifiedGarbage.Proof.Framework.AArch64.Inline
 import VerifiedGarbage.Proof.Framework.Covers
-public import VerifiedGarbage.Proof.Sm4.AArch64.Serial.Lookup
 public import VerifiedGarbage.Proof.Sm4.Rounds
 public import VerifiedGarbage.Proof.Modes.AArch64.Core
 import VerifiedGarbage.Proof.Aes.Bitsliced

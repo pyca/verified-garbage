@@ -22,6 +22,6 @@ open VG.X86_64
 open VG.Impl.Scrub.X86_64 (scrubAll)
 
 /-- `vg_ec_p192_public_key` as emitted: its code, then its cleanup. -/
-def publicKeyP192 : Prog isa := scrubAll .sse 32 8 _root_.VG.Impl.EcKey.X86_64.publicKeyP192
+def publicKeyP192 : Prog isa := scrubAll .sse 32 24 _root_.VG.Impl.EcKey.X86_64.publicKeyP192
 
 end VG.Impl.EcKey.X86_64.Fn

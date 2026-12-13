@@ -3,7 +3,6 @@ module
 public import VerifiedGarbage.Impl.Bignum.X86.PrecomputeFn
 public import VerifiedGarbage.Proof.Bignum.Words
 public import VerifiedGarbage.Proof.Bignum.X86.PrecomputeInputs
-public import VerifiedGarbage.Proof.Bignum.X86.PrecomputeRt.Double
 public import VerifiedGarbage.Proof.Bignum.X86.PrecomputeRt.In
 public import VerifiedGarbage.Proof.Bignum.X86.R2Words.Main
 public import VerifiedGarbage.Proof.Mont.X86.Inverse

@@ -96,6 +96,7 @@ vg_sha224_init:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
+	.p2align 6
 	.option pop
 
 vg_sha224_finalize:
@@ -336,6 +337,7 @@ vg_sha224_finalize:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
+	.p2align 6
 	.option pop
 
 vg_sha224_digest:
@@ -427,6 +429,7 @@ vg_sha224_digest:
 	addi t6, zero, 0
 	addi a0, zero, 0
 	ret
+	.p2align 6
 	.option pop
 
 vg_sha256_init:
@@ -521,6 +524,7 @@ vg_sha256_init:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
+	.p2align 6
 	.option pop
 
 vg_sha256_update:
@@ -669,6 +673,7 @@ vg_sha256_update:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
+	.p2align 6
 	.option pop
 
 vg_sha256_finalize:
@@ -927,6 +932,7 @@ vg_sha256_finalize:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
+	.p2align 6
 	.option pop
 
 vg_sha256_digest:
@@ -1018,4 +1024,5 @@ vg_sha256_digest:
 	addi t6, zero, 0
 	addi a0, zero, 0
 	ret
+	.p2align 6
 	.option pop

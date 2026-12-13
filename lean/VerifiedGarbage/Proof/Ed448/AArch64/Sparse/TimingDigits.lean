@@ -4,7 +4,6 @@ public import VerifiedGarbage.Impl.Ed448.AArch64.Sparse.Joint
 public import VerifiedGarbage.Proof.Ed448.AArch64.Sparse.JointDigits
 public import VerifiedGarbage.Proof.Ed448.AArch64.Sparse.TimingAdd
 public import VerifiedGarbage.Proof.Ed448.AArch64.Sparse.TimingLoop
-import VerifiedGarbage.Proof.Ed448.AArch64.Sparse.TrimStep
 import VerifiedGarbage.Proof.Framework.AArch64.Exec
 import VerifiedGarbage.Proof.Framework.AArch64.Syms
 meta import VerifiedGarbage.Impl.Ed448.AArch64.Sparse.Joint

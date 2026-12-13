@@ -885,8 +885,8 @@ theorem quad4_ok {k : Kernel} (Kk : Quad.KernelOk k) {s₀ : State} (hp : XPre s
       rcases hr with rfl | rfl
       · exact kR_qR hp j _ (by simp)
       · exact kR_qR hp j _ (by simp))) h₁.holds) fun s₂ h₂ => ?_)
-  obtain hc₂ : Quad.Ctx (st s₀) (bp s₀) s₂ := hc₁.of h₂.gpr h₂.wr
-  obtain hg₂ : ∀ r, r ≠ .eax → s₂.gpr r = s.gpr r := fun r hr => by rw [h₂.gpr, h₁.keep r hr]
+  obtain hc₂ : Quad.Ctx (st s₀) (bp s₀) s₂ := hc₁.ofRegs (h₂.gpr _ (by decide)) (h₂.gpr _ (by decide)) h₂.wr
+  obtain hg₂ : ∀ r, r ≠ .eax → s₂.gpr r = s.gpr r := fun r hr => by rw [h₂.gpr r hr, h₁.keep r hr]
   obtain hd₂ : Quad.DCtx (winS s₀ j) (win s₀ j) (Wn s₀ j) s₂ := dctx_of hp (by rw [hg₂ _ (by decide), h.esi])
     (by rw [hg₂ _ (by decide), h.edx]) (by rw [h₂.rd, h₁.rd, h.rd]) (by rw [h₂.wr, h₁.wr, h.wr])
   obtain hct₂ : Quad.Ctrs (bp s₀) (stateAt s.mem (st s₀)) 4 s₂.mem := fun l hl => by

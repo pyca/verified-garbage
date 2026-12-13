@@ -34,7 +34,7 @@ def dcContract : Contract isa where
   pub := dContract.pub
 
 theorem setupParams_ok {s : State} {L : Lay} {key sig : Addr} {d : Nat} {Q : State → Prop}
-    {rest fail : Prog isa} (hL : L.Ok) (hs : ScrL s L) (hr : Regs s L key sig)
+    {rest fail : Prog isa} (hL : L.Ok) (hs : ScrL s L) (hr : Regs s L key sig) (hsw : word s.mem L.S hSig = sig)
     (hlen : word s.mem L.S hLens = pack L.pl L.ql 0 d) (hd : d < 2 ^ 16) (hk : Src s L key (2 * L.pl + L.ql))
     (hP : ParamsOk s.mem L key)
     (hrest : ∀ t, ParamsOk s.mem L key → Checked s t L key sig d → Kept L s.mem t.mem → Keep cpRegs s t →
@@ -53,7 +53,7 @@ theorem setupParams_ok {s : State} {L : Lay} {key sig : Addr} {d : Nat} {Q : Sta
   have K₂ := K₁.trans (Kept.ofBody hL B₂)
   obtain ⟨ep₂, -, -⟩ := params_kept hk K₂
   have k₁₂ := k₁.trans k₂
-  refine WP.seq (WP.mono (setupP_ok hL (hs.congr k₁₂.2.2) (hr₁.keep k₂ B₂) (hk.keep k₁₂.2.1 k₁₂.2.2)
+  refine WP.seq (WP.mono (setupP_ok hL (hs.congr k₁₂.2.2) (hr₁.keep k₂ B₂) ((kept_sig K₂).trans hsw) (hk.keep k₁₂.2.1 k₁₂.2.2)
       (by rw [ep₂]; exact hp2) (by rw [ep₂]; exact hpo)) fun t₃ ⟨⟨ip₃, p0₃, ptop₃, inv₃, _, p24₃, pb₃⟩, k₃⟩ => ?_)
   rw [ep₂] at p0₃ p24₃
   rw [eq₁] at q0₂
@@ -75,8 +75,8 @@ theorem deriveChecked_correct (s : State) (h : dcContract.pre s) :
     ∃ tr t, Exec isa Generate.deriveChecked s tr t ∧ abiPreserved s t ∧ dcContract.post s t := by
   have hP := dcParams h
   have hL := dlayOf_ok h.1
-  exact deriveWith_ok (X := Prevalidated.setup) s h.1 fun Out hs hr _ hl hk hrest _ => by
-    refine setupParams_ok (d := 0) hL hs hr hl (by decide) hk ?_ hrest
+  exact deriveWith_ok (X := Prevalidated.setup) s h.1 fun Out hs hr hsw hl hk hrest _ => by
+    refine setupParams_ok (d := 0) hL hs hr hsw hl (by decide) hk ?_ hrest
     simp only [ParamsOk, pOf, qOf, gOf] at hP ⊢
     rw [(hk.take (k := (dlayOf s).pl) (by omega_using [])).bytes Out (by omega_using []),
       (hk.sub (o := (dlayOf s).pl) (k := (dlayOf s).ql) (by omega_using [])).bytes Out (by omega_using []),

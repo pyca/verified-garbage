@@ -269,8 +269,14 @@ def pModQ : Prog isa :=
 
 /-- In the P space: p into array 0, `-p⁻¹ mod 2⁶⁴` into `t1`, `R² mod p`
 into arrays 1 and 24 (`rr`). -/
-def setupP : Prog isa :=
+def setupPBody : Prog isa :=
   .seq (.block enterP) (.seq (.seq (.block ptrP) (loadArr 0)) (.seq (.block Precompute.minv) rr))
+
+/-- `setupPBody` as the function `vg_dsa_setup_p`, which a call enters with
+`ra` and `t0`–`t6` changed: it sets up `t0` and `t1` itself and does not
+write `ra`; after it `ra` is loaded again from `hSig`. -/
+def setupP : Prog isa :=
+  .seq (.call "vg_dsa_setup_p" setupPBody) (.block [.load .d .ra .s6 hSig])
 
 /-- `a1 &= ¬a2`. -/
 def clear : List Instr := [.logic .or .a1 .a1 .a2, .logic .xor .a1 .a1 .a2]

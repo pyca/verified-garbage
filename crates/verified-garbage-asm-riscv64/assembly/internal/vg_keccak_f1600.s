@@ -1746,4 +1746,5 @@ vg_keccak_f1600:
 24:
 	addi sp, sp, 608
 	ret
+	.p2align 6
 	.option pop

@@ -3,7 +3,6 @@ module
 public import VerifiedGarbage.Impl.Ed25519.X86_64.Ifma
 public import VerifiedGarbage.Proof.Ed25519.DblPoint
 public import VerifiedGarbage.Proof.Ed25519.X86_64.FieldWide
-public import VerifiedGarbage.Proof.X25519.X86_64.Ifma.Finish
 public import VerifiedGarbage.Proof.X25519.X86_64.Ifma.Setup
 import VerifiedGarbage.Proof.Ed25519.X86_64.PointLoop
 import VerifiedGarbage.Proof.Framework.Lit

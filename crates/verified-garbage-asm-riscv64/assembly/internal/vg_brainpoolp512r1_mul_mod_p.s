@@ -1669,4 +1669,5 @@ vg_brainpoolp512r1_mul_mod_p:
 	ld s10, 1568(a3)
 	ld s11, 1576(a3)
 	ret
+	.p2align 6
 	.option pop

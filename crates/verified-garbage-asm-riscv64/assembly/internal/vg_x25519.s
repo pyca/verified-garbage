@@ -10465,4 +10465,5 @@ vg_x25519:
 	srli a4, a2, 24
 	sb a4, 31(a0)
 	ret
+	.p2align 6
 	.option pop

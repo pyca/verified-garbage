@@ -189,4 +189,5 @@ vg_mlkem_sample_ntt:
 	ld s8, 1688(s9)
 	ld s9, 1696(s9)
 	ret
+	.p2align 6
 	.option pop

@@ -90,6 +90,7 @@ vg_x25519_exchange:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 6
 
 vg_x25519_exchange_umaal:
 	push {lr}
@@ -177,6 +178,7 @@ vg_x25519_exchange_umaal:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 6
 
 vg_x25519_base_umaal:
 	.p2align 5
@@ -1282,6 +1284,7 @@ vg_x25519_base_umaal:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 6
 
 vg_x25519_base:
 	.p2align 5
@@ -2387,3 +2390,4 @@ vg_x25519_base:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 6

@@ -2071,4 +2071,5 @@ vg_p521_mul_mod_n:
 	xor t0, t0, a6
 	sd t0, 64(t2)
 	ret
+	.p2align 6
 	.option pop

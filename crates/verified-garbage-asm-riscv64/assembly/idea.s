@@ -312,6 +312,7 @@ vg_idea_expand_key:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
+	.p2align 6
 	.option pop
 
 vg_idea_invert_key:
@@ -1492,6 +1493,7 @@ vg_idea_invert_key:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
+	.p2align 6
 	.option pop
 
 vg_idea_ecb:
@@ -2444,4 +2446,5 @@ vg_idea_ecb:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	ret
+	.p2align 6
 	.option pop

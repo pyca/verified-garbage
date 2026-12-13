@@ -15,10 +15,8 @@ public import VerifiedGarbage.Proof.Framework.X86_64.ModeSim
 public import VerifiedGarbage.Proof.Framework.X86_64.Mxcsr
 public import VerifiedGarbage.Proof.MillerRabin.Contract
 public import VerifiedGarbage.Proof.MillerRabin.X86_64.Contract
-public import VerifiedGarbage.Proof.MillerRabin.X86_64.Core
 public import VerifiedGarbage.Proof.MillerRabin.X86_64.Normalize
 public import VerifiedGarbage.Proof.MillerRabin.X86_64.Stack
-public import VerifiedGarbage.Proof.MillerRabin.X86_64.Stage
 public import VerifiedGarbage.Proof.MillerRabin.X86_64.StageFrame
 public import VerifiedGarbage.Proof.MlKem.X86_64.Wp
 public import VerifiedGarbage.Proof.RsaKeyGen.Slots
@@ -38,10 +36,7 @@ import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.X86_64.Call
 import VerifiedGarbage.Proof.Framework.X86_64.CallInlineRel
 import VerifiedGarbage.Proof.MillerRabin.Representation
-import VerifiedGarbage.Proof.MillerRabin.X86_64.CallStack
 import VerifiedGarbage.Proof.MillerRabin.X86_64.Context
-import VerifiedGarbage.Proof.MillerRabin.X86_64.NormalizeContext
-import VerifiedGarbage.Proof.MillerRabin.X86_64.StackContext
 import VerifiedGarbage.Proof.RsaKeyGen.Gcd
 import VerifiedGarbage.Proof.RsaKeyGen.X86_64.CTBase
 import VerifiedGarbage.Proof.RsaKeyGen.X86_64.GcdStep

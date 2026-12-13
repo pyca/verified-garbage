@@ -199,8 +199,8 @@ abbrev ΦR0s (v : VD) (u : State) : Prop := At ΦX2s FX2s 12 v u ∧ u.gpr .a0 =
 abbrev ΦR1s (v : VD) (u : State) : Prop := At ΦR0s FR0s 1 v u ∧ u.gpr .a0 = 0
 abbrev ΦR2s (v : VD) (u : State) : Prop := At ΦR1s FR1s 1 v u ∧ u.gpr .a0 = 0
 abbrev ΦR3s (v : VD) (u : State) : Prop := At ΦR2s FR2s 23 v u ∧ u.gpr .a0 = 0
-abbrev ΦEgs (v : VD) (u : State) : Prop := At ΦR3s FR3s 45 v u ∧ u.gpr .a0 = 0
-abbrev ΦKs (v : VD) (u : State) : Prop := At ΦR3s FR3s 46 v u ∧ u.gpr .a0 = 0
+abbrev ΦEgs (v : VD) (u : State) : Prop := At ΦR3s FR3s 30 v u ∧ u.gpr .a0 = 0
+abbrev ΦKs (v : VD) (u : State) : Prop := At ΦR3s FR3s 31 v u ∧ u.gpr .a0 = 0
 abbrev ΦBs (v : VD) (u : State) : Prop := At ΦKs FKs 28 v u ∧ u.gpr .a0 = 0
 
 theorem hFTs : (FTs.drop 5).take 1 = [.ite (.zero .a0) X1s Sign.zeroOut] := rfl
@@ -209,8 +209,8 @@ theorem hFX2s : (FX2s.drop 12).take 1 = [.ite (.zero .a0) R0s Sign.zeroOut] := r
 theorem hFR0s : (FR0s.drop 1).take 1 = [.ite (.zero .a0) R1s Sign.zeroOut] := rfl
 theorem hFR1s : (FR1s.drop 1).take 1 = [.ite (.zero .a0) R2s Sign.zeroOut] := rfl
 theorem hFR2s : (FR2s.drop 23).take 1 = [.ite (.zero .a0) R3s Sign.zeroOut] := rfl
-theorem hFR3gs : (FR3s.drop 45).take 1 = [.ite (.zero .a0) elemOrder (.block [])] := rfl
-theorem hFR3s : (FR3s.drop 46).take 1 = [.ite (.zero .a0) RKs Sign.zeroOut] := rfl
+theorem hFR3gs : (FR3s.drop 30).take 1 = [.ite (.zero .a0) elemOrder (.block [])] := rfl
+theorem hFR3s : (FR3s.drop 31).take 1 = [.ite (.zero .a0) RKs Sign.zeroOut] := rfl
 theorem hFKs : (FKs.drop 28).take 1 = [.ite (.zero .a0) Sign.body Sign.zeroOut] := rfl
 
 theorem runTs : ∀ v s, C0s v s → WP isa (Code.seqL FTs) s fun _ => True := fun _ s h =>
@@ -325,17 +325,16 @@ theorem Ks_rel : RelCT isa (Two ΦKs) RKs fun _ _ => True := by
         h.1).1.1.base) fun _ _ h => at_pure oKs h.1)) nil_rel
 
 theorem R3s_rel : RelCT isa (Two ΦR3s) R3s fun _ _ => True := by
-  refine chain_start (chain_cons runR3s (m := 2) (by decide)
-    (two_taint _ (pinsL rfl (pinsR3_0 onR3s)) (by taint_decide)) ?_)
-  refine chain_cons runR3s (m := 9) (by decide) (two_taint _ (pinsL rfl (pinsR3_2 onR3s)) (by taint_decide)) ?_
-  refine chain_cons runR3s (m := 17) (by decide) (relL rfl rfl (relR3_9 onR3s)) ?_
-  refine chain_cons runR3s (m := 18) (by decide) (two_taint _ (pinsL rfl (pinsR3_17 onR3s)) (by taint_decide)) ?_
-  refine chain_cons runR3s (m := 45) (by decide) (two_taint _ (pinsL rfl (pinsR3_18 onR3s)) (by taint_decide)) ?_
-  refine chain_cons runR3s (m := 46) (by decide) (rel_ite_at hFR3gs (zeroL rfl (zeroEg onR3s))
+  refine chain_start (chain_cons runR3s (m := 1) (by decide)
+    (relL rfl rfl (relR3_0 onR3s)) ?_)
+  refine chain_cons runR3s (m := 2) (by decide) (two_taint _ (pinsL rfl (pinsR3_1 onR3s)) (by taint_decide)) ?_
+  refine chain_cons runR3s (m := 3) (by decide) (two_taint _ (pinsL rfl (pinsR3_2 onR3s)) (by taint_decide)) ?_
+  refine chain_cons runR3s (m := 30) (by decide) (two_taint _ (pinsL rfl (pinsR3_3 onR3s)) (by taint_decide)) ?_
+  refine chain_cons runR3s (m := 31) (by decide) (rel_ite_at hFR3gs (zeroL rfl (zeroEg onR3s))
     (eo_rel runEgs fun _ _ h => semEg onR3s ⟨atL rfl h.1, h.2⟩) nil_rel) ?_
-  exact chain_cons runR3s (m := 47) (by decide) (rel_ite_at hFR3s (zeroL rfl (zeroR3 onR3s)) (Ks_rel hbody)
+  exact chain_cons runR3s (m := 32) (by decide) (rel_ite_at hFR3s (zeroL rfl (zeroR3 onR3s)) (Ks_rel hbody)
     (szero_rel (run_else runR3s hFR3s)
-      (fun _ _ h => (at_sem (Φ := ΦR3s) (F := FR3) (n := 46) (M := MR3) (fun _ _ h => midR3 onR3s h)
+      (fun _ _ h => (at_sem (Φ := ΦR3s) (F := FR3) (n := 31) (M := MR3) (fun _ _ h => midR3 onR3s h)
         (atL rfl h.1)).1.base) fun _ _ h => at_pure oR3s h.1)) nil_rel
 
 theorem R2s_rel : RelCT isa (Two ΦR2s) R2s fun _ _ => True := by

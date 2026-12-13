@@ -22,6 +22,9 @@ def touchesMxcsr : Instr → Bool
 /-- `s` with MXCSR `m`. -/
 abbrev State.withMx (s : State) (m : BitVec 32) : State := { s with mxcsr := m }
 
+theorem setK_withMx (s : State) (k : KReg) (v : BitVec 64) (m : BitVec 32) :
+    (s.withMx m).setK k v = (s.setK k v).withMx m := rfl
+
 theorem setVy_withMx (s : State) (r : VReg) (v : BitVec 256) (m : BitVec 32) :
     (s.withMx m).setVy r v = (s.setVy r v).withMx m := by
   cases r <;> rfl
@@ -75,7 +78,12 @@ theorem exec_withMx {i : Instr} (hi : touchesMxcsr i = false) (s : State) (m : B
     simp only [reduceExec, Option.map_some]
     cases op <;> simp only [reduceVOpExec, withMx_ite] <;> rfl
   case evMaskAddQ =>
-    simp only [reduceExec, Option.map_some, setVy_withMx, vy_withMx]
+    simp only [reduceExec, Option.map_some, setVy_withMx, vy_withMx, setK_withMx]
+  case vpblendmq _ k _ _ =>
+    cases k <;> simp only [reduceExec, Option.map_some, Option.map_none, setVz_withMx, vz_withMx] <;> rfl
+  case kBroadcastLoad _ k _ =>
+    cases k <;> simp only [reduceExec, Option.map_map, Option.map_none, Function.comp_def, setVz_withMx,
+      vz_withMx] <;> rfl
   case eop op =>
     simp only [reduceExec, Option.map_some]
     cases op <;> simp only [EOp.exec, setVy_withMx, vy_withMx] <;> rfl

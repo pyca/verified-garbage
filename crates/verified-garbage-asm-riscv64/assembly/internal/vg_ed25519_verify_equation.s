@@ -6439,4 +6439,5 @@ vg_ed25519_verify_equation:
 	ld s11, 1112(a3)
 	ld ra, 1120(a3)
 	ret
+	.p2align 6
 	.option pop

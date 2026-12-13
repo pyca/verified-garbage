@@ -53,4 +53,5 @@ vg_sha1_init_core:
 	srli t1, t0, 24
 	sb t1, 19(a0)
 	ret
+	.p2align 6
 	.option pop

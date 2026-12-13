@@ -77,10 +77,11 @@ Each level's list, with its cuts (the indices of `At`) and its branches
   pointer (`rel_ptr`), the branch on p's or q's oddness at 1 (`R1`, `R2`);
 * `R2`: cuts at 0, 2 (after `enterQ; ptrQ`) and 10 (after `getP s10`), the
   branch on `p mod q` at 23 (`R3`);
-* `R3`: cuts at 0, 2 (after `enterP; ptrP`), 9 and 17 (around `minv` and `rr`)
-  and 18 (after `ptrG`), the branch
-  on g's range at 45 (level `elemOrder`, cut at 0 and 3, after its `ptrQ`), and
-  on g's check at 46 (`RK`);
+* `R3`: the call of `setupPBody` at 0 (a level of its own, `setupPBody_rel`),
+  cuts at 1 (after it, for the load of `ra`), 2 (after `setupP`) and 3 (after
+  `ptrG`), the branch
+  on g's range at 30 (level `elemOrder`, cut at 0 and 3, after its `ptrQ`), and
+  on g's check at 31 (`RK`);
 * `RK`: cuts at 0 and 1 (after `ptrY`), the branch on y's range at 28
   (`elemOrder`) and on y's check at 29 (`body`);
 * `body` (`FB`): cuts at 0 and after each of its 17 blocks that load the
@@ -1062,52 +1063,131 @@ theorem setupP_SR3 {v : VD} {s : State} (h : SR3 v s) :
     WP isa setupP s fun t => CK v t ∧ Keep setupPRegs s t := by
   obtain ⟨⟨⟨B, l, hsz⟩, hp, _⟩, _, q0, qtop⟩ := h
   have bd := VG.Proof.Dsa.supported_bounds hsz
-  refine WP.mono (setupP_ok B.ok B.scr B.regs (B.hk.take (by have := B.kn; omega_using [this])) (by rw [B.p]; omega_using [bd]) (by rw [B.p]; exact hp))
+  refine WP.mono (setupP_ok B.ok B.scr B.regs B.hsig (B.hk.take (by have := B.kn; omega_using [this])) (by rw [B.p]; omega_using [bd]) (by rw [B.p]; exact hp))
     fun t ⟨⟨ip, p0, ptop, inv, _, p24, pb⟩, k⟩ => ⟨?_, k⟩
   have hb := pb.body B.ok
   exact ⟨B.body k hb, ip, by rw [p0, B.p], ptop, inv, by rw [p24, B.p], by rw [pb.arrQ B.ok]; exact q0,
     by rw [pb.qtop B.ok]; exact qtop, by rw [Lens, hb.word (by decide)]; exact l⟩
 
-/-- `setupP` up to `minv`: p in the P space's array 0. -/
-theorem loadP_SR3 {v : VD} {s : State} (h : SR3 v s) :
-    WP isa (.seq (.block enterP) (.seq (.block ptrP) (loadArr 0))) s fun t =>
+/-! ## `setupPBody`, the function `vg_dsa_setup_p`
+
+Its states are the entries of `setupP`'s calls (`CS`): `ra` is the call's,
+which is not pinned. Cuts at 0, 2 (after `enterP; ptrP`), 9 and 17 (around
+`minv` and `rr`). -/
+
+/-- The entry of `setupP`'s call, from `R3`'s phase. -/
+def CS (v : VD) (u : State) : Prop := ∃ s, SR3 v s ∧ u = s.callEntry
+
+abbrev FS : List (Prog isa) := Code.flat setupPBody
+
+/-- `setupPBody` up to `minv`: p in the P space's array 0. -/
+theorem loadP_CS {v : VD} {u : State} (h : CS v u) :
+    WP isa (.seq (.block enterP) (.seq (.block ptrP) (loadArr 0))) u fun t =>
       RrPre t v.L.S v.L.qOff v.L.wp v.p := by
-  obtain ⟨⟨⟨B, _, hsz⟩, hpo, _⟩, _⟩ := h
+  obtain ⟨s, ⟨⟨⟨B, _, hsz⟩, hpo, _⟩, _⟩, rfl⟩ := h
   have bd := VG.Proof.Dsa.supported_bounds hsz
   have hL := B.ok
   have hw := hL.wp_ge
   have hw8 := hL.wp_eq
   have hbuf := hL.buf_end
-  have hk := B.hk.take (k := 2 * v.L.pl + v.L.ql) (by have := B.kn; omega_using [this])
-  refine WP.seq (WP.mono (enterP_ok hL B.scr B.regs) fun s₁ ⟨⟨p1, m1⟩, k1⟩ => ?_)
-  refine WP.seq (WP.mono (ptrP_ok (B.keepM k1 m1).scr hL (B.keepM k1 m1).regs) fun s₂ ⟨⟨a7, a8, m2⟩, k2⟩ => ?_)
+  have hs := B.scr.congr (State.callEntry_wr s)
+  have hr := B.regs.callEntry
+  have hk := (B.hk.take (k := 2 * v.L.pl + v.L.ql) (by have := B.kn; omega_using [this])).keep
+    (State.callEntry_rd s) (State.callEntry_wr s)
+  refine WP.seq (WP.mono (enterP_ok hL hs hr) fun s₁ ⟨⟨p1, m1⟩, k1⟩ => ?_)
+  refine WP.seq (WP.mono (ptrP_ok (hs.congr k1.2.2) hL (hr.keepM k1 m1)) fun s₂ ⟨⟨a7, a8, m2⟩, k2⟩ => ?_)
   refine WP.mono (loadArr_ok (p1.env.keep k2) (j := 0) (N := v.key) (by decide)
     (by rw [a7]; exact (BitVec.add_zero _).symm) a8 (by omega_using [hw, hw8]) (by omega_using [hw8])
     (fun i hi => by rw [(k1.trans k2).2.1, (k1.trans k2).2.2]; exact hk.rd i (by omega_using [hi]))
     (fun i hi x hx => hk.sep i (by omega_arith) x (by simp only [Lay.bOff] at hbuf; omega_arith)))
-    fun t ⟨⟨v0, _, _, a10⟩, k3⟩ => ⟨⟨B.scr.p hL |>.congr ((k1.trans k2).trans k3).2.2, a10,
+    fun t ⟨⟨v0, _, _, a10⟩, k3⟩ => ⟨⟨ScrL.p hs hL |>.congr ((k1.trans k2).trans k3).2.2, a10,
       ((k2.trans k3).gpr (by decide)).trans p1.env.s5, ((k2.trans k3).gpr (by decide)).trans p1.env.t0, p1.env.w2,
       p1.env.w48, p1.env.hZ⟩, ?_, by omega_using [bd], hpo⟩
   rw [v0, m2, m1]
   exact B.p
+
+theorem runS : ∀ v u, CS v u → WP isa (Code.seqL FS) u fun _ => True := by
+  rintro v _ ⟨s, ⟨⟨⟨B, _, hsz⟩, hp, _⟩, _⟩, rfl⟩
+  have bd := VG.Proof.Dsa.supported_bounds hsz
+  exact WP.of_flat (c := setupPBody) rfl
+    ((setupPBody_ok B.ok (B.scr.congr (State.callEntry_wr s)) B.regs.callEntry
+      ((B.hk.take (by have := B.kn; omega_using [this])).keep (State.callEntry_rd s) (State.callEntry_wr s))
+      (by rw [State.callEntry_mem, B.p]; omega_using [bd]) (by rw [State.callEntry_mem, B.p]; exact hp)).mono
+      fun _ _ => trivial)
+
+theorem pinsS_0 : Pins (At CS FS 0) [.s6, .s11] :=
+  pins_at_fix (fun v => [(.s6, v.L.S), (.s11, v.key)]) (fun _ => rfl) fun _ _ h => ⟨[], _, .block rfl, by
+    obtain ⟨s, ⟨⟨⟨B, _, _⟩, _, _⟩, _⟩, rfl⟩ := h
+    exact ⟨B.regs.callEntry.s6, B.regs.callEntry.s11, trivial⟩⟩
+
+theorem pinsS_2 : Pins (At CS FS 2) [.s6, .s11, .a7, .s5, .t0, .s7, .s8] :=
+  pins_at_fix (fun v => [(.s6, v.L.S), (.s11, v.key)] ++ envP v ++ [(.s7, v.key), (.s8, BitVec.ofNat 64 v.L.pl)])
+    (fun _ => rfl) fun v _ h => by
+    obtain ⟨s, ⟨⟨⟨B, _, _⟩, _, _⟩, _⟩, rfl⟩ := h
+    have hs := B.scr.congr (State.callEntry_wr s)
+    have hr := B.regs.callEntry
+    refine WP.of_flat (c := .seq (.block enterP) (.block ptrP)) rfl
+      (WP.seq (WP.mono (enterP_ok B.ok hs hr) fun _ ⟨⟨ip, m⟩, k⟩ => ?_))
+    have hr1 := hr.keepM k m
+    exact WP.mono (ptrP_ok (hs.congr k.2.2) B.ok hr1) fun _ ⟨⟨a7, a8, m'⟩, k'⟩ =>
+      ((show Fix [(.s6, v.L.S), (.s11, v.key)] _ from
+        ⟨(hr1.keepM k' m').s6, (hr1.keepM k' m').s11, trivial⟩).app (fix_envP (ip.keep k'))).app ⟨a7, a8, trivial⟩
+
+/-- `minv` and `rr`, in the P space. -/
+theorem relS_9 : RelCT isa (Two (At CS FS 9)) (seg FS 9 17) fun _ _ => True :=
+  rrQ_at (B := fun v => v.L.S) (Z := fun v => v.L.qOff) (w := fun v => v.L.wp) (N := fun v => v.p) rfl
+    fun _ _ h => at_sem (fun _ _ h => WP.of_flat (c := .seq (.block enterP) (.seq (.block ptrP) (loadArr 0))) rfl
+      (loadP_CS h)) h
+
+theorem setupPBody_rel : RelCT isa (Two CS) setupPBody fun _ _ => True :=
+  chain_start (chain_cons runS (m := 2) (by decide) (two_taint _ pinsS_0 (by taint_decide))
+    (chain_cons runS (m := 9) (by decide) (two_taint _ pinsS_2 (by taint_decide))
+      (chain_cons runS (m := 17) (by decide) relS_9 nil_rel)))
+
+/-- The call of `setupPBody`, from states whose calls enter it in `CS`. -/
+theorem setupPCall_rel {P : State → State → Prop} (hp : ∀ s t, P s t → Two CS s.callEntry t.callEntry) :
+    RelCT isa P (.call "vg_dsa_setup_p" setupPBody) fun _ _ => True := by
+  intro s₁ s₂ t₁ t₂ s₁' s₂' h e₁ e₂
+  cases e₁ with
+  | call h₁ b₁ r₁ =>
+    cases e₂ with
+    | call h₂ b₂ r₂ =>
+      rw [call_callEntry, Option.some.injEq] at h₁ h₂
+      subst h₁ h₂
+      have ht := (setupPBody_rel _ _ _ _ _ _ (hp _ _ h) b₁ b₂).1
+      exact ⟨by simp only [ht], trivial⟩
+
+/-- The call of `setupPBody`, at a cut of a level whose states there are in
+`R3`'s phase. -/
+theorem setupPCall_at {Ψ : VD → State → Prop} {F : List (Prog isa)} {n : Nat}
+    (hF : seg F n (n + 1) = Code.seqL [.call "vg_dsa_setup_p" setupPBody])
+    (hΨ : ∀ v s, At Ψ F n v s → SR3 v s) : RelCT isa (Two (At Ψ F n)) (seg F n (n + 1)) fun _ _ => True := by
+  rw [hF]
+  exact RelCT.seqL_single (setupPCall_rel fun s t ⟨v, h₁, h₂, hsp⟩ =>
+    ⟨v, ⟨s, hΨ _ _ h₁, rfl⟩, ⟨t, hΨ _ _ h₂, rfl⟩, hsp⟩)
+
+/-- After the call, `S` in `s6`, for the load of `ra`. -/
+theorem setupPCall_SR3 {v : VD} {s : State} (h : SR3 v s) :
+    WP isa (.call "vg_dsa_setup_p" setupPBody) s (Fix [(.s6, v.L.S)]) := by
+  obtain ⟨⟨⟨B, _, hsz⟩, hp, _⟩, _⟩ := h
+  have bd := VG.Proof.Dsa.supported_bounds hsz
+  exact (setupPCall_ok B.ok B.scr B.regs (B.hk.take (by have := B.kn; omega_using [this]))
+    (by rw [B.p]; omega_using [bd]) (by rw [B.p]; exact hp)).mono fun u ⟨_, k⟩ =>
+    ⟨(k.gpr (r := .s6) (by decide)).trans B.regs.callEntry.s6, trivial⟩
 
 section R3
 
 variable {Φ : VD → State → Prop} (hΦ : ∀ v u, Φ v u → SR3 v u)
 include hΦ
 
-theorem pinsR3_0 : Pins (At Φ FR3 0) [.s6, .s11, .ra] :=
-  pins_at_fix fixB (fun _ => rfl) fun _ _ h => ⟨[], _, .block rfl, (hΦ _ _ h).1.1.1.fixB⟩
+/-- The call of `setupPBody`. -/
+theorem relR3_0 : RelCT isa (Two (At Φ FR3 0)) (seg FR3 0 1) fun _ _ => True :=
+  setupPCall_at rfl fun _ _ h => hΦ _ _ (at_zero_inv h)
 
-theorem pinsR3_2 : Pins (At Φ FR3 2) [.s6, .s11, .ra, .a7, .s5, .t0, .s7, .s8] :=
-  pins_at_fix (fun v => fixB v ++ envP v ++ [(.s7, v.key), (.s8, BitVec.ofNat 64 v.L.pl)])
-    (fun _ => rfl) fun _ _ h => by
-    have B := (hΦ _ _ h).1.1.1
-    refine WP.of_flat (c := .seq (.block enterP) (.block ptrP)) rfl
-      (WP.seq (WP.mono (enterP_ok B.ok B.scr B.regs) fun _ ⟨⟨ip, m⟩, k⟩ => ?_))
-    have B1 := B.keepM k m
-    exact WP.mono (ptrP_ok B1.scr B1.ok B1.regs) fun _ ⟨⟨a7, a8, m'⟩, k'⟩ =>
-      ((B1.keepM k' m').fixB.app (fix_envP (ip.keep k'))).app ⟨a7, a8, trivial⟩
+/-- After the call, for the load of `ra`. -/
+theorem pinsR3_1 : Pins (At Φ FR3 1) [.s6] :=
+  pins_at_fix (fun v => [(.s6, v.L.S)]) (fun _ => rfl) fun _ _ h =>
+    WP.of_flat (c := .call "vg_dsa_setup_p" setupPBody) rfl (setupPCall_SR3 (hΦ _ _ h))
 
 end R3
 
@@ -1128,17 +1208,11 @@ variable {Φ : VD → State → Prop} (hΦ : ∀ v u, Φ v u → SR3 v u)
 include hΦ
 
 /-- After `setupP`, before `ptrG`. -/
-theorem pinsR3_17 : Pins (At Φ FR3 17) [.s6, .s11, .ra, .a7, .s5, .t0] :=
+theorem pinsR3_2 : Pins (At Φ FR3 2) [.s6, .s11, .ra, .a7, .s5, .t0] :=
   pins_at_fix (fun v => fixB v ++ envP v) (fun _ => rfl) fun _ _ h =>
     WP.of_flat (c := setupP) rfl ((setupP_SR3 (hΦ _ _ h)).mono fun _ ⟨c, _⟩ => fix_CK c)
 
-/-- `minv` and `rr`, in the P space. -/
-theorem relR3_9 : RelCT isa (Two (At Φ FR3 9)) (seg FR3 9 17) fun _ _ => True :=
-  rrQ_at (B := fun v => v.L.S) (Z := fun v => v.L.qOff) (w := fun v => v.L.wp) (N := fun v => v.p) rfl
-    fun _ _ h => at_sem (fun _ _ h => WP.of_flat (c := .seq (.block enterP) (.seq (.block ptrP) (loadArr 0))) rfl
-      (loadP_SR3 (hΦ _ _ h))) h
-
-theorem pinsR3_18 : Pins (At Φ FR3 18) [.s6, .s11, .ra, .a7, .s5, .t0, .s7, .s8] :=
+theorem pinsR3_3 : Pins (At Φ FR3 3) [.s6, .s11, .ra, .a7, .s5, .t0, .s7, .s8] :=
   pins_at_fix (fun v => fixB v ++ envP v ++ [(.s7, off v.key (v.L.pl + v.L.ql)), (.s8, BitVec.ofNat 64 v.L.pl)])
     (fun _ => rfl) fun _ _ h =>
     WP.of_flat (c := .seq setupP (.block ptrG)) rfl (WP.seq (WP.mono (setupP_SR3 (hΦ _ _ h)) fun _ ⟨c, _⟩ =>
@@ -1199,15 +1273,15 @@ include hΦ
 
 /-- At the branch on g's range. -/
 theorem midEg {v : VD} {s : State} (h : Φ v s) :
-    WP isa (Code.seqL (FR3.take 45)) s (ME v (v.L.pl + v.L.ql)) :=
+    WP isa (Code.seqL (FR3.take 30)) s (ME v (v.L.pl + v.L.ql)) :=
   WP.of_flat (c := .seq setupP (.seq (.block ptrG) (.seq (loadArr 4) elemRange))) rfl
     (WP.seq (WP.mono (setupP_SR3 (hΦ _ _ h)) fun _ ⟨c, _⟩ => WP.seq ((ptr_CK c (ptrG_ok c.base.scr c.base.ok c.base.regs)).mono
       fun _ ⟨⟨c', a7, a8⟩, _⟩ => range_CK c' (by have := c'.base.kn; omega_using [this]) a7 a8)))
 
-theorem zeroEg : ∀ v s₁ s₂, At Φ FR3 45 v s₁ → At Φ FR3 45 v s₂ → (s₁.gpr .a0 == 0) = (s₂.gpr .a0 == 0) :=
+theorem zeroEg : ∀ v s₁ s₂, At Φ FR3 30 v s₁ → At Φ FR3 30 v s₂ → (s₁.gpr .a0 == 0) = (s₂.gpr .a0 == 0) :=
   zero_at (fun v => ERange v (v.L.pl + v.L.ql)) fun _ _ h => (midEg hΦ h).mono fun _ h => h.2.2
 
-theorem semEg {v : VD} {u : State} (h : At Φ FR3 45 v u ∧ u.gpr .a0 = 0) : Base v u ∧ InP u v.L :=
+theorem semEg {v : VD} {u : State} (h : At Φ FR3 30 v u ∧ u.gpr .a0 = 0) : Base v u ∧ InP u v.L :=
   let m := at_sem (fun _ _ h => midEg hΦ h) h.1
   ⟨m.1, m.2.1⟩
 
@@ -1224,14 +1298,14 @@ section R3
 variable {Φ : VD → State → Prop} (hΦ : ∀ v u, Φ v u → SR3 v u)
 include hΦ
 
-theorem midR3 {v : VD} {s : State} (h : Φ v s) : WP isa (Code.seqL (FR3.take 46)) s (MR3 v) := by
+theorem midR3 {v : VD} {s : State} (h : Φ v s) : WP isa (Code.seqL (FR3.take 31)) s (MR3 v) := by
   obtain ⟨⟨⟨B, l, hsz⟩, hp, hq⟩, pm, qf⟩ := hΦ _ _ h
   exact WP.of_flat (c := .seq setupP (.seq (.block ptrG) checkElem)) rfl
     (WP.seq (WP.mono (setupP_SR3 (hΦ _ _ h)) fun _ ⟨c, _⟩ => WP.seq ((ptr_CK c (ptrG_ok c.base.scr c.base.ok c.base.regs)).mono
       fun _ ⟨⟨c', a7, a8⟩, _⟩ => (elem_CK c' hsz hp (by have := c'.base.kn; omega_using [this]) a7 a8).mono fun _ ⟨c'', a0⟩ =>
         ⟨c'', ⟨hsz, hp, hq, pm⟩, a0⟩)))
 
-theorem zeroR3 : ∀ v s₁ s₂, At Φ FR3 46 v s₁ → At Φ FR3 46 v s₂ → (s₁.gpr .a0 == 0) = (s₂.gpr .a0 == 0) :=
+theorem zeroR3 : ∀ v s₁ s₂, At Φ FR3 31 v s₁ → At Φ FR3 31 v s₂ → (s₁.gpr .a0 == 0) = (s₂.gpr .a0 == 0) :=
   zero_at (fun v => EOk v (v.L.pl + v.L.ql)) fun _ _ h => (midR3 hΦ h).mono fun _ h => h.2.2
 
 end R3
@@ -1244,7 +1318,7 @@ section R3
 variable {Φ : VD → State → Prop} (hΦ : ∀ v u, Φ v u → SR3 v u)
 include hΦ
 
-theorem semK (hY : ∀ v u, Φ v u → KY v) {v : VD} {u : State} (h : At Φ FR3 46 v u ∧ u.gpr .a0 = 0) :
+theorem semK (hY : ∀ v u, Φ v u → KY v) {v : VD} {u : State} (h : At Φ FR3 31 v u ∧ u.gpr .a0 = 0) :
     SK v u :=
   let m := at_sem (fun _ _ h => midR3 hΦ h) h.1
   ⟨m.1, m.2.1, m.2.2.mp h.2, at_pure hY h.1⟩

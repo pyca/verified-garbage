@@ -122,6 +122,7 @@ j 233f
 bnez a4, 28b
 27:
 .base64 "A7QHFIO0hxQDuQcVg7mHFQO6BxaDuocWA7sHF4O7hxcDvAcYg7yHGAO9BxmDvYcZgoA="
+.p2align 6
 .option pop"#,
     )
 }

@@ -20,4 +20,5 @@ vg_aes_cfb128_decrypt_core:
 	ld ra, 16(t0)
 	ld s1, 24(t0)
 	ret
+	.p2align 6
 	.option pop

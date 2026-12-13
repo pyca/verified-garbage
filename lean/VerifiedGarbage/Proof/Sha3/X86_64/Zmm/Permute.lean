@@ -121,8 +121,8 @@ theorem kload_ok {s : State} {d : XReg} {m : MemOp} {a : Addr} (ha : s.ea m = a)
       ∀ r, ∀ j < 8, s'.zqword r j = if r = d then kq s.mem a j else s.zqword r j := by
   let v := kq s.mem a 7 ++ kq s.mem a 6 ++ kq s.mem a 5 ++ kq s.mem a 4 ++ kq s.mem a 3 ++ kq s.mem a 2 ++
     kq s.mem a 1 ++ kq s.mem a 0
-  refine ⟨s.setZ d (v.extractLsb' (128 * 0) 128) (v.extractLsb' (128 * 1) 128) (v.extractLsb' (128 * 2) 128)
-    (v.extractLsb' (128 * 3) 128), ?_, Keep.setZ _ _ _ _ _ _, fun r j hj => ?_⟩
+  refine ⟨(s.setZ d (v.extractLsb' (128 * 0) 128) (v.extractLsb' (128 * 1) 128) (v.extractLsb' (128 * 2) 128)
+    (v.extractLsb' (128 * 3) 128)).setK .k1 (kmovw 0x1F), ?_, ⟨rfl, rfl, rfl, rfl, rfl⟩, fun r j hj => ?_⟩
   · simp only [reduceExec, ha, hk, load_1f hin, Option.map_some]
     rfl
   · refine (zqword_setZ s d r (fun i => v.extractLsb' (128 * i) 128) hj).trans ?_
@@ -152,8 +152,9 @@ theorem kstore_ok {s : State} {x : XReg} {m : MemOp} {a : Addr} (ha : s.ea m = a
     (hout : ∀ j < 5, InRegions s.wr (qAddr a j) 8) :
     ∃ s', exec (.kStore m .rax x) s = some s' ∧ s'.gpr = s.gpr ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
       s'.syms = s.syms ∧ (∀ r j, s'.zqword r j = s.zqword r j) ∧ s'.mem = w5 s.mem a (s.zqword x) := by
-  have he : exec (.kStore m .rax x) s = some { s with mem := w5 s.mem a fun j => (s.zmm x).extractLsb' (64 * j) 64 } := by
-    simp only [reduceExec, ha, hk, store_1f _ hout]
+  have he : exec (.kStore m .rax x) s =
+      some ({ s with mem := w5 s.mem a fun j => (s.zmm x).extractLsb' (64 * j) 64 }.setK .k1 (kmovw 0x1F)) := by
+    simp only [reduceExec, ha, hk, store_1f _ hout, Option.map_some]
   refine ⟨_, he, rfl, rfl, rfl, rfl, fun _ _ => rfl, ?_⟩
   show w5 s.mem a (fun j => (s.zmm x).extractLsb' (64 * j) 64) = w5 s.mem a (s.zqword x)
   exact w5_congr s.mem a fun j hj => zmm_qword s x (by omega_using [hj])

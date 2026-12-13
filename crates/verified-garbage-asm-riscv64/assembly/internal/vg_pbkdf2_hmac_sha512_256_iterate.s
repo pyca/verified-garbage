@@ -991,4 +991,5 @@ vg_pbkdf2_hmac_sha512_256_iterate:
 	ld s6, 192(s2)
 	ld s2, 160(s2)
 	ret
+	.p2align 6
 	.option pop

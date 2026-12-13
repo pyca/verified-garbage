@@ -354,6 +354,7 @@ bnez s1, 245b
 .base64 "IoWTBQA+EwYAPpMGAGA="
 call {vg_brainpoolp224r1_mul_mod_n}
 .base64 "gzAEXoKA"
+.p2align 6
 .option pop"#,
         vg_brainpoolp224r1_mul_mod_n = sym crate::ecdsa_brainpoolp224r1::vg_brainpoolp224r1_mul_mod_n::vg_brainpoolp224r1_mul_mod_n,
     )

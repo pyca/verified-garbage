@@ -10,6 +10,8 @@ import VerifiedGarbage.Proof.Framework.PlainSimp
 import VerifiedGarbage.Proof.Mont.Words
 import VerifiedGarbage.Proof.Mont.Words32
 import VerifiedGarbage.Proof.Weierstrass.Arm.Const
+public import VerifiedGarbage.Proof.Framework.Arm.Keep
+public import VerifiedGarbage.Proof.Framework.Arm.Call
 
 /-!
 # ECDSA on 32-bit ARM: the masks of the checks, and the flag
@@ -368,5 +370,66 @@ theorem checkNonzero_ok (c : Cfg) {s : State} {base : Addr} {size : Nat} (hs : S
   refine VG.Proof.X25519.Arm.WP.append (nonzero_ok c hs hn ha) fun s₁ ⟨e₁, k₁, m₁⟩ => ?_
   refine WP.mono (andFlag_ok c (hs.of_rest k₁ (by decide)) hf) fun s₂ ⟨e₂, k₂, O₂⟩ => ?_
   exact ⟨by rw [e₂, e₁, flagW, flagW, m₁], k₁.trans (k₂.mono (by simp)), by rw [← m₁]; exact O₂⟩
+
+
+/-! ## A check as a function
+
+`chkCall nm is` keeps `lr` in `r10`, passes the working space in `r0`, and
+calls `nm`, which moves it back to `r12` and runs `is`; `is` writes neither
+`lr` nor `r10` (`WP.keep`), so the function returns where it was called from
+and the caller gets `lr` back from `r10` (`wp_chkCall`). -/
+
+/-- Every register but `r10` and `lr`. -/
+abbrev chkRegs : List Reg := [.r0, .r1, .r2, .r3, .r4, .r5, .r6, .r7, .r8, .r9, .r11, .r12]
+
+theorem wp_chkCall {nm : String} {is : List Instr} {s : State} {Q : State → Prop}
+    (hw : writesOnly chkRegs (.block is) = true)
+    (h : ∀ u, Rest [.r0, .r10, .lr] s u → u.mem = s.mem → WP isa (.block is) u fun t =>
+      ∀ t', Rest [.lr] t t' → t'.mem = t.mem → t'.gpr .lr = s.gpr .lr → Q t') :
+    WP isa (Cfg.chkCall nm is) s Q := by
+  refine WP.seq (wp_mov (op2_reg _ _) fun s₀ u₀ => wp_mov (op2_reg _ _) fun s₁ u₁ => WP.block_nil ?_)
+  obtain ⟨tr, t, he, ⟨hl, q⟩⟩ : WP isa (.block (.mov wb (.reg .r0) :: is)) s₁.callEntry fun t =>
+      t.gpr .lr = s₁.callEntry.gpr .lr ∧ WP isa (.block [.mov .lr (.reg .r10)]) t Q := by
+    refine wp_mov (op2_reg _ _) fun u u₂ => ?_
+    have R : Rest [.r0, .r10, .lr] s u := ⟨fun r hr => by
+        by_cases h12 : r = .r12
+        · subst h12
+          rw [u₂.gpr, State.callEntry_gpr _ (by decide), u₁.gpr, u₀.other _ (by decide)]
+        · rw [u₂.other _ h12, State.callEntry_gpr _ (by
+            simp only [linkRegs, List.mem_cons, List.not_mem_nil, or_false, not_or]
+            exact ⟨h12, fun e => hr (by simp [e])⟩), u₁.other _ (fun e => hr (by simp [e])),
+            u₀.other _ (fun e => hr (by simp [e]))],
+      by rw [u₂.rd]; exact u₁.rd.trans u₀.rd, by rw [u₂.wr]; exact u₁.wr.trans u₀.wr,
+      by rw [u₂.sp]; exact u₁.sp.trans u₀.sp⟩
+    have M : u.mem = s.mem := by rw [u₂.mem, State.callEntry_mem, u₁.mem, u₀.mem]
+    have g10 : u.gpr .r10 = s.gpr .lr := by
+      rw [u₂.other _ (by decide), State.callEntry_gpr _ (by decide), u₁.other _ (by decide), u₀.gpr]
+    refine WP.mono (WP.keep chkRegs (h u R M) hw rfl) fun t ⟨ht, k⟩ => ⟨?_, ?_⟩
+    · rw [k.gpr .lr (by decide), u₂.other _ (by decide)]
+    · refine wp_mov (op2_reg _ _) fun t' ut => WP.block_nil (ht t' (ut.rest (by simp)) ut.mem ?_)
+      rw [ut.gpr, k.gpr .r10 (by decide), g10]
+  exact WP.seq ⟨_, t, .call (call_callEntry s₁) he (by show (if _ then _ else _) = _; rw [ite_eq_left hl]), q⟩
+
+theorem checkRange_writes (c : Cfg) (a : Nat) : writesOnly chkRegs (.block (c.checkRange a)) = true := by
+  simp [writesOnly, instrs, Cfg.checkRange, Cfg.ltN, Cfg.ltM, Cfg.ltDigit, Cfg.nonzero, Cfg.andFlag, mask16, half,
+    dsts, dstOf, List.all_flatMap, -List.all_eq_true] <;> simp
+
+/-- `checkRangeC a`: `checkRange a`, called. -/
+theorem checkRangeC_ok (c : Cfg) {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {tag : String} {a : Nat}
+    (hn : 0 < c.n) (ha : a + 8 * c.n ≤ size) (hm : c.sl MN + 8 * c.n ≤ size) (hf : c.sl FLAG + 4 ≤ size) :
+    WP isa (c.checkRangeC tag a) s fun s' =>
+      flagW c base s' = flagW c base s &&&
+        mask32 (0 < wordsVal s.mem base a c.n ∧ wordsVal s.mem base a c.n < wordsVal s.mem base (c.sl MN) c.n) ∧
+      Rest [.r0, .r3, .r4, .r5, .r6, .r7, .r8, .r9, .r10] s s' ∧ Outside base (c.sl FLAG) 4 s.mem s'.mem :=
+  wp_chkCall (checkRange_writes c a) fun u R M =>
+    WP.mono (checkRange_ok c (hs.of_rest R (by decide)) hn ha hm hf) fun t ⟨F, k, O⟩ t' k' m' hl => by
+      obtain L : Rest [.r0, .r3, .r4, .r5, .r6, .r7, .r8, .r9, .r10, .lr] s t' :=
+        (R.mono (by simp)).trans ((k.mono (by simp)).trans (k'.mono (by simp)))
+      refine ⟨?_, ⟨fun r hr => ?_, L.rd, L.wr, L.sp⟩, by rw [m', ← M]; exact O⟩
+      · simp only [flagW] at F ⊢
+        rw [m', F, M]
+      · by_cases hlr : r = .lr
+        · subst hlr; exact hl
+        · exact L.gpr r (by revert hr hlr; cases r <;> decide)
 
 end VG.Proof.Ecdsa.Arm

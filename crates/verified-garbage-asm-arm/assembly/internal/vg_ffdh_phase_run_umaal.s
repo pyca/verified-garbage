@@ -1718,3 +1718,4 @@ vg_ffdh_phase_run_umaal:
 	beq 241b
 	ldr lr, [sp, #68]
 	bx lr
+	.p2align 6

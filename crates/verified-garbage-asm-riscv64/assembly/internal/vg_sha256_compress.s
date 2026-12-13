@@ -3564,4 +3564,5 @@ vg_sha256_compress:
 20:
 	ld s0, 64(a3)
 	ret
+	.p2align 6
 	.option pop

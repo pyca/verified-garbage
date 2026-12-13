@@ -27,6 +27,7 @@ beqz a3, 20f
 bnez a3, 21b
 20:
 .base64 "hUIzv14Ak3IeADN/XwCNQrMyXgCTwhIAM39fAIVCtgKFArO/VQCTAgAgs7JVAJPCEgCz/18AiUOzg/NBs4PjAzMD/wOdgY4Fk0I+AIVGs7LSABOXNQCTl1UAPpeTl0UAE5g1AMKXs4dXAj6XMwdnAhjhs4dlAhzlk5f1AK6Xs4dnAhzpk5dVALOHZwIc7YFHHPGTFyMAHPWzB24CE9iHAyMIBQMT2AcDowgFAxPYhwIjCQUDE9gHAqMJBQMT2IcBIwoFAxPYBwGjCgUDE9iHACMLBQMT2AcAowsFAx6FgUIBJYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
+.p2align 6
 .option pop"#,
     )
 }
@@ -130,6 +131,7 @@ beqz a6, 22b
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 220b
 .base64 "IzBTACM0UwATAQEpASWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPgoA="
+.p2align 6
 .option pop"#,
         vg_rsa_prime_search = sym super::rsa::vg_rsa_prime_search::vg_rsa_prime_search,
         vg_rsa_keygen_key = sym super::rsa_keygen::vg_rsa_keygen_key::vg_rsa_keygen_key,

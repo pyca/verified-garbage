@@ -1351,3 +1351,4 @@ vg_p384_mul_g_umaal:
 	ldr r11, [r12, #2252]
 	ldr lr, [r12, #2256]
 	bx lr
+	.p2align 6

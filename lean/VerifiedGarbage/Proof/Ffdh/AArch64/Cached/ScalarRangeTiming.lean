@@ -17,7 +17,6 @@ public import VerifiedGarbage.Proof.Ffdh.AArch64.Cached.Copy
 public import VerifiedGarbage.Proof.Ffdh.AArch64.Cached.Header
 public import VerifiedGarbage.Proof.Bignum.Words
 public import VerifiedGarbage.Impl.Ffdh.AArch64.Cached.Generate
-public import VerifiedGarbage.Proof.Ffdh.AArch64.Cached.LoadArray
 public import VerifiedGarbage.Proof.Ffdh.AArch64.Cached.SourceSlices
 public import VerifiedGarbage.Spec.Ffdh.Contract
 public import VerifiedGarbage.Proof.Ffdh.AArch64.Cached.PowerState
