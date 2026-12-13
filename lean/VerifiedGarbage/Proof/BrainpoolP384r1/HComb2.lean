@@ -3,6 +3,7 @@ module
 import VerifiedGarbage.Proof.BrainpoolP384r1.HComb
 public import VerifiedGarbage.Impl.BrainpoolP384r1.HComb2Table
 public import VerifiedGarbage.Proof.Weierstrass.HambShort
+import VerifiedGarbage.Proof.Weierstrass.HambTop
 public import VerifiedGarbage.Spec.BrainpoolP384r1
 
 /-! # BrainpoolP384r1: kernel-checked certificate of the comb's tables with a narrower top comb
@@ -730,5 +731,14 @@ theorem hcomb2Checks :
 theorem hcomb2Rows (hL : Law Spec.BrainpoolP384r1.curve) :
     GRows Spec.BrainpoolP384r1.curve (ptN Spec.BrainpoolP384r1.curve hcomb2P) hcomb2Spec Impl.BrainpoolP384r1.hcomb2 :=
   gRows_of_check hL hcomb2Checks
+
+/-- Offset for the signed comb spanning 384 bits. -/
+def hcomb2Offset : Nat := ((1 <<< 384) - 1 - Spec.BrainpoolP384r1.curve.n) / 2
+
+/-- The final addition uses distinct points. Both signing backends use this
+two-round comb with six teeth and an offset derived from the 384-bit order. -/
+theorem hcomb2Safe : ∀ k < Spec.BrainpoolP384r1.curve.n, ¬ (Spec.BrainpoolP384r1.curve.n : Int) ∣
+    ((k : Int) - hDig (k + hcomb2Offset) 6 2 0 0) :=
+  safe62_of_checks (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 end VG.Proof.BrainpoolP384r1

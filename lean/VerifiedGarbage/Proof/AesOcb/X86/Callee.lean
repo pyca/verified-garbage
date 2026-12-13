@@ -32,7 +32,7 @@ open VG.Proof.AesGcm.X86 (w64 toNat_ofNat32 bytesAt_frame one_disj toNat_rounds 
 
 /-- The implementations `v` call. -/
 def callees (v : BlocksImpl) : Callees :=
-  ⟨⟨v.enc.name, v.enc.code⟩, ⟨v.dec.name, v.dec.code⟩, ⟨v.expand.name, v.expand.code⟩⟩
+  ⟨⟨v.enc.name, v.enc.code⟩, ⟨v.dec.name, v.dec.code⟩, ⟨v.expand.name, v.expand.code⟩, v.suffix⟩
 
 /-- The `n` blocks at `p`, as states, over code that writes only elsewhere. -/
 theorem statesAt_frame {rs : List Region} {m m' : Mem} (hf : Frame rs m m') {p : Addr} {n : Nat}

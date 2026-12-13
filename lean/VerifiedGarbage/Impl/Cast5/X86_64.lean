@@ -201,11 +201,15 @@ def gather (a b c d : Pos) : List Instr :=
    .movzx8 .r10 (at_ .rcx (srcOff b)), .movzx8 .rax (at_ .rcx (srcOff a)),
    .shift .shl .rax 32, .alu .or .rax (.reg .r10)] : List Instr) ++ lanes .rax
 
+/-- The scan of `VG_CAST5_S5678`, called: key expansion's one copy of it.
+The call stores its return address in the eight bytes below `rsp`. -/
+def scan5678 : Prog isa := .call "vg_cast5_scan5678" (scan s5678Sym)
+
 /-- A line `S5[a] ^ S6[b] ^ S7[c] ^ S8[d] ^ Sₑ[f] ^ w`, into `eax`: `Sₑ[f]` from
 the group's extra lookups (lane `8 - e` of those at `rcx + 48`), `w` the
 quadruple of an array, big-endian, if any. -/
 def line (l : Line) : Prog isa :=
-  .seq (.block (gather l.main.1 l.main.2.1 l.main.2.2.1 l.main.2.2.2)) (.seq (scan s5678Sym)
+  .seq (.block (gather l.main.1 l.main.2.1 l.main.2.2.1 l.main.2.2.2)) (.seq scan5678
     (.block (([.movdquStore (at_ .rcx 0) .xmm1, .mov32 .rax (.mem (at_ .rcx 0)),
       .alu32 .xor .rax (.mem (at_ .rcx 4)), .alu32 .xor .rax (.mem (at_ .rcx 8)),
       .alu32 .xor .rax (.mem (at_ .rcx 12)),
@@ -218,7 +222,7 @@ def line (l : Line) : Prog isa :=
 /-- The extra lookups of a group: `S5[a], S6[b], S7[c], S8[d]`, to the lanes
 3, 2, 1, 0 at `rcx + 48`. -/
 def extras (a b c d : Pos) : Prog isa :=
-  .seq (.block (gather a b c d)) (.seq (scan s5678Sym)
+  .seq (.block (gather a b c d)) (.seq scan5678
     (.block [.movdquStore (at_ .rcx extraOff) .xmm1]))
 
 /-- Four lines, after their extra lookups, each followed by its store `st k`. -/

@@ -267,11 +267,6 @@ theorem opProg_eq {M : Mod} (h : M.fn = none) (op : FOp) :
     opProg M op = (opCall? M op).getD (.block (opCode M op)) := by
   rw [opProg, fnCall?_of_none h]; rfl
 
-theorem addMod_eq {M : Mod} (h : M.fn = none) : addMod M = M := by
-  unfold addMod; split
-  · rw [← h]
-  · rfl
-
 /-- A call of `M`'s function, inlined, runs as the inline product. -/
 theorem fnCall_wp {M : Mod} {op : FOp} {p : Prog isa} (h : fnCall? M op = some p) {s : State} {Q : State → Prop}
     (hin : WP isa (.block (opCode M op)) s Q) : WP isa p.inline s Q := by

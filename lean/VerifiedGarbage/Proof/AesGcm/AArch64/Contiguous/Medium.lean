@@ -3,7 +3,6 @@ module
 public import VerifiedGarbage.Impl.AesGcm.AArch64.Contiguous.MediumDirect
 public import VerifiedGarbage.Proof.AesGcm.AArch64.Contiguous.Short
 public import VerifiedGarbage.Proof.AesGcm.AArch64.DirectGather.MediumBody
-public import VerifiedGarbage.Proof.AesGcm.AArch64.DirectGather.MediumFinish
 import VerifiedGarbage.Proof.AesGcm.AArch64.Contract
 import VerifiedGarbage.Proof.AesGcm.AArch64.DirectGather.FinishCT
 import VerifiedGarbage.Proof.AesGcm.AArch64.RelBase

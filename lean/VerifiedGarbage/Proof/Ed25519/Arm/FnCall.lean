@@ -431,4 +431,12 @@ theorem doubleCall_ok {b : BitVec 32} {s : State} (hc : Ctx b s) (hl : AllLim s.
       env t.mem b = evalOps pointDoubleOps (env s.mem b) :=
   fnCall_ok (fun _ hc hl => asFnAll_ok rfl hc hl) (doubleFn_noCalls umaal) hc hl
 
+theorem doubleTFn_noCalls (umaal : Bool) : (Point16.doubleTFn umaal).noCalls = true := by cases umaal <;> rfl
+
+/-- A call of `vg_ed25519_r16_double_t`, as the inlined product. -/
+theorem doubleTCall_ok {b : BitVec 32} {s : State} (hc : Ctx b s) (hl : AllLim s.mem b) :
+    WP isa (Point16.doubleTCall umaal) s fun t => Keep b s t ∧ AllLim t.mem b ∧
+      env t.mem b = evalOps doubleTOps (env s.mem b) :=
+  fnCall_ok (fun _ hc hl => asFnAll_ok rfl hc hl) (doubleTFn_noCalls umaal) hc hl
+
 end VG.Proof.Ed25519.Arm

@@ -70,18 +70,42 @@ def pairV (dst : Nat) : List Instr := spreadV ++ round 32 d1 d2 ++ round 48 d2 d
 /-- On to the next pair's subkeys. -/
 def next : Instr := .alu .add kr (.imm 32)
 
-/-- `KA` and `KB`, from `KL` and `KR`. -/
-def kaKb : List Instr :=
-  xorV klS krS ++ (pairV vS ++ (xorV vS klS ++ (next :: (pairV kaS ++ (xorV kaS krS ++ (next :: pairV kbS))))))
+/-- Slots `X` and `Y`: the value the next pair's input XORs into the running value, and the one
+after it; they alternate (`KR`, `KL`, `KR`). -/
+def xS : Nat := 49
+def yS : Nat := 50
+
+/-- The running value `KL`, `X = KR`, `Y = KL`, and three pairs to go. -/
+def kaKbInit : List Instr := [ldS .xmm0 klS, stS vS .xmm0, ldS .xmm1 krS, stS xS .xmm1, stS yS .xmm0]
+
+/-- After a pair: `X` and `Y` swapped, `KA = KB` and `KB` = the running value. -/
+def kaKbTail : List Instr :=
+  [ldS .xmm0 xS, ldS .xmm1 yS, stS xS .xmm1, stS yS .xmm0, ldS .xmm0 kbS, stS kaS .xmm0, ldS .xmm0 vS,
+    stS kbS .xmm0]
+
+/-- One pair: `X` XORed into the running value, the pair of rounds on it, `kaKbTail`, the next
+pair's subkeys, and one pair fewer to go. -/
+def kaKbStep : List Instr :=
+  xorV vS xS ++ (pairV vS ++ (kaKbTail ++ [next, .alu .sub .edx (.imm 1)]))
+
+/-- `KA` and `KB`, from `KL` and `KR`: the three pairs one loop, `KA` the second's value and `KB`
+the third's. -/
+def kaKb : Prog isa := .seq (.block (kaKbInit ++ [.mov .edx (.imm 3)])) (.loop (.block kaKbStep) .ne)
 
 /-- `KA` and `KB` to the values' slots of the key schedule, `edi` moved back. -/
 def copyOut : List Instr :=
   [ld .xmm0 sb (off + 16 * kaS), stx sb (4 * kaSlot) .xmm0, ld .xmm0 sb (off + 16 * kbS), stx sb (4 * kbSlot) .xmm0]
 
-/-- The block of the key schedule's code for `KA` and `KB`. -/
-def mid : List Instr :=
-  .mov tbr (.reg .edx) :: (copyIn ++ (.alu .add sb (.imm 384) :: .mov kr (.reg sb) :: .alu .add kr (.imm 960) ::
-    (kaKb ++ (.alu .sub sb (.imm 384) :: copyOut))))
+/-- Before `kaKb`: the table's address, the constants and values in, `edi` and the subkeys'
+pointer moved. -/
+def midPre : List Instr :=
+  .mov tbr (.reg .edx) :: (copyIn ++ [.alu .add sb (.imm 384), .mov kr (.reg sb), .alu .add kr (.imm 960)])
+
+/-- After it: `edi` moved back and `KA` and `KB` out. -/
+def midPost : List Instr := .alu .sub sb (.imm 384) :: copyOut
+
+/-- The key schedule's code for `KA` and `KB`. -/
+def mid : Prog isa := .seq (.block midPre) (.seq kaKb (.block midPost))
 
 /-- `vg_camellia_expand_key`, with its scratch buffer as the fourth argument. -/
 def expandKey : Prog isa := X86.expandKey tableName mid

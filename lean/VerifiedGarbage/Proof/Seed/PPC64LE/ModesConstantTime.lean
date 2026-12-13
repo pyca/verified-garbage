@@ -33,9 +33,9 @@ that those slots survive, and finds them as public after the call as before.
 The core takes `sb` back from `r8`, which the analysis knows to point at the
 scratch buffer. The blocks functions are analysed once, as summaries of their
 calls (`CallSum.lean`). The serial modes (CBC and CFB encryption, OFB) run
-the single-block core (`Impl/Seed/PPC64LE/Serial.lean`) and call nothing, so
-the vector analysis (`vectorTaint`) proves them, from the public arguments
-(`modes_agreeV`).
+the single-block core (`Impl/Seed/PPC64LE/Serial.lean`), a call of a
+function that calls nothing, so the vector analysis (`vectorTaint`) proves
+them, from the public arguments (`modes_agreeV`).
 
 `modeContract post` is the modes' contract with the working space as the
 fifth argument: its precondition gives the writable regions and the
@@ -107,7 +107,7 @@ theorem modes_agree {w : Nat} {post : State → State → Prop} (s₁ s₂ : Sta
     rcases hp with rfl | rfl | rfl <;> simp [SlotTaint.region, hw₂]
 
 /-- The public arguments agree: the vector analysis's taint on entry, for
-the modes over the single-block core, which call nothing. -/
+the modes over the single-block core, which call only its function. -/
 theorem modes_agreeV {w : Nat} {post : State → State → Prop} (s₁ s₂ : State)
     (_ : (modeContract w post).pre s₁) (_ : (modeContract w post).pre s₂) (hp : modePub s₁ s₂) :
     VG.PPC64LE.Taint.Agree (VG.PPC64LE.Taint.ofRegs [.r3, .r4, .r5, .r6, .r7]) s₁ s₂ := by

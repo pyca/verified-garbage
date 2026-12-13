@@ -25,7 +25,6 @@ public import VerifiedGarbage.Proof.Dsa.X86.KeyRandom.Call
 public import VerifiedGarbage.Proof.Dsa.X86.KeyRandom.CallPre
 public import VerifiedGarbage.Proof.Dsa.X86.KeyRandom.CheckCall
 public import VerifiedGarbage.Proof.Dsa.X86.KeyRandom.Context
-public import VerifiedGarbage.Proof.Dsa.X86.KeyRandom.Invoke
 public import VerifiedGarbage.Proof.Dsa.X86.KeyRandom.InvokeTiming
 public import VerifiedGarbage.Proof.Dsa.X86.KeyTiming
 public import VerifiedGarbage.Proof.Dsa.X86.Moduli

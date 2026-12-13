@@ -1,21 +1,393 @@
 module
 
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Message.SignFn
-public import VerifiedGarbage.Proof.MlDsa.X86_64.Message.VerifyFn
-public import VerifiedGarbage.Proof.MlDsa.X86_64.PreparedKey.Sat
-import VerifiedGarbage.Proof.Framework.X86_64.ForwardRegs
-import VerifiedGarbage.Proof.MlDsa.X86_64.Message.SignCall
+public import VerifiedGarbage.Proof.MlDsa.X86_64.Message.SignPre
+public import VerifiedGarbage.Proof.MlDsa.X86_64.Message.VerifyCall
+public import VerifiedGarbage.Proof.MlDsa.X86_64.Message.VerifyVerified
+public import VerifiedGarbage.Proof.MlDsa.X86_64.PreparedKey.Prepare
+public import VerifiedGarbage.Proof.MlDsa.X86_64.Sign.Inv
+public import VerifiedGarbage.Proof.MlDsa.X86_64.Verify.Encoded
+public import VerifiedGarbage.Proof.MlDsa.X86_64.Verify.Instrs
+public import VerifiedGarbage.Proof.MlDsa.X86_64.Verify.Prims
+public import VerifiedGarbage.Proof.MlDsa.X86_64.Verify.PrimsOk
+public import VerifiedGarbage.Proof.MlDsa.X86_64.Verify.Top
+public import VerifiedGarbage.Spec.MlDsa.PreparedKey
+import VerifiedGarbage.Proof.Framework.Contract
+import VerifiedGarbage.Proof.Framework.Covers
+import VerifiedGarbage.Proof.Framework.Mem
+import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.Sig
 import VerifiedGarbage.Proof.Framework.X86_64.CallFrame
 import VerifiedGarbage.Proof.Framework.X86_64.Depth
-import VerifiedGarbage.Proof.MlDsa.X86_64.Sign.Verified
-import VerifiedGarbage.Proof.MlDsa.X86_64.Message.VerifyCall
-import VerifiedGarbage.Proof.Framework.Offset
-import VerifiedGarbage.Proof.Framework.Covers
+import VerifiedGarbage.Proof.Framework.X86_64.ForwardRegs
 import VerifiedGarbage.Proof.Framework.X86_64.RelCT
-import VerifiedGarbage.Proof.MlKem.X86_64.Wp
-import VerifiedGarbage.Proof.MlKem.X86_64.Rel
-import VerifiedGarbage.Proof.MlKem.Mem
+import VerifiedGarbage.Proof.MlDsa.Verify.Bounds
+import VerifiedGarbage.Proof.MlDsa.X86_64.Message.SignCall
+import VerifiedGarbage.Proof.MlDsa.X86_64.Message.SignVerified
 import VerifiedGarbage.Proof.MlDsa.X86_64.Sign.BlockTr
+import VerifiedGarbage.Proof.MlDsa.X86_64.Sign.Verified
+import VerifiedGarbage.Proof.MlDsa.X86_64.Verify.Correct
+import VerifiedGarbage.Proof.MlKem.Mem
+import VerifiedGarbage.Proof.MlKem.X86_64.KCall
+import VerifiedGarbage.Proof.MlKem.X86_64.Rel
+import VerifiedGarbage.Proof.MlKem.X86_64.Wp
+import VerifiedGarbage.Proof.Sha3.X86_64.Instances
+
+
+/-!
+# ML-DSA on x86-64, `verify_message_cached`: the verification functions on `μ` it calls
+
+Untrusted: everything here is checked by Lean. `vg_mldsa*_verify`, with any
+implementation `v` of the polynomial arithmetic, is a function
+`verify_message_cached` can call (`verifyFn`): its proofs give its contract, it
+never writes `rsp`, and its calls nest at most four deep, which, as whether
+it writes `rsp`, is checked on the code with its primitives empty
+(`verify_same`), given that theirs nest at most three deep.
+-/
+
+@[expose] public section
+
+namespace VG.Proof.MlDsa.X86_64.Message
+
+open VG VG.X86_64 VG.Impl.MlDsa.X86_64.Message
+open VG.Proof.MlDsa.Message
+open VG.Proof.MlDsa.X86_64 (Comp Same Same.ok ArithImpl)
+open VG.Impl.MlDsa.X86_64.Verify (Prims callAt seqR ifOk sampled hint zOne aOct samples dot dotAt row compute)
+open VG.Proof.MlDsa.X86_64.Verify (P0 P0_dot dot_any PrimsOk primsWith prims_okWith verify_correct verify_ct)
+open VG.Spec.MlDsa
+
+/-- `mc` holds of every primitive of `P`. -/
+structure PrimsM (mc : Prog isa → Bool) (P : Prims) : Prop where
+  ntt : mc P.ntt = true
+  invNtt : mc P.invNtt = true
+  dot : ∀ c, mc (P.dot c) = true
+  sub : mc P.sub = true
+  ball : mc P.ball = true
+  useHintPack : mc P.useHintPack = true
+  bitUnpack : mc P.bitUnpack = true
+  unpackT1 : mc P.unpackT1 = true
+  hintUnpack : mc P.hintUnpack = true
+  normLt : mc P.normLt = true
+  rej8 : mc P.rej8 = true
+  absorb : mc P.absorb = true
+  pad : mc P.pad = true
+  squeeze : mc P.squeeze = true
+
+section
+variable {m mc : Prog isa → Bool} (hm : Comp m mc)
+include hm
+
+theorem Same.callAt {c : Prog isa} (hc : mc c = true) (n n' : String) (as : List (Reg × Impl.MlDsa.X86_64.Verify.Arg)) :
+    Same m (callAt n c as) (callAt n' (.block []) as) :=
+  Same.seq hm rfl (Same.call hm hc n n')
+
+theorem Same.ifOk {c c' : Prog isa} (h : Same m c c') : Same m (ifOk c) (ifOk c') :=
+  Same.seq hm rfl (Same.ite hm h rfl)
+
+theorem Same.sampled {c c' : Prog isa} (h : Same m c c') (a : Impl.MlDsa.X86_64.Verify.Ptr) :
+    Same m (sampled c a) (sampled c' a) :=
+  Same.seq hm h rfl
+
+variable {P : Prims} (hP : PrimsM mc P) (p : Params)
+include hP
+
+theorem verify_same : Same m (Impl.MlDsa.X86_64.Verify.verify P p) (Impl.MlDsa.X86_64.Verify.verify P0 p) := by
+  have dot : ∀ r, Same m (dot P p r) (dot P0 p r) := fun r => by
+    unfold dot dotAt; rw [P0_dot]; exact Same.callAt hm (hP.dot _) _ _ _
+  have row : ∀ r, Same m (row P p r) (row P0 p r) := fun r =>
+    Same.seq hm (Same.seq hm rfl (Same.ite hm rfl
+      (Same.seq hm (Same.callAt hm hP.unpackT1 _ _ _) (Same.callAt hm hP.ntt _ _ _))))
+      (Same.seq hm (dot r) (Same.seq hm (Same.callAt hm hP.invNtt _ _ _)
+        (Same.callAt hm hP.useHintPack _ _ _)))
+  have aOct : ∀ e, Same m (aOct P p e) (aOct P0 p e) := fun _ =>
+    Same.seq hm rfl (Same.seq hm (Same.callAt hm hP.rej8 _ _ _) rfl)
+  have samples : Same m (samples P p) (samples P0 p) :=
+    Same.seq hm rfl (Same.seq hm (Same.seqRV hm (fun g => aOct (8 * g)) _ _) (Same.seq hm (Same.seqRV hm (fun _ => aOct _) _ _)
+      (Same.sampled hm (Same.callAt hm hP.ball _ _ _) _)))
+  have compute : Same m (compute P p) (compute P0 p) :=
+    Same.seq hm (Same.seqRV hm (fun _ => Same.callAt hm hP.ntt _ _ _) _ _) (Same.seq hm (Same.callAt hm hP.ntt _ _ _)
+      (Same.seq hm (Same.seq hm rfl (Same.callAt hm hP.sub _ _ _))
+        (Same.seq hm (Same.seqRV hm row _ _)
+          (Same.seq hm (Same.seq hm rfl (Same.seq hm (Same.callAt hm hP.absorb _ _ _)
+            (Same.seq hm (Same.callAt hm hP.absorb _ _ _) (Same.seq hm (Same.callAt hm hP.pad _ _ _)
+              (Same.callAt hm hP.squeeze _ _ _))))) rfl))))
+  have zOne : ∀ i, Same m (zOne P p i) (zOne P0 p i) := fun _ =>
+    Same.seq hm (Same.callAt hm hP.bitUnpack _ _ _) (Same.seq hm (Same.callAt hm hP.normLt _ _ _) rfl)
+  exact Same.seq hm rfl (Same.seq hm (Same.seq hm (Same.seq hm (Same.callAt hm hP.hintUnpack _ _ _) rfl)
+    (Same.ifOk hm (Same.seq hm (Same.seqRV hm zOne _ _) (Same.ifOk hm (Same.seq hm samples compute))))) rfl)
+
+end
+
+theorem verify0_noSp {p : Params} (h3 : Sign.Ok3 p) : noSpB (Impl.MlDsa.X86_64.Verify.verify P0 p) = true := by
+  rcases h3 with rfl | rfl | rfl <;> decide +kernel
+
+theorem verify0_depth {p : Params} (h3 : Sign.Ok3 p) :
+    decide ((Impl.MlDsa.X86_64.Verify.verify P0 p).depth ≤ 4) = true := by
+  rcases h3 with rfl | rfl | rfl <;> decide +kernel
+
+/-- `mc` of the sponge's functions, from their contracts' facts. -/
+theorem keccak_m {P : Prims} (hK : Verify.KeccakOk P) {mc : Prog isa → Bool}
+    (h : ∀ {c : Prog isa}, NoSp c → c.depth ≤ 3 → mc c = true) :
+    mc P.absorb = true ∧ mc P.pad = true ∧ mc P.squeeze = true :=
+  ⟨h hK.absorb.nosp (Nat.le_trans hK.absorb.depth (by decide)),
+    h hK.pad.nosp (Nat.le_trans hK.pad.depth (by decide)),
+    h hK.squeeze.nosp (Nat.le_trans hK.squeeze.depth (by decide))⟩
+
+/-- `mc` of every primitive, from what `PrimsOk` says of it. -/
+theorem primsM_of {P : Prims} (C : PrimsOk P) {mc : Prog isa → Bool}
+    (h : ∀ {c : Prog isa}, NoSp c → c.depth ≤ 3 → mc c = true) : PrimsM mc P :=
+  ⟨h C.ntt.nosp C.ntt.depth, h C.invNtt.nosp C.invNtt.depth,
+    dot_any (q := fun c => mc c = true) fun c hc => h (C.dot c hc).nosp (C.dot c hc).depth, h C.sub.nosp C.sub.depth,
+    h C.ball.nosp C.ball.depth, h C.useHintPack.nosp C.useHintPack.depth,
+    h C.bitUnpack.nosp C.bitUnpack.depth, h C.unpackT1.nosp C.unpackT1.depth,
+    h C.hintUnpack.nosp C.hintUnpack.depth, h C.normLt.nosp C.normLt.depth, h C.rej8.nosp C.rej8.depth,
+    (keccak_m C.keccak h).1, (keccak_m C.keccak h).2.1, (keccak_m C.keccak h).2.2⟩
+
+/-- `vg_mldsa*_verify`, over any verified primitives `P`. -/
+theorem verifyFnOf {P : Impl.MlDsa.X86_64.Verify.Prims} (C : PrimsOk P) {p : Params} (hp : p ∈ params) :
+    VerifyFn p (Impl.MlDsa.X86_64.Verify.verify P p) := by
+  have h3 := ok3_of hp
+  have hp' : p ∈ Verify.params := hp
+  exact ⟨verify_correct C hp', verify_ct C hp',
+    noSp_of (Same.ok (verify_same (Comp.all _) (primsM_of C fun h _ => noSpB_of h) p) (verify0_noSp h3)),
+    of_decide_eq_true (Same.ok (verify_same (depthCompN 3) (primsM_of C fun _ h => decide_eq_true h) p)
+      (verify0_depth h3))⟩
+
+/-- `vg_mldsa*_verify`, with the polynomial arithmetic of `v` and the
+Keccak-f[1600] permutation `Q`. -/
+theorem verifyFn (v : ArithImpl) (Q : Proof.Sha3.X86_64.Permutation) {p : Params} (hp : p ∈ params) :
+    VerifyFn p (Impl.MlDsa.X86_64.Verify.verify (primsWith v.code Q.callee) p) :=
+  verifyFnOf (prims_okWith v Q) hp
+
+theorem verifyMessage_spSafe {p : Params} {n : String} {c : Prog isa} (hc : c.all (fun i => !isa.writesSp i) = true)
+    (flag : Nat) : (Impl.MlDsa.X86_64.Message.verifyMessageCached n c p flag).all (fun i => !isa.writesSp i) = true := by
+  generalize hq : (fun i => !isa.writesSp i) = q at hc ⊢
+  have ha : Impl.Sha3.X86_64.Stream.absorb.all q = true := hq ▸ kabs_spSafe
+  have hp' : Impl.Sha3.X86_64.Stream.pad.all q = true := hq ▸ kpad_spSafe
+  have hs : Impl.Sha3.X86_64.Stream.squeeze.all q = true := hq ▸ ksqz_spSafe
+  have hsa : ∀ as, (setArgs as).all q = true := fun as => hq ▸ setArgs_wsp as
+  have hmv : ∀ a, (Arg.mov .rdi a).all q = true := fun a => hq ▸ arg_wsp .rdi (by decide) a
+  simp only [Impl.MlDsa.X86_64.Message.verifyMessageCached, Impl.MlDsa.X86_64.Message.top,
+    Impl.MlDsa.X86_64.Message.muHash, Impl.MlDsa.X86_64.Message.zeroSt,
+    Impl.MlDsa.X86_64.Message.kabs, Impl.MlDsa.X86_64.Message.kpad, Impl.MlDsa.X86_64.Message.ksqz,
+    Impl.MlDsa.X86_64.Message.callA, Code.all, hc, ha, hp', hs, hsa, hmv, Bool.and_true, Bool.true_and]
+  subst hq
+  decide
+
+/-! ## `vg_mldsa*_verify`: the entry of an encoded key -/
+
+theorem verifyEntry_verifiedOf {P : Impl.MlDsa.X86_64.Verify.Prims} (C : PrimsOk P) {p : Params} (hp : p ∈ params)
+    (n : String) :
+    Verified X86_64.target (Impl.MlDsa.X86_64.Verify.entry n (Impl.MlDsa.X86_64.Verify.verify P p) 0)
+      (verifyContract p X86_64.abi 40) :=
+  have hV := verifyFnOf C hp
+  have hK : Verify.KernelFn p (Impl.MlDsa.X86_64.Verify.verify P p) :=
+    ⟨hV.ok, hV.ct, hV.nosp, hV.depth⟩
+  Verified.of_correct (Verify.entry0_correct hK) (Verify.entry0_ct hK) (Verify.verify_implies0 hp)
+
+theorem verifyEntry_verified (v : ArithImpl) (Q : Proof.Sha3.X86_64.Permutation) {p : Params} (hp : p ∈ params)
+    (n : String) :
+    Verified X86_64.target
+      (Impl.MlDsa.X86_64.Verify.entry n (Impl.MlDsa.X86_64.Verify.verify (primsWith v.code Q.callee) p) 0)
+      (verifyContract p X86_64.abi 40) :=
+  verifyEntry_verifiedOf (prims_okWith v Q) hp n
+
+theorem verifyEntry_spSafe {n : String} {c : Prog isa} (hc : c.all (fun i => !isa.writesSp i) = true)
+    (flag : Nat) : (Impl.MlDsa.X86_64.Verify.entry n c flag).all (fun i => !isa.writesSp i) = true := by
+  simp only [Impl.MlDsa.X86_64.Verify.entry, Code.all, hc, Bool.and_true]
+  rfl
+
+end VG.Proof.MlDsa.X86_64.Message
+
+end
+
+/-!
+# ML-DSA on x86-64: states holding prepared keys
+
+Untrusted: everything here is checked by Lean. The preconditions of
+`preparedSignMessageContract` and `preparedVerifyMessageContract` can be
+satisfied: by a state whose memory holds, at `0x1000`, the key that the
+verified `prepareSecret` or `preparePublic` (with any primitives meeting their
+contracts) writes there, and the other arguments around it.
+-/
+
+@[expose] public section
+
+namespace VG.Proof.MlDsa.X86_64.Message
+
+open VG VG.X86_64
+open VG.Spec.MlDsa
+open VG.Spec.Sha3 (bytesAt)
+open VG.Impl.MlDsa.X86_64.Verify (Prims)
+open VG.Proof.MlDsa.X86_64.Verify (params PrimsOk)
+open VG.Proof.MlDsa.X86_64.Verify.Prepare (PPre preparePublic_correct prepareSecret_correct)
+
+/-- The state from which `prepare` writes a prepared key to `0x1000`. -/
+def runSat (len size : Nat) : State where
+  gpr r := match r with
+    | .rdi => 0x200000 | .rsi => 0x1000 | .rdx => 0x300000 | .rsp => 0x400000 | _ => 0
+  cf := none
+  zf := none
+  sf := none
+  of := none
+  mem _ := 0
+  rd := [⟨0x200000, len⟩]
+  wr := [⟨0x1000, size⟩, ⟨0x300000, 1024⟩]
+
+theorem runSat_pre {len size : Nat} (hl : len < 0x10000) (hs : size < 0x10000) : PPre len size (runSat len size) := by
+  refine ⟨show 32 ≤ (0x400000 : BitVec 64).toNat by decide, rfl, rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+    first
+    | (intro a h₁ h₂; simp only [Region.Contains, runSat] at h₁ h₂; bv_omega)
+    | (simp only [runSat, BitVec.reduceToNat]; omega_arith)
+
+/-- Memory equal to `m` but in `[lo, hi)`. -/
+def patch (m : Mem) (lo hi : Nat) (f : Addr → Byte) : Mem := fun a =>
+  if lo ≤ a.toNat ∧ a.toNat < hi then f a else m a
+
+theorem patch_bytes {m : Mem} {lo hi : Nat} {f : Addr → Byte} {a : Addr} {len : Nat}
+    (h : a.toNat + len ≤ lo) (hlo : lo ≤ 2 ^ 64) : bytesAt (patch m lo hi f) a len = bytesAt m a len := by
+  apply Proof.MlKem.bytesAt_congr
+  intro i hi'
+  have he : (a + BitVec.ofNat 64 i).toNat = a.toNat + i := by
+    rw [BitVec.toNat_add, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [h, hlo, hi'] : i < 2 ^ 64)]
+    exact Nat.mod_eq_of_lt (by omega_using [h, hlo, hi'])
+  simp only [patch, he]
+  exact ite_eq_right_iff.mpr fun h' => absurd h'.1 (by omega_using [h, hi'])
+
+theorem patch_readW {m : Mem} {lo hi : Nat} {f : Addr → Byte} {a : Addr} (h₁ : lo ≤ a.toNat) (h₂ : a.toNat + 8 ≤ hi)
+    (h₃ : a.toNat + 8 < 2 ^ 64) : (patch m lo hi f).readW a 64 = Mem.readW f a 64 :=
+  Mem.readW_congr fun i hi' => by
+    have hi8 : i < 8 := hi'
+    have he : (a + BitVec.ofNat 64 i).toNat = a.toNat + i := by
+      rw [BitVec.toNat_add, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [hi'] : i < 2 ^ 64)]
+      exact Nat.mod_eq_of_lt (by omega_using [h₃, hi'])
+    simp only [patch, he]
+    have hc : lo ≤ a.toNat + i ∧ a.toNat + i < hi := by omega_using [h₁, h₂, hi']
+    simp only [hc, and_self, ↓reduceIte]
+
+theorem patch_readW' {m : Mem} {lo hi : Nat} {f : Addr → Byte} {a : Addr} (h : a.toNat + 8 ≤ lo ∨ hi ≤ a.toNat)
+    (h₃ : a.toNat + 8 < 2 ^ 64) : (patch m lo hi f).readW a 64 = m.readW a 64 :=
+  Mem.readW_congr fun i hi' => by
+    have hi8 : i < 8 := hi'
+    have he : (a + BitVec.ofNat 64 i).toNat = a.toNat + i := by
+      rw [BitVec.toNat_add, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [hi'] : i < 2 ^ 64)]
+      exact Nat.mod_eq_of_lt (by omega_using [h₃, hi'])
+    simp only [patch, he]
+    exact ite_eq_right_iff.mpr fun h' => absurd h' (by omega_using [h, hi'])
+
+/-! ## Signing -/
+
+/-- The stack arguments `sig = 0xB000` and `scratch = 0x10000`. -/
+def sStk (a : Addr) : Byte := if a = 0x80009 then 0xB0 else if a = 0x80012 then 0x01 else 0
+
+def signPSat (p : Params) (m : Mem) : State where
+  gpr r := match r with
+    | .rdi => 0x1000 | .rsi => 0xA000 | .rcx => 0xA100 | .r9 => 0xA200 | .rsp => 0x80000
+    | _ => 0
+  cf := none
+  zf := none
+  sf := none
+  of := none
+  mem := patch m 0x80008 0x80018 sStk
+  rd := [⟨0x1000, preparedSecretKeyBytes p⟩, ⟨0xA000, 0⟩, ⟨0xA100, 0⟩, ⟨0xA200, 32⟩, ⟨0x80008, 16⟩]
+  wr := [⟨0xB000, p.sigLen⟩, ⟨0x10000, mScrLen p⟩]
+
+theorem signPrepared_sat {P : Prims} (C : PrimsOk P) {p : Params} (hp : p ∈ params) :
+    ∃ s, (preparedSignMessageContract p X86_64.abi 272).pre s := by
+  have hsz : p.skLen < 0x10000 ∧ preparedSecretKeyBytes p < 0x7000 := by
+    simp only [params, List.mem_cons, List.not_mem_nil, or_false] at hp
+    rcases hp with rfl | rfl | rfl <;> decide
+  obtain ⟨_, s', _, _, _, hk⟩ := prepareSecret_correct C hp _ (runSat_pre hsz.1 (by omega_using [hsz]))
+  have hk' : PreparedSecretKey p (signPSat p s'.mem).mem 0x1000 :=
+    Sign.prepared_congr (patch_bytes (by simp only [BitVec.reduceToNat]; omega_using [hsz]) (by decide)) hk
+  refine ⟨signPSat p s'.mem, ?_⟩
+  have a0 : stackArg (signPSat p s'.mem) 0 = 0xB000 := by
+    rw [stackArg, show stackArgAddr (signPSat p s'.mem) 0 = 0x80008 from rfl]
+    exact (patch_readW (by decide) (by decide) (by decide)).trans (by decide)
+  have a1 : stackArg (signPSat p s'.mem) 1 = 0x10000 := by
+    rw [stackArg, show stackArgAddr (signPSat p s'.mem) 1 = 0x80010 from rfl]
+    exact (patch_readW (by decide) (by decide) (by decide)).trans (by decide)
+  have b0 : stackArgAddr (signPSat p s'.mem) 0 = 0x80008 := rfl
+  simp only [params, List.mem_cons, List.not_mem_nil, or_false] at hp
+  rcases hp with rfl | rfl | rfl <;>
+    sig_pre [preparedSignMessageContract, preparedSignMessageSig, X86_64.abi, X86_64.argRegs,
+      List.range, List.range.loop] <;> sig_and_intros <;> (try simp only [a0, a1, b0])
+  all_goals first
+    | exact hk'
+    | rfl
+    | decide
+    | exact Region.disjoint_of_sep (by decide)
+
+/-! ## Verification -/
+
+/-- `tr = H(pk, 64)` of the key at `0x1000` of `m`, at `0x8000`. -/
+def trBytes (p : Params) (m : Mem) (a : Addr) : Byte := (pkTr (bytesAt m 0x1000 p.pkLen)).getD (a.toNat - 0x8000) 0
+
+def verifyPSat (p : Params) (m : Mem) : State where
+  gpr r := match r with
+    | .rdi => 0x1000 | .rsi => 0x6000 | .rcx => 0x6100 | .r9 => 0x6200 | .rsp => 0x80000
+    | _ => 0
+  cf := none
+  zf := none
+  sf := none
+  of := none
+  mem := patch (patch m 0x80008 0x80018 stkMem) 0x8000 0x8040 (trBytes p m)
+  rd := [⟨0x1000, preparedPublicKeyBytes p⟩, ⟨0x6000, 0⟩, ⟨0x6100, 0⟩, ⟨0x6200, p.sigLen⟩, ⟨0x8000, 64⟩,
+    ⟨0x80008, 16⟩]
+  wr := [⟨0x10000, mScrLen p⟩]
+
+theorem verifyPSat_tr {p : Params} {m : Mem} (hp : preparedPublicKeyBytes p < 0x7000) :
+    bytesAt (verifyPSat p m).mem 0x8000 64 = pkTr (bytesAt (verifyPSat p m).mem 0x1000 p.pkLen) := by
+  have hpk : p.pkLen ≤ preparedPublicKeyBytes p := by unfold preparedPublicKeyBytes; omega_using []
+  have hk : bytesAt (verifyPSat p m).mem 0x1000 p.pkLen = bytesAt m 0x1000 p.pkLen := by
+    rw [show (verifyPSat p m).mem = patch (patch m 0x80008 0x80018 stkMem) 0x8000 0x8040 (trBytes p m) from rfl,
+      patch_bytes (by simp only [BitVec.reduceToNat]; omega_using [hp, hpk]) (by decide),
+      patch_bytes (by simp only [BitVec.reduceToNat]; omega_using [hp, hpk]) (by decide)]
+  rw [hk]
+  have hl : (pkTr (bytesAt m 0x1000 p.pkLen)).length = 64 := Proof.MlDsa.Verify.H_length _ _
+  apply Proof.MlKem.bytesAt_eq hl
+  intro i hi
+  have he : ((0x8000 : Addr) + BitVec.ofNat 64 i).toNat = 0x8000 + i := by
+    simp only [BitVec.toNat_add, BitVec.toNat_ofNat, BitVec.reduceToNat]
+    omega_using [hi]
+  simp only [verifyPSat, patch, trBytes, he, show 0x8000 ≤ 0x8000 + i ∧ 0x8000 + i < 0x8040 by omega_using [hi], and_self,
+    ↓reduceIte, Nat.add_sub_cancel_left]
+  rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by omega_using [hl, hi]), Option.getD_some]
+
+theorem verifyPrepared_sat {P : Prims} (C : PrimsOk P) {p : Params} (hp : p ∈ params) :
+    ∃ s, (preparedVerifyMessageContract p X86_64.abi 368).pre s := by
+  have hsz : p.pkLen < 0x10000 ∧ preparedPublicKeyBytes p < 0x7000 := by
+    simp only [params, List.mem_cons, List.not_mem_nil, or_false] at hp
+    rcases hp with rfl | rfl | rfl <;> decide
+  obtain ⟨_, s', _, _, _, hk⟩ := preparePublic_correct C hp _ (runSat_pre hsz.1 (by omega_using [hsz]))
+  have hk' : PreparedPublicKey p (verifyPSat p s'.mem).mem 0x1000 :=
+    preparedPk_congr (by
+      rw [show (verifyPSat p s'.mem).mem =
+          patch (patch s'.mem 0x80008 0x80018 stkMem) 0x8000 0x8040 (trBytes p s'.mem) from rfl, patch_bytes (by simp only [BitVec.reduceToNat]; omega_using [hsz]) (by decide),
+        patch_bytes (by simp only [BitVec.reduceToNat]; omega_using [hsz]) (by decide)]) hk
+  have htr := verifyPSat_tr (m := s'.mem) hsz.2
+  refine ⟨verifyPSat p s'.mem, ?_⟩
+  have a0 : stackArg (verifyPSat p s'.mem) 0 = 0x10000 := by
+    rw [stackArg, show stackArgAddr (verifyPSat p s'.mem) 0 = 0x80008 from rfl]
+    refine ((patch_readW' (by decide) (by decide)).trans (patch_readW (by decide) (by decide) (by decide))).trans (by decide)
+  have a1 : stackArg (verifyPSat p s'.mem) 1 = 0x8000 := by
+    rw [stackArg, show stackArgAddr (verifyPSat p s'.mem) 1 = 0x80010 from rfl]
+    refine ((patch_readW' (by decide) (by decide)).trans (patch_readW (by decide) (by decide) (by decide))).trans (by decide)
+  have b0 : stackArgAddr (verifyPSat p s'.mem) 0 = 0x80008 := rfl
+  simp only [params, List.mem_cons, List.not_mem_nil, or_false] at hp
+  rcases hp with rfl | rfl | rfl <;>
+    sig_pre [preparedVerifyMessageContract, preparedVerifyMessageSig, X86_64.abi, X86_64.argRegs,
+      List.range, List.range.loop] <;> sig_and_intros <;> (try simp only [a0, a1, b0])
+  all_goals first
+    | exact hk'
+    | exact htr
+    | rfl
+    | decide
+    | exact Region.disjoint_of_sep (by decide)
+
+end VG.Proof.MlDsa.X86_64.Message
+
+end
 
 /-!
 # ML-DSA on x86-64: external message representatives with prepared keys

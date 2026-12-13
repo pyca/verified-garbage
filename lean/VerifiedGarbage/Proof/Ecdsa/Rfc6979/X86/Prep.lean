@@ -9,7 +9,6 @@ import VerifiedGarbage.Proof.Weierstrass.X86.CallOps
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.AddrArith
 public import VerifiedGarbage.Proof.Ecdsa.Rfc6979.X86.Hmac
-public import VerifiedGarbage.Proof.Ecdsa.Rfc6979.X86.Regs
 public import VerifiedGarbage.Proof.Framework.X86.Wp
 import Aesop.BuiltinRules
 import VerifiedGarbage.Proof.Framework.OmegaLit

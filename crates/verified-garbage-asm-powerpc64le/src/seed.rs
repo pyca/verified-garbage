@@ -83,3 +83,11 @@ pub(crate) mod vg_seed_decrypt_blocks;
 #[rustfmt::skip]
 #[path = "internal/vg_seed_encrypt_blocks.rs"]
 pub(crate) mod vg_seed_encrypt_blocks;
+
+#[rustfmt::skip]
+#[path = "internal/vg_seed_serial_decrypt.rs"]
+pub(crate) mod vg_seed_serial_decrypt;
+
+#[rustfmt::skip]
+#[path = "internal/vg_seed_serial_encrypt.rs"]
+pub(crate) mod vg_seed_serial_encrypt;

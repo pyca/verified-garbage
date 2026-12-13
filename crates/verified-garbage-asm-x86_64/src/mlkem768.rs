@@ -86,7 +86,7 @@ pub(crate) unsafe extern "sysv64" fn vg_mlkem768_encaps_h_vbmi2(ek: *const [u8; 
 call {vg_mlkem768_encaps_h_body_vbmi2}
 .base64 "SIkEJEiLfCQIvgCAAAA="
 call {vg_zeroize_avx_core}
-.base64 "SIsEJEiDxBDF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9iof1A78BiofVA78lioe1A79JioeVA79tiod1A7+RiodVA7+1ioc1A7/ZiocVA7/9iAb1A78BiAbVA78liAa1A79JiAaVA79tiAZ1A7+RiAZVA7+1iAY1A7/ZiAYVA7/9FMdtIg+wITIkcJEiD7DDF/n9EJBDzD38EJEiDxDBIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
+.base64 "SIsEJEiDxBDF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9iof1A78BiofVA78lioe1A79JioeVA79tiod1A7+RiodVA7+1ioc1A7/ZiocVA7/9iAb1A78BiAbVA78liAa1A79JiAaVA79tiAZ1A7+RiAZVA7+1iAY1A7/ZiAYVA7/9FMdtIg+wITIkcJEiD7DDF/n9EJBDzD38EJEiDxDBIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sX0R8nD"
 .p2align 6"#,
         vg_mlkem768_encaps_h_body_vbmi2 = sym super::mlkem768::vg_mlkem768_encaps_h_body_vbmi2::vg_mlkem768_encaps_h_body_vbmi2,
         vg_zeroize_avx_core = sym super::zeroize::vg_zeroize_avx_core::vg_zeroize_avx_core,
@@ -122,7 +122,7 @@ pub(crate) unsafe extern "sysv64" fn vg_mlkem768_encaps_vbmi2(ek: *const [u8; 11
 call {vg_mlkem768_encaps_body_vbmi2}
 .base64 "SIkEJEiLfCQIvgCAAAA="
 call {vg_zeroize_avx_core}
-.base64 "SIsEJEiDxBDF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9iof1A78BiofVA78lioe1A79JioeVA79tiod1A7+RiodVA7+1ioc1A7/ZiocVA7/9iAb1A78BiAbVA78liAa1A79JiAaVA79tiAZ1A7+RiAZVA7+1iAY1A7/ZiAYVA7/9FMdtIg+wITIkcJEiD7DDF/n9EJBDzD38EJEiDxDBIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
+.base64 "SIsEJEiDxBDF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9iof1A78BiofVA78lioe1A79JioeVA79tiod1A7+RiodVA7+1ioc1A7/ZiocVA7/9iAb1A78BiAbVA78liAa1A79JiAaVA79tiAZ1A7+RiAZVA7+1iAY1A7/ZiAYVA7/9FMdtIg+wITIkcJEiD7DDF/n9EJBDzD38EJEiDxDBIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sX0R8nD"
 .p2align 6"#,
         vg_mlkem768_encaps_body_vbmi2 = sym super::mlkem768::vg_mlkem768_encaps_body_vbmi2::vg_mlkem768_encaps_body_vbmi2,
         vg_zeroize_avx_core = sym super::zeroize::vg_zeroize_avx_core::vg_zeroize_avx_core,
@@ -157,7 +157,7 @@ pub(crate) unsafe extern "sysv64" fn vg_mlkem768_keygen_matrix_vbmi2(seed: *cons
 call {vg_mlkem768_keygen_matrix_body_vbmi2}
 .base64 "SIkEJEiLfCQIvgCAAAA="
 call {vg_zeroize_avx_core}
-.base64 "SIsEJEiDxBDF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9iof1A78BiofVA78lioe1A79JioeVA79tiod1A7+RiodVA7+1ioc1A7/ZiocVA7/9iAb1A78BiAbVA78liAa1A79JiAaVA79tiAZ1A7+RiAZVA7+1iAY1A7/ZiAYVA7/9FMdtIg+wITIkcJEiD7DDF/n9EJBDzD38EJEiDxDBIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
+.base64 "SIsEJEiDxBDF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9iof1A78BiofVA78lioe1A79JioeVA79tiod1A7+RiodVA7+1ioc1A7/ZiocVA7/9iAb1A78BiAbVA78liAa1A79JiAaVA79tiAZ1A7+RiAZVA7+1iAY1A7/ZiAYVA7/9FMdtIg+wITIkcJEiD7DDF/n9EJBDzD38EJEiDxDBIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sX0R8nD"
 .p2align 6"#,
         vg_mlkem768_keygen_matrix_body_vbmi2 = sym super::mlkem768::vg_mlkem768_keygen_matrix_body_vbmi2::vg_mlkem768_keygen_matrix_body_vbmi2,
         vg_zeroize_avx_core = sym super::zeroize::vg_zeroize_avx_core::vg_zeroize_avx_core,
@@ -191,7 +191,7 @@ pub(crate) unsafe extern "sysv64" fn vg_mlkem768_decaps_matrix_vbmi2(dk: *const 
 call {vg_mlkem768_decaps_matrix_body_vbmi2}
 .base64 "SIkEJEiLfCQIvgCAAAA="
 call {vg_zeroize_avx_core}
-.base64 "SIsEJEiDxBDF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9iof1A78BiofVA78lioe1A79JioeVA79tiod1A7+RiodVA7+1ioc1A7/ZiocVA7/9iAb1A78BiAbVA78liAa1A79JiAaVA79tiAZ1A7+RiAZVA7+1iAY1A7/ZiAYVA7/9FMdtIg+wITIkcJEiD7DDF/n9EJBDzD38EJEiDxDBIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
+.base64 "SIsEJEiDxBDF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9iof1A78BiofVA78lioe1A79JioeVA79tiod1A7+RiodVA7+1ioc1A7/ZiocVA7/9iAb1A78BiAbVA78liAa1A79JiAaVA79tiAZ1A7+RiAZVA7+1iAY1A7/ZiAYVA7/9FMdtIg+wITIkcJEiD7DDF/n9EJBDzD38EJEiDxDBIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sX0R8nD"
 .p2align 6"#,
         vg_mlkem768_decaps_matrix_body_vbmi2 = sym super::mlkem768::vg_mlkem768_decaps_matrix_body_vbmi2::vg_mlkem768_decaps_matrix_body_vbmi2,
         vg_zeroize_avx_core = sym super::zeroize::vg_zeroize_avx_core::vg_zeroize_avx_core,
@@ -229,7 +229,7 @@ pub(crate) unsafe extern "sysv64" fn vg_mlkem768_encaps_h_avx512(ek: *const [u8;
 call {vg_mlkem768_encaps_h_body_avx512}
 .base64 "SIkEJEiLfCQIvgCAAAA="
 call {vg_zeroize_avx_core}
-.base64 "SIsEJEiDxBDF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9iof1A78BiofVA78lioe1A79JioeVA79tiod1A7+RiodVA7+1ioc1A7/ZiocVA7/9iAb1A78BiAbVA78liAa1A79JiAaVA79tiAZ1A7+RiAZVA7+1iAY1A7/ZiAYVA7/9FMdtIg+wITIkcJEiD7DDF/n9EJBDzD38EJEiDxDBIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
+.base64 "SIsEJEiDxBDF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9iof1A78BiofVA78lioe1A79JioeVA79tiod1A7+RiodVA7+1ioc1A7/ZiocVA7/9iAb1A78BiAbVA78liAa1A79JiAaVA79tiAZ1A7+RiAZVA7+1iAY1A7/ZiAYVA7/9FMdtIg+wITIkcJEiD7DDF/n9EJBDzD38EJEiDxDBIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sX0R8nD"
 .p2align 6"#,
         vg_mlkem768_encaps_h_body_avx512 = sym super::mlkem768::vg_mlkem768_encaps_h_body_avx512::vg_mlkem768_encaps_h_body_avx512,
         vg_zeroize_avx_core = sym super::zeroize::vg_zeroize_avx_core::vg_zeroize_avx_core,
@@ -265,7 +265,7 @@ pub(crate) unsafe extern "sysv64" fn vg_mlkem768_encaps_avx512(ek: *const [u8; 1
 call {vg_mlkem768_encaps_body_avx512}
 .base64 "SIkEJEiLfCQIvgCAAAA="
 call {vg_zeroize_avx_core}
-.base64 "SIsEJEiDxBDF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9iof1A78BiofVA78lioe1A79JioeVA79tiod1A7+RiodVA7+1ioc1A7/ZiocVA7/9iAb1A78BiAbVA78liAa1A79JiAaVA79tiAZ1A7+RiAZVA7+1iAY1A7/ZiAYVA7/9FMdtIg+wITIkcJEiD7DDF/n9EJBDzD38EJEiDxDBIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
+.base64 "SIsEJEiDxBDF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9iof1A78BiofVA78lioe1A79JioeVA79tiod1A7+RiodVA7+1ioc1A7/ZiocVA7/9iAb1A78BiAbVA78liAa1A79JiAaVA79tiAZ1A7+RiAZVA7+1iAY1A7/ZiAYVA7/9FMdtIg+wITIkcJEiD7DDF/n9EJBDzD38EJEiDxDBIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sX0R8nD"
 .p2align 6"#,
         vg_mlkem768_encaps_body_avx512 = sym super::mlkem768::vg_mlkem768_encaps_body_avx512::vg_mlkem768_encaps_body_avx512,
         vg_zeroize_avx_core = sym super::zeroize::vg_zeroize_avx_core::vg_zeroize_avx_core,
@@ -300,7 +300,7 @@ pub(crate) unsafe extern "sysv64" fn vg_mlkem768_keygen_matrix_avx512(seed: *con
 call {vg_mlkem768_keygen_matrix_body_avx512}
 .base64 "SIkEJEiLfCQIvgCAAAA="
 call {vg_zeroize_avx_core}
-.base64 "SIsEJEiDxBDF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9iof1A78BiofVA78lioe1A79JioeVA79tiod1A7+RiodVA7+1ioc1A7/ZiocVA7/9iAb1A78BiAbVA78liAa1A79JiAaVA79tiAZ1A7+RiAZVA7+1iAY1A7/ZiAYVA7/9FMdtIg+wITIkcJEiD7DDF/n9EJBDzD38EJEiDxDBIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
+.base64 "SIsEJEiDxBDF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9iof1A78BiofVA78lioe1A79JioeVA79tiod1A7+RiodVA7+1ioc1A7/ZiocVA7/9iAb1A78BiAbVA78liAa1A79JiAaVA79tiAZ1A7+RiAZVA7+1iAY1A7/ZiAYVA7/9FMdtIg+wITIkcJEiD7DDF/n9EJBDzD38EJEiDxDBIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sX0R8nD"
 .p2align 6"#,
         vg_mlkem768_keygen_matrix_body_avx512 = sym super::mlkem768::vg_mlkem768_keygen_matrix_body_avx512::vg_mlkem768_keygen_matrix_body_avx512,
         vg_zeroize_avx_core = sym super::zeroize::vg_zeroize_avx_core::vg_zeroize_avx_core,
@@ -334,7 +334,7 @@ pub(crate) unsafe extern "sysv64" fn vg_mlkem768_decaps_matrix_avx512(dk: *const
 call {vg_mlkem768_decaps_matrix_body_avx512}
 .base64 "SIkEJEiLfCQIvgCAAAA="
 call {vg_zeroize_avx_core}
-.base64 "SIsEJEiDxBDF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9iof1A78BiofVA78lioe1A79JioeVA79tiod1A7+RiodVA7+1ioc1A7/ZiocVA7/9iAb1A78BiAbVA78liAa1A79JiAaVA79tiAZ1A7+RiAZVA7+1iAY1A7/ZiAYVA7/9FMdtIg+wITIkcJEiD7DDF/n9EJBDzD38EJEiDxDBIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
+.base64 "SIsEJEiDxBDF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9iof1A78BiofVA78lioe1A79JioeVA79tiod1A7+RiodVA7+1ioc1A7/ZiocVA7/9iAb1A78BiAbVA78liAa1A79JiAaVA79tiAZ1A7+RiAZVA7+1iAY1A7/ZiAYVA7/9FMdtIg+wITIkcJEiD7DDF/n9EJBDzD38EJEiDxDBIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sX0R8nD"
 .p2align 6"#,
         vg_mlkem768_decaps_matrix_body_avx512 = sym super::mlkem768::vg_mlkem768_decaps_matrix_body_avx512::vg_mlkem768_decaps_matrix_body_avx512,
         vg_zeroize_avx_core = sym super::zeroize::vg_zeroize_avx_core::vg_zeroize_avx_core,

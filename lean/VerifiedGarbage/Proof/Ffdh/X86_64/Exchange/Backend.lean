@@ -4,7 +4,6 @@ public import VerifiedGarbage.Impl.Ffdh.X86_64.Exchange
 public import VerifiedGarbage.Proof.Bignum.X86_64.CrtCTDefs
 public import VerifiedGarbage.Proof.Bignum.X86_64.R2Impl
 public import VerifiedGarbage.Proof.Ffdh.X86_64.Exchange.Arithmetic
-public import VerifiedGarbage.Proof.Ffdh.X86_64.Exchange.Body
 public import VerifiedGarbage.Proof.Ffdh.X86_64.Exchange.StagesCT
 public import VerifiedGarbage.Proof.Ffdh.X86_64.ExpImpl
 public import VerifiedGarbage.Proof.Framework.X86_64.Mxcsr

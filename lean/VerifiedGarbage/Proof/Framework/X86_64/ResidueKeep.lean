@@ -256,6 +256,84 @@ theorem Exec.vecKeep1R {c : Prog isa} (hc : ∀ i ∈ instrs c, i.vecLevelR ≤ 
       simp only [isa, ret] at hr; split at hr <;> cases hr
       exact hb) h
 
+/-! ## The opmask registers -/
+
+/-- Whether an instruction may write an opmask register: `kmovw k, r32`,
+`kxorw`, and the fused masked forms, which write `k1`. -/
+def writesK : Instr → Bool
+  | .kLoad .. | .kStore .. | .kLoad8 .. | .kStore8 .. | .vpcmpltuw .. | .vpcompressw .. | .evCmpUq ..
+  | .evMaskAddQ .. | .kmovwK .. | .kxorw .. => true
+  | _ => false
+
+local macro "kr_leaf" : tactic => `(tactic| first
+  | exact Pres.none'
+  | (apply Pres.some'; rfl)
+  | (apply Pres.map'; intro _; rfl)
+  | (apply Pres.map'; intro _; split <;> rfl))
+local syntax "kr_go" : tactic
+macro_rules
+  | `(tactic| kr_go) => `(tactic| first
+    | kr_leaf
+    | (apply Pres.bind'; intro _; kr_go)
+    | (split <;> kr_go))
+
+theorem exec_presK (i : Instr) (s : State) (hi : writesK i = false) :
+    Pres (fun s' : State => s'.kreg = s.kreg) (exec i s) := by
+  cases i <;> first | (cases hi; done) | skip
+  case vop op => simp only [reduceExec]; rw [Taint.VOp.exec_eq]; exact Pres.some' rfl
+  case zop op => simp only [reduceExec]; rw [Taint.ZOp.exec_eq]; exact Pres.some' rfl
+  case xop op => simp only [reduceExec]; rw [Taint.XOp.exec_eq]; exact Pres.some' rfl
+  case eop op => simp only [reduceExec]; rw [Taint.EOp.exec_eq]; exact Pres.some' rfl
+  case e5op op => simp only [reduceExec]; rw [Taint.E5Op.exec_eq]; exact Pres.some' rfl
+  case vmovdquLoad len _ _ | vmovdquStore len _ _ | vbinLoad _ len _ _ _ =>
+    cases len <;> simp only [reduceExec, State.store128, State.store256] <;> kr_go
+  all_goals try simp only [reduceExec, execAlu, execAluW, execAlu32, execShift32, execShift, execRorx32,
+      execRorx, execShld, execBtr, execMulx, execAdcx, execAdox, execCmov, State.store64,
+      State.store32, State.store8, State.store16, State.store128, State.store256, State.store512]
+  all_goals first
+    | kr_go
+    | (rename_i d _ _; cases d <;> kr_go)
+    | (rename_i d _ _ _; cases d <;> kr_go)
+    | (rename_i k _; cases k <;> kr_go)
+    | (rename_i d k _; cases d <;> cases k <;> kr_go)
+    | (rename_i d k _ _; cases d <;> cases k <;> kr_go)
+
+/-- An instruction that writes no opmask register keeps them. -/
+theorem exec_kreg {i : Instr} {s s' : State} (hi : writesK i = false) (h : exec i s = some s') :
+    s'.kreg = s.kreg :=
+  exec_presK i s hi s' h
+
+theorem pushRegs_kreg (s : State) (rs : List Reg) : (pushRegs s rs).kreg = s.kreg := by
+  induction rs generalizing s with
+  | nil => rfl
+  | cons r rs ih => exact ih _
+
+theorem popReg_kreg (s : State) (r : Reg) (k : Nat) : (popReg s r k).kreg = s.kreg := by
+  induction k generalizing s with
+  | zero => rfl
+  | succ k ih => exact ih _
+
+/-- Code that writes no opmask register keeps them, through its frames and calls. -/
+theorem Exec.kregKeep {c : Prog isa} (hc : ∀ i ∈ instrs c, writesK i = false)
+    {s s' : State} {t : List Leak} (h : Exec isa c s t s') : s'.kreg = s.kreg :=
+  Exec.keep (fun s : State => s.kreg) (ok := fun i : Instr => writesK i = false)
+    (fun {i s s'} hi he => exec_kreg hi he)
+    (fun {i j s s₁ s₂ s'} _ hp hq hb => by
+      have e₁ : s₁.kreg = s.kreg := by
+        cases i <;> simp only [isa, push, reduceCtorEq] at hp
+        case push rs => split at hp <;> cases hp; exact pushRegs_kreg s rs
+        case subRsp => split at hp <;> cases hp; rfl
+      have e₂ : s'.kreg = s₂.kreg := by
+        cases j <;> simp only [isa, pop, reduceCtorEq] at hq
+        case pop r k => split at hq <;> cases hq; exact popReg_kreg s₂ _ _
+        case addRsp => split at hq <;> cases hq; rfl
+      show s'.kreg = s.kreg
+      rw [e₂, show s₂.kreg = s₁.kreg from hb, e₁]) hc
+    (.inr fun _ _ _ _ hc hr hb => by
+      simp only [isa, call, Option.some.injEq] at hc; subst hc
+      simp only [isa, ret] at hr; split at hr <;> cases hr
+      exact hb) h
+
 /-- `vecLevel_of_writesVec`, for `vecLevelR`. -/
 theorem vecLevelR_of_writesVec {i : Instr} (hw : Impl.Scrub.X86_64.writesVec i = false) (hl : i.vecLevelR ≤ 1) :
     i.vecLevelR = 0 := by

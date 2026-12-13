@@ -28,7 +28,8 @@ lets a taint that says nothing about memory (no lengths and no slots) be
 below any other, so that there is a least taint, `bot`.
 
 A frame of a summary (what the summarized code does not write, `keeps`) is a
-set of registers.
+set of general-purpose registers: no opmask register is kept public across a
+summarized call, but those the summary itself ends with.
 -/
 
 @[expose] public section
@@ -56,7 +57,7 @@ def fnK (l : List (Reg × Nat × Nat)) : Bool :=
 def leS (τ σ : T) : Bool :=
   τ.regs.subset σ.regs && (!τ.flags || σ.flags) && (τ.lens == σ.lens || (τ.lens.isEmpty && τ.slots.isEmpty)) &&
     KList.all τ.bases (memB · σ.bases) && KList.all τ.slots (mem3 · σ.slots) && τ.lo.subset σ.lo &&
-    τ.xregs.subset σ.xregs && fnK σ.bases
+    τ.xregs.subset σ.xregs && τ.kregs.subset σ.kregs && fnK σ.bases
 
 /-- `leS`, but for `Fn`. -/
 structure LeW (τ σ : T) : Prop where
@@ -67,6 +68,7 @@ structure LeW (τ σ : T) : Prop where
   slots : ∀ p ∈ τ.slots, p ∈ σ.slots
   lo : τ.lo.subset σ.lo = true
   xregs : τ.xregs.subset σ.xregs = true
+  kregs : τ.kregs.subset σ.kregs = true
 
 /-- `leS`, as a proposition. -/
 structure Le (τ σ : T) : Prop extends LeW τ σ where
@@ -89,10 +91,10 @@ theorem leS_iff {τ σ : T} : leS τ σ = true ↔ Le τ σ := by
   simp only [leS, Bool.and_eq_true, Bool.or_eq_true, Bool.not_eq_true', beq_iff_eq, List.isEmpty_iff,
     KList.all_eq, List.all_eq_true, memB_eq, mem3_eq, List.contains_iff_mem, fnK_iff]
   constructor
-  · rintro ⟨⟨⟨⟨⟨⟨⟨hr, hf⟩, hl⟩, hb⟩, hs⟩, hlo⟩, hx⟩, hfn⟩
-    exact ⟨⟨hr, fun h => hf.elim (fun e => by rw [e] at h; cases h) id, hl, hb, hs, hlo, hx⟩, hfn⟩
-  · rintro ⟨⟨hr, hf, hl, hb, hs, hlo, hx⟩, hfn⟩
-    refine ⟨⟨⟨⟨⟨⟨⟨hr, ?_⟩, hl⟩, hb⟩, hs⟩, hlo⟩, hx⟩, hfn⟩
+  · rintro ⟨⟨⟨⟨⟨⟨⟨⟨hr, hf⟩, hl⟩, hb⟩, hs⟩, hlo⟩, hx⟩, hk⟩, hfn⟩
+    exact ⟨⟨hr, fun h => hf.elim (fun e => by rw [e] at h; cases h) id, hl, hb, hs, hlo, hx, hk⟩, hfn⟩
+  · rintro ⟨⟨hr, hf, hl, hb, hs, hlo, hx, hk⟩, hfn⟩
+    refine ⟨⟨⟨⟨⟨⟨⟨⟨hr, ?_⟩, hl⟩, hb⟩, hs⟩, hlo⟩, hx⟩, hk⟩, hfn⟩
     cases e : τ.flags
     · exact .inl rfl
     · exact .inr (hf e)
@@ -102,7 +104,7 @@ theorem leS_iff {τ σ : T} : leS τ σ = true ↔ Le τ σ := by
 theorem le_of_lens {τ σ : T} (h : LeW τ σ) (hl : τ.lens = σ.lens) : le τ σ = true := by
   simp only [le, Bool.and_eq_true, Bool.or_eq_true, Bool.not_eq_true', beq_iff_eq, List.all_eq_true,
     List.contains_iff_mem]
-  refine ⟨⟨⟨⟨⟨⟨h.regs, ?_⟩, hl⟩, h.bases⟩, h.slots⟩, h.lo⟩, h.xregs⟩
+  refine ⟨⟨⟨⟨⟨⟨⟨h.regs, ?_⟩, hl⟩, h.bases⟩, h.slots⟩, h.lo⟩, h.xregs⟩, h.kregs⟩
   cases e : τ.flags
   · exact .inl rfl
   · exact .inr (h.flags e)
@@ -113,7 +115,8 @@ theorem leS_sound {τ σ : T} {s₁ s₂ : State} (hle : Le τ σ) (h : Agree σ
   · refine ⟨⟨fun r h' => h.rf.1 r (RegSet.mem_of_subset hle.regs h'), fun hf => h.rf.2 (hle.flags hf)⟩,
       fun hne => absurd hl hne, ⟨fun hne => absurd hl hne, fun p hp => h.wf₁.2 p (hle.bases p hp)⟩,
       ⟨fun hne => absurd hl hne, fun p hp => h.wf₂.2 p (hle.bases p hp)⟩, ?_, ?_,
-      fun r hr' => h.lo r (RegSet.mem_of_subset hle.lo hr'), fun r hr' => h.xr r (RegSet.mem_of_subset hle.xregs hr')⟩
+      fun r hr' => h.lo r (RegSet.mem_of_subset hle.lo hr'), fun r hr' => h.xr r (RegSet.mem_of_subset hle.xregs hr'),
+      fun k hk' => h.kr k (RegSet.mem_of_subset hle.kregs hk')⟩
     · intro sl hsl; rw [hs] at hsl; cases hsl
     · intro sl hsl; rw [hs] at hsl; cases hsl
 
@@ -126,7 +129,8 @@ theorem Fn.filter {l : List (Reg × Nat × Nat)} (h : Fn l) (P : Reg × Nat × N
     Fn (l.filter P) := h.sub fun _ hp => (List.mem_filter.mp hp).1
 
 theorem LeW.refl (τ : T) : LeW τ τ :=
-  ⟨RegSet.subset_refl _, id, .inl rfl, fun _ h => h, fun _ h => h, RegSet.subset_refl _, RegSet.subset_refl _⟩
+  ⟨RegSet.subset_refl _, id, .inl rfl, fun _ h => h, fun _ h => h, RegSet.subset_refl _, RegSet.subset_refl _,
+    RegSet.subset_refl _⟩
 
 theorem Le.right {τ σ : T} (h : Le τ σ) : Le σ σ := ⟨LeW.refl σ, h.fn⟩
 
@@ -148,6 +152,7 @@ theorem LeW.trans {a b c : T} (h₁ : LeW a b) (h₂ : LeW b c) : LeW a c where
   slots p hp := h₂.slots p (h₁.slots p hp)
   lo := RegSet.subset_trans h₁.lo h₂.lo
   xregs := RegSet.subset_trans h₁.xregs h₂.xregs
+  kregs := RegSet.subset_trans h₁.kregs h₂.kregs
 
 theorem Le.trans {a b c : T} (h₁ : Le a b) (h₂ : Le b c) : Le a c := ⟨h₁.toLeW.trans h₂.toLeW, h₂.fn⟩
 
@@ -380,7 +385,22 @@ theorem Le.upd (h : Le τ σ) {r₁ r₂ : RegSet Reg} (hr : r₁.subset r₂ = 
     {l₁ l₂ : RegSet Reg} (hl : l₁.subset l₂ = true) :
     Le { τ with regs := r₁, flags := f₁, bases := b₁, lo := l₁ }
       { σ with regs := r₂, flags := f₂, bases := b₂, lo := l₂ } :=
-  ⟨⟨hr, hf, h.lens, hb.1, h.slots, hl, h.xregs⟩, hb.2⟩
+  ⟨⟨hr, hf, h.lens, hb.1, h.slots, hl, h.xregs, h.kregs⟩, hb.2⟩
+
+/-- The same taints, with other public opmask registers. -/
+theorem Le.withK (h : Le τ σ) {k₁ k₂ : RegSet KReg} (hk : k₁.subset k₂ = true) :
+    Le { τ with kregs := k₁ } { σ with kregs := k₂ } :=
+  ⟨⟨h.regs, h.flags, h.lens, h.bases, h.slots, h.lo, h.xregs, hk⟩, h.fn⟩
+
+theorem setKr_mono (h : LeW τ σ) (d : KReg) {p q : Bool} (hpq : p = true → q = true) :
+    (setKr τ d p).subset (setKr σ d q) = true := by
+  unfold setKr
+  cases p <;> cases q <;> simp only [Bool.false_eq_true, ite_true, ite_false]
+  · exact RegSet.erase_mono h.kregs d
+  · exact RegSet.subset_trans (RegSet.erase_subset τ.kregs d)
+      (RegSet.subset_trans h.kregs (RegSet.subset_insert σ.kregs d))
+  · exact absurd (hpq rfl) Bool.false_ne_true
+  · exact RegSet.insert_mono h.kregs d
 
 theorem empty_subset' : (RegSet.empty : RegSet Reg).subset RegSet.empty = true := RegSet.subset_refl _
 
@@ -390,7 +410,7 @@ theorem Le.store (h : Le τ σ) (m : MemOp) {w : Nat} (hw : 0 < w) {p q : Bool} 
   split at hs <;> [rename_i hm; cases hs]
   cases hs
   rw [ite_t (h.toLeW.memPubM hm)]
-  refine ⟨_, rfl, ⟨⟨h.regs, h.flags, ?_, h.bases, ?_, h.lo, h.xregs⟩, h.fn⟩⟩
+  refine ⟨_, rfl, ⟨⟨h.regs, h.flags, ?_, h.bases, ?_, h.lo, h.xregs, h.kregs⟩, h.fn⟩⟩
   · rcases h.lens with hl | ⟨hl, hsl⟩
     · exact .inl hl
     · exact .inr ⟨hl, storeSlots_bot hl hsl m hw p⟩
@@ -407,7 +427,7 @@ theorem Le.memSome (h : Le τ σ) {m : MemOp} {τ' : T}
 
 theorem Le.clearX (h : Le τ σ) : Le (noX τ) (noX σ) := by
   rw [noX_eq, noX_eq]
-  exact ⟨⟨h.regs, h.flags, h.lens, h.bases, h.slots, h.lo, RegSet.subset_refl _⟩, h.fn⟩
+  exact ⟨⟨h.regs, h.flags, h.lens, h.bases, h.slots, h.lo, RegSet.subset_refl _, h.kregs⟩, h.fn⟩
 
 theorem Le.memSomeX (h : Le τ σ) {m : MemOp} {τ' : T}
     (hs : (if memPub τ m = true then some (noX τ) else none) = some τ') :
@@ -514,7 +534,15 @@ theorem step_mono (h : Le τ σ) (i : Instr) {τ' : T} (hs : step τ i = some τ
     cases hs
     rw [ite_t (hw.pubM hp)]
     exact ⟨_, rfl, h.upd (set_mono hw d id) id (h.killM d) empty_subset'⟩
-  | vpcompressw _ _ _ | kBroadcastLoad _ _ _ => simp only [reduceStep, reduceCtorEq] at hs
+  | vpcompressw _ _ _ => simp only [reduceStep, reduceCtorEq] at hs
+  | kBroadcastLoad _ k m =>
+    simp only [reduceStep] at hs ⊢
+    split at hs <;> [rename_i hm; cases hs]
+    cases hs
+    simp only [Bool.and_eq_true] at hm
+    rw [ite_t (show (memPub σ m && kpub σ k) = true by
+      simp only [Bool.and_eq_true]; exact ⟨hw.memPubM hm.1, RegSet.mem_of_subset hw.kregs hm.2⟩)]
+    exact ⟨_, rfl, h.clearX⟩
   | movImm64 d _ =>
     simp only [reduceStep, Option.some.injEq] at hs ⊢
     cases hs
@@ -543,10 +571,24 @@ theorem step_mono (h : Le τ σ) (i : Instr) {τ' : T} (hs : step τ i = some τ
       exact hw.pubM hm
     rw [ite_t hm']
     exact ⟨_, rfl, h.clearX⟩
-  | vpmovmskb _ d _ | leaSym d _ | vpcmpltuw d _ _ | evCmpUq _ d _ _ | kmovwR d _ =>
+  | vpmovmskb _ d _ | leaSym d _ =>
     simp only [reduceStep, Option.some.injEq] at hs ⊢
     cases hs
     exact ⟨_, rfl, h.upd (set_mono hw d id) h.flags (h.killM d) empty_subset'⟩
+  | vpcmpltuw d _ _ =>
+    simp only [reduceStep, Option.some.injEq] at hs ⊢
+    cases hs
+    exact ⟨_, rfl, (h.upd (set_mono (p := false) (q := false) hw d id) h.flags (h.killM d) empty_subset').withK
+      (RegSet.erase_mono h.kregs .k1)⟩
+  | evCmpUq _ d _ _ =>
+    simp only [reduceStep, Option.some.injEq] at hs ⊢
+    cases hs
+    exact ⟨_, rfl, (h.upd (set_mono (p := false) (q := false) hw d id) h.flags (h.killM d) empty_subset').withK
+      (RegSet.insert_mono h.kregs .k1)⟩
+  | kmovwR d k =>
+    simp only [reduceStep, Option.some.injEq] at hs ⊢
+    cases hs
+    exact ⟨_, rfl, h.upd (set_mono hw d (RegSet.mem_of_subset hw.kregs)) h.flags (h.killM d) empty_subset'⟩
   | movqR d r =>
     simp only [reduceStep, Option.some.injEq] at hs ⊢
     cases hs
@@ -563,12 +605,12 @@ theorem step_mono (h : Le τ σ) (i : Instr) {τ' : T} (hs : step τ i = some τ
     simp only [Bool.and_eq_true] at hm
     rw [ite_t (show (memPub σ m && pub σ k) = true by
       simp only [Bool.and_eq_true]; exact ⟨hw.memPubM hm.1, hw.pubM hm.2⟩)]
-    exact ⟨_, rfl, h.clearX⟩
+    exact ⟨_, rfl, h.clearX.withK (RegSet.insert_mono h.kregs _)⟩
   | kStore m k _ | kStore8 m k _ =>
     simp only [reduceStep] at hs ⊢
     split at hs <;> [rename_i hk; cases hs]
     rw [ite_t (hw.pubM hk)]
-    exact h.store m (by decide) id hs
+    exact (h.withK (RegSet.insert_mono h.kregs .k1)).store m (by decide) id hs
   | evStore m _ | e5ExtractStore m _ _ => exact h.store m (by decide) id hs
   | movdquStore m _ => exact h.store m (by decide) id hs
   | vmovdquStore l m _ => cases l <;> exact h.store m (by decide) id hs
@@ -579,19 +621,33 @@ theorem step_mono (h : Le τ σ) (i : Instr) {τ' : T} (hs : step τ i = some τ
     case movq d r =>
       simp only [reduceStep, Option.some.injEq] at hs ⊢
       cases hs
-      exact ⟨_, rfl, ⟨⟨h.regs, h.flags, h.lens, h.bases, h.slots, h.lo, setX_mono hw d hw.pubM⟩, h.fn⟩⟩
+      exact ⟨_, rfl, ⟨⟨h.regs, h.flags, h.lens, h.bases, h.slots, h.lo, setX_mono hw d hw.pubM, h.kregs⟩, h.fn⟩⟩
     all_goals
       simp only [reduceStep, Option.some.injEq] at hs ⊢
       cases hs
       exact ⟨_, rfl, h.clearX⟩
-  | vop _ | zop _ | eop _ | e5op _ | evMaskAddQ _ _ _ _ | vpblendmq _ _ _ _ =>
+  | vop _ | zop _ | eop _ | e5op _ | vpblendmq _ _ _ _ =>
     simp only [reduceStep, Option.some.injEq] at hs ⊢
     cases hs
     exact ⟨_, rfl, h.clearX⟩
-  | lfence | kmovwK _ _ | kxorw _ _ _ =>
+  | evMaskAddQ _ _ _ _ =>
+    simp only [reduceStep, Option.some.injEq] at hs ⊢
+    cases hs
+    exact ⟨_, rfl, h.clearX.withK (RegSet.insert_mono h.kregs _)⟩
+  | lfence =>
     simp only [reduceStep, Option.some.injEq] at hs ⊢
     cases hs
     exact ⟨_, rfl, h⟩
+  | kmovwK d r =>
+    simp only [reduceStep, Option.some.injEq] at hs ⊢
+    cases hs
+    exact ⟨_, rfl, h.withK (setKr_mono hw d hw.pubM)⟩
+  | kxorw d a b =>
+    simp only [reduceStep, Option.some.injEq] at hs ⊢
+    cases hs
+    refine ⟨_, rfl, h.withK (setKr_mono hw d fun hp => ?_)⟩
+    simp only [Bool.or_eq_true, Bool.and_eq_true] at hp ⊢
+    exact hp.imp_left fun hp => ⟨RegSet.mem_of_subset hw.kregs hp.1, RegSet.mem_of_subset hw.kregs hp.2⟩
   | mul r =>
     simp only [reduceStep, Option.some.injEq, mulStep] at hs ⊢
     cases hs
@@ -709,13 +765,15 @@ theorem LeW.meetM (h₁ : LeW τ₁ σ₁) (h₂ : LeW τ₂ σ₂) : LeW (meet 
     · rw [s₁] at x₁; cases x₁
   lo := RegSet.inter_mono h₁.lo h₂.lo
   xregs := RegSet.inter_mono h₁.xregs h₂.xregs
+  kregs := RegSet.inter_mono h₁.kregs h₂.kregs
 
 theorem Le.meetM (h₁ : Le τ₁ σ₁) (h₂ : LeW τ₂ σ₂) : Le (meet τ₁ τ₂) (meet σ₁ σ₂) :=
   ⟨h₁.toLeW.meetM h₂, h₁.fn.sub fun _ hx => (mem_meet_bases.mp hx).1⟩
 
 theorem meet_le_left' (ha : Le a a) (b : T) : Le (meet a b) a := by
   refine ⟨⟨RegSet.inter_subset_left _ _, fun h => ?_, ?_, fun x hx => (mem_meet_bases.mp hx).1,
-    fun x hx => (mem_meet_slots.mp hx).2.1, RegSet.inter_subset_left _ _, RegSet.inter_subset_left _ _⟩, ha.fn⟩
+    fun x hx => (mem_meet_slots.mp hx).2.1, RegSet.inter_subset_left _ _, RegSet.inter_subset_left _ _,
+    RegSet.inter_subset_left _ _⟩, ha.fn⟩
   · simp only [meet, Bool.and_eq_true] at h; exact h.1
   · by_cases e : a.lens = b.lens
     · left; rw [meet_lens, ite_t e]
@@ -723,7 +781,8 @@ theorem meet_le_left' (ha : Le a a) (b : T) : Le (meet a b) a := by
 
 theorem meet_le_right' (a : T) (hb : Le b b) : Le (meet a b) b := by
   refine ⟨⟨RegSet.inter_subset_right _ _, fun h => ?_, ?_, fun x hx => (mem_meet_bases.mp hx).2,
-    fun x hx => (mem_meet_slots.mp hx).2.2, RegSet.inter_subset_right _ _, RegSet.inter_subset_right _ _⟩,
+    fun x hx => (mem_meet_slots.mp hx).2.2, RegSet.inter_subset_right _ _, RegSet.inter_subset_right _ _,
+    RegSet.inter_subset_right _ _⟩,
     hb.fn⟩
   · simp only [meet, Bool.and_eq_true] at h; exact h.2
   · by_cases e : a.lens = b.lens
@@ -733,7 +792,8 @@ theorem meet_le_right' (a : T) (hb : Le b b) : Le (meet a b) b := by
 theorem le_meet' (hb : Le a b) (hc : Le a c) : Le a (meet b c) := by
   refine ⟨⟨RegSet.subset_inter hb.regs hc.regs, fun h => ?_, ?_,
     fun x hx => mem_meet_bases.mpr ⟨hb.bases x hx, hc.bases x hx⟩, fun x hx => ?_,
-    RegSet.subset_inter hb.lo hc.lo, RegSet.subset_inter hb.xregs hc.xregs⟩, hb.fn.sub fun _ hx => (mem_meet_bases.mp hx).1⟩
+    RegSet.subset_inter hb.lo hc.lo, RegSet.subset_inter hb.xregs hc.xregs, RegSet.subset_inter hb.kregs hc.kregs⟩,
+    hb.fn.sub fun _ hx => (mem_meet_bases.mp hx).1⟩
   · simp only [meet, Bool.and_eq_true]; exact ⟨hb.flags h, hc.flags h⟩
   · rcases hb.lens with e₁ | bot
     · rcases hc.lens with e₂ | bot
@@ -757,6 +817,7 @@ def join (a b : T) : T where
   slots := a.slots ++ b.slots
   lo := a.lo.union b.lo
   xregs := a.xregs.union b.xregs
+  kregs := a.kregs.union b.kregs
 
 theorem join_lub (ha : Le a c) (hb : Le b c) : Le a (join a b) ∧ Le b (join a b) ∧ Le (join a b) c := by
   have fnJ : Fn (join a b).bases := ha.fn.sub fun x hx => by
@@ -769,12 +830,13 @@ theorem join_lub (ha : Le a c) (hb : Le b c) : Le a (join a b) ∧ Le b (join a 
     have es : (join a b).slots = b.slots := by simp only [join, hbot, List.nil_append]
     refine ⟨⟨⟨RegSet.subset_union_left _ _, fun h => by simp only [join, h, Bool.true_or], .inr hbot,
         fun x hx => List.mem_append.mpr (.inl hx), fun x hx => List.mem_append.mpr (.inl hx),
-        RegSet.subset_union_left _ _, RegSet.subset_union_left _ _⟩, fnJ⟩,
+        RegSet.subset_union_left _ _, RegSet.subset_union_left _ _, RegSet.subset_union_left _ _⟩, fnJ⟩,
       ⟨⟨RegSet.subset_union_right _ _, fun h => by simp only [join, h, Bool.or_true], .inl e.symm,
         fun x hx => List.mem_append.mpr (.inr hx), fun x hx => List.mem_append.mpr (.inr hx),
-        RegSet.subset_union_right _ _, RegSet.subset_union_right _ _⟩, fnJ⟩,
+        RegSet.subset_union_right _ _, RegSet.subset_union_right _ _, RegSet.subset_union_right _ _⟩, fnJ⟩,
       ⟨⟨RegSet.union_subset ha.regs hb.regs, fun h => ?_, ?_, fun x hx => ?_, fun x hx => ?_,
-        RegSet.union_subset ha.lo hb.lo, RegSet.union_subset ha.xregs hb.xregs⟩, hb.fn⟩⟩
+        RegSet.union_subset ha.lo hb.lo, RegSet.union_subset ha.xregs hb.xregs,
+        RegSet.union_subset ha.kregs hb.kregs⟩, hb.fn⟩⟩
     · simp only [join, Bool.or_eq_true] at h; exact h.elim ha.flags hb.flags
     · rw [e, es]; exact hb.lens
     · rcases List.mem_append.mp hx with hx | hx
@@ -789,12 +851,13 @@ theorem join_lub (ha : Le a c) (hb : Le b c) : Le a (join a b) ∧ Le b (join a 
     have eac : a.lens = c.lens := ha.lens.resolve_right hbot
     refine ⟨⟨⟨RegSet.subset_union_left _ _, fun h => by simp only [join, h, Bool.true_or], .inl e.symm,
         fun x hx => List.mem_append.mpr (.inl hx), fun x hx => List.mem_append.mpr (.inl hx),
-        RegSet.subset_union_left _ _, RegSet.subset_union_left _ _⟩, fnJ⟩,
+        RegSet.subset_union_left _ _, RegSet.subset_union_left _ _, RegSet.subset_union_left _ _⟩, fnJ⟩,
       ⟨⟨RegSet.subset_union_right _ _, fun h => by simp only [join, h, Bool.or_true], ?_,
         fun x hx => List.mem_append.mpr (.inr hx), fun x hx => List.mem_append.mpr (.inr hx),
-        RegSet.subset_union_right _ _, RegSet.subset_union_right _ _⟩, fnJ⟩,
+        RegSet.subset_union_right _ _, RegSet.subset_union_right _ _, RegSet.subset_union_right _ _⟩, fnJ⟩,
       ⟨⟨RegSet.union_subset ha.regs hb.regs, fun h => ?_, .inl (e.trans eac), fun x hx => ?_,
-        fun x hx => ?_, RegSet.union_subset ha.lo hb.lo, RegSet.union_subset ha.xregs hb.xregs⟩, hb.fn⟩⟩
+        fun x hx => ?_, RegSet.union_subset ha.lo hb.lo, RegSet.union_subset ha.xregs hb.xregs,
+        RegSet.union_subset ha.kregs hb.kregs⟩, hb.fn⟩⟩
     · rcases hb.lens with e' | bot
       · exact .inl (by rw [e, eac, e'])
       · exact .inr bot
@@ -811,7 +874,7 @@ def bot : T := { regs := .empty, flags := false }
 
 theorem bot_le' (ha : Le a a) : Le bot a :=
   ⟨⟨RegSet.empty_subset _, (fun h => by cases h), .inr ⟨rfl, rfl⟩, (fun _ h => by cases h),
-    (fun _ h => by cases h), RegSet.empty_subset _, RegSet.empty_subset _⟩, ha.fn⟩
+    (fun _ h => by cases h), RegSet.empty_subset _, RegSet.empty_subset _, RegSet.empty_subset _⟩, ha.fn⟩
 
 theorem bot_valid' : Le bot bot := bot_le' ⟨LeW.refl _, fun _ h => by cases h⟩
 
@@ -825,10 +888,10 @@ def allRegs : List Reg :=
 
 theorem mem_allRegs (r : Reg) : r ∈ allRegs := by cases r <;> decide
 
-/-- `F` says only that registers are public. -/
+/-- `F` says only that general-purpose registers are public. -/
 def regOnly (F : T) : Bool :=
   !F.flags && F.lens.isEmpty && F.bases.isEmpty && F.slots.isEmpty && Nat.beq F.lo.bits 0 &&
-    Nat.beq F.xregs.bits 0
+    Nat.beq F.xregs.bits 0 && Nat.beq F.kregs.bits 0
 
 /-- `i` writes no register of `F`, which says only that registers are public. -/
 def keepsI (F : T) (i : Instr) : Bool :=
@@ -925,7 +988,7 @@ theorem step_bits {σ σ' : T} {i : Instr} (hs : step σ i = some σ') {j : Nat}
     simp only [Option.some.injEq] at hs
     subst hs
     exact bit_set (ne_of_dst rfl hc) hr _
-  case vpcompressw | kBroadcastLoad => simp only [reduceStep, reduceCtorEq] at hs
+  case vpcompressw => simp only [reduceStep, reduceCtorEq] at hs
   all_goals
     simp only [reduceStep] at hs
     first
@@ -943,7 +1006,7 @@ theorem le_of_frame (hk : regOnly F = true) (hΦF : Le Φ F) (hr : Φ.regs.subse
     (hfn : Fn σ.bases) : Le Φ σ := by
   simp only [regOnly, Bool.and_eq_true, Bool.not_eq_true', List.isEmpty_iff, KList.beq_eq,
     beq_iff_eq] at hk
-  obtain ⟨⟨⟨⟨⟨hf, hl⟩, hb⟩, hs⟩, hlo⟩, hx⟩ := hk
+  obtain ⟨⟨⟨⟨⟨⟨hf, hl⟩, hb⟩, hs⟩, hlo⟩, hx⟩, hkr⟩ := hk
   have hs' : Φ.slots = [] := by
     cases e : Φ.slots with
     | nil => rfl
@@ -954,8 +1017,11 @@ theorem le_of_frame (hk : regOnly F = true) (hΦF : Le Φ F) (hr : Φ.regs.subse
   have hx' : Φ.xregs.bits = 0 := by
     have h := hΦF.xregs
     rw [RegSet.subset_eq, hx, Nat.and_zero, beq_iff_eq] at h; exact h.symm
+  have hk' : Φ.kregs.bits = 0 := by
+    have h := hΦF.kregs
+    rw [RegSet.subset_eq, hkr, Nat.and_zero, beq_iff_eq] at h; exact h.symm
   refine ⟨⟨hr, (fun h => by have := hΦF.flags h; rw [hf] at this; cases this), ?_, fun x hx => ?_, ?_,
-    RegSet.subset_of_bits_zero hlo' _, RegSet.subset_of_bits_zero hx' _⟩, hfn⟩
+    RegSet.subset_of_bits_zero hlo' _, RegSet.subset_of_bits_zero hx' _, RegSet.subset_of_bits_zero hk' _⟩, hfn⟩
   · rcases hΦF.lens with e | bot
     · exact .inr ⟨e.trans hl, hs'⟩
     · exact .inr bot
@@ -988,7 +1054,7 @@ theorem Le.sim {a a' b b' : T} (ha : Sim a' a) (hb : Sim b' b) (h : Le a b) : Le
   refine ⟨⟨by rw [ha.regs, hb.regs]; exact h.regs, fun e => by rw [hb.flags]; exact h.flags (ha.flags ▸ e),
     ?_, fun x hx => by rw [hb.bases]; exact h.bases x (ha.bases ▸ hx),
     fun x hx => (hb.slots x).mpr (h.slots x ((ha.slots x).mp hx)), by rw [ha.lo, hb.lo]; exact h.lo,
-    by rw [ha.xregs, hb.xregs]; exact h.xregs⟩,
+    by rw [ha.xregs, hb.xregs]; exact h.xregs, by rw [ha.kregs, hb.kregs]; exact h.kregs⟩,
     by rw [hb.bases]; exact h.fn⟩
   rcases h.lens with e | ⟨e, es⟩
   · exact .inl (by rw [ha.lens, hb.lens, e])
@@ -1004,7 +1070,8 @@ theorem callStep_mono (h : Le τ σ) (hs : callStep τ = some τ') : ∃ σ', ca
   split at hs <;> [rename_i hp; cases hs]
   cases hs
   rw [ite_t (h.toLeW.pubM hp)]
-  refine ⟨_, rfl, ⟨⟨h.regs, h.flags, ?_, (h.killM .rsp).1, (fun _ hx => by cases hx), empty_subset', h.xregs⟩,
+  refine ⟨_, rfl, ⟨⟨h.regs, h.flags, ?_, (h.killM .rsp).1, (fun _ hx => by cases hx), empty_subset', h.xregs,
+    h.kregs⟩,
     (h.killM .rsp).2⟩⟩
   rcases h.lens with e | ⟨e, -⟩
   · exact .inl e

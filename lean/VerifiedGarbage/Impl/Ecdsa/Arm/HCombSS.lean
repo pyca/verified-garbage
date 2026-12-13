@@ -38,11 +38,15 @@ def hGenSS (K : TCombCfg) (w' src : Nat) (fix : Option (Nat × Nat × Nat)) : Pr
     | some f => c.hfixS src f.1 f.2.1 f.2.2)
 
 /-- `R = [k]G` by the comb `K` of `st` rounds whose combs are all as wide
-(`TCombCfg.combS`), for `k < 2 n` at `src`, then `O`'s `Y` (`hfixZ`): for a
-comb whose additions are exact for every scalar. -/
-def hGenSD (K : TCombCfg) (st src : Nat) : Prog isa :=
+(`TCombCfg.combS`), for `k < 2 n` at `src`, then the results it cannot give:
+for `fix = (k₁, x, y)` with `[k₁]G = (x, y)` those of `k ≡ ±k₁` (`hfixS`), and
+`O`'s `Y` (`hfixZ` alone where there are none). -/
+def hGenSD (K : TCombCfg) (st src : Nat) (fix : Option (Nat × Nat × Nat)) : Prog isa :=
   .seq (c.hPrep (K.w * st * K.J) true src) <|
-  .seq (K.combS (c.sl DX) st c.hForm (c.mont c.C.b)) (.block c.hfixZ)
+  .seq (K.combS (c.sl DX) st c.hForm (c.mont c.C.b)) <|
+  .block (match fix with
+    | none => c.hfixZ
+    | some f => c.hfixS src f.1 f.2.1 f.2.2)
 
 end Cfg
 

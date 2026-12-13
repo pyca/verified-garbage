@@ -146,7 +146,7 @@ theorem mulG_rv (hL : Law W) (s : State) (hs : mulGRVc.pre s) :
     VG.Proof.Weierstrass.Point.dec_eq MC.toPoint hL.one_ne_zero (VG.Proof.Weierstrass.Point.fermat_of_law hL) unit
   suffices h : WP isa mulGSecp256k1 s fun s' => abiPreserved s s' ∧ mulGRVc.post s s' by
     obtain ⟨t, s', he, h⟩ := h; exact ⟨t, s', he, h⟩
-  rw [mulGSecp256k1, CombS.Cfg.combFn, show secp256k1.mulSave = 1504 from rfl]
+  rw [mulGSecp256k1, CombS.Cfg.combFnG, show secp256k1.mulSave = 1504 from rfl]
   refine WP.seq (WP.cons exec_lla ?_)
   generalize hs₀ : s.write .t0 (s.syms secp256k1Sym) = s₀
   have u₀ : Upd s s₀ .t0 (s.syms secp256k1Sym) := hs₀ ▸ Upd.write _ _ _
@@ -188,7 +188,7 @@ theorem mulG_rv (hL : Law W) (s : State) (hs : mulGRVc.pre s) :
     rw [e₆ 256 (by omega_using []), ← cs 256 (by omega_using [])]; exact ha
   -- The body.
   have hR := (scfg hL).rows
-  refine WP.seq (WP.mono (CombS.bodyS_ok (F := secp256k1Field) (scfg hL)
+  refine WP.seq (WP.mono (CombS.bodyG_ok (F := secp256k1Field) (scfg hL)
     (SSafe.of_prime hL hR.onP hR.dbl hR.ord VG.Proof.Secp256k1.n_prime (by decide) (by decide)) hw₆
     (by rw [u₆.gpr, u₅.other _ (by decide), g₄, u₀.gpr])
     hT₆ hz₆ h1₆ (by simp only [tmv]; rw [ha₆]; exact tm _) (by rw [ha₆]; exact Nat.mod_lt _ (by decide))

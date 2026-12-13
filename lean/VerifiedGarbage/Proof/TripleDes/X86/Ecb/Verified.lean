@@ -33,9 +33,7 @@ import VerifiedGarbage.Proof.Rc2.X86.Cbc.CallFrame
 import VerifiedGarbage.Proof.TripleDes.Bytes
 import VerifiedGarbage.Proof.TripleDes.Schedule
 import VerifiedGarbage.Proof.TripleDes.X86.Bitsliced.SboxLit
-import VerifiedGarbage.Proof.TripleDes.X86.Bytes
 import VerifiedGarbage.Proof.TripleDes.X86.FunctionsLit
-import VerifiedGarbage.Proof.TripleDes.X86.WordStore
 meta import VerifiedGarbage.Proof.Framework.X86.TaintMono
 meta import VerifiedGarbage.Proof.TripleDes.X86.FunctionsLit
 meta import VerifiedGarbage.Impl.TripleDes.X86.Ecb

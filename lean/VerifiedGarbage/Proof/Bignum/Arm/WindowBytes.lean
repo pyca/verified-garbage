@@ -8,7 +8,6 @@ import VerifiedGarbage.Proof.Bignum.Arm.ExpControl
 import VerifiedGarbage.Proof.Bignum.Arm.SmallConst
 import VerifiedGarbage.Proof.Framework.Arm.Exec
 import VerifiedGarbage.Proof.Bignum.Arm.WindowScan
-import VerifiedGarbage.Proof.Bignum.Arm.WindowCtl
 import VerifiedGarbage.Proof.Bignum.Arm.KeepsLayout
 import VerifiedGarbage.Proof.Framework.Block
 public import VerifiedGarbage.Proof.Bignum.Arm.ExpState

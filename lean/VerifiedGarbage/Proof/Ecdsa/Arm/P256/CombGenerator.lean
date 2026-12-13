@@ -19,7 +19,8 @@ public import VerifiedGarbage.Proof.Weierstrass.Arm.LadderP
 public import VerifiedGarbage.Proof.Framework.ConstMem
 public import VerifiedGarbage.TCB.Arm.Target
 import VerifiedGarbage.Proof.Weierstrass.TCombWords
-public import VerifiedGarbage.Proof.P256.HComb2
+public import VerifiedGarbage.Proof.P256.HComb54
+import VerifiedGarbage.Proof.Weierstrass.HambDown
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Weierstrass.BytesLen
 
@@ -46,21 +47,16 @@ theorem comb_layout (u : Bool := false) : Layout (p256CombWith u) := by
   · exact ⟨by decide +revert,by decide +revert⟩
   all_goals decide +kernel +revert
 
-theorem comb_spec : Proof.P256.hcomb2Spec = TCombSS.sSpec 5 25 3 := by decide
-
 theorem comb_config (hC : Law Spec.P256.curve) (u : Bool := false) :
     HConfig (p256CombWith u) Spec.P256.curve
-      (ptN Spec.P256.curve Proof.P256.hcomb2P) (hcomb2.take 25) 2
+      (ptN Spec.P256.curve Proof.P256.hcomb54P) hcomb54 4
       ((VG.Impl.Ecdsa.Arm.p256With u).sl VG.Impl.Ecdsa.Arm.DX) where
   layout := comb_layout u
   fieldK := rfl
   fieldM := rfl
   modulus := Mont.p256p_ok
   unit := unitMod_pow_two (by decide +kernel +revert) _
-  hamb := by
-    have h := Proof.P256.hcomb2Rows hC
-    rw [comb_spec] at h
-    exact TCombSS.hambOk_of_gRows h
+  hamb := Proof.P256.hcomb54Ok hC
   one_lt := by decide +kernel +revert
   one := toM_one (unitMod_pow_two (by decide +kernel +revert) _)
   w2 := by decide +revert
@@ -80,49 +76,9 @@ theorem comb_config (hC : Law Spec.P256.curve) (u : Bool := false) :
   encEntry := by decide +revert
   encH := by decide +revert
 
-theorem top_layout (u : Bool := false) : Layout ((p256CombWith u).topK 3) := by
-  refine ⟨by decide +revert,by decide +revert,?_,?_,?_,?_,?_⟩
-  · exact ⟨by decide +revert,by decide +revert⟩
-  all_goals decide +kernel +revert
-
-theorem top_config (u : Bool := false) :
-    TCombSS.TConfig ((p256CombWith u).topK 3) Spec.P256.curve 2
-      ((VG.Impl.Ecdsa.Arm.p256With u).sl VG.Impl.Ecdsa.Arm.DX + 2 * (p256CombWith u).J * ((p256CombWith u).w - 3)) where
-  layout := top_layout u
-  fieldK := rfl
-  fieldM := rfl
-  modulus := Mont.p256p_ok
-  unit := unitMod_pow_two (by decide +kernel +revert) _
-  one_lt := by decide +kernel +revert
-  one := toM_one (unitMod_pow_two (by decide +kernel +revert) _)
-  w2 := by decide +revert
-  w9 := by decide +revert
-  st10 := by decide +revert
-  bitsEnd := by decide +revert
-  bitsApart := by decide +kernel +revert
-  encWs := by decide +revert
-  encRow := by decide +revert
-  encEntry := by decide +revert
-  encH := by decide +revert
-
-theorem comb_top (hC : Law Spec.P256.curve) (u : Bool := false) :
-    TCombSS.STop (p256CombWith u) Spec.P256.curve (ptN Spec.P256.curve Proof.P256.hcomb2P) hcomb2 
-      ((VG.Impl.Ecdsa.Arm.p256With u).sl VG.Impl.Ecdsa.Arm.DX) 3 where
-  cfg := (comb_config hC u).toHConfigR
-  top := top_config u
-  rows := by
-    have h := Proof.P256.hcomb2Rows hC
-    rw [comb_spec] at h
-    exact h
-  ww := by decide +revert
-  off := by decide +revert
-  topOff := by decide +revert
-
-theorem comb_words_length : p256CombWords.length = 3232 := by
+theorem comb_words_length : p256CombWords.length = 1664 := by
   unfold p256CombWords
-  rw [← List.take_append_drop 25 hcomb2, tcombWords, List.flatMap_append, List.length_append]
-  rw [← tcombWords, ← tcombWords, tcombWords_length (H := 16) (J := 25) (by rfl) (by decide),
-    tcombWords_length (H := 4) (J := 1) (by rfl) (by decide)]
+  rw [tcombWords_length (H := 16) (J := 13) (by rfl) (by decide)]
 
 @[irreducible] def combSatMem : Mem := constMem 0x100000 p256CombWords
 
@@ -135,7 +91,7 @@ def combSatState : State where
   c := false
   v := false
   mem := combSatMem
-  rd := [⟨0x12000,32⟩,⟨0x14000,32⟩,⟨0x16000,32⟩,⟨0x20000,4⟩,⟨0x100000,25856⟩]
+  rd := [⟨0x12000,32⟩,⟨0x14000,32⟩,⟨0x16000,32⟩,⟨0x20000,4⟩,⟨0x100000,13312⟩]
   wr := [⟨0x10000,64⟩,⟨0,8192⟩]
   syms _ := 0x100000
 
@@ -149,6 +105,7 @@ end
 signing, public-key derivation and verification share. -/
 
 @[expose] public section
+set_option exponentiation.threshold 512
 
 namespace VG.Proof.Ecdsa.Arm.P256
 open VG VG.Arm VG.Impl.Ecdsa.Arm VG.Impl.Weierstrass.Arm
@@ -156,7 +113,7 @@ open VG.Proof.Mont VG.Proof.Mont.Arm VG.Proof.Weierstrass VG.Proof.Weierstrass.A
 open VG.Proof.Weierstrass.Arm.TComb VG.Proof.Weierstrass.Arm.TCombS
 
 theorem comb_words_eq (u : Bool) : tableWords (p256CombWith u) Spec.P256.curve
-    VG.Impl.P256.hcomb2 = p256CombWords := by
+    VG.Impl.P256.hcomb54 = p256CombWords := by
   unfold p256CombWords
   rfl
 
@@ -170,6 +127,49 @@ theorem comb_k_apart (u : Bool) : ∀ w ∈ genW (p256With u),
     (p256With u).sl K + 8 * (p256With u).n ≤ w.1 ∨ w.1 + w.2 ≤ (p256With u).sl K := by
   cases u <;> decide +kernel
 
+def combC0 : Nat := (2 ^ 260 - 1 - Spec.P256.curve.n) / 2
+
+/-- The scalars whose `[k]G` the comb's last addition cannot give, which the code sets after it. -/
+def combEx : List Nat := [69359, Spec.P256.curve.n - 69359]
+
+/-- The incomplete additions of the combs from the top down are exact for every scalar from `1`
+to `n - 1` but those of `combEx`, whose last addition is not (`oneOkX`, evaluated by the kernel). -/
+theorem comb_one : oneOkX Spec.P256.curve.n 13 5 4 combC0 ((List.range 13).reverse) combEx = true := by
+  decide +kernel
+
+/-- And for `0`. -/
+theorem comb_last0 : VG.Proof.Weierstrass.last0Ok Spec.P256.curve.n 5 4 = true := by
+  decide +kernel
+
+/-- No addition of the comb is exceptional for any `k` below `2^256` the fix does not set. -/
+theorem comb_safe (u : Bool) : ∀ k < 2 ^ (8 * (p256With u).C.len),
+    ¬ FixHit (p256With u) (some (69359, VG.Impl.P256.hcomb54G69359.1, VG.Impl.P256.hcomb54G69359.2)) k →
+    SafeDown (p256With u).C (k % (p256With u).C.n + (p256With u).hC0 ((p256CombWith u).w * 4 * (p256CombWith u).J))
+      (p256CombWith u).w (p256CombWith u).J 4 := by
+  intro k hk hx
+  obtain hc0 : (p256With u).hC0 ((p256CombWith u).w * 4 * (p256CombWith u).J) = combC0 := by
+    cases u <;> rfl
+  obtain hw : (p256CombWith u).w = 5 := by cases u <;> rfl
+  obtain hJ : (p256CombWith u).J = 13 := by cases u <;> rfl
+  obtain hCC : (p256With u).C = Spec.P256.curve := by cases u <;> rfl
+  obtain hL : 8 * (p256With u).C.len = 256 := by cases u <;> rfl
+  rw [hc0, hw, hJ, hCC]
+  rw [hL] at hk
+  simp only [FixHit, hCC, not_or] at hx
+  obtain ⟨x1, x2, x3⟩ := hx
+  generalize hN : Spec.P256.curve.n = N at x2 x3 ⊢
+  obtain hN1 : 69359 < N ∧ 2 ^ 256 < 2 * N - 69359 := by rw [← hN]; decide
+  have hex : k % N ∉ [69359, N - 69359] := by
+    intro hm
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hm
+    rcases Nat.lt_or_ge k N with h | h
+    · rw [Nat.mod_eq_of_lt h] at hm; omega_using [hm, x1, x3]
+    · rw [Nat.mod_eq_sub_mod h, Nat.mod_eq_of_lt (by omega_using [hk, hN1])] at hm
+      omega_using [hm, h, x2, hk, hN1]
+  subst hN
+  exact safeDown_of_oneOkX (ex := combEx) (by decide) (by decide) (by decide) (by decide) (by decide)
+    comb_one comb_last0 (by decide +kernel) rfl (Nat.mod_lt _ (by decide)) hex
+
 /-- The comb's code, from `k` in `K`, with the constants in place. -/
 theorem comb_body_ok (hC : Law Spec.P256.curve) {u : Bool} {s : State} {base T : Addr} {k : Nat}
     (hs : Scr s base size) (hf : Far s base 8192) {g : Reg → BitVec 32}
@@ -179,20 +179,19 @@ theorem comb_body_ok (hC : Law Spec.P256.curve) {u : Bool} {s : State} {base T :
     (hk : sv (p256With u) base s K = k) (hkl : k < 2 ^ (8 * Spec.P256.curve.len)) :
     WP isa (combGeneratorP256With u) s (GeneratorPostW (p256With u) base k (genW (p256With u)) s) := by
   rw [← comb_words_eq u] at ht hd
-  obtain hT := (VG.Proof.P256.Arm.comb_top hC u)
-  obtain hc0 : (p256With u).hC0 (2 * ((p256CombWith u).w * (p256CombWith u).J + 3)) =
-      13479973330436769029640167161636514720752401848517662473422308797783 := by cases u <;> decide +kernel
-  obtain hw : (p256CombWith u).w = 5 := by cases u <;> rfl
-  refine hGenSS_ok (p256With_ok u) (by cases u <;> decide) hT hC
-    (hsafe2A_of_prime hC hT.rows.onP hT.rows.dbl hT.rows.ord VG.Proof.P256.n_prime (by cases u <;> decide))
-    (fun _ => by cases u <;> (unfold AM3; decide)) rfl rfl (comb_writes_cover u) (comb_fix_cover u) (by cases u <;> decide) (by cases u <;> decide)
-    (by cases u <;> decide) (by cases u <;> decide +kernel) (fix := none) trivial (by cases u <;> decide +kernel) ?_
+  obtain hT := (VG.Proof.P256.Arm.comb_config hC u).hamb
+  obtain hfix : FixOk (p256With u) (some (69359, VG.Impl.P256.hcomb54G69359.1, VG.Impl.P256.hcomb54G69359.2)) := by
+    refine ⟨by cases u <;> decide +kernel, ?_, ?_, ?_⟩
+    · cases u <;> exact VG.Proof.P256.mul69359 hC
+    · cases u <;> exact VG.Proof.P256.mulN69359 hC
+    · cases u <;> exact mul_eq_of_mod hC hT.onP hT.dbl hT.ord (by decide) (N := 256) (by decide +kernel) (by decide)
+        (by decide +kernel) (Nat.add_mod_left _ _).symm
+  exact hGenSD_ok (p256With_ok u) (by cases u <;> decide) (VG.Proof.P256.Arm.comb_config hC u) hC
+    (hsafe2_of_prime hC hT.onP hT.dbl hT.ord (by unfold AM3; decide) VG.Proof.P256.n_prime (by decide)
+      (by cases u <;> decide))
+    rfl rfl (comb_writes_cover u) (comb_fix_cover u) (by cases u <;> decide) (by cases u <;> decide)
+    (by cases u <;> decide +kernel) (by cases u <;> decide +kernel) hfix (comb_safe u)
     hs hf F ht sym hd (by decide) (by decide) (comb_k_apart u) hk (by cases u <;> exact hkl)
-  rw [hc0, hw]
-  intro k hk _
-  obtain r := safe52 (n := Spec.P256.curve.n) (c0 := 13479973330436769029640167161636514720752401848517662473422308797783) (L := 8 * Spec.P256.curve.len)
-    (by decide) (by decide +kernel) VG.Proof.P256.hcomb2Lo VG.Proof.P256.hcomb2Hi k (by cases u <;> exact hk)
-  cases u <;> exact r
 
 theorem comb_save_apart (u : Bool) : ∀ w ∈ genW (p256With u),
     mulGSaveP256With u + 36 ≤ w.1 ∨ w.1 + w.2 ≤ mulGSaveP256With u := by

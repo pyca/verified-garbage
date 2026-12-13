@@ -26,8 +26,8 @@ meta import VerifiedGarbage.Proof.Framework.Offset
 the taint analysis: the pointers, `n` and the stack pointer are public, and
 so is everything the code computes from them; the counter block is secret.
 `ctr_framed` runs it with its working space on the stack, zeroed on return:
-3208 bytes, the 400 words of the scratch buffer and 8 more, below the 8 bytes
-the call of `vg_sm4_crypt_prepared` uses.
+3208 bytes, the 400 words of the scratch buffer and 8 more, below the 16 bytes
+the call of `vg_sm4_crypt_prepared` and its calls use.
 -/
 
 @[expose] public section
@@ -44,11 +44,11 @@ def ctrX86_64 : Contract X86_64.isa where
     let data : Region := ⟨s.gpr .rdx, 16 * (s.gpr .rcx).toNat⟩
     let scratch : Region := ⟨s.gpr .r8, 8 * 400⟩
     let ret : Region := ⟨s.gpr .rsp, 8⟩
-    let stk : Region := ⟨s.gpr .rsp - BitVec.ofNat 64 8, 8⟩
+    let stk : Region := ⟨s.gpr .rsp - BitVec.ofNat 64 16, 16⟩
     s.rd = [sched] ∧ s.wr = [ctr, data, scratch] ∧ sched.Disjoint ctr ∧ sched.Disjoint data ∧
       sched.Disjoint scratch ∧ ctr.Disjoint data ∧ ctr.Disjoint scratch ∧ data.Disjoint scratch ∧
       ret.Disjoint ctr ∧ ret.Disjoint data ∧ ret.Disjoint scratch ∧
-      stk.Disjoint ctr ∧ stk.Disjoint data ∧ stk.Disjoint scratch ∧ 8 ≤ (s.gpr .rsp).toNat ∧
+      stk.Disjoint ctr ∧ stk.Disjoint data ∧ stk.Disjoint scratch ∧ 16 ≤ (s.gpr .rsp).toNat ∧
       (s.gpr .rdi).toNat + 128 ≤ 2 ^ 64 ∧ (s.gpr .rsi).toNat + 16 ≤ 2 ^ 64 ∧
       (s.gpr .rdx).toNat + 16 * (s.gpr .rcx).toNat ≤ 2 ^ 64 ∧ (s.gpr .r8).toNat + 8 * 400 ≤ 2 ^ 64
   post s s' :=
@@ -147,7 +147,7 @@ theorem ctrTaint_wf (s : State) (hs : ctrX86_64.pre s) : Taint.Wf ctrTaint s := 
 theorem ctrTaint_agree (s t : State) (hs : ctrX86_64.pre s) (ht : ctrX86_64.pre t)
     (hp : ctrX86_64.pub s t) : X86_64.Taint.Agree ctrTaint s t := by
   obtain ⟨p1, p2, p3, p4, p5, p6⟩ := hp
-  refine ⟨?_, ?_, ctrTaint_wf s hs, ctrTaint_wf t ht, ?_, ?_, ?_, X86_64.Taint.noXr⟩
+  refine ⟨?_, ?_, ctrTaint_wf s hs, ctrTaint_wf t ht, ?_, ?_, ?_, X86_64.Taint.noXr, X86_64.Taint.noKr⟩
   · constructor
     · intro r hr
       simp only [ctrTaint, RegSet.mem_ofList, List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -188,7 +188,7 @@ def ctrSat : State where
   wr := [⟨0x2000, 16⟩, ⟨0x3000, 16⟩, ⟨0x4000, 8 * 400⟩]
 
 theorem ctr_verified :
-    Verified X86_64.target ctr (Proof.Sm4.ctrScratchContract X86_64.abi 400 8) :=
+    Verified X86_64.target ctr (Proof.Sm4.ctrScratchContract X86_64.abi 400 16) :=
   Verified.of_correct ctr_correct ctr_ct (by
     sig_implies [Proof.Sm4.ctrScratchContract, Proof.Sm4.ctrScratchSig, Proof.Sm4.ctrPost, ctrX86_64,
       X86_64.abi, X86_64.argRegs, slots, savedSlot, tableEnd, tableSlot] [ctrSat] using ctrSat)
@@ -196,10 +196,10 @@ theorem ctr_verified :
 /-- CTR with its working space on the stack. -/
 theorem ctr_framed :
     Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratch 3208 .r8 Shared.ctr)
-      (Spec.Sm4.ctrContract X86_64.abi 3216) :=
+      (Spec.Sm4.ctrContract X86_64.abi 3224) :=
   X86_64.Verified.stackScratchRecut (sig := Spec.Sm4.ctrSig) (nm := "scratch") (e := .u64)
-    (n := 400) (post := Proof.Sm4.ctrPost X86_64.abi.ptrBits) (wa := true) (stack := 8)
-    (bytes := 3208) (old := ctr) (d := 0)
+    (n := 400) (post := Proof.Sm4.ctrPost X86_64.abi.ptrBits) (wa := true) (stack := 16)
+    (bytes := 3208) (old := ctr) (d := 1)
     (by lit_decide) (by lit_decide) Shared.ctr_inlineAll ctr_verified (by decide) (by decide) (by decide) (by decide)
     (Code.all_of_spTest (by lit_decide)) (by lit_decide)
     (Proof.Sm4.ctrPostOut_local _)

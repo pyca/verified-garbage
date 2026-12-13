@@ -5,7 +5,6 @@ public import VerifiedGarbage.Proof.Framework.ConstMem
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.InnerBank
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.OuterFrame
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.Representation
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.RootTable
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.TailBank
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.Traversal
 public import VerifiedGarbage.Proof.MlDsa.Arith.Mem
@@ -25,7 +24,6 @@ import VerifiedGarbage.Proof.MlDsa.AArch64.Arith.Neon.Pro
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.Layout
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.MemoryBank
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.MemoryOuterPass
-import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.MemorySchedule
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.NttTiming
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.SliceFrame
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.TableWords

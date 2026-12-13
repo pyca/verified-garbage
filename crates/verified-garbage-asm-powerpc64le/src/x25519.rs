@@ -69,3 +69,7 @@ bl {vg_gf25519_r32_mul}
 #[rustfmt::skip]
 #[path = "internal/vg_x25519.rs"]
 pub(crate) mod vg_x25519;
+
+#[rustfmt::skip]
+#[path = "internal/vg_x25519_fe51_sqn.rs"]
+pub(crate) mod vg_x25519_fe51_sqn;

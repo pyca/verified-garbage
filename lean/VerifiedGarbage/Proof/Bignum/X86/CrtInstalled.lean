@@ -8,7 +8,6 @@ import VerifiedGarbage.Proof.Dsa.X86.ABIResources
 import VerifiedGarbage.Proof.Weierstrass.X86.CallOps
 public import VerifiedGarbage.Impl.Bignum.X86.CrtLayout
 public import VerifiedGarbage.Proof.Dsa.X86.StackArgument
-import VerifiedGarbage.Proof.Bignum.X86.CrtLayout
 public import VerifiedGarbage.Proof.Mont.X86.OutsZ
 public import VerifiedGarbage.Proof.Framework.Contract
 public import VerifiedGarbage.Proof.Dsa.X86.VerifyingABI

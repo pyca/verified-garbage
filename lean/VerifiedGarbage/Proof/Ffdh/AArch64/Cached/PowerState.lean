@@ -1,27 +1,64 @@
 module
 
-public import VerifiedGarbage.Proof.Ffdh.AArch64.Cached.Frame
-import VerifiedGarbage.Proof.Framework.Omega
-public import VerifiedGarbage.Proof.Ffdh.AArch64.Cached.Const
-import VerifiedGarbage.Proof.Framework.AArch64.Exec
-import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
-public import VerifiedGarbage.Proof.Bignum.AArch64.CrtGPow
-public import VerifiedGarbage.Proof.Rsa.FixedBaseCombMont
-public import VerifiedGarbage.Proof.Ffdh.AArch64.Cached.Header
-public import VerifiedGarbage.Proof.Bignum.AArch64.MontMul
+public import VerifiedGarbage.Impl.Bignum.AArch64.Core
 public import VerifiedGarbage.Impl.Ffdh.AArch64.Cached.Comb
+public import VerifiedGarbage.Proof.Bignum.AArch64.CrtGPow
+public import VerifiedGarbage.Proof.Bignum.AArch64.MontCore
+public import VerifiedGarbage.Proof.Bignum.AArch64.MontMul
 public import VerifiedGarbage.Proof.Bignum.AArch64.Run
-import VerifiedGarbage.Proof.Bignum.AArch64.Copy
-import VerifiedGarbage.Proof.Framework.Offset
-import VerifiedGarbage.Proof.Framework.Mem
+public import VerifiedGarbage.Proof.Bignum.Words
+public import VerifiedGarbage.Proof.Ffdh.AArch64.Cached.Bit
+public import VerifiedGarbage.Proof.Ffdh.AArch64.Cached.Const
+public import VerifiedGarbage.Proof.Ffdh.AArch64.Cached.Header
+public import VerifiedGarbage.Proof.MlKem.AArch64.Wp
+public import VerifiedGarbage.Proof.Rsa.FixedBaseComb
+public import VerifiedGarbage.Proof.Rsa.FixedBaseCombMont
 import Mathlib.Tactic.SplitIfs
+import VerifiedGarbage.Proof.Bignum.AArch64.Copy
 import VerifiedGarbage.Proof.Bignum.AArch64.Csub
 import VerifiedGarbage.Proof.Bignum.AArch64.Row
-public import VerifiedGarbage.Impl.Bignum.AArch64.Core
-public import VerifiedGarbage.Proof.Bignum.Words
-public import VerifiedGarbage.Proof.MlKem.AArch64.Wp
-public import VerifiedGarbage.Proof.Ffdh.AArch64.Cached.Bit
-public import VerifiedGarbage.Proof.Rsa.FixedBaseComb
+import VerifiedGarbage.Proof.Framework.AArch64.Exec
+import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
+import VerifiedGarbage.Proof.Framework.Mem
+import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.Omega
+
+
+/-! Moving an output-range frame between its array pointer and workspace base. -/
+@[expose] public section
+namespace VG.Proof.Ffdh.AArch64.Cached
+open VG VG.Proof.Bignum VG.Proof.Bignum.AArch64
+
+/-- The two descriptions denote the same modular-address interval. -/
+theorem outside_shift_iff (B x : Addr) {d n : Nat} (hd : d<2^64) (fit : d+n≤2^64) :
+ (ofs B x<d ∨ d+n≤ofs B x) ↔ n≤ofs (off B d) x := by
+ have sub : ofs (off B d) x=(2^64-d+ofs B x)%2^64 :=
+  Offset.toNat_sub_add x B hd
+ rw [sub]
+ have bound : ofs B x<2^64 := (x-B).isLt
+ change (ofs B x<d ∨ d+n≤ofs B x) ↔ n≤(2^64-d+ofs B x)%2^64
+ by_cases before : ofs B x<d
+ · rw [Nat.mod_eq_of_lt (by omega_using [hd, before])]
+   omega_using [fit, before]
+ · have eq : 2^64-d+ofs B x=2^64+(ofs B x-d) := by omega_using [hd, before]
+   rw [eq,Nat.add_mod_left,Nat.mod_eq_of_lt (by omega_using [bound] : ofs B x-d<2^64)]
+   omega_using [before]
+
+theorem outside_to_array {B : Addr} {d n : Nat} {m m' : Mem} (hd : d<2^64) (fit : d+n≤2^64)
+ (frame : Outside B d n m m') : Outside (off B d) 0 n m m' := by
+ intro x hx
+ apply frame x
+ exact (outside_shift_iff B x hd fit).mpr (by omega_using [hx])
+
+theorem outside_to_workspace {B : Addr} {d n : Nat} {m m' : Mem} (hd : d<2^64) (fit : d+n≤2^64)
+ (frame : Outside (off B d) 0 n m m') : Outside B d n m m' := by
+ intro x hx
+ apply frame x
+ exact Or.inr (by simpa only [Nat.zero_add] using (outside_shift_iff B x hd fit).mp hx)
+
+end VG.Proof.Ffdh.AArch64.Cached
+
+end
 
 /-! ### `Ffdh.AArch64.Cached.Gather`, which this module and modules that import it used -/
 
@@ -100,7 +137,6 @@ theorem tooth_ok (s : State) {src : Addr} {bs : List Byte} {N k d acc j : Nat}
   ((restU.gpr .x16 (by decide)).trans digit) bit) ?_
  rintro t ⟨⟨index,digit,mem⟩,rest⟩
  exact ⟨index,digit,mem.trans memU,(restU.trans rest).mono (by decide)⟩
-
 
 theorem gather_ok (s : State) {src : Addr} {bs : List Byte} {N i d : Nat}
  (source : Source src bs s) (size : bs.length<2^31) (widthBound : N≤8*bs.length)
@@ -271,7 +307,6 @@ theorem selectRowStep_ok {s0 t : State} {src dst : Addr} {mask : BitVec 64} {w j
    rw [writeW_outside t.mem dst _ (by omega_using [fit, hj]) x (by omega_using [hx])]
    exact h.frame x (by omega_using [hx])
  · rw [countU,restV.gpr .x12 (by decide)]
-
 
 theorem selectRow_ok (s : State) {src dst : Addr} {mask : BitVec 64} {w : Nat}
  (positive : 0<w) (fit : 8*w≤2^64)
@@ -570,7 +605,6 @@ theorem Controls.after_digit {B src ctx : Addr} {k N : Nat} {s t : State}
  · exact (header_other frame (by decide) (by decide) (by decide)).trans h.bits
  · exact (header_other frame (by decide) (by decide) (by decide)).trans h.rows
 
-
 theorem Controls.after_table {B src ctx : Addr} {k N : Nat} {s t : State}
  (h : Controls B src ctx k N s) (frame : Outside B (8*sTab) 8 s.mem t.mem) : Controls B src ctx k N t := by
  refine ⟨?_,?_,?_,?_,?_⟩
@@ -638,7 +672,6 @@ end VG.Proof.Ffdh.AArch64.Cached
 end
 
 end
-
 
 /-! Complete canonical-context selection into the existing Montgomery operand array. -/
 @[expose] public section
@@ -712,7 +745,6 @@ end VG.Proof.Ffdh.AArch64.Cached
 end
 
 end
-
 
 /-! The same Montgomery residues and bounds used by RSA, with a fixed-base exponent. -/
 @[expose] public section

@@ -1,7 +1,7 @@
 module
 
+public import VerifiedGarbage.Proof.AesXts.X86_64.Vaes.Loop
 public import VerifiedGarbage.Impl.AesXts.X86_64VaesZ
-public import VerifiedGarbage.Proof.AesXts.X86_64.Vaes.Step
 public import VerifiedGarbage.Proof.Framework.X86_64.ZFrame
 public import VerifiedGarbage.Proof.Framework.Mem
 public import VerifiedGarbage.Proof.AesXts.X86_64.Vaes.Top

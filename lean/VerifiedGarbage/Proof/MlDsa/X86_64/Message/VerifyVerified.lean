@@ -3,7 +3,6 @@ module
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Message.VerifyCall
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Message.Hash
 import VerifiedGarbage.Proof.MlDsa.X86_64.Message.SignCT
-import VerifiedGarbage.Proof.MlDsa.X86_64.Message.HashCT
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Message.SignCorrect
 import VerifiedGarbage.Proof.Framework.X86_64.SlotCalls
 import VerifiedGarbage.Proof.MlKem.Mem

@@ -112,6 +112,44 @@ structure Lay (p : Prm) : Prop where
   retD : (⟨w64 p.SP, 4⟩ : Region).Disjoint ⟨w64 p.D, p.n⟩
   retT : (⟨w64 p.SP, 4⟩ : Region).Disjoint ⟨w64 p.T, p.tl⟩
 
+/-- The public arguments as `start` sees them, called from code whose
+stack pointer is `p.SP`: its stack pointer is below the return address. -/
+abbrev Prm.call (p : Prm) : Prm := { p with SP := p.SP - 4 }
+
+/-- How the regions lie for `seal` and `open`, which call `start`: as `Lay`,
+and the 28 bytes below `SP` (the return address of the call of `start`, and
+the 24 bytes below it that `start`'s calls use) apart from the buffers. -/
+structure Lay4 (p : Prm) : Prop where
+  lay : Lay p
+  sp : 28 ≤ p.SP.toNat
+  bk : (below p.SP 28).Disjoint ⟨w64 p.K, 256⟩
+  bn : (below p.SP 28).Disjoint ⟨w64 p.N, p.nl⟩
+  ba : (below p.SP 28).Disjoint ⟨w64 p.A, p.al⟩
+  bd : (below p.SP 28).Disjoint ⟨w64 p.D, p.n⟩
+  bw : (below p.SP 28).Disjoint ⟨w64 p.W, 2560⟩
+  bt : (below p.SP 28).Disjoint ⟨w64 p.T, p.tl⟩
+
+/-- `start`'s stack, the 24 bytes below its stack pointer, is among the 28
+below its caller's. -/
+theorem stk_call_sub {p : Prm} (h : 28 ≤ p.SP.toNat) : Region.Sub (stk p.call) (below p.SP 28) :=
+  below_inner (sp := p.SP) (a := 24) (k := 4) (by decide) h
+
+/-- The return address of the call of `start` is among the 28 bytes below
+`SP`. -/
+theorem ret_call_sub {p : Prm} (h : 28 ≤ p.SP.toNat) :
+    Region.Sub ⟨w64 p.call.SP, 4⟩ (below p.SP 28) :=
+  below_sub (sp := p.SP) (a := 4) (b := 28) (by decide) h
+
+/-- What is called lies as `Lay` says. -/
+theorem Lay4.call {p : Prm} (L : Lay4 p) : Lay p.call := by
+  obtain ⟨L, sp, bk, bn, ba, bd, bw, bt⟩ := L
+  have hs : Region.Sub (stk p.call) (below p.SP 28) := stk_call_sub sp
+  have hr : Region.Sub ⟨w64 p.call.SP, 4⟩ (below p.SP 28) := ret_call_sub sp
+  exact ⟨L.kw, L.ww, L.nw, L.aw, L.dw, L.tw, by show 24 ≤ (p.SP - BitVec.ofNat 32 4).toNat; rw [sub_toNat (by omega_using [sp])]; omega_using [sp],
+    L.k_w, L.k_d, L.n_w, L.n_d, L.a_w, L.a_d, L.d_w, L.t_w, L.t_d, bk.sub_left hs, bn.sub_left hs, ba.sub_left hs,
+    bd.sub_left hs, bw.sub_left hs, bt.sub_left hs, L.rounds, L.nl1, L.nl15, L.tl1, L.tl16, L.al32, L.n32,
+    bw.sub_left hr, bd.sub_left hr, bt.sub_left hr⟩
+
 /-- What a state may access. -/
 structure Perm (p : Prm) (s : State) : Prop where
   k : Covers [⟨w64 p.K, 256⟩] (s.rd ++ s.wr)
@@ -287,6 +325,17 @@ theorem Env.mut {p : Prm} (L : Lay p) {s s' : State} (h : Env p s) (hbp : s'.gpr
     (hsp : s'.gpr .esp = p.SP) (hrd : s'.rd = s.rd) (hwr : s'.wr = s.wr) (hf : Frame (mutR p) s.mem s'.mem) :
     Env p s' :=
   ⟨hbp, hsp, h.perm.of_eq hrd hwr, h.slots.mut L hf⟩
+
+/-- What a state may access, and the slots, are the same for `Prm.call`. -/
+theorem Perm.call {p : Prm} {s : State} (h : Perm p s) : Perm p.call s := ⟨h.k, h.non, h.aad, h.d, h.w, h.t⟩
+
+theorem Perm.uncall {p : Prm} {s : State} (h : Perm p.call s) : Perm p s := ⟨h.k, h.non, h.aad, h.d, h.w, h.t⟩
+
+theorem Slots.call {p : Prm} {m : Mem} (h : Slots p m) : Slots p.call m :=
+  ⟨h.ctx, h.rounds, h.nonce, h.nlen, h.aad, h.alen, h.data, h.len, h.tg, h.tlen⟩
+
+theorem Slots.uncall {p : Prm} {m : Mem} (h : Slots p.call m) : Slots p m :=
+  ⟨h.ctx, h.rounds, h.nonce, h.nlen, h.aad, h.alen, h.data, h.len, h.tg, h.tlen⟩
 
 /-- An environment, after code that keeps `ebp`, `esp`, the permissions and
 the memory. -/

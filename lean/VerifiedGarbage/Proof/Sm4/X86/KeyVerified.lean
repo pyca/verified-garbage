@@ -32,10 +32,8 @@ meta import VerifiedGarbage.Proof.Sm4.X86.LayersLit
 time, by the taint analysis, which starts with `esp` public and knows which
 argument words are the base addresses of the schedule and the scratch
 buffer: only the pointers, `kp`, the loop test and the slot of the
-schedule's pointer are public. `expandKey_framed` runs it with its working
-space on the stack, zeroed on return: 1448 bytes, the 1432 of the scratch
-buffer, the copies of the two argument slots, the buffer's address and the
-return address of the call of the code.
+schedule's pointer are public. Its rounds call the S-box, whose return
+address takes the four bytes of stack its contract reserves.
 -/
 
 @[expose] public section
@@ -57,22 +55,25 @@ structure KPre (s : State) : Prop where
   fS : (arg s 1).toNat + 128 ≤ 2 ^ 32
   fB : (arg s 2).toNat + 4 * Impl.Sm4.X86.slots ≤ 2 ^ 32
   fSp : (s.gpr .esp).toNat + 16 ≤ 2 ^ 32
+  tS : Region.Disjoint (below (s.gpr .esp) 4) ⟨(arg s 1).setWidth 64, 128⟩
+  tB : Region.Disjoint (below (s.gpr .esp) 4) ⟨(arg s 2).setWidth 64, 4 * Impl.Sm4.X86.slots⟩
+  lo : 4 ≤ (s.gpr .esp).toNat
 
 theorem KPre.of {s : State} (h : expandKeyX86.pre s) : KPre s := by
-  obtain ⟨h1, h2, -, -, h5, h6, h7, h8, h9, -, h11, h12, h13⟩ := h
-  exact ⟨h1, h2, h5, h6, h7, h8, h9, h11, h12, h13⟩
+  obtain ⟨h1, h2, -, -, h5, h6, h7, h8, h9, t1, t2, -, h11, h12, h13, lo⟩ := h
+  exact ⟨h1, h2, h5, h6, h7, h8, h9, h11, h12, h13, t1, t2, lo⟩
 
 /-- The initial taint: `esp` public, and the words holding `schedule` and
 `scratch` known to be the base addresses of the writable regions. -/
 def expandKeyTaint : VG.X86.Taint.T :=
   { regs := .ofList [.esp], flags := false, lens := [128, 4 * Impl.Sm4.X86.slots], argLen := 16,
-    argBases := [(8, 0), (12, 1)] }
+    argBases := [(8, 0), (12, 1)], room := 4 }
 
 theorem expandKeyTaint_wf {s : State} (hp : KPre s) : VG.X86.Taint.Wf expandKeyTaint s := by
   have hS := hp.fS; have hB := hp.fB; have hs := hp.fSp
-  refine VG.X86.Taint.Wf.entry rfl rfl ⟨fun _ => ⟨?_, ?_, ?_⟩,
+  refine VG.X86.Taint.Wf.entryRoom rfl ⟨fun _ => ⟨?_, ?_, ?_⟩,
     fun _ h => (List.not_mem_nil h).elim, fun _ h => (List.not_mem_nil h).elim,
-    fun _ => ⟨by simp only [expandKeyTaint]; omega_using [hs], ?_⟩, ?_⟩
+    fun _ => ⟨by simp only [expandKeyTaint]; omega_using [hs], ?_⟩, ?_⟩ fun _ => ⟨hp.lo, ?_⟩
   · rw [hp.wr]
     exact .cons (Nat.le_refl _) (.cons (Nat.le_refl _) .nil)
   · simp only [hp.wr, List.pairwise_cons, List.mem_cons, List.not_mem_nil, or_false, forall_eq,
@@ -88,6 +89,15 @@ theorem expandKeyTaint_wf {s : State} (hp : KPre s) : VG.X86.Taint.Wf expandKeyT
     simp only [expandKeyTaint, List.mem_cons, List.not_mem_nil, or_false] at hp'
     rcases hp' with rfl | rfl <;> refine ⟨by decide, ?_⟩ <;>
       simp [VG.X86.Taint.region, hp.wr, addr, arg, argAddr]
+  · intro r hr
+    have e : (s.gpr .esp).setWidth 64 - BitVec.ofNat 64 4 = (s.gpr .esp - BitVec.ofNat 32 4).setWidth 64 :=
+      (VG.X86.Taint.sub_setWidth hp.lo).symm
+    change (⟨(s.gpr .esp).setWidth 64 - BitVec.ofNat 64 4, 4⟩ : Region).Disjoint r
+    rw [e]
+    simp only [hp.wr, List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl
+    · exact hp.tS
+    · exact hp.tB
 
 theorem expandKeyTaint_agree {s₁ s₂ : State} (h₁ : expandKeyX86.pre s₁) (h₂ : expandKeyX86.pre s₂)
     (hpub : expandKeyX86.pub s₁ s₂) : VG.X86.Taint.Agree expandKeyTaint s₁ s₂ := by
@@ -130,17 +140,34 @@ def ekSat : State where
   wr := [⟨0x2000, 128⟩, ⟨0x3000, 1432⟩]
 
 theorem expandKey_verified :
-    Verified X86.target expandKey (Proof.Sm4.expandKeyScratchContract X86.abi 179) :=
+    Verified X86.target expandKey (Proof.Sm4.expandKeyScratchContract X86.abi 179 4) :=
   Verified.of_correct expandKey_correct expandKey_ct
-    (by
-      have a0 : arg ekSat 0 = 0x1000 := by decide
-      have a1 : arg ekSat 1 = 0x2000 := by decide
-      have a2 : arg ekSat 2 = 0x3000 := by decide
-      have e : argAddr ekSat 0 = 0x8004 := by decide
-      have esp : ekSat.gpr .esp = 0x8000 := rfl
-      sig_implies [Proof.Sm4.expandKeyScratchContract, Proof.Sm4.expandKeyScratchSig, Proof.Sm4.expandKeyPost,
-        X86.abi, X86.argSlots, X86.argVal, X86.argBytes, expandKeyX86, Impl.Sm4.X86.slots]
-        [a0, a1, a2, e, esp] using ekSat)
+    { pre := fun s h => by
+        sig_pre [Proof.Sm4.expandKeyScratchContract, Proof.Sm4.expandKeyScratchSig, Proof.Sm4.expandKeyPost,
+          X86.abi, X86.argSlots, X86.argVal, X86.argBytes, stackBelow] at h
+        obtain ⟨hlo, hsp, hrd, hwr, dKS, dKB, dSB, dSA, dBA, -, dRS, dRB, -, -, tS, tB, -, fK, fS, fB⟩ := h
+        have be : below (s.gpr .esp) 4 = ⟨(s.gpr .esp).setWidth 64 - BitVec.ofNat 64 4, 4⟩ := by
+          simp only [below, VG.X86.Taint.sub_setWidth hlo]
+        exact ⟨hrd, hwr, dKS, dKB, dSB, dSA.symm, dBA.symm, dRS, dRB, be ▸ tS, be ▸ tB, fK, fS, fB,
+          by omega_using [hsp], hlo⟩
+      post := by
+        intro s t _ h
+        sig_post [Proof.Sm4.expandKeyScratchContract, Proof.Sm4.expandKeyScratchSig, Proof.Sm4.expandKeyPost,
+          X86.abi, X86.argSlots, X86.argVal, X86.argBytes]
+        exact h
+      pub := fun s t _ _ h => by
+        sig_pub [Proof.Sm4.expandKeyScratchContract, Proof.Sm4.expandKeyScratchSig, Proof.Sm4.expandKeyPost,
+          X86.abi, X86.argSlots, X86.argVal, X86.argBytes] at h
+        obtain ⟨hsp, h0, h1, h2⟩ := h
+        refine ⟨hsp, fun i hi => ?_⟩
+        rcases (show i = 0 ∨ i = 1 ∨ i = 2 by omega_using [hi]) with rfl | rfl | rfl
+        · exact h0
+        · exact h1
+        · exact h2
+      sat := by
+        implies_sat [Proof.Sm4.expandKeyScratchContract, Proof.Sm4.expandKeyScratchSig, Proof.Sm4.expandKeyPost,
+          X86.abi, X86.argSlots, X86.argVal, X86.argBytes] [ekSat, ekSatMem, X86.arg, X86.argAddr, Mem.readW,
+          Mem.read] using ekSat }
 
 /-- A state satisfying `vg_sm4_expand_key`'s precondition: the key at
 `0x1000` and the schedule at `0x2000`, as stack arguments at `0x8004`. -/
@@ -158,14 +185,8 @@ theorem expandKeyFrameSat_pre : ∃ s, (Spec.Sm4.expandKeyContract X86.abi 1448)
   implies_sat [Spec.Sm4.expandKeyContract, Spec.Sm4.expandKeySig, X86.abi, X86.argSlots, X86.argVal,
     X86.argBytes] [expandKeyFrameSat, X86.arg, X86.argAddr, Mem.readW, Mem.read] using expandKeyFrameSat
 
-/-- The key schedule, with its working space on the stack. -/
-theorem expandKey_framed :
-    Verified X86.target (Impl.StackScratch.X86.withStackScratchWiped 1448 2 358 expandKey)
-      (Spec.Sm4.expandKeyContract X86.abi 1448) :=
-  X86.Verified.stackScratchWiped (sig := Spec.Sm4.expandKeySig) (nm := "scratch") (e := .u64)
-    (n := 179) (post := Proof.Sm4.expandKeyPost X86.abi.ptrBits) (wa := false) (stack := 0)
-    (bytes := 1448) expandKey_verified (by decide) (by lit_decide) (by lit_decide) (by decide)
-    (fun _ _ _ _ _ _ => by rw [Curry.apply_const]; trivial)
-    (Proof.Sm4.expandKeyPost_local _) (Proof.Sm4.expandKeyPostOut_local _) expandKeyFrameSat_pre
+theorem expandKeyFrameSat_pre1452 : ∃ s, (Spec.Sm4.expandKeyContract X86.abi 1452).pre s := by
+  implies_sat [Spec.Sm4.expandKeyContract, Spec.Sm4.expandKeySig, X86.abi, X86.argSlots, X86.argVal,
+    X86.argBytes] [expandKeyFrameSat, X86.arg, X86.argAddr, Mem.readW, Mem.read] using expandKeyFrameSat
 
 end VG.Proof.Sm4.X86

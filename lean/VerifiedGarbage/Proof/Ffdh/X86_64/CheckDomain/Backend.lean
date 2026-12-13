@@ -8,7 +8,6 @@ public import VerifiedGarbage.Proof.Ffdh.X86_64.CheckDomain.Contract
 public import VerifiedGarbage.Proof.Ffdh.X86_64.CheckDomain.OptionalCT
 public import VerifiedGarbage.Proof.Ffdh.X86_64.CheckDomain.Safety
 public import VerifiedGarbage.Proof.Ffdh.X86_64.CheckDomain.Setup
-public import VerifiedGarbage.Proof.Ffdh.X86_64.CheckDomain.Start
 public import VerifiedGarbage.Proof.Framework.X86_64.Mxcsr
 public import VerifiedGarbage.Spec.Ffdh.Contract
 import VerifiedGarbage.Proof.Bignum.Octets

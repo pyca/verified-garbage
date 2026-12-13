@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.RsaPss.PPC64LE.Sg.Entry
 public import VerifiedGarbage.Impl.Hmac.Stream.PPC64LE.Fn
 meta import VerifiedGarbage.Impl.Hmac.Stream.PPC64LE.Fn
 public import VerifiedGarbage.Proof.RsaPss.PPC64LE.Sg.CTBase
@@ -47,7 +48,6 @@ public import VerifiedGarbage.Proof.Hmac.Stream.PPC64LE.Hash
 public import VerifiedGarbage.Proof.Mgf1.Basic
 public import VerifiedGarbage.Proof.Rsa.PrivCheck
 public import VerifiedGarbage.Proof.RsaPss.PPC64LE.Sg.Checks
-public import VerifiedGarbage.Proof.RsaPss.PPC64LE.Sg.Pre
 import VerifiedGarbage.Proof.Framework.Mem
 public import VerifiedGarbage.Impl.RsaPss.PPC64LE.Sign
 public import VerifiedGarbage.Proof.Framework.RelCT

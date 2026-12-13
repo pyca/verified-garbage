@@ -47,17 +47,17 @@ open VG.Spec.Gcm (Block blockAt blocksAt)
 open VG.Proof.AesGcm.X86_64 (blockAt_frame blocksAt_frame callEntry_frame toNat_ofNat_lt)
 
 /-- The stack below the stack pointer that a call of `vg_sm4_ctr32` uses: its
-return address, its frame of 3208 bytes and the return address of its own
-call. A call of `vg_sm4_expand_key` uses less, and one of `vg_ghash` 8 bytes. -/
-abbrev stkN : Nat := 3224
+return address, its frame of 3208 bytes and the return addresses of its own
+call and of that call's. A call of `vg_sm4_expand_key` uses less, and one of `vg_ghash` 8 bytes. -/
+abbrev stkN : Nat := 3232
 
-theorem stkN_eq : stkN = 3224 := rfl
+theorem stkN_eq : stkN = 3232 := rfl
 
 /-- `vg_sm4_ctr32`'s contract, for its frames and calls. -/
-abbrev ctrK : Contract isa := Proof.Sm4.ctr32Contract X86_64.abi 3216
+abbrev ctrK : Contract isa := Proof.Sm4.ctr32Contract X86_64.abi 3224
 
 /-- `vg_sm4_expand_key`'s contract, for its frame. -/
-abbrev keyK : Contract isa := Spec.Sm4.expandKeyContract X86_64.abi 3144
+abbrev keyK : Contract isa := Spec.Sm4.expandKeyContract X86_64.abi 3152
 
 theorem ctr_spSafe : SpSafe ctrFn.code := by
   have hcore : (Impl.Sm4.X86_64.Shared.ctr32).all (fun i => !isa.writesSp i) = true :=
@@ -72,11 +72,11 @@ theorem key_spSafe : SpSafe keyFn.code := by
   exact withStackScratch_spSafe (r := .rdx) (by decide) hcore
 
 theorem ctr_depth :
-    (Impl.StackScratch.X86_64.withStackScratch 3208 .r8 Impl.Sm4.X86_64.Shared.ctr32).x86_64Depth ≤ 3216 := by
+    (Impl.StackScratch.X86_64.withStackScratch 3208 .r8 Impl.Sm4.X86_64.Shared.ctr32).x86_64Depth ≤ 3224 := by
   lit_decide
 
 theorem key_depth :
-    (Impl.StackScratch.X86_64.withStackScratch 3144 .rdx Impl.Sm4.X86_64.expandKey).x86_64Depth ≤ 3144 := by
+    (Impl.StackScratch.X86_64.withStackScratch 3144 .rdx Impl.Sm4.X86_64.expandKey).x86_64Depth ≤ 3152 := by
   lit_decide
 
 /-- The stack a callee using `d` bytes below its return address writes is
@@ -132,7 +132,7 @@ structure CtrPost (s : State) (K C D : Addr) (n : Nat) (s' : State) : Prop where
 theorem CtrCall.pre {s : State} {K C D : Addr} {n : Nat} (h : CtrCall s K C D n) :
     ctrK.pre (s.callEntry.withRegions [⟨K, 128⟩] [⟨C, 16⟩, ⟨D, 16 * n⟩]) := by
   have hn := toNat_ofNat_lt (show n < 2 ^ 64 by have := h.wrap; omega_using [this])
-  have ⟨rR, rS⟩ := reserved_stk (s.gpr .rsp) (d := 3216) (by decide)
+  have ⟨rR, rS⟩ := reserved_stk (s.gpr .rsp) (d := 3224) (by decide)
   sig_pre [ctrK, Proof.Sm4.ctr32Contract, Proof.Sm4.ctr32Sig, X86_64.abi, X86_64.argRegs]
   simp only [h.rdi, h.rsi, h.rdx, h.rcx, hn, Nat.mul_comm n 16]
   have hsp := h.sp
@@ -175,7 +175,7 @@ theorem ctr_rel {P : State → State → Prop}
     (h : ∀ s₁ s₂, P s₁ s₂ → ∃ K C D : Addr, ∃ n : Nat,
       CtrCall s₁ K C D n ∧ CtrCall s₂ K C D n ∧ s₁.gpr .rsp = s₂.gpr .rsp) :
     RelCT isa P (.call ctrFn.name ctrFn.code) fun _ _ => True := by
-  refine RelCT.callEx (k := Contract.mxFree (Proof.Sm4.ctr32Contract X86_64.abi 3216)) Proof.Sm4.X86_64.ctr32_framed.1
+  refine RelCT.callEx (k := Contract.mxFree (Proof.Sm4.ctr32Contract X86_64.abi 3224)) Proof.Sm4.X86_64.ctr32_framed.1
     (Contract.ct_mxFree (by lit_decide) Proof.Sm4.X86_64.ctr32_framed.2.1 fun _ _ h => h) fun s₁ s₂ hp => ?_
   obtain ⟨K, C, D, n, h₁, h₂, hsp⟩ := h s₁ s₂ hp
   refine ⟨_, _, _, _, h₁.pre, h₂.pre, ?_, h₁.reads, h₁.writes, h₂.reads, h₂.writes, hsp⟩
@@ -209,7 +209,7 @@ structure KeyPost (s : State) (Kk Sc : Addr) (s' : State) : Prop where
 
 theorem KeyCall.pre {s : State} {Kk Sc : Addr} (h : KeyCall s Kk Sc) :
     keyK.pre (s.callEntry.withRegions [⟨Kk, 16⟩] [⟨Sc, 128⟩]) := by
-  have ⟨rR, rS⟩ := reserved_stk (s.gpr .rsp) (d := 3144) (by decide)
+  have ⟨rR, rS⟩ := reserved_stk (s.gpr .rsp) (d := 3152) (by decide)
   sig_pre [keyK, Spec.Sm4.expandKeyContract, Spec.Sm4.expandKeySig, X86_64.abi, X86_64.argRegs]
   simp only [h.rdi, h.rsi]
   have hsp := h.sp
@@ -247,7 +247,7 @@ theorem key_rel {P : State → State → Prop}
     (h : ∀ s₁ s₂, P s₁ s₂ → ∃ Kk Sc : Addr,
       KeyCall s₁ Kk Sc ∧ KeyCall s₂ Kk Sc ∧ s₁.gpr .rsp = s₂.gpr .rsp) :
     RelCT isa P (.call keyFn.name keyFn.code) fun _ _ => True := by
-  refine RelCT.callEx (k := Contract.mxFree (Spec.Sm4.expandKeyContract X86_64.abi 3144))
+  refine RelCT.callEx (k := Contract.mxFree (Spec.Sm4.expandKeyContract X86_64.abi 3152))
     Proof.Sm4.X86_64.expandKey_framedU.1
     (Contract.ct_mxFree (by lit_decide) Proof.Sm4.X86_64.expandKey_framedU.2.1 fun _ _ h => h) fun s₁ s₂ hp => ?_
   obtain ⟨Kk, Sc, h₁, h₂, hsp⟩ := h s₁ s₂ hp

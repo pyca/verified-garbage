@@ -15,7 +15,6 @@ public import VerifiedGarbage.Proof.RsaOaep.PPC64LE.ByLen
 public import VerifiedGarbage.Proof.RsaOaep.PPC64LE.CTBase
 public import VerifiedGarbage.Proof.RsaOaep.PPC64LE.CTCalls
 public import VerifiedGarbage.Proof.RsaOaep.PPC64LE.Dc.PrivCall
-public import VerifiedGarbage.Proof.RsaOaep.PPC64LE.MgfStepsT
 public import VerifiedGarbage.Proof.RsaOaep.PPC64LE.MgfT
 public import VerifiedGarbage.Proof.RsaOaep.Scan
 public import VerifiedGarbage.Proof.RsaPkcs1Sig.PPC64LE.Two

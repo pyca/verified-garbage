@@ -48,13 +48,13 @@ jne 20b
 /// * `key` must be valid for reads of 16 bytes.
 /// * `schedule` must be valid for reads and writes of 128 bytes.
 /// * `schedule` must not overlap `key` or the arguments on the stack (distinct Rust objects never do).
-/// * Neither `key` nor `schedule` may overlap the return address on the stack or the 1448 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * Neither `key` nor `schedule` may overlap the return address on the stack or the 1452 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sm4_expand_key(key: *const [u8; 16], schedule: *mut [u8; 128]) {
     core::arch::naked_asm!(
         r#".base64 "jaQkXPr//4uEJKgFAACJBCSLhCSsBQAAiUQkBIngg8AMiUQkCA=="
 call {vg_sm4_expand_key_shared}
-.base64 "Zg/vwLkAAAAA8w9/RCQM8w9/RCQc8w9/RCQs8w9/RCQ88w9/RCRM8w9/RCRc8w9/RCRs8w9/RCR88w9/hCSMAAAA8w9/hCScAAAA8w9/hCSsAAAA8w9/hCS8AAAA8w9/hCTMAAAA8w9/hCTcAAAA8w9/hCTsAAAA8w9/hCT8AAAA8w9/hCQMAQAA8w9/hCQcAQAA8w9/hCQsAQAA8w9/hCQ8AQAA8w9/hCRMAQAA8w9/hCRcAQAA8w9/hCRsAQAA8w9/hCR8AQAA8w9/hCSMAQAA8w9/hCScAQAA8w9/hCSsAQAA8w9/hCS8AQAA8w9/hCTMAQAA8w9/hCTcAQAA8w9/hCTsAQAA8w9/hCT8AQAA8w9/hCQMAgAA8w9/hCQcAgAA8w9/hCQsAgAA8w9/hCQ8AgAA8w9/hCRMAgAA8w9/hCRcAgAA8w9/hCRsAgAA8w9/hCR8AgAA8w9/hCSMAgAA8w9/hCScAgAA8w9/hCSsAgAA8w9/hCS8AgAA8w9/hCTMAgAA8w9/hCTcAgAA8w9/hCTsAgAA8w9/hCT8AgAA8w9/hCQMAwAA8w9/hCQcAwAA8w9/hCQsAwAA8w9/hCQ8AwAA8w9/hCRMAwAA8w9/hCRcAwAA8w9/hCRsAwAA8w9/hCR8AwAA8w9/hCSMAwAA8w9/hCScAwAA8w9/hCSsAwAA8w9/hCS8AwAA8w9/hCTMAwAA8w9/hCTcAwAA8w9/hCTsAwAA8w9/hCT8AwAA8w9/hCQMBAAA8w9/hCQcBAAA8w9/hCQsBAAA8w9/hCQ8BAAA8w9/hCRMBAAA8w9/hCRcBAAA8w9/hCRsBAAA8w9/hCR8BAAA8w9/hCSMBAAA8w9/hCScBAAA8w9/hCSsBAAA8w9/hCS8BAAA8w9/hCTMBAAA8w9/hCTcBAAA8w9/hCTsBAAA8w9/hCT8BAAA8w9/hCQMBQAA8w9/hCQcBQAA8w9/hCQsBQAA8w9/hCQ8BQAA8w9/hCRMBQAA8w9/hCRcBQAA8w9/hCRsBQAA8w9/hCR8BQAA8w9/hCSMBQAAiYwknAUAAImMJKAFAACNpCSkBQAAjaQkWPr///MPfwQkjaQkqAUAALgAAAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
+.base64 "Zg/vwLkAAAAA8w9/RCQM8w9/RCQc8w9/RCQs8w9/RCQ88w9/RCRM8w9/RCRc8w9/RCRs8w9/RCR88w9/hCSMAAAA8w9/hCScAAAA8w9/hCSsAAAA8w9/hCS8AAAA8w9/hCTMAAAA8w9/hCTcAAAA8w9/hCTsAAAA8w9/hCT8AAAA8w9/hCQMAQAA8w9/hCQcAQAA8w9/hCQsAQAA8w9/hCQ8AQAA8w9/hCRMAQAA8w9/hCRcAQAA8w9/hCRsAQAA8w9/hCR8AQAA8w9/hCSMAQAA8w9/hCScAQAA8w9/hCSsAQAA8w9/hCS8AQAA8w9/hCTMAQAA8w9/hCTcAQAA8w9/hCTsAQAA8w9/hCT8AQAA8w9/hCQMAgAA8w9/hCQcAgAA8w9/hCQsAgAA8w9/hCQ8AgAA8w9/hCRMAgAA8w9/hCRcAgAA8w9/hCRsAgAA8w9/hCR8AgAA8w9/hCSMAgAA8w9/hCScAgAA8w9/hCSsAgAA8w9/hCS8AgAA8w9/hCTMAgAA8w9/hCTcAgAA8w9/hCTsAgAA8w9/hCT8AgAA8w9/hCQMAwAA8w9/hCQcAwAA8w9/hCQsAwAA8w9/hCQ8AwAA8w9/hCRMAwAA8w9/hCRcAwAA8w9/hCRsAwAA8w9/hCR8AwAA8w9/hCSMAwAA8w9/hCScAwAA8w9/hCSsAwAA8w9/hCS8AwAA8w9/hCTMAwAA8w9/hCTcAwAA8w9/hCTsAwAA8w9/hCT8AwAA8w9/hCQMBAAA8w9/hCQcBAAA8w9/hCQsBAAA8w9/hCQ8BAAA8w9/hCRMBAAA8w9/hCRcBAAA8w9/hCRsBAAA8w9/hCR8BAAA8w9/hCSMBAAA8w9/hCScBAAA8w9/hCSsBAAA8w9/hCS8BAAA8w9/hCTMBAAA8w9/hCTcBAAA8w9/hCTsBAAA8w9/hCT8BAAA8w9/hCQMBQAA8w9/hCQcBQAA8w9/hCQsBQAA8w9/hCQ8BQAA8w9/hCRMBQAA8w9/hCRcBQAA8w9/hCRsBQAA8w9/hCR8BQAA8w9/hCSMBQAAiYwknAUAAImMJKAFAACNpCSkBQAAjaQkWPr///MPfwQkjaQkqAUAAI2kJFT6//+5AAAAAIkMJI2kJKwFAAC4AAAAALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
 .p2align 6"#,
         vg_sm4_expand_key_shared = sym super::sm4::vg_sm4_expand_key_shared::vg_sm4_expand_key_shared,
     )
@@ -325,3 +325,7 @@ pub(crate) mod vg_sm4_expand_key_shared;
 #[rustfmt::skip]
 #[path = "internal/vg_sm4_prepare_keys.rs"]
 pub(crate) mod vg_sm4_prepare_keys;
+
+#[rustfmt::skip]
+#[path = "internal/vg_sm4_sbox.rs"]
+pub(crate) mod vg_sm4_sbox;

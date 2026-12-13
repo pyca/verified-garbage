@@ -497,7 +497,7 @@ theorem signTB_agree {s₁ s₂ : State} (h₁ : signX86_64S.pre s₁) (h₂ : s
     · simp only [signTB, List.mem_cons, List.not_mem_nil, or_false] at hp
       rcases hp with rfl | rfl <;> simp only [Taint.region, hw, List.getD_cons_succ, List.getD_cons_zero, BitVec.add_zero]
   refine ⟨⟨fun r hr => ?_, fun hf => (by cases hf)⟩, fun _ => ?_, wf h₁, wf h₂, fun _ h => (by cases h),
-    fun _ h => (by cases h), Taint.noLo, Taint.noXr⟩
+    fun _ h => (by cases h), Taint.noLo, Taint.noXr, Taint.noKr⟩
   · have hr' := RegSet.mem_ofList.mp hr
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr'
     rcases hr' with rfl | rfl | rfl | rfl | rfl | rfl

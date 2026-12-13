@@ -13,7 +13,6 @@ import VerifiedGarbage.Proof.Framework.CallLay
 public import VerifiedGarbage.Proof.Bignum.Arm.WindowBytes
 import VerifiedGarbage.Proof.Bignum.Layout
 import VerifiedGarbage.Proof.Bignum.Arm.WindowScan
-import VerifiedGarbage.Proof.Bignum.Arm.WindowCtl
 import VerifiedGarbage.Proof.Bignum.Math
 public import VerifiedGarbage.Proof.Bignum.Arm.ExpState
 

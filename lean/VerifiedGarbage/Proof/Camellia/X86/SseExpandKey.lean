@@ -68,19 +68,26 @@ noncomputable def packOk (dst : Nat) : Bool :=
   check (ofDom (lanes 128 11)) cfg (fun _ => none) (packV dst) (linEnv (planesIn d1 0 ++ planesIn d2 8))
     (linPost 60 11 [(dst, packG)])
 
-theorem pack_chk : (packOk vS && packOk kaS && packOk kbS) = true := by kernel_rfl
+theorem pack_chk : packOk vS = true := by kernel_rfl
 
 def atomsEnv : Env XE := { reg := fun _ => none, slot := fun k => some (.atom k) }
 
 noncomputable def xorOk (a b : Nat) : Bool :=
   check exprs cfg (fun _ => none) (xorV a b) atomsEnv fun e => e.slot vS == some (.bin .pxor (.atom a) (.atom b))
 
-theorem xor_chk : (xorOk klS krS && xorOk vS klS && xorOk kaS krS) = true := by kernel_rfl
+theorem xor_chk : xorOk vS xS = true := by kernel_rfl
+
+/-- Each `(d, a)` of `ps`: slot `d` holds what slot `a` held. -/
+noncomputable def movsOk (blk : List Instr) (ps : List (Nat × Nat)) : Bool :=
+  check exprs cfg (fun _ => none) blk atomsEnv fun e => ps.all fun p => e.slot p.1 == some (.atom p.2)
+
+theorem movs_chk : (movsOk kaKbInit [(vS, klS), (xS, krS), (yS, klS)] &&
+    movsOk kaKbTail [(xS, yS), (yS, xS), (kaS, kbS), (kbS, vS)]) = true := by kernel_rfl
 
 def storesK : Bool :=
-  storesOk spreadV (fun k => d1 ≤ k && k < d1 + 16) && storesOk (packV vS) (· == vS) && storesOk (packV kaS) (· == kaS) &&
-    storesOk (packV kbS) (· == kbS) && storesOk (xorV klS krS) (· == vS) && storesOk (xorV vS klS) (· == vS) &&
-    storesOk (xorV kaS krS) (· == vS)
+  storesOk spreadV (fun k => d1 ≤ k && k < d1 + 16) && storesOk (packV vS) (· == vS) &&
+    storesOk (xorV vS xS) (· == vS) && storesOk kaKbInit (fun k => k == vS || k == xS || k == yS) &&
+    storesOk kaKbTail (fun k => k == xS || k == yS || k == kaS || k == kbS)
 
 theorem stores_chk : storesK = true := by kernel_rfl
 
@@ -161,8 +168,8 @@ theorem spread_ok (h : At s₀ B q s) (hs : SlotsIn m s₀ B) (hq : 60 + q + 4 �
     rw [h.slot]; exact xor0 _
   have st := stores_chk
   simp only [storesK, Bool.and_eq_true] at st
-  refine ⟨s', hr', h.runs p' st.1.1.1.1.1.1 rfl, p'.gpr, fun b hb i hi j hj => ?_, fun b hb i hi j hj => ?_,
-    fun k h1 h2 => h.kept p' st.1.1.1.1.1.1 h2 (by
+  refine ⟨s', hr', h.runs p' st.1.1.1.1 rfl, p'.gpr, fun b hb i hi j hj => ?_, fun b hb i hi j hj => ?_,
+    fun k h1 h2 => h.kept p' st.1.1.1.1 h2 (by
       rw [show d1 = 28 from rfl, decide_eq_false (show ¬ k < 28 + 16 by omega_arith), Bool.and_false])⟩
   · have g := ho (d1 + j) (spreadG 0 j) (List.mem_append_left _ (List.mem_map.mpr ⟨j, List.mem_range.mpr hj, rfl⟩))
       (16 * i + b) (by omega_arith)
@@ -235,45 +242,135 @@ theorem next_wp {is : List Instr} {Q : State → Prop} (h : At s₀ B q s)
     (K : ∀ s', At s₀ B (q + 2) s' → s'.mem = s.mem → WP isa (.block is) s' Q) : WP isa (.block (next :: is)) s Q :=
   Wp.wp_addi fun s' u => K s' (h.next u) u.mem
 
-/-- `KA` and `KB`, in the core's slots. -/
-theorem kaKb_wp (h : At s₀ B 0 s₀) (hs : SlotsIn 68 s₀ B) (hk : Sigs s₀.mem B) {KL KR : BitVec 64 × BitVec 64}
-    (hl : VB (W s₀.mem B klS) KL) (hr : VB (W s₀.mem B krS) KR) {is : List Instr} {Q : State → Prop}
-    (K : ∀ s', At s₀ B 4 s' → VB (W s'.mem B kaS) (kaD2 KL KR) → VB (W s'.mem B kbS) (kaD3 KL KR) →
-      WP isa (.block is) s' Q) :
-    WP isa (.block (kaKb ++ is)) s₀ Q := by
+/-- A block of copies between slots, as `movsOk` checks it. -/
+theorem movs_ok (h : At s₀ B q s) (hs : SlotsIn m s₀ B) (hq : 60 + q + 4 ≤ m) {blk : List Instr}
+    {ps : List (Nat × Nat)} (hchk : movsOk blk ps = true) (hps : ∀ p ∈ ps, p.1 < 60) {f : Nat → Bool}
+    (hst : storesOk blk f = true) (htb : f tblSlot = false) :
+    ∃ s', runBlock isa blk s = some s' ∧ At s₀ B q s' ∧ s'.gpr = s.gpr ∧
+      (∀ p ∈ ps, W s'.mem B p.1 = W s.mem B p.2) ∧ ∀ k < 60, f k = false → W s'.mem B k = W s.mem B k := by
+  obtain ⟨e', he, hpost⟩ := of_check _ _ _ hchk
+  have hrel : Rel (fun (e : XE) x => x = e.eval fun n => W s.mem B n) cfg (fun _ => none) atomsEnv s :=
+    ⟨(fun r a ha => by cases ha), (fun k a hk ha => by cases ha; exact h.slot k), fun k a hk ha => by cases ha⟩
+  obtain ⟨s', hs', p'⟩ := run (exprs_sound fun n => W s.mem B n) (h.ok hs hq) hrel he
+  refine ⟨s', hs', h.runs p'.runs hst htb, p'.gpr, fun p hp => ?_, fun k hk hf => h.kept p'.runs hst hk hf⟩
+  have := p'.rel.slot p.1 _ (hps p hp) (eq_of_beq (List.all_eq_true.mp hpost p hp))
+  rw [p'.gpr, h.slot'] at this
+  exact this
+
+variable (KL KR : BitVec 64 × BitVec 64)
+
+/-- The running value after `i` pairs. -/
+def pv : Nat → BitVec 64 × BitVec 64
+  | 0 => KL
+  | 1 => kaD1 KL KR
+  | 2 => kaD2 KL KR
+  | _ => kaD3 KL KR
+
+/-- What pair `i` XORs into the running value (`X`), and the one after it (`Y`). -/
+def xv (i : Nat) : BitVec 64 × BitVec 64 := if i % 2 = 0 then KR else KL
+def yv (i : Nat) : BitVec 64 × BitVec 64 := if i % 2 = 0 then KL else KR
+
+theorem kaW_pv {i : Nat} (hi : i < 3) :
+    ((pv KL KR i).1 ^^^ (xv KL KR i).1, (pv KL KR i).2 ^^^ (xv KL KR i).2) = kaW KL KR i := by
+  rcases (by omega_arith : i = 0 ∨ i = 1 ∨ i = 2) with rfl | rfl | rfl <;> rfl
+
+theorem pair_pv {i : Nat} (hi : i < 3) :
+    pair (sigE (2 * i)) (sigE (2 * i + 1)) (kaW KL KR i) = pv KL KR (i + 1) := by
+  rcases (by omega_arith : i = 0 ∨ i = 1 ∨ i = 2) with rfl | rfl | rfl <;> rfl
+
+theorem xv_succ (i : Nat) : xv KL KR (i + 1) = yv KL KR i := by
+  unfold xv yv
+  by_cases h : i % 2 = 0
+  · rw [ite_eq_right (by omega_arith), ite_eq_left h]
+  · rw [ite_eq_left (by omega_arith), ite_eq_right h]
+
+theorem yv_succ (i : Nat) : yv KL KR (i + 1) = xv KL KR i := by
+  unfold xv yv
+  by_cases h : i % 2 = 0
+  · rw [ite_eq_right (by omega_arith), ite_eq_left h]
+  · rw [ite_eq_left (by omega_arith), ite_eq_right h]
+
+/-- After `i` pairs of `kaKb`. -/
+structure KInv (s₀ : State) (B : BitVec 32) (i : Nat) (s : State) : Prop where
+  at_ : At s₀ B (2 * i) s
+  v : VB (W s.mem B vS) (pv KL KR i)
+  x : VB (W s.mem B xS) (xv KL KR i)
+  y : VB (W s.mem B yS) (yv KL KR i)
+  kb : 1 ≤ i → VB (W s.mem B kbS) (pv KL KR i)
+  ka : 2 ≤ i → VB (W s.mem B kaS) (pv KL KR (i - 1))
+
+variable {KL KR}
+
+/-- One pair of `kaKb`. -/
+theorem kaKbStep_wp (hs : SlotsIn 68 s₀ B) (hk : Sigs s₀.mem B) {i : Nat} (hi : i < 3)
+    (h : KInv KL KR s₀ B i s) (hd : s.gpr .edx = BitVec.ofNat 32 (3 - i)) :
+    WP isa (.block kaKbStep) s fun s' => KInv KL KR s₀ B (i + 1) s' ∧
+      s'.gpr .edx = BitVec.ofNat 32 (3 - (i + 1)) ∧ s'.zf = some (decide (i = 2)) := by
   have cx := xor_chk
   have cp := pack_chk
+  have cm := movs_chk
   have st := stores_chk
-  simp only [Bool.and_eq_true, storesK] at cx cp st
-  unfold kaKb
-  simp only [List.append_assoc, List.cons_append]
-  -- The first pair, on `KL ^ KR`.
-  obtain ⟨s₁, r₁, a₁, -, v₁, e₁⟩ := xorV_ok h hs (by decide) cx.1.1 st.1.1.2
+  simp only [Bool.and_eq_true, storesK] at cm st
+  unfold kaKbStep
+  obtain ⟨s₁, r₁, a₁, g₁, v₁, e₁⟩ := xorV_ok h.at_ hs (by omega_arith) cx st.1.1.2
   refine WP.block_append_iff.mpr (WP.of_runBlock ⟨s₁, r₁, ?_⟩)
-  obtain ⟨s₂, r₂, a₂, -, v₂, e₂⟩ := pair_ok a₁ hs (by decide) cp.1.1 st.1.1.1.1.1.2 (by decide) (v := kaW KL KR 0)
-    (by rw [v₁]; exact hl.xor hr) (hk 0 (by decide)) (hk 1 (by decide))
+  obtain ⟨s₂, r₂, a₂, g₂, v₂, e₂⟩ := pair_ok a₁ hs (by omega_arith) cp st.1.1.1.2 (by decide)
+    (v := kaW KL KR i) (by rw [v₁, ← kaW_pv KL KR hi]; exact h.v.xor h.x)
+    (by rw [show 60 + 2 * i + 2 = 62 + 2 * i by omega_arith]; exact hk (2 * i) (by omega_arith))
+    (by rw [show 60 + 2 * i + 3 = 62 + (2 * i + 1) by omega_arith]; exact hk (2 * i + 1) (by omega_arith))
+  rw [pair_pv KL KR hi] at v₂
   refine WP.block_append_iff.mpr (WP.of_runBlock ⟨s₂, r₂, ?_⟩)
-  -- The second, with `KL`.
-  obtain ⟨s₃, r₃, a₃, -, v₃, e₃⟩ := xorV_ok a₂ hs (by decide) cx.1.2 st.1.2
+  obtain ⟨s₃, r₃, a₃, g₃, p₃, e₃⟩ := movs_ok a₂ hs (by omega_arith) cm.2 (by decide) st.2 rfl
   refine WP.block_append_iff.mpr (WP.of_runBlock ⟨s₃, r₃, ?_⟩)
-  refine next_wp a₃ fun s₄ a₄ m₄ => ?_
-  obtain ⟨s₅, r₅, a₅, -, v₅, e₅⟩ := pair_ok a₄ hs (by decide) cp.1.2 st.1.1.1.1.2 (by decide) (v := kaW KL KR 1)
-    (by
-      rw [m₄, v₃, e₂ klS (by decide) (by decide) (by decide), e₁ klS (by decide) (by decide)]
-      exact v₂.xor hl) (hk 2 (by decide)) (hk 3 (by decide))
-  refine WP.block_append_iff.mpr (WP.of_runBlock ⟨s₅, r₅, ?_⟩)
-  -- The third, with `KR`.
-  obtain ⟨s₆, r₆, a₆, -, v₆, e₆⟩ := xorV_ok a₅ hs (by decide) cx.2 st.2
-  refine WP.block_append_iff.mpr (WP.of_runBlock ⟨s₆, r₆, ?_⟩)
-  refine next_wp a₆ fun s₇ a₇ m₇ => ?_
-  obtain ⟨s₈, r₈, a₈, -, v₈, e₈⟩ := pair_ok a₇ hs (by decide) cp.2 st.1.1.1.2 (by decide) (v := kaW KL KR 2)
-    (by
-      rw [m₇, v₆, e₅ krS (by decide) (by decide) (by decide), m₄, e₃ krS (by decide) (by decide),
-        e₂ krS (by decide) (by decide) (by decide), e₁ krS (by decide) (by decide)]
-      exact v₅.xor hr) (hk 4 (by decide)) (hk 5 (by decide))
-  refine WP.block_append_iff.mpr (WP.of_runBlock ⟨s₈, r₈, K s₈ a₈ ?_ v₈⟩)
-  rw [e₈ kaS (by decide) (by decide) (by decide), m₇, e₆ kaS (by decide) (by decide)]
-  exact v₅
+  refine Wp.wp_addi fun s₄ u₄ => Wp.wp_subi fun s₅ u₅ _ z₅ => WP.block_nil ?_
+  have m₅ : s₅.mem = s₃.mem := by rw [u₅.mem, u₄.mem]
+  have e₄ : s₄.gpr .edx = BitVec.ofNat 32 (3 - i) := by rw [u₄.other _ (by decide), g₃, g₂, g₁, hd]
+  refine ⟨⟨?_, ?_, ?_, ?_, fun _ => ?_, fun h2 => ?_⟩, ?_, ?_⟩
+  · rw [show 2 * (i + 1) = 2 * i + 2 by omega_arith]
+    exact (a₃.next u₄).upd u₅ (by decide)
+  · rw [m₅, e₃ vS (by decide) rfl]; exact v₂
+  · rw [m₅, p₃ (xS, yS) (by simp), e₂ yS (by decide) (by decide) (by decide), e₁ yS (by decide) (by decide),
+      xv_succ]
+    exact h.y
+  · rw [m₅, p₃ (yS, xS) (by simp), e₂ xS (by decide) (by decide) (by decide), e₁ xS (by decide) (by decide),
+      yv_succ]
+    exact h.x
+  · rw [m₅, p₃ (kbS, vS) (by simp)]; exact v₂
+  · rw [m₅, p₃ (kaS, kbS) (by simp), e₂ kbS (by decide) (by decide) (by decide), e₁ kbS (by decide) (by decide),
+      Nat.add_sub_cancel]
+    exact h.kb (by omega_arith)
+  · rw [u₅.gpr, e₄, Wp.ofNat_pred (by omega_arith), show 3 - i - 1 = 3 - (i + 1) by omega_arith]
+  · rw [z₅, e₄, show (1 : BitVec 32) = BitVec.ofNat 32 1 from rfl, Wp.sub_beq (by omega_arith) (by decide)]
+    exact congrArg some (decide_eq_decide.mpr ⟨fun e => by omega_arith, fun e => by omega_arith⟩)
+
+/-- `KA` and `KB`, in the core's slots. -/
+theorem kaKb_wp (h : At s₀ B 0 s₀) (hs : SlotsIn 68 s₀ B) (hk : Sigs s₀.mem B)
+    (hl : VB (W s₀.mem B klS) KL) (hr : VB (W s₀.mem B krS) KR) :
+    WP isa kaKb s₀ fun s' => At s₀ B 6 s' ∧ VB (W s'.mem B kaS) (kaD2 KL KR) ∧
+      VB (W s'.mem B kbS) (kaD3 KL KR) := by
+  have cm := movs_chk
+  have st := stores_chk
+  simp only [Bool.and_eq_true, storesK] at cm st
+  unfold kaKb
+  obtain ⟨s₁, r₁, a₁, -, p₁, -⟩ := movs_ok h hs (by decide) cm.1 (by decide) st.1.2 rfl
+  refine WP.seq (WP.block_append_iff.mpr (WP.of_runBlock ⟨s₁, r₁, ?_⟩))
+  refine Wp.wp_movi fun s₂ u₂ => WP.block_nil ?_
+  have I₀ : KInv KL KR s₀ B 0 s₂ :=
+    ⟨a₁.upd u₂ (by decide), by rw [u₂.mem, p₁ (vS, klS) (by simp)]; exact hl,
+      by rw [u₂.mem, p₁ (xS, krS) (by simp)]; exact hr, by rw [u₂.mem, p₁ (yS, klS) (by simp)]; exact hl,
+      fun h => absurd h (by decide), fun h => absurd h (by decide)⟩
+  refine WP.loop (M := isa) (fun (k : Nat) (t : State) => 1 ≤ k ∧ k ≤ 3 ∧ KInv KL KR s₀ B (3 - k) t ∧
+    t.gpr .edx = BitVec.ofNat 32 k) ?_ 3 s₂ ⟨by decide, by decide, I₀, u₂.gpr⟩
+  rintro k t ⟨h1, h3, I, hd⟩
+  refine WP.mono (kaKbStep_wp hs hk (by omega_arith) I (by rw [show 3 - (3 - k) = k by omega_arith]; exact hd))
+    fun t' ⟨I', d', z'⟩ => ?_
+  by_cases hk1 : k = 1
+  · subst hk1
+    exact .inl ⟨by show t'.zf.map _ = _; rw [z']; rfl, I'.at_, I'.ka (by decide), I'.kb (by decide)⟩
+  · refine .inr ⟨by show t'.zf.map _ = _; rw [z', decide_eq_false (by omega_arith)]; rfl, k - 1, by omega_arith,
+      by omega_arith, by omega_arith, ?_, ?_⟩
+    · rw [show 3 - (k - 1) = 3 - k + 1 by omega_arith]; exact I'
+    · rw [d', show 3 - (3 - k + 1) = k - 1 by omega_arith]
 
 end
 
@@ -372,6 +469,8 @@ theorem mid_ok : MidOk 368 tableName mid := by
   have hl' : VB (W s.mem b 18) KL := (VW_iff (k := 18) hb (by omega_arith)).mp hl
   have hr' : VB (W s.mem b 19) KR := (VW_iff (k := 19) hb (by omega_arith)).mp hr
   unfold mid
+  refine WP.seq ?_
+  unfold midPre
   refine Wp.wp_mov fun s₁ u₁ => ?_
   have b₁ : s₁.gpr sb = b := by rw [u₁.other _ (by decide), hb]
   have t₁ : s₁.gpr tbr = s₁.syms tableName := by rw [u₁.gpr, u₁.syms, ht]
@@ -379,7 +478,7 @@ theorem mid_ok : MidOk 368 tableName mid := by
   obtain ⟨s₂, r₂, p₂, sg, kl, kr', k₂⟩ := copyIn_ok b₁ w₁ t₁
   rw [← hB] at sg kl kr'
   refine WP.block_append_iff.mpr (WP.of_runBlock ⟨s₂, r₂, ?_⟩)
-  refine Wp.wp_addi fun s₃ u₃ => Wp.wp_mov fun s₄ u₄ => Wp.wp_addi fun s₅ u₅ => ?_
+  refine Wp.wp_addi fun s₃ u₃ => Wp.wp_mov fun s₄ u₄ => Wp.wp_addi fun s₅ u₅ => WP.block_nil ?_
   have m₅ : s₅.mem = s₂.mem := by rw [u₅.mem, u₄.mem, u₃.mem]
   have B₅ : s₅.gpr sb = B := by
     rw [u₅.other _ (by decide), u₄.other _ (by decide), u₃.gpr, p₂.gpr, b₁, hB]; rfl
@@ -398,8 +497,9 @@ theorem mid_ok : MidOk 368 tableName mid := by
     rw [hB, Straight.addr_add_ofNat, addr_eq (by omega_arith)]
     exact Offset.contains_base _ (by omega_arith) (by omega_arith)
   have a₅ : At s₅ B 0 s₅ := ⟨B₅, rfl, k₅, t₅, rfl, rfl, rfl, Frame.refl _ _, rfl⟩
-  refine kaKb_wp a₅ hsl (fun i hi => by rw [m₅]; exact sg i hi) (KL := KL) (KR := KR)
-    (by rw [m₅, kl, u₁.mem]; exact hl') (by rw [m₅, kr', u₁.mem]; exact hr') fun s₆ a₆ ka kb => ?_
+  refine WP.seq (WP.mono (kaKb_wp a₅ hsl (fun i hi => by rw [m₅]; exact sg i hi) (KL := KL) (KR := KR)
+    (by rw [m₅, kl, u₁.mem]; exact hl') (by rw [m₅, kr', u₁.mem]; exact hr')) fun s₆ ⟨a₆, ka, kb⟩ => ?_)
+  unfold midPost
   refine Wp.wp_subi fun s₇ u₇ _ _ => ?_
   have b₇ : s₇.gpr sb = b := by
     rw [u₇.gpr, a₆.base, hB, show (384 : BitVec 32) = BitVec.ofNat 32 384 from rfl, BitVec.add_sub_cancel]

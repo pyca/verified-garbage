@@ -61,11 +61,11 @@ def keys : Dir → Prog isa
 /-! ## Eight blocks -/
 
 /-- Four rounds, `kp += 128`, and whether `kp` is at the table's end. -/
-def roundsBody (l : VG.Impl.Sm4.Lin) : List Instr :=
-  rounds4 l ++ [addI kp 128, movR .eax kp, subR .eax .edi, .alu .cmp .eax (.imm (BitVec.ofNat 32 (4 * tableEnd)))]
+def roundsBody (l : VG.Impl.Sm4.Lin) : Prog isa :=
+  .seq (rounds4P l) (.block [addI kp 128, movR .eax kp, subR .eax .edi, .alu .cmp .eax (.imm (BitVec.ofNat 32 (4 * tableEnd)))])
 
 /-- The 32 rounds, with `kp` from the table's start to its end. -/
-def rounds (l : VG.Impl.Sm4.Lin) : Prog isa := .seq (.block (kpAt tableSlot)) (.loop (.block (roundsBody l)) .ne)
+def rounds (l : VG.Impl.Sm4.Lin) : Prog isa := .seq (.block (kpAt tableSlot)) (.loop (roundsBody l) .ne)
 
 /-- The eight blocks of the tail buffer, in place. -/
 def crypt8 : Prog isa := .seq (.block toBs) (.seq (rounds .enc) (.block fromBs))

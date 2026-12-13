@@ -7,7 +7,6 @@ public import VerifiedGarbage.Proof.Rsa.Contract
 public import VerifiedGarbage.Proof.RsaPkcs1Sig.X86.EncodeHash
 public import VerifiedGarbage.Proof.RsaPkcs1Sig.X86.VerifyContext
 public import VerifiedGarbage.Proof.RsaPkcs1Sig.X86.VerifyFnInput
-public import VerifiedGarbage.Proof.RsaPkcs1Sig.X86.VerifyGeometry
 public import VerifiedGarbage.Proof.RsaPkcs1Sig.X86.VerifyLocal
 public import VerifiedGarbage.Proof.RsaPkcs1Sig.X86.VerifyPublicCall
 public import VerifiedGarbage.Proof.Weierstrass.PointContract

@@ -35,5 +35,6 @@ abbrev preCode := xregs.map (zeroX .evex) ++ clearHigh .evex ++ [Reg.r11].map ze
 abbrev postRegs := scratchRegs.erase .r11
 abbrev postCode := retFix 0 ++ postRegs.map zeroR
 def tail (f : Frame) : Prog isa := .seq (.block preCode) (.seq (mxFix .avx) (.seq (wipeWhole f) (.block postCode)))
-def scrub (f : Frame) (body : Prog isa) : Prog isa := .seq body (tail f)
+/-- `body`, then the wipe, then the zeroing of the opmask registers `body` may write (as `scrubKs`). -/
+def scrub (f : Frame) (body : Prog isa) : Prog isa := kSeq (.seq body (tail f)) (kRegsOf body)
 end VG.Impl.AesGcm.X86_64.DirectGather.AlignedWipe

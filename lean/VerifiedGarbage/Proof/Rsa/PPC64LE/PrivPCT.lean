@@ -1,7 +1,6 @@
 module
 
 public import VerifiedGarbage.Proof.Rsa.PPC64LE.PrivCT
-public import VerifiedGarbage.Proof.Rsa.PPC64LE.PrivPreCopy
 public import VerifiedGarbage.Proof.Rsa.Contract
 public import VerifiedGarbage.Proof.Framework.Contract
 meta import VerifiedGarbage.Proof.Framework.Contract

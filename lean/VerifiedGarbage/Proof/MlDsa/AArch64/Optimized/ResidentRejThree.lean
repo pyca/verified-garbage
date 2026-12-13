@@ -1,9 +1,9 @@
 module
 
+public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejSegmentLayout
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.ResidentRejThree
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejPrefix
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejRows
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejState
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Sample.Rej4
 public import VerifiedGarbage.Proof.Sha3.AArch64.Hybrid.X3Call
 import VerifiedGarbage.Proof.Framework.AArch64.RegUpd

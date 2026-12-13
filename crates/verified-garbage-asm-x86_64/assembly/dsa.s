@@ -1723,6 +1723,7 @@ vg_dsa_parameter_search_sha1_shani_sha256_shani_mr_ifma:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	kxorw k1, k1, k1
 	ret
 22:
 	sub rsp, 56
@@ -2065,6 +2066,7 @@ vg_dsa_parameter_search_sha1_avx_bmi_sha256_avx2_mr_ifma:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	kxorw k1, k1, k1
 	ret
 22:
 	sub rsp, 56
@@ -2369,6 +2371,7 @@ vg_dsa_parameter_search_mr_ifma:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	kxorw k1, k1, k1
 	ret
 22:
 	sub rsp, 56

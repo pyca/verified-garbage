@@ -18,6 +18,7 @@ public import VerifiedGarbage.Proof.Framework.RISCV64.Alloc
 public import VerifiedGarbage.Proof.Framework.Semantics
 public import VerifiedGarbage.Proof.Framework.Mem
 import VerifiedGarbage.Proof.Framework.RISCV64.Keep
+import VerifiedGarbage.Proof.Framework.RISCV64.Call
 
 /-! ### `Blowfish.RISCV64.Frame`, which this module and modules that import it used -/
 
@@ -422,6 +423,33 @@ theorem cipher2_run {s : State} (E : LookEnv s) (up : Bool) :
   · rw [t4, t5, feistel_eq, ← V.halves, BitVec.xor_comm]
   · rw [t4', t5', feistel_eq, ← V.halves', BitVec.xor_comm]
 
+
+/-- The registers a call of the two-block function may change. -/
+def cRegs2C : List Reg := .ra :: cRegs2
+
+private theorem keep_callEntry2 (s : State) : Keep linkRegs s s.callEntry :=
+  ⟨fun _ hr => State.callEntry_gpr s hr, rfl, rfl⟩
+
+/-- A call of the two-block function (`cipher2Call`). -/
+theorem cipher2Call_run {s : State} (E : LookEnv s) (up : Bool) :
+    WP isa (cipher2Call up) s fun t =>
+      (lo (t.gpr .a3), lo (t.gpr .a4)) =
+        feistel (scheduleAt s.mem (s.gpr .a7)) (ord up) (lo (s.gpr .a3)) (lo (s.gpr .a4)) ∧
+      (lo (t.gpr .s1), lo (t.gpr .s2)) =
+        feistel (scheduleAt s.mem (s.gpr .a7)) (ord up) (lo (s.gpr .s1)) (lo (s.gpr .s2)) ∧
+      Keep cRegs2C s t ∧ t.mem = s.mem := by
+  obtain ⟨tr, t, et, ht, ht2, hk, hm⟩ := cipher2_run (E.keep (keep_callEntry2 s) (by decide)) up
+  have hret : isa.ret s.callEntry t = some t := by
+    simp only [isa, RISCV64.ret]; exact ite_eq_left (hk.gpr (r := .ra) (by decide))
+  have g : ∀ r, r ∉ linkRegs → s.callEntry.gpr r = s.gpr r := fun r hr => State.callEntry_gpr s hr
+  refine ⟨_, t, Exec.call (call_callEntry s) et hret, ?_, ?_, ⟨fun r hr => ?_, hk.2.1, hk.2.2⟩, hm⟩
+  · rw [ht, g _ (by decide), g _ (by decide), g _ (by decide)]; rfl
+  · rw [ht2, g _ (by decide), g _ (by decide), g _ (by decide)]; rfl
+  · rw [hk.gpr fun h => hr (List.mem_cons_of_mem _ h)]
+    exact g r fun h => hr (by
+      simp only [linkRegs, List.mem_cons, List.not_mem_nil, or_false] at h
+      rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
+
 /-! ## Blocks in and out of the halves -/
 
 theorem beWord_byte (m : Mem) (p : Addr) (off : Nat) {b : Nat} (hb : b < 4) :
@@ -544,7 +572,7 @@ theorem blockOut_eq (K : Schedule) (up : Bool) (b : Block) :
 abbrev wAt (D : Addr) (b : Nat) : Addr := D + BitVec.ofNat 64 (8 * b)
 
 /-- The registers the loop writes. -/
-def loopRegs : List Reg := [.a1, .a2, .a3, .a4, .a5, .a6, .t0, .t1, .t2, .t3, .t4, .t5, .t6,
+def loopRegs : List Reg := [.ra, .a1, .a2, .a3, .a4, .a5, .a6, .t0, .t1, .t2, .t3, .t4, .t5, .t6,
   .s1, .s2, .s3, .s4, .s5, .s6, .s7, .s8, .s9, .s10]
 
 /-- The loop's fixed facts, about the state `s₀` before it: the schedule at
@@ -571,7 +599,7 @@ structure EInv (S D : Addr) (n : Nat) (up : Bool) (s₀ : State) (k : Nat) (u : 
 
 theorem ecb_step {S D : Addr} {n : Nat} {up : Bool} {s₀ : State} (L : LoopEnv S D n s₀) {k : Nat}
     (hk : k < n) {u : State} (I : EInv S D n up s₀ k u) :
-    WP isa (.seq (.block loadBlock) (.seq (cipher up) (.block storeBlock))) u
+    WP isa (.seq (.block loadBlock) (.seq (cipherCall up) (.block storeBlock))) u
       (fun u' => EInv S D n up s₀ (k + 1) u' ∧ u'.gpr .a2 = BitVec.ofNat 64 (n - (k + 1))) := by
   have fit := L.fit
   obtain hrd : u.rd ++ u.wr = s₀.rd ++ s₀.wr := by rw [I.keep.2.1, I.keep.2.2]
@@ -594,7 +622,7 @@ theorem ecb_step {S D : Addr} {n : Nat} {up : Bool} {s₀ : State} (L : LoopEnv 
     · rw [Ku₁.gpr (by decide), L.a7, Ku₁.2.1, Ku₁.2.2]
       exact L.key8 o ha ho
   apply WP.seq
-  refine WP.mono (cipher_run E up) fun u₂ ⟨c₂, k₂, m₂⟩ => ?_
+  refine WP.mono (cipherCall_run E up) fun u₂ ⟨c₂, k₂, m₂⟩ => ?_
   obtain Ku₂ : Keep loopRegs s₀ u₂ := (Ku₁.trans k₂).mono (by decide)
   obtain wr₂ : u₂.wr = u.wr := by rw [k₂.2.2, k₁.2.2]
   obtain p₂ : u₂.gpr .a1 = wAt D k := by rw [k₂.gpr (by decide), k₁.gpr (by decide), I.ptr]
@@ -760,7 +788,7 @@ theorem pairsLeft_run (u : State) {k : Nat} (hk : k < 2 ^ 64) (h : u.gpr .a2 = B
 
 /-- The body of the pairs' loop. -/
 abbrev pairBody (up : Bool) : Prog isa :=
-  .seq (.block loadBlock2) (.seq (cipher2 up) (.block (storeBlock2 ++ [pairsLeft])))
+  .seq (.block loadBlock2) (.seq (cipher2Call up) (.block (storeBlock2 ++ [pairsLeft])))
 
 theorem pair_step {S D : Addr} {n : Nat} {up : Bool} {s₀ : State} (L : LoopEnv S D n s₀) {k : Nat}
     (hk : k + 2 ≤ n) {u : State} (I : EInv S D n up s₀ k u) :
@@ -789,7 +817,7 @@ theorem pair_step {S D : Addr} {n : Nat} {up : Bool} {s₀ : State} (L : LoopEnv
     · rw [Ku₁.gpr (by decide), L.a7, Ku₁.2.1, Ku₁.2.2]
       exact L.key8 o ha ho
   apply WP.seq
-  refine WP.mono (cipher2_run E up) fun u₂ ⟨c₂, c₂', k₂, m₂⟩ => ?_
+  refine WP.mono (cipher2Call_run E up) fun u₂ ⟨c₂, c₂', k₂, m₂⟩ => ?_
   obtain Ku₂ : Keep loopRegs s₀ u₂ := (Ku₁.trans k₂).mono (by decide)
   obtain wr₂ : u₂.wr = u.wr := by rw [k₂.2.2, k₁.2.2]
   obtain p₂ : u₂.gpr .a1 = wAt D k := by rw [k₂.gpr (by decide), k₁.gpr (by decide), I.ptr]
@@ -874,7 +902,7 @@ theorem pairs_run {S D : Addr} {n : Nat} {up : Bool} {s₀ : State} (L : LoopEnv
 /-- The last block, if one is left. -/
 theorem last_run {S D : Addr} {n : Nat} {up : Bool} {s₀ : State} (L : LoopEnv S D n s₀) {k : Nat}
     (hk : n - k < 2) {u : State} (I : EInv S D n up s₀ k u) :
-    WP isa (.ite (.zero cnt) (.block []) (.seq (.block loadBlock) (.seq (cipher up) (.block storeBlock)))) u
+    WP isa (.ite (.zero cnt) (.block []) (.seq (.block loadBlock) (.seq (cipherCall up) (.block storeBlock)))) u
       (EInv S D n up s₀ n) := by
   obtain hn64 : n < 2 ^ 64 := by have := L.fit; omega_using [this]
   refine WP.ite (u.gpr .a2 == 0) (by rw [cnt, Steps.eval_zero]) (fun hz => WP.block_nil ?_) (fun hz => ?_)
@@ -923,7 +951,8 @@ theorem main_wp (up : Bool) {s : State} (h : MainPre s) (hn : 0 < (s.gpr .a2).to
     WP isa (inFrame (ecbMain up)) s fun s' => (∀ b < (s.gpr .a2).toNat,
       blockAt s'.mem (wAt (s.gpr .a1) b) =
         blockOut (scheduleAt s.mem (s.gpr .a0)) up (blockAt s.mem (wAt (s.gpr .a1) b))) ∧
-      Frame [⟨s.sp - 4176, 4176⟩, ⟨s.gpr .a1, 8 * (s.gpr .a2).toNat⟩] s.mem s'.mem := by
+      Frame [⟨s.sp - 4176, 4176⟩, ⟨s.gpr .a1, 8 * (s.gpr .a2).toNat⟩] s.mem s'.mem ∧
+      s'.gpr .ra = s.gpr .ra := by
   have fit := h.fit
   let D := s.gpr .a1
   let n := (s.gpr .a2).toNat
@@ -981,8 +1010,16 @@ theorem main_wp (up : Bool) {s : State} (h : MainPre s) (hn : 0 < (s.gpr .a2).to
       fun b hb => absurd hb (by omega), fun _ _ _ => rfl, Frame.refl _ _⟩
   obtain hn64 : n < 2 ^ 64 := by omega
   apply WP.seq
-  refine WP.mono (WP.keep [.t1] (pairsLeft_run c hn64 (by rw [cg .a2 (by decide) (by decide)]; simp [n]))
-    (by decide) rfl) fun c' ⟨⟨c1, cm⟩, ck'⟩ => ?_
+  -- `ra` to `a0` while the block functions are called.
+  refine RISCV64.Steps.wp_mv (d := .a0) (n := .ra) fun c₀ u₀ => ?_
+  obtain k₀ : Keep [.a0] c c₀ := ⟨fun r hr => u₀.other r (by simpa using hr), u₀.rd, u₀.wr⟩
+  refine WP.mono (WP.keep [.t1] (pairsLeft_run c₀ hn64 (by
+      rw [k₀.gpr (by decide), cg .a2 (by decide) (by decide)]; simp [n]))
+    (by decide) rfl) fun c' ⟨⟨c1, cm₀⟩, ck₀⟩ => ?_
+  obtain ck' : Keep [.a0, .t1] c c' := k₀.trans ck₀
+  obtain cm : c'.mem = c.mem := cm₀.trans u₀.mem
+  obtain ca0 : c'.gpr .a0 = s.gpr .ra := by
+    rw [ck₀.gpr (by decide), u₀.gpr, cg .ra (by decide) (by decide)]
   obtain L' : LoopEnv (frameBase s) D n c' := by
     refine ⟨by rw [ck'.gpr (by decide), c7], L.al, L.al8, ?_, ?_, ?_, L.keyData, fit⟩
     · rw [keep_reads ck']; exact L.key
@@ -994,10 +1031,16 @@ theorem main_wp (up : Bool) {s : State} (h : MainPre s) (hn : 0 < (s.gpr .a2).to
   apply WP.seq
   refine WP.mono (pairs_run L' I0' c1) fun d ⟨k, hk, J⟩ => ?_
   apply WP.seq
-  refine WP.mono (last_run L' hk J) fun e E => ?_
+  refine WP.mono (last_run L' hk J) fun e₀ E => ?_
+  -- `ra` back.
+  apply WP.seq
+  refine RISCV64.Steps.wp_mv (d := .ra) (n := .a0) fun e u₁ => WP.block_nil ?_
+  obtain era : e.gpr .ra = s.gpr .ra := by rw [u₁.gpr, E.keep.gpr (by decide), ca0]
+  obtain em : e.mem = e₀.mem := u₁.mem
+  obtain e7 : e.gpr .a7 = (frameBase s) := by
+    rw [u₁.other _ (by decide)]; exact (E.keep.gpr (by decide)).trans (by rw [ck'.gpr (by decide), c7])
+  obtain ewr : e.wr = (inner s).wr := u₁.wr.trans (E.keep.2.2.trans (ck'.2.2.trans cwr))
   -- The frame zeroed.
-  obtain e7 : e.gpr .a7 = (frameBase s) := (E.keep.gpr (by decide)).trans (by rw [ck'.gpr (by decide), c7])
-  obtain ewr : e.wr = (inner s).wr := E.keep.2.2.trans (ck'.2.2.trans cwr)
   unfold wipe
   apply WP.seq
   refine WP.mono (WP.keep [.t1, .t0, .t4] (Q := fun t => t.gpr .t0 = (frameBase s) ∧ t.gpr .t4 = BitVec.ofNat 64 522 ∧
@@ -1005,7 +1048,7 @@ theorem main_wp (up : Bool) {s : State} (h : MainPre s) (hn : 0 < (s.gpr .a2).to
   refine WP.mono (fillLoop_ok (v := .t1) (ptr := .t0) (cnt := .t4) (by decide) (by decide) (by decide) f
     (N := 522) (by decide) (by decide) f4 (by rw [f0]; omega)
     (fun i hi => by rw [fk.2.2, ewr, f0]; exact frame_in s (by omega) (by omega)))
-    fun t ⟨_, tf, _⟩ m u fl => ⟨fun b hb => ?_, ?_⟩
+    fun t ⟨_, tf, tk⟩ m u fl => ⟨fun b hb => ?_, ?_, ?_⟩
   · rw [f0, fm] at tf
     show blockAt m (wAt D b) = _
     -- The `free` loses the frame's bytes, which lie apart from the data.
@@ -1017,10 +1060,11 @@ theorem main_wp (up : Bool) {s : State} (h : MainPre s) (hn : 0 < (s.gpr .a2).to
         simp only [List.mem_singleton] at hr; subst hr
         exact ((h.stackData.sub_left (r₁' := ⟨(frameBase s), 8 * 522⟩) (by rw [hF]; exact Region.sub_prefix (by decide))).sub_right
           (r₂' := ⟨wAt D b, 8⟩) (Offset.sub_base _ (by omega))).symm,
-      E.done b hb, cm, hK, hdata b hb]
+      em, E.done b hb, cm, hK, hdata b hb]
   · rw [f0, fm] at tf
     rw [← cm] at cf
     show Frame _ s.mem m
+    rw [em] at tf
     refine (((cf.sub fun r hr => ?_).trans (E.frame.sub fun r hr => ?_)).trans (tf.sub fun r hr => ?_)).trans
       (fl.sub fun r hr => ?_)
     · simp only [List.mem_singleton] at hr; subst hr
@@ -1031,6 +1075,8 @@ theorem main_wp (up : Bool) {s : State} (h : MainPre s) (hn : 0 < (s.gpr .a2).to
       exact ⟨_, List.mem_cons_self, by rw [← hF]; exact Region.sub_prefix (by decide)⟩
     · simp only [List.mem_singleton] at hr; subst hr
       exact ⟨_, List.mem_cons_self, by rw [← hF]; exact fun x hx => hx⟩
+  · show t.gpr .ra = s.gpr .ra
+    rw [tk.gpr (by decide), fk.gpr (by decide), era]
 
 /-! ## The function -/
 
@@ -1061,7 +1107,7 @@ theorem ecb_wp (up : Bool) {s : State} (h : EcbPre s) :
     WP isa (Impl.Blowfish.RISCV64.ecb up) s fun s' => (∀ b < (s.gpr .a2).toNat,
       blockAt s'.mem (wAt (s.gpr .a1) b) =
         blockOut (scheduleAt s.mem (s.gpr .a0)) up (blockAt s.mem (wAt (s.gpr .a1) b))) ∧
-      ∀ p ∈ saved, s'.gpr p.1 = s.gpr p.1 := by
+      (∀ p ∈ saved, s'.gpr p.1 = s.gpr p.1) ∧ s'.gpr .ra = s.gpr .ra := by
   have fit := h.fit
   have hsp := h.sp
   let D := s.gpr .a1
@@ -1069,7 +1115,7 @@ theorem ecb_wp (up : Bool) {s : State} (h : EcbPre s) :
   unfold Impl.Blowfish.RISCV64.ecb
   refine WP.ite (s.gpr .a2 == 0) (by rw [cnt, Steps.eval_zero]) (fun hz => ?_) (fun hz => ?_)
   · have hn : (s.gpr .a2).toNat = 0 := by simp only [beq_iff_eq] at hz; simp [hz]
-    exact WP.block_nil ⟨fun b hb => absurd hb (by omega_using [hn]), fun _ _ => rfl⟩
+    exact WP.block_nil ⟨fun b hb => absurd hb (by omega_using [hn]), fun _ _ => rfl, rfl⟩
   obtain hn : 0 < n := by
     have : s.gpr .a2 ≠ 0 := by simpa using hz
     have : (s.gpr .a2).toNat ≠ 0 := fun e => this (BitVec.eq_of_toNat_eq e)
@@ -1126,7 +1172,7 @@ theorem ecb_wp (up : Bool) {s : State} (h : EcbPre s) :
   obtain hbn : 0 < (b.gpr .a2).toNat := by rw [bg _ (by decide)]; exact hn
   refine WP.block_nil ?_
   apply WP.seq
-  refine WP.mono (WP.rdwr (main_wp up hb hbn)) fun e ⟨⟨eblk, efr⟩, erd, ewr, esp⟩ => ?_
+  refine WP.mono (WP.rdwr (main_wp up hb hbn)) fun e ⟨⟨eblk, efr, era⟩, erd, ewr, esp⟩ => ?_
   -- The registers restored.
   rw [restore_eq, WP.block_append_iff]
   refine WP.mono (WP.keep [.t0] (Q := fun t => t.gpr .t0 = e.sp ∧ t.mem = e.mem) (by brun) (by decide) rfl)
@@ -1142,7 +1188,7 @@ theorem ecb_wp (up : Bool) {s : State} (h : EcbPre s) :
       exact Offset.disjoint_base P (by decide) (by have := P.isLt; omega_using [])
     · rw [BitVec.add_zero, bg _ (by decide), bg _ (by decide)]; exact dB
   refine WP.mono (Spill.restore_wp (B := B) (by omega_using [hBal]) (by rw [e0, eB']) saved_ok (by decide) (fun p hp => ?_)
-    hsv) fun t R m u fl => ⟨fun i hi => ?_, fun p hp => ?_⟩
+    hsv) fun t R m u fl => ⟨fun i hi => ?_, fun p hp => ?_, ?_⟩
   · have := saved_in p hp
     rw [ek.2.1, ek.2.2, ewr]
     exact ⟨_, List.mem_append_right _ (by show _ ∈ a.wr; rw [awr']; exact List.mem_cons_self),
@@ -1163,5 +1209,8 @@ theorem ecb_wp (up : Bool) {s : State} (h : EcbPre s) :
         exact (dB.sub_right (r₂' := ⟨wAt D i, 8⟩) (Offset.sub_base _ (by omega_using [hi]))).symm]
   · show t.gpr p.1 = _
     rw [R.gpr p hp, ag _ (saved_t0 p hp)]
+  · show t.gpr .ra = _
+    rw [R.other _ (by decide), ek.gpr (by decide), era]
+    exact ag _ (by decide)
 
 end VG.Proof.Blowfish.RISCV64

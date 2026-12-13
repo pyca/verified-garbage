@@ -76,15 +76,19 @@ structure ArgsOk (s : State) : Prop where
   aw : (argsR (s.gpr .esp) 11).Disjoint ⟨w64 (arg s 10), 2560⟩
   fa : (s.gpr .esp).toNat + 4 + 4 * 11 ≤ 2 ^ 32
 
-theorem lay_of {s : State} (h : onePre s) : Lay (prmOf s) := by
+theorem lay4_of {s : State} (h : onePre s) : Lay4 (prmOf s) := by
   obtain ⟨kd, kw, _, nd, nw, _, ad, aw, _, dt, dw, _, tw, _, _, rk, _, _, rd, rt, rw, _, bk, bn, ba, bd, bt, bw,
-    _, fK, fN, fA, fD, fT, fW, sp24, _, hR, hl⟩ := h.lay
-  simp only [stackR] at bk bn ba bd bt bw
-  rw [show (24 : Addr) = BitVec.ofNat 64 24 from rfl, below_eq sp24] at bk bn ba bd bt bw
+    _, fK, fN, fA, fD, fT, fW, sp28, _, hR, hl⟩ := h.lay
+  simp only [stackR4] at bk bn ba bd bt bw
+  rw [show (28 : Addr) = BitVec.ofNat 64 28 from rfl, below_eq sp28] at bk bn ba bd bt bw
   simp only [Spec.Ocb.lengthsOk, Bool.and_eq_true, decide_eq_true_eq] at hl
   obtain ⟨⟨⟨t1, t16⟩, n1⟩, n15⟩ := hl
-  exact ⟨fK, fW, fN, fA, fD, fT, sp24, kw, kd, nw, nd, aw, ad, dw, tw, dt.symm, bk, bn, ba, bd, bw, bt, hR,
-    n1, n15, t1, t16, BitVec.isLt _, BitVec.isLt _, rw, rd, rt⟩
+  have hs : Region.Sub (below (s.gpr .esp) 24) (below (s.gpr .esp) 28) := below_sub (by decide) sp28
+  exact ⟨⟨fK, fW, fN, fA, fD, fT, show 24 ≤ (s.gpr .esp).toNat by omega_using [sp28], kw, kd, nw, nd, aw, ad, dw, tw, dt.symm, bk.sub_left hs,
+    bn.sub_left hs, ba.sub_left hs, bd.sub_left hs, bw.sub_left hs, bt.sub_left hs, hR,
+    n1, n15, t1, t16, BitVec.isLt _, BitVec.isLt _, rw, rd, rt⟩, sp28, bk, bn, ba, bd, bw, bt⟩
+
+theorem lay_of {s : State} (h : onePre s) : Lay (prmOf s) := (lay4_of h).lay
 
 theorem perm_of {s : State} (h : onePre s) : Perm (prmOf s) s :=
   ⟨h.rd (ctxR s) (by simp), h.rd (nonceR s) (by simp), h.rd (aadR s) (by simp), h.wr (dataR s) (by simp),

@@ -247,4 +247,51 @@ def writesVec : Instr → Bool
 /-- `r11`, if the wipe stores it. -/
 def psOf (ks : List Nat) : List Reg := if ks = [] then [] else [.r11]
 
+/-! ## The opmask registers
+
+The opmask registers `k0`–`k7` are caller-saved (System V x86-64 psABI) and
+the caller cannot read them: code that writes one ends, after its clearing,
+with `kxorw k, k, k` of each one it may write, which zeroes it (`kSeq`), and
+code that writes none ends as before. -/
+
+/-- The opmask registers an instruction may write, a bit for each
+(`KReg.ctorIdx`): `k1` for the fused masked forms (the `kmovw`, `kmovq` or
+`kmovd` that sets their mask, the comparison into `k1`, or their trailing
+`kxorw k1, k1, k1`), and the destination of `kmovw k, r32` and `kxorw`. -/
+def kWrites : Instr → Nat
+  | .kLoad .. | .kStore .. | .kLoad8 .. | .kStore8 .. | .vpcmpltuw .. | .vpcompressw .. | .evCmpUq ..
+  | .evMaskAddQ .. => 2
+  | .kmovwK d _ | .kxorw d _ _ => Nat.pow 2 d.ctorIdx
+  | _ => 0
+
+/-- The opmask registers some instruction of `is` may write. -/
+def kMaskL : List Instr → Nat
+  | [] => 0
+  | i :: is => Nat.lor (kWrites i) (kMaskL is)
+
+/-- The opmask registers code may write, a bit for each: those of its
+instructions, its frames' and those of the functions it calls. -/
+def kMask : Prog isa → Nat
+  | .block is => kMaskL is
+  | .seq a b => Nat.lor (kMask a) (kMask b)
+  | .ite _ t e => Nat.lor (kMask t) (kMask e)
+  | .loop b _ => kMask b
+  | .call _ b => kMask b
+  | .frame i b j => Nat.lor (kWrites i) (Nat.lor (kMask b) (kWrites j))
+  | .icall i _ b n => Nat.lor (kWrites i) (Nat.lor (kMask b) (kMask n))
+
+/-- The opmask registers code may write, in order. Irreducible, so that the
+elaborator, unifying two cleanups, compares the code rather than walk it. -/
+@[irreducible] def kRegsOf (c : Prog isa) : List KReg :=
+  [.k0, .k1, .k2, .k3, .k4, .k5, .k6, .k7].filter fun k => Nat.testBit (kMask c) k.ctorIdx
+
+/-- `kxorw k, k, k` of each opmask register of `kc`, which zeroes it. -/
+def kClear (kc : List KReg) : List Instr := kc.map fun k => .kxorw k k k
+
+/-- `c`, then the zeroing of the opmask registers `kc` (`c` itself if there
+are none). -/
+def kSeq (c : Prog isa) : List KReg → Prog isa
+  | [] => c
+  | k :: kc => .seq c (.block (kClear (k :: kc)))
+
 end VG.Impl.Scrub.X86_64

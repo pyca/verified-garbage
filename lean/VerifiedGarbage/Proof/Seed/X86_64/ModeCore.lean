@@ -130,7 +130,7 @@ theorem ecbTaint_wf (d : Spec.Seed.Direction) {n : Nat} (hn : 1056 ≤ n) (hn' :
 theorem ecbTaint_agree (d : Spec.Seed.Direction) {n : Nat} (hn : 1056 ≤ n) (hn' : n ≤ 2 ^ 64) (s t : State)
     (hs : (contract d n).pre s) (ht : (contract d n).pre t)
     (hp : (contract d n).pub s t) : X86_64.Taint.Agree ecbTaint s t := by
-  refine ⟨?_, ?_, ecbTaint_wf d hn hn' s hs, ecbTaint_wf d hn hn' t ht, ?_, ?_, ?_, X86_64.Taint.noXr⟩
+  refine ⟨?_, ?_, ecbTaint_wf d hn hn' s hs, ecbTaint_wf d hn hn' t ht, ?_, ?_, ?_, X86_64.Taint.noXr, X86_64.Taint.noKr⟩
   · constructor
     · intro r hr
       exact hp r (by simpa only [ecbTaint, RegSet.mem_ofList] using hr)
@@ -345,7 +345,7 @@ theorem ecbCallTaint_wf (d : Spec.Seed.Direction) (s : State) (hs : (ecbCallX86_
 theorem ecbCallTaint_agree (d : Spec.Seed.Direction) (s t : State) (hs : (ecbCallX86_64 d).pre s)
     (ht : (ecbCallX86_64 d).pre t) (hp : (ecbCallX86_64 d).pub s t) : X86_64.Taint.Agree ecbCallTaint s t := by
   obtain ⟨p1, p2, p3, p4, p5⟩ := hp
-  refine ⟨?_, ?_, ecbCallTaint_wf d s hs, ecbCallTaint_wf d t ht, ?_, ?_, ?_, X86_64.Taint.noXr⟩
+  refine ⟨?_, ?_, ecbCallTaint_wf d s hs, ecbCallTaint_wf d t ht, ?_, ?_, ?_, X86_64.Taint.noXr, X86_64.Taint.noKr⟩
   · constructor
     · intro r hr
       simp only [ecbCallTaint, RegSet.mem_ofList, List.mem_cons, List.not_mem_nil, or_false] at hr

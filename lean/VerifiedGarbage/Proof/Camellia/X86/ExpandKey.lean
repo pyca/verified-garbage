@@ -25,7 +25,7 @@ import VerifiedGarbage.Proof.Framework.Omega
 
 `expandKey_wp`: `expandKey` (`Impl/Camellia/X86/ExpandKey.lean`) meets
 `expandKeyC`, with the working space as the fourth argument and four bytes of
-stack, for any block `mid` that leaves `KA` and `KB` in their slots (`MidOk`).
+stack, for any code `mid` that leaves `KA` and `KB` in their slots (`MidOk`).
 `loadKey_wp` leaves `KL` and `KR` in theirs; `revs_ok` byte-swaps the four
 values into numbers (`NumOf`), and `stores_ok` stores the subkeys, which are
 the specification's (`scheduleWords_expandKey`, `schedule_of_stores`).
@@ -1351,16 +1351,16 @@ theorem ekTail_wp {N j₀ : Nat} {s₀ s : State} (hp : (expandKeyX86N N).pre s�
 /-- What `mid` needs of the table's address in `edx`, and leaves: `KA` and
 `KB`, from `KL` and `KR`, in their slots, the other values and the saved
 registers as they were. -/
-def MidOk (N : Nat) (table : String) (mid : List Instr) : Prop :=
+def MidOk (N : Nat) (table : String) (mid : Prog isa) : Prop :=
   ∀ {s : State} {b : BitVec 32} {KL KR : BitVec 64 × BitVec 64}, s.gpr sb = b → s.gpr .edx = s.syms table →
-    ScrInN N s.wr b → VW s klSlot KL → VW s krSlot KR → WP isa (.block mid) s fun s' =>
+    ScrInN N s.wr b → VW s klSlot KL → VW s krSlot KR → WP isa mid s fun s' =>
       s'.gpr sb = b ∧ s'.gpr .esp = s.gpr .esp ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
       VW s' klSlot KL ∧ VW s' krSlot KR ∧ VW s' kaSlot (kaD2 KL KR) ∧ VW s' kbSlot (kaD3 KL KR) ∧
       (∀ k, 92 ≤ k → k < 96 → s'.mem.readW (wordAddr b k) 32 = s.mem.readW (wordAddr b k) 32) ∧
       Frame [⟨b.setWidth 64, 4 * N⟩] s.mem s'.mem
 
 section
-variable {N : Nat} {table : String} {mid : List Instr} {s₀ : State}
+variable {N : Nat} {table : String} {mid : Prog isa} {s₀ : State}
 
 /-- The function after the table's address is in `edx`. -/
 theorem main_wp (hN : 96 ≤ N) (hmid : MidOk N table mid) (hp : (expandKeyX86N N).pre s₀) (ht : s₀.gpr .edx = s₀.syms table) :
@@ -1461,7 +1461,7 @@ theorem pre_split {N : Nat} {s : State} (h : (expandKeyC N).pre s) : (expandKeyX
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, k, d, b, e⟩ := h
   exact ⟨⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14⟩, ⟨by rw [below_eq e]; exact k, d, b, e⟩⟩
 
-theorem expandKey_wp {N : Nat} {table : String} {mid : List Instr} (hN : 96 ≤ N) (hmid : MidOk N table mid) {s₀ : State}
+theorem expandKey_wp {N : Nat} {table : String} {mid : Prog isa} (hN : 96 ≤ N) (hmid : MidOk N table mid) {s₀ : State}
     (h : (expandKeyC N).pre s₀) :
     WP isa (expandKey table mid) s₀ fun s' => abiPreserved s₀ s' ∧ (expandKeyC N).post s₀ s' := by
   obtain ⟨hp, hB⟩ := pre_split h

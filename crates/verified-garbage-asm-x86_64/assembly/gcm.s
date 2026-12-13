@@ -2819,6 +2819,7 @@ vg_aes_gcm_seal_contiguous_prepared_vaes_vpclmul_avx512:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	kxorw k1, k1, k1
 	ret
 20:
 	sub rsp, 2608
@@ -4644,6 +4645,7 @@ vg_aes_gcm_open_prepared_vaes_vpclmul_avx512:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	kxorw k1, k1, k1
 	ret
 225:
 	mov rax, rdi
@@ -6254,6 +6256,7 @@ vg_aes_gcm_open_to_prepared_vaes_vpclmul_avx512:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	kxorw k1, k1, k1
 	ret
 20:
 	mov rax, QWORD PTR [rsp+16]
@@ -6887,6 +6890,7 @@ vg_aes_gcm_stream_encrypt_prepared_vaes_vpclmul_avx512:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	kxorw k1, k1, k1
 	ret
 20:
 	sub rsp, 2584
@@ -7671,6 +7675,7 @@ vg_aes_gcm_stream_decrypt_prepared_vaes_vpclmul_avx512:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	kxorw k1, k1, k1
 	ret
 20:
 	sub rsp, 2584
@@ -8563,6 +8568,7 @@ vg_aes_gcm_seal_gather_prepared_vaes_vpclmul_avx512:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	kxorw k1, k1, k1
 	ret
 20:
 	sub rsp, 2616

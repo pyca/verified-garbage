@@ -44,7 +44,7 @@ of `vg_sm4_ctr32` for `init`, and `v` of `vg_ghash` and `ci` for the others
 * what the cleanup needs of the code (`scrubFSide`), from its code with
   stubs for what it calls, which the kernel evaluates once here
   (`init_side`, `streamEncrypt_side`, …): for the key schedule and for
-  `vg_sm4_ctr32`, a frame of their 1448 and 1516 bytes of stack around
+  `vg_sm4_ctr32`, a frame of their 1452 and 1516 bytes of stack around
   nothing (`keyStub`, `ctrStub`: `holeStub`), filled with any
   implementation by its own facts (`KeyImpl.scrub`, `KeyImpl.stack`, and
   `CtrImpl`'s) and `FillB`, which `fillB_calls` proves by walking only
@@ -96,9 +96,9 @@ theorem openOut (stack : Nat) :
 /-! ## What the cleanup needs of the code -/
 
 -- SM4-GCM's own code, with stubs for what it calls, as literals for the kernel's evaluation.
-/-- An implementation of the key schedule with no code: a frame of its 1448
+/-- An implementation of the key schedule with no code: a frame of its 1452
 bytes of stack around nothing. -/
-def keyStub : Impl.AesGcm.X86.Fn := ⟨"", holeStub 1448⟩
+def keyStub : Impl.AesGcm.X86.Fn := ⟨"", holeStub 1452⟩
 
 /-- An implementation of `vg_sm4_ctr32` with no code: a frame of its 1516
 bytes of stack around nothing. -/
@@ -129,7 +129,7 @@ theorem open_side : scrubFSide (withStackScratch 2616 9 («open» stub ctrStub))
 /-- `scrubFSide` of `vg_sm4_gcm_init`, whatever the implementation of the key schedule. -/
 theorem init_scrub (ki : KeyImpl) (ci : CtrImpl) :
     scrubFSide (withStackScratch 2576 2 (init ki.fn ci.fn)) [] 4112 = true := by
-  have hk : calleeSide ki.fn.code 1448 = true := calleeSide_of_le ki.stack ki.scrub
+  have hk : calleeSide ki.fn.code 1452 = true := calleeSide_of_le ki.stack ki.scrub
   have hc : calleeSide ci.fn.code 1516 = true := calleeSide_of_le ci.stack ci.scrub
   exact scrubFSide_of_fillB (by fillB_calls) init_side
 
