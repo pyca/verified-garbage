@@ -579,7 +579,7 @@ def shift_main(args, base, head, shifts):
         try:
             out = subprocess.run(["nm", str(binaries[key])], capture_output=True, text=True).stdout
             addrs = sorted(l.split()[0][-6:] + " " + l.split()[-1].split("vg_")[-1] for l in out.splitlines()
-                           if re.search(r"vg_aes_(cbc_dec_wide|decrypt4|encrypt4|ctr32|ctr_core|cbc_decrypt)$", l))
+                           if re.search(r"vg_aes_(cbc_dec_wide|decrypt_blocks|xts_enc_wide|xts_dec_wide|ctr32|ctr32_bs)$", l))
             lines.append(f"{key[0]}+{key[1]}: " + ", ".join(addrs))
         except OSError as e:
             lines.append(f"{key[0]}+{key[1]}: nm failed: {e}")
