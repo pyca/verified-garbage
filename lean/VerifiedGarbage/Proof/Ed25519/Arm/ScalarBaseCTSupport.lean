@@ -58,6 +58,8 @@ taint_summary addSum : taintS (Taint.ofRegs [.r0]) (Impl.Ed25519.Arm.Point16.add
   keeping (Taint.ofRegs [.r10, .r11])
 taint_summary doubleTSum : taintS (Taint.ofRegs [.r0]) (Impl.Ed25519.Arm.Point16.doubleTCall false)
   keeping (Taint.ofRegs [.r10, .r11])
+taint_summary copyQSum : taintS (Taint.ofRegs [.r0]) Impl.Ed25519.Arm.Point16.copyQCall
+  keeping (Taint.ofRegs [.r10, .r11])
 
 theorem ctRegsKeeping {P : State → State → Prop} {c : Prog isa} (rs out : List Reg)
     (hp : ∀ x y, P x y → ∀ r ∈ rs, x.gpr r = y.gpr r)
