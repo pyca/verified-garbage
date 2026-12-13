@@ -83,6 +83,42 @@ def step0 (b3 : Nat) (cold : Option String) : Prog isa :=
 def window0 (b3 : Nat) (cold : Option String) : Prog isa :=
   .seq (build0 K b3 cold) (.seq (.block (init K)) (.loop (step0 K b3 cold) .ne))
 
+/-! ## The additions as calls
+
+`window0F` is `window0` with each addition `add0` a call of the function `fn`
+(its products calls of `cold`), so that its code is written once: the code
+with its calls inlined at every depth is `window0`'s with its products
+inlined. -/
+
+/-- `add0`, a call of `fn`. -/
+def add0F (cold : Option String) (fn : String) : Prog isa := .call fn (add0 K cold)
+
+/-- `buildStep0` with `add0F`. -/
+def buildStep0F (b3 : Nat) (cold : Option String) (fn : String) : Prog isa :=
+  .seq (.block [.alu .sub .rbx (.imm 1)]) <|
+  .seq (.block (setConst K.M.n K.neg b3 ++ copyPt K.M.n K.R K.P)) <|
+  .seq (add0F K cold fn) <|
+  .seq (.block (copyPt K.M.n K.E K.D)) <| .seq (storeEntry K) (.block [.alu .test .rbx (.reg .rbx)])
+
+/-- `build0` with `add0F`. -/
+def build0F (b3 : Nat) (cold : Option String) (fn : String) : Prog isa :=
+  .seq (.block (copyPt K.M.n (K.tblPt 1) K.P ++ copyPt K.M.n K.E K.P ++ [.mov32 .rbx (.imm 7)]))
+    (.loop (buildStep0F K b3 cold fn) .ne)
+
+/-- `step0` with `add0F`. -/
+def step0F (b3 : Nat) (cold : Option String) (fn : String) : Prog isa :=
+  .seq (.block [.alu .sub .rbx (.imm 1)]) <|
+  .seq (quad0 K cold) <|
+  .seq (.block ((tc K).digit ++ select K)) <|
+  .seq (.block (tc K).negY) <|
+  .seq (.block (setConst K.M.n K.neg b3)) <|
+  .seq (.seq (add0F K cold fn) (.block (copyPt K.M.n K.R K.D))) <|
+  .block [.alu .test .rbx (.reg .rbx)]
+
+/-- `window0` with `add0F`. -/
+def window0F (b3 : Nat) (cold : Option String) (fn : String) : Prog isa :=
+  .seq (build0F K b3 cold fn) (.seq (.block (init K)) (.loop (step0F K b3 cold fn) .ne))
+
 end WinCfg
 
 end VG.Impl.Weierstrass.X86_64

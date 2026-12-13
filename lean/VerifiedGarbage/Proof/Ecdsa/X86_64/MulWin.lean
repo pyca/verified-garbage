@@ -25,7 +25,7 @@ slots) to `ACC` and `EM`, recodes `k` (`winPrep`) and runs `WinCfg.window0`
 on `Q` (`winM`: ECDH's window configuration but for the point). Its proof
 (`mulBodyW_ok`) is the brainpool verifier's window method's (`winMulA_ok`,
 `Proof/Ecdsa/Verify/X86_64/CombGeneral.lean`) with `window0_ok` in place of
-`windowA_ok`; `Cfg.mulFnW` keeps the callee-saved registers in the table of
+`windowA_ok`; `Cfg.mulFnWP` keeps the callee-saved registers in the table of
 `k`'s bits, which the window method does not use (`mulFnW_ok`, as
 `mulBaseFn_ok` keeps them in its slots).
 -/
@@ -274,7 +274,7 @@ theorem mulFnW_ok (hc : BaseCfgOk c) (h4 : c.n = 4) (hC : Law c.C) (ha0 : A0 c.C
     (hap : sv c base s AP = c.mont c.C.a) (hb3 : sv c base s B3P = c.mont (3 * c.C.b))
     (hqx : sv c base s RX < c.C.p) (hqy : sv c base s RY < c.C.p)
     (hQ : onCurve c.C (ptQ c base s) = true) :
-    WP isa c.mulFnW.inline s fun s' => (∀ r, r ∉ powClob c.n → s'.gpr r = s.gpr r) ∧
+    WP isa c.mulFnWP.inline s fun s' => (∀ r, r ∉ powClob c.n → s'.gpr r = s.gpr r) ∧
       (∀ r ∈ Cfg.saved.map Prod.fst, s'.gpr r = s.gpr r) ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
       Unch base (mulSaveW c ++ mulWW c) s.mem s'.mem ∧
       ModOkW c.MP' size c.C.p s'.mem base ∧
@@ -351,7 +351,7 @@ theorem mulFnW_ok (hc : BaseCfgOk c) (h4 : c.n = 4) (hC : Law c.C) (ha0 : A0 c.C
 callers' `gMulKC` inlined at every depth): `G` copied to `R`'s first two
 slots, then the function's code with its calls inlined. -/
 def gMulW (c : Cfg) : Prog isa :=
-  .seq (.block (copy c.n (c.sl RX) (c.sl GX) ++ copy c.n (c.sl RY) (c.sl GY))) c.mulFnW.inline
+  .seq (.block (copy c.n (c.sl RX) (c.sl GX) ++ copy c.n (c.sl RY) (c.sl GY))) c.mulFnWP.inline
 
 /-- What `gMulW` writes. -/
 abbrev gMulWW (c : Cfg) : List (Nat × Nat) := slW c [RX, RY] ++ (mulSaveW c ++ mulWW c)
@@ -386,7 +386,7 @@ theorem gMulW_gMul (hc : BaseCfgOk c) (h4 : c.n = 4) (hC : Law c.C) (ha0 : A0 c.
   obtain hmont : ∀ x, c.mont x < c.C.p := fun x => Nat.mod_lt _ (by omega_arith)
   obtain sz : ∀ {i}, i < 45 → c.sl i + 8 * c.n ≤ size := fun hi => sl_le c h7 hi
   show WP isa (.seq (.block (copy c.n (c.sl RX) (c.sl GX) ++ copy c.n (c.sl RY) (c.sl GY)))
-    c.mulFnW.inline) s _
+    c.mulFnWP.inline) s _
   refine WP.seq ?_
   rw [WP.block_append_iff]
   refine WP.mono (copy_ok (size := size) c.n hs (o := c.sl RX) (a := c.sl GX)
@@ -423,7 +423,7 @@ theorem gMulW_gMul (hc : BaseCfgOk c) (h4 : c.n = 4) (hC : Law c.C) (ha0 : A0 c.
 function's code with its calls inlined (as a call, so that `MulOk`'s single
 inlining gives that code). -/
 def mulQW0 (c : Cfg) : Prog isa :=
-  .seq (.block (copy c.n (c.sl RX) (c.sl PX) ++ copy c.n (c.sl RY) (c.sl PY))) (.call "" c.mulFnW.inline)
+  .seq (.block (copy c.n (c.sl RX) (c.sl PX) ++ copy c.n (c.sl RY) (c.sl PY))) (.call "" c.mulFnWP.inline)
 
 /-- `[k]P` by `vg_<curve>_mul` with windows, then `Z^(p-2)`, for four words and
 `a = 0`. -/
@@ -442,7 +442,7 @@ theorem mulQW0_ok (hc : BaseCfgOk c) (h4 : c.n = 4) (hC : Law c.C) (ha0 : A0 c.C
   obtain hmont : ∀ x, c.mont x < c.C.p := fun x => Nat.mod_lt _ (by omega_arith)
   obtain sz : ∀ {i}, i < 45 → c.sl i + 8 * c.n ≤ size := fun hi => sl_le c h7 hi
   show WP isa (.seq (.seq (.block (copy c.n (c.sl RX) (c.sl PX) ++ copy c.n (c.sl RY) (c.sl PY)))
-    c.mulFnW.inline) (.seq c.pPow.inline rest)) s R
+    c.mulFnWP.inline) (.seq c.pPow.inline rest)) s R
   refine WP.seq (WP.seq ?_)
   rw [WP.block_append_iff]
   refine WP.mono (copy_ok (size := size) c.n hs (o := c.sl RX) (a := c.sl PX)

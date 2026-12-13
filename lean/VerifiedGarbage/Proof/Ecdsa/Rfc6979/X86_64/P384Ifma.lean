@@ -52,7 +52,7 @@ def p384i (hL : Weierstrass.Law Spec.P384.curve)
   sh_eq := by rw [show Impl.Ecdsa.X86_64.p384xs.sh = Impl.Ecdsa.X86_64.p384.sh from rfl]; exact Proof.Ecdsa.X86_64.P384.p384_sh
   coreN := "vg_ecdsa_p384_sign_k" ++ "_ifma"
   coreC := Impl.Ecdsa.X86_64.signP384Ifma
-  coreX := by rw [coreK_p384xs]; exact Proof.Ecdsa.X86_64.P384.sign_call_x86_ifma hL hO hI
+  coreX := by rw [coreK_p384xs]; exact coreX_of2 (Proof.Ecdsa.X86_64.P384.sign_call_x86_ifma hL hO hI)
   coreCT := by rw [coreK_p384xs]; exact Proof.Ecdsa.X86_64.P384.sign_ct_ifma
   coreNs := Code.noRsp_of_bits rfl p384i_bits
   coreSp := Code.sp_of_bits rfl p384i_bits

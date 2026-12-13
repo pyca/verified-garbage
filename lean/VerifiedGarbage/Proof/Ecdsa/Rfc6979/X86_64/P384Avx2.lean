@@ -43,7 +43,7 @@ def p384aN (hL : Weierstrass.Law Spec.P384.curve)
   sh_eq := Proof.Ecdsa.X86_64.P384.p384_sh
   coreN := "vg_ecdsa_p384_sign_k" ++ "_avx2_noadx"
   coreC := Impl.Ecdsa.X86_64.signP384Avx2NoAdx
-  coreX := by rw [coreK_p384s]; exact Proof.Ecdsa.X86_64.P384.NoAdx.sign_call_x86_avx2 hL hO hI
+  coreX := by rw [coreK_p384s]; exact coreX_of2 (Proof.Ecdsa.X86_64.P384.NoAdx.sign_call_x86_avx2 hL hO hI)
   coreCT := by rw [coreK_p384s]; exact Proof.Ecdsa.X86_64.P384.NoAdx.sign_ct_avx2
   coreNs := Code.noRsp_of_bits rfl p384aN_bits
   coreSp := Code.sp_of_bits rfl p384aN_bits

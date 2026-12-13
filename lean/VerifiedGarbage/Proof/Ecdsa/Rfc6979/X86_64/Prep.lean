@@ -298,7 +298,7 @@ theorem Ctx.tabWord (hL : L.Ok) {t : State} (hc : Ctx L g m₀ t) {o : Nat} (ho 
     rcases hr with rfl | rfl | rfl
     · exact hL.to
     · exact hL.tc
-    · exact hL.tk) (by decide)
+    · exact hL.xtab) (by decide)
 
 /-- The table's address into `r11`. -/
 theorem tblk1_ok (hL : L.Ok) {t : State} (hc : Ctx L g m₀ t) :
@@ -1683,7 +1683,7 @@ theorem wipe_ok (hL : L.Ok) {t : State} (hc : Ctx L g m₀ t) :
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl
       · exact safe_low L (by omega_arith)
-      · exact .inr (.inr (.inr (sub_refl _)))
+      · exact .inr (.inr (.inr (.inl (sub_refl _))))
   · exact WP.mono h fun _ ⟨hc', hf, ha⟩ => ⟨hc', ha, hf⟩
   · rw [Cfg.wipe, WP.block_append_iff, WP.block_append_iff, hx]
     have h₁ : WP isa (.block [.alu32 .xor .rcx (.reg .rcx)]) t fun u => Ctx L g m₀ u ∧ u.rd = t.rd ∧
