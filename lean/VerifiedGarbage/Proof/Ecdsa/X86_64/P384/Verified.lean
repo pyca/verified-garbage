@@ -9,6 +9,9 @@ meta import VerifiedGarbage.Proof.Ecdsa.X86_64.P384.Lit
 public import VerifiedGarbage.Proof.Ecdsa.X86_64.Main
 public import VerifiedGarbage.Proof.Ecdsa.X86_64.MulFn
 import VerifiedGarbage.Proof.Ecdsa.X86_64.MulBaseH
+import VerifiedGarbage.Proof.Ecdsa.X86_64.P384.MulBaseP
+import VerifiedGarbage.Proof.Ecdsa.X86_64.CombLays
+import VerifiedGarbage.Proof.P384.Curve
 public import VerifiedGarbage.Proof.Ecdsa.Contract
 import VerifiedGarbage.Proof.Ecdsa.X86_64.P384.LitErase
 import VerifiedGarbage.Proof.P384.Point
@@ -419,19 +422,164 @@ the products of its additions. -/
 theorem p384s_mulBase : MulBaseOkI p384s :=
   ⟨fun _ => ⟨_, rfl, by decide⟩, fun h => absurd h (by decide), fun h => absurd h (by decide)⟩
 
+/-! ## The baseline's signature: `p384b`, `[k]G` by the comb of products in pairs -/
+
+open VG.Impl.Ecdsa.X86_64 (p384b p384hP)
+
+theorem p384b_ok (hI : InvSounds) : CfgOk p384b where
+  n0 := by decide
+  n10 := by decide
+  onG := Proof.P384.onCurve_G
+  p_odd := by decide +kernel
+  n_odd := by decide +kernel
+  p_lt := by decide +kernel
+  n_lt := by decide +kernel
+  p_ge := by decide +kernel
+  n_ge := by decide +kernel
+  p_lt_2n := by decide +kernel
+  minv_p := by decide +kernel
+  red_p := by decide +kernel
+  red_n := by decide +kernel
+  minv_n := by decide +kernel
+  len8 := by decide
+  len_lo := by decide
+  len_hi := by decide
+  n_len := by decide +kernel
+  n_bits := by decide +kernel
+  nbits_le := by decide
+  mask h := absurd h (by decide)
+  sh := by rw [show p384b.sh = p384.sh from rfl, p384_sh]; decide
+  comb _ h := by cases h
+  inv _ := ⟨by decide, @hI _ _ (by
+    show IsPrime Spec.P384.curve.p
+    rw [Proof.P384.curve_p]
+    exact Proof.P384.prime_39402006196394479212279040100143613805079739270465446667948293404245721771496870329047266088258938001861606973112319),
+    InvOk.ofMod (by decide +kernel) (by decide)⟩
+  inv_n _ := ⟨@hI _ p384b.C.n_ne_zero Proof.P384.n_prime, InvOk.ofMod (by decide +kernel) (by decide)⟩
+  window_am3 := fun _ => by unfold AM3; decide +kernel
+  comb_am3 := fun _ h => by cases h
+  am3 := by unfold AM3; decide +kernel
+  even _ := by decide
+
+theorem p384b_c0 : p384b.hcombC0 p384hP.d p384hP.s = 694062309031186191973521007654973366310363626097168182086 := by
+  decide +kernel
+
+theorem p384b_nc : p384b.hcombNc p384hP.d p384hP.s = 16 := by decide +kernel
+
+theorem p384bh_safe : ∀ k < p384b.C.n, (∀ f ∈ p384hP.fix, f.1 ≠ k) →
+    ¬ (p384b.C.n : Int) ∣ ((k : Int) - hDig (k + p384b.hcombC0 p384hP.d p384hP.s) p384hP.d.w p384hP.s 0 0) := by
+  intro k hk _
+  rw [p384b_c0]
+  exact Proof.P384.hcomb64Safe k hk
+
+/-- What the proof of `vg_p384_mul_base` needs of the signed comb, as for `p384s`. -/
+theorem p384b_hfacts (hL : Law Spec.P384.curve) (hO : PrimeOrder Spec.P384.curve) :
+    HCombJFacts p384b p384hP (ptN Spec.P384.curve Proof.P384.hcombP) where
+  hamb := by rw [p384b_nc]; exact Proof.P384.hcomb64Ok hL
+  gtab := rfl
+  s2 := by decide
+  sa := by decide
+  w := by decide
+  nc := by rw [p384b_nc]; decide
+  N := by decide +kernel
+  N8 := by unfold Cfg.hcombN; rw [p384b_nc]; decide
+  nlt := by decide +kernel
+  am3 := fun _ => by unfold AM3; decide +kernel
+  ord := hO
+  fix _ hf := by cases hf
+  hsafe := hsafe_of_bound (by decide +kernel) (by decide) (by decide) (by rw [p384b_nc]; decide) (by decide +kernel)
+    (by decide +kernel) p384bh_safe
+
+theorem p384b_tbls (hL : Law Spec.P384.curve) (hO : PrimeOrder Spec.P384.curve) : CombTbls p384b := by
+  refine ⟨fun _ h => (by cases h), fun _ h => ?_⟩
+  cases h
+  exact ⟨_, p384b_hfacts hL hO⟩
+
+/-- `[k]G` is a call of `vg_p384_mul_base`, by the comb of products in pairs (`mulBodyOk_p384b`), which calls
+the pairs of products and the products of its end. -/
+theorem p384b_mulBase (hL : Law Spec.P384.curve) (hO : PrimeOrder Spec.P384.curve) (hI : InvSounds) :
+    MulBaseOkI p384b :=
+  ⟨fun _ => ⟨_, rfl, by decide⟩, fun h => absurd h (by decide), fun _ d hd => by
+    cases hd
+    exact mulBodyOk_p384b (p384b_ok hI).toBaseCfgOk hL (p384b_hfacts hL hO) p384b_nc⟩
+
+/-- The table by columns, `VG_P384_HCOMB4T`. -/
+abbrev p384bTW : List (BitVec 64) := tcombWordsCols 6 Impl.P384.hcomb64
+
+/-- The signed comb's table, `VG_P384_HCOMB64`, as `p384b` computes it. -/
+abbrev p384bW : List (BitVec 64) := p384b.combWords p384h4.d
+
+theorem p384b_combConsts : p384b.combConsts = [("VG_P384_HCOMB64", p384bW), ("VG_P384_HCOMB4T", p384bTW)] := rfl
+
+/-- `p384bTW` has `16 · 12 · 32` words. -/
+theorem p384bTW_length : p384bTW.length = 6144 := by
+  have hs := Proof.Weierstrass.hamb_shape_of_check Proof.P384.hcomb64Checks
+  unfold p384bTW tcombWordsCols
+  rw [Proof.Weierstrass.length_flatMap_uniform _ (2 * 6 * 32) _ (fun t ht => by
+    obtain ⟨j', hj', rfl⟩ := List.getElem_of_mem ht
+    have := hs.2 j' (by rw [← hs.1]; exact hj')
+    rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hj'] at this
+    simp only [Option.getD_some] at this
+    rw [Proof.Weierstrass.length_flatMap_uniform _ 32 _ fun _ _ => by rw [List.length_map]; exact this,
+      List.length_range]), hs.1]
+
+/-- The memory of the contracts' witnesses: the signed comb's table at `0x100000`, the table by columns at
+`0x200000` (irreducible: unfolding it in a definitional check would evaluate the tables). -/
+@[irreducible] def satMemB : Mem := constMem2 0x100000 p384sW 0x200000 p384bTW
+
+theorem satMemB_held : ∀ i < p384sW.length,
+    satMemB.readW (0x100000 + BitVec.ofNat 64 (8 * i)) 64 = p384sW.getD i 0 := by
+  unfold satMemB
+  exact constMem2_held₁ _ _ _ _ (by rw [p384sW_length]; decide) (by rw [p384bTW_length]; decide)
+
+theorem satMemB_heldT : ∀ i < p384bTW.length,
+    satMemB.readW (0x200000 + BitVec.ofNat 64 (8 * i)) 64 = p384bTW.getD i 0 := by
+  unfold satMemB
+  exact constMem2_held₂ _ _ _ _ (by rw [p384bTW_length]; decide)
+
+/-- `signX86_64` with the baseline's tables (`p384b.combConsts`, the signed comb's and the table by columns):
+the contract of `vg_ecdsa_p384_sign` (`p384b`). -/
+def signX86_64B : Contract X86_64.isa where
+  pre s :=
+    let out : Region := ⟨s.gpr .rdi, 96⟩
+    let d : Region := ⟨s.gpr .rsi, 48⟩
+    let digest : Region := ⟨s.gpr .rdx, 48⟩
+    let k : Region := ⟨s.gpr .rcx, 48⟩
+    let scratch : Region := ⟨s.gpr .r8, 8192⟩
+    let ret : Region := ⟨s.gpr .rsp, 8⟩
+    s.rd = [d, digest, k] ++ Abi.constRegions (fun n => s.syms n) p384b.combConsts ∧
+      s.wr = [out, scratch] ∧ out.Disjoint scratch ∧
+      out.Disjoint d ∧ out.Disjoint digest ∧ out.Disjoint k ∧
+      d.Disjoint scratch ∧ digest.Disjoint scratch ∧ k.Disjoint scratch ∧
+      ret.Disjoint out ∧ ret.Disjoint scratch ∧
+      (s.gpr .rdi).toNat + 96 ≤ 2 ^ 64 ∧ (s.gpr .r8).toNat + 8192 ≤ 2 ^ 64 ∧
+      TblsHeld p384b s [out, scratch, ret]
+  post := signX86_64.post
+  pub s₁ s₂ := s₁.gpr .rsp = s₂.gpr .rsp ∧ s₁.gpr .rdi = s₂.gpr .rdi ∧ s₁.gpr .rsi = s₂.gpr .rsi ∧
+    s₁.gpr .rdx = s₂.gpr .rdx ∧ s₁.gpr .rcx = s₂.gpr .rcx ∧ s₁.gpr .r8 = s₂.gpr .r8 ∧
+    ∀ c ∈ p384b.combConsts, s₁.syms c.1 = s₂.syms c.1
+
+theorem preB_of {s : State} (h : signX86_64B.pre s) : Pre p384b s := by
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, -, -, h12, h13, held, fit⟩ := h
+  refine ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h12, h13, held, fun r hr => ⟨(fit r hr).1, fun w hw => ?_⟩⟩
+  rw [h2] at hw
+  exact (fit r hr).2 w (by
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hw ⊢
+    rcases hw with h | h <;> simp [h])
+
 /-- `InlineOkN`, calls nested two deep (`vg_p384_mul_base` calls the
 products), checked once for every theorem that needs it. -/
 theorem sign_inlineOk : signP384.InlineOkN 2 = true := by lit_decide
 
 /-- The signature inlined at every depth is the code the proofs run. -/
-theorem sign_inlineAll : signP384.inlineAll = signI p384s := by kernel_rfl
+theorem sign_inlineAll : signP384.inlineAll = signI p384b := by kernel_rfl
 
 theorem sign_x86 (hL : Law Spec.P384.curve)
     (hO : PrimeOrder Spec.P384.curve) (hI : InvSounds) (s : State)
-    (hs : signX86_64S.pre s) :
-    ∃ t s', Exec isa signP384.inlineAll s t s' ∧ abiPreserved s s' ∧ signX86_64S.post s s' := by
-  obtain ⟨t, s', he, hsv, hpost⟩ := sign_okI (c := p384s) (p384s_ok hI).toBaseCfgOk hL
-    (p384s_tbls hL hO) (preS_of hs) p384s_mulBase
+    (hs : signX86_64B.pre s) :
+    ∃ t s', Exec isa signP384.inlineAll s t s' ∧ abiPreserved s s' ∧ signX86_64B.post s s' := by
+  obtain ⟨t, s', he, hsv, hpost⟩ := sign_okI (c := p384b) (p384b_ok hI).toBaseCfgOk hL
+    (p384b_tbls hL hO) (preB_of hs) (p384b_mulBase hL hO hI)
   rw [← sign_inlineAll] at he
   have hsp := Code.clobbers_rsp_of_inlineOkN sign_inlineOk
   have hmx : signP384.inlineAll.allInstrs (fun i => !loadsMxcsr i) = true := by
@@ -458,8 +606,8 @@ theorem sign_x86 (hL : Law Spec.P384.curve)
 
 /-- Constant time by taint tracking, which follows the calls: `rsp` is
 public, as the return addresses they store are. -/
-theorem sign_ct : ConstantTime isa signX86_64S.pre signX86_64S.pub signP384 :=
-  VG.Taint.constantTime_mapBlocks (c' := signErased) (taintSym_eraseInv ["VG_P384_HCOMB64"])
+theorem sign_ct : ConstantTime isa signX86_64B.pre signX86_64B.pub signP384 :=
+  VG.Taint.constantTime_mapBlocks (c' := signErased) (taintSym_eraseInv ["VG_P384_HCOMB64", "VG_P384_HCOMB4T"])
     (Taint.ofRegs [.rdi, .rsi, .rdx, .rcx, .r8, .rsp]) rfl
     (fun _ _ _ _ ⟨h0, h1, h2, h3, h4, h5, hsy⟩ => ⟨Taint.agree_ofRegs fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -469,7 +617,11 @@ theorem sign_ct : ConstantTime isa signX86_64S.pre signX86_64S.pub signP384 :=
       · exact h3
       · exact h4
       · exact h5
-      · exact h0, fun n hn => by simp only [List.mem_singleton] at hn; subst hn; exact hsy⟩)
+      · exact h0, fun n hn => by
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hn
+        rcases hn with rfl | rfl
+        · exact hsy _ (gtab_mem_consts (c := p384b) rfl)
+        · exact hsy _ (hcols_mem_consts (c := p384b) rfl)⟩)
     rfl (by taint_decide)
 
 /-- The output is apart from the calls' return addresses. -/
@@ -486,13 +638,20 @@ theorem post_patchS (s b : State) (hv : Mem) (u : Nat → BitVec 64) (hs : signX
   have hb := Clear.wr_bytes hc (p := s.gpr .rdi) (n := 96) (by rw [hs.2.1]; simp) (by decide)
   simpa only [signX86_64S, signX86_64, State.patch_gpr, bytesAt_patch hb] using hp
 
+/-- The output is apart from the calls' return addresses. -/
+theorem post_patchB (s b : State) (hv : Mem) (u : Nat → BitVec 64) (hs : signX86_64B.pre s)
+    (hc : Clear (holeN (s.gpr .rsp) 2) s) (hp : signX86_64B.post s b) :
+    signX86_64B.post s (b.patch (holeN (s.gpr .rsp) 2) hv u) := by
+  have hb := Clear.wr_bytes hc (p := s.gpr .rdi) (n := 96) (by rw [hs.2.1]; simp) (by decide)
+  simpa only [signX86_64B, signX86_64, State.patch_gpr, bytesAt_patch hb] using hp
+
 /-- The function with its calls, for a caller (RFC 6979's) that keeps its
 buffers off the 16 bytes below `rsp`. -/
 theorem sign_call_x86 (hL : Law Spec.P384.curve)
-    (hO : PrimeOrder Spec.P384.curve) (hI : InvSounds) (s : State) (hs : signX86_64S.pre s)
+    (hO : PrimeOrder Spec.P384.curve) (hI : InvSounds) (s : State) (hs : signX86_64B.pre s)
     (hc : Clear (holeN (s.gpr .rsp) 2) s) :
-    ∃ t s', Exec isa signP384 s t s' ∧ abiPreserved s s' ∧ signX86_64S.post s s' :=
-  ok_of_inlineAll (k := signX86_64S) sign_inlineOk (by decide) (sign_x86 hL hO hI)
-    (fun s b hv u hs hc hp => post_patchS s b hv u hs hc hp) s ⟨hs, hc⟩
+    ∃ t s', Exec isa signP384 s t s' ∧ abiPreserved s s' ∧ signX86_64B.post s s' :=
+  ok_of_inlineAll (k := signX86_64B) sign_inlineOk (by decide) (sign_x86 hL hO hI)
+    (fun s b hv u hs hc hp => post_patchB s b hv u hs hc hp) s ⟨hs, hc⟩
 
 end VG.Proof.Ecdsa.X86_64.P384
