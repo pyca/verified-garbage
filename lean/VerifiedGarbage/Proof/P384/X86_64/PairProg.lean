@@ -554,11 +554,28 @@ theorem outs_wr {S : PSl} {N : List PStep} (hN : ∀ op ∈ N.flatMap PStep.ops,
   rw [FOp.out_rename]
   exact pσ_wr S (hN op₀ h₀)
 
+theorem outs_in {S : PSl} {N : List PStep} {I : List Nat} (hN : ∀ op ∈ N.flatMap PStep.ops, op.out ∈ I) :
+    ∀ o ∈ ((N.map (pRen (pσ S))).flatMap PStep.ops).map FOp.out, o ∈ I.map (pσ S) := by
+  intro o ho
+  rw [flat_rename] at ho
+  obtain ⟨op, hop, rfl⟩ := List.mem_map.mp ho
+  obtain ⟨op₀, h₀, rfl⟩ := List.mem_map.mp hop
+  rw [FOp.out_rename]
+  exact List.mem_map_of_mem (hN op₀ h₀)
+
 /-- Renamed steps keep what they do not write. -/
-theorem run_keep {F : Type _} [Lean.Grind.CommRing F] {S : PSl} {N : List PStep}
-    (hN : ∀ op ∈ N.flatMap PStep.ops, op.out < 13) (e : Nat → F) {x : Nat} (hx : x ∉ pWr S) :
+theorem run_keep {F : Type _} [Lean.Grind.CommRing F] {S : PSl} {N : List PStep} {I : List Nat}
+    (hN : ∀ op ∈ N.flatMap PStep.ops, op.out ∈ I) (e : Nat → F) {x : Nat} (hx : x ∉ I.map (pσ S)) :
     runOps ((N.map (pRen (pσ S))).flatMap PStep.ops) e x = e x :=
-  runOps_of_not_out _ e fun op hop e' => hx (e' ▸ outs_wr hN op.out (List.mem_map_of_mem hop))
+  runOps_of_not_out _ e fun op hop e' => hx (e' ▸ outs_in hN op.out (List.mem_map_of_mem hop))
+
+/-- What the mixed addition writes, numbered. -/
+def maddI : List Nat := [0, 1, 2, 3, 6, 7, 8, 9, 10, 11, 12]
+/-- What the doubling writes, numbered. -/
+def dblI : List Nat := [0, 1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12]
+
+theorem maddN_outs : ∀ op ∈ (maddP numS).flatMap PStep.ops, op.out ∈ maddI := by decide
+theorem dblN_outs : ∀ op ∈ (dblP numS).flatMap PStep.ops, op.out ∈ dblI := by decide
 
 theorem run_rename {F : Type _} [Lean.Grind.CommRing F] {S : PSl} (hnd : PNd S) {N : List PStep}
     (hN : ∀ op ∈ N.flatMap PStep.ops, op.out < 13) (e : Nat → F) (i : Nat) :
@@ -598,9 +615,9 @@ theorem maddP_ok (h : PCtx M size Sl) (hp : m = p384) (hm : UnitMod m (2 ^ (64 *
     (hSl : ∀ x ∈ pAll S, Sl x) {V : List Nat} {E : Nat → Fin m} {s : State}
     (hI : Inv M base size m Sl V E s) (hV : ∀ x ∈ [S.x, S.y, S.zz, S.zzz, S.xs, S.ys], x ∈ V)
     {m₀ : Mem} {idx inc : BitVec 128} {σ : Sel} {n : Nat} (hσ : SelOk base size m₀ idx inc σ (n + 16) s) :
-    WP isa (pprog M (maddP S)).inline s fun s' => Fr pClob base (PW (pWr S)) s s' ∧
+    WP isa (pprog M (maddP S)).inline s fun s' => Fr pClob base (PW (maddI.map (pσ S))) s s' ∧
       Inv M base size m Sl V (runOps ((maddP S).flatMap PStep.ops) E) s' ∧
-      (∀ x, x ∉ pWr S → runOps ((maddP S).flatMap PStep.ops) E x = E x) ∧
+      (∀ x, x ∉ maddI.map (pσ S) → runOps ((maddP S).flatMap PStep.ops) E x = E x) ∧
       SelOk base size m₀ idx inc (stepN m₀ idx inc 16 σ) n s' ∧ XKeep s s' := by
   obtain ⟨hok, hS⟩ := steps_facts hnd hSl maddN_facts.1
   have hR : readsOk (((maddP numS).map (pRen (pσ S))).flatMap PStep.ops) V = true := by
@@ -611,17 +628,17 @@ theorem maddP_ok (h : PCtx M size Sl) (hp : m = p384) (hm : UnitMod m (2 ^ (64 *
   rw [maddP_eq]
   refine WP.mono (psteps_ok (m₀ := m₀) (idx := idx) (inc := inc) (σ := σ) (n := n) h hp hm _ hok hS hR hI (by rw [hu]; exact hσ)) fun s' ⟨f, I, σ', x⟩ => ?_
   rw [hu] at σ'
-  exact ⟨f.mono (fun r hr => hr) fun y hy => PW.mono (outs_wr maddN_facts.2.1) hy,
-    I.sub fun x hx => (mem_validAfter _ _).mpr (.inl hx), fun x hx => run_keep maddN_facts.2.1 E hx, σ', x⟩
+  exact ⟨f.mono (fun r hr => hr) fun y hy => PW.mono (outs_in maddN_outs) hy,
+    I.sub fun x hx => (mem_validAfter _ _).mpr (.inl hx), fun x hx => run_keep maddN_outs E hx, σ', x⟩
 
 /-- The doubling by steps: `X, Y, ZZ, ZZZ` follow `dblPF`, with nineteen units of the selection. -/
 theorem dblP_ok (h : PCtx M size Sl) (hp : m = p384) (hm : UnitMod m (2 ^ (64 * 6))) {S : PSl} (hnd : PNd S)
     (hSl : ∀ x ∈ pAll S, Sl x) {V : List Nat} {E : Nat → Fin m} {s : State}
     (hI : Inv M base size m Sl V E s) (hV : ∀ x ∈ [S.x, S.y, S.zz, S.zzz, S.one, S.zero], x ∈ V)
     {m₀ : Mem} {idx inc : BitVec 128} {σ : Sel} {n : Nat} (hσ : SelOk base size m₀ idx inc σ (n + 19) s) :
-    WP isa (pprog M (dblP S)).inline s fun s' => Fr pClob base (PW (pWr S)) s s' ∧
+    WP isa (pprog M (dblP S)).inline s fun s' => Fr pClob base (PW (dblI.map (pσ S))) s s' ∧
       Inv M base size m Sl V (runOps ((dblP S).flatMap PStep.ops) E) s' ∧
-      (∀ x, x ∉ pWr S → runOps ((dblP S).flatMap PStep.ops) E x = E x) ∧
+      (∀ x, x ∉ dblI.map (pσ S) → runOps ((dblP S).flatMap PStep.ops) E x = E x) ∧
       SelOk base size m₀ idx inc (stepN m₀ idx inc 19 σ) n s' ∧ XKeep s s' := by
   obtain ⟨hok, hS⟩ := steps_facts hnd hSl dblN_facts.1
   have hR : readsOk (((dblP numS).map (pRen (pσ S))).flatMap PStep.ops) V = true := by
@@ -632,8 +649,8 @@ theorem dblP_ok (h : PCtx M size Sl) (hp : m = p384) (hm : UnitMod m (2 ^ (64 * 
   rw [dblP_eq]
   refine WP.mono (psteps_ok (m₀ := m₀) (idx := idx) (inc := inc) (σ := σ) (n := n) h hp hm _ hok hS hR hI (by rw [hu]; exact hσ)) fun s' ⟨f, I, σ', x⟩ => ?_
   rw [hu] at σ'
-  exact ⟨f.mono (fun r hr => hr) fun y hy => PW.mono (outs_wr dblN_facts.2.1) hy,
-    I.sub fun x hx => (mem_validAfter _ _).mpr (.inl hx), fun x hx => run_keep dblN_facts.2.1 E hx, σ', x⟩
+  exact ⟨f.mono (fun r hr => hr) fun y hy => PW.mono (outs_in dblN_outs) hy,
+    I.sub fun x hx => (mem_validAfter _ _).mpr (.inl hx), fun x hx => run_keep dblN_outs E hx, σ', x⟩
 
 end
 

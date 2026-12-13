@@ -512,21 +512,26 @@ end
 /-- A unit's reads from the table at `T`, `o` bytes in, are of the table. -/
 theorem unitRd_tbl {s : State} {base : Addr} {size : Nat} {T : Addr} {ws : List (BitVec 64)} (hTM : TblMem s T ws)
     (hout : ∀ i < ws.length, ∀ b < 8, size ≤ ofs base (T + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b)) {o : Nat}
-    (ho : o + 2832 ≤ 8 * ws.length) : UnitRd base size s.mem s (T + BitVec.ofNat 64 o) := by
+    (ho : o + 2832 ≤ 8 * ws.length) {m₀ : Mem} (hm : ∀ x, size ≤ ofs base x → s.mem x = m₀ x) :
+    UnitRd base size m₀ s (T + BitVec.ofNat 64 o) := by
   intro q hq
   obtain ⟨r, hr, hc⟩ := hTM.rd
-  refine ⟨⟨r, hr, by rw [bv_add_ofNat]; exact Region.contains_off hc (by omega)⟩, rfl, fun i hi => ?_⟩
-  have h := hout ((o + 256 * q + i) / 8) (by omega) ((o + 256 * q + i) % 8) (Nat.mod_lt _ (by decide))
-  rw [bv_add_ofNat] at h
-  rw [bv_add_ofNat, bv_add_ofNat]
-  rwa [show 8 * ((o + 256 * q + i) / 8) + (o + 256 * q + i) % 8 = o + (256 * q + i) by omega] at h
+  have hb : ∀ i < 16, size ≤ ofs base (T + BitVec.ofNat 64 o + BitVec.ofNat 64 (256 * q) + BitVec.ofNat 64 i) := by
+    intro i hi
+    have h := hout ((o + 256 * q + i) / 8) (by omega) ((o + 256 * q + i) % 8) (Nat.mod_lt _ (by decide))
+    rw [bv_add_ofNat] at h
+    rw [bv_add_ofNat, bv_add_ofNat]
+    rwa [show 8 * ((o + 256 * q + i) / 8) + (o + 256 * q + i) % 8 = o + (256 * q + i) by omega] at h
+  refine ⟨⟨r, hr, by rw [bv_add_ofNat]; exact Region.contains_off hc (by omega)⟩,
+    Mem.readW_congr fun i hi => hm _ (hb i (by omega)), hb⟩
 
 /-- The units of a selection from the table at `T`, `o` bytes in. -/
 theorem selOk_tbl {s : State} {base : Addr} {size : Nat} {T : Addr} {ws : List (BitVec 64)} (hTM : TblMem s T ws)
     (hout : ∀ i < ws.length, ∀ b < 8, size ≤ ofs base (T + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b)) {o n : Nat}
-    (ho : o + 16 * n + 2816 ≤ 8 * ws.length) {idx inc : BitVec 128} {σ : Sel} (hσ : SelAt base idx inc σ s)
-    (hc : σ.colp = T + BitVec.ofNat 64 o) : SelOk base size s.mem idx inc σ n s :=
-  ⟨hσ, fun j hj => by rw [hc, bv_add_ofNat]; exact unitRd_tbl hTM hout (by omega)⟩
+    (ho : o + 16 * n + 2816 ≤ 8 * ws.length) {m₀ : Mem} (hm : ∀ x, size ≤ ofs base x → s.mem x = m₀ x)
+    {idx inc : BitVec 128} {σ : Sel} (hσ : SelAt base idx inc σ s)
+    (hc : σ.colp = T + BitVec.ofNat 64 o) : SelOk base size m₀ idx inc σ n s :=
+  ⟨hσ, fun j hj => by rw [hc, bv_add_ofNat]; exact unitRd_tbl hTM hout (by omega) hm⟩
 
 section
 variable (K : TCombCfg) (tsym : String)

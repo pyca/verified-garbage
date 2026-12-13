@@ -118,4 +118,144 @@ theorem negY_ok (hk : PK K oneS) {s : State} {base : Addr} {size : Nat} (hs : Sc
 
 end
 
+/-! ## The entry -/
+
+theorem ofNat_neg {p : Nat} [NeZero p] {y : Nat} (hy : y < p) : Fin.ofNat p ((0 + p - y) % p) = -Fin.ofNat p y := by
+  have e : Fin.ofNat p ((0 + p - y) % p) + Fin.ofNat p y = 0 := by
+    rw [ofNat_mod, ← ofNat_add', Nat.zero_add, Nat.sub_add_cancel (Nat.le_of_lt hy)]
+    exact Fin.ext (by simp)
+  grind
+
+/-- The entry of comb `j = c + 16 r`: its point, negated for a clear top tooth, plain. -/
+theorem entry_rep {C : Curve} {P : Point C} {tbl : List (List (Nat × Nat))} (hC : Law C) (hR : HRows C P 16 6 4 tbl)
+    (hlt : ∀ c < 16, ∀ m < 32, (combAt tbl c m).2 < C.p) {B j : Nat} (hj : j < 64) :
+    Rep C (Fin.ofNat C.p (combAt tbl (j % 16) (hIdx (planes B 4 (6 * 16)) 6 1 j 0)).1)
+      (Fin.ofNat C.p (if hTop (planes B 4 (6 * 16)) 6 1 j 0 then (combAt tbl (j % 16) (hIdx (planes B 4 (6 * 16)) 6 1 j 0)).2
+        else (0 + C.p - (combAt tbl (j % 16) (hIdx (planes B 4 (6 * 16)) 6 1 j 0)).2) % C.p)) 1
+      (zmul (hDig B 6 4 (j % 16) (j / 16)) P) := by
+  have hjc : j = j % 16 + 16 * (j / 16) := by omega
+  have eI : hIdx (planes B 4 (6 * 16)) 6 1 j 0 = hIdx B 6 4 (j % 16) (j / 16) := by
+    conv => lhs; rw [hjc]
+    exact hIdx_planes (by decide) (by omega) (by omega)
+  have eT : hTop (planes B 4 (6 * 16)) 6 1 j 0 = hTop B 6 4 (j % 16) (j / 16) := by
+    conv => lhs; rw [hjc]
+    exact hTop_planes (by decide) (by omega) (by omega)
+  rw [eI, eT, hDig_ptR hR (by decide) (by omega)]
+  have hl := hlt (j % 16) (by omega) _ (hIdx_lt B 6 4 (j % 16) (j / 16))
+  cases hTop B 6 4 (j % 16) (j / 16)
+  · simp only [Bool.false_eq_true, ↓reduceIte]
+    rw [ofNat_neg hl]
+    exact Rep.negY (rep_affine' hC _ _)
+  · exact rep_affine' hC _ _
+
+/-! ## The invariant -/
+
+/-- The slots the comb writes. -/
+def cWr : List Nat := [736, 784, 832, 1408, 1024, 1072, 1120, 1168, 1216, 1264, 1312, 1360, 1504]
+
+/-- What the comb writes: its slots, the temporaries, and the words kept at `RSIW` and `RBXW`. -/
+def CW (y : Nat) : Prop := PW cWr y ∨ (RSIW ≤ y ∧ y < RSIW + 8) ∨ (RBXW ≤ y ∧ y < RBXW + 8)
+
+theorem CW_lt {y : Nat} (h : CW y) : y < 4096 := by
+  rcases h with (h | ⟨o, ho, h⟩) | h | h
+  · exact tmp_lt h
+  · simp only [cWr, List.mem_cons, List.not_mem_nil, or_false] at ho; omega
+  · unfold RSIW at h; omega
+  · unfold RBXW at h; omega
+
+/-- The comb's slots, all fifteen. -/
+def cSl (x : Nat) : Prop := x ∈ [736, 784, 832, 1408, 1024, 1072, 1120, 1168, 1216, 1264, 1312, 1360, 1504, 256, 208]
+
+/-- The comb's slots, as the formulas' (`sm`). -/
+def smC : PSl := ⟨736, 784, 832, 1408, 1024, 1072, 1120, 1168, 1216, 1264, 1312, 1360, 1504, 256, 208⟩
+
+/-- The doubling's (`sd`). -/
+def sdC : PSl := ⟨736, 784, 832, 1408, 1024, 256, 1120, 1168, 1216, 1264, 1312, 1360, 1504, 1072, 208⟩
+
+theorem sm_eq {K : TCombCfg} {oneS : Nat} (hk : PK K oneS) : sm K oneS = smC := by
+  simp only [sm, hk.A, hk.E, hk.t0, hk.t1, hk.t2, hk.t3, hk.t4, hk.t5, hk.neg, hk.zero, hk.one, smC]
+
+theorem sd_eq {K : TCombCfg} {oneS : Nat} (hk : PK K oneS) : sd K oneS = sdC := by
+  simp only [sd, sm, hk.A, hk.E, hk.t0, hk.t1, hk.t2, hk.t3, hk.t4, hk.t5, hk.neg, hk.zero, hk.one, sdC]
+
+/-- What the comb needs of its start state `s₀`: the products' set-up (`PCtx`), `p`, zero, the planes
+of the bits of `B`, the tables by columns at `T`, past the working space, and what their entries are. -/
+structure CFix (K : TCombCfg) (tsym : String) (C : Curve) (P : Point C) (base : Addr) (size B : Nat) (T : Addr)
+    (tbl : List (List (Nat × Nat))) (s₀ : State) : Prop where
+  ctx : PCtx K.M size cSl
+  hp : C.p = p384
+  mod : ModOkW K.M size C.p s₀.mem base
+  zero : wordsVal s₀.mem base 208 6 = 0
+  bits : ∀ q < 384, s₀.mem (off base (2224 + q)) = if (planes B 4 (6 * 16)).testBit q then 1 else 0
+  hT : s₀.syms tsym = T
+  hTM : TblMem s₀ T (tcombWordsCols 6 tbl)
+  out : ∀ i < (tcombWordsCols 6 tbl).length, ∀ b < 8,
+    size ≤ ofs base (T + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b)
+  hamb : HambOk C P 16 6 4 tbl
+  unit : UnitMod C.p (2 ^ (64 * 6))
+  law : Law C
+  am3 : AM3 C
+  ord : ZDvd C P
+  tb : TCombCfg.tblBytes { K with tsym := tsym } = 3072
+  sz : RSIW + 8 ≤ size
+
+/-- `ρ = R⁻¹ mod p`, what the integer 1 stands for. -/
+abbrev ρP (C : Curve) [NeZero C.p] : Fe C := rinv C.p (2 ^ (64 * 6))
+
+/-- The entry index of comb `j` (from 1). -/
+abbrev idxP (B j : Nat) : Nat := hIdx (planes B 4 (6 * 16)) 6 1 j 0 + 1
+
+/-- The loop's invariant at `rbx = j`, sum `z`: the registers but `pClob`, `rsi` at `RSIW`, the memory
+but `CW`, `A` and `ZZZ` below `p`, XYZZ coordinates of `[z]P` with `ZZ`, `ZZZ` scaled by `R` where `g`
+holds, and the accumulators after the 16 units of the selection of comb `j - 1`. -/
+structure CInv (K : TCombCfg) (C : Curve) [NeZero C.p] (P : Point C) (base : Addr) (size B : Nat) (T : Addr)
+    (s₀ s : State) (g : Prop) (z : Int) (j : Nat) : Prop where
+  scr : Scr s base size
+  rbx : s.gpr .rbx = BitVec.ofNat 64 j
+  gpr : ∀ r, r ∉ pClob → s.gpr r = s₀.gpr r
+  rsi : word s.mem base RSIW = s₀.gpr .rsi
+  mem : ∀ x, ¬ CW (ofs base x) → s.mem x = s₀.mem x
+  rd : s.rd = s₀.rd
+  wr : s.wr = s₀.wr
+  syms : s.syms = s₀.syms
+  lt : ∀ x ∈ [736, 784, 832, 1408], wordsVal s.mem base x 6 < C.p
+  rep : g → InvZ C (tmv C 6 base s 736) (tmv C 6 base s 784) (tmv C 6 base s 832 * ρP C)
+    (tmv C 6 base s 1408 * ρP C) (zmul z P)
+  acc : ∀ q < 12, ∀ l < 2, qword (s.xmm (selX q)) l =
+    accW s₀.mem (T + BitVec.ofNat 64 ((j - 1) % 16 * 3072)) (idxP B (j - 1)) (fun _ _ => 0) 16 q l
+
+/-! ## Frames -/
+
+section
+variable {K : TCombCfg} {tsym : String} {C : Curve} {P : Point C} {base : Addr} {size B : Nat} {T : Addr}
+  {tbl : List (List (Nat × Nat))} {s₀ : State}
+
+/-- Past the working space, the memory is `s₀`'s. -/
+theorem CFix.far (hF : CFix K tsym C P base size B T tbl s₀) {s : State}
+    (hm : ∀ x, ¬ CW (ofs base x) → s.mem x = s₀.mem x) : ∀ x, size ≤ ofs base x → s.mem x = s₀.mem x :=
+  fun x hx => hm x fun h => by have := CW_lt h; have := hF.ctx.sz; omega
+
+theorem CFix.tblAt (hF : CFix K tsym C P base size B T tbl s₀) {s : State}
+    (hm : ∀ x, ¬ CW (ofs base x) → s.mem x = s₀.mem x) (hrd : s.rd = s₀.rd) (hwr : s.wr = s₀.wr) :
+    TblMem s T (tcombWordsCols 6 tbl) :=
+  hF.hTM.unch (by rw [hrd, hwr]) fun i hi b hb => hF.far hm _ (hF.out i hi b hb)
+
+theorem wv_congr {m m' : Mem} {base : Addr} {W : Nat → Prop} (h : ∀ x, ¬ W (ofs base x) → m x = m' x) :
+    ∀ (k d : Nat), (∀ y, d ≤ y → y < d + 8 * k → ¬ W y) → d + 8 * k ≤ 2 ^ 64 →
+      wordsVal m base d k = wordsVal m' base d k
+  | 0, _, _, _ => rfl
+  | k + 1, d, hd, hd' => by
+    simp only [wordsVal]
+    rw [wv_congr h k (d + 8) (fun y h1 h2 => hd y (by omega) (by omega)) (by omega)]
+    congr 2
+    exact Mem.readW_congr fun i hi => h _ (by rw [ofs_off base (by omega)]; exact hd _ (by omega) (by omega))
+
+/-- A slot of `s₀` outside `CW`. -/
+theorem wv_s0 {s : State}
+    (hm : ∀ x, ¬ CW (ofs base x) → s.mem x = s₀.mem x) {d : Nat} (hd : ∀ y, d ≤ y → y < d + 48 → ¬ CW y)
+    (hd' : d + 48 ≤ 4096) : wordsVal s.mem base d 6 = wordsVal s₀.mem base d 6 :=
+  wv_congr hm 6 d (fun y h1 h2 => hd y h1 h2) (by omega)
+
+end
+
 end VG.Proof.P384.X86_64.Pairs
