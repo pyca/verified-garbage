@@ -42,13 +42,13 @@ def zx (d : Nat) : Instr := bin .vpxor d d d
 
 /-! ## The working space
 
-That of `P384HCombAvx2.lean`, with the table of bits at `TB` (1536 bytes, to 7808), limbs of `1` at `ONE`, and the slots
-`U0` to `U3` from 4096. -/
+That of `P384HCombAvx2.lean`, with the table of bits at `TB` (1536 bytes, to 7808), the slots `U0` to `U3` from 4096, and
+`1` in lane 0 of the slot at `ONE`. -/
 
 def KC : Nat := 3296
 def EN : Nat := 3648
 def KD : Nat := 3776
-def ONE : Nat := 3840
+def ONE : Nat := 5120
 def YS : Nat := 992
 def SE : Nat := 2240
 def SA : Nat := 2496
@@ -136,7 +136,7 @@ def step : Prog isa := .call "vg_p384_hcomb4_step_avx2" <|
 
 /-- The accumulator `[1, 1, y, x]` into slot `o`, from the entry in slot `SE`. -/
 def acc (o : Nat) : List Instr := (List.range 8).flatMap fun i =>
-  [ld 15 (sl SE i), pm 8 15 16, bq 9 (at_ .rdi (ONE + 8 * i)), bd 8 8 9 15, st (sl o i) 8]
+  [ld 15 (sl SE i), pm 8 15 16, bq 9 (lq ONE i 0), bd 8 8 9 15, st (sl o i) 8]
 
 /-- `[x_A, y_A, x_B, y_B]`, the first factors of the madd with `ZZ = ZZZ = 1`. -/
 def first : List Instr := (List.range 8).flatMap fun i => [ld 8 (sl SE i), bc2 15 (sl U3 i), bd i 8 15 240]
@@ -152,10 +152,10 @@ def start : Prog isa :=
 `U = 2 Y`, `V = U²`, `W = U V`, `S = X V`, `M = 3 (X - ZZ) (X + ZZ)`: `X' = M² - 2 S`, `Y' = M (S - X') - W Y`, `ZZ' = V ZZ`,
 `ZZZ' = W ZZZ`. -/
 
-/-- `[ZZ_A, 2 Y_A, ZZ_B, 2 Y_B]` by `[1, 2 Y_A, 1, 2 Y_B]` (`1` at `P384.RI`). -/
+/-- `[ZZ_A, 2 Y_A, ZZ_B, 2 Y_B]` by `[1, 2 Y_A, 1, 2 Y_B]`. -/
 def d0 : List Instr := zx 15 :: (List.range 8).flatMap fun i =>
   [ld 9 (sl SA i), ld 10 (sl SB i), pm 9 9 136, pm 10 10 136, bd 9 9 10 240, add 10 9 9, mv i 9, bd i i 10 204,
-    bq 8 (at_ .rdi (P384.RI + 8 * i)), bd 8 8 10 204, st (sl YS i) 8]
+    bq 8 (lq ONE i 0), bd 8 8 10 204, st (sl YS i) 8]
 
 /-- After `[ZZ_A, V_A, ZZ_B, V_B]`, to slot `U0`: chain A's `[X - ZZ, X, 2 Y, V]` by `[X + ZZ, V, V, ZZ]`. -/
 def d1 : List Instr := zx 15 :: (List.range 8).flatMap fun i =>
@@ -218,11 +218,24 @@ def dbl3 : Prog isa :=
 
 /-! ## The comb -/
 
+/-- `1` in lane 0 of the slot at `ONE`. -/
+def one : List Instr :=
+  ([.alu32 .xor .rax (.reg .rax)] : List Instr) ++ ((List.range 7).map fun i => .store (lq ONE (i + 1) 0) .rax) ++
+    ([.mov32 .rax (.imm 1), .store (lq ONE 0 0) .rax] : List Instr)
+
+/-- `1` as the second factors. -/
+def riO : List Instr := (List.range 8).flatMap fun i => [bq 8 (lq ONE i 0), st (sl YS i) 8]
+
+/-- The sum of the accumulators, `P384HCombAvx2.lean`'s with `ρ = 1`. -/
+def sum : Prog isa :=
+  .seq (.seq (.block (HComb.sum0 8 SLOTS)) <| .seq mul4n <| .seq (.block (HComb.sum1 8 SLOTS)) mul4n) <| .seq (.block riO) <|
+  .seq (.block (HComb.sum2 8 SLOTS)) <| .seq mul4n <| .seq (.block (HComb.sum3 8 SLOTS)) <| .seq mul4n <| .seq (.block (HComb.sum4 8 SLOTS)) mul4n
+
 /-- `B`, the table of its bits and its bits from the second, third and fourth on, and the constants. -/
 def init : Prog isa :=
   .seq (.block (WinCfg.addConst 6 KS KD c0)) <| .seq (bits KD TB 56) <|
   .block (copy 48 (TB + 1152) (TB + 3) ++ copy 48 (TB + 768) (TB + 2) ++ copy 1 (TB + 760) (TB + 377) ++ copy 47 (TB + 384) (TB + 1) ++
-    setConst 8 P384.RI (limbWords 1) ++ setConst 8 ONE (limbWords 1) ++ setConst 44 KC Avx2.knumN ++
+    one ++ setConst 44 KC Avx2.knumN ++
     ([.mov .r10 (.reg .rdi), .alu .add .r10 (.imm (BitVec.ofNat 32 KC))] : List Instr))
 
 /-- `R` from the sum: its coordinates carried and packed, and `Z` reduced. -/
@@ -235,6 +248,6 @@ def toR (M : Mod) : Prog isa :=
 def comb (M : Mod) : Prog isa :=
   .seq init <| .seq start <| .seq (.loop (.seq step (.block [.alu .cmp .rbx (.imm 15)])) .ne) <| .seq dbl2 <| .seq dbl2 <|
   .seq (.block ([.mov32 .rbx (.imm 63)] : List Instr)) <| .seq (.loop (.seq step (.block [.alu .cmp .rbx (.imm 47)])) .ne) <|
-  .seq dbl3 <| .seq (HComb.sum mul4n) (toR M)
+  .seq dbl3 <| .seq sum (toR M)
 
 end VG.Impl.Fe48.X86_64.P384.Avx2.HComb4
