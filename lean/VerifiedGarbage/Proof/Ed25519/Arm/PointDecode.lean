@@ -296,34 +296,40 @@ theorem signTest_ok {s : State} {base : BitVec 32} (hc : Ctx base s) (b : Bool)
   rw [hz, hu.gpr, hb]
   cases b <;> rfl
 
+/-- `signCheck`: Z clear iff `x` is zero and the sign is set. -/
+theorem signCheck_ok {s : State} {base : BitVec 32} (hc : Ctx base s) (hl : AllLim s.mem base)
+    (b : Bool) (hb : s.mem.readW (State.addr base + BitVec.ofNat 64 60) 32 = BitVec.ofNat 32 b.toNat) :
+    WP isa signCheck s fun t => Keep base s t ∧ AllLim t.mem base ∧ env t.mem base = env s.mem base ∧
+      t.z = !(decide (env s.mem base 0 = 0) && b) := by
+  refine WP.seq (WP.mono (fieldZero_ok hc hl 0) fun a ⟨ak, al, ae, az⟩ => ?_)
+  apply WP.ite (decide (env s.mem base 0 = 0)) (by simp only [VG.Arm.eval, az])
+  · intro hzero
+    refine WP.mono (signTest_ok (ak.ctx hc) b (ak.sign.trans hb)) fun c ⟨cr, cm, cz⟩ => ?_
+    refine ⟨ak.trans ⟨cr.mono (by decide), by rw [cm]; exact Frame.refl _ _⟩, cm ▸ al,
+      (congrArg (fun m => env m base) cm).trans ae, ?_⟩
+    rw [cz, hzero, Bool.true_and]
+  · intro hnz
+    refine wp_cmp (op2_reg _ _) fun c cf cz => WP.block_nil ?_
+    refine ⟨ak.trans ⟨cf.rest _, by rw [cf.mem]; exact Frame.refl _ _⟩, cf.mem ▸ al,
+      (congrArg (fun m => env m base) cf.mem).trans ae, ?_⟩
+    rw [cz, BitVec.sub_self, hnz, Bool.false_and]
+    rfl
+
 theorem recoverSign_ok {s : State} {base : BitVec 32} (hc : Ctx base s) (hl : AllLim s.mem base)
     (b : Bool) (hb : s.mem.readW (State.addr base + BitVec.ofNat 64 60) 32 = BitVec.ofNat 32 b.toNat) :
     WP isa (recoverSign umaal) s fun t => Keep base s t ∧ AllLim t.mem base ∧
       DecodeResult base (signResult (env s.mem base 0) (env s.mem base 1) b) t := by
-  refine WP.seq (WP.mono (fieldZero_ok hc hl 0) fun a ⟨ak, al, ae, az⟩ => ?_)
-  apply WP.ite (decide (env s.mem base 0 = 0)) (by simp only [VG.Arm.eval, az])
-  · intro hzero
-    have hz : env s.mem base 0 = 0 := of_decide_eq_true hzero
-    refine WP.seq (WP.mono (signTest_ok (ak.ctx hc) b (ak.sign.trans hb)) fun c ⟨cr, cm, cz⟩ => ?_)
-    have ck : Keep base s c := ak.trans ⟨cr.mono (by decide), by rw [cm]; exact Frame.refl _ _⟩
-    have cl : AllLim c.mem base := cm ▸ al
-    have ce : env c.mem base = env s.mem base := (congrArg (fun m => env m base) cm).trans ae
-    apply WP.ite b (by simp only [VG.Arm.eval, cz, Bool.not_not])
-    · intro ht
-      refine WP.mono (recoverInvalid_ok c base) fun t ⟨tk, tm, tr⟩ => ?_
-      refine ⟨ck.trans tk, tm ▸ cl, ?_⟩
-      simpa only [signResult, hz, ht, decide_true, Bool.and_self, ite_true] using tr
-    · intro hf
-      refine WP.mono (recoverAdjustSign_ok (ck.ctx hc) cl b (ck.sign.trans hb)) fun t ⟨tk, tl, tr, tv⟩ => ?_
-      refine ⟨ck.trans tk, tl, ?_⟩
-      simp only [signResult, hf, Bool.and_false, Bool.false_eq_true, ite_false, DecodeResult]
-      exact ⟨tr, by rw [tv, ce, hf]⟩
-  · intro hnonzero
-    have hn : env s.mem base 0 ≠ 0 := of_decide_eq_false hnonzero
-    refine WP.mono (recoverAdjustSign_ok (ak.ctx hc) al b (ak.sign.trans hb)) fun t ⟨tk, tl, tr, tv⟩ => ?_
-    refine ⟨ak.trans tk, tl, ?_⟩
-    simp only [signResult, hn, decide_false, Bool.false_and, Bool.false_eq_true, ite_false, DecodeResult]
-    exact ⟨tr, by rw [tv, ae]⟩
+  refine WP.seq (WP.mono (signCheck_ok hc hl b hb) fun c ⟨ck, cl, ce, cz⟩ => ?_)
+  apply WP.ite (decide (env s.mem base 0 = 0) && b) (by simp only [VG.Arm.eval, cz, Bool.not_not])
+  · intro ht
+    refine WP.mono (recoverInvalid_ok c base) fun t ⟨tk, tm, tr⟩ => ?_
+    refine ⟨ck.trans tk, tm ▸ cl, ?_⟩
+    simpa only [signResult, ht, ite_true] using tr
+  · intro hf
+    refine WP.mono (recoverAdjustSign_ok (ck.ctx hc) cl b (ck.sign.trans hb)) fun t ⟨tk, tl, tr, tv⟩ => ?_
+    refine ⟨ck.trans tk, tl, ?_⟩
+    simp only [signResult, hf, Bool.false_eq_true, ite_false, DecodeResult]
+    exact ⟨tr, by rw [tv, ce]⟩
 
 end VG.Proof.Ed25519.Arm
 
@@ -454,46 +460,85 @@ private theorem sign_known {s : State} {base : BitVec 32} (hc : Ctx base s) (hl 
   refine WP.mono (recoverSign_ok hc hl b hb) fun t ⟨tk, tl, tr⟩ => ?_
   exact ⟨IKeep.of_keep tk, tl, by rw [hx, hy] at tr; exact tr⟩
 
+/-- The candidate chosen by `rootCheck`: `x`, or `x √-1` if `v x² = -u` but not `u`. -/
+def rootSel (y : Spec.X25519.Fe) : Spec.X25519.Fe :=
+  if rootV y * rootX y * rootX y = rootU y then rootX y
+  else if rootV y * rootX y * rootX y = 0 - rootU y then rootX y * Spec.Ed25519.sqrtM1 else rootX y
+
+/-- Whether `rootCheck` finds a root. -/
+def rootFound (y : Spec.X25519.Fe) : Bool :=
+  decide (rootV y * rootX y * rootX y = rootU y) || decide (rootV y * rootX y * rootX y = 0 - rootU y)
+
+theorem recoverResult_root (y : Spec.X25519.Fe) (b : Bool) :
+    recoverResult y b = if rootFound y then signResult (rootSel y) y b else none := by
+  unfold recoverResult rootFound rootSel
+  by_cases h : rootV y * rootX y * rootX y = rootU y
+  · rw [decide_eq_true h, ite_eq_left h, ite_eq_left h, Bool.true_or, ite_eq_left rfl]
+  · by_cases h' : rootV y * rootX y * rootX y = 0 - rootU y
+    · rw [decide_eq_false h, decide_eq_true h', ite_eq_right h, ite_eq_right h, ite_eq_left h', ite_eq_left h', Bool.false_or,
+        ite_eq_left rfl]
+    · rw [decide_eq_false h, decide_eq_false h', ite_eq_right h, ite_eq_right h', Bool.false_or,
+        ite_eq_right Bool.false_ne_true]
+
+theorem rootCheck_ok {s : State} {base : BitVec 32} (hc : Ctx base s) (hl : AllLim s.mem base)
+    {y : Spec.X25519.Fe} (hx : env s.mem base 0 = rootX y) (hy : env s.mem base 1 = y)
+    (h11 : env s.mem base 11 = rootV y * rootX y * rootX y) (h6 : env s.mem base 6 = rootU y)
+    (h12 : env s.mem base 12 = 0 - rootU y) :
+    WP isa (rootCheck umaal) s fun t => IKeep base s t ∧ AllLim t.mem base ∧
+      env t.mem base 0 = rootSel y ∧ env t.mem base 1 = y ∧ t.z = rootFound y := by
+  refine WP.seq (WP.mono (fieldEqual_ok hc hl 11 6) fun c ⟨kc, lc, ce, cz⟩ => ?_)
+  have cx : env c.mem base 0 = rootX y := (ce 0 (by decide)).trans hx
+  have cy : env c.mem base 1 = y := (ce 1 (by decide)).trans hy
+  apply WP.ite (decide (rootV y * rootX y * rootX y = rootU y)) (by simp only [VG.Arm.eval, cz, h11, h6])
+  · intro ht
+    have ht' := of_decide_eq_true ht
+    refine WP.block_nil ⟨IKeep.of_keep kc, lc, ?_, cy, ?_⟩
+    · rw [cx, rootSel, ite_eq_left ht']
+    · rw [cz, h11, h6, rootFound, ht, Bool.true_or]
+  · intro hf
+    have hf' := of_decide_eq_false hf
+    refine WP.seq (WP.mono (fieldEqual_ok (kc.ctx hc) lc 11 12) fun d ⟨kd, ld, de, dz⟩ => ?_)
+    have kcd := (IKeep.of_keep kc).trans (IKeep.of_keep kd)
+    have dx : env d.mem base 0 = rootX y := (de 0 (by decide)).trans cx
+    have dy : env d.mem base 1 = y := (de 1 (by decide)).trans cy
+    apply WP.ite (decide (rootV y * rootX y * rootX y = 0 - rootU y))
+      (by simp only [VG.Arm.eval, dz, ce 11 (by decide), ce 12 (by decide), h11, h12])
+    · intro ht
+      have ht' := of_decide_eq_true ht
+      refine WP.seq (WP.mono (fieldCode_ok [.const 18 Spec.Ed25519.sqrtM1, .mulc 0 0 18] (kcd.ctx hc) ld)
+        fun e ⟨ke, le, ve⟩ => ?_)
+      have ex : env e.mem base 0 = rootX y * Spec.Ed25519.sqrtM1 := by
+        rw [ve]; change env d.mem base 0 * Spec.Ed25519.sqrtM1 = _; rw [dx]
+      have ey : env e.mem base 1 = y := by rw [ve]; exact dy
+      refine VG.Proof.X25519.Arm.wp_cmp (VG.Proof.X25519.Arm.op2_reg _ _) fun f ff fz => WP.block_nil ?_
+      refine ⟨(kcd.trans (IKeep.of_keep ke)).trans ⟨ff.rest _, by rw [ff.mem]; exact Frame.refl _ _⟩,
+        ff.mem ▸ le, ?_, by rw [ff.mem]; exact ey, ?_⟩
+      · rw [ff.mem, ex, rootSel, ite_eq_right hf', ite_eq_left ht']
+      · rw [fz, BitVec.sub_self, rootFound, hf, ht]
+        rfl
+    · intro hf2
+      have hf2' := of_decide_eq_false hf2
+      refine WP.block_nil ⟨kcd, ld, ?_, dy, ?_⟩
+      · rw [dx, rootSel, ite_eq_right hf', ite_eq_right hf2']
+      · rw [dz, ce 11 (by decide), ce 12 (by decide), h11, h12, rootFound, hf, hf2]
+        rfl
+
 theorem recoverPoint_ok {s : State} {base : BitVec 32} (hc : Ctx base s) (hl : AllLim s.mem base)
     (b : Bool) (hb : s.mem.readW (State.addr base + BitVec.ofNat 64 60) 32 = BitVec.ofNat 32 b.toNat) :
     WP isa (recoverPoint umaal) s fun t => IKeep base s t ∧ AllLim t.mem base ∧
       DecodeResult base ((Spec.Ed25519.recoverX (env s.mem base 1) b).map
         (fun x => recoveredPoint x (env s.mem base 1))) t := by
-  rw [← recoverResult_spec, recoverPoint]
+  rw [← recoverResult_spec, recoverResult_root, recoverPoint]
   refine WP.seq (WP.mono (recoverCandidate_ok hc hl) fun a ⟨ka, la, ax, ay, _, au, _, avx, anu⟩ => ?_)
-  refine WP.seq (WP.mono (fieldEqual_ok (ka.ctx hc) la 11 6) fun c ⟨kc, lc, ce, cz⟩ => ?_)
-  have kac := ka.trans (IKeep.of_keep kc)
-  have cx : env c.mem base 0 = rootX (env s.mem base 1) := (ce 0 (by decide)).trans ax
-  have cy : env c.mem base 1 = env s.mem base 1 := (ce 1 (by decide)).trans ay
-  apply WP.ite (decide (rootV (env s.mem base 1) * rootX (env s.mem base 1) * rootX (env s.mem base 1) =
-    rootU (env s.mem base 1))) (by simp only [VG.Arm.eval, cz, avx, au])
+  refine WP.seq (WP.mono (rootCheck_ok (ka.ctx hc) la ax ay avx au anu) fun c ⟨kc, lc, cx, cy, cz⟩ => ?_)
+  have kac := ka.trans kc
+  apply WP.ite (rootFound (env s.mem base 1)) (by simp only [VG.Arm.eval, cz])
   · intro ht
-    have ht' := of_decide_eq_true ht
     refine WP.mono (sign_known (kac.ctx hc) lc b (kac.sign.trans hb) _ _ cx cy) fun t ⟨kt, lt, tr⟩ => ?_
-    exact ⟨kac.trans kt, lt, by simpa only [recoverResult, ht', ite_true] using tr⟩
+    exact ⟨kac.trans kt, lt, by rw [ht]; exact tr⟩
   · intro hf
-    have hf' := of_decide_eq_false hf
-    refine WP.seq (WP.mono (fieldEqual_ok (kac.ctx hc) lc 11 12) fun d ⟨kd, ld, de, dz⟩ => ?_)
-    have kacd := kac.trans (IKeep.of_keep kd)
-    have dx : env d.mem base 0 = rootX (env s.mem base 1) := (de 0 (by decide)).trans cx
-    have dy : env d.mem base 1 = env s.mem base 1 := (de 1 (by decide)).trans cy
-    apply WP.ite (decide (rootV (env s.mem base 1) * rootX (env s.mem base 1) * rootX (env s.mem base 1) =
-      0 - rootU (env s.mem base 1))) (by simp only [VG.Arm.eval, dz, ce 11 (by decide), ce 12 (by decide), avx, anu])
-    · intro ht
-      have ht' := of_decide_eq_true ht
-      refine WP.seq (WP.mono (fieldCode_ok [.const 18 Spec.Ed25519.sqrtM1, .mulc 0 0 18] (kacd.ctx hc) ld)
-        fun e ⟨ke, le, ve⟩ => ?_)
-      have ex : env e.mem base 0 = rootX (env s.mem base 1) * Spec.Ed25519.sqrtM1 := by
-        rw [ve]; change env d.mem base 0 * Spec.Ed25519.sqrtM1 = _; rw [dx]
-      have ey : env e.mem base 1 = env s.mem base 1 := by rw [ve]; exact dy
-      have kacde := kacd.trans (IKeep.of_keep ke)
-      refine WP.mono (sign_known (kacde.ctx hc) le b (kacde.sign.trans hb) _ _ ex ey) fun t ⟨kt, lt, tr⟩ => ?_
-      exact ⟨kacde.trans kt, lt, by rw [recoverResult, ite_eq_right hf', ite_eq_left ht']; exact tr⟩
-    · intro hf2
-      have hf2' := of_decide_eq_false hf2
-      refine WP.mono (recoverInvalid_ok d base) fun t ⟨kt, tm, tr⟩ => ?_
-      exact ⟨kacd.trans (IKeep.of_keep kt), tm ▸ ld,
-        by simpa only [recoverResult, hf', hf2', ite_false] using tr⟩
+    refine WP.mono (recoverInvalid_ok c base) fun t ⟨kt, tm, tr⟩ => ?_
+    exact ⟨kac.trans (IKeep.of_keep kt), tm ▸ lc, by rw [hf]; exact tr⟩
 
 end VG.Proof.Ed25519.Arm
 

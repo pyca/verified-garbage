@@ -2072,6 +2072,7 @@ theorem verify_codeOk (umaal : Bool) : CodeOk (VerifyMessage.code umaal) 280 := 
     Impl.Ed25519.Arm.sqLoop, Impl.Ed25519.Arm.mulP,
     Impl.Ed25519.Arm.rootPower, Impl.Ed25519.Arm.recoverCandidate, Impl.Ed25519.Arm.recoverSuccess,
     Impl.Ed25519.Arm.recoverInvalid, Impl.Ed25519.Arm.recoverAdjustSign, Impl.Ed25519.Arm.recoverSign,
+    Impl.Ed25519.Arm.signCheck, Impl.Ed25519.Arm.rootCheck,
     Impl.Ed25519.Arm.recoverPoint, Impl.Ed25519.Arm.scalarMulD, Impl.Ed25519.Arm.scalarFold,
     Impl.Ed25519.Arm.scalarReduceEngine, Impl.Ed25519.Arm.scalarReduce, Impl.Ed25519.Arm.verifyLhs,
     Impl.Ed25519.Arm.verifyCombine, Impl.Ed25519.Arm.recBit, Impl.Ed25519.Arm.recByte,

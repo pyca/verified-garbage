@@ -125,25 +125,11 @@ open VG VG.Arm VG.Impl.Ed25519.Arm
 
 variable {umaal : Bool}
 
-theorem signTestThen_ct (base : BitVec 32) (b : Bool) (x : Spec.X25519.Fe) :
-    CT (fun s t => SignCTPre base b x s ∧ SignCTPre base b x t)
-      (.seq (.block signTest) (.ite .ne recoverInvalid (recoverAdjustSign umaal))) (fun _ _ => True) := by
-  have ht : CT (fun s t => SignCTPre base b x s ∧ SignCTPre base b x t)
-      (.block signTest) (fun _ _ => True) := by
-    apply ctRegs [.r0] _ (by native_taint_decide)
-    exact fun _ _ h => r0_agree h.1.1.r0 h.2.1.r0
-  have hw (s : State) (h : SignCTPre base b x s) :
-      WP isa (.block signTest) s fun t => SignCTPre base b x t ∧ t.z = !b := by
-    refine WP.mono (signTest_ok h.1 b h.2.2.1) fun t ⟨tr, tm, tz⟩ => ?_
-    exact ⟨⟨h.1.of_rest tr (by decide), tm ▸ h.2.1, tm ▸ h.2.2.1, tm ▸ h.2.2.2⟩, tz⟩
-  refine RelCT.seq (ht.wp (fun s t h => ⟨hw s h.1, hw t h.2⟩)) (RelCT.ite ?_ ?_ ?_)
-  · intro s t h
-    simp only [VG.Arm.eval, h.2.1.2, h.2.2.2]
-  · exact recoverInvalid_ct.mono (fun _ _ _ => trivial) (fun _ _ h => h)
-  · exact (recoverAdjustSign_ct base b x).mono (fun _ _ h => ⟨h.1.2.1.1, h.1.2.2.1⟩) (fun _ _ h => h)
-
-theorem recoverSign_ct (base : BitVec 32) (b : Bool) (x : Spec.X25519.Fe) :
-    CT (fun s t => SignCTPre base b x s ∧ SignCTPre base b x t) (recoverSign umaal) (fun _ _ => True) := by
+/-- `signCheck` sets Z by the public coordinate and sign alone. -/
+theorem signCheck_ct (base : BitVec 32) (b : Bool) (x : Spec.X25519.Fe) :
+    CT (fun s t => SignCTPre base b x s ∧ SignCTPre base b x t) signCheck
+      (fun s t => (SignCTPre base b x s ∧ s.z = !(decide (x = 0) && b)) ∧
+        (SignCTPre base b x t ∧ t.z = !(decide (x = 0) && b))) := by
   have ht : CT (fun s t => SignCTPre base b x s ∧ SignCTPre base b x t)
       (fieldZero 0) (fun _ _ => True) := by
     apply ctRegs [.r0] _ (by native_taint_decide)
@@ -154,11 +140,51 @@ theorem recoverSign_ct (base : BitVec 32) (b : Bool) (x : Spec.X25519.Fe) :
     refine ⟨⟨tk.ctx h.1, tl, tk.sign.trans h.2.2.1, ?_⟩, ?_⟩
     · rw [te]; exact h.2.2.2
     · rw [tz, h.2.2.2]
-  rw [recoverSign]
   refine RelCT.seq (ht.wp (fun s t h => ⟨hw s h.1, hw t h.2⟩)) (RelCT.ite ?_ ?_ ?_)
   · exact fun _ _ h => congrArg some (h.2.1.2.trans h.2.2.2.symm)
-  · exact (signTestThen_ct base b x).mono (fun _ _ h => ⟨h.1.2.1.1, h.1.2.2.1⟩) (fun _ _ h => h)
-  · exact (recoverAdjustSign_ct base b x).mono (fun _ _ h => ⟨h.1.2.1.1, h.1.2.2.1⟩) (fun _ _ h => h)
+  · have hs : CT (fun s t => (SignCTPre base b x s ∧ x = 0) ∧ (SignCTPre base b x t ∧ x = 0))
+        (.block signTest) (fun s t => (SignCTPre base b x s ∧ s.z = !(decide (x = 0) && b)) ∧
+          (SignCTPre base b x t ∧ t.z = !(decide (x = 0) && b))) := by
+      apply ctBoth
+      · apply ctRegs [.r0] _ (by native_taint_decide)
+        exact fun _ _ h => r0_agree h.1.1.1.r0 h.2.1.1.r0
+      · intro s h
+        refine WP.mono (signTest_ok h.1.1 b h.1.2.2.1) fun t ⟨tr, tm, tz⟩ => ?_
+        refine ⟨⟨h.1.1.of_rest tr (by decide), tm ▸ h.1.2.1, tm ▸ h.1.2.2.1, tm ▸ h.1.2.2.2⟩, ?_⟩
+        rw [tz, decide_eq_true h.2, Bool.true_and]
+    refine hs.mono (fun s t h => ?_) (fun _ _ h => h)
+    have hx : x = 0 := by
+      have := h.2
+      simp only [VG.Arm.eval, h.1.2.1.2, Option.some.injEq, decide_eq_true_eq] at this
+      exact this
+    exact ⟨⟨h.1.2.1.1, hx⟩, ⟨h.1.2.2.1, hx⟩⟩
+  · have hs : CT (fun s t => (SignCTPre base b x s ∧ x ≠ 0) ∧ (SignCTPre base b x t ∧ x ≠ 0))
+        (.block [.cmp .r3 (.reg .r3)]) (fun s t => (SignCTPre base b x s ∧ s.z = !(decide (x = 0) && b)) ∧
+          (SignCTPre base b x t ∧ t.z = !(decide (x = 0) && b))) := by
+      apply ctBoth
+      · apply ctRegs [.r0] _ (by native_taint_decide)
+        exact fun _ _ h => r0_agree h.1.1.1.r0 h.2.1.1.r0
+      · intro s h
+        refine VG.Proof.X25519.Arm.wp_cmp (VG.Proof.X25519.Arm.op2_reg _ _) fun t tf tz => WP.block_nil ?_
+        refine ⟨⟨h.1.1.of_rest (tf.rest [.r3]) (by decide), tf.mem ▸ h.1.2.1, tf.mem ▸ h.1.2.2.1,
+          tf.mem ▸ h.1.2.2.2⟩, ?_⟩
+        rw [tz, BitVec.sub_self, decide_eq_false h.2, Bool.false_and]
+        rfl
+    refine hs.mono (fun s t h => ?_) (fun _ _ h => h)
+    have hx : x ≠ 0 := by
+      have := h.2
+      simp only [VG.Arm.eval, h.1.2.1.2, Option.some.injEq, decide_eq_false_iff_not] at this
+      exact this
+    exact ⟨⟨h.1.2.1.1, hx⟩, ⟨h.1.2.2.1, hx⟩⟩
+
+theorem recoverSign_ct (base : BitVec 32) (b : Bool) (x : Spec.X25519.Fe) :
+    CT (fun s t => SignCTPre base b x s ∧ SignCTPre base b x t) (recoverSign umaal) (fun _ _ => True) := by
+  rw [recoverSign]
+  refine RelCT.seq (signCheck_ct base b x) (RelCT.ite ?_ ?_ ?_)
+  · intro s t h
+    simp only [VG.Arm.eval, h.1.2, h.2.2]
+  · exact recoverInvalid_ct.mono (fun _ _ _ => trivial) (fun _ _ h => h)
+  · exact (recoverAdjustSign_ct base b x).mono (fun _ _ h => ⟨h.1.1.1, h.1.2.1⟩) (fun _ _ h => h)
 
 end VG.Proof.Ed25519.Arm
 end
@@ -195,43 +221,115 @@ theorem rootCheck_ct (base : BitVec 32) (b : Bool) (y : Spec.X25519.Fe) (minus :
     rw [tz, rootCheckValue, h.2.1]
     cases minus <;> simp only [Bool.false_eq_true, ite_false, ite_true, h.2.2.1, h.2.2.2]
 
-theorem rootAdjustSign_ct (base : BitVec 32) (b : Bool) (x : Spec.X25519.Fe) :
+/-- The square-root adjustment, by the public coordinate alone. -/
+theorem rootMulSqrt_ct (base : BitVec 32) (b : Bool) (x : Spec.X25519.Fe) :
     CT (fun s t => SignCTPre base b x s ∧ SignCTPre base b x t)
-      (.seq (fieldCode umaal [.const 18 Spec.Ed25519.sqrtM1, .mulc 0 0 18]) (recoverSign umaal)) (fun _ _ => True) := by
-  have hp : CT (fun s t => SignCTPre base b x s ∧ SignCTPre base b x t)
       (fieldCode umaal [.const 18 Spec.Ed25519.sqrtM1, .mulc 0 0 18])
       (fun s t => SignCTPre base b (x * Spec.Ed25519.sqrtM1) s ∧ SignCTPre base b (x * Spec.Ed25519.sqrtM1) t) := by
-    apply ctBoth
-    · cases umaal <;> [apply ctRegs [.r0] _ (by native_taint_decide); apply ctRegsU [.r0] _ (by taint_decide)]
-      all_goals exact fun _ _ h => r0_agree h.1.1.r0 h.2.1.r0
-    · intro s h
-      refine WP.mono (fieldCode_ok [.const 18 Spec.Ed25519.sqrtM1, .mulc 0 0 18] h.1 h.2.1)
-        fun t ⟨kt, lt, te⟩ => ?_
-      refine ⟨kt.ctx h.1, lt, kt.sign.trans h.2.2.1, ?_⟩
-      rw [te]
-      change env s.mem base 0 * Spec.Ed25519.sqrtM1 = _
-      rw [h.2.2.2]
-  exact RelCT.seq hp (recoverSign_ct base b (x * Spec.Ed25519.sqrtM1))
+  apply ctBoth
+  · cases umaal <;> [apply ctRegs [.r0] _ (by native_taint_decide); apply ctRegsU [.r0] _ (by taint_decide)]
+    all_goals exact fun _ _ h => r0_agree h.1.1.r0 h.2.1.r0
+  · intro s h
+    refine WP.mono (fieldCode_ok [.const 18 Spec.Ed25519.sqrtM1, .mulc 0 0 18] h.1 h.2.1)
+      fun t ⟨kt, lt, te⟩ => ?_
+    refine ⟨kt.ctx h.1, lt, kt.sign.trans h.2.2.1, ?_⟩
+    rw [te]
+    change env s.mem base 0 * Spec.Ed25519.sqrtM1 = _
+    rw [h.2.2.2]
 
-theorem recoverMinus_ct (base : BitVec 32) (b : Bool) (y : Spec.X25519.Fe) :
-    CT (fun s t => RootCTState base b y s ∧ RootCTState base b y t)
-      (.seq (fieldEqual 11 12) (.ite .eq
-        (.seq (fieldCode umaal [.const 18 Spec.Ed25519.sqrtM1, .mulc 0 0 18]) (recoverSign umaal)) recoverInvalid)) (fun _ _ => True) := by
-  refine RelCT.seq (rootCheck_ct base b y true) (RelCT.ite ?_ ?_ ?_)
+/-- `cmp r3, r3`, which sets Z. -/
+theorem setZ_ct (base : BitVec 32) (b : Bool) (x : Spec.X25519.Fe) :
+    CT (fun s t => SignCTPre base b x s ∧ SignCTPre base b x t) (.block [.cmp .r3 (.reg .r3)])
+      (fun s t => (SignCTPre base b x s ∧ s.z = true) ∧ (SignCTPre base b x t ∧ t.z = true)) := by
+  apply ctBoth
+  · apply ctRegs [.r0] _ (by native_taint_decide)
+    exact fun _ _ h => r0_agree h.1.1.r0 h.2.1.r0
+  · intro s h
+    refine VG.Proof.X25519.Arm.wp_cmp (VG.Proof.X25519.Arm.op2_reg _ _) fun t tf tz => WP.block_nil ?_
+    refine ⟨⟨h.1.of_rest (tf.rest [.r3]) (by decide), tf.mem ▸ h.2.1, tf.mem ▸ h.2.2.1, tf.mem ▸ h.2.2.2⟩, ?_⟩
+    rw [tz, BitVec.sub_self]
+    rfl
+
+/-- An empty block, which changes nothing. -/
+theorem nop_ct {P F : State → Prop} (hw : ∀ s, P s → F s) :
+    CT (fun s t => P s ∧ P t) (.block []) (fun s t => F s ∧ F t) :=
+  fun _ _ _ _ _ _ h e₁ e₂ => by
+    cases e₁ with | block e₁ => cases e₂ with | block e₂ =>
+      cases e₁; cases e₂
+      exact ⟨rfl, hw _ h.1, hw _ h.2⟩
+
+/-- A branch that is never taken. -/
+theorem never_ct {P Q : State → State → Prop} {c : Prog isa} (h : ∀ s t, P s t → False) : CT P c Q :=
+  fun _ _ _ _ _ _ hp _ _ => (h _ _ hp).elim
+
+/-- What `rootCheck` leaves: the chosen candidate, and Z by whether it is a root. -/
+def RootOut (base : BitVec 32) (b : Bool) (y : Spec.X25519.Fe) (s : State) : Prop :=
+  SignCTPre base b (rootSel y) s ∧ s.z = rootFound y
+
+theorem rootCheckValue_false (y : Spec.X25519.Fe) :
+    rootCheckValue y false = decide (rootV y * rootX y * rootX y = rootU y) := rfl
+
+theorem rootCheckValue_true (y : Spec.X25519.Fe) :
+    rootCheckValue y true = decide (rootV y * rootX y * rootX y = 0 - rootU y) := rfl
+
+/-- Z, from a branch taken on it. -/
+theorem z_of_eval {s : State} {v : Bool} (h : VG.Arm.eval .eq s = some v) : s.z = v := by
+  simpa only [VG.Arm.eval, Option.some.injEq] using h
+
+theorem rootCheckAll_ct (base : BitVec 32) (b : Bool) (y : Spec.X25519.Fe) :
+    CT (fun s t => RootCTState base b y s ∧ RootCTState base b y t) (rootCheck umaal)
+      (fun s t => RootOut base b y s ∧ RootOut base b y t) := by
+  rw [rootCheck]
+  refine RelCT.seq (rootCheck_ct base b y false) (RelCT.ite ?_ ?_ ?_)
   · exact fun _ _ h => congrArg some (h.1.2.trans h.2.2.symm)
-  · exact (rootAdjustSign_ct base b (rootX y)).mono
-      (fun _ _ h => ⟨h.1.1.1.1, h.1.2.1.1⟩) (fun _ _ h => h)
-  · exact recoverInvalid_ct.mono (fun _ _ _ => trivial) (fun _ _ h => h)
+  · refine (nop_ct (P := fun s => (RootCTState base b y s ∧ s.z = rootCheckValue y false) ∧ s.z = true) ?_).mono
+      (fun s t h => ⟨⟨h.1.1, z_of_eval h.2⟩, ⟨h.1.2, h.1.2.2.trans (h.1.1.2.symm.trans (z_of_eval h.2))⟩⟩)
+      (fun _ _ h => h)
+    intro s ⟨⟨hr, hz⟩, h1⟩
+    have hc1 : rootV y * rootX y * rootX y = rootU y := by
+      rw [hz, rootCheckValue_false] at h1
+      exact of_decide_eq_true h1
+    exact ⟨by rw [rootSel, ite_eq_left hc1]; exact hr.1, by rw [h1, rootFound, decide_eq_true hc1, Bool.true_or]⟩
+  · by_cases hc1 : rootV y * rootX y * rootX y = rootU y
+    · refine never_ct fun s t h => ?_
+      have := (z_of_eval h.2).symm.trans h.1.1.2
+      rw [rootCheckValue_false, decide_eq_true hc1] at this
+      exact absurd this (by decide)
+    refine (RelCT.seq (rootCheck_ct base b y true) (RelCT.ite ?_ ?_ ?_)).mono
+      (fun s t h => ⟨h.1.1.1, h.1.2.1⟩) (fun _ _ h => h)
+    · exact fun _ _ h => congrArg some (h.1.2.trans h.2.2.symm)
+    · by_cases hc2 : rootV y * rootX y * rootX y = 0 - rootU y
+      · have hsel : rootSel y = rootX y * Spec.Ed25519.sqrtM1 := by rw [rootSel, ite_eq_right hc1, ite_eq_left hc2]
+        have hfound : rootFound y = true := by rw [rootFound, decide_eq_false hc1, decide_eq_true hc2]; rfl
+        refine (RelCT.seq (rootMulSqrt_ct base b (rootX y)) (setZ_ct base b (rootX y * Spec.Ed25519.sqrtM1))).mono
+          (fun s t h => ⟨h.1.1.1.1, h.1.2.1.1⟩) (fun s t h => ⟨⟨?_, ?_⟩, ⟨?_, ?_⟩⟩)
+        · rw [hsel]; exact h.1.1
+        · rw [h.1.2, hfound]
+        · rw [hsel]; exact h.2.1
+        · rw [h.2.2, hfound]
+      · refine never_ct fun s t h => ?_
+        have := (z_of_eval h.2).symm.trans h.1.1.2
+        rw [rootCheckValue_true, decide_eq_false hc2] at this
+        exact absurd this (by decide)
+    · by_cases hc2 : rootV y * rootX y * rootX y = 0 - rootU y
+      · refine never_ct fun s t h => ?_
+        have := (z_of_eval h.2).symm.trans h.1.1.2
+        rw [rootCheckValue_true, decide_eq_true hc2] at this
+        exact absurd this (by decide)
+      · refine (nop_ct (P := fun s => RootCTState base b y s ∧ s.z = rootCheckValue y true) ?_).mono
+          (fun s t h => ⟨h.1.1, h.1.2⟩) (fun _ _ h => h)
+        intro s ⟨hr, hz⟩
+        refine ⟨by rw [rootSel, ite_eq_right hc1, ite_eq_right hc2]; exact hr.1, ?_⟩
+        rw [hz, rootCheckValue_true, decide_eq_false hc2, rootFound, decide_eq_false hc1, decide_eq_false hc2]
+        rfl
 
 theorem recoverChecks_ct (base : BitVec 32) (b : Bool) (y : Spec.X25519.Fe) :
     CT (fun s t => RootCTState base b y s ∧ RootCTState base b y t)
-      (.seq (fieldEqual 11 6) (.ite .eq (recoverSign umaal)
-        (.seq (fieldEqual 11 12) (.ite .eq
-          (.seq (fieldCode umaal [.const 18 Spec.Ed25519.sqrtM1, .mulc 0 0 18]) (recoverSign umaal)) recoverInvalid)))) (fun _ _ => True) := by
-  refine RelCT.seq (rootCheck_ct base b y false) (RelCT.ite ?_ ?_ ?_)
+      (.seq (rootCheck umaal) (.ite .eq (recoverSign umaal) recoverInvalid)) (fun _ _ => True) := by
+  refine RelCT.seq (rootCheckAll_ct base b y) (RelCT.ite ?_ ?_ ?_)
   · exact fun _ _ h => congrArg some (h.1.2.trans h.2.2.symm)
-  · exact (recoverSign_ct base b (rootX y)).mono (fun _ _ h => ⟨h.1.1.1.1, h.1.2.1.1⟩) (fun _ _ h => h)
-  · exact (recoverMinus_ct base b y).mono (fun _ _ h => ⟨h.1.1.1, h.1.2.1⟩) (fun _ _ h => h)
+  · exact (recoverSign_ct base b (rootSel y)).mono (fun _ _ h => ⟨h.1.1.1, h.1.2.1⟩) (fun _ _ h => h)
+  · exact recoverInvalid_ct.mono (fun _ _ _ => trivial) (fun _ _ h => h)
 
 def RecoverCTPre (base : BitVec 32) (b : Bool) (y : Spec.X25519.Fe) (s : State) : Prop :=
   Ctx base s ∧ AllLim s.mem base ∧
