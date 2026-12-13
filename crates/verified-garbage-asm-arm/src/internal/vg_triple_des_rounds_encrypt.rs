@@ -11,7 +11,8 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_triple_des_rounds_encrypt() {
     core::arch::naked_asm!(
-        r"20:
+        r"str lr, [r3, #28]
+20:
 ldr r0, [r3, #296]
 ldr r1, [r0, #0]
 ldr r2, [r0, #4]
@@ -1602,6 +1603,7 @@ ldr r0, [r3, #280]
 ldr r1, [r3, #284]
 str r1, [r3, #280]
 str r0, [r3, #284]
+ldr lr, [r3, #28]
 bx lr",
     )
 }
